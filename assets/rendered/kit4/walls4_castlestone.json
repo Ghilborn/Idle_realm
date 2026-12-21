@@ -1,0 +1,560 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "walls4_castlestone.png",
+   1992,
+   439
+  ]
+ ],
+ "pieces": {
+  "interior_door_L": {
+   "anchor": [
+    44,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    900,
+    0,
+    93,
+    212
+   ],
+   "shadow": true
+  },
+  "interior_door_R": {
+   "anchor": [
+    49,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1782,
+    0,
+    93,
+    211
+   ],
+   "shadow": true
+  },
+  "interior_plain_L": {
+   "anchor": [
+    44,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    724,
+    0,
+    88,
+    212
+   ],
+   "shadow": true
+  },
+  "interior_plain_R": {
+   "anchor": [
+    44,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1605,
+    0,
+    88,
+    211
+   ],
+   "shadow": true
+  },
+  "interior_window_L": {
+   "anchor": [
+    44,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    812,
+    0,
+    88,
+    212
+   ],
+   "shadow": true
+  },
+  "interior_window_R": {
+   "anchor": [
+    45,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1693,
+    0,
+    89,
+    211
+   ],
+   "shadow": true
+  },
+  "plinth_L": {
+   "anchor": [
+    44,
+    48
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    536,
+    249,
+    87,
+    69
+   ],
+   "shadow": true
+  },
+  "plinth_R": {
+   "anchor": [
+    43,
+    48
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    362,
+    249,
+    86,
+    70
+   ],
+   "shadow": true
+  },
+  "plinth_corner": {
+   "anchor": [
+    28,
+    41
+   ],
+   "kind": "vertex",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    942,
+    249,
+    57,
+    49
+   ],
+   "shadow": true
+  },
+  "plinth_corner_inner": {
+   "anchor": [
+    28,
+    35
+   ],
+   "kind": "vertex",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    886,
+    249,
+    56,
+    51
+   ],
+   "shadow": true
+  },
+  "post_inner": {
+   "anchor": [
+    29,
+    201
+   ],
+   "kind": "vertex",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    59,
+    249,
+    58,
+    190
+   ],
+   "shadow": true
+  },
+  "post_inner_upper": {
+   "anchor": [
+    29,
+    176
+   ],
+   "kind": "vertex",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1875,
+    0,
+    57,
+    192
+   ],
+   "shadow": true
+  },
+  "post_outer": {
+   "anchor": [
+    30,
+    207
+   ],
+   "kind": "vertex",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1932,
+    0,
+    60,
+    190
+   ],
+   "shadow": true
+  },
+  "post_outer_upper": {
+   "anchor": [
+    29,
+    182
+   ],
+   "kind": "vertex",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    0,
+    249,
+    59,
+    190
+   ],
+   "shadow": true
+  },
+  "stub_door_L": {
+   "anchor": [
+    64,
+    79
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    117,
+    249,
+    115,
+    113
+   ],
+   "shadow": true
+  },
+  "stub_door_R": {
+   "anchor": [
+    66,
+    73
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    232,
+    249,
+    130,
+    107
+   ],
+   "shadow": true
+  },
+  "stub_plain_L": {
+   "anchor": [
+    44,
+    73
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    623,
+    249,
+    88,
+    69
+   ],
+   "shadow": true
+  },
+  "stub_plain_R": {
+   "anchor": [
+    44,
+    73
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    448,
+    249,
+    88,
+    70
+   ],
+   "shadow": true
+  },
+  "stub_window_L": {
+   "anchor": [
+    44,
+    73
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    711,
+    249,
+    88,
+    69
+   ],
+   "shadow": true
+  },
+  "stub_window_R": {
+   "anchor": [
+    43,
+    73
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    799,
+    249,
+    87,
+    69
+   ],
+   "shadow": true
+  },
+  "upper_plain_L": {
+   "anchor": [
+    44,
+    190
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1344,
+    0,
+    87,
+    211
+   ],
+   "shadow": true
+  },
+  "upper_plain_R": {
+   "anchor": [
+    43,
+    190
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1431,
+    0,
+    87,
+    211
+   ],
+   "shadow": true
+  },
+  "upper_window_L": {
+   "anchor": [
+    45,
+    190
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_castlestone.png",
+   "rect": [
+    635,
+    0,
+    89,
+    212
+   ],
+   "shadow": true
+  },
+  "upper_window_R": {
+   "anchor": [
+    43,
+    190
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1518,
+    0,
+    87,
+    211
+   ],
+   "shadow": true
+  },
+  "wall_door_closed_L": {
+   "anchor": [
+    64,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    246,
+    0,
+    107,
+    248
+   ],
+   "shadow": true
+  },
+  "wall_door_closed_R": {
+   "anchor": [
+    43,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    353,
+    0,
+    107,
+    248
+   ],
+   "shadow": true
+  },
+  "wall_door_open_L": {
+   "anchor": [
+    64,
+    215
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    0,
+    0,
+    116,
+    249
+   ],
+   "shadow": true
+  },
+  "wall_door_open_R": {
+   "anchor": [
+    66,
+    215
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    116,
+    0,
+    130,
+    249
+   ],
+   "shadow": true
+  },
+  "wall_plain2_L": {
+   "anchor": [
+    45,
+    215
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    460,
+    0,
+    88,
+    212
+   ],
+   "shadow": true
+  },
+  "wall_plain2_R": {
+   "anchor": [
+    43,
+    215
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1081,
+    0,
+    88,
+    212
+   ],
+   "shadow": true
+  },
+  "wall_plain_L": {
+   "anchor": [
+    45,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1256,
+    0,
+    88,
+    211
+   ],
+   "shadow": true
+  },
+  "wall_plain_R": {
+   "anchor": [
+    43,
+    215
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_castlestone.png",
+   "rect": [
+    993,
+    0,
+    88,
+    212
+   ],
+   "shadow": true
+  },
+  "wall_window_L": {
+   "anchor": [
+    44,
+    215
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_castlestone.png",
+   "rect": [
+    548,
+    0,
+    87,
+    212
+   ],
+   "shadow": true
+  },
+  "wall_window_R": {
+   "anchor": [
+    43,
+    215
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_castlestone.png",
+   "rect": [
+    1169,
+    0,
+    87,
+    212
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "walls4_castlestone",
+ "storey_px": 167.0,
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

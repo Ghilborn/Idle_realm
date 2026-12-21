@@ -82,6 +82,7 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 			for c: Vector2i in stair.cells:
 				clear[c] = "stairs"
 			clear[stair.foot if level == 0 else stair.landing] = "stair end"
+			clear[stair.get("foot_in", stair.foot) if level == 0 else stair.get("landing_in", stair.landing)] = "stair end"
 		var blocked := {}
 		for p: Dictionary in f.furniture:
 			var sz: Vector2i = p.size
@@ -107,7 +108,7 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 		if level == 0:
 			start = f.doors[0].to
 		elif not stair.is_empty():
-			start = stair.landing
+			start = stair.get("landing_in", stair.landing)
 		else:
 			_fail(b, "upper floor without stairs")
 			continue
@@ -140,7 +141,7 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 				_fail(b, "floor %d: %s has no reachable use cell" % [level, p.tag])
 		# Stairs.
 		if not stair.is_empty():
-			var end: Vector2i = stair.foot if level == 0 else stair.landing
+			var end: Vector2i = stair.get("foot_in", stair.foot) if level == 0 else stair.get("landing_in", stair.landing)
 			if not seen.has(end):
 				_fail(b, "floor %d: stair end %s unreachable" % [level, end])
 			for c: Vector2i in stair.cells:
@@ -160,24 +161,50 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 		if stair.is_empty() or floors[1].stairs.is_empty():
 			_fail(b, "two floors but no stairs")
 			return
-		var dv: Vector2i = {"N": Vector2i(0, -1), "E": Vector2i(1, 0), "S": Vector2i(0, 1), "W": Vector2i(-1, 0)}[stair.dir]
+		var dvs := {"N": Vector2i(0, -1), "E": Vector2i(1, 0), "S": Vector2i(0, 1), "W": Vector2i(-1, 0)}
+		var dv: Vector2i = dvs[stair.dir]
 		var cells: Array = stair.cells
-		if cells.size() < 2 or cells.size() > 3:
-			_fail(b, "stair run of %d cells" % cells.size())
-		for i in range(1, cells.size()):
-			if cells[i] - cells[i - 1] != dv:
-				_fail(b, "stair run not straight")
+		var inner := Rect2i(Rect2i(b.rect).position + Vector2i.ONE, Rect2i(b.rect).size - Vector2i(2, 2))
+		var inside := func(c: Vector2i) -> bool:
+			if BuildingShape.is_shaped(b):  # (a shaped building: inside its walls = its inner parts)
+				return BuildingShape.contains(BuildingShape.inner_region(b.rect, b.get("notches", [])), c)
+			return inner.has_point(c)
+		var top: Vector2i = cells[cells.size() - 1]
 		if cells[0] - dv != stair.foot:
 			_fail(b, "stair foot not below the run")
-		var top: Vector2i = cells[cells.size() - 1]
+		if stair.has("turn"):
+			# the turning stair (owner 2026-12-20): foot, corner, head; against the walls on its outer sides
+			var tv: Vector2i = dvs[stair.turn]
+			if cells.size() != 3 or cells[1] - cells[0] != dv or cells[2] - cells[1] != tv:
+				_fail(b, "turning stair not foot, corner, head")
+			elif BuildingShape.layout_version >= 8 and stair.landing != top + tv:
+				_fail(b, "landing not straight past the head")
+			else:
+				# flush on the drawn walls (owner 2026-12-20): past a back side (north, west) the outside, past a front side
+				# (south, east) the cut-away stub row
+				var rr := Rect2i(b.rect)
+				var in_building := func(c: Vector2i) -> bool:
+					if not rr.has_point(c):
+						return false
+					for n in b.get("notches", []):
+						if Rect2i(n).has_point(c):
+							return false
+					return true
+				for e: Array in [[cells[1], dv], [cells[1], -tv], [cells[0], -tv], [cells[2], dv]]:
+					var o: Vector2i = e[0] + e[1]
+					var back: bool = e[1] == Vector2i(0, -1) or e[1] == Vector2i(-1, 0)
+					if inside.call(o) or (back and in_building.call(o)) or (not back and not in_building.call(o)):
+						_fail(b, "turning stair not flush on the walls (past %s toward %s)" % [e[0], e[1]])
+		else:
+			if cells.size() < 2 or cells.size() > 3:
+				_fail(b, "stair run of %d cells" % cells.size())
+			for i in range(1, cells.size()):
+				if cells[i] - cells[i - 1] != dv:
+					_fail(b, "stair run not straight")
+			if inside.call(top + dv):
+				_fail(b, "stairs do not rise toward a wall")
 		if absi(top.x - stair.landing.x) + absi(top.y - stair.landing.y) != 1:
 			_fail(b, "landing not beside the top step")
-		var inner := Rect2i(Rect2i(b.rect).position + Vector2i.ONE, Rect2i(b.rect).size - Vector2i(2, 2))
-		var in_walls := inner.has_point(top + dv)
-		if BuildingShape.is_shaped(b):  # (a shaped building: inside its walls = its inner parts)
-			in_walls = BuildingShape.contains(BuildingShape.inner_region(b.rect, b.get("notches", [])), top + dv)
-		if in_walls:
-			_fail(b, "stairs do not rise toward a wall")
 		if floors[1].openings != cells:
 			_fail(b, "floor 1 opening does not match the stairs")
 		if stair.from_level != 0 or stair.to_level != 1:

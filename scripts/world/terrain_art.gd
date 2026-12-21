@@ -742,6 +742,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 
 static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	var r := gen.cell_random(cell, 2)
+	if tile == WorldGenerator.Tile.BUILDING and Land.fence_at(cell):
+		tile = WorldGenerator.Tile.GRASS  # (the hero's wood fence stands on grass: owner 2026-12-20)
 	if mine_ready and Dungeons.is_dungeon(cell):
 		var dstyle := gen.dungeons.style_at(cell)
 		if dstyle == "cave" or dstyle == "corrupted_oasis":

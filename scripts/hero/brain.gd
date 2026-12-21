@@ -19,10 +19,10 @@ extends RefCounted
 ##   anim      animation to play while working
 
 enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, GONE, VISIT,
-	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST, QUEST_WORK, SOCIAL, TRAIN, FORAGE }
+	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST, QUEST_WORK, SOCIAL, TRAIN, FORAGE, FARM }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "-", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work", "Socialise", "Train", "Forage"]
+	"Fight", "Flee", "Bandage", "Ghost run", "-", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work", "Socialise", "Train", "Forage", "Farm"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -687,6 +687,7 @@ func candidates() -> Array[Dictionary]:
 	_add_gather(out, Act.FISH, Act.SEARCH_WATER, WorldGenerator.Tile.WATER, _weight(fish_slider, p.bias("fishing")) * Housing.gather_boost(hero, "fishing") * Quests.boost(hero, "fishing"),
 		"bias.fishing", "Fishing", "Looking for water", explore)
 	_add_forage(out, float(pr["gather"]) * float(pr.get("foraging", 0.0)) / 100.0)
+	_add_farming(out, float(pr["gather"]) * float(pr.get("farming", 0.0)) / 100.0)
 	var sail := Sailing.fish_plan(self, _weight(fish_slider, p.bias("fishing")) * Housing.gather_boost(hero, "fishing") * Quests.boost(hero, "fishing"))
 	if not sail.is_empty():
 		out.append(sail)  # (a rowboat at a dock: deep-ocean fishing, only for a hero who fishes by choice)
@@ -735,6 +736,9 @@ func candidates() -> Array[Dictionary]:
 	if Economy.can_buy_tool(hero):
 		run_pull += 0.35
 		reasons.append("a tool to buy")
+	if Farming.wants_store(hero):
+		run_pull += 0.3 * (1.0 if hero.orders != null and hero.orders.career == "farming" else _weight(float(hero.priorities.get("farming", 0.0)), p.bias("gather")) * 2.0)
+		reasons.append("seeds for the farm")
 	if Economy.wants_horse(hero):
 		run_pull += 0.25
 		reasons.append("a horse to buy")
@@ -903,6 +907,32 @@ func _add_forage(out: Array[Dictionary], slider: float) -> void:
 			_why(["bias.gather", "biome." + String(WorldGenerator.BIOME_KEYS[biome])], ["%s, %d tiles away" % [def["name"], int(s["dist"])]]),
 			1.0, "stance"))
 		return  # the nearest usable spot is enough
+
+
+## Planting and harvesting on the hero's own land (Farming): the next ripe plant to pick, else a seed in the bag to
+## sow on free ground. Seeds come from the General Store (a town run, Economy) and from harvests.
+func _add_farming(out: Array[Dictionary], slider: float) -> void:
+	if hero.in_dungeon() or not Farming.farms(hero) or hero.bag.is_full():
+		return
+	var job := Farming.next_task(hero)
+	if job.is_empty():
+		return
+	var at: Vector2i = job["at"]
+	var spot := _work_spot(at)
+	if spot == Vector2i(-99999, -99999):
+		return
+	var task := String(job["task"])
+	var p := Farming.plant_def(String(job["id"]))
+	var w := _weight(slider, hero.personality.bias("gather"))
+	var pull := 1.4 if task == "harvest" else 1.1  # (ripe fruit waits on no one: picking comes first)
+	var label := ("Harvesting %s" if task == "harvest" else "Planting %s") % String(p.get("name", job["id"]))
+	var plan := _plan(Act.FARM, spot, at, w * pull - _travel(_distance(spot)), label,
+		_why(["bias.gather"], ["%s, %d tiles away" % [label, int(Vector2(spot - hero.cell).length())]]),
+		Farming.work_seconds(task, hero.skills.value(Farming.SKILL)), "swing" if task == "harvest" and Farming.needs_sickle(p) else "stance")
+	plan["task"] = task
+	plan["farm_at"] = at
+	plan["plant"] = String(job["id"])
+	out.append(plan)
 
 
 ## Picks the best spot to explore toward: lots of unexplored land, in the player's
@@ -1130,39 +1160,31 @@ func _home_seconds() -> float:
 func build_plan(deed_id: String) -> Dictionary:
 	if hero.in_dungeon() or hero.clock < hero.plot_retry_at:
 		return {}
-	# A city plot (bought on arrival) or a spot in the wilds (roadmap 14.7: Housing.choose_site).
+	# On the hero's own fenced land, bought (or grown) on arrival (owner 2026-12-20: Housing.choose_site).
 	var site: Dictionary = hero.plot_cache.get(deed_id, {}) if hero.plot_cache.get(deed_id) is Dictionary else {}
-	if site.is_empty() or not Housing.site_ok(hero, site["rect"], int(site["sid"])) 			or (int(site["sid"]) >= 0 and not _can_take_plot(int(site["sid"]))):
+	if site.is_empty() or not site.has("land") or not Housing.site_ok(hero, site["rect"], -1, site["land"]):
 		site = Housing.choose_site(hero, deed_id)
 		if site.is_empty():
-			hero.plot_retry_at = hero.clock + 120.0  # nowhere good nearby; look again later
+			hero.plot_retry_at = hero.clock + 120.0  # no land to be had (or not yet affordable); look again later
 			return {}
 		hero.plot_cache[deed_id] = site
 	var plot: Rect2i = site["rect"]
+	var land: Rect2i = site["land"]
 	var door := Vector2i(plot.position.x + plot.size.x / 2, plot.end.y)
 	var spot := _outside_spot(door, plot)
 	var d := Housing.deed(deed_id)
 	var reasons: Array[String] = ["has a %s" % Inventory.item_name(deed_id)]
 	if hero.house != null:
 		reasons.append("upgrading the %s" % hero.house.kind_name().to_lower())
-	if int(site["sid"]) >= 0 and int(hero.city_plot.get("sid", -1)) != int(site["sid"]):
-		reasons.append("a plot for sale in the city")
+	if land != Land.rect_of(hero):
+		reasons.append("buying land for it" if not Land.has_land(hero) else "buying more land for it")
 	var p := _plan(Act.BUILD, spot, plot.get_center(), 0.9 - _travel(_distance(spot)) * 0.5,
 		"Building a %s" % String(d.get("name", "house")), _why(["bias.build", "home_distance"], reasons),
 		15.0 + int(d.get("tier", 1)) * 8.0, "swing")
 	p["deed"] = deed_id
 	p["plot"] = plot
-	if int(site["sid"]) >= 0:
-		p["city_plot"] = int(site["sid"])
+	p["land"] = land
 	return p
-
-
-## True if the hero owns city plot `sid` or can still pay for it.
-func _can_take_plot(sid: int) -> bool:
-	if int(hero.city_plot.get("sid", -1)) == sid:
-		return true
-	var p := CityPlots.plot(hero.world().generator, sid)
-	return not p.is_empty() and int(p["price"]) <= hero.gold + hero.bank_gold + CityPlots.resale_value(hero)
 
 
 # --- Going back to a boss the player wants to watch ----------------------------------
@@ -1245,7 +1267,7 @@ static func gather_kind(act: int) -> String:
 		Act.CHOP: return "lumberjacking"
 		Act.FISH: return "fishing"
 		Act.FORAGE: return "foraging"
-	return ""
+	return ""  # (farming is not a wilds gathering session: Hero._farm_work)
 
 
 var _foot_from := Vector2i(99999, 99999)

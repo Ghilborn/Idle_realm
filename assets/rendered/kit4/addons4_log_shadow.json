@@ -1,0 +1,545 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "addons4_log",
+ "pages": [
+  [
+   "addons4_log_shadow.png",
+   1954,
+   163
+  ]
+ ],
+ "pieces": {
+  "balcony_L_ground": {
+   "anchor": [
+    -59,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "balcony_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    918,
+    98,
+    106,
+    36
+   ]
+  },
+  "balcony_R_ground": {
+   "anchor": [
+    -68,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "balcony_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1024,
+    98,
+    126,
+    36
+   ]
+  },
+  "jetty_L_ground": {
+   "anchor": [
+    -76,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1150,
+    98,
+    54,
+    25
+   ]
+  },
+  "jetty_R_ground": {
+   "anchor": [
+    -89,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1204,
+    98,
+    53,
+    25
+   ]
+  },
+  "jetty_corner_ground": {
+   "anchor": [
+    -81,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "jetty_corner",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1614,
+    98,
+    58,
+    19
+   ]
+  },
+  "jetty_hi_L_ground": {
+   "anchor": [
+    -76,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_hi_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1423,
+    98,
+    49,
+    23
+   ]
+  },
+  "jetty_hi_R_ground": {
+   "anchor": [
+    -92,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_hi_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1472,
+    98,
+    50,
+    23
+   ]
+  },
+  "jetty_joists_L_ground": {
+   "anchor": [
+    -79,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_joists_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1672,
+    98,
+    38,
+    18
+   ]
+  },
+  "jetty_joists_R_ground": {
+   "anchor": [
+    -91,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_joists_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1710,
+    98,
+    40,
+    18
+   ]
+  },
+  "jetty_lo_L_ground": {
+   "anchor": [
+    -80,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_lo_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1324,
+    98,
+    49,
+    23
+   ]
+  },
+  "jetty_lo_R_ground": {
+   "anchor": [
+    -89,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_lo_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1373,
+    98,
+    50,
+    23
+   ]
+  },
+  "jetty_lohi_L_ground": {
+   "anchor": [
+    -79,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_lohi_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1522,
+    98,
+    46,
+    21
+   ]
+  },
+  "jetty_lohi_R_ground": {
+   "anchor": [
+    -92,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "jetty_lohi_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1568,
+    98,
+    46,
+    21
+   ]
+  },
+  "lean_roof_L_ground": {
+   "anchor": [
+    54,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "lean_roof_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    677,
+    98,
+    172,
+    50
+   ]
+  },
+  "lean_roof_R_ground": {
+   "anchor": [
+    14,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "lean_roof_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    524,
+    98,
+    153,
+    51
+   ]
+  },
+  "lean_to2_L_ground": {
+   "anchor": [
+    53,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "lean_to2_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1752,
+    0,
+    202,
+    66
+   ]
+  },
+  "lean_to2_R_ground": {
+   "anchor": [
+    46,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "lean_to2_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1395,
+    0,
+    185,
+    67
+   ]
+  },
+  "lean_to3_L_ground": {
+   "anchor": [
+    53,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "lean_to3_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    739,
+    0,
+    235,
+    82
+   ]
+  },
+  "lean_to3_R_ground": {
+   "anchor": [
+    78,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "lean_to3_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    974,
+    0,
+    217,
+    82
+   ]
+  },
+  "porch_long2_L_ground": {
+   "anchor": [
+    50,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_long2_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    0,
+    98,
+    204,
+    65
+   ]
+  },
+  "porch_long2_R_ground": {
+   "anchor": [
+    26,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_long2_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1580,
+    0,
+    172,
+    66
+   ]
+  },
+  "porch_long3_L_ground": {
+   "anchor": [
+    50,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_long3_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    503,
+    0,
+    236,
+    82
+   ]
+  },
+  "porch_long3_R_ground": {
+   "anchor": [
+    58,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_long3_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1191,
+    0,
+    204,
+    81
+   ]
+  },
+  "porch_long4_L_ground": {
+   "anchor": [
+    50,
+    17
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_long4_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    236,
+    0,
+    267,
+    91
+   ]
+  },
+  "porch_long4_R_ground": {
+   "anchor": [
+    90,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_long4_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    0,
+    0,
+    236,
+    98
+   ]
+  },
+  "porch_roof_L_ground": {
+   "anchor": [
+    51,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_roof_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    204,
+    98,
+    174,
+    51
+   ]
+  },
+  "porch_roof_R_ground": {
+   "anchor": [
+    -2,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_roof_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    378,
+    98,
+    146,
+    51
+   ]
+  },
+  "porch_steps_L_ground": {
+   "anchor": [
+    48,
+    -4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_steps_L",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    1257,
+    98,
+    67,
+    23
+   ]
+  },
+  "porch_steps_R_ground": {
+   "anchor": [
+    16,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "porch_steps_R",
+   "page": "addons4_log_shadow.png",
+   "rect": [
+    849,
+    98,
+    69,
+    37
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "addons4_log_shadow",
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

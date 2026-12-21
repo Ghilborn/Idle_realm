@@ -1,6 +1,7 @@
 class_name CityPlots
 extends RefCounted
-## City house plots for sale (roadmap 14.7). The plots are the settlement layout's empty
+## City house plots (roadmap 14.7). Since 2026-12-20 none are for sale (data "for_sale": false; houses stand only on the
+## hero's land outside the city, Land): the layout keeps its lot as garden ground, and this is read only by old saves. The plots are the settlement layout's empty
 ## "plot_for_sale" lots (SettlementTown buildings with "plot": true); this reads them without
 ## touching the layout, prices them from data/city_plots.json and handles buying one.
 ## The hero owns at most one plot: `hero.city_plot` = {sid, rect, price} (saved).
@@ -269,6 +270,8 @@ static func should_save_up(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()
 static func for_sale(hero: Hero) -> Array[Dictionary]:
 	var own := int(hero.city_plot.get("sid", -1))
 	var out: Array[Dictionary] = []
+	if not bool(data().get("for_sale", true)):
+		return out  # (owner 2026-12-20: no player houses in the city; houses go on the hero's land, Land)
 	for p in plots(hero.world().generator):
 		if int(p["sid"]) != own:
 			out.append(p)

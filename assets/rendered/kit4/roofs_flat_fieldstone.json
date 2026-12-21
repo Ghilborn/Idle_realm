@@ -1,0 +1,376 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "roofs_flat_fieldstone.png",
+   2016,
+   183
+  ]
+ ],
+ "pieces": {
+  "flat_deck": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    1643,
+    0,
+    132,
+    73
+   ],
+   "shadow": true
+  },
+  "flat_deck_nx": {
+   "anchor": [
+    57,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    124,
+    114,
+    123,
+    68
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    1380,
+    0,
+    132,
+    74
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny_nx": {
+   "anchor": [
+    55,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    1896,
+    0,
+    120,
+    69
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny_px": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    247,
+    114,
+    132,
+    68
+   ],
+   "shadow": true
+  },
+  "flat_deck_px": {
+   "anchor": [
+    65,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    1512,
+    0,
+    131,
+    74
+   ],
+   "shadow": true
+  },
+  "flat_deck_py": {
+   "anchor": [
+    66,
+    30
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    0,
+    114,
+    124,
+    69
+   ],
+   "shadow": true
+  },
+  "flat_deck_py_nx": {
+   "anchor": [
+    57,
+    23
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    435,
+    114,
+    115,
+    62
+   ],
+   "shadow": true
+  },
+  "flat_deck_py_px": {
+   "anchor": [
+    66,
+    30
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    1775,
+    0,
+    121,
+    70
+   ],
+   "shadow": true
+  },
+  "flat_hatch_x": {
+   "anchor": [
+    66,
+    75
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    376,
+    0,
+    131,
+    114
+   ]
+  },
+  "flat_hatch_x_nx": {
+   "anchor": [
+    57,
+    75
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    630,
+    0,
+    122,
+    114
+   ]
+  },
+  "flat_hatch_x_py": {
+   "anchor": [
+    66,
+    75
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    507,
+    0,
+    123,
+    114
+   ]
+  },
+  "flat_hatch_y": {
+   "anchor": [
+    65,
+    75
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    0,
+    0,
+    131,
+    114
+   ]
+  },
+  "flat_hatch_y_nx": {
+   "anchor": [
+    57,
+    75
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    254,
+    0,
+    122,
+    114
+   ]
+  },
+  "flat_hatch_y_py": {
+   "anchor": [
+    66,
+    75
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    131,
+    0,
+    123,
+    114
+   ]
+  },
+  "parapet_L": {
+   "anchor": [
+    45,
+    59
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    1024,
+    0,
+    89,
+    85
+   ],
+   "shadow": true
+  },
+  "parapet_R": {
+   "anchor": [
+    44,
+    59
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    1113,
+    0,
+    89,
+    85
+   ],
+   "shadow": true
+  },
+  "parapet_back_L": {
+   "anchor": [
+    45,
+    59
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    1202,
+    0,
+    89,
+    81
+   ],
+   "shadow": true
+  },
+  "parapet_back_R": {
+   "anchor": [
+    44,
+    59
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    1291,
+    0,
+    89,
+    80
+   ],
+   "shadow": true
+  },
+  "parapet_inner": {
+   "anchor": [
+    28,
+    48
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    379,
+    114,
+    56,
+    66
+   ],
+   "shadow": true
+  },
+  "pier_back": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    888,
+    0,
+    68,
+    99
+   ],
+   "shadow": true
+  },
+  "pier_front": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    956,
+    0,
+    68,
+    98
+   ],
+   "shadow": true
+  },
+  "pier_left": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    752,
+    0,
+    68,
+    103
+   ],
+   "shadow": true
+  },
+  "pier_right": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_fieldstone.png",
+   "rect": [
+    820,
+    0,
+    68,
+    103
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "roofs_flat_fieldstone",
+ "storey_px": 167.0,
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

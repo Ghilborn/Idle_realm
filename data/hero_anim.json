@@ -1,7 +1,7 @@
 {
 	"_comment": "Meshy hero animation tuning (HeroSprites, Hero._animate). 'fallback': a worn layer whose sheet lacks an animation draws its first frame of these (stance, else slash) instead of vanishing; the gaps are listed by the test 'every layer has all 10 anims' in docs/plans/anim_gaps.txt. 'leads': every action clip starts in a deep crouch 3-4x a normal step from the upright stance (and ends in it), so the sheets get extra short clips played between stance and the action: lead_in_<kind> (stance -> the clip's first frame) and lead_out_<kind> (the clip's last frame -> stance). Each number is the share of the target pose in that frame (a dithered blend of the two frames, so the colour-zone markers stay exact); [] = no lead. 'seconds_per_frame': how long each lead frame shows. Re-render the clips to start near the stance and these can go.",
 	"fallback": ["stance", "slash"],
-	"anims_all": ["stance", "run", "slash", "walk", "die", "block", "heavy", "shoot", "cast"],
+	"anims_all": ["stance", "run", "slash", "walk", "die", "block", "heavy", "shoot", "cast", "sit"],
 	"_frames": "Frames per direction of each sheet animation (owner 2026-12-19, docs/plans/anim_frame_counts.md), read by tools/blender/char_pipeline/batch_2x_plan.py; the game takes the counts from the sheets. 'shoot' is the bow_fire clip.",
 	"frames": {
 		"stance": 10, "walk": 13, "run": 10, "slash": 22, "swing": 18, "chop_2h": 18, "heavy_2h": 23, "die": 36, "block": 29,

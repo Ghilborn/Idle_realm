@@ -54,6 +54,8 @@ var _origin := Vector2.ZERO  # this node's position of map cell (0, 0) of the gr
 var _lift := 0.0
 var _slabs: Dictionary = {}  # row -> Building.KitSlab
 var _ground: Building.KitFx
+var _floor: FloorTiles
+var floor_kind := ""  # the kit v4 floor drawn ("planks", "tiles"), "" for the old ground tile (tests)
 var _fires: Array[FireFx] = []
 var missing_ids: Array[String] = []  # furniture ids the sheet does not have (drawn as boxes)
 var drawn_ids: Array[String] = []  # every sprite id drawn (tests)
@@ -171,6 +173,8 @@ func rebuild() -> void:
 	_slabs.clear()
 	_fires.clear()
 	_ground = null
+	_floor = null
+	floor_kind = ""
 	missing_ids.clear()
 	drawn_ids.clear()
 	var fl := floor_data()
@@ -183,7 +187,9 @@ func rebuild() -> void:
 		if soft.has(int(p["id"])):
 			continue  # walked through (it covers a spot the game sends someone to): not drawn
 		_piece(p, rows, ground_items)
+	var kit_stairs := floor_i == 0 and _flight_kit(entry.get("flight", {}), rows)
 	_sync_slabs(rows)
+	_floor_tiles(fl)
 	if not ground_items.is_empty():
 		_ground = Building.KitFx.new()
 		_ground.name = "GroundShadows"
@@ -192,7 +198,8 @@ func rebuild() -> void:
 		_ground.set_items(ground_items, false)
 	# (room walls are not drawn: bare grey slabs on the floor, owner 2026-12-07; _walls kept for later)
 	if floor_i == 0:
-		_flight(entry.get("flight", {}))
+		if not kit_stairs:
+			_flight(entry.get("flight", {}))
 	else:
 		_opening(fl)
 
@@ -558,3 +565,142 @@ func _opening(fl: Dictionary) -> void:
 			_box(n, c.x - 0.45, c.x + 0.45, c.y - 0.45, c.y + 0.45, 0.0, 3.0, Color("9a7a58"))
 		else:
 			_box(n, c.x - 0.5, c.x + 0.5, c.y - 0.5, c.y + 0.5, 0.0, 1.0, Color("1c1612"))
+
+
+# --- kit v4 floors (owner 2026-12-20: planks and terracotta, tools/blender/kit4_floor3d.py) ----------------
+
+## Draws one floor sprite per cell, on the ground (z -1, as the furniture's ground shadows: above the terrain's
+## old floor tile, below every piece and walker).
+class FloorTiles extends Node2D:
+	var items: Array = []
+
+	func _init() -> void:
+		z_as_relative = false
+		z_index = -1
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	func _draw() -> void:
+		for it: Array in items:
+			draw_texture_rect_region(it[0], it[1], it[2])
+
+
+## The kit v4 floor of building `b` ("planks", "tiles"), "" when kit v4 is off or the sheet lacks it: by its
+## kit v4 wall style (data/building_kit.json kit4 "floors"), "kit3" for the buildings kit v4 does not draw.
+static func floor_of(b: Dictionary) -> String:
+	if not BuildingKit.k4_on():
+		return ""
+	var fc: Dictionary = BuildingKit.k4_cfg().get("floors", {})
+	if fc.is_empty():
+		return ""
+	var lk := BuildingKit.look(b)
+	var want: Variant = fc.get(String(lk.get("k4", "kit3")), fc.get("kit3", ""))
+	for kind: String in (want if want is Array else [want]):  # (the first the sheet has)
+		if kind != "" and BuildingKit.has_piece(BuildingKit.K4 + "floors4", "floor_" + kind):
+			return kind
+	return ""
+
+
+func _floor_tiles(fl: Dictionary) -> void:
+	var kind := floor_of(info)
+	if kind == "":
+		return
+	var cells: Array[Vector2i] = []
+	if floor_i == 0:
+		var skip := {}
+		for c: Vector2i in (entry.get("flight", {}) as Dictionary).get("cells", []):
+			skip[c] = true
+		# (the whole footprint: the back walls are drawn on the outer edge of the border row, the front stubs too)
+		for fr: Rect2i in BuildingShape.parts_of(info):
+			for y in range(fr.position.y, fr.end.y):
+				for x in range(fr.position.x, fr.end.x):
+					if not skip.has(Vector2i(x, y)):
+						cells.append(Vector2i(x, y))
+	else:
+		var holes := {}
+		for c: Vector2i in fl.get("openings", []):
+			holes[c] = true
+		for rm: Dictionary in fl["rooms"]:
+			for c: Vector2i in rm["cells"]:
+				if not holes.has(c):
+					cells.append(c)
+	# (a floor with patterns floor_<kind>2, floor_<kind>3 ... has one picked per cell, from the cell: flagstone)
+	var ms: Array[Dictionary] = []
+	for i in range(1, 9):
+		var id := "floor_" + kind + ("" if i == 1 else str(i))
+		if not BuildingKit.has_piece(BuildingKit.K4 + "floors4", id):
+			break
+		ms.append(BuildingKit.meta({"sheet": BuildingKit.K4 + "floors4", "id": id}))
+	var tex := BuildingKit.page(ms[0])
+	if tex == null or cells.is_empty():
+		return
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x + a.y < b.x + b.y)  # (back to front)
+	_floor = FloorTiles.new()
+	_floor.name = "Floor"
+	for c in cells:
+		var at := _w(c.x, c.y, 0.0).round()
+		var m: Dictionary = ms[posmod(hash([c.x, c.y, floor_i, "floor"]), ms.size())]
+		_floor.items.append([BuildingKit.page(m), BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m)])
+	add_child(_floor)
+	move_child(_floor, 0)
+	floor_kind = kind
+
+
+# --- kit v4 stairs (owner 2026-12-20: the voxel stairs of kit4/stairs4 in place of the boxes) ------------------------
+
+const STAIR_DIRS := {"E": "px", "W": "nx", "S": "ny", "N": "py"}  # (the sheet is in Blender axes: y = -v)
+
+
+## The kit v4 stair pieces of a flight ([[cell, id], ...]), [] when kit v4 or a piece is missing: wood in timber and
+## log buildings, stone in the others; a turning stair is foot, turn, head of stairs4_l, a straight 3-cell flight bottom, mid,
+## top, a 2-cell one 2bottom, 2top ([[cell, id, sheet], ...]).
+static func flight_pieces(b: Dictionary, flight: Dictionary) -> Array:
+	if flight.is_empty() or not BuildingKit.k4_on():
+		return []
+	var cells: Array = flight["cells"]
+	var dn := String(STAIR_DIRS.get(String(flight.get("dir", "")), ""))
+	var style := String(BuildingKit.look(b).get("k4", ""))
+	var kind := "wood" if style in ["timber", "log", ""] else "stone"
+	var out: Array = []
+	if flight.has("turn"):
+		# the turning stair (stairs4_l, owner 2026-12-20): foot, turn, head; l when the head climbs d turned left in the
+		# sheet's Blender axes (y = -v), i.e. t = (d.y, -d.x) in the game's
+		if cells.size() != 3 or dn == "":
+			return []
+		var dv: Vector2i = Interiors.DIR_VEC.get(String(flight["dir"]), Vector2i.ZERO)
+		var tv: Vector2i = Interiors.DIR_VEC.get(String(flight["turn"]), Vector2i.ZERO)
+		var tn := "l" if tv == Vector2i(dv.y, -dv.x) else "r"
+		var parts := ["foot", "turn", "head"]
+		for i in 3:
+			var lid := "stairL_%s_%s_%s_%s" % [kind, dn, tn, parts[i]]
+			if not BuildingKit.has_piece(BuildingKit.K4 + "stairs4_l", lid):
+				return []
+			out.append([cells[i], lid, "stairs4_l"])
+		return out
+	var names: Array = ["bottom", "mid", "top"] if cells.size() == 3 else (["2bottom", "2top"] if cells.size() == 2 else [])
+	if dn == "" or names.is_empty():
+		return []
+	for i in cells.size():
+		var id := "stair_%s_%s_%s" % [kind, dn, names[i]]
+		if not BuildingKit.has_piece(BuildingKit.K4 + "stairs4", id):
+			return []
+		out.append([cells[i], id, "stairs4"])
+	return out
+
+
+func _flight_kit(flight: Dictionary, rows: Dictionary) -> bool:
+	var ps := flight_pieces(info, flight)
+	if ps.is_empty():
+		return false
+	for e: Array in ps:
+		var c: Vector2i = e[0]
+		if mode == "occluded" and (String(e[1]).ends_with("top") or String(e[1]).ends_with("head")) and ps.size() > 1:
+			continue  # (a building cut low hides the upper steps, as it hides everything above its stubs)
+		var m := BuildingKit.meta({"sheet": BuildingKit.K4 + String(e[2]), "id": e[1]})
+		var tex := BuildingKit.page(m)
+		if tex == null:
+			return false
+		var at := _w(c.x, c.y, 0.0).round()
+		var fp := [c.x - 0.45, c.y - 0.45, c.x - 0.1, c.y - 0.1]  # (whoever stands on the step is drawn on it)
+		_cut([tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m), e[1], fp, -1], fp, rows, 0)
+		drawn_ids.append(String(e[1]))
+	return true

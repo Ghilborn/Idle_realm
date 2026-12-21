@@ -1,6 +1,6 @@
 extends RefCounted
 ## Housing, D4: saving up for a city plot, doors facing the street, the Keep, raised plots.
-## Run from tests/run_tests.gd: _run("...", preload("res://tests/test_housing_d4.gd").new(self).saves_up_for_a_plot)
+## Run from tests/run_tests.gd: _run("...", preload("res://tests/test_housing_d4.gd").new(self).doors_face_the_street)
 
 const SEED := 7
 
@@ -33,44 +33,6 @@ func _fresh(hero: Hero, gold: int, deed: String) -> Dictionary:
 	if not hero.bag.has(deed):
 		hero.bag.add(deed)
 	return hero.brain.build_plan(deed)
-
-
-## A hero with a deed and some gold, but not enough for a plot, waits; with enough they build
-## in the city; with next to nothing, or a Loner, or an Impatient one, they go to the wilds.
-func saves_up_for_a_plot() -> void:
-	var wh := _world(["patient"])
-	var world: WorldMap = wh[0]
-	var hero: Hero = wh[1]
-	hero.priorities["build"] = 60.0
-	var price := _cheapest(hero, "deed_cottage")
-	_check(price > 0, "a cottage fits a plot (%d gold)" % price)
-	var half := _fresh(hero, int(price * 0.5), "deed_cottage")
-	_check(half.is_empty(), "half the price, patient: waits for the plot (no plan)")
-	_check(CityPlots.should_save_up(hero, Housing.size_of("deed_cottage")), "should_save_up says so")
-	_check(Housing.choose_site(hero, "deed_cottage").is_empty(), "choose_site: nowhere yet, not the wilds")
-	# Stable: asking again gives the same answer (no flip-flop between city and wilds).
-	for i in 5:
-		hero.plot_retry_at = -1.0
-		_check(hero.brain.build_plan("deed_cottage").is_empty(), "still waiting (ask %d)" % i)
-	var enough := _fresh(hero, price, "deed_cottage")
-	_check(int(enough.get("city_plot", -1)) >= 0, "with the price: builds on a city plot")
-	var broke := _fresh(hero, 0, "deed_cottage")
-	_check(not broke.is_empty() and int(broke.get("city_plot", -1)) < 0, "no gold at all: settles in the wilds")
-	world.free()
-	for case: Array in [["impatient", 0.3, "impatient at 30%: wilds"], ["loner", 0.9, "a Loner at 90%: wilds"]]:
-		var w2 := _world([case[0]])
-		var h2: Hero = w2[1]
-		h2.priorities["build"] = 60.0
-		var p2 := _cheapest(h2, "deed_cottage")
-		var plan := _fresh(h2, int(p2 * float(case[1])), "deed_cottage")
-		_check(not plan.is_empty() and int(plan.get("city_plot", -1)) < 0, String(case[2]))
-		(w2[0] as WorldMap).free()
-	var w3 := _world(["patient"])
-	var h3: Hero = w3[1]
-	h3.priorities["build"] = 60.0
-	var p3 := _cheapest(h3, "deed_cottage")
-	_check(_fresh(h3, int(p3 * 0.3), "deed_cottage").is_empty(), "patient at 30%: waits")
-	(w3[0] as WorldMap).free()
 
 
 ## A house on a city plot has its door in the visible wall nearer the street, reachable from

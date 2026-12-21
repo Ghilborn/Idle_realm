@@ -1,0 +1,83 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "roofs_shallow",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "roofs_shallow_glow.png",
+   318,
+   61
+  ]
+ ],
+ "pieces": {
+  "dormer2_x_glow": {
+   "anchor": [
+    23,
+    281
+   ],
+   "kind": "roof_cell",
+   "of": "dormer2_x",
+   "overlay": true,
+   "page": "roofs_shallow_glow.png",
+   "rect": [
+    164,
+    0,
+    78,
+    45
+   ]
+  },
+  "dormer2_y_glow": {
+   "anchor": [
+    53,
+    281
+   ],
+   "kind": "roof_cell",
+   "of": "dormer2_y",
+   "overlay": true,
+   "page": "roofs_shallow_glow.png",
+   "rect": [
+    242,
+    0,
+    76,
+    45
+   ]
+  },
+  "dormer_x_glow": {
+   "anchor": [
+    26,
+    293
+   ],
+   "kind": "roof_cell",
+   "of": "dormer_x",
+   "overlay": true,
+   "page": "roofs_shallow_glow.png",
+   "rect": [
+    0,
+    0,
+    96,
+    61
+   ]
+  },
+  "dormer_y_glow": {
+   "anchor": [
+    41,
+    293
+   ],
+   "kind": "roof_cell",
+   "of": "dormer_y",
+   "overlay": true,
+   "page": "roofs_shallow_glow.png",
+   "rect": [
+    96,
+    0,
+    68,
+    61
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "roofs_shallow_glow",
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

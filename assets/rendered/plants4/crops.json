@@ -1,0 +1,554 @@
+{
+ "kit": 3,
+ "note": "owner 2026-12-20: the approved farm plants voxelised at 1/168 (farm_vox168.py); a split plant's fruit sprite (meta 'fruit' on the plant, kind 'fruit') is drawn over the plant on its own anchor",
+ "pages": [
+  [
+   "crops.png",
+   2002,
+   347
+  ]
+ ],
+ "pieces": {
+  "barley_mature": {
+   "anchor": [
+    17,
+    95
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "barley",
+   "page": "crops.png",
+   "rect": [
+    1437,
+    0,
+    155,
+    125
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "barley_maturing": {
+   "anchor": [
+    12,
+    98
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "barley",
+   "page": "crops.png",
+   "rect": [
+    1014,
+    0,
+    159,
+    129
+   ],
+   "shadow": true,
+   "stage": "maturing",
+   "voxel": "1/168"
+  },
+  "cotton_fruit": {
+   "anchor": [
+    -11,
+    117
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "fruit",
+   "name": "cotton",
+   "of": "cotton_plant",
+   "page": "crops.png",
+   "rect": [
+    1747,
+    0,
+    107,
+    103
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "cotton_plant": {
+   "anchor": [
+    12,
+    121
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "fruit": "cotton_fruit",
+   "kind": "plant",
+   "name": "cotton",
+   "page": "crops.png",
+   "rect": [
+    1592,
+    0,
+    155,
+    121
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "flax_mature": {
+   "anchor": [
+    -1,
+    94
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "flax",
+   "page": "crops.png",
+   "rect": [
+    1307,
+    0,
+    130,
+    125
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "flax_maturing": {
+   "anchor": [
+    0,
+    95
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "flax",
+   "page": "crops.png",
+   "rect": [
+    1173,
+    0,
+    134,
+    126
+   ],
+   "shadow": true,
+   "stage": "maturing",
+   "voxel": "1/168"
+  },
+  "garlic_mature": {
+   "anchor": [
+    -25,
+    38
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "garlic",
+   "page": "crops.png",
+   "rect": [
+    552,
+    264,
+    78,
+    48
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "garlic_maturing": {
+   "anchor": [
+    -32,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "garlic",
+   "page": "crops.png",
+   "rect": [
+    1854,
+    0,
+    70,
+    90
+   ],
+   "shadow": true,
+   "stage": "maturing",
+   "voxel": "1/168"
+  },
+  "grapes_fruit": {
+   "anchor": [
+    -23,
+    74
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "fruit",
+   "name": "grapes",
+   "of": "grapes_plant",
+   "page": "crops.png",
+   "rect": [
+    475,
+    264,
+    77,
+    64
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "grapes_plant": {
+   "anchor": [
+    -2,
+    163
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "fruit": "grapes_fruit",
+   "kind": "plant",
+   "name": "grapes",
+   "page": "crops.png",
+   "rect": [
+    316,
+    0,
+    125,
+    184
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "hops_fruit": {
+   "anchor": [
+    -23,
+    238
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "fruit",
+   "name": "hops",
+   "of": "hops_plant",
+   "page": "crops.png",
+   "rect": [
+    79,
+    0,
+    100,
+    215
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "hops_plant": {
+   "anchor": [
+    -32,
+    258
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "fruit": "hops_fruit",
+   "kind": "plant",
+   "name": "hops",
+   "page": "crops.png",
+   "rect": [
+    0,
+    0,
+    79,
+    264
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "jute_mature": {
+   "anchor": [
+    4,
+    180
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "jute",
+   "page": "crops.png",
+   "rect": [
+    179,
+    0,
+    137,
+    206
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "jute_maturing": {
+   "anchor": [
+    3,
+    125
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "jute",
+   "page": "crops.png",
+   "rect": [
+    597,
+    0,
+    136,
+    150
+   ],
+   "shadow": true,
+   "stage": "maturing",
+   "voxel": "1/168"
+  },
+  "onions_mature": {
+   "anchor": [
+    -24,
+    36
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "onions",
+   "page": "crops.png",
+   "rect": [
+    630,
+    264,
+    78,
+    46
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "onions_maturing": {
+   "anchor": [
+    -28,
+    75
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "onions",
+   "page": "crops.png",
+   "rect": [
+    1924,
+    0,
+    78,
+    88
+   ],
+   "shadow": true,
+   "stage": "maturing",
+   "voxel": "1/168"
+  },
+  "potatoes_mature": {
+   "anchor": [
+    0,
+    91
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "potatoes",
+   "page": "crops.png",
+   "rect": [
+    138,
+    264,
+    138,
+    83
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "potatoes_maturing": {
+   "anchor": [
+    0,
+    91
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "potatoes",
+   "page": "crops.png",
+   "rect": [
+    0,
+    264,
+    138,
+    83
+   ],
+   "shadow": true,
+   "stage": "maturing",
+   "voxel": "1/168"
+  },
+  "tomatoes_fruit": {
+   "anchor": [
+    -22,
+    70
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "fruit",
+   "name": "tomatoes",
+   "of": "tomatoes_plant",
+   "page": "crops.png",
+   "rect": [
+    276,
+    264,
+    82,
+    68
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "tomatoes_plant": {
+   "anchor": [
+    -13,
+    128
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "fruit": "tomatoes_fruit",
+   "kind": "plant",
+   "name": "tomatoes",
+   "page": "crops.png",
+   "rect": [
+    891,
+    0,
+    123,
+    131
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "wheat_mature": {
+   "anchor": [
+    11,
+    120
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "wheat",
+   "page": "crops.png",
+   "rect": [
+    441,
+    0,
+    156,
+    153
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "wheat_maturing": {
+   "anchor": [
+    15,
+    108
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "wheat",
+   "page": "crops.png",
+   "rect": [
+    733,
+    0,
+    158,
+    142
+   ],
+   "shadow": true,
+   "stage": "maturing",
+   "voxel": "1/168"
+  },
+  "young": {
+   "anchor": [
+    -7,
+    44
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "young",
+   "page": "crops.png",
+   "rect": [
+    358,
+    264,
+    117,
+    66
+   ],
+   "shadow": true,
+   "stage": "young",
+   "voxel": "1/168"
+  }
+ },
+ "scale": 2.0,
+ "sheet": "crops",
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

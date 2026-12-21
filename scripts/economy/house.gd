@@ -161,4 +161,12 @@ func building_info(owner_name: String) -> Dictionary:
 		"stories": int(d.get("stories", 1)),
 		"sign": "home",
 		"level": level,
+		# kit v4 (owner 2026-12-20: the player's houses redrawn in the new kit): drawn by BuildingKit like a settlement
+		# building, its style from the deed (data/building_kit.json kit4 type_styles "home_<deed>")
+		"kit_house": true,
+		"type": "home_" + String(d.get("id", "deed_cottage")).trim_prefix("deed_"),
+		"district": "residential",
+		"sid": hash([rect, "home"]) & 0x7fffffff,
+		"vseed": 0,
+		"box_stories": int(d.get("stories", 1)),
 	}

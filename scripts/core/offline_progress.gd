@@ -272,7 +272,7 @@ static func _forage(hero: Hero, dt: float, carry: float, out: Dictionary, rng: R
 	var skill := hero.skills.value(Foraging.SKILL)
 	var pickings := dt * 0.8 / Foraging.swing_seconds(skill) + carry
 	var n := int(pickings)
-	var key: String = WorldGenerator.BIOME_KEYS[hero.world().generator.biome_at(hero.cell)]
+	var key: String = Foraging.CAVE if Dungeons.is_dungeon(hero.cell) else String(WorldGenerator.BIOME_KEYS[hero.world().generator.biome_at(hero.cell)])
 	var gathered: Dictionary = out["gathered"]
 	for i in n:
 		if hero.bag.is_full():
@@ -288,6 +288,10 @@ static func _forage(hero: Hero, dt: float, carry: float, out: Dictionary, rng: R
 		if Foraging.is_rare(id):
 			hero.stats["rare_finds"] += 1
 			(out["rares"] as Array).append(Inventory.item_name(id))
+		for fid in Foraging.fibre_finds(id, skill, rng):
+			hero.bag.add(fid)
+			hero.stats["rare_finds"] += 1
+			(out["rares"] as Array).append(Inventory.item_name(fid))
 	hero.skills.use(Foraging.SKILL, dt * 0.8, rng)
 	return pickings - n
 
@@ -420,9 +424,9 @@ static func _town_run(hero: Hero, out: Dictionary) -> void:
 	out["town_runs"] = int(out["town_runs"]) + 1
 	var deed_id := Housing.deed_in_bag(hero)
 	if deed_id != "":
-		var site := Housing.choose_site(hero, deed_id)  # a city plot first (14.7), else the wilds
+		var site := Housing.choose_site(hero, deed_id)  # on the hero's own land, bought or grown first (owner 2026-12-20)
 		var plot: Rect2i = site.get("rect", Rect2i())
-		if plot.has_area() and (int(site["sid"]) < 0 or CityPlots.buy(hero, CityPlots.plot(hero.world().generator, int(site["sid"])))):
+		if plot.has_area() and Land.buy(hero, site["land"]):
 			var upgrade := hero.house != null
 			var old_name := hero.house.kind_name() if upgrade else ""
 			Housing.place(hero, deed_id, plot)
@@ -431,7 +435,7 @@ static func _town_run(hero: Hero, out: Dictionary) -> void:
 				hero.say("house_upgraded", {"item": hero.house.kind_name(), "old": old_name})
 			else:
 				hero.say("house_built", {"item": hero.house.kind_name(),
-					"biome": "city" if CityPlots.on_own_plot(hero, hero.house.rect) else WorldGenerator.BIOME_NAMES[hero.world().generator.biome_at(hero.house.center())]})
+					"biome": WorldGenerator.BIOME_NAMES[hero.world().generator.biome_at(hero.house.center())]})
 
 
 static func _finish(hero: Hero, out: Dictionary) -> Dictionary:

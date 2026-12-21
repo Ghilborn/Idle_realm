@@ -1,0 +1,743 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "stairs4",
+ "pages": [
+  [
+   "stairs4_shadow.png",
+   2037,
+   125
+  ]
+ ],
+ "pieces": {
+  "stair_stone_nx_2bottom_ground": {
+   "anchor": [
+    30,
+    26
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_nx_2bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    986,
+    0,
+    124,
+    44
+   ]
+  },
+  "stair_stone_nx_2top_ground": {
+   "anchor": [
+    -37,
+    36
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_nx_2top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    108,
+    0,
+    111,
+    50
+   ]
+  },
+  "stair_stone_nx_bottom_ground": {
+   "anchor": [
+    32,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_nx_bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    871,
+    0,
+    115,
+    44
+   ]
+  },
+  "stair_stone_nx_mid_ground": {
+   "anchor": [
+    24,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_nx_mid",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    531,
+    0,
+    136,
+    46
+   ]
+  },
+  "stair_stone_nx_top_ground": {
+   "anchor": [
+    -51,
+    36
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_nx_top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    313,
+    0,
+    98,
+    48
+   ]
+  },
+  "stair_stone_ny_2bottom_ground": {
+   "anchor": [
+    31,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_ny_2bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    405,
+    50,
+    95,
+    41
+   ]
+  },
+  "stair_stone_ny_2top_ground": {
+   "anchor": [
+    -37,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_ny_2top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1591,
+    50,
+    81,
+    36
+   ]
+  },
+  "stair_stone_ny_bottom_ground": {
+   "anchor": [
+    32,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_ny_bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    319,
+    50,
+    86,
+    41
+   ]
+  },
+  "stair_stone_ny_mid_ground": {
+   "anchor": [
+    25,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_ny_mid",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1615,
+    0,
+    108,
+    42
+   ]
+  },
+  "stair_stone_ny_top_ground": {
+   "anchor": [
+    -50,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_ny_top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1305,
+    50,
+    70,
+    37
+   ]
+  },
+  "stair_stone_px_2bottom_ground": {
+   "anchor": [
+    34,
+    14
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_px_2bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    0,
+    91,
+    127,
+    34
+   ]
+  },
+  "stair_stone_px_2top_ground": {
+   "anchor": [
+    -1,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_px_2top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    633,
+    91,
+    148,
+    30
+   ]
+  },
+  "stair_stone_px_bottom_ground": {
+   "anchor": [
+    34,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_px_bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    522,
+    91,
+    111,
+    32
+   ]
+  },
+  "stair_stone_px_mid_ground": {
+   "anchor": [
+    27,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_px_mid",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1455,
+    50,
+    136,
+    36
+   ]
+  },
+  "stair_stone_px_top_ground": {
+   "anchor": [
+    -20,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_px_top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    127,
+    91,
+    131,
+    33
+   ]
+  },
+  "stair_stone_py_2bottom_ground": {
+   "anchor": [
+    31,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_py_2bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    166,
+    50,
+    153,
+    41
+   ]
+  },
+  "stair_stone_py_2top_ground": {
+   "anchor": [
+    -3,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_py_2top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1440,
+    0,
+    175,
+    42
+   ]
+  },
+  "stair_stone_py_bottom_ground": {
+   "anchor": [
+    31,
+    19
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_py_bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1041,
+    50,
+    138,
+    39
+   ]
+  },
+  "stair_stone_py_mid_ground": {
+   "anchor": [
+    28,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_py_mid",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    0,
+    50,
+    166,
+    41
+   ]
+  },
+  "stair_stone_py_top_ground": {
+   "anchor": [
+    -18,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_stone_py_top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    880,
+    50,
+    161,
+    40
+   ]
+  },
+  "stair_wood_nx_2bottom_ground": {
+   "anchor": [
+    27,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_nx_2bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    411,
+    0,
+    120,
+    47
+   ]
+  },
+  "stair_wood_nx_2top_ground": {
+   "anchor": [
+    -40,
+    36
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_nx_2top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    0,
+    0,
+    108,
+    50
+   ]
+  },
+  "stair_wood_nx_bottom_ground": {
+   "anchor": [
+    31,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_nx_bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    757,
+    0,
+    114,
+    44
+   ]
+  },
+  "stair_wood_nx_mid_ground": {
+   "anchor": [
+    -23,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_nx_mid",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    667,
+    0,
+    90,
+    45
+   ]
+  },
+  "stair_wood_nx_top_ground": {
+   "anchor": [
+    -54,
+    36
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_nx_top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    219,
+    0,
+    94,
+    48
+   ]
+  },
+  "stair_wood_ny_2bottom_ground": {
+   "anchor": [
+    27,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_ny_2bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    789,
+    50,
+    91,
+    40
+   ]
+  },
+  "stair_wood_ny_2top_ground": {
+   "anchor": [
+    -40,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_ny_2top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1375,
+    50,
+    80,
+    36
+   ]
+  },
+  "stair_wood_ny_bottom_ground": {
+   "anchor": [
+    29,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_ny_bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1878,
+    0,
+    83,
+    41
+   ]
+  },
+  "stair_wood_ny_mid_ground": {
+   "anchor": [
+    -23,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_ny_mid",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1179,
+    50,
+    61,
+    37
+   ]
+  },
+  "stair_wood_ny_top_ground": {
+   "anchor": [
+    -54,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_ny_top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1240,
+    50,
+    65,
+    37
+   ]
+  },
+  "stair_wood_px_2bottom_ground": {
+   "anchor": [
+    34,
+    16
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_px_2bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1672,
+    50,
+    127,
+    35
+   ]
+  },
+  "stair_wood_px_2top_ground": {
+   "anchor": [
+    -6,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_px_2top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    378,
+    91,
+    144,
+    32
+   ]
+  },
+  "stair_wood_px_bottom_ground": {
+   "anchor": [
+    34,
+    14
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_px_bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1799,
+    50,
+    112,
+    34
+   ]
+  },
+  "stair_wood_px_mid_ground": {
+   "anchor": [
+    10,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_px_mid",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    258,
+    91,
+    120,
+    32
+   ]
+  },
+  "stair_wood_px_top_ground": {
+   "anchor": [
+    -24,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_px_top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1911,
+    50,
+    126,
+    34
+   ]
+  },
+  "stair_wood_py_2bottom_ground": {
+   "anchor": [
+    34,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_py_2bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1282,
+    0,
+    158,
+    42
+   ]
+  },
+  "stair_wood_py_2top_ground": {
+   "anchor": [
+    -7,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_py_2top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1110,
+    0,
+    172,
+    43
+   ]
+  },
+  "stair_wood_py_bottom_ground": {
+   "anchor": [
+    33,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_py_bottom",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    500,
+    50,
+    141,
+    40
+   ]
+  },
+  "stair_wood_py_mid_ground": {
+   "anchor": [
+    9,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_py_mid",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    641,
+    50,
+    148,
+    40
+   ]
+  },
+  "stair_wood_py_top_ground": {
+   "anchor": [
+    -24,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "stair_wood_py_top",
+   "page": "stairs4_shadow.png",
+   "rect": [
+    1723,
+    0,
+    155,
+    41
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "stairs4_shadow",
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

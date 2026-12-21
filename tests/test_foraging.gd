@@ -24,30 +24,39 @@ func _scan(gen: WorldGenerator, from: Vector2i, size: int) -> Dictionary:
 	return out
 
 
-## 15 plants, 4-6 a biome, with the tag, category, rarity, food block and unlock skills a cook and the shops need.
+## The plan's 12 wild plants, three a biome (meadow, swamp, desert, cave), with the tag, category, rarity, food block and
+## Foraging % the cook, the alchemist, the tailor and the shops need. No farmed plant grows wild.
 func plant_data() -> void:
+	var want := {"wild_berries": ["meadow", 0], "nightshade": ["meadow", 0], "chanterelle": ["meadow", 10],
+		"cattail_root": ["swamp", 10], "morel": ["swamp", 20], "skunk_cabbage": ["swamp", 30],
+		"aloe": ["desert", 20], "prickly_pear": ["desert", 0], "desert_truffle": ["desert", 55],
+		"ginseng": ["cave", 20], "silk_cocoon": ["cave", 40], "blood_moss": ["cave", 30]}
 	var all := Foraging.all_plants()
-	_check(all.size() == 15, "15 plants defined, got %d" % all.size())
-	var seen := {}
+	_check(all.size() == 12, "12 plants defined, got %d" % all.size())
 	for p: Dictionary in all:
 		var id := String(p["id"])
-		_check(not seen.has(id), "plant id %s is unique" % id)
-		seen[id] = true
-		_check(String(p["tag"]) == "cooking_ingredient", "%s carries the cooking_ingredient tag" % id)
-		_check(String(p["category"]) in ["food", "herb"], "%s is food or an herb" % id)
+		_check(want.has(id), "%s is one of the plan's plants" % id)
+		if not want.has(id):
+			continue
+		_check(String(p["biome"]) == String(want[id][0]) and float(p["unlock"]) == float(want[id][1]), "%s grows in %s and opens at %d%%" % [id, want[id][0], want[id][1]])
+		_check(String(p["category"]) in ["food", "herb", "supplies"], "%s is food, an herb or tailoring stock" % id)
 		_check(String(p["rarity"]) in ["normal", "rare"], "%s is normal or rare" % id)
-		_check(p.has("food") and (p["food"] as Dictionary).has("kind"), "%s has a food block for the cook" % id)
+		if id == "silk_cocoon":
+			_check(not p.has("food") and String(p["tag"]) == "tailoring_fibre", "the silk cocoon is tailoring stock, not food")
+		else:
+			_check(String(p["tag"]) == "cooking_ingredient" and (p.get("food", {}) as Dictionary).has("kind"), "%s is an ingredient with a food block" % id)
 		_check(int(p["value"]) > 0 and float(p["weight"]) > 0.0, "%s has a value and a weight" % id)
-		_check(float(p["unlock"]) in [0.0, 25.0, 50.0, 75.0], "%s unlocks at 0/25/50/75 Herbalism" % id)
-		_check(String(p["rarity"]) != "rare" or float(p["unlock"]) >= 75.0, "%s: rare plants need the most Herbalism" % id)
 		var item := Inventory.item_def(id)
 		_check(String(item["name"]) == String(p["name"]) and int(item["value"]) == int(p["value"]), "%s is an item with its name and price" % id)
-		_check(Economy.shop_buys("general_store", id) and Economy.shop_buys("provisioner", id), "%s sells to the General Store and the Provisioner" % id)
+		_check(Economy.shop_buys("general_store", id), "%s sells to the General Store" % id)
 		_check(ItemIcons._key(id) != id, "%s has a stand-in bag icon" % id)
-	for key in ["meadow", "swamp", "desert"]:
-		var n := Foraging.plants_of(key).size()
-		_check(n >= 4 and n <= 6, "%s has 4-6 plants, got %d" % [key, n])
-	_check(not Skills.defs().filter(func(s: Dictionary) -> bool: return s["id"] == "herbalism" and int(s["active_from"]) < 99).is_empty(), "Herbalism is in play")
+		_check(PlantArt.has(String(p.get("sprite", ""))), "%s has its picture (%s)" % [id, p.get("sprite", "")])
+		_check(Farming.plant_def(id).is_empty() and not Farming.is_produce(id), "%s is not a farmed plant" % id)
+	for key in ["meadow", "swamp", "desert", "cave"]:
+		_check(Foraging.plants_of(key).size() == 3, "%s has 3 plants, got %d" % [key, Foraging.plants_of(key).size()])
+	for f in ["wild_onion", "blueberry", "field_mushroom", "sage", "bog_cranberry", "marsh_mushroom", "bogbean", "date"]:
+		_check(not Foraging.is_plant(f), "the old plant %s is gone" % f)
+	_check(not Skills.defs().filter(func(s: Dictionary) -> bool: return s["id"] == "herbalism" and String(s["name"]) == "Foraging" and int(s["active_from"]) < 99).is_empty(), "Foraging (herbalism) is in play")
 	_check(Gathering.data().has("foraging") and not (Gathering.data()["foraging"]["base"] as Array).is_empty(), "the plants are merged into the gathering data")
 
 
@@ -104,20 +113,25 @@ func harvest_and_regrow() -> void:
 	_check(Foraging.swing_seconds(0.0) == 6.0 and Foraging.swing_seconds(100.0) == 3.0, "a picking takes 6 s at 0 Herbalism, 3 s at 100")
 
 
-## The rarer plants open with Herbalism: 0 / 25 / 50 / 75.
+## The plants open with Foraging at the plan's percentages.
 func skill_gating() -> void:
 	var g: WorldGenerator = runner.call("_gen", 4242)
 	var nodes := ResourceNodes.new(g)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for key in ["meadow", "swamp", "desert"]:
-		for skill in [0.0, 25.0, 50.0, 75.0]:
+	for key in ["meadow", "swamp", "desert", "cave"]:
+		for skill in [0.0, 10.0, 20.0, 30.0, 40.0, 55.0]:
 			var seen := {}
 			for i in 300:
 				var id := Foraging.pick(key, skill, rng)
+				if Foraging.plants_of(key).filter(func(p: Dictionary) -> bool: return float(p["unlock"]) <= skill).is_empty():
+					_check(id == "", "%s at %d: nothing open, nothing picked" % [key, int(skill)])
+					continue
 				_check(id != "" and float(Foraging.plant_def(id)["unlock"]) <= skill, "%s at %d Herbalism never picks a plant that needs more (%s)" % [key, int(skill), id])
 				seen[id] = true
 			var open := Foraging.plants_of(key).filter(func(p: Dictionary) -> bool: return float(p["unlock"]) <= skill)
+			if open.is_empty():
+				continue
 			_check(seen.size() == open.size(), "%s at %d Herbalism finds all %d open plants (saw %d)" % [key, int(skill), open.size(), seen.size()])
 	var spots0 := Foraging.nearby(g, nodes, Vector2i(160, 160), 0.0, 0.0, 60, 400)
 	var spots100 := Foraging.nearby(g, nodes, Vector2i(160, 160), 0.0, 100.0, 60, 400)
@@ -184,10 +198,10 @@ func meat_drops_and_sells() -> void:
 	var h := runner.call("_spawn_hero", 4242, Vector2i(160, 160), {"explore": 0, "gather": 0, "combat": 0}, []) as Array
 	var hero: Hero = h[1]
 	hero.bag.add("venison", 2)
-	hero.bag.add("sage", 3)
-	_check(Economy.sell_price(hero, "provisioner", "venison") >= 1 and Economy.sell_price(hero, "provisioner", "sage") >= 1, "meat and herbs have a sell price")
+	hero.bag.add("nightshade", 3)
+	_check(Economy.sell_price(hero, "provisioner", "venison") >= 1 and Economy.sell_price(hero, "provisioner", "nightshade") >= 1, "meat and herbs have a sell price")
 	var sale := Economy.for_sale(hero)
-	_check(sale.has("venison") and sale.has("sage"), "the hero puts meat and plants up for sale")
+	_check(sale.has("venison") and sale.has("nightshade"), "the hero puts meat and plants up for sale")
 	(h[0] as WorldMap).free()
 
 
@@ -199,7 +213,7 @@ func foraging_saved() -> void:
 	var h := runner.call("_spawn_hero", 4242, spot, {"explore": 0, "gather": 0, "combat": 0}, []) as Array
 	var hero: Hero = h[1]
 	var world: WorldMap = h[0]
-	hero.bag.add("blueberry", 4)
+	hero.bag.add("wild_berries", 4)
 	hero.skills.values["herbalism"] = 33.5
 	while world.resources.take(spot, 5.0, 1) > 0:
 		pass
@@ -207,7 +221,47 @@ func foraging_saved() -> void:
 	hero.bag.items.clear()
 	hero.skills.values["herbalism"] = 0.0
 	SaveGame.restore_hero(hero, d)
-	_check(int(hero.bag.items.get("blueberry", 0)) == 4 and absf(hero.skills.base("herbalism") - 33.5) < 0.001, "plants and Herbalism come back from a save")
+	_check(int(hero.bag.items.get("wild_berries", 0)) == 4 and absf(hero.skills.base("herbalism") - 33.5) < 0.001, "plants and Herbalism come back from a save")
 	var state: Dictionary = (world.resources._state as Dictionary).duplicate(true)
 	_check(state.has(spot) and int(state[spot]["left"]) == 0 and float(state[spot]["regrow_at"]) > 5.0, "a picked spot is recorded bare, with its regrow time")
 	world.free()
+
+
+## Ginseng, Silk Cocoon and Blood Moss grow on the floors of dungeons and caves (never by the stairs), and a Blood Moss
+## picking rolls for its fibre only from 90% Foraging (the refined fibre from 100%).
+func cave_plants_and_fibre() -> void:
+	var g := WorldCache.shared(1618, runner.get("_world_cfg"))
+	var found := {}
+	var cells := 0
+	var tried := 0
+	var pois: Dictionary = runner.call("_dungeon_pois", g)
+	for t: String in pois:
+		var lay := g.dungeons.level(pois[t]["id"], 1)
+		if lay.is_empty():
+			continue
+		tried += 1
+		for c: Vector2i in (lay["floor_cells"] as Dictionary):
+			cells += 1
+			var id := Foraging.plant_at(g, c)
+			if id != "":
+				found[c] = id
+				_check(String(Foraging.plant_def(id)["biome"]) == "cave", "%s on a dungeon floor is a cave plant" % id)
+				_check(Vector2(c - (lay["up"] as Vector2i)).length() > 2.0, "no plant on the way up")
+	_check(tried > 0 and cells > 0, "dungeon floors to look at (%d levels, %d cells)" % [tried, cells])
+	_check(not found.is_empty(), "cave plants grow on dungeon floors (%d in %d cells)" % [found.size(), cells])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var low := 0
+	var high := 0
+	var refined := 0
+	for i in 40000:
+		low += Foraging.fibre_finds("blood_moss", 89.0, rng).size()
+		for f in Foraging.fibre_finds("blood_moss", 100.0, rng):
+			high += 1
+			if f == "refined_blood_moss_fibre":
+				refined += 1
+	_check(low == 0, "no fibre below 90%")
+	_check(high > 40 and high < 200, "about 0.25%% of pickings give fibre at 100%% (%d of 40000)" % high)
+	_check(refined <= 20, "the refined fibre is far rarer (%d)" % refined)
+	_check(Foraging.fibre_finds("morel", 100.0, rng).is_empty(), "only Blood Moss has fibre")
+	_check(Inventory.item_def("blood_moss_fibre")["rarity"] == "rare" and int(Inventory.item_def("refined_blood_moss_fibre")["value"]) > int(Inventory.item_def("blood_moss_fibre")["value"]), "the fibres are rare items, the refined one dearer")

@@ -1,0 +1,560 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "walls4_fieldstone.png",
+   2038,
+   359
+  ]
+ ],
+ "pieces": {
+  "interior_door_L": {
+   "anchor": [
+    43,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1217,
+    0,
+    91,
+    210
+   ],
+   "shadow": true
+  },
+  "interior_door_R": {
+   "anchor": [
+    48,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1735,
+    0,
+    91,
+    210
+   ],
+   "shadow": true
+  },
+  "interior_plain_L": {
+   "anchor": [
+    43,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1045,
+    0,
+    86,
+    210
+   ],
+   "shadow": true
+  },
+  "interior_plain_R": {
+   "anchor": [
+    43,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1563,
+    0,
+    86,
+    210
+   ],
+   "shadow": true
+  },
+  "interior_window_L": {
+   "anchor": [
+    43,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1131,
+    0,
+    86,
+    210
+   ],
+   "shadow": true
+  },
+  "interior_window_R": {
+   "anchor": [
+    43,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1649,
+    0,
+    86,
+    210
+   ],
+   "shadow": true
+  },
+  "plinth_L": {
+   "anchor": [
+    42,
+    47
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    242,
+    247,
+    84,
+    68
+   ],
+   "shadow": true
+  },
+  "plinth_R": {
+   "anchor": [
+    42,
+    47
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    497,
+    247,
+    84,
+    68
+   ],
+   "shadow": true
+  },
+  "plinth_corner": {
+   "anchor": [
+    27,
+    39
+   ],
+   "kind": "vertex",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    804,
+    247,
+    54,
+    46
+   ],
+   "shadow": true
+  },
+  "plinth_corner_inner": {
+   "anchor": [
+    26,
+    34
+   ],
+   "kind": "vertex",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    752,
+    247,
+    52,
+    48
+   ],
+   "shadow": true
+  },
+  "post_inner": {
+   "anchor": [
+    26,
+    200
+   ],
+   "kind": "vertex",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1986,
+    0,
+    52,
+    188
+   ],
+   "shadow": true
+  },
+  "post_inner_upper": {
+   "anchor": [
+    26,
+    176
+   ],
+   "kind": "vertex",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1826,
+    0,
+    52,
+    190
+   ],
+   "shadow": true
+  },
+  "post_outer": {
+   "anchor": [
+    27,
+    206
+   ],
+   "kind": "vertex",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1932,
+    0,
+    54,
+    188
+   ],
+   "shadow": true
+  },
+  "post_outer_upper": {
+   "anchor": [
+    27,
+    181
+   ],
+   "kind": "vertex",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1878,
+    0,
+    54,
+    189
+   ],
+   "shadow": true
+  },
+  "stub_door_L": {
+   "anchor": [
+    62,
+    79
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    0,
+    247,
+    112,
+    112
+   ],
+   "shadow": true
+  },
+  "stub_door_R": {
+   "anchor": [
+    67,
+    72
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    112,
+    247,
+    130,
+    105
+   ],
+   "shadow": true
+  },
+  "stub_plain_L": {
+   "anchor": [
+    43,
+    72
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    326,
+    247,
+    85,
+    68
+   ],
+   "shadow": true
+  },
+  "stub_plain_R": {
+   "anchor": [
+    43,
+    72
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    581,
+    247,
+    86,
+    68
+   ],
+   "shadow": true
+  },
+  "stub_window_L": {
+   "anchor": [
+    43,
+    72
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    411,
+    247,
+    86,
+    68
+   ],
+   "shadow": true
+  },
+  "stub_window_R": {
+   "anchor": [
+    42,
+    72
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    667,
+    247,
+    85,
+    68
+   ],
+   "shadow": true
+  },
+  "upper_plain_L": {
+   "anchor": [
+    43,
+    189
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    535,
+    0,
+    85,
+    211
+   ],
+   "shadow": true
+  },
+  "upper_plain_R": {
+   "anchor": [
+    42,
+    189
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    620,
+    0,
+    85,
+    211
+   ],
+   "shadow": true
+  },
+  "upper_window_L": {
+   "anchor": [
+    43,
+    189
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    450,
+    0,
+    85,
+    212
+   ],
+   "shadow": true
+  },
+  "upper_window_R": {
+   "anchor": [
+    42,
+    189
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    705,
+    0,
+    85,
+    211
+   ],
+   "shadow": true
+  },
+  "wall_door_closed_L": {
+   "anchor": [
+    62,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    0,
+    0,
+    104,
+    247
+   ],
+   "shadow": true
+  },
+  "wall_door_closed_R": {
+   "anchor": [
+    42,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    217,
+    0,
+    104,
+    247
+   ],
+   "shadow": true
+  },
+  "wall_door_open_L": {
+   "anchor": [
+    63,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    104,
+    0,
+    113,
+    247
+   ],
+   "shadow": true
+  },
+  "wall_door_open_R": {
+   "anchor": [
+    67,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    321,
+    0,
+    129,
+    247
+   ],
+   "shadow": true
+  },
+  "wall_plain2_L": {
+   "anchor": [
+    43,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    875,
+    0,
+    85,
+    210
+   ],
+   "shadow": true
+  },
+  "wall_plain2_R": {
+   "anchor": [
+    42,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1393,
+    0,
+    85,
+    210
+   ],
+   "shadow": true
+  },
+  "wall_plain_L": {
+   "anchor": [
+    43,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    790,
+    0,
+    85,
+    210
+   ],
+   "shadow": true
+  },
+  "wall_plain_R": {
+   "anchor": [
+    42,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1308,
+    0,
+    85,
+    210
+   ],
+   "shadow": true
+  },
+  "wall_window_L": {
+   "anchor": [
+    43,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    960,
+    0,
+    85,
+    210
+   ],
+   "shadow": true
+  },
+  "wall_window_R": {
+   "anchor": [
+    42,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1478,
+    0,
+    85,
+    210
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "walls4_fieldstone",
+ "storey_px": 167.0,
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

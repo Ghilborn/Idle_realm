@@ -146,6 +146,8 @@ static func upper_tile(b: Dictionary, f: int, w: Vector2i) -> int:
 			top = (st[0]["cells"] as Array).back()
 		for c: Vector2i in fl.get("openings", []):
 			d[c] = WorldGenerator.Tile.FLOOR if c == top else WorldGenerator.Tile.VOID
+		if not st.is_empty() and not d.has(st[0]["landing"]):
+			d[st[0]["landing"]] = WorldGenerator.Tile.FLOOR  # (a stair flush on a back wall: its landing in the border row)
 		_layout_lock.lock()
 		if _upper.size() > LAYOUT_CACHE_MAX:
 			_upper.clear()
@@ -253,26 +255,31 @@ func activate(b: Dictionary, keep: Dictionary = {}) -> Dictionary:
 					continue
 				if int(_room[c]) != int(_room[n]) and not door_edges.has([c, n]):
 					_close(c, n)
-	# The stair flight: lifted steps, closed at the sides, open along the run.
+	# The stair flight: lifted steps, walked only along the run (from the foot, step to step; a turning stair turns
+	# in its corner cell), closed on every other side.
 	var flight := flight_of(b)
 	if not flight.is_empty():
 		var cells: Array = flight["cells"]
-		var dv: Vector2i = DIR_VEC.get(String(flight["dir"]), Vector2i(0, 1))
-		var side := Vector2i(absi(dv.y), absi(dv.x))
 		var px := storey_px() / Heights.level_px()
+		var foot: Vector2i = flight["foot"]
+		if not _room.has(foot) and flight.has("foot_in") and _room.has(flight["foot_in"]):
+			# (a stair flush on a back wall: the cell before its foot is in the wall's border row, floor of the room in front)
+			_tile[foot] = WorldGenerator.Tile.FLOOR
+			_room[foot] = _room[flight["foot_in"]]
 		for i in cells.size():
 			var c: Vector2i = cells[i]
 			_tile[c] = WorldGenerator.Tile.FLOOR
 			_lift[c] = px * float(i + 1) / float(cells.size())
-			_close(c, c + side)
-			_close(c, c - side)
-			if i == cells.size() - 1:
-				_close(c, c + dv)  # (the end wall)
-			else:
-				_open(c, c + dv)
+			var prev: Vector2i = flight["foot"] if i == 0 else cells[i - 1]
+			var next: Vector2i = cells[i + 1] if i + 1 < cells.size() else c
+			for dv: Vector2i in DIRS:
+				var n := c + dv
+				if n == prev or n == next:
+					_open(c, n)
+				else:
+					_close(c, n)
 			if not _room.has(c) and _room.has(flight["foot"]):
 				_room[c] = _room[flight["foot"]]
-		_open(flight["foot"], cells[0])
 	_mark(_edge_blocks, rect)
 	_activate_upper(b, lay)
 	var entry := {"b": b, "layout": lay, "doors": f0["doors"], "flight": flight, "soft": soft}

@@ -116,7 +116,7 @@ static func _check_view(b: Dictionary, view: Dictionary, fails: Array[String]) -
 	var pl := float(BuildingKit.wall_dims(lk)["pl"])
 	var zs: Array[float] = [pl + 3.0, pl + 12.0, pl + 24.0]
 	if view["mode"] != "full":  # (a cut-away stub is only 16 px of wall above the plinth)
-		var sm: Dictionary = BuildingKit.sheet("walls_" + String(lk["wall_set"])).get("stub_plain_L", {})
+		var sm: Dictionary = BuildingKit.sheet(BuildingKit.wall_sheet(lk)).get("stub_plain_L", {})
 		var top := float((sm["anchor"] as Array)[1]) / float(sm.get("scale", 1.0)) - HALF_H - 2.0
 		zs = [pl + 3.0, minf(pl + 12.0, top)]
 	for w: Vector2 in ends:

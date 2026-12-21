@@ -1,0 +1,2850 @@
+{
+ "_doc": "Per outfit: skinning rules (skin_outfit.py). allow = bone names without Left/Right/mixamorig: that a piece may follow; rigid = one bone for the whole piece (only for pieces that sit on one bone: headband; a belt must follow the trouser waist, so it matches legwear); smooth = weight-smoothing passes over the cloth. small_rigid = loose parts under this many vertices take one weight (laces, buckles).",
+ "f_common": {
+  "pieces": {
+   "f_legs_common": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_chest_common": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_common"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_waist_common": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_common"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   },
+   "f_feet_common.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_common.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_hands_common.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_common"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_common.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_common"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_common": {
+    "rigid": "Head"
+   }
+  }
+ },
+ "f_leather": {
+  "pieces": {
+   "f_legs_leather": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14,
+    "flaps": {
+     "max_abs_x": 0.04,
+     "below_hips": -0.05
+    }
+   },
+   "f_chest_leather": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_leather"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_waist_leather": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_leather"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.7,
+     "power": 1.0,
+     "half_width": 0.14
+    }
+   },
+   "f_feet_leather.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_leather.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_hands_leather.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_leather"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_leather.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_leather"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_leather": {
+    "rigid": "Head"
+   }
+  }
+ },
+ "f_mage": {
+  "pieces": {
+   "f_legs_mage": {
+    "skirt": {
+     "leg_max": 0.5,
+     "power": 1.0,
+     "half_width": 0.14,
+     "centre_width": 0.07,
+     "centre_keep": 0.35
+    },
+    "smooth": 40
+   },
+   "f_chest_mage": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_mage"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_waist_mage": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_mage"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   },
+   "f_feet_mage.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_mage.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_hands_mage.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_mage"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_mage.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_mage"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_mage": {
+    "rigid": "Head"
+   }
+  }
+ },
+ "f_plate": {
+  "pieces": {
+   "f_legs_plate": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14,
+    "flaps": {
+     "max_abs_x": 0.04,
+     "below_hips": -0.05
+    }
+   },
+   "f_chest_plate": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_plate"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_waist_plate": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_plate"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   },
+   "f_feet_plate.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_plate.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_hands_plate.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_plate"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_plate.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_plate"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_plate": {
+    "rigid": "Head"
+   }
+  }
+ },
+ "m_common": {
+  "pieces": {
+   "m_legs_common": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_chest_common": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_common"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_waist_common": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_common"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   },
+   "m_feet_common.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_common.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_common.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_common"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_common.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_common"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_head_common": {
+    "rigid": "Head"
+   }
+  }
+ },
+ "m_leather": {
+  "pieces": {
+   "m_legs_leather": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14,
+    "flaps": {
+     "max_abs_x": 0.04,
+     "below_hips": -0.05
+    }
+   },
+   "m_chest_leather": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_leather"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_waist_leather": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_leather"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   },
+   "m_feet_leather.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_leather.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_leather.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_leather"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_leather.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_leather"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_head_leather": {
+    "rigid": "Head"
+   }
+  }
+ },
+ "m_mage": {
+  "pieces": {
+   "m_legs_mage": {
+    "skirt": {
+     "leg_max": 0.7,
+     "power": 1.0,
+     "half_width": 0.14,
+     "centre_width": 0.07,
+     "centre_keep": 0.35
+    }
+   },
+   "m_chest_mage": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_mage"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_waist_mage": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_mage"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   },
+   "m_feet_mage.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_mage.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_mage.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_mage"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_mage.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_mage"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_head_mage": {
+    "rigid": "Head"
+   }
+  }
+ },
+ "m_plate": {
+  "pieces": {
+   "m_legs_plate": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14,
+    "flaps": {
+     "max_abs_x": 0.04,
+     "below_hips": -0.05
+    }
+   },
+   "m_chest_plate": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_plate"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_waist_plate": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_plate"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   },
+   "m_feet_plate.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_plate.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_plate.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_plate"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_plate.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_plate"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_head_plate": {
+    "rigid": "Head"
+   }
+  }
+ },
+ "f_alchemist": {
+  "pieces": {
+   "f_chest_alchemist": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_alchemist"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_feet_alchemist.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_alchemist.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_legs_alchemist": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_waist_alchemist": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_alchemist"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.7,
+     "power": 1.0,
+     "half_width": 0.14
+    }
+   }
+  },
+  "_from": "f_common template (2026-12-12)"
+ },
+ "f_beggar": {
+  "pieces": {
+   "f_chest_beggar": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_beggar"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_feet_beggar.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_beggar.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_hands_beggar.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_beggar"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_beggar.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_beggar"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_beggar": {
+    "allow": [
+     "Head",
+     "Neck",
+     "Spine2"
+    ],
+    "smooth": 16
+   },
+   "f_legs_beggar": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_waist_beggar": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_beggar"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.7,
+     "power": 1.0,
+     "half_width": 0.14
+    }
+   }
+  },
+  "_from": "f_common template (2026-12-12)"
+ },
+ "f_blacksmith": {
+  "pieces": {
+   "f_chest_blacksmith": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_blacksmith"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_hands_blacksmith.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_blacksmith"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_blacksmith.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_blacksmith"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_legs_blacksmith": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_waist_blacksmith": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_blacksmith"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.6,
+     "power": 1.0,
+     "half_width": 0.14,
+     "centre_width": 0.07,
+     "centre_keep": 0.35
+    }
+   }
+  },
+  "_from": "f_common template (2026-12-12)"
+ },
+ "f_chainmail": {
+  "pieces": {
+   "f_chest_chainmail": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_chainmail"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_feet_chainmail.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_chainmail.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_hands_chainmail.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_chainmail"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_chainmail.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_chainmail"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_chainmail": {
+    "rigid": "Head"
+   },
+   "f_legs_chainmail": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_waist_chainmail": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_chainmail"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.7,
+     "power": 1.0,
+     "half_width": 0.14
+    }
+   }
+  },
+  "_from": "f_common template (2026-12-12)"
+ },
+ "f_desert": {
+  "pieces": {
+   "f_chest_desert": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_desert"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_feet_desert.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_desert.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_hands_desert.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_desert"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_desert.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_desert"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_desert": {
+    "allow": [
+     "Head",
+     "Neck",
+     "Spine2"
+    ],
+    "smooth": 16,
+    "below": {
+     "z": 0.05,
+     "bone": "Spine2",
+     "blend": 0.03
+    }
+   },
+   "f_legs_desert": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_waist_desert": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_desert"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.55,
+     "power": 1.0,
+     "half_width": 0.14,
+     "centre_width": 0.07,
+     "centre_keep": 0.35
+    }
+   }
+  },
+  "_from": "f_common template (2026-12-12)"
+ },
+ "f_fancy2": {
+  "pieces": {
+   "f_chest_fancy2": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_fancy2"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_feet_fancy2.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_fancy2.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_hands_fancy2.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_fancy2"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_fancy2.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_fancy2"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_fancy2": {
+    "rigid": "Head"
+   },
+   "f_legs_fancy2": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_waist_fancy2": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_fancy2"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.55,
+     "power": 1.0,
+     "half_width": 0.14,
+     "centre_width": 0.07,
+     "centre_keep": 0.35
+    }
+   }
+  },
+  "_from": "f_common template (2026-12-12)"
+ },
+ "f_gypsy": {
+  "pieces": {
+   "f_chest_gypsy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_gypsy"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_feet_gypsy.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_gypsy.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_hands_gypsy.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_gypsy"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_gypsy.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_gypsy"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_gypsy": {
+    "rigid": "Head"
+   },
+   "f_legs_gypsy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_waist_gypsy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_gypsy"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.6,
+     "power": 1.0,
+     "half_width": 0.14,
+     "centre_width": 0.07,
+     "centre_keep": 0.35
+    }
+   }
+  },
+  "_from": "f_common template (2026-12-12)"
+ },
+ "f_tailor": {
+  "pieces": {
+   "f_chest_tailor": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_tailor"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_feet_tailor.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_tailor.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_legs_tailor": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_waist_tailor": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_tailor"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.7,
+     "power": 1.0,
+     "half_width": 0.14
+    }
+   }
+  },
+  "_from": "f_common template (2026-12-12)"
+ },
+ "m_alchemist": {
+  "pieces": {
+   "m_chest_alchemist": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_alchemist"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_feet_alchemist.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_alchemist.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_alchemist.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_alchemist"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_alchemist.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_alchemist"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_legs_alchemist": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_waist_alchemist": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_alchemist"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   }
+  },
+  "_from": "m_common template (2026-12-12)"
+ },
+ "m_beggar": {
+  "pieces": {
+   "m_chest_beggar": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_beggar"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_feet_beggar.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_beggar.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_beggar.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_beggar"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_beggar.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_beggar"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_head_beggar": {
+    "rigid": "Head"
+   },
+   "m_legs_beggar": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_waist_beggar": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_beggar"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   }
+  },
+  "_from": "m_common template (2026-12-12)"
+ },
+ "m_desert": {
+  "pieces": {
+   "m_chest_desert": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_desert"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_feet_desert.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_desert.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_desert.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_desert"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_desert.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_desert"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_head_desert": {
+    "rigid": "Head"
+   },
+   "m_legs_desert": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_waist_desert": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_desert"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   }
+  },
+  "_from": "m_common template (2026-12-12)"
+ },
+ "m_fancy": {
+  "pieces": {
+   "m_chest_fancy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_fancy"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_feet_fancy.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_fancy.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_fancy.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_fancy"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_fancy.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_fancy"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_head_fancy": {
+    "rigid": "Head"
+   },
+   "m_legs_fancy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_waist_fancy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_fancy"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   }
+  },
+  "_from": "m_common template (2026-12-12)"
+ },
+ "m_fancy2": {
+  "pieces": {
+   "m_chest_fancy2": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_fancy2"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_feet_fancy2.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_fancy2.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_fancy2.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_fancy2"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_fancy2.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_fancy2"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_legs_fancy2": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_waist_fancy2": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_fancy2"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   }
+  },
+  "_from": "m_common template (2026-12-12)"
+ },
+ "m_gypsy": {
+  "pieces": {
+   "m_chest_gypsy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_gypsy"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_feet_gypsy.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_gypsy.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_gypsy.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_gypsy"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_gypsy.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_gypsy"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_head_gypsy": {
+    "rigid": "Head"
+   },
+   "m_legs_gypsy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_waist_gypsy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_gypsy"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   }
+  },
+  "_from": "m_common template (2026-12-12)"
+ },
+ "f_fancy": {
+  "pieces": {
+   "f_chest_fancy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "f_legs_fancy"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_hands_fancy.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "f_chest_fancy"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_hands_fancy.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "f_chest_fancy"
+     ],
+     "dist": 0.03
+    }
+   },
+   "f_head_fancy": {
+    "allow": [
+     "Head",
+     "Neck",
+     "Spine2"
+    ],
+    "smooth": 16
+   },
+   "f_legs_fancy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "f_waist_fancy": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "f_legs_fancy"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.6,
+     "power": 1.0,
+     "half_width": 0.14,
+     "centre_width": 0.07,
+     "centre_keep": 0.35
+    }
+   },
+   "f_feet_fancy2.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_fancy2.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   }
+  },
+  "_from": "f_common template (2026-12-12)"
+ },
+ "m_blacksmith": {
+  "pieces": {
+   "m_legs_blacksmith": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_chest_blacksmith": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_blacksmith"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_waist_blacksmith": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_chest_blacksmith",
+      "m_legs_blacksmith"
+     ],
+     "dist": 0.045
+    },
+    "small_rigid": 3000,
+    "loose": {
+     "from": -0.02,
+     "blend": 0.02,
+     "leg_max": 0.55,
+     "centre_width": 0.07,
+     "centre_keep": 0.35,
+     "half_width": 0.14,
+     "above_hips": 0.02
+    }
+   },
+   "m_feet_blacksmith.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_blacksmith.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_blacksmith.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_blacksmith"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_blacksmith.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_blacksmith"
+     ],
+     "dist": 0.03
+    }
+   }
+  },
+  "_from": "m_common template (2026-12-14)"
+ },
+ "m_tailor": {
+  "pieces": {
+   "m_legs_tailor": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_chest_tailor": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand",
+     "Head"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_tailor"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_waist_tailor": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_tailor"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000
+   },
+   "m_feet_tailor.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_tailor.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_tailor.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_tailor"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_tailor.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_tailor"
+     ],
+     "dist": 0.03
+    }
+   }
+  },
+  "_from": "m_common template (2026-12-14)"
+ },
+ "m_chainmail": {
+  "pieces": {
+   "m_legs_chainmail": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg",
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 14
+   },
+   "m_chest_chainmail": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 14,
+    "match": {
+     "pieces": [
+      "m_legs_chainmail"
+     ],
+     "dist": 0.045
+    }
+   },
+   "m_waist_chainmail": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "match": {
+     "pieces": [
+      "m_legs_chainmail"
+     ],
+     "dist": 0.035
+    },
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.7,
+     "power": 1.0,
+     "half_width": 0.14
+    }
+   },
+   "m_feet_chainmail.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "m_feet_chainmail.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "m_hands_chainmail.L": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "LeftHand",
+    "match": {
+     "pieces": [
+      "m_chest_chainmail"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_hands_chainmail.R": {
+    "allow": [
+     "ForeArm",
+     "Hand",
+     "HandMiddle4",
+     "Arm"
+    ],
+    "smooth": 8,
+    "fallback": "RightHand",
+    "match": {
+     "pieces": [
+      "m_chest_chainmail"
+     ],
+     "dist": 0.03
+    }
+   },
+   "m_head_chainmail": {
+    "allow": [
+     "Head",
+     "Neck",
+     "Spine2",
+     "Spine1"
+    ],
+    "smooth": 16
+   }
+  },
+  "_from": "m_common template (2026-12-14)"
+ },
+ "f_farmer": {
+  "pieces": {
+   "f_waist_farmer": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Shoulder",
+     "UpLeg"
+    ],
+    "smooth": 40,
+    "fallback": "Hips",
+    "small_rigid": 3000,
+    "skirt": {
+     "leg_max": 0.85,
+     "power": 0.5,
+     "half_width": 5.0,
+     "centre_keep": 1.0,
+     "torso_z": 1.05,
+     "torso_blend": 0.15,
+     "torso_allow": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Shoulder"
+     ]
+    },
+    "_round13": "no cloth bake: one skin for bib, straps and panel; the panel below the hips follows the thighs almost rigidly (power 0.35) so it does not fold at the hips; each side follows its own thigh with a soft centre"
+   },
+   "f_head_farmer": {
+    "rigid": "Head"
+   }
+  },
+  "_from": "whimsical wardrobe round (2026-12-15)"
+ },
+ "f_magic": {
+  "pieces": {
+   "f_neck_magic": {
+    "allow": [
+     "Neck",
+     "Spine2",
+     "Spine1",
+     "Shoulder"
+    ],
+    "smooth": 6,
+    "fallback": "Spine2"
+   },
+   "f_ring_magic.L": {
+    "rigid": "LeftHandRing1"
+   },
+   "f_head_magic": {
+    "rigid": "Head"
+   },
+   "f_ring_magic.R": {
+    "rigid": "RightHandRing1"
+   },
+   "f_legs_magic": {
+    "skirt": {
+     "leg_max": 0.4,
+     "power": 1.0,
+     "half_width": 5.0,
+     "centre_keep": 1.0
+    },
+    "smooth": 60
+   }
+  },
+  "_from": "whimsical wardrobe round (2026-12-15)"
+ },
+ "f_brothel": {
+  "pieces": {
+   "f_chest_brothel": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 4,
+    "match": {
+     "pieces": [
+      "f_legs_brothel"
+     ],
+     "dist": 0.045
+    }
+   },
+   "f_legs_brothel": {
+    "skirt": {
+     "leg_max": 1.0,
+     "power": 1.2,
+     "half_width": 5.0,
+     "centre_keep": 1.0
+    },
+    "smooth": 24
+   },
+   "f_waist_brothel": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "UpLeg"
+    ],
+    "smooth": 24,
+    "fallback": "Hips",
+    "_round10": "the body's own weights (no skirt rule, no match to the kin-driven skirt): the belt rides the skin it covers, so the panty band cannot rise above it"
+   },
+   "f_feet_brothel.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_feet_brothel.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   }
+  },
+  "_from": "whimsical wardrobe round (2026-12-15)"
+ },
+ "f_fancy3": {
+  "pieces": {
+   "f_head_fancy3": {
+    "rigid": "Head"
+   },
+   "f_feet_fancy3.R": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "RightFoot"
+   },
+   "f_feet_fancy3.L": {
+    "allow": [
+     "Leg",
+     "Foot"
+    ],
+    "smooth": 10,
+    "fallback": "LeftFoot"
+   },
+   "f_legs_fancy3": {
+    "skirt": {
+     "leg_max": 0.4,
+     "power": 1.0,
+     "half_width": 5.0,
+     "centre_keep": 1.0
+    },
+    "smooth": 60
+   },
+   "f_chest_fancy3": {
+    "allow": [
+     "Hips",
+     "Spine",
+     "Spine1",
+     "Spine2",
+     "Neck",
+     "Shoulder",
+     "Arm",
+     "ForeArm",
+     "Hand"
+    ],
+    "smooth": 4,
+    "match": {
+     "pieces": [
+      "f_legs_fancy3"
+     ],
+     "dist": 0.045
+    }
+   }
+  },
+  "_from": "whimsical wardrobe round (2026-12-15)"
+ }
+}

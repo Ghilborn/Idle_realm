@@ -23,7 +23,8 @@
 		"pickaxe": { "class": "1h", "meshy": "pickaxe", "name": "Pickaxe", "slot": "pickaxe", "named": true, "value": 30, "weight": 5, "layer": "pickaxe", "family": "metal", "tool": "mining" },
 		"fishing_rod": { "class": "1h", "meshy": "fishing_rod", "name": "Fishing Rod", "slot": "fishing_rod", "named": true, "value": 22, "weight": 3, "layer": "fishing_rod", "family": "wood", "tool": "fishing" },
 		"woodaxe": { "class": "1h", "meshy": "wood_axe", "name": "Woodaxe", "slot": "woodaxe", "named": true, "value": 25, "weight": 4, "layer": "battle_axe", "family": "metal", "tool": "lumberjacking", "icon": "battle_axe" },
-		"smith_hammer": { "class": "1h", "meshy": "smith_hammer", "name": "Smith Hammer", "slot": "hammer", "named": true, "value": 20, "weight": 3, "layer": "mace", "family": "metal", "tool": "smithing", "icon": "mace" }
+		"smith_hammer": { "class": "1h", "meshy": "smith_hammer", "name": "Smith Hammer", "slot": "hammer", "named": true, "value": 20, "weight": 3, "layer": "mace", "family": "metal", "tool": "smithing", "icon": "mace" },
+		"sickle": { "class": "1h", "name": "Sickle", "slot": "sickle", "named": true, "value": 25, "weight": 1.5, "layer": "dagger", "family": "metal", "tool": "farming", "icon": "dagger" }
 	},
 	"armors": {},
 	"_accessories": "Worn pieces besides the outfit pieces: Ring, Amulet, cloak, trinkets, relics, tools (the old shirts, legwear, gloves, boots, cap and sash are gone: the outfit pieces replace them). slot = equipment slot; any piece of any set mixes with any other, one item serves both sexes. 'hues' names a colour palette of data/hue_palettes.json. Mostly found as magic loot.",

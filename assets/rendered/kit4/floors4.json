@@ -1,0 +1,93 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "floors4.png",
+   664,
+   74
+  ]
+ ],
+ "pieces": {
+  "floor_flagstone": {
+   "anchor": [
+    67,
+    36
+   ],
+   "kind": "cell",
+   "page": "floors4.png",
+   "rect": [
+    133,
+    0,
+    134,
+    73
+   ],
+   "shadow": true
+  },
+  "floor_flagstone2": {
+   "anchor": [
+    67,
+    37
+   ],
+   "kind": "cell",
+   "page": "floors4.png",
+   "rect": [
+    0,
+    0,
+    133,
+    74
+   ],
+   "shadow": true
+  },
+  "floor_flagstone3": {
+   "anchor": [
+    67,
+    36
+   ],
+   "kind": "cell",
+   "page": "floors4.png",
+   "rect": [
+    267,
+    0,
+    133,
+    73
+   ],
+   "shadow": true
+  },
+  "floor_planks": {
+   "anchor": [
+    66,
+    35
+   ],
+   "kind": "cell",
+   "page": "floors4.png",
+   "rect": [
+    400,
+    0,
+    132,
+    72
+   ],
+   "shadow": true
+  },
+  "floor_tiles": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "floors4.png",
+   "rect": [
+    532,
+    0,
+    132,
+    70
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "floors4",
+ "storey_px": 167.0,
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

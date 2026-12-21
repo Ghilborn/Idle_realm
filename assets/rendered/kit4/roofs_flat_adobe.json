@@ -1,0 +1,376 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "roofs_flat_adobe.png",
+   2018,
+   178
+  ]
+ ],
+ "pieces": {
+  "flat_deck": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    1886,
+    0,
+    132,
+    68
+   ],
+   "shadow": true
+  },
+  "flat_deck_nx": {
+   "anchor": [
+    57,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    190,
+    110,
+    123,
+    63
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    1514,
+    0,
+    132,
+    73
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny_nx": {
+   "anchor": [
+    55,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    1646,
+    0,
+    120,
+    69
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny_px": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    0,
+    110,
+    132,
+    68
+   ],
+   "shadow": true
+  },
+  "flat_deck_px": {
+   "anchor": [
+    65,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    1383,
+    0,
+    131,
+    74
+   ],
+   "shadow": true
+  },
+  "flat_deck_py": {
+   "anchor": [
+    66,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    313,
+    110,
+    122,
+    63
+   ],
+   "shadow": true
+  },
+  "flat_deck_py_nx": {
+   "anchor": [
+    56,
+    22
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    435,
+    110,
+    113,
+    56
+   ],
+   "shadow": true
+  },
+  "flat_deck_py_px": {
+   "anchor": [
+    65,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    1766,
+    0,
+    120,
+    69
+   ],
+   "shadow": true
+  },
+  "flat_hatch_x": {
+   "anchor": [
+    65,
+    76
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    122,
+    0,
+    131,
+    110
+   ]
+  },
+  "flat_hatch_x_nx": {
+   "anchor": [
+    56,
+    76
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    253,
+    0,
+    121,
+    110
+   ]
+  },
+  "flat_hatch_x_py": {
+   "anchor": [
+    65,
+    74
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    626,
+    0,
+    122,
+    108
+   ]
+  },
+  "flat_hatch_y": {
+   "anchor": [
+    65,
+    75
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    374,
+    0,
+    130,
+    109
+   ]
+  },
+  "flat_hatch_y_nx": {
+   "anchor": [
+    57,
+    75
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    504,
+    0,
+    122,
+    109
+   ]
+  },
+  "flat_hatch_y_py": {
+   "anchor": [
+    66,
+    76
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    0,
+    0,
+    122,
+    110
+   ]
+  },
+  "parapet_L": {
+   "anchor": [
+    46,
+    59
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    1113,
+    0,
+    91,
+    86
+   ],
+   "shadow": true
+  },
+  "parapet_R": {
+   "anchor": [
+    45,
+    60
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    1022,
+    0,
+    91,
+    87
+   ],
+   "shadow": true
+  },
+  "parapet_back_L": {
+   "anchor": [
+    45,
+    60
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    1204,
+    0,
+    89,
+    82
+   ],
+   "shadow": true
+  },
+  "parapet_back_R": {
+   "anchor": [
+    45,
+    59
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    1293,
+    0,
+    90,
+    81
+   ],
+   "shadow": true
+  },
+  "parapet_inner": {
+   "anchor": [
+    29,
+    48
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    132,
+    110,
+    58,
+    67
+   ],
+   "shadow": true
+  },
+  "pier_back": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    954,
+    0,
+    68,
+    98
+   ],
+   "shadow": true
+  },
+  "pier_front": {
+   "anchor": [
+    35,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    884,
+    0,
+    70,
+    98
+   ],
+   "shadow": true
+  },
+  "pier_left": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    748,
+    0,
+    68,
+    103
+   ],
+   "shadow": true
+  },
+  "pier_right": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_adobe.png",
+   "rect": [
+    816,
+    0,
+    68,
+    103
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "roofs_flat_adobe",
+ "storey_px": 167.0,
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

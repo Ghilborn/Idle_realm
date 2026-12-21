@@ -1,9 +1,9 @@
 class_name ForageView
 extends Node2D
-## Placeholder pictures of the wild plants (Foraging) round the hero: small flat shapes drawn from each plant's
-## `art` block in data/foraging.json (shape, colour, dot colour). All plant drawing is in this one class, so the final
-## art (docs/plans/foraging_art.md) replaces `_draw_plant` only. Plants lie on the ground under the walkers (z -1);
-## a spot just picked is not drawn until it regrows.
+## The wild plants (Foraging) round the hero: each plant's voxel sprite (`sprite` in data/foraging.json, PlantArt:
+## assets/rendered/plants4/wild, or a desert flora frame for the prickly pear) as a y-sorted child of the WorldMap, its
+## ground shadow under the walkers; a plant with no art is drawn as the old flat stand-in from its `art` block. A spot
+## just picked is hidden until it regrows.
 
 const SCAN_RADIUS := 20  # cells round the hero kept (the screen shows about 10 each way)
 const REFRESH_STEP := 4  # re-scan when the hero has moved this far from the last centre
@@ -11,6 +11,8 @@ const REFRESH_STEP := 4  # re-scan when the hero has moved this far from the las
 var _world: WorldMap
 var _center := Vector2i(1 << 29, 0)
 var _spots: Array[Dictionary] = []  # [{cell, id}]
+var _sprites := {}  # cell -> [plant Sprite2D, shadow Sprite2D or null]
+var _shade: Node2D  # the ground shadows (under the walkers)
 var _timer := 0.0
 ## Headless runs (tests) draw nothing and scan nothing unless a test turns this on.
 var active := DisplayServer.get_name() != "headless"
@@ -21,6 +23,9 @@ func setup(world: WorldMap) -> void:
 	name = "ForageView"
 	z_index = -1
 	y_sort_enabled = false
+	_shade = Node2D.new()
+	_shade.name = "ForageShadows"
+	add_child(_shade)
 	set_process(active)
 
 
@@ -43,7 +48,52 @@ func rescan(cell: Vector2i) -> void:
 			var id := Foraging.plant_at(gen, c)
 			if id != "":
 				_spots.append({"cell": c, "id": id})
+	_place_sprites()
 	queue_redraw()
+
+
+## Sprites for the spots in range (kept for spots still in range, made for new ones, freed for the rest).
+func _place_sprites() -> void:
+	var keep := {}
+	for s in _spots:
+		var c: Vector2i = s["cell"]
+		keep[c] = true
+		if _sprites.has(c):
+			continue
+		var sprite_id := String(Foraging.plant_def(String(s["id"])).get("sprite", ""))
+		var spr := PlantArt.sprite(_world, sprite_id, c, 1) if sprite_id != "" else null
+		if spr == null:
+			continue
+		_world.add_child(spr)
+		var sh := PlantArt.shadow(_world, sprite_id, c, 1)
+		if sh != null:
+			_shade.add_child(sh)
+		_sprites[c] = [spr, sh]
+	for c: Vector2i in _sprites.keys():
+		if not keep.has(c):
+			for n: Variant in _sprites[c]:
+				if n != null and is_instance_valid(n):
+					(n as Node).queue_free()
+			_sprites.erase(c)
+	_show_picked()
+
+
+## Hides the sprites of spots picked clean, shows them again once regrown.
+func _show_picked() -> void:
+	var now := _world.resources.last_now
+	for c: Vector2i in _sprites:
+		var on := _world.resources.available(c, now)
+		for n: Variant in _sprites[c]:
+			if n != null and is_instance_valid(n):
+				(n as CanvasItem).visible = on
+
+
+func _exit_tree() -> void:
+	for c: Vector2i in _sprites:
+		for n: Variant in _sprites[c]:
+			if n != null and is_instance_valid(n):
+				(n as Node).queue_free()
+	_sprites.clear()
 
 
 ## The spots that have something to pick now (tests, diagnostics).
@@ -59,6 +109,7 @@ func _process(delta: float) -> void:
 	_timer += delta
 	if _timer >= 1.0:
 		_timer = 0.0
+		_show_picked()
 		queue_redraw()  # (something picked, something regrown)
 
 
@@ -66,6 +117,8 @@ func _draw() -> void:
 	if _world == null:
 		return
 	for s in visible_spots():
+		if _sprites.has(s["cell"]):
+			continue  # (drawn by its sprite)
 		var def := Foraging.plant_def(String(s["id"]))
 		var art: Dictionary = def.get("art", {})
 		_draw_plant(_world.map_to_local(s["cell"]), String(art.get("shape", "bush")),

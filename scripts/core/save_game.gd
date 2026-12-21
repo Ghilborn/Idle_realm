@@ -25,12 +25,14 @@ extends RefCounted
 ##      older save has none and so is not sailing. Loading puts the hero back on the boat in the same phase; time away
 ##      plays the rest of the trip out (Sailing.catch_up).
 ## 13 = stamina is a real pool (`stamina`, saved instead of `fatigue`): an older save loads with a full pool.
+## 16 = land (owner 2026-12-20): houses stand only on the hero's fenced land outside the city (`land`, Land). An older
+##      save's city house moves out onto free land; a wilds house gets its land round it; a bare city plot is paid back.
 ## Older saves are migrated on reading (`migrate`), and the parts that need the regenerated
 ## world in restore_world / restore_hero (see `migrated_from`; `layout_from` = the layout the save
 ## was made in, when older than BuildingShape.CURRENT). Before the first migration the save file and
 ## user://characters/ are copied to user://backups/before_v<VERSION>/ (once).
 
-const VERSION := 15
+const VERSION := 16
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
@@ -245,6 +247,11 @@ static func migrate(data: Dictionary) -> Dictionary:
 		var h13: Dictionary = d.get("hero", {})
 		h13["meal"] = {}
 		d["hero"] = h13
+	# 15 -> 16: land (Land.migrate, once the world is back: restore_hero sees the hero's `migrated_from` < 16).
+	if version <= 15:
+		var h16: Dictionary = d.get("hero", {})
+		h16["migrated_from"] = mini(int(h16.get("migrated_from", version)), version)
+		d["hero"] = h16
 	# 14 -> 15: one chest slot (the shirt and body armour slots merged: body armour wins, else the shirt);
 	# no neck or wrist slot (an amulet or bracelet moves to the trinket slot, a necklace is sold for its worth).
 	if version <= 14:
@@ -502,6 +509,8 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"female": h.female, "hair_style": h.hair_style, "hair_color": h.hair_color, "skin_color": h.skin_color,
 		"returning_to_boss": h.returning_to_boss,
 		"city_plot": h.city_plot.duplicate(),
+		"land": Land.to_dict(h),
+		"farm": Farming.to_dict(h),
 		"fish_log": h.fish_log.duplicate(),
 		"trophies": h.trophies.duplicate(),
 	}
@@ -686,6 +695,14 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 			Housing.restore(h, String(hd["deed"]), hd["rect"], hd.get("storage", {}), hd.get("furniture", {}), float(hd.get("built_at", 0.0)))
 	if relayout and not d.has("house") and not old_plot.is_empty():
 		_reown_plot(h, old_plot)  # (a plot with no house on it: the city's one plot is theirs now)
+	Land.restore(h, d.get("land", {}) if d.get("land", {}) is Dictionary else {})
+	Farming.restore(h, d.get("farm", []) if d.get("farm", []) is Array else [])
+	var moved_out := Rect2i()  # (v16: where a city house stood before it moved out onto land)
+	if from < 16:
+		var moved := Land.migrate(h)  # (v16: houses only on the hero's own land outside the city)
+		if String(moved["text"]) != "":
+			h.say("life", {"text": String(moved["text"])})
+		moved_out = moved["moved_from"]
 	if relayout:
 		_migrate_layout_references(h)
 	if d.has("corpse"):  # (an old save: death leaves no corpse any more)
@@ -698,6 +715,8 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 		var at: Vector2i = d.get("cell", h.cell)
 		if relayout:
 			at = _migrated_cell(h, at, moved_from)
+		elif moved_out.has_area() and h.house != null and moved_out.has_point(Upstairs.locate(at)["world"]):
+			at = h.house.inside()  # (v16: in the city house that moved out: in the same house, on its land)
 		elif Upstairs.is_upstairs(at) and not h.world().generator.is_walkable(at):
 			at = h.nearest_walkable(at, 6)  # (B4: an upper floor now has its layout's furniture where they stood)
 		elif from < 5 and Dungeons.is_dungeon(at) and not h.world().generator.is_walkable(at):

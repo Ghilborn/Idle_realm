@@ -40,6 +40,7 @@ var generator: WorldGenerator
 var exploration: Exploration
 var hero: Hero  # set by Hero.setup (the market stall art asks it)
 var forage_view: ForageView  # (placeholder pictures of the wild plants)
+var farm_view: FarmView = null  # the hero's crops and fruit trees (Farming), made on the first farm change
 var resources: ResourceNodes  # how much is left in each rock and tree
 var chunk_size := 16
 var load_radius_chunks := 3
@@ -264,6 +265,20 @@ const DRAW_BUDGET_USEC := 6000
 var _mountain_queue: Array[Vector2i] = []  # chunks waiting for their mountain surface
 var _dune_queue: Array[Vector2i] = []  # chunks waiting for their smooth dune surface
 var focus_chunk := Vector2i.ZERO  # the chunk the hero is in
+var hero: Hero = null  # the player's hero (set by Hero.setup; PropArt draws the hero's own market stall from it)
+
+
+## The hero's farm changed (planted, harvested, loaded): its picture is (re)made.
+func farm_changed() -> void:
+	if hero == null:
+		return
+	if farm_view == null:
+		if hero.farm.is_empty():
+			return
+		farm_view = FarmView.new()
+		add_child(farm_view)
+		farm_view.setup(self, hero)
+	farm_view.rebuild(true)
 ## Set by main.gd: after a jump the old chunks go a few a frame (tests unload at once).
 var slice_unloads := false
 var _load_queue: Array[Vector2i] = []  # far chunks of the ring still to load (with slice_unloads)

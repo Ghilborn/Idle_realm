@@ -33,6 +33,7 @@ const ACTIVITY_SLIDERS := [
 	["lumberjacking", "  Lumberjacking", "A kind of gathering"],
 	["fishing", "  Fishing", "A kind of gathering"],
 	["foraging", "  Foraging", "A kind of gathering: berries, mushrooms and herbs for the cook"],
+	["farming", "  Farming", "A kind of gathering: crops and fruit trees on the hero's own land"],
 	["combat", "Combat", "Hunt monsters it can beat"],
 	["craft", "Craft", "Make things in town workshops"],
 	["smithing", "  Blacksmithing", "A kind of crafting: weapons and armor"],
@@ -1175,6 +1176,7 @@ func show_home(hero: Hero) -> void:
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.modulate = Color(1, 1, 1, 0.6)
 		_home_box.add_child(hint)
+		_add_land(hero)
 	else:
 		var head := HBoxContainer.new()
 		var t := _label(h.title(hero.hero_name), 26)
@@ -1183,10 +1185,11 @@ func show_home(hero: Hero) -> void:
 		head.add_child(_label("%s · %d×%d" % [Housing.category_name(h.tier()), h.rect.size.x, h.rect.size.y], 18))
 		_home_box.add_child(head)
 		var gen := hero.world().generator
-		var where := _label("In the city, on the hero's own plot" if CityPlots.on_own_plot(hero, h.rect) else "In the %s, %d tiles from town" % [
+		var where := _label("In the %s, %d tiles from the city" % [
 			WorldGenerator.BIOME_NAMES[gen.biome_at(h.center())], roundi(Vector2(h.center() - gen.town.bounds.get_center()).length())], 18)
 		where.modulate = Color(1, 1, 1, 0.6)
 		_home_box.add_child(where)
+		_add_land(hero)  # the hero's fenced land (owner 2026-12-20)
 		var names := {"blacksmith": "Forge", "carpenter": "Workbench", "bowyer": "Fletching bench", "tailor": "Loom"}
 		var shops: Array[String] = []
 		for st in h.stations():
@@ -1222,7 +1225,6 @@ func show_home(hero: Hero) -> void:
 		_home_box.add_child(_bar(h.storage.fill_fraction(), Color("a8822c"), 12))
 		_add_listing(_home_box, h.storage, "Nothing stored yet.")
 	_home_box.add_child(HSeparator.new())
-	_home_box.add_child(_label(_plot_line(hero), 18))  # city house plots (14.7)
 	var in_bag := Housing.deed_in_bag(hero)
 	if in_bag != "":
 		_home_box.add_child(_label("%s in the bag: looking for a plot" % Inventory.item_name(in_bag), 20))
@@ -1234,10 +1236,10 @@ func show_home(hero: Hero) -> void:
 	_home_box.add_child(_label("Next: %s" % Inventory.item_name(nd["id"]), 24))
 	var savings := hero.gold + hero.bank_gold
 	var price := Economy.buy_price(hero, nd["id"])
-	var reserve := CityPlots.reserve(hero, Housing.size_of(nd["id"]))
+	var reserve := Land.reserve(hero, Housing.size_of(nd["id"]))
 	if reserve > 0:
-		price += reserve  # the deed and a city plot to put it on
-		_home_box.add_child(_label("Buy with a city plot: %d / %d gold" % [mini(savings, price), price], 18))
+		price += reserve  # the deed and the land to put it on
+		_home_box.add_child(_label("Buy with %s: %d / %d gold" % ["more land" if Land.has_land(hero) else "a plot of land", mini(savings, price), price], 18))
 	else:
 		_home_box.add_child(_label("Buy: %d / %d gold" % [mini(savings, price), price], 18))
 	_home_box.add_child(_bar(clampf(float(savings) / maxf(1.0, price), 0.0, 1.0), Color("e7c14c"), 10))
@@ -1261,17 +1263,38 @@ func show_home(hero: Hero) -> void:
 		_home_box.add_child(_bar(float(got) / need, Color("6f9c4a"), 8))
 
 
-## One line about city house plots: the hero's own, or the cheapest for sale.
-func _plot_line(hero: Hero) -> String:
-	if not hero.city_plot.is_empty():
-		var own := CityPlots.plot(hero.world().generator, int(hero.city_plot["sid"]))
-		return "City plot: owned, in the %s district" % String(own.get("district", "city")).replace("_", " ")
-	if CityPlots.prefers_wilds(hero):
-		return "City plots: %s would rather live in the wilds" % hero.hero_name
-	var sale := CityPlots.for_sale(hero)
-	if sale.is_empty():
-		return "City plots: none for sale"
-	return "City plots for sale: %d, from %d gold" % [sale.size(), int(sale[0]["price"])]
+## The hero's land: its size and what it cost, or what a first plot would cost, and a button to buy one more
+## strip of land (the fence moves out to enclose it).
+func _add_land(hero: Hero) -> void:
+	if not Land.has_land(hero):
+		var first := Land.first_size(Housing.size_of(Land.first_deed()))
+		var none := _label("Land: none yet. A fenced %d×%d plot outside the city costs about %d gold; the hero buys one before building." % [
+			first.x, first.y, Land.reserve(hero, Housing.size_of(Land.first_deed()))], 18)
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_home_box.add_child(none)
+		return
+	var r := Land.rect_of(hero)
+	var row := HBoxContainer.new()
+	var t := _label("Land: %d×%d, fenced (%d gold paid)" % [r.size.x, r.size.y, int(hero.land.get("paid", 0))], 18)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(t)
+	var more := Land.grow_once(hero)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(220, 72)  # thumb-sized
+	b.add_theme_font_size_override("font_size", 18)
+	if more.has_area():
+		var cost := Land.cost(hero, more)
+		b.text = "More land: %d g" % cost
+		b.disabled = cost > hero.gold + hero.bank_gold
+		b.pressed.connect(func() -> void:
+			if Land.buy(hero, Land.grow_once(hero)):
+				show_home(hero))
+	else:
+		b.text = "No room to grow"
+		b.disabled = true
+	row.add_child(b)
+	_home_box.add_child(row)
 
 
 func _add_listing(box: VBoxContainer, inv: Inventory, empty_text: String) -> void:
@@ -1466,7 +1489,7 @@ func _on_slider_changed(value: float, key: String) -> void:
 	else:
 		priority_changed.emit(key, value)
 		# A share slider (Fishing, Scribing...) does nothing while its parent (Gather, Craft) is at 0: switch the parent on.
-		var parent := "gather" if key in ["mining", "lumberjacking", "fishing", "foraging"] else ("craft" if key in ["smithing", "woodworking", "tailoring", "scribing"] else "")
+		var parent := "gather" if key in ["mining", "lumberjacking", "fishing", "foraging", "farming"] else ("craft" if key in ["smithing", "woodworking", "tailoring", "scribing"] else "")
 		if parent != "" and value > 0.0 and _sliders.has(parent) and (_sliders[parent] as HSlider).value <= 0.0:
 			(_sliders[parent] as HSlider).value = 50.0
 
@@ -2455,7 +2478,7 @@ func _order_subs(avail: Dictionary) -> Dictionary:
 		"career": [["blacksmithing", "Blacksmithing", true, "Mines, smelts and forges."], ["tailoring", "Tailoring", true, "Makes cloth and leather goods."],
 			["woodworking", "Woodworking", true, "Fells trees, makes bows and furniture."], ["mining", "Mining", true, "Digs ore in mines and caves (and the hills)."],
 			["fishing", "Fishing", true, "Fishes and sells the catch."],
-			["farming", "Farming", false, "coming soon"], ["trader", "Trader", false, "coming soon"]],
+			["farming", "Farming", bool(avail.get("farming", false)), "Sows, tends and harvests crops and fruit trees on its land." if bool(avail.get("farming", false)) else "own some land first"], ["trader", "Trader", false, "coming soon"]],
 	}
 
 

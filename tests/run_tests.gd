@@ -108,13 +108,14 @@ func _initialize() -> void:
 	_run("fishing: a cast waits 2-8 s, fights 2-5 s and gives one result", preload("res://tests/test_fishing.gd").new(self).timing_and_one_fish)
 	_run("fishing: water kinds, marsh edges, deep ocean needs a boat", preload("res://tests/test_fishing.gd").new(self).water_kinds)
 	_run("fishing: the hero casts one fish at a time, signals and phases", preload("res://tests/test_fishing.gd").new(self).hero_flow)
-	_run("foraging: 15 plants with tags, ranks and prices", preload("res://tests/test_foraging.gd").new(self).plant_data)
+	_run("foraging: the plan's 12 wild plants with tags, ranks and prices", preload("res://tests/test_foraging.gd").new(self).plant_data)
 	_run("foraging: plants are repeatable (the same seed, the same plants) and on their own ground", preload("res://tests/test_foraging.gd").new(self).repeatable_same_plants)
 	_run("foraging: a spot gives 2-4 pickings and regrows", preload("res://tests/test_foraging.gd").new(self).harvest_and_regrow)
-	_run("foraging: Herbalism opens the rarer plants", preload("res://tests/test_foraging.gd").new(self).skill_gating)
+	_run("foraging: the Foraging skill opens the plants at the plan's percentages", preload("res://tests/test_foraging.gd").new(self).skill_gating)
 	_run("foraging: the hero picks wild plants and learns Herbalism", preload("res://tests/test_foraging.gd").new(self).hero_forages)
 	_run("meat: game animals drop it and it sells", preload("res://tests/test_foraging.gd").new(self).meat_drops_and_sells)
 	_run("foraging: plants and a picked spot are saved", preload("res://tests/test_foraging.gd").new(self).foraging_saved)
+	_run("foraging: cave plants on dungeon floors, Blood Moss fibre rolls", preload("res://tests/test_foraging.gd").new(self).cave_plants_and_fibre)
 	_run("fishing show: the line follows the rod tip", preload("res://tests/test_fishing_show.gd").new(self).line_tip)
 	_run("fishing show: catch banner timeline", preload("res://tests/test_fishing_show.gd").new(self).banner_timeline)
 	_run("fishing show: idle behaviours", preload("res://tests/test_fishing_show.gd").new(self).behaviours)
@@ -297,6 +298,9 @@ func _initialize() -> void:
 	_run("building kit: anchors and rects agree",func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_anchors(7): _check(false, f))
 	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
 	_run("kit v3: seating, v2 fallback, shadows, glow, dusk, art scale 2.0", func() -> void: for f: String in load("res://tests/test_kit_v3.gd").check_all(): _check(false, f))
+	_run("kit v4: seed-7 city: every building in kit v4, no open shop fronts, flat roofs, no missing piece in any view", func() -> void: for f: String in load("res://tests/test_kit_v4.gd").check_city(7): _check(false, f))
+	_run("kit v4: castles in castlestone, log farms, voxel signs on their trades, floors by style", func() -> void: for f: String in load("res://tests/test_kit_v4.gd").check_round3(7): _check(false, f))
+	_run("kit v4: L inside corner after its walls, upper posts, gable walls with their roof, flat roofs", func() -> void: for f: String in load("res://tests/test_kit_v4.gd").check_pieces(): _check(false, f))
 	_run("tile sheets: no exported PNG over 4096 px (strict, no allow list)", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_sizes(): _check(false, f))
 	_run("tile sheets: GroundBlend kind numbers are unique", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_kinds(): _check(false, f))
 	_run("tile sheets: grass.png is folded 32 wide and grass_cell addresses it", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_grass_fold(): _check(false, f))
@@ -329,16 +333,21 @@ func _initialize() -> void:
 	_run("saves v2: a version-1 house in the wilds is kept", preload("res://tests/test_saves_v2.gd").new(self).v1_wild_house_kept)
 	_run("saves v2: versions read and refused", preload("res://tests/test_saves_v2.gd").new(self).versions)
 	_run("saves v2: city plots exist, open, reachable, priced, layout untouched", preload("res://tests/test_saves_v2.gd").new(self).plots_exist)
-	_run("saves v2: a city plot is bought and built on", preload("res://tests/test_saves_v2.gd").new(self).plot_bought_and_built)
-	_run("saves v2: the deed budget keeps a plot's price back", preload("res://tests/test_saves_v2.gd").new(self).deed_budget_keeps_plot_price)
 	_run("weapons refining: 13-item roster, dual daggers, spell focus + book, bow + quiver, legacy save migration", _test_weapons_refining)
-	_run("housing d4: a hero without the gold for a plot saves up instead of settling in the wilds", preload("res://tests/test_housing_d4.gd").new(self).saves_up_for_a_plot)
 	_run("housing d4: doors face the street, raised plots are checked, restore keeps the side", preload("res://tests/test_housing_d4.gd").new(self).doors_face_the_street)
 	_run("housing d4: the Keep fits a city plot or is ruled out cleanly", preload("res://tests/test_housing_d4.gd").new(self).keep_fits_or_is_ruled_out)
 	_run("housing w2: the one city plot fits every tier, door to the street, the rest is garden", preload("res://tests/test_housing_w2.gd").new(self).plot_fits_every_tier)
-	_run("housing w2: bigger deeds replace the house in place, nothing lost, no second plot, no downsizing", preload("res://tests/test_housing_w2.gd").new(self).upgrade_in_place)
-	_run("housing w2: no flip-flop between plot and wilds", preload("res://tests/test_housing_w2.gd").new(self).no_flip_flop)
-	_run("saves v4: a v2/v3 save with a house of each tier on its old plot moves it, with everything, to the new plot", preload("res://tests/test_saves_v4.gd").new(self).house_moves_to_the_new_plot)
+	_run("land: the first house is a Log Cabin on a fenced plot bought outside the city", preload("res://tests/test_land.gd").new(self).bought_and_built)
+	_run("land: more land a strip at a time, the fence moved out; a bigger house grows the land", preload("res://tests/test_land.gd").new(self).grows)
+	_run("land: the land and its fence are saved and come back", preload("res://tests/test_land.gd").new(self).saved_and_loaded)
+	_run("farming: the plan's crops and fruit trees, seeds, sickle and sprites", preload("res://tests/test_farming.gd").new(self).farm_data)
+	_run("farming: plant, grow in real time, harvest with the sickle, replant; 2x2 trees apart", preload("res://tests/test_farming.gd").new(self).grow_and_harvest)
+	_run("farming: seeds drop from harvests at their chance", preload("res://tests/test_farming.gd").new(self).seed_drops)
+	_run("farming: the General Store sells a sickle and seeds; seeds kept, never sold", preload("res://tests/test_farming.gd").new(self).store_seeds)
+	_run("farming: the hero plants its seeds by itself", preload("res://tests/test_farming.gd").new(self).hero_farms)
+	_run("farming: the farm is saved and comes back", preload("res://tests/test_farming.gd").new(self).farm_saved)
+	_run("land: old saves (v16): a wilds house gets its land, a city house moves out, a bare plot is paid back", preload("res://tests/test_land.gd").new(self).old_homes_get_land)
+	_run("saves v4: a v2/v3 save with a house of each tier on its old plot moves it, with everything, out onto land (v16)", preload("res://tests/test_saves_v4.gd").new(self).house_moves_to_the_new_plot)
 	_run("saves v4: a hero in a blocked cell or upstairs in a vanished building ends on open ground", preload("res://tests/test_saves_v4.gd").new(self).hero_in_a_blocked_cell)
 	_run("saves v4: no plot in the city sends the house to the wilds; a wilds house stays", preload("res://tests/test_saves_v4.gd").new(self).no_plot_goes_to_the_wilds)
 	_run("saves v4: the save and characters are backed up once before migrating", preload("res://tests/test_saves_v4.gd").new(self).backup_once)
@@ -2585,8 +2594,9 @@ func _test_housing_build() -> void:
 	_check(plot.has_area(), "no plot found")
 	_check(Housing.plot_ok(gen, plot), "plot not valid")
 	_check(not plot.grow(2).intersects(gen.town.clearing), "plot in town")
-	# Build it.
+	# Build it: on land bought outside the city (owner 2026-12-20), so the hero needs the gold for it.
 	hero.priorities["build"] = 60.0
+	hero.bank_gold += 5000
 	var plan := hero.brain.build_plan("deed_cottage")
 	_check(not plan.is_empty() and int(plan["act"]) == Brain.Act.BUILD, "no build plan")
 	_check(hero.brain.candidates().any(func(c: Dictionary) -> bool: return int(c["act"]) == Brain.Act.BUILD), "build not among candidates")
@@ -2638,6 +2648,7 @@ func _test_housing_build() -> void:
 	_check(hero.house.storage.capacity == 500.0, "stone house + chest storage: %.0f" % hero.house.storage.capacity)
 	_check(not hero.house.has_station("blacksmith") and hero.house.station_slots() == 2, "a stone house has 2 empty station slots")
 	# Crafting stations must be built before crafting at home: a forge from the Blacksmith.
+	hero.bank_gold = 0  # (the land money: no gold left for garden pieces from the Blacksmith either)
 	_check(Housing.workshop_work(hero, "blacksmith") == "", "no forge wanted without the Craft slider")
 	hero.priorities["craft"] = 50.0
 	hero.skills.values["blacksmithing"] = 30.0
@@ -2659,7 +2670,8 @@ func _test_housing_build() -> void:
 			var c := Vector2i(x, y)
 			if not hero.house.rect.has_point(c):
 				_check(gen.tile_at(c) != WorldGenerator.Tile.BUILDING, "old house cell left behind at %s" % c)
-	_check(gen.safe_rects.size() == 1, "old safe zone left behind: %d zones" % gen.safe_rects.size())
+	_check(gen.safe_rects.size() == 2 and gen.safe_rects.has(Land.rect_of(hero)), "old safe zone left behind: %d zones (the house's and the land's)" % gen.safe_rects.size())
+	_check(Land.rect_of(hero).encloses(hero.house.rect) and Land.fits(Land.rect_of(hero), hero.house.rect.size), "the stone house on the hero's land, grown to fit")
 	_check(Housing.next_deed(hero)["id"] == "deed_villa", "next deed after stone house")
 	# Personality picks the spot: Homebodies settle nearer town than Loners.
 	var near := 0.0
@@ -3134,8 +3146,8 @@ func _test_cooking_buffs() -> void:
 	_check(Cooking.total(tuna) > Cooking.total(sardine), "a dearer fish gives a bigger buff (%f vs %f)" % [Cooking.total(tuna), Cooking.total(sardine)])
 	_check(Cooking.total(oarfish) > Cooking.total(tuna) * 2.0, "a super rare fish gives far more than a plain one")
 	_check(float(oarfish["stamina"]) > float(oarfish["hp"]) and float(oarfish["mana"]) == 0.0, "fish give stamina first, then hp")
-	_check(float(Cooking.ingredient_buff("field_mushroom")["mana"]) > 0.0 and float(Cooking.ingredient_buff("field_mushroom")["hp"]) == 0.0, "mushrooms give mana")
-	_check(Cooking.potency("chanterelle") > Cooking.potency("field_mushroom") * 1.5, "a rare mushroom beats a common one")
+	_check(float(Cooking.ingredient_buff("morel")["mana"]) > 0.0 and float(Cooking.ingredient_buff("morel")["hp"]) == 0.0, "mushrooms give mana")
+	_check(Cooking.potency("desert_truffle") > Cooking.potency("chanterelle") * 1.5, "a rare mushroom beats a common one")
 	_check(float(Cooking.ingredient_buff("wheat")["stamina"]) > 0.0 and float(Cooking.ingredient_buff("venison")["hp"]) > 0.0 and float(Cooking.ingredient_buff("venison")["stamina"]) > 0.0, "grain gives stamina, game meat hp and stamina")
 	_check(Cooking.food_kind("iron_ore") == "" and not Cooking.is_ingredient("bandage"), "ore and bandages are not food")
 	var r := Cooking.recipe("grilled_fish")
@@ -3187,7 +3199,7 @@ func _test_cooking_preference() -> void:
 	hero.equipment["weapon"] = ""
 	hero.equipment["offhand"] = ""
 	hero.bag.add("venison", 2)
-	hero.bag.add("blueberry", 2)
+	hero.bag.add("wild_berries", 2)
 	var pick := Cooking.choose(hero)
 	_check(not pick.is_empty() and float(pick["buff"]["mana"]) > float(pick["buff"]["hp"]), "a mage cooks the berries, not the venison: %s" % str(pick.get("buff", {})))
 	hero.skills.values["magery"] = 0.0
@@ -6980,11 +6992,16 @@ func _test_interior_walls_stairs() -> void:
 	if not path.is_empty():
 		var at := path.find(cells[0])
 		_check(at > 0 and path[at - 1] == fl["foot"], "the way up starts at the foot of the flight")
-	var dv: Vector2i = Interiors.DIR_VEC[String(fl["dir"])]
-	var side := Vector2i(absi(dv.y), absi(dv.x))
-	for c: Vector2i in cells:
-		for s: Vector2i in [side, -side]:
-			_check(not g.relief_allows(c + s, c) and not g.relief_allows(c, c + s), "no stepping onto the stairs from the side at %s" % c)
+	_check(fl.has("turn"), "the stairs turn (owner 2026-12-20)")
+	for i in cells.size():
+		var c: Vector2i = cells[i]
+		var prev: Vector2i = fl["foot"] if i == 0 else cells[i - 1]
+		var next: Vector2i = cells[i + 1] if i + 1 < cells.size() else c
+		for s: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if c + s == prev or c + s == next:
+				_check(g.relief_allows(c + s, c) and g.relief_allows(c, c + s), "the run goes on from %s to %s" % [c, c + s])
+			else:
+				_check(not g.relief_allows(c + s, c) and not g.relief_allows(c, c + s), "no stepping onto the stairs from the side at %s" % c)
 	var base_l := float(g.height_at(inside))
 	var px := (g.surface_level(top) - base_l) * Heights.level_px()
 	_check(absf(px - Building.STORY_HEIGHT) < 0.5, "the top step is a storey up (%.0f px)" % px)
@@ -8299,7 +8316,7 @@ func _test_swamp_enemies() -> void:
 
 func _test_continent() -> void:
 	# 4. SaveGame v8 -> v9 Migration & Cache Version
-	_check(SaveGame.VERSION == 15, "SaveGame.VERSION should be 15, got %d" % SaveGame.VERSION)
+	_check(SaveGame.VERSION == 16, "SaveGame.VERSION should be 16 (land), got %d" % SaveGame.VERSION)
 	_check(WorldCache.CACHE_VERSION == 3, "WorldCache.CACHE_VERSION should be 3, got %d" % WorldCache.CACHE_VERSION)
 	var v8_mock := {"version": 8, "world_seed": 101}
 	var migrated := SaveGame.migrate(v8_mock)

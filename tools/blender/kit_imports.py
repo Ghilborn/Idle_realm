@@ -6,6 +6,8 @@
     python tools/blender/kit_imports.py --flora  (assets/rendered/swamp_flora.png)
     python tools/blender/kit_imports.py --mine   (cave and mine sheets: assets/rendered/mine/)
     python tools/blender/kit_imports.py --v3     (kit v3: assets/rendered/buildings3/, day, _glow and _shadow sheets)
+    python tools/blender/kit_imports.py --v4     (kit v4: assets/rendered/kit4/, the 3D kit awaiting approval)
+    python tools/blender/kit_imports.py --plants4 (the voxel plant sheets: assets/rendered/plants4/)
 
 Existing .import files keep their uid and paths and get the [params] of
 assets/rendered/characters/clothes.png.import; missing ones are written in full (the uid is left
@@ -25,7 +27,7 @@ if not os.path.exists(REF):  # (the old character sheets are gone: any lossy kit
 ref = open(REF, encoding="utf-8").read()
 params = ref[ref.index("[params]"):]
 
-KIT_DIR = "mine" if "--mine" in sys.argv else "buildings3" if "--v3" in sys.argv else ("buildings2" if "--v2" in sys.argv else "buildings")
+KIT_DIR = "plants4" if "--plants4" in sys.argv else "mine" if "--mine" in sys.argv else "kit4" if "--v4" in sys.argv else "buildings3" if "--v3" in sys.argv else ("buildings2" if "--v2" in sys.argv else "buildings")
 changed = 0
 PNGS = [os.path.join(ROOT, "assets", "rendered", "swamp_flora.png")] if "--flora" in sys.argv else sorted(glob.glob(os.path.join(ROOT, "assets", "rendered", KIT_DIR, "*.png")))
 for png in PNGS:

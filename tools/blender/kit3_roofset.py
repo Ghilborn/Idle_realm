@@ -52,7 +52,7 @@ SL = float(os.environ.get("ROOF_SL", "1.0"))              # rise per cell: 1.0 s
 SHEET = os.environ.get("ROOF_SHEET", "roofs_steep")
 NW = int(os.environ.get("ROOF_N", "3"))                    # gable wall columns per side: heights 0..NW-1
 MG = 0.022                           # overlap against a neighbouring cell
-CAPW = 0.052
+CAPW = 0.13   # (was 0.052: wide enough to cover the tile ends of the mid pieces laid against a ridge)
 SHADOW_GAIN = 1.7
 KLEN = math.sqrt(1 + SL * SL)
 STEP_PX = SL * P.RZ / P.S2           # map px per step
@@ -599,8 +599,11 @@ def valley_cal(arm_w):
 def valley_jobs():
     c4, _ = valley_cal(4)
     c3, _ = valley_cal(3)
+    # val_mid from a wider arm (ridge one row higher, the same crease through the cell): the game also lays it two or
+    # more rows below a ridge, where the arm's ridge cap edge it carried at its top showed as a dark bar mid-slope
+    c6, _ = valley_cal(6)
     return [("val_corner", c4, (6 - MG, 6 + E, -1 - E, -1 + MG), (6.0, -1.0), 0.0, [], "roof"),
-            ("val_mid", c4, (4 - MG, 5 + MG, 0 - MG, 1 + MG), (4.5, 0.5), -1.0, [(3, 6, 1 - CAPW, 1 + CAPW)], "roof"),
+            ("val_mid", c6, (4 - MG, 5 + MG, 0 - MG, 1 + MG), (4.5, 0.5), -1.0, [], "roof"),
             ("val_top", c3, (4 - MG, 5 + MG, 0 - MG, 1 + MG), (4.5, 0.5), -1.0, [], "roof")]
 
 

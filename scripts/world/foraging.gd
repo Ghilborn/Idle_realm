@@ -1,6 +1,7 @@
 class_name Foraging
 extends RefCounted
-## Foraging (data/foraging.json): wild berries, mushrooms, roots and herbs, picked by hand for the cook.
+## Foraging (data/foraging.json, owner plan v8): twelve wild plants picked by hand, three each in meadows, swamps,
+## deserts and dungeons and caves ("cave": any dungeon or cave floor), for the cook, the alchemist and the tailor.
 ## A plant spot is a ground cell the world seed marks: `plant_at` is a pure function of the seed and the cell,
 ## so every run of a world has the same plants. A spot's pickings live in ResourceNodes like a rock's or a
 ## tree's (regrowing after the plant's own regrow_seconds). Pure functions, so the offline simulation can use them.
@@ -13,6 +14,7 @@ const RARE_CHANCE := 0.01  # (the `chance` a rare plant carries in the merged ga
 const SALT_PLACE := 41
 const SALT_PICK := 42
 const SALT_UNITS := 43
+const CAVE := "cave"  # (the biome key of the dungeon and cave plants)
 
 static var _data: Dictionary = {}
 static var _plants: Array[Dictionary] = []
@@ -37,7 +39,7 @@ static func _build() -> void:
 		WorldGenerator.Tile.SAND: "sand", WorldGenerator.Tile.MARSH: "marsh"}
 	for p: Dictionary in _data.get("plants", []):
 		var e := p.duplicate(true)
-		e["tag"] = TAG
+		e["tag"] = String(p.get("tag", TAG))
 		e["unlock"] = float(p.get("unlock", 0))
 		_plants.append(e)
 		_by_id[String(e["id"])] = e
@@ -102,16 +104,20 @@ static func plant_at(gen: WorldGenerator, cell: Vector2i) -> String:
 	var r := _unit(gen, cell, SALT_PLACE)
 	if r >= _max_density:
 		return ""
-	var biome := gen.biome_at(cell)
-	var key: String = WorldGenerator.BIOME_KEYS[biome]
+	var cave := Dungeons.is_dungeon(cell)
+	var key: String = CAVE if cave else String(WorldGenerator.BIOME_KEYS[gen.biome_at(cell)])
 	if r >= float((_data["density"] as Dictionary).get(key, 0.0)):
 		return ""
-	var tile := gen.tile_at(cell)
-	if not _tile_keys.has(tile):
-		return ""
-	if Dungeons.is_dungeon(cell) or Gathering.in_settlement(gen, cell):
-		return ""
-	var ground: String = _tile_keys[tile]
+	var ground := ""
+	if cave:
+		if not _cave_floor(gen, cell):
+			return ""
+		ground = "floor"
+	else:
+		var tile := gen.tile_at(cell)
+		if not _tile_keys.has(tile) or Gathering.in_settlement(gen, cell):
+			return ""
+		ground = _tile_keys[tile]
 	var fit: Array[Dictionary] = []
 	var total := 0.0
 	for p: Dictionary in _by_biome.get(key, []):
@@ -136,6 +142,40 @@ static func plant_at(gen: WorldGenerator, cell: Vector2i) -> String:
 static func _unit(gen: WorldGenerator, cell: Vector2i, salt: int) -> float:
 	var h: int = hash((cell.x * 73856093) ^ (cell.y * 19349663) ^ (gen.world_seed + salt * 2654435761))
 	return float(posmod(h, 1_000_003)) / 1_000_003.0
+
+
+## A dungeon or cave floor cell a plant may grow on: open floor of a level that exists, away from its ways up and down
+## and its chests and props.
+static func _cave_floor(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if gen.dungeons == null:
+		return false
+	var l := Dungeons.locate(cell)
+	var lay: Dictionary = gen.dungeons.level_if_made(l["region"], l["level"])
+	if lay.is_empty() or not (lay["floor_cells"] as Dictionary).has(cell):
+		return false
+	if (lay.get("chest_cells", {}) as Dictionary).has(cell) or (lay.get("blocking_cells", {}) as Dictionary).has(cell):
+		return false
+	for k in ["up", "down", "arrive", "arrive_down", "smelter"]:
+		if lay.has(k) and lay[k] is Vector2i and maxi(absi((lay[k] as Vector2i).x - cell.x), absi((lay[k] as Vector2i).y - cell.y)) <= 2:
+			return false
+	for k in ["entry_cells"]:
+		for c: Vector2i in (lay.get(k, []) as Array):
+			if maxi(absi(c.x - cell.x), absi(c.y - cell.y)) <= 1:
+				return false
+	return true
+
+
+## Extra rare rolls a picking of plant `id` makes at this skill (Blood Moss fibre, plan v8): the items found.
+static func fibre_finds(id: String, skill: float, rng: RandomNumberGenerator) -> Array[String]:
+	var out: Array[String] = []
+	for f: Dictionary in ((data().get("fibre", {}) as Dictionary).get(id, []) as Array):
+		var from := float(f.get("from", 100))
+		if skill < from:
+			continue
+		var chance := float(f["chance"]) * (1.0 + maxf(0.0, skill - 100.0) * float(f.get("over_100_mult", 0.0)))
+		if rng.randf() < chance:
+			out.append(String(f["item"]))
+	return out
 
 
 static func _near_water(gen: WorldGenerator, cell: Vector2i, radius: int) -> bool:

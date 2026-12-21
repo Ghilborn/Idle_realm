@@ -1,0 +1,216 @@
+{
+ "blend": "multiply",
+ "kit": 3,
+ "of_sheet": "wild",
+ "pages": [
+  [
+   "wild_shadow.png",
+   862,
+   42
+  ]
+ ],
+ "pieces": {
+  "aloe_ground": {
+   "anchor": [
+    -8,
+    17
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "aloe",
+   "page": "wild_shadow.png",
+   "rect": [
+    409,
+    0,
+    126,
+    33
+   ]
+  },
+  "blood_moss_ground": {
+   "anchor": [
+    -8,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "blood_moss",
+   "page": "wild_shadow.png",
+   "rect": [
+    631,
+    0,
+    55,
+    26
+   ]
+  },
+  "cattail_ground": {
+   "anchor": [
+    -19,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "cattail",
+   "page": "wild_shadow.png",
+   "rect": [
+    535,
+    0,
+    96,
+    31
+   ]
+  },
+  "chanterelle_ground": {
+   "anchor": [
+    -17,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "chanterelle",
+   "page": "wild_shadow.png",
+   "rect": [
+    686,
+    0,
+    56,
+    23
+   ]
+  },
+  "desert_truffle_ground": {
+   "anchor": [
+    -16,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "desert_truffle",
+   "page": "wild_shadow.png",
+   "rect": [
+    742,
+    0,
+    57,
+    22
+   ]
+  },
+  "ginseng_ground": {
+   "anchor": [
+    -30,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "ginseng",
+   "page": "wild_shadow.png",
+   "rect": [
+    90,
+    0,
+    79,
+    39
+   ]
+  },
+  "morel_ground": {
+   "anchor": [
+    -14,
+    8
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "morel",
+   "page": "wild_shadow.png",
+   "rect": [
+    799,
+    0,
+    63,
+    19
+   ]
+  },
+  "nightshade_ground": {
+   "anchor": [
+    -3,
+    19
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "nightshade",
+   "page": "wild_shadow.png",
+   "rect": [
+    169,
+    0,
+    85,
+    38
+   ]
+  },
+  "silk_cocoon_ground": {
+   "anchor": [
+    -8,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "silk_cocoon",
+   "page": "wild_shadow.png",
+   "rect": [
+    0,
+    0,
+    90,
+    42
+   ]
+  },
+  "skunk_cabbage_ground": {
+   "anchor": [
+    0,
+    19
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "skunk_cabbage",
+   "page": "wild_shadow.png",
+   "rect": [
+    254,
+    0,
+    82,
+    38
+   ]
+  },
+  "wild_berries_ground": {
+   "anchor": [
+    -16,
+    19
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "wild_berries",
+   "page": "wild_shadow.png",
+   "rect": [
+    336,
+    0,
+    73,
+    33
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "wild_shadow",
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

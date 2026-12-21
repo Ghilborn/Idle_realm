@@ -119,13 +119,14 @@ func v1_save_migrates() -> void:
 	_check(hero2.cell == g2.town.spawn_cell, "at the city spawn (%s, want %s)" % [hero2.cell, g2.town.spawn_cell])
 	_check(g2.is_walkable(hero2.cell) and g2.town.building_at(hero2.cell).is_empty(), "the spawn is open ground")
 	_check(not g2.town.service_nearest("bank", hero2.cell).is_empty(), "the bank can be reached from the spawn")
-	# The fresh plot offer: the hero has a deed and plans to build it on a city plot.
+	# The fresh offer: the hero has a deed and plans to build it on land bought outside the city (v16: no city plots).
 	hero2.priorities["build"] = 60.0
 	var plan := hero2.brain.build_plan("deed_cottage")
-	_check(not plan.is_empty() and int(plan.get("city_plot", -1)) >= 0, "a city plot is offered for the deed (plan %s)" % plan.get("label", "none"))
-	# Saving again writes the current version with the plot field.
+	var land: Rect2i = plan.get("land", Rect2i())
+	_check(not plan.is_empty() and land.has_area() and not land.intersects(g2.town.clearing) and hero2.city_plot.is_empty(), "land outside the city is offered for the deed (plan %s)" % plan.get("label", "none"))
+	# Saving again writes the current version with the land field.
 	var again := SaveGame.capture(world2, hero2, 2000.0)
-	_check(int(again["version"]) == SaveGame.VERSION and (again["hero"] as Dictionary).has("city_plot"), "saved again as the current version")
+	_check(int(again["version"]) == SaveGame.VERSION and (again["hero"] as Dictionary).has("land"), "saved again as the current version")
 	SaveGame.delete(PATH)
 	world.free()
 	world2.free()
@@ -205,101 +206,6 @@ func plots_exist() -> void:
 	var r0 := Rect2i(0, 0, 8, 8)
 	_check(CityPlots.price_for(r0, 0.1) < CityPlots.price_for(r0, 0.5), "lower land value, lower price")
 	_check(t.layout.layout_hash() == before, "the layout hash is unchanged")
-
-
-## Buying: the hero pays, owns the plot, builds the deed on it through the brain, the house
-## is reachable and saved/restored with the plot. A Loner stays in the wilds.
-func plot_bought_and_built() -> void:
-	var wh := _world()
-	var world: WorldMap = wh[0]
-	var hero: Hero = wh[1]
-	var g := world.generator
-	var before := g.town.layout.layout_hash()
-	hero.priorities["build"] = 60.0
-	hero.gold = 0
-	hero.bank_gold = 0
-	hero.bag.add("deed_cottage")
-	var poor := hero.brain.build_plan("deed_cottage")
-	_check(poor.is_empty() or int(poor.get("city_plot", -1)) < 0, "no gold: no city plot")
-	hero.plot_cache.clear()
-	hero.plot_retry_at = -1.0
-	hero.bank_gold = 5000
-	var plan := hero.brain.build_plan("deed_cottage")
-	_check(not plan.is_empty() and int(plan.get("city_plot", -1)) >= 0, "with gold: a city plot")
-	if plan.is_empty() or int(plan.get("city_plot", -1)) < 0:
-		world.free()
-		return
-	var p := CityPlots.plot(g, int(plan["city_plot"]))
-	_check(p == CityPlots.for_sale(hero).filter(func(q: Dictionary) -> bool: return CityPlots.house_rect(g, q, Housing.size_of("deed_cottage")).has_area())[0], "the cheapest fitting plot")
-	hero._start(plan)
-	for i in 8000:
-		hero.step(0.1)
-		if hero.house != null:
-			break
-	_check(hero.house != null, "house built on the plot (activity: %s)" % hero.activity)
-	if hero.house == null:
-		world.free()
-		return
-	_check(int(hero.city_plot.get("sid", -1)) == int(p["sid"]), "the plot is owned")
-	_check(hero.bank_gold == 5000 - int(p["price"]), "paid %d for it (bank %d)" % [p["price"], hero.bank_gold])
-	_check((p["rect"] as Rect2i).encloses(hero.house.rect), "the house is on the plot")
-	_check(hero.house.level == int(p["level"]), "drawn at the plot's level")
-	_check(g.is_walkable(hero.house.door_front()) and g.is_walkable(hero.house.inside()), "door and floor open")
-	var reach := _walk_field(g, g.town.spawn_cell, g.town.bounds.grow(4))
-	_check(reach.has(hero.house.door_front()), "the house door reached from the spawn")
-	_check(int(hero.stats.get("plots_bought", 0)) == 1, "plot purchase counted")
-	_check(hero.adventure_log.entries.any(func(e: Dictionary) -> bool: return String(e["event"]) == "plot_bought"), "plot purchase logged")
-	_check(g.town.layout.layout_hash() == before, "the layout hash is unchanged")
-	_check(not CityPlots.for_sale(hero).any(func(q: Dictionary) -> bool: return int(q["sid"]) == int(p["sid"])), "an owned plot is not for sale")
-	# Upgrade: a Stone House goes on the same plot if it fits; storage carries over.
-	hero.house.storage.add("silver_ore", 3)
-	hero.bag.add("deed_stone_house")
-	var up := hero.brain.build_plan("deed_stone_house")
-	if not up.is_empty() and int(up.get("city_plot", -1)) == int(p["sid"]):
-		hero._start(up)
-		for i in 8000:
-			hero.step(0.1)
-			if hero.house.tier() == 2:
-				break
-		_check(hero.house.tier() == 2 and (p["rect"] as Rect2i).encloses(hero.house.rect), "upgraded on the same plot")
-		_check(int(hero.house.storage.items.get("silver_ore", 0)) == 3, "storage carried over")
-		_check(int(hero.city_plot.get("sid", -1)) == int(p["sid"]), "still owns the plot")
-	# Save and load: the plot and the house come back.
-	var d := SaveGame._capture_hero(hero)
-	var wh2 := _world()
-	var world2: WorldMap = wh2[0]
-	var hero2: Hero = wh2[1]
-	SaveGame.restore_hero(hero2, d)
-	_check(hero2.city_plot == hero.city_plot and hero2.house != null and hero2.house.rect == hero.house.rect, "plot and house restored")
-	if hero2.house != null:
-		_check(hero2.house.level == hero.house.level, "house level restored")
-	# A Loner would rather live in the wilds.
-	var wh3 := _world(Vector2i(999999, 999999), ["loner"])
-	var hero3: Hero = wh3[1]
-	hero3.bank_gold = 5000
-	_check(CityPlots.prefers_wilds(hero3) and CityPlots.choose(hero3, Housing.size_of("deed_cottage")).is_empty(), "a Loner doesn't buy a city plot")
-	world.free()
-	world2.free()
-	(wh3[0] as WorldMap).free()
-
-
-## Before buying a deed, a hero without a plot keeps the plot's price back.
-func deed_budget_keeps_plot_price() -> void:
-	var wh := _world()
-	var world: WorldMap = wh[0]
-	var hero: Hero = wh[1]
-	hero.priorities["build"] = 60.0
-	var reserve := CityPlots.reserve(hero, Housing.size_of(Housing.next_deed(hero)["id"]))
-	_check(reserve > 0, "a plot price is kept back (%d)" % reserve)
-	var deed_price := Economy.buy_price(hero, Housing.next_deed(hero)["id"])
-	hero.gold = 0
-	for money in [deed_price, deed_price + reserve / 2, (deed_price + reserve) * 3]:
-		hero.bank_gold = money
-		var budget := Housing.build_budget(hero)
-		_check((Housing.workshop_work(hero, "carpenter") == "buy") == (budget >= deed_price + reserve),
-			"%d gold (budget %d): buys the deed only with the plot's price to spare (deed %d, plot %d)" % [money, budget, deed_price, reserve])
-	_check(Housing.workshop_work(hero, "carpenter") == "buy", "enough for both: buys the deed")
-	world.free()
 
 
 ## Cells reachable from `from` by the movement rules inside `box` ({cell: true}); `block`

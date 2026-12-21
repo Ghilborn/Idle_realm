@@ -281,7 +281,7 @@ static func check_type_looks() -> Array[String]:
 	for k in ["porch_", "lean_", "awning", "cart_door_", "jetty_", "flower_box_", "ivy_", "balcony_", "chimney"]:
 		if int(seen.get(k, 0)) == 0:
 			fails.append("no building in seeds %s shows %s" % [SEEDS, k])
-	for k in ["tavern:porch_", "blacksmith:lean_", "blacksmith:anvil_out", "tavern:keg_stack"]:
+	for k in ["tavern:porch_", "blacksmith:anvil_out", "tavern:keg_stack"]:  # (no forge lean-to: owner 2026-12-20)
 		if int(seen.get(k, 0)) == 0 and not (k == "tavern:porch_" and int(seen.get("inn:porch_", 0)) > 0):  # (an open city has one tavern and one inn: either may carry the porch)
 			fails.append("no %s in seeds %s" % [k, SEEDS])
 	BuildingKit.reset()

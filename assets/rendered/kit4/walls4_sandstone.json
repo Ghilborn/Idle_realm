@@ -1,0 +1,560 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "walls4_sandstone.png",
+   1998,
+   360
+  ]
+ ],
+ "pieces": {
+  "interior_door_L": {
+   "anchor": [
+    42,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    699,
+    0,
+    89,
+    210
+   ],
+   "shadow": true
+  },
+  "interior_door_R": {
+   "anchor": [
+    48,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1038,
+    0,
+    90,
+    210
+   ],
+   "shadow": true
+  },
+  "interior_plain_L": {
+   "anchor": [
+    42,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1294,
+    0,
+    84,
+    209
+   ],
+   "shadow": true
+  },
+  "interior_plain_R": {
+   "anchor": [
+    42,
+    212
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1712,
+    0,
+    84,
+    208
+   ],
+   "shadow": true
+  },
+  "interior_window_L": {
+   "anchor": [
+    42,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1378,
+    0,
+    84,
+    209
+   ],
+   "shadow": true
+  },
+  "interior_window_R": {
+   "anchor": [
+    42,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    954,
+    0,
+    84,
+    210
+   ],
+   "shadow": true
+  },
+  "plinth_L": {
+   "anchor": [
+    42,
+    47
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    241,
+    247,
+    83,
+    68
+   ],
+   "shadow": true
+  },
+  "plinth_R": {
+   "anchor": [
+    41,
+    47
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    324,
+    247,
+    83,
+    68
+   ],
+   "shadow": true
+  },
+  "plinth_corner": {
+   "anchor": [
+    25,
+    38
+   ],
+   "kind": "vertex",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    742,
+    247,
+    51,
+    46
+   ],
+   "shadow": true
+  },
+  "plinth_corner_inner": {
+   "anchor": [
+    24,
+    33
+   ],
+   "kind": "vertex",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    793,
+    247,
+    49,
+    45
+   ],
+   "shadow": true
+  },
+  "post_inner": {
+   "anchor": [
+    25,
+    200
+   ],
+   "kind": "vertex",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1899,
+    0,
+    50,
+    188
+   ],
+   "shadow": true
+  },
+  "post_inner_upper": {
+   "anchor": [
+    25,
+    175
+   ],
+   "kind": "vertex",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1949,
+    0,
+    49,
+    187
+   ],
+   "shadow": true
+  },
+  "post_outer": {
+   "anchor": [
+    26,
+    205
+   ],
+   "kind": "vertex",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1796,
+    0,
+    52,
+    188
+   ],
+   "shadow": true
+  },
+  "post_outer_upper": {
+   "anchor": [
+    26,
+    180
+   ],
+   "kind": "vertex",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1848,
+    0,
+    51,
+    188
+   ],
+   "shadow": true
+  },
+  "stub_door_L": {
+   "anchor": [
+    62,
+    80
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    0,
+    247,
+    111,
+    113
+   ],
+   "shadow": true
+  },
+  "stub_door_R": {
+   "anchor": [
+    68,
+    72
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    111,
+    247,
+    130,
+    105
+   ],
+   "shadow": true
+  },
+  "stub_plain_L": {
+   "anchor": [
+    42,
+    72
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    574,
+    247,
+    84,
+    67
+   ],
+   "shadow": true
+  },
+  "stub_plain_R": {
+   "anchor": [
+    41,
+    72
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    407,
+    247,
+    83,
+    68
+   ],
+   "shadow": true
+  },
+  "stub_window_L": {
+   "anchor": [
+    42,
+    72
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    658,
+    247,
+    84,
+    67
+   ],
+   "shadow": true
+  },
+  "stub_window_R": {
+   "anchor": [
+    42,
+    72
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    490,
+    247,
+    84,
+    68
+   ],
+   "shadow": true
+  },
+  "upper_plain_L": {
+   "anchor": [
+    42,
+    189
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    616,
+    0,
+    83,
+    210
+   ],
+   "shadow": true
+  },
+  "upper_plain_R": {
+   "anchor": [
+    41,
+    189
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    788,
+    0,
+    83,
+    210
+   ],
+   "shadow": true
+  },
+  "upper_window_L": {
+   "anchor": [
+    42,
+    188
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1211,
+    0,
+    83,
+    209
+   ],
+   "shadow": true
+  },
+  "upper_window_R": {
+   "anchor": [
+    41,
+    189
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_sandstone.png",
+   "rect": [
+    871,
+    0,
+    83,
+    210
+   ],
+   "shadow": true
+  },
+  "wall_door_closed_L": {
+   "anchor": [
+    62,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    0,
+    0,
+    104,
+    247
+   ],
+   "shadow": true
+  },
+  "wall_door_closed_R": {
+   "anchor": [
+    41,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    216,
+    0,
+    103,
+    247
+   ],
+   "shadow": true
+  },
+  "wall_door_open_L": {
+   "anchor": [
+    62,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    104,
+    0,
+    112,
+    247
+   ],
+   "shadow": true
+  },
+  "wall_door_open_R": {
+   "anchor": [
+    68,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    319,
+    0,
+    130,
+    247
+   ],
+   "shadow": true
+  },
+  "wall_plain2_L": {
+   "anchor": [
+    42,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    449,
+    0,
+    84,
+    210
+   ],
+   "shadow": true
+  },
+  "wall_plain2_R": {
+   "anchor": [
+    41,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1546,
+    0,
+    83,
+    209
+   ],
+   "shadow": true
+  },
+  "wall_plain_L": {
+   "anchor": [
+    42,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1128,
+    0,
+    83,
+    209
+   ],
+   "shadow": true
+  },
+  "wall_plain_R": {
+   "anchor": [
+    42,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1462,
+    0,
+    84,
+    209
+   ],
+   "shadow": true
+  },
+  "wall_window_L": {
+   "anchor": [
+    42,
+    214
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_sandstone.png",
+   "rect": [
+    533,
+    0,
+    83,
+    210
+   ],
+   "shadow": true
+  },
+  "wall_window_R": {
+   "anchor": [
+    41,
+    214
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls4_sandstone.png",
+   "rect": [
+    1629,
+    0,
+    83,
+    209
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "walls4_sandstone",
+ "storey_px": 167.0,
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

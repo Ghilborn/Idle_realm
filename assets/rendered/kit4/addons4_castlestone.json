@@ -1,0 +1,481 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "addons4_castlestone.png",
+   2001,
+   657
+  ]
+ ],
+ "pieces": {
+  "balcony_L": {
+   "anchor": [
+    81,
+    270
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1260,
+    338,
+    105,
+    138
+   ],
+   "shadow": true
+  },
+  "balcony_R": {
+   "anchor": [
+    24,
+    271
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1155,
+    338,
+    105,
+    139
+   ],
+   "shadow": true
+  },
+  "jetty_L": {
+   "anchor": [
+    53,
+    210
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1712,
+    338,
+    78,
+    51
+   ],
+   "shadow": true
+  },
+  "jetty_R": {
+   "anchor": [
+    25,
+    210
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1790,
+    338,
+    78,
+    51
+   ],
+   "shadow": true
+  },
+  "jetty_corner": {
+   "anchor": [
+    39,
+    217
+   ],
+   "kind": "vertex",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1633,
+    338,
+    79,
+    52
+   ],
+   "shadow": true
+  },
+  "jetty_hi_L": {
+   "anchor": [
+    53,
+    210
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    68,
+    611,
+    68,
+    46
+   ],
+   "shadow": true
+  },
+  "jetty_hi_R": {
+   "anchor": [
+    15,
+    210
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    136,
+    611,
+    68,
+    46
+   ],
+   "shadow": true
+  },
+  "jetty_joists_L": {
+   "anchor": [
+    47,
+    195
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1868,
+    338,
+    64,
+    47
+   ],
+   "shadow": true
+  },
+  "jetty_joists_R": {
+   "anchor": [
+    18,
+    195
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    204,
+    611,
+    65,
+    46
+   ],
+   "shadow": true
+  },
+  "jetty_lo_L": {
+   "anchor": [
+    44,
+    205
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1932,
+    338,
+    69,
+    46
+   ],
+   "shadow": true
+  },
+  "jetty_lo_R": {
+   "anchor": [
+    25,
+    205
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    0,
+    611,
+    68,
+    46
+   ],
+   "shadow": true
+  },
+  "jetty_lohi_L": {
+   "anchor": [
+    43,
+    205
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    269,
+    611,
+    58,
+    41
+   ],
+   "shadow": true
+  },
+  "jetty_lohi_R": {
+   "anchor": [
+    15,
+    205
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    327,
+    611,
+    59,
+    41
+   ],
+   "shadow": true
+  },
+  "lean_roof_L": {
+   "anchor": [
+    109,
+    187
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    882,
+    338,
+    137,
+    241
+   ],
+   "shadow": true
+  },
+  "lean_roof_R": {
+   "anchor": [
+    27,
+    186
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1019,
+    338,
+    136,
+    240
+   ],
+   "shadow": true
+  },
+  "lean_to2_L": {
+   "anchor": [
+    109,
+    186
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    197,
+    338,
+    204,
+    272
+   ],
+   "shadow": true
+  },
+  "lean_to2_R": {
+   "anchor": [
+    94,
+    186
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    401,
+    338,
+    203,
+    272
+   ],
+   "shadow": true
+  },
+  "lean_to3_L": {
+   "anchor": [
+    109,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1173,
+    0,
+    268,
+    303
+   ],
+   "shadow": true
+  },
+  "lean_to3_R": {
+   "anchor": [
+    158,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1441,
+    0,
+    267,
+    303
+   ],
+   "shadow": true
+  },
+  "porch_long2_L": {
+   "anchor": [
+    101,
+    191
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    0,
+    338,
+    197,
+    273
+   ],
+   "shadow": true
+  },
+  "porch_long2_R": {
+   "anchor": [
+    97,
+    193
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1708,
+    0,
+    198,
+    275
+   ],
+   "shadow": true
+  },
+  "porch_long3_L": {
+   "anchor": [
+    101,
+    191
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    912,
+    0,
+    261,
+    305
+   ],
+   "shadow": true
+  },
+  "porch_long3_R": {
+   "anchor": [
+    160,
+    192
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    651,
+    0,
+    261,
+    306
+   ],
+   "shadow": true
+  },
+  "porch_long4_L": {
+   "anchor": [
+    101,
+    191
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    325,
+    0,
+    326,
+    337
+   ],
+   "shadow": true
+  },
+  "porch_long4_R": {
+   "anchor": [
+    224,
+    192
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    0,
+    0,
+    325,
+    338
+   ],
+   "shadow": true
+  },
+  "porch_roof_L": {
+   "anchor": [
+    105,
+    193
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    742,
+    338,
+    140,
+    245
+   ],
+   "shadow": true
+  },
+  "porch_roof_R": {
+   "anchor": [
+    33,
+    194
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    604,
+    338,
+    138,
+    246
+   ],
+   "shadow": true
+  },
+  "porch_steps_L": {
+   "anchor": [
+    102,
+    20
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1365,
+    338,
+    134,
+    72
+   ],
+   "shadow": true
+  },
+  "porch_steps_R": {
+   "anchor": [
+    32,
+    20
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_castlestone.png",
+   "rect": [
+    1499,
+    338,
+    134,
+    72
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "addons4_castlestone",
+ "storey_px": 167.0,
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

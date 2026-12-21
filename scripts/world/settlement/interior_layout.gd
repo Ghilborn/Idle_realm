@@ -84,6 +84,33 @@ static func type_def(type: String) -> Dictionary:
 	return BuildingShape.versioned(_types.get(type, {}))
 
 
+## True when the turning stair fits a corner of the part holding the street door of `building` (a settlement
+## building dict with rect, door, facing, and parts and notches when shaped): walls on its outer sides, the cell before
+## its foot and the landing past its head inside (layout 8 on, owner 2026-12-20: every two-storey building fits one;
+## SettlementLayout nudges or drops a shape that does not).
+static func turn_stair_fits(building: Dictionary) -> bool:
+	var rect: Rect2i = building.rect
+	var W := rect.size.x
+	var H := rect.size.y
+	if W < 3 or H < 3:
+		return false
+	var inner := Rect2i(1, 1, W - 2, H - 2)
+	var facing := maxi(0, DIR_NAMES.find(String(building.get("facing", "S"))))
+	var dc: Vector2i = Vector2i(building.get("door", rect.position)) - rect.position
+	match facing:
+		0: dc = Vector2i(clampi(dc.x, 1, W - 2), 0)
+		1: dc = Vector2i(W - 1, clampi(dc.y, 1, H - 2))
+		2: dc = Vector2i(clampi(dc.x, 1, W - 2), H - 1)
+		3: dc = Vector2i(0, clampi(dc.y, 1, H - 2))
+	var entry := dc - DIRS[facing]
+	var sc := _shape_context(building, rect, entry)
+	if BuildingShape.is_shaped(building) and sc.is_empty():
+		return false
+	var main: Rect2i = sc.parts[sc.main] if not sc.is_empty() else inner
+	var region: Array = sc.get("parts", [inner])
+	return not _pick_stairs_flush(main, region, W, H, entry, RandomNumberGenerator.new()).is_empty()
+
+
 static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
 	rules()
@@ -137,10 +164,12 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 		var bid := int(building.get("id", 0))
 		rng.seed = hash([seed_value, bid]) if attempt == 0 else hash([seed_value, bid, "retry", attempt])
 		var sca := sc
-		if not sc.is_empty() and attempt >= tries / 2:
+		var keep_stairs := BuildingShape.layout_version >= int(cfg.get("stair_side_landing_before", 8))
+		if not sc.is_empty() and attempt >= tries / 2 and not keep_stairs:
 			sca = sc.duplicate()
 			sca["no_stairs"] = true  # (a part too small for the stairs: one floor)
-		var a := _attempt(tdef, cfg, rng, W, H, inner, entry, stories, sca)
+		# (layout 8 on, owner 2026-12-20: every two-storey building keeps its stairs; later tries take another corner)
+		var a := _attempt(tdef, cfg, rng, W, H, inner, entry, stories, sca, keep_stairs and attempt > 0)
 		if best.is_empty() or a.score < best.score:
 			best = a
 		if a.missing == 0 and int(a.get("moved", 0)) == 0 and not a.failed:
@@ -153,7 +182,9 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 		var lean := _stations_only(tdef, own)
 		for attempt in int(cfg.get("station_rescue_tries", 64)):
 			rng.seed = hash([seed_value, int(building.get("id", 0)), "stations", attempt])
-			var a := _attempt(lean, cfg, rng, W, H, inner, entry, stories, sc if attempt < 32 or sc.is_empty() else _no_stairs(sc))
+			var keep := BuildingShape.layout_version >= int(cfg.get("stair_side_landing_before", 8))
+			var a := _attempt(lean, cfg, rng, W, H, inner, entry, stories, sc if attempt < 32 or sc.is_empty() or keep else _no_stairs(sc),
+				keep and attempt > 0)
 			if a.score < best.score:
 				best = a
 			if a.missing == 0 and not a.failed:
@@ -173,6 +204,13 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	if floors.size() > 1:
 		stair_out = {"id": 0, "cells": _world(stair.cells, off), "from_level": 0, "to_level": 1, "dir": DIR_NAMES[stair.dir],
 			"foot": stair.foot + off, "landing": stair.landing + off}
+		if stair.has("turn"):
+			stair_out["turn"] = DIR_NAMES[stair.turn]
+		if stair.has("foot_in"):
+			stair_out["foot_in"] = stair.foot_in + off
+			stair_out["landing_in"] = stair.landing_in + off
+			if bool(stair.get("side_landing", false)):
+				stair_out["side_landing"] = true
 	for fl: Floor in floors:
 		out.floors.append(_floor_out(fl, off, stair_out, dc, facing))
 	_collect_roles(floors, out, off)
@@ -186,7 +224,7 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 ## failed (a floor could not be laid out), score (lower is better), dropped_rooms, problems,
 ## rng_state}.
 static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerator, W: int, H: int,
-		inner: Rect2i, entry: Vector2i, stories: int, sc: Dictionary = {}) -> Dictionary:
+		inner: Rect2i, entry: Vector2i, stories: int, sc: Dictionary = {}, stair_vary := false) -> Dictionary:
 	var out := {"dropped_rooms": [], "problems": []}
 	if tdef.has("max_room_cells"):  # (a big tavern's taproom is one hall, not a taproom and storerooms)
 		cfg = cfg.duplicate()
@@ -221,7 +259,7 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 				ground.append(item)
 	var stair := {}
 	if stories > 1 and not bool(sc.get("no_stairs", false)):
-		stair = _pick_stairs(inner, entry, rng, cfg, sc.get("parts", []))
+		stair = _pick_stairs(inner, entry, rng, cfg, sc.get("parts", []), W, H, stair_vary)
 	if stair.is_empty():
 		if not bool(tdef.get("drop_upper_without_stairs", false)):  # (a big tavern's guest rooms never share its taproom floor)
 			ground.append_array(upper)
@@ -235,8 +273,21 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		for c: Vector2i in stair.cells:
 			f0.state[c.y * W + c.x] = HOLE
 		f0.holes = stair.cells
-		f0.keep_clear = [stair.foot]
-		keep0 = [_bbox(stair.cells + [stair.foot])]
+		var foot_in: Vector2i = stair.get("foot_in", stair.foot)
+		f0.keep_clear = [foot_in]
+		if foot_in != stair.foot:
+			f0.state[stair.foot.y * W + stair.foot.x] = RESV  # (the cell before the foot in a back wall's border row)
+		if stair.has("turn"):
+			var nook: Vector2i = stair.cells[0] + DIRS[stair.turn]  # (the open cell inside the turn, by the handrail: kept clear)
+			if inner.has_point(nook):
+				f0.keep_clear.append(nook)
+		if stair.has("landing_in"):
+			# (the head's art reaches over the cell under the landing: nothing stands there on the ground floor)
+			if stair.landing_in != stair.landing:
+				f0.state[stair.landing.y * W + stair.landing.x] = RESV
+			else:
+				f0.keep_clear.append(stair.landing)
+		keep0 = [_bbox(stair.cells + [foot_in])]
 	var shared: Array = []
 	var main_items := ground
 	if not sc.is_empty():
@@ -274,7 +325,10 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		f1.holes = stair.cells
 		if upper.is_empty():
 			upper = [{"type": String(cfg.get("empty_upper_room", "loft")), "weight": 4.0, "optional": false}]
-		if _layout_floor(f1, inner, upper, stair.landing, [_bbox(stair.cells + [stair.landing])], rng, cfg, out, ctx):
+		var landing_in: Vector2i = stair.get("landing_in", stair.landing)
+		if landing_in != stair.landing:
+			f1.state[stair.landing.y * W + stair.landing.x] = RESV  # (the landing in a back wall's border row)
+		if _layout_floor(f1, inner, upper, landing_in, [_bbox(stair.cells + [landing_in])], rng, cfg, out, ctx):
 			floors.append(f1)
 		else:
 			out.problems.append("upper floor could not be laid out")
@@ -300,6 +354,8 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		if back_rooms.has(String(rt)):
 			ctx.missing += 1  # (a room left out with its required station, the tailor's loom room: other dice)
 	var score: int = (1000 if failed else 0) + int(ctx.missing) * 100 + int(ctx.get("moved", 0)) * 20 + out.dropped_rooms.size()
+	if stories > 1 and floors.size() < 2 and BuildingShape.layout_version >= int(cfg.get("stair_side_landing_before", 8)):
+		score += 500  # (no stairs: one floor only when every try with stairs fails)
 	return {"floors": floors, "stair": stair, "missing": ctx.missing, "moved": int(ctx.get("moved", 0)), "failed": failed, "score": score,
 		"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
 
@@ -429,8 +485,183 @@ static func _join_parts(fl: Floor, sc: Dictionary, ctx: Dictionary) -> void:
 
 # --- Stairs ---------------------------------------------------------------------------------------
 
+## The stairs of a two-storey floor: the turning stair (owner 2026-12-20: every indoor stair turns, in a corner,
+## against the walls) where a corner fits one, else (cfg stair_turn false) the old straight run.
+static func _pick_stairs(inner: Rect2i, entry: Vector2i, rng: RandomNumberGenerator, cfg: Dictionary, others: Array = [],
+		W := 0, H := 0, vary := false) -> Dictionary:
+	if bool(cfg.get("stair_turn", true)):
+		var region: Array = others if not others.is_empty() else [inner]
+		var st := _pick_stairs_flush(inner, region, W, H, entry, rng, vary)
+		if not st.is_empty() or BuildingShape.layout_version >= int(cfg.get("stair_side_landing_before", 8)):
+			return st
+		# (saves laid out before layout 8 keep their buildings: where no corner takes the stair flush, it stands in the
+		# room as before, a narrow part stepping off the top sideways)
+		return _pick_stairs_turn(inner, entry, rng, others, true)
+	return _pick_stairs_straight(inner, entry, rng, cfg, others)
+
+
+## The turning stair flush on the walls (owner 2026-12-20: no gap between stair and wall). The kit draws the back walls
+## (north, west) on the outer edge of the building's border row, so a stair against one stands IN that row (as furniture
+## does), its outer side on the drawn wall; a front wall (south, east) is a cut-away stub drawn over its row, so a stair
+## against one stands in the room cell before it. Each cell of the 2 x 2 corner is: "in" (a cell of the main part
+## `inner`), "ring" (the border row of a back wall: in the building, in no inner part, outside past its north or west
+## side) or neither. Every stair cell, the cell before the foot and the landing past the head are "in" or "ring"; every
+## outer side is the drawn wall: outside past a ring cell, a front stub past an "in" one. At least `stair_back_walls`
+## outer walls are back walls (the back corner first). The foot and the landing get their room cell (foot_in,
+## landing_in: themselves when "in", else the room cell in front of them).
+## `vary`: any fitting place, picked by the dice (a later layout try, when the best place left a station or room out).
+static func _pick_stairs_flush(inner: Rect2i, region: Array, W: int, H: int, entry: Vector2i, rng: RandomNumberGenerator,
+		vary := false) -> Dictionary:
+	if W <= 0 or H <= 0:
+		W = inner.end.x + 1
+		H = inner.end.y + 1
+	var N := Vector2i(0, -1)
+	var Wd := Vector2i(-1, 0)
+	var in_region := func(c: Vector2i) -> bool:
+		return BuildingShape.contains(region, c)
+	var outside := func(c: Vector2i) -> bool:  # (off the grid or in a notch: no inner cell within one step, diagonals too)
+		if c.x < 0 or c.y < 0 or c.x >= W or c.y >= H:
+			return true
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				if in_region.call(c + Vector2i(dx, dy)):
+					return false
+		return true
+	var is_ring := func(c: Vector2i) -> bool:  # a back wall's border row cell (never the street door beside the entry)
+		if c.x < 0 or c.y < 0 or c.x >= W or c.y >= H or in_region.call(c) or outside.call(c):
+			return false
+		if absi(c.x - entry.x) + absi(c.y - entry.y) <= 1:
+			return false
+		if outside.call(c + Vector2i(0, 1)) or outside.call(c + Vector2i(1, 0)):
+			return false  # (the corner where a back wall meets a front stub: the stub is drawn over it)
+		return outside.call(c + N) or outside.call(c + Wd)
+	var usable := func(c: Vector2i) -> bool:
+		return inner.has_point(c) or is_ring.call(c)
+	var walled := func(c: Vector2i, v: Vector2i) -> int:  # 2: a back wall, 1: a front stub, 0: no wall (a gap or a wing)
+		var o := c + v
+		if is_ring.call(c):
+			if v == N or v == Wd:
+				return 2 if outside.call(o) else 0
+			return 1 if not in_region.call(o) and not outside.call(o) else 0  # (along a back wall up to a front stub)
+		if v == N or v == Wd:
+			return 0  # (an "in" cell's north or west neighbour is room or the ring row: a gap)
+		if in_region.call(o) or outside.call(o):
+			return 0
+		return 1
+	var room_cell := func(c: Vector2i) -> Vector2i:  # the room cell in front of a ring cell
+		if inner.has_point(c):
+			return c
+		for v: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:
+			if inner.has_point(c + v):
+				return c + v
+		return Vector2i(-1, -1)
+	var need_backs := int(_rules.get("layout", {}).get("stair_back_walls", 1))
+	var best := {}
+	var best_score := -INF
+	for ky in range(inner.position.y - 1, inner.end.y + 1):
+		for kx in range(inner.position.x - 1, inner.end.x + 1):
+			var k := Vector2i(kx, ky)
+			if not usable.call(k):
+				continue
+			for d in 4:
+				var dv := DIRS[d]
+				for t in [(d + 1) % 4, (d + 3) % 4]:
+					var tv := DIRS[t]
+					var foot_c := k - dv
+					var head := k + tv
+					var foot := k - dv * 2
+					var landing := k + tv * 2
+					var ok := true
+					for c in [foot_c, head, foot, landing]:
+						if not usable.call(c):
+							ok = false
+					if not ok:
+						continue
+					var cells: Array = [foot_c, k, head]
+					if cells.has(entry) or foot == entry or landing == entry:
+						continue
+					var foot_in: Vector2i = room_cell.call(foot)
+					var landing_in: Vector2i = room_cell.call(landing)
+					if foot_in.x < 0 or landing_in.x < 0 or cells.has(foot_in) or cells.has(landing_in):
+						continue
+					var backs := 0
+					for e: Array in [[k, dv], [k, -tv], [foot_c, -tv], [head, dv]]:
+						var w: int = walled.call(e[0], e[1])
+						if w == 0:
+							ok = false
+							break
+						backs += int(w == 2)
+					if not ok or backs < need_backs * 2:
+						continue  # (stair_back_walls counts walls: each wall holds two of the four outer sides)
+					var score := 50.0 * backs + float(absi(k.x - entry.x) + absi(k.y - entry.y)) + rng.randf() * (1000.0 if vary else 1.5)
+					if absi(foot_in.x - entry.x) + absi(foot_in.y - entry.y) <= 1:
+						score -= 3.0
+					if score > best_score:
+						best_score = score
+						best = {"cells": cells, "dir": d, "turn": t, "side": (t + 2) % 4, "foot": foot, "landing": landing,
+							"foot_in": foot_in, "landing_in": landing_in}
+	return best
+
+
+## A turning stair over three cells of a room corner (kit v4 sheet stairs4_l): the foot cell climbing d along one
+## wall, the turn cell in the corner, the head cell climbing t along the other wall. Its outer sides stand against
+## the two walls; the fourth cell of the 2 x 2 (inside the turn) stays open floor. Walked in from the cell before the
+## foot, left at the top onto the upper floor's cell past the head (the landing).
+static func _pick_stairs_turn(inner: Rect2i, entry: Vector2i, rng: RandomNumberGenerator, others: Array = [], side_ok := false) -> Dictionary:
+	var best := {}
+	var best_score := -INF
+	# (layout 8 on: only in the back corner, its outer sides on the north and west walls the kit draws; the front walls are
+	# cut-away stubs with nothing in their row)
+	var back_only := BuildingShape.layout_version >= int(_rules.get("layout", {}).get("stair_back_corner_from", 8))
+	for d in 4:
+		var dv := DIRS[d]
+		for t in [(d + 1) % 4, (d + 3) % 4]:
+			var tv := DIRS[t]
+			var backs := int(dv == Vector2i(0, -1) or dv == Vector2i(-1, 0)) + int(tv == Vector2i(0, 1) or tv == Vector2i(1, 0))
+			if back_only and backs < int(_rules.get("layout", {}).get("stair_back_walls", 2)):
+				continue
+			# the corner: the wall past it in d and behind it in -t
+			var k := Vector2i(
+				inner.end.x - 1 if dv.x > 0 else (inner.position.x if dv.x < 0 else (inner.position.x if tv.x > 0 else inner.end.x - 1)),
+				inner.end.y - 1 if dv.y > 0 else (inner.position.y if dv.y < 0 else (inner.position.y if tv.y > 0 else inner.end.y - 1)))
+			var foot_c := k - dv
+			var head := k + tv
+			var foot := k - dv * 2
+			var landing := k + tv * 2
+			var side_landing := false
+			if not inner.has_point(landing) and side_ok:
+				landing = head - dv  # (a narrow part: step off the top sideways, over the cell inside the turn)
+				side_landing = true
+			var ok := true
+			for c in [foot_c, head, foot, landing]:
+				if not inner.has_point(c):
+					ok = false
+			if not ok:
+				continue
+			var cells: Array = [foot_c, k, head]
+			if cells.has(entry) or foot == entry or landing == entry:
+				continue
+			var walled := true
+			for c in [k + dv, k - tv, foot_c - tv, head + dv]:
+				if BuildingShape.contains(others, c):
+					walled = false  # (a shaped building: that side runs into a wing, not a wall)
+			if not walled:
+				continue
+			var score := float(absi(k.x - entry.x) + absi(k.y - entry.y)) + rng.randf() * 1.5
+			if absi(foot.x - entry.x) + absi(foot.y - entry.y) <= 1:
+				score -= 3.0
+			if side_landing:
+				score -= 100.0  # (only where no corner lets the top step lead straight on)
+			if back_only:
+				score += 50.0 * backs  # (the back corner first)
+			if score > best_score:
+				best_score = score
+				best = {"cells": cells, "dir": d, "turn": t, "side": (t + 2) % 4, "foot": foot, "landing": landing, "side_landing": side_landing}
+	return best
+
+
 ## A straight 1-wide run hugging a side wall, its top step against an end wall. Rising dir d, side s.
-static func _pick_stairs(inner: Rect2i, entry: Vector2i, rng: RandomNumberGenerator, cfg: Dictionary, others: Array = []) -> Dictionary:
+static func _pick_stairs_straight(inner: Rect2i, entry: Vector2i, rng: RandomNumberGenerator, cfg: Dictionary, others: Array = []) -> Dictionary:
 	var best := {}
 	var best_score := -INF
 	for d in 4:

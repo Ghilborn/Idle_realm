@@ -1,172 +1,219 @@
-# Hero overhaul: hand-over for the next agent (2026-12-20)
+# Hero overhaul: hand-over for the rendering agent (rewritten 2026-12-20, late)
 
-Owner: near the weekly usage limit; a NEW agent takes over the rendering. Read this file first, then `CLAUDE.md`, then the
-files named under "Where things are". Written by the lead coordinator (`/idle_coordinator` skill: Sonnet agents do the
-work, Opus only when justified, long jobs in the background, ETAs in GMT-7 = the PC clock).
+This replaces the earlier version of this file. Every path, date and count below was opened or listed on 2026-12-20
+unless it says **unverified**. Where this file and an older plan disagree, this file wins; where this file and the
+owner's own documents disagree, the owner's documents win:
 
-## 1. The goal
+1. `Outfit pieces keep and label review.md` (repo root, owner, Dec 18): which outfit pieces exist in the game (Keep = Yes),
+   their labels and hue rules.
+2. `docs/plans/anim_frame_counts.md`: the owner's frame table and the list of approved animations.
+3. `docs/plans/weapon_anims.md`: one animation per weapon or tool (one stale line, see section 4).
 
-Replace the old hero art (146-voxel hero, `hero_{m,f}_*` layers) with the **Meshy rigged bodies**, with outfit pieces,
-weapons, tools, torch, focus and fishing, as 8-direction sprite layers rendered at **2x**, for the male AND female hero
-(and townsfolk, who use the same Meshy bodies and pieces). Original plan: `docs/plans/finish_heroes_plan.md`,
-`docs/plans/handover_finish_heroes.md` (older), `docs/plans/anim_frame_counts.md` (owner's frame table, approvals).
+All source art lives on this PC only (`art_src/`, `build/`, `reference_art/characters/Meshy` are git-ignored on purpose).
 
-## 2. State right now (2026-12-20 evening)
+## 1. Goal and state
 
-- **Animations: all owner-approved** as GIFs (they are baked clips; do not redo): walk, run, stance, slash, swing
-  (mining/wood chop), chop_2h, heavy_2h (bardiche, quarterstaff, pole class), bow_fire (lowered pose, bow on the hero's left),
-  shield block (female block fitted), cast, focus cast, hammering (smith hammer at the anvil; tongs, no hot billet), fishing
-  (male and female: fish, fish_wait, fish_nibble, fish_fight, fish_hoist, fish_carry), die. Torch, spell focus and spell
-  book are one-arm poses (section 5). GIFs: `build/anim_new/{check,gifs3,gifs4,off,...}` (git-ignored, local).
-- **Game wiring done** (committed with this document): `data/hero_anim.json`, `HeroSprites`, `HeroLook` (arm layers, draw
-  order, offhand suffixes), `SpellAura` (aura follows the focus hand; fixed 2026-12-20), `TorchFlameFx` (flame option C),
-  `scripts/hero/torch_flame.gd`, tests `test_spell_aura`, `test_torch_flame`, `test_cut_frames`.
-- **One complete female outfit rendered as the trial** (plate: chest, gloves, legs, boots, waist, helm; plus body, bare hair,
-  sword, pickaxe, torch, focus). 96 jobs, 0 failed, 4h32m on 3 lanes (estimate was 2.9h), 187 PNG sheets 332 MB, none over
-  4096 px. Sheets are in `build/batch_2x/layers/female` (git-ignored). `python build/anim_new/ingame1/install.py on|off`
-  installs them into `assets/rendered/layers` for a playtest and puts the shipped sheets back (`off`; always run `off`
-  afterwards; optional source-folder argument). In-game screenshots: `build/anim_new/ingame1`, `ingame2`, `ingame3`.
-- **Not done:** the full batch (never started; `build/batch_2x/{run.sh,jobs.txt,jobs_summary.txt}`: about 238 machine hours,
-  79 h on 3 lanes BEFORE the armour slowdown, so expect roughly 1.5x for armour pieces); the male outfit; all other female
-  outfits; townsfolk outfits; asset package; sleeves/gloves checked only on plate and the test chest/gloves.
+Replace the old hero art with the Meshy rigged bodies: outfit pieces, weapons, tools, torch, spell focus and fishing as
+8-direction voxel sprite layers at **2x**, for the male and female hero (townsfolk use the same bodies and pieces later).
 
-## 3. Frame counts (owner's choice, applied in `data/hero_anim.json` "frames"; frames per direction)
+- All animations are owner-approved (section 3). Do not redo them.
+- One female outfit was rendered as a trial on 2026-12-20: plate (chest, gloves, legs, boots, waist, helm) plus body, bare
+  hair, sword, pickaxe, torch and focus. 96 jobs, 0 failed, 4 h 32 min on 3 lanes. Sheets: `build/batch_2x/layers/female/`
+  (not installed in the game). Try them in game: `python build/anim_new/ingame1/install.py on`, and always `off` after.
+- Nothing else is rendered. The full job list exists (`build/batch_2x/jobs.txt`, 2356 jobs, about 238 machine hours,
+  about 79 h on 3 lanes; written 2026-12-20 20:47 from the current planner) but it needs the fixes in section 6 first.
+- origin/main = `3b7a7c6` (pushed 2026-12-20). In that push the owner had 14 failing tests removed from
+  `tests/run_tests.gd` (12 hero-look tests and 2 settlement tests); the test files themselves are still there.
+- Game blocker: `assets/rendered/layers/meshy_f_body.json` is missing (its .png exists), so the female hero falls back to the
+  old base. A copy from 2026-12-16 14:57 is at `build/backup_layers_before_snap/meshy_f_body.json` (one minute older than
+  the png: **unverified** whether it matches).
 
-| clip | level | frames | clip | level | frames |
-|---|---|---|---|---|---|
-| fish carry | original | 20 | cast | 50% | 40 |
-| bow_fire (`shoot`) | 70% | 32 | spell focus (`focus`, own clip) | 50% | 40 |
-| fish cast | 70% | 11 | hammering (`hammer`) | 50% | 14 |
-| fish hoist | 70% | 8 | fish nibble | 50% | 7 |
-| slash | 60% | 22 | fish wait | 30% | 11 |
-| swing | 60% | 18 | fish fight | 30% | 6 |
-| chop_2h | 60% | 18 | stance / torch stance | 20% | 10 / 10 |
-| heavy_2h | 60% | 23 | walk / run | 50% | 13 / 10 |
-| die | 50% | 36 | torch walk / run | 50% | 13 / 10 |
-| shield block | 50% | 29 | sit, drink | removed | (seated work uses the stance pose) |
+## 2. Outfits: where the fitted pieces are
 
-Same playback length as the source animation; minimum 6 frames. **The owner said: do NOT cut frames further** ("don't do
-cuts"). A tool exists (`tools/cut_frames.py`, `data/frame_keys.json`, test `test_cut_frames`; measured on the female plate
-outfit: 70% saves 22.4 MB, 50% 36.5 MB, 30% 49.3 MB of 79.3 MB imported; cut quality NOT visually verified, two hero look
-tests failed while it was tried and were not traced). Keep it only for a later decision. Chop and heavy (old) are no
-longer rendered; chop_2h and heavy_2h replace them. All weapons use ONE animation each (owner): mining/chopping = `swing`
-(pickaxe without a torch uses chop_2h), pole class (bardiche, quarterstaff) = heavy_2h, battleaxe = slash, smith hammer =
-hammering only (never a weapon), bow = bow_fire, spell focus/wand = focus, stab weapons use slash.
+### 2.1 One source folder per sex (this is what the batch reads)
 
-## 4. Body parts and layers (how each is handled)
+| Sex | Fitted + rigged outfit blends | Body | Switch |
+|---|---|---|---|
+| Female | `art_src/characters/female/working_longarm/outfit_<outfit>_rigged.blend` | `art_src/characters/female/working/Rigged_Female_longarm.glb` (arms x1.24) | `export CP_BODY=longarm` on every female job |
+| Male | `art_src/characters/male/working/outfit_<outfit>_rigged.blend` | `reference_art/characters/Meshy/Outputs/Male Hero/Rigged Male with Animations.glb` (original arms) | no `CP_BODY` |
 
-Layer order, back to front: body, legs, feet, waist, chest (torso), head/helm, hair, **arm_r, arm_l**, hands (gloves),
-weapon. The game draws the NEAR arm last per direction (`HeroLook.arm_order`).
-- **Bodies:** female uses the long-arm body (`CP_BODY=longarm`, arms x1.24, mid-thigh reach; source
-  `art_src/characters/female/working_longarm/`); the male keeps his ORIGINAL arms (x1.15 was reverted). Bodies are bald;
-  hair is its own layer (`loose_ponytail` etc.), hair under hats separate. Body voxels are cached per pose
-  (`build/body_cache`, on by default, `--body_cache=0` off; editing `voxkit.py` invalidates it).
-- **Arms:** `meshy_<s>_arm_l` / `_arm_r`. A worn chest is split by skin weights into torso + `<piece>_arm_l` +
-  `<piece>_arm_r`; the arm layer holds sleeve, lining and the skin that shows, and REPLACES the bare arm (this fixed skin
-  showing at the back of the left shoulder; check `build/anim_new/skin/skin_check.py`: male 0 px, female 43-63 px at the
-  collar edge). Every covering piece (all outfits, both sexes) must be checked with it, all 8 directions, all poses.
-- **Hands / gloves / ring:** split the same way (`hands_arm_l/r`). `sprite_render.py` holds the glove out by the arm skin
-  (the owner's theory was right: gloves were printing over the arm and showed dark cuff holes). A thin dark edge can remain
-  where a hand passes behind a thick coat. Chainmail gloves/boots reuse the plate pieces.
-- **Head/helm:** `head` layer; the plate-helm face is the hero's own face (not a fault).
-- **Legs, feet, waist:** one layer each; fishing and weapon-class variants exist per piece (`_fish`, `_bow`, `_pole`,
-  `_shield`, `_book` sheets) because grips change hand/arm placement.
-- **Weapons:** one layer per weapon per class; items sized in `art_src/characters/items/working/items_sized.blend`.
-  Plate/chainmail match their ore colour; leathers are tinted by the leather; colour zones are alpha markers
-  (254 main dye, 253 second dye, 252 leather, 248 skin, 247 hair, 249 flame); run `seal_markers.py` after new/re-marked
-  sheets. Hue rules: `docs/plans/hue_palettes.md`. No possessive names. Ring/Amulet stay. Male Blacksmith Apron exists
-  and is added (male `blacksmith_waist` apron is real but not yet rendered).
-- **Strict rule (owner): arms or weapons must never clip through the body.** Gate: `strict_audit.py` (<= 1.3 cm noise),
-  `clip_check.py`. Known open: male idle RIGHT upper arm reads 1.4 cm (limit 1.3), left as is.
+Set in `tools/blender/char_pipeline/batch_2x_plan.py` lines 23-27 and `W(sex)` (line 101). The female plate trial read
+`working_longarm`.
 
-## 5. Torch, spell focus, spell book, aura, flame
+- Each outfit has `outfit_<o>_split.blend` (pieces cut from the Meshy model), `_fit.blend` (fitted to the body),
+  `_rigged.blend` (fitted + skin weights + the rig and clips: **the one to use**), `_skin.json` (lists every rigged piece),
+  `_fit.json` (fit measurements).
+- Female `working_longarm` = the refit of 2026-12-18/19 (sleeves stretched to the long wrist, no skin between sleeve and
+  glove). 16 outfits: alchemist beggar blacksmith brothel chainmail common desert fancy fancy2 fancy3 gypsy leather mage
+  magic plate tailor. Write-up `docs/plans/handoff_refit.md`, log `build/arm_check/refit_log.txt`. Farmer is not refit
+  yet (section 2.3).
+- Male `working`: 17 outfits, the 13 normal ones (2026-12-14/15) plus the whimsical farmer, magic, brothel, fancy3
+  (2026-12-15, section 2.5).
+- **Do not use:** `art_src/characters/female/working/outfit_*` (the pre-refit short-arm fits);
+  `art_src/characters/male/working_longarm/` (unused: the owner kept the male's original arms); the Meshy `.glb` files under
+  `reference_art/` or `art_src/*/source/` (raw sources, not fitted).
+- Piece names inside a blend: `<f|m>_<slot>_<outfit>`, gloves and boots as `.L` / `.R`. Game layer:
+  `meshy_<f|m>_<game name>_<slot>`.
+- Fit rules: female `tools/blender/char_pipeline/{fit,skin,extend}_rules_longarm.json`; male `fit_rules.json`,
+  `skin_rules.json`. Commands: `bash tools/blender/char_pipeline/run_outfit.sh <sex> <outfit>` (female with `CP_BODY=longarm`).
 
-- **Torch** = ONLY the offhand (LEFT) slot, so a pickaxe/weapon/focus stays in the main hand. It is the owner's .glb
-  (`reference_art/...` torch), held flame end UP, held OUT from the body like the pole-arm stance but in the offhand;
-  final size 0.706 m (+35% longer, +15% more, +10% wider over the first version; owner approved).
-  Sheets: `meshy_<s>_torch` plus the offhand arm sheets `meshy_<s>_arm_l_torch_{move,fight,cast,work}` and per-piece
-  `<piece>_arm_l_torch_*` so sleeves/gloves follow the posed arm.
-- **Spell book** = LEFT, palm up (`_palm_{move,fight}`). **Spell focus** = RIGHT hand in EVERY animation, never left
-  (owner 2026-12-20); palm-up `_focus_{move,fight}`; cast is the plain right-hand `focus` clip; torch and focus can be
-  held together.
-- **Spell focus aura** (`scripts/hero/spell_aura.gd`, `data/spell_aura.json`): shimmer at 40% of the boosted size
-  (owner approved); follows the hand through all clips (fixed: it picks the sheet with the best-ranked clip).
-- **Torch flame** = option C, chosen by the owner: a game-side flat flame, NOT part of the hero sheets: 6-frame strip
-  `assets/rendered/fx/torch_flame.png` (20x37 px frames, `tools/export_torch_flame.py`), a few sparks and one glow sprite
-  (`scripts/hero/torch_flame.gd`, `data/torch_flame.json`, rag-head positions per anim/direction/frame in
-  `data/torch_flame_anchors.json`, built by `tools/torch_flame_anchors.py`). Cost about 0.05 ms, 3 draw calls, switch
-  `TorchFlameFx.enabled`. The old rendered `torch_flame` layer is NOT loaded and can be dropped (saves about 1.1 MB).
-  Open: the old shipped male torch lands the flame mid-stick (skipped, old art); re-run the anchor tool and check when
-  the new male art is installed. A real voxel render of the flame still read flat (owner agreed to the game-side flame).
+### 2.2 Which pieces to render
 
-## 6. Voxelization and render standard (owner)
+The list is the owner's keep list, 103 rows with Keep = Yes, written out per piece with its source piece and rigged status
+in `docs/plans/hero_overhaul_approved_pieces.md`. Every one of the 103 source pieces is listed in its outfit's
+`_skin.json` (checked 2026-12-20).
 
-- Voxels at **1/168 u** (u = 1 world unit; the hero stands 1.65 u), one palette per material, texture + zone tint, no
-  visible tiling; "A 2.0" detail (memory notes: art-standard A 2.0, uniform material colour, no moss on roofs).
-- Pipeline per pose: pose/grip -> **voxelise that pose** (`tools/blender/char_pipeline/sprite_vox.py` female,
-  `sprite_vox_x.py` male; `voxkit.py`) -> render the VOXELS (`sprite_render.py`, Cycles 16 samples, 8 directions, light from
-  the upper left, emissive flame zone) -> pack -> **lossy WebP 0.75** import. There is no separate "full render" to skip.
-  2x scale: json `"scale": 2` (frame box 384 px at the 2x decision; sheets <= 4096 px on each side, test "tile sheets").
-  KIT_ART_SCALE=1. Never edit third-party files in place; no texture over 4096 px.
-- **Previews must be simple** (memory preview-renders-simple): Workbench, small, 2 views, NO floor/props; audit without
-  rendering when possible. Visually inspect every GIF/frame (enlarge the back views N/NE/NW) and fix obvious faults BEFORE
-  showing the owner. Owner reviews animations as GIFs before any batch render.
-- Second-agent review of every outfit piece/weapon before owner approval (memory second-agent-asset-review).
-- Machine: 16 GB RAM, one lane peaks about 4 GB (1.5-1.8 GB typical), three lanes is the owner's choice. A fourth lane
-  only with Chrome/Antigravity/Edge closed (about 60 h vs 79 h, unmeasured). Nothing else heavy beside a batch.
+The batch planner reads `docs/plans/piece_manifest.json` (2026-12-15), which is NOT the same list. Fix it before the batch:
 
-## 7. How to run long work (owner preference: sleep, check in every 15 minutes, zero tokens)
+| Piece | Keep list (owner) | piece_manifest.json | Do |
+|---|---|---|---|
+| `meshy_m_blacksmith_waist` (Blacksmith Apron) | Yes | missing | add: male, waist, source outfit blacksmith, piece `m_waist_blacksmith` |
+| `meshy_f_common_legs` (Pants) | Yes | missing | add: female, legs, source outfit common, piece `f_legs_common` |
+| `meshy_f_fancy3_head` | No | present | remove |
+| `meshy_f_fancy_legs` | No | present | remove |
+| `meshy_f_desert_waist` | No | present | remove |
+| `meshy_m_beggar_head` | No | present | remove |
 
-- Start every render/batch with `run_in_background` (so the app's completion notice wakes you), then STOP: no polling, no
-  tail loops, no status messages. Write a handoff note first.
-- Subagents and render agents: after starting the work, start a plain background `sleep 900` (zero-token timer) and end
-  the turn; when it wakes (job done or 15 minutes passed) read the log ONCE (last lines); if unfinished, start another
-  `sleep 900`. Batch runs planned over about an hour: `sleep 1800` instead. Report once, at the end (or if blocked).
-- Coordinator: give a GMT-7 ETA with every long job and one one-shot `CronCreate` timer at ETA + 15 min (delete it when
-  the work finishes, replace it when the ETA moves); when it fires and the job is late, check files/processes with narrow
-  listings (never a wide `find` over `build/` or `art_src/`) and tell the owner why in 2-4 lines.
-- Read usage (`get_usage`) before every dispatch. **Owner rule 2026-12-20: pause all work at 98% weekly**; stop dispatching at
-  ~96%, write a handoff before 98%. Weekly was 90% at the time of writing (resets 2026-12-25 22:00Z). 5-hour limit: only
-  launch if the job leaves 5% to spare.
-- Batch run is resumable and skips finished jobs: `build/batch_2x/run.sh` from `jobs.txt` (guard: "missing 0"). Chain jobs
-  into one background script.
+Then rerun `python tools/blender/char_pipeline/batch_2x_plan.py` (rewrites `jobs.txt`, `jobs_summary.txt`,
+`stems_check.txt`). Note: `stems_check.txt` also lists stems that are fine (the planner ignores each item's `sexes`).
 
-## 8. What the new agent should do next (in order)
+### 2.3 Aprons
 
-1. Check usage; read this file, `docs/plans/anim_frame_counts.md`, `docs/plans/female_plate_size_net.md`,
-   `docs/plans/handoff_clipfix.md`, `build/batch_2x/NOTES_longarm_female.txt`.
-2. Decide with the owner what to render next (one outfit at a time is safest: the plate trial took 4.5 h). Suggested:
-   the male plate outfit as the second trial (male uses `sprite_vox_x.py`, original arms; re-run `tools/torch_flame_anchors.py`
-   after), then the remaining outfits from `docs/plans/piece_manifest.md` (kept pieces only; owner's keep/label review
-   file `Outfit pieces keep and label review.md`).
-3. Sleeves/gloves/other covering pieces on the offhand poses: verify each new piece with `skin_check.py` and `holes.py`.
-4. Fix the known issues below, then run the affected check (`tools/check.ps1`), `-Full` before any push.
-5. NPCs/townsfolk get the same Meshy bodies and pieces (`docs/plans/settlement_8dir.md`); asset package / acquisition are
-   decided later (owner).
+- **Male Blacksmith Apron** = `m_waist_blacksmith` in `art_src/characters/male/working/outfit_blacksmith_rigged.blend`
+  (2026-12-15 05:05; rig `rig_m` with the clips). Hand-set rules: `m_blacksmith` in `fit_rules.json` (trim_box, squash,
+  mirror) and `skin_rules.json`. Owner, Dec 18: "The male blacksmith apron exists, find it and make sure it is added."
+  Item `outfit_blacksmith_waist` in `data/gear.json`. Not rendered. **Unverified:** how it moves; the female apron once
+  stretched between the legs in Run frames 3-4 and drummed in the roll (`docs/plans/outfit_fitting_research.md` line 338),
+  so check run and roll first.
+- **Female "Blacksmith Apron"** = the farmer waist mesh `f_waist_farmer` (keep list line 84 labels it "Blacksmith
+  Apron"; `data/gear.json` line 122, female only). The female blacksmith outfit's own apron is not kept. It is not refit
+  to the long arm yet: the batch job `prep_female_farmer` (planner line 399) runs `run_outfit.sh female farmer` with
+  `CP_BODY=longarm` first. Render it WITHOUT the cloth solve (`cloth_rules.json` farmer `solver: none`): skin weights
+  plus leather shorts underneath (`docs/plans/handoff_cloth.md` rounds 13-14).
 
-## 9. Known issues and numbers to watch
+### 2.4 Skirts without skin showing (magic, fancy3, brothel)
 
-- **Size:** the new female plate loadout is 79-81 MB imported vs 12.3 MB old (net about +55 to +68 MB; half of the new sheets
-  are body duplicates; split arm layers 16.7 MB). Per-frame size is NOT bigger; the Meshy clips are simply longer than the
-  old art's. Levers (owner has NOT approved cuts): drop duplicate body/torch copies, repack pages (sheets are about 67% full;
-  hands sheets 20-44%; a better packer could reach 85-90%, gain mostly in phone memory since WebP squeezes empty space),
-  frame cuts (tool exists), fewer variant sheets.
-- **Render time:** plate pieces took about 42 s per pose, not about 15; armour ~1.5x the estimate.
-- **Hero look build** took 12-18 s with the new art (1 s before): not traced; may be only the cold cache. Vulkan "out of host
-  memory" messages and a crash on exit appeared in the trial game run (not traced).
-- **Tests:** 12 checks failed in 5 tests with the new art installed (tests expect `meshy_f_arms` and the old
-  `common_chest_*` stacking; head-sprite and old-scale-sheet checks): update them when the new art ships. The tint checks
-  (iron vs straw, head dye zone) failed during the cut-frames trial, untraced. Before this work, settlement interiors (baker
-  without an oven, 6.79 ms per building) and the startup budget already failed.
-- Male fishing now uses the new solve (`build/anim_review6/male`, adopted). Female carry frame was re-keyed.
-- `art_src/`, `build/`, `reference_art/characters/Meshy`, `3d assets/`, `reference_art/models`, quaternius/mixamo libs are
-  **local only** (git-ignored: big or licence-restricted; Mixamo raw clips must never be committed). They live on this PC.
-- Spell focus prop disappears on clips its old pilot sheet lacks (walk/cast): the new job list fixes it when rendered.
-- Anything that adds hero or world state: `scripts/core/save_game.gd`; the owner removed old saves (no migration needed).
+- Pieces `f_legs_magic`, `f_legs_fancy3`, `f_legs_brothel` in the `working_longarm` rigged blends (the round-11 owner
+  fixes, `hip_hug` for magic and fancy3, are in `fit_rules_longarm.json`).
+- What hides the skin is the kin cloth solve applied at every sprite pose while voxelising, not anything in the blend:
+  `sprite_vox.py ... --cloth=kin --cloth_like=Dead:Roll_Dodge,Sit_and_Drink:Roll_Dodge`; brothel also
+  `Shield_Push_Left:Roll_Dodge,Heavy_Hammer_Swing:Roll_Dodge`. Code `tools/blender/char_pipeline/cloth_vox.py`, rules
+  `cloth_rules.json`, write-up `docs/plans/handoff_cloth.md` ("Sprite voxels with the skirt cloth", 2026-12-16).
+  Worked example: `build/skirtvox_jobs.sh <outfit> stance run raw rend` (legs slot only, voxels in `sprites/b_<outfit>_skirt`).
+- **`batch_2x_plan.py` does not pass `--cloth`.** Add it to the legs-slot voxel jobs of these three outfits (or voxelise their
+  legs apart as in `skirtvox_jobs.sh`), or the skirts render without the solve and show skin.
+- The shipped 1x layers `assets/rendered/layers/meshy_f_{magic,fancy3,brothel}_legs*` (2026-12-16) were made this way on
+  the old short-arm body: compare against them, do not use them as sources.
 
-## 10. Rules from the owner worth repeating
+### 2.5 Male whimsical pieces
 
-Original content only; third-party assets need a public-release licence and a `CREDITS.md` line; 64x32 iso tiles; touch-only
-UI; GDScript typed; data in JSON under `data/`; quote ETAs in GMT-7; ask before big decisions (a decision list goes at the
-end of a handover rather than blocking); "No commits" applied during the work, and the owner then asked for everything to be
-merged, checked and pushed to origin/main on 2026-12-20 (done by the agent that wrote this commit: see git log).
+`art_src/characters/male/working/outfit_{farmer,magic,brothel,fancy3}_rigged.blend` (2026-12-15), made from the female
+pieces by `male_whim_src.py`: farmer hat, wizard hat, necklace, rings, ankle boots, sandals. No male skirts, tops or aprons
+from these outfits. Kept by the owner: Farmer Hat, Wizard Hat, Ring, Amulet, Sandals, Shoes.
+
+### 2.6 Body parts and layers
+
+Layer order, back to front: body, legs, feet, waist, chest (torso), head/helm, hair, arm_r, arm_l, hands (gloves), weapon;
+the game draws the near arm last per direction (`HeroLook.arm_order`).
+- Bodies are bald; hair is its own layer, hair under hats separate. Body voxels cached in `build/body_cache`.
+- A worn chest is split by skin weights into torso + `<piece>_arm_l` + `<piece>_arm_r`; the arm layer carries sleeve,
+  lining and visible skin and replaces the bare arm (fixed skin at the back of the left shoulder). Check every covering
+  piece with `build/anim_new/skin/skin_check.py` (male 0 px, female 43-63 px at the collar edge on plate).
+- Gloves and rings split the same way; `sprite_render.py` holds gloves out by the arm skin (fixed dark cuff holes; check
+  `build/anim_new/skin/holes.py`). Chainmail gloves and boots reuse the plate pieces; male chainmail girdle reuses the plate
+  waist.
+- Strict owner rule: arms and weapons never clip through the body (gate `strict_audit.py`, 1.3 cm). Known: male idle right
+  upper arm 1.4 cm, left as is.
+
+## 3. Animations
+
+### 3.1 Clip sources (the batch reads exactly these; checked in `jobs.txt`)
+
+| Game anim | Used by | Source | Date |
+|---|---|---|---|
+| `stance`, `walk`, `run`, `slash`, `block`, `cast`, `die` | everything; slash: sword, dagger, mace, spear, battle axe; cast: wand | Meshy clips in each sex's body glb (`Stand_and_Drink`, `Walking`, `Run_03`, `Right_Hand_Sword_Slash`, `Shield_Push_Left`, `mage_soell_cast_3`, `Dead`), posed per weapon class by `meshy_anim/grip_poses.py` (female) / `grip_poses_x.py` (male) | from the glb |
+| `swing` (mining) | pickaxe while a torch is held | `art_src/characters/anim/swing/<sex>_swing.blend` + `.json` | 12-19 19:32 / 19:38 |
+| `swing` (wood chop) | wood axe | `art_src/characters/anim/swing_axe/<sex>_swing_axe.blend` + `.json` | 12-19 19:32 / 19:38 |
+| `chop_2h` | pickaxe without a torch | `art_src/characters/anim/chop_2h/<sex>_chop_2h.blend` + `.json` | 12-19 19:59 / 20:12 |
+| `heavy_2h` | bardiche, quarterstaff, magic staff | `art_src/characters/anim/heavy_2h/<sex>_heavy_2h.blend` + `.json` | 12-19 20:08 / 20:28 |
+| `hammer` (hammering at the anvil, no anvil or log drawn; tongs in the other hand) | smith hammer only, never a weapon | `art_src/characters/anim/hammer/<sex>_hammer.blend` + `.json` | 12-19 21:37 / 21:39 |
+| `shoot` (bow fire, lowered, bow on the hero's left) | bow | `art_src/characters/anim/bow_fire/<sex>_bow_fire.blend` + `.json`, `<sex>_bow_adj.json` | 12-19 19:27 |
+| `focus` (orb above the RIGHT palm) | spell focus, also when casting | `art_src/characters/anim/focus/<sex>_focus.blend` + `.json` | 12-19 19:32 / 19:38 |
+| `fish`, `fish_wait`, `fish_nibble`, `fish_fight`, `fish_hoist`, `fish_carry` | fishing rod | `art_src/characters/anim/fish/<sex>_fish.blend` + `<sex>_fish_bend.json` (rod droop) | female 12-20 02:07, male 12-20 01:46 |
+| female shield stance/walk/run/block | shield class (female) | `art_src/characters/anim/shield/female_shield_pose.blend` | 12-19 17:53 |
+
+- The swing, swing_axe and chop_2h blends are three different files (checked by md5).
+- Corrections made at bake time, not stored in the blends: `char_pipeline/clip_fix.py` (male `heavy_2h` and `hammer` arms
+  out of the torso, `focus` feet on the floor), run by `clip_bake.py` (stage B).
+- The approved fishing previews (`build/anim_new/gifs4/fishing_*.gif`) were made from these same `fish` blends.
+- `art_src/characters/anim/` is the only source. Older work folders (`build/anim_review3..6`, `build/anim_new/baked`,
+  `A:/IdleRealm_anim`) are history. The planner still defines `CHOPA` / `PCHOPA` (the old chop and pole chop in
+  `build/anim_review3`) but no job uses them: the owner removed the old chop (2026-12-19).
+- `docs/plans/weapon_anims.md` names `working/fish_grip.blend` for fishing: stale, the source is the `fish` folder above.
+
+### 3.2 Owner approvals (from the owner's messages)
+
+2026-12-19: renames bow_fire, chop_2h, heavy_2h, old chop removed (19:34); the mining swing kept for mining and wood
+chopping (20:22); one animation per weapon, pickaxe without a torch uses chop_2h (20:23); smith hammer only hammers,
+battle axe slashes (20:52); "Yes all approved" (22:11). 2026-12-20: shield (00:53); baked swing, swing_axe, chop_2h,
+heavy_2h, bardiche, quarterstaff, bow, hammer, focus GIFs approved except the focus glow (04:47); "Yes all pass" for the
+right-hand focus, torch walks, left-arm fix and floorless fishing (18:06).
+
+### 3.3 Frames per direction (owner, `data/hero_anim.json` "frames"; checked)
+
+stance 10, walk 13, run 10, slash 22, swing 18, chop_2h 18, heavy_2h 23, die 36, block 29, cast 40, focus 40, hammer 14,
+shoot 32, fish 11, fish_hoist 8, fish_nibble 7, fish_wait 11, fish_fight 6, fish_carry 20. Sit and drink are removed.
+The owner said: do not cut frames further (a tool `tools/cut_frames.py` exists; not to be used).
+
+## 4. Weapons, tools and held items
+
+- Models: `art_src/characters/items/working/items_sized.blend` (+ `items_sized.json`, 2026-12-19 08:30), read by
+  `sprite_vox.py`. 20 items: sword, dagger, battle_axe, spear, mace, quarterstaff, magic_staff, plate_shield,
+  wooden_shield, bardiche, bow, quiver, wand, spell_focus, spellbook, smith_hammer, pickaxe, wood_axe, fishing_rod, torch.
+  Hold rules: `tools/blender/char_pipeline/items_rules.json`. Bow string, arrow and tongs: `char_pipeline/bow_parts.py`.
+- Game weapon -> anim (`data/hero_anim.json` `weapon_anim`, checked): sword, dagger, mace, spear, battle_axe -> slash;
+  wood_axe -> swing; pickaxe -> chop_2h (`weapon_anim_torch`: pickaxe -> swing); smith_hammer -> hammer; bardiche,
+  quarterstaff, magic_staff -> heavy_2h; bow -> shoot; spell_focus -> focus; wand -> cast; fishing_rod -> fish.
+- Torch: the owner's model at the approved size 0.706 m (checked in `items_sized.json`), LEFT hand only, so the main hand
+  keeps its weapon. Spell book LEFT, palm up. Spell focus RIGHT hand in every animation, never left. One-arm poses:
+  `char_pipeline/offhand.py` (sheet suffixes `_torch_{move,fight,cast,work}`, `_palm_{move,fight}`, `_focus_{move,fight}`).
+- Torch flame: owner option C, drawn by the game (`scripts/hero/torch_flame.gd`, `data/torch_flame.json`,
+  `data/torch_flame_anchors.json` from `tools/torch_flame_anchors.py`; strip `assets/rendered/fx/torch_flame.png`).
+  Re-run the anchor tool after new torch sheets are installed. Spell focus aura: `scripts/hero/spell_aura.gd`, 40% size.
+- **Battle axe: open.** The owner saw it backwards (2026-12-19 22:03). The fix (head turned half a turn on the haft) was made
+  only in the preview script `build/anim_new/weapons/axe.py`; `items_rules.json` (08:30 that day, `hold_turn.flip` 0) and
+  the batch were not changed. Before rendering the battle axe, check that its big blade leads the slash, and carry the
+  half turn into the batch if not.
+
+## 5. Voxel and render standard (owner)
+
+Voxels at 1/168 u (hero 1.65 u), one palette per material, texture + zone tint. Per pose: pose -> voxelise that pose
+(`sprite_vox.py` female, `sprite_vox_x.py` male) -> render the voxels (`sprite_render.py`, Cycles 16 samples, 8
+directions, light from the upper left) -> pack -> lossy WebP 0.75; json `"scale": 2`; sheets at most 4096 px.
+Colour markers (alpha): 254 main dye, 253 second dye, 252 leather, 248 skin, 247 hair, 249 flame; run `seal_markers.py`
+after new sheets. Previews simple: Workbench, small, 2 views, no floor or props. Look at every GIF (enlarge back views)
+before the owner does; a second agent reviews each new piece or weapon.
+
+## 6. Before starting the batch (in order)
+
+1. Read usage; pause at 98% weekly, no new work past 96% (owner rule).
+2. Fix `piece_manifest.json` (section 2.2) and add `--cloth` for the three skirts (section 2.4); rerun the planner.
+3. Check the battle axe (section 4) and the male Blacksmith Apron in run and roll (section 2.3).
+4. Render one outfit at a time (the plate trial took 4.5 h; armour runs about 1.5x the estimate). Suggested next: male
+   plate. After each: `skin_check.py`, `holes.py`, then show the owner.
+5. Fix `meshy_f_body.json` (section 1) before any in-game test.
+
+## 7. Running long work (owner preference)
+
+Start every render with `run_in_background`, write a short hand-off note, then stop: no polling. Subagents and render
+agents sleep with a plain background `sleep 900` (a zero-token timer), read the log once when they wake, and sleep again
+if it is not finished; batch runs over about an hour use `sleep 1800`. Report once at the end. The coordinator gives a
+GMT-7 ETA with a one-shot timer at ETA + 15 minutes. Machine: 16 GB RAM, 3 render lanes (owner's choice). The batch is
+resumable: `build/batch_2x/run.sh` skips finished jobs.
+
+## 8. Known numbers
+
+- Size: the female plate loadout is 79-81 MB imported vs 12.3 MB old (`docs/plans/female_plate_size_net.md`). The owner has
+  not approved cuts.
+- Plate pieces took about 42 s per pose.
+- `build/batch_2x/layers/female` holds the trial; `install.py on|off` swaps it in and out.

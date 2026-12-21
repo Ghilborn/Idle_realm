@@ -46,7 +46,7 @@ Status of looks (fit quality, animated frames) is NOT recorded anywhere I could 
 
 | Piece | Item id | Label | Hue rule | Model | Source piece | Rigged | Rendered |
 |---|---|---|---|---|---|---|---|
-| Commoner’s Legwear | outfit_common_legs | Pants |  | `meshy_f_common_legs` | `f_legs_common` ? | yes | no |
+| Commoner’s Legwear | outfit_common_legs | Pants |  | `meshy_f_common_legs` | `f_legs_common` | yes | no |
 | Plate Legwear | outfit_plate_legs | Platemail Legs | Match Ore Colors | `meshy_f_plate_legs` | `f_legs_plate` | yes | yes |
 | Chainmail Legwear | outfit_chainmail_legs | Chainmail Legs | Match Ore Colors | `meshy_f_chainmail_legs` | `f_legs_chainmail` | yes | no |
 | Leather Legwear | outfit_leather_legs | Leather Leggings | Match Leather Colors | `meshy_f_leather_legs` | `f_legs_blacksmith` | yes | no |
@@ -155,7 +155,7 @@ Status of looks (fit quality, animated frames) is NOT recorded anywhere I could 
 | Leather Belt | outfit_leather_waist | Leather Belt | Match Leather Colors | `meshy_m_leather_waist` | `m_waist_leather` | yes | no |
 | Courtly Belt | outfit_fancy2_waist | Noble Sash |  | `meshy_m_fancy2_waist` | `m_waist_fancy2` | yes | no |
 | Tailor’s Belt | outfit_tailor_waist | Tailor Belt |  | `meshy_m_tailor_waist` | `m_waist_tailor` | yes | no |
-| Blacksmith Apron | outfit_blacksmith_waist | Blacksmith Apron | Do Not Change Hue | `meshy_m_blacksmith_waist` | `m_waist_blacksmith` ? | yes | no |
+| Blacksmith Apron | outfit_blacksmith_waist | Blacksmith Apron | Do Not Change Hue | `meshy_m_blacksmith_waist` | `m_waist_blacksmith` | yes | no |
 
 ## Male - Hands
 

@@ -104,6 +104,12 @@ Then rerun `python tools/blender/char_pipeline/batch_2x_plan.py` (rewrites `jobs
   legs apart as in `skirtvox_jobs.sh`), or the skirts render without the solve and show skin.
 - The shipped 1x layers `assets/rendered/layers/meshy_f_{magic,fancy3,brothel}_legs*` (2026-12-16) were made this way on
   the old short-arm body: compare against them, do not use them as sources.
+- **Previews too.** Playing a clip on `outfit_<o>_rigged.blend` shows the skirt on its skin weights only: the front leg
+  pushes straight out through the skirt and the hem hangs stiff. That is NOT the fitted skirt; the cloth solve is never
+  saved in the blend. Any preview of these three skirts (Workbench or EEVEE, e.g. `tools/blender/char_pipeline/preview_outfits.py`,
+  which has no cloth step) must run the kin solve on each frame before rendering it: `cloth_vox.py` does it per pose (the same
+  code `sprite_vox.py --cloth=kin` calls; see `docs/plans/handoff_cloth.md` "Sprite voxels with the skirt cloth"). Reference
+  for how the run should look: `build/anim_new/magic_run/female_magic_run.gif` (made from the shipped 1x sheets above).
 
 ### 2.5 Male whimsical pieces
 

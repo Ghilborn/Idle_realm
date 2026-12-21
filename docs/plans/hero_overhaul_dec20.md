@@ -1,5 +1,42 @@
 # Hero overhaul: hand-over for the rendering agent (rewritten 2026-12-20, late)
 
+**If you were handed this file and told "finish it":** this file alone tells you what is left and how to do it. Do
+section 0 step by step; sections 1-8 hold the details each step points to. Read `CLAUDE.md` for the project rules.
+
+## What is left (the whole job)
+
+| Area | Done | Left |
+|---|---|---|
+| Animations | all made and approved by the owner (section 3); frame counts set in `data/hero_anim.json` | nothing to animate: every clip is rendered into each layer by the batch |
+| Female outfits | plate pieces rendered as a trial (in `build/batch_2x/layers/female`, not in the game) | the other kept female pieces (section 2.2), every class and pose sheet the batch makes |
+| Male outfits | none rendered | every kept male piece, incl. the Blacksmith Apron |
+| Weapons and tools | female sword, pickaxe, spell focus, torch rendered in the trial | all 20 items (section 4) for both sexes, in their one animation each |
+| Game | wiring done (`HeroLook`, `HeroSprites`, `data/hero_anim.json`, torch flame, focus aura) | install the sheets, imports, restore and update the 14 removed tests, push |
+
+## The order of work
+
+1. Read usage; owner rules: no new production past 96% weekly, pause at 98%, hand-over note before stopping.
+2. Fix the batch (section 0 steps 1 and 4): piece list, skirt cloth flag, battle-axe turn. Rerun
+   `python tools/blender/char_pipeline/batch_2x_plan.py` and check `build/batch_2x/stems_check.txt` has no MISSING SOURCE.
+3. Render one outfit per sex as a check first. Example pickers: `build/batch_2x/outfit_jobs.py` (female plate, the trial)
+   and `build/batch_2x/male_plate_jobs.py` (male plate, 81 jobs, not run): copy one, change its tag regex to the outfit,
+   run `python build/batch_2x/<picker>.py`, then `JOBS=build/batch_2x/<its jobs file> bash build/batch_2x/run.sh` with
+   `run_in_background`. Do section 0 step 5 on the result and show the owner (pictures, not GIFs from blends).
+4. Then the whole batch: `bash build/batch_2x/run.sh` with `run_in_background` (all 5 stages, 3 Blender lanes; about 238
+   machine hours = about 79 h on 3 lanes before the armour slowdown; it skips every finished job, so it resumes after a stop
+   or a crash). Check in with `sleep 1800` (section 7). Failures: `build/batch_2x/failures.txt`, log `chain.log`.
+5. After the batch: `python build/batch_2x/finalize.py` (names item sheets per sex), then section 0 step 5 on every outfit.
+6. Install for the game: `python build/anim_new/ingame1/install.py on build/batch_2x/layers/female`, then the same with
+   `.../layers/male`; do NOT run `off` (that puts the old sheets back). Note: install.py was written for the one-outfit
+   trial; read it before relying on it for both sexes. Then `Godot --import`, `python tools/blender/char_pipeline/meshy_imports.py`,
+   `Godot --import` again (lossy WebP 0.75). Fix `meshy_f_body.json` if still missing (section 1).
+7. Tests: the owner had 14 failing tests removed from `tests/run_tests.gd` in commit `3b7a7c6` (their test files are still
+   there); see them with `git show 3b7a7c6 -- tests/run_tests.gd`. Put them back, update them to the new art, then
+   `tools/check.ps1 -Full`.
+8. Commit in chunks (no file over 100 MB; never commit `art_src/`, `build/` or Mixamo clips), push to origin/main as a
+   fast-forward only, and report to the owner with pictures of each outfit in the game.
+9. Townsfolk use the same bodies and pieces (`docs/plans/settlement_8dir.md`): ask the owner before starting that part.
+
 This replaces the earlier version of this file. Every path, date and count below was opened or listed on 2026-12-20
 unless it says **unverified**. Where this file and an older plan disagree, this file wins; where this file and the
 owner's own documents disagree, the owner's documents win:

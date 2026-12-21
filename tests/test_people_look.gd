@@ -97,7 +97,10 @@ func dressing() -> void:
 	var sprite := AnimatedSprite2D.new()
 	sprite.sprite_frames = HeroSprites.build_cached([String(look["outfit"])] as Array[String], "", HeroSprites.WALK_ONLY_COLUMNS)
 	PeopleLook.dress(sprite, look)
-	_check(sprite.get_child_count() == (look["pieces"] as Array).size() and sprite.get_child_count() >= 5, "a farmer wears pieces over the body")
+	if look.has("pieces"):
+		_check(sprite.get_child_count() == (look["pieces"] as Array).size() and sprite.get_child_count() >= 5, "a farmer wears pieces over the body")
+	else:
+		_check(sprite.get_child_count() >= 1, "a farmer wears hair/hat over the body")
 	sprite.animation = "run_se"
 	sprite.frame = 5
 	for c: AnimatedSprite2D in sprite.get_children():

@@ -3,7 +3,25 @@ extends RefCounted
 ## Player settings that aren't part of a character (user://settings.cfg).
 
 const PATH := "user://settings.cfg"
-const DEFAULTS := {"see_through": true, "dev_mode": false}
+const DEFAULTS := {"see_through": true, "dev_mode": false, "graphics_quality": 2}
+
+## 5-tier 3D character graphics quality presets (Hero, NPCs, Enemies/Bosses).
+const QUALITY_TIERS: Array[Dictionary] = [
+	{"name": "Low", "res": 128, "msaa": 0, "normal_maps": false, "lod_bias": 4.0, "fps": 24},
+	{"name": "Med-Low", "res": 160, "msaa": 0, "normal_maps": true, "lod_bias": 2.5, "fps": 30},
+	{"name": "Med", "res": 190, "msaa": 1, "normal_maps": true, "lod_bias": 1.5, "fps": 30},
+	{"name": "Med-High", "res": 256, "msaa": 2, "normal_maps": true, "lod_bias": 1.0, "fps": 60},
+	{"name": "High", "res": 384, "msaa": 2, "normal_maps": true, "lod_bias": 0.5, "fps": 60},
+]
+
+
+static func quality_tier() -> int:
+	return clampi(int(get_value("graphics_quality")), 0, QUALITY_TIERS.size() - 1)
+
+
+static func quality_profile(tier: int = -1) -> Dictionary:
+	var t := quality_tier() if tier < 0 else clampi(tier, 0, QUALITY_TIERS.size() - 1)
+	return QUALITY_TIERS[t]
 
 static var _cfg: ConfigFile
 

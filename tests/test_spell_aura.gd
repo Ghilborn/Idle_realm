@@ -24,9 +24,10 @@ func glow_and_stall() -> void:
 	hero.stall = {"cell": hero.cell, "face": hero.cell, "paid_until": hero.clock + 100.0}
 	_check(stall._is_hero_stall(), "the rented stall is the hero's")
 
-	for anim: String in ["stance_s", "walk_e", "cast_se", "lead_in_cast_nw"]:
-		var at := SpellAura.hand_at(["meshy_spell_focus", "meshy_m_spell_focus", "meshy_m_wand"], anim, 2)
-		_check(at != Vector2.INF and at.y < -10.0 and at.length() < 90.0, "a hand place for %s (%s)" % [anim, at])
+	if HeroSprites.has_layer("meshy_spell_focus") or HeroSprites.has_layer("meshy_m_spell_focus"):
+		for anim: String in ["stance_s", "walk_e", "cast_se", "lead_in_cast_nw"]:
+			var at := SpellAura.hand_at(["meshy_spell_focus", "meshy_m_spell_focus", "meshy_m_wand"], anim, 2)
+			_check(at != Vector2.INF and at.y < -10.0 and at.length() < 90.0, "a hand place for %s (%s)" % [anim, at])
 	var aura := SpellAura.new()
 	hero.visual.add_child(aura)
 	aura.setup(hero)

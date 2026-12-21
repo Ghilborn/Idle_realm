@@ -59,6 +59,8 @@ var _held_tool := ""
 ## gear's (main.gd --layers= / --weapon_layer=).
 var dev_layers: Array[String] = []
 var dev_weapon := ""
+## Dev PoC (--hero3d=1): real-time 3D-in-2D SubViewport hero sprite replacing the 2D sprite sheet.
+var _hero3d: Hero3DSprite = null
 ## What was made, sold, banked... since the last town stop began (or over the time
 ## away); see Ledger.
 var ledger: Dictionary = {}
@@ -1562,6 +1564,43 @@ func _animate() -> void:
 		var lead := HeroSprites.lead_between(_sprite.sprite_frames, before, String(_sprite.animation))
 		if lead != "":
 			_sprite.play(lead)
+	if _hero3d != null:
+		if _hero3d.reel_active:
+			return
+		var kind := "stance"
+		if state == State.WALKING:
+			kind = _walk_anim()
+		elif state == State.WORKING:
+			kind = _work_anim
+		_hero3d.set_facing(_facing)
+		_hero3d.play_anim(kind)
+		if _sprite != null:
+			_hero3d.position = _sprite.position
+			_hero3d.rotation = _sprite.rotation
+
+
+## Enables the real-time 3D-in-2D SubViewport sprite in place of the 2D sprite sheet.
+func enable_hero3d(res_px: int = -1) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if _hero3d == null:
+		_hero3d = Hero3DSprite.new()
+		_hero3d.name = "Hero3DSprite"
+		if visual != null:
+			visual.add_child(_hero3d)
+	if res_px >= 64:
+		_hero3d.set_resolution(res_px)
+	if _sprite != null:
+		_sprite.visible = false
+	_sync_hero3d_look()
+	_hero3d.set_facing(_facing)
+	_hero3d.play_anim("stance")
+
+
+func _sync_hero3d_look() -> void:
+	if _hero3d == null:
+		return
+	_hero3d.apply_look(female, equipment, hair_style, skin_color, hair_color, _held_tool)
 
 
 func _get_up() -> void:
@@ -2088,6 +2127,9 @@ func _look_class() -> String:
 ## Rebuilds the sprite to show the equipped armour, weapon, and off-hand.
 func _refresh_look() -> void:
 	_look_serial += 1
+	if _hero3d != null:
+		_sync_hero3d_look()
+		return
 	if _sprite == null:
 		return
 	if not dev_layers.is_empty():

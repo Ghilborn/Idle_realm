@@ -373,6 +373,26 @@ func _ready() -> void:
 	menu_page.add_child(menu_note)
 	menu_page.add_child(HSeparator.new())
 	menu_page.add_child(_label("Settings", 24))
+	var q_tier := Settings.quality_tier()
+	var q_prof := Settings.quality_profile(q_tier)
+	var q_label := _label("3D Character Quality: %s (%dpx)" % [String(q_prof["name"]), int(q_prof["res"])], 18)
+	menu_page.add_child(q_label)
+	var q_slider := HSlider.new()
+	q_slider.name = "GraphicsQualitySlider"
+	q_slider.min_value = 0
+	q_slider.max_value = Settings.QUALITY_TIERS.size() - 1
+	q_slider.step = 1
+	q_slider.tick_count = Settings.QUALITY_TIERS.size()
+	q_slider.ticks_on_borders = true
+	q_slider.custom_minimum_size = Vector2(0, 48)
+	q_slider.value = q_tier
+	q_slider.value_changed.connect(func(v: float) -> void:
+		var t := int(round(v))
+		Settings.set_value("graphics_quality", t)
+		var p := Settings.quality_profile(t)
+		q_label.text = "3D Character Quality: %s (%dpx)" % [String(p["name"]), int(p["res"])]
+		get_tree().call_group("quality_3d_actors", "apply_quality_tier", t))
+	menu_page.add_child(q_slider)
 	menu_page.add_child(see)
 	_dev_toggle = CheckButton.new()
 	_dev_toggle.name = "DevModeToggle"

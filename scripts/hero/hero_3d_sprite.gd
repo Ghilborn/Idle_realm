@@ -1,0 +1,701 @@
+class_name Hero3DSprite
+extends Node2D
+## Production 3D-in-2D isometric Hero renderer.
+## Uses a single decoupled Skeleton3D + AnimationPlayer (anim_f.glb / anim_m.glb) inside a
+## transparent orthographic SubViewport, dynamically mounting modular mix-and-match outfit
+## slot meshes, hair, and BoneAttachment3D weapons/offhands with full PBR normal/ORM maps
+## and per-slot selective dye tinting.
+
+const ROOT_DIR := "res://assets/hero3d/"
+const LIT_SHADER := preload("res://shaders/hero3d_lit.gdshader")
+
+## Runtime switches (changeable anytime with zero re-exporting).
+static var enabled := true
+static var default_resolution := 190
+
+## Matches tools/blender/common.py: 64x32 ground diamond -> PX_PER_UNIT = 64 / sqrt(2),
+## 128px virtual frame, feet at (64, 98) = 30px from bottom.
+const VIRTUAL_FRAME := 128.0
+const ANCHOR_FROM_BOTTOM := 30.0
+const ORTHO_SIZE := VIRTUAL_FRAME / (64.0 / 1.41421356)  # 2.828427 world units
+const RIG_HEIGHT_SCALE_F := 1.65 * 1.055 / 1.90
+const RIG_HEIGHT_SCALE_M := 1.65 * 1.055 / 1.90
+
+## Maps IdleRealm animation names to exported glTF action names in anim_f.glb / anim_m.glb.
+const CLIP_MAP := {
+	"stance": "Stand_and_Drink",
+	"walk": "Walking",
+	"run": "Run_03",
+	"slash": "Right_Hand_Sword_Slash",
+	"block": "Shield_Push_Left",
+	"cast": "mage_soell_cast_3",
+	"die": "Dead",
+	"swing": "swing",
+	"swing_axe": "swing_axe",
+	"chop_2h": "chop_2h",
+	"heavy_2h": "heavy_2h",
+	"hammer": "hammer",
+	"shoot": "shoot",
+	"focus": "focus",
+	"fish": "fish",
+	"fish_wait": "fish_wait",
+	"fish_nibble": "fish_nibble",
+	"fish_fight": "fish_fight",
+	"fish_hoist": "fish_hoist",
+	"fish_carry": "fish_carry",
+}
+
+const LOOP_ANIMS := ["stance", "walk", "run", "fish_wait", "fish_carry"]
+
+## Per-item local rotation (degrees) on the BoneAttachment3D hand/back socket.
+const ITEM_ROTATIONS := {
+	"sword": Vector3(-140.0, 0.0, -90.0),
+	"dagger": Vector3(-140.0, 0.0, -90.0),
+	"battle_axe": Vector3(-140.0, 0.0, -90.0),
+	"mace": Vector3(-140.0, 0.0, -90.0),
+	"spear": Vector3(-140.0, 0.0, -90.0),
+	"bardiche": Vector3(-140.0, 0.0, -90.0),
+	"quarterstaff": Vector3(-140.0, 0.0, -90.0),
+	"magic_staff": Vector3(-140.0, 0.0, -90.0),
+	"wand": Vector3(-140.0, 0.0, -90.0),
+	"pickaxe": Vector3(-140.0, 0.0, -90.0),
+	"wood_axe": Vector3(-140.0, 0.0, -90.0),
+	"smith_hammer": Vector3(-140.0, 0.0, -90.0),
+	"fishing_rod": Vector3(-120.0, 0.0, -90.0),
+	"spell_focus": Vector3(0.0, 0.0, 0.0),
+	"bow": Vector3(0.0, 90.0, 90.0),
+	"torch": Vector3(-90.0, 0.0, 0.0),
+	"spellbook": Vector3(0.0, 0.0, 0.0),
+	"plate_shield": Vector3(0.0, 90.0, 90.0),
+	"wooden_shield": Vector3(0.0, 90.0, 90.0),
+	"quiver": Vector3(0.0, 180.0, 25.0),
+}
+
+## Static cache of loaded PackedScenes so mix-and-match gear swaps take < 2 ms.
+static var _scene_cache: Dictionary = {}
+
+var _viewport: SubViewport
+var _sprite: Sprite2D
+var _camera: Camera3D
+var _rig_pivot: Node3D
+var _anim_root: Node3D
+var _anim_player: AnimationPlayer
+var _skeleton: Skeleton3D
+
+var _right_hand_socket: BoneAttachment3D
+var _left_hand_socket: BoneAttachment3D
+var _back_socket: BoneAttachment3D
+
+var _mounted_slots: Dictionary = {}  # slot_key -> Array[MeshInstance3D]
+var _mounted_weapon: Array[Node3D] = []
+var _mounted_offhand: Array[Node3D] = []
+var _weapon_meshes: Array[MeshInstance3D] = []
+
+var _female := false
+var _has_shield := false
+var _current_kind := ""
+var _current_facing := 6
+var _res_px := 190
+var _normal_maps_enabled := true
+var _built := false
+
+## Optional dev overrides (demo reel & test tinting).
+var reel_active := false
+var _reel_hero: Node2D = null
+var _reel_t := 0.0
+var _reel_label: Label = null
+var _override_armor_tint := Color(0, 0, 0, 0)
+var _override_weapon_tint := Color(0, 0, 0, 0)
+
+
+func _ready() -> void:
+	add_to_group("quality_3d_actors")
+	if not _built:
+		_build(int(Settings.quality_profile()["res"]))
+	apply_quality_tier(Settings.quality_tier())
+
+
+func _build(res_px: int) -> void:
+	_built = true
+	_res_px = res_px
+
+	_viewport = SubViewport.new()
+	_viewport.name = "Hero3DViewport"
+	_viewport.size = Vector2i(res_px, res_px)
+	_viewport.transparent_bg = true
+	_viewport.own_world_3d = true
+	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_viewport)
+
+	# Procedural sky dome provides rich metallic PBR reflections along armor bevels
+	# while BG_CLEAR_COLOR keeps the viewport background 100% transparent.
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.55, 0.68, 0.88)
+	sky_mat.sky_horizon_color = Color(0.82, 0.85, 0.90)
+	sky_mat.ground_bottom_color = Color(0.22, 0.24, 0.26)
+	sky_mat.ground_horizon_color = Color(0.45, 0.48, 0.52)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env_res := Environment.new()
+	env_res.background_mode = Environment.BG_CLEAR_COLOR
+	env_res.sky = sky
+	env_res.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env_res.ambient_light_energy = 0.75
+	env_res.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env_res.tonemap_mode = Environment.TONE_MAPPER_ACES
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env_res
+	_viewport.add_child(world_env)
+
+	# Upper-left isometric key sun + cool fill + subtle rim matching tools/blender/common.py
+	var sun := DirectionalLight3D.new()
+	sun.name = "KeySun"
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.light_energy = 2.4
+	sun.shadow_enabled = false
+	sun.look_at_from_position(Vector3(-0.75, 1.05, 0.55), Vector3.ZERO, Vector3.UP)
+	_viewport.add_child(sun)
+
+	var fill := DirectionalLight3D.new()
+	fill.name = "CoolFill"
+	fill.light_color = Color(0.68, 0.78, 1.0)
+	fill.light_energy = 0.55
+	fill.shadow_enabled = false
+	fill.look_at_from_position(Vector3(0.65, 0.35, 0.75), Vector3.ZERO, Vector3.UP)
+	_viewport.add_child(fill)
+
+	var rim := DirectionalLight3D.new()
+	rim.name = "RimLight"
+	rim.light_color = Color(0.90, 0.94, 1.0)
+	rim.light_energy = 0.75
+	rim.shadow_enabled = false
+	rim.look_at_from_position(Vector3(-0.4, 0.7, -1.0), Vector3.ZERO, Vector3.UP)
+	_viewport.add_child(rim)
+
+	# Orthographic 2:1 dimetric camera matching tools/blender/common.py (-30 deg pitch, +45 deg yaw)
+	_camera = Camera3D.new()
+	_camera.name = "IsoCamera"
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_camera.size = ORTHO_SIZE
+	_camera.near = 0.5
+	_camera.far = 40.0
+	_camera.rotation_degrees = Vector3(-30.0, 45.0, 0.0)
+	_camera.position = _camera.transform.basis.z * 12.0
+	_camera.v_offset = (VIRTUAL_FRAME * 0.5 - ANCHOR_FROM_BOTTOM) / VIRTUAL_FRAME * ORTHO_SIZE
+	_viewport.add_child(_camera)
+
+	_rig_pivot = Node3D.new()
+	_rig_pivot.name = "RigPivot"
+	_viewport.add_child(_rig_pivot)
+
+	_sprite = Sprite2D.new()
+	_sprite.name = "Hero3DOutput"
+	_sprite.texture = _viewport.get_texture()
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_apply_sprite_scale(res_px)
+	add_child(_sprite)
+
+	_load_rig(_female)
+	set_facing(_current_facing)
+	play_anim("stance")
+
+
+func _apply_sprite_scale(res_px: int) -> void:
+	if _sprite == null:
+		return
+	var s := VIRTUAL_FRAME / float(res_px)
+	_sprite.scale = Vector2(s, s)
+	_sprite.offset = Vector2(0.0, -(float(res_px) * 0.5 - ANCHOR_FROM_BOTTOM * (float(res_px) / VIRTUAL_FRAME)))
+
+
+func set_resolution(res_px: int) -> void:
+	_res_px = maxi(res_px, 64)
+	if not _built:
+		return
+	_viewport.size = Vector2i(_res_px, _res_px)
+	if _res_px >= 256:
+		_viewport.msaa_3d = Viewport.MSAA_4X
+		_viewport.mesh_lod_threshold = 0.5
+	_apply_sprite_scale(_res_px)
+
+
+## Applies a 5-tier Settings.QUALITY_TIERS profile (0=Low .. 4=High) live to this 3D actor.
+func apply_quality_tier(tier: int) -> void:
+	if not _built:
+		return
+	var prof := Settings.quality_profile(tier)
+	set_resolution(int(prof["res"]))
+	var msaa_idx := int(prof["msaa"])
+	_viewport.msaa_3d = Viewport.MSAA_DISABLED if msaa_idx == 0 else (Viewport.MSAA_2X if msaa_idx == 1 else Viewport.MSAA_4X)
+	_viewport.mesh_lod_threshold = float(prof["lod_bias"])
+	_normal_maps_enabled = bool(prof["normal_maps"])
+	for arr in _mounted_slots.values():
+		for mi: MeshInstance3D in arr:
+			_sync_normal_flag(mi)
+	for mi in _weapon_meshes:
+		_sync_normal_flag(mi)
+
+
+func _sync_normal_flag(mi: MeshInstance3D) -> void:
+	if not is_instance_valid(mi) or mi.mesh == null:
+		return
+	for surf in mi.mesh.get_surface_count():
+		var mat := mi.get_surface_override_material(surf)
+		if mat is ShaderMaterial:
+			var sm := mat as ShaderMaterial
+			var has_tex: bool = sm.get_shader_parameter("normal_tex") != null
+			sm.set_shader_parameter("use_normal_map", _normal_maps_enabled and has_tex)
+
+
+func _load_rig(is_female: bool) -> void:
+	_female = is_female
+	_clear_mounted()
+	if _anim_root != null:
+		_anim_root.queue_free()
+		_anim_root = null
+	_anim_player = null
+	_skeleton = null
+	_right_hand_socket = null
+	_left_hand_socket = null
+	_back_socket = null
+
+	var sc := RIG_HEIGHT_SCALE_F if is_female else RIG_HEIGHT_SCALE_M
+	_rig_pivot.scale = Vector3.ONE * sc
+
+	var anim_path := ROOT_DIR + ("anim_f.glb" if is_female else "anim_m.glb")
+	var anim_scene := _cached_scene(anim_path)
+	if anim_scene == null:
+		return
+	_anim_root = anim_scene.instantiate() as Node3D
+	_rig_pivot.add_child(_anim_root)
+
+	for node in _walk_tree(_anim_root):
+		if node is AnimationPlayer:
+			_anim_player = node as AnimationPlayer
+			_configure_loops()
+		elif node is Skeleton3D:
+			_skeleton = node as Skeleton3D
+
+	if _skeleton != null:
+		_right_hand_socket = _make_socket("RightHandSocket", "mixamorig_RightHand")
+		_left_hand_socket = _make_socket("LeftHandSocket", "mixamorig_LeftHand")
+		_back_socket = _make_socket("BackSocket", "mixamorig_Spine2")
+
+
+func _make_socket(sock_name: String, bone_name: String) -> BoneAttachment3D:
+	if _skeleton == null:
+		return null
+	var bn := bone_name
+	if _skeleton.find_bone(bn) < 0:
+		bn = bone_name.replace("_", ":")
+	if _skeleton.find_bone(bn) < 0:
+		return null
+	var sock := BoneAttachment3D.new()
+	sock.name = sock_name
+	sock.bone_name = bn
+	_skeleton.add_child(sock)
+	return sock
+
+
+func _configure_loops() -> void:
+	if _anim_player == null:
+		return
+	for kind: String in LOOP_ANIMS:
+		var clip := String(CLIP_MAP.get(kind, ""))
+		if _anim_player.has_animation(clip):
+			_anim_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	for extra: String in ["shield_stance", "shield_walk", "shield_run"]:
+		if _anim_player.has_animation(extra):
+			_anim_player.get_animation(extra).loop_mode = Animation.LOOP_LINEAR
+
+
+func _clear_mounted() -> void:
+	for arr in _mounted_slots.values():
+		for mi: MeshInstance3D in arr:
+			if is_instance_valid(mi):
+				mi.queue_free()
+	_mounted_slots.clear()
+	for n: Node3D in _mounted_weapon:
+		if is_instance_valid(n):
+			n.queue_free()
+	_mounted_weapon.clear()
+	_weapon_meshes.clear()
+	for n: Node3D in _mounted_offhand:
+		if is_instance_valid(n):
+			n.queue_free()
+	_mounted_offhand.clear()
+
+
+## Applies a full Hero equipment + appearance loadout (supports mix-and-match across all outfits).
+func apply_look(
+	is_female: bool,
+	equipment: Dictionary,
+	hair_style: String,
+	skin_color: String,
+	hair_color: String,
+	held_tool: String = ""
+) -> void:
+	if not _built:
+		_build(default_resolution)
+	if is_female != _female or _skeleton == null:
+		_load_rig(is_female)
+	if _skeleton == null:
+		return
+
+	_clear_mounted()
+
+	var sex_ch := "f" if is_female else "m"
+
+	# 1. Mount base body
+	var body_path := ROOT_DIR + ("body_f.glb" if is_female else "body_m.glb")
+	var body_meshes := _mount_glb_meshes(body_path, "", false)
+	_mounted_slots["body"] = body_meshes
+	if skin_color != "":
+		_tint_meshes(body_meshes, Color(skin_color), 0.55, 1.05)
+
+	# 2. Compute covered slots (robes covering legs, etc.)
+	var covered := {}
+	for slot: String in equipment:
+		for c in Gear.def_of(String(equipment[slot])).get("meshy_covers", []):
+			covered[String(c)] = true
+
+	# 3. Mount each worn armor/clothing slot from its outfit's GLB (true mix-and-match!)
+	var head_outfit := ""
+	for slot: String in equipment:
+		var id := String(equipment[slot])
+		if id == "":
+			continue
+		var def := Gear.def_of(id)
+		if def.has("class") or String(Gear.parse(id).get("slot", "")) in ["weapon", "offhand"]:
+			continue
+		var stem := Gear.meshy_of(id, is_female)
+		if stem == "":
+			continue
+		var piece_slot := stem.get_slice("_", stem.get_slice_count("_") - 1)
+		if covered.has(piece_slot) or _mounted_slots.has(piece_slot):
+			continue
+		var outfit_name := stem.substr(0, stem.length() - piece_slot.length() - 1)
+		if piece_slot == "head":
+			head_outfit = outfit_name
+		var outfit_path := "%soutfits/%s_%s.glb" % [ROOT_DIR, sex_ch, outfit_name]
+		# Match meshes named <f|m>_<piece_slot>_<outfit> (including _L / _R for feet, hands, ring)
+		var mesh_prefix := "%s_%s_%s" % [sex_ch, piece_slot, outfit_name]
+		var meshes := _mount_glb_meshes(outfit_path, mesh_prefix, true)
+		if not meshes.is_empty():
+			_mounted_slots[piece_slot] = meshes
+			var ore := Hero.ore_colors(id)
+			if _override_armor_tint.a > 0.0:
+				_tint_meshes(meshes, _override_armor_tint, 0.88, 1.65)
+			elif ore[0].a > 0.0:
+				_tint_meshes(meshes, ore[0], 0.75, 1.25)
+
+	# 4. Per-region body occlusion:
+	# - Skirts hide only `body_pelvis` (keeping `body_knees` + `body_legs_lower` visible so knees connect to boots!).
+	# - Full pants/greaves hide `body_pelvis`, `body_knees`, and `body_legs_lower`.
+	var hide_regions := {}
+	var skirt_outfits := ["magic", "fancy3", "brothel", "gypsy"]
+	var legs_outfit := ""
+	if equipment.has("legs") and String(equipment["legs"]) != "":
+		var ls := Gear.meshy_of(String(equipment["legs"]), is_female)
+		if ls != "":
+			legs_outfit = ls.substr(0, ls.length() - "_legs".length())
+	var waist_outfit := ""
+	if equipment.has("waist") and String(equipment["waist"]) != "":
+		var ws := Gear.meshy_of(String(equipment["waist"]), is_female)
+		if ws != "":
+			waist_outfit = ws.substr(0, ws.length() - "_waist".length())
+	var chest_outfit := ""
+	if equipment.has("chest") and String(equipment["chest"]) != "":
+		var cs := Gear.meshy_of(String(equipment["chest"]), is_female)
+		if cs != "":
+			chest_outfit = cs.substr(0, cs.length() - "_chest".length())
+	var closed_torso_outfits := ["plate", "chainmail", "leather", "blacksmith", "alchemist", "tailor"]
+	if _mounted_slots.has("legs"):
+		hide_regions["body_pelvis"] = true
+		if not skirt_outfits.has(legs_outfit):
+			hide_regions["body_knees"] = true
+			hide_regions["body_legs_lower"] = true
+		elif legs_outfit in ["magic", "fancy3", "brothel"]:
+			hide_regions["body_knees"] = true  # ankle-length skirts cover the knee cleanly down to boots
+	if is_female and (waist_outfit == "gypsy" or chest_outfit == "gypsy"):
+		hide_regions["body_pelvis"] = true
+	if _mounted_slots.has("feet"):
+		hide_regions["body_feet"] = true
+		hide_regions["body_legs_lower"] = true
+	if _mounted_slots.has("hands"):
+		hide_regions["body_hands"] = true
+	if _mounted_slots.has("chest") and closed_torso_outfits.has(chest_outfit):
+		hide_regions["body_torso"] = true
+	for bmi: MeshInstance3D in body_meshes:
+		if hide_regions.has(bmi.name):
+			bmi.visible = false
+
+	# 5. Mount hair unless hidden by a full helmet; prefer exact per-hat `_on_<outfit>.glb`!
+	var hidden_heads: Array = (HeroLook.hero_data().get("hair_hidden_by", {}) as Dictionary).get(sex_ch, [])
+	var hide_hair := covered.has("hair") or (head_outfit != "" and hidden_heads.has(head_outfit))
+	if not hide_hair:
+		var h_id := hair_style
+		if h_id == "":
+			h_id = "loose_ponytail" if is_female else "short"
+		var candidates: Array[String] = []
+		if head_outfit != "":
+			candidates.append("%shair/%s_%s_on_%s.glb" % [ROOT_DIR, sex_ch, h_id, head_outfit])
+			candidates.append("%shair/%s_%s_hat.glb" % [ROOT_DIR, sex_ch, h_id])
+			candidates.append("%shair/%s_%s_helm.glb" % [ROOT_DIR, sex_ch, h_id])
+		candidates.append("%shair/%s_%s.glb" % [ROOT_DIR, sex_ch, h_id])
+		var fallback_base := "f_loose_ponytail" if is_female else "m_short"
+		if head_outfit != "":
+			candidates.append("%shair/%s_on_%s.glb" % [ROOT_DIR, fallback_base, head_outfit])
+			candidates.append("%shair/%s_hat.glb" % [ROOT_DIR, fallback_base])
+		candidates.append("%shair/%s.glb" % [ROOT_DIR, fallback_base])
+		var hair_path := ""
+		for cand in candidates:
+			if ResourceLoader.exists(cand):
+				hair_path = cand
+				break
+		var hair_meshes := _mount_glb_meshes(hair_path, "", false)
+		_mounted_slots["hair"] = hair_meshes
+		var hc := Color(hair_color) if hair_color != "" else Color(0.34, 0.22, 0.14)
+		_tint_meshes(hair_meshes, hc, 0.85, 1.0)
+
+	# 5. Mount main-hand weapon or active gathering tool
+	var weapon_id := String(equipment.get("weapon", ""))
+	var weapon_item := _resolve_item_name(weapon_id, held_tool)
+	if weapon_item != "":
+		var sock := _left_hand_socket if weapon_item == "bow" else _right_hand_socket
+		var w_nodes := _mount_item(weapon_item, sock, true)
+		_mounted_weapon.append_array(w_nodes)
+		if _override_weapon_tint.a > 0.0:
+			_tint_meshes(_weapon_meshes, _override_weapon_tint, 0.90, 1.95)
+		elif held_tool == "" and weapon_id != "":
+			var wore := Hero.ore_colors(weapon_id)
+			if wore[0].a > 0.0:
+				_tint_meshes(_weapon_meshes, wore[0], 0.85, 1.75)
+
+	# 6. Mount off-hand (shield, torch, spellbook, quiver, offhand dagger)
+	var off_id := String(equipment.get("offhand", ""))
+	_has_shield = off_id != "" and Gear.is_shield(off_id)
+	var show_off := off_id != "" and (held_tool == "" or (Gear.is_torch(off_id) and not held_tool in ["fishing_rod", "none"]))
+	if show_off:
+		var off_item := _resolve_item_name(off_id, "")
+		if off_item != "":
+			var sock := _back_socket if off_item == "quiver" else _left_hand_socket
+			var off_nodes := _mount_item(off_item, sock, false)
+			_mounted_offhand.append_array(off_nodes)
+			var oore := Hero.ore_colors(off_id)
+			if oore[0].a > 0.0:
+				var o_meshes: Array[MeshInstance3D] = []
+				for nd in off_nodes:
+					for c in _walk_tree(nd):
+						if c is MeshInstance3D:
+							o_meshes.append(c as MeshInstance3D)
+				_tint_meshes(o_meshes, oore[0], 0.65, 1.10)
+
+	# Refresh current animation (e.g. if shield state changed)
+	var prev := _current_kind if _current_kind != "" else "stance"
+	_current_kind = ""
+	play_anim(prev)
+
+
+func _resolve_item_name(gear_id: String, held_tool: String) -> String:
+	if held_tool != "" and held_tool != "none":
+		var map := {"woodaxe": "wood_axe", "hatchet": "wood_axe", "hammer": "smith_hammer"}
+		return String(map.get(held_tool, held_tool))
+	if gear_id == "":
+		return ""
+	var def := Gear.def_of(gear_id)
+	var m := String(def.get("meshy", ""))
+	if m != "":
+		return m
+	return String(Gear.parse(gear_id).get("base", ""))
+
+
+func _mount_glb_meshes(glb_path: String, name_prefix: String, selective_metal: bool) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var sc := _cached_scene(glb_path)
+	if sc == null or _skeleton == null:
+		return out
+	var inst := sc.instantiate()
+	for node in _walk_tree(inst):
+		if node is MeshInstance3D:
+			var src := node as MeshInstance3D
+			if name_prefix != "" and not src.name.begins_with(name_prefix):
+				continue
+			var mi := MeshInstance3D.new()
+			mi.name = src.name
+			mi.mesh = src.mesh
+			mi.skin = src.skin
+			mi.transform = Transform3D.IDENTITY
+			_skeleton.add_child(mi)
+			mi.skeleton = NodePath("..")
+			_apply_lit_material(mi, src, selective_metal)
+			out.append(mi)
+	inst.free()
+	return out
+
+
+func _mount_item(item_name: String, socket: BoneAttachment3D, is_main_weapon: bool) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	if socket == null:
+		return out
+	var path := "%sitems/%s.glb" % [ROOT_DIR, item_name]
+	var sc := _cached_scene(path)
+	if sc == null:
+		return out
+	var inst := sc.instantiate() as Node3D
+	inst.rotation_degrees = Vector3(ITEM_ROTATIONS.get(item_name, Vector3(-140.0, 0.0, -90.0)))
+	socket.add_child(inst)
+	out.append(inst)
+	for node in _walk_tree(inst):
+		if node is MeshInstance3D:
+			var mi := node as MeshInstance3D
+			_apply_lit_material(mi, mi, false)
+			if is_main_weapon:
+				_weapon_meshes.append(mi)
+	return out
+
+
+func _apply_lit_material(dst: MeshInstance3D, src: MeshInstance3D, selective_metal: bool) -> void:
+	if dst.mesh == null:
+		return
+	for surf in dst.mesh.get_surface_count():
+		var orig := src.get_active_material(surf)
+		var smat := ShaderMaterial.new()
+		smat.shader = LIT_SHADER
+		smat.set_shader_parameter("selective_metal", selective_metal)
+		if orig is BaseMaterial3D:
+			var bm := orig as BaseMaterial3D
+			if bm.albedo_texture != null:
+				smat.set_shader_parameter("albedo_tex", bm.albedo_texture)
+				smat.set_shader_parameter("use_albedo_tex", true)
+			else:
+				smat.set_shader_parameter("use_albedo_tex", false)
+			if bm.normal_texture != null:
+				smat.set_shader_parameter("normal_tex", bm.normal_texture)
+				smat.set_shader_parameter("use_normal_map", _normal_maps_enabled)
+			else:
+				smat.set_shader_parameter("use_normal_map", false)
+			var orm_tex: Texture2D = bm.roughness_texture if bm.roughness_texture != null else bm.metallic_texture
+			if orm_tex != null:
+				smat.set_shader_parameter("orm_tex", orm_tex)
+				smat.set_shader_parameter("use_orm_map", true)
+			else:
+				smat.set_shader_parameter("use_orm_map", false)
+		dst.set_surface_override_material(surf, smat)
+
+
+func _tint_meshes(meshes: Array[MeshInstance3D], color: Color, mix_amount: float, gain: float) -> void:
+	for mi in meshes:
+		if not is_instance_valid(mi) or mi.mesh == null:
+			continue
+		for surf in mi.mesh.get_surface_count():
+			var mat := mi.get_surface_override_material(surf)
+			if mat is ShaderMaterial:
+				(mat as ShaderMaterial).set_shader_parameter("tint_color", color)
+				(mat as ShaderMaterial).set_shader_parameter("tint_mix", mix_amount)
+				(mat as ShaderMaterial).set_shader_parameter("tint_gain", gain)
+
+
+func set_armor_tint(color: Color, mix_amount: float = 0.88, gain: float = 1.75) -> void:
+	_override_armor_tint = color
+	for slot_key: String in _mounted_slots.keys():
+		if slot_key != "body" and slot_key != "hair":
+			_tint_meshes(_mounted_slots[slot_key], color, mix_amount, gain)
+
+
+func set_weapon_tint(color: Color, mix_amount: float = 0.90, gain: float = 1.95) -> void:
+	_override_weapon_tint = color
+	_tint_meshes(_weapon_meshes, color, mix_amount, gain)
+
+
+func set_facing(dir_idx: int) -> void:
+	_current_facing = posmod(dir_idx, 8)
+	if _rig_pivot != null:
+		_rig_pivot.rotation.y = float(6 - _current_facing) * (PI / 4.0) + (PI / 4.0)
+
+
+func play_anim(kind: String) -> void:
+	if _anim_player == null:
+		return
+	var mapped := String(CLIP_MAP.get(kind, CLIP_MAP["stance"]))
+	if _female and _has_shield:
+		var shield_clip := "shield_" + kind
+		if _anim_player.has_animation(shield_clip):
+			mapped = shield_clip
+	if not _anim_player.has_animation(mapped):
+		mapped = String(CLIP_MAP["stance"])
+	if _current_kind == kind and _anim_player.is_playing():
+		return
+	_current_kind = kind
+	_anim_player.play(mapped, 0.12)
+
+
+func set_slot_visible(slot_key: String, is_visible: bool) -> void:
+	if _mounted_slots.has(slot_key):
+		for mi: MeshInstance3D in _mounted_slots[slot_key]:
+			if is_instance_valid(mi):
+				mi.visible = is_visible
+
+
+## Drives a 4.8s in-game demo reel (Run -> Slash -> Cast) for recording verification GIFs.
+func start_demo_reel(hero_node: Node2D) -> void:
+	reel_active = true
+	_reel_hero = hero_node
+	_reel_t = 0.0
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	_reel_label = Label.new()
+	_reel_label.position = Vector2(12, 40)
+	_reel_label.add_theme_font_size_override("font_size", 22)
+	_reel_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_reel_label.add_theme_constant_override("outline_size", 4)
+	layer.add_child(_reel_label)
+
+
+func _process(delta: float) -> void:
+	if not reel_active or _reel_hero == null:
+		return
+	_reel_t += delta
+	if _reel_hero.has_method("rest"):
+		_reel_hero.call("rest", 5.0)
+	if _reel_t < 1.6:
+		set_facing(5)
+		play_anim("run")
+		_reel_hero.position += Vector2(56.0, 28.0) * delta
+		if _reel_label != null:
+			_reel_label.text = "Hero3D — RUN"
+	elif _reel_t < 3.2:
+		set_facing(6)
+		play_anim("slash")
+		if _anim_player != null and not _anim_player.is_playing():
+			_current_kind = ""
+			play_anim("slash")
+		if _reel_label != null:
+			_reel_label.text = "Hero3D — SLASH"
+	else:
+		set_facing(6)
+		play_anim("cast")
+		if _anim_player != null and not _anim_player.is_playing():
+			_current_kind = ""
+			play_anim("cast")
+		if _reel_label != null:
+			_reel_label.text = "Hero3D — CAST"
+
+
+static func _cached_scene(path: String) -> PackedScene:
+	if _scene_cache.has(path):
+		return _scene_cache[path] as PackedScene
+	if not ResourceLoader.exists(path):
+		return null
+	var sc := load(path) as PackedScene
+	_scene_cache[path] = sc
+	return sc
+
+
+static func _walk_tree(node: Node) -> Array[Node]:
+	var out: Array[Node] = [node]
+	for child in node.get_children():
+		out.append_array(_walk_tree(child))
+	return out

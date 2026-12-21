@@ -193,3 +193,25 @@ Defaults learnt on the draugr, to offer as the recommended options:
 - Report APK size, render time, anything skipped; update CLAUDE.md's Assets section (re-make commands, dev
   options); commit code, data, sheets + `.import`, scripts and reference images (not the .glb, not
   `__pycache__`). Check the Colab notebooks for tokens before committing (the repo is public).
+
+## 10. Clothes and hair modelled separately, fitted to a TRELLIS body (hero body test, 2026-12-09)
+
+Scripts: `tools/blender/hero_test/` (`voxelise_body.py`, `fix_body.py`, `split_clothes.py`, `voxelise_clothes.py`, `wrap_clothes.py`, `render_dressed.py`, `compare_ref.py`, `rig_body.py`, `sheet_anims.py`). Run Blender with absolute `A:/` paths (Git Bash relative paths land in `C:\build`). Resolution chosen by the owner: 1/250 u, height 1.65 u. Hand the owner an arms-down body glb; a T-pose body tears at shoulders and hips when voxel-rigged.
+
+**Fit (do NOT box-scale the clothes glb: it ends up inside the body).**
+1. Split the clothes glb into pieces (hair, shirt, trousers, belt, boots, cuffs) and voxelise them, part ids 1 hair, 2 shirt, 3 trousers, 4 belt, 5 boots, 6 cuffs.
+2. `wrap_clothes.py`: grow each garment as a k-voxel SHELL outward from the body surface inside a z-region (shirt 2, trousers 4, boots 4, cuffs 3). Close the shells with `smooth(m,k)` (dilate k+7, erode 7): it fills the body's wrinkles and creases so trousers and boots look like cloth. Add special regions: armpit closing, rolled sleeve cuff, boot fold ring.
+3. **Colour from the nearest lit voxel of the fitted garment, never the median of all its voxels**: the glb's backs and inside faces are near black and drag the median down (this made dark armpit and sleeve patches). Take only the brighter half of the garment's colours. The invented dark back is replaced by the blurred front colour with a gain (back_gain 1.7; trousers x1.27).
+4. Props that need a look: bracers go on the FOREARM (z -0.02..0.07), tan-brown with darker stitched bands at both ends; cords hang from the collar; hair gets pointed tufts (cones grown from hair voxels, 110 of them, 7-13 voxels, a forward fringe and side tufts) so it matches a spiky reference instead of a curly mass.
+5. Judge against the owner's original clothes renders beside yours: `compare_ref.py -- <prefix> <board>` makes the board with zoom crops; send it to a reviewer subagent (read-only, 250 words, ranked list) for 4-5 rounds. It caught bracer position, collar, boot cuff, trouser looseness and back colour.
+
+**Rig (clothes follow the run).** `RIG_VARIANT=down blender -b --python rig_body.py -- --label=n250_fix --clothes=wrap --tag=X`, then `ANIM_TAG=X sheet_anims.py -- run 6 out.png side front`. The body and clothes go into one canvas and share one set of bone weights. Fixes that were needed, in this order:
+1. The base rigger weights per QUAD (voxel face) and its 4 corners are unwelded: neighbouring faces with different weights tear into dark slits. Recompute weights per VERTEX position so shared corners match (`RIG_VERTEX=1`, default).
+2. Clothes vertices take the weights of the nearest body voxel (flood the body's index outward 12 steps; `np.roll` wraps round the grid edge, so refuse a snap further than 0.06 u). Else a 4-voxel shell blends the wrong bones.
+3. Belt, pouch and strap (part 4 dilated by 2) ride the pelvis rigidly.
+4. A quad whose corners lean on bones that are NOT neighbours in the skeleton (hand against hip) stretches into a long dark fan: make only those quads rigid, weighted at the quad centre. Making every mixed quad rigid brings the tears back, so test adjacency (same bone, parent/child) first.
+5. Do not soften the weights (larger SIG) to hide cracks: it shreds the sleeves.
+6. Hair tufts reach past |x| .13: let the head bone own z > 0.37 at any x.
+Debug trick: `RIG_DROP=6,4,1` drops clothes parts from the canvas to see which one causes a stretch.
+
+**Open items at the end of the test:** the layers are not wired into the game; full-sheet render time and APK size at game scale were not measured; belt pouch and strap proportions and a few shin creases are only approximate.

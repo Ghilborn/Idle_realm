@@ -18,3 +18,29 @@ override.cfg
 # Exported builds
 build/
 __pycache__/
+
+# Character asset pipeline: big source/working GLB and .blend files stay out of git
+art_src/
+
+# Mixamo raw clips must never be committed (Adobe terms)
+reference_art/animation_libs/mixamo/
+
+# Local-only sources (too big / not for the public repo)
+3d assets/
+reference_art/characters/Meshy/
+reference_art/characters/female_test/
+reference_art/models/
+reference_art/animation_libs/quaternius/
+reference_art/**/*.glb
+reference_art/**/*.fbx
+reference_art/**/*.blend
+reference_art/**/*.zip
+v4_female_*.png
+v4_female_*.png.import
+*.json_before_*
+*.orig_arms
+*.pre_*
+*.longarm_start
+*.pole_p10
+*.chop_pass_*
+*.chop2start

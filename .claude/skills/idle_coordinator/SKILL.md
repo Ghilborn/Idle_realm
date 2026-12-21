@@ -105,6 +105,13 @@ If figures are missing, assume conservatively and say so.
   - **New ETA**, with a fresh timer started for it.
 - If the task finished but you missed its notification, report the result instead.
 
+**Background work: sleep, don't poll (owner rule, 2026-12-16).** This applies to you and to every subagent you brief.
+- Start every long process (render, voxel batch, `check.ps1`, Godot movie run, import, Blender) in the background (`run_in_background`, or a detached script logging to a file), then STOP: end the turn. No sleep loops, no `tail`/`grep` polling, no "still running" messages, no progress reports while it runs. A stopped agent costs nothing.
+- Wake-ups: (a) the app's notice that the background process finished (the agent or you resume with the log in hand), and (b) a one-shot timer you set (`CronCreate`, ETA plus 15 minutes) as a backup if something hangs. BATCH RUNS (a chained script of many jobs, or any run planned over about an hour) get a check-in every 30 minutes instead of 15 (owner rule, 2026-12-17): the agent starts the script with `run_in_background` (so the app's completion notice also wakes it; a script started detached gives NO notice), writes its handoff note, then starts a background `sleep 1800` and ends its turn; on waking it reads the log ONCE (last lines), and if unfinished starts another `sleep 1800`. The coordinator's backup timer is set to the agent's FIRST ETA plus 15 minutes and is replaced whenever the agent reports a new ETA. For other long jobs, SUBAGENTS check in every 15 minutes: after starting the work, a subagent starts a second background command `sleep 900` (a plain timer, `run_in_background`) and ends its turn; when it wakes (the job finished or the 15 minutes passed) it reads the log ONCE (tail/grep of the last lines, nothing more); if the work is not finished it starts another `sleep 900` and ends its turn again. Never a foreground sleep, never a loop of short checks.
+- Chain several jobs into ONE resumable background script (skip finished jobs), so only one wake-up is needed per batch.
+- A subagent that stops while its own background work is still running must NOT send an interim report or message; its 15-minute checks are silent, and it reports once, when the work is done (or if it is blocked and needs a decision). Put this rule in every brief that starts long work. The app's own "stopped with background work" notices are not reports: do not answer them beyond one line, and do not re-check the work early.
+- Between wake-ups the coordinator does nothing: no usage checks, no status messages to the user unless the user asks or something changed.
+
 **Next-step messages:** Whenever you tell the user what you plan or have started, keep it to 2–4 short lines: what happens next, who does it, and a time estimate (minutes, plus local-time ETA when known). Always include the estimate, even for short steps. No restating the brief, no lists of rules the agent will follow.
 
 ## 6. Execution workflow
@@ -138,6 +145,7 @@ CONTEXT: Relevant files, interfaces, conventions and decisions only.
 OWNED FILES: Exact files permitted for modification.
 READ FIRST: Inspect existing behaviour before editing. Art tasks: load the create_art_assets skill first and name the ladder tier to stop at.
 DO NOT: Touch other files, refactor unrelated code or change public interfaces without approval.
+WAITING: run long work in the background and end your turn. Batch runs: start the script with run_in_background, then `sleep 1800` check-ins (read the log once each time, sleep again if unfinished). Other long work: check every 15 minutes only: start a background `sleep 900`, end your turn, and on waking read the log once; if unfinished, sleep again. No other polling and no interim reports to main while it runs; report once when it is done (or if blocked on a decision).
 DONE WHEN: Concrete acceptance criteria.
 RETURN (≤200 words): Files examined/modified, changes, key findings, compatibility risks and blockers.
 ```

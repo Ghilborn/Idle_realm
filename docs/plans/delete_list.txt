@@ -1,0 +1,6 @@
+Old sheets of outfit pieces the owner cut (Keep = No); no item wears them. NOT deleted; delete (png, .import, json, masks, _fish, _sit variants) when the owner agrees:
+meshy_f_desert_waist
+meshy_f_fancy3_head
+meshy_f_fancy_legs
+meshy_m_beggar_head
+Also unused by the game: meshy_f_magic_ring / meshy_m_magic_ring and meshy_f_magic_neck / meshy_m_magic_neck are still worn by Ring and Amulet (keep).

@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://busi7v8siko11"
+path="res://.godot/imported/meshy_f_pickaxe_move_0.png-c3cc5416041ca6291a596e339ed60421.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_pickaxe_move_0.png"
+dest_files=["res://.godot/imported/meshy_f_pickaxe_move_0.png-c3cc5416041ca6291a596e339ed60421.ctex"]
 
 [params]
 

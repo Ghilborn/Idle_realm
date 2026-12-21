@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ch005s1o6w7jp"
+path="res://.godot/imported/meshy_f_plate_chest_arm_l_torch_fight_0_mask.png-5ec7617258c5f6c6e028fcc7bb442d3a.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_plate_chest_arm_l_torch_fight_0_mask.png"
+dest_files=["res://.godot/imported/meshy_f_plate_chest_arm_l_torch_fight_0_mask.png-5ec7617258c5f6c6e028fcc7bb442d3a.ctex"]
 
 [params]
 

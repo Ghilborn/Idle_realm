@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dodqutalwubny"
+path="res://.godot/imported/meshy_f_plate_waist_move_0_mask.png-5f82dc3326873cd9411d6abd2f515bcc.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_plate_waist_move_0_mask.png"
+dest_files=["res://.godot/imported/meshy_f_plate_waist_move_0_mask.png-5f82dc3326873cd9411d6abd2f515bcc.ctex"]
 
 [params]
 

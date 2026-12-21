@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://c30dlr8mxbxum"
+path="res://.godot/imported/meshy_f_plate_hands_arm_r_focus_fight_0.png-b8528c50d158fb715af3ede849698a53.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_plate_hands_arm_r_focus_fight_0.png"
+dest_files=["res://.godot/imported/meshy_f_plate_hands_arm_r_focus_fight_0.png-b8528c50d158fb715af3ede849698a53.ctex"]
 
 [params]
 

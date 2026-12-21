@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cl1p5ir27li3j"
+path="res://.godot/imported/meshy_f_plate_head_work_0_mask.png-21cc9ec933b1f46cf71e364df25232de.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_plate_head_work_0_mask.png"
+dest_files=["res://.godot/imported/meshy_f_plate_head_work_0_mask.png-21cc9ec933b1f46cf71e364df25232de.ctex"]
 
 [params]
 

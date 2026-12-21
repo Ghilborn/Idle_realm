@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bbutxi076mlgr"
+path="res://.godot/imported/meshy_f_plate_feet_fish_work_0_mask.png-1427cc6f662e3d4346301522356b846c.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_plate_feet_fish_work_0_mask.png"
+dest_files=["res://.godot/imported/meshy_f_plate_feet_fish_work_0_mask.png-1427cc6f662e3d4346301522356b846c.ctex"]
 
 [params]
 

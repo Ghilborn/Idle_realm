@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cvqprussoae8j"
+path="res://.godot/imported/meshy_f_torch_work_0.png-e7fc6a7a6efe3a57299a9c18ed0c2eed.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_torch_work_0.png"
+dest_files=["res://.godot/imported/meshy_f_torch_work_0.png-e7fc6a7a6efe3a57299a9c18ed0c2eed.ctex"]
 
 [params]
 

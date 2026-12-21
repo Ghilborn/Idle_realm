@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cp3aw2gyph3gi"
+path="res://.godot/imported/meshy_f_plate_hands_arm_l_work_0.png-635a8bc67e22592598b9bbb56c113e6e.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_plate_hands_arm_l_work_0.png"
+dest_files=["res://.godot/imported/meshy_f_plate_hands_arm_l_work_0.png-635a8bc67e22592598b9bbb56c113e6e.ctex"]
 
 [params]
 

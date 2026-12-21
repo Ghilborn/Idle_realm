@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://d2bbi6k2rft8y"
+path="res://.godot/imported/meshy_f_plate_legs_work_0.png-4c1509e33ec1583a85d0b802480aaa9a.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_plate_legs_work_0.png"
+dest_files=["res://.godot/imported/meshy_f_plate_legs_work_0.png-4c1509e33ec1583a85d0b802480aaa9a.ctex"]
 
 [params]
 

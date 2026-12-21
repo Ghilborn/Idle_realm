@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cfbw5iayh8m3r"
+path="res://.godot/imported/meshy_f_sword_fight_0.png-87ad5603c8b83a6851b1f6a9a02706d0.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_sword_fight_0.png"
+dest_files=["res://.godot/imported/meshy_f_sword_fight_0.png-87ad5603c8b83a6851b1f6a9a02706d0.ctex"]
 
 [params]
 

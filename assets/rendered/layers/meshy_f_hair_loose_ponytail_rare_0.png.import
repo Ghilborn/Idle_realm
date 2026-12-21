@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ca3lh7bipafo8"
+path="res://.godot/imported/meshy_f_hair_loose_ponytail_rare_0.png-51fd121552119e1a82473c2675ddd376.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_hair_loose_ponytail_rare_0.png"
+dest_files=["res://.godot/imported/meshy_f_hair_loose_ponytail_rare_0.png-51fd121552119e1a82473c2675ddd376.ctex"]
 
 [params]
 

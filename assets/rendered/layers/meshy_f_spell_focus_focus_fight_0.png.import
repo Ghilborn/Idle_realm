@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b0wk5agatycn7"
+path="res://.godot/imported/meshy_f_spell_focus_focus_fight_0.png-de64cc5a5e0150011013536738ca75cf.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/rendered/layers/meshy_f_spell_focus_focus_fight_0.png"
+dest_files=["res://.godot/imported/meshy_f_spell_focus_focus_fight_0.png-de64cc5a5e0150011013536738ca75cf.ctex"]
 
 [params]
 

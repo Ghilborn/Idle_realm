@@ -1,0 +1,39 @@
+{
+	"_comment": "Meshy hero animation tuning (HeroSprites, Hero._animate). 'fallback': a worn layer whose sheet lacks an animation draws its first frame of these (stance, else slash) instead of vanishing; the gaps are listed by the test 'every layer has all 10 anims' in docs/plans/anim_gaps.txt. 'leads': every action clip starts in a deep crouch 3-4x a normal step from the upright stance (and ends in it), so the sheets get extra short clips played between stance and the action: lead_in_<kind> (stance -> the clip's first frame) and lead_out_<kind> (the clip's last frame -> stance). Each number is the share of the target pose in that frame (a dithered blend of the two frames, so the colour-zone markers stay exact); [] = no lead. 'seconds_per_frame': how long each lead frame shows. Re-render the clips to start near the stance and these can go.",
+	"fallback": ["stance", "slash"],
+	"anims_all": ["stance", "run", "slash", "walk", "die", "block", "heavy", "shoot", "cast"],
+	"_frames": "Frames per direction of each sheet animation (owner 2026-12-19, docs/plans/anim_frame_counts.md), read by tools/blender/char_pipeline/batch_2x_plan.py; the game takes the counts from the sheets. 'shoot' is the bow_fire clip.",
+	"frames": {
+		"stance": 10, "walk": 13, "run": 10, "slash": 22, "swing": 18, "chop_2h": 18, "heavy_2h": 23, "die": 36, "block": 29,
+		"cast": 40, "focus": 40, "hammer": 14, "shoot": 32,
+		"fish": 11, "fish_hoist": 8, "fish_nibble": 7, "fish_wait": 11, "fish_fight": 6, "fish_carry": 20
+	},
+	"weapon_anim": {
+		"sword": "slash", "dagger": "slash", "mace": "slash", "spear": "slash", "battle_axe": "slash", "meshy_sword": "slash",
+		"wood_axe": "swing", "pickaxe": "chop_2h", "smith_hammer": "hammer",
+		"bardiche": "heavy_2h", "quarterstaff": "heavy_2h", "mage_staff": "heavy_2h", "magic_staff": "heavy_2h",
+		"bow": "shoot", "spell_focus": "focus", "wand": "cast", "fishing_rod": "fish",
+		"draugr_harpoon": "throw"
+	},
+	"weapon_anim_torch": { "pickaxe": "swing" },
+	"cast_anim": { "spell_focus": "focus" },
+	"attack_fallback": {
+		"swing": ["mine", "chop", "heavy", "slash"],
+		"chop_2h": ["mine", "chop", "heavy", "slash"],
+		"heavy_2h": ["heavy", "bash", "slash"],
+		"hammer": ["slash"],
+		"focus": ["throw", "cast"],
+		"throw": ["cast"],
+		"fish": ["slash"]
+	},
+	"seconds_per_frame": 0.05,
+	"leads": {
+		"swing": { "in": [0.34, 0.67], "out": [0.67, 0.34] },
+		"block": { "in": [0.34, 0.67], "out": [0.67, 0.34] },
+		"cast": { "in": [0.34, 0.67], "out": [0.67, 0.34] },
+		"shoot": { "in": [0.34, 0.67], "out": [0.67, 0.34] },
+		"die": { "in": [0.34, 0.67], "out": [] },
+		"run": { "in": [0.5], "out": [0.5] },
+		"walk": { "in": [0.5], "out": [0.5] }
+	}
+}

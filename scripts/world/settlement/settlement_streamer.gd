@@ -135,10 +135,8 @@ static func townsfolk_looks(town: SettlementTown) -> Array:
 		var look: Dictionary = spec.get("look", {})
 		if not look.is_empty() and PeopleLook.has_art(look):
 			out["%s|%s" % [look["outfit"], look["weapon"]]] = [[String(look["outfit"])] as Array[String], String(look["weapon"])]
-			for part: String in ["hair", "head"]:
-				var layer := String(look.get(part, ""))
-				if layer != "" and HeroSprites.has_layer(layer):
-					out[layer + "|"] = [[layer] as Array[String], ""]
+			for layer in PeopleLook.layers_of(look):
+				out[layer + "|"] = [[layer] as Array[String], ""]
 			continue
 		var body: Array[String] = []
 		for layer in spec.get("body", ["clothes", "male_head1"]):

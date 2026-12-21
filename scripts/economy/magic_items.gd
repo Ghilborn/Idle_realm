@@ -221,9 +221,9 @@ static func pool_of(id: String) -> String:
 				return "spellbook"
 			return "melee"
 		"chest":
-			if base.ends_with("_shirt"):
-				return ""
-			return "robe" if base == "cloth_armor" else "armor"
+			if Gear.base_def(base).get("armor", 0.0) <= 0.0:
+				return ""  # (a plain shirt or blouse takes no magic)
+			return "robe" if base == "outfit_mage_chest" else "armor"
 		"offhand":
 			if Gear.is_spellbook(id):
 				return "spellbook"

@@ -1,0 +1,15 @@
+{
+	"_comment": "Colours of cosmetic outfit pieces (docs/plans/hue_palettes.md lists the swatches for the owner to review). A piece's gear.json 'hues' names its palette: 'ore' = any coloured metal (the ore it is made of, e.g. outfit_plate_chest:copper_ore), 'none' or no key = not recoloured, else a list below: material ids of gear.json 'materials' (family leather or cloth with a colour, or a metal for gold/silver), worn as outfit_x:<material>. 'tint_zones' says which worn slot's colour tints each colour zone the Meshy sheets mark by alpha (254 = HeroSprites.TINT_SLOTS 'armor', 253 = 'weapon', 252 = 'legs'): the first slot in the list that has a colour wins.",
+	"palettes": {
+		"leather": ["tanned_leather", "leather", "studded_leather", "hard_leather", "boiled_leather"],
+		"desert": ["desert_sand", "desert_dune", "desert_clay", "desert_ochre", "desert_indigo"],
+		"straw": ["straw_pale", "straw_yellow", "straw_wheat", "straw_gold"],
+		"bright_metal": ["gold_ore", "silver_ore"],
+		"mystic": ["dye_blue", "dye_red", "dye_black"]
+	},
+	"tint_zones": {
+		"armor": ["chest", "head"],
+		"weapon": ["legs"],
+		"legs": ["waist", "hands", "feet", "ring", "trinket"]
+	}
+}

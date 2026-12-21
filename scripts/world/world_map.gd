@@ -38,6 +38,7 @@ const NEIGHBOURS: Array[Vector2i] = [
 
 var generator: WorldGenerator
 var exploration: Exploration
+var hero: Hero  # set by Hero.setup (the market stall art asks it)
 var forage_view: ForageView  # (placeholder pictures of the wild plants)
 var resources: ResourceNodes  # how much is left in each rock and tree
 var chunk_size := 16

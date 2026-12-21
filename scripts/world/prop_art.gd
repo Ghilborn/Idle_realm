@@ -16,6 +16,7 @@ var _t := 0.0
 var _seed := 0.0
 var _was_open := false
 var _frame := -1  # the fountain's water frame on show
+var _stall_shown := 0  # what of the hero's the stall was last drawn with
 var _fountain_shadow: Sprite2D  # the fountain's multiply shadow
 ## Pixels the prop is drawn up by the height level of its cell (roadmap 14.2/14.3); its position
 ## (and so its Y-sort) stays on level 0, like walkers.
@@ -55,7 +56,7 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if kind == "chest":
 		_was_open = dungeons != null and dungeons.opened.has(cell)
-	set_process(kind in ["fountain", "campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern", "torch", "wall_torch", "brazier", "candles", "round_table"])
+	set_process(kind in ["stall", "fountain", "campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern", "torch", "wall_torch", "brazier", "candles", "round_table"])
 	if kind == "wall_torch" and get_meta("mine", false) and MineProps.ready() and Lighting.PROP_LIGHTS.has(kind):
 		var tf: Vector2i = get_meta("face", Vector2i.ZERO) as Vector2i
 		var l2: Array = Lighting.PROP_LIGHTS[kind]
@@ -92,6 +93,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if kind == "stall":
+		var shown := 0
+		if _is_hero_stall():
+			var h := _world.hero
+			shown = hash([h.cell == h.stall.get("cell"), h.stall.get("items", {})])
+		if shown != _stall_shown:
+			_stall_shown = shown
+			queue_redraw()
+		return
 	if _big_fountain():
 		if _fountain_shadow == null:
 			_fountain_shadow = FountainArt.make_shadow(Vector2(0, -16.0 - lift))

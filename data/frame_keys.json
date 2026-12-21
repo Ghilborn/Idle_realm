@@ -1,0 +1,24 @@
+{
+	"_comment": "Key frames kept by tools/cut_frames.py when a clip is cut to fewer frames. 'keys' are fractions 0..1 of the clip (frame index / (frames-1)), so they hold at any frame count. 'loop' clips also keep frame 0; 'once' clips keep first and last. 'source': 'documented' = from the owner-approved motion data (art_src/characters/anim/*.json), 'guessed' = the midpoint, nobody has marked the impact. Fish clips: 'fish*' covers every fish_ clip. 'bow_fire' is the 'shoot' clip.",
+	"clips": {
+		"stance":     {"mode": "loop", "keys": []},
+		"walk":       {"mode": "loop", "keys": []},
+		"run":        {"mode": "loop", "keys": []},
+		"slash":      {"mode": "once", "keys": [0.5],   "source": "guessed"},
+		"swing":      {"mode": "loop", "keys": [0.5],   "source": "guessed"},
+		"chop_2h":    {"mode": "loop", "keys": [0.5],   "source": "guessed"},
+		"heavy_2h":   {"mode": "once", "keys": [0.595], "source": "documented: strike at frame 22 of 38 (art_src/characters/anim/heavy_2h audit)"},
+		"shoot":      {"mode": "once", "keys": [0.689], "source": "documented: release 31 of 46 (art_src/characters/anim/bow_fire/*_bow_fire.json)"},
+		"cast":       {"mode": "once", "keys": [0.5],   "source": "guessed"},
+		"focus":      {"mode": "once", "keys": [0.5],   "source": "guessed"},
+		"die":        {"mode": "once", "keys": [0.5],   "source": "guessed"},
+		"block":      {"mode": "once", "keys": [0.5],   "source": "guessed"},
+		"hammer":     {"mode": "loop", "keys": [0.5],   "source": "guessed"},
+		"fish":       {"mode": "once", "keys": [0.5],   "source": "guessed"},
+		"fish_hoist": {"mode": "once", "keys": [0.5],   "source": "guessed"},
+		"fish_wait":  {"mode": "loop", "keys": []},
+		"fish_nibble":{"mode": "loop", "keys": []},
+		"fish_fight": {"mode": "loop", "keys": []},
+		"fish_carry": {"mode": "loop", "keys": []}
+	}
+}

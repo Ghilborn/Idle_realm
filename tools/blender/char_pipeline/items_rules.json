@@ -1,0 +1,446 @@
+{
+ "_doc": "Weapons and tools sheet (owner 2026-12-12). x: the item's centre on the sheet (front view, metres) per row (top z>0, bottom z<0); length: real length in metres along the item's long axis (owner: real lengths); game: the game item id. Battle axe 2 is the bardiche for now, its haft drawn out to bardiche length (owner).",
+ "sheet": "items/source/weapons_tools.glb",
+ "items": {
+  "sword": {
+   "row": "top",
+   "x": -0.876,
+   "length": 0.95,
+   "game": "sword",
+   "grip": 0.85,
+   "tip": "down",
+   "hold": "R",
+   "clip": "Right_Hand_Sword_Slash",
+   "hold_turn": {
+    "flip": 0,
+    "y": 0,
+    "x": 40
+   }
+  },
+  "dagger": {
+   "row": "top",
+   "x": -0.756,
+   "length": 0.35,
+   "game": "dagger",
+   "grip": 0.82,
+   "tip": "down",
+   "hold": "R",
+   "clip": "Right_Hand_Sword_Slash",
+   "hold_turn": {
+    "flip": 0,
+    "y": 0,
+    "x": 20
+   }
+  },
+  "battle_axe": {
+   "row": "top",
+   "x": -0.621,
+   "length": 0.75,
+   "game": "battle_axe",
+   "grip": 0.2,
+   "tip": "up",
+   "hold": "R",
+   "clip": "Right_Hand_Sword_Slash",
+   "hold_turn": {
+    "flip": 0,
+    "y": 0,
+    "x": 40
+   }
+  },
+  "spear": {
+   "row": "top",
+   "x": -0.485,
+   "length": 2.622,
+   "game": "spear",
+   "grip": 0.49,
+   "tip": "up",
+   "hold": "R",
+   "clip": "Right_Hand_Sword_Slash",
+   "hold_turn": {
+    "female": {
+     "flip": 0,
+     "y": -15,
+     "x": 40
+    },
+    "male": {
+     "flip": 0,
+     "y": -30,
+     "x": 60
+    }
+   },
+   "thin": 0.3947,
+   "_owner": "2026-12-12: thinner and taller; spear, quarterstaff and magic staff point up (no flip). 2026-12-14: 75% of that thickness (thin 0.6 -> 0.45). 2026-12-14: 20% longer, same thickness. Then 5% shorter so it clears the ground (approved). 5% shorter still left the butt 9 cm in the ground in Combat_Stance: grip 0.55 -> 0.49 (hand 16 cm nearer the butt)."
+  },
+  "mace": {
+   "row": "top",
+   "x": -0.371,
+   "length": 0.7,
+   "game": "mace",
+   "grip": 0.16,
+   "tip": "up",
+   "hold": "R",
+   "clip": "Right_Hand_Sword_Slash",
+   "hold_turn": {
+    "flip": 0,
+    "y": 0,
+    "x": 40
+   }
+  },
+  "quarterstaff": {
+   "row": "top",
+   "x": -0.261,
+   "length": 2.16,
+   "game": "quarterstaff",
+   "grip": 0.5,
+   "tip": "up",
+   "hold": "R",
+   "clip": "Right_Hand_Sword_Slash",
+   "hold_turn": {
+    "female": {
+     "flip": 0,
+     "y": -15,
+     "x": 40
+    },
+    "male": {
+     "flip": 0,
+     "y": -30,
+     "x": 60
+    }
+   },
+   "thin": 0.4167,
+   "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+  },
+  "magic_staff": {
+   "row": "top",
+   "x": -0.146,
+   "length": 2.04,
+   "game": "mage_staff",
+   "grip": 0.62,
+   "tip": "up",
+   "hold": "R",
+   "clip": "mage_soell_cast_3",
+   "hold_turn": {
+    "female": [
+     {
+      "flip": 0,
+      "y": 30,
+      "x": 20
+     },
+     {
+      "flip": 0,
+      "y": -30,
+      "x": 40
+     }
+    ],
+    "male": {
+     "flip": 0,
+     "y": -30,
+     "x": 60
+    }
+   },
+   "thin": 0.4167,
+   "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+  },
+  "plate_shield": {
+   "row": "top",
+   "x": 0.0,
+   "length": 0.96,
+   "game": "shield",
+   "grip": 0.5,
+   "tip": "up",
+   "hold": "forearm",
+   "clip": "Shield_Push_Left",
+   "back": {
+    "colour": [
+     0.3,
+     0.31,
+     0.33
+    ],
+    "strap": [
+     0.24,
+     0.15,
+     0.08
+    ]
+   },
+   "hold_turn": {
+    "female": [
+     {
+      "flip": 0,
+      "y": 0,
+      "x": 30
+     },
+     {
+      "flip": 0,
+      "y": 45,
+      "x": 0
+     }
+    ],
+    "male": {
+     "flip": 0,
+     "y": 0,
+     "x": 45
+    }
+   },
+   "scale_female": 0.812,
+   "_owner": "2026-12-14: 20% bigger (0.8 -> 0.96 m)."
+  },
+  "wooden_shield": {
+   "row": "top",
+   "x": 0.205,
+   "length": 0.65,
+   "game": "wooden_shield",
+   "grip": 0.5,
+   "tip": "up",
+   "hold": "forearm",
+   "clip": "Shield_Push_Left",
+   "back": {
+    "colour": [
+     0.36,
+     0.25,
+     0.15
+    ],
+    "strap": [
+     0.24,
+     0.15,
+     0.08
+    ]
+   },
+   "hold_turn": {
+    "female": [
+     {
+      "flip": 0,
+      "y": 45,
+      "x": 15
+     },
+     {
+      "flip": 0,
+      "y": 15,
+      "x": 0
+     }
+    ],
+    "male": [
+     {
+      "flip": 0,
+      "y": 0,
+      "x": 45
+     },
+     {
+      "flip": 0,
+      "y": -30,
+      "x": 0
+     }
+    ]
+   },
+   "scale_female": 0.892
+  },
+  "bardiche": {
+   "row": "top",
+   "x": 0.337,
+   "length": 1.7,
+   "game": "bardiche",
+   "stretch_haft": true,
+   "grip": 0.35,
+   "tip": "up",
+   "hold": "R",
+   "clip": "Right_Hand_Sword_Slash",
+   "head": 0.45,
+   "hold_turn": {
+    "female": [
+     {
+      "flip": 0,
+      "y": 0,
+      "x": 0
+     },
+     {
+      "flip": 0,
+      "y": -15,
+      "x": 40
+     }
+    ],
+    "male": [
+     {
+      "flip": 0,
+      "y": 15,
+      "x": 0
+     },
+     {
+      "flip": 0,
+      "y": 0,
+      "x": 40
+     }
+    ]
+   }
+  },
+  "bow": {
+   "row": "top",
+   "x": 0.483,
+   "length": 1.4,
+   "game": "bow",
+   "grip": 0.5,
+   "tip": "up",
+   "hold": "L",
+   "clip": "Archery_Shot_1",
+   "string": "back",
+   "hold_turn": {
+    "female": [
+     {
+      "flip": 0,
+      "y": 30,
+      "x": 0
+     },
+     {
+      "flip": 0,
+      "y": 120,
+      "x": -20
+     }
+    ],
+    "male": [
+     {
+      "flip": 0,
+      "y": -45,
+      "x": 0
+     },
+     {
+      "flip": 0,
+      "y": 60,
+      "x": 40
+     }
+    ]
+   },
+   "_owner": "2026-12-12: held by the handle (riser), not the string."
+  },
+  "quiver": {
+   "row": "top",
+   "x": 0.615,
+   "length": 0.6,
+   "game": "quiver",
+   "grip": 0.5,
+   "tip": "up",
+   "hold": "back",
+   "clip": "Archery_Shot_1"
+  },
+  "wand": {
+   "row": "bottom",
+   "x": -0.736,
+   "length": 0.3,
+   "game": "wand",
+   "grip": 0.15,
+   "tip": "up",
+   "hold": "R",
+   "clip": "mage_soell_cast_3",
+   "axis": "pca",
+   "hold_turn": {
+    "flip": 0,
+    "y": 0,
+    "x": 20
+   }
+  },
+  "spell_focus": {
+   "row": "bottom",
+   "x": -0.272,
+   "length": 0.18,
+   "game": "spell_focus",
+   "fx": "magic glow when voxelised (owner)",
+   "grip": 0.5,
+   "tip": "up",
+   "hold": "R",
+   "clip": "mage_soell_cast_3",
+   "hold_turn": {
+    "flip": 0,
+    "y": 30,
+    "x": 40
+   }
+  },
+  "spellbook": {
+   "row": "bottom",
+   "x": 0.169,
+   "length": 0.25,
+   "game": "spellbook",
+   "grip": 0.5,
+   "tip": "up",
+   "hold": "palm",
+   "clip": "mage_soell_cast_3"
+  },
+  "smith_hammer": {
+   "row": "bottom",
+   "x": 0.557,
+   "length": 0.4,
+   "game": "smith_hammer",
+   "grip": 0.27,
+   "tip": "up",
+   "hold": "R",
+   "clip": "Heavy_Hammer_Swing",
+   "hold_turn": {
+    "flip": 0,
+    "y": 0,
+    "x": 40
+   }
+  },
+  "pickaxe": {
+   "row": "bottom",
+   "x": 0.681,
+   "length": 0.85,
+   "game": "pickaxe",
+   "grip": 0.2,
+   "tip": "up",
+   "hold": "R",
+   "clip": "Heavy_Hammer_Swing",
+   "hold_turn": {
+    "flip": 0,
+    "y": 0,
+    "x": 40
+   }
+  },
+  "wood_axe": {
+   "row": "bottom",
+   "x": 0.811,
+   "length": 0.7,
+   "game": "woodaxe",
+   "grip": 0.19,
+   "tip": "up",
+   "hold": "R",
+   "clip": "Heavy_Hammer_Swing",
+   "hold_turn": {
+    "flip": 0,
+    "y": 0,
+    "x": 40
+   }
+  },
+  "fishing_rod": {
+   "row": "bottom",
+   "x": 0.921,
+   "length": 2.0,
+   "game": "fishing_rod",
+   "grip": 0.11,
+   "tip": "up",
+   "hold": "R",
+   "clip": "Combat_Stance",
+   "hold_turn": {
+    "flip": 0,
+    "y": -15,
+    "x": 20
+   }
+  },
+  "_review_pass1": "2026-12-12: weapon review pass 1 (review/weapons/review_pass1.md): grips moved to the balance point (spear 0.55, quarterstaff 0.5, bardiche 0.35, magic staff 0.62); female shields 0.65 m / 0.58 m (scale_female).",
+  "torch": {
+   "row": "bottom",
+   "x": 0.0,
+   "length": 1.062,
+   "game": "torch",
+   "grip": 0.1766,
+   "tip": "up",
+   "hold": "L",
+   "clip": "Stand_and_Drink",
+   "axis": "pca",
+   "hold_turn": {
+    "flip": 0,
+    "y": 0,
+    "x": 20
+   },
+   "note": "owner's torch_seed1.glb (make_torch_item_glb.py); procedural one kept as object torch_placeholder"
+  }
+ },
+ "_doc_grip": "grip: fraction of the item's length from its bottom on the sheet; tip: the sheet end that points out of the fist's thumb side (sword and dagger lie point-down); hold: R/L hand, forearm (shields), back (quiver), palm (book); clip: the attack clip it is tested with (plus Combat_Stance, Walking, Run_03). Item +X on the sheet (blade, axe edge) faces the knuckles; the bow's string faces the archer.",
+ "_doc_back": "back (owner 2026-12-12): the shield sheets carry the emblem on both faces; the back (faces turned to +Y in the hold frame) gets one plain colour, plus a forearm strap and a hand grip (size_items.add_back).",
+ "_doc_turn": "hold_turn: the item turned about its grip (degrees; y = swung between thumb side and knuckles, x = rolled toward the palm, flip = other end of the fist) so it clears the body in every frame of Combat_Stance, Walking, Run_03 and its clip, male and female (hold_check.py; owner 2026-12-12: no weapon through the body)."
+}

@@ -1,0 +1,2 @@
+export CP_BODY=longarm TW_ANGLE=45 TW_X=-0.05 TW_TH=140 TW_Y=-0.36 TW_Z=1.10 TW_DPSTEP=10
+export TW_TWPREF=0.01

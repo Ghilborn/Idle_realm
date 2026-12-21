@@ -537,7 +537,7 @@ static func _preference_fit(hero: Hero, id: String) -> float:
 			return -1.0
 		var cur := String(hero.equipment.get("weapon", ""))
 		return 1.0 if cur == "" or String(Combat.weapon(Gear.weapon_base(cur)).get("skill", "")) != want else 0.0
-	if slot == "chest" and hero.orders.armour != "" and (Gear.data()["armors"] as Dictionary).has(g["base"]):
+	if slot == "chest" and hero.orders.armour != "" and Orders.ARMOUR_BASE.values().has(String(g["base"])):
 		var base := String(Orders.ARMOUR_BASE.get(hero.orders.armour, ""))
 		if String(g["base"]) != base:
 			return -1.0
@@ -545,6 +545,6 @@ static func _preference_fit(hero: Hero, id: String) -> float:
 	if slot in ["legs", "hands", "feet"] and hero.orders.armour != "":
 		# The rest of a suit follows the body: metal only with heavy armour, leather leggings never with a robe.
 		var fam := String(g["def"].get("family", ""))
-		if (fam == "metal" and hero.orders.armour != "heavy") or (fam == "leather" and slot == "legs" and hero.orders.armour == "plain"):
+		if (fam == "metal" and not hero.orders.armour in ["medium", "heavy"]) or (fam == "leather" and slot == "legs" and hero.orders.armour == "plain"):
 			return -1.0
 	return 0.0

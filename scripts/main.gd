@@ -157,6 +157,10 @@ func _ready() -> void:
 		Archetypes.apply(hero, klass, new_spec.get("stats", {}), String(new_spec.get("name", "")))
 		hero.set_female(bool(new_spec.get("female", false)))
 		hero.set_features(new_spec)
+		if HeroLook.is_meshy(hero.female):  # the outfit chosen at creation (the first offered by default)
+			var offered := HeroLook.outfits(hero.female)
+			if not offered.is_empty():
+				hero.wear_outfit(String(new_spec.get("outfit", (offered[0] as Dictionary)["id"])))
 		hero.life.aspiration = ""  # the dream is chosen once the class, skills and stats are known
 		hero.life.adopt_priorities()
 		hero.adventure_log.entries.clear()
@@ -171,13 +175,23 @@ func _ready() -> void:
 	if _user_arg("look") != "":  # dev: --look=braid:c9a35c:6f4128 (hair style, hair colour, skin colour; parts may be empty)
 		var parts := (_user_arg("look") + "::").split(":")
 		hero.set_features({"hair_style": parts[0], "hair_color": parts[1], "skin_color": parts[2]})
-	if _user_arg("wear") != "":  # dev: --wear=steel_armor:iron_ore,plate_legs:copper_ore wears these pieces and no other clothes
+	if _user_arg("wear") != "":  # dev: --wear=outfit_plate_chest:iron_ore,outfit_plate_legs:copper_ore wears these pieces and no other clothes
 		for slot: String in ["chest", "legs", "feet", "hands", "head", "waist"]:
 			hero.equipment[slot] = ""
 		for id in _user_arg("wear").split(","):
 			var g := Gear.parse(id)
 			if not g.is_empty():
 				hero.equipment[String(g["slot"])] = id
+		hero._refresh_look()
+	if _user_arg("outfit") != "":  # dev: --outfit=gypsy wears that whole outfit (cosmetic pieces, Meshy hero) and no other clothes
+		for slot: String in ["chest", "legs", "feet", "hands", "head", "waist", "ring", "ring2"]:
+			hero.equipment[slot] = ""
+		hero.wear_outfit(_user_arg("outfit"))
+	if _user_arg("layers") != "":  # dev: --layers=meshy_f_body,meshy_f_common_legs,... [--weapon_layer=meshy_sword] draws these layers (sprite pilot)
+		for slot: String in ["chest", "legs", "feet", "hands", "head", "waist"]:
+			hero.equipment[slot] = ""
+		hero.dev_layers.assign(Array(_user_arg("layers").split(",")))
+		hero.dev_weapon = _user_arg("weapon_layer")
 		hero._refresh_look()
 	if _user_arg("cape") != "":  # dev: --cape=cloak:cloth wears a cloak (a cape shows)
 		hero.equipment["back"] = _user_arg("cape")
@@ -522,6 +536,11 @@ func _ready() -> void:
 	_prof("ready end")
 	if _user_arg("reveal") != "":  # dev: --reveal=R reveals a wide radius around the hero (for dungeon overview shots)
 		world.reveal(hero.cell, maxi(8, int(_user_arg("reveal"))))
+	if _user_arg("review") != "":  # dev: --review=<jobs.json> captures outfit GIF frames and front views (tools/review/make_review.py)
+		var rv: Node = (load("res://scripts/dev/outfit_review.gd") as GDScript).new()
+		rv.name = "OutfitReview"
+		add_child(rv)
+		rv.start(self, hero, _user_arg("review"))
 	if _user_arg("shot") != "":  # dev: --shot=C:/tmp/x.png[@seconds] saves the screen and quits
 		var spec := _user_arg("shot").split("@")
 		var wait := float(spec[1]) if spec.size() > 1 else 4.0
@@ -983,6 +1002,28 @@ func _start_cell() -> Vector2i:
 							rock += 1
 				if rock >= 45:
 					print("Idle Realm: starting at a mountain face at %s" % c)
+					return c
+	if want == "open":  # dev: --start=open an open meadow clearing (plain grass all round, trees further off) away from the towns (outfit review shots)
+		for r in range(200, 1800, 6):
+			for i in 64:
+				var c := Vector2i(roundi(cos(TAU * i / 64.0) * r), roundi(sin(TAU * i / 64.0) * r))
+				if generator.biome_at(c) != WorldGenerator.Biome.MEADOW or generator.town.edge_distance(c) > -40:
+					continue
+				var clear := true
+				for dy in range(-8, 9, 2):
+					for dx in range(-8, 9, 2):
+						var t := generator.tile_at(c + Vector2i(dx, dy))
+						if (t != WorldGenerator.Tile.GRASS and t != WorldGenerator.Tile.TALL_GRASS) or not generator.is_walkable(c + Vector2i(dx, dy)):
+							clear = false
+				if not clear:
+					continue
+				var trees := 0
+				for dy in range(-30, 31, 3):
+					for dx in range(-30, 31, 3):
+						if maxi(absi(dx), absi(dy)) >= 12 and generator.tile_at(c + Vector2i(dx, dy)) == WorldGenerator.Tile.TREE:
+							trees += 1
+				if trees >= 3:
+					print("Idle Realm: starting in an open clearing at %s" % c)
 					return c
 	var biome_name := _user_arg("start-biome").to_lower()
 	var biome := WorldGenerator.BIOME_KEYS.find(biome_name)

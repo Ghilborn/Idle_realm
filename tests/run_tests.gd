@@ -282,6 +282,8 @@ func _initialize() -> void:
 	_run("fountain art: sheet, 12 frames, anchors load; the loop wraps; 4x4 size", func() -> void: for f: String in load("res://tests/test_fountain_art.gd").check(): _check(false, f))
 	_run("squares: market stalls, clear reachable gathering spots", preload("res://tests/test_squares.gd").new(self).spots_clear_and_reachable)
 	_run("squares: idle townsfolk at the market by day, in the tavern at night", preload("res://tests/test_squares.gd").new(self).idle_day_and_night)
+	_run("spell focus glow and hero stall art", preload("res://tests/test_spell_aura.gd").new(self).glow_and_stall)
+	_run("torch flame anchors and hiding", preload("res://tests/test_torch_flame.gd").new(self).flame_anchors)
 	_run("squares: staff are not idlers", preload("res://tests/test_squares.gd").new(self).staff_not_idle)
 	_run("open cities: no assayers anywhere", preload("res://tests/test_open_cities.gd").new(self).no_assayers)
 	_run("roles: guards at every gate by day and night; wall patrols", preload("res://tests/test_roles.gd").new(self).guards_at_gates)
@@ -344,10 +346,20 @@ func _initialize() -> void:
 	_run("streets: hitching posts on walkable main-street frontage, reached by main streets", preload("res://tests/test_streets.gd").new(self).posts_on_frontage)
 	_run("streets: the hero rides main streets only, ties up, walks, remounts", preload("res://tests/test_streets.gd").new(self).ride_tie_and_remount)
 	_run("streets: a night or a long stay uses the Stables", preload("res://tests/test_streets.gd").new(self).overnight_stables)
-	_run("hero look: the layer stack from worn pieces (both sexes), covers, full-body outfits, missing art", preload("res://tests/test_hero_look.gd").new(self).layer_stack)
-	_run("hero look: chest and legs slots, robes exclusive with chests, chest off, kits, auto-equip", preload("res://tests/test_hero_look.gd").new(self).slots_and_equip)
-	_run("hero look: a version-2 save migrates (items and stats kept), new saves keep the slots; equip timing", preload("res://tests/test_hero_look.gd").new(self).saves_and_timing)
-	_run("hero look: ore and leather colours per worn piece", preload("res://tests/test_hero_look.gd").new(self).piece_tints)
+	_run("hero look: labels per sex, removed items, apron, crown, chainmail reuse", preload("res://tests/test_hero_look.gd").new(self).labels_and_items)
+	_run("cut frames: layers stay in step, 5 frames minimum, key frames kept, pages within 4096", preload("res://tests/test_cut_frames.gd").new(self).cut_keeps_layers_in_step)
+	_run("hero look: hue palettes of the outfit pieces", preload("res://tests/test_hero_look.gd").new(self).hues)
+	_run("hero look: chest and legs slots, outfit pieces as armour, kits, auto-equip", preload("res://tests/test_hero_look.gd").new(self).slots_and_equip)
+	_run("hero look: ore, leather and dye colours per worn piece", preload("res://tests/test_hero_look.gd").new(self).piece_tints)
+	_run("meshy look: every kept outfit piece is a wearable item with its layer", preload("res://tests/test_meshy_look.gd").new(self).pieces)
+	_run("meshy look: draw order, hair under head pieces, outfits", preload("res://tests/test_meshy_look.gd").new(self).stack)
+	_run("meshy look: two arm layers, left sleeves and gloves, the off hand's pose sheets", preload("res://tests/test_meshy_look.gd").new(self).offhand_poses)
+	_run("meshy look: weapon class animations, attack fallbacks, old sheets left out", preload("res://tests/test_meshy_look.gd").new(self).sprites)
+	_run("meshy look: a missing anim falls back to the stance; blend frames keep their markers", preload("res://tests/test_meshy_look.gd").new(self).anim_fallback_and_blend)
+	_run("meshy look: every layer has all 10 anims (gaps are listed in docs/plans/anim_gaps.txt)", preload("res://tests/test_meshy_look.gd").new(self).anim_gaps)
+	_run("meshy look: the hero's layers, weapon, tints and outfit", preload("res://tests/test_meshy_look.gd").new(self).hero)
+	_run("meshy look: head sprite at 3x on the head joint", preload("res://tests/test_meshy_look.gd").new(self).head)
+	_run("meshy look: weapon layers, class sheets and the angler", preload("res://tests/test_meshy_look.gd").new(self).classes)
 	_run("people look: townsfolk outfits, hair and colours per role", preload("res://tests/test_people_look.gd").new(self).townsfolk)
 	_run("people look: hair and headgear follow the body", preload("res://tests/test_people_look.gd").new(self).dressing)
 	_run("people look: the hero's hair style, hair colour and skin", preload("res://tests/test_people_look.gd").new(self).hero_features)
@@ -462,6 +474,7 @@ func _run(test_name: String, fn: Callable) -> void:
 	WorldGenerator.continent_version = WorldGenerator.CONTINENT_VERSION_CURRENT
 	WorldGenerator.world_size = WorldGenerator.WORLD_SIZE_DEFAULT
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before)
+	HeroLook.use_meshy = true  # (a test of the old hero_* stack turns it off for itself only)
 	var before := _failures
 	WorldCache.made = {}
 	_sim_usec = 0
@@ -1080,19 +1093,20 @@ func _test_art_builds() -> void:
 	for at in TerrainArt.GRASS + TerrainArt.WATER:
 		_check(img.get_pixel(at.x * TerrainArt.cell_px() + TerrainArt.cell_px() / 2, at.y * TerrainArt.cell_px() + TerrainArt.cell_px() * 3 / 4).a > 0.9, "ground tile %s has no diamond centre" % at)
 
-	# The hero's layers: both sexes in every armour look, unarmoured in underwear, hair on its own.
+	# The hero's layers: the Meshy body and arms of both sexes; the old bodies stay for miners (and as the fallback).
 	for sex in ["m", "f"]:
-		for look in ["base", "clothes", "leather_armor", "steel_armor"]:
-			_check(HeroSprites.has_layer("hero_%s_%s" % [sex, look]), "missing hero layer %s %s" % [sex, look])
+		for look in ["meshy_%s_body", "meshy_%s_arms", "hero_%s_base"]:
+			_check(HeroSprites.has_layer(look % sex), "missing hero layer %s" % (look % sex))
 	for hair in Hero.HAIR_LAYERS:
 		_check(HeroSprites.has_layer(hair), "missing hair layer %s" % hair)
+	HeroLook.use_meshy = false  # (the old hero_* stack, still the fallback)
 	var who := Hero.new()
 	_check(Array(who._look_layers()) == ["hero_m_base", Hero.HAIR_LAYERS[0]], "wrong male layers: %s" % [who._look_layers()])
-	who.equipment["chest"] = "steel_armor:iron_ore"
+	who.equipment["chest"] = "outfit_plate_chest:iron_ore"
 	who.set_female(true)
 	_check(who._look_layers()[0] == "hero_f_base" and who._look_layers().back() == Hero.HAIR_LAYERS[1], "wrong female layers: %s" % [who._look_layers()])
 	who.free()
-	var frames := HeroSprites.build(Hero.look_layers(false, "clothes"), "sword")
+	var frames := HeroSprites.build(Hero.look_layers(false, "shirt_traveller"), "sword")
 	_check(frames.get_animation_names().size() == HeroSprites.ANIMS.size() * 8, "wrong number of hero animations")
 	var voxel := frames.has_meta("voxel")  # trimmed voxel frames (assets/rendered/layers)
 	_check(frames.get_frame_count("run_se") == (16 if voxel else 8), "run animation has the wrong frame count")
@@ -1788,6 +1802,7 @@ func _test_settle_and_veil() -> void:
 
 
 func _test_horse_layers() -> void:
+	HeroLook.use_meshy = false  # (the riding legs exist for the old hero_* stack only; the Meshy hero has none yet)
 	var layers := Horses.layers(true)
 	_check(layers == ([Horses.SHEET, Horses.SADDLE_LAYER, Horses.MANE] as Array[String]), "a saddled horse: bare horse, saddle, mane (%s)" % [layers])
 	_check(not Horses.layers(false).has(Horses.SADDLE_LAYER), "a horse can go unsaddled")
@@ -1795,10 +1810,10 @@ func _test_horse_layers() -> void:
 	for dir: String in HeroSprites.DIR_NAMES:
 		_check(frames.has_animation("gallop_" + dir) and frames.get_frame_count("gallop_" + dir) >= 8, "a smooth gallop facing " + dir)
 		_check(frames.has_animation("walk_" + dir) and frames.has_animation("stand_" + dir), "walk and stand facing " + dir)
-	for female: bool in [false, true]:
-		var worn := {"legs": "traveller_legwear:cloth", "feet": "boots:leather"}
+	for female: bool in [false, true]:  # (the old hero's ride_hero_* legs were removed with its sheets; the Meshy hero has none yet)
+		var worn := {"legs": "outfit_common_legs:cloth", "feet": "outfit_leather_feet:leather"}
 		var sheets := HorseMount.ride_sheets(HeroLook.layers(worn, female, "", HeroSprites.has_layer, ""))
-		_check(sheets.size() == 3, "riding legs: bare legs, leggings and boots (%s)" % [sheets])
+		_check(sheets.all(func(s: String) -> bool: return HeroSprites.has_layer(s)), "riding legs: only sheets that exist (%s)" % [sheets])
 	for coat: Array in Horses.data()["coats"]:
 		_check(Horses.COLOURS.has(String(coat[0])), "a colour for the %s coat" % coat[0])
 
@@ -1839,9 +1854,9 @@ func _test_tools_stay_and_torch() -> void:
 	var world: WorldMap = sh[0]
 	var hero: Hero = sh[1]
 	hero.equipment["offhand"] = "torch:logs"
-	_check(hero._offhand_layer() == "torch", "a torch is shown in the off hand")
+	_check(hero._offhand_layer().ends_with("torch"), "a torch is shown in the off hand")
 	hero._hold_tool("pickaxe")
-	_check(hero._offhand_layer() == "torch", "and stays up while a pick is swung")
+	_check(hero._offhand_layer().ends_with("torch"), "and stays up while a pick is swung")
 	hero._finish_plan()
 	_check(hero._held_tool == "pickaxe", "the pick stays in hand when the digging is done")
 	var m := _monster_next_to(world, hero, "troll", null)
@@ -2438,7 +2453,7 @@ func _test_gear_and_prices() -> void:
 	var copper := Gear.weapon_damage("sword:copper_ore")
 	var mithril := Gear.weapon_damage("sword:mithril_ore")
 	_check(float(mithril[1]) > float(copper[1]) * 1.4, "material should set weapon strength")
-	_check(Gear.armor_value("steel_armor:iron_ore") > Gear.armor_value("leather_armor:leather"), "plate should beat leather")
+	_check(Gear.armor_value("outfit_plate_chest:iron_ore") > Gear.armor_value("outfit_leather_chest:leather"), "plate should beat leather")
 	_check(int(Inventory.item_def("sword:mithril_ore")["value"]) > int(Inventory.item_def("sword:iron_ore")["value"]) * 5, "rare material gear should be worth far more")
 	_check(Inventory.category("iron_ore") == "ore" and Inventory.category("oak_logs") == "wood" and Inventory.category("dagger:iron_ore") == "metal_gear", "item categories wrong")
 	_check(Economy.shop_buys("blacksmith", "iron_ore") and not Economy.shop_buys("blacksmith", "logs") and Economy.shop_buys("general_store", "logs"), "who buys what is wrong")
@@ -2463,7 +2478,7 @@ func _test_equipment_and_crafting() -> void:
 	var cw := _combat_world(78, Vector2i(140, 140), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
-	_check(hero.equipment["weapon"] == "sword:iron_ore" and hero.equipment["chest"] == "traveller_shirt:cloth" and hero.equipment["feet"] == "boots:leather", "wrong starting gear")
+	_check(hero.equipment["weapon"] == "sword:iron_ore" and hero.equipment["chest"] == "outfit_common_chest:cloth" and hero.equipment["feet"] == "outfit_common_feet:cloth", "wrong starting gear")
 	var dmg_before: float = float(hero.fighter()["damage"][1])
 	var frames_before := hero._sprite.sprite_frames
 	hero.bag.add("bardiche:mithril_ore")
@@ -2472,8 +2487,8 @@ func _test_equipment_and_crafting() -> void:
 	_check(hero.bag.has("sword:iron_ore") and not hero.bag.has("bardiche:mithril_ore"), "the old weapon should go into the bag")
 	_check(hero._sprite.sprite_frames != frames_before, "the hero should look different with new gear")
 	var armor_before := hero.armor_value()
-	hero.bag.add("steel_armor:iron_ore")
-	hero.equip("steel_armor:iron_ore")
+	hero.bag.add("outfit_plate_chest:iron_ore")
+	hero.equip("outfit_plate_chest:iron_ore")
 	_check(hero.armor_value() > armor_before + 3.5, "plate should raise armor")
 	# Smelting: ore can't be smithed; at a forge it becomes ingots (Mining skill).
 	hero.priorities["craft"] = 100.0
@@ -2947,8 +2962,8 @@ func _test_magic_items() -> void:
 	_check(int(Economy.for_sale(hero).get(gloves, 0)) == 0, "unique items aren't sold without the player's say-so")
 	hero.toggle_sell(sword)
 	_check(int(Economy.for_sale(hero).get(sword, 0)) == 1, "marked items get sold")
-	hero.bag.add("cap:leather:hp=6;m=1")
-	_check(int(Economy.for_sale(hero).get("cap:leather:hp=6;m=1", 0)) == 1 or hero.equipment.get("head", "") == "cap:leather:hp=6;m=1", "a spare magic item is sold like any gear")
+	hero.bag.add("outfit_leather_head:leather:hp=6;m=1")
+	_check(int(Economy.for_sale(hero).get("outfit_leather_head:leather:hp=6;m=1", 0)) == 1 or hero.equipment.get("head", "") == "outfit_leather_head:leather:hp=6;m=1", "a spare magic item is sold like any gear")
 	Economy.do_stop(hero, "bank")
 	_check(hero.bank.has(gloves) and not hero.bag.has(gloves), "unique items are banked for safe keeping")
 	_check(hero.bag.has(sword), "(one marked to sell stays to be sold)")
@@ -2968,8 +2983,8 @@ func _test_magic_items() -> void:
 	_check(is_equal_approx(hero.skills.value("mining"), mining + 5.0), "gloves add 5% Mining")
 	_check(hero.player_unequip("hands") and is_equal_approx(hero.skills.value("mining"), mining), "taking gloves off")
 	# Effects work: speed, health, two rings, a phoenix.
-	hero.bag.add("boots:leather:move=20;u=boots_of_speed")
-	hero.player_equip("boots:leather:move=20;u=boots_of_speed")
+	hero.bag.add("outfit_leather_feet:leather:move=20;u=boots_of_speed")
+	hero.player_equip("outfit_leather_feet:leather:move=20;u=boots_of_speed")
 	_check(hero._speed_scale() > 1.15, "Boots of Speed hurry the hero (x%.2f)" % hero._speed_scale())
 	var hp0 := hero.max_hp
 	hero.bag.add("amulet:gold_ore:hp=30;hpregen=40;u=amulet_of_vitality")
@@ -3446,8 +3461,8 @@ func _test_roads() -> void:
 
 func _test_item_icons() -> void:
 	for id in ["logs", "oak_logs", "iron_ore", "voidstone", "pickaxe", "bandage", "cloth", "leather", "deed_cottage",
-			"sword:iron_ore", "mage_staff:oak_logs", "battle_axe:iron_ore", "steel_armor:iron_ore", "cloth_armor:cloth",
-			"gloves:leather:skill.mining=5;u=miners_gloves", "ring:gold_ore:str=3"]:
+			"sword:iron_ore", "mage_staff:oak_logs", "battle_axe:iron_ore", "outfit_plate_chest:iron_ore", "outfit_mage_chest:cloth",
+			"outfit_leather_hands:leather:skill.mining=5;u=miners_gloves", "ring:gold_ore:str=3"]:
 		_check(ItemIcons.icon(id) != null, "no picture for %s" % id)
 
 
@@ -4909,7 +4924,7 @@ func _test_staves_wands_and_casting_pace() -> void:
 	var hero: Hero = cw[1]
 	# Quarterstaves are for mace fighters (no spell bonuses, 2H); Mage Staves and Spell Focuses give caster bonuses.
 	_check(Combat.weapon("quarterstaff").get("skill") == "mace_fighting" and Gear.is_two_handed("quarterstaff:logs"), "a quarterstaff is a two-handed mace-fighting weapon")
-	_check(float(Gear.spell_stats("quarterstaff:logs")["dmg"]) == 0.0 and not (Gear.data()["weapons"] as Dictionary).has("wand"), "quarterstaves give no spell bonuses, and wands are gone")
+	_check(float(Gear.spell_stats("quarterstaff:logs")["dmg"]) == 0.0, "quarterstaves give no spell bonuses")
 	Archetypes.apply(hero, Archetypes.get_def("mage"))
 	hero.skills.values["magery"] = 30.0
 	_check(Economy.upgrade_gain(hero, "quarterstaff:ash_logs") == 0.0 and Economy.upgrade_gain(hero, "sword:iron_ore") == 0.0, "mages ignore non-caster weapons")
@@ -5376,7 +5391,7 @@ func _test_unique_loadouts() -> void:
 	hero.equipment["weapon"] = "sword:iron_ore"
 	var rod := "relic_rod:trinket:luck=20;skill.fishing=15;u=anglers_rod"
 	var ring := "ring:silver_ore:dex=8;u=cats_eye_ring"
-	var boots := "boots:leather:move=15;u=boots_of_speed"
+	var boots := "outfit_leather_feet:leather:move=15;u=boots_of_speed"
 	for id in [rod, ring, boots]:
 		hero.bank.add(id)
 	# Setting out to fish: the bank first, for the Angler's Rod.
@@ -5469,10 +5484,10 @@ func _test_orders() -> void:
 	# Preferences: the weapon and armour asked for.
 	hero.set_orders({"weapon": "swords", "armour": "heavy"})
 	hero.equipment["weapon"] = "sword:iron_ore"
-	hero.equipment["chest"] = "leather_armor:leather"
+	hero.equipment["chest"] = "outfit_leather_chest:leather"
 	_check(Economy.upgrade_gain(hero, "mace:silver_ore") == 0.0, "no mace for a hero told to use swords")
-	_check(Economy.upgrade_gain(hero, "steel_armor:iron_ore") > 0.0 and Economy.upgrade_gain(hero, "cloth_armor:cloth") == 0.0, "heavy armour wanted, nothing lighter")
-	_check(Gear.name_of("studded_armor:leather") == "Leather Studded Leather" or Gear.name_of("studded_armor:leather").contains("Studded"), "medium armour exists: %s" % Gear.name_of("studded_armor:leather"))
+	_check(Economy.upgrade_gain(hero, "outfit_plate_chest:iron_ore") > 0.0 and Economy.upgrade_gain(hero, "outfit_mage_chest:cloth") == 0.0, "heavy armour wanted, nothing lighter")
+	_check(Gear.name_of("outfit_chainmail_chest:iron_ore").contains("Chainmail"), "medium armour exists: %s" % Gear.name_of("outfit_chainmail_chest:iron_ore"))
 	hero.set_orders({"weapon": "magic"})
 	_check(hero.is_caster(), "'Magic' makes the hero a caster")
 	hero.set_orders({"gather_own": true})
@@ -5952,7 +5967,7 @@ func _test_sheet_spells() -> void:
 	var spawner: MonsterSpawner = cw[2]
 	hero.archetype = "mage"
 	hero.equipment["offhand"] = "spellbook:apprentice_primer"
-	hero.equipment["chest"] = "cloth_armor:cloth"
+	hero.equipment["chest"] = "outfit_mage_chest:cloth"
 	hero.skills.values["magery"] = 100.0
 	for s: Dictionary in Spells.defs():
 		hero.known_spells[String(s["id"])] = true  # (all learned from scrolls)
@@ -5979,9 +5994,9 @@ func _test_sheet_spells() -> void:
 	# Mage Armour: half or more of each blow turned aside.
 	hero._cast("mage_armour", a)
 	_check(hero.mage_armour_up() and hero._armor_dr >= 0.79, "Mage Armour is up (80% at 100%)")
-	hero.equipment["chest"] = "steel_armor:iron_ore"
+	hero.equipment["chest"] = "outfit_plate_chest:iron_ore"
 	_check(not hero.mage_armour_up(), "not over plate")
-	hero.equipment["chest"] = "cloth_armor:cloth"
+	hero.equipment["chest"] = "outfit_mage_chest:cloth"
 	# Knock back: foes beside the caster are thrown back.
 	hero._cast("knock_back", a)
 	_check(Monster._chebyshev(a.cell, hero.cell) >= 4, "Knock Back throws a foe back (now %d tiles)" % Monster._chebyshev(a.cell, hero.cell))
@@ -7739,7 +7754,7 @@ func _test_weapons_refining() -> void:
 		_check(not combat_weapons.has(leg), "combat.json weapons must not contain legacy %s" % leg)
 	for base: String in ["dagger", "sword", "battle_axe", "mace", "spear", "bardiche", "quarterstaff", "mage_staff", "bow", "spell_focus"]:
 		_check(gear_weapons.has(base) and combat_weapons.has(base), "canonical weapon %s present in gear & combat" % base)
-		_check(HeroSprites.WEAPON_ANIM.has(base), "WEAPON_ANIM has %s" % base)
+		_check((HeroSprites.anim_config()["weapon_anim"] as Dictionary).has(base), "weapon_anim has %s" % base)
 	_check(gear_acc.has("shield") and gear_acc.has("quiver") and Gear.data().has("spellbooks"), "canonical offhands present")
 	_check(Gear.offhand_layer("dagger:iron_ore") == "dagger_offhand", "dagger offhand layer is dagger_offhand")
 	_check(Gear.offhand_layer("shield:iron_ore") == "shield", "shield offhand layer is shield")

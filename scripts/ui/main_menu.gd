@@ -335,20 +335,43 @@ func _fill_features(preview: Control) -> void:
 	style_grid.add_theme_constant_override("h_separation", 8)
 	style_grid.add_theme_constant_override("v_separation", 8)
 	var group := ButtonGroup.new()
-	var styles := PeopleLook.styles(_female)
-	var chosen := PeopleLook.hair_layer(_female, String(_features.get("hair_style", "")))
+	var styles := HeroLook.styles(_female)
+	var chosen := HeroLook.style_layer(_female, String(_features.get("hair_style", "")))
 	for s: Dictionary in styles:
 		var id := String(s["id"])
-		if not HeroSprites.has_layer(PeopleLook.hair_layer(_female, id)):
+		if not HeroSprites.has_layer(HeroLook.style_layer(_female, id)):
 			continue
 		var b := _button(String(s["name"]), func() -> void:
 			_features["hair_style"] = id
 			preview.queue_redraw(), 22, 70)
 		b.toggle_mode = true
 		b.button_group = group
-		b.button_pressed = PeopleLook.hair_layer(_female, id) == chosen
+		b.button_pressed = HeroLook.style_layer(_female, id) == chosen
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		style_grid.add_child(b)
+	var offered := HeroLook.outfits(_female) if HeroLook.is_meshy(_female) else []
+	if not offered.is_empty():  # the outfit worn from the start (Meshy hero; gear.json outfit_pieces)
+		var outfit_grid := GridContainer.new()
+		outfit_grid.columns = 3
+		outfit_grid.add_theme_constant_override("h_separation", 8)
+		outfit_grid.add_theme_constant_override("v_separation", 8)
+		var ogroup := ButtonGroup.new()
+		var current := String(_features.get("outfit", ""))
+		if not offered.any(func(o: Dictionary) -> bool: return String(o["id"]) == current):
+			current = String((offered[0] as Dictionary)["id"])
+			_features["outfit"] = current
+		for o: Dictionary in offered:
+			var oid := String(o["id"])
+			var ob := _button(String(o["name"]), func() -> void:
+				_features["outfit"] = oid
+				preview.queue_redraw(), 22, 64)
+			ob.toggle_mode = true
+			ob.button_group = ogroup
+			ob.button_pressed = oid == current
+			ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			outfit_grid.add_child(ob)
+		_features_box.add_child(_label("Outfit", 26))
+		_features_box.add_child(outfit_grid)
 	_features_box.add_child(_label("Hair", 26))
 	_features_box.add_child(style_grid)
 	_features_box.add_child(_swatches("hair_color", PeopleLook.data()["hair_colors"], preview))
@@ -394,7 +417,10 @@ func _tint_preview(preview: Control) -> void:
 ## The chosen build in the class's starting clothes, facing the viewer.
 func _draw_preview(c: Control) -> void:
 	var def := Archetypes.resolve({"archetype": _class_id, "skills": _custom})
-	var frames := HeroSprites.build_cached(HeroLook.layers(Archetypes.look_equipment(def), _female, "", HeroSprites.has_layer, String(_features.get("hair_style", ""))), "", HeroSprites.WALK_ONLY_COLUMNS)
+	var eq := Archetypes.look_equipment(def)
+	if HeroLook.is_meshy(_female) and String(_features.get("outfit", "")) != "":
+		eq = HeroLook.dress(eq, String(_features["outfit"]), _female)
+	var frames := HeroSprites.build_cached(HeroLook.layers(eq, _female, "", HeroSprites.has_layer, String(_features.get("hair_style", ""))), "", HeroSprites.WALK_ONLY_COLUMNS)
 	if not frames.has_animation("stance_s"):
 		return
 	var at := frames.get_frame_texture("stance_s", 0) as AtlasTexture

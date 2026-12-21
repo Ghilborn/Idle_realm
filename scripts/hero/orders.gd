@@ -19,7 +19,7 @@ const BUDGET := ["home", "decor", "horse", "mule", "drinking"]
 const WEAPONS := ["", "swords", "maces", "bows", "magic"]
 const ARMOURS := ["", "plain", "light", "medium", "heavy"]
 const WEAPON_SKILL := {"swords": "swordsmanship", "maces": "mace_fighting", "bows": "archery", "magic": "magery"}
-const ARMOUR_BASE := {"plain": "cloth_armor", "light": "leather_armor", "medium": "studded_armor", "heavy": "steel_armor"}
+const ARMOUR_BASE := {"plain": "outfit_mage_chest", "light": "outfit_leather_chest", "medium": "outfit_chainmail_chest", "heavy": "outfit_plate_chest"}
 ## What a career asks of the activity engine (Life interests).
 const CAREER_INTERESTS := {
 	"blacksmithing": ["craft", "smithing", "gather", "mining"],

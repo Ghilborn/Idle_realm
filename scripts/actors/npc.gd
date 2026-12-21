@@ -182,7 +182,7 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 		_take_rest()
 	if miner:
 		_sprite.visible = false  # (until the miner's own sheets are ready)
-		_become_miner(posmod(rng_seed, 2) == 1 if not look.has("outfit") else String(look["outfit"]).ends_with("_f"), rng_seed)
+		_become_miner(posmod(rng_seed, 2) == 1 if not look.has("outfit") else bool(look["female"]), rng_seed)
 		_mine_a_while()
 
 

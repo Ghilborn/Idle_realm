@@ -1,0 +1,11 @@
+{
+  "name": "gh1 settings",
+  "notebook": "Multi_Trellis_glb_generator.ipynb",
+  "cell": "# 5. generate",
+  "SEED": 1,
+  "TEXTURE": 2048,
+  "SIMPLIFY": 0.70,
+  "MODE": "stochastic",
+  "STEPS": 20,
+  "ORDER": ["front", "side", "back"]
+}

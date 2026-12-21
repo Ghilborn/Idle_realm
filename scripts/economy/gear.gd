@@ -23,6 +23,10 @@ const LEGACY_BASES := {
 }
 
 static var _data: Dictionary = {}
+static var _hues: Dictionary = {}
+## Whose labels a name shows: gear.json gives most outfit pieces a female name ("name") and a male one
+## ("name_m"). The Hero sets this when its build changes (there is one hero on screen).
+static var view_female := false
 
 
 static func migrate_id(id: String) -> String:
@@ -105,6 +109,9 @@ static func parse(id: String) -> Dictionary:
 	elif (d.get("accessories", {}) as Dictionary).has(base):
 		def = d["accessories"][base]
 		slot = String(def.get("slot", ""))
+	elif (d.get("outfit_pieces", {}) as Dictionary).has(base):  # cosmetic Meshy outfit pieces (HeroLook)
+		def = d["outfit_pieces"][base]
+		slot = String(def.get("slot", ""))
 	elif base == "spellbook" and (d.get("spellbooks", {}) as Dictionary).has(material):
 		def = (d["spellbooks"][material] as Dictionary).duplicate()
 		def["slot"] = "offhand"
@@ -121,24 +128,70 @@ static func parse(id: String) -> Dictionary:
 
 static func base_def(base: String) -> Dictionary:
 	var d := data()
-	return (d["weapons"] as Dictionary).get(base, (d["armors"] as Dictionary).get(base, (d.get("accessories", {}) as Dictionary).get(base, {})))
+	for section: String in ["weapons", "armors", "accessories", "outfit_pieces"]:
+		if (d.get(section, {}) as Dictionary).has(base):
+			return d[section][base]
+	return {}
+
+
+## data/hue_palettes.json: the colour palettes a piece can take (gear.json "hues") and which sheet colour
+## zone each slot tints (Hero.gear_tints).
+static func hue_data() -> Dictionary:
+	if _hues.is_empty():
+		_hues = GameData.load_json("res://data/hue_palettes.json")
+	return _hues
+
+
+## The materials a piece (base id) can be made of for its colour: "ore" = every coloured metal, "none" or no
+## "hues" = no choice ([]), else the named palette in hue_palettes.json.
+static func hue_materials(base: String) -> Array:
+	var hues := String(base_def(base).get("hues", ""))
+	if hues == "" or hues == "none":
+		return []
+	var out: Array = []
+	if hues == "ore":
+		var mats: Dictionary = data()["materials"]
+		for m: String in mats:
+			var md: Variant = mats[m]
+			if md is Dictionary and md.get("family", "") == "metal" and md.has("color"):
+				out.append(m)
+		return out
+	return ((hue_data().get("palettes", {}) as Dictionary).get(hues, []) as Array).duplicate()
+
+
+## The material a cosmetic outfit piece starts in: iron for "ore" pieces, leather for "leather" ones, else cloth
+## (no tint of its own).
+static func default_material(base: String) -> String:
+	match String(base_def(base).get("hues", "")):
+		"ore":
+			return "iron_ore"
+		"leather":
+			return "leather"
+	return "cloth"
 
 
 static func material_def(material: String) -> Dictionary:
 	return (data()["materials"] as Dictionary).get(material, {})
 
 
+static func label_of(def: Dictionary, female: bool = view_female) -> String:
+	if not female and def.has("name_m"):
+		return String(def["name_m"])
+	return String(def.get("name", ""))
+
+
 static func name_of(id: String) -> String:
 	var g := parse(id)
 	if g.is_empty():
 		return id
-	var plain := "%s %s" % [g["mat"]["name"], g["def"]["name"]]
+	var label := label_of(g["def"])
+	var plain := "%s %s" % [g["mat"]["name"], label]
 	if bool(g["def"].get("named", false)):
-		plain = String(g["def"]["name"])  # a named weapon (Glacial Staff...)
+		plain = label  # a named weapon (Glacial Staff...)
 	elif g["slot"] == "trinket" or (g["slot"] == "offhand" and not bool(g["def"].get("shield", false))):
-		plain = String(g["def"]["name"])  # spellbooks, torches and trinkets go by their own names
-	elif g["slot"] != "weapon" and not (data()["armors"] as Dictionary).has(String(g["base"])) and g["def"].get("family", "") in ["cloth", "leather"]:
-		plain = String(g["def"]["name"])  # "Gloves", not "Leather Gloves of..."; keeps names short
+		plain = label  # spellbooks, torches and trinkets go by their own names
+	elif g["slot"] != "weapon" and g["def"].get("family", "") in ["cloth", "leather"]:
+		plain = label  # "Gloves", not "Leather Gloves of..."; keeps names short
 	if quality_name(id) != "":
 		plain = quality_name(id) + " " + plain
 	return MagicItems.title(plain, props(id)) if is_magic(id) else plain
@@ -353,6 +406,42 @@ static func covers_of(id: String) -> Array[String]:
 	var list: Array = n["covers"] if n.has("covers") else g["def"].get("covers", [])
 	for c in list:
 		out.append(String(c))
+	return out
+
+
+## The Meshy piece stem that draws this worn piece on the given build (layer meshy_<f|m>_<stem>, e.g.
+## "common_chest"; HeroLook), or "": gear.json "meshy", or "meshy_f" / "meshy_m" for one build. On a weapon
+## or tool the stem of its layer meshy_[<f|m>_]<stem> (HeroLook.weapon_layer).
+static func meshy_of(id: String, female: bool) -> String:
+	var def := def_of(id)
+	var own := "meshy_f" if female else "meshy_m"
+	return String(def.get(own, def.get("meshy", "")))
+
+
+## The definition of a gear id or a bare tool id ({} for neither).
+static func def_of(id: String) -> Dictionary:
+	var g := parse(id)
+	return {} if g.is_empty() else g["def"]
+
+
+## The weapon class a weapon or tool is held as ("1h", "pole", "bow", "shield", "book"; gear.json "class",
+## handover 6.1); "" for no item. The hero's sheets may have a class's own animation <anim>_<class>.
+static func weapon_class(id: String) -> String:
+	if id == "":
+		return ""
+	return String(def_of(id).get("class", "1h"))
+
+
+## The cosmetic outfit piece ids (gear.json outfit_pieces) of one outfit that have art for the build:
+## {slot: "outfit_<outfit>_<slot>:cloth"}.
+static func outfit_items(outfit: String, female: bool) -> Dictionary:
+	var out := {}
+	var sx := "f" if female else "m"
+	var all: Dictionary = data().get("outfit_pieces", {})
+	for base: String in all:
+		var def: Dictionary = all[base]
+		if String(def.get("outfit", "")) == outfit and String(def.get("sexes", "fm")).contains(sx):
+			out[String(def["slot"])] = base + ":" + default_material(base)
 	return out
 
 

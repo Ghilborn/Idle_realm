@@ -55,6 +55,10 @@ var _rock_check := 0.0
 ## Sprite layer of a tool shown in hand while gathering ("pickaxe", "hatchet"); "" =
 ## the equipped weapon.
 var _held_tool := ""
+## Dev (sprite pilot, docs/plans/sprite_production.md): a fixed layer stack and weapon layer instead of the worn
+## gear's (main.gd --layers= / --weapon_layer=).
+var dev_layers: Array[String] = []
+var dev_weapon := ""
 ## What was made, sold, banked... since the last town stop began (or over the time
 ## away); see Ledger.
 var ledger: Dictionary = {}
@@ -184,6 +188,7 @@ var _dot_source: Monster = null
 
 
 func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed: int, forced: Personality = null) -> void:
+	world_map.hero = self
 	bag.changed.connect(_on_bag_changed)
 	quests.changed.connect(_stats_updated)
 	_rng.seed = rng_seed
@@ -194,6 +199,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	hero_name = String(names[_rng.randi_range(0, names.size() - 1)])
 
 	_base_move_speed = GameData.num(cfg, "move_speed_tiles", move_speed_tiles)
+	town_walk_speed = GameData.num(cfg, "town_walk_speed", town_walk_speed)
 	rest_time_min = GameData.num(cfg, "rest_time_min", rest_time_min)
 	rest_time_max = GameData.num(cfg, "rest_time_max", rest_time_max)
 	wander_min_distance = int(cfg.get("wander_min_distance", wander_min_distance))
@@ -222,10 +228,11 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 		equipment = (saved_look.get("equipment", equipment) as Dictionary).duplicate()
 		archetype = String(saved_look.get("archetype", ""))
 		female = bool(saved_look.get("female", false))
+		Gear.view_female = female
 		set_features(saved_look)
 		saved_look = {}
 	var body := _look_layers()  # (set_female swaps them for the female ones)
-	var weapon_id := Gear.layer(String(equipment.get("weapon", "")))
+	var weapon_id := _weapon_layer()
 	var hc: Dictionary = Combat.data().get("hero", {})
 	_apply_bonuses()  # health and carrying come from Strength
 	hp = max_hp
@@ -1535,7 +1542,14 @@ func _animate() -> void:
 	if _abed:
 		_lie()
 		return
+	if _sprite != null and String(_sprite.animation).begins_with("lead_") and _sprite.is_playing():
+		return  # (a lead-in or lead-out clip is on: it ends in a frame or two, then the wanted clip takes over)
+	var before := String(_sprite.animation) if _sprite != null else ""
 	super._animate()
+	if _sprite != null and _sprite.sprite_frames != null:  # stance <-> an action starts with a short blend, not a jump into the crouch (data/hero_anim.json)
+		var lead := HeroSprites.lead_between(_sprite.sprite_frames, before, String(_sprite.animation))
+		if lead != "":
+			_sprite.play(lead)
 
 
 func _get_up() -> void:
@@ -2023,7 +2037,16 @@ func _offhand_layer() -> String:
 	var off := String(equipment.get("offhand", ""))
 	if _held_tool != "" and not (Gear.is_torch(off) and not _held_tool in ["fishing_rod", "none"]):
 		return ""  # (a torch stays up while a pick or axe is swung)
-	return Gear.offhand_layer(off) if off != "" else ""
+	if off == "":
+		return ""
+	if HeroLook.is_meshy(female):
+		return HeroLook.offhand_layer(female, off)  # (an old sheet is another scale: left out)
+	return Gear.offhand_layer(off)
+
+
+## The weapon class the Meshy sheets are drawn in (bow, shield, pole, book: HeroLook.effective_class).
+func _look_class() -> String:
+	return HeroLook.effective_class(_weapon_layer(), _offhand_layer()) if HeroLook.is_meshy(female) else ""
 
 
 ## Rebuilds the sprite to show the equipped armour, weapon, and off-hand.
@@ -2031,7 +2054,27 @@ func _refresh_look() -> void:
 	_look_serial += 1
 	if _sprite == null:
 		return
-	HeroSprites.build_outfit(_look_layers(), _held_tool if _held_tool != "" else Gear.layer(String(equipment.get("weapon", ""))), _wear_look.bind(_look_serial), _offhand_layer())
+	if not dev_layers.is_empty():
+		HeroSprites.build_outfit(dev_layers, dev_weapon, _wear_look.bind(_look_serial), "")
+		return
+	HeroSprites.build_outfit(_look_layers(), _weapon_layer(), _wear_look.bind(_look_serial), _offhand_layer())
+
+
+## The layer drawn in the weapon hand: a held tool or the equipped weapon (on the Meshy hero its meshy_* layer;
+## an old sheet there is left out by HeroSprites, being drawn at another scale).
+func _weapon_layer() -> String:
+	var old := _held_tool if _held_tool != "" else Gear.layer(String(equipment.get("weapon", "")))
+	if HeroLook.is_meshy(female):
+		var m := HeroLook.weapon_layer(female, String(equipment.get("weapon", "")), _held_tool)
+		if m != "":
+			return m
+	return old
+
+
+## Puts on the cosmetic pieces of an outfit (data/looks.json hero outfits; character creation), see HeroLook.dress.
+func wear_outfit(outfit: String) -> void:
+	equipment = HeroLook.dress(equipment, outfit, female)
+	_refresh_look()
 
 
 ## The frames of a look are ready (the old look stays on until then; a newer change wins).
@@ -2049,7 +2092,7 @@ func _wear_look(frames: SpriteFrames, serial: int) -> void:
 
 ## The sprite layers of what is worn (HeroLook), leaving out pieces that have no art yet.
 func _look_layers() -> Array[String]:
-	return HeroLook.layers(equipment, female, _cape_layer(), HeroSprites.has_layer, hair_style)
+	return HeroLook.layers(equipment, female, _cape_layer(), HeroSprites.has_layer, hair_style, _look_class())
 
 
 ## Each worn piece and a metal weapon show the colour of their own ore or leather (gear.json
@@ -2061,15 +2104,24 @@ func _apply_ore_tint() -> void:
 
 func gear_tints() -> Dictionary:
 	var out := {}
-	for slot in HeroSprites.TINT_SLOTS:
-		if slot == "weapon" and _held_tool != "":
-			continue
-		var worn := String(equipment.get("chest" if slot == "armor" else slot, ""))  # (the "armor" tint zone is the chest slot's armour or robe, not a shirt)
-		if slot == "armor" and not (Gear.data()["armors"] as Dictionary).has(String(Gear.parse(worn).get("base", ""))):
-			continue
-		var c := ore_colors(worn)
-		if c[0].a > 0.0:
-			out[slot] = c
+	if HeroLook.is_meshy(female):
+		# Meshy sheets mark three colour zones by alpha, shared by several pieces (data/hue_palettes.json
+		# tint_zones): the first worn piece of a zone's slots that has a colour (ore, leather, dye) sets it.
+		var zones: Dictionary = Gear.hue_data().get("tint_zones", {})
+		for zone: String in zones:
+			for slot: String in zones[zone]:
+				var mc := ore_colors(String(equipment.get(slot, "")))
+				if mc[0].a > 0.0:
+					out[zone] = mc
+					break
+	else:
+		for slot in HeroSprites.TINT_SLOTS:
+			if slot == "weapon" and _held_tool != "":
+				continue
+			var worn := String(equipment.get("chest" if slot == "armor" else slot, ""))  # (the "armor" tint zone is the chest slot's armour or robe, not a shirt)
+			var c := ore_colors(worn)
+			if c[0].a > 0.0:
+				out[slot] = c
 	for look: Array in [["skin", skin_color], ["hair", hair_color]]:
 		if String(look[1]) != "":
 			out[look[0]] = [Color(String(look[1]))]
@@ -2083,7 +2135,7 @@ static func ore_colors(id: String) -> Array[Color]:
 	if g.is_empty():
 		return none
 	var md := Gear.material_def(String(g.get("material", "")))
-	if not String(md.get("family", "")) in ["metal", "leather"] or not md.has("color"):
+	if not String(md.get("family", "")) in ["metal", "leather", "cloth"] or not md.has("color"):
 		return none
 	return [Color(String(md["color"])), Color(String(md["color2"])) if md.has("color2") else Color(0, 0, 0, 0)]
 
@@ -4388,6 +4440,12 @@ func make_lights() -> void:
 	(_glow_orb as WispOrb).tint = Color(String(gd["orb"]))
 	(_glow_orb as WispOrb).side = 1.0
 	visual.add_child(_glow_orb)
+	var aura := SpellAura.new()
+	aura.setup(self)
+	visual.add_child(aura)
+	var flame := TorchFlameFx.new()
+	flame.setup(self)
+	visual.add_child(flame)
 	_update_lights()
 
 
@@ -4751,9 +4809,24 @@ const CASTER_FIGHT_SPEED := 0.6
 const DEV_SPEED := 4.0  # developer mode walks at 400 %
 
 
+## Inside the home city's walls, on foot and not fighting, the hero walks (the Meshy sheets' walk) at this share
+## of the running speed (data/hero.json town_walk_speed).
+var town_walk_speed := 1.0
+
+
+func _town_walk() -> bool:
+	if is_mounted() or dev_mode or _sprite == null or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation("walk_s"):
+		return false
+	if int(plan.get("act", -1)) == Brain.Act.FIGHT or _world == null or _world.generator == null or _world.generator.town == null:
+		return false
+	return _world.generator.town.inside_walls(cell)
+
+
 func _speed_scale() -> float:
 	if dev_mode:
 		return DEV_SPEED
+	if _town_walk():
+		return town_walk_speed * (1.0 + mod("move") / 100.0)
 	var worn := 1.0 + mod("move") / 100.0
 	if int(plan.get("act", -1)) == Brain.Act.FIGHT and (is_caster() or _weapon_range() > 1):
 		return CASTER_FIGHT_SPEED * worn * stamina_speed()  # casters and archers in a fight: kiting buys time, not escape
@@ -4765,6 +4838,8 @@ func _speed_scale() -> float:
 func _walk_anim() -> String:
 	if not is_mounted() and _held_tool == "fishing_rod" and _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("fish_carry_s"):
 		return "fish_carry"  # (walking with the rod held up in both hands)
+	if _town_walk():
+		return "walk"
 	return "stance" if is_mounted() else "run"
 
 
@@ -5567,7 +5642,7 @@ func armor_allows_mage_armour(magery: float) -> bool:
 	if a == "" or Gear.armor_value(a) <= 0.1:
 		return true  # (bare, or only a shirt)
 	var base := String(Gear.parse(a).get("base", ""))
-	return base == "cloth_armor" or (magery >= 100.0 and base == "leather_armor")
+	return base == "outfit_mage_chest" or (magery >= 100.0 and base == "outfit_leather_chest")
 
 
 ## The clouds, novas and walls: worth casting when they'd do more than the best plain blow.
@@ -5736,6 +5811,7 @@ func set_features(d: Dictionary) -> void:
 ## Switches the hero's look to the female build (or back).
 func set_female(f: bool) -> void:
 	female = f
+	Gear.view_female = f  # (item names show this build's labels)
 	if _sprite != null:
 		_refresh_look()
 

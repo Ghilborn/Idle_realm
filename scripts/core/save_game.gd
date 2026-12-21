@@ -146,7 +146,7 @@ static func migrate(data: Dictionary) -> Dictionary:
 		var h3: Dictionary = d.get("hero", {})
 		var eq: Dictionary = (h3.get("equipment", {}) as Dictionary).duplicate()
 		var start: Dictionary = Gear.data().get("starting", {})
-		var legs_for := {"leather_armor": "leather_legs", "studded_armor": "leather_legs", "steel_armor": "plate_legs"}
+		var legs_for := {"leather_armor": "outfit_leather_legs", "studded_armor": "outfit_leather_legs", "steel_armor": "outfit_plate_legs"}
 		var worn := Gear.parse(String(eq.get("armor", "")))
 		if not worn.is_empty() and legs_for.has(worn["base"]) and String(eq.get("legs", "")) == "":
 			var q := Gear.quality(String(eq["armor"]))

@@ -16,7 +16,7 @@ const CACHE_VERSION := 3
 ## counts until it is listed here.
 const DATA_IGNORED: Array[String] = ["acts", "archetypes", "art", "baking", "city_plots", "combat", "cooking", "gear", "hero", "horses",
 	"fishing", "fishing_chat", "fishing_rod_tips", "fishing_show", "foraging", "housing", "items", "life", "loading_tips", "log", "looks", "magic", "monsters", "nav", "quests", "recipes", "resources", "sailing", "shops",
-	"skills", "specials", "spells", "stats", "sway", "town", "trade", "traits", "water"]
+	"skills", "specials", "spell_aura", "spells", "stats", "sway", "town", "trade", "traits", "water"]
 ## The scripts that make what is cached (under res://scripts/world/): a change to one makes old caches stale.
 const WORLD_SCRIPTS: Array[String] = ["world_generator", "continent_layout", "mountains", "water_system", "world_sites", "town_shapes",
 	"roads", "pois", "dungeons", "settlement/settlement_town", "heights", "desert_oases", "desert_dunes", "settlement/settlement",

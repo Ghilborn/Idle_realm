@@ -10,7 +10,7 @@ import numpy as np
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 
-ZONES = (247, 248, 252, 253, 254)
+ZONES = (247, 248, 249, 252, 253, 254)
 
 
 def around(b):

@@ -577,6 +577,8 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 		for pr in old.props:
 			if is_instance_valid(pr):
 				pr.queue_free()
+	if old == null:
+		h.add_furniture("garden_well")  # (a new home is just the building and its well, owner 2026-12-20)
 	h.storage.capacity = h.capacity()
 	h.level = gen.height_at(rect.position)
 	var in_city := false  # (houses stand only on the hero's land, outside the city: owner 2026-12-20)
@@ -720,6 +722,8 @@ static func sync_props(hero: Hero) -> void:
 	h.props.clear()
 	var world := hero.world()
 	var gen := world.generator
+	gen.hero_doorstep = h.door_front()
+	world.refresh_cells(Rect2i(h.door_front() - Vector2i.ONE, Vector2i(3, 3)), true)
 	_furnish_inside(hero)
 	# Spots: the garden in front of the house (the two sides facing the viewer), one and two
 	# cells out from the walls, never in the doorway. Round the back only when that is full.
@@ -766,8 +770,16 @@ static func sync_props(hero: Hero) -> void:
 		for _n in h.furniture_count(String(f["id"])):
 			if k >= free.size():
 				return
+			# The well has its own place in the front yard, beside the path, where it is seen.
+			var at := free[k]
+			var yard := door + Vector2i(-3, 1)
+			if kind == "well" and h.side == "+y" and lot.has_point(yard) and gen.is_walkable(yard) and not free.slice(0, k).has(yard):
+				at = yard
+				var later := free.find(yard)
+				if later > k:
+					free[later] = free[k]  # (nothing else goes where the well stands)
 			var prop := PropArt.new()
-			prop.setup(world, free[k], kind)
+			prop.setup(world, at, kind)
 			world.add_child(prop)
 			h.props.append(prop)
 			k += 1

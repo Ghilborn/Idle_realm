@@ -115,7 +115,7 @@ static func plant_at(gen: WorldGenerator, cell: Vector2i) -> String:
 		ground = "floor"
 	else:
 		var tile := gen.tile_at(cell)
-		if not _tile_keys.has(tile) or Gathering.in_settlement(gen, cell):
+		if not _tile_keys.has(tile) or Gathering.in_settlement(gen, cell) or not open_ground(gen, cell):
 			return ""
 		ground = _tile_keys[tile]
 	var fit: Array[Dictionary] = []
@@ -135,6 +135,18 @@ static func plant_at(gen: WorldGenerator, cell: Vector2i) -> String:
 		if x < 0.0:
 			return String(p["id"])
 	return String(fit[fit.size() - 1]["id"])
+
+
+## True where a wild plant can be seen (owner 2026-12-20): not on the hero's land, and no long grass on the cell or
+## beside it (the grass sprites hide a small plant).
+static func open_ground(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if gen.hero_lot.has_point(cell):
+		return false
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if gen.tile_at(cell + Vector2i(dx, dy)) == WorldGenerator.Tile.TALL_GRASS:
+				return false
+	return true
 
 
 ## A repeatable number in [0, 1) for a cell, from the world seed (the same idea as WorldGenerator.cell_random, with a

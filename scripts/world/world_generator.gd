@@ -63,6 +63,10 @@ var town_grassland_radius: int
 var structures: Dictionary = {}
 ## Extra safe zones (around the hero's house).
 var safe_rects: Array[Rect2i] = []
+## The hero's fenced land and the cell before the house door (Land, Housing): short grass there, no wild plants, and
+## nothing growing over the front steps.
+var hero_lot := Rect2i()
+var hero_doorstep := Vector2i(1 << 29, 0)
 
 ## Biome region size: 1 = small patches (saves made before roadmap biome scale), 2 = regions
 ## ~1,600 tiles across, 3 = the same plus big lakes and rivers and few ponds (WaterSystem; scale-2 worlds keep their many small lakes). Saved with the world (SaveGame sets it when reading, like the city layout).

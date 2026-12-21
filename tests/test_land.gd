@@ -69,6 +69,7 @@ func bought_and_built() -> void:
 	var world: WorldMap = wh[0]
 	var hero: Hero = wh[1]
 	var g := world.generator
+	_check(Land.fits(Rect2i(Vector2i.ZERO, Land.start_size()), Housing.size_of("deed_stone_house")), "a first plot is roomy (owner 2026-12-20): a stone house fits")
 	_check(Housing.next_deed(hero)["id"] == "deed_log_cabin", "the first house is the Log Cabin")
 	_check(CityPlots.for_sale(hero).is_empty(), "no city plots for sale")
 	hero.priorities["build"] = 60.0
@@ -97,6 +98,16 @@ func bought_and_built() -> void:
 		if hero.house != null:
 			break
 	_check(hero.house != null, "the cabin is built (activity: %s)" % hero.activity)
+	if hero.house != null:  # (owner 2026-12-20: a new home is the building and a well, on a lawn)
+		_check(hero.house.furniture_count("garden_well") == 1 and hero.house.props.size() == 1, "a new home has its well and no other decorations")
+		var long_grass := 0
+		var wild := 0
+		var lot := Land.rect_of(hero)
+		for y in range(lot.position.y, lot.end.y):
+			for x in range(lot.position.x, lot.end.x):
+				long_grass += int(g.tile_at(Vector2i(x, y)) == WorldGenerator.Tile.TALL_GRASS)
+				wild += int(Foraging.plant_at(g, Vector2i(x, y)) != "")
+		_check(long_grass == 0 and wild == 0, "no long grass or wild plants on the land (%d, %d)" % [long_grass, wild])
 	if hero.house == null:
 		world.free()
 		return
@@ -111,6 +122,14 @@ func bought_and_built() -> void:
 
 ## More land: a strip at a time from the Home tab, the fence moved out; a bigger house grows the land to fit.
 func grows() -> void:
+	# The first plot now holds every house (18x18), so the growth a house forces is checked from a small plot.
+	var size: Variant = Land.data()["start_size"]
+	Land.data()["start_size"] = [13, 13]
+	_grows_from_small()
+	Land.data()["start_size"] = size
+
+
+func _grows_from_small() -> void:
 	var wh := _world()
 	var world: WorldMap = wh[0]
 	var hero: Hero = wh[1]
@@ -166,6 +185,7 @@ func saved_and_loaded() -> void:
 	var wh2 := _world()
 	var world2: WorldMap = wh2[0]
 	var hero2: Hero = wh2[1]
+	world2.generator.structures.merge(world.generator.structures, true)  # (as a load restores the world first: the cleared trees)
 	SaveGame.restore_hero(hero2, d)
 	_check(Land.rect_of(hero2) == land and hero2.house != null and hero2.house.rect == hero.house.rect, "land and house restored")
 	_fence_ok(hero2, "restored")

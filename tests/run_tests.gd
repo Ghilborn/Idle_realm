@@ -4395,7 +4395,7 @@ func _test_life() -> void:
 		h.add_furniture("rug")
 		h.add_furniture("flowerbed")
 		Housing._new_piece(hero, Housing.furniture("flowerbed"))
-		_check(h.comfort() > bare and h.props.size() == 2, "decorations make the house homelier: the rug inside, the flower bed outside (%d props)" % h.props.size())
+		_check(h.comfort() > bare and h.props.size() == 3, "decorations make the house homelier: the rug inside, the flower bed and the home's own well outside (%d props)" % h.props.size())
 		life._check_wants()
 		_check(not life.wants_piece("rug"), "the rug wish came true")
 		_check(not Housing.wish_piece(hero).is_empty(), "there is always something more to wish for the house")

@@ -67,7 +67,7 @@ func repeatable_same_plants() -> void:
 	var from := Vector2i(100, 100)
 	var pa := _scan(a, from, 120)
 	var pb := _scan(b, from, 120)
-	_check(pa.size() > 40, "plants grow in 120x120 cells (%d)" % pa.size())
+	_check(pa.size() > 3, "plants grow in 120x120 cells (%d)" % pa.size())
 	_check(pa == pb, "the same seed puts the same plants in the same cells")
 	var biomes := {}
 	var tile_keys := {WorldGenerator.Tile.GRASS: "grass", WorldGenerator.Tile.TALL_GRASS: "tall_grass", WorldGenerator.Tile.SAND: "sand", WorldGenerator.Tile.MARSH: "marsh"}

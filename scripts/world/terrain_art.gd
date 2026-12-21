@@ -1273,7 +1273,20 @@ static func _v4_phase(cell: Vector2i, p: int) -> int:
 	return posmod(cell.x, p) + p * posmod(-cell.y, p)  # (game +y is the render's -y)
 
 
+## Grass kept short: the hero's land, and a little clearing round each wild plant so it can be seen.
+static func _kept_short(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if gen.hero_lot.has_point(cell):
+		return true
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if Foraging.plant_at(gen, cell + Vector2i(dx, dy)) != "":
+				return true
+	return false
+
+
 static func _v4_is_long(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if _kept_short(gen, cell):
+		return false
 	var t := gen.tile_at(cell)
 	if t != WorldGenerator.Tile.GRASS and t != WorldGenerator.Tile.TALL_GRASS and t != WorldGenerator.Tile.TREE:
 		return false
@@ -1442,6 +1455,10 @@ static func _v4_long_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	if not _rendered or not ResourceLoader.exists(GRASS_SHEET):
 		return NONE
+	if cell == gen.hero_doorstep:
+		return NONE  # (nothing grows over the hero's front steps)
+	if (tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.TREE) and _kept_short(gen, cell):
+		return _short_tile(gen, cell)
 	if tile == WorldGenerator.Tile.SAND and gen.is_finite_continent() and gen.continent.is_beach(cell) and field_tile(gen, cell) == NONE and not gen.town.contains(cell):
 		return NONE
 	if tile == WorldGenerator.Tile.ROAD and road_edge(gen, cell):

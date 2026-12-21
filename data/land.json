@@ -1,6 +1,6 @@
 {
 	"_comment": "The hero's land (owner 2026-12-20, scripts/economy/land.gd): houses stand only on a plot of land bought outside the city limits, never in the city. The plot is fully fenced in wood (the fence on its border cells, one gate in the +y side in front of the house door). start_size = the first plot, fence included (it holds the Log Cabin, the first house). house_margin = clear cells kept between the house and the fence on every side, so a bigger house needs more land: needed = house size + 2 x (1 + house_margin). Land is bought a strip at a time (expand_step cells deep on one side, up to max_size); the fence is moved out to enclose it. Land costs price_per_cell gold a cell next to the city, falling to far_share of that from far_distance tiles beyond the city's edge (near_distance = where the fall starts); the fence costs fence_per_cell gold for each new fence cell. Prices round to 'round'. Placement keeps to Housing.plot_ok (open flat land, outside the city and its fields, away from towns, villages, locations, quarries and dungeons).",
-	"start_size": [13, 13],
+	"start_size": [18, 18],
 	"house_margin": 3,
 	"expand_step": 2,
 	"max_size": [40, 40],

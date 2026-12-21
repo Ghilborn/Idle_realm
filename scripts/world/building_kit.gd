@@ -1547,6 +1547,9 @@ static func steep_plan(b: Dictionary, lk: Dictionary, parts: Array[Rect2i]) -> O
 	return _plans[key]
 
 
+const CAP_UNDERLAY_PX := 2.5
+
+
 ## Draws a plan: its cell pieces from roofs_steep, the chimney from the common roof sheet. `z` is the eave line.
 static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, parts: Array[Rect2i], z: float) -> void:
 	var rc: Dictionary = cfg().get("roofs", {})
@@ -1624,6 +1627,12 @@ static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, pa
 			_add(out, csh, cid, u, v, z + (m - 0.4) * step, "front", order, "chimney")
 			out[-1]["fp"] = fp
 			continue
+		if id.ends_with("_cap") or id.ends_with("_cap_end"):
+			# The cap piece stands a little clear of the slopes and the sky showed through under it (owner 2026-12-20):
+			# a second copy just below closes the line.
+			_add(out, sh, id, u, v, z + m * step - CAP_UNDERLAY_PX, "front", order - 0.01, "roof")
+			if not out.is_empty() and String(out[-1]["id"]) == id:
+				out[-1]["fp"] = fp
 		_add(out, sh, id, u, v, z + m * step, "front", order, "roof")
 		if not out.is_empty() and String(out[-1]["id"]) == id:
 			out[-1]["fp"] = fp

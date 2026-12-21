@@ -324,9 +324,19 @@ static func lay_fence(hero: Hero) -> void:
 	var r := rect_of(hero)
 	if not r.has_area():
 		_fence = {}
+		if hero.world() != null:
+			hero.world().generator.hero_lot = Rect2i()
 		return
 	var world := hero.world()
 	var gen := world.generator
+	# Only short grass on the hero's land (owner 2026-12-20): long grass is cut, and the carpet there drawn short.
+	gen.hero_lot = r
+	var cut: Array[Vector2i] = []
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if gen.tile_at(Vector2i(x, y)) == WorldGenerator.Tile.TALL_GRASS:
+				cut.append(Vector2i(x, y))
+	world.set_structure_cells(cut, WorldGenerator.Tile.GRASS)
 	var g := gate(hero)
 	var posts: Array[Vector2i] = []
 	for c in fence_cells(r):
@@ -354,6 +364,7 @@ static func lay_fence(hero: Hero) -> void:
 		prop.setup(world, c, "plot_gate" if c == g else "plot_fence")
 		world.add_child(prop)
 		hero.land_props.append(prop)
+	world.refresh_cells(r.grow(2), true)
 
 
 static func clear_props(hero: Hero) -> void:

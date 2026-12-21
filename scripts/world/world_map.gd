@@ -1505,7 +1505,7 @@ func _step_dunes() -> void:
 
 ## Re-reads the generator's tiles for `rect` into the loaded-chunk cache and redraws the cells that
 ## changed (an interior laid out after its chunk loaded: roadmap 14.4).
-func refresh_cells(rect: Rect2i) -> void:
+func refresh_cells(rect: Rect2i, force: bool = false) -> void:
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			var c := Vector2i(x, y)
@@ -1515,7 +1515,7 @@ func refresh_cells(rect: Rect2i) -> void:
 				continue
 			var i := posmod(c.y, chunk_size) * chunk_size + posmod(c.x, chunk_size)
 			var t := generator.tile_at(c)
-			if tiles[i] != t:
+			if tiles[i] != t or force:  # (force: the look changed, not the tile: the hero's short lawn)
 				tiles[i] = t
 				_loaded[ch] = tiles  # (a packed array is a value: store it back)
 				_draw_cell(c)

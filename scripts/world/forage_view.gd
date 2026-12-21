@@ -64,9 +64,15 @@ func _place_sprites() -> void:
 		var spr := PlantArt.sprite(_world, sprite_id, c, 1) if sprite_id != "" else null
 		if spr == null:
 			continue
+		var size := float(Foraging.plant_def(String(s["id"])).get("scale", 1.0))
+		spr.scale *= size  # (about its sort point, the cell centre)
 		_world.add_child(spr)
 		var sh := PlantArt.shadow(_world, sprite_id, c, 1)
 		if sh != null:
+			# The shadow hangs from the cell's corner: move its origin to the centre so it shrinks with the plant.
+			sh.offset += (sh.position - spr.position) / sh.scale
+			sh.position = spr.position
+			sh.scale *= size
 			_shade.add_child(sh)
 		_sprites[c] = [spr, sh]
 	for c: Vector2i in _sprites.keys():

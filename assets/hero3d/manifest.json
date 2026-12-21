@@ -1,0 +1,2230 @@
+{
+  "anims": {
+    "female": {
+      "file": "anim_f.glb",
+      "size_kb": 1074.81,
+      "mesh_count": 0,
+      "mesh_names": [],
+      "total_polys": 0,
+      "animations": [
+        "Dead",
+        "Right_Hand_Sword_Slash",
+        "Run_03",
+        "Shield_Push_Left",
+        "Stand_and_Drink",
+        "Walking",
+        "chop_2h",
+        "fish",
+        "fish_carry",
+        "fish_fight",
+        "fish_hoist",
+        "fish_nibble",
+        "fish_wait",
+        "focus",
+        "hammer",
+        "heavy_2h",
+        "mage_soell_cast_3",
+        "shield_block",
+        "shield_run",
+        "shield_stance",
+        "shield_walk",
+        "shoot",
+        "swing",
+        "swing_axe"
+      ]
+    },
+    "male": {
+      "file": "anim_m.glb",
+      "size_kb": 497.83,
+      "mesh_count": 0,
+      "mesh_names": [],
+      "total_polys": 0,
+      "animations": [
+        "Dead",
+        "Right_Hand_Sword_Slash",
+        "Run_03",
+        "Shield_Push_Left",
+        "Stand_and_Drink",
+        "Walking",
+        "chop_2h",
+        "fish",
+        "fish_carry",
+        "fish_fight",
+        "fish_hoist",
+        "fish_nibble",
+        "fish_wait",
+        "focus",
+        "hammer",
+        "heavy_2h",
+        "mage_soell_cast_3",
+        "shoot",
+        "swing",
+        "swing_axe"
+      ]
+    }
+  },
+  "bodies": {
+    "female": {
+      "file": "body_f.glb",
+      "size_kb": 248.34,
+      "mesh_count": 8,
+      "mesh_names": [
+        "body_arms",
+        "body_feet",
+        "body_hands",
+        "body_head",
+        "body_knees",
+        "body_legs_lower",
+        "body_pelvis",
+        "body_torso"
+      ],
+      "total_polys": 2399,
+      "animations": []
+    },
+    "male": {
+      "file": "body_m.glb",
+      "size_kb": 196.91,
+      "mesh_count": 8,
+      "mesh_names": [
+        "body_arms",
+        "body_feet",
+        "body_hands",
+        "body_head",
+        "body_knees",
+        "body_legs_lower",
+        "body_pelvis",
+        "body_torso"
+      ],
+      "total_polys": 2400,
+      "animations": []
+    }
+  },
+  "hair": {
+    "female": {
+      "loose_ponytail": {
+        "file": "hair/f_loose_ponytail.glb",
+        "size_kb": 40.43,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 794,
+        "animations": []
+      },
+      "loose_ponytail_hat": {
+        "file": "hair/f_loose_ponytail_hat.glb",
+        "size_kb": 43.0,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 748,
+        "animations": []
+      },
+      "loose_ponytail_helm": {
+        "file": "hair/f_loose_ponytail_helm.glb",
+        "size_kb": 43.84,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 745,
+        "animations": []
+      },
+      "loose_ponytail_on_beggar": {
+        "file": "hair/f_loose_ponytail_on_beggar.glb",
+        "size_kb": 44.77,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 757,
+        "animations": []
+      },
+      "loose_ponytail_on_common": {
+        "file": "hair/f_loose_ponytail_on_common.glb",
+        "size_kb": 44.56,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 736,
+        "animations": []
+      },
+      "loose_ponytail_on_fancy": {
+        "file": "hair/f_loose_ponytail_on_fancy.glb",
+        "size_kb": 43.22,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 758,
+        "animations": []
+      },
+      "loose_ponytail_on_fancy2": {
+        "file": "hair/f_loose_ponytail_on_fancy2.glb",
+        "size_kb": 41.73,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 767,
+        "animations": []
+      },
+      "loose_ponytail_on_fancy3": {
+        "file": "hair/f_loose_ponytail_on_fancy3.glb",
+        "size_kb": 40.12,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "loose_ponytail_on_farmer": {
+        "file": "hair/f_loose_ponytail_on_farmer.glb",
+        "size_kb": 41.97,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 764,
+        "animations": []
+      },
+      "loose_ponytail_on_gypsy": {
+        "file": "hair/f_loose_ponytail_on_gypsy.glb",
+        "size_kb": 44.08,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 756,
+        "animations": []
+      },
+      "loose_ponytail_on_leather": {
+        "file": "hair/f_loose_ponytail_on_leather.glb",
+        "size_kb": 44.0,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 758,
+        "animations": []
+      },
+      "loose_ponytail_on_mage": {
+        "file": "hair/f_loose_ponytail_on_mage.glb",
+        "size_kb": 40.6,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 794,
+        "animations": []
+      },
+      "loose_ponytail_on_magic": {
+        "file": "hair/f_loose_ponytail_on_magic.glb",
+        "size_kb": 41.56,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 782,
+        "animations": []
+      }
+    },
+    "male": {
+      "braids": {
+        "file": "hair/m_braids.glb",
+        "size_kb": 29.75,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.002"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "braids_helm": {
+        "file": "hair/m_braids_helm.glb",
+        "size_kb": 29.75,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.002"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "braids_on_beggar": {
+        "file": "hair/m_braids_on_beggar.glb",
+        "size_kb": 29.75,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.002"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "braids_on_desert": {
+        "file": "hair/m_braids_on_desert.glb",
+        "size_kb": 29.75,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.002"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "braids_on_fancy": {
+        "file": "hair/m_braids_on_fancy.glb",
+        "size_kb": 29.74,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.002"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "braids_on_farmer": {
+        "file": "hair/m_braids_on_farmer.glb",
+        "size_kb": 29.75,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.002"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "braids_on_gypsy": {
+        "file": "hair/m_braids_on_gypsy.glb",
+        "size_kb": 29.74,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.002"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "braids_on_mage": {
+        "file": "hair/m_braids_on_mage.glb",
+        "size_kb": 29.75,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.002"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "braids_on_magic": {
+        "file": "hair/m_braids_on_magic.glb",
+        "size_kb": 29.74,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.002"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "long": {
+        "file": "hair/m_long.glb",
+        "size_kb": 31.2,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.006"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "long_helm": {
+        "file": "hair/m_long_helm.glb",
+        "size_kb": 31.25,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.006"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "long_on_beggar": {
+        "file": "hair/m_long_on_beggar.glb",
+        "size_kb": 31.21,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.006"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "long_on_desert": {
+        "file": "hair/m_long_on_desert.glb",
+        "size_kb": 31.2,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.006"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "long_on_fancy": {
+        "file": "hair/m_long_on_fancy.glb",
+        "size_kb": 31.2,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.006"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "long_on_farmer": {
+        "file": "hair/m_long_on_farmer.glb",
+        "size_kb": 31.21,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.006"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "long_on_gypsy": {
+        "file": "hair/m_long_on_gypsy.glb",
+        "size_kb": 31.25,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.006"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "long_on_mage": {
+        "file": "hair/m_long_on_mage.glb",
+        "size_kb": 31.25,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.006"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "long_on_magic": {
+        "file": "hair/m_long_on_magic.glb",
+        "size_kb": 31.16,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.006"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "shaggy": {
+        "file": "hair/m_shaggy.glb",
+        "size_kb": 32.71,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "shaggy_helm": {
+        "file": "hair/m_shaggy_helm.glb",
+        "size_kb": 32.54,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "shaggy_on_beggar": {
+        "file": "hair/m_shaggy_on_beggar.glb",
+        "size_kb": 32.71,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "shaggy_on_desert": {
+        "file": "hair/m_shaggy_on_desert.glb",
+        "size_kb": 33.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "shaggy_on_fancy": {
+        "file": "hair/m_shaggy_on_fancy.glb",
+        "size_kb": 33.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "shaggy_on_farmer": {
+        "file": "hair/m_shaggy_on_farmer.glb",
+        "size_kb": 32.71,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "shaggy_on_gypsy": {
+        "file": "hair/m_shaggy_on_gypsy.glb",
+        "size_kb": 33.09,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "shaggy_on_mage": {
+        "file": "hair/m_shaggy_on_mage.glb",
+        "size_kb": 32.79,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "shaggy_on_magic": {
+        "file": "hair/m_shaggy_on_magic.glb",
+        "size_kb": 32.71,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.001"
+        ],
+        "total_polys": 799,
+        "animations": []
+      },
+      "short": {
+        "file": "hair/m_short.glb",
+        "size_kb": 32.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.004"
+        ],
+        "total_polys": 798,
+        "animations": []
+      },
+      "short_helm": {
+        "file": "hair/m_short_helm.glb",
+        "size_kb": 32.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.004"
+        ],
+        "total_polys": 798,
+        "animations": []
+      },
+      "short_on_beggar": {
+        "file": "hair/m_short_on_beggar.glb",
+        "size_kb": 32.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.004"
+        ],
+        "total_polys": 798,
+        "animations": []
+      },
+      "short_on_desert": {
+        "file": "hair/m_short_on_desert.glb",
+        "size_kb": 32.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.004"
+        ],
+        "total_polys": 798,
+        "animations": []
+      },
+      "short_on_fancy": {
+        "file": "hair/m_short_on_fancy.glb",
+        "size_kb": 32.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.004"
+        ],
+        "total_polys": 798,
+        "animations": []
+      },
+      "short_on_farmer": {
+        "file": "hair/m_short_on_farmer.glb",
+        "size_kb": 32.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.004"
+        ],
+        "total_polys": 798,
+        "animations": []
+      },
+      "short_on_gypsy": {
+        "file": "hair/m_short_on_gypsy.glb",
+        "size_kb": 32.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.004"
+        ],
+        "total_polys": 798,
+        "animations": []
+      },
+      "short_on_mage": {
+        "file": "hair/m_short_on_mage.glb",
+        "size_kb": 32.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.004"
+        ],
+        "total_polys": 798,
+        "animations": []
+      },
+      "short_on_magic": {
+        "file": "hair/m_short_on_magic.glb",
+        "size_kb": 32.01,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.004"
+        ],
+        "total_polys": 798,
+        "animations": []
+      },
+      "spiky": {
+        "file": "hair/m_spiky.glb",
+        "size_kb": 32.32,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.003"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "spiky_helm": {
+        "file": "hair/m_spiky_helm.glb",
+        "size_kb": 32.32,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.003"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "spiky_on_beggar": {
+        "file": "hair/m_spiky_on_beggar.glb",
+        "size_kb": 32.32,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.003"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "spiky_on_desert": {
+        "file": "hair/m_spiky_on_desert.glb",
+        "size_kb": 32.32,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.003"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "spiky_on_fancy": {
+        "file": "hair/m_spiky_on_fancy.glb",
+        "size_kb": 32.32,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.003"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "spiky_on_farmer": {
+        "file": "hair/m_spiky_on_farmer.glb",
+        "size_kb": 32.32,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.003"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "spiky_on_gypsy": {
+        "file": "hair/m_spiky_on_gypsy.glb",
+        "size_kb": 32.32,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.003"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "spiky_on_mage": {
+        "file": "hair/m_spiky_on_mage.glb",
+        "size_kb": 32.32,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.003"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "spiky_on_magic": {
+        "file": "hair/m_spiky_on_magic.glb",
+        "size_kb": 32.32,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.003"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "swept": {
+        "file": "hair/m_swept.glb",
+        "size_kb": 31.46,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.005"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "swept_helm": {
+        "file": "hair/m_swept_helm.glb",
+        "size_kb": 31.46,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.005"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "swept_on_beggar": {
+        "file": "hair/m_swept_on_beggar.glb",
+        "size_kb": 31.46,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.005"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "swept_on_desert": {
+        "file": "hair/m_swept_on_desert.glb",
+        "size_kb": 31.46,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.005"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "swept_on_fancy": {
+        "file": "hair/m_swept_on_fancy.glb",
+        "size_kb": 31.46,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.005"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "swept_on_farmer": {
+        "file": "hair/m_swept_on_farmer.glb",
+        "size_kb": 31.46,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.005"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "swept_on_gypsy": {
+        "file": "hair/m_swept_on_gypsy.glb",
+        "size_kb": 31.46,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.005"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "swept_on_mage": {
+        "file": "hair/m_swept_on_mage.glb",
+        "size_kb": 31.46,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.005"
+        ],
+        "total_polys": 800,
+        "animations": []
+      },
+      "swept_on_magic": {
+        "file": "hair/m_swept_on_magic.glb",
+        "size_kb": 31.46,
+        "mesh_count": 1,
+        "mesh_names": [
+          "Mesh_0.005"
+        ],
+        "total_polys": 800,
+        "animations": []
+      }
+    }
+  },
+  "items": {
+    "bardiche": {
+      "file": "items/bardiche.glb",
+      "size_kb": 171.59,
+      "mesh_count": 1,
+      "mesh_names": [
+        "bardiche"
+      ],
+      "total_polys": 649,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.337,
+        "length": 1.7,
+        "game": "bardiche",
+        "stretch_haft": true,
+        "grip": 0.35,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "head": 0.45,
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": -15,
+              "x": 40
+            }
+          ],
+          "male": [
+            {
+              "flip": 0,
+              "y": 15,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 40
+            }
+          ]
+        }
+      }
+    },
+    "battle_axe": {
+      "file": "items/battle_axe.glb",
+      "size_kb": 169.22,
+      "mesh_count": 1,
+      "mesh_names": [
+        "battle_axe"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.621,
+        "length": 0.75,
+        "game": "battle_axe",
+        "grip": 0.2,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 180,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "bow": {
+      "file": "items/bow.glb",
+      "size_kb": 170.74,
+      "mesh_count": 1,
+      "mesh_names": [
+        "bow"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.483,
+        "length": 1.4,
+        "game": "bow",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "L",
+        "clip": "Archery_Shot_1",
+        "string": "back",
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 30,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 120,
+              "x": -20
+            }
+          ],
+          "male": [
+            {
+              "flip": 0,
+              "y": -45,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 60,
+              "x": 40
+            }
+          ]
+        },
+        "_owner": "2026-12-12: held by the handle (riser), not the string."
+      }
+    },
+    "dagger": {
+      "file": "items/dagger.glb",
+      "size_kb": 166.78,
+      "mesh_count": 1,
+      "mesh_names": [
+        "dagger"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.756,
+        "length": 0.35,
+        "game": "dagger",
+        "grip": 0.82,
+        "tip": "down",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 20
+        }
+      }
+    },
+    "fishing_rod": {
+      "file": "items/fishing_rod.glb",
+      "size_kb": 167.07,
+      "mesh_count": 1,
+      "mesh_names": [
+        "fishing_rod"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": 0.921,
+        "length": 2.0,
+        "game": "fishing_rod",
+        "grip": 0.11,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Combat_Stance",
+        "hold_turn": {
+          "flip": 0,
+          "y": -15,
+          "x": 20
+        }
+      }
+    },
+    "mace": {
+      "file": "items/mace.glb",
+      "size_kb": 167.46,
+      "mesh_count": 1,
+      "mesh_names": [
+        "mace"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.371,
+        "length": 0.7,
+        "game": "mace",
+        "grip": 0.16,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "magic_staff": {
+      "file": "items/magic_staff.glb",
+      "size_kb": 171.19,
+      "mesh_count": 1,
+      "mesh_names": [
+        "magic_staff"
+      ],
+      "total_polys": 649,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.146,
+        "length": 2.04,
+        "game": "mage_staff",
+        "grip": 0.62,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 30,
+              "x": 20
+            },
+            {
+              "flip": 0,
+              "y": -30,
+              "x": 40
+            }
+          ],
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.4167,
+        "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+      }
+    },
+    "pickaxe": {
+      "file": "items/pickaxe.glb",
+      "size_kb": 167.62,
+      "mesh_count": 1,
+      "mesh_names": [
+        "pickaxe"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": 0.681,
+        "length": 0.85,
+        "game": "pickaxe",
+        "grip": 0.2,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Heavy_Hammer_Swing",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "plate_shield": {
+      "file": "items/plate_shield.glb",
+      "size_kb": 169.7,
+      "mesh_count": 1,
+      "mesh_names": [
+        "plate_shield"
+      ],
+      "total_polys": 644,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.0,
+        "length": 0.96,
+        "game": "shield",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "forearm",
+        "clip": "Shield_Push_Left",
+        "back": {
+          "colour": [
+            0.3,
+            0.31,
+            0.33
+          ],
+          "strap": [
+            0.24,
+            0.15,
+            0.08
+          ]
+        },
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 30
+            },
+            {
+              "flip": 0,
+              "y": 45,
+              "x": 0
+            }
+          ],
+          "male": {
+            "flip": 0,
+            "y": 0,
+            "x": 45
+          }
+        },
+        "scale_female": 0.812,
+        "_owner": "2026-12-14: 20% bigger (0.8 -> 0.96 m)."
+      }
+    },
+    "quarterstaff": {
+      "file": "items/quarterstaff.glb",
+      "size_kb": 166.73,
+      "mesh_count": 1,
+      "mesh_names": [
+        "quarterstaff"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.261,
+        "length": 2.16,
+        "game": "quarterstaff",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "female": {
+            "flip": 0,
+            "y": -15,
+            "x": 40
+          },
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.4167,
+        "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+      }
+    },
+    "quiver": {
+      "file": "items/quiver.glb",
+      "size_kb": 172.75,
+      "mesh_count": 1,
+      "mesh_names": [
+        "quiver"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.615,
+        "length": 0.6,
+        "game": "quiver",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "back",
+        "clip": "Archery_Shot_1"
+      }
+    },
+    "smith_hammer": {
+      "file": "items/smith_hammer.glb",
+      "size_kb": 168.38,
+      "mesh_count": 1,
+      "mesh_names": [
+        "smith_hammer"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": 0.557,
+        "length": 0.4,
+        "game": "smith_hammer",
+        "grip": 0.27,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Heavy_Hammer_Swing",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "spear": {
+      "file": "items/spear.glb",
+      "size_kb": 168.5,
+      "mesh_count": 1,
+      "mesh_names": [
+        "spear"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.485,
+        "length": 2.622,
+        "game": "spear",
+        "grip": 0.49,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "female": {
+            "flip": 0,
+            "y": -15,
+            "x": 40
+          },
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.3947,
+        "_owner": "2026-12-12: thinner and taller; spear, quarterstaff and magic staff point up (no flip). 2026-12-14: 75% of that thickness (thin 0.6 -> 0.45). 2026-12-14: 20% longer, same thickness. Then 5% shorter so it clears the ground (approved). 5% shorter still left the butt 9 cm in the ground in Combat_Stance: grip 0.55 -> 0.49 (hand 16 cm nearer the butt)."
+      }
+    },
+    "spell_focus": {
+      "file": "items/spell_focus.glb",
+      "size_kb": 171.41,
+      "mesh_count": 1,
+      "mesh_names": [
+        "spell_focus"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": -0.272,
+        "length": 0.18,
+        "game": "spell_focus",
+        "fx": "magic glow when voxelised (owner)",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "hold_turn": {
+          "flip": 0,
+          "y": 30,
+          "x": 40
+        }
+      }
+    },
+    "spellbook": {
+      "file": "items/spellbook.glb",
+      "size_kb": 166.59,
+      "mesh_count": 1,
+      "mesh_names": [
+        "spellbook"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": 0.169,
+        "length": 0.25,
+        "game": "spellbook",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "palm",
+        "clip": "mage_soell_cast_3"
+      }
+    },
+    "sword": {
+      "file": "items/sword.glb",
+      "size_kb": 168.15,
+      "mesh_count": 1,
+      "mesh_names": [
+        "sword"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.876,
+        "length": 0.95,
+        "game": "sword",
+        "grip": 0.85,
+        "tip": "down",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "torch": {
+      "file": "items/torch.glb",
+      "size_kb": 48.04,
+      "mesh_count": 1,
+      "mesh_names": [
+        "torch"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": 0.0,
+        "length": 1.062,
+        "game": "torch",
+        "grip": 0.1766,
+        "tip": "up",
+        "hold": "L",
+        "clip": "Stand_and_Drink",
+        "axis": "pca",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 20
+        },
+        "note": "owner's torch_seed1.glb (make_torch_item_glb.py); procedural one kept as object torch_placeholder"
+      }
+    },
+    "wand": {
+      "file": "items/wand.glb",
+      "size_kb": 165.84,
+      "mesh_count": 1,
+      "mesh_names": [
+        "wand"
+      ],
+      "total_polys": 649,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": -0.736,
+        "length": 0.3,
+        "game": "wand",
+        "grip": 0.15,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "axis": "pca",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 20
+        }
+      }
+    },
+    "wood_axe": {
+      "file": "items/wood_axe.glb",
+      "size_kb": 164.91,
+      "mesh_count": 1,
+      "mesh_names": [
+        "wood_axe"
+      ],
+      "total_polys": 650,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": 0.811,
+        "length": 0.7,
+        "game": "woodaxe",
+        "grip": 0.19,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Heavy_Hammer_Swing",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "wooden_shield": {
+      "file": "items/wooden_shield.glb",
+      "size_kb": 170.0,
+      "mesh_count": 1,
+      "mesh_names": [
+        "wooden_shield"
+      ],
+      "total_polys": 644,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.205,
+        "length": 0.65,
+        "game": "wooden_shield",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "forearm",
+        "clip": "Shield_Push_Left",
+        "back": {
+          "colour": [
+            0.36,
+            0.25,
+            0.15
+          ],
+          "strap": [
+            0.24,
+            0.15,
+            0.08
+          ]
+        },
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 45,
+              "x": 15
+            },
+            {
+              "flip": 0,
+              "y": 15,
+              "x": 0
+            }
+          ],
+          "male": [
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 45
+            },
+            {
+              "flip": 0,
+              "y": -30,
+              "x": 0
+            }
+          ]
+        },
+        "scale_female": 0.892
+      }
+    }
+  },
+  "outfits": {
+    "female": {
+      "alchemist": {
+        "file": "outfits/f_alchemist.glb",
+        "size_kb": 616.49,
+        "mesh_count": 5,
+        "mesh_names": [
+          "f_chest_alchemist",
+          "f_feet_alchemist.L",
+          "f_feet_alchemist.R",
+          "f_legs_alchemist",
+          "f_waist_alchemist"
+        ],
+        "total_polys": 5399,
+        "animations": [],
+        "slots": [
+          "f_chest_alchemist",
+          "f_feet_alchemist.L",
+          "f_feet_alchemist.R",
+          "f_legs_alchemist",
+          "f_waist_alchemist"
+        ]
+      },
+      "beggar": {
+        "file": "outfits/f_beggar.glb",
+        "size_kb": 798.96,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_beggar",
+          "f_feet_beggar.L",
+          "f_feet_beggar.R",
+          "f_hands_beggar.R",
+          "f_hands_beggar.L",
+          "f_head_beggar",
+          "f_legs_beggar",
+          "f_waist_beggar"
+        ],
+        "total_polys": 7198,
+        "animations": [],
+        "slots": [
+          "f_chest_beggar",
+          "f_feet_beggar.L",
+          "f_feet_beggar.R",
+          "f_hands_beggar.R",
+          "f_hands_beggar.L",
+          "f_head_beggar",
+          "f_legs_beggar",
+          "f_waist_beggar"
+        ]
+      },
+      "blacksmith": {
+        "file": "outfits/f_blacksmith.glb",
+        "size_kb": 625.21,
+        "mesh_count": 5,
+        "mesh_names": [
+          "f_chest_blacksmith",
+          "f_hands_blacksmith.L",
+          "f_hands_blacksmith.R",
+          "f_legs_blacksmith",
+          "f_waist_blacksmith"
+        ],
+        "total_polys": 5397,
+        "animations": [],
+        "slots": [
+          "f_chest_blacksmith",
+          "f_hands_blacksmith.L",
+          "f_hands_blacksmith.R",
+          "f_legs_blacksmith",
+          "f_waist_blacksmith"
+        ]
+      },
+      "brothel": {
+        "file": "outfits/f_brothel.glb",
+        "size_kb": 754.59,
+        "mesh_count": 5,
+        "mesh_names": [
+          "f_chest_brothel",
+          "f_feet_brothel.L",
+          "f_feet_brothel.R",
+          "f_legs_brothel",
+          "f_waist_brothel"
+        ],
+        "total_polys": 7100,
+        "animations": [],
+        "slots": [
+          "f_chest_brothel",
+          "f_feet_brothel.L",
+          "f_feet_brothel.R",
+          "f_legs_brothel",
+          "f_waist_brothel"
+        ]
+      },
+      "chainmail": {
+        "file": "outfits/f_chainmail.glb",
+        "size_kb": 902.98,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_chainmail",
+          "f_feet_chainmail.L",
+          "f_feet_chainmail.R",
+          "f_hands_chainmail.R",
+          "f_hands_chainmail.L",
+          "f_head_chainmail",
+          "f_legs_chainmail",
+          "f_waist_chainmail"
+        ],
+        "total_polys": 7200,
+        "animations": [],
+        "slots": [
+          "f_chest_chainmail",
+          "f_feet_chainmail.L",
+          "f_feet_chainmail.R",
+          "f_hands_chainmail.R",
+          "f_hands_chainmail.L",
+          "f_head_chainmail",
+          "f_legs_chainmail",
+          "f_waist_chainmail"
+        ]
+      },
+      "common": {
+        "file": "outfits/f_common.glb",
+        "size_kb": 769.25,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_common",
+          "f_feet_common.L",
+          "f_feet_common.R",
+          "f_hands_common.R",
+          "f_hands_common.L",
+          "f_head_common",
+          "f_legs_common",
+          "f_waist_common"
+        ],
+        "total_polys": 7196,
+        "animations": [],
+        "slots": [
+          "f_chest_common",
+          "f_feet_common.L",
+          "f_feet_common.R",
+          "f_hands_common.R",
+          "f_hands_common.L",
+          "f_head_common",
+          "f_legs_common",
+          "f_waist_common"
+        ]
+      },
+      "desert": {
+        "file": "outfits/f_desert.glb",
+        "size_kb": 816.89,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_desert",
+          "f_feet_desert.L",
+          "f_feet_desert.R",
+          "f_hands_desert.L",
+          "f_hands_desert.R",
+          "f_head_desert",
+          "f_legs_desert",
+          "f_waist_desert"
+        ],
+        "total_polys": 7198,
+        "animations": [],
+        "slots": [
+          "f_chest_desert",
+          "f_feet_desert.L",
+          "f_feet_desert.R",
+          "f_hands_desert.L",
+          "f_hands_desert.R",
+          "f_head_desert",
+          "f_legs_desert",
+          "f_waist_desert"
+        ]
+      },
+      "fancy": {
+        "file": "outfits/f_fancy.glb",
+        "size_kb": 1106.62,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_fancy",
+          "f_feet_fancy2.L",
+          "f_feet_fancy2.R",
+          "f_hands_fancy.L",
+          "f_hands_fancy.R",
+          "f_head_fancy",
+          "f_legs_fancy",
+          "f_waist_fancy"
+        ],
+        "total_polys": 7197,
+        "animations": [],
+        "slots": [
+          "f_chest_fancy",
+          "f_feet_fancy2.L",
+          "f_feet_fancy2.R",
+          "f_hands_fancy.L",
+          "f_hands_fancy.R",
+          "f_head_fancy",
+          "f_legs_fancy",
+          "f_waist_fancy"
+        ]
+      },
+      "fancy2": {
+        "file": "outfits/f_fancy2.glb",
+        "size_kb": 835.76,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_fancy2",
+          "f_feet_fancy2.L",
+          "f_feet_fancy2.R",
+          "f_hands_fancy2.L",
+          "f_hands_fancy2.R",
+          "f_head_fancy2",
+          "f_legs_fancy2",
+          "f_waist_fancy2"
+        ],
+        "total_polys": 7193,
+        "animations": [],
+        "slots": [
+          "f_chest_fancy2",
+          "f_feet_fancy2.L",
+          "f_feet_fancy2.R",
+          "f_hands_fancy2.L",
+          "f_hands_fancy2.R",
+          "f_head_fancy2",
+          "f_legs_fancy2",
+          "f_waist_fancy2"
+        ]
+      },
+      "fancy3": {
+        "file": "outfits/f_fancy3.glb",
+        "size_kb": 721.96,
+        "mesh_count": 5,
+        "mesh_names": [
+          "f_chest_fancy3",
+          "f_feet_fancy3.L",
+          "f_feet_fancy3.R",
+          "f_head_fancy3",
+          "f_legs_fancy3"
+        ],
+        "total_polys": 7098,
+        "animations": [],
+        "slots": [
+          "f_chest_fancy3",
+          "f_feet_fancy3.L",
+          "f_feet_fancy3.R",
+          "f_head_fancy3",
+          "f_legs_fancy3"
+        ]
+      },
+      "farmer": {
+        "file": "outfits/f_farmer.glb",
+        "size_kb": 436.7,
+        "mesh_count": 2,
+        "mesh_names": [
+          "f_head_farmer",
+          "f_waist_farmer"
+        ],
+        "total_polys": 1900,
+        "animations": [],
+        "slots": [
+          "f_head_farmer",
+          "f_waist_farmer"
+        ]
+      },
+      "gypsy": {
+        "file": "outfits/f_gypsy.glb",
+        "size_kb": 1008.24,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_gypsy",
+          "f_feet_gypsy.L",
+          "f_feet_gypsy.R",
+          "f_hands_gypsy.L",
+          "f_hands_gypsy.R",
+          "f_head_gypsy",
+          "f_legs_gypsy",
+          "f_waist_gypsy"
+        ],
+        "total_polys": 9499,
+        "animations": [],
+        "slots": [
+          "f_chest_gypsy",
+          "f_feet_gypsy.L",
+          "f_feet_gypsy.R",
+          "f_hands_gypsy.L",
+          "f_hands_gypsy.R",
+          "f_head_gypsy",
+          "f_legs_gypsy",
+          "f_waist_gypsy"
+        ]
+      },
+      "leather": {
+        "file": "outfits/f_leather.glb",
+        "size_kb": 858.5,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_leather",
+          "f_feet_leather.L",
+          "f_feet_leather.R",
+          "f_hands_leather.L",
+          "f_hands_leather.R",
+          "f_head_leather",
+          "f_legs_leather",
+          "f_waist_leather"
+        ],
+        "total_polys": 7198,
+        "animations": [],
+        "slots": [
+          "f_chest_leather",
+          "f_feet_leather.L",
+          "f_feet_leather.R",
+          "f_hands_leather.L",
+          "f_hands_leather.R",
+          "f_head_leather",
+          "f_legs_leather",
+          "f_waist_leather"
+        ]
+      },
+      "mage": {
+        "file": "outfits/f_mage.glb",
+        "size_kb": 860.3,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_mage",
+          "f_feet_mage.L",
+          "f_feet_mage.R",
+          "f_hands_mage.R",
+          "f_hands_mage.L",
+          "f_head_mage",
+          "f_legs_mage",
+          "f_waist_mage"
+        ],
+        "total_polys": 7197,
+        "animations": [],
+        "slots": [
+          "f_chest_mage",
+          "f_feet_mage.L",
+          "f_feet_mage.R",
+          "f_hands_mage.R",
+          "f_hands_mage.L",
+          "f_head_mage",
+          "f_legs_mage",
+          "f_waist_mage"
+        ]
+      },
+      "magic": {
+        "file": "outfits/f_magic.glb",
+        "size_kb": 635.02,
+        "mesh_count": 5,
+        "mesh_names": [
+          "f_head_magic",
+          "f_legs_magic",
+          "f_neck_magic",
+          "f_ring_magic.L",
+          "f_ring_magic.R"
+        ],
+        "total_polys": 4858,
+        "animations": [],
+        "slots": [
+          "f_head_magic",
+          "f_legs_magic",
+          "f_neck_magic",
+          "f_ring_magic.L",
+          "f_ring_magic.R"
+        ]
+      },
+      "plate": {
+        "file": "outfits/f_plate.glb",
+        "size_kb": 969.46,
+        "mesh_count": 8,
+        "mesh_names": [
+          "f_chest_plate",
+          "f_feet_plate.L",
+          "f_feet_plate.R",
+          "f_hands_plate.L",
+          "f_hands_plate.R",
+          "f_head_plate",
+          "f_legs_plate",
+          "f_waist_plate"
+        ],
+        "total_polys": 7200,
+        "animations": [],
+        "slots": [
+          "f_chest_plate",
+          "f_feet_plate.L",
+          "f_feet_plate.R",
+          "f_hands_plate.L",
+          "f_hands_plate.R",
+          "f_head_plate",
+          "f_legs_plate",
+          "f_waist_plate"
+        ]
+      },
+      "tailor": {
+        "file": "outfits/f_tailor.glb",
+        "size_kb": 592.66,
+        "mesh_count": 5,
+        "mesh_names": [
+          "f_chest_tailor",
+          "f_feet_tailor.L",
+          "f_feet_tailor.R",
+          "f_legs_tailor",
+          "f_waist_tailor"
+        ],
+        "total_polys": 5398,
+        "animations": [],
+        "slots": [
+          "f_chest_tailor",
+          "f_feet_tailor.L",
+          "f_feet_tailor.R",
+          "f_legs_tailor",
+          "f_waist_tailor"
+        ]
+      }
+    },
+    "male": {
+      "alchemist": {
+        "file": "outfits/m_alchemist.glb",
+        "size_kb": 867.38,
+        "mesh_count": 7,
+        "mesh_names": [
+          "m_chest_alchemist",
+          "m_feet_alchemist.L",
+          "m_feet_alchemist.R",
+          "m_hands_alchemist.L",
+          "m_hands_alchemist.R",
+          "m_legs_alchemist",
+          "m_waist_alchemist"
+        ],
+        "total_polys": 6298,
+        "animations": [],
+        "slots": [
+          "m_chest_alchemist",
+          "m_feet_alchemist.L",
+          "m_feet_alchemist.R",
+          "m_hands_alchemist.L",
+          "m_hands_alchemist.R",
+          "m_legs_alchemist",
+          "m_waist_alchemist"
+        ]
+      },
+      "beggar": {
+        "file": "outfits/m_beggar.glb",
+        "size_kb": 698.81,
+        "mesh_count": 6,
+        "mesh_names": [
+          "m_chest_beggar",
+          "m_feet_beggar.L",
+          "m_feet_beggar.R",
+          "m_head_beggar",
+          "m_legs_beggar",
+          "m_waist_beggar"
+        ],
+        "total_polys": 6297,
+        "animations": [],
+        "slots": [
+          "m_chest_beggar",
+          "m_feet_beggar.L",
+          "m_feet_beggar.R",
+          "m_head_beggar",
+          "m_legs_beggar",
+          "m_waist_beggar"
+        ]
+      },
+      "blacksmith": {
+        "file": "outfits/m_blacksmith.glb",
+        "size_kb": 726.71,
+        "mesh_count": 7,
+        "mesh_names": [
+          "m_chest_blacksmith",
+          "m_feet_blacksmith.L",
+          "m_feet_blacksmith.R",
+          "m_hands_blacksmith.L",
+          "m_hands_blacksmith.R",
+          "m_legs_blacksmith",
+          "m_waist_blacksmith"
+        ],
+        "total_polys": 6297,
+        "animations": [],
+        "slots": [
+          "m_chest_blacksmith",
+          "m_feet_blacksmith.L",
+          "m_feet_blacksmith.R",
+          "m_hands_blacksmith.L",
+          "m_hands_blacksmith.R",
+          "m_legs_blacksmith",
+          "m_waist_blacksmith"
+        ]
+      },
+      "brothel": {
+        "file": "outfits/m_brothel.glb",
+        "size_kb": 340.89,
+        "mesh_count": 2,
+        "mesh_names": [
+          "m_feet_brothel.L",
+          "m_feet_brothel.R"
+        ],
+        "total_polys": 900,
+        "animations": [],
+        "slots": [
+          "m_feet_brothel.L",
+          "m_feet_brothel.R"
+        ]
+      },
+      "chainmail": {
+        "file": "outfits/m_chainmail.glb",
+        "size_kb": 750.55,
+        "mesh_count": 8,
+        "mesh_names": [
+          "m_chest_chainmail",
+          "m_feet_chainmail.L",
+          "m_feet_chainmail.R",
+          "m_hands_chainmail.L",
+          "m_hands_chainmail.R",
+          "m_head_chainmail",
+          "m_legs_chainmail",
+          "m_waist_chainmail"
+        ],
+        "total_polys": 7302,
+        "animations": [],
+        "slots": [
+          "m_chest_chainmail",
+          "m_feet_chainmail.L",
+          "m_feet_chainmail.R",
+          "m_hands_chainmail.L",
+          "m_hands_chainmail.R",
+          "m_head_chainmail",
+          "m_legs_chainmail",
+          "m_waist_chainmail"
+        ]
+      },
+      "common": {
+        "file": "outfits/m_common.glb",
+        "size_kb": 666.48,
+        "mesh_count": 7,
+        "mesh_names": [
+          "m_chest_common",
+          "m_feet_common.L",
+          "m_feet_common.R",
+          "m_hands_common.R",
+          "m_hands_common.L",
+          "m_legs_common",
+          "m_waist_common"
+        ],
+        "total_polys": 6300,
+        "animations": [],
+        "slots": [
+          "m_chest_common",
+          "m_feet_common.L",
+          "m_feet_common.R",
+          "m_hands_common.R",
+          "m_hands_common.L",
+          "m_legs_common",
+          "m_waist_common"
+        ]
+      },
+      "desert": {
+        "file": "outfits/m_desert.glb",
+        "size_kb": 868.22,
+        "mesh_count": 8,
+        "mesh_names": [
+          "m_chest_desert",
+          "m_feet_desert.L",
+          "m_feet_desert.R",
+          "m_hands_desert.R",
+          "m_hands_desert.L",
+          "m_head_desert",
+          "m_legs_desert",
+          "m_waist_desert"
+        ],
+        "total_polys": 7197,
+        "animations": [],
+        "slots": [
+          "m_chest_desert",
+          "m_feet_desert.L",
+          "m_feet_desert.R",
+          "m_hands_desert.R",
+          "m_hands_desert.L",
+          "m_head_desert",
+          "m_legs_desert",
+          "m_waist_desert"
+        ]
+      },
+      "fancy": {
+        "file": "outfits/m_fancy.glb",
+        "size_kb": 720.52,
+        "mesh_count": 8,
+        "mesh_names": [
+          "m_chest_fancy",
+          "m_feet_fancy.L",
+          "m_feet_fancy.R",
+          "m_hands_fancy.L",
+          "m_hands_fancy.R",
+          "m_head_fancy",
+          "m_legs_fancy",
+          "m_waist_fancy"
+        ],
+        "total_polys": 7197,
+        "animations": [],
+        "slots": [
+          "m_chest_fancy",
+          "m_feet_fancy.L",
+          "m_feet_fancy.R",
+          "m_hands_fancy.L",
+          "m_hands_fancy.R",
+          "m_head_fancy",
+          "m_legs_fancy",
+          "m_waist_fancy"
+        ]
+      },
+      "fancy2": {
+        "file": "outfits/m_fancy2.glb",
+        "size_kb": 699.53,
+        "mesh_count": 7,
+        "mesh_names": [
+          "m_chest_fancy2",
+          "m_feet_fancy2.L",
+          "m_feet_fancy2.R",
+          "m_hands_fancy2.R",
+          "m_hands_fancy2.L",
+          "m_legs_fancy2",
+          "m_waist_fancy2"
+        ],
+        "total_polys": 6298,
+        "animations": [],
+        "slots": [
+          "m_chest_fancy2",
+          "m_feet_fancy2.L",
+          "m_feet_fancy2.R",
+          "m_hands_fancy2.R",
+          "m_hands_fancy2.L",
+          "m_legs_fancy2",
+          "m_waist_fancy2"
+        ]
+      },
+      "fancy3": {
+        "file": "outfits/m_fancy3.glb",
+        "size_kb": 359.9,
+        "mesh_count": 2,
+        "mesh_names": [
+          "m_feet_fancy3.L",
+          "m_feet_fancy3.R"
+        ],
+        "total_polys": 920,
+        "animations": [],
+        "slots": [
+          "m_feet_fancy3.L",
+          "m_feet_fancy3.R"
+        ]
+      },
+      "farmer": {
+        "file": "outfits/m_farmer.glb",
+        "size_kb": 340.04,
+        "mesh_count": 1,
+        "mesh_names": [
+          "m_head_farmer"
+        ],
+        "total_polys": 899,
+        "animations": [],
+        "slots": [
+          "m_head_farmer"
+        ]
+      },
+      "gypsy": {
+        "file": "outfits/m_gypsy.glb",
+        "size_kb": 874.07,
+        "mesh_count": 8,
+        "mesh_names": [
+          "m_chest_gypsy",
+          "m_feet_gypsy.L",
+          "m_feet_gypsy.R",
+          "m_hands_gypsy.L",
+          "m_hands_gypsy.R",
+          "m_head_gypsy",
+          "m_legs_gypsy",
+          "m_waist_gypsy"
+        ],
+        "total_polys": 7198,
+        "animations": [],
+        "slots": [
+          "m_chest_gypsy",
+          "m_feet_gypsy.L",
+          "m_feet_gypsy.R",
+          "m_hands_gypsy.L",
+          "m_hands_gypsy.R",
+          "m_head_gypsy",
+          "m_legs_gypsy",
+          "m_waist_gypsy"
+        ]
+      },
+      "leather": {
+        "file": "outfits/m_leather.glb",
+        "size_kb": 821.2,
+        "mesh_count": 8,
+        "mesh_names": [
+          "m_chest_leather",
+          "m_feet_leather.L",
+          "m_feet_leather.R",
+          "m_hands_leather.R",
+          "m_hands_leather.L",
+          "m_head_leather",
+          "m_legs_leather",
+          "m_waist_leather"
+        ],
+        "total_polys": 7198,
+        "animations": [],
+        "slots": [
+          "m_chest_leather",
+          "m_feet_leather.L",
+          "m_feet_leather.R",
+          "m_hands_leather.R",
+          "m_hands_leather.L",
+          "m_head_leather",
+          "m_legs_leather",
+          "m_waist_leather"
+        ]
+      },
+      "mage": {
+        "file": "outfits/m_mage.glb",
+        "size_kb": 1053.15,
+        "mesh_count": 7,
+        "mesh_names": [
+          "m_chest_mage",
+          "m_feet_mage.L",
+          "m_feet_mage.R",
+          "m_hands_mage.L",
+          "m_hands_mage.R",
+          "m_head_mage",
+          "m_legs_mage"
+        ],
+        "total_polys": 6199,
+        "animations": [],
+        "slots": [
+          "m_chest_mage",
+          "m_feet_mage.L",
+          "m_feet_mage.R",
+          "m_hands_mage.L",
+          "m_hands_mage.R",
+          "m_head_mage",
+          "m_legs_mage"
+        ]
+      },
+      "magic": {
+        "file": "outfits/m_magic.glb",
+        "size_kb": 437.6,
+        "mesh_count": 4,
+        "mesh_names": [
+          "m_head_magic",
+          "m_neck_magic",
+          "m_ring_magic.L",
+          "m_ring_magic.R"
+        ],
+        "total_polys": 2368,
+        "animations": [],
+        "slots": [
+          "m_head_magic",
+          "m_neck_magic",
+          "m_ring_magic.L",
+          "m_ring_magic.R"
+        ]
+      },
+      "plate": {
+        "file": "outfits/m_plate.glb",
+        "size_kb": 925.09,
+        "mesh_count": 8,
+        "mesh_names": [
+          "m_chest_plate",
+          "m_feet_plate.L",
+          "m_feet_plate.R",
+          "m_hands_plate.L",
+          "m_hands_plate.R",
+          "m_head_plate",
+          "m_legs_plate",
+          "m_waist_plate"
+        ],
+        "total_polys": 7199,
+        "animations": [],
+        "slots": [
+          "m_chest_plate",
+          "m_feet_plate.L",
+          "m_feet_plate.R",
+          "m_hands_plate.L",
+          "m_hands_plate.R",
+          "m_head_plate",
+          "m_legs_plate",
+          "m_waist_plate"
+        ]
+      },
+      "tailor": {
+        "file": "outfits/m_tailor.glb",
+        "size_kb": 708.94,
+        "mesh_count": 7,
+        "mesh_names": [
+          "m_chest_tailor",
+          "m_feet_tailor.L",
+          "m_feet_tailor.R",
+          "m_hands_tailor.L",
+          "m_hands_tailor.R",
+          "m_legs_tailor",
+          "m_waist_tailor"
+        ],
+        "total_polys": 6298,
+        "animations": [],
+        "slots": [
+          "m_chest_tailor",
+          "m_feet_tailor.L",
+          "m_feet_tailor.R",
+          "m_hands_tailor.L",
+          "m_hands_tailor.R",
+          "m_legs_tailor",
+          "m_waist_tailor"
+        ]
+      }
+    }
+  }
+}

@@ -24,7 +24,7 @@ SRC_ROOT = r"A:\IdleRealm\art_src\characters"
 ANIM_ROOT = os.path.join(SRC_ROOT, "anim")
 ITEMS_BLEND = os.path.join(SRC_ROOT, "items", "working", "items_sized.blend")
 ITEMS_RULES_PATH = r"A:\IdleRealm\tools\blender\char_pipeline\items_rules.json"
-OUT_DIR = r"A:\IdleRealm_hero3d\assets\hero3d"
+OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", "hero3d")  # the repo this file stands in
 
 SEX_CFG = {
     "female": {
@@ -109,7 +109,9 @@ ITEMS_LIST = [
     "torch",
 ]
 
-BODY_TARGET_POLYS = 2400
+BODY_TARGET_POLYS = 56000  # about one outfit (owner 2026-12-21: the bodies as detailed as the clothes)
+BODY_TEXTURE_SIZE = 1024  # as the outfits
+BODY_KEEP_REGIONS = ("body_head", "body_hands")  # never simplified: face and fingers
 ITEM_TARGET_POLYS = 650
 HAIR_TARGET_POLYS = 800
 
@@ -478,6 +480,39 @@ def split_body_by_region(body_obj, rig) -> list:
     return region_objs
 
 
+def decimate_body(obj, target_polys: int) -> None:
+    """Simplifies the body to `target_polys`, all of it from the parts outside BODY_KEEP_REGIONS."""
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.hide_set(False)
+    obj.hide_viewport = False
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=0.00005)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    orig = len(obj.data.polygons)
+    if orig > target_polys:
+        names = {g.index: g.name for g in obj.vertex_groups}
+        free = []
+        for v in obj.data.vertices:
+            top = max(v.groups, key=lambda g: g.weight, default=None)
+            if top is None or bone_to_body_region(names[top.group]) not in BODY_KEEP_REGIONS:
+                free.append(v.index)
+        vg = obj.vertex_groups.new(name="Hero3D_Free")
+        vg.add(free, 1.0, "REPLACE")
+        mod = obj.modifiers.new(name="Hero3D_Decimate", type="DECIMATE")
+        mod.ratio = target_polys / float(orig)
+        mod.use_collapse_triangulate = True
+        mod.vertex_group = vg.name
+        bpy.ops.object.modifier_move_to_index(modifier=mod.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        obj.vertex_groups.remove(obj.vertex_groups["Hero3D_Free"])
+    bpy.ops.object.shade_smooth()
+    obj.data.validate(clean_customdata=False)
+    print(f"  Body {obj.name}: {orig} -> {len(obj.data.polygons)} polys (target {target_polys})")
+
+
 def export_body(sex: str) -> dict:
     cfg = SEX_CFG[sex]
     src_blend = os.path.join(cfg["work_dir"], "outfit_plate_rigged.blend")
@@ -497,7 +532,7 @@ def export_body(sex: str) -> dict:
         bpy.data.actions.remove(act, do_unlink=True)
     purge_orphans()
 
-    resize_images(512)
+    resize_images(BODY_TEXTURE_SIZE)
 
     rig.data.pose_position = "REST"
     bone_names = {b.name for b in rig.data.bones}
@@ -508,7 +543,7 @@ def export_body(sex: str) -> dict:
         if m.type == "MASK":
             body.modifiers.remove(m)
     strip_non_bone_vgroups(body, bone_names)
-    decimate_mesh(body, BODY_TARGET_POLYS)
+    decimate_body(body, BODY_TARGET_POLYS)
     region_objs = split_body_by_region(body, rig)
 
     rig.data.pose_position = "POSE"

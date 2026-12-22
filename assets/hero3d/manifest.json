@@ -66,7 +66,7 @@
   "bodies": {
     "female": {
       "file": "body_f.glb",
-      "size_kb": 248.34,
+      "size_kb": 2298.82,
       "mesh_count": 8,
       "mesh_names": [
         "body_arms",
@@ -78,12 +78,12 @@
         "body_pelvis",
         "body_torso"
       ],
-      "total_polys": 2399,
+      "total_polys": 56000,
       "animations": []
     },
     "male": {
       "file": "body_m.glb",
-      "size_kb": 196.91,
+      "size_kb": 2113.7,
       "mesh_count": 8,
       "mesh_names": [
         "body_arms",
@@ -95,7 +95,7 @@
         "body_pelvis",
         "body_torso"
       ],
-      "total_polys": 2400,
+      "total_polys": 56000,
       "animations": []
     }
   },

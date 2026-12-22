@@ -15,12 +15,21 @@ uniform float tint_mix : hint_range(0.0, 1.0) = 0.0;
 uniform float tint_gain : hint_range(0.5, 3.0) = 1.65;
 uniform bool selective_metal = true;
 
+// Skin and hair (Hero3DSprite.SKIN / HAIR). The lamps are set for dark cloth and metal: bare skin under them burnt
+// out to white, so it takes less light and shines less.
+uniform bool is_skin = false;  // the dye leaves the painted underwear and the eyes alone
+uniform float exposure : hint_range(0.0, 1.0) = 1.0;
+uniform float shadow_lift : hint_range(0.0, 0.5) = 0.0;  // light on the shaded side too: eyes and mouth under a sun from above
+uniform float rough_min : hint_range(0.0, 1.0) = 0.30;
+uniform float metal_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float specular_amount : hint_range(0.0, 1.0) = 0.5;
+
 void fragment() {
 	vec3 col = use_albedo_tex ? texture(albedo_tex, UV).rgb : vec3(0.55);
 	vec3 orm = use_orm_map ? texture(orm_tex, UV).rgb : vec3(1.0, 0.55, 0.25);
 	float ao = orm.r;
-	float rough = clamp(orm.g, 0.30, 0.92);
-	float metal = orm.b;
+	float rough = clamp(orm.g, rough_min, 0.92);
+	float metal = orm.b * metal_amount;
 
 	if (tint_mix > 0.001) {
 		float cmax = max(col.r, max(col.g, col.b));
@@ -36,6 +45,9 @@ void fragment() {
 			float is_metal = smoothstep(0.15, 0.65, metal);
 			mask = clamp(max(is_neutral, is_metal * 0.9), 0.0, 1.0);
 		}
+		if (is_skin) {
+			mask = smoothstep(0.20, 0.45, sat);
+		}
 
 		// Preserve full dark-to-bright micro-contrast (seams stay dark, bevels shine)
 		vec3 dyed = tint_color * (luma * tint_gain);
@@ -45,7 +57,9 @@ void fragment() {
 		col = mix(col, clamp(dyed + ridge, vec3(0.0), vec3(1.0)), tint_mix * mask);
 	}
 
-	ALBEDO = col;
+	ALBEDO = col * exposure;
+	SPECULAR = specular_amount;
+	EMISSION = col * shadow_lift;
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.65;
 	ROUGHNESS = rough;

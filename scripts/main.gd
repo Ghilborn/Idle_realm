@@ -199,9 +199,9 @@ func _ready() -> void:
 		hero._refresh_look()
 	var h3d_arg := _user_arg("hero3d")
 	var use_3d := Hero3DSprite.enabled and h3d_arg != "0" and _user_arg("layers") == ""
-	if use_3d:  # Real-time 3D-in-2D hero (default on; pass --hero3d=0 for legacy 2D sheets or --hero3d=190|256)
-		var res_px := int(h3d_arg) if h3d_arg != "" else Hero3DSprite.default_resolution
-		hero.enable_hero3d(res_px if res_px >= 64 else Hero3DSprite.default_resolution)
+	if use_3d:  # Real-time 3D-in-2D hero (default on; pass --hero3d=0 for legacy 2D sheets or --hero3d=190|256|384 for that frame size)
+		var res_px := int(h3d_arg)
+		hero.enable_hero3d(res_px)  # (0 = as sharp as the graphics quality setting says)
 		if _user_arg("hero3d-tint") != "" and hero._hero3d != null:
 			hero._hero3d.set_armor_tint(Color(0.14, 0.50, 1.0), 0.88, 1.75)
 			hero._hero3d.set_weapon_tint(Color(1.0, 0.88, 0.14), 0.90, 1.95)

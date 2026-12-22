@@ -71,6 +71,12 @@ const ITEM_ROTATIONS := {
 	"quiver": Vector3(0.0, 180.0, 25.0),
 }
 
+## Shader settings of bare skin and of hair (shaders/hero3d_lit.gdshader); clothes and items keep the shader's own.
+const SKIN := {"is_skin": true, "exposure": 0.40, "shadow_lift": 0.13, "rough_min": 0.62, "metal_amount": 0.0, "specular_amount": 0.3}
+const HAIR := {"exposure": 0.45, "rough_min": 0.55, "metal_amount": 0.0, "specular_amount": 0.4}
+const SKIN_DYE := [0.85, 3.2]  # how much of the chosen skin colour is taken, and the gain that brings the painted skin (mean brightness 0.31) up to it
+const HAIR_DYE := [1.0, 1.82]  # the hair has no picture, only a flat 0.55 grey: all of it is dyed
+
 ## Static cache of loaded PackedScenes so mix-and-match gear swaps take < 2 ms.
 static var _scene_cache: Dictionary = {}
 
@@ -351,8 +357,9 @@ func apply_look(
 	var body_path := ROOT_DIR + ("body_f.glb" if is_female else "body_m.glb")
 	var body_meshes := _mount_glb_meshes(body_path, "", false)
 	_mounted_slots["body"] = body_meshes
+	_set_params(body_meshes, SKIN)
 	if skin_color != "":
-		_tint_meshes(body_meshes, Color(skin_color), 0.55, 1.05)
+		_tint_meshes(body_meshes, Color(skin_color), SKIN_DYE[0], SKIN_DYE[1])
 
 	# 2. Compute covered slots (robes covering legs, etc.)
 	var covered := {}
@@ -457,7 +464,8 @@ func apply_look(
 		var hair_meshes := _mount_glb_meshes(hair_path, "", false)
 		_mounted_slots["hair"] = hair_meshes
 		var hc := Color(hair_color) if hair_color != "" else Color(0.34, 0.22, 0.14)
-		_tint_meshes(hair_meshes, hc, 0.85, 1.0)
+		_set_params(hair_meshes, HAIR)
+		_tint_meshes(hair_meshes, hc, HAIR_DYE[0], HAIR_DYE[1])
 
 	# 5. Mount main-hand weapon or active gathering tool
 	var weapon_id := String(equipment.get("weapon", ""))
@@ -583,6 +591,17 @@ func _apply_lit_material(dst: MeshInstance3D, src: MeshInstance3D, selective_met
 			else:
 				smat.set_shader_parameter("use_orm_map", false)
 		dst.set_surface_override_material(surf, smat)
+
+
+func _set_params(meshes: Array[MeshInstance3D], params: Dictionary) -> void:
+	for mi in meshes:
+		if mi.mesh == null:
+			continue
+		for surf in mi.mesh.get_surface_count():
+			var mat := mi.get_surface_override_material(surf) as ShaderMaterial
+			if mat != null:
+				for key: String in params:
+					mat.set_shader_parameter(key, params[key])
 
 
 func _tint_meshes(meshes: Array[MeshInstance3D], color: Color, mix_amount: float, gain: float) -> void:

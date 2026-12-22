@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byfqoj2mggokk"
-path="res://.godot/imported/f_leather_Image_1.webp-3270fba65a0bfd4b2dd7ff63a2565bf4.ctex"
+uid="uid://dhccjtd5ocfkp"
+path="res://.godot/imported/f_leather_leather_cloth_main_nrm.webp-df87c6f7b33944cadbae6e0d5af848c8.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "83e2e7d93e3f3c42f623d36dd15d4d64"
+"md5": "9c5076aa1d7f09c6a56a48a41d80c5c3"
 }
 
 [deps]
 
-source_file="res://assets/hero3d/outfits/f_leather_Image_1.webp"
-dest_files=["res://.godot/imported/f_leather_Image_1.webp-3270fba65a0bfd4b2dd7ff63a2565bf4.ctex"]
+source_file="res://assets/hero3d/outfits/f_leather_leather_cloth_main_nrm.webp"
+dest_files=["res://.godot/imported/f_leather_leather_cloth_main_nrm.webp-df87c6f7b33944cadbae6e0d5af848c8.ctex"]
 
 [params]
 

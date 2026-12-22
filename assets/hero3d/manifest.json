@@ -1705,7 +1705,7 @@
       },
       "leather": {
         "file": "outfits/f_leather.glb",
-        "size_kb": 858.5,
+        "size_kb": 6217.73,
         "mesh_count": 8,
         "mesh_names": [
           "f_chest_leather",
@@ -1717,7 +1717,7 @@
           "f_legs_leather",
           "f_waist_leather"
         ],
-        "total_polys": 7198,
+        "total_polys": 63452,
         "animations": [],
         "slots": [
           "f_chest_leather",

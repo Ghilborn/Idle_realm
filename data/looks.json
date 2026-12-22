@@ -11,7 +11,7 @@
 			"m": [{ "id": "short", "name": "Short" }, { "id": "shaggy", "name": "Shaggy" }, { "id": "swept", "name": "Swept" }, { "id": "spiky", "name": "Spiky" }, { "id": "braids", "name": "Braids" }, { "id": "long", "name": "Long" }],
 			"f": [{ "id": "loose_ponytail", "name": "Ponytail" }]
 		},
-		"hair_hidden_by": { "f": ["chainmail", "desert", "plate"], "m": ["chainmail", "leather", "plate"] },
+		"hair_hidden_by": { "f": ["chainmail", "desert", "leather", "plate"], "m": ["chainmail", "leather", "plate"] },
 		"order": ["feet", "legs", "arms", "chest", "neck", "waist", "hair", "hands", "ring", "head"],
 		"outfits": ["common", "leather", "plate", "chainmail", "mage", "alchemist", "tailor", "blacksmith", "farmer", "gypsy", "desert", "fancy", "fancy2", "fancy3", "brothel", "magic", "beggar"],
 		"outfit_names": { "common": "Commoner", "leather": "Leather", "plate": "Plate", "chainmail": "Chainmail", "mage": "Mage", "alchemist": "Alchemist", "tailor": "Tailor", "blacksmith": "Smith", "farmer": "Farmer", "gypsy": "Wanderer", "desert": "Desert", "fancy": "Noble", "fancy2": "Courtly", "fancy3": "Dancer", "brothel": "Velvet", "magic": "Mystic", "beggar": "Ragged" }

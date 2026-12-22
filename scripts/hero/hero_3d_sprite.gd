@@ -79,6 +79,8 @@ const HAIR_DYE := [1.0, 1.82]  # the hair has no picture, only a flat 0.55 grey:
 
 ## Static cache of loaded PackedScenes so mix-and-match gear swaps take < 2 ms.
 static var _scene_cache: Dictionary = {}
+static var _uv_mask_cache: Dictionary = {}  # mask path -> its bytes
+static var _uv_mask_size_cache: Dictionary = {}
 
 var _viewport: SubViewport
 var _sprite: Sprite2D
@@ -369,6 +371,7 @@ func apply_look(
 
 	# 3. Mount each worn armor/clothing slot from its outfit's GLB (true mix-and-match!)
 	var head_outfit := ""
+	var masks: Array[String] = []  # body masks of the worn pieces that have one
 	for slot: String in equipment:
 		var id := String(equipment[slot])
 		if id == "":
@@ -391,52 +394,24 @@ func apply_look(
 		var meshes := _mount_glb_meshes(outfit_path, mesh_prefix, true)
 		if not meshes.is_empty():
 			_mounted_slots[piece_slot] = meshes
+			var mask_path := "%smasks/%s_%s_%s.png" % [ROOT_DIR, sex_ch, outfit_name, piece_slot]
+			if piece_slot != "head" and _has_uv_mask(mask_path):
+				masks.append(mask_path)
 			var ore := Hero.ore_colors(id)
 			if _override_armor_tint.a > 0.0:
 				_tint_meshes(meshes, _override_armor_tint, 0.88, 1.65)
 			elif ore[0].a > 0.0:
 				_tint_meshes(meshes, ore[0], 0.75, 1.25)
 
-	# 4. Per-region body occlusion:
-	# - Skirts hide only `body_pelvis` (keeping `body_knees` + `body_legs_lower` visible so knees connect to boots!).
-	# - Full pants/greaves hide `body_pelvis`, `body_knees`, and `body_legs_lower`.
-	var hide_regions := {}
-	var skirt_outfits := ["magic", "fancy3", "brothel", "gypsy"]
-	var legs_outfit := ""
-	if equipment.has("legs") and String(equipment["legs"]) != "":
-		var ls := Gear.meshy_of(String(equipment["legs"]), is_female)
-		if ls != "":
-			legs_outfit = ls.substr(0, ls.length() - "_legs".length())
-	var waist_outfit := ""
-	if equipment.has("waist") and String(equipment["waist"]) != "":
-		var ws := Gear.meshy_of(String(equipment["waist"]), is_female)
-		if ws != "":
-			waist_outfit = ws.substr(0, ws.length() - "_waist".length())
-	var chest_outfit := ""
-	if equipment.has("chest") and String(equipment["chest"]) != "":
-		var cs := Gear.meshy_of(String(equipment["chest"]), is_female)
-		if cs != "":
-			chest_outfit = cs.substr(0, cs.length() - "_chest".length())
-	var closed_torso_outfits := ["plate", "chainmail", "leather", "blacksmith", "alchemist", "tailor"]
-	if _mounted_slots.has("legs"):
-		hide_regions["body_pelvis"] = true
-		if not skirt_outfits.has(legs_outfit):
-			hide_regions["body_knees"] = true
-			hide_regions["body_legs_lower"] = true
-		elif legs_outfit in ["magic", "fancy3", "brothel"]:
-			hide_regions["body_knees"] = true  # ankle-length skirts cover the knee cleanly down to boots
-	if is_female and (waist_outfit == "gypsy" or chest_outfit == "gypsy"):
-		hide_regions["body_pelvis"] = true
-	if _mounted_slots.has("feet"):
-		hide_regions["body_feet"] = true
-		hide_regions["body_legs_lower"] = true
-	if _mounted_slots.has("hands"):
-		hide_regions["body_hands"] = true
-	if _mounted_slots.has("chest") and closed_torso_outfits.has(chest_outfit):
-		hide_regions["body_torso"] = true
+	# 4. Hide the skin under close-fitting clothes (the masks made by the installer; loose clothes hide nothing)
+	var mask_tex := _combine_uv_masks(masks)
 	for bmi: MeshInstance3D in body_meshes:
-		if hide_regions.has(bmi.name):
-			bmi.visible = false
+		if mask_tex != null and bmi.mesh != null:
+			for surf in bmi.mesh.get_surface_count():
+				var body_mat := bmi.get_surface_override_material(surf) as ShaderMaterial
+				if body_mat != null:
+					body_mat.set_shader_parameter("body_mask_tex", mask_tex)
+					body_mat.set_shader_parameter("use_body_mask", true)
 
 	# 5. Mount hair unless hidden by a full helmet; prefer exact per-hat `_on_<outfit>.glb`!
 	var hidden_heads: Array = (HeroLook.hero_data().get("hair_hidden_by", {}) as Dictionary).get(sex_ch, [])
@@ -637,6 +612,15 @@ func set_facing(dir_idx: int) -> void:
 func play_anim(kind: String) -> void:
 	if _anim_player == null:
 		return
+	if kind == "sit":
+		if _current_kind == "sit":
+			return
+		_current_kind = "sit"
+		_anim_player.stop()
+		_apply_sit_pose()
+		return
+	if _current_kind == "sit" and _skeleton != null:
+		_skeleton.reset_bone_poses()
 	var mapped := String(CLIP_MAP.get(kind, CLIP_MAP["stance"]))
 	if _female and _has_shield:
 		var shield_clip := "shield_" + kind
@@ -648,6 +632,40 @@ func play_anim(kind: String) -> void:
 		return
 	_current_kind = kind
 	_anim_player.play(mapped, 0.12)
+
+
+func _find_bone(bone_name: String) -> int:
+	if _skeleton == null:
+		return -1
+	var idx := _skeleton.find_bone(bone_name)
+	if idx < 0:
+		idx = _skeleton.find_bone(bone_name.replace("_", ":"))
+	return idx
+
+
+func _apply_sit_pose() -> void:
+	if _skeleton == null:
+		return
+	# Start from idle upper-body pose so shoulders/arms hang naturally instead of T-posing
+	var idle_clip := String(CLIP_MAP.get("stance", "Stand_and_Drink"))
+	if _anim_player != null and _anim_player.has_animation(idle_clip):
+		_anim_player.play(idle_clip, 0.0)
+		_anim_player.advance(0.0)
+		_anim_player.pause()
+	else:
+		_skeleton.reset_bone_poses()
+	var hips := _find_bone("mixamorig_Hips")
+	if hips >= 0:
+		var hp := _skeleton.get_bone_rest(hips).origin
+		_skeleton.set_bone_pose_position(hips, hp + Vector3(0.0, -0.30, 0.0))
+	for bname: String in ["mixamorig_LeftUpLeg", "mixamorig_RightUpLeg"]:
+		var bi := _find_bone(bname)
+		if bi >= 0:
+			_skeleton.set_bone_pose_rotation(bi, Quaternion.from_euler(Vector3(deg_to_rad(85.0), 0.0, 0.0)))
+	for bname: String in ["mixamorig_LeftLeg", "mixamorig_RightLeg"]:
+		var bi := _find_bone(bname)
+		if bi >= 0:
+			_skeleton.set_bone_pose_rotation(bi, Quaternion.from_euler(Vector3(deg_to_rad(85.0), 0.0, 0.0)))
 
 
 func set_slot_visible(slot_key: String, is_visible: bool) -> void:
@@ -711,6 +729,65 @@ static func _cached_scene(path: String) -> PackedScene:
 	var sc := load(path) as PackedScene
 	_scene_cache[path] = sc
 	return sc
+
+
+static func _has_uv_mask(path: String) -> bool:
+	if _uv_mask_cache.has(path):
+		return true
+	if ResourceLoader.exists(path):
+		return true
+	return FileAccess.file_exists(path)
+
+
+static func _load_uv_mask_bytes(path: String) -> PackedByteArray:
+	if _uv_mask_cache.has(path):
+		return _uv_mask_cache[path] as PackedByteArray
+	var img: Image = null
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		if tex != null:
+			img = tex.get_image()
+	if img == null and FileAccess.file_exists(path):
+		img = Image.new()
+		if img.load(ProjectSettings.globalize_path(path)) != OK:
+			img = null
+	if img == null or img.is_empty():
+		return PackedByteArray()
+	if img.is_compressed():
+		img.decompress()
+	if img.get_format() != Image.FORMAT_L8:
+		img.convert(Image.FORMAT_L8)
+	var bytes := img.get_data()
+	_uv_mask_cache[path] = bytes
+	_uv_mask_size_cache[path] = Vector2i(img.get_width(), img.get_height())
+	return bytes
+
+
+static func _combine_uv_masks(paths: Array[String]) -> ImageTexture:
+	if paths.is_empty():
+		return null
+	var first_bytes := PackedByteArray()
+	var sz := Vector2i.ZERO
+	var layers: Array[PackedByteArray] = []
+	for p in paths:
+		var b := _load_uv_mask_bytes(p)
+		if b.is_empty():
+			continue
+		if first_bytes.is_empty():
+			first_bytes = b
+			sz = _uv_mask_size_cache[p]
+		elif _uv_mask_size_cache[p] == sz:
+			layers.append(b)
+	if first_bytes.is_empty():
+		return null
+	var out := first_bytes.duplicate()
+	var n := out.size()
+	for layer in layers:
+		for i in range(n):
+			if layer[i] > out[i]:
+				out[i] = layer[i]
+	var combined_img := Image.create_from_data(sz.x, sz.y, false, Image.FORMAT_L8, out)
+	return ImageTexture.create_from_image(combined_img)
 
 
 static func _walk_tree(node: Node) -> Array[Node]:

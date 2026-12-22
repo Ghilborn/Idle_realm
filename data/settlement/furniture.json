@@ -12,115 +12,1210 @@
 		"stair_side_landing_before": 8,
 		"stair_back_corner_from": 8,
 		"stair_back_walls": 1,
-		"public_rooms": ["taproom", "shop_floor", "great_hall", "throne_room", "counting_room", "parlour", "nave"],
-		"upper_by_default": ["bedroom", "guest_room"],
+		"public_rooms": [
+			"taproom",
+			"shop_floor",
+			"great_hall",
+			"throne_room",
+			"counting_room",
+			"parlour",
+			"nave"
+		],
+		"upper_by_default": [
+			"bedroom",
+			"guest_room"
+		],
 		"empty_upper_room": "loft",
 		"max_room_cells": 48,
 		"back_room_share": 1.5,
 		"max_rooms": 10,
-		"filler_rooms": {"ground": ["storeroom"], "upper": ["bedroom", "bedroom", "storeroom"]},
+		"filler_rooms": {
+			"ground": [
+				"storeroom"
+			],
+			"upper": [
+				"bedroom",
+				"bedroom",
+				"storeroom"
+			]
+		},
 		"extra_room_furniture": {
-			"loft": ["chest", "crate", "bed"],
-			"bedroom": ["bed", "chest", "chair", "wardrobe"],
-			"storeroom": ["shelf", "chest", "barrel", "crate"]
+			"loft": [
+				"chest",
+				"crate",
+				"bed"
+			],
+			"bedroom": [
+				"bed",
+				"chest",
+				"chair",
+				"wardrobe"
+			],
+			"storeroom": [
+				"shelf",
+				"chest",
+				"barrel",
+				"crate"
+			]
 		}
 	},
 	"pieces": {
-		"throne": {"sizes": [[1, 1]], "place": "far_wall", "required": true, "role": "seat"},
-		"carpet": {"sizes": [[2, 1], [1, 1]], "place": "runner", "max_len": 6, "blocks": false},
-		"banner": {"sizes": [[1, 1]], "place": "wall", "max": 2, "blocks": false, "back_wall_only": true},
-		"bar_counter": {"sizes": [[4, 1], [3, 1], [2, 1], [1, 1]], "place": "wall", "gap_behind": true, "required": true, "role": "counter"},
-		"counter": {"sizes": [[2, 1], [1, 1]], "place": "wall", "gap_behind": true, "required": true, "role": "counter", "back_wall_only": true},
-		"table": {"sizes": [[2, 1], [1, 1]], "place": "centre", "per_cells": 10, "max": 6},
-		"chair": {"sizes": [[1, 1]], "place": "beside", "beside": ["table", "desk"], "per_host": 2, "max": 8, "role": "seat"},
-		"taproom_chair": {"sizes": [[1, 1]], "place": "beside", "beside": ["round_table"], "per_host": 4, "max": 16, "min": 8, "strict_min": true, "required": true, "role": "seat", "blocks": false},
-		"round_table": {"sizes": [[1, 1]], "place": "centre", "required": true, "min": 2, "strict_min": true, "max": 4, "per_cells": 45, "pad": 1},
-		"booth": {"sizes": [[3, 2]], "place": "wall", "required": true, "min": 3, "strict_min": true, "max": 4, "per_cells": 30, "role": "seat", "seat_ends": true, "faces": [1, 2], "flush": true, "back_wall_only": true, "outer_strict": true, "wall_strict": true, "pack": "booth"},
-		"stool": {"sizes": [[1, 1]], "place": "beside", "beside": ["bar_counter"], "per_host": 4, "front_only": true, "max": 4, "min": 4, "strict_min": true, "required": true, "role": "seat"},
-		"bench": {"sizes": [[2, 1], [1, 1]], "place": "wall", "max": 2, "role": "seat"},
-		"couch": {"sizes": [[2, 1], [1, 1]], "place": "wall", "max": 2, "role": "seat"},
-		"pew": {"sizes": [[2, 1], [1, 1]], "place": "centre", "per_cells": 6, "max": 8, "role": "seat", "face": "altar"},
-		"hearth": {"faces": [1, 2], "sizes": [[2, 1], [1, 1]], "place": "wall", "max": 1, "role": "workstation", "craft": "cooking", "wall_strict": true, "outer_strict": true},
-		"taproom_hearth": {"faces": [1, 2], "sizes": [[2, 1], [1, 1]], "place": "wall", "max": 1, "min": 1, "required": true, "role": "workstation", "craft": "cooking", "wall_strict": true, "outer_strict": true},
-		"keg": {"sizes": [[1, 1]], "place": "wall", "max": 2, "near": "bar_counter"},
-		"shelf": {"sizes": [[2, 1], [1, 1]], "place": "wall", "max": 2, "back_wall_only": true},
-		"bookshelf": {"sizes": [[2, 1], [1, 1]], "place": "wall", "max": 3, "back_wall_only": true},
-		"chest": {"sizes": [[1, 1]], "place": "wall", "max": 2},
-		"strongbox": {"sizes": [[1, 1]], "place": "wall", "max": 2, "prefer": "far"},
-		"barrel": {"sizes": [[1, 1]], "place": "wall", "max": 3},
-		"crate": {"sizes": [[1, 1]], "place": "wall", "max": 3},
-		"sack": {"sizes": [[1, 1]], "place": "wall", "max": 3},
-		"wardrobe": {"sizes": [[2, 1], [1, 1]], "place": "wall", "max": 1, "back_wall_only": true},
-		"mirror": {"sizes": [[1, 1]], "place": "wall", "max": 1, "back_wall_only": true},
-		"weapon_rack": {"sizes": [[2, 1], [1, 1]], "place": "wall", "max": 2, "back_wall_only": true},
-		"armour_stand": {"sizes": [[1, 1]], "place": "wall", "max": 2, "back_wall_only": true},
-		"tool_rack": {"sizes": [[1, 1]], "place": "wall", "max": 1, "back_wall_only": true},
-		"bed": {"sizes": [[1, 2], [1, 1]], "place": "wall", "max": 1, "required": true, "role": "bed"},
-		"bunk": {"sizes": [[1, 2], [1, 1]], "place": "wall", "per_cells": 5, "max": 8, "required": true, "role": "bed"},
-		"sickbed": {"sizes": [[1, 2], [1, 1]], "place": "wall", "per_cells": 5, "min": 2, "max": 8, "required": true, "role": "bed"},
-		"straw_bed": {"sizes": [[1, 1]], "place": "wall", "per_cells": 6, "max": 4, "role": "bed", "prefer": "far"},
-		"cell_bars": {"sizes": [[1, 1]], "place": "partition", "required": true},
-		"bucket": {"sizes": [[1, 1]], "place": "wall", "max": 1, "prefer": "far"},
-		"stall": {"sizes": [[1, 2], [1, 1]], "place": "wall", "per_cells": 4, "max": 6, "required": true},
-		"hay": {"sizes": [[1, 1]], "place": "wall", "per_cells": 4, "max": 4},
-		"trough": {"sizes": [[2, 1], [1, 1]], "place": "wall", "max": 1},
-		"saddle_rack": {"sizes": [[1, 1]], "place": "wall", "max": 1},
-		"desk": {"sizes": [[2, 1], [1, 1]], "place": "centre", "max": 1, "role": "workstation", "craft": "clerk"},
-		"workbench": {"faces": [1, 2], "sizes": [[2, 1]], "place": "wall", "flush": true, "max": 1, "role": "workstation", "craft": "workbench", "craft_from_building": true, "unique": true, "back_wall_only": true, "front_clear": true, "apart": ["cauldron"], "wall_strict": true, "outer_strict": true},
-		"forge": {"sizes": [[2, 1]], "place": "set", "set_with": "anvil", "faces": [1, 2], "required": true, "role": "workstation", "craft": "smithing", "unique": true},
-		"anvil": {"sizes": [[1, 1]], "place": "front_corner", "beside": ["forge"], "required": true, "role": "workstation", "craft": "smithing", "unique": true},
-		"fletching_bench": {"faces": [1, 2], "sizes": [[2, 1]], "place": "wall", "flush": true, "max": 1, "role": "workstation", "craft": "workbench", "craft_from_building": true, "unique": true, "back_wall_only": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
-		"leather_bench": {"faces": [1, 2], "sizes": [[2, 1]], "place": "wall", "flush": true, "max": 1, "role": "workstation", "craft": "workbench", "craft_from_building": true, "unique": true, "back_wall_only": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
-		"alchemist_table": {"faces": [1, 2], "sizes": [[2, 1]], "place": "wall", "required": true, "unique": true, "back_wall_only": true, "front_clear": true, "apart": ["cauldron"], "wall_strict": true, "outer_strict": true},
-		"scribe_table": {"faces": [1, 2], "sizes": [[2, 1]], "place": "wall", "max": 1, "role": "workstation", "craft": "scribing", "unique": true, "back_wall_only": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
-		"enchanter_table": {"faces": [1, 2], "sizes": [[2, 1]], "place": "wall", "max": 1, "unique": true, "back_wall_only": true, "front_clear": true, "apart": ["cauldron"], "wall_strict": true, "outer_strict": true},
-		"cooking_pot": {"sizes": [[1, 1]], "place": "wall", "max": 1, "unique": true},
-		"quench_tub": {"sizes": [[1, 1]], "place": "wall", "near": "anvil", "max": 1},
-		"oven": {"sizes": [[2, 1]], "place": "wall", "faces": [1, 2], "required": true, "role": "workstation", "craft": "baking", "unique": true, "back_wall_only": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
-		"cauldron": {"sizes": [[1, 1]], "place": "centre", "faces": [1, 2], "required": true, "role": "workstation", "craft": "alchemy", "unique": true, "apart": ["alchemist_table", "enchanter_table", "workbench"]},
-		"training_dummy": {"sizes": [[1, 1]], "place": "centre", "max": 1, "required": true, "role": "workstation", "craft": "training", "unique": true},
-		"target": {"sizes": [[1, 1]], "place": "far_wall", "max": 3, "required": true, "role": "workstation", "craft": "archery"},
-		"loom": {"faces": [1, 2], "sizes": [[2, 1]], "place": "wall", "required": true, "role": "workstation", "craft": "weaving", "craft_from_building": true, "seat_front": true, "unique": true, "back_wall_only": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
-		"spinning_wheel": {"faces": [1, 2], "sizes": [[1, 1]], "place": "wall", "max": 1, "role": "workstation", "craft": "weaving", "craft_from_building": true, "seat_front": true, "seat_in_art": true, "unique": true, "back_wall_only": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
-		"stone_pile": {"sizes": [[2, 1], [1, 1]], "place": "wall", "max": 2},
-		"tanning_vat": {"sizes": [[2, 1], [1, 1]], "place": "centre", "required": true, "role": "workstation", "craft": "tanning"},
-		"drying_rack": {"faces": [1, 2], "sizes": [[2, 1], [1, 1]], "place": "wall", "required": true, "unique": true, "back_wall_only": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
-		"dye_vat": {"sizes": [[1, 1]], "place": "centre", "required": true, "role": "workstation", "craft": "dyeing"},
-		"chopping_block": {"sizes": [[1, 1]], "place": "centre", "required": true, "role": "workstation", "craft": "butchery"},
-		"meat_hook": {"sizes": [[1, 1]], "place": "wall", "max": 2, "back_wall_only": true},
-		"fish_tub": {"sizes": [[1, 1]], "place": "wall", "max": 2},
-		"timber_stack": {"sizes": [[3, 1], [2, 1]], "place": "wall", "max": 1},
-		"smelter": {"stand_in": 0.7, "stand_along": 0.5, "faces": [1, 2], "sizes": [[2, 2], [1, 1]], "place": "wall", "required": true, "role": "workstation", "craft": "smelting", "unique": true, "back_wall_only": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
-		"ore_bin": {"sizes": [[1, 1]], "place": "wall", "near": "smelter", "max": 1},
-		"scales": {"faces": [1, 2], "sizes": [[1, 1]], "place": "wall", "required": true, "role": "workstation", "craft": "assaying", "wall_strict": true, "outer_strict": true},
-		"altar": {"sizes": [[2, 1], [1, 1]], "place": "far_wall", "required": true, "role": "workstation", "craft": "prayer"},
-		"candle_stand": {"sizes": [[1, 1]], "place": "wall", "near": "altar", "max": 2},
-		"ring": {"sizes": [[4, 4], [3, 3], [2, 2]], "place": "centre", "max": 1, "blocks": false},
-		"cart": {"sizes": [[2, 1]], "place": "centre", "max": 1},
-		"privy_seat": {"sizes": [[1, 1]], "place": "wall", "max": 1, "role": "seat"}
+		"throne": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "far_wall",
+			"required": true,
+			"role": "seat"
+		},
+		"carpet": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "runner",
+			"max_len": 6,
+			"blocks": false
+		},
+		"banner": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2,
+			"blocks": false,
+			"back_wall_only": true
+		},
+		"bar_counter": {
+			"sizes": [
+				[
+					4,
+					1
+				],
+				[
+					3,
+					1
+				],
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"gap_behind": true,
+			"required": true,
+			"role": "counter"
+		},
+		"bar_counter_corner": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"role": "counter"
+		},
+		"bar_counter_return": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"role": "counter"
+		},
+		"counter": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"gap_behind": true,
+			"required": true,
+			"role": "counter",
+			"back_wall_only": true
+		},
+		"table": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre",
+			"per_cells": 10,
+			"max": 6
+		},
+		"chair": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "beside",
+			"beside": [
+				"table"
+			],
+			"per_host": 2,
+			"max": 8,
+			"role": "seat"
+		},
+		"taproom_chair": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "beside",
+			"beside": [
+				"round_table"
+			],
+			"per_host": 4,
+			"max": 16,
+			"min": 8,
+			"strict_min": true,
+			"required": true,
+			"role": "seat",
+			"blocks": false
+		},
+		"round_table": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre",
+			"required": true,
+			"min": 2,
+			"strict_min": true,
+			"max": 4,
+			"per_cells": 45,
+			"pad": 1
+		},
+		"booth": {
+			"sizes": [
+				[
+					3,
+					2
+				]
+			],
+			"place": "wall",
+			"required": true,
+			"min": 3,
+			"strict_min": true,
+			"max": 4,
+			"per_cells": 30,
+			"role": "seat",
+			"seat_ends": true,
+			"faces": [
+				1,
+				2
+			],
+			"flush": true,
+			"back_wall_only": true,
+			"outer_strict": true,
+			"wall_strict": true,
+			"pack": "booth"
+		},
+		"stool": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "beside",
+			"beside": [
+				"bar_counter"
+			],
+			"per_host": 4,
+			"front_only": true,
+			"max": 4,
+			"min": 4,
+			"strict_min": true,
+			"required": true,
+			"role": "seat"
+		},
+		"bench": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2,
+			"role": "seat"
+		},
+		"couch": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2,
+			"role": "seat"
+		},
+		"pew": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre",
+			"per_cells": 6,
+			"max": 8,
+			"role": "seat"
+		},
+		"keg": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2,
+			"near": "bar_counter"
+		},
+		"shelf": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2,
+			"back_wall_only": true
+		},
+		"bookshelf": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 3,
+			"back_wall_only": true
+		},
+		"chest": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2
+		},
+		"strongbox": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2,
+			"prefer": "far"
+		},
+		"barrel": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 3
+		},
+		"crate": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 3
+		},
+		"sack": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 3
+		},
+		"wardrobe": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1,
+			"back_wall_only": true
+		},
+		"mirror": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1,
+			"back_wall_only": true
+		},
+		"weapon_rack": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2,
+			"back_wall_only": true
+		},
+		"armour_stand": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2,
+			"back_wall_only": true
+		},
+		"tool_rack": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1,
+			"back_wall_only": true
+		},
+		"bed": {
+			"sizes": [
+				[
+					1,
+					2
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1,
+			"required": true,
+			"role": "bed"
+		},
+		"bunk": {
+			"sizes": [
+				[
+					1,
+					2
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"per_cells": 5,
+			"max": 8,
+			"required": true,
+			"role": "bed"
+		},
+		"sickbed": {
+			"sizes": [
+				[
+					1,
+					2
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"per_cells": 5,
+			"min": 2,
+			"max": 8,
+			"required": true,
+			"role": "bed"
+		},
+		"straw_bed": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"per_cells": 6,
+			"max": 4,
+			"role": "bed",
+			"prefer": "far"
+		},
+		"cell_bars": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "partition",
+			"required": true
+		},
+		"bucket": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1,
+			"prefer": "far"
+		},
+		"stall": {
+			"sizes": [
+				[
+					1,
+					2
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"per_cells": 4,
+			"max": 6,
+			"required": true
+		},
+		"hay": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"per_cells": 4,
+			"max": 4
+		},
+		"trough": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1
+		},
+		"saddle_rack": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1
+		},
+		"forge": {
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "set",
+			"set_with": "anvil",
+			"faces": [
+				1,
+				2
+			],
+			"required": true,
+			"role": "workstation",
+			"craft": "smithing",
+			"unique": true
+		},
+		"anvil": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "front_corner",
+			"beside": [
+				"forge"
+			],
+			"required": true,
+			"role": "workstation",
+			"craft": "smithing",
+			"unique": true
+		},
+		"fletching_bench": {
+			"faces": [
+				1,
+				2
+			],
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "wall",
+			"flush": true,
+			"max": 1,
+			"role": "workstation",
+			"craft": "workbench",
+			"craft_from_building": true,
+			"unique": true,
+			"back_wall_only": true,
+			"front_clear": true,
+			"wall_strict": true,
+			"outer_strict": true
+		},
+		"alchemist_table": {
+			"faces": [
+				1,
+				2
+			],
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "wall",
+			"required": true,
+			"unique": true,
+			"back_wall_only": true,
+			"front_clear": true,
+			"apart": [
+				"cauldron"
+			],
+			"wall_strict": true,
+			"outer_strict": true
+		},
+		"scribe_table": {
+			"faces": [
+				1,
+				2
+			],
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1,
+			"role": "workstation",
+			"craft": "scribing",
+			"unique": true,
+			"back_wall_only": true,
+			"front_clear": true,
+			"wall_strict": true,
+			"outer_strict": true
+		},
+		"enchanter_table": {
+			"faces": [
+				1,
+				2
+			],
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1,
+			"unique": true,
+			"back_wall_only": true,
+			"front_clear": true,
+			"apart": [
+				"cauldron"
+			],
+			"wall_strict": true,
+			"outer_strict": true
+		},
+		"cooking_pot": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"near": "bar_counter",
+			"max": 1,
+			"required": true,
+			"role": "workstation",
+			"craft": "cooking",
+			"unique": true
+		},
+		"oven": {
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "wall",
+			"faces": [
+				1,
+				2
+			],
+			"required": true,
+			"role": "workstation",
+			"craft": "baking",
+			"unique": true,
+			"back_wall_only": true,
+			"front_clear": true,
+			"wall_strict": true,
+			"outer_strict": true
+		},
+		"cauldron": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre",
+			"faces": [
+				1,
+				2
+			],
+			"required": true,
+			"role": "workstation",
+			"craft": "alchemy",
+			"unique": true,
+			"apart": [
+				"alchemist_table",
+				"enchanter_table"
+			]
+		},
+		"training_dummy": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre",
+			"max": 1,
+			"required": true,
+			"role": "workstation",
+			"craft": "training",
+			"unique": true
+		},
+		"target": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "far_wall",
+			"max": 3,
+			"required": true,
+			"role": "workstation",
+			"craft": "archery"
+		},
+		"loom": {
+			"faces": [
+				1,
+				2
+			],
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "wall",
+			"required": true,
+			"role": "workstation",
+			"craft": "weaving",
+			"craft_from_building": true,
+			"seat_front": true,
+			"unique": true,
+			"back_wall_only": true,
+			"front_clear": true,
+			"wall_strict": true,
+			"outer_strict": true
+		},
+		"spinning_wheel": {
+			"faces": [
+				1,
+				2
+			],
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1,
+			"role": "workstation",
+			"craft": "weaving",
+			"craft_from_building": true,
+			"seat_front": true,
+			"unique": true,
+			"back_wall_only": true,
+			"front_clear": true,
+			"wall_strict": true,
+			"outer_strict": true
+		},
+		"stone_pile": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2
+		},
+		"meat_hook": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2,
+			"back_wall_only": true
+		},
+		"fish_tub": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2
+		},
+		"timber_stack": {
+			"sizes": [
+				[
+					3,
+					1
+				],
+				[
+					2,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1
+		},
+		"smelter": {
+			"stand_in": 0.7,
+			"stand_along": 0.5,
+			"faces": [
+				1,
+				2
+			],
+			"sizes": [
+				[
+					2,
+					2
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"required": true,
+			"role": "workstation",
+			"craft": "smelting",
+			"unique": true,
+			"back_wall_only": true,
+			"front_clear": true,
+			"wall_strict": true,
+			"outer_strict": true
+		},
+		"ore_bin": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"near": "smelter",
+			"max": 1
+		},
+		"candle_stand": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 2
+		},
+		"ring": {
+			"sizes": [
+				[
+					4,
+					4
+				],
+				[
+					3,
+					3
+				],
+				[
+					2,
+					2
+				]
+			],
+			"place": "centre",
+			"max": 1,
+			"blocks": false
+		},
+		"cart": {
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "centre",
+			"max": 1
+		},
+		"privy_seat": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"max": 1,
+			"role": "seat"
+		}
 	},
 	"drawing": {
 		"_doc": "InteriorView (roadmap B4): how layout pieces are drawn from the kit's furniture sheet. fire_at: where a fire piece's flame sits, in the piece's own built frame (x along the wall, y toward its back, z up; 1 = a cell, the origin cell centre at 0, 0) for its S facing; turned with the piece. z_px: screen px per unit of z. min_scale: a piece laid out smaller than its sprite's footprint is drawn this much smaller at most (it may spill a little). front_wall_pull: cells a piece standing a row off a front (cut-away) wall, its back to it, is drawn back toward that wall (it may not stand on the wall: the low wall is drawn under the room).",
-		"fire_at": {"hearth": [0.0, 0.14, 0.04], "taproom_hearth": [0.0, 0.14, 0.04], "forge": [0.0, 0.0, 0.74], "oven": [0.0, -0.1, 0.55], "smelter": [0.0, -0.3, 0.12]},
-		"sprite_alias": {"taproom_chair": "chair", "taproom_hearth": "hearth"},
+		"fire_at": {
+			"forge": [
+				0.0,
+				0.0,
+				0.74
+			],
+			"oven": [
+				0.0,
+				-0.1,
+				0.55
+			],
+			"smelter": [
+				0.0,
+				-0.3,
+				0.12
+			]
+		},
+		"sprite_alias": {
+			"taproom_chair": "chair",
+			"bar_counter_return": "bar_counter"
+		},
 		"fire_fps": 9.0,
 		"z_px": 39.2,
-		"min_scale": 0.62, "front_wall_pull": 0.3
+		"min_scale": 0.62,
+		"front_wall_pull": 0.3
 	},
 	"npc_roles": {
-		"king": ["throne"], "guard": ["weapon_rack", "@door", "@room:gatehouse", "@room:guard_room"], "captain": ["desk", "table"],
-		"treasurer": ["strongbox"], "steward": ["@room:great_hall"], "cook": ["hearth", "taproom_hearth", "oven"], "servant": ["@room:kitchen", "@public"],
-		"noble": ["chair", "hearth"], "quartermaster": ["weapon_rack", "armour_stand"], "groom": ["stall", "trough"], "stablemaster": ["desk", "saddle_rack"],
-		"shopkeeper": ["counter"], "merchant": ["counter"], "provisioner": ["counter"], "baker": ["oven"], "apprentice": ["workbench", "forge", "oven"],
-		"jeweler": ["workbench"], "innkeeper": ["bar_counter"], "barmaid": ["bar_counter", "table"], "maid": ["@room:guest_room"],
-		"banker": ["counter", "desk"], "resident": ["hearth", "chair"], "guildmaster_warrior": ["desk"], "guildmaster_mage": ["desk"],
-		"guildmaster_ranger": ["desk"], "trainer": ["training_dummy", "target"], "scribe": ["scribe_table", "desk"], "mages_guild": ["scribe_table"], "alchemist": ["cauldron"],
-		"blacksmith": ["anvil", "forge"], "carpenter": ["workbench"], "bowyer": ["fletching_bench", "workbench"], "tailor": ["loom", "leather_bench", "mirror"],
-		"weaver": ["loom", "spinning_wheel"], "cooper": ["workbench"], "mason": ["workbench"],
-		"labourer": ["stone_pile", "crate", "@public"], "tanner": ["tanning_vat"], "dyer": ["dye_vat"], "butcher": ["chopping_block"],
-		"craftsman": ["workbench"], "warehouseman": ["desk", "crate"], "fishmonger": ["counter"], "shipwright": ["workbench"],
-		"miner": ["bunk"], "smelter": ["smelter"], "priest": ["altar"], "acolyte": ["candle_stand", "pew"],
-		"jailer": ["desk", "table"], "healer": ["cauldron", "sickbed"], "nurse": ["sickbed"], "madam": ["couch"], "courtesan": ["@room:boudoir"],
-		"bouncer": ["@door"], "pitmaster": ["ring"], "bookmaker": ["table"], "fighter": ["ring"], "farmer": ["hearth", "table"], "farmhand": ["@public"]
+		"king": [
+			"throne"
+		],
+		"guard": [
+			"weapon_rack",
+			"@door",
+			"@room:gatehouse",
+			"@room:guard_room"
+		],
+		"captain": [
+			"table"
+		],
+		"treasurer": [
+			"strongbox"
+		],
+		"steward": [
+			"@room:great_hall"
+		],
+		"cook": [
+			"cooking_pot",
+			"oven"
+		],
+		"servant": [
+			"@room:kitchen",
+			"@public"
+		],
+		"noble": [
+			"chair"
+		],
+		"quartermaster": [
+			"weapon_rack",
+			"armour_stand"
+		],
+		"groom": [
+			"stall",
+			"trough"
+		],
+		"stablemaster": [
+			"saddle_rack"
+		],
+		"shopkeeper": [
+			"counter"
+		],
+		"merchant": [
+			"counter"
+		],
+		"provisioner": [
+			"counter"
+		],
+		"baker": [
+			"oven"
+		],
+		"apprentice": [
+			"forge",
+			"oven"
+		],
+		"jeweler": [
+			"@public"
+		],
+		"innkeeper": [
+			"bar_counter"
+		],
+		"barmaid": [
+			"bar_counter",
+			"table"
+		],
+		"maid": [
+			"@room:guest_room"
+		],
+		"banker": [
+			"counter"
+		],
+		"resident": [
+			"chair"
+		],
+		"guildmaster_warrior": [
+			"@public"
+		],
+		"guildmaster_mage": [
+			"@public"
+		],
+		"guildmaster_ranger": [
+			"@public"
+		],
+		"trainer": [
+			"training_dummy",
+			"target"
+		],
+		"scribe": [
+			"scribe_table"
+		],
+		"mages_guild": [
+			"scribe_table"
+		],
+		"alchemist": [
+			"cauldron"
+		],
+		"blacksmith": [
+			"anvil",
+			"forge"
+		],
+		"carpenter": [
+			"@public"
+		],
+		"bowyer": [
+			"fletching_bench"
+		],
+		"tailor": [
+			"loom",
+			"mirror"
+		],
+		"weaver": [
+			"loom",
+			"spinning_wheel"
+		],
+		"cooper": [
+			"@public"
+		],
+		"mason": [
+			"@public"
+		],
+		"labourer": [
+			"stone_pile",
+			"crate",
+			"@public"
+		],
+		"tanner": [
+			"@public"
+		],
+		"dyer": [
+			"@public"
+		],
+		"butcher": [
+			"@public"
+		],
+		"craftsman": [
+			"@public"
+		],
+		"warehouseman": [
+			"crate"
+		],
+		"fishmonger": [
+			"counter"
+		],
+		"shipwright": [
+			"@public"
+		],
+		"miner": [
+			"bunk"
+		],
+		"smelter": [
+			"smelter"
+		],
+		"priest": [
+			"@public"
+		],
+		"acolyte": [
+			"candle_stand",
+			"pew"
+		],
+		"jailer": [
+			"table"
+		],
+		"healer": [
+			"cauldron",
+			"sickbed"
+		],
+		"nurse": [
+			"sickbed"
+		],
+		"madam": [
+			"couch"
+		],
+		"courtesan": [
+			"@room:boudoir"
+		],
+		"bouncer": [
+			"@door"
+		],
+		"pitmaster": [
+			"ring"
+		],
+		"bookmaker": [
+			"table"
+		],
+		"fighter": [
+			"ring"
+		],
+		"farmer": [
+			"table"
+		],
+		"farmhand": [
+			"@public"
+		]
 	}
 }

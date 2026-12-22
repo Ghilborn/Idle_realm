@@ -2972,6 +2972,8 @@ func _sit_at_station(station: String) -> bool:
 
 ## True when this hero's look has the rendered sitting pose (older cached looks and Flare sheets do not).
 func _has_sit_pose() -> bool:
+	if _hero3d != null:
+		return true
 	return _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("sit_s")
 
 

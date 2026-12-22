@@ -184,7 +184,7 @@ func _ready() -> void:
 			if not g.is_empty():
 				hero.equipment[String(g["slot"])] = id
 		hero._refresh_look()
-	if _user_arg("outfit") != "":  # dev: --outfit=gypsy wears that whole outfit (cosmetic pieces, Meshy hero) and no other clothes
+	if _user_arg("outfit") != "":  # dev: --outfit=nomad wears that whole outfit (cosmetic pieces, Meshy hero) and no other clothes
 		for slot: String in ["chest", "legs", "feet", "hands", "head", "waist", "ring", "ring2"]:
 			hero.equipment[slot] = ""
 		hero.wear_outfit(_user_arg("outfit"))
@@ -207,6 +207,14 @@ func _ready() -> void:
 			hero._hero3d.set_weapon_tint(Color(1.0, 0.88, 0.14), 0.90, 1.95)
 		if _user_arg("hero3d-reel") != "" and hero._hero3d != null:
 			hero._hero3d.start_demo_reel(hero)
+		if _user_arg("hero3d-capture") != "" and hero._hero3d != null:  # dev: pictures of an installed outfit (docs/outfit_install_guide.md)
+			var capture: Node = (load("res://tools/hero3d_outfit_capture.gd") as GDScript).new()
+			capture.call("setup", hero, _user_arg("hero3d-capture"), _user_arg("hero3d-outfit"), _user_arg("female") != "0")
+			add_child(capture)
+		if _user_arg("stations-capture") != "":  # dev: fast single-launch capture of all crafting stations
+			var sc: Node = (load("res://tools/stations_capture.gd") as GDScript).new()
+			sc.call("setup", self, hero, _user_arg("stations-capture"))
+			add_child(sc)
 
 	camera = Camera2D.new()
 	# Default limits stop at 10 million pixels; dungeons live well out from the origin.

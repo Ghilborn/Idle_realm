@@ -3,886 +3,2709 @@
 	"types": {
 		"castle": {
 			"rooms": [
-				{"type": "gatehouse", "min_cells": 12, "count": 1},
-				{"type": "great_hall", "min_cells": 48, "count": 1},
-				{"type": "throne_room", "min_cells": 36, "count": 1},
-				{"type": "treasury", "min_cells": 9, "count": 1},
-				{"type": "barracks_room", "min_cells": 20, "count": 1},
-				{"type": "kitchen", "min_cells": 16, "count": 1},
-				{"type": "royal_chambers", "min_cells": 20, "count": 1, "floor": "upper"},
-				{"type": "dungeon_cells", "min_cells": 12, "count": 1, "floor": "cellar"},
-				{"type": "storeroom", "min_cells": 9, "optional": true}
+				{
+					"type": "gatehouse",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "great_hall",
+					"min_cells": 48,
+					"count": 1
+				},
+				{
+					"type": "throne_room",
+					"min_cells": 36,
+					"count": 1
+				},
+				{
+					"type": "treasury",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "barracks_room",
+					"min_cells": 20,
+					"count": 1
+				},
+				{
+					"type": "kitchen",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "royal_chambers",
+					"min_cells": 20,
+					"count": 1,
+					"floor": "upper"
+				},
+				{
+					"type": "dungeon_cells",
+					"min_cells": 12,
+					"count": 1,
+					"floor": "cellar"
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 9,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"gatehouse": ["weapon_rack", "table", "chair"],
-				"great_hall": ["table", "chair", "hearth", "banner"],
-				"throne_room": ["throne", "banner", "carpet"],
-				"treasury": ["strongbox", "chest"],
-				"barracks_room": ["bunk", "chest", "weapon_rack"],
-				"kitchen": ["hearth", "table", "shelf", "barrel"],
-				"royal_chambers": ["bed", "wardrobe", "chest", "hearth"],
-				"dungeon_cells": ["cell_bars", "straw_bed", "bucket"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"gatehouse": [
+					"weapon_rack",
+					"table",
+					"chair"
+				],
+				"great_hall": [
+					"table",
+					"chair",
+					"banner"
+				],
+				"throne_room": [
+					"throne",
+					"banner",
+					"carpet"
+				],
+				"treasury": [
+					"strongbox",
+					"chest"
+				],
+				"barracks_room": [
+					"bunk",
+					"chest",
+					"weapon_rack"
+				],
+				"kitchen": [
+					"table",
+					"shelf",
+					"barrel"
+				],
+				"royal_chambers": [
+					"bed",
+					"wardrobe",
+					"chest"
+				],
+				"dungeon_cells": [
+					"cell_bars",
+					"straw_bed",
+					"bucket"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"king": 1, "guard": 6, "treasurer": 1, "steward": 1, "cook": 2, "servant": 3},
-			"services": ["court"],
+			"roles": {
+				"king": 1,
+				"guard": 6,
+				"treasurer": 1,
+				"steward": 1,
+				"cook": 2,
+				"servant": 3
+			},
+			"services": [
+				"court"
+			],
 			"aliases": [],
-			"stories_hint": [3, 4]
+			"stories_hint": [
+				3,
+				4
+			]
 		},
 		"manor": {
 			"rooms": [
-				{"type": "living_room", "min_cells": 16, "count": 1},
-				{"type": "kitchen", "min_cells": 9, "count": 1},
-				{"type": "bedroom", "min_cells": 9, "count": 3, "floor": "upper"},
-				{"type": "storeroom", "min_cells": 6, "optional": true}
+				{
+					"type": "living_room",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "kitchen",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 9,
+					"count": 3,
+					"floor": "upper"
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 6,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"living_room": ["table", "chair", "hearth", "shelf"],
-				"kitchen": ["hearth", "table", "shelf", "barrel"],
-				"bedroom": ["bed", "chest", "chair"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"living_room": [
+					"table",
+					"chair",
+					"shelf"
+				],
+				"kitchen": [
+					"table",
+					"shelf",
+					"barrel"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"noble": 1, "servant": 2},
+			"roles": {
+				"noble": 1,
+				"servant": 2
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L", "T", "U", "court"],
-			"stories_hint": [2, 3]
+			"shapes": [
+				"L",
+				"T",
+				"U",
+				"court"
+			],
+			"stories_hint": [
+				2,
+				3
+			]
 		},
 		"villa": {
 			"rooms": [
-				{"type": "living_room", "min_cells": 16, "count": 1},
-				{"type": "kitchen", "min_cells": 9, "count": 1},
-				{"type": "bedroom", "min_cells": 9, "count": 2, "floor": "upper"},
-				{"type": "library", "min_cells": 9, "optional": true}
+				{
+					"type": "living_room",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "kitchen",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 9,
+					"count": 2,
+					"floor": "upper"
+				},
+				{
+					"type": "library",
+					"min_cells": 9,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"living_room": ["table", "chair", "hearth", "shelf"],
-				"kitchen": ["hearth", "table", "shelf", "barrel"],
-				"bedroom": ["bed", "chest", "chair"],
-				"library": ["bookshelf", "desk", "chair"]
+				"living_room": [
+					"table",
+					"chair",
+					"shelf"
+				],
+				"kitchen": [
+					"table",
+					"shelf",
+					"barrel"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				],
+				"library": [
+					"bookshelf",
+					"chair"
+				]
 			},
-			"roles": {"noble": 1, "servant": 1},
+			"roles": {
+				"noble": 1,
+				"servant": 1
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L", "U", "court"],
-			"stories_hint": [1, 3]
+			"shapes": [
+				"L",
+				"U",
+				"court"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"barracks": {
 			"rooms": [
-				{"type": "barracks_room", "min_cells": 24, "count": 2},
-				{"type": "guard_room", "min_cells": 9, "count": 1},
-				{"type": "armoury_hall", "min_cells": 9, "optional": true}
+				{
+					"type": "barracks_room",
+					"min_cells": 24,
+					"count": 2
+				},
+				{
+					"type": "guard_room",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "armoury_hall",
+					"min_cells": 9,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"barracks_room": ["bed", "weapon_rack"],
-				"guard_room": ["table", "chair", "weapon_rack"],
-				"armoury_hall": ["weapon_rack", "armour_stand"],
-				"bedroom": ["bed", "chair", "wardrobe"],
-				"storeroom": ["shelf", "barrel", "crate"],
-				"loft": ["bed", "crate"]
+				"barracks_room": [
+					"bed",
+					"weapon_rack"
+				],
+				"guard_room": [
+					"table",
+					"chair",
+					"weapon_rack"
+				],
+				"armoury_hall": [
+					"weapon_rack",
+					"armour_stand"
+				],
+				"bedroom": [
+					"bed",
+					"chair",
+					"wardrobe"
+				],
+				"storeroom": [
+					"shelf",
+					"barrel",
+					"crate"
+				],
+				"loft": [
+					"bed",
+					"crate"
+				]
 			},
-			"roles": {"guard": 6, "captain": 1},
+			"roles": {
+				"guard": 6,
+				"captain": 1
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["U", "court", "L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"U",
+				"court",
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"armoury": {
 			"rooms": [
-				{"type": "armoury_hall", "min_cells": 20, "count": 1},
-				{"type": "storeroom", "min_cells": 6, "optional": true}
+				{
+					"type": "armoury_hall",
+					"min_cells": 20,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 6,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"armoury_hall": ["weapon_rack", "armour_stand", "chest"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"armoury_hall": [
+					"weapon_rack",
+					"armour_stand",
+					"chest"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"quartermaster": 1},
+			"roles": {
+				"quartermaster": 1
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"stable": {
 			"rooms": [
-				{"type": "stalls", "min_cells": 16, "count": 1},
-				{"type": "tack_room", "min_cells": 4, "count": 1},
-				{"type": "hayloft", "min_cells": 9, "optional": true, "floor": "upper"}
+				{
+					"type": "stalls",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "tack_room",
+					"min_cells": 4,
+					"count": 1
+				},
+				{
+					"type": "hayloft",
+					"min_cells": 9,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"stalls": ["stall", "hay", "trough"],
-				"tack_room": ["saddle_rack", "chest"],
-				"hayloft": ["hay"]
+				"stalls": [
+					"stall",
+					"hay",
+					"trough"
+				],
+				"tack_room": [
+					"saddle_rack",
+					"chest"
+				],
+				"hayloft": [
+					"hay"
+				]
 			},
-			"roles": {"groom": 1},
+			"roles": {
+				"groom": 1
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"stables": {
 			"rooms": [
-				{"type": "stalls", "min_cells": 20, "count": 1},
-				{"type": "tack_room", "min_cells": 4, "count": 1},
-				{"type": "hayloft", "min_cells": 9, "optional": true, "floor": "upper"},
-				{"type": "office", "min_cells": 4, "optional": true}
+				{
+					"type": "stalls",
+					"min_cells": 20,
+					"count": 1
+				},
+				{
+					"type": "tack_room",
+					"min_cells": 4,
+					"count": 1
+				},
+				{
+					"type": "hayloft",
+					"min_cells": 9,
+					"optional": true,
+					"floor": "upper"
+				},
+				{
+					"type": "office",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"stalls": ["stall", "hay", "trough"],
-				"tack_room": ["saddle_rack", "chest"],
-				"hayloft": ["hay"],
-				"office": ["desk", "chair", "shelf"]
+				"stalls": [
+					"stall",
+					"hay",
+					"trough"
+				],
+				"tack_room": [
+					"saddle_rack",
+					"chest"
+				],
+				"hayloft": [
+					"hay"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				]
 			},
-			"roles": {"stablemaster": 1, "groom": 1},
-			"services": ["stable"],
-			"aliases": ["stables"],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"roles": {
+				"stablemaster": 1,
+				"groom": 1
+			},
+			"services": [
+				"stable"
+			],
+			"aliases": [
+				"stables"
+			],
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"shop": {
 			"rooms": [
-				{"type": "shop_floor", "min_cells": 9, "count": 1},
-				{"type": "storeroom", "min_cells": 4, "count": 1},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "shop_floor",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 4,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"shop_floor": ["counter", "shelf", "chest"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"],
-				"bedroom": ["bed", "chest", "chair"]
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"shopkeeper": 1},
-			"services": ["shop"],
+			"roles": {
+				"shopkeeper": 1
+			},
+			"services": [
+				"shop"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 3]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"general_store": {
 			"rooms": [
-				{"type": "shop_floor", "min_cells": 16, "count": 1},
-				{"type": "storeroom", "min_cells": 6, "count": 1},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "shop_floor",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"shop_floor": ["counter", "shelf", "chest"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"],
-				"bedroom": ["bed", "chest", "chair"]
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"merchant": 1},
-			"services": ["shop", "shop:general_store"],
-			"aliases": ["general_store"],
-			"shapes": ["L"],
-			"stories_hint": [1, 3]
+			"roles": {
+				"merchant": 1
+			},
+			"services": [
+				"shop",
+				"shop:general_store"
+			],
+			"aliases": [
+				"general_store"
+			],
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"provisioner": {
 			"rooms": [
-				{"type": "shop_floor", "min_cells": 12, "count": 1},
-				{"type": "storeroom", "min_cells": 6, "count": 1},
-				{"type": "cellar_store", "min_cells": 6, "optional": true, "floor": "cellar"}
+				{
+					"type": "shop_floor",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "cellar_store",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "cellar"
+				}
 			],
 			"furniture": {
-				"shop_floor": ["counter", "shelf", "chest"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"],
-				"cellar_store": ["keg", "barrel", "shelf"]
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				],
+				"cellar_store": [
+					"keg",
+					"barrel",
+					"shelf"
+				]
 			},
-			"roles": {"provisioner": 1},
-			"services": ["shop", "shop:provisioner", "food"],
-			"aliases": ["provisioner"],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"roles": {
+				"provisioner": 1
+			},
+			"services": [
+				"shop",
+				"shop:provisioner",
+				"food"
+			],
+			"aliases": [
+				"provisioner"
+			],
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"baker": {
 			"rooms": [
-				{"type": "bakehouse", "min_cells": 12, "count": 1},
-				{"type": "shop_floor", "min_cells": 6, "count": 1},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "bakehouse",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "shop_floor",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"bakehouse": ["oven", "table", "sack"],
-				"shop_floor": ["counter", "shelf", "chest"],
-				"bedroom": ["bed", "chest", "chair"]
+				"bakehouse": [
+					"oven",
+					"table",
+					"sack"
+				],
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"baker": 1, "apprentice": 1},
-			"services": ["shop", "food"],
+			"roles": {
+				"baker": 1,
+				"apprentice": 1
+			},
+			"services": [
+				"shop",
+				"food"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 3]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"jeweler": {
 			"rooms": [
-				{"type": "jewel_bench", "min_cells": 9, "count": 1},
-				{"type": "vault", "min_cells": 4, "count": 1},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "jewel_bench",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "vault",
+					"min_cells": 4,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"jewel_bench": ["workbench", "counter", "strongbox"],
-				"vault": ["strongbox", "chest"],
-				"bedroom": ["bed", "chest", "chair"]
+				"jewel_bench": [
+					"counter",
+					"strongbox"
+				],
+				"vault": [
+					"strongbox",
+					"chest"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"jeweler": 1},
-			"services": ["shop"],
+			"roles": {
+				"jeweler": 1
+			},
+			"services": [
+				"shop"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 3]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"inn": {
 			"rooms": [
-				{"type": "taproom", "min_cells": 20, "count": 1},
-				{"type": "kitchen", "min_cells": 9, "count": 1},
-				{"type": "guest_room", "min_cells": 6, "count": 4, "floor": "upper"},
-				{"type": "cellar_store", "min_cells": 8, "optional": true, "floor": "cellar"}
+				{
+					"type": "taproom",
+					"min_cells": 20,
+					"count": 1
+				},
+				{
+					"type": "kitchen",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "guest_room",
+					"min_cells": 6,
+					"count": 4,
+					"floor": "upper"
+				},
+				{
+					"type": "cellar_store",
+					"min_cells": 8,
+					"optional": true,
+					"floor": "cellar"
+				}
 			],
 			"furniture": {
-				"taproom": ["bar_counter", "table", "chair", "keg", "hearth"],
-				"kitchen": ["hearth", "table", "shelf", "barrel"],
-				"guest_room": ["bed", "chest", "chair"],
-				"cellar_store": ["keg", "barrel", "shelf"]
+				"taproom": [
+					"bar_counter",
+					"table",
+					"chair",
+					"keg"
+				],
+				"kitchen": [
+					"table",
+					"shelf",
+					"barrel"
+				],
+				"guest_room": [
+					"bed",
+					"chest",
+					"chair"
+				],
+				"cellar_store": [
+					"keg",
+					"barrel",
+					"shelf"
+				]
 			},
-			"roles": {"innkeeper": 1, "maid": 1, "cook": 1},
-			"services": ["rest", "drink", "food"],
+			"roles": {
+				"innkeeper": 1,
+				"maid": 1,
+				"cook": 1
+			},
+			"services": [
+				"rest",
+				"drink",
+				"food"
+			],
 			"aliases": [],
-			"shapes": ["L", "T", "U", "court"],
-			"stories_hint": [2, 3]
+			"shapes": [
+				"L",
+				"T",
+				"U",
+				"court"
+			],
+			"stories_hint": [
+				2,
+				3
+			]
 		},
 		"tavern": {
 			"rooms": [
-				{"type": "taproom", "min_cells": 24, "count": 1},
-				{"type": "kitchen", "min_cells": 9, "count": 1},
-				{"type": "cellar_store", "min_cells": 8, "count": 1, "floor": "cellar"},
-				{"type": "guest_room", "min_cells": 6, "count": 3, "floor": "upper"}
+				{
+					"type": "taproom",
+					"min_cells": 24,
+					"count": 1
+				},
+				{
+					"type": "kitchen",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "cellar_store",
+					"min_cells": 8,
+					"count": 1,
+					"floor": "cellar"
+				},
+				{
+					"type": "guest_room",
+					"min_cells": 6,
+					"count": 3,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"taproom": ["bar_counter", "table", "chair", "keg", "hearth"],
-				"kitchen": ["hearth", "table", "shelf", "barrel"],
-				"cellar_store": ["keg", "barrel", "shelf"],
-				"guest_room": ["bed", "chest", "chair"]
+				"taproom": [
+					"bar_counter",
+					"table",
+					"chair",
+					"keg"
+				],
+				"kitchen": [
+					"cooking_pot",
+					"table",
+					"shelf",
+					"barrel"
+				],
+				"cellar_store": [
+					"keg",
+					"barrel",
+					"shelf"
+				],
+				"guest_room": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"innkeeper": 1, "barmaid": 1, "cook": 1},
-			"services": ["drink", "rest", "food"],
-			"aliases": ["tavern"],
-			"shapes": ["L", "T", "U"],
-			"stories_hint": [1, 3],
+			"roles": {
+				"innkeeper": 1,
+				"barmaid": 1,
+				"cook": 1
+			},
+			"services": [
+				"drink",
+				"rest",
+				"food"
+			],
+			"aliases": [
+				"tavern"
+			],
+			"shapes": [
+				"L",
+				"T",
+				"U"
+			],
+			"stories_hint": [
+				1,
+				3
+			],
 			"from_version": {
 				"7": {
 					"_note": "Big taverns (layout 7, owner 2026-12-11, the tavern mock-up build/mockups/tavern/tavern_v1.png): a taproom of at least 3 booths, 2 round tables with 4 chairs each, a bar with 4 stools, a hearth and casks, 8 or more patrons; a plain rectangle of at least 16 x 11 (data/settlements.json big_taverns).",
 					"rooms": [
-						{"type": "taproom", "min_cells": 90, "count": 1},
-						{"type": "guest_room", "min_cells": 6, "count": 3, "floor": "upper"}
+						{
+							"type": "taproom",
+							"min_cells": 90,
+							"count": 1
+						},
+						{
+							"type": "guest_room",
+							"min_cells": 6,
+							"count": 3,
+							"floor": "upper"
+						}
 					],
 					"furniture": {
-						"taproom": ["booth", "bar_counter", "taproom_hearth", "stool", "round_table", "taproom_chair", "keg", "shelf", "barrel"],
-						"guest_room": ["bed", "chest", "chair"]
+						"taproom": [
+							"booth",
+							"bar_counter",
+							"cooking_pot",
+							"stool",
+							"round_table",
+							"taproom_chair",
+							"keg",
+							"shelf",
+							"barrel"
+						],
+						"guest_room": [
+							"bed",
+							"chest",
+							"chair"
+						]
 					},
 					"drop_upper_without_stairs": true,
-					"piece_overrides": {"bar_counter": {"sizes": [[5, 1], [4, 1]], "back_wall_only": true}, "shelf": {"near": "bar_counter"}, "barrel": {"near": "bar_counter"}},
+					"piece_overrides": {
+						"bar_counter": {
+							"sizes": [
+								[
+									5,
+									1
+								],
+								[
+									4,
+									1
+								]
+							],
+							"back_wall_only": true
+						},
+						"shelf": {
+							"near": "bar_counter"
+						},
+						"barrel": {
+							"near": "bar_counter"
+						}
+					},
 					"max_room_cells": 400,
 					"shapes": [],
-					"stories_hint": [2, 2]
+					"stories_hint": [
+						2,
+						2
+					]
 				}
 			}
 		},
 		"bank": {
 			"rooms": [
-				{"type": "counting_room", "min_cells": 16, "count": 1},
-				{"type": "vault", "min_cells": 9, "count": 1},
-				{"type": "office", "min_cells": 6, "count": 1},
-				{"type": "guard_room", "min_cells": 4, "optional": true}
+				{
+					"type": "counting_room",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "vault",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "office",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "guard_room",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"counting_room": ["counter", "desk", "chair", "strongbox"],
-				"vault": ["strongbox", "chest"],
-				"office": ["desk", "chair", "shelf"],
-				"guard_room": ["table", "chair", "weapon_rack"]
+				"counting_room": [
+					"counter",
+					"chair",
+					"strongbox"
+				],
+				"vault": [
+					"strongbox",
+					"chest"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				],
+				"guard_room": [
+					"table",
+					"chair",
+					"weapon_rack"
+				]
 			},
-			"roles": {"banker": 2, "guard": 1},
-			"services": ["bank"],
-			"aliases": ["bank"],
-			"shapes": ["L", "U"],
-			"stories_hint": [1, 3]
+			"roles": {
+				"banker": 2,
+				"guard": 1
+			},
+			"services": [
+				"bank"
+			],
+			"aliases": [
+				"bank"
+			],
+			"shapes": [
+				"L",
+				"U"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"house": {
 			"rooms": [
-				{"type": "living_room", "min_cells": 9, "count": 1},
-				{"type": "kitchen", "min_cells": 4, "optional": true},
-				{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "upper"}
+				{
+					"type": "living_room",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "kitchen",
+					"min_cells": 4,
+					"optional": true
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"count": 1,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"living_room": ["table", "chair", "hearth", "shelf"],
-				"kitchen": ["hearth", "table", "shelf", "barrel"],
-				"bedroom": ["bed", "chest", "chair"]
+				"living_room": [
+					"table",
+					"chair",
+					"shelf"
+				],
+				"kitchen": [
+					"table",
+					"shelf",
+					"barrel"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"resident": 2},
+			"roles": {
+				"resident": 2
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L", "T"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L",
+				"T"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"shack": {
 			"rooms": [
-				{"type": "living_room", "min_cells": 6, "count": 1}
+				{
+					"type": "living_room",
+					"min_cells": 6,
+					"count": 1
+				}
 			],
 			"furniture": {
-				"living_room": ["table", "chair", "hearth", "shelf"]
+				"living_room": [
+					"table",
+					"chair",
+					"shelf"
+				]
 			},
-			"roles": {"resident": 1},
+			"roles": {
+				"resident": 1
+			},
 			"services": [],
 			"aliases": [],
-			"stories_hint": [1, 1]
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"warriors_guild": {
 			"rooms": [
-				{"type": "training_hall", "min_cells": 30, "count": 1},
-				{"type": "armoury_hall", "min_cells": 9, "count": 1},
-				{"type": "office", "min_cells": 6, "count": 1},
-				{"type": "bunk_room", "min_cells": 9, "optional": true, "floor": "upper"}
+				{
+					"type": "training_hall",
+					"min_cells": 30,
+					"count": 1
+				},
+				{
+					"type": "armoury_hall",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "office",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "bunk_room",
+					"min_cells": 9,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"training_hall": ["training_dummy", "weapon_rack", "bench"],
-				"armoury_hall": ["weapon_rack", "armour_stand", "chest"],
-				"office": ["desk", "chair", "shelf"],
-				"bunk_room": ["bunk", "chest"]
+				"training_hall": [
+					"training_dummy",
+					"weapon_rack",
+					"bench"
+				],
+				"armoury_hall": [
+					"weapon_rack",
+					"armour_stand",
+					"chest"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				],
+				"bunk_room": [
+					"bunk",
+					"chest"
+				]
 			},
-			"roles": {"guildmaster_warrior": 1, "trainer": 1},
-			"services": ["train:warrior"],
-			"aliases": ["warriors_guild"],
-			"shapes": ["L", "U", "court"],
-			"stories_hint": [1, 3]
+			"roles": {
+				"guildmaster_warrior": 1,
+				"trainer": 1
+			},
+			"services": [
+				"train:warrior"
+			],
+			"aliases": [
+				"warriors_guild"
+			],
+			"shapes": [
+				"L",
+				"U",
+				"court"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"mages_guild": {
-			"stations": ["scribe_table", "enchanter_table"],
+			"stations": [
+				"scribe_table",
+				"enchanter_table"
+			],
 			"rooms": [
-				{"type": "library", "min_cells": 16, "count": 1},
-				{"type": "laboratory", "min_cells": 12, "count": 1},
-				{"type": "scriptorium", "min_cells": 9, "count": 1, "floor": "upper"},
-				{"type": "office", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "library",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "laboratory",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "scriptorium",
+					"min_cells": 9,
+					"count": 1,
+					"floor": "upper"
+				},
+				{
+					"type": "office",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"library": ["bookshelf", "desk", "chair"],
-				"laboratory": ["cauldron", "enchanter_table", "scribe_table", "workbench", "shelf"],
-				"scriptorium": ["desk", "chair", "bookshelf"],
-				"office": ["desk", "chair", "shelf"]
+				"library": [
+					"bookshelf",
+					"chair"
+				],
+				"laboratory": [
+					"cauldron",
+					"enchanter_table",
+					"scribe_table",
+					"shelf"
+				],
+				"scriptorium": [
+					"chair",
+					"bookshelf"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				]
 			},
-			"roles": {"guildmaster_mage": 1, "scribe": 1},
-			"services": ["train:mage", "craft:scribing", "shop", "shop:mages_guild"],
-			"aliases": ["mages_guild"],
-			"shapes": ["L", "T", "U"],
-			"stories_hint": [2, 4]
+			"roles": {
+				"guildmaster_mage": 1,
+				"scribe": 1
+			},
+			"services": [
+				"train:mage",
+				"craft:scribing",
+				"shop",
+				"shop:mages_guild"
+			],
+			"aliases": [
+				"mages_guild"
+			],
+			"shapes": [
+				"L",
+				"T",
+				"U"
+			],
+			"stories_hint": [
+				2,
+				4
+			]
 		},
 		"rangers_guild": {
 			"rooms": [
-				{"type": "archery_range", "min_cells": 24, "count": 1},
-				{"type": "workshop", "min_cells": 9, "count": 1},
-				{"type": "office", "min_cells": 6, "count": 1},
-				{"type": "bunk_room", "min_cells": 9, "optional": true, "floor": "upper"}
+				{
+					"type": "archery_range",
+					"min_cells": 24,
+					"count": 1
+				},
+				{
+					"type": "workshop",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "office",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "bunk_room",
+					"min_cells": 9,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"archery_range": ["target", "bench", "weapon_rack"],
-				"workshop": ["workbench", "shelf", "tool_rack"],
-				"office": ["desk", "chair", "shelf"],
-				"bunk_room": ["bunk", "chest"]
+				"archery_range": [
+					"target",
+					"bench",
+					"weapon_rack"
+				],
+				"workshop": [
+					"shelf",
+					"tool_rack"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				],
+				"bunk_room": [
+					"bunk",
+					"chest"
+				]
 			},
-			"roles": {"guildmaster_ranger": 1, "trainer": 1},
-			"services": ["train:ranger"],
-			"aliases": ["rangers_guild"],
-			"shapes": ["L", "U"],
-			"stories_hint": [1, 2]
+			"roles": {
+				"guildmaster_ranger": 1,
+				"trainer": 1
+			},
+			"services": [
+				"train:ranger"
+			],
+			"aliases": [
+				"rangers_guild"
+			],
+			"shapes": [
+				"L",
+				"U"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"scribe": {
-			"stations": ["scribe_table"],
+			"stations": [
+				"scribe_table"
+			],
 			"rooms": [
-				{"type": "scriptorium", "min_cells": 12, "count": 1},
-				{"type": "library", "min_cells": 6, "optional": true},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "scriptorium",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "library",
+					"min_cells": 6,
+					"optional": true
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"scriptorium": ["desk", "scribe_table", "chair", "bookshelf"],
-				"library": ["bookshelf", "desk", "chair"],
-				"bedroom": ["bed", "chest", "chair"]
+				"scriptorium": [
+					"scribe_table",
+					"chair",
+					"bookshelf"
+				],
+				"library": [
+					"bookshelf",
+					"chair"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"scribe": 1},
-			"services": ["shop"],
+			"roles": {
+				"scribe": 1
+			},
+			"services": [
+				"shop"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 3]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"alchemist": {
 			"rooms": [
-				{"type": "laboratory", "min_cells": 12, "count": 1},
-				{"type": "shop_floor", "min_cells": 6, "count": 1},
-				{"type": "storeroom", "min_cells": 4, "optional": true}
+				{
+					"type": "laboratory",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "shop_floor",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"laboratory": ["cauldron", "alchemist_table", "workbench", "shelf"],
-				"shop_floor": ["counter", "shelf", "chest"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"laboratory": [
+					"cauldron",
+					"alchemist_table",
+					"shelf"
+				],
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"alchemist": 1},
-			"services": ["shop"],
+			"roles": {
+				"alchemist": 1
+			},
+			"services": [
+				"shop"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 3]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"blacksmith": {
-			"stations": ["forge", "anvil", "smelter"],
+			"stations": [
+				"forge",
+				"anvil",
+				"smelter"
+			],
 			"rooms": [
-				{"type": "forge", "min_cells": 16, "count": 1},
-				{"type": "shop_floor", "min_cells": 6, "count": 1},
-				{"type": "storeroom", "min_cells": 4, "optional": true},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "forge",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "shop_floor",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 4,
+					"optional": true
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"forge": ["forge", "anvil", "smelter", "quench_tub", "workbench"],
-				"shop_floor": ["counter", "shelf", "chest"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"],
-				"bedroom": ["bed", "chest", "chair"]
+				"forge": [
+					"forge",
+					"anvil",
+					"smelter"
+				],
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"blacksmith": 1, "apprentice": 1},
-			"services": ["craft:smithing", "smelt", "repair", "shop", "shop:blacksmith"],
-			"aliases": ["blacksmith"],
-			"shapes": ["L"],
+			"roles": {
+				"blacksmith": 1,
+				"apprentice": 1
+			},
+			"services": [
+				"craft:smithing",
+				"smelt",
+				"repair",
+				"shop",
+				"shop:blacksmith"
+			],
+			"aliases": [
+				"blacksmith"
+			],
+			"shapes": [
+				"L"
+			],
 			"shapes_before_version": 6,
 			"_shapes": "From layout version 6 no L shape (owner 2026-12-08: every blacksmith has a forge, an anvil and a smelter; an L's narrow parts can't hold them). Older layouts keep theirs (layout 4 must stay unchanged).",
-			"stories_hint": [1, 2]
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"carpenter": {
-			"stations": ["workbench"],
+			"stations": [],
 			"rooms": [
-				{"type": "workshop", "min_cells": 16, "count": 1},
-				{"type": "shop_floor", "min_cells": 6, "count": 1},
-				{"type": "storeroom", "min_cells": 6, "optional": true},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "workshop",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "shop_floor",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 6,
+					"optional": true
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"workshop": ["workbench", "shelf", "tool_rack"],
-				"shop_floor": ["counter", "shelf", "chest"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"],
-				"bedroom": ["bed", "chest", "chair"]
+				"workshop": [
+					"shelf",
+					"tool_rack"
+				],
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"carpenter": 1, "apprentice": 1},
-			"services": ["craft:carpentry", "shop", "shop:carpenter"],
-			"aliases": ["carpenter"],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"roles": {
+				"carpenter": 1,
+				"apprentice": 1
+			},
+			"services": [
+				"craft:carpentry",
+				"shop",
+				"shop:carpenter"
+			],
+			"aliases": [
+				"carpenter"
+			],
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"bowyer": {
-			"stations": ["fletching_bench"],
+			"stations": [
+				"fletching_bench"
+			],
 			"rooms": [
-				{"type": "workshop", "min_cells": 12, "count": 1},
-				{"type": "shop_floor", "min_cells": 6, "count": 1},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "workshop",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "shop_floor",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"workshop": ["workbench", "fletching_bench", "shelf", "tool_rack"],
-				"shop_floor": ["counter", "shelf", "chest"],
-				"bedroom": ["bed", "chest", "chair"]
+				"workshop": [
+					"fletching_bench",
+					"shelf",
+					"tool_rack"
+				],
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"bowyer": 1},
-			"services": ["craft:bowcraft", "shop", "shop:bowyer"],
-			"aliases": ["bowyer"],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"roles": {
+				"bowyer": 1
+			},
+			"services": [
+				"craft:bowcraft",
+				"shop",
+				"shop:bowyer"
+			],
+			"aliases": [
+				"bowyer"
+			],
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"tailor": {
 			"rooms": [
-				{"type": "fitting_room", "min_cells": 9, "count": 1, "optional": true},
-				{"type": "loom_room", "min_cells": 9, "count": 1},
-				{"type": "shop_floor", "min_cells": 6, "count": 1},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "fitting_room",
+					"min_cells": 9,
+					"count": 1,
+					"optional": true
+				},
+				{
+					"type": "loom_room",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "shop_floor",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"fitting_room": ["mirror", "chair", "shelf"],
-				"loom_room": ["loom", "leather_bench", "spinning_wheel", "shelf"],
-				"shop_floor": ["counter", "shelf", "chest"],
-				"bedroom": ["bed", "chest", "chair"]
+				"fitting_room": [
+					"mirror",
+					"chair",
+					"shelf"
+				],
+				"loom_room": [
+					"loom",
+					"spinning_wheel",
+					"shelf"
+				],
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"tailor": 1, "apprentice": 1},
-			"services": ["craft:tailoring", "shop", "shop:tailor"],
-			"aliases": ["tailor"],
-			"shapes": ["L"],
-			"stories_hint": [1, 3]
+			"roles": {
+				"tailor": 1,
+				"apprentice": 1
+			},
+			"services": [
+				"craft:tailoring",
+				"shop",
+				"shop:tailor"
+			],
+			"aliases": [
+				"tailor"
+			],
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"weaver": {
-			"stations": ["spinning_wheel"],
+			"stations": [
+				"spinning_wheel"
+			],
 			"rooms": [
-				{"type": "loom_room", "min_cells": 12, "count": 1},
-				{"type": "storeroom", "min_cells": 4, "optional": true},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "loom_room",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 4,
+					"optional": true
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"loom_room": ["loom", "spinning_wheel", "shelf"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"],
-				"bedroom": ["bed", "chest", "chair"]
+				"loom_room": [
+					"loom",
+					"spinning_wheel",
+					"shelf"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"weaver": 1},
-			"services": ["shop"],
+			"roles": {
+				"weaver": 1
+			},
+			"services": [
+				"shop"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"potter": {
 			"_note": "Legacy: only cities at layout version 4 (old saves) still place this lot, so their layout stays the same; there is no potter trade in play (owner 2026-12-08), and open cities exclude it (settlements.json open_city.exclude).",
 			"rooms": [
-				{"type": "workroom", "min_cells": 12, "count": 1},
-				{"type": "shop_floor", "min_cells": 6, "count": 1}
+				{
+					"type": "workroom",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "shop_floor",
+					"min_cells": 6,
+					"count": 1
+				}
 			],
 			"furniture": {
-				"workroom": ["shelf", "table"],
-				"shop_floor": ["counter", "shelf", "chest"]
+				"workroom": [
+					"shelf",
+					"table"
+				],
+				"shop_floor": [
+					"counter",
+					"shelf",
+					"chest"
+				]
 			},
 			"roles": {},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"cooper": {
 			"rooms": [
-				{"type": "cooperage", "min_cells": 12, "count": 1},
-				{"type": "storeroom", "min_cells": 6, "optional": true}
+				{
+					"type": "cooperage",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 6,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"cooperage": ["workbench", "barrel", "tool_rack"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"cooperage": [
+					"barrel",
+					"tool_rack"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"cooper": 1},
-			"services": ["shop"],
+			"roles": {
+				"cooper": 1
+			},
+			"services": [
+				"shop"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"mason": {
 			"rooms": [
-				{"type": "stoneyard", "min_cells": 16, "count": 1},
-				{"type": "office", "min_cells": 4, "optional": true}
+				{
+					"type": "stoneyard",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "office",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"stoneyard": ["workbench", "stone_pile", "tool_rack"],
-				"office": ["desk", "chair", "shelf"]
+				"stoneyard": [
+					"stone_pile",
+					"tool_rack"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				]
 			},
-			"roles": {"mason": 1, "labourer": 1},
+			"roles": {
+				"mason": 1,
+				"labourer": 1
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 1]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"tanner": {
 			"rooms": [
-				{"type": "tannery_yard", "min_cells": 16, "count": 1},
-				{"type": "storeroom", "min_cells": 6, "count": 1}
+				{
+					"type": "tannery_yard",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 6,
+					"count": 1
+				}
 			],
 			"furniture": {
-				"tannery_yard": ["tanning_vat", "leather_bench", "drying_rack"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"tannery_yard": [],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"tanner": 1, "labourer": 1},
-			"services": ["shop"],
+			"roles": {
+				"tanner": 1,
+				"labourer": 1
+			},
+			"services": [
+				"shop"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 1]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"dyer": {
 			"rooms": [
-				{"type": "dye_room", "min_cells": 12, "count": 1},
-				{"type": "storeroom", "min_cells": 4, "optional": true}
+				{
+					"type": "dye_room",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"dye_room": ["dye_vat", "drying_rack"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"dye_room": [],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"dyer": 1},
+			"roles": {
+				"dyer": 1
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 1]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"butcher": {
 			"rooms": [
-				{"type": "butchery", "min_cells": 12, "count": 1},
-				{"type": "cellar_store", "min_cells": 6, "optional": true, "floor": "cellar"}
+				{
+					"type": "butchery",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "cellar_store",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "cellar"
+				}
 			],
 			"furniture": {
-				"butchery": ["chopping_block", "meat_hook", "counter"],
-				"cellar_store": ["keg", "barrel", "shelf"]
+				"butchery": [
+					"meat_hook",
+					"counter"
+				],
+				"cellar_store": [
+					"keg",
+					"barrel",
+					"shelf"
+				]
 			},
-			"roles": {"butcher": 1},
-			"services": ["shop", "food"],
+			"roles": {
+				"butcher": 1
+			},
+			"services": [
+				"shop",
+				"food"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"workshop": {
 			"rooms": [
-				{"type": "workshop", "min_cells": 12, "count": 1},
-				{"type": "storeroom", "min_cells": 4, "optional": true}
+				{
+					"type": "workshop",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"workshop": ["workbench", "shelf", "tool_rack"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"workshop": [
+					"shelf",
+					"tool_rack"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"craftsman": 1},
+			"roles": {
+				"craftsman": 1
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"warehouse": {
 			"rooms": [
-				{"type": "warehouse_floor", "min_cells": 30, "count": 1},
-				{"type": "office", "min_cells": 4, "optional": true}
+				{
+					"type": "warehouse_floor",
+					"min_cells": 30,
+					"count": 1
+				},
+				{
+					"type": "office",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"warehouse_floor": ["crate", "barrel", "sack", "shelf"],
-				"office": ["desk", "chair", "shelf"]
+				"warehouse_floor": [
+					"crate",
+					"barrel",
+					"sack",
+					"shelf"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				]
 			},
-			"roles": {"warehouseman": 1, "labourer": 2},
+			"roles": {
+				"warehouseman": 1,
+				"labourer": 2
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"trader_yard": {
 			"rooms": [
-				{"type": "warehouse_floor", "min_cells": 30, "count": 1},
-				{"type": "office", "min_cells": 4, "optional": true}
+				{
+					"type": "warehouse_floor",
+					"min_cells": 30,
+					"count": 1
+				},
+				{
+					"type": "office",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"warehouse_floor": ["crate", "barrel", "sack", "shelf"],
-				"office": ["desk", "chair", "shelf"]
+				"warehouse_floor": [
+					"crate",
+					"barrel",
+					"sack",
+					"shelf"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				]
 			},
-			"roles": {"warehouseman": 1, "labourer": 2},
-			"services": ["trade"],
+			"roles": {
+				"warehouseman": 1,
+				"labourer": 2
+			},
+			"services": [
+				"trade"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
-		"smokehouse": {"rooms": [{"type": "smoking_room", "min_cells": 12, "count": 1}, {"type": "storeroom", "min_cells": 4, "optional": true}], "furniture": {"smoking_room": ["smoker", "fish_rack", "barrel"], "storeroom": ["shelf", "barrel", "crate"]}, "roles": {"fishmonger": 1}, "services": [], "aliases": [], "stories_hint": [1, 1]},
-		"boat_shed": {"rooms": [{"type": "boat_bay", "min_cells": 20, "count": 1}], "furniture": {"boat_bay": ["boat", "net_rack", "crate"]}, "roles": {"labourer": 1}, "services": [], "aliases": [], "stories_hint": [1, 1]},
+		"smokehouse": {
+			"rooms": [
+				{
+					"type": "smoking_room",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 4,
+					"optional": true
+				}
+			],
+			"furniture": {
+				"smoking_room": [
+					"smoker",
+					"fish_rack",
+					"barrel"
+				],
+				"storeroom": [
+					"shelf",
+					"barrel",
+					"crate"
+				]
+			},
+			"roles": {
+				"fishmonger": 1
+			},
+			"services": [],
+			"aliases": [],
+			"stories_hint": [
+				1,
+				1
+			]
+		},
+		"boat_shed": {
+			"rooms": [
+				{
+					"type": "boat_bay",
+					"min_cells": 20,
+					"count": 1
+				}
+			],
+			"furniture": {
+				"boat_bay": [
+					"boat",
+					"net_rack",
+					"crate"
+				]
+			},
+			"roles": {
+				"labourer": 1
+			},
+			"services": [],
+			"aliases": [],
+			"stories_hint": [
+				1,
+				1
+			]
+		},
 		"fishmonger": {
 			"rooms": [
-				{"type": "fish_stall", "min_cells": 9, "count": 1},
-				{"type": "storeroom", "min_cells": 4, "optional": true}
+				{
+					"type": "fish_stall",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"fish_stall": ["counter", "fish_tub", "barrel"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"fish_stall": [
+					"counter",
+					"fish_tub",
+					"barrel"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"fishmonger": 1},
-			"services": ["shop", "food"],
+			"roles": {
+				"fishmonger": 1
+			},
+			"services": [
+				"shop",
+				"food"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 1]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"shipwright": {
 			"rooms": [
-				{"type": "slipway", "min_cells": 30, "count": 1},
-				{"type": "workshop", "min_cells": 9, "count": 1},
-				{"type": "storeroom", "min_cells": 6, "optional": true}
+				{
+					"type": "slipway",
+					"min_cells": 30,
+					"count": 1
+				},
+				{
+					"type": "workshop",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 6,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"slipway": ["workbench", "timber_stack", "tool_rack"],
-				"workshop": ["workbench", "shelf", "tool_rack"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"slipway": [
+					"timber_stack",
+					"tool_rack"
+				],
+				"workshop": [
+					"shelf",
+					"tool_rack"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"shipwright": 1, "labourer": 2},
+			"roles": {
+				"shipwright": 1,
+				"labourer": 2
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"miners_hut": {
 			"rooms": [
-				{"type": "bunk_room", "min_cells": 9, "count": 1},
-				{"type": "storeroom", "min_cells": 4, "optional": true}
+				{
+					"type": "bunk_room",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"bunk_room": ["bunk", "chest"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"bunk_room": [
+					"bunk",
+					"chest"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"miner": 2},
+			"roles": {
+				"miner": 2
+			},
 			"services": [],
 			"aliases": [],
-			"stories_hint": [1, 1]
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"smelter": {
 			"rooms": [
-				{"type": "smelting_hall", "min_cells": 20, "count": 1},
-				{"type": "storeroom", "min_cells": 6, "count": 1}
+				{
+					"type": "smelting_hall",
+					"min_cells": 20,
+					"count": 1
+				},
+				{
+					"type": "storeroom",
+					"min_cells": 6,
+					"count": 1
+				}
 			],
 			"furniture": {
-				"smelting_hall": ["smelter", "anvil", "ore_bin"],
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"smelting_hall": [
+					"smelter",
+					"anvil",
+					"ore_bin"
+				],
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
-			"roles": {"smelter": 1, "labourer": 1},
-			"services": ["smelt"],
+			"roles": {
+				"smelter": 1,
+				"labourer": 1
+			},
+			"services": [
+				"smelt"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 1]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"storehouse": {
 			"rooms": [
-				{"type": "storeroom", "min_cells": 12, "count": 1}
+				{
+					"type": "storeroom",
+					"min_cells": 12,
+					"count": 1
+				}
 			],
 			"furniture": {
-				"storeroom": ["shelf", "chest", "barrel", "crate"]
+				"storeroom": [
+					"shelf",
+					"chest",
+					"barrel",
+					"crate"
+				]
 			},
 			"roles": {},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 1]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"temple": {
 			"rooms": [
-				{"type": "nave", "min_cells": 48, "count": 1},
-				{"type": "sacristy", "min_cells": 6, "count": 1},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "nave",
+					"min_cells": 48,
+					"count": 1
+				},
+				{
+					"type": "sacristy",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"nave": ["altar", "pew", "candle_stand"],
-				"sacristy": ["chest", "shelf"],
-				"bedroom": ["bed", "chest", "chair"]
+				"nave": [
+					"pew",
+					"candle_stand"
+				],
+				"sacristy": [
+					"chest",
+					"shelf"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"priest": 1, "acolyte": 2},
-			"services": ["pray"],
+			"roles": {
+				"priest": 1,
+				"acolyte": 2
+			},
+			"services": [
+				"pray"
+			],
 			"aliases": [],
-			"shapes": ["T", "L"],
-			"stories_hint": [2, 4]
+			"shapes": [
+				"T",
+				"L"
+			],
+			"stories_hint": [
+				2,
+				4
+			]
 		},
 		"jail": {
 			"rooms": [
-				{"type": "guard_room", "min_cells": 9, "count": 1},
-				{"type": "dungeon_cells", "min_cells": 16, "count": 1},
-				{"type": "office", "min_cells": 6, "count": 1}
+				{
+					"type": "guard_room",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "dungeon_cells",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "office",
+					"min_cells": 6,
+					"count": 1
+				}
 			],
 			"furniture": {
-				"guard_room": ["table", "chair", "weapon_rack"],
-				"dungeon_cells": ["cell_bars", "straw_bed", "bucket"],
-				"office": ["desk", "chair", "shelf"]
+				"guard_room": [
+					"table",
+					"chair",
+					"weapon_rack"
+				],
+				"dungeon_cells": [
+					"cell_bars",
+					"straw_bed",
+					"bucket"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				]
 			},
-			"roles": {"jailer": 1, "guard": 2},
-			"services": ["jail"],
+			"roles": {
+				"jailer": 1,
+				"guard": 2
+			},
+			"services": [
+				"jail"
+			],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"hospital": {
 			"rooms": [
-				{"type": "sick_ward", "min_cells": 30, "count": 1},
-				{"type": "apothecary", "min_cells": 9, "count": 1},
-				{"type": "office", "min_cells": 6, "count": 1},
-				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+				{
+					"type": "sick_ward",
+					"min_cells": 30,
+					"count": 1
+				},
+				{
+					"type": "apothecary",
+					"min_cells": 9,
+					"count": 1
+				},
+				{
+					"type": "office",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "upper"
+				}
 			],
 			"furniture": {
-				"sick_ward": ["sickbed", "table", "shelf"],
-				"apothecary": ["shelf", "workbench", "cauldron"],
-				"office": ["desk", "chair", "shelf"],
-				"bedroom": ["bed", "chest", "chair"]
+				"sick_ward": [
+					"sickbed",
+					"table",
+					"shelf"
+				],
+				"apothecary": [
+					"shelf",
+					"cauldron"
+				],
+				"office": [
+					"chair",
+					"shelf"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				]
 			},
-			"roles": {"healer": 1, "nurse": 2},
-			"services": ["heal", "shop", "shop:healer"],
-			"aliases": ["healer"],
-			"shapes": ["L", "U"],
-			"stories_hint": [1, 3]
+			"roles": {
+				"healer": 1,
+				"nurse": 2
+			},
+			"services": [
+				"heal",
+				"shop",
+				"shop:healer"
+			],
+			"aliases": [
+				"healer"
+			],
+			"shapes": [
+				"L",
+				"U"
+			],
+			"stories_hint": [
+				1,
+				3
+			]
 		},
 		"brothel": {
 			"rooms": [
-				{"type": "parlour", "min_cells": 16, "count": 1},
-				{"type": "boudoir", "min_cells": 6, "count": 3, "floor": "upper"},
-				{"type": "kitchen", "min_cells": 6, "optional": true}
+				{
+					"type": "parlour",
+					"min_cells": 16,
+					"count": 1
+				},
+				{
+					"type": "boudoir",
+					"min_cells": 6,
+					"count": 3,
+					"floor": "upper"
+				},
+				{
+					"type": "kitchen",
+					"min_cells": 6,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"parlour": ["couch", "table", "chair"],
-				"boudoir": ["bed", "mirror", "chest"],
-				"kitchen": ["hearth", "table", "shelf", "barrel"]
+				"parlour": [
+					"couch",
+					"table",
+					"chair"
+				],
+				"boudoir": [
+					"bed",
+					"mirror",
+					"chest"
+				],
+				"kitchen": [
+					"table",
+					"shelf",
+					"barrel"
+				]
 			},
-			"roles": {"madam": 1, "courtesan": 3, "bouncer": 1},
-			"services": ["drink"],
+			"roles": {
+				"madam": 1,
+				"courtesan": 3,
+				"bouncer": 1
+			},
+			"services": [
+				"drink"
+			],
 			"aliases": [],
-			"shapes": ["L", "U"],
-			"stories_hint": [2, 2]
+			"shapes": [
+				"L",
+				"U"
+			],
+			"stories_hint": [
+				2,
+				2
+			]
 		},
 		"fighting_pit": {
 			"rooms": [
-				{"type": "arena", "min_cells": 36, "count": 1},
-				{"type": "taproom", "min_cells": 12, "count": 1},
-				{"type": "guard_room", "min_cells": 4, "optional": true}
+				{
+					"type": "arena",
+					"min_cells": 36,
+					"count": 1
+				},
+				{
+					"type": "taproom",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "guard_room",
+					"min_cells": 4,
+					"optional": true
+				}
 			],
 			"furniture": {
-				"arena": ["ring", "bench"],
-				"taproom": ["bar_counter", "table", "chair", "keg", "hearth"],
-				"guard_room": ["table", "chair", "weapon_rack"]
+				"arena": [
+					"ring",
+					"bench"
+				],
+				"taproom": [
+					"bar_counter",
+					"table",
+					"chair",
+					"keg"
+				],
+				"guard_room": [
+					"table",
+					"chair",
+					"weapon_rack"
+				]
 			},
-			"roles": {"pitmaster": 1, "bookmaker": 1, "fighter": 2},
-			"services": ["fight", "drink"],
+			"roles": {
+				"pitmaster": 1,
+				"bookmaker": 1,
+				"fighter": 2
+			},
+			"services": [
+				"fight",
+				"drink"
+			],
 			"aliases": [],
-			"stories_hint": [1, 1]
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"farmhouse": {
 			"rooms": [
-				{"type": "living_room", "min_cells": 12, "count": 1},
-				{"type": "kitchen", "min_cells": 6, "count": 1},
-				{"type": "bedroom", "min_cells": 6, "count": 2, "floor": "upper"},
-				{"type": "cellar_store", "min_cells": 6, "optional": true, "floor": "cellar"}
+				{
+					"type": "living_room",
+					"min_cells": 12,
+					"count": 1
+				},
+				{
+					"type": "kitchen",
+					"min_cells": 6,
+					"count": 1
+				},
+				{
+					"type": "bedroom",
+					"min_cells": 6,
+					"count": 2,
+					"floor": "upper"
+				},
+				{
+					"type": "cellar_store",
+					"min_cells": 6,
+					"optional": true,
+					"floor": "cellar"
+				}
 			],
 			"furniture": {
-				"living_room": ["table", "chair", "hearth", "shelf"],
-				"kitchen": ["hearth", "table", "shelf", "barrel"],
-				"bedroom": ["bed", "chest", "chair"],
-				"cellar_store": ["keg", "barrel", "shelf"]
+				"living_room": [
+					"table",
+					"chair",
+					"shelf"
+				],
+				"kitchen": [
+					"table",
+					"shelf",
+					"barrel"
+				],
+				"bedroom": [
+					"bed",
+					"chest",
+					"chair"
+				],
+				"cellar_store": [
+					"keg",
+					"barrel",
+					"shelf"
+				]
 			},
-			"roles": {"farmer": 1, "farmhand": 1},
+			"roles": {
+				"farmer": 1,
+				"farmhand": 1
+			},
 			"services": [],
 			"aliases": [],
-			"shapes": ["L"],
-			"stories_hint": [1, 2]
+			"shapes": [
+				"L"
+			],
+			"stories_hint": [
+				1,
+				2
+			]
 		},
 		"barn": {
 			"rooms": [
-				{"type": "threshing_floor", "min_cells": 20, "count": 1},
-				{"type": "animal_pens", "min_cells": 12, "count": 1}
+				{
+					"type": "threshing_floor",
+					"min_cells": 20,
+					"count": 1
+				},
+				{
+					"type": "animal_pens",
+					"min_cells": 12,
+					"count": 1
+				}
 			],
 			"furniture": {
-				"threshing_floor": ["hay", "sack", "cart"],
-				"animal_pens": ["trough", "hay"]
+				"threshing_floor": [
+					"hay",
+					"sack",
+					"cart"
+				],
+				"animal_pens": [
+					"trough",
+					"hay"
+				]
 			},
 			"roles": {},
 			"services": [],
 			"aliases": [],
-			"stories_hint": [1, 1]
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"plot_for_sale": {
 			"rooms": [
-				{"type": "empty_lot", "min_cells": 1, "count": 1}
+				{
+					"type": "empty_lot",
+					"min_cells": 1,
+					"count": 1
+				}
 			],
 			"furniture": {
 				"empty_lot": []
 			},
 			"roles": {},
-			"services": ["plot_for_sale"],
+			"services": [
+				"plot_for_sale"
+			],
 			"aliases": [],
-			"stories_hint": [0, 0]
+			"stories_hint": [
+				0,
+				0
+			]
 		},
 		"shed": {
 			"rooms": [
-				{"type": "shed_floor", "min_cells": 4, "count": 1}
+				{
+					"type": "shed_floor",
+					"min_cells": 4,
+					"count": 1
+				}
 			],
 			"furniture": {
-				"shed_floor": ["tool_rack", "crate"]
+				"shed_floor": [
+					"tool_rack",
+					"crate"
+				]
 			},
 			"roles": {},
 			"services": [],
 			"aliases": [],
-			"stories_hint": [1, 1]
+			"stories_hint": [
+				1,
+				1
+			]
 		},
 		"outhouse": {
 			"rooms": [
-				{"type": "privy", "min_cells": 1, "count": 1}
+				{
+					"type": "privy",
+					"min_cells": 1,
+					"count": 1
+				}
 			],
 			"furniture": {
-				"privy": ["privy_seat"]
+				"privy": [
+					"privy_seat"
+				]
 			},
 			"roles": {},
 			"services": [],
 			"aliases": [],
-			"stories_hint": [1, 1]
+			"stories_hint": [
+				1,
+				1
+			]
 		}
 	}
 }

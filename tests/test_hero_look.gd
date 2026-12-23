@@ -14,8 +14,8 @@ const LEATHER := "outfit_leather_chest:leather"
 ## The doc's Keep = No items (Outfit pieces keep and label review.md): gone from gear.json.
 const REMOVED_ITEMS: Array[String] = ["cloth_armor", "noble_attire", "leather_armor", "studded_armor", "steel_armor", "traveller_shirt", "mage_shirt", "noble_shirt",
 	"traveller_legwear", "mage_legwear", "noble_legwear", "leather_legs", "plate_legs", "gloves", "mage_gloves", "noble_gloves", "leather_gloves", "plate_gloves",
-	"boots", "mage_boots", "noble_boots", "leather_boots", "plate_boots", "cap", "sash", "outfit_fancy3_head", "outfit_fancy_legs", "outfit_desert_waist",
-	"outfit_magic_ring", "outfit_magic_neck"]
+	"boots", "mage_boots", "noble_boots", "leather_boots", "plate_boots", "cap", "sash", "outfit_fancy3_head", 
+	"outfit_magic_ring", "outfit_magic_neck", "outfit_gypsy_chest", "outfit_magic_legs", "outfit_crown_head"]
 
 
 func _init(the_runner: Object) -> void:
@@ -48,11 +48,8 @@ func labels_and_items() -> void:
 				var old := ["Nobles ", "Farmers ", "Wizards ", "Tailors ", "Blacksmiths ", "Smiths "].filter(func(w: String) -> bool: return label.begins_with(w))
 				_check(not label.contains("'") and not label.contains(char(0x2019)) and old.is_empty(),
 					"%s has no possessive: %s" % [id, label])
-	var want := {"outfit_fancy_head": ["Noble Veil", "Noble Hat"], "outfit_farmer_head": ["Farmer Hat", "Farmer Hat"], "outfit_magic_head": ["Sorceress Hat", "Wizard Hat"],
-		"outfit_fancy2_waist": ["Noble Sash", "Noble Sash"], "outfit_tailor_waist": ["Tailor Belt", "Tailor Belt"], "outfit_blacksmith_waist": ["Blacksmith Apron", "Blacksmith Apron"],
-		"outfit_farmer_waist": ["Blacksmith Apron", "Blacksmith Apron"], "outfit_common_chest": ["Blouse", "Shirt"], "outfit_magic_legs": ["Noble Skirt", "Noble Skirt"],
-		"outfit_plate_chest": ["Platemail Tunic", "Platemail Tunic"], "outfit_crown_head": ["Crown", "Crown"], "outfit_fancy2_head": ["Tiara", "Tiara"],
-		"outfit_leather_legs": ["Leather Leggings", "Leather Legs"], "outfit_chainmail_hands": ["Chainmail Gloves", "Chainmail Gloves"], "outfit_chainmail_feet": ["Chainmail Boots", "Chainmail Boots"]}
+	var want := {		"outfit_blacksmith_waist": ["Blacksmith Apron", "Blacksmith Apron"],
+		"outfit_common_chest": ["Blouse", "Shirt"], 		"outfit_plate_chest": ["Platemail Tunic", "Platemail Tunic"], 		"outfit_leather_legs": ["Leather Leggings", "Leather Legs"], "outfit_chainmail_hands": ["Chainmail Gloves", "Chainmail Gloves"], "outfit_chainmail_feet": ["Chainmail Boots", "Chainmail Boots"]}
 	for id: String in want:
 		_check(pieces.has(id), "%s exists" % id)
 		var def: Dictionary = pieces.get(id, {})
@@ -63,10 +60,10 @@ func labels_and_items() -> void:
 	Gear.view_female = false
 	_check(Gear.name_of("outfit_common_chest:cloth") == "Shirt" and Gear.name_of("outfit_plate_chest:copper_ore") == "Copper Platemail Tunic", "a man's top is a Shirt; metal pieces name their ore")
 	Gear.view_female = was
-	_check(Gear.meshy_of("outfit_chainmail_legs:iron_ore", true) == "chainmail_legs" and Gear.meshy_of("outfit_chainmail_legs:iron_ore", false) == "leather_legs", "male Chainmail Legs use the leather legs model")
-	_check(Gear.meshy_of("outfit_chainmail_hands:iron_ore", true) == "plate_hands" and Gear.meshy_of("outfit_chainmail_feet:iron_ore", false) == "plate_feet", "Chainmail Gloves and Boots use the plate pieces")
-	_check(Gear.meshy_of("outfit_chainmail_waist:iron_ore", false) == "plate_waist" and Gear.meshy_of("outfit_crown_head:gold_ore", true) == "fancy2_head", "male Chainmail Girdle = plate waist; the Crown is the Tiara model")
-	_check(String(pieces["outfit_blacksmith_waist"]["sexes"]) == "m" and Gear.meshy_of("outfit_blacksmith_waist:cloth", false) == "blacksmith_waist", "the male Blacksmith Apron entry")
+	_check(Gear.meshy_of("outfit_chainmail_legs:iron_ore", true) == "chainmail_legs" and Gear.meshy_of("outfit_chainmail_legs:iron_ore", false) == "leather_tier_2_legs", "male Chainmail Legs use the leather legs model")
+	_check(Gear.meshy_of("outfit_chainmail_hands:iron_ore", true) == "chainmail_hands" and Gear.meshy_of("outfit_chainmail_hands:iron_ore", false) == "plate_hands" and Gear.meshy_of("outfit_chainmail_feet:iron_ore", false) == "plate_feet", "women have their own Chainmail Gloves, men use the plate pieces")
+	_check(Gear.meshy_of("outfit_chainmail_waist:iron_ore", false) == "plate_waist", "male Chainmail Girdle = plate waist")
+	_check(String(pieces["outfit_blacksmith_waist"]["sexes"]) == "fm" and Gear.meshy_of("outfit_blacksmith_waist:cloth", false) == "blacksmith_waist", "the Blacksmith Apron entry, for both")
 	var sets := {}
 	for id: String in pieces:
 		var slot_key := "%s/%s" % [pieces[id]["outfit"], pieces[id]["slot"]]
@@ -98,7 +95,7 @@ func hues() -> void:
 			_check(not Gear.parse(mid).is_empty() and Hero.ore_colors(mid)[0].a > 0.0, "%s has a colour" % mid)
 	_check(int(counts.get("ore", 0)) >= 12 and int(counts.get("leather", 0)) >= 6 and int(counts.get("desert", 0)) >= 4, "ore, leather and desert pieces: %s" % [counts])
 	_check(Gear.hue_materials("outfit_plate_chest").has("copper_ore") and not Gear.hue_materials("outfit_plate_chest").has("starsteel_ore"), "plate takes the coloured ores")
-	_check(Gear.hue_materials("outfit_tailor_waist").is_empty() and Gear.hue_materials("outfit_blacksmith_waist").is_empty(), "the Tailor Belt and the Apron keep their hue")
+	_check(Gear.hue_materials("outfit_blacksmith_waist").is_empty(), "the Apron keeps its hue")
 	_check(Gear.hue_materials("ring") == ["gold_ore", "silver_ore"], "rings and amulets are gold or silver")
 	_check((palettes["leather"] as Array).size() >= 5, "five leather colours")
 	_check(Gear.default_material("outfit_plate_head") == "iron_ore" and Gear.default_material("outfit_leather_feet") == "leather" and Gear.default_material("outfit_common_feet") == "cloth", "default materials")
@@ -203,14 +200,14 @@ func piece_tints() -> void:
 	var copper := Hero.ore_colors("outfit_plate_chest:copper_ore")[0]
 	_check(iron.a > 0.0 and copper.a > 0.0 and iron != copper, "plate takes its ore's colour")
 	_check(Hero.ore_colors(LEATHER)[0].a > 0.0 and Hero.ore_colors(LEATHER)[0] != Hero.ore_colors("outfit_leather_chest:hard_leather")[0], "leathers have colours of their own")
-	_check(Hero.ore_colors("outfit_gypsy_chest:desert_clay")[0].a > 0.0 and Hero.ore_colors(SHIRT)[0].a == 0.0 and Hero.ore_colors("outfit_tailor_waist:cloth")[0].a == 0.0, "dyed cloth has a colour; plain cloth none")
+	_check(Hero.ore_colors("outfit_nomad_chest:desert_clay")[0].a > 0.0 and Hero.ore_colors(SHIRT)[0].a == 0.0 and Hero.ore_colors("outfit_blacksmith_waist:cloth")[0].a == 0.0, "dyed cloth has a colour; plain cloth none")
 	var h := Hero.new()
 	h.female = true
-	h.equipment = {"weapon": "sword:iron_ore", "chest": PLATE, "legs": "outfit_chainmail_legs:copper_ore", "feet": "outfit_leather_feet:hard_leather", "head": "outfit_farmer_head:straw_gold"}
+	h.equipment = {"weapon": "sword:iron_ore", "chest": PLATE, "legs": "outfit_chainmail_legs:copper_ore", "feet": "outfit_leather_feet:hard_leather", "head": "outfit_nomad_head:desert_clay"}
 	var t := h.gear_tints()
 	_check(t.has("armor") and t.has("weapon") and t.has("legs"), "zones: chest/head -> 254, legs -> 253, feet -> 252: %s" % [t.keys()])
-	_check((t["armor"] as Array)[0] == iron and (t["weapon"] as Array)[0] == Hero.ore_colors("outfit_chainmail_legs:copper_ore")[0], "the chest's iron wins the head's straw; the leggings' copper tints the legs zone")
-	h.equipment = {"weapon": "sword:iron_ore", "chest": SHIRT, "head": "outfit_farmer_head:straw_gold"}
+	_check((t["armor"] as Array)[0] == iron and (t["weapon"] as Array)[0] == Hero.ore_colors("outfit_chainmail_legs:copper_ore")[0], "the chest's iron wins the head's clay; the leggings' copper tints the legs zone")
+	h.equipment = {"weapon": "sword:iron_ore", "chest": SHIRT, "head": "outfit_nomad_head:desert_clay"}
 	_check(h.gear_tints().has("armor"), "no chest colour: the head piece's dye takes the zone")
 	h.free()
 	var s := Sprite2D.new()

@@ -23,13 +23,27 @@ uniform float shadow_lift : hint_range(0.0, 0.5) = 0.0;  // light on the shaded 
 uniform float rough_min : hint_range(0.0, 1.0) = 0.30;
 uniform float metal_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float specular_amount : hint_range(0.0, 1.0) = 0.5;
+// Worn armour (Hero3DSprite.ARMOR): its metal is painted dark, for studio lamps; under the game's sun it was nearly black.
+// 1 = as painted; lower = the dark metal is drawn lighter, the bright edges hardly. Cloth and leather are left alone.
+uniform float metal_lift : hint_range(0.3, 1.0) = 1.0;
+
+// skin hidden under close-fitting clothes (assets/hero3d/masks, docs/outfit_install_guide.md)
+uniform sampler2D body_mask_tex : hint_default_black, filter_linear;
+uniform bool use_body_mask = false;
 
 void fragment() {
+	if (use_body_mask && texture(body_mask_tex, UV).r > 0.45) {
+		discard;
+	}
 	vec3 col = use_albedo_tex ? texture(albedo_tex, UV).rgb : vec3(0.55);
 	vec3 orm = use_orm_map ? texture(orm_tex, UV).rgb : vec3(1.0, 0.55, 0.25);
 	float ao = orm.r;
 	float rough = clamp(orm.g, rough_min, 0.92);
 	float metal = orm.b * metal_amount;
+	if (metal_lift < 0.999) {
+		float l0 = max(dot(col, vec3(0.299, 0.587, 0.114)), 0.0005);
+		col = min(col * mix(1.0, pow(l0, metal_lift - 1.0), smoothstep(0.15, 0.55, orm.b)), vec3(1.0));
+	}
 
 	if (tint_mix > 0.001) {
 		float cmax = max(col.r, max(col.g, col.b));

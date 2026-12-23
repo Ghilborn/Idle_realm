@@ -229,9 +229,18 @@ static func outfits(female: bool) -> Array:
 	var out: Array = []
 	var names: Dictionary = hero_data().get("outfit_names", {})
 	for o: String in hero_data().get("outfits", []):
-		if not Gear.outfit_items(o, female).is_empty():
+		if _has_art(Gear.outfit_items(o, female), female):
 			out.append({"id": o, "name": String(names.get(o, o.capitalize()))})
 	return out
+
+
+## True when a piece of `items` ({slot: gear id}) has its installed 3D art for the build (some outfits exist for one sex only).
+static func _has_art(items: Dictionary, female: bool) -> bool:
+	for slot: String in items:
+		var stem := Gear.meshy_of(String(items[slot]), female)
+		if stem != "" and ResourceLoader.exists("res://assets/hero3d/outfits/%s_%s.glb" % ["f" if female else "m", stem.substr(0, stem.rfind("_"))]):
+			return true
+	return false
 
 
 ## `equipment` with an outfit's cosmetic pieces put on (character creation): each piece goes in its slot,

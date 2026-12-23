@@ -135,6 +135,11 @@ def grip(sex, name, cls, clips, keep, items, extra="", idle=False):
 def voxcmd(sex, outfit, d, anims, gripf, cls, slots=None, items="", extra=""):
     c = f'"{BL}" -b --factory-startup --python-exit-code 1 --python {TOOL}/{VOX[sex]} -- {sex} {outfit} --out={VX(sex, d)} --items={items} --cls={cls} --grip_file={gripf} --anims={spec(anims)}'
     if slots: c += " --slots=" + ",".join(slots)
+    if sex == "female" and outfit in ("magic", "fancy3", "brothel") and slots and "legs" in slots:
+        like = "Dead:Roll_Dodge,Sit_and_Drink:Roll_Dodge"
+        if outfit == "brothel":
+            like += ",Shield_Push_Left:Roll_Dodge,Heavy_Hammer_Swing:Roll_Dodge"
+        c += f" --cloth=kin --cloth_like={like}"
     return c + " " + extra
 
 

@@ -32,9 +32,9 @@ func _initialize() -> void:
 			"hair": "loose_ponytail", "skin": "e5c4a1", "hcol": "8a5a30", "anim": "cast",
 		},
 		{
-			"title": "F: Gypsy + Bow",
+			"title": "F: Nomad + Bow",
 			"female": true,
-			"equip": HeroLook.dress({"weapon": "bow:oak", "offhand": "quiver:leather"}, "gypsy", true),
+			"equip": HeroLook.dress({"weapon": "bow:oak", "offhand": "quiver:leather"}, "nomad", true),
 			"hair": "loose_ponytail", "skin": "d8a87e", "hcol": "201815", "anim": "walk",
 		},
 		{
@@ -44,7 +44,7 @@ func _initialize() -> void:
 				"chest": "outfit_plate_chest:iron_ore",
 				"legs": "outfit_leather_legs:leather",
 				"head": "outfit_mage_head:cloth",
-				"feet": "outfit_gypsy_feet:leather",
+				"feet": "outfit_nomad_feet:cloth",
 				"hands": "outfit_plate_hands:iron_ore",
 				"weapon": "sword:gold_ore",
 				"offhand": "torch:logs",

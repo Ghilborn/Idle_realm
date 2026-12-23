@@ -79,7 +79,7 @@ func stack() -> void:
 	_eq(HeroLook.layers(HeroLook.dress({}, "common", false), false, "", ex), [m + "body", m + "common_feet", m + "common_legs", m + "arms", m + "common_chest",
 		m + "common_waist", m + "hair_short", m + "common_hands"], "male common: no head piece, the bare default hair")
 	_eq(HeroLook.layers({"head": "outfit_gypsy_head:cloth"}, false, "", ex, "long"), [m + "body", m + "arms", m + "hair_long_on_gypsy", m + "gypsy_head"], "hair under a hood")
-	_eq(HeroLook.layers({"head": "outfit_leather_head:cloth"}, false, "", ex, "long"), [m + "body", m + "arms", m + "leather_head"], "no hair under a closed helmet")
+	_eq(HeroLook.layers({"head": "outfit_leather_head:cloth"}, false, "", ex, "long"), [m + "body", m + "arms", m + "leather_tier_2_head"], "no hair under a closed helmet")
 	_eq(HeroLook.layers({"head": "outfit_farmer_head:cloth", "chest": "outfit_plate_chest:iron_ore"}, false, "", ex, "tousled"), [m + "body", m + "arms", m + "plate_chest", m + "hair_short_on_farmer", m + "farmer_head"],
 		"outfit pieces draw their Meshy piece (per-build stem); an unknown style is the default")
 	_eq(HeroLook.layers({"chest": "outfit_blacksmith_chest:cloth"}, true, "", ex), [f + "body", f + "arms", f + "hair_loose_ponytail"], "a piece with no art for the build is not drawn")
@@ -265,8 +265,8 @@ func hero() -> void:
 	_check(h._weapon_layer() in ["meshy_f_sword", "meshy_sword"], "the sword in hand (%s)" % h._weapon_layer())
 	var t := h.gear_tints()
 	_check(t.has("armor") and t.has("weapon") and not t.has("legs"), "Meshy tints: chest metal on zone 254 ('armor'), leggings metal on 253 ('weapon'): %s" % [t.keys()])
-	h.wear_outfit("gypsy")
-	_check(h.equipment["chest"] == "outfit_plate_chest:mithril_ore" and h.equipment["head"] == "outfit_gypsy_head:cloth", "an outfit over armour")
+	h.wear_outfit("nomad")
+	_check(h.equipment["chest"] == "outfit_plate_chest:mithril_ore" and h.equipment["head"] == "outfit_nomad_head:cloth", "an outfit over armour")
 	h.free()
 
 

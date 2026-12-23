@@ -848,7 +848,7 @@ def export_outfits(sex: str, outfit_filter: set) -> dict:
     for src_blend in blends:
         base = os.path.basename(src_blend)
         outfit = base[len("outfit_") : -len("_rigged.blend")]
-        if outfit_filter and outfit not in outfit_filter:
+        if outfit not in outfit_filter:  # the old outfits left the game (new ones: docs/outfit_install_guide.md); one is exported only when named
             continue
 
         out_name = f"{cfg['short']}_{outfit}.glb"

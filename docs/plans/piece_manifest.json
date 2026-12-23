@@ -120,10 +120,10 @@
       "note": ""
      },
      {
-      "game": "fancy",
-      "layer": "meshy_f_fancy_legs",
-      "src_outfit": "fancy",
-      "src_piece": "f_legs_fancy",
+      "game": "common",
+      "layer": "meshy_f_common_legs",
+      "src_outfit": "common",
+      "src_piece": "f_legs_common",
       "src_rigged": true,
       "whimsical": false,
       "renamed": false,
@@ -388,17 +388,6 @@
       "note": ""
      },
      {
-      "game": "desert",
-      "layer": "meshy_f_desert_waist",
-      "src_outfit": "desert",
-      "src_piece": "f_waist_desert",
-      "src_rigged": true,
-      "whimsical": false,
-      "renamed": false,
-      "flags": [],
-      "note": ""
-     },
-     {
       "game": "farmer",
       "layer": "meshy_f_farmer_waist",
       "src_outfit": "farmer",
@@ -588,17 +577,6 @@
       "renamed": false,
       "flags": [],
       "note": "magic hat"
-     },
-     {
-      "game": "fancy3",
-      "layer": "meshy_f_fancy3_head",
-      "src_outfit": "fancy3",
-      "src_piece": "f_head_fancy3",
-      "src_rigged": true,
-      "whimsical": true,
-      "renamed": false,
-      "flags": [],
-      "note": "hat"
      }
     ],
     "neck": [
@@ -1005,18 +983,15 @@
     ],
     "waist": [
      {
-      "game": "BC?",
-      "layer": null,
-      "src_outfit": null,
-      "src_piece": null,
-      "src_rigged": false,
+      "game": "blacksmith",
+      "layer": "meshy_m_blacksmith_waist",
+      "src_outfit": "blacksmith",
+      "src_piece": "m_waist_blacksmith",
+      "src_rigged": true,
       "whimsical": false,
       "renamed": false,
-      "flags": [
-       "OPEN_QUESTION",
-       "SKIPPED"
-      ],
-      "note": "'BC' not determinable: candidates m_waist_beggar, m_waist_blacksmith, m_waist_chainmail (list is alphabetical, so a B-name: beggar or blacksmith most likely). Skipped until the owner says."
+      "flags": [],
+      "note": "Blacksmith Apron (owner Dec 18)"
      },
      {
       "game": "common",
@@ -1137,17 +1112,6 @@
       "layer": "meshy_m_mage_head",
       "src_outfit": "mage",
       "src_piece": "m_head_mage",
-      "src_rigged": true,
-      "whimsical": false,
-      "renamed": false,
-      "flags": [],
-      "note": ""
-     },
-     {
-      "game": "beggar",
-      "layer": "meshy_m_beggar_head",
-      "src_outfit": "beggar",
-      "src_piece": "m_head_beggar",
       "src_rigged": true,
       "whimsical": false,
       "renamed": false,

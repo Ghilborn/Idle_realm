@@ -72,8 +72,9 @@ const ITEM_ROTATIONS := {
 }
 
 ## Shader settings of bare skin and of hair (shaders/hero3d_lit.gdshader); clothes and items keep the shader's own.
-const SKIN := {"is_skin": true, "exposure": 0.40, "shadow_lift": 0.13, "rough_min": 0.62, "metal_amount": 0.0, "specular_amount": 0.3}
+const SKIN := {"is_skin": true, "exposure": 0.20, "shadow_lift": 0.08, "rough_min": 0.62, "metal_amount": 0.0, "specular_amount": 0.3}
 const HAIR := {"exposure": 0.45, "rough_min": 0.55, "metal_amount": 0.0, "specular_amount": 0.4}
+const ARMOR := {"metal_amount": 0.7, "metal_lift": 0.72}  # worn pieces: their dark-painted steel is drawn as steel, not black
 const SKIN_DYE := [0.85, 3.2]  # how much of the chosen skin colour is taken, and the gain that brings the painted skin (mean brightness 0.31) up to it
 const HAIR_DYE := [1.0, 1.82]  # the hair has no picture, only a flat 0.55 grey: all of it is dyed
 
@@ -371,6 +372,7 @@ func apply_look(
 
 	# 3. Mount each worn armor/clothing slot from its outfit's GLB (true mix-and-match!)
 	var head_outfit := ""
+	var stems: Array[String] = []
 	var masks: Array[String] = []  # body masks of the worn pieces that have one
 	for slot: String in equipment:
 		var id := String(equipment[slot])
@@ -385,6 +387,7 @@ func apply_look(
 		var piece_slot := stem.get_slice("_", stem.get_slice_count("_") - 1)
 		if covered.has(piece_slot) or _mounted_slots.has(piece_slot):
 			continue
+		stems.append(stem)
 		var outfit_name := stem.substr(0, stem.length() - piece_slot.length() - 1)
 		if piece_slot == "head":
 			head_outfit = outfit_name
@@ -394,14 +397,17 @@ func apply_look(
 		var meshes := _mount_glb_meshes(outfit_path, mesh_prefix, true)
 		if not meshes.is_empty():
 			_mounted_slots[piece_slot] = meshes
+			if def.has("body_sheets"):
+				_swap_body_sheets(body_meshes, sex_ch, String(def["body_sheets"]))
 			var mask_path := "%smasks/%s_%s_%s.png" % [ROOT_DIR, sex_ch, outfit_name, piece_slot]
 			if piece_slot != "head" and _has_uv_mask(mask_path):
 				masks.append(mask_path)
+			_set_params(meshes, ARMOR)
 			var ore := Hero.ore_colors(id)
 			if _override_armor_tint.a > 0.0:
 				_tint_meshes(meshes, _override_armor_tint, 0.88, 1.65)
 			elif ore[0].a > 0.0:
-				_tint_meshes(meshes, ore[0], 0.75, 1.25)
+				_tint_meshes(meshes, ore[0], 0.75, _ore_gain(id, ore[0]))
 
 	# 4. Hide the skin under close-fitting clothes (the masks made by the installer; loose clothes hide nothing)
 	var mask_tex := _combine_uv_masks(masks)
@@ -415,7 +421,8 @@ func apply_look(
 
 	# 5. Mount hair unless hidden by a full helmet; prefer exact per-hat `_on_<outfit>.glb`!
 	var hidden_heads: Array = (HeroLook.hero_data().get("hair_hidden_by", {}) as Dictionary).get(sex_ch, [])
-	var hide_hair := covered.has("hair") or (head_outfit != "" and hidden_heads.has(head_outfit))
+	var hide_hair := covered.has("hair") or (head_outfit != "" and hidden_heads.has(head_outfit)) \
+		or stems.any(func(p: String) -> bool: return hidden_heads.has(p))  # (a raised hood on another slot: "healer_back")
 	if not hide_hair:
 		var h_id := hair_style
 		if h_id == "":
@@ -566,6 +573,26 @@ func _apply_lit_material(dst: MeshInstance3D, src: MeshInstance3D, selective_met
 			else:
 				smat.set_shader_parameter("use_orm_map", false)
 		dst.set_surface_override_material(surf, smat)
+
+
+## Draws the body with its own set of sheets while a piece is worn (gear.json "body_sheets"): bare_shoulders has no
+## painted bra straps, for a strapless top.
+func _swap_body_sheets(meshes: Array[MeshInstance3D], sex_ch: String, sheets: String) -> void:
+	var params := {}
+	for key: String in ["albedo:col", "normal:nrm", "orm:orm"]:
+		var path := "%sbody_%s_%s_%s.webp" % [ROOT_DIR, sex_ch, sheets, key.get_slice(":", 1)]
+		if ResourceLoader.exists(path):
+			params[key.get_slice(":", 0) + "_tex"] = load(path)
+	_set_params(meshes, params)
+
+
+## How strongly an ore's colour dyes a worn piece. A metal keeps most of the steel's brightness (a dark ore such as iron
+## would turn it black); leather and cloth dyes stay as they are.
+static func _ore_gain(id: String, color: Color) -> float:
+	if String(Gear.material_def(String(Gear.parse(id).get("material", ""))).get("family", "")) != "metal":
+		return 1.25
+	var c := color.srgb_to_linear()
+	return 1.25 * pow(1.0 / maxf(0.299 * c.r + 0.587 * c.g + 0.114 * c.b, 0.02), 0.55)
 
 
 func _set_params(meshes: Array[MeshInstance3D], params: Dictionary) -> void:

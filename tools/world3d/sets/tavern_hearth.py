@@ -409,7 +409,7 @@ def upstairs(S):
         for i, x in enumerate((1, 6, 11)):
             f.bed(S, (x, 1), 'S', U + .02, 1, R.choice([(1, 1, 1), (1, .8, .75), (.8, .85, 1)]))
             f.chest(S, (x + 2, 0), 'S', U + .02, 1, (0, .55))
-            f.stool(S, (x + 2, 3), U + .02, 1)
+            f.chair(S, (x + 2, 3), 'W', U + .02, 1) if i == 1 else f.stool(S, (x + 2, 3), U + .02, 1)
             c.candle(S, x + 1.75, U + .02, .75, 9, .55)
             S.room('guest_room', (x - 1 + (i == 0), 1, x + 2, 4), floor=1)
         f.carpet(S, 8.5, 7.2, U + .035, 90, .8, (.6, .55, .7))

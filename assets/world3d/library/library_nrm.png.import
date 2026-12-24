@@ -2,6 +2,18 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
+uid="uid://br8dafmxj25sc"
+path.s3tc="res://.godot/imported/library_nrm.png-0353ada5e462ef3b52132dcb68a17097.s3tc.ctexarray"
+path.etc2="res://.godot/imported/library_nrm.png-0353ada5e462ef3b52132dcb68a17097.etc2.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/world3d/library/library_nrm.png"
+dest_files=["res://.godot/imported/library_nrm.png-0353ada5e462ef3b52132dcb68a17097.s3tc.ctexarray", "res://.godot/imported/library_nrm.png-0353ada5e462ef3b52132dcb68a17097.etc2.ctexarray"]
 
 [params]
 

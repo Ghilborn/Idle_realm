@@ -228,6 +228,8 @@ func _initialize() -> void:
 	_run("forge rules: every blacksmith has a forge, facing SW or SE, with its anvil beside it", preload("res://tests/test_forge_rules.gd").new(self).all)
 	_run("station rules: one of each station per building; seats only at the loom and spinning wheel", preload("res://tests/test_station_rules.gd").new(self).all)
 	_run("big taverns: lots of 16 x 11, taprooms of booths, round tables, a bar and stools, patrons; layout 6 unchanged", preload("res://tests/test_big_taverns.gd").new(self).all)
+	_run("world3d: cells and units agree", preload("res://tests/test_w3_core.gd").new(self).cells_and_units)
+	_run("world3d: the camera agrees with the 2D view", preload("res://tests/test_w3_core.gd").new(self).camera_agrees)
 	_run("nav: cached paths match uncached ones (city, night, keys, woods)", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).cached_paths_match)
 	_run("nav: cached chunks dropped when interiors activate and structures change", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).invalidation_on_activation)
 	_run("nav: night locks over the cache (hero kept out, keys let in, open by day)", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).invalidation_at_night)

@@ -9,7 +9,7 @@ def steps(x0, x1, z, rise, n=2, deep=.34, mat=None):
     """Stone steps up to a door in the south wall; z: the wall's face."""
     for i in range(n):
         h = rise * (n - i) / n
-        stone_block(x0 - .06 * i, -.06, z, x1 + .06 * i, h - .015, z + deep * (i + 1), mat or M.rough_stone, (.55, .3), .02)
+        stone_block(x0 - .06 * i, -.06, z, x1 + .06 * i, h - .015, z + deep * (i + 1), mat or M.mortar, (.55, .3), .02)
 
 
 def chimney(x0, z0, x1, z1, h0, h1, mat=None):

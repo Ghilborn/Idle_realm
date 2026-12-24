@@ -4,17 +4,17 @@ One bright place: the hearth in the middle of the west wall. The bar's lamps, th
 Front plan, 18 x 12, the street is below. The wall row holds furniture along the north and west sides.
 
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7
-  0   # # # s s s s s s k k # h h # # # #     s back bar shelves   k casks   h kitchen shelves
-  1   B B . . . . . . . . . . . t . L ^ #     B booth   t kitchen table   ^ stair   L its landing
-  2   B B . b b b b b b . . o o . . ^ ^ #     b bar     o sacks and barrels
+  0   # # # s s s s s s k k o b v # # # #     s back bar shelves   k casks   o sacks   b barrel   v stove
+  1   B B . . . . . . . . . . . . . L ^ #     B booth   ^ stair   L its landing
+  2   B B . b b b b b b . . t t . . ^ ^ #     b bar     t kitchen table
   3   B B . . o o o o . . . . . . . f . #     o stools  f foot of the stair
   4   # . . . . . . . . . = = = = . . . #     = half wall of the kitchen (on the line between rows 3 and 4)
   5   H H . c . . . b b b . . . B B B . #     H hearth   b b b benches
-  6   H H . c . . . L L L . c . B B B . #     c chair   T round table   G gambling table   L L L long table
+  6   H H . . . . . L L L . c . B B B . #     c chair   T round table   G gambling table   L L L long table
   7   # . . . c . . b b b c G c . . . . #
   8   B B . c T c . . . . . c . . . . b #     b barrels
-  9   B B . . c . . . . . . . . d d . b #     d the innkeeper's desk
- 10   B B . . . . . . . . . . . . . . . #
+  9   B B . . c . . . . . . . . d d x b #     d the innkeeper's desk   x crates
+ 10   B B . . . . . . . . . . . . b . . #
  11   # # # # # # # # D # # # # # # # # #     D door
 """
 import math, os, sys
@@ -35,7 +35,7 @@ def floor_and_hearth(S):
         stone = lambda x, z: x < 2.75 + .22 * math.sin(z * 5) and abs(z - HZ) < 1.5 + .15 * math.sin(x * 7)
         kitchen = lambda x, z: 10 < x < 14 and z < 4
         planks(F, F, W - F, D - F, 0, M.oak.tinted(.72, .60, .50), .27, skip=lambda x, z: stone(x, z) or kitchen(x, z))
-        flags(F, HZ - 1.45, 2.75, HZ + 1.45, .012, M.flagstone.tinted(.95, .88, .8), (.62, .5))
+        flags(F, HZ - 1.45, 2.75, HZ + 1.45, .012, M.mortar.tinted(.62, .54, .46), (.62, .5))
         flags(10, F, 14, 4, 0, M.terracotta.tinted(.75, .72, .7), (.42, .42), .012)
         planks(8, D - F - .02, 9, D + .02, .01, under=False)
     with part('in_walls'):
@@ -43,15 +43,18 @@ def floor_and_hearth(S):
         timber_wall('x', F - .02, 0, D, 0, H, posts=[p for p, _ in west], rail=(1.05,), braces=((2.9, 1.2, 3.8, 2.7), (9.2, 2.8, 8.1, 1.3)))
         timber_wall('z', F - .02, 0, W, 0, H, posts=(.2, 2.55, 9.0, 11.2, 14.1, 17.9), braces=((1.4, 1.2, 2.5, 2.7), (12.4, 2.8, 11.3, 1.4), (16.6, 1.6, 17.8, 2.9)))
         # the breast over the hearth, up to the ceiling
-        stone_block(F, 2.35, HZ - .78, .98, H, HZ + .78, M.fieldstone.tinted(1.0, .94, .86), (.34, .2), .055, top=False)
-        beam((1.02, 2.33, HZ - 1.05), (1.02, 2.33, HZ + 1.05), .3, .17, M.oak.tinted(.6, .52, .46), sag=.01)
+        rough = M.mortar.tinted(.74, .66, .58)
+        soot = lambda u, v: 1 - .62 * max(0, 1 - abs(u - 1.42) / 1.0) * max(0, min(1, (3.3 - v) / 1.4)) * R.uniform(.7, 1)
+        stone_block(F, 0, HZ - 1.42, .46, H, HZ + 1.42, rough, (.31, .19), .045, top=False, skew=.07, tone=soot)  # the wall behind it is stone
+        stone_block(.46, 2.74, HZ - .42, .92, H, HZ + .42, rough.tinted(.50, .44, .39), (.26, .17), .04, top=False, skew=.06)  # its flue, up to the ceiling
+        beam((1.38, 1.69, HZ - 1.3), (1.38, 1.69, HZ + 1.3), .42, .15, M.oak.tinted(.62, .50, .42), sag=.03, segs=5)
     with part('in_furniture'):
-        place('fireplace', .86, 0, HZ, 'E', scale=1.13)
+        place('fireplace', .93, 0, HZ, 'E', scale=1.28)
         S.piece('cooking_pot', (0, 5), (2, 2), 'E', 'workstation', use=(2, 5), craft='cooking')
     with part('in_props'):
-        c.hearth_fire(S, 1.08, .10, HZ, .27, 520, (1, 0, 0))
-        f.cooking_pot(S, None, h=.62, at=(1.12, HZ), plan=False)
-        tube([(1.12, 1.14, HZ), (1.05, 1.5, HZ)], .012, M.iron, 4)
+        c.hearth_fire(S, 1.18, .12, HZ, .31, 640, (1, 0, 0))
+        f.cooking_pot(S, None, h=.70, at=(1.22, HZ), plan=False)
+        tube([(1.22, 1.22, HZ), (1.15, 1.6, HZ)], .012, M.iron, 4)
 
 
 def structure(S):
@@ -107,16 +110,14 @@ def bar(S):
         for k, y in enumerate((.92, 1.36, 1.80, 2.24)):
             beam((3.0, y, .48), (8.5, y, .48), .36 if k else .5, .05, sag=.004)
             for x in (3.13, 4.93, 6.73):
-                (c.jars if k == 3 and x != 4.93 else c.bottles)(x + .05, y + .026, .50, 1.55)
+                (c.jars if k == 3 and x != 4.93 else c.bottles)(x + .03, y + .026, .50, 1.58)
         for x in (3.95, 5.75, 7.55):
             for y in (1.27, 1.71, 2.15):
-                lamp('B', (x, y, .36), 3.2, CANDLE, .05, note=False)
+                lamp('B', (x, y, .37), 5.5, CANDLE, .05, note=False)
         for i in range(3):
             f.barrel(S, at=(3.5 + i * .9, .28), h=.44, s=.80, lying='S', plan=False)
         for i in range(2):
             f.crate(S, at=(6.98 + i * .85, .52), s=.52, plan=False, turn=0)
-        for x, y in ((3.0, 0), (4.0, 0), (5.0, 0), (6.0, 0), (7.0, 0)):
-            pass
         S.piece('shelf', (3, 0), (6, 1))
         f.keg(S, (9, 0))
         f.keg(S, (10, 0))
@@ -135,37 +136,50 @@ def seats(S):
         # the innkeeper's desk with his books
         f.table(S, (13, 9), (2, 1), mat=M.table.tinted(.8, .7, .62))
         f.chair(S, (13, 8), 'S', off=(.4, .3))
-        f.carpet(S, 3.3, 5.9, .014, 90, .62, (.60, .42, .40), (3, 5), (1, 2))
-        for z, t in ((5.25, 62), (6.62, 118)):  # the two best seats
-            place('chair', 3.55, .02, z, 270 + (t - 90))
+        S.piece('carpet', (2, 5), (2, 2))
+        S.piece('carpet', (7, 5), (3, 3))
+        S.piece('carpet', (8, 9), (1, 1))
+        for z, t in ((5.2, 66),):  # the best seat
+            place('chair', 3.35, .02, z, 270 + (t - 90))
         S.piece('chair', (3, 5), facing='W', role='seat')
-        S.piece('chair', (3, 6), facing='W', role='seat')
         # the long table in the middle
         f.table(S, (7, 6), (3, 1), mat=M.table.tinted(.82, .72, .64))
         f.bench(S, (7, 5), (3, 1), 'S')
         f.bench(S, (7, 7), (3, 1), 'N')
         place('floor_light', 16.2, 0, 7.5, 40)
-        place('bookshelf', 16.95, 0, 4.35, 'S')
     with part('in_props'):
-        for x, h, z in ((1.22, .79, 2.5), (1.22, .79, 9.5), (14.5, .79, 6.0), (4.5, .81, 8.5), (13.6, .78, 9.45), (7.8, .78, 6.5), (9.3, .78, 6.5)):
-            c.candle(S, x + R.uniform(-.1, .1), h, z + R.uniform(-.1, .1), 7 if x < 10 else 9)
+        c.rug(3.25, HZ + .1, 1.7, 2.3)
+        c.rug(8.5, 10.1, 1.5, .85, tint=(.50, .44, .34), edge=(.26, .20, .13))
+        c.rug(8.5, 6.5, 4.1, 2.9, tint=(.42, .46, .40), edge=(.30, .22, .13))
+        lamp('B', (8.5, 1.7, 6.5), 20, CANDLE, .5, note=False)  # the long table's candles together
+        for x, h, z in ((1.22, .79, 2.5), (1.22, .79, 9.5), (14.5, .79, 6.0), (4.5, .81, 8.5), (13.6, .78, 9.45), (7.8, .78, 6.5), (9.3, .78, 6.5), (11.5, .92, 7.5)):
+            c.candle(S, x + R.uniform(-.1, .1), h, z + R.uniform(-.1, .1), 10 if x < 10 else 13)
         lamp('B', (16.2, 1.95, 7.5), 16, CANDLE, .2)
         f.barrel(S, (16, 8), at=(16.75, 8.45))
         f.barrel(S, (16, 9), at=(16.85, 9.2), s=.92)
         f.barrel(S, at=(16.8, 8.8), h=.84, s=.78, plan=False)
         f.sack(S, at=(16.2, 9.85), plan=False)
+        f.crate(S, (15, 9), at=(15.75, 9.35), s=.62)
+        f.crate(S, at=(15.8, 9.4), h=.6, s=.42, plan=False)
+        f.sack(S, at=(15.5, 10.0), s=.8, plan=False)
+        f.barrel(S, (14, 10), at=(14.6, 10.35), s=.8)
 
 
 def clutter_(S):
     with part('in_props'):
         # kitchen
-        f.table(S, (12, 1), (2, 1), mat=M.table.tinted(.9, .8, .7))
-        c.jars(12.2, .775, 1.45, 1.5)
-        f.sack(S, (11, 2), at=(11.0, 2.9), s=1.05)
-        f.sack(S, at=(11.45, 3.15), s=.9, plan=False)
-        f.barrel(S, (12, 2), at=(12.3, 3.0), s=.85)
-        f.crate(S, at=(13.2, 3.1), s=.55, plan=False)
+        f.table(S, (11, 2), (2, 1), mat=M.table.tinted(.9, .8, .7))
+        c.jars(11.2, .775, 2.45, 1.5)
+        S.piece('crate', (13, 0))
+        f.sack(S, (11, 0), at=(11.7, .7), s=1.05)
+        f.sack(S, at=(12.15, .62), s=.9, plan=False)
+        f.barrel(S, (12, 0), at=(12.55, .72), s=.8)
         S.prop_slot('shelf', (12.5, 1.06, 3.98))
+        # the cook's stove: a brick block with its own small fire
+        stone_block(12.95, 0, .3, 13.85, .82, 1.05, M.brick.tinted(.72, .62, .56), (.26, .13), .02)
+        rock((13.4, .36, 1.09), (.34, .24, .06), glow('B', level=.6), 0)
+        f.cooking_pot(S, None, h=.84, at=(13.4, .66), plan=False)
+        lamp('B', (13.4, .75, 1.55), 22, WARM, .2, note=False)
         # wood by the fire
         c.logs_pile(.36, .02, 7.12, .82, .62, .40, 'z')
         c.dog(2.55, .03, 7.0, 28)
@@ -179,20 +193,18 @@ def clutter_(S):
         c.picture('x', F, 8.55, 1.45, .95, .7, M.canvas.tinted(1.0, .86, .62))
         # rug, crumbs of life
         for i in range(3):
-            c.candle(None, .98 + R.uniform(-.04, .04), 2.42, HZ - .75 + i * .16, 0, R.uniform(.08, .18), 'A')
-        for i in range(4):
-            c.bottle(.96, 2.42, HZ + .35 + i * .13)
-        S.prop_slot('mantel', (.98, 2.42, HZ))
+            c.candle(None, 1.32 + R.uniform(-.04, .04), 1.765, HZ - 1.08 + i * .13, 0, R.uniform(.08, .18), 'A')
+        S.prop_slot('mantel', (1.37, 1.77, HZ))
         S.prop_slot('floor', (2.6, 0, 10.4))
         S.prop_slot('floor', (15.4, 0, 10.3))
         S.prop_slot('shelf', (12.2, 1.72, .5))
     with part('in_furniture'):
         place('portrait_man', F + .06, 1.75, 2.35, 'E', scale=1.05)
-        place('skull_mounted', 1.12, 2.62, HZ, 'E', scale=.85)
+        place('skull_mounted', .62, 2.35, HZ - 1.02, 'E', scale=.75)
         place('clock', F + .10, 1.70, 7.35, 'E')
         place('tapestry', 1.35, 1.35, F + .07, 'S', scale=1.05)
         place('shelf_herbs', 12.15, 1.25, F + .26, 'S')
-        place('shelf_bottles', 13.35, 1.35, F + .24, 'S')
+        place('shelf_bottles', 13.4, 1.75, F + .24, 'S')
         place('shield_swords', 14.75, 1.75, F + .10, 'S', scale=.8)
     with part('in_props'):
         o.wall_lamp(S, 'z', F, 2.62, 1.55, 14)
@@ -218,9 +230,9 @@ def front(S):
                     holes=((7.9, 9.1, 0, 2.35),), braces=((.2, 2.9, 1.1, 1.3), (6.1, 1.3, 7.7, 2.9), (9.3, 2.9, 11.1, 1.3), (16.1, 1.3, 17.8, 2.9)))
         timber_wall('x', W - .06, 0, D, 1.02, H, posts=(.1, 2.2, 3.8, 6.0, 7.4, 9.0, 11.9), wall=wall, braces=((.2, 1.3, 2.1, 2.9), (4.0, 2.9, 5.9, 1.3), (11.8, 1.3, 9.2, 2.9)))
         for x, y in south:
-            window('z', D - .02, x, y, 1.0, 1.05, shutters=x < 4 or x > 13)
-        window('x', W - .02, 3.0, 1.25, .95, 1.0)
-        window('x', W - .02, 8.2, 1.25, .95, 1.0)
+            window('z', D - .02, x, y, 1.0, 1.05, shutters=x < 4 or x > 13, level={2.0: .62, 5.2: 1.0, 12.0: .88, 15.2: .45}[x], curtain={2.0: .30, 12.0: .2, 15.2: .42}.get(x, 0))
+        window('x', W - .02, 3.0, 1.25, .95, 1.0, level=.5, curtain=.25)
+        window('x', W - .02, 8.2, 1.25, .95, 1.0, level=.8)
         for x in (7.85, 9.15):
             beam((x, 0, D + .02), (x, 2.45, D + .02), .24, .24, sag=0)
         beam((7.65, 2.5, D + .03), (9.35, 2.5, D + .03), .3, .24)
@@ -228,16 +240,26 @@ def front(S):
         # brackets that carry the gable, and the sign's iron arm
         for x in (GX - GW + .2, 7.4, 9.6, GX + GW - .2):
             beam((x, 2.55, D), (x, 3.12, GZ), .14, .15)
-        c.lantern(S, 7.35, 1.62, D + .30, 30, 1.25, hang=.35)
-        c.lantern(S, 9.65, 1.62, D + .30, 18, 1.25, hang=.35, note=False)
-        beam((10.6, 2.75, D), (10.6, 2.75, D + .95), .06, .07, M.iron)
+        c.lantern(S, 7.35, 1.62, D + .30, 75, 1.25, hang=.35)
+        c.lantern(S, 9.65, 1.62, D + .30, 50, 1.25, hang=.35, note=False)
+        lamp('B', (11.0, 2.5, D + .8), 10, CANDLE, .1, note=False)
+        beam((10.4, 2.72, D), (10.4, 2.72, D + 1.05), .06, .07, M.iron)
+        beam((10.4, 2.2, D + .02), (10.4, 2.68, D + .55), .04, .05, M.iron)
+        # the sign: a carved tankard, no letters (a swapped set would mirror them)
+        for z in (D + .28, D + .88):
+            tube([(10.4, 2.69, z), (10.4, 2.52, z)], .01, M.iron, 3)
+        for i in range(3):
+            obox((10.4, 2.42 - i * .235, D + .58), (.06, .225, .84), M.oak.tinted(.62, .44, .30), grain='z')
+        obox((10.44, 2.15, D + .60), (.03, .36, .26), M.brass)
+        obox((10.44, 2.37, D + .60), (.045, .09, .32), M.wax)
+        tube([(10.45, 2.28, D + .46), (10.45, 2.25, D + .35), (10.45, 2.08, D + .35), (10.45, 2.04, D + .46)], .02, M.brass, 5)
     with part('front_door'):
         door_leaf(8.0, .03, D - .02, 1.0, 2.33, M.oak.tinted(.75, .6, .5))
-    S.sign([10.6, 2.65, D + .55])
+    S.sign([10.4, 2.2, D + .58])
     with part('base'):
         o.steps(7.75, 9.25, D, .05, 1, .55)
         for i in range(9):  # stepping stones to the street
-            rock((8.5 + math.sin(i * 1.3) * .35, -.10, D + .85 + i * .42), (R.uniform(.45, .7), .10, R.uniform(.38, .5)), M.flagstone)
+            rock((8.5 + math.sin(i * 1.3) * .35, -.10, D + .85 + i * .42), (R.uniform(.45, .7), .10, R.uniform(.38, .5)), M.mortar.tinted(.8, .76, .7))
         f.bench(S, (4, 12), (2, 1), plan=False)
         f.barrel(S, at=(11.55, D + .45), plan=False, h=-.09)
         f.barrel(S, at=(12.2, D + .40), plan=False, s=.85, h=-.09)
@@ -247,6 +269,7 @@ def front(S):
         rock((W + .35, -.02, D + .2), (.6, .4, .5))
         for x, z in ((W + .3, 1.2), (W + .35, 5.2), (W + .3, 10.0), (-.2, D + .4), (3.4, D + .35)):
             o.foliage(x, .12, z, .38, 46, R.choice([M.leaves, M.leaves.tinted(.85, .8, .55)]))
+    with part('front_wall'):
         o.vine('x', W + .04, 10.6, 0, 10.2, 2.6)
 
 
@@ -265,8 +288,8 @@ def above(S):
             beam((GX + s * (GW - .15), H + .2, GZ + .02), (GX + s * 1.1, GE - .2, GZ + .02), .14, .14)
             beam((GX + s * 1.5, GE, GZ + .02), (GX + s * .5, GR - .75, GZ + .02), .13, .13)
         beam((GX, GE + 1.35, GZ + .03), (GX, GR - .1, GZ + .03), .17, .15, sag=0, up=(0, 0, 1))
-        window('z', GZ, GX, H + .42, 1.3, .95, bars=(3, 3), shutters=False)
-        window('z', GZ, GX, GE + .35, .55, .7, bars=(2, 2))
+        window('z', GZ, GX, H + .42, 1.3, .95, bars=(3, 3), level=.7, curtain=.22)
+        window('z', GZ, GX, GE + .35, .55, .7, bars=(2, 2), level=.4)
         for s in (-1, 1):  # barge boards
             beam((GX + s * (GW + .35), GE - .36, GZ + .36), (GX, GR + .06, GZ + .36), .09, .26, M.oak.tinted(.6, .52, .46), sag=.03)
         flat([(GX + GW, H, GZ), (GX + GW, H, 9.5), (GX + GW, GE, 9.5), (GX + GW, GE, GZ)], wall)
@@ -279,12 +302,15 @@ def above(S):
         beam((e + .02, 5.35, .1), (e + .02, 5.35, 9.5), .18, .18)
         for z in (.12, 2.0, 4.4, 6.8, 9.2):
             beam((e + .01, H, z), (e + .01, min(5.35, main(max(z, RIDGE[1]))), z), .2, .15, sag=0, up=(1, 0, 0))
-        beam((e + .01, 5.35, 4.4), (e + .01, RIDGE[0] - .3, 4.4), .18, .15, sag=0, up=(1, 0, 0))
-        for a, b in (((H + .2, 2.2), (5.2, 4.2)), ((H + .2, 6.6), (5.2, 4.6)), ((5.5, 2.2), (7.6, 4.2)), ((5.5, 7.6), (7.6, 4.6))):
+        beam((e + .01, 7.1, 4.4), (e + .01, RIDGE[0] - .3, 4.4), .18, .15, sag=0, up=(1, 0, 0))
+        for z in (3.75, 5.05):
+            beam((e + .01, 5.35, z), (e + .01, 7.1, z), .15, .14, sag=0, up=(1, 0, 0))
+        beam((e + .01, 7.1, 2.7), (e + .01, 7.1, 6.3), .14, .15)
+        for a, b in (((5.2, .25), (H + .2, 1.9)), ((H + .2, 7.0), (4.9, 8.6)), ((5.5, 1.6), (6.9, 3.4)), ((5.5, 7.4), (6.9, 5.4))):
             beam((e + .01, a[0], a[1]), (e + .01, b[0], b[1]), .13, .14)
-        window('x', e, 3.2, H + .75, .85, .95)
-        window('x', e, 5.6, H + .75, .85, .95)
-        window('x', e, 4.4, 6.1, .6, .75, bars=(2, 2))
+        window('x', e, 3.2, H + .75, .85, .95, lit=None)
+        window('x', e, 5.6, H + .75, .85, .95, level=.72, curtain=.28)
+        window('x', e, 4.4, 6.05, .6, .75, bars=(2, 2), level=.35)
         beam((e + .42, EAVE[0] - .06, EAVE[1]), (e + .42, RIDGE[0] + .04, RIDGE[1]), .09, .28, M.oak.tinted(.6, .52, .46), sag=.02)
         beam((e + .42, 4.9, -.35), (e + .42, RIDGE[0] + .04, RIDGE[1]), .09, .28, M.oak.tinted(.6, .52, .46), sag=.02)
         # two dormers
@@ -292,7 +318,7 @@ def above(S):
             z, w = 10.6, .85
             b = main(z)
             flat([(x - w, b, z), (x + w, b, z), (x + w, b + 1.15, z), (x, b + 1.95, z), (x - w, b + 1.15, z)], wall)
-            window('z', z, x, b + .32, .85, .8, bars=(2, 2))
+            window('z', z, x, b + .32, .85, .8, bars=(2, 2), level=.6, curtain=.3) if x < 9 else window('z', z, x, b + .32, .85, .8, lit=None, bars=(2, 2))
             for s in (-1, 1):
                 beam((x + s * w, b - .05, z + .02), (x + s * w, b + 1.15, z + .02), .13, .13, sag=0)
                 beam((x + s * (w + .22), b + .92, z + .2), (x, b + 2.02, z + .2), .08, .18, M.oak.tinted(.6, .52, .46), sag=0)
@@ -336,13 +362,14 @@ def upstairs(S):
             c.candle(S, x + 1.75, U + .02, .75, 9, .55)
             S.room('guest_room', (x - 1 + (i == 0), 1, x + 2, 4), floor=1)
         f.carpet(S, 8.5, 7.2, U + .035, 90, .8, (.6, .55, .7))
-    with part('up_base'):
+    with part('up_in_room'):
         flat([(0, U + 1.2, 9.5), (W, U + 1.2, 9.5), (W, U, 9.5), (0, U, 9.5)][::-1], M.plaster)
 
 
 def preview_props(S):
     """What the game puts on the slots later, so the quick pictures are not of a closed tavern."""
     with part('in_preview'):
+        c.painted_fire(1.22, .14, HZ, 1.25)
         for x, h, z, r in ((1.22, .79, 2.5, .5), (1.22, .79, 9.5, .5), (14.5, .79, 6.0, .5), (4.5, .81, 8.5, .45), (7.6, .78, 6.5, .3), (8.6, .78, 6.5, .3), (9.5, .78, 6.5, .28)):
             for i in range(4):
                 a = i * 1.57 + R.uniform(-.4, .4)
@@ -351,9 +378,14 @@ def preview_props(S):
             place('plate', x - .24, h, z + .20, R.uniform(0, 360))
         place('platter_pig', 4.6, .81, 8.62, 30)
         for x in (3.6, 4.7, 5.6, 6.8, 7.4):
-            place(R.choice(['mug_full', 'mug_empty', 'mug_full']), x, 1.11, 2.55 + R.uniform(-.15, .15), R.uniform(0, 360))
-        place('bottle_wicker', 5.2, 1.11, 2.4, 30)
-        place('plate_chicken', 6.2, 1.11, 2.55, 30)
+            place(R.choice(['mug_full', 'mug_empty', 'mug_full']), x, 1.165, 2.55 + R.uniform(-.15, .15), R.uniform(0, 360))
+        place('bottle_wicker', 5.2, 1.165, 2.4, 30)
+        place('plate_chicken', 6.2, 1.165, 2.55, 30)
+
+
+def preview_smoke(S):
+    with part('roof_preview'):
+        c.painted_smoke(.5, 10.6, HZ, 6.0)
 
 
 def make(plan, preview):
@@ -371,8 +403,10 @@ def make(plan, preview):
             step(S)
     if preview and steps_ > 'd':
         preview_props(S)
+        preview_smoke(S)
     S.spill((8.5, .5, 11.5), 6.0)
-    S.spill((5.2, .9, 11.6), 3.5, power=.8)
+    for x in (2.0, 5.2, 12.0, 15.2):
+        S.spill((x, .9, 11.6), 3.5, power=.7)
     sun()
     return S
 

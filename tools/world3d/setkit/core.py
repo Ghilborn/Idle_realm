@@ -12,7 +12,7 @@ LIB = os.path.join(ROOT, 'assets', 'world3d', 'library')
 BUILD = os.path.join(ROOT, 'build', 'world3d')
 TO_CAMERA = np.array((math.cos(math.radians(30)) * math.sqrt(.5), .5, math.cos(math.radians(30)) * math.sqrt(.5)))
 SUN_DIR = (0.45, -0.77, 0.45)
-WARM, CANDLE = (1.0, .50, .17), (1.0, .60, .27)  # hearth and lamp light, linear
+WARM, CANDLE = (1.0, .37, .09), (1.0, .56, .22)  # hearth and lamp light, linear
 NAMES = ('base', 'stub', 'front', 'roof_', 'in_', 'up_front', 'up_base', 'up_in_', 'up2_', 'up3_')  # GUIDE.md 3.5
 R = random.Random(1)  # the set's own dice: Set() seeds them
 
@@ -173,19 +173,19 @@ class _M:
 M = _M()
 
 
-def glow(group, colour=None, strength=None):
-    """The material of a flame or lit window: emit_A, emit_B or emit_C. Shines with its fire group."""
-    n = 'emit_' + group
+def glow(group, colour=None, strength=None, level=1.0):
+    """The material of a flame or lit window: emit_A, emit_B or emit_C. Shines with its fire group; level dims it (a curtain)."""
+    n = 'emit_' + group + ('' if level == 1 else '_%02d' % round(level * 100))
     if n not in MATS:
-        colour = colour or {'A': WARM, 'B': CANDLE, 'C': (.35, .8, .6)}[group]
+        colour = colour or {'A': (1.0, .27, .03), 'B': (1.0, .42, .09), 'C': (.25, .8, .5)}[group]  # deeper than its light: bright colours wash out to white
         k = sum(colour) / 3
         m = bpy.data.materials.new(n)
         m.use_nodes = True
-        m['layer'], m['tint'] = {'A': 61, 'B': 62, 'C': 63}[group], (1.0, 1.0, 1.0)
+        m['layer'], m['tint'] = {'A': 61, 'B': 62, 'C': 63}[group], (level,) * 3
         b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
         b.inputs['Base Color'].default_value = (.5, .4, .3, 1)
         b.inputs['Emission Color'].default_value = (*[v / k for v in colour], 1)
-        b.inputs['Emission Strength'].default_value = strength or {'A': 5.0, 'B': 4.0, 'C': 3.0}[group]
+        b.inputs['Emission Strength'].default_value = level * (strength or {'A': 1.5, 'B': .95, 'C': 1.0}[group])
         MATS[n] = m
     return MATS[n]
 
@@ -197,6 +197,68 @@ def solid(mat):
 
 def span_of(mat):
     return mat.span if isinstance(mat, Surface) else 1.0
+
+
+def painted(name, kind):
+    """Only for the quick pictures (--preview): soft flames and smoke on a plane, standing in for the game's moving effects.
+    The plane's UV runs 0..1 from the lower left; kind: 'flame' or 'smoke'."""
+    if name in MATS:
+        return MATS[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m['layer'], m['tint'] = 61, (1.0, 1.0, 1.0)
+    nt = m.node_tree
+    nt.nodes.clear()
+    new, link = nt.nodes.new, nt.links.new
+    uv, sep, no, out = new('ShaderNodeTexCoord'), new('ShaderNodeSeparateXYZ'), new('ShaderNodeTexNoise'), new('ShaderNodeOutputMaterial')
+    geo = new('ShaderNodeNewGeometry')
+    link(uv.outputs['UV'], sep.inputs[0])
+    link(geo.outputs['Position'], no.inputs['Vector'])
+
+    def math_(op, a, b=0.0):
+        n = new('ShaderNodeMath')
+        n.operation = op
+        for i, v in enumerate((a, b)):
+            if hasattr(v, 'links') or hasattr(v, 'is_linked'):
+                link(v, n.inputs[i])
+            else:
+                n.inputs[i].default_value = v
+        return n.outputs[0]
+    x, y = sep.outputs[0], sep.outputs[1]
+    no.inputs['Scale'].default_value, no.inputs['Detail'].default_value = (7.0, 3.0) if kind == 'flame' else (1.6, 5.0)
+    wob = math_('MULTIPLY', math_('SUBTRACT', no.outputs[0], .5), math_('MULTIPLY', y, .95 if kind == 'flame' else .8))
+    side = math_('ABSOLUTE', math_('ADD', math_('SUBTRACT', x, .5), wob))
+    if kind == 'flame':  # a tongue: wide at a third of its height, thin at the tip
+        wide = math_('MULTIPLY', math_('POWER', math_('SUBTRACT', 1.0, y), .75), math_('MULTIPLY', math_('POWER', math_('ADD', y, .04), .35), .62))
+        body = math_('DIVIDE', math_('SUBTRACT', wide, side), .20)
+    else:
+        body = math_('MULTIPLY', math_('SUBTRACT', math_('ADD', .10, math_('MULTIPLY', y, .34)), side), math_('MULTIPLY', math_('SUBTRACT', 1.0, y), math_('MULTIPLY', no.outputs[0], 3.2)))
+    dens = math_('MINIMUM', math_('MAXIMUM', body, 0.0), 1.0)
+    ramp = new('ShaderNodeValToRGB')
+    e = ramp.color_ramp.elements
+    if kind == 'flame':
+        e[0].position, e[0].color = 0.0, (.55, .03, .0, 1)
+        e[1].position, e[1].color = 1.0, (1, .62, .16, 1)
+        k = ramp.color_ramp.elements.new(.45)
+        k.color = (1, .20, .015, 1)
+    else:
+        e[0].color, e[1].color = (.5, .55, .7, 1), (.75, .75, .8, 1)
+    link(dens, ramp.inputs[0])
+    mix, clear = new('ShaderNodeMixShader'), new('ShaderNodeBsdfTransparent')
+    if kind == 'flame':
+        em = new('ShaderNodeEmission')
+        link(ramp.outputs[0], em.inputs[0])
+        link(math_('ADD', math_('MULTIPLY', dens, 5.5), 1.2), em.inputs[1])
+        link(math_('MINIMUM', math_('MULTIPLY', dens, 1.6), .95), mix.inputs[0])
+    else:
+        em = new('ShaderNodeBsdfDiffuse')
+        link(ramp.outputs[0], em.inputs[0])
+        link(math_('MINIMUM', math_('MULTIPLY', dens, 1.5), .8), mix.inputs[0])
+    link(clear.outputs[0], mix.inputs[1])
+    link(em.outputs[0], mix.inputs[2])
+    link(mix.outputs[0], out.inputs[0])
+    MATS[name] = m
+    return m
 
 
 # ---- lights --------------------------------------------------------------------------------------------------------------
@@ -357,6 +419,7 @@ class Set:
         S = bpy.context.scene
         S['set'], S['size'], S['height'] = self.id, (self.w, self.d), self.info['height']
         S['focal'] = tuple(self.focal or (self.w / 2, .8, self.d / 2))
+        S['spills'] = json.dumps(self.spills)
         S['view'] = tuple(self.view or S['focal'])
         if blend:
             os.makedirs(os.path.dirname(blend), exist_ok=True)

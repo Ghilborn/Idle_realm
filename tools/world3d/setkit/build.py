@@ -149,7 +149,7 @@ def tube(points, r, mat, seg=5, smooth=True):
 # ---- stone ---------------------------------------------------------------------------------------------------------------
 def rock(at, size, mat=None, ry=None):
     """A boulder or loose stone: a pillow with uneven corners."""
-    mat = mat or M.rough_stone
+    mat = mat or M.mortar
     s = np.array(size if hasattr(size, '__len__') else (size,) * 3, float) / 2
     c = np.array([(a, b, d) for a in (-1, 1) for b in (-1, 1) for d in (-1, 1)], float)
     mid = np.array([(-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1)], float)
@@ -168,9 +168,9 @@ def rock(at, size, mat=None, ry=None):
     add(v @ turned(R.uniform(0, 360) if ry is None else ry).T + np.array(at, float), faces, uv, solid(mat), True)
 
 
-def stones(origin, right, up, W, H, mat=None, size=(.34, .2), depth=.05, joint=.022, mortar=None, hole=None, skew=.03, back=True):
+def stones(origin, right, up, W, H, mat=None, size=(.34, .2), depth=.05, joint=.022, mortar=None, hole=None, skew=.03, back=True, tone=None):
     """A face of real stones in courses: origin is its lower left corner seen from the front, right and up its directions.
-    hole(u, v) -> True leaves a stone out (fire openings, arches). Also paving: up = away from the viewer."""
+    tone(u, v) darkens single stones (soot); hole(u, v) -> True leaves a stone out (fire openings, arches). Also paving: up = away from the viewer."""
     mat = mat or M.fieldstone
     o, r, u = V3(*origin), unit(V3(*right)), unit(V3(*up))
     n = np.cross(r, u)
@@ -205,7 +205,8 @@ def stones(origin, right, up, W, H, mat=None, size=(.34, .2), depth=.05, joint=.
             j = joint / 2
             foot = [(a0 + j, v + j), (a1 - j, v + j), (a1 - j, v + h - j), (a0 + j, v + h - j)]
             foot = [(x + R.uniform(-skew, skew) * .35, y + R.uniform(-skew, skew) * .35) for x, y in foot]
-            d, m = depth * R.uniform(.55, 1.3), solid(mat)
+            d = depth * R.uniform(.55, 1.3)
+            m = solid(mat if tone is None else mat.tinted(*[t * tone((a0 + a1) / 2, v + h / 2) for t in mat.tint]))
             inset = min(.032, w * .16, h * .18)
             cx, cy = sum(x for x, _ in foot) / 4, sum(y for _, y in foot) / 4
             top = [(x + np.sign(cx - x) * inset * R.uniform(.7, 1.6), y + np.sign(cy - y) * inset * R.uniform(.7, 1.6)) for x, y in foot]
@@ -247,7 +248,7 @@ def planks(x0, z0, x1, z1, h=0.0, mat=None, wide=.24, along='x', under=True, ski
             a += L
             if e - s < .08:
                 continue
-            up, m, sp, g = h + R.uniform(-.006, .006), solid(R.choice(kinds)), span_of(mat), .011
+            up, m, sp, g = h + R.uniform(-.006, .006), solid(R.choice(kinds)), span_of(mat), .006
             tilt = R.uniform(-.003, .003)
             ou, ov = R.random(), R.random()
             n = max(1, round((e - s) / .6)) if skip else 1
@@ -266,7 +267,7 @@ def planks(x0, z0, x1, z1, h=0.0, mat=None, wide=.24, along='x', under=True, ski
 
 def flags(x0, z0, x1, z1, h=0.0, mat=None, size=(.62, .5), depth=.025):
     """Flagstones: uneven slabs, worn round at the edges."""
-    stones((x0, h - depth * .8, z1), (1, 0, 0), (0, 0, -1), x1 - x0, z1 - z0, mat or M.rough_stone, size, depth, .03, skew=.09)
+    stones((x0, h - depth * .8, z1), (1, 0, 0), (0, 0, -1), x1 - x0, z1 - z0, mat or M.mortar, size, depth, .03, skew=.09)
 
 
 # ---- walls ---------------------------------------------------------------------------------------------------------------
@@ -325,14 +326,19 @@ def timber_wall(ax, at, a, b, h0, h1, posts=(), rail=(), braces=(), wall=None, w
         beam(put(u0, y0), put(u1, y1), thick * .75, .14, wood, sag=.02, up=(0, 0, 1) if ax == 'z' else (1, 0, 0))
 
 
-def window(ax, at, mid, low, w=.8, h=.9, lit='B', wood=None, bars=(2, 3), shutters=False, face=1):
+def window(ax, at, mid, low, w=.8, h=.9, lit='B', wood=None, bars=(2, 3), shutters=False, level=1.0, curtain=0.0):
     """A window seen from outside (or a dark one seen from inside: lit=None). Glows with its fire group."""
     wood = wood or M.beam
     put = (lambda u, y, d=0: (u, y, at + d)) if ax == 'z' else (lambda u, y, d=0: (at + d, y, u))
     a, b = mid - w / 2, mid + w / 2
     q = [put(a, low, .015), put(b, low, .015), put(b, low + h, .015), put(a, low + h, .015)]
-    g = glow(lit) if lit else M.window_dark
+    g = glow(lit, level=level) if lit else M.window_dark
     flat(q if ax == 'z' else q[::-1], g)
+    if curtain:  # drawn part of the way, the light comes through dimmer
+        for s, u in ((1, a), (-1, b)):
+            t = u + s * w * curtain * R.uniform(.8, 1.2)
+            c = [put(min(u, t), low + h * .02, .022), put(max(u, t) - (s < 0) * 0, low + h * .02, .022), put(max(u, t), low + h, .022), put(min(u, t), low + h, .022)]
+            flat(c if ax == 'z' else c[::-1], glow(lit, level=round(level * .38, 2)) if lit else M.cloth.tinted(.5, .3, .25))
     up = (0, 0, 1) if ax == 'z' else (1, 0, 0)
     for u in (a - .04, b + .04):
         beam(put(u, low - .06, .04), put(u, low + h + .06, .04), .11, .12, wood, sag=0, up=up)
@@ -352,7 +358,7 @@ def window(ax, at, mid, low, w=.8, h=.9, lit='B', wood=None, bars=(2, 3), shutte
 
 
 # ---- roof ----------------------------------------------------------------------------------------------------------------
-def slope(x0, x1, top, foot, name, rows=None, parts=8, mat=None, sag=.07, thick=.05, step=.36, seg=.62, cut=None, axis='x', first=0):
+def slope(x0, x1, top, foot, name, rows=None, parts=8, mat=None, sag=.08, thick=.065, step=.36, seg=.46, cut=None, axis='x', first=0):
     """A roof slope that looks at the street, in overlapping rows; axis 'x': the ridge runs along x and the slope falls south.
     top, foot: (h, z) of ridge and eave. axis 'z': the ridge runs along z, falls east, and top, foot are (h, x); x0, x1 are z.
     name: part names get numbers from the eave up (roof_0 ...). cut(a, t) -> True leaves a spot open (dormers)."""
@@ -368,33 +374,45 @@ def slope(x0, x1, top, foot, name, rows=None, parts=8, mat=None, sag=.07, thick=
     for r in range(rows):  # 0 = ridge
         t0, t1 = r / rows, (r + 1) / rows
         nr = first + min(parts - 1, int((rows - 1 - r) * parts / rows))
-        jag = [R.uniform(-.055, .055) for _ in range(n + 1)]
-        lift = [R.uniform(.8, 1.35) for _ in range(n + 1)]
-        xs = [x0 + (x1 - x0) * i / n for i in range(n + 1)]
-        xs = [xs[0]] + [x + R.uniform(-.12, .12) for x in xs[1:-1]] + [xs[-1]]
+        off = (r % 2) * .5 * (x1 - x0) / n + R.uniform(-.06, .06)  # joints never sit above each other
+        xs = [x0] + [x for x in (x0 + (x1 - x0) * i / n + off + R.uniform(-.07, .07) for i in range(n)) if x0 + .12 < x < x1 - .12] + [x1]
         with part(name % nr if '%' in name else name):
-            v, f, uv = [], [], []
-            for i, x in enumerate(xs):
-                dip = sag * (1 - ((x - mid) / half) ** 2)
-                a = top + (foot - top) * t0 + nrm * .004
-                b = top + (foot - top) * (t1 + jag[i] / L + .012) + nrm * thick * lift[i]
-                c = b - nrm * thick * lift[i] * 1.15
-                for q in (a, b, c):
-                    v.append((x, q[0] - dip, q[1]) if axis == 'x' else (q[1], q[0] - dip, x))
-            m = [solid(mat) for _ in range(n)]
-            ms = []
-            for i in range(n):
-                if cut and cut((xs[i] + xs[i + 1]) / 2, (t0 + t1) / 2):
+            shades = [mat.tinted(*[q * k for q in mat.tint]) for k in (.74, .86, .95, 1.0, 1.07)]
+            for i in range(len(xs) - 1):  # every group of slates is its own piece with its own lower edge
+                p0, p1 = xs[i], xs[i + 1]
+                if cut and cut((p0 + p1) / 2, (t0 + t1) / 2):
                     continue
-                k = i * 3
-                for q, (va, vb) in (([k + 1, k + 4, k + 3, k], (t1, t0)), ([k + 2, k + 5, k + 4, k + 1], (t1 + .03, t1))):
-                    s0, s1 = xs[i] / sp, xs[i + 1] / sp
+                end, th, slant = R.uniform(-.014, .030) / L, thick * R.uniform(.85, 1.2), R.uniform(-.008, .008)
+                v = []
+                for x, k in ((p0 + .004, -1), (p1 - .004, 1)):
+                    dip = sag * (1 - ((x - mid) / half) ** 2)
+                    qa = top + (foot - top) * t0 + nrm * .004
+                    qb = top + (foot - top) * (t1 + end + .012) + nrm * (th + slant * k)
+                    for q in (qa, qb, qb - nrm * th * 1.15):
+                        v.append((x, q[0] - dip, q[1]) if axis == 'x' else (q[1], q[0] - dip, x))
+                m, ou = solid(R.choice(shades)), R.random()
+                f, uv = [], []
+                for q, (va, vb) in (([1, 4, 3, 0], (t1, t0)), ([2, 5, 4, 1], (t1 + .03, t1))):
+                    s0, s1 = p0 / sp + ou, p1 / sp + ou
                     t = [(s0, -va * L / sp), (s1, -va * L / sp), (s1, -vb * L / sp), (s0, -vb * L / sp)]
                     if axis == 'z':
-                        q, t = q[::-1], [(-a, b) for a, b in t][::-1]
-                    f.append(q), uv.extend(t), ms.append(m[i])
-            if f:
-                add(v, f, uv, ms)
+                        q, t = q[::-1], [(-g, e) for g, e in t][::-1]
+                    f.append(q), uv.extend(t)
+                add(v, f, uv, m)
+            for i in range(len(xs) - 1):  # single slates that have slipped or lifted
+                if R.random() < .022 and not (cut and cut((xs[i] + xs[i + 1]) / 2, (t0 + t1) / 2)):
+                    x, s, wd, ln = R.uniform(xs[i], xs[i + 1]), min(R.uniform(t0, t1 + .3 / rows), .985), R.uniform(.10, .16), R.uniform(.28, .38)
+                    dip, tw = sag * (1 - ((x - mid) / half) ** 2), R.uniform(-.05, .05)
+                    a, b = top + (foot - top) * s + nrm * .03, top + (foot - top) * (s + ln / L) + nrm * (thick * 1.3 + R.uniform(.02, .05))
+                    q = [(x - wd + tw, b), (x + wd + tw, b), (x + wd, a), (x - wd, a)]
+                    c = b - nrm * .045
+                    q3 = [(u, e[0] - dip, e[1]) if axis == 'x' else (e[1], e[0] - dip, u) for u, e in q + [(x - wd + tw, c), (x + wd + tw, c)]]
+                    fs = [[0, 1, 2, 3], [4, 5, 1, 0]]
+                    ts = [(0, 0), (.13, 0), (.13, .2), (0, .2), (0, 0), (.13, 0), (.13, .03), (0, .03)]
+                    if axis == 'z':
+                        fs, ts = [g[::-1] for g in fs], ts[3::-1] + ts[7:3:-1]
+                    o1, o2 = R.random(), R.random()
+                    add(q3, fs, [(p + o1, g + o2) for p, g in ts], solid(R.choice(shades)))
 
 
 def ridge(p, q, mat=None, sag=.07, r=.13):

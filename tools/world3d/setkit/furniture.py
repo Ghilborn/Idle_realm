@@ -35,13 +35,20 @@ def bar_counter(S, cell, length=5, facing='S', h=0.0, corner=None, floor=0, use=
         cx = x1 - c / 2 if corner == 'E' else x0 + c / 2
         place('bar_corner', cx, h, z, 0, scale=.86)
         x0, x1 = (x0, x1 - c + .06) if corner == 'E' else (x0 + c - .06, x1)
-    n = max(1, round((x1 - x0) / w))
+    n = max(1, math.ceil((x1 - x0) / (w * .93)))  # they overlap a little: no gaps
     for i in range(n):
         place('bar_straight', x0 + (i + .5) * (x1 - x0) / n, h, z, FACING[facing])
+    a, b = cell[0] - .05, cell[0] + length + .05  # one worn top over all of them, bowed a little by the years
+    for i in range(3):
+        beam((a + R.uniform(-.03, .03), h + 1.125, z - .27 + i * .29), (b + R.uniform(-.03, .03), h + 1.125, z - .27 + i * .29), .284, .075, M.table.tinted(*[(1.0, .84, .7), (.92, .78, .66), (1.06, .9, .74)][i]), sag=.012, segs=5)
+    beam((a + .1, h + .16, z + .52), (b - .1, h + .16, z + .52), .045, .045, M.brass, sag=.01)
+    for i in range(max(2, round(length / 1.5))):
+        u = a + .3 + i * (b - a - .6) / max(1, round(length / 1.5) - 1)
+        beam((u, h + .16, z + .40), (u, h + .16, z + .52), .035, .035, M.brass, sag=0)
     d = STEP[facing]
     S.piece('bar_counter', cell, (length, 1), facing, 'counter', use or (cell[0] + 1, cell[1] + d[1]), staff or (cell[0] + 1, cell[1] - d[1]), floor=floor)
     for i in range(3):
-        S.prop_slot('bar_top', (cell[0] + length * (i + .5) / 3, h + 1.11, z))
+        S.prop_slot('bar_top', (cell[0] + length * (i + .5) / 3, h + 1.165, z))
 
 
 def stool(S, cell, h=0.0, floor=0, off=(0, 0)):

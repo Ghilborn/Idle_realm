@@ -12,13 +12,23 @@ def bottle(x, h, z, s=1.0):
     lathe([(r * s, y * s) for r, y in R.choice(BOTTLE)], (x, h, z), M.glass.tinted(*R.choice(GLASS)), 6)
 
 
-def bottles(x, h, z, width, gap=.115, deep=.05):
-    """A row of bottles, with a gap now and then where one was sold."""
-    u = x
-    while u < x + width:
-        if R.random() > .12:
-            bottle(u, h, z + R.uniform(-deep, deep), R.uniform(.85, 1.12))
-        u += gap * R.uniform(.8, 1.25)
+def bottles(x, h, z, width, gap=.13, deep=.05, s=1.25):
+    """Bottles in groups of a kind, big and small, with room between the groups and a crock here and there."""
+    u = x + .04
+    while u < x + width - .05:
+        k = R.random()
+        if k < .16:
+            r = R.uniform(.075, .10)
+            lathe([(r * .7, 0), (r, .05), (r * .95, .17), (r * .55, .22), (r * .7, .25)], (u + r, h, z), M.clay.tinted(R.uniform(.7, 1), R.uniform(.62, .9), R.uniform(.55, .85)), 8)
+            u += r * 2 + .06
+            continue
+        kind, glass, n, z0 = R.choice(BOTTLE), M.glass.tinted(*R.choice(GLASS)), R.choice([2, 2, 3, 4]), s * R.uniform(.85, 1.15)
+        for _ in range(n):
+            if u > x + width - .05:
+                break
+            lathe([(r * z0, y * z0) for r, y in kind], (u, h, z + R.uniform(-deep, deep)), glass, 6)
+            u += gap * R.uniform(.85, 1.1)
+        u += R.uniform(.05, .17)
 
 
 def jars(x, h, z, width, gap=.2):
@@ -55,18 +65,68 @@ def hearth_fire(S, x, h, z, r=.28, power=300, reach=None, group='A'):
         a = i * 1.26 + R.uniform(-.2, .2)
         beam((x + math.cos(a) * r, h + .05, z + math.sin(a) * r), (x - math.cos(a) * r * .4, h + .16 + .02 * i, z - math.sin(a) * r * .4), .085, .085, M.bark.tinted(.45, .35, .3), sag=0)
     for i in range(7):
-        rock((x + R.uniform(-r, r) * .8, h + .03, z + R.uniform(-r, r) * .8), .10, glow(group))
-    for i in range(6):
-        a, d = R.uniform(0, 6.28), r * R.uniform(0, .6)
-        s = R.uniform(1.6, 3.0) * r / .28
-        lathe([(.010 * s, 0), (.036 * s, .04 * s), (.022 * s, .10 * s), (.001, .17 * s)], (x + math.cos(a) * d, h + .09, z + math.sin(a) * d), glow(group), 6, 0, R.uniform(-8, 8), R.uniform(-8, 8))
+        rock((x + R.uniform(-r, r) * .8, h + .03, z + R.uniform(-r, r) * .8), .10, glow(group, level=.22))
     d = reach or (1, 0, 0)
-    lamp(group, (x + d[0] * .25, h + .42, z + d[2] * .25), power * .45, WARM, .14, always=True)
-    lamp(group, (x + d[0] * .55, h + .62, z + d[2] * .55), power * .55, WARM, .55, 'AREA', to=(d[0], .05, d[2]), note=False)
-    lamp(group, (x + d[0] * 1.35, h + .75, z + d[2] * 1.35), power * .13, WARM, .5, note=False)  # what comes back onto the stones
+    lamp(group, (x + d[0] * .30, h + .45, z + d[2] * .30), power * .26, WARM, .14, always=True)
+    lamp(group, (x + d[0] * .55, h + .62, z + d[2] * .55), power * .26, WARM, .6, 'AREA', to=(d[0], .22, d[2]), note=False)
+    lamp(group, (x + d[0] * 1.5, h + 1.0, z + d[2] * 1.7), power * .17, WARM, .6, note=False)  # what comes back onto the stones
+    lamp(group, (x + d[0] * 3.2, h + 1.7, z + d[2] * 3.2), power * .22, WARM, .8, note=False)  # and into the room
     if S is not None:
         S.fx('flame', (x, h + .1, z), round(r * 1.8, 2))
         S.fx('embers', (x, h + .2, z))
+
+
+def plane_to_camera(x, h, z, w, high, mat):
+    """A standing plane that looks at the camera (for painted flames and smoke)."""
+    from .core import add
+    k = math.sqrt(.5) * w / 2
+    add([(x - k, h, z + k), (x + k, h, z - k), (x + k, h + high, z - k), (x - k, h + high, z + k)], [[0, 1, 2, 3]], [(0, 0), (1, 0), (1, 1), (0, 1)], mat)
+
+
+def painted_fire(x, h, z, s=1.0):
+    """Preview only: what the game's `flame` effect will do."""
+    from .core import painted
+    for i, (a, b, k) in enumerate(((0, 0, 1.0), (.10, .12, .72), (-.12, -.06, .78), (.02, -.14, .6), (.05, .05, .9))):
+        plane_to_camera(x + a * s, h + .02 * i, z + b * s, .50 * s * k, .80 * s * k, painted('look_flame', 'flame'))
+
+
+def painted_smoke(x, h, z, high=5.0):
+    from .core import painted
+    for i in range(3):
+        plane_to_camera(x + .1 * i, h - .1, z + .15 * i, high * .55, high * (1 - .12 * i), painted('look_smoke', 'smoke'))
+
+
+def rug(x, z, w, d, h=.012, tint=(.62, .5, .48), edge=(.40, .30, .16)):
+    """A woven rug with a border, a fringe on its short ends and a few folds."""
+    from .core import add
+    n, k = max(4, round(w / .3)), max(4, round(d / .3))
+    fold = [R.uniform(0, .016) for _ in range(n + 1)]
+    for part_, (x0, x1, z0, z1), m in (('in', (x - w / 2 + .13, x + w / 2 - .13, z - d / 2 + .13, z + d / 2 - .13), M.carpet.tinted(*tint)),):
+        v = [(x0 + (x1 - x0) * i / n, h + .006 + fold[i] * (1 + math.sin(j * 1.3)) * .5, z0 + (z1 - z0) * j / k) for j in range(k + 1) for i in range(n + 1)]
+        f = [[j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1] for j in range(k) for i in range(n)]
+        add(v, f, [(v[q][0] / 2, v[q][2] / 2) for g in f for q in g], m.pick(), True)
+    e = M.cloth.tinted(*edge)
+    for a, b, c, g in ((x - w / 2, x + w / 2, z - d / 2, z - d / 2 + .14), (x - w / 2, x + w / 2, z + d / 2 - .14, z + d / 2), (x - w / 2, x - w / 2 + .14, z - d / 2 + .14, z + d / 2 - .14), (x + w / 2 - .14, x + w / 2, z - d / 2 + .14, z + d / 2 - .14)):
+        flat([(a, h + .013, g), (b, h + .013, g), (b, h + .013, c), (a, h + .013, c)], e)
+    n = int(d / .07)
+    for s in (-1, 1):
+        for i in range(n):
+            q, zz = x + s * w / 2, z - d / 2 + (i + .5) * d / n
+            flat([(min(q, q + s * .09), h, zz + .012), (max(q, q + s * .09), h, zz + .02), (max(q, q + s * .09), h, zz - .008), (min(q, q + s * .09), h, zz - .012)], M.canvas.tinted(.8, .7, .5))
+
+
+def candle_ring(S, x, h, z, r=.55, n=8, power=60, top=.8):
+    """An iron hoop with candles, hung from the ceiling."""
+    iron = M.iron.tinted(.4, .38, .36)
+    pts = [(x + math.cos(i * math.tau / 16) * r, h, z + math.sin(i * math.tau / 16) * r) for i in range(17)]
+    tube(pts, .022, iron, 5)
+    for i in range(4):
+        a = i * math.pi / 2 + .4
+        tube([(x + math.cos(a) * r, h, z + math.sin(a) * r), (x, h + top, z)], .008, iron, 3)
+    for i in range(n):
+        a = i * math.tau / n
+        candle(None, x + math.cos(a) * r, h + .02, z + math.sin(a) * r, 0, .10)
+    lamp('B', (x, h - .25, z), power, CANDLE, .4)
 
 
 def mug_row(x0, x1, h, z, n):
@@ -162,16 +222,37 @@ def string_lights(points, n=14, sag=.22, group='B'):
 
 
 def dog(x, h, z, turn=0):
-    """A dog asleep on its blanket."""
+    """A dog asleep on its blanket, curled up."""
     from .build import turned
     import numpy as np
     T = turned(turn)
     p = lambda a, b, c: tuple(np.array((x, h, z)) + T @ np.array((a, b, c)))
-    fur = M.leather.tinted(.95, .75, .5)
-    obox(p(0, .012, 0), (1.0, .024, .72), M.cloth.tinted(.62, .25, .2), turn)
-    lathe([(.02, 0), (.12, .05), (.15, .18), (.145, .32), (.11, .45), (.03, .52)], p(-.26, .13, 0), fur, 8, turn, 0, -90, squash=.95)
-    lathe([(.02, 0), (.07, .03), (.085, .10), (.05, .18), (.03, .25), (.01, .27)], p(.20, .10, .06), fur, 7, turn - 25, 0, -90)
-    for s in (-.05, .05):
-        obox(p(.24, .15, .04 + s), (.06, .02, .045), fur, turn)
-    tube([p(-.25, .10, .02), p(-.36, .05, .14), p(-.30, .04, .26)], (.03, .022, .010), fur, 5)
-    tube([p(.10, .04, .08), p(.25, .03, .20), p(.34, .03, .20)], .028, fur, 5)
+    fur = M.wax.tinted(.50, .34, .20)
+    for i in range(6):  # a patched blanket
+        obox(p(-.36 + .36 * (i % 3), .012, -.19 + .38 * (i // 3)), (.36, .022, .38), M.cloth.tinted(*((.50, .20, .16), (.34, .30, .24), (.42, .26, .14))[(i * 2 + i // 3) % 3]), turn)
+    def ball(a, b, c_, rx, ry, rz_, m=None, yaw=0):  # an egg shape lying along its x
+        n = 5
+        pr = [(math.sin(math.pi * i / n) * 1.0, -math.cos(math.pi * i / n)) for i in range(n + 1)]
+        from .core import add, solid
+        seg = 9
+        v, f, uv = [], [], []
+        for r_, y_ in pr:
+            for k in range(seg):
+                t = k * math.tau / seg
+                q = np.array((y_ * rx, math.cos(t) * r_ * ry, math.sin(t) * r_ * rz_)) @ turned(yaw).T
+                v.append(p(*(q + np.array((a, b, c_)))))
+        for i in range(n):
+            for k in range(seg):
+                j = (k + 1) % seg
+                f.append([i * seg + k, (i + 1) * seg + k, (i + 1) * seg + j, i * seg + j][::-1])
+                uv += [(k * .05, i * .05), (k * .05, i * .05 + .05), (k * .05 + .05, i * .05 + .05), (k * .05 + .05, i * .05)]
+        add(v, f, uv, solid(m or fur), True)
+    dark = M.wax.tinted(.26, .17, .10)
+    ball(0, .12, 0, .31, .12, .20)            # body
+    ball(-.20, .13, .06, .15, .13, .15)       # haunch
+    ball(.24, .12, .13, .12, .085, .09, yaw=-35)   # head
+    ball(.33, .085, .20, .07, .045, .05, dark, -35)  # muzzle
+    ball(.21, .16, .20, .06, .03, .05, dark, -80)    # ears
+    ball(.27, .17, .07, .06, .03, .05, dark, 10)
+    tube([p(-.32, .06, .10), p(-.26, .05, .24), p(-.08, .045, .30), p(.06, .04, .28)], (.035, .032, .025, .010), fur, 5)
+    ball(.10, .05, .22, .12, .035, .035, yaw=-15)   # a paw

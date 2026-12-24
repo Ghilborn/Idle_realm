@@ -72,7 +72,7 @@ def main():
             text = blender(os.path.join(work, 'make_%s.log' % plan), '--python', script, '--', *flags[:1], '--out=' + quick, '--preview', *flags[2:])
             print('\n'.join(re.findall(r'^(?:COUNT|DATA|NOTE).*$', text, re.M)))
             if 'quick' in OPT:
-                more = ['--%s=%s' % (k, OPT[k]) for k in ('only', 'spp', 'wide', 'at', 'size', 'name') if k in OPT]
+                more = ['--%s=%s' % (k, OPT[k]) for k in ('only', 'spp', 'wide', 'at', 'size', 'name', 'bare') if k in OPT]
                 text = blender(os.path.join(work, 'look_%s.log' % plan), quick, '--python', os.path.join(HERE, 'look.py'), '--', work, *([] if 'name' in OPT or plan == 'front' else ['--name=back_']), *more)
                 print('\n'.join(re.findall(r'^LOOK.*$', text, re.M)), '%.0f s together' % (time.time() - t))
         if 'bake' in OPT:

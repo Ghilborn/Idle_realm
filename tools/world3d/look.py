@@ -1,11 +1,11 @@
 """Four quick pictures of a set at the game's angle: closed_day, closed_night, open_day, open_night (540 x 960).
 
-  blender -b <set.blend> --python look.py -- <out_dir> [--only=open_night,...] [--spp=16] [--wide=15.6] [--at=x,h,z] [--name=] [--size=540x960]
+  blender -b <set.blend> --python look.py -- <out_dir> [--only=open_night,...] [--spp=16] [--wide=15.6] [--at=x,h,z] [--name=] [--size=540x960] [--bare]
 
 Sky, sun and fires have the strengths the game uses, so what looks right here looks right there. "Open" is what the hero sees
 inside: roof, front and upper storey gone. The camera looks at the set's `view` (its focal light unless the set says otherwise).
 """
-import bpy, math, os, sys, time
+import bpy, json, math, os, sys, time
 from mathutils import Vector
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT = A[0]
@@ -15,16 +15,20 @@ T0 = time.time()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from setkit.core import material, LAYERS  # noqa: E402
 w, d = S.get('size', (6, 5))
-SKY = {'day': ((.35, .42, .55), (1.3, 1.15, .9), .25), 'night': ((.085, .12, .23), (.045, .065, .13), 1.0)}
+SKY = {'day': ((.35, .42, .55), (1.3, 1.15, .9), .25), 'night': ((.10, .14, .27), (.08, .12, .24), 1.0)}
 
 # the ground: cobbles before the door, turf round it (only for the look; never in the .blend)
-for n, layer, tint, x0, z0, x1, z1, up in (('g1', 'turf', (.40, .42, .36), -40, -40, 60, 60, -.10), ('g2', 'cobbles', (.55, .52, .5), -2, d - .5, w + 2.5, d + 5.5, -.085)):
+for n, layer, tint, x0, z0, x1, z1, up in (('g1', 'turf', (.40, .42, .36), -40, -40, 60, 60, -.10), ('g2', 'cobbles', (.34, .31, .29), -24, d + .9, w + 26, d + 4.3, -.088), ('g3', 'cobbles', (.40, .37, .35), 1.5, d - .5, w - 1, d + 1, -.086)):
     me = bpy.data.meshes.new(n)
     me.from_pydata([(x0, -z1, up), (x1, -z1, up), (x1, -z0, up), (x0, -z0, up)], [], [(0, 1, 2, 3)])
     sp = LAYERS[layer]['span']
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', [v / sp for p in ((x0, -z1), (x1, -z1), (x1, -z0), (x0, -z0)) for v in p])
     me.materials.append(material('look_' + layer, LAYERS[layer]['layer'], tint))
     S.collection.objects.link(bpy.data.objects.new(n, me))
+
+if 'bare' not in O:
+    from look_scene import around  # noqa: E402
+    around(w, d)
 
 S.world = S.world or bpy.data.worlds.new('w')
 S.world.use_nodes = True
@@ -36,6 +40,15 @@ for m in bpy.data.materials:
     if m.name.startswith('emit_') and m.use_nodes:
         i = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength']
         glows.append((i, i.default_value))
+
+spills = []  # what the light grid does in the game: light that falls out of doors and windows
+for p in json.loads(S.get('spills', '[]')):
+    l = bpy.data.lights.new('spill', 'POINT')
+    l.color, l.shadow_soft_size = (1.6, .95, .45), .25
+    o = bpy.data.objects.new('spill', l)
+    o.location = (p['at'][0], -(p['at'][2] + 1.3), p['at'][1] + .5)
+    S.collection.objects.link(o)
+    spills.append((l, p['power'] * 42))
 
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
 S.collection.objects.link(cam)
@@ -61,6 +74,8 @@ for name in O.get('only', 'open_night,closed_night,open_day,closed_day').split('
         o.data.color, o.data.energy = sun, math.pi
     for l, e in fires:
         l.energy = e * fire
+    for l, e in spills:
+        l.energy = e * fire * (how == 'closed')
     for i, v in glows:
         i.default_value = v * max(fire, .45)
     for o in S.objects:

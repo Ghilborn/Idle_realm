@@ -148,15 +148,18 @@ def barrel(S, cell=None, at=None, h=0.0, s=1.0, floor=0, plan=True, lying=None, 
 
 
 def keg(S, cell, h=0.0, floor=0, lying='S', two=True):
-    """A cask on its cradle against a back wall, tap to the front, a smaller one on top."""
+    """A cask on its cradle against the north wall, tap to the front, a smaller one on top. All of it stands in front of the wall."""
     x, z = _mid(cell, (1, 1))
-    for u in (-.26, .26):
-        beam((x + u, h + .12, z - .42), (x + u, h + .12, z + .40), .1, .24, M.beam, sag=0)
-    barrel(S, at=(x, z - .42), h=h + .52, s=.95, lying='S', plan=False)
-    beam((x, h + .38, z + .38), (x, h + .38, z + .50), .04, .04, M.brass)
-    beam((x, h + .36, z + .47), (x, h + .46, z + .47), .025, .03, M.brass)
+    back = z - .5 + .34  # just clear of the drawn wall
+    for u in (-.24, .24):
+        beam((x + u, h + .12, back), (x + u, h + .12, back + .70), .1, .24, M.beam, sag=0)
+    for w in (.10, .58):
+        beam((x - .36, h + .20, back + w), (x + .36, h + .20, back + w), .09, .10, M.beam, sag=0)
+    barrel(S, at=(x, back), h=h + .53, s=.86, lying='S', plan=False)
+    beam((x, h + .38, back + .70), (x, h + .38, back + .80), .04, .04, M.brass)
+    beam((x, h + .36, back + .78), (x, h + .46, back + .78), .025, .03, M.brass)
     if two:
-        barrel(S, at=(x + .02, z - .40), h=h + 1.13, s=.72, lying='S', plan=False)
+        barrel(S, at=(x + .02, back + .04), h=h + 1.06, s=.66, lying='S', plan=False)
     S.piece('keg', cell, floor=floor)
 
 

@@ -6,15 +6,15 @@ Front plan, 18 x 12, the street is below. The wall row holds furniture along the
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7
   0   # # # s s s s s s k k o b v # # # #     s back bar shelves   k casks   o sacks   b barrel   v stove
   1   B B . . . . . . . . . . . . . L ^ #     B booth   ^ stair   L its landing
-  2   B B . b b b b b b . . t t . . ^ ^ #     b bar     t kitchen table
-  3   B B . . o o o o . . . . . . . f . #     o stools  f foot of the stair
-  4   # . . . . . . . . . = = = = . . . #     = half wall of the kitchen (on the line between rows 3 and 4)
-  5   H H . c . . . b b b . . . B B B . #     H hearth   b b b benches
-  6   H H . . . . . L L L . c . B B B . #     c chair   T round table   G gambling table   L L L long table
-  7   # . . . c . . b b b c G c . . . . #
-  8   B B . c T c . . . . . c . . . . b #     b barrels
-  9   B B . . c . . . . . . . . d d x b #     d the innkeeper's desk   x crates
- 10   B B . . . . . . . . . . . . b . . #
+  2   B B . b b b b b b . . . t t . ^ ^ #     b bar     t kitchen table
+  3   B B . . o o o o . . # # # # # f . #     o stools  # the kitchen's low wall   f foot of the stair
+  4   # . . . . . . . . . . B B B . . . #     B the third booth, its end on that wall
+  5   H H . c . . . c . . . B B B . . . #     H hearth
+  6   H H . . . . c T c . . . . . . c . #     c chair   T round table   G gambling table   t table for two
+  7   # . . . c . . c . . . c . . . t . #
+  8   B B . c T c . . . . c G c . . c . #
+  9   B B . . c . . . . . . c . . . . . #
+ 10   B B . . . c t c . . . . . c t c . #
  11   # # # # # # # # D # # # # # # # # #     D door
 """
 import math, os, sys
@@ -24,6 +24,7 @@ f, c, o = furniture, clutter, outside
 
 W, D, H = 18, 12, 3.2      # the ground floor's walls are 3.2 high
 F = .30                    # the drawn wall is 0.3 thick: its inner face
+KZ = 3.5                   # the kitchen's low wall runs along the row z = 3
 HZ = 5.9                   # the hearth's middle
 RIDGE, EAVE = (9.1, 4.4), (3.30, 12.65)  # (h, z) of the big slope
 GX, GW, GZ = 8.5, 2.7, 12.38   # the gable over the door: middle, half its width, its face
@@ -35,10 +36,10 @@ BX, BN = (5, 5) if BACK else (3, 6)  # the bar's first cell and its length: in t
 def floor_and_hearth(S):
     with part('in_floor'):
         stone = lambda x, z: x < 2.75 + .22 * math.sin(z * 5) and abs(z - HZ) < 1.5 + .15 * math.sin(x * 7)
-        kitchen = lambda x, z: 10 < x < 14 and z < 4
+        kitchen = lambda x, z: 10 < x < 15 and z < KZ
         planks(F, F, W - F, D - F, 0, M.oak.tinted(.72, .60, .50), .27, skip=lambda x, z: stone(x, z) or kitchen(x, z))
         flags(F, HZ - 1.45, 2.75, HZ + 1.45, .012, M.mortar.tinted(.62, .54, .46), (.62, .5))
-        flags(10, F, 14, 4, 0, M.terracotta.tinted(.75, .72, .7), (.42, .42), .012)
+        flags(10, F, 15, KZ, 0, M.terracotta.tinted(.75, .72, .7), (.42, .42), .012)
         planks(*((3, -.02, 4, F + .02) if BACK else (8, D - F - .02, 9, D + .02)), .01, under=False)
     if BACK:
         with part('front_door'):
@@ -78,14 +79,18 @@ def structure(S):
         c.mug_row(BX + .4, BX + BN - .4, 2.86, 1.0, 13)
         for x in (10.4, 11.0, 11.5, 12.3, 13.0):
             c.herbs(x, 2.86, 1.0, R.uniform(.8, 1.2))
-    with part('in_walls'):  # the kitchen's half wall
-        stone_block(10, 0, 3.86, 14.0, .95, 4.08, M.fieldstone.tinted(.95, .9, .84), (.36, .2), .04, top=False)
-        beam((9.9, 1.0, 3.98), (14.1, 1.0, 3.98), .36, .11, M.table.tinted(.8, .7, .6))
-        for x in (10.05, 13.95):
-            beam((x, 1.0, 3.98), (x, 2.75, 3.98), .17, .17, sag=0)
-        beam((9.8, 2.75, 3.98), (14.2, 2.75, 3.98), .18, .2)
-        for x, s in ((10.05, 1), (13.95, -1)):
-            beam((x + s * .05, 2.15, 3.98), (x + s * .6, 2.7, 3.98), .1, .12)
+    with part('in_walls'):  # the kitchen is a room of its own: low stone walls under a timber frame, from the north wall round to the stair
+        stone, cap, post = M.fieldstone.tinted(.95, .9, .84), M.table.tinted(.8, .7, .6), M.beam
+        stone_block(10, 0, KZ - .13, 15.06, .95, KZ + .13, stone, (.36, .2), .04, top=False)
+        stone_block(10, 0, 2.15, 10.26, .95, KZ + .13, stone, (.36, .2), .04, top=False)  # its west side, up to the opening behind the bar
+        beam((9.94, 1.0, KZ), (15.12, 1.0, KZ), .36, .11, cap)
+        beam((10.13, 1.0, 2.08), (10.13, 1.0, KZ + .14), .36, .11, cap)
+        for x, z, foot in ((10.13, KZ, 1.0), (12.6, KZ, 1.0), (15.0, KZ, 0), (10.13, 2.15, 0)):
+            beam((x, foot, z), (x, 2.75, z), .17, .17, post, sag=0)
+        beam((9.95, 2.75, KZ), (15.12, 2.75, KZ), .18, .2)
+        beam((10.13, 2.77, F), (10.13, 2.77, KZ), .18, .2)  # and the head beam back to the north wall
+        for x, s in ((10.13, 1), (12.6, -1), (12.6, 1), (15.0, -1)):
+            beam((x + s * .05, 2.25, KZ), (x + s * .5, 2.7, KZ), .1, .12)
     with part('in_stair'):  # up along the east wall row, a turn in the corner
         n = 5
         for i in range(n):  # from the foot (15, 3) north
@@ -126,9 +131,9 @@ def bar(S):
             for y in (1.27, 1.71, 2.15):
                 lamp('B', (x, y, .37), 5.5, CANDLE, .05, note=False)
         for i in range(3):
-            f.barrel(S, at=(BX + .5 + i * (bay * .5), .28), h=.44, s=.80, lying='S', plan=False)
+            f.barrel(S, at=(BX + .5 + i * (bay * .5), .36), h=.40, s=.72, lying='S', plan=False)
         for i in range(2):
-            f.crate(S, at=(BX + BN - 2.02 + i * .85, .52), s=.52, plan=False, turn=0)
+            f.crate(S, at=(BX + BN - 2.02 + i * .85, .64), s=.52, plan=False, turn=0)
         S.piece('shelf', (BX, 0), (BN, 1))
         if not BACK:
             f.keg(S, (9, 0))
@@ -140,8 +145,8 @@ def bar(S):
 
 ROUND = [((4, 8), 'table_round'), ((7, 6), 'table_round'), ((11, 8), 'table_gambling')]
 SMALL = [((6, 10), 'WE'), ((14, 10), 'WE'), ((15, 7), 'NS')]
-BOOTHS = [((0, 1), 'E', (.22, 0)), ((0, 8), 'E', (.22, 0)), ((11, 4), 'S', (-.5, .22))]  # west wall, west wall, the kitchen's half wall
-TOPS = [(1.22, .79, 2.5), (1.22, .79, 9.5), (12.0, .79, 5.22)]
+BOOTHS = [((0, 1), 'E', (.22, 0)), ((0, 8), 'E', (.22, 0)), ((11, 4), 'S', (0, -.22))]  # west wall, west wall, the kitchen's half wall
+TOPS = [(1.22, .79, 2.5), (1.22, .79, 9.5), (12.5, .79, 4.78)]
 TOPS += [(x + .5, .81 if k == 'table_round' else .92, z + .5) for (x, z), k in ROUND] + [(x + .5, .78, z + .5) for (x, z), _ in SMALL]
 
 
@@ -160,7 +165,7 @@ def seats(S):
         for z, t in ((5.2, 66),):  # the best seat
             place('chair', 3.35, .02, z, 270 + (t - 90))
         S.piece('chair', (3, 5), facing='W', role='seat')
-        place('floor_light', 14.2, 0, 4.55, 40)
+        place('floor_light', 14.55, 0, 4.15, 40)
     with part('in_props'):
         c.rug(3.25, HZ + .1, 1.7, 2.3)
         c.rug(*((3.5, 1.15, 1.2, .85) if BACK else (8.5, 10.1, 1.5, .85)), tint=(.50, .44, .34), edge=(.26, .20, .13))
@@ -170,18 +175,13 @@ def seats(S):
             for k in range(2 if 2 < i < 6 else 1):
                 a = R.uniform(0, 6.3)
                 c.candle(None, x + math.cos(a) * .15, h, z + math.sin(a) * .15, 0, R.uniform(.05, .10))
-        lamp('B', (14.2, 1.95, 4.55), 24, CANDLE, .2)
-        f.barrel(S, (14, 3), at=(14.55, 3.45), s=.85)
-        f.barrel(S, (16, 4), at=(16.75, 4.4))
-        f.barrel(S, (16, 5), at=(16.85, 5.15), s=.92)
-        f.barrel(S, at=(16.8, 4.75), h=.84, s=.78, plan=False)
-        f.sack(S, at=(16.2, 4.9), plan=False)
+        lamp('B', (14.55, 1.95, 4.15), 26, CANDLE, .2)
     with part('in_beams'):  # small lamps on cords along the beams of both back walls
-        c.string_lights([(.95, 2.78, z) for z in (.95, 4.3)], 7, .16)
-        c.string_lights([(.95, 2.78, z) for z in (7.5, 11.4)], 8, .18)
-        c.string_lights([(x, 2.80, 1.05) for x in (.95, 3.3, 5.7, 8.1, 9.9)], 6, .20)
-        c.string_lights([(x, 2.72, 4.1) for x in (10.1, 13.9)], 9, .22)
-        for x, h, z in ((1.15, 2.45, 2.6), (1.15, 2.45, 9.4), (2.2, 2.45, 1.25), (12.0, 2.35, 4.35)):
+        c.string_lights([(.62, 3.0, z) for z in (.95, 2.6, 4.3)], 6, .12)
+        c.string_lights([(.62, 3.0, z) for z in (7.5, 9.4, 11.4)], 6, .13)
+        c.string_lights([(x, 2.84, 1.06) for x in (.75, 2.4, 4.0, 5.6, 7.2, 8.6, 10.0)], 6, .15)
+        c.string_lights([(x, 2.68, KZ + .14) for x in (10.2, 12.6, 14.9)], 6, .16)
+        for x, h, z in ((1.15, 2.45, 2.6), (1.15, 2.45, 9.4), (2.2, 2.45, 1.25), (12.5, 2.35, KZ + .3)):
             lamp('B', (x, h, z), 9, CANDLE, .35, note=False)
         for x in (5.0, 7.2):
             c.candle(S, x, 1.165, 2.38, 7)
@@ -190,13 +190,13 @@ def seats(S):
 def clutter_(S):
     with part('in_props'):
         # kitchen
-        f.table(S, (11, 2), (2, 1), mat=M.table.tinted(.9, .8, .7))
-        c.jars(11.2, .775, 2.45, 1.5)
+        f.table(S, (12, 2), (2, 1), mat=M.table.tinted(.9, .8, .7))  # the worktop, under the low wall
+        c.jars(12.2, .775, 2.45, 1.5)
         S.piece('crate', (13, 0))
-        f.sack(S, (11, 0), at=(11.7, .7), s=1.05)
+        f.sack(S, (11, 0), at=(11.5, .66), s=1.05)
         f.sack(S, at=(12.15, .62), s=.9, plan=False)
         f.barrel(S, (12, 0), at=(12.55, .72), s=.8)
-        S.prop_slot('shelf', (12.5, 1.06, 3.98))
+        S.prop_slot('shelf', (12.5, 1.06, KZ))
         # the cook's stove: a brick block with its own small fire
         stone_block(12.95, 0, .3, 13.85, .82, 1.05, M.brick.tinted(.72, .62, .56), (.26, .13), .02)
         rock((13.4, .36, 1.09), (.34, .24, .06), glow('B', level=.6), 0)
@@ -211,7 +211,7 @@ def clutter_(S):
         for z, col in ((4.25, (.55, .22, .16)), (4.62, (.32, .38, .28))):
             c.coat(F + .06, 1.95, z, col)
         beam((F + .07, 1.98, 4.0), (F + .07, 1.98, 4.85), .05, .1, M.oak)
-        c.picture('x', F, 8.55, 1.45, .95, .7, M.canvas.tinted(1.0, .86, .62))
+        c.picture('x', F, 10.3, 1.40, .95, .7, M.canvas.tinted(1.35, 1.2, .9))
         # rug, crumbs of life
         for i in range(3):
             c.candle(None, 1.32 + R.uniform(-.04, .04), 1.765, HZ - 1.08 + i * .13, 0, R.uniform(.08, .18), 'A')
@@ -264,15 +264,15 @@ def front(S):
             for i in range(5):  # a kitchen garden where the front plan has its door
                 o.foliage(7.0 + i * .75, -.05, D + .5, .34, 40, R.choice([M.leaves, M.leaves.tinted(.85, .8, .55)]))
         f.bench(S, (4, 12), (2, 1), plan=False)
-        f.barrel(S, at=(11.55, D + .45), plan=False, h=-.09)
-        f.barrel(S, at=(12.2, D + .40), plan=False, s=.85, h=-.09)
         o.tub(6.7, D + .42, -.09)
-        c.logs_pile(14.0, -.08, D + .03, 2.6, .95, .42, 'x', .075)
-        f.crate(S, at=(17.1, D + .45), plan=False, h=-.09)
         rock((W + .35, -.02, D + .2), (.6, .4, .5))
         for x, z in ((W + .3, 1.2), (W + .35, 5.2), (W + .3, 10.0), (-.2, D + .4), (3.4, D + .35)):
             o.foliage(x, .12, z, .38, 46, R.choice([M.leaves, M.leaves.tinted(.85, .8, .55)]))
-    with part('front_wall'):
+    with part('front_wall'):  # what leans on the wall goes with it when the house is opened
+        f.barrel(S, at=(11.55, D + .45), plan=False, h=-.09)
+        f.barrel(S, at=(12.2, D + .40), plan=False, s=.85, h=-.09)
+        c.logs_pile(14.0, -.08, D + .03, 2.6, .95, .42, 'x', .075)
+        f.crate(S, at=(17.1, D + .45), plan=False, h=-.09)
         o.vine('x', W + .04, 10.6, 0, 10.2, 2.6)
 
 
@@ -431,7 +431,8 @@ def make(plan, preview):
     else:
         S.set_door(8, 11, (8, 10))
     S.room('taproom', public=True)
-    S.room('kitchen', (10, 1, 13, 3))
+    S.wall(10, 3, 14, 3)  # the kitchen's low wall
+    S.room('kitchen', (10, 1, 14, 2))
     S.stairs([(15, 2), (15, 1), (16, 1)], (15, 3), (16, 2), 'N', 'E')
     steps_ = os.environ.get('W3_UPTO', 'z')
     for k, step in zip('abcdefgh', (floor_and_hearth, structure, bar, seats, clutter_, front, above, upstairs)):

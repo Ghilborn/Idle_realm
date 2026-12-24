@@ -240,9 +240,9 @@ def string_lights(points, n=14, sag=.22, group='B'):
         for i in range(n + 1):
             t = i / n
             c.append(tuple(a + (b - a) * t - (sag * 4 * t * (1 - t) if k == 1 else 0) for k, (a, b) in enumerate(zip(p, q))))
-        tube(c, .007, M.rope, 3)
-        for x, h, z in c[1:-1:2]:
-            lathe([(.008, -.07), (.026, -.045), (.02, -.01)], (x, h, z), glow(group), 5)
+        tube(c, .011, M.beam.tinted(.4, .34, .3), 3)
+        for x, h, z in c[1::2]:
+            lathe([(.012, -.10), (.040, -.065), (.030, -.015)], (x, h, z), glow(group), 4)
 
 
 def dog(x, h, z, turn=0):

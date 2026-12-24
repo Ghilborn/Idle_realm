@@ -432,8 +432,24 @@ class Set:
         json.load(open(path, encoding='utf-8'))
         print('DATA', path, flush=True)
 
+    def sunk(self, face=.30, most=.07):
+        """Says which furniture stands in a back wall: nothing may reach more than `most` behind the wall's drawn face."""
+        for name, p in PARTS.items():
+            if not name.startswith(('in_furniture', 'in_props', 'in_shelves', 'in_preview')):
+                continue
+            seen = set()
+            for v in p.v:
+                lo, hi = v.min(0), v.max(0)
+                for k, way in ((0, 'west'), (2, 'north')):
+                    if lo[k] < face - most and hi[k] > face and lo[1] < 3.0:
+                        at = (way, round((lo[0] + hi[0]) / 2), round((lo[2] + hi[2]) / 2))
+                        if at not in seen:
+                            seen.add(at)
+                            print('NOTE sunk %.2f into the %s wall: %s at %s' % (face - lo[k], way, name, tuple(round(float(q), 1) for q in (lo + hi) / 2)), flush=True)
+
     def finish(self, blend=None):
         """Parts become meshes, faces nobody can see go, the file is saved."""
+        self.sunk()
         trim_unseen()
         self.count()
         for p in PARTS.values():

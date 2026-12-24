@@ -438,9 +438,9 @@ def floor(n):
         z = -.375 + i * .25
         ends = [-.5, cut, .5] if i == n else [-.5, .5]
         for a, b in zip(ends, ends[1:]):
-            y = R.uniform(-.004, .003)
+            y = R.uniform(.003, .009)  # above the ground that bake_piece lays under a piece
             q = (1.0, .93, 1.05, .97)[i] * (1 + .02 * (n - 1.5)) * (.94 if a > -.5 and i == n else 1)
-            m = Same(M.oak, (q * .74, q * .61, q * .51))  # (as the finished tavern's)
+            m = Same(M.oak, (q * .50, q * .40, q * .33))  # (as the finished tavern's)
             flat([(a + (.004 if a > -.5 else 0), y, z + .119), (b - (.004 if b < .5 else 0), y, z + .119), (b - (.004 if b < .5 else 0), y, z - .119), (a + (.004 if a > -.5 else 0), y, z - .119)], m, (i * .27, i * .11))
     flat([(-.5, -.03, .5), (.5, -.03, .5), (.5, -.03, -.5), (-.5, -.03, -.5)], M.beam.tinted(.3, .28, .26))
 
@@ -541,6 +541,23 @@ def carpet():
     c.rug(0, 0, 2.6, 1.9)
 
 
+def at_middle(make, x=.5, z=.5):
+    """A word of furniture.py that places by cell, moved so that its middle stands at 0, 0."""
+    def run():
+        make(Nobody())
+        for q in PARTS.values():
+            if q is PARTS.get(NOW[0]):
+                q.v = [v - np.array((x, 0, z)) for v in q.v]
+    return run
+
+
+def long_table():
+    """The table alone: its benches are pieces of their own."""
+    was, f.bench = f.bench, lambda *a, **k: None
+    at_middle(lambda S: f.long_table(S, (0, 0)), .5, 2)()
+    f.bench = was
+
+
 HIGH = ('roof_mid', 'roof_mid2', 'roof_eave', 'roof_cap', 'hip_mid', 'hip_eave', 'hip_far_mid', 'hip_far_eave', 'chimney', 'upper_plain', 'upper_plain2',
         'upper_window', 'post_outer_upper', 'jetty', 'jetty_corner', 'balcony', 'lantern', 'sign')  # nothing lies under these
 PIECES = {'plinth': plinth, 'plinth_corner': plinth_corner, 'post_outer': post_outer, 'post_outer_upper': post_outer_upper, 'wall_plain': wall_plain,
@@ -552,7 +569,10 @@ PIECES = {'plinth': plinth, 'plinth_corner': plinth_corner, 'post_outer': post_o
           'hip_far_mid': hip_far_mid, 'hip_far_eave': hip_far_eave, 'chimney': chimney, 'floor_a': lambda: floor(0), 'floor_b': lambda: floor(1),
           'floor_c': lambda: floor(2), 'floor_d': lambda: floor(3), 'stairs': stairs, 'hearth': hearth, 'shelf': shelf, 'cask': cask, 'barrel': barrel,
           'crate': crate, 'bar_gate': bar_gate, 'candles': candles, 'carpet': carpet, 'booth': model('booth'), 'bar': model('bar_straight'), 'bar_corner': model('bar_corner'),
-          'stool': model('stool'), 'table_round': model('table_round'), 'chair': model('chair')}
+          'stool': model('stool'), 'table_round': model('table_round'), 'chair': model('chair'),
+          'long_table': long_table, 'side_table': at_middle(lambda S: f.table(S, (0, 0), (2, 1)), 1, .5), 'bench': at_middle(lambda S: f.bench(S, (0, 0), (2, 1)), 1, .5),
+          'small_table': at_middle(lambda S: f.small_table(S, (0, 0), '')), 'low_table': at_middle(lambda S: f.low_table(S, (0, 0))),
+          'armchair': at_middle(lambda S: f.armchair(S, (0, 0), 'S')), 'settle': at_middle(lambda S: f.settle(S, (0, 0), (2, 1), 'S'), 1, .5), 'bookshelf': model('bookshelf')}
 NOW = ['']
 
 

@@ -12,23 +12,33 @@ def bottle(x, h, z, s=1.0):
     lathe([(r * s, y * s) for r, y in R.choice(BOTTLE)], (x, h, z), M.glass.tinted(*R.choice(GLASS)), 6)
 
 
-def bottles(x, h, z, width, gap=.13, deep=.05, s=1.25):
-    """Bottles in groups of a kind, big and small, with room between the groups and a crock here and there."""
-    u = x + .04
+LIT = [(1.0, .75, .35), (1.1, .5, .12), (.55, .95, .30), (.30, .85, .55), (1.1, .30, .10)]  # the lamp seen through amber, brown, green, sea-green, red glass
+
+
+def bottles(x, h, z, width, gap=.165, deep=.05, s=1.4, lit=.45):
+    """Bottles in groups of a kind, big and small, with room between the groups and a crock here and there.
+    lit: the share of them that the lamp behind shines through."""
+    u = x + .05
     while u < x + width - .05:
         k = R.random()
         if k < .16:
             r = R.uniform(.075, .10)
             lathe([(r * .7, 0), (r, .05), (r * .95, .17), (r * .55, .22), (r * .7, .25)], (u + r, h, z), M.clay.tinted(R.uniform(.7, 1), R.uniform(.62, .9), R.uniform(.55, .85)), 8)
-            u += r * 2 + .06
+            u += r * 2 + .10
             continue
-        kind, glass, n, z0 = R.choice(BOTTLE), M.glass.tinted(*R.choice(GLASS)), R.choice([2, 2, 3, 4]), s * R.uniform(.85, 1.15)
+        kind, tint, n, z0 = R.choice(BOTTLE), R.choice(GLASS), R.choice([1, 2, 2, 3]), s * R.uniform(.72, 1.15)
+        shine = R.choice(LIT)
         for _ in range(n):
             if u > x + width - .05:
                 break
-            lathe([(r * z0, y * z0) for r, y in kind], (u, h, z + R.uniform(-deep, deep)), glass, 6)
-            u += gap * R.uniform(.85, 1.1)
-        u += R.uniform(.05, .17)
+            at = (u, h, z + R.uniform(-deep, deep))
+            prof = [(r * z0, y * z0) for r, y in kind]
+            lathe(prof, at, glow('B', level=R.choice((.16, .26, .40)), tint=shine) if R.random() < lit else M.glass.tinted(*tint), 6)
+            top = prof[-1][1]
+            if R.random() < .55:  # a cork
+                lathe([(.016 * z0, top - .01), (.014 * z0, top + .03)], at, M.oak.tinted(1.2, 1.0, .75), 4)
+            u += gap * R.uniform(.9, 1.15)
+        u += R.uniform(.07, .22)
 
 
 def jars(x, h, z, width, gap=.2):
@@ -89,7 +99,7 @@ def painted_fire(x, h, z, s=1.0):
     rand = __import__('random').Random(5)
     tongues = [(q, high * rand.uniform(.9, 1.1), w) for q, high, w in ((-.34, .36, .20), (-.21, .62, .27), (-.03, .84, .34), (.17, .66, .28), (.32, .42, .20))]
     for k, (col, power, size) in enumerate((((1, .12, .0), 1.0, 1.0), ((1, .27, .004), 1.7, .72), ((1, .50, .02), 2.3, .46))):
-        v, f, n = [], [], 9
+        v, f, up, n = [], [], [], 9
         for i, (q, high, w) in enumerate(tongues):
             bend, first = (-1) ** i * .11 * high, len(v)
             for side in (-1, 1):
@@ -97,10 +107,11 @@ def painted_fire(x, h, z, s=1.0):
                     t = j / n if side < 0 else 1 - j / n
                     wide = w * size * (1 - t) ** .8 * min(1, (t + .02) * 4.2) ** .6
                     r_ = q * (1 - .12 * k) + bend * math.sin(t * 3.6) * size + side * wide * .5
+                    up.append(t)
                     out = .012 * k + .004 * i
                     v.append((x + (r_ * .707 + out * .6) * s, h + (high * size ** .8 * t + out) * s, z + (-r_ * .707 + out * .6) * s))
             f.append([first + m for m in range(2 * n + 2)][::-1])
-        add(v, f, [(0, 0) for g in f for _ in g], flat_light('look_flame_%d' % k, col, power))
+        add(v, f, [(.5, up[j]) for g in f for j in g], flat_light('look_flame_%d' % k, col, power))
 
 
 def painted_smoke(x, h, z, high=5.0):

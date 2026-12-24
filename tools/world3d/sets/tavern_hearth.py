@@ -138,43 +138,53 @@ def bar(S):
             c.lantern(S, x, 1.98, 2.1, 19, 1.1, hang=.50)
 
 
+ROUND = [((4, 8), 'table_round'), ((7, 6), 'table_round'), ((11, 8), 'table_gambling')]
+SMALL = [((6, 10), 'WE'), ((14, 10), 'WE'), ((15, 7), 'NS')]
+BOOTHS = [((0, 1), 'E', (.22, 0)), ((0, 8), 'E', (.22, 0)), ((11, 4), 'S', (-.5, .22))]  # west wall, west wall, the kitchen's half wall
+TOPS = [(1.22, .79, 2.5), (1.22, .79, 9.5), (12.0, .79, 5.22)]
+TOPS += [(x + .5, .81 if k == 'table_round' else .92, z + .5) for (x, z), k in ROUND] + [(x + .5, .78, z + .5) for (x, z), _ in SMALL]
+
+
 def seats(S):
+    """Booths along the walls, round tables and tables for two in the middle, a way from the door to the bar between them."""
     with part('in_furniture'):
-        f.booth(S, (0, 1), 'E', off=(.22, 0))
-        f.booth(S, (0, 8), 'E', off=(.22, 0))
-        f.booth(S, (13, 5), 'S', off=(0, 0))
-        f.round_table(S, (4, 8))
-        f.round_table(S, (11, 7), kind='table_gambling')
-        # the innkeeper's desk with his books
-        f.table(S, (13, 9), (2, 1), mat=M.table.tinted(.8, .7, .62))
-        f.chair(S, (13, 8), 'S', off=(.4, .3))
+        for cell, way, off in BOOTHS:
+            f.booth(S, cell, way, off=off)
+        for cell, kind in ROUND:
+            f.round_table(S, cell, kind=kind)
+        for i, (cell, chairs) in enumerate(SMALL):
+            f.small_table(S, cell, chairs, mat=M.table.tinted(.86, .74, .64), turn=(4, -5, 3)[i])
         S.piece('carpet', (2, 5), (2, 2))
-        S.piece('carpet', (7, 5), (3, 3))
+        S.piece('carpet', (6, 5), (3, 3))
         S.piece('carpet', (3, 2) if BACK else (8, 9), (1, 1))
         for z, t in ((5.2, 66),):  # the best seat
             place('chair', 3.35, .02, z, 270 + (t - 90))
         S.piece('chair', (3, 5), facing='W', role='seat')
-        # the long table in the middle
-        f.table(S, (7, 6), (3, 1), mat=M.table.tinted(.82, .72, .64))
-        f.bench(S, (7, 5), (3, 1), 'S')
-        f.bench(S, (7, 7), (3, 1), 'N')
-        place('floor_light', 16.2, 0, 7.5, 40)
+        place('floor_light', 14.2, 0, 4.55, 40)
     with part('in_props'):
         c.rug(3.25, HZ + .1, 1.7, 2.3)
         c.rug(*((3.5, 1.15, 1.2, .85) if BACK else (8.5, 10.1, 1.5, .85)), tint=(.50, .44, .34), edge=(.26, .20, .13))
-        c.rug(8.5, 6.5, 4.1, 2.9, tint=(.42, .46, .40), edge=(.30, .22, .13))
-        lamp('B', (8.5, 1.7, 6.5), 30, CANDLE, .5, note=False)  # the long table's candles together
-        for x, h, z in ((1.22, .79, 2.5), (1.22, .79, 9.5), (14.5, .79, 6.0), (4.5, .81, 8.5), (13.6, .78, 9.45), (7.8, .78, 6.5), (9.3, .78, 6.5), (11.5, .92, 7.5)):
-            c.candle(S, x + R.uniform(-.1, .1), h, z + R.uniform(-.1, .1), (14 if x < 4 else 20) if x < 10 else 34)
-        lamp('B', (16.2, 1.95, 7.5), 30, CANDLE, .2)
-        f.barrel(S, (16, 8), at=(16.75, 8.45))
-        f.barrel(S, (16, 9), at=(16.85, 9.2), s=.92)
-        f.barrel(S, at=(16.8, 8.8), h=.84, s=.78, plan=False)
-        f.sack(S, at=(16.2, 9.85), plan=False)
-        f.crate(S, (15, 9), at=(15.75, 9.35), s=.62)
-        f.crate(S, at=(15.8, 9.4), h=.6, s=.42, plan=False)
-        f.sack(S, at=(15.5, 10.0), s=.8, plan=False)
-        f.barrel(S, (14, 10), at=(14.6, 10.35), s=.8)
+        c.rug(7.5, 6.5, 3.3, 2.9, tint=(.42, .46, .40), edge=(.30, .22, .13))
+        for i, (x, h, z) in enumerate(TOPS):  # a candle on every table, more of them on the round ones
+            c.candle(S, x + R.uniform(-.06, .06), h, z + R.uniform(-.06, .06), (13, 13, 26, 14, 24, 30, 22, 30, 28)[i])
+            for k in range(2 if 2 < i < 6 else 1):
+                a = R.uniform(0, 6.3)
+                c.candle(None, x + math.cos(a) * .15, h, z + math.sin(a) * .15, 0, R.uniform(.05, .10))
+        lamp('B', (14.2, 1.95, 4.55), 24, CANDLE, .2)
+        f.barrel(S, (14, 3), at=(14.55, 3.45), s=.85)
+        f.barrel(S, (16, 4), at=(16.75, 4.4))
+        f.barrel(S, (16, 5), at=(16.85, 5.15), s=.92)
+        f.barrel(S, at=(16.8, 4.75), h=.84, s=.78, plan=False)
+        f.sack(S, at=(16.2, 4.9), plan=False)
+    with part('in_beams'):  # small lamps on cords along the beams of both back walls
+        c.string_lights([(.95, 2.78, z) for z in (.95, 4.3)], 7, .16)
+        c.string_lights([(.95, 2.78, z) for z in (7.5, 11.4)], 8, .18)
+        c.string_lights([(x, 2.80, 1.05) for x in (.95, 3.3, 5.7, 8.1, 9.9)], 6, .20)
+        c.string_lights([(x, 2.72, 4.1) for x in (10.1, 13.9)], 9, .22)
+        for x, h, z in ((1.15, 2.45, 2.6), (1.15, 2.45, 9.4), (2.2, 2.45, 1.25), (12.0, 2.35, 4.35)):
+            lamp('B', (x, h, z), 9, CANDLE, .35, note=False)
+        for x in (5.0, 7.2):
+            c.candle(S, x, 1.165, 2.38, 7)
 
 
 def clutter_(S):
@@ -194,7 +204,6 @@ def clutter_(S):
         lamp('B', (13.4, .75, 1.55), 22, WARM, .2, note=False)
         # wood by the fire
         c.logs_pile(.36, .02, 7.12, .82, .62, .40, 'z')
-        c.dog(2.72, .03, 7.08, -40)
         # poker and tongs
         for z in (4.72, 4.82):
             beam((1.0, .02, z), (.62, 1.0, z - .02), .022, .022, M.iron)
@@ -208,7 +217,7 @@ def clutter_(S):
             c.candle(None, 1.32 + R.uniform(-.04, .04), 1.765, HZ - 1.08 + i * .13, 0, R.uniform(.08, .18), 'A')
         S.prop_slot('mantel', (1.37, 1.77, HZ))
         S.prop_slot('floor', (2.6, 0, 10.4))
-        S.prop_slot('floor', (15.4, 0, 10.3))
+        S.prop_slot('floor', (16.4, 0, 6.3))
         S.prop_slot('shelf', (12.2, 1.72, .5))
     with part('in_furniture'):
         place('portrait_man', F + .06, 1.75, 2.35, 'E', scale=1.05)
@@ -392,13 +401,15 @@ def preview_props(S):
     """What the game puts on the slots later, so the quick pictures are not of a closed tavern."""
     with part('in_preview'):
         c.painted_fire(1.34, .10, HZ + .02, 1.0)
-        for x, h, z, r in ((1.22, .79, 2.5, .5), (1.22, .79, 9.5, .5), (14.5, .79, 6.0, .5), (4.5, .81, 8.5, .45), (7.6, .78, 6.5, .3), (8.6, .78, 6.5, .3), (9.5, .78, 6.5, .28)):
-            for i in range(4):
-                a = i * 1.57 + R.uniform(-.4, .4)
+        for i, (x, h, z) in enumerate(TOPS):
+            r, n = (.5, 4) if i < 3 else (.44, 4) if i < 6 else (.26, 2)
+            for j in range(n):
+                a = j * 6.283 / n + R.uniform(-.4, .4)
                 place(R.choice(['mug_full', 'mug_empty']), x + math.cos(a) * r, h, z + math.sin(a) * r * .8, R.uniform(0, 360))
-            place(R.choice(['plate_pork', 'plate_chicken']), x + .22, h, z - .24, R.uniform(0, 360))
-            place('plate', x - .24, h, z + .20, R.uniform(0, 360))
-        place('platter_pig', 4.6, .81, 8.62, 30)
+            if n > 2 or i == 7:
+                place(R.choice(['plate_pork', 'plate_chicken']), x + .22, h, z - .20, R.uniform(0, 360))
+            if n > 2:
+                place('plate', x - .24, h, z + .20, R.uniform(0, 360))
         for x in (BX + k for k in ((.6, 1.7, 2.6, 3.8) if BACK else (.6, 1.7, 2.6, 3.8, 4.4))):
             place(R.choice(['mug_full', 'mug_empty', 'mug_full']), x, 1.165, 2.55 + R.uniform(-.15, .15), R.uniform(0, 360))
         place('bottle_wicker', BX + 2.2, 1.165, 2.4, 30)

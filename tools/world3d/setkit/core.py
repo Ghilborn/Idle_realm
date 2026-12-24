@@ -173,18 +173,19 @@ class _M:
 M = _M()
 
 
-def glow(group, colour=None, strength=None, level=1.0):
+def glow(group, colour=None, strength=None, level=1.0, tint=None):
     """The material of a flame or lit window: emit_A, emit_B or emit_C. Shines with its fire group; level dims it (a curtain)."""
-    n = 'emit_' + group + ('' if level == 1 else '_%02d' % round(level * 100))
+    n = 'emit_' + group + ('' if level == 1 else '_%02d' % round(level * 100)) + ('' if not tint else '_%02d%02d%02d' % tuple(min(99, round(v * 60)) for v in tint))
+    tint = tint or (1, 1, 1)  # glass in front of the lamp
     if n not in MATS:
         colour = colour or {'A': (1.0, .27, .03), 'B': (1.0, .42, .09), 'C': (.25, .8, .5)}[group]  # deeper than its light: bright colours wash out to white
         k = sum(colour) / 3
         m = bpy.data.materials.new(n)
         m.use_nodes = True
-        m['layer'], m['tint'] = {'A': 61, 'B': 62, 'C': 63}[group], (level,) * 3
+        m['layer'], m['tint'] = {'A': 61, 'B': 62, 'C': 63}[group], tuple(level * v for v in tint)
         b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
         b.inputs['Base Color'].default_value = (.5, .4, .3, 1)
-        b.inputs['Emission Color'].default_value = (*[v / k for v in colour], 1)
+        b.inputs['Emission Color'].default_value = (*[v / k * t for v, t in zip(colour, tint)], 1)
         b.inputs['Emission Strength'].default_value = level * (strength or {'A': 1.5, 'B': .95, 'C': 1.0}[group])
         MATS[n] = m
     return MATS[n]
@@ -209,7 +210,13 @@ def flat_light(name, colour, strength):
         nt.nodes.clear()
         em, out = nt.nodes.new('ShaderNodeEmission'), nt.nodes.new('ShaderNodeOutputMaterial')
         em.inputs[0].default_value, em.inputs[1].default_value = (*colour, 1), strength
-        nt.links.new(em.outputs[0], out.inputs[0])
+        uv, sep, fade = nt.nodes.new('ShaderNodeTexCoord'), nt.nodes.new('ShaderNodeSeparateXYZ'), nt.nodes.new('ShaderNodeMapRange')
+        clear, mix = nt.nodes.new('ShaderNodeBsdfTransparent'), nt.nodes.new('ShaderNodeMixShader')
+        for i, v in enumerate((.35, 1.0, .92, .25)):  # thinner towards the tip
+            fade.inputs[1 + i].default_value = v
+        for a, b in ((uv.outputs['UV'], sep.inputs[0]), (sep.outputs[1], fade.inputs[0]), (fade.outputs[0], mix.inputs[0]),
+                     (clear.outputs[0], mix.inputs[1]), (em.outputs[0], mix.inputs[2]), (mix.outputs[0], out.inputs[0])):
+            nt.links.new(a, b)
         MATS[name] = m
     return MATS[name]
 

@@ -4,6 +4,7 @@ f.stool(S, (5, 3)) stands in the middle of cell (5, 3). facing: the way its fron
 the rest is made here. Tags still without a word raise an error that says so: they come with the first set that needs them.
 """
 import math
+import numpy as np
 from .core import M, R, glow, lamp
 from .build import beam, box, lathe, obox, tube
 from .models import FACING, place
@@ -69,6 +70,28 @@ def round_table(S, cell, h=0.0, kind='table_round', chairs='NESW', floor=0, out=
         o = out * R.uniform(.96, 1.10)
         place('chair', x + d[0] * o + R.uniform(-.05, .05), h, z + d[1] * o + R.uniform(-.05, .05), FACING[back] + R.uniform(-skew, skew))
         S.piece('taproom_chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor)
+    return x, z
+
+
+def small_table(S, cell, chairs='NS', h=0.0, floor=0, out=.74, mat=None, turn=0):
+    """A square table for two, its chairs on the cells beside it."""
+    x, z = _mid(cell, (1, 1))
+    top, T = mat or M.table, np.array([[math.cos(math.radians(turn)), 0, math.sin(math.radians(turn))], [0, 1, 0], [-math.sin(math.radians(turn)), 0, math.cos(math.radians(turn))]])
+    p = lambda a, b, c: tuple(np.array((x, h, z)) + T @ np.array((a, b, c)))
+    for i in range(4):
+        c = -.33 + i * .22
+        beam(p(-.44, .745, c), p(.44, .745, c), .212, .055, top, sag=.003)
+    for a in (-.34, .34):
+        for c in (-.32, .32):
+            beam(p(a, 0, c), p(a, .72, c), .085, .085, M.oak, sag=0)
+        beam(p(a, .22, -.32), p(a, .22, .32), .05, .07, M.oak, sag=0)
+    S.piece('table', cell, (1, 1), floor=floor)
+    S.prop_slot('table_top', (x, h + .78, z))
+    for c in chairs:
+        d, back = STEP[c], {'N': 'S', 'S': 'N', 'E': 'W', 'W': 'E'}[c]
+        o = out * R.uniform(.96, 1.12)
+        place('chair', x + d[0] * o + R.uniform(-.04, .04), h, z + d[1] * o + R.uniform(-.04, .04), FACING[back] + turn + R.uniform(-12, 12))
+        S.piece('chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor)
     return x, z
 
 

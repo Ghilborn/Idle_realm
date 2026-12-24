@@ -1,0 +1,69 @@
+{
+	"about": "What lies on a set's slots (SETS.md 5). dressing -> slot -> list of [weight, things]; a thing is [piece, how far out (1 = as far as the slot has room), angle in degrees, height over the slot]. The middle of a table is left free: its candle belongs to the set.",
+	"poor": {
+		"table_top": [
+			[4, [["bowl", 0.8, 20], ["bowl_stew", 0.85, 190], ["mug_empty", 0.95, 75]]],
+			[3, [["bowl", 0.8, 40], ["bread", 0.75, 170], ["rag", 0.8, 280]]],
+			[3, [["mug_empty", 0.9, 30], ["mug_empty", 0.85, 200], ["dice", 0.7, 120]]],
+			[2, [["jug", 0.7, 60], ["bowl", 0.85, 180]]],
+			[2, [["rag", 0.7, 200]]]],
+		"bar_top": [
+			[3, [["mug_empty", 0.5, 180], ["rag", 0.6, 0]]],
+			[3, [["jug", 0.4, 170], ["mug_empty", 0.8, 10]]],
+			[2, [["bowl", 0.3, 0]]]],
+		"shelf": [
+			[1, [["jug", 0.7, 180], ["bowl", 0.5, 0]]],
+			[1, [["sack", 0, 0]]]],
+		"mantel": [
+			[1, [["candle_stub", 0, 0], ["jug", 0.9, 90]]]],
+		"floor": [
+			[2, [["sack", 0.2, 0]]],
+			[1, [["sack", 0.7, 200], ["basket", 0.9, 20]]],
+			[1, [["cat", 0, 0]]]]},
+	"common": {
+		"table_top": [
+			[4, [["mug_full", 0.95, 20], ["mug_full", 0.9, 200], ["plate_pork", 0.8, 110], ["bread", 0.75, 290]]],
+			[3, [["mug_empty", 0.9, 40], ["mug_full", 0.95, 230], ["cards", 0.62, 130], ["coins", 0.7, 320]]],
+			[3, [["plate", 0.85, 10], ["bowl_stew", 0.85, 180], ["mug_full", 0.95, 95], ["jug", 0.72, 275]]],
+			[2, [["bottle_wicker", 0.62, 60], ["mug_full", 0.95, 150], ["mug_empty", 0.9, 330]]],
+			[2, [["cheese", 0.72, 40], ["mug_full", 0.95, 130], ["bread", 0.75, 240]]],
+			[1, [["dice", 0.7, 60], ["mug_full", 0.95, 170], ["mug_full", 0.95, 300]]]],
+		"bar_top": [
+			[3, [["mug_full", 0.7, 175], ["mug_full", 0.2, 40], ["mug_empty", 0.9, 5]]],
+			[2, [["bottle_wicker", 0.6, 180], ["mug_empty", 0.6, 10]]],
+			[2, [["plate_chicken", 0.3, 0]]],
+			[1, [["basket", 0.3, 180], ["mug_full", 0.95, 0]]]],
+		"shelf": [
+			[1, [["jug", 0.8, 180], ["bowl", 0.2, 20]]],
+			[1, [["basket", 0.2, 0]]],
+			[1, [["keg", 0, 0]]]],
+		"mantel": [
+			[1, [["flowers", 0.9, 90], ["jug", 0.9, 270]]],
+			[1, [["books", 0.9, 90], ["candle_stub", 0.8, 270]]]],
+		"floor": [
+			[2, [["cat", 0, 0]]],
+			[1, [["basket", 0.2, 0], ["sack", 0.95, 200]]],
+			[1, [["lute", 0, 0]]]]},
+	"rich": {
+		"table_top": [
+			[4, [["wine", 0.62, 30], ["goblet", 0.95, 100], ["goblet", 0.95, 200], ["plate_chicken", 0.75, 290]]],
+			[3, [["apples", 0.72, 40], ["goblet", 0.95, 150], ["goblet", 0.9, 260]]],
+			[2, [["books", 0.75, 30], ["map", 0.7, 190], ["goblet", 0.95, 110]]],
+			[2, [["candles_brass", 0.65, 70], ["plate_pork", 0.8, 190], ["goblet", 0.95, 290], ["wine", 0.75, 340]]],
+			[1, [["cards", 0.65, 20], ["coins", 0.7, 190], ["goblet", 0.95, 270], ["wine", 0.8, 110]]]],
+		"bar_top": [
+			[2, [["candles_brass", 0.5, 180], ["goblet", 0.7, 10]]],
+			[2, [["wine", 0.7, 185], ["wine", 0.35, 170], ["goblet", 0.6, 0]]],
+			[2, [["platter_pig", 0, 0]]],
+			[1, [["apples", 0.4, 180], ["goblet", 0.8, 0]]]],
+		"shelf": [
+			[1, [["books", 0.6, 180], ["wine", 0.4, 0]]],
+			[1, [["apples", 0.1, 0]]]],
+		"mantel": [
+			[1, [["candles_brass", 0.95, 90], ["flowers", 0.95, 270]]],
+			[1, [["books", 0.9, 90], ["candles_brass", 0.9, 270]]]],
+		"floor": [
+			[2, [["cat", 0, 0]]],
+			[2, [["lute", 0, 0]]],
+			[1, [["keg", 0.2, 0]]]]}
+}

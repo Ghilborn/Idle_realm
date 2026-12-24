@@ -1,0 +1,128 @@
+class_name Pieces3D
+extends Node3D
+## Small things that are placed many times: one MultiMesh per kind and picture array (docs/plans/world_rebuild/GUIDE.md 5.3).
+## put() all of them, then build(). Indoors the light comes from the room's probes, read once per piece by light().
+
+const FILES := "res://assets/world3d/pieces/%s.glb"
+const LISTS := ["res://data/world3d/pieces/table_goods.json"]
+const DRESS := "res://data/world3d/dress.json"
+
+var _spots := {}  # id -> Array[Transform3D]
+var _many := {}  # id -> MultiMeshInstance3D
+
+static var _about := {}
+static var _meshes := {}
+static var _dress := {}
+
+
+static func about() -> Dictionary:
+	if _about.is_empty():
+		for f: String in LISTS:
+			_about.merge(JSON.parse_string(FileAccess.get_file_as_string(f)))
+	return _about
+
+
+static func dress_book() -> Dictionary:
+	if _dress.is_empty():
+		_dress = JSON.parse_string(FileAccess.get_file_as_string(DRESS))
+	return _dress
+
+
+static func mesh_of(id: String) -> Mesh:
+	if not _meshes.has(id):
+		var root := (load(FILES % id) as PackedScene).instantiate()
+		_meshes[id] = (root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		root.free()
+	return _meshes[id]
+
+
+func put(id: String, at: Vector3, turn := 0.0, scale_ := 1.0) -> void:
+	if not about().has(id):
+		push_error("no piece called " + id)
+		return
+	if not _spots.has(id):
+		var none: Array[Transform3D] = []
+		_spots[id] = none
+	_spots[id].append(Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * scale_), at))
+
+
+## Loose things on one slot of a set: a group from dress.json, by the dice of `rng`. `room`: how far from the middle they may stand.
+func fill(slot: String, at: Vector3, room: float, dressing: String, rng: RandomNumberGenerator) -> void:
+	var groups: Array = (dress_book().get(dressing, {}) as Dictionary).get(slot, [])
+	var all := 0.0
+	for g: Array in groups:
+		all += float(g[0])
+	var pick := rng.randf() * all
+	for g: Array in groups:
+		pick -= float(g[0])
+		if pick > 0.0:
+			continue
+		var turn := rng.randf_range(0.0, 360.0) if slot == "table_top" else rng.randf_range(-8.0, 8.0)
+		for t: Array in g[1]:  # [id, how far out (1 = the edge), at which angle, height over the slot]
+			var a := deg_to_rad(float(t[2]) + turn + rng.randf_range(-9.0, 9.0))
+			var r := float(t[1]) * room
+			var up: float = t[3] if t.size() > 3 else 0.0
+			var face := rng.randf_range(0.0, 360.0) if slot == "table_top" else rng.randf_range(-35.0, 35.0)
+			put(String(t[0]), at + Vector3(cos(a) * r, up, sin(a) * r), face)
+		return
+
+
+func build() -> void:
+	for id: String in _spots:
+		var list: Array[Transform3D] = _spots[id]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = mesh_of(id)
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+			mm.set_instance_custom_data(i, Color(0, 0, 0, 0))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = id
+		mi.multimesh = mm
+		mi.material_override = SetLibrary.piece_material(String(about()[id].array))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_many[id] = mi
+
+
+func ids() -> Array:
+	return _spots.keys()
+
+
+func count() -> int:
+	var n := 0
+	for id: String in _spots:
+		n += _spots[id].size()
+	return n
+
+
+## Reads the light at every piece again: `read` gives the six colours of a place in this node's own space (SetProbes.read).
+func light(read: Callable) -> void:
+	for id: String in _many:
+		var mm: MultiMesh = (_many[id] as MultiMeshInstance3D).multimesh
+		for i in _spots[id].size():
+			mm.set_instance_custom_data(i, pack(read.call((_spots[id][i] as Transform3D).origin + Vector3(0.0, 0.12, 0.0))))
+
+
+## Six colours from +x, -x, +y, -y, +z, -z -> their mean, and in alpha the level way most light comes from (32 directions) with
+## how much of it is one-sided (0 to 63).
+static func pack(cube: Array[Vector3]) -> Color:
+	var mean := (cube[0] + cube[1] + cube[2] * 1.5 + cube[3] * 0.5 + cube[4] + cube[5]) / 6.0
+	var grey := maxf(mean.x + mean.y + mean.z, 0.0001)
+	var d := Vector2((cube[0] - cube[1]).dot(Vector3.ONE), (cube[4] - cube[5]).dot(Vector3.ONE)) * 0.5 / grey
+	var way := fposmod(d.angle() / TAU, 1.0)
+	return Color(mean.x, mean.y, mean.z, floorf(clampf(d.length(), 0.0, 1.0) * 63.0) + floorf(way * 32.0) / 33.0)
+
+
+## Hides or dissolves all of it with the room it is in, and passes the fires on to what glows.
+func show_like(gone: float, fire: Dictionary) -> void:
+	visible = gone < 0.999
+	if not visible:
+		return
+	for id: String in _many:
+		var mi: MultiMeshInstance3D = _many[id]
+		mi.set_instance_shader_parameter("dissolve", gone)
+		if about()[id].has("fire"):
+			mi.set_instance_shader_parameter("fire_b", fire.B)

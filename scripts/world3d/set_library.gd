@@ -177,3 +177,14 @@ static func set_material(array := "library") -> ShaderMaterial:
 		else:
 			push_error("no picture array " + path)
 	return m
+
+
+## The material of loose things in rooms (Pieces3D), one per picture array.
+static func piece_material(array: String) -> ShaderMaterial:
+	var key := "pieces/" + array
+	if not _materials.has(key):
+		var m := set_material(array)
+		m.set_shader_parameter("stored", false)
+		m.set_shader_parameter("probed", true)
+		_materials[key] = m
+	return _materials[key]

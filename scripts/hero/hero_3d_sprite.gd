@@ -199,7 +199,7 @@ func set_resolution(res_px: int) -> void:
 	_apply_sprite_scale()
 
 
-## Applies a 5-tier Settings.QUALITY_TIERS profile (0=Low .. 4=High) live to this 3D actor.
+## Applies a 6-tier Settings.QUALITY_TIERS profile (0=Low .. 5=Ultra) live to this 3D actor.
 func apply_quality_tier(tier: int) -> void:
 	if not _built:
 		return

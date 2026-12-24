@@ -18,6 +18,8 @@ var lamps := 1.0  # how far the lamps are lit now, 0 by noon to 1 at night (SkyC
 var strength := {"A": 1.0, "B": 1.0, "C": 1.0}  # 0 = out
 var fire := {"A": Vector3.ZERO, "B": Vector3.ZERO, "C": Vector3.ZERO}  # colour x strength now
 var by_itself := true
+var clock: SkyClock  # for the light on loose things
+var dressing := ""
 
 var _parts := {}  # name -> MeshInstance3D
 var _gone := {}  # name -> how far dissolved, 0 to 1
@@ -29,6 +31,10 @@ var _fx: Array = []  # [node, group or "", the state it shows in]
 var _clock := 0.0
 var _seed := 0.0
 var _grid: LightGrid
+var _seed_number := 0
+var _goods: Pieces3D  # loose things on the ground floor's slots
+var _goods_up: Pieces3D  # and upstairs
+var _goods_tones: Array[Vector3] = []
 var _spills: Array = []  # [number in the grid, colour]
 
 
@@ -38,6 +44,7 @@ func setup(set_id: String, side: String, at: Vector2i, random_seed := 0) -> void
 	plan = SetLibrary.plan_of(side)
 	swap = SetLibrary.swapped(side)
 	cell = at
+	_seed_number = random_seed
 	_seed = float(random_seed % 997) * 1.7
 	var s: Array = SetLibrary.info(id).size
 	size = Vector2i(s[1], s[0]) if swap else Vector2i(s[0], s[1])
@@ -55,7 +62,56 @@ func setup(set_id: String, side: String, at: Vector2i, random_seed := 0) -> void
 		_wait[p.name] = 0.0
 	SetLibrary.use(id, plan, 1)
 	_make_fx()
+	var all: Array = SetLibrary.info(id).get("dress", [])
+	if not all.is_empty():
+		dress("common" if "common" in all else String(all[0]))
 	step(0.0)
+
+
+## Other loose things on the same slots: poor, common, rich (SETS.md 5), by the building's own dice.
+func dress(to: String) -> void:
+	dressing = to
+	for old: Pieces3D in [_goods, _goods_up]:
+		if old != null:
+			old.queue_free()
+	_goods = Pieces3D.new()
+	_goods_up = Pieces3D.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([id, _seed_number, to])
+	var storey: float = SetLibrary.info(id).get("storey", 99.0)
+	for p: Dictionary in value("props"):
+		var at := Vector3(p.at[0], p.at[1], p.at[2])
+		(_goods_up if at.y > storey - 0.2 else _goods).fill(p.slot, at, float(p.get("room", 0.3)), to, rng)
+	for g: Pieces3D in [_goods, _goods_up]:
+		add_child(g)
+		g.build()
+	_goods_tones.clear()
+
+
+func _light_goods() -> void:
+	if _goods == null:
+		return
+	_goods.show_like(1.0 if state == "up_in" else _gone.get("in_furniture_m", _gone.get("in_furniture", goal("in_", state))), fire)
+	_goods_up.show_like(_gone.get("up_in_furniture", 1.0), fire)
+	if not (_goods.visible or _goods_up.visible):
+		return
+	var now: Array[Vector3] = []
+	for g: String in ["A", "B", "C"]:
+		now.append(_tone.get(g, Vector3.ZERO) * (maxf(lamps, BY_DAY) if _always.get(g, false) else lamps) * float(strength[g]))
+	var d: Dictionary = clock.now if clock != null and not clock.now.is_empty() else {"sky": Vector3.ZERO, "sun": Vector3.ZERO}
+	now.append(d.sky)
+	now.append(d.sun)
+	now.append(Vector3.ZERO if clock != null and clock.live_sun else d.sun)
+	var same := _goods_tones.size() == 6
+	for i in _goods_tones.size():
+		same = same and now[i].distance_to(_goods_tones[i]) <= 0.03 * maxf(_goods_tones[i].length(), 0.05)
+	if same:
+		return
+	_goods_tones = now
+	var all: Dictionary = SetLibrary.light(id, plan).probes
+	_goods.light(func(p: Vector3) -> Array[Vector3]: return (all["in"] as SetProbes).read(p, now, swap))
+	if _goods_up.count() > 0:
+		_goods_up.light(func(p: Vector3) -> Array[Vector3]: return (all.get("up_in", all["in"]) as SetProbes).read(p, now, swap))
 
 
 func _exit_tree() -> void:
@@ -106,6 +162,36 @@ func outside() -> Vector2i:
 	return door() * 2 - inside()
 
 
+func storey() -> float:
+	return SetLibrary.info(id).get("storey", 2.14)
+
+
+## What walkers need, floor by floor, in world cells: {solid: [cell], furniture: [{tag, cell, size, way}], stairs: [{cells, foot, landing}]}.
+func floors() -> Array:
+	const WAYS := {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}
+	var out: Array = []
+	var rows: Array = value("solid")
+	for i in (SetLibrary.info(id)[plan].floors as Array).size():
+		var f: Dictionary = SetLibrary.info(id)[plan].floors[i]
+		var one := {"solid": [], "furniture": [], "stairs": []}
+		for z in rows.size():
+			for x in String(rows[z]).length():
+				var rim: bool = z == 0 or x == 0 or z == rows.size() - 1 or x == String(rows[z]).length() - 1
+				if String(rows[z])[x] == "#" and (i == 0 or rim):
+					one.solid.append(to_world(Vector2i(x, z)))
+		for t: Dictionary in f.furniture:
+			var way: Vector2i = WAYS[t.get("facing", "S")]
+			var big := Vector2i(t.size[0], t.size[1])
+			one.furniture.append({"tag": t.tag, "cell": to_world(Vector2i(t.cell[0], t.cell[1])), "size": Vector2i(big.y, big.x) if swap else big,
+				"way": Vector2i(way.y, way.x) if swap else way})
+		if f.get("stairs") is Dictionary:
+			var t: Dictionary = f.stairs
+			one.stairs.append({"cells": (t.cells as Array).map(func(c: Array) -> Vector2i: return to_world(Vector2i(c[0], c[1]))),
+				"foot": to_world(Vector2i(t.foot[0], t.foot[1])), "landing": to_world(Vector2i(t.landing[0], t.landing[1]))})
+		out.append(one)
+	return out
+
+
 func probes() -> SetProbes:
 	var all: Dictionary = SetLibrary.light(id, plan).probes
 	return all.get("up_in" if state == "up_in" else "in", all.get("in"))
@@ -131,6 +217,18 @@ func open(to: String) -> void:
 	state = to
 	for n: String in _parts:
 		_wait[n] = ROW_AFTER * int(n.substr(5, 1)) if n.begins_with("roof_") else 0.0
+
+
+## Turns the leaf of the street door on its hinge: 0 = shut, 1 = wide open.
+func swing(share: float) -> void:
+	for n: String in ["front_door", "in_street_door"]:
+		if not _parts.has(n):
+			continue
+		var mi: MeshInstance3D = _parts[n]
+		var box := mi.mesh.get_aabb()
+		var hinge := Vector3(box.position.x, 0.0, box.get_center().z)
+		var way := -1.0 if n == "in_street_door" else 1.0  # always into the room
+		mi.transform = Transform3D(Basis.IDENTITY, hinge) * Transform3D(Basis(Vector3.UP, deg_to_rad(95.0) * share * way), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -hinge)
 
 
 ## Still dissolving?
@@ -172,6 +270,7 @@ func step(delta: float) -> void:
 			mi.set_instance_shader_parameter("fire_a", fire.A)
 			mi.set_instance_shader_parameter("fire_b", fire.B)
 			mi.set_instance_shader_parameter("fire_c", fire.C)
+	_light_goods()
 	if _grid != null:
 		for s: Array in _spills:
 			_grid.tint(s[0], (s[1] as Color) * (lamps * (1.0 + wobble("B") * 0.05)))
@@ -189,16 +288,16 @@ func wobble(group: String) -> float:
 	return (sin(t * TAU * 1.7) + sin(t * TAU * 4.3 + 1.3) * 0.7 + sin(t * TAU * 9.1 + 4.1) * 0.4) / 2.1
 
 
-## Flames, smoke and dust stand upright for the camera, so they hang beside the set and not in it, where it may be swapped.
+## Flames, smoke and dust stand upright for the camera, so what holds them undoes the swap.
 func _make_fx() -> void:
 	var holder := Node3D.new()
 	holder.name = "Fx"
-	holder.top_level = true
+	holder.basis = basis.inverse()  # (undoes the swap, and still moves with the set)
 	add_child(holder)
 	var storey: float = SetLibrary.info(id).storey if SetLibrary.info(id).has("storey") else 99.0
 	for f: Dictionary in value("fx"):
 		var p := Vector3(f.at[0], f.at[1], f.at[2])
-		var node := Fx3D.make(f.kind, spot(p), float(f.get("size", 1.0)))
+		var node := Fx3D.make(f.kind, basis * p, float(f.get("size", 1.0)))
 		holder.add_child(node)
 		var group := {"flame": "A", "embers": "A", "sparks": "A", "candle": "B", "moths": "B"}
 		_fx.append([node, group.get(f.kind, ""), "closed" if f.kind == "chimney_smoke" else ("up_in" if p.y > storey else "in")])

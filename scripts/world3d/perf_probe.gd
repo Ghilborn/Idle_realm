@@ -1,0 +1,91 @@
+class_name PerfProbe
+extends CanvasLayer
+## Measures the 3D world while it runs: a line a second in user://perf3d.csv and on the screen (docs/plans/world_rebuild/GUIDE.md 8.4).
+## Times are honest only on a real graphics chip; draw calls, triangles and memory are the same everywhere.
+
+const FILE := "user://perf3d.csv"
+const HEAD := "time,place,step,fps,frame95_ms,longest_ms,script_ms,graphics_ms,calls,triangles,texture_mb"
+
+var place := ""
+var rows: Array[Dictionary] = []  # since the last take()
+
+var _label := Label.new()
+var _frames := PackedFloat32Array()
+var _script := 0.0
+var _graphics := 0.0
+var _since := 0.0
+
+
+func _ready() -> void:
+	layer = 90
+	_label.position = Vector2(14, 90)
+	_label.add_theme_font_size_override("font_size", 20)
+	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override("outline_size", 6)
+	add_child(_label)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	if f != null:
+		f.store_line(HEAD)
+
+
+func _exit_tree() -> void:
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
+
+
+func _process(delta: float) -> void:
+	_frames.append(delta * 1000.0)
+	_script += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	_graphics += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+	_since += delta
+	if _since >= 1.0:
+		_line()
+
+
+func _line() -> void:
+	var sorted := _frames.duplicate()
+	sorted.sort()
+	var n := sorted.size()
+	var row := {
+		"place": place, "step": Quality3D.step, "fps": n / _since, "frame95_ms": sorted[mini(n - 1, int(n * 0.95))], "longest_ms": sorted[n - 1],
+		"script_ms": _script / n, "graphics_ms": _graphics / n,
+		"calls": int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
+		"triangles": int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)),
+		"texture_mb": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0}
+	rows.append(row)
+	_frames.clear()
+	_script = 0.0
+	_graphics = 0.0
+	_since = 0.0
+	_label.text = "%s  step %d\n%d fps   95%% %.1f ms   longest %.1f ms\nscript %.1f ms   graphics %.1f ms\n%d calls   %d k triangles   %d MB textures" % [
+		place, row.step, roundi(row.fps), row.frame95_ms, row.longest_ms, row.script_ms, row.graphics_ms, row.calls, row.triangles / 1000, row.texture_mb]
+	var f := FileAccess.open(FILE, FileAccess.READ_WRITE)
+	if f != null:
+		f.seek_end()
+		f.store_line("%.0f,%s,%d,%.1f,%.2f,%.2f,%.2f,%.2f,%d,%d,%.1f" % [Time.get_unix_time_from_system(), place, row.step, row.fps, row.frame95_ms,
+			row.longest_ms, row.script_ms, row.graphics_ms, row.calls, row.triangles, row.texture_mb])
+
+
+## Means and worst cases of everything since the last call, and starts afresh.
+func take() -> Dictionary:
+	var out := {"seconds": rows.size()}
+	if rows.is_empty():
+		return out
+	for k: String in ["fps", "script_ms", "graphics_ms", "calls", "triangles"]:
+		var sum := 0.0
+		for r in rows:
+			sum += float(r[k])
+		out[k] = sum / rows.size()
+	for k: String in ["frame95_ms", "longest_ms", "calls", "triangles", "texture_mb"]:
+		var top := 0.0
+		for r in rows:
+			top = maxf(top, float(r[k]))
+		out["most_" + k] = top
+	rows.clear()
+	return out
+
+
+static func summary(step_name: String, t: Dictionary) -> String:
+	return "PERF %-8s %5.1f fps  95%% %6.1f ms  longest %6.1f ms  script %5.2f ms  graphics %6.2f ms  calls %3d (most %3d)  triangles %6d (most %6d)  textures %3d MB" % [
+		step_name, t.get("fps", 0.0), t.get("most_frame95_ms", 0.0), t.get("most_longest_ms", 0.0), t.get("script_ms", 0.0), t.get("graphics_ms", 0.0),
+		int(t.get("calls", 0)), int(t.get("most_calls", 0)), int(t.get("triangles", 0)), int(t.get("most_triangles", 0)), int(t.get("most_texture_mb", 0))]

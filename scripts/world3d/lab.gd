@@ -2,7 +2,10 @@ class_name World3DLab
 extends Node3D
 ## The lab: one scene to look at everything the world rebuild makes, on the PC and on the phone (docs/plans/world_rebuild).
 ##   godot --path . res://scenes/world3d_lab.tscn -- [--set=tavern_hearth] [--side=S] [--hour=22] [--open=1] [--voxel=0.0625]
-##       [--live=1] [--zoom=1.0] [--at=x,z] [--who=x,z] [--clip=stance] [--shot=<file> --seconds=2]
+##       [--who=x,z] = three looks side by side instead of the hero, the guests and the barmaid; [--people=0] nobody
+##       [--show=<file prefix>] the 25-second show with pictures at seconds 3, 8, 14 and 23; [--quality=5]
+##       [--perf=60 --step=5] measures a fixed walk for that many seconds on one quality step, or on all six
+##       [--live=1] [--zoom=1.0] [--at=x,z] [--who=x,z] [--clip=stance] [--dress=rich] [--seed=7] [--shot=<file> --seconds=2]
 
 const SETS := ["tavern_hearth", "toy"]
 const SIDES := ["S", "E", "N", "W"]
@@ -20,11 +23,13 @@ var target := Node2D.new()  # what the camera follows, in 2D view pixels
 var cam := Camera2D.new()
 var panel: VBoxContainer
 var people: Array[Actor3D] = []
+var walk: LabWalk
+var follow := false  # the camera goes with the hero
 var voxel := 0
 
 var _ground: MeshInstance3D
 var _dust: Node3D
-var _torch := -1
+var _dragged := 0.0
 var _label: Label
 var _args := {}
 
@@ -64,7 +69,16 @@ func _ready() -> void:
 		building.open("up_in" if _args.open == "up" else "in")
 		building.step(3.0)
 	look_at_set()
-	_stand_people()
+	if _args.has("quality"):
+		Quality3D.apply(int(_args.quality), get_viewport(), clock, grid)
+	if _args.has("who"):
+		_stand_people()
+	elif _args.has("perf"):
+		_measure()
+	elif _args.has("show"):
+		_film()
+	else:
+		follow = not _args.has("shot")
 	if _args.has("shot"):
 		panel.visible = false
 		_shoot()
@@ -76,9 +90,13 @@ func build() -> void:
 		_ground.queue_free()
 	Iso3D.origin = HOME
 	building = SetNode.new()
-	building.setup(set_id, side, HOME, 7)
+	building.clock = clock
+	building.setup(set_id, side, HOME, int(_args.get("seed", "7")))
+	if _args.has("dress"):
+		building.dress(_args.dress)
 	add_child(building)
 	building.join(grid)
+	_people()
 	var s := building.size
 	var street := building.outside() - HOME
 	var road := func(x: float, z: float) -> float:
@@ -123,6 +141,83 @@ func _stand_people() -> void:
 		people.append(a)
 
 
+## The hero, guests and barmaid of the house that stands now.
+func _people() -> void:
+	if walk != null:
+		walk.queue_free()
+		walk = null
+	if _args.has("who") or _args.get("people", "1") == "0":
+		return
+	walk = LabWalk.new()
+	add_child(walk)
+	walk.setup(building, clock)
+	if _args.has("shot") and _args.get("open", "0") != "0":
+		walk.place_hero(building.inside())
+
+
+func hero_px() -> Vector2:
+	var a: Actor3D = walk.hero.body
+	return to_px(a.cell_pos - Vector2(HOME) + Vector2(0.5, 0.5)) - Vector2(0.0, a.height * Iso3D.PX_UP)
+
+
+## The show as pictures: time runs in fixed steps, however slow the machine is.
+func _film() -> void:
+	panel.visible = false
+	set_process(false)
+	building.by_itself = false
+	follow = true
+	cam.position_smoothing_enabled = false
+	walk.start_show()
+	var t := 0.0
+	var left: Array = [3.0, 8.0, 14.0, 23.0]
+	while walk.showing >= 0.0:
+		const STEP := 0.1
+		t += STEP
+		_process(STEP)
+		building.step(STEP)
+		if not left.is_empty() and t >= left[0] - 0.001:
+			await get_tree().process_frame
+			_process(0.0)
+			await RenderingServer.frame_post_draw
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s_%02d.png" % [_args.show, int(left.pop_front())])
+	print("SHOW OK, hero at ", walk.hero.body.cell_pos, " ", walk.hero.body.body._current_kind)
+	get_tree().quit()
+
+
+## Twice from the street through the door to the bar and back, at 12 and at 22 o'clock, on each quality step.
+func _measure() -> void:
+	panel.visible = false
+	follow = true
+	var probe := PerfProbe.new()
+	add_child(probe)
+	var seconds := float(_args.perf)
+	var street := building.outside() + (building.outside() - building.door()) * 6
+	var steps: Array = range(Quality3D.steps().size()) if not _args.has("step") else [int(_args.step)]
+	for s: int in steps:
+		var about := Quality3D.apply(s, get_viewport(), clock, grid)
+		var way := walk.way_to(street, building.inside())
+		var bar := walk.way_to(building.inside(), walk.beside_tag("bar_counter"))
+		way.append_array(bar)
+		probe.place = "%s %s" % [set_id, side]
+		for h: float in [12.0, 22.0]:
+			hour = h
+			walk.place_hero(street)
+			for i in 20:
+				await get_tree().process_frame  # (loading and the first drawing do not count)
+			probe.rows.clear()
+			var t := 0.0
+			var each := seconds / 2.0
+			var from := Time.get_ticks_usec()
+			while t < each:
+				t = (Time.get_ticks_usec() - from) / 1000000.0
+				walk.walk_along(way, pingpong(t / each * 2.0, 1.0))
+				await get_tree().process_frame
+			print(PerfProbe.summary("%s %dh" % [about.name, int(h)], probe.take()))
+	get_tree().quit()
+
+
 func house_at(c: Vector2) -> SetNode:
 	return building if Rect2(Vector2(building.cell), Vector2(building.size)).has_point(c + Vector2(0.5, 0.5)) else null
 
@@ -130,6 +225,13 @@ func house_at(c: Vector2) -> SetNode:
 func _process(delta: float) -> void:
 	clock.apply(clock.at(hour))
 	building.lamps = clock.now.lamps
+	if walk != null:
+		var h := walk.show_hour()
+		if h >= 0.0:
+			hour = fposmod(h, 24.0)
+		walk.step(delta)
+		if follow:
+			target.position = hero_px()
 	for a in people:
 		a.house = house_at(a.cell_pos)
 		a.height = 0.0 if a.house != null else -0.1  # (the ground of GroundPatch)
@@ -144,7 +246,14 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenDrag or (event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+		follow = false
 		target.position -= event.relative / cam.zoom
+		_dragged += event.relative.length()
+	elif (event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed():
+		_dragged = 0.0
+	elif walk != null and _dragged < 12.0 and (event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)):
+		follow = true
+		walk.tap(get_viewport().get_canvas_transform().affine_inverse() * event.position)
 
 
 func _shoot() -> void:
@@ -188,13 +297,31 @@ func _buttons(over: CanvasLayer) -> void:
 	button(row, "Upstairs", func() -> void: building.open("up_in" if building.state != "up_in" else "in"))
 	button(row, "Side", func() -> void: _change(set_id, SIDES[(SIDES.find(side) + 1) % 4]))
 	button(row, "Next set", func() -> void: _change(SETS[(SETS.find(set_id) + 1) % SETS.size()], side))
+	button(row, "Dressing", func() -> void:
+		var all: Array = SetLibrary.info(set_id).get("dress", [])
+		if not all.is_empty():
+			building.dress(all[(all.find(building.dressing) + 1) % all.size()]))
 	button(row, "Voxel", func() -> void:
 		voxel = (voxel + 1) % VOXELS.size()
 		RenderingServer.global_shader_parameter_set("w3_voxel", VOXELS[voxel]))
 	for clip: String in ["stance", "walk", "sit"]:
 		button(row, clip.capitalize(), func() -> void:
 			for a in people:
-				a.play(clip))
+				a.play(clip)
+			if walk != null:
+				walk.hero.body.play(clip))
+	button(row, "Show", func() -> void:
+		follow = true
+		walk.start_show())
+	button(row, "Quality", func() -> void: Quality3D.apply((Quality3D.step + 1) % Quality3D.steps().size(), get_viewport(), clock, grid))
+	button(row, "Numbers", func() -> void:
+		var old := get_node_or_null("Probe")
+		if old != null:
+			old.queue_free()
+		else:
+			var probe := PerfProbe.new()
+			probe.name = "Probe"
+			add_child(probe))
 	button(row, "Live sun", func() -> void: clock.live_sun = not clock.live_sun)
 
 

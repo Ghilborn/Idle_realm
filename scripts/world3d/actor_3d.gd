@@ -26,6 +26,8 @@ var _read_house: SetNode
 var _shadow: MeshInstance3D
 var _lit: Array[GeometryInstance3D] = []
 
+var _crowd := false
+
 static var _table := {}
 
 
@@ -34,6 +36,7 @@ func _init(what := "hero") -> void:
 	if _table.is_empty():
 		_table = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	var about: Dictionary = _table.get(kind, _table.hero)
+	_crowd = about.get("crowd", false)
 	body = ActorRig.new()
 	body.lit_shader = preload("res://shaders/world3d/actor_lit.gdshader")
 	var holder := Node3D.new()
@@ -60,6 +63,8 @@ func dress(female: bool, equipment: Dictionary, hair := "", skin := "e5c4a1", ha
 	for n in ActorRig._walk_tree(body):
 		if n is MeshInstance3D and not n.is_queued_for_deletion():
 			_lit.append(n)
+			if _crowd:  # many of them: the soft spot under their feet has to do
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not _cube.is_empty():
 		_put()
 

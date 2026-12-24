@@ -5,13 +5,14 @@ extends RefCounted
 const PATH := "user://settings.cfg"
 const DEFAULTS := {"see_through": true, "dev_mode": false, "graphics_quality": 2}
 
-## 5-tier 3D character graphics quality presets (Hero, NPCs, Enemies/Bosses).
+## 6-tier 3D character graphics quality presets (Hero, NPCs, Enemies/Bosses).
 const QUALITY_TIERS: Array[Dictionary] = [
 	{"name": "Low", "res": 128, "msaa": 0, "normal_maps": false, "lod_bias": 4.0, "fps": 24},
 	{"name": "Med-Low", "res": 160, "msaa": 0, "normal_maps": true, "lod_bias": 2.5, "fps": 30},
 	{"name": "Med", "res": 190, "msaa": 1, "normal_maps": true, "lod_bias": 1.5, "fps": 30},
 	{"name": "Med-High", "res": 256, "msaa": 2, "normal_maps": true, "lod_bias": 1.0, "fps": 60},
 	{"name": "High", "res": 384, "msaa": 2, "normal_maps": true, "lod_bias": 0.5, "fps": 60},
+	{"name": "Ultra", "res": 384, "msaa": 2, "normal_maps": true, "lod_bias": 0.3, "fps": 60},
 ]
 
 

@@ -90,7 +90,7 @@ void fragment() {
 	}
 
 	// Skin and hair were set for the hero's own studio lamps (exposure 0.20 and 0.45); in the room's light they are what they are.
-	col *= pow(exposure, studio);
+	col = pow(col, vec3(1.2)) * pow(exposure, studio);  // (deeper too: the studio's film did that)
 	vec3 n = NORMAL;
 	if (use_normal_map) {
 		vec3 t = texture(normal_tex, UV).rgb * 2.0 - 1.0;
@@ -114,7 +114,7 @@ void fragment() {
 	if (dot(cube_4, vec3(1.0)) > dot(most, vec3(1.0))) { most = cube_4; side = wn.z; }
 	if (dot(cube_5, vec3(1.0)) > dot(most, vec3(1.0))) { most = cube_5; side = -wn.z; }
 	float rim = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 4.0) * rim_light * smoothstep(-0.1, 0.6, side);
-	EMISSION = col * (1.0 - metal * 0.75) * lit + f0 * back * (1.15 - rough) * 1.6 + (0.15 + 0.85 * col) * most * rim * shade;
+	EMISSION = col * (1.0 - metal * 0.75) * lit + f0 * back * (1.15 - rough) * mix(0.5, 1.6, metal) + (0.05 + 0.95 * col) * most * rim * shade;
 	ALBEDO = col;
 	SPECULAR = specular_amount;
 	ROUGHNESS = rough;

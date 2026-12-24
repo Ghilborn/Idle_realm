@@ -75,8 +75,8 @@ static func make_sun() -> DirectionalLight3D:
 	s.directional_shadow_max_distance = Iso3D.FAR + Iso3D.DEEP
 	s.directional_shadow_fade_start = 1.0
 	s.directional_shadow_pancake_size = 0.0
-	s.shadow_bias = 0.07
-	s.shadow_normal_bias = 1.0
+	s.shadow_bias = 0.10
+	s.shadow_normal_bias = 2.0
 	s.shadow_blur = 1.2
 	return s
 

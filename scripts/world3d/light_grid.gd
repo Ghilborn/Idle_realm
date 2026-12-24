@@ -31,6 +31,27 @@ func _init(size := 128) -> void:
 
 
 func _ready() -> void:
+	_make_views()
+
+
+## Another number of texels along one side (the quality step).
+func resize(size: int) -> void:
+	if size == texels:
+		return
+	texels = size
+	if _views.is_empty():
+		return
+	for v in _views:
+		v.queue_free()
+	_views.clear()
+	_mats.clear()
+	_turn = 0
+	_wall_corner = Vector2.INF
+	_drawn_corner = Vector2.INF
+	_make_views()
+
+
+func _make_views() -> void:
 	for i in 2:
 		var v := SubViewport.new()
 		v.size = Vector2i(texels, texels)

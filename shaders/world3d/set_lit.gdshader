@@ -20,6 +20,7 @@ uniform sampler2D light_b : filter_linear, repeat_disable;  // sqrt of sky, sun 
 uniform vec3 range_a = vec3(1.0);
 uniform vec3 range_b = vec3(1.0);
 uniform bool stored = true;
+uniform bool probed = false;  // with stored = false: a loose thing in a room (Pieces3D), its light comes in INSTANCE_CUSTOM
 uniform bool use_skin = false;
 uniform int skin[64];  // layer -> the layer drawn instead: one building in plaster, stone or logs (all 64 must be set)
 uniform float glow = 5.0;
@@ -31,9 +32,11 @@ instance uniform vec3 fire_c = vec3(0.0);  // anything else (forge, magic)
 instance uniform float dissolve = 0.0;     // 1 = gone (roof rows, front walls)
 
 varying vec3 world_pos;
+varying flat vec4 air;  // probed: the mean light, and packed in a: which level way it comes from, how one-sided it is
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	air = INSTANCE_CUSTOM;
 }
 
 void fragment() {
@@ -87,7 +90,10 @@ void fragment() {
 	b *= b * range_b;
 	vec3 lit = a.r * fire_a + a.g * fire_b + a.b * fire_c;
 	lit += b.r * w3_sky + (b.g + b.b * (1.0 - w3_live_sun)) * w3_sun;
-	if (!stored) {  // open sky from above, a little light back from the ground, the sun by its angle
+	if (!stored && probed) {
+		float turn = fract(air.a) * 33.0 / 32.0 * TAU;
+		lit = air.rgb * max(0.0, 0.85 + 0.3 * wn.y + floor(air.a) / 63.0 * 1.4 * dot(wn.xz, vec2(cos(turn), sin(turn))));
+	} else if (!stored) {  // open sky from above, a little light back from the ground, the sun by its angle
 		lit = w3_sky * (0.62 + 0.38 * wn.y) + w3_sun * (0.16 + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0));
 	}
 	lit *= mix(1.0, nr.a, detail);

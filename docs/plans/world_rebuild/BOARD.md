@@ -2,36 +2,37 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**1 of 128 done**, 0 claimed, 0 waiting for the owner, 0 blocked. About 126 hours of work left.
+**20 of 129 done**, 0 claimed, 0 waiting for the owner, 0 blocked. About 111 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
 
-## Stage 1 (1 of 22 done)
+## Stage 1 (20 of 23 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
 | [x] | S1-01 | Branch, folders and shader globals | S | - | cloud-a | done, commit 5b2cd21: Linux cloud machine, Godot 4.7.2, stand-in for check.ps1: import clean; 376 tests, 374 p |
-| [ ] | S1-02 | The texture library **ready** | L | S1-01 | - |  |
-| [ ] | S1-03 | The set kit **ready** | L | S1-01 | - |  |
-| [ ] | S1-04 | The bake tools and one command to build a set **ready** | M | S1-01 | - |  |
-| [ ] | S1-19 | The owner's models, made light **ready** | L | S1-01 | - |  |
-| [ ] | S1-05 | The tavern (owner approves) | XL | S1-02, S1-03, S1-04, S1-19 | - |  |
-| [ ] | S1-06 | The set gate and the critic | M | S1-04 | - |  |
-| [ ] | S1-07 | The tavern baked | M | S1-05, S1-06 | - |  |
-| [ ] | S1-08 | Sets in Godot | L | S1-01, S1-04 | - |  |
-| [ ] | S1-09 | The lab scene | M | S1-08 | - |  |
-| [ ] | S1-10 | The hours of the day | M | S1-09 | - |  |
-| [ ] | S1-11 | The light grid | M | S1-09 | - |  |
-| [ ] | S1-12 | The hero inside the light | L | S1-08, S1-10 | - |  |
-| [ ] | S1-13 | Fire, smoke and dust | M | S1-09 | - |  |
-| [ ] | S1-14 | Dressing the tavern | M | S1-08, S1-07 | - |  |
-| [ ] | S1-15 | Quality steps and measuring | M | S1-10, S1-11 | - |  |
-| [ ] | S1-16 | Walking in | M | S1-12, S1-13, S1-14 | - |  |
-| [ ] | S1-20 | Kit pieces for one tavern | L | S1-02, S1-03, S1-04, S1-19 | - |  |
-| [ ] | S1-21 | The kit tavern stands | XL | S1-20, S1-08, S1-09, S1-10, S1-11, S1-13, S1-14 | - |  |
-| [ ] | S1-22 | Side by side | M | S1-16, S1-21 | - |  |
-| [ ] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | - |  |
+| [x] | S1-02 | The texture library | L | S1-01 | cloud-a | done, commit 57b7519: SEAMS OK 64; BRIGHTNESS OK; Godot loads 64 layers of 512; fresh reviewer (Opus) names 16 |
+| [x] | S1-03 | The set kit | L | S1-01 | cloud-a | done, commit 57b7519: both plans of tavern_hearth are built only with setkit; sunk() and walk() print no NOTE; |
+| [x] | S1-04 | The bake tools and one command to build a set | M | S1-01 | cloud-a | done, commit 57b7519: BAKE OK toy 49%, tavern front 35%, back 35%; front 1380 s, back 1393 s at 1536 px, 64 sa |
+| [x] | S1-19 | The owner's models, made light | L | S1-01 | cloud-a | done, commit 57b7519: MODEL OK 31 of 31 models_in; ARRAY OK; SHEET OK; Godot loads 64 layers; reviewer: none l |
+| [ ] | S1-23 | The other 60 models, made light **ready** | M | S1-19 | - |  |
+| [x] | S1-05 | The tavern (owner approves) | XL | S1-02, S1-03, S1-04, S1-19 | cloud-a | approved by the owner: "After making those listed fixes then, phase 2 is approved." |
+| [x] | S1-06 | The set gate and the critic | M | S1-04 | cloud-a | done, commit 57b7519: GATE PASS toy and tavern_hearth; three broken copies fail with the right line; critic: F |
+| [x] | S1-07 | The tavern baked | M | S1-05, S1-06 | cloud-a | done, commit 57b7519: GATE PASS tavern_hearth, 30 lines, both plans, light 1536, map 35% used; 6.9 MB a plan a |
+| [x] | S1-08 | Sets in Godot | L | S1-01, S1-04 | cloud-a | done, commit 57b7519: check.py --only world3d passes; the toy and the tavern open and close, S and E |
+| [x] | S1-09 | The lab scene | M | S1-08 | cloud-a | done, commit 57b7519: check.py --only world3d passes; lab shows toy, both taverns, hours, dressings, people |
+| [x] | S1-10 | The hours of the day | M | S1-09 | cloud-a | done, commit 57b7519: sky clock tests pass; pictures at 0, 6, 12, 18, 22 h |
+| [x] | S1-11 | The light grid | M | S1-09 | cloud-a | done, commit 57b7519: light grid tests pass; lamps of the room reach street and people |
+| [x] | S1-12 | The hero inside the light | L | S1-08, S1-10 | cloud-a | done, commit 57b7519: six hero looks before and after: 0.0% of pixels differ; 18 hero tests pass; reviewer: co |
+| [x] | S1-13 | Fire, smoke and dust | M | S1-09 | cloud-a | done, commit 57b7519: flame, embers, smoke, dust, candles in the lab; go out by day and when closed |
+| [x] | S1-14 | Dressing the tavern | M | S1-08, S1-07 | cloud-a | done, commit 57b7519: 30 goods, 42-50 calls for the room without people; reviewer named poor, common, rich cor |
+| [x] | S1-15 | Quality steps and measuring | M | S1-10, S1-11 | cloud-a | done, commit 57b7519: draw calls Low 152, Med-Low 145, Med 187; six steps switch live; speeds need the phone ( |
+| [x] | S1-16 | Walking in | M | S1-12, S1-13, S1-14 | cloud-a | done, commit 57b7519: show runs 25 s; hero, barmaid, guests walk and sit; about 198 calls |
+| [x] | S1-20 | Kit pieces for one tavern | L | S1-02, S1-03, S1-04, S1-19 | cloud-a | done, commit 57b7519: 63 pieces, 35 ids of the generator, all with a model; floor bake fault fixed |
+| [x] | S1-21 | The kit tavern stands | XL | S1-20, S1-08, S1-09, S1-10, S1-11, S1-13, S1-14 | cloud-a | done, commit 57b7519: test_w3_kit passes; --swaps OK, no leak in 22 changes; same room as tavern_hearth |
+| [x] | S1-22 | Side by side | M | S1-16, S1-21 | cloud-a | done, commit 57b7519: compare.md; blind 36 of 36 for the finished tavern; critic night: A pass, B repeat 0.20 |
+| [ ] | S1-17 | On the owner's phone **ready** | M | S1-15, S1-16, S1-22 | - |  |
 | [ ] | S1-18 | The owner decides (owner approves) | S | S1-17 | - |  |
 
 ## Stage 2 (0 of 23 done)
@@ -45,10 +46,10 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14 | - |  |
 | [ ] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | - |  |
 | [ ] | S2-07 | The catalogue of sets | L | S1-18, S1-07, S1-08 | - |  |
-| [ ] | S2-08 | The smithy | L | S1-18, S1-07, S1-19 | - |  |
+| [ ] | S2-08 | The smithy | L | S1-18, S1-07, S1-23 | - |  |
 | [ ] | S2-09 | The general store | L | S1-18, S1-07 | - |  |
 | [ ] | S2-10 | Two homes | L | S1-18, S1-07 | - |  |
-| [ ] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-19 | - |  |
+| [ ] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | - |  |
 | [ ] | S2-12 | Everybody has a body | M | S2-02, S1-12 | - |  |
 | [ ] | S2-13 | Townsfolk in 3D | L | S2-12 | - |  |
 | [ ] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | - |  |
@@ -78,22 +79,22 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | - |  |
 | [ ] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | - |  |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
-| [ ] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-19 | - |  |
-| [ ] | S3-14 | Three more taverns | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-15 | Two inns | L | S2-23, S1-19 | - |  |
-| [ ] | S3-16 | Six homes | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-17 | Shacks and villas | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-18 | Manors and the castle | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-19 | Second smithy and second store | L | S2-23, S1-19 | - |  |
-| [ ] | S3-20 | Alchemist and tailor | L | S2-23, S1-19 | - |  |
-| [ ] | S3-21 | Bank, barracks, jail | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-22 | Bowyer and carpenter | L | S2-23, S1-19 | - |  |
-| [ ] | S3-23 | Provisioner, fishmonger, shipwright | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-26 | Stables, warehouses, trader's yard | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-28 | The three guilds | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-29 | Temple, chapel, fighting pit | XL | S2-23, S1-19 | - |  |
-| [ ] | S3-30 | Farmhouses, barns, shed | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | - |  |
+| [ ] | S3-14 | Three more taverns | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-15 | Two inns | L | S2-23, S1-23 | - |  |
+| [ ] | S3-16 | Six homes | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-17 | Shacks and villas | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-18 | Manors and the castle | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-19 | Second smithy and second store | L | S2-23, S1-23 | - |  |
+| [ ] | S3-20 | Alchemist and tailor | L | S2-23, S1-23 | - |  |
+| [ ] | S3-21 | Bank, barracks, jail | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-22 | Bowyer and carpenter | L | S2-23, S1-23 | - |  |
+| [ ] | S3-23 | Provisioner, fishmonger, shipwright | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-26 | Stables, warehouses, trader's yard | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-28 | The three guilds | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-29 | Temple, chapel, fighting pit | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-30 | Farmhouses, barns, shed | XL | S2-23, S1-23 | - |  |
 | [ ] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | - |  |
 | [ ] | S3-32 | Stand-ins for what is not made yet | L | S2-04, S2-12, S3-08 | - |  |
 | [ ] | S3-33 | A full town at full speed | L | S3-10, S3-11, S3-12, S3-13, S3-32 | - |  |
@@ -140,15 +141,15 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | - |  |
 | [ ] | S5-09 | Sailing and fishing | M | S5-08 | - |  |
 | [ ] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | - |  |
-| [ ] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-19 | - |  |
+| [ ] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-23 | - |  |
 | [ ] | S5-12 | Crypts and tombs | L | S5-10 | - |  |
 | [ ] | S5-13 | Bog cave and swamp grotto | L | S5-10, S5-02 | - |  |
 | [ ] | S5-14 | The corrupted oasis below | L | S5-10, S5-05 | - |  |
-| [ ] | S5-15 | Graveyards | L | S4-14, S1-19 | - |  |
+| [ ] | S5-15 | Graveyards | L | S4-14, S1-23 | - |  |
 | [ ] | S5-16 | Forts, camps and small places | L | S5-15, S3-09 | - |  |
 | [ ] | S5-17 | The hero's fields | M | S4-04, S4-14 | - |  |
 | [ ] | S5-18 | The hero's land | M | S5-17 | - |  |
-| [ ] | S5-19 | Furniture you can buy | L | S1-19, S4-14 | - |  |
+| [ ] | S5-19 | Furniture you can buy | L | S1-23, S4-14 | - |  |
 | [ ] | S5-20 | The first three homes | XL | S5-19, S5-18 | - |  |
 | [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
 | [ ] | S5-22 | Blows and spells | L | S4-14, S4-12 | - |  |

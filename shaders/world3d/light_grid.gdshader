@@ -36,7 +36,7 @@ void fragment() {
 		}
 	}
 	vec3 near = vec3(0.0);
-	for (int i = 0; i < 8; i++) {  // what the floor round about already has, passed on once more each frame
+	for (int i = 0; i < 8 && bounce > 0.0; i++) {  // what the floor round about already has, passed on once more each frame
 		float t = float(i) * 0.7854;
 		vec2 p = UV + vec2(cos(t), sin(t)) * (i % 2 == 0 ? 0.022 : 0.055);
 		near += texture(before, p + moved).rgb * (1.0 - wall(p));

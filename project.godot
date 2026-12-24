@@ -10,6 +10,7 @@ config/version="0.54.0"
 config/name="Idle Realm"
 config/description="A top-down idle sandbox RPG."
 run/main_scene="res://scenes/splash.tscn"
+run/main_scene.w3lab="res://scenes/world3d_lab.tscn"
 config/icon="res://icon.svg"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/show_image=false

@@ -60,7 +60,7 @@ func swapped_probes() -> void:
 
 
 func opens() -> void:
-	var want := {"base": [0, 0, 0], "stub": [0, 0, 0], "front_wall": [0, 1, 1], "roof_0": [0, 1, 1], "up_front": [0, 1, 1], "in_furniture_m": [1, 0, 1], "up_in_room": [1, 1, 0]}
+	var want := {"base": [0, 0, 0], "stub": [0, 0, 0], "front_wall": [0, 1, 0], "roof_0": [0, 1, 1], "up_front": [0, 1, 1], "in_furniture_m": [1, 0, 1], "up_in_room": [1, 1, 0]}
 	for n: String in want:
 		for i in 3:
 			var state: String = ["closed", "in", "up_in"][i]

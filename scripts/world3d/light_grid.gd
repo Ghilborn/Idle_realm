@@ -7,7 +7,9 @@ extends Node
 const AREA := 24.0  # units along one side
 const EDGE := 3.0  # units the wall map reaches further on every side
 const MOST := 32
+const BOUNCE := 0.55
 
+var _fresh := 2  # drawings that may not look at the one before
 var rate := 60.0  # drawings a second (the quality step)
 var strength := 1.0
 var texels := 128
@@ -41,14 +43,14 @@ func resize(size: int) -> void:
 	texels = size
 	if _views.is_empty():
 		return
-	for v in _views:
-		v.queue_free()
-	_views.clear()
-	_mats.clear()
-	_turn = 0
+	for i in _views.size():  # the same pictures, larger or smaller: the shaders keep hold of them
+		_views[i].size = Vector2i(texels, texels)
+		(_views[i].get_child(0) as ColorRect).size = Vector2(texels, texels)
+		_mats[i].set_shader_parameter("texels", float(texels))
+	_fresh = 2
+	_wait = 0.0
 	_wall_corner = Vector2.INF
 	_drawn_corner = Vector2.INF
-	_make_views()
 
 
 func _make_views() -> void:
@@ -125,6 +127,8 @@ func step(delta: float, middle: Vector2) -> void:
 	var wide := AREA + EDGE * 2.0
 	m.set_shader_parameter("wall_at", Vector4((_corner.x - _wall_corner.x) / wide, (_corner.y - _wall_corner.y) / wide, AREA / wide, AREA / wide))
 	m.set_shader_parameter("moved", Vector2.ZERO if _drawn_corner == Vector2.INF else (_corner - _drawn_corner) / AREA)
+	m.set_shader_parameter("bounce", 0.0 if _fresh > 0 else BOUNCE)  # a new picture holds rubbish until it is drawn once
+	_fresh = maxi(0, _fresh - 1)
 	_send_lamps(m, middle, delta)
 	_views[_turn].render_target_update_mode = SubViewport.UPDATE_ONCE
 	RenderingServer.global_shader_parameter_set("w3_grid", _views[_turn].get_texture())

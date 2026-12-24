@@ -13,5 +13,294 @@
     "done, commit 5b2cd21: Linux cloud machine, Godot 4.7.2, stand-in for check.ps1: import clean; 376 tests, 374 passed, 2 failed (station rules, big taverns: both fail the same way on main 22b4184 without this change); both world3d tests pass; new game and reload boot without an error line. check.ps1 itself not run on the PC."
    ]
   ]
+ },
+ "S1-02": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 21:49",
+  "log": [
+   [
+    "2026-12-24 21:49",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 21:49",
+    "done, commit 57b7519: SEAMS OK 64; BRIGHTNESS OK; Godot loads 64 layers of 512; fresh reviewer (Opus) names 16 of 16 tiles in the first two rows"
+   ]
+  ]
+ },
+ "S1-03": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 21:49",
+  "log": [
+   [
+    "2026-12-24 21:49",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 21:49",
+    "done, commit 57b7519: both plans of tavern_hearth are built only with setkit; sunk() and walk() print no NOTE; GATE PASS toy"
+   ]
+  ]
+ },
+ "S1-04": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 21:49",
+  "log": [
+   [
+    "2026-12-24 21:49",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 21:49",
+    "done, commit 57b7519: BAKE OK toy 49%, tavern front 35%, back 35%; front 1380 s, back 1393 s at 1536 px, 64 samples on 4 cloud cores"
+   ]
+  ]
+ },
+ "S1-05": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 21:49",
+  "log": [
+   [
+    "2026-12-24 21:49",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 21:49",
+    "ready for the owner, commit 57b7519: critic open_night PASS 0.54 4.86 0.69 0.08 0.12; 59,334 triangles, 16,215 from outside, 8 parts; last reviewer: every fix on the owner's list is there, must fix: none"
+   ],
+   [
+    "2026-12-24 21:49",
+    "approved by the owner: \"After making those listed fixes then, phase 2 is approved.\""
+   ]
+  ]
+ },
+ "S1-06": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 21:49",
+  "log": [
+   [
+    "2026-12-24 21:49",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 21:49",
+    "done, commit 57b7519: GATE PASS toy and tavern_hearth; three broken copies fail with the right line; critic: Firefly's Rest 0.50 3.11 0.48, Broken Barrel 0.51 3.46 0.71 as in the plan"
+   ]
+  ]
+ },
+ "S1-07": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 21:49",
+  "log": [
+   [
+    "2026-12-24 21:49",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 21:49",
+    "done, commit 57b7519: GATE PASS tavern_hearth, 30 lines, both plans, light 1536, map 35% used; 6.9 MB a plan as for a phone"
+   ]
+  ]
+ },
+ "S1-08": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 21:49",
+  "log": [
+   [
+    "2026-12-24 21:49",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 21:49",
+    "done, commit 57b7519: check.py --only world3d passes; the toy and the tavern open and close, S and E"
+   ]
+  ]
+ },
+ "S1-09": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: check.py --only world3d passes; lab shows toy, both taverns, hours, dressings, people"
+   ]
+  ]
+ },
+ "S1-10": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: sky clock tests pass; pictures at 0, 6, 12, 18, 22 h"
+   ]
+  ]
+ },
+ "S1-11": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: light grid tests pass; lamps of the room reach street and people"
+   ]
+  ]
+ },
+ "S1-12": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: six hero looks before and after: 0.0% of pixels differ; 18 hero tests pass; reviewer: contact shadow weak, metal dull"
+   ]
+  ]
+ },
+ "S1-13": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: flame, embers, smoke, dust, candles in the lab; go out by day and when closed"
+   ]
+  ]
+ },
+ "S1-14": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: 30 goods, 42-50 calls for the room without people; reviewer named poor, common, rich correctly"
+   ]
+  ]
+ },
+ "S1-15": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: draw calls Low 152, Med-Low 145, Med 187; six steps switch live; speeds need the phone (S1-17)"
+   ]
+  ]
+ },
+ "S1-16": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: show runs 25 s; hero, barmaid, guests walk and sit; about 198 calls"
+   ]
+  ]
+ },
+ "S1-19": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 21:49",
+  "log": [
+   [
+    "2026-12-24 21:49",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 21:49",
+    "done, commit 57b7519: MODEL OK 31 of 31 models_in; ARRAY OK; SHEET OK; Godot loads 64 layers; reviewer: none lies down, floats or faces away. The other 60 are S1-23"
+   ]
+  ]
+ },
+ "S1-20": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: 63 pieces, 35 ids of the generator, all with a model; floor bake fault fixed"
+   ]
+  ]
+ },
+ "S1-21": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: test_w3_kit passes; --swaps OK, no leak in 22 changes; same room as tavern_hearth"
+   ]
+  ]
+ },
+ "S1-22": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:23",
+  "log": [
+   [
+    "2026-12-24 23:23",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:23",
+    "done, commit 57b7519: compare.md; blind 36 of 36 for the finished tavern; critic night: A pass, B repeat 0.20"
+   ]
+  ]
  }
 }

@@ -36,6 +36,8 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-23 | The owner makes the remaining hero models, outfits, the horse and the enemies. No task here models them |
 | 2026-12-24 | **Stage 1 is approved.** Owner: "You are the coordinate, phase 1 approved." The branch `world3d` may be pushed to `origin` ("yes push to world3d"); `main` may not |
 | 2026-12-24 | **The tavern's look is approved, and stage 2 with it, once the listed fixes are in.** Owner: "After making those listed fixes then, phase 2 is approved." The fixes: glow, bottles, bare floor, no dog, booths along the walls and tight in the corners, round and small tables in the middle, no casks in walls or loose boxes on the floor, a small store room in every tavern, a bar closed on all sides with a swinging counter-high door. A fresh reviewer found all of them in the pictures. The choice of S1-18 is still open, so the tasks of stage 2 that section 12 changes wait for it |
+| 2026-12-24 | **The tavern's layout** follows the owner's own picture: seats by the fire, two long tables, a big round table, three tables with four chairs round the kitchen, a booth in each corner, the bar, kitchen and store room as they were |
+| 2026-12-24 | **`tavern_hearth` has one floor for now.** Owner: "Just go with the single story for now. It's unlikely that the characters would ever go upstairs anyways." The outside stays, roof windows included. The finished guest rooms in the roof and their stair wait behind `--rooms` in `tools/world3d/sets/tavern_hearth.py`. Before stage 3 the coordinator asks whether the other taverns and inns, planned with upper floors in `SETS.md`, should have one floor too |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.
@@ -209,7 +211,7 @@ The name of each part says when it shows:
 | `base*` | always (foundation, steps, back walls' outer faces) |
 | `stub*` | always (the low wall that stays in front) |
 | ending in `_m`, `_o`, `_b` | same rule as the name before it; the part uses the owner's models from the array `models_in`, `models_out` or `models_big` |
-| `front*` | from outside; dissolves when the hero is inside |
+| `front*` | from outside, and under the rooms when the hero is upstairs; dissolves when the hero is on the ground floor |
 | `roof_0` … `roof_9` | from outside; dissolves row by row, 0.05 s apart, from the front eave to the ridge |
 | `in_*` | when the hero is on the ground floor |
 | `up_front*`, `up_base*` | the upper storey from outside; dissolves with the front |
@@ -383,7 +385,8 @@ Key moments through the day (dawn 5:30, morning 8:00, noon 12:00, afternoon 16:0
 
 | | Small house | Trade | Tavern, hall, castle |
 |---|---|---|---|
-| Triangles, all parts | 14,000 | 30,000 | 60,000 (castle 90,000) |
+| Triangles, all parts but `up_in_*` | 14,000 | 30,000 | 60,000 (castle 90,000) |
+| Triangles of `up_in_*` (never drawn together with the ground floor) | 3,500 | 7,500 | 15,000 (castle 22,500) |
 | Triangles seen from outside | 6,000 | 10,000 | 22,000 |
 | Stored light size | 512 | 768 | 1536 (castle 2048) |
 | Parts (draw calls) from outside | 4 | 5 | 8 |
@@ -394,8 +397,9 @@ Key moments through the day (dawn 5:30, morning 8:00, noon 12:00, afternoon 16:0
 - Furniture stands flush against the north and west walls, never against a front wall. The cells in front of a bench stay open.
 - One of each trade station per building. A forge faces south or east, its back on the wall, its anvil at a front corner. An oven only against a back wall.
 - **Taverns (2026-12-24):** booths and benches stand along the walls and go right up into the corners; round and small tables stand in the middle. For booths the front corners are allowed too. Every tavern has a small store room, and all casks, boxes and sacks are in it. The bar is closed on every side; the keeper goes in by a swinging door as high as the counter. No low wall stands free in the room. No dog.
+- **Rooms in the roof (2026-12-24):** where the outside looks like one storey under a big roof, the guest rooms are small rooms under sloping ceilings, each behind a dormer or gable window; behind a lit window is a lit room. `tavern_hearth.py` shows how: `upstairs()`, built with `--rooms`.
 - A tavern taproom holds at least 3 booths, 2 round tables with 4 chairs each, a bar with 4 stools, a hearth, casks and seats for 8 patrons.
-- Two-storey buildings have the turning L-shaped stair in a back corner, flush on the walls.
+- Two-storey buildings have the turning L-shaped stair in a back corner, flush on the walls. A tavern on one floor needs no guest rooms; `check_set.py` knows that.
 - No potter, no kiln. One big pier per harbour. Settlements are flat.
 - Every blacksmith, also in towns and villages, has a forge, an anvil and a smelter in the building.
 - The tailor has the loom and the spinning wheel.

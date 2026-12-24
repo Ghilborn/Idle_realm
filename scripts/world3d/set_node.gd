@@ -174,16 +174,20 @@ func floors() -> Array:
 	for i in (SetLibrary.info(id)[plan].floors as Array).size():
 		var f: Dictionary = SetLibrary.info(id)[plan].floors[i]
 		var one := {"solid": [], "furniture": [], "stairs": []}
-		for z in rows.size():
-			for x in String(rows[z]).length():
-				var rim: bool = z == 0 or x == 0 or z == rows.size() - 1 or x == String(rows[z]).length() - 1
-				if String(rows[z])[x] == "#" and (i == 0 or rim):
+		var own: Array = f.get("solid", rows)  # an upper floor with walls of its own
+		for z in own.size():
+			for x in String(own[z]).length():
+				var rim: bool = z == 0 or x == 0 or z == own.size() - 1 or x == String(own[z]).length() - 1
+				if String(own[z])[x] == "#" and (i == 0 or rim or f.has("solid")):
 					one.solid.append(to_world(Vector2i(x, z)))
 		for t: Dictionary in f.furniture:
 			var way: Vector2i = WAYS[t.get("facing", "S")]
 			var big := Vector2i(t.size[0], t.size[1])
 			one.furniture.append({"tag": t.tag, "cell": to_world(Vector2i(t.cell[0], t.cell[1])), "size": Vector2i(big.y, big.x) if swap else big,
 				"way": Vector2i(way.y, way.x) if swap else way})
+			if t.has("at"):  # stands off the middle of its cells
+				var real := Vector2(t.at[0], t.at[1]) - Vector2(0.5, 0.5)
+				one.furniture[-1]["at"] = Vector2(cell) + (Vector2(real.y, real.x) if swap else real)
 		if f.get("stairs") is Dictionary:
 			var t: Dictionary = f.stairs
 			one.stairs.append({"cells": (t.cells as Array).map(func(c: Array) -> Vector2i: return to_world(Vector2i(c[0], c[1]))),
@@ -209,7 +213,9 @@ static func goal(part: String, in_state: String) -> float:
 		off = in_state != "up_in"
 	elif part.begins_with("in_"):
 		off = in_state != "in"
-	elif part.begins_with("roof") or part.begins_with("front"):
+	elif part.begins_with("front"):
+		off = in_state == "in"  # upstairs the walls of the ground floor carry the rooms
+	elif part.begins_with("roof"):
 		off = in_state != "closed"
 	elif part.begins_with("up_"):
 		off = in_state != "closed"

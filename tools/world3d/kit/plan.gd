@@ -11,7 +11,7 @@ func _initialize() -> void:
 	cfg["kit4"]["type_styles"]["tavern"] = {"timber": 1.0}
 	BuildingKit.use_config(cfg)
 	var b := {"id": 1, "sid": 1, "type": "tavern", "rect": Rect2i(0, 0, 18, 12), "door": Vector2i(8, 11), "door_front": Vector2i(8, 12), "facing": "S",
-		"stories": 2, "district": "market", "placeholder": true, "shape_version": BuildingShape.CURRENT}
+		"stories": 1, "district": "market", "placeholder": true, "shape_version": BuildingShape.CURRENT}
 	var out := {"about": "Made by tools/world3d/kit/plan.gd from today's generator: do not edit. A piece stands at u, v (cells) and z (pixels above the ground).",
 		"size": [18, 12], "door": [8, 11], "views": {}}
 	var ids := {}
@@ -41,7 +41,9 @@ func _initialize() -> void:
 			best = lay
 			out["seed"] = s
 	out["layout"] = _plain(best)
-	_owner_rules(out.layout.floors[0].furniture)
+	out.layout.floors = [out.layout.floors[0]]
+	out.layout.floors[0].furniture = _owner_room()
+	out.layout.floors[0].stairs = []
 	var flight: Array = []
 	for f: Dictionary in best.floors:
 		if f.get("flight") is Dictionary and not (f.flight as Dictionary).is_empty():
@@ -59,33 +61,49 @@ func _initialize() -> void:
 	quit()
 
 
-## The owner's rules for every tavern (2026-12-24), which today's generator does not know yet: booths tight into the corner, casks
-## and boxes in a small store room of their own, the bar shut on all sides with a counter-high door.
-func _owner_rules(list: Array) -> void:
-	var store := [[17, 9], [16, 9], [17, 10], [17, 11], [16, 11]]
-	var booths := 0
-	for p: Dictionary in list:
-		match String(p.tag):
-			"booth":
-				p.cell = [15 - booths * 3, 0]
-				booths += 1
-			"keg", "barrel":
-				p.cell = store.pop_front()
-				p.facing = "S" if p.tag == "keg" else p.facing
+## The owner's room (their picture of 2026-12-24, on one floor), which today's generator cannot plan: the furniture of tavern_hearth
+## in kit pieces, so that the comparison is between two ways of building and not between two rooms.
+func _owner_room() -> Array:
+	var set_: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/sets/tavern_hearth.json"))
+	var out: Array = []
+	for f: Dictionary in set_.front.floors[0].furniture:
+		var p := {"tag": f.tag, "cell": f.cell, "size": f.size, "facing": f.facing}
+		var c := Vector2i(f.cell[0], f.cell[1])
+		match String(f.tag):
+			"bar_counter":
+				out.append({"tag": "bar_corner", "cell": [3, 2], "size": [1, 1], "facing": "S"})
+				out.append({"tag": "bar_counter", "cell": [3, 0], "size": [1, 2], "facing": "W"})
+				p.cell = [4, 2]
+				p.size = [4, 1]
+			"table":
+				p.tag = "long_table" if f.size[1] == 4 else ("side_table" if f.size[0] == 2 else ("low_table" if c.x < 5 else "small_table"))
+				if c == Vector2i(9, 2):
+					p.tag = "bar_counter"
 			"shelf":
-				p.cell = [0, 7] if p.cell[1] < 8 else [0, 9]
+				if c.x == 3:
+					for x in [4, 6]:
+						out.append({"tag": "shelf", "cell": [x, 0], "size": [2, 1], "facing": "S"})
+					continue
+			"bench":
+				if c.x == 4:
+					p.tag = "settle"
+			"chair":
+				if c.x == 3:
+					p.tag = "armchair"
 			"cooking_pot":
-				p.cell = [0, 6]  # (where tavern_hearth has its fire, so that both can be looked at from one place)
-	list.append_array([
-		{"tag": "bar_counter", "cell": [0, 3], "size": [2, 1], "facing": "N"}, {"tag": "bar_corner", "cell": [2, 3], "size": [1, 1], "facing": "N"},
-		{"tag": "bar_gate", "cell": [1, 9], "size": [1, 1], "facing": "S", "edge": "N"},
-		{"tag": "crate", "cell": [15, 11], "size": [1, 1], "facing": "S"},
-		{"tag": "carpet", "cell": [6, 3], "size": [3, 3], "facing": "S"}, {"tag": "carpet", "cell": [12, 6], "size": [3, 3], "facing": "S"}])
-	for x in range(14, 18):
-		list.append({"tag": "room_wall", "cell": [x, 9], "size": [1, 1], "facing": "S", "edge": "N"})
-	for z in [9, 11]:
-		list.append({"tag": "room_wall", "cell": [14, z], "size": [1, 1], "facing": "E", "edge": "W"})
-	list.append({"tag": "room_door", "cell": [14, 10], "size": [1, 1], "facing": "E", "edge": "W"})
+				p.cell = [0, 6]
+				p.size = [1, 1]
+			"crate":
+				if c == Vector2i(12, 0):
+					continue
+		out.append(p)
+	out.append({"tag": "bar_gate", "cell": [8, 2], "size": [1, 1], "facing": "S"})
+	for x in range(10, 15):
+		out.append({"tag": "room_wall", "cell": [x, 3], "size": [1, 1], "facing": "S", "edge": "N"})
+	for c: Vector2i in [Vector2i(10, 2), Vector2i(13, 0), Vector2i(13, 2), Vector2i(15, 0), Vector2i(15, 1), Vector2i(15, 2)]:
+		out.append({"tag": "room_wall", "cell": [c.x, c.y], "size": [1, 1], "facing": "E", "edge": "W"})
+	out.append({"tag": "room_door", "cell": [13, 1], "size": [1, 1], "facing": "E", "edge": "W"})
+	return out
 
 
 ## Vectors and rects become lists of numbers.

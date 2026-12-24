@@ -9,8 +9,10 @@ const FILES := "res://assets/world3d/kit/%s.glb"
 const CANDLE := Color(1.0, 0.769, 0.502)  # ffc480 and ffa255, as in tavern_hearth
 const WARM := Color(1.0, 0.635, 0.333)
 const G := 2.40  # the ground storey
+const OAK := 1.6  # units one picture of oak covers
 const EVEN := Vector2(0.10, 0.12)  # how much of the hearth and of the lamps is everywhere in the room
-const TOPS := {"round_table": 0.81, "booth": 0.79, "bar_counter": 1.165}
+const TOPS := {"round_table": 0.81, "booth": 0.79, "bar_counter": 1.165, "long_table": 0.78, "side_table": 0.775, "small_table": 0.775, "low_table": 0.46}
+const PULL := {"bench": 0.22, "chair": 0.12, "settle": -0.35, "armchair": -0.15}  # how much nearer to the table than the middle of its cell
 
 var id := "tavern_kit"
 var cell := Vector2i.ZERO
@@ -126,7 +128,10 @@ static func melt(list: Array) -> Dictionary:
 			tangents[i + 2] = v.z
 		to[Mesh.ARRAY_TANGENT].append_array(tangents)
 		to[Mesh.ARRAY_COLOR].append_array(from[Mesh.ARRAY_COLOR])
-		to[Mesh.ARRAY_TEX_UV].append_array(from[Mesh.ARRAY_TEX_UV])
+		var uv: PackedVector2Array = from[Mesh.ARRAY_TEX_UV]
+		if String(s[0]).begins_with("floor_"):  # the wood's grain runs on from cell to cell
+			uv = Transform2D(0.0, Vector2(t.origin.x, t.origin.z) / OAK) * uv
+		to[Mesh.ARRAY_TEX_UV].append_array(uv)
 		var index: PackedInt32Array = from[Mesh.ARRAY_INDEX].duplicate()
 		for i in index.size():
 			index[i] += first
@@ -146,6 +151,10 @@ func _spots() -> Dictionary:
 			out[part] = []
 		out[part].append([mesh, t])
 	var once := {}
+	var eaves := INF  # where the roof begins
+	for p: Dictionary in _plan.views.full:
+		if _kit.pieces.get(p.id, {}).get("part", "") == "roof":
+			eaves = minf(eaves, p.z)
 	for view: String in ["full", "full_door", "inside"]:
 		for p: Dictionary in _plan.views[view]:
 			var k: Dictionary = _kit.pieces.get(p.id, {})
@@ -168,14 +177,15 @@ func _spots() -> Dictionary:
 				continue
 			once[key] = true
 			if part == "roof":
-				part = "roof_%d" % clampi(roundi((float(p.z) - 83.5) / 36.05), 0, 6)
+				part = "roof_%d" % clampi(roundi((float(p.z) - eaves) / 36.05), 0, 6)
 			var mesh: String = k.mesh if k.mesh is String else k.mesh[posmod(hash([p.u, p.v, p.id]), 2)]
 			put.call(part, mesh, turned(turn, Vector3(float(p.u) + 0.5, float(p.z) / Iso3D.PX_UP + float(k.get("up", 0.0)), float(p.v) + 0.5)))
 	for z in size.y:
 		for x in size.x:
 			put.call("in_floor", "floor_" + "abcd"[posmod(x * 7 + z * 3 + (x * z) % 3, 4)], turned(0.0, Vector3(x + 0.5, 0.0, z + 0.5)))
 	put.call("in_walls", "corner_in", turned(0.0, Vector3.ZERO))
-	put.call("in_furniture", "stairs", turned(0.0, Vector3(1.5, 0.0, 0.5)))
+	if not (_plan.layout.floors[0].stairs as Array).is_empty():
+		put.call("in_furniture", "stairs", turned(0.0, Vector3(1.5, 0.0, 0.5)))
 	for f: Dictionary in _furniture:
 		_furnish(f, put)
 	return out
@@ -204,8 +214,12 @@ func _furnish(f: Dictionary, put: Callable) -> void:
 			var way: Vector2 = {"S": Vector2(0, 1), "N": Vector2(0, -1), "E": Vector2(1, 0), "W": Vector2(-1, 0)}[f.facing]
 			mid -= way * 0.02
 			turn += float(posmod(hash(f.cell), 17)) - 8.0
+		"bench", "chair", "settle", "armchair":
+			mid += ({"S": Vector2(0, 1), "N": Vector2(0, -1), "E": Vector2(1, 0), "W": Vector2(-1, 0)}[f.facing] as Vector2) * float(PULL[f.tag])
 		"shelf":
-			mid = at + Vector2(0.02, big.y * 0.5)
+			mid = at + (Vector2(big.x * 0.5, 0.02) if f.facing == "S" else Vector2(0.02, big.y * 0.5))
+		"bookshelf":
+			mid.x -= 0.1
 		"cooking_pot":
 			mid = at + Vector2(0.52, 0.0)
 		"stool", "round_table":
@@ -217,8 +231,9 @@ func _furnish(f: Dictionary, put: Callable) -> void:
 		if f.tag == "room_wall":
 			part = "in_walls"
 	put.call(part, k.mesh, turned(turn, Vector3(mid.x, 0.0, mid.y)))
-	if f.tag in ["round_table", "booth"]:
-		put.call(part, "candles", turned(0.0, Vector3(mid.x, TOPS[f.tag], mid.y)))
+	if TOPS.has(f.tag):
+		for z: float in ([-1.3, 0.0, 1.3] if f.tag == "long_table" else [0.0]):
+			put.call(part, "candles", turned(0.0, Vector3(mid.x, TOPS[f.tag], mid.y + z)))
 
 
 static func _material(array: String, inside_: bool) -> ShaderMaterial:
@@ -236,13 +251,16 @@ func _tops() -> Array:
 		if not TOPS.has(f.tag):
 			continue
 		var mid := Vector2(f.cell[0], f.cell[1]) + Vector2(f.size[0], f.size[1]) * 0.5
-		if f.tag == "bar_counter":
+		if f.tag == "long_table":
+			for z: float in [-1.3, 0.0, 1.3]:
+				out.append({"at": Vector3(mid.x, TOPS[f.tag], mid.y + z), "slot": "table_top", "room": 0.34, "tag": f.tag})
+		elif f.tag == "bar_counter":
 			var long := Vector2(0, 1) if f.facing in ["E", "W"] else Vector2(1, 0)
 			for s: float in ([-1.6, 0.0, 1.6] if maxi(int(f.size[0]), int(f.size[1])) > 3 else [0.0]):
 				var p := mid + long * s
 				out.append({"at": Vector3(p.x, TOPS[f.tag], p.y), "slot": "bar_top", "room": 0.34, "tag": f.tag, "turn": f.facing in ["E", "W"]})
 		else:
-			out.append({"at": Vector3(mid.x, TOPS[f.tag], mid.y), "slot": "table_top", "room": 0.5, "tag": f.tag})
+			out.append({"at": Vector3(mid.x, TOPS[f.tag], mid.y), "slot": "table_top", "room": 0.28 if f.tag in ["small_table", "low_table", "side_table"] else 0.5, "tag": f.tag})
 	return out
 
 
@@ -256,7 +274,7 @@ func _hearth() -> Vector3:
 func _make_fx() -> void:
 	var h := _hearth()
 	var list: Array = [["flame", h + Vector3(0.05, 0.18, 0.0), 0.56, "A", "in"], ["embers", h + Vector3(0.1, 0.3, 0.0), 1.0, "A", "in"],
-		["chimney_smoke", Vector3(5.5, 11.0, 6.0), 1.0, "", "closed"], ["dust", Vector3(9.0, 1.0, 6.0), 1.0, "", "in"]]
+		["chimney_smoke", Vector3(5.5, 8.9, 6.0), 1.0, "", "closed"], ["dust", Vector3(9.0, 1.0, 6.0), 1.0, "", "in"]]
 	for t: Dictionary in _tops():
 		if t.tag != "bar_counter":
 			for c: Vector3 in [Vector3(-0.05, 0.13, 0.02), Vector3(0.06, 0.10, -0.03), Vector3(0.02, 0.07, 0.08)]:
@@ -308,9 +326,13 @@ func floors() -> Array:
 		var big := Vector2i(f.size[0], f.size[1])
 		if f.tag == "room_door":
 			continue
-		one.furniture.append({"tag": f.tag, "cell": cell + Vector2i(f.cell[0], f.cell[1]), "size": big, "way": WAYS[f.facing]})
-	for c: Array in _plan.layout.floors[0].stairs[0].cells:
-		one.solid.append(cell + Vector2i(c[0], c[1]))
+		var at := cell + Vector2i(f.cell[0], f.cell[1])
+		one.furniture.append({"tag": "chair" if f.tag == "armchair" else f.tag, "cell": at, "size": big, "way": WAYS[f.facing]})
+		if f.tag in ["chair", "armchair"]:
+			one.furniture[-1]["at"] = Vector2(at) + Vector2(WAYS[f.facing]) * float(PULL[f.tag])
+	for s: Dictionary in _plan.layout.floors[0].stairs:
+		for c: Array in s.cells:
+			one.solid.append(cell + Vector2i(c[0], c[1]))
 	return [one]
 
 
@@ -428,10 +450,12 @@ func join(grid: LightGrid) -> void:
 	add.call(Vector2(h.x + 0.75, h.z), WARM, 4.2, 8.5, "A", true, 1.6)
 	for t: Dictionary in _tops():
 		if t.tag != "bar_counter":
-			add.call(Vector2(t.at.x, t.at.z), CANDLE, 2.6, 3.6, "B", true, 1.0)
+			var one := 0.45 if t.tag in ["long_table", "low_table"] else 1.0
+			add.call(Vector2(t.at.x, t.at.z), CANDLE, 2.6 * one, 3.6, "B", true, 1.0)
 	for z: float in [4.6, 6.4]:
 		add.call(Vector2(1.2, z), CANDLE, 1.6, 4.0, "B", true, 1.2)
-	add.call(Vector2(15.8, 10.4), CANDLE, 2.2, 3.0, "B", true, 1.0)
+	add.call(Vector2(14.0, 1.7), CANDLE, 2.2, 3.0, "B", true, 1.0)
+	add.call(Vector2(6.5, 1.1), CANDLE, 2.6, 4.0, "B", true, 1.4)
 	for x: float in [8.5, 2.5, 6.5, 12.5, 16.5]:
 		add.call(Vector2(x, 12.7), CANDLE, 2.4 if x == 8.5 else 1.2, 5.0 if x == 8.5 else 3.2, "B", false, 1.0)
 

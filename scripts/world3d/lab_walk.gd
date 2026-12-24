@@ -338,7 +338,7 @@ func _seats(all := false) -> Array:
 		if String(f.tag) in SEATS and (all or String(f.tag) != "stool"):
 			var way := Vector2(f.way)
 			var pull := 0.24 if f.tag == "chair" else 0.05
-			out.append({"at": Vector2(f.cell as Vector2i) + way * pull, "facing": facing_of(way)})
+			out.append({"at": f.at if f.has("at") else Vector2(f.cell as Vector2i) + way * pull, "facing": facing_of(way)})
 	return out
 
 

@@ -66,6 +66,15 @@
 	"carpet": {"mesh": "carpet"},
 	"room_wall": {"mesh": "room_wall"},
 	"room_door": {"mesh": "room_door"},
-	"bar_gate": {"mesh": "bar_gate"}
+	"bar_gate": {"mesh": "bar_gate"},
+  "long_table": {"mesh": "long_table"},
+  "side_table": {"mesh": "side_table"},
+  "small_table": {"mesh": "small_table"},
+  "low_table": {"mesh": "low_table"},
+  "bench": {"mesh": "bench"},
+  "armchair": {"mesh": "armchair"},
+  "settle": {"mesh": "settle"},
+  "chair": {"mesh": "chair_m"},
+  "bookshelf": {"mesh": "bookshelf_m"}
 }
 }

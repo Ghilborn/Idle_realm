@@ -79,7 +79,7 @@ func _ready() -> void:
 		Quality3D.apply(int(_args.quality), get_viewport(), clock, grid)
 	if _args.has("who"):
 		_stand_people()
-	elif _args.has("perf"):
+	elif _args.has("perf") and not _args.has("speed"):
 		_measure()
 	elif _args.has("show"):
 		_film()
@@ -87,6 +87,10 @@ func _ready() -> void:
 		_swap_test()
 	else:
 		follow = not _args.has("shot")
+	if _args.has("steps"):
+		_all_steps.call_deferred()
+	if _args.has("speed"):
+		_speed_test.call_deferred(false)
 	if _args.has("shot"):
 		panel.visible = false
 		_shoot()
@@ -204,12 +208,20 @@ func _film() -> void:
 ## Twice from the street through the door to the bar and back, at 12 and at 22 o'clock, on each quality step.
 func _measure() -> void:
 	panel.visible = false
+	var steps: Array = range(Quality3D.steps().size()) if not _args.has("step") else [int(_args.step)]
+	for line: String in await _measured(steps, float(_args.perf)):
+		print(line)
+	get_tree().quit()
+
+
+func _measured(steps: Array, seconds: float) -> Array[String]:
+	var out: Array[String] = []
 	follow = true
 	var probe := PerfProbe.new()
 	add_child(probe)
-	var seconds := float(_args.perf)
+	if building.state == "closed":
+		building.open("in")
 	var street: Vector2i = building.outside() + (building.outside() - building.door()) * 6
-	var steps: Array = range(Quality3D.steps().size()) if not _args.has("step") else [int(_args.step)]
 	for s: int in steps:
 		var about := Quality3D.apply(s, get_viewport(), clock, grid)
 		var way := walk.way_to(street, building.inside())
@@ -229,8 +241,64 @@ func _measure() -> void:
 				t = (Time.get_ticks_usec() - from) / 1000000.0
 				walk.walk_along(way, pingpong(t / each * 2.0, 1.0))
 				await get_tree().process_frame
-			print(PerfProbe.summary("%s %dh" % [about.name, int(h)], probe.take()))
+			out.append(PerfProbe.summary("%s %dh" % [about.name, int(h)], probe.take()))
+	probe.queue_free()
+	await get_tree().process_frame  # (it stops the clock of the graphics chip when it goes)
+	return out
+
+
+## `--steps=/tmp/name`: a picture of every quality step, changed while it runs.
+func _all_steps() -> void:
+	panel.visible = false
+	for s: int in Quality3D.steps().size():
+		Quality3D.apply(s, get_viewport(), clock, grid)
+		for i in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s_%d.png" % [_args.steps, s])
 	get_tree().quit()
+
+
+## The buttons on the phone: both taverns on all steps (about three minutes), or ten minutes on the highest step for the heat. The
+## result stays on the screen; Copy puts it on the clipboard.
+func _speed_test(heat: bool) -> void:
+	panel.visible = false
+	var text := PackedStringArray(["%s, %s, %s" % [OS.get_model_name(), RenderingServer.get_video_adapter_name(), get_viewport().get_visible_rect().size * get_viewport().get_screen_transform().get_scale()]])
+	var top := Quality3D.steps().size() - 1
+	for which: String in (["tavern_hearth", "tavern_kit"] if not heat else [set_id]):
+		if set_id != which:
+			swap_ab()
+		text.append("A finished" if which == "tavern_hearth" else "B kit")
+		if heat:
+			for minute in 10:
+				var one := await _measured([top], 60.0)
+				if minute in [0, 4, 9]:
+					text.append("minute %d: %s" % [minute + 1, one[1]])
+		else:
+			text.append_array(await _measured(range(top + 1), float(_args.get("perf", "12"))))
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var back := PanelContainer.new()
+	var words := Label.new()
+	var full := "\n".join(text)
+	words.text = "\n".join(Array(text).map(func(l: String) -> String: return l.get_slice("  script", 0).trim_prefix("PERF ")))  # (Copy gives all of it)
+	words.add_theme_font_size_override("font_size", 17)
+	words.custom_minimum_size = Vector2(680, 0)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	back.add_child(words)
+	box.add_child(back)
+	panel.get_parent().add_child(box)
+	button(box, "Copy", func() -> void: DisplayServer.clipboard_set(full))
+	button(box, "Close", func() -> void:
+		box.queue_free()
+		panel.visible = true)
+	print(full)
+	if _args.has("speed"):
+		await get_tree().create_timer(1.0).timeout
+		get_viewport().get_texture().get_image().save_png("user://speed.png")
+		get_tree().quit()
 
 
 ## The finished tavern (A) and the kit tavern (B) change places; hour, hero and camera stay.
@@ -362,7 +430,9 @@ func _buttons(over: CanvasLayer) -> void:
 	button(row, "A | B", swap_ab).custom_minimum_size = Vector2(220, 96)
 	button(row, "Both", both)
 	button(row, "Open", func() -> void: building.open("closed" if building.state != "closed" else "in"))
-	button(row, "Upstairs", func() -> void: building.open("up_in" if building.state != "up_in" else "in"))
+	button(row, "Speed test", _speed_test.bind(false))
+	button(row, "10 minutes", _speed_test.bind(true))
+	button(row, "Upstairs", func() -> void: if building.floors().size() > 1: building.open("up_in" if building.state != "up_in" else "in"))
 	button(row, "Side", func() -> void: _change(set_id, SIDES[(SIDES.find(side) + 1) % 4]))
 	button(row, "Next set", func() -> void: _change(SETS[(SETS.find(set_id) + 1) % SETS.size()], side))
 	button(row, "Dressing", func() -> void:

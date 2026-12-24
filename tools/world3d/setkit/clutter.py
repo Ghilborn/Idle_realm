@@ -12,7 +12,7 @@ def bottle(x, h, z, s=1.0):
     lathe([(r * s, y * s) for r, y in R.choice(BOTTLE)], (x, h, z), M.glass.tinted(*R.choice(GLASS)), 6)
 
 
-LIT = [(1.0, .75, .35), (1.1, .5, .12), (.55, .95, .30), (.30, .85, .55), (1.1, .30, .10)]  # the lamp seen through amber, brown, green, sea-green, red glass
+LIT = [(.95, .60, .10), (1.0, .42, .06), (.45, .85, .16), (.22, .75, .35), (.80, .70, .16)]  # the lamp seen through honey, amber, green, sea-green, straw glass
 
 
 def bottles(x, h, z, width, gap=.165, deep=.05, s=1.4, lit=.45):
@@ -33,7 +33,7 @@ def bottles(x, h, z, width, gap=.165, deep=.05, s=1.4, lit=.45):
                 break
             at = (u, h, z + R.uniform(-deep, deep))
             prof = [(r * z0, y * z0) for r, y in kind]
-            lathe(prof, at, glow('B', level=R.choice((.16, .26, .40)), tint=shine) if R.random() < lit else M.glass.tinted(*tint), 5)
+            lathe(prof, at, glow('B', level=R.choice((.10, .17, .28)), tint=shine) if R.random() < lit else M.glass.tinted(*tint), 5)
             top = prof[-1][1]
             if R.random() < .55:  # a cork
                 lathe([(.016 * z0, top - .01), (.014 * z0, top + .03)], at, M.oak.tinted(1.2, 1.0, .75), 4)

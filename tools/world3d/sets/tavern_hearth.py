@@ -5,10 +5,10 @@ Front plan, 18 x 12, the street is below. Furniture along a wall stands in the w
 
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7
   0   B B . s s s s s s k d d v K K # # #     B booth in the corner  s back bar  k K casks  d dresser  v stove
-  1   B B . / . . . . . . . . . . . L ^ #     / the barkeeper's swinging door   L ^ stair and its landing
-  2   B B . b b b b b b b . t t o o ^ ^ #     b bar, from its corner to the kitchen's wall   t worktop   o the store's sacks and crates
-  3   n . . . o o . o o . # # # # # f . #     n bench   o stools   # the kitchen's low wall   f foot of the stair
-  4   . . . . . . . . . . B B B c t . . #     B booth and a table for two along that wall
+  1   B B . b . . . . . . . . . . o L ^ #     b bar: it turns to the back wall   L ^ stair and its landing
+  2   B B . b b b b b / b . t t o o ^ B B     / the barkeeper's swinging door in the counter   t worktop   o the store's sacks and crates
+  3   n . . . o o . o o . # # # # # f B B     n bench   o stools   # the kitchen's low wall   f foot of the stair
+  4   . . . . . . . . . . B B B c t . B B     B booth and a table for two along that wall
   5   H H . c . . . c . . B B B . c . . #     H hearth
   6   H H . . . . c T c . . . . . . c . #     c chair   T round table   G gambling table   t table for two
   7   # . . . c . . c . . . c . . . t . #
@@ -30,7 +30,7 @@ RIDGE, EAVE = (9.1, 4.4), (3.30, 12.65)  # (h, z) of the big slope
 GX, GW, GZ = 8.5, 2.7, 12.38   # the gable over the door: middle, half its width, its face
 GE, GR = 4.7, 7.15             # its eaves and ridge
 BACK = any(a == '--plan=back' for a in sys.argv)
-BX, BN = (5, 5) if BACK else (3, 7)  # the bar's first cell and its length: in the back plan it stands one bay east
+BX, BN = (5, 3) if BACK else (3, 5)  # the bar's first cell and its length: in the back plan it stands one bay east
 
 
 def floor_and_hearth(S):
@@ -42,8 +42,8 @@ def floor_and_hearth(S):
         flags(10, F, 15, KZ, 0, M.terracotta.tinted(.75, .72, .7), (.42, .42), .012)
         planks(*((3, -.02, 4, F + .02) if BACK else (8, D - F - .02, 9, D + .02)), .01, under=False)
     if BACK:
-        with part('front_door'):
-            door_leaf(3.0, .03, .16, 1.0, 2.28, M.oak.tinted(.75, .6, .5))
+        with part('in_street_door'):  # this door is in a wall that stays
+            door_leaf(3.0, .03, .20, 1.0, 2.28, M.oak.tinted(.75, .6, .5))
         with part('in_walls'):
             for x in (2.95, 4.05):
                 beam((x, 0, F - .02), (x, 2.4, F - .02), .16, .16, sag=0)
@@ -56,7 +56,7 @@ def floor_and_hearth(S):
         # the breast over the hearth, up to the ceiling
         rough = M.mortar.tinted(.74, .66, .58)
         soot = lambda u, v: 1 - .62 * max(0, 1 - abs(u - 1.42) / 1.0) * max(0, min(1, (3.3 - v) / 1.4)) * R.uniform(.7, 1)
-        stone_block(F, 0, HZ - 1.42, .46, H, HZ + 1.42, rough, (.31, .19), .045, top=False, skew=.07, tone=soot)  # the wall behind it is stone
+        stone_block(F, 0, HZ - 1.42, .46, H, HZ + 1.42, rough, (.35, .22), .045, top=False, skew=.07, tone=soot)  # the wall behind it is stone
         stone_block(.46, 2.74, HZ - .42, .92, H, HZ + .42, rough.tinted(.50, .44, .39), (.26, .17), .04, top=False, skew=.06)  # its flue, up to the ceiling
         beam((1.38, 1.69, HZ - 1.3), (1.38, 1.69, HZ + 1.3), .42, .15, M.oak.tinted(.62, .50, .42), sag=.03, segs=5)
     with part('in_furniture'):
@@ -70,13 +70,13 @@ def floor_and_hearth(S):
 
 def structure(S):
     with part('in_beams'):  # at the back only, so they never hide people
-        for z, a, b in ((.92, .3, 14.2),):
+        for z, a, b in ((.92, .3, 15.0),):
             beam((a, 2.98, z), (b, 2.98, z), .24, .24, sag=.012)
         for x in (1.5, 3.2, 4.9, 6.6, 8.3, 10.0, 11.7, 13.4, 15.1, 16.8):
             beam((x, 3.12, .3), (x, 3.12, .95), .14, .16, sag=0)
         for z in (3.0, 4.2, 7.6, 8.9, 10.2):
             beam((.3, 3.1, z), (.85, 3.1, z), .14, .16, sag=0)
-        c.mug_row(BX + .4, BX + BN - .4, 2.86, 1.0, 13)
+        c.mug_row(BX + .9, 8.8, 2.86, 1.0, 13)
         for x in (10.4, 11.0, 11.5, 12.3, 13.0):
             c.herbs(x, 2.86, 1.0, R.uniform(.8, 1.2))
     with part('in_walls'):  # the kitchen is a room of its own: low stone walls under a timber frame, from the north wall round to the stair
@@ -124,12 +124,13 @@ def structure(S):
 
 def bar(S):
     with part('in_furniture'):
-        f.bar_counter(S, (BX, 2), BN, 'S', corner='W', use=(BX + 2, 3), staff=(BX + 2, 1))
-        f.bar_gate(S, BX + .42, 1.04, 2.02, post=.34)  # closed on every side: only the barkeeper goes through
-        for i, x in enumerate((5, 6, 7, 8) if BACK else (4, 5, 7, 8)):
+        f.bar_counter(S, (BX, 2), BN, 'S', corner='W', use=(BX + 2, 3), staff=(BX + 2, 1), back=.34)
+        f.bar_end(S, (9, 2))
+        f.bar_gate(S, 8.03, 8.99, 2.72)  # closed on every side: only the barkeeper goes through
+        for i, x in enumerate((5, 6, 7, 9) if BACK else (4, 5, 6, 7)):
             f.stool(S, (x, 3), off=(R.uniform(-.12, .12), -.06 + (.22 if i == 2 else 0)))
     with part('in_shelves'):  # the back bar: bottles with lamps behind them
-        X0, SN = BX + .85, BN - 1.85  # the back bar's shelves
+        X0, SN = BX + .85, 8.15 - BX  # the back bar's shelves
         bay = SN / 3
         for x in (X0 + i * bay for i in range(4)):
             beam((x, 0, .48), (x, 2.72, .48), .36, .09, sag=0)
@@ -143,17 +144,17 @@ def bar(S):
                 lamp('B', (x, y, .37), 5.5, CANDLE, .05, note=False)
         for i in range(3 if not BACK else 2):
             f.barrel(S, at=(X0 + .42 + i * .72, .36), h=.40, s=.72, lying='S', plan=False)
-        S.piece('shelf', (BX, 0), (BN - 1, 1))
+        S.piece('shelf', (BX, 0), (9 - BX, 1))
         f.keg(S, (9, 0))
     with part('in_props'):
-        for x, s in ((BX + 1.1, 1), (BX + BN - 2.0, 1)):
+        for x, s in ((BX + 1.1, 1), (8.1, 1)):
             c.lantern(S, x, 1.98, 2.1, 19, 1.1, hang=.50)
 
 
-BOOTHS = [((0, 0), 'E', (.20, -.03)), ((0, 9), 'E', (.20, .02)), ((16, 9), 'W', (-.20, .02)), ((10, 4), 'S', (-.27, -.43))]  # tight into three corners, and on the kitchen's wall
+BOOTHS = [((0, 0), 'E', (.20, -.03)), ((0, 9), 'E', (.20, .02)), ((16, 9), 'W', (-.20, .02)), ((16, 2), 'W', (-.13, -1.20)), ((10, 4), 'S', (-.27, -.43))]  # tight into four corners, and on the kitchen's wall
 ROUND = [((4, 8), 'table_round'), ((7, 6), 'table_round'), ((11, 8), 'table_gambling')]
 SMALL = [((6, 10), 'WE', (0, 0)), ((15, 7), 'NS', (0, 0)), ((14, 4), 'WS', (-.1, -.36))]
-TOPS = [(1.20, .79, 1.47, 13), (1.20, .79, 10.52, 15), (16.80, .79, 10.52, 34), (11.23, .79, 4.57, 24)]
+TOPS = [(1.20, .79, 1.47, 13), (1.20, .79, 10.52, 15), (16.80, .79, 10.52, 34), (16.87, .72, 2.30, 26), (11.23, .79, 4.57, 24)]
 TOPS += [(x + .5, .81 if k == 'table_round' else .92, z + .5, 14 if x < 5 else 26) for (x, z), k in ROUND]
 TOPS += [(x + .5 + o_[0], .78, z + .5 + o_[1], 20 if x < 9 else 28) for (x, z), _, o_ in SMALL]
 
@@ -162,7 +163,7 @@ def seats(S):
     """Booths along the walls, round tables and tables for two in the middle, a way from the door to the bar between them."""
     with part('in_furniture'):
         for cell, way, off in BOOTHS:
-            f.booth(S, cell, way, off=off)
+            f.booth(S, cell, way, off=off, scale=.90 if cell[1] == 2 else 1.0)
         for cell, kind in ROUND:
             f.round_table(S, cell, kind=kind)
         for i, (cell, chairs, off) in enumerate(SMALL):
@@ -181,7 +182,7 @@ def seats(S):
         c.rug(7.5, 6.5, 3.3, 2.9, tint=(.42, .46, .40), edge=(.30, .22, .13))
         for i, (x, h, z, power) in enumerate(TOPS):  # a candle on every table, more of them on the round ones
             c.candle(S, x + R.uniform(-.06, .06), h, z + R.uniform(-.06, .06), power)
-            for k in range(2 if 3 < i < 7 else 1):
+            for k in range(2 if 4 < i < 8 else 1):
                 a = R.uniform(0, 6.3)
                 c.candle(None, x + math.cos(a) * .15, h, z + math.sin(a) * .15, 0, R.uniform(.05, .10))
     with part('in_beams'):  # small lamps on cords along the beams of both back walls
@@ -191,7 +192,7 @@ def seats(S):
         c.string_lights([(x, 2.68, KZ + .14) for x in (10.2, 13.0, 14.9)], 6, .16)
         for x, h, z in ((1.15, 2.45, 2.6), (1.15, 2.45, 9.4), (2.2, 2.45, 1.25), (12.5, 2.35, KZ + .3)):
             lamp('B', (x, h, z), 9, CANDLE, .35, note=False)
-        for x in (5.0, 7.2):
+        for x in (6.2, 9.5):
             c.candle(S, x, 1.165, 2.38, 7)
 
 
@@ -209,13 +210,13 @@ def clutter_(S):
         lamp('B', (12.4, .75, 1.5), 20, WARM, .2, note=False)
         # the store room: casks on their racks, crates and sacks, all in one place
         f.keg(S, (13, 0))
-        f.keg(S, (14, 0))
-        f.crate(S, (14, 1), at=(14.66, 1.62), s=.60, turn=3)
-        f.crate(S, at=(14.64, 1.60), h=.56, s=.50, plan=False, turn=-6)
-        f.crate(S, (14, 2), at=(14.66, 2.27), s=.60, turn=-3)
-        f.barrel(S, at=(14.62, 2.92), s=.88, plan=False)
-        f.sack(S, (13, 2), at=(13.42, 2.95), s=.95)
-        f.sack(S, at=(13.40, 2.42), s=.85, plan=False)
+        f.barrel(S, (14, 0), at=(14.50, .72), s=1.0)
+        f.crate(S, (13, 2), at=(13.45, 2.36), s=.60, turn=3)
+        f.crate(S, at=(13.44, 2.38), h=.56, s=.48, plan=False, turn=-7)
+        f.crate(S, at=(13.46, 3.0), s=.56, plan=False, turn=-3)
+        f.sack(S, (14, 1), at=(14.62, 1.55), s=1.0)
+        f.sack(S, at=(14.66, 2.0), s=.9, plan=False)
+        f.barrel(S, (14, 2), at=(14.52, 2.82), s=.90)
         c.lantern(S, 14.0, 1.80, 1.75, 34, 1.1, hang=.80)
         # wood by the fire
         c.logs_pile(.36, .02, 7.32, .66, .62, .40, 'z')
@@ -252,9 +253,9 @@ def front(S):
     with part('stub'):
         for a, b in ((0, W),) if BACK else ((0, 8), (9, W)):
             stones((a, -.1, D), (1, 0, 0), (0, 1, 0), b - a, .42, stone, (.42, .2), .045)
-            beam((a, .37, D - .15), (b, .37, D - .15), .34, .1, M.oak.tinted(.7, .6, .52))
+            beam((a, .37, D - .15), (b, .37, D - .15), .34, .1, M.oak.tinted(.42, .36, .32))
         stones((W, -.1, D), (0, 0, -1), (0, 1, 0), D, .42, stone, (.42, .2), .045)
-        beam((W - .15, .37, 0), (W - .15, .37, D), .34, .1, M.oak.tinted(.7, .6, .52))
+        beam((W - .15, .37, 0), (W - .15, .37, D), .34, .1, M.oak.tinted(.42, .36, .32))
     south = [(2.0, 1.2), (5.2, 1.2), (12.0, 1.2), (15.2, 1.2)] + ([(8.5, 1.2)] if BACK else [])
     with part('front_wall'):
         for a, b in ((0, W),) if BACK else ((0, 7.9), (9.1, W)):
@@ -402,7 +403,7 @@ def upstairs(S):
         for i, x in enumerate((1, 6, 11)):
             f.bed(S, (x, 1), 'S', U + .02, 1, R.choice([(1, 1, 1), (1, .8, .75), (.8, .85, 1)]))
             f.chest(S, (x + 2, 0), 'S', U + .02, 1, (0, .55))
-            f.chair(S, (x + 2, 3), 'W', U + .02, 1)
+            f.stool(S, (x + 2, 3), U + .02, 1)
             c.candle(S, x + 1.75, U + .02, .75, 9, .55)
             S.room('guest_room', (x - 1 + (i == 0), 1, x + 2, 4), floor=1)
         f.carpet(S, 8.5, 7.2, U + .035, 90, .8, (.6, .55, .7))
@@ -415,15 +416,15 @@ def preview_props(S):
     with part('in_preview'):
         c.painted_fire(1.34, .10, HZ + .02, 1.0)
         for i, (x, h, z, _) in enumerate(TOPS):
-            r, n = (.5, 4) if i < 4 else (.44, 4) if i < 7 else (.26, 2)
+            r, n = (.5, 4) if i < 5 else (.44, 4) if i < 8 else (.26, 2)
             for j in range(n):
                 a = j * 6.283 / n + R.uniform(-.4, .4)
                 place(R.choice(['mug_full', 'mug_empty']), x + math.cos(a) * r, h, z + math.sin(a) * r * .8, R.uniform(0, 360))
-            if n > 2 or i == 8:
+            if n > 2 or i == 9:
                 place(R.choice(['plate_pork', 'plate_chicken']), x + .22, h, z - .20, R.uniform(0, 360))
             if n > 2:
                 place('plate', x - .24, h, z + .20, R.uniform(0, 360))
-        for x in (BX + k for k in ((.6, 1.7, 2.6, 3.8) if BACK else (.6, 1.7, 2.6, 3.8, 4.4))):
+        for x in (BX + k for k in ((.6, 1.7, 2.6) if BACK else (.6, 1.7, 2.6, 3.8, 4.4))):
             place(R.choice(['mug_full', 'mug_empty', 'mug_full']), x, 1.165, 2.55 + R.uniform(-.15, .15), R.uniform(0, 360))
         place('bottle_wicker', BX + 2.2, 1.165, 2.4, 30)
         place('plate_chicken', BX + 3.2, 1.165, 2.55, 30)
@@ -445,9 +446,9 @@ def make(plan, preview):
         S.set_door(8, 11, (8, 10))
     S.room('taproom', public=True)
     S.wall(10, 3, 14, 3)  # the kitchen's low wall
-    S.room('kitchen', [[x, 1] for x in range(BX + 1, 10)] + [[x, z] for z in (1, 2) for x in range(10, 13)])  # behind the bar too: patrons stay out
+    S.room('kitchen', [[x, 1] for x in range(BX, 10)] + [[x, z] for z in (1, 2) for x in range(10, 13)])  # behind the bar too: patrons stay out
     S.room('storeroom', (13, 1, 14, 2))
-    S.room_door((BX, 1), (BX + 1, 1))
+    S.room_door((8, 2), (8, 1))
     S.room_door((12, 1), (13, 1))
     S.stairs([(15, 2), (15, 1), (16, 1)], (15, 3), (16, 2), 'N', 'E')
     steps_ = os.environ.get('W3_UPTO', 'z')

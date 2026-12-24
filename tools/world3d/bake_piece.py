@@ -24,6 +24,7 @@ for c in cols:
     for k in cols:
         for o in k.objects:
             o.hide_render = k != c
+    floor.hide_render = bool(c.get('high'))  # (roofs, upper walls: nothing lies under them)
     obs = [o for o in c.objects if o.type == 'MESH']
     bpy.ops.object.select_all(action='DESELECT')
     for o in obs:
@@ -52,6 +53,8 @@ for c in cols:
     v[:, :3] = tint * (0.25 + 0.75 * np.clip(v[:, :3], 0, 1))
     v[:, 3] = np.array([(l + .5) / 64 for l, _ in info], np.float32)[mi]
     ca.data.foreach_set('color', v.ravel())
+    me.materials.clear()  # one surface, one draw call: the layers are in the colours now
+    me.polygons.foreach_set('material_index', [0] * len(me.polygons))
     bpy.ops.object.select_all(action='DESELECT')
     ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ob.name + '.glb'), use_selection=True, export_format='GLB', export_yup=True,

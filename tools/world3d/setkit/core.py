@@ -382,8 +382,9 @@ class Set:
     def fx(self, kind, at, size=None):
         self.fxs.append({'kind': kind, 'at': [round(v, 2) for v in at], **({'size': size} if size else {})})
 
-    def prop_slot(self, slot, at):
-        self.props.append({'slot': slot, 'at': [round(v, 2) for v in at]})
+    def prop_slot(self, slot, at, room=.3):
+        """A place the game puts loose things on (dress.json). room: how far from the middle they may stand."""
+        self.props.append({'slot': slot, 'at': [round(v, 3) for v in at], 'room': room})
 
     def sign(self, at):
         self.signs = [round(v, 2) for v in at]

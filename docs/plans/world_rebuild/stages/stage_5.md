@@ -378,7 +378,7 @@ gate: -
 ---
 
 ### S5-11 The mine as a signature place
-needs: S5-10, S1-19
+needs: S5-10, S1-23
 owns: `tools/world3d/pieces/mine.py`, `assets/world3d/pieces/mi_*`, `data/world3d/pieces/mine.json`
 size: L
 gate: owner
@@ -460,7 +460,7 @@ gate: -
 ---
 
 ### S5-15 Graveyards
-needs: S4-14, S1-19
+needs: S4-14, S1-23
 owns: `tools/world3d/pieces/graveyard.py`, `assets/world3d/pieces/gy_*`, `data/world3d/pieces/graveyard.json`, `scripts/world3d/poi_layer.gd`
 size: L
 gate: -
@@ -540,7 +540,7 @@ gate: -
 ---
 
 ### S5-19 Furniture you can buy
-needs: S1-19, S4-14
+needs: S1-23, S4-14
 owns: `scripts/world3d/home_furniture.gd`, `tools/world3d/pieces/home.py`, `assets/world3d/pieces/ho_*`, `data/world3d/pieces/home.json`
 size: L
 gate: -

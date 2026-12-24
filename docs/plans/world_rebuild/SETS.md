@@ -24,9 +24,11 @@
 
 ### Taverns and inns (each with three dressings: poor, common, rich)
 
+All of them, also the desert tavern: a small store room for casks and boxes, a bar closed on every side with a swinging door as high as the counter, booths tight in the corners, round and small tables in the middle (owner, 2026-12-24; `GUIDE.md` 6.4).
+
 | Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
 |---|---|---|---|---|---|---|
-| `tavern_hearth` | 18 x 12 | 2 | Big stone hearth on the west wall (A), bar lamps (B) | Taproom 12 x 10 in the middle, bar along the north wall, two booths in a bay to the east, kitchen behind a half wall, L stair in the north-east corner | Cauldron over the fire, beams with hanging mugs and herbs, a dog's blanket by the hearth. The demo in `tavern.py` is the starting point | S1-05 |
+| `tavern_hearth` | 18 x 12 | 2 | Big stone hearth on the west wall (A), bar lamps (B) | Taproom 12 x 10 in the middle, bar along the north wall, booths in the corners and on the kitchen's low wall, round and small tables in the middle, kitchen and a small store room in the north-east, L stair in the corner | Cauldron over the fire, beams with hanging mugs and herbs, a wall of bottles lit from behind, a string of small lamps | S1-05 |
 | `tavern_cellar` | 16 x 13 | 2 | Iron ring of candles over a sunken floor (B) and a corner oven (A) | Taproom two steps lower than the door, brick arches along the north wall, casks built into them, booths under the stairs | Low, dark, brick and copper; barrels as tables. The nearest to the Broken Barrel reference | S3-14 |
 | `tavern_gallery` | 18 x 14 | 2 | Fire bowl in the middle of the hall (A) | Double-height hall 12 x 11, gallery round two sides seen from below, a small stage, bar on the west wall | Light rises through the smoke to the gallery; banners; musicians' corner | S3-14 |
 | `tavern_garden` | 17 x 13 | 1 and a loft | Bread oven and bar lamps (A, B) | L-shaped: taproom on the west, open terrace with vines and string lanterns in the notch towards the street | Half the seats are outside under lanterns. Used by towns at water and in the south | S3-14 |

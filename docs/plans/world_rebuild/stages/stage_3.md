@@ -287,7 +287,7 @@ gate: -
 ---
 
 ### S3-13 Villages, farmland and lanes
-needs: S3-04, S2-14, S1-19
+needs: S3-04, S2-14, S1-23
 owns: `scripts/world3d/farmland_layer.gd`, `tools/world3d/pieces/farm.py`, `assets/world3d/pieces/fa_*`, `data/world3d/pieces/farm.json`, `scripts/world/settlement/settlement_layout.gd`
 size: L
 gate: -
@@ -309,7 +309,7 @@ gate: -
 ---
 
 ### S3-14 Three more taverns
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/tavern_cellar.py`, `data/world3d/sets/tavern_cellar.json`, `assets/world3d/sets/tavern_cellar/*`, `tools/world3d/sets/tavern_gallery.py`, `data/world3d/sets/tavern_gallery.json`, `assets/world3d/sets/tavern_gallery/*`, `tools/world3d/sets/tavern_garden.py`, `data/world3d/sets/tavern_garden.json`, `assets/world3d/sets/tavern_garden/*`
 size: XL
 gate: -
@@ -335,7 +335,7 @@ gate: -
 ---
 
 ### S3-15 Two inns
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/inn_coach.py`, `data/world3d/sets/inn_coach.json`, `assets/world3d/sets/inn_coach/*`, `tools/world3d/sets/inn_corner.py`, `data/world3d/sets/inn_corner.json`, `assets/world3d/sets/inn_corner/*`
 size: L
 gate: -
@@ -360,7 +360,7 @@ gate: -
 ---
 
 ### S3-16 Six homes
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/house_gable.py`, `data/world3d/sets/house_gable.json`, `assets/world3d/sets/house_gable/*`, `tools/world3d/sets/house_bay.py`, `data/world3d/sets/house_bay.json`, `assets/world3d/sets/house_bay/*`, `tools/world3d/sets/house_lean.py`, `data/world3d/sets/house_lean.json`, `assets/world3d/sets/house_lean/*`, `tools/world3d/sets/house_yard.py`, `data/world3d/sets/house_yard.json`, `assets/world3d/sets/house_yard/*`, `tools/world3d/sets/house_row.py`, `data/world3d/sets/house_row.json`, `assets/world3d/sets/house_row/*`, `tools/world3d/sets/house_long.py`, `data/world3d/sets/house_long.json`, `assets/world3d/sets/house_long/*`
 size: XL
 gate: -
@@ -386,7 +386,7 @@ gate: -
 ---
 
 ### S3-17 Shacks and villas
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/shack_driftwood.py`, `data/world3d/sets/shack_driftwood.json`, `assets/world3d/sets/shack_driftwood/*`, `tools/world3d/sets/shack_lean.py`, `data/world3d/sets/shack_lean.json`, `assets/world3d/sets/shack_lean/*`, `tools/world3d/sets/shack_swamp.py`, `data/world3d/sets/shack_swamp.json`, `assets/world3d/sets/shack_swamp/*`, `tools/world3d/sets/villa_court.py`, `data/world3d/sets/villa_court.json`, `assets/world3d/sets/villa_court/*`, `tools/world3d/sets/villa_tower.py`, `data/world3d/sets/villa_tower.json`, `assets/world3d/sets/villa_tower/*`, `tools/world3d/sets/villa_terrace.py`, `data/world3d/sets/villa_terrace.json`, `assets/world3d/sets/villa_terrace/*`
 size: XL
 gate: -
@@ -411,7 +411,7 @@ gate: -
 ---
 
 ### S3-18 Manors and the castle
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/manor_hall.py`, `data/world3d/sets/manor_hall.json`, `assets/world3d/sets/manor_hall/*`, `tools/world3d/sets/manor_moat.py`, `data/world3d/sets/manor_moat.json`, `assets/world3d/sets/manor_moat/*`, `tools/world3d/sets/castle.py`, `data/world3d/sets/castle.json`, `assets/world3d/sets/castle/*`
 size: XL
 gate: -
@@ -437,7 +437,7 @@ gate: -
 ---
 
 ### S3-19 Second smithy and second store
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/smithy_yard.py`, `data/world3d/sets/smithy_yard.json`, `assets/world3d/sets/smithy_yard/*`, `tools/world3d/sets/general_store_porch.py`, `data/world3d/sets/general_store_porch.json`, `assets/world3d/sets/general_store_porch/*`
 size: L
 gate: -
@@ -461,7 +461,7 @@ gate: -
 ---
 
 ### S3-20 Alchemist and tailor
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/alchemist.py`, `data/world3d/sets/alchemist.json`, `assets/world3d/sets/alchemist/*`, `tools/world3d/sets/tailor.py`, `data/world3d/sets/tailor.json`, `assets/world3d/sets/tailor/*`
 size: L
 gate: -
@@ -485,7 +485,7 @@ gate: -
 ---
 
 ### S3-21 Bank, barracks, jail
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/bank.py`, `data/world3d/sets/bank.json`, `assets/world3d/sets/bank/*`, `tools/world3d/sets/barracks.py`, `data/world3d/sets/barracks.json`, `assets/world3d/sets/barracks/*`, `tools/world3d/sets/jail.py`, `data/world3d/sets/jail.json`, `assets/world3d/sets/jail/*`
 size: XL
 gate: -
@@ -510,7 +510,7 @@ gate: -
 ---
 
 ### S3-22 Bowyer and carpenter
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/bowyer.py`, `data/world3d/sets/bowyer.json`, `assets/world3d/sets/bowyer/*`, `tools/world3d/sets/carpenter.py`, `data/world3d/sets/carpenter.json`, `assets/world3d/sets/carpenter/*`
 size: L
 gate: -
@@ -534,7 +534,7 @@ gate: -
 ---
 
 ### S3-23 Provisioner, fishmonger, shipwright
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/provisioner.py`, `data/world3d/sets/provisioner.json`, `assets/world3d/sets/provisioner/*`, `tools/world3d/sets/fishmonger.py`, `data/world3d/sets/fishmonger.json`, `assets/world3d/sets/fishmonger/*`, `tools/world3d/sets/shipwright.py`, `data/world3d/sets/shipwright.json`, `assets/world3d/sets/shipwright/*`
 size: XL
 gate: -
@@ -559,7 +559,7 @@ gate: -
 ---
 
 ### S3-25 Jeweler, scribe, hospital, parlour house
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/jeweler.py`, `data/world3d/sets/jeweler.json`, `assets/world3d/sets/jeweler/*`, `tools/world3d/sets/scribe.py`, `data/world3d/sets/scribe.json`, `assets/world3d/sets/scribe/*`, `tools/world3d/sets/hospital.py`, `data/world3d/sets/hospital.json`, `assets/world3d/sets/hospital/*`, `tools/world3d/sets/brothel.py`, `data/world3d/sets/brothel.json`, `assets/world3d/sets/brothel/*`
 size: XL
 gate: -
@@ -584,7 +584,7 @@ gate: -
 ---
 
 ### S3-26 Stables, warehouses, trader's yard
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/stables.py`, `data/world3d/sets/stables.json`, `assets/world3d/sets/stables/*`, `tools/world3d/sets/warehouse_stone.py`, `data/world3d/sets/warehouse_stone.json`, `assets/world3d/sets/warehouse_stone/*`, `tools/world3d/sets/warehouse_small.py`, `data/world3d/sets/warehouse_small.json`, `assets/world3d/sets/warehouse_small/*`, `tools/world3d/sets/trader_yard.py`, `data/world3d/sets/trader_yard.json`, `assets/world3d/sets/trader_yard/*`
 size: XL
 gate: -
@@ -609,7 +609,7 @@ gate: -
 ---
 
 ### S3-28 The three guilds
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/warriors_guild.py`, `data/world3d/sets/warriors_guild.json`, `assets/world3d/sets/warriors_guild/*`, `tools/world3d/sets/mages_guild.py`, `data/world3d/sets/mages_guild.json`, `assets/world3d/sets/mages_guild/*`, `tools/world3d/sets/rangers_guild.py`, `data/world3d/sets/rangers_guild.json`, `assets/world3d/sets/rangers_guild/*`
 size: XL
 gate: -
@@ -635,7 +635,7 @@ gate: -
 ---
 
 ### S3-29 Temple, chapel, fighting pit
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/temple.py`, `data/world3d/sets/temple.json`, `assets/world3d/sets/temple/*`, `tools/world3d/sets/chapel.py`, `data/world3d/sets/chapel.json`, `assets/world3d/sets/chapel/*`, `tools/world3d/sets/fighting_pit.py`, `data/world3d/sets/fighting_pit.json`, `assets/world3d/sets/fighting_pit/*`
 size: XL
 gate: -
@@ -659,7 +659,7 @@ gate: -
 ---
 
 ### S3-30 Farmhouses, barns, shed
-needs: S2-23, S1-19
+needs: S2-23, S1-23
 owns: `tools/world3d/sets/farmhouse_stone.py`, `data/world3d/sets/farmhouse_stone.json`, `assets/world3d/sets/farmhouse_stone/*`, `tools/world3d/sets/farmhouse_log.py`, `data/world3d/sets/farmhouse_log.json`, `assets/world3d/sets/farmhouse_log/*`, `tools/world3d/sets/barn_red.py`, `data/world3d/sets/barn_red.json`, `assets/world3d/sets/barn_red/*`, `tools/world3d/sets/barn_small.py`, `data/world3d/sets/barn_small.json`, `assets/world3d/sets/barn_small/*`, `tools/world3d/sets/shed.py`, `data/world3d/sets/shed.json`, `assets/world3d/sets/shed/*`
 size: XL
 gate: -

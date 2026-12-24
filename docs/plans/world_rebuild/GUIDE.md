@@ -35,6 +35,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-23 | A finished game of 1.1 to 1.3 GB is fine (section 8.4) |
 | 2026-12-23 | The owner makes the remaining hero models, outfits, the horse and the enemies. No task here models them |
 | 2026-12-24 | **Stage 1 is approved.** Owner: "You are the coordinate, phase 1 approved." The branch `world3d` may be pushed to `origin` ("yes push to world3d"); `main` may not |
+| 2026-12-24 | **The tavern's look is approved, and stage 2 with it, once the listed fixes are in.** Owner: "After making those listed fixes then, phase 2 is approved." The fixes: glow, bottles, bare floor, no dog, booths along the walls and tight in the corners, round and small tables in the middle, no casks in walls or loose boxes on the floor, a small store room in every tavern, a bar closed on all sides with a swinging counter-high door. A fresh reviewer found all of them in the pictures. The choice of S1-18 is still open, so the tasks of stage 2 that section 12 changes wait for it |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.
@@ -118,6 +119,7 @@ Godot (console build) is `C:\Godot\Godot_v4.7.2-stable_win64_console.exe`, Blend
 
 - This PC has 16 GB of memory, an 8-core Ryzen 1700 and a GTX 1050 Ti with 4 GB. Run at most **one** Blender bake or one full check at a time, never both. Two headless Godot runs side by side are fine.
 - The NVIDIA driver is 566.36, too old for Blender's fast OptiX mode. Until the owner updates it, Cycles bakes on the processor. Task S1-04 measures how long a bake takes; plan long bakes for the background.
+- **In the cloud** (Linux, no graphics chip; used for stage 1 on 2026-12-24): Blender as the `bpy` module behind a small `blender` script, Godot 4.7.2 under `xvfb-run`, both named by the environment variables `BLENDER` and `GODOT`. Everything runs there except true speeds and the phone.
 - Any command likely to take over two minutes runs in the background, writing to a log you grep.
 - `build/` is huge: never list it recursively or sort it by date. Write to known paths in `build/world3d/`.
 
@@ -391,6 +393,7 @@ Key moments through the day (dawn 5:30, morning 8:00, noon 12:00, afternoon 16:0
 
 - Furniture stands flush against the north and west walls, never against a front wall. The cells in front of a bench stay open.
 - One of each trade station per building. A forge faces south or east, its back on the wall, its anvil at a front corner. An oven only against a back wall.
+- **Taverns (2026-12-24):** booths and benches stand along the walls and go right up into the corners; round and small tables stand in the middle. For booths the front corners are allowed too. Every tavern has a small store room, and all casks, boxes and sacks are in it. The bar is closed on every side; the keeper goes in by a swinging door as high as the counter. No low wall stands free in the room. No dog.
 - A tavern taproom holds at least 3 booths, 2 round tables with 4 chairs each, a bar with 4 stools, a hearth, casks and seats for 8 patrons.
 - Two-storey buildings have the turning L-shaped stair in a back corner, flush on the walls.
 - No potter, no kiln. One big pier per harbour. Settlements are flat.

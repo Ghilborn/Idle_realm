@@ -177,7 +177,7 @@ gate: -
 ---
 
 ### S2-08 The smithy
-needs: S1-18, S1-07, S1-19
+needs: S1-18, S1-07, S1-23
 owns: `tools/world3d/sets/smithy_forge.py`, `data/world3d/sets/smithy_forge.json`, `assets/world3d/sets/smithy_forge/*`
 size: L
 gate: -
@@ -238,7 +238,7 @@ gate: -
 ---
 
 ### S2-11 Things that stand in a street
-needs: S1-18, S1-14, S1-19
+needs: S1-18, S1-14, S1-23
 owns: `tools/world3d/pieces/street.py`, `data/world3d/pieces/street.json`, `assets/world3d/pieces/st_*`
 size: L
 gate: -

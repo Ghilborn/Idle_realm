@@ -126,6 +126,8 @@ owns: `tools/world3d/model_in.py`, `tools/world3d/library_models.py`, `tools/wor
 size: L
 gate: -
 
+**Split on 2026-12-24.** Only the 31 tavern models of `models_in` were in git when this was done; the other 60 are task S1-23.
+
 **Goal** All 91 models ready to be placed by one word in a set script.
 
 **Read first** `MODELS.md`, all of it. `reference/model_in.py`, `reference/library_models.py`. `reference/proof/room.py` (how a tile's place gets into the UVs).
@@ -141,11 +143,32 @@ gate: -
 8. `CREDITS.md`: one entry for the group (TRELLIS, MIT licence, from the owner's pictures).
 
 **Checks**
-- `MODEL OK` for at least 88 of 91; the rest are named in the proof with the reason.
-- `ARRAY OK` three times; Godot loads 64, 64 and 16 layers.
+- `MODEL OK` for all 31 of `models_in`.
+- `ARRAY OK` for `models_in`; Godot loads 64 layers.
 - The contact sheet has no model lying down, floating, full of holes, or the wrong size. A fresh reviewer agrees.
 
 **Traps** Read from `A:/IdleRealm/3d assets/...` only; the owner works in that folder. Blender needs up to 3 GB for the palms.
+
+---
+
+### S1-23 The other 60 models, made light
+needs: S1-19
+owns: `tools/world3d/models.json`, `assets/world3d/library/models_out*`, `assets/world3d/library/models_big*`
+size: M
+gate: -
+
+**Goal** The owner's market, farm, trade, graveyard, mine and desert models as ready as the tavern's.
+
+**Read first** S1-19 as built. `MODELS.md`.
+
+**Steps**
+1. The files are on the owner's PC in `3d assets/` and not in git. Run this task there, or after the owner has added them.
+2. `convert_models.py --all`, the contact sheet, `--pack`, as in S1-19 steps 2 to 5, for `models_out` and `models_big`.
+
+**Checks**
+- `MODEL OK` for at least 57 of 60; the rest are named in the proof with the reason.
+- `ARRAY OK` for both; Godot loads 64 and 16 layers.
+- A fresh reviewer agrees with the contact sheet.
 
 ---
 
@@ -160,7 +183,7 @@ gate: owner
 **Read first** `MODELS.md`, and `reference/proof/room_night.png`: that room took a few minutes to place and shows what the models give for free; the walls, floor, beams, clutter and light are what you add. `SETS.md` (rules, `tavern_hearth`). `GUIDE.md` 6 and 7. All pictures in `reference_art/tavern/`; for each, write down what the focus is, what frames it, and five small things in use. `tavern.py` as the starting point. The entry `tavern` in `data/settlement/building_types.json`. `tests/test_big_taverns.gd` (what a taproom must hold).
 
 **Steps**
-1. Draw the front plan as text, 18 x 12: taproom 12 x 10, bar along the north wall with four stools, hearth in the middle of the west wall, two booths and a third in the east bay, two round tables with four chairs, casks by the bar, kitchen behind a half wall in the north-east, L stair in the corner. Check every path by hand.
+1. Draw the front plan as text, 18 x 12: taproom 12 x 10, bar along the north wall with four stools, closed on every side with a swinging door as high as the counter, hearth in the middle of the west wall, booths tight in the corners and one on the kitchen's low wall, three round and three small tables in the middle, kitchen and a small store room (all casks and boxes) in the north-east, L stair in the corner. Check every path by hand.
 2. Build in this order and take a quick look after each: (a) floor, back walls, hearth and its light; (b) beams, posts, half wall, stair; (c) bar, booths, tables, casks, with the owner's models: `fireplace`, `bar_straight`, `bar_corner`, `stool`, `booth`, `table_round`, `table_gambling`, `chair`, `shelf_bottles`, `bookshelf`, `lantern_wall`, `tapestry`, `floor_light`, `clock`, `portrait_man`, `skull_mounted`; (d) clutter; (e) front wall, upper storey, roof, chimney; (f) step, lantern, bench and barrels outside.
 3. After (a) the picture must already work: a hearth glowing on stone, the far corner dark. If it does not, fix the light before adding anything.
 4. The room's detail: ceiling beams with mugs and herbs at the back only (so they never hide people), uneven plaster with timber frame, flagstones round the hearth and planks elsewhere, a rug, coats, a map, a shelf of bottles with a lamp behind them, wood by the fire.

@@ -1,0 +1,523 @@
+# Stage 2: one real street in the running game
+
+**Result:** `--view3d=1` shows the running game in the new view. A test street with the tavern, a smithy, a store and two homes stands on real ground, with townsfolk, lamps, doors, weathered paving and life. Outside it holds the frame rate on the phone.
+
+**What stays 2D in this stage:** speech, damage numbers, pop-ups, spell effects, the HUD. They are drawn over the 3D world and need no change.
+
+**Side by side:** art (S2-08 to S2-11, S2-14) and engine (the rest) are independent of each other after S2-07.
+
+---
+
+### S2-01 The 2D world stops drawing
+needs: S1-18
+owns: `scripts/world/world_map.gd`, `scripts/world/settlement/settlement_streamer.gd`, `scripts/world/poi_manager.gd`, `tests/test_w3_view.gd`
+size: M
+gate: -
+
+**Goal** One flag that turns all 2D world drawing off while the game underneath runs on unchanged.
+
+**Read first** `scripts/world/world_map.gd`: `catching_up` (the same idea exists there for time away), `_draw_cell`, `_draw_blend`, `_draw_raised`, `_start_mountains`, `_step_dunes`, `_load_chunk`, `finish_view`. `settlement_streamer.gd`: `_make`.
+
+**Steps**
+1. Add `var draws := true` to `WorldMap`. When false: `_draw_cell`, `_draw_blend`, `_draw_raised`, mountains and dunes return at once; chunks still load, `chunk_loaded`, `chunk_unloaded`, `cells_revealed` and `cells_changed` still fire; `finish_view` reports done when the chunks are loaded.
+2. In the streamer's `_make`: with `draws` false make no picture nodes. A `Building` is still needed as a holder of its doors and for `Building.note_hero_cell`: make it, but skip its pieces (`visible = false` is not enough: do not load its art). `interiors.activate` must run as before. Walls, props, kerbs and piers: no node; put their dictionaries into a list `made_3d` and emit a new signal `item_made(chunk, item)` and `item_freed(chunk, item)`.
+3. The same signals from `PoiManager` for its nodes (`_spawn_nodes`, `_load_dungeon_chunk`).
+4. Walkers keep running with their nodes; only `Walker.visual` is hidden (an `Actor3D` will show them).
+5. Test `world3d: the game runs without 2D drawing`: a world with `draws` false; the hero walks 60 steps through the city; no `TileMapLayer` holds a cell; walkability and the path equal those of a drawing world.
+
+**Checks**
+- `check.ps1` (affected) passes; the old view is unchanged.
+- The test prints that fewer than 5% of the nodes of the old view exist.
+
+---
+
+### S2-02 The new view beside the game
+needs: S2-01
+owns: `scripts/world3d/world_3d_view.gd`, `scripts/main.gd`, `scripts/core/settings.gd`, `scripts/world3d/camera_rig_3d.gd`
+size: L
+gate: -
+
+**Goal** `--view3d=1` starts the real game in the new view.
+
+**Read first** `scripts/main.gd`: `_ready` from "world = WorldMap.new()" to the end, `_process`, `_exit_tree`, `_user_arg`. `GUIDE.md` 3.1, 3.2.
+
+**Steps**
+1. `Settings.DEFAULTS` gets `"view3d": false`. `main.gd` reads `--view3d=1|0` first, then the setting. With it on: `world.draws = false` before `world.setup`, and `World3DView.new().setup(world, hero, camera)` right after the camera is made.
+2. `World3DView extends Node3D`, `process_priority = 100` (after hero and camera). Children in this order: `CameraRig3D`, `SkyClock` with sun and environment, `Ground3D`, `LightGrid`, `SetLayer`, `PieceLayer`, `ActorLayer`, `FxLayer`.
+3. It listens to `chunk_loaded`, `chunk_unloaded`, `cells_changed`, `cells_revealed` and the signals of S2-01, and hands work to the layers through one queue with 4 ms a frame; chunks nearest to the hero first.
+4. The camera: every frame the middle of the screen in 2D map pixels is `get_viewport().get_canvas_transform().affine_inverse() * (visible size / 2)`. Give that and the zoom to `Iso3D.aim`. Do not use the camera's own position: the game shifts it with `camera.offset`.
+5. The hour comes from `hero.life` as in `Lighting`; the 2D `darkness` (`CanvasModulate`) stays white.
+6. `finish_view` waits for the 3D view too: `World3DView.view_ready() -> bool` (ground, sets and pieces on the screen are there). The loading screen, `DeathFade` and `TeleportScreen` use it through `WorldMap.finish_view`.
+7. `_exit_tree` joins every thread and pending load. Closing the game must not crash.
+8. In this task ground and houses may still be flat grey; the point is that everything lines up.
+
+**Checks**
+- `--view3d=1 --seed=7 --nosave --start=tavern`: hero's speech bubble, name badges and tap target sit exactly where the 3D ground says; two pictures as proof, with a debug grid drawn once in 2D and once in 3D (`--grid3d=1`): lines cover each other while walking.
+- Start and quit ten times in a row headless and in a window: no error, no crash.
+- `check.ps1` passes.
+
+---
+
+### S2-03 Far places and upper floors
+needs: S2-02
+owns: `scripts/world3d/world_3d_view.gd`, `scripts/world3d/iso3d.gd`, `tests/test_w3_core.gd`
+size: M
+gate: -
+
+**Goal** Nothing shakes 150,000 cells from home, and going upstairs is a change of height, not of place.
+
+**Read first** `GUIDE.md` 3.2 (both notes). `scripts/world/upstairs.gd`: `locate`, `on_floor`, `is_upstairs`.
+
+**Steps**
+1. `Iso3D.place(cell, height) -> Vector3`: for an upstairs cell use `Upstairs.locate(cell)`: the ground-plan cell at `floor * storey`. All layers use this function only.
+2. `World3DView.move_origin(to)` when the hero is more than 512 cells from the origin: set `Iso3D.origin`, shift every direct child layer's contents by the difference in one frame, shift the light grid's area, set the shader globals that hold places.
+3. The camera upstairs: the 2D camera stands at the far copy of the house. Turn its middle back to the ground plan with the hero's own difference: middle 3D = hero 3D + (camera 2D - hero 2D) turned into units.
+4. 2D overlays upstairs keep working because they are drawn relative to the 2D camera; check the height offset: the hero's 2D node is at the far cell without lift, the 3D hero is one storey up, and the camera follows him, so both sit in the same place on the screen.
+5. Tests: `world3d: upstairs is above` (20 cells), `world3d: moving the origin moves nothing on the screen` (projected places before and after agree to 0.01 px).
+
+**Checks**
+- Tests pass. A teleport from the city to a dungeon and back (`--view3d=1`, waystone or `--start=cave`): no jump, no shaking, two pictures.
+
+---
+
+### S2-04 The ground
+needs: S2-02
+owns: `scripts/world3d/ground_3d.gd`, `shaders/world3d/ground.gdshader`, `data/world3d/ground.json`
+size: L
+gate: -
+
+**Goal** One continuous surface without visible tiles, for every ground kind of the world.
+
+**Read first** `GUIDE.md` 5.2, 5.4, 6.2. `scripts/world/terrain_art.gd`, `ground_kind`. The list of kinds at the top of `scripts/world/ground_blend.gd`. `scripts/world/heights.gd`, `WorldGenerator.relief_at`.
+
+**Steps**
+1. **Kinds map.** An `Image` of 256 x 256 cells (format R8 for the kind, a second for height in levels) as a moving window round the hero; cell (x, y) lives at texel (x mod 256, y mod 256), so moving only rewrites the new rows. Filled from `world.view_tile` and `TerrainArt.ground_kind` as chunks load, on a worker thread where possible, uploaded once a frame at most.
+2. **Mesh.** One flat grid mesh per chunk (16 x 16 cells, 2 quads per cell), all chunks share it; the vertex shader reads the height map for relief. No skirts between chunks: both sides read the same values.
+3. **Blend.** In the fragment shader look at the four nearest cells. Before looking, push the place by two octaves of noise (0.35 and 0.12 units) so edges wander. The weight of each cell's kind = its bilinear share plus the cavity value of its texture times 0.35 plus its `rank`; keep the best two and blend over 0.08 to 0.2. That gives grass creeping between stones instead of a soft smear.
+4. Each kind reads the library at two scales (span and span x 3.7, turned 37 degrees) mixed by slow noise, and a large tone variation (12 units) of plus or minus 10%: no visible repeat.
+5. **Light.** Sky x openness, sun x angle (live or stored as `set_lit` with `stored = false`), plus the light grid. Wetness (from `ground.json`, and the weather later) darkens the colour by 30% and adds a streaky highlight of the grid's light: wet cobbles under a lamp.
+6. **Openness**: a third channel of the map: 1 in the open, down to 0.45 beside walls and under eaves, from the footprints of buildings and big trees, blurred over 1.5 cells. This is what makes houses stand on the ground.
+7. `ground.json`: all 17 kinds of `GroundBlend` to layers: WATER 0 to 32 with dark tint (real water comes in S4-07), COBBLE 20, ROAD 30, DIRT 30, PEBBLE 34, BANK 33, WET 31, GRASS 28, MEADOW 29, BLOOM 29, SAND 32, SWAMP_WATER 37, TURF 28, PAVED 21, SWAMP_BANK 37, DESERT_SAND 32, OASIS_TURF 29. Add street kinds: main street 21, side street 20, yard 30, market 27.
+
+**Checks**
+- Pictures at zoom 1.4 and 0.7 of a town street, meadow by a road, desert edge and shore: the critic's `repeat` is at most 0.20 for each, and a fresh reviewer cannot point out a tile border.
+- Walking 200 cells: no pop, no seam, main thread below 1 ms a frame for the ground (`PerfProbe`).
+
+**Traps** Texel reads need `filter_nearest` and `repeat_enable`. Half a texel of error shows as a doubled edge at every cell.
+
+---
+
+### S2-05 A street worth walking on
+needs: S2-04, S1-14
+owns: `tools/world3d/pieces/street_edges.py`, `data/world3d/pieces/street_edges.json`, `assets/world3d/pieces/street_*`, `shaders/world3d/ground.gdshader`
+size: M
+gate: -
+
+**Goal** Streets with a crown, gutters, wear and edges instead of a flat pattern.
+
+**Read first** `reference_art/town_ground/`, `reference_art/roads/`. `GUIDE.md` 6.5 (one paving pattern to every edge is what failed). The kinds in `SettlementLayout` that `is_street_kind` lists.
+
+**Steps**
+1. In the ground shader: a slow worn path along the middle of streets (lighter, smoother stones, from the distance to the street's edge), dirt and leaves gathered at the edges, puddles in dips in wet weather.
+2. Pieces: kerb stones (straight, corner, end; main streets only, owner's rule), gutter grating, doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
+3. `Pieces3D` places kerbs along the borders the layout gives (`kerb` items of the streamer) and scatters the rest by seed, never on a walked middle line.
+4. Mix of paving by district: market brick 27 with flagstone borders, main street flagstone, side streets cobble, yards dirt.
+
+**Checks**
+- Three street pictures by day, two by night: critic PASS, reviewer PASS.
+
+---
+
+### S2-06 Lamps and walls for the light grid
+needs: S2-02, S1-11
+owns: `scripts/world3d/light_grid.gd`, `scripts/world3d/lamp_keeper.gd`
+size: M
+gate: -
+
+**Goal** The grid knows every wall and flame in the running game.
+
+**Read first** `GUIDE.md` 3.3 and the two rows about the grid in section 9. `Lighting.add` in `scripts/world/lighting.gd` and its callers (`hero.gd`, `npc.gd`, `prop_art.gd`, `camp_kit.gd` and others).
+
+**Steps**
+1. Walls: from `solid` of each set near the hero (0.3 thick on the outer edge, open where a door stands open), city walls, cliffs, big tree trunks as 0.5 discs. Dungeon walls: every cell that is not floor.
+2. `LampKeeper` finds lamps: the `spills` of sets (on when the building's fires burn), pieces with a `lamp`, and every `LightGlow` node made by `Lighting.add` that belongs to something in the 3D view (hero's torch, watchmen's lanterns, spell glows): read its radius (px / 45 = units), colour, flicker and energy each frame.
+3. Sort by strength at the hero; hand over at most 32.
+4. By day the grid runs at a quarter of its rate when no lamp is stronger than 0.2 of the sky.
+
+**Checks**
+- Night picture of a street: pools under lamps, dark alleys, light falling out of the open door and stopping at the wall beside it.
+- The hero's torch moves the light with him; walking past a house does not light its inside.
+
+---
+
+### S2-07 The catalogue of sets
+needs: S1-18, S1-07, S1-08
+owns: `scripts/world3d/set_catalogue.gd`, `tests/test_w3_catalogue.gd`
+size: L
+gate: -
+
+**Goal** The simulation can live in our sets: rooms, furniture, stations, seats and doors in the exact words it already uses.
+
+**Read first** The comment at the top of `scripts/world/settlement/interior_layout.gd` (the result format) and `generate`. `Interiors.layout_of`, `handles`, `activate`, `blocks`, `flight_of`. `Hero.piece_stand`. `GUIDE.md` 5.1.
+
+**Steps**
+1. `SetCatalogue extends RefCounted`, static: `info(id)`, `ids_for(type) -> Array[String]`, `min_footprint(type) -> Vector2i`, all from `data/world3d/sets/*.json`, read once (list the folder with `DirAccess`, sort the names).
+2. `rect_for(id, side) -> Vector2i` (size as placed: swapped for E and W), `to_world(id, side, rect, local: Vector2i) -> Vector2i` and back; `side_of_piece(side, facing) -> String` (swapped: N becomes W, S becomes E and the other way round).
+3. `layout_of(b: Dictionary) -> Dictionary`: for a building with `b["set"]` and `b["door_side"]` returns `{id, type, rect, empty: false, floors, seats, beds, workstations, npc_anchors, dropped_rooms: [], problems: [], ms: 0}` in world cells, same keys and value types as `InteriorLayout.generate`. Upper floors use ground-plan cells, as there.
+4. `building_dict(id, side, at: Vector2i, sid: int, district: String) -> Dictionary` with all keys a settlement building has: `id, type, sid, name, rect, door, door_front, door_side, inside, interior, inner_parts, stories, box_stories, district, placeholder: true, set, side, vseed`.
+5. In `Interiors.layout_of`: when `b` has `set`, return `SetCatalogue.layout_of(b)`; add `b.get("set", "")` and the side to the cache key. That is the only change to the old code.
+6. Walkable floor: cells with `.` in `solid` that no blocking piece covers. For outlines with notches fill `inner_parts` with rectangles that cover exactly the `.` cells.
+7. Tests for the tavern on all four sides: `world3d: a set speaks the interiors' language` (compare keys and types with a generated layout), `world3d: every seat and station can be reached` (walk through `Interiors` with a real `GridPathfinder` from `door_front`), `world3d: two sides, one room` (S and E have the same furniture count and the same walking distances).
+
+**Checks**
+- `check.ps1 -Only "world3d,interior"` passes.
+
+**Traps** `door` is the cell in the wall row, `inside` the floor cell behind it, `door_front` the street cell before it. Compare with a building of `Settlement` in the debugger before writing.
+
+---
+
+### S2-08 The smithy
+needs: S1-18, S1-07, S1-19
+owns: `tools/world3d/sets/smithy_forge.py`, `data/world3d/sets/smithy_forge.json`, `assets/world3d/sets/smithy_forge/*`
+size: L
+gate: -
+
+**Goal** `smithy_forge` from `SETS.md`: coal light on iron. One of the signature places.
+
+**Read first** `GUIDE.md` 7. `MODELS.md`: `st_forge` and `st_smelter` are ready; anvil, bellows and trough are made by script. `SETS.md`, row `smithy_forge`. `tools/world3d/sets/tavern_hearth.py` as the example. `reference_art/stations/`. Tests with `forge rules` in their name.
+
+**Steps**
+1. The recipe of `GUIDE.md` 7, all steps.
+2. The forge faces east or south, back on the wall, anvil at its front corner, smelter in the north-west, all stations of the type present once.
+3. Signature: the wide folding front stands open by day, so the street sees the fire; bellows, quench trough with `steam`, `sparks` at the anvil, a rack of blades that catches red light, coal heap, horseshoes on a beam.
+
+**Checks**
+- `check_set.py smithy_forge`: GATE PASS. Critic night PASS. Fresh reviewer PASS.
+- `check.ps1 -Only "world3d"` passes with the set in place.
+
+---
+
+### S2-09 The general store
+needs: S1-18, S1-07
+owns: `tools/world3d/sets/general_store.py`, `data/world3d/sets/general_store.json`, `assets/world3d/sets/general_store/*`
+size: L
+gate: -
+
+**Goal** `general_store` from `SETS.md`: a hundred small things under one warm lamp.
+
+**Read first** `GUIDE.md` 7. `SETS.md`, row `general_store`.
+
+**Steps**
+1. The recipe of `GUIDE.md` 7, all steps.
+2. Signature: shelves to the ceiling with jars, bolts, ropes, tins; seed drawers (the hero buys seeds here); lamp over the counter; ladder on a rail; the big shop window glows at night.
+3. Shelf goods are built from 12 small meshes repeated with other tints, not 300 different ones.
+
+**Checks**
+- `check_set.py general_store`: GATE PASS. Critic night PASS. Fresh reviewer PASS.
+
+---
+
+### S2-10 Two homes
+needs: S1-18, S1-07
+owns: `tools/world3d/sets/house_cottage.py`, `tools/world3d/sets/house_jetty.py`, `data/world3d/sets/house_cottage.json`, `data/world3d/sets/house_jetty.json`, `assets/world3d/sets/house_cottage/*`, `assets/world3d/sets/house_jetty/*`
+size: L
+gate: -
+
+**Goal** The first two of eight homes, each in three skins.
+
+**Read first** `GUIDE.md` 7. `SETS.md`, homes and the skins rule.
+
+**Steps**
+1. The recipe of `GUIDE.md` 7 for both, 12,000 triangles at most each.
+2. Skins `plaster`, `stone`, `log`: look at a closed day picture of each skin; the wall must look right in all three (timber frame over plaster, but not over logs: give frame parts a layer that the log skin maps to 6).
+3. Write into `GUIDE.md` 7 (through the coordinator) how long each took, as the planning figure for stage 3.
+
+**Checks**
+- `check_set.py house_cottage house_jetty`: GATE PASS twice. Reviewer PASS on six closed and two open pictures.
+
+---
+
+### S2-11 Things that stand in a street
+needs: S1-18, S1-14, S1-19
+owns: `tools/world3d/pieces/street.py`, `data/world3d/pieces/street.json`, `assets/world3d/pieces/st_*`
+size: L
+gate: -
+
+**Goal** The props of a town: the owner's models first, the rest made by script.
+
+**Read first** `scripts/world/prop_art.gd` (the `kind` names the generator uses; every town kind needs a piece). `reference_art/props/`, `reference_art/cities/`.
+
+**Steps**
+1. From the owner's models (convert through `bake_piece.py` like all pieces): `street_light`, `lantern_wall`, `message_board`, `flag_market`, all six stall models, `wagon_empty`, `wagon_full`, `wood_pile`, `trough_water`, `trough_feed`, `hay_bale`, `fence_wood`, `mine_cart`, `rope_bundle`, `net_pile`, `dirt_pile`, `cage`.
+2. By script, id `st_<kind>`, only what is not in that list: lamp post (3), wall lantern, barrel (3), crate (3), sack pile, cart, wagon, well, fountain, bench, trough, hitching post, signpost, notice board, market stall in three colours with goods, firewood stack, bucket, broom, flower tub, flower box, vine for walls and arbours (3 lengths), laundry line, ladder, wheelbarrow, fence (straight, corner, gate, broken), low stone wall, gallows, statue (2), outhouse, hay bale, chicken coop, rowboat ashore, net rack, spoil heap, ore cart.
+3. Shop signs: 35 boards with a clear symbol, no letters, on a bracket, one per trade (`st_sign_<type>`).
+4. Scripted pieces have at most 900 triangles, the fountain 2,500; models as in `MODELS.md`. Two LODs: the second under 25%.
+5. Map from the game's `kind` to the piece in `street.json`. A `kind` without a piece prints one warning and shows a plain crate-sized block.
+
+**Checks**
+- Contact sheet of all pieces under the game's camera, day and night. Reviewer PASS.
+- A script lists the kinds the generator can place in settlements (seeds 7, 9, 12) and finds a piece for each.
+
+---
+
+### S2-12 Everybody has a body
+needs: S2-02, S1-12
+owns: `scripts/world3d/actor_layer.gd`, `scripts/world3d/actor_card.gd`, `scripts/world3d/actor_3d.gd`, `data/world3d/actors.json`, `tests/test_w3_actors.gd`
+size: M
+gate: -
+
+**Goal** Every walker of the game appears in the new view, with or without a 3D model.
+
+**Read first** `GUIDE.md` 5.6. `scripts/actors/walker.gd` (`visual`, `_sprite`, `_facing`, `lift`, `_is_wading`). `scripts/actors/horse_mount.gd`, `scripts/combat/monster.gd`, `scripts/actors/animal.gd`.
+
+**Steps**
+1. `ActorLayer` follows the children of `WorldMap` that are `Walker`s (group or `child_entered_tree`): makes an `Actor3D` for each, frees it with them. Key: hero, townsfolk, or the monster or animal id.
+2. Each frame: place = the walker's 2D position turned into units (this keeps its smooth steps), plus `lift()` / 39.19 as height, facing and the name of the running animation. Nothing is written back.
+3. `ActorCard`: a quad with the walker's current sprite frame (`SpriteFrames.get_frame_texture`), upright, turned 45 degrees to face the camera, height stretched by 1.1547, bottom at the feet, alpha-cut at 0.5, lit by probes and grid like the models but softer (its shading is painted in). All layers of the walker's `visual` that are sprites become quads 0.01 apart in the same order.
+4. Hidden walkers (inside a closed building, `Building.hidden_indoors`) are hidden in 3D as well; upstairs people show only when that floor is open.
+5. The hero uses the `ActorRig` model; the `Hero3DSprite`'s own viewport is switched off then (no double work).
+6. Badges, name plates, health bars and speech stay 2D children of the walker; only the body sprites hide.
+7. Test `world3d: every walker gets a body and loses it` with 30 spawned walkers.
+
+**Checks**
+- Pictures: hero, two townsfolk, a horse, a wolf, a draugr on the test street or a meadow: feet on the ground, right facing, no doubled 2D body.
+- `check.ps1` passes.
+
+---
+
+### S2-13 Townsfolk in 3D
+needs: S2-12
+owns: `scripts/world3d/crowd.gd`, `tools/world3d/lod_actor.py`, `assets/world3d/crowd/*`, `data/world3d/actors.json`
+size: L
+gate: -
+
+**Goal** A street full of people from the outfits that exist, at a crowd's price.
+
+**Read first** `assets/hero3d/manifest.json`, `docs/outfit_install_guide.md` (names and parts of outfits). `scripts/actors/people_look.gd` and `data/looks.json` (who wears what). `GUIDE.md` 5.6.
+
+**Steps**
+1. `lod_actor.py` (Blender): body + outfit + hair of a finished look joined into one mesh, reduced to 9,000 and 2,500 triangles, textures merged into one 1024 atlas (colour, normal, roughness), same skeleton, eight bones weights at most four per vertex. It only reads the owner's files and writes to `assets/world3d/crowd/`.
+2. Make about 14 looks (7 per sex) that cover the townsfolk roles; colour zones tinted per person.
+3. `Crowd`: near people (under 8 units from the hero, at most 6) animate every frame at 9,000; others every second or third frame at 2,500; beyond the screen none. Share the `AnimationLibrary`.
+4. Map the game's animation names (`stance`, `walk`, `work`, ...) to the clips in `assets/hero3d/anim_f.glb` and `anim_m.glb`; where a clip is missing use `stance` and list it in the proof for the owner.
+5. Roles without a fitting outfit stay on cards. List them in the proof: the owner is making more outfits, and adding one must be a run of `lod_actor.py` plus one line in `actors.json`.
+
+**Checks**
+- 30 people on the test street: under 90 more draw calls and 200,000 more triangles, script time under 1.5 ms on this PC.
+- A picture of eight different people that do not look like twins. Reviewer PASS.
+
+**Traps** The owner's models are being worked on in the main checkout. Copy what is committed; do not read half-written files.
+
+---
+
+### S2-14 Street trees and hedges
+needs: S1-18, S1-03
+owns: `tools/world3d/pieces/trees_town.py`, `assets/world3d/pieces/tr_*`, `data/world3d/pieces/trees_town.json`, `shaders/world3d/leaf.gdshader`
+size: L
+gate: -
+
+**Goal** The first trees: frames for the pictures, moving in the wind. The tool made here makes the forest in stage 4.
+
+**Read first** `tavern.py`: `tree`, `pine`, `leafmesh`, `pinemesh`. `reference_art/world/`.
+
+**Steps**
+1. A tree maker: trunk and three levels of branches from a seed, bark 13; leaves as clumps of 6 to 10 bent quads with the leaf shape cut by alpha (texture made by the script), normals taken from a sphere round the clump so the crown shades softly as a whole.
+2. `leaf.gdshader`: `set_lit` with `stored = false`, alpha cut, light shining through leaves when the sun is behind (30%), wind: the trunk leans with its height, clumps flutter; the wind is one global (`w3_wind`: direction, strength), added to the shader globals.
+3. Trees: oak, linden, birch, apple, cypress, two sizes each; hedge (straight, corner, end), two bushes. LOD: 3,500, 900, and a crossed card of 8 triangles.
+4. Crowns that stand between camera and hero dissolve to 0.75 in a circle of 2.5 units round him (the `dissolve` of `set_lit`, driven by distance on the screen in the shader).
+
+**Checks**
+- Picture sheet of all trees in day and night light; reviewer PASS. 60 trees on the screen: at most 20 draw calls (MultiMesh).
+
+---
+
+### S2-15 Houses in the running game
+needs: S2-02, S2-06, S2-07
+owns: `scripts/world3d/set_layer.gd`, `scripts/world3d/set_node.gd`, `scripts/world3d/camera_rig_3d.gd`
+size: L
+gate: -
+
+**Goal** Sets appear, open, close and hide others without a hitch.
+
+**Read first** `Building.note_hero_cell`, `Building.hidden_indoors`. `SettlementStreamer.step` (budget). `GUIDE.md` 3.5.
+
+**Steps**
+1. `SetLayer` makes a `SetNode` for each building item of S2-01 whose dictionary has `set`: request when its chunk loads, add one part a frame once ready, then its props, lamps and effects. Free it 8 cells after its chunk unloads.
+2. Hero inside (`Building.note_hero_cell` tells which building and floor): that set opens, its neighbours that stand in front of the room (nearer to the camera and overlapping it on the screen) dissolve to 0.85.
+3. Hero outside but behind a house: a soft hole of 2 units round him in roof and front, using the same per-pixel test as the trees.
+4. **Framing.** Inside a set the camera eases (0.8 s) to a zoom that shows the whole room, but not less than 1.0, and its middle leans a third of the way from the hero to the room's middle. Outside it eases back to the player's zoom. A pinch or the +/- buttons win at once and stay until the hero leaves.
+5. Night: fires B go out by household when its people sleep (`TownsfolkSchedule` knows), A goes down to 30% after midnight except in taverns, inns and smithies at work. Never all dark: at least one lit window per 12 cells of street.
+6. `SetNode`s hold no more than 20 sets in memory; print the texture memory in `PerfProbe`.
+
+**Checks**
+- Walking in and out ten times: longest frame under 25 ms on this PC, no missing part, no leftover dissolve.
+- Pictures: hero behind a house, in the tavern, in the smithy with the tavern in front dissolved.
+
+---
+
+### S2-16 Things drawn over the world
+needs: S2-12, S2-15
+owns: `scripts/hero/hero.gd`, `scripts/combat/floating_text.gd`, `scripts/ui/hud.gd`, `scripts/world/lighting.gd`
+size: M
+gate: -
+
+**Goal** Everything 2D that stays sits in the right place, and everything 2D that must go is gone.
+
+**Read first** Which nodes are children of `Walker.visual`, and which effects are children of `WorldMap`: `SpellFx`, `MoveFx`, `FloatingText`, `Speech`, `SpellAura`, `TorchFlame`, `FishingLine`, `FishingShow`, `FoundFlourish`, `ItemPopup`.
+
+**Steps**
+1. Go through the list. For each decide by looking: stays 2D (text, bars, pop-ups, spell pictures until S5-22) or is hidden in the new view because 3D shows it (torch flame, additive light glows, 2D shadow, wading clip). Write the list with the decision into your proof.
+2. Lifted actors (stairs, piers, upper floor): overlays follow the 3D head, not the 2D cell: offset = height x 39.19 px.
+3. Tap on ground, person, house, plant: same cell as before. On a raised place use the 3D ray against the height map (`Ground3D.height_at`).
+4. The minimap, map view and paper doll keep their 2D drawing.
+
+**Checks**
+- A 60-second recording at 5 pictures a second of the hero fighting a wolf, talking, picking up an item and casting a spell (`--view3d=1` with the demo options): text and effects sit on the actors in each picture.
+- `check.ps1` passes.
+
+---
+
+### S2-17 Doors
+needs: S2-15
+owns: `scripts/world/settlement/door_node.gd`, `scripts/world3d/door_3d.gd`, `tools/world3d/pieces/doors.py`, `assets/world3d/pieces/dr_*`
+size: M
+gate: -
+
+**Goal** Real doors that swing for whoever passes.
+
+**Read first** `scripts/world/settlement/door_node.gd`, `door_state.gd`.
+
+**Steps**
+1. Door pieces: plank, panelled, iron-bound, double barn, grille, inner curtain; leaf with hinge at x = 0, frame separate, about 1.0 x 2.1 units. The set's json names the kind per door.
+2. `Door3D` reads the `DoorState` of the `DoorNode` (which stays, without drawing) and turns the leaf.
+3. An open street door lets light out: tell `LampKeeper` to switch the spill between 15% (closed) and 100% and `LightGrid` to open the wall there.
+
+**Checks**
+- Night pictures: door closed (thin line of light), open (light on the street). A townsperson passes without the leaf cutting through him.
+
+---
+
+### S2-18 The test street
+needs: S1-18, S2-07, S2-08, S2-09, S2-10
+owns: `scripts/dev/street_3d.gd`, `scripts/main.gd`
+size: M
+gate: -
+
+**Goal** A place in the running game where the new sets stand, before the town generator knows them.
+
+**Read first** `HeightDemo.stamp(generator)` in `scripts/world/height_demo.gd` (how a test patch is put into the world before the map exists). `Interiors.register`, `activate`. How `SettlementStreamer._setup_npcs` makes townsfolk. `Hero.service_building`.
+
+**Steps**
+1. `Street3D.stamp(generator)` for `--start=street3d`: a flat meadow 60 x 40 near the start city, no trees. A street 5 wide from east to west, a small square with the well at its west end.
+2. Five buildings with `SetCatalogue.building_dict`: tavern (door S) and store (door S) on the north side, smithy (door N) and `house_jetty` (door N) on the south side, `house_cottage` with its door to the east at the square. So front, back and swapped plans all show.
+3. Put their rects into the generator's structures (`set_structure_cells` for walls and floor as the settlement does), register them with `gen.interiors`, activate them when near, and send the item signals of S2-01.
+4. Twelve townsfolk: 6 patrons and staff in the tavern, a smith at the forge, a keeper in the store, four walking between benches, well and doors with plain `Npc` specs.
+5. Lamps, trees, stalls and props placed by hand in a json (`data/world3d/street3d.json`) with rule 1 in mind: the tavern door is the brightest thing on the street.
+
+**Checks**
+- `--view3d=1 --start=street3d --nosave` runs five minutes without an error; the hero walks into each house, up the stairs and out again by tapping.
+
+---
+
+### S2-19 Life in the street
+needs: S1-18, S2-18, S2-11, S2-14
+owns: `scripts/world3d/fx_3d.gd`, `scripts/world3d/ambient_life.gd`, `data/world3d/ambient.json`
+size: M
+gate: -
+
+**Goal** Rule 7: something moves in every view.
+
+**Read first** `GUIDE.md` 6.1. Task S1-13.
+
+**Steps**
+1. Outdoor kinds: falling leaves, birds that rise when the hero comes near (8 simple flapping cards), a cat on a wall, smoke from chimneys bending with the wind, swinging signs and lanterns (vertex shader), cloth on stalls and lines, moths at lamps by night, dust by day, ground mist at dawn (two large soft planes low over the ground, faded where they meet it; quality Medium and up).
+2. `AmbientLife` keeps at most 12 of these near the screen, chosen by place, hour and weather from `ambient.json`.
+3. All of it is view only: no effect on the game, seeded, freed with the view.
+
+**Checks**
+- Ten pictures half a second apart: a difference picture shows movement in at least three separate parts of the screen, day and night.
+- At most 25 more draw calls, script under 0.4 ms.
+
+---
+
+### S2-20 Pictures of places, and the day limits
+needs: S1-18, S2-18
+owns: `tools/world3d/shots3d.gd`, `data/world3d/shots.json`, `tools/world3d/critic.gd`
+size: M
+gate: -
+
+**Goal** One command that photographs all important places the same way each time, and judges them.
+
+**Read first** `tools/render_shots.py`, `tools/world3d/critic.gd`, `GUIDE.md` 8.1.
+
+**Steps**
+1. `shots.json`: sets of shots `{set, name, seed, start or cell, hour, zoom, inside}`. First set `stage2`: street at 8, 12, 19 and 22 o'clock; tavern, smithy, store and cottage inside at 21.
+2. `shots3d.gd -- --set=<name> [--only=<shot>] --out=build/world3d/shots`: starts the game once per seed, moves the hero, sets the hour, waits for `view_ready` and 1.5 s, writes 720 x 1280 PNGs without the HUD, then a contact sheet.
+3. `--judge` runs the critic over the results, night limits after 20 and before 6, day limits else, and prints PASS or FAIL per picture.
+4. Day limits: take the eight best day pictures (as chosen by a fresh reviewer from twenty different views of the street) and the four worst; set the limits so the best pass and at least three of the worst fail. Write numbers and pictures' names into the comment in `critic.gd` and into `GUIDE.md` 8.1.
+
+**Checks**
+- `shots3d.gd -- --set=stage2 --judge`: 8 pictures, all PASS (else fix the street, not the limits).
+- The whole run takes under two minutes.
+
+---
+
+### S2-21 Quality steps in the game
+needs: S2-04, S2-15, S1-15
+owns: `scripts/world3d/quality_3d.gd`, `data/world3d/quality.json`, `scripts/ui/hud.gd`
+size: M
+gate: -
+
+**Goal** The graphics slider of the game drives the whole new view.
+
+**Read first** `scripts/ui/hud.gd` round `QUALITY_TIERS`. `GUIDE.md` 8.5.
+
+**Steps**
+1. The slider calls `Quality3D.apply` live. New setting "New 3D world" (on or off, needs a restart) and, if the owner chose a switch, "Voxel look".
+2. First start: choose a step from the phone (memory, GPU name, a 3-second hidden measurement on the loading screen), stored once; the player's own choice wins for ever.
+3. If the frame rate stays under 80% of the goal for 20 seconds, lower only the 3D scale in steps of 5% down to the next step's value; raise it again after a minute of room. Never touch other settings by itself.
+
+**Checks**
+- All six steps on the test street: six pictures side by side; the light looks the same in all, only sharpness and extras differ.
+- `check.ps1 -Only "setting,hud,world3d"` passes.
+
+---
+
+### S2-22 The street on the phone
+needs: S2-13, S2-17, S2-19, S2-20, S2-21
+owns: `docs/plans/world_rebuild/measurements.md`
+size: M
+gate: -
+
+**Goal** Outdoor numbers, with the real game running underneath.
+
+**Read first** Task S1-17, `GUIDE.md` 8.4.
+
+**Steps**
+1. Build the game with the new view behind a developer option under its own package name. Phone as in S1-17.
+2. Measure on the test street, all steps: standing in the square, walking the street, in the tavern with patrons, at noon and at 22 o'clock; ten minutes for heat.
+3. Fix what is over budget, the biggest first, and measure again. Usual order: transparent layers, shadow distance (20 units are enough), number of animated people, glow, ground shader (drop the second scale on Low and Med-Low).
+
+**Checks**
+- `measurements.md` has the table for the street. The flagship columns meet 8.4, or the coordinator has told the owner by how much they miss it.
+
+---
+
+### S2-23 The owner sees the street
+needs: S2-22
+owns: `docs/plans/world_rebuild/measurements.md`
+size: S
+gate: owner
+
+**Goal** A yes to spend stage 3.
+
+**Read first** `GUIDE.md` 10.
+
+**Steps**
+1. `check.ps1 -Full` on `world3d`; merge the newest `main` into it first and settle conflicts.
+2. Send the owner: the contact sheet of S2-20, a 30-second recording of the hero walking from the square into the tavern at dusk, the phone numbers, the time per set measured in S2-08 to S2-10, and the time and usage stage 3 will take at that rate.
+3. Ask: go on, and what to change in look, brightness, size of people, zoom.
+4. Write the answers into `GUIDE.md` 1.
+
+**Checks**
+- `check.ps1 -Full` passes. The answers stand in `GUIDE.md`.

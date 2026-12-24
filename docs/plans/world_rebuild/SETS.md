@@ -1,0 +1,198 @@
+# The building sets
+
+70 sets: 62 for the green lands and 8 for the desert. The furniture, stations and decoration in them come from the owner's models first (`MODELS.md`). Each set is one designed place with one bright focal light. Read `GUIDE.md` sections 5.1, 6 and 7 before making one.
+
+## 1. Rules for every plan
+
+- **Size** is frontage x depth in cells, walls included. The set decides its lot: the generator gives a building the lot its set needs, never the other way round.
+- **A room must fit the phone.** Indoors the camera eases out until the room fits, at most to 22 cells of width plus depth. No single room may be larger than that (12 x 10 is the largest hall), and the focal light with its nearest seats should fit into 16 (9 x 7), the normal view. A bigger building is made of several rooms, each its own picture.
+- **The outer row of cells is the wall row.** The drawn wall stands on its outer edge, 0.3 units thick. Along the north and west walls furniture stands *in* that row, against the wall; nobody walks there. Along the south and east walls that row holds only the low `stub` wall and the door.
+- **Walking space.** Every cell path is at least one cell wide, two in front of the bar and between the door and the focal light. One cell stays free in front of every bench and counter.
+- **Outline.** At least half the sets have a notch, bay, porch, tower, outside stair or lean-to. A plain box needs a reason.
+- **Height.** Ground floor walls 2.6 in houses and trades, 3.2 in taverns, 4 to 6 in halls. The upper storey stands out 0.3 to 0.6 over the street where the style is timber.
+- **Roof.** One dominant ridge (owner's rule: no second parallel ridge). Dormers, chimneys, a sag of 3 to 8 cm along the ridge, uneven eaves.
+- **From outside** a set shows at night: one lit window or open door per 6 cells of frontage, one lantern by the door, smoke from the chimney of its hearth.
+- **What must be inside** (rooms, furniture, stations, staff spots) comes from the type's entry in `data/settlement/building_types.json` and the owner's room rules (`GUIDE.md` 6.4). The table below gives the design, not the full parts list.
+- **Open shop fronts, vines on walls and flower boxes are welcome** (owner, 2026-12-23; the older rule against them is gone). An open front still needs its low `stub` wall or counter, so the room stays readable.
+- **Skins** change only the wall and roof layers, so one bake serves several materials: `plaster` (layer 0 or 1 over 8), `stone` (2), `castle` (3), `sandstone` (4), `adobe` (5, flat roofs only, so only on the desert sets and shells below), `log` (6), `brick` (7).
+
+**Which skin where:** city by district (castle and guilds `castle` or `stone`, professions and market `plaster`, `stone`, `brick`, residential all three), villages and farms `log` and `plaster`, desert settlements `sandstone` and `adobe` with the desert sets and shells (until S5-36 is done: the ordinary sets with the `sandstone` skin), mining towns `stone` and `log`.
+
+## 2. The list
+
+"Focus" is the one light the picture is built round. Letters in brackets are the stored-light group: A hearth-like fire, B lamps, C other colours. Task numbers say where the set is made.
+
+### Taverns and inns (each with three dressings: poor, common, rich)
+
+| Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
+|---|---|---|---|---|---|---|
+| `tavern_hearth` | 18 x 12 | 2 | Big stone hearth on the west wall (A), bar lamps (B) | Taproom 12 x 10 in the middle, bar along the north wall, two booths in a bay to the east, kitchen behind a half wall, L stair in the north-east corner | Cauldron over the fire, beams with hanging mugs and herbs, a dog's blanket by the hearth. The demo in `tavern.py` is the starting point | S1-05 |
+| `tavern_cellar` | 16 x 13 | 2 | Iron ring of candles over a sunken floor (B) and a corner oven (A) | Taproom two steps lower than the door, brick arches along the north wall, casks built into them, booths under the stairs | Low, dark, brick and copper; barrels as tables. The nearest to the Broken Barrel reference | S3-14 |
+| `tavern_gallery` | 18 x 14 | 2 | Fire bowl in the middle of the hall (A) | Double-height hall 12 x 11, gallery round two sides seen from below, a small stage, bar on the west wall | Light rises through the smoke to the gallery; banners; musicians' corner | S3-14 |
+| `tavern_garden` | 17 x 13 | 1 and a loft | Bread oven and bar lamps (A, B) | L-shaped: taproom on the west, open terrace with vines and string lanterns in the notch towards the street | Half the seats are outside under lanterns. Used by towns at water and in the south | S3-14 |
+| `inn_coach` | 18 x 13 | 2 | Hearth with settles (A) | Taproom 10 x 9, reception desk with key board, wide coach arch at the east side, guest rooms above | Trunks, travelling cloaks, a painted map of the realm on the wall | S3-15 |
+| `inn_corner` | 16 x 12 | 2 | Tiled stove (A) | Bay window at the street corner with the best table, kitchen north, guest rooms above | Boots drying round the stove, a cat on the window seat | S3-15 |
+
+### Homes
+
+| Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
+|---|---|---|---|---|---|---|
+| `house_cottage` | 8 x 7 | 1 | Cooking hearth (A) | One room, box bed in the back, porch in the south-east notch | Onions and pans over the fire, a child's toy cart | S2-10 |
+| `house_jetty` | 9 x 8 | 2 | Hearth (A) | Upper storey stands out over the street on brackets | Laundry line, flower boxes under the windows | S2-10 |
+| `house_gable` | 8 x 10 | 2 | Stove (A) | Narrow front, tall gable to the street, kitchen behind | A clerk's home: tidy, books, a clock-like astrolabe | S3-16 |
+| `house_bay` | 10 x 8 | 2 | Table lamp in a bay (B) | Round bay at one corner | Sewing by the window, a cradle | S3-16 |
+| `house_lean` | 9 x 8 | 1 and a loft | Hearth (A) | Lean-to workshop on the east side, ladder to the loft | Half-mended chair, tools, sleeping loft | S3-16 |
+| `house_yard` | 11 x 9 | 1 | Hearth (A) | L round a small walled yard with a well and hens' coop | Yard lit by the kitchen window | S3-16 |
+| `house_row` | 7 x 9 | 2 | Candle on a table (B) | Made to stand wall to wall with neighbours, no side windows | Steep stair, shelves to the ceiling | S3-16 |
+| `house_long` | 12 x 8 | 1 | Long open hearth in the middle (A) | Low longhouse, thick roof almost to the ground, animals' end | Smoke hole with a shaft of light. Villages, cold hills | S3-16 |
+| `shack_driftwood` | 6 x 5 | 1 | Oil lamp (B) | Crooked box of mixed planks, sailcloth roof patch | Nets, a hammock. Shores | S3-17 |
+| `shack_lean` | 6 x 5 | 1 | Small brazier (A) | One slope of roof against a rock or wall | Pots catching drips | S3-17 |
+| `shack_swamp` | 6 x 6 | 1 | Green glass lamp (C) | On stilts 0.6 high, three steps up | Drying frogs and roots, a mask | S3-17 |
+| `villa_court` | 14 x 12 | 2 | Lamp over the courtyard fountain (B) | U round a small court open to the street | Tiles, citrus tree, reflected light from the basin | S3-17 |
+| `villa_tower` | 12 x 11 | 2 | Marble fireplace (A) | Round stair tower at the north-west corner | Library wall, painted ceiling edge | S3-17 |
+| `villa_terrace` | 13 x 11 | 2 | Chandelier (B) | Raised terrace with balustrade at the street | Long table laid for guests | S3-17 |
+| `manor_hall` | 18 x 13 | 2 | Great fireplace (A) | Hall 10 x 10 in the middle, two wings | Portraits, antlers, a carpet running to the fire | S3-18 |
+| `manor_moat` | 17 x 14 | 2 | Chandelier (B) | Corner turrets, small bridge over a dry ditch | Armour on stands, tall windows with moon shafts | S3-18 |
+| `castle` | 26 x 20 | 2 | Throne between two fire bowls (A) | Gatehouse, great hall 12 x 10, throne room 10 x 10, treasury, kitchen, barracks room; royal chambers above; cells below; four round towers | Red carpet from the gate to the throne, light falls in shafts, banners move | S3-18 |
+
+### Trades
+
+| Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
+|---|---|---|---|---|---|---|
+| `smithy_forge` | 13 x 10 | 1 and a loft | Coal forge, facing east (A) | Workshop 9 x 8 with a wide folding front, smelter in the north-west, anvil at the forge's front corner, shop counter east | Sparks, bellows, quench trough with steam, a wall of tongs, red light on iron | S2-08 |
+| `smithy_yard` | 12 x 11 | 1 | Forge under an open roof (A) | Forge hall open to a side yard with coal heap and horse-shoeing post; smelter against the back wall beside the forge, anvil at the forge's front corner | For villages and mining towns | S3-19 |
+| `general_store` | 12 x 9 | 2 | Lamp over the counter (B) | Counter across the room, shelves to the ceiling, storeroom north | Hundreds of small things: jars, rope, lanterns, seed drawers | S2-09 |
+| `general_store_porch` | 10 x 9 | 1 | Pot-bellied stove (A) | Covered porch with barrels and a bench | Village version | S3-19 |
+| `alchemist` | 11 x 9 | 2 | Cauldron with green-blue light (C) | Laboratory with a bay full of bottles, stair in the back corner; a free cell between cauldron and table | Coloured light through glass, dripping still, moths | S3-20 |
+| `bank` | 13 x 11 | 2 | Tall lamp over the ledger desk (B) | Counting hall with grille, vault with round iron door in the north-west | Gold glints, marble floor, guard's stool | S3-21 |
+| `barracks` | 14 x 11 | 2 | Brazier in the guard room (A) | Bunk room, guard room with table, weapon hall | Shields in rows, dice on a drum | S3-21 |
+| `jail` | 12 x 11 | 1 | Torch at the guard's table (A) | Guard room, three cells with bars throwing long shadows, office | Bars' shadows on the floor are the picture | S3-21 |
+| `bowyer` | 11 x 9 | 2 | Glue pot fire (A) | Long bench, staves along the back wall, small target at the end | Curled shavings, feathers, hanging bows | S3-22 |
+| `carpenter` | 13 x 10 | 1 and a loft | Lamp over the workbench (B) | Workshop with open truss roof, timber rack outside | Shafts of dusty light by day, half-built boat rib or cart | S3-22 |
+| `provisioner` | 11 x 9 | 1 | Lamp among hanging goods (B) | Shop floor open to the street, cellar hatch, sacks along the wall | The town's only food shop: loaves, cheese wheels, hams, dried fruit, bottles, travel packs | S3-23 |
+| `fishmonger` | 11 x 9 | 1 | Lantern over the ice table (B) | Open front with a slanted table, wet floor | Wet floor mirrors the lantern, gulls outside | S3-23 |
+| `tailor` | 11 x 9 | 2 | Tall window lamp (B) | Fitting corner with mirror and dais; loom and spinning wheel on the back walls of the room behind | Bolts of cloth as blocks of colour | S3-20 |
+| `jeweler` | 10 x 9 | 2 | Magnifier lamp on the bench (B) | Small shop, bench in a bay, vault | A tiny bright place in a dark rich room | S3-25 |
+| `scribe` | 10 x 9 | 2 | Candles on the writing desk (B) | Desk, wall of scrolls, reading nook under the stair | Paper everywhere, ink bottles, a sleeping owl | S3-25 |
+| `hospital` | 14 x 11 | 2 | Moon-white crystal over the ward (C) and a hearth (A) | Ward with six beds, apothecary wall, office | Clean linen, herbs, calm light | S3-25 |
+| `brothel` | 13 x 11 | 2 | Red paper lamps (C) | Parlour with alcoves, music corner, stair with a rail, curtained doors | Velvet, cushions, mirrors. Nothing explicit | S3-25 |
+| `stables` | 14 x 11 | 1 and a loft | Lantern on the middle post (B) | Aisle with six stalls, tack room, hayloft | Hay dust, horses' warm shapes (horse from the owner's model or card) | S3-26 |
+| `warehouse_stone` | 13 x 11 | 1 | Lantern at the scales (B) | Big doors, hoist, crates in high stacks, office box | Ropes and pulley in the roof light | S3-26 |
+| `warehouse_small` | 10 x 9 | 1 | Hand lamp (B) | Also serves `storehouse` | Sacks and barrels | S3-26 |
+| `trader_yard` | 15 x 13 | 1 | Fire basket in the yard (A) | Walled yard with a wagon, open sheds on two sides | Foreign carpets and jars, awnings | S3-26 |
+| `shipwright` | 15 x 12 | 1 | Tar pot fire (A) | Slipway hall open to the water, boat on ribs | The ribs throw a cage of shadow | S3-23 |
+
+### Halls
+
+| Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
+|---|---|---|---|---|---|---|
+| `warriors_guild` | 16 x 13 | 2 | Two standing fire bowls by the ring (A) | Training hall 10 x 10 with sand ring, weapon hall, office, bunk room | Trophies, scarred posts, banners | S3-28 |
+| `mages_guild` | 16 x 13 | 2 | Floating blue crystal (C) | Round library tower, laboratory, scribe and enchanter tables | Blue and gold light together, slowly turning rings | S3-28 |
+| `rangers_guild` | 17 x 13 | 1 and a loft | Fire pit under a smoke hole (A) | Log hall with an archery lane open to the yard | Furs, maps, a living tree through the roof | S3-28 |
+| `temple` | 13 x 18 | 1, very high | Altar candles (B) below a coloured round window (C) | Nave 11 x 10 with columns, choir, sacristy | Coloured light on the floor by day, a hundred candles by night | S3-29 |
+| `chapel` | 9 x 12 | 1 | Altar candles (B) | Village version with a bell gable | Simple benches, one flower bowl | S3-29 |
+| `fighting_pit` | 15 x 14 | 1 | Ring of torches over the pit (A) | Round pit 6 across, two steps lower, benches round it, betting desk, small bar | Everything outside the ring is dark | S3-29 |
+
+### Farm
+
+| Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
+|---|---|---|---|---|---|---|
+| `farmhouse_stone` | 11 x 9 | 1 and a loft | Kitchen hearth (A) | Big kitchen, bedroom, cellar hatch, porch | Bread on the table, seed bags, hens at the door | S3-30 |
+| `farmhouse_log` | 12 x 8 | 1 | Hearth (A) | Long log house with a covered side | Village and forest version | S3-30 |
+| `barn_red` | 14 x 11 | 1, high | Lantern (B) | Threshing floor, pens on both sides, hay | Light through the gaps between boards | S3-30 |
+| `barn_small` | 10 x 9 | 1 | Lantern (B) | Pens and hay | Farmland edges | S3-30 |
+| `shed` | 6 x 5 | 1 | None inside; one lantern outside (B) | Tools and wood | Fills corners of yards | S3-30 |
+
+### The hero's homes (named after the deeds in `data/housing.json`)
+
+These carry the rooms and stations of the deed they stand for; check `data/housing.json` for each.
+
+| Set | Size | Storeys | Focus | What makes it special | Task |
+|---|---|---|---|---|---|
+| `home_cottage` | 9 x 8 | 1 | Hearth (A) | Small, whole, welcoming: the first home should feel earned | S5-20 |
+| `home_log_cabin` | 11 x 9 | 1 and a loft | Stone hearth in a log wall (A) | Furs, trophy place over the fire | S5-20 |
+| `home_stone_house` | 12 x 10 | 2 | Hearth (A) | Kitchen with oven, workbench corner | S5-20 |
+| `home_villa` | 15 x 12 | 2 | Chandelier (B), hearth (A) | Court with basin, library | S5-21 |
+| `home_tower` | 11 x 11, round | 4 | Hearth below (A), crystal above (C) | A round tower with a study at the top | S5-21 |
+| `home_keep` | 18 x 15 | 3 | Great hearth (A) | Hall, armoury, battlements, banner of the hero's colour | S5-21 |
+
+### The desert (owner, 2026-12-23: new models for the most visible buildings, a desert outside for the others)
+
+A material alone does not make a desert town: the shapes must change too. All of these have **flat roofs with a low wall round them** (or a dome), thick walls with rounded corners, small deep windows with wooden lattices, round beam ends sticking out under the roof, wooden water spouts, awnings and reed mats, stairs outside. Skins `adobe` and `sandstone`. Inside: niches in the walls, carpets, low tables, clay lamps, coloured glass. Light: lamps behind lattices that throw patterns.
+
+| Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
+|---|---|---|---|---|---|---|
+| `desert_house_court` | 11 x 10 | 1 | Clay oven in the court (A) | L round a small walled court open to the street | Awning over the court, water jars, carpets on the wall | S5-30 |
+| `desert_house_stair` | 9 x 8 | 2 | Hearth niche (A) | Outside stair along the east wall to a roof terrace | Beds and lanterns on the roof, peppers drying | S5-30 |
+| `desert_house_dome` | 9 x 9 | 1 | Lamp hung in the dome (B) | Square room under a dome, two low side rooms | Star-shaped holes in the dome: spots of sun by day | S5-31 |
+| `desert_house_tower` | 10 x 9 | 2 | Brazier (A) | Wind tower at the back corner | Tall narrow outline against the evening sky | S5-31 |
+| `desert_villa` | 15 x 13 | 2 | Lamps round a basin (B) | Rooms round a court with pointed arches and a basin | Blue and white tiles, palms, light from the water on the arches | S5-31 |
+| `desert_tavern` | 18 x 13 | 1 and a roof terrace | Big brass lamp over the bar (B), brazier (A) | Taproom 11 x 10 with the owner's full furniture list, shaded terrace to the street under striped cloth | Cushions round low tables, water pipes, a singer's carpet | S5-32 |
+| `desert_temple` | 15 x 17 | 1, very high | Altar lamps (B) under a dome with coloured glass (C) | Dome 9 across, colonnade in front, two slim towers | Colour on the floor by day, a hundred lamps by night | S5-32 |
+| `desert_market` | 17 x 12 | 1 | Row of hanging lamps down the middle (B) | Covered street: vaults with round holes, eight stalls in niches on both sides. Stands for `trader_yard` and `shop` | Shafts of dusty sun on heaps of spice, cloth and brass | S5-32 |
+
+**Desert shells.** These 27 keep their rooms and their light inside. Only the outside is made again: roof, front walls, upper front (names in `GUIDE.md` 5.1, `shells`).
+
+| Task | Sets that get a desert shell |
+|---|---|
+| S5-33 | `inn_coach`, `smithy_forge`, `smithy_yard`, `general_store`, `general_store_porch`, `provisioner`, `tailor`, `bank`, `stables` |
+| S5-34 | `inn_corner`, `alchemist`, `bowyer`, `carpenter`, `jeweler`, `scribe`, `hospital`, `brothel`, `fishmonger` |
+| S5-35 | `barracks`, `jail`, `warehouse_stone`, `warehouse_small`, `warriors_guild`, `mages_guild`, `rangers_guild`, `fighting_pit`, `castle` |
+
+Not used in desert settlements: the timber, row and long houses, shacks, manors, the green villas, taverns with pitched roofs, chapel, barns and farmhouses. `desert_villa` stands for manor and villa, `desert_temple` for chapel, the desert houses for shacks, farmhouses and miners' homes. `shipwright` keeps its shape with the `sandstone` skin.
+
+## 3. Types without a set of their own
+
+| Type | Drawn as |
+|---|---|
+| `shop` | `general_store_porch` |
+| `workshop` | `carpenter` |
+| `storehouse` | `warehouse_small` |
+| `stable` | `stables` |
+| `potter` | never placed (owner: no potter) |
+| `outhouse` | a piece, not a set (`outhouse` in S2-11) |
+| `plot_for_sale` | short grass, a sign and a fence made of pieces |
+
+### Buildings that are no longer built (owner, 2026-12-23)
+
+From layout version 9 on the generator never places these types. No set is made for them. Nothing in the game is lost: checked on 2026-12-23 against `data/settlement/services.json` and `data/shops.json`, no service or shop of the hero hangs on them.
+
+| Type | Instead |
+|---|---|
+| `smelter` | **Every smithy has its own smelter**, in the city, in towns and in villages. A mining town or village gets `smithy_yard` |
+| `armoury` | The racks in `barracks`, `warriors_guild` and `castle` |
+| `baker`, `butcher`, `smokehouse` | Food and drink come from the `provisioner` and the taverns and inns |
+| `weaver`, `dyer`, `tanner` | The `tailor` has the loom and the spinning wheel |
+| `mason`, `cooper` | Nothing |
+| `miners_hut` (and the lodge) | Miners live in ordinary homes: `house_long`, `house_lean`, `house_cottage` with the `stone` or `log` skin |
+| `boat_shed` | Nothing; boats lie at the pier and at the `shipwright` |
+
+Their entries stay in `data/settlement/building_types.json` for layouts of version 8 and older, until S5-27.
+
+## 4. Lots
+
+The new smallest lot per type is the smallest set for it plus the yard in this table. `SetCatalogue.min_footprint(type)` reads it from the set files; nothing else may hold a second list.
+
+| | Free cells to the street | Between neighbours | Behind |
+|---|---|---|---|
+| Market and professions | 0 to 1 | 1, or wall to wall for `house_row` | 2 |
+| Residential | 1 to 2 (small front garden) | 1 to 2 | 3 |
+| Guilds, temple, bank | 2 (steps, statues, trees) | 2 | 2 |
+| Castle | 4 (forecourt) | 6 | 4 |
+| Towns | 1 | 2 | 3 |
+| Villages and farms | 2 | 3 | 4 |
+
+For comparison, today: houses 4 x 4 to 7 x 7 (now 7 x 9 to 12 x 8), trades about 7 x 6 (now 10 x 9 to 13 x 10), guilds about 11 x 8 (now 16 x 13), castle 20 x 16 (now 26 x 20). Buildings cover about twice the ground, so the city grows: task S3-04 sets its new size.
+
+## 5. Dressings
+
+A dressing is the loose clutter (pieces on tables, shelves, walls, floor), placed by the seed at the set's `props` slots and lit by the probes. It costs no new bake.
+
+| Dressing | Goods | Colours |
+|---|---|---|
+| `poor` | wooden bowls, sacks, patched cloth, one candle | brown, grey |
+| `common` | clay mugs, bread, baskets, tools | warm brown, one red or blue |
+| `rich` | glass, brass, books, fruit, fur | deep red, green, gold |
+| `trade` | the goods of the trade on order | by trade |
+
+Seasonal or quest dressings can be added later in the same way.

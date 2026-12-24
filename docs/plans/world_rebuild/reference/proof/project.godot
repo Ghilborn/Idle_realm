@@ -1,0 +1,18 @@
+config_version=5
+[application]
+config/name="rt"
+config/features=PackedStringArray("4.7", "Mobile")
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+[rendering]
+renderer/rendering_method="mobile"
+[shader_globals]
+w3_sky={"type": "vec3", "value": Vector3(0.1, 0.1, 0.1)}
+w3_sun={"type": "vec3", "value": Vector3(0, 0, 0)}
+w3_live_sun={"type": "float", "value": 0.0}
+w3_grid_rect={"type": "vec4", "value": Vector4(0, 0, 0.05, 1)}
+w3_grid={"type": "sampler2D", "value": ""}
+w3_voxel={"type": "float", "value": 0.0}
+w3_sun_dir={"type": "vec3", "value": Vector3(0.45, -0.77, 0.45)}

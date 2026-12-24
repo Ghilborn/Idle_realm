@@ -1,0 +1,161 @@
+# World rebuild: task board
+
+Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
+
+**0 of 128 done**, 0 claimed, 0 waiting for the owner, 0 blocked. About 126 hours of work left.
+
+`[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
+
+
+## Stage 1 (0 of 22 done)
+
+| | Task | What | Size | Needs | Who | Last word |
+|---|---|---|---|---|---|---|
+| [ ] | S1-01 | Branch, folders and shader globals **ready** | S | - | - |  |
+| [ ] | S1-02 | The texture library | L | S1-01 | - |  |
+| [ ] | S1-03 | The set kit | L | S1-01 | - |  |
+| [ ] | S1-04 | The bake tools and one command to build a set | M | S1-01 | - |  |
+| [ ] | S1-19 | The owner's models, made light | L | S1-01 | - |  |
+| [ ] | S1-05 | The tavern (owner approves) | XL | S1-02, S1-03, S1-04, S1-19 | - |  |
+| [ ] | S1-06 | The set gate and the critic | M | S1-04 | - |  |
+| [ ] | S1-07 | The tavern baked | M | S1-05, S1-06 | - |  |
+| [ ] | S1-08 | Sets in Godot | L | S1-01, S1-04 | - |  |
+| [ ] | S1-09 | The lab scene | M | S1-08 | - |  |
+| [ ] | S1-10 | The hours of the day | M | S1-09 | - |  |
+| [ ] | S1-11 | The light grid | M | S1-09 | - |  |
+| [ ] | S1-12 | The hero inside the light | L | S1-08, S1-10 | - |  |
+| [ ] | S1-13 | Fire, smoke and dust | M | S1-09 | - |  |
+| [ ] | S1-14 | Dressing the tavern | M | S1-08, S1-07 | - |  |
+| [ ] | S1-15 | Quality steps and measuring | M | S1-10, S1-11 | - |  |
+| [ ] | S1-16 | Walking in | M | S1-12, S1-13, S1-14 | - |  |
+| [ ] | S1-20 | Kit pieces for one tavern | L | S1-02, S1-03, S1-04, S1-19 | - |  |
+| [ ] | S1-21 | The kit tavern stands | XL | S1-20, S1-08, S1-09, S1-10, S1-11, S1-13, S1-14 | - |  |
+| [ ] | S1-22 | Side by side | M | S1-16, S1-21 | - |  |
+| [ ] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | - |  |
+| [ ] | S1-18 | The owner decides (owner approves) | S | S1-17 | - |  |
+
+## Stage 2 (0 of 23 done)
+
+| | Task | What | Size | Needs | Who | Last word |
+|---|---|---|---|---|---|---|
+| [ ] | S2-01 | The 2D world stops drawing | M | S1-18 | - |  |
+| [ ] | S2-02 | The new view beside the game | L | S2-01 | - |  |
+| [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |
+| [ ] | S2-04 | The ground | L | S2-02 | - |  |
+| [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14 | - |  |
+| [ ] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | - |  |
+| [ ] | S2-07 | The catalogue of sets | L | S1-18, S1-07, S1-08 | - |  |
+| [ ] | S2-08 | The smithy | L | S1-18, S1-07, S1-19 | - |  |
+| [ ] | S2-09 | The general store | L | S1-18, S1-07 | - |  |
+| [ ] | S2-10 | Two homes | L | S1-18, S1-07 | - |  |
+| [ ] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-19 | - |  |
+| [ ] | S2-12 | Everybody has a body | M | S2-02, S1-12 | - |  |
+| [ ] | S2-13 | Townsfolk in 3D | L | S2-12 | - |  |
+| [ ] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | - |  |
+| [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07 | - |  |
+| [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |
+| [ ] | S2-17 | Doors | M | S2-15 | - |  |
+| [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-09, S2-10 | - |  |
+| [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-14 | - |  |
+| [ ] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | - |  |
+| [ ] | S2-21 | Quality steps in the game | M | S2-04, S2-15, S1-15 | - |  |
+| [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
+| [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
+
+## Stage 3 (0 of 33 done)
+
+| | Task | What | Size | Needs | Who | Last word |
+|---|---|---|---|---|---|---|
+| [ ] | S3-01 | Layout version 9 and lots from sets | M | S2-23 | - |  |
+| [ ] | S3-02 | Which set stands where | L | S3-01 | - |  |
+| [ ] | S3-03 | Streets for bigger buildings | XL | S3-02 | - |  |
+| [ ] | S3-04 | A bigger city | L | S3-03 | - |  |
+| [ ] | S3-05 | Living in the sets | L | S3-02 | - |  |
+| [ ] | S3-06 | Light first | L | S3-04 | - |  |
+| [ ] | S3-07 | Old saves move in | M | S3-05, S3-06 | - |  |
+| [ ] | S3-08 | A town inspector | M | S3-05 | - |  |
+| [ ] | S3-09 | Walls, gates and towers | L | S2-23, S2-11 | - |  |
+| [ ] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | - |  |
+| [ ] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | - |  |
+| [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
+| [ ] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-19 | - |  |
+| [ ] | S3-14 | Three more taverns | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-15 | Two inns | L | S2-23, S1-19 | - |  |
+| [ ] | S3-16 | Six homes | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-17 | Shacks and villas | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-18 | Manors and the castle | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-19 | Second smithy and second store | L | S2-23, S1-19 | - |  |
+| [ ] | S3-20 | Alchemist and tailor | L | S2-23, S1-19 | - |  |
+| [ ] | S3-21 | Bank, barracks, jail | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-22 | Bowyer and carpenter | L | S2-23, S1-19 | - |  |
+| [ ] | S3-23 | Provisioner, fishmonger, shipwright | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-26 | Stables, warehouses, trader's yard | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-28 | The three guilds | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-29 | Temple, chapel, fighting pit | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-30 | Farmhouses, barns, shed | XL | S2-23, S1-19 | - |  |
+| [ ] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | - |  |
+| [ ] | S3-32 | Stand-ins for what is not made yet | L | S2-04, S2-12, S3-08 | - |  |
+| [ ] | S3-33 | A full town at full speed | L | S3-10, S3-11, S3-12, S3-13, S3-32 | - |  |
+| [ ] | S3-34 | The art critic walks the world | L | S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09 | - |  |
+| [ ] | S3-35 | The new world becomes the game (owner approves) | M | S3-34 | - |  |
+
+## Stage 4 (0 of 14 done)
+
+| | Task | What | Size | Needs | Who | Last word |
+|---|---|---|---|---|---|---|
+| [ ] | S4-01 | The tree maker grows up | L | S3-35 | - |  |
+| [ ] | S4-02 | The trees of the realm | L | S4-01 | - |  |
+| [ ] | S4-03 | Woods by the thousand | L | S4-02 | - |  |
+| [ ] | S4-04 | Grass you wade through | L | S3-35 | - |  |
+| [ ] | S4-05 | The forest floor | M | S4-03 | - |  |
+| [ ] | S4-06 | Roads, bridges and waystones | L | S3-35 | - |  |
+| [ ] | S4-07 | Water | L | S3-35 | - |  |
+| [ ] | S4-08 | Heights in the country | L | S4-05 | - |  |
+| [ ] | S4-09 | Weather | M | S4-04, S4-07 | - |  |
+| [ ] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | - |  |
+| [ ] | S4-11 | Things to gather | M | S4-04 | - |  |
+| [ ] | S4-12 | Creatures and the sockets | L | S3-35 | - |  |
+| [ ] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11, S4-12 | - |  |
+| [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
+
+## Stage 5 (0 of 36 done)
+
+| | Task | What | Size | Needs | Who | Last word |
+|---|---|---|---|---|---|---|
+| [ ] | S5-01 | Swamp ground and black water | M | S4-14 | - |  |
+| [ ] | S5-02 | What grows in the swamp | L | S5-01, S4-02 | - |  |
+| [ ] | S5-03 | The swamp as a signature place (owner approves) | M | S5-02 | - |  |
+| [ ] | S5-04 | Desert: dunes and wind | L | S4-14 | - |  |
+| [ ] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | - |  |
+| [ ] | S5-30 | The desert style: two homes (owner approves) | L | S4-14 | - |  |
+| [ ] | S5-31 | Two more desert homes and the villa | XL | S5-30 | - |  |
+| [ ] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | - |  |
+| [ ] | S5-33 | Desert shells: the tool and the first nine | XL | S5-30 | - |  |
+| [ ] | S5-34 | Desert shells: nine more | XL | S5-33 | - |  |
+| [ ] | S5-35 | Desert shells: guards, guilds, castle | XL | S5-33 | - |  |
+| [ ] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-31, S5-32, S5-34, S5-35 | - |  |
+| [ ] | S5-06 | Beach and surf | L | S4-14 | - |  |
+| [ ] | S5-07 | Mountains | XL | S4-14, S4-08 | - |  |
+| [ ] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | - |  |
+| [ ] | S5-09 | Sailing and fishing | M | S5-08 | - |  |
+| [ ] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | - |  |
+| [ ] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-19 | - |  |
+| [ ] | S5-12 | Crypts and tombs | L | S5-10 | - |  |
+| [ ] | S5-13 | Bog cave and swamp grotto | L | S5-10, S5-02 | - |  |
+| [ ] | S5-14 | The corrupted oasis below | L | S5-10, S5-05 | - |  |
+| [ ] | S5-15 | Graveyards | L | S4-14, S1-19 | - |  |
+| [ ] | S5-16 | Forts, camps and small places | L | S5-15, S3-09 | - |  |
+| [ ] | S5-17 | The hero's fields | M | S4-04, S4-14 | - |  |
+| [ ] | S5-18 | The hero's land | M | S5-17 | - |  |
+| [ ] | S5-19 | Furniture you can buy | L | S1-19, S4-14 | - |  |
+| [ ] | S5-20 | The first three homes | XL | S5-19, S5-18 | - |  |
+| [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
+| [ ] | S5-22 | Blows and spells | L | S4-14, S4-12 | - |  |
+| [ ] | S5-23 | The hero's own light and traces | M | S4-14, S4-12 | - |  |
+| [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
+| [ ] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | - |  |
+| [ ] | S5-26 | Older phones and the size of the game | L | S4-14 | - |  |
+| [ ] | S5-27 | The old art leaves (owner approves) | L | S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24 | - |  |
+| [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
+| [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |

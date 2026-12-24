@@ -1,0 +1,39 @@
+class_name Iso3D
+extends RefCounted
+## The one place where cells, 2D pixels and 3D units are turned into each other.
+## 1 cell = 1 unit. Cell (x, y) lies at 3D (x + 0.5, height, y + 0.5) minus the moving origin.
+## The camera looks down 30 degrees, turned 45: a cell is drawn as the 64 x 32 diamond of the 2D view, to the pixel.
+
+const PX := 45.254834  # 2D pixels per unit across the screen: 64 / sqrt(2)
+const PX_UP := 39.191835  # 2D pixels per unit of height: PX x cos(30 degrees)
+const TILT := Vector3(-30.0, 45.0, 0.0)
+const FAR := 120.0  # how far back the camera stands (any distance does: there is no perspective)
+const REBASE := 512  # cells the hero may be from the origin before it moves (float precision)
+
+static var origin := Vector2i.ZERO  # the cell drawn at 3D (0, 0): dungeons and upper floors lie 100,000s of cells out
+
+
+static func at(cell: Vector2i, up := 0.0) -> Vector3:
+	return Vector3(cell.x - origin.x + 0.5, up, cell.y - origin.y + 0.5)
+
+
+## A place in 2D view pixels (WorldMap space, on the ground) -> 3D. The cell centre of (0, 0) is at pixel `zero`.
+static func from_px(p: Vector2, zero: Vector2, up := 0.0) -> Vector3:
+	var q := p - zero
+	return Vector3(q.x / 64.0 + q.y / 32.0 + 0.5 - origin.x, up, q.y / 32.0 - q.x / 64.0 + 0.5 - origin.y)
+
+
+static func up_of_px(px: float) -> float:
+	return px / PX_UP
+
+
+## Puts `cam` over the 2D camera: `centre` = 3D ground point at the middle of the screen, `high` = height of the
+## screen in 2D pixels (canvas units / zoom).
+static func aim(cam: Camera3D, centre: Vector3, high: float) -> void:
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.size = high / PX
+	cam.rotation_degrees = TILT
+	cam.position = centre + cam.basis.z * FAR
+	cam.near = 1.0
+	cam.far = FAR * 2.0

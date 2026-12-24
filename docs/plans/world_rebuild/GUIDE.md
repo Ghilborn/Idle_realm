@@ -1,0 +1,564 @@
+# World rebuild: the project guide
+
+This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with film-like light, at the quality shown in the proposal (`index.html` in this folder). It is written for agents who did not take part in the planning. Follow it as written. Where it gives a number, a name or a formula, use it; do not work it out again.
+
+**New here? Open `START.md` first.** It says which document and which sections you need for your work. Only the coordinator reads this guide from end to end.
+
+---
+
+## 1. What we are building
+
+**The goal.** Every screen should look like a designed picture: one warm light that wins, cool darkness round it, real depth, things that move. The owner's words: a AAA game of 2027 that justifies $100, that also runs on a phone.
+
+**The idea in five lines.**
+1. The simulation stays: world generator, pathfinding, hero brain, economy, quests, saves, tests.
+2. The picture is replaced: real 3D models under the same isometric camera, in Godot's Mobile renderer.
+3. The expensive light is worked out in Blender beforehand, in separate layers (fires, sky, sun), and mixed live on the phone.
+4. Buildings are designed sets that the generator places. It no longer invents rooms.
+5. The generator plans light first: one bright focal point per view, then the buildings round it.
+
+**Decided by the owner. Do not reopen these.**
+
+| Date | Decision |
+|---|---|
+| 2026-12-23 | Real 3D sets with stored light. Realistic, painterly look like the tavern references |
+| 2026-12-23 | A voxel look should be possible if it can be done; it is not a hard rule. It is a switch in the shader (section 5.2) |
+| 2026-12-23 | Aim at the latest flagship phones and show cutting-edge graphics. Scale down for older phones where possible |
+| 2026-12-23 | Building lots may change size. Today's are probably too small |
+| 2026-12-23 | **The old building kit is abandoned.** New models throughout. Nothing in the existing system or art may limit how good a building looks |
+| 2026-12-23 | **The owner's TRELLIS models (furniture, stations, market, farm, graveyard, mine, desert and more) are used wherever possible** (`MODELS.md`) |
+| 2026-12-23 | **Dropped buildings:** smelter, armoury, mason, cooper, miners' lodgings, baker, butcher, smokehouse, weaver, dyer, tanner, boat shed (`SETS.md` 3). Every smithy has its own smelter. Food and drink come from the provisioner and the taverns |
+| 2026-12-23 | Open shop fronts, vines and flower boxes are allowed. This replaces the older rules against them in `CLAUDE.md` |
+| 2026-12-23 | Eight house designs are enough for the ordinary cities |
+| 2026-12-23 | **Desert cities:** eight new sets (four homes, villa, tavern, temple, covered market) and a desert outside for 27 others (`SETS.md`, The desert). Skins alone do not count as a desert building |
+| 2026-12-23 | **Stage 1 builds the tavern two ways, as a finished building and from 3D kit pieces, and the owner compares both on the phone** (S1-20 to S1-22, section 12). Until that choice the plan stands as written, for finished buildings |
+| 2026-12-23 | A finished game of 1.1 to 1.3 GB is fine (section 8.4) |
+| 2026-12-23 | The owner makes the remaining hero models, outfits, the horse and the enemies. No task here models them |
+
+**What "the old system may not limit us" means in practice**
+- Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.
+- One exception, for the comparison in S1-20 to S1-22: `BuildingKit.assemble` may be used for its **list of pieces** (which piece stands where). The pictures may not; every piece is modelled new.
+- A set may have any outline (L, round tower, courtyard, overhanging floors), any height, any roof. Its cells are a mask, not a rectangle (section 5.1).
+- If a rule in the old code stops a better building, change the code behind layout version 9 and say so in your report. Two things do stay fixed: the camera angle (2D overlays and taps depend on it) and the cell grid people walk on.
+- Building shells (walls, roofs, stairs, doors) are made new by our set kit. Furniture, stations and props come from the owner's models first, from our scripts second.
+- The owner's rules about what a room must hold (section 6.4) are about the game, not the old art. They stay.
+
+**Not part of this plan**
+- Modelling the hero, outfits, hair, horse or enemies. The plan only builds the sockets they plug into (section 5.6).
+- New gameplay, new quests, balance changes, a new engine.
+- Copying any other game's names, maps, art or layouts. The references show the quality to reach, not designs to copy.
+
+---
+
+## 2. How to work
+
+### 2.0 Starting an agent
+
+`START.md` has the roles, what each one reads, and one-line prompts for each. One session is the coordinator and starts the builders and reviewers. Nothing starts before the owner has said yes to the stage; the coordinator writes that yes into the table in section 1.
+
+### 2.1 Taking a task
+
+Always use the main checkout's board, also from a worktree:
+
+```bash
+python A:/IdleRealm/docs/plans/world_rebuild/board.py next
+python A:/IdleRealm/docs/plans/world_rebuild/board.py claim S1-04 --as opus-a
+```
+
+1. Run `next`. Take the first task it lists unless the coordinator gave you another.
+2. `claim` it with a name that is only yours. If it says REFUSED, somebody has it or it is not ready: pick another. Never work on a task you did not claim.
+3. Read the task, then every file under its **Read first**. Read only the parts named.
+4. Work through **Steps** in order.
+5. Run every line of **Checks**. A check that fails is not a detail to mention; fix it or block the task.
+6. Commit on your task branch, then report:
+
+```bash
+python A:/IdleRealm/docs/plans/world_rebuild/board.py done S1-04 --commit abc1234 --proof "bake gate: BAKE OK 53%; check.ps1: 214 passed 0 failed"
+```
+
+7. Tasks marked `gate: owner` then wait in `review`. Send the owner the pictures the task names and ask for a yes or no. Only when the owner has answered: `approve S1-05 --words "looks great, go"`. Never approve with your own words.
+8. Write a `note` at least every hour of work and before any long render. If you stop, `release` or `block` with the reason and the exact next step.
+
+### 2.2 Branches and files
+
+- One integration branch: `world3d`, made from `main` in task S1-01. Every task gets its own branch from it: `w3/s1-04-bake-tools`, in its own worktree.
+- Touch only the files under your task's **owns**, plus tests for them. If you must change another file, write a `note` first, keep the change small and say so in the proof.
+- The coordinator merges finished task branches into `world3d` and runs the check there. `world3d` goes into `main` only at the end of a stage, after the owner's yes.
+- Push only when the owner asks. `origin` is a public repository.
+- The main checkout holds uncommitted work of the owner (heroes, outfits). Never commit, stash, reset or clean it.
+- The board files (`BOARD.md`, `board_state.json`) are committed by the coordinator only, in the main checkout, together with each merge.
+- The owner's models lie in `A:/IdleRealm/3d assets/`, which git ignores. Read them there from every worktree; change nothing in it.
+
+### 2.3 Standing rules
+
+- **Only what the task says.** No extra tests, tools, renders, refactors or fixes. Something worth doing that is not in your task goes into a `note`.
+- **Cheap first.** Look at a quick picture before a slow one: a small Workbench or 16-sample render, then the full bake. No bake above 256 pixels before the quick one looks right.
+- **Numbers live in `data/world3d/*.json`**, not in scripts. Typed GDScript. Logic classes extend `RefCounted` and can run headless; nodes only show things.
+- **`step(delta)`** on every node that moves something, called from `_process`, so tests can drive it.
+- **Random choices come from the world seed** (`hash([seed, what, cell])`), never from the global generator.
+- **Never change a shader's code, a TileSet or a material's shader while playing.** It stutters. Change uniforms.
+- **Loading during play** goes through `ResourceLoader.load_threaded_request` or a worker thread, with at most 4 ms of main-thread work a frame.
+- **Licences.** All art here is made by our own scripts, or by the owner with TRELLIS or Meshy. Nothing downloaded without the owner's yes and a line in `CREDITS.md`.
+- **Private data.** Never put the owner's name, address or paths under their user folder into files, commits or web requests.
+
+### 2.4 Running things
+
+Godot (console build) is `C:\Godot\Godot_v4.7.2-stable_win64_console.exe`, Blender is `A:\Tools\blender\blender.exe`, Python with numpy is `A:\Tools\blender\5.3\python\bin\python.exe`. The system `python` has no numpy or PIL.
+
+| What | Command (Git Bash, from the project root) |
+|---|---|
+| Affected check, before every commit | `powershell -ExecutionPolicy Bypass -File tools\\check.ps1` |
+| Only our tests, while working | `powershell -ExecutionPolicy Bypass -File tools\\check.ps1 -Only "world3d"` |
+| Full check, at the end of a stage and before any push | `powershell -ExecutionPolicy Bypass -File tools\\check.ps1 -Full` (about 23 minutes, 13 GB of memory: nothing heavy beside it) |
+| The lab scene (from S1-09) | `<godot> --path . res://scenes/world3d_lab.tscn` |
+| The game with the new view (from S2-02) | `<godot> --path . -- --view3d=1 --seed=7 --start=tavern --nosave` |
+| Pictures of places (from S2-20) | `<godot> --path . --resolution 720x1280 --script res://tools/world3d/shots3d.gd -- --set=stage2` |
+| Android build | `powershell -ExecutionPolicy Bypass -File tools\\build_android.ps1` |
+
+- This PC has 16 GB of memory, an 8-core Ryzen 1700 and a GTX 1050 Ti with 4 GB. Run at most **one** Blender bake or one full check at a time, never both. Two headless Godot runs side by side are fine.
+- The NVIDIA driver is 566.36, too old for Blender's fast OptiX mode. Until the owner updates it, Cycles bakes on the processor. Task S1-04 measures how long a bake takes; plan long bakes for the background.
+- Any command likely to take over two minutes runs in the background, writing to a log you grep.
+- `build/` is huge: never list it recursively or sort it by date. Write to known paths in `build/world3d/`.
+
+### 2.5 Usage
+
+The owner pays for the usage. Before starting a batch of agents, the coordinator checks the weekly figure: no new work past 96%, and the owner is asked before a stage starts. Give each agent one task, this guide and the task text; do not make it read the whole code base.
+
+### 2.6 Roles
+
+- **Coordinator** (one): keeps the board, merges, runs the check on `world3d`, talks to the owner, commits the board.
+- **Builders** (up to three at once on this PC, only one of them baking or converting models): one task each.
+- **Reviewer** (a fresh agent, for every set and every owner gate): has not seen the work. Looks only at the pictures and section 6, and answers PASS or a list of faults. The builder fixes; the reviewer looks again. At most three rounds, then the coordinator decides.
+
+---
+
+## 3. How it fits together
+
+```
+ SIMULATION (stays)                      NEW VIEW (scripts/world3d/)                     ART (made by tools/world3d/)
+ WorldGenerator, Interiors,  --signals-> World3DView                                     texture library (64 layers)
+ SettlementLayout, Hero, Npc,            |- CameraRig3D    over the 2D camera              set kit -> set scripts -> .blend
+ Monster, Walker, WorldMap               |- Ground3D       one surface, no tiles            bake_set.py  -> stored light
+   (still loads chunks,                  |- SetLibrary/SetNode  buildings, stored light     bake_piece.py -> small pieces
+    no longer draws)                     |- Pieces3D       walls, fences, props
+ Camera2D, HUD, speech, numbers          |- Scatter3D      grass, trees, flowers
+   (2D, drawn on top of the 3D)          |- Water3D, Relief3D, Mountains3D
+                                         |- Actor3D        a body per walker (model or card)
+                                         |- LightGrid      live flames on a map of walls
+                                         |- SkyClock       hour -> colours -> shader globals
+                                         |- Fx3D, Quality3D, PerfProbe
+```
+
+### 3.1 The view beside the game
+
+- The 2D `WorldMap` keeps running as the game's logic: it loads chunks, answers `is_walkable`, sends `cells_revealed` and `chunk_loaded`. In the new view its `draws` flag is false: no tiles, no building pictures.
+- `World3DView` (a `Node3D`, child of Main) listens and builds the 3D side. It never tells the simulation anything.
+- Godot draws the 3D world first and 2D nodes on top. The 3D camera is placed exactly over the 2D camera, so every 2D thing we keep (speech, damage numbers, item pop-ups, the HUD, tap handling) lines up without changes. This was tested: the two agree to 0.001 pixel.
+- Switch: `Settings` key `view3d` and the option `--view3d=1`. Off by default until task S3-35. Both views must keep working until S5-27 removes the old one.
+
+### 3.2 Space: one file does it
+
+`reference/iso3d.gd` (class `Iso3D`) is the only place that turns cells, pixels and 3D units into each other.
+
+| Fact | Value |
+|---|---|
+| 1 cell | 1 unit |
+| Cell (x, y) | 3D (x + 0.5, height, y + 0.5) minus `Iso3D.origin` |
+| Camera | orthographic, rotation (-30, 45, 0) degrees |
+| Size of a unit | 45.2548 2D pixels across, 39.1918 per unit of height |
+| Screen directions | +x goes right and down, +y goes left and down |
+| Faces you can see | the +x side (east), the +z side (south) and tops. Never the north or west side |
+| A person | 1.65 units tall |
+| What the phone shows | At the game's normal zoom a screen is 15.75 units wide, measured as width plus depth (a room of 9 x 7). Indoors the camera eases out to at most 22 (12 x 10) |
+| A storey | 2.14 units (84 pixels) in ordinary buildings; a hall may be higher |
+
+**The moving origin.** Upper floors lie 150,000 cells west and dungeons far out too. Numbers that big lose precision and models shake. `Iso3D.origin` moves to the hero when they are more than 512 cells from it; `World3DView` then shifts all its children by the difference in the same frame. Always subtract the origin in whole cells before turning anything into a float.
+
+**Upper floors.** `Upstairs.locate(cell)` returns `{world, floor}`: the cell on the ground plan and the storey. The 3D place of someone upstairs is that ground-plan cell at `floor * storey height`.
+
+### 3.3 Light: four sources, added up
+
+| Source | Where it comes from | Covers |
+|---|---|---|
+| Stored light | baked per set: fire A (hearth), B (lamps), C (other), sky, sun bounce, sun direct | everything fixed in a set |
+| Live sun or moon | one `DirectionalLight3D` with shadows; replaces the stored sun-direct layer where it is on | everything, on Medium quality and up |
+| Light grid | live flames ray-marched on a 128 x 128 map of the ground; walls stop them | torches, spells, campfires, lamplight spilling out of doors |
+| Probes | the stored light in the air of each set, six directions, two heights | people, animals and movable props inside sets |
+
+The mix is one line: `colour = surface x (fireA*A + fireB*B + fireC*C + sky*S + sun*(bounce + direct if no live sun) + grid)`. Changing the hour, snuffing a lamp or letting a hearth die means changing one colour. No Godot `OmniLight3D` or `SpotLight3D` anywhere: the Mobile renderer allows 8 of each per mesh and they cost far more.
+
+**Never put a set's own inside lamps into the light grid.** They are stored already and would be counted twice. A set's grid lamps are only its *spills*: one lamp 0.4 units inside each open door and lit window.
+
+### 3.4 Facings: one set, four doors
+
+- A set is built in its own space: x from 0 to `w` along the street, z from 0 to `d`, street side at the highest z.
+- Two plans per set: **front** (door in the south wall) and **back** (door in the north wall, same room, furniture still against the north and west walls, which are always the tall visible ones).
+- South = front plan as it is. East = front plan with x and z swapped. North = back plan. West = back plan swapped. The swap is `Basis(Vector3(0,0,1), Vector3(0,1,0), Vector3(1,0,0))`. Godot turns the faces the right way round by itself; tested.
+- `bake_set.py` bakes the sun twice for that, once swapped, and writes it as `<name>_m.png`. Fire and sky are shared.
+- Writing must not be swapped: signs and banners with letters are separate pieces.
+
+### 3.5 Taking a building apart
+
+The name of each part says when it shows:
+
+| Part name | Shown |
+|---|---|
+| `base*` | always (foundation, steps, back walls' outer faces) |
+| `stub*` | always (the low wall that stays in front) |
+| ending in `_m`, `_o`, `_b` | same rule as the name before it; the part uses the owner's models from the array `models_in`, `models_out` or `models_big` |
+| `front*` | from outside; dissolves when the hero is inside |
+| `roof_0` … `roof_9` | from outside; dissolves row by row, 0.05 s apart, from the front eave to the ridge |
+| `in_*` | when the hero is on the ground floor |
+| `up_front*`, `up_base*` | the upper storey from outside; dissolves with the front |
+| `up_in_*` | when the hero is upstairs (the ground floor then hides). Only the hero's tower and keep have more floors: `up2_in_*`, `up3_in_*`, `up2_front*` and so on (S5-21) |
+
+Dissolving is the shader's `dissolve` value going from 0 to 1 over 0.45 s; at 1 the part is hidden. Other buildings standing in front of the hero's room dissolve to 0.85 the same way.
+
+---
+
+## 4. The reference code
+
+Everything in `reference/` ran on this PC on 2026-12-23 with Godot 4.7.2 (Mobile renderer) and Blender 5.3. `reference/proof/proof.png` shows the result: two copies of a toy room (one swapped), night, day, roof on and off, stored and live sun, voxel look.
+
+| File | Goes to | Tested |
+|---|---|---|
+| `iso3d.gd` | `scripts/world3d/iso3d.gd` | camera agrees with the 2D view to 0.0005 px, heights to 0.0003 px |
+| `set_lit.gdshader` | `shaders/world3d/set_lit.gdshader` | stored light, live sun, swap, dissolve, glow layers, voxel look, `stored = false` pieces. `use_skin` compiles but was not looked at |
+| `light_grid.gdshader` | `shaders/world3d/light_grid.gdshader` | light through a door, stopped by walls two texels thick |
+| `w3_actor.gdshaderinc` | `shaders/world3d/w3_actor.gdshaderinc` | people lit by probes |
+| `set_probes.gd` | `scripts/world3d/set_probes.gd` | about 50 microseconds a reading on this PC. The swapped reading compiles but was not looked at: check it in S1-08 |
+| `bake_set.py` | `tools/world3d/bake_set.py` | eight channels, denoising, probes, export; toy room at 256 px and 24 samples in 8 s. The upper-floor state (`up_in_*`) was not exercised |
+| `bake_piece.py` | `tools/world3d/bake_piece.py` | openness baked into vertex colours |
+| `model_in.py` | `tools/world3d/model_in.py` | 21 conversions of 17 models, 2 to 10 seconds each (`MODELS.md`) |
+| `library_models.py` | `tools/world3d/library_models.py` | 14 models in 8 layers, shown in Godot (`proof/room_night.png`). The 1024 array was not run |
+| `critic.gd` | `tools/world3d/critic.gd` | both tavern references and the demo pass, today's inn fails |
+| `library_import.txt` | beside each library picture as `<name>.png.import` | the same importer settings loaded 16 layers from a 4 x 4 picture; ours are 8 x 8 |
+
+`proof/room.py` and `t2.gd` build a small tavern room from the owner's models: 24,440 triangles, 4 draw calls, a bake of 1024 px with 24 samples in 80 seconds on this PC.
+
+To see it run: copy `reference/*` and `reference/proof/*` into an empty folder outside the project, make the toy with `toy.py`, bake it with `bake_set.py -- <folder> toy --res=256 --spp=24`, run `--import` once, then open `t.tscn`. `library_import.txt` and `sheet.gd` are not needed for that.
+
+**Shader globals.** The shaders need these in `project.godot`. Without them nothing compiles:
+
+```ini
+[shader_globals]
+
+w3_sky={"type": "vec3", "value": Vector3(0.35, 0.42, 0.55)}
+w3_sun={"type": "vec3", "value": Vector3(1.3, 1.15, 0.9)}
+w3_sun_dir={"type": "vec3", "value": Vector3(0.45, -0.77, 0.45)}
+w3_live_sun={"type": "float", "value": 0.0}
+w3_voxel={"type": "float", "value": 0.0}
+w3_grid_rect={"type": "vec4", "value": Vector4(0, 0, 0.05, 1)}
+w3_grid={"type": "sampler2D", "value": ""}
+```
+
+---
+
+## 5. Formats
+
+### 5.1 A set
+
+Source: `tools/world3d/sets/<id>.py` (the script is the source; the .blend is thrown away). Result in `assets/world3d/sets/<id>/`:
+
+```
+<id>_front.glb   <id>_front_a.png  <id>_front_b.png  <id>_front_m.png  <id>_front.json
+<id>_back.glb    <id>_back_a.png   <id>_back_b.png   <id>_back_m.png   <id>_back.json
+```
+
+`_a` = fire A, B, C. `_b` = sky, sun bounce, sun direct. `_m` = the same as `_b` for the swapped placement. Values are stored as `sqrt(light / range)`; the ranges are in the json.
+
+One file per set, `data/world3d/sets/<id>.json`, so that agents never edit the same file. All cells in the set's own space, (0, 0) at the north-west corner, y growing towards the street:
+
+```json
+"tavern_hearth": {
+  "types": ["tavern"], "size": [18, 12], "stories": 2, "storey": 2.6, "height": 7.4,
+  "solid": ["##################", "#................#", "..."],
+  "front": {
+    "door": [8, 11], "inside": [8, 10],
+    "floors": [ { "rooms": [ {"type": "taproom", "cells": "auto", "public": true} ],
+                  "doors": [], "stairs": {"cells": [[16, 1], [16, 2], [15, 2]], "foot": [15, 3], "landing": [15, 1], "dir": "N", "turn": "W"},
+                  "furniture": [ {"tag": "bar_counter", "cell": [4, 1], "size": [5, 1], "facing": "S", "role": "workstation", "use": [5, 2], "staff": [5, 0]} ] } ]
+  },
+  "back": { "door": [8, 0], "inside": [8, 1], "floors": [] },
+  "lamps": [ {"group": "A", "at": [1.2, 0.8, 4.0], "colour": "ff9a4d", "power": 1.6, "flicker": 0.16, "always": true},
+             {"group": "B", "at": [6.0, 2.1, 6.0], "colour": "ffc27a", "power": 1.2, "flicker": 0.05} ],
+  "spills": [ {"at": [8.5, 0.5, 11.4], "reach": 5.0, "colour": "ffb066", "power": 1.4} ],
+  "fx": [ {"kind": "flame", "at": [1.0, 0.4, 4.0], "size": 0.5}, {"kind": "chimney_smoke", "at": [0.4, 7.6, 4.0]} ],
+  "props": [ {"slot": "table_top", "at": [6.2, 0.85, 7.1]} ],
+  "sign": [9.6, 2.9, 12.1],
+  "skins": { "plaster": {}, "stone": {"0": 2, "1": 2} },
+  "dress": ["poor", "common", "rich"],
+  "focal": [1.2, 0.8, 4.0]
+}
+```
+
+- `solid`: one string per row. `#` wall, `.` floor, ` ` (space) not part of the building (a notch, a yard). This is what frees buildings from rectangles.
+- `floors` uses the same words as `InteriorLayout`'s result (see the comment at the top of `scripts/world/settlement/interior_layout.gd`), so the hero, the staff and the patrons need no changes. `SetCatalogue.layout_of(building)` turns it into that exact dictionary in world cells, swapped where needed.
+- Furniture tags, rooms and stations must satisfy `data/settlement/building_types.json` for the type.
+- `skins`: library layer to draw instead, per look. One bake serves plaster, stone and log versions.
+- Heights in `lamps`, `fx`, `props`: units above the ground, y up.
+- `biomes` (left out = everywhere but the desert): where the set may stand, for example `["desert"]`.
+- `shells`: other outsides of the same building, for example `["desert"]`. A shell is `<id>_<plan>_desert.glb` with new `roof_*`, `front*`, `up_front*` parts and its own three light pictures (512). `SetNode` loads it in place of those parts when the building carries `shell: "desert"`; everything else of the set is shared. Made in S5-33.
+
+### 5.2 The texture library
+
+One material for the whole world. `assets/world3d/library/library_albedo.png` and `library_nrm.png`: 4096 x 4096, 8 x 8 tiles of 512 px, each tile seamless. Colour in the first; normal x, normal y, roughness, cavity in the second. A mesh names its layer in the alpha of its vertex colour (`(layer + 0.5) / 64`), written by the bake tools from the material's `layer` property. UVs are in units: the texture repeats every `span` units.
+
+| Layers | Use |
+|---|---|
+| 0-7 | walls: 0 cream plaster, 1 ochre plaster, 2 fieldstone, 3 castle stone, 4 sandstone, 5 adobe, 6 logs, 7 brick |
+| 8-13 | wood: 8 dark oak beam, 9 oak, 10 floor planks, 11 weathered planks, 12 polished table wood, 13 bark |
+| 14-19 | roofs: 14 slate, 15 clay tile, 16 thatch, 17 wood shingle, 18 flat roof, 19 hay |
+| 20-27 | paving: 20 cobbles, 21 flagstone, 22 terracotta, 23 mortar, 24 rough stone, 25 marble, 26 gravel, 27 brick paving |
+| 28-39 | ground: 28 turf, 29 lush grass, 30 dirt, 31 mud, 32 sand, 33 wet sand, 34 pebbles, 35 leaf litter, 36 forest floor, 37 swamp mud, 38 scree, 39 corrupted earth |
+| 40-43 | rock: 40 cliff, 41 cave, 42 crypt block, 43 mountain |
+| 44-49 | cloth: 44 leather, 45 woven cloth, 46 carpet, 47 canvas, 48 rope, 49 straw |
+| 50-55 | 50 iron, 51 brass, 52 copper, 53 glass, 54 clay pot, 55 wax and bone |
+| 56-59 | leaves: 56 broad leaves, 57 needles, 58 crops, 59 flowers |
+| 60 | dark window glass |
+| 61-63 | glows with fire A, B, C (flames, lit windows) |
+
+The owner's models use the same shader with three other picture pairs in place of the library: `models_in` and `models_out` (61 tiles of 512 each) and `models_big` (16 tiles of 1024). Each is about 22 MB a picture on the phone. A part holds geometry of one array only, which is why such parts end in `_m`, `_o` or `_b`.
+
+Neutral-ish colours: the vertex tint does the variety. Rules for each tile are in task S1-02. **Voxel look:** `w3_voxel` = 0 is off; 0.0625 draws every surface as small blocks. It needs no second bake or download. Outlines stay smooth; that is expected.
+
+### 5.3 Pieces and props
+
+Things placed many times or movable: no light map of their own. Script `tools/world3d/pieces/<group>.py`, baked by `bake_piece.py`, result `assets/world3d/pieces/<id>.glb`, listed in `data/world3d/pieces/<group>.json`. Most are the owner's models:
+
+```json
+"barrel": {"size": [1, 1], "blocks": true, "layer_tint_vary": 0.12, "lamp": null, "lod": [900, 200]}
+```
+
+Outdoors a piece takes sky, sun and light grid. Inside a set it takes the probes, read once when placed and again when the hour or a fire changes.
+
+### 5.4 Ground kinds, `data/world3d/ground.json`
+
+Kind (the number `TerrainArt.ground_kind(gen, cell, tile)` returns, plus street kinds) to: library layer, second layer for patches, span, how strongly it climbs over its neighbours (`rank`), wetness, grass density.
+
+### 5.5 Hours, `data/world3d/light.json`
+
+Key moments through the day (dawn 5:30, morning 8:00, noon 12:00, afternoon 16:00, golden 18:30, dusk 19:45, night 22:00, deep night 1:00), each with sky colour, sun colour, sun direction, lamp strength, mist, exposure and the colour grade. `SkyClock` blends between neighbours. Biomes and dungeon styles multiply these.
+
+### 5.6 The owner's models: the sockets
+
+`data/world3d/actors.json` says how each walker is drawn:
+
+```json
+"hero":        {"body": "hero3d"},
+"townsfolk":   {"body": "hero3d", "crowd": true},
+"wolf":        {"body": "card"},
+"draugr":      {"body": "model", "glb": "res://assets/actors3d/draugr.glb", "height": 1.8,
+                "anims": {"stance": "Idle", "walk": "Walk", "run": "Run", "slash": "Attack", "die": "Death"}}
+```
+
+- `card`: the old sprite, standing upright in the 3D world. **Everything works as a card from stage 2 on**, so no missing model ever stops us.
+- `model`: any `.glb` with a skeleton and clips. The owner drops the file in, adds this entry, done. Contract for the owner's files: feet at the origin, facing +z, Y up, height in units or given by `height`, one skeleton, clips named or mapped as above, at most 60,000 triangles (crowd copies are made by our script), textures at most 2048.
+- `hero3d`: the existing hero models, outfits, hair and items under `assets/hero3d/`.
+
+---
+
+## 6. The look
+
+### 6.1 Seven rules for every picture
+
+1. **One light wins.** Squint: exactly one bright warm place, and the eye goes there first. Two or three weaker pools at most.
+2. **Warm against cool.** Fire is orange (about `ff9a4d`), night is blue (about `2a3c6e`), day shade is blue-grey. Never light everything the same.
+3. **Dark edges.** The outer fifth of the screen is darker than the middle: trees, a roof, shadow. The eye must not fall out of the picture.
+4. **Bent, chipped, uneven.** No perfectly straight beam, no two equal stones, no flat roof line. Wood sags 1-3 cm, stones differ by 20-40%, boards end at different lengths.
+5. **Things in use.** A mug is half full, a stool is pushed back, a coat hangs by the door. Clutter tells who lives here.
+6. **Big, middle, small.** Each view has a large shape (roof, tree), middle shapes (tables, carts) and small detail (bottles, leaves), roughly 60 / 30 / 10.
+7. **Something moves.** Flame, smoke, leaves, water, cloth or people, within three seconds, in every view.
+
+### 6.2 Material rules (from the owner)
+
+- One material keeps one hue. Light and dark vary, the hue does not. No moss or green patches on roofs.
+- Grain and joints look like the real thing: planks run along the beam, slates overlap downhill, stones sit in courses.
+- No visible tiling and no pattern the eye can pick out.
+
+### 6.3 Budgets for one set
+
+| | Small house | Trade | Tavern, hall, castle |
+|---|---|---|---|
+| Triangles, all parts | 14,000 | 30,000 | 60,000 (castle 90,000) |
+| Triangles seen from outside | 6,000 | 10,000 | 22,000 |
+| Stored light size | 512 | 768 | 1536 (castle 2048) |
+| Parts (draw calls) from outside | 4 | 5 | 8 |
+| Fire lamps in the bake | 1-3 | 3-6 | 8-20 |
+
+### 6.4 The owner's room rules
+
+- Furniture stands flush against the north and west walls, never against a front wall. The cells in front of a bench stay open.
+- One of each trade station per building. A forge faces south or east, its back on the wall, its anvil at a front corner. An oven only against a back wall.
+- A tavern taproom holds at least 3 booths, 2 round tables with 4 chairs each, a bar with 4 stools, a hearth, casks and seats for 8 patrons.
+- Two-storey buildings have the turning L-shaped stair in a back corner, flush on the walls.
+- No potter, no kiln. One big pier per harbour. Settlements are flat.
+- Every blacksmith, also in towns and villages, has a forge, an anvil and a smelter in the building.
+- The tailor has the loom and the spinning wheel.
+
+### 6.5 What failed before: do not do it again
+
+Even daylight on everything; rooms filled by placement rules; voxel ground under smooth people under drawn roofs; one paving pattern to every edge of the screen; bare walls; square empty rooms.
+
+---
+
+## 7. The set recipe
+
+Follow this for every set in `SETS.md`. The worked example is `tools/world3d/sets/tavern_hearth.py` (task S1-05).
+
+1. **Read the brief** in `SETS.md` and the type's entry in `data/settlement/building_types.json` (rooms, furniture, stations, roles).
+2. **Draw the plan as text** first: the `solid` rows and a second map with one letter per piece of furniture. Check by hand: door to every seat and every `use` cell is walkable, back walls carry the furniture, nothing in the front row. Write it as the comment at the top of the script.
+3. **Look through `MODELS.md`** and note which of the owner's models serve this set. They come before anything made by script.
+4. **Write the set script** with the set kit (`tools/world3d/setkit/`). Order: base and floor, back walls, structure (posts, beams), the focal light and what holds it, big furniture, middle, clutter, front walls, upper storey, roof, outside dressing. Fixed random seed per set.
+5. **Quick look** (about a minute): `python tools/world3d/build_set.py <id> --plan=front --quick` gives four pictures in `build/world3d/<id>/`: closed by day, closed at night, open by day, open at night, 540 x 960 at the game's angle.
+6. **Check the look** against section 6.1 and the brief, then run the critic: `critic.gd -- --kind=night <open night picture>`. Fix and repeat step 5 until both are right. Expect three to six rounds.
+7. **A fresh reviewer** looks at the four pictures. Fix what it finds.
+8. **Back plan:** move the door to the north wall, keep the room. Quick look again.
+9. **Full bake** of both plans in the background: `python tools/world3d/build_set.py <id> --bake`. It must end in `BAKE OK` twice.
+10. **Data:** the script writes its own file in `data/world3d/sets/` (`--data`). Never type cells into the json by hand.
+11. **Gate:** `python tools/world3d/check_set.py <id>` must print PASS on every line (section 8.2).
+12. **In the game:** `--view3d=1 --start=<type> --nosave`, one picture closed, one open, day and night. These go into the proof.
+
+**Time.** Planning guess, not measured: a trade set takes an agent about an hour, a tavern about two, plus the bakes. Task S2-10 replaces this with a measured figure.
+
+---
+
+## 8. Checks
+
+### 8.1 The picture critic
+
+`<godot> --headless --path . --script res://tools/world3d/critic.gd -- --kind=night picture.png ...`
+
+| Figure | What it means | Night limit | Day limit (first guess) |
+|---|---|---|---|
+| contrast | darkest to brightest | at least 0.42 | at least 0.42 |
+| focus | how far the brightest spot beats the average | at least 2.3 | at least 1.5 |
+| split | bright parts warmer than dark parts | at least 0.35 | at least 0.05 |
+| empty | share of the picture with nothing in it | at most 0.20 | at most 0.15 |
+| repeat | how much the detail repeats itself | at most 0.20 | at most 0.20 |
+
+Measured on 2026-12-23: Firefly's Rest 0.50 / 3.11 / 0.48 / 0.00 / 0.07, Broken Barrel 0.51 / 3.46 / 0.71 / 0.00 / 0.07, the demo tavern 0.61 / 5.22 / 0.52 / 0.05 / 0.09. A pass is needed, not enough: the critic cannot see ugly.
+
+### 8.2 The set gate (`check_set.py`, made in S1-06)
+
+PASS or FAIL per line: both plans baked and `BAKE OK`; triangles, light size and parts within 6.3; every material has a layer; no name outside the table in 3.5; `solid` matches the size; door and inside cell open; every seat, use and staff cell reachable from the door; every piece and station the building type requires is there once; no furniture in the front row; at least one lamp in group A or C that is the `focal`; the open night picture passes the critic.
+
+### 8.3 Tests
+
+New tests go into the file for their area, `tests/test_w3_<area>.gd` (core, sets, light, view, layout and so on; the task names it), registered in `tests/run_tests.gd` as the other files are, with names starting `world3d:`. They run headless: no pictures, no shaders. Under 10 seconds each. Use `WorldCache.shared(seed, cfg)` for worlds.
+
+### 8.4 Budgets on the phone
+
+Measured by `PerfProbe` (S1-15) on the owner's phone, after two minutes of play in the place, at Ultra unless the tier is named.
+
+| | Flagship, Ultra | Flagship, High | Older phone, Medium |
+|---|---|---|---|
+| Frame rate | 60 steady | 60 steady | 30 steady |
+| Graphics time a frame | under 12 ms | under 10 ms | under 26 ms |
+| Script time a frame | under 4 ms | under 4 ms | under 8 ms |
+| Draw calls | 250 | 200 | 120 |
+| Triangles | 600,000 | 450,000 | 180,000 |
+| Texture memory | 400 MB | 350 MB | 200 MB |
+| Longest frame while walking | 25 ms | 25 ms | 50 ms |
+
+**Size of the game.** Estimated on 2026-12-23 from measured files (test room imported as for a phone: 41 bytes a triangle, 0.70 MB for a light picture of 1024 with ordinary compression, 1.40 MB with fine) and the budgets of 6.3:
+
+| Part | MB in the APK |
+|---|---|
+| 62 sets (two plans, three light pictures each) | 415 |
+| 8 desert sets and 27 desert shells | 95 |
+| Texture library and the three model arrays | 135 |
+| Small pieces, trees, plants, effects | 65 |
+| Engine, code, menus, icons | 40 |
+| Heroes and outfits as they are today | 240 |
+| Outfits, horse and creatures still to come from the owner | 150 to 320 (a guess: 5 to 8 MB each) |
+| **Together** | **about 1,150 to 1,300** |
+
+From kit pieces instead of finished buildings the first two lines would be about 20 to 45 MB together, and the game about 650 to 850 MB; with a mix (halls, taverns and castle finished, homes and trades from the kit) about 900 to 1,050 MB.
+
+Fine compression for the light pictures would add about 300 MB. The largest single build so far was 308 MB (5 December); one made from today's files would be about 580 MB, mostly outfits and 2D sprites that S5-27 removes. Task S1-07 replaces the first lines with the real figure of the tavern. **Above 1.3 GB the coordinator asks the owner before going on.** Where to save: S5-26.
+
+"Steady" means 95% of frames in time. These are targets; stage 1 is the first real measurement. If the phone cannot reach them, the coordinator tells the owner before stage 2.
+
+### 8.5 Quality steps (extends `Settings.QUALITY_TIERS`)
+
+| | Low | Med-Low | Med | Med-High | High | Ultra (new) |
+|---|---|---|---|---|---|---|
+| World resolution | 55% | 62% | 70% | 75% | 80% | 100% |
+| Live sun shadow | off | off | 1024 | 2048 | 2048 soft | 4096 soft |
+| Light grid | 64, 10 a second | 64, 15 | 96, 20 | 128, 30 | 128, 60 | 192, 60 |
+| Grass | none | 25% | 50% | 75% | 100% | 150% |
+| Mist, sun shafts | off | off | mist | mist | both | both |
+| Water | flat colour | flat | sky tint | sky tint | lamp streaks | true mirror |
+| Smoothing (MSAA) | off | off | 2x | 2x | 4x | 4x |
+| Frames a second | 24 | 30 | 30 | 60 | 60 | 60 |
+
+The stored light is the same on every step: it carries the look.
+
+---
+
+## 9. When something looks wrong
+
+| You see | Cause | Do this |
+|---|---|---|
+| Holes or shreds in a converted model | too few triangles for thin cloth or leaves | `MODELS.md`, first table |
+| A model lies on its side, floats or has a dark plate under it | see its row in `MODELS.md` | `--tilt=90`, `--floor=0.03`; stray bits far away make its box too big: delete loose parts smaller than 1% |
+| Everything black in Godot | shader globals missing, or `fire_*`, `w3_sky` never set | section 4; set the uniforms from `SkyClock` |
+| A set is one flat colour | the vertex colour did not come through | the glb must hold `COLOR_0`: export with `export_vertex_color='ACTIVE'`, `active_color` set |
+| Wrong textures on a set | layer number off by one | layer = `floor(alpha * 64)`, alpha = `(layer + 0.5) / 64` |
+| Black bands on top of low walls | that part was baked while another stood on it | name it `stub*` (baked with the front off) |
+| Dark blotches at corners | two boxes share the same face, or a wall ends inside another | leave a 2 mm gap or let them overlap by 2 cm, never flush |
+| Light blotchy | too few samples, or denoising is off | 64 samples and denoising; 128 for halls |
+| Light leaks through a wall in the grid | wall thinner than 2 texels on the grid | draw walls at least 0.3 units thick on the wall map |
+| Outside walls glow from within | inside lamps were put into the grid | only `spills` go into the grid (3.3) |
+| Ground outside lit twice by day | live sun and stored sun both on | `w3_live_sun` must be 1 exactly when the `DirectionalLight3D` shows |
+| Models shake far from town | origin not moved | 3.2; subtract whole cells first |
+| 3D and 2D drift while the camera glides | camera read before it moved | take the middle of the screen from `get_viewport().get_canvas_transform().affine_inverse() * (visible size / 2)` in `_process`, with `process_priority` of the view at 100 (after hero and camera) |
+| A sprite card leans or sinks into a wall | it faces the camera fully | a card stands upright, turned 45 degrees, its height stretched by 1.1547 |
+| Fires hardly glow | the Mobile renderer cuts light above 2.0 | keep the brightest surface about 1.6, raise glow instead |
+| Text on a sign is mirrored | the sign is part of a swapped set | make it a piece, place it at `sign` |
+| Import takes no notice of the library's settings | an `.import` file from before is in the way, or another file in the folder fails | delete that `.import`, fix the failing file, run `--import` again |
+| `smart_project` gives one giant island | everything is one smooth mesh | mark parts as separate objects before joining; `BAKE POOR` tells you |
+| Blender: "Object has been removed" | a joined object is used again | keep names or collections, not objects |
+| Stutter when a building appears | textures loaded on the main thread | `load_threaded_request`, then add one part a frame |
+
+---
+
+## 10. Stages at a glance
+
+| Stage | Result | Ends when |
+|---|---|---|
+| 1 | One tavern in the engine, on the owner's phone, built two ways (finished, and from kit pieces), smooth and voxel | the owner has chosen between them and says yes to the look, and the frame rate is measured |
+| 2 | One real street in the running game with the new view | the owner says yes; budgets hold outdoors |
+| 3 | A whole generated town from any seed, light first; the new view becomes the default | the owner says yes; the full check passes |
+| 4 | Meadow and forest at full quality with weather | the owner says yes |
+| 5 | Swamp, desert, coast, mountains, dungeons, locations, effects; old art removed; all phones | the owner says yes; release build |
+
+The game stays playable the whole time. A stage does not start before the owner has said yes to the one before it.
+
+## 11. Changing this guide
+
+If a step is wrong, write a `note` on your task saying what and why, and do the step the way that works. The coordinator changes this file and the stage file in the same commit. Never leave the guide saying something that is no longer true.
+
+## 12. After the comparison: what the owner's choice changes
+
+Task S1-18 ends with the owner's choice. The coordinator then changes the plan **before** giving out any task of stage 2: rewrite or remove the tasks named here, give new work new numbers, run `board.py check`, show the owner the new count of tasks, hours and MB, and get the yes for stage 2 with it.
+
+What never changes: ground, streets, light grid, hours, weather, water, trees, props, the owner's models, people and creatures, quality steps, dungeons, the moving over to the new view, the removal of the old art. The owner's wishes for the towns also stay either way: bigger lots, the dropped buildings, a smelter in every smithy, open fronts, vines and flower boxes, desert cities.
+
+**A. Finished buildings.** The plan stands. `KitHouse` may serve as the stand-in of S3-32 instead of `BlockHouse`, else it is deleted.
+
+**B. The kit.**
+
+| Tasks | Become |
+|---|---|
+| S2-07, S2-15 | `KitHouse` for every building the generator makes, straight from `BuildingKit.assemble` and `InteriorLayout`; the time to build one is measured |
+| S2-08, S2-09, S2-10 | Kit pieces for the other five styles (about 2,100 ids in today's six styles, about half as many models after turning), and the stations of smithy and store |
+| S3-01, S3-02, S3-03, S3-04, S3-07 | Stay, but lots come from a table of sizes instead of sets, and no set is chosen |
+| S3-05 | Only the furniture's exact standing points |
+| S3-14 to S3-23, S3-25, S3-26, S3-28 to S3-30 | One task per group of trades that improves how the generator furnishes their rooms: one focal light per room, no empty corners, clutter by trade |
+| S5-20, S5-21 | The hero's homes from the kit, with their new sizes |
+| S5-30 to S5-35 | Desert add-ons for the kit: domes, awnings, pointed arches, lattices, on its sandstone and adobe walls. S5-36 stays |
+| `SETS.md` | Its focus and "special" columns become the brief for furnishing each type |
+
+**C. A mix.** The owner names the buildings that are finished ones; good candidates are taverns, inns, guilds, temple, castle and villa, where the player looks longest. Their tasks stay as they are. All other types follow B. One building may be the kit version now and be replaced by a finished one later, type by type: `SetCatalogue` is asked first, `KitHouse` second.

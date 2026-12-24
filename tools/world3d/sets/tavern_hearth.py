@@ -4,7 +4,7 @@ One bright place: the hearth in the middle of the west wall. The bar's lamps, th
 Front plan, 18 x 12, the street is below. Furniture along a wall stands in the wall's own row.
 
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7
-  0   B B . s s s s s s k d d v K K # # #     B booth in the corner  s back bar  k K casks  d dresser  v stove
+  0   B B . s s s s s s . d d v K o # # #     B booth in the corner  s back bar  K casks  d dresser  v stove
   1   B B . b . . . . . . . . . . o L ^ #     b bar: it turns to the back wall   L ^ stair and its landing
   2   B B . b b b b b / b . t t o o ^ B B     / the barkeeper's swinging door in the counter   t worktop   o the store's sacks and crates
   3   n . . . o o . o o . # # # # # f B B     n bench   o stools   # the kitchen's low wall   f foot of the stair
@@ -141,14 +141,13 @@ def bar(S):
         for k, y in enumerate((.92, 1.36, 1.80, 2.24)):
             beam((X0 - .05, y, .48), (X0 + SN + .05, y, .48), .36 if k else .5, .05, sag=.004)
             for i in range(3):
-                (c.jars if k == 3 and i != 1 else c.bottles)(X0 + .11 + i * bay, y + .026, .50, bay - .22)
+                c.bottles(X0 + .11 + i * bay, y + .026, .50, bay - .22)
         for x in (X0 + (i + .5) * bay for i in range(3)):
             for y in (1.27, 1.71, 2.15):
                 lamp('B', (x, y, .37), 5.5, CANDLE, .05, note=False)
         for i in range(3 if not BACK else 2):
             f.barrel(S, at=(X0 + .42 + i * .72, .36), h=.40, s=.72, lying='S', plan=False)
         S.piece('shelf', (BX, 0), (9 - BX, 1))
-        f.keg(S, (9, 0))
     with part('in_props'):
         for x, s in ((BX + 1.1, 1), (8.1, 1)):
             c.lantern(S, x, 1.98, 2.1, 19, 1.1, hang=.50)

@@ -118,18 +118,20 @@ def stool(S, cell, h=0.0, floor=0, off=(0, 0)):
     S.piece('stool', cell, (1, 1), 'N', 'seat', floor=floor)
 
 
-def round_table(S, cell, h=0.0, kind='table_round', chairs='NESW', floor=0, out=.98, skew=14):
+def round_table(S, cell, h=0.0, kind='table_round', chairs='NESW', floor=0, out=.98, skew=14, off=(0, 0), scale=1.0):
     """A round table in the middle of `cell` with chairs on the cells beside it. kind: table_round or table_gambling."""
     x, z = _mid(cell, (1, 1))
-    place(kind, x, h, z, R.uniform(0, 360))
+    x, z = x + off[0], z + off[1]
+    place(kind, x, h, z, R.uniform(0, 360), scale=(scale, 1, scale) if scale != 1 else 1.0)
     S.piece('round_table', cell, floor=floor)
     S.prop_slot('table_top', (x, h + (.81 if kind == 'table_round' else .92), z), .5)
     for c in chairs:
         d = STEP[c]
         back = {'N': 'S', 'S': 'N', 'E': 'W', 'W': 'E'}[c]  # the chair looks at the table
         o = out * R.uniform(.96, 1.10)
-        place('chair', x + d[0] * o + R.uniform(-.05, .05), h, z + d[1] * o + R.uniform(-.05, .05), FACING[back] + R.uniform(-skew, skew))
-        S.piece('taproom_chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor)
+        p = x + d[0] * o + R.uniform(-.05, .05), z + d[1] * o + R.uniform(-.05, .05)
+        place('chair', p[0], h, p[1], FACING[back] + R.uniform(-skew, skew))
+        S.piece('taproom_chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor, at=p)
     return x, z
 
 
@@ -151,8 +153,9 @@ def small_table(S, cell, chairs='NS', h=0.0, floor=0, out=.74, mat=None, turn=0,
     for c in chairs:
         d, back = STEP[c], {'N': 'S', 'S': 'N', 'E': 'W', 'W': 'E'}[c]
         o = out * R.uniform(.96, 1.12)
-        place('chair', x + d[0] * o + R.uniform(-.04, .04), h, z + d[1] * o + R.uniform(-.04, .04), FACING[back] + turn + R.uniform(-12, 12))
-        S.piece('chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor)
+        p = x + d[0] * o + R.uniform(-.04, .04), z + d[1] * o + R.uniform(-.04, .04)
+        place('chair', p[0], h, p[1], FACING[back] + turn + R.uniform(-12, 12))
+        S.piece('chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor, at=p)
     return x, z
 
 
@@ -162,12 +165,13 @@ taproom_chair = None  # placed by round_table
 def chair(S, cell, facing='S', h=0.0, floor=0, off=(0, 0)):
     x, z = _mid(cell, (1, 1))
     place('chair', x + off[0], h, z + off[1], FACING[facing] + R.uniform(-8, 8))
-    S.piece('chair', cell, (1, 1), facing, 'seat', floor=floor)
+    S.piece('chair', cell, (1, 1), facing, 'seat', floor=floor, at=(x + off[0], z + off[1]))
 
 
-def table(S, cell, size=(2, 1), h=0.0, floor=0, mat=None):
+def table(S, cell, size=(2, 1), h=0.0, floor=0, mat=None, off=(0, 0)):
     """A plain trestle table."""
     x, z = _mid(cell, size)
+    x, z = x + off[0], z + off[1]
     L, D = size[0] * .88, size[1] * .82
     n = 4
     for i in range(n):
@@ -182,8 +186,9 @@ def table(S, cell, size=(2, 1), h=0.0, floor=0, mat=None):
     return x, z
 
 
-def bench(S, cell, size=(2, 1), facing='S', h=0.0, floor=0, plan=True):
+def bench(S, cell, size=(2, 1), facing='S', h=0.0, floor=0, plan=True, off=(0, 0)):
     x, z = _mid(cell, size)
+    x, z = x + off[0], z + off[1]
     L = max(size) * .86
     along = (0, 1) if size[0] < size[1] or size[0] == size[1] and facing in 'EW' else (1, 0)
     p = lambda u, y, v=0: (x + along[0] * u + along[1] * v, h + y, z + along[1] * u + along[0] * v)
@@ -193,6 +198,89 @@ def bench(S, cell, size=(2, 1), facing='S', h=0.0, floor=0, plan=True):
         beam(p(u, 0), p(u, .43), .28, .07, M.oak, sag=0, up=(along[0], 0, along[1]))
     if plan:
         S.piece('bench', cell, size, facing, 'seat', floor=floor)
+
+
+def long_table(S, cell, size=(1, 4), h=0.0, floor=0, off=(0, 0), out=.76):
+    """A long table that runs north and south, two benches on each of its long sides (on the cells east and west of it)."""
+    x, z = _mid(cell, size)
+    x, z = x + off[0], z + off[1]
+    L, D = size[1] * .96, .82
+    for i in range(4):  # worn boards with uneven ends
+        c = -D / 2 + (i + .5) * D / 4
+        a, b = z - L / 2 + R.uniform(-.05, .03), z + L / 2 + R.uniform(-.03, .05)
+        beam((x + c, h + .745, a), (x + c, h + .745, b), D / 4 - .008, .065, M.table.tinted(*(R.uniform(.70, .84) * k_ for k_ in (1, .94, .88))), sag=.006, segs=3)
+    for k in (-.41, 0, .41):  # crossed trestles under a cross beam
+        u = z + L * k
+        beam((x - D * .44, h + .68, u), (x + D * .44, h + .68, u), .10, .08, M.oak, sag=0)
+        beam((x - D * .40, h, u), (x + D * .26, h + .66, u), .09, .09, M.oak, sag=0)
+        beam((x + D * .40, h, u + .09), (x - D * .26, h + .66, u + .09), .09, .09, M.oak, sag=0)
+    beam((x, h + .33, z - L * .41), (x, h + .33, z + L * .41), .06, .11, M.oak, sag=0)
+    S.piece('table', cell, size, floor=floor)
+    for k in (-.34, 0, .34):
+        S.prop_slot('table_top', (x, h + .78, z + L * k), .36)
+    half = size[1] // 2
+    for s, face in ((-1, 'E'), (1, 'W')):
+        for i in range(2):
+            at = (cell[0] + s, cell[1] + i * half)
+            bench(S, at, (1, half), face, h, floor, off=(off[0] - s * (1 - out) + (-.10 if s < 0 else 0) + R.uniform(-.03, .03), off[1] + (i - .5) * .10))
+    return x, z
+
+
+def _seat(p, W, D, arm, back, slats, wood):
+    """Frame of an armchair or a settle at p(u, y, v): u along the seat, v to the front."""
+    dark = wood.tinted(.78, .72, .68)
+    n = 3
+    for i in range(n):
+        v = D * (i / (n - 1) - .5) * .80 + .03
+        beam(p(-W / 2 + .04, .43, v), p(W / 2 - .04, .43, v), D * .80 / (n - 1) * .86, .05, wood, sag=.004)
+    for u in (-W / 2, W / 2):
+        beam(p(u, 0, D / 2 - .03), p(u, arm, D / 2 - .03), .075, .075, dark, sag=0)
+        beam(p(u, 0, -D / 2 + .05), p(u, back, -D / 2 - .06), .08, .08, dark, sag=0)
+        beam(p(u, arm + .02, -D / 2 - .02), p(u, arm + .02, D / 2 + .06), .10, .05, wood, sag=0)  # the arm
+        beam(p(u, .20, -D / 2 + .05), p(u, .20, D / 2 - .03), .05, .06, dark, sag=0)
+    for v in (-D / 2 + .03, D / 2 - .04):
+        beam(p(-W / 2, .34, v), p(W / 2, .34, v), .05, .10, dark, sag=0)
+    beam(p(-W / 2 - .03, back + .01, -D / 2 - .065), p(W / 2 + .03, back + .01, -D / 2 - .065), .07, .13, wood, sag=-.02, segs=4)  # the bowed head rail
+    beam(p(-W / 2, .60, -D / 2 - .005), p(W / 2, .60, -D / 2 - .005), .045, .08, dark, sag=0)
+    for i in range(slats):
+        u = -W / 2 + W * (i + .5) / slats
+        beam(p(u, .60, -D / 2 - .005), p(u, back - .03, -D / 2 - .06), W / slats * .55, .03, wood, sag=0)
+
+
+def _turned(x, h, z, turn):
+    a = math.radians(turn)  # as place(): 0 looks south
+    return lambda u, y, v=0: (x + u * math.cos(a) + v * math.sin(a), h + y, z - u * math.sin(a) + v * math.cos(a))
+
+
+def armchair(S, cell, facing='S', h=0.0, floor=0, off=(0, 0), turn=0):
+    """A broad chair with arms and a high slatted back."""
+    x, z = _mid(cell, (1, 1))
+    _seat(_turned(x + off[0], h, z + off[1], FACING[facing] + turn), .64, .58, .68, 1.14, 4, M.oak.tinted(1.0, .80, .62))
+    S.piece('chair', cell, (1, 1), facing, 'seat', floor=floor, at=(x + off[0], z + off[1]))
+
+
+def settle(S, cell, size=(1, 2), facing='W', h=0.0, floor=0, off=(0, 0), turn=0):
+    """A wooden settle: a bench for two with arms and a slatted back."""
+    x, z = _mid(cell, size)
+    _seat(_turned(x + off[0], h, z + off[1], FACING[facing] + turn), max(size) * .86, .56, .66, 1.04, 11, M.oak.tinted(.95, .74, .58))
+    S.piece('bench', cell, size, facing, 'seat', floor=floor, at=(x + off[0], z + off[1]))
+
+
+def low_table(S, cell, h=0.0, floor=0, off=(0, 0), size=(.62, 1.10)):
+    """A low table for the seats by a fire."""
+    x, z = _mid(cell, (1, 1))
+    x, z = x + off[0], z + off[1]
+    w, d = size
+    for i in range(3):
+        c = x - w / 2 + (i + .5) * w / 3
+        beam((c, h + .43, z - d / 2 + R.uniform(-.02, .02)), (c, h + .43, z + d / 2 + R.uniform(-.02, .02)), w / 3 - .008, .055, M.table.tinted(.62, .52, .44), sag=.003)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            beam((x + a * w * .38, h, z + b * d * .40), (x + a * w * .38, h + .41, z + b * d * .40), .07, .07, M.oak, sag=0)
+        beam((x + a * w * .38, h + .16, z - d * .40), (x + a * w * .38, h + .16, z + d * .40), .04, .05, M.oak, sag=0)
+    S.piece('table', cell, (1, 1), floor=floor)
+    S.prop_slot('table_top', (x, h + .46, z), .28)
+    return x, z
 
 
 def barrel(S, cell=None, at=None, h=0.0, s=1.0, floor=0, plan=True, lying=None, tag='barrel'):

@@ -3,7 +3,7 @@
   blender -b <set.blend> --python look.py -- <out_dir> [--only=open_night,...] [--spp=16] [--wide=15.6] [--at=x,h,z] [--name=] [--size=540x960] [--bare]
 
 Sky, sun and fires have the strengths the game uses, so what looks right here looks right there. "Open" is what the hero sees
-inside: roof, front and upper storey gone. The camera looks at the set's `view` (its focal light unless the set says otherwise).
+inside: roof, front and upper storey gone; upstairs_night: only the upper floor's rooms. The camera looks at the set's `view` (its focal light unless the set says otherwise).
 """
 import bpy, json, math, os, sys, time
 from mathutils import Vector
@@ -34,7 +34,7 @@ S.world = S.world or bpy.data.worlds.new('w')
 S.world.use_nodes = True
 bg = next(n for n in S.world.node_tree.nodes if n.type == 'BACKGROUND')
 suns = [o for o in S.objects if o.type == 'LIGHT' and o.name.startswith('SUN')]
-fires = [(o.data, o.data.energy) for o in S.objects if o.type == 'LIGHT' and not o.name.startswith('SUN')]
+fires = [(o.data, o.data.energy, o.location.z) for o in S.objects if o.type == 'LIGHT' and not o.name.startswith('SUN')]
 glows = []
 for m in bpy.data.materials:
     if m.name.startswith('emit_') and m.use_nodes:
@@ -72,15 +72,16 @@ for name in O.get('only', 'open_night,closed_night,open_day,closed_day').split('
     bg.inputs[0].default_value, bg.inputs[1].default_value = (*sky, 1), 1
     for o in suns:
         o.data.color, o.data.energy = sun, math.pi
-    for l, e in fires:
-        l.energy = e * fire
+    for l, e, high in fires:  # upstairs, the lamps of the hidden ground floor are out
+        l.energy = e * fire * (how != 'upstairs' or high > S.get('storey', 3.2))
     for l, e in spills:
-        l.energy = e * fire * (how == 'closed')
+        l.energy = e * fire * (how in ('closed', 'upstairs'))
     for i, v in glows:
         i.default_value = v * max(fire, .45)
     for o in S.objects:
         if o.type == 'MESH':
-            o.hide_render = (how == 'open' and o.name.startswith(('roof', 'front', 'up_'))) or (how == 'closed' and o.name.startswith('up_in'))
+            o.hide_render = (how == 'open' and o.name.startswith(('roof', 'front', 'up_'))) or (how == 'closed' and o.name.startswith('up_in')) \
+                or (how == 'upstairs' and o.name.startswith(('roof', 'up_front', 'in_')))
     at = [float(v) for v in O['at'].split(',')] if 'at' in O else list(S.get('view' if how == 'open' else 'none', (w / 2, tall * .35, d / 2)))
     wide = float(O.get('wide', 15.6 if how == 'open' else max(15.6, (w + d) * .7071 + 1.5)))
     cam.data.ortho_scale = wide * max(1, S.render.resolution_y / S.render.resolution_x)

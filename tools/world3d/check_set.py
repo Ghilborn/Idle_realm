@@ -140,8 +140,9 @@ def check(sid):
             t = needs(kind)
             if t is None:
                 continue
-            gone = ['room ' + r['type'] for r in t['rooms'] if rooms.count(r['type']) < (r.get('count', 1) if isinstance(r.get('count', 1), int) else r['count'][0]) and r.get('floor') != 'cellar']
-            gone += sorted({q for r in t['rooms'] if r.get('floor') != 'cellar' for q in t['furniture'].get(r['type'], []) if not tags.get(q)})
+            there = lambda r: r.get('floor') != 'cellar' and not (r.get('floor') == 'upper' and len(plan['floors']) == 1)  # one storey: no guest rooms
+            gone = ['room ' + r['type'] for r in t['rooms'] if rooms.count(r['type']) < (r.get('count', 1) if isinstance(r.get('count', 1), int) else r['count'][0]) and there(r)]
+            gone += sorted({q for r in t['rooms'] if there(r) for q in t['furniture'].get(r['type'], []) if not tags.get(q)})
             if kind == 'tavern':  # the owner's rules, GUIDE.md 6.4
                 gone += ['%d of %s' % (n, q) for q, n in (('booth', 3), ('round_table', 2), ('taproom_chair', 8), ('stool', 4)) if tags.get(q, 0) < n]
                 gone += [] if 'storeroom' in rooms else ['room storeroom']
@@ -165,7 +166,9 @@ def check(sid):
         rule(not wrong, at + 'part names', '%d parts' % len(parts) if not wrong else 'not in GUIDE.md 3.5: ' + ', '.join(wrong))
         rule(not lack, at + 'layers', 'every part has its layer, tint and both UV maps' if not lack else '; '.join(lack))
         tris, outer = sum(parts.values()), {n: t for n, t in parts.items() if OUTSIDE.match(n)}
-        rule(tris <= most, at + 'triangles', '%d of %d' % (tris, most))
+        up = sum(t for n, t in parts.items() if re.match('up[23]?_in_', n))  # never drawn together with the ground floor
+        rule(tris - up <= most, at + 'triangles', '%d of %d' % (tris - up, most))
+        rule(up <= most // 4, at + 'triangles upstairs', '%d of %d' % (up, most // 4))
         rule(sum(outer.values()) <= most_out, at + 'triangles from outside', '%d of %d' % (sum(outer.values()), most_out))
         rule(len(outer) <= most_parts, at + 'parts from outside', '%d of %d' % (len(outer), most_parts))
 

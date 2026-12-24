@@ -368,11 +368,14 @@ class Set:
     def stairs(self, cells, foot, landing, way, turn, floor=0):
         self.floors[floor]['stairs'] = {'cells': [list(c) for c in cells], 'foot': list(foot), 'landing': list(landing), 'dir': way, 'turn': turn}
 
-    def piece(self, tag, cell, size=(1, 1), facing='S', role='', use=None, staff=None, craft=None, floor=0):
+    def piece(self, tag, cell, size=(1, 1), facing='S', role='', use=None, staff=None, craft=None, floor=0, at=None):
+        """at: where it really stands (x, z), when that is not the middle of its cells."""
         e = {'tag': tag, 'cell': list(cell), 'size': list(size), 'facing': facing}
         for k, v in (('role', role), ('use', use), ('staff', staff), ('craft', craft)):
             if v:
                 e[k] = list(v) if isinstance(v, tuple) else v
+        if at and math.dist(at, (cell[0] + size[0] / 2, cell[1] + size[1] / 2)) > .05:
+            e['at'] = [round(at[0], 2), round(at[1], 2)]
         self.floors[floor]['furniture'].append(e)
 
     # what the game adds

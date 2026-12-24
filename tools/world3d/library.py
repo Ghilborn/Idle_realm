@@ -168,11 +168,11 @@ def finish(h, col, rough, deep=6.0, mean=.45, dark=.55, worn=.35, cav=1.0, hold=
 def grain(seed, lines=16, knots=2):
     """Wood along x: long fibres, the arches of the year rings, a knot or two. 0..1."""
     r = np.random.default_rng(seed)
-    v = V + (noise(seed, 2, 2.6, 2.2, 1) - .5) * .13  # the rings drift slowly along the board
+    v = V + (noise(seed, 2, 3.0, 3.0, 1) - .5) * .10  # the rings drift slowly along the board
     for _ in range(knots):  # and part round a knot
         dx, dy = (U - r.random() + .5) % 1 - .5, (V - r.random() + .5) % 1 - .5
         v = v - .035 * np.exp(-(dx / .07) ** 2 - (dy / .05) ** 2) * dy / .03
-    wide = lines * v + 1.1 * noise(seed + 2, 3, 2.4, 6, 1.0)
+    wide = lines * v + .7 * noise(seed + 2, 2, 2.8, 5, 1.0)
     ring = wide % 1
     rings = smooth(0, .75, ring) * smooth(1.0, .86, ring)  # slow to light, then a sharp dark line
     fibre = noise(seed + 1, 36, .7, 22, 1)
@@ -193,12 +193,12 @@ def plaster(seed, base, straw=False, mean=.55, chips=True):
     f1, f2, who = spots(seed + 4, 3, 1.0, *warped(seed + 5, .10, 5))
     crack = smooth(.020, .002, f2 - f1) * smooth(.58, .72, noise(seed + 7, 3, 2.2))
     off = smooth(.90, .92, noise(seed + 9, 3, 2.0)) if chips else np.zeros((N, N))
-    h = .3 * big + .22 * sweep + .05 * fine - .30 * crack - .30 * off + off * .10 * noise(seed + 10, 16, 1)
-    x = .40 * big + .36 * sweep + .12 * fine + .10
+    h = .3 * big + .12 * sweep + .05 * fine - .30 * crack - .30 * off + off * .10 * noise(seed + 10, 16, 1)
+    x = .50 * big + .17 * sweep + .12 * fine + .12
     if straw:
         s, t, _ = strokes(seed + 8, 420, .05, .003, 0, 9)
         h, x = h + (t >= 0) * .12, x + (t >= 0) * .3
-    c = paint(base, x, .17) * (1 - .10 * clip01(ridge * 2) - .20 * off - .22 * crack)[:, :, None]
+    c = paint(base, x, .17) * (1 - .05 * clip01(ridge * 2) - .20 * off - .22 * crack)[:, :, None]
     return finish(h, c, .9, 5, mean, .45, .35)
 
 
@@ -243,7 +243,7 @@ def timber(seed, base, lines, knots, mean, rough, crack=.0, worn=.2, deep=5):
     if crack:
         k = smooth(.80, .9, noise(seed + 10, 9, 1.2, 9, 1))
         h, x = h - crack * k, x - .5 * k
-    return finish(h, paint(base, x, .38), rough, deep, mean, .5, worn)
+    return finish(h, paint(base, x, .27), rough, deep, mean, .4, worn)
 
 
 def roof(seed, base, rows, per, mean=.40, wood=False, rough=.6, wvar=.22):

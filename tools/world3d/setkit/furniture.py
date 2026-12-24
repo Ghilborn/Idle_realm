@@ -1,0 +1,217 @@
+"""Furniture by its tag in data/settlement/furniture.json. Each word places the model and writes the plan entry in one go.
+
+f.stool(S, (5, 3)) stands in the middle of cell (5, 3). facing: the way its front looks. Where MODELS.md has a model it is used;
+the rest is made here. Tags still without a word raise an error that says so: they come with the first set that needs them.
+"""
+import math
+from .core import M, R, glow, lamp
+from .build import beam, box, lathe, obox, tube
+from .models import FACING, place
+
+STEP = {'N': (0, -1), 'E': (1, 0), 'S': (0, 1), 'W': (-1, 0)}
+
+
+def _mid(cell, size):
+    return cell[0] + size[0] / 2, cell[1] + size[1] / 2
+
+
+def booth(S, cell, facing='S', h=0.0, floor=0, off=(0, 0), tint=None):
+    """Two benches and a table, 3 x 2 cells. facing S: benches north and south of the table, open to the east side."""
+    size = (2, 3) if facing in 'EW' else (3, 2)
+    x, z = _mid(cell, size)
+    place('booth', x + off[0], h, z + off[1], 0 if facing in 'EW' else 90, tint)
+    S.piece('booth', cell, size, facing, 'seat', floor=floor)
+    S.prop_slot('table_top', (x + off[0], h + .78, z + off[1]))
+    return x + off[0], z + off[1]
+
+
+def bar_counter(S, cell, length=5, facing='S', h=0.0, corner=None, floor=0, use=None, staff=None):
+    """Straight pieces side by side; corner 'E' or 'W' ends the bar with the corner block."""
+    from .models import size as model_size
+    w = model_size('bar_straight')[0]
+    x0, x1, z = cell[0] + .02, cell[0] + length - .02, cell[1] + .5
+    if corner:
+        c = model_size('bar_corner')[0] * .84
+        cx = x1 - c / 2 if corner == 'E' else x0 + c / 2
+        place('bar_corner', cx, h, z, 0, scale=.86)
+        x0, x1 = (x0, x1 - c + .06) if corner == 'E' else (x0 + c - .06, x1)
+    n = max(1, round((x1 - x0) / w))
+    for i in range(n):
+        place('bar_straight', x0 + (i + .5) * (x1 - x0) / n, h, z, FACING[facing])
+    d = STEP[facing]
+    S.piece('bar_counter', cell, (length, 1), facing, 'counter', use or (cell[0] + 1, cell[1] + d[1]), staff or (cell[0] + 1, cell[1] - d[1]), floor=floor)
+    for i in range(3):
+        S.prop_slot('bar_top', (cell[0] + length * (i + .5) / 3, h + 1.11, z))
+
+
+def stool(S, cell, h=0.0, floor=0, off=(0, 0)):
+    x, z = _mid(cell, (1, 1))
+    place('stool', x + off[0], h, z + off[1], R.uniform(0, 360))
+    S.piece('stool', cell, (1, 1), 'N', 'seat', floor=floor)
+
+
+def round_table(S, cell, h=0.0, kind='table_round', chairs='NESW', floor=0, out=.98, skew=14):
+    """A round table in the middle of `cell` with chairs on the cells beside it. kind: table_round or table_gambling."""
+    x, z = _mid(cell, (1, 1))
+    place(kind, x, h, z, R.uniform(0, 360))
+    S.piece('round_table', cell, floor=floor)
+    S.prop_slot('table_top', (x, h + .81, z))
+    for c in chairs:
+        d = STEP[c]
+        back = {'N': 'S', 'S': 'N', 'E': 'W', 'W': 'E'}[c]  # the chair looks at the table
+        o = out * R.uniform(.96, 1.10)
+        place('chair', x + d[0] * o + R.uniform(-.05, .05), h, z + d[1] * o + R.uniform(-.05, .05), FACING[back] + R.uniform(-skew, skew))
+        S.piece('taproom_chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor)
+    return x, z
+
+
+taproom_chair = None  # placed by round_table
+
+
+def chair(S, cell, facing='S', h=0.0, floor=0, off=(0, 0)):
+    x, z = _mid(cell, (1, 1))
+    place('chair', x + off[0], h, z + off[1], FACING[facing] + R.uniform(-8, 8))
+    S.piece('chair', cell, (1, 1), facing, 'seat', floor=floor)
+
+
+def table(S, cell, size=(2, 1), h=0.0, floor=0, mat=None):
+    """A plain trestle table."""
+    x, z = _mid(cell, size)
+    L, D = size[0] * .88, size[1] * .82
+    n = 4
+    for i in range(n):
+        b = (i + .5) / n * D - D / 2
+        beam((x - L / 2 + R.uniform(-.03, .03), h + .74, z + b), (x + L / 2 + R.uniform(-.03, .03), h + .74, z + b), D / n - .008, .06, mat or M.table, sag=.004)
+    for s in (-1, 1):
+        beam((x + s * L * .36, h + .04, z - D * .4), (x + s * L * .36, h + .04, z + D * .4), .1, .08, M.oak, sag=0)
+        beam((x + s * L * .36, h + .06, z), (x + s * L * .36, h + .72, z), .1, .24, M.oak, sag=0, up=(1, 0, 0))
+    beam((x - L * .36, h + .28, z), (x + L * .36, h + .28, z), .06, .1, M.oak)
+    S.piece('table', cell, size, floor=floor)
+    S.prop_slot('table_top', (x, h + .78, z))
+    return x, z
+
+
+def bench(S, cell, size=(2, 1), facing='S', h=0.0, floor=0, plan=True):
+    x, z = _mid(cell, size)
+    L = max(size) * .86
+    along = (1, 0) if size[0] >= size[1] else (0, 1)
+    p = lambda u, y, v=0: (x + along[0] * u + along[1] * v, h + y, z + along[1] * u + along[0] * v)
+    for v in (-.09, .09):
+        beam(p(-L / 2, .45, v), p(L / 2, .45, v), .17, .055, M.oak)
+    for u in (-L * .38, L * .38):
+        beam(p(u, 0), p(u, .43), .28, .07, M.oak, sag=0, up=(along[0], 0, along[1]))
+    if plan:
+        S.piece('bench', cell, size, facing, 'seat', floor=floor)
+
+
+def barrel(S, cell=None, at=None, h=0.0, s=1.0, floor=0, plan=True, lying=None, tag='barrel'):
+    """An oak barrel with three iron hoops. lying 'S' or 'E': on its side, the head that way."""
+    x, z = at if at else (_mid(cell, (1, 1)))
+    ry, rx = {None: (R.uniform(0, 360), 0), 'S': (0, 90), 'E': (90, 90)}[lying]
+    pr = [(r * s, y * s) for r, y in ((.25, 0), (.30, .16), (.335, .42), (.30, .68), (.25, .84))]
+    lathe(pr, (x, h, z), M.oak.tinted(.80, .72, .62), 12, ry, rx, cap=False)
+    lathe([(.245 * s, .80 * s), (.0, .80 * s)], (x, h, z), M.oak.tinted(.62, .55, .48), 12, ry, rx, cap=False)
+    for r, y in ((.268, .06), (.332, .30), (.332, .50), (.268, .74)):
+        lathe([(r * s, y * s), ((r + .012) * s, (y + .005) * s), ((r + .012) * s, (y + .045) * s), (r * s, (y + .05) * s)], (x, h, z), M.iron.tinted(.55, .52, .5), 12, ry, rx, cap=False)
+    if plan and cell:
+        S.piece(tag, cell, floor=floor)
+
+
+def keg(S, cell, h=0.0, floor=0, lying='S', two=True):
+    """A cask on its cradle against a back wall, tap to the front, a smaller one on top."""
+    x, z = _mid(cell, (1, 1))
+    for u in (-.26, .26):
+        beam((x + u, h + .12, z - .42), (x + u, h + .12, z + .40), .1, .24, M.beam, sag=0)
+    barrel(S, at=(x, z - .42), h=h + .52, s=.95, lying='S', plan=False)
+    beam((x, h + .38, z + .38), (x, h + .38, z + .50), .04, .04, M.brass)
+    beam((x, h + .36, z + .47), (x, h + .46, z + .47), .025, .03, M.brass)
+    if two:
+        barrel(S, at=(x + .02, z - .40), h=h + 1.13, s=.72, lying='S', plan=False)
+    S.piece('keg', cell, floor=floor)
+
+
+def crate(S, cell=None, at=None, h=0.0, s=.6, floor=0, plan=True, turn=None):
+    x, z = at if at else _mid(cell, (1, 1))
+    ry = R.uniform(-14, 14) if turn is None else turn
+    from .build import turned
+    import numpy as np
+    T = turned(ry)
+    obox((x, h + s * .46, z), (s * .92, s * .9, s * .92), M.planks_old.tinted(.72, .6, .48), ry)
+    p = lambda a, b, c: tuple(np.array((x, h, z)) + T @ np.array((a, b, c)))
+    k = s / 2
+    for a, c in ((-k, k), (k, k), (k, -k)):
+        beam(p(a, 0, c), p(a, s * .94, c), .065, .065, M.oak, sag=0)
+    for y in (.04, .88):
+        beam(p(-k, s * y, k), p(k, s * y, k), .05, .07, M.oak, sag=0)
+        beam(p(k, s * y, k), p(k, s * y, -k), .05, .07, M.oak, sag=0)
+    if plan and cell:
+        S.piece('crate', cell, floor=floor)
+
+
+def sack(S, cell=None, at=None, h=0.0, s=1.0, floor=0, plan=True, rz=0):
+    x, z = at if at else _mid(cell, (1, 1))
+    lathe([(.17 * s, 0), (.24 * s, .10 * s), (.23 * s, .28 * s), (.15 * s, .42 * s), (.05 * s, .48 * s), (.09 * s, .56 * s)], (x, h, z), M.canvas.tinted(.78, .66, .5), 9, R.uniform(0, 360), 0, rz, squash=.8)
+    if plan and cell:
+        S.piece('sack', cell, floor=floor)
+
+
+def shelf(S, cell, size=(2, 1), h=0.0, floor=0, mat=None, high=1.9, boards=4, fill=None):
+    """An open shelf against the north wall. fill(x, h, z, width) puts things on each board."""
+    x0, x1, z = cell[0] + .06, cell[0] + size[0] - .06, cell[1] + .22
+    for x in (x0, x1):
+        beam((x, h, z), (x, h + high, z), .07, .32, mat or M.beam, sag=0, up=(1, 0, 0))
+    for i in range(boards):
+        y = h + .30 + i * (high - .35) / (boards - 1)
+        beam((x0, y, z), (x1, y, z), .32, .045, mat or M.beam, sag=.006)
+        if fill:
+            fill(x0 + .08, y + .023, z, x1 - x0 - .16)
+    S.piece('shelf', cell, size, floor=floor)
+
+
+def bookshelf(S, cell, facing='S', h=0.0, floor=0):
+    x, z = _mid(cell, (1, 1))
+    d = STEP[facing]
+    place('bookshelf', x - d[0] * .14, h, z - d[1] * .14, facing)
+    S.piece('bookshelf', cell, (1, 1), facing, floor=floor)
+
+
+def bed(S, cell, facing='S', h=0.0, floor=0, tint=None):
+    size = (1, 2) if facing in 'NS' else (2, 1)
+    x, z = _mid(cell, size)
+    place('bed', x, h, z, facing, tint, scale=.92)
+    S.piece('bed', cell, size, facing, 'bed', floor=floor)
+
+
+def chest(S, cell, facing='S', h=0.0, floor=0, off=(0, 0)):
+    """A plain iron-bound chest (the owner's `chest` takes its place once it is converted)."""
+    x, z = _mid(cell, (1, 1))
+    x, z = x + off[0], z + off[1]
+    ry = FACING[facing]
+    try:
+        place('chest', x, h, z, ry)
+    except KeyError:
+        obox((x, h + .2, z), (.8, .4, .46), M.oak.tinted(.8, .66, .5), ry)
+        obox((x, h + .47, z), (.82, .14, .48), M.oak.tinted(.9, .75, .55), ry, taper=.82)
+        for u in (-.27, .27):
+            c, s = math.cos(math.radians(ry)), math.sin(math.radians(ry))
+            obox((x + u * c, h + .275, z - u * s), (.07, .56, .50), M.iron.tinted(.6, .55, .5), ry)
+    S.piece('chest', cell, (1, 1), facing, floor=floor)
+
+
+def cooking_pot(S, cell, h=0.0, floor=0, use=None, at=None, plan=True):
+    """An iron pot on a chain."""
+    x, z = at if at else _mid(cell, (1, 1))
+    lathe([(.10, 0), (.20, .05), (.24, .17), (.20, .28), (.215, .31), (.19, .31), (.17, .25), (.0, .23)], (x, h, z), M.iron.tinted(.5, .47, .45), 12, cap=False)
+    tube([(x - .2, h + .29, z), (x - .12, h + .45, z), (x, h + .52, z), (x + .12, h + .45, z), (x + .2, h + .29, z)], .012, M.iron, 4)
+    if plan:
+        S.piece('cooking_pot', cell, role='workstation', use=use, floor=floor)
+
+
+def carpet(S, x, z, h=0.0, turn=0, scale=1.0, tint=None, cell=None, size=(3, 2), floor=0):
+    place('carpet', x, h, z, turn, tint, scale)
+    if cell:
+        S.piece('carpet', cell, size, floor=floor)
+
+
+def __getattr__(tag):
+    raise AttributeError('the set kit has no "%s" yet: add it to setkit/furniture.py with the first set that needs it' % tag)

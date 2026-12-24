@@ -1,0 +1,44 @@
+{
+ "types": ["toy"],
+ "size": [6, 5],
+ "stories": 1,
+ "storey": 2.6,
+ "height": 3.4,
+ "res": 512,
+ "solid": [
+  "######",
+  "#....#",
+  "#....#",
+  "#....#",
+  "###.##"
+ ],
+ "front": {
+  "door": [3, 4],
+  "inside": [3, 3],
+  "floors": [
+   {"rooms": [
+     {"type": "taproom", "cells": "auto", "public": true}], "doors": [], "furniture": [
+     {"tag": "table", "cell": [2, 2], "size": [2, 1], "facing": "S"},
+     {"tag": "chair", "cell": [2, 3], "size": [1, 1], "facing": "N", "role": "seat"},
+     {"tag": "barrel", "cell": [4, 1], "size": [1, 1], "facing": "S"}]}]
+ },
+ "skins": {},
+ "dress": ["poor", "common", "rich"],
+ "lamps": [
+  {"group": "A", "at": [3.0, 0.42, 1.25], "colour": "ffba72", "power": 0.54, "flicker": 0.16, "always": true},
+  {"group": "B", "at": [4.9, 0.76, 3.7], "colour": "ffca8d", "power": 0.12, "flicker": 0.05}
+ ],
+ "spills": [
+  {"at": [3.5, 0.5, 4.4], "reach": 5.0, "colour": "ffca8d", "power": 1.4}
+ ],
+ "fx": [
+  {"kind": "flame", "at": [3.0, 0.1, 1.0], "size": 0.36},
+  {"kind": "embers", "at": [3.0, 0.2, 1.0]},
+  {"kind": "candle", "at": [4.9, 0.6, 3.7]}
+ ],
+ "props": [
+  {"slot": "table_top", "at": [3.0, 0.78, 2.5]}
+ ],
+ "sign": null,
+ "focal": [3.0, 0.5, 0.6]
+}

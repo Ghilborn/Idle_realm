@@ -1,0 +1,411 @@
+"""The set kit's ground floor: space, parts, materials, lights, the set object.
+
+Everything outside this file speaks game axes in units: x along the street, h up, z towards the street. P() alone turns them
+into Blender's. Geometry is collected per part (part() below) and becomes one mesh per part when the set is finished.
+"""
+import bpy, json, math, os, random, sys
+from contextlib import contextmanager
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+LIB = os.path.join(ROOT, 'assets', 'world3d', 'library')
+BUILD = os.path.join(ROOT, 'build', 'world3d')
+TO_CAMERA = np.array((math.cos(math.radians(30)) * math.sqrt(.5), .5, math.cos(math.radians(30)) * math.sqrt(.5)))
+SUN_DIR = (0.45, -0.77, 0.45)
+WARM, CANDLE = (1.0, .50, .17), (1.0, .60, .27)  # hearth and lamp light, linear
+NAMES = ('base', 'stub', 'front', 'roof_', 'in_', 'up_front', 'up_base', 'up_in_', 'up2_', 'up3_')  # GUIDE.md 3.5
+R = random.Random(1)  # the set's own dice: Set() seeds them
+
+
+def P(x, h, z):
+    """Game axes -> Blender. The only place that knows both."""
+    return (x, -z, h)
+
+
+def hexcol(c):
+    """Linear light colour -> the 'ffb066' of the json, brightest channel full."""
+    m = max(c)
+    return ''.join('%02x' % round(255 * (v / m) ** (1 / 2.2)) for v in c)
+
+
+# ---- parts ---------------------------------------------------------------------------------------------------------------
+class Part:
+    def __init__(self, name):
+        self.name, self.v, self.f, self.uv, self.m, self.s, self.n = name, [], [], [], [], [], 0
+
+
+PARTS = {}
+_now = ['']
+
+
+def _part(name):
+    if not name.startswith(NAMES) and name not in ('base', 'stub', 'front'):
+        raise ValueError('part "%s" is not in the table of GUIDE.md 3.5' % name)
+    return PARTS.setdefault(name, Part(name))
+
+
+@contextmanager
+def part(name):
+    """with part("in_furniture"): everything made inside goes there."""
+    _part(name)
+    _now.append(name)
+    try:
+        yield
+    finally:
+        _now.pop()
+
+
+def add(verts, faces, uvs, mat, smooth=False, twin=''):
+    """verts: game coordinates; faces: lists of numbers, seen from outside anticlockwise; uvs: one (u, v) per corner of every face."""
+    if not _now[-1]:
+        raise ValueError('nothing may be made outside a part()')
+    p = _part(_now[-1] + twin)
+    p.v.append(np.asarray(verts, float))
+    many = isinstance(mat, (list, np.ndarray))
+    for k, f in enumerate(faces):
+        p.f.append([i + p.n for i in f])
+        p.m.append(mat[k] if many else mat)
+        p.s.append(smooth)
+    p.uv.extend(uvs)
+    p.n += len(verts)
+
+
+# ---- materials -----------------------------------------------------------------------------------------------------------
+LAYERS = json.load(open(os.path.join(LIB, 'library.json')))
+MATS = {}
+PLAIN = '--plain' in sys.argv  # for the bake: no bumps, they come from the library in the game
+_atlas = {}
+
+
+def _tile(name, n, per, kind):
+    """One tile of a picture pair as its own file, for the quick looks. kind: c colour (joints darkened), n normal."""
+    path = os.path.join(BUILD, 'tiles', '%s_%d_%s.png' % (name, n, kind))
+    src = [os.path.join(LIB, name + s) for s in ('_albedo.png', '_nrm.png')]
+    if not os.path.isfile(path) or os.path.getmtime(path) < max(map(os.path.getmtime, src)):
+        if name not in _atlas:
+            both = []
+            for s in src:
+                im = bpy.data.images.load(s)
+                im.colorspace_settings.name, im.alpha_mode = 'Non-Color', 'CHANNEL_PACKED'
+                a = np.empty(4096 * 4096 * 4, np.float32)
+                im.pixels.foreach_get(a)
+                bpy.data.images.remove(im)
+                both.append(a.reshape(4096, 4096, 4))
+            _atlas[name] = both
+        t = 4096 // per
+        r, c = per - 1 - n // per, n % per  # (Blender counts rows from below)
+        col, nrm = (a[r * t:r * t + t, c * t:c * t + t].copy() for a in _atlas[name])
+        if kind == 'c':
+            out = col
+            out[:, :, :3] *= (nrm[:, :, 3:4] ** (1 / 2.2))
+        else:
+            out = nrm
+            xy = out[:, :, :2] * 2 - 1
+            out[:, :, 2] = np.sqrt(np.clip(1 - (xy ** 2).sum(axis=2), 0, 1)) * .5 + .5
+        out[:, :, 3] = 1
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        im = bpy.data.images.new('t', t, t, alpha=False)
+        im.colorspace_settings.name = 'Non-Color'
+        im.pixels.foreach_set(out.astype(np.float32).ravel())
+        im.filepath_raw, im.file_format = path, 'PNG'
+        im.save()
+        bpy.data.images.remove(im)
+    im = bpy.data.images.load(path, check_existing=True)
+    im.colorspace_settings.name = 'sRGB' if kind == 'c' else 'Non-Color'
+    return im
+
+
+def material(name, layer, tint=(1, 1, 1), array='library', per=8, rough=.7):
+    """A Blender material that carries layer and tint for the game and shows the library's picture in our renders."""
+    if name in MATS:
+        return MATS[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m['layer'], m['tint'] = layer, tuple(tint)
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    b.inputs['Roughness'].default_value = rough
+    im = nt.nodes.new('ShaderNodeTexImage')
+    im.image = _tile(array, layer, per, 'c')
+    mul = nt.nodes.new('ShaderNodeMix')
+    mul.data_type, mul.blend_type = 'RGBA', 'MULTIPLY'
+    mul.inputs[0].default_value = 1
+    mul.inputs[7].default_value = (*tint, 1)
+    nt.links.new(im.outputs[0], mul.inputs[6])
+    nt.links.new(mul.outputs[2], b.inputs['Base Color'])
+    if not PLAIN:
+        nm, nn = nt.nodes.new('ShaderNodeTexImage'), nt.nodes.new('ShaderNodeNormalMap')
+        nm.image = _tile(array, layer, per, 'n')
+        nn.inputs[0].default_value = .8
+        nt.links.new(nm.outputs[0], nn.inputs[1])
+        nt.links.new(nn.outputs[0], b.inputs['Normal'])
+    MATS[name] = m
+    return m
+
+
+ROUGH = {'slate': .5, 'table': .4, 'iron': .45, 'brass': .3, 'copper': .32, 'glass': .1, 'wax': .4, 'marble': .25, 'leather': .5, 'cobbles': .6, 'window_dark': .2}
+
+
+class Surface:
+    """M.oak and so on. pick() gives one of eight slightly different tints (8% brightness, 2% hue), the dice are the set's."""
+    def __init__(self, name, tint=(1, 1, 1), key=''):
+        self.name, self.layer, self.span, self.tint, self.key = name, LAYERS[name]['layer'], LAYERS[name]['span'], tint, key
+
+    def tinted(self, r, g, b):
+        """The same surface in another colour: M.cloth.tinted(.8, .3, .25). Multiplies the picture."""
+        return Surface(self.name, (r, g, b), '_%02x%02x%02x' % tuple(int(min(v, 2) * 127) for v in (r, g, b)))
+
+    def pick(self):
+        k = R.randrange(8)
+        q = random.Random(k * 7 + 3)
+        lum, hue = 1 + (k - 3.5) / 3.5 * .08, q.uniform(-.02, .02)
+        t = tuple(min(v * lum * (1 + d), 1.0) if max(self.tint) <= 1 else v * lum * (1 + d) for v, d in zip(self.tint, (hue, 0, -hue)))
+        return material('%s%s.%d' % (self.name, self.key, k), self.layer, t, rough=ROUGH.get(self.name, .8))
+
+
+class _M:
+    def __getattr__(self, name):
+        if name not in LAYERS:
+            raise AttributeError('no surface "%s" in library.json' % name)
+        return Surface(name)
+
+
+M = _M()
+
+
+def glow(group, colour=None, strength=None):
+    """The material of a flame or lit window: emit_A, emit_B or emit_C. Shines with its fire group."""
+    n = 'emit_' + group
+    if n not in MATS:
+        colour = colour or {'A': WARM, 'B': CANDLE, 'C': (.35, .8, .6)}[group]
+        k = sum(colour) / 3
+        m = bpy.data.materials.new(n)
+        m.use_nodes = True
+        m['layer'], m['tint'] = {'A': 61, 'B': 62, 'C': 63}[group], (1.0, 1.0, 1.0)
+        b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
+        b.inputs['Base Color'].default_value = (.5, .4, .3, 1)
+        b.inputs['Emission Color'].default_value = (*[v / k for v in colour], 1)
+        b.inputs['Emission Strength'].default_value = strength or {'A': 5.0, 'B': 4.0, 'C': 3.0}[group]
+        MATS[n] = m
+    return MATS[n]
+
+
+def solid(mat):
+    """A Surface or a ready material -> material."""
+    return mat.pick() if isinstance(mat, Surface) else mat
+
+
+def span_of(mat):
+    return mat.span if isinstance(mat, Surface) else 1.0
+
+
+# ---- lights --------------------------------------------------------------------------------------------------------------
+LAMPS, SPILLS = [], []
+_n = {}
+
+
+def lamp(group, at, power, colour=None, size=.08, kind='POINT', to=None, flicker=None, always=False, spread=1.0, note=True):
+    """A lamp of fire group A, B or C at (x, h, z). power: watts in Blender. kind AREA shines along `to` (game axes)."""
+    colour = colour or {'A': WARM, 'B': CANDLE, 'C': (.35, .8, .6)}[group]
+    _n[group] = _n.get(group, -1) + 1
+    name = '%s.%d' % (group, _n[group])
+    d = bpy.data.lights.new(name, kind)
+    k = sum(colour) / 3
+    d.color, d.energy = [v / k for v in colour], power  # (the bake keeps the mean of the three: so it is the plain power)
+    if kind == 'AREA':
+        d.size = size
+    else:
+        d.shadow_soft_size = size
+    o = bpy.data.objects.new(name, d)
+    o.location = P(*at)
+    if to:
+        from mathutils import Vector
+        o.rotation_mode = 'QUATERNION'
+        o.rotation_quaternion = Vector(P(*to)).to_track_quat('-Z', 'Y')
+    bpy.context.scene.collection.objects.link(o)
+    if note:
+        LAMPS.append({'group': group, 'at': [round(v, 2) for v in at], 'colour': hexcol(colour), 'power': round(power / 100, 2),
+                      'flicker': flicker if flicker is not None else {'A': .16, 'B': .05, 'C': .08}[group], **({'always': True} if always else {})})
+    return o
+
+
+def sun():
+    from mathutils import Vector
+    d = bpy.data.lights.new('SUN', 'SUN')
+    d.energy, d.angle = math.pi, .03
+    o = bpy.data.objects.new('SUN', d)
+    o.rotation_mode = 'QUATERNION'
+    o.rotation_quaternion = Vector(P(*SUN_DIR)).to_track_quat('-Z', 'Y')
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+# ---- the set -------------------------------------------------------------------------------------------------------------
+DIR = {'N': (0, -1), 'E': (1, 0), 'S': (0, 1), 'W': (-1, 0)}
+WALK_OVER = ('carpet', 'banner', 'ring')
+
+
+class Set:
+    """The plan of one building and its json. Furniture is placed through furniture.py, which calls piece() below, so the
+    picture and the plan cannot disagree."""
+    def __init__(self, sid, w, d, storeys=1, seed=1, storey=2.6, height=6.0, types=None, plan='front', res=None):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        MATS.clear(), PARTS.clear(), LAMPS.clear(), _n.clear()
+        R.seed(seed)
+        np.random.seed(seed)
+        self.id, self.w, self.d, self.plan, self.res = sid, w, d, plan, res
+        self.info = {'types': types or [sid.split('_')[0]], 'size': [w, d], 'stories': storeys, 'storey': storey, 'height': height}
+        self.solid = [['#' if x in (0, w - 1) or z in (0, d - 1) else '.' for x in range(w)] for z in range(d)]
+        self.floors = [{'rooms': [], 'doors': [], 'furniture': []} for _ in range(storeys)]
+        self.door, self.inside = None, None
+        self.spills, self.fxs, self.props, self.signs = [], [], [], None
+        self.skins, self.dress, self.focal, self.view = {}, ['poor', 'common', 'rich'], None, None
+
+    # the plan
+    def wall(self, x0, z0, x1, z1, what='#'):
+        for z in range(z0, z1 + 1):
+            for x in range(x0, x1 + 1):
+                self.solid[z][x] = what
+
+    def set_door(self, x, z, inside):
+        self.solid[z][x] = '.'
+        self.door, self.inside = [x, z], list(inside)
+
+    def room(self, kind, cells='auto', public=False, floor=0):
+        """cells: 'auto' (all floor not in another room) or a rectangle (x0, z0, x1, z1), corners included."""
+        if cells != 'auto':
+            x0, z0, x1, z1 = cells
+            cells = [[x, z] for z in range(z0, z1 + 1) for x in range(x0, x1 + 1)]
+        self.floors[floor]['rooms'].append({'type': kind, 'cells': cells, **({'public': True} if public else {})})
+
+    def room_door(self, cell, to, floor=0):
+        self.floors[floor]['doors'].append({'cell': list(cell), 'to': list(to)})
+
+    def stairs(self, cells, foot, landing, way, turn, floor=0):
+        self.floors[floor]['stairs'] = {'cells': [list(c) for c in cells], 'foot': list(foot), 'landing': list(landing), 'dir': way, 'turn': turn}
+
+    def piece(self, tag, cell, size=(1, 1), facing='S', role='', use=None, staff=None, craft=None, floor=0):
+        e = {'tag': tag, 'cell': list(cell), 'size': list(size), 'facing': facing}
+        for k, v in (('role', role), ('use', use), ('staff', staff), ('craft', craft)):
+            if v:
+                e[k] = list(v) if isinstance(v, tuple) else v
+        self.floors[floor]['furniture'].append(e)
+
+    # what the game adds
+    def spill(self, at, reach=5.0, colour=CANDLE, power=1.4):
+        self.spills.append({'at': [round(v, 2) for v in at], 'reach': reach, 'colour': hexcol(colour), 'power': power})
+
+    def fx(self, kind, at, size=None):
+        self.fxs.append({'kind': kind, 'at': [round(v, 2) for v in at], **({'size': size} if size else {})})
+
+    def prop_slot(self, slot, at):
+        self.props.append({'slot': slot, 'at': [round(v, 2) for v in at]})
+
+    def sign(self, at):
+        self.signs = [round(v, 2) for v in at]
+
+    def count(self):
+        """Triangles per part, printed and returned."""
+        out = {n: sum(len(f) - 2 for f in p.f) for n, p in PARTS.items()}
+        outside = sum(v for n, v in out.items() if n.startswith(('base', 'stub', 'front', 'roof', 'up_front', 'up_base')))
+        print('COUNT %d triangles, %d from outside, %d parts from outside; %s' % (
+            sum(out.values()), outside, sum(n.startswith(('base', 'stub', 'front', 'roof', 'up_front', 'up_base')) for n in out), out), flush=True)
+        return out
+
+    def data(self):
+        one = {'door': self.door, 'inside': self.inside, 'floors': self.floors, 'solid': [''.join(r) for r in self.solid], 'lamps': list(LAMPS),
+               'spills': self.spills, 'fx': self.fxs, 'props': self.props, 'sign': self.signs, 'focal': self.focal}
+        return one
+
+    def write(self):
+        """data/world3d/sets/<id>.json. The front plan writes the whole file; the back plan only its own things."""
+        path = os.path.join(ROOT, 'data', 'world3d', 'sets', self.id + '.json')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        was = json.load(open(path, encoding='utf-8')) if os.path.isfile(path) else {}
+        d = self.data()
+        shared = ('solid', 'lamps', 'spills', 'fx', 'props', 'sign', 'focal')
+        out = {**was, **self.info, 'skins': self.skins, 'dress': self.dress, **({'res': self.res} if self.res else {})}
+        plan = {k: v for k, v in d.items() if k not in shared}
+        if self.plan == 'front':
+            out.update({k: d[k] for k in shared})
+        else:  # the back plan keeps only what differs
+            plan.update({k: d[k] for k in shared if d[k] != was.get(k)})
+        out[self.plan] = plan
+        first = [k for k in ('types', 'size', 'stories', 'storey', 'height', 'res', 'solid', 'front', 'back') if k in out]
+        lines = []
+        for k in first + [k for k in out if k not in first]:
+            v = out[k]
+            if k in ('front', 'back'):
+                v = '{\n' + ',\n'.join('  %s: %s' % (json.dumps(a), '[\n' + ',\n'.join('   {' + ', '.join(
+                    '%s: %s' % (json.dumps(p), ('[\n' + ',\n'.join('     ' + json.dumps(q) for q in w) + ']') if p in ('furniture', 'rooms') and w else json.dumps(w))
+                    for p, w in fl.items()) + '}' for fl in b) + ']' if a == 'floors' else json.dumps(b)) for a, b in v.items()) + '\n }'
+            elif isinstance(v, list) and v and isinstance(v[0], (dict, str)) and k not in ('types', 'dress'):
+                v = '[\n' + ',\n'.join('  ' + json.dumps(q) for q in v) + '\n ]'
+            else:
+                v = json.dumps(v)
+            lines.append(' %s: %s' % (json.dumps(k), v))
+        open(path, 'w', encoding='utf-8', newline='\n').write('{\n' + ',\n'.join(lines) + '\n}\n')
+        json.load(open(path, encoding='utf-8'))
+        print('DATA', path, flush=True)
+
+    def finish(self, blend=None):
+        """Parts become meshes, faces nobody can see go, the file is saved."""
+        trim_unseen()
+        self.count()
+        for p in PARTS.values():
+            build(p)
+        S = bpy.context.scene
+        S['set'], S['size'], S['height'] = self.id, (self.w, self.d), self.info['height']
+        S['focal'] = tuple(self.focal or (self.w / 2, .8, self.d / 2))
+        S['view'] = tuple(self.view or S['focal'])
+        if blend:
+            os.makedirs(os.path.dirname(blend), exist_ok=True)
+            bpy.ops.wm.save_as_mainfile(filepath=blend)
+            print('SAVED', blend, flush=True)
+
+
+def trim_unseen(limit=-.03):
+    """The camera never turns, and a swapped set (x and z exchanged) is seen from the same side: a face that looks away from it
+    is never seen by anyone. Light still stops at what is left, since a single face blocks it."""
+    for p in PARTS.values():
+        v = np.concatenate(p.v) if p.v else np.zeros((0, 3))
+        f, uv, m, s, k = [], [], [], [], 0
+        for face, mat, sm in zip(p.f, p.m, p.s):
+            n = len(face)
+            q = v[face]
+            nrm = np.cross(q - np.roll(q, -1, 0), np.roll(q, -1, 0) - np.roll(q, -2, 0)).sum(axis=0) if n > 3 else np.cross(q[1] - q[0], q[2] - q[0])
+            if n > 3:  # Newell: right for any flat polygon
+                w = np.roll(q, -1, 0)
+                nrm = np.array((((q[:, 1] - w[:, 1]) * (q[:, 2] + w[:, 2])).sum(), ((q[:, 2] - w[:, 2]) * (q[:, 0] + w[:, 0])).sum(), ((q[:, 0] - w[:, 0]) * (q[:, 1] + w[:, 1])).sum()))
+            L = np.linalg.norm(nrm)
+            if L > 1e-10 and nrm @ TO_CAMERA / L > limit:
+                f.append(face), m.append(mat), s.append(sm), uv.extend(p.uv[k:k + n])
+            k += n
+        p.v, p.f, p.uv, p.m, p.s = [v], f, uv, m, s
+
+
+def build(p):
+    if not p.f:
+        return None
+    v = np.concatenate(p.v)
+    used = np.unique(np.concatenate([np.asarray(f) for f in p.f]))
+    new = np.full(len(v), -1)
+    new[used] = np.arange(len(used))
+    me = bpy.data.meshes.new(p.name)
+    b = np.stack([v[used, 0], -v[used, 2], v[used, 1]], axis=1)  # P(), all at once
+    me.from_pydata(b.tolist(), [], [[int(new[i]) for i in f] for f in p.f])
+    me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.asarray(p.uv, np.float32).ravel())
+    slot = {}
+    for m in p.m:
+        if m.name not in slot:
+            slot[m.name] = len(slot)
+            me.materials.append(m)
+    me.polygons.foreach_set('material_index', [slot[m.name] for m in p.m])
+    me.polygons.foreach_set('use_smooth', p.s)
+    me.set_sharp_from_angle(angle=math.radians(48))
+    me.update()
+    col = bpy.data.collections.new('part_' + p.name)
+    bpy.context.scene.collection.children.link(col)
+    o = bpy.data.objects.new(p.name, me)
+    col.objects.link(o)
+    return o

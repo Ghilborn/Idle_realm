@@ -129,8 +129,9 @@ def round_table(S, cell, h=0.0, kind='table_round', chairs='NESW', floor=0, out=
         d = STEP[c]
         back = {'N': 'S', 'S': 'N', 'E': 'W', 'W': 'E'}[c]  # the chair looks at the table
         o = out * R.uniform(.96, 1.10)
-        place('chair', x + d[0] * o + R.uniform(-.05, .05), h, z + d[1] * o + R.uniform(-.05, .05), FACING[back] + R.uniform(-skew, skew))
-        S.piece('taproom_chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor)
+        p = x + d[0] * o + R.uniform(-.05, .05), z + d[1] * o + R.uniform(-.05, .05)
+        place('chair', p[0], h, p[1], FACING[back] + R.uniform(-skew, skew))
+        S.piece('taproom_chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor, at=p)
     return x, z
 
 
@@ -152,8 +153,9 @@ def small_table(S, cell, chairs='NS', h=0.0, floor=0, out=.74, mat=None, turn=0,
     for c in chairs:
         d, back = STEP[c], {'N': 'S', 'S': 'N', 'E': 'W', 'W': 'E'}[c]
         o = out * R.uniform(.96, 1.12)
-        place('chair', x + d[0] * o + R.uniform(-.04, .04), h, z + d[1] * o + R.uniform(-.04, .04), FACING[back] + turn + R.uniform(-12, 12))
-        S.piece('chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor)
+        p = x + d[0] * o + R.uniform(-.04, .04), z + d[1] * o + R.uniform(-.04, .04)
+        place('chair', p[0], h, p[1], FACING[back] + turn + R.uniform(-12, 12))
+        S.piece('chair', (cell[0] + d[0], cell[1] + d[1]), (1, 1), back, 'seat', floor=floor, at=p)
     return x, z
 
 
@@ -163,7 +165,7 @@ taproom_chair = None  # placed by round_table
 def chair(S, cell, facing='S', h=0.0, floor=0, off=(0, 0)):
     x, z = _mid(cell, (1, 1))
     place('chair', x + off[0], h, z + off[1], FACING[facing] + R.uniform(-8, 8))
-    S.piece('chair', cell, (1, 1), facing, 'seat', floor=floor)
+    S.piece('chair', cell, (1, 1), facing, 'seat', floor=floor, at=(x + off[0], z + off[1]))
 
 
 def table(S, cell, size=(2, 1), h=0.0, floor=0, mat=None, off=(0, 0)):
@@ -254,14 +256,14 @@ def armchair(S, cell, facing='S', h=0.0, floor=0, off=(0, 0), turn=0):
     """A broad chair with arms and a high slatted back."""
     x, z = _mid(cell, (1, 1))
     _seat(_turned(x + off[0], h, z + off[1], FACING[facing] + turn), .64, .58, .68, 1.14, 4, M.oak.tinted(1.0, .80, .62))
-    S.piece('chair', cell, (1, 1), facing, 'seat', floor=floor)
+    S.piece('chair', cell, (1, 1), facing, 'seat', floor=floor, at=(x + off[0], z + off[1]))
 
 
 def settle(S, cell, size=(1, 2), facing='W', h=0.0, floor=0, off=(0, 0), turn=0):
     """A wooden settle: a bench for two with arms and a slatted back."""
     x, z = _mid(cell, size)
     _seat(_turned(x + off[0], h, z + off[1], FACING[facing] + turn), max(size) * .86, .56, .66, 1.04, 11, M.oak.tinted(.95, .74, .58))
-    S.piece('bench', cell, size, facing, 'seat', floor=floor)
+    S.piece('bench', cell, size, facing, 'seat', floor=floor, at=(x + off[0], z + off[1]))
 
 
 def low_table(S, cell, h=0.0, floor=0, off=(0, 0), size=(.62, 1.10)):

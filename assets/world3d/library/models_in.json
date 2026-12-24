@@ -1,0 +1,250 @@
+{
+ "fireplace": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "bar_straight": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "bar_corner": {
+  "layer": 2,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "booth": {
+  "layer": 3,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "table_round": {
+  "layer": 4,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "table_gambling": {
+  "layer": 5,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "bed": {
+  "layer": 6,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "bookshelf": {
+  "layer": 7,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "shelf_bottles": {
+  "layer": 8,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "shelf_herbs": {
+  "layer": 9,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "shelf_plain": {
+  "layer": 10,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "chair": {
+  "layer": 24,
+  "uv": [
+   0.0,
+   0.5,
+   0.5
+  ]
+ },
+ "stool": {
+  "layer": 24,
+  "uv": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "mug_empty": {
+  "layer": 24,
+  "uv": [
+   0.0,
+   0.0,
+   0.5
+  ]
+ },
+ "mug_full": {
+  "layer": 24,
+  "uv": [
+   0.5,
+   0.0,
+   0.5
+  ]
+ },
+ "plate": {
+  "layer": 25,
+  "uv": [
+   0.0,
+   0.5,
+   0.5
+  ]
+ },
+ "plate_pork": {
+  "layer": 25,
+  "uv": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "plate_chicken": {
+  "layer": 25,
+  "uv": [
+   0.0,
+   0.0,
+   0.5
+  ]
+ },
+ "platter_pig": {
+  "layer": 25,
+  "uv": [
+   0.5,
+   0.0,
+   0.5
+  ]
+ },
+ "bottle_wicker": {
+  "layer": 26,
+  "uv": [
+   0.0,
+   0.5,
+   0.5
+  ]
+ },
+ "carpet": {
+  "layer": 26,
+  "uv": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "floor_light": {
+  "layer": 26,
+  "uv": [
+   0.0,
+   0.0,
+   0.5
+  ]
+ },
+ "skull_mounted": {
+  "layer": 26,
+  "uv": [
+   0.5,
+   0.0,
+   0.5
+  ]
+ },
+ "portrait_man": {
+  "layer": 27,
+  "uv": [
+   0.0,
+   0.5,
+   0.5
+  ]
+ },
+ "portrait_woman": {
+  "layer": 27,
+  "uv": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "shield_swords": {
+  "layer": 27,
+  "uv": [
+   0.0,
+   0.0,
+   0.5
+  ]
+ },
+ "clock": {
+  "layer": 27,
+  "uv": [
+   0.5,
+   0.0,
+   0.5
+  ]
+ },
+ "lantern_wall": {
+  "layer": 28,
+  "uv": [
+   0.0,
+   0.5,
+   0.5
+  ]
+ },
+ "shackles": {
+  "layer": 28,
+  "uv": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "tapestry": {
+  "layer": 28,
+  "uv": [
+   0.0,
+   0.0,
+   0.5
+  ]
+ },
+ "torch_wall": {
+  "layer": 28,
+  "uv": [
+   0.5,
+   0.0,
+   0.5
+  ]
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "S1-01": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-24 18:01",
+  "log": [
+   [
+    "2026-12-24 18:01",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 18:36",
+    "done, commit 5b2cd21: Linux cloud machine, Godot 4.7.2, stand-in for check.ps1: import clean; 376 tests, 374 passed, 2 failed (station rules, big taverns: both fail the same way on main 22b4184 without this change); both world3d tests pass; new game and reload boot without an error line. check.ps1 itself not run on the PC."
+   ]
+  ]
+ }
+}

@@ -34,6 +34,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-23 | **Stage 1 builds the tavern two ways, as a finished building and from 3D kit pieces, and the owner compares both on the phone** (S1-20 to S1-22, section 12). Until that choice the plan stands as written, for finished buildings |
 | 2026-12-23 | A finished game of 1.1 to 1.3 GB is fine (section 8.4) |
 | 2026-12-23 | The owner makes the remaining hero models, outfits, the horse and the enemies. No task here models them |
+| 2026-12-24 | **Stage 1 is approved.** Owner: "You are the coordinate, phase 1 approved." The branch `world3d` may be pushed to `origin` ("yes push to world3d"); `main` may not |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

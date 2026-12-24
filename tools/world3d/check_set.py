@@ -140,8 +140,9 @@ def check(sid):
             t = needs(kind)
             if t is None:
                 continue
-            gone = ['room ' + r['type'] for r in t['rooms'] if rooms.count(r['type']) < (r.get('count', 1) if isinstance(r.get('count', 1), int) else r['count'][0]) and r.get('floor') != 'cellar']
-            gone += sorted({q for r in t['rooms'] if r.get('floor') != 'cellar' for q in t['furniture'].get(r['type'], []) if not tags.get(q)})
+            there = lambda r: r.get('floor') != 'cellar' and not (r.get('floor') == 'upper' and len(plan['floors']) == 1)  # one storey: no guest rooms
+            gone = ['room ' + r['type'] for r in t['rooms'] if rooms.count(r['type']) < (r.get('count', 1) if isinstance(r.get('count', 1), int) else r['count'][0]) and there(r)]
+            gone += sorted({q for r in t['rooms'] if there(r) for q in t['furniture'].get(r['type'], []) if not tags.get(q)})
             if kind == 'tavern':  # the owner's rules, GUIDE.md 6.4
                 gone += ['%d of %s' % (n, q) for q, n in (('booth', 3), ('round_table', 2), ('taproom_chair', 8), ('stool', 4)) if tags.get(q, 0) < n]
                 gone += [] if 'storeroom' in rooms else ['room storeroom']

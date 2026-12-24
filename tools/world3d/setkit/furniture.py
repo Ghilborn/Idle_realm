@@ -220,7 +220,7 @@ def long_table(S, cell, size=(1, 4), h=0.0, floor=0, off=(0, 0), out=.76):
     for s, face in ((-1, 'E'), (1, 'W')):
         for i in range(2):
             at = (cell[0] + s, cell[1] + i * half)
-            bench(S, at, (1, half), face, h, floor, off=(off[0] - s * (1 - out) + R.uniform(-.03, .03), off[1] + (i - .5) * .10))
+            bench(S, at, (1, half), face, h, floor, off=(off[0] - s * (1 - out) + (-.10 if s < 0 else 0) + R.uniform(-.03, .03), off[1] + (i - .5) * .10))
     return x, z
 
 
@@ -271,7 +271,7 @@ def low_table(S, cell, h=0.0, floor=0, off=(0, 0), size=(.62, 1.10)):
     w, d = size
     for i in range(3):
         c = x - w / 2 + (i + .5) * w / 3
-        beam((c, h + .43, z - d / 2 + R.uniform(-.02, .02)), (c, h + .43, z + d / 2 + R.uniform(-.02, .02)), w / 3 - .008, .055, M.table, sag=.003)
+        beam((c, h + .43, z - d / 2 + R.uniform(-.02, .02)), (c, h + .43, z + d / 2 + R.uniform(-.02, .02)), w / 3 - .008, .055, M.table.tinted(.62, .52, .44), sag=.003)
     for a in (-1, 1):
         for b in (-1, 1):
             beam((x + a * w * .38, h, z + b * d * .40), (x + a * w * .38, h + .41, z + b * d * .40), .07, .07, M.oak, sag=0)

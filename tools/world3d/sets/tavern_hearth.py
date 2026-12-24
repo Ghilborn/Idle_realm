@@ -5,17 +5,17 @@ The room follows the owner's own picture of 2026-12-24: seats by the fire, two l
 Front plan, 18 x 12, the street is below. Furniture along a wall stands in the wall's own row.
 
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7
-  0   B B . s s s s s s . d d v K o ^ B B     B booth in the corner  s back bar  K casks  d dresser  v stove
-  1   B B . b . . . . . . . . . . o ^ B B     b bar: it turns to the back wall   ^ a straight stair along the store's wall
-  2   B B . b b b b b / b . t t o o ^ B B     / the barkeeper's swinging door in the counter   t worktop   o the store's sacks and crates
-  3   n . . . o o . o o . # # # # # ^ . .     n bench   o stools   # the kitchen's low wall
-  4   . . . a . . . . . . c t t c . . . .     a armchairs   e settle   l low table   c chairs   t the table on the kitchen's wall
+  0   B B . s s s s s s . d d v K o . B B     B booth in the corner  s back bar  K casks  d dresser  v stove
+  1   B B . b . . . . . . . . . . o . B B     b bar: it turns to the back wall
+  2   B B . b b b b b / b . t t o o . B B     / the barkeeper's swinging door in the counter   t worktop   o the store's sacks and crates
+  3   n . . . o o . o o . # # # # # c . .     n bench   o stools   # the kitchen's low wall
+  4   . . . a . . . . . . c t t c c T c .     a armchairs   e settle   l low table   c chairs   t the table on the kitchen's wall
   5   H H . . e m M m m M m c c . . c . .     H hearth   M long tables, m their benches   T round tables
-  6   H H . l e m M m m M m . . . c T c .
-  7   # . . a . m M m m M m c . . c c . .
-  8   k . . . . m M m m M m T c c t c . .     k bookshelf
-  9   B B . . . . . . . . . c . . c . B B     booths tight into both front corners (row 11 is the wall row, as row 0 is)
- 10   B B . . . . . . . . . . . . . . B B
+  6   H H . l e m M m m M m . . . . c . .
+  7   # . . a . m M m m M m . . . c t c .
+  8   k . . . . m M m m M m c . . . c . .     k bookshelf
+  9   B B . . . . . . . . c T c . . . B B     booths tight into both front corners (row 11 is the wall row, as row 0 is)
+ 10   B B . . . . . . . . . c . . . . B B
  11   B B # # # # # # D # # # # # # # B B     D door
 """
 import math, os, sys
@@ -30,6 +30,9 @@ HZ = 5.9                   # the hearth's middle
 RIDGE, EAVE = (9.1, 4.4), (3.30, 12.65)  # (h, z) of the big slope
 GX, GW, GZ = 8.5, 2.7, 12.38   # the gable over the door: middle, half its width, its face
 GE, GR = 4.7, 7.15             # its eaves and ridge
+# The owner, 2026-12-24: "Just go with the single story for now." The finished guest rooms in the roof and their stair stay here:
+# --rooms (or True below) brings them back, and nothing of them is made, baked or shipped without it.
+ROOMS = False or '--rooms' in sys.argv
 BACK = any(a == '--plan=back' for a in sys.argv)
 BX, BN = (4, 4) if BACK else (3, 5)  # the bar's first cell and its length: in the back plan it stands one bay east
 
@@ -104,6 +107,8 @@ def structure(S):
         beam((10.13, 2.77, F), (10.13, 2.77, KZ), .18, .2)  # and the head beam back to the north wall
         for x, s in ((10.13, 1), (13, -1), (13, 1), (15.0, -1)):
             beam((x + s * .05, 2.25, KZ), (x + s * .5, 2.7, KZ), .1, .12)
+    if not ROOMS:
+        return
     with part('in_stair'):  # one steep flight along the store's wall, open under its treads, so that the corner stays free for the booth
         n, z0, z1 = 13, 3.92, .34
         tread, side = M.oak.tinted(.85, .75, .65), M.beam
@@ -153,7 +158,8 @@ LONG = [((6, 5), (-.10, .06)), ((9, 5), (-.32, .06))]
 # every table's light: x, h, z, power, how many candles, radius of what stands on it, cups
 TOPS = [(1.20, .79, 1.47, 13, 2, .5, 4), (1.20, .79, 10.52, 15, 2, .5, 4), (16.80, .79, 10.52, 46, 2, .5, 4), (16.94, .79, 1.47, 44, 2, .5, 4)]
 TOPS += [(x + .5 + o_[0], .785, z + 2 + o_[1] + k, w, 2, .30, 3) for ((x, z), o_), w in zip(LONG, (15, 21)) for k in (-1.25, 0, 1.25)]
-TOPS += [(11.80, .92, 8.85, 34, 3, .44, 4), (15.45, .81, 6.25, 34, 2, .34, 3), (14.55, .78, 8.38, 30, 2, .26, 3), (11.55, .785, 4.80, 15, 1, .26, 2), (12.45, .785, 4.80, 15, 1, .26, 2)]
+PAIR = ((15.45, 6.25), (14.55, 8.38)) if ROOMS else ((15.42, 4.78), (15.45, 7.72))  # the small round and the small square table
+TOPS += [(11.70, .92, 9.25, 34, 3, .44, 4), (PAIR[0][0], .81, PAIR[0][1], 34, 2, .34, 3), (PAIR[1][0], .78, PAIR[1][1], 30, 2, .26, 3), (11.55, .785, 4.80, 15, 1, .26, 2), (12.45, .785, 4.80, 15, 1, .26, 2)]
 TOPS += [(3.32, .46, 6.30, 5, 1, .24, 2)]
 
 
@@ -164,16 +170,18 @@ def seats(S):
             f.booth(S, cell, way, off=off)
         for cell, off in LONG:
             f.long_table(S, cell, off=off)
-        f.round_table(S, (11, 8), kind='table_gambling', off=(.30, .35))
-        f.round_table(S, (15, 6), off=(-.05, -.25), out=.84, scale=.80)  # the way from the stair to the corner booth passes north of it
-        f.small_table(S, (14, 8), 'NESW', mat=M.table.tinted(.86, .74, .64), turn=3, off=(.05, -.12), out=.80)
+        f.round_table(S, (11, 9), kind='table_gambling', off=(.20, -.25))
+        near = lambda cell, at: (at[0] - cell[0] - .5, at[1] - cell[1] - .5)
+        a, b = ((15, 6), (14, 8)) if ROOMS else ((15, 4), (15, 7))
+        f.round_table(S, a, off=near(a, PAIR[0]), out=.84, scale=.80)
+        f.small_table(S, b, 'NESW', mat=M.table.tinted(.86, .74, .64), turn=3, off=near(b, PAIR[1]), out=.80)
         f.table(S, (11, 4), (2, 1), off=(0, .30))  # on the kitchen's wall, so nobody sits on its far side
         for cell, way, off in (((10, 4), 'E', (.28, .28)), ((13, 4), 'W', (-.30, .30)), ((11, 5), 'N', (.02, .02)), ((12, 5), 'N', (-.02, .05))):
             f.chair(S, cell, way, off=off)
         # by the fire
         f.low_table(S, (3, 6), off=(-.18, -.20))
-        f.settle(S, (4, 5), off=(.02, .32), turn=3)
-        f.armchair(S, (3, 4), 'S', off=(.10, .22), turn=-14)
+        f.settle(S, (4, 5), off=(.04, .50), turn=3)
+        f.armchair(S, (3, 4), 'S', off=(-.02, .06), turn=-10)
         f.armchair(S, (3, 7), 'N', off=(.02, .42), turn=12)
         f.bench(S, (0, 3), (1, 1), 'E', plan=False)  # under the coats
         f.bookshelf(S, (0, 8), 'E', along=.10)
@@ -181,7 +189,7 @@ def seats(S):
         if BACK:
             S.piece('carpet', (2, 2), (1, 1))
     with part('in_props'):
-        c.rug(3.62, 6.35, 2.5, 3.1, tint=(.50, .33, .30))
+        c.rug(3.62, 6.35, 2.5, 3.1, tint=(.34, .20, .18), edge=(.24, .18, .10))
         if BACK:
             c.rug(2.85, 1.15, 1.15, .85, tint=(.50, .44, .34), edge=(.26, .20, .13))
         for x, h, z, power, n, _, _ in TOPS:  # candles on every table, more of them on the big round one
@@ -577,7 +585,7 @@ def preview_smoke(S):
 
 
 def make(plan, preview):
-    S = Set('tavern_hearth', W, D, 2, seed=11, storey=H, height=9.3, types=['tavern'], plan=plan, res=1536)
+    S = Set('tavern_hearth', W, D, 2 if ROOMS else 1, seed=11, storey=H, height=9.3, types=['tavern'], plan=plan, res=1536)
     S.focal = [1.2, .8, HZ]
     S.view = [7.0, .8, 6.2]
     S.skins = {'plaster': {}, 'stone': {'0': 2, '1': 2}, 'log': {'0': 6, '1': 6}}
@@ -591,9 +599,11 @@ def make(plan, preview):
     S.room('storeroom', (13, 1, 14, 2))
     S.room_door((8, 2), (8, 1))
     S.room_door((12, 1), (13, 1))
-    S.stairs([(15, 3), (15, 2), (15, 1)], (15, 4), (14, 1), 'N', 'W')
+    if ROOMS:
+        S.stairs([(15, 3), (15, 2), (15, 1)], (15, 4), (14, 1), 'N', 'W')
     steps_ = os.environ.get('W3_UPTO', 'z')
-    for k, step in zip('abcdefgh', (floor_and_hearth, structure, bar, seats, clutter_, front, above, upstairs)):
+    steps = (floor_and_hearth, structure, bar, seats, clutter_, front, above) + ((upstairs,) if ROOMS else ())
+    for k, step in zip('abcdefgh', steps):
         if k <= steps_:
             step(S)
     if preview and steps_ > 'd':

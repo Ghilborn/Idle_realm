@@ -15,8 +15,8 @@ var _figure: Texture2D
 
 func show_hero(hero: Hero) -> void:
 	_hero = hero
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_figure = hero.portrait_texture()
-	HeroSprites.set_tints(self, hero.gear_tints())  # worn metal and leather in their own colours
 	custom_minimum_size = Vector2(0, (SLOT + 4) * maxi(LEFT.size(), RIGHT.size()) + 30)
 	queue_redraw()
 
@@ -29,23 +29,13 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("2a2118"))
 	draw_rect(Rect2(Vector2(6, 6), size - Vector2(12, 12)), Color("3b2f22"))
 	draw_rect(Rect2(Vector2(6, 6), size - Vector2(12, 12)), Color("8a6a3a"), false, 2.0)
-	# The hero, big and pixel-crisp, facing the viewer.
+	# The hero, big, facing the viewer.
 	if _figure != null:
 		var src := Rect2(30, 22, 68, 92)  # the figure within its 128x128 frame
-		var fsc := _hero.portrait_scale()  # a denser sheet has the same figure in more pixels
-		src = Rect2(src.position * fsc, src.size * fsc)
+		var fsc := _figure.get_width() / 128.0
 		var fh := size.y - 24.0
 		var fw := fh * src.size.x / src.size.y
-		var at := Vector2((w - fw) / 2.0, 12.0)
-		var tex := _figure
-		if _figure is AtlasTexture and (_figure as AtlasTexture).margin.size != Vector2.ZERO:  # trimmed voxel frame: fit what is drawn
-			tex = (_figure as AtlasTexture).atlas
-			src = (_figure as AtlasTexture).region
-			var k := minf((fh - 24.0) / src.size.y, (w - 2.0 * (SLOT + 30.0)) / src.size.x)
-			fw = src.size.x * k
-			at = Vector2((w - fw) / 2.0, (size.y - src.size.y * k) / 2.0)
-			fh = src.size.y * k
-		draw_texture_rect_region(tex, Rect2(at, Vector2(fw, fh)), src)
+		draw_texture_rect_region(_figure, Rect2((w - fw) / 2.0, 12.0, fw, fh), Rect2(src.position * fsc, src.size * fsc))
 	var font := ThemeDB.fallback_font
 	for i in LEFT.size():
 		_slot(Vector2(18, 20 + i * (SLOT + 4)), LEFT[i], font)

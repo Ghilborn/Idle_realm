@@ -42,7 +42,7 @@
    "hold": "R",
    "clip": "Right_Hand_Sword_Slash",
    "hold_turn": {
-    "flip": 0,
+    "flip": 180,
     "y": 0,
     "x": 40
    }

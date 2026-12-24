@@ -158,10 +158,9 @@ func _ready() -> void:
 		Archetypes.apply(hero, klass, new_spec.get("stats", {}), String(new_spec.get("name", "")))
 		hero.set_female(bool(new_spec.get("female", false)))
 		hero.set_features(new_spec)
-		if HeroLook.is_meshy(hero.female):  # the outfit chosen at creation (the first offered by default)
-			var offered := HeroLook.outfits(hero.female)
-			if not offered.is_empty():
-				hero.wear_outfit(String(new_spec.get("outfit", (offered[0] as Dictionary)["id"])))
+		var offered := HeroLook.outfits(hero.female)  # the outfit chosen at creation (the first offered by default)
+		if not offered.is_empty():
+			hero.wear_outfit(String(new_spec.get("outfit", (offered[0] as Dictionary)["id"])))
 		hero.life.aspiration = ""  # the dream is chosen once the class, skills and stats are known
 		hero.life.adopt_priorities()
 		hero.adventure_log.entries.clear()
@@ -188,33 +187,20 @@ func _ready() -> void:
 		for slot: String in ["chest", "legs", "feet", "hands", "head", "waist", "ring", "ring2"]:
 			hero.equipment[slot] = ""
 		hero.wear_outfit(_user_arg("outfit"))
-	if _user_arg("layers") != "":  # dev: --layers=meshy_f_body,meshy_f_common_legs,... [--weapon_layer=meshy_sword] draws these layers (sprite pilot)
-		for slot: String in ["chest", "legs", "feet", "hands", "head", "waist"]:
-			hero.equipment[slot] = ""
-		hero.dev_layers.assign(Array(_user_arg("layers").split(",")))
-		hero.dev_weapon = _user_arg("weapon_layer")
-		hero._refresh_look()
-	if _user_arg("cape") != "":  # dev: --cape=cloak:cloth wears a cloak (a cape shows)
-		hero.equipment["back"] = _user_arg("cape")
-		hero._refresh_look()
-	var h3d_arg := _user_arg("hero3d")
-	var use_3d := Hero3DSprite.enabled and h3d_arg != "0" and _user_arg("layers") == ""
-	if use_3d:  # Real-time 3D-in-2D hero (default on; pass --hero3d=0 for legacy 2D sheets or --hero3d=190|256|384 for that frame size)
-		var res_px := int(h3d_arg)
-		hero.enable_hero3d(res_px)  # (0 = as sharp as the graphics quality setting says)
-		if _user_arg("hero3d-tint") != "" and hero._hero3d != null:
-			hero._hero3d.set_armor_tint(Color(0.14, 0.50, 1.0), 0.88, 1.75)
-			hero._hero3d.set_weapon_tint(Color(1.0, 0.88, 0.14), 0.90, 1.95)
-		if _user_arg("hero3d-reel") != "" and hero._hero3d != null:
-			hero._hero3d.start_demo_reel(hero)
-		if _user_arg("hero3d-capture") != "" and hero._hero3d != null:  # dev: pictures of an installed outfit (docs/outfit_install_guide.md)
-			var capture: Node = (load("res://tools/hero3d_outfit_capture.gd") as GDScript).new()
-			capture.call("setup", hero, _user_arg("hero3d-capture"), _user_arg("hero3d-outfit"), _user_arg("female") != "0")
-			add_child(capture)
-		if _user_arg("stations-capture") != "":  # dev: fast single-launch capture of all crafting stations
-			var sc: Node = (load("res://tools/stations_capture.gd") as GDScript).new()
-			sc.call("setup", self, hero, _user_arg("stations-capture"))
-			add_child(sc)
+	hero.enable_hero3d(int(_user_arg("hero3d")))  # (--hero3d=256: that frame size; 0 = as sharp as the graphics quality setting says)
+	if _user_arg("hero3d-tint") != "" and hero._hero3d != null:
+		hero._hero3d.set_armor_tint(Color(0.14, 0.50, 1.0), 0.88, 1.75)
+		hero._hero3d.set_weapon_tint(Color(1.0, 0.88, 0.14), 0.90, 1.95)
+	if _user_arg("hero3d-reel") != "" and hero._hero3d != null:
+		hero._hero3d.start_demo_reel(hero)
+	if _user_arg("hero3d-capture") != "" and hero._hero3d != null:  # dev: pictures of an installed outfit (docs/outfit_install_guide.md)
+		var capture: Node = (load("res://tools/hero3d_outfit_capture.gd") as GDScript).new()
+		capture.call("setup", hero, _user_arg("hero3d-capture"), _user_arg("hero3d-outfit"), _user_arg("female") != "0")
+		add_child(capture)
+	if _user_arg("stations-capture") != "":  # dev: fast single-launch capture of all crafting stations
+		var sc: Node = (load("res://tools/stations_capture.gd") as GDScript).new()
+		sc.call("setup", self, hero, _user_arg("stations-capture"))
+		add_child(sc)
 
 	camera = Camera2D.new()
 	# Default limits stop at 10 million pixels; dungeons live well out from the origin.
@@ -557,11 +543,6 @@ func _ready() -> void:
 	_prof("ready end")
 	if _user_arg("reveal") != "":  # dev: --reveal=R reveals a wide radius around the hero (for dungeon overview shots)
 		world.reveal(hero.cell, maxi(8, int(_user_arg("reveal"))))
-	if _user_arg("review") != "":  # dev: --review=<jobs.json> captures outfit GIF frames and front views (tools/review/make_review.py)
-		var rv: Node = (load("res://scripts/dev/outfit_review.gd") as GDScript).new()
-		rv.name = "OutfitReview"
-		add_child(rv)
-		rv.start(self, hero, _user_arg("review"))
 	if _user_arg("shot") != "":  # dev: --shot=C:/tmp/x.png[@seconds] saves the screen and quits
 		var spec := _user_arg("shot").split("@")
 		var wait := float(spec[1]) if spec.size() > 1 else 4.0

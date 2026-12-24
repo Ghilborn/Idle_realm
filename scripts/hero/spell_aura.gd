@@ -1,10 +1,9 @@
 class_name SpellAura
 extends Node2D
 ## The shimmer over the casting hand while a Spell Focus is held (brighter while a spell is spoken): the
-## sheets carry no glow. The hand is found from the frame rect of the weapon sheet (or, for clips the
-## focus sheet lacks, of the "hand_ref" sheet, which holds its item in the same hand). data/spell_aura.json.
+## model carries no glow. It sits on the focus in the 3D figure's hand. Tuned in data/spell_aura.json.
 
-static var _anims_cache: Dictionary = {}  # layer -> {anims, art_scale}
+const CHEST := Vector2(0, -40)  # its place with no 3D figure to ask (no screen)
 
 var _hero: Hero
 var _shine: Node2D  # the added (bright) part, over the mixed one
@@ -51,80 +50,19 @@ static func _soft() -> Texture2D:
 	return _soft_tex
 
 
-static func _sheet(layer: String) -> Dictionary:
-	if not _anims_cache.has(layer):
-		var m: Variant = null
-		if HeroSprites.has_layer(layer):
-			m = JSON.parse_string(FileAccess.get_file_as_string(HeroSprites.LAYER_DIR + layer + ".json"))
-		_anims_cache[layer] = m if m is Dictionary else {}
-	return _anims_cache[layer]
-
-
-## The hand's place (world pixels from the feet) in frame `frame` of the game animation `anim`
-## ("cast_se", "lead_in_cast_se"), from the first of `layers` that has the clip; Vector2.INF if none.
-static func hand_at(layers: Array, anim: String, frame: int, weapon: String = "", offhand: String = "") -> Vector2:
-	var cut := anim.rfind("_")
-	var row := HeroSprites.DIR_NAMES.find(anim.substr(cut + 1))
-	if cut < 0 or row < 0:
-		return Vector2.INF
-	var game_anim := anim.left(cut)
-	if game_anim.begins_with("lead_"):
-		game_anim = game_anim.trim_prefix("lead_in_").trim_prefix("lead_out_")
-		frame = 0
-	# The sheet with the clip the game really plays wins, not the first sheet with any stand-in (a pose sheet that
-	# holds only a "slash" would otherwise place the hand from the wrong clip in a cast).
-	var names := HeroSprites.source_names(game_anim, weapon if weapon != "" else layers[0] if not layers.is_empty() else "", offhand)
-	var best := Vector2.INF
-	var best_rank := 1 << 20
-	for layer: String in layers:
-		var m := _sheet(layer)
-		if m.is_empty():
-			continue
-		var src := HeroSprites._source(m, game_anim, layer if weapon == "" else weapon, "", offhand)
-		if src == "":
-			continue
-		var rank := names.find(src)
-		if rank < 0:
-			rank = names.size()
-		if rank >= best_rank:
-			continue
-		var frames: Array = m["anims"][src][row]
-		if frames.is_empty():
-			continue
-		var e: Array = frames[mini(frame, frames.size() - 1)]
-		if int(e[3]) == 0:
-			continue
-		var centre := Vector2(float(e[5]) + float(e[3]) * 0.5, float(e[6]) + float(e[4]) * 0.5)
-		best = centre / (HeroSprites.TEX_SCALE * ArtScale.sheet_scale(m, "art_scale"))
-		best_rank = rank
-	return best
-
-
-## The sheets the hand's place is read from, in order: the focus is always in the RIGHT hand (its "_focus" sheet,
-## palm up, over walking and fighting; the plain sheet's cast). Old art without pose sheets falls back to the
-## "hand_ref" sheet, which holds its item in the same hand.
-func hand_layers(layer: String, offhand: String, female: bool, has_art: Callable) -> Array:
-	var chain: Array = HeroLook.pose_chain(layer, layer, offhand, has_art)
-	if not chain.is_empty():
-		return chain
-	var stem := String(_cfg["hand_ref"])
-	return [layer, HeroLook.meshy_prefix(female) + stem, "meshy_" + stem]
-
-
 func step(delta: float) -> void:
 	_t += delta
 	strength = 0.0
 	var sprite := _hero._sprite
-	var layer := _hero._weapon_layer()
-	if sprite != null and layer.ends_with(String(_cfg["weapon"])) and not _hero.is_mounted() \
-			and is_zero_approx(sprite.rotation) and not String(sprite.animation).begins_with("die"):
-		var at := hand_at(hand_layers(layer, _hero._offhand_layer(), _hero.female, HeroSprites.has_layer), String(sprite.animation), sprite.frame, layer, _hero._offhand_layer())
+	if sprite != null and _hero._held_tool == "" and Gear.weapon_base(String(_hero.equipment.get("weapon", ""))) == String(_cfg["weapon"]) \
+			and not _hero.is_mounted() and is_zero_approx(sprite.rotation) and not String(sprite.animation).begins_with("die"):
+		var at := _hero._hero3d.held_point(true, false) if _hero._hero3d != null else sprite.position + CHEST
 		if at != Vector2.INF:
-			position = sprite.position + at + Vector2(0, -float(_cfg["lift"]))
+			position = at + Vector2(0, -float(_cfg["lift"]))
 			strength = float(_cfg["alpha_idle"] if _hero._casting.is_empty() else _cfg["alpha_cast"])
 	visible = strength > 0.0
 	if visible:
-		_layer(sprite)
+		_layer()
 		queue_redraw()
 		_shine.queue_redraw()
 
@@ -133,16 +71,16 @@ func _process(delta: float) -> void:
 	step(delta)
 
 
-## Under the body's sprite when the hero faces away, over it otherwise.
-func _layer(sprite: AnimatedSprite2D) -> void:
-	var anim := String(sprite.animation)
-	behind = anim.substr(anim.rfind("_") + 1) in ["n", "nw", "ne"]
+## Under the hero's figure when they face away, over it otherwise.
+func _layer() -> void:
+	behind = _hero.facing_name() in ["n", "nw", "ne"]
+	var body: Node2D = _hero._hero3d if _hero._hero3d != null else _hero._sprite
 	var parent := get_parent()
-	if sprite.get_parent() != parent:
+	if body.get_parent() != parent:
 		return
-	if behind and get_index() > sprite.get_index():
-		parent.move_child(self, sprite.get_index())
-	elif not behind and get_index() < sprite.get_index():
+	if behind and get_index() > body.get_index():
+		parent.move_child(self, body.get_index())
+	elif not behind and get_index() < body.get_index():
 		parent.move_child(self, -1)
 
 

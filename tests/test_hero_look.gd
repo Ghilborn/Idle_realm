@@ -1,7 +1,7 @@
 extends RefCounted
 ## Cosmetic outfit pieces as items (docs/plans/outfits_finish_plan.md, phase A): labels per sex, the hue palettes
 ## (data/hue_palettes.json), the starting kit, equipping the pieces and work tools, tints by ore, leather and dye.
-## The Meshy layer stack itself is tested in tests/test_meshy_look.gd. Run from tests/run_tests.gd.
+## Run from tests/run_tests.gd.
 
 var runner: Object
 
@@ -60,15 +60,20 @@ func labels_and_items() -> void:
 	Gear.view_female = false
 	_check(Gear.name_of("outfit_common_chest:cloth") == "Shirt" and Gear.name_of("outfit_plate_chest:copper_ore") == "Copper Platemail Tunic", "a man's top is a Shirt; metal pieces name their ore")
 	Gear.view_female = was
-	_check(Gear.meshy_of("outfit_chainmail_legs:iron_ore", true) == "chainmail_legs" and Gear.meshy_of("outfit_chainmail_legs:iron_ore", false) == "leather_tier_2_legs", "male Chainmail Legs use the leather legs model")
-	_check(Gear.meshy_of("outfit_chainmail_hands:iron_ore", true) == "chainmail_hands" and Gear.meshy_of("outfit_chainmail_hands:iron_ore", false) == "plate_hands" and Gear.meshy_of("outfit_chainmail_feet:iron_ore", false) == "plate_feet", "women have their own Chainmail Gloves, men use the plate pieces")
-	_check(Gear.meshy_of("outfit_chainmail_waist:iron_ore", false) == "plate_waist", "male Chainmail Girdle = plate waist")
+	_check(Gear.meshy_of("outfit_chainmail_legs:iron_ore", true) == "chainmail_legs" and Gear.meshy_of("outfit_chainmail_legs:iron_ore", false) == "chainmail_legs", "men have their own Chainmail Legs")
+	_check(Gear.meshy_of("outfit_chainmail_hands:iron_ore", true) == "chainmail_hands" and Gear.meshy_of("outfit_chainmail_hands:iron_ore", false) == "chainmail_hands" and Gear.meshy_of("outfit_chainmail_feet:iron_ore", false) == "chainmail_feet", "both have their own Chainmail Gloves and Boots")
+	_check(Gear.meshy_of("outfit_chainmail_waist:iron_ore", false) == "chainmail_waist", "men have their own Chainmail Girdle")
 	_check(String(pieces["outfit_blacksmith_waist"]["sexes"]) == "fm" and Gear.meshy_of("outfit_blacksmith_waist:cloth", false) == "blacksmith_waist", "the Blacksmith Apron entry, for both")
 	var sets := {}
 	for id: String in pieces:
 		var slot_key := "%s/%s" % [pieces[id]["outfit"], pieces[id]["slot"]]
 		_check(not sets.has(slot_key), "one default piece per outfit and slot (%s)" % slot_key)
 		sets[slot_key] = true
+	for female: bool in [true, false]:  # (owner 2026-12-23: every outfit has at least shoes and a chest piece)
+		for o: Dictionary in HeroLook.outfits(female):
+			var worn := Gear.outfit_items(String(o["id"]), female)
+			_check(worn.has("chest") and worn.has("feet"), "%s (%s) has shoes and a chest piece" % [o["id"], "female" if female else "male"])
+
 
 
 ## Hue palettes: every colour a piece can take exists with a colour; 'none' pieces take none; ore pieces take any ore.
@@ -78,7 +83,6 @@ func hues() -> void:
 	for p: String in palettes:
 		for m: String in palettes[p]:
 			_check(Gear.material_def(m).has("color"), "palette %s: %s has a colour" % [p, m])
-	_check((Gear.hue_data()["tint_zones"] as Dictionary).size() == 3, "three colour zones")
 	var counts := {}
 	for id: String in pieces:
 		var h := String(pieces[id].get("hues", ""))
@@ -194,22 +198,13 @@ func slots_and_equip() -> void:
 	(cu[0] as WorldMap).free()
 
 
-## Each worn piece carries the colour of its own ore, leather or dye; the Meshy hero shares three colour zones.
+## Each worn piece carries the colour of its own ore, leather or dye.
 func piece_tints() -> void:
 	var iron := Hero.ore_colors(PLATE)[0]
 	var copper := Hero.ore_colors("outfit_plate_chest:copper_ore")[0]
 	_check(iron.a > 0.0 and copper.a > 0.0 and iron != copper, "plate takes its ore's colour")
 	_check(Hero.ore_colors(LEATHER)[0].a > 0.0 and Hero.ore_colors(LEATHER)[0] != Hero.ore_colors("outfit_leather_chest:hard_leather")[0], "leathers have colours of their own")
 	_check(Hero.ore_colors("outfit_nomad_chest:desert_clay")[0].a > 0.0 and Hero.ore_colors(SHIRT)[0].a == 0.0 and Hero.ore_colors("outfit_blacksmith_waist:cloth")[0].a == 0.0, "dyed cloth has a colour; plain cloth none")
-	var h := Hero.new()
-	h.female = true
-	h.equipment = {"weapon": "sword:iron_ore", "chest": PLATE, "legs": "outfit_chainmail_legs:copper_ore", "feet": "outfit_leather_feet:hard_leather", "head": "outfit_nomad_head:desert_clay"}
-	var t := h.gear_tints()
-	_check(t.has("armor") and t.has("weapon") and t.has("legs"), "zones: chest/head -> 254, legs -> 253, feet -> 252: %s" % [t.keys()])
-	_check((t["armor"] as Array)[0] == iron and (t["weapon"] as Array)[0] == Hero.ore_colors("outfit_chainmail_legs:copper_ore")[0], "the chest's iron wins the head's clay; the leggings' copper tints the legs zone")
-	h.equipment = {"weapon": "sword:iron_ore", "chest": SHIRT, "head": "outfit_nomad_head:desert_clay"}
-	_check(h.gear_tints().has("armor"), "no chest colour: the head piece's dye takes the zone")
-	h.free()
 	var s := Sprite2D.new()
 	HeroSprites.set_tints(s, {"armor": [iron, Color(0, 0, 0, 0)], "legs": [copper, Color(0, 0, 0, 0)]})
 	var m := s.material as ShaderMaterial

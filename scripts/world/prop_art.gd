@@ -142,12 +142,13 @@ static var _sprites_loaded := false
 static var _stall_count := 0
 static var _stall_item_count := 0
 static var _merchant_sprs: Array = []
+const STALL_SELLERS: Array[String] = ["m_desert", "f_common", "m_common_long", "f_tailor"]  # sheets of data/looks.json
 
 
 static func _merchant_sprite(variant: int) -> Array:
 	if _merchant_sprs.is_empty():
-		for i in 4:
-			var layer := "npc_merchant_%d" % i
+		for i in STALL_SELLERS.size():
+			var layer := PeopleLook.PREFIX + STALL_SELLERS[i]
 			if not HeroSprites.has_layer(layer):
 				continue
 			var m := HeroSprites._meta(layer)

@@ -192,7 +192,7 @@ func hero_presentation() -> void:
 			var want := ph if ph in ["waiting", "nibble", "fighting", "caught"] else "carried"
 			seen[line.state] = true
 			_check(line.state == want, "line state %s matches the phase %s" % [line.state, ph])
-			var tip_for: Vector2 = FishingShow.rod_tip_of(hero._sprite)  # (read off the drawn rod, whatever the pose)
+			var tip_for: Vector2 = FishingShow.rod_tip_of(hero._sprite, hero.female)  # (read off the drawn rod, whatever the pose)
 			if tip_for == Vector2.INF:
 				tip_for = FishingShow.rod_tip(hero._facing, "cast" if hero._work_anim == "cast" else "stance")
 			if not line.tip().is_equal_approx(tip_for):

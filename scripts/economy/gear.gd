@@ -135,7 +135,7 @@ static func base_def(base: String) -> Dictionary:
 
 
 ## data/hue_palettes.json: the colour palettes a piece can take (gear.json "hues") and which sheet colour
-## zone each slot tints (Hero.gear_tints).
+## zone each slot tints.
 static func hue_data() -> Dictionary:
 	if _hues.is_empty():
 		_hues = GameData.load_json("res://data/hue_palettes.json")
@@ -244,16 +244,6 @@ static func is_dual_wield(id: String) -> bool:
 static func is_caster_weapon(id: String) -> bool:
 	var g := parse(id)
 	return not g.is_empty() and String(g["slot"]) == "weapon" and (g["def"] as Dictionary).has("spell")
-
-
-## Sprite layer for an item worn in the off hand ("" for none).
-static func offhand_layer(id: String) -> String:
-	var g := parse(id)
-	if g.is_empty():
-		return ""
-	if (g["def"] as Dictionary).has("offhand_layer"):
-		return String(g["def"]["offhand_layer"])
-	return String(g["def"].get("layer", ""))
 
 
 static func is_quiver(id: String) -> bool:
@@ -383,32 +373,6 @@ static func layer(id: String) -> String:
 	return "" if g.is_empty() else String(g["def"].get("layer", ""))
 
 
-## The hero layer stem that draws this piece (hero_{m,f}_<look>; see HeroLook), or "" when it
-## is not drawn as a piece. A unique may override its base's look in data/magic.json.
-static func look_of(id: String) -> String:
-	var g := parse(id)
-	if g.is_empty():
-		return ""
-	var n := _named_of(id)
-	if n.has("look"):
-		return String(n["look"])
-	return String(g["def"].get("look", ""))
-
-
-## Slots (and "hair") this piece hides while worn: a robe covers shirt, legs and waist. The
-## covered pieces stay equipped and keep their stats; they are just not drawn.
-static func covers_of(id: String) -> Array[String]:
-	var out: Array[String] = []
-	var g := parse(id)
-	if g.is_empty():
-		return out
-	var n := _named_of(id)
-	var list: Array = n["covers"] if n.has("covers") else g["def"].get("covers", [])
-	for c in list:
-		out.append(String(c))
-	return out
-
-
 ## The Meshy piece stem that draws this worn piece on the given build (layer meshy_<f|m>_<stem>, e.g.
 ## "common_chest"; HeroLook), or "": gear.json "meshy", or "meshy_f" / "meshy_m" for one build. On a weapon
 ## or tool the stem of its layer meshy_[<f|m>_]<stem> (HeroLook.weapon_layer).
@@ -433,8 +397,23 @@ static func weapon_class(id: String) -> String:
 
 
 ## The cosmetic outfit piece ids (gear.json outfit_pieces) of one outfit that have art for the build:
-## {slot: "outfit_<outfit>_<slot>:cloth"}.
+## {slot: "outfit_<outfit>_<slot>:cloth"}. An outfit without shoes or a chest piece borrows them from
+## another one (gear.json outfit_fill), so that nobody goes barefoot or in underwear.
 static func outfit_items(outfit: String, female: bool) -> Dictionary:
+	var out := _own_outfit_items(outfit, female)
+	var fill: Dictionary = (data().get("outfit_fill", {}) as Dictionary).get(outfit, {})
+	for slot: String in fill:
+		if out.has(slot) or out.is_empty():
+			continue
+		for other: String in fill[slot]:
+			var piece := String(_own_outfit_items(other, female).get(slot, ""))
+			if piece != "":
+				out[slot] = piece
+				break
+	return out
+
+
+static func _own_outfit_items(outfit: String, female: bool) -> Dictionary:
 	var out := {}
 	var sx := "f" if female else "m"
 	var all: Dictionary = data().get("outfit_pieces", {})

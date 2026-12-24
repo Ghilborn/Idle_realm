@@ -10,7 +10,6 @@ const ROOT_DIR := "res://assets/hero3d/"
 const LIT_SHADER := preload("res://shaders/hero3d_lit.gdshader")
 
 ## Runtime switches (changeable anytime with zero re-exporting).
-static var enabled := true
 static var default_resolution := 190
 
 ## Matches tools/blender/common.py: 64x32 ground diamond -> PX_PER_UNIT = 64 / sqrt(2),
@@ -659,6 +658,48 @@ func play_anim(kind: String) -> void:
 		return
 	_current_kind = kind
 	_anim_player.play(mapped, 0.12)
+
+
+## Holds the stance and draws one picture of it (Hero.portrait_texture).
+func draw_still() -> void:
+	if _anim_player == null:
+		return
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	set_facing(6)
+	_anim_player.play(String(CLIP_MAP["stance"]), 0.0)
+	_anim_player.seek(0.0, true)
+	_anim_player.pause()
+	await get_tree().process_frame  # (the figure being swapped out is gone, and the held item is in the hand)
+	await get_tree().process_frame
+	if is_inside_tree():
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Where the held item is drawn, in the space this node stands in: its middle, or its far end (the head of a torch, the tip
+## of a rod). `main`: the weapon or tool, else the off hand. Vector2.INF with nothing held.
+func held_point(main: bool, far_end: bool) -> Vector2:
+	var held := _mounted_weapon if main else _mounted_offhand
+	if held.is_empty() or not is_instance_valid(held[0]) or not is_inside_tree():
+		return Vector2.INF
+	var hand := (held[0].get_parent() as Node3D).global_position
+	var best := Vector3.INF
+	for node in _walk_tree(held[0]):
+		if not (node is MeshInstance3D) or (node as MeshInstance3D).mesh == null:
+			continue
+		var mi := node as MeshInstance3D
+		var box := mi.mesh.get_aabb()
+		var spots := [box.get_center()]
+		if far_end:
+			var half := Vector3.ZERO
+			half[box.size.max_axis_index()] = box.size[box.size.max_axis_index()] * 0.5
+			spots = [box.get_center() - half, box.get_center() + half]
+		for spot: Vector3 in spots:
+			var at := mi.global_transform * spot
+			if best == Vector3.INF or at.distance_to(hand) > best.distance_to(hand):
+				best = at
+	if best == Vector3.INF:
+		return Vector2.INF
+	return transform * (_sprite.transform * (_camera.unproject_position(best) - Vector2(_viewport.size) * 0.5 + _sprite.offset))
 
 
 func _find_bone(bone_name: String) -> int:

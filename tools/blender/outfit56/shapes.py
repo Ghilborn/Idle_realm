@@ -294,17 +294,17 @@ def seam_line(pc, V, F, W, zs, side, row, width, y=None):
     pc.ribbon(P, np.array(N), np.array(w), width, 0.0035, row, tag="seam")
 
 
-def pouch(pc, p, out, w, width=0.085, height=0.095, depth=0.040, mat="leather", flap_mat="leather2"):
-    """belt pouch hanging from point p (its top middle): soft body, flap, stud; one set of weights"""
-    o = unit(np.array([out[0], out[1], 0.0])); s = np.cross(UP, o); nv, nu = (18, 40) if not FAST else (11, 24); A = np.arange(nu) / nu * 2 * np.pi; V = np.linspace(0, 1, nv)
+def pouch(pc, p, out, w, width=0.085, height=0.095, depth=0.040, mat="leather", flap_mat="leather2", up=None):
+    """belt pouch hanging from point p (its top middle): soft body, flap, stud; one set of weights; up: the way it hangs, when it leans with the hip"""
+    o = unit(np.array([out[0], out[1], 0.0])); s = np.cross(UP, o); up = UP if up is None else unit(up); o = unit(o - (o @ up) * up); nv, nu = (18, 40) if not FAST else (11, 24); A = np.arange(nu) / nu * 2 * np.pi; V = np.linspace(0, 1, nv)
     sq = lambda x, e: np.sign(x) * np.abs(x) ** e
     g = np.interp(V, [0, 0.08, 0.5, 0.92, 1], [0.05, 0.62, 1.0, 0.92, 0.80]); d = np.interp(V, [0, 0.08, 0.45, 1], [0.05, 0.70, 1.0, 0.62])
-    Q = p + s * (sq(np.cos(A), 0.6)[None] * g[:, None] * width / 2)[..., None] + o * ((sq(np.sin(A), 0.7)[None] * d[:, None] * 0.5 + 0.5) * depth)[..., None] + UP * ((V - 1) * height)[:, None, None]
+    Q = p + s * (sq(np.cos(A), 0.6)[None] * g[:, None] * width / 2)[..., None] + o * ((sq(np.sin(A), 0.7)[None] * d[:, None] * 0.5 + 0.5) * depth)[..., None] + up * ((V - 1) * height)[:, None, None]
     uv = np.dstack([np.broadcast_to(np.arange(nu + 1) / nu * 0.5, (nv, nu + 1)), np.broadcast_to(V[:, None] * height * 2, (nv, nu + 1))])
     pc.cloth(Cloth("pouch", Q, uv, mat, np.broadcast_to(w, (nv, nu, NB)).copy(), wrap=True))
     T, Bq = np.meshgrid(np.linspace(0, 1, 14), np.linspace(-1, 1, 13), indexing="ij"); arc = np.clip(T * 1.0, 0, 1); y = np.minimum(arc / 0.35, 1.0)
     z = np.where(arc < 0.35, 0.010 * np.sin(np.pi * y / 2), 0.010 - (arc - 0.35) / 0.65 * height * 0.62 * (1 - 0.22 * Bq ** 2))
-    Q = p + s * (Bq * width / 2 * 1.04)[..., None] + o * (y * depth * 1.05 + 0.002 + 0.004 * np.sin(np.pi * T))[..., None] + UP * z[..., None]
+    Q = p + s * (Bq * width / 2 * 1.04)[..., None] + o * (y * depth * 1.05 + 0.002 + 0.004 * np.sin(np.pi * T))[..., None] + up * z[..., None]
     c = Cloth("flap", Q, np.dstack([Bq * 0.1, T * 0.2]), flap_mat, np.broadcast_to(w, (14, 13, NB)).copy()); N = unit(np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)))
     c.N = N if (N * o).sum() > 0 else -N; plate(pc, c, 0.0030, "cord", 0.0035); rivets(pc, [Q[-3, 6]], [c.N[-3, 6]], [w], 0.0055)
 

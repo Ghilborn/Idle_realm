@@ -1,339 +1,111 @@
-"""Male common 2 outfit (Male Common 2.png — Common Forester):
-olive-green hooded cowl/mantle with jagged hem & bone toggle (back),
-olive-green tunic with frayed hem & frayed over-sleeves + brown laced leather vest + riveted leather shoulder patches (chest),
-double brown leather belt with canvas & leather pouches, wooden mug, rolled bedroll & tightly coiled rope (waist),
-brown trousers with stitched leather knee patches (legs).
+"""Male common 2 (forester), version 2, from the owner's picture: leather vest laced in front over a green homespun tunic, torn half sleeves, shoulder pads (chest), hood down on a dagged mantle with a horn toggle (back), two belts with
+canvas bag, pouch, rope, cup and bedroll (waist), patched trousers (legs), laced bracers (hands), leg wraps with crossed straps and laced boots (feet). Measured in reference.png: front 608, back 1695, floor 1688, 767 px a metre.
 
-  blender -b --factory-startup --python-exit-code 1 --python tools/blender/outfit56/outfits/common_2_m.py -- --fast
+  python tools/blender/outfit56/parallel.py tools/blender/outfit56/outfits/common_2_m.py "<FOLDER>/source" --fast --jobs=3
 """
-import os
-import sys
+import os, sys
+sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.path.dirname(os.path.abspath(__file__))]
+from common_cloth_m import *
 
-from functools import lru_cache
-os.environ["OUTFIT_SEX"] = "m"
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from gear import *
-import shapes as _S
-
-_AT = {s: arm_tools(s) for s in (1, -1)}
-R = torso_shell(0.95, 1.56)
+OUTFIT = "common_2"
+O_ = OUTFIT; name = lambda s: f"m_{s}_{O_}"; TILE.update(canvas=.4, patch=.3, vest=.5)
+TW = [(1.05, .196), (1.10, .189), (1.16, .191), (1.20, .197), (1.24, .201), (1.28, .206), (1.32, .209), (1.36, .211), (1.40, .211)]
+S = Skirt(f"{ART}/{O_}/source/skirt", [(.68, .260), (.76, .252), (.80, .244), (.84, .239), (.88, .232), (.92, .227), (.96, .222), (1.00, .216), (1.04, .209), (1.08, .202), (1.12, .195), (1.165, .191)], [(.68, .192, .182), (.85, .176, .168), (1.0, .156, .152), (1.165, .128, .122)], .69, folds=7, amp=1.0, seed=.8)
+S.over = .0150; R = around(S, .015); CHEST = None
 
 
-@lru_cache(None)
-def shell_r():
-    raw = torso_shell(1.00, 1.58)
-    T = np.arange(-180, 180, 3.0)
-    Z = np.arange(1.00, 1.581, 0.01)
-    zz, tt = np.meshgrid(Z, T, indexing="ij")
-    R0 = raw(tt, zz)
-    S = gaussian_filter(np.pad(R0, ((0, 0), (14, 14)), mode="wrap"), (3.5, 4.5))[:, 14:-14]
-    return ring_interp(np.maximum(S, R0 * 0.25 + S * 0.75), Z, T)
-
-
-def garment_mesh(keep, cuts, smooth, fine=False, drop=None):
-    m = keep(body.V)
-    T = body.T[m[body.T].any(1)]
-    used = np.unique(T)
-    ix = np.full(len(body.V), -1)
-    ix[used] = np.arange(len(used))
-    bm = _S._bm(body.V[used], ix[T])
-    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
-    _S._cut(bm, cuts)
-    if drop:
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if drop(f.calc_center_median())], context="FACES")
-    if fine:
-        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
-    base = np.array([v.co for v in bm.verts])
-    _S._smooth(bm, smooth)
-    V, N, F = _S._out(bm)
-    bm.free()
-    return V, N, F, body.weights(base)
-
-
-def clear_body(V, need):
-    for _ in range(2):
-        d, n, _q = B.signed(body.bvh, V)
-        V = V + n * np.clip(need - d, 0.0, 0.04)[:, None]
-    return V
-
-
-def name(slot):
-    return f"{SX}_{slot}_common_2"
-
-
-def hide(c):
-    c.hidden = True
-    return c
-
-
-# ================================================================ LEGS (relaxed loose brown forester trousers + leather knee patches)
-def legs():
-    pc = Piece(name("legs"))
-    re = run_extra(0.0075, need=0.0045, most=0.011)
-
-    V, N, F, W = garment_mesh(
-        lambda v: (v[:, 2] > 0.115) & (v[:, 2] < 1.16) & (body.arm_w < 0.02),
-        cuts=[((0, 0, 1.135), (0, 0, 1)), ((0, 0, 0.130), (0, 0, -1))],
-        smooth=22, fine=not FAST,
-    )
-    z = V[:, 2]
-    sg = np.where(V[:, 0] >= 0, 1.0, -1.0)
-    cx = sg * np.interp(z, [0.13, 0.53, 0.85, 1.14], [0.155, 0.132, 0.116, 0.105])
-    cy_l = np.interp(z, [0.13, 0.53, 0.85, 1.14], [-0.025, -0.048, -0.055, -0.052])
-    dx, dy = V[:, 0] - cx, V[:, 1] - cy_l
-    r_leg = np.hypot(dx, dy)
-    a = np.arctan2(dy, dx * sg)
-
-    loose = np.interp(z, [0.13, 0.20, 0.30, 0.44, 0.56, 0.74, 0.88, 1.02, 1.14],
-                      [0.008, 0.014, 0.024, 0.028, 0.029, 0.026, 0.018, 0.010, 0.006])
-    wrinkle = (0.0046 * np.sin(z * 56 + 1.8 * np.sin(2 * a) + 0.9 * np.cos(a)) * np.exp(-((z - 0.51) / 0.11) ** 2)
-               + 0.0044 * np.sin(z * 66 + 1.6 * np.sin(a)) * np.exp(-((z - 0.25) / 0.09) ** 2)
-               + 0.0024 * np.sin(5 * a + 7 * z) * sstep(0.16, 0.30, z))
-    inner = np.clip(-N[:, 0] * sg, 0.0, 1.0)
-    off = (loose + wrinkle) * (1.0 - 0.55 * inner * sstep(0.45, 0.85, z))
-    room = (np.abs(V[:, 0]) - 0.005) / np.maximum(inner, 0.25) - 0.006
-    off = np.where(inner > 0.25, np.minimum(off, np.maximum(room, 0.005)), off)
-    off = np.maximum(re(V, N), np.maximum(off, 0.006))
-    V = V + N * off[:, None]
-    min_r = np.interp(z, [0.13, 0.22, 0.32, 0.52, 0.78, 0.95], [0.056, 0.072, 0.090, 0.098, 0.114, 0.114])
-    mid_k = sstep(0.16, 0.28, z) * sstep(0.95, 0.82, z) * (1.0 - 0.65 * inner)
-    r_new = np.where(r_leg < min_r, r_leg + (min_r - r_leg) * mid_k * 0.85, r_leg)
-    scale_r = np.where(r_leg > 1e-4, r_new / r_leg, 1.0)
-    V[:, 0] = cx + dx * scale_r
-    V[:, 1] = cy_l + dy * scale_r
-    V = clear_body(V, 0.009)
-
-    LAYERS.append((V, F, W))
-    add_round(pc, V, F, "cloth_main", W, leg_uv, 0.55, "trousers")
-
-    zs = np.linspace(1.06, 0.18, 48)
-    for sg_i in (1, -1):
-        seam_line(pc, V, F, W, zs, sg_i, "cord", 0.0042, lambda z: -0.045)
-        # soft leather knee patches seated cleanly outside the looser trousers
-        lg = limb_grid(f"knee_base_{sg_i}", "leg", sg_i, 0.465, 0.595, 0.036, "leather", nv=12, nu=44)
-        kp = panel_on(f"knee_patch_{sg_i}", lg, 0.08, 0.92, -0.115, 0.115, 0.0030, "leather", nv=10, nu=10)
-        plate(pc, kp, 0.0024, "cord", 0.0038)
-
-    return pc
-
-
-# ================================================================ CHEST (loose olive-green forester tunic + baggy sleeves + frayed over-sleeves & hem)
 def chest():
-    pc = Piece(name("chest"))
-
-    # ---- ONE unified loose olive tunic (torso + baggy sleeves as one seamless mesh)
-    x_wrist = 0.676
-    V, N, F, W = garment_mesh(
-        lambda v: (v[:, 2] > 1.10) & (v[:, 2] < 1.65) & (np.abs(v[:, 0]) < x_wrist + 0.03),
-        cuts=[
-            ((0, 0, 1.132), (0, 0, -1)),
-            ((0, -0.04, 1.598), (0, -0.08, 1)),
-            ((x_wrist, 0, 0), (1, 0, 0)),
-            ((-x_wrist, 0, 0), (-1, 0, 0)),
-        ],
-        smooth=18, fine=not FAST,
-    )
-    z = V[:, 2]
-    ax = np.abs(V[:, 0])
-    sg_v = np.where(V[:, 0] >= 0, 1, -1)
-    arm_k = sstep(0.165, 0.255, ax)
-    ay = np.where(sg_v > 0, _AT[1][0](ax), _AT[-1][0](ax))
-    az = np.where(sg_v > 0, _AT[1][1](ax), _AT[-1][1](ax))
-    low = np.clip(-(z - az) / 0.042, 0.0, 1.0)
-    ph = np.arctan2(V[:, 1] - ay, z - az)
-    ease = sstep(0.185, 0.28, ax) * sstep(0.678, 0.59, ax)
-    fold_ = np.sin(ax * 74 + 1.6 * np.sin(ph + sg_v) + 1.8 * np.sin(ax * 22)) * (0.55 + 0.45 * np.sin(ph + ax * 12 + sg_v))
-    sleeve_off = 0.0160 + ease * (0.014 + 0.025 * low + 0.0055 * fold_ * (0.5 + 0.5 * sstep(0.30, 0.44, ax)))
-    torso_off = 0.0135
-    V = V + N * (torso_off * (1.0 - arm_k) + sleeve_off * arm_k)[:, None]
-
-    th = angle_of(V)
-    rad = np.radians(th)
-    r = np.hypot(V[:, 0], V[:, 1] - cy(z))
-    blouse = 0.016 * sstep(1.13, 1.21, z) * sstep(1.42, 1.25, z)
-    pleat = (0.0038 * np.sin(rad * 12 + 1.4 * np.sin(rad * 3)) * sstep(1.44, 1.15, z)
-             + 0.0028 * np.sin(rad * 7 + z * 34) * sstep(1.14, 1.22, z) * sstep(1.48, 1.30, z))
-    want = shell_r()(th, np.clip(z, 1.00, 1.58)) + 0.0175 + blouse + pleat
-    k_torso = (1.0 - arm_k) * sstep(1.565, 1.48, z)
-    r2 = np.where(want > r, r + (want - r) * k_torso, r)
-    V[:, 0] = np.where(r > 1e-4, V[:, 0] * (r2 / np.maximum(r, 1e-4)), V[:, 0])
-    V[:, 1] = cy(z) + np.where(r > 1e-4, (V[:, 1] - cy(z)) * (r2 / np.maximum(r, 1e-4)), V[:, 1] - cy(z))
-    V = clear_body(V, 0.011)
-    add_round(pc, V, F, "wool", W, lambda q: np.where((np.abs(q[:, 0]) > 0.19)[:, None], arm_uv(q), torso_uv(q)),
-              np.where(np.abs(V[:, 0]) > 0.19, 0.28, 1.0), "tunic_top")
-
+    global CHEST
+    pc = CHEST = Piece(name("chest")); trunk(pc, "vest", TW, z0=1.045, x1=.226, neck=1.605, lift=.0115, puff_=.0030); f, b = panel(pc, TW, False), panel(pc, TW, True)
+    strip(pc, f, [(0, 1.50), (0, 1.062)], .016, "strap", .0010, "dark", None)      # the open front
+    for s in (1, -1):
+        strip(pc, f, [(s * .011, 1.50), (s * .011, 1.062)], .0075, "cord", .0030, "leather2", None); seam(pc, f, [(s * .028, 1.50), (s * .028, 1.062)], .0024)
+        for h in np.linspace(1.105, 1.415, 6):
+            p, n, w = on(f, s * .021, h, .0026); pc.torus(p, n, .0046, .0015, w, seg=12, ring=5, tag="eyelet")
+        seam(pc, f, [(s * .156, 1.410), (s * .128, 1.330), (s * .110, 1.270), (s * .100, 1.180), (s * .097, 1.065)], .0034, gap=.006); seam(pc, b, [(s * .172, 1.420), (s * .150, 1.350), (s * .128, 1.290), (s * .112, 1.200), (s * .106, 1.065)], .0034, gap=.006)
+        for h in (1.215, 1.265, 1.315):                            # laced sides
+            t = np.linspace(-1, 1, 7); g = [hit(surf(pc), ("s", s, -.030 + .022 * k, h + .012 * k)) for k in t]; P, N = np.array([q[0] for q in g]), np.array([q[1] for q in g]); pc.ribbon(P + N * .003, N, drop_arms(body.weights(P)), .0060, .0050, "cord", "leather2", tag="lace"); P2 = P * [1, 1, 0] + UP * (2 * h - P[:, 2:]); pc.ribbon(P2 + N * .004, N, drop_arms(body.weights(P2)), .0060, .0050, "cord", "leather2", tag="lace")
+    lacing(pc, f, 0, 1.415, 0, 1.105, n=5, wide=.042, lift=.0050, width=.0056); seam(pc, b, [(0, 1.56), (0, 1.065)], .0040, gap=.007)
+    patch(pc, f, -.112, 1.285, .034, .050, "patch", rot=.12); patch(pc, b, .130, 1.272, .050, .056, "patch", rot=-.18); patch(pc, b, -.128, 1.258, .046, .050, "patch", rot=.22)
+    for q in ([(.062, 1.350), (.082, 1.330)], [(-.060, 1.205), (-.030, 1.215)], [(.050, 1.140), (.075, 1.165)], [(.140, 1.260), (.120, 1.215)]):
+        strip(pc, f, q, .0024, "strap", .0012, "dark", None, n=6)
     for sg in (1, -1):
-        cuff = limb_grid(f"sleeve_cuff_{sg}", "arm", sg, 0.660, 0.678, 0.013, "wool", nv=6, nu=44, margin=0.005)
-        CLOTHS.append((pc, cuff, lambda p, c=cuff: p.ribbon(c.P[-1], outward(c)[-1], c.W[-1], 0.007, 0.0036, "plain", mat="wool", closed=True, tag="cuff_hem")))
-        ov = limb_grid(f"oversleeve_{sg}", "arm", sg, 0.285, 0.365, 0.025, "wool", nv=8, nu=48, margin=0.006)
-        CLOTHS.append((pc, ov, lambda p, c=ov, s=sg: ragged_hem(p, c, "top", depth=0.022, step=0.008, tear=0.040, seed=31 + s)))
-
-    # ---- olive tunic lower skirt (continuous from waist z=1.18 down to z=0.79 + frayed hem)
-    nu = 120 if not FAST else 64
-    nv = 40 if not FAST else 22
-
-    def tunic_skirt(nm, th0, th1):
-        V, A = np.meshgrid(np.linspace(0, 1, nv), np.linspace(0, 1, nu), indexing="ij")
-        zbot = 0.790
-        ztop = 1.180
-        Z = zbot + (ztop - zbot) * V
-        slit = 2.0 * sstep(0.865, 0.790, Z)
-        T = (th0 + slit) + ((th1 - slit) - (th0 + slit)) * A
-        r_base = skirtR(T, Z)
-        flare = np.interp(Z, [0.790, 0.88, 1.00, 1.10, 1.18], [0.028, 0.025, 0.020, 0.014, 0.009])
-        rad = np.radians(T)
-        folds = (0.0060 * sstep(1.16, 0.80, Z)
-                 * (0.62 * np.sin(10 * rad + 0.5 * np.sin(3 * rad + 2.2 * Z))
-                    + 0.38 * np.sin(16 * rad - 3.0 * Z)))
-        P = pol(T, Z, r_base + flare + folds)
-        W = skirtW(T, Z, 0)
-        UV = np.dstack([np.radians(T) * 0.18 * tile("wool"), Z * tile("wool")])
-        c = Cloth(nm, P, UV, "wool", W, margin=0.014, weight_fix=0.55, pin_curve=sstep(1.18, 1.05, Z[:, nu // 2]))
-        c.on_layers = 0.010
-        c.sigma = 4.0
-        return c
-
-    sk_f = tunic_skirt("tunic_skirt_f", -90.0, 90.0)
-    sk_b = tunic_skirt("tunic_skirt_b", 90.0, 270.0)
-    CLOTHS.append((pc, sk_f, lambda p, c=sk_f: ragged_hem(p, c, "hem", depth=0.028, step=0.010, tear=0.065, seed=11)))
-    CLOTHS.append((pc, sk_b, lambda p, c=sk_b: ragged_hem(p, c, "hem", depth=0.028, step=0.010, tear=0.065, seed=17)))
-
+        c = puff(pc, sg, pit(.190, .206), .720, [(0, .006), (.08, .010), (.22, .016), (.38, .020), (.55, .022), (.66, .014), (.80, .008), (1, .008)], "robe", crease=.0060, wrinkles=8, nv=60, name="sleeve"); armhole(pc, sg, .194, .210, .0160, .0120, "leather", "strap", True)
+        o = limb_grid("half", "arm", sg, pit(.200, .216), lambda p: .425 + .010 * np.sin(2 * np.radians(p)), lambda V, PH: .021 + .014 * V + .0050 * np.sin(4 * np.radians(PH) + 7 * V) * V + .0035 * np.sin(18 * V + 2 * np.sin(np.radians(PH))), "robe", 34, 96, margin=.006); o.hidden, o.is_layer, o.on_layers = True, True, .003; CLOTHS.append((pc, o, lambda p, c=o, sg=sg: (plate(p, c, .0032), ragged_hem(p, c, "top", .016, .006, .035, seed=5 + sg))))
+        W = bone(**{SIDE[sg] + "Arm": .85, SIDE[sg] + "Shoulder": .15}); g = limb_grid("pad", "arm", sg, .225, .362, lambda V, PH: .032 + .008 * V, "vest", nv=11, nu=96); g.W = np.broadcast_to(W, g.W.shape).copy(); armor_plate(pc, g, 0.0, 1.0, -.20, .20, .0010, "vest", .0046, weights=W, rim=.0050, edge="strap", nv=11, nu=25, name="pad"); n = outward(g); a, b_ = g.P.shape[:2]; q = np.array([(.86 * (a - 1), (u % 1) * b_) for u in (-.15, -.05, .05, .15)]); rivets(pc, g.at(q[:, 0], q[:, 1]) + unit(g.at(q[:, 0], q[:, 1], n)) * .005, unit(g.at(q[:, 0], q[:, 1], n)), [W] * 4, .0058)
+        g = limb_grid("ring", "arm", sg, .372, .392, .0385, "vest", nv=5, nu=72); n = outward(g); pc.ribbon(g.P[2], n[2], g.W[2], .0170, .0042, "strap", closed=True, flat=True, tag="armstrap")
+    c = S.grid("tunic", -180.0, 180.0, .748, 1.116, 0.0, "skirt"); c.hidden = True; c.on_layers = .003; c.is_layer = True; CLOTHS.append((pc, c, lambda p, c=c: (plate(p, c, .0030), ragged_hem(p, c, "hem", .020, .006, .060, seed=9))))
+    gf, gb = lin([.89, 1.03, 1.05, 1.165], [.034, .006, .004, .003]), lin([.89, 1.02, 1.04, 1.165], [.024, .004, .002, .001])
+    for s in (1, -1):
+        c = S.grid("vest_skirt", (lambda z: S.th_of(gf(z), z)) if s > 0 else (lambda z: 180 + np.degrees(gb(z) / .19)), (lambda z: 180 - np.degrees(gb(z) / .19)) if s > 0 else (lambda z: 360 - S.th_of(gf(z), z)), .898, 1.112, .0085, "vest"); c.hidden = True; c.on_layers = .004; c.is_layer = True; CLOTHS.append((pc, c, lambda p, c=c: (plate(p, c, .0040, "strap", .0050), [rows(p, c, (.010,), e) for e in ("hem", "e0", "e1")])))
     return pc
 
 
-# ================================================================ BACK (olive hooded cowl / mantle with jagged hem & bone toggle)
 def back():
-    pc = Piece(name("back"))
-
-    # ---- olive mantle over shoulders with jagged forester hem (clears looser green tunic)
-    m = short_cape("mantle", length=0.225, th0=0.0, th1=360.0, lift=0.030, over=0.014, mat="wool",
-                   folds=12, fold=0.007, flare=0.14)
-    CLOTHS.append((pc, m, lambda p, c=m: ragged_hem(p, c, "hem", depth=0.060, step=0.011, tear=0.068, seed=23)))
-
-    # ---- thick hood pushed back on the shoulders (with stitched cord edging)
-    cowl(pc, back=0.22, side=0.105, front=0.055, thick=0.044, lift=0.035, wrinkles=3, mat="wool", edge="cord", edge_w=0.007)
-
-    # ---- curved pale bone/antler toggle clasp + leather cord loop at front throat
-    h = body.ray(body.bvh, np.array([-0.020, -0.35, 1.495]), np.array([0.0, 1.0, 0.0]), 0.6)
-    p_clasp = np.array([-0.020, (-0.12 if h is None else h[1]) - 0.033, 1.495])
-    w_clasp = bone(Spine2=1.0)
-    spike(pc, p_clasp + np.array([-0.022, 0.0, 0.015]), np.array([0.75, -0.22, -0.62]), w_clasp,
-          length=0.074, r=0.0072, bend=0.22, toward=DOWN, mat="bone", collar=False, blunt=0.18)
-    u = np.linspace(0, 1, 8)[:, None]
-    lp = p_clasp + np.array([-0.034, 0.004, 0.019]) * (1 - u) + np.array([0.012, -0.002, -0.008]) * u
-    pc.ribbon(lp, np.array([0.0, -1.0, 0.0]), w_clasp, 0.0055, 0.0045, "cord", seg=6, tag="toggle_cord")
-
-    return pc
+    pc = Piece(name("back")); th = np.arange(0, 180.5, 1.0); base = np.interp(th, [0, 25, 50, 90, 130, 155, 180], [.232, .235, .240, .262, .245, .238, .236]); k = (th / 16.36 + .25) % 1.0; cut = .034 * (sstep(.48, .54, k) - sstep(.94, 1.0, k)); r = np.random.default_rng(3); base = base + .005 * r.uniform(-1, 1, 13)[(th / 16.36 + .25).astype(int)]
+    m = mantle("mantle", (th, base - cut), "mantle", .040, folds=7, fold=.006, neck=1.600, over=.006, flare=.12, nu=300); m.is_layer = True; CLOTHS.append((pc, m, lambda p, c=m: (plate(p, c, .0040, "cord", .0046),)))
+    hood_down(pc, "mantle", "under", rim=(.128, .112, .098), zr=(1.556, 1.612, 1.664, 1.668), bag=(.034, .048, .078), zb=(1.522, 1.590, 1.462), bulge=(.022, .034, .062), edge="cord", rolls=2.0, edge_w=.0060, roll=.0085, back_y=.150)
+    bv = surf(CHEST, pc); W = bone(Spine2=1.0); h = hit(bv, ("f", -.050, 1.505)); p = h[0] + h[1] * .046; n = h[1]; x = np.array([.052, 0, -.038]); spike(pc, p - x * .55 + n * .002, unit(x), W, .082, .0095, .28, UP * .6, "bone", True, 12, 14)
+    for q in ([(.004, 0, .000), (.026, 0, .018), (.060, 0, .020)], [(.000, 0, -.004), (-.010, 0, -.030), (-.007, 0, -.070)]):
+        P = resample(p + np.array(q) + n * .004, 9)[0]; pc.ribbon(P, n, W, .0052, .0046, "cord", "leather2", tag="tie")
+    a = np.arange(16) / 16 * 2 * np.pi; o = unit(x); s = np.cross(o, n); pc.ribbon(p + (n * np.cos(a)[:, None] + s * np.sin(a)[:, None]) * .0098, n * np.cos(a)[:, None] + s * np.sin(a)[:, None], W, .0080, .0036, "cord", "leather2", closed=True, tag="tie"); return pc
 
 
-# ================================================================ WAIST (double belt + pouches + mug + bedroll + tightly coiled rope)
 def waist():
-    pc = Piece(name("waist"))
+    pc = Piece(name("waist")); at = belt(pc, 1.124, .040, .0055, .010, R=R, buckle_th=-1.0, buckle_size=1.05, holes=3); z2 = lambda t: 1.080 - .030 * np.sin(np.radians(np.asarray(t, float))); a2 = belt(pc, z2, .032, .0050, .016, R=R, buckle_th=12.0, buckle_size=1.05, holes=3)
+    tail(pc, S, .062, 1.092, .858, .034, lift=(.030, .036, .036, .032), eyes=4)
+    for x, bck in ((-.095, False), (.120, False), (.095, True), (-.110, True)):
+        hang(pc, S, x, 1.152, 1.062, bck, .020, .034)
+    belt_bag(pc, at, -40.0, 1.052, .108, .128, .044, leg=.30, R=R, mats=("leather", "leather")); belt_bag(pc, at, -82.0, 1.076, .125, .215, .050, leg=.35, R=R, mats=("canvas", "canvas"))
+    # rope on his right hip, a little behind
+    t = -128.0; v = side_w(at, t, R, .35); n = radial(np.array([t]))[0]; s = np.cross(UP, n); c = off_hip(R, t, .955, .030); a = np.linspace(0, 2 * np.pi, 34, endpoint=False)
+    for i, (wd, h, dz, dn) in enumerate(((.030, .125, 0, -.012), (.038, .140, -.012, .000), (.024, .118, .004, .010), (.034, .132, -.020, .018))):
+        k = wd * (.55 + .45 * np.clip(-np.sin(a), -1, 1)); P = c + s * (k * np.cos(a) + .004 * (i - 1.5))[:, None] + UP * (h * np.sin(a) + dz)[:, None] + n * (dn + .004 * np.cos(2 * a + i))[:, None]; pc.ribbon(P, n, v, .0115, .0110, "rope", closed=True, seg=7, tag="rope")
+    for i in range(5):
+        P = c + UP * (.030 - .0108 * i) + s * (np.cos(a) * .031)[:, None] + n * (np.sin(a) * .027 + .004)[:, None]; pc.ribbon(P, s * np.cos(a)[:, None] + n * np.sin(a)[:, None], v, .0112, .0100, "rope", closed=True, seg=7, tag="rope")
+    p = at(t)[0]; pc.ribbon(np.array([p + UP * .024, p + n * .012, c + UP * .115 + n * .020, c + UP * .095]), n, v, .016, .0040, "strap", flat=True, tag="loop"); e = c + DOWN * .120 + s * .010 + n * .014; pc.ribbon(np.array([e, e + DOWN * .030 + s * .004, e + DOWN * .066 + s * .002]), n, v, .0110, .0105, "rope", tag="rope"); big_tassel(pc, e + DOWN * .062 + s * .002, n, v, .024, .008, 2)
+    # bedroll on his left hip
+    t = 70.0; v = side_w(at, t, R, .40); n = radial(np.array([t]))[0]; s = np.cross(UP, n); ax = unit(s + UP * .10); c = off_hip(R, t, .940, .056); scroll(pc, c, ax, v, .215, .052, "canvas", 2, "strap", .0135)
+    for k in (-1, 1):
+        q = c + ax * k * .066; p = at(t + k * 17)[0]; pc.ribbon(np.array([p + UP * .024 + n * .001, p + n * .010, p * .45 + (q + UP * .054) * .55 + n * .008, q + UP * .054, q + UP * .030 + n * .046]), n, v, .0150, .0040, "strap", flat=True, tag="loop"); pc.bead(q + UP * .030 + n * .049, n, .0075, .0060, v, "cord", tag="knot"); pc.ribbon(np.array([q + UP * .030 + n * .049, q + n * .060, q + DOWN * .035 + n * .050]), n, v, .0060, .0050, "cord", tag="end")
+    z = np.linspace(-.1000, .1000, 14); o = unit(n * .9 + UP * .55); u = unit(np.cross(ax, o)); d = unit(o - (o @ ax) * ax); pc.ribbon(c + ax * z[:, None] + d * .0525, d, v, .0050, .0040, "cord", tag="flap")
+    # wooden cup behind it
+    t = 104.0; v = side_w(at, t, R, .15); n = radial(np.array([t]))[0]; ax = unit(n * .55 + UP * .75 - np.cross(UP, n) * .35); c = off_hip(R, t, 1.050, .034); lathe(pc, c, ax, [(0, .0005), (0, .028), (.004, .036), (.030, .043), (.066, .040), (.070, .038), (.070, .034), (.060, .034), (.014, .031), (.012, .0005)], v, "wood", 26, tag="cup"); p = at(t)[0]; strap(pc, np.array([p + UP * .022, p + n * .010, c + ax * .030 + n * .006]), np.array([n, n, n]), np.broadcast_to(v, (3, NB)), .015, .0036); return pc
 
-    # ---- upper brown leather belt with brass buckle (z = 1.135)
-    at_up = belt(
-        pc, z=1.135, width=0.038, thick=0.0052, off=0.035,
-        row="strap", mat="trim",
-        buckle_th=-4.0, buckle_size=1.15,
-        tongue=0.0, holes=5, keeper=True, tip=False,
-    )
 
-    # ---- lower brown leather belt with brass buckle & hanging tongue (z = 1.080)
-    at_lo = belt(
-        pc, z=1.080, width=0.034, thick=0.0050, off=0.036,
-        row="strap", mat="trim",
-        buckle_th=2.0, buckle_size=1.12,
-        tongue=0.22, tongue_th=10.0,
-        holes=5, keeper=True, tip=True, clear=0.050,
-    )
+def legs():
+    pc = Piece(name("legs")); trousers(pc, "trouser", .415, [(.415, .001), (.44, .010), (.475, .021), (.52, .022), (.60, .020), (.72, .017), (.82, .013), (.92, .007), (1.0, .003), (1.1, .001)], folds=.62, knee=.475); bv = surf(pc)
+    for sg in (1, -1):
+        g = limb_grid("knee", "leg", sg, .488, .628, .0250, "vest", nv=14, nu=96); D = np.stack([np.zeros(g.P.shape[:2]), -np.ones(g.P.shape[:2]), np.zeros(g.P.shape[:2])], -1); n = outward(g); H, _n = snap(bv, g.P + n * .03, n, .0014, .20); far = np.linalg.norm(H - g.P, axis=2) > .05; H[far] = g.P[far]; g.P = gaussian_filter(H, (1.2, 1.2, 0), mode=("nearest", "wrap", "nearest")); armor_plate(pc, g, 0., 1., -.150, .150, .0040, "vest", .0024, rim=.0034, edge="cord", nv=15, nu=21, name="knee")
+        for ph in (90.0, 180.0):
+            ax = leg_axis(sg)(ph); z = np.linspace(.450, .930 if ph < 91 else .86, 50); P, D = np.zeros((50, 1, 3)), np.zeros((50, 1, 3))
+            for i, h in enumerate(z):
+                o, d, x = ax(min(h, .84)); P[i, 0] = np.array([o[0], o[1], h]) + d * .25; D[i, 0] = d
+            H, N = snap(bv, P, D, .0008, .5); H = gaussian_filter(H, (1.0, 0, 0), mode="nearest"); pc.ribbon(H[:, 0] + N[:, 0] * .0006, N[:, 0], body.weights(H[:, 0]), .0036, .0028, "cord", tag="seam")
+    girdle(pc, lambda t, z: TR(t, np.maximum(z, 1.05)) + .008, 1.108, .001, .032, .0036, "strap", "trouser", flat=True); return pc
 
-    r_loop = np.linspace(-1, 1, 8)
 
-    def add_belt_loops(at_fn, th, xoffs, w, wd=0.013):
-        p0, o0, _ = at_fn(th, 0.0)
-        sv = np.cross(UP, o0)
-        for xo in xoffs:
-            q = p0 + sv * xo + UP * (-0.028 * r_loop)[:, None] + o0 * (0.006 + 0.002 * (1 - r_loop ** 2))[:, None]
-            strap(pc, q, np.broadcast_to(o0, (8, 3)), np.broadcast_to(w, (8, NB)), wd, 0.0032)
-
-    # ---- tan canvas utility pouch on right hip (theta = -74 deg)
-    p1_th = -74.0
-    p1, o1, bw1 = at_lo(p1_th, -0.016)
-    w1 = 0.55 * bw1 + 0.45 * skirtW(np.array(p1_th), np.array(0.93), -1)
-    pouch(pc, p1 + o1 * 0.005, o1, w1, width=0.112, height=0.132, depth=0.056, mat="linen", flap_mat="linen")
-    add_belt_loops(at_lo, p1_th, (-0.030, 0.030), w1)
-
-    # ---- small brown leather pouch on front-right (theta = -36 deg)
-    p2_th = -36.0
-    p2, o2, bw2 = at_lo(p2_th, -0.014)
-    w2 = 0.55 * bw2 + 0.45 * skirtW(np.array(p2_th), np.array(0.95), -1)
-    pouch(pc, p2 + o2 * 0.005, o2, w2, width=0.070, height=0.084, depth=0.040, mat="leather2", flap_mat="leather")
-    add_belt_loops(at_lo, p2_th, (-0.018, 0.018), w2, wd=0.011)
-
-    # ---- carved wooden mug with brass band on left hip (theta = 68 deg)
-    mg_th = 68.0
-    mg_p, mg_o, mg_bw = at_lo(mg_th, -0.012)
-    mg_w = 0.55 * mg_bw + 0.45 * skirtW(np.array(mg_th), np.array(0.94), 1)
-    add_belt_loops(at_lo, mg_th, (0.0,), mg_w, wd=0.014)
-    mg_c = mg_p + mg_o * 0.048 + DOWN * 0.010
-    mug_ax = unit(DOWN + mg_o * 0.18)
-    mug_prof = [
-        (0.000, 0.036), (0.004, 0.038), (0.045, 0.036), (0.088, 0.033), (0.092, 0.028),
-        (0.092, 0.001),
-    ]
-    lathe(pc, mg_c, mug_ax, mug_prof, mg_w, "wood", seg=18, out=mg_o, tag="mug")
-    lathe(pc, mg_c, mug_ax, [(0.000, 0.031), (0.055, 0.028), (0.060, 0.001)], mg_w, "wood", seg=16, out=mg_o, tag="mug_in")
-    # subtle brass hoop band around the wooden mug
-    mg_s = unit(np.cross(mug_ax, mg_o))
-    mg_n = unit(np.cross(mg_s, mug_ax))
-    aa = np.arange(20) / 20 * 2 * np.pi
-    ring_d = mg_s * np.cos(aa)[:, None] + mg_n * np.sin(aa)[:, None]
-    pc.ribbon(mg_c + mug_ax * 0.024 + ring_d * 0.0385, ring_d, mg_w, 0.008, 0.0025, "plain", closed=True, flat=True, tag="mug_band")
-    ht = np.linspace(0, np.pi, 10)
-    h_pts = mg_c + mug_ax * (0.020 + 0.055 * np.linspace(0, 1, 10))[:, None] + mg_o * (0.035 + 0.022 * np.sin(ht))[:, None]
-    pc.ribbon(h_pts, mg_o, mg_w, 0.011, 0.007, "plain", mat="wood", seg=6, tag="mug_handle")
-
-    # ---- rolled tan canvas bedroll on left-back hip (theta = 115 deg, horizontal tangent to hip)
-    br_th = 115.0
-    br_p, br_o, br_bw = at_lo(br_th, -0.068)
-    br_w = 0.65 * br_bw + 0.35 * skirtW(np.array(br_th), np.array(0.94), 1)
-    br_axis = unit(np.cross(UP, br_o))
-    br_c = br_p + br_o * 0.052
-    scroll(pc, br_c, br_axis, br_w, length=0.205, r=0.046, mat="linen", ties=2, tie="strap", tie_w=0.018)
-    for s_off in (-0.058, 0.058):
-        top_pt = at_lo(br_th, 0.0)[0] + br_axis * s_off
-        bot_pt = br_c + br_axis * s_off + UP * 0.042
-        u = np.linspace(0, 1, 7)[:, None]
-        q = top_pt * (1 - u) + bot_pt * u + br_o * (0.006 * np.sin(np.pi * u))
-        strap(pc, q, np.broadcast_to(br_o, (7, 3)), np.broadcast_to(br_w, (7, NB)), 0.014, 0.0032)
-
-    # ---- tightly bundled coiled hemp rope hanging on right-back hip (theta = -118 deg)
-    rp_th = -118.0
-    rp_p, rp_o, rp_bw = at_lo(rp_th, -0.015)
-    rp_w = 0.55 * rp_bw + 0.45 * skirtW(np.array(rp_th), np.array(0.90), -1)
-    add_belt_loops(at_lo, rp_th, (0.0,), rp_w, wd=0.016)
-    rp_s = unit(np.cross(UP, rp_o))
-    rp_c = rp_p + rp_o * 0.032 + DOWN * 0.115
-    a_lp = np.linspace(0, 2 * np.pi, 32, endpoint=False)
-    for k_i in range(6):
-        dk = (k_i - 2.5) * 0.0078
-        # narrow, pinched-at-top teardrop bundle like a real coiled rope
-        rx = 0.025 + 0.003 * (k_i % 2)
-        rz = 0.110 + 0.004 * (k_i % 2)
-        pinch = 0.55 + 0.45 * sstep(0.95, -0.35, np.sin(a_lp))
-        pts_lp = (rp_c + rp_o * (dk * 0.75) + rp_s * (np.cos(a_lp) * rx * pinch + dk * 0.35)[:, None]
-                  + UP * (np.sin(a_lp) * rz)[:, None])
-        pc.ribbon(pts_lp, rp_o, rp_w, 0.0115, 0.0105, "rope", mat="straw", seg=7, closed=True, tag="coiled_rope")
-    # horizontal leather binding wrap pinching the top of the rope bundle
-    bind_a = np.linspace(0, 2 * np.pi, 20, endpoint=False)
-    bind_d = rp_s * np.cos(bind_a)[:, None] * 0.024 + rp_o * np.sin(bind_a)[:, None] * 0.026
-    pc.ribbon(rp_c + UP * 0.068 + bind_d, unit(bind_d), rp_w, 0.014, 0.004, "strap", closed=True, flat=True, tag="rope_tie")
-
+def hands(sg):
+    pc = Piece(name("hands") + (".L" if sg > 0 else ".R")); W = bone(**{SIDE[sg] + "ForeArm": 1.0}); c = limb_grid("bracer", "arm", sg, .712, .545, lambda V, PH: .0125 + .0150 * V + .0014 * np.sin(6 * np.radians(PH) + 8 * V), "vest", 22, 80); c.W = np.broadcast_to(W, c.W.shape).copy(); plate(pc, c, .0042, "strap", .0070); rows(pc, c, (.012,), "hem"); rows(pc, c, (.012,), "top")
+    n = outward(c); a, b = c.P.shape[:2]; v = np.linspace(.03, .97, 20) * (a - 1); u = np.full(20, .30 * b); N = unit(c.at(v, u, n)); pc.ribbon(c.at(v, u) + N * .0010, N, c.at(v, u, c.W), .0120, .0020, "strap", "dark", flat=True, tag="slit"); p, N, w = lace_on(pc, c, .30, .040, 6, .06, .94, .0036, .0044, "leather2", .009)
+    q = c.at(np.array([.04 * (a - 1)]), np.array([.30 * b]))[0]; N = unit(c.at(np.array([.04 * (a - 1)]), np.array([.30 * b]), n))[0]
+    for k in (-1, 1):
+        pc.ribbon(np.array([q + N * .006, q + N * .010 + np.array([sg * .012, 0, .010 * k]), q + N * .008 + np.array([sg * .034, 0, .014 * k])]), N, W, .0046, .0040, "cord", "leather2", tag="lace_end")
     return pc
 
 
-run(
-    "common_2",
-    [("legs", legs), ("chest", chest), ("back", back), ("waist", waist)],
-    ["trim", "wool", "cloth_main", "linen", "leather", "leather2", "wood", "bone", "straw"],
-)
+def feet(sg):
+    pc = Piece(name("feet") + (".L" if sg > 0 else ".R")); d = lambda p: np.abs(((np.asarray(p, float) + 180) % 360) - 180); e = .0205
+    c = limb_grid("wrap", "leg", sg, .170, .466, lambda V, PH: np.interp(V, [0, .15, .5, .85, 1], [.012, .0165, .0190, .0205, .0225]) + .0040 * pipe(2 * np.pi * (7.5 * V + PH / 360 + .10 * np.sin(np.radians(2 * PH))), .10) + .0020 * np.sin(2 * np.radians(PH) + 11 * V), "wrapw", 60, 80); c.hidden = True; CLOTHS.append((pc, c, lambda p, c=c: plate(p, c, .0050, "cord", .0050)))
+    for z0, z1 in ((.418, .362), (.338, .282), (.262, .214)):      # crossed straps, three times
+        for u0, k in ((.25, 0), (.75, .0030)):
+            leg_strap(pc, sg, z0, z1, e + .0045 + k, .0125, u0, 1.0, z2=1, thick=.0038)
+    leg_strap(pc, sg, .436, .436, e + .0060, .0135, 0.0, 1.0, thick=.0040); leg_strap(pc, sg, .206, .206, .0215, .0110, 0.0, 1.0, thick=.0040); g = limb_grid("e", "leg", sg, .38, .44, e + .012, "leather", nv=6); j = int(.25 * g.P.shape[1]); P = g.P[::-1, j]; pc.ribbon(P, outward(g)[::-1, j], g.W[::-1, j], .0100, .0040, "strap", flat=True, tag="end")
+    tall_boot(pc, sg, .196, "leather2", crease=.0050, lift=.0100, off_=lambda z: np.interp(z, [.10, .15, .20], [0, .003, .006]), cuff=(lambda p: .160 - .02 * 0 * d(p), lambda p: .208 - .030 * np.exp(-(d(p) / 14) ** 2), .0175, .0225), cuff_mat="leather2")
+    c = limb_grid("laces", "leg", sg, .112, .172, .0170, "leather2", nv=16, nu=96); p, n, w = lace_on(pc, c, 0.0, .056, 4, .05, .95, .0030, .0042, "leather"); bow(pc, p + n * .004, n, w, .032, .050, "leather", .0064)
+    for u0 in (.47, .53):
+        c = limb_grid("seam", "leg", sg, .10, .195, .0165, "leather2", nv=16); v = np.linspace(0, len(c.P) - 1, 18); u = np.full(18, u0 * c.P.shape[1]); N = unit(c.at(v, u, outward(c))); pc.ribbon(c.at(v, u) - N * .002, N, c.at(v, u, c.W), .0036, .0030, "cord", tag="seam")
+    return pc
+
+
+run(OUTFIT, [("chest", chest), ("back", back), ("waist", waist), ("legs", legs), ("hands", hands), ("feet", feet)], ["trim", "leather", "leather2", "robe", "skirt", "mantle", "under", "vest", "trouser", "canvas", "patch", "wrapw", "wood", "bone", "dark"])

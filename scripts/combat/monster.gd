@@ -66,7 +66,7 @@ static func _layer_exists(layer: String) -> bool:
 ## Resolves the sprite layers + column count for a monster definition, falling back cleanly
 ## to `fallback_body` (or `["skeleton"]`) when a not-yet-rendered sheet (e.g. `crimson_wendigo`) is absent.
 static func resolve_sprite_spec(mdef: Dictionary, rng_seed: int = 0) -> Dictionary:
-	var chosen_body: Array = mdef.get("body", ["clothes", "male_head1"])
+	var chosen_body: Array = mdef.get("body", ["skeleton"])
 	var variants: Array = mdef.get("body_variants", [])
 	if not variants.is_empty():
 		var vrng := RandomNumberGenerator.new()

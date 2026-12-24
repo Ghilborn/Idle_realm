@@ -58,7 +58,7 @@ const TIP_SOURCE := {"stance": "stance", "run": "run", "cast": "throw", "swing":
 
 ## The rod tip as drawn right now: read from the hero's sprite (its animation, direction and frame)
 ## in the visual's space, so the line starts at the rod's end in every pose. (Vector2.INF = unknown.)
-static func rod_tip_of(sprite: AnimatedSprite2D) -> Vector2:
+static func rod_tip_of(sprite: AnimatedSprite2D, female: bool) -> Vector2:
 	if sprite == null or not is_instance_valid(sprite):
 		return Vector2.INF
 	if _tips_cache.is_empty():
@@ -68,8 +68,7 @@ static func rod_tip_of(sprite: AnimatedSprite2D) -> Vector2:
 	if cut < 0:
 		return Vector2.INF
 	var dir := HeroSprites.DIR_NAMES.find(name.substr(cut + 1))
-	var female_rod := sprite.sprite_frames != null and String(sprite.sprite_frames.get_meta("rod", "")) == "fishing_rod_f"
-	var set_name := "tips_f" if female_rod and _tips_cache.has("tips_f") else "tips"
+	var set_name := "tips_f" if female else "tips"
 	var rows: Array = (_tips_cache.get(set_name, {}) as Dictionary).get(TIP_SOURCE.get(name.substr(0, cut), "stance"), [])
 	if dir < 0 or dir >= rows.size():
 		return Vector2.INF

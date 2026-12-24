@@ -3,6 +3,7 @@ extends Node
 ## animation with the weapon or tool that goes with it.
 ##   Godot --path A:\IdleRealm --resolution 1440x2560 -- --hero3d-capture=<out dir> --hero3d-outfit=nomad --female=1 --seed=7 --zoom=1.5
 ## Fewer animations, much faster: --hero3d-clips=Walking,Run_03 (none given: all of them).
+## Close-ups need another frame: --zoom=2 --hero3d-crop=250,240,75 (width, height, middle above the feet).
 ## Several outfits in one launch: --hero3d-outfit=fancy,plate:plate_tier_1 with "@" in the out dir, which stands for the name (after ":" if given).
 
 const FRAMES := 12
@@ -126,6 +127,10 @@ func _pose(job: Dictionary) -> void:
 func _save(path: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	var k := maxf(1.0, float(img.get_width()) / 720.0)
-	var w := mini(int(210 * k), img.get_width())
-	var ht := mini(int(250 * k), img.get_height())
-	img.get_region(Rect2i((img.get_width() - w) / 2, (img.get_height() - ht) / 2 - int(20 * k), w, ht)).save_png(path)
+	var crop := PackedFloat64Array([210.0, 250.0, 20.0])  # width, height, how far above the hero's feet the middle lies
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--hero3d-crop="):
+			crop = arg.get_slice("=", 1).split_floats(",")
+	var w := mini(int(crop[0] * k), img.get_width())
+	var ht := mini(int(crop[1] * k), img.get_height())
+	img.get_region(Rect2i((img.get_width() - w) / 2, (img.get_height() - ht) / 2 - int(crop[2] * k), w, ht)).save_png(path)

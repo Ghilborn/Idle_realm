@@ -336,21 +336,19 @@ func _fill_features(preview: Control) -> void:
 	style_grid.add_theme_constant_override("v_separation", 8)
 	var group := ButtonGroup.new()
 	var styles := HeroLook.styles(_female)
-	var chosen := HeroLook.style_layer(_female, String(_features.get("hair_style", "")))
+	var chosen := HeroLook.style_id(_female, String(_features.get("hair_style", "")))
 	for s: Dictionary in styles:
 		var id := String(s["id"])
-		if not HeroSprites.has_layer(HeroLook.style_layer(_female, id)):
-			continue
 		var b := _button(String(s["name"]), func() -> void:
 			_features["hair_style"] = id
 			preview.queue_redraw(), 22, 70)
 		b.toggle_mode = true
 		b.button_group = group
-		b.button_pressed = HeroLook.style_layer(_female, id) == chosen
+		b.button_pressed = id == chosen
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		style_grid.add_child(b)
-	var offered := HeroLook.outfits(_female) if HeroLook.is_meshy(_female) else []
-	if not offered.is_empty():  # the outfit worn from the start (Meshy hero; gear.json outfit_pieces)
+	var offered := HeroLook.outfits(_female)
+	if not offered.is_empty():  # the outfit worn from the start (gear.json outfit_pieces)
 		var outfit_grid := GridContainer.new()
 		outfit_grid.columns = 3
 		outfit_grid.add_theme_constant_override("h_separation", 8)
@@ -377,7 +375,7 @@ func _fill_features(preview: Control) -> void:
 	_features_box.add_child(_swatches("hair_color", PeopleLook.data()["hair_colors"], preview))
 	_features_box.add_child(_label("Skin", 26))
 	_features_box.add_child(_swatches("skin_color", PeopleLook.data()["skin_colors"], preview))
-	_tint_preview(preview)
+	preview.queue_redraw()
 
 
 ## A row of colours to tap; the first is the art as it is drawn.
@@ -389,7 +387,7 @@ func _swatches(key: String, colors: Array, preview: Control) -> HBoxContainer:
 		var value := String(colors[i]) if i > 0 else ""
 		var b := _button("", func() -> void:
 			_features[key] = value
-			_tint_preview(preview), 22, 70)
+			preview.queue_redraw(), 22, 70)
 		b.toggle_mode = true
 		b.button_group = group
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -405,29 +403,31 @@ func _swatches(key: String, colors: Array, preview: Control) -> HBoxContainer:
 	return row
 
 
-func _tint_preview(preview: Control) -> void:
-	var tints := {}
-	for pair: Array in [["skin", "skin_color"], ["hair", "hair_color"]]:
-		if String(_features.get(pair[1], "")) != "":
-			tints[pair[0]] = [Color(String(_features[pair[1]]))]
-	HeroSprites.set_tints(preview, tints)
-	preview.queue_redraw()
-
-
 ## The chosen build in the class's starting clothes, facing the viewer.
 func _draw_preview(c: Control) -> void:
-	var def := Archetypes.resolve({"archetype": _class_id, "skills": _custom})
-	var eq := Archetypes.look_equipment(def)
-	if HeroLook.is_meshy(_female) and String(_features.get("outfit", "")) != "":
-		eq = HeroLook.dress(eq, String(_features["outfit"]), _female)
-	var frames := HeroSprites.build_cached(HeroLook.layers(eq, _female, "", HeroSprites.has_layer, String(_features.get("hair_style", ""))), "", HeroSprites.WALK_ONLY_COLUMNS)
-	if not frames.has_animation("stance_s"):
-		return
-	var at := frames.get_frame_texture("stance_s", 0) as AtlasTexture
 	c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.16, 0.13, 0.1, 0.85))
-	var k := (c.size.y - 20.0) / at.region.size.y
-	var drawn := at.region.size * k
-	c.draw_texture_rect_region(at.atlas, Rect2((c.size - drawn) / 2.0, drawn), at.region)
+	_dress_figure.call_deferred(c)
+
+
+## The live 3D figure of the preview, dressed again when a choice changed.
+func _dress_figure(c: Control) -> void:
+	if not is_instance_valid(c) or not c.is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var figure := c.get_node_or_null("Figure") as Hero3DSprite
+	if figure == null:
+		figure = Hero3DSprite.new()
+		figure.name = "Figure"
+		c.add_child(figure)
+		figure.set_resolution(512)
+	var k := (c.size.y - 20.0) / 100.0  # (the figure fills about 100 of its 128 px frame, feet at 98)
+	figure.scale = Vector2(k, k)
+	figure.position = Vector2(c.size.x / 2.0, c.size.y - 14.0)
+	var eq := Archetypes.look_equipment(Archetypes.resolve({"archetype": _class_id, "skills": _custom}))
+	eq = HeroLook.dress(eq, String(_features.get("outfit", "")), _female)
+	var look := [_female, eq, String(_features.get("hair_style", "")), String(_features.get("skin_color", "")), String(_features.get("hair_color", ""))]
+	if figure.get_meta("look", []) != look:
+		figure.set_meta("look", look)
+		figure.callv("apply_look", look)
 
 
 func _pick_class(id: String) -> void:

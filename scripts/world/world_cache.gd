@@ -14,7 +14,7 @@ extends RefCounted
 const CACHE_VERSION := 3
 ## Data files that play no part in making the world: changing one keeps every player's cache. A new file
 ## counts until it is listed here.
-const DATA_IGNORED: Array[String] = ["acts", "archetypes", "art", "baking", "city_plots", "combat", "cooking", "gear", "hero", "horses",
+const DATA_IGNORED: Array[String] = ["acts", "archetypes", "art", "city_plots", "combat", "cooking", "gear", "hero", "horses",
 	"fishing", "fishing_chat", "fishing_rod_tips", "fishing_show", "foraging", "housing", "items", "land", "life", "loading_tips", "log", "looks", "magic", "monsters", "nav", "quests", "recipes", "resources", "sailing", "shops",
 	"skills", "specials", "spell_aura", "spells", "stats", "sway", "town", "trade", "traits", "water"]
 ## The scripts that make what is cached (under res://scripts/world/): a change to one makes old caches stale.

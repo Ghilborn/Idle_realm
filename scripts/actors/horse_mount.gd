@@ -10,15 +10,6 @@ var facing := 6  # HeroSprites row (6 = facing the camera)
 var moving := false
 var seat := Vector2(0, -57)  # where the rider's hips are (Horses.seat)
 var hip := 30.0  # hips above the feet on the rider's sheet
-var trousers := Color("3c3a46")
-## The rider's own layers and colours (Hero._look_layers, gear_tints): their legs astride are drawn from the
-## "ride_<layer>" sheets (tools/blender/render_ride.py), over the horse and under the upper body.
-var rider: Array[String] = []
-var rider_tints: Dictionary = {}
-var _worn := ""
-var _legs_art: Node2D
-
-static var _ride_meta: Dictionary = {}
 var _t := 0.0
 
 
@@ -35,8 +26,6 @@ func _ready() -> void:
 	_spr = AnimatedSprite2D.new()
 	add_child(_spr)
 	_show_sheet()
-	_legs_art = Node2D.new()
-	add_child(_legs_art)  # the rider's legs go over the voxel horse
 
 
 func _process(delta: float) -> void:
@@ -47,46 +36,7 @@ func _process(delta: float) -> void:
 			_spr.play(anim)
 		if "%s/%s" % [coat_name, breed] != _shown_look:
 			_show_sheet()
-		_dress_rider()
 	queue_redraw()
-
-
-## The ride sheets for these layers, bottom first (the bare legs, then what is worn on them).
-static func ride_sheets(layers: Array[String]) -> Array[String]:
-	var out: Array[String] = []
-	for layer in layers:
-		var name := "ride_" + layer
-		if HeroSprites.has_layer(name) and not out.has(name):
-			out.append(name)
-	return out
-
-
-func _dress_rider() -> void:
-	var sheets := ride_sheets(rider)
-	var look := "%s/%d/%s" % [sheets, facing, rider_tints]
-	_legs_art.position = seat + Vector2(0, hip)  # (the rider's own feet-level origin, as for the upper body)
-	if look == _worn:
-		return
-	_worn = look
-	for c in _legs_art.get_children():
-		_legs_art.remove_child(c)
-		c.queue_free()
-	for name in sheets:
-		if not _ride_meta.has(name):
-			_ride_meta[name] = GameData.load_json("res://assets/rendered/layers/%s.json" % name)
-		var meta: Dictionary = _ride_meta[name]
-		var e: Array = (meta["anims"] as Dictionary)["ride"][facing][0]
-		if float(e[3]) <= 0.0:
-			continue
-		var part := Sprite2D.new()
-		part.texture = load("res://assets/rendered/layers/" + String((meta["pages"] as Array)[int(e[0])])) as Texture2D
-		part.region_enabled = true
-		part.region_rect = Rect2(float(e[1]), float(e[2]), float(e[3]), float(e[4]))
-		part.centered = false
-		part.scale = Vector2.ONE / HeroSprites.TEX_SCALE
-		part.position = Vector2(float(e[5]), float(e[6])) / HeroSprites.TEX_SCALE
-		HeroSprites.set_tints(part, rider_tints)
-		_legs_art.add_child(part)
 
 
 func _draw() -> void:

@@ -55,11 +55,7 @@ var _rock_check := 0.0
 ## Sprite layer of a tool shown in hand while gathering ("pickaxe", "hatchet"); "" =
 ## the equipped weapon.
 var _held_tool := ""
-## Dev (sprite pilot, docs/plans/sprite_production.md): a fixed layer stack and weapon layer instead of the worn
-## gear's (main.gd --layers= / --weapon_layer=).
-var dev_layers: Array[String] = []
-var dev_weapon := ""
-## Dev PoC (--hero3d=1): real-time 3D-in-2D SubViewport hero sprite replacing the 2D sprite sheet.
+## The figure that is seen: the hero in live 3D. (_sprite under it holds clear frames that only keep the time.)
 var _hero3d: Hero3DSprite = null
 ## What was made, sold, banked... since the last town stop began (or over the time
 ## away); see Ledger.
@@ -236,8 +232,6 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 		Gear.view_female = female
 		set_features(saved_look)
 		saved_look = {}
-	var body := _look_layers()  # (set_female swaps them for the female ones)
-	var weapon_id := _weapon_layer()
 	var hc: Dictionary = Combat.data().get("hero", {})
 	_apply_bonuses()  # health and carrying come from Strength
 	hp = max_hp
@@ -252,8 +246,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 		bag.add(id, int(kit[id]))
 	ensure_torch()  # everyone starts with a torch
 	gold = int(cfg.get("starting_gold", 0))
-	setup_walker(world_map, start_cell, HeroSprites.build_cached(body, weapon_id, HeroSprites.COLUMNS, _offhand_layer()), rng_seed)
-	_apply_ore_tint()
+	setup_walker(world_map, start_cell, HeroSprites.hero_clips(false), rng_seed)
 	world_map.cells_revealed.connect(_on_cells_revealed)
 	cell_changed.connect(_on_cell_changed)
 	skills.skill_milestone.connect(_on_skill_milestone)
@@ -1556,14 +1549,7 @@ func _animate() -> void:
 	if _abed:
 		_lie()
 		return
-	if _sprite != null and String(_sprite.animation).begins_with("lead_") and _sprite.is_playing():
-		return  # (a lead-in or lead-out clip is on: it ends in a frame or two, then the wanted clip takes over)
-	var before := String(_sprite.animation) if _sprite != null else ""
 	super._animate()
-	if _sprite != null and _sprite.sprite_frames != null:  # stance <-> an action starts with a short blend, not a jump into the crouch (data/hero_anim.json)
-		var lead := HeroSprites.lead_between(_sprite.sprite_frames, before, String(_sprite.animation))
-		if lead != "":
-			_sprite.play(lead)
 	if _hero3d != null:
 		if _hero3d.reel_active:
 			return
@@ -1579,7 +1565,7 @@ func _animate() -> void:
 			_hero3d.rotation = _sprite.rotation
 
 
-## Enables the real-time 3D-in-2D SubViewport sprite in place of the 2D sprite sheet.
+## Shows the hero in live 3D (nothing without a screen).
 func enable_hero3d(res_px: int = -1) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -2104,106 +2090,22 @@ func equip(id: String) -> void:
 	_stats_updated()
 
 
-var _look_serial := 0  # counts look changes, so a late one doesn't replace a newer
-
-
-## Off-hand sprite layer (dagger_offhand, shield, quiver, spellbook), or "" while gathering.
-func _offhand_layer() -> String:
-	var off := String(equipment.get("offhand", ""))
-	if _held_tool != "" and not (Gear.is_torch(off) and not _held_tool in ["fishing_rod", "none"]):
-		return ""  # (a torch stays up while a pick or axe is swung)
-	if off == "":
-		return ""
-	if HeroLook.is_meshy(female):
-		return HeroLook.offhand_layer(female, off)  # (an old sheet is another scale: left out)
-	return Gear.offhand_layer(off)
-
-
-## The weapon class the Meshy sheets are drawn in (bow, shield, pole, book: HeroLook.effective_class).
-func _look_class() -> String:
-	return HeroLook.effective_class(_weapon_layer(), _offhand_layer()) if HeroLook.is_meshy(female) else ""
-
-
-## Rebuilds the sprite to show the equipped armour, weapon, and off-hand.
+## Shows the equipped clothes, weapon and off-hand, or the tool in hand.
 func _refresh_look() -> void:
-	_look_serial += 1
-	if _hero3d != null:
-		_sync_hero3d_look()
-		return
-	if _sprite == null:
-		return
-	if not dev_layers.is_empty():
-		HeroSprites.build_outfit(dev_layers, dev_weapon, _wear_look.bind(_look_serial), "")
-		return
-	HeroSprites.build_outfit(_look_layers(), _weapon_layer(), _wear_look.bind(_look_serial), _offhand_layer())
-
-
-## The layer drawn in the weapon hand: a held tool or the equipped weapon (on the Meshy hero its meshy_* layer;
-## an old sheet there is left out by HeroSprites, being drawn at another scale).
-func _weapon_layer() -> String:
-	var old := _held_tool if _held_tool != "" else Gear.layer(String(equipment.get("weapon", "")))
-	if HeroLook.is_meshy(female):
-		var m := HeroLook.weapon_layer(female, String(equipment.get("weapon", "")), _held_tool)
-		if m != "":
-			return m
-	return old
+	if _sprite != null:
+		var frames := HeroSprites.hero_clips(_held_tool == "fishing_rod")
+		if _sprite.sprite_frames != frames:
+			var anim := _sprite.animation
+			_sprite.sprite_frames = frames
+			if frames.has_animation(anim):
+				_sprite.play(anim)
+	_sync_hero3d_look()
 
 
 ## Puts on the cosmetic pieces of an outfit (data/looks.json hero outfits; character creation), see HeroLook.dress.
 func wear_outfit(outfit: String) -> void:
 	equipment = HeroLook.dress(equipment, outfit, female)
 	_refresh_look()
-
-
-## The frames of a look are ready (the old look stays on until then; a newer change wins).
-func _wear_look(frames: SpriteFrames, serial: int) -> void:
-	if serial != _look_serial:
-		return
-	if _sprite != null:
-		var anim := _sprite.animation
-		_sprite.sprite_frames = frames
-		HeroSprites.fit(_sprite)
-		if frames.has_animation(anim):
-			_sprite.play(anim)
-	_apply_ore_tint()
-
-
-## The sprite layers of what is worn (HeroLook), leaving out pieces that have no art yet.
-func _look_layers() -> Array[String]:
-	return HeroLook.layers(equipment, female, _cape_layer(), HeroSprites.has_layer, hair_style, _look_class())
-
-
-## Each worn piece and a metal weapon show the colour of their own ore or leather (gear.json
-## materials color / color2).
-func _apply_ore_tint() -> void:
-	if _sprite != null:
-		HeroSprites.set_tints(_sprite, gear_tints())
-
-
-func gear_tints() -> Dictionary:
-	var out := {}
-	if HeroLook.is_meshy(female):
-		# Meshy sheets mark three colour zones by alpha, shared by several pieces (data/hue_palettes.json
-		# tint_zones): the first worn piece of a zone's slots that has a colour (ore, leather, dye) sets it.
-		var zones: Dictionary = Gear.hue_data().get("tint_zones", {})
-		for zone: String in zones:
-			for slot: String in zones[zone]:
-				var mc := ore_colors(String(equipment.get(slot, "")))
-				if mc[0].a > 0.0:
-					out[zone] = mc
-					break
-	else:
-		for slot in HeroSprites.TINT_SLOTS:
-			if slot == "weapon" and _held_tool != "":
-				continue
-			var worn := String(equipment.get("chest" if slot == "armor" else slot, ""))  # (the "armor" tint zone is the chest slot's armour or robe, not a shirt)
-			var c := ore_colors(worn)
-			if c[0].a > 0.0:
-				out[slot] = c
-	for look: Array in [["skin", skin_color], ["hair", hair_color]]:
-		if String(look[1]) != "":
-			out[look[0]] = [Color(String(look[1]))]
-	return out
 
 
 ## [color, color2] of the ore or leather a piece of gear is made from (alpha 0 when it has no colour).
@@ -3985,18 +3887,25 @@ func has_tool(kind: String) -> bool:
 	return false
 
 
-## The hero standing, facing the viewer (for the paperdoll).
+## The hero standing, facing the viewer (for the paperdoll): a second 3D figure, drawn again only when their look changes.
+var _portrait: Hero3DSprite
+var _portrait_look := ""
+
+
 func portrait_texture() -> Texture2D:
-	if _sprite == null or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation("stance_s"):
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		return null
-	return _sprite.sprite_frames.get_frame_texture("stance_s", 0)
-
-
-## The ART_SCALE of the sheet the portrait comes from (1 unless the look was rendered denser).
-func portrait_scale() -> float:
-	if _sprite == null:
-		return 1.0
-	return HeroSprites.frames_scale(_sprite.sprite_frames)
+	if _portrait == null:
+		_portrait = Hero3DSprite.new()
+		_portrait.visible = false
+		add_child(_portrait)
+		_portrait.set_resolution(1024)
+	var look := str([female, equipment, hair_style, skin_color, hair_color])
+	if look != _portrait_look:
+		_portrait_look = look
+		_portrait.apply_look(female, equipment, hair_style, skin_color, hair_color)
+		_portrait.draw_still()
+	return _portrait._viewport.get_texture()
 
 
 # --- Fishing line -----------------------------------------------------------------------
@@ -4017,7 +3926,7 @@ func _line_bite(caught: bool) -> void:
 		return
 	_fishing_line.bite(caught)
 	if caught:
-		_work_anim = "fish_hoist" if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("fish_hoist_s") else "cast"  # the strike: the hoist
+		_work_anim = "fish_hoist" if _held_tool == "fishing_rod" else "cast"  # the strike: the hoist
 		_strike_left = 0.6
 
 
@@ -4032,7 +3941,7 @@ func _make_line(water_offset: Vector2) -> void:
 
 
 func _rod_tip() -> Vector2:
-	var live := FishingShow.rod_tip_of(_sprite)
+	var live := _hero3d.held_point(true, true) if _hero3d != null else FishingShow.rod_tip_of(_sprite, female)
 	if live != Vector2.INF:
 		return live
 	return FishingShow.rod_tip(_facing, "cast" if state == State.WORKING and _work_anim in ["cast", "fish_hoist"] else "stance")
@@ -4449,7 +4358,6 @@ var _torch_light: LightGlow
 var _trinket_light: LightGlow
 var _glow_light: LightGlow
 var _weapon_light: LightGlow  # a unique weapon's glow (Glacier Staff, Dragonfang...)
-var _torch_flame: Node2D
 var _wisp: Node2D
 var _glow_orb: Node2D
 var _gear_check_left := 0.0
@@ -4511,9 +4419,6 @@ func make_lights() -> void:
 	var gd := Spells.glow_def()
 	_glow_light = Lighting.add(self, float(gd["light"][0]), Color(String(gd["light"][1])), Vector2(22, -60), 0.05, 0.0)
 	_weapon_light = Lighting.add(self, 150.0, Color.WHITE, Vector2(18, -40), 0.06, 0.0)
-	_torch_flame = TorchFlame.new()
-	_torch_flame.position = Vector2(12, -44)
-	visual.add_child(_torch_flame)
 	_wisp = WispOrb.new()
 	visual.add_child(_wisp)
 	_glow_orb = WispOrb.new()
@@ -4672,7 +4577,6 @@ func _update_lights() -> void:
 	_torch_light.base_energy = 1.15 if lit else 0.0
 	if lit:
 		_torch_light.texture_scale = float(tl["radius"]) * LightGlow.RANGE / 64.0
-	_torch_flame.visible = lit and not HeroSprites.has_layer("torch")  # (the torch's own sheet carries its flame)
 	var trinket := String(equipment.get("trinket", ""))
 	var l := Gear.light_of(trinket)
 	_trinket_light.base_energy = 1.0 if not l.is_empty() else 0.0
@@ -4707,7 +4611,6 @@ func ensure_torch() -> void:
 	bag.add("torch:logs")
 
 
-## A small flame held up in the hero's off hand.
 var _badge: Node2D
 
 
@@ -4745,20 +4648,6 @@ class WorkingBadge extends Node2D:
 		if beat > 0.4 and beat < 0.6:  # the strike
 			for a: float in [-2.6, -1.9, -1.2]:
 				draw_line(Vector2(-4, 5) + Vector2(2, 0).rotated(a), Vector2(-4, 5) + Vector2(5, 0).rotated(a), Color(1.0, 0.85, 0.4), 1.2, true)
-
-
-class TorchFlame extends Node2D:
-	var _t := 0.0
-
-	func _process(delta: float) -> void:
-		_t += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		draw_line(Vector2(0, 10), Vector2(0, 0), Color("6b4a2a"), 3.0)
-		var f := 1.0 + 0.2 * sin(_t * 12.0) + 0.1 * sin(_t * 27.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(0, -13 * f)]), Color("e8672a"))
-		draw_colored_polygon(PackedVector2Array([Vector2(-2.5, 0), Vector2(2.5, 0), Vector2(0, -8 * f)]), Color("ffd35a"))
 
 
 ## A glowing orb that floats and bobs beside the hero (the Wisp Light and kin).
@@ -4916,7 +4805,7 @@ func _speed_scale() -> float:
 
 
 func _walk_anim() -> String:
-	if not is_mounted() and _held_tool == "fishing_rod" and _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("fish_carry_s"):
+	if not is_mounted() and _held_tool == "fishing_rod":
 		return "fish_carry"  # (walking with the rod held up in both hands)
 	if _town_walk():
 		return "walk"
@@ -4993,8 +4882,6 @@ func _update_mount() -> void:
 		_mount.facing = _facing
 		_mount.moving = state == State.WALKING
 		_mount.hip = HIP_ABOVE_FEET
-		_mount.rider = _look_layers()
-		_mount.rider_tints = gear_tints()
 		var seat := Horses.seat(_mount.breed, _facing)
 		_mount.seat = seat
 		_rider_clip.position = seat + Vector2(0, HIP_ABOVE_FEET)
@@ -5867,9 +5754,8 @@ func heal_spell_now() -> String:
 	return ""
 
 
-# --- Sex and capes (voxel layers hero_m_*, hero_f_*, cape_* from tools/blender/render_layers.py) ---
+# --- Sex, hair and skin ---
 
-const HAIR_LAYERS: Array[String] = HeroLook.HAIR  # male, female
 var female := false
 ## Set before setup() when loading a save: the saved hero's data, for the first look.
 var saved_look: Dictionary = {}
@@ -5895,23 +5781,3 @@ func set_female(f: bool) -> void:
 	if _sprite != null:
 		_refresh_look()
 
-
-## Body and hair layers of a hero of either sex in `layer` (for previews).
-static func look_layers(f: bool, layer: String) -> Array[String]:
-	return [("hero_f_" if f else "hero_m_") + layer, HAIR_LAYERS[1 if f else 0]] as Array[String]
-
-
-## The cape layer for a worn cloak (a style that suits the class), or "".
-func _cape_layer() -> String:
-	if String(equipment.get("back", "")) == "":
-		return ""
-	var style := "travel"
-	match archetype:
-		"mage": style = "mage"
-		"explorer", "ranger": style = "ranger"
-		"healer", "priest", "cleric": style = "capelet"
-	for st in [style, "travel", "mage", "ranger", "capelet"]:  # the style that suits the class, else any that exists
-		var layer: String = "cape_" + str(st)
-		if HeroSprites.has_layer(layer):
-			return layer
-	return ""

@@ -127,21 +127,14 @@ static func warm_up_scenery() -> void:
 		BuildingKit.warm_up()
 
 
-## Each different sprite sheet the townsfolk wear, as [layers, weapon] (walk-only sheets): the
-## outfits, hair and headgear of the new looks, the old stacked bodies otherwise.
+## Each different sprite sheet the townsfolk wear, as [layers, weapon] (walk-only sheets;
+## PeopleLook).
 static func townsfolk_looks(town: SettlementTown) -> Array:
 	var out := {}
 	for spec in town.npc_specs:
 		var look: Dictionary = spec.get("look", {})
 		if not look.is_empty() and PeopleLook.has_art(look):
-			out["%s|%s" % [look["outfit"], look["weapon"]]] = [[String(look["outfit"])] as Array[String], String(look["weapon"])]
-			for layer in PeopleLook.layers_of(look):
-				out[layer + "|"] = [[layer] as Array[String], ""]
-			continue
-		var body: Array[String] = []
-		for layer in spec.get("body", ["clothes", "male_head1"]):
-			body.append(String(layer))
-		out["%s|%s" % [",".join(body), String(spec.get("weapon", ""))]] = [body, String(spec.get("weapon", ""))]
+			out[look["outfit"]] = [[String(look["outfit"])] as Array[String], ""]
 	return out.values()
 
 
@@ -164,8 +157,10 @@ static func _cells_in(v: Variant, out: Array[Vector2i], depth: int) -> void:
 	if v is Vector2i:
 		out.append(v)
 	elif depth < 4 and v is Dictionary:
-		for x: Variant in (v as Dictionary).values():
-			_cells_in(x, out, depth + 1)
+		for k: Variant in (v as Dictionary):
+			if k == "face":
+				continue  # (what a seated NPC looks at — the bar counter or table, not a cell they stand on)
+			_cells_in((v as Dictionary)[k], out, depth + 1)
 	elif depth < 4 and v is Array:
 		for x: Variant in v:
 			_cells_in(x, out, depth + 1)

@@ -1878,11 +1878,8 @@ func seed_for_looks() -> int:
 ## Name, title, look and stroll range of a new townsperson of `role` (not yet added).
 func _new_spec(role: String, roles: Dictionary, names: Array, names_f: Array) -> Dictionary:
 	var r: Dictionary = roles.get(role, {})
-	var body: Array = r.get("body", ["clothes", "male_head1"])
-	var options: Array = r.get("body_options", [])
-	if not options.is_empty():
-		body = options[_rng.randi_range(0, options.size() - 1)]
-	var weapon: String = r.get("weapon", "")
+	if role in ["patron", "resident"]:
+		_rng.randi_range(0, 2)  # (the pick of an old look, kept so that everyone in saved games keeps their name)
 	var k := _rng.randi_range(0, 3)
 	var female := String(r.get("sex", "")) != "m" and (bool(r.get("female", false)) or k % 2 == 1) and not names_f.is_empty()
 	var pool := names_f if female else names
@@ -1892,9 +1889,7 @@ func _new_spec(role: String, roles: Dictionary, names: Array, names_f: Array) ->
 	return {
 		"role": role,
 		"name": person if title == "" else "%s the %s" % [person, title],
-		"body": body,
-		"weapon": weapon,
-		"look": PeopleLook.townsperson(role, female, weapon, hash([seed_for_looks(), role, npc_specs.size(), k])),
+		"look": PeopleLook.townsperson(role, female, hash([seed_for_looks(), role, npc_specs.size(), k])),
 		"wander": -1 if String(str(wander)) == "town" else int(wander),
 	}
 

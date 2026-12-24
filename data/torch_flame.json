@@ -1,5 +1,5 @@
 {
-	"_comment": "The torch's flame the game draws over a held torch (scripts/hero/torch_flame.gd): a 6-frame strip (assets/rendered/fx/torch_flame.png, tools/export_torch_flame.py) on its own clock, a few rising sparks and one soft glow. 'base' is the rag head in a strip frame (px), 'px_world' world pixels per strip pixel. Anchors per animation: data/torch_flame_anchors.json. The torch's light is the hero's own (Hero._torch_light).",
+	"_comment": "The torch's flame the game draws over a held torch (scripts/hero/torch_flame.gd): a 6-frame strip (assets/rendered/fx/torch_flame.png, tools/export_torch_flame.py) on its own clock, a few rising sparks and one soft glow. 'base' is the rag head in a strip frame (px), 'px_world' world pixels per strip pixel. The torch's light is the hero's own (Hero._torch_light).",
 	"enabled": true,
 	"strip": "res://assets/rendered/fx/torch_flame.png",
 	"frames": 6,

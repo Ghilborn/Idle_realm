@@ -37,8 +37,13 @@ def extents(P):
     c = P.mean(0); _u, _s, A = np.linalg.svd(P - c, full_matrices=False); Q = (P - c) @ A.T; return np.ptp(Q, axis=0), A, c
 
 
-def is_disc(ext, n):
-    return ext[0] < 0.045 and ext[2] < 0.35 * ext[1] and ext[1] > 0.6 * ext[0] and n >= 20
+def hollow(P):
+    """a ring or a buckle frame: nothing near its middle (filled in as a coin it becomes a blank plate)"""
+    _e, A, c = extents(P); Q = (P - c) @ A.T; r = np.hypot(Q[:, 0], Q[:, 1]); return r.min() > 0.35 * r.max()
+
+
+def is_disc(ext, n, P=None):
+    return (P is None or not hollow(P)) and ext[0] < 0.045 and ext[2] < 0.35 * ext[1] and ext[1] > 0.6 * ext[0] and n >= 20
 
 
 def add_octagon(bm, part, uvl, dvl):
@@ -82,15 +87,23 @@ def by_material(ob):
     return out
 
 
-def simplify(ob, budget):
+def corner_normals(me, degrees):
+    """smooth shading of the mesh itself, with edges sharper than this kept crisp"""
+    q = me.copy(); q.set_sharp_from_angle(angle=np.radians(degrees)); n = np.empty(len(q.loops) * 3, np.float32); q.corner_normals.foreach_get("vector", n); bpy.data.meshes.remove(q); return n.reshape(-1, 3)
+
+
+def simplify(ob, budget, detail=1.0):
     """Bring a piece to its triangle budget without losing any part: invisible specks go, coins become octagons, and every other part keeps a
-    share by its area and its detail. Smooth shading is taken from the full-detail piece."""
-    before = by_material(ob); full = ob.copy(); full.data = ob.data.copy(); bpy.context.collection.objects.link(full); start = tris(ob.data)
+    share by its area and its detail. detail > 1 (armour of overlapping scales): each small part keeps enough triangles to cover what lies under it. Smooth shading is taken from the full-detail piece."""
+    full = ob.copy(); full.data = ob.data.copy(); bpy.context.collection.objects.link(full); start = tris(ob.data)
     bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=2e-5); bm.faces.index_update(); bm.normal_update(); uvl = bm.loops.layers.uv.active; dvl = bm.verts.layers.deform.verify()
+    before = {}          # measured after the merge: a cloth and a copy of it in the very same place are one surface, not two
+    for f in bm.faces:
+        n = ob.data.materials[f.material_index].name.split(".")[0] if ob.data.materials else "-"; t = before.setdefault(n, [0, 0.0]); t[0] += len(f.verts) - 2; t[1] += f.calc_area()
     tag = bm.faces.layers.int.new("grp"); groups = {}; discs, specks = [], []; parts = []; seen = {}
     for part in islands(bm):       # per material: does it have a part that can be seen, and how many coins
         P = np.array([v.co for v in {v for f in part for v in f.verts}]); e = extents(P)[0] if len(P) >= 4 else (0.0, 0.0, 0.0); parts.append(part)
-        s = seen.setdefault(part[0].material_index, [False, 0]); big = e[0] >= 1.2 * PIXEL; s[0] |= bool(big); s[1] += bool(big and is_disc(e, len(P)))
+        s = seen.setdefault(part[0].material_index, [False, 0]); big = e[0] >= 1.2 * PIXEL; s[0] |= bool(big); s[1] += bool(big and is_disc(e, len(P), P))
     for part in parts:
         P = np.array([v.co for v in {v for f in part for v in f.verts}])
         if len(P) < 4:
@@ -98,7 +111,7 @@ def simplify(ob, budget):
         e, _a, _c = extents(P); area = sum(f.calc_area() for f in part); m = part[0].material_index
         if e[0] < 1.2 * PIXEL and seen[m][0]:       # (a material made of specks only, such as a line of stitches, is kept)
             specks.append(part)
-        elif is_disc(e, len(P)) and seen[m][1] > 2:       # (one or two flat patches are not coins)
+        elif is_disc(e, len(P), P) and seen[m][1] > 2:       # (one or two flat patches are not coins)
             discs.append(part)
         else:
             k = (m, "small" if area < 0.0060 else "part"); g = groups.setdefault(k, [len(groups) + 1, 0.0, 0, 0]); g[1] += area; g[2] += sum(len(f.verts) - 2 for f in part); g[3] += 1
@@ -117,7 +130,7 @@ def simplify(ob, budget):
         o = ob.copy(); o.data = ob.data.copy(); bpy.context.collection.objects.link(o); b = bmesh.new(); b.from_mesh(o.data); t = b.faces.layers.int["grp"]; bmesh.ops.delete(b, geom=[f for f in b.faces if f[t] != g[0]], context="FACES")
         bmesh.ops.triangulate(b, faces=b.faces[:]); b.to_mesh(o.data); b.free(); pieces.append(o)
         if k is not None:
-            now = len(o.data.polygons); want = max(int(left * score[k] / tot), max(10 * g[3], min(max(32 * g[3], g[2] // 4), 800)) if k[1] == "small" else 500)   # (small parts, such as corks and laces, keep their shape)
+            now = len(o.data.polygons); want = max(int(left * score[k] / tot), max(10 * g[3], min(max(32 * g[3], g[2] // 4), 800 if detail <= 1 else int(32 * detail * g[3]))) if k[1] == "small" else 500)   # (small parts, such as corks and laces, keep their shape)
             if now > want:
                 bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; md = o.modifiers.new("d", "DECIMATE"); md.ratio = want / now; md.use_collapse_triangulate = True
                 bpy.ops.object.modifier_move_to_index(modifier=md.name, index=0); bpy.ops.object.modifier_apply(modifier=md.name)
@@ -129,8 +142,12 @@ def simplify(ob, budget):
         bpy.ops.object.join()
     new = pieces[0]; new.data.attributes.remove(new.data.attributes["grp"]); old = ob.data; ob.data = new.data; bpy.data.objects.remove(new); bpy.data.meshes.remove(old); ob.data.name = ob.name
     bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.shade_smooth()
+    own = corner_normals(ob.data, 50)
     dt = ob.modifiers.new("n", "DATA_TRANSFER"); dt.object = full; dt.use_loop_data = True; dt.data_types_loops = {"CUSTOM_NORMAL"}; dt.loop_mapping = "POLYINTERP_NEAREST"
-    bpy.ops.object.modifier_move_to_index(modifier=dt.name, index=0); bpy.ops.object.modifier_apply(modifier=dt.name); bpy.data.objects.remove(full); after = by_material(ob)
+    bpy.ops.object.modifier_move_to_index(modifier=dt.name, index=0); bpy.ops.object.modifier_apply(modifier=dt.name); bpy.data.objects.remove(full)
+    # the nearest full-detail surface can be the layer below or an edge that faces another way (overlapping scales: pale speckles in the game): there the piece's own shading is used
+    got = np.empty(len(own) * 3, np.float32); ob.data.corner_normals.foreach_get("vector", got); got = got.reshape(-1, 3); wrong = (got * own).sum(1) < 0.75; got[wrong] = own[wrong]; ob.data.normals_split_custom_set(got.tolist()); print(f"  Shading {ob.name}: {int(wrong.sum())} of {len(own)} corners had the normal of another surface; own used")
+    after = by_material(ob)
     print(f"  Simplified {ob.name}: {start} -> {tris(ob.data)} triangles (budget {budget}); {nd} coins to octagons, {len(specks)} specks under a pixel dropped"); return before, after
 
 

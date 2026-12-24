@@ -1,9 +1,9 @@
 class_name HeroSprites
 extends RefCounted
-## Builds the hero's animations from Clint Bellanger's pre-rendered "Isometric Hero"
-## sprite sheets (CC-BY 3.0, see CREDITS.md).
+## Builds SpriteFrames for townsfolk, monsters and animals from their sheets, and the blank timing frames under the live
+## 3D hero (hero_clips; Hero3DSprite draws the hero).
 ##
-## Each layer (body armour, head, weapon...) is its own 4096x1024 sheet:
+## An old-style layer is its own 4096x1024 sheet:
 ## 8 rows = facing directions, 32 columns = frames of all animations, 128x128 per frame.
 ## We stack the chosen layers into one sheet, then cut it into SpriteFrames.
 
@@ -57,74 +57,42 @@ const WEAPON_BEHIND_ROWS: Array[int] = [0, 1, 2]
 const WALK_ONLY_COLUMNS := 12
 
 static var _cache: Dictionary = {}  # look key -> SpriteFrames
-const OUTFITS_KEPT := 3
-static var _outfits: Array[String] = []  # look keys of the hero's last outfits, newest last
-static var _meta_lock := Mutex.new()  # outfits are composed on worker threads
+static var _meta_lock := Mutex.new()  # looks are composed on worker threads
 
 
 ## Like build(), but shares SpriteFrames between characters with the same look,
 ## so a town full of NPCs doesn't build (and hold in memory) a sheet per person.
-static func build_cached(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> SpriteFrames:
-	var key := _look_key(body_layers, weapon, columns, offhand)
+static func build_cached(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> SpriteFrames:
+	var key := _look_key(body_layers, weapon, columns)
 	if not _cache.has(key):
-		_cache[key] = build(body_layers, weapon, columns, offhand)
+		_cache[key] = build(body_layers, weapon, columns)
 	return _cache[key]
 
 
 ## True when build_cached() has these frames already.
-static func is_cached(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> bool:
-	return _cache.has(_look_key(body_layers, weapon, columns, offhand))
+static func is_cached(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> bool:
+	return _cache.has(_look_key(body_layers, weapon, columns))
 
 
 ## Keeps frames made with build() (e.g. on a worker thread) for build_cached(). Main thread only.
-static func put_cached(body_layers: Array[String], weapon: String, frames: SpriteFrames, columns: int = COLUMNS, offhand: String = "") -> void:
-	_cache[_look_key(body_layers, weapon, columns, offhand)] = frames
+static func put_cached(body_layers: Array[String], weapon: String, frames: SpriteFrames, columns: int = COLUMNS) -> void:
+	_cache[_look_key(body_layers, weapon, columns)] = frames
 
 
-static func _look_key(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> String:
-	return "%s|%s|%s|%d" % [",".join(body_layers), weapon, offhand, columns]
-
-
-## The hero's frames for a look, handed to `done(frames)`: at once when they are already made (or
-## nothing is drawn), else composed on a worker thread (about a second for a full outfit), so
-## changing clothes never stalls the game. Only the last few outfits are kept: each is tens of MB.
-static func build_outfit(body_layers: Array[String], weapon: String, done: Callable, offhand: String = "") -> void:
-	var key := _look_key(body_layers, weapon, COLUMNS, offhand)
-	_outfits.erase(key)
-	_outfits.append(key)
-	while _outfits.size() > OUTFITS_KEPT:
-		_cache.erase(_outfits.pop_front())
-	if _cache.has(key) or DisplayServer.get_name() == "headless":
-		done.call(build_cached(body_layers, weapon, COLUMNS, offhand))
-		return
-	var layers := body_layers.duplicate()
-	ThreadJobs.start(func() -> void:
-		var frames := build(layers, weapon, COLUMNS, offhand)
-		_outfit_ready.call_deferred(key, frames, done))
-
-
-static func _outfit_ready(key: String, frames: SpriteFrames, done: Callable) -> void:
-	if _outfits.has(key):
-		_cache[key] = frames
-	if done.is_valid():
-		done.call(frames)
+static func _look_key(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> String:
+	return "%s|%s|%d" % [",".join(body_layers), weapon, columns]
 
 
 ## Builds SpriteFrames with animations named "<anim>_<dir>", e.g. "run_se".
-## `body_layers` are drawn in order (e.g. ["clothes", "male_head1"]); `weapon` and `offhand` may be "".
+## `body_layers` are drawn in order (e.g. ["clothes", "male_head1"]); `weapon` may be "".
 ## `columns` limits how many frames are composed (animations beyond it are skipped).
-static func build(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> SpriteFrames:
+static func build(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> SpriteFrames:
 	LoadDetail.note("Drawing a figure: " + ", ".join(body_layers) + (" + " + weapon if weapon != "" else ""))
-	var frames := _build_plain(body_layers, weapon, columns, offhand)
-	return SpriteBaker.overlay(frames, body_layers, weapon) if SpriteBaker.active else frames  # on-device baking prototype (data/baking.json)
-
-
-static func _build_plain(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> SpriteFrames:
 	if not body_layers.is_empty() and has_layer(body_layers[0]):
-		return _build_voxel(body_layers, weapon, columns <= WALK_ONLY_COLUMNS, offhand)
+		return _build_voxel(body_layers, weapon, columns <= WALK_ONLY_COLUMNS)
 	var sc := layer_scale(body_layers[0]) if not body_layers.is_empty() else 1.0
 	var fs := roundi(FRAME * sc)  # frame size in sheet pixels
-	var sheet := compose(body_layers, weapon, columns, fs, offhand)
+	var sheet := compose(body_layers, weapon, columns, fs)
 	var tex := ImageTexture.create_from_image(sheet)
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
@@ -151,12 +119,11 @@ static func _build_plain(body_layers: Array[String], weapon: String, columns: in
 
 ## Stacks layer sheets into one image, row by row so the weapon can go behind or in front.
 ## `fs` is the frame size in sheet pixels (FRAME x the sheet's scale).
-static func compose(body_layers: Array[String], weapon: String, columns: int = COLUMNS, fs: int = FRAME, offhand: String = "") -> Image:
+static func compose(body_layers: Array[String], weapon: String, columns: int = COLUMNS, fs: int = FRAME) -> Image:
 	var body: Array[Image] = []
 	for layer in body_layers:
 		body.append(_load(layer))
 	var weapon_img: Image = _load_optional(weapon) if weapon != "" else null
-	var offhand_img: Image = _load_optional(offhand) if offhand != "" else null
 	var behind_rows: Array[int] = []
 	if weapon != "" and not is_rendered(weapon):
 		behind_rows = WEAPON_BEHIND_ROWS
@@ -169,8 +136,6 @@ static func compose(body_layers: Array[String], weapon: String, columns: int = C
 		order.append_array(body)
 		if weapon_img and not behind_rows.has(row):
 			order.append(weapon_img)
-		if offhand_img:
-			order.append(offhand_img)
 		var strip := Rect2i(0, row * fs, fs * columns, fs)
 		for img in order:
 			out.blend_rect(img, strip, strip.position)
@@ -239,22 +204,13 @@ const SOURCES := {"stance": ["stance"], "run": ["run"], "block": ["block"], "die
 	"shoot": ["shoot"], "swing": ["swing"], "wide_slash": ["wide_slash", "slash", "swing"],
 	"lunge_bite": ["lunge_bite", "stab", "swing"], "stand": ["stand"], "walk": ["walk"], "graze": ["graze"], "gallop": ["gallop"]}
 ## (Which attack each weapon plays, and what a sheet without it plays instead: data/hero_anim.json.)
-## The angler's pose (tools/blender/hero_anims.py FISH_POSE_ANIMS): rendered for the hero's body layers and the rod
-## (layers `<layer>_fish` pages, tools/merge_anims.py); drawn only while a fishing rod is held.
-const FISH_ANIMS: Array[String] = ["fish", "fish_wait", "fish_nibble", "fish_fight", "fish_hoist", "fish_carry"]
-const LOOPS := ["stance", "run", "stand", "walk", "graze", "gallop", "fish_wait", "fish_nibble", "fish_fight", "fish_carry"]
+const LOOPS := ["stance", "run", "stand", "walk", "graze", "gallop"]
 static var _meta_cache: Dictionary = {}
 static var _ore_shader: Shader
 
 
-## Dev (tools/review/make_review.py, scripts/dev/outfit_review.gd): layers named "rvt__*" are recoloured copies kept here.
-const REVIEW_DIR := "res://build/review/layers/"
-static func _dir(layer: String) -> String:
-	return REVIEW_DIR if layer.begins_with("rvt__") else LAYER_DIR
-
-
 static func has_layer(layer: String) -> bool:
-	return use_rendered and FileAccess.file_exists(_dir(layer) + layer + ".json")
+	return use_rendered and FileAccess.file_exists(LAYER_DIR + layer + ".json")
 
 
 static func _meta(layer: String) -> Dictionary:
@@ -264,7 +220,7 @@ static func _meta(layer: String) -> Dictionary:
 	_meta_lock.unlock()
 	if not known.is_empty():
 		return known
-	var f := FileAccess.open(_dir(layer) + layer + ".json", FileAccess.READ)
+	var f := FileAccess.open(LAYER_DIR + layer + ".json", FileAccess.READ)
 	var m: Dictionary = JSON.parse_string(f.get_as_text()) if f else {}
 	var pages: Array[Image] = []
 	for p: String in m.get("pages", []):
@@ -284,10 +240,6 @@ static func _meta(layer: String) -> Dictionary:
 ## A layer page as RGBA8 pixels. If it can't be read (get_image can come back empty on a worker while the
 ## game is busy or closing) the page is left clear and `m` is marked "broken".
 static func _page_image(page: String, m: Dictionary) -> Image:
-	if page.begins_with("rvt__"):  # (review copies are not imported: read the file)
-		var raw := Image.load_from_file(ProjectSettings.globalize_path(REVIEW_DIR + page))
-		raw.convert(Image.FORMAT_RGBA8)
-		return raw
 	var tex := load(LAYER_DIR + page) as Texture2D
 	var img: Image = tex.get_image() if tex != null else null
 	if img == null:
@@ -320,14 +272,12 @@ static func release_layers() -> void:
 ## doesn't keep the sprites of every hero it ever built).
 static func clear_caches() -> void:
 	_cache.clear()
-	_outfits.clear()
 	release_layers()
 
 
 ## Places a sprite showing `frames` so the feet land on its node's position.
 static func fit(sprite: AnimatedSprite2D) -> void:
 	var f := sprite.sprite_frames
-	HeadSprite.follow(sprite)
 	var sc := frames_scale(f)
 	if f != null and f.has_meta("voxel"):
 		sprite.scale = Vector2.ONE / (TEX_SCALE * sc)
@@ -376,85 +326,35 @@ static func set_tints(sprite: CanvasItem, tints: Dictionary) -> void:
 	m.set_shader_parameter("two_tone", two)
 
 
-## A weapon layer's entry in the data/hero_anim.json table `key`: by the layer's name, or by its item's name for a
-## Meshy layer (meshy_sword, meshy_f_sword: "sword"). `other` when there is none.
-static func _weapon_entry(key: String, weapon: String, other: String) -> String:
-	var table: Dictionary = anim_config().get(key, {})
-	if table.has(weapon):
-		return String(table[weapon])
-	var stem := weapon.trim_prefix("meshy_f_").trim_prefix("meshy_m_").trim_prefix("meshy_")
-	return String(table.get(stem, other))
+## The attack a weapon layer swings with (data/hero_anim.json "weapon_anim").
+static func attack_of(weapon: String) -> String:
+	return String((anim_config().get("weapon_anim", {}) as Dictionary).get(weapon, "slash"))
 
 
-## The attack a weapon layer swings with ("weapon_anim"). With a torch in the off hand some tools have their own
-## ("weapon_anim_torch": the pickaxe's one-handed swing instead of the two-handed chop).
-static func attack_of(weapon: String, offhand: String = "") -> String:
-	var attack := _weapon_entry("weapon_anim", weapon, "slash")
-	if offhand.ends_with("torch"):
-		return _weapon_entry("weapon_anim_torch", weapon, attack)
-	return attack
-
-
-## The sheet animations that can play as `game_anim`, best first.
-static func source_names(game_anim: String, weapon: String, offhand: String = "") -> Array:
+## The sheet's own animation that plays as `game_anim`, or "". A sheet without the weapon's own attack plays the first it
+## has of its "attack_fallback" list.
+static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
+	var anims: Dictionary = m.get("anims", {})
 	var names: Array = SOURCES.get(game_anim, [game_anim])
 	if game_anim == "swing" and weapon != "":
-		var attack := attack_of(weapon, offhand)
+		var attack := attack_of(weapon)
 		names = [attack] + (anim_config().get("attack_fallback", {}) as Dictionary).get(attack, []) + names + ["slash"]
 	elif game_anim == "swing":
 		names = ["slash", "swing", "wide_slash", "lunge_bite"]
-	elif game_anim == "cast" and weapon != "":
-		var own := _weapon_entry("cast_anim", weapon, "")  # (the spell focus has its own casting clip)
-		if own != "":
-			names = [own] + names
-	return names
-
-
-## The layer's own animation that plays as `game_anim`. `cls` (a weapon class, "unarmed", or ""): a sheet's
-## class animation "<anim>_<cls>" comes before its plain "<anim>" (Meshy sheets per weapon class). A sheet without
-## the weapon's own attack plays the first it has of its "attack_fallback" list (sheets rendered before it).
-static func _source(m: Dictionary, game_anim: String, weapon: String, cls: String = "", offhand: String = "") -> String:
-	var anims: Dictionary = m.get("anims", {})
-	var names := source_names(game_anim, weapon, offhand)
 	for n: String in names:
-		if cls != "" and anims.has(n + "_" + cls):
-			return n + "_" + cls
 		if anims.has(n):
 			return n
 	return ""
 
 
-## The fishing pose is composed only while a fishing rod is held and every worn layer has it drawn (a layer without it
-## would stay in the old pose, so the hero keeps the plain stance then). The off-hand layer is left out of it.
-## Worn pieces (hair, hats, clothes, armour) with no angler pose drawn yet are held in their stance, until one is rendered for
-## each (tools/merge_anims.py): the rod and the body's pose always show.
-static func _pose_optional(k: int, layer: String, weapon_layer: String) -> bool:
-	return k > 0 and layer != weapon_layer  # (the body and the rod must have it; everything worn over it may fall back)
-
-
-static func _fish_pose_ok(anim: String, metas: Array, layers: Array[String], weapon_layer: String, offhand_layer: String) -> bool:
-	if not weapon_layer.contains("fishing_rod"):  # (fishing_rod, meshy_f_fishing_rod)
-		return false
-	for k in metas.size():
-		if layers[k] == offhand_layer and layers[k] != weapon_layer:
-			continue
-		if _pose_optional(k, layers[k], weapon_layer):
-			continue  # (a worn piece without the pose is drawn in its stance: see _build_voxel)
-		if not (metas[k]["anims"] as Dictionary).has(anim):
-			return false
-	return true
-
-
-## Composes voxel layers into one trimmed atlas and cuts it into SpriteFrames (also used
-## for animals: their animations are stand / walk / graze).
 # --- composed sheets kept on disk ---------------------------------------------------------
 # Composing a look decodes every layer's atlas and blends each frame (over a second for the
 # hero). The packed pages and frame table are kept under user://looks/ and loaded back on the
 # next launch. A file is only used while its stamp (app version and the layers' files) matches.
 
 const DISK_DIR := "user://looks"
-const DISK_VERSION := 11
-const DISK_MAX_BYTES := 160 * 1024 * 1024  # (a hero look is about 20 MB)
+const DISK_VERSION := 12
+const DISK_MAX_BYTES := 160 * 1024 * 1024
 ## Off in test runs (they compose from nothing).
 static var disk_cache := OS.get_environment("IDLEREALM_TEST_CACHE") == ""
 
@@ -467,7 +367,7 @@ static func _disk_path(layers: Array[String], walk_only: bool) -> String:
 static func _disk_stamp(layers: Array[String]) -> String:
 	var parts := PackedStringArray([str(DISK_VERSION), str(ProjectSettings.get_setting("application/config/version", ""))])
 	for l in layers:
-		parts.append(FileAccess.get_md5(_dir(l) + l + ".json"))
+		parts.append(FileAccess.get_md5(LAYER_DIR + l + ".json"))
 		if OS.has_feature("editor"):  # (running from source: a re-render can leave the json as it was)
 			parts.append(str(FileAccess.get_modified_time(LAYER_DIR + l + ".png")))
 	return "|".join(parts)
@@ -554,7 +454,7 @@ static func _frames_from(packed: Dictionary) -> SpriteFrames:
 	return frames
 
 
-## data/hero_anim.json: the fallback anims of a layer that lacks one, and the lead-in / lead-out clips.
+## data/hero_anim.json: which attack each weapon plays.
 static var _anim_config: Dictionary = {}
 
 
@@ -564,189 +464,62 @@ static func anim_config() -> Dictionary:
 	return _anim_config
 
 
-## The anim of a layer's sheet `m` (its json) that stands in for one it lacks: the first of the config's
-## "fallback" list (stance, else slash) that it has, or "".
-static func anim_fallback(m: Dictionary) -> String:
-	var anims: Dictionary = m.get("anims", {})
-	for n: String in anim_config().get("fallback", ["stance", "slash"]):
-		if anims.has(n):
-			return n
-	return ""
+## The hero's clips: [frames, loops] (lengths: DURATION). The last six are played with a fishing rod in hand.
+const HERO_CLIPS := {"stance": [8, true], "run": [16, true], "swing": [12, false], "block": [8, false], "die": [16, false],
+	"cast": [10, false], "shoot": [12, false], "fish": [12, false], "fish_wait": [4, true], "fish_nibble": [4, true],
+	"fish_fight": [4, true], "fish_hoist": [5, false], "fish_carry": [8, true]}
+static var _hero_clips: Dictionary = {}  # rod held -> SpriteFrames
 
 
-const _BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-static var _dither: Dictionary = {}  # share (in 1/16) -> a big tiled mask
-
-
-## A mask (alpha 255 on `share` of the pixels, in an ordered 4x4 dither) w x h.
-static func _dither_mask(w: int, h: int, share: float) -> Image:
-	var key := clampi(roundi(share * 16.0), 0, 16)
-	var big: Image = _dither.get(key)
-	if big == null or big.get_width() < w or big.get_height() < h:
-		var size := 16
-		while size < maxi(w, h):
-			size *= 2
-		var tile := Image.create(4, 4, false, Image.FORMAT_RGBA8)
-		for p in 16:
-			tile.set_pixel(p % 4, p / 4, Color(1, 1, 1, 1.0 if int(_BAYER[p]) < key else 0.0))
-		big = Image.create(size, size, false, Image.FORMAT_RGBA8)
-		for y in range(0, size, 4):
-			for x in range(0, size, 4):
-				big.blit_rect(tile, Rect2i(0, 0, 4, 4), Vector2i(x, y))
-		_dither[key] = big
-	return big.get_region(Rect2i(0, 0, w, h))
-
-
-## A frame between frame `a` and frame `b` ([anim, row, i, Image, ox, oy]) with `t` of b in it: a dither of the
-## two poses (not an alpha blend: the sheets' colour-zone markers live in the alpha channel and stay exact).
-static func blend_frames(a: Array, b: Array, t: float) -> Array:
-	var ia: Image = a[3]
-	var ib: Image = b[3]
-	if ia == null or ib == null:
-		return [0, 0, 0, ib if t >= 0.5 else ia, b[4] if t >= 0.5 else a[4], b[5] if t >= 0.5 else a[5]]
-	var r := Rect2i(int(a[4]), int(a[5]), ia.get_width(), ia.get_height()).merge(Rect2i(int(b[4]), int(b[5]), ib.get_width(), ib.get_height()))
-	var canvas := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
-	canvas.blit_rect(ia, Rect2i(Vector2i.ZERO, ia.get_size()), Vector2i(int(a[4]), int(a[5])) - r.position)
-	var other := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
-	other.blit_rect(ib, Rect2i(Vector2i.ZERO, ib.get_size()), Vector2i(int(b[4]), int(b[5])) - r.position)
-	canvas.blit_rect_mask(other, _dither_mask(r.size.x, r.size.y, t), Rect2i(Vector2i.ZERO, r.size), Vector2i.ZERO)
-	return [0, 0, 0, canvas, r.position.x, r.position.y]
-
-
-## Adds the lead-in / lead-out clips (data/hero_anim.json "leads") to the composed frames: `out_frames` entries
-## [anim, row, i, Image, ox, oy] of the plain clips are read, "lead_in_<kind>" / "lead_out_<kind>" are appended
-## (and their head places in `head_track`, the nearer of the two frames' places).
-static func add_leads(out_frames: Array, head_track: Dictionary, with_head: bool) -> void:
-	var by := {}  # "<anim>|<row>" -> entry indexes in frame order
-	for k in out_frames.size():
-		var f: Array = out_frames[k]
-		var key := "%s|%d" % [f[0], int(f[1])]
-		if not by.has(key):
-			by[key] = []
-		(by[key] as Array).append(k)
-	var leads: Dictionary = anim_config().get("leads", {})
-	for kind: String in leads:
-		for row in ROWS:
-			var idle: Array = by.get("stance|%d" % row, [])
-			var clip: Array = by.get("%s|%d" % [kind, row], [])
-			if idle.is_empty() or clip.is_empty():
+## The frames of the hero's own sprite: clear pictures that only keep the time of each clip. What is seen is Hero3DSprite;
+## fishing, effects and tests without a screen read the clip and frame off this sprite.
+static func hero_clips(rod: bool) -> SpriteFrames:
+	if not _hero_clips.has(rod):
+		var clear := PlaceholderTexture2D.new()
+		clear.size = Vector2.ONE
+		var frames := SpriteFrames.new()
+		frames.remove_animation("default")
+		frames.set_meta("voxel", true)
+		for clip: String in HERO_CLIPS:
+			if clip.begins_with("fish") and not rod:
 				continue
-			var s0: Array = out_frames[idle[0]]
-			var c0: Array = out_frames[clip[0]]
-			var c1: Array = out_frames[clip[clip.size() - 1]]
-			for way: String in ["in", "out"]:
-				var shares: Array = (leads[kind] as Dictionary).get(way, [])
-				for j in shares.size():
-					var t := float(shares[j])
-					var made := blend_frames(s0, c0, t) if way == "in" else blend_frames(c1, s0, t)
-					made[0] = "lead_%s_%s" % [way, kind]
-					made[1] = row
-					made[2] = j
-					out_frames.append(made)
-					if with_head:
-						var dir := DIR_NAMES[row]
-						var near_clip := (t >= 0.5) == (way == "in")  # (which frame the lead is nearer to)
-						var src_track: Array = head_track.get(("%s_%s" % [kind, dir]) if near_clip else ("stance_%s" % dir), [])
-						var at := 0 if (way == "in" or not near_clip) else maxi(0, clip.size() - 1)
-						var lead_key := "lead_%s_%s_%s" % [way, kind, dir]
-						if not head_track.has(lead_key):
-							head_track[lead_key] = []
-						(head_track[lead_key] as Array).append(src_track[mini(at, src_track.size() - 1)] if not src_track.is_empty() else [])
+			for dir in DIR_NAMES:
+				var anim := "%s_%s" % [clip, dir]
+				frames.add_animation(anim)
+				frames.set_animation_loop(anim, HERO_CLIPS[clip][1])
+				frames.set_animation_speed(anim, float(HERO_CLIPS[clip][0]) / float(DURATION[clip]) * Walker.PACE)
+				for i in int(HERO_CLIPS[clip][0]):
+					frames.add_frame(anim, clear)
+		_hero_clips[rod] = frames
+	return _hero_clips[rod]
 
 
-## The lead clip that plays when a hero's animation changes from `before` to `after` ("<kind>_<dir>" names): the
-## lead-in when leaving the stance for an action, the lead-out when going back to it; "" when `frames` has none.
-static func lead_between(frames: SpriteFrames, before: String, after: String) -> String:
-	if frames == null or before == "" or after == "" or before == after or before.begins_with("lead_") or after.begins_with("lead_"):
-		return ""
-	var b := before.rsplit("_", true, 1)
-	var a := after.rsplit("_", true, 1)
-	if b.size() < 2 or a.size() < 2:
-		return ""
-	var leads: Dictionary = anim_config().get("leads", {})
-	var name := ""
-	if b[0] == "stance" and leads.has(a[0]):
-		name = "lead_in_%s_%s" % [a[0], a[1]]
-	elif a[0] == "stance" and leads.has(b[0]):
-		name = "lead_out_%s_%s" % [b[0], b[1]]
-	return name if name != "" and frames.has_animation(name) else ""
-
-
-static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: bool, offhand: String = "") -> SpriteFrames:
+## Composes voxel layers into one trimmed atlas and cuts it into SpriteFrames (also used
+## for animals: their animations are stand / walk / graze).
+static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: bool) -> SpriteFrames:
 	var layers: Array[String] = []
 	for l in body_layers:
 		if has_layer(l):
 			layers.append(l)
 	var weapon_layer := weapon if weapon != "" and has_layer(weapon) else ""
-	if weapon_layer == "fishing_rod" and not body_layers.is_empty() and body_layers[0].begins_with("hero_f_") and has_layer("fishing_rod_f"):
-		weapon_layer = "fishing_rod_f"  # (the rod as held in her hand: tools/merge_anims.py)
 	if weapon_layer != "":
 		layers.append(weapon_layer)
-	var offhand_layer := offhand if offhand != "" and has_layer(offhand) else ""
-	if offhand_layer != "":
-		layers.append(offhand_layer)
-	# Head sprite (docs/plans/handoff_head.md): the head-less body and the head drawn apart, at 3x pixel density.
-	var head_layers := head3_split(layers)
 	var disk_path := ""
 	var stamp := ""
 	if disk_cache and not layers.is_empty():
-		var all_layers: Array[String] = layers.duplicate()
-		all_layers.append_array(head_layers)
-		for l: String in layers.duplicate():  # (the angler's sheets and the plain partners of class sheets are part of the look)
-			if weapon_layer.contains("fishing_rod") and has_layer(l + "_fish"):
-				all_layers.append(l + "_fish")
-			for c: String in HeroLook.CLASS_SHEETS:
-				if l.ends_with("_" + c) and has_layer(l.trim_suffix("_" + c)):
-					all_layers.append(l.trim_suffix("_" + c))
-		for l: String in layers:  # (and the off hand's pose sheets)
-			all_layers.append_array(HeroLook.pose_chain(l, weapon_layer, offhand_layer, has_layer))
-		disk_path = _disk_path(all_layers, walk_only)
-		stamp = _disk_stamp(all_layers)
+		disk_path = _disk_path(layers, walk_only)
+		stamp = _disk_stamp(layers)
 		var kept := _read_disk(disk_path, stamp)
 		if not kept.is_empty():
 			return _frames_from(kept)
 	var metas: Array = layers.map(func(l: String) -> Dictionary: return _meta(l))
 	var base: Dictionary = metas[0]
 	var sc := ArtScale.sheet_scale(base, "art_scale")
-	# All layers of one look share the base's art scale: one drawn at another (an old weapon or cape on the
-	# Meshy hero) would land at the wrong size and place, so it is left out.
+	# All layers of one look share the base's art scale: one drawn at another would land at the wrong size and place, so it is left out.
 	for k in range(metas.size() - 1, 0, -1):
 		if not is_equal_approx(ArtScale.sheet_scale(metas[k], "art_scale"), sc):
-			if layers[k] == weapon_layer:
-				weapon_layer = ""
-			if layers[k] == offhand_layer:
-				offhand_layer = ""
 			metas.remove_at(k)
 			layers.remove_at(k)
-	var cls := ""  # the weapon class whose own animations come first (Meshy sheets <anim>_<class>)
-	if layers[0].begins_with("meshy_"):
-		cls = HeroLook.effective_class(weapon_layer, offhand_layer)
-	# A class sheet (meshy_<s>_arms_bow) has the class's anims only: the plain sheet draws the others. While a rod is
-	# held, the `_fish` sheets draw the angler's anims (the pieces that have none are held in their stance).
-	var alts: Array = []
-	var posed := {}  # layer index -> drawn from the off hand's pose sheet first
-	var fish_metas: Array = []
-	var fishing := weapon_layer.contains("fishing_rod") and layers[0].begins_with("meshy_")
-	for k in layers.size():
-		var alt = null
-		if k > 0 and layers[k] != weapon_layer and layers[k] != offhand_layer:
-			for c: String in HeroLook.CLASS_SHEETS:
-				if layers[k].ends_with("_" + c) and has_layer(layers[k].trim_suffix("_" + c)):
-					alt = _meta(layers[k].trim_suffix("_" + c))
-		alts.append([alt] if alt != null else [])
-		fish_metas.append(_meta(layers[k] + "_fish") if fishing and has_layer(layers[k] + "_fish") else metas[k])
-		# The off hand's pose (HeroLook.pose_chain): the first sheet of the chain draws, the rest fill in.
-		var chain: Array[String] = []
-		if layers[0].begins_with("meshy_"):
-			chain = HeroLook.pose_chain(layers[k], weapon_layer, offhand_layer, has_layer)
-		if not chain.is_empty():
-			posed[k] = true
-			metas[k] = _meta(chain[0])
-			alts[k] = chain.slice(1).map(func(l: String) -> Dictionary: return _meta(l))
-			if not (fishing and has_layer(layers[k] + "_fish")):
-				fish_metas[k] = metas[k]
-	# Meshy looks mark every voxel of a piece with its zone (a mask page each): composed by _compose_sealed.
-	var sealed := layers[0].begins_with("meshy_") and not (base.get("mask_images", []) as Array).is_empty()
 	var virtual := VIRTUAL * sc
 	var virtual_anchor := VIRTUAL_ANCHOR * sc
 	var game_anims: Array = ["stance", "run"] if walk_only else ANIMS.keys()
@@ -759,54 +532,26 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 	var animal_rows := base_anims.has("stand")  # animal sheets were rendered one row (45 degrees) ahead of the hero's
 	if animal_rows:
 		game_anims = ["stand", "walk", "graze", "gallop"]
-	elif not walk_only and layers[0].begins_with("meshy_") and base_anims.has("walk"):
-		game_anims.append("walk")  # (the Meshy hero walks in town: Hero._town_walk)
 	# Compose every frame: union of the layers' rects, then each layer blended in order.
 	var out_frames: Array = []  # [game_anim, row, i, Image, ox, oy]
-	var head_track := {}  # "<anim>_<dir>" -> per frame [dx, dy, head row, pitch index, behind]
-	if not walk_only and not animal_rows:
-		for fa in FISH_ANIMS:
-			game_anims.append(fa)
 	for ga: String in game_anims:
-		var is_fish := FISH_ANIMS.has(ga)
-		var anim_base: Dictionary = fish_metas[0] if is_fish else base
-		var src := _source(anim_base, ga, weapon_layer, cls, offhand_layer)
+		var src := _source(base, ga, weapon_layer)
 		if src == "":
 			continue
-		if is_fish and not _fish_pose_ok(ga, fish_metas, layers, weapon_layer, offhand_layer):
-			continue
 		for row in ROWS:
-			var base_rows: Array = (anim_base["anims"][src] as Array)[row]
-			if not head_layers.is_empty():
-				var ht: Array = ((anim_base.get("head", {}) as Dictionary).get(src, []) as Array)
-				head_track["%s_%s" % [ga, DIR_NAMES[row]]] = ht[row] if row < ht.size() else []
-			var order: Array[int] = HeroLook.arm_order(layers, row)  # (the near arm over the far one)
+			var base_rows: Array = (base_anims[src] as Array)[row]
 			for i in base_rows.size():
 				var parts: Array = []
 				var r := Rect2i()
-				for k: int in order:
-					var m: Dictionary = fish_metas[k] if is_fish else metas[k]
-					var s := src if k == 0 else _source(m, ga, weapon_layer, cls, offhand_layer)
-					if k > 0:
-						for other: Dictionary in alts[k]:
-							# (a pose sheet's slash is no stand-in for the body's two-handed swing)
-							if s != "" and (m["anims"] as Dictionary).has(s) and (ga != "swing" or s == src or not posed.has(k)):
-								break
-							m = other  # (the pose or class sheet lacks this anim: the next sheet of the layer draws it)
-							s = _source(m, ga, weapon_layer, cls, offhand_layer)
-					if is_fish and _pose_optional(k, layers[k], weapon_layer) and not (m["anims"] as Dictionary).has(s):
-						m = metas[k]
-						s = "stance"  # (a worn piece with no angler pose drawn yet: held in its stance, not left out)
-					var fell := false
-					if (s == "" or not (m["anims"] as Dictionary).has(s)) and k > 0 and not is_fish and layers[k] != weapon_layer and layers[k] != offhand_layer and layers[0].begins_with("meshy_"):
-						s = anim_fallback(m)  # (a worn piece whose sheet lacks this anim draws its stance or slash instead of vanishing)
-						fell = s != ""
-					if s == "" or not (m["anims"] as Dictionary).has(s):
+				for k in metas.size():
+					var m: Dictionary = metas[k]
+					var s := src if k == 0 else _source(m, ga, weapon_layer)
+					if s == "":
 						continue
 					var rows: Array = (m["anims"][s] as Array)[row]
 					if rows.is_empty():
 						continue
-					var e: Array = rows[(i % rows.size()) if fell else mini(i, rows.size() - 1)]
+					var e: Array = rows[mini(i, rows.size() - 1)]
 					if int(e[3]) == 0:
 						continue
 					var er := Rect2i(int(e[5]), int(e[6]), int(e[3]), int(e[4]))
@@ -814,9 +559,6 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 					parts.append([m, e, er])
 				if parts.is_empty():
 					out_frames.append([ga, row, i, null, 0, 0])
-					continue
-				if sealed:
-					out_frames.append([ga, row, i, _compose_sealed(parts, r), r.position.x, r.position.y])
 					continue
 				var img := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
 				# The base's own markers (skin) are put back at the end, where nothing covers it: blending
@@ -847,31 +589,6 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 				if bare != null:
 					img.blit_rect_mask(bare, bare, Rect2i(Vector2i.ZERO, r.size), Vector2i.ZERO)
 				out_frames.append([ga, row, i, img, r.position.x, r.position.y])
-	if not walk_only and not animal_rows and not is_dancer and layers[0].begins_with("meshy_"):
-		add_leads(out_frames, head_track, not head_layers.is_empty())
-	var head_sc := 0.0
-	if not head_layers.is_empty():  # the head frames: every pitch in every direction, bald head, hair, head piece
-		var hmetas: Array = head_layers.map(func(l: String) -> Dictionary: return _meta(l))
-		head_sc = ArtScale.sheet_scale(hmetas[0], "art_scale")
-		var n_pitch := (hmetas[0]["anims"] as Dictionary).size()
-		for row in ROWS:
-			for k in n_pitch:
-				var parts: Array = []
-				var r := Rect2i()
-				for m: Dictionary in hmetas:
-					var rows: Array = ((m["anims"] as Dictionary).get("p%d" % k, []) as Array)
-					if row >= rows.size() or (rows[row] as Array).is_empty():
-						continue
-					var e: Array = rows[row][0]
-					if int(e[3]) == 0:
-						continue
-					var er := Rect2i(int(e[5]), int(e[6]), int(e[3]), int(e[4]))
-					r = er if r.size == Vector2i.ZERO else r.merge(er)
-					parts.append([m, e, er])
-				if parts.is_empty():
-					out_frames.append([HEAD_ANIM, row, k, null, 0, 0])
-				else:
-					out_frames.append([HEAD_ANIM, row, k, _compose_sealed(parts, r), r.position.x, r.position.y])
 	# Shelf-pack into pages.
 	var pages: Array[Image] = []
 	var place: Array = []
@@ -910,10 +627,6 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 	var meta := {"voxel": true}
 	if sc != 1.0:
 		meta["char_scale"] = sc
-	if weapon_layer.begins_with("fishing_rod"):
-		meta["rod"] = weapon_layer
-	if head_sc > 0.0:
-		meta["head3"] = {"scale": head_sc, "track": head_track}  # (which rod layer is drawn: FishingShow reads the line's start off it)
 	var anims := {}  # name -> [name, loops, fps, frames]
 	for k in out_frames.size():
 		var f: Array = out_frames[k]
@@ -922,22 +635,15 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 			anims[anim_name] = [anim_name, LOOPS.has(f[0]), 0.0, []]
 		var img: Image = f[3]
 		var list: Array = anims[anim_name][3]
-		var vf := virtual
-		var va := virtual_anchor
-		if f[0] == HEAD_ANIM:  # (the head's own frame: its joint at the anchor, at the head's art scale)
-			vf = VIRTUAL * head_sc
-			va = VIRTUAL_ANCHOR * head_sc
 		if img == null:
-			list.append([0, Rect2(0, 0, 1, 1), Rect2(0, 0, vf.x - 1, vf.y - 1)])
+			list.append([0, Rect2(0, 0, 1, 1), Rect2(0, 0, virtual.x - 1, virtual.y - 1)])
 		else:
 			list.append([place[k][0], Rect2(place[k][1], place[k][2], img.get_width(), img.get_height()),
-				Rect2(Vector2(f[4], f[5]) + va, vf - Vector2(img.get_size()))])
+				Rect2(Vector2(f[4], f[5]) + virtual_anchor, virtual - Vector2(img.get_size()))])
 	var fps_override: Dictionary = base.get("fps", {})
 	for anim_name: String in anims:
 		var ga := anim_name.rsplit("_", true, 1)[0]
-		if ga.begins_with("lead_"):
-			anims[anim_name][2] = Walker.PACE / maxf(0.01, float(anim_config().get("seconds_per_frame", 0.05)))
-		elif fps_override.has(ga):
+		if fps_override.has(ga):
 			anims[anim_name][2] = float(fps_override[ga])
 		elif is_dancer and DANCER_ANIMS.has(ga):
 			anims[anim_name][2] = float((DANCER_ANIMS[ga] as Array)[2])
@@ -948,88 +654,6 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 	if disk_path != "" and not metas.any(func(m: Dictionary) -> bool: return m.has("broken")):
 		_write_disk(disk_path, packed)
 	return built
-
-
-## Head sprite (phase 1, docs/plans/handoff_head.md). A Meshy look whose body has a head-less sheet
-## (`meshy_<s>_body_h3`, sprite_render.py --head_track) and whose bald head exists (`meshy_<s>_head3_bald`,
-## head_render.py) is drawn as the head-less body plus ONE head sprite (HeadSprite, a child of the body's sprite): the
-## bald head, the hair and the head piece composed at 3x pixel density, in 8 directions x the pitches of
-## head_rules.json, put on the Head joint of each body frame (the body JSON's `head`). `layers` is changed in place:
-## the body swapped for its head-less sheet, the hair and head piece taken out; returns the head layers (bald, hair,
-## head piece; a hair or head piece without a head3 sheet is left out), or [] (the old one-sheet look).
-const HEAD_ANIM := "head3"
-static var head3 := true
-
-
-static func head3_of(layer: String, pre: String) -> String:
-	if layer.begins_with(pre + "hair_"):
-		return pre + "head3_" + layer.trim_prefix(pre)
-	if layer.begins_with(pre) and layer.ends_with("_head") and not layer.begins_with(pre + "head3_"):
-		return pre + "head3_" + layer.trim_prefix(pre).trim_suffix("_head")
-	return ""
-
-
-static func head3_split(layers: Array[String]) -> Array[String]:
-	var out: Array[String] = []
-	if not head3 or layers.is_empty() or not layers[0].begins_with("meshy_") or not layers[0].ends_with("_body"):
-		return out
-	var pre := layers[0].trim_suffix("body")
-	if not has_layer(layers[0] + "_h3") or not has_layer(pre + "head3_bald"):
-		return out
-	out.append(pre + "head3_bald")
-	var gear: Array[String] = []
-	for k in range(layers.size() - 1, 0, -1):
-		var h := head3_of(layers[k], pre)
-		if h == "":
-			continue
-		if has_layer(h):
-			if layers[k].begins_with(pre + "hair_"):
-				out.append(h)
-			else:
-				gear.append(h)
-		layers.remove_at(k)
-	out.append_array(gear)
-	layers[0] = layers[0] + "_h3"
-	return out
-
-
-## One frame of a look whose layers carry exact zone markers (alpha 254, 253, 252, 248, 247 on every marked
-## voxel, the mask page saying which; ore_tint.gdshader). Blending a soft edge over a marked pixel would leave an
-## alpha of 247..254, read as a zone (stray tinted pixels on outlines). So the colours are blended with every marked
-## pixel made opaque (255: no zone), then each layer, bottom up, puts back the clean colour where it covers the ones
-## below and stamps its own markers exactly. `parts` as in _build_voxel: [meta, entry, rect in anchor space].
-static func _compose_sealed(parts: Array, r: Rect2i) -> Image:
-	var full := Rect2i(Vector2i.ZERO, r.size)
-	var clean := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
-	var pieces: Array = []  # [layer pixels in frame space, its marker mask or null]
-	for p: Array in parts:
-		var m: Dictionary = p[0]
-		var e: Array = p[1]
-		var page := int(e[0])
-		var rect := Rect2i(int(e[1]), int(e[2]), int(e[3]), int(e[4]))
-		var at := (p[2] as Rect2i).position - r.position
-		var piece := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
-		piece.blit_rect((m["images"] as Array)[page], rect, at)
-		var masks: Array = m.get("mask_images", [])
-		var mask: Image = null
-		var flat := piece
-		if page < masks.size():
-			mask = Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
-			mask.blit_rect(masks[page], rect, at)
-			var opaque := piece.duplicate() as Image
-			opaque.convert(Image.FORMAT_RGB8)
-			opaque.convert(Image.FORMAT_RGBA8)
-			flat = piece.duplicate() as Image
-			flat.blit_rect_mask(opaque, mask, full, Vector2i.ZERO)
-		clean.blend_rect(flat, full, Vector2i.ZERO)
-		pieces.append([piece, mask])
-	var out := clean.duplicate() as Image
-	for k in pieces.size():
-		if k > 0:
-			out.blit_rect_mask(clean, pieces[k][0], full, Vector2i.ZERO)
-		if pieces[k][1] != null:
-			out.blit_rect_mask(pieces[k][0], pieces[k][1], full, Vector2i.ZERO)
-	return out
 
 
 static func _load_optional(layer: String) -> Image:

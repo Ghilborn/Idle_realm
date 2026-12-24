@@ -83,6 +83,7 @@ Below, `<FOLDER>` is that last folder, in full: `A:/IdleRealm/3d assets/56 outfi
 3d assets/56 outfits/
   working/<SEX>/<OUTFIT>/      the outfit being made: ALL work goes here, nothing beside it and nothing in art_src
     reference.<ext>            the picture the owner gave, unchanged (more than one: reference_1, reference_2)
+    REVIEW.md                  the review document the owner reads at each approval (A4, steps 7 and 9)
     source/                    palette.json, tex/, fast.blend, outfit_<OUTFIT>_rigged.blend, older versions
     model/                     <S>_<OUTFIT>.glb and <S>_<OUTFIT>_on_body.glb
     preview/                   every picture and GIF; the pictures from the game in preview/in_game/
@@ -125,7 +126,7 @@ The arms run close to the ribs. **His hips are 10 cm and his knees 7 cm lower th
 
 0. **Make the folder** `<FOLDER>` with `source/`, `model/` and `preview/`, and save the owner's picture in it unchanged as `reference.<ext>`. If you only have it in the chat, save it from there now.
 1. **Read the picture.** List per slot: pieces, layers from the skin outward, where each edge lies on the body (in body landmarks), material, colour, trims, fastenings. The picture gives the LOOK; sizes come from the
-   body tables, never from measuring the picture. The picture usually has the arms down, the body has them out: decide how sleeves and shoulder pieces sit in the T-pose. Keep the list: Part B compares it with the game.
+   body tables, except the outline, which is measured (step 5a). The picture usually has the arms down, the body has them out: decide how sleeves and shoulder pieces sit in the T-pose. Keep the list: Part B compares it with the game.
 2. **Textures.** Write `palette.json` (sRGB 0..1; names in `texkit.py`'s docstring), then
    `blender -b --factory-startup --python-exit-code 1 --python tools/blender/outfit56/texkit.py -- "<FOLDER>/source/tex" "--palette=<FOLDER>/source/palette.json" trim_sheet leather linen velvet`
    - Seamless tiles: `leather`, `leather2` (darker), `linen`, `metal`, `gauze`, `velvet` and `cloth_main` (MAIN colour), `brocade` and `pattern` (SECOND colour), `stripe` (sash). `trim_sheet` has the cords, braids,
@@ -143,17 +144,35 @@ The arms run close to the ribs. **His hips are 10 cm and his knees 7 cm lower th
    `blender -b "<FOLDER>/source/fast.blend" --python tools/blender/outfit56/shots.py -- "<FOLDER>/preview/<name>.png" --cols=4 --px=640x900 --engine=eevee "--look=AgX - Medium High Contrast" rest:0:0 rest:0:90 rest:0:180 Run_03:5:60`
    - View = `clip:frame:angle[:height:width[:tilt[:dx[:dy]]]]` (height = z of the middle of the picture, width = metres shown). `--only=chest` shows one slot, `--nobody` hides the body. Without `--engine` it is quick and plain.
    - Close-ups: the head (also from the side), the shoulders with the arm down (run frames 4, 8, 16), the waist, the feet.
+5a. **Rule: measure the outline, before any detail (owner, 2026-12-23: every outfit).** Get the front and back profile right first, then the side, then scales, straps and wear. It made tier 4 much better than tier 3.
+   - **Before writing the script,** find the scale of the owner's full-figure picture: the middle column of the front and the back figure, the floor row, and the pixels per metre (the male body is 1.90 m to the top of the bare
+     head). Read the half width at about 40 heights and the place (x, z) of every edge, tip and strap, and build to those numbers. Check the scale on two landmarks, such as the crotch and the shoulders: a drawn figure
+     can have other proportions than the body. If they disagree, keep each piece at the right place on the body, and tell the owner.
+   - **After the first shape build and after every change of shape,** make `draft_all.png` with `shots.py ... --cols=2 --px=1512x1512 rest:0:0:0.98:2.0 rest:0:180:0.98:2.0`, then
+     `python tools/blender/outfit56/outline.py "<FOLDER>" <reference> preview/draft_all.png --front=<column> --back=<column> --floor=<row> --ppm=<pixels per metre>`. Look at `preview/outline.png` (red: only the owner's, blue: only
+     yours) and correct every height marked `*` (over 1.5 cm off on a side), or say in the review why it stays. The table has no shoulders, arms or gap between the legs: judge those in the picture.
+   - **Side:** measure it the same way if there is a full-figure side view. If there are only small piece pictures, take the proportions from those (length to height, where it curves in and out) and say so in the review.
+   - The body still sets the least size: nothing goes inside the skin or its clearance to match a picture, and plate helmets stay close to the head.
 6. **Clipping:** `blender -b "<FOLDER>/source/fast.blend" --python tools/blender/outfit56/check.py -- Run_03:1 Running:1 Walking:2`. PASS needs both: under 0.25 % of the covered skin, and no bare spot over 1.5 cm² on one body part. It
    checks skin against clothing only; judge cloth against cloth by eye in the run.
-7. **Approval 1, the draft: show the owner** the pictures and list what is still wrong. This is the first version. Apply their fixes and show it again. Stop here until they approve it.
+7. **Approval 1, the draft: show the owner** the review document (below), sent as a PDF, which holds the pictures and lists what is still wrong. This is the first version. Apply their fixes and show it again. Stop here until they approve it.
 8. **Full build, only after approval 1:** the same script without `--fast`, in the background (8 to 12 minutes). Check again (6) on
    `<FOLDER>/source/outfit_<OUTFIT>_rigged.blend`. Do not export yet.
-9. **Approval 2, the finished outfit: show the owner** the full build on the body, with the commands of step 5 on the same `.blend`: front, both sides, back, each piece alone and close up, and frames of the run. List the
+9. **Approval 2, the finished outfit: show the owner** the same `REVIEW.md`, rewritten for the full build on the body, with the commands of step 5 on the same `.blend`: front, both sides, back, each piece alone and close up, and frames of the run. List the
    clipping result, every fault you can see and anything that looks different from the approved draft. Apply their fixes, rebuild and show it again. **Stop here until they approve it: no export, no install.**
 10. **Export, only after approval 2:**
    `blender -b "<FOLDER>/source/outfit_<OUTFIT>_rigged.blend" --python-exit-code 1 --python tools/blender/outfit56/export_glb.py -- <OUTFIT>`
    It writes, into `<FOLDER>/model/`, `<S>_<OUTFIT>.glb` (the pieces) and `<S>_<OUTFIT>_on_body.glb` (on the body, with run and walk clips), imports the result again and must say `EXPORT PASS`.
-11. **Report:** the slots made, the clipping result with the clips tested, the files, and every fault you can see. Commit nothing unless asked.
+11. **Report:** the slots made, the clipping result with the clips tested, the files, and every fault you can see. Bring `REVIEW.md` up to date (stage, files). Commit nothing unless asked.
+
+**The review document (owner, 2026-12-23: for every outfit).** Never show an approved outfit in a review again: a review holds only what still waits for a Yes. One `REVIEW.md` in the outfit's folder, rewritten at each stage so it always shows the current state; send it to the owner. In this order: the stage and
+date; the decision wanted; a few lines at a glance; the owner's picture beside the whole outfit; every slot with its picture, what matches and what still differs; the clipping check as a table; the files. Plain words,
+relative picture links, and only pictures of the current build. Look at every picture before you write about it. Example: `working/male/plate_tier_3/REVIEW.md` (later under `installed/`).
+
+**Always send it as a PDF (owner, 2026-12-23: every draft, every outfit).** The photos must show without a tap. The Claude phone app's `.md` viewer puts a "Load image" button on every picture, even one stored inside the file, and
+nothing in the file can switch that off. So never send the `.md` or an `.html` page. Make the PDF with `python tools/blender/outfit56/review_md.py "<FOLDER>"`, then `python tools/blender/outfit56/review_pdf.py "<FOLDER>"`, and send
+`REVIEW_<OUTFIT>.pdf`. It must report every picture. Use upright pictures: at most two views side by side, each piece with the owner's view on the left and yours on the right, front, side and back below each other. Fix every WARNING about a comparison picture.
+The same goes for any other document with photos you send the owner.
 
 ## A5. How to make each kind of piece
 
@@ -190,7 +209,7 @@ Work from the skin outward: skin, lining 4-5 mm, cloth 6-8 mm, leather or plate 
 | feather, plume | `feather(pc, p, along, out, W, length, width, bend, toward, quill, fluff, curl, mat, shaft)` | rigid; its colour is the palette colour of `mat` (`fur`, `linen`, `wool`) |
 | spikes, claws, horns, teeth | `spike(pc, p, out, W, length, r, bend, toward, mat, collar)`, `spike_row(pc, pts, outs, W, step, length, r, bend, toward)` | |
 | open helmet | `helmet(pc, zlow, lift, thick, crest, nasal, stud, mat, top, peak, tail, pinch)` | `zlow(theta)` = its edge round the face; `helm_grid` for plates and scales on it; `comb` = crest |
-| closed helmet | `visor_helmet(pc, slit, gap, chin, half, lift, prow, crest, holes, hole_side, stud, liner, visor_shape, neck, ...)` | the dark `liner` hides the face behind the slit |
+| closed helmet (keep it small, see A6) | `visor_helmet(pc, slit, gap, chin, half, lift, prow, crest, holes, hole_side, stud, liner, visor_shape, neck, ...)` | the dark `liner` hides the face behind the slit |
 | hat | `hat(pc, z, crown, brim, taper, flat, droop, curl, tilt, roll, frayed, mat, band_row, band_w, ringed, edge)` | `brim` may be a function of theta; `ringed=False` for leather |
 | long cape | `cape(name, hem, th0, th1, neck, lift, follow, shin, apart, spread, widen, hem_widen, folds, fold, flare, over)` | a `Cloth`: append it to `CLOTHS`. `lift` must clear what is under it on the shoulders (0.036 over plate). Leave `follow`, `shin`, `apart`, `web` alone: each half goes with its own leg, so the feet stay covered |
 | short cape, mantle | `short_cape(name, length, th0, th1, neck, lift, folds, fold, flare, beside, over)` | the same; `lift` 0.022 over sleeves; `th0=16, th1=344` leaves the front open. An arm swung far back comes out through the back half; if that shows too much, use `cape` with hem 1.20, which passes behind the arms |
@@ -215,6 +234,9 @@ function (for `plate`).
 
 ## A6. Mistakes already made: do not repeat them
 
+- **Plate helmets too big (owner, 2026-12-23: a consistent fault, applies to every plate outfit).** The builders' default lifts (0.014 to 0.019) make a bucket. Start a closed helmet from the male plate tier 1:
+  `visor_helmet(lift=0.008, thick=0.003, top=0.009, peak=0.006, crest=0.010, prow=0.034, tail=0.010, chin=1.618, neck=1.645)` = steel 0.25 wide (pivots included), 0.32 deep, 0.31 high on a head 0.21 wide over the ears. Not
+  larger than that. The ears set the narrowest width. Compare helmet height to total height with the picture (tier 1: 15 %). Under a small visor put mail over the jaw, or skin shows there in the run.
 - **Too loose and wide.** The first skirt stood off the hips. Hug the body: 7-8 mm at the hips, layers under 1 cm apart there, then widen gently.
 - **The front of the skirt stuck out.** A cone round the body axis stands off the legs between the thighs. Cloth falls straight down from the furthest point above it.
 - **Stiff or dented cloth** comes from the solver pushing the shape. Fix weights first, shapes last; look at the rest pose again after solving.
@@ -275,6 +297,8 @@ Choose the headpiece option:
 | closed helmet, hood or wrap with no hair showing | `--skip-hair`, and add `"<OUTFIT>"` to `hero.hair_hidden_by.<S>` in `data/looks.json` |
 
 Open shoes need no option any more: only skin well inside the shoe is hidden.
+
+Armour of overlapping scales: add `--detail=2` (twice the triangles), or the scales get gaps. Compare the installed `.glb` with the source `.glb` before looking for the fault in the model.
 
 **What it does** (`install_outfit_glb.py`, quality steps in `install_quality.py`):
 1. **Body masks** (`assets/hero3d/masks/<S>_<OUTFIT>_<slot>.png`, 128×128). They hide skin **only** where cloth lies on it (closer than 2.2 cm) and stop 2.2 cm **inside** every garment edge, because one mask pixel covers 1.4 cm of skin and cloth moves. Coins, cords and fringes never count as cover; loose sleeves and skirts hide nothing. A pixel that also paints bare skin is never hidden, down to skin smaller than a pixel (fingers). These masks are the only thing that hides skin: `hero_3d_sprite.gd` has no rules by outfit name.

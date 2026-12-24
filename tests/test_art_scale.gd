@@ -77,7 +77,7 @@ static func check() -> Array[String]:
 		fails.append("compose at frame size 192 made a %s sheet" % img.get_size())
 	if not is_equal_approx(HeroSprites.layer_scale("no_such_layer"), 1.0):
 		fails.append("layer_scale default is 1")
-	if not is_equal_approx(HeroSprites.layer_scale("clothes"), 1.0):
+	if not is_equal_approx(HeroSprites.layer_scale("skeleton"), 1.0):
 		fails.append("shipped character sheets are scale 1 for now")
 
 	# Terrain follows its sheet's scale (assets/rendered/terrain.json); the layer draws it at 1/scale.

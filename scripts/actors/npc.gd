@@ -52,75 +52,13 @@ var _in_hidden := false
 # --- Miners in caves and mines: hero-built figures (they can swing a pick and hold a torch), at work -------
 
 var is_miner := false
-var _miner_task := -1
-var _miner_frames: Array = []
-var _miner_look: Array = []  # [layers, weapon, offhand]
 
 
-## A miner's clothes: a random mix of the hero's clothing sheets (they already hold the pick swing, so miners
-## add no art), with hair, skin and leather colours like the townsfolk's. {layers, tints, ...}.
-static func miner_clothes(female: bool, rng_seed: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = rng_seed
-	var look := PeopleLook.townsperson("general", female, "pickaxe", rng_seed)
-	var tints: Dictionary = look["tints"]
-	var pre := HeroLook.prefix(female)
-	var layers: Array[String] = [pre + "base"]
-	for slot: Array in MINER_PIECES:
-		var piece := String(slot[rng.randi_range(0, slot.size() - 1)])
-		if piece != "" and HeroSprites.has_layer(pre + piece):
-			layers.append(pre + piece)
-	var styles := PeopleLook.styles(female)
-	layers.append(PeopleLook.hair_layer(female, String((styles[rng.randi_range(0, styles.size() - 1)] as Dictionary)["id"])))
-	var colours := {"feet": tints["legs"], "armor": tints["legs"], "hair": tints["hair"], "skin": tints["skin"]}
-	return {"layers": layers, "weapon": "pickaxe", "female": female, "tints": colours}
-
-
-## What a miner may have on, in draw order: boots, legs, shirt, a jerkin over it ("" = none).
-const MINER_PIECES: Array = [["boots_traveller", "boots_leather", "boots_noble"], ["legs_traveller", "legs_noble", "legs_leather"],
-	["shirt_traveller", "shirt_noble"], ["", "", "armor_leather"]]
-
-
-static func miner_look(female: bool, clothes: Dictionary = {}) -> Array:
-	var offhand := "torch" if HeroSprites.has_layer("torch") else ""
-	var worn: Dictionary = clothes if not clothes.is_empty() else miner_clothes(female, 0)
-	return [worn["layers"], "pickaxe", offhand]
-
-
-## Swaps in the miner's full sheets (made on a worker thread the first time) and gives them their torch light.
-func _become_miner(female: bool, rng_seed: int) -> void:
+## Gives a miner their torch light.
+func _become_miner() -> void:
 	is_miner = true
-	var clothes := miner_clothes(female, rng_seed)
-	_miner_look = miner_look(female, clothes)
-	HeroSprites.set_tints(_sprite, PeopleLook.tints(clothes))
-	var layers: Array[String] = []
-	layers.assign(_miner_look[0])
 	var light := Lighting.add(self, 150.0, Color(1.0, 0.67, 0.36), Vector2(-10, -46), 0.14, 0.0)
 	light.base_energy = 1.0
-	if HeroSprites.is_cached(layers, "pickaxe", HeroSprites.COLUMNS, String(_miner_look[2])) or DisplayServer.get_name() == "headless":
-		_wear_miner(HeroSprites.build_cached(layers, "pickaxe", HeroSprites.COLUMNS, String(_miner_look[2])))
-		return
-	var offhand := String(_miner_look[2])
-	var made := _miner_frames
-	_miner_task = ThreadJobs.start(func() -> void: made.append(HeroSprites.build(layers, "pickaxe", HeroSprites.COLUMNS, offhand)), "miner look")
-
-
-func _wear_miner(frames: SpriteFrames) -> void:
-	_sprite.sprite_frames = frames
-	_sprite.visible = true
-	HeroSprites.fit(_sprite)
-	_animate()
-
-
-func _check_miner_frames() -> void:
-	if _miner_task < 0 or not ThreadJobs.is_done(_miner_task):
-		return
-	ThreadJobs.wait(_miner_task)
-	_miner_task = -1
-	var layers: Array[String] = []
-	layers.assign(_miner_look[0])
-	HeroSprites.put_cached(layers, "pickaxe", _miner_frames[0], HeroSprites.COLUMNS, String(_miner_look[2]))
-	_wear_miner(_miner_frames[0])
 
 
 ## The rock next to the miner (straight neighbours first), or NO_CELL.
@@ -159,20 +97,13 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 	move_speed_tiles = 1.7
 	rest_time_min = sched.rest_time_min
 	rest_time_max = sched.rest_time_max
-	var body: Array[String] = []
-	for layer in spec.get("body", ["clothes", "male_head1"]):
-		body.append(String(layer))
 	var look: Dictionary = spec.get("look", {})
-	if not look.is_empty() and PeopleLook.has_art(look):
-		body.assign([String(look["outfit"])])
-	else:
-		look = {}
-	var weapon := String(spec.get("weapon", "")) if look.is_empty() else String(look["weapon"])
-	var frames := HeroSprites.build_cached(body, weapon, HeroSprites.WALK_ONLY_COLUMNS)
+	if look.is_empty() or not PeopleLook.has_art(look):
+		look = PeopleLook.townsperson(role, false, rng_seed)
+	var miner := role == "miner" and Dungeons.is_dungeon(sched.cell)
+	var frames := HeroSprites.build_cached([String(look["outfit"])] as Array[String], "", HeroSprites.COLUMNS if miner else HeroSprites.WALK_ONLY_COLUMNS)
 	setup_walker(world, sched.cell, frames, rng_seed)
-	var miner := role == "miner" and Dungeons.is_dungeon(sched.cell) and HeroSprites.has_layer("hero_m_base")
-	if not look.is_empty() and not miner:
-		PeopleLook.dress(_sprite, look)
+	HeroSprites.set_tints(_sprite, PeopleLook.tints(look))
 	_rng = sched.rng  # one random stream for the node and its schedule
 	name = "Npc_%s" % npc_name.validate_node_name()
 	if sched.mode == TownsfolkSchedule.Mode.TRIP:
@@ -181,8 +112,7 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 	else:
 		_take_rest()
 	if miner:
-		_sprite.visible = false  # (until the miner's own sheets are ready)
-		_become_miner(posmod(rng_seed, 2) == 1 if not look.has("outfit") else bool(look["female"]), rng_seed)
+		_become_miner()
 		_mine_a_while()
 
 
@@ -200,7 +130,6 @@ func is_ghost() -> bool:
 
 
 func step(delta: float) -> void:
-	_check_miner_frames()
 	if _ghost:
 		_step_ghost(delta)
 	elif _ticket != null:

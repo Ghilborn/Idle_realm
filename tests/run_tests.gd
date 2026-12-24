@@ -355,8 +355,7 @@ func _initialize() -> void:
 	_run("cut frames: layers stay in step, 5 frames minimum, key frames kept, pages within 4096", preload("res://tests/test_cut_frames.gd").new(self).cut_keeps_layers_in_step)
 	_run("hero look: hue palettes of the outfit pieces", preload("res://tests/test_hero_look.gd").new(self).hues)
 	_run("hero look: chest and legs slots, outfit pieces as armour, kits, auto-equip", preload("res://tests/test_hero_look.gd").new(self).slots_and_equip)
-	_run("meshy look: a missing anim falls back to the stance; blend frames keep their markers", preload("res://tests/test_meshy_look.gd").new(self).anim_fallback_and_blend)
-	_run("people look: hair and headgear follow the body", preload("res://tests/test_people_look.gd").new(self).dressing)
+	_run("people look: every role has a sheet of the new outfits; hair and skin vary", preload("res://tests/test_people_look.gd").new(self).townsfolk)
 	_run("people look: the hero's hair style, hair colour and skin", preload("res://tests/test_people_look.gd").new(self).hero_features)
 	_run("3-biome overhaul: biomes, mountains across biomes, POIs, peaceful mines/caves with miners", _test_three_biome_overhaul)
 	_run("3-biome overhaul: purged monsters absent and dragon loads cleanly", _test_purged_monsters_and_dragon)
@@ -390,7 +389,6 @@ func _initialize() -> void:
 	# _run("desert overhaul: dunes (smooth & stepped), oases, choppable palms, ruins, unique GroundBlend IDs", preload("res://tests/test_desert_overhaul.gd").new(self).all)
 	_run("corrupted oasis: surface sinkhole, 3-level dungeon, corrupted ophidians, and crimson wendigo dancer boss", preload("res://tests/test_corrupted_oasis.gd").new(self).all)
 	_run("loading screen: the exact file or step being loaded is shown, and how long it stays", preload("res://tests/test_load_detail.gd").new(self).all)
-	_run("sprite bake: on-device sprite baker data, camera, packing, flag off", preload("res://tests/test_sprite_baker.gd").new(self).all)
 	_run("continent: finite ocean-framed world, coastal home, starter mine, 3 cities, waystations, v9 save", _test_continent)
 
 	print("")
@@ -469,7 +467,6 @@ func _run(test_name: String, fn: Callable) -> void:
 	WorldGenerator.continent_version = WorldGenerator.CONTINENT_VERSION_CURRENT
 	WorldGenerator.world_size = WorldGenerator.WORLD_SIZE_DEFAULT
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before)
-	HeroLook.use_meshy = true  # (a test of the old hero_* stack turns it off for itself only)
 	var before := _failures
 	WorldCache.made = {}
 	_sim_usec = 0
@@ -1088,29 +1085,18 @@ func _test_art_builds() -> void:
 	for at in TerrainArt.GRASS + TerrainArt.WATER:
 		_check(img.get_pixel(at.x * TerrainArt.cell_px() + TerrainArt.cell_px() / 2, at.y * TerrainArt.cell_px() + TerrainArt.cell_px() * 3 / 4).a > 0.9, "ground tile %s has no diamond centre" % at)
 
-	# The hero's layers: the Meshy body and arms of both sexes; the old bodies stay for miners (and as the fallback).
-	for sex in ["m", "f"]:
-		for look in ["meshy_%s_body", "meshy_%s_arms", "hero_%s_base"]:
-			_check(HeroSprites.has_layer(look % sex), "missing hero layer %s" % (look % sex))
-	for hair in Hero.HAIR_LAYERS:
-		_check(HeroSprites.has_layer(hair), "missing hair layer %s" % hair)
-	HeroLook.use_meshy = false  # (the old hero_* stack, still the fallback)
-	var who := Hero.new()
-	_check(Array(who._look_layers()) == ["hero_m_base", Hero.HAIR_LAYERS[0]], "wrong male layers: %s" % [who._look_layers()])
-	who.equipment["chest"] = "outfit_plate_chest:iron_ore"
-	who.set_female(true)
-	_check(who._look_layers()[0] == "hero_f_base" and who._look_layers().back() == Hero.HAIR_LAYERS[1], "wrong female layers: %s" % [who._look_layers()])
-	who.free()
-	var frames := HeroSprites.build(Hero.look_layers(false, "shirt_traveller"), "sword")
-	_check(frames.get_animation_names().size() == HeroSprites.ANIMS.size() * 8, "wrong number of hero animations")
+	# The hero's own sprite only keeps the time of the clips (Hero3DSprite is what is seen); a townsperson's sheet is drawn.
+	_check(HeroSprites.hero_clips(false).get_animation_names().size() == HeroSprites.ANIMS.size() * 8, "wrong number of hero animations")
+	_check(HeroSprites.hero_clips(true).has_animation("fish_wait_s"), "the angler's clips come with the rod")
+	var frames := HeroSprites.build(["folk_m_common"] as Array[String], "", HeroSprites.WALK_ONLY_COLUMNS)
 	var voxel := frames.has_meta("voxel")  # trimmed voxel frames (assets/rendered/layers)
-	_check(frames.get_frame_count("run_se") == (16 if voxel else 8), "run animation has the wrong frame count")
+	_check(frames.get_frame_count("run_se") == (12 if voxel else 8), "run animation has the wrong frame count")
 	var f0 := frames.get_frame_texture("stance_s", 0) as AtlasTexture
 	var full := HeroSprites.VIRTUAL if voxel else Vector2(128, 128)
-	_check(f0.get_size() == full, "hero frames should be %s" % full)
+	_check(f0.get_size() == full, "figure frames should be %s" % full)
 	var frame_img := f0.atlas.get_image().get_region(Rect2i(f0.region))
 	var used := frame_img.get_used_rect()
-	_check(used.size.y > 40, "hero frame looks empty")
+	_check(used.size.y > 40, "the figure looks empty")
 	# Feet: the lowest solid pixel (soft ground shadows are see-through and don't count).
 	var feet := 0
 	for y in frame_img.get_height():
@@ -1797,7 +1783,6 @@ func _test_settle_and_veil() -> void:
 
 
 func _test_horse_layers() -> void:
-	HeroLook.use_meshy = false  # (the riding legs exist for the old hero_* stack only; the Meshy hero has none yet)
 	var layers := Horses.layers(true)
 	_check(layers == ([Horses.SHEET, Horses.SADDLE_LAYER, Horses.MANE] as Array[String]), "a saddled horse: bare horse, saddle, mane (%s)" % [layers])
 	_check(not Horses.layers(false).has(Horses.SADDLE_LAYER), "a horse can go unsaddled")
@@ -1805,10 +1790,6 @@ func _test_horse_layers() -> void:
 	for dir: String in HeroSprites.DIR_NAMES:
 		_check(frames.has_animation("gallop_" + dir) and frames.get_frame_count("gallop_" + dir) >= 8, "a smooth gallop facing " + dir)
 		_check(frames.has_animation("walk_" + dir) and frames.has_animation("stand_" + dir), "walk and stand facing " + dir)
-	for female: bool in [false, true]:  # (the old hero's ride_hero_* legs were removed with its sheets; the Meshy hero has none yet)
-		var worn := {"legs": "outfit_common_legs:cloth", "feet": "outfit_leather_feet:leather"}
-		var sheets := HorseMount.ride_sheets(HeroLook.layers(worn, female, "", HeroSprites.has_layer, ""))
-		_check(sheets.all(func(s: String) -> bool: return HeroSprites.has_layer(s)), "riding legs: only sheets that exist (%s)" % [sheets])
 	for coat: Array in Horses.data()["coats"]:
 		_check(Horses.COLOURS.has(String(coat[0])), "a colour for the %s coat" % coat[0])
 
@@ -1849,9 +1830,8 @@ func _test_tools_stay_and_torch() -> void:
 	var world: WorldMap = sh[0]
 	var hero: Hero = sh[1]
 	hero.equipment["offhand"] = "torch:logs"
-	_check(hero._offhand_layer().ends_with("torch"), "a torch is shown in the off hand")
 	hero._hold_tool("pickaxe")
-	_check(hero._offhand_layer().ends_with("torch"), "and stays up while a pick is swung")
+	_check(Gear.is_torch(String(hero.equipment["offhand"])), "a torch stays up while a pick is swung")
 	hero._finish_plan()
 	_check(hero._held_tool == "pickaxe", "the pick stays in hand when the digging is done")
 	var m := _monster_next_to(world, hero, "troll", null)
@@ -2475,12 +2455,10 @@ func _test_equipment_and_crafting() -> void:
 	var hero: Hero = cw[1]
 	_check(hero.equipment["weapon"] == "sword:iron_ore" and hero.equipment["chest"] == "outfit_common_chest:cloth" and hero.equipment["feet"] == "outfit_common_feet:cloth", "wrong starting gear")
 	var dmg_before: float = float(hero.fighter()["damage"][1])
-	var frames_before := hero._sprite.sprite_frames
 	hero.bag.add("bardiche:mithril_ore")
 	hero.equip("bardiche:mithril_ore")
 	_check(float(hero.fighter()["damage"][1]) > dmg_before * 1.5, "equipping a better weapon should raise damage")
 	_check(hero.bag.has("sword:iron_ore") and not hero.bag.has("bardiche:mithril_ore"), "the old weapon should go into the bag")
-	_check(hero._sprite.sprite_frames != frames_before, "the hero should look different with new gear")
 	var armor_before := hero.armor_value()
 	hero.bag.add("outfit_plate_chest:iron_ore")
 	hero.equip("outfit_plate_chest:iron_ore")
@@ -7759,10 +7737,6 @@ func _test_weapons_refining() -> void:
 		_check(gear_weapons.has(base) and combat_weapons.has(base), "canonical weapon %s present in gear & combat" % base)
 		_check((HeroSprites.anim_config()["weapon_anim"] as Dictionary).has(base), "weapon_anim has %s" % base)
 	_check(gear_acc.has("shield") and gear_acc.has("quiver") and Gear.data().has("spellbooks"), "canonical offhands present")
-	_check(Gear.offhand_layer("dagger:iron_ore") == "dagger_offhand", "dagger offhand layer is dagger_offhand")
-	_check(Gear.offhand_layer("shield:iron_ore") == "shield", "shield offhand layer is shield")
-	_check(Gear.offhand_layer("quiver:leather") == "quiver", "quiver offhand layer is quiver")
-	_check(Gear.offhand_layer("spellbook:apprentice_primer") == "spellbook", "spellbook offhand layer is spellbook")
 	for r: Dictionary in Crafting.recipes():
 		_check(not legacy.has(String(r["output"])), "recipes.json must not craft legacy %s" % r["output"])
 	for shop_id: String in Economy.data()["shops"]:
@@ -7823,14 +7797,12 @@ func _test_weapons_refining() -> void:
 	var staff_bonus := hero.spell_bonus()
 	_check(float(staff_bonus["dmg"]) >= 0.12 and float(staff_bonus["mana"]) >= 0.08, "Mage Staff provides caster bonuses (sdmg & mana)")
 
-	# 4. Bow + Quiver offhand pairing & graceful missing-layer rendering.
+	# 4. Bow + Quiver offhand pairing.
 	hero.bag.add("bow:logs")
 	hero.bag.add("quiver:leather")
 	hero.equip("bow:logs")
 	hero.equip("quiver:leather")
 	_check(hero.equipment["weapon"] == "bow:logs" and hero.equipment["offhand"] == "quiver:leather" and int(hero.weapon_def()["range"]) == 6, "Bow pairs with Quiver")
-	var frames := HeroSprites.build_cached(hero._look_layers(), "spell_focus", HeroSprites.COLUMNS, "spellbook")
-	_check(frames != null and frames.get_animation_names().size() > 0, "HeroSprites gracefully skips missing weapon/offhand layers")
 
 	# 5. Legacy save migration (v3 -> v4) across equipment, bag, bank, house, corpse, sell_marks, stall, quests.
 	var v3_save := SaveGame.capture(world, hero, 2000.0)

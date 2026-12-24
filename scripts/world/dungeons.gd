@@ -847,12 +847,10 @@ func _populate_miners(layout: Dictionary, spec: Dictionary, d: Dictionary) -> vo
 		var pool: Array = names_f if female else names_m
 		var fname := String(pool[mrng.randi_range(0, pool.size() - 1)])
 		var title := "Smelter" if is_smelter else "Miner"
-		var look := PeopleLook.townsperson(role, female, "pickaxe", hash([region.x, region.y, lvl, i, "miner_look"]))
+		var look := PeopleLook.townsperson(role, female, hash([region.x, region.y, lvl, i, "miner_look"]))
 		specs.append({
 			"role": role,
 			"name": "%s the %s" % [fname, title],
-			"body": ["clothes", "female_head1" if female else "male_head1"],
-			"weapon": "pickaxe",
 			"look": look,
 			"home": home,
 			"workplace": workplace,

@@ -39,6 +39,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--outfit", required=True, help="Short outfit id, e.g. nomad")
     p.add_argument("--open-crown", action="store_true", help="Headpiece is an open tiara/circlet/veil: worn over the full hair")
     p.add_argument("--open-feet", action="store_true", help="Footwear is open sandals/slippers (skip feet UV body mask)")
+    p.add_argument("--detail", type=float, default=1.0, help="triangle budget times this; 2 for armour of overlapping scales")
     p.add_argument("--skip-hair", action="store_true", help="Skip generating per-hat hair clearance GLBs")
     return p.parse_args(argv)
 
@@ -236,7 +237,7 @@ def main() -> None:
     rows, total_polys = {}, 0
     for obj in sorted(slot_meshes, key=lambda o: o.name):
         exp.strip_non_bone_vgroups(obj, bone_names)
-        rows[obj.name] = iq.simplify(obj, iq.BUDGET.get(bum.slot_of_mesh(obj.name, sex_ch), 3000))
+        rows[obj.name] = iq.simplify(obj, int(iq.BUDGET.get(bum.slot_of_mesh(obj.name, sex_ch), 3000) * args.detail), args.detail)
         total_polys += iq.tris(obj.data)
     keep = {i for o in slot_meshes for m in o.data.materials for n in m.node_tree.nodes if n.type == "TEX_IMAGE" for i in [n.image]}
     iq.fit_textures()

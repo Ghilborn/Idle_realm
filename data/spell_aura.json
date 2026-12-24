@@ -1,7 +1,6 @@
 {
-	"_comment": "The glow the game draws over the Spell Focus's casting hand (scripts/hero/spell_aura.gd). 'hand_ref': the weapon sheet (meshy_[f_]<name>) that gives the hand's place in clips the focus sheet lacks. Sizes in world pixels; alpha_idle while held, alpha_cast while a spell is spoken. 'color' is drawn over the ground (reads on light ground), 'glow_color' and 'core_color' are added to it (reads in the dark).",
+	"_comment": "The glow the game draws over the Spell Focus's casting hand (scripts/hero/spell_aura.gd). Sizes in world pixels; alpha_idle while held, alpha_cast while a spell is spoken. 'color' is drawn over the ground (reads on light ground), 'glow_color' and 'core_color' are added to it (reads in the dark).",
 	"weapon": "spell_focus",
-	"hand_ref": "wand",
 	"color": "#2f7bff",
 	"glow_color": "#57b4ff",
 	"core_color": "#f2fbff",

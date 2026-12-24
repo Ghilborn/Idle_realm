@@ -1,46 +1,7 @@
 {
-  "_note": "How people look (PeopleLook). hair_styles per sex (layers hero_{m,f}_hair_<id>), hair and skin colours: offered at character creation (the first of each is the art as drawn) and picked at random for townsfolk. outfits: kind -> whole outfits per sex (layers townsfolk_<id>_<sex>), dyes: which list colours it. roles: townsfolk role -> kind (others: 'general'). headgear: outfit -> sheet drawn over the hair (hat: the hair is trimmed). min_contrast keeps cloth and leather apart from the skin.",
-  "hair_styles": {
-    "m": [
-      {
-        "id": "tousled",
-        "name": "Tousled"
-      },
-      {
-        "id": "short",
-        "name": "Side part"
-      },
-      {
-        "id": "shoulder",
-        "name": "Shoulder length"
-      },
-      {
-        "id": "topknot",
-        "name": "Topknot"
-      }
-    ],
-    "f": [
-      {
-        "id": "ponytail",
-        "name": "Ponytail"
-      },
-      {
-        "id": "bob",
-        "name": "Bob"
-      },
-      {
-        "id": "long",
-        "name": "Long"
-      },
-      {
-        "id": "braid",
-        "name": "Braid"
-      }
-    ]
-  },
-  "_hero": "The hero's look (HeroLook, the Meshy voxel hero; docs/plans/handoff_wiring.md). on: draw the hero from the meshy_<f|m>_* layers when that build's body layer exists (false: the old hero_* layers). hair_styles per sex: layers meshy_<s>_hair_<id> (bare) and meshy_<s>_hair_<id>_on_<outfit> (under that outfit's head piece); the first is the default. hair_hidden_by: outfits whose head piece hides the hair (no hair layer). order: the draw order of the piece slots between the body and the weapon ('arms' is the body's arms layer, 'hair' the hair; owner 2026-12-16). outfits: offered at character creation, the first is the default (pieces: gear.json outfit_pieces).",
+  "_note": "How people look (PeopleLook). hair_colors and skin_colors: offered at character creation and given to townsfolk (the last hair colour is grey, by grey_hair_chance). sheets: the townsfolk's sprite sheets, made from the installed 3D outfits by tools/bake_townsfolk.gd (assets/rendered/layers/folk_<id>; id = sex + name): outfit (hero outfits below), hair style, holds = what is in the hands, tool = the tool swung (miners). kinds: sheets a kind of person picks from, per sex. roles: role -> kind (others: general).",
+  "_hero": "The hero's look (HeroLook, Hero3DSprite; assets/hero3d). hair_styles per sex, offered at character creation (the first is the default); hair_hidden_by: head pieces that hide the hair; outfits offered at creation, the default first.",
   "hero": {
-    "on": true,
     "hair_styles": {
       "m": [
         {
@@ -90,28 +51,28 @@
         "mage_tier_2",
         "mage_tier_3",
         "mage_tier_4",
-        "healer_back"
+        "healer_back",
+        "leather_tier_1"
       ],
       "m": [
         "nomad",
         "leather_tier_2",
         "leather_tier_3",
         "leather_tier_4",
-        "healer_back"
+        "healer_back",
+        "plate_tier_1",
+        "plate_tier_2",
+        "plate_tier_3",
+        "plate_tier_4",
+        "chainmail",
+        "leather_tier_1",
+        "mage_tier_1",
+        "mage_tier_2",
+        "mage_tier_3",
+        "mage_tier_4",
+        "desert"
       ]
     },
-    "order": [
-      "feet",
-      "legs",
-      "arms",
-      "chest",
-      "neck",
-      "waist",
-      "hair",
-      "hands",
-      "ring",
-      "head"
-    ],
     "outfits": [
       "nomad",
       "leather_tier_2",
@@ -139,7 +100,8 @@
       "mage_tier_4",
       "tailor",
       "desert",
-      "mage"
+      "mage",
+      "leather_tier_1"
     ],
     "outfit_names": {
       "nomad": "Nomad",
@@ -172,312 +134,6 @@
       "mage": "Mage Tier 1"
     }
   },
-  "npc": {
-    "_note": "Townsfolk from the Meshy hero layers (owner 2026-12-18; PeopleLook._meshy_person). on: false = the old townsfolk_* sheets. Every piece is its own sprite layer meshy_<f|m>_<set>_<slot> with its OWN dye (a piece's main-dye zone); armour sets (leather, plate, chainmail) are only for 'guard'. A layer needs the anims in required_anims (townsfolk only stand and run; so meshy_f_common_legs, which has no walk, is fine). order: draw order of the slots after the body. essential: slots always filled (from pools) when a kind's set lacks them. pools: ordinary civilians per sex and slot, one entry picked at random ('' = nothing; repeats weight it). A kind: set = one set per person per sex whose pieces fill every slot it has (set_also: other sets tried for a slot the set lacks); fixed = slot -> sets in order of preference (first that exists), wins over set; pools fill the rest; dyes = slot -> dye lists (default '*'; 'leathers' = leather browns), undyed = keep the piece's own colours; armed = carries the role's weapon (weapon_layers maps the role's weapon id to a Meshy weapon stem). Choices: no female blacksmith chest exists, so the apron kind falls back to her alchemist chest; weavers and dyers dress as tailors, bowyers, coopers and shipwrights as carpenters; priests, healers, miners and everyone unlisted are ordinary civilians; the mage kind carries a staff.",
-    "on": true,
-    "required_anims": [
-      "stance",
-      "run"
-    ],
-    "order": [
-      "feet",
-      "legs",
-      "arms",
-      "chest",
-      "waist",
-      "hair",
-      "hands",
-      "head"
-    ],
-    "essential": [
-      "chest",
-      "legs",
-      "feet"
-    ],
-    "weapon_layers": {
-      "mage_staff": "magic_staff",
-      "sword": "sword",
-      "battle_axe": "battle_axe",
-      "mace": "mace",
-      "bardiche": "bardiche",
-      "quarterstaff": "quarterstaff",
-      "longsword": "sword"
-    },
-    "pools": {
-      "m": {
-        "feet": [
-          "common"
-        ],
-        "legs": [
-          "common",
-          "common",
-          "desert",
-          "gypsy"
-        ],
-        "chest": [
-          "common",
-          "common",
-          "desert",
-          "gypsy",
-          "tailor"
-        ],
-        "waist": [
-          "common",
-          "",
-          "common"
-        ],
-        "hands": [
-          "common",
-          "",
-          "",
-          ""
-        ],
-        "head": [
-          "",
-          "",
-          "",
-          "desert",
-          "gypsy"
-        ]
-      },
-      "f": {
-        "feet": [
-          "common",
-          "common",
-          "fancy3",
-          "mage"
-        ],
-        "legs": [
-          "common",
-          "fancy",
-          "fancy3",
-          "mage"
-        ],
-        "chest": [
-          "common",
-          "common",
-          "desert"
-        ],
-        "waist": [
-          "common",
-          "desert",
-          "farmer",
-          ""
-        ],
-        "hands": [
-          "common",
-          "",
-          "",
-          ""
-        ],
-        "head": [
-          "",
-          "",
-          "",
-          "desert"
-        ]
-      }
-    },
-    "kinds": {
-      "civilian": {
-        "dyes": {
-          "*": [
-            "natural",
-            "rich"
-          ],
-          "feet": [
-            "leathers"
-          ],
-          "hands": [
-            "leathers"
-          ]
-        }
-      },
-      "guard": {
-        "set": {
-          "m": [
-            "leather",
-            "plate"
-          ],
-          "f": [
-            "leather",
-            "plate"
-          ]
-        },
-        "undyed": true,
-        "armed": true
-      },
-      "apron": {
-        "fixed": {
-          "chest": [
-            "blacksmith",
-            "alchemist"
-          ]
-        }
-      },
-      "tailor": {
-        "fixed": {
-          "chest": [
-            "tailor"
-          ],
-          "waist": [
-            "tailor"
-          ]
-        }
-      },
-      "carpenter": {
-        "fixed": {
-          "waist": [
-            "tailor"
-          ]
-        }
-      },
-      "farmer": {
-        "set": {
-          "m": [
-            "common"
-          ],
-          "f": [
-            "common"
-          ]
-        },
-        "fixed": {
-          "head": [
-            "farmer"
-          ]
-        }
-      },
-      "king": {
-        "set": {
-          "m": [
-            "fancy"
-          ],
-          "f": [
-            "fancy"
-          ]
-        },
-        "set_also": [
-          "fancy",
-          "fancy2"
-        ],
-        "dyes": {
-          "chest": [
-            "royal"
-          ],
-          "legs": [
-            "royal_blue"
-          ],
-          "waist": [
-            "royal"
-          ],
-          "head": [
-            "royal"
-          ],
-          "feet": [
-            "dark"
-          ]
-        }
-      },
-      "noble": {
-        "set": {
-          "m": [
-            "fancy",
-            "fancy2"
-          ],
-          "f": [
-            "fancy",
-            "fancy2",
-            "fancy3"
-          ]
-        },
-        "set_also": [
-          "fancy",
-          "fancy2",
-          "fancy3"
-        ],
-        "dyes": {
-          "*": [
-            "rich",
-            "natural"
-          ],
-          "feet": [
-            "leathers"
-          ]
-        }
-      },
-      "alchemist": {
-        "fixed": {
-          "chest": [
-            "alchemist"
-          ]
-        }
-      },
-      "mage": {
-        "set": {
-          "m": [
-            "mage"
-          ],
-          "f": [
-            "mage"
-          ]
-        },
-        "armed": true
-      },
-      "tavern": {
-        "set": {
-          "m": [
-            "common"
-          ],
-          "f": [
-            "brothel"
-          ]
-        }
-      }
-    },
-    "roles": {
-      "guard": "guard",
-      "captain": "guard",
-      "quartermaster": "guard",
-      "trainer": "guard",
-      "fighter": "guard",
-      "guildmaster_warrior": "guard",
-      "jailer": "guard",
-      "bouncer": "guard",
-      "pitmaster": "guard",
-      "blacksmith": "apron",
-      "smelter": "apron",
-      "cook": "apron",
-      "tailor": "tailor",
-      "weaver": "tailor",
-      "dyer": "tailor",
-      "carpenter": "carpenter",
-      "bowyer": "carpenter",
-      "cooper": "carpenter",
-      "shipwright": "carpenter",
-      "craftsman": "carpenter",
-      "farmer": "farmer",
-      "farmhand": "farmer",
-      "groom": "farmer",
-      "stablemaster": "farmer",
-      "king": "king",
-      "noble": "noble",
-      "courtier": "noble",
-      "treasurer": "noble",
-      "steward": "noble",
-      "banker": "noble",
-      "jeweler": "noble",
-      "scribe": "noble",
-      "madam": "noble",
-      "courtesan": "noble",
-      "alchemist": "alchemist",
-      "herbalist": "alchemist",
-      "enchanter": "alchemist",
-      "mage": "mage",
-      "guildmaster_mage": "mage",
-      "innkeeper": "tavern",
-      "barmaid": "tavern"
-    }
-  },
   "hair_colors": [
     "6b412a",
     "2b211c",
@@ -495,72 +151,277 @@
     "6f4128"
   ],
   "grey_hair_chance": 0.1,
-  "min_contrast": 0.2,
-  "dyes": {
-    "natural": [
-      "5c6b3c",
-      "7a4a2c",
-      "8f3f2a",
-      "b0893f",
-      "3f5878",
-      "6b2b3a",
-      "777066",
-      "4c5a52",
-      "86694a",
-      "4b3f58",
-      "a36a3a",
-      "39424f"
-    ],
-    "rich": [
-      "2f4fa0",
-      "5a2f86",
-      "8a1f33",
-      "1f6a5a",
-      "2f3f78",
-      "7a2a5a"
-    ],
-    "cream": [
-      "cfc2a4",
-      "c9c0ae",
-      "d6cbb2"
-    ],
-    "royal": [
-      "8e1f2a"
-    ],
-    "royal_blue": [
-      "2f4fa0",
-      "2f3f78"
-    ],
-    "dark": [
-      "3a302c"
-    ]
+  "sheets": {
+    "m_common": {
+      "outfit": "common",
+      "hair": "short"
+    },
+    "m_common_long": {
+      "outfit": "common",
+      "hair": "long"
+    },
+    "m_common_2": {
+      "outfit": "common_2",
+      "hair": "shaggy"
+    },
+    "m_common_2_braids": {
+      "outfit": "common_2",
+      "hair": "braids"
+    },
+    "m_blacksmith": {
+      "outfit": "blacksmith",
+      "hair": "spiky"
+    },
+    "m_farmer": {
+      "outfit": "farmer",
+      "hair": "short"
+    },
+    "m_tailor": {
+      "outfit": "tailor",
+      "hair": "swept"
+    },
+    "m_fisherman": {
+      "outfit": "fisherman",
+      "hair": "shaggy"
+    },
+    "m_alchemist": {
+      "outfit": "alchemist",
+      "hair": "swept"
+    },
+    "m_noble": {
+      "outfit": "noble",
+      "hair": "swept"
+    },
+    "m_fancy": {
+      "outfit": "fancy",
+      "hair": "long"
+    },
+    "m_cleric": {
+      "outfit": "cleric",
+      "hair": "short"
+    },
+    "m_healer": {
+      "outfit": "healer",
+      "hair": "short"
+    },
+    "m_nomad": {
+      "outfit": "nomad",
+      "hair": "short"
+    },
+    "m_desert": {
+      "outfit": "desert",
+      "hair": "short"
+    },
+    "f_common": {
+      "outfit": "common"
+    },
+    "f_common_2": {
+      "outfit": "common_2"
+    },
+    "f_blacksmith": {
+      "outfit": "blacksmith"
+    },
+    "f_farmer": {
+      "outfit": "farmer"
+    },
+    "f_tailor": {
+      "outfit": "tailor"
+    },
+    "f_fisherman": {
+      "outfit": "fisherman"
+    },
+    "f_alchemist": {
+      "outfit": "alchemist"
+    },
+    "f_noble": {
+      "outfit": "noble"
+    },
+    "f_fancy": {
+      "outfit": "fancy"
+    },
+    "f_cleric": {
+      "outfit": "cleric"
+    },
+    "f_healer": {
+      "outfit": "healer"
+    },
+    "f_nomad": {
+      "outfit": "nomad"
+    },
+    "f_desert": {
+      "outfit": "desert"
+    },
+    "f_dancer": {
+      "outfit": "dancer"
+    },
+    "m_mage": {
+      "outfit": "mage",
+      "holds": {
+        "weapon": "mage_staff:oak"
+      }
+    },
+    "m_leather": {
+      "outfit": "leather_tier_2",
+      "holds": {
+        "weapon": "mace:iron_ore"
+      }
+    },
+    "m_chainmail": {
+      "outfit": "chainmail",
+      "holds": {
+        "weapon": "bardiche:iron_ore"
+      }
+    },
+    "m_plate": {
+      "outfit": "plate",
+      "holds": {
+        "weapon": "sword:iron_ore"
+      }
+    },
+    "m_captain": {
+      "outfit": "plate_tier_3",
+      "holds": {
+        "weapon": "sword:iron_ore"
+      }
+    },
+    "m_miner": {
+      "outfit": "common_2",
+      "tool": "pickaxe",
+      "hair": "shaggy"
+    },
+    "m_miner_2": {
+      "outfit": "blacksmith",
+      "tool": "pickaxe",
+      "hair": "short"
+    },
+    "f_mage": {
+      "outfit": "mage",
+      "holds": {
+        "weapon": "mage_staff:oak"
+      }
+    },
+    "f_leather": {
+      "outfit": "leather_tier_2",
+      "holds": {
+        "weapon": "mace:iron_ore"
+      }
+    },
+    "f_chainmail": {
+      "outfit": "chainmail",
+      "holds": {
+        "weapon": "bardiche:iron_ore"
+      }
+    },
+    "f_plate": {
+      "outfit": "plate",
+      "holds": {
+        "weapon": "sword:iron_ore"
+      }
+    },
+    "f_captain": {
+      "outfit": "plate_tier_3",
+      "holds": {
+        "weapon": "sword:iron_ore"
+      }
+    },
+    "f_miner": {
+      "outfit": "common_2",
+      "tool": "pickaxe"
+    },
+    "f_miner_2": {
+      "outfit": "blacksmith",
+      "tool": "pickaxe"
+    }
   },
-  "leathers": [
-    "6b4327",
-    "4b2f1d",
-    "7d5430",
-    "3a2a20",
-    "8a633c"
-  ],
-  "outfits": {
+  "kinds": {
     "general": {
       "m": [
-        "general",
-        "general",
-        "traveller"
+        "common",
+        "common_long",
+        "common_2",
+        "common_2_braids"
       ],
       "f": [
-        "general",
-        "general2"
+        "common",
+        "common_2"
       ]
     },
     "shop": {
       "m": [
-        "general"
+        "common",
+        "common_2",
+        "tailor"
       ],
       "f": [
-        "general",
-        "general2"
+        "common",
+        "common_2",
+        "tailor"
+      ]
+    },
+    "trader": {
+      "m": [
+        "desert",
+        "common_long",
+        "tailor"
+      ],
+      "f": [
+        "desert",
+        "common",
+        "tailor"
+      ]
+    },
+    "noble": {
+      "m": [
+        "noble",
+        "fancy"
+      ],
+      "f": [
+        "noble",
+        "fancy"
+      ]
+    },
+    "king": {
+      "m": [
+        "fancy"
+      ],
+      "f": [
+        "fancy"
+      ]
+    },
+    "guard": {
+      "m": [
+        "chainmail"
+      ],
+      "f": [
+        "chainmail"
+      ]
+    },
+    "fighter": {
+      "m": [
+        "plate",
+        "leather"
+      ],
+      "f": [
+        "plate",
+        "leather"
+      ]
+    },
+    "tough": {
+      "m": [
+        "leather"
+      ],
+      "f": [
+        "leather"
+      ]
+    },
+    "miner": {
+      "m": [
+        "miner",
+        "miner_2"
+      ],
+      "f": [
+        "miner",
+        "miner_2"
       ]
     },
     "blacksmith": {
@@ -571,51 +432,12 @@
         "blacksmith"
       ]
     },
-    "carpenter": {
+    "farmer": {
       "m": [
-        "carpenter"
+        "farmer"
       ],
       "f": [
-        "general",
-        "general2"
-      ]
-    },
-    "noble": {
-      "m": [
-        "noble1",
-        "noble2"
-      ],
-      "f": [
-        "noble1",
-        "gown"
-      ],
-      "dyes": [
-        "rich",
-        "natural"
-      ]
-    },
-    "priest": {
-      "m": [
-        "priest"
-      ],
-      "f": [
-        "priest"
-      ],
-      "dyes": [
-        "cream",
-        "natural"
-      ]
-    },
-    "king": {
-      "m": [
-        "king"
-      ],
-      "f": [
-        "gown"
-      ],
-      "dyes": [
-        "royal",
-        "dark"
+        "farmer"
       ]
     },
     "tailor": {
@@ -626,12 +448,12 @@
         "tailor"
       ]
     },
-    "farmer": {
+    "fisherman": {
       "m": [
-        "farmer"
+        "fisherman"
       ],
       "f": [
-        "farmer"
+        "fisherman"
       ]
     },
     "alchemist": {
@@ -642,62 +464,80 @@
         "alchemist"
       ]
     },
-    "guard": {
+    "cleric": {
       "m": [
-        "guard"
+        "cleric"
       ],
       "f": [
-        "guard"
+        "cleric"
+      ]
+    },
+    "healer": {
+      "m": [
+        "healer"
       ],
-      "armed": true
+      "f": [
+        "healer"
+      ]
+    },
+    "nomad": {
+      "m": [
+        "nomad"
+      ],
+      "f": [
+        "nomad"
+      ]
+    },
+    "mage": {
+      "m": [
+        "mage"
+      ],
+      "f": [
+        "mage"
+      ]
+    },
+    "captain": {
+      "m": [
+        "captain"
+      ],
+      "f": [
+        "captain"
+      ]
+    },
+    "dancer": {
+      "m": [
+        "fancy"
+      ],
+      "f": [
+        "dancer"
+      ]
+    },
+    "craft": {
+      "m": [
+        "common_2",
+        "common_2_braids"
+      ],
+      "f": [
+        "common_2"
+      ]
     }
   },
-  "headgear": {
-    "traveller_m": {
-      "layer": "felt_m",
-      "hat": true
-    },
-    "tailor_f": {
-      "layer": "felt_f",
-      "hat": true
-    },
-    "farmer_m": {
-      "layer": "straw_m",
-      "hat": true
-    },
-    "farmer_f": {
-      "layer": "straw_f",
-      "hat": true
-    },
-    "king_m": {
-      "layer": "crown_m"
-    },
-    "alchemist_m": {
-      "layer": "goggles_m"
-    },
-    "alchemist_f": {
-      "layer": "goggles_f"
-    }
-  },
-  "hooded": [
-    "priest_f"
-  ],
   "roles": {
     "innkeeper": "shop",
     "banker": "noble",
-    "merchant": "shop",
+    "merchant": "trader",
     "provisioner": "shop",
     "blacksmith": "blacksmith",
-    "carpenter": "carpenter",
-    "bowyer": "carpenter",
+    "carpenter": "craft",
+    "bowyer": "craft",
     "tailor": "tailor",
-    "healer": "priest",
-    "guildmaster_warrior": "guard",
-    "guildmaster_mage": "alchemist",
-    "guildmaster_ranger": "general",
+    "healer": "healer",
+    "guildmaster_warrior": "captain",
+    "guildmaster_mage": "mage",
+    "guildmaster_ranger": "tough",
     "guard": "guard",
-    "hermit": "general",
-    "woodcutter": "carpenter",
+    "hermit": "nomad",
+    "woodcutter": "craft",
     "farmer": "farmer",
     "herbalist": "alchemist",
     "king": "king",
@@ -707,7 +547,7 @@
     "cook": "shop",
     "servant": "shop",
     "noble": "noble",
-    "captain": "guard",
+    "captain": "captain",
     "quartermaster": "guard",
     "groom": "farmer",
     "stablemaster": "farmer",
@@ -717,32 +557,34 @@
     "jeweler": "noble",
     "barmaid": "shop",
     "maid": "shop",
-    "trainer": "guard",
+    "trainer": "fighter",
     "scribe": "noble",
     "alchemist": "alchemist",
     "weaver": "tailor",
-    "cooper": "carpenter",
+    "cooper": "craft",
     "mason": "blacksmith",
     "labourer": "general",
-    "tanner": "carpenter",
+    "tanner": "craft",
     "dyer": "tailor",
     "butcher": "blacksmith",
-    "craftsman": "carpenter",
+    "craftsman": "craft",
     "warehouseman": "general",
-    "fishmonger": "shop",
-    "shipwright": "carpenter",
-    "miner": "blacksmith",
+    "fishmonger": "fisherman",
+    "shipwright": "craft",
+    "miner": "miner",
     "smelter": "blacksmith",
-    "priest": "priest",
-    "acolyte": "priest",
-    "jailer": "guard",
-    "nurse": "priest",
+    "priest": "cleric",
+    "acolyte": "cleric",
+    "jailer": "tough",
+    "nurse": "healer",
     "madam": "noble",
-    "courtesan": "noble",
-    "bouncer": "guard",
-    "pitmaster": "guard",
+    "courtesan": "dancer",
+    "bouncer": "tough",
+    "pitmaster": "tough",
     "bookmaker": "shop",
-    "fighter": "guard",
-    "farmhand": "farmer"
+    "fighter": "fighter",
+    "farmhand": "farmer",
+    "resident": "general",
+    "patron": "general"
   }
 }

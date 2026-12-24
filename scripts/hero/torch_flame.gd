@@ -1,13 +1,12 @@
 class_name TorchFlameFx
 extends Node2D
-## The flame of a held torch (the sheets draw only the stick): a 6-frame strip that flickers on its own clock, a few
+## The flame of a held torch (the model is only the stick): a 6-frame strip that flickers on its own clock, a few
 ## sparks rising off it and one soft glow, all unshaded so they stay bright at night. It always rises straight up
-## (world up) from the rag head, whatever the facing or pose. The rag head's place per animation, direction and
-## frame is data (data/torch_flame_anchors.json, tools/torch_flame_anchors.py); the strip and tuning are in
-## data/torch_flame.json. Three draw calls: flame, glow, sparks. The light is the hero's own torch light.
+## (world up) from the rag head of the torch in the 3D figure's hand, whatever the facing or pose; the strip and tuning
+## are in data/torch_flame.json. Three draw calls: flame, glow, sparks. The light is the hero's own torch light.
 
 static var enabled := true  # the player's switch (and data "enabled")
-static var _anchors: Dictionary = {}
+const HEAD := Vector2(14, -62)  # the rag head's place with no 3D figure to ask (no screen)
 
 var _hero: Hero
 var _cfg: Dictionary
@@ -45,50 +44,15 @@ func setup(hero: Hero) -> void:
 	visible = false
 
 
-static func anchors() -> Dictionary:
-	if _anchors.is_empty():
-		_anchors = GameData.load_json("res://data/torch_flame_anchors.json")
-	return _anchors
-
-
-## The rag head's place (world pixels from the sprite origin) in frame `frame` of the game animation `anim`
-## ("walk_se", "lead_in_cast_se") for the torch sheet `layer`; Vector2.INF when the sheet has no such clip.
-static func anchor_at(layer: String, anim: String, frame: int, weapon: String = "", offhand: String = "") -> Vector2:
-	var cut := anim.rfind("_")
-	var row := HeroSprites.DIR_NAMES.find(anim.substr(cut + 1))
-	if cut < 0 or row < 0:
-		return Vector2.INF
-	var game_anim := anim.left(cut)
-	if game_anim.begins_with("lead_"):
-		game_anim = game_anim.trim_prefix("lead_in_").trim_prefix("lead_out_")
-		frame = 0
-	var m := SpellAura._sheet(layer)
-	if m.is_empty():
-		return Vector2.INF
-	var src := HeroSprites._source(m, game_anim, weapon if weapon != "" else layer, "", offhand)
-	var sheet: Dictionary = (anchors().get("layers", {}) as Dictionary).get(layer, {})
-	if src == "" or not sheet.has(src):
-		return Vector2.INF
-	var frames: Array = sheet[src][row]
-	if frames.is_empty():
-		return Vector2.INF
-	# (the data holds the clip as the newest art draws it: with another frame count the same moment of the cycle is taken)
-	var drawn := ((m["anims"][src] as Array)[row] as Array).size()
-	var i := frame if drawn == frames.size() or drawn <= 0 else frame * frames.size() / drawn
-	var p: Array = frames[clampi(i, 0, frames.size() - 1)]
-	return Vector2(float(p[0]), float(p[1]))
-
-
 func step(delta: float) -> void:
 	_t += delta
 	var sprite := _hero._sprite
-	var layer := _hero._offhand_layer()
 	var shown := false
-	if enabled and bool(_cfg.get("enabled", true)) and sprite != null and layer.ends_with("torch") and Gear.is_torch(String(_hero.equipment.get("offhand", ""))) \
-			and not _hero.is_mounted() and is_zero_approx(sprite.rotation) and not String(sprite.animation).begins_with("die"):
-		var at := anchor_at(layer, String(sprite.animation), sprite.frame, _hero._weapon_layer(), layer)
+	if enabled and bool(_cfg.get("enabled", true)) and sprite != null and Gear.is_torch(String(_hero.equipment.get("offhand", ""))) \
+			and not _hero._held_tool in ["fishing_rod", "none"] and not _hero.is_mounted() and is_zero_approx(sprite.rotation) and not String(sprite.animation).begins_with("die"):
+		var at := _hero._hero3d.held_point(false, true) if _hero._hero3d != null else sprite.position + HEAD
 		if at != Vector2.INF:
-			position = sprite.position + at
+			position = at
 			shown = true
 	visible = shown
 	if not shown:

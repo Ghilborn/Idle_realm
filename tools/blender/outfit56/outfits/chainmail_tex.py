@@ -25,15 +25,15 @@ def weave_(col, seed, name):
 
 
 def mail_():
-    """dark oiled mail, 0.16 m a side, 16 rings x 24 rows: small rings that overlap so far that no holes stay open; the raised side of each ring
+    """iron mail, 0.16 m a side, 6 rings x 8 rows (owner 2026-12-23: smaller rings blur into dark cloth in the game): rings that overlap so far that no holes stay open; the raised side of each ring
     catches the light, rows leaning left and right in turn, so the glints run in zigzags"""
-    N = 2048; nx, ny = 16, 24; px, py = N / nx, N / ny; Y, X = np.mgrid[0:N, 0:N] + 0.5; H = np.full((N, N), -1.0); Q = np.zeros((N, N)); j0 = np.floor(Y / py); R, wr = 0.52 * px, 0.125 * px; r = np.random.default_rng(910).uniform(-1, 1, (ny, nx))
+    N = 2048; nx, ny = 6, 8; px, py = N / nx, N / ny; Y, X = np.mgrid[0:N, 0:N] + 0.5; H = np.full((N, N), -1.0); Q = np.zeros((N, N)); j0 = np.floor(Y / py); R, wr = 0.52 * px, 0.125 * px; r = np.random.default_rng(910).uniform(-1, 1, (ny, nx))
     for dj in (-2, -1, 0, 1, 2, 3):
         j = j0 + dj; ln = np.where(j % 2 == 0, 1.0, -1.0); off = np.where(j % 2 == 0, 0.0, 0.5); i0 = np.round(X / px - off)
         for di in (-1, 0, 1):
             i = i0 + di; x = (X - (i + off) * px) / 0.90; y = Y - (j + 0.5) * py; e = np.hypot(x, y) - R; z = np.sqrt(np.clip(1 - (e / wr) ** 2, 0, 1)); up = 0.86 * ln * x / R + 0.42 * y / R; h = np.where(np.abs(e) < wr, 0.50 * z + 0.46 * up + 0.5, -1.0); t = h > H; H = np.where(t, h, H); Q = np.where(t, (z - 0.45) * 0.55 + 0.80 * up + 0.16 * r[(j % ny).astype(int), (i % nx).astype(int)], Q)
-    on = H > -0.5; base = np.where(on, H, -0.1); g = fbm(N, N, 90, 911, 3); lit = np.clip(Q, -1, 1.2); M = K.MAIL; DK = np.array([0.050, 0.044, 0.037]); col = np.where(on[..., None], lerp(DK, M, sstep(-0.55, 0.75, lit)), DK * 0.45); col = lerp(col, np.minimum(M * 1.9, 1), 0.85 * on * sstep(0.70, 1.15, lit)); col = lerp(col, col * np.array([1.05, 0.88, 0.74]), np.clip(0.16 + 0.14 * g, 0, 0.5))
-    write(d, "mail", col, normal_map(gaussian_filter(base, 1.5, mode="wrap"), 13.0), np.clip(0.30 + 0.70 * sstep(-0.1, 1.2, base), 0.2, 1), np.clip(np.where(on, 0.44 - 0.10 * sstep(0.5, 1.1, lit), 0.9), 0.2, 1), np.where(on, 0.85, 0.1))
+    on = H > -0.5; base = np.where(on, H, -0.1); g = fbm(N, N, 90, 911, 3); lit = np.clip(Q, -1, 1.2); M = np.minimum(K.MAIL * 1.75, 1); DK = np.array([0.050, 0.044, 0.037]); col = np.where(on[..., None], lerp(DK, M, sstep(-0.55, 0.75, lit)), DK * 0.45); col = lerp(col, np.minimum(M * 1.9, 1), 0.85 * on * sstep(0.70, 1.15, lit)); col = lerp(col, col * np.array([1.05, 0.88, 0.74]), np.clip(0.16 + 0.14 * g, 0, 0.5))
+    write(d, "mail", col, normal_map(gaussian_filter(base, 3.0, mode="wrap"), 26.0), np.clip(0.30 + 0.70 * sstep(-0.1, 1.2, base), 0.2, 1), np.clip(np.where(on, 0.44 - 0.10 * sstep(0.5, 1.1, lit), 0.9), 0.2, 1), np.where(on, 0.70, 0.1))
 
 
 def mud():

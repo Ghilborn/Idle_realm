@@ -184,7 +184,7 @@ static func check_layer_names() -> Array[String]:
 			or FileAccess.file_exists("res://assets/rendered/characters/%s.json" % n)
 		if not ok:
 			bad.append("layer '%s' (%s) has no sheet" % [n, names[n]])
-	for n in ["clothes", "leather_armor", "steel_armor", "male_head1", "male_head2", "male_head3", "mace", "dagger", "fishing_rod", "pickaxe", "skeleton", "bog_ghoul", "goblin_shaman"]:
+	for n in ["dagger", "bow", "bardiche", "skeleton", "bog_ghoul", "goblin_shaman"]:
 		if not HeroSprites.has_layer(n):
 			bad.append("'%s' must be a voxel layer (its characters/ sheet is deleted)" % n)
 	return bad

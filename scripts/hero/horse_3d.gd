@@ -25,12 +25,12 @@ func _init() -> void:
 	name = "Horse3D"
 	_pivot = Node3D.new()
 	add_child(_pivot)
-	var scene := Hero3DSprite._cached_scene(DIR + "horse.glb")
+	var scene := ActorRig._cached_scene(DIR + "horse.glb")
 	if scene == null:
 		return
 	var root := scene.instantiate() as Node3D
 	_pivot.add_child(root)
-	for node in Hero3DSprite._walk_tree(root):
+	for node in ActorRig._walk_tree(root):
 		if node is AnimationPlayer:
 			_anim = node as AnimationPlayer
 		elif node is Skeleton3D:
@@ -78,11 +78,11 @@ func _put_on(saddle: String) -> void:
 	_saddle_id = saddle
 	if saddle == "" or _skeleton == null:
 		return
-	var scene := Hero3DSprite._cached_scene("%ssaddles/%s.glb" % [DIR, saddle])
+	var scene := ActorRig._cached_scene("%ssaddles/%s.glb" % [DIR, saddle])
 	if scene == null:
 		return
 	var from := scene.instantiate()
-	for node in Hero3DSprite._walk_tree(from):
+	for node in ActorRig._walk_tree(from):
 		if node is MeshInstance3D:
 			var src := node as MeshInstance3D
 			var mi := MeshInstance3D.new()
@@ -137,7 +137,7 @@ func set_normal_maps(on: bool) -> void:
 
 ## `facing`: a HeroSprites row, as for the hero.
 func set_facing(facing: int) -> void:
-	_pivot.rotation.y = Hero3DSprite.yaw_of(facing)
+	_pivot.rotation.y = ActorRig.yaw_of(facing)
 
 
 ## "stand", "walk" or "run", at the pace set in data/horses.json.

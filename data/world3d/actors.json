@@ -1,0 +1,5 @@
+{
+	"about": "How each walker is drawn in the 3D world (docs/plans/world_rebuild/GUIDE.md 5.6). body: hero3d (the hero's models and outfits), model (a .glb of its own), card (the old sprite, upright).",
+	"hero": {"body": "hero3d", "height": 1.65},
+	"townsfolk": {"body": "hero3d", "height": 1.65, "crowd": true}
+}

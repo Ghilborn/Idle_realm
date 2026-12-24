@@ -67,6 +67,20 @@ func apply(d: Dictionary) -> void:
 		_grade(d.lift, d.gain)
 
 
+## The live sun or moon, with one shadow map over all that the camera can see.
+static func make_sun() -> DirectionalLight3D:
+	var s := DirectionalLight3D.new()
+	s.shadow_enabled = true
+	s.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	s.directional_shadow_max_distance = Iso3D.FAR + Iso3D.DEEP
+	s.directional_shadow_fade_start = 1.0
+	s.directional_shadow_pancake_size = 0.0
+	s.shadow_bias = 0.07
+	s.shadow_normal_bias = 1.0
+	s.shadow_blur = 1.2
+	return s
+
+
 ## The film look (GUIDE.md 6.1): AgX, a little glow, a grade by a small lookup picture.
 static func film() -> Environment:
 	var e := Environment.new()

@@ -1,0 +1,131 @@
+shader_type spatial;
+// People and animals in the 3D world: hero3d_lit.gdshader without its studio. The light is what arrives at the place they stand
+// (six colours, w3_actor), the live flames at their feet (the light grid) and the live sun.
+render_mode cull_disabled, ambient_light_disabled;
+
+#include "res://shaders/world3d/w3_actor.gdshaderinc"
+
+global uniform vec4 w3_grid_rect;
+global uniform sampler2D w3_grid : filter_linear, repeat_disable;
+
+uniform float studio : hint_range(0.0, 1.0) = 0.65;  // how much of the studio's "exposure" of skin and hair is kept
+uniform float rim_light : hint_range(0.0, 0.2) = 0.2;  // a thin edge of the strongest light, so figures stand out from dark rooms
+
+varying flat vec2 feet;
+varying float high;
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic;
+
+uniform bool use_albedo_tex = true;
+uniform bool use_normal_map = true;
+uniform bool use_orm_map = true;
+uniform float normal_depth : hint_range(0.0, 2.0) = 1.15;
+
+uniform vec3 tint_color : source_color = vec3(1.0, 1.0, 1.0);
+uniform float tint_mix : hint_range(0.0, 1.0) = 0.0;
+uniform float tint_gain : hint_range(0.5, 6.0) = 1.65;
+uniform float tint_contrast : hint_range(0.2, 1.5) = 1.0;  // below 1 evens out light and dark parts before dyeing (a white horse has no black legs)
+uniform bool selective_metal = true;
+
+// Skin and hair (Hero3DSprite.SKIN / HAIR). The lamps are set for dark cloth and metal: bare skin under them burnt
+// out to white, so it takes less light and shines less.
+uniform bool is_skin = false;  // the dye leaves the painted underwear and the eyes alone
+uniform float exposure : hint_range(0.0, 1.0) = 1.0;
+uniform float rough_min : hint_range(0.0, 1.0) = 0.30;
+uniform float metal_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float specular_amount : hint_range(0.0, 1.0) = 0.5;
+// Worn armour (Hero3DSprite.ARMOR): its metal is painted dark, for studio lamps; under the game's sun it was nearly black.
+// 1 = as painted; lower = the dark metal is drawn lighter, the bright edges hardly. Cloth and leather are left alone.
+uniform float metal_lift : hint_range(0.3, 1.0) = 1.0;
+
+// skin hidden under close-fitting clothes (assets/hero3d/masks, docs/outfit_install_guide.md)
+uniform sampler2D body_mask_tex : hint_default_black, filter_linear;
+uniform bool use_body_mask = false;
+
+void vertex() {
+	feet = MODEL_MATRIX[3].xz;
+	high = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+}
+
+void fragment() {
+	if (use_body_mask && texture(body_mask_tex, UV).r > 0.45) {
+		discard;
+	}
+	vec3 col = use_albedo_tex ? texture(albedo_tex, UV).rgb : vec3(0.55);
+	vec3 orm = use_orm_map ? texture(orm_tex, UV).rgb : vec3(1.0, 0.55, 0.25);
+	float ao = orm.r;
+	float rough = clamp(orm.g, rough_min, 0.92);
+	float metal = orm.b * metal_amount;
+	if (metal_lift < 0.999) {
+		float l0 = max(dot(col, vec3(0.299, 0.587, 0.114)), 0.0005);
+		col = min(col * mix(1.0, pow(l0, metal_lift - 1.0), smoothstep(0.15, 0.55, orm.b)), vec3(1.0));
+	}
+
+	if (tint_mix > 0.001) {
+		float cmax = max(col.r, max(col.g, col.b));
+		float cmin = min(col.r, min(col.g, col.b));
+		float sat = (cmax > 0.001) ? ((cmax - cmin) / cmax) : 0.0;
+		float luma = dot(col, vec3(0.299, 0.587, 0.114));
+
+		// Selective masking: dye neutral/metallic steel plates while keeping colored accents
+		// (crimson tabard, gold trim, brown leather) crisp and intact.
+		float mask = 1.0;
+		if (selective_metal) {
+			float is_neutral = 1.0 - smoothstep(0.16, 0.38, sat);
+			float is_metal = smoothstep(0.15, 0.65, metal);
+			mask = clamp(max(is_neutral, is_metal * 0.9), 0.0, 1.0);
+		}
+		if (is_skin) {
+			mask = smoothstep(0.20, 0.45, sat);
+		}
+
+		// Preserve full dark-to-bright micro-contrast (seams stay dark, bevels shine)
+		vec3 dyed = tint_color * (pow(luma, tint_contrast) * tint_gain);
+		// Subtle ridge highlight only on metallic/armor surfaces (never blow out skin/hair/cloth)
+		float ridge_amt = selective_metal ? (pow(luma, 2.4) * 0.35 * smoothstep(0.15, 0.7, metal)) : 0.0;
+		vec3 ridge = mix(tint_color, vec3(1.0), 0.35) * ridge_amt;
+		col = mix(col, clamp(dyed + ridge, vec3(0.0), vec3(1.0)), tint_mix * mask);
+	}
+
+	// Skin and hair were set for the hero's own studio lamps (exposure 0.20 and 0.45); in the room's light they are what they are.
+	col *= pow(exposure, studio);
+	vec3 n = NORMAL;
+	if (use_normal_map) {
+		vec3 t = texture(normal_tex, UV).rgb * 2.0 - 1.0;
+		t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
+		n = normalize(mix(NORMAL, TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z, normal_depth));
+	}
+	float shade = mix(1.0, ao, 0.65);
+	vec3 lit = w3_cube(n, INV_VIEW_MATRIX) * shade;
+	vec3 back = w3_cube(reflect(-VIEW, n), INV_VIEW_MATRIX);  // what a shiny surface mirrors, as blurred as six colours are
+	vec2 g = (feet - w3_grid_rect.xy) * w3_grid_rect.z;
+	vec3 grid = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(high - 1.2, 0.0));
+	lit += grid * (0.7 + 0.3 * n.y);
+	back += grid * 0.6;
+	vec3 f0 = mix(vec3(0.08 * specular_amount), col, metal);
+	// a thin edge from the side the most light comes from
+	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
+	vec3 most = cube_0;
+	float side = wn.x;
+	if (dot(cube_1, vec3(1.0)) > dot(most, vec3(1.0))) { most = cube_1; side = -wn.x; }
+	if (dot(cube_2, vec3(1.0)) > dot(most, vec3(1.0))) { most = cube_2; side = wn.y; }
+	if (dot(cube_4, vec3(1.0)) > dot(most, vec3(1.0))) { most = cube_4; side = wn.z; }
+	if (dot(cube_5, vec3(1.0)) > dot(most, vec3(1.0))) { most = cube_5; side = -wn.z; }
+	float rim = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 4.0) * rim_light * smoothstep(-0.1, 0.6, side);
+	EMISSION = col * (1.0 - metal * 0.75) * lit + f0 * back * (1.15 - rough) * 1.6 + (0.15 + 0.85 * col) * most * rim * shade;
+	ALBEDO = col;
+	SPECULAR = specular_amount;
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	NORMAL = n;
+}
+
+void light() {
+	// only the live sun or moon reaches this; everything else is in EMISSION
+	vec3 c = ATTENUATION * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c;
+	vec3 h = normalize(LIGHT + VIEW);
+	SPECULAR_LIGHT += pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS)) * (1.0 - ROUGHNESS) * SPECULAR_AMOUNT * c;
+}

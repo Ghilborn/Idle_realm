@@ -2,7 +2,7 @@ class_name World3DLab
 extends Node3D
 ## The lab: one scene to look at everything the world rebuild makes, on the PC and on the phone (docs/plans/world_rebuild).
 ##   godot --path . res://scenes/world3d_lab.tscn -- [--set=tavern_hearth] [--side=S] [--hour=22] [--open=1] [--voxel=0.0625]
-##       [--live=1] [--zoom=1.0] [--at=x,z] [--shot=<file> --seconds=2]
+##       [--live=1] [--zoom=1.0] [--at=x,z] [--who=x,z] [--clip=stance] [--shot=<file> --seconds=2]
 
 const SETS := ["tavern_hearth", "toy"]
 const SIDES := ["S", "E", "N", "W"]
@@ -19,6 +19,7 @@ var rig := CameraRig3D.new()
 var target := Node2D.new()  # what the camera follows, in 2D view pixels
 var cam := Camera2D.new()
 var panel: VBoxContainer
+var people: Array[Actor3D] = []
 var voxel := 0
 
 var _ground: MeshInstance3D
@@ -41,11 +42,7 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = SkyClock.film()
 	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 180.0
-	sun.shadow_blur = 1.4
+	var sun := SkyClock.make_sun()
 	add_child(sun)
 	clock.sun = sun
 	clock.environment = we.environment
@@ -67,6 +64,7 @@ func _ready() -> void:
 		building.open("up_in" if _args.open == "up" else "in")
 		building.step(3.0)
 	look_at_set()
+	_stand_people()
 	if _args.has("shot"):
 		panel.visible = false
 		_shoot()
@@ -111,9 +109,31 @@ static func to_px(p: Vector2) -> Vector2:
 	return Vector2((c.x - c.y) * 32.0, (c.x + c.y) * 16.0)
 
 
+## Three of the hero's looks beside each other: common clothes, plate, a woman's dress. Facing the camera.
+func _stand_people() -> void:
+	var q: PackedStringArray = _args.get("who", "").split(",", false)
+	var from := Vector2(float(q[0]), float(q[1])) if q.size() == 2 else Vector2(building.outside() - HOME)
+	for look: Array in [[false, "common", {}], [false, "plate", {"weapon": "sword:iron_ore"}], [true, "nomad", {}]]:
+		var a := Actor3D.new()
+		add_child(a)
+		a.clock = clock
+		a.dress(look[0], HeroLook.dress(look[2], look[1], look[0]))
+		a.cell_pos = Vector2(HOME) + from + Vector2(1.0, -1.0) * (0.9 * (people.size() - 1.0))
+		a.play(_args.get("clip", "stance"))
+		people.append(a)
+
+
+func house_at(c: Vector2) -> SetNode:
+	return building if Rect2(Vector2(building.cell), Vector2(building.size)).has_point(c + Vector2(0.5, 0.5)) else null
+
+
 func _process(delta: float) -> void:
 	clock.apply(clock.at(hour))
 	building.lamps = clock.now.lamps
+	for a in people:
+		a.house = house_at(a.cell_pos)
+		a.height = 0.0 if a.house != null else -0.1  # (the ground of GroundPatch)
+		a.step(delta)
 	rig.follow(cam)
 	var mid := Iso3D.from_px(target.position, Vector2.ZERO)
 	grid.step(delta, Vector2(mid.x, mid.z))
@@ -171,6 +191,10 @@ func _buttons(over: CanvasLayer) -> void:
 	button(row, "Voxel", func() -> void:
 		voxel = (voxel + 1) % VOXELS.size()
 		RenderingServer.global_shader_parameter_set("w3_voxel", VOXELS[voxel]))
+	for clip: String in ["stance", "walk", "sit"]:
+		button(row, clip.capitalize(), func() -> void:
+			for a in people:
+				a.play(clip))
 	button(row, "Live sun", func() -> void: clock.live_sun = not clock.live_sun)
 
 

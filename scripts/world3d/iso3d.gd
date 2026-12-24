@@ -8,6 +8,7 @@ const PX := 45.254834  # 2D pixels per unit across the screen: 64 / sqrt(2)
 const PX_UP := 39.191835  # 2D pixels per unit of height: PX x cos(30 degrees)
 const TILT := Vector3(-30.0, 45.0, 0.0)
 const FAR := 120.0  # how far back the camera stands (any distance does: there is no perspective)
+const DEEP := 45.0  # what is seen in front of and behind the middle of the screen, along the view
 const REBASE := 512  # cells the hero may be from the origin before it moves (float precision)
 
 static var origin := Vector2i.ZERO  # the cell drawn at 3D (0, 0): dungeons and upper floors lie 100,000s of cells out
@@ -35,5 +36,5 @@ static func aim(cam: Camera3D, centre: Vector3, high: float) -> void:
 	cam.size = high / PX
 	cam.rotation_degrees = TILT
 	cam.position = centre + cam.basis.z * FAR
-	cam.near = 1.0
-	cam.far = FAR * 2.0
+	cam.near = FAR - DEEP  # (close round the ground: the sun's shadow map covers only this)
+	cam.far = FAR + DEEP

@@ -1,9 +1,9 @@
 {
 	"_comment": "Horses: bought at the town Stables (outside a gate). Ridden out in the wilds (speed = walking pace x speed), never in towns, villages, dungeons or fights. Kept at the hero's house if they have one (waiting beside it, groomed when the hero is home), otherwise at the Stables. bond rises with each grooming (0..1) and adds up to bond_speed to the pace.",
 	"breeds": {
-		"pony": { "name": "Pony", "price": 1000, "speed": 1.35 },
-		"riding_horse": { "name": "Riding Horse", "price": 1600, "speed": 1.55 },
-		"destrier": { "name": "Destrier", "price": 2500, "speed": 1.7 }
+		"pony": { "name": "Pony", "price": 1000, "speed": 1.35, "size": 0.82 },
+		"riding_horse": { "name": "Riding Horse", "price": 1600, "speed": 1.55, "size": 0.92 },
+		"destrier": { "name": "Destrier", "price": 2500, "speed": 1.7, "size": 1.02 }
 	},
 	"bond_speed": 0.1,
 	"_where": "Where the horse is (horse.where): hero (being ridden or led), stables (left at the town Stables: the hero rides there before going into town, and fetches it on the way out), home (at the hero's house), post (tied at the hitching post in horse.post, 14.8). held (the hero died with it: it never dies, but must be paid for at the Stables; return_fee gold, or a breed's own return_fee for rare ones).",
@@ -12,6 +12,31 @@
 		"_comment": "Roadmap 14.8: inside a city wall the horse is ridden only on main streets, plazas, gates and bridges. Bound for anywhere else in town, the hero ties it at the hitching post nearest the goal (where = post) and walks; leaving town, they walk back, untie it and ride out by main streets. The Stables only when staying: a plan of stay_seconds or more in town, or one of night_acts in the Night phase. With a house, Go home leads the horse home instead.",
 		"stay_seconds": 120,
 		"night_acts": ["SOCIAL", "REST", "HOME"]
+	},
+	"model": {
+		"_comment": "The live 3D horse (Horse3D, assets/hero3d/horse). clips: game animation -> [clip in horse.glb, pace] (Walk is 1.4 m/s and Run 7.7 m/s at pace 1; the game's horses go about 3). saddle: the saddle worn when a horse has none of its own (saddles/<id>.glb). seat, stirrup (the rider's ankle), hands (the wrist): places on the resting horse in metres, x to its left, z ahead; the right side mirrors the left. hips_over_seat and lean: the rider's hip joints above the seat (m) and back (degrees forward).",
+		"clips": { "stand": ["Stand", 1.0], "walk": ["Walk", 0.45], "run": ["Run", 0.65] },
+		"saddle": "trail",
+		"seat": [0.0, 1.595, 0.13],
+		"hips_over_seat": 0.09,
+		"stirrup": [0.338, 1.02, 0.21],
+		"hands": [0.085, 1.88, 0.36],
+		"lean": 6.0,
+		"exposure": 0.42,
+		"saddle_exposure": 0.25,
+		"shadow_lift": 0.06,
+		"mane_gain": 6.0,
+		"mane_contrast": 0.5,
+		"_dyes": "Coat name -> coat and mane colours. The live model takes mix of the coat colour (0 = as painted, a bay), its shading raised to contrast (low = no dark legs) and multiplied by gain. The scenery's sheets are tinted with the same two colours.",
+		"dyes": {
+			"Bay": { "coat": "6a3418", "mane": "1c120c", "mix": 0.0, "gain": 1.0, "contrast": 1.0 },
+			"Black": { "coat": "1c181a", "mane": "0c0a0c", "mix": 1.0, "gain": 9.0, "contrast": 0.7 },
+			"Chestnut": { "coat": "7c3a1a", "mane": "5a2008", "mix": 1.0, "gain": 2.3, "contrast": 0.45 },
+			"Grey": { "coat": "9c9892", "mane": "55524e", "mix": 1.0, "gain": 2.6, "contrast": 0.45 },
+			"Dun": { "coat": "b08a4c", "mane": "3a2a18", "mix": 1.0, "gain": 3.6, "contrast": 0.6 },
+			"Palomino": { "coat": "cc9a4a", "mane": "e8d8ae", "mix": 1.0, "gain": 2.2, "contrast": 0.35 },
+			"White": { "coat": "dcd8ce", "mane": "c8c2b4", "mix": 1.0, "gain": 1.8, "contrast": 0.28 }
+		}
 	},
 	"groom": { "bond": 0.08, "comfort": 0.25, "fun": 0.2, "cooldown_seconds": 900 },
 	"coats": [ ["Bay", "6a4026"], ["Black", "2c221a"], ["Chestnut", "8a4a26"], ["Grey", "a8a49c"], ["Dun", "b8955a"], ["Palomino", "d2a85a"], ["White", "e4e0d6"] ],

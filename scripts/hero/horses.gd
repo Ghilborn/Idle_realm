@@ -65,48 +65,40 @@ static func describe(horse: Dictionary) -> String:
 	return "%s, a %s %s" % [horse["name"], String(horse.get("coat_name", "")), String(breed(String(horse["breed"])).get("name", "horse"))]
 
 
-## One voxel sheet for every horse (tools/blender/render_horse.py: stand, walk, gallop); the coat and the mane
-## and tail are tinted, and each breed is drawn at its own size.
-const SHEET := "horse_voxel"  # the bare horse; manes and saddles are layers worn over it
-const MANE := "horse_mane"
-const SADDLE_LAYER := "horse_saddle"
-const SIZES := {"pony": 0.82, "riding_horse": 0.92, "destrier": 1.02}
-const SEAT_HIGH := 62.0  # the saddle's seat above the ground at size 1
-const SEAT_BACK := 8.0  # and behind the middle of the horse
-## coat name -> [coat, mane and tail]
-const COLOURS := {"Bay": ["6a3418", "1c120c"], "Black": ["1c181a", "0c0a0c"], "Chestnut": ["8e3a14", "5a2008"],
-	"Grey": ["9c9892", "55524e"], "Dun": ["b08a4c", "3a2a18"], "Palomino": ["cc9a4a", "e8d8ae"], "White": ["dcd8ce", "c8c2b4"]}
+## The horse is one 3D model (Horse3D): the hero's own is drawn live, the scenery's from the sheets made of the same model
+## (tools/bake_horses.gd). Either way the coat and the mane are dyed and each breed has its own size.
+const SHEET := "horse"  # stand and walk, bare
+const SADDLED_SHEET := "horse_saddled"
+## The picture a live horse is drawn in: game pixels across, and from its lower edge to the ground under the horse.
+const FRAME := 192.0
+const FRAME_FEET := 44.0
 
 
-static func sheet(_horse: Dictionary) -> String:
-	return SHEET if HeroSprites.has_layer(SHEET) else "animal_horse"
+static func sheet(saddled: bool) -> String:
+	return SADDLED_SHEET if saddled else SHEET
 
 
-## Where a rider's hips are on a horse of this breed facing this way (a HeroSprites row), from its feet.
-static func seat(breed_id: String, facing: int) -> Vector2:
-	var size := float(SIZES.get(breed_id, 0.92))
-	var ang := (facing - 4) * PI / 4.0
-	return Vector2(-cos(ang) * SEAT_BACK, -sin(ang) * 0.5 * SEAT_BACK - SEAT_HIGH) * size
+static func size_of(breed_id: String) -> float:
+	return float(breed(breed_id).get("size", 0.92))
 
 
-## The sheets of a horse, bottom first.
-static func layers(saddled: bool) -> Array[String]:
-	var out: Array[String] = [SHEET]
-	if saddled and HeroSprites.has_layer(SADDLE_LAYER):
-		out.append(SADDLE_LAYER)
-	if HeroSprites.has_layer(MANE):
-		out.append(MANE)
-	return out
-
-
-## Tints for HeroSprites.set_tints: the sheet marks the coat as "armor" and the mane and tail as "hair".
+## Tints for HeroSprites.set_tints: the sheets mark the coat as "armor" and the mane and tail as "hair".
 static func tints(coat_name: String) -> Dictionary:
-	var c: Array = COLOURS.get(coat_name, COLOURS["Bay"])
-	return {"armor": [Color(String(c[0]))], "hair": [Color(String(c[1]))]}
+	var dyes: Dictionary = data()["model"]["dyes"]
+	var c: Dictionary = dyes.get(coat_name, dyes["Bay"])
+	return {"armor": [Color(String(c["coat"]))], "hair": [Color(String(c["mane"]))]}
 
 
-## Colours `sprite` (already showing the horse sheet, fitted) as a horse of this coat and breed.
+## Colours `sprite` (already showing a horse sheet) as a horse of this coat and breed.
 static func dress(sprite: AnimatedSprite2D, coat_name: String, breed_id: String) -> void:
 	HeroSprites.fit(sprite)
-	sprite.scale *= float(SIZES.get(breed_id, 1.12))
+	sprite.scale *= size_of(breed_id)
 	HeroSprites.set_tints(sprite, tints(coat_name))
+
+
+## Lays the round shadow picture (`tex_size`) under a horse facing this way: long as the horse, flat on the ground.
+static func shadow_place(facing: int, breed_id: String, tex_size: Vector2) -> Transform2D:
+	var yaw := (facing - 6) * PI / 4.0
+	var ahead := Vector2(sin(-yaw), cos(yaw) * 0.5) * 48.0 * size_of(breed_id)  # half the horse's length on the screen
+	var side := Vector2(cos(yaw), sin(yaw) * 0.5) * 17.0 * size_of(breed_id)
+	return Transform2D(ahead / (tex_size.x * 0.5), side / (tex_size.y * 0.5), Vector2(0, 1))

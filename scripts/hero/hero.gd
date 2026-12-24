@@ -1558,6 +1558,9 @@ func _animate() -> void:
 			kind = _walk_anim()
 		elif state == State.WORKING:
 			kind = _work_anim
+		if _hero3d.is_riding():
+			_hero3d.play_horse("run" if state == State.WALKING else "stand")
+			kind = "stance"
 		_hero3d.set_facing(_facing)
 		_hero3d.play_anim(kind)
 		if _sprite != null:
@@ -4825,13 +4828,9 @@ func spell_bonus() -> Dictionary:
 # towns, villages, dungeons and fights. It's kept at the hero's house if they have one (waiting
 # beside it while the hero is about, and groomed on each visit home), else at the Stables.
 
-const HIP_ABOVE_FEET := 30.0  # on the character sheets, hips are this far above the feet
-var _rider_clip: Node2D
 var horse: Dictionary = {}
-var _mount: HorseMount
 var _home_horse: Animal
 var _last_groom := -1.0e9
-var _sat := false
 
 
 func is_mounted() -> bool:
@@ -4859,50 +4858,22 @@ func horse_kept_at() -> String:
 	return "home" if house != null else "stables"
 
 
+## Puts the hero on the horse or back on their feet: horse and rider are one live 3D picture (Hero3DSprite.ride).
 func _update_mount() -> void:
 	var riding := is_mounted()
-	if horse.is_empty():
-		riding = false
-	elif _mount == null:
-		_mount = HorseMount.new()
-		visual.add_child(_mount)
-		visual.move_child(_mount, _sprite.get_index())  # under the rider
-		# The rider's sprite goes inside a clip that shows only what's above the hips: the
-		# legs are drawn by the horse, astride it.
-		_rider_clip = RiderClip.new()
-		_rider_clip.hip = HIP_ABOVE_FEET
-		_rider_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-		visual.add_child(_rider_clip)
-		visual.move_child(_rider_clip, _mount.get_index() + 1)
-	if _mount != null:
-		_mount.visible = riding
-		_mount.coat = Color(String(horse.get("coat", "6a4026")))
-		_mount.coat_name = String(horse.get("coat_name", "Bay"))
-		_mount.breed = String(horse.get("breed", "riding_horse"))
-		_mount.facing = _facing
-		_mount.moving = state == State.WALKING
-		_mount.hip = HIP_ABOVE_FEET
-		var seat := Horses.seat(_mount.breed, _facing)
-		_mount.seat = seat
-		_rider_clip.position = seat + Vector2(0, HIP_ABOVE_FEET)
-	if riding == _sat:
+	if _hero3d != null:
+		_hero3d.ride(horse if riding else {})
+	var shadow := visual.get_node_or_null("Shadow") as Sprite2D if visual != null else null
+	if shadow == null or (not riding and not _horse_shadow):
 		return
-	_sat = riding
-	var at := _sprite.get_index() if not riding else 0
-	if riding:
-		_sprite.reparent(_rider_clip, false)
-	else:
-		_sprite.reparent(visual, false)
-		visual.move_child(_sprite, mini(at, visual.get_child_count() - 1) if _rider_clip == null else _rider_clip.get_index())
-	_rider_clip.visible = riding
+	if not _horse_shadow:
+		_foot_shadow = shadow.transform
+	_horse_shadow = riding
+	shadow.transform = Horses.shadow_place(_facing, String(horse.get("breed", "")), shadow.texture.get_size()) if riding else _foot_shadow
 
 
-## Shows only the part of its children above the rider's hips (Hero.HIP_ABOVE_FEET).
-class RiderClip extends Node2D:
-	var hip := 30.0
-
-	func _draw() -> void:
-		draw_rect(Rect2(-80, -240, 160, 240 - hip), Color.WHITE)
+var _horse_shadow := false  # the shadow is the horse's, not the hero's own
+var _foot_shadow := Transform2D.IDENTITY
 
 
 ## The horse waiting beside the house while the hero is on foot nearby.

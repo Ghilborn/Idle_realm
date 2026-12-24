@@ -1783,15 +1783,26 @@ func _test_settle_and_veil() -> void:
 
 
 func _test_horse_layers() -> void:
-	var layers := Horses.layers(true)
-	_check(layers == ([Horses.SHEET, Horses.SADDLE_LAYER, Horses.MANE] as Array[String]), "a saddled horse: bare horse, saddle, mane (%s)" % [layers])
-	_check(not Horses.layers(false).has(Horses.SADDLE_LAYER), "a horse can go unsaddled")
-	var frames := HeroSprites.build_cached(layers, "")
-	for dir: String in HeroSprites.DIR_NAMES:
-		_check(frames.has_animation("gallop_" + dir) and frames.get_frame_count("gallop_" + dir) >= 8, "a smooth gallop facing " + dir)
-		_check(frames.has_animation("walk_" + dir) and frames.has_animation("stand_" + dir), "walk and stand facing " + dir)
+	for saddled: bool in [false, true]:
+		var frames := HeroSprites.build_cached([Horses.sheet(saddled)] as Array[String], "")
+		for dir: String in HeroSprites.DIR_NAMES:
+			_check(frames.has_animation("walk_" + dir) and frames.has_animation("stand_" + dir), "%s: walk and stand facing %s" % [Horses.sheet(saddled), dir])
+	var model: Dictionary = Horses.data()["model"]
 	for coat: Array in Horses.data()["coats"]:
-		_check(Horses.COLOURS.has(String(coat[0])), "a colour for the %s coat" % coat[0])
+		_check((model["dyes"] as Dictionary).has(String(coat[0])), "a colour for the %s coat" % coat[0])
+	# The live horse: its clips, a saddle on the same bones, and a place for the rider that follows it.
+	var horse := Horse3D.new()
+	for kind: String in model["clips"]:
+		_check(horse._anim != null and horse._anim.has_animation(String(model["clips"][kind][0])), "the horse has a clip to " + kind)
+	horse.apply_look({"breed": "pony", "coat_name": "Grey"})
+	_check(not horse._saddle.is_empty(), "it wears its saddle")
+	var low := horse.carried("body", Vector3(0.0, 1.6, 0.0)).y
+	horse.apply_look({"breed": "destrier", "coat_name": "Grey"}, false)
+	_check(horse._saddle.is_empty(), "and can go without")
+	_check(horse.carried("body", Vector3(0.0, 1.6, 0.0)).y > low, "a destrier's rider sits higher than a pony's")
+	horse.free()
+	var knee := RiderPose.bend(Vector3.ZERO, Vector3(0.0, -0.6, 0.0), Vector3(0.0, 0.0, 1.0), 0.4, 0.4)
+	_check(is_equal_approx(knee.length(), 0.4) and knee.z > 0.2, "a rider's knee bends forward and the leg keeps its length")
 
 
 func _test_sleep_in_bed() -> void:

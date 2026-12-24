@@ -103,7 +103,12 @@ var _female := false
 var _has_shield := false
 var _current_kind := ""
 var _current_facing := 6
-var _res_px := 190
+var _res_px := 190  # picture size of the hero's own 128 px frame
+var _frame := VIRTUAL_FRAME  # (on horseback the frame is wider, Horses.FRAME)
+var _frame_feet := ANCHOR_FROM_BOTTOM
+var _horse: Horse3D  # the horse ridden, in the same picture so that the rider's legs go either side of it
+var _rider_pose: RiderPose
+var _ridden := ""  # what the horse ridden looks like
 var _normal_maps_enabled := true
 var _built := false
 
@@ -136,6 +141,28 @@ func _build(res_px: int) -> void:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_viewport)
 
+	light_stage(_viewport)
+	_camera = make_camera()
+	_viewport.add_child(_camera)
+
+	_rig_pivot = Node3D.new()
+	_rig_pivot.name = "RigPivot"
+	_viewport.add_child(_rig_pivot)
+
+	_sprite = Sprite2D.new()
+	_sprite.name = "Hero3DOutput"
+	_sprite.texture = _viewport.get_texture()
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_apply_sprite_scale()
+	add_child(_sprite)
+
+	_load_rig(_female)
+	set_facing(_current_facing)
+	play_anim("stance")
+
+
+## The sky and the lamps every live 3D figure stands in (the hero, horses).
+static func light_stage(viewport: SubViewport) -> void:
 	# Procedural sky dome provides rich metallic PBR reflections along armor bevels
 	# while BG_CLEAR_COLOR keeps the viewport background 100% transparent.
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -154,7 +181,7 @@ func _build(res_px: int) -> void:
 	env_res.tonemap_mode = Environment.TONE_MAPPER_ACES
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env_res
-	_viewport.add_child(world_env)
+	viewport.add_child(world_env)
 
 	# Upper-left isometric key sun + cool fill + subtle rim matching tools/blender/common.py
 	var sun := DirectionalLight3D.new()
@@ -163,7 +190,7 @@ func _build(res_px: int) -> void:
 	sun.light_energy = 2.4
 	sun.shadow_enabled = false
 	sun.look_at_from_position(Vector3(-0.75, 1.05, 0.55), Vector3.ZERO, Vector3.UP)
-	_viewport.add_child(sun)
+	viewport.add_child(sun)
 
 	var fill := DirectionalLight3D.new()
 	fill.name = "CoolFill"
@@ -171,7 +198,7 @@ func _build(res_px: int) -> void:
 	fill.light_energy = 0.55
 	fill.shadow_enabled = false
 	fill.look_at_from_position(Vector3(0.65, 0.35, 0.75), Vector3.ZERO, Vector3.UP)
-	_viewport.add_child(fill)
+	viewport.add_child(fill)
 
 	var rim := DirectionalLight3D.new()
 	rim.name = "RimLight"
@@ -179,53 +206,65 @@ func _build(res_px: int) -> void:
 	rim.light_energy = 0.75
 	rim.shadow_enabled = false
 	rim.look_at_from_position(Vector3(-0.4, 0.7, -1.0), Vector3.ZERO, Vector3.UP)
-	_viewport.add_child(rim)
-
-	# Orthographic 2:1 dimetric camera matching tools/blender/common.py (-30 deg pitch, +45 deg yaw)
-	_camera = Camera3D.new()
-	_camera.name = "IsoCamera"
-	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_camera.size = ORTHO_SIZE
-	_camera.near = 0.5
-	_camera.far = 40.0
-	_camera.rotation_degrees = Vector3(-30.0, 45.0, 0.0)
-	_camera.position = _camera.transform.basis.z * 12.0
-	_camera.v_offset = (VIRTUAL_FRAME * 0.5 - ANCHOR_FROM_BOTTOM) / VIRTUAL_FRAME * ORTHO_SIZE
-	_viewport.add_child(_camera)
-
-	_rig_pivot = Node3D.new()
-	_rig_pivot.name = "RigPivot"
-	_viewport.add_child(_rig_pivot)
-
-	_sprite = Sprite2D.new()
-	_sprite.name = "Hero3DOutput"
-	_sprite.texture = _viewport.get_texture()
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_apply_sprite_scale(res_px)
-	add_child(_sprite)
-
-	_load_rig(_female)
-	set_facing(_current_facing)
-	play_anim("stance")
+	viewport.add_child(rim)
 
 
-func _apply_sprite_scale(res_px: int) -> void:
-	if _sprite == null:
-		return
-	var s := VIRTUAL_FRAME / float(res_px)
-	_sprite.scale = Vector2(s, s)
-	_sprite.offset = Vector2(0.0, -(float(res_px) * 0.5 - ANCHOR_FROM_BOTTOM * (float(res_px) / VIRTUAL_FRAME)))
+## Orthographic 2:1 dimetric camera matching tools/blender/common.py (-30 deg pitch, +45 deg yaw).
+static func make_camera() -> Camera3D:
+	var cam := Camera3D.new()
+	cam.name = "IsoCamera"
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.near = 0.5
+	cam.far = 40.0
+	cam.rotation_degrees = Vector3(-30.0, 45.0, 0.0)
+	cam.position = cam.transform.basis.z * 12.0
+	frame_camera(cam, VIRTUAL_FRAME, ANCHOR_FROM_BOTTOM)
+	return cam
+
+
+## Shows a square of `frame` game pixels with the feet `feet` above its lower edge.
+static func frame_camera(cam: Camera3D, frame: float, feet: float) -> void:
+	cam.size = frame / VIRTUAL_FRAME * ORTHO_SIZE
+	cam.v_offset = (frame * 0.5 - feet) / frame * cam.size
+
+
+## Draws a picture `res_px` wide of that square at game size, the feet on the sprite's own place.
+static func frame_sprite(sprite: Sprite2D, res_px: int, frame: float, feet: float) -> void:
+	var px := float(res_px) / frame
+	sprite.scale = Vector2.ONE / px
+	sprite.offset = Vector2(0.0, -(float(res_px) * 0.5 - feet * px))
+
+
+## The picture size that draws a wider frame as finely as `res` does the hero's own.
+static func frame_res(res: int, frame: float) -> int:
+	return roundi(float(res) * frame / VIRTUAL_FRAME)
+
+
+static func set_quality(viewport: SubViewport, prof: Dictionary) -> void:
+	var msaa_idx := int(prof["msaa"])
+	viewport.msaa_3d = Viewport.MSAA_DISABLED if msaa_idx == 0 else (Viewport.MSAA_2X if msaa_idx == 1 else Viewport.MSAA_4X)
+	viewport.mesh_lod_threshold = float(prof["lod_bias"])
+
+
+## How far a figure is turned to face a HeroSprites row.
+static func yaw_of(facing: int) -> float:
+	return float(6 - facing) * (PI / 4.0) + (PI / 4.0)
+
+
+func _apply_sprite_scale() -> void:
+	frame_sprite(_sprite, _viewport.size.x, _frame, _frame_feet)
 
 
 func set_resolution(res_px: int) -> void:
 	_res_px = maxi(res_px, 64)
 	if not _built:
 		return
-	_viewport.size = Vector2i(_res_px, _res_px)
+	var px := frame_res(_res_px, _frame)
+	_viewport.size = Vector2i(px, px)
 	if _res_px >= 256:
 		_viewport.msaa_3d = Viewport.MSAA_4X
 		_viewport.mesh_lod_threshold = 0.5
-	_apply_sprite_scale(_res_px)
+	_apply_sprite_scale()
 
 
 ## Applies a 5-tier Settings.QUALITY_TIERS profile (0=Low .. 4=High) live to this 3D actor.
@@ -234,15 +273,15 @@ func apply_quality_tier(tier: int) -> void:
 		return
 	var prof := Settings.quality_profile(tier)
 	set_resolution(int(prof["res"]))
-	var msaa_idx := int(prof["msaa"])
-	_viewport.msaa_3d = Viewport.MSAA_DISABLED if msaa_idx == 0 else (Viewport.MSAA_2X if msaa_idx == 1 else Viewport.MSAA_4X)
-	_viewport.mesh_lod_threshold = float(prof["lod_bias"])
+	set_quality(_viewport, prof)
 	_normal_maps_enabled = bool(prof["normal_maps"])
 	for arr in _mounted_slots.values():
 		for mi: MeshInstance3D in arr:
 			_sync_normal_flag(mi)
 	for mi in _weapon_meshes:
 		_sync_normal_flag(mi)
+	if _horse != null:
+		_horse.set_normal_maps(_normal_maps_enabled)
 
 
 func _sync_normal_flag(mi: MeshInstance3D) -> void:
@@ -264,6 +303,7 @@ func _load_rig(is_female: bool) -> void:
 		_anim_root = null
 	_anim_player = null
 	_skeleton = null
+	_rider_pose = null
 	_right_hand_socket = null
 	_left_hand_socket = null
 	_back_socket = null
@@ -632,7 +672,9 @@ func set_weapon_tint(color: Color, mix_amount: float = 0.90, gain: float = 1.95)
 func set_facing(dir_idx: int) -> void:
 	_current_facing = posmod(dir_idx, 8)
 	if _rig_pivot != null:
-		_rig_pivot.rotation.y = float(6 - _current_facing) * (PI / 4.0) + (PI / 4.0)
+		_rig_pivot.rotation.y = yaw_of(_current_facing)
+	if _horse != null:
+		_horse.set_facing(_current_facing)
 
 
 func play_anim(kind: String) -> void:
@@ -759,7 +801,92 @@ func start_demo_reel(hero_node: Node2D) -> void:
 	layer.add_child(_reel_label)
 
 
+## Puts the hero on `horse` (Hero.horse), or on their own feet with {}.
+func ride(horse: Dictionary) -> void:
+	if not _built or _skeleton == null:
+		return
+	var ridden := str([horse.get("breed"), horse.get("coat_name"), horse.get("saddle")]) if not horse.is_empty() else ""
+	if ridden == _ridden and (ridden == "" or _rider_pose != null):
+		return
+	_ridden = ridden
+	if horse.is_empty():
+		if _horse == null:
+			return
+		_horse.queue_free()
+		_horse = null
+		_rider_pose.queue_free()
+		_rider_pose = null
+		_rig_pivot.position = Vector3.ZERO
+		_rig_pivot.rotation = Vector3(0.0, yaw_of(_current_facing), 0.0)
+		_set_frame(VIRTUAL_FRAME, ANCHOR_FROM_BOTTOM)
+		return
+	if _horse == null:
+		_horse = Horse3D.new()
+		_viewport.add_child(_horse)
+		_horse.set_facing(_current_facing)
+		_horse.set_normal_maps(_normal_maps_enabled)
+		_set_frame(Horses.FRAME, Horses.FRAME_FEET)
+	if _rider_pose == null:  # (also after the hero's skeleton was changed)
+		_rider_pose = RiderPose.new()
+		_skeleton.add_child(_rider_pose)
+	_horse.apply_look(horse)
+	_seat_rider()
+
+
+func is_riding() -> bool:
+	return _horse != null
+
+
+## "stand", "walk" or "run" for the horse ridden.
+func play_horse(kind: String) -> void:
+	if _horse != null:
+		_horse.play(kind)
+
+
+func _set_frame(frame: float, feet: float) -> void:
+	_frame = frame
+	_frame_feet = feet
+	frame_camera(_camera, frame, feet)
+	set_resolution(_res_px)
+
+
+## Keeps the rider in the saddle: the hips on its seat, half of the horse's rocking taken up, feet in the stirrups.
+func _seat_rider() -> void:
+	var m: Dictionary = Horse3D.model()
+	var seat := _horse.carried("body", _vec(m["seat"]))
+	var rock := Basis.IDENTITY.slerp(_horse.turned("body").orthonormalized(), 0.5)
+	var hips := _skeleton.get_bone_global_rest(_find_bone("mixamorig_Hips")).origin
+	var turn := rock * Basis(Vector3.UP, yaw_of(_current_facing))
+	var size := _rig_pivot.scale.x
+	_rig_pivot.basis = turn.scaled_local(Vector3.ONE * size)
+	_rig_pivot.position = seat + Vector3(0.0, float(m["hips_over_seat"]), 0.0) - _rig_pivot.basis * (_skeleton_place() * hips)
+	var into := (_rig_pivot.transform * _skeleton_place()).affine_inverse()
+	for side: String in ["Left", "Right"]:
+		var out := 1.0 if side == "Left" else -1.0
+		var tread := _vec(m["stirrup"]) * Vector3(out, 1.0, 1.0)
+		var hand := _vec(m["hands"]) * Vector3(out, 1.0, 1.0)
+		_rider_pose.feet[side] = into * (_horse.carried("stirrup.L" if side == "Left" else "stirrup.R", tread))
+		_rider_pose.hands[side] = into * _horse.carried("body", hand)
+	_rider_pose.lean = float(m["lean"])
+
+
+func _skeleton_place() -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n: Node3D = _skeleton
+	while n != null and n != _rig_pivot:
+		t = n.transform * t
+		n = n.get_parent() as Node3D
+	return t
+
+
+static func _vec(v: Array) -> Vector3:
+	return Vector3(float(v[0]), float(v[1]), float(v[2]))
+
+
 func _process(delta: float) -> void:
+	if _horse != null:
+		_horse.step(delta)
+		_seat_rider()
 	if not reel_active or _reel_hero == null:
 		return
 	_reel_t += delta

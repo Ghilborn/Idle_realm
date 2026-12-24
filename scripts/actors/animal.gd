@@ -18,6 +18,8 @@ var _coat := Color.WHITE
 var follow: Node2D = null  # a pack mule trots after its owner
 var _sprite: AnimatedSprite2D  # voxel art when its sheet is there (else drawn in code)
 var _dir := 6  # HeroSprites row
+var _horse3d: Horse3DSprite
+var _breed := "riding_horse"
 var horse_look: Dictionary = {}  # a particular horse ({coat_name, breed}): the hero's own
 
 
@@ -39,19 +41,24 @@ func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int)
 		"chicken": [Color("f4efe4"), Color("b8743a")][_rng.randi_range(0, 1)],
 	}.get(kind, Color.WHITE)
 	name = "Animal_%s_%d" % [kind, rng_seed]
+	if not horse_look.is_empty() and DisplayServer.get_name() != "headless":
+		_horse3d = Horse3DSprite.new()  # the hero's own horse, live as when it is ridden
+		add_child(_horse3d)
+		_dir = _rng.randi_range(0, 7)
+		_breed = String(horse_look.get("breed", _breed))
+		_horse3d.show_horse(horse_look, _dir, "stand")
+		return
 	var sheet := _sheet_name()
 	if HeroSprites.has_layer(sheet):
 		_sprite = AnimatedSprite2D.new()
-		var stack: Array[String] = [sheet]
-		if sheet == Horses.SHEET:
-			stack = Horses.layers(true)
-		_sprite.sprite_frames = HeroSprites.build_cached(stack, "")
+		_sprite.sprite_frames = HeroSprites.build_cached([sheet] as Array[String], "")
 		HeroSprites.fit(_sprite)
-		if sheet == Horses.SHEET:
-			var coats: Array = Horses.COLOURS.keys()
+		if kind == "horse":
+			var coats: Array = (Horses.data()["model"]["dyes"] as Dictionary).keys()
 			var breeds: Array = ["pony", "riding_horse", "riding_horse", "destrier"]
-			Horses.dress(_sprite, String(horse_look.get("coat_name", coats[_rng.randi_range(0, coats.size() - 1)])),
-				String(horse_look.get("breed", breeds[_rng.randi_range(0, breeds.size() - 1)])))
+			var coat := String(coats[_rng.randi_range(0, coats.size() - 1)])
+			_breed = String(breeds[_rng.randi_range(0, breeds.size() - 1)])
+			Horses.dress(_sprite, coat, _breed)
 		else:
 			_sprite.use_parent_material = true
 		add_child(_sprite)
@@ -67,8 +74,8 @@ func _sheet_name() -> String:
 		"sheep":
 			return "animal_sheep_black" if _rng.randf() < 0.15 else "animal_sheep"
 		"horse", "mule":
-			if kind == "horse" and HeroSprites.has_layer(Horses.SHEET):
-				return Horses.SHEET
+			if kind == "horse":
+				return Horses.sheet(area.size == Vector2i.ONE)  # (saddled where it is tied, bare in a field)
 			return "animal_horse_grey" if _coat == Color("d8d0c0") else "animal_horse"
 		"chicken":
 			return "animal_rooster" if _coat == Color("b8743a") else "animal_hen"
@@ -77,10 +84,13 @@ func _sheet_name() -> String:
 
 ## Plays walk / graze / stand facing the way it's going.
 func _animate(to: Vector2, walking: bool) -> void:
-	if _sprite == null:
+	if _sprite == null and _horse3d == null:
 		return
 	if walking and to.length() > 0.5:
 		_dir = HeroSprites.dir_for(to)
+	if _horse3d != null:
+		_horse3d.show_horse(horse_look, _dir, "walk" if walking else "stand")
+		return
 	var frames := _sprite.sprite_frames
 	var a := "walk" if walking else ("graze" if kind != "horse" and _rng.randf() < 0.6 else "stand")
 	if not walking and _sprite.animation.begins_with("graze") or not walking and _sprite.animation.begins_with("stand"):
@@ -123,6 +133,12 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if kind == "horse":
+		draw_set_transform_matrix(Horses.shadow_place(_dir, _breed, Vector2.ONE * 2.0))
+		draw_colored_polygon(_ellipse(Vector2.ZERO, 1.0, 1.0), Color(0, 0, 0, 0.22))
+		draw_set_transform(Vector2.ZERO)
+		if _sprite != null or _horse3d != null:
+			return
 	draw_colored_polygon(_ellipse(Vector2(0, 2), 16 if kind != "chicken" else 6, 6 if kind != "chicken" else 3), Color(0, 0, 0, 0.22))
 	if _sprite != null:
 		return

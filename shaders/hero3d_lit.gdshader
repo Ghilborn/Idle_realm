@@ -12,7 +12,8 @@ uniform float normal_depth : hint_range(0.0, 2.0) = 1.15;
 
 uniform vec3 tint_color : source_color = vec3(1.0, 1.0, 1.0);
 uniform float tint_mix : hint_range(0.0, 1.0) = 0.0;
-uniform float tint_gain : hint_range(0.5, 3.0) = 1.65;
+uniform float tint_gain : hint_range(0.5, 6.0) = 1.65;
+uniform float tint_contrast : hint_range(0.2, 1.5) = 1.0;  // below 1 evens out light and dark parts before dyeing (a white horse has no black legs)
 uniform bool selective_metal = true;
 
 // Skin and hair (Hero3DSprite.SKIN / HAIR). The lamps are set for dark cloth and metal: bare skin under them burnt
@@ -64,7 +65,7 @@ void fragment() {
 		}
 
 		// Preserve full dark-to-bright micro-contrast (seams stay dark, bevels shine)
-		vec3 dyed = tint_color * (luma * tint_gain);
+		vec3 dyed = tint_color * (pow(luma, tint_contrast) * tint_gain);
 		// Subtle ridge highlight only on metallic/armor surfaces (never blow out skin/hair/cloth)
 		float ridge_amt = selective_metal ? (pow(luma, 2.4) * 0.35 * smoothstep(0.15, 0.7, metal)) : 0.0;
 		vec3 ridge = mix(tint_color, vec3(1.0), 0.35) * ridge_amt;

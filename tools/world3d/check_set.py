@@ -91,6 +91,8 @@ def check(sid):
     w, h = d['size']
     res = d.get('res', 512)
     most, most_out, most_parts, lamps = BUDGET[res]
+    if d['types'] == ['toy']:  # the test room shows every kind of part
+        most_parts = 8
     plans = [p for p in ('front', 'back') if p in d]
     rule('front' in plans, 'plans', ', '.join(plans))
 
@@ -171,7 +173,9 @@ def check(sid):
     near = [l for l in d['lamps'] if l['group'] in 'AC' and focal and math.dist(l['at'], focal) < 2.0]
     rule(near, 'focal light', 'a lamp of group %s at the focal' % near[0]['group'] if near else 'no lamp of group A or C within 2 units of %s' % focal)
     rule(all(l['power'] <= max(q['power'] for q in near) for l in d['lamps'] if l['group'] == 'B') if near else False, 'one light wins', 'no lamp of group B is stronger than the focal')
-    if 'no-critic' not in OPT:
+    if d['types'] == ['toy']:
+        print('---- critic is not asked of the test room: it stands alone in the dark')
+    elif 'no-critic' not in OPT:
         pic = os.path.join(ROOT, 'build', 'world3d', sid, 'open_night.png')
         if rule(os.path.isfile(pic), 'night picture', os.path.relpath(pic, ROOT)):
             r = subprocess.run([GODOT, '--headless', '--path', ROOT, '--script', 'res://tools/world3d/critic.gd', '--', '--kind=night', pic], capture_output=True, text=True, encoding='utf-8', errors='replace')

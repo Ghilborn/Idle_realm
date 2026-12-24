@@ -101,6 +101,7 @@ var _weapon_meshes: Array[MeshInstance3D] = []
 
 var _female := false
 var _has_shield := false
+var _off_stays := false  # the off hand is kept out on horseback (torch, quiver)
 var _current_kind := ""
 var _current_facing := 6
 var _res_px := 190  # picture size of the hero's own 128 px frame
@@ -509,6 +510,7 @@ func apply_look(
 	if show_off:
 		var off_item := _resolve_item_name(off_id, "")
 		if off_item != "":
+			_off_stays = off_item == "quiver" or Gear.is_torch(off_id)
 			var sock := _back_socket if off_item == "quiver" else _left_hand_socket
 			var off_nodes := _mount_item(off_item, sock, false)
 			_mounted_offhand.append_array(off_nodes)
@@ -520,6 +522,8 @@ func apply_look(
 						if c is MeshInstance3D:
 							o_meshes.append(c as MeshInstance3D)
 				_tint_meshes(o_meshes, oore[0], 0.65, 1.10)
+
+	_stow()
 
 	# Refresh current animation (e.g. if shield state changed)
 	var prev := _current_kind if _current_kind != "" else "stance"
@@ -671,10 +675,10 @@ func set_weapon_tint(color: Color, mix_amount: float = 0.90, gain: float = 1.95)
 
 func set_facing(dir_idx: int) -> void:
 	_current_facing = posmod(dir_idx, 8)
-	if _rig_pivot != null:
-		_rig_pivot.rotation.y = yaw_of(_current_facing)
 	if _horse != null:
-		_horse.set_facing(_current_facing)
+		_horse.set_facing(_current_facing)  # (the rider goes round with the horse, _seat_rider)
+	elif _rig_pivot != null:
+		_rig_pivot.rotation.y = yaw_of(_current_facing)
 
 
 func play_anim(kind: String) -> void:
@@ -819,6 +823,7 @@ func ride(horse: Dictionary) -> void:
 		_rig_pivot.position = Vector3.ZERO
 		_rig_pivot.rotation = Vector3(0.0, yaw_of(_current_facing), 0.0)
 		_set_frame(VIRTUAL_FRAME, ANCHOR_FROM_BOTTOM)
+		_stow()
 		return
 	if _horse == null:
 		_horse = Horse3D.new()
@@ -831,6 +836,16 @@ func ride(horse: Dictionary) -> void:
 		_skeleton.add_child(_rider_pose)
 	_horse.apply_look(horse)
 	_seat_rider()
+	_stow()
+
+
+## On horseback weapons, tools, shield and book are put away. A torch stays lit in the hand and the quiver on the back.
+func _stow() -> void:
+	var riding := _horse != null
+	for n in _mounted_weapon:
+		n.visible = not riding
+	for n in _mounted_offhand:
+		n.visible = not riding or _off_stays
 
 
 func is_riding() -> bool:
@@ -856,7 +871,7 @@ func _seat_rider() -> void:
 	var seat := _horse.carried("body", _vec(m["seat"]))
 	var rock := Basis.IDENTITY.slerp(_horse.turned("body").orthonormalized(), 0.5)
 	var hips := _skeleton.get_bone_global_rest(_find_bone("mixamorig_Hips")).origin
-	var turn := rock * Basis(Vector3.UP, yaw_of(_current_facing))
+	var turn := rock * _horse.stance_basis()
 	var size := _rig_pivot.scale.x
 	_rig_pivot.basis = turn.scaled_local(Vector3.ONE * size)
 	_rig_pivot.position = seat + Vector3(0.0, float(m["hips_over_seat"]), 0.0) - _rig_pivot.basis * (_skeleton_place() * hips)

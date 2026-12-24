@@ -22,7 +22,7 @@ def booth(S, cell, facing='S', h=0.0, floor=0, off=(0, 0), tint=None, scale=1.0)
     x, z = _mid(cell, size)
     place('booth', x + off[0], h, z + off[1], 0 if facing in 'EW' else 90, tint, scale)
     S.piece('booth', cell, size, facing, 'seat', floor=floor)
-    S.prop_slot('table_top', (x + off[0], h + .78, z + off[1]))
+    S.prop_slot('table_top', (x + off[0], h + .79 * (1 if scale == 1 else scale * 1.01), z + off[1]), .42)
     return x + off[0], z + off[1]
 
 
@@ -62,7 +62,7 @@ def bar_counter(S, cell, length=5, facing='S', h=0.0, corner=None, floor=0, use=
     d = STEP[facing]
     S.piece('bar_counter', cell, (length, 1), facing, 'counter', use or (cell[0] + 1, cell[1] + d[1]), staff or (cell[0] + 1, cell[1] - d[1]), floor=floor)
     for i in range(3):
-        S.prop_slot('bar_top', (cell[0] + length * (i + .5) / 3, h + 1.165, z))
+        S.prop_slot('bar_top', (cell[0] + length * (i + .5) / 3, h + 1.165, z), .34)
 
 
 def plank_door(S, x, z0, z1, h=0.0, high=1.95, part_name='in_store_door'):
@@ -123,7 +123,7 @@ def round_table(S, cell, h=0.0, kind='table_round', chairs='NESW', floor=0, out=
     x, z = _mid(cell, (1, 1))
     place(kind, x, h, z, R.uniform(0, 360))
     S.piece('round_table', cell, floor=floor)
-    S.prop_slot('table_top', (x, h + .81, z))
+    S.prop_slot('table_top', (x, h + (.81 if kind == 'table_round' else .92), z), .42)
     for c in chairs:
         d = STEP[c]
         back = {'N': 'S', 'S': 'N', 'E': 'W', 'W': 'E'}[c]  # the chair looks at the table
@@ -147,7 +147,7 @@ def small_table(S, cell, chairs='NS', h=0.0, floor=0, out=.74, mat=None, turn=0,
             beam(p(a, 0, c), p(a, .72, c), .085, .085, M.oak, sag=0)
         beam(p(a, .22, -.32), p(a, .22, .32), .05, .07, M.oak, sag=0)
     S.piece('table', cell, (1, 1), floor=floor)
-    S.prop_slot('table_top', (x, h + .78, z))
+    S.prop_slot('table_top', (x, h + .775, z), .27)
     for c in chairs:
         d, back = STEP[c], {'N': 'S', 'S': 'N', 'E': 'W', 'W': 'E'}[c]
         o = out * R.uniform(.96, 1.12)
@@ -178,7 +178,7 @@ def table(S, cell, size=(2, 1), h=0.0, floor=0, mat=None):
         beam((x + s * L * .36, h + .06, z), (x + s * L * .36, h + .72, z), .1, .24, M.oak, sag=0, up=(1, 0, 0))
     beam((x - L * .36, h + .28, z), (x + L * .36, h + .28, z), .06, .1, M.oak)
     S.piece('table', cell, size, floor=floor)
-    S.prop_slot('table_top', (x, h + .78, z))
+    S.prop_slot('table_top', (x, h + .775, z), .32)
     return x, z
 
 

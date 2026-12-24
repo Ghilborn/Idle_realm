@@ -202,6 +202,7 @@ def clutter_(S):
     with part('in_props'):
         # kitchen: a worktop under the low wall, a dresser, the cook's stove (a brick block with its own small fire)
         f.table(S, (11, 2), (2, 1), mat=M.table.tinted(.9, .8, .7))
+        S.props.pop()  # (the worktop has its jars)
         c.jars(11.2, .775, 2.45, 1.5)
         f.shelf(S, (10, 0), (2, 1), high=1.5, boards=3, fill=lambda x, h, z, w: c.jars(x, h, z, w))
         S.prop_slot('shelf', (12.0, 1.06, KZ))
@@ -237,7 +238,7 @@ def clutter_(S):
         # rug, crumbs of life
         for i in range(3):
             c.candle(None, 1.32 + R.uniform(-.04, .04), 1.765, HZ - 1.08 + i * .13, 0, R.uniform(.08, .18), 'A')
-        S.prop_slot('mantel', (1.37, 1.77, HZ))
+        S.prop_slot('mantel', (1.37, 1.77, HZ), .6)
         S.prop_slot('floor', (2.6, 0, 10.4))
         S.prop_slot('floor', (16.4, 0, 6.3))
         S.prop_slot('shelf', (12.2, 1.72, .5))

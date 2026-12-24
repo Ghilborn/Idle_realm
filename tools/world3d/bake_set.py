@@ -22,7 +22,7 @@ OPT = dict(a[2:].split('=') if '=' in a else (a[2:], '1') for a in ARG[2:])
 RES, SPP, STEP = int(OPT.get('res', 768)), int(OPT.get('spp', 64)), float(OPT.get('probe', 1.0))
 if OPT.get('quick'):  # a look in a minute, never for the game
     RES, SPP = 256, 16
-HIDDEN = {'closed': (), 'in': ('roof', 'front', 'up_'), 'up_in': ('roof', 'front')}  # state -> parts taken off
+HIDDEN = {'closed': (), 'in': ('roof', 'front', 'up_'), 'up_in': ('roof', 'up_front')}  # state -> parts taken off
 S = bpy.context.scene
 T0 = time.time()
 

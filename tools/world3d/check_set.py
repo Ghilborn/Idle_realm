@@ -165,7 +165,9 @@ def check(sid):
         rule(not wrong, at + 'part names', '%d parts' % len(parts) if not wrong else 'not in GUIDE.md 3.5: ' + ', '.join(wrong))
         rule(not lack, at + 'layers', 'every part has its layer, tint and both UV maps' if not lack else '; '.join(lack))
         tris, outer = sum(parts.values()), {n: t for n, t in parts.items() if OUTSIDE.match(n)}
-        rule(tris <= most, at + 'triangles', '%d of %d' % (tris, most))
+        up = sum(t for n, t in parts.items() if re.match('up[23]?_in_', n))  # never drawn together with the ground floor
+        rule(tris - up <= most, at + 'triangles', '%d of %d' % (tris - up, most))
+        rule(up <= most // 4, at + 'triangles upstairs', '%d of %d' % (up, most // 4))
         rule(sum(outer.values()) <= most_out, at + 'triangles from outside', '%d of %d' % (sum(outer.values()), most_out))
         rule(len(outer) <= most_parts, at + 'parts from outside', '%d of %d' % (len(outer), most_parts))
 

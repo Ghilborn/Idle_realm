@@ -41,19 +41,19 @@ def floor_and_hearth(S):
         flags(F, HZ - 1.45, 2.75, HZ + 1.45, .012, M.mortar.tinted(.62, .54, .46), (.62, .5))
         planks(13, F, 15, KZ, 0, M.planks_old.tinted(1.0, .92, .80), .24)  # the store has boards, the kitchen tiles
         flags(10, F, 13, KZ, 0, M.terracotta.tinted(.75, .72, .7), (.42, .42), .012)
-        planks(*((3, -.02, 4, F + .02) if BACK else (8, D - F - .02, 9, D + .02)), .01, under=False)
+        planks(*((2.2, -.02, 3.15, F + .02) if BACK else (8, D - F - .02, 9, D + .02)), .01, under=False)
     if BACK:
         with part('in_street_door'):  # this door is in a wall that stays
-            door_leaf(3.0, .03, .20, 1.0, 2.28, M.oak.tinted(.75, .6, .5))
+            door_leaf(2.2, .03, .20, .95, 2.28, M.oak.tinted(.75, .6, .5))
         with part('in_walls'):
-            for x in (2.95, 4.05):
+            for x in (2.14, 3.21):
                 beam((x, 0, F - .02), (x, 2.4, F - .02), .16, .16, sag=0)
-            beam((2.8, 2.42, F), (4.2, 2.42, F), .24, .2)
+            beam((2.02, 2.42, F), (3.33, 2.42, F), .24, .2)
     with part('in_walls'):
         west = [(.1, 0), (3.95, 0), (8.0, 0), (11.9, 0)]
         timber_wall('x', F - .02, 0, D, 0, H, posts=[p for p, _ in west], rail=(1.05,), braces=((2.9, 1.2, 3.8, 2.7), (9.2, 2.8, 8.1, 1.3)))
-        timber_wall('z', F - .02, 0, W, 0, H, posts=(.2, 2.55, 4.45, 11.2, 14.1, 17.9) if BACK else (.2, 2.55, 9.0, 11.2, 14.1, 17.9),
-                    holes=((3.0, 4.0, 0, 2.3),) if BACK else (), braces=((1.4, 1.2, 2.5, 2.7), (12.4, 2.8, 11.3, 1.4), (16.6, 1.6, 17.8, 2.9)))
+        timber_wall('z', F - .02, 0, W, 0, H, posts=(.2, 4.45, 11.2, 14.1, 17.9) if BACK else (.2, 2.55, 9.0, 11.2, 14.1, 17.9),
+                    holes=((2.2, 3.15, 0, 2.3),) if BACK else (), braces=((1.4, 1.2, 2.5, 2.7), (12.4, 2.8, 11.3, 1.4), (16.6, 1.6, 17.8, 2.9)))
         # the breast over the hearth, up to the ceiling
         rough = M.mortar.tinted(.74, .66, .58)
         soot = lambda u, v: 1 - .62 * max(0, 1 - abs(u - 1.42) / 1.0) * max(0, min(1, (3.3 - v) / 1.4)) * R.uniform(.7, 1)
@@ -157,7 +157,7 @@ def bar(S):
 BOOTHS = [((0, 0), 'E', (.20, -.03)), ((0, 9), 'E', (.20, .02)), ((16, 9), 'W', (-.20, .02)), ((16, 2), 'W', (-.13, -1.20)), ((10, 4), 'S', (-.27, -.43))]  # tight into four corners, and on the kitchen's wall
 ROUND = [((4, 8), 'table_round'), ((7, 6), 'table_round'), ((11, 8), 'table_gambling')]
 SMALL = [((6, 10), 'WE', (0, 0)), ((15, 7), 'NS', (0, 0)), ((14, 4), 'WS', (-.1, -.36))]
-TOPS = [(1.20, .79, 1.47, 13), (1.20, .79, 10.52, 15), (16.80, .79, 10.52, 34), (16.87, .72, 2.30, 26), (11.23, .79, 4.57, 24)]
+TOPS = [(1.20, .79, 1.47, 13), (1.20, .79, 10.52, 15), (16.80, .79, 10.52, 40), (16.87, .72, 2.30, 36), (11.23, .79, 4.57, 24)]
 TOPS += [(x + .5, .81 if k == 'table_round' else .92, z + .5, 14 if x < 5 else 26) for (x, z), k in ROUND]
 TOPS += [(x + .5 + o_[0], .78, z + .5 + o_[1], 20 if x < 9 else 28) for (x, z), _, o_ in SMALL]
 
@@ -172,16 +172,16 @@ def seats(S):
         for i, (cell, chairs, off) in enumerate(SMALL):
             f.small_table(S, cell, chairs, mat=M.table.tinted(.86, .74, .64), turn=(4, 3, 0)[i], off=off)
         f.bench(S, (0, 3), (1, 1), 'E', plan=False)  # under the coats
-        f.bookshelf(S, (0, 8), 'E')
+        f.bookshelf(S, (0, 8), 'E', along=.10)
         S.piece('carpet', (2, 5), (2, 2))
         S.piece('carpet', (6, 5), (3, 3))
-        S.piece('carpet', (3, 2) if BACK else (8, 9), (1, 1))
+        S.piece('carpet', (2, 2) if BACK else (8, 9), (1, 1))
         for z, t in ((5.2, 66),):  # the best seat
             place('chair', 3.35, .02, z, 270 + (t - 90))
         S.piece('chair', (3, 5), facing='W', role='seat')
     with part('in_props'):
         c.rug(3.25, HZ + .1, 1.7, 2.3)
-        c.rug(*((3.5, 1.15, 1.2, .85) if BACK else (8.5, 10.1, 1.5, .85)), tint=(.50, .44, .34), edge=(.26, .20, .13))
+        c.rug(*((2.85, 1.15, 1.15, .85) if BACK else (8.5, 10.1, 1.5, .85)), tint=(.50, .44, .34), edge=(.26, .20, .13))
         c.rug(7.5, 6.5, 3.3, 2.9, tint=(.42, .46, .40), edge=(.30, .22, .13))
         for i, (x, h, z, power) in enumerate(TOPS):  # a candle on every table, more of them on the round ones
             c.candle(S, x + R.uniform(-.06, .06), h, z + R.uniform(-.06, .06), power)
@@ -226,7 +226,7 @@ def clutter_(S):
         f.sack(S, at=(14.48, 2.25), s=1.15, plan=False)
         c.lantern(S, 14.0, 1.80, 1.75, 34, 1.1, hang=.80)
         # wood by the fire
-        c.logs_pile(.36, .02, 7.32, .52, .62, .40, 'z')
+        c.logs_pile(.36, .02, 7.24, .44, .62, .40, 'z')
         # poker and tongs
         for z in (4.72, 4.82):
             beam((1.0, .02, z), (.62, 1.0, z - .02), .022, .022, M.iron)
@@ -249,7 +249,7 @@ def clutter_(S):
         place('tapestry', 1.35, 1.35, F + .07, 'S', scale=1.05)
         place('shelf_herbs', 11.0, 1.72, F + .26, 'S')
     with part('in_props'):
-        o.wall_lamp(S, 'z', F, 2.62, 1.55, 14)
+        o.wall_lamp(S, 'z', F, 3.62 if BACK else 2.62, 1.55, 14)
         o.wall_lamp(S, 'x', F, 10.7, 1.55, 14)
         o.wall_lamp(S, 'z', F, 13.95, 1.95, 16)
         c.lantern(S, 14.6, 2.0, 1.0, 12, .9, hang=.9)
@@ -448,7 +448,7 @@ def make(plan, preview):
     S.view = [7.0, .8, 6.2]
     S.skins = {'plaster': {}, 'stone': {'0': 2, '1': 2}, 'log': {'0': 6, '1': 6}}
     if plan == 'back':  # the street is behind the house: the door is in the north wall, where the bar ends
-        S.set_door(3, 0, (3, 1))
+        S.set_door(2, 0, (2, 1))
     else:
         S.set_door(8, 11, (8, 10))
     S.room('taproom', public=True)
@@ -465,7 +465,7 @@ def make(plan, preview):
     if preview and steps_ > 'd':
         preview_props(S)
         preview_smoke(S)
-    S.spill((3.5, .5, .5) if BACK else (8.5, .5, 11.5), 6.0)
+    S.spill((2.7, .5, .5) if BACK else (8.5, .5, 11.5), 6.0)
     for x in (*((8.5,) if BACK else ()), 2.0, 5.2, 12.0, 15.2):
         S.spill((x, .9, 11.6), 3.5, power=.7)
     sun()

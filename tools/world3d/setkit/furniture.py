@@ -41,6 +41,11 @@ def bar_counter(S, cell, length=5, facing='S', h=0.0, corner=None, floor=0, use=
         if back is not None:  # the return: panelled boards under the same worn top
             side = cx + (c / 2 - .60 if corner == 'E' else -c / 2)
             box(side + .06, h, back, side + .54, h + 1.08, front - c + .02, M.oak.tinted(.72, .56, .42))
+            for k in range(4):  # battens and two rails, like the counter's front
+                c_ = back + .06 + (front - c - back - .10) * k / 3
+                beam((side + .56, h + .08, c_), (side + .56, h + 1.04, c_), .035, .075, M.oak.tinted(.55, .42, .32), sag=0)
+            for y in (.12, .98):
+                beam((side + .555, h + y, back), (side + .555, h + y, front - c + .02), .035, .09, M.oak.tinted(.55, .42, .32), sag=0)
             for i in range(2):
                 beam((side + .15 + i * .30, h + 1.125, back - .02), (side + .15 + i * .30, h + 1.125, front - 1.09), .294, .075, top[i], sag=0)
         x0, x1 = (x0, x1 - c + .04) if corner == 'E' else (x0 + c - .04, x1)
@@ -257,10 +262,10 @@ def shelf(S, cell, size=(2, 1), h=0.0, floor=0, mat=None, high=1.9, boards=4, fi
     S.piece('shelf', cell, size, floor=floor)
 
 
-def bookshelf(S, cell, facing='S', h=0.0, floor=0):
+def bookshelf(S, cell, facing='S', h=0.0, floor=0, along=0.0):
     x, z = _mid(cell, (1, 1))
     d = STEP[facing]
-    place('bookshelf', x + d[0] * .20, h, z + d[1] * .20, facing)  # its back on the drawn wall
+    place('bookshelf', x + d[0] * .20 + abs(d[1]) * along, h, z + d[1] * .20 + abs(d[0]) * along, facing)  # its back on the drawn wall
     S.piece('bookshelf', cell, (1, 1), facing, floor=floor)
 
 

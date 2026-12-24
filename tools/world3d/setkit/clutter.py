@@ -13,7 +13,7 @@ def bottle(x, h, z, s=1.0):
     lathe([(r * s, y * s) for r, y in R.choice(BOTTLE)], (x, h, z), M.glass.tinted(*R.choice(GLASS)), 6)
 
 
-LIT = [(.95, .60, .10), (1.0, .42, .06), (.45, .85, .16), (.22, .75, .35), (.80, .70, .16)]  # the lamp seen through honey, amber, green, sea-green, straw glass
+LIT = [(.95, .60, .10), (1.0, .42, .06), (.75, .38, .06), (.16, .38, .10), (.80, .62, .16)]  # the lamp seen through honey, amber, brown, bottle-green, straw glass
 
 
 def bottles(x, h, z, width, gap=.165, deep=.05, s=1.4, lit=.45):
@@ -27,7 +27,7 @@ def bottles(x, h, z, width, gap=.165, deep=.05, s=1.4, lit=.45):
             lathe([(r * .7, 0), (r, .05), (r * .95, .17), (r * .55, .22), (r * .7, .25)], (u + r, h, z), M.clay.tinted(R.uniform(.7, 1), R.uniform(.62, .9), R.uniform(.55, .85)), 8)
             u += r * 2 + .10
             continue
-        kind, tint, n, z0 = R.choice(BOTTLE), R.choice(GLASS), R.choice([1, 2, 2, 3]), s * R.uniform(.72, 1.15)
+        kind, tint, n, z0 = R.choice(BOTTLE), R.choice(GLASS), R.choice([1, 1, 2, 3]), s * R.uniform(.72, 1.15)
         shine = R.choice(LIT)
         for _ in range(n):
             if u > x + width - .05:
@@ -39,7 +39,7 @@ def bottles(x, h, z, width, gap=.165, deep=.05, s=1.4, lit=.45):
             if R.random() < .55:  # a cork
                 lathe([(.016 * z0, top - .01), (.014 * z0, top + .03)], at, M.oak.tinted(1.2, 1.0, .75), 4)
             u += gap * R.uniform(.9, 1.15)
-        u += R.uniform(.07, .22)
+        u += R.uniform(.10, .26)
 
 
 def jars(x, h, z, width, gap=.2):

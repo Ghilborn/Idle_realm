@@ -184,7 +184,7 @@ def glow(group, colour=None, strength=None, level=1.0, tint=None):
         m.use_nodes = True
         m['layer'], m['tint'] = {'A': 61, 'B': 62, 'C': 63}[group], tuple(level * v for v in tint)
         b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
-        b.inputs['Base Color'].default_value = (.5, .4, .3, 1)
+        b.inputs['Base Color'].default_value = (.5, .4, .3, 1) if tint == (1, 1, 1) else (*[.32 * v for v in tint], 1)
         b.inputs['Emission Color'].default_value = (*[v / k * t for v, t in zip(colour, tint)], 1)
         b.inputs['Emission Strength'].default_value = level * (strength or {'A': 1.5, 'B': .95, 'C': 1.0}[group])
         MATS[n] = m

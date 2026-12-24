@@ -30,7 +30,7 @@ RIDGE, EAVE = (9.1, 4.4), (3.30, 12.65)  # (h, z) of the big slope
 GX, GW, GZ = 8.5, 2.7, 12.38   # the gable over the door: middle, half its width, its face
 GE, GR = 4.7, 7.15             # its eaves and ridge
 BACK = any(a == '--plan=back' for a in sys.argv)
-BX, BN = (5, 3) if BACK else (3, 5)  # the bar's first cell and its length: in the back plan it stands one bay east
+BX, BN = (4, 4) if BACK else (3, 5)  # the bar's first cell and its length: in the back plan it stands one bay east
 
 
 def floor_and_hearth(S):
@@ -39,7 +39,8 @@ def floor_and_hearth(S):
         kitchen = lambda x, z: 10 < x < 15 and z < KZ
         planks(F, F, W - F, D - F, 0, M.oak.tinted(.72, .60, .50), .27, skip=lambda x, z: stone(x, z) or kitchen(x, z))
         flags(F, HZ - 1.45, 2.75, HZ + 1.45, .012, M.mortar.tinted(.62, .54, .46), (.62, .5))
-        flags(10, F, 15, KZ, 0, M.terracotta.tinted(.75, .72, .7), (.42, .42), .012)
+        planks(13, F, 15, KZ, 0, M.planks_old.tinted(1.0, .92, .80), .24)  # the store has boards, the kitchen tiles
+        flags(10, F, 13, KZ, 0, M.terracotta.tinted(.75, .72, .7), (.42, .42), .012)
         planks(*((3, -.02, 4, F + .02) if BACK else (8, D - F - .02, 9, D + .02)), .01, under=False)
     if BACK:
         with part('in_street_door'):  # this door is in a wall that stays
@@ -93,7 +94,9 @@ def structure(S):
         beam((13, 2.08, 1.0), (13, 2.08, 1.97), .14, .16)
         beam((13, 2.77, 1.75), (15.0, 2.77, 1.75), .13, .15)  # carries the store's lantern
         beam((15.0, 2.77, F), (15.0, 2.77, KZ), .16, .18)
-        stone_block(14.90, 0, 2.95, 15.08, .95, KZ, stone, (.30, .2), .03, top=False)  # closes the store against the stair
+        stone_block(14.86, 0, F, 15.04, .95, KZ, stone, (.30, .2), .03, top=False)  # closes the store against the stair
+        beam((14.95, 1.0, F), (14.95, 1.0, KZ), .28, .09, cap)
+        f.plank_door(S, 13.06, 1.06, 1.91)
         for x, z, foot in ((10.13, KZ, 1.0), (13, KZ, 1.0), (15.0, KZ, 0), (10.13, 2.15, 0), (13, 1.0, 0), (13, 1.97, 0)):
             beam((x, foot, z), (x, 2.75, z), .17, .17, post, sag=0)
         beam((9.95, 2.75, KZ), (15.12, 2.75, KZ), .18, .2)
@@ -127,7 +130,7 @@ def bar(S):
         f.bar_counter(S, (BX, 2), BN, 'S', corner='W', use=(BX + 2, 3), staff=(BX + 2, 1), back=.34)
         f.bar_end(S, (9, 2))
         f.bar_gate(S, 8.03, 8.99, 2.72)  # closed on every side: only the barkeeper goes through
-        for i, x in enumerate((5, 6, 7, 9) if BACK else (4, 5, 6, 7)):
+        for i, x in enumerate((4, 5, 6, 7)):
             f.stool(S, (x, 3), off=(R.uniform(-.12, .12), -.06 + (.22 if i == 2 else 0)))
     with part('in_shelves'):  # the back bar: bottles with lamps behind them
         X0, SN = BX + .85, 8.15 - BX  # the back bar's shelves
@@ -210,16 +213,20 @@ def clutter_(S):
         lamp('B', (12.4, .75, 1.5), 20, WARM, .2, note=False)
         # the store room: casks on their racks, crates and sacks, all in one place
         f.keg(S, (13, 0))
-        f.barrel(S, (14, 0), at=(14.50, .72), s=1.0)
+        f.barrel(S, (14, 0), at=(14.42, .70), s=1.0)
+        f.barrel(S, at=(14.40, .70), h=.85, s=.62, plan=False)
         f.crate(S, (13, 2), at=(13.45, 2.36), s=.60, turn=3)
-        f.crate(S, at=(13.44, 2.38), h=.56, s=.48, plan=False, turn=-7)
-        f.crate(S, at=(13.46, 3.0), s=.56, plan=False, turn=-3)
-        f.sack(S, (14, 1), at=(14.62, 1.55), s=1.0)
-        f.sack(S, at=(14.66, 2.0), s=.9, plan=False)
-        f.barrel(S, (14, 2), at=(14.52, 2.82), s=.90)
+        f.crate(S, at=(13.44, 2.38), h=.56, s=.52, plan=False, turn=-7)
+        f.crate(S, at=(13.46, 3.0), s=.58, plan=False, turn=-3)
+        f.sack(S, at=(13.46, 3.0), h=.55, s=1.0, plan=False)
+        f.crate(S, (14, 2), at=(14.42, 2.95), s=.62, turn=4)
+        f.sack(S, at=(14.36, 2.95), h=.58, s=.95, plan=False)
+        f.crate(S, (14, 1), at=(14.52, 1.62), s=.56, turn=-5)
+        f.sack(S, at=(14.52, 1.60), h=.52, s=1.05, plan=False)
+        f.sack(S, at=(14.48, 2.25), s=1.15, plan=False)
         c.lantern(S, 14.0, 1.80, 1.75, 34, 1.1, hang=.80)
         # wood by the fire
-        c.logs_pile(.36, .02, 7.32, .66, .62, .40, 'z')
+        c.logs_pile(.36, .02, 7.32, .52, .62, .40, 'z')
         # poker and tongs
         for z in (4.72, 4.82):
             beam((1.0, .02, z), (.62, 1.0, z - .02), .022, .022, M.iron)
@@ -424,10 +431,10 @@ def preview_props(S):
                 place(R.choice(['plate_pork', 'plate_chicken']), x + .22, h, z - .20, R.uniform(0, 360))
             if n > 2:
                 place('plate', x - .24, h, z + .20, R.uniform(0, 360))
-        for x in (BX + k for k in ((.6, 1.7, 2.6) if BACK else (.6, 1.7, 2.6, 3.8, 4.4))):
+        for x in (BX + k for k in ((.6, 1.7, 2.65, 3.7) if BACK else (.6, 1.7, 2.6, 3.8, 4.4))):
             place(R.choice(['mug_full', 'mug_empty', 'mug_full']), x, 1.165, 2.55 + R.uniform(-.15, .15), R.uniform(0, 360))
         place('bottle_wicker', BX + 2.2, 1.165, 2.4, 30)
-        place('plate_chicken', BX + 3.2, 1.165, 2.55, 30)
+        place('plate_chicken', BX + 3.15, 1.165, 2.55, 30)
 
 
 def preview_smoke(S):

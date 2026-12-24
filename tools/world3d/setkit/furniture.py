@@ -50,14 +50,30 @@ def bar_counter(S, cell, length=5, facing='S', h=0.0, corner=None, floor=0, use=
     a, b = cell[0] - .05, cell[0] + length + .02  # one worn top over all of them, bowed a little by the years
     for i in range(4 if corner else 3):
         beam((a + R.uniform(-.03, .03), h + 1.125, front + .12 - (i + .5) * .29), (b + R.uniform(-.02, .02) if i < 3 else a + 1.35, h + 1.125, front + .12 - (i + .5) * .29), .284, .075, top[i % 3], sag=.012 if i < 3 else 0, segs=5)
-    beam((a + .1, h + .16, z + .52), (b - .1, h + .16, z + .52), .045, .045, M.brass, sag=.01)
+    beam((a + .5, h + .16, z + .52), (b - .1, h + .16, z + .52), .045, .045, M.brass, sag=.01)
     for i in range(max(2, round(length / 1.5))):
-        u = a + .3 + i * (b - a - .6) / max(1, round(length / 1.5) - 1)
+        u = a + .6 + i * (b - a - .9) / max(1, round(length / 1.5) - 1)
         beam((u, h + .16, z + .40), (u, h + .16, z + .52), .035, .035, M.brass, sag=0)
     d = STEP[facing]
     S.piece('bar_counter', cell, (length, 1), facing, 'counter', use or (cell[0] + 1, cell[1] + d[1]), staff or (cell[0] + 1, cell[1] - d[1]), floor=floor)
     for i in range(3):
         S.prop_slot('bar_top', (cell[0] + length * (i + .5) / 3, h + 1.165, z))
+
+
+def plank_door(S, x, z0, z1, h=0.0, high=1.95, part_name='in_store_door'):
+    """A boarded door in a wall that runs north and south, its face to the east; the leaf is a part of its own. Hinge at (x, z0)."""
+    from .core import part
+    pale, rail = M.oak.tinted(.92, .70, .50), M.oak.tinted(.55, .42, .32)
+    n = 5
+    with part(part_name):
+        for i in range(n):
+            c_ = z0 + .02 + (z1 - z0 - .04) * (i + .5) / n
+            beam((x, h + .03, c_), (x, h + high, c_), .05, (z1 - z0 - .04) / n - .010, pale, sag=0, up=(1, 0, 0))
+        for y in (.35, high - .30):
+            beam((x + .04, h + y, z0 + .05), (x + .04, h + y, z1 - .05), .04, .12, rail, sag=0)
+            beam((x + .065, h + y, z0 + .03), (x + .065, h + y, z0 + .45), .015, .05, M.iron, sag=0)
+        beam((x + .04, h + .42, z1 - .10), (x + .04, h + high - .38, z0 + .10), .035, .10, rail, sag=0)
+        tube([(x + .05, h + 1.05, z1 - .14), (x + .10, h + .99, z1 - .14), (x + .05, h + .93, z1 - .14)], .014, M.iron, 4)
 
 
 def bar_end(S, cell, h=0.0, floor=0):

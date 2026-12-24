@@ -356,8 +356,8 @@ class Set:
         self.door, self.inside = [x, z], list(inside)
 
     def room(self, kind, cells='auto', public=False, floor=0):
-        """cells: 'auto' (all floor not in another room) or a rectangle (x0, z0, x1, z1), corners included."""
-        if cells != 'auto':
+        """cells: 'auto' (all floor not in another room), a rectangle (x0, z0, x1, z1), corners included, or a list of cells."""
+        if cells != 'auto' and not isinstance(cells[0], (list, tuple)):
             x0, z0, x1, z1 = cells
             cells = [[x, z] for z in range(z0, z1 + 1) for x in range(x0, x1 + 1)]
         self.floors[floor]['rooms'].append({'type': kind, 'cells': cells, **({'public': True} if public else {})})
@@ -447,9 +447,37 @@ class Set:
                             seen.add(at)
                             print('NOTE sunk %.2f into the %s wall: %s at %s' % (face - lo[k], way, name, tuple(round(float(q), 1) for q in (lo + hi) / 2)), flush=True)
 
+    def walk(self):
+        """Says which seat, use or staff cell nobody can reach from the door."""
+        if not self.inside:
+            return
+        shut = {(x, z) for z, r in enumerate(self.solid) for x, c_ in enumerate(r) if c_ != '.'}
+        for e in self.floors[0]['furniture']:
+            if e.get('role') != 'seat' and e['tag'] not in WALK_OVER:
+                shut |= {(e['cell'][0] + i, e['cell'][1] + j) for i in range(e['size'][0]) for j in range(e['size'][1])}
+        shut |= {tuple(c_) for c_ in self.floors[0].get('stairs', {}).get('cells', [])}
+        seen, todo = set(), [tuple(self.inside)]
+        while todo:
+            x, z = todo.pop()
+            if (x, z) in seen or (x, z) in shut or not (0 <= x < self.w and 0 <= z < self.d):
+                continue
+            seen.add((x, z))
+            todo += [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)]
+        self.reached = seen
+        for e in self.floors[0]['furniture']:
+            for k in ('use', 'staff'):
+                if e.get(k) and tuple(e[k]) not in seen:
+                    print('NOTE nobody reaches the %s cell %s of %s' % (k, e[k], e['tag']), flush=True)
+            if e.get('role') == 'seat' and not any((e['cell'][0] + i, e['cell'][1] + j) in seen for i in range(e['size'][0]) for j in range(e['size'][1])):
+                print('NOTE nobody reaches the seat %s at %s' % (e['tag'], e['cell']), flush=True)
+        for r in self.floors[0]['rooms']:
+            if r['cells'] != 'auto' and not any(tuple(c_) in seen for c_ in r['cells']):
+                print('NOTE nobody reaches the room', r['type'], flush=True)
+
     def finish(self, blend=None):
         """Parts become meshes, faces nobody can see go, the file is saved."""
         self.sunk()
+        self.walk()
         trim_unseen()
         self.count()
         for p in PARTS.values():

@@ -358,7 +358,7 @@ def window(ax, at, mid, low, w=.8, h=.9, lit='B', wood=None, bars=(2, 3), shutte
 
 
 # ---- roof ----------------------------------------------------------------------------------------------------------------
-def slope(x0, x1, top, foot, name, rows=None, parts=8, mat=None, sag=.08, thick=.065, step=.36, seg=.46, cut=None, axis='x', first=0):
+def slope(x0, x1, top, foot, name, rows=None, parts=8, mat=None, sag=.08, thick=.065, step=.36, seg=.54, cut=None, axis='x', first=0):
     """A roof slope that looks at the street, in overlapping rows; axis 'x': the ridge runs along x and the slope falls south.
     top, foot: (h, z) of ridge and eave. axis 'z': the ridge runs along z, falls east, and top, foot are (h, x); x0, x1 are z.
     name: part names get numbers from the eave up (roof_0 ...). cut(a, t) -> True leaves a spot open (dormers)."""

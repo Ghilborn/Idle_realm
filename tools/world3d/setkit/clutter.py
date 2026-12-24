@@ -33,7 +33,7 @@ def bottles(x, h, z, width, gap=.165, deep=.05, s=1.4, lit=.45):
                 break
             at = (u, h, z + R.uniform(-deep, deep))
             prof = [(r * z0, y * z0) for r, y in kind]
-            lathe(prof, at, glow('B', level=R.choice((.16, .26, .40)), tint=shine) if R.random() < lit else M.glass.tinted(*tint), 6)
+            lathe(prof, at, glow('B', level=R.choice((.16, .26, .40)), tint=shine) if R.random() < lit else M.glass.tinted(*tint), 5)
             top = prof[-1][1]
             if R.random() < .55:  # a cork
                 lathe([(.016 * z0, top - .01), (.014 * z0, top + .03)], at, M.oak.tinted(1.2, 1.0, .75), 4)

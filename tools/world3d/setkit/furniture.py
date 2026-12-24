@@ -34,7 +34,7 @@ def bar_counter(S, cell, length=5, facing='S', h=0.0, corner=None, floor=0, use=
     if corner:
         c = model_size('bar_corner')[0] * .84
         cx = x1 - c / 2 if corner == 'E' else x0 + c / 2
-        place('bar_corner', cx, h, z, 0, scale=.86)
+        place('bar_corner', cx, h, z, 0 if corner == 'E' else -90, scale=.86)
         x0, x1 = (x0, x1 - c + .06) if corner == 'E' else (x0 + c - .06, x1)
     n = max(1, math.ceil((x1 - x0) / (w * .93)))  # they overlap a little: no gaps
     for i in range(n):
@@ -50,6 +50,30 @@ def bar_counter(S, cell, length=5, facing='S', h=0.0, corner=None, floor=0, use=
     S.piece('bar_counter', cell, (length, 1), facing, 'counter', use or (cell[0] + 1, cell[1] + d[1]), staff or (cell[0] + 1, cell[1] - d[1]), floor=floor)
     for i in range(3):
         S.prop_slot('bar_top', (cell[0] + length * (i + .5) / 3, h + 1.165, z))
+
+
+def bar_gate(S, x, z0, z1, h=0.0, post=None, part_name='in_bar_door', ajar=16):
+    """The barkeeper's swinging door between the end of the bar and the back wall, as high as the counter. The leaf from z0 to z1 is a
+    part of its own, so that the game can swing it about its hinge at (x, z0); post: a fixed piece of counter from there up to z0."""
+    from .core import part
+    top, wood = M.table.tinted(.98, .82, .68), M.oak.tinted(.72, .56, .42)
+    if post is not None:
+        box(x - .24, h, post, x + .24, h + 1.08, z0 - .10, wood)
+        beam((x, h + 1.125, post - .02), (x, h + 1.125, z0 - .08), .58, .075, top, sag=0)
+    for z in (z0 - .05, z1 + .05):  # the two posts it hangs between
+        beam((x, h, z), (x, h + 1.22, z), .11, .11, M.beam, sag=0)
+        obox((x, h + 1.24, z), (.15, .05, .15), M.brass)
+    a = math.radians(ajar)
+    p = lambda u, y, v=0: (x + u * math.sin(a) + v * math.cos(a), h + y, z0 + u * math.cos(a) - v * math.sin(a))
+    L, n, pale = z1 - z0 - .02, 5, M.oak.tinted(1.05, .84, .62)
+    with part(part_name):
+        for i in range(n):  # upright boards, their tops cut to a shallow bow, daylight under them
+            u = L * (i + .5) / n
+            beam(p(u, .20), p(u, .98 - .10 * math.sin(math.pi * (i + .5) / n)), .045, L / n - .012, pale, sag=0, up=(math.sin(a), 0, math.cos(a)))
+        for y in (.32, .74):
+            beam(p(.02, y, .04), p(L - .02, y, .04), .04, .11, M.oak.tinted(.62, .48, .36), sag=0)
+            beam(p(0, y, .065), p(.34, y, .065), .015, .05, M.brass, sag=0)  # long hinges
+        beam(p(.08, .36, .04), p(L - .08, .70, .04), .035, .09, M.oak.tinted(.62, .48, .36), sag=0)
 
 
 def stool(S, cell, h=0.0, floor=0, off=(0, 0)):
@@ -73,9 +97,10 @@ def round_table(S, cell, h=0.0, kind='table_round', chairs='NESW', floor=0, out=
     return x, z
 
 
-def small_table(S, cell, chairs='NS', h=0.0, floor=0, out=.74, mat=None, turn=0):
+def small_table(S, cell, chairs='NS', h=0.0, floor=0, out=.74, mat=None, turn=0, off=(0, 0)):
     """A square table for two, its chairs on the cells beside it."""
     x, z = _mid(cell, (1, 1))
+    x, z = x + off[0], z + off[1]
     top, T = mat or M.table, np.array([[math.cos(math.radians(turn)), 0, math.sin(math.radians(turn))], [0, 1, 0], [-math.sin(math.radians(turn)), 0, math.cos(math.radians(turn))]])
     p = lambda a, b, c: tuple(np.array((x, h, z)) + T @ np.array((a, b, c)))
     for i in range(4):
@@ -124,7 +149,7 @@ def table(S, cell, size=(2, 1), h=0.0, floor=0, mat=None):
 def bench(S, cell, size=(2, 1), facing='S', h=0.0, floor=0, plan=True):
     x, z = _mid(cell, size)
     L = max(size) * .86
-    along = (1, 0) if size[0] >= size[1] else (0, 1)
+    along = (0, 1) if size[0] < size[1] or size[0] == size[1] and facing in 'EW' else (1, 0)
     p = lambda u, y, v=0: (x + along[0] * u + along[1] * v, h + y, z + along[1] * u + along[0] * v)
     for v in (-.09, .09):
         beam(p(-L / 2, .45, v), p(L / 2, .45, v), .17, .055, M.oak)
@@ -142,7 +167,7 @@ def barrel(S, cell=None, at=None, h=0.0, s=1.0, floor=0, plan=True, lying=None, 
     lathe(pr, (x, h, z), M.oak.tinted(.80, .72, .62), 12, ry, rx, cap=False)
     lathe([(.245 * s, .80 * s), (.0, .80 * s)], (x, h, z), M.oak.tinted(.62, .55, .48), 12, ry, rx, cap=False)
     for r, y in ((.268, .06), (.332, .30), (.332, .50), (.268, .74)):
-        lathe([(r * s, y * s), ((r + .012) * s, (y + .005) * s), ((r + .012) * s, (y + .045) * s), (r * s, (y + .05) * s)], (x, h, z), M.iron.tinted(.55, .52, .5), 12, ry, rx, cap=False)
+        lathe([((r + .012) * s, y * s), ((r + .012) * s, (y + .05) * s)], (x, h, z), M.iron.tinted(.55, .52, .5), 12, ry, rx, cap=False)
     if plan and cell:
         S.piece(tag, cell, floor=floor)
 
@@ -190,7 +215,7 @@ def sack(S, cell=None, at=None, h=0.0, s=1.0, floor=0, plan=True, rz=0):
 
 def shelf(S, cell, size=(2, 1), h=0.0, floor=0, mat=None, high=1.9, boards=4, fill=None):
     """An open shelf against the north wall. fill(x, h, z, width) puts things on each board."""
-    x0, x1, z = cell[0] + .06, cell[0] + size[0] - .06, cell[1] + .22
+    x0, x1, z = cell[0] + .06, cell[0] + size[0] - .06, cell[1] + .49
     for x in (x0, x1):
         beam((x, h, z), (x, h + high, z), .07, .32, mat or M.beam, sag=0, up=(1, 0, 0))
     for i in range(boards):
@@ -204,7 +229,7 @@ def shelf(S, cell, size=(2, 1), h=0.0, floor=0, mat=None, high=1.9, boards=4, fi
 def bookshelf(S, cell, facing='S', h=0.0, floor=0):
     x, z = _mid(cell, (1, 1))
     d = STEP[facing]
-    place('bookshelf', x - d[0] * .14, h, z - d[1] * .14, facing)
+    place('bookshelf', x + d[0] * .20, h, z + d[1] * .20, facing)  # its back on the drawn wall
     S.piece('bookshelf', cell, (1, 1), facing, floor=floor)
 
 

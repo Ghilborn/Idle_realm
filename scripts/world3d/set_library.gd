@@ -1,0 +1,179 @@
+class_name SetLibrary
+extends RefCounted
+## Loads sets: finished buildings with their stored light (docs/plans/world_rebuild/GUIDE.md 5.1).
+## request() starts loading on another thread, ready() says when it is there, then parts() and light() give it out.
+## The last KEEP sets stay in memory; older ones that no SetNode uses go.
+
+const DATA := "res://data/world3d/sets/%s.json"
+const FILES := "res://assets/world3d/sets/%s/%s"
+const LIBRARY := "res://assets/world3d/library/%s"
+const TWINS := {"_m": "models_in", "_o": "models_out", "_b": "models_big"}  # the end of a part's name -> its picture array
+const KEEP := 12
+
+static var _info := {}  # id -> the json of data/world3d/sets
+static var _loaded := {}  # "id_plan" -> {parts, light, users}
+static var _wanted := {}  # "id_plan" -> the files on their way
+static var _order: Array[String] = []  # the longest unused first
+static var _materials := {}
+static var _bare: Shader
+
+
+static func info(id: String) -> Dictionary:
+	if not _info.has(id):
+		var path := DATA % id
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		if not d is Dictionary:
+			push_error("no set " + id)
+			d = {}
+		_info[id] = d
+	return _info[id]
+
+
+## The value of the plan if it has one of its own, else what both plans share (solid, lamps, spills, fx, props, sign, focal).
+static func of_plan(id: String, plan: String, key: String) -> Variant:
+	var d := info(id)
+	var own: Dictionary = d.get(plan, {})
+	return own.get(key, d.get(key))
+
+
+## Which plan and whether swapped, for the side the street is on (GUIDE.md 3.4).
+static func plan_of(side: String) -> String:
+	return "front" if side in ["S", "E"] else "back"
+
+
+static func swapped(side: String) -> bool:
+	return side in ["E", "W"]
+
+
+static func _files(id: String, plan: String) -> Array[String]:
+	var base := FILES % [id, id + "_" + plan]
+	return [base + ".glb", base + "_a.png", base + "_b.png", base + "_m.png"]
+
+
+static func exists(id: String, plan: String) -> bool:
+	return ResourceLoader.exists(_files(id, plan)[0])
+
+
+static func request(id: String, plan: String) -> void:
+	var key := id + "_" + plan
+	if _loaded.has(key) or _wanted.has(key):
+		return
+	var files := _files(id, plan)
+	for f in files:
+		if ResourceLoader.load_threaded_request(f) != OK:
+			push_error("cannot load " + f)
+	_wanted[key] = files
+
+
+static func ready(id: String, plan: String) -> bool:
+	var key := id + "_" + plan
+	if _loaded.has(key):
+		return true
+	if not _wanted.has(key):
+		return false
+	for f: String in _wanted[key]:
+		if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+	_take(id, plan)
+	return true
+
+
+## [{name, mesh}] of the plan. Waits for the files if they are not there yet.
+static func parts(id: String, plan: String) -> Array[Dictionary]:
+	return _entry(id, plan).parts
+
+
+## {a, b, m: Texture2D, range_a, range_b, range_m: Vector3, probes: {state: SetProbes}}
+static func light(id: String, plan: String) -> Dictionary:
+	return _entry(id, plan).light
+
+
+static func _entry(id: String, plan: String) -> Dictionary:
+	var key := id + "_" + plan
+	if not _loaded.has(key):
+		request(id, plan)
+		_take(id, plan)
+	_order.erase(key)
+	_order.append(key)
+	return _loaded[key]
+
+
+static func _take(id: String, plan: String) -> void:
+	var key := id + "_" + plan
+	var got: Array[Resource] = []
+	for f: String in _wanted[key]:
+		got.append(ResourceLoader.load_threaded_get(f))
+	_wanted.erase(key)
+	var list: Array[Dictionary] = []
+	if got[0] is PackedScene:
+		var root := (got[0] as PackedScene).instantiate()
+		for n in root.find_children("*", "MeshInstance3D", true, false):
+			list.append({"name": String(n.name), "mesh": (n as MeshInstance3D).mesh})
+		root.free()
+	var info_path := (_files(id, plan)[0]).replace(".glb", ".json")
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(info_path))
+	var about: Dictionary = d if d is Dictionary else {}
+	var shine := {"a": got[1], "b": got[2], "m": got[3], "probes": {}}
+	for k: String in ["range_a", "range_b", "range_m"]:
+		var r: Array = about.get(k, [1.0, 1.0, 1.0])
+		shine[k] = Vector3(r[0], r[1], r[2])
+	var air: Dictionary = about.get("probes", {})
+	for state: String in air:
+		shine.probes[state] = SetProbes.new(air[state])
+	_loaded[key] = {"parts": list, "light": shine, "users": 0}
+	_order.append(key)
+	_trim()
+
+
+## A SetNode says that it uses a plan (+1) or is done with it (-1).
+static func use(id: String, plan: String, by: int) -> void:
+	var key := id + "_" + plan
+	if _loaded.has(key):
+		_loaded[key].users = maxi(0, int(_loaded[key].users) + by)
+		_trim()
+
+
+static func _trim() -> void:
+	var i := 0
+	while _loaded.size() > KEEP and i < _order.size():
+		var key := _order[i]
+		if int(_loaded[key].users) > 0 or i == _order.size() - 1:
+			i += 1
+			continue
+		_order.remove_at(i)
+		_loaded.erase(key)
+		for m: String in _materials.keys():
+			if m.begins_with(key + "/"):
+				_materials.erase(m)
+
+
+static func count() -> int:
+	return _loaded.size()
+
+
+## One material per set, plan, placement and picture array; what differs from building to building are instance uniforms.
+static func material(id: String, plan: String, swap: bool, part: String) -> ShaderMaterial:
+	var twin: String = TWINS.get(part.right(2), "library")
+	var key := "%s_%s/%s%s" % [id, plan, twin, "_swapped" if swap else ""]
+	if not _materials.has(key):
+		var shine := light(id, plan)
+		var m := set_material(twin)
+		m.set_shader_parameter("light_a", shine.a)
+		m.set_shader_parameter("light_b", shine.m if swap else shine.b)
+		m.set_shader_parameter("range_a", shine.range_a)
+		m.set_shader_parameter("range_b", shine.range_m if swap else shine.range_b)
+		_materials[key] = m
+	return _materials[key]
+
+
+## A new set_lit material with one of the picture arrays. For things without stored light set `stored` to false.
+static func set_material(array := "library") -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/world3d/set_lit.gdshader")
+	for k: String in ["albedo", "nrm"]:
+		var path := LIBRARY % ("%s_%s.png" % [array, k])
+		if ResourceLoader.exists(path):
+			m.set_shader_parameter("lib_" + k, load(path))
+		else:
+			push_error("no picture array " + path)
+	return m

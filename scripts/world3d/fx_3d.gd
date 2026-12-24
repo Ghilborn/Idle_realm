@@ -1,0 +1,98 @@
+class_name Fx3D
+extends RefCounted
+## Things that move, cheaply: every kind is one quad or one MultiMesh, moved by its shader (docs/plans/world_rebuild/GUIDE.md 6.1,
+## rule 7). make() gives a node to put at the place of a set's `fx` entry; shine() passes on how strongly its fire burns.
+
+const FACE := Vector3(0.0, 45.0, 0.0)  # upright and turned to the camera, which never turns
+const KINDS := ["flame", "candle", "embers", "hearth_smoke", "chimney_smoke", "dust", "shaft", "steam", "sparks", "moths"]
+
+static var _mats := {}
+static var _quad: QuadMesh
+static var _tall: QuadMesh
+static var _randoms := {}
+
+
+## `size`: how wide the thing is, in units. The node is already turned for the camera; add it to something that is not swapped.
+static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
+	var gi: GeometryInstance3D
+	match kind:
+		"flame":
+			gi = _single(Vector2(1.5, 1.7) * size, _material("fx_flame", {}))
+		"candle":
+			gi = _single(Vector2(0.055, 0.13) * size, _material("fx_flame", {"tongues": 1.0}))
+		"embers":
+			gi = _many(24, _material("fx_points", {"way": 0, "room": Vector3(0.5, 1.5, 0.5), "life": 2.4, "dot_size": 0.030}))
+		"sparks":
+			gi = _many(16, _material("fx_points", {"way": 1, "room": Vector3(0.9, 0.9, 0.9), "life": 0.7, "dot_size": 0.035}))
+		"dust":
+			gi = _many(60, _material("fx_points", {"way": 2, "room": Vector3(3.0, 2.6, 3.0), "dot_size": 0.016, "tone": Color(1.0, 0.82, 0.55)}))
+		"moths":
+			gi = _many(4, _material("fx_points", {"way": 3, "room": Vector3(0.35, 0.3, 0.35), "dot_size": 0.045, "tone": Color(0.9, 0.78, 0.55)}))
+		"hearth_smoke":
+			gi = _many(3, _material("fx_smoke", {"rise": 1.1, "life": 3.4, "small": 0.18, "big": 0.55, "thick": 0.12, "wind": Vector2.ZERO}))
+		"steam":
+			gi = _many(3, _material("fx_smoke", {"rise": 0.8, "life": 2.6, "small": 0.10, "big": 0.45, "thick": 0.14, "wind": Vector2(0.05, 0.0), "tone": Vector3(0.9, 0.9, 0.9)}))
+		"chimney_smoke":
+			gi = _many(8, _material("fx_smoke", {"rise": 4.2, "life": 7.5, "small": 0.40, "big": 1.7, "thick": 0.34, "wind": Vector2(0.28, -0.16)}))
+		"shaft":
+			gi = _single(Vector2(1.0, 2.6) * size, _material("fx_shaft", {}))
+		_:
+			push_error("no effect called " + kind)
+			gi = MeshInstance3D.new()
+	gi.position = at
+	if kind in ["flame", "candle", "shaft"]:
+		gi.rotation_degrees = FACE
+		gi.set_instance_shader_parameter("phase", fposmod(at.x * 3.1 + at.z * 1.7, 1.0))
+	gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gi.set_meta("kind", kind)
+	return gi
+
+
+## power: 1 = as made; flames and embers follow the flicker of their fire.
+static func shine(node: Node3D, power: float) -> void:
+	node.visible = power > 0.02
+	if String(node.get_meta("kind", "")) in ["flame", "candle", "embers", "sparks", "moths", "dust"]:
+		(node as GeometryInstance3D).set_instance_shader_parameter("power", power)
+
+
+static func _single(size: Vector2, m: ShaderMaterial) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = size
+	q.center_offset = Vector3(0.0, size.y / 2.0, 0.0)
+	mi.mesh = q
+	mi.material_override = m
+	return mi
+
+
+static func _many(n: int, m: ShaderMaterial) -> MultiMeshInstance3D:
+	if not _randoms.has(n):
+		if _quad == null:
+			_quad = QuadMesh.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = _quad
+		mm.instance_count = n
+		var rng := RandomNumberGenerator.new()
+		rng.seed = n
+		for i in n:
+			mm.set_instance_transform(i, Transform3D.IDENTITY)
+			mm.set_instance_custom_data(i, Color((i + rng.randf() * 0.5) / n, rng.randf(), rng.randf(), rng.randf()))
+		mm.custom_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 9, 8))
+		_randoms[n] = mm
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = _randoms[n]
+	mi.material_override = m
+	return mi
+
+
+static func _material(shader: String, set_: Dictionary) -> ShaderMaterial:
+	var key := shader + str(set_)
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/world3d/%s.gdshader" % shader)
+		for k: String in set_:
+			m.set_shader_parameter(k, set_[k])
+		_mats[key] = m
+	return _mats[key]

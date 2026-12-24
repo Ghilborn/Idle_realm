@@ -4,10 +4,11 @@ extends Node3D
 ##   godot --path . res://scenes/world3d_lab.tscn -- [--set=tavern_hearth] [--side=S] [--hour=22] [--open=1] [--voxel=0.0625]
 ##       [--who=x,z] = three looks side by side instead of the hero, the guests and the barmaid; [--people=0] nobody
 ##       [--show=<file prefix>] the 25-second show with pictures at seconds 3, 8, 14 and 23; [--quality=5]
+##       [--both=1] both taverns on one street; [--swaps=1] tries the A | B button
 ##       [--perf=60 --step=5] measures a fixed walk for that many seconds on one quality step, or on all six
 ##       [--live=1] [--zoom=1.0] [--at=x,z] [--who=x,z] [--clip=stance] [--dress=rich] [--seed=7] [--shot=<file> --seconds=2]
 
-const SETS := ["tavern_hearth", "toy"]
+const SETS := ["tavern_hearth", "tavern_kit", "toy"]
 const SIDES := ["S", "E", "N", "W"]
 const VOXELS := [0.0, 0.03, 0.0625, 0.125]
 const HOME := Vector2i(100, 100)
@@ -15,7 +16,7 @@ const HOME := Vector2i(100, 100)
 var set_id := "tavern_hearth"
 var side := "S"
 var hour := 22.0
-var building: SetNode
+var building: Node3D  # SetNode or KitHouse
 var clock := SkyClock.new()
 var grid: LightGrid
 var rig := CameraRig3D.new()
@@ -23,6 +24,7 @@ var target := Node2D.new()  # what the camera follows, in 2D view pixels
 var cam := Camera2D.new()
 var panel: VBoxContainer
 var people: Array[Actor3D] = []
+var beside: Node3D  # the other tavern, when both stand on the street
 var walk: LabWalk
 var follow := false  # the camera goes with the hero
 var voxel := 0
@@ -69,6 +71,10 @@ func _ready() -> void:
 		building.open("up_in" if _args.open == "up" else "in")
 		building.step(3.0)
 	look_at_set()
+	if _args.has("both"):
+		both()
+		beside.open(building.state)
+		beside.step(3.0)
 	if _args.has("quality"):
 		Quality3D.apply(int(_args.quality), get_viewport(), clock, grid)
 	if _args.has("who"):
@@ -77,6 +83,8 @@ func _ready() -> void:
 		_measure()
 	elif _args.has("show"):
 		_film()
+	elif _args.has("swaps"):
+		_swap_test()
 	else:
 		follow = not _args.has("shot")
 	if _args.has("shot"):
@@ -88,17 +96,24 @@ func build() -> void:
 	if building != null:
 		building.queue_free()
 		_ground.queue_free()
+		if beside != null:
+			both()
 	Iso3D.origin = HOME
-	building = SetNode.new()
+	var dice := int(_args.get("seed", "7"))
+	building = KitHouse.new() if set_id == "tavern_kit" else SetNode.new()
 	building.clock = clock
-	building.setup(set_id, side, HOME, int(_args.get("seed", "7")))
+	if set_id == "tavern_kit":
+		side = "S"
+		building.setup(HOME, dice)
+	else:
+		building.setup(set_id, side, HOME, dice)
 	if _args.has("dress"):
 		building.dress(_args.dress)
 	add_child(building)
 	building.join(grid)
 	_people()
-	var s := building.size
-	var street := building.outside() - HOME
+	var s: Vector2i = building.size
+	var street: Vector2i = building.outside() - HOME
 	var road := func(x: float, z: float) -> float:
 		if side == "S":
 			return clampf(1.6 - absf(z - (s.y + 2.4 + 0.4 * sin(x * 0.35))) * 0.62, 0.0, 1.0) if z > s.y else 0.0
@@ -111,7 +126,7 @@ func build() -> void:
 
 ## The camera goes where the pictures of build_set.py look: the room when it is open, the whole house when it is closed.
 func look_at_set() -> void:
-	var s := building.size
+	var s: Vector2i = building.size
 	var p := Vector2(s.x, s.y) * 0.5
 	if building.state != "closed":
 		p = Vector2(s.x * 0.39, s.y * 0.52) if not building.swap else Vector2(s.x * 0.52, s.y * 0.39)
@@ -193,7 +208,7 @@ func _measure() -> void:
 	var probe := PerfProbe.new()
 	add_child(probe)
 	var seconds := float(_args.perf)
-	var street := building.outside() + (building.outside() - building.door()) * 6
+	var street: Vector2i = building.outside() + (building.outside() - building.door()) * 6
 	var steps: Array = range(Quality3D.steps().size()) if not _args.has("step") else [int(_args.step)]
 	for s: int in steps:
 		var about := Quality3D.apply(s, get_viewport(), clock, grid)
@@ -218,13 +233,64 @@ func _measure() -> void:
 	get_tree().quit()
 
 
-func house_at(c: Vector2) -> SetNode:
+## The finished tavern (A) and the kit tavern (B) change places; hour, hero and camera stay.
+func swap_ab() -> void:
+	var at: Vector2 = walk.hero.body.cell_pos if walk != null else Vector2.INF
+	var was: String = building.state
+	set_id = "tavern_kit" if set_id != "tavern_kit" else "tavern_hearth"
+	side = "S"
+	var look := building.dressing as String
+	build()
+	building.dress(look)
+	if walk != null:
+		walk.place_hero(Vector2i(at.round()))
+	building.open(was)
+	building.step(3.0)
+
+
+## The other tavern next to this one, as on a street, or away again.
+func both() -> void:
+	if beside != null:
+		beside.queue_free()
+		beside = null
+		return
+	var at := HOME + Vector2i(building.size.x + 4, 0)
+	var dice := int(_args.get("seed", "7"))
+	if set_id == "tavern_kit":
+		beside = SetNode.new()
+		beside.clock = clock
+		beside.setup("tavern_hearth", "S", at, dice)
+	else:
+		beside = KitHouse.new()
+		beside.clock = clock
+		beside.setup(at, dice)
+	add_child(beside)
+	beside.join(grid)
+
+
+## `--swaps`: the button ten times each way; nodes and memory must be the same after.
+func _swap_test() -> void:
+	var seen: Array[int] = []
+	for i in 22:
+		swap_ab()
+		for k in 3:
+			await get_tree().process_frame
+		seen.append(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+	print("SWAPS ", "OK" if seen[1] == seen[21] and seen[2] == seen[20] else "LEAK", " nodes ", seen)
+	get_tree().quit()
+
+
+func house_at(c: Vector2) -> Node3D:
 	return building if Rect2(Vector2(building.cell), Vector2(building.size)).has_point(c + Vector2(0.5, 0.5)) else null
 
 
 func _process(delta: float) -> void:
 	clock.apply(clock.at(hour))
 	building.lamps = clock.now.lamps
+	if beside != null:
+		beside.lamps = clock.now.lamps
+		if beside.state != building.state:
+			beside.open(building.state)
 	if walk != null:
 		var h := walk.show_hour()
 		if h >= 0.0:
@@ -293,12 +359,14 @@ func _buttons(over: CanvasLayer) -> void:
 	row.add_theme_constant_override("h_separation", 10)
 	row.add_theme_constant_override("v_separation", 10)
 	panel.add_child(row)
+	button(row, "A | B", swap_ab).custom_minimum_size = Vector2(220, 96)
+	button(row, "Both", both)
 	button(row, "Open", func() -> void: building.open("closed" if building.state != "closed" else "in"))
 	button(row, "Upstairs", func() -> void: building.open("up_in" if building.state != "up_in" else "in"))
 	button(row, "Side", func() -> void: _change(set_id, SIDES[(SIDES.find(side) + 1) % 4]))
 	button(row, "Next set", func() -> void: _change(SETS[(SETS.find(set_id) + 1) % SETS.size()], side))
 	button(row, "Dressing", func() -> void:
-		var all: Array = SetLibrary.info(set_id).get("dress", [])
+		var all: Array = ["poor", "common", "rich"] if set_id == "tavern_kit" else SetLibrary.info(set_id).get("dress", [])
 		if not all.is_empty():
 			building.dress(all[(all.find(building.dressing) + 1) % all.size()]))
 	button(row, "Voxel", func() -> void:
@@ -336,7 +404,7 @@ func button(row: Control, text: String, act: Callable) -> Button:
 
 
 func _change(to_set: String, to_side: String) -> void:
-	if SetLibrary.exists(to_set, SetLibrary.plan_of(to_side)):
+	if to_set == "tavern_kit" or SetLibrary.exists(to_set, SetLibrary.plan_of(to_side)):
 		set_id = to_set
 		side = to_side
 		build()

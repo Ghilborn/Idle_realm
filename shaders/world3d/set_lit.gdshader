@@ -21,6 +21,7 @@ uniform vec3 range_a = vec3(1.0);
 uniform vec3 range_b = vec3(1.0);
 uniform bool stored = true;
 uniform bool probed = false;  // with stored = false: a loose thing in a room (Pieces3D), its light comes in INSTANCE_CUSTOM
+uniform vec2 room = vec2(0.0);  // with stored = false: inside a room, how much of fire A and B is everywhere in it; it sees a third of the sky
 uniform bool use_skin = false;
 uniform int skin[64];  // layer -> the layer drawn instead: one building in plaster, stone or logs (all 64 must be set)
 uniform float glow = 5.0;
@@ -94,7 +95,7 @@ void fragment() {
 		float turn = fract(air.a) * 33.0 / 32.0 * TAU;
 		lit = air.rgb * max(0.0, 0.85 + 0.3 * wn.y + floor(air.a) / 63.0 * 1.4 * dot(wn.xz, vec2(cos(turn), sin(turn))));
 	} else if (!stored) {  // open sky from above, a little light back from the ground, the sun by its angle
-		lit = w3_sky * (0.62 + 0.38 * wn.y) + w3_sun * (0.16 + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0));
+		lit = w3_sky * (0.62 + 0.38 * wn.y) * (room.x + room.y > 0.0 ? 0.33 : 1.0) + (fire_a * room.x + fire_b * room.y) * (0.8 + 0.2 * wn.y) + w3_sun * (0.16 + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0));
 	}
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + wn.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;  // (walls read the grid a little in front of themselves)

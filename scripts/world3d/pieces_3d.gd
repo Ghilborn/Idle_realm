@@ -46,8 +46,15 @@ func put(id: String, at: Vector3, turn := 0.0, scale_ := 1.0) -> void:
 	_spots[id].append(Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * scale_), at))
 
 
-## Loose things on one slot of a set: a group from dress.json, by the dice of `rng`. `room`: how far from the middle they may stand.
-func fill(slot: String, at: Vector3, room: float, dressing: String, rng: RandomNumberGenerator) -> void:
+## Loose things on one slot of a set: a group from dress.json, by the dice of `rng`. `room`: how far from the middle they may stand; `turned`: a bar or shelf that does not run along x.
+## A big table gets two groups; what would stand in something else is left out.
+func fill(slot: String, at: Vector3, room: float, dressing: String, rng: RandomNumberGenerator, turned := 0.0) -> void:
+	var taken: Array[Vector3] = []  # x, z, radius
+	for i in 2 if slot == "table_top" and room > 0.4 else 1:
+		_group(slot, at, room, dressing, rng, taken, turned)
+
+
+func _group(slot: String, at: Vector3, room: float, dressing: String, rng: RandomNumberGenerator, taken: Array[Vector3], turned: float) -> void:
 	var groups: Array = (dress_book().get(dressing, {}) as Dictionary).get(slot, [])
 	var all := 0.0
 	for g: Array in groups:
@@ -57,13 +64,20 @@ func fill(slot: String, at: Vector3, room: float, dressing: String, rng: RandomN
 		pick -= float(g[0])
 		if pick > 0.0:
 			continue
-		var turn := rng.randf_range(0.0, 360.0) if slot == "table_top" else rng.randf_range(-8.0, 8.0)
+		var turn := rng.randf_range(0.0, 360.0) if slot == "table_top" else rng.randf_range(-8.0, 8.0) + turned
 		for t: Array in g[1]:  # [id, how far out (1 = the edge), at which angle, height over the slot]
 			var a := deg_to_rad(float(t[2]) + turn + rng.randf_range(-9.0, 9.0))
 			var r := float(t[1]) * room
 			var up: float = t[3] if t.size() > 3 else 0.0
+			var x := cos(a) * r
+			var z := sin(a) * r
+			var wide: Array = (about().get(String(t[0]), {}) as Dictionary).get("size", [0.2, 0.2, 0.2])
+			var own := maxf(wide[0], wide[2]) * 0.45
+			if taken.any(func(q: Vector3) -> bool: return Vector2(q.x - x, q.y - z).length() < q.z + own):
+				continue
+			taken.append(Vector3(x, z, own))
 			var face := rng.randf_range(0.0, 360.0) if slot == "table_top" else rng.randf_range(-35.0, 35.0)
-			put(String(t[0]), at + Vector3(cos(a) * r, up, sin(a) * r), face)
+			put(String(t[0]), at + Vector3(x, up, z), face)
 		return
 
 

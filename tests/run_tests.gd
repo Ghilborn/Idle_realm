@@ -234,6 +234,8 @@ func _initialize() -> void:
 	_run("world3d: probes in a swapped set", preload("res://tests/test_w3_sets.gd").new(self).swapped_probes)
 	_run("world3d: parts open and close", preload("res://tests/test_w3_sets.gd").new(self).opens)
 	_run("world3d: the hours blend", preload("res://tests/test_w3_light.gd").new(self).hours_blend)
+	_run("world3d: every kit id has a model", preload("res://tests/test_w3_kit.gd").new(self).every_id_has_a_model)
+	_run("world3d: the kit tavern opens like a set", preload("res://tests/test_w3_kit.gd").new(self).opens_like_a_set)
 	_run("world3d: night is darker than day", preload("res://tests/test_w3_light.gd").new(self).night_is_darker)
 	_run("nav: cached paths match uncached ones (city, night, keys, woods)", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).cached_paths_match)
 	_run("nav: cached chunks dropped when interiors activate and structures change", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).invalidation_on_activation)

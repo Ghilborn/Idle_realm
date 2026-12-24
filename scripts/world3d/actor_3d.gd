@@ -15,14 +15,14 @@ var body: ActorRig
 var cell_pos := Vector2.ZERO  # in cells, whole numbers = the middle of a cell
 var height := 0.0  # of the floor, in units
 var facing := 6  # HeroSprites row: 0 to 7 = W, NW, N, NE, E, SE, S, SW on the screen
-var house: SetNode  # the building they are in, or null outdoors
+var house: Node3D  # (SetNode or KitHouse): the building they are in, or null outdoors
 var clock: SkyClock
 
 var _cube: Array[Vector3] = []
 var _goal: Array[Vector3] = []
 var _read_at := Vector3.INF
 var _read_tones: Array[Vector3] = []
-var _read_house: SetNode
+var _read_house: Node3D
 var _shadow: MeshInstance3D
 var _lit: Array[GeometryInstance3D] = []
 
@@ -114,9 +114,9 @@ func _changed(tones: Array[Vector3]) -> bool:
 
 
 ## The light arriving at a place from +x, -x, +y, -y, +z, -z.
-static func light_at(p: Vector3, in_house: SetNode, tones: Array[Vector3], sun_dir: Vector3) -> Array[Vector3]:
+static func light_at(p: Vector3, in_house: Node3D, tones: Array[Vector3], sun_dir: Vector3) -> Array[Vector3]:
 	if in_house != null:
-		return in_house.probes().read(in_house.transform.affine_inverse() * p, tones, in_house.swap)
+		return in_house.air(p, tones)
 	var out: Array[Vector3] = []
 	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
 		out.append(tones[3] * (0.62 + 0.38 * way.y) + tones[4] * 0.16 + tones[5] * maxf(way.dot(-sun_dir), 0.0))  # (as set_lit does for pieces)

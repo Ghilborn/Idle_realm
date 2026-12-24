@@ -197,6 +197,11 @@ func probes() -> SetProbes:
 	return all.get("up_in" if state == "up_in" else "in", all.get("in"))
 
 
+## The light in the air at a place of the 3D world, from +x, -x, +y, -y, +z, -z. tones: SetProbes.read.
+func air(p: Vector3, tones: Array[Vector3]) -> Array[Vector3]:
+	return probes().read(transform.affine_inverse() * p, tones, swap)
+
+
 ## 1 = this part is off in that state, 0 = it shows.
 static func goal(part: String, in_state: String) -> float:
 	var off := false

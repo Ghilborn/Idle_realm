@@ -243,6 +243,21 @@
    ]
   ]
  },
+ "S1-17": {
+  "state": "blocked",
+  "by": "cloud-a",
+  "since": "2026-12-24 23:40",
+  "log": [
+   [
+    "2026-12-24 23:40",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-24 23:40",
+    "BLOCKED: Needs the owner's phone: install IdleRealm3DLab.apk (built in the cloud with the preset 'Android 3D lab', 185 MB), press Speed test, then Copy, and send the text; then 10 minutes for the heat. Next step: write measurements.md from it."
+   ]
+  ]
+ },
  "S1-19": {
   "state": "done",
   "by": "cloud-a",

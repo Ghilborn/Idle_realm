@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**20 of 129 done**, 0 claimed, 0 waiting for the owner, 0 blocked. About 111 hours of work left.
+**20 of 129 done**, 0 claimed, 0 waiting for the owner, 1 blocked. About 111 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -32,7 +32,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-20 | Kit pieces for one tavern | L | S1-02, S1-03, S1-04, S1-19 | cloud-a | done, commit 57b7519: 63 pieces, 35 ids of the generator, all with a model; floor bake fault fixed |
 | [x] | S1-21 | The kit tavern stands | XL | S1-20, S1-08, S1-09, S1-10, S1-11, S1-13, S1-14 | cloud-a | done, commit 57b7519: test_w3_kit passes; --swaps OK, no leak in 22 changes; same room as tavern_hearth |
 | [x] | S1-22 | Side by side | M | S1-16, S1-21 | cloud-a | done, commit 57b7519: compare.md; blind 36 of 36 for the finished tavern; critic night: A pass, B repeat 0.20 |
-| [ ] | S1-17 | On the owner's phone **ready** | M | S1-15, S1-16, S1-22 | - |  |
+| [!] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | BLOCKED: Needs the owner's phone: install IdleRealm3DLab.apk (built in the cloud with the preset 'Android 3D l |
 | [ ] | S1-18 | The owner decides (owner approves) | S | S1-17 | - |  |
 
 ## Stage 2 (0 of 23 done)

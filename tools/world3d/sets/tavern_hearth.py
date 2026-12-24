@@ -63,8 +63,8 @@ def floor_and_hearth(S):
         S.piece('cooking_pot', (0, 5), (2, 2), 'E', 'workstation', use=(2, 5), craft='cooking')
     with part('in_props'):
         c.hearth_fire(S, 1.18, .12, HZ, .31, 640, (1, 0, 0))
-        f.cooking_pot(S, None, h=.70, at=(1.22, HZ), plan=False)
-        tube([(1.22, 1.22, HZ), (1.15, 1.6, HZ)], .012, M.iron, 4)
+        f.cooking_pot(S, None, h=.80, at=(1.10, HZ), plan=False)
+        tube([(1.10, 1.30, HZ), (1.08, 1.6, HZ)], .012, M.iron, 4)
 
 
 def structure(S):
@@ -163,10 +163,10 @@ def seats(S):
         c.rug(3.25, HZ + .1, 1.7, 2.3)
         c.rug(*((3.5, 1.15, 1.2, .85) if BACK else (8.5, 10.1, 1.5, .85)), tint=(.50, .44, .34), edge=(.26, .20, .13))
         c.rug(8.5, 6.5, 4.1, 2.9, tint=(.42, .46, .40), edge=(.30, .22, .13))
-        lamp('B', (8.5, 1.7, 6.5), 20, CANDLE, .5, note=False)  # the long table's candles together
+        lamp('B', (8.5, 1.7, 6.5), 30, CANDLE, .5, note=False)  # the long table's candles together
         for x, h, z in ((1.22, .79, 2.5), (1.22, .79, 9.5), (14.5, .79, 6.0), (4.5, .81, 8.5), (13.6, .78, 9.45), (7.8, .78, 6.5), (9.3, .78, 6.5), (11.5, .92, 7.5)):
-            c.candle(S, x + R.uniform(-.1, .1), h, z + R.uniform(-.1, .1), 10 if x < 10 else 13)
-        lamp('B', (16.2, 1.95, 7.5), 16, CANDLE, .2)
+            c.candle(S, x + R.uniform(-.1, .1), h, z + R.uniform(-.1, .1), (14 if x < 4 else 20) if x < 10 else 34)
+        lamp('B', (16.2, 1.95, 7.5), 30, CANDLE, .2)
         f.barrel(S, (16, 8), at=(16.75, 8.45))
         f.barrel(S, (16, 9), at=(16.85, 9.2), s=.92)
         f.barrel(S, at=(16.8, 8.8), h=.84, s=.78, plan=False)
@@ -194,7 +194,7 @@ def clutter_(S):
         lamp('B', (13.4, .75, 1.55), 22, WARM, .2, note=False)
         # wood by the fire
         c.logs_pile(.36, .02, 7.12, .82, .62, .40, 'z')
-        c.dog(2.55, .03, 7.0, 28)
+        c.dog(2.72, .03, 7.08, -40)
         # poker and tongs
         for z in (4.72, 4.82):
             beam((1.0, .02, z), (.62, 1.0, z - .02), .022, .022, M.iron)
@@ -391,7 +391,7 @@ def upstairs(S):
 def preview_props(S):
     """What the game puts on the slots later, so the quick pictures are not of a closed tavern."""
     with part('in_preview'):
-        c.painted_fire(1.14, .14, HZ, 1.25)
+        c.painted_fire(1.34, .10, HZ + .02, 1.0)
         for x, h, z, r in ((1.22, .79, 2.5, .5), (1.22, .79, 9.5, .5), (14.5, .79, 6.0, .5), (4.5, .81, 8.5, .45), (7.6, .78, 6.5, .3), (8.6, .78, 6.5, .3), (9.5, .78, 6.5, .28)):
             for i in range(4):
                 a = i * 1.57 + R.uniform(-.4, .4)

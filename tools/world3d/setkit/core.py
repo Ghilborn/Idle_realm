@@ -199,6 +199,21 @@ def span_of(mat):
     return mat.span if isinstance(mat, Surface) else 1.0
 
 
+def flat_light(name, colour, strength):
+    """Only for the quick pictures: one flat glowing colour."""
+    if name not in MATS:
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        m['layer'], m['tint'] = 61, (1.0, 1.0, 1.0)
+        nt = m.node_tree
+        nt.nodes.clear()
+        em, out = nt.nodes.new('ShaderNodeEmission'), nt.nodes.new('ShaderNodeOutputMaterial')
+        em.inputs[0].default_value, em.inputs[1].default_value = (*colour, 1), strength
+        nt.links.new(em.outputs[0], out.inputs[0])
+        MATS[name] = m
+    return MATS[name]
+
+
 def painted(name, kind):
     """Only for the quick pictures (--preview): soft flames and smoke on a plane, standing in for the game's moving effects.
     The plane's UV runs 0..1 from the lower left; kind: 'flame' or 'smoke'."""

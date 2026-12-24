@@ -84,10 +84,23 @@ def plane_to_camera(x, h, z, w, high, mat):
 
 
 def painted_fire(x, h, z, s=1.0):
-    """Preview only: what the game's `flame` effect will do."""
-    from .core import painted
-    for i, (a, b, k) in enumerate(((0, 0, 1.0), (.10, .12, .72), (-.12, -.06, .78), (.02, -.14, .6), (.05, .05, .9))):
-        plane_to_camera(x + a * s, h + .02 * i, z + b * s, .50 * s * k, .80 * s * k, painted('look_flame', 'flame'))
+    """Preview only: what the game's `flame` effect will do. Tongues in three colours, each inside the one before."""
+    from .core import add, flat_light
+    rand = __import__('random').Random(5)
+    tongues = [(q, high * rand.uniform(.9, 1.1), w) for q, high, w in ((-.34, .36, .20), (-.21, .62, .27), (-.03, .84, .34), (.17, .66, .28), (.32, .42, .20))]
+    for k, (col, power, size) in enumerate((((1, .12, .0), 1.0, 1.0), ((1, .27, .004), 1.7, .72), ((1, .50, .02), 2.3, .46))):
+        v, f, n = [], [], 9
+        for i, (q, high, w) in enumerate(tongues):
+            bend, first = (-1) ** i * .11 * high, len(v)
+            for side in (-1, 1):
+                for j in range(n + 1):
+                    t = j / n if side < 0 else 1 - j / n
+                    wide = w * size * (1 - t) ** .8 * min(1, (t + .02) * 4.2) ** .6
+                    r_ = q * (1 - .12 * k) + bend * math.sin(t * 3.6) * size + side * wide * .5
+                    out = .012 * k + .004 * i
+                    v.append((x + (r_ * .707 + out * .6) * s, h + (high * size ** .8 * t + out) * s, z + (-r_ * .707 + out * .6) * s))
+            f.append([first + m for m in range(2 * n + 2)][::-1])
+        add(v, f, [(0, 0) for g in f for _ in g], flat_light('look_flame_%d' % k, col, power))
 
 
 def painted_smoke(x, h, z, high=5.0):
@@ -222,37 +235,20 @@ def string_lights(points, n=14, sag=.22, group='B'):
 
 
 def dog(x, h, z, turn=0):
-    """A dog asleep on its blanket, curled up."""
+    """A dog sitting up, begging: its nose looks along +x before the turn."""
     from .build import turned
     import numpy as np
     T = turned(turn)
     p = lambda a, b, c: tuple(np.array((x, h, z)) + T @ np.array((a, b, c)))
-    fur = M.dirt.tinted(.62, .42, .26)
-    for i in range(6):  # a patched blanket
-        obox(p(-.36 + .36 * (i % 3), .012, -.19 + .38 * (i // 3)), (.36, .022, .38), M.cloth.tinted(*((.50, .20, .16), (.34, .30, .24), (.42, .26, .14))[(i * 2 + i // 3) % 3]), turn)
-    def ball(a, b, c_, rx, ry, rz_, m=None, yaw=0):  # an egg shape lying along its x
-        n = 5
-        pr = [(math.sin(math.pi * i / n) * 1.0, -math.cos(math.pi * i / n)) for i in range(n + 1)]
-        from .core import add, solid
-        seg = 9
-        v, f, uv = [], [], []
-        for r_, y_ in pr:
-            for k in range(seg):
-                t = k * math.tau / seg
-                q = np.array((y_ * rx, math.cos(t) * r_ * ry, math.sin(t) * r_ * rz_)) @ turned(yaw).T
-                v.append(p(*(q + np.array((a, b, c_)))))
-        for i in range(n):
-            for k in range(seg):
-                j = (k + 1) % seg
-                f.append([i * seg + k, (i + 1) * seg + k, (i + 1) * seg + j, i * seg + j][::-1])
-                uv += [(k * .05, i * .05), (k * .05, i * .05 + .05), (k * .05 + .05, i * .05 + .05), (k * .05 + .05, i * .05)]
-        add(v, f, uv, solid(m or fur), True)
-    dark = M.dirt.tinted(.27, .18, .12)
-    ball(0, .12, 0, .31, .12, .20)            # body
-    ball(-.20, .13, .06, .15, .13, .15)       # haunch
-    ball(.24, .12, .13, .12, .085, .09, yaw=-35)   # head
-    ball(.33, .085, .20, .07, .045, .05, dark, -35)  # muzzle
-    ball(.21, .16, .20, .06, .03, .05, dark, -80)    # ears
-    ball(.27, .17, .07, .06, .03, .05, dark, 10)
-    tube([p(-.32, .06, .10), p(-.26, .05, .24), p(-.08, .045, .30), p(.06, .04, .28)], (.035, .032, .025, .010), fur, 5)
-    ball(.10, .05, .22, .12, .035, .035, yaw=-15)   # a paw
+    fur, pale, dark = M.dirt.tinted(1.05, .72, .42), M.dirt.tinted(1.5, 1.32, 1.05), M.dirt.tinted(.30, .20, .14)
+    tube([p(-.24, .13, 0), p(-.20, .15, 0), p(-.10, .22, 0), p(.02, .34, 0), p(.08, .46, 0), p(.10, .54, 0)], (.06, .17, .185, .15, .115, .08), fur, 9)   # back and chest
+    tube([p(.09, .20, 0), p(.135, .32, 0), p(.15, .45, 0)], (.05, .085, .05), pale, 7)
+    for c_ in (-1, 1):
+        tube([p(-.06, .16, c_ * .12), p(.05, .07, c_ * .15), p(.17, .035, c_ * .14)], (.10, .075, .035), fur, 6)   # haunch and hind paw
+        tube([p(.11, .32, c_ * .075), p(.15, .15, c_ * .075), p(.16, .03, c_ * .075), p(.22, .025, c_ * .075)], (.055, .040, .036, .028), pale, 6)   # forelegs
+        tube([p(.07, .70, c_ * .065), p(.045, .73, c_ * .12), p(.05, .66, c_ * .165), p(.06, .57, c_ * .165)], (.035, .045, .045, .012), dark, 5)   # ears that hang
+        rock(p(.215, .665, c_ * .048), .026, dark)
+    tube([p(.0, .60, 0), p(.05, .63, 0), p(.12, .645, 0), p(.19, .63, 0), p(.23, .60, 0)], (.05, .105, .115, .085, .05), fur, 9)   # head
+    tube([p(.18, .605, 0), p(.27, .59, 0), p(.33, .585, 0)], (.062, .050, .034), pale, 7)
+    rock(p(.345, .60, 0), .042, dark)
+    tube([p(-.22, .07, 0), p(-.36, .06, .06), p(-.44, .10, .16), p(-.43, .16, .22)], (.05, .042, .035, .012), fur, 6)

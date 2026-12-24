@@ -45,6 +45,13 @@ def around(w, d):
             m = R.choice([M.forest_floor.tinted(.40, .40, .36), M.dirt.tinted(.34, .33, .30), M.turf.tinted(.55, .55, .42), M.grass.tinted(.40, .42, .34)]) if not on else R.choice([M.dirt.tinted(.36, .32, .29), M.mud.tinted(.42, .38, .34), M.gravel.tinted(.30, .28, .26)])
             r, n = R.uniform(.25, .95) * (.45 if on else 1), 9
             flat([(x + math.cos(-k * 6.283 / n) * r * R.uniform(.6, 1.1), -.082 + R.uniform(0, .012), z + math.sin(-k * 6.283 / n) * r * R.uniform(.6, 1.1)) for k in range(n)], m)
+        for _ in range(420):  # the road is trodden: mud, leaves and gravel lie over the stones, thickest in the wheel ruts
+            x = R.uniform(-22, w + 24)
+            z = d + 2.6 + .5 * math.sin(x * .35) + R.choice([-.75, .75, 0]) + R.gauss(0, .35)
+            if z < d + .7:
+                continue
+            m, r = R.choice([M.mud.tinted(.40, .36, .32), M.dirt.tinted(.36, .32, .29), M.gravel.tinted(.32, .30, .28), M.forest_floor.tinted(.42, .38, .32)]), R.uniform(.14, .42)
+            flat([(x + math.cos(-k * 6.283 / 8) * r * R.uniform(.7, 1.9), -.070 + R.uniform(0, .008), z + math.sin(-k * 6.283 / 8) * r * R.uniform(.5, .9)) for k in range(8)], m)
         for _ in range(420):
             x, z = R.uniform(-20, w + 22), R.uniform(-18, d + 24)
             if (-1 < x < w + 1 and -1 < z < d + .6) or road(x, z):

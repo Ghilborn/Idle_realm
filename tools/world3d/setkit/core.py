@@ -237,18 +237,18 @@ def painted(name, kind):
     ramp = new('ShaderNodeValToRGB')
     e = ramp.color_ramp.elements
     if kind == 'flame':
-        e[0].position, e[0].color = 0.0, (.55, .03, .0, 1)
-        e[1].position, e[1].color = 1.0, (1, .62, .16, 1)
+        e[0].position, e[0].color = 0.0, (.75, .06, .0, 1)
+        e[1].position, e[1].color = 1.0, (1, .56, .05, 1)
         k = ramp.color_ramp.elements.new(.45)
-        k.color = (1, .20, .015, 1)
+        k.color = (1, .19, .003, 1)
     else:
-        e[0].color, e[1].color = (.5, .55, .7, 1), (.75, .75, .8, 1)
+        e[0].color, e[1].color = (.62, .60, .58, 1), (.80, .78, .76, 1)
     link(dens, ramp.inputs[0])
     mix, clear = new('ShaderNodeMixShader'), new('ShaderNodeBsdfTransparent')
     if kind == 'flame':
         em = new('ShaderNodeEmission')
         link(ramp.outputs[0], em.inputs[0])
-        link(math_('ADD', math_('MULTIPLY', dens, 5.5), 1.2), em.inputs[1])
+        link(math_('ADD', math_('MULTIPLY', dens, 1.5), .45), em.inputs[1])
         link(math_('MINIMUM', math_('MULTIPLY', dens, 1.6), .95), mix.inputs[0])
     else:
         em = new('ShaderNodeBsdfDiffuse')

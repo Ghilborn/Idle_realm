@@ -227,7 +227,7 @@ def dog(x, h, z, turn=0):
     import numpy as np
     T = turned(turn)
     p = lambda a, b, c: tuple(np.array((x, h, z)) + T @ np.array((a, b, c)))
-    fur = M.wax.tinted(.50, .34, .20)
+    fur = M.dirt.tinted(.62, .42, .26)
     for i in range(6):  # a patched blanket
         obox(p(-.36 + .36 * (i % 3), .012, -.19 + .38 * (i // 3)), (.36, .022, .38), M.cloth.tinted(*((.50, .20, .16), (.34, .30, .24), (.42, .26, .14))[(i * 2 + i // 3) % 3]), turn)
     def ball(a, b, c_, rx, ry, rz_, m=None, yaw=0):  # an egg shape lying along its x
@@ -247,7 +247,7 @@ def dog(x, h, z, turn=0):
                 f.append([i * seg + k, (i + 1) * seg + k, (i + 1) * seg + j, i * seg + j][::-1])
                 uv += [(k * .05, i * .05), (k * .05, i * .05 + .05), (k * .05 + .05, i * .05 + .05), (k * .05 + .05, i * .05)]
         add(v, f, uv, solid(m or fur), True)
-    dark = M.wax.tinted(.26, .17, .10)
+    dark = M.dirt.tinted(.27, .18, .12)
     ball(0, .12, 0, .31, .12, .20)            # body
     ball(-.20, .13, .06, .15, .13, .15)       # haunch
     ball(.24, .12, .13, .12, .085, .09, yaw=-35)   # head

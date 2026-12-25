@@ -529,5 +529,16 @@
     "claimed by helper-houses"
    ]
   ]
+ },
+ "S2-29": {
+  "state": "claimed",
+  "by": "helper-trees",
+  "since": "2026-12-25 02:22",
+  "log": [
+   [
+    "2026-12-25 02:22",
+    "claimed by helper-trees"
+   ]
+  ]
  }
 }

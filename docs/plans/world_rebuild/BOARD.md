@@ -43,7 +43,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-25 | The people's pictures take less memory | L | S2-24 | cloud-a | done, commit c39eafa: lab at Ultra 1,465 -> 240 MB of textures; files 233 -> 247 MB; six pairs blind (Opus): c |
 | [x] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | done, commit 693545b: Commit 693545b. check_set.py tavern_hearth: GATE PASS, both plans (54018 and 53343 trian |
 | [x] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | done, commit 3f40478: w3 test world3d,town,stream,interior,mines,waystation,nav with the building art fetched: |
-| [~] | S2-02 | The new view beside the game | L | S2-01 | helper-view | claimed by helper-view |
+| [~] | S2-02 | The new view beside the game | L | S2-01 | helper-view | From the coordinator: people who sit (S2-28) keep cell on the place they walked to; only position moves to the |
 | [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |
 | [~] | S2-04 | The ground | L | S2-01 | helper-ground | From the coordinator: a fresh reviewer holds the ground against the references and says FAIL. What must be gon |
 | [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14 | - |  |

@@ -2,12 +2,12 @@
 
 **Result:** the whole world in the new look: swamp, desert, coast, mountains, docks, all dungeons and locations, the hero's own land and homes, fighting and magic; watch mode; old phones served; the old 2D art gone; a release build.
 
-**Order:** the groups are independent of each other. The owner chose which comes first in S4-14. Inside a group go by number.
+**Order:** the groups are independent of each other. The owner chose which comes first in S4-14. Inside a group go by number. S5-35 was dropped with the owner's choice of a mix (2026-12-25): its six halls went into S5-33, the rest into S5-34.
 
 | Group | Tasks |
 |---|---|
 | Swamp | S5-01, S5-02, S5-03, S5-13 |
-| Desert | S5-04, S5-05, S5-14, S5-30 to S5-36 (buildings and cities) |
+| Desert | S5-04, S5-05, S5-14, S5-30 to S5-34, S5-36 (buildings and cities) |
 | Coast and docks | S5-06, S5-08, S5-09 |
 | Mountains and underground | S5-07, S5-10, S5-11, S5-12 |
 | Locations | S5-15, S5-16 |
@@ -120,52 +120,51 @@ gate: owner
 
 ---
 
-### S5-30 The desert style: two homes
+### S5-30 The desert style: add-ons for the kit, on two homes
 needs: S4-14
-owns: `tools/world3d/sets/desert_house_court.py`, `data/world3d/sets/desert_house_court.json`, `assets/world3d/sets/desert_house_court/*`, `tools/world3d/sets/desert_house_stair.py`, `data/world3d/sets/desert_house_stair.json`, `assets/world3d/sets/desert_house_stair/*`, `tools/world3d/setkit/desert.py`
+owns: `tools/world3d/setkit/desert.py`, `tools/world3d/kit/desert_kit.py`, `assets/world3d/kit/ds_*`, `data/world3d/kit/desert.json`, `scripts/world3d/kit_house.gd`
 size: L
 gate: owner
 
-**Goal** The look of desert buildings, settled with the owner on two homes before 33 others follow it.
+**Goal** The look of desert buildings, settled with the owner on two homes before all others follow it.
 
-**Read first** `SETS.md`, The desert. `GUIDE.md` 6 and 7. `reference_art/desert/` (land, ruins, no houses). The game's present adobe and sandstone buildings (`tools/blender/flat3d.py`, `docs/art/building_kit_v4.md`) for colours and proportions the owner already accepted; do not copy pictures.
+**Read first** `SETS.md`, The desert. `GUIDE.md` 6. `reference_art/desert/` (land, ruins, no houses). The kit's sandstone and adobe walls (S2-10).
 
 **Steps**
 1. The coordinator asks the owner for one or two reference pictures of desert houses or streets. If none come, go on with `SETS.md` and say so.
-2. `setkit/desert.py`: `flat_roof` with parapet (uneven top, worn edges, water spouts), `dome`, `vault`, `round_corner_wall`, `beam_ends`, `lattice_window` (its holes are real, so the bake throws the pattern), `awning` (cloth that sags and moves), `pointed_arch`, `wall_niche`, `outside_stair`, `reed_mat`, `clay_lamp`.
-3. The roof is flat, so cut it into `roof_0` to `roof_3` from front to back like any other. Things on the roof terrace belong to the roof parts.
-4. Both homes by the recipe of `GUIDE.md` 7, `"biomes": ["desert"]`, skins `adobe` and `sandstone`.
+2. Add-ons in `setkit/desert.py`, for the kit and for finished sets alike: flat roof with uneven low wall, dome, vault, rounded corner, beam ends, lattice window (its holes are real), awning (cloth that sags and moves), pointed arch, wall niche, outside stair, reed mat, clay lamp, water spout.
+3. `KitHouse` puts them on by seed when the building is a desert one: at least three different ones per house, never on a walked cell.
+4. Two homes: `desert_house_court` (small walled court with an awning) and `desert_house_stair` (outside stair to a roof terrace).
 5. Four pictures (noon, dusk, night closed, night open) of each to the owner. Change until the owner says yes; then write what was settled into `SETS.md`.
 
 **Checks**
-- `python tools/world3d/check_set.py desert_house_court desert_house_stair`: GATE PASS for each.
-- Critic day and night PASS; a fresh reviewer names "desert" without being told. The owner's yes.
+- `check_house.py --desert house --seeds=5`: HOUSE PASS, smooth and blocky. A fresh reviewer names "desert" without being told. The owner's yes.
 
 ---
 
-### S5-31 Two more desert homes and the villa
+### S5-31 Dome house, tower house and the desert villa
 needs: S5-30
-owns: `tools/world3d/sets/desert_house_dome.py`, `data/world3d/sets/desert_house_dome.json`, `assets/world3d/sets/desert_house_dome/*`, `tools/world3d/sets/desert_house_tower.py`, `data/world3d/sets/desert_house_tower.json`, `assets/world3d/sets/desert_house_tower/*`, `tools/world3d/sets/desert_villa.py`, `data/world3d/sets/desert_villa.json`, `assets/world3d/sets/desert_villa/*`
-size: XL
+owns: `tools/world3d/sets/desert_villa.py`, `data/world3d/sets/desert_villa.json`, `assets/world3d/sets/desert_villa/*`, `tools/world3d/kit/desert_homes.py`, `assets/world3d/kit/dh_*`
+size: L
 gate: -
 
-**Goal** `desert_house_dome`, `desert_house_tower`, `desert_villa` from `SETS.md`, finished and in the game.
+**Goal** Two more shapes of desert home from the kit, and `desert_villa` as a finished set.
 
-**Read first** The scripts of S5-30 and `setkit/desert.py`. `SETS.md`, The desert.
+**Read first** S5-30 as built. `SETS.md`, The desert.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7. Commit after each.
-2. Notes: the dome's holes are real openings, so the stored sun draws the spots; the wind tower stands at the back so it never hides the room; the villa's basin uses the water of S3-10 and its court has no roof (cells `.` in `solid`). Models: `carpet`, `chest`, `bed`, `lantern_wall`, `floor_light`.
+1. From the kit: `desert_house_dome` (square room under a dome with star-shaped holes: spots of sun by day) and `desert_house_tower` (wind tower at the back corner, so it never hides the room).
+2. `desert_villa` by the whole recipe of `GUIDE.md` 7: its basin uses the water of S3-10 and its court has no roof (cells `.` in `solid`). Models: `carpet`, `chest`, `bed`, `lantern_wall`, `floor_light`.
 3. Put all four homes side by side as black shapes: a reviewer must tell them apart.
 
 **Checks**
-- `python tools/world3d/check_set.py desert_house_dome desert_house_tower desert_villa`: GATE PASS for each. Critic and reviewer PASS.
+- `check_set.py desert_villa`: GATE PASS; `check_house.py --desert house --seeds=8`: HOUSE PASS; both smooth and blocky. Critic and reviewer PASS.
 
 ---
 
 ### S5-32 Desert tavern, temple and covered market
 needs: S5-30
-owns: `tools/world3d/sets/desert_tavern.py`, `data/world3d/sets/desert_tavern.json`, `assets/world3d/sets/desert_tavern/*`, `tools/world3d/sets/desert_temple.py`, `data/world3d/sets/desert_temple.json`, `assets/world3d/sets/desert_temple/*`, `tools/world3d/sets/desert_market.py`, `data/world3d/sets/desert_market.json`, `assets/world3d/sets/desert_market/*`
+owns: `tools/world3d/sets/desert_tavern.py`, `data/world3d/sets/desert_tavern.json`, `assets/world3d/sets/desert_tavern/*`, `tools/world3d/sets/desert_temple.py`, `data/world3d/sets/desert_temple.json`, `assets/world3d/sets/desert_temple/*`, `data/world3d/furnish/desert_market.json`
 size: XL
 gate: -
 
@@ -174,19 +173,19 @@ gate: -
 **Read first** `GUIDE.md` 6.4 (the taproom rule holds here too: 3 booths, 2 round tables with 4 chairs each, bar with 4 stools, seats for 8). `tavern_hearth.py`, the temple of S3-29. `SETS.md`, The desert.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7. Commit after each.
+1. For tavern and temple the whole recipe of `GUIDE.md` 7. Commit after each.
 2. `desert_tavern`: owner's models `bar_straight`, `bar_corner`, `stool`, `table_round`, `chair`, `booth`; low tables and cushions are extra seats on the terrace.
 3. `desert_temple`: same services and staff spots as `temple` (`building_types.json`); coloured glass is group C, driven by the sun's height as in S3-29.
-4. `desert_market`: niches filled from the owner's `stall_*` goods and scripted heaps of spice; types `trader_yard` and `shop`, so check both entries of `building_types.json`.
+4. `desert_market` comes from the kit (vaults and arches of S5-30): niches filled from the owner's `stall_*` goods and scripted heaps of spice; types `trader_yard` and `shop`, so check both entries of `building_types.json`.
 
 **Checks**
-- `python tools/world3d/check_set.py desert_tavern desert_temple desert_market`: GATE PASS for each. Critic and reviewer PASS.
+- `python tools/world3d/check_set.py desert_tavern desert_temple`: GATE PASS for each; `check_house.py --desert trader_yard`: HOUSE PASS; both smooth and blocky. Critic and reviewer PASS.
 
 ---
 
-### S5-33 Desert shells: the tool and the first nine
+### S5-33 Desert shells for inns, guilds and castle
 needs: S5-30
-owns: `tools/world3d/sets/shells/inn_coach_desert.py`, `data/world3d/sets/inn_coach.json`, `assets/world3d/sets/inn_coach/*_desert*`, `tools/world3d/sets/shells/smithy_forge_desert.py`, `data/world3d/sets/smithy_forge.json`, `assets/world3d/sets/smithy_forge/*_desert*`, `tools/world3d/sets/shells/smithy_yard_desert.py`, `data/world3d/sets/smithy_yard.json`, `assets/world3d/sets/smithy_yard/*_desert*`, `tools/world3d/sets/shells/general_store_desert.py`, `data/world3d/sets/general_store.json`, `assets/world3d/sets/general_store/*_desert*`, `tools/world3d/sets/shells/general_store_porch_desert.py`, `data/world3d/sets/general_store_porch.json`, `assets/world3d/sets/general_store_porch/*_desert*`, `tools/world3d/sets/shells/provisioner_desert.py`, `data/world3d/sets/provisioner.json`, `assets/world3d/sets/provisioner/*_desert*`, `tools/world3d/sets/shells/tailor_desert.py`, `data/world3d/sets/tailor.json`, `assets/world3d/sets/tailor/*_desert*`, `tools/world3d/sets/shells/bank_desert.py`, `data/world3d/sets/bank.json`, `assets/world3d/sets/bank/*_desert*`, `tools/world3d/sets/shells/stables_desert.py`, `data/world3d/sets/stables.json`, `assets/world3d/sets/stables/*_desert*`, `tools/world3d/bake_set.py`, `tools/world3d/build_set.py`, `scripts/world3d/set_node.gd`, `tests/test_w3_sets.gd`
+owns: `tools/world3d/sets/shells/inn_coach_desert.py`, `data/world3d/sets/inn_coach.json`, `assets/world3d/sets/inn_coach/*_desert*`, `tools/world3d/sets/shells/inn_corner_desert.py`, `data/world3d/sets/inn_corner.json`, `assets/world3d/sets/inn_corner/*_desert*`, `tools/world3d/sets/shells/warriors_guild_desert.py`, `data/world3d/sets/warriors_guild.json`, `assets/world3d/sets/warriors_guild/*_desert*`, `tools/world3d/sets/shells/mages_guild_desert.py`, `data/world3d/sets/mages_guild.json`, `assets/world3d/sets/mages_guild/*_desert*`, `tools/world3d/sets/shells/rangers_guild_desert.py`, `data/world3d/sets/rangers_guild.json`, `assets/world3d/sets/rangers_guild/*_desert*`, `tools/world3d/sets/shells/castle_desert.py`, `data/world3d/sets/castle.json`, `assets/world3d/sets/castle/*_desert*`, `tools/world3d/bake_set.py`, `tools/world3d/build_set.py`, `scripts/world3d/set_node.gd`, `tests/test_w3_sets.gd`
 size: XL
 gate: -
 
@@ -199,54 +198,35 @@ gate: -
 2. Door, windows and open fronts stay in the same cells; the spills and lamps outside too. The inside light is not baked again: do not add a window where there was none.
 3. `check_set.py <id> --shell=desert`: same part names, same doors, at most 10,000 triangles, nothing stands beyond the set's cells by more than 0.6.
 4. `SetNode` takes the shell's parts when the building has `shell: "desert"`. The stub walls and back walls only change their skin. Test: `world3d: a shell opens and closes like the set`.
-5. Shells for: `inn_coach`, `smithy_forge`, `smithy_yard`, `general_store`, `general_store_porch`, `provisioner`, `tailor`, `bank`, `stables`. Each needs its own idea, not only a flat top: a corner tower, a dome, a roof terrace, a big awning, an arcade.
+5. Shells for: `inn_coach`, `inn_corner`, `warriors_guild`, `mages_guild`, `rangers_guild`, `castle`. Each needs its own idea, not only a flat top: a corner tower, a dome, a roof terrace, a big awning, an arcade. `castle`: battlements stay, the four towers get domes, the great hall a flat roof with a line of pointed windows; at most 20,000 triangles, light 1024. `mages_guild`: a blue-tiled dome. `rangers_guild`: palms instead of the tree through the roof.
 
 **Checks**
-- `check_set.py ... --shell=desert` GATE PASS for all nine; hero walks in and out of two of them in the game.
-- One sheet with all nine at noon and at night; reviewer PASS.
+- `check_set.py ... --shell=desert` GATE PASS for all six; hero walks in and out of two of them in the game.
+- One sheet with all six at noon and at night; reviewer PASS.
 
 ---
 
-### S5-34 Desert shells: nine more
-needs: S5-33
-owns: `tools/world3d/sets/shells/inn_corner_desert.py`, `data/world3d/sets/inn_corner.json`, `assets/world3d/sets/inn_corner/*_desert*`, `tools/world3d/sets/shells/alchemist_desert.py`, `data/world3d/sets/alchemist.json`, `assets/world3d/sets/alchemist/*_desert*`, `tools/world3d/sets/shells/bowyer_desert.py`, `data/world3d/sets/bowyer.json`, `assets/world3d/sets/bowyer/*_desert*`, `tools/world3d/sets/shells/carpenter_desert.py`, `data/world3d/sets/carpenter.json`, `assets/world3d/sets/carpenter/*_desert*`, `tools/world3d/sets/shells/jeweler_desert.py`, `data/world3d/sets/jeweler.json`, `assets/world3d/sets/jeweler/*_desert*`, `tools/world3d/sets/shells/scribe_desert.py`, `data/world3d/sets/scribe.json`, `assets/world3d/sets/scribe/*_desert*`, `tools/world3d/sets/shells/hospital_desert.py`, `data/world3d/sets/hospital.json`, `assets/world3d/sets/hospital/*_desert*`, `tools/world3d/sets/shells/brothel_desert.py`, `data/world3d/sets/brothel.json`, `assets/world3d/sets/brothel/*_desert*`, `tools/world3d/sets/shells/fishmonger_desert.py`, `data/world3d/sets/fishmonger.json`, `assets/world3d/sets/fishmonger/*_desert*`
-size: XL
+### S5-34 Desert trades and city walls from the kit
+needs: S5-30
+owns: `data/world3d/kit/desert_types.json`, `tools/world3d/pieces/fort_desert.py`, `assets/world3d/pieces/fwd_*`
+size: L
 gate: -
 
-**Goal** Shells for `inn_corner`, `alchemist`, `bowyer`, `carpenter`, `jeweler`, `scribe`, `hospital`, `brothel`, `fishmonger`.
+**Goal** Every trade in a desert town looks like one from outside, with its own idea, and the city wall fits.
 
-**Read first** Task S5-33 and its finished shells.
-
-**Steps**
-1. As S5-33 step 5, one after the other, commit after each.
-2. Look at them beside the first nine: no two alike.
-
-**Checks**
-- GATE PASS for all nine; sheet and reviewer PASS.
-
----
-
-### S5-35 Desert shells: guards, guilds, castle
-needs: S5-33
-owns: `tools/world3d/sets/shells/barracks_desert.py`, `data/world3d/sets/barracks.json`, `assets/world3d/sets/barracks/*_desert*`, `tools/world3d/sets/shells/jail_desert.py`, `data/world3d/sets/jail.json`, `assets/world3d/sets/jail/*_desert*`, `tools/world3d/sets/shells/warehouse_stone_desert.py`, `data/world3d/sets/warehouse_stone.json`, `assets/world3d/sets/warehouse_stone/*_desert*`, `tools/world3d/sets/shells/warehouse_small_desert.py`, `data/world3d/sets/warehouse_small.json`, `assets/world3d/sets/warehouse_small/*_desert*`, `tools/world3d/sets/shells/warriors_guild_desert.py`, `data/world3d/sets/warriors_guild.json`, `assets/world3d/sets/warriors_guild/*_desert*`, `tools/world3d/sets/shells/mages_guild_desert.py`, `data/world3d/sets/mages_guild.json`, `assets/world3d/sets/mages_guild/*_desert*`, `tools/world3d/sets/shells/rangers_guild_desert.py`, `data/world3d/sets/rangers_guild.json`, `assets/world3d/sets/rangers_guild/*_desert*`, `tools/world3d/sets/shells/fighting_pit_desert.py`, `data/world3d/sets/fighting_pit.json`, `assets/world3d/sets/fighting_pit/*_desert*`, `tools/world3d/sets/shells/castle_desert.py`, `data/world3d/sets/castle.json`, `assets/world3d/sets/castle/*_desert*`
-size: XL
-gate: -
-
-**Goal** Shells for `barracks`, `jail`, `warehouse_stone`, `warehouse_small`, `warriors_guild`, `mages_guild`, `rangers_guild`, `fighting_pit`, `castle`.
-
-**Read first** Task S5-33 and its finished shells. `tools/world3d/pieces/fort.py` (S3-09): the desert city's wall is the same kit with the `sandstone` skin.
+**Read first** S5-30 as built. `SETS.md`, The desert. `tools/world3d/pieces/fort.py` (S3-09).
 
 **Steps**
-1. As S5-33 step 5. `castle`: battlements stay, the four towers get domes, the great hall a flat roof with a line of pointed windows; at most 20,000 triangles, light 1024. `mages_guild`: a blue-tiled dome. `rangers_guild`: palms instead of the tree through the roof.
+1. `desert_types.json`: per type which add-ons and which roof (corner tower, dome, roof terrace, big awning, arcade), for all types that come from the kit. Rooms stay as they are; niches, carpets and clay lamps come in as clutter.
 2. Wall pieces of S3-09 with the `sandstone` skin and a gate with a pointed arch.
 
 **Checks**
-- GATE PASS for all nine; sheet and reviewer PASS.
+- `check_house.py --desert` on every type, three seeds: HOUSE PASS, smooth and blocky. One sheet with all types at noon and at night: no two trades alike; reviewer PASS.
 
 ---
 
 ### S5-36 Desert cities
-needs: S5-05, S5-31, S5-32, S5-34, S5-35
+needs: S5-05, S5-31, S5-32, S5-33, S5-34
 owns: `scripts/world/settlement/settlement_layout.gd`, `data/settlements.json`, `data/world3d/placement.json`, `scripts/world3d/set_catalogue.gd`, `tests/test_w3_layout.gd`
 size: L
 gate: owner
@@ -257,7 +237,7 @@ gate: owner
 
 **Steps**
 1. A settlement is a desert settlement when more than half of the cells of its site lie in the desert biome (sample every 8 cells). Decided once, kept in the layout (`climate: "desert"`).
-2. For these, `SetCatalogue.ids_for(type)` gives the sets with `biomes: ["desert"]` and those with a desert shell (`shell: "desert"` written into the building); the stand-ins from `SETS.md`. No pitched roof may appear.
+2. For these, `SetCatalogue.ids_for(type)` gives the sets with `biomes: ["desert"]` and those with a desert shell (`shell: "desert"` written into the building); all others stand from the kit in sandstone or adobe with the add-ons of S5-30 and S5-34; the stand-ins from `SETS.md`. No pitched roof may appear.
 3. Streets of packed sand and sandstone slabs (ground kinds 32, 21 with a sand tint), palms and cloth over narrow lanes for shade, `desert_market` on the square, well or basin as focal point, date palms and pots in the yards, no lawns.
 4. This changes only desert settlements. Buildings differ in size, so lots differ: raise the layout version by one and move saves as in S3-07.
 5. If fewer than one in ten worlds has a desert settlement within 3,000 cells of the start, tell the coordinator: the owner may want one placed on purpose. Count with ten seeds.
@@ -561,8 +541,8 @@ gate: -
 
 ### S5-20 The first three homes
 needs: S5-19, S5-18
-owns: `tools/world3d/sets/home_cottage.py`, `tools/world3d/sets/home_log_cabin.py`, `tools/world3d/sets/home_stone_house.py`, `data/world3d/sets/home_cottage.json`, `data/world3d/sets/home_log_cabin.json`, `data/world3d/sets/home_stone_house.json`, `assets/world3d/sets/home_c*`, `assets/world3d/sets/home_l*`, `assets/world3d/sets/home_s*`, `scripts/economy/housing.gd`, `data/housing.json`, `data/land.json`
-size: XL
+owns: `data/housing.json`, `data/land.json`, `scripts/economy/land.gd`, `scripts/economy/housing.gd`, `scripts/core/save_game.gd`, `data/world3d/kit/homes.json`, `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `tests/test_w3_homes.gd`
+size: L
 gate: -
 
 **Goal** Cottage, log cabin and stone house, bigger, with rooms the player furnishes.
@@ -571,18 +551,18 @@ gate: -
 
 **Steps**
 1. New sizes in `data/housing.json` from `SETS.md`; `Land` works out the larger lots by itself: check that the first lot grows to about 22 x 22 and what that does to the price; keep the total price of land and house within 10% of today.
-2. Sets by the recipe of `GUIDE.md` 7, baked **without** movable furniture: only hearth, walls, stairs, built-in shelves. Free cells are marked as places for bought pieces (`Housing.indoor_spots` reads them from the set).
+2. From the kit (S2-27) in the styles they have today (timber, log, fieldstone), **without** movable furniture: only hearth, walls, stairs, built-in shelves, and three or four new pieces of their own (a carved door, a trophy place, a kitchen with oven). Free cells are places for bought pieces (`Housing.indoor_spots`).
 3. A save step (next `SaveGame.VERSION`): owned homes change to the new size; the land grows for free if it must; furniture keeps its place or moves to a free one; nothing is lost.
 4. Building the house shows three steps: frame, walls, roof.
 
 **Checks**
-- `check_set.py` GATE PASS for each; tests of land and housing pass; a save with each home loads with all furniture.
+- `check_house.py` HOUSE PASS for each, smooth and blocky; tests of land and housing pass; a save with each home loads with all furniture.
 
 ---
 
 ### S5-21 Villa, tower and keep
 needs: S5-20
-owns: `tools/world3d/sets/home_villa.py`, `tools/world3d/sets/home_tower.py`, `tools/world3d/sets/home_keep.py`, `data/world3d/sets/home_villa.json`, `data/world3d/sets/home_tower.json`, `data/world3d/sets/home_keep.json`, `assets/world3d/sets/home_v*`, `assets/world3d/sets/home_t*`, `assets/world3d/sets/home_k*`
+owns: `tools/world3d/sets/home_villa.py`, `data/world3d/sets/home_villa.json`, `assets/world3d/sets/home_villa/*`, `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `data/world3d/kit/homes.json`
 size: XL
 gate: -
 
@@ -591,7 +571,7 @@ gate: -
 **Read first** As S5-20.
 
 **Steps**
-1. As S5-20. The tower is round: `solid` is a circle of cells, walls are curved, stairs run along the wall; four floors as today that open one by one (names `up2_in_*`, `up3_in_*` in `GUIDE.md` 3.5; `bake_set.py` gets one state more per floor, so test that on the toy room first).
+1. `home_villa` is a finished set (villas are finished ones, owner 2026-12-25) by the recipe of `GUIDE.md` 7, without movable furniture. Tower and keep come from the kit in castle stone, as S5-20, with new pieces. The tower is round: `solid` is a circle of cells, walls are made of curved kit pieces, stairs run along the wall; four floors as today that open one by one (names `up2_in_*`, `up3_in_*` in `GUIDE.md` 3.5).
 2. The keep has three floors as today, battlements the hero can walk on, a banner in his colour, a hall for trophies.
 
 **Checks**

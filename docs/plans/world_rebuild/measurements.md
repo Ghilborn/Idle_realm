@@ -1,0 +1,63 @@
+# Measurements
+
+Task S1-17. The targets are in `GUIDE.md` 8.4. Numbers that could not be measured say so.
+
+## 2026-12-25: the two taverns on the owner's phone
+
+Pixel 8 (Mali-G715, 1080 x 2400), the lab built as a debug app from `ef51d43`. The hero walks in from the street, through the room and out again for ten seconds a line; six guests and the barmaid; smooth surfaces. A is the finished tavern, B the one from the kit. Two numbers: at 12 and at 22 o'clock.
+
+| | Target, Ultra | A, Ultra | B, Ultra | Target, High | A, High | B, High |
+|---|---|---|---|---|---|---|
+| Frames a second | 60 steady | 57.3, 57.0 | 53.6, 56.7 | 60 steady | 56.7, 58.2 | 55.0, 58.0 |
+| Graphics time a frame, ms | under 12 | 11.8, 11.9 | 11.9, 11.4 | under 10 | 9.5, 9.7 | 10.4, 10.0 |
+| Script time a frame, ms | under 4 | not measured | not measured | under 4 | not measured | not measured |
+| Draw calls, most | 250 | 196 | 210 | 200 | 196 | 192 |
+| Triangles, most | 600,000 | 430,000 | 499,000 | 450,000 | 430,000 | 462,000 |
+| Texture memory, MB | 400 | **1,605** | **1,605** | 350 | **1,526** | **1,526** |
+| Frame at 95% in the worst second, ms | 16.7 | 28.4, 28.1 | 33.3, 32.6 | 16.7 | 36.0, 26.1 | 33.3, 26.3 |
+| Longest frame, ms | 25 | 32.8, 31.9 | 58.3, 33.2 | 25 | 136.2, 31.8 | 51.5, 31.9 |
+
+The lighter steps (frames a second; graphics time in ms):
+
+| Step | A | B | Held at |
+|---|---|---|---|
+| Low | 20.0, 20.1; 15.0, 15.3 | 20.0, 20.0; 13.9, 13.3 | 24 |
+| Med-Low | 29.3, 29.2; 9.0, 13.2 | 29.1, 30.0; 12.4, 13.1 | 30 |
+| Med | 29.4, 29.3; 16.0, 16.0 | 29.6, 30.0; 15.9, 14.8 | 30 |
+| Med-High | 46.7, 52.2; 12.4, 10.4 | 47.4, 49.4; 12.2, 11.8 | 60 |
+
+Texture memory is 1,452 to 1,482 MB on these four.
+
+### Against the targets
+
+- **Met:** draw calls; triangles (B on High is 3% over); graphics time on Ultra, with nothing to spare, and on High for A (B is at the limit).
+- **Close:** the frame rate. 57 of 60, but not steady: single frames take two turns of the screen.
+- **Missed:** the longest frame, and texture memory by four times.
+- A and B are equally fast. Speed does not decide between them.
+
+### What costs the most
+
+**Memory: the people's pictures.** About 1.3 of the 1.6 GB are the outfits, bodies and hair of hero, guests and barmaid; the taverns with their stored light and the texture library are about 0.11 GB. The pictures are small files (lossy WebP, 0.12 MB each) but lie unpacked in the phone's memory, 5.3 MB for one of 1024 x 1024 with its smaller copies. That is why Low saves almost nothing. Tried on 18 of them, imported in Godot 4.7.2:
+
+| Import | File, each | In memory, each (reckoned) |
+|---|---|---|
+| as now: lossy WebP, 1024 | 0.12 MB | 5.3 MB |
+| ETC2, 1024 | 0.70 MB | 0.7 MB |
+| ETC2, 512 | 0.17 MB | 0.17 MB |
+| Basis Universal, 1024, rdo 2 | 0.45 MB | 0.7 to 1.4 MB |
+| **Basis Universal, 512, rdo 2** | **0.13 MB** | **0.17 to 0.35 MB** |
+
+The last one keeps the download as it is and takes a fifteenth of the memory or less. Task S2-25 does it, before the street. How 512 looks has not been judged yet.
+
+### Three odd figures
+
+- **"Script" of 26 to 100 ms** was not script time. Godot's `TIME_PROCESS` is the longest frame of the last second with drawing and waiting for the screen in it (`main.cpp` 4.7.2). `PerfProbe` now takes the time between the first and the last node of a frame itself; on the cloud computer that gives 1 to 4 ms with six guests. The phone's figure comes with its next run.
+- **Low ran at 20, not 24.** A screen of 60 pictures a second can only show every second, third or fourth: 24 becomes 20. Low is held at 30 now.
+- **Med-High was slower than High** on both taverns, with more graphics time for fewer pixels. It is the first step after three slow ones, so the graphics chip was probably still at a low clock. Not proven; the test now warms up first and measures Ultra twice, at the start and at the end.
+
+### Not measured yet
+
+- Ten minutes for heat ("10 minutes" in the lab). The phone run of S2-22 covers it if it does not come before.
+- True script time on the phone.
+- The blocky look on the phone. The lab computer shows no difference in draw calls or memory.
+- What 3D scale, smoothing, light grid, glow, live shadow and people cost one by one: the lab has a button for it now, "What costs" (about two minutes).

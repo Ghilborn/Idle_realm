@@ -13,6 +13,9 @@ Task S1-22, 2026-12-24. Left (A) is the finished tavern `tavern_hearth`, right (
 | Draw calls, closed, from the street | 56 | 62 |
 | Until it stands (this cloud computer) | 79 ms the first time, 4 ms after | 76 ms the first time, 52 ms after |
 | In the APK | 7.0 MB a plan, 14 MB with both | 0.8 MB for all 63 pieces, shared by every timber house |
+| Owner's phone (Pixel 8), Ultra: frames a second at 12 and 22 h | 57.3, 57.0 | 53.6, 56.7 |
+| Graphics time a frame, Ultra | 11.8, 11.9 ms | 11.9, 11.4 ms |
+| Longest frame, Ultra | 32.8, 31.9 ms | 58.3, 33.2 ms |
 | The whole game (GUIDE.md 8.4) | about 1,150 to 1,300 MB | about 650 to 850 MB |
 | Work on this one | set script, look rounds and an hour of light baking on four cores | pieces, plan and house script; nothing to bake for the next house |
 
@@ -29,4 +32,6 @@ Faults both still have, for stage 2: hard-edged dirt patches in flat grass (the 
 - Ground, streets, hours, weather, water, people and the light grid are the same work in all three.
 - Both kinds already stand side by side in one scene, open the same way and share the people and the loose things.
 
-Speeds on the phone are not measured yet (S1-17). I would take the mix: the finished tavern is clearly better to look at, and the kit is good enough for the homes and shops that one walks past.
+On the phone both run equally well (`measurements.md`), so speed does not decide.
+
+**The owner chose the mix on 2026-12-25**, and a slider from smooth to blocky in the settings (GUIDE.md 1 and 12).

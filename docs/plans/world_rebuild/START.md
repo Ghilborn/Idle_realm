@@ -56,9 +56,10 @@ Always sections 1, 2 and 9 of `GUIDE.md`. On top of that:
 | The town generator, lots, saves | 3.4, 5.1, 8.3 | `SETS.md` 1, 3 and 4 |
 | Ground, water, landscape | 5.2, 5.4, 6 | |
 | People, animals, enemies | 5.6 | |
-| Speed, memory, size of the game | 8.4, 8.5 | `measurements.md` once S1-17 has made it |
+| Speed, memory, size of the game | 8.4, 8.5 | `measurements.md` |
 | Something looks wrong | 9, then 4 | |
-| The two taverns of stage 1, and what follows from the owner's choice | 12 | `compare.md` once S1-22 has made it |
+| Which buildings are finished sets and which come from the kit | 12 | `compare.md`, `SETS.md` top |
+| Buildings from the kit | 5.3, 6, 8.1, 12 | `SETS.md` row as the brief; `scripts/world3d/kit_house.gd` |
 
 ## 4. Prompts for the owner
 

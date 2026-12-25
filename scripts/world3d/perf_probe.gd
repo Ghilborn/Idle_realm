@@ -12,12 +12,21 @@ var rows: Array[Dictionary] = []  # since the last take()
 var _label := Label.new()
 var _frames := PackedFloat32Array()
 var _script := 0.0
+var _began := 0
+var _before := Time.get_ticks_usec()
+var _late := 0  # frames that came more than a quarter too late
 var _graphics := 0.0
 var _since := 0.0
 
 
 func _ready() -> void:
 	layer = 90
+	for end: bool in [false, true]:
+		var m := Mark.new()
+		m.probe = self
+		m.last = end
+		m.process_priority = 1000000 if end else -1000000
+		add_child(m)
 	_label.position = Vector2(14, 90)
 	_label.add_theme_font_size_override("font_size", 20)
 	_label.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -33,11 +42,29 @@ func _exit_tree() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
 
 
-func _process(delta: float) -> void:
-	_frames.append(delta * 1000.0)
-	_script += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+## Stands before or behind all other nodes in the frame, so that the time between the two is what the scripts really take. (Godot's own
+## TIME_PROCESS is the longest frame of the last second, with the drawing and the waiting for the screen in it: it said up to 100 ms.)
+class Mark:
+	extends Node
+	var probe: PerfProbe
+	var last := false
+
+	func _process(_delta: float) -> void:
+		if last:
+			probe._script += (Time.get_ticks_usec() - probe._began) / 1000.0
+		else:
+			probe._began = Time.get_ticks_usec()
+
+
+func _process(_delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	var took := (t - _before) / 1000.0  # (delta is smoothed and never above 133 ms)
+	_before = t
+	_frames.append(took)
+	if took > 1000.0 / maxf(Engine.max_fps if Engine.max_fps > 0 else 60, 1.0) * 1.25:
+		_late += 1
 	_graphics += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
-	_since += delta
+	_since += took / 1000.0
 	if _since >= 1.0:
 		_line()
 
@@ -47,13 +74,14 @@ func _line() -> void:
 	sorted.sort()
 	var n := sorted.size()
 	var row := {
-		"place": place, "step": Quality3D.step, "fps": n / _since, "frame95_ms": sorted[mini(n - 1, int(n * 0.95))], "longest_ms": sorted[n - 1],
+		"place": place, "step": Quality3D.step, "fps": n / _since, "frame95_ms": sorted[mini(n - 1, int(n * 0.95))], "longest_ms": sorted[n - 1], "late": 100.0 * _late / n,
 		"script_ms": _script / n, "graphics_ms": _graphics / n,
 		"calls": int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
 		"triangles": int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)),
 		"texture_mb": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0}
 	rows.append(row)
 	_frames.clear()
+	_late = 0
 	_script = 0.0
 	_graphics = 0.0
 	_since = 0.0
@@ -71,7 +99,7 @@ func take() -> Dictionary:
 	var out := {"seconds": rows.size()}
 	if rows.is_empty():
 		return out
-	for k: String in ["fps", "script_ms", "graphics_ms", "calls", "triangles"]:
+	for k: String in ["fps", "late", "script_ms", "graphics_ms", "calls", "triangles"]:
 		var sum := 0.0
 		for r in rows:
 			sum += float(r[k])
@@ -86,6 +114,6 @@ func take() -> Dictionary:
 
 
 static func summary(step_name: String, t: Dictionary) -> String:
-	return "PERF %-8s %5.1f fps  95%% %6.1f ms  longest %6.1f ms  script %5.2f ms  graphics %6.2f ms  calls %3d (most %3d)  triangles %6d (most %6d)  textures %3d MB" % [
-		step_name, t.get("fps", 0.0), t.get("most_frame95_ms", 0.0), t.get("most_longest_ms", 0.0), t.get("script_ms", 0.0), t.get("graphics_ms", 0.0),
+	return "PERF %-8s %5.1f fps  late %4.1f%%  95%% %6.1f ms  longest %6.1f ms  script %5.2f ms  graphics %6.2f ms  calls %3d (most %3d)  triangles %6d (most %6d)  textures %3d MB" % [
+		step_name, t.get("fps", 0.0), t.get("late", 0.0), t.get("most_frame95_ms", 0.0), t.get("most_longest_ms", 0.0), t.get("script_ms", 0.0), t.get("graphics_ms", 0.0),
 		int(t.get("calls", 0)), int(t.get("most_calls", 0)), int(t.get("triangles", 0)), int(t.get("most_triangles", 0)), int(t.get("most_texture_mb", 0))]

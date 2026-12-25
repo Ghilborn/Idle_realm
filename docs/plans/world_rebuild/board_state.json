@@ -244,9 +244,9 @@
   ]
  },
  "S1-17": {
-  "state": "blocked",
+  "state": "done",
   "by": "cloud-a",
-  "since": "2026-12-24 23:40",
+  "since": "2026-12-25 00:51",
   "log": [
    [
     "2026-12-24 23:40",
@@ -255,6 +255,37 @@
    [
     "2026-12-24 23:40",
     "BLOCKED: Needs the owner's phone: install IdleRealm3DLab.apk (built in the cloud with the preset 'Android 3D lab', 185 MB), press Speed test, then Copy, and send the text; then 10 minutes for the heat. Next step: write measurements.md from it."
+   ],
+   [
+    "2026-12-25 00:51",
+    "given back: the owner's phone test arrived"
+   ],
+   [
+    "2026-12-25 00:51",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-25 00:51",
+    "done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, script time and blocky look not measured yet and said so there (S2-22 covers them)"
+   ]
+  ]
+ },
+ "S1-18": {
+  "state": "done",
+  "by": "cloud-a",
+  "since": "2026-12-25 00:51",
+  "log": [
+   [
+    "2026-12-25 00:51",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-25 00:51",
+    "ready for the owner, commit ef51d43: A mix; a slider from smooth to blocky; plan changed (GUIDE 12), board SOUND, 134 tasks"
+   ],
+   [
+    "2026-12-25 00:51",
+    "approved by the owner: \"A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approved.\""
    ]
   ]
  },

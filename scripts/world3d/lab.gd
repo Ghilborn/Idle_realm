@@ -89,6 +89,8 @@ func _ready() -> void:
 		follow = not _args.has("shot")
 	if _args.has("steps"):
 		_all_steps.call_deferred()
+	if _args.has("cause"):
+		_find_cause.call_deferred()
 	if _args.has("speed"):
 		_speed_test.call_deferred(false)
 	if _args.has("shot"):
@@ -231,8 +233,9 @@ func _measured(steps: Array, seconds: float) -> Array[String]:
 		for h: float in [12.0, 22.0]:
 			hour = h
 			walk.place_hero(street)
-			for i in 20:
-				await get_tree().process_frame  # (loading and the first drawing do not count)
+			var ready_at := Time.get_ticks_msec() + 1500
+			while Time.get_ticks_msec() < ready_at:
+				await get_tree().process_frame  # (loading, the first drawing and the chip's change of speed do not count)
 			probe.rows.clear()
 			var t := 0.0
 			var each := seconds / 2.0
@@ -276,6 +279,10 @@ func _speed_test(heat: bool) -> void:
 					text.append("minute %d: %s" % [minute + 1, one[1]])
 		else:
 			text.append_array(await _measured(range(top + 1), float(_args.get("perf", "12"))))
+	_show_result(text)
+
+
+func _show_result(text: PackedStringArray) -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -295,10 +302,72 @@ func _speed_test(heat: bool) -> void:
 		box.queue_free()
 		panel.visible = true)
 	print(full)
-	if _args.has("speed"):
+	if _args.has("speed") or _args.has("cause"):
 		await get_tree().create_timer(1.0).timeout
 		get_viewport().get_texture().get_image().save_png("user://speed.png")
 		get_tree().quit()
+
+
+## What each part of the picture costs: Ultra, then one thing less at a time, and Ultra once more at the end (is it still as fast?).
+func _find_cause() -> void:
+	panel.visible = false
+	follow = true
+	hour = 22.0
+	building.open("in")
+	var top := Quality3D.steps().size() - 1
+	var root := get_viewport()
+	var text := PackedStringArray(["%s, %s, %s" % [OS.get_model_name(), RenderingServer.get_video_adapter_name(), set_id],
+		"screen %.0f Hz" % DisplayServer.screen_get_refresh_rate()])
+	var way := walk.way_to(building.outside() + (building.outside() - building.door()) * 6, building.inside())
+	way.append_array(walk.way_to(building.inside(), walk.beside_tag("bar_counter")))
+	var probe := PerfProbe.new()
+	probe.place = set_id
+	add_child(probe)
+	for what: String in ["warm up", "Ultra", "3D 75%", "no MSAA", "small grid", "no glow", "no sun", "no people", "Ultra again"]:
+		Quality3D.apply(top, root, clock, grid)
+		var env: Environment = _environment()
+		var glow := env != null and env.glow_enabled
+		match what:
+			"3D 75%":
+				root.scaling_3d_scale = 0.75
+			"no MSAA":
+				root.msaa_3d = Viewport.MSAA_DISABLED
+			"small grid":
+				grid.rate = 20.0
+				grid.resize(96)
+			"no glow":
+				if env != null:
+					env.glow_enabled = false
+			"no sun":
+				clock.live_sun = false
+				if clock.sun != null:
+					clock.sun.shadow_enabled = false
+			"no people":
+				walk.alone = true
+				for g: Variant in walk.guests:
+					g.body.process_mode = Node.PROCESS_MODE_DISABLED
+		for part in 2:  # the first two seconds do not count
+			var from := Time.get_ticks_msec()
+			var each := 2000.0 if part == 0 else 10000.0
+			probe.rows.clear()
+			while Time.get_ticks_msec() - from < each:
+				walk.walk_along(way, pingpong((Time.get_ticks_msec() - from) / each * 2.0, 1.0))
+				await get_tree().process_frame
+		if what != "warm up":
+			text.append(PerfProbe.summary(what, probe.take()))
+		if env != null:
+			env.glow_enabled = glow
+		walk.alone = false
+		for g: Variant in walk.guests:
+			g.body.process_mode = Node.PROCESS_MODE_INHERIT
+	probe.queue_free()
+	_show_result(text)
+
+
+func _environment() -> Environment:
+	for w: Node in find_children("*", "WorldEnvironment", true, false):
+		return (w as WorldEnvironment).environment
+	return get_viewport().get_camera_3d().environment if get_viewport().get_camera_3d() != null else null
 
 
 ## The finished tavern (A) and the kit tavern (B) change places; hour, hero and camera stay.
@@ -431,6 +500,7 @@ func _buttons(over: CanvasLayer) -> void:
 	button(row, "Both", both)
 	button(row, "Open", func() -> void: building.open("closed" if building.state != "closed" else "in"))
 	button(row, "Speed test", _speed_test.bind(false))
+	button(row, "What costs", _find_cause)
 	button(row, "10 minutes", _speed_test.bind(true))
 	button(row, "Upstairs", func() -> void: if building.floors().size() > 1: building.open("up_in" if building.state != "up_in" else "in"))
 	button(row, "Side", func() -> void: _change(set_id, SIDES[(SIDES.find(side) + 1) % 4]))

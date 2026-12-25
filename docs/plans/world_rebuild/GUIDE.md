@@ -14,7 +14,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 1. The simulation stays: world generator, pathfinding, hero brain, economy, quests, saves, tests.
 2. The picture is replaced: real 3D models under the same isometric camera, in Godot's Mobile renderer.
 3. The expensive light is worked out in Blender beforehand, in separate layers (fires, sky, sun), and mixed live on the phone.
-4. Buildings are designed sets that the generator places. It no longer invents rooms.
+4. A mix (owner, 2026-12-25): taverns, inns, guilds, temple, castle and villas are designed sets that the generator places; homes, trades and all others are put together from new 3D kit pieces (section 12).
 5. The generator plans light first: one bright focal point per view, then the buildings round it.
 
 **Decided by the owner. Do not reopen these.**
@@ -38,10 +38,12 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-24 | **The tavern's look is approved, and stage 2 with it, once the listed fixes are in.** Owner: "After making those listed fixes then, phase 2 is approved." The fixes: glow, bottles, bare floor, no dog, booths along the walls and tight in the corners, round and small tables in the middle, no casks in walls or loose boxes on the floor, a small store room in every tavern, a bar closed on all sides with a swinging counter-high door. A fresh reviewer found all of them in the pictures. The choice of S1-18 is still open, so the tasks of stage 2 that section 12 changes wait for it |
 | 2026-12-24 | **The tavern's layout** follows the owner's own picture: seats by the fire, two long tables, a big round table, three tables with four chairs round the kitchen, a booth in each corner, the bar, kitchen and store room as they were |
 | 2026-12-24 | **`tavern_hearth` has one floor for now.** Owner: "Just go with the single story for now. It's unlikely that the characters would ever go upstairs anyways." The outside stays, roof windows included. The finished guest rooms in the roof and their stair wait behind `--rooms` in `tools/world3d/sets/tavern_hearth.py`. Before stage 3 the coordinator asks whether the other taverns and inns, planned with upper floors in `SETS.md`, should have one floor too |
+| 2026-12-25 | **S1-18: a mix.** Owner: "A mix", to the choice as it was put to them: "taverns, inns, guilds, temple, castle and villa are finished ones, and homes and shops come from the kit. About 900 to 1,050 MB". The plan was changed for it the same day (section 12) |
+| 2026-12-25 | **Smooth to blocky is a slider in the settings.** Owner: first "3" (players choose in the settings, and every new building is checked in both styles), then "Make it a slider": the block size, far left smooth, further right blockier. It is apart from the character quality slider (S2-21). That it starts on smooth is our suggestion, told to the owner. People, animals and enemies stay smooth |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.
-- One exception, for the comparison in S1-20 to S1-22: `BuildingKit.assemble` may be used for its **list of pieces** (which piece stands where). The pictures may not; every piece is modelled new.
+- One exception, for the buildings that come from the kit: `BuildingKit.assemble` may be used for its **list of pieces** (which piece stands where). The pictures may not; every piece is modelled new.
 - A set may have any outline (L, round tower, courtyard, overhanging floors), any height, any roof. Its cells are a mask, not a rectangle (section 5.1).
 - If a rule in the old code stops a better building, change the code behind layout version 9 and say so in your report. Two things do stay fixed: the camera angle (2D overlays and taps depend on it) and the cell grid people walk on.
 - Building shells (walls, roofs, stairs, doors) are made new by our set kit. Furniture, stations and props come from the owner's models first, from our scripts second.
@@ -325,7 +327,7 @@ One material for the whole world. `assets/world3d/library/library_albedo.png` an
 
 The owner's models use the same shader with three other picture pairs in place of the library: `models_in` and `models_out` (61 tiles of 512 each) and `models_big` (16 tiles of 1024). Each is about 22 MB a picture on the phone. A part holds geometry of one array only, which is why such parts end in `_m`, `_o` or `_b`.
 
-Neutral-ish colours: the vertex tint does the variety. Rules for each tile are in task S1-02. **Voxel look:** `w3_voxel` = 0 is off; 0.0625 draws every surface as small blocks. It needs no second bake or download. Outlines stay smooth; that is expected.
+Neutral-ish colours: the vertex tint does the variety. Rules for each tile are in task S1-02. **Voxel look:** `w3_voxel` = 0 is off; 0.0625 draws every surface as small blocks. It is the block size slider of the settings (S2-21); stops 0, 0.03, 0.0625, 0.125. It needs no second bake or download. Outlines stay smooth; that is expected.
 
 ### 5.3 Pieces and props
 
@@ -425,9 +427,10 @@ Follow this for every set in `SETS.md`. The worked example is `tools/world3d/set
 9. **Full bake** of both plans in the background: `python tools/world3d/build_set.py <id> --bake`. It must end in `BAKE OK` twice.
 10. **Data:** the script writes its own file in `data/world3d/sets/` (`--data`). Never type cells into the json by hand.
 11. **Gate:** `python tools/world3d/check_set.py <id>` must print PASS on every line (section 8.2).
-12. **In the game:** `--view3d=1 --start=<type> --nosave`, one picture closed, one open, day and night. These go into the proof.
+12. **Blocky too:** the open and closed night pictures again with `--voxel=0.0625`; thin things (rails, lattices, ropes, signs) must not fall apart.
+13. **In the game:** `--view3d=1 --start=<type> --nosave`, one picture closed, one open, day and night. These go into the proof.
 
-**Time.** Planning guess, not measured: a trade set takes an agent about an hour, a tavern about two, plus the bakes. Task S2-10 replaces this with a measured figure.
+**Time.** Planning guess, not measured: a finished set takes an agent about two hours, a kit style about two, furnishing a type a quarter of an hour, plus the bakes. Task S2-10 replaces this with a measured figure.
 
 ---
 
@@ -446,6 +449,8 @@ Follow this for every set in `SETS.md`. The worked example is `tools/world3d/set
 | repeat | how much the detail repeats itself | at most 0.20 | at most 0.20 |
 
 Measured on 2026-12-23: Firefly's Rest 0.50 / 3.11 / 0.48 / 0.00 / 0.07, Broken Barrel 0.51 / 3.46 / 0.71 / 0.00 / 0.07, the demo tavern 0.61 / 5.22 / 0.52 / 0.05 / 0.09. A pass is needed, not enough: the critic cannot see ugly.
+
+**Both styles.** Every new building, room and piece is judged smooth (`w3_voxel` 0) and blocky (0.0625, the middle of the slider): the critic on both, and the reviewer gets both sheets and one picture at 0.125. `repeat` may be 0.05 higher when blocky.
 
 ### 8.2 The set gate (`check_set.py`, made in S1-06)
 
@@ -473,20 +478,21 @@ Measured by `PerfProbe` (S1-15) on the owner's phone, after two minutes of play 
 
 | Part | MB in the APK |
 |---|---|
-| 62 sets (two plans, three light pictures each) | 415 |
-| 8 desert sets and 27 desert shells | 95 |
+| 14 finished sets: 4 taverns, 2 inns, 3 villas, 3 guilds, temple with chapel, castle (two plans; the tavern measured 14 MB, the castle counted twice) | 220 |
+| 3 desert sets (tavern, temple, villa) and 6 desert shells | 60 |
+| Kit pieces in six styles with desert add-ons (63 pieces measured 0.8 MB; about 1,100 models) | 20 |
 | Texture library and the three model arrays | 135 |
 | Small pieces, trees, plants, effects | 65 |
 | Engine, code, menus, icons | 40 |
 | Heroes and outfits as they are today | 240 |
 | Outfits, horse and creatures still to come from the owner | 150 to 320 (a guess: 5 to 8 MB each) |
-| **Together** | **about 1,150 to 1,300** |
+| **Together** | **about 930 to 1,100** |
 
-From kit pieces instead of finished buildings the first two lines would be about 20 to 45 MB together, and the game about 650 to 850 MB; with a mix (halls, taverns and castle finished, homes and trades from the kit) about 900 to 1,050 MB.
+This is the table for the owner's mix, worked out again on 2026-12-25; as finished buildings only it was 1,150 to 1,300 MB. The outfits stay at 240 MB when their pictures are imported as S2-25 says (tried on 18 of them: 0.13 MB a file, today 0.12).
 
-Fine compression for the light pictures would add about 300 MB. The largest single build so far was 308 MB (5 December); one made from today's files would be about 580 MB, mostly outfits and 2D sprites that S5-27 removes. Task S1-07 replaces the first lines with the real figure of the tavern. **Above 1.3 GB the coordinator asks the owner before going on.** Where to save: S5-26.
+Fine compression for the light pictures would add about 70 MB. The largest single build so far was 308 MB (5 December); one made from today's files would be about 580 MB, mostly outfits and 2D sprites that S5-27 removes. **Above 1.3 GB the coordinator asks the owner before going on.** Where to save: S5-26.
 
-"Steady" means 95% of frames in time. These are targets; stage 1 is the first real measurement. If the phone cannot reach them, the coordinator tells the owner before stage 2.
+"Steady" means 95% of frames in time. These are targets; stage 1 is the first real measurement. If the phone cannot reach them, the coordinator tells the owner before stage 2. The first measurement on the owner's phone is in `measurements.md`: speed close, texture memory four times too high (S2-25).
 
 ### 8.5 Quality steps (extends `Settings.QUALITY_TIERS`)
 
@@ -499,9 +505,9 @@ Fine compression for the light pictures would add about 300 MB. The largest sing
 | Mist, sun shafts | off | off | mist | mist | both | both |
 | Water | flat colour | flat | sky tint | sky tint | lamp streaks | true mirror |
 | Smoothing (MSAA) | off | off | 2x | 2x | 4x | 4x |
-| Frames a second | 24 | 30 | 30 | 60 | 60 | 60 |
+| Frames a second | 30 | 30 | 30 | 60 | 60 | 60 |
 
-The stored light is the same on every step: it carries the look.
+Low was 24 until the phone showed that a screen of 60 pictures a second turns 24 into 20. The stored light is the same on every step: it carries the look.
 
 ---
 
@@ -548,25 +554,29 @@ The game stays playable the whole time. A stage does not start before the owner 
 
 If a step is wrong, write a `note` on your task saying what and why, and do the step the way that works. The coordinator changes this file and the stage file in the same commit. Never leave the guide saying something that is no longer true.
 
-## 12. After the comparison: what the owner's choice changes
+## 12. The owner's choice: a mix, and what it changed
 
-Task S1-18 ends with the owner's choice. The coordinator then changes the plan **before** giving out any task of stage 2: rewrite or remove the tasks named here, give new work new numbers, run `board.py check`, show the owner the new count of tasks, hours and MB, and get the yes for stage 2 with it.
+The owner chose a mix on 2026-12-25 (section 1). `SetCatalogue` is asked first, `KitHouse` second, for every building: one type at a time can move from the kit to a finished set later, by adding the set's files.
 
-What never changes: ground, streets, light grid, hours, weather, water, trees, props, the owner's models, people and creatures, quality steps, dungeons, the moving over to the new view, the removal of the old art. The owner's wishes for the towns also stay either way: bigger lots, the dropped buildings, a smelter in every smithy, open fronts, vines and flower boxes, desert cities.
-
-**A. Finished buildings.** The plan stands. `KitHouse` may serve as the stand-in of S3-32 instead of `BlockHouse`, else it is deleted.
-
-**B. The kit.**
-
-| Tasks | Become |
+| Finished sets | From the kit |
 |---|---|
-| S2-07, S2-15 | `KitHouse` for every building the generator makes, straight from `BuildingKit.assemble` and `InteriorLayout`; the time to build one is measured |
-| S2-08, S2-09, S2-10 | Kit pieces for the other five styles (about 2,100 ids in today's six styles, about half as many models after turning), and the stations of smithy and store |
-| S3-01, S3-02, S3-03, S3-04, S3-07 | Stay, but lots come from a table of sizes instead of sets, and no set is chosen |
-| S3-05 | Only the furniture's exact standing points |
-| S3-14 to S3-23, S3-25, S3-26, S3-28 to S3-30 | One task per group of trades that improves how the generator furnishes their rooms: one focal light per room, no empty corners, clutter by trade |
-| S5-20, S5-21 | The hero's homes from the kit, with their new sizes |
-| S5-30 to S5-35 | Desert add-ons for the kit: domes, awnings, pointed arches, lattices, on its sandstone and adobe walls. S5-36 stays |
-| `SETS.md` | Its focus and "special" columns become the brief for furnishing each type |
+| taverns, inns, villas, castle, the three guilds, temple (chapel in villages) | homes, shacks, manors, all trades, bank, barracks, jail, hospital, fighting pit, stables, warehouses, farm buildings, the hero's homes except the villa |
+| desert: tavern, temple, villa; a desert shell for inns, guilds, castle | desert: everything else, with the add-ons of S5-30 |
 
-**C. A mix.** The owner names the buildings that are finished ones; good candidates are taverns, inns, guilds, temple, castle and villa, where the player looks longest. Their tasks stay as they are. All other types follow B. One building may be the kit version now and be replaced by a finished one later, type by type: `SetCatalogue` is asked first, `KitHouse` second.
+The owner named taverns, inns, guilds, temple, castle and villa as finished, homes and shops as kit. Buildings that fit neither word (manor, bank, barracks, jail, hospital, fighting pit, farm) were put with the kit by us, the cheaper way; any of them can be made a finished set if the owner wishes.
+
+What was changed in the stage files:
+
+| Tasks | Now |
+|---|---|
+| S2-07, S2-15, S2-27 (new) | `SetCatalogue` for finished sets, `KitHouse` for every other building, straight from `BuildingKit.assemble` and `InteriorLayout` |
+| S2-08, S2-09, S2-10 | Stations of smithy and store; kit pieces for all six styles |
+| S3-01, S3-02, S3-05 | Lots from the set or from a table of sizes; a set or a kit style for each building; both furnished kinds lived in |
+| S3-37 (new), S3-16, S3-19 to S3-23, S3-25, S3-26, S3-30, S3-36 (new) | How the generator furnishes a room, then one task per group of trades |
+| S3-14, S3-15, S3-17 (villas), S3-18 (castle), S3-28, S3-29 | Finished sets, as before |
+| S5-20, S5-21 | The hero's homes from the kit at their new sizes; the villa is a finished set |
+| S5-30 to S5-34 | Desert add-ons for the kit; three finished desert sets; shells for six halls. S5-35 was dropped, its work lies in S5-33 and S5-34 |
+
+New besides: S2-24 (the newest `main`), S2-25 (texture memory, before the street), S2-26 (faults the reviewers found).
+
+What did not change: ground, streets, light grid, hours, weather, water, trees, props, the owner's models, people and creatures, quality steps, dungeons, the moving over to the new view, the removal of the old art, bigger lots, the dropped buildings, a smelter in every smithy, open fronts, vines and flower boxes, desert cities.

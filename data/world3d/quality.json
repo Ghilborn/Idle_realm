@@ -1,7 +1,7 @@
 {
 	"about": "The six steps of the 3D world (docs/plans/world_rebuild/GUIDE.md 8.5), in the order of Settings.QUALITY_TIERS. sun_map 0 = no live sun: the stored one is used. sun_soft and msaa are Godot's own numbers. grass: share of the plants. mist: 0 off, 1 mist, 2 mist and sun shafts. water: 0 flat, 1 sky tint, 2 lamp streaks, 3 mirror.",
 	"steps": [
-		{"name": "Low", "scale": 0.55, "sun_map": 0, "sun_soft": 0, "grid": 64, "grid_rate": 10, "grass": 0.0, "mist": 0, "water": 0, "msaa": 0, "fps": 24},
+		{"name": "Low", "scale": 0.55, "sun_map": 0, "sun_soft": 0, "grid": 64, "grid_rate": 10, "grass": 0.0, "mist": 0, "water": 0, "msaa": 0, "fps": 30},
 		{"name": "Med-Low", "scale": 0.62, "sun_map": 0, "sun_soft": 0, "grid": 64, "grid_rate": 15, "grass": 0.25, "mist": 0, "water": 0, "msaa": 0, "fps": 30},
 		{"name": "Med", "scale": 0.70, "sun_map": 1024, "sun_soft": 0, "grid": 96, "grid_rate": 20, "grass": 0.5, "mist": 1, "water": 1, "msaa": 1, "fps": 30},
 		{"name": "Med-High", "scale": 0.75, "sun_map": 2048, "sun_soft": 1, "grid": 128, "grid_rate": 30, "grass": 0.75, "mist": 1, "water": 1, "msaa": 1, "fps": 60},

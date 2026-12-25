@@ -32,6 +32,7 @@ var house: Node3D
 var clock: SkyClock
 var hero: Mover
 var maid: Mover
+var alone := false  # only the hero is seen (the test of what costs most)
 var guests: Array[Mover] = []
 var showing := -1.0  # seconds into the show, or -1
 
@@ -146,7 +147,7 @@ func step(delta: float) -> void:
 		if w.level == 0 and w.climbing.is_empty():
 			w.body.height = 0.0 if inside else -0.1  # (the ground of GroundPatch)
 		if w != hero:
-			w.body.visible = house.state == "in"
+			w.body.visible = house.state == "in" and not alone
 		w.body.step(delta)
 
 

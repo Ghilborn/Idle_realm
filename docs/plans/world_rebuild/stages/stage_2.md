@@ -4,7 +4,77 @@
 
 **What stays 2D in this stage:** speech, damage numbers, pop-ups, spell effects, the HUD. They are drawn over the 3D world and need no change.
 
-**Side by side:** art (S2-08 to S2-11, S2-14) and engine (the rest) are independent of each other after S2-07.
+**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-27.
+
+**First of all:** S2-24 and S2-25. The phone showed 1.6 GB of pictures against the 400 MB of `GUIDE.md` 8.4; that comes down before a street is built.
+
+**Side by side:** art (S2-08 to S2-11, S2-14, S2-26) and engine (the rest) are independent of each other after S2-07.
+
+---
+
+### S2-24 The newest main comes in
+needs: S1-18
+owns: `scripts/hero/hero_3d_sprite.gd`, `scripts/hero/horse_3d.gd`, `scripts/world3d/actor_rig.gd`, `tests/run_tests.gd`
+size: S
+gate: -
+
+**Goal** `world3d` holds everything `main` holds, before the people's pictures are touched.
+
+**Read first** `git log world3d..origin/main`. Task S1-12 (it moved the rig from `Hero3DSprite` into `ActorRig`).
+
+**Steps**
+1. Merge `origin/main`. Seen on 2026-12-25: conflicts in `hero_3d_sprite.gd`, `horse_3d.gd` and `run_tests.gd`. `main` puts weapons away while mounted (`_stow`, `_off_stays`) and moves the horse (`horse_motion.gd`): carry the first over into `ActorRig`, so hero sprite and 3D world both get it.
+2. `main` dropped the tests of the big taverns and the station rules; drop them here too.
+
+**Checks**
+- The full check fails on nothing that passes on `main`. Hero and horse tests pass. Hero pictures from before and after are equal, except mounted ones.
+
+---
+
+### S2-25 The people's pictures take less memory
+needs: S2-24
+owns: `assets/hero3d/*.import`, `tools/world3d/hero_textures.py`, `docs/plans/world_rebuild/measurements.md`
+size: L
+gate: -
+
+**Goal** Texture memory within `GUIDE.md` 8.4 (Ultra 400 MB, High 350) in the tavern with six guests, and a download that does not grow.
+
+**Read first** `measurements.md` (memory). `GUIDE.md` 8.4. `docs/outfit_install_guide.md`.
+
+**Steps**
+1. The cause: the 2,216 pictures in `assets/hero3d/` are imported as lossy WebP (`compress/mode=1`). That is small in the file, but the phone keeps it unpacked: 5.3 MB for each picture of 1024.
+2. `hero_textures.py` rewrites the import settings of all of them, and of new outfits later: Basis Universal (`compress/mode=4`, `rdo_quality_loss=2`), at most 512 (`process/size_limit`). Tried on 18 of them: 0.13 MB a file (today 0.12) and about a fifteenth of the memory. Plain ETC2 at 1024 would make the download about 800 MB bigger: do not.
+3. Look: six looks of the hero in the game, on the paper doll at its largest and in the lab at zoom 1.4, before and after. Where 512 shows (faces, chest pieces), 1024 for these kinds only. Normal maps: check for steps in the shading.
+4. These pictures belong to the running game too: run all hero and look tests, and compare how long a change of clothes takes before and after.
+5. Then the rest: print what each kind takes (people, stored light, library, buffers) and note it. Stored light stays as it is.
+6. The lab on the owner's phone: Speed test and What costs once more.
+
+**Checks**
+- The lab prints at most 400 MB at Ultra. The build is not more than 20 MB bigger. A fresh reviewer cannot tell which hero is which in four of six pairs.
+
+**Traps** Do not touch the source pictures, only the `.import` files. Reading a compressed picture back (`Image.get_pixel`) needs `decompress()` first: search for it in `scripts/hero/`.
+
+---
+
+### S2-26 What the reviewers found
+needs: S1-18
+owns: `scripts/world3d/fx_3d.gd`, `shaders/world3d/fx_flame.gdshader`, `data/world3d/light.json`, `tools/world3d/sets/tavern_hearth.py`, `assets/world3d/sets/tavern_hearth/*`
+size: M
+gate: -
+
+**Goal** The faults that both taverns still have are gone before other buildings copy them.
+
+**Read first** `compare.md`. `GUIDE.md` 6.1, 9.
+
+**Steps**
+1. Flames look like cut-outs: soften the edge, brighter core, two layers that move apart.
+2. By day the floor is too pale and shadows are black: set the sky's and bounce's share in `light.json` with four day pictures side by side.
+3. The hero gets lost in the dark: a floor for the probes' light on people (not on things) and a thin rim from the moon's side.
+4. `tavern_hearth`: more warm window light and chimney smoke on the street side; the string lights look modern: hang lanterns instead. Bake again.
+5. The hard-edged dirt patches belong to the lab's stand-in ground and go with S2-04.
+
+**Checks**
+- `check_set.py tavern_hearth`: GATE PASS, smooth and blocky. A fresh reviewer who gets the list finds none of the faults.
 
 ---
 
@@ -99,7 +169,10 @@ gate: -
 6. **Openness**: a third channel of the map: 1 in the open, down to 0.45 beside walls and under eaves, from the footprints of buildings and big trees, blurred over 1.5 cells. This is what makes houses stand on the ground.
 7. `ground.json`: all 17 kinds of `GroundBlend` to layers: WATER 0 to 32 with dark tint (real water comes in S4-07), COBBLE 20, ROAD 30, DIRT 30, PEBBLE 34, BANK 33, WET 31, GRASS 28, MEADOW 29, BLOOM 29, SAND 32, SWAMP_WATER 37, TURF 28, PAVED 21, SWAMP_BANK 37, DESERT_SAND 32, OASIS_TURF 29. Add street kinds: main street 21, side street 20, yard 30, market 27.
 
+**Blocky.** `w3_voxel` (the slider of S2-21) works on the ground as in `set_lit`: the same block size, blocks in line with the houses'.
+
 **Checks**
+- One picture smooth and one at 0.0625 beside a house: blocks of ground and house are the same size.
 - Pictures at zoom 1.4 and 0.7 of a town street, meadow by a road, desert edge and shore: the critic's `repeat` is at most 0.20 for each, and a fresh reviewer cannot point out a tile border.
 - Walking 200 cells: no pop, no seam, main thread below 1 ms a frame for the ground (`PerfProbe`).
 
@@ -150,24 +223,25 @@ gate: -
 
 ---
 
-### S2-07 The catalogue of sets
+### S2-07 The catalogue: finished buildings first, the kit second
 needs: S1-18, S1-07, S1-08
 owns: `scripts/world3d/set_catalogue.gd`, `tests/test_w3_catalogue.gd`
 size: L
 gate: -
 
-**Goal** The simulation can live in our sets: rooms, furniture, stations, seats and doors in the exact words it already uses.
+**Goal** The simulation can live in our finished sets, in the exact words it already uses, and one question tells which of the two ways a building stands.
 
 **Read first** The comment at the top of `scripts/world/settlement/interior_layout.gd` (the result format) and `generate`. `Interiors.layout_of`, `handles`, `activate`, `blocks`, `flight_of`. `Hero.piece_stand`. `GUIDE.md` 5.1.
 
 **Steps**
 1. `SetCatalogue extends RefCounted`, static: `info(id)`, `ids_for(type) -> Array[String]`, `min_footprint(type) -> Vector2i`, all from `data/world3d/sets/*.json`, read once (list the folder with `DirAccess`, sort the names).
 2. `rect_for(id, side) -> Vector2i` (size as placed: swapped for E and W), `to_world(id, side, rect, local: Vector2i) -> Vector2i` and back; `side_of_piece(side, facing) -> String` (swapped: N becomes W, S becomes E and the other way round).
-3. `layout_of(b: Dictionary) -> Dictionary`: for a building with `b["set"]` and `b["door_side"]` returns `{id, type, rect, empty: false, floors, seats, beds, workstations, npc_anchors, dropped_rooms: [], problems: [], ms: 0}` in world cells, same keys and value types as `InteriorLayout.generate`. Upper floors use ground-plan cells, as there.
-4. `building_dict(id, side, at: Vector2i, sid: int, district: String) -> Dictionary` with all keys a settlement building has: `id, type, sid, name, rect, door, door_front, door_side, inside, interior, inner_parts, stories, box_stories, district, placeholder: true, set, side, vseed`.
-5. In `Interiors.layout_of`: when `b` has `set`, return `SetCatalogue.layout_of(b)`; add `b.get("set", "")` and the side to the cache key. That is the only change to the old code.
-6. Walkable floor: cells with `.` in `solid` that no blocking piece covers. For outlines with notches fill `inner_parts` with rectangles that cover exactly the `.` cells.
-7. Tests for the tavern on all four sides: `world3d: a set speaks the interiors' language` (compare keys and types with a generated layout), `world3d: every seat and station can be reached` (walk through `Interiors` with a real `GridPathfinder` from `door_front`), `world3d: two sides, one room` (S and E have the same furniture count and the same walking distances).
+3. `SetCatalogue.has(type) -> bool` is asked first for every building. No set: the building keeps its `InteriorLayout` as today, and the view builds it with `KitHouse` (S2-27). A type can move from the kit to a finished set later by adding the set's file, nothing else.
+4. `layout_of(b: Dictionary) -> Dictionary`: for a building with `b["set"]` and `b["door_side"]` returns `{id, type, rect, empty: false, floors, seats, beds, workstations, npc_anchors, dropped_rooms: [], problems: [], ms: 0}` in world cells, same keys and value types as `InteriorLayout.generate`. Upper floors use ground-plan cells, as there.
+5. `building_dict(id, side, at: Vector2i, sid: int, district: String) -> Dictionary` with all keys a settlement building has: `id, type, sid, name, rect, door, door_front, door_side, inside, interior, inner_parts, stories, box_stories, district, placeholder: true, set, side, vseed`.
+6. In `Interiors.layout_of`: when `b` has `set`, return `SetCatalogue.layout_of(b)`; add `b.get("set", "")` and the side to the cache key. That is the only change to the old code.
+7. Walkable floor: cells with `.` in `solid` that no blocking piece covers. For outlines with notches fill `inner_parts` with rectangles that cover exactly the `.` cells.
+8. Tests for the tavern on all four sides: `world3d: a set speaks the interiors' language` (compare keys and types with a generated layout), `world3d: every seat and station can be reached` (walk through `Interiors` with a real `GridPathfinder` from `door_front`), `world3d: two sides, one room` (S and E have the same furniture count and the same walking distances).
 
 **Checks**
 - `check.ps1 -Only "world3d,interior"` passes.
@@ -176,64 +250,65 @@ gate: -
 
 ---
 
-### S2-08 The smithy
-needs: S1-18, S1-07, S1-23
-owns: `tools/world3d/sets/smithy_forge.py`, `data/world3d/sets/smithy_forge.json`, `assets/world3d/sets/smithy_forge/*`
-size: L
+### S2-08 The stations of smithy and store
+needs: S1-18, S1-23
+owns: `tools/world3d/pieces/stations.py`, `data/world3d/pieces/stations.json`, `assets/world3d/pieces/sn_*`
+size: M
 gate: -
 
-**Goal** `smithy_forge` from `SETS.md`: coal light on iron. One of the signature places.
+**Goal** What makes a room from the kit a smithy or a store: coal light on iron, and a hundred small things under one warm lamp.
 
-**Read first** `GUIDE.md` 7. `MODELS.md`: `st_forge` and `st_smelter` are ready; anvil, bellows and trough are made by script. `SETS.md`, row `smithy_forge`. `tools/world3d/sets/tavern_hearth.py` as the example. `reference_art/stations/`. Tests with `forge rules` in their name.
+**Read first** `MODELS.md`: `st_forge` and `st_smelter` (S1-23). `SETS.md`, rows `smithy_forge` and `general_store`: the brief for the furnishing. `reference_art/stations/`. `GUIDE.md` 5.3.
 
 **Steps**
-1. The recipe of `GUIDE.md` 7, all steps.
-2. The forge faces east or south, back on the wall, anvil at its front corner, smelter in the north-west, all stations of the type present once.
-3. Signature: the wide folding front stands open by day, so the street sees the fire; bellows, quench trough with `steam`, `sparks` at the anvil, a rack of blades that catches red light, coal heap, horseshoes on a beam.
+1. Smithy: the owner's forge and smelter with real `flame`, `sparks` and `steam`; by script anvil on its block, bellows, quench trough, rack of blades, wall of tongs, coal heap, horseshoes on a beam.
+2. Store: counter with scales, shelves to the ceiling with jars, bolts, ropes and tins (12 small meshes in other tints, not 300), seed drawers (the hero buys seeds here), lamp over the counter, ladder on a rail.
+3. `kit.json` gets the furniture tag to model lines of both. A piece at most 900 triangles, a full shelf 1,500.
 
 **Checks**
-- `check_set.py smithy_forge`: GATE PASS. Critic night PASS. Fresh reviewer PASS.
-- `check.ps1 -Only "world3d"` passes with the set in place.
+- Contact sheet by day and night, smooth and blocky; fresh reviewer PASS.
 
 ---
 
-### S2-09 The general store
-needs: S1-18, S1-07
-owns: `tools/world3d/sets/general_store.py`, `data/world3d/sets/general_store.json`, `assets/world3d/sets/general_store/*`
-size: L
+### S2-09 Kit pieces: timber whole, and fieldstone
+needs: S1-18, S1-20
+owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`
+size: XL
 gate: -
 
-**Goal** `general_store` from `SETS.md`: a hundred small things under one warm lamp.
+**Goal** Every timber and every fieldstone house the generator can plan has all its pieces.
 
-**Read first** `GUIDE.md` 7. `SETS.md`, row `general_store`.
+**Read first** Task S1-20 as built (`tools/world3d/kit/tavern_kit.py`). `scripts/world/building_kit.gd` (comment at the top), `data/building_kit.json` (`kit4`), `docs/art/building_kit_v4.md` for the shapes only. `compare.md`: what the reviewers said against the kit.
 
 **Steps**
-1. The recipe of `GUIDE.md` 7, all steps.
-2. Signature: shelves to the ceiling with jars, bolts, ropes, tins; seed drawers (the hero buys seeds here); lamp over the counter; ladder on a rail; the big shop window glows at night.
-3. Shelf goods are built from 12 small meshes repeated with other tints, not 300 different ones.
+1. `tools/world3d/kit/ids.gd` (headless): plan every building of the cities, towns and villages of ten seeds, list each piece id per style with how often it stands. Model by that list, the most used first. The whole kit has about 2,100 ids in six styles, about half as many models after turning.
+2. The profile of two pieces that meet is the same (S1-20 step 4): courses, beams and slates run on. Eight in a row in every order of two.
+3. Cure what lost the comparison: three roof pictures and a ridge that sags so a big roof does not repeat; chimneys down to the roof; bigger windows that glow; shop fronts that stand open.
+4. Budget as in S1-20; bake openness with `bake_piece.py`, in one run that can be stopped and started again.
 
 **Checks**
-- `check_set.py general_store`: GATE PASS. Critic night PASS. Fresh reviewer PASS.
+- `ids.gd` finds a model for every timber and fieldstone id of ten seeds. Contact sheet, smooth and blocky: no gap, reviewer PASS.
 
 ---
 
-### S2-10 Two homes
-needs: S1-18, S1-07
-owns: `tools/world3d/sets/house_cottage.py`, `tools/world3d/sets/house_jetty.py`, `data/world3d/sets/house_cottage.json`, `data/world3d/sets/house_jetty.json`, `assets/world3d/sets/house_cottage/*`, `assets/world3d/sets/house_jetty/*`
-size: L
+### S2-10 Kit pieces: log, castle stone, sandstone, adobe
+needs: S2-09
+owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`
+size: XL
 gate: -
 
-**Goal** The first two of eight homes, each in three skins.
+**Goal** The other four styles, so any settlement can stand from the kit.
 
-**Read first** `GUIDE.md` 7. `SETS.md`, homes and the skins rule.
+**Read first** As S2-09, and S2-09 as built.
 
 **Steps**
-1. The recipe of `GUIDE.md` 7 for both, 12,000 triangles at most each.
-2. Skins `plaster`, `stone`, `log`: look at a closed day picture of each skin; the wall must look right in all three (timber frame over plaster, but not over logs: give frame parts a layer that the log skin maps to 6).
-3. Write into `GUIDE.md` 7 (through the coordinator) how long each took, as the planning figure for stage 3.
+1. As S2-09. What two styles share (floors, stairs, inner walls, chimneys, windows) is one model with another library layer.
+2. Sandstone and adobe with flat roofs, their low wall and water spouts: the desert add-ons of S5-30 sit on them.
+3. Castle stone serves barracks, jail and the hero's tower and keep; the castle itself is a finished set.
+4. Write into `GUIDE.md` 7 (through the coordinator) how long a style took.
 
 **Checks**
-- `check_set.py house_cottage house_jetty`: GATE PASS twice. Reviewer PASS on six closed and two open pictures.
+- `ids.gd` finds a model for every id of ten seeds in all six styles. Contact sheets, smooth and blocky: reviewer PASS. All pieces together under 25 MB in the build.
 
 ---
 
@@ -261,7 +336,7 @@ gate: -
 ---
 
 ### S2-12 Everybody has a body
-needs: S2-02, S1-12
+needs: S2-02, S1-12, S2-25
 owns: `scripts/world3d/actor_layer.gd`, `scripts/world3d/actor_card.gd`, `scripts/world3d/actor_3d.gd`, `data/world3d/actors.json`, `tests/test_w3_actors.gd`
 size: M
 gate: -
@@ -296,7 +371,7 @@ gate: -
 **Read first** `assets/hero3d/manifest.json`, `docs/outfit_install_guide.md` (names and parts of outfits). `scripts/actors/people_look.gd` and `data/looks.json` (who wears what). `GUIDE.md` 5.6.
 
 **Steps**
-1. `lod_actor.py` (Blender): body + outfit + hair of a finished look joined into one mesh, reduced to 9,000 and 2,500 triangles, textures merged into one 1024 atlas (colour, normal, roughness), same skeleton, eight bones weights at most four per vertex. It only reads the owner's files and writes to `assets/world3d/crowd/`.
+1. `lod_actor.py` (Blender): body + outfit + hair of a finished look joined into one mesh, reduced to 9,000 and 2,500 triangles, textures merged into one 1024 atlas (colour, normal, roughness), same skeleton, eight bones weights at most four per vertex. It only reads the owner's files and writes to `assets/world3d/crowd/`. The atlases get the import settings of S2-25: 14 looks take under 60 MB of memory together.
 2. Make about 14 looks (7 per sex) that cover the townsfolk roles; colour zones tinted per person.
 3. `Crowd`: near people (under 8 units from the hero, at most 6) animate every frame at 9,000; others every second or third frame at 2,500; beyond the screen none. Share the `AnimationLibrary`.
 4. Map the game's animation names (`stance`, `walk`, `work`, ...) to the clips in `assets/hero3d/anim_f.glb` and `anim_m.glb`; where a clip is missing use `stance` and list it in the proof for the owner.
@@ -326,13 +401,37 @@ gate: -
 3. Trees: oak, linden, birch, apple, cypress, two sizes each; hedge (straight, corner, end), two bushes. LOD: 3,500, 900, and a crossed card of 8 triangles.
 4. Crowns that stand between camera and hero dissolve to 0.75 in a circle of 2.5 units round him (the `dissolve` of `set_lit`, driven by distance on the screen in the shader).
 
+**Blocky.** The leaf shader honours `w3_voxel` like `set_lit`.
+
 **Checks**
 - Picture sheet of all trees in day and night light; reviewer PASS. 60 trees on the screen: at most 20 draw calls (MultiMesh).
 
 ---
 
+### S2-27 Any house from the kit
+needs: S2-07, S2-09
+owns: `scripts/world3d/kit_house.gd`, `scripts/world3d/kit_light.gd`, `tools/world3d/check_house.py`, `tests/test_w3_kit.gd`
+size: L
+gate: -
+
+**Goal** `KitHouse` builds every building the generator makes, not only the tavern of stage 1, and one command judges it.
+
+**Read first** `scripts/world3d/kit_house.gd` as built in S1-21. `BuildingKit.assemble`, `InteriorLayout.generate`, `InteriorView.floor_of`, `flight_pieces`. `GUIDE.md` 12.
+
+**Steps**
+1. Input is the settlement's own dictionary: pieces from `BuildingKit.assemble`, furniture from `InteriorLayout`, any side, any number of floors, all six styles. The hand-made plan file of the tavern goes.
+2. Melting on a thread: one mesh per part and material. Measure the time to build one, on the phone too; aim: under 60 ms on the thread, under 2 ms on the main thread. Houses with the same pieces share the result.
+3. Light: one focal lamp per room, the hearth before the lamps, and falling off, so tables near it do not bleach (the fault the reviewers named). Lamps are live and few: at most 6 a floor.
+4. `check_house.py <type> [--seeds=5]`: for each seed closed and open, day and night, smooth and blocky; every seat, bed and station reachable; exactly one focal light per room; at most 40,000 triangles for a house and 80,000 for a hall; the critic's figures; one contact sheet. Ends in `HOUSE PASS` or names the seed.
+
+**Checks**
+- `check_house.py house blacksmith general_store --seeds=5`: HOUSE PASS. Fresh reviewer PASS on the sheet.
+- Test `world3d: every building of a city has all its kit pieces` on seeds 7, 9, 12.
+
+---
+
 ### S2-15 Houses in the running game
-needs: S2-02, S2-06, S2-07
+needs: S2-02, S2-06, S2-07, S2-27
 owns: `scripts/world3d/set_layer.gd`, `scripts/world3d/set_node.gd`, `scripts/world3d/camera_rig_3d.gd`
 size: L
 gate: -
@@ -342,12 +441,12 @@ gate: -
 **Read first** `Building.note_hero_cell`, `Building.hidden_indoors`. `SettlementStreamer.step` (budget). `GUIDE.md` 3.5.
 
 **Steps**
-1. `SetLayer` makes a `SetNode` for each building item of S2-01 whose dictionary has `set`: request when its chunk loads, add one part a frame once ready, then its props, lamps and effects. Free it 8 cells after its chunk unloads.
+1. `SetLayer` makes a `SetNode` for each building item of S2-01 whose dictionary has `set`, and a `KitHouse` (S2-27) for every other; both have the same functions, so all below holds for both: request when its chunk loads, add one part a frame once ready, then its props, lamps and effects. Free it 8 cells after its chunk unloads.
 2. Hero inside (`Building.note_hero_cell` tells which building and floor): that set opens, its neighbours that stand in front of the room (nearer to the camera and overlapping it on the screen) dissolve to 0.85.
 3. Hero outside but behind a house: a soft hole of 2 units round him in roof and front, using the same per-pixel test as the trees.
 4. **Framing.** Inside a set the camera eases (0.8 s) to a zoom that shows the whole room, but not less than 1.0, and its middle leans a third of the way from the hero to the room's middle. Outside it eases back to the player's zoom. A pinch or the +/- buttons win at once and stay until the hero leaves.
 5. Night: fires B go out by household when its people sleep (`TownsfolkSchedule` knows), A goes down to 30% after midnight except in taverns, inns and smithies at work. Never all dark: at least one lit window per 12 cells of street.
-6. `SetNode`s hold no more than 20 sets in memory; print the texture memory in `PerfProbe`.
+6. No more than 20 finished sets and 40 kit houses stay in memory; print the texture memory in `PerfProbe`.
 
 **Checks**
 - Walking in and out ten times: longest frame under 25 ms on this PC, no missing part, no leftover dissolve.
@@ -398,7 +497,7 @@ gate: -
 ---
 
 ### S2-18 The test street
-needs: S1-18, S2-07, S2-08, S2-09, S2-10
+needs: S1-18, S2-07, S2-08, S2-09, S2-25, S2-27
 owns: `scripts/dev/street_3d.gd`, `scripts/main.gd`
 size: M
 gate: -
@@ -409,7 +508,7 @@ gate: -
 
 **Steps**
 1. `Street3D.stamp(generator)` for `--start=street3d`: a flat meadow 60 x 40 near the start city, no trees. A street 5 wide from east to west, a small square with the well at its west end.
-2. Five buildings with `SetCatalogue.building_dict`: tavern (door S) and store (door S) on the north side, smithy (door N) and `house_jetty` (door N) on the south side, `house_cottage` with its door to the east at the square. So front, back and swapped plans all show.
+2. Five buildings: the finished tavern (door S, `SetCatalogue.building_dict`), and from the kit the store (door S) beside it, smithy (door N) and a two-storey house (door N) on the south side, a cottage with its door to the east at the square. Their sizes come from `SETS.md`. So finished and kit stand side by side.
 3. Put their rects into the generator's structures (`set_structure_cells` for walls and floor as the settlement does), register them with `gen.interiors`, activate them when near, and send the item signals of S2-01.
 4. Twelve townsfolk: 6 patrons and staff in the tavern, a smith at the forge, a keeper in the store, four walking between benches, well and doors with plain `Npc` specs.
 5. Lamps, trees, stalls and props placed by hand in a json (`data/world3d/street3d.json`) with rule 1 in mind: the tavern door is the brightest thing on the street.
@@ -456,8 +555,10 @@ gate: -
 3. `--judge` runs the critic over the results, night limits after 20 and before 6, day limits else, and prints PASS or FAIL per picture.
 4. Day limits: take the eight best day pictures (as chosen by a fresh reviewer from twenty different views of the street) and the four worst; set the limits so the best pass and at least three of the worst fail. Write numbers and pictures' names into the comment in `critic.gd` and into `GUIDE.md` 8.1.
 
+5. **Both styles.** `--voxel=0,0.0625` takes every picture smooth and blocky and judges both; the limits are set on smooth ones, and `repeat` may be 0.05 higher when blocky. The sheet puts the two side by side.
+
 **Checks**
-- `shots3d.gd -- --set=stage2 --judge`: 8 pictures, all PASS (else fix the street, not the limits).
+- `shots3d.gd -- --set=stage2 --judge`: 8 pictures in both styles, all PASS (else fix the street, not the limits).
 - The whole run takes under two minutes.
 
 ---
@@ -473,12 +574,14 @@ gate: -
 **Read first** `scripts/ui/hud.gd` round `QUALITY_TIERS`. `GUIDE.md` 8.5.
 
 **Steps**
-1. The slider calls `Quality3D.apply` live. New setting "New 3D world" (on or off, needs a restart) and, if the owner chose a switch, "Voxel look".
-2. First start: choose a step from the phone (memory, GPU name, a 3-second hidden measurement on the loading screen), stored once; the player's own choice wins for ever.
-3. If the frame rate stays under 80% of the goal for 20 seconds, lower only the 3D scale in steps of 5% down to the next step's value; raise it again after a minute of room. Never touch other settings by itself.
+1. The slider calls `Quality3D.apply` live. New setting "New 3D world" (on or off, needs a restart).
+2. **Block size** (owner, 2026-12-25: "Make it a slider"): a slider of its own, apart from the character quality slider, which stays as it is. Stops of `w3_voxel`: 0 (far left, smooth, the start value), 0.03, 0.0625, 0.125 (blocky). It works live on buildings, ground, plants and things; people, animals and enemies stay smooth. The quality steps never move it.
+3. First start: choose a step from the phone (memory, GPU name, a 3-second hidden measurement on the loading screen), stored once; the player's own choice wins for ever.
+4. If the frame rate stays under 80% of the goal for 20 seconds, lower only the 3D scale in steps of 5% down to the next step's value; raise it again after a minute of room. Never touch other settings by itself.
 
 **Checks**
 - All six steps on the test street: six pictures side by side; the light looks the same in all, only sharpness and extras differ.
+- The street at all four stops of the block size, day and night: reviewer PASS; the frame rate is the same within 5%. The choice survives a restart.
 - `check.ps1 -Only "setting,hud,world3d"` passes.
 
 ---
@@ -495,7 +598,7 @@ gate: -
 
 **Steps**
 1. Build the game with the new view behind a developer option under its own package name. Phone as in S1-17.
-2. Measure on the test street, all steps: standing in the square, walking the street, in the tavern with patrons, at noon and at 22 o'clock; ten minutes for heat.
+2. Measure on the test street, all steps: standing in the square, walking the street, in the tavern with patrons, at noon and at 22 o'clock, smooth and at block size 0.0625; ten minutes for heat (this also stands in for the heat run that stage 1 left open).
 3. Fix what is over budget, the biggest first, and measure again. Usual order: transparent layers, shadow distance (20 units are enough), number of animated people, glow, ground shader (drop the second scale on Low and Med-Low).
 
 **Checks**
@@ -515,8 +618,8 @@ gate: owner
 
 **Steps**
 1. `check.ps1 -Full` on `world3d`; merge the newest `main` into it first and settle conflicts.
-2. Send the owner: the contact sheet of S2-20, a 30-second recording of the hero walking from the square into the tavern at dusk, the phone numbers, the time per set measured in S2-08 to S2-10, and the time and usage stage 3 will take at that rate.
-3. Ask: go on, and what to change in look, brightness, size of people, zoom.
+2. Send the owner: the contact sheet of S2-20, a 30-second recording of the hero walking from the square into the tavern at dusk, the phone numbers, the time measured for kit pieces (S2-09, S2-10), and the time and usage stage 3 will take at that rate.
+3. Ask: go on, and what to change in look, brightness, size of people, zoom. Then ask whether the other taverns and inns, planned with upper floors in `SETS.md`, should have one floor like `tavern_hearth`, before S3-14 and S3-15.
 4. Write the answers into `GUIDE.md` 1.
 
 **Checks**

@@ -1,6 +1,8 @@
 # The building sets
 
-70 sets: 62 for the green lands and 8 for the desert. The furniture, stations and decoration in them come from the owner's models first (`MODELS.md`). Each set is one designed place with one bright focal light. Read `GUIDE.md` sections 5.1, 6 and 7 before making one.
+**Since 2026-12-25 the owner's mix holds (`GUIDE.md` 12).** Finished sets are only: the taverns and inns, `villa_*`, `castle`, the three guilds, `temple`, `chapel`, and in the desert `desert_tavern`, `desert_temple`, `desert_villa`. **Every other row below is a brief for the kit:** its size goes into the table of lots (S3-01), its focus and "what makes it special" into how the generator furnishes the type (S3-37). Its name is then only a name in this list, not a set.
+
+The furniture, stations and decoration come from the owner's models first (`MODELS.md`). Each building has one bright focal light. Read `GUIDE.md` sections 5.1, 6 and 7 before making one.
 
 ## 1. Rules for every plan
 
@@ -16,7 +18,7 @@
 - **Open shop fronts, vines on walls and flower boxes are welcome** (owner, 2026-12-23; the older rule against them is gone). An open front still needs its low `stub` wall or counter, so the room stays readable.
 - **Skins** change only the wall and roof layers, so one bake serves several materials: `plaster` (layer 0 or 1 over 8), `stone` (2), `castle` (3), `sandstone` (4), `adobe` (5, flat roofs only, so only on the desert sets and shells below), `log` (6), `brick` (7).
 
-**Which skin where:** city by district (castle and guilds `castle` or `stone`, professions and market `plaster`, `stone`, `brick`, residential all three), villages and farms `log` and `plaster`, desert settlements `sandstone` and `adobe` with the desert sets and shells (until S5-36 is done: the ordinary sets with the `sandstone` skin), mining towns `stone` and `log`.
+**Which skin where:** city by district (castle and guilds `castle` or `stone`, professions and market `plaster`, `stone`, `brick`, residential all three), villages and farms `log` and `plaster`, desert settlements `sandstone` and `adobe` with the desert sets and shells (until S5-36 is done: kit houses in sandstone and adobe, sets with the `sandstone` skin), mining towns `stone` and `log`.
 
 ## 2. The list
 
@@ -39,31 +41,31 @@ All of them, also the desert tavern: a small store room for casks and boxes, a b
 
 | Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
 |---|---|---|---|---|---|---|
-| `house_cottage` | 8 x 7 | 1 | Cooking hearth (A) | One room, box bed in the back, porch in the south-east notch | Onions and pans over the fire, a child's toy cart | S2-10 |
-| `house_jetty` | 9 x 8 | 2 | Hearth (A) | Upper storey stands out over the street on brackets | Laundry line, flower boxes under the windows | S2-10 |
+| `house_cottage` | 8 x 7 | 1 | Cooking hearth (A) | One room, box bed in the back, porch in the south-east notch | Onions and pans over the fire, a child's toy cart | S3-16 |
+| `house_jetty` | 9 x 8 | 2 | Hearth (A) | Upper storey stands out over the street on brackets | Laundry line, flower boxes under the windows | S3-16 |
 | `house_gable` | 8 x 10 | 2 | Stove (A) | Narrow front, tall gable to the street, kitchen behind | A clerk's home: tidy, books, a clock-like astrolabe | S3-16 |
 | `house_bay` | 10 x 8 | 2 | Table lamp in a bay (B) | Round bay at one corner | Sewing by the window, a cradle | S3-16 |
 | `house_lean` | 9 x 8 | 1 and a loft | Hearth (A) | Lean-to workshop on the east side, ladder to the loft | Half-mended chair, tools, sleeping loft | S3-16 |
 | `house_yard` | 11 x 9 | 1 | Hearth (A) | L round a small walled yard with a well and hens' coop | Yard lit by the kitchen window | S3-16 |
 | `house_row` | 7 x 9 | 2 | Candle on a table (B) | Made to stand wall to wall with neighbours, no side windows | Steep stair, shelves to the ceiling | S3-16 |
 | `house_long` | 12 x 8 | 1 | Long open hearth in the middle (A) | Low longhouse, thick roof almost to the ground, animals' end | Smoke hole with a shaft of light. Villages, cold hills | S3-16 |
-| `shack_driftwood` | 6 x 5 | 1 | Oil lamp (B) | Crooked box of mixed planks, sailcloth roof patch | Nets, a hammock. Shores | S3-17 |
-| `shack_lean` | 6 x 5 | 1 | Small brazier (A) | One slope of roof against a rock or wall | Pots catching drips | S3-17 |
-| `shack_swamp` | 6 x 6 | 1 | Green glass lamp (C) | On stilts 0.6 high, three steps up | Drying frogs and roots, a mask | S3-17 |
+| `shack_driftwood` | 6 x 5 | 1 | Oil lamp (B) | Crooked box of mixed planks, sailcloth roof patch | Nets, a hammock. Shores | S3-16 |
+| `shack_lean` | 6 x 5 | 1 | Small brazier (A) | One slope of roof against a rock or wall | Pots catching drips | S3-16 |
+| `shack_swamp` | 6 x 6 | 1 | Green glass lamp (C) | On stilts 0.6 high, three steps up | Drying frogs and roots, a mask | S3-16 |
 | `villa_court` | 14 x 12 | 2 | Lamp over the courtyard fountain (B) | U round a small court open to the street | Tiles, citrus tree, reflected light from the basin | S3-17 |
 | `villa_tower` | 12 x 11 | 2 | Marble fireplace (A) | Round stair tower at the north-west corner | Library wall, painted ceiling edge | S3-17 |
 | `villa_terrace` | 13 x 11 | 2 | Chandelier (B) | Raised terrace with balustrade at the street | Long table laid for guests | S3-17 |
-| `manor_hall` | 18 x 13 | 2 | Great fireplace (A) | Hall 10 x 10 in the middle, two wings | Portraits, antlers, a carpet running to the fire | S3-18 |
-| `manor_moat` | 17 x 14 | 2 | Chandelier (B) | Corner turrets, small bridge over a dry ditch | Armour on stands, tall windows with moon shafts | S3-18 |
+| `manor_hall` | 18 x 13 | 2 | Great fireplace (A) | Hall 10 x 10 in the middle, two wings | Portraits, antlers, a carpet running to the fire | S3-16 |
+| `manor_moat` | 17 x 14 | 2 | Chandelier (B) | Corner turrets, small bridge over a dry ditch | Armour on stands, tall windows with moon shafts | S3-16 |
 | `castle` | 26 x 20 | 2 | Throne between two fire bowls (A) | Gatehouse, great hall 12 x 10, throne room 10 x 10, treasury, kitchen, barracks room; royal chambers above; cells below; four round towers | Red carpet from the gate to the throne, light falls in shafts, banners move | S3-18 |
 
 ### Trades
 
 | Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
 |---|---|---|---|---|---|---|
-| `smithy_forge` | 13 x 10 | 1 and a loft | Coal forge, facing east (A) | Workshop 9 x 8 with a wide folding front, smelter in the north-west, anvil at the forge's front corner, shop counter east | Sparks, bellows, quench trough with steam, a wall of tongs, red light on iron | S2-08 |
+| `smithy_forge` | 13 x 10 | 1 and a loft | Coal forge, facing east (A) | Workshop 9 x 8 with a wide folding front, smelter in the north-west, anvil at the forge's front corner, shop counter east | Sparks, bellows, quench trough with steam, a wall of tongs, red light on iron | S2-08, S3-19 |
 | `smithy_yard` | 12 x 11 | 1 | Forge under an open roof (A) | Forge hall open to a side yard with coal heap and horse-shoeing post; smelter against the back wall beside the forge, anvil at the forge's front corner | For villages and mining towns | S3-19 |
-| `general_store` | 12 x 9 | 2 | Lamp over the counter (B) | Counter across the room, shelves to the ceiling, storeroom north | Hundreds of small things: jars, rope, lanterns, seed drawers | S2-09 |
+| `general_store` | 12 x 9 | 2 | Lamp over the counter (B) | Counter across the room, shelves to the ceiling, storeroom north | Hundreds of small things: jars, rope, lanterns, seed drawers | S2-08, S3-19 |
 | `general_store_porch` | 10 x 9 | 1 | Pot-bellied stove (A) | Covered porch with barrels and a bench | Village version | S3-19 |
 | `alchemist` | 11 x 9 | 2 | Cauldron with green-blue light (C) | Laboratory with a bay full of bottles, stair in the back corner; a free cell between cauldron and table | Coloured light through glass, dripping still, moths | S3-20 |
 | `bank` | 13 x 11 | 2 | Tall lamp over the ledger desk (B) | Counting hall with grille, vault with round iron door in the north-west | Gold glints, marble floor, guard's stool | S3-21 |
@@ -93,7 +95,7 @@ All of them, also the desert tavern: a small store room for casks and boxes, a b
 | `rangers_guild` | 17 x 13 | 1 and a loft | Fire pit under a smoke hole (A) | Log hall with an archery lane open to the yard | Furs, maps, a living tree through the roof | S3-28 |
 | `temple` | 13 x 18 | 1, very high | Altar candles (B) below a coloured round window (C) | Nave 11 x 10 with columns, choir, sacristy | Coloured light on the floor by day, a hundred candles by night | S3-29 |
 | `chapel` | 9 x 12 | 1 | Altar candles (B) | Village version with a bell gable | Simple benches, one flower bowl | S3-29 |
-| `fighting_pit` | 15 x 14 | 1 | Ring of torches over the pit (A) | Round pit 6 across, two steps lower, benches round it, betting desk, small bar | Everything outside the ring is dark | S3-29 |
+| `fighting_pit` | 15 x 14 | 1 | Ring of torches over the pit (A) | Round pit 6 across, two steps lower, benches round it, betting desk, small bar | Everything outside the ring is dark | S3-36 |
 
 ### Farm
 
@@ -133,17 +135,11 @@ A material alone does not make a desert town: the shapes must change too. All of
 | `desert_temple` | 15 x 17 | 1, very high | Altar lamps (B) under a dome with coloured glass (C) | Dome 9 across, colonnade in front, two slim towers | Colour on the floor by day, a hundred lamps by night | S5-32 |
 | `desert_market` | 17 x 12 | 1 | Row of hanging lamps down the middle (B) | Covered street: vaults with round holes, eight stalls in niches on both sides. Stands for `trader_yard` and `shop` | Shafts of dusty sun on heaps of spice, cloth and brass | S5-32 |
 
-**Desert shells.** These 27 keep their rooms and their light inside. Only the outside is made again: roof, front walls, upper front (names in `GUIDE.md` 5.1, `shells`).
-
-| Task | Sets that get a desert shell |
-|---|---|
-| S5-33 | `inn_coach`, `smithy_forge`, `smithy_yard`, `general_store`, `general_store_porch`, `provisioner`, `tailor`, `bank`, `stables` |
-| S5-34 | `inn_corner`, `alchemist`, `bowyer`, `carpenter`, `jeweler`, `scribe`, `hospital`, `brothel`, `fishmonger` |
-| S5-35 | `barracks`, `jail`, `warehouse_stone`, `warehouse_small`, `warriors_guild`, `mages_guild`, `rangers_guild`, `fighting_pit`, `castle` |
+**Desert shells (S5-33).** `inn_coach`, `inn_corner`, the three guilds and `castle` keep their rooms and their light inside; only the outside is made again: roof, front walls, upper front (names in `GUIDE.md` 5.1, `shells`). All trades and homes stand from the kit in sandstone or adobe with desert add-ons (S5-30, S5-34).
 
 Not used in desert settlements: the timber, row and long houses, shacks, manors, the green villas, taverns with pitched roofs, chapel, barns and farmhouses. `desert_villa` stands for manor and villa, `desert_temple` for chapel, the desert houses for shacks, farmhouses and miners' homes. `shipwright` keeps its shape with the `sandstone` skin.
 
-## 3. Types without a set of their own
+## 3. Types without a row of their own
 
 | Type | Drawn as |
 |---|---|
@@ -173,7 +169,7 @@ Their entries stay in `data/settlement/building_types.json` for layouts of versi
 
 ## 4. Lots
 
-The new smallest lot per type is the smallest set for it plus the yard in this table. `SetCatalogue.min_footprint(type)` reads it from the set files; nothing else may hold a second list.
+The new smallest lot per type is the smallest set for it plus the yard in this table. `SetCatalogue.min_footprint(type)` reads it from the set files, and for buildings from the kit from `sizes_v9` in `data/settlements.json`; nothing else may hold a second list.
 
 | | Free cells to the street | Between neighbours | Behind |
 |---|---|---|---|

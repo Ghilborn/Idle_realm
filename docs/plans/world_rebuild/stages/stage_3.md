@@ -6,28 +6,32 @@
 
 S3-24 and S3-27 were dropped together with their buildings (owner, 2026-12-23).
 
+**The owner's choice (2026-12-25): a mix** (`GUIDE.md` 12). Finished sets: taverns, inns, villas, castle, guilds, temple (S3-14, S3-15, S3-17, S3-18, S3-28, S3-29). All other buildings come from the kit: their tasks no longer make sets but the way the generator furnishes them (S3-37 first, then S3-16, S3-19 to S3-23, S3-25, S3-26, S3-30, S3-36). New tasks: S3-36, S3-37.
+
+**Every new building or room is checked in both styles**, smooth and at block size 0.0625 (`GUIDE.md` 8.1).
+
 **The generator's files** are `settlement_layout.gd` and `data/settlements.json`. Only one agent may hold them at a time; the board enforces it.
 
 **All changes to layouts are for layout version 9.** Worlds of version 8 and older must come out exactly as before: the check for that is part of every generator task.
 
 ---
 
-### S3-01 Layout version 9 and lots from sets
+### S3-01 Layout version 9 and its lots
 needs: S2-23
 owns: `scripts/world/settlement/building_shape.gd`, `scripts/world/settlement/settlement_layout.gd`, `scripts/world/world_cache.gd`, `tests/test_w3_layout.gd`
 size: M
 gate: -
 
-**Goal** A new layout version whose smallest lots come from the sets.
+**Goal** A new layout version with bigger lots: from the set where a type has one, from a table for all others.
 
 **Read first** `BuildingShape` (`CURRENT`, `layout_version`, `set_layout_version`). `SettlementLayout.min_footprint`, `fits_footprint`, `_place_sized`, `_make_shapes`. `WorldCache` (`WORLD_SCRIPTS`, `DATA_IGNORED`, `_hash_of_data`). `SETS.md` 4.
 
 **Steps**
 1. Leave `CURRENT` at 8 until S3-07. Tests and `--layout=9` (new developer option) switch with `BuildingShape.set_layout_version(9)`.
-2. `min_footprint`: from version 9 on return `SetCatalogue.min_footprint(type)` plus the yard of `SETS.md` 4 (put that table into `data/settlements.json` under `yards_v9`). A type without a set of its own uses its stand-in (`SETS.md` 3). Versions up to 8 are untouched.
-3. `_make_shapes` returns at once for version 9: the set has the shape.
+2. `min_footprint`: from version 9 on return `SetCatalogue.min_footprint(type)` plus the yard of `SETS.md` 4 (put that table into `data/settlements.json` under `yards_v9`). A type without a set takes its size from a new table `sizes_v9` in `data/settlements.json`: smallest and largest frontage and depth, from the sizes in `SETS.md` 2; the seed picks between them. Types without a row of their own: `SETS.md` 3. Versions up to 8 are untouched.
+3. `_make_shapes` skips buildings with a set (the set has the shape) and works on for those from the kit, at the new sizes.
 4. `WorldCache`: add `../world3d/set_catalogue` to `WORLD_SCRIPTS` (check how the path is built there), and hash the files of `data/world3d/sets/` too; no other file of `data/world3d/` may be hashed, or every light change would throw the caches away.
-5. Tests: `world3d: old layouts stay the same` (hash of all building rects for seeds 7 and 9, version 8, equals the number written into the test before your change), `world3d: lots fit their sets` (version 9: every lot at least the set plus yard).
+5. Tests: `world3d: old layouts stay the same` (hash of all building rects for seeds 7 and 9, version 8, equals the number written into the test before your change), `world3d: lots are big enough` (version 9: every lot at least the set or the table's smallest size, plus yard).
 
 **Checks**
 - `check.ps1 -Only "world3d,settlement"` passes.
@@ -35,24 +39,24 @@ gate: -
 
 ---
 
-### S3-02 Which set stands where
+### S3-02 Which building stands where
 needs: S3-01
 owns: `scripts/world/settlement/settlement_layout.gd`, `data/settlements.json`, `data/world_sites.json`, `scripts/world3d/set_catalogue.gd`, `data/world3d/placement.json`, `tests/test_w3_layout.gd`
 size: L
 gate: -
 
-**Goal** Every building of version 9 carries a set, a side, a skin and a dressing.
+**Goal** Every building of version 9 carries a side and a dressing, and either a set with a skin or a kit style.
 
 **Read first** Task S2-07. `SETS.md` 1 (skins by district) and 3. How `Settlement` turns layout buildings into dictionaries (`building_dict` of S2-07 must match).
 
 **Steps**
-1. When a building's type and lot are fixed: choose among `SetCatalogue.ids_for(type)` the sets that fit; leave out sets whose `biomes` do not fit; prefer one not used within 40 cells; by seed. Write `set`, `side`, `skin`, `dress`, and the building's rect = the set's size on that side, placed on the lot with the yard of its district (front line on the street, `porch_back` as today).
+1. When a building's type and lot are fixed and `SetCatalogue.has(type)`: choose among `SetCatalogue.ids_for(type)` the sets that fit; leave out sets whose `biomes` do not fit; prefer one not used within 40 cells; by seed. Write `set`, `side`, `skin`, `dress`, and the building's rect = the set's size on that side, placed on the lot with the yard of its district (front line on the street, `porch_back` as today). All other types keep the kit's own choice of style and shape, at the size of S3-01.
 2. **Dropped types** (`SETS.md` 3): add a list `not_placed_v9` to `data/settlements.json` with the twelve types there and `potter`. In version 9 leave them out wherever types are listed: `districts.*.types`, `smelly_types`, `required`, `plaza_ring`, the `core` and `home_types` of the village kinds, and `data/world_sites.json`. A `smelter` in a core or in `required` becomes a `blacksmith`, once per settlement; `miners_hut` becomes `house`. Do not fill the freed lots with other trades: the buildings are bigger, so the city may have fewer.
-3. `placement.json`: weights per district and settlement kind (villages: log and cottage types; desert: the ordinary sets with the `sandstone` skin for now, the real desert buildings come in S5-36; rich districts: `rich` dressing).
+3. `placement.json`: weights per district and settlement kind (villages: log and cottage types; desert: kit houses in sandstone and adobe, sets with the `sandstone` skin for now, the real desert buildings come in S5-36; rich districts: `rich` dressing).
 4. The door must reach the street: the cell before the door is a street or yard path cell; the path is painted from the door to the street.
-5. `house_row` sets may touch each other; give each run of three or more one chimney line and different skins.
+5. Narrow homes may touch each other in rows; give each run of three or more one chimney line and different kit styles.
 6. The rest of the lot is the yard: mark its cells with a yard kind (garden, work yard, storage) for S3-12.
-7. Test on seeds 7, 9 and 12, for city, town and village: each building has a set that exists; no two rects overlap; each door reaches the main street on foot; none of the dropped types stands anywhere; every smithy has a smelter; every service in `data/settlement/services.json` is found; landmarks (castle, temple, bank, guilds, tavern, inn) are all there.
+7. Test on seeds 7, 9 and 12, for city, town and village: each building of a finished type has a set that exists, and every other has all its kit pieces; no two rects overlap; each door reaches the main street on foot; none of the dropped types stands anywhere; every smithy has a smelter; every service in `data/settlement/services.json` is found; landmarks (castle, temple, bank, guilds, tavern, inn) are all there.
 
 **Checks**
 - Tests pass, and the version 8 hash test still does.
@@ -110,20 +114,20 @@ gate: -
 
 ---
 
-### S3-05 Living in the sets
+### S3-05 Living in the new buildings
 needs: S3-02
 owns: `scripts/world/settlement/interiors.gd`, `scripts/world/settlement/settlement_town.gd`, `scripts/actors/townsfolk_schedule.gd`, `scripts/hero/hero.gd`, `tests/test_w3_interiors.gd`
 size: L
 gate: -
 
-**Goal** Hero and townsfolk use the rooms of all sets as they used the old ones.
+**Goal** Hero and townsfolk use the rooms of finished sets and kit houses as they used the old ones.
 
 **Read first** Task S2-07. Who reads interior layouts: `Interiors`, `SettlementTown.staff_at`, `TownsfolkSchedule._plan_shift`, `Hero.piece_stand`, `Hero.service_building`, `_free_seat`, `_station_face`, `Upstairs`. `data/settlement/roles.json`.
 
 **Steps**
 1. Go through those readers with a version 9 city and fix what assumes a rectangle, a wall row or a kit picture. `Hero.piece_stand` takes its shift for a set's piece from the plan (`stand` and `seat` values in the set's furniture entry), not from `BuildingKit`.
 2. Night locks, `open_at_night`, taps on stations, sleeping at the inn, guild practice, shopping: one by one through the test list below.
-3. Sitting and lying: the set's furniture entry says height and direction of the seat or bed, so the 3D actor sits on it, not in it.
+3. Sitting and lying: the set's furniture entry, and for the kit `kit.json` (`seat`: height, direction, shift), says where the seat or bed is, so the 3D actor sits on it, not in it.
 4. Test `world3d: a day in the new city`: seed 7, version 9, headless, 24 game hours of 40 townsfolk and the hero with priorities that send him to bank, smith, store, tavern, inn, healer and guild: each service is used at least once, nobody stands in a wall, nobody is stuck for more than 60 s.
 
 **Checks**
@@ -191,7 +195,7 @@ gate: -
 **Read first** `GUIDE.md` 8. The tests of S3-02 to S3-06.
 
 **Steps**
-1. `town_check.gd -- --seeds=7,9,12 [--tier=city|town|village]` prints PASS or FAIL per rule: every building has a set and its files exist; no overlap; doors reach the main street; services all reachable in under 60 s of walking from the square; every set used at most twice per city (homes three times); light plan's score; number of props without a piece; trees not in streets.
+1. `town_check.gd -- --seeds=7,9,12 [--tier=city|town|village]` prints PASS or FAIL per rule: every building has a set whose files exist or all its kit pieces; no overlap; doors reach the main street; services all reachable in under 60 s of walking from the square; every set used at most twice per city (homes three times); light plan's score; number of props without a piece; trees not in streets.
 2. It also counts per view what the phone will have to draw (sets, triangles seen from outside, pieces, lamps) and prints the worst five views.
 3. Under one minute for three cities.
 
@@ -300,7 +304,7 @@ gate: -
 1. Village plan for version 9: 8 to 14 sets loosely round a green with a pond, well or big tree as focal point; lanes of dirt; hedges and `fence_wood`; chapel; one inn.
 2. Fields: furrows in the ground shader, crops as `MultiMesh` rows in four growth stages (wheat, cabbage, flax, pumpkin), scarecrow, `hay_stack`, `hay_bale`, wagon.
 3. The windmill (`mill_tower` + `mill_blades`, turning slowly) as landmark of one farm in three, visible from the road.
-4. Barns and farmhouses from the sets of S3-30.
+4. Barns and farmhouses from the kit, furnished in S3-30.
 5. Night: one lit farmhouse window far off, a lantern at the lane's mouth, otherwise dark.
 
 **Checks**
@@ -328,7 +332,7 @@ gate: -
 3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py tavern_cellar tavern_gallery tavern_garden`: GATE PASS for each.
+- `python tools/world3d/check_set.py tavern_cellar tavern_gallery tavern_garden`: GATE PASS for each, smooth and blocky.
 - Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
 - `check.ps1 -Only "world3d"` passes.
 
@@ -353,70 +357,69 @@ gate: -
 3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py inn_coach inn_corner`: GATE PASS for each.
+- `python tools/world3d/check_set.py inn_coach inn_corner`: GATE PASS for each, smooth and blocky.
 - Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
 - `check.ps1 -Only "world3d"` passes.
 
 ---
 
-### S3-16 Six homes
-needs: S2-23, S1-23
-owns: `tools/world3d/sets/house_gable.py`, `data/world3d/sets/house_gable.json`, `assets/world3d/sets/house_gable/*`, `tools/world3d/sets/house_bay.py`, `data/world3d/sets/house_bay.json`, `assets/world3d/sets/house_bay/*`, `tools/world3d/sets/house_lean.py`, `data/world3d/sets/house_lean.json`, `assets/world3d/sets/house_lean/*`, `tools/world3d/sets/house_yard.py`, `data/world3d/sets/house_yard.json`, `assets/world3d/sets/house_yard/*`, `tools/world3d/sets/house_row.py`, `data/world3d/sets/house_row.json`, `assets/world3d/sets/house_row/*`, `tools/world3d/sets/house_long.py`, `data/world3d/sets/house_long.json`, `assets/world3d/sets/house_long/*`
-size: XL
+### S3-16 Homes, shacks and manors
+needs: S3-37, S1-23
+owns: `data/world3d/furnish/house.json`, `data/world3d/furnish/shack.json`, `data/world3d/furnish/manor.json`
+size: L
 gate: -
 
-**Goal** `house_gable`, `house_bay`, `house_lean`, `house_yard`, `house_row`, `house_long` from `SETS.md`, finished and in the game.
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
-**Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
+**Read first** S3-37 as built. `SETS.md`, rows "Homes" without the villas and the castle: focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
-2. Notes:
-   - Three skins each, as in S2-10. Each home has a bed for everyone who lives there (`building_types.json`, roles), a hearth or lamp, a table.
-   - Make them clearly different in outline: put the six black shapes side by side; a reviewer must tell them apart.
-   - `house_row`: side walls without windows; must look right standing wall to wall, also with another skin beside it.
-   - `house_long`: the roof comes down to 1.4 units; the smoke hole gives a `shaft`.
-3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
+   - Eight ways of living for `house`, taken from the eight homes of `SETS.md` (cottage, clerk, sewing room, workshop, hens, row house, longhouse, laundry): the seed picks one.
+   - A bed for everyone who lives there (`building_types.json`, roles), a hearth or lamp, a table.
+   - Shacks: crooked on purpose; nets, a hammock, pots that catch drips. Manors: hall with a great fireplace, portraits, a carpet that runs to the fire.
+   - In mining towns `house` holds picks, lamps and ore samples; the miners' lodgings were dropped as a type.
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py house_gable house_bay house_lean house_yard house_row house_long`: GATE PASS for each.
-- Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
-- `check.ps1 -Only "world3d"` passes.
+- `python tools/world3d/check_house.py house shack manor --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
 
 ---
 
-### S3-17 Shacks and villas
+### S3-17 Three villas
 needs: S2-23, S1-23
-owns: `tools/world3d/sets/shack_driftwood.py`, `data/world3d/sets/shack_driftwood.json`, `assets/world3d/sets/shack_driftwood/*`, `tools/world3d/sets/shack_lean.py`, `data/world3d/sets/shack_lean.json`, `assets/world3d/sets/shack_lean/*`, `tools/world3d/sets/shack_swamp.py`, `data/world3d/sets/shack_swamp.json`, `assets/world3d/sets/shack_swamp/*`, `tools/world3d/sets/villa_court.py`, `data/world3d/sets/villa_court.json`, `assets/world3d/sets/villa_court/*`, `tools/world3d/sets/villa_tower.py`, `data/world3d/sets/villa_tower.json`, `assets/world3d/sets/villa_tower/*`, `tools/world3d/sets/villa_terrace.py`, `data/world3d/sets/villa_terrace.json`, `assets/world3d/sets/villa_terrace/*`
-size: XL
+owns: `tools/world3d/sets/villa_court.py`, `data/world3d/sets/villa_court.json`, `assets/world3d/sets/villa_court/*`, `tools/world3d/sets/villa_tower.py`, `data/world3d/sets/villa_tower.json`, `assets/world3d/sets/villa_tower/*`, `tools/world3d/sets/villa_terrace.py`, `data/world3d/sets/villa_terrace.json`, `assets/world3d/sets/villa_terrace/*`
+size: L
 gate: -
 
-**Goal** `shack_driftwood`, `shack_lean`, `shack_swamp`, `villa_court`, `villa_tower`, `villa_terrace` from `SETS.md`, finished and in the game.
+**Goal** `villa_court`, `villa_tower`, `villa_terrace` from `SETS.md`, finished and in the game.
 
 **Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
 
 **Steps**
 1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
 2. Notes:
-   - Shacks: crooked on purpose, no two boards parallel, but walls still close.
    - Villas: use `floor_light`, `portrait_man`, `portrait_woman`, `clock`, `carpet`, `bookshelf`. Polished floors: roughness 0.35, so the lamp shows in them.
    - `villa_court`: the court is part of the set; the basin's water uses the fountain's shader of S3-10 (or a still one until then).
 3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py shack_driftwood shack_lean shack_swamp villa_court villa_tower villa_terrace`: GATE PASS for each.
+- `python tools/world3d/check_set.py villa_court villa_tower villa_terrace`: GATE PASS for each, smooth and blocky.
 - Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
 - `check.ps1 -Only "world3d"` passes.
 
 ---
 
-### S3-18 Manors and the castle
+### S3-18 The castle
 needs: S2-23, S1-23
-owns: `tools/world3d/sets/manor_hall.py`, `data/world3d/sets/manor_hall.json`, `assets/world3d/sets/manor_hall/*`, `tools/world3d/sets/manor_moat.py`, `data/world3d/sets/manor_moat.json`, `assets/world3d/sets/manor_moat/*`, `tools/world3d/sets/castle.py`, `data/world3d/sets/castle.json`, `assets/world3d/sets/castle/*`
+owns: `tools/world3d/sets/castle.py`, `data/world3d/sets/castle.json`, `assets/world3d/sets/castle/*`
 size: XL
 gate: -
 
-**Goal** `manor_hall`, `manor_moat`, `castle` from `SETS.md`, finished and in the game.
+**Goal** `castle` from `SETS.md`, finished and in the game.
 
 **Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
 
@@ -430,181 +433,181 @@ gate: -
 3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py manor_hall manor_moat castle`: GATE PASS for each.
+- `python tools/world3d/check_set.py castle`: GATE PASS for each, smooth and blocky.
 - Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
 - `check.ps1 -Only "world3d"` passes.
 
 ---
 
-### S3-19 Second smithy and second store
-needs: S2-23, S1-23
-owns: `tools/world3d/sets/smithy_yard.py`, `data/world3d/sets/smithy_yard.json`, `assets/world3d/sets/smithy_yard/*`, `tools/world3d/sets/general_store_porch.py`, `data/world3d/sets/general_store_porch.json`, `assets/world3d/sets/general_store_porch/*`
-size: L
+### S3-19 Smithies and stores
+needs: S3-37, S2-08
+owns: `data/world3d/furnish/blacksmith.json`, `data/world3d/furnish/general_store.json`
+size: M
 gate: -
 
-**Goal** `smithy_yard`, `general_store_porch` from `SETS.md`, finished and in the game.
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
-**Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
+**Read first** S3-37 as built. `SETS.md`, rows `smithy_forge`, `smithy_yard`, `general_store`, `general_store_porch`: focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
-2. Notes:
-   - `smithy_yard`: the forge hall is open on the east side; `st_forge`, `st_smelter` (owner: every smithy has one) and the anvil; coal and horseshoes; for villages and mining towns.
-   - `general_store_porch`: stove in the middle, bench and barrels on the porch.
-3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
+   - The pieces are there (S2-08). City smithies with a folding front, village ones with the forge hall open to the yard. Every smithy has forge, smelter and anvil (owner).
+   - Village stores: a stove in the middle, bench and barrels on the porch.
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py smithy_yard general_store_porch`: GATE PASS for each.
-- Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
-- `check.ps1 -Only "world3d"` passes.
+- `python tools/world3d/check_house.py blacksmith general_store --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
 
 ---
 
 ### S3-20 Alchemist and tailor
-needs: S2-23, S1-23
-owns: `tools/world3d/sets/alchemist.py`, `data/world3d/sets/alchemist.json`, `assets/world3d/sets/alchemist/*`, `tools/world3d/sets/tailor.py`, `data/world3d/sets/tailor.json`, `assets/world3d/sets/tailor/*`
-size: L
+needs: S3-37, S1-23
+owns: `data/world3d/furnish/alchemist.json`, `data/world3d/furnish/tailor.json`
+size: M
 gate: -
 
-**Goal** `alchemist`, `tailor` from `SETS.md`, finished and in the game.
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
-**Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
+**Read first** S3-37 as built. `SETS.md`, rows `alchemist`, `tailor`: focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
-2. Notes:
-   - `alchemist`: `st_alchemist`, `st_cauldron` with green-blue light (group C), one free cell between them, `shelf_bottles`; coloured glass in the bay window glows onto the floor.
-   - `tailor`: the only cloth trade of the town, so it carries both stations: `st_loom` and `st_spinning` on the back walls of the back room, wool baskets, mirror (a bright, slightly blue plane), bolts as blocks of colour, one line of dyed cloth in the yard.
-3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
+   - `alchemist`: `st_alchemist`, `st_cauldron` with green-blue light, one free cell between them, `shelf_bottles`.
+   - `tailor`: the only cloth trade of the town, so it has `st_loom` and `st_spinning`, wool baskets, mirror, bolts as blocks of colour.
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py alchemist tailor`: GATE PASS for each.
-- Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
-- `check.ps1 -Only "world3d"` passes.
+- `python tools/world3d/check_house.py alchemist tailor --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
 
 ---
 
 ### S3-21 Bank, barracks, jail
-needs: S2-23, S1-23
-owns: `tools/world3d/sets/bank.py`, `data/world3d/sets/bank.json`, `assets/world3d/sets/bank/*`, `tools/world3d/sets/barracks.py`, `data/world3d/sets/barracks.json`, `assets/world3d/sets/barracks/*`, `tools/world3d/sets/jail.py`, `data/world3d/sets/jail.json`, `assets/world3d/sets/jail/*`
-size: XL
+needs: S3-37, S1-23
+owns: `data/world3d/furnish/bank.json`, `data/world3d/furnish/barracks.json`, `data/world3d/furnish/jail.json`
+size: L
 gate: -
 
-**Goal** `bank`, `barracks`, `jail` from `SETS.md`, finished and in the game.
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
-**Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
+**Read first** S3-37 as built. `SETS.md`, rows `bank`, `barracks`, `jail`: focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
-2. Notes:
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
    - `bank`: grille with counters, `st_scribe` as ledger desk, round vault door, `chest`s with gold glints, marble (25).
    - `barracks`: bunks for all guards, `table_gambling`, `training_dummy`, shields in rows.
-   - `jail`: bars between lamp and floor so their shadows lie across it (the bake makes them); `shackles`, straw.
-3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
+   - `jail`: bars between lamp and floor; the light grid throws their shadows; `shackles`, straw.
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py bank barracks jail`: GATE PASS for each.
-- Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
-- `check.ps1 -Only "world3d"` passes.
+- `python tools/world3d/check_house.py bank barracks jail --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
 
 ---
 
 ### S3-22 Bowyer and carpenter
-needs: S2-23, S1-23
-owns: `tools/world3d/sets/bowyer.py`, `data/world3d/sets/bowyer.json`, `assets/world3d/sets/bowyer/*`, `tools/world3d/sets/carpenter.py`, `data/world3d/sets/carpenter.json`, `assets/world3d/sets/carpenter/*`
-size: L
+needs: S3-37, S1-23
+owns: `data/world3d/furnish/bowyer.json`, `data/world3d/furnish/carpenter.json`
+size: M
 gate: -
 
-**Goal** `bowyer`, `carpenter` from `SETS.md`, finished and in the game.
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
-**Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
+**Read first** S3-37 as built. `SETS.md`, rows `bowyer`, `carpenter`: focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
-2. Notes:
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
    - `bowyer`: `st_fletcher`, `archery_target`, staves along the back wall.
-   - `carpenter`: open truss roof, big bench, timber rack; `shaft`s of dusty light by day.
-3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
+   - `carpenter`: big bench, timber rack, half-built cart; `shaft`s of dusty light by day.
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py bowyer carpenter`: GATE PASS for each.
-- Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
-- `check.ps1 -Only "world3d"` passes.
+- `python tools/world3d/check_house.py bowyer carpenter --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
 
 ---
 
 ### S3-23 Provisioner, fishmonger, shipwright
-needs: S2-23, S1-23
-owns: `tools/world3d/sets/provisioner.py`, `data/world3d/sets/provisioner.json`, `assets/world3d/sets/provisioner/*`, `tools/world3d/sets/fishmonger.py`, `data/world3d/sets/fishmonger.json`, `assets/world3d/sets/fishmonger/*`, `tools/world3d/sets/shipwright.py`, `data/world3d/sets/shipwright.json`, `assets/world3d/sets/shipwright/*`
-size: XL
+needs: S3-37, S1-23
+owns: `data/world3d/furnish/provisioner.json`, `data/world3d/furnish/fishmonger.json`, `data/world3d/furnish/shipwright.json`
+size: L
 gate: -
 
-**Goal** `provisioner`, `fishmonger`, `shipwright` from `SETS.md`, finished and in the game.
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
-**Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
+**Read first** S3-37 as built. `SETS.md`, rows `provisioner`, `fishmonger`, `shipwright`: focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
-2. Notes:
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
    - `provisioner`: the only food shop: loaves, cheese, hams and sausages, bottles, sacks; hanging goods round the lamp. No blood and no carcasses.
-   - `fishmonger`: open front, wet floor with roughness 0.2, so the lantern is mirrored in it; fish on ice; `net_pile`, `rope_bundle`.
-   - `shipwright`: stands at the water, its south or east side open to a slip. Check with `Waterfront` (`scripts/world/settlement/waterfront.gd`) which sides are placed at the shore.
-3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
+   - `fishmonger`: open front, wet floor with roughness 0.2; fish on ice; `net_pile`, `rope_bundle`.
+   - `shipwright`: stands at the water, one side open to a slip with a boat on ribs. Check with `Waterfront` which sides are placed at the shore.
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py provisioner fishmonger shipwright`: GATE PASS for each.
-- Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
-- `check.ps1 -Only "world3d"` passes.
+- `python tools/world3d/check_house.py provisioner fishmonger shipwright --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
 
 ---
 
 ### S3-25 Jeweler, scribe, hospital, parlour house
-needs: S2-23, S1-23
-owns: `tools/world3d/sets/jeweler.py`, `data/world3d/sets/jeweler.json`, `assets/world3d/sets/jeweler/*`, `tools/world3d/sets/scribe.py`, `data/world3d/sets/scribe.json`, `assets/world3d/sets/scribe/*`, `tools/world3d/sets/hospital.py`, `data/world3d/sets/hospital.json`, `assets/world3d/sets/hospital/*`, `tools/world3d/sets/brothel.py`, `data/world3d/sets/brothel.json`, `assets/world3d/sets/brothel/*`
-size: XL
+needs: S3-37, S1-23
+owns: `data/world3d/furnish/jeweler.json`, `data/world3d/furnish/scribe.json`, `data/world3d/furnish/hospital.json`, `data/world3d/furnish/brothel.json`
+size: L
 gate: -
 
-**Goal** `jeweler`, `scribe`, `hospital`, `brothel` from `SETS.md`, finished and in the game.
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
-**Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
+**Read first** S3-37 as built. `SETS.md`, rows `jeweler`, `scribe`, `hospital`, `brothel`: focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
-2. Notes:
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
    - `scribe`: `st_scribe`, `bookshelf`s, scroll wall, nook under the stair.
-   - `hospital`: six `bed`s, white linen, crystal lamp (group C, cool white), `shelf_herbs`.
+   - `hospital`: six `bed`s, white linen, cool white crystal lamp, `shelf_herbs`.
    - `brothel`: a parlour with velvet, lamps, music and curtains. Nothing explicit, no figures on walls beyond the owner's portraits.
-3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py jeweler scribe hospital brothel`: GATE PASS for each.
-- Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
-- `check.ps1 -Only "world3d"` passes.
+- `python tools/world3d/check_house.py jeweler scribe hospital brothel --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
 
 ---
 
 ### S3-26 Stables, warehouses, trader's yard
-needs: S2-23, S1-23
-owns: `tools/world3d/sets/stables.py`, `data/world3d/sets/stables.json`, `assets/world3d/sets/stables/*`, `tools/world3d/sets/warehouse_stone.py`, `data/world3d/sets/warehouse_stone.json`, `assets/world3d/sets/warehouse_stone/*`, `tools/world3d/sets/warehouse_small.py`, `data/world3d/sets/warehouse_small.json`, `assets/world3d/sets/warehouse_small/*`, `tools/world3d/sets/trader_yard.py`, `data/world3d/sets/trader_yard.json`, `assets/world3d/sets/trader_yard/*`
-size: XL
+needs: S3-37, S1-23
+owns: `data/world3d/furnish/stables.json`, `data/world3d/furnish/warehouse.json`, `data/world3d/furnish/trader_yard.json`
+size: L
 gate: -
 
-**Goal** `stables`, `warehouse_stone`, `warehouse_small`, `trader_yard` from `SETS.md`, finished and in the game.
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
-**Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
+**Read first** S3-37 as built. `SETS.md`, rows `stables`, `warehouse_stone`, `warehouse_small`, `trader_yard`: focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
-2. Notes:
-   - `stables`: six stalls with floor space for the owner's horse (2.4 x 1), `trough_feed`, `trough_water`, `hay_bale`. The stable services of the game (`Horses`) need the same spots as before.
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
+   - `stables`: stalls with floor space for the owner's horse (2.4 x 1), `trough_feed`, `trough_water`, `hay_bale`. The stable services of the game (`Horses`) need the same spots as before.
    - Warehouses: stacks up to 2.4 high along the back walls, hoist, `st_scribe` in the office box.
    - `trader_yard`: `wagon_full` in the yard, sheds on two sides, fire basket.
-3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py stables warehouse_stone warehouse_small trader_yard`: GATE PASS for each.
-- Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
-- `check.ps1 -Only "world3d"` passes.
+- `python tools/world3d/check_house.py stables warehouse trader_yard --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
 
 ---
 
@@ -628,19 +631,19 @@ gate: -
 3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py warriors_guild mages_guild rangers_guild`: GATE PASS for each.
+- `python tools/world3d/check_set.py warriors_guild mages_guild rangers_guild`: GATE PASS for each, smooth and blocky.
 - Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
 - `check.ps1 -Only "world3d"` passes.
 
 ---
 
-### S3-29 Temple, chapel, fighting pit
+### S3-29 Temple and chapel
 needs: S2-23, S1-23
-owns: `tools/world3d/sets/temple.py`, `data/world3d/sets/temple.json`, `assets/world3d/sets/temple/*`, `tools/world3d/sets/chapel.py`, `data/world3d/sets/chapel.json`, `assets/world3d/sets/chapel/*`, `tools/world3d/sets/fighting_pit.py`, `data/world3d/sets/fighting_pit.json`, `assets/world3d/sets/fighting_pit/*`
-size: XL
+owns: `tools/world3d/sets/temple.py`, `data/world3d/sets/temple.json`, `assets/world3d/sets/temple/*`, `tools/world3d/sets/chapel.py`, `data/world3d/sets/chapel.json`, `assets/world3d/sets/chapel/*`
+size: L
 gate: -
 
-**Goal** `temple`, `chapel`, `fighting_pit` from `SETS.md`, finished and in the game.
+**Goal** `temple` and `chapel` from `SETS.md`, finished and in the game.
 
 **Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
 
@@ -648,38 +651,83 @@ gate: -
 1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
 2. Notes:
    - `temple`: the nave is 5.5 high; a round window over the altar throws coloured light on the floor by day (bake it into group C and drive C with the sun's height); a hundred small candles are one mesh.
-   - `fighting_pit`: the pit lies 0.8 lower; torches in a ring; benches in steps; everything outside the ring dark. Fights use the same cells as before (`arena`).
+   - `chapel` is the temple of villages (same type, so it is a finished set too): simple benches, altar candles, one flower bowl, a bell gable.
 3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py temple chapel fighting_pit`: GATE PASS for each.
+- `python tools/world3d/check_set.py temple chapel`: GATE PASS for each, smooth and blocky.
 - Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
 - `check.ps1 -Only "world3d"` passes.
 
 ---
 
 ### S3-30 Farmhouses, barns, shed
-needs: S2-23, S1-23
-owns: `tools/world3d/sets/farmhouse_stone.py`, `data/world3d/sets/farmhouse_stone.json`, `assets/world3d/sets/farmhouse_stone/*`, `tools/world3d/sets/farmhouse_log.py`, `data/world3d/sets/farmhouse_log.json`, `assets/world3d/sets/farmhouse_log/*`, `tools/world3d/sets/barn_red.py`, `data/world3d/sets/barn_red.json`, `assets/world3d/sets/barn_red/*`, `tools/world3d/sets/barn_small.py`, `data/world3d/sets/barn_small.json`, `assets/world3d/sets/barn_small/*`, `tools/world3d/sets/shed.py`, `data/world3d/sets/shed.json`, `assets/world3d/sets/shed/*`
-size: XL
+needs: S3-37, S1-23
+owns: `data/world3d/furnish/farmhouse.json`, `data/world3d/furnish/barn.json`, `data/world3d/furnish/shed.json`
+size: M
 gate: -
 
-**Goal** `farmhouse_stone`, `farmhouse_log`, `barn_red`, `barn_small`, `shed` from `SETS.md`, finished and in the game.
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
-**Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
+**Read first** S3-37 as built. `SETS.md`, rows "Farm": focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
 
 **Steps**
-1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
-2. Notes:
-   - Barns: light through the gaps between boards by day (gaps are real slits, the sun does the rest); pens with straw; `hay_bale`, `hay_stack`, `trough_feed`.
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
+   - Barns: threshing floor, pens with straw, `hay_bale`, `hay_stack`, `trough_feed`, slits in the walls that let sun through.
    - Farmhouses: seeds and tools near the door, bread on the table.
    - `shed`: closed, no inside view needed.
-3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py farmhouse_stone farmhouse_log barn_red barn_small shed`: GATE PASS for each.
-- Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
-- `check.ps1 -Only "world3d"` passes.
+- `python tools/world3d/check_house.py farmhouse barn shed --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
+
+---
+
+### S3-36 The fighting pit
+needs: S3-37
+owns: `data/world3d/furnish/fighting_pit.json`
+size: S
+gate: -
+
+**Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
+
+**Read first** S3-37 as built. `SETS.md`, row `fighting_pit`: focus and "what makes it special" are the brief. `GUIDE.md` 6. `MODELS.md`.
+
+**Steps**
+1. One file per type in `data/world3d/furnish/`: focal light and what holds it, what stands along the walls, in the middle and in the corners, clutter by trade, one thing nobody else has.
+2. Models the kit still lacks: the owner's first, else small ones by script into `tools/world3d/pieces/`, at most eight new ones a type.
+3. Notes:
+   - `fighting_pit`: the pit lies 0.8 lower; torches in a ring; benches in steps; everything outside the ring dark. Fights use the same cells as before (`arena`).
+4. Look at five seeds of each type on one sheet, closed and open, at night. Two types that look alike: change the weaker one.
+
+**Checks**
+- `python tools/world3d/check_house.py fighting_pit --seeds=5`: HOUSE PASS for each, smooth and blocky.
+- A fresh reviewer names each trade from its open picture and says PASS.
+
+---
+
+### S3-37 How the generator furnishes a room
+needs: S2-23
+owns: `scripts/world/settlement/interior_layout.gd`, `scripts/world3d/furnish.gd`, `data/world3d/furnish/_common.json`, `tests/test_w3_furnish.gd`
+size: L
+gate: -
+
+**Goal** The rules that make a generated room look composed, written once, so the tasks per trade only fill in files.
+
+**Read first** The comment at the top of `interior_layout.gd` and `generate`. `GUIDE.md` 6.1, 6.4. `tavern_hearth`'s plan: why it works (light at the end of the view, furniture in groups, nothing along the front).
+
+**Steps**
+1. For layout version 9 and types without a set, `generate` reads `data/world3d/furnish/<type>.json`; no file means as today. Versions up to 8 come out exactly as before.
+2. Order: focal light on a back wall in the longest view from the door; the main group within 3 cells of it; stations; walls filled from the back corner; every corner holds something tall; the walking lane; small things last.
+3. Rules that `GUIDE.md` 6.4 gives for rooms hold (store rooms, closed counters, seats tight in corners).
+4. Clutter (`Furnish`) is view only: small things on tables, shelves and walls by seed and dressing, not in the simulation.
+5. Tests: old versions unchanged (hash, seeds 7 and 9); each room of version 9 has one focal light, no corner empty, all seats and stations reachable, on ten seeds.
+
+**Checks**
+- Tests pass. `check_house.py house general_store --seeds=5` before and after on one sheet: a fresh reviewer prefers the new rooms.
 
 ---
 
@@ -718,7 +766,7 @@ gate: -
 1. Ground of all biomes works since S2-04. Water: a flat plane 0.25 below the ground, dark, with sky colour.
 2. Trees, rocks, plants, props without a piece: the old sprite as an upright card (like `ActorCard`), lit by sky and grid.
 3. Mountains: the height field of `Mountains.height` as chunk meshes with layer 43, steep parts 40. Dunes: `DesertDunes.dune_height` on the ground mesh.
-4. Buildings without a set (the hero's homes until S5-20): `BlockHouse`: walls and gable roof made in code from the building's rect with library layers, opening like a set, furniture as cards.
+4. Buildings without a set stand from the kit anyway (S2-27), also the hero's homes until S5-20 and the finished types until their set is done. Furniture without a model: the old picture as a card.
 5. Dungeons: floor from the ground shader, walls as plain blocks 2 units high with layer 41, 42 or 43, dark sky, lamps from their props. It already gets the light grid, so it looks decent.
 6. Every stand-in is counted; `--standins=1` lists what is on the screen, so stages 4 and 5 can see what is left.
 
@@ -749,7 +797,7 @@ gate: -
 ---
 
 ### S3-34 The art critic walks the world
-needs: S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09
+needs: S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09, S3-36
 owns: `tools/world3d/shots3d.gd`, `data/world3d/shots.json`, `docs/plans/world_rebuild/critic_town.md`
 size: L
 gate: -
@@ -759,7 +807,7 @@ gate: -
 **Read first** Tasks S2-20 and S3-08.
 
 **Steps**
-1. `shots3d.gd -- --random=120 --seeds=101,202,303 --where=town`: random street cells and random rooms, half by day and half at night, judged by the critic, the worst 12 on one sheet.
+1. `shots3d.gd -- --random=120 --seeds=101,202,303 --where=town`: random street cells and random rooms, half by day and half at night, one in four blocky (`--voxel=0.0625`), judged by the critic, the worst 12 on one sheet.
 2. Sort the failures by cause (no focal light, empty corner, repeated pattern, flat day light, a set that is weak). Fix the cause in the generator or the set, never the single picture.
 3. A fresh reviewer looks at 24 pictures chosen at random (not the worst): marks each good, fine or bad, with one reason.
 4. Repeat until at least 90% pass the critic and the reviewer finds at most one bad in 24. At most three rounds; what is left goes into `critic_town.md` with cause and cost.

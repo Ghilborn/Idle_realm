@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**40 of 148 done**, 8 claimed, 0 waiting for the owner, 0 blocked. About 97 hours of work left.
+**40 of 148 done**, 8 claimed, 0 waiting for the owner, 2 blocked. About 97 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -52,23 +52,23 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-08 | The stations of smithy and store **ready** | M | S1-18, S1-23 | - |  |
 | [x] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, n |
 | [x] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | helper-kit | done, commit 60064749: Six styles stand and pass their tests (its own proof of 02:39). A fresh reviewer still  |
-| [ ] | S2-11 | Things that stand in a street **ready** | L | S1-18, S1-14, S1-23 | - |  |
+| [~] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | helper-catalogue | From the coordinator: prefer the owner's models over new ones, and show the first few in one picture before al |
 | [x] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | helper-view | done, commit b49dfbc0: w3 test world3d: 33 of 33 (two new: every walker gets a body and loses it, with 30 anim |
-| [ ] | S2-13 | Townsfolk in 3D **ready** | L | S2-12 | - |  |
+| [~] | S2-13 | Townsfolk in 3D | L | S2-12 | helper-view | claimed by helper-view |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-29, and w3 guid |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
-| [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | Owner, 2026-12-25: "Stairs approved." Next: the whole timber house; the old kit's door and window (S2-35) go i |
-| [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | Thatch, slate, bark and earth are sculpted too, not pushed: the owner sees a whole house first. The coordinato |
+| [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | From S2-35: the common door and window for your timber house are pushed (3827185), at the old kit's own size a |
+| [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | From S2-35: setkit/core.py _tile() read the library as 64 pictures and stopped every Blender script that makes |
 | [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit 1bc0c9d: Pictures: tavern closed and open and six kit houses at 8, 12, 16, 18.5, 22, 1 h, before  |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
-| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | SAMPLE for the owner: common door with step and common window from kit3_style.py door()/window(), pictures in  |
+| [!] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | BLOCKED: Waits for the timber house of S2-31: door and window are handed over there and the owner judges them  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Town paving approved and pushed (7ae7afa, committed under S2-05 by mistake). For the kerb, S2-41: the road's e |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38, S2-41 | - |  |
 | [ ] | S2-39 | The other styles, once the first is approved | XL | S2-31, S2-37 | - |  |
-| [~] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | Waits for a run on the owner's phone: button Find out (4 min) in the lab, then Copy. Suspect: Engine.max_fps 6 |
+| [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |
 | [~] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light | claimed by helper-light |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [~] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | claimed by helper-houses |

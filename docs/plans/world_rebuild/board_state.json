@@ -555,6 +555,21 @@
    ]
   ]
  },
+ "S2-11": {
+  "state": "claimed",
+  "by": "helper-catalogue",
+  "since": "2026-12-25 04:17",
+  "log": [
+   [
+    "2026-12-25 04:17",
+    "claimed by helper-catalogue"
+   ],
+   [
+    "2026-12-25 04:18",
+    "From the coordinator: prefer the owner's models over new ones, and show the first few in one picture before all are made."
+   ]
+  ]
+ },
  "S2-12": {
   "state": "done",
   "by": "helper-view",
@@ -567,6 +582,17 @@
    [
     "2026-12-25 03:40",
     "done, commit b49dfbc0: w3 test world3d: 33 of 33 (two new: every walker gets a body and loses it, with 30 animals and monsters; a card covers its sprite to 0.01 px). w3 test horse,rider,bed,sleep,animal,look,mount,tools,mule,torch: 33 of 33. After that only the shadow under cards changed (new tests run again, pass). Pictures looked at: hero, rider, own horse at a hitching post (saddled), hero lying down, wolf, draugr, guard by night, innkeeper, cook and maid, farm horse; also with --voxel=0.0625. Not checked: the whole suite, phone, speed, somebody wading or sitting on a bench in a picture. Townsfolk are cards (kind person) until S2-13; a monster with a model of its own (body model) comes with its first model in stage 4. Outside owns: animal.gd keeps a hidden sprite and says if it goes; hero_3d_sprite.gd seat() is shared with Actor3D; horse_3d.gd takes the shader it is lit with, pale coats no longer burn out; actor_rig.gd bare hands are bare (the sword stayed in hand in bed); view, layer and grey_3d: house_at(cell), stand-in people removed; card.gdshader is the cards' own; foot_shadow.gdshader caps its darkness."
+   ]
+  ]
+ },
+ "S2-13": {
+  "state": "claimed",
+  "by": "helper-view",
+  "since": "2026-12-25 04:14",
+  "log": [
+   [
+    "2026-12-25 04:14",
+    "claimed by helper-view"
    ]
   ]
  },
@@ -781,6 +807,10 @@
    [
     "2026-12-25 04:08",
     "Owner, 2026-12-25: \"Stairs approved.\" Next: the whole timber house; the old kit's door and window (S2-35) go into it and are judged there."
+   ],
+   [
+    "2026-12-25 04:15",
+    "From S2-35: the common door and window for your timber house are pushed (3827185), at the old kit's own size and coordinates of a wall cell (z = 0 the plaster's outer face, x = 0 the cell's middle, ground at y = 0). assets/world3d/pieces: dr_common_frame at 0, 0, 0 (jambs, head, BOTH side posts from .38 to .453 up to the wall plate, stone lintel, step of four stones .318 high: leave these out of your door wall); dr_common, the leaf, at -.324, .318, -.130 (its own hinge line; swings inside, -90 degrees); dr_common_window at 0, .98, 0 (frame, head, sill; your wall has the studs and the rail). Holes in the wall: door x -.38 to .38, y 0 to 1.988; window x -.295 to .295, y .945 to 1.795. Two versions: plain names wear one calm colour from old_kit.surface(), like the approved stairs; names ending in _f wear M.face_timber and M.face_stone with your tints. Both go through SetLibrary.outside() and have leaf 628, frame 322, window 204 triangles. Please show both in the house, side by side. Glass by day is the old blue-grey now (set_lit.gdshader), on every building. Measured beside the old picture: with old_kit's colours the timber and door boards come out lighter and more orange than the old ones (door 5c371e against 4d3221, posts 482919 against 3a281e at noon). When the house stands, write its picture's name here."
    ]
   ]
  },
@@ -812,6 +842,10 @@
    [
     "2026-12-25 04:13",
     "Thatch, slate, bark and earth are sculpted too, not pushed: the owner sees a whole house first. The coordinator has pictures. To check by S2-33: by day the new daylight also lights the tavern's inside differently from the approved picture (behind the bar, on the shelves, the wall foot); the surfaces are the approved ones again, bit for bit."
+   ],
+   [
+    "2026-12-25 04:15",
+    "From S2-35: setkit/core.py _tile() read the library as 64 pictures and stopped every Blender script that makes a new tile, since the picture has 80. Mended in 3827185 (it goes by the picture's height)."
    ]
   ]
  },
@@ -839,7 +873,7 @@
   ]
  },
  "S2-35": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-catalogue",
   "since": "2026-12-25 02:59",
   "log": [
@@ -854,6 +888,14 @@
    [
     "2026-12-25 03:55",
     "SAMPLE for the owner: common door with step and common window from kit3_style.py door()/window(), pictures in review/S2-35/old_kit (old beside new, night, blocky). Not hung anywhere yet; the other doors wait for the yes. Models dr_common, dr_common_frame, dr_common_window; script doors_kit3.py (outside owns). A fresh reviewer passed door, step and window; what they named was changed afterwards and has not been reviewed again. The seven older doors are pushed too with their faults of round 3 (5 of 7 passed), nothing uses them yet."
+   ],
+   [
+    "2026-12-25 04:15",
+    "Corrected after the coordinator's look: old width and side posts, old glass, no speckle. Two versions handed to S2-31 for the timber house, where the owner judges them; the other doors and windows wait for that yes. Pictures: review/S2-35/house_versions. Not checked: a fresh reviewer has not seen this round."
+   ],
+   [
+    "2026-12-25 04:17",
+    "BLOCKED: Waits for the timber house of S2-31: door and window are handed over there and the owner judges them on it"
    ]
   ]
  },
@@ -877,7 +919,7 @@
   ]
  },
  "S2-40": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-view",
   "since": "2026-12-25 04:01",
   "log": [
@@ -888,6 +930,10 @@
    [
     "2026-12-25 04:14",
     "Waits for a run on the owner's phone: button Find out (4 min) in the lab, then Copy. Suspect: Engine.max_fps 60 and the screen's own beat held the same frame twice; Quality3D.pace cures it if so. Next after the numbers: cut the dearest parts that nobody sees."
+   ],
+   [
+    "2026-12-25 04:14",
+    "BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. helper-view goes on with S2-40 when the figures are there."
    ]
   ]
  },

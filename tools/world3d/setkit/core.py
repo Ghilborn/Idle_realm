@@ -88,13 +88,14 @@ def _tile(name, n, per, kind):
             for s in src:
                 im = bpy.data.images.load(s)
                 im.colorspace_settings.name, im.alpha_mode = 'Non-Color', 'CHANNEL_PACKED'
-                a = np.empty(4096 * 4096 * 4, np.float32)
+                high = im.size[1]  # (the outside's own layers stand under the first 64)
+                a = np.empty(4096 * high * 4, np.float32)
                 im.pixels.foreach_get(a)
                 bpy.data.images.remove(im)
-                both.append(a.reshape(4096, 4096, 4))
+                both.append(a.reshape(high, 4096, 4))
             _atlas[name] = both
         t = 4096 // per
-        r, c = per - 1 - n // per, n % per  # (Blender counts rows from below)
+        r, c = _atlas[name][0].shape[0] // t - 1 - n // per, n % per  # (Blender counts rows from below)
         col, nrm = (a[r * t:r * t + t, c * t:c * t + t].copy() for a in _atlas[name])
         if kind == 'c':
             out = col

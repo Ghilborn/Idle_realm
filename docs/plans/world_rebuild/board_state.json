@@ -429,7 +429,7 @@
   ]
  },
  "S2-14": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-trees",
   "since": "2026-12-25 01:23",
   "log": [
@@ -440,6 +440,10 @@
    [
     "2026-12-25 01:28",
     "A fresh import in the cloud stopped without importing anything (tools/world3d/models_light.blend, no Blender path). Fixed in project.godot on world3d: git pull --rebase, then w3 import (1 min)."
+   ],
+   [
+    "2026-12-25 02:05",
+    "done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and through w3 blender; needs numpy only, 40 s. trees_look: 'SIXTY OK: 60 trees, 20 draw calls, 399792 triangles, level 0' (picture and sun shadows; 10 kinds). w3 test world3d: 11 of 11 before the rebase, 21 of 22 after it; the one that fails, 'the game runs without 2D drawing', fails the same with my project.godot and pieces_3d.gd taken out (this machine has the art kind, without assets/rendered). Levels: trees at most 3,500 / 900 / 8 triangles, hedges 710 / 172 / 8, bushes 1,100 / 270 / 8; 5 MB imported for a phone. Pictures day, night, blocky, levels, hero behind a crown: /mnt/project-files/world3d/review/S2-14. NOT checked: a fresh reviewer (left to the coordinator), speed on the phone (leaves are drawn over each other), the wind as a moving picture. Outside owns: pieces_3d.gd (reads trees_town.json, var level, leaf_material(), leafy pieces cast shadows), project.godot (globals w3_wind and w3_hero, .blend importer off), reference/.gdignore (its iso3d.gd took the class name Iso3D from the real one after an import), tests/test_w3_trees.gd, pieces/trees_look.gd and .tscn. The maps in reference_art/world show no trees and were no help."
    ]
   ]
  },

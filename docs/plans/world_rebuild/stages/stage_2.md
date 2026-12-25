@@ -383,7 +383,8 @@ fetch: `people assets/rendered`
 4. Hidden walkers (inside a closed building, `Building.hidden_indoors`) are hidden in 3D as well; upstairs people show only when that floor is open.
 5. The hero uses the `ActorRig` model; the `Hero3DSprite`'s own viewport is switched off then (no double work).
 6. Badges, name plates, health bars and speech stay 2D children of the walker; only the body sprites hide.
-7. Test `world3d: every walker gets a body and loses it` with 30 spawned walkers.
+7. The hero's horse tied at a hitching post is no walker (`Hero.tied_at`, the `Animal` it makes there): it gets a body too, saddled.
+8. Test `world3d: every walker gets a body and loses it` with 30 spawned walkers.
 
 **Checks**
 - Pictures: hero, two townsfolk, a horse, a wolf, a draugr on the test street or a meadow: feet on the ground, right facing, no doubled 2D body.
@@ -627,7 +628,7 @@ fetch: `art reference_art/cities reference_art/tavern`
 
 ### S2-36 Green at the foot of walls
 needs: S2-29
-owns: `tools/world3d/pieces/plants_town.py`, `data/world3d/pieces/plants_town.json`, `assets/world3d/pieces/pl_*`, `scripts/world3d/plants_3d.gd`, `tests/test_w3_plants.gd`
+owns: `tools/world3d/pieces/plants_town.py`, `data/world3d/pieces/plants_town.json`, `assets/world3d/pieces/pt_*`, `scripts/world3d/plants_3d.gd`, `tests/test_w3_plants.gd`
 size: M
 gate: -
 fetch: `art reference_art/cities reference_art/world`

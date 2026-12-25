@@ -36,12 +36,12 @@ owns: `tools/world3d/species/*`, `assets/world3d/pieces/tr_*`, `data/world3d/pie
 size: L
 gate: -
 
-**Goal** Eight kinds, each in three shapes.
+**Goal** The owner's four kinds of tree and a giant oak, each in three shapes.
 
 **Read first** `reference_art/world/`. The tree frames the old view uses for the meadow (`TerrainArt`), only for which kinds grow where.
 
 **Steps**
-1. Oak, beech, birch, pine, spruce, alder (at water), wild apple, and a giant old oak (one per many screens, rank 2 landmark with a hollow). Each young, grown and old, autumn tint as a second colour set.
+1. Oak, birch, pine, willow (at water) as made in S2-29 (the owner's list, 2026-12-25), and a giant old oak (one per many screens, rank 2 landmark with a hollow). Each young, grown and old, autumn tint as a second colour set.
 2. Undergrowth: hazel bush, fern, bramble, young trees, ivy and vines (also as pieces for walls and arbours).
 3. Stump and fallen trunk per kind; the state "chopped" of `ResourceNodes` shows the stump, a young tree while it grows back, and the falling itself (tips over in 1.2 s, dust, gone).
 

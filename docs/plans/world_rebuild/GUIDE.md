@@ -40,6 +40,8 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-24 | **`tavern_hearth` has one floor for now.** Owner: "Just go with the single story for now. It's unlikely that the characters would ever go upstairs anyways." The outside stays, roof windows included. The finished guest rooms in the roof and their stair wait behind `--rooms` in `tools/world3d/sets/tavern_hearth.py`. Before stage 3 the coordinator asks whether the other taverns and inns, planned with upper floors in `SETS.md`, should have one floor too |
 | 2026-12-25 | **S1-18: a mix.** Owner: "A mix", to the choice as it was put to them: "taverns, inns, guilds, temple, castle and villa are finished ones, and homes and shops come from the kit. About 900 to 1,050 MB". The plan was changed for it the same day (section 12) |
 | 2026-12-25 | **Smooth to blocky is a slider in the settings.** Owner: first "3" (players choose in the settings, and every new building is checked in both styles), then "Make it a slider": the block size, far left smooth, further right blockier. It is apart from the character quality slider (S2-21). That it starts on smooth is our suggestion, told to the owner. People, animals and enemies stay smooth |
+| 2026-12-25 | **The trees of the towns:** oak, birch, pine, willow, hedge and bush. Owner: "Keep only oak, birch, hedge and bush. Add pine instead of cyprus, and willow instead of linden. All trees need much more work". The oak is made first and shown (S2-29) |
+| 2026-12-25 | **Walls are laid from real stones and bricks.** Owner: "Buildings with bricks seem to have random lines for the brick outlines that don't look correct. I want actual 3d bricks that are combined into walls". Holds for kit and finished buildings alike (section 6.2; S2-31, S2-32) |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.
@@ -382,6 +384,8 @@ Key moments through the day (dawn 5:30, morning 8:00, noon 12:00, afternoon 16:0
 - One material keeps one hue. Light and dark vary, the hue does not. No moss or green patches on roofs.
 - Grain and joints look like the real thing: planks run along the beam, slates overlap downhill, stones sit in courses.
 - No visible tiling and no pattern the eye can pick out.
+- **No painted joints on anything built** (owner, 2026-12-25). Walls, footings, chimneys, hearths, arches, battlements, kerbs and steps are laid from modelled stones or bricks (`stones()` in the set kit): bevelled, staggered, in level courses, running on round corners, in a layer without lines. Streets and floors of many small stones stay one surface with depth in the shader: modelling every cobble costs more triangles than the phone has.
+- The bar for every review: "would this stand, as it is, in a finished game of $100, beside our references?" A list of faults that is empty is not enough (the owner rejected trees and walls that had passed one).
 
 ### 6.3 Budgets for one set
 
@@ -393,6 +397,8 @@ Key moments through the day (dawn 5:30, morning 8:00, noon 12:00, afternoon 16:0
 | Stored light size | 512 | 768 | 1536 (castle 2048) |
 | Parts (draw calls) from outside | 4 | 5 | 8 |
 | Fire lamps in the bake | 1-3 | 3-6 | 8-20 |
+
+Buildings of stone or brick may show more from outside, for their modelled stones (10 triangles each): 14,000 a house, 16,000 a trade, 30,000 a hall, 45,000 the castle. At Medium the stones are flat fronts, a fifth of that.
 
 ### 6.4 The owner's room rules
 
@@ -480,7 +486,7 @@ Measured by `PerfProbe` (S1-15) on the owner's phone, after two minutes of play 
 |---|---|
 | 14 finished sets: 4 taverns, 2 inns, 3 villas, 3 guilds, temple with chapel, castle (two plans; the tavern measured 14 MB, the castle counted twice) | 220 |
 | 3 desert sets (tavern, temple, villa) and 6 desert shells | 60 |
-| Kit pieces in six styles with desert add-ons (63 pieces measured 0.8 MB; about 1,100 models) | 20 |
+| Kit pieces in six styles with desert add-ons (63 pieces measured 0.8 MB; about 1,100 models) | 35 |
 | Texture library and the three model arrays | 135 |
 | Small pieces, trees, plants, effects | 65 |
 | Engine, code, menus, icons | 40 |

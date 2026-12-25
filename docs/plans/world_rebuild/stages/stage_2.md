@@ -4,7 +4,7 @@
 
 **What stays 2D in this stage:** speech, damage numbers, pop-ups, spell effects, the HUD. They are drawn over the 3D world and need no change.
 
-**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-27.
+**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-36.
 
 **In the cloud:** `HELPER.md` is all a helper reads besides the task. The line `fetch:` says what to give to `tools/world3d/cloud/setup.sh`.
 
@@ -204,7 +204,7 @@ fetch: `art reference_art/town_ground reference_art/roads`
 
 **Steps**
 1. In the ground shader: a slow worn path along the middle of streets (lighter, smoother stones, from the distance to the street's edge), dirt and leaves gathered at the edges, puddles in dips in wet weather.
-2. Pieces: kerb stones (straight, corner, end; main streets only, owner's rule), gutter grating, doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
+2. Pieces, each stone modelled (`GUIDE.md` 6.2): kerb stones (straight, corner, end; main streets only, owner's rule), gutter grating, doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
 3. `Pieces3D` places kerbs along the borders the layout gives (`kerb` items of the streamer) and scatters the rest by seed, never on a walked middle line.
 4. Mix of paving by district: market brick 27 with flagstone borders, main street flagstone, side streets cobble, yards dirt.
 
@@ -333,6 +333,8 @@ fetch: `art docs/art`
    - Opened rooms: one wall jumps from full height to a low blunt end.
    - Small: a dormer that runs into the chimney foot, one row of crooked slates that repeats, white dashes along the stone base.
 
+6. The stones themselves are S2-31, the houses' shapes S2-34.
+
 **Checks**
 - The pictures of S2-09 taken again: a fresh reviewer who gets this list finds none of the first six.
 - `ids.gd` finds a model for every id of ten seeds in all six styles. Contact sheets, smooth and blocky: reviewer PASS. All pieces together under 25 MB in the build.
@@ -429,7 +431,7 @@ fetch: `art reference_art/world`
 **Steps**
 1. A tree maker: trunk and three levels of branches from a seed, bark 13; leaves as clumps of 6 to 10 bent quads with the leaf shape cut by alpha (texture made by the script), normals taken from a sphere round the clump so the crown shades softly as a whole.
 2. `leaf.gdshader`: `set_lit` with `stored = false`, alpha cut, light shining through leaves when the sun is behind (30%), wind: the trunk leans with its height, clumps flutter; the wind is one global (`w3_wind`: direction, strength), added to the shader globals.
-3. Trees: oak, linden, birch, apple, cypress, two sizes each; hedge (straight, corner, end), two bushes. LOD: 3,500, 900, and a crossed card of 8 triangles.
+3. Trees: oak, birch, pine, willow, two sizes each; hedge (straight, corner, end), two bushes (the owner's list of 2026-12-25; linden, cypress and apple are gone). LOD: 3,500, 900, and a crossed card of 8 triangles.
 4. Crowns that stand between camera and hero dissolve to 0.75 in a circle of 2.5 units round him (the `dissolve` of `set_lit`, driven by distance on the screen in the shader).
 
 **Blocky.** The leaf shader honours `w3_voxel` like `set_lit`.
@@ -460,26 +462,26 @@ fetch: `code`
 
 ---
 
-### S2-29 The trees, a second look
+### S2-29 The trees made again
 needs: S2-14
 owns: `tools/world3d/pieces/trees_town.py`, `tools/world3d/pieces/trees_look.gd`, `assets/world3d/pieces/tr_*`, `data/world3d/pieces/trees_town.json`, `shaders/world3d/leaf.gdshader`, `tests/test_w3_trees.gd`
-size: S
-gate: -
-fetch: `art`
+size: L
+gate: owner
+fetch: `art reference_art/world reference_art/cities reference_art/swamp`
 
-**Goal** What a fresh reviewer still named on the street trees is gone, before stage 4 makes the forest with the same tool.
+**Goal** Trees that would stand in a finished game. Owner, 2026-12-25: "Keep only oak, birch, hedge and bush. Add pine instead of cyprus, and willow instead of linden. All trees need much more work".
 
-**Read first** `w3 guide 6.1 6.2`; `w3 show S2-14` (its notes); `tools/world3d/pieces/trees_town.py`. The pictures in the project folder under `world3d/review/S2-14`.
+**Read first** `w3 guide 6.1 6.2`; `w3 show S2-14` and this task's notes; `tools/world3d/pieces/trees_town.py`. The close pictures in the project folder under `world3d/review/trees_one_by_one` are what the owner found not good enough. The trees in `reference_art/cities/Garden District.png`, `Building Style B.png`, `reference_art/swamp/tree_sheet.jpg` are the bar.
 
 **Steps**
-1. Night: a lamp-lit trunk ends in a jagged tip in front of the crown (middle tree, small birch): the crown hides or shades it. Cypresses are flat black: a blue edge from the moon and some leaf detail. Lamplight turns leaves mustard yellow: keep more of their own green.
-2. The middle level: its leaves are large smears and its outline differs from the near one; the rose bush turns into three pink clumps. A switch must not show.
-3. Blocky: big crowns read as fish scales. Vary the shade of the blocks and break their rows.
-4. The hole over the hero: smaller, ragged, no dots at its edge; a trunk in it goes away whole.
-5. Small: white specks on hedge tops, trunk pieces through the crown of the birch, two cypresses that look like one model.
+1. The oak first, alone, in two sizes. What is wrong today: the crown is one lump of large flat leaf cards, the trunk a short brown cone without roots, branches poke out in odd places, one green from top to foot. Wanted: a trunk with root flare and bark that has depth, limbs that carry clearly separate masses of leaves with sky and shade between them, small leaves that read as leaves, dark inside and light at the rim, a broken outline.
+2. The owner sees the oak beside the reference before the other kinds follow.
+3. Then birch, pine, willow, two sizes each; hedge (straight, corner, end); two bushes. Every kind is known by its outline alone. Linden, cypress and apple go from the files.
+4. What the first look found stays true: at night no jagged trunk tip in front of a crown, leaves keep their own green in lamplight, the moon gives an edge; the switch to the middle level does not show; blocky crowns are not fish scales; the hole over the hero is small and ragged and takes a trunk whole.
+5. More triangles are allowed: 6,000 near, 1,500 middle, card 8. Sixty trees still take at most 20 draw calls and 250,000 triangles together.
 
 **Checks**
-- The same pictures again: a fresh reviewer with the list finds none of 1 to 4. `trees_look`: `SIXTY OK`, still at most 20 draw calls.
+- The owner's yes to the oak; a fresh reviewer who holds each kind against the references says PASS to "would this stand in a finished $100 game". `trees_look`: `SIXTY OK`.
 
 ---
 
@@ -500,6 +502,147 @@ fetch: `art`
 
 **Checks**
 - A sheet of all kinds closed, half open and open, day and night, smooth and blocky, in a timber and a stone wall: fresh reviewer PASS.
+
+---
+
+### S2-31 Walls laid from real stones
+needs: S2-09
+owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `tests/test_w3_houses.gd`
+size: L
+gate: owner
+fetch: `art docs/art reference_art/cities`
+
+**Goal** Owner, 2026-12-25: "Buildings with bricks seem to have random lines for the brick outlines that don't look correct. I want actual 3d bricks that are combined into walls". No painted joint on any wall, footing, chimney or battlement.
+
+**Read first** `w3 guide 5.2 6.2 6.3`. `stones()` and `stone_block()` in `tools/world3d/setkit/build.py`.
+
+**Steps**
+1. The cause: library layers 2, 3, 4 and 7 are pictures of many stones with thick wavy joints. On a flat wall that is paint; on a modelled stone it draws a second set of joints across the first. From now on a modelled stone takes a layer without joints: until S2-32 brings them, a plain spot of the layer (UVs of the whole stone inside one painted stone), in the wall's tint.
+2. Each stone is a body: a front with bevelled edges, standing 2 to 5 cm out of a recessed mortar bed; courses level, joints staggered by at least a quarter stone, width and tint varied a little. Castle stone and sandstone about 0.55 x 0.30, fieldstone 0.40 x 0.26 with uneven heights, brick 0.25 x 0.09 in a proper bond.
+3. Stones meet correctly: courses run on from piece to piece and round the corner with long and short corner stones; a lintel or arch over each opening, a sill below; nothing cut to a sliver.
+4. Two houses first, castle stone and fieldstone, by day and night, near and at phone size. The owner sees them before the rest follow.
+5. Then every stone and brick piece of the kit: walls, gables, footings, chimneys, buttresses, battlements, yard walls. Only faces that the fixed camera can see get stones.
+6. A second level for the step Medium: the same stones as flat fronts, 2 triangles each.
+
+**Budgets** (instead of those in 6.3 for stone houses) 10 triangles a stone; from outside at most 14,000 for a house, 22,000 for a keep; Medium a fifth of that. All kit pieces together at most 35 MB in the build.
+
+**Checks**
+- The owner's yes to the two houses. A fresh reviewer finds no line that is not the edge of a stone. The houses' tests pass; `ids.sh` IDS OK.
+
+---
+
+### S2-32 The library made again
+needs: S1-18
+owns: `tools/world3d/library.py`, `assets/world3d/library/library*`, `tools/world3d/setkit/*`, `assets/world3d/sets/tavern_hearth/*`
+size: L
+gate: -
+fetch: `art reference_art/cities reference_art/tavern`
+
+**Goal** Materials that look like stuff and not like drawings of stuff. Everything in the world wears them, so this lifts every picture at once. No new bake: the stored light does not know the pictures.
+
+**Read first** `w3 guide 5.2 6.2`. `library.py`; task S1-02 in `stages/stage_1.md`. A fresh reviewer's words on 2026-12-25: wood is orange with dark streaks "like plastic wood", floors compete with people and tables, paving is "a high-contrast net of black joints", thatch "cut cardboard", shingles have dark holes.
+
+**Steps**
+1. Without joints: 2 fieldstone, 3 castle stone, 4 sandstone, 7 brick, 24 rough stone, 42 crypt block become the face of a single stone or brick: fine grain, pits, soft worn patches, no line. `stones()` and `stone_block()` use them as they are. Tell S2-31 with a note when they are pushed: do this first.
+2. Wood 8 to 12: grain three times finer and half the contrast, brown instead of orange (about 40% less saturation), wear along edges; 10 and 11 without drawn board ends where boards are modelled.
+3. Roofs 14 to 17: even fine courses; thatch as many thin straws, shingles twice as many and half as wide, without holes; differences between slates by tint.
+4. Paving 20, 21, 27: stones of 0.3 to 0.4 units, joints brown-grey at half today's contrast, each stone domed in the normal picture. 18 flat roof and 21: slabs in rough rows, not crazy paving. Adobe: broad soft stains instead of drips.
+5. 28 to 30: turf and dirt without speckle, soft large tones.
+6. Same layer numbers, same spans, so nothing else has to change. Where a tint was chosen against the old colour, correct it: tavern both plans, kit tavern, one house of each style.
+7. Tavern: its footing, hearth, chimneys and kitchen walls are modelled stones already and lose the painted lines with step 1; look for flat stone faces left over and lay them. Do it with a build that keeps the stored light; if light places move, say so before you bake again.
+
+**Checks**
+- Sheet of all layers before and after; tavern inside and outside, day and night, six houses, doors: before and after. A fresh reviewer prefers the new one in every pair and names no drawn line on stone. Tavern gate PASS. Smooth and blocky.
+
+---
+
+### S2-33 Daylight and night outdoors
+needs: S1-18
+owns: `data/world3d/light.json`, `scripts/world3d/sky_clock.gd`, `scripts/world3d/quality_3d.gd`, `shaders/world3d/set_lit.gdshader`
+size: M
+gate: -
+fetch: `art reference_art/cities`
+
+**Goal** By day one visible wall of every house stands in warm sun; by night the grass and roofs are still readable.
+
+**Read first** `w3 guide 5.5 6.1`. A fresh reviewer, 2026-12-25: shadows are near-black blocks in front of every house, both walls we see are unlit, the night's surroundings nearly black, lit windows flat cream, day panes pinkish-white like paper.
+
+**Steps**
+1. Today the sun stands behind the houses (`sun_way` about 0) and all shadows fall towards the viewer. Let it stand in the south-west most of the day, so the wall facing the lower left is lit and shadows fall to the right; it still wanders from hour to hour. The stored direct sun of finished sets is only used at Low: check that its shadows there do not contradict the rest, or leave them out at Low.
+2. Warm sun, blue sky in the shade; a shadow on paving keeps 45 to 55% of the sunlit brightness.
+3. Night: moonlight 50 to 70% stronger and blue-green on grass, darkness still wins between the lamps.
+4. Glass (layers 60 to 63): by day dark blue-grey with a soft sky reflection; lit amber, brighter in the middle, a small halo.
+5. A hero and guests stand out from what is behind them, in day and night: a soft light edge in the actor shader's tone, not an outline (say with `w3 note` if `w3_actor.gdshaderinc` has to change).
+
+**Checks**
+- Tavern and six kit houses at 8, 12, 16, 18.5, 22 and 1 h, before and after; the critic passes at each; a fresh reviewer prefers the new ones and names no black shadow. Light tests pass.
+
+---
+
+### S2-34 Houses with a shape
+needs: S2-31
+owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `tests/test_w3_houses.gd`
+size: L
+gate: -
+fetch: `art docs/art reference_art/cities`
+
+**Goal** No plain box in any street.
+
+**Read first** The pictures `Building Style B` to `D` and `Castle Example` in `reference_art/cities/`. The pictures under `world3d/review/S2-10` in the project folder.
+
+**Steps**
+1. Eaves 0.4 to 0.6 out with rafter ends; upper floor of timber houses 0.3 to 0.4 out on brackets; every house at least two of porch, bay, lean-to, cross gable, outside chimney.
+2. Windows: glass set 0.12 to 0.15 back, thicker frame and sill, in line by floor.
+3. Dormers whole and clear of the tiles, with cheek walls: on the adobe house with the tile roof one is sunk into the slope with its window buried (`1_four_new_styles_day`, lower middle). The rule in `stand.gd` refuses a place where any of the window would be covered.
+4. Keep: corner towers 2 to 3 units higher, arrow slits below, an arched gate, few windows. Flat roofs: small slabs in rows, a hatch, a drain, crates; plain plaster on adobe.
+5. Thatch 0.3 thick at the eaves with a soft round edge and one ridge band. Adobe: two or three bare spots of brick instead of the row of drips.
+
+**Checks**
+- The six pictures of S2-10 again: a fresh reviewer who holds them against the references says PASS. `ids.sh` IDS OK. Triangles as in S2-31.
+
+---
+
+### S2-35 The doors, a second look
+needs: S2-30
+owns: `tools/world3d/pieces/doors.py`, `tools/world3d/pieces/doors_look.gd`, `data/world3d/pieces/doors.json`, `assets/world3d/pieces/dr_*`, `tests/test_w3_doors.gd`
+size: S
+gate: -
+fetch: `art reference_art/cities reference_art/tavern`
+
+**Goal** Doors with weight.
+
+**Read first** `w3 show S2-30`. The pictures under `world3d/review/S2-30` in the project folder.
+
+**Steps**
+1. Leaf 0.08 thick with visible edge; boards modelled with real gaps, full height without drawn joints (the barn door has random black dashes); hinge straps 0.08 to 0.10 wide and raised, nail heads, a ring handle 0.15 across, a worn stone step.
+2. Stone frame: alternating long and short corner stones, an arch with a keystone, bedded into a plaster wall as well as a stone one.
+3. Curtain: deep folds, rod with rings. Bar door: a panelled half door that matches the counter, no yellow caps, no garden fence.
+4. Darker, browner wood: tint until S2-32 brings the new wood, then look again.
+5. At most 700 triangles a leaf.
+
+**Checks**
+- The same sheets, smooth and blocky, day and night: a fresh reviewer who holds them against the references says PASS.
+
+---
+
+### S2-36 Green at the foot of walls
+needs: S2-29
+owns: `tools/world3d/pieces/plants_town.py`, `data/world3d/pieces/plants_town.json`, `assets/world3d/pieces/pl_*`, `scripts/world3d/plants_3d.gd`, `tests/test_w3_plants.gd`
+size: M
+gate: -
+fetch: `art reference_art/cities reference_art/world`
+
+**Goal** In the references plants hide nearly every edge between wall, path and lawn. Ours stand bare on a flat green.
+
+**Read first** `reference_art/cities/Garden District.png`, `Building Style B.png`. `stages/stage_4.md` S4-04 (the grass of the open country, which comes later and uses the same wind).
+
+**Steps**
+1. Pieces with the leaf shader: grass tuft (3), flower clump in four colours, fern, low shrub (2), climbing rose, ivy for a wall, weeds at a wall's foot, flower bed (straight, corner).
+2. `Plants3D`: MultiMesh per chunk, by seed: dense along walls and fences, thinner towards the path, never on a walked cell or before a door; tufts on lawns within a town. Amount per quality step.
+3. At most 12 draw calls and 60,000 triangles on the screen at Ultra.
+
+**Checks**
+- Tavern and four houses with and without, day and night: a fresh reviewer prefers with, PASS against the references. A test: no plant on a street or door cell.
 
 ---
 
@@ -575,7 +718,7 @@ fetch: `game`
 ---
 
 ### S2-17 Doors
-needs: S2-15, S2-30
+needs: S2-15, S2-30, S2-35
 owns: `scripts/world/settlement/door_node.gd`, `scripts/world3d/door_3d.gd`
 size: M
 gate: -
@@ -596,7 +739,7 @@ fetch: `art`
 ---
 
 ### S2-18 The test street
-needs: S1-18, S2-07, S2-08, S2-09, S2-25, S2-27
+needs: S1-18, S2-07, S2-08, S2-09, S2-25, S2-27, S2-31, S2-32, S2-33, S2-34
 owns: `scripts/dev/street_3d.gd`, `scripts/main.gd`
 size: M
 gate: -
@@ -619,7 +762,7 @@ fetch: `map`
 ---
 
 ### S2-19 Life in the street
-needs: S1-18, S2-18, S2-11, S2-14
+needs: S1-18, S2-18, S2-11, S2-29, S2-36
 owns: `scripts/world3d/fx_3d.gd`, `scripts/world3d/ambient_life.gd`, `data/world3d/ambient.json`
 size: M
 gate: -

@@ -429,13 +429,17 @@
   ]
  },
  "S2-24": {
-  "state": "claimed",
+  "state": "done",
   "by": "cloud-a",
   "since": "2026-12-25 01:21",
   "log": [
    [
     "2026-12-25 01:21",
     "claimed by cloud-a"
+   ],
+   [
+    "2026-12-25 01:42",
+    "done, commit c39eafa: merge of main da298b7; stow and off hand in ActorRig; whole suite 382 of 383, plants repeatable also fails on main; six-look equality of S1-12 not repeated, only the mounted case changed and has a test"
    ]
   ]
  },

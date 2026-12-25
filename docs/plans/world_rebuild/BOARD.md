@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**23 of 134 done**, 5 claimed, 0 waiting for the owner, 1 blocked. About 100 hours of work left.
+**24 of 134 done**, 4 claimed, 0 waiting for the owner, 1 blocked. About 100 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,12 +35,12 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (1 of 27 done)
+## Stage 2 (2 of 27 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
-| [~] | S2-24 | The newest main comes in | S | S1-18 | cloud-a | claimed by cloud-a |
-| [ ] | S2-25 | The people's pictures take less memory | L | S2-24 | - |  |
+| [x] | S2-24 | The newest main comes in | S | S1-18 | cloud-a | done, commit c39eafa: merge of main da298b7; stow and off hand in ActorRig; whole suite 382 of 383, plants rep |
+| [ ] | S2-25 | The people's pictures take less memory **ready** | L | S2-24 | - |  |
 | [~] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | claimed by helper-tavern |
 | [~] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | Second setup trap: setup.sh leaves out docs/.gdignore, so a later import can take docs/plans/world_rebuild/ref |
 | [ ] | S2-02 | The new view beside the game | L | S2-01 | - |  |

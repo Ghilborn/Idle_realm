@@ -762,6 +762,10 @@
    [
     "2026-12-25 04:06",
     "From S2-32: three calm faces are ready. In the kit's Blender scripts take M.face_stone, M.face_plaster, M.face_timber (.tinted(...)); 1 picture covers 2.0, 3.0, 1.6 units as usual; timber runs along x. They are pale: the tints of kit v3 are in library_faces.json (castle, common, step; board, door, beam). Strength 1. M.face_timber_end is one sawn beam end, .5 units, middle at .5, .5. Chips belong on the edges of your stones, not in the picture. Every material for the kit goes through SetLibrary.outside(). fieldstone, castle, sandstone, brick and rough_stone look as before in the kit (plain copies); only the tavern has the painted joints again."
+   ],
+   [
+    "2026-12-25 04:08",
+    "Owner, 2026-12-25: \"Stairs approved.\" Next: the whole timber house; the old kit's door and window (S2-35) go into it and are judged there."
    ]
   ]
  },

@@ -19,6 +19,7 @@ NEAR, FAR, SIZE, OVER = 9000, 2500, 1024, 2
 # How finely a part is kept, against its size: people look at faces and hands
 FINE = {'body_head': 5.0, 'body_hands': 2.0, 'hair': 2.5}
 LOOKED_AT = {'body_head': 1.9, 'hair': 1.3, 'body_hands': 1.3}  # and how large on the picture
+CRUMB = 0.0006  # square units
 ZONE = {'skin': 1.0, 'hair': 0.5, 'cloth': 0.02}
 T0 = time.time()
 
@@ -123,6 +124,32 @@ def cut_hidden(parts, masks):
     return left
 
 
+def no_crumbs(o, least):
+    """Studs, stitches and buckles that lie loose and are smaller than `least` square units go: from the game's view they only glitter."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    seen, gone = set(), []
+    for f in bm.faces:
+        if f in seen:
+            continue
+        seen.add(f)
+        todo, piece = [f], []
+        while todo:
+            g = todo.pop()
+            piece.append(g)
+            for v in g.verts:
+                for h in v.link_faces:
+                    if h not in seen:
+                        seen.add(h)
+                        todo.append(h)
+        if sum(g.calc_area() for g in piece) < least:
+            gone += piece
+    if gone:
+        bmesh.ops.delete(bm, geom=gone, context='FACES')
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def lower(parts, total, name):
     """Copies of the parts with `total` triangles together."""
     size = [sum(f.area for f in o.data.polygons) ** 0.8 * fine_of(FINE, p) for o, p in parts]
@@ -138,6 +165,8 @@ def lower(parts, total, name):
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)  # (split along the old pictures' seams: they would tear open)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         bm.to_mesh(c.data)
+        if p['zone'] == 'cloth':
+            no_crumbs(c, CRUMB)
         c.data.normals_split_custom_set_from_vertices([v.normal for v in c.data.vertices])
         want = max(40.0, total * s / sum(size))
         m = c.modifiers.new('less', 'DECIMATE')
@@ -148,29 +177,53 @@ def lower(parts, total, name):
     return out
 
 
+def fields(sizes, x, y, w, h):
+    """Shares a box out among [(size, key)]: {key: (x, y, w, h)}, none of them long and thin."""
+    if len(sizes) == 1:
+        return {sizes[0][1]: (x, y, w, h)}
+    whole, half, i = sum(a for a, _ in sizes), 0.0, 0
+    while i < len(sizes) - 1 and (i == 0 or half + sizes[i][0] / 2 < whole / 2):
+        half += sizes[i][0]
+        i += 1
+    q = half / whole
+    if w >= h:
+        return {**fields(sizes[:i], x, y, w * q, h), **fields(sizes[i:], x + w * q, y, w * (1 - q), h)}
+    return {**fields(sizes[:i], x, y, w, h * q), **fields(sizes[i:], x, y + h * q, w, h * (1 - q))}
+
+
 def lay_out(low):
-    """One new layout for all: smart islands, faces larger."""
+    """One new layout for all: every part in a field of its own with a wide edge, so that hair never bleeds into leather in the small
+    copies of the picture; faces larger."""
     for c, p in low:
         while c.data.uv_layers:
             c.data.uv_layers.remove(c.data.uv_layers[0])
         c.data.uv_layers.new(name='UVMap')
         c.data.materials.clear()
-    only(*[c for c, _ in low])
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(75), island_margin=0.0, area_weight=0.3)
-    bpy.ops.uv.average_islands_scale()
-    bpy.ops.object.mode_set(mode='OBJECT')
-    for c, p in low:
-        k = fine_of(LOOKED_AT, p)
+    sizes = sorted(((sum(f.area for f in c.data.polygons) * fine_of(LOOKED_AT, p) ** 2, i) for i, (c, p) in enumerate(low)), reverse=True)
+    least = sum(a for a, _ in sizes) * 0.004
+    field = fields([(max(a, least), i) for a, i in sizes], 0.0, 0.0, 1.0, 1.0)
+    edge = 6.0 / SIZE
+    for i, (c, p) in enumerate(low):
+        x, y, w, h = field[i]
+        w, h, x, y = w - 2 * edge, h - 2 * edge, x + edge, y + edge
+        only(c)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(84), island_margin=0.0, area_weight=0.3)
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.object.mode_set(mode='OBJECT')
         d = c.data.uv_layers[0].data
         a = np.empty(len(d) * 2, np.float32)
         d.foreach_get('uv', a)
-        d.foreach_set('uv', a * k)
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=0.0016, shape_method='CONCAVE')
-    bpy.ops.object.mode_set(mode='OBJECT')
+        a = a.reshape(-1, 2) * (h / max(w, h), w / max(w, h))  # (packed as a square, then drawn out to the field)
+        d.foreach_set('uv', a.ravel())
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.pack_islands(rotate=False, scale=True, margin_method='FRACTION', margin=min(2.5 / SIZE / min(w, h), 0.03), shape_method='CONCAVE')
+        bpy.ops.object.mode_set(mode='OBJECT')
+        d = c.data.uv_layers[0].data
+        d.foreach_get('uv', a := np.empty(len(d) * 2, np.float32))
+        d.foreach_set('uv', (np.clip(a.reshape(-1, 2), 0, 1) * (w, h) + (x, y)).astype(np.float32).ravel())
     say('laid out')
 
 
@@ -267,10 +320,12 @@ def dye(col, orm, parts, look):
         orm[at] = o
 
 
-def spread(a, there, times=12):
+def spread(a, there, times=200):
     """Colours grow over the edge of their islands, or the smaller copies of the picture show the gaps."""
     a, there = a.copy(), there.copy()
     for _ in range(times):
+        if there.all():
+            break
         s, n = np.zeros_like(a), np.zeros(there.shape, np.float32)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             t = np.roll(there, (dy, dx), (0, 1))
@@ -328,6 +383,7 @@ def main():
             c.data = done[0].data.copy()
             bpy.context.scene.collection.objects.link(c)
             only(c)
+            no_crumbs(c, CRUMB * 3)
             m = c.modifiers.new('less', 'DECIMATE')
             m.ratio = total / len(c.data.polygons)
             bpy.ops.object.modifier_move_to_index(modifier='less', index=0)

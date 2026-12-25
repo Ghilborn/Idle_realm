@@ -57,7 +57,7 @@ uniform bool use_body_mask = false;
 uniform bool zones = false;
 uniform vec3 skin_tint : source_color = vec3(0.9, 0.77, 0.63);
 uniform vec3 hair_tint : source_color = vec3(0.48, 0.32, 0.19);
-uniform float zones_lift = 0.80;  // (a power) dark skin and clothes stay readable when the person is 60 pixels tall
+uniform float zones_lift = 2.4;  // times as light in the dark tones, white stays white: clothes stay readable when the person is 60 pixels tall
 
 void vertex() {
 	feet = MODEL_MATRIX[3].xz;
@@ -124,7 +124,8 @@ void fragment() {
 	}
 
 	if (zones) {
-		col = pow(col, vec3(zones_lift));
+		float lift = pic.a <= 0.25 ? zones_lift : 1.3;
+		col = col * lift / (1.0 + col * (lift - 1.0));
 		metal *= 0.6;  // (buckles and studs would glitter as single pixels)
 		rough = max(rough, 0.5);
 	}

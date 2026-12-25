@@ -211,7 +211,7 @@ func _turn(delta: float) -> void:
 		if body != null:
 			Hero3DSprite.seat(body, horse, body._rider_pose)
 	elif body != null:
-		if body._current_facing != facing or lying != _lay:
+		if _faced != facing or lying != _lay:
 			body.set_facing(facing)
 			if lying:
 				body.rotation.y = 0.0
@@ -253,4 +253,4 @@ func _put() -> void:
 		if is_instance_valid(gi):
 			SetProbes.put(gi, _cube)
 			gi.set_instance_shader_parameter("indoors", 1.0 if house is SetNode else 0.0)
-	_shadow.set_instance_shader_parameter("dark", 2.0 if card != null else (0.75 if house != null else (0.35 if clock.live_sun and throws else (0.9 if clock.live_sun else 0.55))))  # (a card throws no other shadow)
+	_shadow.set_instance_shader_parameter("dark", 2.0 if card != null else (0.75 if house != null else (1.3 if clock.live_sun and throws else (0.9 if clock.live_sun else 0.55))))  # (a card throws no other shadow)

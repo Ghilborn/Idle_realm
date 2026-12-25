@@ -67,10 +67,10 @@ static func id_of(look: Dictionary) -> String:
 	return String(look.get("outfit", "")).trim_prefix(PeopleLook.PREFIX)
 
 
-## The clip for an animation of the old picture ("walk_se").
+## The clip for an animation of the old picture ("run_se"). Townsfolk stroll: the old pictures had only a run for it.
 static func clip_of(anim: String) -> String:
 	var kind := anim.left(anim.rfind("_"))
-	return kind if ActorRig.CLIP_MAP.has(kind) else "stance"
+	return "walk" if kind == "run" else (kind if ActorRig.CLIP_MAP.has(kind) else "stance")
 
 
 ## Is there a body for a sheet of data/looks.json ("m_blacksmith")?

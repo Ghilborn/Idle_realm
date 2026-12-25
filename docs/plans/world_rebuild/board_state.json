@@ -936,7 +936,7 @@
   ]
  },
  "S2-33": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-light",
   "since": "2026-12-25 04:25",
   "log": [
@@ -971,6 +971,10 @@
    [
     "2026-12-25 05:05",
     "From S2-11, for helper-light: the owner's own models outdoors have a softer light now, one uniform in set_lit.gdshader: painted, 0 for all that is yours, 1 only through SetLibrary.painted. 42% less direct sun in light(), 0.13 more light from around, stored openness at its square root, the picture's own contrast calmed. My uniform bright is gone. If you make the noon sun calmer, these numbers may need less: change them freely, or note on S2-11 what you would like instead. Pictures: review/S2-11/first_by_day_2.jpg, first_at_night_2.jpg."
+   ],
+   [
+    "2026-12-25 05:05",
+    "done, commit baf4e2c: Second round pushed: night calm and grey (light.json, MOON_GREY 0.62, grass greyed by moonlight too), shaded walls get light back from the street; day sun and sky unchanged because paving and grass are toned to them; tavern inside: mean difference 0.1 to 0.16 of 255 at 12:00 and 22:00. Pictures review/S2-33/round2_*. Kit colours calibrated on shaded walls (old_house.py WALL) may want another look."
    ]
   ]
  },

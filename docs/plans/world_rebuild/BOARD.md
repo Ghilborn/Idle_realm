@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**41 of 148 done**, 11 claimed, 0 waiting for the owner, 1 blocked. About 96 hours of work left.
+**42 of 148 done**, 10 claimed, 0 waiting for the owner, 1 blocked. About 95 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (18 of 41 done)
+## Stage 2 (19 of 41 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -61,7 +61,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
 | [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | Correction for helper-kit: straw and slate run down the slope along V, bark up the trunk along V (only timber  |
-| [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | From S2-11, for helper-light: the owner's own models outdoors have a softer light now, one uniform in set_lit. |
+| [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit baf4e2c: Second round pushed: night calm and grey (light.json, MOON_GREY 0.62, grass greyed by mo |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame,  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |

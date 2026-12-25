@@ -570,6 +570,17 @@
    ]
   ]
  },
+ "S2-13": {
+  "state": "claimed",
+  "by": "helper-view",
+  "since": "2026-12-25 04:14",
+  "log": [
+   [
+    "2026-12-25 04:14",
+    "claimed by helper-view"
+   ]
+  ]
+ },
  "S2-14": {
   "state": "done",
   "by": "helper-trees",

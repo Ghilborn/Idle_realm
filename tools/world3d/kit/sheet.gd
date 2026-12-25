@@ -98,6 +98,13 @@ func _shot(what: String) -> void:
 			high = 13.0
 		"sample":  # sample:sample_timber_8-45:12  one model on bare ground (old_house.py)
 			_show([{"mesh": bits[1], "at": Transform3D.IDENTITY, "roof": false, "id": ""}] as Array[Dictionary], _plain())
+			for q: Array in JSON.parse_string(FileAccess.get_file_as_string(DIR + bits[1] + ".json")):  # its doors and windows
+				var hung := MeshInstance3D.new()
+				hung.mesh = (load("res://assets/world3d/pieces/%s.glb" % q[0]).instantiate().find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+				hung.material_override = _material()
+				hung.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(q[4])), Vector3(q[1], q[2], q[3]))
+				place.add_child(hung)
+				hung.set_instance_shader_parameter("fire_b", KitHouse._mean_one(KitHouse.CANDLE) * lamps)
 			_bare()
 			look = Vector3(0.0, 2.2, 0.0)
 			high = 13.0

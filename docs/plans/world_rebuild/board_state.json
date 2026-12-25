@@ -445,13 +445,17 @@
   ]
  },
  "S2-05": {
-  "state": "claimed",
-  "by": "helper-ground",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 03:23",
   "log": [
    [
     "2026-12-25 03:23",
     "claimed by helper-ground"
+   ],
+   [
+    "2026-12-25 03:46",
+    "given back: Waits for the owner's yes to the corner (S2-37); the ground tiles are S2-38"
    ]
   ]
  },

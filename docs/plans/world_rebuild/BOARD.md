@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**28 of 137 done**, 6 claimed, 0 waiting for the owner, 1 blocked. About 96 hours of work left.
+**28 of 137 done**, 7 claimed, 0 waiting for the owner, 1 blocked. About 96 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -45,7 +45,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | done, commit 3f40478: w3 test world3d,town,stream,interior,mines,waystation,nav with the building art fetched: |
 | [~] | S2-02 | The new view beside the game | L | S2-01 | helper-view | claimed by helper-view |
 | [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |
-| [ ] | S2-04 | The ground **ready** | L | S2-01 | - |  |
+| [~] | S2-04 | The ground | L | S2-01 | helper-ground | claimed by helper-ground |
 | [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14 | - |  |
 | [ ] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | - |  |
 | [x] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | done, commit 3b6772b: w3 test world3d,interior on 3b6772b (after the merge with S2-14's first push): 20 passed |

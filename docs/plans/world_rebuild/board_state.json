@@ -653,6 +653,10 @@
    [
     "2026-12-25 03:06",
     "From S2-32: the plain stone faces (layers 2, 3, 4, 7, 24, 42) are pushed. Any UV works now, no need for a plain spot of the layer. Pull, then run Godot's import once."
+   ],
+   [
+    "2026-12-25 03:12",
+    "Coordinator's look at castle_stone and fieldstone: the random lines are gone and the courses run round the corner; far better. For the rest of the pieces: fieldstones look like a honeycomb (all alike in size, six-sided): mix big and small ones, flatter and longer, lying in rough courses; let single stones stand out up to 5 cm more, the walls read flat until the sun of S2-33 comes; the large plain block low at the corner of both houses (buttress) needs courses too."
    ]
   ]
  },

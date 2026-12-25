@@ -348,5 +348,20 @@
     "done, commit 57b7519: compare.md; blind 36 of 36 for the finished tavern; critic night: A pass, B repeat 0.20"
    ]
   ]
+ },
+ "S1-23": {
+  "state": "blocked",
+  "by": "cloud-a",
+  "since": "2026-12-25 01:00",
+  "log": [
+   [
+    "2026-12-25 01:00",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-25 01:00",
+    "BLOCKED: the 60 models are only on the owner's PC; they have been asked to push them. Needed first by S2-08 (forge, smelter) and S2-11 (stalls, street lights, wagons)"
+   ]
+  ]
  }
 }

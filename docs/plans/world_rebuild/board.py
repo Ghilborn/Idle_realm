@@ -16,6 +16,8 @@
 
 The tasks are written in stages/*.md. What happened to them is kept in board_state.json (never edit it by hand), and
 BOARD.md is made from both. In a worktree this script uses the main checkout's board, so everybody sees the same one.
+With W3_SHARED=1 (the command `w3` of the cloud helpers sets it) the board is the one on the branch world3d on GitHub: it is
+read from there, and each change is pushed there as a small commit of its own, never forced. Your own files stay as they are.
 """
 import argparse, json, os, re, subprocess, sys, time
 from datetime import datetime
@@ -43,6 +45,8 @@ def home():
 
 
 HOME = home()
+SHARED = os.environ.get('W3_SHARED') == '1'
+BRANCH, PLAN = 'world3d', 'docs/plans/world_rebuild/'
 STATE = os.path.join(HOME, 'board_state.json')
 LOCK = os.path.join(HOME, 'board.lock')
 
@@ -54,6 +58,42 @@ def now():
 def die(msg):
     print('REFUSED: ' + msg)
     sys.exit(1)
+
+
+def git(*a, data=None, env=None, ok=False):
+    r = subprocess.run(['git', *a], cwd=HOME, input=data, capture_output=True, text=True, encoding='utf-8', env=dict(os.environ, **(env or {})))
+    if r.returncode and not ok:
+        die('git %s: %s' % (a[0], r.stderr.strip()[-400:]))
+    return r if ok else r.stdout.strip()
+
+
+def fetch():
+    """The newest board from GitHub: (commit, stage files, state)."""
+    git('fetch', '-q', 'origin', BRANCH)
+    tip = git('rev-parse', 'FETCH_HEAD')
+    names = [n for n in git('ls-tree', '--name-only', '--full-tree', tip, PLAN + 'stages/').split('\n') if n.endswith('.md')]
+    return tip, {n.rsplit('/', 1)[1]: git('show', '%s:%s' % (tip, n)) for n in names}, json.loads(git('show', tip + ':' + PLAN + 'board_state.json'))
+
+
+def publish(tip, st, ts, words):
+    """Pushes the two board files on top of `tip`. False when somebody was faster."""
+    index = os.path.join(HOME, 'board.index')
+    env = {'GIT_INDEX_FILE': index}
+    try:
+        git('read-tree', tip, env=env)
+        for name, text in (('board_state.json', state_text(st)), ('BOARD.md', board_text(st, ts))):
+            blob = git('hash-object', '-w', '--stdin', data=text)
+            git('update-index', '--add', '--cacheinfo', '100644,%s,%s' % (blob, PLAN + name), env=env)
+        tree = git('write-tree', '--missing-ok', env=env)
+    finally:
+        for f in (index, index + '.lock'):
+            if os.path.exists(f):
+                os.remove(f)
+    new = git('commit-tree', tree, '-p', tip, '-m', 'Board: ' + words)
+    r = git('push', '-q', 'origin', '%s:refs/heads/%s' % (new, BRANCH), ok=True)
+    if r.returncode and not re.search('rejected|non-fast-forward|fetch first|cannot lock ref|failed to update', r.stderr):
+        die('the push of the board failed: ' + r.stderr.strip()[-400:])
+    return r.returncode == 0
 
 
 class Lock:
@@ -79,14 +119,14 @@ class Lock:
             pass
 
 
-def tasks():
+def tasks(files=None):
     """Every task of stages/*.md, in order: id -> {title, stage, needs, owns, size, gate, text}."""
     out = {}
-    folder = os.path.join(HOME, 'stages')
-    for f in sorted(os.listdir(folder)):
-        if not f.endswith('.md'):
-            continue
-        src = open(os.path.join(folder, f), encoding='utf-8').read()
+    if files is None:
+        folder = os.path.join(HOME, 'stages')
+        files = {f: open(os.path.join(folder, f), encoding='utf-8').read() for f in os.listdir(folder) if f.endswith('.md')}
+    for f in sorted(files):
+        src = files[f]
         parts = re.split(r'^### (S\d-\d\d) (.+)$', src, flags=re.M)
         for i in range(1, len(parts), 3):
             tid, title, body = parts[i], parts[i + 1].strip(), re.split(r'^## ', parts[i + 2], flags=re.M)[0].strip()
@@ -114,10 +154,14 @@ def of(st, tid):
     return st.setdefault(tid, {'state': 'open', 'by': '', 'since': '', 'log': []})
 
 
+def state_text(st):
+    return json.dumps(dict(sorted((k, v) for k, v in st.items() if v['log'])), indent=1, ensure_ascii=False)
+
+
 def save(st, ts):
     tmp = STATE + '.tmp'
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(dict(sorted((k, v) for k, v in st.items() if v['log'])), f, indent=1, ensure_ascii=False)
+        f.write(state_text(st))
     os.replace(tmp, STATE)
     write_board(st, ts)
 
@@ -137,7 +181,7 @@ def clash(tid, ts, st):
     return None
 
 
-def write_board(st, ts):
+def board_text(st, ts):
     mark = {'open': ' ', 'claimed': '~', 'blocked': '!', 'review': '?', 'done': 'x'}
     n = {s: sum(of(st, t)['state'] == s for t in ts) for s in STATES}
     left = sum(HOURS[t['size']] for k, t in ts.items() if of(st, k)['state'] != 'done')
@@ -156,8 +200,12 @@ def write_board(st, ts):
         free = ' **ready**' if s['state'] == 'open' and not ready(k, ts, st) else ''
         rows.append('| [%s] | %s | %s%s%s | %s | %s | %s | %s |' % (mark[s['state']], k, t['title'], ' (owner approves)' if t['gate'] == 'owner' else '', free, t['size'],
                                                                     ', '.join(t['needs']) or '-', s['by'] or '-', last))
+    return '\n'.join(rows) + '\n'
+
+
+def write_board(st, ts):
     with open(os.path.join(HOME, 'BOARD.md'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('\n'.join(rows) + '\n')
+        f.write(board_text(st, ts))
 
 
 def check(ts):
@@ -204,6 +252,65 @@ def check(ts):
     return bad
 
 
+def change(a, ts, st):
+    """Does claim, note, done and the others to the state, or refuses. Returns what to print."""
+    t, s = ts[a.task], of(st, a.task)
+    say = ''
+
+    def log(line):
+        s['log'].append([now(), line])
+    if a.do == 'claim':
+        if not a.who:
+            die('say who you are: --as NAME')
+        if s['state'] != 'open':
+            die('%s is %s%s' % (a.task, s['state'], ' by ' + s['by'] if s['by'] else ''))
+        wait = ready(a.task, ts, st)
+        if wait:
+            die('%s needs %s first' % (a.task, ', '.join(wait)))
+        c = clash(a.task, ts, st)
+        if c:
+            die('%s is being worked on and owns %s too' % c)
+        mine = [k for k in ts if of(st, k)['state'] == 'claimed' and of(st, k)['by'] == a.who]
+        if mine:
+            die('you already hold %s: finish, block or release it first' % mine[0])
+        s.update(state='claimed', by=a.who, since=now())
+        log('claimed by ' + a.who)
+        say = ('%s is yours. Its instructions:\n\n%s %s\n\n%s' % (a.task, a.task, t['title'], t['text']))
+    elif a.do == 'note':
+        if s['state'] not in ('claimed', 'blocked', 'review'):
+            die('%s is %s; claim it first' % (a.task, s['state']))
+        if not a.text:
+            die('say something: note %s "..."' % a.task)
+        log(a.text)
+    elif a.do == 'done':
+        if s['state'] != 'claimed':
+            die('%s is %s, not claimed' % (a.task, s['state']))
+        if SHARED and not a.commit:
+            a.commit = git('rev-parse', '--short', 'HEAD')
+        if len(a.proof) < 15 or not a.commit:
+            die('give --commit HASH and --proof "the commands you ran and what they printed"')
+        s['state'] = 'review' if t['gate'] == 'owner' else 'done'
+        log('%s, commit %s: %s' % ('ready for the owner' if t['gate'] == 'owner' else 'done', a.commit, a.proof))
+    elif a.do == 'approve':
+        if s['state'] != 'review':
+            die('%s is %s, not waiting for the owner' % (a.task, s['state']))
+        if len(a.words) < 2:
+            die('quote the owner: --words "..."')
+        s['state'] = 'done'
+        log('approved by the owner: "%s"' % a.words)
+    elif a.do in ('redo', 'block', 'release'):
+        if not a.why:
+            die('say why: --why "..."')
+        fits = {'redo': ('review', 'done'), 'block': ('claimed',), 'release': ('claimed', 'blocked')}[a.do]
+        if s['state'] not in fits:
+            die('%s is %s' % (a.task, s['state']))
+        s['state'] = {'redo': 'open', 'block': 'blocked', 'release': 'open'}[a.do]
+        log('%s: %s' % ({'redo': 'sent back', 'block': 'BLOCKED', 'release': 'given back'}[a.do], a.why))
+        if a.do != 'block':
+            s['by'] = ''
+    return say or '%s is now %s' % (a.task, s['state'])
+
+
 def main():
     p = argparse.ArgumentParser(description='The task board of the world rebuild.')
     p.add_argument('do', choices=['next', 'list', 'show', 'claim', 'note', 'done', 'approve', 'redo', 'block', 'release', 'stale', 'check', 'board'])
@@ -218,7 +325,12 @@ def main():
     p.add_argument('--why', default='')
     p.add_argument('--hours', type=float, default=4.0)
     a = p.parse_args()
-    ts = tasks()
+    tip, st0 = '', None
+    if SHARED and a.do not in ('check', 'board'):
+        tip, files, st0 = fetch()
+        ts = tasks(files)
+    else:
+        ts = tasks()
     if a.do == 'check':
         bad = check(ts)
         print('\n'.join(bad) if bad else 'SOUND: %d tasks, %d hours' % (len(ts), sum(HOURS[t['size']] for t in ts.values())))
@@ -227,7 +339,7 @@ def main():
             print('  stage %d: %2d tasks, %3d hours' % (s, len(own), sum(HOURS.get(t['size'], 0) for t in own)))
         sys.exit(1 if bad else 0)
     if a.do in ('next', 'list', 'stale', 'board', 'show'):
-        st = load()
+        st = st0 if SHARED and st0 is not None else load()
         if a.do == 'board':
             with Lock():
                 write_board(st, ts)
@@ -262,62 +374,21 @@ def main():
         return
     if a.task not in ts:
         die('there is no task ' + (a.task or '(none given)'))
+    if SHARED:
+        for _ in range(12):  # (somebody else's change came first: look again, and decide again)
+            say = change(a, ts, st0)
+            if publish(tip, st0, ts, '%s %s%s' % (a.task, a.do, ' by ' + a.who if a.who else '')):
+                print(say)
+                return
+            time.sleep(0.5 + time.time() % 1.5)
+            tip, files, st0 = fetch()
+            ts = tasks(files)
+        die('the board was changed by others twelve times in a row; try again')
     with Lock():
         st = load()
-        t, s = ts[a.task], of(st, a.task)
-
-        def log(line):
-            s['log'].append([now(), line])
-        if a.do == 'claim':
-            if not a.who:
-                die('say who you are: --as NAME')
-            if s['state'] != 'open':
-                die('%s is %s%s' % (a.task, s['state'], ' by ' + s['by'] if s['by'] else ''))
-            wait = ready(a.task, ts, st)
-            if wait:
-                die('%s needs %s first' % (a.task, ', '.join(wait)))
-            c = clash(a.task, ts, st)
-            if c:
-                die('%s is being worked on and owns %s too' % c)
-            mine = [k for k in ts if of(st, k)['state'] == 'claimed' and of(st, k)['by'] == a.who]
-            if mine:
-                die('you already hold %s: finish, block or release it first' % mine[0])
-            s.update(state='claimed', by=a.who, since=now())
-            log('claimed by ' + a.who)
-            print('%s is yours. Its instructions:\n\n%s %s\n\n%s' % (a.task, a.task, t['title'], t['text']))
-        elif a.do == 'note':
-            if s['state'] not in ('claimed', 'blocked', 'review'):
-                die('%s is %s; claim it first' % (a.task, s['state']))
-            if not a.text:
-                die('say something: note %s "..."' % a.task)
-            log(a.text)
-        elif a.do == 'done':
-            if s['state'] != 'claimed':
-                die('%s is %s, not claimed' % (a.task, s['state']))
-            if len(a.proof) < 15 or not a.commit:
-                die('give --commit HASH and --proof "the commands you ran and what they printed"')
-            s['state'] = 'review' if t['gate'] == 'owner' else 'done'
-            log('%s, commit %s: %s' % ('ready for the owner' if t['gate'] == 'owner' else 'done', a.commit, a.proof))
-        elif a.do == 'approve':
-            if s['state'] != 'review':
-                die('%s is %s, not waiting for the owner' % (a.task, s['state']))
-            if len(a.words) < 2:
-                die('quote the owner: --words "..."')
-            s['state'] = 'done'
-            log('approved by the owner: "%s"' % a.words)
-        elif a.do in ('redo', 'block', 'release'):
-            if not a.why:
-                die('say why: --why "..."')
-            fits = {'redo': ('review', 'done'), 'block': ('claimed',), 'release': ('claimed', 'blocked')}[a.do]
-            if s['state'] not in fits:
-                die('%s is %s' % (a.task, s['state']))
-            s['state'] = {'redo': 'open', 'block': 'blocked', 'release': 'open'}[a.do]
-            log('%s: %s' % ({'redo': 'sent back', 'block': 'BLOCKED', 'release': 'given back'}[a.do], a.why))
-            if a.do != 'block':
-                s['by'] = ''
+        say = change(a, ts, st)
         save(st, ts)
-        if a.do != 'claim':
-            print('%s is now %s' % (a.task, s['state']))
+    print(say)
 
 
 main()

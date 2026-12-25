@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**22 of 134 done**, 0 claimed, 0 waiting for the owner, 0 blocked. About 101 hours of work left.
+**22 of 134 done**, 0 claimed, 0 waiting for the owner, 1 blocked. About 101 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -16,7 +16,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-03 | The set kit | L | S1-01 | cloud-a | done, commit 57b7519: both plans of tavern_hearth are built only with setkit; sunk() and walk() print no NOTE; |
 | [x] | S1-04 | The bake tools and one command to build a set | M | S1-01 | cloud-a | done, commit 57b7519: BAKE OK toy 49%, tavern front 35%, back 35%; front 1380 s, back 1393 s at 1536 px, 64 sa |
 | [x] | S1-19 | The owner's models, made light | L | S1-01 | cloud-a | done, commit 57b7519: MODEL OK 31 of 31 models_in; ARRAY OK; SHEET OK; Godot loads 64 layers; reviewer: none l |
-| [ ] | S1-23 | The other 60 models, made light **ready** | M | S1-19 | - |  |
+| [!] | S1-23 | The other 60 models, made light | M | S1-19 | cloud-a | BLOCKED: the 60 models are only on the owner's PC; they have been asked to push them. Needed first by S2-08 (f |
 | [x] | S1-05 | The tavern (owner approves) | XL | S1-02, S1-03, S1-04, S1-19 | cloud-a | approved by the owner: "After making those listed fixes then, phase 2 is approved." |
 | [x] | S1-06 | The set gate and the critic | M | S1-04 | cloud-a | done, commit 57b7519: GATE PASS toy and tavern_hearth; three broken copies fail with the right line; critic: F |
 | [x] | S1-07 | The tavern baked | M | S1-05, S1-06 | cloud-a | done, commit 57b7519: GATE PASS tavern_hearth, 30 lines, both plans, light 1536, map 35% used; 6.9 MB a plan a |

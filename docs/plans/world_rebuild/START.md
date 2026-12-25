@@ -8,7 +8,8 @@ Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings
 
 | Document | What it is for | When to open it |
 |---|---|---|
-| `START.md` | This page | First, always |
+| `HELPER.md` | One page for a helper in the cloud with one task. It replaces this one and all others | First and only, when you were started as a cloud helper |
+| `START.md` | This page | First, always, for everybody else |
 | `board.py` | Shows, gives out and finishes tasks. `claim` prints the whole task | At the start and the end of every task, and for a note every hour |
 | `BOARD.md` | The board as a page to look at. Made by `board.py`; never edit it | To see where the project stands |
 | `GUIDE.md` | Rules, design, file formats, recipes, checks, fixes | By section, see part 3 below |

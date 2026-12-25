@@ -6,6 +6,8 @@
 
 **The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-27.
 
+**In the cloud:** `HELPER.md` is all a helper reads besides the task. The line `fetch:` says what to give to `tools/world3d/cloud/setup.sh`.
+
 **First of all:** S2-24 and S2-25. The phone showed 1.6 GB of pictures against the 400 MB of `GUIDE.md` 8.4; that comes down before a street is built.
 
 **Side by side:** art (S2-08 to S2-11, S2-14, S2-26) and engine (the rest) are independent of each other after S2-07.
@@ -17,6 +19,7 @@ needs: S1-18
 owns: `scripts/hero/hero_3d_sprite.gd`, `scripts/hero/horse_3d.gd`, `scripts/world3d/actor_rig.gd`, `tests/run_tests.gd`
 size: S
 gate: -
+fetch: `people (and `git fetch --unshallow origin world3d main`)`
 
 **Goal** `world3d` holds everything `main` holds, before the people's pictures are touched.
 
@@ -36,6 +39,7 @@ needs: S2-24
 owns: `assets/hero3d/*.import`, `tools/world3d/hero_textures.py`, `docs/plans/world_rebuild/measurements.md`
 size: L
 gate: -
+fetch: `people`
 
 **Goal** Texture memory within `GUIDE.md` 8.4 (Ultra 400 MB, High 350) in the tavern with six guests, and a download that does not grow.
 
@@ -58,19 +62,20 @@ gate: -
 
 ### S2-26 What the reviewers found
 needs: S1-18
-owns: `scripts/world3d/fx_3d.gd`, `shaders/world3d/fx_flame.gdshader`, `data/world3d/light.json`, `tools/world3d/sets/tavern_hearth.py`, `assets/world3d/sets/tavern_hearth/*`
+owns: `scripts/world3d/fx_3d.gd`, `shaders/world3d/fx_flame.gdshader`, `data/world3d/light.json`, `shaders/world3d/w3_actor.gdshaderinc`, `shaders/world3d/actor_lit.gdshader`, `data/world3d/sets/tavern_hearth.json`, `tools/world3d/sets/tavern_hearth.py`, `assets/world3d/sets/tavern_hearth/*`
 size: M
 gate: -
+fetch: `art`
 
 **Goal** The faults that both taverns still have are gone before other buildings copy them.
 
-**Read first** `compare.md`. `GUIDE.md` 6.1, 9.
+**Read first** `compare.md`; `w3 guide 5.5 6.1 9`; `w3 set tavern_hearth`; `shaders/world3d/fx_flame.gdshader`; in `scripts/world3d/sky_clock.gd` how `light.json` is used.
 
 **Steps**
 1. Flames look like cut-outs: soften the edge, brighter core, two layers that move apart.
 2. By day the floor is too pale and shadows are black: set the sky's and bounce's share in `light.json` with four day pictures side by side.
 3. The hero gets lost in the dark: a floor for the probes' light on people (not on things) and a thin rim from the moon's side.
-4. `tavern_hearth`: more warm window light and chimney smoke on the street side; the string lights look modern: hang lanterns instead. Bake again.
+4. `tavern_hearth`: more warm window light and chimney smoke on the street side; the string lights look modern: hang lanterns instead. Bake again (`tools/world3d/build_set.py tavern_hearth --plan=front|back --bake --data`, about 25 minutes a plan on four cores).
 5. The hard-edged dirt patches belong to the lab's stand-in ground and go with S2-04.
 
 **Checks**
@@ -83,10 +88,11 @@ needs: S1-18
 owns: `scripts/world/world_map.gd`, `scripts/world/settlement/settlement_streamer.gd`, `scripts/world/poi_manager.gd`, `tests/test_w3_view.gd`
 size: M
 gate: -
+fetch: `map`
 
 **Goal** One flag that turns all 2D world drawing off while the game underneath runs on unchanged.
 
-**Read first** `scripts/world/world_map.gd`: `catching_up` (the same idea exists there for time away), `_draw_cell`, `_draw_blend`, `_draw_raised`, `_start_mountains`, `_step_dunes`, `_load_chunk`, `finish_view`. `settlement_streamer.gd`: `_make`.
+**Read first** `w3 guide 3.1`. Then only these functions: `scripts/world/world_map.gd`: `catching_up` (the same idea exists there for time away), `_draw_cell`, `_draw_blend`, `_draw_raised`, `_start_mountains`, `_step_dunes`, `_load_chunk`, `finish_view`. `settlement_streamer.gd`: `_make`.
 
 **Steps**
 1. Add `var draws := true` to `WorldMap`. When false: `_draw_cell`, `_draw_blend`, `_draw_raised`, mountains and dunes return at once; chunks still load, `chunk_loaded`, `chunk_unloaded`, `cells_revealed` and `cells_changed` still fire; `finish_view` reports done when the chunks are loaded.
@@ -96,7 +102,7 @@ gate: -
 5. Test `world3d: the game runs without 2D drawing`: a world with `draws` false; the hero walks 60 steps through the city; no `TileMapLayer` holds a cell; walkability and the path equal those of a drawing world.
 
 **Checks**
-- `check.ps1` (affected) passes; the old view is unchanged.
+- `w3 test world3d,town,stream,interior,mines,waystation,nav` fails on nothing that passes without your change (run it first on a clean copy and keep the list). The coordinator runs the whole suite afterwards.
 - The test prints that fewer than 5% of the nodes of the old view exist.
 
 ---
@@ -106,6 +112,7 @@ needs: S2-01
 owns: `scripts/world3d/world_3d_view.gd`, `scripts/main.gd`, `scripts/core/settings.gd`, `scripts/world3d/camera_rig_3d.gd`
 size: L
 gate: -
+fetch: `map`
 
 **Goal** `--view3d=1` starts the real game in the new view.
 
@@ -133,6 +140,7 @@ needs: S2-02
 owns: `scripts/world3d/world_3d_view.gd`, `scripts/world3d/iso3d.gd`, `tests/test_w3_core.gd`
 size: M
 gate: -
+fetch: `map`
 
 **Goal** Nothing shakes 150,000 cells from home, and going upstairs is a change of height, not of place.
 
@@ -155,6 +163,7 @@ needs: S2-02
 owns: `scripts/world3d/ground_3d.gd`, `shaders/world3d/ground.gdshader`, `data/world3d/ground.json`
 size: L
 gate: -
+fetch: `map reference_art/world`
 
 **Goal** One continuous surface without visible tiles, for every ground kind of the world.
 
@@ -185,6 +194,7 @@ needs: S2-04, S1-14
 owns: `tools/world3d/pieces/street_edges.py`, `data/world3d/pieces/street_edges.json`, `assets/world3d/pieces/street_*`, `shaders/world3d/ground.gdshader`
 size: M
 gate: -
+fetch: `art reference_art/town_ground reference_art/roads`
 
 **Goal** Streets with a crown, gutters, wear and edges instead of a flat pattern.
 
@@ -206,6 +216,7 @@ needs: S2-02, S1-11
 owns: `scripts/world3d/light_grid.gd`, `scripts/world3d/lamp_keeper.gd`
 size: M
 gate: -
+fetch: `map`
 
 **Goal** The grid knows every wall and flame in the running game.
 
@@ -225,13 +236,14 @@ gate: -
 
 ### S2-07 The catalogue: finished buildings first, the kit second
 needs: S1-18, S1-07, S1-08
-owns: `scripts/world3d/set_catalogue.gd`, `tests/test_w3_catalogue.gd`
+owns: `scripts/world3d/set_catalogue.gd`, `scripts/world/settlement/interiors.gd`, `tests/test_w3_catalogue.gd`
 size: L
 gate: -
+fetch: `code`
 
 **Goal** The simulation can live in our finished sets, in the exact words it already uses, and one question tells which of the two ways a building stands.
 
-**Read first** The comment at the top of `scripts/world/settlement/interior_layout.gd` (the result format) and `generate`. `Interiors.layout_of`, `handles`, `activate`, `blocks`, `flight_of`. `Hero.piece_stand`. `GUIDE.md` 5.1.
+**Read first** The comment at the top of `scripts/world/settlement/interior_layout.gd` (the result format) and `generate`. `Interiors.layout_of`, `handles`, `activate`, `blocks`, `flight_of`. `Hero.piece_stand`. `w3 guide 3.4 5.1`; `w3 set tavern_hearth`; `data/world3d/sets/tavern_hearth.json`; `scripts/world3d/set_node.gd` (how the lab uses the same file).
 
 **Steps**
 1. `SetCatalogue extends RefCounted`, static: `info(id)`, `ids_for(type) -> Array[String]`, `min_footprint(type) -> Vector2i`, all from `data/world3d/sets/*.json`, read once (list the folder with `DirAccess`, sort the names).
@@ -244,7 +256,7 @@ gate: -
 8. Tests for the tavern on all four sides: `world3d: a set speaks the interiors' language` (compare keys and types with a generated layout), `world3d: every seat and station can be reached` (walk through `Interiors` with a real `GridPathfinder` from `door_front`), `world3d: two sides, one room` (S and E have the same furniture count and the same walking distances).
 
 **Checks**
-- `check.ps1 -Only "world3d,interior"` passes.
+- `w3 test world3d,interior` passes, but for the fort kit test, which needs pictures you did not fetch.
 
 **Traps** `door` is the cell in the wall row, `inside` the floor cell behind it, `door_front` the street cell before it. Compare with a building of `Settlement` in the debugger before writing.
 
@@ -255,6 +267,7 @@ needs: S1-18, S1-23
 owns: `tools/world3d/pieces/stations.py`, `data/world3d/pieces/stations.json`, `assets/world3d/pieces/sn_*`
 size: M
 gate: -
+fetch: `art reference_art/stations`
 
 **Goal** What makes a room from the kit a smithy or a store: coal light on iron, and a hundred small things under one warm lamp.
 
@@ -275,10 +288,11 @@ needs: S1-18, S1-20
 owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`
 size: XL
 gate: -
+fetch: `art docs/art`
 
 **Goal** Every timber and every fieldstone house the generator can plan has all its pieces.
 
-**Read first** Task S1-20 as built (`tools/world3d/kit/tavern_kit.py`). `scripts/world/building_kit.gd` (comment at the top), `data/building_kit.json` (`kit4`), `docs/art/building_kit_v4.md` for the shapes only. `compare.md`: what the reviewers said against the kit.
+**Read first** `w3 guide 5.2 5.3 6.1 6.2`; `w3 show S1-20`, and as built: `tools/world3d/kit/tavern_kit.py`, `tools/world3d/kit/plan.gd`, `data/world3d/kit.json`. `scripts/world/building_kit.gd` (comment at the top), `data/building_kit.json` (`kit4`), `docs/art/building_kit_v4.md` for the shapes only. `compare.md`: what the reviewers said against the kit. `tools/world3d/bake_piece.py` (its first comment).
 
 **Steps**
 1. `tools/world3d/kit/ids.gd` (headless): plan every building of the cities, towns and villages of ten seeds, list each piece id per style with how often it stands. Model by that list, the most used first. The whole kit has about 2,100 ids in six styles, about half as many models after turning.
@@ -296,6 +310,7 @@ needs: S2-09
 owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`
 size: XL
 gate: -
+fetch: `art docs/art`
 
 **Goal** The other four styles, so any settlement can stand from the kit.
 
@@ -317,6 +332,7 @@ needs: S1-18, S1-14, S1-23
 owns: `tools/world3d/pieces/street.py`, `data/world3d/pieces/street.json`, `assets/world3d/pieces/st_*`
 size: L
 gate: -
+fetch: `art reference_art/props reference_art/cities`
 
 **Goal** The props of a town: the owner's models first, the rest made by script.
 
@@ -340,6 +356,7 @@ needs: S2-02, S1-12, S2-25
 owns: `scripts/world3d/actor_layer.gd`, `scripts/world3d/actor_card.gd`, `scripts/world3d/actor_3d.gd`, `data/world3d/actors.json`, `tests/test_w3_actors.gd`
 size: M
 gate: -
+fetch: `people assets/rendered`
 
 **Goal** Every walker of the game appears in the new view, with or without a 3D model.
 
@@ -365,6 +382,7 @@ needs: S2-12
 owns: `scripts/world3d/crowd.gd`, `tools/world3d/lod_actor.py`, `assets/world3d/crowd/*`, `data/world3d/actors.json`
 size: L
 gate: -
+fetch: `people`
 
 **Goal** A street full of people from the outfits that exist, at a crowd's price.
 
@@ -390,10 +408,11 @@ needs: S1-18, S1-03
 owns: `tools/world3d/pieces/trees_town.py`, `assets/world3d/pieces/tr_*`, `data/world3d/pieces/trees_town.json`, `shaders/world3d/leaf.gdshader`
 size: L
 gate: -
+fetch: `art reference_art/world`
 
 **Goal** The first trees: frames for the pictures, moving in the wind. The tool made here makes the forest in stage 4.
 
-**Read first** `tavern.py`: `tree`, `pine`, `leafmesh`, `pinemesh`. `reference_art/world/`.
+**Read first** `w3 guide 5.3 6.1 6.2`; `docs/plans/world_rebuild/tavern.py`: only `tree`, `pine`, `leafmesh`, `pinemesh`; `shaders/world3d/set_lit.gdshader`; `scripts/world3d/pieces_3d.gd` (how a piece file is read). The pictures in `reference_art/world/`.
 
 **Steps**
 1. A tree maker: trunk and three levels of branches from a seed, bark 13; leaves as clumps of 6 to 10 bent quads with the leaf shape cut by alpha (texture made by the script), normals taken from a sphere round the clump so the crown shades softly as a whole.
@@ -413,6 +432,7 @@ needs: S2-07, S2-09
 owns: `scripts/world3d/kit_house.gd`, `scripts/world3d/kit_light.gd`, `tools/world3d/check_house.py`, `tests/test_w3_kit.gd`
 size: L
 gate: -
+fetch: `code`
 
 **Goal** `KitHouse` builds every building the generator makes, not only the tavern of stage 1, and one command judges it.
 
@@ -435,6 +455,7 @@ needs: S2-02, S2-06, S2-07, S2-27
 owns: `scripts/world3d/set_layer.gd`, `scripts/world3d/set_node.gd`, `scripts/world3d/camera_rig_3d.gd`
 size: L
 gate: -
+fetch: `map`
 
 **Goal** Sets appear, open, close and hide others without a hitch.
 
@@ -459,6 +480,7 @@ needs: S2-12, S2-15
 owns: `scripts/hero/hero.gd`, `scripts/combat/floating_text.gd`, `scripts/ui/hud.gd`, `scripts/world/lighting.gd`
 size: M
 gate: -
+fetch: `game`
 
 **Goal** Everything 2D that stays sits in the right place, and everything 2D that must go is gone.
 
@@ -481,6 +503,7 @@ needs: S2-15
 owns: `scripts/world/settlement/door_node.gd`, `scripts/world3d/door_3d.gd`, `tools/world3d/pieces/doors.py`, `assets/world3d/pieces/dr_*`
 size: M
 gate: -
+fetch: `art`
 
 **Goal** Real doors that swing for whoever passes.
 
@@ -501,6 +524,7 @@ needs: S1-18, S2-07, S2-08, S2-09, S2-25, S2-27
 owns: `scripts/dev/street_3d.gd`, `scripts/main.gd`
 size: M
 gate: -
+fetch: `map`
 
 **Goal** A place in the running game where the new sets stand, before the town generator knows them.
 
@@ -523,6 +547,7 @@ needs: S1-18, S2-18, S2-11, S2-14
 owns: `scripts/world3d/fx_3d.gd`, `scripts/world3d/ambient_life.gd`, `data/world3d/ambient.json`
 size: M
 gate: -
+fetch: `map`
 
 **Goal** Rule 7: something moves in every view.
 
@@ -544,6 +569,7 @@ needs: S1-18, S2-18
 owns: `tools/world3d/shots3d.gd`, `data/world3d/shots.json`, `tools/world3d/critic.gd`
 size: M
 gate: -
+fetch: `game`
 
 **Goal** One command that photographs all important places the same way each time, and judges them.
 
@@ -568,6 +594,7 @@ needs: S2-04, S2-15, S1-15
 owns: `scripts/world3d/quality_3d.gd`, `data/world3d/quality.json`, `scripts/ui/hud.gd`
 size: M
 gate: -
+fetch: `game`
 
 **Goal** The graphics slider of the game drives the whole new view.
 
@@ -591,6 +618,7 @@ needs: S2-13, S2-17, S2-19, S2-20, S2-21
 owns: `docs/plans/world_rebuild/measurements.md`
 size: M
 gate: -
+fetch: `game`
 
 **Goal** Outdoor numbers, with the real game running underneath.
 
@@ -611,6 +639,7 @@ needs: S2-22
 owns: `docs/plans/world_rebuild/measurements.md`
 size: S
 gate: owner
+fetch: `plan`
 
 **Goal** A yes to spend stage 3.
 

@@ -399,6 +399,7 @@ func _initialize() -> void:
 	_run("corrupted oasis: surface sinkhole, 3-level dungeon, corrupted ophidians, and crimson wendigo dancer boss", preload("res://tests/test_corrupted_oasis.gd").new(self).all)
 	_run("loading screen: the exact file or step being loaded is shown, and how long it stays", preload("res://tests/test_load_detail.gd").new(self).all)
 	_run("continent: finite ocean-framed world, coastal home, starter mine, 3 cities, waystations, v9 save", _test_continent)
+	_run_w3_cases()
 
 	print("")
 	if _failures == 0:
@@ -413,6 +414,20 @@ func _initialize() -> void:
 		print("worker jobs still going at the end: %d" % ThreadJobs.pending())
 	ThreadJobs.finish_all()
 	quit(1 if _failures > 0 else 0)
+
+
+
+## Tests of the world rebuild list themselves, so that several people can add some without touching this file: every
+## tests/test_w3_*.gd with `func cases() -> Array` gives rows of ["world3d: what it shows", its function].
+func _run_w3_cases() -> void:
+	for f in DirAccess.get_files_at("res://tests"):
+		if not f.begins_with("test_w3_") or not f.ends_with(".gd"):
+			continue
+		var script: GDScript = load("res://tests/" + f)
+		if script.get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "cases"):
+			var tests: Object = script.new(self)
+			for row: Array in tests.call("cases"):
+				_run(String(row[0]), row[1])
 
 
 # --- helpers ----------------------------------------------------------------

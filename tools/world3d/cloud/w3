@@ -1,0 +1,27 @@
+#!/bin/bash
+# One command for helpers in the cloud. The board is the one on the branch world3d on GitHub: everybody sees each claim.
+#   w3 next | list | show T | claim T --as NAME | note T "..." | done T --proof "..." | block T --why "..." | release T --why "..."
+#   w3 guide 6.1 [8.1 ...]          prints these sections of GUIDE.md
+#   w3 set tavern_cellar [...]      prints these rows of SETS.md
+#   w3 test world3d,interior        the tests with these words in their name (w3 test --full: all)
+#   w3 shot NAME --set=... --open=1 --hour=22 [--voxel=0.0625]    a picture from the lab: /tmp/NAME.png
+#   w3 blender SCRIPT.py -- ARGS    Blender without a window
+#   eval "$(w3 env)"                sets GODOT and BLENDER for the tools in tools/world3d/
+#   w3 godot ARGS                   Godot on this project
+#   w3 push T "what was done"       commits, puts it on top of world3d and pushes; refuses files that the task does not own
+R="$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)"; cd "$R"
+B="${W3_TOOLS:-$HOME/w3cloud}"
+export GODOT="$B/godot" W3_SHARED=1 W3_BOARD="$R/docs/plans/world_rebuild"
+export BLENDER="$R/tools/world3d/cloud/blender"
+C="$1"; shift 2>/dev/null
+case "$C" in
+  test) A=(--jobs 3 --no-boot --no-import); for x in "$@"; do case "$x" in --*) A+=("$x");; *) A+=(--only "$x");; esac; done; exec python3 tools/world3d/cloud/check.py . "${A[@]}";;
+  shot) N="$1"; shift; timeout 170 xvfb-run -a -s "-screen 0 1280x1280x24" "$GODOT" --path . --audio-driver Dummy --resolution 720x1280 res://scenes/world3d_lab.tscn -- --shot="/tmp/$N.png" --seconds=1 "$@" 2>&1 | grep -E "SHOT|ERROR" | head; ls -la "/tmp/$N.png";;
+  blender) exec "$BLENDER" -b --python "$@";;
+  godot) exec "$GODOT" --path . "$@";;
+  env) echo "export GODOT='$GODOT' BLENDER='$BLENDER' W3_SHARED=1 W3_BOARD='$W3_BOARD'";;
+  import) exec "$GODOT" --headless --path . --import;;
+  guide|set|push) exec python3 tools/world3d/cloud/helper.py "$C" "$@";;
+  ''|-h|--help) sed -n 2,14p "$0";;
+  *) exec python3 docs/plans/world_rebuild/board.py "$C" "$@";;
+esac

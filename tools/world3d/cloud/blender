@@ -1,0 +1,2 @@
+#!/bin/bash
+exec "${W3_TOOLS:-$HOME/w3cloud}/venv/bin/python" "$(dirname "$(readlink -f "$0")")/blender.py" "$@"

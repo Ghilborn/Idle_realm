@@ -41,7 +41,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 |---|---|---|---|---|---|---|
 | [x] | S2-24 | The newest main comes in | S | S1-18 | cloud-a | done, commit c39eafa: merge of main da298b7; stow and off hand in ActorRig; whole suite 382 of 383, plants rep |
 | [x] | S2-25 | The people's pictures take less memory | L | S2-24 | cloud-a | done, commit c39eafa: lab at Ultra 1,465 -> 240 MB of textures; files 233 -> 247 MB; six pairs blind (Opus): c |
-| [~] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | For others: window(), lantern(), wall_lamp() and hearth_fire() of the set kit now draw lit glass amber instead |
+| [~] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | Look ready, waits for the owner: lanterns or string lights. Then the final bake of both plans, checks, push. C |
 | [x] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | done, commit 3f40478: w3 test world3d,town,stream,interior,mines,waystation,nav with the building art fetched: |
 | [~] | S2-02 | The new view beside the game | L | S2-01 | helper-view | claimed by helper-view |
 | [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |

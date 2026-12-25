@@ -485,6 +485,10 @@
    [
     "2026-12-25 01:50",
     "For others: window(), lantern(), wall_lamp() and hearth_fire() of the set kit now draw lit glass amber instead of white (core.PANE); the bake gets the same light. light.json: day has more sky and less sun, so shadows are no longer black. A set's spills must stand in front of the wall (z = D + .45), from inside the wall stops them. setup.sh does not fetch /docs/.gdignore: a second --import then takes reference/iso3d.gd for the real one; run: git checkout or touch docs/.gdignore."
+   ],
+   [
+    "2026-12-25 02:01",
+    "Look ready, waits for the owner: lanterns or string lights. Then the final bake of both plans, checks, push. Corner booths: left as they are. Each covers the wall row and the wall column, so only one of its four bench cells is floor; no change to the set's json gives a second seat a person could sit on (shift is one value for the whole piece). It needs a rule in SetCatalogue: a booth bench in the wall row counts as reached from the cell beside the booth's table."
    ]
   ]
  }

@@ -376,6 +376,10 @@
    [
     "2026-12-25 01:34",
     "Setup trap: tools/world3d/models_light.blend makes 'godot --import' without Blender skip EVERY import (no error code, .godot/imported stays empty), so kinds code/map run without pictures. Until fixed: add [filesystem] import/blender/enabled=false to project.godot for the import only, then put project.godot back."
+   ],
+   [
+    "2026-12-25 01:40",
+    "Second setup trap: setup.sh leaves out docs/.gdignore, so a later import can take docs/plans/world_rebuild/reference/iso3d.gd for the class Iso3D ('Cannot find member DEEP'). Add /docs/.gdignore to the sparse patterns."
    ]
   ]
  },

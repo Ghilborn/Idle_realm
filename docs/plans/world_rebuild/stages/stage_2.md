@@ -4,9 +4,11 @@
 
 **What stays 2D in this stage:** speech, damage numbers, pop-ups, spell effects, the HUD. They are drawn over the 3D world and need no change.
 
-**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-36.
+**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-40.
 
 **In the cloud:** `HELPER.md` is all a helper reads besides the task. The line `fetch:` says what to give to `tools/world3d/cloud/setup.sh`.
+
+**The look outdoors (owner, 2026-12-25):** the previous building kit's (kit v3) and the existing game's paving, now in real 3D. One sample of each thing first; nothing spreads before the owner's yes to its sample (`GUIDE.md` 1 and 6.6). S2-37 gathers the samples in one corner.
 
 **First of all:** S2-24 and S2-25. The phone showed 1.6 GB of pictures against the 400 MB of `GUIDE.md` 8.4; that comes down before a street is built.
 
@@ -192,13 +194,13 @@ fetch: `map reference_art/world`
 ---
 
 ### S2-05 A street worth walking on
-needs: S2-04, S1-14
+needs: S2-04, S1-14, S2-37
 owns: `tools/world3d/pieces/street_edges.py`, `data/world3d/pieces/street_edges.json`, `assets/world3d/pieces/street_*`, `shaders/world3d/ground.gdshader`
 size: M
 gate: -
 fetch: `art reference_art/town_ground reference_art/roads`
 
-**Goal** Streets with a crown, gutters, wear and edges instead of a flat pattern.
+**Goal** (Waits for the owner's yes to the corner, S2-37.) Streets with a crown, gutters, wear and edges instead of a flat pattern.
 
 **Read first** `reference_art/town_ground/`, `reference_art/roads/`. `GUIDE.md` 6.5 (one paving pattern to every edge is what failed). The kinds in `SettlementLayout` that `is_street_kind` lists.
 
@@ -206,7 +208,7 @@ fetch: `art reference_art/town_ground reference_art/roads`
 1. In the ground shader: a slow worn path along the middle of streets (lighter, smoother stones, from the distance to the street's edge), dirt and leaves gathered at the edges, puddles in dips in wet weather.
 2. Pieces, each stone modelled (`GUIDE.md` 6.2): kerb stones (straight, corner, end; main streets only, owner's rule), gutter grating, doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
 3. `Pieces3D` places kerbs along the borders the layout gives (`kerb` items of the streamer) and scatters the rest by seed, never on a walked middle line.
-4. Mix of paving by district: market brick 27 with flagstone borders, main street flagstone, side streets cobble, yards dirt.
+4. One paving everywhere: the existing game's (S2-38). Districts differ by wear, dirt and what stands there, not by another stone. Yards dirt.
 
 **Checks**
 - Three street pictures by day, two by night: critic PASS, reviewer PASS.
@@ -474,12 +476,15 @@ fetch: `art reference_art/world reference_art/cities reference_art/swamp`
 
 **Read first** `w3 guide 6.1 6.2`; `w3 show S2-14` and this task's notes; `tools/world3d/pieces/trees_town.py`. The close pictures in the project folder under `world3d/review/trees_one_by_one` are what the owner found not good enough. The trees in `reference_art/cities/Garden District.png`, `Building Style B.png`, `reference_art/swamp/tree_sheet.jpg` are the bar.
 
+**Look at the first try (2026-12-25)** The oak of 03:22 passed a fresh reviewer and the owner said no: "So far the trees are very low quality, I want visible leaves."
+
 **Steps**
+0. Leaves one can see one by one at the game's normal zoom (0.7 and 1.0 on the phone's screen, not in a close picture): single leaves or small sprigs of three to five with their own light side, dark side and edge; at zoom 1.0 a leaf is at least 5 pixels long on 1080 x 2400, so it is drawn larger than life. No smear, no speckle, no lump. Try two or three ways on one branch first (modelled leaves, sprig cards with a clean cut-out, or both), look at them at phone size, and show the owner the best. Everything below holds as well.
 1. The oak first, alone, in two sizes. What is wrong today: the crown is one lump of large flat leaf cards, the trunk a short brown cone without roots, branches poke out in odd places, one green from top to foot. Wanted: a trunk with root flare and bark that has depth, limbs that carry clearly separate masses of leaves with sky and shade between them, small leaves that read as leaves, dark inside and light at the rim, a broken outline.
 2. The owner sees the oak beside the reference before the other kinds follow.
 3. Then birch, pine, willow, two sizes each; hedge (straight, corner, end); two bushes. Every kind is known by its outline alone. Linden, cypress and apple go from the files.
 4. What the first look found stays true: at night no jagged trunk tip in front of a crown, leaves keep their own green in lamplight, the moon gives an edge; the switch to the middle level does not show; blocky crowns are not fish scales; the hole over the hero is small and ragged and takes a trunk whole.
-5. More triangles are allowed: 6,000 near, 1,500 middle, card 8. Sixty trees still take at most 20 draw calls and 250,000 triangles together.
+5. Triangles: up to 12,000 near for the sample; the count that sixty trees can afford is settled with S2-40 after the yes.
 
 **Checks**
 - The owner's yes to the oak; a fresh reviewer who holds each kind against the references says PASS to "would this stand in a finished $100 game". `trees_look`: `SIXTY OK`.
@@ -506,29 +511,31 @@ fetch: `art`
 
 ---
 
-### S2-31 Walls laid from real stones
+### S2-31 The previous kit in real 3D: stairs, then one house
 needs: S2-09
-owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `tests/test_w3_houses.gd`
+owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `data/world3d/kit/*`, `tests/test_w3_houses.gd`
 size: L
 gate: owner
-fetch: `art docs/art reference_art/cities`
+fetch: `art docs/art assets/rendered`
 
-**Goal** Owner, 2026-12-25: "Buildings with bricks seem to have random lines for the brick outlines that don't look correct. I want actual 3d bricks that are combined into walls". No painted joint on any wall, footing, chimney or battlement.
+**Goal** The look the owner liked, no longer flat.
 
-**Read first** `w3 guide 5.2 6.2 6.3`. `stones()` and `stone_block()` in `tools/world3d/setkit/build.py`.
+**The owner's words** (2026-12-25): "I liked the paved ground tiles from the existing game. I don't want any other paving currently." "I would like to see each ground tile as they are created." "I want visible leaves. This needs to be a AAA game and so far the world outside of the tavern looks very amateur." "Also find the stairs from the previous building kit and recreate that look." "In general the previous kit had a good look to them, they just weren't 3d".
+And before that, on walls: "I want actual 3d bricks that are combined into walls".
+
+**Read first** `w3 guide 1 6.2 6.6`. `docs/art/building_kit_v3.md` sections 1, 3 and 8; `docs/art/style_v3_palette.json`. The kit's own source: `tools/blender/kit3_style.py` (`Vox`, `M`, `door`, `porch_steps`), `kit3_roofset.py`, `kit3_pieces.py`, `kit3_g8.py`. Its pictures in `assets/rendered/buildings3` and `kit4`.
 
 **Steps**
-1. The cause: library layers 2, 3, 4 and 7 are pictures of many stones with thick wavy joints. On a flat wall that is paint; on a modelled stone it draws a second set of joints across the first. From now on a modelled stone takes a layer without joints: until S2-32 brings them, a plain spot of the layer (UVs of the whole stone inside one painted stone), in the wall's tint.
-2. Each stone is a body: a front with bevelled edges, standing 2 to 5 cm out of a recessed mortar bed; courses level, joints staggered by at least a quarter stone, width and tint varied a little. Castle stone and sandstone about 0.55 x 0.30, fieldstone 0.40 x 0.26 with uneven heights, brick 0.25 x 0.09 in a proper bond.
-3. Stones meet correctly: courses run on from piece to piece and round the corner with long and short corner stones; a lintel or arch over each opening, a sill below; nothing cut to a sliver.
-4. Two houses first, castle stone and fieldstone, by day and night, near and at phone size. The owner sees them before the rest follow.
-5. Then every stone and brick piece of the kit: walls, gables, footings, chimneys, buttresses, battlements, yard walls. Only faces that the fixed camera can see get stones.
-6. A second level for the step Medium: the same stones as flat fronts, 2 triangles each.
+1. The stairs and steps: stone steps before a door, porch steps, wooden stairs inside. Shapes, proportions, stone and tread sizes and colours are read from the kit's scripts, not guessed from pictures, and laid again as modelled stones and boards with bevelled edges under our light. Same camera angle, old picture beside the new piece. Each piece goes to the owner alone.
+2. Then one whole house, `common` (timber over plaster, stone base, layered slate with a butt lip, recessed windows with mullions and sills, stone steps): walls, corner, window, door, roof, chimney. Old and new beside each other, day and night, smooth and one step blocky.
+3. The kit draws in blocks of 1/66 unit. Do not carry over its blocks as triangles: carry over the shapes it cuts out of them (stone by stone, slate by slate, beam by beam).
+4. Stones have no painted joints (library layers 2, 3, 4, 7, 24 and 42 are plain now) and the kit's joint width and colours.
+5. What the owner says goes into `w3 note`, and the piece is changed until the yes. Only then S2-39.
 
-**Budgets** (instead of those in 6.3 for stone houses) 10 triangles a stone; from outside at most 14,000 for a house, 22,000 for a keep; Medium a fifth of that. All kit pieces together at most 35 MB in the build.
+**Budgets** From outside at most 14,000 triangles for a house. A second level for the step Medium at a fifth.
 
 **Checks**
-- The owner's yes to the two houses. A fresh reviewer finds no line that is not the edge of a stone. The houses' tests pass; `ids.sh` IDS OK.
+- The owner's yes to the steps and to the house. A fresh reviewer, given old picture and new piece, says it is the same design with more depth. The houses' tests pass.
 
 ---
 
@@ -536,24 +543,25 @@ fetch: `art docs/art reference_art/cities`
 needs: S1-18
 owns: `tools/world3d/library.py`, `assets/world3d/library/library*`, `tools/world3d/setkit/*`, `assets/world3d/sets/tavern_hearth/*`
 size: L
-gate: -
-fetch: `art reference_art/cities reference_art/tavern`
+gate: owner
+fetch: `art docs/art reference_art/cities reference_art/tavern`
 
-**Goal** Materials that look like stuff and not like drawings of stuff. Everything in the world wears them, so this lifts every picture at once. No new bake: the stored light does not know the pictures.
+**Goal** Materials that look like stuff and not like drawings of stuff, in the previous kit's colours.
 
-**Read first** `w3 guide 5.2 6.2`. `library.py`; task S1-02 in `stages/stage_1.md`. A fresh reviewer's words on 2026-12-25: wood is orange with dark streaks "like plastic wood", floors compete with people and tables, paving is "a high-contrast net of black joints", thatch "cut cardboard", shingles have dark holes.
+**The owner's words** (2026-12-25): "I liked the paved ground tiles from the existing game. I don't want any other paving currently." "I would like to see each ground tile as they are created." "I want visible leaves. This needs to be a AAA game and so far the world outside of the tavern looks very amateur." "Also find the stairs from the previous building kit and recreate that look." "In general the previous kit had a good look to them, they just weren't 3d".
+
+**Read first** `w3 guide 5.2 6.2 6.6`. `docs/art/style_v3_palette.json` and `M` in `tools/blender/kit3_style.py`: how the previous kit colours stone, plaster, timber and slate, and how it varies them. `library.py`.
 
 **Steps**
-1. Without joints: 2 fieldstone, 3 castle stone, 4 sandstone, 7 brick, 24 rough stone, 42 crypt block become the face of a single stone or brick: fine grain, pits, soft worn patches, no line. `stones()` and `stone_block()` use them as they are. Tell S2-31 with a note when they are pushed: do this first.
-2. Wood 8 to 12: grain three times finer and half the contrast, brown instead of orange (about 40% less saturation), wear along edges; 10 and 11 without drawn board ends where boards are modelled.
-3. Roofs 14 to 17: even fine courses; thatch as many thin straws, shingles twice as many and half as wide, without holes; differences between slates by tint.
-4. Paving 20, 21, 27: stones of 0.3 to 0.4 units, joints brown-grey at half today's contrast, each stone domed in the normal picture. 18 flat roof and 21: slabs in rough rows, not crazy paving. Adobe: broad soft stains instead of drips.
-5. 28 to 30: turf and dirt without speckle, soft large tones.
-6. Same layer numbers, same spans, so nothing else has to change. Where a tint was chosen against the old colour, correct it: tavern both plans, kit tavern, one house of each style.
-7. Tavern: its footing, hearth, chimneys and kitchen walls are modelled stones already and lose the painted lines with step 1; look for flat stone faces left over and lay them. Do it with a build that keeps the stored light; if light places move, say so before you bake again.
+1. Done: 2, 3, 4, 7, 24 and 42 are the face of one stone, without joints.
+2. One material at a time, on a real piece and beside the previous kit's picture of it, shown alone to the owner: plaster, timber, slate, stone. Tone varies from stone to stone and beam to beam as in the kit; no smears, no streaks, no speckle.
+3. After the yes the rest in the same manner: wood 8 to 13, roofs 14 to 17.
+4. Paving: only what S2-38 makes. Layers 20 and 21 become the existing game's paving; 22 and 27 stay for floors inside until something needs their place, and are not laid outdoors.
+5. Same layer numbers and spans. Where a tint was chosen against the old colour, correct it. The approved tavern inside keeps its look: compare before and after, and say so if it moves.
+6. Tavern: its footing, hearth, chimneys and kitchen walls lose the painted lines with step 1; look for flat stone faces left over and lay them. Use a build that keeps the stored light.
 
 **Checks**
-- Sheet of all layers before and after; tavern inside and outside, day and night, six houses, doors: before and after. A fresh reviewer prefers the new one in every pair and names no drawn line on stone. Tavern gate PASS. Smooth and blocky.
+- The owner's yes to the first four. Before and after of the tavern, day and night. Tavern gate PASS.
 
 ---
 
@@ -581,13 +589,13 @@ fetch: `art reference_art/cities`
 ---
 
 ### S2-34 Houses with a shape
-needs: S2-31
+needs: S2-39
 owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `tests/test_w3_houses.gd`
 size: L
 gate: -
 fetch: `art docs/art reference_art/cities`
 
-**Goal** No plain box in any street.
+**Goal** No plain box in any street. Porches, bays, dormers and towers as the previous kit has them (`docs/art/building_kit_v3.md` 8.2 and 8.3), not new inventions.
 
 **Read first** The pictures `Building Style B` to `D` and `Castle Example` in `reference_art/cities/`. The pictures under `world3d/review/S2-10` in the project folder.
 
@@ -607,14 +615,18 @@ fetch: `art docs/art reference_art/cities`
 needs: S2-30
 owns: `tools/world3d/pieces/doors.py`, `tools/world3d/pieces/doors_look.gd`, `data/world3d/pieces/doors.json`, `assets/world3d/pieces/dr_*`, `tests/test_w3_doors.gd`
 size: S
-gate: -
+gate: owner
 fetch: `art reference_art/cities reference_art/tavern`
 
-**Goal** Doors with weight.
+**Goal** The previous kit's doors in real 3D.
 
-**Read first** `w3 show S2-30`. The pictures under `world3d/review/S2-30` in the project folder.
+**The owner's words** (2026-12-25): "I liked the paved ground tiles from the existing game. I don't want any other paving currently." "I would like to see each ground tile as they are created." "I want visible leaves. This needs to be a AAA game and so far the world outside of the tavern looks very amateur." "Also find the stairs from the previous building kit and recreate that look." "In general the previous kit had a good look to them, they just weren't 3d".
+
+
+**Read first** `w3 guide 6.6`; `door` in `tools/blender/kit3_style.py` and `docs/art/building_kit_v3.md` 8.2: shapes, sizes and colours come from there. `w3 show S2-30`. The pictures under `world3d/review/S2-30` in the project folder.
 
 **Steps**
+0. One door first, the timber door of a `common` house with its stone step, old picture beside it. The others only after the owner's yes.
 1. Leaf 0.08 thick with visible edge; boards modelled with real gaps, full height without drawn joints (the barn door has random black dashes); hinge straps 0.08 to 0.10 wide and raised, nail heads, a ring handle 0.15 across, a worn stone step.
 2. Stone frame: alternating long and short corner stones, an arch with a keystone, bedded into a plaster wall as well as a stone one.
 3. Curtain: deep folds, rod with rings. Bar door: a panelled half door that matches the counter, no yellow caps, no garden fence.
@@ -627,7 +639,7 @@ fetch: `art reference_art/cities reference_art/tavern`
 ---
 
 ### S2-36 Green at the foot of walls
-needs: S2-29
+needs: S2-29, S2-37
 owns: `tools/world3d/pieces/plants_town.py`, `data/world3d/pieces/plants_town.json`, `assets/world3d/pieces/pt_*`, `scripts/world3d/plants_3d.gd`, `tests/test_w3_plants.gd`
 size: M
 gate: -
@@ -644,6 +656,95 @@ fetch: `art reference_art/cities reference_art/world`
 
 **Checks**
 - Tavern and four houses with and without, day and night: a fresh reviewer prefers with, PASS against the references. A test: no plant on a street or door cell.
+
+---
+
+### S2-38 The ground tiles, one by one
+needs: S2-04
+owns: `tools/world3d/ground_tiles.py`, `scenes/ground_look.tscn`, `scripts/dev/ground_look.gd`, `scripts/world3d/ground_3d.gd`, `shaders/world3d/ground.gdshader`, `data/world3d/ground.json`
+size: L
+gate: owner
+fetch: `map art docs/art assets/rendered reference_art/town_ground`
+
+**Goal** The existing game's ground, with depth and light, one tile after another under the owner's eye.
+
+**The owner's words** (2026-12-25): "I liked the paved ground tiles from the existing game. I don't want any other paving currently." "I would like to see each ground tile as they are created." "I want visible leaves. This needs to be a AAA game and so far the world outside of the tavern looks very amateur." "Also find the stairs from the previous building kit and recreate that look." "In general the previous kit had a good look to them, they just weren't 3d".
+
+**Read first** `w3 guide 1 6.6`. Where the old tiles come from: `tools/blender/ground_town.py` and the `ground_v*.py` scripts; `COBBLE`, `MARKET_COBBLE`, `ROUGH_COBBLE`, `TRADE_COBBLE` in `scripts/world/terrain_art.gd`; `PAVED` in `scripts/world/ground_blend.gd`.
+
+**Steps**
+1. The town paving first: same stones, sizes, joints and colours as the tile in today's game, with real height in the shader or as geometry, whichever looks right at phone size. Old beside new, same place, day and night.
+2. The owner sees each tile alone as it is made: paving, grass, dirt, road, then shore, sand, meadow and the rest of `ground.json`. The next one may be started while one waits, but none goes into the world without its yes.
+3. No other paving: brick, flagstone, setts and gravel streets go from `ground.json`; every street kind points to the one paving.
+4. Edges between two kinds as soft and wandering as the old game's; no torn-paper patches, no speckled carpet, no black rim of the world at far zoom.
+
+**Checks**
+- The owner's yes per tile, written down with `w3 note`. `repeat` at most 0.20. The ground's tests pass.
+
+---
+
+### S2-37 One corner of the world
+needs: S2-29, S2-31, S2-33, S2-35, S2-38
+owns: `scenes/corner_look.tscn`, `scripts/dev/corner_look.gd`
+size: S
+gate: owner
+fetch: `art`
+
+**Goal** Paving, grass, one house of the previous kit with its steps and door, one oak, a lamp, the hero: one small place that looks like a finished $100 game, before anything is made in number.
+
+**Read first** `w3 guide 6.6`. The notes with the owner's words on each sample.
+
+**Steps**
+1. The scene from the approved samples, with the lab's camera and clock.
+2. Hold it beside the tavern (which the owner calls good) and `reference_art/cities/Garden District.png`. What falls behind goes back to its task.
+3. Six pictures: 8, 12, 18.5 and 22 h, near and at phone size, smooth and one step blocky; and the phone app with this corner.
+
+**Checks**
+- The owner's yes. Then S2-05, S2-34, S2-36 and S2-39 may start.
+
+---
+
+### S2-39 The other styles, once the first is approved
+needs: S2-31, S2-37
+owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `data/world3d/kit/*`, `tests/test_w3_houses.gd`
+size: XL
+gate: -
+fetch: `art docs/art assets/rendered`
+
+**Goal** Every style and piece of the kit in the approved look.
+
+**Read first** S2-31 as built, with the owner's words. `docs/art/building_kit_v3.md` 8.2 and 9.1 (the sets common, wealthy, slum, civic, castle, farm).
+
+**Steps**
+1. One house per set, shown before its other pieces follow.
+2. All ids: walls, gables, footings, chimneys, buttresses, battlements, roofs, porches. Only faces the camera can see get stones.
+3. The second level for Medium. All kit pieces together at most 35 MB in the build.
+
+**Checks**
+- `ids.sh` IDS OK; the houses' tests; `kit_numbers.gd` run again. A fresh reviewer holds each set against the kit's old picture.
+
+---
+
+### S2-40 Room for a street on the phone
+needs: S2-25
+owns: `scripts/world3d/quality_3d.gd`, `data/world3d/quality.json`, `scripts/world3d/perf_probe.gd`, `scripts/world3d/lab.gd`, `docs/plans/world_rebuild/measurements.md`
+size: L
+gate: -
+fetch: `game`
+
+**Goal** 60 steady on the owner's Pixel 8 with room left. Targets there, for the tavern: graphics at most 9 ms on High and 11 on Ultra, at most 2% late frames, 95% of the frames under 18 ms.
+
+**Read first** `measurements.md`, above all the run of 2026-12-25 (second table). `w3 guide 8.4 8.5`.
+
+**Steps**
+1. Find the cause before curing. The figures say: script and graphics add up to 12 to 16 ms, yet 10 to 32% of the frames are late; a step held at 30 shows more graphics time than one at 60, so the phone changes its clocks and a time in ms means little without them. Suspects, in this order: frame pacing (Godot's Android setting for it, off or on, and which way), clocks and heat, graphics time that peaks in single frames.
+2. The lab gets a test that runs one step for three minutes and prints each 20 seconds on its own (heat shows as a slope), and one that switches frame pacing. Late frames are printed with what happened in them.
+3. What a pass costs: depth before colour, shadow map, transparent things, glow, the light grid. Turn each off once; the button "What costs" is there.
+4. Then win room: shadows only from what throws a visible one and not every frame for things that stand still; second level of models by size on the screen; people beyond ten units lighter; things hidden by the roof not drawn; one material pass fewer where two do the same.
+5. One run by the owner proves it: a single button, under four minutes. Ask through the coordinator.
+
+**Checks**
+- The targets on the owner's phone. A fresh reviewer sees no difference in four pictures, before and after. Notes in `measurements.md` say what each cure gained.
 
 ---
 
@@ -680,6 +781,8 @@ fetch: `map`
 **Goal** Sets appear, open, close and hide others without a hitch.
 
 **Read first** `Building.note_hero_cell`, `Building.hidden_indoors`. `SettlementStreamer.step` (budget). `GUIDE.md` 3.5.
+
+**Heights** Finished buildings and the people in them stand 0.1 above the ground, houses from the kit at 0 (S2-04).
 
 **Steps**
 1. `SetLayer` makes a `SetNode` for each building item of S2-01 whose dictionary has `set`, and a `KitHouse` (S2-27) for every other; both have the same functions, so all below holds for both: request when its chunk loads, add one part a frame once ready, then its props, lamps and effects. Free it 8 cells after its chunk unloads.
@@ -719,7 +822,7 @@ fetch: `game`
 ---
 
 ### S2-17 Doors
-needs: S2-15, S2-30, S2-35
+needs: S2-15, S2-35
 owns: `scripts/world/settlement/door_node.gd`, `scripts/world3d/door_3d.gd`
 size: M
 gate: -
@@ -740,7 +843,7 @@ fetch: `art`
 ---
 
 ### S2-18 The test street
-needs: S1-18, S2-07, S2-08, S2-09, S2-25, S2-27, S2-31, S2-32, S2-33, S2-34
+needs: S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40
 owns: `scripts/dev/street_3d.gd`, `scripts/main.gd`
 size: M
 gate: -

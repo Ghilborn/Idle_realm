@@ -237,7 +237,7 @@ gate: owner
 **Read first** `index.html`, section on the square. `reference_art/cities/`, `reference_art/town_ground/`. `SettlementLayout._plant_plaza_islands`, `_plant_market_islands`, `_arc_island`.
 
 **Steps**
-1. The paving is a design, not a pattern: rings of setts round the fountain, flagstone cross towards the streets, worn paths, gutters. Drawn in the ground shader from the plaza's middle and radius.
+1. The paving is a design, not a pattern: the one paving of the game (S2-38) laid in rings round the fountain, worn paths, gutters; no other stone (owner, 2026-12-25). Drawn in the ground shader from the plaza's middle and radius.
 2. Fountain: three tiers, moving water (scrolling bump and sparkle), lamps under the rim, coins. Rank 1 light with four lamp posts.
 3. Market corner: 6 or 7 stalls from the owner's `stall_*` models in a loose bow, not a row; cloth in three tints; goods by the trade. Shoppers in front, sellers behind.
 4. `message_board`, benches, two big trees with lanterns, pigeons, a musician's spot, the gallows at the edge towards the castle, planted islands with kerbs.

@@ -25,7 +25,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-23 | A voxel look should be possible if it can be done; it is not a hard rule. It is a switch in the shader (section 5.2) |
 | 2026-12-23 | Aim at the latest flagship phones and show cutting-edge graphics. Scale down for older phones where possible |
 | 2026-12-23 | Building lots may change size. Today's are probably too small |
-| 2026-12-23 | **The old building kit is abandoned.** New models throughout. Nothing in the existing system or art may limit how good a building looks |
+| 2026-12-23 | **The old building kit is abandoned** (changed on 2026-12-25: its look is the model again, see below). New models throughout. Nothing in the existing system or art may limit how good a building looks |
 | 2026-12-23 | **The owner's TRELLIS models (furniture, stations, market, farm, graveyard, mine, desert and more) are used wherever possible** (`MODELS.md`) |
 | 2026-12-23 | **Dropped buildings:** smelter, armoury, mason, cooper, miners' lodgings, baker, butcher, smokehouse, weaver, dyer, tanner, boat shed (`SETS.md` 3). Every smithy has its own smelter. Food and drink come from the provisioner and the taverns |
 | 2026-12-23 | Open shop fronts, vines and flower boxes are allowed. This replaces the older rules against them in `CLAUDE.md` |
@@ -41,10 +41,15 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-25 | **S1-18: a mix.** Owner: "A mix", to the choice as it was put to them: "taverns, inns, guilds, temple, castle and villa are finished ones, and homes and shops come from the kit. About 900 to 1,050 MB". The plan was changed for it the same day (section 12) |
 | 2026-12-25 | **Smooth to blocky is a slider in the settings.** Owner: first "3" (players choose in the settings, and every new building is checked in both styles), then "Make it a slider": the block size, far left smooth, further right blockier. It is apart from the character quality slider (S2-21). That it starts on smooth is our suggestion, told to the owner. People, animals and enemies stay smooth |
 | 2026-12-25 | **The trees of the towns:** oak, birch, pine, willow, hedge and bush. Owner: "Keep only oak, birch, hedge and bush. Add pine instead of cyprus, and willow instead of linden. All trees need much more work". The oak is made first and shown (S2-29) |
-| 2026-12-25 | **Walls are laid from real stones and bricks.** Owner: "Buildings with bricks seem to have random lines for the brick outlines that don't look correct. I want actual 3d bricks that are combined into walls". Holds for kit and finished buildings alike (section 6.2; S2-31, S2-32) |
+| 2026-12-25 | **Walls are laid from real stones and bricks.** Owner: "Buildings with bricks seem to have random lines for the brick outlines that don't look correct. I want actual 3d bricks that are combined into walls". Holds for kit and finished buildings alike (section 6.2; S2-31, S2-39) |
+| 2026-12-25 | **Outdoors looks like the previous building kit (kit v3), in real 3D.** Owner: "In general the previous kit had a good look to them, they just weren't 3d". "Also find the stairs from the previous building kit and recreate that look." This takes the place of the row of 2026-12-23 that gave the old kit up: its design, sizes and colours are the model now; its flat pictures are still not used |
+| 2026-12-25 | **One paving: the existing game's.** Owner: "I liked the paved ground tiles from the existing game. I don't want any other paving currently." |
+| 2026-12-25 | **Samples first.** Owner: "I would like to see each ground tile as they are created." The same goes for each kind of house piece, door and tree: one is made, the owner sees it, and nothing spreads before the yes (section 6.6) |
+| 2026-12-25 | **Leaves can be seen one by one** at the game's normal zoom. Owner: "So far the trees are very low quality, I want visible leaves. This needs to be a AAA game and so far the world outside of the tavern looks very amateur." |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.
+- **The source of kit v3 is the model for everything built outdoors** (owner, 2026-12-25): `tools/blender/kit3_*.py`, `docs/art/building_kit_v3.md`, `docs/art/style_v3_palette.json`. Take shapes, proportions, stone and slate sizes and colours from there and build them as real geometry. Its rendered pictures are for comparing, not for use. No new style beside it.
 - One exception, for the buildings that come from the kit: `BuildingKit.assemble` may be used for its **list of pieces** (which piece stands where). The pictures may not; every piece is modelled new.
 - A set may have any outline (L, round tower, courtyard, overhanging floors), any height, any roof. Its cells are a mask, not a rectangle (section 5.1).
 - If a rule in the old code stops a better building, change the code behind layout version 9 and say so in your report. Two things do stay fixed: the camera angle (2D overlays and taps depend on it) and the cell grid people walk on.
@@ -384,7 +389,7 @@ Key moments through the day (dawn 5:30, morning 8:00, noon 12:00, afternoon 16:0
 - One material keeps one hue. Light and dark vary, the hue does not. No moss or green patches on roofs.
 - Grain and joints look like the real thing: planks run along the beam, slates overlap downhill, stones sit in courses.
 - No visible tiling and no pattern the eye can pick out.
-- **No painted joints on anything built** (owner, 2026-12-25). Walls, footings, chimneys, hearths, arches, battlements, kerbs and steps are laid from modelled stones or bricks (`stones()` in the set kit): bevelled, staggered, in level courses, running on round corners, in a layer without lines. Streets and floors of many small stones stay one surface with depth in the shader: modelling every cobble costs more triangles than the phone has.
+- **No painted joints on anything built** (owner, 2026-12-25). Walls, footings, chimneys, hearths, arches, battlements, kerbs and steps are laid from modelled stones or bricks (`stones()` in the set kit): bevelled, staggered, in level courses, running on round corners, in a layer without lines. The street's paving is the existing game's and the only one (S2-38).
 - The bar for every review: "would this stand, as it is, in a finished game of $100, beside our references?" A list of faults that is empty is not enough (the owner rejected trees and walls that had passed one).
 
 ### 6.3 Budgets for one set
@@ -417,6 +422,14 @@ Buildings of stone or brick may show more from outside, for their modelled stone
 Even daylight on everything; rooms filled by placement rules; voxel ground under smooth people under drawn roofs; one paving pattern to every edge of the screen; bare walls; square empty rooms.
 
 ---
+
+### 6.6 Samples: how anything new gets into the world (owner, 2026-12-25)
+
+1. One thing is made: one tile, one flight of steps, one door, one house, one tree. Beside it stands the old game's picture of the same thing, from the same angle, when there is one.
+2. You look at it yourself at phone size (720 x 1280, zoom 0.7 and 1.0), by day and by night, beside the tavern. It must not look poorer than the tavern.
+3. A fresh reviewer holds it against that and against `reference_art`. The reviewer's PASS is not the yes: two things that passed were turned down by the owner on 2026-12-25.
+4. The owner sees it alone. Their words go into `w3 note`, as they were written.
+5. Only after the yes: its variants, other styles, and use in the world.
 
 ## 7. The set recipe
 

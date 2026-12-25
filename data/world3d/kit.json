@@ -1,6 +1,6 @@
 {
 "about": "Made by tools/world3d/kit/houses.py, except the ids without a sheet (the tavern of stage 1) and \"furniture\". \"<sheet>/<id>\" of a piece of BuildingKit.assemble (sheet without \"kit4/\") -> mesh (a list: one of them by the dice of its place; \"\": nothing to put), part (GUIDE.md 3.5), turn (\"wall\" = by its direction, or degrees), up (units above the piece's z), once (the 2D kit draws it twice, the first counts), along (cells further along the wall). run: layer -> pictures added to u for each cell along the piece. shift = pictures added to u for each cell along x, and taken from v along z. How they are put together, the roof that sags and the tints: tools/world3d/kit/stand.gd.",
-"run": {"0": 0.3333, "1": 0.3333, "2": 0.5, "3": 0.5, "4": 0.5, "5": 0.3333, "6": 0.625, "13": 0.6667, "14": 0.75, "15": 0.5714, "16": 0.75, "24": 0.5},
+"run": {"26": 0.5, "27": 0.3333, "28": 0.625, "0": 0.3333, "1": 0.3333, "2": 0.5, "3": 0.5, "4": 0.5, "5": 0.3333, "6": 0.625, "13": 0.6667, "14": 0.75, "15": 0.5714, "16": 0.75, "24": 0.5},
 "floors": {
 	"planks": {"mesh": ["floor_boards"], "span": 3.0, "shift": 0.3333},
 	"flagstone": {"mesh": ["floor_flags"], "span": 3.0, "shift": 0.3333},
@@ -1543,9 +1543,9 @@
 	"walls4_timber/plinth_L": {"mesh": ["timber_plinth_a", "timber_plinth_b"], "part": "base", "turn": "wall"},
 	"walls4_timber/plinth_R": {"mesh": ["timber_plinth_a", "timber_plinth_b"], "part": "base", "turn": "wall"},
 	"walls4_timber/plinth_corner": {"mesh": "timber_plinth_corner", "part": "base", "turn": 0},
-	"walls4_timber/plinth_corner_inner": {"mesh": "timber_plinth_corner_in", "part": "base", "turn": 0},
-	"walls4_timber/post_inner": {"mesh": "timber_corner_in", "part": "front_wall", "turn": 0},
-	"walls4_timber/post_inner_upper": {"mesh": "timber_corner_in_up", "part": "up_front", "turn": 0},
+	"walls4_timber/plinth_corner_inner": {"mesh": "", "part": "base", "turn": 0},
+	"walls4_timber/post_inner": {"mesh": "", "part": "front_wall", "turn": 0},
+	"walls4_timber/post_inner_upper": {"mesh": "", "part": "up_front", "turn": 0},
 	"walls4_timber/post_outer": {"mesh": "timber_corner", "part": "front_wall", "turn": 0},
 	"walls4_timber/post_outer_upper": {"mesh": "timber_corner_up", "part": "up_front", "turn": 0},
 	"walls4_timber/shop_bay_L": {"mesh": "timber_shop", "part": "front_wall", "turn": "wall"},

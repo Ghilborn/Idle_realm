@@ -79,7 +79,7 @@ for c in cols:
     ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
     me.color_attributes.active_color = ca
     S.render.bake.target = 'VERTEX_COLORS'
-    if 'inset' in OPT:
+    if 'inset' in OPT or c.get('inset'):
         bake_inset(ob, me, ca)
     else:
         bpy.ops.object.bake(type='AO')

@@ -17,22 +17,19 @@ The colours are the old ones, corrected (LIGHT, CURVE) so that they look the sam
 import copy, math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'blender'))
-import kit4_solid, wall3d
+import kit4_mat, kit4_solid, wall3d
 from kit4_mat import K_STONE, K_WOOD
 from setkit.core import LAYERS, add, material
 
 LIGHT, CURVE = .57, .64  # old colour c -> LIGHT * c ^ CURVE: the film of the 3D world is darker in the dark colours than the old pictures were
-CALM = ('plaster', .172, .953, (.558, .420, .244))  # a spot of the library without grain (layer, u, v from below, its linear colour): the pieces of this kit carry
-# their colour alone, one shade for each stone and board, as the owner liked them; bevels and light do the rest
-
-
-MATTE = ('flat_roof', .957, .426, (.386, .283, .184))  # another without grain that shines half as much: roofs, which look straight into the sun
+CALM = MATTE = ('flat_roof', .957, .426, (.386, .283, .184))  # a spot of the library without grain (layer, u, v from below, its linear colour), from a layer
+# that does not run on along a wall: the pieces of this kit carry their colour alone, one shade for each stone and board; bevels and light do the rest
 TONE = [None, CALM]  # what the next surfaces are multiplied with (a number, three, or a function of the colour), and their spot
 
 
 FACES = {  # layer and its mean linear colour: tools/world3d/library_faces.py, sculpted stone, plaster and timber for SCULPTED
     K_STONE: ('face_stone', (.496, .501, .519)), 3: ('face_plaster', (.725, .661, .561)), K_WOOD: ('face_timber', (.287, .189, .116))}
-SCULPTED = [False]
+SCULPTED = [True]  # (the owner chose the fine relief; [False]: one plain colour for all)
 
 
 def surface(rgb, kind=0):
@@ -129,10 +126,11 @@ def rect(own):
     return [(1, 0, 0, -own[0]), (-1, 0, 0, own[1]), (0, 1, 0, -own[2]), (0, -1, 0, own[3])]
 
 
-def solids(items, own=None, at=(0, 0), near=.024, bevel=.010, under=False, up=0.0, seen=None, below=(), mat=None, coats=(), above=()):
+def solids(items, own=None, at=(0, 0), near=.024, bevel=.010, under=False, up=0.0, seen=None, below=(), mat=None, coats=(), above=(), want=None):
     """The slabs of an old piece. near: a face with another slab this close before it is left out. bevel: slabs whose own bevel is at least
     this wide get a worn edge round the faces of their two flat sides. seen(normal) -> False leaves a face out, normal in the game's axes.
-    below: planes (a, b, c) of a roof, what is above z = a x + b y + c goes; above: what is under it goes. coats: sheets of plaster, the faces right under them go."""
+    below: planes (a, b, c) of a roof, what is above z = a x + b y + c goes; above: what is under it goes. coats: sheets of plaster, the faces right under them go.
+    want(solid, normal in the old axes) -> False leaves a face out."""
     coats = [(np.nanmin(c.pts, (0, 1)), np.nanmax(c.pts, (0, 1)), np.cross(c.u, c.v)) for c in coats]
     slabs = [_Slab(s) for s in items if not getattr(s, 'hold', False) and len(s.poly) > 2]
     if not slabs:
@@ -170,7 +168,7 @@ def solids(items, own=None, at=(0, 0), near=.024, bevel=.010, under=False, up=0.
         vs, fs, uvs = [], [], []
         for pts, nor in faces:
             game = (nor[0], nor[2], -nor[1])
-            if (not under and nor[2] < -.5) or (seen and not seen(game)):
+            if (not under and nor[2] < -.5) or (seen and not seen(game)) or (want and not want(s, nor)):
                 continue
             c = sum(pts) / len(pts)
             if any(abs(nor @ n_) > .99 and abs((c - lo_) @ n_) < .01 and np.all(c > lo_ - .01) and np.all(c < hi_ + .01) for lo_, hi_, n_ in coats):
@@ -212,6 +210,21 @@ def turned(p, deg):
         t.pts, t.u, t.v = t.pts @ Z, np.asarray(t.u, float) @ Z, np.asarray(t.v, float) @ Z
         q.sheets.append(t)
     return q
+
+
+def flat(pts, at, up, m):
+    """One flat face, its corners in the old axes."""
+    add([(p[0] - at[0], p[2] + up, -(p[1] - at[1])) for p in pts], [list(range(len(pts)))], [_spot(p) for p in pts], m, False)
+
+
+def face(p, own, at, up, above=()):
+    """The upper side of a slab alone."""
+    pts = [p.o + a * p.R[0] + b * p.R[1] + p.ht * p.R[2] for a, b in _ccw(list(p.poly))]
+    if np.linalg.det(p.R) < 0:
+        pts = pts[::-1]
+    pts = _clip(pts, rect(own) + [(-a, -b, 1, -d) for a, b, d in above])
+    if pts:
+        flat(pts, at, up, surface(p.rgb))
 
 
 def _stucco(wf, box_, t, rgb, holes, seed, amp=.006, res=.25, kind=3, **_):

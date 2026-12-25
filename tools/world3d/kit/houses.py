@@ -27,7 +27,7 @@ OPT = dict((a[2:].split('=', 1) + ['1'])[:2] for a in ARGS)
 G, UP, FOOT, RAIL = 2.40, 2.14, .50, 1.42  # heights: ground storey, upper storey, plinth, the rail of a timber wall
 EAVE, VERGE = .42, .24  # how far a roof hangs over the wall, and over the gable
 PITCH = {'steep': 1.0, 'shallow': .92}
-RUN = {0: 1 / 3, 1: 1 / 3, 2: .5, 3: .5, 4: .5, 5: 1 / 3, 6: .625, 13: 1 / 1.5, 14: .75, 15: 4 / 7, 16: .75, 24: .5}
+RUN = {26: .5, 27: 1 / 3, 28: .625, 0: 1 / 3, 1: 1 / 3, 2: .5, 3: .5, 4: .5, 5: 1 / 3, 6: .625, 13: 1 / 1.5, 14: .75, 15: 4 / 7, 16: .75, 24: .5}
 # (layer -> pictures per cell along the piece: plaster, ochre, fieldstone, castle, sandstone, adobe, logs, bark, slate, clay tile, thatch, rubble)
 WOOD = M.beam
 OAK = M.oak.tinted(.58, .55, .49)
@@ -1845,6 +1845,9 @@ def main():
     for cv, st in (('slate', 'timber'), ('thatch', 'fieldstone'), ('clay', 'adobe'), ('log', 'log')):
         roofs(COVERS[cv], STYLES[st])  # (the style lends its walls to the dormers)
     shared()
+    import old_pieces
+    global OLD
+    OLD = old_pieces.dress(PIECES, HIGH, KIT)
     write_kit()
     only = OPT.get('only', '').split(',') if OPT.get('only') else []
     folder = os.path.join(BUILD, 'kit')
@@ -1868,7 +1871,7 @@ def main():
         if twin:
             raise ValueError('%s uses a model of the owner: give it a piece of its own' % i)
         count[i] = sum(len(q) - 2 for q in own.f)
-        mark = hashlib.md5(pickle.dumps(([v.round(5).tobytes() for v in own.v], own.f, [tuple(np.round(q, 5)) for q in own.uv], [(m['layer'], tuple(m['tint'])) for m in own.m], own.s, i in HIGH))).hexdigest()
+        mark = hashlib.md5(pickle.dumps(([v.round(5).tobytes() for v in own.v], own.f, [tuple(np.round(q, 5)) for q in own.uv], [(m['layer'], tuple(m['tint'])) for m in own.m], own.s, i in HIGH, i in OLD))).hexdigest()
         if baked.get(i) != mark or not os.path.isfile(os.path.join(REPO, 'assets', 'world3d', 'kit', i + '.glb')):
             todo.append((i, mark))
         else:
@@ -1884,6 +1887,7 @@ def main():
         o = build(PARTS['in_' + i])
         o.users_collection[0].name = 'piece_' + i
         o.users_collection[0]['high'] = 1 if i in HIGH else 0
+        o.users_collection[0]['inset'] = 1 if i in OLD else 0
         objs[i] = o.users_collection[0]
     for n in range(jobs):
         mine = sorted(todo, key=lambda q: -count[q[0]])[n::jobs]

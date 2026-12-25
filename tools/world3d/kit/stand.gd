@@ -204,6 +204,7 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 	var balconies: Array = []
 	var stacks: Array = []
 	var slopes := {}  # way it falls and cell -> how high its slope starts
+	var verges := {}  # the peaks of gables that show their verge
 	var hung: Array = []  # what hangs on the walls or stands at them: [place, how many cells of the wall it takes]
 	for p: Dictionary in view:
 		var id := String(p.id)
@@ -215,6 +216,8 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 			balconies.append(p)
 		elif p.role == "chimney":
 			stacks.append(_place(p))
+		if id.contains("_pk") and id.ends_with("_rim"):
+			verges[_place(p) - (Vector2(0.5, 0.0) if id.begins_with("gx") else Vector2(0.0, 0.5))] = true
 		if p.role == "roof" and id.begins_with("r") and not id.contains("cap"):
 			slopes["%s %s" % [id.left(2), _place(p)]] = p.z
 		if p.role in ["door", "sign", "dressing"] or (p.role == "addon" and p.z < 1.0):
@@ -234,6 +237,9 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 			continue
 		if id.contains("_pk") and slopes.get("%s %s" % (["ry", _place(p) - Vector2(0.5, 0.0)] if id.begins_with("gx") else ["rx", _place(p) - Vector2(0.0, 0.5)]), -INF) > p.z - 1.0:
 			continue  # (a gable inside a slope that goes on: its verge would stick out of the slates)
+		if id.ends_with("_peak") and verges.has(_place(p) - (Vector2(0.0, 0.25) if id.begins_with("rx") else Vector2(0.25, 0.0))):
+			p = p.duplicate()
+			p.id += "_end"  # (the plan leaves the end out where another roof starts lower down)
 		if not stall.is_empty() and is_same(p, stall):
 			var q := p.duplicate()
 			q.id = ("shop_closed_" if shut else "shop_open_") + f

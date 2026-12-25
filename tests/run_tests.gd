@@ -426,6 +426,7 @@ func _run_w3_cases() -> void:
 		if script.get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "cases"):
 			var tests: Object = script.new(self)
 			for row: Array in tests.call("cases"):
+				BuildingKit.reset()  # (an older test may have left the house settings it made up)
 				_run(String(row[0]), row[1])
 
 

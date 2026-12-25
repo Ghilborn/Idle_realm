@@ -1029,6 +1029,17 @@
    ]
   ]
  },
+ "S2-37": {
+  "state": "claimed",
+  "by": "helper-light",
+  "since": "2026-12-25 05:23",
+  "log": [
+   [
+    "2026-12-25 05:23",
+    "claimed by helper-light"
+   ]
+  ]
+ },
  "S2-38": {
   "state": "claimed",
   "by": "helper-ground",

@@ -502,13 +502,17 @@
   ]
  },
  "S2-08": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-tavern",
   "since": "2026-12-25 04:25",
   "log": [
    [
     "2026-12-25 04:25",
     "claimed by helper-tavern"
+   ],
+   [
+    "2026-12-25 05:06",
+    "done, commit 7d03ed9: 7d03ed9. w3 test world3d 47 passed, 2 failed, the two that also fail without it (walker bodies: pictures not in this copy; no 2D drawing). All pieces under their limits (900, shelves 1,300 of 1,500), a store opened 39 thousand of 40. Contact sheet day and night, smooth and blocky; a fresh reviewer said FAIL four times (tongs, anvil, trough, lamp, smelter's light), PASS after the last correction. Touched beyond its files: kit_house.gd (rows can hold several models, one for a type of house or room, and what hangs on walls), kit_light.gd (a second fire glows), kit.json, house_furniture.py (stand-ins gone). For S3-37: sn_bellows, sn_quench, sn_coal, sn_blades, sn_horseshoes, sn_ladder and sn_ladder_rail are ready and need a place from the generator."
    ]
   ]
  },

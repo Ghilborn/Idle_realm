@@ -216,6 +216,26 @@ def stones(seed, base, rows, per, joint, edge, bend, tone=.5, bumpy=.25, mean=.4
     return finish(h, c, rough, deep, mean)
 
 
+def stoneface(seed, base, mean, pits=.5, bed=.0, chisel=.0, stain=.25, spread=.24, rough=.88, deep=4.5):
+    """The face of one single stone or brick, without any joint: the stones are modelled. Grain, pits, soft worn patches.
+    bed: level layers as in sandstone; chisel: short strokes of the tool; stain: broad darker clouds."""
+    big, mid, fine = noise(seed, 3, 2.4), noise(seed + 1, 9, 1.5), noise(seed + 2, 60, .5)
+    f1, _, who = spots(seed + 3, 34, 1.0)
+    pit = smooth(.40, .10, f1 / (.25 + 1.3 * each(seed + 4, who) ** 3)) * (each(seed + 5, who) > 1 - pits) * smooth(.30, .62, noise(seed + 6, 5, 1.6))
+    worn = smooth(.50, .80, noise(seed + 7, 4, 2.0))  # where hands and weather have rubbed it smooth and pale
+    h = .5 + .16 * (big - .5) + .20 * (mid - .5) + .10 * (fine - .5) * (1 - .6 * worn) - .16 * pit
+    x = .5 + .40 * (big - .5) + .42 * (mid - .5) + .22 * (fine - .5) + .16 * (worn - .4)
+    if bed:
+        layer = noise(seed + 8, 7, 1.5, 7, 1)
+        h, x = h + bed * .14 * (layer - .5), x * (1 - bed * .5) + bed * .5 * layer
+    if chisel:
+        _, tone, along = strokes(seed + 9, 1500, .055, .007, .9, .28)
+        cut = blur(np.where(tone < 0, .5, along), 1.2)
+        h, x = h + chisel * .16 * (cut - .5), x + chisel * .10 * (cut - .5)
+    c = np.array(base)[None, None, :] * (1 + spread * 2 * (x - .5))[:, :, None] * (1 - stain * smooth(.75, .0, noise(seed + 10, 3, 2.0)) - .11 * pit)[:, :, None]
+    return finish(h, c, rough - .10 * worn, deep, mean, .35, .10)
+
+
 def boards(seed, base, rows, per, joint=.004, sag=.0, mean=.45, worn=.3, nails=True, gap=.62, rough=.6, spread=.34):
     num, ds, dt, s, t, row = courses(seed, rows, per, .12, .25, *(warped(seed, .008, 4) if sag else (U, V)))
     g, fibre = grain(seed + 1, 6 * rows, 0)
@@ -519,12 +539,12 @@ P = np.pi
 LAYERS = [
     ('plaster', 3.0, lambda: plaster(100, (.90, .77, .56), mean=.59)),
     ('plaster_ochre', 3.0, lambda: plaster(110, (.82, .62, .36), mean=.50)),
-    ('fieldstone', 2.0, lambda: stones(120, (.60, .56, .50), 7, 5, .006, .022, .045, .55, .30, .43, .30, .45, 7)),
-    ('castle', 2.0, lambda: stones(130, (.56, .56, .57), 5, 3, .004, .012, .010, .5, .22, .45, .10, .22, 7)),
-    ('sandstone', 2.0, lambda: stones(140, (.80, .64, .43), 5, 3, .003, .010, .008, .45, .20, .54, .08, .25, 6)),
+    ('fieldstone', 2.0, lambda: stoneface(120, (.60, .56, .50), .43, .6, chisel=.0, stain=.20)),
+    ('castle', 2.0, lambda: stoneface(130, (.56, .56, .57), .45, .45, chisel=.7, stain=.16, spread=.20)),
+    ('sandstone', 2.0, lambda: stoneface(140, (.80, .64, .43), .54, .30, bed=.7, stain=.12, spread=.20)),
     ('adobe', 3.0, lambda: plaster(150, (.74, .52, .36), True, .48)),
     ('logs', 1.6, lambda: logs(160, (.54, .40, .28), 4)),
-    ('brick', 1.4, lambda: stones(170, (.66, .36, .27), 12, 4, .004, .007, .006, .65, .16, .42, .03, .05, 6, True, .75)),
+    ('brick', 1.4, lambda: stoneface(170, (.66, .36, .27), .42, .55, stain=.24, spread=.26, rough=.8)),
     ('beam', 1.6, lambda: timber(180, (.46, .33, .23), 12, 2, .36, .75, .35, .25, 6)),
     ('oak', 1.6, lambda: timber(190, (.66, .44, .25), 12, 2, .44, .62, .15)),
     ('planks', 2.0, lambda: boards(200, (.60, .41, .25), 8, 2, .004, 1, .42)),
@@ -541,7 +561,7 @@ LAYERS = [
     ('flagstone', 3.0, lambda: pebbles(310, (.60, .57, .52), 5, .035, .09, .92, .46, .75, .85, .6, .05, bed=.45, bumpy=.22)),
     ('terracotta', 2.0, lambda: stones(320, (.76, .45, .30), 5, 5, .004, .010, .005, .6, .14, .45, .0, .0, 6, False, .6, .7)),
     ('mortar', 2.0, lambda: plaster(330, (.70, .68, .64), mean=.50, chips=False)),
-    ('rough_stone', 2.0, lambda: rockface(340, (.56, .54, .51), 0, .44, 4)),
+    ('rough_stone', 2.0, lambda: stoneface(340, (.56, .54, .51), .44, .75, chisel=.35, stain=.22, spread=.28, deep=7)),
     ('marble', 3.0, lambda: marble(350, (.84, .82, .79))),
     ('gravel', 1.6, lambda: pebbles(360, (.62, .58, .53), 26, .04, .35, .0, .45, .9, .95, .75, .02, bed=.45)),
     ('brick_paving', 1.6, lambda: basket(370, (.62, .38, .29))),
@@ -559,7 +579,7 @@ LAYERS = [
     ('corrupted', 3.0, lambda: earth(490, (.42, .32, .44), .35, cracks=.5)),
     ('cliff', 4.0, lambda: rockface(500, (.58, .53, .47), 7, .43)),
     ('cave', 3.0, lambda: rockface(510, (.46, .43, .42), 0, .37, 3)),
-    ('crypt', 2.0, lambda: stones(520, (.48, .50, .52), 4, 3, .006, .016, .016, .45, .34, .38, .06, .15, 8, True)),
+    ('crypt', 2.0, lambda: stoneface(520, (.48, .50, .52), .38, .5, bed=.15, chisel=.4, stain=.30, spread=.22, rough=.75)),
     ('mountain', 6.0, lambda: rockface(530, (.55, .55, .58), 4, .44, 4)),
     ('leather', 1.0, lambda: leather(540, (.47, .31, .21))),
     ('cloth', 1.0, lambda: weave(550, (.72, .66, .58), 48, .50)),

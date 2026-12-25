@@ -1084,6 +1084,10 @@
    [
     "2026-12-25 05:11",
     "Pulled forward from S4-04 on the owner's word ('my current grass has height and patches of longer grass'): Grass3D, standing blades in three heights where the 2D game has them, wind, parting round the hero, quality steps, blocks. Made, shown, not pushed before the yes. S4-04 keeps: flowers in drifts, several walkers, big waves of wind."
+   ],
+   [
+    "2026-12-25 05:29",
+    "PAUSED by the owner 2026-12-25 ('Pause work and update tracking document'); claim kept. DONE and pushed: town paving, grass tile (both approved). OPEN, waits for the owner's yes: soil shade (1 light tan or 2 dark brown), and standing long grass with its raised edge. BEGUN: sand (tile made, not yet looked at in the ground). NOT BEGUN: bank, swamp, then the first of market/rough/trade paving alone. PARKED: project files world3d/parked/S2-38 (ground_wip.patch, README.md), nothing of it is in world3d. NEXT: on the yes apply the patch, import, tests, try the running game, push; then show the sand beside the old one."
    ]
   ]
  },

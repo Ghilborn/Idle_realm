@@ -1,0 +1,197 @@
+extends SceneTree
+## The plain faces of library_faces.py, each on one simple block, in the game's own light and angle (S2-32).
+##   xvfb-run -a godot --path . --audio-driver Dummy --resolution 900x900 --script res://tools/world3d/library_look.gd -- --in=build/world3d/faces --out=/tmp/faces SHOT ...
+##   SHOT  stone:12  plaster:22  timber:12  all:12      a block (or all three beside each other) at that hour; stone:12:0.0625 with voxel blocks
+
+const FACES := ["stone", "plaster", "timber", "timber_end", "ground"]
+const SPAN := {"stone": 2.0, "plaster": 2.0, "timber": 1.6, "timber_end": 0.5, "ground": 1.0}
+const TINT := Color(1, 1, 1)
+const OAK := Color(0.33, 0.33, 0.35)  # (the face is a light board: this much of it is a dark beam)
+
+var clock := SkyClock.new()
+var grid := LightGrid.new()
+var cam := Camera3D.new()
+var place: Node3D
+var skin: ShaderMaterial
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var from := "build/world3d/faces"
+	var out := "/tmp/faces"
+	var shots: Array[String] = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--in="):
+			from = a.trim_prefix("--in=")
+		elif a.begins_with("--out="):
+			out = a.trim_prefix("--out=")
+		else:
+			shots.append(a)
+	skin = SetLibrary.set_material("library")
+	skin.set_shader_parameter("stored", false)
+	for k: String in ["albedo", "nrm"]:
+		var all: Array[Image] = []
+		for f: String in FACES.slice(0, -1):
+			var im := Image.load_from_file("%s/%s_%s.png" % [from, f, k])
+			im.convert(Image.FORMAT_RGBA8)
+			im.generate_mipmaps()
+			all.append(im)
+		var bare := Image.create(all[0].get_width(), all[0].get_height(), true, Image.FORMAT_RGBA8)  # the ground: nothing but a colour
+		bare.fill(Color(0.40, 0.385, 0.36) if k == "albedo" else Color(0.5, 0.5, 0.95, 1.0))
+		all.append(bare)
+		var t := Texture2DArray.new()
+		t.create_from_images(all)
+		skin.set_shader_parameter("lib_" + k, t)
+	var we := WorldEnvironment.new()
+	we.environment = SkyClock.film()
+	root.add_child(we)
+	var sun := SkyClock.make_sun()
+	root.add_child(sun)
+	clock.sun = sun
+	clock.environment = we.environment
+	clock.live_sun = true
+	root.add_child(grid)
+	root.add_child(cam)
+	Iso3D.origin = Vector2i.ZERO
+	for s in shots:
+		var bits := s.split(":")
+		if place != null:
+			place.queue_free()
+		place = Node3D.new()
+		root.add_child(place)
+		var now := clock.at(float(bits[1]))
+		clock.apply(now)
+		RenderingServer.global_shader_parameter_set("w3_voxel", float(bits[2]) if bits.size() > 2 else 0.0)
+		_block(Vector3(0, -0.1, 0), Vector3(14, 0.2, 14), 0.02, ["ground", "ground", "ground"], 0, TINT)
+		var high := 1.75
+		var look := Vector3(0, 0.30, 0)
+		match bits[0]:
+			"stone":
+				_stone(Vector3.ZERO)
+			"plaster":
+				_plaster(Vector3.ZERO)
+				look.y = 0.5
+				high = 2.0
+			"timber":
+				_timber(Vector3.ZERO)
+				look = Vector3(-0.05, 0.15, 0.08)
+				high = 2.0
+			"all":
+				_stone(Vector3(-0.55, 0, 0.9))
+				_plaster(Vector3(0, 0, 0))
+				_timber(Vector3(0.75, 0, -1.0))
+				high = 3.5
+		var lamp := grid.add(Vector2(1.0, 1.15), Color(1.0, 0.769, 0.502).srgb_to_linear() * 2.6 * float(now.lamps), 3.4, 0.9)
+		Iso3D.aim(cam, look, high * Iso3D.PX)
+		cam.current = true
+		for i in 14:  # (the light grid needs some drawings to settle)
+			grid.step(0.05, Vector2.ZERO)
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/look_%s.png" % [out, s.replace(":", "_")])
+		grid.remove(lamp)
+	quit()
+
+
+func _stone(at: Vector3) -> void:
+	_block(at + Vector3(0, 0.25, 0), Vector3(1.0, 0.58, 0.62), 0.016, ["stone", "stone", "stone"], 6, TINT)
+
+
+func _plaster(at: Vector3) -> void:
+	_block(at + Vector3(0, 0.53, 0), Vector3(1.15, 1.1, 0.26), 0.030, ["plaster", "plaster", "plaster"], 0, TINT)
+
+
+func _timber(at: Vector3) -> void:  # a beam in the dark oak of kit v3, and two of its boards
+	var wood := ["timber_end", "timber", "timber"]
+	_block(at + Vector3(0, 0.14, -0.16), Vector3(1.5, 0.30, 0.30), 0.014, wood, 1, OAK)
+	_block(at + Vector3(0.05, 0.045, 0.28), Vector3(1.4, 0.09, 0.26), 0.010, wood, 0, TINT)
+	_block(at + Vector3(-0.08, 0.045, 0.57), Vector3(1.4, 0.09, 0.26), 0.010, wood, 0, Color(0.93, 0.92, 0.90))
+
+
+## A block with round worn edges. `chips` > 0: that many pieces are broken off its edges and corners (shape, not picture).
+## faces: what the sides along x, y and z wear.
+func _block(at: Vector3, size: Vector3, worn: float, faces: Array, chips: int, tint: Color) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([size, chips, snappedf(at.z, 0.01)])
+	var h := size * 0.5
+	var bites: Array[Vector4] = []  # a ball that took a bit out: its middle, its size
+	for i in chips * 3:
+		var n := Vector3(signf(dice.randf() - 0.5), 1.0 if dice.randf() < 0.75 else -1.0, signf(dice.randf() - 0.5))
+		var spot := n * h
+		if i % 3 != 0:  # on an edge, not a corner
+			var k: int = [0, 2, 1][dice.randi() % 3]
+			spot[k] = dice.randf_range(-0.85, 0.85) * h[k]
+			n[k] = dice.randf_range(-0.3, 0.3)
+		n = (n + Vector3(dice.randfn(0, 0.3), dice.randfn(0, 0.3), dice.randfn(0, 0.3))).normalized()
+		var ball := dice.randf_range(0.07, 0.20)
+		var mid := spot + n * (ball - dice.randf_range(0.022, 0.050))
+		bites.append(Vector4(mid.x, mid.y, mid.z, ball))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := 0
+	for axis in 3:
+		for side: float in [-1.0, 1.0]:
+			var ua: int = [2, 0, 0][axis]
+			var va: int = [1, 2, 1][axis]
+			if String(faces[axis]).begins_with("timber") and size[va] > size[ua]:
+				var swap := ua
+				ua = va
+				va = swap
+			var us := _steps(h[ua], worn)
+			var vs := _steps(h[va], worn)
+			var skin_id := FACES.find(faces[axis])
+			var span: float = SPAN[faces[axis]]
+			var slide := Vector2(0.5, 0.5) if faces[axis] == "timber_end" else Vector2(dice.randf(), dice.randf())
+			for v in vs:
+				for u in us:
+					var p := Vector3.ZERO
+					p[axis] = side * h[axis]
+					p[ua] = u
+					p[va] = v
+					var flat_uv := Vector2(u, -v) / span + slide
+					var inner := Vector3(clampf(p.x, worn - h.x, h.x - worn), clampf(p.y, worn - h.y, h.y - worn), clampf(p.z, worn - h.z, h.z - worn))
+					var off := p - inner
+					if off.length() > 0.0001:
+						p = inner + off.normalized() * worn
+					for c in bites:
+						var way := p - Vector3(c.x, c.y, c.z)
+						if way.length() < c.w:
+							p += way.normalized() * (c.w - way.length()) * 0.9
+					st.set_uv(flat_uv)
+					st.set_color(Color(tint.r, tint.g, tint.b, (skin_id + 0.5) / 64.0))
+					st.set_smooth_group(0)
+					st.add_vertex(p)
+			var w := us.size()
+			var turned := (Vector3.AXIS_X if axis == 0 else 0)
+			var e1 := Vector3.ZERO
+			e1[ua] = 1.0
+			var e2 := Vector3.ZERO
+			e2[va] = 1.0
+			var flip := (e1.cross(e2)[axis] * side) > 0.0
+			for j in vs.size() - 1:
+				for i in w - 1:
+					var a := count + j * w + i
+					for k: int in ([a, a + w, a + 1, a + 1, a + w, a + w + 1] if flip else [a, a + 1, a + w, a + 1, a + w + 1, a + w]):
+						st.add_index(k)
+			count += w * vs.size()
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.position = at
+	mi.material_override = skin
+	place.add_child(mi)
+
+
+func _steps(half: float, worn: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array([-half, -half + worn * 0.35, -half + worn * 0.7, -half + worn])
+	var n := maxi(2, roundi((half - worn) * 2.0 / 0.03))
+	if n > 60:
+		n = 60
+	for i in range(1, n):
+		out.append(lerpf(-half + worn, half - worn, float(i) / n))
+	out.append_array([half - worn, half - worn * 0.7, half - worn * 0.35, half])
+	return out

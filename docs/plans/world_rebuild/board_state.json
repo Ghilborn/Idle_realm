@@ -585,6 +585,17 @@
    ]
   ]
  },
+ "S2-15": {
+  "state": "claimed",
+  "by": "helper-houses",
+  "since": "2026-12-25 04:10",
+  "log": [
+   [
+    "2026-12-25 04:10",
+    "claimed by helper-houses"
+   ]
+  ]
+ },
  "S2-24": {
   "state": "done",
   "by": "cloud-a",

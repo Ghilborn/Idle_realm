@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**39 of 148 done**, 8 claimed, 0 waiting for the owner, 0 blocked. About 98 hours of work left.
+**39 of 148 done**, 9 claimed, 0 waiting for the owner, 0 blocked. About 98 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -66,12 +66,12 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | SAMPLE for the owner: common door with step and common window from kit3_style.py door()/window(), pictures in  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Owner, 2026-12-25: "Paving approve, make sure there is a curb along town roads". The curb is S2-41. Next tile: |
-| [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38 | - |  |
+| [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38, S2-41 | - |  |
 | [ ] | S2-39 | The other styles, once the first is approved | XL | S2-31, S2-37 | - |  |
 | [~] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | claimed by helper-view |
 | [~] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light | claimed by helper-light |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
-| [ ] | S2-15 | Houses in the running game **ready** | L | S2-02, S2-06, S2-07, S2-27 | - |  |
+| [~] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | claimed by helper-houses |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |
 | [ ] | S2-17 | Doors | M | S2-15, S2-35 | - |  |
 | [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40 | - |  |

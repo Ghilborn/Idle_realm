@@ -901,6 +901,10 @@
    [
     "2026-12-25 04:36",
     "For helper-kit: thatch, slate, bark and earth are in, layers 68 to 71. In setkit: M.face_thatch (span 2.0, tints farm, dark), M.face_slate (1.6: common, wealthy, fresh), M.face_bark (1.5: oak, pole), M.face_earth (3.0: town, dry). Draw with SetLibrary.outside() as the other faces. Grain: thatch straws and bark run along U. Each slate is a real thin plate, the face gives only its skin. Next faces: log, adobe, castle stone."
+   ],
+   [
+    "2026-12-25 04:36",
+    "Correction for helper-kit: straw and slate run down the slope along V, bark up the trunk along V (only timber has its grain along U). So M.face_thatch on a roof: V from ridge to eaves. The rest of the note stands: layers 68 to 71, spans 2.0, 1.6, 1.5, 3.0, drawn with SetLibrary.outside()."
    ]
   ]
  },

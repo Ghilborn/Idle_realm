@@ -1,0 +1,14 @@
+{
+	"about": "The finished corner (docs/plans/world_rebuild, S2-37): what is set down by hand in the home city of seed 7, before the inn on the market square, until the town generator places such things itself. Shown with --corner=1. kind as in things.json, x and z: how far from the middle of the cell (units), turn in degrees.",
+	"seed": 7,
+	"hero": [20, -13],
+	"things": [
+		{"kind": "lantern", "cell": [23, -10], "x": 0.0, "z": 0.1, "turn": 0},
+		{"kind": "lantern", "cell": [25, -15], "x": -0.3, "z": 0.2, "turn": 0},
+		{"kind": "lantern", "cell": [14, -13], "x": 0.0, "z": 0.0, "turn": 0},
+		{"kind": "barrel", "cell": [22, -15], "x": -0.1, "z": -0.15, "turn": 20},
+		{"kind": "barrel", "cell": [22, -15], "x": 0.45, "z": -0.2, "turn": 130},
+		{"kind": "crates", "cell": [23, -15], "x": 0.35, "z": -0.1, "turn": 0},
+		{"kind": "barrel", "cell": [16, -15], "x": 0.0, "z": -0.2, "turn": 60}
+	]
+}

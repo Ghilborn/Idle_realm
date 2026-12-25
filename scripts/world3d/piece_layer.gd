@@ -1,0 +1,303 @@
+class_name PieceLayer
+extends WorldLayer3D
+## Trees, bushes and the loose things of a street in the running game (docs/plans/world_rebuild, S2-37; GUIDE.md 5.3): one MultiMesh a chunk
+## for every kind that grows there, and a node of its own for each prop. data/world3d/things.json says which piece stands for what.
+## What has no piece yet (walls, piers, props that are still to be made) keeps the plain blocks of Grey3D.
+
+const LIST := "res://data/world3d/things.json"
+const CORNER := "res://data/world3d/corner.json"
+const STREET := "res://data/world3d/pieces/street.json"
+const SEEN := Vector3(0.6123724, 0.5, 0.6123724)  # towards the camera
+const LIFT := 0.025  # the dark at a foot lies this high
+const ARRAYS: Array[String] = ["library", "models_out", "models_big"]
+const ROWS := 4  # rows of cells in one go
+
+var _plain := Grey3D.Things.new()
+var _half := {}  # chunk -> [piece -> Array of Transform3D (places in the chunk), next row]
+var _nodes := {}  # chunk -> Node3D
+var _to_fetch: Array[String] = []
+var _again := {}  # chunk -> true: something changed there
+var _corner := "--corner=1" in OS.get_cmdline_user_args()
+
+static var _cfg := {}
+static var _street := {}
+static var _spot: ShaderMaterial
+static var _shine: ShaderMaterial
+static var _flat: PlaneMesh
+static var _card: QuadMesh
+static var _skins := {}  # picture array -> material
+
+
+static func cfg() -> Dictionary:
+	if _cfg.is_empty():
+		_cfg = JSON.parse_string(FileAccess.get_file_as_string(LIST))
+		_street = JSON.parse_string(FileAccess.get_file_as_string(STREET))
+	return _cfg
+
+
+func setup(the_view: World3DView) -> void:
+	super(the_view)
+	cfg()
+	_spots()
+	_plain.name = "Plain"
+	_plain.setup(the_view)
+	add_child(_plain)
+	SetLibrary.ask(ARRAYS)
+	for id: String in _ids():
+		ResourceLoader.load_threaded_request(Pieces3D.FILES % id)
+		_to_fetch.append(id)
+
+
+static func _ids() -> Dictionary:
+	var out := {}
+	for group: String in ["plants", "props"]:
+		for list: Array in cfg()[group].values():
+			for p: Array in list:
+				out[String(p[0])] = true
+	return out
+
+
+## Takes one piece out of the loader's hands: the first chunks wait for all of them, so that no prop loads in the middle of a frame.
+func _fetch() -> void:
+	var id: String = _to_fetch.pop_back()
+	ResourceLoader.load_threaded_get(Pieces3D.FILES % id)
+	Pieces3D.mesh_of(id)
+	if _street.has(id):
+		skin(String(_street[id].array))
+	if _to_fetch.is_empty():
+		SetLibrary.hold(ARRAYS)
+
+
+# --- what grows --------------------------------------------------------------------------------------------------------
+
+func load_chunk(chunk: Vector2i) -> bool:
+	if not _to_fetch.is_empty():
+		_fetch()
+		return false
+	if not _half.has(chunk):
+		_half[chunk] = [{}, 0]
+	var job: Array = _half[chunk]
+	var n := world.chunk_size
+	for y in range(job[1], mini(int(job[1]) + ROWS, n)):
+		for x in n:
+			_plant(chunk * n + Vector2i(x, y), Vector2(x, y), job[0])
+	job[1] += ROWS
+	if job[1] < n:
+		return false
+	_half.erase(chunk)
+	_again.erase(chunk)
+	_show(chunk, job[0])
+	return true
+
+
+func free_chunk(chunk: Vector2i) -> void:
+	_half.erase(chunk)
+	_again.erase(chunk)
+	if _nodes.has(chunk):
+		_nodes[chunk].queue_free()
+		_nodes.erase(chunk)
+
+
+func refresh(chunk: Vector2i, _rect: Rect2i) -> void:
+	_again[chunk] = true
+
+
+func step(_delta: float) -> void:
+	if _corner:
+		_corner = false
+		_set_corner()
+	_shine.set_shader_parameter("power", float(view.clock.now.lamps))
+	if not _again.is_empty() and _to_fetch.is_empty():
+		load_chunk(_again.keys()[0])
+
+
+func shift(by: Vector3) -> void:
+	super(by)
+	_plain.position -= by  # (its own things move, not the layer: add_item goes by the new origin)
+	_plain.shift(by)
+
+
+## What grows on a cell goes into `into`. `at`: the cell in its chunk.
+func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
+	var code := plant_of(world.generator, cell)
+	if code == "":
+		return
+	var list: Array = cfg().plants[code]
+	var pick := world.generator.cell_random(cell, 71)
+	var p: Array = list[0]
+	for q: Array in list:
+		p = q
+		pick -= float(q[1])
+		if pick < 0.0:
+			break
+	var size := lerpf(p[2], p[3], world.generator.cell_random(cell, 72))
+	var off := Vector2(world.generator.cell_random(cell, 73) - 0.5, world.generator.cell_random(cell, 74) - 0.5) * 2.0 * float(cfg().reach)
+	var up := Iso3D.up_of_px(world.generator.height_at(cell) * Heights.level_px())
+	if not into.has(p[0]):
+		into[p[0]] = []
+	into[p[0]].append(Transform3D(Basis(Vector3.UP, world.generator.cell_random(cell, 75) * TAU).scaled(Vector3.ONE * size), Vector3(at.x + off.x, up, at.y + off.y)))
+
+
+## The line of things.json for what grows on a cell, "" = nothing with a body.
+static func plant_of(gen: WorldGenerator, cell: Vector2i) -> String:
+	var code := TerrainArt.plant_at(gen, cell)  # (first: a cell of a planted island is no grass to the game)
+	if code > 0:
+		return str(code) if cfg().plants.has(str(code)) else ""
+	return "wild" if gen.tile_at(cell) == WorldGenerator.Tile.TREE and gen.biome_at(cell) != WorldGenerator.Biome.DESERT else ""
+
+
+func _show(chunk: Vector2i, plants: Dictionary) -> void:
+	if _nodes.has(chunk):
+		_nodes[chunk].queue_free()
+		_nodes.erase(chunk)
+	if plants.is_empty():
+		return
+	var node := Node3D.new()
+	node.position = Iso3D.place(chunk * world.chunk_size, 0.0)
+	var trees := 0
+	for id: String in plants:
+		trees += (plants[id] as Array).size() if not id.contains("bush") else 0
+	for id: String in plants:
+		var list: Array = plants[id]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = Pieces3D.mesh_of(id, 0 if trees <= int(cfg().near) else 1)
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = id
+		mi.multimesh = mm
+		mi.material_override = Pieces3D.leaf_material()
+		node.add_child(mi)
+	node.add_child(_feet(plants))
+	add_child(node)
+	_nodes[chunk] = node
+
+
+## The dark at the foot of all that grows in a chunk: one thing to draw.
+func _feet(plants: Dictionary) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _flat
+	var spots: Array[Transform3D] = []
+	for id: String in plants:
+		var wide := float(cfg().foot.get(id, 1.0))
+		for t: Transform3D in plants[id]:
+			spots.append(Transform3D(Basis.from_scale(Vector3.ONE * wide * t.basis.x.length()), t.origin + Vector3.UP * LIFT))
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		mm.set_instance_transform(i, spots[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Feet"
+	mi.multimesh = mm
+	mi.material_override = _spot
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+static func _spots() -> void:
+	if _spot != null:
+		return
+	_spot = ShaderMaterial.new()
+	_spot.shader = preload("res://shaders/world3d/contact.gdshader")
+	_shine = ShaderMaterial.new()
+	_shine.shader = preload("res://shaders/world3d/halo.gdshader")
+	_flat = PlaneMesh.new()
+	_flat.size = Vector2.ONE
+	_card = QuadMesh.new()
+
+
+# --- props --------------------------------------------------------------------------------------------------------------
+
+func wants(kind: String) -> bool:
+	return _plain.wants(kind)
+
+
+func add_item(item: Dictionary) -> Variant:
+	var list: Variant = cfg().props.get(String(item.data.get("kind", ""))) if item.kind == "prop" else null
+	if list == null and item.data.get("kind", "") != "hitching_post":
+		return _plain.add_item(item)
+	var node := Node3D.new()
+	if list == null:
+		node.add_child(_rail())
+		list = []
+	node.position = Iso3D.place(item.cell, Iso3D.up_of_px(world.generator.height_at(item.cell) * Heights.level_px()))
+	node.position += Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
+	for p: Array in list:
+		var it := piece(p[0], Vector3(p[1], 0.0, p[2]), float(p[3]) + float(item.data.get("turn", 0.0)), p[4])
+		node.add_child(it)
+		var size: Array = _street[p[0]].size
+		_under(it, Vector3(float(size[0]) + 0.35, 1.0, float(size[2]) + 0.35))
+		if cfg().lamps.has(p[0]):
+			_glow(it, cfg().lamps[p[0]])
+	add_child(node)
+	return node
+
+
+func _under(it: Node3D, size: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Foot"
+	mi.mesh = _flat
+	mi.material_override = _spot
+	mi.scale = size
+	mi.position.y = LIFT
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	it.add_child(mi)
+
+
+func _glow(it: Node3D, about: Array) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Shine"
+	mi.mesh = _card
+	mi.material_override = _shine
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	it.add_child(mi)
+	var turned := it.transform.basis.orthonormalized()
+	mi.position = Vector3(about[0], about[1], about[2]) + turned.inverse() * (SEEN * 0.4)  # (before the lamp, seen from the camera)
+	mi.basis = turned.inverse() * Basis.from_euler(Vector3(-PI / 6.0, PI / 4.0, 0.0)).scaled(Vector3.ONE * float(about[3]))
+
+
+## A rail to tie a horse to, until S2-11 has a better one.
+func _rail() -> MeshInstance3D:
+	var f := Grey3D.Faces.new()
+	var wood := Vector3(0.17, 0.15, 0.13)
+	for x: float in [-0.52, 0.44]:
+		f.block(Vector3(x, 0.0, -0.05), Vector3(0.10, 1.02, 0.10), "oak", wood)
+	f.block(Vector3(-0.68, 0.78, -0.04), Vector3(1.36, 0.08, 0.08), "oak", wood * 1.15)
+	var mi: MeshInstance3D = f.node()
+	_under(mi, Vector3(1.6, 1.0, 0.5))
+	return mi
+
+
+## The finished corner (--corner=1): things set down by hand, told to every layer as if the town had made them, so that the lamps shine.
+func _set_corner() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CORNER))
+	if world.generator.world_seed != int(d.seed):
+		return
+	for t: Dictionary in d.things:
+		var item := world.item_3d("prop", Vector2i(t.cell[0], t.cell[1]), t)
+		view._on_item_made(item.chunk, item)
+
+
+## One piece as a node of its own, in the material that its pictures want outdoors.
+static func piece(id: String, at: Vector3, turn := 0.0, size := 1.0) -> MeshInstance3D:
+	cfg()
+	var mi := MeshInstance3D.new()
+	mi.name = id
+	mi.mesh = Pieces3D.mesh_of(id)
+	mi.material_override = Pieces3D.leaf_material() if id.begins_with("tr_") else skin(String(_street[id].array))
+	mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * size), at)
+	return mi
+
+
+static func skin(array: String) -> ShaderMaterial:
+	if not _skins.has(array):
+		var m := SetLibrary.set_material(array)
+		m.set_shader_parameter("stored", false)
+		_skins[array] = SetLibrary.outside(m) if array == "library" else SetLibrary.painted(m)
+	return _skins[array]
+
+
+func finish() -> void:
+	_skins.clear()

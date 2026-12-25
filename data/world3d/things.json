@@ -1,0 +1,26 @@
+{
+	"about": "What stands loose outdoors in the running game (scripts/world3d/piece_layer.gd). trees: planting code of a town (SettlementPlanting) or 'wild' -> [piece, share, smallest and largest size]. bushes the same. props: the game's kind (prop_art.gd) -> pieces [id, x, z from the middle of its cell in units, turn in degrees, size]. A kind without a line shows as a plain block. lamps: where the glass of a lamp is (x, y, z) and how wide its shine. foot: how wide the dark under a plant is. near: up to this many trees in a chunk are drawn with every leaf, more with the middle mesh.",
+	"near": 12,
+	"lamps": {"st_street_light": [-0.01, 1.95, 0.36, 1.7]},
+	"foot": {"tr_oak_a": 1.7, "tr_oak_b": 1.15, "tr_bush_hazel": 1.6, "tr_bush_rose": 1.6},
+	"reach": 0.18,
+	"plants": {
+		"2": [["tr_bush_hazel", 1.0, 0.55, 0.72]],
+		"3": [["tr_bush_rose", 1.0, 0.60, 0.78]],
+		"5": [["tr_oak_b", 1.0, 1.00, 1.15]],
+		"6": [["tr_oak_b", 1.0, 0.85, 1.05]],
+		"7": [["tr_oak_a", 1.0, 0.85, 1.00]],
+		"wild": [["tr_oak_b", 1.0, 0.75, 1.10]]
+	},
+	"props": {
+		"well": [["st_well", 0.0, 0.0, 0.0, 1.0]],
+		"barrel": [["st_barrel", 0.0, 0.0, 0.0, 1.0]],
+		"crate": [["st_crate", 0.0, 0.0, 12.0, 1.0]],
+		"crates": [["st_crates", 0.0, 0.0, 0.0, 1.0]],
+		"stall": [["st_stall_c_full", 0.0, 0.0, 0.0, 1.0]],
+		"lantern": [["st_street_light", 0.0, 0.0, 0.0, 1.0]],
+		"hay": [["st_hay_bale", 0.0, 0.0, 0.0, 1.0]],
+		"wagon": [["st_wagon_full", 0.0, 0.0, 0.0, 1.0]],
+		"notice_board": [["st_message_board", 0.0, 0.0, 0.0, 1.0]]
+	}
+}

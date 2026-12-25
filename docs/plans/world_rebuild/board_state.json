@@ -388,7 +388,7 @@
   ]
  },
  "S2-02": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-view",
   "since": "2026-12-25 01:58",
   "log": [
@@ -399,6 +399,10 @@
    [
     "2026-12-25 02:58",
     "From the coordinator: people who sit (S2-28) keep cell on the place they walked to; only position moves to the bench. Take position, never cell, for the 3D body (also S2-12)."
+   ],
+   [
+    "2026-12-25 03:07",
+    "done, commit 09d2504a: Commit 09d2504a. w3 test world3d on the merged world3d: 31 of 31. w3 test loading,teleport,fade,away,light,settings,stream,saving,catch,town (before the last merge): 58 of 60; docks and draw order fail for want of kit pictures (0 kit-ready buildings), as on a clean copy. LINE-UP: game with --view3d=1 --seed=7 --nosave --start=tavern --grid3d=1, hero walking: 2D and 3D at most 0.0008 px apart over 180 frames; a test does it with changing zoom and offset over 40 cells (0.0007 px). QUIT: ten starts with a window (software driver) quit after 1 to 150 frames and ten headless: all exit 0, no error, no leak line. MENU WAY: new character through the loading screen, long jump, exit to menu, continue the save, quit: headless and in a window. Pictures: /mnt/project-files/world3d/review/S2-02 (same spot 2D and 3D; inside, and the grid; own house).\nHOW TO WRITE A LAYER: extends WorldLayer3D (world_layer_3d.gd says what is called when), saved under the name in World3DView.LAYERS: ground_3d.gd, set_layer.gd, piece_layer.gd, actor_layer.gd, fx_layer.gd. It then replaces its grey stand-in (grey_3d.gd) by itself; the view needs no change. view.clock.now, view.grid, view.place_of(walker) (position, not cell: right for people who sit; includes lift). One add_item under 2 ms. is_ready(chunk) holds the loading screen and fades. The hero's own house, garden and fence now come as building and prop items; crops, wild plants, his tied horse, berth boats, upper_floor, dungeon, place and waystone details are still shown by nobody. w3_hero is set every frame (2.5). --hour=22 with the 3D view is 22 on the light.json clock (the game's day starts at dawn: World3DView.hour_of / share_of). Lighting's 2D lights keep their numbers for S2-06 but shine on nothing.\nFOUND: quitting while the engine still makes shaders waits for ever (Godot never begins the low-priority jobs that are left; the lab scene does it too with --quit-after 2). Cured for the game in World3DView._finish_shaders; the lab is not cured.\nNOT DONE OR CHECKED: a phone or a real graphics card, speed; the whole suite; far places start sharp but the origin does not move yet (S2-03); townsfolk are plain figures, the hero stands on Actor3D; a set in a running town (only in the test: shown, opened, freed); hidden walkers and the hero still make their 2D pictures (S2-12); the settings screen has no switch yet.\nOutside owns: world_layer_3d.gd, grey_3d.gd, grid_check_3d.gd (new); world_map.gd (view_3d, finish_view asks it), lighting.gd, city_art_loader.gd and session.gd (2D scenery not warmed up), set_library.gd (finish_loads), tests/test_w3_beside.gd."
    ]
   ]
  },

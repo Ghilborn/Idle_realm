@@ -965,7 +965,7 @@
   ]
  },
  "S2-41": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-light",
   "since": "2026-12-25 04:02",
   "log": [
@@ -976,6 +976,10 @@
    [
     "2026-12-25 04:24",
     "Sample shown to the owner 2026-12-25 (old beside new, a street by day, night, blocky). Waits for the yes; then: layer in World3DView, the ground's border patch for S2-38, a level for Medium, load in small pieces."
+   ],
+   [
+    "2026-12-25 04:25",
+    "BLOCKED: Sample is with the owner; goes on after the yes"
    ]
   ]
  }

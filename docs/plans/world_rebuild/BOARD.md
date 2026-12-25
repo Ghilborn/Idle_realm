@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**32 of 143 done**, 6 claimed, 0 waiting for the owner, 1 blocked. About 98 hours of work left.
+**32 of 143 done**, 7 claimed, 0 waiting for the owner, 1 blocked. About 98 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -63,7 +63,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-32 | The library made again | L | S1-18 | helper-tavern | claimed by helper-tavern |
 | [ ] | S2-33 | Daylight and night outdoors **ready** | M | S1-18 | - |  |
 | [ ] | S2-34 | Houses with a shape | L | S2-31 | - |  |
-| [ ] | S2-35 | The doors, a second look **ready** | S | S2-30 | - |  |
+| [~] | S2-35 | The doors, a second look | S | S2-30 | helper-catalogue | claimed by helper-catalogue |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29 | - |  |
 | [~] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | claimed by helper-houses |
 | [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | - |  |

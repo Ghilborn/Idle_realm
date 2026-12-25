@@ -647,5 +647,16 @@
     "claimed by helper-tavern"
    ]
   ]
+ },
+ "S2-35": {
+  "state": "claimed",
+  "by": "helper-catalogue",
+  "since": "2026-12-25 02:59",
+  "log": [
+   [
+    "2026-12-25 02:59",
+    "claimed by helper-catalogue"
+   ]
+  ]
  }
 }

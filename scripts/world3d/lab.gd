@@ -1,7 +1,7 @@
 class_name World3DLab
 extends Node3D
 ## The lab: one scene to look at everything the world rebuild makes, on the PC and on the phone (docs/plans/world_rebuild).
-##   godot --path . res://scenes/world3d_lab.tscn -- [--set=tavern_hearth] [--side=S] [--hour=22] [--open=1] [--voxel=0.0625]
+##   godot --path . res://scenes/world3d_lab.tscn -- [--set=tavern_hearth | --set=kit:blacksmith [--style=timber --size=7x6 --stories=2]] [--side=S] [--hour=22] [--open=1] [--voxel=0.0625]
 ##       [--who=x,z] = three looks side by side instead of the hero, the guests and the barmaid; [--people=0] nobody
 ##       [--show=<file prefix>] the 25-second show with pictures at seconds 3, 8, 14 and 23; [--quality=5]
 ##       [--both=1] both taverns on one street; [--swaps=1] tries the A | B button
@@ -106,11 +106,10 @@ func build() -> void:
 			both()
 	Iso3D.origin = HOME
 	var dice := int(_args.get("seed", "7"))
-	building = KitHouse.new() if set_id == "tavern_kit" else SetNode.new()
+	building = KitHouse.new() if _of_kit(set_id) else SetNode.new()
 	building.clock = clock
-	if set_id == "tavern_kit":
-		side = "S"
-		building.setup(HOME, dice)
+	if _of_kit(set_id):
+		building.setup(_kit_house(HOME, dice))
 	else:
 		building.setup(set_id, side, HOME, dice)
 	if _args.has("dress"):
@@ -128,6 +127,19 @@ func build() -> void:
 		return clampf(1.4 - absf(Vector2(x, z).distance_to(Vector2(street) + Vector2(0.5, 0.5))) * 0.5, 0.0, 1.0)
 	_ground = GroundPatch.make(Rect2(-22, -22, s.x + 44, s.y + 44), Rect2(0.5, 0.5, s.x - 1.0, s.y - 1.0), road, 5)
 	add_child(_ground)
+
+
+## Is it put together from the kit? "tavern_kit" or "kit:<type>".
+static func _of_kit(id: String) -> bool:
+	return id == "tavern_kit" or id.begins_with("kit:")
+
+
+## A building of the generator for KitHouse: the tavern as big as the finished one, any other type as --size says.
+func _kit_house(at: Vector2i, dice: int) -> Dictionary:
+	if set_id.begins_with("kit:"):
+		var big: PackedStringArray = _args.get("size", "7x6").split("x")
+		return KitHouse.sample(set_id.trim_prefix("kit:"), side, at, dice, _args.get("style", "timber"), Vector2i(int(big[0]), int(big[1])), int(_args.get("stories", "1")))
+	return KitHouse.sample("tavern", "S", at, dice, "timber", Vector2i(18, 12))
 
 
 ## The camera goes where the pictures of build_set.py look: the room when it is open, the whole house when it is closed.
@@ -268,6 +280,7 @@ func _speed_test(heat: bool) -> void:
 	panel.visible = false
 	var text := PackedStringArray(["%s, %s, %s" % [OS.get_model_name(), RenderingServer.get_video_adapter_name(), get_viewport().get_visible_rect().size * get_viewport().get_screen_transform().get_scale()]])
 	var top := Quality3D.steps().size() - 1
+	text.append(_making())
 	for which: String in (["tavern_hearth", "tavern_kit"] if not heat else [set_id]):
 		if set_id != which:
 			swap_ab()
@@ -280,6 +293,24 @@ func _speed_test(heat: bool) -> void:
 		else:
 			text.append_array(await _measured(range(top + 1), float(_args.get("perf", "12"))))
 	_show_result(text)
+
+
+## How long houses from the kit take to make here (S2-27; aim: 60 ms on the other thread, 2 ms on the main one).
+func _making() -> String:
+	KitHouse.warm()
+	var most := [0.0, 0.0, 0.0]
+	for i in 6:
+		var k := KitHouse.new()
+		k.by_itself = false
+		k.setup(KitHouse.sample(["house", "blacksmith", "general_store"][i % 3], ["S", "E"][i % 2], HOME + Vector2i(500, 0), 9000 + i, ["timber", "fieldstone"][i % 2]))
+		add_child(k)
+		most[0] = maxf(most[0], k.make_ms)
+		if i > 0:  # (the first one also loads materials)
+			most[2] = maxf(most[2], k.main_ms)
+		k.open("in")
+		most[1] = maxf(most[1], k.make_ms)
+		k.queue_free()
+	return "kit house, the slowest of 6: outside %.0f ms, rooms %.0f ms, main thread %.1f ms" % most
 
 
 func _show_result(text: PackedStringArray) -> void:
@@ -400,7 +431,7 @@ func both() -> void:
 	else:
 		beside = KitHouse.new()
 		beside.clock = clock
-		beside.setup(at, dice)
+		beside.setup(KitHouse.sample("tavern", "S", at, dice, "timber", Vector2i(18, 12)))
 	add_child(beside)
 	beside.join(grid)
 
@@ -511,7 +542,7 @@ func _buttons(over: CanvasLayer) -> void:
 	button(row, "Side", func() -> void: _change(set_id, SIDES[(SIDES.find(side) + 1) % 4]))
 	button(row, "Next set", func() -> void: _change(SETS[(SETS.find(set_id) + 1) % SETS.size()], side))
 	button(row, "Dressing", func() -> void:
-		var all: Array = ["poor", "common", "rich"] if set_id == "tavern_kit" else SetLibrary.info(set_id).get("dress", [])
+		var all: Array = ["poor", "common", "rich"] if _of_kit(set_id) else SetLibrary.info(set_id).get("dress", [])
 		if not all.is_empty():
 			building.dress(all[(all.find(building.dressing) + 1) % all.size()]))
 	button(row, "Voxel", func() -> void:
@@ -549,7 +580,7 @@ func button(row: Control, text: String, act: Callable) -> Button:
 
 
 func _change(to_set: String, to_side: String) -> void:
-	if to_set == "tavern_kit" or SetLibrary.exists(to_set, SetLibrary.plan_of(to_side)):
+	if _of_kit(to_set) or SetLibrary.exists(to_set, SetLibrary.plan_of(to_side)):
 		set_id = to_set
 		side = to_side
 		build()

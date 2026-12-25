@@ -858,8 +858,8 @@
   ]
  },
  "S2-33": {
-  "state": "done",
-  "by": "helper-light",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 03:00",
   "log": [
    [
@@ -877,6 +877,10 @@
    [
     "2026-12-25 03:51",
     "done, commit 1bc0c9d: Pictures: tavern closed and open and six kit houses at 8, 12, 16, 18.5, 22, 1 h, before and after, in review/S2-33. Sun in the south-west all day; shade on paving 0.49 to 0.53 of the sunlit brightness (castle jail, same pixels with and without shadow, 8, 12, 16 h; measured one tuning step before the last, which kept the ratio of sky to sun). Sky by night 22 h +50%, moon +90 to 110% (more than the 50 to 70% asked: the moon now meets walls at an angle). Rooms of finished sets keep the old numbers (light.json 'inside') and their stored sun: tavern inside, mean colour within 2 of 255 at all six hours; shadows of furniture by day are the stored ones, so softer. At Low the stored sun of outer walls is replaced by the wall's angle. w3 test world3d: 39 pass, 2 fail (every walker gets a body; runs without 2D drawing), the same 2 fail without my change: the kind art has no old pictures. Run them on a full checkout. CRITIC DOES NOT PASS: 0 of 48 after, 2 before; all fail on 'a pattern repeats' (the lab's stand-in ground), by day also 'no warm against cool'; 'too flat' fell from 28 pictures to 5 (night: timber, castle, log). Not done: fresh reviewer (left to the coordinator), speed on the phone. Files outside owns: project.godot (3 shader globals), set_node.gd, actor_3d.gd, actor_lit.gdshader, card.gdshader (the flag indoors; a sky edge on people outdoors), GUIDE.md 5.5 (two sentences), tests/test_w3_light.gd (shadows fall right, not down; the rooms' night)"
+   ],
+   [
+    "2026-12-25 04:25",
+    "sent back: Coordinator, 2026-12-25: paving too white by day, night too blue, shaded walls too dark"
    ]
   ]
  },

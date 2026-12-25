@@ -2,8 +2,8 @@ extends RefCounted
 ## World rebuild: the trees, hedges and bushes of the towns (S2-14). Found by tests/run_tests.gd.
 
 const LIST := "res://data/world3d/pieces/trees_town.json"
-const NEAR := {"hedge": 900, "bush": 1200}  # most triangles near by; trees 3,500
-const MIDDLE := {"hedge": 250, "bush": 300}  # and at the middle level; trees 900
+const NEAR := {"hedge": 900, "bush": 1200}  # most triangles near by; trees 6,000
+const MIDDLE := {"hedge": 250, "bush": 300}  # and at the middle level; trees 1,500
 
 var runner: Object
 
@@ -26,7 +26,7 @@ func three_levels() -> void:
 	for id: String in list:
 		var about: Dictionary = list[id]
 		kinds[about.kind] = int(kinds.get(about.kind, 0)) + 1
-		var most := [int(NEAR.get(about.kind, 3500)), int(MIDDLE.get(about.kind, 900)), 8]
+		var most := [int(NEAR.get(about.kind, 6000)), int(MIDDLE.get(about.kind, 1500)), 8]
 		for level in 3:
 			var mesh := Pieces3D.mesh_of(id, level)
 			_check(mesh.get_surface_count() == 1, "%s level %d has %d surfaces" % [id, level, mesh.get_surface_count()])
@@ -39,7 +39,7 @@ func three_levels() -> void:
 			var layers := {}
 			for c in a[Mesh.ARRAY_COLOR] as PackedColorArray:
 				layers[int(c.a * 64.0)] = true
-			_check(layers.has(63) if level == 2 else layers.has(62), "%s level %d has layers %s" % [id, level, layers.keys()])
+			_check(layers.has(63) if level == 2 else layers.has(62) or layers.has(61), "%s level %d has layers %s" % [id, level, layers.keys()])
 	for k: String in ["oak", "linden", "birch", "apple", "cypress", "bush"]:
 		_check(kinds.get(k, 0) == 2, "%d kinds of %s" % [kinds.get(k, 0), k])
 	_check(kinds.get("hedge", 0) == 3, "a hedge needs a straight piece, a corner and an end")

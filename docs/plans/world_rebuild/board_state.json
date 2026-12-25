@@ -570,5 +570,16 @@
     "claimed by helper-trees"
    ]
   ]
+ },
+ "S2-30": {
+  "state": "claimed",
+  "by": "helper-catalogue",
+  "since": "2026-12-25 02:33",
+  "log": [
+   [
+    "2026-12-25 02:33",
+    "claimed by helper-catalogue"
+   ]
+  ]
  }
 }

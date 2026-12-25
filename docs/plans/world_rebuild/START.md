@@ -2,8 +2,6 @@
 
 Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings and landscapes with film-like light. The hero, the quests, the saves and the rules of the game stay. This page tells you which document to open, and when. **Do not read everything:** together the documents are over 60,000 tokens, and most tasks need a small part.
 
-**Paused since 2026-12-24.** While `PAUSED.md` exists, build nothing; it says what is finished, half done and waiting for the owner, and how to go on. `BOARD.md` shows it at the top.
-
 **Before anything else:** a stage may only be worked on after the owner has said yes to it. The yes stands as a row in `GUIDE.md` section 1, or the owner gives it to you in the chat. No yes: answer questions, build nothing.
 
 ## 1. The documents

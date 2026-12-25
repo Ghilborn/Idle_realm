@@ -77,6 +77,7 @@ func island() -> void:
 	layer.free_chunk(chunk)
 	_check(not layer._nodes.has(chunk), "the trees stay when their chunk goes")
 	layer.free()
+	view.rig.free()  # (never in the tree)
 	view.free()
 	world.free()
 

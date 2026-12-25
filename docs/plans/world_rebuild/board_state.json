@@ -666,7 +666,7 @@
   ]
  },
  "S2-16": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 05:04",
   "log": [
@@ -681,6 +681,25 @@
    [
     "2026-12-25 05:30",
     "PAUSED on the owner's word. Done, not pushed: names, bars, words, numbers and spells follow the 3D head; no name over a roof that hides its owner; torch burns in 3D; the approved tavern stands in the town (8 of 9 worlds tried; in world 5 the lot is too small and the kit one stays). Four new targeted tests pass; the whole suite was not run on it. Parked as a patch on bae24c2 in /mnt/project-files/world3d/parked/S2-16 (README.md first). Open: look at the last recording, a fishing picture, w3 test, push, proof. Next step: apply the patch and run w3 test. A begun, never run script for S2-21 lies in parked/S2-21."
+   ],
+   [
+    "2026-12-25 21:03",
+    "Work goes on (owner: 'Just continue working on phase 2'). Bringing the parked patch onto 39fc36e; next: overlays on hills and in the swamp's mist, a fishing picture, the tests of the files touched, push."
+   ],
+   [
+    "2026-12-25 21:29",
+    "done, commit d6bc8bc: Commit d6bc8bc. Tests on the merged state (39fc36e + S2-42): world3d 69 of 69, and tavern, squares, roles, spell, magic, npc, world cache, combat, sailing, height levels, horses, fishing show, settlement, hero look, bosses, death: all pass. The whole suite is run by the coordinator. New tests: names on heads in houses, on boats and kerbs; the same on hills and at a shore; no name over a roof; the finished tavern in town (every seat reached); old town without the 3D view. DECISIONS. Stays 2D: names, bars, speech, floating numbers, finds, working sign, spell and move pictures (until S5-22), spell shimmer, wisps, fishing line and show, stun stars, telegraph rings. Gone in the 3D view: torch flame with glow and sparks (burns in 3D on the torch: Actor3D._burn), flat mug of seated people, wading clip and ripples, shadow, 2D lights. ItemPopup is spawned by nobody (bag changes are feed lines). Lifts: Walker.over/head_lift/lift_at; the hero counts too since the drawn ground dips. TAPS: the game takes none on the world, only on the map: nothing to change. No recording (owner: 'Don't film it'); six pictures at 1080 x 1920 in review/S2-16: town, tavern, hill, night, swamp, fishing. TAVERN: SetCatalogue.place_in, only with the 3D view, 8 of 9 worlds tried; world 5's lot is too small and keeps the kit one; S3-01/S3-02 take this over. OPEN: a wolf's name hangs as high as a man's (as in the 2D game; its pictures have no trimmed top); names of people behind stalls or trees still show; in_towns is asked once a run, so S2-21 must say 'from the next start'; the recorder once hung on quitting while shaders were still being made, not looked for; the run of all world3d tests still reports 1 resource at exit, as before. No fresh reviewer has looked."
+   ]
+  ]
+ },
+ "S2-21": {
+  "state": "claimed",
+  "by": "helper-houses",
+  "since": "2026-12-25 21:34",
+  "log": [
+   [
+    "2026-12-25 21:34",
+    "claimed by helper-houses"
    ]
   ]
  },
@@ -811,6 +830,10 @@
    [
     "2026-12-25 05:30",
     "PAUSED by the owner, 2026-12-25; the claim stays. The owner's answer on the oak: another polishing pass; no other tree starts before a yes. PUSHED (bed32bdf): the oak from modelled leaves, as shown to the owner. PARKED, not pushed: the polish, project folder world3d/parked/S2-29 (README, patch on a base commit, pictures). DONE in it: judged in the new daylight on the approved grass, paving and kerb; one broad crown of rounded boughs, sunlit tops and dark undersides; trunk and roots one skin, limbs grow out of it; soil and grass at the foot; calmer night leaves. The two tree tests pass; 5,606 and 5,590 triangles near. Eight oaks: 4 draw calls, about 90,000 triangles with shadows, not measured on a phone. Strict reviews: seven, all 7 of 10, none says ship; the goal is 8. OPEN: taller dome of unequal masses, softer sunlit leaves, bark with long ridges instead of blotches, thicker limb ends, a leaf clump on the fork when the tree is turned, edge of the soil patch; then cost on the phone with six to ten trees, a simpler version for the distance (the middle one smears) and the low quality steps. NEXT STEP: apply both patches, make, import, look, one more review, then show the owner day, near and night beside the last oak."
+   ],
+   [
+    "2026-12-25 21:26",
+    "Oak polished with the approved leaf size: taller uneven crown, sharp leaves, no black shade, calmer bark. Parked as 3_oak_small_leaves_ready.patch, pictures in review/S2-29/oak_polished; waits for the owner's yes before the push and before birch, pine and willow."
    ]
   ]
  },
@@ -1217,7 +1240,7 @@
   ]
  },
  "S2-42": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-tavern",
   "since": "2026-12-25 05:25",
   "log": [
@@ -1228,6 +1251,10 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner 2026-12-25 05:30Z, claim kept by helper-tavern. Written but not yet tested, nothing of it pushed: bellows, trough, coal and swords in the smithy from layout version 9 on, a ladder with its rail on the store's long shelves, three tests. Parked in the project folder: world3d/parked/S2-42/S2-42.patch, README.md beside it says how to go on. Next: write the two hashes of the old rooms into tests/test_w3_stations.gd, run the tests, check_house.py with --layout=9, a fresh reviewer, then push."
+   ],
+   [
+    "2026-12-25 21:16",
+    "done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 and 9; 120 smithies of version 9 on ten seeds: all stations reachable, no way more than a step longer; bellows in 119, trough and coal in 120), w3 test world3d 62 passed, 2 failed (walkers, no 2D drawing: they fail here without this work too). check_house.py blacksmith general_store --seeds=5 --layout=9: HOUSE PASS. Pictures review/S2-42/smithy.jpg, store.jpg. No fresh reviewer looked: the coordinator wanted no further helpers. HOW: InteriorLayout._extras reads a type's extras list; lab and check_house take --layout=9. The smith's round takes trough and bellows first (settlement_town.gd _more_spots). kit.json: three rows added (bellows, quench_trough, on_shelves). FOR S3-20: the smithy's shelves still hold jars and bottles and may stand before a window; they want smith's wares."
    ]
   ]
  }

@@ -87,6 +87,8 @@ var _weapon_meshes: Array[MeshInstance3D] = []
 
 var _female := false
 var _has_shield := false
+var _end_of: Node3D  # the off-hand piece that _end was measured on
+var _end := Vector3.ZERO
 var _off_stays := false  # the off hand is kept out on horseback (torch, quiver)
 var riding := false:  # on horseback weapons, tools, shield and book are put away
 	set(v):
@@ -361,6 +363,28 @@ func apply_look(
 	var prev := _current_kind if _current_kind != "" else "stance"
 	_current_kind = ""
 	play_anim(prev)
+
+
+## Where the off-hand piece ends (a torch's rag head), in the place of this rig's parent's world; INF without one in sight.
+func off_hand_end() -> Vector3:
+	if _mounted_offhand.is_empty() or not is_instance_valid(_mounted_offhand[0]) or not _mounted_offhand[0].is_visible_in_tree():
+		return Vector3.INF
+	var held: Node3D = _mounted_offhand[0]
+	if _end_of != held:
+		_end_of = held
+		_end = Vector3.ZERO
+		for node in _walk_tree(held):
+			if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+				var mi := node as MeshInstance3D
+				var box := mi.mesh.get_aabb()
+				var axis := box.size.max_axis_index()
+				var half := Vector3.ZERO
+				half[axis] = box.size[axis] * 0.5
+				var to_held := held.global_transform.affine_inverse() * mi.global_transform
+				for spot: Vector3 in [to_held * (box.get_center() - half), to_held * (box.get_center() + half)]:
+					if spot.length() > _end.length():  # (the hand holds it near its own origin)
+						_end = spot
+	return held.global_transform * _end
 
 
 ## A torch stays lit in the hand and the quiver on the back.

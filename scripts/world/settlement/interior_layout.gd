@@ -30,6 +30,8 @@ const NONE := Vector2i(-1, -1)
 const DEFAULT_SIZES := [[1, 1]]
 const CAND_SAMPLE := 16  ## slots scored per piece in big rooms
 const SEAT_WAYS_FROM := 9  ## layout version from which a bench in the wall row is slid onto (seat_ways); older worlds keep their seats as they are
+const EXTRAS_FROM := 9  ## layout version from which a type's "extras" are set down once its rooms stand (_extras); older worlds keep their rooms as they are
+const EXTRA_TRIES := 24
 const MAX_TRIES := 10  ## best candidates flood-checked per piece
 
 ## Cell states on a floor grid.
@@ -190,6 +192,22 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 				best = a
 			if a.missing == 0 and not a.failed:
 				break
+	var extras: Array = tdef.get("extras", [])
+	if BuildingShape.layout_version >= EXTRAS_FROM and not extras.is_empty() and not best.floors.is_empty():
+		# Room for all a trade keeps: other dice are tried too, as long as the rooms come out no worse without it.
+		var dice := hash([seed_value, int(building.get("id", 0)), "extras"])
+		var got := _extras(best.floors[0], extras, dice)
+		for attempt in EXTRA_TRIES:
+			if got == (1 << extras.size()) - 1:
+				break
+			rng.seed = hash([dice, attempt])
+			var a := _attempt(tdef, cfg, rng, W, H, inner, entry, stories, sc, BuildingShape.layout_version >= int(cfg.get("stair_side_landing_before", 8)))
+			if a.floors.is_empty() or a.score > best.score:
+				continue
+			var more := _extras(a.floors[0], extras, dice)
+			if more > got:
+				best = a
+				got = more
 	out.dropped_rooms = best.dropped_rooms
 	out.problems = best.problems
 	if best.floors.is_empty():
@@ -220,6 +238,145 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	_npc_anchors(floors, tdef, out, off, rng)
 	out.ms = (Time.get_ticks_usec() - t0) / 1000.0
 	return out
+
+
+## What a trade keeps beside its stations: the type's `extras`, [[room, tag], ...] in order of worth (the smithy's bellows, trough, coal and
+## swords). They go into the finished ground floor `fl`, where nothing gives way for them: best into the row of the back walls, where nobody
+## walks, else against a wall inside, else ("loose") free on the floor. Never before a station or counter, on a cell somebody uses a piece
+## from, or where it would cut the room; what finds no such place is left out. Rules of a piece (furniture.json): "side_of": the piece at
+## whose end it stands, in line; "off": best away from this one; "within": [tag, cells], no farther off than that; "near_all": as near as may
+## be to all of these. -> which found a place, the first counting most: 0b1101 = all but the second.
+static func _extras(fl: Floor, extras: Array, dice: int) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = dice
+	var got := 0
+	var next := 0
+	for q: Dictionary in fl.pieces:
+		next = maxi(next, int(q.id) + 1)
+	var ways := _ways(fl)
+	for want: Array in extras:
+		got <<= 1
+		var tag := String(want[1])
+		var rule: Dictionary = _rules.get("pieces", {}).get(tag, {})
+		var kept := {}  # (cells somebody works on or stands at to use something)
+		for q: Dictionary in fl.pieces:
+			kept[_access_cell(fl, q)] = true
+			if q.role == "workstation" or q.role == "counter":
+				for c: Vector2i in _front_row(Rect2i(q.pos, q.size), q.facing):
+					kept[c] = true
+			if q.tag == "anvil":
+				for d in DIRS:
+					kept[q.pos + d] = true
+		var cands: Array = []
+		for ri in fl.rooms.size():
+			if String(fl.rooms[ri].type) != String(want[0]):
+				continue
+			var R: Rect2i = (fl.rooms[ri].rect as Rect2i).grow(1)
+			for y in range(maxi(R.position.y, 0), mini(R.end.y, fl.h)):
+				for x in range(maxi(R.position.x, 0), mini(R.end.x, fl.w)):
+					var c := Vector2i(x, y)
+					var i := y * fl.w + x
+					var in_row: bool = fl.wall_row[i] == ri
+					if fl.state[i] != FREE or kept.has(c) or not (in_row or fl.room_of[i] == ri):
+						continue
+					for f: int in [2, 1]:
+						var back := c - DIRS[f]
+						if not _in_room(fl, ri, c + DIRS[f]):
+							continue
+						var s := _extra_worth(fl, ri, rule, c, f)
+						# (its back to a wall whose face the player sees; never a step off the drawn wall)
+						var free := not in_row and (_in_room(fl, ri, back) or fl.wall_row[back.y * fl.w + back.x] == ri)
+						if s <= -100.0 or (not in_row and rule.get("back_wall_only", false)) or (free and not rule.get("loose", false)):
+							continue
+						cands.append({"c": c, "f": f, "ri": ri, "free": free, "s": s + (4.0 if in_row else (-6.0 if free else 0.0)) + rng.randf() * 0.5})
+		cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.s > b.s)
+		for k: Dictionary in cands:
+			var p := {"tag": tag, "room": k.ri, "blocks": true, "role": "", "craft": "", "gap": [], "kids": 0, "pos": k.c, "size": Vector2i.ONE, "facing": k.f, "id": next}
+			var host := _piece_of(fl, k.ri, String(rule.get("side_of", "")))
+			if not host.is_empty() and (k.c.x > host.pos.x if k.f == 2 else k.c.y < host.pos.y):
+				p.flip = true  # (its other end toward the forge)
+			if k.free:
+				p.loose = true
+			_apply(fl, p)
+			var now := _ways(fl)
+			if _room_ok(fl, k.ri) and _no_longer(ways, now):
+				ways[next] = now.get(next, 0)
+				next += 1
+				got |= 1
+				break
+			_revert(fl, p)
+	return got
+
+
+## How many steps it is from the entry to where each piece is used: id -> steps.
+static func _ways(fl: Floor) -> Dictionary:
+	var w := fl.w
+	var e := fl.entry.y * w + fl.entry.x
+	var steps := {e: 0}
+	var todo := PackedInt32Array([e])
+	var at := 0
+	while at < todo.size():
+		var i := todo[at]
+		at += 1
+		for d in DIRS:
+			var c := Vector2i(i % w, i / w) + d
+			var j := c.y * w + c.x
+			if c.x < 0 or c.y < 0 or c.x >= w or c.y >= fl.h or steps.has(j) or fl.room_of[j] < 0 or not _walk(fl.state[j]) \
+					or (fl.room_of[j] != fl.room_of[i] and not fl.door_edges.has(mini(i, j) * 100000 + maxi(i, j))):
+				continue
+			steps[j] = steps[i] + 1
+			todo.append(j)
+	var out := {}
+	for p: Dictionary in fl.pieces:
+		var use := _access_cell(fl, p)
+		if use != NONE:
+			out[p.id] = steps.get(use.y * w + use.x, 1 << 20)
+	return out
+
+
+static func _no_longer(before: Dictionary, after: Dictionary) -> bool:
+	for id: int in before:
+		if int(after.get(id, 1 << 20)) > int(before[id]) + 1:
+			return false
+	return true
+
+
+static func _piece_of(fl: Floor, ri: int, tag: String) -> Dictionary:
+	for q: Dictionary in fl.pieces:
+		if q.tag == tag and q.room == ri:
+			return q
+	return {}
+
+
+## How well a one-cell piece with this rule would stand at c, facing f; -100 or less: not at all.
+static func _extra_worth(fl: Floor, ri: int, rule: Dictionary, c: Vector2i, f: int) -> float:
+	var s := 0.0
+	var r := Rect2i(c, Vector2i.ONE)
+	if rule.has("side_of"):
+		var host := _piece_of(fl, ri, String(rule.side_of))
+		if host.is_empty() or host.facing != f:
+			return -100.0
+		var hr := Rect2i(host.pos, host.size)
+		var along := f % 2 == 0
+		var in_line: bool = (c.y >= hr.position.y and c.y < hr.end.y) if along else (c.x >= hr.position.x and c.x < hr.end.x)
+		if not in_line or _rect_dist(hr, r) != 1:
+			return -100.0
+		var shy := _piece_of(fl, ri, String(rule.get("off", "")))
+		if not shy.is_empty():
+			s += minf(_rect_dist(Rect2i(shy.pos, shy.size), r), 4.0)
+	if rule.has("within"):
+		var to := _piece_of(fl, ri, String(rule.within[0]))
+		var far := 99 if to.is_empty() else _rect_dist(Rect2i(to.pos, to.size), r)
+		if far > int(rule.within[1]):
+			return -100.0
+		s -= far
+	for tag: String in rule.get("near_all", []):
+		var to := _piece_of(fl, ri, tag)
+		if not to.is_empty():
+			s -= _rect_dist(Rect2i(to.pos, to.size), r)
+	for d: Dictionary in fl.doors:
+		s -= 2.0 if maxi(absi(d.a.x - c.x), absi(d.a.y - c.y)) <= 1 or maxi(absi(d.b.x - c.x), absi(d.b.y - c.y)) <= 1 else 0.0
+	return s
 
 
 ## One try at the rooms and furniture of every floor, with `rng` as it stands. Returns {floors
@@ -2426,6 +2583,9 @@ static func _floor_out(fl: Floor, off: Vector2i, stair_out: Dictionary, street_c
 			"room": fl.rooms[p.room].id, "role_anchor": p.role, "craft": p.craft, "blocks": p.blocks, "host_face": int(p.get("host_face", -1)),
 			"shift": p.get("shift", Vector2.ZERO), "on_front": _backs_on_front(fl, p),
 			"use_cell": (use + off) if use != NONE else NONE, "staff_cell": (p.gap[p.gap.size() / 2] + off) if not p.gap.is_empty() else (_side_cell(fl, p) + off if p.role == "counter" and _side_cell(fl, p) != NONE else NONE)})
+		for k: String in ["flip", "loose"]:
+			if p.get(k, false):
+				furniture[-1][k] = true
 	return {"level": fl.level, "rooms": rooms, "doors": doors, "stairs": [stair_out] if not stair_out.is_empty() else [],
 		"openings": _world(fl.holes, off) if fl.level > 0 else [], "furniture": furniture}
 

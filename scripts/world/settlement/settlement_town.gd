@@ -569,6 +569,11 @@ func _make_buildings() -> void:
 			if sb.has(k):
 				b[k] = sb[k]
 		b["vseed"] = layout.seed_value  # (kit variety dice: BuildingKit.look)
+		if sb.has("set"):  # a finished building: its own floor plan
+			var plan := SetCatalogue.building_dict(String(sb.set), String(sb.facing), rect.position, id, String(sb.district), type)
+			for k: String in ["set", "side", "inner_parts", "parts", "notches", "shape"]:
+				if plan.has(k):
+					b[k] = plan[k]
 		if type == "plot_for_sale":
 			b["plot"] = true  # an empty plot for a house (14.7): nothing stands there yet
 			buildings.append(b)
@@ -616,6 +621,11 @@ func _make_buildings() -> void:
 						_set_kind(c, Kind.FLOOR if floor_cells.has(c) else Kind.BUILDING)
 					else:
 						_set_kind(c, Kind.FLOOR if interior.has_point(c) else Kind.BUILDING)
+			if b.has("set"):  # (the walls between its rooms)
+				for y in range(interior.position.y, interior.end.y):
+					for x in range(interior.position.x, interior.end.x):
+						if not (b["inner_parts"] as Array).any(func(r: Rect2i) -> bool: return r.has_point(Vector2i(x, y))) and BuildingShape.contains(BuildingShape.parts_of(b), Vector2i(x, y)):
+							_set_kind(Vector2i(x, y), Kind.BUILDING)
 			_set_kind(door, Kind.FLOOR)
 		buildings.append(b)
 		if not _by_id.has(type) or _d2(b, spawn) < _d2(buildings[int(_by_id[type])], spawn):
@@ -2237,6 +2247,10 @@ func _more_spots(b: Dictionary, spot: Vector2i, n: int) -> Array[Dictionary]:
 			var t: Variant = pieces[k]
 			pieces[k] = pieces[j]
 			pieces[j] = t
+		if BuildingShape.layout_version >= InteriorLayout.EXTRAS_FROM:  # (what a trade tends comes first: the smith's trough and bellows)
+			var rules: Dictionary = InteriorLayout.rules()["pieces"]
+			var tended := func(p: Dictionary) -> bool: return bool((rules.get(p["tag"], {}) as Dictionary).get("tended", false))
+			pieces = pieces.filter(tended) + pieces.filter(func(p: Dictionary) -> bool: return not tended.call(p))
 		for p: Dictionary in pieces:
 			if out.size() >= n:
 				break

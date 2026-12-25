@@ -10,6 +10,8 @@ var bodies := {}  # Walker or Animal -> Actor3D (null: not set up by the game ye
 
 var crowd := Crowd.new()  # the townsfolk among them
 
+var houses: SetLayer
+var _hero_floor := 0.0
 var _dressed: Array = []  # what the hero wears in 3D
 var _asked := {}  # -> [cell, seconds since]
 var _live := DisplayServer.get_name() != "headless"
@@ -17,6 +19,9 @@ var _live := DisplayServer.get_name() != "headless"
 
 func setup(the_view: World3DView) -> void:
 	super.setup(the_view)
+	for l in view.layers:
+		if l is SetLayer:
+			houses = l
 	world.child_entered_tree.connect(_came)
 	world.child_exiting_tree.connect(_went)
 	for n in world.get_children():
@@ -81,6 +86,9 @@ func _make(n: Node2D) -> void:
 
 
 func step(delta: float) -> void:
+	if hero != null and not bodies.is_empty():  # (the ground the camera goes by: World3DView._aim)
+		var at := view.place_of(hero)
+		_hero_floor = _floor_of(hero, at) - view.settle(at, hero)
 	for n: Node2D in bodies:
 		if bodies[n] == null:
 			_make(n)
@@ -94,14 +102,16 @@ func step(delta: float) -> void:
 
 
 func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
-	var up := Iso3D.up_of_px(-(n as Walker).visual.position.y) if n is Walker else 0.0  # (raised ground, a pier, a boat; sunk while wading)
+	var up := Iso3D.up_of_px(-(n as Walker).visual.position.y - (n as Walker).over) if n is Walker else 0.0  # (raised ground, a pier, a boat; sunk while wading)
 	var nudge := Vector2.ZERO
 	if n == hero and a.body != null:
 		_dress_hero(a)
 		nudge = hero._work_nudge
 	var p := Iso3D.from_px(n.position, view.zero)
 	if n is Walker:
-		p = view.place_of(n, nudge) + Vector3.UP * (up - Iso3D.up_of_px((n as Walker).lift()))
+		p = view.place_of(n, nudge)
+		(n as Walker).over = Iso3D.px_of_up(_floor_of(n, p) - _hero_floor)
+		p += Vector3.UP * (up - Iso3D.up_of_px((n as Walker).lift()))
 	if a.card != null:
 		a.card.follow(n.modulate)
 	elif n == hero:
@@ -153,6 +163,11 @@ func _step_by_pace(a: Actor3D, p: Vector3, walks: bool, delta: float) -> void:
 	player.speed_scale = clampf(a.pace / (RUN if clip == "run" else WALK), 0.45, 1.9)
 
 
+## The height of the floor under somebody at `p`, without what the 2D view lifts them by itself.
+func _floor_of(w: Walker, p: Vector3) -> float:
+	return p.y - Iso3D.up_of_px(w.lift())
+
+
 func _dress_hero(a: Actor3D) -> void:
 	var look := [hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, hero._held_tool]
 	if look != _dressed:
@@ -179,6 +194,8 @@ func _house(n: Node2D, a: Actor3D, delta: float) -> Node3D:
 	if was[0] == cell and was[1] < HOUSE_WAIT:
 		return a.house if is_instance_valid(a.house) else null
 	_asked[n] = [cell, 0.0]
+	if n is Walker and n != hero and houses != null:  # no name in the air over the roof that hides them
+		n.self_modulate.a = 0.0 if n.visible and houses.hidden(a.place) else 1.0
 	return view.house_at(cell)
 
 

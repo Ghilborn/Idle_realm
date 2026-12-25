@@ -13,7 +13,7 @@ static func spawn(parent: Node, at: Vector2, label: String, col: Color) -> void:
 	var f := FloatingText.new()
 	f.text = label
 	f.color = col
-	f.position = at + Vector2(randf_range(-6, 6), -HeroSprites.ANCHOR.y + 30.0)
+	f.position = at + Vector2(randf_range(-6, 6), -HeroSprites.ANCHOR.y + 30.0 - Walker.lift_at(parent, at))
 	f.z_index = 50
 	parent.add_child(f)
 	var tw := f.create_tween()

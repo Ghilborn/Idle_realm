@@ -29,6 +29,8 @@ func _run() -> void:
 			_sheet(t)
 		quit()
 		return
+	if opt.has("layout"):  # a world of that layout version (9: what new worlds of the 3D game get)
+		BuildingShape.set_layout_version(int(opt.layout))
 	var types := String(opt.type).split(",")
 	WorldCache.test_dir = "res://.godot/test_worlds"
 	DirAccess.make_dir_recursive_absolute(opt.out)

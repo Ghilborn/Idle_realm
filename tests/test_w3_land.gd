@@ -214,6 +214,7 @@ func swamp() -> void:
 	_check((noon.sun as Vector3).length() < 0.4 and noon.lamps == 1.0, "noon in the swamp is bright")
 	_check(SwampLayer.dim(clock.at(12.0), 0.0) == clock.at(12.0), "the light changes far from swamps")
 	layer.free()
+	view.rig.free()  # (never in the tree)
 	view.grid.free()
 	view.free()
 	world.free()

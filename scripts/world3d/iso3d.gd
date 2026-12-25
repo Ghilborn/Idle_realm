@@ -44,6 +44,10 @@ static func from_px(p: Vector2, zero: Vector2, up := 0.0) -> Vector3:
 	return Vector3(q.x / 64.0 + q.y / 32.0 + 0.5 - origin.x, up, q.y / 32.0 - q.x / 64.0 + 0.5 - origin.y)
 
 
+static func px_of_up(up: float) -> float:
+	return up * PX_UP
+
+
 static func up_of_px(px: float) -> float:
 	return px / PX_UP
 

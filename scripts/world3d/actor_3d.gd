@@ -11,6 +11,7 @@ const CHEST := 1.1  # where the light is read
 const FAR := 0.25  # units walked before it is read again
 const MUCH := 0.02  # or when the light itself changed by this share
 const LIT := preload("res://shaders/world3d/actor_lit.gdshader")
+const FLAME := 0.30  # the size of a torch's fire
 const GLIDE := 0.15  # seconds to the new light
 
 var kind := "hero"
@@ -40,6 +41,8 @@ var _holder: Node3D
 var _saddled := ""  # what the horse ridden looks like
 var _lit: Array[GeometryInstance3D] = []
 
+var burns := false  # holds a lit torch
+var _flame: Node3D
 var throws := true  # a real shadow
 var seen := true  # on the screen (townsfolk beyond it stand still)
 var _faced := -1
@@ -84,6 +87,7 @@ func _init(what := "hero") -> void:
 ## Dresses the body: the same words as Hero3DSprite.apply_look.
 func dress(female: bool, equipment: Dictionary, hair := "", skin := "e5c4a1", hair_colour := "4a3120", tool := "") -> void:
 	body.apply_look(female, equipment, hair, skin, hair_colour, tool)
+	burns = Gear.is_torch(String(equipment.get("offhand", ""))) and not tool in ["fishing_rod", "none"]
 	if horse != null and body._rider_pose == null:  # (another skeleton)
 		_seat()
 	_find_lit()
@@ -185,6 +189,7 @@ func play(clip: String) -> void:
 func step(delta: float) -> void:
 	position = place if place != Vector3.INF else Vector3(cell_pos.x - Iso3D.origin.x + 0.5, height, cell_pos.y - Iso3D.origin.y + 0.5)
 	_turn(delta)
+	_burn()
 	if clock == null or clock.now.is_empty():
 		return
 	var tones := _tones()
@@ -205,6 +210,22 @@ func step(delta: float) -> void:
 		if near:
 			_cube = _goal.duplicate()
 		_put()
+
+
+## The flame on the torch in the hand: it stands upright whatever the hand does.
+func _burn() -> void:
+	var at := body.off_hand_end() if burns and not lying else Vector3.INF
+	if at == Vector3.INF:
+		if _flame != null:
+			_flame.visible = false
+		return
+	if _flame == null:
+		_flame = Node3D.new()
+		for what: Array in [["flame", FLAME], ["sparks", 1.0]]:
+			_flame.add_child(Fx3D.make(what[0], Vector3.ZERO, what[1]))
+		add_child(_flame)
+	_flame.visible = true
+	_flame.global_position = at - Vector3.UP * FLAME * 0.25
 
 
 ## Iso3D.origin has moved.

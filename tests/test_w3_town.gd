@@ -17,6 +17,7 @@ func _init(the_runner: Object) -> void:
 
 func cases() -> Array:
 	return [
+		["world3d: a name does not hang over the roof that hides its owner", names],
 		["world3d: the houses of the town stand, open for the hero and shut behind him", in_and_out],
 		["world3d: a finished tavern stands a little higher and gives way before the smithy", finished_set],
 		["world3d: windows go dark house by house, but no street altogether", night],
@@ -101,6 +102,28 @@ func _smithy(g: WorldGenerator) -> Vector2i:
 		if b.type == "blacksmith":
 			return b.door_front
 	return g.town.spawn_cell
+
+
+func names() -> void:
+	_open(_smithy)
+	var layer := _houses()
+	var smithy := _of("blacksmith")
+	var r := smithy.rect
+	_go(r.end + Vector2i(6, 6))
+	_run(1.0)
+	var mid := (r.position + r.end) / 2
+	var one_house: Array[SetLayer.Lot] = [smithy]
+	layer.houses = one_house
+	_check(layer.hidden(Iso3D.at(Vector2i(mid.x, r.position.y - 1))) or layer.hidden(Iso3D.at(Vector2i(r.position.x - 1, mid.y))), "a name hangs over the roof before its owner")
+	_check(not layer.hidden(Iso3D.at(Vector2i(mid.x, r.end.y + 1))), "somebody before the house has no name")
+	_check(not layer.hidden(Iso3D.at(mid)), "somebody in the house has no name")
+	_check(not layer.hidden(Iso3D.at(r.position - Vector2i(12, 12))), "somebody far behind has no name")
+	var close := Vector2i(mid.x, r.position.y - 1)
+	if layer.hidden(Iso3D.at(close)):
+		_go(close)
+		_run(1.0)
+		_check(smithy.hole == 1.0 and not layer.hidden(Iso3D.at(close + Vector2i(-1, 0))), "somebody beside the hero, in the hole, has no name")
+	_shut()
 
 
 func in_and_out() -> void:

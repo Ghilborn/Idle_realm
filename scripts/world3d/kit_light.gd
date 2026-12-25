@@ -18,7 +18,7 @@ const FIRES := {"cooking_pot": [2.9, 0.55, 0.18, 0.5, 1.5], "hearth": [2.9, 0.55
 	"oven": [2.5, 0.6, 0.2, 0.4, 1.4], "smelter": [2.2, 0.75, 0.2, 0.2, 1.3], "smoker": [1.9, 0.6, 0.18, 0.4, 1.3]}
 const STANDS := ["table", "round_table", "booth", "long_table", "side_table", "small_table", "low_table", "counter", "bar_counter", "scribe_table", "alchemist_table",
 	"enchanter_table", "fletching_bench", "chest", "strongbox", "barrel"]  # what may carry the room's candle, the best first
-const TALL := ["shelf", "bookshelf", "wardrobe", "weapon_rack", "tool_rack", "saddle_rack", "armour_stand", "forge", "smelter", "oven", "cooking_pot", "hearth", "smoker",
+const TALL := ["shelf", "bookshelf", "wardrobe", "weapon_rack", "tool_rack", "saddle_rack", "armour_stand", "forge", "bellows", "smelter", "oven", "cooking_pot", "hearth", "smoker",
 	"loom", "mirror", "keg", "bunk", "timber_stack", "fish_rack", "net_rack"]  # no lantern hangs behind these
 const WAY := {"S": Vector2(0, 1), "E": Vector2(1, 0), "N": Vector2(0, -1), "W": Vector2(-1, 0)}
 

@@ -40,6 +40,8 @@ class Lot:
 	var door := 0.0  # how far its street door stands open
 
 
+const HOLE := 1.5  # units round the hero, on the screen, where the hole before him is clear (set_lit.gdshader)
+
 var houses: Array[Lot] = []
 var open_house: Lot
 var made := 0  # so far (tests, the probe)
@@ -348,6 +350,21 @@ func _hides(h: Lot, at: Vector3) -> bool:
 	if _far(h) > 8.0 or h.rect.end.x <= floori(at.x) + Iso3D.origin.x or h.rect.end.y <= floori(at.z) + Iso3D.origin.y:
 		return false
 	return _covers(h, at + Vector3.UP * 0.9) or _covers(h, at + Vector3.UP * 1.6)
+
+
+## Does a house stand before somebody at `p`, so that his name would hang over its roof? Not where it is open or thinned out, nor in the
+## hole round the hero.
+func hidden(p: Vector3) -> bool:
+	var head := p + Vector3.UP * 1.4
+	var c := Vector2i(floori(p.x), floori(p.z)) + Iso3D.origin
+	for h in houses:
+		if h.node == null or h == open_house or h.veil > 0.5 or h.rect.has_point(c) or h.rect.end.x <= c.x or h.rect.end.y <= c.y \
+				or h.rect.position.x > c.x + 9 or h.rect.position.y > c.y + 9 or not _covers(h, head):
+			continue
+		var d := head - view.place_of(hero) - Vector3.UP
+		if h.hole < 0.5 or Vector2((d.x - d.z) * sqrt(0.5), d.y * Iso3D.PX_UP / Iso3D.PX - (d.x + d.z) * sqrt(0.125)).length() > HOLE:
+			return true
+	return false
 
 
 func _stands_before(h: Lot, his: Lot, level: int) -> bool:

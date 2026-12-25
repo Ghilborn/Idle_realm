@@ -1414,6 +1414,13 @@
 				"blacksmith": 1,
 				"apprentice": 1
 			},
+			"extras": [
+				["forge", "bellows"],
+				["forge", "quench_trough"],
+				["forge", "ore_bin"],
+				["shop_floor", "weapon_rack"]
+			],
+			"_extras": "From layout version 9: set down in the finished rooms in this order, what finds no place is left out (InteriorLayout._extras).",
 			"services": [
 				"craft:smithing",
 				"smelt",

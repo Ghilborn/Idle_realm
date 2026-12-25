@@ -1064,7 +1064,7 @@ func name_top_y() -> float:
 func _draw() -> void:
 	if mode == Mode.DEAD:
 		return
-	draw_set_transform(Vector2(0, -lift()))  # (raised ground: the name and bar ride with the body)
+	draw_set_transform(Vector2(0, -head_lift()))  # (raised ground: the name and bar ride with the body)
 	var font := ThemeDB.fallback_font
 	var size := 13
 	var w := font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

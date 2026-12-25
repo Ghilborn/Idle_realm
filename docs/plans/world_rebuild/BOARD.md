@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**34 of 143 done**, 9 claimed, 0 waiting for the owner, 0 blocked. About 96 hours of work left.
+**35 of 143 done**, 8 claimed, 0 waiting for the owner, 0 blocked. About 95 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (12 of 36 done)
+## Stage 2 (13 of 36 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -65,7 +65,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-34 | Houses with a shape | L | S2-31 | - |  |
 | [~] | S2-35 | The doors, a second look | S | S2-30 | helper-catalogue | claimed by helper-catalogue |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29 | - |  |
-| [~] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | For S2-06: join(grid) adds the house's own street lamps, one at the door and up to two at windows, and takes t |
+| [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | - |  |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |
 | [ ] | S2-17 | Doors | M | S2-15, S2-30, S2-35 | - |  |

@@ -605,7 +605,7 @@
   ]
  },
  "S2-27": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 02:11",
   "log": [
@@ -620,6 +620,10 @@
    [
     "2026-12-25 03:32",
     "For S2-06: join(grid) adds the house's own street lamps, one at the door and up to two at windows, and takes them out when it goes. For S2-08: forge, smelter, chest and shop counter (tools/world3d/house_furniture.py) are plain stand-ins, KitHouse.MORE lists all furniture that borrows a model; a row under 'furniture' in kit.json replaces each, then run kit_numbers.gd. For S2-34 and whoever changes a model in assets/world3d/kit: w3 godot --headless --script res://tools/world3d/kit_numbers.gd, and push data/world3d/kit/numbers.res with it; a test says when it is stale."
+   ],
+   [
+    "2026-12-25 03:32",
+    "done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15 buildings, worlds 7 9 12 1 2, all six styles, repeat at most .20 of .20, open 13,000 to 25,000 triangles). w3 test world3d on the merged branch: 39 passed, 0 failed, with 'every building of a city has all its kit pieces' on 7, 9, 12; it still ends in CHECK FAILED here only for error lines about hero pictures (flare_hero) this machine has not fetched. w3 test interior: 'interiors in game' and 'fort kit' fail here, their art (hero and fort pictures) is not fetched and nothing of S2-27 is in them: please run them with the art. Times, 123 buildings of two cities, cloud computer without a window, median / p90 / max ms. Thread: outside 16 / 28 / 61, rooms 25 / 42 / 97 (over 60 only taverns, guilds, castles, which get finished sets). Main thread: request 1.5 / 2.5 / 5.6, setup .5 / .7 / 1.5, prepare .8 / 1.8 / 2.8, open 1.0 / 1.5 / 2.2; so the 2 ms are kept at the median, not always. With a window prepare and open together took up to 6 ms or so. NOT measured on a phone: the lab's speed test now prints these times. Pictures: project files world3d/review/S2-27 (3 sheets, 3 large). NOT done: no fresh reviewer has seen them, please have them looked at. Known: windows are black from inside by day, tiles look wet by day (S2-32, S2-33), forge, smelter, chest and counter are stand-ins (S2-08). Outside owns: check_house.gd (engine half of the check), kit_numbers.gd and numbers.res (models' corners, so that no thread waits for the graphics chip), house_furniture.py and five models, lab.gd (--set=kit:<type>), setup.sh (fetches the old kit's lists), tavern.json deleted as step 1 asks. For GUIDE.md: a melted array is shared, duplicate before writing."
    ]
   ]
  },

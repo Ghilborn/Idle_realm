@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**45 of 149 done**, 8 claimed, 1 waiting for the owner, 1 blocked. About 94 hours of work left.
+**46 of 149 done**, 7 claimed, 1 waiting for the owner, 1 blocked. About 94 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (22 of 42 done)
+## Stage 2 (23 of 42 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [x] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | done, commit c9ff0cf: Commit c9ff0cf. w3 test world3d on the pushed state: 53 passed, 0 failed, 4 of them new  |
-| [~] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | Work goes on (owner: 'Just continue working on phase 2'). Bringing the parked patch onto 39fc36e; next: overla |
+| [x] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | done, commit d6bc8bc: Commit d6bc8bc. Tests on the merged state (39fc36e + S2-42): world3d 69 of 69, and taver |
 | [ ] | S2-17 | Doors | M | S2-15, S2-35 | - |  |
 | [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | - |  |
 | [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |

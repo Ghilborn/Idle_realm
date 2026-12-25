@@ -666,7 +666,7 @@
   ]
  },
  "S2-16": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 05:04",
   "log": [
@@ -685,6 +685,10 @@
    [
     "2026-12-25 21:03",
     "Work goes on (owner: 'Just continue working on phase 2'). Bringing the parked patch onto 39fc36e; next: overlays on hills and in the swamp's mist, a fishing picture, the tests of the files touched, push."
+   ],
+   [
+    "2026-12-25 21:29",
+    "done, commit d6bc8bc: Commit d6bc8bc. Tests on the merged state (39fc36e + S2-42): world3d 69 of 69, and tavern, squares, roles, spell, magic, npc, world cache, combat, sailing, height levels, horses, fishing show, settlement, hero look, bosses, death: all pass. The whole suite is run by the coordinator. New tests: names on heads in houses, on boats and kerbs; the same on hills and at a shore; no name over a roof; the finished tavern in town (every seat reached); old town without the 3D view. DECISIONS. Stays 2D: names, bars, speech, floating numbers, finds, working sign, spell and move pictures (until S5-22), spell shimmer, wisps, fishing line and show, stun stars, telegraph rings. Gone in the 3D view: torch flame with glow and sparks (burns in 3D on the torch: Actor3D._burn), flat mug of seated people, wading clip and ripples, shadow, 2D lights. ItemPopup is spawned by nobody (bag changes are feed lines). Lifts: Walker.over/head_lift/lift_at; the hero counts too since the drawn ground dips. TAPS: the game takes none on the world, only on the map: nothing to change. No recording (owner: 'Don't film it'); six pictures at 1080 x 1920 in review/S2-16: town, tavern, hill, night, swamp, fishing. TAVERN: SetCatalogue.place_in, only with the 3D view, 8 of 9 worlds tried; world 5's lot is too small and keeps the kit one; S3-01/S3-02 take this over. OPEN: a wolf's name hangs as high as a man's (as in the 2D game; its pictures have no trimmed top); names of people behind stalls or trees still show; in_towns is asked once a run, so S2-21 must say 'from the next start'; the recorder once hung on quitting while shaders were still being made, not looked for; the run of all world3d tests still reports 1 resource at exit, as before. No fresh reviewer has looked."
    ]
   ]
  },

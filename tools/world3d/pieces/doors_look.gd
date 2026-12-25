@@ -93,9 +93,13 @@ func _kit3(what: String, name: String, hour: float) -> void:
 	var fire := KitHouse._mean_one(KitHouse.CANDLE) * (1.0 if hour > 19 or hour < 6 else 0.0)
 	var from := "res://build/world3d/doors_kit3/%s.glb"
 	var dress := SetLibrary.outside(SetLibrary.set_material("library"))
-	var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/doors_kit.json")).common
+	var whole: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/doors_kit.json"))
 	var low := name.ends_with("_lo")
 	var kind := name.trim_prefix("k3_").trim_suffix("_lo")
+	if whole.has(kind):
+		await _stone_kit(what, name, whole, fire, dress, from, low)
+		return
+	var book: Dictionary = whole.common
 	var line: Array = ["door", "balcony", "shop", "shut", "window", "dormer", "dormer2", "window_in", "door_in"] if kind == "all" else [kind]
 	var rows := 2 if kind == "all" else 1
 	var wide := ceilf(float(line.size()) / rows)
@@ -129,6 +133,36 @@ func _kit3(what: String, name: String, hour: float) -> void:
 		if fire != Vector3.ZERO:
 			lights.append(grid.add(Vector2(at.x + 0.3, at.z + 1.1), KitHouse.CANDLE.srgb_to_linear() * 1.5, 3.6, 1.0))
 	Iso3D.aim(cam, Vector3(0, 1.2 if rows > 1 or kind != "window" else 1.05, 0), root.size.y / (190.0 if rows > 1 else 300.0) * Iso3D.PX)
+	cam.current = true
+	for i in 14:
+		grid.step(0.05, Vector2.ZERO)
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var file := "%s/%s.png" % [out, what.replace(":", "_")]
+	root.get_texture().get_image().save_png(file)
+	print("SHOT ", file)
+
+
+## A stone, log or adobe house's door, window and door half open, each in a cell of the old kit's wall: SHOT k3_fieldstone:12
+func _stone_kit(what: String, name: String, whole: Dictionary, fire: Vector3, dress: ShaderMaterial, from: String, low: bool) -> void:
+	var style := name.trim_prefix("k3_").trim_suffix("_lo")
+	var d: Dictionary = whole[style].door
+	var w: Dictionary = whole[style].window
+	var end := "_lo" if low else ""
+	_put(_mesh(from % "k3_floor_f"), Transform3D(Basis(), Vector3(0, -0.004, 0)), Vector3.ZERO, dress)
+	for i in 3:
+		var at := Vector3((i - 1) * 1.45, 0, 0)
+		var is_door := i != 1
+		_put(_mesh(from % ("k3_%s_%s" % [style, "door" if is_door else "window"])), Transform3D(Basis(), at), fire, dress)
+		if is_door:
+			var h: Array = d.hinge
+			_put(_mesh(from % (str(d.frame) + end)), Transform3D(Basis(), at), fire, dress)
+			_put(_mesh(from % (str(d.leaf) + end)), Transform3D(Basis(Vector3.UP, deg_to_rad(d.opens * (0.75 if i == 2 else 0.0))), at + Vector3(h[0], h[1], h[2])), fire, dress)
+		else:
+			_put(_mesh(from % (str(w.piece) + end)), Transform3D(Basis(), at + Vector3(0, w.at[1], 0)), fire, dress)
+		if fire != Vector3.ZERO:
+			lights.append(grid.add(Vector2(at.x + 0.3, 1.1), KitHouse.CANDLE.srgb_to_linear() * 1.5, 3.6, 1.0))
+	Iso3D.aim(cam, Vector3(0, 1.2, 0), root.size.y / 235.0 * Iso3D.PX)
 	cam.current = true
 	for i in 14:
 		grid.step(0.05, Vector2.ZERO)

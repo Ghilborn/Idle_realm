@@ -8,7 +8,7 @@ sculpted stone and timber of library_faces.json.
 
 How they lie, in units: x along the wall, 0 the middle of its cell; y from the ground (upper storeys: from their floor); z = 0 the outer face of
 the wall, + to the street. Pieces whose name ends in _in stand in a room: z = 0 is the inner face, + into the room.
-  a leaf             its hinge is its own x = 0, its foot y = 0, its middle z = 0. It opens to the inside, -90 degrees
+  a leaf             its hinge is its own x = 0, its foot y = 0, its middle z = 0. It opens to the inside, +90 degrees about the upright axis
   a window           0, 0 is the middle of the glass' foot
 doors_kit.json has for each kind the hole that the wall needs (x0, x1, y0, y1), where the leaf hangs, and where a window goes. ..._lo is the
 second level, for Medium. All are drawn with SetLibrary.outside(SetLibrary.set_material()), as the houses are.
@@ -373,6 +373,117 @@ def shop_shut(m):
     slab(rect(a - .075, lo - .030, b + .075, lo + .025), -.05, .120, toned(m.door, 1.12), .010, 'x', edge=1.15)
 
 
+# ---- the houses of stone, logs and adobe: wall3d.py window(), door() -----------------------------------------------------------
+DW, DH, RIM = old.wall3d.DOOR_W, old.wall3d.DOOR_H, .055  # the hole in the wall, and the frame that stands in it
+WALLS = {  # style -> its stone (steps, sill, head), its timber
+    'fieldstone': ('fieldstone', '#867f72', None), 'log': (None, old.wall3d.SILL, None), 'sandstone': ('sandstone', '#c4a46c', None),
+    'adobe': (None, old.wall3d.SILL, '#5a3d25'), 'castlestone': ('castlestone', '#7d7a74', None)}
+
+
+class Stone(Surface):
+    """The sculpted stone in a colour of the old kit, as the walls wear it."""
+    def __init__(self, hex_, tone=0.0, k=.80):
+        was, old.SCULPTED[0] = old.SCULPTED[0], True
+        m = old.surface(old.wall3d.srgb_lin(hex_, tone), old.K_STONE)
+        old.SCULPTED[0] = was
+        super().__init__('castle', tuple(v * k for v in m['tint']), '_st%s%+03d' % (hex_[1:], round(tone * 100)))
+        self.layer, self.span, self.spot = LAYERS['face_stone']['layer'], LAYERS['face_stone']['span'], None
+
+
+def plank(m):
+    """Four broad boards, three iron straps with studs, a ring on its plate. The same on both sides; all five styles wear it."""
+    w, foot, top, t = DW - 2 * RIM - .008, .008, DH - RIM - .006, .0245
+    LOW[0] or obox((w / 2, (foot + top) / 2, 0), (w - .03, top - foot - .05, .016), toned(m.timber, .5))
+    for i in range(4):
+        slab(rect(w * i / 4 + .0015, foot, w * (i + 1) / 4 - .0015, top), -t, t, toned(m.door, (.94, 1.06, .98, 1.04)[i]), .008, edge=.72)
+    for s in (1, -1):
+        for y in (foot + .22, (foot + top) / 2, top - .28):
+            face(rect(.004, y - .024, w - .070, y + .024), t * s, s, .011, m.iron, .004)
+            for x in (.04, .165, .290, .415, .53):
+                nail(x, y, (t + .011) * s, s, .009, .007, toned(m.iron, 1.7))
+        x, y = w - .082, (foot + top) / 2 - .05
+        face(rect(x - .030, y + .012, x + .030, y + .092), t * s, s, .009, m.iron, .004)
+        tube([(x + math.sin(q) * .034, y + .016 - math.cos(q) * .034, (t + .020) * s) for q in (i * math.tau / 8 for i in range(9))], .0075, toned(m.iron, 1.5), 4)
+
+
+def frame_of(style):
+    name, hex_, wood = WALLS[style]
+
+    def make(m):
+        head = SILL + DH
+        oak = m.timber
+        for s, k in ((-1, 1.0), (1, .96)):
+            a, b = sorted((s * (DW / 2 - RIM), s * (DW / 2 + .02)))
+            bar(a, SILL, b, head, -.150, -.025, oak, k)
+        bar(-DW / 2 - .02, head - RIM, DW / 2 + .02, head + .02, -.150, -.025, oak, 1.02)
+        if style == 'log':  # boards that close the ends of the logs, as round its window
+            for s in (-1, 1):
+                a, b = sorted((s * (DW / 2 - .004), s * (DW / 2 + .055)))
+                bar(a, SILL, b, head, -.24, .020, oak, .97)
+            bar(-DW / 2 - .055, head - .004, DW / 2 + .055, head + .055, -.24, .024, oak, 1.05)
+        rise = SILL / 2
+        for i in (1, 0):  # two steps, the lower one wider and further out
+            y1, wide, out = SILL - i * rise, DW / 2 + .06 + .05 * i, .16 + .17 * i
+            stone = Stone(hex_, .05 - .04 * i if name else -.03 * i)
+            back = -old.wall3d.STYLES[style]['T'] if i == 0 else .10  # the upper one is the threshold too
+            slab(rect(-wide, y1 - rise, wide, y1), back, out, stone, .014, 'x', edge=1.12, back=False)
+    return make
+
+
+def window_of(style, w=WIN_W, h=WIN_H):
+    """A timber frame .07 behind the wall's face, a cross in it, four lights of leaded glass; sill and head of the wall's stone, or timber."""
+    name, hex_, wood = WALLS[style]
+
+    def make(m):
+        a, fw, oak = w / 2, .04, m.timber
+        stone = Stone(hex_, .08)
+        glass(m, a, h, fw, -.075, 1, m.glass)
+        for x0, y0, x1, y1, k in ((-a - .03, -.03, a + .03, fw, 1.05), (-a - .03, h - fw, a + .03, h + .03, .97), (-a - .03, fw, -a + fw, h - fw, 1.0), (a - fw, fw, a + .03, h - fw, 1.03)):
+            bar(x0, y0, x1, y1, -.150, -.048, oak, k, c=.006, up=1.3 if y0 < 0 else 1.0)
+        timber = style == 'log'
+        bar(-a - .05, -.045, a + .05, .005, -.10, .045, oak if timber else stone, 1.0, c=.009, edge=1.14, side=2.4 if timber else 1.3)
+        if name:
+            bar(-a - .07, h, a + .07, h + .12, -.10, .014, stone, 1.03, c=.010, edge=1.12, side=1.3)
+        elif style == 'adobe':
+            bar(-a - .07, h, a + .07, h + .09, -.10, .022, toned(oak, 1.15), 1.0, c=.010)
+        else:
+            for s in (-1, 1):
+                x0, x1 = sorted((s * a, s * (a + .055)))
+                bar(x0, -.005, x1, h, -.22, .020, oak, .97)
+            bar(-a - .055, h, a + .055, h + .055, -.22, .024, oak, 1.05)
+    return make
+
+
+def glass(m, a, h, fw, z, s, pane_):
+    """Four lights, the upper ones lower, with leading; a mullion and a transom before them."""
+    mid = h * .62
+    for i, (x0, x1) in enumerate(((-a + fw, 0), (0, a - fw))):
+        for j, (y0, y1) in enumerate(((fw, mid), (mid, h - fw))):
+            q = [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+            flat(q[::s], toned(pane_, (1.06, .92, .96, 1.08)[i + 2 * j]))
+            if LOW[0]:
+                continue
+            d, lead = z + .003 * s, toned(m.iron, .9)
+            for k in (1, 2):
+                x = x0 + (x1 - x0) * k / 3
+                flat([(x - .004, y0, d), (x + .004, y0, d), (x + .004, y1, d), (x - .004, y1, d)][::s], lead)
+            n = max(1, round((y1 - y0) / .13))
+            for k in range(1, n):
+                y = y0 + (y1 - y0) * k / n
+                flat([(x0, y - .004, d), (x1, y - .004, d), (x1, y + .004, d), (x0, y + .004, d)][::s], lead)
+    slab(rect(-.014, fw, .014, h - fw), *sorted((z - .002 * s, z + .034 * s)), toned(m.timber, 1.10), .005)
+    slab(rect(-a + fw, mid - .013, a - fw, mid + .013), *sorted((z - .002 * s, z + .030 * s)), toned(m.timber, 1.15), .005, 'x')
+
+
+def plank_window_in(m, w=WIN_W, h=WIN_H):
+    """That window from the room, for a wall of any of the five."""
+    a, fw = w / 2, .045
+    for x0, y0, x1, y1, k in ((-a - fw, h, a + fw, h + fw, .97), (-a - fw, 0, -a, h, 1.0), (a, 0, a + fw, h, 1.03)):
+        bar(x0, y0, x1, y1, -.05, .022, m.timber, k, c=.006)
+    glass(m, a, h, 0, -.035, 1, m.glass_in)
+    bar(-a - .08, -.045, a + .08, 0, -.06, .075, m.timber, 1.08, c=.008, up=1.2)
+
+
 # ---- the old wall round each, one cell, only for the picture ------------------------------------------------------------------
 def wall(m, kind, hole):
     z0, z1 = SILL, TOP
@@ -405,20 +516,39 @@ def floor(m):
     flat([(-6, 0, 6), (6, 0, 6), (6, 0, -6), (-6, 0, -6)], toned(m.stone, .42))
 
 
+def old_wall(style, kind):
+    """A cell of the old kit's wall with the hole that the pieces need."""
+    x0, x1, y0, y1 = STONE_HOLES[kind]
+    was, old.SCULPTED[0], tone, old.TONE[0] = old.SCULPTED[0], True, old.TONE[0], .8
+    leave, old.wall3d.window, old.wall3d.door = (old.wall3d.window, old.wall3d.door), lambda *a, **k: None, lambda *a, **k: None
+    p = old.wall3d.wall(style, (-.5, 0, 0), (1, 0, 0), (0, -1, 0), 1.0, 0, TOP, [dict(kind=kind, s0=.5 + x0, s1=.5 + x1, z0=y0 or SILL, z1=y1)], seed=3.0, lit=False)
+    old.wall3d.window, old.wall3d.door = leave
+    half = old.wall3d.STYLES[style]['T'] / 2
+    old.solids(p.solids, own=(-.5, .5, -9, 9), at=(0, -half), coats=p.sheets)
+    old.sheets(p.sheets, own=(-.5, .5, -9, 9), at=(0, -half))
+    old.SCULPTED[0], old.TONE[0] = was, tone
+
+
 HOLE = {'balcony': (-.38, .38, 0, BAL_H + .05), 'shop': (SHOP[0] - .06, SHOP[1] + .06, SILL + .08, SHOP[3] + .055),
         'dormer': (-.255, .255, -.035, .435), 'dormer2': (-.195, .195, -.035, .315)}
+STONE_HOLES = {'door': (-DW / 2, DW / 2, 0, SILL + DH), 'window': (-WIN_W / 2, WIN_W / 2, .98, .98 + WIN_H)}
 STYLES = {  # style -> piece -> how it is made
     'common': {'': leaf, '_frame': frame, '_window': pane, '_window_in': pane_in, '_door_in': casing,
                '_balcony': balcony, '_balcony_frame': balcony_frame, '_balcony_in': lambda m: casing(m, W, 0, BAL_H),
                '_dormer': lambda m: pane(m, .44, .40, 2, 2, False), '_dormer2': lambda m: pane(m, .32, .28, 2, 2, False), '_shop': shop, '_shop_shut': shop_shut},
+    'plank': {'': plank, '_window_in': plank_window_in, '_door_in': lambda m: casing(m, DW - .01, SILL, SILL + DH)},
+    **{q: {'_frame': frame_of(q), '_window': window_of(q)} for q in WALLS},
 }
 ABOUT = {
-    'common': {'door': {'leaf': '', 'frame': '_frame', 'in': '_door_in', 'hinge': HINGE, 'opens': -90, 'hole': DOOR_HOLE},
-               'balcony': {'leaf': '_balcony', 'frame': '_balcony_frame', 'in': '_balcony_in', 'hinge': (HINGE[0], 0, HINGE[2]), 'opens': -90, 'hole': HOLE['balcony']},
+    'common': {'door': {'leaf': '', 'frame': '_frame', 'in': '_door_in', 'hinge': HINGE, 'opens': 90, 'hole': DOOR_HOLE},
+               'balcony': {'leaf': '_balcony', 'frame': '_balcony_frame', 'in': '_balcony_in', 'hinge': (HINGE[0], 0, HINGE[2]), 'opens': 90, 'hole': HOLE['balcony']},
                'window': {'piece': '_window', 'in': '_window_in', 'at': WINDOW_AT, 'upper': (0, .71, 0), 'hole': WINDOW_HOLE},
                'dormer': {'piece': '_dormer', 'hole': HOLE['dormer']}, 'dormer2': {'piece': '_dormer2', 'hole': HOLE['dormer2']},
                'shop': {'piece': '_shop', 'shut': '_shop_shut', 'hole': HOLE['shop']}},
 }
+for q_ in WALLS:  # leaf and room sides are the same for the five; balcony, dormer and shop front are the timber house's
+    ABOUT[q_] = {'door': {'leaf': 'plank', 'frame': '_frame', 'in': 'plank_door_in', 'hinge': (-DW / 2 + RIM + .004, SILL, -.0850), 'opens': 90, 'hole': STONE_HOLES['door']},
+                 'window': {'piece': '_window', 'in': 'plank_window_in', 'at': WINDOW_AT, 'upper': (0, .71, 0), 'hole': STONE_HOLES['window']}}
 
 
 def main():
@@ -437,12 +567,17 @@ def main():
         R.seed('k3_wall_' + k)
         with part('in_k3_wall_' + k + end):
             wall(m, k, h)
+    if not plain:
+        for q in WALLS:
+            for k in ('door', 'window'):
+                with part('in_k3_%s_%s' % (q, k)):
+                    old_wall(q, k)
     with part('in_k3_floor' + end):
         floor(m)
     still()
     import bpy
     sizes = D.pieces()
-    name = lambda style, k: 'dr_' + style + k + end
+    name = lambda style, k: 'dr_' + (style if k[:1] in ('', '_') else '') + k + end
     book = {}
     for style, kinds in ABOUT.items():
         book[style] = {}

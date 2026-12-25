@@ -1175,5 +1175,16 @@
     "approved by the owner: \"2 yes (Curb: use it along all town roads?), 2026-12-25\""
    ]
   ]
+ },
+ "S2-42": {
+  "state": "claimed",
+  "by": "helper-tavern",
+  "since": "2026-12-25 05:25",
+  "log": [
+   [
+    "2026-12-25 05:25",
+    "claimed by helper-tavern"
+   ]
+  ]
  }
 }

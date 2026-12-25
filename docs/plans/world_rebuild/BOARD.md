@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**44 of 149 done**, 8 claimed, 1 waiting for the owner, 1 blocked. About 95 hours of work left.
+**44 of 149 done**, 9 claimed, 1 waiting for the owner, 1 blocked. About 95 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -66,7 +66,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame,  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Pulled forward from S4-04 on the owner's word ('my current grass has height and patches of longer grass'): Gra |
-| [ ] | S2-42 | A smithy and a store with everything in its place **ready** | M | S2-08, S2-15 | - |  |
+| [~] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | claimed by helper-tavern |
 | [~] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-light | claimed by helper-light |
 | [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | From helper-tavern: the last three sculpted faces are in the library: M.face_log (runs along U, 1.6 units), M. |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |

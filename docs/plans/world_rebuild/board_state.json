@@ -425,6 +425,17 @@
    ]
   ]
  },
+ "S2-05": {
+  "state": "claimed",
+  "by": "helper-ground",
+  "since": "2026-12-25 03:23",
+  "log": [
+   [
+    "2026-12-25 03:23",
+    "claimed by helper-ground"
+   ]
+  ]
+ },
  "S2-07": {
   "state": "done",
   "by": "helper-catalogue",

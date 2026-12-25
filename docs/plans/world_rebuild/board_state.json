@@ -1116,6 +1116,10 @@
    [
     "2026-12-25 22:45",
     "claimed by helper-houses"
+   ],
+   [
+    "2026-12-25 23:33",
+    "READY FOR THE OWNER, 5b0daed. Pictures: project folder, world3d/review/S2-37/corner_day_1080x1920.jpg and corner_dusk_1080x1920.jpg (High quality step, --corner=1, hero at 21,-13, 10 h and 19.36 h; view moved up a little and names and buttons hidden for the pictures; townsfolk placed for them). In it: an inn of the kit in fieldstone and straw, today's oak, the owner's stall, street lights, wood pile and trough, well, barrels; no scripted street things (owner, 2026-12-25: they look poorly made). NEW, seen only here until the owner's yes: bushes and beds with modelled blossoms (tools/world3d/pieces/bushes_town.py: tr_bush_bloom, tr_bush_green, tr_bush_group, tr_bed_rose, tr_bed_white, tr_bed_tall), laid along the island's kerb by scripts/dev/corner_look.gd. For the whole game at once: a trade's sign moves clear of a long porch, inns hang the approved tavern's sign, the boards under a house end inside its walls (new ground HOUSE_FLOOR; they showed in the grass), bushes and things too far to cover him stay whole in the hero's circle, chimney smoke thinner. Three strict reviews: 7 of 10 by day, 6.5 at dusk each time; cured after them: sign, floating blossoms, bare lawn, foot of the walls, smoke, lamps. LEFT: slate roofs in shade are nearly black at dusk (light, S2-08's table), a loose lead strip on the kit's slate dormer, the mug on the sign is flat (S2-11), the oak is being made again (S2-29). World3d tests 76 of 76; whole suite not run. S2-17 (doors) is finished and pushed in 8a1964b but the board wants S2-35 done first. S2-05 and S2-36 wait for the owner's yes here."
    ]
   ]
  },

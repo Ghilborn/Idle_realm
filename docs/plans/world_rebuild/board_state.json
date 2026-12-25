@@ -624,6 +624,10 @@
    [
     "2026-12-25 04:14",
     "claimed by helper-view"
+   ],
+   [
+    "2026-12-25 05:30",
+    "PAUSED by the owner. DONE and pushed (3b1ee5a7, c90617ac; 49 world3d tests pass): lod_actor.py, Crowd, the blacksmith as the first light body, near 8.8k and far 2.5k triangles, in the running 3D view. OPEN: skin and hair colours as in the old pictures, last light dots on the leggings, sitting, walk clip against walking speed, the cost of 20 to 30 people, the other 13 looks. WAITS FOR THE OWNER'S YES: the blacksmith (review/S2-13/first_townsperson_2.png) before the others are made. PARKED, untested: project files world3d/parked/S2-13 (patch on c90617ac, README, picture scripts). NEXT: apply the patch, run lod_actor.py, compare with cmp.gd. Claim kept."
    ]
   ]
  },

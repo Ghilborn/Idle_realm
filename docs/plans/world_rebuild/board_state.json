@@ -1034,6 +1034,10 @@
    [
     "2026-12-25 04:53",
     "All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame, window and room sides for fieldstone, log, sandstone, adobe and castlestone, each with a second level; index data/world3d/pieces/doors_kit.json. Leaves 516 to 644 triangles, 1.2 MB in all. Pictures: review/S2-35/timber_set.jpg, five_styles_old_and_new.jpg. Left to judge: how they stand in helper-kit's sample house of each style."
+   ],
+   [
+    "2026-12-25 05:29",
+    "PAUSED by the owner, 2026-12-25. DONE and pushed (d8414c43): all doors and windows of the six styles, each with a second level, index data/world3d/pieces/doors_kit.json. The owner chose the finish on the timber door and window; the timber set was shown; the five other styles' doors go to the owner with each style's house (S2-39). OPEN: how they stand in those houses; castle stone and fieldstone come out too warm until K_STONE in old_kit.py is corrected, then rebuild doors_kit3.py; the door tests pass but for the draw order one, which fails without this work too; no fresh reviewer yet. Nothing is parked. NEXT STEP: hang them in the fieldstone sample house."
    ]
   ]
  },

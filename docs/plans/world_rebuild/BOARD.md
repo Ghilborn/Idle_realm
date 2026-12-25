@@ -63,7 +63,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [?] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | ready for the owner, commit bf16b22: Eleven sculpted faces, floors and inside walls pushed; pictures review/S2 |
 | [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit baf4e2c: Second round pushed: night calm and grey (light.json, MOON_GREY 0.62, grass greyed by mo |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
-| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame,  |
+| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | PAUSED by the owner, 2026-12-25. DONE and pushed (d8414c43): all doors and windows of the six styles, each wit |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Pulled forward from S4-04 on the owner's word ('my current grass has height and patches of longer grass'): Gra |
 | [~] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | claimed by helper-tavern |

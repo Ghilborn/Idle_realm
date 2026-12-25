@@ -858,7 +858,7 @@
   ]
  },
  "S2-35": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-catalogue",
   "since": "2026-12-25 02:59",
   "log": [
@@ -877,6 +877,10 @@
    [
     "2026-12-25 04:15",
     "Corrected after the coordinator's look: old width and side posts, old glass, no speckle. Two versions handed to S2-31 for the timber house, where the owner judges them; the other doors and windows wait for that yes. Pictures: review/S2-35/house_versions. Not checked: a fresh reviewer has not seen this round."
+   ],
+   [
+    "2026-12-25 04:17",
+    "BLOCKED: Waits for the timber house of S2-31: door and window are handed over there and the owner judges them on it"
    ]
   ]
  },

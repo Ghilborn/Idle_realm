@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**40 of 148 done**, 8 claimed, 0 waiting for the owner, 1 blocked. About 97 hours of work left.
+**40 of 148 done**, 7 claimed, 0 waiting for the owner, 2 blocked. About 97 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -63,7 +63,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | From S2-35: setkit/core.py _tile() read the library as 64 pictures and stopped every Blender script that makes |
 | [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit 1bc0c9d: Pictures: tavern closed and open and six kit houses at 8, 12, 16, 18.5, 22, 1 h, before  |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
-| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | Corrected after the coordinator's look: old width and side posts, old glass, no speckle. Two versions handed t |
+| [!] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | BLOCKED: Waits for the timber house of S2-31: door and window are handed over there and the owner judges them  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Town paving approved and pushed (7ae7afa, committed under S2-05 by mistake). For the kerb, S2-41: the road's e |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38, S2-41 | - |  |

@@ -2237,6 +2237,10 @@ func _more_spots(b: Dictionary, spot: Vector2i, n: int) -> Array[Dictionary]:
 			var t: Variant = pieces[k]
 			pieces[k] = pieces[j]
 			pieces[j] = t
+		if BuildingShape.layout_version >= InteriorLayout.EXTRAS_FROM:  # (what a trade tends comes first: the smith's trough and bellows)
+			var rules: Dictionary = InteriorLayout.rules()["pieces"]
+			var tended := func(p: Dictionary) -> bool: return bool((rules.get(p["tag"], {}) as Dictionary).get("tended", false))
+			pieces = pieces.filter(tended) + pieces.filter(func(p: Dictionary) -> bool: return not tended.call(p))
 		for p: Dictionary in pieces:
 			if out.size() >= n:
 				break

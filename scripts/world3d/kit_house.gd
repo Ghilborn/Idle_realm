@@ -43,9 +43,9 @@ const MORE := {
 	"mirror": {"mesh": "chest"}, "armour_stand": {"mesh": "yard_tool_rack_out"}, "training_dummy": {"mesh": "yard_sawhorse"}, "target": {"mesh": "yard_hay_bales"},
 	"stall": {"mesh": "yard_hay_bales"}, "cell_bars": {"mesh": "room_wall"}, "cart": {"mesh": "yard_crates_3"}, "boat": {"mesh": "yard_log_pile"}}
 const RUNS := ["bar_counter"]  # these rows of kit.json stand once in each cell too
-const AS_IT_IS := ["booth", "round_table", "taproom_chair", "chair", "armchair", "stool", "candle_stand", "anvil", "keg", "barrel"]  # never squeezed
+const AS_IT_IS := ["booth", "round_table", "taproom_chair", "chair", "armchair", "stool", "candle_stand", "anvil", "keg", "barrel", "bellows"]  # never squeezed
 const HANDY := {"booth": 0.79, "keg": 0.0}  # tops that are not the top of the model
-const PULL := {"anvil": 0.18, "chair": 0.12, "taproom_chair": -0.02, "armchair": -0.05, "bench": 0.0}  # nearer to what it faces than the middle of its cell
+const PULL := {"anvil": 0.18, "bellows": 0.25, "chair": 0.12, "taproom_chair": -0.02, "armchair": -0.05, "bench": 0.0}  # nearer to what it faces than the middle of its cell
 const LININGS := {"": 14, "_thatch": 16, "_clay": 15, "_log": 17}  # the end of a roof sheet's name -> the picture under its holes
 const FLOOR := 0.006  # how high a floor lies over the ground of its storey
 const BOARDS := 5  # floor boards beside each other in one cell, as narrow as the old kit's
@@ -145,6 +145,8 @@ class Made:
 	var lights: Array = [[], []]  # KitLight.plan of both floors
 	var tops: Array = [[], []]  # [{at, slot, room, turn}]
 	var panes: Array = [[], []]  # the windows of the far walls of both floors, where the day comes in
+	var steam: Array = []  # [where, how big, floor]: over the smith's trough
+	var laddered := {}  # rooms whose shelves have their ladder
 	var stand_ins := {}  # furniture that has no model of its own yet
 
 
@@ -734,7 +736,7 @@ static func _far_corner(at: Vector2, shape: Array[Rect2i]) -> bool:
 	var there := 0
 	for c: Vector2i in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
 		for r in shape:
-			if r.has_point(Vector2i(at.round()) + c):
+			if r.has_point(Vector2i((at + Vector2(0.51, 0.51)).floor()) + c):
 				there += 1 if c == Vector2i(0, 0) else 9
 				break
 	return there == 1
@@ -961,9 +963,9 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		var t := along
 		along = across
 		across = t
-	turn += TURN[f.facing]
+	turn += TURN[f.facing] + (180.0 if f.get("flip", false) else 0.0)
 	var rule: Dictionary = InteriorLayout.rules().get("pieces", {}).get(tag, {})
-	var place: String = rule.get("place", "wall")
+	var place: String = "centre" if f.get("loose", false) else rule.get("place", "wall")
 	var many := 1
 	var s := Vector2.ONE  # along, across
 	if k.get("run", false) or RUNS.has(tag):
@@ -998,6 +1000,16 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 	for i in many:
 		var p := mid + side * ((i + 0.5) * wide / many - wide * 0.5)
 		_put(out, own, {"mesh": mesh if i == 0 else String(choice[(dice + i) % choice.size()]), "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
+	var here: Transform3D = out[own][-1].at
+	if k.has("steam"):
+		m.steam.append([here * Vector3(k.steam[0], k.steam[1], k.steam[2]), k.steam[3], level])
+	var climb: Dictionary = kit().furniture.on_shelves["in"].get(type, {}) if tag == "shelf" and many > 1 else {}
+	if not climb.is_empty():  # a rail along a long shelf, and in each room one ladder on it: it leans inside the shelf's own cells
+		var with_it := -1 if m.laddered.has(f.room) else posmod(hash([f.cell - corner, "ladder"]), many)
+		m.laddered[f.room] = true
+		for i in many:
+			var unit: Transform3D = out[own][out[own].size() - many + i].at
+			_put(out, part, {"mesh": climb.mesh if i == with_it else climb.rail, "id": "on_shelves", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), unit.origin + Vector3(way.x, 0.0, way.y) * 0.05)})
 	if tag in FLAT:
 		return
 	var top: float = float(k.top) * tall if k.has("top") else HANDY.get(tag, box.end.y * tall)
@@ -1287,6 +1299,8 @@ func _bring_rooms() -> void:
 			else:
 				for c: Vector3 in [Vector3(-0.05, 0.13, 0.02), Vector3(0.06, 0.10, -0.03), Vector3(0.02, 0.07, 0.08)]:
 					_effect("candle", l.at + c, 1.0, "B", in_state)
+	for q: Array in _rooms.steam:
+		_effect("steam", q[0], q[1], "", "in" if q[2] == 0 else "up_in")
 	_effect("dust", Vector3(size.x * 0.5, 1.0, size.y * 0.5), 1.0, "", "in")
 	if _grid != null:
 		_light_rooms()

@@ -115,7 +115,14 @@ def window(style):
 
 
 def door(style):
+    """The way out to the street, seen from the room: posts as deep as the wall, a lintel, a sill to step over."""
+    import doors_kit3 as D
     WALLS[style]('door')
+    m = D.Set('faces')
+    for a, b, k in ((-.47, -.385, 1.0), (.385, .47, .96)):
+        D.bar(a, 0, b, 1.90, -.17, .040, m.timber, k, c=.007)
+    D.bar(-.50, 1.89, .50, 1.99, -.17, .050, m.timber, 1.05, c=.008)
+    D.bar(-.39, 0, .39, .035, -.17, .020, m.timber, .9, c=.006)
 
 
 def room_wall():

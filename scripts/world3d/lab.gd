@@ -42,6 +42,8 @@ func _ready() -> void:
 			var kv := a.substr(2).split("=", true, 1)
 			_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	set_id = _args.get("set", set_id)
+	if _args.has("layout"):  # (9: the rooms of new worlds)
+		BuildingShape.set_layout_version(int(_args.layout))
 	side = _args.get("side", side)
 	hour = float(_args.get("hour", "22"))
 	voxel = maxi(0, VOXELS.find(float(_args.get("voxel", "0"))))

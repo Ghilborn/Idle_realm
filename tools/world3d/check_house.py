@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The house gate: takes real buildings of the generator, puts them up from the kit and says whether they hold (stages/stage_2.md, S2-27).
 
-  python3 tools/world3d/check_house.py house blacksmith general_store [--seeds=5 | --seeds=7,9] [--style=timber] [--nth=0] [--out=<folder>]
+  python3 tools/world3d/check_house.py house blacksmith general_store [--seeds=5 | --seeds=7,9] [--style=timber] [--nth=0] [--layout=9] [--out=<folder>]
 
 --seeds: how many worlds (7, 9, 12, 1, 2, ...), or which; the building is the --nth one of its type in the home city, in
-its own style unless --style dresses it over. For each: closed and open, by day and at night, smooth and
+its own style unless --style dresses it over (--layout=9: in a new world, layout version 9). For each: closed and open, by day and at night, smooth and
 blocky (and upstairs where there is one); every piece has a model; every seat, bed, counter and station can be walked to; one focal light in
 each room, six lamps a floor at most, no table burnt white; triangles; the critic on the open night pictures, as check_set.py asks it (its
 figures of the others are only told: the day limits are a guess until S2-20). One contact sheet per type: <out>/sheet_<type>.jpg, a row for
@@ -58,7 +58,7 @@ def main():
     jobs = []
     for s in seeds():  # one world in one process: its types share it
         jobs.append((os.path.join(out, 'run_%d.log' % s), screen + [GODOT, '--path', ROOT, '--audio-driver', 'Dummy', '--resolution', '560x560', '--script',
-                     'res://tools/world3d/check_house.gd', '--', '--type=' + ','.join(TYPES), '--seeds=%d' % s, '--out=' + out] + ['--%s=%s' % (k, OPT[k]) for k in ('style', 'nth', 'only') if k in OPT]))
+                     'res://tools/world3d/check_house.gd', '--', '--type=' + ','.join(TYPES), '--seeds=%d' % s, '--out=' + out] + ['--%s=%s' % (k, OPT[k]) for k in ('style', 'nth', 'only', 'layout') if k in OPT]))
     said = run(jobs)
     bad = {}
     for t in TYPES:

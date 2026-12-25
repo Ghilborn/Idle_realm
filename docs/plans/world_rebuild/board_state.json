@@ -636,5 +636,16 @@
     "The cause of the random lines: library layers 2, 3, 4, 7 have wavy painted joints, also on modelled stones. S2-32 step 1 makes them plain stone faces and tells you here when they are pushed."
    ]
   ]
+ },
+ "S2-32": {
+  "state": "claimed",
+  "by": "helper-tavern",
+  "since": "2026-12-25 02:59",
+  "log": [
+   [
+    "2026-12-25 02:59",
+    "claimed by helper-tavern"
+   ]
+  ]
  }
 }

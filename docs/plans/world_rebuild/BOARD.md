@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**32 of 143 done**, 5 claimed, 0 waiting for the owner, 1 blocked. About 98 hours of work left.
+**32 of 143 done**, 6 claimed, 0 waiting for the owner, 1 blocked. About 98 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -60,7 +60,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Scope changed by the owner (2026-12-25): the list is oak, birch, pine, willow, hedge and both bushes. Pine rep |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [~] | S2-31 | Walls laid from real stones (owner approves) | L | S2-09 | helper-kit | The cause of the random lines: library layers 2, 3, 4, 7 have wavy painted joints, also on modelled stones. S2 |
-| [ ] | S2-32 | The library made again **ready** | L | S1-18 | - |  |
+| [~] | S2-32 | The library made again | L | S1-18 | helper-tavern | claimed by helper-tavern |
 | [ ] | S2-33 | Daylight and night outdoors **ready** | M | S1-18 | - |  |
 | [ ] | S2-34 | Houses with a shape | L | S2-31 | - |  |
 | [ ] | S2-35 | The doors, a second look **ready** | S | S2-30 | - |  |

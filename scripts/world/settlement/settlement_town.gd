@@ -1280,6 +1280,8 @@ func _add_landmarks() -> void:
 		var prop := {"cell": at, "kind": kind}
 		if kind == "fountain":
 			prop["size"] = r.size.x  # tiles across (2; the market's is bigger in open cities): PropArt reads it from the node's meta "size"
+		elif kind in ["fishing_boat", "net_rack", "spoil_heap", "ore_yard"] and r.size.y > r.size.x:
+			prop["turn"] = 90.0  # (the 3D view: it lies along y)
 		props.append(prop)
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
@@ -2750,7 +2752,7 @@ func _assign_routines() -> void:
 # street mouths and beside main-street doors (SettlementLayout._place_hitching_posts).
 
 var hitching_posts: Array[Vector2i] = []  # world cells of the posts riders can reach from a gate
-var tied_horses: Array[Dictionary] = []  # scenery: {cell, seed} townsfolk horses tied at posts
+var tied_horses: Array[Dictionary] = []  # scenery: {cell, seed, post} townsfolk horses tied at posts
 var _ride_open := PackedByteArray()  # per layout cell: 1 = rideable (main class, open ground)
 var _ride_fields: Dictionary = {}  # layout index of a target -> [steps, owner] over rideable cells
 var _post_field: Array = []  # walk field from all posts: [steps, owner = index in hitching_posts]
@@ -2929,6 +2931,9 @@ func _flood(seeds: PackedInt32Array, owners: PackedInt32Array, open: PackedByteA
 ## Townsfolk horses tied at some posts, for the look of the place (data/settlements.json
 ## "hitching": tied_horse_share): on the street beside the post, never on the post cell itself.
 func _make_tied_horses() -> void:
+	for p in props:  # the rail stands across the way in which a horse is tied to it (the 3D view: turn in degrees)
+		if p.kind == "hitching_post":
+			p.turn = 90.0 if _tied_side(p.cell - origin).x != 0 else 0.0
 	var share := float(layout.cfg.get("hitching", {}).get("tied_horse_share", 0.0))
 	if share <= 0.0 or is_village:
 		return
@@ -2937,11 +2942,18 @@ func _make_tied_horses() -> void:
 		var h := hash([layout.seed_value, "tied_horse", c])
 		if float(posmod(h, 1000)) / 1000.0 >= share:
 			continue
-		for d in SettlementLayout.DIRS:
-			var q := c + d
-			if layout.has(q) and SettlementLayout.is_main_kind(layout.kind[layout.idx(q)]) and _k[layout.idx(q)] == Kind.ROAD:
-				tied_horses.append({"cell": q + origin, "seed": h})
-				break
+		var d := _tied_side(c)
+		if d != Vector2i.ZERO:
+			tied_horses.append({"cell": c + d + origin, "seed": h, "post": c + origin})
+
+
+## The side of a post (layout cell) on which a horse of the town is tied: on the street, not under a shop's awning. ZERO: none.
+func _tied_side(post: Vector2i) -> Vector2i:
+	for d in SettlementLayout.DIRS:
+		var q := post + d
+		if layout.has(q) and SettlementLayout.is_main_kind(layout.kind[layout.idx(q)]) and _k[layout.idx(q)] == Kind.ROAD and not layout.shop_fronts.has(layout.idx(q)):
+			return d
+	return Vector2i.ZERO
 
 
 ## True on a hitching post riders can use.

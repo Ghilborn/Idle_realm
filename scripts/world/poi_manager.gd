@@ -5,7 +5,7 @@ extends Node
 ## hidden until explored, and tells the hero when a location is first seen.
 
 ## A town's outdoor props shown by PoiManager (see _spawn_nodes).
-const TOWN_LANDMARKS := ["well", "fountain", "stall", "gallows", "hitching_post"]
+const TOWN_LANDMARKS := ["well", "fountain", "stall", "gallows", "hitching_post", "fishing_boat", "net_rack", "spoil_heap", "ore_yard"]
 
 ## With WorldMap.draws false: what the 3D side has to show, as SettlementStreamer tells it for the home city (an extra
 ## city's streamer is passed on here, so whoever listens needs only this and the home city's). Its kinds, and besides:

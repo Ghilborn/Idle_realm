@@ -452,7 +452,11 @@ func _make(it: Array) -> Node:
 			var hd: Dictionary = it[1]
 			var a := Animal.new()
 			world.add_child(a)
+			if not world.draws:  # (the 3D view has a body for a horse whose look is told)
+				var coats: Array = (Horses.data()["model"]["dyes"] as Dictionary).keys()
+				a.horse_look = {"coat_name": coats[posmod(int(hd["seed"]) >> 4, coats.size())], "breed": ["pony", "riding_horse", "riding_horse", "destrier"][posmod(int(hd["seed"]) >> 9, 4)]}
 			a.setup(world, "horse", Rect2i(hd["cell"], Vector2i.ONE), int(hd["seed"]))
+			a.tie(hd["post"])
 			return a
 	return null
 

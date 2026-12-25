@@ -4,6 +4,7 @@ extends Node2D
 ## code as a placeholder until there's proper art. Walks in straight lines to random
 ## spots in its area (pastures are open and fenced), grazes, and Y-sorts with everything.
 
+const TIED_BACK := 0.3  # cells between the middle of its cell and where a tied horse stands
 const SPEED := {"cow": 9.0, "sheep": 10.0, "horse": 14.0, "chicken": 16.0}  # pixels per second
 
 var kind := "cow"
@@ -69,6 +70,17 @@ func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int)
 		_dir = _rng.randi_range(0, 7)
 		_sprite.play("stand_%s" % HeroSprites.DIR_NAMES[_dir])
 		_sprite.visible = world.draws  # (else only the 3D view looks at it: ActorCard)
+
+
+## Ties a horse to the post on the cell beside its own: it stands still, the head over the rail (else its head came through the wall next to it).
+func tie(post: Vector2i) -> void:
+	var at := _world.map_to_local(area.position)
+	var way := _world.map_to_local(post) - at
+	position = at - way * TIED_BACK
+	_target = position
+	_wait = INF
+	_dir = HeroSprites.dir_for(way)
+	_animate(Vector2.ZERO, false)
 
 
 ## Which voxel animal sheet matches this animal's coat.

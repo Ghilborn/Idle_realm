@@ -6,6 +6,7 @@
 --height or --long: the real size in units (a person is 1.65). --turn: degrees about up, so its front looks to the street
 (-y in Blender). --tilt=90 lays an upright model down (mine rails). --floor=0.03: cuts away the lowest 3% (a floor slab TRELLIS made under the thing).
 --paint=palm: the model has no picture; trunk and leaves are told apart by their place and coloured.
+--shell=0.015: a torn model gets one closed skin round it first, made of blocks of that size.
 --sheets=drop: large flat loose sheets that TRELLIS left lying about go.
 Writes <id>_col.png (RGB colour), <id>_nrm.png (normal x, normal y, roughness, cavity) and <id>.blend with the light
 mesh and its UVs inside the tile. library_models.py puts the tiles into the big picture and gives each its layer.
@@ -121,6 +122,13 @@ bpy.context.view_layer.objects.active = lo_ob
 m = lo_ob.modifiers.new('w', 'WELD')
 m.merge_threshold = float(size.max()) * 1e-4
 bpy.ops.object.modifier_apply(modifier='w')
+if 'shell' in O:  # a torn or see-through model: one closed skin round all of it, made of blocks of this size
+    m = lo_ob.modifiers.new('t', 'SOLIDIFY')  # (skins thinner than a block would be lost)
+    m.thickness, m.offset = float(O['shell']) * 2.5, 0
+    bpy.ops.object.modifier_apply(modifier='t')
+    m = lo_ob.modifiers.new('r', 'REMESH')
+    m.mode, m.voxel_size = 'VOXEL', float(O['shell'])
+    bpy.ops.object.modifier_apply(modifier='r')
 for ratio in (None, None):  # twice: the first pass welds loose shells badly, the second hits the number
     have = sum(p.loop_total - 2 for p in lo_ob.data.polygons)
     if have > TRIS:
@@ -134,6 +142,29 @@ bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.mesh.normals_make_consistent(inside=False)
 bpy.ops.object.mode_set(mode='OBJECT')
 lm = lo_ob.data
+if O.get('turn_out', '1') != '0':  # loose shells: whatever looks inwards is turned round, what nobody can see from either side goes
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new()
+    bm.from_mesh(lm)
+    tree = BVHTree.FromBMesh(bm)
+    g = math.pi * (3 - 5 ** .5)
+    rays = [Vector((math.cos(g * i) * math.sqrt(1 - z * z), math.sin(g * i) * math.sqrt(1 - z * z), z)) for i in range(60) for z in (1 - (2 * i + 1) / 60,)]
+    far, near = float(size.max()) * 3, float(size.max()) * 1.5e-3
+    turned_, hidden = [], []
+    for f in bm.faces:
+        mid = f.calc_center_median()
+        free = [sum(tree.ray_cast(mid + f.normal * s * near, r, far)[0] is None for r in rays if r.dot(f.normal * s) > .05) for s in (1, -1)]
+        if max(free) == 0:
+            hidden.append(f)
+        elif free[1] > free[0]:
+            turned_.append(f)
+    if len(turned_) + len(hidden) > .02 * len(bm.faces):
+        say('turned round', len(turned_), 'hidden', len(hidden), 'of', len(bm.faces))
+        bmesh.ops.reverse_faces(bm, faces=turned_)
+        bmesh.ops.delete(bm, geom=hidden, context='FACES')
+        bm.to_mesh(lm)
+    bm.free()
 while lm.uv_layers:
     lm.uv_layers.remove(lm.uv_layers[0])
 lm.uv_layers.new(name='UVMap')

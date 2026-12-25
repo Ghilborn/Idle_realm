@@ -36,6 +36,8 @@ static func mesh_of(id: String, at_level := 0) -> Mesh:
 		var root := (load(FILES % id) as PackedScene).instantiate()
 		_meshes[id] = root.find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> Mesh: return (m as MeshInstance3D).mesh)
 		root.free()
+	if at_level > 0 and _meshes[id].size() == 1 and ResourceLoader.exists(FILES % (id + "_lo")):  # (the things of a street keep their second level in a file of its own)
+		return mesh_of(id + "_lo")
 	return _meshes[id][mini(at_level, _meshes[id].size() - 1)]
 
 

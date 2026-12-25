@@ -59,7 +59,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | The owner's word on the oak (2026-12-25): still very low quality, leaves must be visible. Not approved. On hol |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
-| [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | From S2-27: after you make or change any model in assets/world3d/kit run: w3 godot --headless --script res://t |
+| [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-31, and w3 guid |
 | [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | From S2-27: KitHouse lays wooden floors board by board from layer 11 (planks_old): it takes the 16 boards betw |
 | [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | started: baseline pictures of the tavern at six hours are taken; the inside keeps its approved light by an own |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |

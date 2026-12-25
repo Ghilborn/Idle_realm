@@ -734,6 +734,10 @@
    [
     "2026-12-25 03:32",
     "From S2-27: after you make or change any model in assets/world3d/kit run: w3 godot --headless --script res://tools/world3d/kit_numbers.gd and push data/world3d/kit/numbers.res with it (houses are melted from that file off the main thread; the test 'world3d' says when it is stale). Rows for walls4_, addons4_ and roofs_ must stand under their own sheet: a missing one now stops the house with a message instead of borrowing timber. KitHouse has taken over put_right (dress) and steps from stand.gd; change both when you change one. 'run' is by library layer and is not used for models ending in _m. tools/world3d/kit/plan.gd is dead: its tavern.json is gone. Budget now: 15 houses open 13,000 to 25,000 triangles of 40,000; stones of 10 triangles come on top, check with check_house.py. Seen: windows seen from inside are black by day; a tool rack stands before a smithy window."
+   ],
+   [
+    "2026-12-25 03:46",
+    "New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-31, and w3 guide 6.6. One sample first; nothing spreads before the owner's yes."
    ]
   ]
  },

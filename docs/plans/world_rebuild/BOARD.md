@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**35 of 143 done**, 8 claimed, 0 waiting for the owner, 0 blocked. About 95 hours of work left.
+**35 of 143 done**, 9 claimed, 0 waiting for the owner, 0 blocked. About 95 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -47,7 +47,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-03 | Far places and upper floors **ready** | M | S2-02 | - |  |
 | [x] | S2-04 | The ground | L | S2-01 | helper-ground | done, commit ea4bf51: Commit ea4bf51. w3 test ground on the merged world3d: 13 of 13 (four new in tests/test_w |
 | [~] | S2-05 | A street worth walking on | M | S2-04, S1-14 | helper-ground | claimed by helper-ground |
-| [ ] | S2-06 | Lamps and walls for the light grid **ready** | M | S2-02, S1-11 | - |  |
+| [~] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | helper-houses | claimed by helper-houses |
 | [x] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | done, commit 3b6772b: w3 test world3d,interior on 3b6772b (after the merge with S2-14's first push): 20 passed |
 | [ ] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | - |  |
 | [x] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, n |

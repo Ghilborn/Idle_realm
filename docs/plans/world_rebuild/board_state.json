@@ -444,6 +444,17 @@
    ]
   ]
  },
+ "S2-06": {
+  "state": "claimed",
+  "by": "helper-houses",
+  "since": "2026-12-25 03:33",
+  "log": [
+   [
+    "2026-12-25 03:33",
+    "claimed by helper-houses"
+   ]
+  ]
+ },
  "S2-07": {
   "state": "done",
   "by": "helper-catalogue",

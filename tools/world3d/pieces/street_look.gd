@@ -3,6 +3,9 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --audio-driver Dummy --resolution 1600x1200 --script res://tools/world3d/pieces/street_look.gd -- --out=/tmp/street SHOT ...
 ##   SHOT  first:12  first:22  first:12:0.0625      the first few together at that hour, with voxel blocks of that size
 ##         stall_full:12  stall_empty  stall_open  stall_open_empty  stall_hero     the market stalls
+##         only=st_well,st_bench:12[:0.0625[:5]]     these, five to a row
+##         sheet:12[:0.0625[:2]]                     all pieces of street.json in rows (the second page; 20 to a page)
+##         only=st_cart,st_bench:12                  these in rows
 ##         st_well:12[:0.0625]                       one piece alone, large, beside a hero's height (1.65)
 
 const PIECES := "res://assets/world3d/pieces/%s.glb"
@@ -16,7 +19,7 @@ const SHOWS := {  # the market stalls: stalls.py
 	"stall_hero": [["st_stall", 0.0, 0.0, 0], ["st_stall_goods", 0.0, 0.0, 0], ["st_stall_stores", 0.0, 0.0, 0], ["st_stall_flags", 0.0, 0.0, 0]],
 	"stall_open": [["st_stall_open", 0.0, 0.0, 0], ["st_stall_open_goods", 0.0, 0.0, 0], ["st_stall_stores", 0.0, 0.0, 0]],
 	"stall_open_empty": [["st_stall_open", 0.0, 0.0, 0]]}
-const LAMPS := [["st_street_light", 2.45, 8.0], ["st_stall_c_full", 1.9, 2.0], ["st_stall", 1.9, 2.0]]  # id, height, strength
+const LAMPS := [["st_street_light", 2.45, 8.0], ["st_stall_c_full", 1.9, 2.0], ["st_stall", 1.9, 2.0], ["st_campfire_lit", 0.5, 6.0], ["st_brazier", 1.0, 4.0]]  # id, height, strength
 
 var about: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/street.json"))
 var clock := SkyClock.new()
@@ -53,7 +56,7 @@ func _run() -> void:
 	Iso3D.origin = Vector2i.ZERO
 	root.add_child(ground)
 	ground.low = -0.07  # (the stones' tops at the feet of the things)
-	ground.setup_made(Rect2i(-1, -1, 2, 2), func(_c: Vector2i) -> int: return Ground3D.MAIN_STREET)
+	ground.setup_made(Rect2i(-2, -2, 4, 4), func(_c: Vector2i) -> int: return Ground3D.MAIN_STREET)
 	ground.work(Vector2.ZERO, 0)
 	for s in shots:
 		await _shot(s)
@@ -93,12 +96,32 @@ func _shot(what: String) -> void:
 	place = Node3D.new()
 	root.add_child(place)
 	var all: Array = FIRST if bits[0] == "first" else SHOWS.get(bits[0], [[bits[0], 0.0, 0.0, 0]])
+	var rows := bits[0] == "sheet" or bits[0].begins_with("only=")
+	var span := 0.0
+	if rows:
+		var ids: Array = Array(bits[0].trim_prefix("only=").split(",")) if bits[0] != "sheet" else about.keys().filter(func(k: String) -> bool: return not k.begins_with("st_stall"))
+		if bits[0] == "sheet":
+			ids.sort_custom(func(a: String, b: String) -> bool: return float(about[a].size[1]) + float(about[a].size[0]) < float(about[b].size[1]) + float(about[b].size[0]))
+			var page := int(bits[3]) if bits.size() > 3 else 1
+			ids = ids.slice((page - 1) * 20, page * 20)
+		all = []
+		var wide := 0.0
+		for id: String in ids:
+			wide = maxf(wide, maxf(float(about[id].size[0]), float(about[id].size[2])) + 0.5)
+		var n := int(bits[3]) if bits.size() > 3 and bits[0] != "sheet" else maxi(2, floori(sqrt(ids.size() * 0.85)))
+		for i in ids.size():  # columns to the right on the screen, rows down it
+			var u := (i % n - (n - 1) * 0.5) * wide * 1.02
+			var v := (i / n - (ceilf(float(ids.size()) / n) - 1.0) * 0.5) * wide * 1.75
+			all.append([ids[i], (u + v) * 0.70711, (v - u) * 0.70711, 0])
+		span = n * wide * 1.02 + 0.6
 	for p: Array in all:
 		_put(p[0], p[1], p[2], p[3])
 		for l: Array in LAMPS:
 			if l[0] == p[0] and float(now.lamps) > 0.0:
 				lights.append(grid.add(Vector2(p[1] + 0.3, p[2] + 0.5), KitHouse.CANDLE.srgb_to_linear() * float(l[2]) * 0.35 * float(now.lamps), 5.0, 1.0))
-	if SHOWS.has(bits[0]):
+	if rows:
+		Iso3D.aim(cam, Vector3(0, span * 0.065, 0), span * float(root.size.y) / float(root.size.x) * Iso3D.PX)
+	elif SHOWS.has(bits[0]):
 		Iso3D.aim(cam, Vector3(0.05, 1.05 if bits[0] != "stall_open" else 0.75, 0.0), 5.1 * Iso3D.PX)
 	elif all.size() == 1:
 		var size: Array = about[bits[0]].size
@@ -118,6 +141,6 @@ func _shot(what: String) -> void:
 		ground.work(Vector2.ZERO, 0)
 		await process_frame
 	await RenderingServer.frame_post_draw
-	var file := "%s/%s.png" % [out, what.replace(":", "_")]
+	var file := "%s/%s.png" % [out, what.replace(":", "_").replace("only=", "").left(60)]
 	root.get_texture().get_image().save_png(file)
 	print("SHOT ", file)

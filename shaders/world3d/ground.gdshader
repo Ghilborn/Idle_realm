@@ -403,8 +403,9 @@ void fragment() {
 			vec2 a = stone_of(stone, c + vec2(w3_voxel, 0.0), q) - mid;
 			vec2 b = stone_of(stone, c + vec2(0.0, w3_voxel), q) - mid;
 			t = max(dot(a, a), dot(b, b)) > 1e-4 ? 0.0 : 1.0;
-			face = vec3(mix(0.17, 0.46, t)) * hue;
-			sh.a = 0.75 + 0.25 * t;
+			float wide = sqrt(clamp((w3_voxel - 0.03) / 0.095, 0.0, 1.0));  // big blocks make wide joints: the paler, so that the street keeps its brightness
+			face = vec3(mix(mix(0.17, 0.37, wide), 0.46, t)) * hue;
+			sh.a = mix(mix(0.75, 0.95, wide), 1.0, t);
 			lean = vec2(0.0);
 		} else {
 			face *= mix(vec3(1.0), hue, t);

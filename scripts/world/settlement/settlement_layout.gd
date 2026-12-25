@@ -69,6 +69,7 @@ var wall_polygon: Array[Vector2i] = []  # the town wall's corners, in order
 var castle_wall_polygon: Array[Vector2i] = []
 var motte := {}  # {rect, level, man_made}
 var hitching_posts: Array[Dictionary] = []  # {cell, reason}
+var shop_fronts: Dictionary = {}  # layout index of the cells at and beside a shop's door, where its open front and awning are
 var fields: Array[Dictionary] = []  # {rect, crop}
 var landmarks: Array[Dictionary] = []  # props: {type: fountain|gallows|market_stall|well, rect}
 var plazas: Array[Dictionary] = []  # {type: market|town_square|square|green, rect}
@@ -3266,8 +3267,15 @@ func _retype(b: Dictionary, type: String, landmark: bool) -> void:
 func _place_hitching_posts() -> void:
 	var spacing := float(cfg.get("hitching", {}).get("spacing", 6))
 	var fronts := {}
+	var shops: Array = BuildingKit.cfg().get("shop_types", [])
 	for b in buildings:
 		fronts[idx(door_front(b))] = true
+		if shops.has(b.type):
+			var w: Vector2i = FACINGS[b.facing]
+			for q: Vector2i in [door_front(b), door_front(b) + Vector2i(-w.y, w.x), door_front(b) - Vector2i(-w.y, w.x)]:
+				if has(q):
+					shop_fronts[idx(q)] = true
+	fronts.merge(shop_fronts)
 	var posts: Array[Vector2i] = []
 	var ok := func(q: Vector2i) -> bool:
 		if not has(q):

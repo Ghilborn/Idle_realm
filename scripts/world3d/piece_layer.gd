@@ -222,15 +222,14 @@ func add_item(item: Dictionary) -> Variant:
 	if kind == "stall":
 		kind = _stall_now(item.cell)
 	var list: Variant = cfg().props.get(kind) if item.kind == "prop" else null
-	if list == null and item.data.get("kind", "") != "hitching_post":
+	if list == null:
 		return _plain.add_item(item)
 	var node := Node3D.new()
-	if list == null:
-		node.add_child(_rail())
-		list = []
 	node.position = Iso3D.place(item.cell, Iso3D.up_of_px((world.generator.height_at(item.cell) + world.generator.land_level(Vector2(item.cell))) * Heights.level_px()))
 	node.position += Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
 	_set_pieces(node, list, float(item.data.get("turn", 0.0)))
+	if cfg().sized.has(kind):
+		node.scale = Vector3.ONE * float(item.data.get("size", cfg().sized[kind])) / float(cfg().sized[kind])
 	if kind.begins_with("stall"):
 		_stalls[node] = [item, kind]
 	add_child(node)
@@ -239,8 +238,12 @@ func add_item(item: Dictionary) -> Variant:
 
 func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
 	for p: Array in list:
-		var it := piece(p[0], Vector3(p[1], 0.0, p[2]), float(p[3]) + turn, p[4])
+		# (a thing that lies along y is turned with everything round it; what lies off the middle of its cell stays there)
+		var at := Vector3(p[1], p[5] if p.size() > 5 else 0.0, p[2])
+		var it := piece(p[0], at if list.size() == 1 else Basis(Vector3.UP, deg_to_rad(turn)) * at, float(p[3]) + turn, p[4])
 		node.add_child(it)
+		if not _street.has(p[0]):  # (a bush in a tub)
+			continue
 		var size: Array = _street[p[0]].size
 		if p == list[0]:  # (what lies on it and stands round it has no dark of its own)
 			_under(it, Vector3(float(size[0]) + 0.35, 1.0, float(size[2]) + 0.35))
@@ -298,18 +301,6 @@ func _glow(it: Node3D, about: Array) -> void:
 	var turned := it.transform.basis.orthonormalized()
 	mi.position = Vector3(about[0], about[1], about[2]) + turned.inverse() * (SEEN * 0.4)  # (before the lamp, seen from the camera)
 	mi.basis = turned.inverse() * Basis.from_euler(Vector3(-PI / 6.0, PI / 4.0, 0.0)).scaled(Vector3.ONE * float(about[3]))
-
-
-## A rail to tie a horse to, until S2-11 has a better one.
-func _rail() -> MeshInstance3D:
-	var f := Grey3D.Faces.new()
-	var wood := Vector3(0.17, 0.15, 0.13)
-	for x: float in [-0.52, 0.44]:
-		f.block(Vector3(x, 0.0, -0.05), Vector3(0.10, 1.02, 0.10), "oak", wood)
-	f.block(Vector3(-0.68, 0.78, -0.04), Vector3(1.36, 0.08, 0.08), "oak", wood * 1.15)
-	var mi: MeshInstance3D = f.node()
-	_under(mi, Vector3(1.6, 1.0, 0.5))
-	return mi
 
 
 ## The finished corner (--corner=1): things set down by hand, told to every layer as if the town had made them, so that the lamps shine.

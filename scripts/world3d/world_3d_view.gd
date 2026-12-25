@@ -28,6 +28,7 @@ const LAYERS := [
 const DAWN := 5.5
 const NIGHTFALL := 20.0
 const CROWNS := 4.5  # units round the hero, on the screen, where everything before him is clear: the circle the owner drew
+const TRY_MSEC := 3000  # how long the first start tries its quality step
 const HOUR_STEP := 0.004  # the light is set again after this much of an hour
 
 var world: WorldMap
@@ -60,8 +61,18 @@ var swamp: SwampLayer
 var _bog := 0.0  # the light was set for this much swamp
 
 
-## Is the 3D view asked for? The option goes before the setting.
+static var _wanted := -1
+
+
+## Is the 3D view asked for? The option goes before the setting. The same for the whole run of the game: the towns are laid out for it
+## (SetCatalogue.in_towns), so the setting only counts from the next start on.
 static func wanted() -> bool:
+	if _wanted < 0:
+		_wanted = int(_asked_for())
+	return _wanted == 1
+
+
+static func _asked_for() -> bool:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--view3d="):
 			return a.get_slice("=", 1) != "0"
@@ -159,6 +170,7 @@ func _ready() -> void:
 	var w := get_viewport()
 	_was = {"scale": w.scaling_3d_scale, "mode": w.scaling_3d_mode, "msaa": w.msaa_3d, "smooth": w.screen_space_aa, "fps": Engine.max_fps}
 	apply_quality_tier(Settings.quality_tier())
+	apply_block_size(int(Settings.get_value("block_size")))
 	_step(0.0)
 
 
@@ -167,7 +179,34 @@ func apply_quality_tier(tier: int) -> void:
 	hour = -1.0
 
 
+func apply_block_size(stop: int) -> void:
+	Quality3D.set_blocks(stop)
+
+
+## Behind the loading screen of the first start with the 3D world: tries the step that suits this chip for 3 seconds and stores the one
+## that it can keep up. Nothing when a step is stored already: the player's choice stands.
+func choose_step() -> void:
+	if Settings.is_set("graphics_quality"):
+		return
+	var best := Quality3D.guess(RenderingServer.get_video_adapter_name(), int(OS.get_memory_info().physical) / 1048576)
+	apply_quality_tier(best)
+	var window := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(window, true)
+	var took := PackedFloat32Array()
+	var began := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < TRY_MSEC:
+		await get_tree().process_frame
+		if Time.get_ticks_msec() - began > TRY_MSEC / 3:  # (the first second makes shaders)
+			took.append(RenderingServer.viewport_get_measured_render_time_gpu(window))
+	RenderingServer.viewport_set_measure_render_time(window, false)
+	took.sort()
+	best = Quality3D.settle(best, took[int(took.size() * 0.75)] if not took.is_empty() else 0.0)
+	Settings.set_value("graphics_quality", best)
+	get_tree().call_group("quality_3d_actors", "apply_quality_tier", best)
+
+
 func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set("w3_voxel", 0.0)
 	for layer in layers:
 		layer.finish()
 	SetLibrary.finish_loads()
@@ -391,6 +430,8 @@ func _process(delta: float) -> void:
 	if not world.catching_up:
 		_look_at_own(delta)
 		work()
+	if not world.catching_up and not get_tree().paused:
+		Quality3D.watch(delta, get_viewport())
 	spent_usec = Time.get_ticks_usec() - t0
 	Prof.add("view3d", t0)
 

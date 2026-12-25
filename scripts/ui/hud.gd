@@ -393,6 +393,7 @@ func _ready() -> void:
 		q_label.text = "3D Character Quality: %s (%dpx)" % [String(p["name"]), int(p["res"])]
 		get_tree().call_group("quality_3d_actors", "apply_quality_tier", t))
 	menu_page.add_child(q_slider)
+	_world_3d_settings(menu_page)
 	menu_page.add_child(see)
 	_dev_toggle = CheckButton.new()
 	_dev_toggle.name = "DevModeToggle"
@@ -1531,6 +1532,43 @@ func _update_dir_summary() -> void:
 
 func _val(key: String) -> float:
 	return (_sliders[key] as HSlider).value if _sliders.has(key) else 0.0
+
+
+## The switch for the 3D world and, with it on, the block size: smooth at the far left. (The quality slider is apart from both.)
+func _world_3d_settings(menu_page: Control) -> void:
+	var world_toggle := CheckButton.new()
+	world_toggle.name = "World3DToggle"
+	world_toggle.text = "New 3D world (from the next start of the game)"
+	world_toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	world_toggle.custom_minimum_size = Vector2(0, 64)
+	world_toggle.add_theme_font_size_override("font_size", 18)
+	world_toggle.button_pressed = bool(Settings.get_value("view3d"))
+	menu_page.add_child(world_toggle)
+	var b_label := _label("", 18)
+	var b_slider := HSlider.new()
+	b_slider.name = "BlockSizeSlider"
+	b_slider.min_value = 0
+	b_slider.max_value = Quality3D.blocks().size() - 1
+	b_slider.step = 1
+	b_slider.tick_count = Quality3D.blocks().size()
+	b_slider.ticks_on_borders = true
+	b_slider.custom_minimum_size = Vector2(0, 48)
+	b_slider.value = int(Settings.get_value("block_size"))
+	var name_blocks := func() -> void: b_label.text = "Block size of the 3D world: %s" % ["smooth", "fine", "medium", "large"][int(b_slider.value)]
+	name_blocks.call()
+	b_slider.value_changed.connect(func(v: float) -> void:
+		Settings.set_value("block_size", int(round(v)))
+		name_blocks.call()
+		if is_inside_tree():
+			get_tree().call_group("quality_3d_actors", "apply_block_size", int(round(v))))
+	menu_page.add_child(b_label)
+	menu_page.add_child(b_slider)
+	world_toggle.toggled.connect(func(on: bool) -> void:
+		Settings.set_value("view3d", on)
+		b_label.visible = on
+		b_slider.visible = on)
+	b_label.visible = world_toggle.button_pressed or World3DView.wanted()
+	b_slider.visible = b_label.visible
 
 
 func _label(text: String, size: int) -> Label:

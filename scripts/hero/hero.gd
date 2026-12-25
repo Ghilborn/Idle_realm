@@ -4939,6 +4939,8 @@ func _tend_post_horse() -> void:
 	_post_horse.horse_look = horse
 	_world.add_child(_post_horse)
 	_post_horse.setup(_world, "horse", Rect2i(spot, Vector2i.ONE), hash(horse["name"]))
+	if spot != at:
+		_post_horse.tie(at)
 	_post_horse._coat = Color(String(horse.get("coat", "6a4026")))
 
 

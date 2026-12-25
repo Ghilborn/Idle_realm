@@ -531,6 +531,8 @@ func _ready() -> void:
 		while not world.finish_view(chunks) and Time.get_ticks_msec() - t_view < 30000:
 			await _load_step("Drawing the land and placing scenery…", 0.95 + 0.04 * minf(1.0, (Time.get_ticks_msec() - t_view) / 3000.0))
 		city.flush_chunks(chunks)
+		if view3d != null:
+			await view3d.choose_step()
 		_prof("view drawn")
 	_loading_done()
 	# A short while of carrying on with what the hero was doing. (After time away this waits until the

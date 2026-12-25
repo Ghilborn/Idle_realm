@@ -598,6 +598,10 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner, 2026-12-25: \"Pause work and update tracking document\". DONE and pushed (last commit 792b06da): ten street pieces st_* with street.json, script street.py, pictures by street_look.gd; softer light for the owner's models outdoors (SetLibrary.painted). WAITS FOR THE OWNER'S YES: the look of these ten, review/S2-11/first_by_day_2.jpg and first_at_night_2.jpg. OPEN: the owner's other models as pieces, the scripted pieces of step 2, shop signs, a second level under 25%, the map from the game's kinds to pieces, the check over the generator's kinds; the well has 2,389 triangles against 900, crates 1,080; wood_pile and trough_water need new light copies (model_in.py, drop inner shells before thinning); no fresh reviewer yet. Nothing is parked, all work is in the branch. NEXT STEP after the yes: the owner's other models, then the scripted ones. For whoever writes the PieceLayer (S2-37): it is not begun here; street.json gives each piece's size and picture array; array library goes through SetLibrary.outside(SetLibrary.set_material('library')) with stored = false, any other through SetLibrary.painted(SetLibrary.set_material(array)); pieces stand on 0, 0, 0, front to +z; load an array only when a piece in sight needs it."
+   ],
+   [
+    "2026-12-25 22:32",
+    "First batch pushed 744e6a82: 29 scripted street pieces (street_things.py), 21 more owner's models, wood_pile and trough_water cured, barrels/crates 575/816, well 2,199. All kinds of the towns of seeds 7 and 9 have a piece (street_kinds.gd). Towns further out now show boats, net racks, mine heaps (poi_manager TOWN_LANDMARKS); tied horses are Horse3D and face the post; posts keep off shop fronts (layout.shop_fronts). Sheets in review/S2-11. To do: shop signs, cemetery fence, chest, cave mouth, mine entrance, statues again (too blocky), broom, flower box, vines, second levels under 25%, seed 12, picture memory, one warning for a kind without a piece"
    ]
   ]
  },
@@ -693,13 +697,17 @@
   ]
  },
  "S2-21": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 21:34",
   "log": [
    [
     "2026-12-25 21:34",
     "claimed by helper-houses"
+   ],
+   [
+    "2026-12-25 21:48",
+    "done, commit 410f0ae: Pushed as the commit named S2-21 above this one. Tests: world3d 73 of 73, and setting, hud, loading screen, saves v5, world cache 10 of 10; whole suite with the coordinator. Four new tests in test_w3_quality.gd. SETTINGS PAGE: quality slider as before (moves the 3D world live), switch 'New 3D world (from the next start of the game)', block size slider (smooth, fine, medium, large; smooth at the far left is the default), seen only with the 3D world on; kept over a restart; --voxel= goes before it. World3DView.wanted() is asked once a run. FIRST START: guess by chip name and memory (quality.json, chips), 3 seconds tried behind the loading screen, stored once; a stored choice is never touched. Run for real only on the software driver (it chose Low); on a phone not yet. WHEN SLOW: under 80% of the goal for 20 s the scale goes down by 5%, never under the step's 'least' (Med 0.80, so Med never softens; Med-High 0.80, High and Ultra 0.85), up again after a good minute, later each time that was too much. The costs and the chip table are estimates. PICTURES review/S2-21: settings screen, block sizes by day and night, six steps. By day the paving is within 5% of the same brightness at all four sizes (it had become much darker in big blocks: cured in ground.gdshader; the night picture is from before the cure). OPEN: on Low and Med-Low there are no sun shadows, so timber in the shade of its own house looks sunlit; the frame rate at the four block sizes was not measured on a phone; no fresh reviewer."
    ]
   ]
  },
@@ -1170,6 +1178,10 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner 2026-12-25 05:29Z, claim kept. DONE and pushed (e827731): the whole timber set in fine relief, 14 houses and stores passed check_house, 9,600 to 12,000 triangles a house. OPEN: fieldstone sample house, round two (even thin joints, one soft coat of straw with a stitched ridge, roof window moved clear of the chimney, new ground in the pictures; 11,900 triangles) is made but untested and unpushed; then one sample each of log, sandstone, adobe, castle stone; their full sets, signs, the second level for Medium. In timber stub_*, step_* and lean_post still wear the older surfaces. WAITS FOR THE OWNER'S YES: the fieldstone house (picture review/S2-39/fieldstone_house_old_and_new.jpg, not shown to them yet), and later each other style. PARKED: the shared folder world3d/parked/S2-39 (README, patch on 9583642, scripts). NEXT: finish the band's corner stone, retake the picture, ask, then run kit_numbers, tests, ids.sh, check_house and push; then log."
+   ],
+   [
+    "2026-12-25 22:35",
+    "FIELDSTONE DONE and pushed, owner's yes 2026-12-25: walls ('Yes coarser straw, ridge line more of a area roof and no cylinder') and roof ('Oak and roof pass.'). 5-48 = 13,677 triangles, kit 13.0 MB. kit_house.gd: _clear_of (dormer beside a chimney), _ridge_in_slope (a low wing's ridge in a higher slope; the old plan left a hole). NEXT: log sample house, shown before it spreads."
    ]
   ]
  },

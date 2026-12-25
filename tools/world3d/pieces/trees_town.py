@@ -36,7 +36,7 @@ RIGHT = np.array([.7071068, 0, -.7071068])
 UP = np.cross(CAM, RIGHT)
 
 
-LIGHTER = np.array([-.25, .93, -.25])  # where most light comes from through the day
+LIGHTER = np.array([-.45, .78, .43])  # where most light comes from through the day
 
 
 def unit(v):
@@ -351,7 +351,7 @@ def lies(normal):
     """How the shader lays a twig: turned towards the camera so far that it is never seen from its edge. Its face, right and up."""
     n = np.asarray(normal, float)
     d = n @ CAM
-    n = unit(n - 2 * min(d, 0) * CAM + CAM * .36)
+    n = unit(n - 2 * min(d, 0) * CAM + CAM * .62)
     right = unit(np.cross([0, 1, 0], n))
     return n, right, np.cross(n, right)
 
@@ -359,6 +359,10 @@ def lies(normal):
 def sprig(s, c, size, normal, grow, tint, cell, q):
     """A picture of a twig that lies in the tree as it grows: it faces `normal`, its tip points along `grow`."""
     n, right, up = lies(normal)
+    if cell in (11, 12):  # grass stands upright and faces the camera, however the tree is turned
+        right, up = RIGHT, UP
+    elif cell == 13:  # flat on the ground
+        right, up = np.array([1., 0, 0]), np.array([0, 0, -1.])
     turn = math.atan2(-(grow @ right), grow @ up) / math.tau % 1
     corner = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float) * .98 + .01
     uv = np.stack([(cell % 4 + corner[:, 0]) / 4, (cell // 4 + 1 - corner[:, 1]) / 4], -1)
@@ -379,10 +383,15 @@ def spread(m):
     for i in np.flatnonzero(c[:, 3] == SPRIG)[::4]:
         k = np.s_[i:i + 4]
         nn, right, up = lies(n[i])
+        cell = int(uv[i, 0] * 4) + 4 * int(uv[i + 2, 1] * 4)
+        if cell in (11, 12):
+            nn, right, up = CAM, RIGHT, UP
+        elif cell == 13:
+            nn, right, up = np.array([0, 1., 0]), np.array([1., 0, 0]), np.array([0, 0, -1.])
         a = math.floor(w[i, 1]) / 64 * math.tau
         at = np.stack([uv[k, 0] * 4 % 1, 1 - uv[k, 1] * 4 % 1], -1) * 2 - 1
         ax, ay = math.cos(a) * right + math.sin(a) * up, -math.sin(a) * right + math.cos(a) * up
-        p[k] += (at[:, :1] * ax + at[:, 1:] * ay - nn * .22 * np.maximum(at[:, 1:], 0)) * w[i, 0]
+        p[k] += (at[:, :1] * ax + at[:, 1:] * ay - nn * (.22 if cell < 11 else 0) * np.maximum(at[:, 1:], 0)) * w[i, 0]
         n[k] = unit(nn + n[i] * .6)
     return [p, n, uv, w, c, f]
 
@@ -543,6 +552,63 @@ def tree(kind, seed, d, level):
     return s
 
 
+def trunk(s, stem, r0, near, q, open_, arms):
+    """The stem and its roots as one skin: ridges run down it, swing out over the ground and dive into it."""
+    sides = 30 if near else 10
+    many = 6 if near else 4
+    roots = [((i + q.uniform(-.28, .28)) * math.tau / many, q.uniform(2.2, 4.4), q.uniform(.24, .40), q.uniform(1.2, 2.9), q.uniform(-.35, .35)) for i in range(many)]  # way, reach, width, height on the stem, bend
+    low = np.array([-.42, -.10, .05, .20, .45, .85, 1.4, 2.2, 3.2] if near else [-.42, .05, .5, 1.6]) * r0
+    top = stem[-1, 1]
+    y = np.r_[low, np.arange(low[-1] + r0 * .8, top * .78, r0 * .62), top * .85, top] if near else np.r_[low, stem[stem[:, 1] > low[-1] + r0 * .5][:, 1]]
+    line = np.stack([np.interp(y, stem[:, 1], stem[:, 0]), y, np.interp(y, stem[:, 1], stem[:, 2])], 1)
+    a = np.linspace(0, math.tau, sides + 1)[None]
+    up = np.maximum(y, 0)[:, None] / r0
+    deep = (y[:, None] / r0 + .30).clip(0)
+    R = np.interp(y, [0, stem[-1, 1]], [1.0, .46])[:, None] * (1 + .10 * np.exp(-up / .9)) * (1 + .055 * np.sin(a * 5 + y[:, None] * 2.2) + .05 * np.sin(a * 3 - y[:, None] * 1.3) + .03 * np.sin(a * 2 + y[:, None] * 4.1) + .03 * np.sin(a * 7 + 1) * np.sin(y[:, None] * 5 + a))
+    for way, reach, wide, tall, bend in roots:
+        out = np.clip(1 - (deep / (tall + .30)) ** .50, 0, 1)
+        off = np.abs((a - way - bend * out ** 2 + math.pi) % math.tau - math.pi)
+        ridge = np.exp(-(off / (wide * (.55 + .75 * (1 - out)))) ** 2)
+        R = np.maximum(R, R * (1 - ridge) + (1.0 + (reach - 1.0) * out ** 1.5) * ridge) if near or True else R
+    for way, rad in arms if near else ():  # the skin swells round each limb before it leaves, and runs out below it
+        ly = np.maximum.accumulate(way[:, 1])
+        c = np.stack([np.interp(y, ly, way[:, 0]), np.interp(y, ly, way[:, 2])], 1) - line[:, [0, 2]]
+        e = np.interp(y, ly, rad)
+        d = np.linalg.norm(c, axis=1)
+        T = R.mean(1) * r0
+        go = np.clip((d / T - .15) / .5, 0, 1) * (1 - np.clip((d / T - 1.15) / .75, 0, 1)) * (y < ly[-1])
+        k = int(np.argmax(go))
+        if go[k] < .3:
+            continue
+        side = c[k] / d[k]
+        toward = np.cos(a) * side[0] + np.sin(a) * side[1]
+        across = -np.cos(a) * side[1] + np.sin(a) * side[0]
+        reach = np.maximum(toward, 0) * d[:, None] + np.sqrt(np.maximum(e[:, None] ** 2 - (across * d[:, None]) ** 2, 0))
+        below = np.exp(-np.clip(y[k] - y, 0, None) / (r0 * 1.1))[:, None] * (y < y[k])[:, None]  # its foot runs down the trunk
+        want = np.where(y[:, None] < y[k], T[:, None] + (reach[k] * 1.05 - T[k]).clip(0) * below, T[:, None] + (reach * 1.05 - T[:, None]).clip(0) * go[:, None])
+        near_it = np.clip((toward - .35) / .5, 0, 1)
+        R = np.maximum(R, R + (want / r0 - R).clip(0, .85) * near_it)
+    p = line[:, None] + np.stack([np.cos(a) * R, np.zeros_like(R), np.sin(a) * R], -1) * r0
+    p[0, :, 1] -= .05
+    du, dv = np.gradient(p, axis=1), np.gradient(p, axis=0)
+    du[:, 0] = du[:, -1] = p[:, 1] - p[:, -2]
+    nr = unit(np.cross(dv, du))
+    if (nr[-1, 0] @ np.array([1, 0, 0])) < 0:
+        nr = -nr
+    long = np.r_[np.zeros((1, sides + 1)), np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=2), 0)]
+    long += (long[-1:].mean() - long[-1:])  # (the bark meets itself at the top; at the foot it runs out along each root)
+    turns = max(round(math.tau * r0 / 1.5 * 1.4), .5 if r0 > .08 else .25)
+    uv = np.stack([np.broadcast_to(a / math.tau * turns, R.shape), -long / 1.5], -1)
+    f = []
+    for i in range(len(y) - 1):
+        for j in range(sides):
+            k = i * (sides + 1) + j
+            f += [(k, k + sides + 1, k + 1), (k + 1, k + sides + 1, k + sides + 2)]
+    q3 = p.reshape(-1, 3)
+    o = open_(q3) * np.clip(.45 + .55 * (R / R.max(1, keepdims=True)).reshape(-1) ** .7 + np.clip(q3[:, 1] / r0 - .8, 0, 1) * .4, 0, 1)  # dark in the folds between the roots
+    s.add(q3, nr.reshape(-1, 3), uv.reshape(-1, 2), (0, 0), np.c_[np.full((len(q3), 3), .95) * o[:, None], np.full(len(q3), OAK_BARK)], f)
+
+
 def limb(a, b, q, n):
     """A big limb: it leaves the trunk steeply, swings out and rises again towards its end, with slow bends."""
     a, b = np.asarray(a, float), np.asarray(b, float)
@@ -550,7 +616,7 @@ def limb(a, b, q, n):
     c1, c2 = a + (np.array([0, .30, 0]) + out * .16) * L, b - (np.array([0, .10, 0]) + out * .34) * L
     t = np.linspace(0, 1, n + 1)[:, None]
     side, k = np.cross(out, [0, 1, 0]), q.uniform(-1, 1)
-    return a * (1 - t) ** 3 + c1 * 3 * t * (1 - t) ** 2 + c2 * 3 * t * t * (1 - t) + b * t ** 3 + side * np.sin(t * 5.2) * t * (1 - t) * L * .22 * k + np.array([0, 1, 0]) * np.sin(t * 7) * t * (1 - t) * L * .10
+    return a * (1 - t) ** 3 + c1 * 3 * t * (1 - t) ** 2 + c2 * 3 * t * t * (1 - t) + b * t ** 3 + side * np.sin(t * 5.2) * t * (1 - t) * L * .34 * k + np.array([0, 1, 0]) * np.sin(t * 7) * t * (1 - t) * L * .16
 
 
 def bough(a, b, q, n, rise=.12, crook=.10):
@@ -586,11 +652,11 @@ def oak(seed, d, level):
                 continue
             a = turn + (i + q.uniform(-.24, .24)) * math.tau / slots
             off = (a - math.pi / 4 + math.pi) % math.tau - math.pi  # the camera looks from there: the low clouds leave the trunk in sight
-            if up < .6 and abs(off) < .66:
-                a += math.copysign(.66, off) - off
+            if up < .6 and abs(off) < .85:  # (none before the trunk)
+                a += math.copysign(.85, off) - off
             R = far * wide * q.uniform(.86, 1.10)
-            clouds.append((np.array([math.cos(a) * R, h * (up + q.uniform(-.035, .035)), math.sin(a) * R]), big * k * q.uniform(.68, 1.28)))
-    flat = .66
+            clouds.append((np.array([math.cos(a) * R, h * (up + q.uniform(-.035, .035)), math.sin(a) * R]), big * k * q.uniform(.70, 1.18) * (1 + .16 * math.cos(a - 2.33))))  # (fuller where the sun stands)
+    flat = .72
     balls = [(c + np.array([0, .05, 0]), r * .80) for c, r in clouds]
     open_ = openness(balls, .85 / k)
     # wood
@@ -599,18 +665,12 @@ def oak(seed, d, level):
     wood = dict(tint=(.95, .95, .95), layer=OAK_BARK)
     bright = lambda lo: (lambda p: (lo + (1 - lo) * np.clip(1.15 - np.atleast_2d(p)[:, 1] / (fork * 1.25), 0, 1)) * (.50 + .50 * np.clip(np.atleast_2d(p)[:, 1] / (r0 * .9), 0, 1)))  # dark where it goes into the ground
     lean = np.array([q1.gauss(0, .10), 0, q1.gauss(0, .10)]) * h * .5
-    top = np.array([0, h * .66, 0]) + lean * .6
+    top = np.array([0, h * .60, 0]) + lean * .6
     n = 9 if near else 4
     t = np.linspace(0, 1, n + 1)[:, None]
     stem = np.array([0, -.12, 0]) * (1 - t) + top * t + lean * np.sin(t * 2.6) * .35 + np.concatenate([np.sin(t * 9 + seed), t * 0, np.cos(t * 8 + seed)], 1) * r0 * .55 * t
     long = np.linspace(0, 1, n + 1)
-    tube(s, stem, r0 * 1.02, r0 * .46, 10 if near else 6, bright(.74), power=.9, root=.75, **wood)
-    for i in range(6 if near else 4):
-        a = i * math.tau / (6 if near else 4) + q1.uniform(-.3, .3)
-        w, reach = np.array([math.cos(a), 0, math.sin(a)]), r0 * q1.uniform(1.9, 3.1)
-        bow = np.array([-w[2], 0, w[0]]) * q1.uniform(-.5, .5) * r0
-        line = [w * r0 * .30 + [0, r0 * 2.5, 0], w * r0 * .72 + [0, r0 * 1.35, 0], w * r0 * 1.42 + [0, r0 * .52, 0], w * reach * .70 + bow + [0, -r0 * .06, 0], w * reach + bow * 1.6 + [0, -r0 * .55, 0]]
-        tube(s, line, r0 * .58, r0 * .20, 6 if near else 3, lambda p: .55 + .37 * np.clip(np.atleast_2d(p)[:, 1] / (r0 * .7), 0, 1), **wood)
+    arms = []  # the limbs: line, radius at each point
     outer = [c for c in clouds if np.hypot(c[0][0], c[0][2]) > wide * .45]
     inner = [c for c in clouds if np.hypot(c[0][0], c[0][2]) <= wide * .45]
     ways = 6 if near or True else 5
@@ -623,23 +683,29 @@ def oak(seed, d, level):
     for i, g in enumerate(groups):
         if not g:
             continue
-        end = sum(c for c, _ in g) / len(g) * np.array([.80, .93, .80])
+        end = min((c for c, _ in g), key=lambda c: np.linalg.norm(c - sum(e for e, _ in g) / len(g))) * np.array([.94, .97, .94])  # it ends inside a cloud
         y = h * (.23 + .15 * ((i * 5) % ways) / (ways - 1))
-        a = stem[np.abs(stem[:, 1] - y).argmin()] * .6 + np.array([0, y * .4, 0])
+        y -= r0 * 1.1  # (it begins deep in the trunk)
+        a = np.array([np.interp(y, stem[:, 1], stem[:, 0]), y, np.interp(y, stem[:, 1], stem[:, 2])])
         line = limb(a, end, q1, 9 if near else 4)
         limbs.append((line, g))
         thick = r0 * q1.uniform(.46, .60)
-        tube(s, line, thick, thick * .26, 7 if near else 4, bright(.74), **wood)
+        inside = .78 * r0 * np.interp(y, [0, stem[-1, 1]], [1.0, .46])  # it begins hidden in the trunk
+        shade = bright(.74)
+        fold = lambda p, f=shade: f(p) * (.52 + .48 * np.clip((np.hypot(np.atleast_2d(p)[:, 0] - np.interp(np.atleast_2d(p)[:, 1], stem[:, 1], stem[:, 0]), np.atleast_2d(p)[:, 2] - np.interp(np.atleast_2d(p)[:, 1], stem[:, 1], stem[:, 2])) / r0 - .75) / .7, 0, 1))
+        tube(s, line, min(thick * 1.45, inside), thick * .34, 7 if near else 4, fold, power=.75, **wood)
+        arms.append((line, min(thick * 1.45, inside) + (thick * .34 - min(thick * 1.45, inside)) * np.linspace(0, 1, len(line)) ** .75))
+    trunk(s, stem, r0, near, random.Random(seed + 7), bright(.74), arms)
     limbs.append((stem[len(stem) // 2:], inner))
     for line, g in limbs:
         for c, r in g:
             a = line[max(1, len(line) // 3):][np.linalg.norm(line[max(1, len(line) // 3):] - c, axis=1).argmin()]
             if near:
                 b = bough(a, c - np.array([0, r * .22, 0]), q1, 4, .08, .045)
-                tube(s, b, r0 * .22, r0 * .08, 4, .62, **wood)
+                tube(s, b, r0 * .22, r0 * .05, 4, .62, **wood)
                 for j in range(3):  # twigs into the cloud
                     e = c - [0, r * .2, 0] + unit([q1.gauss(0, 1), q1.uniform(-.2, .3), q1.gauss(0, 1)]) * r * .60 * np.array([1, flat, 1])
-                    tube(s, [b[2], (b[2] + e) / 2 + [0, .05, 0], e], r0 * .085, r0 * .03, 3, .62, **wood)
+                    tube(s, [b[2], (b[2] + e) / 2 + [0, .05, 0], e], r0 * .075, r0 * .008, 3, .62, **wood)
             else:
                 tube(s, [a, c], r0 * .27, r0 * .10, 3, .62, **wood)
     # leaves: twigs of modelled leaves (leaves_town.py) round every cloud, single leaves where its outline shows
@@ -655,13 +721,22 @@ def oak(seed, d, level):
     def light_at(p, c, r, v):
         o = float(open_(p + v * .05)[0])
         cloud = np.clip((((p - c) / np.array([1, flat, 1]) / r) @ LIGHTER + .75) / 1.65, 0, 1)
+        away = np.sort([np.linalg.norm((p - e) / np.array([1, flat, 1])) / u for e, u in clouds])
+        gap = np.clip((away[1] - away[0]) / .42, 0, 1)  # dark where one cloud meets the next
         whole = np.clip(((p - mid) / ext) @ LIGHTER * .5 + .5, 0, 1)
-        return float(np.clip((.50 * (o * 1.2 - .20) + .50 * whole) * (.18 + .98 * cloud) * 1.15, .02, 1))
+        return float(np.clip((.55 * (o * 1.5 - .42) + .45 * whole) * (.0 + 1.22 * cloud ** 1.6) * (.46 + .54 * gap) * 1.42, .02, 1))
     if near:  # fallen leaves round the foot
-        for i in range(26):
+        sprig(s, np.array([0, .03, 0]), r0 * 9.5, np.array([0, 1., 0]), np.array([1., 0, 0]), np.array([.5, .4, 1.0]), 13, q2)
+        for i in range(44):  # long grass between the roots
+            a = i * math.tau / 44 + q2.uniform(-.1, .1)
+            r = r0 * (1.6 + 1.9 * q2.random() + .40 * math.cos(a * 6 + seed))
+            tall = r0 * q2.uniform(.65, 1.15)
+            sprig(s, np.array([math.cos(a) * r, tall * .30, math.sin(a) * r]), tall, unit(CAM + [q2.gauss(0, .15), 0, q2.gauss(0, .15)]), np.array([q2.gauss(0, .08), 1, q2.gauss(0, .08)]),
+                  np.array([q2.uniform(.45, .7), q2.uniform(.25, .55), q2.uniform(.85, 1.0)]), q2.choice((11, 12)), q2)
+        for i in range(14):
             a, r = q2.uniform(0, math.tau), r0 * q2.uniform(1.5, 5.5)
             sprig(s, np.array([math.cos(a) * r, .035, math.sin(a) * r]), size * q2.uniform(.36, .46), unit([q2.gauss(0, .12), 1, q2.gauss(0, .12)]), unit([q2.gauss(0, 1), 0, q2.gauss(0, 1)]),
-                  np.array([q2.uniform(.18, .38), .25, q2.uniform(.5, .85)]), q2.choice((9, 10)), q2)
+                  np.array([q2.uniform(.10, .28), .15, q2.uniform(.5, .8)]), q2.choice((9, 10)), q2)
     for kind, total in (('sprig', room - loose), ('leaf', loose)):
         left = total
         for ci, (c, r) in enumerate(clouds):
@@ -669,20 +744,22 @@ def oak(seed, d, level):
             left -= many
             along = unit(c * [1, 0, 1] + [.01, 0, 0])
             for i in range(many):
-                y = 1 - 1.62 * (i + .5) / many
+                y = 1 - 1.62 * (i + .5) / many if kind == 'sprig' else .35 - 1.0 * (i + .5) / many
                 a = i * 2.39996 + ci
                 w = np.array([math.cos(a) * math.sqrt(max(0, 1 - y * y)), y, math.sin(a) * math.sqrt(max(0, 1 - y * y))])
                 bump = 1 + .16 * math.sin(a * 3 + ci) * math.sin(y * 5 + ci * 2)  # no smooth balls
-                deep = q2.uniform(1.0, 1.13) if kind == 'leaf' else q2.choices((q2.uniform(.84, 1.04), q2.uniform(1.08, 1.26), q2.uniform(.42, .78)), (.58, .17, .25))[0]
+                deep = q2.uniform(1.0, 1.13) if kind == 'leaf' else q2.choices((q2.uniform(.84, 1.04), q2.uniform(1.04, 1.16) / max(bump, 1), q2.uniform(.42, .78)), (.58, .17, .25))[0]
                 if kind == 'leaf':
-                    deep = min(deep, 1.07 / bump) * (.93 if y > .8 else 1)  # a single leaf still hangs on something
+                    deep = min(deep, .97 / bump) * (.93 if y > .8 else 1)  # a single leaf still hangs on something
+                elif y > .72:
+                    deep = min(deep, .98)
                 v = unit(w * np.array([1, 1 / flat, 1]))
                 p = c + (w + along * (w @ along) * .42) * np.array([1, flat, 1]) * r * bump * deep - v * size * (.30 if kind == 'sprig' else 0)
                 out = unit(p - np.array([0, h * .45, 0]))
                 grow = unit(v * .9 + out * .7 + np.array([q2.gauss(0, .35), q2.gauss(-.28, .30), q2.gauss(0, .35)]))
-                face = unit(v * .55 + np.array([0, .50, 0]) + np.array([q2.gauss(0, .46), q2.gauss(0, .30), q2.gauss(0, .46)]))
+                face = unit(v * .55 + np.array([0, .50, 0]) + np.array([q2.gauss(0, .62), q2.gauss(0, .40), q2.gauss(0, .62)]) + CAM * (.8 if y > .5 else 0))
                 light = light_at(p + v * .1, c, r, v) * q2.uniform(.92, 1.06) * (.16 + .84 * np.clip((deep - .50) / .48, 0, 1) ** 1.2)
-                tint = np.array([light if near else min(1, light * 1.30 + .05), np.clip(.5 + (ci * .618 % 1 - .5) * .24 + q2.gauss(0, .06) + .75 * (light - .55) + (0 if near else .16), 0, 1), q2.uniform(.86, 1.0)])
+                tint = np.array([light if near else min(1, light * 1.30 + .05), np.clip(.5 + (ci * .618 % 1 - .5) * .22 + q2.gauss(0, .08) + .48 * (light - .62) + .30 * (deep - .95) + (0 if near else .16), 0, 1), q2.uniform(.86, 1.0)])
                 if kind == 'leaf':
                     sprig(s, p, size * q2.uniform(.46, .58), face, grow, tint, q2.choice((3, 6)), q2)
                 else:
@@ -799,8 +876,8 @@ def bush(kind, seed, level):
 
 
 OAKS = {  # clouds: rings of (how many, on how many places, height share, distance share, radius)
-    'tr_oak_a': (30, dict(h=7.4, bare=2.2, wide=3.1, trunk=.36, leaf=.92, clouds=((7, 9, .535, .84, .70), (8, 9, .665, .72, .84), (2, 3, .66, .20, .66), (6, 7, .80, .48, .88), (4, 4, .885, .25, .84), (1, 1, .955, .02, .86)))),
-    'tr_oak_b': (15, dict(h=5.3, bare=1.7, wide=2.05, trunk=.22, leaf=.80, clouds=((6, 7, .52, .82, .78), (7, 8, .68, .72, .86), (5, 5, .82, .44, .90), (1, 1, .90, .05, .90)))),
+    'tr_oak_a': (84, dict(h=7.4, bare=2.2, wide=3.1, trunk=.36, leaf=.92, clouds=((6, 7, .59, .80, .84), (2, 2, .65, .16, .92), (5, 5, .72, .62, 1.04), (4, 4, .87, .34, 1.02), (1, 1, .99, .04, 1.0)))),
+    'tr_oak_b': (46, dict(h=5.3, bare=1.7, wide=2.05, trunk=.22, leaf=.80, clouds=((5, 6, .59, .78, .90), (2, 2, .65, .16, .92), (4, 4, .72, .60, 1.10), (3, 3, .88, .32, 1.06), (1, 1, 1.0, .04, 1.0)))),
 }
 
 
@@ -841,8 +918,8 @@ def BARKS():
 
 
 def sprig_colour(leaf, tint):
-    """The same as in leaf.gdshader: light in the crown, hue, brightness."""
-    return leaf * (np.array([.62, .84, 1.35]) + np.array([.88, .28, -.45]) * tint[..., 1:2]) * tint[..., 2:3] * (.18 + 1.25 * tint[..., :1])
+    """The same as in leaf.gdshader: light in the crown, hue, brightness."""  # (without the green of the single tree)
+    return leaf * (np.array([.62, .82, 1.30]) + np.array([.56, .20, -.38]) * tint[..., 1:2]) * tint[..., 2:3] * (.21 + 1.22 * np.maximum(tint[..., :1], 0) ** 1.4)
 
 
 def looks(m, sheet, bark, n):

@@ -25,12 +25,14 @@ w3 claim S2-07 --as NAME                     # prints the whole task; REFUSED me
 
 | Kind | What you get | Download | Ready after |
 |---|---|---|---|
-| `plan` | plan and tools | PLAN |
-| `code` | scripts, data, tests, new 3D art, Godot | CODE |
-| `map` | and the old ground, props, effects | MAP |
-| `art` | code, the lab's people, Blender, picture taking | ART |
-| `people` | code, all outfits, picture taking | PEOPLE |
-| `game` | everything the game runs with | GAME |
+| `plan` | plan and tools | 7 MB | 1 s |
+| `code` | scripts, data, tests, new 3D art, Godot | 190 MB | 20 s |
+| `map` | and the old ground, props, effects | 225 MB | 30 s |
+| `art` | code, the lab's people, Blender, picture taking | 720 MB, of it 430 for Blender | 75 s |
+| `people` | code, all outfits, picture taking | 640 MB | 4.5 min |
+| `game` | everything the game runs with | 1.5 GB and 78 MB for Godot | 7 min |
+
+Measured on 2026-12-25 on four cores; picture taking needs a graphics driver on top the first time (about a minute).
 
 Before you know the kind: run it with `plan`, then `w3 show S2-07`. A file you miss later: `setup.sh KIND path/to/it`.
 

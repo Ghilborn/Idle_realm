@@ -102,7 +102,7 @@ fetch: `map`
 5. Test `world3d: the game runs without 2D drawing`: a world with `draws` false; the hero walks 60 steps through the city; no `TileMapLayer` holds a cell; walkability and the path equal those of a drawing world.
 
 **Checks**
-- `w3 test world3d,town,stream,interior,mines,waystation,nav` fails on nothing that passes without your change (run it first on a clean copy and keep the list). The coordinator runs the whole suite afterwards.
+- `w3 test world3d,town,stream,interior,mines,waystation,nav` fails on nothing that passes without your change (63 tests, about 5 minutes; on a clean copy 60 pass, and fort kit, docks and draw order fail for want of pictures). The coordinator runs the whole suite afterwards.
 - The test prints that fewer than 5% of the nodes of the old view exist.
 
 ---
@@ -256,7 +256,7 @@ fetch: `code`
 8. Tests for the tavern on all four sides: `world3d: a set speaks the interiors' language` (compare keys and types with a generated layout), `world3d: every seat and station can be reached` (walk through `Interiors` with a real `GridPathfinder` from `door_front`), `world3d: two sides, one room` (S and E have the same furniture count and the same walking distances).
 
 **Checks**
-- `w3 test world3d,interior` passes, but for the fort kit test, which needs pictures you did not fetch.
+- `w3 test world3d,interior` passes but for the fort kit test, which needs pictures you did not fetch.
 
 **Traps** `door` is the cell in the wall row, `inside` the floor cell behind it, `door_front` the street cell before it. Compare with a building of `Settlement` in the debugger before writing.
 

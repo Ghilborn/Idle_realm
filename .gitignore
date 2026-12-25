@@ -44,3 +44,7 @@ v4_female_*.png.import
 *.pole_p10
 *.chop_pass_*
 *.chop2start
+
+# Made by Godot beside the reference code and pictures of the plan
+docs/plans/world_rebuild/**/*.import
+docs/plans/world_rebuild/**/*.uid

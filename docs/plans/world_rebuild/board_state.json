@@ -881,7 +881,7 @@
   ]
  },
  "S2-32": {
-  "state": "claimed",
+  "state": "review",
   "by": "helper-tavern-b",
   "since": "2026-12-25 04:35",
   "log": [
@@ -940,6 +940,10 @@
    [
     "2026-12-25 04:36",
     "Correction for helper-kit: straw and slate run down the slope along V, bark up the trunk along V (only timber has its grain along U). So M.face_thatch on a roof: V from ridge to eaves. The rest of the note stands: layers 68 to 71, spans 2.0, 1.6, 1.5, 3.0, drawn with SetLibrary.outside()."
+   ],
+   [
+    "2026-12-25 05:25",
+    "ready for the owner, commit bf16b22: Eleven sculpted faces, floors and inside walls pushed; pictures review/S2-32/log_adobe_castle.jpg and review/S2-08/houses.jpg; test world3d 51 passed, 2 failed as before this work"
    ]
   ]
  },

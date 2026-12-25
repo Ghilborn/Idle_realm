@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**44 of 148 done**, 8 claimed, 0 waiting for the owner, 1 blocked. About 94 hours of work left.
+**44 of 149 done**, 8 claimed, 0 waiting for the owner, 1 blocked. About 95 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (21 of 41 done)
+## Stage 2 (21 of 42 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -66,15 +66,16 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame,  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Owner, 2026-12-25: grass '1 yes' (lawns and meadows): in the ground now (GRASS, BLOOM, TURF, MEADOW). Path and |
+| [ ] | S2-42 | A smithy and a store with everything in its place **ready** | M | S2-08, S2-15 | - |  |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |
 | [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | From helper-tavern, asked by the coordinator: I bring the inside of the kit houses to the approved finish now: |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [x] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | done, commit c9ff0cf: Commit c9ff0cf. w3 test world3d on the pushed state: 53 passed, 0 failed, 4 of them new  |
-| [~] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | claimed by helper-houses |
+| [~] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | People at night (review S2-15, 2_street_at_night): names without bodies came only from pictures missing in tha |
 | [ ] | S2-17 | Doors | M | S2-15, S2-35 | - |  |
-| [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40 | - |  |
+| [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | - |  |
 | [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |
 | [ ] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | - |  |
 | [ ] | S2-21 | Quality steps in the game **ready** | M | S2-04, S2-15, S1-15 | - |  |

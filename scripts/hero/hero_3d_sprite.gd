@@ -358,24 +358,29 @@ func _set_frame(frame: float, feet: float) -> void:
 	set_resolution(_res_px)
 
 
-## Keeps the rider in the saddle: the hips on its seat, half of the horse's rocking taken up, feet in the stirrups.
 func _seat_rider() -> void:
+	seat(_rig_pivot, _horse, _rider_pose)
+
+
+## Keeps the rider in the saddle: the hips on its seat, half of the horse's rocking taken up, feet in the stirrups. (Also for
+## the 3D world, Actor3D: rig and horse are children of the same node.)
+static func seat(rig: ActorRig, horse: Horse3D, pose: RiderPose) -> void:
 	var m: Dictionary = Horse3D.model()
-	var seat := _horse.carried("body", _vec(m["seat"]))
-	var rock := Basis.IDENTITY.slerp(_horse.turned("body").orthonormalized(), 0.5)
-	var hips := _skeleton.get_bone_global_rest(_rig_pivot._find_bone("mixamorig_Hips")).origin
-	var turn := rock * _horse.stance_basis()
-	var size := _rig_pivot.scale.x
-	_rig_pivot.basis = turn.scaled_local(Vector3.ONE * size)
-	_rig_pivot.position = seat + Vector3(0.0, float(m["hips_over_seat"]), 0.0) - _rig_pivot.basis * (_rig_pivot._skeleton_place() * hips)
-	var into := (_rig_pivot.transform * _rig_pivot._skeleton_place()).affine_inverse()
+	var place := horse.carried("body", _vec(m["seat"]))
+	var rock := Basis.IDENTITY.slerp(horse.turned("body").orthonormalized(), 0.5)
+	var hips := rig._skeleton.get_bone_global_rest(rig._find_bone("mixamorig_Hips")).origin
+	var turn := rock * horse.stance_basis()
+	var size := rig.scale.x
+	rig.basis = turn.scaled_local(Vector3.ONE * size)
+	rig.position = place + Vector3(0.0, float(m["hips_over_seat"]), 0.0) - rig.basis * (rig._skeleton_place() * hips)
+	var into := (rig.transform * rig._skeleton_place()).affine_inverse()
 	for side: String in ["Left", "Right"]:
 		var out := 1.0 if side == "Left" else -1.0
 		var tread := _vec(m["stirrup"]) * Vector3(out, 1.0, 1.0)
 		var hand := _vec(m["hands"]) * Vector3(out, 1.0, 1.0)
-		_rider_pose.feet[side] = into * (_horse.carried("stirrup.L" if side == "Left" else "stirrup.R", tread))
-		_rider_pose.hands[side] = into * _horse.carried("body", hand)
-	_rider_pose.lean = float(m["lean"])
+		pose.feet[side] = into * (horse.carried("stirrup.L" if side == "Left" else "stirrup.R", tread))
+		pose.hands[side] = into * horse.carried("body", hand)
+	pose.lean = float(m["lean"])
 
 
 static func _vec(v: Array) -> Vector3:

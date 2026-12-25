@@ -7,5 +7,5 @@ instance uniform float dark = 0.5;
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
 	ALBEDO = vec3(0.0);
-	ALPHA = dark * pow(clamp(1.0 - r, 0.0, 1.0), 0.8);
+	ALPHA = min(dark * pow(clamp(1.0 - r, 0.0, 1.0), 0.8), 0.9);
 }

@@ -31,8 +31,6 @@ static func make(layer: String) -> WorldLayer3D:
 			return Houses.new()
 		"PieceLayer":
 			return Things.new()
-		"ActorLayer":
-			return People.new()
 	return WorldLayer3D.new()
 
 
@@ -252,6 +250,12 @@ class Houses extends WorldLayer3D:
 				ch.queue_free()  # (it leaves the light grid only when it goes by itself)
 		super.drop_item(item, made)
 
+	func house_at(cell: Vector2i) -> Node3D:
+		for s in _sets:
+			if is_instance_valid(s) and Rect2i(s.cell, s.size).has_point(cell):
+				return s
+		return null
+
 	func is_ready(chunk: Vector2i) -> bool:
 		return not _waiting.any(func(h: Node3D) -> bool: return h.get_meta("chunk") == chunk)
 
@@ -317,78 +321,3 @@ class Things extends WorldLayer3D:
 		mi.position = Iso3D.at(from, Iso3D.up_of_px(world.generator.height_at(from) * Heights.level_px())) - Vector3(0.5, 0.0, 0.5)
 		add_child(mi)
 		return mi
-
-
-## The hero as a body (where there is a screen); everybody else as a plain figure of the right height.
-class People extends WorldLayer3D:
-	var _bodies := {}  # Walker or Animal -> Node3D
-	var _hero_body: Actor3D
-	var _dressed: Array = []
-	var _shape: ArrayMesh
-
-	func setup(the_view: World3DView) -> void:
-		super.setup(the_view)
-		var pill := CapsuleMesh.new()
-		pill.radius = 0.22
-		pill.height = 1.65
-		var a := pill.get_mesh_arrays()
-		var tone := PackedColorArray()
-		tone.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-		tone.fill(Color(GREY.x, GREY.y, GREY.z, (float(Grey3D.library().cloth.layer) + 0.5) / 64.0))
-		a[Mesh.ARRAY_COLOR] = tone
-		_shape = ArrayMesh.new()
-		_shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		world.child_entered_tree.connect(_came)
-		world.child_exiting_tree.connect(_went)
-		for n in world.get_children():
-			_came(n)
-
-	func _came(n: Node) -> void:
-		if not (n is Walker or n is Animal) or _bodies.has(n):
-			return
-		if n == hero and DisplayServer.get_name() != "headless":
-			_hero_body = Actor3D.new()
-			_hero_body.clock = view.clock
-			_bodies[n] = _hero_body
-		else:
-			var mi := MeshInstance3D.new()
-			mi.mesh = _shape
-			mi.material_override = Grey3D.material()
-			_bodies[n] = mi
-		add_child(_bodies[n])
-
-	func _went(n: Node) -> void:
-		if _bodies.has(n):
-			if n == hero:
-				_hero_body = null
-			(_bodies[n] as Node).queue_free()
-			_bodies.erase(n)
-
-	func step(delta: float) -> void:
-		for n: Node2D in _bodies:
-			if n == hero and _hero_body != null:
-				continue
-			var body: Node3D = _bodies[n]
-			body.visible = n.visible
-			body.position = Iso3D.from_px(n.position, view.zero, Iso3D.up_of_px((n as Walker).lift()) if n is Walker else 0.0) + Vector3.UP * 0.82
-		if _hero_body == null:
-			return
-		var look := [hero.female, hero.equipment.duplicate(), hero.hair_style, hero.skin_color, hero.hair_color, hero._held_tool]
-		if look != _dressed:
-			_dressed = look
-			_hero_body.dress(hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, hero._held_tool)
-		var at := view.place_of(hero)
-		_hero_body.cell_pos = Vector2(at.x + Iso3D.origin.x - 0.5, at.z + Iso3D.origin.y - 0.5)
-		_hero_body.height = at.y
-		_hero_body.facing = hero._facing
-		_hero_body.house = null
-		for s: Node in view.get_node("SetLayer").get_children():
-			if s.get_child_count() > 0 and s.get_child(0) is SetNode and (s.get_child(0) as SetNode).state != "closed":
-				_hero_body.house = s.get_child(0)
-		_hero_body.play(hero._walk_anim() if hero.state == Walker.State.WALKING else (hero._work_anim if hero.state == Walker.State.WORKING else "stance"))
-		_hero_body.step(delta)
-
-	func finish() -> void:
-		if is_instance_valid(world):
-			world.child_entered_tree.disconnect(_came)
-			world.child_exiting_tree.disconnect(_went)

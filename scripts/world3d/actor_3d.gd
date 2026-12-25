@@ -1,22 +1,28 @@
 class_name Actor3D
 extends Node3D
 ## Somebody in the 3D world: a body at a cell, lit by the place it stands in (docs/plans/world_rebuild/GUIDE.md 3.3, 5.6).
-## Set cell_pos, height, facing, house and clock, then call step(delta) every frame.
+## Set cell_pos, height, facing, house and clock, then call step(delta) every frame. data/world3d/actors.json says what the body
+## is: "hero3d" (body: ActorRig, who can also ride), "horse" (horse: Horse3D) or "card" (card: ActorCard), which is what a kind
+## that is not in the table gets.
 
 const FILE := "res://data/world3d/actors.json"
 const BUILT := 1.90 * ActorRig.RIG_HEIGHT_SCALE_M  # how tall ActorRig stands by itself, in units
 const CHEST := 1.1  # where the light is read
 const FAR := 0.25  # units walked before it is read again
 const MUCH := 0.02  # or when the light itself changed by this share
+const LIT := preload("res://shaders/world3d/actor_lit.gdshader")
 const GLIDE := 0.15  # seconds to the new light
 
 var kind := "hero"
-var body: ActorRig
+var body: ActorRig  # null for a horse alone and for a card
+var horse: Horse3D  # the one ridden, or the body itself
+var card: ActorCard
 var cell_pos := Vector2.ZERO  # in cells, whole numbers = the middle of a cell
 var height := 0.0  # of the floor, in units
 var facing := 6  # HeroSprites row: 0 to 7 = W, NW, N, NE, E, SE, S, SW on the screen
 var house: Node3D  # (SetNode or KitHouse): the building they are in, or null outdoors
 var clock: SkyClock
+var lying := false  # on the back, the head towards -z
 
 var _cube: Array[Vector3] = []
 var _goal: Array[Vector3] = []
@@ -24,9 +30,14 @@ var _read_at := Vector3.INF
 var _read_tones: Array[Vector3] = []
 var _read_house: Node3D
 var _shadow: MeshInstance3D
+var _spot := 0.95  # how wide the shadow under the feet is
+var _holder: Node3D
+var _saddled := ""  # what the horse ridden looks like
 var _lit: Array[GeometryInstance3D] = []
 
 var _crowd := false
+var _faced := -1
+var _lay := false
 
 static var _table := {}
 
@@ -35,18 +46,26 @@ func _init(what := "hero") -> void:
 	kind = what
 	if _table.is_empty():
 		_table = JSON.parse_string(FileAccess.get_file_as_string(FILE))
-	var about: Dictionary = _table.get(kind, _table.hero)
+	var about: Dictionary = _table.get(kind, {"body": "card"})
 	_crowd = about.get("crowd", false)
-	body = ActorRig.new()
-	body.lit_shader = preload("res://shaders/world3d/actor_lit.gdshader")
-	var holder := Node3D.new()
-	holder.name = "Size"
-	holder.scale = Vector3.ONE * float(about.height) / BUILT
-	add_child(holder)
-	holder.add_child(body)
+	_spot = float(about.get("shadow", _spot))
+	_holder = Node3D.new()
+	_holder.name = "Size"
+	add_child(_holder)
+	if about.body == "hero3d":
+		_holder.scale = Vector3.ONE * float(about.height) / BUILT
+		body = ActorRig.new()
+		body.lit_shader = LIT
+		_holder.add_child(body)
+	elif about.body == "horse":
+		_holder.scale = Vector3.ONE * float(_table.hero.height) / BUILT  # (made to the hero's measure)
+		_bring_horse()
+	else:
+		card = ActorCard.new()
+		_holder.add_child(card)
 	_shadow = MeshInstance3D.new()
 	var q := PlaneMesh.new()
-	q.size = Vector2(0.95, 0.95)
+	q.size = Vector2.ONE
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/world3d/foot_shadow.gdshader")
 	q.material = m
@@ -54,18 +73,81 @@ func _init(what := "hero") -> void:
 	_shadow.position.y = 0.02
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shadow)
+	_lay_shadow()
 
 
 ## Dresses the body: the same words as Hero3DSprite.apply_look.
 func dress(female: bool, equipment: Dictionary, hair := "", skin := "e5c4a1", hair_colour := "4a3120", tool := "") -> void:
 	body.apply_look(female, equipment, hair, skin, hair_colour, tool)
+	if horse != null and body._rider_pose == null:  # (another skeleton)
+		_seat()
+	_find_lit()
+
+
+## Puts the body on this horse (Hero.horse), or on its own feet with {}.
+func ride(on: Dictionary) -> void:
+	var look := "" if on.is_empty() else str([on.get("breed"), on.get("coat_name"), on.get("saddle")])
+	if look == _saddled or body._skeleton == null:
+		return
+	_saddled = look
+	if on.is_empty():
+		horse.queue_free()
+		horse = null
+		body._rider_pose.queue_free()
+		body._rider_pose = null
+		body.position = Vector3.ZERO
+		body.set_facing(facing)
+	else:
+		if horse == null:
+			_bring_horse()
+			horse.set_facing(facing)
+		horse.apply_look(on)
+		_seat()
+	body.riding = horse != null
+	_lay_shadow()
+	_find_lit()
+
+
+## A horse on its own: dressed as `look` ({breed, coat_name}).
+func groom(look: Dictionary, saddled := true) -> void:
+	horse.apply_look(look, saddled)
+	_find_lit()
+
+
+## The body is what these 2D sprites show.
+func wear(sprites: Array[Node2D]) -> void:
+	card.wear(sprites)
+	_find_lit()
+
+
+func _bring_horse() -> void:
+	horse = Horse3D.new(LIT)
+	_holder.add_child(horse)
+	horse.play("stand")
+
+
+func _seat() -> void:
+	if body._rider_pose == null:
+		body._rider_pose = RiderPose.new()
+		body._skeleton.add_child(body._rider_pose)
+	Hero3DSprite.seat(body, horse, body._rider_pose)
+
+
+func _lay_shadow() -> void:
+	var yaw := ActorRig.yaw_of(facing)
+	_shadow.basis = Basis(Vector3.UP, yaw).scaled_local(Vector3(_spot, 1.0, _spot)) if horse == null \
+		else Basis(Vector3.UP, yaw).scaled_local(Vector3(1.0, 1.0, 2.5))
+	_shadow.visible = not lying
+
+
+func _find_lit() -> void:
 	_lit.clear()
-	for n in ActorRig._walk_tree(body):
+	for n in ActorRig._walk_tree(_holder):
 		if n is MeshInstance3D and not n.is_queued_for_deletion():
 			_lit.append(n)
 			if _crowd:  # many of them: the soft spot under their feet has to do
 				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if not _cube.is_empty():
+	if not _cube.is_empty() and clock != null:
 		_put()
 
 
@@ -75,8 +157,7 @@ func play(clip: String) -> void:
 
 func step(delta: float) -> void:
 	position = Vector3(cell_pos.x - Iso3D.origin.x + 0.5, height, cell_pos.y - Iso3D.origin.y + 0.5)
-	if body._current_facing != facing:
-		body.set_facing(facing)
+	_turn(delta)
 	if clock == null or clock.now.is_empty():
 		return
 	var tones := _tones()
@@ -97,6 +178,24 @@ func step(delta: float) -> void:
 		if near:
 			_cube = _goal.duplicate()
 		_put()
+
+
+func _turn(delta: float) -> void:
+	if horse != null:
+		horse.set_facing(facing)
+		horse.step(delta)
+		if body != null:
+			Hero3DSprite.seat(body, horse, body._rider_pose)
+	elif body != null:
+		if body._current_facing != facing or lying != _lay:
+			body.set_facing(facing)
+			if lying:
+				body.rotation.y = 0.0
+	if facing != _faced or lying != _lay:
+		_faced = facing
+		_lay = lying
+		_holder.rotation.x = -PI / 2.0 if lying else 0.0
+		_lay_shadow()
 
 
 ## Fire A, B, C, sky, sun bounce, sun direct (none of it while a live sun shines).
@@ -127,4 +226,4 @@ func _put() -> void:
 	for gi in _lit:
 		if is_instance_valid(gi):
 			SetProbes.put(gi, _cube)
-	_shadow.set_instance_shader_parameter("dark", 0.75 if house != null else (0.35 if clock.live_sun else 0.55))
+	_shadow.set_instance_shader_parameter("dark", 2.0 if card != null else (0.75 if house != null else (0.35 if clock.live_sun else 0.55)))  # (a card throws no other shadow)

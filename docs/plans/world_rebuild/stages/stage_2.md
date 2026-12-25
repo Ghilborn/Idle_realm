@@ -4,7 +4,7 @@
 
 **What stays 2D in this stage:** speech, damage numbers, pop-ups, spell effects, the HUD. They are drawn over the 3D world and need no change.
 
-**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-41.
+**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-42.
 
 **In the cloud:** `HELPER.md` is all a helper reads besides the task. The line `fetch:` says what to give to `tools/world3d/cloud/setup.sh`.
 
@@ -560,6 +560,8 @@ fetch: `art docs/art reference_art/cities reference_art/tavern`
 5. Same layer numbers and spans. Where a tint was chosen against the old colour, correct it. The approved tavern inside keeps its look: compare before and after, and say so if it moves.
 6. Tavern: its footing, hearth, chimneys and kitchen walls lose the painted lines with step 1; look for flat stone faces left over and lay them. Use a build that keeps the stored light.
 
+7. Floors and inside walls of the kit's houses still wear the painted library (crazy paving with black joints in the smithy, drawn board ends in the store, repeated stains on the plaster): bring them to the approved fine relief, stones and boards modelled or in calm faces. The tavern's inside is not touched.
+
 **Checks**
 - The owner's yes to the first four. Before and after of the tavern, day and night. Tavern gate PASS.
 
@@ -684,6 +686,28 @@ fetch: `map art docs/art assets/rendered reference_art/town_ground`
 
 **Checks**
 - The owner's yes per tile, written down with `w3 note`. `repeat` at most 0.20. The ground's tests pass.
+
+---
+
+### S2-42 A smithy and a store with everything in its place
+needs: S2-08, S2-15
+owns: `scripts/world/settlement/interior_layout.gd`, `data/settlement/building_types.json`, `scripts/world3d/kit_house.gd`, `data/world3d/kit.json`, `tests/test_w3_stations.gd`
+size: M
+gate: -
+fetch: `code art`
+
+**Goal** What S2-08 made and nobody places stands in the houses of the running game: bellows, water trough, coal bin, sword rack, horseshoes, the store's ladder on its rail.
+
+**Read first** `w3 show S2-08` (its last note) and its picture `rooms.jpg` in the project folder under `world3d/review/S2-08`: that is how the rooms should look. The comment at the top of `interior_layout.gd`. `KitHouse` rows for what hangs on walls. S3-37 in `stages/stage_3.md`: the general rules come there; here only these two types.
+
+**Steps**
+1. What stands on the floor (`sn_bellows` beside the forge, `sn_quench` within two cells of the anvil, `sn_coal` between forge and smelter, `sn_blades` in the shop part) becomes furniture of `blacksmith`, from layout version 9 on, so walkers go round it. A room too small leaves out the last in this order: forge, anvil, smelter, bellows, trough, coal, swords. Forge, anvil and smelter always stand (owner's rule).
+2. What hangs or leans (`sn_horseshoes`, `sn_ladder`, `sn_ladder_rail`) is view only, by seed, on far walls and the store's shelves, and never in a walking lane.
+3. Worlds of version 8 and older keep their rooms cell by cell; what is view only may show there too.
+4. The smith works at anvil, forge, trough and bellows in turn where the game already has an animation for it; nothing new is invented.
+
+**Checks**
+- Test: rooms of version 8 and older are unchanged on seeds 7 and 9; on ten seeds of version 9 every smithy has its stations reachable and no lane is blocked. `check_house.py blacksmith general_store --seeds=5`: HOUSE PASS. A fresh reviewer holds the houses against `rooms.jpg`: PASS.
 
 ---
 
@@ -874,7 +898,7 @@ fetch: `art`
 ---
 
 ### S2-18 The test street
-needs: S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40
+needs: S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42
 owns: `scripts/dev/street_3d.gd`, `scripts/main.gd`
 size: M
 gate: -

@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**25 of 134 done**, 4 claimed, 0 waiting for the owner, 1 blocked. About 99 hours of work left.
+**25 of 134 done**, 5 claimed, 0 waiting for the owner, 1 blocked. About 99 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -43,7 +43,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-25 | The people's pictures take less memory | L | S2-24 | cloud-a | claimed by cloud-a |
 | [~] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | For others: window(), lantern(), wall_lamp() and hearth_fire() of the set kit now draw lit glass amber instead |
 | [x] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | done, commit 3f40478: w3 test world3d,town,stream,interior,mines,waystation,nav with the building art fetched: |
-| [ ] | S2-02 | The new view beside the game **ready** | L | S2-01 | - |  |
+| [~] | S2-02 | The new view beside the game | L | S2-01 | helper-view | claimed by helper-view |
 | [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |
 | [ ] | S2-04 | The ground | L | S2-02 | - |  |
 | [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14 | - |  |

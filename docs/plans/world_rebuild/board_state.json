@@ -648,6 +648,17 @@
    ]
   ]
  },
+ "S2-33": {
+  "state": "claimed",
+  "by": "helper-light",
+  "since": "2026-12-25 03:00",
+  "log": [
+   [
+    "2026-12-25 03:00",
+    "claimed by helper-light"
+   ]
+  ]
+ },
  "S2-35": {
   "state": "claimed",
   "by": "helper-catalogue",

@@ -234,6 +234,69 @@ def grass(name):
     return {"albedo": srgb(c) * 255 + 0.5, "shape": shrink(out, FINE).clip(0, 1) * 255 + 0.5, "stone": np.full((PX // 2, PX // 2, 4), 128.0)}
 
 
+# --- Earth ------------------------------------------------------------------------------------------------------------------
+
+# The trodden paths of tools/blender/kit4_roads.py: pale fine earth, hairline cracks, grey-blue pebbles.
+EARTH = {
+    "path": dict(seed=404, colors=["#8d7655", "#ad9776", "#c3ad8e", "#c9b698"], cracks=0.55, crumbs=330, pebbles=6.0, stones=["#747b84", "#82878d", "#97958f", "#a49d90", "#8f8372"]),
+    # bare soil: the crumbs and clods of tools/blender/ground_v6.py
+    "soil": dict(seed=606, colors=["#5a3f27", "#6f4f31", "#8c6538", "#a07a4c"], cracks=0.0, crumbs=700, pebbles=2.0, stones=["#7d7468", "#8a8072", "#77705f"], clods=26),
+}
+
+
+def splat(rng, h, c, n, size, flat, colors, sink, where=None):
+    """n round stones, half sunk, on the height field `h` with the colours `c`."""
+    x, z = rng.uniform(0, SPAN, n), rng.uniform(0, SPAN, n)
+    if where is not None:
+        keep = where[(z * UNIT).astype(int) % SIZE, (x * UNIT).astype(int) % SIZE] > rng.uniform(0, 1, n)
+        x, z, n = x[keep], z[keep], int(keep.sum())
+    r = size[0] + (size[1] - size[0]) * rng.uniform(0, 1, n) ** 2.5
+    turn, thin = rng.uniform(0, np.pi, n), rng.uniform(0.62, 1.0, n)
+    tone = pal(colors)[rng.integers(0, len(colors), n)] * rng.uniform(0.8, 1.15, n)[:, None]
+    bump = rng.uniform(0, 6.28, (n, 3))
+    base = h[(z * UNIT).astype(int) % SIZE, (x * UNIT).astype(int) % SIZE]
+    for i in np.argsort(r):
+        m = int(np.ceil(r[i] * UNIT * 1.15)) + 1
+        cx, cz = x[i] * UNIT, z[i] * UNIT
+        gx, gz = np.meshgrid(np.arange(-m, m + 1), np.arange(-m, m + 1))
+        ix, iz = (int(cx) + gx) % SIZE, (int(cz) + gz) % SIZE
+        u, v = (gx + int(cx) - cx) / UNIT / r[i], (gz + int(cz) - cz) / UNIT / r[i]
+        a, b = u * np.cos(turn[i]) + v * np.sin(turn[i]), (v * np.cos(turn[i]) - u * np.sin(turn[i])) / thin[i]
+        way = np.arctan2(b, a)
+        d = a * a + b * b
+        d = d * (1 + 0.14 * np.sin(2 * way + bump[i, 0]) + 0.10 * np.sin(3 * way + bump[i, 1]) + 0.06 * np.sin(5 * way + bump[i, 2]))
+        top = base[i] + r[i] * flat * (np.sqrt(np.clip(1 - d, 0, 1)) - sink)
+        on = (d < 1) & (top > h[iz, ix])
+        h[iz[on], ix[on]] = top[on]
+        c[iz[on], ix[on]] = tone[i] * (0.86 + 0.2 * np.sqrt(np.clip(1 - d[on], 0, 1)))[:, None]
+
+
+def earth(name):
+    q = EARTH[name]
+    seed = q["seed"]
+    rng = np.random.default_rng(seed)
+    a, b, c, d, e = [pnoise(w, seed + i) for i, w in enumerate((2, 6, 17, 43, 84))]
+    h = 0.016 * a + 0.018 * b + 0.020 * c + 0.014 * d + 0.008 * e
+    ramp = pal(q["colors"])
+    t = np.clip((0.30 * a + 0.30 * b + 0.25 * c + 0.25 * d + 0.2 * e - 0.28) * 2.0, 0, 1) * (len(ramp) - 1)
+    i = np.minimum(t.astype(int), len(ramp) - 2)
+    col = (ramp[i] + (ramp[i + 1] - ramp[i]) * (t - i)[..., None]).astype(np.float32)
+    _sid, edge, *_ = voronoi(9, 9, 0.42, seed + 9, 0.6, 14.0)
+    line = np.clip(1 - (edge + (d - 0.5) * 1.6) / 0.75, 0, 1) * np.clip((pnoise(3, seed + 11) - 1 + q["cracks"]) * 5, 0, 1)
+    h -= 0.012 * line
+    col *= (1 - 0.45 * line)[..., None]
+    h = h.astype(np.float32)
+    drift = np.clip((pnoise(2, seed + 12) - 0.35) * 2.2, 0.08, 1)
+    area = SPAN * SPAN
+    splat(rng, h, col, int(q["crumbs"] * area), (0.008, 0.024), 0.9, q["colors"][1:], 0.35)
+    if q.get("clods"):
+        splat(rng, h, col, int(q["clods"] * area), (0.022, 0.060), 0.75, q["colors"][1:], 0.42, np.clip(pnoise(4, seed + 13) * 1.6 - 0.3, 0.1, 1))
+    splat(rng, h, col, int(q["pebbles"] * 5 * area), (0.014, 0.034), 0.8, q["stones"] + q["colors"][1:3], 0.35, drift)
+    splat(rng, h, col, int(q["pebbles"] * area), (0.035, 0.085), 0.72, q["stones"], 0.38, drift ** 2)
+    print("%s: heights %.3f to %.3f" % (name, h.min(), h.max()))
+    return h, col
+
+
 # --- As the camera sees it -------------------------------------------------------------------------------------------------
 
 def shrink(a, k):
@@ -241,14 +304,14 @@ def shrink(a, k):
     return a.reshape(s, k, s, k, -1).mean((1, 3)).squeeze()
 
 
-def trace(h, *more):
-    """What the camera's line through every point of the plane at LEVEL meets first."""
+def trace(h, level, *more):
+    """What the camera's line through every point of the plane at `level` meets first."""
     step = 1.0 / (TAN * UNIT)  # units of height for one px along both ways
-    first, last = int(np.ceil((h.max() - LEVEL) / step)), int(np.floor((h.min() - LEVEL) / step))
+    first, last = int(np.ceil((h.max() - level) / step)), int(np.floor((h.min() - level) / step))
     out = [np.zeros_like(a) for a in (h,) + more]
     free = np.ones(h.shape, bool)
     for s in range(first, last - 1, -1):
-        hit = free & (np.roll(h, (-s, -s), (0, 1)) >= LEVEL + s * step)
+        hit = free & (np.roll(h, (-s, -s), (0, 1)) >= level + s * step)
         for o, a in zip(out, (h,) + more):
             o[hit] = np.roll(a, (-s, -s), (0, 1))[hit]
         free &= ~hit
@@ -261,16 +324,24 @@ def bake(name):
     measure(span, fine)
     if kind == "grass":
         return grass(name)
-    h, col, sid, px, py = setts(name)
+    if kind == "earth":
+        h, col = earth(name)
+        h -= h.min()
+        sid, px, py, level, high = np.zeros(h.shape, np.int32), np.zeros(1), np.zeros(1), 0.0, HIGH_GRASS
+    else:
+        h, col, sid, px, py = setts(name)
+        level, high = LEVEL, HIGH
     gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * UNIT / 2
     gz = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * UNIT / 2
     long = np.sqrt(1 + gx * gx + gz * gz)
     open_ = np.ones_like(h)
     for r in (2.0, 5.0):  # how much of the sky the stones round about hide
         open_ *= 1 - np.clip((blur(h, r * VOX) - h) * OLD / r, 0, 1) * 0.55
-    h2, nx, nz, o2, r_, g_, b_, sid2 = trace(h, -gx / long, -gz / long, open_, *[col[..., i] for i in range(3)], sid)
-    shape = np.stack([shrink(nx, FINE) * 0.5 + 0.5, shrink(nz, FINE) * 0.5 + 0.5, shrink(h2, FINE) / HIGH, shrink(o2, FINE)], -1)
+    h2, nx, nz, o2, r_, g_, b_, sid2 = trace(h, level, -gx / long, -gz / long, open_, *[col[..., i] for i in range(3)], sid)
+    shape = np.stack([shrink(nx, FINE) * 0.5 + 0.5, shrink(nz, FINE) * 0.5 + 0.5, shrink(h2, FINE) / high, shrink(o2, FINE)], -1)
     c = srgb(shrink(np.stack([r_, g_, b_], -1), FINE))
+    if kind == "earth":
+        return {"albedo": c * 255 + 0.5, "shape": shape.clip(0, 1) * 255 + 0.5, "stone": np.full((PX // 2, PX // 2, 4), 128.0)}
     k = FINE * 2
     low = sid2[k // 2::k, k // 2::k]
     s = low.shape[0]
@@ -310,7 +381,7 @@ slices/vertical=%d
 
 
 # name: how it is made, units across, how many times finer it is worked out
-TILES = {"town": ("setts", 6, 3), "lawn": ("grass", 8, 2)}
+TILES = {"town": ("setts", 6, 3), "lawn": ("grass", 8, 2), "path": ("earth", 6, 2), "soil": ("earth", 6, 2)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

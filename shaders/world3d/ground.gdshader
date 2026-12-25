@@ -161,7 +161,7 @@ void whose(vec2 p, out int first, out int second, out float lead, out vec2 to) {
 }
 
 vec2 ragged_place(vec2 c) {  // borders wander a little; along a kerb they are straight
-	return c + (texture(noise, c / 24.0).rg - 0.5) * 1.3 * texture(map_soft, c / 256.0).a;
+	return c + (texture(noise, c / 24.0).rg - 0.5) * 0.95 * texture(map_soft, c / 256.0).a;
 }
 
 // The stone of kind `k` a place belongs to: its middle in cells, two dice.
@@ -179,8 +179,8 @@ void blades(int k, vec2 c, vec2 dx, vec2 dy, float slow, bool blocky, out vec3 a
 	dx *= look[k].z;
 	dy *= look[k].z;
 	if (blocky) {
-		dx = vec2(0.016, 0.0);
-		dy = vec2(0.0, 0.016);
+		dx = vec2(0.004, 0.0);
+		dy = vec2(0.0, 0.004);
 	}
 	vec4 sh = textureGrad(tiles, uv, dx, dy);
 	vec3 uv2 = uv + vec3(0.37, 0.53, 0.0);
@@ -281,6 +281,9 @@ void fragment() {
 				float x;
 				vec2 y;
 				whose(ragged_place(c + vec2(TAN * h * 0.7)) + fine * (0.10 + 0.25 * soft.z), own, b, x, y);
+				if (b == k && tone[k].a > tone[own].a && edge[own].z > BLADES && x < (h - 0.055) * 7.0 * soft.z) {
+					own = k;  // its tallest tufts stand out on the lower ground beside it
+				}
 			}
 			if (own != k && leaf < 0) {
 				creeps = k;
@@ -375,6 +378,10 @@ void fragment() {
 		float t = stone < 0 ? 1.0 : smoothstep(-0.008, 0.008, leaf_high - (relief < 0.0 ? 0.0 : relief) * HIGH + 0.012 + sunk * 0.055);
 		if (blocky) {
 			t = step(0.5, t);
+		}
+		int beside = leaf == first ? second : first;
+		if (border && beside >= 0 && tone[beside].a > tone[leaf].a + 0.02) {
+			leaf_nr.a *= 1.0 - 0.45 * smoothstep(0.30, 0.0, lead);  // in the shade of the grass
 		}
 		leaf_alb *= 1.0 + slow.z * 0.34 + slow.y * 0.18;
 		leaf_alb *= mix(vec3(1.0), vec3(1.10, 1.0, 0.82), clamp(slow.x, -0.4, 0.6));  // here drier, there greener

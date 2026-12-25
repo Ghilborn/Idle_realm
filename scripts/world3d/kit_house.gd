@@ -52,6 +52,11 @@ const BOARD := 2.25  # how long one is
 const GAP := 0.010
 const OLD_WOOD := 11.5 / 64.0  # planks_old of the library, a picture of eight rows of boards:
 const ENDS := [[155, 421], [191, 446], [164, 377], [47, 267], [87, 371], [234, 450], [200, 459], [164, 413]]  # where they end in each row, of 512
+const PANE := Vector3(1.6, 1.75, 1.75)  # how bright the sky stands in a window seen from inside
+const DAY_IN := 2.0  # and how much of it falls into the room
+const DAY_LAMPS := 4
+const DARK_PANE := 60  # layers of the library
+const GLOW_C := 63
 const CANDLE := KitLight.CANDLE  # (tools/world3d/kit/sheet.gd and pieces/doors_look.gd ask for it here)
 const FLAT := ["carpet", "banner", "ring"]
 
@@ -130,6 +135,7 @@ class Made:
 	var street: Array = []  # lamps outside: [Vector2, power, reach]
 	var lights: Array = [[], []]  # KitLight.plan of both floors
 	var tops: Array = [[], []]  # [{at, slot, room, turn}]
+	var panes: Array = [[], []]  # the windows of the far walls of both floors, where the day comes in
 	var stand_ins := {}  # furniture that has no model of its own yet
 
 
@@ -668,6 +674,9 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 			if p.has("clip"):
 				s.cut = STUB + j.up * storey_
 			var low: bool = p.role == "stub" or p.has("clip")
+			if not low and String(s.mesh).contains("window"):
+				s["pane"] = true
+				m.panes[storey_].append(s.at)
 			_put(out, ("stub" if storey_ == 0 else "up_in_stub") if low else pre + "in_walls", s)
 	var plans: Array = j.layout.get("floors", [])
 	var parts := BuildingShape.parts_of(j.b)
@@ -983,6 +992,11 @@ static func melt(list: Array, how: Lie) -> Array:
 		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
 		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 		var n: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		if s.get("pane", false):  # seen from inside: the sky behind the glass (fire C of the walls of a room, see step)
+			c = c.duplicate()
+			for i in c.size():
+				if int(c[i].a * 64.0) == DARK_PANE:
+					c[i] = Color(0.12, 0.12, 0.12, (GLOW_C + 0.5) / 64.0)
 		var slide: Vector2 = s.get("slide", Vector2.ZERO)
 		if slide != Vector2.ZERO:
 			uv = Transform2D(0.0, slide) * uv
@@ -1109,6 +1123,8 @@ static func _material(array: String, room: bool) -> ShaderMaterial:
 	var key := array + (" room" if room else "")
 	if not _mats.has(key):
 		var m := SetLibrary.set_material(array)
+		if array == "library":
+			SetLibrary.outside(m)
 		m.set_shader_parameter("stored", false)
 		if room:
 			m.set_shader_parameter("room", EVEN)
@@ -1352,6 +1368,7 @@ func step(delta: float) -> void:
 	_clock += delta
 	fire.A = _mean_one(KitLight.WARM) * (maxf(lamps, SetNode.BY_DAY) * float(strength.A) * (1.0 + wobble("A") * 0.16)) if _has_fire() else Vector3.ZERO
 	fire.B = _mean_one(KitLight.CANDLE) * lamps * float(strength.B) * (1.0 + wobble("B") * 0.05)
+	var day := _day()
 	var hidden := {"front_door": _open_door, "front_door_open": not _open_door, "front_shop": not trades(), "front_shop_shut": trades()}
 	for n: String in _parts:
 		var to := goal(n, state)
@@ -1365,6 +1382,8 @@ func step(delta: float) -> void:
 			mi.set_instance_shader_parameter("dissolve", _gone[n])
 			mi.set_instance_shader_parameter("fire_a", fire.A)
 			mi.set_instance_shader_parameter("fire_b", fire.B)
+			if n.ends_with("in_walls"):
+				mi.set_instance_shader_parameter("fire_c", day * PANE)
 	for f: Array in _fx:
 		var power: float = 1.0 if f[1] == "" else (fire[f[1]] as Vector3).length() / _mean_one(KitLight.WARM if f[1] == "A" else KitLight.CANDLE).length()
 		Fx3D.shine(f[0], power if state == f[2] else 0.0)
@@ -1376,8 +1395,18 @@ func step(delta: float) -> void:
 	if _grid != null:
 		var open_ := {"": gone("whole") if _parts.has("whole") else gone("front_wall"), "in": gone("in_floor"), "up_in": gone("up_in_floor")}
 		for l: Array in _burning:
+			if l[2] == "D":
+				_grid.tint(l[0], Color(day.x, day.y, day.z) * (DAY_IN * (1.0 - open_[l[3]])))
+				continue
 			var power: float = lamps if l[2] == "B" else maxf(lamps, SetNode.BY_DAY)
 			_grid.tint(l[0], (l[1] as Color) * (power * (1.0 - open_[l[3]]) * float(strength[l[2]]) * (1.0 + wobble(l[2]) * (0.16 if l[2] == "A" else 0.05))))
+
+
+## What comes in at a window now: the sky, and a little of the sun on what lies outside.
+func _day() -> Vector3:
+	if clock == null or clock.now.is_empty():
+		return Vector3(0.7, 0.75, 0.8) * (1.0 - lamps)
+	return ((clock.now.sky as Vector3) + (clock.now.sun as Vector3) * 0.1) * (1.0 - 0.9 * float(clock.now.lamps))  # (moonlight is made strong outdoors; in here the lamps win)
 
 
 func _light_goods() -> void:
@@ -1481,6 +1510,10 @@ func _light_rooms() -> void:
 			if level == 1:  # (the shader lets the grid's light fade with the height over the ground)
 				c *= exp(storey() - 0.85)
 			_burning.append([_grid.add(Vector2(position.x + l.at.x, position.z + l.at.z), c, l.reach, l.flame), c, l.group, "in" if level == 0 else "up_in"])
+		var panes: Array = _rooms.panes[level]
+		for i in mini(panes.size(), DAY_LAMPS):  # daylight under some of the windows, spread over all of them
+			var p: Vector3 = (panes[i * panes.size() / mini(panes.size(), DAY_LAMPS)] as Transform3D) * Vector3(0.0, 0.0, -0.9)
+			_burning.append([_grid.add(Vector2(position.x + p.x, position.z + p.z), Color.BLACK, 4.2, 1.6), Color.BLACK, "D", "in" if level == 0 else "up_in"])
 
 
 func _exit_tree() -> void:

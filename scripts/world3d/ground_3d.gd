@@ -15,7 +15,17 @@ const CHUNK := 16
 const REACH := 2  # cells from which a wall darkens the ground
 const DARK := [0.10, 0.24, 0.32, 0.24, 0.10]  # how a wall's shade spreads: about 1.5 cells to each side
 const MAX_KINDS := 32
-const COPIES := ["turned", "stones", "bricks", "whole"]
+## How a kind is laid: two copies of its picture, one of them turned or only shifted; one picture; or a tile of the existing
+## game with real stones or blades (tools/world3d/ground_tiles.py; the kind names it as "tile").
+const COPIES := ["turned", "combed", "whole", "stones", "blades"]
+const TILE := "res://assets/world3d/ground/tiles_%s.png"
+const TILES := {"town": [0, 6.0], "lawn": [1, 8.0]}  # layer, units across: as ground_tiles.py has them
+## The colours of the stones of a paving with their shares, as the old tiles had them (tools/blender/roads4_setts.py).
+const STONES := {
+	"town": {"b4b7bd": 4, "aeb2ba": 3, "babbbd": 2, "b1b4bb": 2, "b8b5af": 2, "a8abb3": 2, "92949b": 1},
+}
+const VIVID := 1.5  # the old tiles were lit by white light; under a warm sun and a blue sky their colours would run together
+const STREET := -1.0
 const NONE := Vector2i(1 << 30, 1 << 30)
 const PLAIN := GroundBlend.GRASS
 ## Kinds of our own, after those of GroundBlend.
@@ -34,11 +44,12 @@ var material: ShaderMaterial
 var low := 0.0  # height of level ground. (A finished set has its floors 0.1 over the ground: it stands that much higher, or this is -0.1.)
 
 var _kind_at := Callable()  # (cell) -> kind
-var _solid_at := Callable()  # (cell) -> 0 to 1: how much the thing on the cell keeps the sky off
+var _solid_at := Callable()  # (cell) -> 0 to 1: how much the thing on the cell keeps the sky off; STREET on a street
+var _ragged_at := Callable()  # (cell) -> 0 to 1: how much its borders wander
 var _relief_at := Callable()  # (cell) -> relief byte (Heights)
 var _has_relief := Callable()  # (Rect2i) -> bool
 
-var _map := PackedByteArray()  # r: kind, g: openness
+var _map := PackedByteArray()  # r: kind, g: openness, b: how far inside a street, a: how ragged borders are
 var _high := PackedByteArray()  # 64 = one level
 var _map_image: Image
 var _high_image: Image
@@ -62,14 +73,15 @@ static var _fine_mesh: ArrayMesh
 
 func _init() -> void:
 	_level_high = Iso3D.up_of_px(Heights.level_px())
-	_map.resize(N * N * 2)
+	_map.resize(N * N * 4)
 	_high.resize(N * N * 4)
-	_map_image = Image.create_from_data(N, N, false, Image.FORMAT_RG8, _map)
+	_map_image = Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, _map)
 	_high_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_R8, _high)
 	_map_texture = ImageTexture.create_from_image(_map_image)
 	_high_texture = ImageTexture.create_from_image(_high_image)
 	material = make_material()
 	material.set_shader_parameter("map", _map_texture)
+	material.set_shader_parameter("map_soft", _map_texture)
 	material.set_shader_parameter("heights", _high_texture)
 	material.set_shader_parameter("level_high", _level_high)
 
@@ -103,8 +115,12 @@ func is_ready(chunk: Vector2i) -> bool:
 	return _chunks.has(chunk)
 
 
+func shift(_by: Vector3) -> void:
+	_move()  # (it reckons its places anew)
+
+
 func step(_delta: float) -> void:
-	work(Vector2(hero.cell))
+	work(Vector2(World3DView.ground_of(hero.cell)))
 
 
 # --- By itself -------------------------------------------------------------------------------------------------------
@@ -124,14 +140,16 @@ func _look_into(the_world: WorldMap) -> void:
 	assert(the_world.chunk_size == CHUNK, "Ground3D is made for chunks of 16 cells")
 	_kind_at = world_kind
 	_solid_at = world_solid
+	_ragged_at = world_ragged
 	_relief_at = the_world.generator.relief_at
 	_has_relief = the_world.generator.has_relief_in
 
 
-## Ground without a world, for scenes and tests: kind_at(cell) -> int, solid_at(cell) -> 0 to 1, relief_at(cell) -> relief byte.
+## Ground without a world, for scenes and tests: kind_at(cell) -> int, solid_at(cell) -> 0 to 1 or STREET, relief_at(cell) -> relief byte.
 func setup_made(chunks: Rect2i, kind_at: Callable, solid_at := Callable(), relief_at := Callable()) -> void:
 	_kind_at = kind_at
 	_solid_at = solid_at if solid_at.is_valid() else func(_c: Vector2i) -> float: return 0.0
+	_ragged_at = func(_c: Vector2i) -> float: return 1.0
 	_relief_at = relief_at if relief_at.is_valid() else func(_c: Vector2i) -> int: return 0
 	_has_relief = func(_r: Rect2i) -> bool: return relief_at.is_valid()
 	for y in range(chunks.position.y, chunks.end.y):
@@ -208,7 +226,7 @@ func changed(rect: Rect2i) -> void:
 
 
 static func _index(cell: Vector2i) -> int:
-	return ((cell.y & (N - 1)) * N + (cell.x & (N - 1))) * 2
+	return ((cell.y & (N - 1)) * N + (cell.x & (N - 1))) * 4
 
 
 static func _chunk_of(cell: Vector2i) -> Vector2i:
@@ -311,7 +329,7 @@ func _work(chunk: Vector2i) -> bool:
 			if _at_rim and (x < REACH or y < REACH or x >= SIDE - REACH or y >= SIDE - REACH):
 				continue
 			var v: float = _solid_at.call(corner + Vector2i(x - REACH, y - REACH))
-			if v > 0.0:
+			if v != 0.0:
 				solid[y * SIDE + x] = v
 				job.any = true
 		job.solid = solid
@@ -337,12 +355,16 @@ func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
 	if from == 0 and any:  # what the walls in the five rows round this one keep off
 		var solid: PackedFloat32Array = job.solid
 		var sum := PackedFloat32Array()
-		sum.resize(SIDE)
+		sum.resize(SIDE * 2)  # (walls, streets)
 		for j in 5:
 			var first := (row + j) * SIDE
 			var w: float = DARK[j]
 			for x in SIDE:
-				sum[x] += solid[first + x] * w
+				var v := solid[first + x]
+				if v > 0.0:
+					sum[x] += v * w
+				elif v < 0.0:
+					sum[SIDE + x] += w
 		job.shade = sum
 	var shade: PackedFloat32Array = job.shade
 	for x in range(from, from + 4):
@@ -350,10 +372,14 @@ func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
 		var i := _index(cell)
 		_map[i] = _kind_at.call(cell)
 		var dark := 0.0
+		var street := 0.0
 		if any:
 			for j in 5:
 				dark += shade[x + j] * DARK[j]
+				street += shade[SIDE + x + j] * DARK[j]
 		_map[i + 1] = roundi(255.0 * (1.0 - 0.55 * minf(1.0, dark * 1.9)))
+		_map[i + 2] = mini(255, roundi(255.0 * street))
+		_map[i + 3] = roundi(255.0 * float(_ragged_at.call(cell)))
 	job.x = from + 4
 	if job.x < CHUNK:
 		return
@@ -412,7 +438,7 @@ func _send() -> void:
 		_show(d[0], d[1])
 	_done.clear()
 	if _map_new:
-		_map_image.set_data(N, N, false, Image.FORMAT_RG8, _map)
+		_map_image.set_data(N, N, false, Image.FORMAT_RGBA8, _map)
 		_map_texture.update(_map_image)
 		_map_new = false
 	if _high_new:
@@ -539,6 +565,8 @@ func _kind_below(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
 ## How much what stands on a cell keeps the sky off the ground round it.
 func world_solid(cell: Vector2i) -> float:
 	match world.view_tile(cell):
+		WorldGenerator.Tile.ROAD:
+			return STREET
 		WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.OUTCROP:
 			return 1.0
 		WorldGenerator.Tile.ROCK:
@@ -555,6 +583,19 @@ func world_solid(cell: Vector2i) -> float:
 				return 1.0
 			return 0.35 if world.view_tile(cell) == WorldGenerator.Tile.BUILDING else 0.0
 	return 0.0
+
+
+## Beside a kerb the ground ends in a straight line.
+func world_ragged(cell: Vector2i) -> float:
+	var town := TerrainArt.town_at(world.generator, cell) if _town_near else null
+	if town == null or town.street_kerbs.is_empty():
+		return 1.0
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var c := cell + Vector2i(x, y)
+			if town.street_kerbs.has(c) or town.island_pieces.has(c):
+				return 0.0
+	return 1.0
 
 
 # --- Shared things ---------------------------------------------------------------------------------------------------
@@ -577,7 +618,11 @@ static func make_material() -> ShaderMaterial:
 	var edge: Array[Vector4] = []
 	for i in MAX_KINDS:
 		var k: Dictionary = kinds()[i if i < kinds().size() else PLAIN]
-		look.append(Vector4(k.layer, k.second, 1.0 / float(k.get("span", spans[int(k.layer)])), 1.0 / float(k.get("second_span", spans[int(k.second)]))))
+		if k.has("tile"):
+			var tile: Array = TILES[k.tile]
+			look.append(Vector4(tile[0], STONES.keys().find(k.tile) * 16, 1.0 / float(tile[1]), 0.0))
+		else:
+			look.append(Vector4(k.layer, k.second, 1.0 / float(k.get("span", spans[int(k.layer)])), 1.0 / float(k.get("second_span", spans[int(k.second)]))))
 		tone.append(Vector4(k.tint[0], k.tint[1], k.tint[2], k.rank))
 		spots.append(Vector4(k.second_tint[0], k.second_tint[1], k.second_tint[2], k.patch))
 		edge.append(Vector4(k.wet, k.soft, float(COPIES.find(k.copies)), k.get("bumps", 1.0)))
@@ -585,11 +630,26 @@ static func make_material() -> ShaderMaterial:
 	m.shader = SHADER
 	for k: String in ["albedo", "nrm"]:
 		m.set_shader_parameter("lib_" + k, load(SetLibrary.LIBRARY % ("library_%s.png" % k)))
+	for p: Array in [["tiles", "shape"], ["tiles_albedo", "albedo"], ["stones", "stone"]]:
+		m.set_shader_parameter(p[0], load(TILE % p[1]))
+	m.set_shader_parameter("hues", _hues())
 	for p: Array in [["look", look], ["tone", tone], ["spots", spots], ["edge", edge]]:
 		m.set_shader_parameter(p[0], p[1])
 	m.set_shader_parameter("noise", _noises()[0])
 	m.set_shader_parameter("drifts", _noises()[1])
 	return m
+
+
+static func _hues() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for paving: String in STONES:
+		for hex: String in STONES[paving]:
+			var c := Color(hex).srgb_to_linear()
+			var grey := (c.r + c.g + c.b) / 3.0
+			for i: int in STONES[paving][hex]:
+				out.append(Vector3(grey, grey, grey) + (Vector3(c.r, c.g, c.b) - Vector3(grey, grey, grey)) * VIVID)
+	out.resize(64)
+	return out
 
 
 ## Two soft random pictures that repeat without a seam: `noise` has 16 waves and finer across it and is read every 24 cells, `drifts` has 8 and

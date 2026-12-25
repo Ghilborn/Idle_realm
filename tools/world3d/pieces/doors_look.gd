@@ -44,7 +44,7 @@ func _run() -> void:
 	root.add_child(grid)
 	root.add_child(cam)
 	Iso3D.origin = Vector2i.ZERO
-	material = SetLibrary.set_material("library")
+	material = SetLibrary.outside(SetLibrary.set_material("library"))
 	material.set_shader_parameter("stored", false)
 	for s in shots:
 		await _shot(s)

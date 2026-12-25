@@ -72,6 +72,7 @@ def add(verts, faces, uvs, mat, smooth=False, twin=''):
 
 # ---- materials -----------------------------------------------------------------------------------------------------------
 LAYERS = json.load(open(os.path.join(LIB, 'library.json')))
+LAYERS.update(json.load(open(os.path.join(LIB, 'library_faces.json'))))  # face_stone and the others, for the outside only: library.py, FACES
 MATS = {}
 PLAIN = '--plain' in sys.argv  # for the bake: no bumps, they come from the library in the game
 _atlas = {}

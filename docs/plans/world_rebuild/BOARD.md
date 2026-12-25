@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**37 of 147 done**, 8 claimed, 0 waiting for the owner, 0 blocked. About 98 hours of work left.
+**39 of 148 done**, 9 claimed, 0 waiting for the owner, 0 blocked. About 98 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (15 of 40 done)
+## Stage 2 (17 of 41 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -44,10 +44,10 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | done, commit 693545b: Commit 693545b. check_set.py tavern_hearth: GATE PASS, both plans (54018 and 53343 trian |
 | [x] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | done, commit 3f40478: w3 test world3d,town,stream,interior,mines,waystation,nav with the building art fetched: |
 | [x] | S2-02 | The new view beside the game | L | S2-01 | helper-view | done, commit 09d2504a: Commit 09d2504a. w3 test world3d on the merged world3d: 31 of 31. w3 test loading,telep |
-| [~] | S2-03 | Far places and upper floors | M | S2-02 | helper-view | claimed by helper-view |
+| [x] | S2-03 | Far places and upper floors | M | S2-02 | helper-view | done, commit 4bad0365: w3 test world3d: 43 of 43 (new: upstairs is above, 20 cells and two floors; moving the  |
 | [x] | S2-04 | The ground | L | S2-01 | helper-ground | done, commit ea4bf51: Commit ea4bf51. w3 test ground on the merged world3d: 13 of 13 (four new in tests/test_w |
 | [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14, S2-37 | - | given back: Waits for the owner's yes to the corner (S2-37); the ground tiles are S2-38 |
-| [~] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | helper-houses | claimed by helper-houses |
+| [x] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | helper-houses | done, commit 6f269fe: Commit 6f269fe. w3 test world3d on the merged branch: 46 of 47, the one failure was my n |
 | [x] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | done, commit 3b6772b: w3 test world3d,interior on 3b6772b (after the merge with S2-14's first push): 20 passed |
 | [ ] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | - |  |
 | [x] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, n |
@@ -59,18 +59,19 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-29, and w3 guid |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
-| [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | From S2-35, for anything in the old kit's colours: the palette's hex come out nearly black under our film. Tin |
+| [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | Owner, 2026-12-25: "Stairs approved." Next: the whole timber house; the old kit's door and window (S2-35) go i |
 | [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | Samples of the new direction are pushed: library_faces.py (sculpted stone, plaster, timber and a beam's end) a |
 | [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit 1bc0c9d: Pictures: tavern closed and open and six kit houses at 8, 12, 16, 18.5, 22, 1 h, before  |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | SAMPLE for the owner: common door with step and common window from kit3_style.py door()/window(), pictures in  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
-| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | claimed by helper-ground |
-| [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38 | - |  |
+| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Town paving approved and pushed (7ae7afa, committed under S2-05 by mistake). For the kerb, S2-41: the road's e |
+| [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38, S2-41 | - |  |
 | [ ] | S2-39 | The other styles, once the first is approved | XL | S2-31, S2-37 | - |  |
-| [ ] | S2-40 | Room for a street on the phone **ready** | L | S2-25 | - |  |
+| [~] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | claimed by helper-view |
+| [~] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light | claimed by helper-light |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
-| [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | - |  |
+| [~] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | claimed by helper-houses |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |
 | [ ] | S2-17 | Doors | M | S2-15, S2-35 | - |  |
 | [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40 | - |  |

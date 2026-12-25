@@ -3,6 +3,7 @@ shader_type spatial;
 // COLOR.rgb = tint, COLOR.a = layer in the shared texture library. UV = tiling, UV2 = place in the stored light.
 // Pieces without stored light (walls, fences, props: bake_piece.py) use the same shader with stored = false.
 // Layers 61, 62, 63 glow with fire A, B, C (flames, lit windows). Outdoors, layers 60 to 63 are glass: dark with the sky in it by day.
+// Layers from 64 are the outside's own surfaces: no vertex can name them, a skin leads there (SetLibrary.outside).
 render_mode ambient_light_disabled, cull_back;
 
 global uniform vec3 w3_sky;        // sky light now, colour x strength (linear)
@@ -147,9 +148,9 @@ void fragment() {
 		alb = mix(alb, dot(alb, GREY) * vec3(0.86, 1.06, 1.0), dark);
 	}
 	lit += lamp;
-	if (in_room && layer > 60.5) {
+	if (!street && layer > 60.5 && layer < 63.5) {  // (also in the rooms of kit houses and on loose things)
 		lit += (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c)) * glow;
-	} else if (street && layer > 59.5) {
+	} else if (street && layer > 59.5 && layer < 63.5) {
 		vec3 fire = layer < 60.5 ? vec3(0.0) : (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c));
 		float burns = dot(fire, vec3(0.3333));
 		vec2 m = pane * (1.0 - pane) * 4.0;

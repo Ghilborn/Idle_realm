@@ -4,9 +4,12 @@ extends SceneTree
 ##   SHOT  stone:12  plaster:22  timber:12  all:12      a block (or all three beside each other) at that hour; stone:12:0.0625 with voxel blocks
 
 const FACES := ["stone", "plaster", "timber", "timber_end", "ground"]
-const SPAN := {"stone": 2.0, "plaster": 2.0, "timber": 1.6, "timber_end": 0.5, "ground": 1.0}
+const SPAN := {"stone": 2.0, "plaster": 3.0, "timber": 1.6, "timber_end": 0.5, "ground": 1.0}
 const TINT := Color(1, 1, 1)
-const OAK := Color(0.33, 0.33, 0.35)  # (the face is a light board: this much of it is a dark beam)
+const STONE := Color(0.437, 0.440, 0.453)  # kit v3's colours on the pale faces: COLOURS in library_faces.py
+const PLASTER := Color(0.883, 0.821, 0.727)
+const BOARD := Color(0.579, 0.529, 0.480)
+const OAK := Color(0.192, 0.193, 0.215)
 
 var clock := SkyClock.new()
 var grid := LightGrid.new()
@@ -97,18 +100,18 @@ func _run() -> void:
 
 
 func _stone(at: Vector3) -> void:
-	_block(at + Vector3(0, 0.25, 0), Vector3(1.0, 0.58, 0.62), 0.016, ["stone", "stone", "stone"], 6, TINT)
+	_block(at + Vector3(0, 0.25, 0), Vector3(1.0, 0.58, 0.62), 0.016, ["stone", "stone", "stone"], 6, STONE)
 
 
 func _plaster(at: Vector3) -> void:
-	_block(at + Vector3(0, 0.53, 0), Vector3(1.15, 1.1, 0.26), 0.030, ["plaster", "plaster", "plaster"], 0, TINT)
+	_block(at + Vector3(0, 0.53, 0), Vector3(1.15, 1.1, 0.26), 0.030, ["plaster", "plaster", "plaster"], 0, PLASTER)
 
 
 func _timber(at: Vector3) -> void:  # a beam in the dark oak of kit v3, and two of its boards
 	var wood := ["timber_end", "timber", "timber"]
 	_block(at + Vector3(0, 0.14, -0.16), Vector3(1.5, 0.30, 0.30), 0.014, wood, 1, OAK)
-	_block(at + Vector3(0.05, 0.045, 0.28), Vector3(1.4, 0.09, 0.26), 0.010, wood, 0, TINT)
-	_block(at + Vector3(-0.08, 0.045, 0.57), Vector3(1.4, 0.09, 0.26), 0.010, wood, 0, Color(0.93, 0.92, 0.90))
+	_block(at + Vector3(0.05, 0.045, 0.28), Vector3(1.4, 0.09, 0.26), 0.010, wood, 0, BOARD)
+	_block(at + Vector3(-0.08, 0.045, 0.57), Vector3(1.4, 0.09, 0.26), 0.010, wood, 0, BOARD * 0.9)
 
 
 ## A block with round worn edges. `chips` > 0: that many pieces are broken off its edges and corners (shape, not picture).

@@ -50,6 +50,8 @@ func _view(view: String) -> void:
 	match view:
 		"kinds":
 			_kinds()
+		"tile":
+			_tile()
 		"house":
 			_tavern()
 		"heights":
@@ -109,12 +111,15 @@ func _world() -> void:
 
 
 func _picture(view: String, look: String, zoom: float) -> void:
+	var high := 1280.0 / (ArtScale.zoom(0.7143) * zoom)
+	if view == "tile":  # a cell is 128 px wide at zoom 1, as on the old sheet
+		high = get_viewport().get_visible_rect().size.y * 0.5 / zoom
 	var l: Array = LOOKS[look]
 	RenderingServer.global_shader_parameter_set("w3_voxel", l[1])
 	clock.apply(clock.at(l[0]))
 	grid.strength = 0.3 + 0.7 * float(clock.now.lamps) if l[0] > 18.0 else 0.0
 	var here := Vector2(middle) - Vector2(Iso3D.origin)
-	Iso3D.aim(cam, Vector3(here.x, ground.height_at(middle), here.y), 1280.0 / (ArtScale.zoom(0.7143) * zoom))
+	Iso3D.aim(cam, Vector3(here.x, ground.height_at(middle), here.y), high)
 	cam.current = true
 	for i in 12:
 		grid.step(0.1, here)
@@ -271,6 +276,18 @@ func _plain() -> ShaderMaterial:
 
 func _lamp(at: Vector2, power: float, reach: float) -> void:
 	lamps.append(grid.add(at, KitHouse.CANDLE.srgb_to_linear() * power, reach, 1.0))
+
+
+## One kind of ground (--kind=1) alone on 8 x 8 cells, with a lamp beside it at night: to be held against the tile of the 2D game.
+func _tile() -> void:
+	Iso3D.origin = Vector2i.ZERO
+	middle = Vector2(4, 4)
+	ground = Ground3D.new()
+	add_child(ground)
+	var kind := int(args.get("kind", "1"))
+	ground.setup_made(Rect2i(-1, -1, 3, 3), func(c: Vector2i) -> int: return kind if Rect2i(0, 0, 8, 8).has_point(c) or args.has("full") else int(args.get("beside", "9")))
+	ground.work(middle, 0)
+	_lamp(Vector2(3.2, 3.2), 1.6, 8.0)
 
 
 ## Every kind of ground in a patch of its own, eight in a row, grass and earth in between.

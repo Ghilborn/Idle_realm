@@ -93,12 +93,23 @@ func _shot(what: String) -> void:
 			look = _models(bits[1])
 			high = look.y
 			look.y = 0.0
+		"stairs":  # stairs/wood:12  stairs/stone/40:12 (the camera turned by 40 degrees)
+			_stairs(bits[1].get_slice("/", 0))
+			high = 13.0
+		"sample":  # sample:sample_timber_8-45:12  one model on bare ground (old_house.py)
+			_show([{"mesh": bits[1], "at": Transform3D.IDENTITY, "roof": false, "id": ""}] as Array[Dictionary], _plain())
+			_bare()
+			look = Vector3(0.0, 2.2, 0.0)
+			high = 13.0
 		"rows":
 			look = _rows(bits[1].split(",") if bits[1].contains("s") or bits[1].contains("g") else PackedStringArray(["timber", "fieldstone"]))
 			high = look.y
 			look.y = 0.0
 	Iso3D.aim(cam, look, high / zoom * Iso3D.PX)
 	cam.current = true
+	if bits[0] == "stairs" and bits[1].contains("/"):
+		cam.rotation_degrees.y += float(bits[1].get_slice("/", 1))
+		cam.position = look + cam.basis.z * Iso3D.FAR
 	for i in 14:  # (the light grid needs some drawings to settle)
 		grid.step(0.05, Vector2(look.x, look.z))
 		await process_frame
@@ -120,7 +131,7 @@ func _sample(want: String) -> Dictionary:
 
 
 func _material(room := false) -> ShaderMaterial:
-	var m := SetLibrary.set_material("library")
+	var m := SetLibrary.outside(SetLibrary.set_material("library"))
 	m.set_shader_parameter("stored", false)
 	if room:
 		m.set_shader_parameter("room", Vector2(0.10, 0.30))
@@ -191,6 +202,41 @@ func _plain() -> RefCounted:
 func _slab(x: float, z: float) -> void:
 	var g := GroundPatch.make(Rect2(-14, -14, x + 28, z + 28), Rect2(-99, -99, 1, 1), func(_x: float, _z: float) -> float: return 1.0, 3)
 	g.position.y = -0.012
+	place.add_child(g)
+
+
+## The stairs of one kind on bare ground: straight ones the four ways they climb, and turning ones.
+func _stairs(kind: String) -> void:
+	var view: Array = []
+	var ways := {"px": Vector2(1, 0), "py": Vector2(0, -1), "nx": Vector2(-1, 0), "ny": Vector2(0, 1)}
+	for i in 4:
+		var way: String = ways.keys()[i]
+		var d: Vector2 = ways[way]
+		var foot := Vector2(-6.0 + i * 4.0, 6.0 - i * 4.0) - Vector2(2.0, 2.0) - d
+		for k in 3:
+			view.append({"sheet": "stairs4", "id": "stair_%s_%s_%s" % [kind, way, ["bottom", "mid", "top"][k]], "u": foot.x + d.x * k, "v": foot.y + d.y * k, "z": 0.0, "role": ""})
+		var hand: String = ["l", "r"][i % 2]
+		var t := Vector2(d.y, -d.x) if hand == "l" else Vector2(-d.y, d.x)
+		foot = Vector2(-6.0 + i * 4.0, 6.0 - i * 4.0) + Vector2(2.4, 2.4) - d - t * 0.5
+		for k in 3:
+			var c: Vector2 = foot + [Vector2.ZERO, d, d + t][k]
+			view.append({"sheet": "stairs4_l", "id": "stairL_%s_%s_%s_%s" % [kind, way, hand, ["foot", "turn", "head"][k]], "u": c.x, "v": c.y, "z": 0.0, "role": ""})
+	_show(Stand.spots(kit, view, Vector2(0.5, 0.5), 1), _plain())
+	_bare()
+
+
+func _bare() -> void:
+	var g := MeshInstance3D.new()
+	var t := SurfaceTool.new()
+	t.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		t.set_color(Color(0.42, 0.62, 0.95, 0.5 / 64.0))
+		t.set_uv(Vector2(0.172, 0.047) + c * 0.001)
+		t.set_normal(Vector3.UP)
+		t.set_tangent(Plane(1, 0, 0, 1))
+		t.add_vertex(Vector3(c.x * 30.0, -0.01, c.y * 30.0))
+	g.mesh = t.commit()
+	g.material_override = _material()
 	place.add_child(g)
 
 

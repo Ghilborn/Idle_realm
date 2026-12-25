@@ -415,13 +415,17 @@
   ]
  },
  "S2-03": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-view",
   "since": "2026-12-25 03:40",
   "log": [
    [
     "2026-12-25 03:40",
     "claimed by helper-view"
+   ],
+   [
+    "2026-12-25 04:01",
+    "done, commit 4bad0365: w3 test world3d: 43 of 43 (new: upstairs is above, 20 cells and two floors; moving the origin moves nothing on the screen, under 0.01 px over every mesh of a town view, lamps, walls and drawn light go along). w3 test chunk,teleport,jump,fade,upstairs,loading: 15 of 15. In the game with a window: town, upper floor, town, cave 158,811 cells out, town again: standing upstairs the picture shakes 0.003 px, walking in the cave about 0.02 px a frame once he walks steadily (1.5 px while the 2D camera catches up); 2D names are up to 1.5 px off the 3D bodies out there, because a 2D place 5 to 10 million pixels out is a 32 bit number. Not checked: whole suite, phone. For S2-15: the hero upstairs has hero.cell far out, use World3DView.ground_of(cell); KitHouse and SetNode.place() forget the height of raised ground; a layer whose things are not direct children needs its own shift(by). The castle has an upper floor but no building item, so nobody draws it yet. Outside owns: world_map.gd keeps the chunks round the house loaded while the hero is upstairs, only with the 3D view; light_grid.gd got shift(); the layers got shift(); grid_check_3d.gd uses Iso3D.place."
    ]
   ]
  },
@@ -460,13 +464,17 @@
   ]
  },
  "S2-06": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 03:33",
   "log": [
    [
     "2026-12-25 03:33",
     "claimed by helper-houses"
+   ],
+   [
+    "2026-12-25 04:06",
+    "done, commit 6f269fe: Commit 6f269fe. w3 test world3d on the merged branch: 46 of 47, the one failure was my new comparison (rounding), mended and passing alone; 4 new tests in tests/test_w3_lamps.gd (walls of town and city wall, mine walls, torch goes with the hero and stays right when the origin moves, 32 lamps and rest by day). check_house.py house blacksmith general_store --seeds=5: HOUSE PASS, 15 buildings (before S2-31's stairs came in). Pictures: /mnt/project-files/world3d/review/S2-06 (street at night, second street, mine, a room by day before and after). Script time on this machine: LampKeeper.step 0.013 ms a frame, wall map 0.06 ms each time it is drawn anew.\nCHECKS: pools under lamps and dark alleys: yes, in the picture. Torch moves with him: test and picture. House not lit inside when he walks past: the walls stop it in the grid; seen only with grey stand-in houses, which are shut. NOT SHOWN: light falling out of an OPEN door, since no real house stands in the street before S2-15.\nOUTSIDE MY OWNS: world_layer_3d.gd (saw_item, lost_item: every layer is told of every item), world_3d_view.gd (LampKeeper in LAYERS; the grid steps after the layers), grey_3d.gd (stand-in houses have walls and a door lamp in the grid), kit_house.gd (panes seen from inside show the sky, daylight under the windows), set_lit.gdshader: one line, glow layers shine when not `street` instead of only `in_room`, because kit rooms and loose things had lost their glow (for S2-33 to know).\nFOR S2-15 AND S2-17: a house joins with grid.set_walls(house, house.walls()) and brings its own flames; LampKeeper leaves flames inside a building's rect to it. The door gap is always open until S2-17 calls set_walls again when a door moves.\nLIMITS: lamps of places (camp, cemetery, fort, swamp, oasis) are not in yet, they come as one `place` item; the game has no street lamps as props, so street light is door light and torches; grid light on walls fades with height over 0, not over the ground there, so on raised ground lamps look weaker; not measured on a phone, no fresh reviewer.\nCORRECTION to S2-27: preparing and opening a house with a window took 2.9 to 10.4 ms, not up to 6."
    ]
   ]
  },
@@ -574,6 +582,17 @@
    [
     "2026-12-25 02:05",
     "done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and through w3 blender; needs numpy only, 40 s. trees_look: 'SIXTY OK: 60 trees, 20 draw calls, 399792 triangles, level 0' (picture and sun shadows; 10 kinds). w3 test world3d: 11 of 11 before the rebase, 21 of 22 after it; the one that fails, 'the game runs without 2D drawing', fails the same with my project.godot and pieces_3d.gd taken out (this machine has the art kind, without assets/rendered). Levels: trees at most 3,500 / 900 / 8 triangles, hedges 710 / 172 / 8, bushes 1,100 / 270 / 8; 5 MB imported for a phone. Pictures day, night, blocky, levels, hero behind a crown: /mnt/project-files/world3d/review/S2-14. NOT checked: a fresh reviewer (left to the coordinator), speed on the phone (leaves are drawn over each other), the wind as a moving picture. Outside owns: pieces_3d.gd (reads trees_town.json, var level, leaf_material(), leafy pieces cast shadows), project.godot (globals w3_wind and w3_hero, .blend importer off), reference/.gdignore (its iso3d.gd took the class name Iso3D from the real one after an import), tests/test_w3_trees.gd, pieces/trees_look.gd and .tscn. The maps in reference_art/world show no trees and were no help."
+   ]
+  ]
+ },
+ "S2-15": {
+  "state": "claimed",
+  "by": "helper-houses",
+  "since": "2026-12-25 04:10",
+  "log": [
+   [
+    "2026-12-25 04:10",
+    "claimed by helper-houses"
    ]
   ]
  },
@@ -746,6 +765,18 @@
    [
     "2026-12-25 03:55",
     "From S2-35, for anything in the old kit's colours: the palette's hex come out nearly black under our film. Tints measured at noon on a south wall so that it looks like the old picture (common): timber table .084 .128 .262, door wood table .135 .181 .310, plaster sandstone .61 .79 1.0, stone castle .713 .693 .647, step castle .842 .847 .788, iron .178 .180 .188; glass is drawn by the shader. Set c['high'] = True on a piece collection or bake_piece.py halves the light of every upright face. Bevels under 48 degrees are smoothed over the flat faces: add a WEIGHTED_NORMAL modifier (doors.py pieces()), it takes the blotchy, folded look off boards and stones."
+   ],
+   [
+    "2026-12-25 04:01",
+    "Owner 2026-12-25: \"Stairs approved.\" That sets the look: the old kit's own shapes, one calm colour for each stone and board, light and bevels do the rest. How to use tools/world3d/kit/old_kit.py: inside a part(), p = old.wall3d.Part(); call the old script's own function to fill it (wall3d.stair, addon3d.porch_steps, ...); old.solids(p.solids, own=plan rectangle, at=middle) and old.sheets(p.sheets) for plaster; bake as always. It keeps each slab's place, size and colour, leaves out faces nobody sees, and corrects the old colour for the new film (old.surface(rgb) gives that material alone). Models: flight_KIND_bottom/mid/top, 2bottom/2top, stair_KIND_l/r_foot/turn/head. Next: one timber house in the same look."
+   ],
+   [
+    "2026-12-25 04:06",
+    "From S2-32: three calm faces are ready. In the kit's Blender scripts take M.face_stone, M.face_plaster, M.face_timber (.tinted(...)); 1 picture covers 2.0, 3.0, 1.6 units as usual; timber runs along x. They are pale: the tints of kit v3 are in library_faces.json (castle, common, step; board, door, beam). Strength 1. M.face_timber_end is one sawn beam end, .5 units, middle at .5, .5. Chips belong on the edges of your stones, not in the picture. Every material for the kit goes through SetLibrary.outside(). fieldstone, castle, sandstone, brick and rough_stone look as before in the kit (plain copies); only the tavern has the painted joints again."
+   ],
+   [
+    "2026-12-25 04:08",
+    "Owner, 2026-12-25: \"Stairs approved.\" Next: the whole timber house; the old kit's door and window (S2-35) go into it and are judged there."
    ]
   ]
  },
@@ -826,6 +857,36 @@
    [
     "2026-12-25 03:46",
     "claimed by helper-ground"
+   ],
+   [
+    "2026-12-25 04:08",
+    "Owner, 2026-12-25: \"Paving approve, make sure there is a curb along town roads\". The curb is S2-41. Next tile: grass."
+   ],
+   [
+    "2026-12-25 04:12",
+    "Town paving approved and pushed (7ae7afa, committed under S2-05 by mistake). For the kerb, S2-41: the road's edge is the cell edge between the street cell and its neighbour. Ground3D draws straight borders in every cell within one of SettlementTown.street_kerbs or island_pieces; elsewhere they are ragged. For kerbs along more roads add their cells to world_ragged() in ground_3d.gd (return 0.0). Stones stay whole, so single ones reach up to 0.17 over the line or stop 0.17 short: a kerb 0.22 wide laid inside the street cell, as street_kerbs has it, covers that. Joints lie at height 0, stone tops at 0.06 to 0.10. Next: grass."
+   ]
+  ]
+ },
+ "S2-40": {
+  "state": "claimed",
+  "by": "helper-view",
+  "since": "2026-12-25 04:01",
+  "log": [
+   [
+    "2026-12-25 04:01",
+    "claimed by helper-view"
+   ]
+  ]
+ },
+ "S2-41": {
+  "state": "claimed",
+  "by": "helper-light",
+  "since": "2026-12-25 04:02",
+  "log": [
+   [
+    "2026-12-25 04:02",
+    "claimed by helper-light"
    ]
   ]
  }

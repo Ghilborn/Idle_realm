@@ -187,6 +187,19 @@ static func set_material(array := "library") -> ShaderMaterial:
 	return m
 
 
+## The houses wear surfaces of their own (library.py: FACES and PLAIN), so that work on them never changes a finished set. m: from set_material().
+static func outside(m: ShaderMaterial) -> ShaderMaterial:
+	var skin := PackedInt32Array(range(64))
+	for k in 8:
+		skin[26 + k] = 64 + k  # face_stone, face_plaster ... of library_faces.json
+	var plain := [2, 3, 4, 7, 24]
+	for k in plain.size():
+		skin[plain[k]] = 72 + k  # the stones without painted joints
+	m.set_shader_parameter("use_skin", true)
+	m.set_shader_parameter("skin", skin)
+	return m
+
+
 ## The material of loose things in rooms (Pieces3D), one per picture array.
 static func piece_material(array: String) -> ShaderMaterial:
 	var key := "pieces/" + array

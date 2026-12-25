@@ -48,6 +48,15 @@ func drop_item(_item: Dictionary, made: Variant) -> void:
 		(made as Node).queue_free()
 
 
+## Every item that comes or goes, whoever shows it: for a layer that only wants to know (LampKeeper).
+func saw_item(_item: Dictionary) -> void:
+	pass
+
+
+func lost_item(_item: Dictionary) -> void:
+	pass
+
+
 ## Is everything of this chunk really there (nothing still loading)? Behind a loading screen or a fade the view waits for it.
 func is_ready(_chunk: Vector2i) -> bool:
 	return true
@@ -56,6 +65,13 @@ func is_ready(_chunk: Vector2i) -> bool:
 ## The building with stored light (SetNode, KitHouse) that a cell lies in, or null: its air() lights whoever is there.
 func house_at(_cell: Vector2i) -> Node3D:
 	return null
+
+
+## Iso3D.origin has moved: everything here goes by `by` in the same frame. (What is set anew every frame need not.)
+func shift(by: Vector3) -> void:
+	for n in get_children():
+		if n is Node3D:
+			(n as Node3D).position += by
 
 
 ## Every frame, after the hero and the camera have moved.

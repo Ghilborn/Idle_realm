@@ -928,9 +928,9 @@
   ]
  },
  "S2-35": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 02:59",
+  "state": "claimed",
+  "by": "helper-catalogue-b",
+  "since": "2026-12-25 04:35",
   "log": [
    [
     "2026-12-25 02:59",
@@ -955,6 +955,10 @@
    [
     "2026-12-25 04:34",
     "given back: The owner has answered"
+   ],
+   [
+    "2026-12-25 04:35",
+    "claimed by helper-catalogue-b"
    ]
   ]
  },

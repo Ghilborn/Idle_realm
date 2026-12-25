@@ -17,6 +17,12 @@ static func steps() -> Array:
 	return _steps
 
 
+## The engine's own brake for so many pictures a second: a little above them, so that only the screen (on Android with Swappy) keeps
+## the beat. With both at 60 two clocks that are never quite equal hold the same frame: it wakes too late for the screen again and again.
+static func pace(fps: int) -> int:
+	return ceili(fps * 1.06) if fps > 0 else 0
+
+
 ## `root`: the window the world is drawn in. `clock` and `grid` may be null.
 static func apply(to: int, root: Viewport, clock: SkyClock, grid: LightGrid) -> Dictionary:
 	step = clampi(to, 0, steps().size() - 1)
@@ -24,7 +30,7 @@ static func apply(to: int, root: Viewport, clock: SkyClock, grid: LightGrid) -> 
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	root.scaling_3d_scale = now.scale
 	root.msaa_3d = int(now.msaa) as Viewport.MSAA
-	Engine.max_fps = int(now.fps)
+	Engine.max_fps = pace(int(now.fps))
 	var map := int(now.sun_map)
 	if map > 0:
 		RenderingServer.directional_shadow_atlas_set_size(map, true)

@@ -79,7 +79,7 @@ func _ready() -> void:
 		Quality3D.apply(int(_args.quality), get_viewport(), clock, grid)
 	if _args.has("who"):
 		_stand_people()
-	elif _args.has("perf") and not _args.has("speed"):
+	elif _args.has("perf") and not _args.has("speed") and not _args.has("findout"):
 		_measure()
 	elif _args.has("show"):
 		_film()
@@ -91,6 +91,8 @@ func _ready() -> void:
 		_all_steps.call_deferred()
 	if _args.has("cause"):
 		_find_cause.call_deferred()
+	if _args.has("findout"):
+		_find_out.call_deferred()
 	if _args.has("speed"):
 		_speed_test.call_deferred(false)
 	if _args.has("shot"):
@@ -333,7 +335,7 @@ func _show_result(text: PackedStringArray) -> void:
 		box.queue_free()
 		panel.visible = true)
 	print(full)
-	if _args.has("speed") or _args.has("cause"):
+	if _args.has("speed") or _args.has("cause") or _args.has("findout"):
 		await get_tree().create_timer(1.0).timeout
 		get_viewport().get_texture().get_image().save_png("user://speed.png")
 		get_tree().quit()
@@ -345,8 +347,6 @@ func _find_cause() -> void:
 	follow = true
 	hour = 22.0
 	building.open("in")
-	var top := Quality3D.steps().size() - 1
-	var root := get_viewport()
 	var text := PackedStringArray(["%s, %s, %s" % [OS.get_model_name(), RenderingServer.get_video_adapter_name(), set_id],
 		"screen %.0f Hz" % DisplayServer.screen_get_refresh_rate()])
 	var way := walk.way_to(building.outside() + (building.outside() - building.door()) * 6, building.inside())
@@ -355,28 +355,7 @@ func _find_cause() -> void:
 	probe.place = set_id
 	add_child(probe)
 	for what: String in ["warm up", "Ultra", "3D 75%", "no MSAA", "small grid", "no glow", "no sun", "no people", "Ultra again"]:
-		Quality3D.apply(top, root, clock, grid)
-		var env: Environment = _environment()
-		var glow := env != null and env.glow_enabled
-		match what:
-			"3D 75%":
-				root.scaling_3d_scale = 0.75
-			"no MSAA":
-				root.msaa_3d = Viewport.MSAA_DISABLED
-			"small grid":
-				grid.rate = 20.0
-				grid.resize(96)
-			"no glow":
-				if env != null:
-					env.glow_enabled = false
-			"no sun":
-				clock.live_sun = false
-				if clock.sun != null:
-					clock.sun.shadow_enabled = false
-			"no people":
-				walk.alone = true
-				for g: Variant in walk.guests:
-					g.body.process_mode = Node.PROCESS_MODE_DISABLED
+		_less(what)
 		for part in 2:  # the first two seconds do not count
 			var from := Time.get_ticks_msec()
 			var each := 2000.0 if part == 0 else 10000.0
@@ -386,13 +365,108 @@ func _find_cause() -> void:
 				await get_tree().process_frame
 		if what != "warm up":
 			text.append(PerfProbe.summary(what, probe.take()))
-		if env != null:
-			env.glow_enabled = glow
-		walk.alone = false
-		for g: Variant in walk.guests:
-			g.body.process_mode = Node.PROCESS_MODE_INHERIT
+	_less("")
 	probe.queue_free()
 	_show_result(text)
+
+
+## Ultra with one thing changed ("" or a name that is not here: Ultra as it is).
+func _less(what: String) -> void:
+	var root := get_viewport()
+	Quality3D.apply(Quality3D.steps().size() - 1, root, clock, grid)
+	root.anisotropic_filtering_level = ProjectSettings.get_setting("rendering/textures/default_filters/anisotropic_filtering_level", Viewport.ANISOTROPY_4X)
+	var env := _environment()
+	if env != null:
+		env.glow_enabled = what != "no glow"
+	var alone := what == "no people"
+	walk.alone = alone
+	for g: Variant in walk.guests:
+		g.body.process_mode = Node.PROCESS_MODE_DISABLED if alone else Node.PROCESS_MODE_INHERIT
+	match what:
+		"3D 75%":
+			root.scaling_3d_scale = 0.75
+		"no MSAA":
+			root.msaa_3d = Viewport.MSAA_DISABLED
+		"MSAA 2x":
+			root.msaa_3d = Viewport.MSAA_2X
+		"small grid":
+			grid.rate = 20.0
+			grid.resize(96)
+		"no sun":
+			clock.live_sun = false
+			if clock.sun != null:
+				clock.sun.shadow_enabled = false
+		"shadow 2048":
+			RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		"aniso 2x":
+			root.anisotropic_filtering_level = Viewport.ANISOTROPY_2X
+		"two brakes":  # as it was until 2026-12-25
+			Engine.max_fps = int(Quality3D.now.fps)
+		"no brake":
+			Engine.max_fps = 0
+		"lighter":
+			root.msaa_3d = Viewport.MSAA_2X
+			RenderingServer.directional_shadow_atlas_set_size(2048, true)
+			grid.rate = 30.0
+			grid.resize(128)
+
+
+## The one button for the phone, under four minutes: why frames come late (the brakes against each other, twice, so that heat cannot
+## tell for one of them), what each part costs, and a minute on Ultra at the end with a line every 20 seconds, when the phone is warm.
+func _find_out() -> void:
+	panel.visible = false
+	follow = true
+	hour = 12.0
+	if set_id != "tavern_hearth":
+		swap_ab()
+	building.open("in")
+	var text := PackedStringArray(["%s, Android %s, %s, %s" % [OS.get_model_name(), OS.get_version(), RenderingServer.get_video_adapter_name(),
+			get_viewport().get_visible_rect().size * get_viewport().get_screen_transform().get_scale()],
+		"screen %.2f Hz, frame pacing %s, mode %s" % [DisplayServer.screen_get_refresh_rate(), ProjectSettings.get_setting("display/window/frame_pacing/android/enable_frame_pacing", "?"),
+			ProjectSettings.get_setting("display/window/frame_pacing/android/swappy_mode", "?")]])
+	var probe := PerfProbe.new()
+	probe.place = set_id
+	add_child(probe)
+	var quick := float(_args.get("perf", "1"))  # (--perf=0.1: a tenth of the time, to try the test itself)
+	await _walk_for(probe, 8.0 * quick)
+	text.append("-- why late")
+	for what: String in ["two brakes", "one brake", "two brakes", "one brake", "no brake", "lighter"]:
+		_less(what)
+		await _walk_for(probe, 2.5 * quick)
+		text.append(PerfProbe.summary(what, await _walk_for(probe, 10.0 * quick)))
+	text.append("-- what it costs (drawn at 140%, so that the chip runs at full speed)")
+	for what: String in ["all", "no MSAA", "MSAA 2x", "no sun", "shadow 2048", "small grid", "no glow", "aniso 2x", "no people", "3D 75%", "all"]:
+		_less(what)
+		get_viewport().scaling_3d_scale *= 1.4
+		await _walk_for(probe, 2.5 * quick)
+		text.append(PerfProbe.summary(what, await _walk_for(probe, 4.0 * quick)))
+	text.append("-- heat")
+	_less("")
+	for i in 3:
+		text.append(PerfProbe.summary("%d s%s" % [20 * (i + 1), _clock_speed()], await _walk_for(probe, 20.0 * quick)))
+	probe.queue_free()
+	_show_result(text)
+
+
+## How fast the quickest core of the processor runs now, where the phone tells.
+func _clock_speed() -> String:
+	for core: int in [8, 7, 3]:
+		var f := FileAccess.open("/sys/devices/system/cpu/cpu%d/cpufreq/scaling_cur_freq" % core, FileAccess.READ)
+		if f != null:
+			return " (%s MHz)" % (f.get_line().to_int() / 1000)
+	return ""
+
+
+## The hero walks in from the street to the bar and back again; what `probe` saw of it.
+func _walk_for(probe: PerfProbe, seconds: float) -> Dictionary:
+	var way := walk.way_to(building.outside() + (building.outside() - building.door()) * 6, building.inside())
+	way.append_array(walk.way_to(building.inside(), walk.beside_tag("bar_counter")))
+	probe.rows.clear()
+	var from := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < seconds * 1000.0:
+		walk.walk_along(way, pingpong((Time.get_ticks_msec() - from) / 6000.0, 1.0))
+		await get_tree().process_frame
+	return probe.take()
 
 
 func _environment() -> Environment:
@@ -535,6 +609,7 @@ func _buttons(over: CanvasLayer) -> void:
 	button(row, "A | B", swap_ab).custom_minimum_size = Vector2(220, 96)
 	button(row, "Both", both)
 	button(row, "Open", func() -> void: building.open("closed" if building.state != "closed" else "in"))
+	button(row, "Find out (4 min)", _find_out).custom_minimum_size = Vector2(300, 96)
 	button(row, "Speed test", _speed_test.bind(false))
 	button(row, "What costs", _find_cause)
 	button(row, "10 minutes", _speed_test.bind(true))

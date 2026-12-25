@@ -92,3 +92,13 @@ Pixel 8, the same walk. Two numbers: at 12 and at 22 o'clock.
 - **Memory is solved:** 1,605 MB before, 349 now, limit 400. The street brings two more pairs of pictures (`models_out`, `models_big`, reckoned about 44 MB each), so Ultra would come to about 437 MB: S2-11 and S2-40 have to find 40 MB or load `models_big` only near a market.
 - **The steps of 30 hold.** Triangles, draw calls and script time are within their limits everywhere.
 - **The steps of 60 do not hold,** although script and graphics together need 12 to 16 ms of 16.7. A step held at 30 shows more graphics time than one at 60 with more pixels: the phone lowers its clocks when it may, so a time alone says little. Cause not known yet; S2-40 looks for it, frame pacing first, heat second.
+
+## 2026-12-25: S2-40, what the engine's own code says about late frames
+
+Read in Godot 4.7.2 (`core/os/os.cpp` `add_frame_delay`, `drivers/vulkan/rendering_device_driver_vulkan.cpp`), not yet proven on the phone.
+
+- **Two brakes at once.** On our steps of 60 `Engine.max_fps` was 60. Then the engine sleeps by its own clock until 16.67 ms are over, and the screen (Swappy, Android's frame pacing, on by default) holds the same frame to its own beat. The two clocks are never quite equal and a sleep ends late by itself, so a frame that would have fitted starts too late and waits a whole turn. `Quality3D.pace` now sets the engine's brake 6% above the step (64 for 60, 32 for 30): it never bites first, and Swappy still picks the right turn of the screen (it rounds up to whole turns).
+- **Swappy's mode** (`swappy_mode`, 2 by default) is said to lower the frame rate by itself. In this version's code mode 2 switches that off and keeps the pipeline on; modes 0 and 1 switch it on. So the default is the one we want, whatever its name says.
+- The probe now says for each late frame what was going on: a new shader, script, handing over to the chip, graphics, or "waited": nobody was busy. Many "waited" with two brakes and few with one is the proof.
+
+The button "Find out (4 min)" in the lab measures it all in one run: the brakes against each other twice, what each part of the picture costs (drawn at 140% so that the chip runs at full speed: a time in ms means little while the phone may slow down), and a minute at the end for the heat.

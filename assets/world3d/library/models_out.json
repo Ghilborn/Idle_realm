@@ -1,0 +1,258 @@
+{
+ "trough_feed": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "trough_water": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "hay_bale": {
+  "layer": 2,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "hay_stack": {
+  "layer": 3,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "fence_wood": {
+  "layer": 4,
+  "uv": [
+   0.0,
+   0.5,
+   0.5
+  ]
+ },
+ "flag_market": {
+  "layer": 4,
+  "uv": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "street_light": {
+  "layer": 4,
+  "uv": [
+   0.0,
+   0.0,
+   0.5
+  ]
+ },
+ "shell_a": {
+  "layer": 4,
+  "uv": [
+   0.5,
+   0.0,
+   0.5
+  ]
+ },
+ "wood_pile": {
+  "layer": 5,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "mill_blades": {
+  "layer": 6,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "cage": {
+  "layer": 7,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "fence_iron": {
+  "layer": 8,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "fence_iron_gate": {
+  "layer": 9,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "tomb_round": {
+  "layer": 10,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "tomb_cross": {
+  "layer": 11,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "campfire_lit": {
+  "layer": 12,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "campfire_out": {
+  "layer": 13,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "net_pile": {
+  "layer": 14,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "rope_bundle": {
+  "layer": 15,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "shell_b": {
+  "layer": 16,
+  "uv": [
+   0.0,
+   0.5,
+   0.5
+  ]
+ },
+ "starfish": {
+  "layer": 16,
+  "uv": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "rail_straight": {
+  "layer": 16,
+  "uv": [
+   0.0,
+   0.0,
+   0.5
+  ]
+ },
+ "rail_turn": {
+  "layer": 16,
+  "uv": [
+   0.5,
+   0.0,
+   0.5
+  ]
+ },
+ "cactus_barrel": {
+  "layer": 17,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "cactus_tall": {
+  "layer": 18,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "skull_desert": {
+  "layer": 19,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "dirt_pile": {
+  "layer": 20,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "rock_debris": {
+  "layer": 21,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "rock_pile_a": {
+  "layer": 22,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "rock_pile_b": {
+  "layer": 23,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "mine_beam": {
+  "layer": 24,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "mine_cart": {
+  "layer": 25,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ }
+}

@@ -75,3 +75,20 @@ The same room, hour and people on the cloud computer at Ultra: texture memory **
 | Blind look, six outfits at twice the size of the hero's own picture | | a fresh reviewer (Opus) could not name the new one in any pair |
 
 `tools/hero3d_imports.py` sets it, also for outfits added later (`docs/outfit_install_guide.md`, step 3). The masks stay as they were: the game reads their pixels.
+
+## 2026-12-25: second run on the owner's phone, after S2-25
+
+Pixel 8, the same walk. Two numbers: at 12 and at 22 o'clock.
+
+| Step | A frames a second | A late frames | A graphics, ms | A script, ms | B frames a second | B late | Texture memory |
+|---|---|---|---|---|---|---|---|
+| Ultra | 51.2, 51.7 | 26%, 23% | 13.1, 12.8 | 2.6, 2.5 | 50.1, 53.3 | 24%, 17% | **349 MB** |
+| High | 53.2, 59.7 | 15%, 1% | 10.8, 9.7 | 2.5, 2.3 | 56.0, 53.4 | 10%, 16% | 269 MB |
+| Med-High | 49.0, 52.6 | 32%, 24% | 11.4, 10.1 | 2.9, 2.7 | 52.4, 51.6 | 25%, 24% | 226 MB |
+| Med | 29.5, 29.7 | 4%, 3% | 16.4, 15.5 | 4.8, 4.7 | 29.7, 29.7 | 6%, 3% | 209 MB |
+| Med-Low | 29.9, 30.0 | 2%, 2% | 13.6, 13.0 | 5.1, 5.0 | 30.0, 30.0 | 0%, 1% | 201 to 225 MB |
+| Low | 29.3, 29.8 | 4%, 1% | 13.9, 12.8 | 5.6, 5.3 | 29.5, 30.0 | 2%, 1% | 196 to 221 MB |
+
+- **Memory is solved:** 1,605 MB before, 349 now, limit 400. The street brings two more pairs of pictures (`models_out`, `models_big`, reckoned about 44 MB each), so Ultra would come to about 437 MB: S2-11 and S2-40 have to find 40 MB or load `models_big` only near a market.
+- **The steps of 30 hold.** Triangles, draw calls and script time are within their limits everywhere.
+- **The steps of 60 do not hold,** although script and graphics together need 12 to 16 ms of 16.7. A step held at 30 shows more graphics time than one at 60 with more pixels: the phone lowers its clocks when it may, so a time alone says little. Cause not known yet; S2-40 looks for it, frame pacing first, heat second.

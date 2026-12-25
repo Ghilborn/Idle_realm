@@ -42,7 +42,7 @@ def convert(m):
     """One model. Returns (id, ok, line)."""
     i, src = m['id'], source(m)
     mark = os.path.join(OUT, i + '.txt')
-    args = ['--%s=%s' % (k, m[k]) for k in ('height', 'long', 'tris', 'tile', 'turn', 'tilt', 'floor', 'rough') if k in m]
+    args = ['--%s=%s' % (k, m[k]) for k in ('height', 'long', 'tris', 'tile', 'turn', 'tilt', 'floor', 'rough', 'paint', 'sheets') if k in m]
     if src is None:
         return i, None, 'NOT HERE  ' + m['source']
     want = ' '.join(args)

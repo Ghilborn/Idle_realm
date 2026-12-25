@@ -2,7 +2,7 @@
 
 91 finished 3D models that the owner made with TRELLIS. **They are the first choice for every piece of furniture, station, prop and decoration.** Model something by script only when there is nothing here that fits, and say so in your proof.
 
-- Where: `A:/IdleRealm/3d assets/Google Colab Assets/Outputs/` (sources), `Inputs/` (the pictures they came from). The folder is not in git, so worktrees do not have it: always read from that path, never write to it.
+- Where: `A:/IdleRealm/3d assets/Google Colab Assets/Outputs/` (sources), `Inputs/` (the pictures they came from). All 91 are on `main` and `world3d` since 2026-12-25 (the two palms as zips: `W3_MODELS=<folder with Desert/Palm Tree 1.glb>`). The light copies of all are ready in `tools/world3d/models_light/all.blend` with their pictures in `assets/world3d/library/models_{in,out,big}*`: nobody has to convert them again.
 - Overview from the game's angle: `models.png` in this folder. 12 to a row, in the order of the tables below, without the two palms.
 - They are far too heavy as they are (20,000 to 6.5 million triangles). `reference/model_in.py` turns each into a light copy that looks the same, in 2 to 10 seconds. `reference/proof/models_heavy_and_light.png` shows four of them, heavy behind, light in front.
 - `reference/library_models.py` packs their pictures into three shared arrays, so a whole room of them costs one or two draw calls. `reference/proof/room_night.png` and `room_day.png`: 14 of them, 47 copies, in a test room in Godot with stored light: 24,440 triangles, 4 draw calls.
@@ -18,13 +18,16 @@ A:/Tools/blender/blender.exe -b --python tools/world3d/model_in.py -- "<source>.
 | Solid things (chairs, tables, chests, stations, stone) | 250 to 1,800 triangles, one 512 tile, small ones 256. No visible loss |
 | Cloth roofs, stalls full of goods | 2,500 triangles tear holes. 9,000 triangles and a 1024 tile are right |
 | Spiky plants (Joshua tree) | 3,000 falls apart; 14,000 and a 1024 tile work. For many copies make the plant with the tree maker (S2-14) instead, with this model as the example |
-| Palms | 6.5 million triangles and no picture (their colours were not looked at). Convert alone, with nothing else open; if it fails, use them only as an example for the tree maker |
+| Palms | 6.5 million triangles and no picture: `--paint=palm` gives a brown trunk and green leaves. Three minutes and 7 GB each, alone |
+| Goods without a stall | `--sheets=drop` takes away the flat slabs that TRELLIS leaves lying about |
 | Dark slab under the model | Cut with `--floor=0.02` to `0.05`; written into the table where seen |
 | Lying down | The two mine rails stand upright in the file: `--tilt=90` |
 | Painted fire | Hearths, torches and campfires have painted flames. Put a real `flame` effect in front and the lamp in the set |
 | `MODEL POOR` | More triangles than asked for (raise `--tris` by a third) or a badly used tile (raise `--tile`) |
 
 "Front" is the side a model shows at `--turn=0`: S = towards the street, already right; E = needs `--turn=-90`. A question mark means: look at the sheet and set it.
+
+**Done on 2026-12-25 (S1-23):** all 91 pass. Fronts set on the sheet: enchanter, scribe, spinning wheel, chest turned; both wagons have their shafts to the street. More triangles than the table says: `st_enchanter` 2,600, `wagon_empty` 6,000, `wagon_full` 6,500, `rock_debris` 2,400, `cage` 2,700, `campfire_lit` 2,200, `cactus_barrel` 5,000 (the exact numbers are in `tools/world3d/models.json`). `stall_a_goods` lies on the floor as a spread of goods, 2.2 long, without its stall. `rail_*` are laid flat.
 
 ## Rules
 

@@ -1,10 +1,12 @@
 """Turns a heavy TRELLIS (or other) model into a light piece: few triangles, one 512 or 256 tile, all detail kept in pictures.
 
   blender -b --python model_in.py -- <in.glb> <out_dir> <id> --height=1.0 [--long=1.6] --tris=900 [--tile=512]
-                                     [--turn=0] [--tilt=0] [--floor=0.0]
+                                     [--turn=0] [--tilt=0] [--floor=0.0] [--paint=palm] [--sheets=drop]
 
 --height or --long: the real size in units (a person is 1.65). --turn: degrees about up, so its front looks to the street
 (-y in Blender). --tilt=90 lays an upright model down (mine rails). --floor=0.03: cuts away the lowest 3% (a floor slab TRELLIS made under the thing).
+--paint=palm: the model has no picture; trunk and leaves are told apart by their place and coloured.
+--sheets=drop: large flat loose sheets that TRELLIS left lying about go.
 Writes <id>_col.png (RGB colour), <id>_nrm.png (normal x, normal y, roughness, cavity) and <id>.blend with the light
 mesh and its UVs inside the tile. library_models.py puts the tiles into the big picture and gives each its layer.
 """
@@ -47,6 +49,33 @@ if float(O.get('floor', 0)):  # the slab: everything below the cut goes
     co = np.empty(n * 3, np.float32)
     me.vertices.foreach_get('co', co)
     co = co.reshape(-1, 3)
+if O.get('sheets') == 'drop':
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    todo, gone = set(bm.verts), []
+    while todo:
+        part, front = set(), [todo.pop()]
+        while front:
+            v = front.pop()
+            part.add(v)
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if w in todo:
+                    todo.remove(w)
+                    front.append(w)
+        ext = np.ptp(np.array([v.co[:] for v in part]), axis=0)
+        if ext[2] < .03 and ext[0] * ext[1] > .03:
+            gone += list(part)
+    say('sheets dropped,', len(gone), 'points')
+    bmesh.ops.delete(bm, geom=gone, context='VERTS')
+    bm.to_mesh(me)
+    bm.free()
+    n = len(me.vertices)
+    co = np.empty(n * 3, np.float32)
+    me.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
 a = math.radians(float(O.get('tilt', 0)))
 co = co @ np.array([[1, 0, 0], [0, math.cos(a), math.sin(a)], [0, -math.sin(a), math.cos(a)]], np.float32)
 a = math.radians(float(O.get('turn', 0)))
@@ -58,6 +87,29 @@ me.vertices.foreach_set('co', co.astype(np.float32).ravel())
 me.update()
 size = np.ptp(co, 0)
 say('heavy', sum(p.loop_total - 2 for p in me.polygons), 'size', [round(float(v), 2) for v in size])
+
+if O.get('paint') == 'palm':  # no picture came with it: a brown trunk in rings, green leaves, yellower at their tips
+    H = float(size[2])
+    low = co[:, 2] < H * .55
+    mids = np.array([np.median(co[low & (np.abs(co[:, 2] - H * h) < H * .03)][:, :2], axis=0) for h in np.linspace(.05, .5, 10)])
+    fit = [np.polyfit(np.linspace(.05, .5, 10) * H, mids[:, q], 2) for q in (0, 1)]
+    off = np.hypot(*[co[:, q] - np.polyval(fit[q], np.minimum(co[:, 2], H * .8)) for q in (0, 1)])
+    thick = float(np.percentile(off[co[:, 2] < H * .3], 60))  # (the leaves hang down to under half its height)
+    top = np.array([np.polyval(fit[0], H * .8), np.polyval(fit[1], H * .8)])
+    wood = ((off < thick * 1.25) & (co[:, 2] < H * .7)) | (co[:, 2] < H * .3)
+    out = np.clip(np.hypot(co[:, 0] - top[0], co[:, 1] - top[1]) / (max(size[0], size[1]) * .5), 0, 1)[:, None]
+    ring = (.82 + .18 * np.sin(co[:, 2] * 38 + 1.5 * np.sin(co[:, 0] * 25)))[:, None]
+    leaf = np.array([.052, .115, .022]) * (1 - out) + np.array([.20, .24, .055]) * out
+    paint = np.where(wood[:, None], np.array([.215, .135, .078]) * ring, leaf)
+    layer = me.color_attributes.new('paint', 'FLOAT_COLOR', 'POINT')
+    layer.data.foreach_set('color', np.concatenate([paint, np.ones((n, 1))], 1).astype(np.float32).ravel())
+    pm = bpy.data.materials.new('paint')
+    pm.use_nodes = True
+    at = pm.node_tree.nodes.new('ShaderNodeAttribute')
+    at.attribute_name = 'paint'
+    pm.node_tree.links.new(at.outputs['Color'], next(x for x in pm.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
+    me.materials.clear()
+    me.materials.append(pm)
 
 # the light copy: weld, thin out, drop faces on the ground, unwrap
 lo_ob = hi.copy()

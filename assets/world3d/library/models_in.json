@@ -87,6 +87,110 @@
    1.0
   ]
  },
+ "st_alchemist": {
+  "layer": 11,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "st_cauldron": {
+  "layer": 12,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "st_cooking_pot": {
+  "layer": 13,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "st_enchanter": {
+  "layer": 14,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "st_fletcher": {
+  "layer": 15,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "st_forge": {
+  "layer": 16,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "st_loom": {
+  "layer": 17,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "st_scribe": {
+  "layer": 18,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "st_smelter": {
+  "layer": 19,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "st_spinning": {
+  "layer": 20,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "training_dummy": {
+  "layer": 21,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "archery_target": {
+  "layer": 22,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "chest": {
+  "layer": 23,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
  "chair": {
   "layer": 24,
   "uv": [

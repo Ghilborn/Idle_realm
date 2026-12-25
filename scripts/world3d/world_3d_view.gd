@@ -13,6 +13,10 @@ const BUDGET_USEC := 4000
 ## [name, the file of the real layer]. Until that file exists a grey stand-in (Grey3D) is used. LightGrid stands after Ground3D.
 const LAYERS := [
 	["Ground3D", "res://scripts/world3d/ground_3d.gd"],
+	["Water3D", "res://scripts/world3d/water_3d.gd"],
+	["RockLayer", "res://scripts/world3d/rock_layer.gd"],
+	["ScatterLayer", "res://scripts/world3d/scatter_layer.gd"],
+	["SwampLayer", "res://scripts/world3d/swamp_layer.gd"],
 	["Kerb3D", "res://scripts/world3d/kerb_3d.gd"],
 	["SetLayer", "res://scripts/world3d/set_layer.gd"],
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
@@ -51,6 +55,9 @@ var _lean := Vector2.ZERO  # how far the middle of the screen is from the hero, 
 var _was := {}  # the window's own settings, put back at the end
 var _check: Node
 var _kerb: Kerb3D
+var ground: Ground3D
+var swamp: SwampLayer
+var _bog := 0.0  # the light was set for this much swamp
 
 
 ## Is the 3D view asked for? The option goes before the setting.
@@ -111,6 +118,10 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 	for about: Array in LAYERS:
 		var layer: WorldLayer3D = (load(about[1]) as GDScript).new() if ResourceLoader.exists(about[1]) else Grey3D.make(about[0])
 		layer.name = about[0]
+		if layer is Ground3D:
+			ground = layer
+		elif layer is SwampLayer:
+			swamp = layer
 		layer.setup(self)
 		layers.append(layer)
 		add_child(layer)
@@ -146,7 +157,7 @@ func listen(from: Object) -> void:
 func _ready() -> void:
 	add_to_group("quality_3d_actors")  # (the settings call apply_quality_tier)
 	var w := get_viewport()
-	_was = {"scale": w.scaling_3d_scale, "mode": w.scaling_3d_mode, "msaa": w.msaa_3d, "fps": Engine.max_fps}
+	_was = {"scale": w.scaling_3d_scale, "mode": w.scaling_3d_mode, "msaa": w.msaa_3d, "smooth": w.screen_space_aa, "fps": Engine.max_fps}
 	apply_quality_tier(Settings.quality_tier())
 	_step(0.0)
 
@@ -169,6 +180,7 @@ func _exit_tree() -> void:
 		w.scaling_3d_scale = _was.scale
 		w.scaling_3d_mode = _was.mode
 		w.msaa_3d = _was.msaa
+		w.screen_space_aa = _was.smooth
 		Engine.max_fps = _was.fps
 
 
@@ -410,7 +422,28 @@ func place_of(walker: Walker, shift_px := Vector2.ZERO) -> Vector3:
 		p += Iso3D.across(walker.position - world.map_to_local(walker.cell))  # (slid onto a bench)
 	if _kerb != null and not Upstairs.is_upstairs(walker.cell):  # up onto the kerb and down again
 		p.y += _kerb.step_up(Vector2(p.x, p.z) + Vector2(Iso3D.origin))
-	return p + Iso3D.across(shift_px)
+	return p + Iso3D.across(shift_px) + Vector3.UP * settle(p, walker)
+
+
+## The ground as it is drawn dips at paths and shores and bends between the cells: how much higher or lower than reckoned a walker stands.
+func settle(p: Vector3, walker: Walker) -> float:
+	if ground == null or world.generator.hills == null or Upstairs.is_upstairs(walker.cell) or walker._deck_px() != 0.0:
+		return 0.0
+	var place := Vector2(p.x, p.z) + Vector2(Iso3D.origin)
+	if ground.kind_drawn(walker.cell) == Ground3D.NOTHING or house_at(walker.cell) != null:
+		return 0.0
+	var deck := swamp.deck_at(walker.cell) if swamp != null else -INF
+	return clampf(maxf(ground.height_at(place), deck) - Iso3D.up_of_px(walker.lift()), -1.0, 1.1)
+
+
+## Which way the ground under a walker faces.
+func lean_at(walker: Walker, p: Vector3) -> Vector3:
+	if ground == null or world.generator.hills == null or Upstairs.is_upstairs(walker.cell) or walker._deck_px() != 0.0 \
+			or ground.kind_drawn(walker.cell) == Ground3D.NOTHING or house_at(walker.cell) != null or swamp != null and swamp.deck_at(walker.cell) > -1000.0:
+		return Vector3.UP
+	var c := Vector2(p.x, p.z) + Vector2(Iso3D.origin)
+	const D := 0.35
+	return Vector3(ground.height_at(c - Vector2(D, 0)) - ground.height_at(c + Vector2(D, 0)), D * 2.0, ground.height_at(c - Vector2(0, D)) - ground.height_at(c + Vector2(0, D))).normalized()
 
 
 ## The middle of a cell in 3D at the height of its floor, without hills.
@@ -475,8 +508,9 @@ func _aim(at: Vector3, delta: float) -> void:
 	var lean := turn.affine_inverse() * half - hero.position
 	var rough := maxf(absf(hero.position.x), absf(hero.position.y)) > 500000.0
 	_lean = _lean.lerp(lean, 1.0 - exp(-15.0 * delta)) if rough and _lean.distance_to(lean) < 2.0 else lean
-	var ground := at - Vector3.UP * Iso3D.up_of_px(hero.lift())
-	Iso3D.aim(rig.camera, ground + Iso3D.across(_lean), half.y * 2.0 / turn.get_scale().y)
+	var floor_ := Vector3(at.x, at.y - Iso3D.up_of_px(hero.lift()), at.z)
+	floor_.y -= settle(at, hero)
+	Iso3D.aim(rig.camera, floor_ + Iso3D.across(_lean), half.y * 2.0 / turn.get_scale().y)
 
 
 ## The building a cell lies in, if it has stored light (WorldLayer3D.house_at).
@@ -491,7 +525,9 @@ func house_at(cell: Vector2i) -> Node3D:
 func _set_hour() -> void:
 	var day := float(Life.data()["day_seconds"])
 	var now := 1.0 if hero.in_dungeon() else hour_of((hero.clock + hero.life.day_offset) / day)  # (underground it is always deep night)
-	if hour >= 0.0 and absf(now - hour) < HOUR_STEP:
+	var bog := swamp.here if swamp != null else 0.0
+	if hour >= 0.0 and absf(now - hour) < HOUR_STEP and absf(bog - _bog) < 0.01:
 		return
 	hour = now
-	clock.apply(clock.at(hour))
+	_bog = bog
+	clock.apply(SwampLayer.dim(clock.at(hour), bog))

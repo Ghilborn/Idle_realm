@@ -30,6 +30,7 @@ static func apply(to: int, root: Viewport, clock: SkyClock, grid: LightGrid) -> 
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	root.scaling_3d_scale = now.scale
 	root.msaa_3d = int(now.msaa) as Viewport.MSAA
+	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if int(now.smooth) > 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	Engine.max_fps = pace(int(now.fps))
 	var map := int(now.sun_map)
 	if map > 0:

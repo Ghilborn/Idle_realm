@@ -1,7 +1,7 @@
 extends Node3D
 ## Pictures and measurements of the ground (Ground3D, stages/stage_2.md S2-04), on the game's own world, beside the game.
 ##   godot --path . --resolution 1080x1620 res://scenes/ground_look.tscn -- --shot=/tmp/ground --views=street,meadow,desert,shore,swamp
-##       [--looks=day,night,blocky] [--zoom=1.0,1.4,0.7] [--at=x,y] [--seed=7] [--rain=0.0] [--things=0] [--origin=300,-170]
+##       [--looks=day,night,blocky] [--zoom=1.0,1.4,0.7] [--at=x,y] [--seed=7] [--rain=0.0] [--things=0] [--grass=3] [--origin=300,-170]
 ## Views: street, square, village, meadow, desert, shore, swamp, heights: places of the world; kinds: every kind beside its neighbours;
 ## house: the finished tavern on its street. --walk=200: the hero's walk of that many cells, with what the ground costs a frame.
 
@@ -74,12 +74,16 @@ func _view(view: String) -> void:
 			ground = Ground3D.new()
 			add_child(ground)
 			ground.setup_world(world)
+			if args.has("grass"):  # the same length everywhere (1 lawn, 2 meadow, 3 tall): the dearest view there can be
+				var length := int(args.grass)
+				ground.length_at = func(_c: Vector2i) -> int: return length
 			var t0 := Time.get_ticks_usec()
 			var many := ground._todo.size()
 			ground.work(middle, 0)
 			print("PLACE %s %s %s: %d chunks in %.1f ms" % [view, at, WorldGenerator.BIOME_KEYS[gen.biome_at(at)], many, (Time.get_ticks_usec() - t0) / 1000.0])
 			if args.get("things", "1") != "0":
 				_things()
+	print("GRASS %s: %s tufts and triangles" % [view, ground.grass.count()])
 	ground.material.set_shader_parameter("rain", float(args.get("rain", "0")))
 	for look: String in String(args.get("looks", "day")).split(","):
 		for zoom: String in String(args.get("zoom", "1.0")).split(","):
@@ -128,6 +132,15 @@ func _picture(view: String, look: String, zoom: float) -> void:
 	var path := "%s_%s_%s%s.png" % [args.get("shot", "/tmp/ground"), view, look, "" if zoom == 1.0 else "_%.1f" % zoom]
 	get_viewport().get_texture().get_image().save_png(path)
 	print("SHOT ", path)
+	if args.has("cost"):  # what the grass adds to the picture
+		var vp := get_viewport().get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(vp, true)
+		for on: bool in [true, false]:
+			ground.grass.visible = on
+			for i in 8:
+				await get_tree().process_frame
+			print("COST grass %s: %d triangles, %d draw calls" % [on, RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)])
+		ground.grass.visible = true
 
 
 # --- Places ----------------------------------------------------------------------------------------------------------
@@ -285,6 +298,7 @@ func _tile() -> void:
 	ground = Ground3D.new()
 	add_child(ground)
 	var kind := int(args.get("kind", "1"))
+	ground.length_at = func(c: Vector2i) -> int: return Grass3D.TALL if (c - Vector2i(7, 1)).length() < 2.3 else (Grass3D.MEADOW if c.x > 3 else Grass3D.LAWN)
 	ground.setup_made(Rect2i(-1, -1, 3, 3), func(c: Vector2i) -> int: return kind if Rect2i(0, 0, 8, 8).has_point(c) or args.has("full") else int(args.get("beside", "9")))
 	ground.work(middle, 0)
 	_lamp(Vector2(3.2, 3.2), 1.6, 8.0)

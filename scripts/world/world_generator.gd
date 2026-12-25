@@ -94,6 +94,7 @@ var cache_used := false  # made from a WorldCache
 var water: WaterSystem  # biome scale 3: big lakes and rivers
 var desert_oases: DesertOases  # rare lush oases & occasional sunken sandstone ruins in deep desert
 var desert_dunes: DesertDunes  # dual-mode (smooth / stepped) desert dune heightfield
+var hills: RollingHills  # the 3D view's rolling land (main.gd), null: level
 var _bank_width := 3.0
 var _raw_lo := 0.0  # raw_wet: below this height every biome has water (see there)
 var _raw_hi := 0.0  # ...and above this none has
@@ -821,7 +822,10 @@ func _base_tile(cell: Vector2i) -> int:
 		if d > 1.5 and cell_random(cell, 12) < chance:
 			return Tile.ROCK
 		return Tile.SAND
-	return natural_tile(cell)
+	var t := natural_tile(cell)
+	if hills != null and (t == Tile.GRASS or t == Tile.TALL_GRASS or t == Tile.TREE) and (hills.is_ledge(cell) or hills.is_hut(cell)):
+		return Tile.OUTCROP
+	return t
 
 
 ## The land itself at a cell (water, sand, trees, rocks, grass), ignoring towns,
@@ -1083,12 +1087,20 @@ func surface_level(cell: Vector2i) -> float:
 		var base := float(r & 3) + interiors.lift_at(cell)  # (a stair step indoors is raised too)
 		if r == 0 and base == 0.0 and desert_dunes != null \
 				and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
-			var dh := desert_dunes.dune_height(Vector2(cell))
+			var dh := desert_dunes.dune_height(Vector2(cell)) + (hills.height(Vector2(cell)) if hills != null else 0.0)
 			if desert_oases != null and desert_oases.basin_depth_at(Vector2(cell)) > 0.001:
 				return maxf(dh, -0.35)
 			return maxf(dh, -1.85)
 		return base
 	return (float(r & 3) + float(relief_at(cell + Heights.dir_of(r)) & 3)) * 0.5
+
+
+## The height of open land at a place (cell middles at whole numbers), in levels: hills and dunes. Only the 3D view draws it.
+func land_level(p: Vector2) -> float:
+	var h := hills.height(p) if hills != null else 0.0
+	if desert_dunes != null and absf(p.x) < 45000.0 and biome_at(Vector2i(p.round())) == Biome.DESERT:
+		h += desert_dunes.dune_height(p)
+	return h
 
 
 ## The four corner levels [N, E, S, W] of a cell's top (sloped for a ramp or stairs).

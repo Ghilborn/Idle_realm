@@ -1,0 +1,12 @@
+{
+ "_about": "Rolling hills (scripts/world/rolling_hills.gd). Heights in levels (Heights): a hero is 2 levels tall, a house about 4. A hill is noise times how high the land may be there. meadow, swamp: how high open country gets; wide: cells from hill to hill; regions: how much calmer some stretches are than others (0 to 1); mountains: what is added on the way up to a range, which begins this many field units before its rock (from); flat, slope: cells from towns, places and water that stay level, and over how many the hills then rise; uphill: how much a slope of one level a cell slows a walker.",
+ "meadow": 3.9, "swamp": 0.35, "wide": 32.0, "regions": 0.6,
+ "mountains": {"add": 2.6, "from": 0.75},
+ "flat": 3.5, "slope": 13.0, "uphill": 1.1,
+ "_ledges": "Rocky ledges on hillsides: chance = in how many squares of 20 cells one may stand, most = the highest, in levels.",
+ "ledges": {"chance": 0.6, "most": 1.8},
+ "_swamp": "What grows in the swamps (scripts/world3d/swamp_layer.gd). huts: share of the squares of 34 cells that have a bog hut. dead: share of dead trees among the trees; giants, middling: shares of the cells that may bear a mushroom as high as a tree or a man's height more, where there is room; great, small, tiny: their heights in units; the shares of the cells where cattails (by the water), ferns, mushroom patches and shining plants stand; lantern: share of the path's cells; gone: share of a walk's boards that are lost; sky, sun: the dim light there, by day as by night; mist: how thick it lies in its three sheets.",
+ "swamp_life": {"huts": 0.8, "dead": 0.16, "giants": 0.30, "middling": 0.45, "great": [5.2, 7.2], "small": [2.3, 3.4], "tiny": [0.75, 1.2], "reeds": 0.62, "cattails": 0.16, "fern": 0.070, "patch": 0.034, "glowplant": 0.026, "lantern": 0.08, "gone": 0.2,
+  "sky": [0.065, 0.098, 0.110], "sun": [0.058, 0.108, 0.120], "mist": [0.15, 0.10, 0.06]},
+ "dips": {"path": 0.34, "bank": 0.45, "water": 1.05, "bog": 0.62}, "water": 0.40
+}

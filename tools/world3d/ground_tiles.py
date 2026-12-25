@@ -238,9 +238,9 @@ def grass(name):
 
 # The trodden paths of tools/blender/kit4_roads.py: pale fine earth, hairline cracks, grey-blue pebbles.
 EARTH = {
-    "path": dict(seed=404, colors=["#8d7655", "#ad9776", "#c3ad8e", "#c9b698"], cracks=0.55, crumbs=330, pebbles=6.0, stones=["#747b84", "#82878d", "#97958f", "#a49d90", "#8f8372"]),
+    "path": dict(seed=404, colors=["#8d7655", "#ad9776", "#c3ad8e", "#c9b698"], cracks=0.8, crumbs=700, pebbles=12.0, stones=["#747b84", "#82878d", "#97958f", "#a49d90", "#8f8372"]),
     # bare soil: the crumbs and clods of tools/blender/ground_v6.py
-    "soil": dict(seed=606, colors=["#5a3f27", "#6f4f31", "#8c6538", "#a07a4c"], cracks=0.0, crumbs=700, pebbles=2.0, stones=["#7d7468", "#8a8072", "#77705f"], clods=26),
+    "soil": dict(seed=606, colors=["#5d4a37", "#766048", "#927a5b", "#aa9271"], cracks=0.0, crumbs=500, pebbles=1.5, stones=["#7d7468", "#8a8072", "#77705f"], clods=330),
 }
 
 
@@ -276,9 +276,9 @@ def earth(name):
     seed = q["seed"]
     rng = np.random.default_rng(seed)
     a, b, c, d, e = [pnoise(w, seed + i) for i, w in enumerate((2, 6, 17, 43, 84))]
-    h = 0.016 * a + 0.018 * b + 0.020 * c + 0.014 * d + 0.008 * e
+    h = 0.016 * a + 0.018 * b + 0.020 * c + 0.020 * d + 0.014 * e
     ramp = pal(q["colors"])
-    t = np.clip((0.30 * a + 0.30 * b + 0.25 * c + 0.25 * d + 0.2 * e - 0.28) * 2.0, 0, 1) * (len(ramp) - 1)
+    t = np.clip((0.30 * a + 0.30 * b + 0.25 * c + 0.35 * d + 0.3 * e - 0.38) * 2.0, 0, 1) * (len(ramp) - 1)
     i = np.minimum(t.astype(int), len(ramp) - 2)
     col = (ramp[i] + (ramp[i + 1] - ramp[i]) * (t - i)[..., None]).astype(np.float32)
     _sid, edge, *_ = voronoi(9, 9, 0.42, seed + 9, 0.6, 14.0)
@@ -286,13 +286,58 @@ def earth(name):
     h -= 0.012 * line
     col *= (1 - 0.45 * line)[..., None]
     h = h.astype(np.float32)
-    drift = np.clip((pnoise(2, seed + 12) - 0.35) * 2.2, 0.08, 1)
+    drift = np.clip((pnoise(2, seed + 12) - 0.25) * 1.5, 0.25, 1)
     area = SPAN * SPAN
     splat(rng, h, col, int(q["crumbs"] * area), (0.008, 0.024), 0.9, q["colors"][1:], 0.35)
     if q.get("clods"):
-        splat(rng, h, col, int(q["clods"] * area), (0.022, 0.060), 0.75, q["colors"][1:], 0.42, np.clip(pnoise(4, seed + 13) * 1.6 - 0.3, 0.1, 1))
+        splat(rng, h, col, int(q["clods"] * area), (0.022, 0.060), 0.85, q["colors"][1:], 0.40, np.clip(pnoise(4, seed + 13) * 1.8 - 0.3, 0.25, 1))
     splat(rng, h, col, int(q["pebbles"] * 5 * area), (0.014, 0.034), 0.8, q["stones"] + q["colors"][1:3], 0.35, drift)
     splat(rng, h, col, int(q["pebbles"] * area), (0.035, 0.085), 0.72, q["stones"], 0.38, drift ** 2)
+    print("%s: heights %.3f to %.3f" % (name, h.min(), h.max()))
+    return h, col
+
+
+# --- Sand ------------------------------------------------------------------------------------------------------------------
+
+SAND = {"colors": ["#c99a5c", "#dcb272", "#ebc886", "#f4d899"], "length": 0.150, "turn": 8.0, "high": 0.022, "seed": 71}
+
+
+def ripples(length, turn, seed):
+    """Wind ripples that fork and join: noise of one wave length and roughly one direction. Gives where on its wave a point is (0 to 1,
+    the crest at 0.7) and how strong the wave is there. `turn`: degrees off lying level on the screen."""
+    n = SIZE
+    noise = np.random.default_rng(seed).standard_normal((n, n))
+    fz, fx = np.meshgrid(np.fft.fftfreq(n, SPAN / n), np.fft.fftfreq(n, SPAN / n), indexing="ij")
+    way, k = np.radians(45.0 + turn), 1.0 / length
+    along, across = fx * np.cos(way) + fz * np.sin(way), fz * np.cos(way) - fx * np.sin(way)
+    out = np.exp(-((along - k) / (0.13 * k)) ** 2 - (across / (0.20 * k)) ** 2)
+    wave = np.fft.ifft2(np.fft.fft2(noise) * out)
+    size = np.abs(wave)
+    return (np.angle(wave) / (2 * np.pi)) % 1.0, np.clip(size / size.mean(), 0, 1.6)
+
+
+def sand(name):
+    q = SAND
+    seed = q["seed"]
+    at, strong = ripples(q["length"], q["turn"], seed)
+    up = np.clip(at / 0.68, 0, 1)  # the long side the wind blows up, then the short steep one
+    down = np.clip((1.0 - at) / 0.32, 0, 1)
+    wave = np.minimum(up * up * (3 - 2 * up) * 0.5 + up * 0.5, down * down * (3 - 2 * down))
+    a, b, c, d, e = [pnoise(w, seed + 1 + i) for i, w in enumerate((2, 5, 14, 70, 120))]
+    strong = np.clip(strong * 1.1, 0, 1) * (0.62 + 0.55 * a)
+    grain = np.random.default_rng(seed + 7).standard_normal((SIZE // 2, SIZE // 2)).repeat(2, 0).repeat(2, 1)
+    grain = blur(grain.astype(np.float32), 0.8)
+    grain = (grain / grain.std()).clip(-2.5, 2.5)
+    h = q["high"] * wave * strong + 0.012 * a + 0.010 * b + 0.004 * c + 0.0016 * (d - 0.5) + 0.0007 * grain
+    ramp = pal(q["colors"])
+    t = np.clip(0.30 + 0.42 * wave * strong + 0.28 * (b - 0.5) + 0.20 * (c - 0.5) + 0.25 * (e - 0.5) + 0.075 * grain, 0, 1) * (len(ramp) - 1)
+    i = np.minimum(t.astype(int), len(ramp) - 2)
+    col = (ramp[i] + (ramp[i + 1] - ramp[i]) * (t - i)[..., None]).astype(np.float32)
+    h = h.astype(np.float32)
+    rng = np.random.default_rng(seed + 9)
+    area = SPAN * SPAN
+    splat(rng, h, col, int(26 * area), (0.006, 0.012), 0.9, ["#8a6a44", "#a98455", "#f6e6bd", "#e9d2a0"], 0.35)  # coarse grains
+    splat(rng, h, col, int(0.5 * area), (0.016, 0.030), 0.6, ["#b59a78", "#d9c6a2", "#8d7a62"], 0.45)
     print("%s: heights %.3f to %.3f" % (name, h.min(), h.max()))
     return h, col
 
@@ -324,8 +369,8 @@ def bake(name):
     measure(span, fine)
     if kind == "grass":
         return grass(name)
-    if kind == "earth":
-        h, col = earth(name)
+    if kind in ("earth", "sand"):
+        h, col = earth(name) if kind == "earth" else sand(name)
         h -= h.min()
         sid, px, py, level, high = np.zeros(h.shape, np.int32), np.zeros(1), np.zeros(1), 0.0, HIGH_GRASS
     else:
@@ -340,7 +385,7 @@ def bake(name):
     h2, nx, nz, o2, r_, g_, b_, sid2 = trace(h, level, -gx / long, -gz / long, open_, *[col[..., i] for i in range(3)], sid)
     shape = np.stack([shrink(nx, FINE) * 0.5 + 0.5, shrink(nz, FINE) * 0.5 + 0.5, shrink(h2, FINE) / high, shrink(o2, FINE)], -1)
     c = srgb(shrink(np.stack([r_, g_, b_], -1), FINE))
-    if kind == "earth":
+    if kind in ("earth", "sand"):
         return {"albedo": c * 255 + 0.5, "shape": shape.clip(0, 1) * 255 + 0.5, "stone": np.full((PX // 2, PX // 2, 4), 128.0)}
     k = FINE * 2
     low = sid2[k // 2::k, k // 2::k]
@@ -381,7 +426,8 @@ slices/vertical=%d
 
 
 # name: how it is made, units across, how many times finer it is worked out
-TILES = {"town": ("setts", 6, 3), "lawn": ("grass", 8, 2), "path": ("earth", 6, 2), "soil": ("earth", 6, 2)}
+TILES = {"town": ("setts", 6, 3), "lawn": ("grass", 8, 2), "path": ("earth", 8, 2), "soil": ("earth", 8, 2),
+         "sand": ("sand", 8, 2)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

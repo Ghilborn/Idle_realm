@@ -135,7 +135,7 @@ func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
 			break
 	var size := lerpf(p[2], p[3], world.generator.cell_random(cell, 72))
 	var off := Vector2(world.generator.cell_random(cell, 73) - 0.5, world.generator.cell_random(cell, 74) - 0.5) * 2.0 * float(cfg().reach)
-	var up := Iso3D.up_of_px(world.generator.height_at(cell) * Heights.level_px())
+	var up := Iso3D.up_of_px((world.generator.height_at(cell) + world.generator.land_level(Vector2(cell) + off)) * Heights.level_px())
 	if not into.has(p[0]):
 		into[p[0]] = []
 	into[p[0]].append(Transform3D(Basis(Vector3.UP, world.generator.cell_random(cell, 75) * TAU).scaled(Vector3.ONE * size), Vector3(at.x + off.x, up, at.y + off.y)))
@@ -146,7 +146,7 @@ static func plant_of(gen: WorldGenerator, cell: Vector2i) -> String:
 	var code := TerrainArt.plant_at(gen, cell)  # (first: a cell of a planted island is no grass to the game)
 	if code > 0:
 		return str(code) if cfg().plants.has(str(code)) else ""
-	return "wild" if gen.tile_at(cell) == WorldGenerator.Tile.TREE and gen.biome_at(cell) != WorldGenerator.Biome.DESERT else ""
+	return "wild" if gen.tile_at(cell) == WorldGenerator.Tile.TREE and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW else ""
 
 
 func _show(chunk: Vector2i, plants: Dictionary) -> void:
@@ -228,7 +228,7 @@ func add_item(item: Dictionary) -> Variant:
 	if list == null:
 		node.add_child(_rail())
 		list = []
-	node.position = Iso3D.place(item.cell, Iso3D.up_of_px(world.generator.height_at(item.cell) * Heights.level_px()))
+	node.position = Iso3D.place(item.cell, Iso3D.up_of_px((world.generator.height_at(item.cell) + world.generator.land_level(Vector2(item.cell))) * Heights.level_px()))
 	node.position += Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
 	_set_pieces(node, list, float(item.data.get("turn", 0.0)))
 	if kind.begins_with("stall"):

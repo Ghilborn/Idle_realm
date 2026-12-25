@@ -118,6 +118,39 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 	a.place = p
 	a.house = _house(n, a, delta)
 	a.step(delta)
+	if n is Walker and a.card == null and a.horse == null and a._shadow != null:
+		a.lie_on(view.lean_at(n as Walker, p))
+	if n is Walker and a.body != null and a.horse == null:
+		_step_by_pace(a, p, (n as Walker).state == Walker.State.WALKING, delta)
+
+
+func _gait(a: Actor3D, clip: String) -> String:
+	return "walk" if clip == "run" and a.pace < TO_RUN else clip
+
+
+const WALK := 1.5  # units a second at which the feet of each clip stand still on the ground
+const RUN := 4.35
+const TO_RUN := 2.8
+
+
+## Feet that do not slide: at a stroll the walk, faster the run, each as quick as the way really goes (uphill and in water slower).
+func _step_by_pace(a: Actor3D, p: Vector3, walks: bool, delta: float) -> void:
+	var player: AnimationPlayer = a.body._anim_player
+	if player == null or delta <= 0.0:
+		return
+	var way := Vector2(p.x, p.z) + Vector2(Iso3D.origin)
+	var pace := way.distance_to(a.was_at) / delta
+	a.was_at = way
+	if not walks or pace > 12.0:  # (standing, working, or set down elsewhere)
+		a.pace = 0.0 if not walks else a.pace
+		player.speed_scale = 1.0
+		return
+	a.pace = lerpf(a.pace, pace, 1.0 - exp(-8.0 * delta)) if a.pace > 0.0 else pace
+	var clip := a.body._current_kind
+	if clip != "run" and clip != "walk":
+		player.speed_scale = 1.0
+		return
+	player.speed_scale = clampf(a.pace / (RUN if clip == "run" else WALK), 0.45, 1.9)
 
 
 func _dress_hero(a: Actor3D) -> void:
@@ -131,7 +164,7 @@ func _dress_hero(a: Actor3D) -> void:
 	var walks := hero.state == Walker.State.WALKING
 	if a.horse != null:
 		a.horse.play("run" if walks else "stand")
-	a.play("stance" if a.horse != null or a.lying else (hero._walk_anim() if walks else (hero._work_anim if hero.state == Walker.State.WORKING else "stance")))
+	a.play("stance" if a.horse != null or a.lying else (_gait(a, hero._walk_anim()) if walks else (hero._work_anim if hero.state == Walker.State.WORKING else "stance")))
 	var flat := hero._hero3d  # the live picture of the 2D view: no longer drawn, but it still says where a torch or a rod ends (held_point)
 	if flat != null and flat._built and flat._sprite.visible:
 		flat._sprite.visible = false

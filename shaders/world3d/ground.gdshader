@@ -14,41 +14,35 @@ global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 
 uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray lib_nrm : repeat_enable, filter_linear_mipmap_anisotropic;  // normal x, y, roughness, cavity
+#include "res://shaders/world3d/ground_lies.gdshaderinc"
+
 uniform sampler2DArray tiles : repeat_enable, filter_linear_mipmap_anisotropic;  // tools/world3d/ground_tiles.py: facing x, z, height, openness
 uniform sampler2DArray tiles_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray stones : repeat_enable, filter_nearest;  // steps to the middle of the stone, two dice
-uniform sampler2D map : filter_nearest, repeat_enable;  // r: kind of ground
-uniform sampler2D map_soft : filter_linear, repeat_enable;  // the same. g: openness (how much sky the place sees), b: how far inside a street, a: how ragged borders are
-uniform sampler2D kerbs : filter_linear, repeat_enable;  // 512 x 512, half cells (KerbLines): r: above 0.5 on the road's side of a kerb (0.2745 a unit), g: is there one near
-uniform sampler2D heights : filter_nearest, repeat_enable;  // 512 x 512: the height at every half cell, 1/255 = 1/64 level
-uniform sampler2D noise : filter_linear, repeat_enable;  // r, g: ragged edges, -0.5 to 0.5 round 0.5
-uniform sampler2D drifts : filter_linear, repeat_enable;  // r, g: slow drifts round 0, finer steps than 8 bits have
-uniform vec2 origin;  // the cell drawn at world (0, 0), modulo PERIOD
+uniform sampler2D heights : filter_nearest, repeat_enable;  // 512 x 512: the height at every half cell, in levels
 uniform float level_high = 0.8165;  // units of one height level
-uniform vec4 look[32];  // per kind: layer, layer of its patches, 1 / span, 1 / span of the patches. From PAVED on: its tile, where its stone colours begin in `hues`, 1 / span
 uniform vec3 hues[64];  // 16 colours for the stones of each paving
-uniform vec4 tone[32];  // per kind: tint, rank
 uniform vec4 spots[32];  // per kind: tint of the patches, how much of them
-uniform vec4 edge[32];  // per kind: wetness, half the width of its border, how it is laid (Ground3D.COPIES), how strongly its bumps show
+uniform sampler2D shoal : filter_linear_mipmap, repeat_enable;  // how much of the land about is water
+uniform float water_up = -10.0;  // units: how high clear water stands
 uniform float rain = 0.0;  // the weather's wetness, 0 to 1
 uniform float detail = 1.0;  // how strongly bumps shape the light
 
 const float WHOLE = 1.5;  // edge.z: below it two copies lie in patches,
-const float PAVED = 2.5;  // above it a tile of real stones,
-const float BLADES = 3.5;  // above this one of real blades
+const float SOIL = 3.0;  // the tile of brown soil: the cut edge of the turf shows it
 const float HIGH = 0.12;  // units: how high 1 is in a tile of stones,
-const float HIGH_BLADES = 0.30;  // and in one of blades
+const float HIGH_BLADES = 0.18;  // and in one of blades
 const float TAN = 1.2247449;  // how far the camera's line runs in x and z while it climbs one unit
 const vec3 EARTH = vec3(0.070, 0.053, 0.038);
 
 varying vec3 world_pos;
 varying vec3 slope;  // the normal of the mesh
 varying float sunny;  // 0 where a stone keeps the sun off its neighbour
-varying float pale;  // how grey the moon is on the ground
+varying float pale;  // how far the night is on
 varying float gloss;  // how much of the sun is mirrored
 
 float high_at(ivec2 p) {
-	return texelFetch(heights, p & ivec2(511), 0).r * 255.0 / 64.0 * level_high;
+	return texelFetch(heights, p & ivec2(511), 0).r * level_high;
 }
 
 void vertex() {
@@ -115,64 +109,6 @@ void loose(int k, vec2 c, vec2 dx, vec2 dy, vec3 slow, out vec3 alb, out vec4 nr
 	nr.a = mix(1.0 - 0.25 * (1.0 - min(edge[k].w, 1.0)), nr.a, min(edge[k].w, 1.0));
 }
 
-// Whose ground a place is. The nine cells round it have shares (a quadratic spline: a staircase of cells becomes one smooth line).
-// `lead`: by how much the first kind wins; `to`: the way in which it wins more.
-void whose(vec2 p, out int first, out int second, out float lead, out vec2 to) {
-	vec2 base = floor(p);
-	vec2 f = p - base - 0.5;
-	vec3 wx = vec3(0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x));
-	vec3 wz = vec3(0.5 * (0.5 - f.y) * (0.5 - f.y), 0.75 - f.y * f.y, 0.5 * (0.5 + f.y) * (0.5 + f.y));
-	vec3 vx = vec3(f.x - 0.5, -2.0 * f.x, f.x + 0.5);
-	vec3 vz = vec3(f.y - 0.5, -2.0 * f.y, f.y + 0.5);
-	int kind[9];
-	vec3 share[9];
-	int n = 0;
-	for (int j = 0; j < 3; j++) {
-		for (int i = 0; i < 3; i++) {
-			int k = int(texelFetch(map, (ivec2(base) + ivec2(i - 1, j - 1)) & ivec2(255), 0).r * 255.0 + 0.5);
-			int s = 0;
-			while (s < n && kind[s] != k) {
-				s++;
-			}
-			if (s == n) {
-				kind[n] = k;
-				share[n] = vec3(tone[k].a, 0.0, 0.0);
-				n++;
-			}
-			share[s] += vec3(wx[i] * wz[j], vx[i] * wz[j], wx[i] * vz[j]);
-		}
-	}
-	vec2 kerb = texture(kerbs, (p + 0.25) / 256.0).rg;
-	if (kerb.g > 0.5) {  // a kerb parts paving and loose land
-		for (int s = 0; s < n; s++) {
-			if ((edge[kind[s]].z > PAVED && edge[kind[s]].z < BLADES) != (kerb.r > 0.5)) {
-				share[s].x -= 5.0;
-			}
-		}
-	}
-	first = kind[0];
-	second = -1;
-	vec3 most = share[0];
-	vec3 next = vec3(-9.0, 0.0, 0.0);
-	for (int s = 1; s < n; s++) {
-		if (share[s].x > most.x) {
-			next = most;
-			second = first;
-			most = share[s];
-			first = kind[s];
-		} else if (share[s].x > next.x) {
-			next = share[s];
-			second = kind[s];
-		}
-	}
-	lead = most.x - next.x;
-	to = most.yz - next.yz;
-}
-
-vec2 ragged_place(vec2 c) {  // borders wander a little; along a kerb they are straight
-	return c + (texture(noise, c / 24.0).rg - 0.5) * 0.95 * texture(map_soft, c / 256.0).a;
-}
-
 // The stone of kind `k` a place belongs to: its middle in cells, two dice.
 vec2 stone_of(int k, vec2 c, out vec2 dice) {
 	float fine = 512.0 * look[k].z;
@@ -185,8 +121,8 @@ vec2 stone_of(int k, vec2 c, out vec2 dice) {
 // The blades of kind `k` at a place, without a repeat to be seen: two copies, one shifted, in big ragged patches. `high` in units.
 void blades(int k, vec2 c, vec2 dx, vec2 dy, float slow, bool blocky, out vec3 alb, out vec4 nr, out float high) {
 	vec3 uv = vec3(c * look[k].z, look[k].x);
-	dx *= look[k].z;
-	dy *= look[k].z;
+	dx *= look[k].z * 0.75;  // (a little sharper than the smallest copies would have it: single blades and crumbs)
+	dy *= look[k].z * 0.75;
 	if (blocky) {
 		dx = vec2(0.004, 0.0);
 		dy = vec2(0.0, 0.004);
@@ -197,6 +133,10 @@ void blades(int k, vec2 c, vec2 dx, vec2 dy, float slow, bool blocky, out vec3 a
 	float s = slow * 14.0;
 	float t = smoothstep(-0.12, 0.12, s + (sh2.b - sh.b) * 1.5);
 	alb = mix(textureGrad(tiles_albedo, uv, dx, dy).rgb, textureGrad(tiles_albedo, uv2, dx, dy).rgb, t) * tone[k].rgb;
+	if (edge[k].w < 0.6) {  // sand: its ripples are only just there, and fade where the wind did not reach
+		vec3 mean = textureLod(tiles_albedo, uv, 7.0).rgb * tone[k].rgb;
+		alb = mix(mean, alb, clamp(0.38 + slow * 2.4, 0.12, 0.75));
+	}
 	sh = mix(sh, sh2, t);
 	high = sh.b * HIGH_BLADES;
 	vec2 way = sh.rg * 2.0 - 1.0;
@@ -207,6 +147,10 @@ float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
 	p += dot(p, p.yx + 33.33);
 	return fract((p.x + p.y) * p.x);
+}
+
+bool leaf_is_loose(int k) {  // sand, pebbles, a bank
+	return k == 0 || k == 4 || k == 5 || k == 10;
 }
 
 void fragment() {
@@ -242,10 +186,60 @@ void fragment() {
 	int second;
 	float lead;
 	vec2 to;
-	vec2 kerb = texture(kerbs, (c + 0.25) / 256.0).rg;
+	vec2 kerb = texture(kerbs, c / 256.0 + 0.5 / 512.0).rg;
 	bool kerbed = kerb.g > 0.5;
-	whose(kerbed ? c : ragged_place(c) + fine * 0.12 * soft.z, first, second, lead, to);
-	bool border = second >= 0;
+	// Grass stands on a turf TURF higher than all beside it. What the camera sees at this point of the flat mesh is found on its line:
+	// it passes the top of the turf at `top`, the ground below at `foot`; between the two it meets the cut edge of the turf.
+	vec2 top = c + vec2(TAN * TURF * 0.5);
+	vec2 foot = c - vec2(TAN * TURF * 0.5);
+	whose(kerbed ? c : ragged_place(top), kerb, first, second, lead, to);
+	float high = grown(first, second, lead, to);
+	bool turf = high > 0.0;
+	float cut = -1.0;  // the edge of the turf: 0 at its foot, 1 under the blades
+	float shade = 1.0;  // the sun's share on the ground beside it
+	vec3 turf_alb;
+	vec4 turf_nr;
+	float turf_high;
+	vec2 out_ = vec2(0.0);
+	if (high > -2.0 || !turf) {
+		int k = is_turf(first) ? first : second;
+		if (high < 1.9 && !kerbed) {
+			whose(ragged_place(foot), kerb, first, second, lead, to);
+			float low = grown(first, second, lead, to);
+			out_ = -normalize(to + vec2(1e-4));
+			if (is_turf(k)) {
+				blades(k, top, dx, dy, slow.x + fine.r * 0.03, blocky, turf_alb, turf_nr, turf_high);
+				vec2 tuft = texture(noise, c / 4.8 + 0.3).rg - 0.5;
+				float x = high + clamp(high - low, -0.5, 0.5) * turf_high * 4.0;
+				turf = x * 0.22 + turf_high + tuft.r * 0.24 - 0.070 > 0.0;  // blades hang over the edge, and it is bare between them
+				turf_alb *= mix(vec3(1.0), vec3(1.14, 1.0, 0.84), smoothstep(0.4, 0.0, high));
+			}
+			if (!turf && low > 0.0) {
+				cut = clamp(low / max(low - min(high, 0.0), 1e-3), 0.0, 1.0);
+			} else if (!turf && low > -1.5) {
+				vec2 way = -w3_sun_dir.xz / max(-w3_sun_dir.y, 0.25) * TURF;
+				shade = 1.0 - smoothstep(-0.08, 0.06, low + dot(to, way) * 0.9);
+			}
+			lead = low;
+		} else if (turf) {
+			blades(k, top, dx, dy, slow.x + fine.r * 0.03, blocky, turf_alb, turf_nr, turf_high);
+		}
+	}
+	float beside = clamp(-lead, 0.0, 2.0);  // how far the turf is from the ground below it
+	if (turf) {
+		c = top;
+	} else {
+		c = foot;
+		if (!kerbed && is_turf(second)) {  // it goes on under the turf
+			second = -1;
+			lead = 1.0;
+		}
+		if (cut >= 0.0) {
+			first = is_turf(first) ? (second >= 0 ? second : first) : first;
+			second = -1;
+		}
+	}
+	bool border = second >= 0 && !turf && cut < 0.0;
 	int stone = -1;  // the kind of paving whose stone lies here
 	vec2 mid = vec2(0.0);
 	vec2 dice = vec2(0.0);
@@ -256,7 +250,42 @@ void fragment() {
 	float leaf_high = -1.0;
 	int creeps = -1;  // grass that fills the place of a stone which is not there
 	int bed = -1;  // loose ground round and between them
-	for (int i = 0; i < 2; i++) {
+	float worn = 0.0;
+	if (border && !kerbed && edge[first].z > BLADES && edge[second].z > BLADES) {
+		// Two loose grounds (a road through a field): they get into each other, crumb by crumb.
+		int hi = tone[first].a >= tone[second].a ? first : second;
+		int lo = hi == first ? second : first;
+		vec3 a1;
+		vec3 a2;
+		vec4 n1;
+		vec4 n2;
+		float h1;
+		float h2;
+		blades(hi, c, dx, dy, slow.x + fine.r * 0.03, blocky, a1, n1, h1);
+		blades(lo, c, dx, dy, slow.x + fine.r * 0.03, blocky, a2, n2, h2);
+		int own;
+		int b;
+		float x;
+		vec2 y;
+		whose(ragged_place(c + vec2(TAN * h1 * 0.7)), vec2(0.0), own, b, x, y);
+		x = own == hi ? x : (b == hi ? -x : -1.0);
+		vec2 tuft = texture(noise, c / 4.8 + 0.3).rg - 0.5;
+		float over = h1 - h2 * 0.7 + x * 0.25 + tuft.r * 0.10;
+		float t = blocky ? step(0.0, over) : smoothstep(-0.006, 0.006, over);
+		n2.a *= 1.0 - 0.25 * smoothstep(-0.07, 0.0, over);
+		leaf = t > 0.5 ? hi : lo;
+		leaf_alb = mix(a2, a1, t);
+		leaf_nr = mix(n2, n1, t);
+		leaf_high = mix(h2, h1, t);
+		worn = 1.0;
+	}
+	if (turf) {
+		leaf = is_turf(first) ? first : (is_turf(second) ? second : 7);
+		leaf_alb = turf_alb;
+		leaf_nr = turf_nr;
+		leaf_high = 1.0;
+	}
+	for (int i = 0; i < 2 && leaf < 0 && cut < 0.0; i++) {
 		int k = i == 0 ? first : second;
 		if (k < 0) {
 			break;
@@ -269,10 +298,10 @@ void fragment() {
 				vec2 m = stone_of(k, c, d2);
 				int own = first;
 				float far = 1.0;
-				if (border && !kerbed) {  // (a kerb cuts its stones)
+				if (border && !kerbed) {
 					int b;
 					vec2 y;
-					whose(ragged_place(m), own, b, far, y);
+					whose(ragged_place(m), vec2(0.0), own, b, far, y);
 				}
 				if (own == k) {
 					stone = k;
@@ -287,14 +316,13 @@ void fragment() {
 			float h;
 			blades(k, c, dx, dy, slow.x + fine.r * 0.03, blocky, a, n, h);
 			int own = first;
-			if (border) {
+			if (border && !kerbed) {
 				int b;
 				float x;
 				vec2 y;
-				vec2 root = c + vec2(TAN * h * 0.7);
-				whose(kerbed ? root : ragged_place(root) + fine * (0.10 + 0.25 * soft.z), own, b, x, y);
-				if (!kerbed && b == k && tone[k].a > tone[own].a && edge[own].z > BLADES && x < (h - 0.055) * 7.0 * soft.z) {
-					own = k;  // its tallest tufts stand out on the lower ground beside it
+				whose(ragged_place(c + vec2(TAN * h * 0.7)) + fine * (0.10 + 0.25 * soft.z), vec2(0.0), own, b, x, y);
+				if (b == k && tone[k].a > 0.07 && x < (h - 0.055) * 5.0 * soft.z) {
+					own = k;  // its tallest blades lean out over the stones
 				}
 			}
 			if (own != k && leaf < 0) {
@@ -392,15 +420,29 @@ void fragment() {
 			t = step(0.5, t);
 		}
 		int beside = leaf == first ? second : first;
-		if (border && beside >= 0 && tone[beside].a > tone[leaf].a + 0.02) {
+		if (worn < 0.5 && border && beside >= 0 && tone[beside].a > tone[leaf].a + 0.02) {
 			leaf_nr.a *= 1.0 - 0.45 * smoothstep(0.30, 0.0, lead);  // in the shade of the grass
 		}
-		leaf_alb *= 1.0 + slow.z * 0.34 + slow.y * 0.18;
-		leaf_alb *= mix(vec3(1.0), vec3(1.10, 1.0, 0.82), clamp(slow.x, -0.4, 0.6));  // here drier, there greener
+		leaf_alb *= 1.0 + slow.z * 0.60 + slow.y * 0.26;
+		leaf_alb *= mix(vec3(1.0), vec3(1.22, 1.0, 0.72), clamp(slow.x * 2.2, -0.6, 1.0));  // here drier, there greener
 		alb = mix(alb, leaf_alb, t);
 		nr = mix(nr, leaf_nr, t);
 		wet = mix(wet, edge[leaf].x, t);
 		relief = t > 0.5 ? -1.0 : relief;
+	}
+	if (cut >= 0.0) {  // the edge of the turf: dark earth with roots, crumbling at its foot
+		vec3 uv = vec3(c * 0.16, SOIL);
+		vec3 clods = textureGrad(tiles_albedo, uv, dx * 0.16, dy * 0.16).rgb;
+		vec4 sh = textureGrad(tiles, uv, dx * 0.16, dy * 0.16);
+		// the soil of the place, darker and cooler; roots hang out of it
+		alb = clods * tone[3].rgb * mix(vec3(1.0), vec3(0.72, 0.72, 0.74), smoothstep(0.1, 0.95, cut));
+		float root = texture(noise, vec2(dot(c, vec2(out_.y, -out_.x)) * 1.7, cut * 0.05 + 0.2)).r;
+		alb = mix(alb, vec3(0.135, 0.105, 0.070), smoothstep(0.60, 0.66, root + cut * 0.05) * smoothstep(0.15, 0.5, cut) * 0.7);
+		nr = vec4(out_ * 0.4 + (sh.rg * 2.0 - 1.0) * 1.0, 0.95, mix(0.95, 0.80, cut) * sh.a);
+		wet = 0.0;
+		relief = -1.0;
+	} else if (!turf && !kerbed) {  // and in its shade the ground
+		nr.a *= 1.0 - 0.22 * smoothstep(0.45, 0.0, beside);
 	}
 	if (kerbed) {  // the stones of the kerb keep some sky off, and dirt gathers at their foot
 		float near = smoothstep(0.34, 0.10, abs(kerb.r - 0.5) * 3.643);
@@ -412,6 +454,16 @@ void fragment() {
 	if (rain > 0.0) {
 		float low_ = stone >= 0 ? 0.12 * (1.0 - nr.a) : 0.0;
 		pool = smoothstep(0.0, 0.05, rain * 0.30 - 0.32 + slow.y * 0.6 + fine.r * 0.10 + low_) * step(0.001, edge[first].x);
+	}
+	float above = at.y - water_up;
+	if (above < 0.75 && leaf_is_loose(first)) {  // the beach: dark and firm where the last waves ran
+		float near = smoothstep(0.02, 0.16, textureLod(shoal, (at.xz + origin) / 256.0, 2.0).r);
+		float line = 0.24 + 0.16 * (ragged.r - 0.5) * 2.0;
+		wet = max(wet, near * smoothstep(line + 0.05, line - 0.05, above));
+		alb *= 1.0 - 0.22 * near * smoothstep(line + 0.05, line - 0.05, above);
+		float wrack = smoothstep(0.075, 0.0, abs(above - line - 0.10 - fine.r * 0.16)) * near;  // what the highest wave left: weed and bits
+		float bits = smoothstep(0.60, 0.72, texture(noise, (at.xz + origin) * 0.9).r * 0.6 + texture(noise, (at.zx + origin.yx) * 2.3).g * 0.4 + 0.08 * wrack);
+		alb = mix(alb, vec3(0.055, 0.045, 0.022), bits * wrack * 0.8);
 	}
 	wet = clamp(max(wet, rain * 0.75), 0.0, 1.0);
 	alb *= (1.0 - 0.35 * wet) * mix(1.0, 0.55, pool) * block;
@@ -425,19 +477,15 @@ void fragment() {
 		nw = normalize(wn + tilt * (1.0 - pool));
 		lean = vec2(0.0);
 	}
-	// At night the eye loses colour before it loses light: ground away from the lamps is a cool grey, not blue.
-	float dim = 1.0 - smoothstep(0.15, 0.7, dot(w3_sun, vec3(0.333)));
-	vec3 sky = mix(w3_sky, vec3(0.92, 1.0, 1.16) * dot(w3_sky, vec3(0.30, 0.45, 0.25)), 0.85 * dim);
+	float dim = night_of(w3_sun);
+	vec3 sky = night_grey(w3_sky, dim);
+	sky *= 1.0 + 0.6 * dim;  // (no shadow of the moon is black)
 	vec3 lit = sky * (0.62 + 0.38 * nw.y) * open;
 	lit += w3_sun * (0.16 * open + (1.0 - w3_live_sun) * max(dot(nw, -w3_sun_dir), 0.0) * mix(0.35, 1.0, open));
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + lean * 0.7 - w3_grid_rect.xy) * w3_grid_rect.z;  // (a stone's side that leans to the lamp gets more of it)
 	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * mix(1.0, nr.a, 0.7 * detail);
-	{  // (as set_lit does it: by moonlight grass is a grey green, lamplight keeps its colour)
-		const vec3 GREY = vec3(0.30, 0.55, 0.15);
-		float grey = 0.55 * dim * dot(lit, GREY) / (dot(lit, GREY) + 2.0 * dot(lamp, GREY) + 0.02);
-		alb = mix(alb, dot(alb, GREY) * vec3(0.86, 1.06, 1.0), grey);
-	}
+	alb = moon_grey(alb, lit, lamp, dim);
 	lit += lamp;
 	if (blocky) {
 		lit *= 1.0 + dot(tilt, vec3(-0.35, 0.8, -0.35));
@@ -448,7 +496,7 @@ void fragment() {
 		vec3 far = texture(w3_grid, m).rgb * w3_grid_rect.w;
 		shine = (far * 0.30 + sky * (0.025 + 0.10 * pool) * open) * wet * max(pool, smoothstep(0.35, 0.75, ragged.g * 0.5 + nr.a * 0.45)) * (1.1 - nr.b);
 	}
-	pale = 0.85 * dim;
+	pale = dim;
 	sunny = 1.0;
 	if (relief >= 0.0 && !blocky) {  // three steps along the pictures towards the sun
 		vec3 to_sun = -w3_sun_dir;
@@ -461,15 +509,18 @@ void fragment() {
 		}
 		sunny = mix(1.0, sunny, detail);
 	}
+	sunny *= shade;
 	ALBEDO = alb;
 	ROUGHNESS = nr.b * (1.0 - 0.5 * wet);
 	gloss = 0.05 + 0.22 * wet + (relief >= 0.0 ? 0.05 : 0.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
-	EMISSION = alb * lit + shine;
+	vec3 hill = hill_light(wn, w3_sun_dir);
+	ALBEDO = alb * hill;
+	EMISSION = alb * lit * hill + shine;
 }
 
 void light() {
-	vec3 colour = mix(LIGHT_COLOR, vec3(0.92, 1.0, 1.16) * dot(LIGHT_COLOR, vec3(0.30, 0.45, 0.25)), pale);
+	vec3 colour = night_grey(LIGHT_COLOR, pale);
 	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * sunny * ATTENUATION * colour / PI;
 	vec3 h = normalize(LIGHT + VIEW);
 	float s = pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS));

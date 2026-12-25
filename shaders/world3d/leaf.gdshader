@@ -228,8 +228,11 @@ void fragment() {
 			vec3 m = vec3(e.rg * 2.0 - 1.0, 0.0);
 			m.z = sqrt(max(1.0 - dot(m.xy, m.xy), 0.05));
 			n = normalize((ax * m.x + ay * m.y) * 1.1 + az * m.z + facing * 0.5);
-			alb = t.rgb * (vec3(0.62, 0.84, 1.35) + vec3(0.88, 0.28, -0.45) * COLOR.g) * COLOR.b;  // (hue: shade is cooler and bluer than the sunlit top)
-			open_leaf = (0.18 + 1.25 * COLOR.r) * mix(0.35, 1.0, e.a);
+			alb = t.rgb * (vec3(0.62, 0.82, 1.30) + vec3(0.56, 0.20, -0.38) * COLOR.g) * COLOR.b;  // (hue: shade is cooler and bluer than the sunlit top)
+			float tree = fract(tone * 37.0);  // no two trees are quite the same green
+			alb *= mix(vec3(0.86, 0.97, 1.10), vec3(1.16, 1.0, 0.86), tree);
+			alb *= mix(0.50, 1.08, smoothstep(-0.75, 0.65, normalize(facing).y));  // (the underside of each bough lies in its own shade)
+			open_leaf = (0.10 + 1.36 * COLOR.r * sqrt(COLOR.r)) * mix(0.35, 1.0, e.a);
 			glow = e.b * (0.25 + 0.75 * COLOR.r);
 		} else if (clump) {
 			alb = COLOR.rgb * COLOR.rgb * t.b;

@@ -20,6 +20,7 @@ var card: ActorCard
 var cell_pos := Vector2.ZERO  # in cells, whole numbers = the middle of a cell
 var height := 0.0  # of the floor, in units
 var place := Vector3.INF  # the feet in 3D: goes before cell_pos and height (World3DView.place_of)
+var heading := NAN  # which way he looks, radians about up (0 = +z), when he may turn freely: then `facing` is not read
 var facing := 6  # HeroSprites row: 0 to 7 = W, NW, N, NE, E, SE, S, SW on the screen
 var house: Node3D  # (SetNode or KitHouse): the building they are in, or null outdoors
 var clock: SkyClock
@@ -31,6 +32,9 @@ var _read_at := Vector3.INF
 var _read_tones: Array[Vector3] = []
 var _read_house: Node3D
 var _shadow: MeshInstance3D
+var was_at := Vector2.INF
+var pace := 0.0  # units a second, smoothed
+var _laid := Basis()  # its shadow on level ground
 var _spot := 0.95  # how wide the shadow under the feet is
 var _holder: Node3D
 var _saddled := ""  # what the horse ridden looks like
@@ -152,10 +156,16 @@ func _seat() -> void:
 	Hero3DSprite.seat(body, horse, body._rider_pose)
 
 
+## The ground under the feet leans: its shadow lies on it instead of cutting into it.
+func lie_on(ground: Vector3) -> void:
+	_shadow.basis = Basis(Quaternion(Vector3.UP, ground)) * _laid
+
+
 func _lay_shadow() -> void:
 	var yaw := ActorRig.yaw_of(facing)
 	_shadow.basis = Basis(Vector3.UP, yaw).scaled_local(Vector3(_spot, 1.0, _spot)) if horse == null \
 		else Basis(Vector3.UP, yaw).scaled_local(Vector3(1.0, 1.0, 2.5))
+	_laid = _shadow.basis
 	_shadow.visible = not lying
 
 
@@ -215,6 +225,10 @@ func _turn(delta: float) -> void:
 			body.set_facing(facing)
 			if lying:
 				body.rotation.y = 0.0
+		if not is_nan(heading) and not lying:
+			body.rotation.y = heading
+			_laid = Basis(Vector3.UP, heading).scaled_local(Vector3(_spot, 1.0, _spot))
+			_shadow.basis = _laid
 	if facing != _faced or lying != _lay:
 		_faced = facing
 		_lay = lying

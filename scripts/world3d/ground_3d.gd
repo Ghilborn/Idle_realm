@@ -12,6 +12,7 @@ const SHADER := preload("res://shaders/world3d/ground.gdshader")
 const N := 256  # cells along one side of the window. A chunk may be loaded at most N / 2 cells from the hero
 const PERIOD := 768  # every pattern of the shader repeats after this many cells, so the moving origin shows no jump
 const CHUNK := 16
+const TURF := 0.05  # units: so much higher grass stands than what lies beside it (as ground_lies.gdshaderinc has it)
 const REACH := 2  # cells from which a wall darkens the ground
 const DARK := [0.10, 0.24, 0.32, 0.24, 0.10]  # how a wall's shade spreads: about 1.5 cells to each side
 const MAX_KINDS := 32
@@ -19,7 +20,7 @@ const MAX_KINDS := 32
 ## game with real stones or blades (tools/world3d/ground_tiles.py; the kind names it as "tile").
 const COPIES := ["turned", "combed", "whole", "stones", "blades"]
 const TILE := "res://assets/world3d/ground/tiles_%s.png"
-const TILES := {"town": [0, 6.0], "lawn": [1, 8.0], "path": [2, 6.0], "soil": [3, 6.0]}  # layer, units across: as ground_tiles.py has them
+const TILES := {"town": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0]}  # layer, units across: as ground_tiles.py has them
 ## The colours of the stones of a paving with their shares, as the old tiles had them (tools/blender/roads4_setts.py).
 const STONES := {
 	"town": {"b4b7bd": 4, "aeb2ba": 3, "babbbd": 2, "b1b4bb": 2, "b8b5af": 2, "a8abb3": 2, "92949b": 1},
@@ -46,14 +47,18 @@ var material: ShaderMaterial
 var kerb: KerbLines  # where the kerb of the towns runs: paving and loose land end at it (Kerb3D lays the stones)
 var low := 0.0  # height of level ground. (A finished set has its floors 0.1 over the ground: it stands that much higher, or this is -0.1.)
 
+var grass: Grass3D  # the blades that stand on it
+var length_at := Callable()  # (cell) -> which grass grows there (Grass3D.LAWN...)
+
 var _kind_at := Callable()  # (cell) -> kind
 var _solid_at := Callable()  # (cell) -> 0 to 1: how much the thing on the cell keeps the sky off; STREET on a street
 var _ragged_at := Callable()  # (cell) -> 0 to 1: how much its borders wander
 var _relief_at := Callable()  # (cell) -> relief byte (Heights)
 var _has_relief := Callable()  # (Rect2i) -> bool
+var land_at := Callable()  # (place in cells) -> levels: hills and valleys. Set it before setup_world() or setup_made()
 
 var _map := PackedByteArray()  # r: kind, g: openness, b: how far inside a street, a: how ragged borders are
-var _high := PackedByteArray()  # 64 = one level
+var _high := PackedFloat32Array()  # in levels (Heights): the land's own shape, terraces and dips; a level is level_high units
 var _side := PackedByteArray()  # r: which side of the kerb a corner point of the half cells is on (above 0.5: the road's), g: is there a kerb near
 var _side_image: Image
 var _side_texture: ImageTexture
@@ -62,6 +67,8 @@ var _ask_anew := false  # the map is out of date
 var _kerb_chunk := NONE  # the chunk whose kerb is worked out: its kinds are in the map
 var _side_slots := {}  # places of the window that hold a kerb
 var _map_image: Image
+var _wet := PackedByteArray()  # 255 where clear water lies: its smaller copies (mipmaps) say how far the shore is
+var _wet_texture: ImageTexture
 var _high_image: Image
 var _map_texture: ImageTexture
 var _high_texture: ImageTexture
@@ -76,6 +83,7 @@ var _origin := Vector2i(1 << 30, 0)
 var _level_high := 0.8165
 
 static var _about: Array = []
+static var _turfs := PackedByteArray()  # kind -> 1 = grass with blades
 static var _noise: Array[ImageTexture] = []
 static var _flat_mesh: ArrayMesh
 static var _fine_mesh: ArrayMesh
@@ -86,24 +94,34 @@ func _init() -> void:
 	_map.resize(N * N * 4)
 	_high.resize(N * N * 4)
 	_map_image = Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, _map)
-	_high_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_R8, _high)
+	_high_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RF, _high.to_byte_array())
 	_map_texture = ImageTexture.create_from_image(_map_image)
 	_high_texture = ImageTexture.create_from_image(_high_image)
 	material = make_material()
 	material.set_shader_parameter("map", _map_texture)
 	material.set_shader_parameter("map_soft", _map_texture)
 	material.set_shader_parameter("heights", _high_texture)
+	_wet.resize(N * N)
+	_wet_texture = ImageTexture.create_from_image(_wet_image())
+	material.set_shader_parameter("shoal", _wet_texture)
+	material.set_shader_parameter("water_up", -float(RollingHills.data().water) * _level_high)
 	_side.resize(N * N * 8)
 	_side_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RG8, _side)
 	_side_texture = ImageTexture.create_from_image(_side_image)
 	material.set_shader_parameter("kerbs", _side_texture)
 	material.set_shader_parameter("level_high", _level_high)
+	grass = Grass3D.new(self)
+	add_child(grass)
+	for k: String in ["map", "map_soft", "kerbs", "heights", "level_high", "noise", "drifts", "look", "tone", "edge"]:
+		grass.material.set_shader_parameter(k, material.get_shader_parameter(k))
 
 
 # --- As a layer of World3DView ---------------------------------------------------------------------------------------
 
 func setup(the_view: World3DView) -> void:
 	super(the_view)
+	if the_view.world.generator.hills != null:
+		land_at = func(place: Vector2) -> float: return world.generator.land_level(place - Vector2(0.5, 0.5))
 	_look_into(world)
 
 
@@ -155,6 +173,7 @@ func _look_into(the_world: WorldMap) -> void:
 	_kind_at = world_kind
 	_solid_at = world_solid
 	_ragged_at = world_ragged
+	length_at = func(c: Vector2i) -> int: return Grass3D.world_length(the_world, c)
 	_relief_at = the_world.generator.relief_at
 	_has_relief = the_world.generator.has_relief_in
 	kerb = KerbLines.of_world(the_world.generator, func(c: Vector2i) -> int:
@@ -171,6 +190,8 @@ func setup_made(chunks: Rect2i, kind_at: Callable, solid_at := Callable(), relie
 	_kind_at = kind_at
 	_solid_at = solid_at if solid_at.is_valid() else func(_c: Vector2i) -> float: return 0.0
 	_ragged_at = func(_c: Vector2i) -> float: return 1.0
+	if not length_at.is_valid():
+		length_at = func(_c: Vector2i) -> int: return Grass3D.LAWN
 	_relief_at = relief_at if relief_at.is_valid() else func(_c: Vector2i) -> int: return 0
 	_has_relief = func(_r: Rect2i) -> bool: return relief_at.is_valid()
 	for y in range(chunks.position.y, chunks.end.y):
@@ -200,6 +221,8 @@ func work(middle: Vector2, budget := -1) -> void:
 	_at_rim = false
 	_town_near = true
 	_send()
+	if budget == 0 or Time.get_ticks_usec() - t0 < budget_usec:
+		grass.work(middle, 0 if budget == 0 else 250)
 	spent_usec = Time.get_ticks_usec() - t0
 
 
@@ -269,16 +292,21 @@ func height_at(place: Vector2) -> float:
 	var f := p - p.floor()
 	var a := lerpf(_high_of(i), _high_of(i + Vector2i(1, 0)), f.x)
 	var b := lerpf(_high_of(i + Vector2i(0, 1)), _high_of(i + Vector2i.ONE), f.x)
-	return low + lerpf(a, b, f.y) / 64.0 * _level_high
+	return low + lerpf(a, b, f.y) * _level_high
 
 
 func _high_of(p: Vector2i) -> float:
-	return float(_high[(p.y & (N * 2 - 1)) * N * 2 + (p.x & (N * 2 - 1))])
+	return _high[(p.y & (N * 2 - 1)) * N * 2 + (p.x & (N * 2 - 1))]
 
 
 ## The kind of ground that is drawn at a cell (NOTHING where no chunk is).
 func kind_drawn(cell: Vector2i) -> int:
 	return int(_map[_index(cell)]) if _chunks.has(_chunk_of(cell)) else NOTHING
+
+
+## Does grass grow on this cell?
+func is_turf(cell: Vector2i) -> bool:
+	return bool(_turfs[kind_drawn(cell)])
 
 
 ## The openness that is drawn at a cell, 0.45 beside walls to 1 in the open.
@@ -288,6 +316,9 @@ func open_drawn(cell: Vector2i) -> float:
 
 ## Something was built or taken away on these cells.
 func changed(rect: Rect2i) -> void:
+	_loose.clear()
+	_sandy.clear()
+	_dune_at.clear()
 	_ask_anew = true
 	var near := rect.grow(KerbLines.SMOOTH + 3 if kerb != null and kerb.forget(rect) else REACH)
 	_ask_anew = false
@@ -297,6 +328,72 @@ func changed(rect: Rect2i) -> void:
 		for x in range(a.x, b.x + 1):
 			if _chunks.has(Vector2i(x, y)):
 				_todo[Vector2i(x, y)] = null
+
+
+const HALVES: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+const DIP_WIDE := 2.3  # over so many cells the grass comes down to what lies lower (land.json, "dips")
+var _loose := {}  # cell -> how much lower it lies than the grass, in levels
+var _sandy := {}  # cells of beach sand
+var _dune_at := {}
+var _dune_noise: FastNoiseLite
+var _dips := PackedFloat32Array()  # kind -> the same
+var _dip_all := PackedFloat32Array()  # half -> the weight of all the cells round it
+
+
+## How far the ground lies lower at a place: worn paths in a shallow hollow with soft shoulders, water in its bed. A street stays level.
+## `half`: which half of the cell (HALVES) the place is. Only cells that lie lower are looked at (_low_cells).
+func _dip(place: Vector2, half: int, low_cells: PackedFloat32Array) -> float:
+	var deep := 0.0
+	var sum := 0.0
+	for i in range(0, low_cells.size(), 3):
+		var dx := low_cells[i] - place.x
+		if dx >= DIP_WIDE or dx <= -DIP_WIDE:
+			continue
+		var dy := low_cells[i + 1] - place.y
+		var d := (dx * dx + dy * dy) / (DIP_WIDE * DIP_WIDE)
+		if d >= 1.0:
+			continue
+		var w := (1.0 - d) * (1.0 - d)
+		deep += w * low_cells[i + 2]
+		sum += w
+	return deep / sum * smoothstep(0.0, 1.0, sum / _dip_all[half]) if sum > 0.0 else 0.0
+
+
+## The cells round a row of a chunk that lie lower than the grass: x, y of the middle, how much, one after the other.
+func _low_cells(corner: Vector2i, y: int) -> PackedFloat32Array:
+	if _dips.is_empty():
+		_dips.resize(MAX_KINDS)
+		var d: Dictionary = RollingHills.data().dips
+		for k: Array in [[GroundBlend.ROAD, d.path], [GroundBlend.DIRT, d.path], [GroundBlend.BANK, d.bank], [GroundBlend.PEBBLE, d.bank], [GroundBlend.WATER, d.water], [GroundBlend.SWAMP_WATER, d.bog]]:
+			_dips[k[0]] = float(k[1])
+		for h in HALVES:
+			var all := 0.0
+			for dy in range(-3, 4):
+				for dx in range(-3, 4):
+					var r := (Vector2(dx, dy) + Vector2(0.5, 0.5) - Vector2(h) * 0.5).length_squared() / (DIP_WIDE * DIP_WIDE)
+					all += (1.0 - r) * (1.0 - r) if r < 1.0 else 0.0
+			_dip_all.append(all)
+	var out := PackedFloat32Array()
+	for cy in range(y - 2, y + 4):
+		for cx in range(corner.x - 3, corner.x + CHUNK + 4):
+			var c := Vector2i(cx, cy)
+			var v: float
+			if _loose.has(c):
+				v = _loose[c]
+			else:
+				var kind := int(_kind_at.call(c))
+				v = _dips[kind]
+				_loose[c] = v
+				if kind == GroundBlend.SAND:
+					_sandy[c] = true
+			if v > 0.0:
+				out.append(cx + 0.5)
+				out.append(cy + 0.5)
+				out.append(v)
+	if _loose.size() > 8192:
+		_loose.clear()
+		_sandy.clear()
+	return out
 
 
 static func _index(cell: Vector2i) -> int:
@@ -326,6 +423,7 @@ func _drop(chunk: Vector2i) -> void:
 	_held.erase(chunk)
 	_rough.erase(chunk)
 	_done = _done.filter(func(d: Array) -> bool: return d[0] != chunk)
+	grass.drop(chunk)
 	if _chunks.has(chunk):
 		_chunks[chunk].queue_free()
 		_chunks.erase(chunk)
@@ -361,6 +459,8 @@ func _has_neighbours(chunk: Vector2i) -> bool:
 func _move() -> void:
 	_origin = Iso3D.origin
 	material.set_shader_parameter("origin", Vector2(posmod(_origin.x, PERIOD), posmod(_origin.y, PERIOD)))
+	grass.material.set_shader_parameter("origin", material.get_shader_parameter("origin"))
+	grass.move()
 	for c: Vector2i in _chunks:
 		_place(_chunks[c], c)
 
@@ -383,7 +483,7 @@ func _work(chunk: Vector2i) -> bool:
 	if job == null:
 		var solid := PackedFloat32Array()
 		solid.resize(SIDE * SIDE)
-		job = {"row": -SIDE, "solid": solid, "any": false, "x": 0, "shade": PackedFloat32Array(), "raised": _has_relief.call(Rect2i(corner, Vector2i.ONE * CHUNK).grow(1))}
+		job = {"row": -SIDE, "solid": solid, "any": false, "x": 0, "shade": PackedFloat32Array(), "raised": land_at.is_valid() or _has_relief.call(Rect2i(corner, Vector2i.ONE * CHUNK).grow(1))}
 		_todo[chunk] = job
 		if world != null:
 			job["town"] = _in_town(corner)
@@ -408,7 +508,7 @@ func _work(chunk: Vector2i) -> bool:
 				job.any = true
 		job.solid = solid
 		return false
-	if job.raised and row < CHUNK * 2:
+	if job.raised and row <= CHUNK * 2:  # (one row and column more: the far edge does not hang down while nothing lies beyond it)
 		_raise(corner, row - CHUNK)
 		return false
 	if kerb != null and job.get("town", true) and not job.get("rough", false):  # where the kerb runs: a row of it at a time, then its picture
@@ -460,6 +560,7 @@ func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
 		var cell := Vector2i(corner.x + x, y)
 		var i := _index(cell)
 		_map[i] = _kind_at.call(cell)
+		_wet[i / 4] = 255 if _map[i] == GroundBlend.WATER else 0
 		var dark := 0.0
 		var street := 0.0
 		if any:
@@ -477,7 +578,7 @@ func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
 	if not job.raised:  # flat: what an earlier chunk left in the window goes
 		var h := (y & (N - 1)) * 2 * N * 2 + (corner.x & (N - 1)) * 2
 		for k in CHUNK * 2:
-			if _high[h + k] != 0 or _high[h + N * 2 + k] != 0:
+			if _high[h + k] != 0.0 or _high[h + N * 2 + k] != 0.0:
 				_high[h + k] = 0
 				_high[h + N * 2 + k] = 0
 				_high_new = true
@@ -487,17 +588,62 @@ func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
 ## the higher side wins, so the lower ground climbs to it over half a cell (S4-08 puts rock there).
 func _raise(corner: Vector2i, row: int) -> void:
 	var y := corner.y + row
-	for x in CHUNK:
+	var low_cells := _low_cells(corner, y) if land_at.is_valid() else PackedFloat32Array()
+	var any_low := not low_cells.is_empty()
+	for x in CHUNK + 1:
 		var cell := Vector2i(corner.x + x, y)
+		if (row == CHUNK or x == CHUNK) and _chunks.has(_chunk_of(cell)):
+			continue
 		var own := _corners(cell)
 		var left := _corners(cell + Vector2i(-1, 0))
 		var up := _corners(cell + Vector2i(0, -1))
 		var both := _corners(cell + Vector2i(-1, -1))
 		var h := (y & (N - 1)) * 2 * N * 2 + (cell.x & (N - 1)) * 2
-		_high[h] = _byte(maxf(maxf(own[0], left[1]), maxf(up[3], both[2])))
-		_high[h + 1] = _byte(maxf((own[0] + own[1]) * 0.5, (up[3] + up[2]) * 0.5))
-		_high[h + N * 2] = _byte(maxf((own[0] + own[3]) * 0.5, (left[1] + left[2]) * 0.5))
-		_high[h + N * 2 + 1] = _byte((own[0] + own[1] + own[2] + own[3]) * 0.25)
+		_high[h] = (maxf(maxf(own[0], left[1]), maxf(up[3], both[2])))
+		_high[h + 1] = (maxf((own[0] + own[1]) * 0.5, (up[3] + up[2]) * 0.5))
+		_high[h + N * 2] = (maxf((own[0] + own[3]) * 0.5, (left[1] + left[2]) * 0.5))
+		_high[h + N * 2 + 1] = ((own[0] + own[1] + own[2] + own[3]) * 0.25)
+		if land_at.is_valid():
+			var dune: Array[float] = [0.0, 0.0, 0.0, 0.0]
+			if _sandy.has(cell):
+				dune = [_dune(cell), _dune(cell + Vector2i(1, 0)), _dune(cell + Vector2i(0, 1)), _dune(cell + Vector2i(1, 1))]
+				dune = [dune[0], (dune[0] + dune[1]) * 0.5, (dune[0] + dune[2]) * 0.5, (dune[0] + dune[1] + dune[2] + dune[3]) * 0.25]
+			for i in 4:
+				var k := HALVES[i]
+				var place := Vector2(cell) + Vector2(k) * 0.5
+				_high[h + k.y * N * 2 + k.x] += dune[i] + float(land_at.call(place)) - (_dip(place, i, low_cells) if any_low else 0.0)
+
+
+## Dunes on a beach, in levels: long backs that lie across the wind, gentle on one side and steep on the other; flat towards the water
+## and the grass. Only drawn: walkers are set on them (World3DView.settle).
+func _dune(corner: Vector2i) -> float:
+	if _dune_at.has(corner):
+		return _dune_at[corner]
+	var sand := 0
+	for y in [-2, -1, 0, 1]:
+		for x in [-2, -1, 0, 1]:
+			var c := corner + Vector2i(x, y)
+			if not _loose.has(c):
+				var kind := int(_kind_at.call(c))
+				_loose[c] = _dips[kind]
+				if kind == GroundBlend.SAND:
+					_sandy[c] = true
+			sand += int(_sandy.has(c))
+	var h := 0.0
+	if sand > 4:
+		var p := Vector2(corner)
+		if _dune_noise == null:
+			_dune_noise = FastNoiseLite.new()
+			_dune_noise.seed = 77
+			_dune_noise.frequency = 0.05
+		var s := p.dot(Vector2(0.55, 0.83)) * 0.17 + _dune_noise.get_noise_2dv(p) * 1.5
+		var t := s - floorf(s)
+		var back := smoothstep(0.0, 1.0, t / 0.68) if t < 0.68 else smoothstep(0.0, 1.0, (1.0 - t) / 0.32)
+		h = back * (0.62 + 1.05 * _dune_noise.get_noise_2dv(p * 1.3 + Vector2(500, 0))) * smoothstep(0.25, 1.0, sand / 16.0)
+	if _dune_at.size() > 8192:
+		_dune_at.clear()
+	_dune_at[corner] = maxf(h, 0.0)
+	return _dune_at[corner]
 
 
 func _corners(cell: Vector2i) -> PackedFloat32Array:
@@ -505,8 +651,12 @@ func _corners(cell: Vector2i) -> PackedFloat32Array:
 	return Heights.corner_levels(r, int(_relief_at.call(cell + Heights.dir_of(r))) & 3 if r >= 4 else 0)
 
 
-static func _byte(level: float) -> int:
-	return clampi(roundi(level * 64.0), 0, 255)
+
+
+func _wet_image() -> Image:
+	var im := Image.create_from_data(N, N, false, Image.FORMAT_L8, _wet)
+	im.generate_mipmaps()
+	return im
 
 
 func _show(chunk: Vector2i, raised: bool) -> void:
@@ -525,17 +675,19 @@ func _send() -> void:
 	var t0 := Time.get_ticks_usec()
 	for d: Array in _done:
 		_show(d[0], d[1])
+		grass.ask(d[0])
 	_done.clear()
 	if _map_new:
 		_map_image.set_data(N, N, false, Image.FORMAT_RGBA8, _map)
 		_map_texture.update(_map_image)
+		_wet_texture.update(_wet_image())
 	if _side_new:
 		_side_image.set_data(N * 2, N * 2, false, Image.FORMAT_RG8, _side)
 		_side_texture.update(_side_image)
 		_side_new = false
 		_map_new = false
 	if _high_new:
-		_high_image.set_data(N * 2, N * 2, false, Image.FORMAT_R8, _high)
+		_high_image.set_data(N * 2, N * 2, false, Image.FORMAT_RF, _high.to_byte_array())
 		_high_texture.update(_high_image)
 		_high_new = false
 	sent_usec = Time.get_ticks_usec() - t0
@@ -660,9 +812,9 @@ func world_solid(cell: Vector2i) -> float:
 	match world.view_tile(cell):
 		WorldGenerator.Tile.ROAD:
 			return STREET
-		WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.OUTCROP:
+		WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID:
 			return 1.0
-		WorldGenerator.Tile.ROCK:
+		WorldGenerator.Tile.ROCK, WorldGenerator.Tile.OUTCROP:
 			return 0.7
 		WorldGenerator.Tile.TREE:
 			return 0.3
@@ -696,7 +848,10 @@ func world_ragged(cell: Vector2i) -> float:
 ## The rows of ground.json, one per kind.
 static func kinds() -> Array:
 	if _about.is_empty():
+		_turfs.clear()
 		_about = (JSON.parse_string(FileAccess.get_file_as_string(FILE)) as Dictionary).kinds
+		for k: Dictionary in _about:
+			_turfs.append(1 if k.copies == "blades" and float(k.rank) > 0.07 else 0)
 	return _about
 
 
@@ -713,7 +868,7 @@ static func make_material() -> ShaderMaterial:
 		var k: Dictionary = kinds()[i if i < kinds().size() else PLAIN]
 		if k.has("tile"):
 			var tile: Array = TILES[k.tile]
-			look.append(Vector4(tile[0], STONES.keys().find(k.tile) * 16, 1.0 / float(tile[1]), 0.0))
+			look.append(Vector4(tile[0], STONES.keys().find(k.tile) * 16, 1.0 / float(tile[1]), _first_like(k)))
 		else:
 			look.append(Vector4(k.layer, k.second, 1.0 / float(k.get("span", spans[int(k.layer)])), 1.0 / float(k.get("second_span", spans[int(k.second)]))))
 		tone.append(Vector4(k.tint[0], k.tint[1], k.tint[2], k.rank))
@@ -731,6 +886,14 @@ static func make_material() -> ShaderMaterial:
 	m.set_shader_parameter("noise", _noises()[0])
 	m.set_shader_parameter("drifts", _noises()[1])
 	return m
+
+
+## The first kind with the same tile, tint, rank and wetness: to the ground's borders they are one.
+static func _first_like(kind: Dictionary) -> int:
+	for k: Dictionary in kinds():
+		if ["tile", "tint", "rank", "wet"].all(func(w: String) -> bool: return k.get(w) == kind[w]):
+			return int(k.number)
+	return int(kind.number)
 
 
 static func _hues() -> PackedVector3Array:

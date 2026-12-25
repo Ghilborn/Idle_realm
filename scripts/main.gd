@@ -94,6 +94,8 @@ func _ready() -> void:
 		generator = made[0]
 	else:
 		generator = WorldGenerator.new(world_seed, world_cfg)
+	if _in_3d:
+		generator.hills = RollingHills.new(generator)
 	_prof("generator")
 	Dungeons.async_prewarm = true  # cave and mine levels are made on worker threads ahead of the hero (joined in _exit_tree)
 	if _user_arg("demo") == "heights":
@@ -560,6 +562,14 @@ func _ready() -> void:
 		var spec := _user_arg("shot").split("@")
 		var wait := float(spec[1]) if spec.size() > 1 else 4.0
 		get_tree().create_timer(wait).timeout.connect(func() -> void:
+			if view3d != null:  # (a slow machine has not shown everything yet)
+				for i in 40:
+					if world.finish_view(world.view_chunks(_view_rect()), 400000):
+						break
+					await get_tree().process_frame
+				view3d.ground.grass.work(Vector2(hero.cell), 0)
+				for i in 3:
+					await get_tree().process_frame
 			get_viewport().get_texture().get_image().save_png(spec[0])
 			get_tree().quit())
 
@@ -1227,11 +1237,24 @@ func _arrival_drawn() -> bool:
 	return true
 
 
+var _cam_down := 0.0
+var _cam_up := 0.0  # 2D pixels: the camera climbs the hills of the 3D world with the hero
+
+
+func _climb_camera(delta: float) -> void:
+	var up := hero.lift()
+	if up == _cam_up:
+		return
+	_cam_up = up if absf(up - _cam_up) > 200.0 or absf(up - _cam_up) < 0.05 else lerpf(_cam_up, up, 1.0 - exp(-4.0 * delta))
+	camera.offset.y = _cam_down - _cam_up
+
+
 func _frame_camera() -> void:
 	var h := get_viewport().get_visible_rect().size.y
 	var frac := hud.world_view_fraction() if hud != null else 1.0
 	var hero_screen_y := h * frac * 0.5
-	camera.offset = Vector2(0, (h * 0.5 - hero_screen_y) / camera.zoom.y)
+	_cam_down = (h * 0.5 - hero_screen_y) / camera.zoom.y
+	camera.offset = Vector2(0, _cam_down - _cam_up)
 	_update_camera_bounds()
 
 
@@ -1369,6 +1392,8 @@ func _locator_tick() -> void:
 
 func _process(delta: float) -> void:
 	_cache_tick()
+	if generator != null and generator.hills != null and hero != null and camera != null:
+		_climb_camera(delta)
 	_locator_tick()
 	_update_camera_bounds()
 	if _prof_t > 0 and _prof_frames < 3:

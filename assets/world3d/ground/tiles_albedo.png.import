@@ -2,7 +2,7 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://deqr3hbfi5klt"
+uid="uid://i3adh7gowcs3"
 path.bptc="res://.godot/imported/tiles_albedo.png-1460611a77834090e602e1cd2f0504c0.bptc.ctexarray"
 path.astc="res://.godot/imported/tiles_albedo.png-1460611a77834090e602e1cd2f0504c0.astc.ctexarray"
 metadata={
@@ -27,4 +27,4 @@ compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
 slices/horizontal=1
-slices/vertical=4
+slices/vertical=5

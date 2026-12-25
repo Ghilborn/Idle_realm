@@ -2,7 +2,7 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://cd43po0rpcetg"
+uid="uid://b3lvfiip0ty2w"
 path.bptc="res://.godot/imported/tiles_shape.png-579f870f065a2c05a5d167cfa8c64a16.bptc.ctexarray"
 path.astc="res://.godot/imported/tiles_shape.png-579f870f065a2c05a5d167cfa8c64a16.astc.ctexarray"
 metadata={
@@ -27,4 +27,4 @@ compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
 slices/horizontal=1
-slices/vertical=4
+slices/vertical=5

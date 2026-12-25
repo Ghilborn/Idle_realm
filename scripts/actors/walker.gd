@@ -124,7 +124,8 @@ func _update_lift() -> void:
 				and gen.relief_at(cell) == 0 and gen.relief_at(_path[0]) == 0 \
 				and not gen.interiors.has_lifts() \
 				and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
-			h = gen.desert_dunes.dune_height(Vector2(cell).lerp(Vector2(_path[0]), _step_t))
+			var p := Vector2(cell).lerp(Vector2(_path[0]), _step_t)
+			h = gen.desert_dunes.dune_height(p) + (gen.hills.height(p) if gen.hills != null else 0.0)
 		else:
 			h = gen.surface_level(cell)
 			if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
@@ -355,8 +356,13 @@ func _on_path_blocked() -> void:
 func _walk(delta: float) -> void:
 	_update_lift()  # (the ground underfoot: marsh slows the walk and sinks the body)
 	var budget := move_speed_tiles * PACE * _speed_scale() * _wade_scale() * delta  # in cells
+	var gen_hills: RollingHills = _world.generator.hills if _world.generator.height_provider == null or _world.generator.relief_at(cell) == 0 else null
+	var slowed := false
 	while budget > 0.0 and not _path.is_empty():
 		var next: Vector2i = _path[0]
+		if gen_hills != null and not slowed:
+			budget *= gen_hills.pace(cell, next)
+			slowed = true
 		if _step_t <= 0.0 and not _allows(cell, next):
 			# A cliff in the way (the path was made before the ground changed, or by hand):
 			# stop here and think again.

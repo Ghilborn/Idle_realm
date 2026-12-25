@@ -1562,7 +1562,7 @@ func _animate() -> void:
 			_hero3d.play_horse("run" if state == State.WALKING else "stand")
 			kind = "stance"
 		_hero3d.set_facing(_facing)
-		_hero3d.play_anim(kind)
+		_hero3d.play_anim(kind, ground_speed() if state == State.WALKING else 0.0)
 		if _sprite != null:
 			_hero3d.position = _sprite.position
 			_hero3d.rotation = _sprite.rotation
@@ -4781,13 +4781,13 @@ const CASTER_FIGHT_SPEED := 0.6
 const DEV_SPEED := 4.0  # developer mode walks at 400 %
 
 
-## Inside the home city's walls, on foot and not fighting, the hero walks (the Meshy sheets' walk) at this share
+## Inside the home city's walls, on foot and not fighting, the hero walks at this share
 ## of the running speed (data/hero.json town_walk_speed).
 var town_walk_speed := 1.0
 
 
 func _town_walk() -> bool:
-	if is_mounted() or dev_mode or _sprite == null or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation("walk_s"):
+	if is_mounted() or dev_mode:
 		return false
 	if int(plan.get("act", -1)) == Brain.Act.FIGHT or _world == null or _world.generator == null or _world.generator.town == null:
 		return false
@@ -4798,7 +4798,7 @@ func _speed_scale() -> float:
 	if dev_mode:
 		return DEV_SPEED
 	if _town_walk():
-		return town_walk_speed * (1.0 + mod("move") / 100.0)
+		return town_walk_speed * (1.0 + mod("move") / 100.0) * stamina_speed()
 	var worn := 1.0 + mod("move") / 100.0
 	if int(plan.get("act", -1)) == Brain.Act.FIGHT and (is_caster() or _weapon_range() > 1):
 		return CASTER_FIGHT_SPEED * worn * stamina_speed()  # casters and archers in a fight: kiting buys time, not escape
@@ -4810,9 +4810,9 @@ func _speed_scale() -> float:
 func _walk_anim() -> String:
 	if not is_mounted() and _held_tool == "fishing_rod":
 		return "fish_carry"  # (walking with the rod held up in both hands)
-	if _town_walk():
-		return "walk"
-	return "stance" if is_mounted() else "run"
+	if is_mounted():
+		return "stance"
+	return "walk" if _town_walk() else HeroGait.kind_for(ground_speed())
 
 
 ## Spell bonuses from what's held, as fractions {cast, mana, dmg}: the spellbook and a staff or

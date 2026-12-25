@@ -338,6 +338,11 @@ func _speed_scale() -> float:
 	return 1.0
 
 
+## Cells a second when walking now.
+func ground_speed() -> float:
+	return move_speed_tiles * PACE * _speed_scale() * _wade_scale()
+
+
 func _on_rest_finished() -> void:
 	rest()
 
@@ -353,7 +358,7 @@ func _on_path_blocked() -> void:
 
 func _walk(delta: float) -> void:
 	_update_lift()  # (the ground underfoot: marsh slows the walk and sinks the body)
-	var budget := move_speed_tiles * PACE * _speed_scale() * _wade_scale() * delta  # in cells
+	var budget := ground_speed() * delta  # in cells
 	while budget > 0.0 and not _path.is_empty():
 		var next: Vector2i = _path[0]
 		if _step_t <= 0.0 and not _allows(cell, next):

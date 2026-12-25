@@ -94,6 +94,7 @@ var _camera: Camera3D
 var _rig_pivot: Node3D
 var _anim_root: Node3D
 var _anim_player: AnimationPlayer
+var _gait: HeroGait  # fits the steps to the ground covered
 var _skeleton: Skeleton3D
 
 var _right_hand_socket: BoneAttachment3D
@@ -311,6 +312,7 @@ func _load_rig(is_female: bool) -> void:
 	_anim_player = null
 	_skeleton = null
 	_rider_pose = null
+	_gait = null
 	_right_hand_socket = null
 	_left_hand_socket = null
 	_back_socket = null
@@ -333,6 +335,9 @@ func _load_rig(is_female: bool) -> void:
 			_skeleton = node as Skeleton3D
 
 	if _skeleton != null:
+		_gait = HeroGait.new()
+		_gait.active = false
+		_skeleton.add_child(_gait)
 		_right_hand_socket = _make_socket("RightHandSocket", "mixamorig_RightHand")
 		_left_hand_socket = _make_socket("LeftHandSocket", "mixamorig_LeftHand")
 		_back_socket = _make_socket("BackSocket", "mixamorig_Spine2")
@@ -705,9 +710,14 @@ func set_facing(dir_idx: int) -> void:
 		_rig_pivot.rotation.y = yaw_of(_current_facing)
 
 
-func play_anim(kind: String) -> void:
+## `speed`: the ground covered, in tiles a second (a walk or run is paced to it).
+func play_anim(kind: String, speed: float = 0.0) -> void:
 	if _anim_player == null:
 		return
+	var pace := HeroGait.pace(kind, _female, speed, RIG_HEIGHT_SCALE_F if _female else RIG_HEIGHT_SCALE_M)
+	_anim_player.speed_scale = pace.x
+	if _gait != null:
+		_gait.stride = pace.y
 	if kind == "sit":
 		if _current_kind == "sit":
 			return
@@ -923,6 +933,8 @@ static func _vec(v: Array) -> Vector3:
 
 
 func _process(delta: float) -> void:
+	if _gait != null:
+		_gait.step(delta)
 	if _horse != null:
 		_horse.step(delta)
 		_seat_rider()

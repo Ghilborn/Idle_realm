@@ -465,7 +465,7 @@ static func anim_config() -> Dictionary:
 
 
 ## The hero's clips: [frames, loops] (lengths: DURATION). The last six are played with a fishing rod in hand.
-const HERO_CLIPS := {"stance": [8, true], "run": [16, true], "swing": [12, false], "block": [8, false], "die": [16, false],
+const HERO_CLIPS := {"stance": [8, true], "walk": [16, true], "run": [16, true], "swing": [12, false], "block": [8, false], "die": [16, false],
 	"cast": [10, false], "shoot": [12, false], "fish": [12, false], "fish_wait": [4, true], "fish_nibble": [4, true],
 	"fish_fight": [4, true], "fish_hoist": [5, false], "fish_carry": [8, true]}
 static var _hero_clips: Dictionary = {}  # rod held -> SpriteFrames

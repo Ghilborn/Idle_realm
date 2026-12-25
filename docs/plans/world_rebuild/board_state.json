@@ -364,6 +364,17 @@
    ]
   ]
  },
+ "S2-14": {
+  "state": "claimed",
+  "by": "helper-trees",
+  "since": "2026-12-25 01:23",
+  "log": [
+   [
+    "2026-12-25 01:23",
+    "claimed by helper-trees"
+   ]
+  ]
+ },
  "S2-24": {
   "state": "claimed",
   "by": "cloud-a",

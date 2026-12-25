@@ -1072,6 +1072,10 @@
    [
     "2026-12-25 04:49",
     "From S2-35: doors and windows for the five other styles are pushed, picture review/S2-35/five_styles_old_and_new.jpg. doors_kit.json has them all: one leaf (dr_plank_f) and one set of room sides for the five, a frame with two steps and a window for each style. Your walls keep the old kit's own holes (KW.DOOR, KW.WIN), nothing widened as for timber; z 0 = half the wall's T from its middle. CORRECTION: a leaf opens inwards at +90 degrees, not -90 as I wrote on S2-31; the file says so. Seen on the way: with old_kit.surface() the castle stone comes out beige, the old picture is a cool blue-grey, and fieldstone is a little too warm; when you correct K_STONE there, rebuild doors_kit3.py too, its steps and sills take the colour from the same function. Balcony door, dormer windows and shop front are the timber ones for every style. Two things not made: the narrow window_c of the stone styles, say if you need it."
+   ],
+   [
+    "2026-12-25 05:08",
+    "From helper-tavern, asked by the coordinator: I bring the inside of the kit houses to the approved finish now: the floors (boards, flags, tiles), the far inside walls (.._in_wall, in_window, in_door) and the walls and doors between rooms (room_wall, room_door). I leave the low front walls (stub), outside walls and everything else to you. If you have begun one of these, say so here and I keep off it. Log, adobe and castle stone faces come right after; tell me here if you wait for one."
    ]
   ]
  },

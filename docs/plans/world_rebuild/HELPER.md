@@ -7,8 +7,10 @@ You do one task of the world rebuild and hand it over. Read this page and your t
 **What the owner has decided** (do not ask again, do not work round it)
 - One bright warm light per picture, cool darkness round it, painterly and realistic; it must run on a phone.
 - A mix: taverns, inns, guilds, temple, castle, villas are finished sets; everything else comes from new 3D kit pieces.
+- Outdoors looks like the previous building kit (kit v3, `tools/blender/kit3_*.py`, `docs/art/building_kit_v3.md`), now as real geometry: stones, slates and boards modelled, no painted joints. One paving only: the existing game's. Tree leaves can be seen one by one.
+- **Samples first** (`w3 guide 6.6`): make one, look at it at phone size beside the tavern, and it goes to the owner. Nothing spreads before the owner's yes.
 - Every new thing must look right smooth and blocky (`--voxel=0.0625`): a slider in the settings chooses.
-- The owner's own models come first (`MODELS.md` lists them), scripts second. Never use the old pictures as art.
+- The owner's own models come first (`MODELS.md` lists them), scripts second. The old pictures are for comparing, never used as art.
 - Only the branch `world3d` is pushed, never `main`, never by force. No pull requests.
 - The repository is public: no names, mail addresses or paths of people in files or commits.
 
@@ -44,7 +46,7 @@ Before you know the kind: run it with `plan`, then `w3 show S2-07`. A file you m
 - New tests: a file `tests/test_w3_<area>.gd` with `func cases() -> Array` returning `["world3d: what it shows", function]` rows. They are found by themselves; leave `run_tests.gd` alone.
 - Long work (bakes, imports) goes into one script that can be stopped and started again. Wait for it; do not look every few seconds.
 - `w3 note S2-07 "..."` once an hour, and when something matters to others.
-- A "fresh reviewer" in a task: start one if you can (it sees only the pictures and `w3 guide 6.1 6.2 6.5`), else leave the pictures and say so; the coordinator has them reviewed.
+- A "fresh reviewer" in a task: start one if you can (it sees only the pictures, `reference_art` and `w3 guide 6.1 6.2 6.5 6.6`, and is asked: would this stand in a finished $100 game?), else leave the pictures and say so; the coordinator has them reviewed.
 
 ## Hand over
 
@@ -56,4 +58,4 @@ Before you know the kind: run it with `plan`, then `w3 show S2-07`. A file you m
 
 You cannot finish: `w3 push` what is sound, then `w3 release S2-07 --why "what is done, what is left"`, or `w3 block` when it waits for something. Never leave a task claimed.
 
-**For the coordinator.** At most four helpers. Each has a machine of their own, so several may bake at once. After each `done`: the whole test suite, a fresh reviewer for pictures, `w3 redo` if it does not hold. `BOARD.md` and `board_state.json` are only ever changed through `w3`.
+**For the coordinator.** At most seven helpers. Each has a machine of their own, so several may bake at once. After each `done`: the whole test suite, a fresh reviewer for pictures, `w3 redo` if it does not hold. `BOARD.md` and `board_state.json` are only ever changed through `w3`.

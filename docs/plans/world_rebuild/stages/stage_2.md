@@ -567,7 +567,7 @@ fetch: `art docs/art reference_art/cities reference_art/tavern`
 
 ### S2-33 Daylight and night outdoors
 needs: S1-18
-owns: `data/world3d/light.json`, `scripts/world3d/sky_clock.gd`, `scripts/world3d/quality_3d.gd`, `shaders/world3d/set_lit.gdshader`
+owns: `data/world3d/light.json`, `scripts/world3d/sky_clock.gd`, `shaders/world3d/set_lit.gdshader`
 size: M
 gate: -
 fetch: `art reference_art/cities`

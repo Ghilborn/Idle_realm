@@ -65,7 +65,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [ ] | S2-35 | The doors, a second look (owner approves) **ready** | S | S2-30 | - | given back: The owner has answered |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
-| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Paving toned down for the new daylight and the night (pushed). The grass tile is made and shown to the owner;  |
+| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Owner, 2026-12-25, on the grass: "1 yes" (lawns and meadows). Next: dirt, sand, the wet kinds, each shown alon |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |
 | [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | claimed by helper-kit |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |

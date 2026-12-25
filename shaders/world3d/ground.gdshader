@@ -10,6 +10,7 @@ global uniform vec3 w3_sun_dir;
 global uniform float w3_live_sun;
 global uniform vec4 w3_grid_rect;
 global uniform float w3_voxel;
+global uniform vec4 w3_hero;       // the hero's feet, and how far round him what stands before him is clear (set_lit.gdshader)
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 
 uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -181,6 +182,11 @@ void fragment() {
 	vec3 slow = vec3(drift.r + (ragged.r - 0.5) * 0.04, texture(drifts, c / 32.0).g + fine.r * 0.10, drift.g);
 	vec3 soft = texture(map_soft, c / 256.0).gba;
 	float open = soft.x;
+	if (w3_hero.w > 0.0 && open < 0.70) {  // the floor of a house that is cut open before the hero gets the light that now falls in
+		vec3 d = at - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
+		float seen = 1.0 - smoothstep(0.9, 1.15, length(vec2(dot(d, vec3(0.7071068, 0.0, -0.7071068)), dot(d, vec3(-0.3535534, 0.8660254, -0.3535534)))) / w3_hero.w);
+		open = mix(open, 1.15, seen * smoothstep(0.70, 0.50, open) * smoothstep(0.0, 1.0, d.x + d.z));
+	}
 
 	int first;
 	int second;

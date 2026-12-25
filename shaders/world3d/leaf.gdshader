@@ -40,6 +40,7 @@ varying vec3 facing;
 varying flat float tone;   // one tree a little lighter than the next
 varying flat float leafy;  // 1 = sun shines through
 varying flat float far;    // 1 = the far card
+varying flat float before; // 1 = the tree stands before the hero, not behind him
 varying flat float bare;   // how much of the trunk and boughs is gone because the trunk stands before the hero
 varying flat vec3 ax;      // which way the picture's right and up go
 varying flat vec3 ay;
@@ -66,10 +67,11 @@ void vertex() {
 	tone = 0.92 + 0.16 * fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	float high = max(rest.y - foot.y, 0.0);
 	bare = 0.0;
+	before = step(0.0, dot(foot - w3_hero.xyz, vec3(1.0, 0.0, 1.0)));
 	if (w3_hero.w > 0.0 && eye > 0.5) {
 		vec3 d = foot - w3_hero.xyz;
-		if (dot(d, TO_CAMERA) > 0.2 && dot(d, CAMERA_UP) > -5.0) {
-			bare = 0.86 * (1.0 - smoothstep(0.42, 0.56, abs(dot(d, CAMERA_RIGHT)) / w3_hero.w));  // (never quite gone, or the crown would hang in the air)
+		if (dot(d, TO_CAMERA) > 0.2 && dot(d, CAMERA_UP) > -w3_hero.w) {
+			bare = 0.86 * (1.0 - smoothstep(0.88, 1.0, abs(dot(d, CAMERA_RIGHT)) / w3_hero.w));  // (never quite gone, or the crown would hang in the air)
 		}
 	}
 	float wave = TIME * 1.15 - dot(rest.xz, w3_wind.xy) * 0.30;  // gusts run over the town with the wind
@@ -147,12 +149,12 @@ void fragment() {
 	float open_hero = 0.0;  // how far a crown is opened here
 	if (w3_hero.w > 0.0 && eye > 0.5) {  // only what stands between him and the camera, measured on the screen from the middle of his body
 		vec3 d = (whole_tuft ? core : at) - w3_hero.xyz - vec3(0.0, 0.9, 0.0);  // (a tuft goes as a whole: no crumbs)
-		if (dot(d, TO_CAMERA) > 0.3) {
+		if (before > 0.5 && dot(d, TO_CAMERA) > 0.3) {
 			vec2 s = vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP));
 			vec3 place = whole_tuft ? core : rest;
 			vec2 r = vec2(dot(place, CAMERA_RIGHT), dot(place, CAMERA_UP));
-			float far_off = length(s * vec2(s.y < 0.0 ? 0.66 : 1.0, 0.85)) / w3_hero.w + (ragged(r * 1.7) - 0.5) * 0.24 + (ragged(r * 5.0) - 0.5) * 0.12;
-			open_hero = 1.0 - smoothstep(0.36, 0.56, far_off);
+			float far_off = length(s) / w3_hero.w + (ragged(r * 1.7) - 0.5) * 0.10 + (ragged(r * 5.0) - 0.5) * 0.05;
+			open_hero = 1.0 - smoothstep(0.94, 1.04, far_off);
 		}
 		if (!clump && (card ? open_hero > 0.5 : max(bare, 0.86 * step(0.5, open_hero)) * smoothstep(0.35, 0.9, rest.y - w3_hero.y) > bayer(ivec2(FRAGCOORD.xy)))) {
 			discard;

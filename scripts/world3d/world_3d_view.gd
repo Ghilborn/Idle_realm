@@ -27,7 +27,7 @@ const LAYERS := [
 ## The game's day starts at dawn: share of the day -> hour on the clock (evening ends at 20, the short night runs to dawn).
 const DAWN := 5.5
 const NIGHTFALL := 20.0
-const CROWNS := 2.5  # units round the hero, on the screen, where tree crowns before him thin out
+const CROWNS := 4.5  # units round the hero, on the screen, where everything before him is clear: the circle the owner drew
 const HOUR_STEP := 0.004  # the light is set again after this much of an hour
 
 var world: WorldMap

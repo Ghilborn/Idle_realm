@@ -734,10 +734,10 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		WorldGenerator.Tile.ROAD:
 			return _street(gen, town, cell)
 		WorldGenerator.Tile.FLOOR:
-			return PLANKS if town != null and town.kind_at(cell) == SettlementTown.Kind.DOCK else YARD
+			return PLANKS if town != null and (town.kind_at(cell) == SettlementTown.Kind.DOCK or not town.building_at(cell).is_empty()) else YARD
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
 			if town != null and not town.building_at(cell).is_empty():
-				return YARD  # beaten earth under a house and a little beyond its walls
+				return PLANKS  # a house's floor, seen where it is cut open before the hero (set_lit.gdshader)
 			if look_round and not _at_rim:  # a well, a stall, a fence, a town wall: what lies round it goes on under it
 				for far in range(1, 5):
 					for d in AROUND:

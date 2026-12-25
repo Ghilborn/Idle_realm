@@ -40,7 +40,7 @@ instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (fli
 instance uniform vec3 fire_b = vec3(0.0);  // lamps and candles
 instance uniform vec3 fire_c = vec3(0.0);  // anything else (forge, magic)
 instance uniform float dissolve = 0.0;     // 1 = gone (roof rows, front walls)
-instance uniform float hole = 0.0;         // how far this house opens round the hero who stands behind it, 0 to 1
+instance uniform float hole = 0.0;         // how far this house opens round the hero who stands behind it, 0 to 1; 2 = a loose thing: only when its foot is before him
 instance uniform float indoors = 0.0;      // 1 = a room of a finished set: its own stored sun instead of the live one of the street
 
 const vec3 BAKED_SUN = vec3(0.4504, -0.7707, 0.4504);  // setkit/core.py SUN_DIR
@@ -48,7 +48,7 @@ const vec3 BAKED_SUN = vec3(0.4504, -0.7707, 0.4504);  // setkit/core.py SUN_DIR
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
 const vec3 CAMERA_UP = vec3(-0.3535534, 0.8660254, -0.3535534);
-const float HOLE = 2.0;        // units round the middle of the hero's body, on the screen
+const float HOLE = 5.0;        // units round the middle of the hero's body, on the screen
 
 varying vec3 world_pos;
 varying flat vec4 air;  // probed: the mean light, and packed in a: which level way it comes from, how one-sided it is
@@ -57,12 +57,15 @@ varying flat float foot;  // the height of the ground it stands on
 varying flat float eye;   // 1 = seen by the camera, 0 = by the sun
 varying vec2 pane;  // place on a flat pane, 0 to 1 each way (its four corners are four vertices in a row; which corner is first does not matter)
 
+varying flat float before;  // 1 = may open round the hero
+
 void vertex() {
 	int corner = VERTEX_ID & 3;
 	pane = vec2(float(corner == 1 || corner == 2), float(corner > 1));
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	air = INSTANCE_CUSTOM;
 	foot = probed ? 0.0 : MODEL_MATRIX[3].y;
+	before = hole > 1.5 ? step(0.0, dot(MODEL_MATRIX[3].xyz - w3_hero.xyz, vec3(1.0, 0.0, 1.0))) : 1.0;
 	eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
 }
 
@@ -71,7 +74,7 @@ void fragment() {
 	if (hole > 0.001 && eye > 0.5) {  // only what is nearer to the camera than he is; as the crowns of trees do (leaf.gdshader)
 		vec3 d = world_pos - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
 		if (dot(d, TO_CAMERA) > 0.35) {
-			off = max(off, 0.97 * hole * (1.0 - smoothstep(0.55, 1.0, length(vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP))) / HOLE)));
+			off = max(off, 0.97 * min(hole, 1.0) * before * (1.0 - smoothstep(0.82, 1.0, length(vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP))) / HOLE)));
 		}
 	}
 	if (off > 0.001) {  // ordered dither: no see-through sorting needed

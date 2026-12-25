@@ -21,6 +21,7 @@ varying vec3 at;
 varying float y;
 varying vec3 no;
 varying float wake;
+varying flat float before;
 float bayer(ivec2 p) {
 	const float B[16] = {0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
 	return (B[(p.y & 3) * 4 + (p.x & 3)] + 0.5) / 16.0;
@@ -36,16 +37,17 @@ void vertex() {
 	vec2 off = p.xz - w3_hero.xz;
 	float far = max(length(off), 0.05);
 	p.xz += off / far * bend * y * 0.45 * smoothstep(1.5, 0.2, far) * step(abs(p.y - w3_hero.y), 2.0);
-	wake = smoothstep(5.0, 1.0, length(foot.xz - w3_hero.xz)) * w3_hero.w;
+	wake = smoothstep(5.0, 1.0, length(foot.xz - w3_hero.xz)) * 2.5 * step(0.001, w3_hero.w);
+	before = step(0.0, dot(foot - w3_hero.xyz, vec3(1.0, 0.0, 1.0)));
 	at = p;
 	VERTEX = p;
 }
 void fragment() {
-	if (w3_hero.w > 1.5 && !painted) {  // what stands between the hero and the camera thins out round him, as the crowns of trees do (leaf.gdshader)
+	if (w3_hero.w > 1.5 && before > 0.5 && !painted) {  // what stands between the hero and the camera thins out round him, as the crowns of trees do (leaf.gdshader)
 		vec3 d = at - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
 		if (dot(d, vec3(0.6123724, 0.5, 0.6123724)) > 0.4) {
 			vec2 s = vec2(dot(d, INV_VIEW_MATRIX[0].xyz), dot(d, INV_VIEW_MATRIX[1].xyz));
-			float open = 1.0 - smoothstep(0.42, 0.70, length(s * vec2(1.0, 0.85)) / w3_hero.w);
+			float open = 1.0 - smoothstep(0.88, 1.0, length(s) / w3_hero.w);
 			if (open * 0.9 > bayer(ivec2(FRAGCOORD.xy))) {
 				discard;
 			}

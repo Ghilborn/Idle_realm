@@ -445,7 +445,7 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 		mi.multimesh = mm
 		mi.material_override = stuff
 		if what[0] == "dead" or what[0] == "hut":
-			mi.set_instance_shader_parameter("hole", 1.0)  # (thins out before the hero)
+			mi.set_instance_shader_parameter("hole", 2.0)  # (thins out before the hero)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 	add_child(node)

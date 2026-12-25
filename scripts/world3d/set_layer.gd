@@ -40,7 +40,7 @@ class Lot:
 	var door := 0.0  # how far its street door stands open
 
 
-const HOLE := 1.5  # units round the hero, on the screen, where the hole before him is clear (set_lit.gdshader)
+const HOLE := 4.5  # units round the hero, on the screen, where the hole before him is clear (set_lit.gdshader)
 
 var houses: Array[Lot] = []
 var open_house: Lot
@@ -266,11 +266,15 @@ func step(delta: float) -> void:
 	_night(delta)
 	var at := view.place_of(hero)
 	var outside := open_house == null and hero.visible
+	var cut := false  # one house hides him: then all that stands before him opens, or its neighbours would jut into the circle
+	if outside:
+		for h in houses:
+			cut = cut or h.node != null and _hides(h, at)
 	for h in houses:
 		if h.node == null:
 			continue
 		var before := 1.0 if _before.has(h) else 0.0
-		var hides := 1.0 if outside and _hides(h, at) else 0.0
+		var hides := 1.0 if cut and _in_front(h, at) else 0.0
 		var moves := h.veil != before * SetNode.VEILED or h.hole != hides
 		h.veil = move_toward(h.veil, before * SetNode.VEILED, delta / VEIL_S)
 		h.hole = move_toward(h.hole, hides, delta / HOLE_S)
@@ -347,9 +351,12 @@ func _covers(h: Lot, p: Vector3) -> bool:
 
 ## Enough of the hero to look for him.
 func _hides(h: Lot, at: Vector3) -> bool:
-	if _far(h) > 8.0 or h.rect.end.x <= floori(at.x) + Iso3D.origin.x or h.rect.end.y <= floori(at.z) + Iso3D.origin.y:
-		return false
-	return _covers(h, at + Vector3.UP * 0.9) or _covers(h, at + Vector3.UP * 1.6)
+	return _in_front(h, at) and _far(h) <= 8.0 and (_covers(h, at + Vector3.UP * 0.9) or _covers(h, at + Vector3.UP * 1.6))
+
+
+## Near enough to reach into the circle round him, and on the camera's side.
+func _in_front(h: Lot, at: Vector3) -> bool:
+	return _far(h) <= 12.0 and h.rect.end.x > floori(at.x) + Iso3D.origin.x and h.rect.end.y > floori(at.z) + Iso3D.origin.y
 
 
 ## Does a house stand before somebody at `p`, so that his name would hang over its roof? Not where it is open or thinned out, nor in the

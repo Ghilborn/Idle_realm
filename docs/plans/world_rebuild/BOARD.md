@@ -61,7 +61,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | The timber house stands in two finishes (A one calm colour, B face_stone/face_plaster/face_timber), with the S |
 | [!] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | BLOCKED: Waits for the owner to see a whole house in the new faces (S2-31). Then thatch, slate, bark, earth go |
-| [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | claimed by helper-light |
+| [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | helper-light: outdoors only: sky, sun, moon of light.json, the outdoor branches of set_lit.gdshader, the groun |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [!] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | BLOCKED: Waits for the timber house of S2-31: door and window are handed over there and the owner judges them  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |

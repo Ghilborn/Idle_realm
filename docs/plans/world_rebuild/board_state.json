@@ -900,6 +900,10 @@
    [
     "2026-12-25 04:25",
     "claimed by helper-light"
+   ],
+   [
+    "2026-12-25 04:25",
+    "helper-light: outdoors only: sky, sun, moon of light.json, the outdoor branches of set_lit.gdshader, the ground's light terms. helper-tavern keeps everything under 'inside' and the in_room branch; I do not touch those, nor the film (SkyClock.film)."
    ]
   ]
  },

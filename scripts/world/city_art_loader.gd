@@ -21,9 +21,11 @@ static func is_near(town: SettlementTown, cell: Vector2i) -> bool:
 	return town != null and town.bounds.grow(NEAR_TILES).has_point(cell)
 
 
-func setup(town: SettlementTown) -> void:
-	_steps.append_array(PropArt.warm_steps())
-	_steps.append_array(BuildingKit.warm_steps())
+## `scenery` false: only the townsfolk (the 3D view shows no 2D props and houses).
+func setup(town: SettlementTown, scenery := true) -> void:
+	if scenery:
+		_steps.append_array(PropArt.warm_steps())
+		_steps.append_array(BuildingKit.warm_steps())
 	for look: Array in SettlementStreamer.townsfolk_looks(town):
 		_steps.append(_look_step.bind(look))
 

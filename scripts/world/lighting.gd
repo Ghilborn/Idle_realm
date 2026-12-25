@@ -84,9 +84,15 @@ static func ambient_color(n: float, night_tint: Color, underground: bool, dungeo
 	return dusk.lerp(deep, (n - dusk_at) / (1.0 - dusk_at))
 
 
+## False with the 3D view: the lights are kept (it reads them), but shine on nothing 2D.
+static var on_2d := true
+
+
 static func add(node: Node2D, radius: float, color: Color, offset: Vector2 = Vector2.ZERO, flicker: float = 0.0, energy_at_night: float = 1.1) -> LightGlow:
 	var g := LightGlow.new()
 	g.setup(radius, color, offset, flicker, energy_at_night)
+	if not on_2d:
+		g.range_item_cull_mask = 0
 	node.add_child(g)
 	_lights.append(g)
 	g.tree_exiting.connect(func() -> void: _lights.erase(g))

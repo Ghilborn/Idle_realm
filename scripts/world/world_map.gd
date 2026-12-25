@@ -46,6 +46,7 @@ const NEIGHBOURS: Array[Vector2i] = [
 var draws := true
 ## What the map itself told the 3D view about and still stands (see item_made): chunk -> Array of items.
 var made_3d: Dictionary = {}
+var view_3d: World3DView = null  # the 3D view over this map, or null: finish_view waits for it too
 var generator: WorldGenerator
 var exploration: Exploration
 var hero: Hero  # set by Hero.setup (the market stall art asks it)
@@ -518,7 +519,7 @@ func view_progress(chunks: Array[Vector2i]) -> float:
 		return 1.0
 	var done := 0
 	for chunk in chunks:
-		if _loaded.has(chunk) and not (_draw_queue.has(chunk) or _mountain_queue.has(chunk) or _mountain_jobs.has(chunk) or _dune_queue.has(chunk)):
+		if _loaded.has(chunk) and not (_draw_queue.has(chunk) or _mountain_queue.has(chunk) or _mountain_jobs.has(chunk) or _dune_queue.has(chunk)) and (view_3d == null or view_3d.view_ready([chunk])):
 			done += 1
 	return float(done) / chunks.size()
 
@@ -553,6 +554,8 @@ func finish_view(chunks: Array[Vector2i], budget_usec: int = 30000) -> bool:
 			return false
 		if water_view != null and water_view.is_pending(chunk):
 			return false
+	if view_3d != null:
+		return view_3d.finish_view(chunks, maxi(1000, budget_usec - int(Time.get_ticks_usec() - t0)))
 	return not draws or not GroundBlend.busy()
 
 

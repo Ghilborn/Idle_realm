@@ -21,6 +21,8 @@ var _heights_demo: Dictionary = {}  # --demo=heights: the stamped patch (HeightD
 var _heights_tour: Array[Vector2i] = []
 var _heights_tour_i := 0
 var darkness: CanvasModulate
+var view3d: World3DView  # the 3D view (--view3d=1 or the setting), else null
+var _in_3d := false
 ## Started from the menus: the loading is spread over frames behind Session's loading screen,
 ## with Main and everything in it standing still until it's done. (Developer launches load in one go.)
 var _staged := false
@@ -33,6 +35,8 @@ var _cache_msec := 0
 
 
 func _ready() -> void:
+	_in_3d = World3DView.wanted()
+	Lighting.on_2d = not _in_3d
 	var world_cfg := GameData.load_json("res://data/world_gen.json")
 	var hero_cfg := GameData.load_json("res://data/hero.json")
 
@@ -117,7 +121,7 @@ func _ready() -> void:
 			if pre.is_empty():  # what placing the hero draws (the waystones, the props' art); made ahead, these are too
 				await _run_staged(func() -> void:
 					generator.waystones.near(at, 90.0)
-					if not art_later:
+					if not art_later and not _in_3d:
 						SettlementStreamer.warm_up_scenery(), "Laying the roads…", 0.3, 0.36, 3000.0)
 			var t_roads := Time.get_ticks_msec()
 			while not generator.roads.warm_step(at, 60000):
@@ -125,6 +129,7 @@ func _ready() -> void:
 	await _load_step("Loading the world map…", 0.5)
 	world = WorldMap.new()
 	world.name = "WorldMap"
+	world.draws = not _in_3d
 	world.setup(generator, world_cfg)
 	_prof("world.setup")
 	add_child(world)
@@ -224,6 +229,10 @@ func _ready() -> void:
 	camera.position_smoothing_speed = 6.0
 	hero.add_child(camera)
 	camera.make_current()
+	if _in_3d:
+		view3d = World3DView.new()
+		view3d.setup(world, hero, camera)
+		add_child(view3d)
 	_prof("camera")
 	await _load_step("Waking your hero…", 0.58)
 
@@ -411,7 +420,7 @@ func _ready() -> void:
 		if not tv.is_empty():
 			hero.teleport(tv["inside"])
 	if _user_arg("hour") != "":  # developer option: start at this hour of the 24 h day (dusk falls about 19.3-20, night until 24)
-		hero.life.day_offset = float(_user_arg("hour")) / 24.0 * float(Life.data()["day_seconds"]) - hero.clock
+		hero.life.day_offset = (World3DView.share_of(float(_user_arg("hour"))) if _in_3d else float(_user_arg("hour")) / 24.0) * float(Life.data()["day_seconds"]) - hero.clock
 	if _user_arg("use") != "":
 		_demo_use(_user_arg("use"))  # dev: --start=<building> --use=<station piece> works that piece (screenshots)
 	if _user_arg("still") != "":
@@ -437,6 +446,8 @@ func _ready() -> void:
 	pois.name = "Locations"
 	add_child(pois)
 	pois.setup(world, hero)
+	if view3d != null:
+		view3d.listen(pois)
 	_prof("pois.setup")
 	city = SettlementStreamer.new()
 	city.name = "City"
@@ -449,7 +460,7 @@ func _ready() -> void:
 	elif art_later:
 		warmed = true  # (loaded as it goes: see below)
 	elif _staged:  # the city's art (prop atlases, building kit, townsfolk looks: seconds) on worker threads
-		if not save.has("hero"):  # (else done before the hero was placed)
+		if not save.has("hero") and not _in_3d:  # (else done before the hero was placed)
 			await _run_staged(SettlementStreamer.warm_up_scenery, "Placing buildings and props…", 0.6, 0.7, 3000.0)
 		var t_looks := Time.get_ticks_msec()
 		while not WorkerThreadPool.is_group_task_completed(looks_group):
@@ -459,11 +470,13 @@ func _ready() -> void:
 			HeroSprites.put_cached(looks[i][0], looks[i][1], looks_made[i], HeroSprites.WALK_ONLY_COLUMNS)
 		warmed = true
 	city.setup(world, generator.town, warmed)
+	if view3d != null:
+		view3d.listen(city)
 	if art_later:
 		city_art = CityArtLoader.new()
 		city_art.name = "CityArt"
 		add_child(city_art)
-		city_art.setup(generator.town)
+		city_art.setup(generator.town, not _in_3d)
 	_prof("city.setup")
 
 	spawner = MonsterSpawner.new()
@@ -610,6 +623,7 @@ func _loading_done() -> void:
 ##   --start=desert_dunes  start in deep open desert right beside a tall sweeping dune ridge
 ##   --start=desert_ruin   start the hero right beside a sunken sandstone ruin (--ruin-kind=ruin_fallen_shrine to filter kind)
 ##   --zoom=0.4            camera zoom (overview screenshots)
+##   --view3d=1            the new 3D view (0: the 2D one), whatever the setting says; --grid3d=1 draws the cells in both
 ##   --hour=19.7           start at that hour of the day (dusk ~19.7, night 20+; for lighting screenshots)
 ##   --shot=C:/tmp/a.png@6 save a screenshot after 6 seconds, then quit
 ##   --start=blacksmith    ...or inside a town building (bank, healer, tailor, castle...; --outside=1: in the street before it)
@@ -1387,7 +1401,8 @@ func _process(delta: float) -> void:
 		var tint: Array = Life.data()["night_tint"]
 		var dstyle := generator.dungeons.style_at(hero.cell) if hero.in_dungeon() else ""
 		var want := Lighting.ambient_color(hero.life.night_amount(), Color(float(tint[0]), float(tint[1]), float(tint[2])), hero.in_dungeon(), dstyle)  # dusk falls, night passes, dawn breaks
-		darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
+		if view3d == null:  # (the 3D world has its own light, and what stays 2D over it is not darkened)
+			darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 		Lighting.ambient = darkness.color
 		Lighting.night = 0.85 if hero.in_dungeon() else hero.life.night_amount()
 		Npc.phase = String(hero.life.phase()["name"])

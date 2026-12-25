@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**31 of 137 done**, 5 claimed, 0 waiting for the owner, 1 blocked. About 95 hours of work left.
+**33 of 143 done**, 8 claimed, 0 waiting for the owner, 1 blocked. About 97 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (9 of 30 done)
+## Stage 2 (11 of 36 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -43,28 +43,34 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-25 | The people's pictures take less memory | L | S2-24 | cloud-a | done, commit c39eafa: lab at Ultra 1,465 -> 240 MB of textures; files 233 -> 247 MB; six pairs blind (Opus): c |
 | [x] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | done, commit 693545b: Commit 693545b. check_set.py tavern_hearth: GATE PASS, both plans (54018 and 53343 trian |
 | [x] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | done, commit 3f40478: w3 test world3d,town,stream,interior,mines,waystation,nav with the building art fetched: |
-| [~] | S2-02 | The new view beside the game | L | S2-01 | helper-view | claimed by helper-view |
-| [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |
-| [~] | S2-04 | The ground | L | S2-01 | helper-ground | claimed by helper-ground |
+| [x] | S2-02 | The new view beside the game | L | S2-01 | helper-view | done, commit 09d2504a: Commit 09d2504a. w3 test world3d on the merged world3d: 31 of 31. w3 test loading,telep |
+| [ ] | S2-03 | Far places and upper floors **ready** | M | S2-02 | - |  |
+| [~] | S2-04 | The ground | L | S2-01 | helper-ground | From the coordinator: a fresh reviewer holds the ground against the references and says FAIL. What must be gon |
 | [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14 | - |  |
-| [ ] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | - |  |
+| [ ] | S2-06 | Lamps and walls for the light grid **ready** | M | S2-02, S1-11 | - |  |
 | [x] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | done, commit 3b6772b: w3 test world3d,interior on 3b6772b (after the merge with S2-14's first push): 20 passed |
 | [ ] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | - |  |
 | [x] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, n |
-| [~] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | helper-kit | claimed by helper-kit |
+| [x] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | helper-kit | done, commit 60064749: Six styles stand and pass their tests (its own proof of 02:39). A fresh reviewer still  |
 | [ ] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | - |  |
-| [ ] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | - |  |
+| [~] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | helper-view | claimed by helper-view |
 | [ ] | S2-13 | Townsfolk in 3D | L | S2-12 | - |  |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
-| [~] | S2-29 | The trees, a second look | S | S2-14 | helper-trees | Scope changed by the owner (2026-12-25): the list is oak, birch, pine, willow, hedge and both bushes. Pine rep |
+| [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Scope changed by the owner (2026-12-25): the list is oak, birch, pine, willow, hedge and both bushes. Pine rep |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
+| [~] | S2-31 | Walls laid from real stones (owner approves) | L | S2-09 | helper-kit | From S2-32: the plain stone faces (layers 2, 3, 4, 7, 24, 42) are pushed. Any UV works now, no need for a plai |
+| [~] | S2-32 | The library made again | L | S1-18 | helper-tavern | Step 1 is pushed: layers 2, 3, 4, 7, 24, 42 have no joints any more; same numbers, spans and mean brightness.  |
+| [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | started: baseline pictures of the tavern at six hours are taken; the inside keeps its approved light by an own |
+| [ ] | S2-34 | Houses with a shape | L | S2-31 | - |  |
+| [~] | S2-35 | The doors, a second look | S | S2-30 | helper-catalogue | claimed by helper-catalogue |
+| [ ] | S2-36 | Green at the foot of walls | M | S2-29 | - |  |
 | [~] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | claimed by helper-houses |
 | [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | - |  |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |
-| [ ] | S2-17 | Doors | M | S2-15, S2-30 | - |  |
-| [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-09, S2-25, S2-27 | - |  |
-| [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-14 | - |  |
+| [ ] | S2-17 | Doors | M | S2-15, S2-30, S2-35 | - |  |
+| [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-09, S2-25, S2-27, S2-31, S2-32, S2-33, S2-34 | - |  |
+| [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |
 | [ ] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | - |  |
 | [ ] | S2-21 | Quality steps in the game | M | S2-04, S2-15, S1-15 | - |  |
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |

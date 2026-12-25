@@ -3,7 +3,7 @@ extends RefCounted
 ## Player settings that aren't part of a character (user://settings.cfg).
 
 const PATH := "user://settings.cfg"
-const DEFAULTS := {"see_through": true, "dev_mode": false, "graphics_quality": 2}
+const DEFAULTS := {"see_through": true, "dev_mode": false, "graphics_quality": 2, "view3d": false}
 
 ## 6-tier 3D character graphics quality presets (Hero, NPCs, Enemies/Bosses).
 const QUALITY_TIERS: Array[Dictionary] = [

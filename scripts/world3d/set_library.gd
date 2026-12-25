@@ -147,6 +147,14 @@ static func _trim() -> void:
 				_materials.erase(m)
 
 
+## The game closes: waits for the files that are still loading.
+static func finish_loads() -> void:
+	for key: String in _wanted:
+		for f: String in _wanted[key]:
+			ResourceLoader.load_threaded_get(f)
+	_wanted.clear()
+
+
 static func count() -> int:
 	return _loaded.size()
 

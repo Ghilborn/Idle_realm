@@ -219,13 +219,15 @@ func _start_prefetch() -> void:
 	var made: Array = []
 	_pre = {"path": _want, "seed": seed_value, "cell": cell, "phase": "world", "made": made, "new": is_new}
 	var cache_path := "" if is_new else WorldCache.path_for(_want)
+	var scenery := not World3DView.wanted()  # (the 3D view shows none of the 2D props and houses)
 	_pre["task"] = WorkerThreadPool.add_task(func() -> void:
 		var gen := WorldGenerator.new(seed_value, cfg, {} if cache_path == "" else WorldCache.read(cache_path, seed_value))  # (the world cache, if a valid one)
 		made.append(gen)
 		var at: Variant = gen.town.spawn_cell if cache_path == "" else cell  # (a new hero starts at the town)
 		if at is Vector2i:
 			gen.waystones.near(at, 90.0)  # (what placing the hero there looks up)
-		SettlementStreamer.warm_up_scenery())
+		if scenery:
+			SettlementStreamer.warm_up_scenery())
 
 
 func _process(_delta: float) -> void:

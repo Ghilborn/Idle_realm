@@ -388,13 +388,21 @@
   ]
  },
  "S2-02": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-view",
   "since": "2026-12-25 01:58",
   "log": [
    [
     "2026-12-25 01:58",
     "claimed by helper-view"
+   ],
+   [
+    "2026-12-25 02:58",
+    "From the coordinator: people who sit (S2-28) keep cell on the place they walked to; only position moves to the bench. Take position, never cell, for the 3D body (also S2-12)."
+   ],
+   [
+    "2026-12-25 03:07",
+    "done, commit 09d2504a: Commit 09d2504a. w3 test world3d on the merged world3d: 31 of 31. w3 test loading,teleport,fade,away,light,settings,stream,saving,catch,town (before the last merge): 58 of 60; docks and draw order fail for want of kit pictures (0 kit-ready buildings), as on a clean copy. LINE-UP: game with --view3d=1 --seed=7 --nosave --start=tavern --grid3d=1, hero walking: 2D and 3D at most 0.0008 px apart over 180 frames; a test does it with changing zoom and offset over 40 cells (0.0007 px). QUIT: ten starts with a window (software driver) quit after 1 to 150 frames and ten headless: all exit 0, no error, no leak line. MENU WAY: new character through the loading screen, long jump, exit to menu, continue the save, quit: headless and in a window. Pictures: /mnt/project-files/world3d/review/S2-02 (same spot 2D and 3D; inside, and the grid; own house).\nHOW TO WRITE A LAYER: extends WorldLayer3D (world_layer_3d.gd says what is called when), saved under the name in World3DView.LAYERS: ground_3d.gd, set_layer.gd, piece_layer.gd, actor_layer.gd, fx_layer.gd. It then replaces its grey stand-in (grey_3d.gd) by itself; the view needs no change. view.clock.now, view.grid, view.place_of(walker) (position, not cell: right for people who sit; includes lift). One add_item under 2 ms. is_ready(chunk) holds the loading screen and fades. The hero's own house, garden and fence now come as building and prop items; crops, wild plants, his tied horse, berth boats, upper_floor, dungeon, place and waystone details are still shown by nobody. w3_hero is set every frame (2.5). --hour=22 with the 3D view is 22 on the light.json clock (the game's day starts at dawn: World3DView.hour_of / share_of). Lighting's 2D lights keep their numbers for S2-06 but shine on nothing.\nFOUND: quitting while the engine still makes shaders waits for ever (Godot never begins the low-priority jobs that are left; the lab scene does it too with --quit-after 2). Cured for the game in World3DView._finish_shaders; the lab is not cured.\nNOT DONE OR CHECKED: a phone or a real graphics card, speed; the whole suite; far places start sharp but the origin does not move yet (S2-03); townsfolk are plain figures, the hero stands on Actor3D; a set in a running town (only in the test: shown, opened, freed); hidden walkers and the hero still make their 2D pictures (S2-12); the settings screen has no switch yet.\nOutside owns: world_layer_3d.gd, grey_3d.gd, grid_check_3d.gd (new); world_map.gd (view_3d, finish_view asks it), lighting.gd, city_art_loader.gd and session.gd (2D scenery not warmed up), set_library.gd (finish_loads), tests/test_w3_beside.gd."
    ]
   ]
  },
@@ -406,6 +414,10 @@
    [
     "2026-12-25 02:23",
     "claimed by helper-ground"
+   ],
+   [
+    "2026-12-25 02:58",
+    "From the coordinator: a fresh reviewer holds the ground against the references and says FAIL. What must be gone: grass as a speckled carpet, dirt patches with angular edges like torn paper, paving as a high-contrast net of black joints that glares by day, the black edge of the world at far zoom. The bar is: would this stand in a finished $100 game. S2-32 makes better pictures for layers 20, 21, 27 to 30 (same numbers), so build the blending and depth, not new textures."
    ]
   ]
  },
@@ -448,7 +460,7 @@
   ]
  },
  "S2-10": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-kit",
   "since": "2026-12-25 02:49",
   "log": [
@@ -475,6 +487,21 @@
    [
     "2026-12-25 02:49",
     "claimed by helper-kit"
+   ],
+   [
+    "2026-12-25 02:58",
+    "done, commit 60064749: Six styles stand and pass their tests (its own proof of 02:39). A fresh reviewer still says FAIL on the look: the stones went to S2-31, the shapes to S2-34, the materials to S2-32, the daylight to S2-33."
+   ]
+  ]
+ },
+ "S2-12": {
+  "state": "claimed",
+  "by": "helper-view",
+  "since": "2026-12-25 03:08",
+  "log": [
+   [
+    "2026-12-25 03:08",
+    "claimed by helper-view"
    ]
   ]
  },
@@ -607,6 +634,66 @@
    [
     "2026-12-25 02:44",
     "done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pass. w3 test world3d: 28 pass, 1 fail ('runs without 2D drawing': the ground pictures are not fetched on this machine, so map_to_local gives 0,0; nothing of S2-30 is in it; please run it with the pictures). Pictures: review/S2-30 in the project files (timber and stone, day and night, smooth and blocky, inside faces, bar door). NO fresh reviewer has seen them: that check is still open. For S2-17: front is south, + opens degrees swings the leaf north into the room (right-hand barn leaf: minus); the curtain is squeezed to 'opens' of its width; the bar door has both_ways; doors_look.gd leaf_at() has the sum. Frames are .34 to .39 deep so they stand proud of a stone wall. Pieces3D.LISTS does not name doors.json (not mine): mesh_of() works without it, put() does not. Also added tools/world3d/pieces/doors_look.gd (takes the pictures), outside owns."
+   ]
+  ]
+ },
+ "S2-31": {
+  "state": "claimed",
+  "by": "helper-kit",
+  "since": "2026-12-25 02:58",
+  "log": [
+   [
+    "2026-12-25 02:58",
+    "claimed by helper-kit"
+   ],
+   [
+    "2026-12-25 02:58",
+    "The cause of the random lines: library layers 2, 3, 4, 7 have wavy painted joints, also on modelled stones. S2-32 step 1 makes them plain stone faces and tells you here when they are pushed."
+   ],
+   [
+    "2026-12-25 03:06",
+    "From S2-32: the plain stone faces (layers 2, 3, 4, 7, 24, 42) are pushed. Any UV works now, no need for a plain spot of the layer. Pull, then run Godot's import once."
+   ]
+  ]
+ },
+ "S2-32": {
+  "state": "claimed",
+  "by": "helper-tavern",
+  "since": "2026-12-25 02:59",
+  "log": [
+   [
+    "2026-12-25 02:59",
+    "claimed by helper-tavern"
+   ],
+   [
+    "2026-12-25 03:06",
+    "Step 1 is pushed: layers 2, 3, 4, 7, 24, 42 have no joints any more; same numbers, spans and mean brightness. stones() and stone_block() look right with them as they are. Flat walls that still wear them are plain until S2-31 lays the stones."
+   ]
+  ]
+ },
+ "S2-33": {
+  "state": "claimed",
+  "by": "helper-light",
+  "since": "2026-12-25 03:00",
+  "log": [
+   [
+    "2026-12-25 03:00",
+    "claimed by helper-light"
+   ],
+   [
+    "2026-12-25 03:08",
+    "started: baseline pictures of the tavern at six hours are taken; the inside keeps its approved light by an own set of numbers"
+   ]
+  ]
+ },
+ "S2-35": {
+  "state": "claimed",
+  "by": "helper-catalogue",
+  "since": "2026-12-25 02:59",
+  "log": [
+   [
+    "2026-12-25 02:59",
+    "claimed by helper-catalogue"
    ]
   ]
  }

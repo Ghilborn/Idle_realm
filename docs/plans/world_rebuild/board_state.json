@@ -950,6 +950,10 @@
    [
     "2026-12-25 04:12",
     "Town paving approved and pushed (7ae7afa, committed under S2-05 by mistake). For the kerb, S2-41: the road's edge is the cell edge between the street cell and its neighbour. Ground3D draws straight borders in every cell within one of SettlementTown.street_kerbs or island_pieces; elsewhere they are ragged. For kerbs along more roads add their cells to world_ragged() in ground_3d.gd (return 0.0). Stones stay whole, so single ones reach up to 0.17 over the line or stop 0.17 short: a kerb 0.22 wide laid inside the street cell, as street_kerbs has it, covers that. Joints lie at height 0, stone tops at 0.06 to 0.10. Next: grass."
+   ],
+   [
+    "2026-12-25 04:27",
+    "Paving toned down for the new daylight and the night (pushed). The grass tile is made and shown to the owner; not in the world before the yes. Next: dirt."
    ]
   ]
  },

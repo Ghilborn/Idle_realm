@@ -65,7 +65,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [!] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | BLOCKED: Waits for the timber house of S2-31: door and window are handed over there and the owner judges them  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
-| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Town paving approved and pushed (7ae7afa, committed under S2-05 by mistake). For the kerb, S2-41: the road's e |
+| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Paving toned down for the new daylight and the night (pushed). The grass tile is made and shown to the owner;  |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38, S2-41 | - |  |
 | [ ] | S2-39 | The other styles, once the first is approved | XL | S2-31, S2-37 | - |  |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |

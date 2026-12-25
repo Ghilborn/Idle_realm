@@ -1,0 +1,185 @@
+shader_type spatial;
+// Trees, hedges and bushes (tools/world3d/pieces/trees_town.py): set_lit with stored = false, plus leaves cut from a picture, sun
+// that shines through them, wind, and crowns that thin out where they would hide the hero.
+// COLOR.a = layer: 62 a leaf clump (picture `leaves`, COLOR.rgb is a square root), 63 the far card (pictures `cards`, `cards_nrm`),
+// anything else is a layer of the shared library (bark). UV2 = how far the corner flutters (units), its place in the beat;
+// on the far card: how far it stands in front of the piece's foot, 1 on the second of the crossed two.
+render_mode ambient_light_disabled, cull_disabled;
+
+global uniform vec3 w3_sky;        // see set_lit.gdshader
+global uniform vec3 w3_sun;
+global uniform vec3 w3_sun_dir;
+global uniform float w3_live_sun;
+global uniform vec4 w3_grid_rect;
+global uniform float w3_voxel;
+global uniform sampler2D w3_grid : filter_linear, repeat_disable;
+global uniform vec4 w3_wind;       // the way it blows (world x, z; length 1), strength 0 (still) to 1 (storm), how gusty 0 to 1
+global uniform vec4 w3_hero;       // the hero's feet (world x, y, z) and how far round him crowns thin out (units on the screen); 0 = off
+
+uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray lib_nrm : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D leaves : repeat_disable, filter_linear_mipmap;
+uniform sampler2D cards : source_color, repeat_disable, filter_linear_mipmap;
+uniform sampler2D cards_nrm : repeat_disable, filter_linear_mipmap;
+uniform float through = 0.30;  // how much of the sun a leaf lets through
+uniform float thinned = 0.75;  // how much of a crown goes where it hides the hero
+
+instance uniform float dissolve = 0.0;
+
+const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);  // Iso3D.TILT; the camera never turns and has no perspective
+const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
+const vec3 CAMERA_UP = vec3(-0.3535534, 0.8660254, -0.3535534);
+
+varying vec3 at;           // where the wind has it
+varying vec3 rest;         // where it stands in still air: voxels stay on their leaf
+varying vec3 facing;
+varying flat float tone;   // one tree a little lighter than the next
+varying flat float leafy;  // 1 = sun shines through
+varying flat float far;    // 1 = the far card
+varying flat float eye;    // 1 = drawn for the camera, 0 = for the sun's shadow map
+
+void vertex() {
+	float layer = floor(COLOR.a * 64.0);
+	vec3 foot = MODEL_MATRIX[3].xyz;
+	float size = length(MODEL_MATRIX[0].xyz);
+	mat3 turn = mat3(MODEL_MATRIX);
+	rest = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	facing = normalize(turn * NORMAL);
+	far = layer > 62.5 ? 1.0 : 0.0;
+	eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
+	if (far > 0.5) {  // the card shows the tree as the camera sees it, so it never turns
+		rest = foot + VERTEX * size;
+	}
+	leafy = layer > 61.5 && far < 0.5 && UV2.x > 0.0 ? 1.0 : 0.0;
+	tone = 0.92 + 0.16 * fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	float high = max(rest.y - foot.y, 0.0);
+	float wave = TIME * 1.15 - dot(rest.xz, w3_wind.xy) * 0.30;  // gusts run over the town with the wind
+	float gust = 0.55 + 0.45 * mix(sin(TIME * 0.8 + foot.x), sin(wave) * 0.7 + sin(wave * 2.7 + 1.3) * 0.3, w3_wind.w);
+	vec2 push = w3_wind.xy * w3_wind.z * 0.0075 * high * high * gust;  // the trunk leans with its height
+	float bough = w3_wind.z * 0.07 * min(high * 0.3, 1.0);
+	vec3 move = vec3(push.x, 0.0, push.y);
+	move += bough * vec3(sin(TIME * 1.9 + rest.x * 0.9 + rest.z * 0.6), sin(TIME * 2.3 + rest.z * 1.1 - rest.x * 0.7) * 0.6, sin(TIME * 1.7 + rest.z * 0.8 - foot.x));
+	float beat = TIME * (4.0 + 3.0 * w3_wind.z) + UV2.y * TAU;
+	move += (1.0 - far) * UV2.x * (0.25 + w3_wind.z) * gust * vec3(sin(beat + rest.y * 5.0), cos(beat * 1.3 + rest.x * 6.0), sin(beat * 0.9 + rest.z * 6.0));
+	at = rest + move;
+	if (far > 0.5 && eye < 0.5) {
+		at -= vec3(0.7071068, 0.5773503, 0.7071068) * UV2.x * size;  // the shadow falls from the foot
+	} else if (far > 0.5 && UV2.y > 0.5) {
+		at = foot;  // the crossed card stands edge-on to the camera: it is there for the shadow only
+	}
+	VERTEX = transpose(turn) * (at - foot) / (size * size);
+}
+
+float bayer(ivec2 p) {
+	const float B[16] = {0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
+	return (B[(p.y & 3) * 4 + (p.x & 3)] + 0.5) / 16.0;
+}
+
+void fragment() {
+	float layer = floor(COLOR.a * 64.0);
+	bool clump = layer > 61.5 && layer < 62.5;
+	bool card = layer > 62.5;
+	float gone = dissolve;
+	if (w3_hero.w > 0.0 && eye > 0.5) {  // only what stands between him and the camera, measured on the screen from the middle of his body
+		vec3 d = at - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
+		float before = dot(d, TO_CAMERA);
+		if (before > 0.3) {
+			gone = max(gone, thinned * (1.0 - smoothstep(0.62, 1.0, length(d - TO_CAMERA * before) / w3_hero.w)));
+		}
+	}
+	if (gone > 0.001 && bayer(ivec2(FRAGCOORD.xy)) < gone) {
+		discard;
+	}
+	vec2 uv = UV;
+	vec2 dx = dFdx(UV);
+	vec2 dy = dFdy(UV);
+	float block = 1.0;
+	vec3 cube = vec3(0.0);
+	if (w3_voxel > 0.0) {
+		// Leaves lie at every angle, so blocks cut out of them the way set_lit does it would be slivers. Instead the screen is laid out
+		// with whole blocks (the steps of the world's own block grid as this camera sees them), and each block takes the leaf at its middle.
+		vec3 p = rest / w3_voxel;
+		p -= TO_CAMERA * ((p.x + p.y + p.z) / (TO_CAMERA.x + TO_CAMERA.y + TO_CAMERA.z));
+		vec3 cell = floor(p);
+		float left = -(cell.x + cell.y + cell.z);  // steps still to climb: 0 to 2
+		for (int i = 0; i < 3; i++) {
+			vec3 way = (cell + 1.0 - p) / TO_CAMERA;
+			float go = min(way.x, min(way.y, way.z));
+			cube = way.y <= go ? vec3(0.0, 1.0, 0.0) : (way.x <= go ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0));
+			p += TO_CAMERA * go;
+			if (left < 0.5) {
+				break;
+			}
+			left -= 1.0;
+			cell += cube;
+		}
+		vec3 e = abs(p - cell - 0.5) * 2.0 * (1.0 - cube);
+		vec3 d = (cell + 0.5) * w3_voxel - rest;
+		vec2 to = vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP));
+		vec3 px = dFdx(rest);
+		vec3 py = dFdy(rest);
+		vec2 sx = vec2(dot(px, CAMERA_RIGHT), dot(px, CAMERA_UP));
+		vec2 sy = vec2(dot(py, CAMERA_RIGHT), dot(py, CAMERA_UP));
+		float det = sx.x * sy.y - sx.y * sy.x;
+		vec2 k = abs(det) < 1e-12 ? vec2(0.0) : vec2(to.x * sy.y - to.y * sy.x, sx.x * to.y - sx.y * to.x) / det;
+		uv += dx * k.x + dy * k.y;
+		block = dot(cube, vec3(0.94, 1.12, 0.80)) * (0.90 + 0.20 * fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453)) * mix(1.0, 0.80, smoothstep(0.70, 1.0, max(e.x, max(e.y, e.z))));
+	}
+	vec3 n = normalize(facing);
+	vec3 alb;
+	vec4 nr = vec4(0.5, 0.5, 0.75, 1.0);
+	if (clump || card) {
+		vec4 t = clump ? textureGrad(leaves, uv, dx, dy) : textureGrad(cards, uv, dx, dy);
+		vec2 texel = vec2(max(dot(dx, dx), dot(dy, dy)), 0.0);
+		float small = max(0.0, 0.5 * log2(texel.x * 1048576.0));  // a small picture of a leaf is mostly half see-through: keep the crown as full as it is near
+		float there = t.a * (1.0 + 0.22 * small);
+		if (clump && eye > 0.5) {  // a leaf seen from its edge is a long streak: let it go
+			there *= smoothstep(0.10, 0.34, abs(dot(normalize(cross(dFdx(rest), dFdy(rest))), TO_CAMERA)));
+		}
+		if (there < 0.5) {
+			discard;
+		}
+		if (clump) {
+			alb = COLOR.rgb * COLOR.rgb * t.b;
+			n = normalize(n + (CAMERA_RIGHT * (t.r * 2.0 - 1.0) + CAMERA_UP * (t.g * 2.0 - 1.0)) * 0.55);
+		} else {
+			alb = t.rgb;
+			n = normalize(textureGrad(cards_nrm, uv, dx, dy).rgb * 2.0 - 1.0);
+		}
+	} else {
+		alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb * COLOR.rgb;
+		nr = textureGrad(lib_nrm, vec3(uv, layer), dx, dy);
+	}
+	alb *= tone * block;
+	if (w3_voxel > 0.0) {
+		n = normalize(n + cube * 0.8);
+	}
+	float thin = clump ? through * leafy : (card ? through * 0.8 : 0.0);
+	vec3 lit = w3_sky * (0.62 + 0.38 * n.y);
+	float face = dot(n, -w3_sun_dir);
+	lit += w3_sun * (0.16 + (1.0 - w3_live_sun) * (max(face, 0.0) + thin * max(-face, 0.0)));
+	lit *= nr.a;
+	vec2 g = (at.xz + n.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;
+	lit += texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - 1.2, 0.0) * 0.8) * (0.85 - 0.25 * n.y);
+	ALBEDO = alb;
+	ROUGHNESS = clump || card ? 1.0 : nr.b;
+	SPECULAR = clump || card ? 0.0 : 0.35;  // (the sun stands behind the trees: shiny leaves would turn the crowns white)
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	if (clump || card || w3_voxel > 0.0) {
+		NORMAL_MAP = vec3(0.5, 0.5, 1.0);
+	} else {
+		NORMAL_MAP = vec3(nr.rg, 1.0);
+	}
+	BACKLIGHT = vec3(thin);
+	EMISSION = alb * lit;
+}
+
+void light() {
+	float face = dot(NORMAL, LIGHT);
+	// (light that comes through is let past the crown's own shadow in part: leaves are thin)
+	float open_ = max(ATTENUATION, far * 0.55);  // (a flat card throws its shadow on itself)
+	DIFFUSE_LIGHT += (max(face, 0.0) * open_ + BACKLIGHT * max(-face, 0.0) * mix(0.45, 1.0, open_) * vec3(1.15, 1.1, 0.70)) * LIGHT_COLOR / PI;
+	vec3 h = normalize(LIGHT + VIEW);
+	float s = pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS));
+	SPECULAR_LIGHT += s * (1.0 - ROUGHNESS) * SPECULAR_AMOUNT * ATTENUATION * LIGHT_COLOR / PI;
+}

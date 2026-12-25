@@ -4,8 +4,10 @@ extends Node3D
 ## put() all of them, then build(). Indoors the light comes from the room's probes, read once per piece by light().
 
 const FILES := "res://assets/world3d/pieces/%s.glb"
-const LISTS := ["res://data/world3d/pieces/table_goods.json"]
+const LISTS := ["res://data/world3d/pieces/table_goods.json", "res://data/world3d/pieces/trees_town.json"]
 const DRESS := "res://data/world3d/dress.json"
+
+var level := 0  # which mesh of a piece that has several (trees): 0 near, 1 a quarter of the triangles, 2 two crossed cards. Set it before build()
 
 var _spots := {}  # id -> Array[Transform3D]
 var _many := {}  # id -> MultiMeshInstance3D
@@ -13,6 +15,7 @@ var _many := {}  # id -> MultiMeshInstance3D
 static var _about := {}
 static var _meshes := {}
 static var _dress := {}
+static var _leaf: ShaderMaterial
 
 
 static func about() -> Dictionary:
@@ -28,12 +31,22 @@ static func dress_book() -> Dictionary:
 	return _dress
 
 
-static func mesh_of(id: String) -> Mesh:
+static func mesh_of(id: String, at_level := 0) -> Mesh:
 	if not _meshes.has(id):
 		var root := (load(FILES % id) as PackedScene).instantiate()
-		_meshes[id] = (root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		_meshes[id] = root.find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> Mesh: return (m as MeshInstance3D).mesh)
 		root.free()
-	return _meshes[id]
+	return _meshes[id][mini(at_level, _meshes[id].size() - 1)]
+
+
+## Everything with leaves shares one material (shaders/world3d/leaf.gdshader); wind and hero are globals (w3_wind, w3_hero).
+static func leaf_material() -> ShaderMaterial:
+	if _leaf == null:
+		_leaf = SetLibrary.set_material()
+		_leaf.shader = preload("res://shaders/world3d/leaf.gdshader")
+		for k: String in ["leaves", "cards", "cards_nrm"]:
+			_leaf.set_shader_parameter(k, load("res://assets/world3d/pieces/tr_%s.png" % k))
+	return _leaf
 
 
 func put(id: String, at: Vector3, turn := 0.0, scale_ := 1.0) -> void:
@@ -87,7 +100,7 @@ func build() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
-		mm.mesh = mesh_of(id)
+		mm.mesh = mesh_of(id, level)
 		mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i])
@@ -95,8 +108,9 @@ func build() -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.name = id
 		mi.multimesh = mm
-		mi.material_override = SetLibrary.piece_material(String(about()[id].array))
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var leafy := String(about()[id].array) == "leaf"
+		mi.material_override = leaf_material() if leafy else SetLibrary.piece_material(String(about()[id].array))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if leafy else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		_many[id] = mi
 

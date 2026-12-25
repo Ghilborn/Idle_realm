@@ -54,3 +54,5 @@ w3_live_sun={"type": "float", "value": 0.0}
 w3_voxel={"type": "float", "value": 0.0}
 w3_grid_rect={"type": "vec4", "value": Vector4(0, 0, 0.05, 1)}
 w3_grid={"type": "sampler2D", "value": ""}
+w3_wind={"type": "vec4", "value": Vector4(0.8, 0.6, 0.35, 0.6)}
+w3_hero={"type": "vec4", "value": Vector4(0, 0, 0, 0)}

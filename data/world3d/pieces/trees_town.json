@@ -1,0 +1,17 @@
+{
+	"tr_oak_a": {"size": [7.14, 8.17, 7.58], "array": "leaf", "lod": [3466, 884, 8], "kind": "oak", "trunk": 0.34, "crown": [1.9, 3.0]},
+	"tr_oak_b": {"size": [5.63, 5.89, 5.32], "array": "leaf", "lod": [3466, 884, 8], "kind": "oak", "trunk": 0.21, "crown": [1.5, 2.0]},
+	"tr_linden_a": {"size": [5.15, 8.26, 5.37], "array": "leaf", "lod": [3466, 890, 8], "kind": "linden", "trunk": 0.26, "crown": [1.7, 2.15]},
+	"tr_linden_b": {"size": [3.85, 6.26, 3.96], "array": "leaf", "lod": [3466, 890, 8], "kind": "linden", "trunk": 0.17, "crown": [1.5, 1.55]},
+	"tr_birch_a": {"size": [3.48, 8.2, 3.61], "array": "leaf", "lod": [3466, 886, 8], "kind": "birch", "trunk": 0.15, "crown": [1.9, 1.6]},
+	"tr_birch_b": {"size": [2.95, 5.7, 3.23], "array": "leaf", "lod": [3466, 886, 8], "kind": "birch", "trunk": 0.105, "crown": [1.5, 1.2]},
+	"tr_apple_a": {"size": [4.41, 4.57, 4.23], "array": "leaf", "lod": [3466, 882, 8], "kind": "apple", "trunk": 0.17, "crown": [1.05, 1.75]},
+	"tr_apple_b": {"size": [3.15, 3.56, 3.18], "array": "leaf", "lod": [3466, 882, 8], "kind": "apple", "trunk": 0.12, "crown": [0.85, 1.25]},
+	"tr_cypress_a": {"size": [1.89, 6.72, 1.81], "array": "leaf", "lod": [2794, 828, 8], "kind": "cypress", "trunk": 0.1, "crown": [0.3, 0.66]},
+	"tr_cypress_b": {"size": [1.45, 4.71, 1.43], "array": "leaf", "lod": [2794, 828, 8], "kind": "cypress", "trunk": 0.08, "crown": [0.3, 0.5]},
+	"tr_hedge": {"size": [1.64, 1.4, 1.13], "array": "leaf", "lod": [610, 146, 8], "kind": "hedge"},
+	"tr_hedge_corner": {"size": [1.42, 1.46, 1.49], "array": "leaf", "lod": [708, 172, 8], "kind": "hedge"},
+	"tr_hedge_end": {"size": [1.53, 1.43, 1.11], "array": "leaf", "lod": [610, 146, 8], "kind": "hedge"},
+	"tr_bush_hazel": {"size": [1.84, 1.46, 1.81], "array": "leaf", "lod": [1092, 268, 8], "kind": "bush"},
+	"tr_bush_rose": {"size": [1.8, 1.28, 1.73], "array": "leaf", "lod": [1032, 256, 8], "kind": "bush"}
+}

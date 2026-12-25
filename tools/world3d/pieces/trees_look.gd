@@ -1,0 +1,178 @@
+extends Node3D
+## Pictures of the trees, hedges and bushes, and the count of their draw calls (stages/stage_2.md, S2-14).
+##   godot --path . --resolution 1080x1620 res://tools/world3d/pieces/trees_look.tscn -- --shot=/tmp/trees --looks=day,night,blocky
+##       [--view=sheet|levels|lane|hero|sixty] [--zoom=1.0] [--wind=0.35] [--level=0]
+## sheet: every piece, with a person for its size. levels: near, middle and far side by side. lane: a village lane by a lamp.
+## hero: a crown between the hero and the camera. sixty: 60 trees; prints what they cost.
+
+const LOOKS := {"day": [12.0, 0.0], "morning": [8.0, 0.0], "golden": [18.4, 0.0], "night": [22.0, 0.0], "blocky": [12.0, 0.0625],
+	"fine": [12.0, 0.03], "coarse": [12.0, 0.125], "blocky_night": [22.0, 0.0625]}
+const TREES := ["tr_oak_a", "tr_oak_b", "tr_linden_a", "tr_linden_b", "tr_birch_a", "tr_birch_b", "tr_apple_a", "tr_apple_b", "tr_cypress_a", "tr_cypress_b"]
+
+var args := {}
+var clock := SkyClock.new()
+var grid := LightGrid.new()
+var cam := Camera3D.new()
+var pieces: Pieces3D
+var middle := Vector2.ZERO
+var people: Array[Actor3D] = []
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	var we := WorldEnvironment.new()
+	we.environment = SkyClock.film()
+	add_child(we)
+	clock.environment = we.environment
+	clock.sun = SkyClock.make_sun()
+	add_child(clock.sun)
+	add_child(grid)
+	add_child(cam)
+	Iso3D.origin = Vector2i.ZERO
+	Quality3D.apply(int(args.get("quality", "5")), get_viewport(), clock, grid)
+	RenderingServer.global_shader_parameter_set("w3_wind", Vector4(0.8, 0.6, float(args.get("wind", "0.35")), 0.6))
+	pieces = Pieces3D.new()
+	pieces.level = int(args.get("level", "0"))
+	add_child(pieces)
+	var road := func(_x: float, _z: float) -> float: return 0.0
+	var view: String = args.get("view", "sheet")
+	match view:
+		"levels":
+			_levels()
+		"lane":
+			road = _lane()
+		"hero":
+			_hero()
+		"sixty":
+			_sixty()
+		_:
+			_sheet()
+	pieces.build()
+	add_child(GroundPatch.make(Rect2(middle.x - 24, middle.y - 24, 48, 48), Rect2(-99, -99, 0, 0), road, 5))
+	pieces.position.y = -0.1  # (the ground of GroundPatch)
+	for look: String in String(args.get("looks", "day")).split(","):
+		await _picture(look)
+	if view == "sixty":
+		await _cost()
+	get_tree().quit()
+
+
+## A place on the screen in units (right, down) from the middle -> the ground.
+func _spot(right: float, down: float) -> Vector3:
+	return Vector3(middle.x + right * 0.7071 + down * 1.4142, 0.0, middle.y - right * 0.7071 + down * 1.4142)
+
+
+func _person(p: Vector3, look := "common", woman := false) -> void:
+	var a := Actor3D.new()
+	add_child(a)
+	a.clock = clock
+	a.dress(woman, HeroLook.dress({}, look, woman))
+	a.cell_pos = Vector2(p.x - 0.5, p.z - 0.5)
+	a.height = -0.1
+	a.play("stance")
+	people.append(a)
+
+
+func _sheet() -> void:
+	var rows := [[-5.4, [["tr_oak_a", -4.6], ["tr_linden_a", 1.8], ["tr_birch_a", 6.2]]],
+		[1.0, [["tr_oak_b", -5.4], ["tr_linden_b", -0.9], ["tr_birch_b", 2.6], ["tr_cypress_a", 5.1], ["tr_cypress_b", 7.1]]],
+		[5.6, [["tr_apple_a", -5.6], ["tr_apple_b", -1.6]]], [5.4, [["tr_bush_hazel", 3.6], ["tr_bush_rose", 6.0]]]]
+	for r: Array in rows:
+		for t: Array in r[1]:
+			pieces.put(t[0], _spot(t[1], r[0]), 20.0)
+	var c := _spot(-4.8, 8.2)
+	c = Vector3(roundf(c.x), 0, roundf(c.z))
+	for i in 5:
+		pieces.put("tr_hedge", c + Vector3(i, 0, 0), 180.0 * (i % 2))
+	pieces.put("tr_hedge_corner", c + Vector3(5, 0, 0))
+	pieces.put("tr_hedge", c + Vector3(5, 0, 1), 90.0)
+	pieces.put("tr_hedge_end", c + Vector3(5, 0, 2), -90.0)
+	_person(_spot(1.2, 6.2))
+	for p: Vector3 in [_spot(1.6, 7.4), _spot(-1.6, 1.2)]:
+		grid.add(Vector2(p.x, p.z), Color(3.2, 1.75, 0.75) * 1.2, 8.5)
+
+
+func _levels() -> void:
+	for i in 3:
+		var p := Pieces3D.new()
+		p.level = i
+		add_child(p)
+		p.position.y = -0.1
+		var j := 0
+		for id: String in String(args.get("ids", "tr_oak_a,tr_birch_b,tr_bush_rose")).split(","):
+			p.put(id, _spot(-6.4 + i * 6.4, -2.6 + j * 3.2), 20.0)
+			j += 1
+		p.build()
+
+
+func _lane() -> Callable:
+	middle = Vector2(0, 0)
+	for t: Array in [["tr_oak_a", -6.2, -3.4, 0.0], ["tr_linden_a", 5.6, -5.0, 70.0], ["tr_birch_a", 7.6, 0.2, 10.0], ["tr_birch_b", 6.3, 1.5, 200.0], ["tr_apple_a", -5.4, 2.6, 40.0],
+			["tr_bush_rose", -2.9, 2.5, 0.0], ["tr_bush_hazel", 4.0, -1.2, 90.0], ["tr_cypress_a", 0.4, -6.6, 0.0], ["tr_cypress_b", 2.0, -6.2, 80.0], ["tr_bush_hazel", -7.4, 4.6, 0.0],
+			["tr_oak_b", -5.6, 9.4, 120.0], ["tr_birch_b", 5.9, 8.4, 60.0], ["tr_apple_b", 1.6, 9.9, 0.0], ["tr_bush_rose", 3.4, 6.0, 90.0]]:
+		pieces.put(t[0], _spot(t[1], t[2]), t[3])
+	for i in 9:
+		if i != 4:
+			pieces.put("tr_hedge", Vector3(-6.0 + i, 0, -2.5), 180.0 * (i % 2))
+	pieces.put("tr_hedge_end", Vector3(3.0, 0, -2.5))
+	_person(Vector3(1.0, 0, 0.6))
+	_person(Vector3(1.9, 0, 0.1), "common", true)
+	for p: Vector2 in [Vector2(-0.4, -1.6), Vector2(7.0, 2.4)]:
+		grid.add(p, Color(3.2, 1.75, 0.75) * 1.3, 8.5)
+	return func(_x: float, z: float) -> float: return clampf(1.7 - absf(z - 0.6 + 0.4 * sin(_x * 0.5)) * 0.62, 0.0, 1.0)
+
+
+func _hero() -> void:
+	_person(Vector3(0, 0, 0))
+	pieces.put("tr_oak_a", Vector3(1.9, 0, 1.6), 30.0)
+	pieces.put("tr_linden_b", Vector3(-4.0, 0, 3.2), 0.0)
+	pieces.put("tr_birch_a", Vector3(3.6, 0, -3.8), 0.0)
+	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(0, -0.1, 0, 2.5))
+
+
+func _sixty() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 60:
+		pieces.put(TREES[i % 10], _spot((i % 8 - 3.5) * 4.1 + rng.randf_range(-1, 1), (i / 8 - 3.5) * 4.0 + rng.randf_range(-1, 1)), rng.randf_range(0, 360), rng.randf_range(0.9, 1.1))
+
+
+func _aim(zoom: float) -> void:
+	Iso3D.aim(cam, Vector3(middle.x, 0, middle.y), 1280.0 / zoom)
+
+
+func _picture(look: String) -> void:
+	var l: Array = LOOKS[look]
+	RenderingServer.global_shader_parameter_set("w3_voxel", l[1])
+	clock.apply(clock.at(l[0]))
+	grid.strength = 0.3 + 0.7 * float(clock.now.lamps) if l[0] > 18.0 else 0.0
+	var many := {"sheet": 1.08, "sixty": 0.72, "hero": 1.9, "levels": 1.45}
+	_aim(float(args.get("zoom", "1")) * float(many.get(args.get("view", "sheet"), 1.5)))
+	for i in 14:
+		for a in people:
+			a.step(0.05)
+		grid.step(0.1, middle)
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var path := "%s_%s.png" % [args.get("shot", "/tmp/trees"), look]
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SHOT ", path, " calls ", _calls(), " triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+
+
+func _calls() -> int:
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+
+
+## Draw calls and triangles with the trees less those without them: the picture and the sun's shadows together.
+func _cost() -> void:
+	var got: Array[Vector2i] = []
+	for on: bool in [true, false]:
+		pieces.visible = on
+		for i in 4:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		got.append(Vector2i(_calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
+	var d := got[0] - got[1]
+	print("SIXTY %s: %d trees, %d draw calls, %d triangles, level %d" % ["OK" if d.x <= 20 and pieces.count() == 60 else "FAIL", pieces.count(), d.x, d.y, pieces.level])

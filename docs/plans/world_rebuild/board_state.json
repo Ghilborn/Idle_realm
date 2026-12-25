@@ -1089,9 +1089,9 @@
   ]
  },
  "S2-37": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 05:23",
+  "state": "claimed",
+  "by": "helper-houses",
+  "since": "2026-12-25 22:45",
   "log": [
    [
     "2026-12-25 05:23",
@@ -1104,6 +1104,10 @@
    [
     "2026-12-25 22:45",
     "given back: taken over by helper-houses, asked for by the coordinator"
+   ],
+   [
+    "2026-12-25 22:45",
+    "claimed by helper-houses"
    ]
   ]
  },

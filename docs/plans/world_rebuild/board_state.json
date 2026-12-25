@@ -350,8 +350,8 @@
   ]
  },
  "S1-23": {
-  "state": "blocked",
-  "by": "cloud-a",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 01:00",
   "log": [
    [
@@ -361,6 +361,10 @@
    [
     "2026-12-25 01:00",
     "BLOCKED: the 60 models are only on the owner's PC; they have been asked to push them. Needed first by S2-08 (forge, smelter) and S2-11 (stalls, street lights, wagons)"
+   ],
+   [
+    "2026-12-25 03:26",
+    "given back: The 60 models are on origin/main"
    ]
   ]
  },

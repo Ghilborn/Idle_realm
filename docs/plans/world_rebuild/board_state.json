@@ -612,6 +612,10 @@
    [
     "2026-12-25 02:11",
     "claimed by helper-houses"
+   ],
+   [
+    "2026-12-25 03:32",
+    "For S2-15: KitHouse.warm() on the loading screen (about 100 ms on the cloud computer); request(b) in one frame, and when ready(b): k = KitHouse.new(); if not k.setup(b): k.problem says what is missing and nothing stands. prepare() when the hero comes near makes the rooms, so open('in') does not wait; open('up_in') for upstairs, open('closed') again; rooms go 6 s after closing. Set clock and lamps, call join(grid). walls(), floors(), lights(level), door/inside/outside as in SetNode. Ask for one house a frame. A castle from the kit is 93,000 triangles open, over the 80,000 of a hall: it needs its finished set."
    ]
   ]
  },

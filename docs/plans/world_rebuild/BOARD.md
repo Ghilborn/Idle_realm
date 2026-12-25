@@ -60,7 +60,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Oak rebuilt from modelled leaves (leaves_town.py, layer 60) and pushed; 5,518 / 1,490 / 8 triangles. Strict re |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
-| [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | Owner, 2026-12-25: "3 fine relief" for all houses. Slate was on that house; thatch is seen by the owner on the |
+| [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | For helper-kit: thatch, slate, bark and earth are in, layers 68 to 71. In setkit: M.face_thatch (span 2.0, tin |
 | [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | helper-light: outdoors only: sky, sun, moon of light.json, the outdoor branches of set_lit.gdshader, the groun |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | Owner, 2026-12-25: "3 fine relief": the _f versions. Now the other doors and windows to match, for S2-39. |

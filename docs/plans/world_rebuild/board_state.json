@@ -897,6 +897,10 @@
    [
     "2026-12-25 04:35",
     "Owner, 2026-12-25: \"3 fine relief\" for all houses. Slate was on that house; thatch is seen by the owner on the first thatched house before it spreads. Then the plain copies 72 to 76 go out. The tavern's inside stays as approved."
+   ],
+   [
+    "2026-12-25 04:36",
+    "For helper-kit: thatch, slate, bark and earth are in, layers 68 to 71. In setkit: M.face_thatch (span 2.0, tints farm, dark), M.face_slate (1.6: common, wealthy, fresh), M.face_bark (1.5: oak, pole), M.face_earth (3.0: town, dry). Draw with SetLibrary.outside() as the other faces. Grain: thatch straws and bark run along U. Each slate is a real thin plate, the face gives only its skin. Next faces: log, adobe, castle stone."
    ]
   ]
  },

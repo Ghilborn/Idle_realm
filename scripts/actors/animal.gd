@@ -41,6 +41,8 @@ func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int)
 		"chicken": [Color("f4efe4"), Color("b8743a")][_rng.randi_range(0, 1)],
 	}.get(kind, Color.WHITE)
 	name = "Animal_%s_%d" % [kind, rng_seed]
+	if not world.draws:
+		return  # (it ambles on; the 3D view shows it)
 	if not horse_look.is_empty() and DisplayServer.get_name() != "headless":
 		_horse3d = Horse3DSprite.new()  # the hero's own horse, live as when it is ridden
 		add_child(_horse3d)
@@ -133,6 +135,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _world != null and not _world.draws:
+		return
 	if kind == "horse":
 		draw_set_transform_matrix(Horses.shadow_place(_dir, _breed, Vector2.ONE * 2.0))
 		draw_colored_polygon(_ellipse(Vector2.ZERO, 1.0, 1.0), Color(0, 0, 0, 0.22))

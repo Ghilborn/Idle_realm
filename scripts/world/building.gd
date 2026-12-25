@@ -148,14 +148,16 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 	position = world.map_to_local(anchor)
 	y_sort_enabled = true
 	name = "%s_%d_%d" % [String(building["id"]), rect.position.x, rect.position.y]
-	var back := Building.new()
-	back._init_part(building, "back", world.map_to_local(rect.position) - position)
-	add_child(back)
-	var front := Building.new()
-	front._init_part(building, "front", Vector2.ZERO)
-	add_child(front)
-	_kit = kit_ready(building)
-	if bool(building.get("placeholder", false)):
+	var front: Building
+	if world.draws:  # (else a bare holder: its doors, and who is inside; no pieces and none of their art)
+		var back := Building.new()
+		back._init_part(building, "back", world.map_to_local(rect.position) - position)
+		add_child(back)
+		front = Building.new()
+		front._init_part(building, "front", Vector2.ZERO)
+		add_child(front)
+		_kit = kit_ready(building)
+	if world.draws and bool(building.get("placeholder", false)):
 		_holders[rect] = self
 		if _hero_at.x > -900000 and not _inside.has_area() and _hides_hero_now(building):
 			_covering[rect] = true  # (streamed in covering the hero: cut from the start, no fade)
@@ -170,9 +172,9 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 			var tree := Engine.get_main_loop() as SceneTree
 			if tree != null:
 				tree.call_group("building_parts", "queue_redraw")
-	if not _kit:
+	if world.draws and not _kit:
 		_footprints.append(rect)  # (kit buildings sort per piece: no front band needed)
-	if not bool(building.get("placeholder", false)) or String(building.get("sign", "")) != "":
+	if world.draws and (not bool(building.get("placeholder", false)) or String(building.get("sign", "")) != ""):
 		Lighting.add_building(front)
 	_world_ref = world
 	if Interiors.handles(building):
@@ -185,6 +187,7 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 			for d: Dictionary in e["doors"]:
 				var dn := DoorNode.new()
 				dn.setup(world, self, d)
+				dn.visible = world.draws  # (it still opens, shuts and locks)
 				add_child(dn)
 				doors.append(dn)
 			if _inside == rect:
@@ -339,7 +342,7 @@ static func wall_cut(a: Vector2i, d: Vector2i) -> bool:
 
 ## (holder) The hero went in, out, or into another room: the interior view follows.
 func _hero_moved() -> void:
-	if part != "" or _ins == null:
+	if part != "" or _ins == null or (_world_ref != null and not _world_ref.draws):
 		return
 	var rect: Rect2i = info["rect"]
 	var e := _ins.entry_for(rect)

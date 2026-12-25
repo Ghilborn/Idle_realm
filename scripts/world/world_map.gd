@@ -30,12 +30,22 @@ signal cells_changed(rect: Rect2i)  # something was built there or taken away
 ## Emitted when a chunk is streamed in or out (monsters spawn and despawn with chunks).
 signal chunk_loaded(chunk: Vector2i)
 signal chunk_unloaded(chunk: Vector2i)
+## With `draws` false: something that a 2D node would have drawn is there now, or has gone. The settlement streamers and
+## PoiManager send the same two; the map itself sends upper floors and waystones. `item` is made by item_3d().
+signal item_made(chunk: Vector2i, item: Dictionary)
+signal item_freed(chunk: Vector2i, item: Dictionary)
 
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 	Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
 ]
 
+## False: the map is the game's logic only (the 3D view draws instead, docs/plans/world_rebuild/GUIDE.md 3.1). Chunks load
+## and unload, cells are revealed and every signal fires as always, but there are no tiles, water, mountains, dunes or
+## pictures, and none of their art is loaded. Set it before setup() and leave it.
+var draws := true
+## What the map itself told the 3D view about and still stands (see item_made): chunk -> Array of items.
+var made_3d: Dictionary = {}
 var generator: WorldGenerator
 var exploration: Exploration
 var hero: Hero  # set by Hero.setup (the market stall art asks it)
@@ -94,6 +104,9 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	load_radius_chunks = int(cfg.get("load_radius_chunks", 3))
 	exploration = explored if explored != null else Exploration.new(chunk_size)
 	resources = ResourceNodes.new(gen)
+	if not draws:
+		_setup_undrawn()
+		return
 	tile_set = TerrainArt.build_tile_set()
 	TextureSizes.check_loaded(tile_set)  # logs the GPU's texture limit, warns about an atlas over it
 	y_sort_enabled = true
@@ -211,6 +224,47 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 		mountain_material.set_shader_parameter("detail", _rock_detail_texture())
 
 
+## Without drawing only the grid is left: an empty layer, so that map_to_local and local_to_map answer as always.
+func _setup_undrawn() -> void:
+	y_sort_enabled = true
+	tile_set = TileSet.new()
+	tile_set.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
+	tile_set.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN
+	tile_set.tile_size = TerrainArt.tile_px()
+	ground = _layer("Ground", -2, false)
+
+
+## What the item signals carry: {kind, cell, chunk, data}. `cell` is the cell whose chunk it comes and goes with (a
+## building's or wall's front-most one), `chunk` that chunk, `data` the game's own dictionary: read it, never change it.
+## The very same Dictionary comes back with item_freed (compare with is_same()).
+func item_3d(kind: String, cell: Vector2i, data: Dictionary) -> Dictionary:
+	return {"kind": kind, "cell": cell, "chunk": cell_to_chunk(cell), "data": data}
+
+
+## Adds an item to a list like `made_3d`.
+static func keep_item(made: Dictionary, item: Dictionary) -> void:
+	if not made.has(item["chunk"]):
+		made[item["chunk"]] = []
+	(made[item["chunk"]] as Array).append(item)
+
+
+## Takes an item out of a list like `made_3d`.
+static func drop_item(made: Dictionary, item: Dictionary) -> void:
+	var list: Array = made.get(item["chunk"], [])
+	for i in list.size():
+		if is_same(list[i], item):
+			list.remove_at(i)
+			break
+	if list.is_empty():
+		made.erase(item["chunk"])
+
+
+func _give_3d(kind: String, cell: Vector2i, data: Dictionary) -> void:
+	var item := item_3d(kind, cell, data)
+	keep_item(made_3d, item)
+	item_made.emit(item["chunk"], item)
+
+
 ## Updates the hero transparency circle across all see-through materials (objects & tinted oasis ferns).
 static func update_see_through(hero_pos: Vector2, hero_base_y: float, enabled: float) -> void:
 	for mat: ShaderMaterial in [see_through, oasis_fern_material]:
@@ -269,7 +323,7 @@ var focus_chunk := Vector2i.ZERO  # the chunk the hero is in
 
 ## The hero's farm changed (planted, harvested, loaded): its picture is (re)made.
 func farm_changed() -> void:
-	if hero == null:
+	if hero == null or not draws:
 		return
 	if farm_view == null:
 		if hero.farm.is_empty():
@@ -304,12 +358,12 @@ func finish_catch_up(at: Vector2i) -> void:
 	var kept: Array = _loaded.keys()
 	update_around(at)
 	for chunk: Vector2i in _loaded.keys():
-		if not _mountain_nodes.has(chunk) and not _mountain_queue.has(chunk):
+		if draws and not _mountain_nodes.has(chunk) and not _mountain_queue.has(chunk):
 			_mountain_queue.append(chunk)
 		if _want_smooth_dunes() and not _dune_nodes.has(chunk) and not _dune_queue.has(chunk):
 			_dune_queue.append(chunk)
 	for chunk: Vector2i in kept:
-		if not _loaded.has(chunk):
+		if not _loaded.has(chunk) or not draws:
 			continue
 		var origin := chunk * chunk_size
 		for y in chunk_size:
@@ -492,13 +546,14 @@ func finish_view(chunks: Array[Vector2i], budget_usec: int = 30000) -> bool:
 	if water_view != null:
 		water_view.step(focus_chunk)
 	_step_dunes()
-	GroundBlend.flush()
+	if draws:
+		GroundBlend.flush()
 	for chunk in chunks:
 		if _draw_queue.has(chunk) or _mountain_queue.has(chunk) or _mountain_jobs.has(chunk) or _dune_queue.has(chunk):
 			return false
 		if water_view != null and water_view.is_pending(chunk):
 			return false
-	return not GroundBlend.busy()
+	return not draws or not GroundBlend.busy()
 
 
 var _ahead: Dictionary = {}  # chunk -> tiles read ahead for a jump (rows done in _ahead_rows)
@@ -571,7 +626,8 @@ func _warm_service(cell: Vector2i, svc: String) -> bool:
 func on_hero_moved(cell: Vector2i, reveal_radius: int) -> void:
 	var t0 := Time.get_ticks_usec()
 	update_around(cell)
-	forage_view.refresh(cell)
+	if forage_view != null:
+		forage_view.refresh(cell)
 	t0 = Prof.add("moved.update", t0)
 	reveal(cell, reveal_radius)
 	t0 = Prof.add("moved.reveal", t0)
@@ -617,6 +673,8 @@ func _refresh_rect(rect: Rect2i) -> void:
 				_loaded[chunk] = tiles
 			_draw_cell(cell)
 	cells_changed.emit(rect)
+	if not draws:
+		return
 	# Neighbours' soft edges depend on these cells too.
 	var ring := rect.grow(1)
 	for y in range(ring.position.y, ring.end.y):
@@ -641,7 +699,7 @@ func reveal(center: Vector2i, radius: int) -> Array[Vector2i]:
 func _redraw_revealed(fresh: Array[Vector2i]) -> void:
 	if not fresh.is_empty():
 		cells_revealed.emit(fresh)
-	if reveal_all:
+	if reveal_all or not draws:
 		return  # already drawn
 	for cell in fresh:
 		_draw_cell(cell)
@@ -761,7 +819,8 @@ func _load_chunk(chunk: Vector2i, force_defer := false) -> void:
 		chunk_loaded.emit(chunk)
 		if water_view != null:
 			water_view.queue_chunk(chunk)
-		_mountain_queue.append(chunk)
+		if draws:
+			_mountain_queue.append(chunk)
 		if _want_smooth_dunes():
 			_dune_queue.append(chunk)
 		_draw_queue[chunk] = 0  # cached and drawn a little each frame (see _process), nearest first
@@ -770,6 +829,8 @@ func _load_chunk(chunk: Vector2i, force_defer := false) -> void:
 	chunk_loaded.emit(chunk)
 	if water_view != null:
 		water_view.queue_chunk(chunk)
+	if not draws:
+		return
 	_mountain_queue.append(chunk)  # (built a chunk per frame, so loading never stalls)
 	if _want_smooth_dunes():
 		_dune_queue.append(chunk)
@@ -784,7 +845,7 @@ func _unload_chunk(chunk: Vector2i) -> void:
 	_free_mountains(chunk)
 	_free_dunes(chunk)
 	_draw_queue.erase(chunk)
-	if _undrawn.has(chunk):
+	if _undrawn.has(chunk) or objects == null:  # (nothing drawn there: no layers at all with `draws` false)
 		_undrawn.erase(chunk)
 		_loaded.erase(chunk)
 		chunk_unloaded.emit(chunk)
@@ -816,7 +877,7 @@ func _unload_chunk(chunk: Vector2i) -> void:
 ## Draws one cell according to its exploration state:
 ## explored -> ground + object; fog edge -> ground + fog; hidden -> nothing.
 func _draw_cell(cell: Vector2i) -> void:
-	if catching_up:
+	if catching_up or not draws:
 		return
 	if not _loaded.has(cell_to_chunk(cell)):
 		return
@@ -960,7 +1021,7 @@ func _draw_cell(cell: Vector2i) -> void:
 
 ## Draws the soft fringes of neighbouring higher-priority ground over a cell.
 func _draw_blend(cell: Vector2i) -> void:
-	if not blending:
+	if not blending or not draws:
 		return
 	var own := TerrainArt.ground_kind(generator, cell, view_tile(cell))
 	var around: Array[int] = []
@@ -1057,6 +1118,8 @@ func restore_rocks(now: float, keep_clear: Array[Vector2i] = []) -> void:
 
 ## Draws the mountain surface for a chunk (see MountainMesh).
 func _build_mountains(chunk: Vector2i) -> void:
+	if not draws:
+		return
 	_free_mountains(chunk)
 	var nodes := MountainMesh.build(self, chunk, mountain_material)
 	for n in nodes:
@@ -1098,12 +1161,13 @@ static func _rock_detail_texture() -> Texture2D:
 ## Builds waiting mountain surfaces, the ones nearest the hero first, one a frame.
 func _process(_delta: float) -> void:
 	var tw := Time.get_ticks_usec()
-	Building.flush_late()
-	GroundBlend.flush()
+	if draws:
+		Building.flush_late()
+		GroundBlend.flush()
 	if _oasis_mask_dirty and _oasis_mask_tex != null:
 		_oasis_mask_dirty = false
 		_oasis_mask_tex.update(_oasis_mask_img)
-	if not _blend_warm:
+	if draws and not _blend_warm:
 		_blend_warm = GroundBlend.prewarm_step()  # (one ground kind's pixels a frame, not all at the first new fringe)
 	tw = Prof.add("blend.flush", tw)
 	_draw_some()
@@ -1151,7 +1215,7 @@ var _mountain_jobs: Dictionary = {}  # chunk -> {task, strips}: surfaces being c
 ## The mountain surface of a chunk: the mask is read here, the strips are computed on a worker thread
 ## (tens of milliseconds), the nodes made in _poll_mountain_jobs. At most two at a time.
 func _start_mountains(chunk: Vector2i) -> void:
-	if _mountain_jobs.has(chunk):
+	if _mountain_jobs.has(chunk) or not draws:
 		return
 	if _mountain_jobs.size() >= 2:
 		_mountain_queue.append(chunk)  # (its turn comes again)
@@ -1199,6 +1263,11 @@ func ensure_upstairs(cell: Vector2i) -> void:
 	if _upstairs_done.has(key):
 		return
 	_upstairs_done[key] = true
+	if not draws:
+		if Upstairs.from_layout(b, int(at["floor"])):
+			generator.interiors.activate(b)
+		_give_3d("upper_floor", cell, {"building": b, "floor": int(at["floor"])})
+		return
 	if b.has("design"):
 		CutWalls.add_for(self, self, b, int(at["floor"]))
 	if Upstairs.from_layout(b, int(at["floor"])):
@@ -1227,6 +1296,10 @@ func ensure_waystones(cell: Vector2i) -> void:
 		if _waystones_drawn.has(w["id"]):
 			continue
 		_waystones_drawn[w["id"]] = true
+		if not draws:
+			for pr: Dictionary in w["props"]:
+				_give_3d("prop", pr["cell"], pr)
+			continue
 		for pr: Dictionary in w["props"]:
 			var prop := PropArt.new()
 			prop.setup(self, pr["cell"], pr["kind"])
@@ -1246,6 +1319,9 @@ func _draw_some(budget_usec := DRAW_BUDGET_USEC) -> void:
 		var origin := best * chunk_size
 		if i == 0 and (_loaded.get(best, PackedByteArray()) as PackedByteArray).is_empty():
 			_loaded[best] = _chunk_tiles(best)
+		if not draws:  # (the tiles are cached: that was all)
+			_draw_queue.erase(best)
+			continue
 		var n := chunk_size * chunk_size
 		while i < n and Time.get_ticks_usec() - t0 < budget_usec:
 			_draw_cell(origin + Vector2i(i % chunk_size, i / chunk_size))
@@ -1277,6 +1353,8 @@ func _chunk_tiles(chunk: Vector2i) -> PackedByteArray:
 ## ground, grass and objects in the raised layers for its level, and a HeightArt node for its
 ## cliff faces or slope. Returns true if the cell was handled here (false: draw it flat).
 func _draw_raised(cell: Vector2i) -> bool:
+	if not draws:
+		return true
 	var r := generator.relief_at(cell)
 	if r == 0:
 		_clear_raised(cell)
@@ -1366,7 +1444,7 @@ func _clear_raised(cell: Vector2i) -> void:
 # --- Desert dunes & oasis helpers ------------------------------------------------------------
 
 func _want_smooth_dunes() -> bool:
-	return generator != null and generator.desert_dunes != null and generator._scale >= 3
+	return draws and generator != null and generator.desert_dunes != null and generator._scale >= 3
 
 
 func _clear_desert_layers(cell: Vector2i) -> void:
@@ -1444,7 +1522,7 @@ func _attach_dune_nodes(nodes: Array[Node2D]) -> void:
 
 
 func _step_dunes() -> void:
-	if catching_up:
+	if catching_up or not draws:
 		return
 	for chunk: Vector2i in _dune_jobs.keys():
 		var job: Dictionary = _dune_jobs[chunk]
@@ -1523,6 +1601,8 @@ func refresh_cells(rect: Rect2i, force: bool = false) -> void:
 
 ## Redraws every loaded cell (after the height provider or dune mode changes).
 func redraw_loaded() -> void:
+	if not draws:
+		return
 	for chunk: Vector2i in _dune_nodes.keys():
 		_free_dunes(chunk)
 	_dune_queue.clear()

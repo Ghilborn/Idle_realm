@@ -35,6 +35,9 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	var mine_no_fade: bool = bool(get_meta("mine", false)) and kind in ["tunnel_mouth", "decline", "rails"]
 	material = null if (kit_stairs or mine_no_fade) else WorldMap.see_through
 	position = world.map_to_local(at)
+	if not world.draws:  # (only remembers what stands where: the hero's bed, the fence)
+		set_process(false)
+		return
 	lift = world.generator.height_at(at) * Heights.level_px()
 	if bool(get_meta("mine", false)):
 		if kind in ["tunnel_mouth", "decline"]:
@@ -527,6 +530,8 @@ func _draw_rails() -> bool:
 
 
 func _draw() -> void:
+	if _world != null and not _world.draws:
+		return
 	if Building.hidden_indoors(cell) and not Upstairs.is_upstairs(cell):
 		return  # indoor things show only while the building is cut away
 	if lift != 0.0 or sort_shift != 0.0:

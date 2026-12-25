@@ -1200,6 +1200,10 @@
    [
     "2026-12-25 05:25",
     "claimed by helper-tavern"
+   ],
+   [
+    "2026-12-25 05:29",
+    "PAUSED by the owner 2026-12-25 05:30Z, claim kept by helper-tavern. Written but not yet tested, nothing of it pushed: bellows, trough, coal and swords in the smithy from layout version 9 on, a ladder with its rail on the store's long shelves, three tests. Parked in the project folder: world3d/parked/S2-42/S2-42.patch, README.md beside it says how to go on. Next: write the two hashes of the old rooms into tests/test_w3_stations.gd, run the tests, check_house.py with --layout=9, a fresh reviewer, then push."
    ]
   ]
  }

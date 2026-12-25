@@ -66,7 +66,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | PAUSED by the owner, 2026-12-25. DONE and pushed (d8414c43): all doors and windows of the six styles, each wit |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | PAUSED by the owner 2026-12-25 ('Pause work and update tracking document'); claim kept. DONE and pushed: town  |
-| [~] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | claimed by helper-tavern |
+| [~] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | PAUSED by the owner 2026-12-25 05:30Z, claim kept by helper-tavern. Written but not yet tested, nothing of it  |
 | [~] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-light | claimed by helper-light |
 | [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | PAUSED by the owner 2026-12-25 05:29Z, claim kept. DONE and pushed (e827731): the whole timber set in fine rel |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |

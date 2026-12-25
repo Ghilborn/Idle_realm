@@ -987,6 +987,10 @@
    [
     "2026-12-25 04:35",
     "Owner, 2026-12-25: \"3 fine relief\": the _f versions. Now the other doors and windows to match, for S2-39."
+   ],
+   [
+    "2026-12-25 04:53",
+    "All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame, window and room sides for fieldstone, log, sandstone, adobe and castlestone, each with a second level; index data/world3d/pieces/doors_kit.json. Leaves 516 to 644 triangles, 1.2 MB in all. Pictures: review/S2-35/timber_set.jpg, five_styles_old_and_new.jpg. Left to judge: how they stand in helper-kit's sample house of each style."
    ]
   ]
  },

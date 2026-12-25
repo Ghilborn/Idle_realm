@@ -4,7 +4,7 @@
 
 **What stays 2D in this stage:** speech, damage numbers, pop-ups, spell effects, the HUD. They are drawn over the 3D world and need no change.
 
-**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-40.
+**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-41.
 
 **In the cloud:** `HELPER.md` is all a helper reads besides the task. The line `fetch:` says what to give to `tools/world3d/cloud/setup.sh`.
 
@@ -206,8 +206,8 @@ fetch: `art reference_art/town_ground reference_art/roads`
 
 **Steps**
 1. In the ground shader: a slow worn path along the middle of streets (lighter, smoother stones, from the distance to the street's edge), dirt and leaves gathered at the edges, puddles in dips in wet weather.
-2. Pieces, each stone modelled (`GUIDE.md` 6.2): kerb stones (straight, corner, end; main streets only, owner's rule), gutter grating, doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
-3. `Pieces3D` places kerbs along the borders the layout gives (`kerb` items of the streamer) and scatters the rest by seed, never on a walked middle line.
+2. Pieces, each stone modelled (`GUIDE.md` 6.2): gutter grating (the kerb is S2-41), doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
+3. `Pieces3D` scatters them by seed, never on a walked middle line.
 4. One paving everywhere: the existing game's (S2-38). Districts differ by wear, dirt and what stands there, not by another stone. Yards dirt.
 
 **Checks**
@@ -745,6 +745,30 @@ fetch: `game`
 
 **Checks**
 - The targets on the owner's phone. A fresh reviewer sees no difference in four pictures, before and after. Notes in `measurements.md` say what each cure gained.
+
+---
+
+### S2-41 A curb along the town roads
+needs: S2-04
+owns: `scripts/world3d/kerb_3d.gd`, `scripts/dev/kerb_look.gd`, `scenes/kerb_look.tscn`, `data/world3d/kerb.json`, `tests/test_w3_kerb.gd`
+size: M
+gate: owner
+fetch: `map art assets/rendered/kerb build/mockups/town_ground`
+
+**Goal** The existing game's kerb in real 3D along every paved town road and round the grass islands.
+
+**The owner's words** (2026-12-25): "Stairs approved. Paving approve, make sure there is a curb along town roads". "In general the previous kit had a good look to them, they just weren't 3d". (Earlier the kerb was for main streets only; these words are newer.)
+
+**Read first** `w3 guide 1 6.6`. The old kerb: `tools/kerb4.py`, `scripts/world/settlement/island_kerb.gd`, `island_curve.gd`, `SettlementTown.street_kerbs`; its picture `build/mockups/town_ground/tier3b/crop_island_kerb_2x.png`.
+
+**Steps**
+1. Single stones, two courses, each with its own length, height, worn edge and one plain colour, as the approved stairs have it (S2-31). Straight, outer and inner corner, any curve, end, and a lowered stone where a door, a gate or a side path meets the road.
+2. Laid from the layout's own lines, no gap at a corner. The paving runs up to the kerb on one side, grass or earth on the other: the ground (S2-38) needs the kerb's line for that.
+3. One mesh a chunk, no picture of its own, at most 3,000 triangles in a chunk full of streets; a lighter level for Medium.
+4. The owner sees it alone: old beside new, then a street by day and at night. Only after the yes it becomes a layer of `World3DView`.
+
+**Checks**
+- The owner's yes, written down with `w3 note`. A test: every border of a paved town road has a kerb or a lowered stone, and no gap wider than a joint. Smooth and blocky.
 
 ---
 

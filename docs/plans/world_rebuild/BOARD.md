@@ -41,7 +41,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 |---|---|---|---|---|---|---|
 | [x] | S2-24 | The newest main comes in | S | S1-18 | cloud-a | done, commit c39eafa: merge of main da298b7; stow and off hand in ActorRig; whole suite 382 of 383, plants rep |
 | [~] | S2-25 | The people's pictures take less memory | L | S2-24 | cloud-a | claimed by cloud-a |
-| [~] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | claimed by helper-tavern |
+| [~] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | For others: window(), lantern(), wall_lamp() and hearth_fire() of the set kit now draw lit glass amber instead |
 | [~] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | Second setup trap: setup.sh leaves out docs/.gdignore, so a later import can take docs/plans/world_rebuild/ref |
 | [ ] | S2-02 | The new view beside the game | L | S2-01 | - |  |
 | [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |

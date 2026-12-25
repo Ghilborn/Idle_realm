@@ -462,6 +462,10 @@
    [
     "2026-12-25 01:35",
     "claimed by helper-tavern"
+   ],
+   [
+    "2026-12-25 01:50",
+    "For others: window(), lantern(), wall_lamp() and hearth_fire() of the set kit now draw lit glass amber instead of white (core.PANE); the bake gets the same light. light.json: day has more sky and less sun, so shadows are no longer black. A set's spills must stand in front of the wall (z = D + .45), from inside the wall stops them. setup.sh does not fetch /docs/.gdignore: a second --import then takes reference/iso3d.gd for the real one; run: git checkout or touch docs/.gdignore."
    ]
   ]
  }

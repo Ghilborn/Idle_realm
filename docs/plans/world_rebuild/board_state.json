@@ -598,6 +598,10 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner, 2026-12-25: \"Pause work and update tracking document\". DONE and pushed (last commit 792b06da): ten street pieces st_* with street.json, script street.py, pictures by street_look.gd; softer light for the owner's models outdoors (SetLibrary.painted). WAITS FOR THE OWNER'S YES: the look of these ten, review/S2-11/first_by_day_2.jpg and first_at_night_2.jpg. OPEN: the owner's other models as pieces, the scripted pieces of step 2, shop signs, a second level under 25%, the map from the game's kinds to pieces, the check over the generator's kinds; the well has 2,389 triangles against 900, crates 1,080; wood_pile and trough_water need new light copies (model_in.py, drop inner shells before thinning); no fresh reviewer yet. Nothing is parked, all work is in the branch. NEXT STEP after the yes: the owner's other models, then the scripted ones. For whoever writes the PieceLayer (S2-37): it is not begun here; street.json gives each piece's size and picture array; array library goes through SetLibrary.outside(SetLibrary.set_material('library')) with stored = false, any other through SetLibrary.painted(SetLibrary.set_material(array)); pieces stand on 0, 0, 0, front to +z; load an array only when a piece in sight needs it."
+   ],
+   [
+    "2026-12-25 22:32",
+    "First batch pushed 744e6a82: 29 scripted street pieces (street_things.py), 21 more owner's models, wood_pile and trough_water cured, barrels/crates 575/816, well 2,199. All kinds of the towns of seeds 7 and 9 have a piece (street_kinds.gd). Towns further out now show boats, net racks, mine heaps (poi_manager TOWN_LANDMARKS); tied horses are Horse3D and face the post; posts keep off shop fronts (layout.shop_fronts). Sheets in review/S2-11. To do: shop signs, cemetery fence, chest, cave mouth, mine entrance, statues again (too blocky), broom, flower box, vines, second levels under 25%, seed 12, picture memory, one warning for a kind without a piece"
    ]
   ]
  },

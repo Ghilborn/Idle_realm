@@ -57,7 +57,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-13 | Townsfolk in 3D | L | S2-12 | - |  |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
-| [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Scope changed by the owner (2026-12-25): the list is oak, birch, pine, willow, hedge and both bushes. Pine rep |
+| [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | The oak is remade and pushed (5,960 / 1,466 / 8 triangles); fresh review: PASS, 7/10, rests listed: rounder to |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [~] | S2-31 | Walls laid from real stones (owner approves) | L | S2-09 | helper-kit | Coordinator's look at castle_stone and fieldstone: the random lines are gone and the courses run round the cor |
 | [~] | S2-32 | The library made again | L | S1-18 | helper-tavern | Step 1 is pushed: layers 2, 3, 4, 7, 24, 42 have no joints any more; same numbers, spans and mean brightness.  |

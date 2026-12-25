@@ -2,7 +2,7 @@ shader_type spatial;
 // Trees, hedges and bushes (tools/world3d/pieces/trees_town.py): set_lit with stored = false, plus leaves cut from a picture, sun
 // that shines through them, wind, and crowns that thin out where they would hide the hero.
 // COLOR.a = layer: 60 a twig of modelled leaves (pictures `sprigs`, `sprigs_nrm`, leaves_town.py; COLOR = light in the crown, hue, brightness),
-// 61 a tuft that faces the camera, 62 a leaf clump (picture `leaves`, COLOR.rgb is a square root), 63 the far card (pictures `cards`, `cards_nrm`),
+// 54 a petal (COLOR = its colour), 61 a tuft that faces the camera, 62 a leaf clump (picture `leaves`, COLOR.rgb is a square root), 63 the far card (pictures `cards`, `cards_nrm`),
 // anything else is a layer of the shared library (bark). UV2 = how far the corner flutters (units), its place in the beat;
 // on the far card: how far it stands in front of the piece's foot, 1 on the second of the crossed two.
 render_mode ambient_light_disabled, cull_disabled;
@@ -157,6 +157,7 @@ void fragment() {
 	bool twig = layer > 59.5 && layer < 60.5;
 	bool clump = twig || layer > 60.5 && layer < 62.5;
 	bool card = layer > 62.5;
+	bool petal = layer > 53.5 && layer < 54.5;  // a blossom (bushes_town.py): the colour of its corners, and the sun shines through it
 	bool whole_tuft = layer > 59.5 && layer < 61.5;
 	if (dissolve > 0.001 && bayer(ivec2(FRAGCOORD.xy)) < dissolve) {
 		discard;
@@ -164,14 +165,14 @@ void fragment() {
 	float open_hero = 0.0;  // how far a crown is opened here
 	if (w3_hero.w > 0.0 && eye > 0.5) {  // only what stands between him and the camera, measured on the screen from the middle of his body
 		vec3 d = (whole_tuft ? core : at) - w3_hero.xyz - vec3(0.0, 0.9, 0.0);  // (a tuft goes as a whole: no crumbs)
-		if (before > 0.5 && dot(d, TO_CAMERA) > 0.3) {
+		if (before > 0.5 && dot(d, TO_CAMERA) > 0.3 && at.y - ground > 1.25) {  // (a bush hides nobody)
 			vec2 s = vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP));
 			vec3 place = whole_tuft ? core : rest;
 			vec2 r = vec2(dot(place, CAMERA_RIGHT), dot(place, CAMERA_UP));
 			float far_off = length(s) / w3_hero.w + (ragged(r * 1.7) - 0.5) * 0.10 + (ragged(r * 5.0) - 0.5) * 0.05;
 			open_hero = 1.0 - smoothstep(0.94, 1.04, far_off);
 		}
-		if (!clump && (card ? open_hero > 0.5 : max(bare, 0.86 * step(0.5, open_hero)) * smoothstep(0.35, 0.9, rest.y - w3_hero.y) > bayer(ivec2(FRAGCOORD.xy)))) {
+		if (!clump && !petal && (card ? open_hero > 0.5 : max(bare, 0.86 * step(0.5, open_hero)) * smoothstep(0.35, 0.9, rest.y - w3_hero.y) > bayer(ivec2(FRAGCOORD.xy)))) {
 			discard;
 		}
 	}
@@ -273,6 +274,9 @@ void fragment() {
 		float low = rest.y - ground;  // height over the ground
 		alb *= mix(vec3(0.50, 0.52, 0.46), vec3(1.0), smoothstep(0.0, 0.7, low + 0.25 * ragged(rest.xz * 5.0)));  // damp and dark where it goes into the ground
 		n = normalize(n + ((INV_VIEW_MATRIX * vec4(TANGENT, 0.0)).xyz * (e.r * 2.0 - 1.0) + (INV_VIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz * (e.g * 2.0 - 1.0)) * 1.1);
+	} else if (petal) {
+		alb = COLOR.rgb;
+		nr = vec4(0.5, 0.5, 1.0, 1.0);
 	} else {
 		alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb;
 		alb = (layer > 12.5 && layer < 13.5 ? mix(vec3(0.105, 0.075, 0.052), alb, 0.62) : alb) * COLOR.rgb;  // (bark: its cracks less black)
@@ -283,7 +287,7 @@ void fragment() {
 		n = normalize(n + cube * 0.5);
 	}
 	alb *= twig ? open_leaf : 1.0;
-	float thin = twig ? 0.75 * glow : clump ? through * leafy : (card ? through * 0.8 : 0.0);
+	float thin = twig ? 0.75 * glow : petal ? 0.45 : clump ? through * leafy : (card ? through * 0.8 : 0.0);
 	vec3 sky = w3_sky * (clump || card ? mix(vec3(1.0), vec3(1.16, 1.05, 0.62), smoothstep(0.15, 0.40, w3_sky.g)) : vec3(1.0));  // (light that has been through leaves is yellower than the sky)
 	vec3 lit = sky * (0.62 + 0.38 * n.y);
 	float face = dot(n, -w3_sun_dir);

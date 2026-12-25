@@ -48,6 +48,7 @@ const vec3 BAKED_SUN = vec3(0.4504, -0.7707, 0.4504);  // setkit/core.py SUN_DIR
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
 const vec3 CAMERA_UP = vec3(-0.3535534, 0.8660254, -0.3535534);
+const vec2 REACH = vec2(1.9, 2.4);  // a loose thing further from him than this, sideways and below him on the screen, does not cover him
 const float HOLE = 5.0;        // units round the middle of the hero's body, on the screen
 
 varying vec3 world_pos;
@@ -65,7 +66,11 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	air = INSTANCE_CUSTOM;
 	foot = probed ? 0.0 : MODEL_MATRIX[3].y;
-	before = hole > 1.5 ? step(0.0, dot(MODEL_MATRIX[3].xyz - w3_hero.xyz, vec3(1.0, 0.0, 1.0))) : 1.0;
+	before = 1.0;
+	if (hole > 1.5) {  // and only when it is near enough to cover him: a well across the square stays whole
+		vec3 way = MODEL_MATRIX[3].xyz - w3_hero.xyz;
+		before = step(0.0, way.x + way.z) * step(-REACH.y, dot(way, CAMERA_UP)) * step(abs(dot(way, CAMERA_RIGHT)), REACH.x);
+	}
 	eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
 }
 

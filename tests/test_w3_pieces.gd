@@ -12,7 +12,8 @@ func _init(the_runner: Object) -> void:
 
 func cases() -> Array:
 	return [["world3d: things.json names pieces that there are", names], ["world3d: a planted island gets its trees and loses them", island],
-		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls]]
+		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
+		["world3d: a trade's sign hangs clear of a long porch", sign]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -34,9 +35,30 @@ func names() -> void:
 		_check(absf(all - 1.0) < 0.001, "the shares of plant %s come to %.2f" % [code, all])
 	for id: String in cfg.lamps:
 		_check(street.has(id), "nobody knows the lamp " + id)
-	var corner: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PieceLayer.CORNER))
+	var corner: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CornerLook.FILE))
 	for t: Dictionary in corner.things:
-		_check(cfg.props.has(t.kind), "the corner has a %s that nothing stands for" % t.kind)
+		var there: bool = ResourceLoader.exists(Pieces3D.FILES % String(t.piece)) if t.has("piece") else cfg.props.has(t.kind)
+		_check(there, "the corner has a %s that nothing stands for" % t.get("piece", t.kind))
+	for list: Array in corner.plants.values():
+		for p: Array in list:
+			_check(ResourceLoader.exists(Pieces3D.FILES % String(p[0])), "the corner grows %s, which is not there" % p[0])
+	_check(CornerLook.make() == null and not CornerLook.leaves_out("crate"), "the corner shows without --corner=1")
+
+
+func sign() -> void:
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var seen := 0
+	for b: Dictionary in g.town.buildings:
+		if b.type != "inn" or b.has("set") or bool(b.get("plot", false)):
+			continue
+		var view := KitHouse.put_right(BuildingKit.assemble(b, {"mode": "full"}), b.type, [], 0)
+		for p: Dictionary in view.filter(func(o: Dictionary) -> bool: return o.role == "sign"):
+			for o: Dictionary in view:
+				if String(o.id).begins_with("porch_long") and o.dir == p.dir:
+					seen += 1
+					var far: float = p.u - o.u if String(o.id).ends_with("_L") else p.v - o.v
+					_check(far < -0.6 or far > int(String(o.id).trim_prefix("porch_long").left(1)) - 0.6, "the sign of %s hangs in its porch" % b.rect)
+	_check(seen > 0, "no inn with a long porch and a sign")
 
 
 func island() -> void:

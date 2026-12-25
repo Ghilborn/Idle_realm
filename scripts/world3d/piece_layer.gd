@@ -5,7 +5,6 @@ extends WorldLayer3D
 ## What has no piece yet (walls, piers, props that are still to be made) keeps the plain blocks of Grey3D.
 
 const LIST := "res://data/world3d/things.json"
-const CORNER := "res://data/world3d/corner.json"
 const STREET := "res://data/world3d/pieces/street.json"
 const SEEN := Vector3(0.6123724, 0.5, 0.6123724)  # towards the camera
 const LIFT := 0.025  # the dark at a foot lies this high
@@ -19,7 +18,7 @@ var _to_fetch: Array[String] = []
 var _again := {}  # chunk -> true: something changed there
 var _stalls := {}  # Node3D -> [item, what it shows now]
 var _look_again := 0.0  # seconds until the hero's stall is looked at again
-var _corner := "--corner=1" in OS.get_cmdline_user_args()
+var _corner := CornerLook.make()  # null: the town as the generator made it
 
 static var _cfg := {}
 static var _street := {}
@@ -106,9 +105,8 @@ func refresh(chunk: Vector2i, _rect: Rect2i) -> void:
 
 func step(delta: float) -> void:
 	_look_at_stalls(delta)
-	if _corner:
-		_corner = false
-		_set_corner()
+	if _corner != null and _corner.set_up(view):
+		_corner = null
 	_shine.set_shader_parameter("power", float(view.clock.now.lamps))
 	if not _again.is_empty() and _to_fetch.is_empty():
 		load_chunk(_again.keys()[0])
@@ -125,7 +123,7 @@ func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
 	var code := plant_of(world.generator, cell)
 	if code == "":
 		return
-	var list: Array = cfg().plants[code]
+	var list: Array = CornerLook.plants(code, cfg().plants[code])
 	var pick := world.generator.cell_random(cell, 71)
 	var p: Array = list[0]
 	for q: Array in list:
@@ -180,14 +178,19 @@ func _show(chunk: Vector2i, plants: Dictionary) -> void:
 
 ## The dark at the foot of all that grows in a chunk: one thing to draw.
 func _feet(plants: Dictionary) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _flat
 	var spots: Array[Transform3D] = []
 	for id: String in plants:
 		var wide := float(cfg().foot.get(id, 1.0))
 		for t: Transform3D in plants[id]:
 			spots.append(Transform3D(Basis.from_scale(Vector3.ONE * wide * t.basis.x.length()), t.origin + Vector3.UP * LIFT))
+	return shade(spots)
+
+
+static func shade(spots: Array[Transform3D]) -> MultiMeshInstance3D:
+	_spots()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _flat
 	mm.instance_count = spots.size()
 	for i in spots.size():
 		mm.set_instance_transform(i, spots[i])
@@ -219,9 +222,13 @@ func wants(kind: String) -> bool:
 
 func add_item(item: Dictionary) -> Variant:
 	var kind := String(item.data.get("kind", ""))
+	if CornerLook.leaves_out(kind):
+		return Node3D.new()
 	if kind == "stall":
 		kind = _stall_now(item.cell)
 	var list: Variant = cfg().props.get(kind) if item.kind == "prop" else null
+	if item.data.has("piece"):
+		list = [[item.data.piece, 0.0, 0.0, 0.0, item.data.get("size", 1.0)]]
 	if list == null:
 		return _plain.add_item(item)
 	var node := Node3D.new()
@@ -301,16 +308,6 @@ func _glow(it: Node3D, about: Array) -> void:
 	var turned := it.transform.basis.orthonormalized()
 	mi.position = Vector3(about[0], about[1], about[2]) + turned.inverse() * (SEEN * 0.4)  # (before the lamp, seen from the camera)
 	mi.basis = turned.inverse() * Basis.from_euler(Vector3(-PI / 6.0, PI / 4.0, 0.0)).scaled(Vector3.ONE * float(about[3]))
-
-
-## The finished corner (--corner=1): things set down by hand, told to every layer as if the town had made them, so that the lamps shine.
-func _set_corner() -> void:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CORNER))
-	if world.generator.world_seed != int(d.seed):
-		return
-	for t: Dictionary in d.things:
-		var item := world.item_3d("prop", Vector2i(t.cell[0], t.cell[1]), t)
-		view._on_item_made(item.chunk, item)
 
 
 ## One piece as a node of its own, in the material that its pictures want outdoors.

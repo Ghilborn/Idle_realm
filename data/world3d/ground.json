@@ -24,6 +24,7 @@
   {"number": 20, "name": "MARKET", "layer": 24, "second": 24, "patch": 0.0, "tint": [0.44, 0.46, 0.50], "second_tint": [0.70, 0.70, 0.70], "rank": 0.06, "wet": 0.10, "soft": 0.08, "bumps": 0.8, "copies": "stones", "tile": "town", "grass": 0.0},
   {"number": 21, "name": "STONE_FLOOR", "layer": 24, "second": 24, "patch": 0.0, "tint": [0.44, 0.46, 0.50], "second_tint": [0.70, 0.70, 0.70], "rank": 0.05, "wet": 0.05, "soft": 0.10, "bumps": 0.8, "copies": "stones", "tile": "town", "grass": 0.0},
   {"number": 22, "name": "PLANKS", "layer": 11, "second": 11, "patch": 0.0, "tint": [0.65, 0.63, 0.62], "second_tint": [0.65, 0.63, 0.62], "rank": 0.12, "wet": 0.10, "soft": 0.06, "bumps": 0.80, "copies": "whole", "grass": 0.0},
-  {"number": 23, "name": "NOTHING", "layer": 30, "second": 30, "patch": 0.0, "tint": [0.0, 0.0, 0.0], "second_tint": [0.0, 0.0, 0.0], "rank": -0.05, "wet": 0.0, "soft": 0.10, "bumps": 1.00, "copies": "turned", "grass": 0.0}
+  {"number": 23, "name": "NOTHING", "layer": 30, "second": 30, "patch": 0.0, "tint": [0.0, 0.0, 0.0], "second_tint": [0.0, 0.0, 0.0], "rank": -0.05, "wet": 0.0, "soft": 0.10, "bumps": 1.00, "copies": "turned", "grass": 0.0},
+  {"number": 24, "name": "HOUSE_FLOOR", "layer": 11, "second": 11, "patch": 0.0, "tint": [0.65, 0.63, 0.62], "second_tint": [0.65, 0.63, 0.62], "rank": -0.50, "wet": 0.10, "soft": 0.06, "bumps": 0.80, "copies": "whole", "grass": 0.0}
  ]
 }

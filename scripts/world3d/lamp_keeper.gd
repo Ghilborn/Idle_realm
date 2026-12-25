@@ -165,7 +165,7 @@ func saw_item(item: Dictionary) -> void:
 			if about.is_empty():
 				return
 			var way: Vector2i = (d.get("meta", {}) as Dictionary).get("face", Vector2i.ZERO)
-			_add(item, item.cell, Vector2(item.cell) + Vector2(0.5, 0.5) + Vector2(way) * 0.3, [about[0], about[1], about[2], about[4]])
+			_add(item, item.cell, Vector2(item.cell) + Vector2(0.5, 0.5) + Vector2(way) * 0.3, [about[0], about[1], about[2], float(about[4]) * float(d.get("power", 1.0))])
 		"dungeon":
 			var part: Rect2i = d.rect
 			for e: Dictionary in (d.layout as Dictionary).get("wall_edges", []):

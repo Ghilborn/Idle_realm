@@ -1,14 +1,215 @@
 {
-	"about": "The finished corner (docs/plans/world_rebuild, S2-37): what is set down by hand in the home city of seed 7, before the inn on the market square, until the town generator places such things itself. Shown with --corner=1. kind as in things.json, x and z: how far from the middle of the cell (units), turn in degrees.",
+	"about": "The finished corner (docs/plans/world_rebuild, S2-37), shown with --corner=1: the inn on the market square of seed 7's home city and what stands round it, set down by hand until the town generator dresses its streets itself (S2-36). things: kind as in things.json, or model with piece = its name; x and z: how far from the middle of the cell (units), turn in degrees. style: houses shown in another of the approved wall styles, by a cell they cover. without: kinds the corner leaves out. plants: other pieces for a planting code of things.json. beds: rects of cells whose lawns carry roses and white flowers along the kerb (tools/world3d/pieces/bushes_town.py). foot: lines (cells) along a wall where small things grow in the joint. power: how much brighter than the town's lamps.",
 	"seed": 7,
-	"hero": [20, -13],
+	"hero": [
+		21,
+		-13
+	],
 	"things": [
-		{"kind": "lantern", "cell": [23, -10], "x": 0.0, "z": 0.1, "turn": 0},
-		{"kind": "lantern", "cell": [25, -15], "x": -0.3, "z": 0.2, "turn": 0},
-		{"kind": "lantern", "cell": [14, -13], "x": 0.0, "z": 0.0, "turn": 0},
-		{"kind": "barrel", "cell": [22, -15], "x": -0.1, "z": -0.15, "turn": 20},
-		{"kind": "barrel", "cell": [22, -15], "x": 0.45, "z": -0.2, "turn": 130},
-		{"kind": "crates", "cell": [23, -15], "x": 0.35, "z": -0.1, "turn": 0},
-		{"kind": "barrel", "cell": [16, -15], "x": 0.0, "z": -0.2, "turn": 60}
+		{
+			"kind": "lantern",
+			"cell": [
+				25,
+				-14
+			],
+			"x": -0.2,
+			"z": 0.2,
+			"turn": 0,
+			"power": 1.5
+		},
+		{
+			"kind": "lantern",
+			"cell": [
+				15,
+				-14
+			],
+			"x": 0.1,
+			"z": -0.1,
+			"turn": 0,
+			"power": 1.5
+		},
+		{
+			"kind": "lantern",
+			"cell": [
+				24,
+				-7
+			],
+			"x": -0.2,
+			"z": 0.2,
+			"turn": 0,
+			"power": 1.5
+		},
+		{
+			"kind": "lantern",
+			"cell": [
+				29,
+				-9
+			],
+			"x": 0.15,
+			"z": 0.0,
+			"turn": 0,
+			"power": 1.5
+		},
+		{
+			"kind": "well",
+			"cell": [
+				26,
+				-10
+			],
+			"x": -0.1,
+			"z": 0.0,
+			"turn": 20
+		},
+		{
+			"kind": "barrel",
+			"cell": [
+				22,
+				-15
+			],
+			"x": 0.25,
+			"z": -0.2,
+			"turn": 20
+		},
+		{
+			"kind": "barrel",
+			"cell": [
+				22,
+				-15
+			],
+			"x": 0.8,
+			"z": -0.15,
+			"turn": 130
+		},
+		{
+			"kind": "barrel",
+			"cell": [
+				23,
+				-15
+			],
+			"x": 0.08,
+			"z": 0.42,
+			"turn": 70
+		},
+		{
+			"piece": "st_wood_pile",
+			"cell": [
+				16,
+				-15
+			],
+			"x": 0.0,
+			"z": -0.1,
+			"turn": 0,
+			"kind": "model"
+		},
+		{
+			"piece": "st_trough_water",
+			"cell": [
+				25,
+				-17
+			],
+			"x": -0.3,
+			"z": 0.0,
+			"turn": 90,
+			"kind": "model"
+		},
+		{
+			"piece": "st_hay_bale",
+			"cell": [
+				25,
+				-19
+			],
+			"x": -0.2,
+			"z": 0.0,
+			"turn": 80,
+			"kind": "model"
+		},
+		{
+			"kind": "wagon",
+			"cell": [
+				27,
+				-16
+			],
+			"x": 0.0,
+			"z": 0.0,
+			"turn": 0
+		}
+	],
+	"style": [
+		{
+			"cell": [
+				20,
+				-17
+			],
+			"style": "fieldstone"
+		}
+	],
+	"without": [
+		"hitching_post",
+		"crate",
+		"crates"
+	],
+	"plants": {
+		"2": [
+			[
+				"tr_bush_group",
+				1.0,
+				0.8,
+				1.0
+			]
+		],
+		"3": [
+			[
+				"tr_bush_bloom",
+				1.0,
+				0.75,
+				1.0
+			]
+		]
+	},
+	"beds": [
+		[
+			13,
+			-12,
+			10,
+			5
+		],
+		[
+			6,
+			-6,
+			6,
+			16
+		],
+		[
+			24,
+			-6,
+			6,
+			16
+		],
+		[
+			11,
+			-31,
+			13,
+			16
+		]
+	],
+	"foot": [
+		[
+			20.95,
+			-14.8,
+			21.9,
+			-14.8
+		],
+		[
+			24.22,
+			-15.25,
+			24.22,
+			-16.3
+		],
+		[
+			24.22,
+			-18.4,
+			24.22,
+			-19.0
+		]
 	]
 }

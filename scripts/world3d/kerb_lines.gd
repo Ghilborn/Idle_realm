@@ -96,7 +96,7 @@ static func _town_kind(town: SettlementTown, gen: WorldGenerator, ground: Callab
 	var k: int = ground.call(cell)
 	if k in [GroundBlend.COBBLE, GroundBlend.PAVED, Ground3D.MAIN_STREET, Ground3D.SIDE_STREET, Ground3D.MARKET]:
 		return PAVED
-	return LANE if k == GroundBlend.ROAD or k == Ground3D.PLANKS else LOOSE
+	return LANE if k == GroundBlend.ROAD or k == Ground3D.PLANKS or k == Ground3D.HOUSE_FLOOR else LOOSE
 
 
 ## A closed line of its own, the road outside it. `line` runs with the island on its right.

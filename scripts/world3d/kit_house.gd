@@ -664,6 +664,8 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 	for p: Dictionary in view:
 		var id_ := String(p.id)
 		var f := id_.right(1)
+		if p.role == "sign":
+			p = _clear_of_porch(p, view)
 		if id_.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_at(p)) < 1.6):
 			p = _clear_of(p, view, stacks)
 			if p.is_empty():
@@ -707,6 +709,29 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 				p["calm"] = true  # (no buttress there: the first model of the list)
 		out.append(p)
 	return out
+
+
+## A trade's sign that would hang through the roof of a long porch, moved to the first wall beside it, a plain one if there is one.
+static func _clear_of_porch(p: Dictionary, view: Array) -> Dictionary:
+	var way := Vector2(1.0, 0.0) if String(p.id).ends_with("_L") else Vector2(0.0, 1.0)
+	for o: Dictionary in view:
+		if not String(o.id).begins_with("porch_long") or o.get("dir") != p.get("dir"):
+			continue
+		var many := int(String(o.id).trim_prefix("porch_long").left(1))
+		var far := (_at(p) - _at(o)).dot(way)
+		if far < -0.1 or far > many - 0.9:
+			continue
+		var beside: Dictionary = {}
+		for to: float in [many, -1.0]:
+			for w: Dictionary in view:
+				if w.role == "wall" and w.z < 1.0 and w.get("dir") == p.get("dir") and _at(w).distance_to(_at(o) + way * to) < 0.6 and (beside.is_empty() or String(beside.id).contains("window")):
+					beside = {"id": w.id, "by": to - far}
+		if not beside.is_empty():
+			var q := p.duplicate()
+			q.u += way.x * beside.by
+			q.v += way.y * beside.by
+			return q
+	return p
 
 
 ## A wing with a low ridge that runs into a higher slope: the plan lays a whole valley where only the wing's peak meets it, which leaves a hole.

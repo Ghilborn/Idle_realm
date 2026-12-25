@@ -1,15 +1,14 @@
 extends Node3D
 ## Pictures of the trees, hedges and bushes, and the count of their draw calls (stages/stage_2.md, S2-14).
 ##   godot --path . --resolution 1080x1620 res://tools/world3d/pieces/trees_look.tscn -- --shot=/tmp/trees --looks=day,night,blocky
-##       [--view=sheet|levels|lane|street|hero|sixty|one] [--px=97] [--many=8] [--zoom=1.0] [--wind=0.35] [--level=0]
+##       [--view=sheet|family|levels|lane|street|hero|sixty|one|side] [--px=97] [--many=8] [--zoom=1.0] [--wind=0.35] [--level=0]
 ## sheet: every piece, with a person for its size. levels: near, middle and far side by side. lane: a village lane by a lamp.
 ## one: each kind close up with its name, both sizes and a person; --only=Oak,Birch. hero: a crown between the hero and the camera. sixty: 60 trees; prints what they cost.
 
 const LOOKS := {"day": [12.0, 0.0], "morning": [8.0, 0.0], "golden": [18.4, 0.0], "night": [22.0, 0.0], "blocky": [12.0, 0.0625],
 	"fine": [12.0, 0.03], "coarse": [12.0, 0.125], "blocky_night": [22.0, 0.0625]}
-const CLOSE := {"Oak": ["tr_oak_a", "tr_oak_b"], "Linden": ["tr_linden_a", "tr_linden_b"], "Birch": ["tr_birch_a", "tr_birch_b"], "Apple": ["tr_apple_a", "tr_apple_b"],
-	"Cypress": ["tr_cypress_a", "tr_cypress_b"], "Hedge": [], "Bushes": ["tr_bush_hazel", "tr_bush_rose"]}
-const TREES := ["tr_oak_a", "tr_oak_b", "tr_linden_a", "tr_linden_b", "tr_birch_a", "tr_birch_b", "tr_apple_a", "tr_apple_b", "tr_cypress_a", "tr_cypress_b"]
+const CLOSE := {"Oak": ["tr_oak_a", "tr_oak_b"], "Birch": ["tr_birch_a", "tr_birch_b"], "Willow": ["tr_willow_a", "tr_willow_b"], "Hedge": [], "Bushes": ["tr_bush_hazel", "tr_bush_rose"]}
+const TREES := ["tr_oak_a", "tr_oak_b", "tr_birch_a", "tr_birch_b", "tr_willow_a", "tr_willow_b"]
 
 var args := {}
 var clock := SkyClock.new()
@@ -40,6 +39,10 @@ func _ready() -> void:
 	add_child(pieces)
 	var road := func(_c: Vector2i) -> int: return GroundBlend.GRASS
 	var view: String = args.get("view", "sheet")
+	if view == "side":
+		await _side(we.environment)
+		get_tree().quit()
+		return
 	if view == "one":
 		for kind: String in CLOSE:
 			if not args.has("only") or kind in String(args.only).split(","):
@@ -47,6 +50,8 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	match view:
+		"family":
+			_family()
 		"levels":
 			_levels()
 		"lane":
@@ -86,9 +91,8 @@ func _person(p: Vector3, look := "common", woman := false) -> void:
 
 
 func _sheet() -> void:
-	var rows := [[-5.4, [["tr_oak_a", -4.6], ["tr_linden_a", 1.8], ["tr_birch_a", 6.2]]],
-		[1.0, [["tr_oak_b", -5.4], ["tr_linden_b", -0.9], ["tr_birch_b", 2.6], ["tr_cypress_a", 5.1], ["tr_cypress_b", 7.1]]],
-		[5.6, [["tr_apple_a", -5.6], ["tr_apple_b", -1.6]]], [5.4, [["tr_bush_hazel", 3.6], ["tr_bush_rose", 6.0]]]]
+	var rows := [[-5.0, [["tr_oak_a", -5.0], ["tr_birch_a", 0.4], ["tr_oak_b", 5.4]]],
+		[2.6, [["tr_willow_a", -4.6], ["tr_oak_b", 1.2], ["tr_birch_b", 6.0]]], [5.4, [["tr_bush_hazel", 3.6], ["tr_bush_rose", 6.0]]]]
 	for r: Array in rows:
 		for t: Array in r[1]:
 			pieces.put(t[0], _spot(t[1], r[0]), 20.0)
@@ -101,6 +105,15 @@ func _sheet() -> void:
 	pieces.put("tr_hedge_end", c + Vector3(5, 0, 2), -90.0)
 	_person(_spot(1.2, 6.2))
 	for p: Vector3 in [_spot(1.6, 7.4), _spot(-1.6, 1.2)]:
+		grid.add(Vector2(p.x, p.z), Color(3.2, 1.75, 0.75) * 1.2, 8.5)
+
+
+## The four kinds of tree together with the hero, for a phone: --px=97 is the game's own zoom.
+func _family() -> void:
+	for t: Array in [["tr_oak_a", -1.75, -1.9, 20.0], ["tr_birch_a", 3.5, -1.4, 0.0], ["tr_birch_a", -3.4, 6.8, 30.0], ["tr_willow_a", 1.9, 7.4, float(args.get("turn", "0"))]]:
+		pieces.put(t[0], _spot(t[1], t[2] * 1.0), t[3])
+	_person(_spot(0.4, 0.5))
+	for p: Vector3 in [_spot(-0.4, 0.9), _spot(-1.9, 8.0)]:
 		grid.add(Vector2(p.x, p.z), Color(3.2, 1.75, 0.75) * 1.2, 8.5)
 
 
@@ -119,9 +132,9 @@ func _levels() -> void:
 
 func _lane() -> Callable:
 	middle = Vector2(0, 0)
-	for t: Array in [["tr_oak_a", -6.2, -3.4, 0.0], ["tr_linden_a", 5.6, -5.0, 70.0], ["tr_birch_a", 7.6, 0.2, 10.0], ["tr_birch_b", 6.3, 1.5, 200.0], ["tr_apple_a", -5.4, 2.6, 40.0],
-			["tr_bush_rose", -2.9, 2.5, 0.0], ["tr_bush_hazel", 4.0, -1.2, 90.0], ["tr_cypress_a", 0.4, -6.6, 0.0], ["tr_cypress_b", 2.0, -6.2, 80.0], ["tr_bush_hazel", -7.4, 4.6, 0.0],
-			["tr_oak_b", -5.6, 9.4, 120.0], ["tr_birch_b", 5.9, 8.4, 60.0], ["tr_apple_b", 1.6, 9.9, 0.0], ["tr_bush_rose", 3.4, 6.0, 90.0]]:
+	for t: Array in [["tr_oak_a", -6.2, -3.4, 0.0], ["tr_willow_a", 5.6, -5.0, 70.0], ["tr_birch_a", 7.6, 0.2, 10.0], ["tr_birch_b", 6.3, 1.5, 200.0], ["tr_oak_b", -5.4, 2.6, 40.0],
+			["tr_bush_rose", -2.9, 2.5, 0.0], ["tr_bush_hazel", 4.0, -1.2, 90.0], ["tr_birch_a", 0.4, -6.6, 0.0], ["tr_birch_b", 2.0, -6.2, 80.0], ["tr_bush_hazel", -7.4, 4.6, 0.0],
+			["tr_oak_b", -5.6, 9.4, 120.0], ["tr_birch_b", 5.9, 8.4, 60.0], ["tr_oak_b", 1.6, 9.9, 0.0], ["tr_bush_rose", 3.4, 6.0, 90.0]]:
 		pieces.put(t[0], _spot(t[1], t[2]), t[3])
 	for i in 9:
 		if i != 4:
@@ -140,7 +153,7 @@ func _street() -> Callable:
 	var many := int(args.get("many", "8"))
 	var at := [[-3.0, -4.6, 0], [4.2, -5.0, 1], [-4.4, 5.4, 1], [2.9, 6.4, 0], [-8.6, -6.0, 1], [9.4, -3.6, 0], [8.0, 7.6, 1], [-10.4, 6.6, 0], [0.6, -9.6, 1], [-2.6, 11.0, 1]]
 	for i in mini(many, at.size()):
-		pieces.put(["tr_oak_a", "tr_oak_b"][at[i][2]], Vector3(at[i][0], 0, at[i][1]), 20.0 + i * 77.0, 1.0 - 0.04 * (i % 3))
+		pieces.put(String(args.get("ids", "tr_oak_a,tr_oak_b")).split(",")[at[i][2]], Vector3(at[i][0], 0, at[i][1]), 20.0 + i * 77.0, 1.0 - 0.04 * (i % 3))
 	_person(Vector3(1.0, 0, 0.6))
 	_person(Vector3(1.9, 0, 0.1), "common", true)
 	for p: Vector2 in [Vector2(-1.4, -2.3), Vector2(6.0, 3.3)]:
@@ -170,7 +183,7 @@ func _ground(kind_at: Callable) -> Node3D:
 func _hero() -> void:
 	_person(Vector3(0, 0, 0))
 	pieces.put("tr_oak_a", Vector3(1.9, 0, 1.6), 30.0)
-	pieces.put("tr_linden_b", Vector3(-4.0, 0, 3.2), 0.0)
+	pieces.put("tr_willow_b", Vector3(-4.0, 0, 3.2), 0.0)
 	pieces.put("tr_birch_a", Vector3(3.6, 0, -3.8), 0.0)
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(0, -0.1, 0, 2.5))
 
@@ -179,7 +192,7 @@ func _sixty() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in 60:
-		pieces.put(TREES[i % 10], _spot((i % 8 - 3.5) * 4.1 + rng.randf_range(-1, 1), (i / 8 - 3.5) * 4.0 + rng.randf_range(-1, 1)), rng.randf_range(0, 360), rng.randf_range(0.9, 1.1))
+		pieces.put(TREES[i % TREES.size()], _spot((i % 8 - 3.5) * 4.1 + rng.randf_range(-1, 1), (i / 8 - 3.5) * 4.0 + rng.randf_range(-1, 1)), rng.randf_range(0, 360), rng.randf_range(0.9, 1.1))
 
 
 func _aim(zoom: float) -> void:
@@ -283,6 +296,41 @@ func _close(kind: String) -> void:
 	print("SHOT ", path)
 	ground.queue_free()
 	words.queue_free()
+
+
+## One piece on black, seen level from the side, beside pictures of real trees: --only=tr_willow_a [--turn=20] [--px=100]
+func _side(e: Environment) -> void:
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color.BLACK
+	e.fog_enabled = false
+	pieces.put(args.get("only", "tr_willow_a"), Vector3.ZERO, float(args.get("turn", "20")))
+	pieces.build()
+	var tall := (Pieces3D.mesh_of(args.get("only", "tr_willow_a"), pieces.level).get_aabb()).size.y
+	var under := MeshInstance3D.new()  # (nothing of what lies below the ground is seen)
+	var box := BoxMesh.new()
+	box.size = Vector3(30.0, 4.0, 30.0)
+	under.mesh = box
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = Color.BLACK
+	under.material_override = black
+	under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	under.position.y = -2.1
+	add_child(under)
+	var l: Array = LOOKS[args.get("looks", "morning")]
+	clock.apply(clock.at(l[0]))
+	grid.strength = 0.0
+	Iso3D.aim(cam, Vector3.ZERO, DisplayServer.window_get_size().y / float(args.get("px", "110")) * Iso3D.PX)
+	cam.near = 0.1
+	cam.far = 200.0
+	cam.rotation = Vector3(0.0, PI / 4.0, 0.0)
+	cam.position = Vector3(0.0, tall * 0.5, 0.0) + cam.basis.z * 40.0
+	for i in 5:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var path := "%s_side.png" % args.get("shot", "/tmp/tree")
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SHOT ", path)
 
 
 ## How much of the screen a piece takes, in units right and up from its foot.

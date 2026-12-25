@@ -147,6 +147,11 @@ static func plant_of(gen: WorldGenerator, cell: Vector2i) -> String:
 	return "wild" if gen.tile_at(cell) == WorldGenerator.Tile.TREE and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW else ""
 
 
+## How many common trees one of these is as heavy as to draw (a willow: five). A grove of heavy ones is drawn with the middle meshes.
+static func _weight(id: String) -> int:
+	return maxi(1, roundi(float((Pieces3D.about()[id].lod as Array)[0]) / 6000.0)) if Pieces3D.about().has(id) else 1
+
+
 func _show(chunk: Vector2i, plants: Dictionary) -> void:
 	if _nodes.has(chunk):
 		_nodes[chunk].queue_free()
@@ -157,7 +162,7 @@ func _show(chunk: Vector2i, plants: Dictionary) -> void:
 	node.position = Iso3D.place(chunk * world.chunk_size, 0.0)
 	var trees := 0
 	for id: String in plants:
-		trees += (plants[id] as Array).size() if not id.contains("bush") else 0
+		trees += (plants[id] as Array).size() * _weight(id) if not id.contains("bush") else 0
 	for id: String in plants:
 		var list: Array = plants[id]
 		var mm := MultiMesh.new()

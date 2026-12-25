@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dspuvqo8wtfe6"
-path="res://.godot/imported/tr_apple_a.glb-65abdf58fc35dcb53d1561b69fa786bb.scn"
+uid="uid://cihfrr7qwtym"
+path="res://.godot/imported/tr_willow_b.glb-201ee7c47a720b734fc48e8c1a44925f.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/tr_apple_a.glb"
-dest_files=["res://.godot/imported/tr_apple_a.glb-65abdf58fc35dcb53d1561b69fa786bb.scn"]
+source_file="res://assets/world3d/pieces/tr_willow_b.glb"
+dest_files=["res://.godot/imported/tr_willow_b.glb-201ee7c47a720b734fc48e8c1a44925f.scn"]
 
 [params]
 

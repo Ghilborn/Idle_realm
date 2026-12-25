@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**23 of 134 done**, 4 claimed, 0 waiting for the owner, 1 blocked. About 100 hours of work left.
+**23 of 134 done**, 5 claimed, 0 waiting for the owner, 1 blocked. About 100 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -41,7 +41,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 |---|---|---|---|---|---|---|
 | [~] | S2-24 | The newest main comes in | S | S1-18 | cloud-a | claimed by cloud-a |
 | [ ] | S2-25 | The people's pictures take less memory | L | S2-24 | - |  |
-| [ ] | S2-26 | What the reviewers found **ready** | M | S1-18 | - |  |
+| [~] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | claimed by helper-tavern |
 | [~] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | Setup trap: tools/world3d/models_light.blend makes 'godot --import' without Blender skip EVERY import (no erro |
 | [ ] | S2-02 | The new view beside the game | L | S2-01 | - |  |
 | [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |

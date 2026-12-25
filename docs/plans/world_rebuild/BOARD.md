@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**35 of 143 done**, 9 claimed, 0 waiting for the owner, 0 blocked. About 95 hours of work left.
+**36 of 143 done**, 8 claimed, 0 waiting for the owner, 0 blocked. About 94 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (13 of 36 done)
+## Stage 2 (14 of 36 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -53,8 +53,8 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, n |
 | [x] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | helper-kit | done, commit 60064749: Six styles stand and pass their tests (its own proof of 02:39). A fresh reviewer still  |
 | [ ] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | - |  |
-| [~] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | helper-view | claimed by helper-view |
-| [ ] | S2-13 | Townsfolk in 3D | L | S2-12 | - |  |
+| [x] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | helper-view | done, commit b49dfbc0: w3 test world3d: 33 of 33 (two new: every walker gets a body and loses it, with 30 anim |
+| [ ] | S2-13 | Townsfolk in 3D **ready** | L | S2-12 | - |  |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | The owner's word on the oak (2026-12-25): still very low quality, leaves must be visible. Not approved. On hol |

@@ -529,13 +529,17 @@
   ]
  },
  "S2-12": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-view",
   "since": "2026-12-25 03:08",
   "log": [
    [
     "2026-12-25 03:08",
     "claimed by helper-view"
+   ],
+   [
+    "2026-12-25 03:40",
+    "done, commit b49dfbc0: w3 test world3d: 33 of 33 (two new: every walker gets a body and loses it, with 30 animals and monsters; a card covers its sprite to 0.01 px). w3 test horse,rider,bed,sleep,animal,look,mount,tools,mule,torch: 33 of 33. After that only the shadow under cards changed (new tests run again, pass). Pictures looked at: hero, rider, own horse at a hitching post (saddled), hero lying down, wolf, draugr, guard by night, innkeeper, cook and maid, farm horse; also with --voxel=0.0625. Not checked: the whole suite, phone, speed, somebody wading or sitting on a bench in a picture. Townsfolk are cards (kind person) until S2-13; a monster with a model of its own (body model) comes with its first model in stage 4. Outside owns: animal.gd keeps a hidden sprite and says if it goes; hero_3d_sprite.gd seat() is shared with Actor3D; horse_3d.gd takes the shader it is lit with, pale coats no longer burn out; actor_rig.gd bare hands are bare (the sword stayed in hand in bed); view, layer and grey_3d: house_at(cell), stand-in people removed; card.gdshader is the cards' own; foot_shadow.gdshader caps its darkness."
    ]
   ]
  },

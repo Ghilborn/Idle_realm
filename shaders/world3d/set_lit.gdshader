@@ -32,6 +32,7 @@ uniform float glow = 5.0;
 const float LIT_EDGE = 5.0;    // how bright a lit window is at its rim and in its middle
 const float LIT_MIDDLE = 14.0;
 const float MOON_GREY = 0.26;
+uniform float bright = 1.0;  // the owner's models outdoors: their pictures were painted for a lighter film
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
 instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (flicker, lit or out)
@@ -97,7 +98,7 @@ void fragment() {
 		block = (0.90 + 0.20 * rnd) * mix(1.0, 0.72, smoothstep(0.70, 0.98, edge));
 		tilt = q * smoothstep(0.55, 1.0, edge) * 0.5;
 	}
-	vec3 alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb * COLOR.rgb * block;
+	vec3 alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb * COLOR.rgb * block * bright;
 	vec4 nr = textureGrad(lib_nrm, vec3(uv, layer), dx, dy);
 	vec3 a = texture(light_a, uv2).rgb;
 	vec3 b = texture(light_b, uv2).rgb;

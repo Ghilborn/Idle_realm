@@ -750,6 +750,10 @@
    [
     "2026-12-25 03:55",
     "From S2-35, for anything in the old kit's colours: the palette's hex come out nearly black under our film. Tints measured at noon on a south wall so that it looks like the old picture (common): timber table .084 .128 .262, door wood table .135 .181 .310, plaster sandstone .61 .79 1.0, stone castle .713 .693 .647, step castle .842 .847 .788, iron .178 .180 .188; glass is drawn by the shader. Set c['high'] = True on a piece collection or bake_piece.py halves the light of every upright face. Bevels under 48 degrees are smoothed over the flat faces: add a WEIGHTED_NORMAL modifier (doors.py pieces()), it takes the blotchy, folded look off boards and stones."
+   ],
+   [
+    "2026-12-25 04:01",
+    "Owner 2026-12-25: \"Stairs approved.\" That sets the look: the old kit's own shapes, one calm colour for each stone and board, light and bevels do the rest. How to use tools/world3d/kit/old_kit.py: inside a part(), p = old.wall3d.Part(); call the old script's own function to fill it (wall3d.stair, addon3d.porch_steps, ...); old.solids(p.solids, own=plan rectangle, at=middle) and old.sheets(p.sheets) for plaster; bake as always. It keeps each slab's place, size and colour, leaves out faces nobody sees, and corrects the old colour for the new film (old.surface(rgb) gives that material alone). Models: flight_KIND_bottom/mid/top, 2bottom/2top, stair_KIND_l/r_foot/turn/head. Next: one timber house in the same look."
    ]
   ]
  },

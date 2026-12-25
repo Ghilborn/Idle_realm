@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**41 of 148 done**, 10 claimed, 0 waiting for the owner, 1 blocked. About 96 hours of work left.
+**41 of 148 done**, 11 claimed, 0 waiting for the owner, 1 blocked. About 96 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -72,7 +72,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | In the running game (Kerb3D is a layer of World3DView, KerbLines knows where it runs, Ground3D ends paving and |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [x] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | done, commit c9ff0cf: Commit c9ff0cf. w3 test world3d on the pushed state: 53 passed, 0 failed, 4 of them new  |
-| [ ] | S2-16 | Things drawn over the world **ready** | M | S2-12, S2-15 | - |  |
+| [~] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | claimed by helper-houses |
 | [ ] | S2-17 | Doors | M | S2-15, S2-35 | - |  |
 | [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40 | - |  |
 | [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |

@@ -525,7 +525,7 @@ def bough(a, b, q, n, rise=.12, crook=.10):
     return p
 
 
-OAK_DARK, OAK_LIGHT = np.array([.050, .128, .066]), np.array([.205, .335, .084])
+OAK_DARK, OAK_LIGHT = np.array([.068, .142, .046]), np.array([.228, .352, .080])
 
 
 def oak(seed, d, level):
@@ -556,12 +556,12 @@ def oak(seed, d, level):
     wood = dict(tint=(.78, .82, .80))
     bright = lambda lo: (lambda p: lo + (1 - lo) * np.clip(1.15 - np.atleast_2d(p)[:, 1] / (fork * 1.25), 0, 1))
     lean = np.array([q1.gauss(0, .10), 0, q1.gauss(0, .10)]) * h * .5
-    top = np.array([0, h * .74, 0]) + lean * .6
+    top = np.array([0, h * .66, 0]) + lean * .6
     n = 9 if near else 4
     t = np.linspace(0, 1, n + 1)[:, None]
     stem = np.array([0, -.12, 0]) * (1 - t) + top * t + lean * np.sin(t * 2.6) * .35 + np.concatenate([np.sin(t * 9 + seed), t * 0, np.cos(t * 8 + seed)], 1) * r0 * .55 * t
     long = np.linspace(0, 1, n + 1)
-    tube(s, stem, r0 * 1.02, r0 * .20, 10 if near else 6, bright(.34), power=.9, root=.75, **wood)
+    tube(s, stem, r0 * 1.02, r0 * .20, 10 if near else 6, bright(.46), power=.9, root=.75, **wood)
     for i in range(6 if near else 4):
         a = i * math.tau / (6 if near else 4) + q1.uniform(-.3, .3)
         w, reach = np.array([math.cos(a), 0, math.sin(a)]), r0 * q1.uniform(2.5, 3.6)
@@ -586,16 +586,16 @@ def oak(seed, d, level):
         line = bough(a, end, q1, 8 if near else 3, .10, .055)
         limbs.append((line, g))
         thick = r0 * q1.uniform(.46, .60)
-        tube(s, line, thick, thick * .36, 7 if near else 4, bright(.40), **wood)
+        tube(s, line, thick, thick * .36, 7 if near else 4, bright(.52), **wood)
     limbs.append((stem[len(stem) // 2:], inner))
     for line, g in limbs:
         for c, r in g:
             a = line[max(1, len(line) // 3):][np.linalg.norm(line[max(1, len(line) // 3):] - c, axis=1).argmin()]
             if near:
-                b = bough(a, c + np.array([0, r * .10, 0]), q1, 4, .14, .045)
+                b = bough(a, c - np.array([0, r * .22, 0]), q1, 4, .08, .045)
                 tube(s, b, r0 * .29, r0 * .09, 4, .34, **wood)
                 for j in range(3):  # twigs into the cloud
-                    e = c + unit([q1.gauss(0, 1), q1.uniform(-.1, .7), q1.gauss(0, 1)]) * r * .85 * np.array([1, flat, 1])
+                    e = c - [0, r * .2, 0] + unit([q1.gauss(0, 1), q1.uniform(-.2, .3), q1.gauss(0, 1)]) * r * .60 * np.array([1, flat, 1])
                     tube(s, [b[2], (b[2] + e) / 2 + [0, .05, 0], e], r0 * .085, r0 * .03, 3, .30, **wood)
             else:
                 tube(s, [a, c], r0 * .27, r0 * .10, 3, .34, **wood)
@@ -630,7 +630,7 @@ def oak(seed, d, level):
                 cloud = np.clip((((p - c) / np.array([1, flat, 1]) / r) @ LIGHTER + .55) / 1.5, 0, 1)
                 puff = np.clip((v @ LIGHTER + .8) / 1.7, 0, 1)
                 whole = np.clip(((p - mid) / ext) @ LIGHTER * .5 + .5, 0, 1)  # a puff is as bright as its place in the crown says, then as its cloud says
-                light = np.clip((.30 * (o * 1.15 - .16) + .70 * whole ** 1.15) * (.32 + .78 * cloud ** 1.2) * (.66 + .40 * puff) * q2.uniform(.94, 1.06) * 1.12, .03, 1)
+                light = np.clip((.30 * (o * 1.15 - .16) + .70 * whole ** 1.15) * (.13 + 1.08 * cloud ** 1.15) * (.66 + .40 * puff) * q2.uniform(.94, 1.06) * 1.12, .03, 1)
                 colour = (OAK_DARK + (OAK_LIGHT - OAK_DARK) * light ** .85) * (.62 + .50 * light)
                 colour = colour * np.array([1 + hue, 1, 1 - hue])
                 normal = unit(v * .32 + w * .42 + unit((p - np.array([0, h * .5, 0])) * [1, 1.2, 1]) * .72 + [0, .12, 0])
@@ -747,7 +747,7 @@ def bush(kind, seed, level):
 
 
 OAKS = {  # clouds: rings of (how many, on how many places, height share, distance share, radius)
-    'tr_oak_a': (11, dict(h=7.4, bare=2.2, wide=3.1, trunk=.36, leaf=.92, clouds=((7, 9, .44, .86, .74), (8, 9, .60, .68, .80), (6, 7, .75, .44, .80), (3, 3, .87, .17, .70)))),
+    'tr_oak_a': (11, dict(h=7.4, bare=2.2, wide=3.1, trunk=.36, leaf=.92, clouds=((7, 9, .475, .86, .66), (8, 9, .60, .68, .80), (6, 7, .75, .44, .80), (3, 3, .87, .17, .70)))),
     'tr_oak_b': (15, dict(h=5.3, bare=1.7, wide=2.05, trunk=.22, leaf=.80, clouds=((5, 7, .46, .84, .80), (6, 7, .62, .64, .86), (4, 4, .77, .38, .84), (1, 1, .89, .06, .84)))),
 }
 

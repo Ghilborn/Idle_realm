@@ -213,14 +213,15 @@ void fragment() {
 		n = normalize(n + cube * 0.5);
 	}
 	float thin = clump ? through * leafy : (card ? through * 0.8 : 0.0);
-	vec3 lit = w3_sky * (0.62 + 0.38 * n.y);
+	vec3 sky = w3_sky * (clump || card ? mix(vec3(1.0), vec3(1.16, 1.05, 0.62), smoothstep(0.15, 0.40, w3_sky.g)) : vec3(1.0));  // (light that has been through leaves is yellower than the sky)
+	vec3 lit = sky * (0.62 + 0.38 * n.y);
 	float face = dot(n, -w3_sun_dir);
 	lit += w3_sun * (0.16 + (1.0 - w3_live_sun) * (max(face, 0.0) + thin * max(-face, 0.0)));
 	lit *= nr.a;
 	bool leaf = clump || card;
 	if (leaf) {  // the sky behind a crown catches its edge: by night the moon's blue
 		float edge = 1.0 - clamp(dot(n, TO_CAMERA), 0.0, 1.0);
-		lit += w3_sky * edge * edge * (0.9 + 2.6 * smoothstep(0.34, 0.15, w3_sky.g));
+		lit += sky * edge * edge * (0.9 + 2.6 * smoothstep(0.34, 0.15, w3_sky.g));
 	}
 	vec2 g = (at.xz + n.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;
 	vec3 lamp = texture(w3_grid, g).rgb;

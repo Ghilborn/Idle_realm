@@ -846,6 +846,10 @@
    [
     "2026-12-25 22:48",
     "Oak pushed. Birch, pine and willow made to the same standard, linden, apple and cypress out; shown to the owner, parked as 4_birch_pine_willow_ready.patch; waits for the yes before the push. leaf.gdshader changes with it (picture of the twigs 4 x 8, three barks)."
+   ],
+   [
+    "2026-12-25 23:29",
+    "Birch, pine and willow were turned down (reference art came). Willow made again from boughs and single hanging strands, parked as 5_willow_from_strands.patch, shown to the owner; about 29,000 triangles near by, needs a new limit. Then birch, pine, oak the same way."
    ]
   ]
  },

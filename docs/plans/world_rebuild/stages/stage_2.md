@@ -750,7 +750,7 @@ fetch: `game`
 
 ### S2-41 A curb along the town roads
 needs: S2-04
-owns: `scripts/world3d/kerb_3d.gd`, `scripts/dev/kerb_look.gd`, `scenes/kerb_look.tscn`, `data/world3d/kerb.json`, `tests/test_w3_kerb.gd`
+owns: `scripts/world3d/kerb_3d.gd`, `scripts/world3d/kerb_lines.gd`, `scripts/dev/kerb_look.gd`, `scenes/kerb_look.tscn`, `data/world3d/kerb.json`, `tests/test_w3_kerb.gd`
 size: M
 gate: owner
 fetch: `map art assets/rendered/kerb build/mockups/town_ground`

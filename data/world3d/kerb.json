@@ -1,0 +1,16 @@
+{
+ "_note": "World rebuild: the kerb of the town roads and grass islands (KerbLines, Kerb3D; docs/plans/world_rebuild/stages/stage_2.md S2-41). Units: 1 = a cell. wide, high: the kerb of the 2D game (0.22 of a cell, 6 pixels); low: how far a lowered stone stands out where a door, a gate or a lane meets the road; foot: how deep it goes into the ground; stone: usual length of a stone; vary: by how much lengths differ (share); worn: width of the worn edge; joint: gap between two stones; under: height of the lower course; rough: how much single stones differ in height; tones: their colours (sRGB, as the 2D kerb shows them) with how often each comes; dim: brightness of the lower course and of the joints.",
+ "wide": 0.22,
+ "high": 0.155,
+ "low": 0.045,
+ "foot": 0.03,
+ "stone": 0.44,
+ "vary": 0.16,
+ "worn": 0.028,
+ "joint": 0.020,
+ "under": 0.062,
+ "rough": 0.013,
+ "tones": [["#857f70", 3], ["#948d7c", 2.4], ["#787263", 2], ["#66635b", 1.8], ["#9c917c", 1]],
+ "under_dim": 0.72,
+ "joint_dim": 0.22
+}

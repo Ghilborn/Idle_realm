@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**44 of 149 done**, 9 claimed, 1 waiting for the owner, 1 blocked. About 95 hours of work left.
+**45 of 149 done**, 8 claimed, 1 waiting for the owner, 1 blocked. About 94 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (21 of 42 done)
+## Stage 2 (22 of 42 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -66,7 +66,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | PAUSED by the owner, 2026-12-25. DONE and pushed (d8414c43): all doors and windows of the six styles, each wit |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | PAUSED by the owner 2026-12-25 ('Pause work and update tracking document'); claim kept. DONE and pushed: town  |
-| [~] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | PAUSED by the owner 2026-12-25 05:30Z, claim kept by helper-tavern. Written but not yet tested, nothing of it  |
+| [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
 | [~] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-light | PAUSED by the owner, 2026-12-25. Claim kept. DONE (62c35cc): PieceLayer puts oaks, bushes, stalls and rails in |
 | [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | PAUSED by the owner 2026-12-25 05:29Z, claim kept. DONE and pushed (e827731): the whole timber set in fine rel |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test.  |

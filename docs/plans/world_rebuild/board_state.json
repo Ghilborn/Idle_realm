@@ -1221,7 +1221,7 @@
   ]
  },
  "S2-42": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-tavern",
   "since": "2026-12-25 05:25",
   "log": [
@@ -1232,6 +1232,10 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner 2026-12-25 05:30Z, claim kept by helper-tavern. Written but not yet tested, nothing of it pushed: bellows, trough, coal and swords in the smithy from layout version 9 on, a ladder with its rail on the store's long shelves, three tests. Parked in the project folder: world3d/parked/S2-42/S2-42.patch, README.md beside it says how to go on. Next: write the two hashes of the old rooms into tests/test_w3_stations.gd, run the tests, check_house.py with --layout=9, a fresh reviewer, then push."
+   ],
+   [
+    "2026-12-25 21:16",
+    "done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 and 9; 120 smithies of version 9 on ten seeds: all stations reachable, no way more than a step longer; bellows in 119, trough and coal in 120), w3 test world3d 62 passed, 2 failed (walkers, no 2D drawing: they fail here without this work too). check_house.py blacksmith general_store --seeds=5 --layout=9: HOUSE PASS. Pictures review/S2-42/smithy.jpg, store.jpg. No fresh reviewer looked: the coordinator wanted no further helpers. HOW: InteriorLayout._extras reads a type's extras list; lab and check_house take --layout=9. The smith's round takes trough and bellows first (settlement_town.gd _more_spots). kit.json: three rows added (bellows, quench_trough, on_shelves). FOR S3-20: the smithy's shelves still hold jars and bottles and may stand before a window; they want smith's wares."
    ]
   ]
  }

@@ -350,7 +350,7 @@
   ]
  },
  "S1-23": {
-  "state": "claimed",
+  "state": "done",
   "by": "cloud-a",
   "since": "2026-12-25 03:27",
   "log": [
@@ -369,6 +369,10 @@
    [
     "2026-12-25 03:27",
     "claimed by cloud-a"
+   ],
+   [
+    "2026-12-25 04:14",
+    "done, commit 6fe558d0: MODEL OK 91 of 91 (60 new, both palms: they came without a picture and are coloured by --paint=palm). ARRAY OK models_in 44, models_out 32, models_big 15; Godot loads 64, 64 and 16 layers. The tavern's 31 models are bit for bit the same. Contact sheet: project files world3d/review/S1-23/all_models.png; a fresh reviewer named 7 with small faults, cured but for the hole in mine_beam's top beam (it is in the source). Whole suite 412 of 414: plants (fails on main too) and a kit test that found another test's leftover settings, cured in run_tests.gd. Ultra would come to about 437 MB with both new arrays loaded: see measurements.md."
    ]
   ]
  },

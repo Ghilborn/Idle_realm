@@ -691,7 +691,7 @@ fetch: `map art docs/art assets/rendered reference_art/town_ground`
 
 ### S2-42 A smithy and a store with everything in its place
 needs: S2-08, S2-15
-owns: `scripts/world/settlement/interior_layout.gd`, `data/settlement/building_types.json`, `scripts/world3d/kit_house.gd`, `data/world3d/kit.json`, `tests/test_w3_stations.gd`
+owns: `scripts/world/settlement/interior_layout.gd`, `data/settlement/building_types.json`, `scripts/world3d/kit_house.gd`, `tests/test_w3_stations.gd`
 size: M
 gate: -
 fetch: `code art`
@@ -699,6 +699,8 @@ fetch: `code art`
 **Goal** What S2-08 made and nobody places stands in the houses of the running game: bellows, water trough, coal bin, sword rack, horseshoes, the store's ladder on its rail.
 
 **Read first** `w3 show S2-08` (its last note) and its picture `rooms.jpg` in the project folder under `world3d/review/S2-08`: that is how the rooms should look. The comment at the top of `interior_layout.gd`. `KitHouse` rows for what hangs on walls. S3-37 in `stages/stage_3.md`: the general rules come there; here only these two types.
+
+**Beside S2-39**, which holds `data/world3d/kit.json`: add only your own rows there, in one small push, and name it in your proof.
 
 **Steps**
 1. What stands on the floor (`sn_bellows` beside the forge, `sn_quench` within two cells of the anvil, `sn_coal` between forge and smelter, `sn_blades` in the shop part) becomes furniture of `blacksmith`, from layout version 9 on, so walkers go round it. A room too small leaves out the last in this order: forge, anvil, smelter, bellows, trough, coal, swords. Forge, anvil and smelter always stand (owner's rule).

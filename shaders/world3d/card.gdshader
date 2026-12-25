@@ -9,6 +9,7 @@ global uniform vec4 w3_grid_rect;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 global uniform vec3 w3_sun;
 global uniform float w3_live_sun;
+instance uniform float indoors = 0.0;  // 1 = in a room of a finished set, whose sun is stored (as in actor_lit)
 
 uniform sampler2D pic : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);  // where the frame lies in the picture: corner and size, 0 to 1
@@ -94,5 +95,5 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI * 0.8;
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI * 0.8 * (1.0 - step(0.5, indoors));
 }

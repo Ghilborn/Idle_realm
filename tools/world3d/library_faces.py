@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Plain faces for the outdoor shapes, sculpted instead of painted (S2-32): stone, plaster, timber.
+
+Every mark is a cut in a real surface, in units: the planes a mason leaves, single chisel dints, the sweeps of a
+trowel, the growth rings of a sliced log, its pores and drying splits. Blender lays the surface out as a fine mesh and renders what the
+light needs: which way it leans, how open each spot is. The colours follow kit v3 (docs/art/style_v3_palette.json), a little cooler, for the new sun is warm; the wood
+is that of its boards, and a tint makes it the dark oak of its beams.
+
+  python3 tools/world3d/library_faces.py [stone plaster timber] [--out=build/world3d/faces]       about 1 minute
+gives NAME_albedo.png and NAME_nrm.png (512 px, both ways without a seam): normal x, y, roughness, openness, as in library.py.
+"""
+import json
+import os
+import subprocess
+import sys
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+N, OUT = 1024, 512
+
+
+class Slab:
+    """A square of surface, `span` units wide, that runs on into itself. h = height in units; tone = how much lighter or darker, about 0."""
+
+    def __init__(self, span, seed):
+        self.span, self.r = span, np.random.default_rng(seed)
+        self.h, self.tone = np.zeros((N, N)), np.zeros((N, N))
+
+    def spot(self, x, y, turn, long, wide):
+        """The patch round one stroke -> index, and its own axes: a along (-1..1), b across (-1..1)."""
+        px = N / self.span
+        k = int(np.ceil(np.hypot(long, wide) * px)) + 2
+        cx, cy = x * px, y * px
+        ix, iy = np.arange(int(cx) - k, int(cx) + k + 1), np.arange(int(cy) - k, int(cy) + k + 1)
+        dx, dy = np.meshgrid((ix - cx) / px, (iy - cy) / px)
+        c, s = np.cos(turn), np.sin(turn)
+        return np.ix_(iy % N, ix % N), (dx * c + dy * s) / long, (dy * c - dx * s) / wide
+
+    def drift(self, waves, seed_step=0, power=1.6, sx=1, sy=1):
+        """A slow, seamless swell, about -1..1."""
+        r = np.random.default_rng(int(self.r.integers(1 << 30)))
+        f = np.fft.fftfreq(N, 1 / N)
+        k = np.hypot(f[None] * sx, f[:, None] * sy)
+        s = np.fft.fft2(r.standard_normal((N, N))) * np.where((k > 0) & (k < waves * 6), np.maximum(k, waves) ** -power * np.exp(-(k / waves / 2.5) ** 2), 0)
+        a = np.fft.ifft2(s).real
+        return a / (2.2 * a.std())
+
+    def place(self):
+        return self.r.random() * self.span, self.r.random() * self.span
+
+
+def step(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+# ---- the three surfaces ----------------------------------------------------------------------------------------------------
+def stone(seed=11):
+    """Ashlar as a mason leaves it: planes at their own slant, rows of chisel dints, pores. (Broken corners are shape: they belong to the block, not to its face.)."""
+    s = Slab(2.0, seed)
+    r = s.r
+    s.h[:] = .02
+    for _ in range(210):  # broad planes, each struck at its own slant: the lowest cut wins
+        x, y = s.place()
+        at, a, b = s.spot(x, y, r.uniform(0, 6.28), r.uniform(.17, .32), r.uniform(.12, .22))
+        s.h[at] = np.minimum(s.h[at], r.uniform(-.005, .001) + r.normal(0, .0062) * a + r.normal(0, .0062) * b + .024 * np.hypot(a, b) ** 4)
+    s.h = soft(s.h, 3.2)  # no sharp ridge stays between them: the point goes over it all
+    s.h += .0018 * s.drift(7, power=1.3)
+    lean = s.drift(1.5)
+    for _ in range(2600):  # the point of the chisel, struck again and again: short shallow dints in rows, a hand's breadth one way, then another
+        x, y = s.place()
+        turn = .9 + 1.0 * lean[int(y / s.span * N) % N, int(x / s.span * N) % N] + r.normal(0, .10)
+        at, a, b = s.spot(x, y, turn, r.uniform(.014, .034), r.uniform(.008, .014))
+        s.h[at] -= np.clip(1 - b * b, 0, 1) ** 1.5 * step(-1, -.45, a) * step(1, -.5, a) * r.uniform(.0006, .0021)
+    for _ in range(700):  # pores
+        x, y = s.place()
+        size = .0020 + .0050 * r.random() ** 4
+        at, a, b = s.spot(x, y, 0, size, size * r.uniform(.6, 1))
+        s.h[at] -= np.clip(1 - a * a - b * b, 0, 1) ** .5 * size * .30
+    s.h += s.drift(45, power=.9) * .0011  # the grain of the stone itself
+    s.tone += .055 * s.drift(2.5) + .040 * s.drift(90, power=.3)
+    return s, dict(colour='#7f8084', wet=.86, dirt=.30, crest=.10, warm=(1.0, .985, .955), deep=1.6, sky=.42)
+
+
+def plaster(seed=21):
+    """Lime plaster: sweeps of the trowel, each laid flat over the last with a low edge, sand that caught under it."""
+    s = Slab(2.0, seed)
+    r = s.r
+    s.h += .007 * s.drift(3)
+    for _ in range(520):
+        x, y = s.place()
+        turn, long, wide, bend = r.normal(.35, .55), r.uniform(.16, .36), r.uniform(.055, .10), r.uniform(-.7, .7)
+        at, a, b = s.spot(x, y, turn, long, wide * 2)
+        b, lip = 2 * b + bend * (a * a - .4), max(r.uniform(-1.6, 1), 0)
+        on = step(1.0, .62, np.abs(b)) * step(1.0, .35, np.abs(a))
+        old = s.h[at]
+        flat = (old * on).sum() / max(on.sum(), 1) + r.uniform(-.0006, .0010) + .0024 * b * r.uniform(-1, 1)
+        s.h[at] = old + (flat - old) * on * .62 + .0009 * lip * np.exp(-((b - .97) / .16) ** 2) * step(1., .1, np.abs(a))  # the low ridge its edge leaves, now and then
+        s.tone[at] = s.tone[at] * (1 - .5 * on) + on * r.normal(0, .020)
+    for _ in range(900):  # a grain of sand dragged along: a short groove
+        x, y = s.place()
+        at, a, b = s.spot(x, y, r.normal(.35, .5), r.uniform(.008, .035), .0022)
+        s.h[at] -= np.clip(1 - b * b, 0, 1) * step(1, .2, np.abs(a)) * .0009
+    for _ in range(2600):  # grains standing out and pinholes
+        x, y = s.place()
+        size = r.uniform(.002, .0052)
+        at, a, b = s.spot(x, y, 0, size, size)
+        s.h[at] += np.clip(1 - a * a - b * b, 0, 1) ** .5 * size * (.30 if r.random() < .75 else -.40)
+    s.h += .00030 * s.drift(80, power=.4)
+    s.tone += .030 * s.drift(2) + .012 * s.drift(70, power=.3)
+    return s, dict(colour='#c0ad8d', wet=.94, dirt=.22, crest=.10, warm=(1.0, .97, .91), deep=1.8, sky=.55)
+
+
+def timber(seed=31):
+    """Oak, sawn along the log and dressed with an adze: x runs along the grain. The rings are those of a log cut by this face."""
+    s = Slab(1.6, seed)
+    r = s.r
+    y, x = np.mgrid[0:N, 0:N] / N * s.span
+    way = .030 * s.drift(1.2, sx=1.0, sy=1.0) + .010 * s.drift(4, sx=2.2, sy=.8)  # the trunk was not straight
+    knots = [(*s.place(), r.uniform(.022, .040)) for _ in range(3)]
+    wrap = lambda d: (d + s.span / 2) % s.span - s.span / 2
+    for kx, ky, size in knots:  # the grain goes round a knot
+        dx, dy = wrap(x - kx), wrap(y - ky)
+        way += np.sign(dy) * size * 1.0 * np.exp(-(dx / (size * 3.6)) ** 2) * np.exp(-np.abs(dy) / (size * 3.0)) * np.minimum(np.abs(dy) / (size * .4), 1) * -1
+    across = .42 * np.sin(np.pi * 2 * (y + way) / s.span)  # two faces of the log lie side by side and run into each other
+    out = np.hypot(across, .10 + .050 * s.drift(1.1, sx=1.7, sy=6))  # how far each spot was from the heart
+    ring = out / .0165 + .30 * s.drift(5, sx=3, sy=1)
+    f = ring % 1
+    late = step(.35, .93, f) * step(1.0, .95, f)  # hard late wood, a sharp end to every year
+    knot = np.zeros((N, N))
+    for kx, ky, size in knots:
+        d = np.hypot(wrap(x - kx) * .72, wrap(y - ky)) / size * (1 + .10 * s.drift(6))
+        m = step(1.05, .92, d)
+        late = late * (1 - m) + m * (.5 + .5 * np.sin(d * 17))
+        knot = np.maximum(knot, m)
+    s.h += .0016 * late + .0016 * knot
+    s.tone += -.17 * late - .24 * knot
+    adze = np.full((N, N), .01)
+    for _ in range(150):  # the adze: shallow scoops across the grain
+        px, py = s.place()
+        at, a, b = s.spot(px, py, r.normal(0, .08), r.uniform(.10, .17), r.uniform(.09, .15))
+        adze[at] = np.minimum(adze[at], -r.uniform(.0005, .0025) + .0060 * (a * a + b * b))
+    s.h += adze
+    for _ in range(9000):  # pores: oak is full of them, long and thin
+        px, py = s.place()
+        at, a, b = s.spot(px, py, r.normal(0, .025), r.uniform(.006, .026), r.uniform(.0009, .0017))
+        c = np.clip(1 - np.abs(b), 0, 1) * step(1, .5, np.abs(a))
+        s.h[at] -= c * .0011
+        s.tone[at] -= c * .10
+    for _ in range(5):  # splits from drying: they follow the grain and taper out
+        px, py = s.place()
+        long, wide = r.uniform(.10, .30), r.uniform(.0018, .0036)
+        at, a, b = s.spot(px, py, r.normal(0, .015), long, .05)
+        line = (.006 * np.sin(a * 3 + px * 9) + .0022 * np.sin(a * 13 + py * 7)) / .05
+        c = np.clip(1 - np.abs(b - line) * .05 / (wide * np.sqrt(np.clip(1 - a * a, 0, 1)) + 1e-5), 0, 1)
+        s.h[at] -= c ** .7 * .012
+        s.tone[at] -= c ** .7 * .55
+    s.tone += .07 * s.drift(1.5, sx=.6, sy=2) + .035 * s.drift(26, power=.4, sx=.10, sy=1)
+    return s, dict(colour='#6f5843', wet=.80, dirt=.30, crest=.22, warm=(1.0, .93, .85), deep=1.5, sky=.30)
+
+
+def timber_end(seed=41):
+    """The sawn end of an oak beam, .5 units wide: the whole rings, the rays, splits that open from the heart. Not for tiling."""
+    s = Slab(.5, seed)
+    r = s.r
+    y, x = np.mgrid[0:N, 0:N] / N * s.span
+    dx, dy = x - .235, y - .262
+    turn = np.arctan2(dy, dx)
+    d = np.hypot(dx, dy) * (1 + .05 * np.sin(2 * turn + 1) + .03 * np.sin(3 * turn)) + .0030 * s.drift(4)
+    f = d / .0125 % 1
+    late = step(.3, .92, f) * step(1.0, .95, f)
+    s.h += .0011 * late + .0012 * s.drift(5)
+    s.tone += -.24 * late + .10 * np.sin(turn * 46 + 2 * s.drift(3)) * step(.01, .06, d) * .4 - .10 * step(.16, .02, d)
+    for t in (.6, 2.3, 3.5, 5.0):
+        long, bend = r.uniform(.08, .19), .05 * s.drift(5)
+        off = np.abs((turn - t + np.pi) % (2 * np.pi) - np.pi + bend) * d
+        c = step(1, 0, off / (.0032 * np.clip(1 - d / long, 0, 1) ** .6 + 1e-6)) * (d < long)
+        s.h -= c * .010
+        s.tone -= c * .5
+    for _ in range(2600):  # the saw
+        px, py = s.place()
+        at, a, b = s.spot(px, py, .5 + r.normal(0, .04), r.uniform(.02, .06), .0010)
+        s.h[at] -= np.clip(1 - np.abs(b), 0, 1) * step(1, .4, np.abs(a)) * .0005
+    return s, dict(colour='#7d6650', wet=.82, dirt=.30, crest=.15, warm=(1.0, .93, .85), deep=1.4, sky=.15)
+
+
+FACES = {'stone': stone, 'plaster': plaster, 'timber': timber, 'timber_end': timber_end}
+
+
+# ---- Blender: the mesh and its light ------------------------------------------------------------------------------------------
+def inside_blender(job):
+    import bpy
+    h, span, deep, png = np.load(job['h']), job['span'], job['deep'], job['out']
+    pad = N // 10
+    big = np.pad(h, pad, mode='wrap') * deep  # some of the surface goes on past the edge, or the edge would lie in the open
+    m = big.shape[0]
+    step_ = span / N
+    yy, xx = np.mgrid[0:m, 0:m]
+    co = np.stack([(xx - pad + .5) * step_, (m - 1 - yy - pad + .5) * step_, big], -1).reshape(-1, 3).astype(np.float32)
+    i = (yy[:-1, :-1] * m + xx[:-1, :-1]).ravel()
+    quads = np.stack([i, i + m, i + m + 1, i + 1], -1).astype(np.int32)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    me = bpy.data.meshes.new('face')
+    me.vertices.add(len(co)); me.vertices.foreach_set('co', co.ravel())
+    me.loops.add(quads.size); me.loops.foreach_set('vertex_index', quads.ravel())
+    me.polygons.add(len(quads)); me.polygons.foreach_set('loop_start', np.arange(0, quads.size, 4, dtype=np.int32))
+    me.polygons.foreach_set('use_smooth', np.ones(len(quads), bool))
+    me.update(calc_edges=True)
+    ob = bpy.data.objects.new('face', me)
+    sc = bpy.context.scene
+    sc.collection.objects.link(ob)
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
+    cam.data.type, cam.data.ortho_scale = 'ORTHO', span
+    cam.location = (span / 2, span / 2, 2)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    r = sc.render
+    r.engine, r.resolution_x, r.resolution_y, r.film_transparent = 'CYCLES', OUT, OUT, False
+    r.threads_mode, r.threads = 'FIXED', job['threads']
+    sc.cycles.use_denoising, sc.cycles.pixel_filter_type = False, 'BOX'
+    sc.view_settings.view_transform = 'Raw'
+    r.image_settings.file_format, r.image_settings.color_depth = 'PNG', '16'
+    mat = bpy.data.materials.new('m')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    end, glow = nt.nodes.new('ShaderNodeOutputMaterial'), nt.nodes.new('ShaderNodeEmission')
+    nt.links.new(glow.outputs[0], end.inputs[0])
+    geo, mul = nt.nodes.new('ShaderNodeNewGeometry'), nt.nodes.new('ShaderNodeVectorMath')
+    mul.operation = 'MULTIPLY_ADD'
+    mul.inputs[1].default_value = mul.inputs[2].default_value = (.5, .5, .5)
+    nt.links.new(geo.outputs['Normal'], mul.inputs[0])
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion')
+    ao.samples, ao.inputs['Distance'].default_value = 6, .09
+    me.materials.append(mat)
+    for what, sock, n in (('normal', mul.outputs[0], 8), ('open', ao.outputs['AO'], 16)):
+        nt.links.new(sock, glow.inputs[0])
+        sc.cycles.samples, r.filepath = n, '%s_%s.png' % (png, what)
+        bpy.ops.render.render(write_still=True)
+        im = bpy.data.images.load(r.filepath)
+        im.colorspace_settings.name = 'Non-Color'
+        a = np.empty(OUT * OUT * 4, np.float32)
+        im.pixels.foreach_get(a)
+        np.save(r.filepath[:-3] + 'npy', a.reshape(OUT, OUT, 4)[::-1, :, :3])
+
+
+# ---- colour, and the two pictures ----------------------------------------------------------------------------------------------
+def soft(a, k):
+    f = np.fft.fftfreq(a.shape[0])
+    g = np.exp(-2 * (np.pi * k * f) ** 2)
+    return np.fft.ifft2(np.fft.fft2(a) * g[None] * g[:, None]).real
+
+
+def make(name, out, threads):
+    from PIL import Image
+    s, look = FACES[name]()
+    os.makedirs(out, exist_ok=True)
+    base = os.path.join(out, name)
+    np.save(base + '_h.npy', s.h)
+    job = dict(h=base + '_h.npy', span=s.span, deep=look['deep'], out=base, threads=threads)
+    p = subprocess.run([os.environ['BLENDER'], '-b', '--factory-startup', '--python-exit-code', '3', '--python', os.path.abspath(__file__), '--', '--job=' + json.dumps(job)],
+                       capture_output=True, text=True)
+    if p.returncode or not os.path.exists(base + '_open.npy'):
+        sys.exit(p.stdout[-2500:] + p.stderr[-1500:])
+    nrm, free = np.load(base + '_normal.npy').astype(float), np.load(base + '_open.npy')[:, :, 0].astype(float)
+    small = lambda a: a.reshape(OUT, N // OUT, OUT, N // OUT).mean((1, 3))
+    h, tone = small(s.h), small(s.tone)
+    free = np.clip(free / np.percentile(free, 97), 0, 1)
+    crest = np.clip((h - soft(h, 5)) / (3 * (h - soft(h, 5)).std()), -1, 1)  # what stands out is rubbed light, what lies deep holds dust
+    sky = np.clip((nrm[:, :, 1] - .5) * 2, -.5, .5) * look['sky']  # a wall's bumps catch the sky from above: most walls stand in the shade, and lamps have no side
+    f = 1 + tone + sky + look['crest'] * np.clip(crest, 0, 1) - look['dirt'] * (1 - free)
+    rgb = np.array([int(look['colour'][k:k + 2], 16) for k in (1, 3, 5)]) / 255
+    dust = np.clip((1 - free) * 1.6, 0, 1)[:, :, None]
+    c = rgb * f[:, :, None] * (1 - dust + dust * np.array(look['warm']))
+    c = np.clip(c * (rgb.mean() / c.mean()), 0, 1)
+    rough = np.clip(look['wet'] + .10 * (1 - free) - .06 * np.clip(crest, 0, 1), 0, 1)
+    pack = np.dstack([nrm[:, :, 0], nrm[:, :, 1], rough, .30 + .70 * free])
+    to = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)
+    Image.fromarray(to(c)).save(base + '_albedo.png')
+    Image.fromarray(to(pack), 'RGBA').save(base + '_nrm.png')
+    lean = np.hypot(nrm[:, :, 0] - .5, nrm[:, :, 1] - .5) * 2
+    edge = max(np.abs(c[:, 0] - c[:, -1]).mean() / np.abs(np.diff(c, axis=1)).mean(), np.abs(c[0] - c[-1]).mean() / np.abs(np.diff(c, axis=0)).mean())
+    print('%s: leans %.2f on average, openness %.2f, tone spread %.3f, seam %.2f (1 = like anywhere else)' % (name, lean.mean(), free.mean(), c.mean(2).std() / c.mean(), edge))
+    return name
+
+
+if __name__ == '__main__':
+    args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+    jobs = [a[6:] for a in args if a.startswith('--job=')]
+    if jobs:
+        inside_blender(json.loads(jobs[0]))
+    else:
+        out = next((a[6:] for a in args if a.startswith('--out=')), os.path.join(ROOT, 'build/world3d/faces'))
+        names = [a for a in args if not a.startswith('--')] or list(FACES)
+        kids = [os.fork() or (make(n, out, max(1, 4 // len(names))), sys.stdout.flush(), os._exit(0)) for n in names]
+        sys.exit(any([os.waitpid(k, 0)[1] for k in kids]))

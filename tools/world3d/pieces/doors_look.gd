@@ -27,6 +27,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var shots: Array[String] = []
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sun="):
+			continue
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
 		else:
@@ -66,10 +68,11 @@ func _mesh(path: String) -> Mesh:
 	return mesh
 
 
-func _put(mesh: Mesh, at: Transform3D, fire: Vector3) -> void:
+func _put(mesh: Mesh, at: Transform3D, fire: Vector3, dress := material) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = material
+	mi.material_override = dress
+	dress.set_shader_parameter("stored", false)
 	mi.transform = at
 	place.add_child(mi)
 	mi.set_instance_shader_parameter("fire_b", fire)
@@ -84,6 +87,29 @@ static func leaf_at(kind: Dictionary, nth: int, share: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(float(kind.opens) * share * (1.0 if nth == 0 else -1.0))), at)
 
 
+## The first door and window in the old kit's look (doors_kit3.py), each in a piece of its wall: SHOT kit3:12, kit3:22, with a block size as above.
+func _kit3(what: String, hour: float) -> void:
+	var fire := KitHouse._mean_one(KitHouse.CANDLE) * (1.0 if hour > 19 or hour < 6 else 0.0)
+	var from := "res://build/world3d/doors_kit3/%s.glb"
+	_put(_mesh(from % "k3_floor"), Transform3D(Basis(), Vector3(0, -0.012, 0)), Vector3.ZERO)
+	var spots := [["k3_wall_door", Vector3(-1.0, 0, 1.0)], ["dr_common_frame", Vector3(-1.0, 0, 1.0)], ["dr_common", Vector3(-1.49, 0, 1.0)],
+		["k3_wall_window", Vector3(1.0, 0, -1.0)], ["dr_common_window", Vector3(1.0, 1.20, -1.0)]]
+	for q: Array in spots:
+		_put(_mesh(from % q[0]), Transform3D(Basis(), q[1]), fire)
+	if fire != Vector3.ZERO:
+		for q: Array in [spots[0], spots[3]]:
+			lights.append(grid.add(Vector2(q[1].x + 0.3, q[1].z + 1.1), KitHouse.CANDLE.srgb_to_linear() * 1.5, 3.6, 1.0))
+	Iso3D.aim(cam, Vector3(0, 1.3, 0), 5.0 * Iso3D.PX)
+	cam.current = true
+	for i in 14:
+		grid.step(0.05, Vector2.ZERO)
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var file := "%s/%s.png" % [out, what.replace(":", "_")]
+	root.get_texture().get_image().save_png(file)
+	print("SHOT ", file)
+
+
 func _shot(what: String) -> void:
 	var bits := what.split(":")
 	var only := bits[0].get_slice("/", 0) if bits[0].contains("/") else ""
@@ -92,6 +118,10 @@ func _shot(what: String) -> void:
 	var back := bits.size() > 3
 	RenderingServer.global_shader_parameter_set("w3_voxel", float(bits[2]) if bits.size() > 2 else 0.0)
 	clock.apply(clock.at(hour))
+	if OS.get_cmdline_user_args().has("--sun=old") and hour > 6 and hour < 19:  # the light the old kit was drawn in, from the upper left before the wall; S2-33 brings the sun there
+		var way := -(Basis.from_euler(Iso3D.TILT * PI / 180.0) * Vector3(-0.75, 0.55, 0.55)).normalized()
+		RenderingServer.global_shader_parameter_set("w3_sun_dir", way)
+		clock.sun.basis = Basis.looking_at(way, Vector3.UP)
 	var lamps: float = clock.now.lamps if clock.now.has("lamps") else (1.0 if hour > 19 else 0.0)
 	if place != null:
 		place.free()
@@ -100,25 +130,31 @@ func _shot(what: String) -> void:
 	lights.clear()
 	place = Node3D.new()
 	root.add_child(place)
+	if wall == "kit3":
+		await _kit3(what, hour)
+		return
 	var names: Array = Array(only.split(",")) if only != "" else kinds.keys()
 	var line := names.size() == 1
 	var fire := KitHouse._mean_one(KitHouse.CANDLE) * lamps
 	var wide := 0.0
 	for k: String in names:
-		wide += float(kinds[k].opening[0]) + (1.75 if k != "bar" else 3.6)
+		wide += float(kinds[k].opening[0]) + (1.95 if k != "bar" else 3.4)
 	var turn := Basis(Vector3.UP, PI if back else 0.0)
 	for row in 3:
 		var x := -wide * 0.5
 		for k: String in names:
 			var d: Dictionary = kinds[k]
-			var half := float(d.opening[0]) * 0.5 + (0.875 if k != "bar" else 1.8)
+			var half := float(d.opening[0]) * 0.5 + (0.975 if k != "bar" else 1.7)
 			x += half
 			var step := (row - 1) * (3.4 if line else ROW)
 			var base := Transform3D(turn, Vector3(x + step, 0, 0.0 if line else step))
 			_put(_mesh(WALLS % [wall, k]), base, fire)
+			if k == "bar":  # the owner's counter has its own pictures
+				_put(_mesh(WALLS % [wall, k + "_m"]), base, fire, SetLibrary.set_material("models_in"))
 			_put(_mesh(PIECES % d.frame), base, fire)
 			for n in (d.leaves as Array).size():
-				_put(_mesh(PIECES % d.leaves[n]), base * leaf_at(d, n, STATES[row]), fire)
+				var gathered: bool = d.has("drawn") and STATES[row] == 1.0  # an open curtain is a bundle of its own
+				_put(_mesh(PIECES % (d.drawn if gathered else d.leaves[n])), base * leaf_at(d, n, 0.0 if gathered else STATES[row]), fire)
 			for side: float in [1.3, -1.3]:
 				var p := base * Vector3(0.5, 0, side)
 				lights.append(grid.add(Vector2(p.x, p.z), KitHouse.CANDLE.srgb_to_linear() * (1.5 if side > 0.0 else 2.4) * lamps, 3.6, 1.0))

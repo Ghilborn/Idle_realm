@@ -201,6 +201,8 @@ func _turn(delta: float) -> void:
 ## Fire A, B, C, sky, sun bounce, sun direct (none of it while a live sun shines).
 func _tones() -> Array[Vector3]:
 	var fire: Dictionary = house.fire if house != null else {"A": Vector3.ZERO, "B": Vector3.ZERO, "C": Vector3.ZERO}
+	if house is SetNode:  # a room with a stored sun of its own
+		return [fire.A, fire.B, fire.C, clock.now.sky_in, clock.now.sun_in, clock.now.sun_in]
 	var out: Array[Vector3] = [fire.A, fire.B, fire.C, clock.now.sky, clock.now.sun, Vector3.ZERO if clock.live_sun else clock.now.sun]
 	return out
 
@@ -226,4 +228,5 @@ func _put() -> void:
 	for gi in _lit:
 		if is_instance_valid(gi):
 			SetProbes.put(gi, _cube)
+			gi.set_instance_shader_parameter("indoors", 1.0 if house is SetNode else 0.0)
 	_shadow.set_instance_shader_parameter("dark", 2.0 if card != null else (0.75 if house != null else (0.35 if clock.live_sun else 0.55)))  # (a card throws no other shadow)

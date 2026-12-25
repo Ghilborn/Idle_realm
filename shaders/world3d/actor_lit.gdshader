@@ -9,11 +9,16 @@ global uniform vec4 w3_grid_rect;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 global uniform vec3 w3_sun;      // sun or moon now, colour x strength
 global uniform vec3 w3_sun_dir;  // the way its rays go
+global uniform vec3 w3_sky;
+global uniform vec3 w3_sun_in;   // the same in the rooms of finished sets, whose sun is stored
+global uniform vec3 w3_sun_dir_in;
+instance uniform float indoors = 0.0;  // 1 = in such a room
 
 uniform float studio : hint_range(0.0, 1.0) = 0.65;  // how much of the studio's "exposure" of skin and hair is kept
 uniform float rim_light : hint_range(0.0, 0.2) = 0.2;  // a thin edge of the strongest light, so figures stand out from dark rooms
 uniform float least : hint_range(0.0, 0.5) = 0.52;  // the least light on a figure, however dark the place
 uniform float moon_rim : hint_range(0.0, 3.0) = 2.2;  // a thin cool edge on the side of the moon (by day: of the sun)
+uniform float sky_rim : hint_range(0.0, 3.0) = 1.3;  // outdoors: a soft edge of sky light, as strong by night as by day
 
 varying flat vec2 feet;
 varying float high;
@@ -121,10 +126,16 @@ void fragment() {
 	if (dot(cube_5, vec3(1.0)) > dot(most, vec3(1.0))) { most = cube_5; side = -wn.z; }
 	float rim = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 4.0) * rim_light * smoothstep(-0.1, 0.6, side);
 	// and a second one from the moon's side, as strong by night as by day: its colour counts, not its strength
-	vec3 moon = w3_sun / max(max(w3_sun.r, max(w3_sun.g, w3_sun.b)), 0.001);
+	vec3 from = indoors > 0.5 ? w3_sun_dir_in : w3_sun_dir;
+	vec3 moon = indoors > 0.5 ? w3_sun_in : w3_sun;
+	moon /= max(max(moon.r, max(moon.g, moon.b)), 0.001);
 	vec3 smooth_n = normalize(NORMAL);  // (without the bumps, or the edge falls apart into dots)
-	float edge = pow(1.0 - clamp(dot(smooth_n, VIEW), 0.0, 1.0), 1.8) * smoothstep(0.05, 0.75, dot((INV_VIEW_MATRIX * vec4(smooth_n, 0.0)).xyz, -w3_sun_dir)) * smoothstep(-0.05, 0.12, dot(smooth_n, VIEW)) * moon_rim;
+	float edge = pow(1.0 - clamp(dot(smooth_n, VIEW), 0.0, 1.0), 1.8) * smoothstep(0.05, 0.75, dot((INV_VIEW_MATRIX * vec4(smooth_n, 0.0)).xyz, -from)) * smoothstep(-0.05, 0.12, dot(smooth_n, VIEW)) * moon_rim;
 	EMISSION = (0.10 + 0.60 * col) * moon * edge * shade;
+	if (indoors < 0.5) {  // under the open sky its light also catches head, shoulders and arms from behind
+		float over = pow(1.0 - clamp(dot(smooth_n, VIEW), 0.0, 1.0), 2.2) * smoothstep(-0.05, 0.12, dot(smooth_n, VIEW)) * smoothstep(-0.55, 0.45, (INV_VIEW_MATRIX * vec4(smooth_n, 0.0)).y);
+		EMISSION += (0.16 + 0.70 * col) * w3_sky / max(w3_sky.b, 0.001) * over * sky_rim * shade;
+	}
 	EMISSION += col * (1.0 - metal * 0.75) * lit + f0 * back * (1.15 - rough) * mix(0.5, 1.6, metal) + (0.05 + 0.95 * col) * most * rim * shade;
 	ALBEDO = col;
 	SPECULAR = specular_amount;
@@ -135,7 +146,7 @@ void fragment() {
 
 void light() {
 	// only the live sun or moon reaches this; everything else is in EMISSION
-	vec3 c = ATTENUATION * LIGHT_COLOR / PI;
+	vec3 c = ATTENUATION * LIGHT_COLOR / PI * (1.0 - step(0.5, indoors));
 	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c;
 	vec3 h = normalize(LIGHT + VIEW);
 	SPECULAR_LIGHT += pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS)) * (1.0 - ROUGHNESS) * SPECULAR_AMOUNT * c;

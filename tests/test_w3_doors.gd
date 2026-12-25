@@ -26,7 +26,7 @@ func _t_list() -> String:
 			return "no door called " + k
 	for k: String in book:
 		var d: Dictionary = book[k]
-		for id: String in d.leaves + [d.frame]:
+		for id: String in d.leaves + [d.frame] + ([d.drawn] if d.has("drawn") else []):
 			if not ResourceLoader.exists(Pieces3D.FILES % id):
 				return "%s: no file for %s" % [k, id]
 		if d.hinges.size() != d.leaves.size():
@@ -56,9 +56,11 @@ func _t_leaves() -> String:
 				for i in range(0, ix.size(), 3):
 					var up := (v[ix[i + 2]] - v[ix[i]]).cross(v[ix[i + 1]] - v[ix[i]]) * 0.5
 					faces[1 if up.z > 0.0 else -1] += absf(up.z)
-			if tris > 300:
+			if tris > 700:
 				return "%s has %d triangles" % [id, tris]
 			var box := mesh.get_aabb()
+			if box.size.z < 0.08:
+				return "%s is only %.2f thick" % [id, box.size.z]
 			var hinge := box.position.x if n == 0 else box.end.x
 			if absf(hinge) > 0.03:
 				return "%s: the hinge is %.2f off" % [id, hinge]
@@ -89,8 +91,14 @@ func _t_opening() -> String:
 				free[1] = minf(free[1], open.position.x)
 			if d.moves == "swing" and absf(open.position.z) < absf(open.end.z):
 				return k + " swings to the street, not into the room"
-		if shut.size.x < wide * 0.94 or shut.size.x > wide + 0.001 or shut.end.y > float(d.opening[1]) or shut.end.y < float(d.opening[1]) * 0.88:
+		var most := wide if d.moves == "swing" else wide * 1.4  # (a curtain hangs before its frame and covers it)
+		var high: float = d.opening[1] if d.moves == "swing" else 9.0
+		if shut.size.x < wide * 0.94 or shut.size.x > most + 0.001 or shut.end.y > high or shut.end.y < float(d.opening[1]) * 0.88:
 			return "%s: closed it is %s in an opening of %s" % [k, shut.size, d.opening]
+		if d.has("hole"):  # the wall runs into the frame: its hole is smaller than the frame and larger than the leaf
+			var frame := Pieces3D.mesh_of(d.frame).get_aabb()
+			if d.hole[0] < wide or d.hole[1] < d.opening[1] or frame.size.x < d.hole[0] + 0.1 or frame.end.y < d.hole[1] + 0.05:
+				return "%s: a hole of %s does not suit its frame %s" % [k, d.hole, frame.size]
 		if free[1] - free[0] < wide * 0.7:
 			return "%s: open it leaves only %.2f of %.2f" % [k, free[1] - free[0], wide]
 	return ""

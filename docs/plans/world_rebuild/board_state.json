@@ -819,7 +819,7 @@
   ]
  },
  "S2-32": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-tavern",
   "since": "2026-12-25 02:59",
   "log": [
@@ -854,6 +854,10 @@
    [
     "2026-12-25 04:24",
     "The opened tavern by day is back to the approved picture: room_sun.py writes where the old sun reached into the stored light (build_set.py runs it after each bake); FAR_WALLS and the joint light in set_lit.gdshader are gone. Outdoor light untouched. Left: people throw no long sun shadow indoors."
+   ],
+   [
+    "2026-12-25 04:25",
+    "BLOCKED: Waits for the owner to see a whole house in the new faces (S2-31). Then thatch, slate, bark, earth go in (sculpted, parked) and the plain copies 72 to 76 go out."
    ]
   ]
  },

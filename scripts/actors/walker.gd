@@ -136,9 +136,40 @@ func _update_lift() -> void:
 	if h != _lift or wade != _wading:
 		_lift = h
 		_set_wading(wade)
-		visual.position.y = -h + (WADE_SINK if wade else 0.0)
+		visual.position.y = -h - over + (WADE_SINK if wade else 0.0)
 		queue_redraw()
 	_animate_wade()
+
+
+## With the 3D view: pixels that the floor stands higher under this walker than the one the camera goes by, which is the hero's (the floor
+## of a house, a kerb, ground that dips at a path or a shore: ActorLayer sets it). What hangs over the head goes up with the 3D body; the game itself never asks for this.
+var over := 0.0:
+	set(px):
+		if absf(px - over) < 0.2 or visual == null:
+			return
+		visual.position.y += over - px
+		over = px
+		queue_redraw()
+
+
+## How far over its own place what belongs to its head is drawn (name, bars, words).
+func head_lift() -> float:
+	return _lift + over
+
+
+## The one who stands at `at` (or whose head `at` was reckoned from, up to 60 pixels above): how much higher its picture is drawn. Else
+## what the ground there is raised.
+static func lift_at(world: Node, at: Vector2) -> float:
+	if world is Walker:
+		return (world as Walker).head_lift()
+	if not world is WorldMap:
+		return 0.0
+	for n in world.get_tree().get_nodes_in_group("walkers") if world.is_inside_tree() else world.get_children():
+		var w := n as Walker
+		if w != null and w._world == world and absf(w.position.x - at.x) < 0.6 and w.position.y >= at.y - 0.6 and w.position.y - at.y <= 60.0:
+			return w.head_lift()
+	var map := world as WorldMap
+	return map.generator.surface_level(map.local_to_map(at)) * Heights.level_px()
 
 
 var boat_lift := 0.0  # px the visual is raised while aboard a boat (0 = not)
@@ -188,7 +219,7 @@ func _wade_scale() -> float:
 
 func _set_wading(on: bool) -> void:
 	_wading = on
-	visual.clip_children = CanvasItem.CLIP_CHILDREN_ONLY if on else CanvasItem.CLIP_CHILDREN_DISABLED  # (a clip pass only while wading)
+	visual.clip_children = CanvasItem.CLIP_CHILDREN_ONLY if on and _world.draws else CanvasItem.CLIP_CHILDREN_DISABLED  # (a clip pass only while wading)
 	visual.queue_redraw()
 	if on and _wade_node == null:
 		_wade_node = Node2D.new()

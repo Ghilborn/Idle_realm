@@ -15,6 +15,8 @@ const HARPOON_BACK := 0.55
 static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: Color, count: int = 1) -> MoveFx:
 	if parent == null or FloatingText.muted:
 		return null
+	from.y -= Walker.lift_at(parent, from)
+	to = to.map(func(at: Variant) -> Variant: return (at as Vector2) - Vector2(0.0, Walker.lift_at(parent, at)) if at is Vector2 else at)
 	var f := MoveFx.new()
 	f.z_index = 70
 	f.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

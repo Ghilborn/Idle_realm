@@ -30,6 +30,8 @@ func _process(delta: float) -> void:
 	if _t >= _life:
 		queue_free()
 		return
+	if get_parent() is Walker:  # (on a pier, upstairs: up with the head)
+		position.y = -HeroSprites.ANCHOR.y - 6.0 - (get_parent() as Walker).head_lift()
 	queue_redraw()
 
 

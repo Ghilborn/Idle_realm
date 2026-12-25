@@ -20,6 +20,7 @@ const SETTLEMENTS := "res://data/settlements.json"
 
 static var _lock := Mutex.new()  # a city is laid out on a worker thread
 static var _sets := {}  # id -> its json, in the order of the names
+static var _in_towns := -1
 static var _open_late := {}  # type -> true: its door does not lock at night
 
 
@@ -50,6 +51,10 @@ static func _all() -> Dictionary:
 ## The json of a set, {} for an unknown one. Not to be changed.
 static func info(id: String) -> Dictionary:
 	return _all().get(id, {})
+
+
+static func ids() -> Array:
+	return _all().keys()
 
 
 ## The sets for a building type, by name.
@@ -187,6 +192,117 @@ static func _rects(cells: Array[Vector2i], off: Vector2i) -> Array[Rect2i]:
 				left.erase(c + Vector2i(x, y))
 		out.append(Rect2i(c + off, Vector2i(w, h)))
 	return out
+
+
+# --- in the towns of today ------------------------------------------------------------------------------------
+
+## Do finished buildings stand in the towns? Only with the new 3D view (it draws nothing of them in 2D), and the same for the whole
+## run of the game. Layouts as they are (version 8) already keep lots of 16 to 18 by 11 to 12 cells for taverns. (Lots made for sets
+## come with stage 3: S3-01, S3-02.)
+static func in_towns() -> bool:
+	if _in_towns < 0:
+		_in_towns = int(World3DView.wanted())
+	return _in_towns == 1
+
+
+## For tests: 1, 0, or -1 = ask again.
+static func put_in_towns(how: int) -> void:
+	_in_towns = how
+
+
+## Gives each building of a type with a set that set, where it fits: its front stays on the street, its door on a street cell, and
+## what it takes besides its own lot is free ground on the same level (or one row of a side street) with a free cell round it. Else it stays with the kit.
+static func place_in(layout: SettlementLayout) -> void:
+	for b: Dictionary in layout.buildings:
+		if b.has("set") or bool(b.get("landmark", false)):
+			continue
+		for id in ids_for(String(b.type)):
+			if fits_side(id, String(b.facing)) and _put_on_lot(layout, b, id):
+				break
+
+
+static func _put_on_lot(layout: SettlementLayout, b: Dictionary, id: String) -> bool:
+	var side := String(b.facing)
+	var old: Rect2i = b.rect
+	var size := rect_for(id, side)
+	var own := int(layout.occupant[layout.idx(old.position)])
+	var level := int(layout.height[layout.idx(b.door)])
+	var plan: Dictionary = info(id)[plan_of(side)]
+	var door := _turn(_v(plan["door"]), swapped(side))
+	var out := door - _turn(_v(plan["inside"]), swapped(side))
+	var along := Vector2i(absi(out.y), absi(out.x))
+	var at := old.position
+	if out.x > 0 or out.y > 0:  # the front line stays where it is
+		at -= (size - old.size) * out
+	var best := Rect2i()
+	var near := 1 << 30
+	for slide in range(-size.x - size.y, size.x + size.y + 1):
+		var r := Rect2i(at + along * slide, size)
+		var far := absi(((r.position + door - (b.door as Vector2i)) * along).x + ((r.position + door - (b.door as Vector2i)) * along).y)
+		if far < near and r.intersects(old) and _is_free(layout, r, own, level) and _opens(layout, r.position + door + out, level):
+			best = r
+			near = far
+	if not best.has_area():
+		return false
+	for c in _cells_of(old):
+		if layout.occupant[layout.idx(c)] == own:
+			layout.kind[layout.idx(c)] = SettlementLayout.Kind.YARD
+			layout.occupant[layout.idx(c)] = 0
+	for c in _cells_of(best):
+		layout.kind[layout.idx(c)] = SettlementLayout.Kind.BUILDING
+		layout.occupant[layout.idx(c)] = own
+	for k: String in ["shape", "parts", "notches", "yard"]:
+		b.erase(k)
+	for o: Dictionary in layout.buildings:  # (what others have standing in their yards)
+		if o.has("yard"):
+			o["yard"] = (o["yard"] as Array).filter(func(c: Vector2i) -> bool: return not best.grow(1).has_point(c))
+	b["rect"] = best
+	b["door"] = best.position + door
+	b["stories"] = int(info(id).get("stories", 1))
+	b["set"] = id
+	return true
+
+
+static func _cells_of(r: Rect2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			out.append(Vector2i(x, y))
+	return out
+
+
+static func _is_free(layout: SettlementLayout, r: Rect2i, own: int, level: int) -> bool:
+	const OPEN: Array[int] = [SettlementLayout.Kind.YARD, SettlementLayout.Kind.GRASS, SettlementLayout.Kind.GARDEN, SettlementLayout.Kind.MUD]
+	for c in _cells_of(r.grow(1)):
+		if not layout.has(c):
+			return false
+		var i := layout.idx(c)
+		if layout.occupant[i] != 0 and layout.occupant[i] != own:
+			return false
+		if r.has_point(c) and layout.occupant[i] != own and (layout.height[i] != level or not (layout.kind[i] in OPEN or _spares(layout, r, c))):
+			return false
+	return true
+
+
+## A row of cells at the edge of a side street may go, where two are left to walk on.
+static func _spares(layout: SettlementLayout, r: Rect2i, c: Vector2i) -> bool:
+	if int(layout.kind[layout.idx(c)]) != SettlementLayout.Kind.SIDE:
+		return false
+	for d: Vector2i in SettlementLayout.DIRS:
+		var left := 0
+		for k in [1, 2]:
+			var o: Vector2i = c + d * k
+			left += int(not r.has_point(o) and layout.has(o) and SettlementLayout.is_street_kind(int(layout.kind[layout.idx(o)])))
+		if left == 2:
+			return true
+	return false
+
+
+static func _opens(layout: SettlementLayout, c: Vector2i, level: int) -> bool:
+	if not layout.has(c) or int(layout.height[layout.idx(c)]) != level:
+		return false
+	var k := int(layout.kind[layout.idx(c)])
+	return SettlementLayout.is_street_kind(k) or k == SettlementLayout.Kind.PORCH
 
 
 # --- a building that stands as a set --------------------------------------------------------------------

@@ -412,12 +412,13 @@ func _ready() -> void:
 func _draw() -> void:
 	if npc_name == "":
 		return
+	draw_set_transform(Vector2(0.0, -head_lift()))  # (the name rides with the body)
 	var font := ThemeDB.fallback_font
 	var size := 13
 	var w := font.get_string_size(npc_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var pos := Vector2(-w / 2.0, -HeroSprites.ANCHOR.y + 18.0 + (SIT_DROP if _seat != NO_CELL else 0.0))
 	draw_string_outline(font, pos, npc_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0, 0, 0, 0.75))
 	draw_string(font, pos, npc_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("cfe0ff"))
-	if _seat != NO_CELL:  # a mug in hand
+	if _seat != NO_CELL and _world.draws:  # a mug in hand
 		draw_rect(Rect2(Vector2(9, -30), Vector2(6, 7)), Color("c9a24a"))
 		draw_rect(Rect2(Vector2(9, -32), Vector2(6, 2.5)), Color("f4f0e0"))

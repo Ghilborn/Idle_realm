@@ -4,6 +4,7 @@ extends Node2D
 ## sparks rising off it and one soft glow, all unshaded so they stay bright at night. It always rises straight up
 ## (world up) from the rag head of the torch in the 3D figure's hand, whatever the facing or pose; the strip and tuning
 ## are in data/torch_flame.json. Three draw calls: flame, glow, sparks. The light is the hero's own torch light.
+## (With the 3D view the torch burns there: Actor3D.)
 
 static var enabled := true  # the player's switch (and data "enabled")
 const HEAD := Vector2(14, -62)  # the rag head's place with no 3D figure to ask (no screen)
@@ -48,7 +49,7 @@ func step(delta: float) -> void:
 	_t += delta
 	var sprite := _hero._sprite
 	var shown := false
-	if enabled and bool(_cfg.get("enabled", true)) and sprite != null and Gear.is_torch(String(_hero.equipment.get("offhand", ""))) \
+	if enabled and _hero._world.draws and bool(_cfg.get("enabled", true)) and sprite != null and Gear.is_torch(String(_hero.equipment.get("offhand", ""))) \
 			and not _hero._held_tool in ["fishing_rod", "none"] and not _hero.is_mounted() and is_zero_approx(sprite.rotation) and not String(sprite.animation).begins_with("die"):
 		var at := _hero._hero3d.held_point(false, true) if _hero._hero3d != null else sprite.position + HEAD
 		if at != Vector2.INF:

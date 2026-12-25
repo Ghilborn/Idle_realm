@@ -31,8 +31,8 @@ static func spawn(parent: Node, at: Vector2, item_id: String, amount: int, delay
 	p._icon = ItemIcons.icon(item_id)
 	p._delay = delay
 	p.visible = delay <= 0.0
-	p.position = at
-	p._y0 = at.y
+	p.position = at - Vector2(0.0, Walker.lift_at(parent, at))
+	p._y0 = p.position.y
 	p.z_index = 70
 	parent.add_child(p)
 

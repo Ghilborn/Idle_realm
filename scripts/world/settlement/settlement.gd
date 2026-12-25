@@ -52,6 +52,8 @@ func _init(the_layout: SettlementLayout, world_origin: Vector2i = Vector2i.ZERO)
 	_street_lut.resize(SettlementLayout.KIND_NAMES.size())
 	for k in SettlementLayout.KIND_NAMES.size():
 		_street_lut[k] = _street_class_of(k)
+	if SetCatalogue.in_towns():
+		SetCatalogue.place_in(layout)
 	_index_buildings()
 	_spawn = _find_spawn()
 	_index_aliases()
@@ -90,6 +92,8 @@ func _index_buildings() -> void:
 			for c: Vector2i in b.yard:
 				yard.append(c + origin)
 			wb["yard"] = yard
+		if b.has("set"):  # a finished building stands there (SetCatalogue.place_in)
+			wb["set"] = b.set
 		buildings.append(wb)
 		_add_to(_by_type, type, id)
 		for s in services:

@@ -14,7 +14,7 @@ static func spawn(parent: Node, at: Vector2, item_id: String, color: Color = Col
 	if not ItemPopup.enabled or FloatingText.muted or parent == null:
 		return
 	var f := FoundFlourish.new()
-	f.position = at
+	f.position = at - Vector2(0.0, Walker.lift_at(parent, at))
 	f.z_index = 80
 	f._icon = ItemIcons.icon(item_id)
 	f._color = color

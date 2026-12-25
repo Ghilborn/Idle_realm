@@ -448,8 +448,8 @@
   ]
  },
  "S2-10": {
-  "state": "done",
-  "by": "helper-kit",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 02:10",
   "log": [
    [
@@ -467,6 +467,10 @@
    [
     "2026-12-25 02:39",
     "done, commit 6006474: ids.sh over ten worlds: all six styles, no id without a model, IDS OK (1,648 buildings). tests/test_w3_houses.gd (now all six styles) and the kit tavern's tests pass. 801 models, 8.5 MB as files, about 5 MB imported (limit 25). Step 5: gable and wall now one stone, smooth and blocky (tints above 1 were cut off by the bake, and upper walls were baked without ground); flat roofs have broken edges, castle stone battlements, darker decks, windows of two sizes, buttresses; a glazed door behind each balcony and no window under it; one stall beside a shop's door, its awning on poles; thatch in two uneven layers; the X is gone; wider, browner boards; low walls climb to full ones in steps; no dormer at a chimney's foot. Lighter than S2-09: open shop 567 triangles (was 806), balcony 268 (580), porches 302-478 (386-618), lean-tos 282-346 (322-406). Still over 300: open shops, some windows, doors and wide gables up to 457, clay eaves 240-348, yard piles. Pictures: project files world3d/review/S2-10, 1 to 6. NOT done: no fresh reviewer has seen them, please have them looked at. A flat stone house's door is only in view where the plan puts it on a near wall. For GUIDE.md 7: the four styles took 50 minutes together, step 5 included. Outside owns: tests/test_w3_houses.gd."
+   ],
+   [
+    "2026-12-25 02:49",
+    "sent back: Rioht wants the stone and brick walls built from single 3D stones"
    ]
   ]
  },

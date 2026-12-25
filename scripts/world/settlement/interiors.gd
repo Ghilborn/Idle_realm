@@ -60,11 +60,12 @@ static func handles(b: Dictionary) -> bool:
 	return b.has("interior") and b.has("sid") and bool(b.get("placeholder", false))
 
 
-## The InteriorLayout of a settlement building ({} for anything else), cached.
+## The InteriorLayout of a settlement building ({} for anything else), cached; SetCatalogue's for one that is a finished set.
 static func layout_of(b: Dictionary) -> Dictionary:
 	if not handles(b):
 		return {}
-	var key := hash([int(b["sid"]), b["rect"], String(b.get("type", "")), b["door"], b.get("parts", [])])
+	var key := hash([int(b["sid"]), b["rect"], String(b.get("type", "")), b["door"], b.get("parts", []),
+		String(b.get("set", "")), String(b.get("door_side", ""))])
 	_layout_lock.lock()
 	var cached: Variant = _layouts.get(key)
 	_layout_lock.unlock()
@@ -74,7 +75,8 @@ static func layout_of(b: Dictionary) -> Dictionary:
 		"shape": b.get("shape", ""), "parts": b.get("parts", []), "notches": b.get("notches", []),
 		"facing": String(FACING.get(String(b.get("door_side", "+y")), "S")),
 		"stories": maxi(int(b.get("stories", 1)), int(b.get("box_stories", 1)))}
-	var lay := InteriorLayout.generate(inp, hash([int(b["sid"]), b["rect"]]))
+	# (a finished building of the 3D world brings its own rooms: SetCatalogue)
+	var lay := SetCatalogue.layout_of(b) if String(b.get("set", "")) != "" else InteriorLayout.generate(inp, hash([int(b["sid"]), b["rect"]]))
 	var ok := not bool(lay.get("empty", true)) and not (lay["floors"] as Array).is_empty()
 	if ok:
 		var doors: Array = lay["floors"][0]["doors"]

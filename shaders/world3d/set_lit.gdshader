@@ -2,12 +2,15 @@ shader_type spatial;
 // Everything that belongs to a set: stored light (6 channels in 2 textures) + live sun + the light grid.
 // COLOR.rgb = tint, COLOR.a = layer in the shared texture library. UV = tiling, UV2 = place in the stored light.
 // Pieces without stored light (walls, fences, props: bake_piece.py) use the same shader with stored = false.
-// Layers 61, 62, 63 glow with fire A, B, C (flames, lit windows).
+// Layers 61, 62, 63 glow with fire A, B, C (flames, lit windows). Outdoors, layers 60 to 63 are glass: dark with the sky in it by day.
 render_mode ambient_light_disabled, cull_back;
 
 global uniform vec3 w3_sky;        // sky light now, colour x strength (linear)
 global uniform vec3 w3_sun;        // sun or moon now, colour x strength (linear)
 global uniform vec3 w3_sun_dir;    // the way the sun's rays go (world), for pieces without stored light
+global uniform vec3 w3_sky_in;     // the same three for the rooms of finished sets, whose light is stored (light.json, "inside")
+global uniform vec3 w3_sun_in;
+global uniform vec3 w3_sun_dir_in;
 global uniform float w3_live_sun;  // 1 = a real sun with shadows is on, 0 = use the stored sun
 global uniform vec4 w3_grid_rect;  // light grid: world x, z of its corner, 1 / its size in units, strength
 global uniform float w3_voxel;      // voxel look: size of a voxel in units (0.04 to 0.08), 0 = off
@@ -25,17 +28,31 @@ uniform vec2 room = vec2(0.0);  // with stored = false: inside a room, how much 
 uniform bool use_skin = false;
 uniform int skin[64];  // layer -> the layer drawn instead: one building in plaster, stone or logs (all 64 must be set)
 uniform float glow = 5.0;
+const float LIT_EDGE = 5.0;    // how bright a lit window is at its rim and in its middle
+const float LIT_MIDDLE = 14.0;
+const float MOON_GREY = 0.26;
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
 instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (flicker, lit or out)
 instance uniform vec3 fire_b = vec3(0.0);  // lamps and candles
 instance uniform vec3 fire_c = vec3(0.0);  // anything else (forge, magic)
 instance uniform float dissolve = 0.0;     // 1 = gone (roof rows, front walls)
+instance uniform float indoors = 0.0;      // 1 = a room of a finished set: its own stored sun instead of the live one of the street
+
+const vec3 BAKED_SUN = vec3(0.4504, -0.7707, 0.4504);  // setkit/core.py SUN_DIR
+
+const float FAR_WALLS = 4.2;  // how far their shadow lies into the room
 
 varying vec3 world_pos;
+varying vec3 own;  // the place in the set's own space, whose corner is where the far walls meet
 varying flat vec4 air;  // probed: the mean light, and packed in a: which level way it comes from, how one-sided it is
 
+varying vec2 pane;  // place on a flat pane, 0 to 1 each way (its four corners are four vertices in a row; which corner is first does not matter)
+
 void vertex() {
+	own = VERTEX;
+	int corner = VERTEX_ID & 3;
+	pane = vec2(float(corner == 1 || corner == 2), float(corner > 1));
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	air = INSTANCE_CUSTOM;
 }
@@ -89,19 +106,62 @@ void fragment() {
 	vec3 b = texture(light_b, uv2).rgb;
 	a *= a * range_a;
 	b *= b * range_b;
+	vec3 shine = vec3(0.0);
 	vec3 lit = a.r * fire_a + a.g * fire_b + a.b * fire_c;
-	lit += b.r * w3_sky + (b.g + b.b * (1.0 - w3_live_sun)) * w3_sun;
+	bool in_room = indoors > 0.5;
+	bool street = !in_room && !probed && room.x + room.y == 0.0;  // outdoors
+	if (in_room) {
+		lit += b.r * w3_sky_in + b.g * w3_sun_in;
+		if (stored) {  // the stored sun tells where it gets in, the bumps of the surface what it does there
+			vec3 bump = vec3(nr.rg * 2.0 - 1.0, 0.0);
+			bump.z = sqrt(max(0.0, 1.0 - dot(bump.xy, bump.xy)));
+			vec3 bn = normalize(mix(NORMAL, TANGENT * bump.x + BINORMAL * bump.y + NORMAL * bump.z, detail));
+			vec3 to_sun = normalize((VIEW_MATRIX * vec4(-w3_sun_dir_in, 0.0)).xyz);
+			float gets_in = clamp(b.b / max(dot(wn, -BAKED_SUN), 0.12), 0.0, 1.0);
+			// The two far walls keep no sun out, as when the live sun shone in here (approved so): behind them, what sees the sky is lit.
+			float behind = smoothstep(FAR_WALLS, FAR_WALLS - 0.7, min(own.x, own.z) + own.y * 0.6);
+			gets_in = max(gets_in, behind * smoothstep(0.16, 0.42, b.r));
+			gets_in = max(gets_in, 0.6 * smoothstep(0.05, 0.01, b.r) * smoothstep(0.7, 0.9, wn.y));  // (the joints of the floor hold no stored light)
+			lit += gets_in * max(dot(bn, to_sun), 0.0) * w3_sun_in / mix(1.0, nr.a, detail);  // (the live sun knew nothing of the cavities)
+			shine = pow(max(dot(bn, normalize(to_sun + VIEW)), 0.0), mix(120.0, 4.0, nr.b)) * (1.0 - nr.b) * gets_in * w3_sun_in;
+		}
+	} else {
+		// without a live sun: by the angle of the wall, and only where much of the sky is seen (the stored sun stands elsewhere)
+		lit += (0.15 + 0.85 * b.r) * w3_sky + (b.g + 0.02 + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0) * smoothstep(0.12, 0.45, b.r)) * w3_sun;
+	}
 	if (!stored && probed) {
 		float turn = fract(air.a) * 33.0 / 32.0 * TAU;
 		lit = air.rgb * max(0.0, 0.85 + 0.3 * wn.y + floor(air.a) / 63.0 * 1.4 * dot(wn.xz, vec2(cos(turn), sin(turn))));
-	} else if (!stored) {  // open sky from above, a little light back from the ground, the sun by its angle
-		lit = w3_sky * (0.62 + 0.38 * wn.y) * (room.x + room.y > 0.0 ? 0.33 : 1.0) + (fire_a * room.x + fire_b * room.y) * (0.8 + 0.2 * wn.y) + w3_sun * (0.16 + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0));
+	} else if (!stored) {  // open sky from above, a little light back from the sunny side, the sun by its angle
+		float back = 0.11 - 0.08 * dot(wn.xz, normalize(w3_sun_dir.xz));
+		lit = w3_sky * (street ? 0.53 + 0.47 * wn.y : 0.20 + 0.13 * wn.y) + (fire_a * room.x + fire_b * room.y) * (0.8 + 0.2 * wn.y) + w3_sun * (back + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0));
 	}
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + wn.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;  // (walls read the grid a little in front of themselves)
-	lit += texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - 1.2, 0.0));
-	if (layer > 60.5) {
+	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - 1.2, 0.0));
+	if (street) {  // by moonlight the eye sees little colour: grass turns blue-green, red roofs grey; lamplight keeps it
+		lamp *= 1.0 - 0.75 * smoothstep(0.38, 0.52, w3_sky.g);  // (nobody sees a lamp in full daylight)
+		const vec3 GREY = vec3(0.30, 0.55, 0.15);
+		float dark = smoothstep(0.34, 0.19, w3_sky.g) * MOON_GREY;
+		dark *= dot(lit, GREY) / (dot(lit, GREY) + 2.0 * dot(lamp, GREY) + 0.02);
+		alb = mix(alb, dot(alb, GREY) * vec3(0.86, 1.06, 1.0), dark);
+	}
+	lit += lamp;
+	if (in_room && layer > 60.5) {
 		lit += (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c)) * glow;
+	} else if (street && layer > 59.5) {
+		vec3 fire = layer < 60.5 ? vec3(0.0) : (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c));
+		float burns = dot(fire, vec3(0.3333));
+		vec2 m = pane * (1.0 - pane) * 4.0;
+		float middle = m.x * m.y;  // the lamp stands behind the middle of the pane
+		vec3 amber = fire / max(max(fire.r, max(fire.g, fire.b)), 0.001);
+		amber = amber * amber;  // (deeper than its light: a bright colour is washed out by the film)
+		shine = alb * amber * burns * burns * mix(LIT_EDGE, LIT_MIDDLE, middle);
+		vec3 up = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, normalize(NORMAL)), 0.0)).xyz;
+		float cloud = 0.5 + 0.5 * sin(at.x * 1.7 + at.y * 2.3 - at.z * 1.3) * sin(at.y * 1.1 + (at.x + at.z) * 0.6);
+		alb = vec3(0.044, 0.075, 0.105) * (layer < 60.5 ? 0.6 + 1.6 * alb.b : 1.0);
+		lit = lit * 0.6 + w3_sky * vec3(0.72, 1.0, 0.92) * (0.35 + 1.5 * cloud * smoothstep(-0.7, 0.5, up.y)) * (1.0 - 0.75 * clamp(burns, 0.0, 1.0));
+		nr = vec4(0.5, 0.5, 0.35, 1.0);
 	}
 	ALBEDO = alb;
 	ROUGHNESS = nr.b;
@@ -113,13 +173,14 @@ void fragment() {
 		NORMAL_MAP = vec3(nr.rg, 1.0);
 		NORMAL_MAP_DEPTH = detail;
 	}
-	EMISSION = alb * lit;
+	EMISSION = alb * lit + shine;
 }
 
 void light() {
-	// only the live sun or moon reaches this; the stored light is in EMISSION
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI;
+	// only the live sun or moon reaches this, and only outdoors; the stored light is in EMISSION
+	vec3 c = ATTENUATION * LIGHT_COLOR / PI * (1.0 - step(0.5, indoors));
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c;
 	vec3 h = normalize(LIGHT + VIEW);
 	float s = pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS));
-	SPECULAR_LIGHT += s * (1.0 - ROUGHNESS) * SPECULAR_AMOUNT * ATTENUATION * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += s * (1.0 - ROUGHNESS) * SPECULAR_AMOUNT * c;
 }

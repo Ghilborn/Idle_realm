@@ -21,7 +21,8 @@ func _init() -> void:
 	_moments = d.moments
 
 
-## Everything of one hour, 0 to 24: {sky, sun, lift, gain: Vector3, sun_dir: Vector3, lamps, mist, exposure: float}.
+## Everything of one hour, 0 to 24: {sky, sun, lift, gain: Vector3, sun_dir: Vector3, lamps, mist, exposure: float}, and sky_in,
+## sun_in, sun_dir_in for the rooms of finished sets.
 func at(hour: float) -> Dictionary:
 	var h := fposmod(hour, 24.0)
 	var i := _moments.size() - 1
@@ -37,11 +38,18 @@ func at(hour: float) -> Dictionary:
 		out[k] = _vec(a[k]).lerp(_vec(b[k]), t)
 	for k: String in NUMBERS:
 		out[k] = lerpf(a[k], b[k], t)
-	var way := Vector2(a.sun_way[0], a.sun_way[1]).lerp(Vector2(b.sun_way[0], b.sun_way[1]), t)
+	out["sun_dir"] = _way(a.sun_way, b.sun_way, t)
+	for k: String in ["sky", "sun"]:
+		out[k + "_in"] = _vec(a.inside[k]).lerp(_vec(b.inside[k]), t)
+	out["sun_dir_in"] = _way(a.inside.sun_way, b.inside.sun_way, t)
+	return out
+
+
+func _way(a: Array, b: Array, t: float) -> Vector3:
+	var way := Vector2(a[0], a[1]).lerp(Vector2(b[0], b[1]), t)
 	var round_ := deg_to_rad(45.0 + way.x)
 	var up := deg_to_rad(way.y)
-	out["sun_dir"] = Vector3(cos(round_) * cos(up), -sin(up), sin(round_) * cos(up))
-	return out
+	return Vector3(cos(round_) * cos(up), -sin(up), sin(round_) * cos(up))
 
 
 func _vec(a: Array) -> Vector3:
@@ -53,6 +61,9 @@ func apply(d: Dictionary) -> void:
 	RenderingServer.global_shader_parameter_set("w3_sky", d.sky)
 	RenderingServer.global_shader_parameter_set("w3_sun", d.sun)
 	RenderingServer.global_shader_parameter_set("w3_sun_dir", d.sun_dir)
+	RenderingServer.global_shader_parameter_set("w3_sky_in", d.sky_in)
+	RenderingServer.global_shader_parameter_set("w3_sun_in", d.sun_in)
+	RenderingServer.global_shader_parameter_set("w3_sun_dir_in", d.sun_dir_in)
 	RenderingServer.global_shader_parameter_set("w3_live_sun", 1.0 if live_sun else 0.0)
 	if sun != null:
 		sun.visible = live_sun
@@ -78,6 +89,7 @@ static func make_sun() -> DirectionalLight3D:
 	s.shadow_bias = 0.10
 	s.shadow_normal_bias = 2.0
 	s.shadow_blur = 1.2
+	s.light_specular = 0.3  # (full shine turns red tiles pink and slate white)
 	return s
 
 

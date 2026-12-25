@@ -352,7 +352,7 @@ Kind (the number `TerrainArt.ground_kind(gen, cell, tile)` returns, plus street 
 
 ### 5.5 Hours, `data/world3d/light.json`
 
-Key moments through the day (dawn 5:30, morning 8:00, noon 12:00, afternoon 16:00, golden 18:30, dusk 19:45, night 22:00, deep night 1:00), each with sky colour, sun colour, sun direction, lamp strength, mist, exposure and the colour grade. `SkyClock` blends between neighbours. Biomes and dungeon styles multiply these.
+Key moments through the day (dawn 5:30, morning 8:00, noon 12:00, afternoon 16:00, golden 18:30, dusk 19:45, night 22:00, deep night 1:00), each with sky colour, sun colour, sun direction, lamp strength, mist, exposure and the colour grade. `SkyClock` blends between neighbours. The sun and the moon stand in the south-west all day: walls that face the lower left are lit, shadows fall to the right. `inside` holds the older numbers for the rooms of finished sets, whose sun is stored (`indoors` in `set_lit`). Biomes and dungeon styles multiply these.
 
 ### 5.6 The owner's models: the sockets
 

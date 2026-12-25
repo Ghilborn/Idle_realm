@@ -57,6 +57,8 @@ func setup(set_id: String, side: String, at: Vector2i, random_seed := 0) -> void
 		mi.mesh = p.mesh
 		mi.material_override = SetLibrary.material(id, plan, swap, p.name)
 		add_child(mi)
+		if String(p.name).begins_with("in_") or String(p.name).begins_with("up_in_"):
+			mi.set_instance_shader_parameter("indoors", 1.0)
 		_parts[p.name] = mi
 		_gone[p.name] = goal(p.name, state)
 		_wait[p.name] = 0.0
@@ -85,6 +87,8 @@ func dress(to: String) -> void:
 	for g: Pieces3D in [_goods, _goods_up]:
 		add_child(g)
 		g.build()
+		for n in g.get_children():
+			(n as GeometryInstance3D).set_instance_shader_parameter("indoors", 1.0)
 	_goods_tones.clear()
 
 
@@ -98,10 +102,10 @@ func _light_goods() -> void:
 	var now: Array[Vector3] = []
 	for g: String in ["A", "B", "C"]:
 		now.append(_tone.get(g, Vector3.ZERO) * (maxf(lamps, BY_DAY) if _always.get(g, false) else lamps) * float(strength[g]))
-	var d: Dictionary = clock.now if clock != null and not clock.now.is_empty() else {"sky": Vector3.ZERO, "sun": Vector3.ZERO}
-	now.append(d.sky)
-	now.append(d.sun)
-	now.append(Vector3.ZERO if clock != null and clock.live_sun else d.sun)
+	var d: Dictionary = clock.now if clock != null and not clock.now.is_empty() else {"sky_in": Vector3.ZERO, "sun_in": Vector3.ZERO}
+	now.append(d.sky_in)
+	now.append(d.sun_in)
+	now.append(d.sun_in)  # (rooms have their own stored sun, also while a live one shines outside)
 	var same := _goods_tones.size() == 6
 	for i in _goods_tones.size():
 		same = same and now[i].distance_to(_goods_tones[i]) <= 0.03 * maxf(_goods_tones[i].length(), 0.05)

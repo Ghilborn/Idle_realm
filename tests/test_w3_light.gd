@@ -22,9 +22,12 @@ func hours_blend() -> void:
 			var step: float = absf(now[k] - before[k]) if now[k] is float else (now[k] as Vector3).distance_to(before[k])
 			_check(step < 0.05, "%s jumps by %.3f at %02d:%02d" % [k, step, m / 60, m % 60])
 		_check(absf((now.sun_dir as Vector3).length() - 1.0) < 0.001 and (now.sun_dir as Vector3).y < -0.2, "the sun shines along %s at minute %d" % [now.sun_dir, m])
-		_check((now.sun_dir as Vector3).x + (now.sun_dir as Vector3).z > 0.3, "at minute %d the shadows do not fall towards the lower half of the screen" % m)
+		var way: Vector3 = now.sun_dir
+		_check(way.x - way.z > 0.7, "at minute %d the shadows do not fall to the right of the screen" % m)
+		_check(way.z < -0.3, "at minute %d the walls that face the lower left get no light" % m)
+		_check((now.sun_dir_in as Vector3).x + (now.sun_dir_in as Vector3).z > 0.3, "at minute %d the stored sun of the rooms has left its place" % m)
 		before = now
-	_check((c.at(22.0).sky as Vector3).is_equal_approx(Vector3(0.10, 0.14, 0.27)), "22:00 is not the night of light.json: %s" % c.at(22.0).sky)
+	_check((c.at(22.0).sky_in as Vector3).is_equal_approx(Vector3(0.10, 0.14, 0.27)), "the rooms at 22:00 have not kept the night they were approved in: %s" % c.at(22.0).sky_in)
 
 
 func night_is_darker() -> void:

@@ -77,35 +77,27 @@ func _put(path: String, at: Transform3D, array: String, fire: Dictionary) -> voi
 	scene.free()
 
 
-## One of the kit's floors, a cell at a time as KitHouse lays it (its picture runs over three cells).
+## One of the kit's floors as KitHouse lays it, or a plain ground for the sheet.
 func _floor(mesh: String, r: Rect2, fire: Dictionary) -> void:
-	var layer: int = {"floor_flags": 21, "floor_boards": 11, "plain": 23}[mesh]
-	var a := PackedVector3Array()
-	var n := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var col := PackedColorArray()
-	var tan := PackedFloat32Array()
+	var cells := {}
+	var whose := {}
 	for x in int(r.size.x):
 		for z in int(r.size.y):
-			for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-				var p := r.position + Vector2(x, z) + q
-				a.append(Vector3(p.x, 0, p.y))
-				n.append(Vector3.UP)
-				uv.append(p / 3.0)
-				tan.append_array([1.0, 0.0, 0.0, 1.0])
-				col.append(Color(0.42, 0.40, 0.38, (layer + 0.5) / 64.0))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = a
-	arrays[Mesh.ARRAY_NORMAL] = n
-	arrays[Mesh.ARRAY_TANGENT] = tan
-	arrays[Mesh.ARRAY_TEX_UV] = uv
-	arrays[Mesh.ARRAY_COLOR] = col
+			cells[Vector2i(x, z)] = true
+			whose[Vector2i(x, z)] = 0
+	var model := {}
+	if mesh == "plain":
+		var q := KitHouse.Quads.new()
+		q.lay(Rect2(Vector2.ZERO, r.size), 0.0, true, Rect2(Vector2.ZERO, r.size / 3.0), Color(0.30, 0.29, 0.27, 27.5 / 64.0))
+		model = q.model()
+	else:
+		model = KitHouse._boards(cells, whose, Vector2i.ZERO, -KitHouse.FLOOR) if mesh == "floor_boards" else KitHouse._slabs(cells, Vector2i.ZERO, -KitHouse.FLOOR, true)
 	var mesh_ := ArrayMesh.new()
-	mesh_.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh_.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, model.arrays)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh_
 	mi.material_override = dress.library
+	mi.position = Vector3(r.position.x, 0, r.position.y)
 	place.add_child(mi)
 	mi.set_instance_shader_parameter("fire_a", fire.A)
 	mi.set_instance_shader_parameter("fire_b", fire.B)
@@ -144,9 +136,18 @@ func _shot(what: String) -> void:
 		var mid := Vector3(room.size.x, 0, room.size.y) * 0.5
 		_floor(room.floor, Rect2(-mid.x, -mid.z, room.size.x, room.size.y), fire)
 		for i in int(room.size.x):
-			_put(KIT % "interior_plain", Transform3D(Basis(), Vector3(i + 0.5, 0, 0.0) - mid), "library", fire)
+			_put(KIT % "timber_in_wall", Transform3D(Basis(), Vector3(i + 0.5, 0, 0.0) - mid), "library", fire)
 		for i in int(room.size.y):
-			_put(KIT % "interior_plain", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.0, 0, i + 0.5) - mid), "library", fire)
+			_put(KIT % "timber_in_wall", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.0, 0, i + 0.5) - mid), "library", fire)
+		for q: Vector3 in [Vector3(room.size.x, 1.2, 0.04), Vector3(0.04, 1.2, room.size.y)]:  # posts close the walls' open ends
+			var post := MeshInstance3D.new()
+			post.mesh = BoxMesh.new()
+			(post.mesh as BoxMesh).size = Vector3(0.17, 2.41, 0.17)
+			var brown := StandardMaterial3D.new()
+			brown.albedo_color = Color(0.17, 0.11, 0.08)
+			post.material_override = brown
+			post.position = q - mid
+			place.add_child(post)
 		for q: Array in room.pieces:
 			_piece(q[0], Transform3D(Basis(Vector3.UP, deg_to_rad(q[3])), Vector3(q[1], 0, q[2]) - mid), fire, lamps)
 		high = 9.0

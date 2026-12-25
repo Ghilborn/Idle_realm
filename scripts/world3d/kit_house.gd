@@ -47,11 +47,13 @@ const AS_IT_IS := ["booth", "round_table", "taproom_chair", "chair", "armchair",
 const HANDY := {"booth": 0.79, "keg": 0.0}  # tops that are not the top of the model
 const PULL := {"anvil": 0.18, "chair": 0.12, "taproom_chair": -0.02, "armchair": -0.05, "bench": 0.0}  # nearer to what it faces than the middle of its cell
 const LININGS := {"": 14, "_thatch": 16, "_clay": 15, "_log": 17}  # the end of a roof sheet's name -> the picture under its holes
-const BOARDS := [[0.30, 0.38, 0.32], [0.37, 0.27, 0.36], [0.33, 0.27, 0.40], [0.40, 0.33, 0.27], [0.27, 0.36, 0.37]]  # the widths of the floor boards in one cell
-const BOARD := 2.25  # how long one is
-const GAP := 0.010
-const OLD_WOOD := 11.5 / 64.0  # planks_old of the library, a picture of eight rows of boards:
-const ENDS := [[155, 421], [191, 446], [164, 377], [47, 267], [87, 371], [234, 450], [200, 459], [164, 413]]  # where they end in each row, of 512
+const FLOOR := 0.006  # how high a floor lies over the ground of its storey
+const BOARDS := 5  # floor boards beside each other in one cell, as narrow as the old kit's
+const BOARD := 1.75  # how long one is
+const GAP := 0.007  # the joints of all floors
+const OAK := [28.5 / 64.0, 1.6, Color(0.47, 0.375, 0.315)]  # the sculpted faces of library_faces.json: the layer a vertex names, how many units its picture covers, the tint
+const FLAG := [26.5 / 64.0, 2.0, Color(0.47, 0.43, 0.365), Color(0.325, 0.30, 0.26)]  # the light stones and the dark ones
+const TILE := [27.5 / 64.0, 3.0, Color(0.50, 0.235, 0.135), Color(0.35, 0.135, 0.095)]
 const PANE := Vector3(1.6, 1.75, 1.75)  # how bright the sky stands in a window seen from inside
 const DAY_IN := 2.0  # and how much of it falls into the room
 const DAY_LAMPS := 4
@@ -701,12 +703,14 @@ static func steps(view: Array) -> Array:
 static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 	var out := {}
 	var corner := Vector2(j.corner)
+	var shape := BuildingShape.parts_of(j.b)
 	for storey_ in 2:
 		var pre := "" if storey_ == 0 else "up_"
 		var seen := {}
 		for p: Dictionary in (j.room if storey_ == 0 else j.upper):
-			var near: bool = p.part == "front"
-			if p.role == "plinth" and (near or storey_ == 1):  # (the near ones stand with the outside)
+			if p.role == "plinth":  # (the near ones stand with the outside, and none stands in a room)
+				continue
+			if p.role == "post" and not p.has("clip") and _far_corner(Vector2(p.u, p.v), shape):  # (its outer stones or logs would stick through the plaster)
 				continue
 			var s := spot(p, corner, dice, seen, j.up * storey_)
 			if s.is_empty():
@@ -719,11 +723,21 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 				m.panes[storey_].append(s.at)
 			_put(out, ("stub" if storey_ == 0 else "up_in_stub") if low else pre + "in_walls", s)
 	var plans: Array = j.layout.get("floors", [])
-	var parts := BuildingShape.parts_of(j.b)
 	for i in maxi(1, plans.size()):
 		var f: Dictionary = plans[i] if i < plans.size() else {}
-		_rooms_of(out, m, j, f, i, parts)
+		_rooms_of(out, m, j, f, i, shape)
 	return out
+
+
+## Is this the corner where two far walls meet with the room in front of them?
+static func _far_corner(at: Vector2, shape: Array[Rect2i]) -> bool:
+	var there := 0
+	for c: Vector2i in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
+		for r in shape:
+			if r.has_point(Vector2i(at.round()) + c):
+				there += 1 if c == Vector2i(0, 0) else 9
+				break
+	return there == 1
 
 
 static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: int, parts: Array[Rect2i]) -> void:
@@ -753,7 +767,7 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 			for x in range(r.position.x, r.end.x):
 				var c := Vector2i(x, z)
 				var a := c - corner
-				if not hole.has(c) and sort.mesh[0] in ["floor_boards", "floor_tiles"]:
+				if not hole.has(c) and sort.mesh[0] in ["floor_boards", "floor_flags", "floor_tiles"]:
 					wood[c] = true
 				elif not hole.has(c):
 					var tile := {"mesh": tiles[posmod(a.x * 7 + a.y * 3 + (a.x * a.y) % 3, tiles.size())], "at": Transform3D(Basis.IDENTITY, Vector3(a.x + 0.5, y, a.y + 0.5)),
@@ -769,7 +783,7 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 				whose[c] = room_of[c + d]
 				break
 	if not wood.is_empty():
-		_put(out, pre + "floor", {"mesh": sort.mesh[0], "model": _boards(wood, whose, corner, y) if sort.mesh[0] == "floor_boards" else _tiles(wood, corner, y), "at": Transform3D.IDENTITY, "id": "floor", "roof": true})
+		_put(out, pre + "floor", {"mesh": sort.mesh[0], "model": _boards(wood, whose, corner, y) if sort.mesh[0] == "floor_boards" else _slabs(wood, corner, y, sort.mesh[0] == "floor_flags"), "at": Transform3D.IDENTITY, "id": "floor", "roof": true})
 	var gates := {}
 	for d: Dictionary in f.get("doors", []):
 		gates[[d.cell, d.to]] = true
@@ -809,8 +823,8 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 			_put(out, pre + "furniture", {"mesh": "lantern", "id": "lantern", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(l.turn)), l.hook + Vector3(0.0, y, 0.0))})
 
 
-## A wooden floor as one model: boards of three widths, along the first room and across the next, over a dark ground that shows in the gaps, each
-## one of the sixteen boards of the picture in a tone of its own, none ending where its neighbour ends. whose: cell -> room.
+## A wooden floor as one model: narrow boards of sculpted oak, along the first room and across the next, over a dark ground that shows in the joints.
+## Each has a tone of its own and two nails where it begins, none ends where its neighbour ends. whose: cell -> room.
 static func _boards(cells: Dictionary, whose: Dictionary, corner: Vector2i, y: float) -> Dictionary:
 	var rooms := {}
 	for c: Vector2i in cells:
@@ -818,8 +832,10 @@ static func _boards(cells: Dictionary, whose: Dictionary, corner: Vector2i, y: f
 		rooms[r] = (rooms[r] as Rect2i).expand(c) if rooms.has(r) else Rect2i(c, Vector2i.ZERO)
 	var main: int = rooms.keys().min()
 	var main_x: bool = rooms[main].size.x >= rooms[main].size.y
-	var base: Color = _numbers.floor_boards.arrays[Mesh.ARRAY_COLOR][0]
-	var high: float = _numbers.floor_boards.arrays[Mesh.ARRAY_VERTEX][0].y + y
+	var wide := 1.0 / BOARDS
+	var span: float = OAK[1]
+	var oak: Color = OAK[2]
+	var nail := Color(0.07, 0.055, 0.05, OAK[0])
 	var q := Quads.new()
 	for c: Vector2i in cells:
 		var r: int = whose.get(c, -1)
@@ -827,56 +843,54 @@ static func _boards(cells: Dictionary, whose: Dictionary, corner: Vector2i, y: f
 		var a := c - corner
 		var row := a.y if x_way else a.x
 		var step := float(a.x if x_way else a.y)
-		q.lay(Rect2(a, Vector2.ONE), high, true, Rect2(0, 0, 0.6, 0.6), Color(0.36, 0.27, 0.19, OLD_WOOD))
-		var wide: Array = BOARDS[posmod(hash([r, row]), BOARDS.size())]
-		var from := row + GAP * 0.5
-		for i in 3:
+		q.lay(Rect2(a, Vector2.ONE), y + FLOOR, true, Rect2(0, 0, 0.6, 0.6), Color(oak.r * 0.30, oak.g * 0.28, oak.b * 0.26, OAK[0]))
+		for i in BOARDS:
+			var from := row + i * wide + GAP * 0.5
 			var dice := posmod(hash([r, row, i]), 1009)
-			var first := (dice % 12) * 0.25  # (where the boards of this row begin)
+			var first := (dice % 7) * 0.25  # (where the boards of this row begin)
 			var at := step
 			while at < step + 0.999:
 				var piece := floorf((at - first) / BOARD + 0.001)
 				var end := first + (piece + 1.0) * BOARD
 				var to := minf(end, step + 1.0)
 				var luck := posmod(hash([dice, int(piece)]), 1009)
-				var tone := 0.78 + 0.18 * (luck % 101) / 100.0
-				var ends: Array = ENDS[luck % 8]
-				var u := Vector2(ends[0] + 7, ends[1] - ends[0] - 14) / 512.0 if luck % 16 < 8 else Vector2(ends[1] + 7, ends[0] - ends[1] + 498) / 512.0  # (from, how long)
+				var tone := 0.86 + 0.28 * (luck % 101) / 100.0
 				var long := (to - GAP if to == end else to) - at
-				var part := Rect2(at, from, long, wide[i] - GAP) if x_way else Rect2(from, at, wide[i] - GAP, long)
-				q.lay(part, high + 0.006, x_way, Rect2(u.x + (at - end + BOARD) / BOARD * u.y, (luck % 8 + 0.12) / 8.0, long / BOARD * u.y, 0.76 / 8.0), Color(tone * base.r, tone * base.g, tone * base.b, OLD_WOOD))
+				var part := Rect2(at, from, long, wide - GAP) if x_way else Rect2(from, at, wide - GAP, long)
+				q.lay(part, y + FLOOR + 0.006, x_way, Rect2((at - end) / span + (luck % 13) * 0.077, (luck % 29) * 0.034, long / span, (wide - GAP) / span), Color(tone * oak.r, tone * oak.g, tone * oak.b, OAK[0]))
+				if at == end - BOARD or at - (end - BOARD) < 0.001:
+					for n: float in [0.24, 0.70]:
+						var pin := Vector2(at + 0.045, from + wide * n)
+						q.lay(Rect2(pin if x_way else Vector2(pin.y, pin.x), Vector2(0.018, 0.018)), y + FLOOR + 0.007, true, Rect2(0.3, 0.3, 0.01, 0.01), nail)
 				at = to
-			from += wide[i]
 	return q.model()
 
 
-## A floor of burnt tiles, five on two cells, the same way: each is another tile of the picture in a tone of its own.
-static func _tiles(cells: Dictionary, corner: Vector2i, y: float) -> Dictionary:
-	var tile: Array = _numbers.floor_tiles.arrays
-	var base: Color = tile[Mesh.ARRAY_COLOR][0]
+## A floor of flagstones (three to a cell, every second row moved by half a stone) or of burnt tiles (four), light ones and dark ones, each in a
+## tone of its own and cut from another place of the sculpted face.
+static func _slabs(cells: Dictionary, corner: Vector2i, y: float, stone: bool) -> Dictionary:
+	var look: Array = FLAG if stone else TILE
+	var n := 3 if stone else 4
 	var q := Quads.new()
 	for c: Vector2i in cells:
 		var a := c - corner
-		for x: Array in _cuts(a.x):
-			for z: Array in _cuts(a.y):
-				var dice := posmod(hash([x[2], z[2]]), 1009)
-				var tone := 0.80 + 0.32 * (dice % 101) / 100.0
-				var big := Vector2(x[1] - x[0], z[1] - z[0])
-				var uv := (Vector2(dice % 5, floori(dice / 5.0) % 5) + Vector2(0.05, 0.05) + Vector2(x[0] - x[2], 1.0 - z[1] + z[2]) * 0.90) / 5.0  # (its joints narrower)
-				q.lay(Rect2(x[0] * 0.4, z[0] * 0.4, big.x * 0.4, big.y * 0.4), tile[Mesh.ARRAY_VERTEX][0].y + y, true, Rect2(uv, big * 0.18), Color(base.r * tone, base.g * tone, base.b * tone, base.a))
+		var ground: Color = look[3]
+		q.lay(Rect2(a, Vector2.ONE), y + FLOOR, true, Rect2(0, 0, 0.5, 0.5), Color(ground.r * 0.42, ground.g * 0.40, ground.b * 0.38, look[0]))
+		for i in n:
+			var row := a.y * n + i
+			var shift := 0.5 if stone and posmod(row, 2) == 1 else 0.0
+			var at := float(a.x * n)
+			while at < (a.x + 1) * n - 0.001:
+				var which := floorf(at + shift + 0.001)
+				var end := which + 1.0 - shift
+				var to := minf(end, float((a.x + 1) * n))
+				var luck := posmod(hash([int(which), row]), 1009)
+				var tone := 0.90 + 0.20 * (luck % 101) / 100.0
+				var base: Color = look[2] if luck % 7 < (3 if stone else 4) else look[3]
+				var lie := Rect2(at / n, row / float(n) + GAP * 0.5, (to - at) / n - (GAP if to == end else 0.0), 1.0 / n - GAP)
+				q.lay(lie, y + FLOOR + 0.006, true, Rect2((at - which) / n / look[1] + (luck % 23) * 0.043, (luck % 31) * 0.032, lie.size.x / look[1], lie.size.y / look[1]), Color(base.r * tone, base.g * tone, base.b * tone, look[0]))
+				at = to
 	return q.model()
-
-
-## How the edges of the tiles cut one cell: [[from, to, which tile]] three times, in tiles.
-static func _cuts(cell_: int) -> Array:
-	var out := []
-	var at := cell_ * 2.5
-	for i in 3:
-		var tile := floorf(at + 0.001)
-		var to := minf(tile + 1.0, (cell_ + 1) * 2.5)
-		out.append([at, to, tile])
-		at = to
-	return out
 
 
 static func _all_cells(parts: Array[Rect2i]) -> Array:

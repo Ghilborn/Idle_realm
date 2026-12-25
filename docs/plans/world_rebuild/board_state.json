@@ -756,6 +756,10 @@
    [
     "2026-12-25 03:47",
     "New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-29, and w3 guide 6.6. One sample first; nothing spreads before the owner's yes."
+   ],
+   [
+    "2026-12-25 04:34",
+    "Oak rebuilt from modelled leaves (leaves_town.py, layer 60) and pushed; 5,518 / 1,490 / 8 triangles. Strict review against finished games: 6/10, near version close, single leaves read. Rests: the middle version smears, so use level 0 at the game's own zoom; boughs need their own light and shade; blocky look; rim light at night. Pictures: project folder, world3d/review/S2-29/leaves. Waits for the owner's yes."
    ]
   ]
  },

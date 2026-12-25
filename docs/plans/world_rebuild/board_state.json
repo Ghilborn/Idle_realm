@@ -501,6 +501,17 @@
    ]
   ]
  },
+ "S2-08": {
+  "state": "claimed",
+  "by": "helper-tavern",
+  "since": "2026-12-25 04:25",
+  "log": [
+   [
+    "2026-12-25 04:25",
+    "claimed by helper-tavern"
+   ]
+  ]
+ },
  "S2-09": {
   "state": "done",
   "by": "helper-kit",

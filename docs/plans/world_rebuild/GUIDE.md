@@ -47,6 +47,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-25 | **Samples first.** Owner: "I would like to see each ground tile as they are created." The same goes for each kind of house piece, door and tree: one is made, the owner sees it, and nothing spreads before the yes (section 6.6) |
 | 2026-12-25 | **Leaves can be seen one by one** at the game's normal zoom. Owner: "So far the trees are very low quality, I want visible leaves. This needs to be a AAA game and so far the world outside of the tavern looks very amateur." |
 | 2026-12-25 | **Approved: the stairs of the old kit in real 3D** (S2-31, second pictures) **and the town paving** (S2-38). Owner: "Stairs approved. Paving approve, make sure there is a curb along town roads". The curb is S2-41 and holds for every town road |
+| 2026-12-25 | **Approved: the grass tile** for lawns and meadows, **the curb** along all town roads, and **"fine relief" for all houses.** Owner: "1 yes, 2 yes, 3 fine relief", to the choice between one calm colour a piece (A) and the old kit's shapes and colours with modelled faces of stone, plaster and timber (B). Fine relief is B (S2-39) |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

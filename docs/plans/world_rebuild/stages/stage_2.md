@@ -618,6 +618,8 @@ size: S
 gate: owner
 fetch: `art reference_art/cities reference_art/tavern`
 
+**Approved** (owner, 2026-12-25) with the timber house: door and window in fine relief (the `_f` versions). Now the other doors and windows of the kit to match, for S2-39.
+
 **Goal** The previous kit's doors in real 3D.
 
 **The owner's words** (2026-12-25): "I liked the paved ground tiles from the existing game. I don't want any other paving currently." "I would like to see each ground tile as they are created." "I want visible leaves. This needs to be a AAA game and so far the world outside of the tavern looks very amateur." "Also find the stairs from the previous building kit and recreate that look." "In general the previous kit had a good look to them, they just weren't 3d".
@@ -668,6 +670,8 @@ fetch: `map art docs/art assets/rendered reference_art/town_ground`
 
 **Goal** The existing game's ground, with depth and light, one tile after another under the owner's eye.
 
+**Approved:** town paving, grass for lawns and meadows. Next: dirt, sand, the wet kinds.
+
 **The owner's words** (2026-12-25): "I liked the paved ground tiles from the existing game. I don't want any other paving currently." "I would like to see each ground tile as they are created." "I want visible leaves. This needs to be a AAA game and so far the world outside of the tavern looks very amateur." "Also find the stairs from the previous building kit and recreate that look." "In general the previous kit had a good look to them, they just weren't 3d".
 
 **Read first** `w3 guide 1 6.6`. Where the old tiles come from: `tools/blender/ground_town.py` and the `ground_v*.py` scripts; `COBBLE`, `MARKET_COBBLE`, `ROUGH_COBBLE`, `TRADE_COBBLE` in `scripts/world/terrain_art.gd`; `PAVED` in `scripts/world/ground_blend.gd`.
@@ -684,13 +688,15 @@ fetch: `map art docs/art assets/rendered reference_art/town_ground`
 ---
 
 ### S2-37 One corner of the world
-needs: S2-29, S2-31, S2-33, S2-35, S2-38, S2-41
+needs: S2-29, S2-31
 owns: `scenes/corner_look.tscn`, `scripts/dev/corner_look.gd`
 size: S
 gate: owner
 fetch: `art`
 
 **Goal** Paving with its curb, grass, one house of the previous kit with its steps and door, one oak, a lamp, the hero: one small place that looks like a finished $100 game, before anything is made in number.
+
+**Approved so far** (owner, 2026-12-25): stairs, town paving, curb, grass, the timber house in fine relief with its door and window. Open: the oak (S2-29). Take each as it stands on `world3d`; the tasks they come from may still be making more of the same.
 
 **Read first** `w3 guide 6.6`. The notes with the owner's words on each sample.
 
@@ -700,28 +706,29 @@ fetch: `art`
 3. Six pictures: 8, 12, 18.5 and 22 h, near and at phone size, smooth and one step blocky; and the phone app with this corner.
 
 **Checks**
-- The owner's yes. Then S2-05, S2-34, S2-36 and S2-39 may start.
+- The owner's yes. Then S2-05 and S2-36 may start.
 
 ---
 
-### S2-39 The other styles, once the first is approved
-needs: S2-31, S2-37
+### S2-39 The kit in the approved look: timber whole, then the other styles
+needs: S2-31
 owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `data/world3d/kit/*`, `tests/test_w3_houses.gd`
 size: XL
-gate: -
+gate: owner
 fetch: `art docs/art assets/rendered`
 
-**Goal** Every style and piece of the kit in the approved look.
+**Goal** Every style and piece of the kit in the look the owner chose for all houses on 2026-12-25: "fine relief". That is finish B of S2-31: shapes, sizes and colours of kit v3, with the modelled faces of stone, plaster and timber (`M.face_stone`, `M.face_plaster`, `M.face_timber`).
 
-**Read first** S2-31 as built, with the owner's words. `docs/art/building_kit_v3.md` 8.2 and 9.1 (the sets common, wealthy, slum, civic, castle, farm).
+**Read first** `w3 guide 6.2 6.6`. `w3 show S2-31` (its notes: how the house is made, what is left). `docs/art/building_kit_v3.md` 8.2 and 9.1.
 
 **Steps**
-1. One house per set, shown before its other pieces follow.
-2. All ids: walls, gables, footings, chimneys, buttresses, battlements, roofs, porches. Only faces the camera can see get stones.
-3. The second level for Medium. All kit pieces together at most 35 MB in the build.
+1. Slim the approved timber house: 21,000 triangles with doors and windows, 14,000 allowed (chimney bricks take 4,700, slate edges come next). Before and after at phone size must look the same. Close the pixels of light between the ridge stones.
+2. The whole timber set: walls, gables, footings, chimneys, roofs, porches, every id. Only faces the camera can see get stones. Doors and windows come from S2-35.
+3. One sample house of each other style, in this order: fieldstone, log, sandstone, adobe, castle stone. Each goes to the owner beside the old kit's picture; its other pieces follow after the yes to it, and the next sample may be made meanwhile.
+4. The second level for Medium, a fifth of the triangles. All kit pieces together at most 35 MB in the build.
 
 **Checks**
-- `ids.sh` IDS OK; the houses' tests; `kit_numbers.gd` run again. A fresh reviewer holds each set against the kit's old picture.
+- The owner's yes to each style, in `w3 note`. `ids.sh` IDS OK; the houses' tests; `kit_numbers.gd` run again.
 
 ---
 

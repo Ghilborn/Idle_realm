@@ -42,7 +42,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-24 | The newest main comes in | S | S1-18 | cloud-a | claimed by cloud-a |
 | [ ] | S2-25 | The people's pictures take less memory | L | S2-24 | - |  |
 | [ ] | S2-26 | What the reviewers found **ready** | M | S1-18 | - |  |
-| [~] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | claimed by helper-2d-off |
+| [~] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | Setup trap: tools/world3d/models_light.blend makes 'godot --import' without Blender skip EVERY import (no erro |
 | [ ] | S2-02 | The new view beside the game | L | S2-01 | - |  |
 | [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |
 | [ ] | S2-04 | The ground | L | S2-02 | - |  |

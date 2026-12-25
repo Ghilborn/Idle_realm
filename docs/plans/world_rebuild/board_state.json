@@ -372,6 +372,10 @@
    [
     "2026-12-25 01:26",
     "claimed by helper-2d-off"
+   ],
+   [
+    "2026-12-25 01:34",
+    "Setup trap: tools/world3d/models_light.blend makes 'godot --import' without Blender skip EVERY import (no error code, .godot/imported stays empty), so kinds code/map run without pictures. Until fixed: add [filesystem] import/blender/enabled=false to project.godot for the import only, then put project.godot back."
    ]
   ]
  },

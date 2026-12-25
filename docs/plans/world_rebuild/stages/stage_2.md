@@ -159,15 +159,17 @@ fetch: `map`
 ---
 
 ### S2-04 The ground
-needs: S2-02
-owns: `scripts/world3d/ground_3d.gd`, `shaders/world3d/ground.gdshader`, `data/world3d/ground.json`
+needs: S2-01
+owns: `scenes/ground_look.tscn`, `scripts/dev/ground_look.gd`, `scripts/world3d/ground_3d.gd`, `shaders/world3d/ground.gdshader`, `data/world3d/ground.json`
 size: L
 gate: -
 fetch: `map reference_art/world`
 
 **Goal** One continuous surface without visible tiles, for every ground kind of the world.
 
-**Read first** `GUIDE.md` 5.2, 5.4, 6.2. `scripts/world/terrain_art.gd`, `ground_kind`. The list of kinds at the top of `scripts/world/ground_blend.gd`. `scripts/world/heights.gd`, `WorldGenerator.relief_at`.
+**Beside S2-02.** `World3DView` is being made by someone else at the same time. Build `Ground3D` so that it only needs a `WorldMap` with `draws` false and a place to look at: `setup(world)` and `step(middle)`. Try it in a small scene of your own (`scenes/ground_look.tscn`, `scripts/dev/ground_look.gd`) with the lab's camera and clock. If `World3DView` is on world3d when you are done, put it in there with two lines; else say so with `w3 note S2-02`.
+
+**Read first** `w3 guide 3.1 3.2 5.2 5.4 6.2 6.5`; `scripts/world3d/ground_patch.gd` (the stand-in it replaces: its hard-edged dirt is a named fault); `shaders/world3d/set_lit.gdshader` (light, blocks). `scripts/world/terrain_art.gd`, `ground_kind`. The list of kinds at the top of `scripts/world/ground_blend.gd`. `scripts/world/heights.gd`, `WorldGenerator.relief_at`.
 
 **Steps**
 1. **Kinds map.** An `Image` of 256 x 256 cells (format R8 for the kind, a second for height in levels) as a moving window round the hero; cell (x, y) lives at texel (x mod 256, y mod 256), so moving only rewrites the new rows. Filled from `world.view_tile` and `TerrainArt.ground_kind` as chunks load, on a worker thread where possible, uploaded once a frame at most.
@@ -322,7 +324,17 @@ fetch: `art docs/art`
 3. Castle stone serves barracks, jail and the hero's tower and keep; the castle itself is a finished set.
 4. Write into `GUIDE.md` 7 (through the coordinator) how long a style took.
 
+5. Cure in timber and fieldstone what a fresh reviewer named on 2026-12-25 (S2-09's pictures), worst first:
+   - Blocky: the stone gable is pale blue-grey over a brown-grey wall with a hard line between them. Same stone, same tint, in both styles.
+   - Flat-roofed stone houses look like modern boxes: a door in view, windows of two sizes not in a grid, buttress or stair or awning, a darker roof with a broken edge.
+   - The balcony has only a window behind it and hangs over the window below: a door behind it, and none under it.
+   - Shop front in fieldstone: sign, door and stall crammed together, and the low eave hides the awning.
+   - Thatch has even dark bands like corrugated sheet; the "X" crack in the fieldstone comes back four times a wall; the timber room's floor is too orange and its boards too small.
+   - Opened rooms: one wall jumps from full height to a low blunt end.
+   - Small: a dormer that runs into the chimney foot, one row of crooked slates that repeats, white dashes along the stone base.
+
 **Checks**
+- The pictures of S2-09 taken again: a fresh reviewer who gets this list finds none of the first six.
 - `ids.gd` finds a model for every id of ten seeds in all six styles. Contact sheets, smooth and blocky: reviewer PASS. All pieces together under 25 MB in the build.
 
 ---
@@ -427,6 +439,70 @@ fetch: `art reference_art/world`
 
 ---
 
+### S2-28 Everyone finds a seat in a booth
+needs: S2-07
+owns: `scripts/world3d/set_catalogue.gd`, `scripts/world/settlement/interior_layout.gd`, `scripts/world/settlement/interiors.gd`, `scripts/world/settlement/settlement_town.gd`, `tests/test_w3_seats.gd`
+size: S
+gate: -
+fetch: `code`
+
+**Goal** A booth tight in a corner (the owner's wish for every tavern) seats people on every bench a guest could slide into, not on one.
+
+**Read first** `w3 show S2-26` (its last notes) and `w3 show S2-07` (notes on seats). `SetCatalogue.layout_of` where it leaves out seats in the wall row. `SettlementTown._furnish_from_layout` and who uses `b.seats`. `Hero._free_seat` and `Hero.piece_stand`.
+
+**Steps**
+1. A seat is a cell of a bench. Seats that lie in the wall row or column count when a walkable cell touches the booth's table or its free bench: they get `from`, the cell one walks to, and `cell`, where one sits. Seats with no wall between them and `from` only.
+2. Everyone who sits down (hero, townsfolk) walks to `from` when a seat has one, then sits at `cell`; and stands up at `from`. Two people never get the same `from` in the same moment.
+3. For today's rooms (layout version 8 and older) nothing changes, not even which seat is chosen: only seats of finished sets and layout version 9 get `from`.
+
+**Checks**
+- Test `world3d: four to a booth`: each corner booth of `tavern_hearth` seats at least three on all four sides, all of them reached and left again. `w3 test world3d,interior,tavern,townsfolk` fails on nothing else than before.
+
+---
+
+### S2-29 The trees, a second look
+needs: S2-14
+owns: `tools/world3d/pieces/trees_town.py`, `tools/world3d/pieces/trees_look.gd`, `assets/world3d/pieces/tr_*`, `data/world3d/pieces/trees_town.json`, `shaders/world3d/leaf.gdshader`, `tests/test_w3_trees.gd`
+size: S
+gate: -
+fetch: `art`
+
+**Goal** What a fresh reviewer still named on the street trees is gone, before stage 4 makes the forest with the same tool.
+
+**Read first** `w3 guide 6.1 6.2`; `w3 show S2-14` (its notes); `tools/world3d/pieces/trees_town.py`. The pictures in the project folder under `world3d/review/S2-14`.
+
+**Steps**
+1. Night: a lamp-lit trunk ends in a jagged tip in front of the crown (middle tree, small birch): the crown hides or shades it. Cypresses are flat black: a blue edge from the moon and some leaf detail. Lamplight turns leaves mustard yellow: keep more of their own green.
+2. The middle level: its leaves are large smears and its outline differs from the near one; the rose bush turns into three pink clumps. A switch must not show.
+3. Blocky: big crowns read as fish scales. Vary the shade of the blocks and break their rows.
+4. The hole over the hero: smaller, ragged, no dots at its edge; a trunk in it goes away whole.
+5. Small: white specks on hedge tops, trunk pieces through the crown of the birch, two cypresses that look like one model.
+
+**Checks**
+- The same pictures again: a fresh reviewer with the list finds none of 1 to 4. `trees_look`: `SIXTY OK`, still at most 20 draw calls.
+
+---
+
+### S2-30 The doors
+needs: S1-18, S1-03
+owns: `tools/world3d/pieces/doors.py`, `data/world3d/pieces/doors.json`, `assets/world3d/pieces/dr_*`, `tests/test_w3_doors.gd`
+size: S
+gate: -
+fetch: `art`
+
+**Goal** The leaves that S2-17 will swing.
+
+**Read first** `w3 guide 5.3 6.1 6.2`; `tools/world3d/pieces/` (how pieces are made and listed); in `tools/world3d/sets/tavern_hearth.py` how the street door and the counter-high bar door are built.
+
+**Steps**
+1. Plank, panelled, iron-bound, double barn, grille, inner curtain, and the counter-high swinging bar door (owner: every bar has one). Leaf with its hinge at x = 0, frame a piece of its own, about 1.0 x 2.1 units; both faces are seen. At most 300 triangles a leaf.
+2. `doors.json`: per kind the mesh, frame, opening angle, seconds to open, how much light it lets through when closed.
+
+**Checks**
+- A sheet of all kinds closed, half open and open, day and night, smooth and blocky, in a timber and a stone wall: fresh reviewer PASS.
+
+---
+
 ### S2-27 Any house from the kit
 needs: S2-07, S2-09
 owns: `scripts/world3d/kit_house.gd`, `scripts/world3d/kit_light.gd`, `tools/world3d/check_house.py`, `tests/test_w3_kit.gd`
@@ -499,8 +575,8 @@ fetch: `game`
 ---
 
 ### S2-17 Doors
-needs: S2-15
-owns: `scripts/world/settlement/door_node.gd`, `scripts/world3d/door_3d.gd`, `tools/world3d/pieces/doors.py`, `assets/world3d/pieces/dr_*`
+needs: S2-15, S2-30
+owns: `scripts/world/settlement/door_node.gd`, `scripts/world3d/door_3d.gd`
 size: M
 gate: -
 fetch: `art`
@@ -510,7 +586,7 @@ fetch: `art`
 **Read first** `scripts/world/settlement/door_node.gd`, `door_state.gd`.
 
 **Steps**
-1. Door pieces: plank, panelled, iron-bound, double barn, grille, inner curtain; leaf with hinge at x = 0, frame separate, about 1.0 x 2.1 units. The set's json names the kind per door.
+1. The leaves are there (S2-30). The set's json names the kind per door; for a house from the kit `kit.json` does.
 2. `Door3D` reads the `DoorState` of the `DoorNode` (which stays, without drawing) and turns the leaf.
 3. An open street door lets light out: tell `LampKeeper` to switch the spill between 15% (closed) and 100% and `LightGrid` to open the wall there.
 

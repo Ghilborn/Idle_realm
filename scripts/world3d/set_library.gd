@@ -13,8 +13,10 @@ const KEEP := 12
 static var _info := {}  # id -> the json of data/world3d/sets
 static var _loaded := {}  # "id_plan" -> {parts, light, users}
 static var _wanted := {}  # "id_plan" -> the files on their way
+static var _books := {}  # "id_plan" -> [task, [its json, {state: SetProbes}]]: read on another thread
 static var _order: Array[String] = []  # the longest unused first
 static var _materials := {}
+static var _held := {}  # the picture arrays, path -> texture: never loaded in the middle of the game
 static var _bare: Shader
 
 
@@ -59,10 +61,33 @@ static func request(id: String, plan: String) -> void:
 	if _loaded.has(key) or _wanted.has(key):
 		return
 	var files := _files(id, plan)
+	for a: String in ["library"] + TWINS.values():
+		files.append_array(_pictures(a).filter(func(p: String) -> bool: return not _held.has(p)))
 	for f in files:
 		if ResourceLoader.load_threaded_request(f) != OK:
 			push_error("cannot load " + f)
 	_wanted[key] = files
+	var book: Array = []
+	_books[key] = [WorkerThreadPool.add_task(_read.bind(files[0].replace(".glb", ".json"), book), false, "SetLibrary"), book]
+
+
+static func _pictures(array: String) -> Array[String]:
+	return [LIBRARY % (array + "_albedo.png"), LIBRARY % (array + "_nrm.png")]
+
+
+## Picture arrays that stay in memory: ask() starts loading them, hold() waits for them. Both behind the loading screen.
+static func ask(arrays: Array[String]) -> void:
+	for a in arrays:
+		for p in _pictures(a):
+			if not _held.has(p):
+				ResourceLoader.load_threaded_request(p)
+
+
+static func hold(arrays: Array[String]) -> void:
+	for a in arrays:
+		for p in _pictures(a):
+			if not _held.has(p):
+				_held[p] = ResourceLoader.load_threaded_get(p)
 
 
 static func ready(id: String, plan: String) -> bool:
@@ -74,6 +99,8 @@ static func ready(id: String, plan: String) -> bool:
 	for f: String in _wanted[key]:
 		if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return false
+	if not WorkerThreadPool.is_task_completed(_books[key][0]):
+		return false
 	_take(id, plan)
 	return true
 
@@ -103,6 +130,8 @@ static func _take(id: String, plan: String) -> void:
 	var got: Array[Resource] = []
 	for f: String in _wanted[key]:
 		got.append(ResourceLoader.load_threaded_get(f))
+		if f.begins_with(LIBRARY.get_base_dir()):
+			_held[f] = got[-1]
 	_wanted.erase(key)
 	var list: Array[Dictionary] = []
 	if got[0] is PackedScene:
@@ -110,19 +139,26 @@ static func _take(id: String, plan: String) -> void:
 		for n in root.find_children("*", "MeshInstance3D", true, false):
 			list.append({"name": String(n.name), "mesh": (n as MeshInstance3D).mesh})
 		root.free()
-	var info_path := (_files(id, plan)[0]).replace(".glb", ".json")
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(info_path))
-	var about: Dictionary = d if d is Dictionary else {}
-	var shine := {"a": got[1], "b": got[2], "m": got[3], "probes": {}}
+	WorkerThreadPool.wait_for_task_completion(_books[key][0])
+	var about: Dictionary = _books[key][1][0]
+	var shine := {"a": got[1], "b": got[2], "m": got[3], "probes": _books[key][1][1]}
+	_books.erase(key)
 	for k: String in ["range_a", "range_b", "range_m"]:
 		var r: Array = about.get(k, [1.0, 1.0, 1.0])
 		shine[k] = Vector3(r[0], r[1], r[2])
-	var air: Dictionary = about.get("probes", {})
-	for state: String in air:
-		shine.probes[state] = SetProbes.new(air[state])
 	_loaded[key] = {"parts": list, "light": shine, "users": 0}
 	_order.append(key)
 	_trim()
+
+
+static func _read(path: String, book: Array) -> void:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var about: Dictionary = d if d is Dictionary else {}
+	var probes := {}
+	var air: Dictionary = about.get("probes", {})
+	for state: String in air:
+		probes[state] = SetProbes.new(air[state])
+	book.append_array([about, probes])
 
 
 ## A SetNode says that it uses a plan (+1) or is done with it (-1).
@@ -152,7 +188,9 @@ static func finish_loads() -> void:
 	for key: String in _wanted:
 		for f: String in _wanted[key]:
 			ResourceLoader.load_threaded_get(f)
+		WorkerThreadPool.wait_for_task_completion(_books[key][0])
 	_wanted.clear()
+	_books.clear()
 
 
 static func count() -> int:

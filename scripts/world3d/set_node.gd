@@ -6,6 +6,7 @@ extends Node3D
 const SWAP := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 const OPENS_IN := 0.45  # seconds for a part to dissolve
 const ROW_AFTER := 0.05  # the roof goes row by row, from the front eave to the ridge
+const VEILED := 0.85  # how far a house before the hero's room goes; its lit windows and its smoke go altogether
 const BY_DAY := 0.6  # how strongly a fire that always burns shines at noon
 
 var id := ""
@@ -20,6 +21,8 @@ var fire := {"A": Vector3.ZERO, "B": Vector3.ZERO, "C": Vector3.ZERO}  # colour 
 var by_itself := true
 var clock: SkyClock  # for the light on loose things
 var dressing := ""
+var veil := 0.0  # VEILED: it stands before the hero's room and is nearly gone
+var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 
 var _parts := {}  # name -> MeshInstance3D
 var _gone := {}  # name -> how far dissolved, 0 to 1
@@ -170,6 +173,25 @@ func storey() -> float:
 	return SetLibrary.info(id).get("storey", 2.14)
 
 
+## Where the walls end and the roof begins.
+func eave() -> float:
+	return storey() * maxi(1, int(SetLibrary.info(id).get("stories", 1)))
+
+
+## How much higher than the ground outside its floors lie.
+func raised() -> float:
+	return 0.1
+
+
+## As KitHouse: a finished set has all its rooms at once.
+func prepare() -> void:
+	pass
+
+
+func prepared() -> bool:
+	return true
+
+
 ## What walkers need, floor by floor, in world cells: {solid: [cell], furniture: [{tag, cell, size, way}], stairs: [{cells, foot, landing}]}.
 func floors() -> Array:
 	const WAYS := {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}
@@ -281,20 +303,21 @@ func step(delta: float) -> void:
 				_gone[n] = move_toward(_gone[n], to, delta / OPENS_IN)
 		mi.visible = _gone[n] < 0.999
 		if mi.visible:
-			mi.set_instance_shader_parameter("dissolve", _gone[n])
+			mi.set_instance_shader_parameter("dissolve", maxf(_gone[n], veil))
+			mi.set_instance_shader_parameter("hole", hole)
 			mi.set_instance_shader_parameter("fire_a", fire.A)
-			mi.set_instance_shader_parameter("fire_b", fire.B)
+			mi.set_instance_shader_parameter("fire_b", fire.B * (1.0 - veil / VEILED))
 			mi.set_instance_shader_parameter("fire_c", fire.C)
 	_light_goods()
 	if _grid != null:
 		for s: Array in _spills:
-			_grid.tint(s[0], (s[1] as Color) * (lamps * (1.0 + wobble("B") * 0.05)))
+			_grid.tint(s[0], (s[1] as Color) * (lamps * float(strength.B) * (1.0 + wobble("B") * 0.05)))
 	for f: Array in _fx:
 		var on: bool = state == f[2]
 		var power := 1.0
 		if f[1] != "":
 			power = (fire[f[1]] as Vector3).length() / maxf((_tone.get(f[1], Vector3.ONE) as Vector3).length(), 0.001)
-		Fx3D.shine(f[0], power if on else 0.0)
+		Fx3D.shine(f[0], power * (1.0 - veil / VEILED) if on else 0.0)
 
 
 ## The noise of a fire, -1 to 1: three sines that never fall together. Flames of Fx3D use the same.

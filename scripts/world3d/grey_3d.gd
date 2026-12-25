@@ -27,8 +27,6 @@ static func make(layer: String) -> WorldLayer3D:
 	match layer:
 		"Ground3D":
 			return Ground.new()
-		"SetLayer":
-			return Houses.new()
 		"PieceLayer":
 			return Things.new()
 	return WorldLayer3D.new()
@@ -194,31 +192,25 @@ class Ground extends WorldLayer3D:
 		Grey3D.drop_material()
 
 
-## A finished building where the town has one, else a block with a roof; whoever the hero is in opens.
-class Houses extends WorldLayer3D:
-	var _sets: Array[SetNode] = []
-	var _waiting: Array[Node3D] = []  # holders whose set still loads
-	var _open: Node3D
-	var _up := false  # the hero is on an upper floor of it
-	var _lamps := {}  # holder -> number in the light grid: the light before a block's door
+## A plain block with a roof for a building that has neither a finished set nor pieces in the kit (SetLayer): the same functions as SetNode.
+class Block extends Node3D:
+	const HIGH := 0.3
 
-	func wants(kind: String) -> bool:
-		return kind == "building"
+	var b := {}
+	var state := "closed"
+	var lamps := 1.0
+	var strength := {"A": 1.0, "B": 1.0, "C": 1.0}
+	var by_itself := false
+	var veil := 0.0
+	var hole := 0.0
+	var _parts := {}  # whole, low -> MeshInstance3D
+	var _grid: LightGrid
+	var _lamp := -1  # the light before the door
 
-	func add_item(item: Dictionary) -> Variant:
-		var b: Dictionary = item.data
+	func setup(building: Dictionary, up: float) -> void:
+		b = building
 		var r: Rect2i = b.rect
-		var holder := Node3D.new()
-		holder.set_meta("rect", r)
-		holder.set_meta("chunk", item.chunk)
-		var id := String(b.get("set", ""))
-		if id != "" and not SetCatalogue.info(id).is_empty():
-			holder.set_meta("data", b)
-			SetLibrary.request(id, SetLibrary.plan_of(_side(b)))
-			_waiting.append(holder)
-			add_child(holder)
-			return holder
-		holder.position = Iso3D.at(r.position) - Vector3(0.5, 0.0, 0.5) + Vector3.UP * Iso3D.up_of_px(int(b.get("level", 0)) * Heights.level_px())
+		position = Iso3D.at(r.position, up) - Vector3(0.5, 0.0, 0.5)
 		var high := STOREY * maxi(1, int(b.get("box_stories", b.get("stories", 1))))
 		var size := Vector2(r.size)
 		var whole := Faces.new()
@@ -233,110 +225,71 @@ class Houses extends WorldLayer3D:
 			var flat: bool = int(d.y) == r.size.y - 1 or int(d.y) == 0
 			var mark := Vector3(d.x + 0.2, 0, d.y + 0.06) if flat else Vector3(d.x + 0.06, 0, d.y + 0.2)
 			whole.block(mark, Vector3(0.6, 1.5, 0.9) if flat else Vector3(0.9, 1.5, 0.6), "oak", GREY)
-		for f: Faces in [whole, low]:
-			holder.add_child(f.node())
-		(holder.get_child(1) as Node3D).visible = false
-		add_child(holder)
-		_join(holder, b)
-		return holder
+		_parts = {"whole": whole.node(), "low": low.node()}
+		for n: Node3D in _parts.values():
+			add_child(n)
+		_parts.low.visible = false
 
-	## A block in the light grid: its walls with a gap at the door, and a lamp before it.
-	func _join(holder: Node3D, b: Dictionary) -> void:
+	## Its walls with a gap at the door, and a lamp before it.
+	func join(grid: LightGrid) -> void:
+		_grid = grid
 		var r: Rect2i = b.rect
-		var o := Vector2(holder.position.x, holder.position.z)
+		var o := Vector2(position.x, position.z)
 		var size := Vector2(r.size)
 		var walls: Array[Rect2] = []
 		var gap := Vector2((b.door as Vector2i) - r.position) if b.has("door") else Vector2(-9, -9)
-		for side: Array in [[Rect2(0, 0, size.x, 0.3), gap.y == 0.0], [Rect2(0, size.y - 0.3, size.x, 0.3), gap.y == size.y - 1.0]]:
+		for side: Array in [[Rect2(0, 0, size.x, HIGH), gap.y == 0.0], [Rect2(0, size.y - HIGH, size.x, HIGH), gap.y == size.y - 1.0]]:
 			var q: Rect2 = side[0]
 			if side[1]:
-				walls.append(Rect2(o + q.position, Vector2(gap.x, 0.3)))
-				q = Rect2(gap.x + 1.0, q.position.y, size.x - gap.x - 1.0, 0.3)
+				walls.append(Rect2(o + q.position, Vector2(gap.x, HIGH)))
+				q = Rect2(gap.x + 1.0, q.position.y, size.x - gap.x - 1.0, HIGH)
 			walls.append(Rect2(o + q.position, q.size))
-		for side: Array in [[Rect2(0, 0, 0.3, size.y), gap.x == 0.0 and not walls.size() > 2], [Rect2(size.x - 0.3, 0, 0.3, size.y), gap.x == size.x - 1.0 and not walls.size() > 2]]:
+		var done := walls.size() > 2
+		for side: Array in [[Rect2(0, 0, HIGH, size.y), gap.x == 0.0 and not done], [Rect2(size.x - HIGH, 0, HIGH, size.y), gap.x == size.x - 1.0 and not done]]:
 			var q: Rect2 = side[0]
 			if side[1]:
-				walls.append(Rect2(o + q.position, Vector2(0.3, gap.y)))
-				q = Rect2(q.position.x, gap.y + 1.0, 0.3, size.y - gap.y - 1.0)
+				walls.append(Rect2(o + q.position, Vector2(HIGH, gap.y)))
+				q = Rect2(q.position.x, gap.y + 1.0, HIGH, size.y - gap.y - 1.0)
 			walls.append(Rect2(o + q.position, q.size))
-		view.grid.set_walls(holder, walls)
+		grid.set_walls(self, walls)
 		if b.has("door_front"):
 			var at := Iso3D.at(b.door_front)
-			_lamps[holder] = view.grid.add(Vector2(at.x, at.z), Color.BLACK, 4.5)
+			_lamp = grid.add(Vector2(at.x, at.z), Color.BLACK, 4.5)
 
-	func _side(b: Dictionary) -> String:
-		return String({"+y": "S", "+x": "E", "-y": "N", "-x": "W"}.get(b.get("door_side", "+y"), "S"))
+	func _exit_tree() -> void:
+		if _grid != null and is_queued_for_deletion():
+			_grid.clear_walls(self)
+			_grid.remove(_lamp)
 
-	func drop_item(item: Dictionary, made: Variant) -> void:
-		_waiting.erase(made)
-		view.grid.clear_walls(made)
-		if _lamps.has(made):
-			view.grid.remove(_lamps[made])
-			_lamps.erase(made)
-		_sets = _sets.filter(func(s: SetNode) -> bool: return s.get_parent() != made)
-		if _open == made:
-			_open = null
-		for ch in (made as Node).get_children():
-			if ch is SetNode:
-				ch.queue_free()  # (it leaves the light grid only when it goes by itself)
-		super.drop_item(item, made)
+	func storey() -> float:
+		return STOREY
 
-	func house_at(cell: Vector2i) -> Node3D:
-		for s in _sets:
-			if is_instance_valid(s) and Rect2i(s.cell, s.size).has_point(cell):
-				return s
-		return null
+	func eave() -> float:
+		return STOREY * maxi(1, int(b.get("box_stories", b.get("stories", 1))))
 
-	func is_ready(chunk: Vector2i) -> bool:
-		return not _waiting.any(func(h: Node3D) -> bool: return h.get_meta("chunk") == chunk)
+	func raised() -> float:
+		return 0.0
 
-	func shift(by: Vector3) -> void:
-		for holder in get_children():
-			var s := holder.get_child(0) as SetNode if holder.get_child_count() > 0 else null
-			if s != null:
-				s.position += by
-			elif holder.has_meta("rect") and not _waiting.has(holder):
-				(holder as Node3D).position += by
+	func prepare() -> void:
+		pass
+
+	func prepared() -> bool:
+		return true
+
+	func busy() -> bool:
+		return false
+
+	func open(to: String) -> void:
+		state = to
+		_parts.whole.visible = to == "closed"
+		_parts.low.visible = to != "closed"
+		_parts.low.position.y = STOREY if to == "up_in" else 0.0  # (the same bare room one storey up)
 
 	func step(_delta: float) -> void:
-		for holder in _waiting:
-			var b: Dictionary = holder.get_meta("data")
-			if SetLibrary.ready(String(b.set), SetLibrary.plan_of(_side(b))):
-				_waiting.erase(holder)
-				var s := SetNode.new()
-				s.clock = view.clock
-				s.setup(String(b.set), _side(b), (b.rect as Rect2i).position, int(b.get("sid", 0)))
-				s.position.y = Iso3D.up_of_px(int(b.get("level", 0)) * Heights.level_px())
-				holder.add_child(s)
-				s.join(view.grid)
-				_sets.append(s)
-				_open = null
-				break  # one a frame
-		for s in _sets:
-			s.lamps = float(view.clock.now.lamps)
-		for holder: Node3D in _lamps:
-			view.grid.tint(_lamps[holder], KitLight.CANDLE.srgb_to_linear() * (1.6 * float(view.clock.now.lamps)))
-		var inside: Node3D = null
-		var here := World3DView.ground_of(hero.cell)
-		for ch: Node3D in get_children():
-			if (ch.get_meta("rect") as Rect2i).has_point(here) and not ch.is_queued_for_deletion():
-				inside = ch
-		var up := here != hero.cell
-		if inside != _open or up != _up:
-			_show(_open, false)
-			_up = up
-			_show(inside, true)
-			_open = inside
-
-	func _show(holder: Node3D, open: bool) -> void:
-		if holder == null or not is_instance_valid(holder) or holder.get_child_count() == 0:
-			return
-		if holder.get_child(0) is SetNode:
-			(holder.get_child(0) as SetNode).open(("up_in" if _up else "in") if open else "closed")
-		else:
-			(holder.get_child(0) as Node3D).visible = not open
-			(holder.get_child(1) as Node3D).visible = open
-			(holder.get_child(1) as Node3D).position.y = Iso3D.STOREY if _up else 0.0  # (the same bare room one storey up)
+		_parts.whole.set_instance_shader_parameter("dissolve", veil)
+		_parts.whole.set_instance_shader_parameter("hole", hole)
+		if _grid != null and _lamp >= 0:
+			_grid.tint(_lamp, KitLight.CANDLE.srgb_to_linear() * (1.6 * lamps * float(strength.B)))
 
 
 ## Walls as blocks; everything loose as a small box.

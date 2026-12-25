@@ -390,6 +390,7 @@ func _step(delta: float) -> void:
 	if _too_far(here):
 		move_origin(Iso3D.origin_for(here))
 	var at := place_of(hero)
+	rig.frame(camera, at, camera.get_viewport().get_visible_rect().size, delta)
 	_aim(at, delta)
 	_set_hour()
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (crowns before him thin out: leaf.gdshader)
@@ -404,7 +405,7 @@ func place_of(walker: Walker, shift_px := Vector2.ZERO) -> Vector3:
 	var p := floor_place(walker.cell) + Vector3.UP * Iso3D.up_of_px(walker.lift())
 	if walker.state == Walker.State.WALKING and not walker._path.is_empty():
 		var next: Vector2i = walker._path[0]
-		p += Vector3(next.x - walker.cell.x, 0.0, next.y - walker.cell.y) * walker._step_t
+		p += Vector3(next.x - walker.cell.x, raised(next) - raised(walker.cell), next.y - walker.cell.y) * walker._step_t
 	else:
 		p += Iso3D.across(walker.position - world.map_to_local(walker.cell))  # (slid onto a bench)
 	if _kerb != null and not Upstairs.is_upstairs(walker.cell):  # up onto the kerb and down again
@@ -415,14 +416,25 @@ func place_of(walker: Walker, shift_px := Vector2.ZERO) -> Vector3:
 ## The middle of a cell in 3D at the height of its floor, without hills.
 func floor_place(cell: Vector2i) -> Vector3:
 	if not Upstairs.is_upstairs(cell):
-		return Iso3D.at(cell)
+		return Iso3D.at(cell, raised(cell))
 	var house := house_at(ground_of(cell))
-	return Iso3D.place(cell, 0.0, float(house.call("storey")) if house != null else Iso3D.STOREY)
+	return Iso3D.place(cell, raised(cell), float(house.call("storey")) if house != null else Iso3D.STOREY)
+
+
+## The floors of a finished building lie a little over the ground.
+func raised(cell: Vector2i) -> float:
+	var house := house_at(ground_of(cell))
+	return float(house.call("raised")) if house != null else 0.0
 
 
 ## The cell of the map that a cell of an upper floor lies over; any other cell is its own.
 static func ground_of(cell: Vector2i) -> Vector2i:
 	return Upstairs.locate(cell)["world"]
+
+
+## Is this chunk loaded, for the 3D view?
+func has_chunk(chunk: Vector2i) -> bool:
+	return _here.has(chunk)
 
 
 func _is_upstairs(chunk: Vector2i) -> bool:

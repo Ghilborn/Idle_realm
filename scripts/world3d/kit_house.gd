@@ -82,6 +82,8 @@ var _wait := {}
 var _fx: Array = []  # [node, group or "", the state it shows in]
 var _clock := 0.0
 var _seed := 7
+var _storey := Iso3D.STOREY
+var _storeys := 1
 var _goods: Array = [null, null]  # Pieces3D of the ground floor and of the one above
 var _goods_tones: Array[Vector3] = []
 var _grid: LightGrid
@@ -89,6 +91,8 @@ var _burning: Array = []  # [number in the grid, colour, group, the state it shi
 var _skin: Made
 var _rooms: Made
 var _shut_for := 0.0
+var veil := 0.0  # SetNode.VEILED: it stands before the hero's room and is nearly gone
+var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 var _open_door := false
 
 static var _kit := {}
@@ -97,6 +101,7 @@ static var _numbers := {}  # model -> read_model()
 static var _stale := {}  # model -> it must still be read again
 static var _tangents := {}
 static var _jobs := {}  # house and kind -> Job
+static var _plan_lock := Mutex.new()
 static var _made := {}  # key of the pieces -> Made
 static var _order: Array[int] = []  # the longest unused first
 static var _mats := {}
@@ -117,6 +122,8 @@ class Job:
 	var layout := {}
 	var floor_kind := "planks"
 	var up := 0.0  # the floor of the upper storey, in units
+	var storeys := 1  # as it is seen from outside
+	var closed: Job  # the house itself, when these are its rooms and it is done
 	var task := -1
 	var problem := ""
 	var main_ms := 0.0
@@ -195,7 +202,10 @@ static func find(sheet: String, id_: String) -> Dictionary:
 
 
 static func style_of(b_: Dictionary) -> String:
-	return String(BuildingKit.look(b_).get("k4", ""))
+	_plan_lock.lock()
+	var style := String(BuildingKit.look(b_).get("k4", ""))
+	_plan_lock.unlock()
+	return style
 
 
 ## Has somebody made walls in this style?
@@ -207,7 +217,9 @@ static func has_style(style: String) -> bool:
 static func lacks(b_: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for view: Dictionary in [{"mode": "full"}, {"mode": "full", "door_open": true}, {"mode": "inside"}]:
+		_plan_lock.lock()
 		var all := BuildingKit.assemble(b_, view)
+		_plan_lock.unlock()
 		_lacking(all, out)
 		_lacking(steps(all) if view.mode == "inside" else put_right(all, b_.get("type", ""), BuildingKit.cfg().get("shop_types", []), 0), out)
 	return out
@@ -227,11 +239,21 @@ static func warm() -> void:
 	_book()
 
 
+## The generator's own lists, on the main thread: other parts of the game read them too, without a lock.
+static func read_sheets() -> void:
+	_plan_lock.lock()
+	BuildingKit.cfg()
+	for f in BuildingKit._warm_sheets():
+		BuildingKit.sheet(f)
+	_plan_lock.unlock()
+
+
 static func _book() -> Dictionary:
 	_lock.lock()
 	if _numbers.is_empty():
 		if ResourceLoader.exists(NUMBERS):
-			_numbers = (load(NUMBERS) as Resource).get_meta("numbers")
+			ResourceLoader.load_threaded_request(NUMBERS)  # (a plain load() on another thread leaves the engine a token behind)
+			_numbers = ResourceLoader.load_threaded_get(NUMBERS).get_meta("numbers")
 		if OS.has_feature("editor"):  # (a model made since then: slow, but right)
 			for f in DirAccess.get_files_at(FILES.get_base_dir()):
 				var n := f.trim_suffix(".glb")
@@ -312,7 +334,7 @@ static func _house_key(b_: Dictionary, inside_: bool) -> int:
 	return hash([int(b_.get("sid", 0)), b_.rect, b_.get("type", ""), b_.get("door", 0), b_.get("parts", []), b_.get("vseed", 0), b_.get("box_stories", 1), inside_])
 
 
-## Starts making the house, or its rooms, on another thread. The plan of its pieces comes from BuildingKit, which only the main thread may ask.
+## Starts making the house, or its rooms, on another thread.
 static func request(b_: Dictionary, inside_ := false) -> void:
 	var key := _house_key(b_, inside_)
 	if _jobs.has(key):
@@ -322,31 +344,38 @@ static func request(b_: Dictionary, inside_ := false) -> void:
 	j.b = b_
 	j.corner = (b_.rect as Rect2i).position
 	j.inside = inside_
-	j.style = style_of(b_)
-	j.shops = BuildingKit.cfg().get("shop_types", [])
-	if not has_style(j.style):
-		j.problem = "no kit pieces in the style \"%s\"" % j.style
-	else:
-		var closed: Job = _jobs.get(_house_key(b_, false)) if inside_ else null
-		j.full = BuildingKit.assemble(b_, {"mode": "full"}) if closed == null else closed.full
-		if inside_:
-			j.room = BuildingKit.assemble(b_, {"mode": "inside"})
-			j.layout = Interiors.layout_of(b_)
-			j.floor_kind = InteriorView.floor_of(b_)
-			j.up = BuildingKit.storey_z(BuildingKit.look(b_), 1) / Iso3D.PX_UP
-			if (j.layout.get("floors", []) as Array).size() > 1:
-				var above := b_.duplicate()
-				above["door"] = Vector2i(-999999, -999999)
-				above["door_front"] = above["door"]
-				j.upper = BuildingKit.assemble(above, {"mode": "inside"})
-				j.flight = InteriorView.flight_pieces(b_, Interiors.flight_of(b_))
+	if inside_ and ready(b_):
+		j.closed = _jobs[_house_key(b_, false)]
 	_jobs[key] = j
 	if not _stale.is_empty() or _numbers.is_empty():
 		_book()
 		_refresh()
 	j.main_ms = (Time.get_ticks_usec() - t0) / 1000.0
-	if j.problem == "":
-		j.task = WorkerThreadPool.add_task(_work.bind(j), false, "KitHouse")
+	j.task = WorkerThreadPool.add_task(_work.bind(j), false, "KitHouse")
+
+
+## Asks the generator for the pieces. BuildingKit keeps what it has looked up, so one thread at a time (_plan_lock); its sheets are all
+## read in read_sheets().
+static func _plan(j: Job) -> void:
+	j.style = style_of(j.b)
+	j.shops = BuildingKit.cfg().get("shop_types", [])
+	if not has_style(j.style):
+		j.problem = "no kit pieces in the style \"%s\"" % j.style
+		return
+	j.up = BuildingKit.storey_z(BuildingKit.look(j.b), 1) / Iso3D.PX_UP
+	j.storeys = int(BuildingKit.look(j.b).storeys)
+	j.full = BuildingKit.assemble(j.b, {"mode": "full"}) if j.closed == null else j.closed.full
+	if not j.inside:
+		return
+	j.room = BuildingKit.assemble(j.b, {"mode": "inside"})
+	j.layout = Interiors.layout_of(j.b)
+	j.floor_kind = InteriorView.floor_of(j.b)
+	if (j.layout.get("floors", []) as Array).size() > 1:
+		var above := j.b.duplicate()
+		above["door"] = Vector2i(-999999, -999999)
+		above["door_front"] = above["door"]
+		j.upper = BuildingKit.assemble(above, {"mode": "inside"})
+		j.flight = InteriorView.flight_pieces(j.b, Interiors.flight_of(j.b))
 
 
 static func ready(b_: Dictionary, inside_ := false) -> bool:
@@ -405,6 +434,11 @@ static func forget() -> void:
 # --- on the other thread -----------------------------------------------------------------------------------------------------------
 
 static func _work(j: Job) -> void:
+	_plan_lock.lock()
+	_plan(j)
+	_plan_lock.unlock()
+	if j.problem != "":
+		return
 	var t0 := Time.get_ticks_usec()
 	var none: Array[String] = []
 	var dice := _dice(j.full, j.corner)
@@ -1099,7 +1133,9 @@ func setup(building: Dictionary) -> bool:
 	place()
 	var j := _take(b, false)
 	var t0 := Time.get_ticks_usec()
-	id = "%s %s" % [style_of(b), b.get("type", "")]
+	id = "%s %s" % [j.style, b.get("type", "")]
+	_storey = j.up
+	_storeys = j.storeys
 	problem = j.problem
 	if problem != "":
 		push_error("KitHouse: %s cannot stand: %s" % [id, problem])
@@ -1116,13 +1152,18 @@ func setup(building: Dictionary) -> bool:
 
 
 func place() -> void:
-	position = Iso3D.at(cell) - Vector3(0.5, 0.0, 0.5)
+	position = Iso3D.at(cell, Iso3D.up_of_px(int(b.get("level", 0)) * Heights.level_px())) - Vector3(0.5, 0.0, 0.5)
 
 
 ## Makes the rooms ready on another thread; open() waits only if they are not.
 func prepare() -> void:
 	if problem == "" and _rooms == null:
 		request(b, true)
+
+
+## Can it open at once?
+func prepared() -> bool:
+	return _rooms != null or problem != "" or ready(b, true)
 
 
 static func _material(array: String, room: bool) -> ShaderMaterial:
@@ -1254,7 +1295,17 @@ func dress(to: String) -> void:
 
 
 func storey() -> float:
-	return BuildingKit.storey_z(BuildingKit.look(b), 1) / Iso3D.PX_UP
+	return _storey
+
+
+## Where the walls end and the roof begins.
+func eave() -> float:
+	return EAVES + (_storeys - 1) * _storey
+
+
+## How much higher than the ground outside its floors lie.
+func raised() -> float:
+	return 0.0
 
 
 func door() -> Vector2i:
@@ -1385,14 +1436,15 @@ func step(delta: float) -> void:
 		var mi: MeshInstance3D = _parts[n]
 		mi.visible = _gone[n] < 0.999 and not hidden.get(n, false)
 		if mi.visible:
-			mi.set_instance_shader_parameter("dissolve", _gone[n])
+			mi.set_instance_shader_parameter("dissolve", maxf(_gone[n], veil))
+			mi.set_instance_shader_parameter("hole", hole)
 			mi.set_instance_shader_parameter("fire_a", fire.A)
-			mi.set_instance_shader_parameter("fire_b", fire.B)
+			mi.set_instance_shader_parameter("fire_b", fire.B * (1.0 - veil / SetNode.VEILED))
 			if n.ends_with("in_walls"):
 				mi.set_instance_shader_parameter("fire_c", day * PANE)
 	for f: Array in _fx:
 		var power: float = 1.0 if f[1] == "" else (fire[f[1]] as Vector3).length() / _mean_one(KitLight.WARM if f[1] == "A" else KitLight.CANDLE).length()
-		Fx3D.shine(f[0], power if state == f[2] else 0.0)
+		Fx3D.shine(f[0], power * (1.0 - veil / SetNode.VEILED) if state == f[2] else 0.0)
 	if _rooms != null:
 		_light_goods()
 		_shut_for = 0.0 if state != "closed" or busy() else _shut_for + delta

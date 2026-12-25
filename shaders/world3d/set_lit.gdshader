@@ -16,6 +16,7 @@ global uniform float w3_live_sun;  // 1 = a real sun with shadows is on, 0 = use
 global uniform vec4 w3_grid_rect;  // light grid: world x, z of its corner, 1 / its size in units, strength
 global uniform float w3_voxel;      // voxel look: size of a voxel in units (0.04 to 0.08), 0 = off
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
+global uniform vec4 w3_hero;       // the hero's feet (world x, y, z), w > 0 when there is one
 
 uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray lib_nrm : repeat_enable, filter_linear_mipmap_anisotropic;  // normal x, y, roughness, cavity
@@ -39,13 +40,21 @@ instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (fli
 instance uniform vec3 fire_b = vec3(0.0);  // lamps and candles
 instance uniform vec3 fire_c = vec3(0.0);  // anything else (forge, magic)
 instance uniform float dissolve = 0.0;     // 1 = gone (roof rows, front walls)
+instance uniform float hole = 0.0;         // how far this house opens round the hero who stands behind it, 0 to 1
 instance uniform float indoors = 0.0;      // 1 = a room of a finished set: its own stored sun instead of the live one of the street
 
 const vec3 BAKED_SUN = vec3(0.4504, -0.7707, 0.4504);  // setkit/core.py SUN_DIR
 
+const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
+const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
+const vec3 CAMERA_UP = vec3(-0.3535534, 0.8660254, -0.3535534);
+const float HOLE = 2.0;        // units round the middle of the hero's body, on the screen
+
 varying vec3 world_pos;
 varying flat vec4 air;  // probed: the mean light, and packed in a: which level way it comes from, how one-sided it is
 
+varying flat float foot;  // the height of the ground it stands on
+varying flat float eye;   // 1 = seen by the camera, 0 = by the sun
 varying vec2 pane;  // place on a flat pane, 0 to 1 each way (its four corners are four vertices in a row; which corner is first does not matter)
 
 void vertex() {
@@ -53,14 +62,23 @@ void vertex() {
 	pane = vec2(float(corner == 1 || corner == 2), float(corner > 1));
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	air = INSTANCE_CUSTOM;
+	foot = probed ? 0.0 : MODEL_MATRIX[3].y;
+	eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
 }
 
 void fragment() {
-	if (dissolve > 0.001) {  // ordered dither: no see-through sorting needed
+	float off = dissolve;
+	if (hole > 0.001 && eye > 0.5) {  // only what is nearer to the camera than he is; as the crowns of trees do (leaf.gdshader)
+		vec3 d = world_pos - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
+		if (dot(d, TO_CAMERA) > 0.35) {
+			off = max(off, 0.97 * hole * (1.0 - smoothstep(0.55, 1.0, length(vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP))) / HOLE)));
+		}
+	}
+	if (off > 0.001) {  // ordered dither: no see-through sorting needed
 		const float BAYER[16] = {0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
 		int px = int(FRAGCOORD.x) % 4;
 		int py = int(FRAGCOORD.y) % 4;
-		if ((BAYER[py * 4 + px] + 0.5) / 16.0 < dissolve) {
+		if ((BAYER[py * 4 + px] + 0.5) / 16.0 < off) {
 			discard;
 		}
 	}
@@ -136,7 +154,7 @@ void fragment() {
 	}
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + wn.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;  // (walls read the grid a little in front of themselves)
-	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - 1.2, 0.0));
+	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - foot - 1.2, 0.0));
 	if (street) {  // by moonlight the eye sees little colour: grass turns blue-green, red roofs grey; lamplight keeps it
 		lamp *= 1.0 - 0.75 * smoothstep(0.38, 0.52, w3_sky.g);  // (nobody sees a lamp in full daylight)
 		const vec3 GREY = vec3(0.30, 0.55, 0.15);

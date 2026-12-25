@@ -46,6 +46,19 @@ fi
 if [ "$KIND" != plan ]; then
   timeout 1500 "$B/godot" --headless --path . --import >"$B/import.log" 2>&1 || true
   git checkout -q -- project.godot 2>/dev/null || true
+  # Godot can give up the whole import without an error code: look whether every picture and model has its imported file.
+  python3 -I - <<'P'
+import re, subprocess, sys, os
+bad = n = 0
+for f in subprocess.run(['git', 'ls-files', '*.import'], capture_output=True, text=True).stdout.split('\n'):
+    if os.path.exists(f) and os.path.exists(f[:-7]):
+        m = re.search(r'^path(?:\.\w+)?="res://(\.godot/imported/[^"]+)"', open(f, encoding='utf-8').read(), re.M)
+        n += bool(m)
+        bad += bool(m) and not os.path.exists(m[1]) and not os.path.exists(re.sub(r'\.(s3tc|etc2)\.', '.', m[1]))
+print('imported: %d of %d' % (n - bad, n))
+if bad > n * 0.02:
+    print('THE IMPORT FAILED: look into import.log in the tools folder, mend it, then `w3 import`. Do not work without it.')
+P
   echo "import: $(( $(date +%s) - T0 )) s"
 fi
 D=/usr/local/bin; [ -w "$D" ] || { D="$HOME/.local/bin"; mkdir -p "$D"; }

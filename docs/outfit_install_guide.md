@@ -333,8 +333,8 @@ Add the equippable gear pieces and outfit display name so players and character 
 
 ---
 
-### Step 3 — Import into Godot & Apply Mobile WebP Compression
-Run Godot's headless importer to extract textures and build `.import` caches, then run `tools/hero3d_imports.py` to convert all extracted `.webp.import` files from bloated dual VRAM (ETC2+ASTC) to lossy WebP:
+### Step 3 — Import into Godot & set the pictures for the phone
+Run Godot's headless importer to extract textures and build `.import` caches, then run `tools/hero3d_imports.py`: it sets every new picture to Basis Universal, 512 wide (skin and face 1024). Lossy WebP, used until 2026-12-25, is as small in the download but took 15 times the graphics memory:
 
 ```powershell
 C:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path A:\IdleRealm --import

@@ -36,7 +36,7 @@ fetch: `people (and `git fetch --unshallow origin world3d main`)`
 
 ### S2-25 The people's pictures take less memory
 needs: S2-24
-owns: `assets/hero3d/*.import`, `tools/world3d/hero_textures.py`, `docs/plans/world_rebuild/measurements.md`
+owns: `assets/hero3d/*.import`, `tools/hero3d_imports.py`, `docs/plans/world_rebuild/measurements.md`
 size: L
 gate: -
 fetch: `people`
@@ -47,7 +47,7 @@ fetch: `people`
 
 **Steps**
 1. The cause: the 2,216 pictures in `assets/hero3d/` are imported as lossy WebP (`compress/mode=1`). That is small in the file, but the phone keeps it unpacked: 5.3 MB for each picture of 1024.
-2. `hero_textures.py` rewrites the import settings of all of them, and of new outfits later: Basis Universal (`compress/mode=4`, `rdo_quality_loss=2`), at most 512 (`process/size_limit`). Tried on 18 of them: 0.13 MB a file (today 0.12) and about a fifteenth of the memory. Plain ETC2 at 1024 would make the download about 800 MB bigger: do not.
+2. `hero3d_imports.py` rewrites the import settings of all of them, and of new outfits later: Basis Universal (`compress/mode=4`, `rdo_quality_loss=2`), at most 512 (`process/size_limit`). Tried on 18 of them: 0.13 MB a file (today 0.12) and about a fifteenth of the memory. Plain ETC2 at 1024 would make the download about 800 MB bigger: do not.
 3. Look: six looks of the hero in the game, on the paper doll at its largest and in the lab at zoom 1.4, before and after. Where 512 shows (faces, chest pieces), 1024 for these kinds only. Normal maps: check for steps in the shading.
 4. These pictures belong to the running game too: run all hero and look tests, and compare how long a change of clothes takes before and after.
 5. Then the rest: print what each kind takes (people, stored light, library, buffers) and note it. Stored light stays as it is.

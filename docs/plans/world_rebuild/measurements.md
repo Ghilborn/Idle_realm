@@ -61,3 +61,17 @@ The last one keeps the download as it is and takes a fifteenth of the memory or 
 - True script time on the phone.
 - The blocky look on the phone. The lab computer shows no difference in draw calls or memory.
 - What 3D scale, smoothing, light grid, glow, live shadow and people cost one by one: the lab has a button for it now, "What costs" (about two minutes).
+
+## 2026-12-25: after S2-25, the people's pictures
+
+The same room, hour and people on the cloud computer at Ultra: texture memory **1,465 MB before, 240 MB after**. (Its chip form, BC7, is as big as the phone's ASTC, so the phone should come out near that; its own run is still to come.)
+
+| | Before | After |
+|---|---|---|
+| Import of the 1,980 pictures of `assets/hero3d` | lossy WebP, up to 1024 and more | Basis Universal, rdo 2, 512; skin and face 1024 |
+| Their files in the build | 233 MB | 247 MB |
+| First change into an outfit, mean of eight | 0.97 s | 0.27 s |
+| Again, once loaded | 4.8 ms | 6.9 ms |
+| Blind look, six outfits at twice the size of the hero's own picture | | a fresh reviewer (Opus) could not name the new one in any pair |
+
+`tools/hero3d_imports.py` sets it, also for outfits added later (`docs/outfit_install_guide.md`, step 3). The masks stay as they were: the game reads their pixels.

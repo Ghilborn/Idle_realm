@@ -46,6 +46,7 @@ def push(task, words):
     if strange:
         git('reset', '-q')
         sys.exit('REFUSED: %s does not own\n  %s\nPut them back, or add --also=PATH for each one that is really needed and say why in the proof.' % (task, '\n  '.join(strange)))
+    words = re.sub(r'^%s:? *' % re.escape(task), '', words)
     if git('diff', '--cached', '--name-only'):
         git('commit', '-q', '-m', '%s: %s' % (task, words) + (os.environ.get('W3_TRAILER') and '\n\n' + os.environ['W3_TRAILER'] or ''))
     for _ in range(8):

@@ -13,6 +13,8 @@ func cases() -> Array:
 
 
 func put_away() -> void:
+	if not ResourceLoader.exists(ActorRig.ROOT_DIR + "items/torch.glb"):
+		return  # (a helper's small download without the people)
 	for off: String in ["shield:iron_ore", "torch:logs"]:
 		var rig := ActorRig.new()
 		rig.apply_look(false, {"weapon": "sword:iron_ore", "offhand": off}, "short", "", "")

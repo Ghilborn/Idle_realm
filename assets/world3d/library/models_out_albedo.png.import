@@ -2,6 +2,18 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
+uid="uid://0q0g88rkbnxl"
+path.s3tc="res://.godot/imported/models_out_albedo.png-9144cd74a0879e4267953a71fddf6bb3.s3tc.ctexarray"
+path.etc2="res://.godot/imported/models_out_albedo.png-9144cd74a0879e4267953a71fddf6bb3.etc2.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/world3d/library/models_out_albedo.png"
+dest_files=["res://.godot/imported/models_out_albedo.png-9144cd74a0879e4267953a71fddf6bb3.s3tc.ctexarray", "res://.godot/imported/models_out_albedo.png-9144cd74a0879e4267953a71fddf6bb3.etc2.ctexarray"]
 
 [params]
 

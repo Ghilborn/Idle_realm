@@ -1493,14 +1493,22 @@ func _add_tavern(out: Array[Dictionary]) -> void:
 	for b: Dictionary in _taverns():
 		var spot: Vector2i = b.get("inside", b.get("door_front", hero.cell))
 		var seat := _free_seat(b, drink == "solo")
+		var slide := {}  # a booth's bench in the wall row: walked to from beside the booth
 		if seat != Vector2i(-99999, -99999):
 			spot = seat
+			for s: Dictionary in b["seats"]:
+				if s["cell"] == seat and s.has("from"):
+					slide = s
+					spot = s["from"]
 		var score := appeal - _travel(_distance(spot))
 		if best.is_empty() or score > float(best["score"]):
 			best = _plan(Act.SOCIAL, spot, spot, score, "Drinking with the regulars" if drink == "social" else "A quiet drink at the tavern",
 				_why(["bias.town"], why), hero.rng().randf_range(float(t[0]), float(t[1])), "stance")
 			best["tavern"] = true
 			best["drink"] = drink
+			if not slide.is_empty():
+				best["sit"] = seat
+				best["sit_face"] = slide["face"]
 	if not best.is_empty():
 		best["tavern"] = true
 		out.append(best)

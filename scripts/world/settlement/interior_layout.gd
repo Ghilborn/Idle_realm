@@ -29,6 +29,7 @@ const DIR_NAMES: Array[String] = ["N", "E", "S", "W"]
 const NONE := Vector2i(-1, -1)
 const DEFAULT_SIZES := [[1, 1]]
 const CAND_SAMPLE := 16  ## slots scored per piece in big rooms
+const SEAT_WAYS_FROM := 9  ## layout version from which a bench in the wall row is slid onto (seat_ways); older worlds keep their seats as they are
 const MAX_TRIES := 10  ## best candidates flood-checked per piece
 
 ## Cell states on a floor grid.
@@ -214,6 +215,8 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	for fl: Floor in floors:
 		out.floors.append(_floor_out(fl, off, stair_out, dc, facing))
 	_collect_roles(floors, out, off)
+	if BuildingShape.layout_version >= SEAT_WAYS_FROM:
+		seat_ways(out)
 	_npc_anchors(floors, tdef, out, off, rng)
 	out.ms = (Time.get_ticks_usec() - t0) / 1000.0
 	return out
@@ -2456,6 +2459,73 @@ static func _collect_roles(floors: Array, out: Dictionary, off: Vector2i) -> voi
 						out.workstations[p.craft] = []
 					out.workstations[p.craft].append({"tag": p.tag, "cell": po.cell, "size": p.size, "floor": fl.level,
 						"room": po.room, "use_cell": po.use_cell})
+
+
+## A booth stands with its back in the wall row (tight in a corner: in two of them), where nobody walks. Whoever sits on a bench
+## there walks to `from`, a free floor cell beside the booth's floor, and slides in; `cell` is where they sit. Every such seat of
+## the finished layout `out` gets a `from` of its own, the nearest first, so two people never wait on one cell; a seat for which
+## none is left goes.
+static func seat_ways(out: Dictionary) -> void:
+	for fl: Dictionary in out["floors"]:
+		var room_of := {}
+		for r: Dictionary in fl["rooms"]:
+			for c: Vector2i in r["cells"]:
+				room_of[c] = r["id"]
+		var taken := {}  # cells that are sat on, stood behind, blocked or passed through
+		for d: Dictionary in fl["doors"]:
+			taken[d["cell"]] = true
+			taken[d["to"]] = true
+		for st: Dictionary in fl["stairs"]:
+			for k: String in ["foot", "foot_in", "landing", "landing_in"]:
+				taken[st.get(k, NONE)] = true
+		for p: Dictionary in fl["furniture"]:
+			taken[p["staff_cell"]] = true
+			if p["role_anchor"] == "workstation":
+				taken[p["use_cell"]] = true
+			if p["blocks"] or p["role_anchor"] == "seat":
+				for c: Vector2i in _cells_of(p):
+					taken[c] = true
+		for p: Dictionary in fl["furniture"]:
+			if p["role_anchor"] != "seat":
+				continue
+			var pr := Rect2i(p["cell"], p["size"])
+			var need: Array = (out["seats"] as Array).filter(func(s: Dictionary) -> bool:
+				return s["floor"] == fl["level"] and pr.has_point(s["cell"]) and not room_of.has(s["cell"]))
+			if need.is_empty():
+				continue
+			var beside: Array = []
+			for c: Vector2i in _cells_of(p):
+				for d in DIRS:
+					if room_of.has(c) and room_of.get(c + d, -1) == room_of[c] and not taken.has(c + d) and not beside.has(c + d):
+						beside.append(c + d)
+			# (told apart by the way the piece faces, so that a room and its mirror image are used alike)
+			var ahead := DIRS[DIR_NAMES.find(p["facing"])]
+			var along := Vector2i(absi(ahead.y), absi(ahead.x))
+			var rank := func(v: Vector2i) -> int: return 100 * (v.x * ahead.x + v.y * ahead.y) + v.x * along.x + v.y * along.y
+			need.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank.call(a["cell"] - pr.position) < rank.call(b["cell"] - pr.position))
+			for s: Dictionary in need:
+				var best := NONE
+				var best_d := 1 << 30
+				for c: Vector2i in beside:
+					var way: Vector2i = c - s["cell"]
+					var d: int = 10000 * way.length_squared() + rank.call(way)
+					if d < best_d:
+						best_d = d
+						best = c
+				if best != NONE:
+					s["from"] = best
+					taken[best] = true
+					beside.erase(best)
+		out["seats"] = (out["seats"] as Array).filter(func(s: Dictionary) -> bool:
+			return s["floor"] != fl["level"] or s.has("from") or room_of.has(s["cell"]))
+
+
+static func _cells_of(p: Dictionary) -> Array[Vector2i]:
+	var res: Array[Vector2i] = []
+	for y in range(p["cell"].y, p["cell"].y + p["size"].y):
+		for x in range(p["cell"].x, p["cell"].x + p["size"].x):
+			res.append(Vector2i(x, y))
+	return res
 
 
 static func _npc_anchors(floors: Array, tdef: Dictionary, out: Dictionary, off: Vector2i, rng: RandomNumberGenerator) -> void:

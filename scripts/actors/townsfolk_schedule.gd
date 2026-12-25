@@ -35,6 +35,7 @@ var mode := Mode.REST
 var rest_left := 0.0
 var face := NO_CELL  # what they face while they stay (NO_CELL: keep facing as they are)
 var seat := NO_CELL  # the tavern seat they sit on
+var seat_from := NO_CELL  # and the cell they walked to for it, where `cell` stays: the seat, or the floor beside a booth
 var next: Dictionary = {}  # the plan of the trip under way: {to, kind, dwell, face, margin[, seat]}
 var trip_from: Vector2i
 var trip_to: Vector2i
@@ -86,7 +87,7 @@ func on_duty(phase: String = Npc.phase) -> bool:
 	return false
 
 
-## What to do next from the routine: {to, kind, dwell, face, margin[, seat]} (a seat is reserved in
+## What to do next from the routine: {to, kind, dwell, face, margin[, seat, seat_from]} (a seat is reserved in
 ## Npc.seat_taken), or {} for a stroll (no routine, or nothing in it for now).
 func plan(gen: WorldGenerator) -> Dictionary:
 	if routine.is_empty():
@@ -178,15 +179,15 @@ func _idle_plan(phase: String) -> Dictionary:
 	return {}
 
 
-## A free seat of `seats` ({cell, face}), reserved, as a plan; {} when all are taken.
+## A free seat of `seats` ({cell, face[, from]}), reserved, as a plan; {} when all are taken.
 func _seat_plan(seats: Array) -> Dictionary:
 	var free: Array = seats.filter(func(s: Dictionary) -> bool: return not Npc.seat_taken.has(s["cell"]) or Npc.seat_taken[s["cell"]] == self)
 	if free.is_empty():
 		return {}
 	var s: Dictionary = free[rng.randi_range(0, free.size() - 1)]
 	Npc.seat_taken[s["cell"]] = self
-	return {"to": s["cell"], "kind": "sit", "dwell": rng.randf_range(35.0, 90.0), "face": s["face"],
-		"seat": s["cell"], "margin": 24}
+	return {"to": s.get("from", s["cell"]), "kind": "sit", "dwell": rng.randf_range(35.0, 90.0), "face": s["face"],
+		"seat": s["cell"], "seat_from": s.get("from", s["cell"]), "margin": 24}
 
 
 ## A worker's day (roadmap 14.9, docs/plans/14_9_roles.md). On duty: walk the beat (guards with a
@@ -291,12 +292,13 @@ func arrive(p: Dictionary) -> void:
 		rest_left = rng.randf_range(rest_time_min, rest_time_max)
 		return
 	if kind == "sit":
-		if cell != p["seat"]:
+		if cell != p["seat_from"]:
 			release_seat(p["seat"])
 			face = NO_CELL
 			rest_left = rng.randf_range(rest_time_min, rest_time_max)
 			return
-		seat = cell
+		seat = p["seat"]
+		seat_from = cell
 	face = p["face"]
 	rest_left = float(p["dwell"])
 
@@ -308,6 +310,7 @@ func stand_up() -> void:
 	if seat != NO_CELL:
 		release_seat(seat)
 		seat = NO_CELL
+		seat_from = NO_CELL
 
 
 ## Gives up a seat reserved (or sat on) by this townsperson.

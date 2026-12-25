@@ -217,6 +217,8 @@ func activate(b: Dictionary, keep: Dictionary = {}) -> Dictionary:
 	protect[b["inside"]] = true
 	for s: Dictionary in b.get("seats", []):
 		protect[s["cell"]] = true
+		if s.has("from"):
+			protect[s["from"]] = true
 	# Rooms.
 	for room: Dictionary in f0["rooms"]:
 		for c: Vector2i in room["cells"]:

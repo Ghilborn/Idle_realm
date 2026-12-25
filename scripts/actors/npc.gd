@@ -261,18 +261,23 @@ func _arrive(p: Dictionary) -> void:
 
 ## Rests as the schedule says: sitting if on its seat, facing what they came for.
 func _take_rest() -> void:
-	if sched.seat != NO_CELL and sched.seat == cell and _seat == NO_CELL:
-		_seat = cell
+	if sched.seat != NO_CELL and sched.seat_from == cell and _seat == NO_CELL:
+		_seat = sched.seat
+		if _seat != cell:
+			position = _world.map_to_local(_seat)  # (slid onto a booth's bench in the wall row; `cell` stays the floor beside it)
 		_sprite.position.y += SIT_DROP
 		_chat_left = _rng.randf_range(2.0, 10.0)
 		queue_redraw()
 	var face: Vector2i = sched.face
-	if face != NO_CELL and face != cell:
-		_facing = HeroSprites.dir_for(_world.map_to_local(face) - _world.map_to_local(cell))
+	var at := cell if _seat == NO_CELL else _seat
+	if face != NO_CELL and face != at:
+		_facing = HeroSprites.dir_for(_world.map_to_local(face) - _world.map_to_local(at))
 	rest(sched.rest_left)
 
 
 func _stand_up() -> void:
+	if _seat != cell:
+		position = _world.map_to_local(cell)
 	_seat = NO_CELL
 	_sprite.position.y -= SIT_DROP
 	queue_redraw()
@@ -285,7 +290,7 @@ func _step_ghost(delta: float) -> void:
 	sched.advance(_world.generator, delta)
 	if sched.mode == TownsfolkSchedule.Mode.REST and (was_trip or cell != sched.cell):
 		_place(sched.cell)
-	if _seat != NO_CELL and (sched.seat != cell or sched.mode == TownsfolkSchedule.Mode.TRIP):
+	if _seat != NO_CELL and (sched.seat_from != cell or sched.mode == TownsfolkSchedule.Mode.TRIP):
 		_stand_up()
 	if _materialising:
 		if _ticket != null and PathQueue.of(_world.generator).poll(_world.generator, _ticket):

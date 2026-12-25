@@ -625,6 +625,9 @@ func _start(p: Dictionary) -> void:
 	_get_up()
 	if int(p.get("act", -1)) in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.CHALLENGE]:
 		_hold_tool("")  # weapon out
+	if _sat_at != NO_SEAT:
+		_stand_from_seat()  # (called away from his drink)
+	_hold_booth(p.get("sit", NO_SEAT))
 	plan = p
 	_drop_line()
 	_casting.clear()
@@ -1106,6 +1109,8 @@ func _begin_work() -> void:
 		if act == Brain.Act.SOCIAL and bool(plan.get("tavern", false)):
 			_start_tavern()
 		var face: Vector2i = _station_face(String(plan.get("station", "")), plan["node"]) if act == Brain.Act.CRAFT else plan["node"]
+		if plan.has("sit") and _sat_at == plan["sit"]:
+			face = cell + (plan["sit_face"] as Vector2i) - _sat_at  # (as seen from the bench he slid onto)
 		var anim := String(plan.get("anim", "stance"))
 		if act == Brain.Act.CRAFT:
 			_hold_hammer(String(plan.get("station", "")))
@@ -2870,8 +2875,8 @@ func _sit_at_station(station: String) -> bool:
 		Npc.seat_taken[cell] = self
 		_sat_at = cell
 		if not _has_sit_pose():
-			_sit_extra = 6.0  # (no sitting pose in these sheets: sinks a little, like a tavern patron)
-			_sprite.position.y += Npc.SIT_DROP + _sit_extra
+			_drop = Npc.SIT_DROP + 6.0  # (no sitting pose in these sheets: sinks a little, like a tavern patron)
+			_sprite.position.y += _drop
 	return true
 
 
@@ -4235,10 +4240,12 @@ func _finish_training() -> void:
 	_stats_updated()
 
 
-var _sat_at := Vector2i(-99999, -99999)
+const NO_SEAT := Vector2i(-99999, -99999)
+var _sat_at := NO_SEAT
+var _booth := NO_SEAT  # the bench of a booth he is on his way to: nobody else takes it, or the cell it is slid onto from
+var _drop := 0.0  # how far the sprite was sunk for sitting
 var _work_nudge := Vector2.ZERO
 var _shadow_nudge := Vector2.ZERO
-var _sit_extra := 0.0
 
 
 ## Settling in for a drink: take the seat (if it's one), and a word to the room.
@@ -4246,10 +4253,19 @@ func _start_tavern() -> void:
 	if bool(plan.get("cook", false)):  # at the hearth: cooking, not company
 		Speech.say(self, "Let's see what's in the pot.", Color("ffe9b0"), 2.2)
 		return
-	if Npc.seat_taken.has(cell) == false and _is_tavern_seat(cell):
+	var bench: Vector2i = plan.get("sit", NO_SEAT)
+	if bench != NO_SEAT and Npc.seat_taken.get(bench, self) == self:
+		_hold_booth(bench)
+		_booth = NO_SEAT
+		_sat_at = bench
+		position = _world.map_to_local(bench)  # (he slides in; `cell` stays the floor beside the booth)
+		_drop = Npc.SIT_DROP
+		_sprite.position.y += _drop
+	elif Npc.seat_taken.has(cell) == false and _is_tavern_seat(cell):
 		Npc.seat_taken[cell] = self
 		_sat_at = cell
-		_sprite.position.y += Npc.SIT_DROP
+		_drop = Npc.SIT_DROP
+		_sprite.position.y += _drop
 	var solo := String(plan.get("drink", "social")) == "solo"
 	var lines: Array = Life.data()["chat"]["solo" if solo else "tavern"]
 	Speech.say(self, String(lines[_rng.randi_range(0, lines.size() - 1)]), Color("fff3c4"), 2.4)
@@ -4284,7 +4300,18 @@ func _finish_cooking() -> void:
 	_stats_updated()
 
 
+## Keeps the booth bench `c` for him (NO_SEAT: none), and gives up the one kept before.
+func _hold_booth(c: Vector2i) -> void:
+	if _booth != NO_SEAT and _booth != c and Npc.seat_taken.get(_booth) == self:
+		Npc.seat_taken.erase(_booth)
+	_booth = NO_SEAT
+	if c != NO_SEAT and Npc.seat_taken.get(c, self) == self:
+		Npc.seat_taken[c] = self
+		_booth = c
+
+
 func _stand_from_seat() -> void:
+	_hold_booth(NO_SEAT)
 	if _work_nudge != Vector2.ZERO:
 		_sprite.position -= _work_nudge
 		_shift_shadow(-_shadow_nudge)
@@ -4294,10 +4321,11 @@ func _stand_from_seat() -> void:
 		return
 	if Npc.seat_taken.get(_sat_at) == self:
 		Npc.seat_taken.erase(_sat_at)
-	_sat_at = Vector2i(-99999, -99999)
-	if _sit_extra > 0.0:
-		_sprite.position.y -= Npc.SIT_DROP + _sit_extra
-	_sit_extra = 0.0
+	if _sat_at != cell and position == _world.map_to_local(_sat_at):
+		position = _world.map_to_local(cell)  # (out of the booth again)
+	_sat_at = NO_SEAT
+	_sprite.position.y -= _drop
+	_drop = 0.0
 
 
 ## A drink is over: cheered up (company, fun, comfort), and a little better known to whoever was there.

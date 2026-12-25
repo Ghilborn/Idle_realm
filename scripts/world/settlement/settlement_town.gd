@@ -1068,7 +1068,7 @@ func _add_prop(c: Vector2i, kind: String, blocking: bool) -> void:
 
 ## Furnishes `b` from its InteriorLayout (B4): cells under its ground floor's blocking furniture are
 ## PROP (so they block before the building streams in and Interiors.activate lays the same tiles),
-## and its seats ({cell, face}: the cell they look at) are the layout's ground-floor seats in public
+## and its seats ({cell, face[, from]}: the cell they look at; InteriorLayout.seat_ways) are the layout's ground-floor seats in public
 ## rooms (tavern patrons, the hero), or any ground-floor seat for a tavern without one there. The
 ## furniture itself is drawn by InteriorView. False when the building has no usable layout.
 func _furnish_from_layout(b: Dictionary) -> bool:
@@ -1093,6 +1093,8 @@ func _furnish_from_layout(b: Dictionary) -> bool:
 				continue
 			var f := maxi(0, InteriorLayout.DIR_NAMES.find(String(st["facing"])))
 			var seat := {"cell": st["cell"], "face": (st["cell"] as Vector2i) + InteriorLayout.DIRS[f]}
+			if st.has("from"):
+				seat["from"] = st["from"]  # (a bench in the wall row: walked to here, then slid onto)
 			any.append(seat)
 			if public.has(int(st["room"])):
 				seats.append(seat)
@@ -2363,6 +2365,7 @@ func _tavern_stands(b: Dictionary) -> Array:
 	var seat_cells := {}
 	for st: Dictionary in b.get("seats", []):
 		seat_cells[st["cell"]] = true
+		seat_cells[st.get("from", st["cell"])] = true
 	var want := int(((roles_data().get("squares", {}) as Dictionary)).get("tavern_stands", 6))
 	var mid := interior.position + interior.size / 2
 	for y in range(interior.position.y, interior.end.y):

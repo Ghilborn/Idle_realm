@@ -160,7 +160,7 @@ func language() -> void:
 	var house := InteriorLayout.generate({"id": 5, "type": "house", "rect": Rect2i(100, 100, 18, 12), "door": Vector2i(108, 111), "facing": "S", "stories": 2}, 77)
 	_check(not tavern["workstations"].is_empty() and not house["beds"].is_empty() and house["floors"][0]["doors"].size() > 1, "the generated ones to compare with are too bare")
 	# (keys only some entries have: an anchor at a piece; a stair that turns or ends in a wall row; which crafts there are)
-	var may_lack := ["piece", "turn", "foot_in", "landing_in", "side_landing", "cooking"]
+	var may_lack := ["piece", "from", "turn", "foot_in", "landing_in", "side_landing", "cooking"]
 	for side in SIDES:
 		var b := _building("tavern_hearth", side, Vector2i(10, 20))
 		var lay := Interiors.layout_of(b)
@@ -214,7 +214,7 @@ func reached() -> void:
 		_check((e["soft"] as Dictionary).is_empty(), "%s: furniture stands in the way in: %s" % [side, e["soft"]])
 		_check((lay["seats"] as Array).size() >= 35, "%s: only %d seats" % [side, lay["seats"].size()])
 		for s: Dictionary in lay["seats"]:
-			_check(_walk(g, b, s["cell"]) > 0.0, "%s: no way to the %s at %s" % [side, s["tag"], s["cell"]])
+			_check(_walk(g, b, s.get("from", s["cell"])) > 0.0, "%s: no way to the %s at %s" % [side, s["tag"], s["cell"]])
 		_check(lay["workstations"].has("cooking"), "%s: no kitchen fire" % side)
 		for craft: String in lay["workstations"]:
 			for w: Dictionary in lay["workstations"][craft]:
@@ -249,12 +249,13 @@ func two_sides() -> void:
 		pieces[side] = lay["floors"][0]["furniture"].size()
 		var all: Array = []
 		for s: Dictionary in lay["seats"]:
-			all.append(snappedf(_walk(g, b, s["cell"]), 0.1))
+			all.append(snappedf(_walk(g, b, s.get("from", s["cell"])), 0.1))
 		for w: Dictionary in lay["workstations"]["cooking"]:
 			all.append(snappedf(_walk(g, b, w["use_cell"]), 0.1))
 		for p: Dictionary in lay["floors"][0]["furniture"]:
 			if p["staff_cell"] != InteriorLayout.NONE:
 				all.append(snappedf(_walk(g, b, p["staff_cell"]), 0.1))
+		all.sort()  # (the cells of a booth are listed the other way round)
 		far[side] = all
 	for pair: Array in [["S", "E"], ["N", "W"]]:
 		_check(pieces[pair[0]] == pieces[pair[1]], "%s has %d pieces, %s %d" % [pair[0], pieces[pair[0]], pair[1], pieces[pair[1]]])

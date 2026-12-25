@@ -263,10 +263,7 @@ static func layout_of(b: Dictionary) -> Dictionary:
 			fo["furniture"][k]["use_cell"] = _shift(_use_cell(fl, fl.pieces[k]), rect.position)
 		out["floors"].append(fo)
 	InteriorLayout._collect_roles(floors, out, rect.position)
-	# A bench that stands in the wall row is drawn there, but nobody can walk to it.
-	out["seats"] = (out["seats"] as Array).filter(func(s: Dictionary) -> bool:
-		var fl: InteriorLayout.Floor = floors[int(s["floor"])]
-		return _room_at(fl, (s["cell"] as Vector2i) - rect.position) >= 0)
+	InteriorLayout.seat_ways(out)  # (benches in the wall row)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([id, int(b.get("sid", 0)), rect])
 	InteriorLayout._npc_anchors(floors, tdef, out, rect.position, rng)

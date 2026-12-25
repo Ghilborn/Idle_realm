@@ -555,6 +555,17 @@
    ]
   ]
  },
+ "S2-11": {
+  "state": "claimed",
+  "by": "helper-catalogue",
+  "since": "2026-12-25 04:17",
+  "log": [
+   [
+    "2026-12-25 04:17",
+    "claimed by helper-catalogue"
+   ]
+  ]
+ },
  "S2-12": {
   "state": "done",
   "by": "helper-view",

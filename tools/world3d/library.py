@@ -539,12 +539,12 @@ P = np.pi
 LAYERS = [
     ('plaster', 3.0, lambda: plaster(100, (.90, .77, .56), mean=.59)),
     ('plaster_ochre', 3.0, lambda: plaster(110, (.82, .62, .36), mean=.50)),
-    ('fieldstone', 2.0, lambda: stoneface(120, (.60, .56, .50), .43, .6, chisel=.0, stain=.20)),
-    ('castle', 2.0, lambda: stoneface(130, (.56, .56, .57), .45, .45, chisel=.7, stain=.16, spread=.20)),
-    ('sandstone', 2.0, lambda: stoneface(140, (.80, .64, .43), .54, .30, bed=.7, stain=.12, spread=.20)),
+    ('fieldstone', 2.0, lambda: stones(120, (.60, .56, .50), 7, 5, .006, .022, .045, .55, .30, .43, .30, .45, 7)),
+    ('castle', 2.0, lambda: stones(130, (.56, .56, .57), 5, 3, .004, .012, .010, .5, .22, .45, .10, .22, 7)),
+    ('sandstone', 2.0, lambda: stones(140, (.80, .64, .43), 5, 3, .003, .010, .008, .45, .20, .54, .08, .25, 6)),
     ('adobe', 3.0, lambda: plaster(150, (.74, .52, .36), True, .48)),
     ('logs', 1.6, lambda: logs(160, (.54, .40, .28), 4)),
-    ('brick', 1.4, lambda: stoneface(170, (.66, .36, .27), .42, .55, stain=.24, spread=.26, rough=.8)),
+    ('brick', 1.4, lambda: stones(170, (.66, .36, .27), 12, 4, .004, .007, .006, .65, .16, .42, .03, .05, 6, True, .75)),
     ('beam', 1.6, lambda: timber(180, (.46, .33, .23), 12, 2, .36, .75, .35, .25, 6)),
     ('oak', 1.6, lambda: timber(190, (.66, .44, .25), 12, 2, .44, .62, .15)),
     ('planks', 2.0, lambda: boards(200, (.60, .41, .25), 8, 2, .004, 1, .42)),
@@ -561,7 +561,7 @@ LAYERS = [
     ('flagstone', 3.0, lambda: pebbles(310, (.60, .57, .52), 5, .035, .09, .92, .46, .75, .85, .6, .05, bed=.45, bumpy=.22)),
     ('terracotta', 2.0, lambda: stones(320, (.76, .45, .30), 5, 5, .004, .010, .005, .6, .14, .45, .0, .0, 6, False, .6, .7)),
     ('mortar', 2.0, lambda: plaster(330, (.70, .68, .64), mean=.50, chips=False)),
-    ('rough_stone', 2.0, lambda: stoneface(340, (.56, .54, .51), .44, .75, chisel=.35, stain=.22, spread=.28, deep=7)),
+    ('rough_stone', 2.0, lambda: rockface(340, (.56, .54, .51), 0, .44, 4)),
     ('marble', 3.0, lambda: marble(350, (.84, .82, .79))),
     ('gravel', 1.6, lambda: pebbles(360, (.62, .58, .53), 26, .04, .35, .0, .45, .9, .95, .75, .02, bed=.45)),
     ('brick_paving', 1.6, lambda: basket(370, (.62, .38, .29))),
@@ -579,7 +579,7 @@ LAYERS = [
     ('corrupted', 3.0, lambda: earth(490, (.42, .32, .44), .35, cracks=.5)),
     ('cliff', 4.0, lambda: rockface(500, (.58, .53, .47), 7, .43)),
     ('cave', 3.0, lambda: rockface(510, (.46, .43, .42), 0, .37, 3)),
-    ('crypt', 2.0, lambda: stoneface(520, (.48, .50, .52), .38, .5, bed=.15, chisel=.4, stain=.30, spread=.22, rough=.75)),
+    ('crypt', 2.0, lambda: stones(520, (.48, .50, .52), 4, 3, .006, .016, .016, .45, .34, .38, .06, .15, 8, True)),
     ('mountain', 6.0, lambda: rockface(530, (.55, .55, .58), 4, .44, 4)),
     ('leather', 1.0, lambda: leather(540, (.47, .31, .21))),
     ('cloth', 1.0, lambda: weave(550, (.72, .66, .58), 48, .50)),
@@ -601,9 +601,35 @@ LAYERS = [
     ('glow_a', 1.0, glowing), ('glow_b', 1.0, glowing), ('glow_c', 1.0, glowing)]
 
 
+# The outside has layers of its own, so that nothing done for it changes the finished sets (the tavern). A vertex can only name 64 layers: a
+# model of the kit wears one of WORN, which no house uses otherwise, and the material's skin (SetLibrary.outside) draws the layer behind it.
+FACES = ['stone', 'plaster', 'timber', 'timber_end', 'thatch', 'slate', 'bark', 'earth']  # layers 64 to 71, sculpted: library_faces.py
+WORN = 26  # stone is written as layer 26, plaster as 27, and so on
+PLAIN = [  # layers 72 to 76: the stones of the houses (2, 3, 4, 7, 24) without the painted joints, until the houses wear FACES
+    ('fieldstone', 2.0, lambda: stoneface(120, (.60, .56, .50), .43, .6, chisel=.0, stain=.20)),
+    ('castle', 2.0, lambda: stoneface(130, (.56, .56, .57), .45, .45, chisel=.7, stain=.16, spread=.20)),
+    ('sandstone', 2.0, lambda: stoneface(140, (.80, .64, .43), .54, .30, bed=.7, stain=.12, spread=.20)),
+    ('brick', 1.4, lambda: stoneface(170, (.66, .36, .27), .42, .55, stain=.24, spread=.26, rough=.8)),
+    ('rough_stone', 2.0, lambda: stoneface(340, (.56, .54, .51), .44, .75, chisel=.35, stain=.22, spread=.28, deep=7)),
+]
+ALL = 80
+
+
 # ---- files ---------------------------------------------------------------------------------------------------------------
+def picture(name):
+    from PIL import Image
+    return np.array(Image.open(name))
+
+
 def make(n):
-    c, m = LAYERS[n][2]()
+    if n >= 64:
+        if n < 64 + len(FACES):  # (sculpted before: library_faces.py; the place of a face that is not there yet stays grey)
+            files = [os.path.join(ROOT, 'build/world3d/faces/%s_%s.png' % (FACES[n - 64], k)) for k in ('albedo', 'nrm')]
+            if os.path.isfile(files[0]):
+                return (n, *[picture(f) for f in files])
+        if not 72 <= n < 72 + len(PLAIN):
+            return n, np.full((N, N, 3), 128, np.uint8), np.full((N, N, 4), (128, 128, 220, 255), np.uint8)
+    c, m = (LAYERS[n] if n < 64 else PLAIN[n - 72])[2]()
     t = (np.dstack([clip01(c), clip01(m)]) * 255 + .5).astype(np.uint8)
     for ax in (0, 1):
         s = steps(t[:, :, [0, 1, 2, 6]], ax)
@@ -638,22 +664,24 @@ def seams(tile):
 
 
 def main():
-    keep = os.path.join(ROOT, 'build', 'world3d', 'library_tiles.npz')
     tiles = {}
-    if 'only' in OPT and os.path.isfile(keep):
-        z = np.load(keep)
-        tiles = {n: (z['c'][n], z['m'][n]) for n in range(64)}
-    todo = [int(x) for x in OPT['only'].split(',')] if 'only' in OPT and tiles else list(range(64))
+    if 'only' in OPT:  # the other layers stay as they are in the pictures
+        for k in ('albedo', 'nrm'):
+            a = picture(os.path.join(LIB, 'library_%s.png' % k))
+            for n in range(a.shape[0] // N * 8):
+                tiles.setdefault(n, []).append(a[n // 8 * N:n // 8 * N + N, n % 8 * N:n % 8 * N + N])
+    todo = [int(x) for x in OPT['only'].split(',')] if tiles else list(range(ALL))
     with ProcessPoolExecutor(int(OPT.get('jobs', 4))) as ex:
         for n, c, m in ex.map(make, todo):
             tiles[n] = (c, m)
-    C, M = np.stack([tiles[n][0] for n in range(64)]), np.stack([tiles[n][1] for n in range(64)])
-    os.makedirs(os.path.dirname(keep), exist_ok=True)
-    np.savez(keep, c=C, m=M)
-    lay = lambda a: a.reshape(8, 8, N, N, -1).transpose(0, 2, 1, 3, 4).reshape(8 * N, 8 * N, -1)
+    C, M = np.stack([tiles[n][0] for n in range(ALL)]), np.stack([tiles[n][1] for n in range(ALL)])
+    lay = lambda a: a.reshape(ALL // 8, 8, N, N, -1).transpose(0, 2, 1, 3, 4).reshape(ALL // 8 * N, 8 * N, -1)
     png(os.path.join(LIB, 'library_albedo.png'), lay(C))
     png(os.path.join(LIB, 'library_nrm.png'), lay(M))
     json.dump({name: {'layer': n, 'span': span} for n, (name, span, _) in enumerate(LAYERS)}, open(os.path.join(LIB, 'library.json'), 'w', newline='\n'), indent=1)
+    import library_faces as sculpted
+    json.dump({'face_' + f: {'layer': WORN + k, 'drawn': 64 + k, 'span': sculpted.SPAN[f], 'tints': {c: sculpted.tint(f, v) for c, v in sculpted.COLOURS[f].items()}}
+               for k, f in enumerate(FACES) if f in sculpted.FACES}, open(os.path.join(LIB, 'library_faces.json'), 'w', newline='\n'), indent=1)
     text = open(os.path.join(ROOT, 'docs/plans/world_rebuild/reference/library_import.txt'), encoding='utf-8').read()
     for f in ('library_albedo', 'library_nrm'):
         p = os.path.join(LIB, f + '.png.import')

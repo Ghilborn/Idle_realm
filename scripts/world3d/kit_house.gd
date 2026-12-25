@@ -1123,6 +1123,8 @@ static func _material(array: String, room: bool) -> ShaderMaterial:
 	var key := array + (" room" if room else "")
 	if not _mats.has(key):
 		var m := SetLibrary.set_material(array)
+		if array == "library":
+			SetLibrary.outside(m)
 		m.set_shader_parameter("stored", false)
 		if room:
 			m.set_shader_parameter("room", EVEN)

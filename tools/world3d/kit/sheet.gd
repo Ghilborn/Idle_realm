@@ -131,7 +131,7 @@ func _sample(want: String) -> Dictionary:
 
 
 func _material(room := false) -> ShaderMaterial:
-	var m := SetLibrary.set_material("library")
+	var m := SetLibrary.outside(SetLibrary.set_material("library"))
 	m.set_shader_parameter("stored", false)
 	if room:
 		m.set_shader_parameter("room", Vector2(0.10, 0.30))

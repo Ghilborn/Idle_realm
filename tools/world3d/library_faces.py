@@ -3,8 +3,7 @@
 
 Every mark is a cut in a real surface, in units: the planes a mason leaves, single chisel dints, the sweeps of a
 trowel, the growth rings of a sliced log, its pores and drying splits. Blender lays the surface out as a fine mesh and renders what the
-light needs: which way it leans, how open each spot is. The colours follow kit v3 (docs/art/style_v3_palette.json), a little cooler, for the new sun is warm; the wood
-is that of its boards, and a tint makes it the dark oak of its beams.
+light needs: which way it leans, how open each spot is. The faces themselves are pale and plain; a tint gives each its colour (`tint` below; library.json lists those of kit v3).
 
   python3 tools/world3d/library_faces.py [stone plaster timber] [--out=build/world3d/faces]       about 1 minute
 gives NAME_albedo.png and NAME_nrm.png (512 px, both ways without a seam): normal x, y, roughness, openness, as in library.py.
@@ -64,31 +63,31 @@ def stone(seed=11):
     for _ in range(210):  # broad planes, each struck at its own slant: the lowest cut wins
         x, y = s.place()
         at, a, b = s.spot(x, y, r.uniform(0, 6.28), r.uniform(.17, .32), r.uniform(.12, .22))
-        s.h[at] = np.minimum(s.h[at], r.uniform(-.005, .001) + r.normal(0, .0062) * a + r.normal(0, .0062) * b + .024 * np.hypot(a, b) ** 4)
+        s.h[at] = np.minimum(s.h[at], r.uniform(-.005, .001) + r.normal(0, .0026) * a + r.normal(0, .0026) * b + .024 * np.hypot(a, b) ** 4)
     s.h = soft(s.h, 3.2)  # no sharp ridge stays between them: the point goes over it all
-    s.h += .0018 * s.drift(7, power=1.3)
+    s.h += .0010 * s.drift(7, power=1.3)
     lean = s.drift(1.5)
     for _ in range(2600):  # the point of the chisel, struck again and again: short shallow dints in rows, a hand's breadth one way, then another
         x, y = s.place()
         turn = .9 + 1.0 * lean[int(y / s.span * N) % N, int(x / s.span * N) % N] + r.normal(0, .10)
         at, a, b = s.spot(x, y, turn, r.uniform(.014, .034), r.uniform(.008, .014))
-        s.h[at] -= np.clip(1 - b * b, 0, 1) ** 1.5 * step(-1, -.45, a) * step(1, -.5, a) * r.uniform(.0006, .0021)
-    for _ in range(700):  # pores
+        s.h[at] -= np.clip(1 - b * b, 0, 1) ** 1.5 * step(-1, -.45, a) * step(1, -.5, a) * r.uniform(.0003, .0012)
+    for _ in range(420):  # pores
         x, y = s.place()
         size = .0020 + .0050 * r.random() ** 4
         at, a, b = s.spot(x, y, 0, size, size * r.uniform(.6, 1))
         s.h[at] -= np.clip(1 - a * a - b * b, 0, 1) ** .5 * size * .30
-    s.h += s.drift(45, power=.9) * .0011  # the grain of the stone itself
+    s.h += s.drift(45, power=.9) * .0008  # the grain of the stone itself
     s.tone += .055 * s.drift(2.5) + .040 * s.drift(90, power=.3)
-    return s, dict(colour='#7f8084', wet=.86, dirt=.30, crest=.10, warm=(1.0, .985, .955), deep=1.6, sky=.42)
+    return s, dict(colour='#b9babd', wet=.86, dirt=.25, crest=.08, warm=(1.0, .985, .955), deep=1.6, sky=.36)
 
 
 def plaster(seed=21):
     """Lime plaster: sweeps of the trowel, each laid flat over the last with a low edge, sand that caught under it."""
-    s = Slab(2.0, seed)
+    s = Slab(3.0, seed)
     r = s.r
-    s.h += .007 * s.drift(3)
-    for _ in range(520):
+    s.h += .007 * s.drift(4.5)
+    for _ in range(1170):
         x, y = s.place()
         turn, long, wide, bend = r.normal(.35, .55), r.uniform(.16, .36), r.uniform(.055, .10), r.uniform(-.7, .7)
         at, a, b = s.spot(x, y, turn, long, wide * 2)
@@ -98,18 +97,18 @@ def plaster(seed=21):
         flat = (old * on).sum() / max(on.sum(), 1) + r.uniform(-.0006, .0010) + .0024 * b * r.uniform(-1, 1)
         s.h[at] = old + (flat - old) * on * .62 + .0009 * lip * np.exp(-((b - .97) / .16) ** 2) * step(1., .1, np.abs(a))  # the low ridge its edge leaves, now and then
         s.tone[at] = s.tone[at] * (1 - .5 * on) + on * r.normal(0, .020)
-    for _ in range(900):  # a grain of sand dragged along: a short groove
+    for _ in range(1600):  # a grain of sand dragged along: a short groove
         x, y = s.place()
         at, a, b = s.spot(x, y, r.normal(.35, .5), r.uniform(.008, .035), .0022)
         s.h[at] -= np.clip(1 - b * b, 0, 1) * step(1, .2, np.abs(a)) * .0009
-    for _ in range(2600):  # grains standing out and pinholes
+    for _ in range(4200):  # grains standing out and pinholes
         x, y = s.place()
         size = r.uniform(.002, .0052)
         at, a, b = s.spot(x, y, 0, size, size)
         s.h[at] += np.clip(1 - a * a - b * b, 0, 1) ** .5 * size * (.30 if r.random() < .75 else -.40)
-    s.h += .00030 * s.drift(80, power=.4)
-    s.tone += .030 * s.drift(2) + .012 * s.drift(70, power=.3)
-    return s, dict(colour='#c0ad8d', wet=.94, dirt=.22, crest=.10, warm=(1.0, .97, .91), deep=1.8, sky=.55)
+    s.h += .00030 * s.drift(110, power=.4)
+    s.tone += .026 * s.drift(3) + .012 * s.drift(100, power=.3)
+    return s, dict(colour='#dcd3c4', wet=.94, dirt=.22, crest=.10, warm=(1.0, .97, .91), deep=1.8, sky=.55)
 
 
 def timber(seed=31):
@@ -135,7 +134,7 @@ def timber(seed=31):
         late = late * (1 - m) + m * (.5 + .5 * np.sin(d * 17))
         knot = np.maximum(knot, m)
     s.h += .0016 * late + .0016 * knot
-    s.tone += -.17 * late - .24 * knot
+    s.tone += -.12 * late - .20 * knot
     adze = np.full((N, N), .01)
     for _ in range(150):  # the adze: shallow scoops across the grain
         px, py = s.place()
@@ -157,7 +156,7 @@ def timber(seed=31):
         s.h[at] -= c ** .7 * .012
         s.tone[at] -= c ** .7 * .55
     s.tone += .07 * s.drift(1.5, sx=.6, sy=2) + .035 * s.drift(26, power=.4, sx=.10, sy=1)
-    return s, dict(colour='#6f5843', wet=.80, dirt=.30, crest=.22, warm=(1.0, .93, .85), deep=1.5, sky=.30)
+    return s, dict(colour='#8f7760', wet=.80, dirt=.30, crest=.22, warm=(1.0, .93, .85), deep=1.3, sky=.24)
 
 
 def timber_end(seed=41):
@@ -182,9 +181,26 @@ def timber_end(seed=41):
         px, py = s.place()
         at, a, b = s.spot(px, py, .5 + r.normal(0, .04), r.uniform(.02, .06), .0010)
         s.h[at] -= np.clip(1 - np.abs(b), 0, 1) * step(1, .4, np.abs(a)) * .0005
-    return s, dict(colour='#7d6650', wet=.82, dirt=.30, crest=.15, warm=(1.0, .93, .85), deep=1.4, sky=.15)
+    return s, dict(colour='#96806a', wet=.82, dirt=.30, crest=.15, warm=(1.0, .93, .85), deep=1.4, sky=.15)
 
 
+# The colours of kit v3 (docs/art/style_v3_palette.json), a little cooler and darker, for the sun of the 3D view is warm: lit, they are the old ones.
+COLOURS = {'stone': {'castle': '#7f8084', 'common': '#807b75', 'step': '#97928a', 'pale': '#aea99e'},
+           'plaster': {'common': '#c0ad8d', 'farm': '#c9c2b2', 'slum': '#928979'},
+           'timber': {'board': '#6f5843', 'door': '#5c4634', 'beam': '#41352c'}}
+COLOURS['timber_end'] = COLOURS['timber']
+
+
+def linear(colour):
+    c = np.array([int(colour[k:k + 2], 16) for k in (1, 3, 5)]) / 255
+    return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+
+
+def tint(name, colour, looks={'stone': '#b9babd', 'plaster': '#dcd3c4', 'timber': '#8f7760', 'timber_end': '#96806a'}):
+    return [round(float(v), 3) for v in linear(colour) / linear(looks[name])]
+
+
+SPAN = {'stone': 2.0, 'plaster': 3.0, 'timber': 1.6, 'timber_end': .5}  # how many units one picture covers
 FACES = {'stone': stone, 'plaster': plaster, 'timber': timber, 'timber_end': timber_end}
 
 

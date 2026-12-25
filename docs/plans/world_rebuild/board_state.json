@@ -850,6 +850,10 @@
    [
     "2026-12-25 04:15",
     "From S2-35: setkit/core.py _tile() read the library as 64 pictures and stopped every Blender script that makes a new tile, since the picture has 80. Mended in 3827185 (it goes by the picture's height)."
+   ],
+   [
+    "2026-12-25 04:24",
+    "The opened tavern by day is back to the approved picture: room_sun.py writes where the old sun reached into the stored light (build_set.py runs it after each bake); FAR_WALLS and the joint light in set_lit.gdshader are gone. Outdoor light untouched. Left: people throw no long sun shadow indoors."
    ]
   ]
  },

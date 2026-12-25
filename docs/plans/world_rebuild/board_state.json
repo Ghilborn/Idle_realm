@@ -804,6 +804,10 @@
    [
     "2026-12-25 03:56",
     "Samples of the new direction are pushed: library_faces.py (sculpted stone, plaster, timber and a beam's end) and library_look.gd (pictures). Not in the library: the owner looks first. The tavern keeps today's layers 0 to 60; the new faces need places of their own, for the library's 64 are full. The second painted round (paving, roofs, wood) is dropped, not pushed."
+   ],
+   [
+    "2026-12-25 04:13",
+    "Thatch, slate, bark and earth are sculpted too, not pushed: the owner sees a whole house first. The coordinator has pictures. To check by S2-33: by day the new daylight also lights the tavern's inside differently from the approved picture (behind the bar, on the shelves, the wall foot); the surfaces are the approved ones again, bit for bit."
    ]
   ]
  },

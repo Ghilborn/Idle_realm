@@ -3,12 +3,16 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --audio-driver Dummy --resolution 900x900 --script res://tools/world3d/library_look.gd -- --in=build/world3d/faces --out=/tmp/faces SHOT ...
 ##   SHOT  stone:12  plaster:22  timber:12  all:12      a block (or all three beside each other) at that hour; stone:12:0.0625 with voxel blocks
 
-const FACES := ["stone", "plaster", "timber", "timber_end", "ground"]
-const SPAN := {"stone": 2.0, "plaster": 3.0, "timber": 1.6, "timber_end": 0.5, "ground": 1.0}
+const FACES := ["stone", "plaster", "timber", "timber_end", "thatch", "slate", "bark", "earth", "ground"]
+const SPAN := {"stone": 2.0, "plaster": 3.0, "timber": 1.6, "timber_end": 0.5, "thatch": 2.0, "slate": 1.6, "bark": 1.5, "earth": 3.0, "ground": 1.0}
 const TINT := Color(1, 1, 1)
 const STONE := Color(0.437, 0.440, 0.453)  # kit v3's colours on the pale faces: COLOURS in library_faces.py
-const PLASTER := Color(0.883, 0.821, 0.727)
+const PLASTER := Color(0.737, 0.642, 0.483)
 const BOARD := Color(0.579, 0.529, 0.480)
+const THATCH := Color(0.300, 0.337, 0.431)
+const SLATE := Color(0.093, 0.108, 0.135)
+const BARK := Color(0.349, 0.362, 0.378)
+const EARTH := Color(0.416, 0.460, 0.533)
 const OAK := Color(0.192, 0.193, 0.215)
 
 var clock := SkyClock.new()
@@ -82,6 +86,25 @@ func _run() -> void:
 				_timber(Vector3.ZERO)
 				look = Vector3(-0.05, 0.15, 0.08)
 				high = 2.0
+			"thatch":  # a thick layer and the one above it
+				look.y = 0.35
+				high = 1.95
+				for k in 2:
+					_block(Vector3(0, 0.34 + 0.20 * k, 0.20 - 0.30 * k), Vector3(1.2, 0.16, 0.95), 0.05, ["thatch", "thatch", "thatch"], 0, THATCH * (1.0 - 0.06 * k)).rotation.x = 0.62
+			"slate":
+				look.y = 0.32
+				for row in 4:
+					for k in 5:
+						var n := k + row * 7
+						var one := _block(Vector3(-0.60 + 0.262 * k + 0.13 * (row % 2), 0.20 + 0.115 * row, 0.36 - 0.17 * row), Vector3(0.255, 0.022, 0.34), 0.005, ["slate", "slate", "slate"], 0, SLATE * (0.78 + 0.13 * ((n * 5) % 7)))
+						one.rotation.x = 0.52 + 0.02 * ((n * 3) % 4)
+			"bark":
+				_log(Vector3(0, 0.24, 0.0), 0.23, 1.5)
+				look.y = 0.22
+			"earth":
+				_block(Vector3(0, 0.03, 0), Vector3(1.5, 0.16, 1.5), 0.02, ["earth", "earth", "earth"], 0, EARTH)
+				look.y = 0.05
+				high = 2.3
 			"all":
 				_stone(Vector3(-0.55, 0, 0.9))
 				_plaster(Vector3(0, 0, 0))
@@ -116,7 +139,7 @@ func _timber(at: Vector3) -> void:  # a beam in the dark oak of kit v3, and two 
 
 ## A block with round worn edges. `chips` > 0: that many pieces are broken off its edges and corners (shape, not picture).
 ## faces: what the sides along x, y and z wear.
-func _block(at: Vector3, size: Vector3, worn: float, faces: Array, chips: int, tint: Color) -> void:
+func _block(at: Vector3, size: Vector3, worn: float, faces: Array, chips: int, tint: Color) -> MeshInstance3D:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([size, chips, snappedf(at.z, 0.01)])
 	var h := size * 0.5
@@ -187,6 +210,47 @@ func _block(at: Vector3, size: Vector3, worn: float, faces: Array, chips: int, t
 	mi.position = at
 	mi.material_override = skin
 	place.add_child(mi)
+	return mi
+
+
+## A round log along x, in its bark; the end is sawn.
+func _log(at: Vector3, thick: float, long: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var around := 28
+	for i in 13:
+		for k in around + 1:
+			var a := TAU * k / around
+			var out := Vector3(0, cos(a), sin(a))
+			st.set_normal(out)
+			st.set_uv(Vector2(float(k) / around * roundf(TAU * thick / 1.5 * 1.0 + 0.5), (float(i) / 12 - 0.5) * long / 1.5))
+			st.set_color(Color(BARK.r, BARK.g, BARK.b, (FACES.find("bark") + 0.5) / 64.0))
+			st.add_vertex(Vector3((float(i) / 12 - 0.5) * long, 0, 0) + out * thick * (1.0 + 0.03 * sin(a * 2.0 + i * 0.5)))
+	for i in 12:
+		for k in around:
+			var a := i * (around + 1) + k
+			for n: int in [a, a + around + 1, a + 1, a + 1, a + around + 1, a + around + 2]:
+				st.add_index(n)
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.position = at
+	mi.material_override = skin
+	place.add_child(mi)
+	var end := SurfaceTool.new()
+	end.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in around:
+		for v: Vector2 in [Vector2.ZERO, Vector2.from_angle(TAU * k / around), Vector2.from_angle(TAU * (k + 1) / around)]:
+			end.set_normal(Vector3.RIGHT)
+			end.set_uv(v * 0.45 + Vector2(0.5, 0.5))
+			end.set_color(Color(0.62, 0.56, 0.50, 3.5 / 64.0))
+			end.add_vertex(Vector3(long * 0.5, v.y * thick * 0.985, v.x * thick * 0.985))
+	end.generate_tangents()
+	var cap := MeshInstance3D.new()
+	cap.mesh = end.commit()
+	cap.position = at
+	cap.material_override = skin
+	place.add_child(cap)
 
 
 func _steps(half: float, worn: float) -> PackedFloat32Array:

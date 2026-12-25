@@ -1,0 +1,12 @@
+{
+	"st_street_light": {"size": [0.71, 2.91, 1.17], "array": "models_out"},
+	"st_message_board": {"size": [2.46, 2.3, 1.13], "array": "models_big"},
+	"st_flag_market": {"size": [1.91, 3.19, 1.0], "array": "models_out"},
+	"st_stall_c_full": {"size": [3.32, 2.3, 3.22], "array": "models_big"},
+	"st_wagon_full": {"size": [1.45, 2.18, 4.0], "array": "models_big"},
+	"st_hay_bale": {"size": [0.73, 0.51, 1.0], "array": "models_out"},
+	"st_well": {"size": [1.44, 2.22, 1.21], "array": "library"},
+	"st_barrel": {"size": [0.5, 0.62, 0.51], "array": "library"},
+	"st_crate": {"size": [0.5, 0.44, 0.5], "array": "library"},
+	"st_crates": {"size": [1.03, 0.78, 0.73], "array": "library"}
+}

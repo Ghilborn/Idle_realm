@@ -52,7 +52,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | helper-tavern | claimed by helper-tavern |
 | [x] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, n |
 | [x] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | helper-kit | done, commit 60064749: Six styles stand and pass their tests (its own proof of 02:39). A fresh reviewer still  |
-| [~] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | helper-catalogue | From the coordinator: prefer the owner's models over new ones, and show the first few in one picture before al |
+| [~] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | helper-catalogue | Well, barrel and crates now have the fine relief of the houses. New pictures by day, at night and blocky: revi |
 | [x] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | helper-view | done, commit b49dfbc0: w3 test world3d: 33 of 33 (two new: every walker gets a body and loses it, with 30 anim |
 | [~] | S2-13 | Townsfolk in 3D | L | S2-12 | helper-view | claimed by helper-view |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
@@ -60,14 +60,14 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Oak rebuilt from modelled leaves (leaves_town.py, layer 60) and pushed; 5,518 / 1,490 / 8 triangles. Strict re |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
-| [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | Owner, 2026-12-25: "3 fine relief" for all houses. Slate was on that house; thatch is seen by the owner on the |
+| [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | Correction for helper-kit: straw and slate run down the slope along V, bark up the trunk along V (only timber  |
 | [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | helper-light: outdoors only: sky, sun, moon of light.json, the outdoor branches of set_lit.gdshader, the groun |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
-| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | Owner, 2026-12-25: "3 fine relief": the _f versions. Now the other doors and windows to match, for S2-39. |
+| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame,  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
-| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Owner, 2026-12-25, on the grass: "1 yes" (lawns and meadows). Next: dirt, sand, the wet kinds, each shown alon |
+| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Owner, 2026-12-25: grass '1 yes' (lawns and meadows): in the ground now (GRASS, BLOOM, TURF, MEADOW). Path and |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |
-| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | claimed by helper-kit |
+| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | From S2-35: doors and windows for the five other styles are pushed, picture review/S2-35/five_styles_old_and_n |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |
 | [~] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | Owner, 2026-12-25, on the curb: "2 yes" (use it along all town roads). Now into the game. |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |

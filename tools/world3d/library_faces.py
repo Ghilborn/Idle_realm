@@ -29,11 +29,11 @@ class Slab:
     def spot(self, x, y, turn, long, wide):
         """The patch round one stroke -> index, and its own axes: a along (-1..1), b across (-1..1)."""
         px = N / self.span
-        k = int(np.ceil(np.hypot(long, wide) * px)) + 2
-        cx, cy = x * px, y * px
-        ix, iy = np.arange(int(cx) - k, int(cx) + k + 1), np.arange(int(cy) - k, int(cy) + k + 1)
-        dx, dy = np.meshgrid((ix - cx) / px, (iy - cy) / px)
         c, s = np.cos(turn), np.sin(turn)
+        kx, ky = (int(np.ceil((abs(p) + abs(q)) * px)) + 2 for p, q in ((long * c, wide * s), (long * s, wide * c)))
+        cx, cy = x * px, y * px
+        ix, iy = np.arange(int(cx) - kx, int(cx) + kx + 1), np.arange(int(cy) - ky, int(cy) + ky + 1)
+        dx, dy = np.meshgrid((ix - cx) / px, (iy - cy) / px)
         return np.ix_(iy % N, ix % N), (dx * c + dy * s) / long, (dy * c - dx * s) / wide
 
     def drift(self, waves, seed_step=0, power=1.6, sx=1, sy=1):
@@ -184,11 +184,97 @@ def timber_end(seed=41):
     return s, dict(colour='#96806a', wet=.82, dirt=.30, crest=.15, warm=(1.0, .93, .85), deep=1.4, sky=.15)
 
 
+def thatch(seed=51):
+    """Straw laid close, stalk over stalk, down the slope (y). The steps between the layers of a roof are shape, not picture."""
+    s = Slab(2.0, seed)
+    r = s.r
+    s.h[:] = -.02
+    swell, many = s.drift(5), 21000
+    for i in range(many):
+        x, y = s.place()
+        long, wide = r.uniform(.07, .17), r.uniform(.0040, .0068)
+        at, a, b = s.spot(x, y, np.pi / 2 + r.normal(0, .055), long, wide)
+        up = -.0140 + .014 * i / many + .0040 * a  # each lies on the ones before it; the cut end stands out a little
+        stalk = np.where((np.abs(b) < 1) & (np.abs(a) < 1), up + wide * np.sqrt(np.clip(1 - b * b, 0, 1)), -1)
+        on = stalk > s.h[at]
+        s.h[at] = np.where(on, stalk, s.h[at])
+        s.tone[at] = np.where(on, r.normal(0, .085), s.tone[at])
+    s.h += .0050 * swell
+    s.tone += .035 * s.drift(2.5)
+    return s, dict(colour='#c2aa80', wet=.90, dirt=.42, crest=.10, warm=(1.0, .93, .82), deep=1.0, sky=.10)
+
+
+def slate(seed=61):
+    """The split face of one slate: thin leaves that broke off unevenly, a faint grain down the slope (y)."""
+    s = Slab(1.6, seed)
+    leaf = s.drift(2.2, power=1.9) + .16 * s.drift(9, power=1.2)
+    for level, deep in ((-.75, .0016), (-.05, .0012), (.55, .0018)):
+        s.h += deep * step(level - .05, level + .07, leaf)
+    s.h += .0007 * s.drift(26, power=.7, sx=1.0, sy=.22).T + .0016 * s.drift(5) + .00035 * s.drift(80, power=.4)
+    for _ in range(260):  # small scales gone
+        x, y = s.place()
+        at, a, b = s.spot(x, y, np.pi / 2 + s.r.normal(0, .3), s.r.uniform(.006, .022), s.r.uniform(.003, .008))
+        s.h[at] -= .0008 * step(1, .7, a * a + b * b)
+    s.tone += .040 * s.drift(2.5) + .030 * s.drift(24, power=.5, sx=1.0, sy=.25).T + .015 * s.drift(80, power=.3)
+    return s, dict(colour='#a9adb6', wet=.66, dirt=.25, crest=.12, warm=(1.0, .99, .97), deep=1.7, sky=.30)
+
+
+def bark(seed=71):
+    """Oak bark up the trunk (y): long plates, split from each other by deep clefts, scaly on top."""
+    s = Slab(1.5, seed)
+    r = s.r
+    y, x = np.mgrid[0:N, 0:N] / N * s.span
+    wx, wy = .030 * s.drift(5) + .012 * s.drift(14), .05 * s.drift(4)
+    near, second = np.full((N, N), 9.), np.full((N, N), 9.)
+    who = np.zeros((N, N), int)
+    wrap = lambda d: (d + s.span / 2) % s.span - s.span / 2
+    for k in range(90):  # the plates: each spot belongs to the nearest middle, measured five times as long as wide
+        px, py = s.place()
+        d = np.hypot(wrap(x + wx - px), wrap(y + wy - py) / 4.2)
+        closer = d < near
+        second = np.where(closer, near, np.minimum(second, d))
+        who = np.where(closer, k, who)
+        near = np.where(closer, d, near)
+    gap = second - near
+    body = step(.002, .020, gap)
+    s.h += .026 * body ** .8 + .006 * r.random(90)[who] * body
+    for _ in range(1500):  # scales, one over the other
+        px, py = s.place()
+        at, a, b = s.spot(px, py, np.pi / 2 + r.normal(0, .25), r.uniform(.020, .060), r.uniform(.010, .022))
+        s.h[at] += .0026 * (a * .5 + .5) * step(1, .75, np.maximum(np.abs(a), np.abs(b)) + .15 * np.sin(5 * a + px * 9)) * body[at]
+    s.h += (.0018 * s.drift(30, power=.7, sx=1.0, sy=.30).T + .0007 * s.drift(70, power=.5)) * body
+    s.tone += .10 * (r.random(90)[who] - .5) + .04 * s.drift(3) - .08 * (1 - body)
+    return s, dict(colour='#8d8073', wet=.90, dirt=.30, crest=.18, warm=(1.0, .93, .86), deep=1.0, sky=.20)
+
+
+def earth(seed=81):
+    """Trodden earth: a soft uneven bed, crumbs, clods half sunk in it, a few small stones of the same dust."""
+    s = Slab(3.0, seed)
+    r = s.r
+    s.h += .016 * s.drift(4) + .006 * s.drift(12, power=1.2)
+    bed = s.h.copy()
+    for size, n, high in ((.030, 260, .55), (.016, 1100, .6), (.0075, 7000, .7)):
+        for _ in range(n):
+            px, py = s.place()
+            z = size * r.uniform(.6, 1.35)
+            at, a, b = s.spot(px, py, r.uniform(0, 6.28), z, z * r.uniform(.6, .95))
+            d = a * a + b * b + .16 * np.sin(3 * np.arctan2(b, a) + px * 40)
+            lump = np.where(d < 1, bed[at] + z * high * np.sqrt(np.clip(1 - d, 0, 1)) - z * .22, -9)
+            on = lump > s.h[at]
+            s.h[at] = np.where(on, lump, s.h[at])
+            s.tone[at] = np.where(on, r.normal(.015, .045), s.tone[at])
+    s.h = soft(s.h, 1.0) + .0010 * s.drift(110, power=.4)
+    s.tone += .050 * s.drift(3) + .030 * s.drift(12) + .030 * s.drift(100, power=.3)
+    return s, dict(colour='#9c8a74', wet=.95, dirt=.40, crest=.08, warm=(1.0, .95, .88), deep=1.0, sky=.08)
+
+
 # The colours of kit v3 (docs/art/style_v3_palette.json), a little cooler and darker, for the sun of the 3D view is warm: lit, they are the old ones.
 COLOURS = {'stone': {'castle': '#7f8084', 'common': '#807b75', 'step': '#97928a', 'pale': '#aea99e'},
            'plaster': {'common': '#c0ad8d', 'farm': '#c9c2b2', 'slum': '#928979'},
            'timber': {'board': '#6f5843', 'door': '#5c4634', 'beam': '#41352c'}}
 COLOURS['timber_end'] = COLOURS['timber']
+COLOURS.update({'thatch': {'farm': '#706756', 'dark': '#4d463d'}, 'slate': {'common': '#363c47', 'wealthy': '#2b313c', 'fresh': '#4a515e'},
+                'bark': {'oak': '#564f48', 'pole': '#6b5a49'}, 'earth': {'town': '#686056', 'dry': '#82796c'}})
 
 
 def linear(colour):
@@ -196,12 +282,12 @@ def linear(colour):
     return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 
 
-def tint(name, colour, looks={'stone': '#b9babd', 'plaster': '#dcd3c4', 'timber': '#8f7760', 'timber_end': '#96806a'}):
+def tint(name, colour, looks={'stone': '#b9babd', 'plaster': '#dcd3c4', 'timber': '#8f7760', 'timber_end': '#96806a', 'thatch': '#c2aa80', 'slate': '#a9adb6', 'bark': '#8d8073', 'earth': '#9c8a74'}):
     return [round(float(v), 3) for v in linear(colour) / linear(looks[name])]
 
 
-SPAN = {'stone': 2.0, 'plaster': 3.0, 'timber': 1.6, 'timber_end': .5}  # how many units one picture covers
-FACES = {'stone': stone, 'plaster': plaster, 'timber': timber, 'timber_end': timber_end}
+SPAN = {'stone': 2.0, 'plaster': 3.0, 'timber': 1.6, 'timber_end': .5, 'thatch': 2.0, 'slate': 1.6, 'bark': 1.5, 'earth': 3.0}  # how many units one picture covers
+FACES = {'stone': stone, 'plaster': plaster, 'timber': timber, 'timber_end': timber_end, 'thatch': thatch, 'slate': slate, 'bark': bark, 'earth': earth}
 
 
 # ---- Blender: the mesh and its light ------------------------------------------------------------------------------------------

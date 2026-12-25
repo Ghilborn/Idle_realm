@@ -578,6 +578,14 @@
    [
     "2026-12-25 04:18",
     "From the coordinator: prefer the owner's models over new ones, and show the first few in one picture before all are made."
+   ],
+   [
+    "2026-12-25 04:37",
+    "Clean stop: the first ten are pushed (c9da7712): the owner's stall, street light, notice board, flag, wagon and hay bale, and the old kit's well, barrel, crate and pile of crates. Pictures: review/S2-11/first_by_day.jpg, first_at_night.jpg. Goes on after the doors and windows (S2-35, S2-39). To know: set_lit.gdshader has a new uniform bright (1.6 for the owner's models outdoors, their pictures are dark under our film). trough_water and wood_pile wait: their light copies were unwrapped with some faces turned inwards, so their pictures hold the dark inside; model_in.py should drop inner shells before thinning, then convert and pack these two again (hay_bale has it too, cured in street.py by a second skin). The wells and crates get the fine relief like the houses."
+   ],
+   [
+    "2026-12-25 04:53",
+    "Well, barrel and crates now have the fine relief of the houses. New pictures by day, at night and blocky: review/S2-11/first_*.jpg. Waits for the owner's word on them before the rest is made."
    ]
   ]
  },
@@ -897,6 +905,14 @@
    [
     "2026-12-25 04:35",
     "Owner, 2026-12-25: \"3 fine relief\" for all houses. Slate was on that house; thatch is seen by the owner on the first thatched house before it spreads. Then the plain copies 72 to 76 go out. The tavern's inside stays as approved."
+   ],
+   [
+    "2026-12-25 04:36",
+    "For helper-kit: thatch, slate, bark and earth are in, layers 68 to 71. In setkit: M.face_thatch (span 2.0, tints farm, dark), M.face_slate (1.6: common, wealthy, fresh), M.face_bark (1.5: oak, pole), M.face_earth (3.0: town, dry). Draw with SetLibrary.outside() as the other faces. Grain: thatch straws and bark run along U. Each slate is a real thin plate, the face gives only its skin. Next faces: log, adobe, castle stone."
+   ],
+   [
+    "2026-12-25 04:36",
+    "Correction for helper-kit: straw and slate run down the slope along V, bark up the trunk along V (only timber has its grain along U). So M.face_thatch on a roof: V from ridge to eaves. The rest of the note stands: layers 68 to 71, spans 2.0, 1.6, 1.5, 3.0, drawn with SetLibrary.outside()."
    ]
   ]
  },
@@ -971,6 +987,10 @@
    [
     "2026-12-25 04:35",
     "Owner, 2026-12-25: \"3 fine relief\": the _f versions. Now the other doors and windows to match, for S2-39."
+   ],
+   [
+    "2026-12-25 04:53",
+    "All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame, window and room sides for fieldstone, log, sandstone, adobe and castlestone, each with a second level; index data/world3d/pieces/doors_kit.json. Leaves 516 to 644 triangles, 1.2 MB in all. Pictures: review/S2-35/timber_set.jpg, five_styles_old_and_new.jpg. Left to judge: how they stand in helper-kit's sample house of each style."
    ]
   ]
  },
@@ -998,6 +1018,10 @@
    [
     "2026-12-25 04:34",
     "Owner, 2026-12-25, on the grass: \"1 yes\" (lawns and meadows). Next: dirt, sand, the wet kinds, each shown alone."
+   ],
+   [
+    "2026-12-25 04:36",
+    "Owner, 2026-12-25: grass '1 yes' (lawns and meadows): in the ground now (GRASS, BLOOM, TURF, MEADOW). Path and soil are baked but worn by nothing before the yes. For S2-41: grass blades lean up to 0.2 over the border line and are drawn in the ground, so a kerb piece covers them."
    ]
   ]
  },
@@ -1009,6 +1033,14 @@
    [
     "2026-12-25 04:34",
     "claimed by helper-kit"
+   ],
+   [
+    "2026-12-25 04:43",
+    "From S2-35: the whole timber set of doors and windows is pushed, picture review/S2-35/timber_set.jpg. data/world3d/pieces/doors_kit.json names every piece per style with the hole it needs, its hinge and where it goes: door, balcony door, window (ground and upper), room sides (.._in, z 0 = the room's face), shop front open and shut (one cell, its cupboard reaches .42 into the room), dormer and dormer2 windows. Each has a second level .._lo for Medium. The other styles come next in the same file, in your order: fieldstone, log, sandstone, adobe, castlestone."
+   ],
+   [
+    "2026-12-25 04:49",
+    "From S2-35: doors and windows for the five other styles are pushed, picture review/S2-35/five_styles_old_and_new.jpg. doors_kit.json has them all: one leaf (dr_plank_f) and one set of room sides for the five, a frame with two steps and a window for each style. Your walls keep the old kit's own holes (KW.DOOR, KW.WIN), nothing widened as for timber; z 0 = half the wall's T from its middle. CORRECTION: a leaf opens inwards at +90 degrees, not -90 as I wrote on S2-31; the file says so. Seen on the way: with old_kit.surface() the castle stone comes out beige, the old picture is a cool blue-grey, and fieldstone is a little too warm; when you correct K_STONE there, rebuild doors_kit3.py too, its steps and sills take the colour from the same function. Balcony door, dormer windows and shop front are the timber ones for every style. Two things not made: the narrow window_c of the stone styles, say if you need it."
    ]
   ]
  },

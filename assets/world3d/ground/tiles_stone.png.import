@@ -2,7 +2,7 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://8ju3b2luolfq"
+uid="uid://b6ag2s87a2c1"
 path="res://.godot/imported/tiles_stone.png-f11567522f250fdf96a580492bc0e943.ctexarray"
 metadata={
 "vram_texture": false
@@ -25,4 +25,4 @@ compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1
 slices/horizontal=1
-slices/vertical=2
+slices/vertical=4

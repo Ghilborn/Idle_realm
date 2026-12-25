@@ -63,7 +63,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | claimed by helper-tavern-b |
 | [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | helper-light: outdoors only: sky, sun, moon of light.json, the outdoor branches of set_lit.gdshader, the groun |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
-| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | claimed by helper-catalogue-b |
+| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | Owner, 2026-12-25: "3 fine relief": the _f versions. Now the other doors and windows to match, for S2-39. |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Owner, 2026-12-25, on the grass: "1 yes" (lawns and meadows). Next: dirt, sand, the wet kinds, each shown alon |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |

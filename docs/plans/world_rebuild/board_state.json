@@ -514,5 +514,16 @@
     "Look ready, waits for the owner: lanterns or string lights. Then the final bake of both plans, checks, push. Corner booths: left as they are. Each covers the wall row and the wall column, so only one of its four bench cells is floor; no change to the set's json gives a second seat a person could sit on (shift is one value for the whole piece). It needs a rule in SetCatalogue: a booth bench in the wall row counts as reached from the cell beside the booth's table."
    ]
   ]
+ },
+ "S2-27": {
+  "state": "claimed",
+  "by": "helper-houses",
+  "since": "2026-12-25 02:11",
+  "log": [
+   [
+    "2026-12-25 02:11",
+    "claimed by helper-houses"
+   ]
+  ]
  }
 }

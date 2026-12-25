@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**28 of 134 done**, 3 claimed, 0 waiting for the owner, 1 blocked. About 95 hours of work left.
+**28 of 134 done**, 4 claimed, 0 waiting for the owner, 1 blocked. About 95 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -56,7 +56,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | - |  |
 | [ ] | S2-13 | Townsfolk in 3D | L | S2-12 | - |  |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
-| [ ] | S2-27 | Any house from the kit **ready** | L | S2-07, S2-09 | - |  |
+| [~] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | claimed by helper-houses |
 | [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | - |  |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |
 | [ ] | S2-17 | Doors | M | S2-15 | - |  |

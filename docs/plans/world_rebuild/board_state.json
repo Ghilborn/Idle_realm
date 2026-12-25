@@ -1091,7 +1091,7 @@
   ]
  },
  "S2-41": {
-  "state": "claimed",
+  "state": "review",
   "by": "helper-light-b",
   "since": "2026-12-25 04:35",
   "log": [
@@ -1122,6 +1122,10 @@
    [
     "2026-12-25 04:55",
     "In the running game (Kerb3D is a layer of World3DView, KerbLines knows where it runs, Ground3D ends paving and grass at its line, walkers step up onto it). Tests: kerb 2, ground, origin pass. Open: a lighter level for Medium, speed on the phone (S2-40)."
+   ],
+   [
+    "2026-12-25 05:05",
+    "ready for the owner, commit baf4e2c: Owner's yes 2026-12-25 04:32Z. In the running game along all paved town roads, islands ringed; tests kerb, ground, origin pass; at most about 2,500 triangles a chunk. Not done: a lighter level for Medium; speed on the phone."
    ]
   ]
  }

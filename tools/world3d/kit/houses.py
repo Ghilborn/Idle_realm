@@ -83,7 +83,7 @@ def cobbled(h0, h1, n, hole=None, z=0.0, top=None, mat=None):
         if any(abs(x - a) < (w + b) / 2 + .02 and abs(y - d) < (h + e) / 2 + .02 for a, d, b, e in put):
             continue
         put.append((x, y, w, h))
-        block(x, y, z, w, h, R.uniform(.022, .045), mat)
+        block(x, y, z, w, h, R.uniform(.022, .045) if mat is None else R.uniform(.014, .030), mat)
         if len(put) == n:
             break
 
@@ -91,13 +91,13 @@ def cobbled(h0, h1, n, hole=None, z=0.0, top=None, mat=None):
 def block(x, y, z, w, h, d, mat=None, lean=.012):
     """A stone in the wall's face: a front with four slanting edges."""
     mat = mat or STONE
-    i = min(.028, w * .18, h * .2)
+    i = min(.028, w * .18, h * .2) if mat.name == 'fieldstone' else h * .30  # (rubble is worn: broad soft edges)
     q = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
     foot = [(x + a * w / 2 + R.uniform(-lean, lean), y + b * h / 2 + R.uniform(-lean, lean)) for a, b in q]
     top = [(p + -a * i, r + -b * i) for (p, r), (a, b) in zip(foot, q)]
     v = [(p, r, z - .004) for p, r in foot] + [(p, r, z + d) for p, r in top]
     fs = [[4, 5, 6, 7]] + [[k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k] for k in range(4)]
-    o, sp = (R.random(), R.random()), mat.span * (1.7 if mat.name == 'fieldstone' else 1.2)
+    o, sp = (R.random(), R.random()), mat.span * (1.7 if mat.name == 'fieldstone' else 2.4)
     uv = [(p / sp + o[0], r / sp + o[1]) for p, r in foot + top]
     add(v, fs, [uv[k] for g in fs for k in g], mat.pick(), True)
 
@@ -905,8 +905,11 @@ def balcony():
     beam((-1.0, y + .84, .82), (1.0, y + .84, .82), .10, .08, WOOD, sag=0)
     for i in range(11):
         x = -.82 + i * .164
-        if abs(x) > .06:
+        if abs(x) > .06 and i % 5:
             beam((x, y + .05, .82), (x, y + .80, .82), .045, .045, WOOD, sag=0)
+    for x in (-.94, .94):
+        for z in (.14, .36, .58):
+            beam((x, y + .02, z), (x, y + .80, z), .045, .045, WOOD, sag=0)
 
 
 # ---- signs -----------------------------------------------------------------------------------------------------------------------

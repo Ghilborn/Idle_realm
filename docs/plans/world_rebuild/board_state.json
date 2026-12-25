@@ -1178,6 +1178,10 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner 2026-12-25 05:29Z, claim kept. DONE and pushed (e827731): the whole timber set in fine relief, 14 houses and stores passed check_house, 9,600 to 12,000 triangles a house. OPEN: fieldstone sample house, round two (even thin joints, one soft coat of straw with a stitched ridge, roof window moved clear of the chimney, new ground in the pictures; 11,900 triangles) is made but untested and unpushed; then one sample each of log, sandstone, adobe, castle stone; their full sets, signs, the second level for Medium. In timber stub_*, step_* and lean_post still wear the older surfaces. WAITS FOR THE OWNER'S YES: the fieldstone house (picture review/S2-39/fieldstone_house_old_and_new.jpg, not shown to them yet), and later each other style. PARKED: the shared folder world3d/parked/S2-39 (README, patch on 9583642, scripts). NEXT: finish the band's corner stone, retake the picture, ask, then run kit_numbers, tests, ids.sh, check_house and push; then log."
+   ],
+   [
+    "2026-12-25 22:35",
+    "FIELDSTONE DONE and pushed, owner's yes 2026-12-25: walls ('Yes coarser straw, ridge line more of a area roof and no cylinder') and roof ('Oak and roof pass.'). 5-48 = 13,677 triangles, kit 13.0 MB. kit_house.gd: _clear_of (dormer beside a chimney), _ridge_in_slope (a low wing's ridge in a higher slope; the old plan left a hole). NEXT: log sample house, shown before it spreads."
    ]
   ]
  },

@@ -775,7 +775,7 @@
   ]
  },
  "S2-31": {
-  "state": "claimed",
+  "state": "review",
   "by": "helper-kit",
   "since": "2026-12-25 02:58",
   "log": [
@@ -830,6 +830,10 @@
    [
     "2026-12-25 04:33",
     "Owner 2026-12-25: \"3 fine relief\": finish B for the houses. Order: slim it, the whole timber set, then one sample house each for fieldstone, log, sandstone (wealthy), adobe, castlestone."
+   ],
+   [
+    "2026-12-25 04:34",
+    "ready for the owner, commit 1ff158b9: Stairs approved, then the timber house in two finishes shown; the owner chose B, fine relief. What is left (slimming, the whole set, Medium) is S2-39."
    ]
   ]
  },

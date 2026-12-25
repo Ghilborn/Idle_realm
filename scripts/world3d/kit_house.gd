@@ -96,6 +96,7 @@ var _shut_for := 0.0
 var veil := 0.0  # SetNode.VEILED: it stands before the hero's room and is nearly gone
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 var _open_door := false
+var _swung := 0.0
 
 static var _kit := {}
 static var _lock := Mutex.new()
@@ -141,7 +142,8 @@ class Made:
 	var ms := 0.0
 	var users := 0
 	var smoke := Vector3.INF
-	var street: Array = []  # lamps outside: [Vector2, power, reach]
+	var leaf := {}  # {hinge, angle}: "front_door" is the leaf alone and swings (Door3D); empty: it is shut or open
+	var street: Array = []  # lamps outside: [Vector2, power, reach, true for the door's: it shines through the open door]
 	var lights: Array = [[], []]  # KitLight.plan of both floors
 	var tops: Array = [[], []]  # [{at, slot, room, turn}]
 	var panes: Array = [[], []]  # the windows of the far walls of both floors, where the day comes in
@@ -533,9 +535,15 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 			var q := p.duplicate()
 			q.id = String(p.id).replace("closed", "open")
 			var o := spot(q, corner, dice, {})
-			if not o.is_empty():
+			var swings := {} if o.is_empty() or s.is_empty() else Door3D.of(s.mesh + " " + o.mesh, _numbers[s.mesh], _numbers[o.mesh])
+			if not swings.is_empty():
+				m.leaf = {"hinge": s.at * swings.hinge, "angle": swings.angle}
+				_put(out, "front_wall", s.merged({"mesh": s.mesh + " wall", "model": swings.wall}, true))
+				_put(out, "front_wall", {"mesh": "floor_boards", "model": _boards(_seen_through(j.b), {}, j.corner, 0.0), "at": Transform3D.IDENTITY, "id": "floor", "roof": false})
+				s = s.merged({"mesh": s.mesh + " leaf", "model": swings.leaf}, true)
+			elif not o.is_empty():
 				_put(out, "front_door_open", o)
-			m.street.append([_out_of(s.at, 0.8), 1.6, 4.5])
+			m.street.append([_out_of(s.at, 0.8), 1.6, 4.5, true])
 		elif String(p.id).begins_with("shop_open"):
 			var q := p.duplicate()
 			q.id = String(p.id).replace("open", "closed")
@@ -565,6 +573,21 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 		for c in BuildingShape.cells(BuildingShape.parts_of(j.b)):
 			var a := c - j.corner
 			_put(out, "roof_0", {"mesh": "lining" + cover, "id": "lining", "roof": true, "at": Transform3D(Basis.IDENTITY, Vector3(a.x + 0.5, under.get(a, foot) - 0.14, a.y + 0.5))})
+	return out
+
+
+## The floor that shows through the open street door of a closed house, which has no rooms yet: three cells deep and three wide.
+static func _seen_through(b_: Dictionary) -> Dictionary:
+	var all := {}
+	for c: Vector2i in BuildingShape.cells(BuildingShape.parts_of(b_)):
+		all[c] = true
+	var out := {}
+	var way: Vector2i = b_.door - b_.door_front
+	for deep in 3:
+		for side in range(-1, 2):
+			var c: Vector2i = b_.door + way * deep + Vector2i(way.y, way.x).abs() * side
+			if all.has(c):
+				out[c] = true
 	return out
 
 
@@ -1449,8 +1472,18 @@ func gone(part: String) -> float:
 	return _gone.get(part, goal(part, state))
 
 
+## Turns the leaf of the street door on its hinge: 0 = shut, 1 = wide open.
 func swing(share: float) -> void:
-	_open_door = share >= 0.5
+	if share == _swung:
+		return
+	var let := _swung > Door3D.LETS_LIGHT
+	_swung = share
+	_open_door = share >= 0.5 and _skin != null and _skin.leaf.is_empty()
+	if _grid != null and state != "closed" and let != (share > Door3D.LETS_LIGHT):
+		_grid.set_walls(self, walls())
+	if _parts.has("front_door") and _skin != null and not _skin.leaf.is_empty():
+		var hinge: Vector3 = _skin.leaf.hinge
+		(_parts.front_door as MeshInstance3D).transform = Transform3D(Basis.IDENTITY, hinge) * Transform3D(Basis(Vector3.UP, float(_skin.leaf.angle) * share), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -hinge)
 
 
 ## Is the shop's counter open now? By day, or all night where the sign says so.
@@ -1515,6 +1548,8 @@ func step(delta: float) -> void:
 				_grid.tint(l[0], Color(day.x, day.y, day.z) * (DAY_IN * (1.0 - open_[l[3]])))
 				continue
 			var power: float = lamps if l[2] == "B" else maxf(lamps, SetNode.BY_DAY)
+			if l.size() > 4 and l[4]:
+				power *= lerpf(Door3D.SHUT, 1.0, _swung)
 			_grid.tint(l[0], (l[1] as Color) * (power * (1.0 - open_[l[3]]) * float(strength[l[2]]) * (1.0 + wobble(l[2]) * (0.16 if l[2] == "A" else 0.05))))
 
 
@@ -1562,7 +1597,7 @@ func walls() -> Array[Rect2]:
 	var way: Vector2i = b.door_front - b.door
 	var runs := {}  # one rectangle for a straight wall, not one for each cell
 	for e: Dictionary in edges:
-		if e.cell == b.door and e.dir == way:
+		if e.cell == b.door and e.dir == way and (state == "closed" or _swung > Door3D.LETS_LIGHT):
 			continue
 		_run(runs, e.cell, e.dir, 0.15)
 	if state != "closed":
@@ -1614,7 +1649,7 @@ func join(grid: LightGrid) -> void:
 	var o := Vector2(position.x, position.z)
 	for s: Array in _skin.street:
 		var c := KitLight.CANDLE.srgb_to_linear() * float(s[1])
-		_burning.append([grid.add(o + s[0], c, s[2], 1.0), c, "B", ""])
+		_burning.append([grid.add(o + s[0], c, s[2], 1.0), c, "B", "", s.size() > 3])
 	if _rooms != null:
 		_light_rooms()
 

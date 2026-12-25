@@ -9,6 +9,7 @@ extends WorldLayer3D
 
 const STAY := 8.0  # cells the hero goes on before a house whose chunk has gone is freed
 const NEAR_DOOR := 3  # cells from the door: its rooms are made ready (sooner, when his way leads through it)
+const DOORS_TO := 40.0  # cells from the hero: farther doors stay as they are
 const VEIL_S := 0.45
 const HOLE_S := 0.35
 const DIM_S := 2.0  # a household's lamps go out
@@ -36,6 +37,7 @@ class Lot:
 	var lamps := 1.0  # strength of B and A it should have now
 	var fires := 1.0
 	var waited := 0.0
+	var door := 0.0  # how far its street door stands open
 
 
 var houses: Array[Lot] = []
@@ -272,6 +274,11 @@ func step(delta: float) -> void:
 		h.hole = move_toward(h.hole, hides, delta / HOLE_S)
 		h.node.veil = h.veil
 		h.node.hole = h.hole
+		if h.kind != "block" and _far(h) < DOORS_TO:
+			var open_ := Door3D.share(h.b)
+			moves = moves or open_ != h.door
+			h.door = open_
+			h.node.swing(open_)
 		_light(h, delta)
 		h.waited += delta
 		if moves or h == open_house or delta == 0.0 or h.waited > STILL_STEP or h.node.busy():

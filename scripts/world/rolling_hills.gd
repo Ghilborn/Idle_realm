@@ -131,7 +131,7 @@ func hut_of(square: Vector2i) -> Vector2i:
 
 
 func _hut_fits(gen: WorldGenerator, c: Vector2i) -> bool:
-	if gen.biome_at(c) != WorldGenerator.Biome.SWAMP or gen.pois != null and not gen.pois.poi_at(c).is_empty() or gen.town != null and gen.town.clearing.grow(6).has_point(c):
+	if gen.biome_at(c) != WorldGenerator.Biome.SWAMP or _in_place(gen, c) or gen.town != null and gen.town.clearing.grow(6).has_point(c):
 		return false
 	for y in range(-2, 3):
 		for x in range(-2, 4):
@@ -233,6 +233,16 @@ func _most_at(node: Vector2i) -> float:
 	return h
 
 
+## Does a town, a village or another place lie here? By the plans alone: asking PoiManager.poi_at would lay out a whole far city.
+static func _in_place(gen: WorldGenerator, c: Vector2i) -> bool:
+	if gen.sites != null and not (gen.sites.city_plan_at(c).is_empty() and gen.sites.town_plan_at(c).is_empty()):
+		return true
+	if gen.pois == null:
+		return false
+	var p := gen.pois.poi_in_region(gen.pois.region_of(c))
+	return not p.is_empty() and (p["rect"] as Rect2i).has_point(c)
+
+
 ## Must the land round this node stay level: a town, a place, water, the desert (which has its dunes)?
 func _level_at(gen: WorldGenerator, node: Vector2i) -> bool:
 	var known: Variant = _level.get(node)
@@ -242,8 +252,8 @@ func _level_at(gen: WorldGenerator, node: Vector2i) -> bool:
 	var out := gen.biome_at(c) == WorldGenerator.Biome.DESERT
 	if not out:
 		out = gen.town != null and gen.town.clearing.grow(4).has_point(c) or gen.hero_lot.has_area() and gen.hero_lot.grow(4).has_point(c)
-	if not out and gen.pois != null:
-		out = not gen.pois.poi_at(c).is_empty()
+	if not out:
+		out = _in_place(gen, c)
 	if not out:
 		for o: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
 			if gen.raw_wet(c + o):

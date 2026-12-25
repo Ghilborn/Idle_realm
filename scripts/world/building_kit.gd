@@ -49,28 +49,34 @@ static var _cfg: Dictionary = {}
 static var _shadowed: Dictionary = {}  # building rect -> it has cast shadow sprites (kit v3)
 static var _looks: Dictionary = {}  # building key -> its look (the variety picks)
 static var _plans: Dictionary = {}  # building key -> its RoofPlan (or null: the old roof rows)
+static var _lock := Mutex.new()  # held while the tables above are read or filled: the 3D view plans its houses on other threads (KitHouse)
 
 
 ## Tests and tools: use this config instead of data/building_kit.json (and forget the looks).
 static func use_config(c: Dictionary) -> void:
+	_lock.lock()
 	_plans.clear()
 	_cfg = c
 	_looks.clear()
 	_shadowed.clear()
+	_lock.unlock()
 
 
 ## Tests: pretend these sheets are there ({sheet: {id: meta}}), e.g. the v2 catalogue before it is
 ## rendered. `reset()` goes back to the files.
 static func use_index(idx: Dictionary) -> void:
+	_lock.lock()
 	_index = idx
 	_sheet_dir.clear()
 	_omitted.clear()
 	_sheet_top.clear()
 	_looks.clear()
 	_shadowed.clear()
+	_lock.unlock()
 
 
 static func reset() -> void:
+	_lock.lock()
 	_plans.clear()
 	_cfg = {}
 	_index = {}
@@ -79,6 +85,7 @@ static func reset() -> void:
 	_sheet_top.clear()
 	_looks.clear()
 	_shadowed.clear()
+	_lock.unlock()
 
 
 static func kit_version() -> int:
@@ -184,13 +191,23 @@ static func src_rect(m: Dictionary) -> Rect2:
 
 
 static func cfg() -> Dictionary:
+	_lock.lock()
 	if _cfg.is_empty():
 		_cfg = GameData.load_json("res://data/building_kit.json")
-	return _cfg
+	var out := _cfg
+	_lock.unlock()
+	return out
 
 
 ## The pieces of one sheet ({} when the sheet isn't there).
 static func sheet(sheet_name: String) -> Dictionary:
+	_lock.lock()
+	var out: Variant = _sheet_now(sheet_name)
+	_lock.unlock()
+	return out
+
+
+static func _sheet_now(sheet_name: String) -> Dictionary:
 	if not _index.has(sheet_name):
 		var d: Dictionary = {}
 		for folder: String in _dirs_for(sheet_name):
@@ -220,12 +237,26 @@ static func sheet(sheet_name: String) -> Dictionary:
 
 ## True for an id the sheet leaves out on purpose (its "omitted" list): draw nothing, no placeholder.
 static func is_omitted(sheet_name: String, id: String) -> bool:
+	_lock.lock()
+	var out: Variant = _is_omitted_now(sheet_name, id)
+	_lock.unlock()
+	return out
+
+
+static func _is_omitted_now(sheet_name: String, id: String) -> bool:
 	sheet(sheet_name)
 	return (_omitted.get(sheet_name, {}) as Dictionary).has(id)
 
 
 ## [sx, sy] map px a ground shadow moves per px of lift (top-level "ground_shift" of a shadow sheet).
 static func ground_shift(shadow_sheet: String) -> Vector2:
+	_lock.lock()
+	var out: Variant = _ground_shift_now(shadow_sheet)
+	_lock.unlock()
+	return out
+
+
+static func _ground_shift_now(shadow_sheet: String) -> Vector2:
 	sheet(shadow_sheet)
 	var a: Array = (_sheet_top.get(shadow_sheet, {}) as Dictionary).get("ground_shift", [1.1527, -0.1547])
 	return Vector2(float(a[0]), float(a[1]))
@@ -498,6 +529,13 @@ static func _is_window(e: Dictionary, storey: int, seed_value: int) -> bool:
 ## picks from data/building_kit.json "variety" (per base material set) and "type_looks" (per type),
 ## all dice from hash([vseed, "variety", sid]) so no other stream moves. Cached per building.
 static func look(b: Dictionary) -> Dictionary:
+	_lock.lock()
+	var out: Variant = _look_now(b)
+	_lock.unlock()
+	return out
+
+
+static func _look_now(b: Dictionary) -> Dictionary:
 	var rect: Rect2i = b["rect"]
 	var stories := maxi(1, int(b.get("box_stories", b.get("stories", 1))))
 	var key := hash([int(b.get("vseed", 0)), int(b.get("sid", 0)), rect, String(b.get("type", "")), b.get("parts", []), stories,
@@ -1501,6 +1539,13 @@ static func _sign(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: 
 
 ## The top-level keys of a sheet's json (scale, "step_px", ...), {} when it is not there.
 static func sheet_top(sheet_name: String) -> Dictionary:
+	_lock.lock()
+	var out: Variant = _sheet_top_now(sheet_name)
+	_lock.unlock()
+	return out
+
+
+static func _sheet_top_now(sheet_name: String) -> Dictionary:
 	sheet(sheet_name)
 	return _sheet_top.get(sheet_name, {})
 
@@ -1511,6 +1556,13 @@ const ROOF_PLAN := preload("res://scripts/world/roof_plan.gd")
 
 
 static func steep_plan(b: Dictionary, lk: Dictionary, parts: Array[Rect2i]) -> Object:
+	_lock.lock()
+	var out: Variant = _steep_plan_now(b, lk, parts)
+	_lock.unlock()
+	return out
+
+
+static func _steep_plan_now(b: Dictionary, lk: Dictionary, parts: Array[Rect2i]) -> Object:
 	var rc: Dictionary = cfg().get("roofs", {})
 	if not bool(rc.get("enabled", false)) or kit_version() < 3 or BuildingShape.layout_version < 5:
 		return null

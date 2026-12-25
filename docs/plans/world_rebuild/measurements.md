@@ -91,7 +91,7 @@ Pixel 8, the same walk. Two numbers: at 12 and at 22 o'clock.
 
 - **Memory is solved:** 1,605 MB before, 349 now, limit 400. The street brings two more pairs of pictures (`models_out`, `models_big`, reckoned about 44 MB each), so Ultra would come to about 437 MB: S2-11 and S2-40 have to find 40 MB or load `models_big` only near a market.
 - **The steps of 30 hold.** Triangles, draw calls and script time are within their limits everywhere.
-- **The steps of 60 do not hold,** although script and graphics together need 12 to 16 ms of 16.7. A step held at 30 shows more graphics time than one at 60 with more pixels: the phone lowers its clocks when it may, so a time alone says little. Cause not known yet; S2-40 looks for it, frame pacing first, heat second.
+- **The steps of 60 do not hold,** although script and graphics together need 12 to 16 ms of 16.7. A step held at 30 shows more graphics time than one at 60 with more pixels: the phone lowers its clocks when it may, so a time alone says little. Cause not known yet; S2-40 looks for it: how frame pacing (it is on, mode 2) and the engine's own limit get along first, heat second.
 
 ## 2026-12-25: S2-40, what the engine's own code says about late frames
 

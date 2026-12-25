@@ -436,6 +436,17 @@
    ]
   ]
  },
+ "S2-10": {
+  "state": "claimed",
+  "by": "helper-kit",
+  "since": "2026-12-25 02:10",
+  "log": [
+   [
+    "2026-12-25 02:10",
+    "claimed by helper-kit"
+   ]
+  ]
+ },
  "S2-14": {
   "state": "done",
   "by": "helper-trees",

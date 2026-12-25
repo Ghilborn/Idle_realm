@@ -877,7 +877,7 @@
   ]
  },
  "S2-40": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-view",
   "since": "2026-12-25 04:01",
   "log": [
@@ -888,6 +888,10 @@
    [
     "2026-12-25 04:14",
     "Waits for a run on the owner's phone: button Find out (4 min) in the lab, then Copy. Suspect: Engine.max_fps 60 and the screen's own beat held the same frame twice; Quality3D.pace cures it if so. Next after the numbers: cut the dearest parts that nobody sees."
+   ],
+   [
+    "2026-12-25 04:14",
+    "BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. helper-view goes on with S2-40 when the figures are there."
    ]
   ]
  },

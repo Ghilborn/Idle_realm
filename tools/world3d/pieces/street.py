@@ -262,11 +262,19 @@ def main():
         size = [max(v[k] for v in o.bound_box) - min(v[k] for v in o.bound_box) for k in (0, 2, 1)]
         about[i] = {'size': [round(s, 2) for s in size], 'array': twin}
         print('PIECE_', i, about[i]['size'], sum(len(f) - 2 for f in p.f), flush=True)
-    with open(os.path.join(REPO, 'data', 'world3d', 'pieces', 'street.json'), 'w', newline='\n') as f:
-        f.write('{\n' + ',\n'.join('\t%s: %s' % (json.dumps(k), json.dumps(v)) for k, v in about.items()) + '\n}\n')
+    keep_about(about)
     out = os.path.join(BUILD, 'pieces', 'street.blend')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=out)
 
 
-main()
+def keep_about(about):
+    """street.json with these pieces new; those of the other script (stalls.py) stay."""
+    path = os.path.join(REPO, 'data', 'world3d', 'pieces', 'street.json')
+    about = {**json.load(open(path)), **about}
+    with open(path, 'w', newline='\n') as f:
+        f.write('{\n' + ',\n'.join('\t%s: %s' % (json.dumps(k), json.dumps(v)) for k, v in about.items()) + '\n}\n')
+
+
+if __name__ == '__main__':
+    main()

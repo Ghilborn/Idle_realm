@@ -4,6 +4,8 @@ Owner: "Pause work and update tracking document". **Build nothing until the owne
 
 **Where it stands:** 149 tasks: 44 done, 11 half done, 94 not begun. Stage 1 is finished (23 of 23). Stage 2: 21 of 42 done.
 
+**Since then, alone in the main channel, at the owner's word ("You work solo from now on"):** the market stalls are done: empty, full, without a roof, and the hero's own with flags (`tools/world3d/pieces/stalls.py`); `st_stall_c_full` is no longer used in the game. Next, also at the owner's word: the remaining townsfolk (S2-13). Everything else stays paused.
+
 ### Finished
 
 - **Stage 1:** the tavern (one floor, inside approved, must stay exactly as it is), all 91 of the owner's models light enough for the phone, sets, light, hours, quality steps, the lab app.

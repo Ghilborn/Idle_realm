@@ -2,6 +2,7 @@ extends SceneTree
 ## Pictures of what stands in a street, on the town's paving in the game's light and angle (stages/stage_2.md, S2-11).
 ##   xvfb-run -a godot --path . --audio-driver Dummy --resolution 1600x1200 --script res://tools/world3d/pieces/street_look.gd -- --out=/tmp/street SHOT ...
 ##   SHOT  first:12  first:22  first:12:0.0625      the first few together at that hour, with voxel blocks of that size
+##         stall_full:12  stall_empty  stall_open  stall_open_empty  stall_hero     the market stalls
 ##         st_well:12[:0.0625]                       one piece alone, large, beside a hero's height (1.65)
 
 const PIECES := "res://assets/world3d/pieces/%s.glb"
@@ -9,7 +10,13 @@ const FIRST := [  # id, x, z, turn
 	["st_stall_c_full", -1.7, -2.4, 0], ["st_street_light", 1.05, -1.5, 0], ["st_message_board", 3.0, -2.5, 0], ["st_flag_market", -3.6, -2.0, 0],
 	["st_well", -0.35, 1.7, 0], ["st_wagon_full", 3.0, 1.35, 0], ["st_crates", -3.35, 0.6, 0], ["st_barrel", -2.5, 0.75, 20], ["st_barrel", -2.75, 1.35, 70],
 	["st_hay_bale", -2.35, 3.0, 70], ["st_hay_bale", -1.75, 2.35, 160]]
-const LAMPS := [["st_street_light", 2.45, 8.0], ["st_stall_c_full", 1.9, 2.0]]  # id, height, strength
+const SHOWS := {  # the market stalls: stalls.py
+	"stall_empty": [["st_stall", 0.0, 0.0, 0]],
+	"stall_full": [["st_stall", 0.0, 0.0, 0], ["st_stall_goods", 0.0, 0.0, 0], ["st_stall_stores", 0.0, 0.0, 0]],
+	"stall_hero": [["st_stall", 0.0, 0.0, 0], ["st_stall_goods", 0.0, 0.0, 0], ["st_stall_stores", 0.0, 0.0, 0], ["st_stall_flags", 0.0, 0.0, 0]],
+	"stall_open": [["st_stall_open", 0.0, 0.0, 0], ["st_stall_open_goods", 0.0, 0.0, 0], ["st_stall_stores", 0.0, 0.0, 0]],
+	"stall_open_empty": [["st_stall_open", 0.0, 0.0, 0]]}
+const LAMPS := [["st_street_light", 2.45, 8.0], ["st_stall_c_full", 1.9, 2.0], ["st_stall", 1.9, 2.0]]  # id, height, strength
 
 var about: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/street.json"))
 var clock := SkyClock.new()
@@ -85,13 +92,15 @@ func _shot(what: String) -> void:
 		place.queue_free()
 	place = Node3D.new()
 	root.add_child(place)
-	var all: Array = FIRST if bits[0] == "first" else [[bits[0], 0.0, 0.0, 0]]
+	var all: Array = FIRST if bits[0] == "first" else SHOWS.get(bits[0], [[bits[0], 0.0, 0.0, 0]])
 	for p: Array in all:
 		_put(p[0], p[1], p[2], p[3])
 		for l: Array in LAMPS:
 			if l[0] == p[0] and float(now.lamps) > 0.0:
 				lights.append(grid.add(Vector2(p[1] + 0.3, p[2] + 0.5), KitHouse.CANDLE.srgb_to_linear() * float(l[2]) * 0.35 * float(now.lamps), 5.0, 1.0))
-	if all.size() == 1:
+	if SHOWS.has(bits[0]):
+		Iso3D.aim(cam, Vector3(0.05, 1.05 if bits[0] != "stall_open" else 0.75, 0.0), 5.1 * Iso3D.PX)
+	elif all.size() == 1:
 		var size: Array = about[bits[0]].size
 		var man := MeshInstance3D.new()
 		var pill := CapsuleMesh.new()

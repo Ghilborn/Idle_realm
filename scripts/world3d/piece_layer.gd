@@ -17,6 +17,8 @@ var _half := {}  # chunk -> [piece -> Array of Transform3D (places in the chunk)
 var _nodes := {}  # chunk -> Node3D
 var _to_fetch: Array[String] = []
 var _again := {}  # chunk -> true: something changed there
+var _stalls := {}  # Node3D -> [item, what it shows now]
+var _look_again := 0.0  # seconds until the hero's stall is looked at again
 var _corner := "--corner=1" in OS.get_cmdline_user_args()
 
 static var _cfg := {}
@@ -102,7 +104,8 @@ func refresh(chunk: Vector2i, _rect: Rect2i) -> void:
 	_again[chunk] = true
 
 
-func step(_delta: float) -> void:
+func step(delta: float) -> void:
+	_look_at_stalls(delta)
 	if _corner:
 		_corner = false
 		_set_corner()
@@ -215,7 +218,10 @@ func wants(kind: String) -> bool:
 
 
 func add_item(item: Dictionary) -> Variant:
-	var list: Variant = cfg().props.get(String(item.data.get("kind", ""))) if item.kind == "prop" else null
+	var kind := String(item.data.get("kind", ""))
+	if kind == "stall":
+		kind = _stall_now(item.cell)
+	var list: Variant = cfg().props.get(kind) if item.kind == "prop" else null
 	if list == null and item.data.get("kind", "") != "hitching_post":
 		return _plain.add_item(item)
 	var node := Node3D.new()
@@ -224,15 +230,51 @@ func add_item(item: Dictionary) -> Variant:
 		list = []
 	node.position = Iso3D.place(item.cell, Iso3D.up_of_px(world.generator.height_at(item.cell) * Heights.level_px()))
 	node.position += Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
-	for p: Array in list:
-		var it := piece(p[0], Vector3(p[1], 0.0, p[2]), float(p[3]) + float(item.data.get("turn", 0.0)), p[4])
-		node.add_child(it)
-		var size: Array = _street[p[0]].size
-		_under(it, Vector3(float(size[0]) + 0.35, 1.0, float(size[2]) + 0.35))
-		if cfg().lamps.has(p[0]):
-			_glow(it, cfg().lamps[p[0]])
+	_set_pieces(node, list, float(item.data.get("turn", 0.0)))
+	if kind.begins_with("stall"):
+		_stalls[node] = [item, kind]
 	add_child(node)
 	return node
+
+
+func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
+	for p: Array in list:
+		var it := piece(p[0], Vector3(p[1], 0.0, p[2]), float(p[3]) + turn, p[4])
+		node.add_child(it)
+		var size: Array = _street[p[0]].size
+		if p == list[0]:  # (what lies on it and stands round it has no dark of its own)
+			_under(it, Vector3(float(size[0]) + 0.35, 1.0, float(size[2]) + 0.35))
+		if cfg().lamps.has(p[0]):
+			_glow(it, cfg().lamps[p[0]])
+
+
+## Which stall stands on a cell: the hero's own flies its flags and is empty until there are wares on it; every third merchant has no roof.
+func _stall_now(cell: Vector2i) -> String:
+	var hero: Hero = world.hero if is_instance_valid(world.hero) else null
+	if hero != null and Stall.rented(hero):
+		var face := Vector2i(hero.stall.get("face", hero.stall["cell"]))
+		if absi(face.x - cell.x) <= 1 and absi(face.y - cell.y) <= 1:
+			return "stall_hero" if not (hero.stall.get("items", {}) as Dictionary).is_empty() else "stall_hero_empty"
+	return "stall_open" if posmod(hash([cell.x, cell.y]), 3) == 0 else "stall"
+
+
+## The hero rents a stall, sets wares out or sells the last of them: the stall changes where it stands.
+func _look_at_stalls(delta: float) -> void:
+	_look_again -= delta
+	if _look_again > 0.0:
+		return
+	_look_again = 1.0
+	for node: Variant in _stalls.keys():
+		if not is_instance_valid(node):
+			_stalls.erase(node)
+			continue
+		var was: Array = _stalls[node]
+		var now := _stall_now(was[0].cell)
+		if now != was[1]:
+			was[1] = now
+			for old: Node in node.get_children():
+				old.queue_free()
+			_set_pieces(node, cfg().props[now], float(was[0].data.get("turn", 0.0)))
 
 
 func _under(it: Node3D, size: Vector3) -> void:

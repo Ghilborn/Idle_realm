@@ -11,7 +11,8 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: things.json names pieces that there are", names], ["world3d: a planted island gets its trees and loses them", island]]
+	return [["world3d: things.json names pieces that there are", names], ["world3d: a planted island gets its trees and loses them", island],
+		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -78,3 +79,38 @@ func island() -> void:
 	layer.free()
 	view.free()
 	world.free()
+
+
+func stalls() -> void:
+	var made: Array = runner.call("_spawn_hero", SEED, Vector2i.ZERO, {}, [])
+	var world: WorldMap = made[0]
+	var hero: Hero = made[1]
+	var layer := PieceLayer.new()
+	layer.world = world
+	PieceLayer.cfg()
+	PieceLayer._spots()
+	var kinds := {}
+	for x in 40:
+		var kind := layer._stall_now(Vector2i(x + 500, 3))
+		kinds[kind] = true
+		_check(PieceLayer.cfg().props.has(kind), "nothing stands for " + kind)
+	_check(kinds.has("stall") and kinds.has("stall_open") and kinds.size() == 2, "merchants have stalls with and without a roof: %s" % [kinds.keys()])
+	var cell := hero.cell + Vector2i(1, 0)
+	var node: Node3D = layer.add_item({"kind": "prop", "cell": cell, "data": {"kind": "stall"}})
+	var shown := func() -> Array:
+		var out := []
+		for n: Node in node.get_children():
+			if n is MeshInstance3D and not n.is_queued_for_deletion():
+				out.append(String(n.name))
+		return out
+	_check(not "st_stall_flags" in shown.call(), "a merchant's stall flies the hero's flags")
+	hero.stall = {"cell": hero.cell, "face": cell, "paid_until": hero.clock + 100.0}
+	layer._look_at_stalls(2.0)
+	_check(layer._stalls[node][1] == "stall_hero_empty", "the rented stall is the hero's, and empty")
+	hero.stall["items"] = {"sword:iron_ore": 1}
+	layer._look_at_stalls(2.0)
+	_check(layer._stalls[node][1] == "stall_hero", "wares lie on it")
+	hero.stall["paid_until"] = hero.clock - 1.0
+	layer._look_at_stalls(2.0)
+	_check(not String(layer._stalls[node][1]).begins_with("stall_hero"), "the rent has run out")
+	layer.free()

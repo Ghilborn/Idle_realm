@@ -242,8 +242,11 @@ func _close(kind: String) -> void:
 	grid.strength = 0.0
 	var window := get_viewport().get_visible_rect().size
 	var high := maxf(box.size.y + 1.5, (box.size.x + 0.7) * window.y / window.x)
+	if args.has("px"):  # so many pixels a unit: 97 is the game's own zoom on a phone 1080 wide
+		high = DisplayServer.window_get_size().y / float(args.px)
 	Iso3D.aim(cam, Vector3.ZERO, high * Iso3D.PX)
 	cam.position += cam.basis.x * box.get_center().x + cam.basis.y * (box.get_center().y - 0.15)
+	cam.position += cam.basis.x * float(args.get("right", "0")) + cam.basis.y * float(args.get("up", "0"))
 	for i in 14:
 		for a in people:
 			a.step(0.05)

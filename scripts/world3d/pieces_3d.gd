@@ -44,7 +44,7 @@ static func leaf_material() -> ShaderMaterial:
 	if _leaf == null:
 		_leaf = SetLibrary.set_material()
 		_leaf.shader = preload("res://shaders/world3d/leaf.gdshader")
-		for k: String in ["leaves", "cards", "cards_nrm"]:
+		for k: String in ["leaves", "sprigs", "sprigs_nrm", "bark", "bark_nrm", "cards", "cards_nrm"]:
 			_leaf.set_shader_parameter(k, load("res://assets/world3d/pieces/tr_%s.png" % k))
 	return _leaf
 

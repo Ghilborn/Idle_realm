@@ -1,0 +1,344 @@
+"""The leaves of the town trees: real leaves modelled one by one, set on twigs, and photographed from above with Cycles (S2-29).
+Run:  w3cloud/venv/bin/python -I tools/world3d/pieces/leaves_town.py [--only=0,1] [--out=DIR]      (needs bpy, numpy, pillow)
+Makes assets/world3d/pieces/tr_sprigs.png (colour in even light, cut out) and tr_sprigs_nrm.png (R, G the way the leaf faces, B how much
+light it lets through, A how open to the sky). 4 x 4 cells; trees_town.py says which cell is what.
+Also tr_bark.png and tr_bark_nrm.png (B: how open it lies), which repeat."""
+import math
+import os
+import random
+import sys
+
+import bpy
+import numpy as np
+from PIL import Image
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
+OUT = os.path.join(REPO, 'assets', 'world3d', 'pieces')
+CELL, OVER = 256, 3  # pixels of a cell; rendered so many times finer
+
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+# ------------------------------------------------------------------------------------------------------------------ one leaf
+
+def oak_leaf(q, L, wide=1.0, turning=.05):
+    """Points (rows x columns x 3), colour and light-through of a leaf that lies along +x with its face up."""
+    nu, nv = 72, 33
+    u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(-1, 1, nv), indexing='ij')
+    side = np.where(v < 0, 0, 1)
+    phase = np.array([q.uniform(-.09, .09), q.uniform(-.09, .09)])[side]  # the two sides are never quite alike
+    k = 4.35
+    wave = .5 - .5 * np.cos((u * k + phase - .10) * math.tau)  # 1 in the middle of a lobe
+    body = np.sin(np.pi * np.clip(u, 0, 1) ** 1.38) ** .55 * (.42 + .58 * smooth(.05, .52, u)) * (1 - .34 * smooth(.70, 1, u))
+    w = .262 * wide * body * (1 - .60 * (1 - wave ** .42) * smooth(.06, .22, u) * (1 - .8 * smooth(.88, 1, u)))
+    w = np.maximum(w, .013 * (1 - u) + .002)
+    y = v * w
+    x = u * .93 + .15 * np.abs(v) ** 1.4 * w / .24 * (1 - u * .6)  # lobes point forward
+    a = np.abs(v)
+    vein = np.exp(-(a / .045) ** 2) + .34 * np.exp(-(((u * k + phase - .10 - .5 + .5) % 1 - .5) / .045) ** 2) * (a < .80) * smooth(.08, .16, u)
+    z = .46 * np.abs(y) - .020 * vein * body + .022 * np.sin(v * 7 + q.uniform(0, 6)) * np.sin(u * 13 + q.uniform(0, 6)) * a
+    z = z - .10 * a ** 3 * w / .3 * q.uniform(.2, 1.2)  # rims roll down
+    # bend the whole leaf
+    droop, twist = q.uniform(.35, 1.05), q.uniform(-.5, .5)
+    ang = -droop * u ** 1.5
+    cx, cz = np.cumsum(np.cos(ang[:, :1]), 0) / nu, np.cumsum(np.sin(ang[:, :1]), 0) / nu
+    s = x - u * .93
+    px = cx * .93 + s * np.cos(ang) - z * np.sin(ang)
+    pz = cz * .93 + s * np.sin(ang) + z * np.cos(ang)
+    tw = twist * u
+    p = np.stack([px, y * np.cos(tw) - pz * np.sin(tw) * .0, pz + y * np.sin(tw)], -1) * L
+    # colour
+    t = q.uniform(.22, .78)
+    dark, light = np.array([.026, .098, .015]), np.array([.120, .275, .036])
+    c = (dark + (light - dark) * t)[None, None] * (1 + .06 * np.sin(u * 9 + v * 4 + q.uniform(0, 6)) * a)[..., None]
+    c = c * (1 + .30 * (.5 - a) * (1 - vein.clip(0, 1)))[..., None]
+    c = c + (np.array([.17, .30, .07]) - c) * (.55 * vein.clip(0, 1))[..., None]
+    c = c * ((.50 + .64 * smooth(.05, .65, u)) * (1 + .38 * smooth(.62, .98, a) * smooth(.15, .4, u) + .30 * smooth(.88, 1, u)))[..., None]  # dark at the foot, light at the rim: one leaf stands off from the next
+    old = q.random()
+    if old < turning:  # a leaf that turns
+        rim = smooth(.35, 1.0, a + .35 * u)[..., None] * (.35 + .5 * q.random())
+        c = c + (np.array([.42, .30, .035]) - c) * rim
+        if turning > 1:  # fallen: brown all over
+            c = c * .25 + np.array([.24, .125, .040]) * (.72 + .28 * vein.clip(0, 1) + .2 * a)[..., None] * .75
+        elif old < turning * .3:
+            c = c + (np.array([.17, .075, .02]) - c) * smooth(.75, 1.05, a * .7 + .5 * u + .1 * np.sin(u * 40))[..., None] * .8
+    through = np.clip(.88 - .55 * vein, .15, 1)
+    return p, c, through
+
+
+def turned(p, yaw, pitch, roll):
+    cr, sr, cp, sp, cy, sy = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw)
+    R = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]) @ np.array([[cp, 0, -sp], [0, 1, 0], [sp, 0, cp]]) @ np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
+    return p @ R.T
+
+
+class Mesh:
+    def __init__(self):
+        self.p, self.f, self.c, self.t, self.n = [], [], [], [], 0
+
+    def grid(self, p, c, t, ring=False):
+        a, b = p.shape[:2]
+        i = np.arange(a * b).reshape(a, b) + self.n
+        if ring:
+            i = np.concatenate([i, i[:, :1]], 1)
+        self.f.append(np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4))
+        self.p.append(p.reshape(-1, 3))
+        self.c.append(np.broadcast_to(c, p.shape).reshape(-1, 3))
+        self.t.append(np.broadcast_to(t, p.shape[:2]).reshape(-1))
+        self.n += a * b
+
+    def twig(self, line, r0, r1, colour=(.075, .068, .040)):
+        line = np.asarray(line, float)
+        n = 10
+        a = np.arange(n) / n * math.tau
+        go = np.gradient(line, axis=0)
+        go /= np.linalg.norm(go, axis=1)[:, None]
+        s = np.cross(go, [0, 0, 1.0]) + 1e-6
+        s /= np.linalg.norm(s, axis=1)[:, None]
+        o = np.cross(s, go)
+        r = np.linspace(r0, r1, len(line))[:, None, None] * (1 + .12 * np.sin(np.arange(len(line)) * 2.1))[:, None, None]
+        p = line[:, None] + (s[:, None] * np.cos(a)[None, :, None] + o[:, None] * np.sin(a)[None, :, None]) * r
+        self.grid(p, np.array(colour), .02, ring=True)
+
+
+def oak_sprig(q, leaves, L, turning=.05):
+    """A twig from the lower edge of the picture; oak leaves stand together at its end. The picture is 1 wide, its middle (0, 0)."""
+    m = Mesh()
+    end = np.array([q.uniform(-.03, .03), .06 + q.uniform(-.03, .03), 0])
+    start = np.array([q.uniform(-.08, .08), -.46, -.10])
+    t = np.linspace(0, 1, 12)[:, None]
+    line = start * (1 - t) + end * t + np.array([q.uniform(-.06, .06), 0, .04]) * np.sin(t * math.pi)
+    m.twig(line, .008, .006)
+    way = math.atan2(*(line[-1] - line[-4])[[1, 0]])
+    side = q.choice((-1, 1))
+    for i in range(leaves):  # one after the other along the twig, left and right in turn; the last three stand together at its tip
+        k = i / (leaves - 1)
+        tip = i >= leaves - 3
+        at = line[-1] if tip else line[int(round(3 + 8 * (k * 1.25) ** .8))] if k * 1.25 < 1 else line[-2]
+        a = way + ((i - leaves + 2) * .85 if tip else side * q.uniform(.75, 1.45)) + q.gauss(0, .14)
+        side = -side
+        pitch = q.uniform(-.55, .75)
+        size = L * q.uniform(.80, 1.08) * (.80 + .20 * k)
+        p, c, thr = oak_leaf(q, size, q.uniform(.92, 1.10), turning)
+        p = turned(p, a, pitch, q.uniform(-.75, .75))
+        stem = np.array([math.cos(a) * math.cos(pitch), math.sin(a) * math.cos(pitch), math.sin(pitch)])
+        foot = at + stem * .035 + np.array([0, 0, .016 * i])
+        m.twig([at, at + stem * .02, foot + stem * .01], .0045, .0035, (.10, .13, .04))
+        m.grid(p + foot, c, thr)
+    return m
+
+
+def oak_branch(q, sprigs, L):
+    """A branch with many leaves, for trees a little further off."""
+    m = Mesh()
+    line = np.array([[0, -.50, -.2], [.02, -.25, -.12], [-.01, 0, -.08], [.02, .2, -.05]])
+    m.twig(line, .012, .006)
+    for i in range(sprigs):
+        a, r = i * 2.39996 + 1.2, .235 * math.sqrt((i + .3) / sprigs) * 1.35
+        end = np.array([math.cos(a) * r, math.sin(a) * r + .02, .10 - .5 * r])
+        m.twig([line[1 + i % 3], (line[1 + i % 3] + end) / 2 + [0, 0, .02], end], .007, .004)
+        for j in range(5):
+            b, pitch = a + (j * .618034 % 1 - .5) * 5.4, q.uniform(-.25, .55)
+            p, c, t = oak_leaf(q, L * q.uniform(.85, 1.1), 1.05, .012)
+            m.grid(turned(p, b, pitch, q.uniform(-.5, .5)) + end + [0, 0, .012 * (6 - j)], c, t)
+    return m
+
+
+def one_leaf(q, L, turning=.05):
+    m = Mesh()
+    p, c, t = oak_leaf(q, L, 1.05, turning)
+    p = turned(p, math.pi / 2, .30, q.uniform(-.3, .3))
+    m.grid(p + [0, -.47, 0], c, t)
+    m.twig([[0, -.50, -.02], [0, -.485, -.01], [0, -.46, 0]], .010, .008, (.16, .19, .05))
+    return m
+
+
+PICTURES = {  # cell: how it is made
+    0: lambda q: oak_sprig(q, 9, .42, .02), 1: lambda q: oak_sprig(q, 8, .43), 2: lambda q: oak_sprig(q, 8, .44, 0), 3: lambda q: one_leaf(q, .92),
+    4: lambda q: oak_sprig(q, 10, .42, 0), 5: lambda q: oak_sprig(q, 6, .45, 0), 6: lambda q: one_leaf(q, .92), 7: lambda q: oak_branch(q, 8, .29),
+    8: lambda q: oak_branch(q, 9, .29), 9: lambda q: one_leaf(q, .92, 2.0), 10: lambda q: one_leaf(q, .92, 2.0),
+}
+
+
+# --------------------------------------------------------------------------------------------------------------- the camera
+
+def scene(n, samples):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene
+    s.render.engine = 'CYCLES'
+    s.cycles.samples, s.cycles.use_denoising, s.cycles.seed, s.cycles.max_bounces = samples, False, 7, 4
+    s.render.resolution_x = s.render.resolution_y = n
+    s.render.film_transparent = True
+    s.view_settings.view_transform = 'Raw'
+    s.render.image_settings.file_format, s.render.image_settings.color_mode = 'OPEN_EXR', 'RGBA'
+    c = bpy.data.cameras.new('c')
+    c.type, c.ortho_scale = 'ORTHO', 1.0
+    o = bpy.data.objects.new('c', c)
+    o.location = (0, 0, 5)
+    s.collection.objects.link(o)
+    s.camera = o
+    w = bpy.data.worlds.new('w')
+    w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1)
+    s.world = w
+    return s
+
+
+def shoot(s, path):
+    s.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    im = bpy.data.images.load(path)
+    a = np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)[::-1]
+    bpy.data.images.remove(im)
+    os.remove(path)
+    return a
+
+
+def material(kind):
+    m = bpy.data.materials.new(kind)
+    m.use_nodes = True
+    t = m.node_tree
+    t.nodes.clear()
+    out = t.nodes.new('ShaderNodeOutputMaterial')
+    if kind == 'colour':
+        at, d = t.nodes.new('ShaderNodeAttribute'), t.nodes.new('ShaderNodeBsdfDiffuse')
+        at.attribute_name = 'c'
+        t.links.new(at.outputs['Color'], d.inputs['Color'])
+        t.links.new(d.outputs[0], out.inputs['Surface'])
+    elif kind == 'open':
+        d = t.nodes.new('ShaderNodeBsdfDiffuse')
+        d.inputs['Color'].default_value = (.5, .5, .5, 1)
+        t.links.new(d.outputs[0], out.inputs['Surface'])
+    else:
+        e = t.nodes.new('ShaderNodeEmission')
+        if kind == 'facing':
+            g = t.nodes.new('ShaderNodeNewGeometry')
+            v = t.nodes.new('ShaderNodeVectorMath')
+            v.operation, v.inputs[1].default_value, v.inputs[2].default_value = 'MULTIPLY_ADD', (.5, .5, .5), (.5, .5, .5)
+            t.links.new(g.outputs['Normal'], v.inputs[0])
+            t.links.new(v.outputs[0], e.inputs['Color'])
+        else:
+            at = t.nodes.new('ShaderNodeAttribute')
+            at.attribute_name = 't'
+            t.links.new(at.outputs['Fac'], e.inputs['Color'])
+        t.links.new(e.outputs[0], out.inputs['Surface'])
+    return m
+
+
+def smaller(a, k):
+    return a.reshape(a.shape[0] // k, k, a.shape[1] // k, k, -1).mean((1, 3))
+
+
+def picture(cell, tmp):
+    n = CELL * OVER
+    s = scene(n, 48)
+    m = PICTURES[cell](random.Random('leaf%d' % cell))
+    p, f, c, t = np.concatenate(m.p), np.concatenate(m.f), np.concatenate(m.c), np.concatenate(m.t)
+    # keep everything inside the picture
+    far = np.abs(p[:, :2]).max()
+    p = p * min(1, .485 / far) if far > .485 and len(m.p) > 2 else p
+    me = bpy.data.meshes.new('m')
+    me.from_pydata(p.tolist(), [], f.tolist())
+    a = me.attributes.new('c', 'FLOAT_COLOR', 'POINT')
+    a.data.foreach_set('color', np.c_[c, np.ones(len(c))].astype(np.float32).reshape(-1))
+    a = me.attributes.new('t', 'FLOAT', 'POINT')
+    a.data.foreach_set('value', t.astype(np.float32))
+    me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
+    o = bpy.data.objects.new('m', me)
+    s.collection.objects.link(o)
+    got = {}
+    for kind in ('colour', 'open', 'facing', 'through'):
+        me.materials.clear()
+        me.materials.append(material(kind))
+        s.cycles.samples = 48 if kind in ('colour', 'open') else 8
+        got[kind] = shoot(s, os.path.join(tmp, 'leaf_%d_%s.exr' % (cell, kind)))
+    al = got['colour'][..., 3:]
+    A = smaller(al, OVER)
+    mean = lambda x: smaller(x[..., :3], OVER) / np.maximum(A, 1e-4)  # (the pictures come with their colour already times what they cover)
+    return mean(got['colour']), mean(got['open'])[..., :1] * 2, mean(got['facing']), mean(got['through'])[..., :1], A
+
+
+def spill(c, a, times=24):
+    """Colour under the cut-out edge, so that small pictures have no dark rims."""
+    c, w = c * (a > .35), (a > .35).astype(float)
+    for _ in range(times):
+        s, k = np.zeros_like(c), np.zeros_like(w)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            s += np.roll(c * w, (dy, dx), (0, 1))
+            k += np.roll(w, (dy, dx), (0, 1))
+        new = (w < .5) & (k > 0)
+        c = np.where(new, s / np.maximum(k, 1e-6), c)
+        w = np.where(new, 1, w)
+    mid = (c * w).sum((0, 1)) / max(w.sum(), 1)
+    return np.where(w > .5, c, mid)
+
+
+def bark(n=512):
+    """Oak bark that repeats: long plates with deep, crooked furrows between them. Colour + height; the way it faces + how open it lies."""
+    r = np.random.default_rng(5)
+    f = np.fft.fftfreq(n) * n
+    fx, fy = np.meshgrid(f, f)
+
+    def cloud(low, high, stretch=1.0, power=1.6):  # noise that repeats
+        k = np.hypot(fx, fy * stretch)
+        a = np.where((k >= low) & (k <= high), 1 / np.maximum(k, 1) ** power, 0) * np.exp(2j * np.pi * r.random((n, n)))
+        v = np.fft.ifft2(a).real
+        return v / v.std()
+    gx, gy = (np.arange(n) + .5) / n, (np.arange(n) + .5) / n
+    X, Y = np.meshgrid(gx, gy)
+    X, Y = X + .016 * cloud(2, 9) + .006 * cloud(9, 40), Y + .02 * cloud(1, 6)
+    wide, high = 9, 3  # plates in one picture
+    pts = [((i + r.uniform(.1, .9)) / wide, (j + (i % 2) * .5 + r.uniform(-.3, .3)) / high) for i in range(wide) for j in range(high)]
+    d = np.full((2, n, n), 9.0)
+    for x, y in pts:
+        dx, dy = (X - x + .5) % 1 - .5, (Y - y + .5) % 1 - .5
+        e = np.hypot(dx * wide, dy * high * .92)
+        d[1] = np.minimum(np.maximum(d[0], e), d[1])
+        d[0] = np.minimum(d[0], e)
+    gap = d[1] - d[0] + .05 * cloud(8, 60, 1.8)
+    h = smooth(.02, .42, gap) ** .7
+    h = h * (.80 + .07 * cloud(2, 14, 2.2)) + .055 * cloud(12, 130, 4.5, 1.1) * h + .02 * cloud(40, 200, 1, .8)
+    crack = smooth(1.5, 2.3, cloud(6, 40, .35, 1.2)) * .25  # short cracks across a plate
+    h = np.clip(h - crack, 0, 1.2)
+    b = lambda v, w: np.fft.ifft2(np.fft.fft2(v) * np.exp(-2 * (np.pi * np.hypot(fx, fy) * w / n) ** 2)).real
+    deep = .030 * n
+    gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2 * deep, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2 * deep
+    nr = np.stack([-gx, gy, np.ones_like(h)], -1)
+    nr /= np.linalg.norm(nr, axis=-1, keepdims=True)
+    o = np.clip(.62 + 1.1 * (h - b(h, 14)) + .5 * (h - b(h, 4)), .38, 1)
+    t = np.clip(h, 0, 1)[..., None]
+    c = np.array([.120, .094, .070]) * (1 - t) + np.array([.270, .218, .162]) * t
+    c = c * (1 + .07 * cloud(2, 12))[..., None] * (1 + .10 * cloud(20, 160, 4.0, .8))[..., None]
+    moss = (smooth(.7, 1.8, cloud(2, 10)) * smooth(.45, .9, h) * .55)[..., None]
+    c = c * (1 - moss) + np.array([.085, .115, .035]) * moss
+    return np.concatenate([srgb(c), h[..., None]], -1), np.concatenate([nr[..., :2] * .5 + .5, o[..., None], np.ones((n, n, 1))], -1)
+
+
+def srgb(a):
+    a = np.clip(a, 0, 1)
+    return np.where(a < .0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - .055)
+
+
+def main():
+    only = [int(c) for a in sys.argv[1:] if a.startswith('--only=') for c in a[7:].split(',')] or list(PICTURES)
+    out = next((a[6:] for a in sys.argv[1:] if a.startswith('--out=')), OUT)
+    names = [os.path.join(out, f) for f in ('tr_sprigs.png', 'tr_sprigs_nrm.png')]
+    n = CELL * 4
+    sheets = [np.array(Image.open(f).convert('RGBA')) if os.path.exists(f) and len(only) < len(PICTURES) else np.zeros((n, n, 4), np.uint8) for f in names]
+    for cell in only:
+        c, o, face, t, a = picture(cell, out)
+        c, rest = spill(c, a), spill(np.concatenate([face[..., :2], t, o], -1), a)
+        y, x = cell // 4 * CELL, cell % 4 * CELL
+        sheets[0][y:y + CELL, x:x + CELL] = np.clip(np.concatenate([srgb(c), a], -1) * 255 + .5, 0, 255)
+        sheets[1][y:y + CELL, x:x + CELL] = np.clip(rest * 255 + .5, 0, 255)
+        print('LEAVES', cell, 'covers %.2f' % a.mean(), flush=True)
+    for f, s in zip(names, sheets):
+        Image.fromarray(s).save(f)
+    for f, a in zip(('tr_bark.png', 'tr_bark_nrm.png'), bark()):
+        Image.fromarray(np.clip(a * 255 + .5, 0, 255).astype(np.uint8)[..., :3]).save(os.path.join(out, f))
+
+
+main()

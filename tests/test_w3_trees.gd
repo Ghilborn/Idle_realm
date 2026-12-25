@@ -39,7 +39,7 @@ func three_levels() -> void:
 			var layers := {}
 			for c in a[Mesh.ARRAY_COLOR] as PackedColorArray:
 				layers[int(c.a * 64.0)] = true
-			_check(layers.has(63) if level == 2 else layers.has(62) or layers.has(61), "%s level %d has layers %s" % [id, level, layers.keys()])
+			_check(layers.has(63) if level == 2 else layers.has(60) or layers.has(62), "%s level %d has layers %s" % [id, level, layers.keys()])
 	for k: String in ["oak", "linden", "birch", "apple", "cypress", "bush"]:
 		_check(kinds.get(k, 0) == 2, "%d kinds of %s" % [kinds.get(k, 0), k])
 	_check(kinds.get("hedge", 0) == 3, "a hedge needs a straight piece, a corner and an end")

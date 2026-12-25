@@ -803,6 +803,10 @@
    [
     "2026-12-25 04:34",
     "Oak rebuilt from modelled leaves (leaves_town.py, layer 60) and pushed; 5,518 / 1,490 / 8 triangles. Strict review against finished games: 6/10, near version close, single leaves read. Rests: the middle version smears, so use level 0 at the game's own zoom; boughs need their own light and shade; blocky look; rim light at night. Pictures: project folder, world3d/review/S2-29/leaves. Waits for the owner's yes."
+   ],
+   [
+    "2026-12-25 05:30",
+    "PAUSED by the owner, 2026-12-25; the claim stays. The owner's answer on the oak: another polishing pass; no other tree starts before a yes. PUSHED (bed32bdf): the oak from modelled leaves, as shown to the owner. PARKED, not pushed: the polish, project folder world3d/parked/S2-29 (README, patch on a base commit, pictures). DONE in it: judged in the new daylight on the approved grass, paving and kerb; one broad crown of rounded boughs, sunlit tops and dark undersides; trunk and roots one skin, limbs grow out of it; soil and grass at the foot; calmer night leaves. The two tree tests pass; 5,606 and 5,590 triangles near. Eight oaks: 4 draw calls, about 90,000 triangles with shadows, not measured on a phone. Strict reviews: seven, all 7 of 10, none says ship; the goal is 8. OPEN: taller dome of unequal masses, softer sunlit leaves, bark with long ridges instead of blotches, thicker limb ends, a leaf clump on the fork when the tree is turned, edge of the soil patch; then cost on the phone with six to ten trees, a simpler version for the distance (the middle one smears) and the low quality steps. NEXT STEP: apply both patches, make, import, look, one more review, then show the owner day, near and night beside the last oak."
    ]
   ]
  },

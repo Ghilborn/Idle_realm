@@ -60,7 +60,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | The oak is remade and pushed (5,960 / 1,466 / 8 triangles); fresh review: PASS, 7/10, rests listed: rounder to |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [~] | S2-31 | Walls laid from real stones (owner approves) | L | S2-09 | helper-kit | From S2-27: after you make or change any model in assets/world3d/kit run: w3 godot --headless --script res://t |
-| [~] | S2-32 | The library made again | L | S1-18 | helper-tavern | Step 1 is pushed: layers 2, 3, 4, 7, 24, 42 have no joints any more; same numbers, spans and mean brightness.  |
+| [~] | S2-32 | The library made again | L | S1-18 | helper-tavern | From S2-27: KitHouse lays wooden floors board by board from layer 11 (planks_old): it takes the 16 boards betw |
 | [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | started: baseline pictures of the tavern at six hours are taken; the inside keeps its approved light by an own |
 | [ ] | S2-34 | Houses with a shape | L | S2-31 | - |  |
 | [~] | S2-35 | The doors, a second look | S | S2-30 | helper-catalogue | claimed by helper-catalogue |

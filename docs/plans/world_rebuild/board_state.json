@@ -703,6 +703,10 @@
    [
     "2026-12-25 03:06",
     "Step 1 is pushed: layers 2, 3, 4, 7, 24, 42 have no joints any more; same numbers, spans and mean brightness. stones() and stone_block() look right with them as they are. Flat walls that still wear them are plain until S2-31 lays the stones."
+   ],
+   [
+    "2026-12-25 03:32",
+    "From S2-27: KitHouse lays wooden floors board by board from layer 11 (planks_old): it takes the 16 boards between the painted ends (KitHouse.ENDS, eight rows). If you take the painted ends away it still works. Tiles: five by five of layer 22 (terracotta). Please make 22 less shiny: by day it looks wet. Low room walls show heavy black joints (layer of room_wall)."
    ]
   ]
  },

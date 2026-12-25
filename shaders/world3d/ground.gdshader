@@ -36,7 +36,7 @@ const float WHOLE = 1.5;  // edge.z: below it two copies lie in patches,
 const float PAVED = 2.5;  // above it a tile of real stones,
 const float BLADES = 3.5;  // above this one of real blades
 const float HIGH = 0.12;  // units: how high 1 is in a tile of stones,
-const float HIGH_BLADES = 0.24;  // and in one of blades
+const float HIGH_BLADES = 0.30;  // and in one of blades
 const float TAN = 1.2247449;  // how far the camera's line runs in x and z while it climbs one unit
 const vec3 EARTH = vec3(0.070, 0.053, 0.038);
 
@@ -186,9 +186,9 @@ void blades(int k, vec2 c, vec2 dx, vec2 dy, float slow, bool blocky, out vec3 a
 	vec3 uv2 = uv + vec3(0.37, 0.53, 0.0);
 	vec4 sh2 = textureGrad(tiles, uv2, dx, dy);
 	float s = slow * 14.0;
-	bool other = s + (sh2.b - sh.b) * 1.5 > 0.0;
-	alb = textureGrad(tiles_albedo, other ? uv2 : uv, dx, dy).rgb * tone[k].rgb;
-	sh = other ? sh2 : sh;
+	float t = smoothstep(-0.12, 0.12, s + (sh2.b - sh.b) * 1.5);
+	alb = mix(textureGrad(tiles_albedo, uv, dx, dy).rgb, textureGrad(tiles_albedo, uv2, dx, dy).rgb, t) * tone[k].rgb;
+	sh = mix(sh, sh2, t);
 	high = sh.b * HIGH_BLADES;
 	vec2 way = sh.rg * 2.0 - 1.0;
 	nr = vec4(way / max(sqrt(max(1.0 - dot(way, way), 0.0)), 0.3) * edge[k].w, 0.8, sh.a);
@@ -243,6 +243,7 @@ void fragment() {
 	vec3 leaf_alb;
 	vec4 leaf_nr;
 	float leaf_high = -1.0;
+	int creeps = -1;  // grass that fills the place of a stone which is not there
 	int bed = -1;  // loose ground round and between them
 	for (int i = 0; i < 2; i++) {
 		int k = i == 0 ? first : second;
@@ -279,7 +280,12 @@ void fragment() {
 				int b;
 				float x;
 				vec2 y;
-				whose(ragged_place(c + vec2(TAN * h * 0.7)) + fine * 0.12 * soft.z, own, b, x, y);
+				whose(ragged_place(c + vec2(TAN * h * 0.7)) + fine * (0.10 + 0.25 * soft.z), own, b, x, y);
+			}
+			if (own != k && leaf < 0) {
+				creeps = k;
+				leaf_alb = a;
+				leaf_nr = n;
 			}
 			if (own == k && h > leaf_high) {
 				leaf = k;
@@ -288,6 +294,12 @@ void fragment() {
 				leaf_high = h;
 			}
 		}
+	}
+
+	if (stone < 0 && leaf < 0 && creeps >= 0 && bed < 0) {
+		leaf = creeps;
+		leaf_high = 0.02;
+		leaf_nr.a *= 0.8;
 	}
 
 	vec3 alb = edge[first].z > BLADES ? vec3(0.022, 0.034, 0.012) : EARTH;
@@ -364,8 +376,8 @@ void fragment() {
 		if (blocky) {
 			t = step(0.5, t);
 		}
-		leaf_alb *= 1.0 + slow.z * 0.55 + slow.y * 0.30;
-		leaf_alb *= mix(vec3(1.0), vec3(1.10, 1.0, 0.82), clamp(slow.x * 1.6, -0.6, 1.0));  // here drier, there greener
+		leaf_alb *= 1.0 + slow.z * 0.34 + slow.y * 0.18;
+		leaf_alb *= mix(vec3(1.0), vec3(1.10, 1.0, 0.82), clamp(slow.x, -0.4, 0.6));  // here drier, there greener
 		alb = mix(alb, leaf_alb, t);
 		nr = mix(nr, leaf_nr, t);
 		wet = mix(wet, edge[leaf].x, t);
@@ -391,7 +403,7 @@ void fragment() {
 	}
 	// At night the eye loses colour before it loses light: ground away from the lamps is a cool grey, not blue.
 	float dim = 1.0 - smoothstep(0.15, 0.7, dot(w3_sun, vec3(0.333)));
-	vec3 sky = mix(w3_sky, vec3(0.92, 1.0, 1.16) * dot(w3_sky, vec3(0.30, 0.45, 0.25)), 0.75 * dim);
+	vec3 sky = mix(w3_sky, vec3(0.92, 1.0, 1.16) * dot(w3_sky, vec3(0.30, 0.45, 0.25)), 0.85 * dim);
 	vec3 lit = sky * (0.62 + 0.38 * nw.y) * open;
 	lit += w3_sun * (0.16 * open + (1.0 - w3_live_sun) * max(dot(nw, -w3_sun_dir), 0.0) * mix(0.35, 1.0, open));
 	lit *= mix(1.0, nr.a, detail);
@@ -406,7 +418,7 @@ void fragment() {
 		vec3 far = texture(w3_grid, m).rgb * w3_grid_rect.w;
 		shine = (far * 0.30 + sky * (0.025 + 0.10 * pool) * open) * wet * max(pool, smoothstep(0.35, 0.75, ragged.g * 0.5 + nr.a * 0.45)) * (1.1 - nr.b);
 	}
-	pale = 0.75 * dim;
+	pale = 0.85 * dim;
 	sunny = 1.0;
 	if (relief >= 0.0 && !blocky) {  // three steps along the pictures towards the sun
 		vec3 to_sun = -w3_sun_dir;

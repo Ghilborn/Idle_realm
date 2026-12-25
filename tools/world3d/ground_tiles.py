@@ -32,7 +32,7 @@ def measure(span, fine):
 
 
 HIGH = 0.12  # units: b = 1 on paving,
-HIGH_GRASS = 0.24  # on grass
+HIGH_GRASS = 0.30  # on grass
 LEVEL_GRASS = 0.0
 LEVEL = 0.050  # units: this height lies where the level ground of the mesh is
 TAN = 1.2247449  # how far the camera's line runs in x and in z while it climbs one unit (Iso3D: 30 degrees, turned by 45)
@@ -168,7 +168,7 @@ def setts(name):
 # --- Grass ------------------------------------------------------------------------------------------------------------------
 
 # how high (units), how many a square unit, how wide, how far they lean
-GRASS = {"lawn": dict(high=(0.05, 0.15), many=1000, wide=0.021, lean=0.55, seed=5)}
+GRASS = {"lawn": dict(high=(0.06, 0.17), many=800, wide=0.027, lean=0.60, seed=5)}
 GREENS = [(lin(a), lin(b)) for a, b in (("#1f3a14", "#79a83a"), ("#244818", "#8cb840"), ("#2a501a", "#6fa036"), ("#1d3412", "#94c04a"),
                                         ("#26461a", "#82b23c"), ("#2c5420", "#9cc650"))]  # ground_v5.py: root and tip
 
@@ -183,7 +183,7 @@ def grass(name):
     clump, flow, flow2, warm = [at(pnoise(w, q["seed"] + 60 + i)) for i, w in enumerate((5, 2, 3, 2))]
     tall = rng.uniform(0, 1, n) ** 1.4
     high = (q["high"][0] + (q["high"][1] - q["high"][0]) * tall) * (0.65 + 0.7 * clump)
-    way = (flow + flow2 - 1) * 9.0 + rng.normal(0, 0.9, n)
+    way = (flow + flow2 - 1) * 9.0 + rng.normal(0, 1.7, n)
     lean = q["lean"] * high * rng.uniform(0.3, 1.3, n)
     dx, dz = np.cos(way), np.sin(way)
     greens = np.array([[a, b] for a, b in GREENS])

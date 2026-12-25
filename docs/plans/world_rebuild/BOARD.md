@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**36 of 143 done**, 8 claimed, 0 waiting for the owner, 0 blocked. About 94 hours of work left.
+**36 of 143 done**, 9 claimed, 0 waiting for the owner, 0 blocked. About 94 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -44,7 +44,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | done, commit 693545b: Commit 693545b. check_set.py tavern_hearth: GATE PASS, both plans (54018 and 53343 trian |
 | [x] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | done, commit 3f40478: w3 test world3d,town,stream,interior,mines,waystation,nav with the building art fetched: |
 | [x] | S2-02 | The new view beside the game | L | S2-01 | helper-view | done, commit 09d2504a: Commit 09d2504a. w3 test world3d on the merged world3d: 31 of 31. w3 test loading,telep |
-| [ ] | S2-03 | Far places and upper floors **ready** | M | S2-02 | - |  |
+| [~] | S2-03 | Far places and upper floors | M | S2-02 | helper-view | claimed by helper-view |
 | [x] | S2-04 | The ground | L | S2-01 | helper-ground | done, commit ea4bf51: Commit ea4bf51. w3 test ground on the merged world3d: 13 of 13 (four new in tests/test_w |
 | [~] | S2-05 | A street worth walking on | M | S2-04, S1-14 | helper-ground | claimed by helper-ground |
 | [~] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | helper-houses | claimed by helper-houses |

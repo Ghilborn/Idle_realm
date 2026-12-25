@@ -415,13 +415,17 @@
   ]
  },
  "S2-03": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-view",
   "since": "2026-12-25 03:40",
   "log": [
    [
     "2026-12-25 03:40",
     "claimed by helper-view"
+   ],
+   [
+    "2026-12-25 04:01",
+    "done, commit 4bad0365: w3 test world3d: 43 of 43 (new: upstairs is above, 20 cells and two floors; moving the origin moves nothing on the screen, under 0.01 px over every mesh of a town view, lamps, walls and drawn light go along). w3 test chunk,teleport,jump,fade,upstairs,loading: 15 of 15. In the game with a window: town, upper floor, town, cave 158,811 cells out, town again: standing upstairs the picture shakes 0.003 px, walking in the cave about 0.02 px a frame once he walks steadily (1.5 px while the 2D camera catches up); 2D names are up to 1.5 px off the 3D bodies out there, because a 2D place 5 to 10 million pixels out is a 32 bit number. Not checked: whole suite, phone. For S2-15: the hero upstairs has hero.cell far out, use World3DView.ground_of(cell); KitHouse and SetNode.place() forget the height of raised ground; a layer whose things are not direct children needs its own shift(by). The castle has an upper floor but no building item, so nobody draws it yet. Outside owns: world_map.gd keeps the chunks round the house loaded while the hero is upstairs, only with the 3D view; light_grid.gd got shift(); the layers got shift(); grid_check_3d.gd uses Iso3D.place."
    ]
   ]
  },

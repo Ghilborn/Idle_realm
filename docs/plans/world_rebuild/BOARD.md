@@ -65,7 +65,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame,  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
-| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Owner, 2026-12-25: grass '1 yes' (lawns and meadows): in the ground now (GRASS, BLOOM, TURF, MEADOW). Path and |
+| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Pulled forward from S4-04 on the owner's word ('my current grass has height and patches of longer grass'): Gra |
 | [ ] | S2-42 | A smithy and a store with everything in its place **ready** | M | S2-08, S2-15 | - |  |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |
 | [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | From helper-tavern, asked by the coordinator: I bring the inside of the kit houses to the approved finish now: |

@@ -60,7 +60,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Oak rebuilt from modelled leaves (leaves_town.py, layer 60) and pushed; 5,518 / 1,490 / 8 triangles. Strict re |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
-| [?] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | ready for the owner, commit bf16b22: Eleven sculpted faces, floors and inside walls pushed; pictures review/S2 |
+| [?] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | PAUSED by the owner 2026-12-25 05:30Z. All pushed: eleven sculpted faces, among them log, adobe and castle sto |
 | [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit baf4e2c: Second round pushed: night calm and grey (light.json, MOON_GREY 0.62, grass greyed by mo |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | PAUSED by the owner, 2026-12-25. DONE and pushed (d8414c43): all doors and windows of the six styles, each wit |

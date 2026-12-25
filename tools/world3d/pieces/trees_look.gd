@@ -264,4 +264,4 @@ func _seen(id: String) -> Rect2:
 	var out := Rect2()
 	for v in Pieces3D.mesh_of(id).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
 		out = out.expand(Vector2((turn * v).dot(look.x), (turn * v).dot(look.y)))
-	return out
+	return out.grow(0.45) if id.contains("oak") else out  # (tufts are spread by the shader)

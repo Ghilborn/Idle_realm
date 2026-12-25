@@ -1,6 +1,6 @@
 {
-	"tr_oak_a": {"size": [7.52, 7.94, 7.8], "array": "leaf", "lod": [3456, 888, 8], "kind": "oak", "trunk": 0.34, "crown": [1.9, 3.0]},
-	"tr_oak_b": {"size": [5.05, 5.7, 5.11], "array": "leaf", "lod": [3456, 888, 8], "kind": "oak", "trunk": 0.21, "crown": [1.5, 2.0]},
+	"tr_oak_a": {"size": [6.63, 7.03, 7.4], "array": "leaf", "lod": [5960, 1466, 8], "kind": "oak", "trunk": 0.36, "crown": [2.2, 3.1]},
+	"tr_oak_b": {"size": [4.64, 5.32, 4.5], "array": "leaf", "lod": [5968, 1474, 8], "kind": "oak", "trunk": 0.22, "crown": [1.7, 2.05]},
 	"tr_linden_a": {"size": [6.01, 7.67, 5.81], "array": "leaf", "lod": [3456, 888, 8], "kind": "linden", "trunk": 0.27, "crown": [1.7, 2.45]},
 	"tr_linden_b": {"size": [4.22, 5.49, 4.15], "array": "leaf", "lod": [3456, 888, 8], "kind": "linden", "trunk": 0.17, "crown": [1.5, 1.7]},
 	"tr_birch_a": {"size": [3.24, 8.67, 3.26], "array": "leaf", "lod": [3456, 888, 8], "kind": "birch", "trunk": 0.15, "crown": [2.7, 1.45]},

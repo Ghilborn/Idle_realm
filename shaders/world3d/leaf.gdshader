@@ -36,6 +36,9 @@ varying flat float tone;   // one tree a little lighter than the next
 varying flat float leafy;  // 1 = sun shines through
 varying flat float far;    // 1 = the far card
 varying flat float bare;   // how much of the trunk and boughs is gone because the trunk stands before the hero
+varying flat vec3 ax;      // which way the picture's right and up go
+varying flat vec3 ay;
+varying flat vec3 core;    // the middle of a tuft
 varying flat float eye;    // 1 = drawn for the camera, 0 = for the sun's shadow map
 
 void vertex() {
@@ -50,14 +53,15 @@ void vertex() {
 	if (far > 0.5) {  // the card shows the tree as the camera sees it, so it never turns
 		rest = foot + VERTEX * size;
 	}
-	leafy = layer > 61.5 && far < 0.5 && UV2.x > 0.0 ? 1.0 : 0.0;
+	bool tuft = layer > 60.5 && layer < 61.5;
+	leafy = layer > 60.5 && far < 0.5 && UV2.x > 0.0 ? 1.0 : 0.0;
 	tone = 0.92 + 0.16 * fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	float high = max(rest.y - foot.y, 0.0);
 	bare = 0.0;
 	if (w3_hero.w > 0.0 && eye > 0.5) {
 		vec3 d = foot - w3_hero.xyz;
 		if (dot(d, TO_CAMERA) > 0.2 && dot(d, CAMERA_UP) > -5.0) {
-			bare = 1.0 - smoothstep(0.42, 0.56, abs(dot(d, CAMERA_RIGHT)) / w3_hero.w);
+			bare = 0.86 * (1.0 - smoothstep(0.42, 0.56, abs(dot(d, CAMERA_RIGHT)) / w3_hero.w));  // (never quite gone, or the crown would hang in the air)
 		}
 	}
 	float wave = TIME * 1.15 - dot(rest.xz, w3_wind.xy) * 0.30;  // gusts run over the town with the wind
@@ -67,8 +71,23 @@ void vertex() {
 	vec3 move = vec3(push.x, 0.0, push.y);
 	move += bough * vec3(sin(TIME * 1.9 + rest.x * 0.9 + rest.z * 0.6), sin(TIME * 2.3 + rest.z * 1.1 - rest.x * 0.7) * 0.6, sin(TIME * 1.7 + rest.z * 0.8 - foot.x));
 	float beat = TIME * (4.0 + 3.0 * w3_wind.z) + UV2.y * TAU;
-	move += (1.0 - far) * UV2.x * (0.25 + w3_wind.z) * gust * vec3(sin(beat + rest.y * 5.0), cos(beat * 1.3 + rest.x * 6.0), sin(beat * 0.9 + rest.z * 6.0));
+	move += (1.0 - far) * (tuft ? UV2.x * 0.08 : UV2.x) * (0.25 + w3_wind.z) * gust * vec3(sin(beat + rest.y * 5.0), cos(beat * 1.3 + rest.x * 6.0), sin(beat * 0.9 + rest.z * 6.0));
 	at = rest + move;
+	core = at;
+	ax = CAMERA_RIGHT;
+	ay = CAMERA_UP;
+	if (tuft) {  // four corners in one point: spread them so that the picture looks at whoever looks (the camera, or the sun for its shadow)
+		float a = floor(UV2.y) / 64.0 * TAU + sin(beat) * 0.05 * (0.3 + w3_wind.z);
+		vec3 right = eye > 0.5 ? CAMERA_RIGHT : INV_VIEW_MATRIX[0].xyz;
+		vec3 up = eye > 0.5 ? CAMERA_UP : INV_VIEW_MATRIX[1].xyz;
+		ax = cos(a) * right + sin(a) * up;
+		ay = cos(a) * up - sin(a) * right;
+		vec2 c = fract(UV * 4.0) * vec2(2.0, -2.0) + vec2(-1.0, 1.0);
+		vec3 off = (ax * c.x + ay * c.y) * UV2.x * size;
+		rest += off;
+		at += off;
+		facing = normalize(facing + (ax * c.x + ay * c.y) * 0.5);
+	}
 	if (far > 0.5 && eye < 0.5) {
 		at -= vec3(0.7071068, 0.5773503, 0.7071068) * UV2.x * size;  // the shadow falls from the foot
 	} else if (far > 0.5 && UV2.y > 0.5) {
@@ -94,21 +113,23 @@ float ragged(vec2 p) {  // soft noise, 0 to 1
 
 void fragment() {
 	float layer = floor(COLOR.a * 64.0);
-	bool clump = layer > 61.5 && layer < 62.5;
+	bool clump = layer > 60.5 && layer < 62.5;
 	bool card = layer > 62.5;
+	bool whole_tuft = layer > 60.5 && layer < 61.5;
 	if (dissolve > 0.001 && bayer(ivec2(FRAGCOORD.xy)) < dissolve) {
 		discard;
 	}
 	float open_hero = 0.0;  // how far a crown is opened here
 	if (w3_hero.w > 0.0 && eye > 0.5) {  // only what stands between him and the camera, measured on the screen from the middle of his body
-		vec3 d = at - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
+		vec3 d = (whole_tuft ? core : at) - w3_hero.xyz - vec3(0.0, 0.9, 0.0);  // (a tuft goes as a whole: no crumbs)
 		if (dot(d, TO_CAMERA) > 0.3) {
 			vec2 s = vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP));
-			vec2 r = vec2(dot(rest, CAMERA_RIGHT), dot(rest, CAMERA_UP));
-			float far_off = length(s * vec2(1.0, 0.85)) / w3_hero.w + (ragged(r * 1.7) - 0.5) * 0.24 + (ragged(r * 5.0) - 0.5) * 0.12;
-			open_hero = 1.0 - smoothstep(0.44, 0.66, far_off);
+			vec3 place = whole_tuft ? core : rest;
+			vec2 r = vec2(dot(place, CAMERA_RIGHT), dot(place, CAMERA_UP));
+			float far_off = length(s * vec2(s.y < 0.0 ? 0.66 : 1.0, 0.85)) / w3_hero.w + (ragged(r * 1.7) - 0.5) * 0.24 + (ragged(r * 5.0) - 0.5) * 0.12;
+			open_hero = 1.0 - smoothstep(0.36, 0.56, far_off);
 		}
-		if (!clump && (card ? open_hero > 0.5 : max(bare, step(0.5, open_hero)) > ragged(rest.xy * 9.0 + rest.z * 7.0) * 0.98 + 0.01)) {
+		if (!clump && (card ? open_hero > 0.5 : max(bare, 0.86 * step(0.5, open_hero)) * smoothstep(0.35, 0.9, rest.y - w3_hero.y) > bayer(ivec2(FRAGCOORD.xy)))) {
 			discard;
 		}
 	}
@@ -148,7 +169,13 @@ void fragment() {
 		float det = sx.x * sy.y - sx.y * sy.x;
 		vec2 k = abs(det) < 1e-12 ? vec2(0.0) : vec2(to.x * sy.y - to.y * sy.x, sx.x * to.y - sx.y * to.x) / det;
 		uv += dx * k.x + dy * k.y;
-		block = dot(cube, vec3(0.96, 1.08, 0.86)) * (0.68 + 0.64 * hash(cell)) * mix(1.0, 0.88, smoothstep(0.76, 1.0, max(e.x, max(e.y, e.z))));
+		// (bark keeps its streaks: blocks above each other are alike)
+		float own = clump || card ? hash(cell) : 0.25 * hash(cell) + 0.75 * hash(vec3(cell.x, 0.0, cell.z));
+		if (!clump && !card) {
+			dx *= 4.0;
+			dy *= 4.0;
+		}
+		block = dot(cube, vec3(0.96, 1.08, 0.86)) * (0.68 + 0.64 * own) * mix(1.0, 0.88, smoothstep(0.76, 1.0, max(e.x, max(e.y, e.z))));
 	}
 	vec3 n = normalize(facing);
 	vec3 alb;
@@ -163,20 +190,22 @@ void fragment() {
 		}
 		if (clump && open_hero > 0.0) {  // each tuft shrinks to nothing, one sooner than the next: the hole has an edge of leaves
 			vec2 c = fract(uv * 4.0) - 0.5;
-			there *= step(length(c), 0.72 * clamp((1.0 - open_hero) * 1.7 - 0.7 * UV2.y, 0.0, 1.0));
+			float left = whole_tuft ? 0.0 : clamp((1.0 - open_hero) * 1.7 - 0.7 * UV2.y, 0.0, 1.0);
+			there *= step(length(c), left < 0.5 ? 0.0 : 0.72 * left);
 		}
 		if (there < 0.5) {
 			discard;
 		}
 		if (clump) {
 			alb = COLOR.rgb * COLOR.rgb * t.b;
-			n = normalize(n + (CAMERA_RIGHT * (t.r * 2.0 - 1.0) + CAMERA_UP * (t.g * 2.0 - 1.0)) * 0.55);
+			n = normalize(n + (ax * (t.r * 2.0 - 1.0) + ay * (t.g * 2.0 - 1.0)) * 0.6);
 		} else {
 			alb = t.rgb;
 			n = normalize(textureGrad(cards_nrm, uv, dx, dy).rgb * 2.0 - 1.0);
 		}
 	} else {
-		alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb * COLOR.rgb;
+		alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb;
+		alb = (layer > 12.5 && layer < 13.5 ? mix(vec3(0.105, 0.075, 0.052), alb, 0.62) : alb) * COLOR.rgb;  // (bark: its cracks less black)
 		nr = textureGrad(lib_nrm, vec3(uv, layer), dx, dy);
 	}
 	alb *= tone * block;
@@ -184,14 +213,15 @@ void fragment() {
 		n = normalize(n + cube * 0.5);
 	}
 	float thin = clump ? through * leafy : (card ? through * 0.8 : 0.0);
-	vec3 lit = w3_sky * (0.62 + 0.38 * n.y);
+	vec3 sky = w3_sky * (clump || card ? mix(vec3(1.0), vec3(1.16, 1.05, 0.62), smoothstep(0.15, 0.40, w3_sky.g)) : vec3(1.0));  // (light that has been through leaves is yellower than the sky)
+	vec3 lit = sky * (0.62 + 0.38 * n.y);
 	float face = dot(n, -w3_sun_dir);
 	lit += w3_sun * (0.16 + (1.0 - w3_live_sun) * (max(face, 0.0) + thin * max(-face, 0.0)));
 	lit *= nr.a;
 	bool leaf = clump || card;
 	if (leaf) {  // the sky behind a crown catches its edge: by night the moon's blue
 		float edge = 1.0 - clamp(dot(n, TO_CAMERA), 0.0, 1.0);
-		lit += w3_sky * edge * edge * (0.9 + 2.6 * smoothstep(0.34, 0.15, w3_sky.g));
+		lit += sky * edge * edge * (0.9 + 2.6 * smoothstep(0.34, 0.15, w3_sky.g));
 	}
 	vec2 g = (at.xz + n.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;
 	vec3 lamp = texture(w3_grid, g).rgb;
@@ -200,7 +230,7 @@ void fragment() {
 	} else {
 		lamp = mix(lamp, vec3(dot(lamp, vec3(0.3, 0.6, 0.1))), 0.35) * 0.8 * exp(-max(at.y - 0.7, 0.0) * 0.9);  // (bark is red enough by itself; under the crown it goes dark)
 	}
-	lit += lamp * w3_grid_rect.w * exp(-max(at.y - 1.2, 0.0) * 0.8) * (0.85 - 0.25 * n.y);
+	lit += lamp * w3_grid_rect.w * exp(-max(at.y - 1.2, 0.0) * (leaf ? 0.55 : 0.8)) * (0.85 - 0.25 * n.y);
 	ALBEDO = alb;
 	ROUGHNESS = leaf || layer > 55.5 ? 1.0 : nr.b;
 	SPECULAR = leaf || layer > 55.5 ? 0.0 : 0.35;  // (the sun stands behind the trees: shiny leaves would turn the crowns white)
@@ -212,12 +242,15 @@ void fragment() {
 	}
 	BACKLIGHT = vec3(thin);
 	EMISSION = alb * lit;
+	if (layer > 60.5 || layer < 13.5 && layer > 12.5) {  // at night the inside of a crown and its wood never go blacker than the grass in its shade
+		EMISSION += w3_sky * vec3(0.018, 0.040, 0.026) * (leaf ? 1.0 : 0.8) * (0.6 + 0.6 * nr.a) * smoothstep(0.34, 0.15, w3_sky.g);
+	}
 }
 
 void light() {
 	float face = dot(NORMAL, LIGHT);
 	// (light that comes through is let past the crown's own shadow in part: leaves are thin)
-	float open_ = max(ATTENUATION, far * 0.55);  // (a flat card throws its shadow on itself)
+	float open_ = max(ATTENUATION, max(far * 0.55, leafy * 0.34));  // (a flat card throws its shadow on itself)
 	DIFFUSE_LIGHT += (max(face, 0.0) * open_ + BACKLIGHT * max(-face, 0.0) * mix(0.45, 1.0, open_) * vec3(1.15, 1.1, 0.70)) * LIGHT_COLOR / PI;
 	vec3 h = normalize(LIGHT + VIEW);
 	float s = pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS));

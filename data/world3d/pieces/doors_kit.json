@@ -1,0 +1,10 @@
+{
+	"common": {
+		"door": {"leaf": "dr_common_f", "frame": "dr_common_frame_f", "in": "dr_common_door_in_f", "hinge": [-0.324, 0.3182, -0.13], "opens": -90, "hole": [-0.38, 0.38, 0, 1.9882]},
+		"balcony": {"leaf": "dr_common_balcony_f", "frame": "dr_common_balcony_frame_f", "in": "dr_common_balcony_in_f", "hinge": [-0.324, 0, -0.13], "opens": -90, "hole": [-0.38, 0.38, 0, 1.75]},
+		"window": {"piece": "dr_common_window_f", "in": "dr_common_window_in_f", "at": [0, 0.98, 0], "upper": [0, 0.71, 0], "hole": [-0.295, 0.295, 0.945, 1.795]},
+		"dormer": {"piece": "dr_common_dormer_f", "hole": [-0.255, 0.255, -0.035, 0.435]},
+		"dormer2": {"piece": "dr_common_dormer2_f", "hole": [-0.195, 0.195, -0.035, 0.315]},
+		"shop": {"piece": "dr_common_shop_f", "shut": "dr_common_shop_shut_f", "hole": [-0.46, 0.46, 0.3982, 2.075]}
+	}
+}

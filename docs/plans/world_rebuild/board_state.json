@@ -842,8 +842,8 @@
   ]
  },
  "S2-32": {
-  "state": "blocked",
-  "by": "helper-tavern",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 02:59",
   "log": [
    [
@@ -881,6 +881,10 @@
    [
     "2026-12-25 04:25",
     "BLOCKED: Waits for the owner to see a whole house in the new faces (S2-31). Then thatch, slate, bark, earth go in (sculpted, parked) and the plain copies 72 to 76 go out."
+   ],
+   [
+    "2026-12-25 04:34",
+    "given back: The owner has answered"
    ]
   ]
  },

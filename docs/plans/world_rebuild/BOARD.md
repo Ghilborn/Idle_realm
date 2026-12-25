@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**40 of 148 done**, 8 claimed, 0 waiting for the owner, 1 blocked. About 97 hours of work left.
+**40 of 148 done**, 9 claimed, 0 waiting for the owner, 1 blocked. About 97 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -69,7 +69,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |
 | [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | claimed by helper-kit |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |
-| [ ] | S2-41 | A curb along the town roads (owner approves) **ready** | M | S2-04 | - | given back: The owner has answered |
+| [~] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | claimed by helper-light-b |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [~] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | claimed by helper-houses |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |

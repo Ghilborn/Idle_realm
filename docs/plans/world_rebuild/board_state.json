@@ -1016,9 +1016,9 @@
   ]
  },
  "S2-41": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 04:02",
+  "state": "claimed",
+  "by": "helper-light-b",
+  "since": "2026-12-25 04:35",
   "log": [
    [
     "2026-12-25 04:02",
@@ -1035,6 +1035,10 @@
    [
     "2026-12-25 04:34",
     "given back: The owner has answered"
+   ],
+   [
+    "2026-12-25 04:35",
+    "claimed by helper-light-b"
    ]
   ]
  }

@@ -1,19 +1,24 @@
 class_name Kerb3D
-extends Node3D
+extends WorldLayer3D
 ## The kerb of the town roads and grass islands (docs/plans/world_rebuild/stages/stage_2.md S2-41): the 2D game's cream stones in two courses,
 ## each stone a body of its own with its length, height, worn edge and one plain colour, as the approved stairs have them.
 ## KerbLines says where it runs. One mesh a chunk, no picture of its own: the stones carry their colour in their corners and look at one
 ## grainless spot of the shared library. The camera never turns, so sides that face away from it are not made.
-## (Not in the game yet: it becomes a layer of World3DView after the owner's yes.)
+## As a layer of World3DView it follows Ground3D, which knows the lines and says when a chunk's are known (kerb_known).
 
 const CHUNK := 16
 const SPOT := Vector2(0.172, 0.047)  # the grainless spot: layer 0 of the library (plaster), as tools/world3d/kit/old_kit.py uses it
 const SPOT_COLOUR := Color(0.558, 0.420, 0.244)  # what the library shows there (linear)
+const NONE := Vector2i(1 << 30, 1 << 30)
+const STEP_USEC := 300  # script time a frame for what the ground did again after the chunk was shown
 const SEEN := Vector2(0.70710678, 0.70710678)  # towards the camera, on the ground
 
 var lines: KerbLines
 var height_at := Callable()  # (place in cells) -> height of the ground there, 3D units. Not set: 0
 var _chunks := {}
+var _todo := {}  # chunk -> rows done
+var _making := NONE
+var _ground: Ground3D
 var _material: ShaderMaterial
 
 # what is being made
@@ -32,24 +37,90 @@ func _init() -> void:
 	_material.set_shader_parameter("stored", false)
 
 
-func load_chunk(chunk: Vector2i) -> void:
-	free_chunk(chunk)
-	var m := make(chunk)
+func setup(the_view: World3DView) -> void:
+	super(the_view)
+	for layer in view.layers:
+		if layer is Ground3D:
+			follow(layer)
+
+
+## Lays the kerb wherever this ground has one.
+func follow(the_ground: Ground3D) -> void:
+	_ground = the_ground
+	lines = the_ground.kerb
+	height_at = the_ground.height_at
+	the_ground.kerb_known.connect(func(chunk: Vector2i) -> void: _todo[chunk] = 0)
+
+
+func wants(kind: String) -> bool:
+	return kind == "kerb"  # (it takes its places from the ground's lines, not from the items)
+
+
+func load_chunk(chunk: Vector2i) -> bool:
+	return not _todo.has(chunk) or _work(chunk)
+
+
+func free_chunk(chunk: Vector2i) -> void:
+	_todo.erase(chunk)
+	if _making == chunk:
+		_making = NONE
+	if _chunks.has(chunk):
+		_chunks[chunk].queue_free()
+		_chunks.erase(chunk)
+
+
+func is_ready(chunk: Vector2i) -> bool:
+	while _todo.has(chunk):  # (behind a loading screen)
+		_work(chunk)
+	return true
+
+
+func step(_delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	while not _todo.is_empty() and Time.get_ticks_usec() - t0 < STEP_USEC:
+		_work(_making if _todo.has(_making) else _todo.keys()[0])
+
+
+## Lays a row of a chunk's cells. True when all of it lies.
+func _work(chunk: Vector2i) -> bool:
+	if _making != chunk or int(_todo[chunk]) == 0:
+		_begin(chunk)
+		_making = chunk
+		_todo[chunk] = 0
+	var row: int = _todo[chunk]
+	_todo[chunk] = row + 1
+	if row < CHUNK:
+		_row(chunk, row)
+		return false
+	if row == CHUNK:
+		_rings(chunk)
+		return false
+	_todo.erase(chunk)
+	_making = NONE
+	_show(chunk, _made())
+	return true
+
+
+func _show(chunk: Vector2i, m: ArrayMesh) -> void:
+	if _chunks.has(chunk):
+		_chunks[chunk].queue_free()
+		_chunks.erase(chunk)
 	if m == null:
 		return
 	var node := MeshInstance3D.new()
 	node.mesh = m
 	node.material_override = _material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	node.position = Vector3(chunk.x * CHUNK - Iso3D.origin.x, 0.0, chunk.y * CHUNK - Iso3D.origin.y)
 	add_child(node)
 	_chunks[chunk] = node
 
 
-func free_chunk(chunk: Vector2i) -> void:
-	if _chunks.has(chunk):
-		_chunks[chunk].queue_free()
-		_chunks.erase(chunk)
+## How high somebody at this place (cells) has to lift the feet: over the stones their height, falling to nothing a short step beside them.
+func step_up(place: Vector2) -> float:
+	if _ground == null or not _ground.by_kerb(place):
+		return 0.0
+	var best := KerbLines.nearest(lines, place)
+	return best.y * (1.0 - smoothstep(0.10, 0.34, best.x))
 
 
 func triangles(chunk: Vector2i) -> int:
@@ -59,19 +130,36 @@ func triangles(chunk: Vector2i) -> int:
 ## The stones of a chunk as one mesh, null where none lie. Each stone belongs to the chunk its line's corner point lies in, those of a ring
 ## to the one their middle lies in.
 func make(chunk: Vector2i) -> ArrayMesh:
-	_at.clear()
-	_way.clear()
-	_colour.clear()
-	_idx.clear()
-	_corner = Vector2(chunk * CHUNK)
+	_making = NONE
+	_begin(chunk)
 	for y in CHUNK:
-		for x in CHUNK:
-			for s: Dictionary in lines.spans_at(chunk * CHUNK + Vector2i(x, y)):
-				_lay(s, s.tall[0], s.tall[1], s.dice, s.ends)
-	var here := Rect2(_corner, Vector2.ONE * CHUNK)
+		_row(chunk, y)
+	_rings(chunk)
+	return _made()
+
+
+func _begin(chunk: Vector2i) -> void:
+	_at = PackedVector3Array()
+	_way = PackedVector3Array()
+	_colour = PackedColorArray()
+	_idx = PackedInt32Array()
+	_corner = Vector2(chunk * CHUNK)
+
+
+func _row(chunk: Vector2i, y: int) -> void:
+	for x in CHUNK:
+		for s: Dictionary in lines.spans_at(chunk * CHUNK + Vector2i(x, y)):
+			_lay(s, s.tall[0], s.tall[1], s.dice, s.ends)
+
+
+func _rings(chunk: Vector2i) -> void:
+	var here := Rect2(Vector2(chunk * CHUNK), Vector2.ONE * CHUNK)
 	var high := float(KerbLines.cfg().high)
 	for line in lines.rings_in(here):
 		_lay(line, high, high, hash([line.at[0], 5]), [false, false], here)
+
+
+func _made() -> ArrayMesh:
 	if _at.is_empty():
 		return null
 	var a := []
@@ -86,12 +174,7 @@ func make(chunk: Vector2i) -> ArrayMesh:
 	a[Mesh.ARRAY_TEX_UV] = uv
 	var t := PackedFloat32Array()
 	t.resize(_at.size() * 4)
-	for i in _at.size():
-		var q := _way[i].cross(Vector3(0.21, 0.55, -0.81)).normalized()
-		t[i * 4] = q.x
-		t[i * 4 + 1] = q.y
-		t[i * 4 + 2] = q.z
-		t[i * 4 + 3] = 1.0
+	t.fill(0.577)  # (the spot has no bumps: any way will do)
 	a[Mesh.ARRAY_TANGENT] = t
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)

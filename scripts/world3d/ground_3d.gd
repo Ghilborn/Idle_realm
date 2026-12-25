@@ -37,10 +37,13 @@ const STONE_FLOOR := 21
 const PLANKS := 22
 const NOTHING := 23
 
+signal kerb_known(chunk: Vector2i)  ## the kerb of a chunk of a town can be laid (again)
+
 var budget_usec := 500  # script time a frame for new ground while the hero walks
 var spent_usec := 0  # script time of the last step
 var sent_usec := 0  # of it: handing the two pictures to the graphics chip
 var material: ShaderMaterial
+var kerb: KerbLines  # where the kerb of the towns runs: paving and loose land end at it (Kerb3D lays the stones)
 var low := 0.0  # height of level ground. (A finished set has its floors 0.1 over the ground: it stands that much higher, or this is -0.1.)
 
 var _kind_at := Callable()  # (cell) -> kind
@@ -51,6 +54,13 @@ var _has_relief := Callable()  # (Rect2i) -> bool
 
 var _map := PackedByteArray()  # r: kind, g: openness, b: how far inside a street, a: how ragged borders are
 var _high := PackedByteArray()  # 64 = one level
+var _side := PackedByteArray()  # r: which side of the kerb a corner point of the half cells is on (above 0.5: the road's), g: is there a kerb near
+var _side_image: Image
+var _side_texture: ImageTexture
+var _side_new := false
+var _ask_anew := false  # the map is out of date
+var _kerb_chunk := NONE  # the chunk whose kerb is worked out: its kinds are in the map
+var _side_slots := {}  # places of the window that hold a kerb
 var _map_image: Image
 var _high_image: Image
 var _map_texture: ImageTexture
@@ -83,6 +93,10 @@ func _init() -> void:
 	material.set_shader_parameter("map", _map_texture)
 	material.set_shader_parameter("map_soft", _map_texture)
 	material.set_shader_parameter("heights", _high_texture)
+	_side.resize(N * N * 8)
+	_side_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RG8, _side)
+	_side_texture = ImageTexture.create_from_image(_side_image)
+	material.set_shader_parameter("kerbs", _side_texture)
 	material.set_shader_parameter("level_high", _level_high)
 
 
@@ -143,6 +157,13 @@ func _look_into(the_world: WorldMap) -> void:
 	_ragged_at = world_ragged
 	_relief_at = the_world.generator.relief_at
 	_has_relief = the_world.generator.has_relief_in
+	kerb = KerbLines.of_world(the_world.generator, func(c: Vector2i) -> int:
+		var chunk := _chunk_of(c)
+		if not _ask_anew and (_chunks.has(chunk) or chunk == _kerb_chunk) and not _rough.has(chunk):  # (known already)
+			return _map[_index(c)]
+		_town_near = true
+		_at_rim = false
+		return world_kind(c))
 
 
 ## Ground without a world, for scenes and tests: kind_at(cell) -> int, solid_at(cell) -> 0 to 1 or STREET, relief_at(cell) -> relief byte.
@@ -182,6 +203,57 @@ func work(middle: Vector2, budget := -1) -> void:
 	spent_usec = Time.get_ticks_usec() - t0
 
 
+## The kerb's lines of a scene of one's own (setup_made): paving and loose land end at them.
+func set_kerb(lines: KerbLines) -> void:
+	kerb = lines
+	for c: Vector2i in _chunks:
+		_todo[c] = null
+
+
+static func _slot(chunk: Vector2i) -> Vector2i:
+	return Vector2i(posmod(chunk.x, N / CHUNK), posmod(chunk.y, N / CHUNK))
+
+
+## Is the middle of a kerb's stones within about 0.4 of a place (cells)? A quick look at the picture.
+func by_kerb(place: Vector2) -> bool:
+	var p := Vector2i((place * 2.0).round())
+	var i := ((p.y & (N * 2 - 1)) * N * 2 + (p.x & (N * 2 - 1))) * 2
+	return _side[i + 1] > 0 and absi(_side[i] - 128) < 56  # (0.4 and what the nearest corner point may be off)
+
+
+## Eight rows of a chunk's part of the picture. False: it has no kerb.
+func _sides(chunk: Vector2i, far: PackedFloat32Array, first: int) -> bool:
+	const M := CHUNK * 2
+	if far.is_empty():
+		if _side_slots.has(_slot(chunk)):
+			_no_sides(chunk)
+		return false
+	var from := _slot(chunk) * M
+	for y in range(first, first + 8):
+		var i := ((from.y + y) * N * 2 + from.x) * 2
+		var j := y * (M + 1)
+		for x in M:
+			var v := far[j + x]
+			var there := v < KerbLines.FAR
+			_side[i] = clampi(roundi(127.5 + v * 70.0), 0, 255) if there else 128
+			_side[i + 1] = 255 if there else 0
+			i += 2
+	_side_slots[_slot(chunk)] = true
+	_side_new = true
+	return true
+
+
+func _no_sides(chunk: Vector2i) -> void:
+	const M := CHUNK * 2
+	var from := _slot(chunk) * M
+	for y in M:
+		var i := ((from.y + y) * N * 2 + from.x) * 2
+		for x in M:
+			_side[i + x * 2 + 1] = 0
+	_side_slots.erase(_slot(chunk))
+	_side_new = true
+
+
 ## Is all the ground within `reach` cells of a place there?
 func ready_round(middle: Vector2, reach := 20.0) -> bool:
 	for c: Vector2i in _todo:
@@ -216,7 +288,9 @@ func open_drawn(cell: Vector2i) -> float:
 
 ## Something was built or taken away on these cells.
 func changed(rect: Rect2i) -> void:
-	var near := rect.grow(REACH)
+	_ask_anew = true
+	var near := rect.grow(KerbLines.SMOOTH + 3 if kerb != null and kerb.forget(rect) else REACH)
+	_ask_anew = false
 	var a := _chunk_of(near.position)
 	var b := _chunk_of(near.end - Vector2i.ONE)
 	for y in range(a.y, b.y + 1):
@@ -337,6 +411,21 @@ func _work(chunk: Vector2i) -> bool:
 	if job.raised and row < CHUNK * 2:
 		_raise(corner, row - CHUNK)
 		return false
+	if kerb != null and job.get("town", true) and not job.get("rough", false):  # where the kerb runs: a row of it at a time, then its picture
+		if not job.has("kerb"):
+			job["kerb"] = kerb.begin_sides(corner, CHUNK * 2 + 1)
+			job["written"] = 0
+		_kerb_chunk = chunk
+		if not job.get("marked", false):
+			job["marked"] = kerb.go_on(job.kerb)
+			return false
+		if job.written < CHUNK * 2 and _sides(chunk, job.kerb.out, job.written):
+			job.written += 8
+			return false
+		_kerb_chunk = NONE
+		kerb_known.emit(chunk)
+	elif _side_slots.has(_slot(chunk)):  # what an earlier chunk left in the window goes
+		_no_sides(chunk)
 	_todo.erase(chunk)
 	if _at_rim:
 		_rough[chunk] = true
@@ -440,6 +529,10 @@ func _send() -> void:
 	if _map_new:
 		_map_image.set_data(N, N, false, Image.FORMAT_RGBA8, _map)
 		_map_texture.update(_map_image)
+	if _side_new:
+		_side_image.set_data(N * 2, N * 2, false, Image.FORMAT_RG8, _side)
+		_side_texture.update(_side_image)
+		_side_new = false
 		_map_new = false
 	if _high_new:
 		_high_image.set_data(N * 2, N * 2, false, Image.FORMAT_R8, _high)

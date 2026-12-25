@@ -36,29 +36,21 @@ func _picture(view: String, look: String, zoom: float) -> void:
 
 
 func _lay_kerb(view: String) -> void:
-	var t0 := Time.get_ticks_usec()
+	if view == "sample" or view == "tile":
+		ground.set_kerb(sample_lines())
 	kerb = Kerb3D.new()
 	add_child(kerb)
-	if view == "sample" or view == "tile":
-		kerb.lines = sample_lines()
-	else:
-		kerb.lines = KerbLines.of_town(gen.town, gen, ground.world_kind)
-	kerb.height_at = ground.height_at
+	kerb.follow(ground)
+	ground.changed(Rect2i(Vector2i(middle) - Vector2i.ONE * 40, Vector2i.ONE * 80))
+	ground.work(middle, 0)
+	var t0 := Time.get_ticks_usec()
 	var most := 0
-	var longest := 0
-	var c0 := Vector2i(floori(middle.x / 16.0), floori(middle.y / 16.0))
-	for y in range(-2, 3):
-		for x in range(-2, 3):
-			var t := Time.get_ticks_usec()
-			kerb.load_chunk(c0 + Vector2i(x, y))
-			longest = maxi(longest, Time.get_ticks_usec() - t)
-			most = maxi(most, kerb.triangles(c0 + Vector2i(x, y)))
-	print("KERB %s: %d us in all, longest chunk %d us, most triangles in a chunk %d" % [view, Time.get_ticks_usec() - t0, longest, most])
+	for c: Vector2i in ground._chunks:
+		kerb.is_ready(c)
+		most = maxi(most, kerb.triangles(c))
+	print("KERB %s: %d us in all, most triangles in a chunk %d" % [view, Time.get_ticks_usec() - t0, most])
 	if args.has("list"):
 		_list()
-	if ground.has_method("set_kerb"):
-		ground.call("set_kerb", kerb.lines)
-		ground.work(middle, 0)
 
 
 ## Where the islands and the lowered stones of the town are.

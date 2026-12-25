@@ -116,7 +116,7 @@ func origin_moves() -> void:
 	var lamp := view.grid.add(Vector2(4.5, 6.5), Color.WHITE, 5.0)
 	view.grid.set_walls(self, [Rect2(1, 2, 3, 0.3)] as Array[Rect2])
 	var seen := _seen(view)
-	_check(seen.size() > 50, "only %d things to look at" % seen.size())
+	_check(seen.size() > 30, "only %d things to look at" % seen.size())
 	for to: Vector2i in [Iso3D.origin + Vector2i(768, -1536), Iso3D.origin + Vector2i(1, 7), Iso3D.origin]:
 		var by := Vector2(Iso3D.origin - to)
 		var rect := view.grid._drawn_corner

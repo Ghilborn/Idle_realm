@@ -19,6 +19,7 @@ uniform sampler2DArray tiles_albedo : source_color, repeat_enable, filter_linear
 uniform sampler2DArray stones : repeat_enable, filter_nearest;  // steps to the middle of the stone, two dice
 uniform sampler2D map : filter_nearest, repeat_enable;  // r: kind of ground
 uniform sampler2D map_soft : filter_linear, repeat_enable;  // the same. g: openness (how much sky the place sees), b: how far inside a street, a: how ragged borders are
+uniform sampler2D kerbs : filter_linear, repeat_enable;  // 512 x 512, half cells (KerbLines): r: above 0.5 on the road's side of a kerb (0.2745 a unit), g: is there one near
 uniform sampler2D heights : filter_nearest, repeat_enable;  // 512 x 512: the height at every half cell, 1/255 = 1/64 level
 uniform sampler2D noise : filter_linear, repeat_enable;  // r, g: ragged edges, -0.5 to 0.5 round 0.5
 uniform sampler2D drifts : filter_linear, repeat_enable;  // r, g: slow drifts round 0, finer steps than 8 bits have
@@ -141,6 +142,14 @@ void whose(vec2 p, out int first, out int second, out float lead, out vec2 to) {
 			share[s] += vec3(wx[i] * wz[j], vx[i] * wz[j], wx[i] * vz[j]);
 		}
 	}
+	vec2 kerb = texture(kerbs, (p + 0.25) / 256.0).rg;
+	if (kerb.g > 0.5) {  // a kerb parts paving and loose land
+		for (int s = 0; s < n; s++) {
+			if ((edge[kind[s]].z > PAVED && edge[kind[s]].z < BLADES) != (kerb.r > 0.5)) {
+				share[s].x -= 5.0;
+			}
+		}
+	}
 	first = kind[0];
 	second = -1;
 	vec3 most = share[0];
@@ -233,7 +242,9 @@ void fragment() {
 	int second;
 	float lead;
 	vec2 to;
-	whose(ragged_place(c) + fine * 0.12 * soft.z, first, second, lead, to);
+	vec2 kerb = texture(kerbs, (c + 0.25) / 256.0).rg;
+	bool kerbed = kerb.g > 0.5;
+	whose(kerbed ? c : ragged_place(c) + fine * 0.12 * soft.z, first, second, lead, to);
 	bool border = second >= 0;
 	int stone = -1;  // the kind of paving whose stone lies here
 	vec2 mid = vec2(0.0);
@@ -258,7 +269,7 @@ void fragment() {
 				vec2 m = stone_of(k, c, d2);
 				int own = first;
 				float far = 1.0;
-				if (border) {
+				if (border && !kerbed) {  // (a kerb cuts its stones)
 					int b;
 					vec2 y;
 					whose(ragged_place(m), own, b, far, y);
@@ -267,7 +278,7 @@ void fragment() {
 					stone = k;
 					mid = m;
 					dice = d2;
-					sunk = border && edge[k == first ? second : first].z > BLADES ? (0.35 + 0.65 * d2.x) * smoothstep(0.55, 0.05, far) : 0.0;
+					sunk = border && !kerbed && edge[k == first ? second : first].z > BLADES ? (0.35 + 0.65 * d2.x) * smoothstep(0.55, 0.05, far) : 0.0;
 				}
 			}
 		} else {  // and so is a blade: the kind near its root
@@ -280,8 +291,9 @@ void fragment() {
 				int b;
 				float x;
 				vec2 y;
-				whose(ragged_place(c + vec2(TAN * h * 0.7)) + fine * (0.10 + 0.25 * soft.z), own, b, x, y);
-				if (b == k && tone[k].a > tone[own].a && edge[own].z > BLADES && x < (h - 0.055) * 7.0 * soft.z) {
+				vec2 root = c + vec2(TAN * h * 0.7);
+				whose(kerbed ? root : ragged_place(root) + fine * (0.10 + 0.25 * soft.z), own, b, x, y);
+				if (!kerbed && b == k && tone[k].a > tone[own].a && edge[own].z > BLADES && x < (h - 0.055) * 7.0 * soft.z) {
 					own = k;  // its tallest tufts stand out on the lower ground beside it
 				}
 			}
@@ -389,6 +401,11 @@ void fragment() {
 		nr = mix(nr, leaf_nr, t);
 		wet = mix(wet, edge[leaf].x, t);
 		relief = t > 0.5 ? -1.0 : relief;
+	}
+	if (kerbed) {  // the stones of the kerb keep some sky off, and dirt gathers at their foot
+		float near = smoothstep(0.34, 0.10, abs(kerb.r - 0.5) * 3.643);
+		nr.a *= 1.0 - 0.45 * near;
+		alb *= 1.0 - 0.18 * near;
 	}
 	// Rain: everything darkens, and water stands in the joints and the dips.
 	float pool = 0.0;

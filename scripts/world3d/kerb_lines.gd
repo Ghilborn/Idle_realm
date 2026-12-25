@@ -21,6 +21,7 @@ enum {NONE, KERB, LOW}
 var _kind_at := Callable()  # (cell) -> LOOSE, PAVED, LANE or STOP
 var _path_at := Callable()  # (cell) -> bool: people walk over this loose cell to a door or a gate
 var _kinds := {}
+var _new_rings: Array[PackedVector2Array] = []
 var _rings: Array[Dictionary] = []  # of the islands: {box, line: {at, along, long}}
 var _spans := {}  # corner point -> spans
 var _meets := {}  # corner point -> what meets there
@@ -41,22 +42,39 @@ func _init(kind_at: Callable, path_at := Callable()) -> void:
 	_path_at = path_at
 
 
-## The lines of a town of the game. `ground`: Ground3D.world_kind, the kind of ground of a cell.
-static func of_town(town: SettlementTown, gen: WorldGenerator, ground: Callable) -> KerbLines:
+## The lines of all towns of a world. `ground`: Ground3D.world_kind, the kind of ground of a cell. A town is taken in when one of its cells
+## is first asked for.
+static func of_world(gen: WorldGenerator, ground: Callable) -> KerbLines:
+	var known := {}
 	var doors := {}
+	var rings: Array[PackedVector2Array] = []
+	var kind_at := func(c: Vector2i) -> int:
+		var town := TerrainArt.town_at(gen, c)
+		if town == null:
+			return STOP if gen.tile_at(c) == WorldGenerator.Tile.ROAD else LOOSE  # (a road goes on out of the town)
+		if not known.has(town):
+			known[town] = true
+			_take_in(town, doors, rings)
+		return _town_kind(town, gen, ground, c)
+	var me := KerbLines.new(kind_at, func(c: Vector2i) -> bool: return doors.has(c))
+	me._new_rings = rings
+	return me
+
+
+static func _take_in(town: SettlementTown, doors: Dictionary, rings: Array[PackedVector2Array]) -> void:
 	for b: Dictionary in town.buildings:
 		if bool(b.get("plot", false)) or not b.get("door") is Vector2i:
 			continue
-		var way := _way_out(b)
 		for i in range(1, 4):
-			doors[(b.door as Vector2i) + way * i] = true
-	var me := KerbLines.new(func(c: Vector2i) -> int: return _town_kind(town, gen, ground, c), func(c: Vector2i) -> bool: return doors.has(c))
+			doors[(b.door as Vector2i) + _way_out(b) * i] = true
+	if town.layout == null:
+		return
 	for island: Dictionary in town.layout.islands:
 		var ring := PackedVector2Array()
-		for p: Vector2 in island.outline:
+		for p: Vector2 in island.get("outline", []):
 			ring.append(p + Vector2(town.origin) + Vector2(0.5, 0.5))
-		me.add_ring(ring)
-	return me
+		if ring.size() > 2:
+			rings.append(ring)
 
 
 static func _way_out(b: Dictionary) -> Vector2i:
@@ -112,15 +130,22 @@ func kind(cell: Vector2i) -> int:
 	return _kinds[cell]
 
 
-## Something was built or taken away.
-func forget(rect: Rect2i) -> void:
-	for y in range(rect.position.y - 1, rect.end.y + 2):
-		for x in range(rect.position.x - 1, rect.end.x + 2):
-			_kinds.erase(Vector2i(x, y))
-	_spans.clear()
-	_meets.clear()
-	_middles.clear()
-	_eased.clear()
+## Something was built or taken away on these cells. True: the kerb runs otherwise now.
+func forget(rect: Rect2i) -> bool:
+	var other := false
+	for y in range(rect.position.y - 1, rect.end.y + 1):
+		for x in range(rect.position.x - 1, rect.end.x + 1):
+			var c := Vector2i(x, y)
+			if _kinds.has(c):
+				var now: int = _kind_at.call(c)
+				other = other or now != _kinds[c]
+				_kinds[c] = now
+	if other:
+		_spans.clear()
+		_meets.clear()
+		_middles.clear()
+		_eased.clear()
+	return other
 
 
 ## The border between a paved cell and the one beside it.
@@ -350,26 +375,85 @@ static func place(line: Dictionary, s: float) -> Array:
 ## The rings of islands near a rectangle of cells.
 func rings_in(rect: Rect2) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	while not _new_rings.is_empty():
+		add_ring(_new_rings.pop_back())
 	for r in _rings:
 		if (r.box as Rect2).grow(0.5).intersects(rect):
 			out.append(r.line)
 	return out
 
 
+## x: how far the nearest line within a cell is from a place, y: how high its stones are there.
+static func nearest(lines: KerbLines, p: Vector2) -> Vector2:
+	var best := Vector2(FAR, 0.0)
+	var c := Vector2i(p.floor())
+	for y in 2:
+		for x in 2:
+			for s: Dictionary in lines.spans_at(c + Vector2i(x, y)):
+				best = _nearer(best, p, s.at, s.tall[0], s.tall[1])
+	for line in lines.rings_in(Rect2(p, Vector2.ZERO)):
+		best = _nearer(best, p, line.at, cfg().high, cfg().high)
+	return best
+
+
+static func _nearer(best: Vector2, p: Vector2, pts: PackedVector2Array, tall0: float, tall1: float) -> Vector2:
+	for i in pts.size() - 1:
+		var at := Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1])
+		if p.distance_to(at) < best.x:
+			var part := (i + at.distance_to(pts[i]) / maxf(pts[i].distance_to(pts[i + 1]), 1e-4)) / (pts.size() - 1)
+			best = Vector2(p.distance_to(at), lerpf(tall0, tall1, smoothstep(0.15, 0.85, part)))
+	return best
+
+
 ## Which side of the kerb the corner points of the half cells lie on: `count` x `count` points from `corner` (cells), half a cell apart.
-## Distance to the middle of the stones, the road's side above 0; FAR where no kerb is within NEAR.
+## Distance to the middle of the stones, the road's side above 0; FAR where no kerb is within NEAR. Empty: there is none at all.
 func sides(corner: Vector2i, count: int) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	out.resize(count * count)
-	out.fill(FAR)
+	var job := begin_sides(corner, count)
+	while not go_on(job):
+		pass
+	return job.out
+
+
+## The same in small pieces: go_on() until it says true, then the job's `out`.
+func begin_sides(corner: Vector2i, count: int) -> Dictionary:
+	return {"corner": corner, "count": count, "row": -2, "x": corner.x - 2, "near": [] as Array[PackedVector2Array], "out": PackedFloat32Array()}
+
+
+func go_on(job: Dictionary) -> bool:
+	var corner: Vector2i = job.corner
+	var count: int = job.count
 	var size := (count - 1) * 0.5
-	for y in range(corner.y - 2, corner.y + ceili(size) + 3):
-		for x in range(corner.x - 2, corner.x + ceili(size) + 3):
-			for s: Dictionary in spans_at(Vector2i(x, y)):
-				_mark(out, corner, count, s.at)
-	for line in rings_in(Rect2(corner, Vector2(size, size)).grow(NEAR)):
-		_mark(out, corner, count, line.at)
-	return out
+	var near: Array[PackedVector2Array] = job.near
+	if job.row < ceili(size) + 3:
+		var last := corner.x + ceili(size) + 2
+		var from: int = job.x
+		for x in range(from, mini(from + 6, last + 1)):
+			for s: Dictionary in spans_at(Vector2i(x, corner.y + job.row)):
+				near.append(s.at)
+		job.x = from + 6
+		if job.x <= last:
+			return false
+		job.x = corner.x - 2
+		job.row += 1
+		if job.row == ceili(size) + 3:
+			for line in rings_in(Rect2(corner, Vector2(size, size)).grow(NEAR)):
+				var at: PackedVector2Array = line.at
+				for i in range(0, at.size() - 1, 8):
+					near.append(at.slice(i, i + 9))
+			if not near.is_empty():
+				var all := PackedFloat32Array()
+				all.resize(count * count)
+				all.fill(FAR)
+				job.out = all
+		return false
+	var out: PackedFloat32Array = job.out
+	job.out = PackedFloat32Array()  # (so that writing into it makes no copy)
+	for i in 2:
+		if near.is_empty():
+			break
+		_mark(out, corner, count, near.pop_back())
+	job.out = out
+	return near.is_empty()
 
 
 static func _mark(out: PackedFloat32Array, corner: Vector2i, count: int, pts: PackedVector2Array) -> void:

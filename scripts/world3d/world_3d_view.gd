@@ -13,6 +13,7 @@ const BUDGET_USEC := 4000
 ## [name, the file of the real layer]. Until that file exists a grey stand-in (Grey3D) is used. LightGrid stands after Ground3D.
 const LAYERS := [
 	["Ground3D", "res://scripts/world3d/ground_3d.gd"],
+	["Kerb3D", "res://scripts/world3d/kerb_3d.gd"],
 	["SetLayer", "res://scripts/world3d/set_layer.gd"],
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
@@ -49,6 +50,7 @@ var _own_wait := 0.0
 var _lean := Vector2.ZERO  # how far the middle of the screen is from the hero, in 2D pixels
 var _was := {}  # the window's own settings, put back at the end
 var _check: Node
+var _kerb: Kerb3D
 
 
 ## Is the 3D view asked for? The option goes before the setting.
@@ -112,6 +114,8 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 		layer.setup(self)
 		layers.append(layer)
 		add_child(layer)
+		if layer is Kerb3D:
+			_kerb = layer
 		if about[0] == "Ground3D":
 			add_child(grid)
 	world.chunk_loaded.connect(_on_chunk_loaded)
@@ -401,8 +405,11 @@ func place_of(walker: Walker, shift_px := Vector2.ZERO) -> Vector3:
 	if walker.state == Walker.State.WALKING and not walker._path.is_empty():
 		var next: Vector2i = walker._path[0]
 		p += Vector3(next.x - walker.cell.x, 0.0, next.y - walker.cell.y) * walker._step_t
-		return p + Iso3D.across(shift_px)
-	return p + Iso3D.across(walker.position - world.map_to_local(walker.cell) + shift_px)  # (slid onto a bench)
+	else:
+		p += Iso3D.across(walker.position - world.map_to_local(walker.cell))  # (slid onto a bench)
+	if _kerb != null and not Upstairs.is_upstairs(walker.cell):  # up onto the kerb and down again
+		p.y += _kerb.step_up(Vector2(p.x, p.z) + Vector2(Iso3D.origin))
+	return p + Iso3D.across(shift_px)
 
 
 ## The middle of a cell in 3D at the height of its floor, without hills.

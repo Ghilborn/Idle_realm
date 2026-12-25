@@ -29,6 +29,14 @@ func corners() -> void:
 	_check(lines.border(Vector2i(4, 1), Vector2i(4, 0)) == KerbLines.KERB, "no kerb beside the door")
 	_check(lines.border(Vector2i(2, 2), Vector2i(3, 2)) == KerbLines.NONE, "a kerb in the middle of the road")
 	_closed(lines, Rect2i(-1, -1, 15, 10), "the made-up street")
+	_check(absf(KerbLines.nearest(lines, Vector2(6.5, 1.0)).x) < 0.05 and KerbLines.nearest(lines, Vector2(6.5, 1.0)).y > 0.1, "nobody steps up onto the kerb: %s" % KerbLines.nearest(lines, Vector2(6.5, 1.0)))
+	_check(KerbLines.nearest(lines, Vector2(3.5, 1.0)).y < 0.1, "the lowered stone is high")
+	_check(KerbLines.nearest(lines, Vector2(5.5, 2.5)).x > 0.4, "a step up in the middle of the road")
+	# A cell is paved over: the line follows, and only then.
+	_check(not lines.forget(Rect2i(0, 0, 12, 7)), "the kerb is laid anew though nothing changed")
+	rows[2] = ".########..."
+	_check(lines.forget(Rect2i(8, 2, 1, 1)), "a new piece of road gets no kerb")
+	_closed(lines, Rect2i(-1, -1, 15, 10), "the changed street")
 	var side := lines.sides(Vector2i(0, 0), 25)
 	for y in 7:
 		for x in 12:
@@ -69,7 +77,7 @@ func city() -> void:
 	var ground := Ground3D.new()
 	ground.world = world
 	var town := gen.town
-	var lines := KerbLines.of_town(town, gen, ground.world_kind)
+	var lines := KerbLines.of_world(gen, ground.world_kind)
 	var middle := Rect2i(town.spawn_cell - Vector2i(40, 40), Vector2i(80, 80))
 	var many := _closed(lines, middle, "the city")
 	_check(many > 300, "only %d pieces of kerb in the city" % many)

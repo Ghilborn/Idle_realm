@@ -376,7 +376,7 @@
   ]
  },
  "S2-07": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-catalogue",
   "since": "2026-12-25 01:23",
   "log": [
@@ -387,6 +387,10 @@
    [
     "2026-12-25 01:31",
     "For S2-15, S2-27, S3-02: SetCatalogue.building_dict(id, side, at, sid, district, type) gives a town's building with set, side (S E N W) and door_side (+y ...); fits_side(id, side) says whether a plan exists (toy has no N, W). Seats: only benches one can walk to are listed (a corner booth gives 1; the kit's own layouts still list benches in the wall row). furniture.shift = how far a chair stands off its cell, for sitting people. SetCatalogue does not look at biomes. Whoever puts a set into a town must block the cells that are inside the rect but not in inner_parts (inner walls), and set b.seats as SettlementTown._furnish_from_layout does. Test 'big taverns' (a hearth) fails on world3d without this change too: taproom_hearth is no longer in building_types.json."
+   ],
+   [
+    "2026-12-25 01:31",
+    "done, commit 3b6772b: w3 test world3d,interior on 3b6772b (after the merge with S2-14's first push): 20 passed, 1 failed, the fort kit test, which needs pictures not fetched (as the task says). Six new tests in tests/test_w3_catalogue.gd: which sets there are; cells, pieces and offsets on S E N W against SetNode; keys and kinds of value against generated tavern and house; 44 seats, the fire, the bar, all rooms and work places walked to with GridPathfinder from the street on four sides; S=E and N=W same furniture and same ways; a made-up corner house with notch, room wall, stair and bed upstairs. No files outside owns. Different from the text: seats nobody can walk to (benches in the wall row) are left out; crates and casks piled behind others have use_cell NONE; building_dict also gives label, sign, landmark, open_at_night, level, and parts and notches for outlines with notches. Not checked: a set inside a generated town (S2-15, S3-02), the running game, the whole suite. Found: 'big taverns' fails with and without this change (a hearth: taproom_hearth is in neither json any more)."
    ]
   ]
  },

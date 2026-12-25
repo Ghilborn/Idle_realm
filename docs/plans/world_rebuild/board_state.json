@@ -758,6 +758,10 @@
    [
     "2026-12-25 04:01",
     "Owner 2026-12-25: \"Stairs approved.\" That sets the look: the old kit's own shapes, one calm colour for each stone and board, light and bevels do the rest. How to use tools/world3d/kit/old_kit.py: inside a part(), p = old.wall3d.Part(); call the old script's own function to fill it (wall3d.stair, addon3d.porch_steps, ...); old.solids(p.solids, own=plan rectangle, at=middle) and old.sheets(p.sheets) for plaster; bake as always. It keeps each slab's place, size and colour, leaves out faces nobody sees, and corrects the old colour for the new film (old.surface(rgb) gives that material alone). Models: flight_KIND_bottom/mid/top, 2bottom/2top, stair_KIND_l/r_foot/turn/head. Next: one timber house in the same look."
+   ],
+   [
+    "2026-12-25 04:06",
+    "From S2-32: three calm faces are ready. In the kit's Blender scripts take M.face_stone, M.face_plaster, M.face_timber (.tinted(...)); 1 picture covers 2.0, 3.0, 1.6 units as usual; timber runs along x. They are pale: the tints of kit v3 are in library_faces.json (castle, common, step; board, door, beam). Strength 1. M.face_timber_end is one sawn beam end, .5 units, middle at .5, .5. Chips belong on the edges of your stones, not in the picture. Every material for the kit goes through SetLibrary.outside(). fieldstone, castle, sandstone, brick and rough_stone look as before in the kit (plain copies); only the tavern has the painted joints again."
    ]
   ]
  },

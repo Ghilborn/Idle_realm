@@ -443,6 +443,17 @@
    ]
   ]
  },
+ "S2-25": {
+  "state": "claimed",
+  "by": "cloud-a",
+  "since": "2026-12-25 01:48",
+  "log": [
+   [
+    "2026-12-25 01:48",
+    "claimed by cloud-a"
+   ]
+  ]
+ },
  "S2-26": {
   "state": "claimed",
   "by": "helper-tavern",

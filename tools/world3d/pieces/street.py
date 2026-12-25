@@ -1,5 +1,6 @@
 """What stands in a street (stages/stage_2.md, S2-11): the owner's models as single pieces, and what they do not cover made from slabs in the
-shapes and colours of the old drawn kit (tools/blender/kit3_props.py), one calm colour for each stone and board like the approved stairs.
+shapes and colours of the old drawn kit (tools/blender/kit3_props.py), with the sculpted stone and timber of the houses
+(the owner, 2026-12-25: "3 fine relief").
 
   w3 blender tools/world3d/pieces/street.py            writes build/world3d/pieces/street.blend and data/world3d/pieces/street.json
   then bake_piece.py on it, out to assets/world3d/pieces; pictures: tools/world3d/pieces/street_look.gd
@@ -16,7 +17,7 @@ from setkit.core import BUILD, PARTS, R, add, build, part
 from setkit.models import place
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-WOOD = old.K_WOOD
+WOOD, STONE = old.K_WOOD, old.K_STONE
 # the old kit's own colours (kit3_props.py: PAL)
 PAL = {'wood': '#5f3f29', 'woodd': '#3b2618', 'plank': '#684630', 'barrel': '#6a4630', 'iron': '#26231f', 'rope': '#9a8558', 'stone': '#8e877b',
        'stoned': '#6f695f', 'stonel': '#a8a092', 'slate': '#363f4d', 'water': '#3f6f86'}
@@ -34,24 +35,38 @@ def dice(spread=.12):
 
 
 def surface(name, tone=0.0):
-    return old.surface(c(name, tone), WOOD if name in ('wood', 'woodd', 'plank', 'barrel') else 0)
+    return old.surface(c(name, tone), WOOD if name in ('wood', 'woodd', 'plank', 'barrel') else STONE if name[:5] == 'stone' else 0)
 
 
 CALM = [old.CALM[1], old.CALM[2]]
+SPAN = {old.LAYERS[n]['layer']: old.LAYERS[n]['span'] for n, _ in old.FACES.values()}
+
+
+def lay(mat, points, o):
+    """(along the grain, across it) in units -> the place in the material's picture, or its calm spot."""
+    sp = SPAN.get(mat['layer'])
+    return [(u / sp + o, v / sp + o * 1.7) if sp else CALM for u, v in points]
 
 
 def turned(profile, x, y, mats, seg=15, inside=False):
     """A turned thing with a flat side to each stave. profile: (radius, height); mats(row, side) -> material."""
     a = [(k + .5) * math.tau / seg for k in range(seg)]
     v = [(x + r * math.cos(t), z, -(y + r * math.sin(t))) for r, z in profile for t in a]
-    f, m = [], []
+    f, m, uv = [], [], []
+    far = [0]
+    for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
+        far.append(far[-1] + math.hypot(r1 - r0, z1 - z0))
+    o = [R.random() for _ in range(seg)]
     for i in range(len(profile) - 1):
         for k in range(seg):
             j = (k + 1) % seg
             q = [i * seg + k, i * seg + j, (i + 1) * seg + j, (i + 1) * seg + k]
             f.append(q[::-1] if inside else q)
             m.append(mats(i, k))
-    add(v, f, [CALM] * sum(map(len, f)), m)
+            w0, w1 = (profile[i + n][0] * math.pi / seg for n in (0, 1))
+            p = [(far[i], -w0), (far[i], w0), (far[i + 1], w1), (far[i + 1], -w1)]
+            uv += lay(m[-1], p[::-1] if inside else p, o[k])
+    add(v, f, uv, m)
 
 
 def disc(r, z, x, y, mat, seg=15):
@@ -63,7 +78,7 @@ def sector(r0, r1, a0, a1, z0, z1, rgb, bev=.012, n=2):
     """One stone of a ring."""
     out = [(r1 * math.cos(a), r1 * math.sin(a)) for a in np.linspace(a0, a1, n + 1)]
     back = [(r0 * math.cos(a), r0 * math.sin(a)) for a in np.linspace(a1, a0, n + 1)]
-    return Solid((0, 0, (z0 + z1) / 2), np.eye(3), out + back, (z1 - z0) / 2, rgb, 0, bev=bev)
+    return Solid((0, 0, (z0 + z1) / 2), np.eye(3), out + back, (z1 - z0) / 2, rgb, STONE, R.random() * 9, bev=bev)
 
 
 # ---- made in the old kit's look ------------------------------------------------------------------------------------------------
@@ -84,7 +99,8 @@ def barrel(x=0, y=0, z=0, r=.24, h=.62):
         w = lambda q: math.sqrt(max(ri * ri - q * q, 0))
         rim = [(a, -w(a)), ((a + b) / 2, -w((a + b) / 2)), (b, -w(b)), (b, w(b)), ((a + b) / 2, w((a + b) / 2)), (a, w(a))]
         rim = [p for k, p in enumerate(rim) if math.dist(p, rim[k - 1]) > 1e-4]
-        add([(x + p, z + h - .034, -(y + q)) for p, q in rim], [list(range(len(rim)))], [CALM] * len(rim), surface('barrel', dice(.14)))
+        mat = surface('barrel', dice(.14))
+        add([(x + p, z + h - .034, -(y + q)) for p, q in rim], [list(range(len(rim)))], lay(mat, [(q, p) for p, q in rim], R.random()), mat)
 
 
 def crate(x=0, y=0, z=0, w=.50, h=.44, turn=0.0):
@@ -223,6 +239,7 @@ def main():
         R.seed(i)
         with part('in_st_' + i):
             place(i, 0, 0, 0)
+    old.SCULPTED[0] = True
     for i, make in MADE.items():
         R.seed(i)
         with part('in_' + i):

@@ -1,7 +1,7 @@
 extends Node3D
 ## Pictures of the trees, hedges and bushes, and the count of their draw calls (stages/stage_2.md, S2-14).
 ##   godot --path . --resolution 1080x1620 res://tools/world3d/pieces/trees_look.tscn -- --shot=/tmp/trees --looks=day,night,blocky
-##       [--view=sheet|levels|lane|hero|sixty|one] [--zoom=1.0] [--wind=0.35] [--level=0]
+##       [--view=sheet|levels|lane|street|hero|sixty|one] [--px=97] [--many=8] [--zoom=1.0] [--wind=0.35] [--level=0]
 ## sheet: every piece, with a person for its size. levels: near, middle and far side by side. lane: a village lane by a lamp.
 ## one: each kind close up with its name, both sizes and a person; --only=Oak,Birch. hero: a crown between the hero and the camera. sixty: 60 trees; prints what they cost.
 
@@ -38,7 +38,7 @@ func _ready() -> void:
 	pieces = Pieces3D.new()
 	pieces.level = int(args.get("level", "0"))
 	add_child(pieces)
-	var road := func(_x: float, _z: float) -> float: return 0.0
+	var road := func(_c: Vector2i) -> int: return GroundBlend.GRASS
 	var view: String = args.get("view", "sheet")
 	if view == "one":
 		for kind: String in CLOSE:
@@ -51,6 +51,8 @@ func _ready() -> void:
 			_levels()
 		"lane":
 			road = _lane()
+		"street":
+			road = _street()
 		"hero":
 			_hero()
 		"sixty":
@@ -58,11 +60,11 @@ func _ready() -> void:
 		_:
 			_sheet()
 	pieces.build()
-	add_child(GroundPatch.make(Rect2(middle.x - 24, middle.y - 24, 48, 48), Rect2(-99, -99, 0, 0), road, 5))
-	pieces.position.y = -0.1  # (the ground of GroundPatch)
+	_ground(road)
+	pieces.position.y = -0.1
 	for look: String in String(args.get("looks", "day")).split(","):
 		await _picture(look)
-	if view == "sixty":
+	if view == "sixty" or view == "street":
 		await _cost()
 	get_tree().quit()
 
@@ -129,7 +131,40 @@ func _lane() -> Callable:
 	_person(Vector3(1.9, 0, 0.1), "common", true)
 	for p: Vector2 in [Vector2(-0.4, -1.6), Vector2(7.0, 2.4)]:
 		grid.add(p, Color(3.2, 1.75, 0.75) * 1.3, 8.5)
-	return func(_x: float, z: float) -> float: return clampf(1.7 - absf(z - 0.6 + 0.4 * sin(_x * 0.5)) * 0.62, 0.0, 1.0)
+	return func(c: Vector2i) -> int: return Ground3D.MAIN_STREET if c.y >= -1 and c.y <= 2 else GroundBlend.GRASS
+
+
+## The street with oaks on both sides that a phone shows at the game's own zoom: --many=8 of them.
+func _street() -> Callable:
+	middle = Vector2(0.5, 0.5)
+	var many := int(args.get("many", "8"))
+	var at := [[-3.0, -4.6, 0], [4.2, -5.0, 1], [-4.4, 5.4, 1], [2.9, 6.4, 0], [-8.6, -6.0, 1], [9.4, -3.6, 0], [8.0, 7.6, 1], [-10.4, 6.6, 0], [0.6, -9.6, 1], [-2.6, 11.0, 1]]
+	for i in mini(many, at.size()):
+		pieces.put(["tr_oak_a", "tr_oak_b"][at[i][2]], Vector3(at[i][0], 0, at[i][1]), 20.0 + i * 77.0, 1.0 - 0.04 * (i % 3))
+	_person(Vector3(1.0, 0, 0.6))
+	_person(Vector3(1.9, 0, 0.1), "common", true)
+	for p: Vector2 in [Vector2(-1.4, -2.3), Vector2(6.0, 3.3)]:
+		grid.add(p, Color(3.2, 1.75, 0.75) * 1.3, 8.5)
+	return func(c: Vector2i) -> int: return Ground3D.MAIN_STREET if c.y >= -1 and c.y <= 2 else GroundBlend.GRASS
+
+
+## The game's own ground: the approved grass and paving, with the kerb between them.
+func _ground(kind_at: Callable) -> Node3D:
+	var all := Node3D.new()
+	add_child(all)
+	var g := Ground3D.new()
+	g.low = -0.1
+	all.add_child(g)
+	g.setup_made(Rect2i(-3, -3, 6, 6), kind_at)
+	g.work(middle, 0)
+	var kerb := Kerb3D.new()
+	kerb.lines = KerbLines.new(func(c: Vector2i) -> int: return KerbLines.PAVED if kind_at.call(c) == Ground3D.MAIN_STREET else KerbLines.LOOSE)
+	kerb.position.y = -0.1
+	all.add_child(kerb)
+	for y in range(-2, 2):
+		for x in range(-2, 2):
+			kerb.load_chunk(Vector2i(x, y))
+	return all
 
 
 func _hero() -> void:
@@ -158,10 +193,12 @@ func _picture(look: String) -> void:
 	grid.strength = 0.3 + 0.7 * float(clock.now.lamps) if l[0] > 18.0 else 0.0
 	var many := {"sheet": 1.08, "sixty": 0.72, "hero": 1.9, "levels": 1.45}
 	_aim(float(args.get("zoom", "1")) * float(many.get(args.get("view", "sheet"), 1.5)))
-	for i in 14:
+	if args.has("px"):
+		Iso3D.aim(cam, Vector3(middle.x, 0, middle.y), DisplayServer.window_get_size().y / float(args.px) * Iso3D.PX)
+	for i in 5:
 		for a in people:
-			a.step(0.05)
-		grid.step(0.1, middle)
+			a.step(0.14)
+		grid.step(0.3, middle)
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var path := "%s_%s.png" % [args.get("shot", "/tmp/trees"), look]
@@ -183,7 +220,7 @@ func _cost() -> void:
 		await RenderingServer.frame_post_draw
 		got.append(Vector2i(_calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
 	var d := got[0] - got[1]
-	print("SIXTY %s: %d trees, %d draw calls, %d triangles, level %d" % ["OK" if d.x <= 20 and pieces.count() == 60 else "FAIL", pieces.count(), d.x, d.y, pieces.level])
+	print("SIXTY %s: %d trees, %d draw calls, %d triangles, level %d" % ["OK" if d.x <= 20 and (pieces.count() == 60 or args.view == "street") else "FAIL", pieces.count(), d.x, d.y, pieces.level])
 
 
 ## One kind, as large as the window allows, on plain grass.
@@ -216,19 +253,7 @@ func _close(kind: String) -> void:
 		small.position.x += next
 		box = big.merge(small)
 	pieces.build()
-	var ground := MeshInstance3D.new()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_normal(Vector3.UP)
-	st.set_tangent(Plane(Vector3.RIGHT, 1.0))
-	st.set_color(Color(0.50, 0.45, 0.38, 28.5 / 64.0))
-	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		st.set_uv(c * 40.0 / 3.0)
-		st.add_vertex(Vector3(c.x * 40.0, -0.1, c.y * 40.0))
-	ground.mesh = st.commit()
-	ground.material_override = SetLibrary.set_material()
-	(ground.material_override as ShaderMaterial).set_shader_parameter("stored", false)
-	add_child(ground)
+	var ground := _ground(func(_c: Vector2i) -> int: return GroundBlend.GRASS)
 	var words := Label.new()
 	words.text = kind
 	words.add_theme_font_size_override("font_size", 44)
@@ -247,10 +272,10 @@ func _close(kind: String) -> void:
 	Iso3D.aim(cam, Vector3.ZERO, high * Iso3D.PX)
 	cam.position += cam.basis.x * box.get_center().x + cam.basis.y * (box.get_center().y - 0.15)
 	cam.position += cam.basis.x * float(args.get("right", "0")) + cam.basis.y * float(args.get("up", "0"))
-	for i in 14:
+	for i in 5:
 		for a in people:
-			a.step(0.05)
-		grid.step(0.1, Vector2.ZERO)
+			a.step(0.14)
+		grid.step(0.3, Vector2.ZERO)
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var path := "%s_%s.png" % [args.get("shot", "/tmp/one"), kind.to_lower()]

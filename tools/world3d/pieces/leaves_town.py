@@ -142,7 +142,7 @@ def oak_branch(q, sprigs, L):
         m.twig([line[1 + i % 3], (line[1 + i % 3] + end) / 2 + [0, 0, .02], end], .007, .004)
         for j in range(5):
             b, pitch = a + (j * .618034 % 1 - .5) * 5.4, q.uniform(-.25, .55)
-            p, c, t = oak_leaf(q, L * q.uniform(.85, 1.1), 1.05, .012)
+            p, c, t = oak_leaf(q, L * q.uniform(.85, 1.1), 1.05, 0)
             m.grid(turned(p, b, pitch, q.uniform(-.5, .5)) + end + [0, 0, .012 * (6 - j)], c, t)
     return m
 
@@ -156,10 +156,50 @@ def one_leaf(q, L, turning=.05):
     return m
 
 
-PICTURES = {  # cell: how it is made
-    0: lambda q: oak_sprig(q, 9, .42, .02), 1: lambda q: oak_sprig(q, 8, .43), 2: lambda q: oak_sprig(q, 8, .44, 0), 3: lambda q: one_leaf(q, .92),
-    4: lambda q: oak_sprig(q, 10, .42, 0), 5: lambda q: oak_sprig(q, 6, .45, 0), 6: lambda q: one_leaf(q, .92), 7: lambda q: oak_branch(q, 8, .29),
-    8: lambda q: oak_branch(q, 9, .29), 9: lambda q: one_leaf(q, .92, 2.0), 10: lambda q: one_leaf(q, .92, 2.0),
+def grass_tuft(q, blades=34):
+    """Long grass that nobody mows: it stands round a trunk. Dark at its foot, so that the tree has a shadow where it meets the ground."""
+    m = Mesh()
+    for i in range(blades):
+        x, tall, lean = float(np.clip(q.gauss(0, .17), -.38, .38)), q.uniform(.35, .80), q.gauss(0, .30)
+        t = np.linspace(0, 1, 14)[:, None]
+        mid = np.concatenate([x + (lean + x * .9) * t ** 1.8 * tall, -.49 + 1.5 * x * x + q.uniform(0, .10) + tall * t * (1 - .22 * abs(lean) * t), np.full_like(t, .02 * i) + .06 * t], 1)
+        w = (.017 * q.uniform(.7, 1.3) * (1 - t ** 2.2) + .0015)
+        side = np.concatenate([np.ones_like(t), -np.gradient(mid[:, 0])[:, None] / np.gradient(mid[:, 1])[:, None], np.full_like(t, q.uniform(-.6, .6))], 1)
+        p = np.stack([mid - side * w, mid + side * w * .1 + [0, 0, .008], mid + side * w], 1)
+        g = q.random()
+        c = (np.array([.050, .135, .020]) * (1 - g) + np.array([.095, .205, .032]) * g) * (.42 + .66 * t ** .8)
+        m.grid(p, np.repeat(c[:, None], 3, 1), .5)
+    return m
+
+
+def soil(q):
+    """The ground under a tree from above: dark earth in the middle, short grass that grows out over it, ragged at the rim."""
+    m = Mesh()
+    a = np.linspace(0, math.tau, 40)
+    r = np.linspace(0, 1, 9)[:, None] * (.15 + .03 * np.sin(a * 3 + 1) + .02 * np.sin(a * 7))[None]
+    m.grid(np.stack([np.cos(a) * r, np.sin(a) * r, np.zeros_like(r)], -1), np.array([.055, .090, .020]) * (.30 + .80 * np.linspace(0, 1, 9)[:, None, None] ** 1.3) * np.ones((1, 40, 1)), .1)
+    for i in range(520):
+        b = q.uniform(0, math.tau)
+        far = .07 + (.27 + .05 * math.sin(b * 3 + 1) + .03 * math.sin(b * 7)) * math.sqrt(q.random())
+        out = np.array([math.cos(b), math.sin(b)])
+        L, t = q.uniform(.05, .10), np.linspace(0, 1, 7)[:, None]
+        way = unit2(out + np.array([q.gauss(0, .5), q.gauss(0, .5)]))
+        mid = np.concatenate([out * far + way * t * L, .01 + .03 * np.sin(t * 2.4)], 1)
+        side = np.array([-way[1], way[0], 0]) * (.0045 * (1 - t ** 2) + .0006)
+        g = far / .40
+        c = (np.array([.062, .110, .022]) * (1 - g) + np.array([.066, .160, .026]) * g) * (.6 + .5 * t) * q.uniform(.8, 1.15)
+        m.grid(np.stack([mid - side, mid, mid + side], 1), np.repeat(c[:, None], 3, 1), .4)
+    return m
+
+
+def unit2(v):
+    return v / np.linalg.norm(v)
+
+
+PICTURES = {  # cell: how it is made. The leaf's size is the one the owner approved on 2026-12-25 ("Yes, looks right"): full twigs near by too
+    0: lambda q: oak_branch(q, 8, .29), 1: lambda q: oak_branch(q, 9, .29), 2: lambda q: oak_branch(q, 7, .29), 3: lambda q: oak_sprig(q, 9, .42, .02),
+    4: lambda q: oak_branch(q, 9, .29), 5: lambda q: oak_branch(q, 8, .29), 6: lambda q: oak_sprig(q, 10, .42, 0), 7: lambda q: oak_branch(q, 8, .29),
+    8: lambda q: oak_branch(q, 9, .29), 9: lambda q: one_leaf(q, .92, 2.0), 10: lambda q: one_leaf(q, .92, 2.0), 11: lambda q: grass_tuft(q), 12: lambda q: grass_tuft(q, 24), 13: lambda q: soil(q),
 }
 
 
@@ -289,8 +329,8 @@ def bark(n=512):
         return v / v.std()
     gx, gy = (np.arange(n) + .5) / n, (np.arange(n) + .5) / n
     X, Y = np.meshgrid(gx, gy)
-    X, Y = X + .016 * cloud(2, 9) + .006 * cloud(9, 40), Y + .02 * cloud(1, 6)
-    wide, high = 9, 3  # plates in one picture
+    X, Y = X + .012 * cloud(2, 9) + .008 * cloud(9, 40), Y + .02 * cloud(1, 6)
+    wide, high = 13, 2  # plates in one picture
     pts = [((i + r.uniform(.1, .9)) / wide, (j + (i % 2) * .5 + r.uniform(-.3, .3)) / high) for i in range(wide) for j in range(high)]
     d = np.full((2, n, n), 9.0)
     for x, y in pts:
@@ -301,16 +341,16 @@ def bark(n=512):
     gap = d[1] - d[0] + .05 * cloud(8, 60, 1.8)
     h = smooth(.02, .42, gap) ** .7
     h = h * (.80 + .07 * cloud(2, 14, 2.2)) + .055 * cloud(12, 130, 4.5, 1.1) * h + .02 * cloud(40, 200, 1, .8)
-    crack = smooth(1.5, 2.3, cloud(6, 40, .35, 1.2)) * .25  # short cracks across a plate
+    crack = smooth(1.5, 2.3, cloud(6, 40, .35, 1.2)) * .14  # short cracks across a plate
     h = np.clip(h - crack, 0, 1.2)
     b = lambda v, w: np.fft.ifft2(np.fft.fft2(v) * np.exp(-2 * (np.pi * np.hypot(fx, fy) * w / n) ** 2)).real
-    deep = .030 * n
+    deep = .058 * n
     gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2 * deep, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2 * deep
     nr = np.stack([-gx, gy, np.ones_like(h)], -1)
     nr /= np.linalg.norm(nr, axis=-1, keepdims=True)
-    o = np.clip(.62 + 1.1 * (h - b(h, 14)) + .5 * (h - b(h, 4)), .38, 1)
+    o = np.clip(.62 + 1.1 * (h - b(h, 14)) + .5 * (h - b(h, 4)), .55, 1)
     t = np.clip(h, 0, 1)[..., None]
-    c = np.array([.120, .094, .070]) * (1 - t) + np.array([.270, .218, .162]) * t
+    c = np.array([.185, .136, .094]) * (1 - t) + np.array([.330, .258, .182]) * t
     c = c * (1 + .07 * cloud(2, 12))[..., None] * (1 + .10 * cloud(20, 160, 4.0, .8))[..., None]
     moss = (smooth(.7, 1.8, cloud(2, 10)) * smooth(.45, .9, h) * .55)[..., None]
     c = c * (1 - moss) + np.array([.085, .115, .035]) * moss

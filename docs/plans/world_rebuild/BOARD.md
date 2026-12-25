@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**36 of 147 done**, 8 claimed, 0 waiting for the owner, 0 blocked. About 99 hours of work left.
+**36 of 147 done**, 9 claimed, 0 waiting for the owner, 0 blocked. About 99 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -65,7 +65,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | claimed by helper-catalogue |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
-| [ ] | S2-38 | The ground tiles, one by one (owner approves) **ready** | L | S2-04 | - |  |
+| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | claimed by helper-ground |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38 | - |  |
 | [ ] | S2-39 | The other styles, once the first is approved | XL | S2-31, S2-37 | - |  |
 | [ ] | S2-40 | Room for a street on the phone **ready** | L | S2-25 | - |  |

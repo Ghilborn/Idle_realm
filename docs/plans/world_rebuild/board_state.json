@@ -781,5 +781,16 @@
     "claimed by helper-catalogue"
    ]
   ]
+ },
+ "S2-38": {
+  "state": "claimed",
+  "by": "helper-ground",
+  "since": "2026-12-25 03:46",
+  "log": [
+   [
+    "2026-12-25 03:46",
+    "claimed by helper-ground"
+   ]
+  ]
  }
 }

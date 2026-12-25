@@ -53,6 +53,12 @@ uniform float metal_lift : hint_range(0.3, 1.0) = 1.0;
 uniform sampler2D body_mask_tex : hint_default_black, filter_linear;
 uniform bool use_body_mask = false;
 
+// Townsfolk (Crowd): body, clothes and hair are one mesh with one picture, whose alpha says what is what: 1 skin, 0.5 hair, 0 clothes
+uniform bool zones = false;
+uniform vec3 skin_tint : source_color = vec3(0.9, 0.77, 0.63);
+uniform vec3 hair_tint : source_color = vec3(0.48, 0.32, 0.19);
+uniform float zones_lift = 0.80;  // (a power) dark skin and clothes stay readable when the person is 60 pixels tall
+
 void vertex() {
 	feet = MODEL_MATRIX[3].xz;
 	high = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
@@ -62,17 +68,36 @@ void fragment() {
 	if (use_body_mask && texture(body_mask_tex, UV).r > 0.45) {
 		discard;
 	}
-	vec3 col = use_albedo_tex ? texture(albedo_tex, UV).rgb : vec3(0.55);
+	vec4 pic = use_albedo_tex ? texture(albedo_tex, UV) : vec4(0.55, 0.55, 0.55, 0.0);
+	vec3 col = pic.rgb;
+	bool skin_here = is_skin;
+	vec3 dye = tint_color;
+	float dye_mix = tint_mix;
+	float dye_gain = tint_gain;
+	float least_rough = rough_min;
+	float metals = metal_amount;
+	float shown = exposure;
+	float shiny = specular_amount;
+	if (zones && pic.a > 0.25) {  // (as ActorRig.SKIN, HAIR and their dyes)
+		skin_here = pic.a > 0.75;
+		dye = skin_here ? skin_tint : hair_tint;
+		dye_mix = skin_here ? 0.85 : 1.0;
+		dye_gain = skin_here ? 3.2 : 1.82;
+		least_rough = skin_here ? 0.62 : 0.55;
+		metals = 0.0;
+		shown = skin_here ? 0.20 : 0.45;
+		shiny = skin_here ? 0.3 : 0.4;
+	}
 	vec3 orm = use_orm_map ? texture(orm_tex, UV).rgb : vec3(1.0, 0.55, 0.25);
 	float ao = orm.r;
-	float rough = clamp(orm.g, rough_min, 0.92);
-	float metal = orm.b * metal_amount;
+	float rough = clamp(orm.g, least_rough, 0.92);
+	float metal = orm.b * metals;
 	if (metal_lift < 0.999) {
 		float l0 = max(dot(col, vec3(0.299, 0.587, 0.114)), 0.0005);
 		col = min(col * mix(1.0, pow(l0, metal_lift - 1.0), smoothstep(0.15, 0.55, orm.b)), vec3(1.0));
 	}
 
-	if (tint_mix > 0.001) {
+	if (dye_mix > 0.001) {
 		float cmax = max(col.r, max(col.g, col.b));
 		float cmin = min(col.r, min(col.g, col.b));
 		float sat = (cmax > 0.001) ? ((cmax - cmin) / cmax) : 0.0;
@@ -86,20 +111,25 @@ void fragment() {
 			float is_metal = smoothstep(0.15, 0.65, metal);
 			mask = clamp(max(is_neutral, is_metal * 0.9), 0.0, 1.0);
 		}
-		if (is_skin) {
+		if (skin_here) {
 			mask = smoothstep(0.20, 0.45, sat);
 		}
 
 		// Preserve full dark-to-bright micro-contrast (seams stay dark, bevels shine)
-		vec3 dyed = tint_color * (pow(luma, tint_contrast) * tint_gain);
+		vec3 dyed = dye * (pow(luma, tint_contrast) * dye_gain);
 		// Subtle ridge highlight only on metallic/armor surfaces (never blow out skin/hair/cloth)
 		float ridge_amt = selective_metal ? (pow(luma, 2.4) * 0.35 * smoothstep(0.15, 0.7, metal)) : 0.0;
-		vec3 ridge = mix(tint_color, vec3(1.0), 0.35) * ridge_amt;
-		col = mix(col, clamp(dyed + ridge, vec3(0.0), vec3(1.0)), tint_mix * mask);
+		vec3 ridge = mix(dye, vec3(1.0), 0.35) * ridge_amt;
+		col = mix(col, clamp(dyed + ridge, vec3(0.0), vec3(1.0)), dye_mix * mask);
 	}
 
+	if (zones) {
+		col = pow(col, vec3(zones_lift));
+		metal *= 0.6;  // (buckles and studs would glitter as single pixels)
+		rough = max(rough, 0.5);
+	}
 	// Skin and hair were set for the hero's own studio lamps (exposure 0.20 and 0.45); in the room's light they are what they are.
-	col = pow(col, vec3(1.2)) * pow(exposure, studio);  // (deeper too: the studio's film did that)
+	col = pow(col, vec3(1.2)) * pow(shown, studio);  // (deeper too: the studio's film did that)
 	vec3 n = NORMAL;
 	if (use_normal_map) {
 		vec3 t = texture(normal_tex, UV).rgb * 2.0 - 1.0;
@@ -115,7 +145,7 @@ void fragment() {
 	lit = w3_least(lit, n, least * shade);
 	back = w3_least(back, n, least * 0.8);
 	back += grid * 0.6;
-	vec3 f0 = mix(vec3(0.08 * specular_amount), col, metal);
+	vec3 f0 = mix(vec3(0.08 * shiny), col, metal);
 	// a thin edge from the side the most light comes from
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	vec3 most = cube_0;
@@ -138,7 +168,7 @@ void fragment() {
 	}
 	EMISSION += col * (1.0 - metal * 0.75) * lit + f0 * back * (1.15 - rough) * mix(0.5, 1.6, metal) + (0.05 + 0.95 * col) * most * rim * shade;
 	ALBEDO = col;
-	SPECULAR = specular_amount;
+	SPECULAR = shiny;
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	NORMAL = n;

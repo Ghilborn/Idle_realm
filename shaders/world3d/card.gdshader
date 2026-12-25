@@ -14,7 +14,7 @@ instance uniform float indoors = 0.0;  // 1 = in a room of a finished set, whose
 uniform sampler2D pic : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);  // where the frame lies in the picture: corner and size, 0 to 1
 uniform vec3 tone = vec3(1.0);  // the sprite's own colour
-uniform float gain = 1.9;  // the pictures were painted for a world without light
+uniform float gain = 1.25;  // the pictures were painted for a world without light
 uniform float least : hint_range(0.0, 0.5) = 0.20;  // as actor_lit: nobody is lost in the dark
 
 // the dyes of ore_tint.gdshader and corrupted_monster.gdshader, under their names there

@@ -8,6 +8,8 @@ const HOUSE_WAIT := 0.3  # seconds until somebody who stands still asks again wh
 
 var bodies := {}  # Walker or Animal -> Actor3D (null: not set up by the game yet)
 
+var crowd := Crowd.new()  # the townsfolk among them
+
 var _dressed: Array = []  # what the hero wears in 3D
 var _asked := {}  # -> [cell, seconds since]
 var _live := DisplayServer.get_name() != "headless"
@@ -21,7 +23,7 @@ func setup(the_view: World3DView) -> void:
 		_came(n)
 
 
-## The key of data/world3d/actors.json for somebody. (Townsfolk are "person", a card, until they are dressed in 3D: S2-13.)
+## The key of data/world3d/actors.json for somebody. (Townsfolk without a body in assets/world3d/crowd are "person", a card.)
 static func kind_of(n: Node2D) -> String:
 	if n is Hero:
 		return "hero"
@@ -29,6 +31,8 @@ static func kind_of(n: Node2D) -> String:
 		return (n as Monster).kind
 	if n is Animal:
 		return "own_horse" if not (n as Animal).horse_look.is_empty() else (n as Animal).kind
+	if n is Npc and Crowd.has(Crowd.id_of((n as Npc).look)):
+		return "townsfolk"
 	return "person"
 
 
@@ -41,6 +45,7 @@ func _went(n: Node) -> void:
 	if not bodies.has(n):
 		return
 	if bodies[n] != null:
+		crowd.leave(bodies[n])
 		(bodies[n] as Node).queue_free()
 	bodies.erase(n)
 	_asked.erase(n)
@@ -53,7 +58,7 @@ func _make(n: Node2D) -> void:
 	if holder == null or (n is Animal and (n as Animal)._world == null):
 		return
 	var kind := kind_of(n)
-	if not _live and kind in ["hero", "own_horse"]:
+	if not _live and kind in ["hero", "own_horse", "townsfolk"]:
 		kind = "person"  # (no screen: no models)
 	var a := Actor3D.new(kind)
 	a.clock = view.clock
@@ -64,6 +69,9 @@ func _make(n: Node2D) -> void:
 		a.wear(sprites)
 	elif a.body == null:
 		a.groom((n as Animal).horse_look)
+	elif n is Npc:
+		a.dress_as((n as Npc).look)
+		crowd.add(a)
 	for s in sprites:
 		s.visible = false
 	var shadow := holder.get_node_or_null("Shadow") as Node2D
@@ -82,6 +90,7 @@ func step(delta: float) -> void:
 		a.visible = n.visible and _floor_shows(n)
 		if a.visible:
 			_follow(n, a, delta)
+	crowd.step(delta, Iso3D.from_px(hero.position, view.zero) if hero != null else Vector3.ZERO)
 
 
 func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
@@ -98,6 +107,11 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 	elif n == hero:
 		if a.lying:  # on the back in the middle of the bed
 			p = view.floor_place(hero.bed_cell()) + Vector3.UP * (up - Iso3D.up_of_px(Hero.BED_MIDDLE.y)) + Vector3.BACK * Iso3D.up_of_px(Hero.BODY_HALF)
+	elif n is Npc:
+		var s := (n as Npc)._sprite
+		a.facing = (n as Npc)._facing
+		a.seen = Npc.on_screen_at(n.position)
+		a.play(Crowd.clip_of(s.animation))
 	elif n is Animal:
 		a.facing = (n as Animal)._dir
 		a.horse.play("walk" if (n as Animal).going else "stand")

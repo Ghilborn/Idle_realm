@@ -36,7 +36,8 @@ var _holder: Node3D
 var _saddled := ""  # what the horse ridden looks like
 var _lit: Array[GeometryInstance3D] = []
 
-var _crowd := false
+var throws := true  # a real shadow
+var seen := true  # on the screen (townsfolk beyond it stand still)
 var _faced := -1
 var _lay := false
 
@@ -48,7 +49,6 @@ func _init(what := "hero") -> void:
 	if _table.is_empty():
 		_table = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	var about: Dictionary = _table.get(kind, {"body": "card"})
-	_crowd = about.get("crowd", false)
 	_spot = float(about.get("shadow", _spot))
 	_holder = Node3D.new()
 	_holder.name = "Size"
@@ -109,6 +109,24 @@ func ride(on: Dictionary) -> void:
 	_find_lit()
 
 
+## Dresses the body as one of the townsfolk (PeopleLook.townsperson).
+func dress_as(look: Dictionary) -> void:
+	Crowd.dress(body, Crowd.id_of(look), look.tints.skin, look.tints.hair)
+	_find_lit()
+
+
+## Whether the body throws a real shadow; without one the soft spot under the feet is darker.
+func throw_shadow(on: bool) -> void:
+	if on == throws:
+		return
+	throws = on
+	for gi in _lit:
+		if is_instance_valid(gi):
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _cube.is_empty():
+		_put()
+
+
 ## A horse on its own: dressed as `look` ({breed, coat_name}).
 func groom(look: Dictionary, saddled := true) -> void:
 	horse.apply_look(look, saddled)
@@ -146,8 +164,6 @@ func _find_lit() -> void:
 	for n in ActorRig._walk_tree(_holder):
 		if n is MeshInstance3D and not n.is_queued_for_deletion():
 			_lit.append(n)
-			if _crowd:  # many of them: the soft spot under their feet has to do
-				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not _cube.is_empty() and clock != null:
 		_put()
 
@@ -237,4 +253,4 @@ func _put() -> void:
 		if is_instance_valid(gi):
 			SetProbes.put(gi, _cube)
 			gi.set_instance_shader_parameter("indoors", 1.0 if house is SetNode else 0.0)
-	_shadow.set_instance_shader_parameter("dark", 2.0 if card != null else (0.75 if house != null else (0.35 if clock.live_sun else 0.55)))  # (a card throws no other shadow)
+	_shadow.set_instance_shader_parameter("dark", 2.0 if card != null else (0.75 if house != null else (0.35 if clock.live_sun and throws else (0.9 if clock.live_sun else 0.55))))  # (a card throws no other shadow)

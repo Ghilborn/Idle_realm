@@ -1,7 +1,7 @@
 {
 	"about": "How each walker is drawn in the 3D world (docs/plans/world_rebuild/GUIDE.md 5.6, ActorLayer.kind_of). body: hero3d (the hero's models and outfits), horse (the live horse), card (the old sprite, upright: also for every kind that is not named here). shadow: how wide the soft spot under it is, in units.",
 	"hero": {"body": "hero3d", "height": 1.65},
-	"townsfolk": {"body": "hero3d", "height": 1.65, "crowd": true},
+	"townsfolk": {"body": "hero3d", "height": 1.65},
 	"own_horse": {"body": "horse"},
 	"person": {"body": "card"},
 	"horse": {"body": "card", "shadow": 1.7},

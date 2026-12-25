@@ -28,6 +28,7 @@ const NO_CELL := Vector2i(-99999, -99999)
 
 var npc_name := ""
 var role := ""
+var look := {}  # PeopleLook: outfit and colours
 var home: Vector2i
 var wander := 4  # tiles from home; -1 = anywhere in town
 var town_area: Rect2i
@@ -97,7 +98,7 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 	move_speed_tiles = 1.7
 	rest_time_min = sched.rest_time_min
 	rest_time_max = sched.rest_time_max
-	var look: Dictionary = spec.get("look", {})
+	look = spec.get("look", {})
 	if look.is_empty() or not PeopleLook.has_art(look):
 		look = PeopleLook.townsperson(role, false, rng_seed)
 	var miner := role == "miner" and Dungeons.is_dungeon(sched.cell)

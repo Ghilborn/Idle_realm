@@ -67,7 +67,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Owner, 2026-12-25: grass '1 yes' (lawns and meadows): in the ground now (GRASS, BLOOM, TURF, MEADOW). Path and |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |
-| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | From S2-35: doors and windows for the five other styles are pushed, picture review/S2-35/five_styles_old_and_n |
+| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | From helper-tavern, asked by the coordinator: I bring the inside of the kit houses to the approved finish now: |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |

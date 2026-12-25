@@ -464,13 +464,17 @@
   ]
  },
  "S2-06": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 03:33",
   "log": [
    [
     "2026-12-25 03:33",
     "claimed by helper-houses"
+   ],
+   [
+    "2026-12-25 04:06",
+    "done, commit 6f269fe: Commit 6f269fe. w3 test world3d on the merged branch: 46 of 47, the one failure was my new comparison (rounding), mended and passing alone; 4 new tests in tests/test_w3_lamps.gd (walls of town and city wall, mine walls, torch goes with the hero and stays right when the origin moves, 32 lamps and rest by day). check_house.py house blacksmith general_store --seeds=5: HOUSE PASS, 15 buildings (before S2-31's stairs came in). Pictures: /mnt/project-files/world3d/review/S2-06 (street at night, second street, mine, a room by day before and after). Script time on this machine: LampKeeper.step 0.013 ms a frame, wall map 0.06 ms each time it is drawn anew.\nCHECKS: pools under lamps and dark alleys: yes, in the picture. Torch moves with him: test and picture. House not lit inside when he walks past: the walls stop it in the grid; seen only with grey stand-in houses, which are shut. NOT SHOWN: light falling out of an OPEN door, since no real house stands in the street before S2-15.\nOUTSIDE MY OWNS: world_layer_3d.gd (saw_item, lost_item: every layer is told of every item), world_3d_view.gd (LampKeeper in LAYERS; the grid steps after the layers), grey_3d.gd (stand-in houses have walls and a door lamp in the grid), kit_house.gd (panes seen from inside show the sky, daylight under the windows), set_lit.gdshader: one line, glow layers shine when not `street` instead of only `in_room`, because kit rooms and loose things had lost their glow (for S2-33 to know).\nFOR S2-15 AND S2-17: a house joins with grid.set_walls(house, house.walls()) and brings its own flames; LampKeeper leaves flames inside a building's rect to it. The door gap is always open until S2-17 calls set_walls again when a door moves.\nLIMITS: lamps of places (camp, cemetery, fort, swamp, oasis) are not in yet, they come as one `place` item; the game has no street lamps as props, so street light is door light and torches; grid light on walls fades with height over 0, not over the ground there, so on raised ground lamps look weaker; not measured on a phone, no fresh reviewer.\nCORRECTION to S2-27: preparing and opening a house with a window took 2.9 to 10.4 ms, not up to 6."
    ]
   ]
  },

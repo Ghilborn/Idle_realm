@@ -42,7 +42,12 @@ func kinds() -> void:
 		_check(not names.has(k.name) or names[k.name] == i, "%s stands at %d" % [k.name, i])
 		_check(spans.has(int(k.layer)) and spans.has(int(k.second)), "%s: no picture %s or %s" % [k.name, k.layer, k.second])
 		_check(Ground3D.COPIES.has(k.copies), "%s: copies %s" % [k.name, k.copies])
+		_check((k.copies in ["stones", "blades"]) == Ground3D.TILES.has(k.get("tile", "")), "%s: tile %s" % [k.name, k.get("tile", "")])
+		_check(k.copies != "stones" or Ground3D.STONES.has(k.tile), "%s: its stones have no colours" % k.name)
 		# the moving origin may not shift any pattern: each repeats after PERIOD cells, the turned copy too
+		if k.has("tile"):
+			_check(_divides(Ground3D.TILES[k.tile][1], Ground3D.PERIOD), "%s: its tile jumps when the origin moves" % k.name)
+			continue
 		var span := float(k.get("span", spans[int(k.layer)]))
 		_check(_divides(span, Ground3D.PERIOD) and _divides(float(k.get("second_span", spans[int(k.second)])), Ground3D.PERIOD), "%s: its picture jumps when the origin moves" % k.name)
 		_check(k.copies != "turned" or (_divides(span / 0.625, Ground3D.PERIOD) and _divides(span / 0.46875, Ground3D.PERIOD)), "%s: its turned copy jumps when the origin moves" % k.name)

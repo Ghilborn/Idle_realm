@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""The ground of the existing game carried over into 3D. Paving: its own stones, laid by its own generator (tools/blender/roads4_setts.py:
+the same layout, sizes, colours, chips and cracks), but as smooth stones with a height instead of voxels. Grass: blades one by one in the
+colours and measures of tools/blender/ground_v5.py. Needs only numpy and Pillow.
+
+  python3 tools/world3d/ground_tiles.py [--only=lawn]   -> assets/world3d/ground/tiles_albedo.png, _shape.png, _stone.png and .import files
+
+The tiles stand one above the other in the order of TILES (data/world3d/ground.json: "tile"), each without a seam. The camera of the game
+never turns, so the pictures show stones and blades as it sees them, sides and all: each point of the level ground holds what lies
+on the camera's line through it (trace). That is as good as modelled ones and costs no triangle.
+  albedo: colour; of a stone only its light and dark (half of 1 = its own colour, which the shader gives it from Ground3D's list).
+  shape: r, g: the way the surface faces in x and z (unit length), b: height / HIGH, a: how open the place is.
+  stone (paving only, half as fine, read without a filter): r, g: whole steps to the middle of the stone (128 = 0), b, a: two dice.
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "assets/world3d/ground"
+OLD = 84  # voxels a cell in the old tiles: their measures are kept
+PX = 1024  # px of a picture
+
+
+def measure(span, fine):
+    """Sets the measures for the tile in work. TIMES: old periods of three cells in it, VOX: px of an old voxel, UNIT: px of a cell."""
+    global SPAN, FINE, TIMES, SIZE, VOX, UNIT
+    SPAN, FINE, TIMES, SIZE = span, fine, span / 3, PX * fine
+    VOX, UNIT = SIZE / (span * OLD), SIZE / span
+
+
+HIGH = 0.12  # units: b = 1 on paving,
+HIGH_GRASS = 0.24  # on grass
+LEVEL_GRASS = 0.0
+LEVEL = 0.050  # units: this height lies where the level ground of the mesh is
+TAN = 1.2247449  # how far the camera's line runs in x and in z while it climbs one unit (Iso3D: 30 degrees, turned by 45)
+
+
+def lin(h):
+    v = np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255.0
+    return np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4)
+
+
+def srgb(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+
+
+def pal(hexes):
+    return np.array([lin(h) for h in hexes])
+
+
+# --- From roads4_setts.py ------------------------------------------------------------------------------------------------
+
+SETTS = {
+    "town": dict(nx=11, ny=12, jit=0.28, wt=0.40, warp=4.0, hs=(5, 2.6), er=5.0, gap=1.25, tilt=0.38, crack=0.04, seed=101),
+}
+MORTAR = lin("#5c5f6b")
+GRIT = pal(["#a49d90", "#8f8a80", "#b3a995", "#7d7c78"])
+
+
+def hh(*a):
+    """Hash of whole numbers -> [0, 1)."""
+    h = np.uint64(2166136261)
+    for v in a:
+        h = ((h ^ (np.asarray(v).astype(np.int64) & 0xFFFFFFFF).astype(np.uint64)) * np.uint64(16777619)) & np.uint64(0xFFFFFFFF)
+    h = (h ^ (h >> np.uint64(15))) * np.uint64(2246822519) & np.uint64(0xFFFFFFFF)
+    h = (h ^ (h >> np.uint64(13))) & np.uint64(0xFFFFFFFF)
+    return (h.astype(np.float64) / 4294967296.0).astype(np.float32)
+
+
+def pnoise(n, seed):
+    """Smooth noise, 0 to 1, with n waves to one old period."""
+    n = max(1, round(n * TIMES))
+    lat = hh(np.arange(n)[None, :].repeat(n, 0), np.arange(n)[:, None].repeat(n, 1), seed)
+    u = (np.arange(SIZE) + 0.5) * n / SIZE
+    i0 = np.floor(u).astype(int)
+    f = (u - i0).astype(np.float32)
+    f = f * f * (3 - 2 * f)
+    i1 = (i0 + 1) % n
+    r0 = lat[i0][:, i0] * (1 - f)[None, :] + lat[i0][:, i1] * f[None, :]
+    r1 = lat[i1][:, i0] * (1 - f)[None, :] + lat[i1][:, i1] * f[None, :]
+    return r0 * (1 - f)[:, None] + r1 * f[:, None]
+
+
+def voronoi(nx, ny, jitter, seed, wt, warp):
+    """The old staggered hand-laid rows. Per point: stone, distance to its border and the way to its middle, both in old voxels."""
+    size, times = SPAN * OLD, round(TIMES)
+    nx, ny = nx * times, ny * times
+    sx, sy = size / nx, size / ny
+    gi, gj = [a.ravel() for a in np.meshgrid(np.arange(nx), np.arange(ny))]
+    rowoff = (0.5 + (hh(gj, seed, 3) - 0.5) * 0.5) * sx * (gj % 2) + (hh(gj, seed, 5) - 0.5) * 0.4 * sx
+    px = (((gi + 0.5) * sx + rowoff + (hh(gi, gj, seed, 1) - 0.5) * 2 * jitter * sx) % size).astype(np.float32)
+    py = (((gj + 0.5) * sy + (hh(gi, gj, seed, 2) - 0.5) * 2 * jitter * sy) % size).astype(np.float32)
+    wgt = ((hh(gi, gj, seed, 4) - 0.5) * wt * sx * sx).astype(np.float32)
+    X, Y = np.meshgrid((np.arange(SIZE, dtype=np.float32) + 0.5) / VOX, (np.arange(SIZE, dtype=np.float32) + 0.5) / VOX)
+    X = X + warp * (pnoise(5, seed + 7) - 0.5) * 2
+    Y = Y + warp * (pnoise(5, seed + 8) - 0.5) * 2
+    cgi, cgj = np.floor(X / sx).astype(np.int32), np.floor(Y / sy).astype(np.int32)
+    d1, d2 = np.full(X.shape, 1e9, np.float32), np.full(X.shape, 1e9, np.float32)
+    i1, i2 = np.zeros(X.shape, np.int32), np.zeros(X.shape, np.int32)
+    for dj in range(-2, 3):
+        for di in range(-2, 3):
+            sid = ((cgj + dj) % ny) * nx + ((cgi + di) % nx)
+            dx, dy = X - px[sid], Y - py[sid]
+            dx -= size * np.round(dx / size)
+            dy -= size * np.round(dy / size)
+            d = dx * dx + dy * dy - wgt[sid]
+            one = d < d1
+            two = ~one & (d < d2)
+            d2 = np.where(one, d1, np.where(two, d, d2))
+            i2 = np.where(one, i1, np.where(two, sid, i2))
+            d1 = np.where(one, d, d1)
+            i1 = np.where(one, sid, i1)
+    wrap = lambda a: a - size * np.round(a / size)  # noqa: E731
+    sep = np.hypot(wrap(px[i2] - px[i1]), wrap(py[i2] - py[i1])) + 1e-6
+    return i1, np.maximum((d2 - d1) / (2 * sep), 0), wrap(px[i1] - X), wrap(py[i1] - Y), px, py
+
+
+def blur(a, px):
+    fy, fx = np.fft.fftfreq(a.shape[0]), np.fft.rfftfreq(a.shape[1])
+    return np.fft.irfft2(np.fft.rfft2(a) * np.exp(-2 * (np.pi * px) ** 2 * (fy[:, None] ** 2 + fx[None, :] ** 2)), a.shape).astype(np.float32)
+
+
+def setts(name):
+    """Heights (units), colours and stones of a paving, seen from straight above."""
+    q = SETTS[name]
+    seed = q["seed"]
+    sid, e, sdx, sdy, px, py = voronoi(q["nx"], q["ny"], q["jit"], seed, q["wt"], q["warp"])
+    many = len(px)
+    # every stone of the old tiles has the number it had there, so three by three cells are the old tile stone by stone
+    times = round(TIMES)
+    gi, gj = np.arange(many) % (q["nx"] * times), np.arange(many) // (q["nx"] * times)
+    ids = gj % q["ny"] * q["nx"] + gi % q["nx"] + (gi // q["nx"] + (times - 1 - gj // q["ny"]) * times) * 1000
+    s_tone = 0.96 + 0.08 * hh(ids, seed, 6)
+    s_h = q["hs"][0] + q["hs"][1] * hh(ids, seed, 7)
+    s_tx, s_ty = [(hh(ids, seed, k) - 0.5) * 2 * q["tilt"] for k in (8, 9)]
+    # the outline: corners a little round, and edges that were hit by hammers and wheels
+    rough = pnoise(46, seed + 40) - 0.5
+    fine = pnoise(84, seed + 41) - 0.5
+    grain = pnoise(168, seed + 42) - 0.5
+    e = blur(e, 0.45 * VOX) + rough * 0.6 + fine * 0.35
+    chip = np.clip((pnoise(23, seed + 31) - 0.60) * 6, 0, 1) * np.clip(1 - e / (q["er"] * 0.9), 0, 1)
+    f = np.sqrt(np.clip((e - q["gap"] * 0.6) / (q["er"] * 0.6), 0, 1))
+    top = s_h[sid] * (0.55 + 0.45 * f) - (s_tx[sid] * sdx + s_ty[sid] * sdy) / 12.0 * 1.6
+    mott = pnoise(29, seed + 36) - 0.5
+    top += -chip * 1.5 + mott * 0.55 * f + rough * 0.40 * f + fine * 0.18 + grain * 0.10  # a hewn face, not a table top
+    ca = hh(ids, seed, 33)[sid] * np.pi
+    cd = np.abs(sdx * np.sin(ca) - sdy * np.cos(ca) + 2.2 * (pnoise(17, seed + 34) - 0.5))
+    crack = (hh(ids, seed, 35)[sid] < q["crack"]) * np.clip(1 - cd / 0.7, 0, 1) * (e > 1.0)
+    top -= crack * 1.6
+    wall = np.clip((e - q["gap"] - 0.35) / 0.8, 0, 1)  # the side of a stone is steep
+    grit = np.clip((pnoise(60, seed + 38) - 0.62) * 5, 0, 1)
+    floor = 0.8 + 0.8 * grit + 0.3 * grain
+    h = floor * (1 - wall) + np.maximum(top, 1.6) * wall
+    col = 0.5 * np.ones(3) * (s_tone[sid] * (0.90 + 0.10 * f) * (0.70 + 0.30 * np.clip((e - 1.3) / 1.8, 0, 1)) * (1 + 0.16 * mott + 0.10 * rough + 0.10 * fine + 0.10 * grain) * (1 + 0.025 * np.clip((e - 6) / 6, 0, 1)))[..., None]
+    fleck = pnoise(84, seed + 37)
+    col = col * (1 - 0.16 * np.clip((fleck - 0.86) * 12, 0, 1))[..., None] * (1 - 0.05 * chip)[..., None] * (1 - 0.45 * crack)[..., None]
+    mcol = MORTAR[None, None] * (0.62 + 0.4 * fine)[..., None]
+    mcol = mcol * (1 - grit[..., None]) + GRIT[(pnoise(40, seed + 39) * 3.99).astype(int)] * 0.62 * grit[..., None]
+    col = mcol * (1 - wall[..., None]) + col * wall[..., None]
+    # (the old rows run from south to north)
+    return blur(h, 0.45 * VOX)[::-1] / OLD, col.astype(np.float32)[::-1], sid[::-1], px * VOX, SIZE - py * VOX
+
+
+# --- Grass ------------------------------------------------------------------------------------------------------------------
+
+# how high (units), how many a square unit, how wide, how far they lean
+GRASS = {"lawn": dict(high=(0.05, 0.15), many=1000, wide=0.021, lean=0.55, seed=5)}
+GREENS = [(lin(a), lin(b)) for a, b in (("#1f3a14", "#79a83a"), ("#244818", "#8cb840"), ("#2a501a", "#6fa036"), ("#1d3412", "#94c04a"),
+                                        ("#26461a", "#82b23c"), ("#2c5420", "#9cc650"))]  # ground_v5.py: root and tip
+
+
+def grass(name):
+    """Blades one by one: a bent strip with a fold along its middle. On one of the camera's lines the higher point is the nearer one."""
+    q = GRASS[name]
+    rng = np.random.default_rng(q["seed"])
+    n = int(q["many"] * SPAN * SPAN)
+    x, z = rng.uniform(0, SPAN, n), rng.uniform(0, SPAN, n)
+    at = lambda f: f[(z * UNIT).astype(int) % SIZE, (x * UNIT).astype(int) % SIZE]  # noqa: E731
+    clump, flow, flow2, warm = [at(pnoise(w, q["seed"] + 60 + i)) for i, w in enumerate((5, 2, 3, 2))]
+    tall = rng.uniform(0, 1, n) ** 1.4
+    high = (q["high"][0] + (q["high"][1] - q["high"][0]) * tall) * (0.65 + 0.7 * clump)
+    way = (flow + flow2 - 1) * 9.0 + rng.normal(0, 0.9, n)
+    lean = q["lean"] * high * rng.uniform(0.3, 1.3, n)
+    dx, dz = np.cos(way), np.sin(way)
+    greens = np.array([[a, b] for a, b in GREENS])
+    pick = np.clip((warm * 0.8 + rng.uniform(-0.35, 0.55, n)) * 6, 0, 5).astype(int)
+    root, tip = greens[pick, 0], greens[pick, 1] * rng.uniform(0.82, 1.15, n)[:, None]
+    shape = np.zeros((SIZE * SIZE, 4), np.float32)
+    shape[:, 3] = 0.45
+    grain = pnoise(84, q["seed"] + 70)
+    color = (lin("#3e5e24") * (0.75 + 0.5 * grain[..., None])).reshape(-1, 3).astype(np.float32)
+    top = np.zeros(SIZE * SIZE, np.float32)
+    steps, across = int(q["high"][1] * 1.35 * (TAN * 1.5 + q["lean"]) * UNIT * 1.1), max(3, int(q["wide"] * UNIT * 1.3))
+    t, s = np.meshgrid(np.linspace(0, 1, steps), np.linspace(-1, 1, across), indexing="ij")
+    t, s = t.ravel()[None, :], s.ravel()[None, :]
+    wide = q["wide"] * 0.5 * np.minimum(1.0, 1.15 - t ** 2.2 * 1.05)
+    for part in np.array_split(np.arange(n), max(1, n * t.size // 6_000_000)):
+        g = lambda a: a[part, None]  # noqa: E731
+        up = g(high) * (t - 0.18 * t * t)
+        out = g(lean) * t ** 1.7
+        # the strip turns its face to the side, more or less towards the camera
+        px = g(x) + g(dx) * out - g(dz) * s * wide - TAN * (up - LEVEL_GRASS)
+        pz = g(z) + g(dz) * out + g(dx) * s * wide - TAN * (up - LEVEL_GRASS)
+        i = ((pz * UNIT).astype(int) % SIZE) * SIZE + (px * UNIT).astype(int) % SIZE
+        i, up = i.ravel(), up.ravel().astype(np.float32)
+        order = np.argsort(up, kind="stable")
+        i, up = i[order], up[order]
+        last = np.zeros(SIZE * SIZE, np.int32)
+        last[i] = np.arange(1, len(i) + 1)  # (the last word is the highest)
+        spots = np.nonzero(last)[0]
+        won = last[spots] - 1
+        better = up[won] > top[spots]
+        spots, won = spots[better], won[better]
+        top[spots] = up[won]
+        b, k = np.divmod(order[won], t.size)
+        b = part[b]
+        tt, ss = t[0, k], s[0, k]
+        bend = (lean[b] / high[b] * 1.7 * tt ** 0.7)
+        nx = -dx[b] * -bend * 0.6 - dz[b] * ss * 0.55
+        nz = -dz[b] * -bend * 0.6 + dx[b] * ss * 0.55
+        long = np.sqrt(nx * nx + nz * nz + 0.75)
+        shape[spots, 0], shape[spots, 1] = nx / long, nz / long
+        shape[spots, 3] = 0.55 + 0.45 * tt ** 0.6
+        color[spots] = root[b] * 1.25 + (tip[b] - root[b] * 1.25) * (tt ** 0.75)[:, None]
+    top = top.reshape(SIZE, SIZE)
+    hid = 1 - np.clip((blur(top, 0.03 * UNIT) - top) * 7, 0, 0.45)
+    out = np.stack([shape[:, 0] * 0.5 + 0.5, shape[:, 1] * 0.5 + 0.5, top.ravel() / HIGH_GRASS, shape[:, 3] * hid.ravel()], -1).reshape(SIZE, SIZE, 4)
+    c = shrink(color.reshape(SIZE, SIZE, 3), FINE)
+    print("%s: %d blades, heights to %.3f, mean colour %s" % (name, n, top.max(), c.mean((0, 1)).round(3)))
+    return {"albedo": srgb(c) * 255 + 0.5, "shape": shrink(out, FINE).clip(0, 1) * 255 + 0.5, "stone": np.full((PX // 2, PX // 2, 4), 128.0)}
+
+
+# --- As the camera sees it -------------------------------------------------------------------------------------------------
+
+def shrink(a, k):
+    s = a.shape[0] // k
+    return a.reshape(s, k, s, k, -1).mean((1, 3)).squeeze()
+
+
+def trace(h, *more):
+    """What the camera's line through every point of the plane at LEVEL meets first."""
+    step = 1.0 / (TAN * UNIT)  # units of height for one px along both ways
+    first, last = int(np.ceil((h.max() - LEVEL) / step)), int(np.floor((h.min() - LEVEL) / step))
+    out = [np.zeros_like(a) for a in (h,) + more]
+    free = np.ones(h.shape, bool)
+    for s in range(first, last - 1, -1):
+        hit = free & (np.roll(h, (-s, -s), (0, 1)) >= LEVEL + s * step)
+        for o, a in zip(out, (h,) + more):
+            o[hit] = np.roll(a, (-s, -s), (0, 1))[hit]
+        free &= ~hit
+    assert not free.any()
+    return out
+
+
+def bake(name):
+    kind, span, fine = TILES[name]
+    measure(span, fine)
+    if kind == "grass":
+        return grass(name)
+    h, col, sid, px, py = setts(name)
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * UNIT / 2
+    gz = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * UNIT / 2
+    long = np.sqrt(1 + gx * gx + gz * gz)
+    open_ = np.ones_like(h)
+    for r in (2.0, 5.0):  # how much of the sky the stones round about hide
+        open_ *= 1 - np.clip((blur(h, r * VOX) - h) * OLD / r, 0, 1) * 0.55
+    h2, nx, nz, o2, r_, g_, b_, sid2 = trace(h, -gx / long, -gz / long, open_, *[col[..., i] for i in range(3)], sid)
+    shape = np.stack([shrink(nx, FINE) * 0.5 + 0.5, shrink(nz, FINE) * 0.5 + 0.5, shrink(h2, FINE) / HIGH, shrink(o2, FINE)], -1)
+    c = srgb(shrink(np.stack([r_, g_, b_], -1), FINE))
+    k = FINE * 2
+    low = sid2[k // 2::k, k // 2::k]
+    s = low.shape[0]
+    ty, tx = np.mgrid[0:s, 0:s]
+    ox = (np.round(px[low] / k) - tx + s // 2) % s - s // 2
+    oz = (np.round(py[low] / k) - ty + s // 2) % s - s // 2
+    assert max(np.abs(ox).max(), np.abs(oz).max()) < 127
+    dice = np.random.default_rng(SETTS[name]["seed"]).integers(0, 256, (len(px), 2))
+    stone = np.stack([ox + 128, oz + 128, dice[low, 0], dice[low, 1]], -1)
+    print("%s: %d stones, heights %.3f to %.3f, mean colour %s" % (name, len(px), h.min(), h.max(), shrink(np.stack([r_, g_, b_], -1), FINE).mean((0, 1)).round(3)))
+    return {"albedo": c * 255 + 0.5, "shape": shape.clip(0, 1) * 255 + 0.5, "stone": stone.astype(float)}
+
+
+IMPORT = """[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+
+[deps]
+
+source_file="res://%s"
+
+[params]
+
+compress/mode=%d
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=0
+compress/channel_pack=0
+mipmaps/generate=%s
+mipmaps/limit=-1
+slices/horizontal=1
+slices/vertical=%d
+"""
+
+
+# name: how it is made, units across, how many times finer it is worked out
+TILES = {"town": ("setts", 6, 3), "lawn": ("grass", 8, 2)}
+
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    only = [a[7:].split(",") for a in sys.argv if a.startswith("--only=")]
+    made = {name: bake(name) for name in TILES if not only or name in only[0]}
+    for what in ("albedo", "shape", "stone"):
+        path = OUT / f"tiles_{what}.png"
+        parts = []
+        for i, name in enumerate(TILES):
+            if name in made:
+                parts.append(made[name][what].astype(np.uint8))
+            else:  # as it was
+                old = np.asarray(Image.open(path))
+                parts.append(old[i * old.shape[1]:(i + 1) * old.shape[1]])
+        Image.fromarray(np.concatenate(parts)).save(path)
+        text = path.with_name(path.name + ".import")
+        if not text.exists() or f"slices/vertical={len(TILES)}\n" not in text.read_text():
+            text.write_text(IMPORT % (path.relative_to(ROOT).as_posix(), 0 if what == "stone" else 2, "false" if what == "stone" else "true", len(TILES)))

@@ -13,7 +13,7 @@ cd "$(dirname "$0")/../../.."
 KIND=${1:-}; shift || true
 case "$KIND" in plan|code|map|art|people|game) ;; *) sed -n 2,11p tools/world3d/cloud/setup.sh; exit 1;; esac
 T0=$(date +%s)
-P=('/*' '!/*/' /docs/plans/world_rebuild/ '!/docs/plans/world_rebuild/index.html' /tools/world3d/)
+P=('/*' '!/*/' /docs/.gdignore '/**/.gdignore' /docs/plans/world_rebuild/ '!/docs/plans/world_rebuild/index.html' /tools/world3d/)
 [ "$KIND" = plan ] || P+=(/scripts/ /scenes/ /shaders/ /data/ /tests/ /tools/ /assets/world3d/ /assets/ui/ /assets/hero3d/manifest.json)
 [ "$KIND" != art ] || P+=('/assets/hero3d/*' '!/assets/hero3d/outfits/' '!/assets/hero3d/horse/')
 if [ "$KIND" = art ]; then

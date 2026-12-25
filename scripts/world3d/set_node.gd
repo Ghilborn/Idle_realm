@@ -57,7 +57,7 @@ func setup(set_id: String, side: String, at: Vector2i, random_seed := 0) -> void
 		mi.mesh = p.mesh
 		mi.material_override = SetLibrary.material(id, plan, swap, p.name)
 		add_child(mi)
-		if String(p.name).begins_with("in_") or String(p.name).begins_with("up_in_"):
+		if String(p.name).begins_with("in_") or String(p.name).begins_with("up_in_") or p.name == "stub":  # (stub: the cut front wall round the opened rooms)
 			mi.set_instance_shader_parameter("indoors", 1.0)
 		_parts[p.name] = mi
 		_gone[p.name] = goal(p.name, state)

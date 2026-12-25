@@ -42,16 +42,12 @@ instance uniform float indoors = 0.0;      // 1 = a room of a finished set: its 
 
 const vec3 BAKED_SUN = vec3(0.4504, -0.7707, 0.4504);  // setkit/core.py SUN_DIR
 
-const float FAR_WALLS = 4.2;  // how far their shadow lies into the room
-
 varying vec3 world_pos;
-varying vec3 own;  // the place in the set's own space, whose corner is where the far walls meet
 varying flat vec4 air;  // probed: the mean light, and packed in a: which level way it comes from, how one-sided it is
 
 varying vec2 pane;  // place on a flat pane, 0 to 1 each way (its four corners are four vertices in a row; which corner is first does not matter)
 
 void vertex() {
-	own = VERTEX;
 	int corner = VERTEX_ID & 3;
 	pane = vec2(float(corner == 1 || corner == 2), float(corner > 1));
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -113,16 +109,12 @@ void fragment() {
 	bool street = !in_room && !probed && room.x + room.y == 0.0;  // outdoors
 	if (in_room) {
 		lit += b.r * w3_sky_in + b.g * w3_sun_in;
-		if (stored) {  // the stored sun tells where it gets in, the bumps of the surface what it does there
+		if (stored) {  // the stored sun (tools/world3d/room_sun.py) tells where it gets in, the bumps of the surface what it does there
 			vec3 bump = vec3(nr.rg * 2.0 - 1.0, 0.0);
 			bump.z = sqrt(max(0.0, 1.0 - dot(bump.xy, bump.xy)));
 			vec3 bn = normalize(mix(NORMAL, TANGENT * bump.x + BINORMAL * bump.y + NORMAL * bump.z, detail));
 			vec3 to_sun = normalize((VIEW_MATRIX * vec4(-w3_sun_dir_in, 0.0)).xyz);
 			float gets_in = clamp(b.b / max(dot(wn, -BAKED_SUN), 0.12), 0.0, 1.0);
-			// The two far walls keep no sun out, as when the live sun shone in here (approved so): behind them, what sees the sky is lit.
-			float behind = smoothstep(FAR_WALLS, FAR_WALLS - 0.7, min(own.x, own.z) + own.y * 0.6);
-			gets_in = max(gets_in, behind * smoothstep(0.16, 0.42, b.r));
-			gets_in = max(gets_in, 0.6 * smoothstep(0.05, 0.01, b.r) * smoothstep(0.7, 0.9, wn.y));  // (the joints of the floor hold no stored light)
 			lit += gets_in * max(dot(bn, to_sun), 0.0) * w3_sun_in / mix(1.0, nr.a, detail);  // (the live sun knew nothing of the cavities)
 			shine = pow(max(dot(bn, normalize(to_sun + VIEW)), 0.0), mix(120.0, 4.0, nr.b)) * (1.0 - nr.b) * gets_in * w3_sun_in;
 		}

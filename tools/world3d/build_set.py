@@ -93,6 +93,9 @@ def main():
                 q = os.path.join(out, '%s_%s.png.import' % (name, k))
                 if not os.path.isfile(q):
                     open(q, 'w', encoding='utf-8', newline='\n').write(IMPORT)
+    if 'bake' in OPT and ok:  # the rooms keep the sun they were approved with
+        text = blender(os.path.join(work, 'room_sun.log'), '--python', os.path.join(HERE, 'room_sun.py'), '--', sid, *plans)
+        print('\n'.join(re.findall(r'^\S+: \d+ pixels.*$', text, re.M)) or 'NO SUN IN THE ROOMS', flush=True)
     if 'bake' in OPT and 'no-import' not in OPT:
         r = subprocess.run([GODOT, '--headless', '--path', ROOT, '--import'], capture_output=True, text=True, encoding='utf-8', errors='replace')
         bad = [l for l in (r.stdout + r.stderr).splitlines() if re.search(r'SCRIPT ERROR|^ERROR:|Failed', l)]

@@ -546,13 +546,17 @@
   ]
  },
  "S2-28": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-catalogue",
   "since": "2026-12-25 02:22",
   "log": [
    [
     "2026-12-25 02:22",
     "claimed by helper-catalogue"
+   ],
+   [
+    "2026-12-25 02:32",
+    "done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, its pictures are not in kind code or map, as before). Before the push also nav, home at night, saving, town run: passed; 'draw order' fails here only because no kit pictures are fetched (0 kit-ready buildings). No test has 'townsfolk' in its name but draw order, nav, people look and the new one. New: tests/test_w3_seats.gd (four to a booth on S E N W; townsfolk and hero walk to from, sit on the bench, get up at from, called away; off screen; layout 8 has no from, layout 9 one for each bench in the wall row). Seats: 4 a booth, 3 in the one beside the street door of the back plan (its way in stays clear). How: seat {cell, face, from}; InteriorLayout.seat_ways gives every such seat a from of its own, so a kept seat keeps its from too. While somebody sits, Walker.cell stays from (paths, saves and hidden-indoors go on working) and only position moves to the bench: the 3D view must take position, not cell, for sitters. Outside owns, needed because the sitting is there: npc.gd, townsfolk_schedule.gd, brain.gd, hero.gd. Also fixed on the way in hero.gd: he sank 9 px deeper after each drink at a tavern (sunk when sitting, never raised again). Changed for today's worlds too: a hero called away from his drink frees the seat at once; it stayed taken until his next sitting ended. Not checked: the running game, the whole suite, sitting in the 3D view."
    ]
   ]
  },

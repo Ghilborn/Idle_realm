@@ -1,0 +1,399 @@
+class_name World3DView
+extends Node3D
+## The 3D world beside the game (docs/plans/world_rebuild/GUIDE.md 3.1). The 2D WorldMap runs on as the game's logic with
+## `draws` off; this node listens to it and shows the same place in 3D, exactly under the 2D things that stay (speech, numbers,
+## the HUD). It never tells the game anything. Switched on by `--view3d=1` or the setting "view3d"; main.gd makes it.
+##
+## What came and went is kept in one queue and handed to the layers (WorldLayer3D) at most BUDGET_USEC a frame, the chunks
+## nearest to the hero first. What goes is always done before what comes.
+##   --grid3d=1   draws the cell borders twice, in 2D (red, the first half of each edge) and in 3D (blue, all of it), and prints
+##                how far apart the two are
+
+const BUDGET_USEC := 4000
+## [name, the file of the real layer]. Until that file exists a grey stand-in (Grey3D) is used. LightGrid stands after Ground3D.
+const LAYERS := [
+	["Ground3D", "res://scripts/world3d/ground_3d.gd"],
+	["SetLayer", "res://scripts/world3d/set_layer.gd"],
+	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
+	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
+	["FxLayer", "res://scripts/world3d/fx_layer.gd"],
+]
+## The game's day starts at dawn: share of the day -> hour on the clock (evening ends at 20, the short night runs to dawn).
+const DAWN := 5.5
+const NIGHTFALL := 20.0
+const CROWNS := 2.5  # units round the hero, on the screen, where tree crowns before him thin out
+const HOUR_STEP := 0.004  # the light is set again after this much of an hour
+
+var world: WorldMap
+var hero: Hero
+var camera: Camera2D
+var rig := CameraRig3D.new()
+var clock := SkyClock.new()
+var grid: LightGrid
+var layers: Array[WorldLayer3D] = []
+var zero := Vector2.ZERO  # the 2D pixel of the middle of cell (0, 0)
+var hour := -1.0
+var spent_usec := 0  # script time of the last frame
+var max_job := {"usec": 0}  # the slowest single piece of work so far
+
+var _jobs := {}  # chunk -> Array of {what: "chunk" | "cells" | "item", ...}
+var _order: Array[Vector2i] = []  # the chunks of _jobs, the nearest last
+var _order_from := Vector2i.MAX
+var _leaving: Array = []  # [layer calls that take things away]
+var _here := {}  # chunk -> true: told to the layers, or about to be
+var _items := {}  # chunk -> Array of {item, layer, made, done, gone}
+var _streamers: Array[SettlementStreamer] = []
+var _own: Array = []  # the hero's house, garden and fence as items (the game sends none for them)
+var _own_wait := 0.0
+var _was := {}  # the window's own settings, put back at the end
+var _check: Node
+
+
+## Is the 3D view asked for? The option goes before the setting.
+static func wanted() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--view3d="):
+			return a.get_slice("=", 1) != "0"
+	return bool(Settings.get_value("view3d"))
+
+
+## Share of the game's day (0 = dawn) -> hour of light.json, and back.
+static func hour_of(share: float) -> float:
+	var night := _night()
+	var s := fposmod(share, 1.0)
+	var h := lerpf(DAWN, NIGHTFALL, s / night) if s < night else lerpf(NIGHTFALL, DAWN + 24.0, (s - night) / (1.0 - night))
+	return fposmod(h, 24.0)
+
+
+static func share_of(at_hour: float) -> float:
+	var h := fposmod(at_hour - DAWN, 24.0) + DAWN
+	var night := _night()
+	return night * inverse_lerp(DAWN, NIGHTFALL, h) if h < NIGHTFALL else lerpf(night, 1.0, inverse_lerp(NIGHTFALL, DAWN + 24.0, h))
+
+
+static func _night() -> float:
+	return float(Life.data()["phases"][2]["until"])
+
+
+## Right after the 2D camera is made, before the first chunks load. Then add it to the tree, and call listen() for PoiManager and
+## the home city's SettlementStreamer as soon as they are set up.
+func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
+	name = "World3DView"
+	process_priority = 100  # after the hero and the 2D camera
+	world = the_world
+	hero = the_hero
+	camera = the_camera
+	zero = world.map_to_local(Vector2i.ZERO)
+	Iso3D.origin = hero.cell
+	rig.name = "CameraRig3D"
+	add_child(rig)
+	var sky := Node3D.new()
+	sky.name = "SkyClock"
+	add_child(sky)
+	clock.sun = SkyClock.make_sun()
+	clock.live_sun = true
+	sky.add_child(clock.sun)
+	var air := WorldEnvironment.new()
+	air.environment = SkyClock.film()
+	clock.environment = air.environment
+	sky.add_child(air)
+	var under := CanvasLayer.new()  # the dark rim of the picture: over the 3D world, under everything 2D
+	under.layer = -1
+	under.add_child(SkyClock.edge())
+	sky.add_child(under)
+	_set_hour()  # (the layers may ask for the light at once)
+	grid = LightGrid.new()
+	grid.name = "LightGrid"
+	for about: Array in LAYERS:
+		var layer: WorldLayer3D = (load(about[1]) as GDScript).new() if ResourceLoader.exists(about[1]) else Grey3D.make(about[0])
+		layer.name = about[0]
+		layer.setup(self)
+		layers.append(layer)
+		add_child(layer)
+		if about[0] == "Ground3D":
+			add_child(grid)
+	world.chunk_loaded.connect(_on_chunk_loaded)
+	world.chunk_unloaded.connect(_on_chunk_unloaded)
+	world.cells_changed.connect(_on_cells_changed)
+	world.cells_revealed.connect(_on_cells_revealed)
+	for chunk: Vector2i in world.loaded_chunks():
+		_on_chunk_loaded(chunk)
+	world.view_3d = self
+	listen(world)
+	if "--grid3d=1" in OS.get_cmdline_user_args():
+		_check = GridCheck3D.new()
+		add_child(_check)
+		_check.call("setup", self)
+
+
+## Takes the items of `from` (WorldMap, PoiManager, SettlementStreamer): those that stand already and all to come.
+func listen(from: Object) -> void:
+	from.connect("item_made", _on_item_made)
+	from.connect("item_freed", _on_item_freed)
+	if from is SettlementStreamer:
+		_streamers.append(from)
+	for chunk: Vector2i in from.get("made_3d"):
+		for item: Dictionary in from.get("made_3d")[chunk]:
+			_on_item_made(chunk, item)
+
+
+func _ready() -> void:
+	add_to_group("quality_3d_actors")  # (the settings call apply_quality_tier)
+	var w := get_viewport()
+	_was = {"scale": w.scaling_3d_scale, "mode": w.scaling_3d_mode, "msaa": w.msaa_3d, "fps": Engine.max_fps}
+	apply_quality_tier(Settings.quality_tier())
+	_step(0.0)
+
+
+func apply_quality_tier(tier: int) -> void:
+	Quality3D.apply(tier, get_viewport(), clock, grid)
+	hour = -1.0
+
+
+func _exit_tree() -> void:
+	for layer in layers:
+		layer.finish()
+	SetLibrary.finish_loads()
+	_finish_shaders()
+	RenderingServer.global_shader_parameter_set("w3_hero", Vector4.ZERO)
+	if is_instance_valid(world):
+		world.view_3d = null
+	var w := get_viewport()
+	if w != null and not _was.is_empty():
+		w.scaling_3d_scale = _was.scale
+		w.scaling_3d_mode = _was.mode
+		w.msaa_3d = _was.msaa
+		Engine.max_fps = _was.fps
+
+
+## The engine makes the shaders of new things on its worker threads, as jobs of low priority, first come first served. When the
+## game quits while some still wait, they are never begun, and the engine waits for them for ever. So: queue behind them.
+func _finish_shaders() -> void:
+	var fence: Array[int] = []
+	for i in OS.get_processor_count():
+		fence.append(WorkerThreadPool.add_task(func() -> void: pass, false, "behind the shaders"))
+	for id in fence:
+		WorkerThreadPool.wait_for_task_completion(id)
+
+
+# --- what the game says -------------------------------------------------------------------------
+
+func _on_chunk_loaded(chunk: Vector2i) -> void:
+	if world.catching_up:  # (time away being played out: bare chunks, sent once more when it is over)
+		return
+	if _here.has(chunk):
+		_on_chunk_unloaded(chunk)
+	_here[chunk] = true
+	_add_job(chunk, {"what": "chunk", "next": 0})
+
+
+func _on_chunk_unloaded(chunk: Vector2i) -> void:
+	if not _here.erase(chunk):
+		return
+	_jobs[chunk] = (_jobs.get(chunk, []) as Array).filter(func(j: Dictionary) -> bool: return j.what == "item")
+	for layer in layers:
+		_leaving.append(layer.free_chunk.bind(chunk))
+
+
+func _on_cells_changed(rect: Rect2i) -> void:
+	var n := world.chunk_size
+	var a := world.cell_to_chunk(rect.position)
+	var b := world.cell_to_chunk(rect.end - Vector2i.ONE)
+	for cy in range(a.y, b.y + 1):
+		for cx in range(a.x, b.x + 1):
+			var chunk := Vector2i(cx, cy)
+			if not _here.has(chunk):
+				continue
+			var part := rect.intersection(Rect2i(chunk * n, Vector2i(n, n)))
+			var last: Dictionary = {} if (_jobs.get(chunk, []) as Array).is_empty() else (_jobs[chunk] as Array).back()
+			if last.get("what", "") == "cells":  # (many small changes in one go: one job)
+				last.rect = (last.rect as Rect2i).merge(part)
+			else:
+				_add_job(chunk, {"what": "cells", "rect": part})
+
+
+func _on_cells_revealed(cells: Array[Vector2i]) -> void:
+	if world.reveal_all:  # (everything that is loaded shows anyway)
+		return
+	var seen := {}
+	for c in cells:
+		var chunk := world.cell_to_chunk(c)
+		seen[chunk] = (seen[chunk] as Rect2i).expand(c).expand(c + Vector2i.ONE) if seen.has(chunk) else Rect2i(c, Vector2i.ONE)
+	for chunk: Vector2i in seen:
+		if _here.has(chunk):
+			_add_job(chunk, {"what": "cells", "rect": seen[chunk]})
+
+
+func _on_item_made(chunk: Vector2i, item: Dictionary) -> void:
+	for layer in layers:
+		if layer.wants(item.kind):
+			var entry := {"item": item, "layer": layer, "made": null, "done": false, "gone": false}
+			if not _items.has(chunk):
+				_items[chunk] = []
+			_items[chunk].append(entry)
+			_add_job(chunk, {"what": "item", "entry": entry})
+			return
+
+
+func _on_item_freed(chunk: Vector2i, item: Dictionary) -> void:
+	var list: Array = _items.get(chunk, [])
+	for i in list.size():
+		var entry: Dictionary = list[i]
+		if is_same(entry.item, item):
+			list.remove_at(i)
+			entry.gone = true  # (still waiting: its job does nothing)
+			if entry.done:
+				_leaving.append((entry.layer as WorldLayer3D).drop_item.bind(item, entry.made))
+			break
+	if list.is_empty():
+		_items.erase(chunk)
+
+
+## The hero's own house, garden props and fence are drawn by nobody's items: they are looked up now and then.
+func _look_at_own(delta: float) -> void:
+	_own_wait -= delta
+	if _own_wait > 0.0:
+		return
+	_own_wait = 0.5
+	var now: Array = []  # [what it is known by, kind, cell, data]
+	var house: Variant = hero.house
+	if house != null and is_instance_valid(house.node):
+		var info: Dictionary = house.node.info
+		now.append([house.node, "building", (info.rect as Rect2i).end - Vector2i.ONE, info])
+	for p: Variant in (house.props if house != null else []) + hero.land_props:
+		if is_instance_valid(p) and p is PropArt:
+			now.append([p, "prop", p.cell, {"cell": p.cell, "kind": p.kind, "size": int(p.get_meta("size", 1))}])
+	if now.size() == _own.size():
+		var same := true
+		for i in now.size():
+			same = same and is_same(now[i][0], _own[i][0])
+		if same:
+			return
+	for o: Array in _own:
+		_on_item_freed(o[1].chunk, o[1])
+	_own.clear()
+	for o: Array in now:
+		var item := world.item_3d(o[1], o[2], o[3])
+		_own.append([o[0], item])
+		_on_item_made(item.chunk, item)
+
+
+# --- the queue ----------------------------------------------------------------------------------
+
+func _add_job(chunk: Vector2i, job: Dictionary) -> void:
+	if not _jobs.has(chunk):
+		_jobs[chunk] = []
+		_order_from = Vector2i.MAX
+	(_jobs[chunk] as Array).append(job)
+
+
+## Does what waits, for about `budget` microseconds.
+func work(budget := BUDGET_USEC) -> void:
+	var t0 := Time.get_ticks_usec()
+	while not _leaving.is_empty():
+		(_leaving.pop_back() as Callable).call()
+		if Time.get_ticks_usec() - t0 >= budget:
+			return
+	if _jobs.is_empty():
+		return
+	var from := world.cell_to_chunk(hero.cell)
+	if _order_from != from:
+		_order_from = from
+		_order.assign(_jobs.keys())
+		_order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - from).length_squared() > (b - from).length_squared())
+	while not _order.is_empty():
+		var list: Array = _jobs.get(_order.back(), [])
+		while not list.is_empty():
+			var t := Time.get_ticks_usec()
+			var job: Dictionary = list[0]
+			if _do(_order.back(), job):
+				list.pop_front()
+			var now := Time.get_ticks_usec()
+			if now - t > int(max_job.usec):
+				max_job = {"usec": now - t, "what": job.what, "kind": job.entry.item.kind if job.has("entry") else ""}
+			if now - t0 >= budget:
+				return
+		_jobs.erase(_order.pop_back())
+
+
+func _do(chunk: Vector2i, job: Dictionary) -> bool:
+	match job.what:
+		"chunk":
+			if layers[job.next].load_chunk(chunk):
+				job.next += 1
+			return job.next >= layers.size()
+		"cells":
+			for layer in layers:
+				layer.refresh(chunk, job.rect)
+		"item":
+			var entry: Dictionary = job.entry
+			if not entry.gone:
+				entry.made = (entry.layer as WorldLayer3D).add_item(entry.item)
+				entry.done = true
+	return true
+
+
+## Is all of these chunks there: nothing waiting, nothing loading?
+func view_ready(chunks: Array[Vector2i]) -> bool:
+	for chunk in chunks:
+		if not _chunk_ready(chunk):
+			return false
+	return true
+
+
+func _chunk_ready(chunk: Vector2i) -> bool:
+	if not (_jobs.get(chunk, []) as Array).is_empty():
+		return false
+	for layer in layers:
+		if not layer.is_ready(chunk):
+			return false
+	return true
+
+
+## WorldMap.finish_view asks this behind a loading screen or a fade, also while the game stands still: works on for about
+## `budget` and says whether the chunks are all there.
+func finish_view(chunks: Array[Vector2i], budget: int) -> bool:
+	for s in _streamers:
+		s.flush_chunks(chunks)  # (the town tells of all that stands there now, not a little a frame)
+	_look_at_own(1.0)
+	work(budget)
+	_step(0.0)
+	return view_ready(chunks)
+
+
+# --- every frame --------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_step(delta)
+	if not world.catching_up:
+		_look_at_own(delta)
+		work()
+	spent_usec = Time.get_ticks_usec() - t0
+	Prof.add("view3d", t0)
+
+
+func _step(delta: float) -> void:
+	if not is_inside_tree() or not camera.is_inside_tree():
+		return
+	rig.follow(camera, zero)
+	_set_hour()
+	var at := place_of(hero)
+	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (crowns before him thin out: leaf.gdshader)
+	grid.step(delta, Vector2(at.x, at.z))
+	for layer in layers:
+		layer.step(delta)
+
+
+## Where a walker's feet are in 3D: exactly under its 2D place, as high as its 2D body is lifted.
+func place_of(walker: Walker) -> Vector3:
+	return Iso3D.from_px(walker.position, zero, Iso3D.up_of_px(walker.lift()))
+
+
+func _set_hour() -> void:
+	var day := float(Life.data()["day_seconds"])
+	var now := 1.0 if hero.in_dungeon() else hour_of((hero.clock + hero.life.day_offset) / day)  # (underground it is always deep night)
+	if hour >= 0.0 and absf(now - hour) < HOUR_STEP:
+		return
+	hour = now
+	clock.apply(clock.at(hour))

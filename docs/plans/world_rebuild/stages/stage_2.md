@@ -4,7 +4,7 @@
 
 **What stays 2D in this stage:** speech, damage numbers, pop-ups, spell effects, the HUD. They are drawn over the 3D world and need no change.
 
-**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-40.
+**The owner's choice (2026-12-25): a mix.** Taverns, inns, guilds, temple, castle and villas are finished buildings; homes, trades and all others are put together from the kit (`GUIDE.md` 12). In the settings a slider goes from smooth (far left) to blocky. This file was changed for both; new tasks are S2-24 to S2-41.
 
 **In the cloud:** `HELPER.md` is all a helper reads besides the task. The line `fetch:` says what to give to `tools/world3d/cloud/setup.sh`.
 
@@ -206,8 +206,8 @@ fetch: `art reference_art/town_ground reference_art/roads`
 
 **Steps**
 1. In the ground shader: a slow worn path along the middle of streets (lighter, smoother stones, from the distance to the street's edge), dirt and leaves gathered at the edges, puddles in dips in wet weather.
-2. Pieces, each stone modelled (`GUIDE.md` 6.2): kerb stones (straight, corner, end; main streets only, owner's rule), gutter grating, doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
-3. `Pieces3D` places kerbs along the borders the layout gives (`kerb` items of the streamer) and scatters the rest by seed, never on a walked middle line.
+2. Pieces, each stone modelled (`GUIDE.md` 6.2): (the curb is S2-41) gutter grating, doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
+3. `Pieces3D` scatters them by seed, never on a walked middle line.
 4. One paving everywhere: the existing game's (S2-38). Districts differ by wear, dirt and what stands there, not by another stone. Yards dirt.
 
 **Checks**
@@ -683,14 +683,36 @@ fetch: `map art docs/art assets/rendered reference_art/town_ground`
 
 ---
 
+### S2-41 The curb along town roads
+needs: S2-04
+owns: `tools/world3d/pieces/curb.py`, `data/world3d/pieces/curb.json`, `assets/world3d/pieces/cu_*`, `scripts/world3d/curb_3d.gd`, `tests/test_w3_curb.gd`
+size: M
+gate: owner
+fetch: `map art assets/rendered/kerb`
+
+**Goal** Every road in a town has a curb on both sides. Owner, 2026-12-25: "Paving approve, make sure there is a curb along town roads".
+
+**Read first** `w3 guide 1 6.6`. How the old game does it: `tools/blender/ground_town_kerb.py`, `assets/rendered/kerb`, and the `kerb` items that the streamer hands to the 3D view.
+
+**Steps**
+1. The old game's curb stones in real 3D: straight, inner and outer corner, end, lowered at doors and crossings; two or three variants so none repeats beside itself. Stone and colour go with the approved paving.
+2. Along every paved road and square of towns and villages, not only main streets (this replaces the older rule), curved borders as in the old game, never across a door, a crossing or a walked cell in a way that people cut through it.
+3. MultiMesh per chunk; at most 40,000 triangles and 6 draw calls on the screen.
+4. A sample beside the old game's picture goes to the owner first.
+
+**Checks**
+- The owner's yes. A test on seeds 7, 9 and 12: every border of a town road with ground has a curb, no door is blocked.
+
+---
+
 ### S2-37 One corner of the world
-needs: S2-29, S2-31, S2-33, S2-35, S2-38
+needs: S2-29, S2-31, S2-33, S2-35, S2-38, S2-41
 owns: `scenes/corner_look.tscn`, `scripts/dev/corner_look.gd`
 size: S
 gate: owner
 fetch: `art`
 
-**Goal** Paving, grass, one house of the previous kit with its steps and door, one oak, a lamp, the hero: one small place that looks like a finished $100 game, before anything is made in number.
+**Goal** Paving with its curb, grass, one house of the previous kit with its steps and door, one oak, a lamp, the hero: one small place that looks like a finished $100 game, before anything is made in number.
 
 **Read first** `w3 guide 6.6`. The notes with the owner's words on each sample.
 

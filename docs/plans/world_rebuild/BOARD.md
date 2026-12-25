@@ -48,7 +48,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-04 | The ground | L | S2-02 | - |  |
 | [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14 | - |  |
 | [ ] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | - |  |
-| [~] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | claimed by helper-catalogue |
+| [~] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | For S2-15, S2-27, S3-02: SetCatalogue.building_dict(id, side, at, sid, district, type) gives a town's building |
 | [ ] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | - |  |
 | [~] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | claimed by helper-kit |
 | [ ] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | - |  |

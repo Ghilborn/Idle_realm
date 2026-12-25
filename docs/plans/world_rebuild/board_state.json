@@ -383,6 +383,10 @@
    [
     "2026-12-25 01:23",
     "claimed by helper-catalogue"
+   ],
+   [
+    "2026-12-25 01:31",
+    "For S2-15, S2-27, S3-02: SetCatalogue.building_dict(id, side, at, sid, district, type) gives a town's building with set, side (S E N W) and door_side (+y ...); fits_side(id, side) says whether a plan exists (toy has no N, W). Seats: only benches one can walk to are listed (a corner booth gives 1; the kit's own layouts still list benches in the wall row). furniture.shift = how far a chair stands off its cell, for sitting people. SetCatalogue does not look at biomes. Whoever puts a set into a town must block the cells that are inside the rect but not in inner_parts (inner walls), and set b.seats as SettlementTown._furnish_from_layout does. Test 'big taverns' (a hearth) fails on world3d without this change too: taproom_hearth is no longer in building_types.json."
    ]
   ]
  },

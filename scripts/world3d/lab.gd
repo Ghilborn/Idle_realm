@@ -417,6 +417,11 @@ func _swap_test() -> void:
 	get_tree().quit()
 
 
+func _exit_tree() -> void:
+	SetLibrary.finish_loads()
+	World3DView.finish_shaders()
+
+
 func house_at(c: Vector2) -> Node3D:
 	return building if Rect2(Vector2(building.cell), Vector2(building.size)).has_point(c + Vector2(0.5, 0.5)) else null
 

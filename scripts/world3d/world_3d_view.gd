@@ -154,7 +154,7 @@ func _exit_tree() -> void:
 	for layer in layers:
 		layer.finish()
 	SetLibrary.finish_loads()
-	_finish_shaders()
+	finish_shaders()
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4.ZERO)
 	if is_instance_valid(world):
 		world.view_3d = null
@@ -168,7 +168,7 @@ func _exit_tree() -> void:
 
 ## The engine makes the shaders of new things on its worker threads, as jobs of low priority, first come first served. When the
 ## game quits while some still wait, they are never begun, and the engine waits for them for ever. So: queue behind them.
-func _finish_shaders() -> void:
+static func finish_shaders() -> void:
 	var fence: Array[int] = []
 	for i in OS.get_processor_count():
 		fence.append(WorkerThreadPool.add_task(func() -> void: pass, false, "behind the shaders"))

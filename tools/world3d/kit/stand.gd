@@ -44,7 +44,7 @@ static func spots(kit: Dictionary, view: Array, corner: Vector2, dice: int) -> A
 		if seen.has(key):
 			continue
 		seen[key] = true
-		var mesh: String = k.mesh if k.mesh is String else k.mesh[posmod(hash([dice, p.u, p.v, String(p.id).left(6), roundi(p.z)]), (k.mesh as Array).size())]
+		var mesh: String = k.mesh if k.mesh is String else k.mesh[0 if p.get("calm", false) else posmod(hash([dice, p.u, p.v, String(p.id).left(6), roundi(p.z)]), (k.mesh as Array).size())]
 		if mesh == "":
 			continue
 		var at := Vector3(float(p.u) - corner.x + 0.5, float(p.z) / Iso3D.PX_UP + float(k.get("up", 0.0)), float(p.v) - corner.y + 0.5)
@@ -72,10 +72,12 @@ class Lie:
 		var wave := sin(p.x * 1.9 + dice) * sin(p.z * 2.3 + dice * 1.7) + 0.6 * sin((p.x + p.z) * 0.8 + dice * 0.6)
 		return up * (minf(SAG * (to - from), 0.16) * 4.0 * a * (1.0 - a) + WAVE * wave)
 
-	## Light and dark that drift over the house; under the eaves it is darker.
+	## Light and dark that drift over the house; under the eaves and at the foot of a wall it is darker.
 	func shade(p: Vector3, roof: bool) -> float:
 		var n := sin(p.x * 0.83 + p.y * 0.31 + dice) * sin(p.z * 0.71 - p.y * 0.47 + dice * 2.1) + 0.5 * sin(p.x * 1.7 - p.z * 1.3 + dice * 0.7)
-		return 1.0 + (0.075 if roof else 0.05) * n if roof or p.y > low else (1.0 + 0.05 * n) * lerpf(0.62, 1.0, clampf((low - p.y) / 0.75, 0.0, 1.0))
+		if roof or p.y > low:
+			return 1.0 + (0.075 if roof else 0.05) * n
+		return (1.0 + 0.05 * n) * lerpf(0.62, 1.0, clampf((low - p.y) / 0.75, 0.0, 1.0)) * lerpf(0.70, 1.0, smoothstep(0.0, 1.0, p.y))
 
 
 static func lie(view: Array, corner: Vector2, dice: int) -> Lie:
@@ -190,35 +192,96 @@ static func melt(kit: Dictionary, list: Array[Dictionary], how: Lie) -> ArrayMes
 	return out
 
 
-## Open shop fronts (GUIDE.md 1, 2026-12-23), which today's generator leaves out: the plain cells beside a shop's street door become counters,
-## the one without the sign gets an awning. Works on the pieces of a "full" view; `shut` at night.
-static func open_fronts(view: Array, type: String, shop_types: Array, dice: int, shut := false) -> Array:
-	if not shop_types.has(type):
-		return view
+static func _place(p: Dictionary) -> Vector2:
+	return Vector2(p.u, p.v)
+
+
+## What the generator's plan leaves out or does not think of, put right in the pieces of a "full" view before spots():
+## open shop fronts (GUIDE.md 1, 2026-12-23; `shut` at night), a door behind a balcony and no window under it, no dormer at a chimney's foot, no gable inside a roof.
+static func dress(view: Array, type: String, shop_types: Array, dice: int, shut := false) -> Array:
 	var door := {}
+	var signs := {}
+	var balconies: Array = []
+	var stacks: Array = []
+	var slopes := {}  # way it falls and cell -> how high its slope starts
+	var hung: Array = []  # what hangs on the walls or stands at them: [place, how many cells of the wall it takes]
 	for p: Dictionary in view:
+		var id := String(p.id)
 		if p.role == "door":
 			door = p
-	if door.is_empty():
-		return view
-	var signs := {}
-	for p: Dictionary in view:
-		if p.role == "sign" or String(p.id).begins_with("lantern"):
-			signs["%.1f %.1f" % [p.u, p.v]] = true
+		elif p.role == "sign" or id.begins_with("lantern"):
+			signs[_place(p).snapped(Vector2(0.5, 0.5))] = true
+		elif id.begins_with("balcony"):
+			balconies.append(p)
+		elif p.role == "chimney":
+			stacks.append(_place(p))
+		if p.role == "roof" and id.begins_with("r") and not id.contains("cap"):
+			slopes["%s %s" % [id.left(2), _place(p)]] = p.z
+		if p.role in ["door", "sign", "dressing"] or (p.role == "addon" and p.z < 1.0):
+			hung.append([_place(p), int(id) if id.begins_with("porch_long") or id.begins_with("lean_to") else 1])
+	var stall := {}  # one cell beside the door, the one without the sign
+	if shop_types.has(type) and not door.is_empty():
+		for p: Dictionary in view:
+			if p.role == "wall" and p.z < 1.0 and p.get("dir") == door.get("dir") and absf(_place(p).distance_to(_place(door)) - 1.0) < 0.01:
+				var better := not signs.has(_place(p).snapped(Vector2(0.5, 0.5))) and (stall.is_empty() or posmod(dice, 2) == 0)
+				if better:
+					stall = p
 	var out: Array = []
 	for p: Dictionary in view:
-		var beside: bool = p.role == "wall" and p.z < 1.0 and p.get("dir") == door.get("dir") and absf(absf(p.u - door.u) + absf(p.v - door.v) - 1.0) < 0.01
-		if not beside:
-			out.append(p)
+		var id := String(p.id)
+		var f := id.right(1)
+		if id.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_place(p)) < 1.6):
 			continue
-		var f := String(p.id).right(1)
-		var q := p.duplicate()
-		q.id = ("shop_closed_" if shut else "shop_open_") + f
-		out.append(q)
-		if not shut and not signs.has("%.1f %.1f" % [p.u, p.v]):
-			var w := p.duplicate()
-			w.sheet = "props"
-			w.id = "awning1_%s_%s" % [["red", "green", "ochre"][posmod(dice, 3)], f]
-			w.role = "addon"
-			out.append(w)
+		if id.contains("_pk") and slopes.get("%s %s" % (["ry", _place(p) - Vector2(0.5, 0.0)] if id.begins_with("gx") else ["rx", _place(p) - Vector2(0.0, 0.5)]), -INF) > p.z - 1.0:
+			continue  # (a gable inside a slope that goes on: its verge would stick out of the slates)
+		if not stall.is_empty() and is_same(p, stall):
+			var q := p.duplicate()
+			q.id = ("shop_closed_" if shut else "shop_open_") + f
+			out.append(q)
+			var porch := view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("porch_") and o.id != "porch_steps_" + f and o.get("dir") == p.get("dir") and _place(o).distance_to(_place(p)) < maxf(int(o.id), 1.0) + 0.1)
+			if not shut and not porch:  # (a porch is roof enough)
+				var w := p.duplicate()
+				w.sheet = "props"
+				w.id = "awning1_%s_%s" % [["red", "green", "ochre"][posmod(dice, 3)], f]
+				w.role = "addon"
+				out.append(w)
+			continue
+		if p.role == "wall":
+			for b: Dictionary in balconies:
+				if b.dir != p.dir:
+					continue
+				var off := _place(b).distance_to(_place(p))
+				var storey: float = p.z / Iso3D.PX_UP
+				if off < 0.1 and storey > 1.0 and storey < 3.0:
+					p = p.duplicate()
+					p.id = "upper_door_" + f
+				elif off < 1.1 and storey < 3.0 and id.contains("window"):
+					p = p.duplicate()
+					p.id = ("wall_plain_" if storey < 1.0 else "upper_plain_") + f
+			if id.begins_with("wall_plain") and hung.any(func(h: Array) -> bool: return h[0].distance_to(_place(p)) < h[1] + 0.1):
+				p = p.duplicate()
+				p["calm"] = true  # (no buttress there: the first model of the list)
+		out.append(p)
+	return out
+
+
+## In the opened view ("inside"), a low wall that meets a full one goes up to it in steps.
+static func steps(view: Array) -> Array:
+	var ends := {}  # where a full wall ends
+	for p: Dictionary in view:
+		if p.role == "interior":
+			var half := Vector2(0.0, 0.5) if int(p.dir[0]) != 0 else Vector2(0.5, 0.0)
+			ends[(_place(p) + half).snapped(Vector2(0.5, 0.5))] = true
+			ends[(_place(p) - half).snapped(Vector2(0.5, 0.5))] = true
+	var out: Array = []
+	for p: Dictionary in view:
+		if p.role == "stub" and not String(p.id).begins_with("stub_door"):
+			var east := int(p.dir[0]) != 0
+			var left := Vector2(0.0, 0.5) if east else Vector2(-0.5, 0.0)  # (the model's left end)
+			for side: String in ["l", "r"]:
+				if ends.has((_place(p) + (left if side == "l" else -left)).snapped(Vector2(0.5, 0.5))):
+					p = p.duplicate()
+					p.id = "stub_step_%s_%s" % [side, String(p.id).right(1)]
+					break
+		out.append(p)
 	return out

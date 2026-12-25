@@ -32,7 +32,7 @@ OAK = M.oak.tinted(.58, .55, .49)
 PALE = M.plaster.tinted(1.04, 1.0, .92)
 STONE = M.fieldstone.tinted(1.0, .96, .90)
 RUBBLE = M.rough_stone.tinted(1.18, 1.03, .84)  # the stone houses: calmer joints than the plinth's
-COPE = M.rough_stone.tinted(.95, .90, .83)
+COPE = M.rough_stone.tinted(.74, .69, .61)
 THATCH = M.thatch.tinted(.86, .74, .58)
 SLATE = M.slate.tinted(1.12, 1.10, 1.06)
 CASTLE = M.castle.tinted(1.0, .93, .80)
@@ -187,7 +187,7 @@ class Timber:
         """A window as wide as the posts leave room for."""
         self.skin(h0, h1, (), (-w / 2 - .02, w / 2 + .02, low - .02, low + h + .02), base)
         window('z', 0, .0, low, w, h, 'B', WOOD, (3, 4), curtain=curtain)
-        for x in (-.18, .20):
+        for x in (-.18, .20) if low - h0 > .3 else ():
             beam((x, h0, .015), (x, low - .10, .015), .10, .11, WOOD, sag=0, up=ZUP)
 
     def corner(self, h0, h1):
@@ -275,16 +275,13 @@ class Fieldstone(Timber):
 
     def plain(self, k, h0, h1, base):
         self.skin(h0, h1, None, base, 9 + k % 2 * 2)
-        if k == 3 and h0:  # a tie iron
-            beam((-.12, 1.40, .03), (.14, 1.72, .03), .02, .06, IRON, sag=0, up=ZUP)
-            beam((.14, 1.40, .035), (-.12, 1.72, .035), .02, .06, IRON, sag=0, up=ZUP)
 
     def opening(self, h0, h1, low, w, h, base, curtain):
         hole = (-w / 2 - .02, w / 2 + .02, low - .02, low + h + .02)
         self.skin(h0, h1, hole, base, 3)
-        window('z', -.06, .0, low, w, h, 'B', WOOD, (3, 4), curtain=curtain)
-        self.jambs(w, low, low + h, 3)
-        self.lintel(.49, low + h + .12)
+        window('z', -.06, .0, low, w, h, 'B', WOOD, (3, 4) if w > .6 else (2, 3), curtain=curtain)
+        self.jambs(w, low, low + h, max(2, round(h / .34)))
+        self.lintel(min(.49, w / 2 + .17), low + h + .12)
         box(-w / 2 - .10, low - .15, -.08, w / 2 + .10, low - .04, .11, self.cope, 'x')
 
     def jambs(self, w, y0, y1, n):
@@ -353,25 +350,38 @@ class Fieldstone(Timber):
         plinth_corner_in(self.cope)
 
     # a flat roof's low wall
-    deck = (M.flagstone.tinted(.74, .70, .63), 1 / 3)
+    deck = (M.flagstone.tinted(.37, .35, .31), 1 / 3)
 
     def parapet(self, k):
         """A low wall over the storey, its outer face at z = 0 looking to the street."""
         t = self.wall.tint
         wall_face(self.wall, -.04, .46, base=2.4, bumpy=.006)
         self.rough(.0, .42, 4 + k)
-        box(-.5, .0, -.24, .5, .455, -.02, self.wall.tinted(t[0] * .72, t[1] * .74, t[2] * .80), 'x')
-        box(-.5, .45, -.27, .5, .53, .05, self.cope, 'x')
+        dark = self.wall.tinted(t[0] * .72, t[1] * .74, t[2] * .80)
+        box(-.5, .0, -.24, .5, .455, -.02, dark, 'x')
+        self.crown(k, -.27, .05)
         box(-.5, -.10, -.02, .5, -.02, .07, self.cope, 'x')
         if k == 1:  # a spout for the rain
             beam((0, .06, -.05), (0, .02, .30), .11, .08, self.trim or M.rough_stone, sag=0)
+
+    def crown(self, k, z0, z1):
+        """The top of the low wall, its stones not all at one height, one or two lost."""
+        x = -.5
+        while x < .5 - 1e-6:
+            e = min(x + R.uniform(.20, .34), .5)
+            e = .5 if .5 - e < .12 else e
+            end = x < -.49 or e > .49
+            if end or R.random() > .3:
+                h = .53 if end else R.choice((.53, .56, .60))
+                box(x + .004, .45, z0 + (0 if end else R.uniform(0, .02)), e - .004, h, z1 - (0 if end else R.uniform(0, .03)), self.cope, 'x')
+            x = e
 
     def parapet_back(self, k):
         """The far wall: its inner face looks to +z, into the roof."""
         t = self.wall.tint
         wall_face(self.wall.tinted(t[0] * .85, t[1] * .87, t[2] * .90), -.02, .46, base=2.4, z=.24, bumpy=.006)
         self.rough(.0, .42, 3 + k, z=.24)
-        box(-.5, .45, -.05, .5, .53, .27, self.cope, 'x')
+        self.crown(k, -.05, .27)
 
     def pier(self):
         """The corner of the low wall; it stands on the outline's corner and serves all four."""
@@ -388,9 +398,9 @@ class Fieldstone(Timber):
 class Sandstone(Fieldstone):
     """Cut blocks in courses of 0.4; everything round the openings is of the same stone, cut finer."""
     name, skin_mat = 'sandstone', SAND
-    wall, cope, trim = SAND, M.sandstone.tinted(.92, .86, .76), M.sandstone.tinted(1.0, .98, .92)
+    wall, cope, trim = SAND, M.sandstone.tinted(.74, .69, .60), M.sandstone.tinted(1.0, .98, .92)
     spot = (.617, .5)  # the middle of one stone in the picture, so a block shows no joint
-    deck = (M.terracotta.tinted(.80, .72, .64), .5)
+    deck = (M.terracotta.tinted(.50, .44, .38), .5)
 
     def rough(self, h0, h1, n, hole=None, z=0.0, top=None, base=0.0):
         """Blocks that stand out a finger, in the courses of the picture."""
@@ -439,6 +449,13 @@ class Castlestone(Sandstone):
     def plain(self, k, h0, h1, base):
         self.skin(h0, h1, None, base, 9 + k % 2 * 4)
 
+    def crown(self, k, z0, z1):
+        """Battlements."""
+        t = self.wall.tint
+        box(-.5, .45, z0, .5, .50, z1, self.cope, 'x')
+        box(-.27, .50, z0 + .04, .27, .84, z1 - .05, self.wall.tinted(t[0] * .90, t[1] * .90, t[2] * .90), 'x')
+        box(-.30, .84, z0 + .01, .30, .91, z1 - .02, self.cope, 'x')
+
     def inside(self, kind):
         """Bare stone to the ceiling."""
         wall_face(self.wall, .0, G, (-.40, .40, .0, 1.92) if kind == 'door' else None)
@@ -451,7 +468,7 @@ class Adobe(Fieldstone):
     """Thick walls of clay, every edge round, windows deep in them, the roof's beams coming through."""
     name, skin_mat, bracket = 'adobe', ADOBE, 'vigas'
     wall, cope, trim = ADOBE, M.adobe.tinted(.90, .86, .80), M.adobe.tinted(.96, .94, .90)
-    deck = (M.flat_roof.tinted(.92, .82, .70), 1 / 3)
+    deck = (M.flat_roof.tinted(.60, .53, .45), 1 / 3)
 
     def rough(self, h0, h1, n, hole=None, z=0.0, top=None, base=0.0):
         """Where the coat has come off, the bricks of clay show."""
@@ -481,8 +498,8 @@ class Adobe(Fieldstone):
     def opening(self, h0, h1, low, w, h, base, curtain):
         self.skin(h0, h1, (-w / 2 - .02, w / 2 + .02, low - .02, low + h + .02), base, 0)
         self.reveal(-w / 2 - .02, w / 2 + .02, low - .02, low + h + .02)
-        window('z', -.13, .0, low, w, h, 'B', WOOD, (3, 4), curtain=curtain)
-        self.lintel(.52, low + h + .09)
+        window('z', -.13, .0, low, w, h, 'B', WOOD, (3, 4) if w > .6 else (2, 3), curtain=curtain)
+        self.lintel(min(.52, w / 2 + .19), low + h + .09)
         round_x(-w / 2 - .08, w / 2 + .08, low - .06, -.02, .07, self.cope, -90, 90, 3, ends=(1, 1))
 
     def jambs(self, w, y0, y1, n):
@@ -684,6 +701,51 @@ def stub(st, kind):
     box(-.5, .28, -.12, .5, .36, .14, OAK if st.wooden else st.cope, 'x')
 
 
+def step_end(st, high):
+    """In the opened view a low wall that meets a full one goes up to it in steps. high = -1: the full wall is on the left."""
+    if st.name == 'log':
+        d = (G - FOOT) / 7
+        for j in range(8):
+            y = FOOT + (j - .5) * d
+            e = (.5, .5, .40, .26, .10, -.04, -.18, -.30)[j]
+            v = st.STRIP[j % 4]
+            x0, x1 = (-.5, e) if high < 0 else (-e, .5)
+            round_x(x0, x1, y, -.10, d / 2, LOGS, -90, 200, 6, v - .10, v + .14, (high > 0 and e < .5, high < 0 and e < .5))
+        return
+    t = st.skin_mat.tint
+    cut = st.skin_mat.tinted(t[0] * .80, t[1] * .80, t[2] * .80)
+    for k, (a, b, h) in enumerate(((-.5, -.32, 2.02), (-.32, -.12, 1.52), (-.12, .10, 1.10), (.10, .30, .76), (.30, .5, .52))):
+        x0, x1 = (a, b) if high < 0 else (-b, -a)
+        box(x0, 0, -.20, x1, h, -.004, cut, 'x')
+        face([(x0, 0), (x1, 0), (x1, h), (x0, h)], st.skin_mat)
+        if st.name != 'adobe':
+            box(x0 - .012, h, -.22, x1 + .012, h + (.05 if st.wooden else .09), .03, OAK if st.wooden else st.cope, 'x')
+
+
+def upper_door(st):
+    """The way out to a balcony: a glazed door."""
+    st.opening(0, UP, .10, .72, 1.70, G, 0)
+    z = {'adobe': -.12, 'timber': .02, 'log': .0}.get(st.name, -.05)
+    for i in range(3):
+        beam((-.24 + i * .24, .10, z + .04), (-.24 + i * .24, .74, z + .04), .23, .04, OAK, sag=0, up=ZUP)
+    beam((-.35, .77, z + .06), (.35, .77, z + .06), .06, .07, WOOD, sag=0)
+    beam((0, .74, z + .05), (0, 1.80, z + .05), .06, .08, WOOD, sag=0, up=ZUP)
+
+
+def buttress(st):
+    """A plain wall with a pier leaning against it."""
+    st.skin(FOOT, G, None, 0, 0)
+    w, m = .24, st.trim or st.wall
+    sp = m.span
+    pts = [(.40, 0), (.36, .62), (.27, .70), (.24, 1.45), (.03, 1.78)]  # its profile (out, up)
+    for (d0, h0), (d1, h1) in zip(pts, pts[1:]):
+        lean = (d0 - d1) / (h1 - h0) > .5
+        add([(-w, h0, d0), (w, h0, d0), (w, h1, d1), (-w, h1, d1)], [[0, 1, 2, 3]], [(-w / sp, h0 / sp), (w / sp, h0 / sp), (w / sp, h1 / sp), (-w / sp, h1 / sp)], (st.cope if lean else m).pick(), st.name == 'adobe')
+        for q in (-1, 1):
+            v = [(q * w, h0, d0), (q * w, h0, 0), (q * w, h1, 0), (q * w, h1, d1)]
+            add(v if q > 0 else v[::-1], [[0, 1, 2, 3]], [(z / sp, h / sp) for _, h, z in (v if q > 0 else v[::-1])], m.pick())
+
+
 # ---- shops that stand open (GUIDE.md 1, 2026-12-23) -----------------------------------------------------------------------------
 def shop(st, open_):
     """The cell beside a shop's door: a counter to the street under a raised shutter, the lit shop behind it. Closed: the shutter down."""
@@ -738,7 +800,7 @@ def shop(st, open_):
 
 def awning(colour):
     """A striped cloth over the open front, sagging between its rods."""
-    y0, y1, d = 2.08, 1.72, 1.12
+    y0, y1, d = 2.10, 1.74, 1.42
     a, b = -.5, .5
     n, m = 6, 4
     tint = {'red': (.95, .30, .22), 'green': (.42, .62, .34), 'ochre': (1.0, .70, .28)}[colour]
@@ -755,7 +817,7 @@ def awning(colour):
         add([q[0], *lo, q[3]], [[0, 1, 2, 3, 4], [4, 3, 2, 1, 0]], [(0, 0), (0, .1), (.06, .13), (.12, .1), (.12, 0)] + [(.12, 0), (.12, .1), (.06, .13), (0, .1), (0, 0)], mat)
     tube([p(0, m), p(n, m)], .018, WOOD, 4)
     for x in (a + .03, b - .03):
-        tube([(x, y1 - .02, .04 + d), (x, y1 - .10, .05)], .014, IRON, 4)
+        beam((x, 0, .02 + d), (x, y1 - .01, .02 + d), .055, .055, M.bark.tinted(.95, .80, .66), sag=0, ends=False)  # (on poles, clear of a low eave)
 
 
 def flower_box():
@@ -815,7 +877,7 @@ class Slate:
                     add([l, (l[0], l[1] - self.thick, l[2]), (r[0], r[1] - self.thick, r[2]), r], [[0, 1, 2, 3]], [(0, 0), (0, .02), (.1, .02), (.1, 0)], self.edge.pick())
             j += 1
         for _ in range(loose):  # one that has slipped, one put in new
-            x, z, w = R.uniform(-.28, .28), R.choice((-.28, -.03, .19)), .11
+            x, z, w = R.uniform(-.28, .28), R.choice((-.28, -.03, .19)), .10
             q = [(x - w, z), (x - w + .02, z + .26), (x + w + .02, z + .26), (x + w, z)]
             if all(a * X + b * Z + d > 0 for X, Z in q for a, b, d in planes):
                 v = [(X, p * (foot - Z) + self.thick * .7 + .012 + .012 * (Z > z + .1), Z) for X, Z in q]
@@ -875,9 +937,9 @@ class Slate:
 
 
 class Thatch(Slate):
-    """Three layers to a cell, soft and a foot thick; the edges are cut round."""
-    name, rows, thick = 'thatch', 3, .036
-    mat, edge = THATCH, THATCH.tinted(.66, .56, .42)
+    """Two layers to a cell, soft and a foot thick, laid by eye; the edges are cut round."""
+    name, rows, thick = 'thatch', 2, .026
+    mat, edge = THATCH, THATCH.tinted(.74, .63, .48)
     DEEP = .27  # how thick the straw lies
 
     def lay(self, p, planes=(), x0=-.5, x1=.5, z0=-.5, z1=.5, foot=.5, loose=0):
@@ -888,19 +950,22 @@ class Thatch(Slate):
             if b - a < .02:
                 continue
             xs = [x0, -.5 / 3 + R.uniform(-.08, .08), .5 / 3 + R.uniform(-.08, .08), x1]
-            drop = [0, R.uniform(-.03, .035), R.uniform(-.03, .035), 0]
-            swell = [0, R.uniform(-.010, .022), R.uniform(-.010, .022), 0]
+            drop = [0, R.uniform(-.075, .07), R.uniform(-.075, .07), 0]
+            swell = [0, R.uniform(-.012, .020), R.uniform(-.012, .020), 0]
+            if b > z1 - 1e-6:
+                drop = [0, drop[1] * .3, drop[2] * .3, 0]
+            o = (R.randrange(3) + .5 * (j % 2)) / 3
             m = self.tint(self.mat)
             for i in range(3):
-                q0 = [(xs[i], a - .05, 0), (xs[i], b + drop[i], swell[i]), (xs[i + 1], b + drop[i + 1], swell[i + 1]), (xs[i + 1], a - .05, 0)]
+                q0 = [(xs[i], a - .15, 0), (xs[i], b + drop[i], swell[i]), (xs[i + 1], b + drop[i + 1], swell[i + 1]), (xs[i + 1], a - .15, 0)]
                 q = clip([(x, z) for x, z, _ in q0], planes) if planes else [(x, z) for x, z, _ in q0]
                 if not q:
                     continue
                 up = (lambda k: q0[k][2]) if not planes else (lambda k: 0)
-                lift = lambda z: self.thick * min(max((z - a + .05) / (b - a + .05), 0), 1.15)
+                lift = lambda z: self.thick * min(max((z - a + .15) / (b - a + .15), 0), 1.15)
                 v = [(x, p * (foot - z) + lift(z) + up(k), z) for k, (x, z) in enumerate(q)]
-                add(v, [list(range(len(v)))], [(x / sp, -(z - z0) - (0 if z0 == -.5 else .5)) for x, z in q], m, True)
-                low = sorted([k for k, (x, z) in enumerate(q) if z > b - .036], key=lambda k: q[k][0])
+                add(v, [list(range(len(v)))], [(x / sp, -(z - z0) / 3 * .9 - o - .04) for x, z in q], m, True)
+                low = sorted([k for k, (x, z) in enumerate(q) if z > b - .11], key=lambda k: q[k][0])
                 if len(low) == 2 and b < z1 - 1e-6 or (len(low) == 2 and z1 <= .5):
                     l, r = v[low[0]], v[low[1]]
                     add([l, (l[0], l[1] - self.thick - .02, l[2] - .02), (r[0], r[1] - self.thick - .02, r[2] - .02), r], [[0, 1, 2, 3]],
@@ -1343,17 +1408,17 @@ def lean_post():
 def balcony():
     y, t = G + .02, .069
     for i in range(4):
-        beam((-.98, y, .13 + i * .195), (.98, y, .13 + i * .195), .186, .05, M.planks_old, sag=0)
-    for x in (-.9, 0, .9):
+        beam((-.80, y, .13 + i * .195), (.80, y, .13 + i * .195), .186, .05, M.planks_old, sag=0)
+    for x in (-.74, 0, .74):
         beam((x, y - .07, .0), (x, y - .07, .88), t, .13, WOOD, sag=0)
         beam((x, y - .62, .06), (x, y - .10, .70), t, .10, WOOD, sag=0, ends=False)
         beam((x, y, .82), (x, y + .90, .82), t, .09, WOOD, sag=0)
-    for x in (-.94, .94):
+    for x in (-.77, .77):
         beam((x, y + .84, .04), (x, y + .84, .82), t, .08, WOOD, sag=0, ends=False)
         for z in (.20, .50):
             beam((x, y + .02, z), (x, y + .82, z), .05, .05, WOOD, sag=0, ends=False)
-    beam((-1.0, y + .84, .82), (1.0, y + .84, .82), .10, t, WOOD, sag=0)
-    for x in (-.72, -.54, -.36, -.18, .18, .36, .54, .72):
+    beam((-.82, y + .84, .82), (.82, y + .84, .82), .10, t, WOOD, sag=0)
+    for x in (-.56, -.37, -.18, .18, .37, .56):
         beam((x, y + .02, .82), (x, y + .82, .82), .05, .05, WOOD, sag=0, ends=False)
 
 
@@ -1588,7 +1653,7 @@ def sides(sheet, i, mesh, part_, **more):
 def walls(st):
     s, w = st.name + '_', 'walls4_' + st.name
     n = lambda i: s + i
-    P = lambda i, make, high=False: piece(n(i), make, high)
+    P = lambda i, make, high=True: piece(n(i), make, high)  # (no ground under them in the bake: the shader and stand.gd know it)
     P('plinth_a', lambda: st.plinth(0)), P('plinth_b', lambda: st.plinth(1))
     P('plinth_corner', st.plinth_corner), P('plinth_corner_in', st.plinth_corner_in)
     P('corner', lambda: st.corner(FOOT, G)), P('corner_up', lambda: st.corner(0, UP), True)
@@ -1600,12 +1665,15 @@ def walls(st):
     P('upper_window_a', lambda: st.opening(0, UP, .62, .72, .98, G, .24), True), P('upper_window_b', lambda: st.opening(0, UP, .62, .72, .98, G, 0), True)
     P('door', lambda: door(st, 0)), P('door_open', lambda: door(st, 82))
     P('shop', lambda: shop(st, True)), P('shop_shut', lambda: shop(st, False))
-    P('in_wall', lambda: st.inside('')), P('in_door', lambda: st.inside('door'))
+    P('in_wall', lambda: st.inside(''), False), P('in_door', lambda: st.inside('door'), False)
     def in_window():
         st.inside('' if st.name in ('timber', 'fieldstone', 'sandstone', 'adobe') else 'window')
         window('z', .01, .02, 1.12, .60, .82, None, WOOD, (3, 3))
-    P('in_window', in_window)
-    P('stub_a', lambda: stub(st, 'a')), P('stub_b', lambda: stub(st, 'b')), P('stub_door', lambda: stub(st, 'door'))
+    P('in_window', in_window, False)
+    P('stub_a', lambda: stub(st, 'a')), P('stub_b', lambda: stub(st, 'b')), P('stub_door', lambda: stub(st, 'door')), P('step_l', lambda: step_end(st, -1)), P('step_r', lambda: step_end(st, 1))
+    P('upper_door', lambda: upper_door(st))
+    if not st.wooden:
+        P('window_c', lambda: st.opening(FOOT, G, 1.22, .46, .70, 0, 0)), P('upper_window_c', lambda: st.opening(0, UP, .78, .46, .70, G, .2)), P('buttress', lambda: buttress(st))
     P('jetty', lambda: st.jetty(-.5, .5), True), P('jetty_lo', lambda: st.jetty(-.38, .5), True), P('jetty_hi', lambda: st.jetty(-.5, .38), True)
     P('jetty_lohi', lambda: st.jetty(-.38, .38), True), P('jetty_corner', st.jetty_corner, True)
     two = lambda i: [n(i + '_a'), n(i + '_b')]
@@ -1613,8 +1681,10 @@ def walls(st):
     row(w + '/plinth_corner', n('plinth_corner'), 'base'), row(w + '/plinth_corner_inner', n('plinth_corner_in'), 'base')
     row(w + '/post_outer', n('corner'), 'front_wall'), row(w + '/post_outer_upper', n('corner_up'), 'up_front')
     row(w + '/post_inner', n('corner_in'), 'front_wall'), row(w + '/post_inner_upper', n('corner_in_up'), 'up_front')
-    sides(w, 'wall_plain', two('wall'), 'front_wall'), sides(w, 'wall_plain2', [n('wall_c'), n('wall_d')], 'front_wall'), sides(w, 'wall_plain3', n('wall_d'), 'front_wall')
-    sides(w, 'wall_window', two('window'), 'front_wall'), sides(w, 'upper_window', two('upper_window'), 'up_front')
+    sides(w, 'wall_plain', two('wall') + ([] if st.wooden else [n('wall_a'), n('buttress')]), 'front_wall'), sides(w, 'wall_plain2', [n('wall_c'), n('wall_d')] + ([] if st.wooden else [n('buttress')]), 'front_wall'), sides(w, 'wall_plain3', n('wall_d'), 'front_wall')
+    more = lambda i: two(i) + ([] if st.wooden else [n(i + '_c')])
+    sides(w, 'wall_window', more('window'), 'front_wall'), sides(w, 'upper_window', more('upper_window'), 'up_front'), sides(w, 'upper_door', n('upper_door'), 'up_front')
+    sides(w, 'stub_step_l', n('step_l'), 'stub'), sides(w, 'stub_step_r', n('step_r'), 'stub')
     sides(w, 'upper_plain', [n('upper_' + a) for a in 'abcd'], 'up_front')
     sides(w, 'wall_door_closed', n('door'), 'front_door'), sides(w, 'wall_door_open', n('door_open'), 'front_door_open')
     sides(w, 'shop_open', n('shop'), 'front_wall'), sides(w, 'shop_bay', n('shop'), 'front_wall'), sides(w, 'shop_closed', n('shop_shut'), 'front_wall')
@@ -1652,8 +1722,8 @@ def roofs(cv, st):
         sh = 'roofs_' + pn + ('' if cv.name == 'slate' else '_' + cv.name) + '/'
         P = lambda i, make: piece(s + i, make, True)
         for k, a in enumerate('abc'):
-            P('mid_' + a, lambda k=k, p=p: slope(cv, p, 'mid', k))
-            P('eave_' + a, lambda k=k, p=p: slope(cv, p, 'eave', k))
+            P('mid_' + a, lambda k=k, p=p: slope(cv, p, 'mid', k == 2))
+            P('eave_' + a, lambda k=k, p=p: slope(cv, p, 'eave', k == 1))
         P('peak_a', lambda p=p: slope(cv, p, 'peak')), P('peak_b', lambda p=p: slope(cv, p, 'peak'))
         for h, a in ((1, 'r'), (-1, 'l')):
             for kind in ('end', 'eave_end', 'peak_end'):
@@ -1735,7 +1805,7 @@ def shared():
         row(sh + 'parapet_inner', n + 'parapet_in', 'roof', 0, up=-.05)
         for i, t in (('front', 0), ('right', 90), ('back', 180), ('left', 270)):
             row(sh + 'pier_' + i, n + 'pier', 'roof', t, up=-.05)
-    piece('floor_flags', flags), piece('floor_tiles', lambda: flags(M.terracotta.tinted(.66, .58, .50), 2.0))
+    piece('floor_flags', flags), piece('floor_boards', lambda: flags(M.planks_old.tinted(.86, .66, .47), 3.0)), piece('floor_tiles', lambda: flags(M.terracotta.tinted(.66, .58, .50), 2.0))
     for kind in ('wood', 'stone'):
         for hand, h in ((1, 'l'), (-1, 'r')):
             for what in ('foot', 'turn', 'head'):
@@ -1757,7 +1827,7 @@ def write_kit():
                   'once (the 2D kit draws it twice, the first counts), along (cells further along the wall). run: layer -> pictures added to u for each cell along the piece. '
                   'shift = pictures added to u for each cell along x, and taken from v along z. How they are put together, the roof that sags and the tints: tools/world3d/kit/stand.gd.')
     d['run'] = {str(k): round(v, 4) for k, v in RUN.items()}
-    d['floors'] = {'planks': {'mesh': ['floor_a', 'floor_b', 'floor_c', 'floor_d'], 'span': 1.6}, 'flagstone': {'mesh': ['floor_flags'], 'span': 3.0, 'shift': 0.3333}, 'tiles': {'mesh': ['floor_tiles'], 'span': 2.0, 'shift': 0.5}}
+    d['floors'] = {'planks': {'mesh': ['floor_boards'], 'span': 3.0, 'shift': 0.3333}, 'flagstone': {'mesh': ['floor_flags'], 'span': 3.0, 'shift': 0.3333}, 'tiles': {'mesh': ['floor_tiles'], 'span': 2.0, 'shift': 0.5}}
     d['pieces'] = {**keep, **dict(sorted(KIT.items()))}
     order = ('about', 'run', 'floors', 'pieces', 'furniture')
     out = ['{']
@@ -1796,6 +1866,10 @@ def main():
         with part('in_' + i):
             make()
         own = PARTS['in_' + i]
+        for m in own.m:  # (a tint over 1 is cut off when its openness is baked: another hue in the open than in the shade)
+            t = tuple(m['tint'])
+            if max(t) > 1 and m['layer'] < 61:
+                m['tint'] = tuple(v / max(t) for v in t)
         twin = [k for k in PARTS if k.startswith('in_' + i + '_') and k[-2:] in ('_m', '_o', '_b') and k[3:-2] == i]
         if twin:
             raise ValueError('%s uses a model of the owner: give it a piece of its own' % i)

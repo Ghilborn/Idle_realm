@@ -13,7 +13,7 @@ def _load(i):
     if i not in _have or _have[i][0] != id(bpy.data):
         path = os.path.join(BUILD, 'models', 'all.blend')
         if not os.path.exists(path):  # (nothing converted on this machine: the copy in git)
-            path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'models_light.blend')
+            path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'models_light', 'all.blend')
         with bpy.data.libraries.load(path) as (there, here):
             if i not in there.objects:
                 raise KeyError('no model "%s" in %s: run convert_models.py --all' % (i, path))

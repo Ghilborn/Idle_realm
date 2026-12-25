@@ -160,7 +160,7 @@ void fragment() {
 		shine = alb * amber * burns * burns * mix(LIT_EDGE, LIT_MIDDLE, middle);
 		vec3 up = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, normalize(NORMAL)), 0.0)).xyz;
 		float cloud = 0.5 + 0.5 * sin(at.x * 1.7 + at.y * 2.3 - at.z * 1.3) * sin(at.y * 1.1 + (at.x + at.z) * 0.6);
-		alb = vec3(0.044, 0.075, 0.105) * (layer < 60.5 ? 0.6 + 1.6 * alb.b : 1.0);
+		alb = vec3(0.031, 0.037, 0.058) * (layer < 60.5 ? 0.6 + 1.6 * alb.b : 1.0);
 		lit = lit * 0.6 + w3_sky * vec3(0.72, 1.0, 0.92) * (0.35 + 1.5 * cloud * smoothstep(-0.7, 0.5, up.y)) * (1.0 - 0.75 * clamp(burns, 0.0, 1.0));
 		nr = vec4(0.5, 0.5, 0.35, 1.0);
 	}

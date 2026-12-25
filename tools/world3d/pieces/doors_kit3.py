@@ -1,184 +1,236 @@
-"""The doors and windows of the old drawn kit (tools/blender/kit3_style.py: door(), window(), DOOR, WIN) as real 3D pieces: the same
-parts in the same places and the same colours (measured from its pictures), laid out for the openings of doors.py.
+"""The door and the window of the old drawn kit's common houses (tools/blender/kit3_style.py: door(), window(), DOOR, WIN, _common_frame) as
+real 3D pieces: its own sizes, parts and colours, with real depth. Two versions: "plain", one calm colour to each board and stone, the
+colours of the approved stairs (tools/world3d/kit/old_kit.py), and "faces", with the sculpted stone and timber of library_faces.json.
 
   w3 blender tools/world3d/pieces/doors_kit3.py        then bake_piece.py on build/world3d/pieces/doors_kit3.blend as doors.py says
+
+How they lie, in units: x along the wall, 0 the middle of its cell; y from the ground; z = 0 the outer face of the plaster, + to the street.
+  dr_common          the leaf. Its hinge is its own x = 0, its foot y = 0, its middle z = 0. Hang it at HINGE; it opens to the inside, -90 degrees
+  dr_common_frame    jambs, head, the two old side posts (up to the plate of the wall), stone over the door, the step of four stones
+  dr_common_window   frame, glass, bars, head and sill. 0, 0 is the middle of the glass' foot: put it at WINDOW_AT
+The wall needs a hole of DOOR_HOLE and WINDOW_HOLE (x0, x1, y0, y1). ..._f are the same pieces with faces. Both are drawn with
+SetLibrary.outside(SetLibrary.set_material()), as the houses are.
 """
-import math, os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import copy, math, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, '..', 'kit')]
+import json
 import numpy as np
 import doors as D
-from doors import FOOT, H, T, W, core, face, rect, slab
-from setkit.core import R, Surface, add, part, solid
+import old_kit as old
+from doors import face, obox, rect, slab
+from setkit.core import LAYERS, PARTS, R, Surface, add, part, solid
 from setkit.build import flat, tube
 
-# What a surface must be tinted to look, on a wall that faces south at noon, like the same part in the old picture. Measured in the game's own
-# light and film (the film darkens and warms, so the palette's own numbers come out nearly black). part: (picture, tint, finer grain by).
-# The door lies deep in the shade of its frame and is tinted brighter for it.
-OLD = {'common': {
-    'timber': ('table', (.120, .172, .330), .8),  # 36261d in the picture
-    'door': ('table', (.225, .290, .450), .8),  # 4f3322
-    'plaster': ('sandstone', (.61, .79, 1.0), .5),  # c1ab8a
-    'stone': ('castle', (.72, .70, .65), 1.0),  # 918678
-    'step': ('castle', (.92, .92, .86), 1.0),  # 9c9385
-    'iron': ('iron', (.20, .20, .205), 1.5),  # 2b2826
-    'glass': ('glow_b', (.24, .215, .19), 1.0)}}  # the shader draws glass itself: dark blue by day, amber when the lamps are lit
+W, H, SILL, TOP = .66, 1.62, 7 / 22, 54 / 22  # the opening; how high it lies over the ground (the plinth); the wall's top
+HINGE = (-W / 2 + .006, SILL, -.130)
+WINDOW_AT = (0, .98, 0)
+WIN_W, WIN_H = .52, .78
+DOOR_HOLE = (-.38, .38, 0, SILL + H + .05)
+WINDOW_HOLE = (-WIN_W / 2 - .035, WIN_W / 2 + .035, .98 - .035, .98 + WIN_H + .035)
+T = .040  # half the thickness of the leaf
+
+PALETTE = json.load(open(os.path.join(HERE, '..', '..', '..', 'docs', 'art', 'style_v3_palette.json')))
+PALETTE = {**PALETTE['shared'], **PALETTE['common']}
+GLASS = (62, 1, (.24, .215, .19), (.5, .5))  # the shader draws glass itself: blue-grey by day, amber when the lamps are lit
+FACES = {'timber': ('face_timber', 'beam'), 'door': ('face_timber', 'door'), 'plaster': ('face_plaster', 'common'), 'stone': ('face_stone', 'common'), 'step': ('face_stone', 'step')}
 
 
-AIR = 1.06  # the bake darkens every corner a little
+class Look(Surface):
+    """One part of the old kit's look: a colour, and a face or none."""
+    def __init__(self, version, n):
+        if n == 'glass':
+            layer, span, tint, spot = GLASS
+        elif version == 'faces' and n in FACES:
+            f, colour = FACES[n]
+            layer, span, tint, spot = LAYERS[f]['layer'], LAYERS[f]['span'], tuple(LAYERS[f]['tints'][colour]), None
+        else:  # the colour as the stairs wear it, from the same calm point of the library
+            m = old.surface(old.wall3d.srgb_lin(PALETTE[n]), old.K_WOOD if n in ('timber', 'door') else 0)
+            layer, span, tint, spot = m['layer'], 1, tuple(m['tint']), old.CALM[1:3]
+        super().__init__('castle', tint, '_k3%s_%s' % (version[0], n))
+        self.layer, self.span, self.spot = layer, span, spot
+
+    def pick(self):
+        m = super().pick()
+        if self.spot:
+            m['spot'] = self.spot
+        return m
 
 
 class Set:
-    """The surfaces of one district of the old kit."""
-    def __init__(self, d):
-        self.d = d
+    def __init__(self, version):
+        self.version = version
 
     def __getattr__(self, n):
-        name, tint, fine = OLD[self.d][n]
-        s = Surface(name, tuple(v * AIR for v in tint), '_k3_%s_%s' % (self.d, n))
-        s.span = s.span / fine
-        return s
+        return Look(self.version, n)
 
 
 def toned(mat, k, name=''):
-    """The same surface a little darker or lighter, the same every time (no dice)."""
-    s = Surface(mat.name, tuple(v * k for v in mat.tint), mat.key + 'x%03d' % round(k * 100))
-    s.span = mat.span
+    """The same surface a little darker or lighter."""
+    s = copy.copy(mat)
+    s.tint, s.key = tuple(v * k for v in mat.tint), mat.key + 'x%03d' % round(k * 100)
     return s
 
 
-D.shade = toned  # (tinted() would lose the finer grain)
+D.shade = toned  # (tinted() would lose the point)
 
 
-def panes(x0, y0, x1, y1, across, up, z, s, glass, bar, frame, w=.034, deep=.030):
-    """Leaded panes: each a hair of its own angle and tone, brighter in the middle; real bars before them."""
+def still():
+    """Parts of one still colour take it from one point of the picture."""
+    for p in PARTS.values():
+        i = 0
+        for f, m in zip(p.f, p.m):
+            spot = m.get('spot')
+            for k in range(len(f)):
+                if spot:
+                    p.uv[i + k] = tuple(spot)
+            i += len(f)
+
+
+def bar(x0, y0, x1, y1, z0, z1, mat, k=1.0, c=.008, grain=None, edge=1.22, back=False, side=2.4, up=1.0):
+    """A squared timber or stone. side: its flank away from the sun is this much lighter, or it would be black and not dark brown; up: its top, deep in a window."""
+    p = now()
+    n = len(p.f)
+    slab(rect(x0, y0, x1, y1), z0, z1, toned(mat, k), c, grain or ('h' if y1 - y0 > x1 - x0 else 'x'), edge=edge, back=back)
+    if side != 1.0:
+        v, light, top = np.concatenate(p.v), solid(warm(toned(mat, k * side))), solid(warm(toned(mat, k * up)))
+        for i in range(n, len(p.f)):
+            q = v[p.f[i]]
+            across = np.cross(q, np.roll(q, -1, 0)).sum(0)
+            if across[0] > .8 * np.linalg.norm(across):
+                p.m[i] = light
+            elif up != 1.0 and across[1] > .8 * np.linalg.norm(across):
+                p.m[i] = top
+
+
+def warm(mat):
+    """Wood in the shade, where only the blue sky lights it."""
+    s = copy.copy(mat)
+    s.tint, s.key = tuple(v * w for v, w in zip(mat.tint, (1.12, .98, .74))), mat.key + 'w'
+    return s
+
+
+def now():
+    from setkit import core
+    return PARTS[core._now[-1]]
+
+
+def panes(x0, y0, x1, y1, across, up, z, s, glass, wood, w=.024, deep=.024):
+    """Leaded panes, each its own tone; real bars before them."""
     for i in range(across):
         for j in range(up):
             a, b = x0 + (x1 - x0) * i / across, x0 + (x1 - x0) * (i + 1) / across
             c, d = y0 + (y1 - y0) * j / up, y0 + (y1 - y0) * (j + 1) / up
-            r = math.hypot(((a + b) / 2 - (x0 + x1) / 2) / (x1 - x0), ((c + d) / 2 - (y0 + y1) / 2) / (y1 - y0)) * 2
             q = [(a, c, z), (b, c, z), (b, d, z), (a, d, z)]
-            flat(q if s > 0 else q[::-1], toned(glass, 1.22 - .34 * r + R.uniform(-.16, .16)))
+            flat(q if s > 0 else q[::-1], toned(glass, (1.06, .90, 1.0, .94, 1.10, .98)[(i + j * across) % 6]))
     for i in range(1, across):
         x = x0 + (x1 - x0) * i / across
-        slab(rect(x - w / 2, y0, x + w / 2, y1), *sorted((z - .004 * s, z + deep * s)), bar, .006)
+        slab(rect(x - w / 2, y0, x + w / 2, y1), *sorted((z - .004 * s, z + deep * s)), wood, .005)
     for j in range(1, up):
         y = y0 + (y1 - y0) * j / up
-        slab(rect(x0, y - w / 2, x1, y + w / 2), *sorted((z - .004 * s, z + (deep - .004) * s)), bar, .006, 'x')
+        slab(rect(x0, y - w / 2, x1, y + w / 2), *sorted((z - .004 * s, z + (deep - .003) * s)), wood, .005, 'x')
 
 
-def ledge(half, y0, y1, z0, z1, mat, n=1, c=.014):
-    """A stone across an opening (lintel, sill, step), or n of them side by side, each its own tone."""
-    cuts = np.cumsum([0] + [R.uniform(.88, 1.12) for _ in range(n)])
-    cuts = -half + cuts / cuts[-1] * 2 * half
-    for a, b in zip(cuts, cuts[1:]):
-        g = .003 if n > 1 else 0
-        slab(rect(a + g, y0, b - g, y1 + R.uniform(-.004, .004)), z0, z1 + R.uniform(-.006, .006), toned(mat, R.uniform(.91, 1.09)), c, 'x', edge=1.18)
-
-
-# ---- the door of the common houses -------------------------------------------------------------------------------------------
-def common_leaf():
-    """Broad brown planks, two iron straps, a small window of two panes high up, an iron pull."""
-    m = Set('common')
-    core(W, H)
-    n = 6
-    px0, px1, py0, py1 = W / 2 - .205, W / 2 + .205, FOOT + .655 * (H - FOOT), FOOT + .855 * (H - FOOT)
-    tones = [.93, 1.09, .98, 1.12, .90, 1.03]
-    cuts = (.004, .150, px0, W / 2 - .008, px1, .835, W)  # the small window sits between two joints
-    for i in range(n):
+# ---- the door ----------------------------------------------------------------------------------------------------------------
+def leaf(m):
+    """Six boards, two iron straps, a small window of two panes high up, an iron pull. The same on both sides."""
+    w, foot, top = W - .012, .012, H - .008
+    obox((w / 2, (foot + top) / 2, 0), (w - .03, top - foot - .05, .022), toned(m.timber, .5))  # no light falls through between the boards
+    px0, px1, py0, py1 = w / 2 - .14, w / 2 + .14, .66 * H, .86 * H
+    cuts, tones = (0, .100, px0, w / 2, px1, w - .100, w), (.95, 1.07, .97, 1.05, .93, 1.02)
+    for i in range(6):
         a, b = cuts[i], cuts[i + 1]
-        fields = [(a, FOOT, b, py0), (a, py1, b, H)] if i in (2, 3) else [(a, FOOT, b, H)]
-        for x0, y0, x1, y1 in fields:
-            slab(rect(x0 + .0015, y0, x1 - .0015, y1), -T, T, toned(m.door, tones[i]), .011, edge=.62)
+        for y0, y1 in ((foot, py0), (py1, top)) if i in (2, 3) else ((foot, top),):
+            slab(rect(a + .0015, y0, b - .0015, y1), -T, T, toned(m.door, tones[i]), .008, edge=.72)
     f = toned(m.timber, 1.15)
-    for x0, y0, x1, y1, g in ((px0 - .012, py0 - .012, px1 + .012, py0 + .022, 'x'), (px0 - .012, py1 - .022, px1 + .012, py1 + .012, 'x'), (px0 - .012, py0 + .022, px0 + .022, py1 - .022, 'h'), (px1 - .022, py0 + .022, px1 + .012, py1 - .022, 'h')):
-        slab(rect(x0, y0, x1, y1), -T - .006, T + .006, f, .005, g)
+    e = .018
+    for x0, y0, x1, y1, g in ((px0 - .006, py0 - .006, px1 + .006, py0 + e, 'x'), (px0 - .006, py1 - e, px1 + .006, py1 + .006, 'x'), (px0 - .006, py0 + e, px0 + e, py1 - e, 'h'), (px1 - e, py0 + e, px1 + .006, py1 - e, 'h')):
+        slab(rect(x0, y0, x1, y1), -T - .005, T + .005, f, .004, g)
     for s in (1, -1):
-        panes(px0 + .022, py0 + .022, px1 - .022, py1 - .022, 2, 1, .016 * s, s, m.glass, f, f, w=.032, deep=.034)
+        panes(px0 + e, py0 + e, px1 - e, py1 - e, 2, 1, .014 * s, s, m.glass, f, w=.024, deep=.024)
         for k in (.20, .72):  # the upper one crosses the small window, as in the old picture
-            y = FOOT + k * (H - FOOT)
-            face(rect(.0, y - .036, W - .15, y + .036), (T + .003) * s, s, .016, m.iron, .006)
-            for x in (.10, .40, .70):
-                D.nail(x, y, (T + .019) * s, s, .013, .009, toned(m.iron, 1.8))
-        face(rect(W - .155, .96, W - .085, 1.12), T * s, s, .012, m.iron, .005)
-        tube([(W - .12, 1.085, (T + .010) * s), (W - .12, 1.075, (T + .052) * s), (W - .12, 1.005, (T + .052) * s), (W - .12, .995, (T + .010) * s)], .011, toned(m.iron, 1.5), 5)
+            y = k * H
+            face(rect(.004, y - .021, w - .115, y + .021), (T + .003) * s, s, .013, m.iron, .004)
+            for x in (.06, .28, .50):
+                D.nail(x, y, (T + .016) * s, s, .009, .007, toned(m.iron, 1.7))
+        x = w * .82
+        face(rect(x - .024, .45 * H, x + .024, .50 * H + .02), T * s, s, .009, m.iron, .004)
+        tube([(x, .45 * H + .085, (T + .008) * s), (x, .45 * H + .078, (T + .036) * s), (x, .45 * H + .027, (T + .036) * s), (x, .45 * H + .020, (T + .008) * s)], .008, toned(m.iron, 1.4), 5)
 
 
-def common_frame():
-    """Dark timber posts and head, one pale stone across the top, a step of three stones."""
-    m = Set('common')
-    for s in (-1, 1):
-        a, b = sorted((s * .5, s * .635))
-        slab(rect(a, .0, b, 2.10), -.17, .17, toned(m.timber, R.uniform(.95, 1.08)), .014, edge=1.25)
-    slab(rect(-.635, 2.10, .635, 2.215), -.17, .17, m.timber, .014, 'x', edge=1.25)
-    for s in (1, -1):
-        ledge(.70, 2.215, 2.335, *sorted((.06 * s, .205 * s)), m.stone)
-    D.stops(.5, 2.10, toned(m.timber, .85))
-    ledge(.5, .0, .040, -.17, .17, m.step, 1, .008)
-    cuts = (-.68, -.25, .21, .68)
-    for i, (a, b) in enumerate(zip(cuts, cuts[1:])):  # a squared course of three stones, each its own tone, the tread rounded by feet
-        h, out = .205 + (.004, -.003, .001)[i], .462 + (-.004, .006, .0)[i]
-        slab(rect(a + .003, 0, b - .003, h), .172, out, toned(m.step, (.94, 1.05, .98)[i]), .018, 'x', edge=1.12)
+def frame(m):
+    """Dark timber deep into the wall, the posts beside it, one pale stone across the top, a step of four stones."""
+    head = SILL + H
+    for s, k in ((-1, 1.0), (1, .96)):
+        a, b = sorted((s * (W / 2 - .008), s * (W / 2 + .05)))
+        bar(a, SILL, b, head, -.088, .030, m.timber, k)
+        a, b = sorted((s * W / 2, s * (W / 2 + .05)))
+        bar(a, SILL, b, head, -.215, -.088, m.timber, k * .9, c=.004, back=True)  # behind the stop that the leaf strikes
+        a, b = sorted((s * .3815, s * .4530))
+        bar(a, SILL - .004, b, TOP - .085, -.02, .044, m.timber, 1.04 if s < 0 else 1.0)
+    bar(-W / 2 - .05, head - .008, W / 2 + .05, head + .05, -.088, .030, m.timber, 1.02)
+    bar(-W / 2 - .05, head, W / 2 + .05, head + .05, -.215, -.088, m.timber, .9, c=.004, back=True)
+    bar(-W / 2 - .09, head + .05, W / 2 + .09, head + .124, -.02, .070, m.stone, 1.0, c=.010, edge=1.12, side=1.3)
+    bar(-W / 2 - .05, SILL - .06, W / 2 + .05, SILL, -.215, .002, m.step, .92, c=.006, grain='x', edge=1.05)
+    cuts = (-.45, -.27, .0, .27, .45)
+    for i, (a, b) in enumerate(zip(cuts, cuts[1:])):  # each stone its own tone, the tread rounded by feet
+        slab(rect(a + .0005, 0, b - .0005, SILL + (.001, -.001, .001, 0)[i]), .002, .160 + (-.001, .002, .0, .001)[i], toned(m.step, (1.0, .93, 1.07, .96)[i]), .009, 'x', edge=1.14)
 
 
-# ---- the window of the common houses -----------------------------------------------------------------------------------------
-def common_window():
-    """Two by three panes deep in a timber frame, a timber head, a stone sill. The middle of its foot is at 0, 0."""
-    m = Set('common')
-    w, h, fw, deep = .63, .95, .055, .150
-    a, z1 = w / 2, .118
-    f = m.timber
-    for x0, y0, x1, y1, g in ((-a - fw, -fw, a + fw, 0, 'x'), (-a - fw, h, a + fw, h + fw, 'x'), (-a - fw, 0, -a, h, 'h'), (a, 0, a + fw, h, 'h')):
-        slab(rect(x0, y0, x1, y1), -.075, z1, toned(f, R.uniform(.95, 1.08)), .010, g, edge=1.25, back=False)
-    panes(-a, 0, a, h, 2, 3, z1 - deep, 1, m.glass, toned(f, 1.1), f, .036, .036)
-    slab(rect(-a - .10, h + fw, a + .10, h + fw + .070), .0, z1 + .020, toned(f, 1.05), .012, 'x', edge=1.25, back=False)
-    slab(rect(-a - .125, -fw - .080, a + .125, -fw + .012), .0, z1 + .075, m.stone, .014, 'x', edge=1.18, back=False)
+# ---- the window --------------------------------------------------------------------------------------------------------------
+def pane(m):
+    """Two by three panes deep in a timber frame, a timber head, a stone sill."""
+    a, h, fw, deep = WIN_W / 2, WIN_H, .035, .095
+    for x0, y0, x1, y1, k in ((-a - fw, -fw, a + fw, 0, 1.05), (-a - fw, h, a + fw, h + fw, .97), (-a - fw, 0, -a, h, 1.0), (a, 0, a + fw, h, 1.03)):
+        bar(x0, y0, x1, y1, -deep - .06, .030, m.timber, k, c=.007, up=1.3 if y1 == 0 else 1.0)
+    panes(-a, 0, a, h, 2, 3, -deep, 1, m.glass, toned(m.timber, 1.12), .026, .028)
+    bar(-a - .07, h + fw, a + .07, h + fw + .05, -.02, .048, m.timber, 1.06)
+    bar(-a - .065, -fw - .050, a + .065, -fw + .006, -.02, .092, m.stone, .97, c=.010, edge=1.14, side=1.3)
 
 
-# ---- a piece of the old wall round each, only for the picture -----------------------------------------------------------------
-def wall_common(kind):
-    m = Set('common')
-    half, top = (1.0, 2.75) if kind == 'door' else (.62, 2.75)
-    hole = (-.60, .60, 0, 2.2) if kind == 'door' else (-.35, .35, 1.16, 2.2)
-    for x0, x1, y0, y1 in ((-half, hole[0], 0, top), (hole[1], half, 0, top), (hole[0], hole[1], hole[3], top)) + (((hole[0], hole[1], 0, hole[2]),) if hole[2] else ()):
-        nx, ny = max(1, round((x1 - x0) / .11)), max(1, round((y1 - y0) / .13))
-        for i in range(nx):
+# ---- the old wall round each, one cell, only for the picture ------------------------------------------------------------------
+def wall(m, kind):
+    z0, z1 = SILL, TOP
+    holes = [DOOR_HOLE if kind == 'door' else WINDOW_HOLE]
+    x0, x1, y0, y1 = holes[0]
+    for a, b, c, d in ((-.5, x0, z0, z1), (x1, .5, z0, z1), (x0, x1, y1, z1)) + (((x0, x1, z0, y0),) if y0 > z0 else ()):
+        nx, ny = max(1, round((b - a) / .10)), max(1, round((d - c) / .10))
+        for i in range(nx):  # soft patches, each its own tone, as the old plaster has them
             for j in range(ny):
-                a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny
-                for s in (1, -1):
-                    q = [(a, c, .10 * s), (b, c, .10 * s), (b, d, .10 * s), (a, d, .10 * s)]
-                    c0 = (R.random(), R.random())  # one still tone to each small patch, as the old plaster has it
-                    add(q if s > 0 else q[::-1], [[0, 1, 2, 3]], [(.31, .27)] * 4, solid(toned(m.plaster, .97 + .06 * c0[0])))
-    t = lambda x0, y0, x1, y1, g: slab(rect(x0, y0, x1, y1), -.142, .142, toned(m.timber, R.uniform(.92, 1.1)), .012, g, edge=1.25)
-    t(-half, 0, -half + .10, top, 'h'), t(half - .10, 0, half, top, 'h')
-    t(-half + .10, top - .10, half - .10, top, 'x')
+                q = [(a + (b - a) * (i + u) / nx, c + (d - c) * (j + v) / ny, 0) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]
+                add(q, [[0, 1, 2, 3]], [(x / m.plaster.span, y / m.plaster.span) for x, y, _ in q], solid(toned(m.plaster, 1.0)))
+    slab(rect(.495, z0, .5, z1), -.182, 0, m.plaster, .001)
+    t = lambda a, b, c, d, k=1.0: bar(a, c, b, d, -.01, .035, m.timber, k)
+    t(-.5, -.46, z0, z1), t(.46, .5, z0, z1, .96)
+    t(-.46, .46, z1 - .085, z1, 1.04)
     if kind == 'door':
-        t(-half + .10, 0, -.65, .10, 'x'), t(.65, 0, half - .10, .10, 'x')
+        t(-.46, -.45, z0, z0 + .08), t(.45, .46, z0, z0 + .08)
     else:
-        t(-half + .10, 0, half - .10, .10, 'x'), t(-half + .10, .93, half - .10, 1.02, 'x')
-        t(-.045, .10, .045, .93, 'h')
-    slab(rect(-half - .02, top, half + .02, top + .05), -.17, .17, toned(m.plaster, 1.0), .012, 'x')
+        t(-.46, .46, z0, z0 + .08, .97)
+        for a, b in ((-.46, -.36), (-.31, .31), (.36, .46)):
+            t(a, b, .85, .92)
+        t(-.36, -.31, z0 + .08, z1 - .085, 1.03), t(.31, .36, z0 + .08, z1 - .085)
+        t(-.025, .025, z0 + .08, .85, 1.05)
+    slab(rect(-.5, z1, .5, z1 + .015), -.182, .035, toned(m.plaster, 1.0), .002, 'x')
+    if kind == 'door':
+        slab(rect(-.5, 0, .5, z0 - .002), -.182, .0, toned(m.stone, .75), .004, 'x')
 
 
-def floor():
-    """Plain ground for the picture: no paving but the old game's is wanted."""
-    m = toned(Set('common').stone, .42)
-    for i in range(12):
-        for j in range(12):
-            a, b = -6 + i, -6 + j
-            flat([(a, 0, b + 1), (a + 1, 0, b + 1), (a + 1, 0, b), (a, 0, b)], m)
+def floor(m):
+    flat([(-6, 0, 6), (6, 0, 6), (6, 0, -6), (-6, 0, -6)], toned(m.stone, .42))
 
 
 def main():
     D.clean()
-    made = {'dr_common': common_leaf, 'dr_common_frame': common_frame, 'dr_common_window': common_window, 'k3_floor': floor, 'k3_wall_door': lambda: wall_common('door'), 'k3_wall_window': lambda: wall_common('window')}
-    for k, make in made.items():
-        R.seed(k)
-        with part('in_' + k):
-            make()
+    for version, end in (('plain', ''), ('faces', '_f')):
+        m = Set(version)
+        for k, make in {'dr_common': leaf, 'dr_common_frame': frame, 'dr_common_window': pane, 'k3_floor': floor, 'k3_wall_door': lambda m: wall(m, 'door'), 'k3_wall_window': lambda m: wall(m, 'window')}.items():
+            R.seed(k)
+            with part('in_' + k + end):
+                make(m)
+    still()
     import bpy
     sizes = D.pieces()
-    for c in bpy.data.collections:  # (baked without the ground: that takes half the light from every upright face)
-        c['high'] = True
     print('DOORS', {i: n for i, (_, n) in sizes.items()}, flush=True)
     D.save('doors_kit3.blend')
 

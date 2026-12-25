@@ -87,19 +87,22 @@ static func leaf_at(kind: Dictionary, nth: int, share: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(float(kind.opens) * share * (1.0 if nth == 0 else -1.0))), at)
 
 
-## The first door and window in the old kit's look (doors_kit3.py), each in a piece of its wall: SHOT kit3:12, kit3:22, with a block size as above.
-func _kit3(what: String, hour: float) -> void:
+## The door and the window in the old kit's look (doors_kit3.py), each in one cell of its wall: SHOT k3_door:12, k3_window:22, k3_door_f:12:0.0625
+## (_f: with the sculpted faces). Drawn at 300 pixels to a unit, like the enlarged old picture.
+func _kit3(what: String, name: String, hour: float) -> void:
 	var fire := KitHouse._mean_one(KitHouse.CANDLE) * (1.0 if hour > 19 or hour < 6 else 0.0)
 	var from := "res://build/world3d/doors_kit3/%s.glb"
-	_put(_mesh(from % "k3_floor"), Transform3D(Basis(), Vector3(0, -0.012, 0)), Vector3.ZERO)
-	var spots := [["k3_wall_door", Vector3(-1.0, 0, 1.0)], ["dr_common_frame", Vector3(-1.0, 0, 1.0)], ["dr_common", Vector3(-1.49, 0, 1.0)],
-		["k3_wall_window", Vector3(1.0, 0, -1.0)], ["dr_common_window", Vector3(1.0, 1.20, -1.0)]]
+	var end := "_f" if name.ends_with("_f") else ""
+	var dress := SetLibrary.outside(SetLibrary.set_material("library"))
+	var shut := Vector3(-0.324, 7.0 / 22.0, -0.13)
+	var is_door := name.begins_with("k3_door")
+	var spots := [["k3_wall_door", Vector3.ZERO], ["dr_common_frame", Vector3.ZERO], ["dr_common", shut]] if is_door else [["k3_wall_window", Vector3(0, -7.0 / 22.0, 0)], ["dr_common_window", Vector3(0, 0.98 - 7.0 / 22.0, 0)]]
+	_put(_mesh(from % ("k3_floor" + end)), Transform3D(Basis(), Vector3(0, -0.004, 0)), Vector3.ZERO, dress)
 	for q: Array in spots:
-		_put(_mesh(from % q[0]), Transform3D(Basis(), q[1]), fire)
+		_put(_mesh(from % (q[0] + end)), Transform3D(Basis(), q[1]), fire, dress)
 	if fire != Vector3.ZERO:
-		for q: Array in [spots[0], spots[3]]:
-			lights.append(grid.add(Vector2(q[1].x + 0.3, q[1].z + 1.1), KitHouse.CANDLE.srgb_to_linear() * 1.5, 3.6, 1.0))
-	Iso3D.aim(cam, Vector3(0, 1.3, 0), 5.0 * Iso3D.PX)
+		lights.append(grid.add(Vector2(0.3, 1.1), KitHouse.CANDLE.srgb_to_linear() * 1.5, 3.6, 1.0))
+	Iso3D.aim(cam, Vector3(0, 1.2 if is_door else 1.05, 0), root.size.y / 300.0 * Iso3D.PX)
 	cam.current = true
 	for i in 14:
 		grid.step(0.05, Vector2.ZERO)
@@ -130,8 +133,8 @@ func _shot(what: String) -> void:
 	lights.clear()
 	place = Node3D.new()
 	root.add_child(place)
-	if wall == "kit3":
-		await _kit3(what, hour)
+	if wall.begins_with("k3_"):
+		await _kit3(what, wall, hour)
 		return
 	var names: Array = Array(only.split(",")) if only != "" else kinds.keys()
 	var line := names.size() == 1

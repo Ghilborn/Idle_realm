@@ -73,7 +73,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [x] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | done, commit c9ff0cf: Commit c9ff0cf. w3 test world3d on the pushed state: 53 passed, 0 failed, 4 of them new  |
-| [~] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | People at night (review S2-15, 2_street_at_night): names without bodies came only from pictures missing in tha |
+| [~] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | PAUSED on the owner's word. Done, not pushed: names, bars, words, numbers and spells follow the 3D head; no na |
 | [ ] | S2-17 | Doors | M | S2-15, S2-35 | - |  |
 | [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | - |  |
 | [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |

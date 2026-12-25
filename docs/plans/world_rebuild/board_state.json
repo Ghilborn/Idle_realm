@@ -673,6 +673,10 @@
    [
     "2026-12-25 05:09",
     "People at night (review S2-15, 2_street_at_night): names without bodies came only from pictures missing in that checkout. With assets/rendered/layers there, Jessa and Rowan stand in the street (/mnt/project-files/world3d/review/S2-16/people_at_night.jpg)."
+   ],
+   [
+    "2026-12-25 05:30",
+    "PAUSED on the owner's word. Done, not pushed: names, bars, words, numbers and spells follow the 3D head; no name over a roof that hides its owner; torch burns in 3D; the approved tavern stands in the town (8 of 9 worlds tried; in world 5 the lot is too small and the kit one stays). Four new targeted tests pass; the whole suite was not run on it. Parked as a patch on bae24c2 in /mnt/project-files/world3d/parked/S2-16 (README.md first). Open: look at the last recording, a fishing picture, w3 test, push, proof. Next step: apply the patch and run w3 test. A begun, never run script for S2-21 lies in parked/S2-21."
    ]
   ]
  },

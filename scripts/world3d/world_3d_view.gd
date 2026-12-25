@@ -17,6 +17,7 @@ const LAYERS := [
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
 	["FxLayer", "res://scripts/world3d/fx_layer.gd"],
+	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],
 ]
 ## The game's day starts at dawn: share of the day -> hour on the clock (evening ends at 20, the short night runs to dawn).
 const DAWN := 5.5
@@ -45,6 +46,7 @@ var _items := {}  # chunk -> Array of {item, layer, made, done, gone}
 var _streamers: Array[SettlementStreamer] = []
 var _own: Array = []  # the hero's house, garden and fence as items (the game sends none for them)
 var _own_wait := 0.0
+var _lean := Vector2.ZERO  # how far the middle of the screen is from the hero, in 2D pixels
 var _was := {}  # the window's own settings, put back at the end
 var _check: Node
 
@@ -84,7 +86,7 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 	hero = the_hero
 	camera = the_camera
 	zero = world.map_to_local(Vector2i.ZERO)
-	Iso3D.origin = hero.cell
+	Iso3D.origin = Iso3D.origin_for(ground_of(hero.cell))
 	rig.name = "CameraRig3D"
 	add_child(rig)
 	var sky := Node3D.new()
@@ -179,7 +181,7 @@ static func finish_shaders() -> void:
 # --- what the game says -------------------------------------------------------------------------
 
 func _on_chunk_loaded(chunk: Vector2i) -> void:
-	if world.catching_up:  # (time away being played out: bare chunks, sent once more when it is over)
+	if world.catching_up or _is_upstairs(chunk):  # (time away being played out: bare chunks, sent once more when it is over. Upper floors have no ground of their own: they are part of the house)
 		return
 	if _here.has(chunk):
 		_on_chunk_unloaded(chunk)
@@ -226,6 +228,8 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 
 func _on_item_made(chunk: Vector2i, item: Dictionary) -> void:
 	for layer in layers:
+		layer.saw_item(item)
+	for layer in layers:
 		if layer.wants(item.kind):
 			var entry := {"item": item, "layer": layer, "made": null, "done": false, "gone": false}
 			if not _items.has(chunk):
@@ -236,6 +240,8 @@ func _on_item_made(chunk: Vector2i, item: Dictionary) -> void:
 
 
 func _on_item_freed(chunk: Vector2i, item: Dictionary) -> void:
+	for layer in layers:
+		layer.lost_item(item)
 	var list: Array = _items.get(chunk, [])
 	for i in list.size():
 		var entry: Dictionary = list[i]
@@ -296,7 +302,7 @@ func work(budget := BUDGET_USEC) -> void:
 			return
 	if _jobs.is_empty():
 		return
-	var from := world.cell_to_chunk(hero.cell)
+	var from := world.cell_to_chunk(ground_of(hero.cell))
 	if _order_from != from:
 		_order_from = from
 		_order.assign(_jobs.keys())
@@ -336,7 +342,7 @@ func _do(chunk: Vector2i, job: Dictionary) -> bool:
 ## Is all of these chunks there: nothing waiting, nothing loading?
 func view_ready(chunks: Array[Vector2i]) -> bool:
 	for chunk in chunks:
-		if not _chunk_ready(chunk):
+		if not _chunk_ready(chunk if not _is_upstairs(chunk) else world.cell_to_chunk(ground_of(chunk * world.chunk_size))):
 			return false
 	return true
 
@@ -354,7 +360,7 @@ func _chunk_ready(chunk: Vector2i) -> bool:
 ## `budget` and says whether the chunks are all there.
 func finish_view(chunks: Array[Vector2i], budget: int) -> bool:
 	for s in _streamers:
-		s.flush_chunks(chunks)  # (the town tells of all that stands there now, not a little a frame)
+		s.flush_chunks(_grounds(chunks))  # (the town tells of all that stands there now, not a little a frame)
 	_look_at_own(1.0)
 	work(budget)
 	_step(0.0)
@@ -376,18 +382,82 @@ func _process(delta: float) -> void:
 func _step(delta: float) -> void:
 	if not is_inside_tree() or not camera.is_inside_tree():
 		return
-	rig.follow(camera, zero)
-	_set_hour()
+	var here := ground_of(hero.cell)
+	if _too_far(here):
+		move_origin(Iso3D.origin_for(here))
 	var at := place_of(hero)
+	_aim(at, delta)
+	_set_hour()
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (crowns before him thin out: leaf.gdshader)
-	grid.step(delta, Vector2(at.x, at.z))
 	for layer in layers:
 		layer.step(delta)
+	grid.step(delta, Vector2(at.x, at.z))  # (after the lamps have moved)
 
 
-## Where a walker's feet are in 3D: exactly under its 2D place, as high as its 2D body is lifted.
-func place_of(walker: Walker) -> Vector3:
-	return Iso3D.from_px(walker.position, zero, Iso3D.up_of_px(walker.lift()))
+## Where a walker's feet are in 3D: exactly under its 2D place, as high as its 2D body is lifted; somebody upstairs is over the
+## ground plan of the house. Reckoned from cells, because 100,000 cells out a 2D position only knows half pixels.
+func place_of(walker: Walker, shift_px := Vector2.ZERO) -> Vector3:
+	var p := floor_place(walker.cell) + Vector3.UP * Iso3D.up_of_px(walker.lift())
+	if walker.state == Walker.State.WALKING and not walker._path.is_empty():
+		var next: Vector2i = walker._path[0]
+		p += Vector3(next.x - walker.cell.x, 0.0, next.y - walker.cell.y) * walker._step_t
+		return p + Iso3D.across(shift_px)
+	return p + Iso3D.across(walker.position - world.map_to_local(walker.cell) + shift_px)  # (slid onto a bench)
+
+
+## The middle of a cell in 3D at the height of its floor, without hills.
+func floor_place(cell: Vector2i) -> Vector3:
+	if not Upstairs.is_upstairs(cell):
+		return Iso3D.at(cell)
+	var house := house_at(ground_of(cell))
+	return Iso3D.place(cell, 0.0, float(house.call("storey")) if house != null else Iso3D.STOREY)
+
+
+## The cell of the map that a cell of an upper floor lies over; any other cell is its own.
+static func ground_of(cell: Vector2i) -> Vector2i:
+	return Upstairs.locate(cell)["world"]
+
+
+func _is_upstairs(chunk: Vector2i) -> bool:
+	return Upstairs.is_upstairs(chunk * world.chunk_size)
+
+
+func _grounds(chunks: Array[Vector2i]) -> Array[Vector2i]:
+	var out := chunks.duplicate()
+	for chunk in chunks:
+		if _is_upstairs(chunk):
+			out.append(world.cell_to_chunk(ground_of(chunk * world.chunk_size)))
+	return out
+
+
+func _too_far(cell: Vector2i) -> bool:
+	var d := (cell - Iso3D.origin).abs()
+	return maxi(d.x, d.y) > Iso3D.REBASE
+
+
+## Puts the origin of the 3D world on another cell. Everything there is moves along in this same frame, so nothing is seen of it.
+func move_origin(to: Vector2i) -> void:
+	var d := Iso3D.origin - to
+	if d == Vector2i.ZERO:
+		return
+	Iso3D.origin = to
+	for layer in layers:
+		layer.shift(Vector3(d.x, 0.0, d.y))
+	grid.shift(Vector2(d))
+	if _check != null:
+		_check.set("_middle", Vector2i.MAX)  # (draws its lines again)
+
+
+## The 3D camera sees what the 2D camera sees, reckoned from the hero (`at`): his 2D place may be a far copy of the house, and out
+## there 2D places jump by half a pixel, which must not shake the picture.
+func _aim(at: Vector3, delta: float) -> void:
+	var half := camera.get_viewport().get_visible_rect().size / 2.0
+	var turn := camera.get_viewport().get_canvas_transform()
+	var lean := turn.affine_inverse() * half - hero.position
+	var rough := maxf(absf(hero.position.x), absf(hero.position.y)) > 500000.0
+	_lean = _lean.lerp(lean, 1.0 - exp(-15.0 * delta)) if rough and _lean.distance_to(lean) < 2.0 else lean
+	var ground := at - Vector3.UP * Iso3D.up_of_px(hero.lift())
+	Iso3D.aim(rig.camera, ground + Iso3D.across(_lean), half.y * 2.0 / turn.get_scale().y)
 
 
 ## The building a cell lies in, if it has stored light (WorldLayer3D.house_at).

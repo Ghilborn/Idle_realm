@@ -723,19 +723,25 @@ func update_around(cell: Vector2i) -> void:
 	defer_next_update = false
 	var center := cell_to_chunk(cell)
 	focus_chunk = center
+	var middles: Array[Vector2i] = [center]
+	if view_3d != null and Upstairs.is_upstairs(cell):  # (in 3D the floor lies over the house itself, and the street is seen from there)
+		middles.append(cell_to_chunk(Upstairs.locate(cell)["world"]))
 	var r := load_radius_chunks
+	var near := func(c: Vector2i, reach: int) -> bool:
+		return middles.any(func(m: Vector2i) -> bool: return absi(c.x - m.x) <= reach and absi(c.y - m.y) <= reach)
 	var later: Array[Vector2i] = []
-	for cy in range(center.y - r, center.y + r + 1):
-		for cx in range(center.x - r, center.x + r + 1):
-			var chunk := Vector2i(cx, cy)
-			if not _loaded.has(chunk):
-				if defer_all and not catching_up:
-					_load_chunk(chunk, true)  # (arriving by a jump: the ground is drawn in over the next frames, nearest first)
-				elif slice_unloads and not catching_up and (absi(cx - center.x) > 1 or absi(cy - center.y) > 1):
-					later.append(chunk)  # (out of the first screenful: a few a frame, see _process)
-				else:
-					_load_chunk(chunk)
-	_load_queue = _load_queue.filter(func(c: Vector2i) -> bool: return absi(c.x - center.x) <= r and absi(c.y - center.y) <= r and not _loaded.has(c))
+	for middle in middles:
+		for cy in range(middle.y - r, middle.y + r + 1):
+			for cx in range(middle.x - r, middle.x + r + 1):
+				var chunk := Vector2i(cx, cy)
+				if not _loaded.has(chunk):
+					if defer_all and not catching_up:
+						_load_chunk(chunk, true)  # (arriving by a jump: the ground is drawn in over the next frames, nearest first)
+					elif slice_unloads and not catching_up and (absi(cx - middle.x) > 1 or absi(cy - middle.y) > 1):
+						later.append(chunk)  # (out of the first screenful: a few a frame, see _process)
+					else:
+						_load_chunk(chunk)
+	_load_queue = _load_queue.filter(func(c: Vector2i) -> bool: return near.call(c, r) and not _loaded.has(c))
 	for chunk in later:
 		if not _load_queue.has(chunk):
 			_load_queue.append(chunk)
@@ -743,9 +749,9 @@ func update_around(cell: Vector2i) -> void:
 	var keep := r + 1  # one chunk of slack so walking back and forth doesn't thrash
 	var gone: Array[Vector2i] = []
 	for chunk: Vector2i in _loaded.keys():
-		if absi(chunk.x - center.x) > keep or absi(chunk.y - center.y) > keep:
+		if not near.call(chunk, keep):
 			gone.append(chunk)
-	_unload_queue = _unload_queue.filter(func(c: Vector2i) -> bool: return absi(c.x - center.x) > keep or absi(c.y - center.y) > keep)
+	_unload_queue = _unload_queue.filter(func(c: Vector2i) -> bool: return not near.call(c, keep))
 	if slice_unloads and gone.size() > 6 and not catching_up:
 		for chunk in gone:  # (a jump: the old ground goes a few chunks a frame, not all in one)
 			if not _unload_queue.has(chunk):

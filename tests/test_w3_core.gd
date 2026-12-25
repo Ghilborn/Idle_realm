@@ -11,6 +11,13 @@ func _init(the_runner: Object) -> void:
 	runner = the_runner
 
 
+func cases() -> Array:
+	return [
+		["world3d: upstairs is above", upstairs_is_above],
+		["world3d: moving the origin moves nothing on the screen", origin_moves],
+	]
+
+
 func _check(cond: bool, msg: String) -> void:
 	runner.call("_check", cond, msg)
 
@@ -58,3 +65,96 @@ func camera_agrees() -> void:
 	_check(cam.projection == Camera3D.PROJECTION_ORTHOGONAL and absf(cam.size * 45.254834 - 1280.0) < 0.01, "Iso3D.aim: size %f" % cam.size)
 	cam.free()
 	Iso3D.origin = before
+
+
+func upstairs_is_above() -> void:
+	var before := Iso3D.origin
+	Iso3D.origin = Iso3D.origin_for(Vector2i(300, -200))
+	for cell in _cells(Vector2i(300, -200)):
+		for f: int in [1, 2]:
+			var up := Iso3D.place(Upstairs.on_floor(cell, f), 0.25)
+			var want: Vector3 = Iso3D.at(cell, 0.25) + Vector3.UP * Iso3D.STOREY * f
+			_check(up.is_equal_approx(want), "floor %d over %s is at %s, not %s" % [f, cell, up, want])
+		_check(World3DView.ground_of(Upstairs.on_floor(cell, 1)) == cell, "%s has another ground" % cell)
+		_check(Iso3D.place(cell, 0.5) == Iso3D.at(cell, 0.5), "%s on the map" % cell)
+	for cell: Vector2i in [Vector2i.ZERO, Vector2i(383, -385), Vector2i(-5000, 100123)]:
+		var d := (Iso3D.origin_for(cell) - cell).abs()
+		_check(maxi(d.x, d.y) <= Iso3D.ORIGIN_STEP / 2 and Iso3D.ORIGIN_STEP / 2 < Iso3D.REBASE, "the origin for %s is %s away" % [cell, d])
+	Iso3D.origin = before
+
+
+## Everything in a running view, seen from the hero, before and after the origin moves.
+func origin_moves() -> void:
+	var root: Node = runner.get("root")
+	var g := WorldCache.shared(7, runner.get("_world_cfg"))
+	var world := WorldMap.new()
+	world.draws = false
+	var cfg: Dictionary = (runner.get("_world_cfg") as Dictionary).duplicate()
+	cfg["load_radius_chunks"] = 1
+	world.setup(g, cfg)
+	root.add_child(world)
+	var hero := Hero.new()
+	world.add_child(hero)
+	hero.setup(world, g.town.spawn_cell, (runner.get("_hero_cfg") as Dictionary).duplicate(true), 5, Personality.from_ids([]))
+	var cam := Camera2D.new()
+	hero.add_child(cam)
+	var before := Iso3D.origin
+	var view := World3DView.new()
+	view.setup(world, hero, cam)
+	root.add_child(view)
+	var city := SettlementStreamer.new()
+	root.add_child(city)
+	city.setup(world, g.town)
+	view.listen(city)
+	world.on_hero_moved(hero.cell, hero.reveal_radius())
+	city.flush()
+	for i in 200:
+		view.work(100000)
+		for layer in view.layers:
+			layer.step(0.1)
+	view.grid._drawn_corner = Vector2(3, 3)
+	var lamp := view.grid.add(Vector2(4.5, 6.5), Color.WHITE, 5.0)
+	view.grid.set_walls(self, [Rect2(1, 2, 3, 0.3)] as Array[Rect2])
+	var seen := _seen(view)
+	_check(seen.size() > 50, "only %d things to look at" % seen.size())
+	for to: Vector2i in [Iso3D.origin + Vector2i(768, -1536), Iso3D.origin + Vector2i(1, 7), Iso3D.origin]:
+		var by := Vector2(Iso3D.origin - to)
+		var rect := view.grid._drawn_corner
+		view.move_origin(to)
+		_check(Iso3D.origin == to, "the origin is %s" % Iso3D.origin)
+		var now := _seen(view)
+		var worst := 0.0
+		var who := ""
+		for k: Object in seen:
+			var d: float = (seen[k] as Vector2).distance_to(now.get(k, Vector2.INF))
+			if d > worst:
+				worst = d
+				who = str(k)
+		_check(worst < 0.01, "%s moved %.3f px" % [who, worst])
+		_check(view.grid._drawn_corner == rect + by, "the drawn light stays behind")
+	var home := Vector2(view.place_of(hero).x, view.place_of(hero).z)
+	_check(view.grid._lamps[lamp].at.distance_to(home) < 100.0 and (view.grid._walls[self][0] as Rect2).position == view.grid._lamps[lamp].at - Vector2(3.5, 4.5), "lamps and walls moved together")
+	city.free()
+	world.view_3d = null
+	view.free()
+	world.free()
+	Iso3D.origin = before
+	Grey3D.drop_material()
+
+
+## Where every mesh of the view is on the screen, from the hero's feet, in pixels. (No tree in the test runner: reckoned by hand.)
+func _seen(view: World3DView) -> Dictionary:
+	var out := {}
+	var turn := Basis.from_euler(Iso3D.TILT * PI / 180.0)
+	var from := view.place_of(view.hero)
+	for n: Node in view.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D.IDENTITY
+		var p := n
+		while p is Node3D and p != view:
+			t = (p as Node3D).transform * t
+			p = p.get_parent()
+		if n.is_queued_for_deletion():
+			continue
+		var d := t.origin - from
+		out[n] = Vector2(d.dot(turn.x), -d.dot(turn.y)) * Iso3D.PX
+	return out

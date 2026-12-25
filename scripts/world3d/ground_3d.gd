@@ -103,8 +103,12 @@ func is_ready(chunk: Vector2i) -> bool:
 	return _chunks.has(chunk)
 
 
+func shift(_by: Vector3) -> void:
+	_move()  # (it reckons its places anew)
+
+
 func step(_delta: float) -> void:
-	work(Vector2(hero.cell))
+	work(Vector2(World3DView.ground_of(hero.cell)))
 
 
 # --- By itself -------------------------------------------------------------------------------------------------------

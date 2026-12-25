@@ -147,7 +147,7 @@ void fragment() {
 		alb = mix(alb, dot(alb, GREY) * vec3(0.86, 1.06, 1.0), dark);
 	}
 	lit += lamp;
-	if (in_room && layer > 60.5) {
+	if (!street && layer > 60.5) {  // (also in the rooms of kit houses and on loose things)
 		lit += (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c)) * glow;
 	} else if (street && layer > 59.5) {
 		vec3 fire = layer < 60.5 ? vec3(0.0) : (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c));

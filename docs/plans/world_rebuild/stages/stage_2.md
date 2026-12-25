@@ -206,7 +206,7 @@ fetch: `art reference_art/town_ground reference_art/roads`
 
 **Steps**
 1. In the ground shader: a slow worn path along the middle of streets (lighter, smoother stones, from the distance to the street's edge), dirt and leaves gathered at the edges, puddles in dips in wet weather.
-2. Pieces, each stone modelled (`GUIDE.md` 6.2): (the curb is S2-41) gutter grating, doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
+2. Pieces, each stone modelled (`GUIDE.md` 6.2): gutter grating (the kerb is S2-41), doorstep, two stone steps, drain, loose stones, weeds in cracks (no moss on roofs; plants on the ground are fine), cart ruts as a decal strip.
 3. `Pieces3D` scatters them by seed, never on a walked middle line.
 4. One paving everywhere: the existing game's (S2-38). Districts differ by wear, dirt and what stands there, not by another stone. Yards dirt.
 
@@ -683,28 +683,6 @@ fetch: `map art docs/art assets/rendered reference_art/town_ground`
 
 ---
 
-### S2-41 The curb along town roads
-needs: S2-04
-owns: `tools/world3d/pieces/curb.py`, `data/world3d/pieces/curb.json`, `assets/world3d/pieces/cu_*`, `scripts/world3d/curb_3d.gd`, `tests/test_w3_curb.gd`
-size: M
-gate: owner
-fetch: `map art assets/rendered/kerb`
-
-**Goal** Every road in a town has a curb on both sides. Owner, 2026-12-25: "Paving approve, make sure there is a curb along town roads".
-
-**Read first** `w3 guide 1 6.6`. How the old game does it: `tools/blender/ground_town_kerb.py`, `assets/rendered/kerb`, and the `kerb` items that the streamer hands to the 3D view.
-
-**Steps**
-1. The old game's curb stones in real 3D: straight, inner and outer corner, end, lowered at doors and crossings; two or three variants so none repeats beside itself. Stone and colour go with the approved paving.
-2. Along every paved road and square of towns and villages, not only main streets (this replaces the older rule), curved borders as in the old game, never across a door, a crossing or a walked cell in a way that people cut through it.
-3. MultiMesh per chunk; at most 40,000 triangles and 6 draw calls on the screen.
-4. A sample beside the old game's picture goes to the owner first.
-
-**Checks**
-- The owner's yes. A test on seeds 7, 9 and 12: every border of a town road with ground has a curb, no door is blocked.
-
----
-
 ### S2-37 One corner of the world
 needs: S2-29, S2-31, S2-33, S2-35, S2-38, S2-41
 owns: `scenes/corner_look.tscn`, `scripts/dev/corner_look.gd`
@@ -767,6 +745,30 @@ fetch: `game`
 
 **Checks**
 - The targets on the owner's phone. A fresh reviewer sees no difference in four pictures, before and after. Notes in `measurements.md` say what each cure gained.
+
+---
+
+### S2-41 A curb along the town roads
+needs: S2-04
+owns: `scripts/world3d/kerb_3d.gd`, `scripts/dev/kerb_look.gd`, `scenes/kerb_look.tscn`, `data/world3d/kerb.json`, `tests/test_w3_kerb.gd`
+size: M
+gate: owner
+fetch: `map art assets/rendered/kerb build/mockups/town_ground`
+
+**Goal** The existing game's kerb in real 3D along every paved town road and round the grass islands.
+
+**The owner's words** (2026-12-25): "Stairs approved. Paving approve, make sure there is a curb along town roads". "In general the previous kit had a good look to them, they just weren't 3d". (Earlier the kerb was for main streets only; these words are newer.)
+
+**Read first** `w3 guide 1 6.6`. The old kerb: `tools/kerb4.py`, `scripts/world/settlement/island_kerb.gd`, `island_curve.gd`, `SettlementTown.street_kerbs`; its picture `build/mockups/town_ground/tier3b/crop_island_kerb_2x.png`.
+
+**Steps**
+1. Single stones, two courses, each with its own length, height, worn edge and one plain colour, as the approved stairs have it (S2-31). Straight, outer and inner corner, any curve, end, and a lowered stone where a door, a gate or a side path meets the road.
+2. Laid from the layout's own lines, no gap at a corner. The paving runs up to the kerb on one side, grass or earth on the other: the ground (S2-38) needs the kerb's line for that.
+3. One mesh a chunk, no picture of its own, at most 3,000 triangles in a chunk full of streets; a lighter level for Medium.
+4. The owner sees it alone: old beside new, then a street by day and at night. Only after the yes it becomes a layer of `World3DView`.
+
+**Checks**
+- The owner's yes, written down with `w3 note`. A test: every border of a paved town road has a kerb or a lowered stone, and no gap wider than a joint. Smooth and blocky.
 
 ---
 

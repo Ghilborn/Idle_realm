@@ -1,0 +1,241 @@
+"""The look of the kit before this one, in real 3D (the owner, 2026-12-25: "the previous kit had a good look to them, they just weren't 3d").
+
+That kit's pictures were taken of real shapes: every stone, board and beam a bevelled slab with its own colour (tools/blender/wall3d.py,
+roof3d.py, kit4_*.py: lists of kit4_solid.Solid and Sheet, kept in a wall3d.Part). This turns them into light models:
+
+    import old_kit as old
+    with part('in_x'):
+        p = old.wall3d.Part(); old.wall3d.stair(0, 0, (1, 0), 0, old.wall3d.STOREY, 3, p, kind='stone')
+        old.solids(p.solids, own=(-.5, .5, -.5, .5))      # own: the plan rectangle (x0, x1, y0, y1) that this piece keeps, at = its middle
+        old.sheets(p.sheets)      # coats of plaster
+Then bake as always (make.sh, bake_piece.py). A piece that old scripts give only as voxels (kit3_*.py: Vox) is built anew from slabs:
+        old.solids([old.kit4_solid.box((x, y, z), (long, deep, high), old.wall3d.srgb_lin('#8d867a'), old.K_STONE, bev=.02)])
+
+Every slab keeps its place, size and colour. What goes: faces that lie against another slab, undersides, and all but one bevel.
+The colours are the old ones, corrected (LIGHT, CURVE) so that they look the same under the light and film of the 3D world. Old plan (x east, y north, z up) becomes the game's (x east, h up, z south).
+"""
+import math, os, sys
+import numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'blender'))
+import kit4_solid, wall3d
+from kit4_mat import K_STONE, K_WOOD
+from setkit.core import LAYERS, add, material
+
+LIGHT, CURVE = .57, .64  # old colour c -> LIGHT * c ^ CURVE: the film of the 3D world is darker in the dark colours than the old pictures were
+CALM = ('plaster', .172, .953, (.558, .420, .244))  # a spot of the library without grain (layer, u, v from below, its linear colour): the pieces of this kit carry
+# their colour alone, one shade for each stone and board, as the owner liked them; bevels and light do the rest
+
+
+def surface(rgb, kind=0):
+    """-> the material of an old linear colour."""
+    t = LIGHT * np.asarray(rgb[:3], float) ** CURVE * ((.96, 1, 1.25) if kind == K_WOOD else 1) / CALM[3]
+    t = tuple(float(v) for v in np.round(np.clip(t / max(t.max(), 1), 0, 1) * 200) / 200)
+    return material('old_%02x%02x%02x' % tuple(int(v * 200) for v in t), LAYERS[CALM[0]]['layer'], t)
+
+
+def _ccw(poly):
+    a = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1]))
+    return list(poly) if a > 0 else list(poly)[::-1]
+
+
+def _shrink(poly, by):
+    lines = []
+    n = len(poly)
+    for i in range(n):
+        (ax, ay), (bx, by_) = poly[i], poly[(i + 1) % n]
+        d = max(math.hypot(bx - ax, by_ - ay), 1e-9)
+        nx, ny = -(by_ - ay) / d, (bx - ax) / d
+        lines.append((nx, ny, nx * ax + ny * ay + by))
+    out = []
+    for i in range(n):
+        (a, b, c), (d, e, f) = lines[i - 1], lines[i]
+        det = a * e - b * d
+        out.append(poly[i] if abs(det) < 1e-4 else ((c * e - b * f) / det, (a * f - c * d) / det))
+    return out if len(out) > 2 and all(math.dist(p, q) < by * 6 for p, q in zip(poly, out)) else None
+
+
+class _Slab:
+    """A solid as planes, to ask whether a point is inside it."""
+    def __init__(self, s):
+        self.s, self.R, self.o = s, np.asarray(s.R, float), np.asarray(s.o, float)
+        self.poly = _ccw([tuple(p) for p in s.poly])
+        n, d = [], []
+        for (ax, ay), (bx, by) in zip(self.poly, self.poly[1:] + self.poly[:1]):
+            e = max(math.hypot(bx - ax, by - ay), 1e-9)
+            n.append(((by - ay) / e, -(bx - ax) / e))
+            d.append((n[-1][0] * ax + n[-1][1] * ay))
+        self.n, self.d = np.array(n), np.array(d)
+        self.ht = float(s.ht)
+        r = max(math.hypot(*p) for p in self.poly)
+        self.r = math.hypot(r, self.ht)
+
+    def holds(self, pts):
+        q = (pts - self.o) @ self.R.T
+        return (np.abs(q[:, 2]) <= self.ht) & np.all(q[:, :2] @ self.n.T <= self.d, axis=1)
+
+
+def _clip(pts, planes):
+    """A flat face cut by half spaces a x + b y + c z + d >= 0."""
+    for a, b, c, d in planes:
+        out = []
+        for p, q in zip(pts, pts[1:] + pts[:1]):
+            dp, dq = a * p[0] + b * p[1] + c * p[2] + d, a * q[0] + b * q[1] + c * q[2] + d
+            if dp >= -1e-7:
+                out.append(p)
+            if (dp > 1e-7 and dq < -1e-7) or (dp < -1e-7 and dq > 1e-7):
+                t = dp / (dp - dq)
+                out.append(p + (q - p) * t)
+        pts = out
+        if len(pts) < 3:
+            return []
+    return pts
+
+
+def rect(own):
+    return [(1, 0, 0, -own[0]), (-1, 0, 0, own[1]), (0, 1, 0, -own[2]), (0, -1, 0, own[3])]
+
+
+def solids(items, own=None, at=(0, 0), near=.024, bevel=.010, under=False, up=0.0, seen=None, below=(), mat=None):
+    """The slabs of an old piece. near: a face with another slab this close before it is left out. bevel: slabs whose own bevel is at least
+    this wide get a worn edge round the faces of their two flat sides. seen(normal) -> False leaves a face out, normal in the game's axes.
+    below: planes (a, b, c) of a roof, what is above z = a x + b y + c goes."""
+    slabs = [_Slab(s) for s in items if not getattr(s, 'hold', False) and len(s.poly) > 2]
+    if not slabs:
+        return
+    planes = (rect(own) if own else []) + [(a, b, -1, c) for a, b, c in below]
+    O, r_ = np.array([b.o for b in slabs]), np.array([b.r for b in slabs])
+    for k, b in enumerate(slabs):
+        s, R, o, ht, poly = b.s, b.R, b.o, b.ht, b.poly
+        if own and (o[0] + b.r < own[0] or o[0] - b.r > own[1] or o[1] + b.r < own[2] or o[1] - b.r > own[3]):
+            continue
+        close = [slabs[i] for i in np.nonzero(np.linalg.norm(O - o, axis=1) < r_ + b.r + near)[0] if i != k]
+        flip = np.linalg.det(R) < 0
+        n = len(poly)
+        round_ = n >= 6 and ht * 2 > np.ptp([p[0] for p in poly])  # a pole or log
+        bev = getattr(s, 'bev', 0) or 0
+        bv = 0 if round_ or bev < bevel else min(bev, ht * .6)
+        top = _shrink(poly, bv) if bv else None
+        W = lambda p, h: o + p[0] * R[0] + p[1] * R[1] + h * R[2]
+        faces = []  # outline in 3D, normal
+        for side in (1, -1):
+            cap = top or poly
+            faces.append(([W(p, side * ht) for p in (cap if side > 0 else cap[::-1])], side * R[2]))
+        for i in range(n):
+            j = (i + 1) % n
+            nx, ny = b.n[i]
+            nor = nx * R[0] + ny * R[1]
+            lo, hi = (-ht + bv, ht - bv) if top else (-ht, ht)
+            faces.append(([W(poly[i], lo), W(poly[j], lo), W(poly[j], hi), W(poly[i], hi)], nor))
+            if top:
+                faces.append(([W(poly[i], ht - bv), W(poly[j], ht - bv), W(top[j], ht), W(top[i], ht)], (nor + R[2]) / 1.4142))
+                faces.append(([W(top[i], -ht), W(top[j], -ht), W(poly[j], -ht + bv), W(poly[i], -ht + bv)], (nor - R[2]) / 1.4142))
+        m = mat or surface(s.rgb, getattr(s, 'kind', 0))
+        vs, fs, uvs, ns = [], [], [], []
+        for pts, nor in faces:
+            game = (nor[0], nor[2], -nor[1])
+            if (not under and nor[2] < -.5) or (seen and not seen(game)):
+                continue
+            c = sum(pts) / len(pts)
+            rim = [q for a, b_ in zip(pts, pts[1:] + pts[:1]) for q in (a, (a + b_) / 2)]
+            test = np.array([c] + [c + (p - c) * k_ for p in rim for k_ in (.5, .96)]) + nor * near
+            hid = np.zeros(len(test), bool)
+            for q in close:
+                hid |= q.holds(test)
+            if hid.all():
+                continue
+            if flip:
+                pts = pts[::-1]
+            if planes:
+                pts = _clip([np.asarray(p, float) for p in pts], planes)
+                if not pts:
+                    continue
+            f = []
+            for p in pts:
+                f.append(len(vs))
+                vs.append((p[0] - at[0], p[2] + up, -(p[1] - at[1])))
+                uvs.append((CALM[1] + (p[0] + .37 * p[1]) * 1e-4, CALM[2] + (p[2] + .61 * p[1]) * 1e-4))
+            fs.append(f)
+        if fs:
+            if round_:
+                vs, fs = _weld(vs, fs)
+            add(vs, fs, uvs, m, bool(round_))
+
+
+def _stucco(wf, box_, t, rgb, holes, seed, amp=.006, res=.25, kind=0, **_):
+    """wall3d.stucco with as few corners as the light needs: lines at the ends and at the openings, a soft swell between them."""
+    def lines(a, b, cuts):
+        v = sorted({round(a, 5), round(b, 5)} | {round(c, 5) for c in cuts if a < c < b})
+        out = []
+        for p, q in zip(v, v[1:]):
+            n = max(1, round((q - p) / .5))
+            out += [p + (q - p) * i / n for i in range(n)]
+        return out + [v[-1]]
+    s0, s1, z0, z1 = box_
+    ss = lines(s0, s1, [v for h in holes for v in (h[0], (h[0] + h[1]) / 2, h[1])])
+    zs = lines(z0, z1, [v for h in holes for v in (h[2], (h[2] + h[3]) / 2, h[3])])
+    P = np.array([[wf.p(a, t, z) for a in ss] for z in zs])
+    for h in holes:
+        for j, z in enumerate(zs):
+            for i, a in enumerate(ss):
+                if h[0] + 1e-4 < a < h[1] - 1e-4 and h[2] + 1e-4 < z < h[3] - 1e-4:
+                    P[j, i] = np.nan
+    return kit4_solid.Sheet(P, rgb, kind, u=wf.U, v=wf.Z)
+
+
+wall3d.stucco = _stucco
+
+
+def sheets(items, own=None, at=(0, 0), up=0.0, below=()):
+    """Coats of plaster."""
+    planes = (rect(own) if own else []) + [(a, b, -1, c) for a, b, c in below]
+    for s in items:
+        m = surface(s.rgb, s.kind)
+        ny, nx = s.pts.shape[:2]
+        out = np.cross(s.u, s.v)
+        for j in range(ny - 1):
+            for i in range(nx - 1):
+                q = [s.pts[j, i], s.pts[j, i + 1], s.pts[j + 1, i + 1], s.pts[j + 1, i]]
+                if not all(np.isfinite(p).all() for p in q):
+                    continue
+                if np.cross(q[1] - q[0], q[3] - q[0]) @ out < 0:
+                    q = q[::-1]
+                q = _clip(q, planes)
+                if q:
+                    add([(p[0] - at[0], p[2] + up, -(p[1] - at[1])) for p in q], [list(range(len(q)))],
+                        [(CALM[1] + (p[0] + .37 * p[1]) * 1e-4, CALM[2] + (p[2] + .61 * p[1]) * 1e-4) for p in q], m, False)
+
+
+def _weld(vs, fs):
+    key, out, to = {}, [], []
+    for v in vs:
+        q = tuple(round(x, 5) for x in v)
+        if q not in key:
+            key[q] = len(out)
+            out.append(v)
+        to.append(key[q])
+    return out, [[to[i] for i in f] for f in fs]
+
+
+def blocks(items, rects, course, rgb, mortar, seed=1.0, long_=.42, joint=.012, bev=.012):
+    """Lays courses of blocks: rects = [(course number, x0, x1, y0, y1)], rows along the longer side, joints staggered from course to course."""
+    from kit4_solid import Solid, hsh, srgb_lin
+    for j, x0, x1, y0, y1 in rects:
+        along = 0 if x1 - x0 >= y1 - y0 else 1
+        L, Wd = (x1 - x0, y1 - y0) if along == 0 else (y1 - y0, x1 - x0)
+        n = max(1, round(L / long_))
+        off = (.5 if j % 2 else 0) / n
+        cuts = [0] + [v for v in ((i + off + (hsh(j, i, seed) - .5) * .16) / n for i in range(0 if j % 2 else 1, n + 1)) if .12 < v * L < L - .12] + [L / L]
+        for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            half = [(0, .5 + (hsh(j, i, 3, seed) - .5) * .2), (None, 1)] if Wd > .6 else [(0, 1)]
+            if len(half) == 2:
+                half = [(0, half[0][1]), (half[0][1], 1)]
+            for m, (c, d) in enumerate(half):
+                u0, u1, v0, v1 = a * L + joint / 2, b * L - joint / 2, c * Wd + joint / 2 * (c > 0), d * Wd - joint / 2 * (d < 1)
+                w, h = u1 - u0, v1 - v0
+                p = (x0 + (u0 + u1) / 2, y0 + (v0 + v1) / 2) if along == 0 else (x0 + (v0 + v1) / 2, y0 + (u0 + u1) / 2)
+                sx, sy = (w, h) if along == 0 else (h, w)
+                tone = (hsh(j, i, m, 6, seed) - .5) * .26 - .06 - (.1 if hsh(j, i, m, 13) > .85 else 0)
+                items.append(Solid((p[0], p[1], (j + .5) * course), np.eye(3), [(-sx / 2, -sy / 2), (sx / 2, -sy / 2), (sx / 2, sy / 2), (-sx / 2, sy / 2)],
+                                   course / 2 - joint / 2, srgb_lin(rgb, tone), K_STONE, hsh(j, i, m, 7), bev=bev))
+        items.append(Solid(((x0 + x1) / 2, (y0 + y1) / 2, (j + .5) * course), np.eye(3), [(-(x1 - x0) / 2 + .016, -(y1 - y0) / 2 + .016), ((x1 - x0) / 2 - .016, -(y1 - y0) / 2 + .016),
+                           ((x1 - x0) / 2 - .016, (y1 - y0) / 2 - .016), (-(x1 - x0) / 2 + .016, (y1 - y0) / 2 - .016)], course / 2, srgb_lin(mortar), K_STONE, 1.0, bev=0.0))

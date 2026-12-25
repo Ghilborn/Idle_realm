@@ -18,6 +18,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from setkit.core import BUILD, M, PARTS, R, add, build, glow, part, span_of
 from setkit.build import beam, box, flat, lathe, obox, plaster, rock, stones, tube, window
 from setkit import clutter as c, furniture as f
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import old_kit as old
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -1386,10 +1388,10 @@ def porch_roof():
 
 
 def porch_steps():
-    for i, (d, h) in enumerate(((.62, .07), (.32, .14))):
-        box(-.62 + i * .08, 0, .05, .62 - i * .08, h, .05 + d, M.rough_stone.tinted(1.0, .96, .9), 'x')
-        for k in range(2):
-            rock((R.uniform(-.5, .5), .03, .05 + d), (.24, .08, .10), M.rough_stone)
+    """The paved landing before a door, and the two steps up to its sill."""
+    import addon3d
+    p = addon3d.porch_steps('timber')
+    old.solids(p.solids, at=(0, -.10))
 
 
 def lean_to(n):
@@ -1472,50 +1474,36 @@ def flags(mat=M.flagstone.tinted(.62, .57, .50), sp=3.0):
     p.uv[-4:] = [(x / sp, -z / sp) for x, z in ((-.5, .5), (.5, .5), (.5, -.5), (-.5, -.5))]
 
 
-def stair(stone, hand, what):
-    """The turning stair, a cell a piece. The foot climbs to +x; hand 1 turns left (to -z), hand -1 right."""
-    rise = G / 12
-    tread, side = (M.rough_stone.tinted(1.0, .95, .88), COPE) if stone else (M.oak.tinted(.92, .78, .62), WOOD)
-    s = hand
-    Z = lambda z: z * s  # (the right hand is the left one seen in a mirror)
-    def step(x0, x1, z0, z1, h, grain):
-        a, b = sorted((Z(z0), Z(z1)))
-        box(x0, 0, a, x1, h - .035, b, tread if stone else M.planks_old.tinted(.62, .5, .4), grain)
-        g = .025
-        box(x0 - (g if what == 'foot' else 0), h - .035, a - (g if what == 'head' and s < 0 else 0), x1, h, b + (g if what == 'head' and s > 0 else 0), tread, grain)
-    def post(x, z, h, up=.95):
-        beam((x, h - .1, Z(z)), (x, h + up, Z(z)), .10, .10, side, sag=0)
-    if what == 'foot':
-        for i in range(4):
-            step(-.5 + i * .25, -.25 + i * .25, -.46, .46, (i + 1) * rise, 'z')
-        post(-.44, -.42, rise), post(.44, -.42, 4 * rise)
-        beam((-.44, rise + .86, Z(-.42)), (.44, 4 * rise + .86, Z(-.42)), .07, .08, side, sag=0)
-        for i in range(1, 4):
-            beam((-.44 + i * .22, (i + .8) * rise, Z(-.42)), (-.44 + i * .22, (i * .75 + 1) * rise + .84, Z(-.42)), .04, .04, side, sag=0)
-    elif what == 'turn':  # four winders round the inner corner (-0.5, -0.5)
-        o = (-.5, -.5)
-        def edge(t):  # t 0 = along +z, 90 = along +x
-            a = math.radians(t)
-            return (o[0] + math.tan(a), o[1] + 1) if t <= 45.001 else (o[0] + 1, o[1] + math.tan(math.pi / 2 - a))
-        for i in range(4):
-            y = (5 + i) * rise
-            a, b = edge(22.5 * i), edge(22.5 * (i + 1))
-            pts = [o, a, b]
-            v = [(x, y, Z(z)) for x, z in pts]
-            up = [0, 1, 2]
-            if np.cross(np.subtract(v[1], v[0]), np.subtract(v[2], v[0]))[1] < 0:
-                up = up[::-1]
-            add(v, [up], [(v[k][0] / 1.6, v[k][2] / 1.6) for k in up], tread.pick())
-            for (x0, z0), (x1, z1) in ((o, a), (a, b)):
-                add([(x0, 0, Z(z0)), (x1, 0, Z(z1)), (x1, y, Z(z1)), (x0, y, Z(z0))], [[0, 1, 2, 3], [3, 2, 1, 0]], [(0, 0), (.6, 0), (.6, y / 1.6), (0, y / 1.6), (0, y / 1.6), (.6, y / 1.6), (.6, 0), (0, 0)], (tread if stone else M.planks_old.tinted(.62, .5, .4)).pick())
-        post(-.44, -.44, 6 * rise, 1.3)
-    else:
-        for i in range(4):
-            step(-.46, .46, .5 - i * .25, .25 - i * .25, (9 + i) * rise, 'x')
-        post(-.42, -.44, 12 * rise)
-        beam((-.42, 9 * rise + .80, Z(.46)), (-.42, 12 * rise + .86, Z(-.44)), .07, .08, side, sag=0)
-        for i in range(4):
-            beam((-.42, (9 + i) * rise, Z(.375 - i * .25)), (-.42, (9 + i) * rise + .84, Z(.375 - i * .25)), .04, .04, side, sag=0)
+def stair(kind, hand, what):
+    """The turning stair of the kit before, a cell a piece. The foot climbs to +x; hand 1 turns left (to -z), hand -1 right."""
+    w3, p = old.wall3d, old.wall3d.Part()
+    hw, rh, s = .42, G / 12, hand
+    w3.stair_l((1, 0), (0, s), 0.0, G, p, kind=kind, width=2 * hw)
+    own, at = {'foot': ((-1.0, .48, -.5, .5), (0, 0)), 'turn': ((.48, 1.5, *sorted((-.5 * s, .48 * s))), (1, 0)), 'head': ((.5, 1.5, *sorted((.48 * s, 2.0 * s))), (1, s))}[what]
+    if kind == 'stone':  # its sides are laid from blocks too
+        y = lambda a, b: tuple(sorted((a * s, b * s)))
+        e = hw - .012
+        rects = {'foot': [(j, -.5 + .25 * j, .5, *y(-e, e)) for j in range(4)], 'turn': [(j, .5, 1 + e, *y(-e, .5)) for j in range(4)],
+                 'head': [(j, 1 - e, 1 + e, *y(.5 + .25 * max(0, j - 8), 1.5)) for j in range(12)]}[what]
+        low = [q for q in p.solids if q.kind == old.K_STONE and q.ht > .03]  # the plain bodies under the treads
+        p.solids = [q for q in p.solids if not any(q is b for b in low)]
+        for q in p.solids:
+            if q.kind == old.K_STONE:  # the treads lie on the blocks
+                q.o = q.o + np.array((0, 0, .012))
+        if what == 'turn':
+            for q in low[4:8]:
+                top = q.o[2] + q.ht + .012
+                p.solids.append(old.kit4_solid.Solid((0, 0, (4 * rh + top) / 2), q.R, q.poly, (top - 4 * rh) / 2, q.rgb, q.kind, q.seed, bev=0.0))
+        old.blocks(p.solids, rects, rh, '#8d867a', '#6a645b', seed=1 + hand)
+    old.solids(p.solids, own=own, at=at)
+
+
+def flight(kind, cells, n):
+    """A straight stair over two or three cells, cell n of it, climbing to +x."""
+    p = old.wall3d.Part()
+    old.wall3d.stair(-.5, 0, (1, 0), 0.0, G, float(cells), p, kind=kind, width=.84)
+    x0, x1 = n - .52 - (.5 if n == 0 else 0), n + .48 + (.5 if n == cells - 1 else 0)
+    old.solids(p.solids, own=(x0, x1, -1, 1), at=(n, 0), under=n > 0)
 
 
 # ---- the yard: what the generator puts beside a house, until the owner's own models are here ------------------------------------------------
@@ -1810,9 +1798,15 @@ def shared():
         for hand, h in ((1, 'l'), (-1, 'r')):
             for what in ('foot', 'turn', 'head'):
                 n = 'stair_%s_%s_%s' % (kind, h, what)
-                piece(n, lambda kind=kind, hand=hand, what=what: stair(kind == 'stone', hand, what))
+                piece(n, lambda kind=kind, hand=hand, what=what: stair(kind, hand, what), True)
                 for d, t in (('px', 0), ('py', 90), ('nx', 180), ('ny', 270)):
                     row('stairs4_l/stairL_%s_%s_%s_%s' % (kind, d, h, what), n, 'in_furniture', t)
+        for cells, names in ((3, ('bottom', 'mid', 'top')), (2, ('2bottom', '2top'))):
+            for k, what in enumerate(names):
+                n = 'flight_%s_%s' % (kind, what)
+                piece(n, lambda kind=kind, cells=cells, k=k: flight(kind, cells, k), True)
+                for d, t in (('px', 0), ('py', 90), ('nx', 180), ('ny', 270)):
+                    row('stairs4/stair_%s_%s_%s' % (kind, d, what), n, 'in_furniture', t)
 
 
 def write_kit():

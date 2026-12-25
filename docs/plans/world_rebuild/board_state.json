@@ -639,13 +639,17 @@
   ]
  },
  "S2-15": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 04:10",
   "log": [
    [
     "2026-12-25 04:10",
     "claimed by helper-houses"
+   ],
+   [
+    "2026-12-25 05:04",
+    "done, commit c9ff0cf: Commit c9ff0cf. w3 test world3d on the pushed state: 53 passed, 0 failed, 4 of them new (tests/test_w3_town.gd: ten times in and out, a finished tavern before the smithy, windows at night, the camera in a room). check_house.py house blacksmith general_store --seeds=5: HOUSE PASS. Pictures: /mnt/project-files/world3d/review/S2-15.\nCHECKS: walking in and out ten times in the running game: longest script frame of the whole 3D view 10.5 ms (median 5.5, of it 4 the queue's own budget), nothing left faint or open, no missing part. That is script time on this computer; the drawing is by a software driver here, so whole frames could not be judged. Pictures: hero behind a house, in the tavern, in the smithy with a finished tavern before it nearly gone.\nHOW: SetLayer makes a SetNode where the building's dictionary has `set`, a KitHouse for every other with a plan, Grey3D.Block for the rest (crypts). It asks all three the same: open, prepare, prepared, step, join, storey, eave, raised, veil, hole. New piece models need no change here: S2-39's timber set came in while this was open and simply stood there. KitHouse now asks the generator on its worker thread (up to 80 ms a house on the main thread before).\nOUTSIDE MY OWNS: kit_house.gd (above; veil, hole, raised, eave), set_lit.gdshader (instance uniform `hole`: the soft hole round the hero; grid light fades with the height over the ground the house stands on, no longer over 0), set_library.gd (picture arrays and stored light are read on other threads), world_3d_view.gd (raised floors, rig.frame, has_chunk), grey_3d.gd (its stand-in houses became Block).\nNOT DONE OR NOT SEEN: no town has a building with `set` yet, so the finished tavern was put into the town by a test script; the game's own tavern is still a kit house. The people in the pictures are missing because their old sheets are not in this checkout. A door does not swing (S2-17). The hole does not open for townsfolk. In a big room zoom 1.0 does not show all of it on a phone. The castle's flat roof looks like street paving. On the slow software driver the ground at the rim of the first picture was still black after 12 s: the ground's queue, worth a look on the phone. One engine object is reported left at exit (was 0). Memory: 488 MB of textures on this computer, uncompressed; not measured on the phone. No fresh reviewer.\nFOR S5-05, S5-13, S5-15, S5-16: lamps of camps, cemeteries, forts, swamps and oases come as one `place` item and are not in the light grid yet; whoever builds these places adds them in LampKeeper.saw_item.\nFOR S2-17: call open houses' grid.set_walls(house, house.walls()) when a door moves; the gap at the door is always open now."
    ]
   ]
  },

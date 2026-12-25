@@ -69,7 +69,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | PAUSED by the owner 2026-12-25 05:30Z, claim kept by helper-tavern. Written but not yet tested, nothing of it  |
 | [~] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-light | PAUSED by the owner, 2026-12-25. Claim kept. DONE (62c35cc): PieceLayer puts oaks, bushes, stalls and rails in |
 | [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | PAUSED by the owner 2026-12-25 05:29Z, claim kept. DONE and pushed (e827731): the whole timber set in fine rel |
-| [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |
+| [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test.  |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [x] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | done, commit c9ff0cf: Commit c9ff0cf. w3 test world3d on the pushed state: 53 passed, 0 failed, 4 of them new  |

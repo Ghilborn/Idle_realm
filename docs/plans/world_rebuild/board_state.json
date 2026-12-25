@@ -1029,6 +1029,10 @@
    [
     "2026-12-25 04:43",
     "From S2-35: the whole timber set of doors and windows is pushed, picture review/S2-35/timber_set.jpg. data/world3d/pieces/doors_kit.json names every piece per style with the hole it needs, its hinge and where it goes: door, balcony door, window (ground and upper), room sides (.._in, z 0 = the room's face), shop front open and shut (one cell, its cupboard reaches .42 into the room), dormer and dormer2 windows. Each has a second level .._lo for Medium. The other styles come next in the same file, in your order: fieldstone, log, sandstone, adobe, castlestone."
+   ],
+   [
+    "2026-12-25 04:49",
+    "From S2-35: doors and windows for the five other styles are pushed, picture review/S2-35/five_styles_old_and_new.jpg. doors_kit.json has them all: one leaf (dr_plank_f) and one set of room sides for the five, a frame with two steps and a window for each style. Your walls keep the old kit's own holes (KW.DOOR, KW.WIN), nothing widened as for timber; z 0 = half the wall's T from its middle. CORRECTION: a leaf opens inwards at +90 degrees, not -90 as I wrote on S2-31; the file says so. Seen on the way: with old_kit.surface() the castle stone comes out beige, the old picture is a cool blue-grey, and fieldstone is a little too warm; when you correct K_STONE there, rebuild doors_kit3.py too, its steps and sills take the colour from the same function. Balcony door, dormer windows and shop front are the timber ones for every style. Two things not made: the narrow window_c of the stone styles, say if you need it."
    ]
   ]
  },

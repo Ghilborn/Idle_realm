@@ -873,6 +873,10 @@
    [
     "2026-12-25 03:55",
     "SAMPLE for the owner: common door with step and common window from kit3_style.py door()/window(), pictures in review/S2-35/old_kit (old beside new, night, blocky). Not hung anywhere yet; the other doors wait for the yes. Models dr_common, dr_common_frame, dr_common_window; script doors_kit3.py (outside owns). A fresh reviewer passed door, step and window; what they named was changed afterwards and has not been reviewed again. The seven older doors are pushed too with their faults of round 3 (5 of 7 passed), nothing uses them yet."
+   ],
+   [
+    "2026-12-25 04:15",
+    "Corrected after the coordinator's look: old width and side posts, old glass, no speckle. Two versions handed to S2-31 for the timber house, where the owner judges them; the other doors and windows wait for that yes. Pictures: review/S2-35/house_versions. Not checked: a fresh reviewer has not seen this round."
    ]
   ]
  },

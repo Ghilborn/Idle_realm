@@ -160,22 +160,6 @@ def stub_door():
         beam((s * .45, 0, 0), (s * .45, .36, 0), .14, .22, WOOD, sag=0)
 
 
-def room_wall():
-    """The thin wall between two rooms, cut low as in the finished tavern."""
-    box(-.5, 0, -.05, .5, .92, .05, M.planks_old.tinted(.72, .58, .46), 'z')
-    beam((-.5, .96, 0), (.5, .96, 0), .20, .08, WOOD, sag=0, ends=False)
-    beam((-.5, 0, 0), (-.5, 1.12, 0), .13, .13, WOOD, sag=0)
-
-
-def room_door():
-    for x in (-.5, .5):
-        beam((x, 0, 0), (x, 2.05, 0), .13, .13, WOOD, sag=0)
-    for i in range(4):
-        beam((-.36 + i * .24, .08, .0), (-.36 + i * .24, 1.30, .0), .232, .05, M.oak.tinted(1.0, .78, .55), sag=0, up=(0, 0, 1))
-    beam((-.45, .35, .035), (.45, .35, .035), .03, .10, WOOD, sag=0)
-    beam((-.45, 1.05, .035), (.45, 1.05, .035), .03, .10, WOOD, sag=0)
-
-
 def corner_in():
     beam((.03, 0, .03), (.03, G + .02, .03), .19, .19, WOOD, sag=.004)
 
@@ -563,7 +547,7 @@ HIGH = ('roof_mid', 'roof_mid2', 'roof_eave', 'roof_cap', 'hip_mid', 'hip_eave',
 PIECES = {'plinth': plinth, 'plinth_corner': plinth_corner, 'post_outer': post_outer, 'post_outer_upper': post_outer_upper, 'wall_plain': wall_plain,
           'wall_plain2': wall_plain2, 'wall_plain3': wall_plain3, 'wall_window': wall_window, 'wall_door_closed': wall_door_closed, 'wall_door_open': wall_door_open,
           'upper_plain': upper_plain, 'upper_plain2': upper_plain2, 'upper_window': upper_window, 'interior_plain': interior_plain, 'interior_window': interior_window,
-          'stub_plain': stub_plain, 'stub_door': stub_door, 'corner_in': corner_in, 'room_wall': room_wall, 'room_door': room_door, 'jetty': jetty,
+          'stub_plain': stub_plain, 'stub_door': stub_door, 'corner_in': corner_in, 'jetty': jetty,
           'jetty_corner': jetty_corner, 'balcony': balcony, 'porch_steps': porch_steps, 'porch_long': porch_long, 'lantern': lantern, 'sign': sign,
           'roof_mid': roof_mid, 'roof_mid2': roof_mid2, 'roof_eave': roof_eave, 'roof_cap': roof_cap, 'hip_mid': hip_mid, 'hip_eave': hip_eave,
           'hip_far_mid': hip_far_mid, 'hip_far_eave': hip_far_eave, 'chimney': chimney, 'floor_a': lambda: floor(0), 'floor_b': lambda: floor(1),

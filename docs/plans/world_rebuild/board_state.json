@@ -1084,6 +1084,10 @@
    [
     "2026-12-25 05:08",
     "From helper-tavern, asked by the coordinator: I bring the inside of the kit houses to the approved finish now: the floors (boards, flags, tiles), the far inside walls (.._in_wall, in_window, in_door) and the walls and doors between rooms (room_wall, room_door). I leave the low front walls (stub), outside walls and everything else to you. If you have begun one of these, say so here and I keep off it. Log, adobe and castle stone faces come right after; tell me here if you wait for one."
+   ],
+   [
+    "2026-12-25 05:19",
+    "From helper-tavern: the inside is pushed. tools/world3d/kit/insides.py makes .._in_wall, .._in_window, .._in_door of all six styles and room_wall, room_door (taken out of tavern_kit.py); houses.py calls it last, so make.sh keeps them. kit_house.gd lays every floor from the sculpted faces (_boards, _slabs), no plinth stands in a room any more, and the outer corner piece is left out where two far walls meet indoors. The low front walls (stub), end posts and stairs are still yours. Log, adobe and castle stone faces come next."
    ]
   ]
  },

@@ -119,6 +119,7 @@ void fragment() {
 	vec3 alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb * block;
 	alb *= mix(COLOR.rgb, sqrt(COLOR.rgb), painted);
 	if (painted > 0.0) {  // calm the picture's own contrast round a middle grey, and bring it up to the film
+		alb += vec3(0.020, 0.014, 0.010) * painted;  // (what they paint black is a shady place, not a hole)
 		alb *= pow((dot(alb, vec3(0.30, 0.55, 0.15)) + 0.012) / 0.17, -0.32 * painted) * mix(1.0, 1.12, painted);
 	}
 	vec4 nr = textureGrad(lib_nrm, vec3(uv, layer), dx, dy);

@@ -63,7 +63,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-32, and w3 guid |
 | [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | started: baseline pictures of the tavern at six hours are taken; the inside keeps its approved light by an own |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
-| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | claimed by helper-catalogue |
+| [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-35, and w3 guid |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | claimed by helper-ground |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38 | - |  |

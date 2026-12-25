@@ -1053,6 +1053,10 @@
    [
     "2026-12-25 05:23",
     "claimed by helper-light"
+   ],
+   [
+    "2026-12-25 05:29",
+    "PAUSED by the owner, 2026-12-25. Claim kept. DONE (62c35cc): PieceLayer puts oaks, bushes, stalls and rails into the running game's 3D view (things.json); --corner=1 adds street lamps, barrels and crates before the inn, seed 7; dark at the foot of things, shine at the lamps. Two new tests pass; full suite not run. PARKED, untested: project folder, world3d/parked/S2-37 (README.md, tavern_on_the_square.patch: the finished tavern on the square). WHAT BREAKS THE LOOK, worst first (own judgement, no reviewer yet): 1 square empty by day, paving without wear (S2-13, S2-38, S2-19); 2 bushes are old smooth balls (S2-29); 3 roof one even tone (S2-39, S2-34); 4 house front without sign or flower boxes, nothing at the wall's foot (S2-11, S2-36); 5 horse rail is a stand-in, 37 in a city (S2-11); 6 lawn of one height (S2-38); 7 lamp foot too orange by day (S2-11). NEXT: try the patch, six pictures, then wait for the owner's yes to the oak."
    ]
   ]
  },

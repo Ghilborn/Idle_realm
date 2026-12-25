@@ -432,7 +432,13 @@ void fragment() {
 	lit += w3_sun * (0.16 * open + (1.0 - w3_live_sun) * max(dot(nw, -w3_sun_dir), 0.0) * mix(0.35, 1.0, open));
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + lean * 0.7 - w3_grid_rect.xy) * w3_grid_rect.z;  // (a stone's side that leans to the lamp gets more of it)
-	lit += texture(w3_grid, g).rgb * w3_grid_rect.w * mix(1.0, nr.a, 0.7 * detail);
+	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * mix(1.0, nr.a, 0.7 * detail);
+	{  // (as set_lit does it: by moonlight grass is a grey green, lamplight keeps its colour)
+		const vec3 GREY = vec3(0.30, 0.55, 0.15);
+		float grey = 0.55 * dim * dot(lit, GREY) / (dot(lit, GREY) + 2.0 * dot(lamp, GREY) + 0.02);
+		alb = mix(alb, dot(alb, GREY) * vec3(0.86, 1.06, 1.0), grey);
+	}
+	lit += lamp;
 	if (blocky) {
 		lit *= 1.0 + dot(tilt, vec3(-0.35, 0.8, -0.35));
 	}

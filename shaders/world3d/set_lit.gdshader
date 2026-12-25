@@ -32,7 +32,7 @@ uniform int skin[64];  // layer -> the layer drawn instead: one building in plas
 uniform float glow = 5.0;
 const float LIT_EDGE = 5.0;    // how bright a lit window is at its rim and in its middle
 const float LIT_MIDDLE = 14.0;
-const float MOON_GREY = 0.26;
+const float MOON_GREY = 0.62;
 uniform float painted = 0.0;  // 1 = the owner's models outdoors: their pictures hold light and shade of their own, so the game's sun and stored openness add less (SetLibrary.painted)
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
@@ -150,8 +150,8 @@ void fragment() {
 		float turn = fract(air.a) * 33.0 / 32.0 * TAU;
 		lit = air.rgb * max(0.0, 0.85 + 0.3 * wn.y + floor(air.a) / 63.0 * 1.4 * dot(wn.xz, vec2(cos(turn), sin(turn))));
 	} else if (!stored) {  // open sky from above, a little light back from the sunny side, the sun by its angle
-		float back = 0.11 - 0.08 * dot(wn.xz, normalize(w3_sun_dir.xz));
-		lit = w3_sky * (street ? 0.53 + 0.47 * wn.y : 0.20 + 0.13 * wn.y) + (fire_a * room.x + fire_b * room.y) * (0.8 + 0.2 * wn.y) + w3_sun * (back + 0.13 * painted + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0));
+		float back = street ? (0.20 - 0.01 * dot(wn.xz, normalize(w3_sun_dir.xz))) * (1.0 - 0.6 * max(wn.y, 0.0)) : 0.11 - 0.08 * dot(wn.xz, normalize(w3_sun_dir.xz));  // (a street throws much light at the walls in the shade)
+		lit = w3_sky * (street ? 0.65 + 0.35 * wn.y : 0.20 + 0.13 * wn.y) + (fire_a * room.x + fire_b * room.y) * (0.8 + 0.2 * wn.y) + w3_sun * (back + 0.04 * painted + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0));
 	}
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + wn.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;  // (walls read the grid a little in front of themselves)

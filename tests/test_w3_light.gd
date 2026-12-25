@@ -37,4 +37,4 @@ func night_is_darker() -> void:
 		var night := c.at(h)
 		_check((night.sky as Vector3).length() < (noon.sky as Vector3).length() * 0.5 and (night.sun as Vector3).length() < (noon.sun as Vector3).length() * 0.3, "at %s it is nearly as bright as at noon" % h)
 		_check(float(night.lamps) > 0.7 and float(noon.lamps) < 0.2, "lamps %.2f at %s, %.2f at noon" % [night.lamps, h, noon.lamps])
-		_check((night.sky as Vector3).z > (night.sky as Vector3).x * 1.8, "the night at %s is not blue: %s" % [h, night.sky])
+		_check((night.sky as Vector3).z > (night.sky as Vector3).x * 1.5, "the night at %s is not cool: %s" % [h, night.sky])

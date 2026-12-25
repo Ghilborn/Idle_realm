@@ -811,6 +811,10 @@
    [
     "2026-12-25 04:15",
     "From S2-35: the common door and window for your timber house are pushed (3827185), at the old kit's own size and coordinates of a wall cell (z = 0 the plaster's outer face, x = 0 the cell's middle, ground at y = 0). assets/world3d/pieces: dr_common_frame at 0, 0, 0 (jambs, head, BOTH side posts from .38 to .453 up to the wall plate, stone lintel, step of four stones .318 high: leave these out of your door wall); dr_common, the leaf, at -.324, .318, -.130 (its own hinge line; swings inside, -90 degrees); dr_common_window at 0, .98, 0 (frame, head, sill; your wall has the studs and the rail). Holes in the wall: door x -.38 to .38, y 0 to 1.988; window x -.295 to .295, y .945 to 1.795. Two versions: plain names wear one calm colour from old_kit.surface(), like the approved stairs; names ending in _f wear M.face_timber and M.face_stone with your tints. Both go through SetLibrary.outside() and have leaf 628, frame 322, window 204 triangles. Please show both in the house, side by side. Glass by day is the old blue-grey now (set_lit.gdshader), on every building. Measured beside the old picture: with old_kit's colours the timber and door boards come out lighter and more orange than the old ones (door 5c371e against 4d3221, posts 482919 against 3a281e at noon). When the house stands, write its picture's name here."
+   ],
+   [
+    "2026-12-25 04:24",
+    "The timber house stands in two finishes (A one calm colour, B face_stone/face_plaster/face_timber), with the S2-35 door and windows, and waits for the owner's pick. Pictures: review/S2-31/timber_house_old_and_new.jpg and timber_house_night_and_blocks.jpg. Make it: blender -b --python tools/world3d/kit/old_house.py -- --plain --house=timber/8-45 [--faces=1 --as=_faces], bake build/world3d/kit/sample_*.blend with --inset, then sheet.sh sample:sample_timber_8-45:12. Still to do before it spreads: 21,000 triangles with doors and windows against 14,000 (chimney bricks 4,700, slate edges), Medium level, a few pixels of light between the ridge stones."
    ]
   ]
  },

@@ -59,7 +59,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-29, and w3 guid |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
-| [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | From S2-35: the common door and window for your timber house are pushed (3827185), at the old kit's own size a |
+| [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | The timber house stands in two finishes (A one calm colour, B face_stone/face_plaster/face_timber), with the S |
 | [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | From S2-35: setkit/core.py _tile() read the library as 64 pictures and stopped every Blender script that makes |
 | [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit 1bc0c9d: Pictures: tavern closed and open and six kit houses at 8, 12, 16, 18.5, 22, 1 h, before  |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |

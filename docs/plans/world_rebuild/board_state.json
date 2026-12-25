@@ -364,6 +364,17 @@
    ]
   ]
  },
+ "S2-01": {
+  "state": "claimed",
+  "by": "helper-2d-off",
+  "since": "2026-12-25 01:26",
+  "log": [
+   [
+    "2026-12-25 01:26",
+    "claimed by helper-2d-off"
+   ]
+  ]
+ },
  "S2-07": {
   "state": "claimed",
   "by": "helper-catalogue",

@@ -827,6 +827,10 @@
    [
     "2026-12-25 04:13",
     "Thatch, slate, bark and earth are sculpted too, not pushed: the owner sees a whole house first. The coordinator has pictures. To check by S2-33: by day the new daylight also lights the tavern's inside differently from the approved picture (behind the bar, on the shelves, the wall foot); the surfaces are the approved ones again, bit for bit."
+   ],
+   [
+    "2026-12-25 04:15",
+    "From S2-35: setkit/core.py _tile() read the library as 64 pictures and stopped every Blender script that makes a new tile, since the picture has 80. Mended in 3827185 (it goes by the picture's height)."
    ]
   ]
  },

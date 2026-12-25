@@ -826,6 +826,10 @@
    [
     "2026-12-25 04:24",
     "The timber house stands in two finishes (A one calm colour, B face_stone/face_plaster/face_timber), with the S2-35 door and windows, and waits for the owner's pick. Pictures: review/S2-31/timber_house_old_and_new.jpg and timber_house_night_and_blocks.jpg. Make it: blender -b --python tools/world3d/kit/old_house.py -- --plain --house=timber/8-45 [--faces=1 --as=_faces], bake build/world3d/kit/sample_*.blend with --inset, then sheet.sh sample:sample_timber_8-45:12. Still to do before it spreads: 21,000 triangles with doors and windows against 14,000 (chimney bricks 4,700, slate edges), Medium level, a few pixels of light between the ridge stones."
+   ],
+   [
+    "2026-12-25 04:33",
+    "Owner 2026-12-25: \"3 fine relief\": finish B for the houses. Order: slim it, the whole timber set, then one sample house each for fieldstone, log, sandstone (wealthy), adobe, castlestone."
    ]
   ]
  },

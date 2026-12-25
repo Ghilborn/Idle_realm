@@ -199,6 +199,7 @@ class Houses extends WorldLayer3D:
 	var _sets: Array[SetNode] = []
 	var _waiting: Array[Node3D] = []  # holders whose set still loads
 	var _open: Node3D
+	var _up := false  # the hero is on an upper floor of it
 
 	func wants(kind: String) -> bool:
 		return kind == "building"
@@ -259,6 +260,14 @@ class Houses extends WorldLayer3D:
 	func is_ready(chunk: Vector2i) -> bool:
 		return not _waiting.any(func(h: Node3D) -> bool: return h.get_meta("chunk") == chunk)
 
+	func shift(by: Vector3) -> void:
+		for holder in get_children():
+			var s := holder.get_child(0) as SetNode if holder.get_child_count() > 0 else null
+			if s != null:
+				s.position += by
+			elif holder.has_meta("rect") and not _waiting.has(holder):
+				(holder as Node3D).position += by
+
 	func step(_delta: float) -> void:
 		for holder in _waiting:
 			var b: Dictionary = holder.get_meta("data")
@@ -276,11 +285,14 @@ class Houses extends WorldLayer3D:
 		for s in _sets:
 			s.lamps = float(view.clock.now.lamps)
 		var inside: Node3D = null
+		var here := World3DView.ground_of(hero.cell)
 		for ch: Node3D in get_children():
-			if (ch.get_meta("rect") as Rect2i).has_point(hero.cell) and not ch.is_queued_for_deletion():
+			if (ch.get_meta("rect") as Rect2i).has_point(here) and not ch.is_queued_for_deletion():
 				inside = ch
-		if inside != _open:
+		var up := here != hero.cell
+		if inside != _open or up != _up:
 			_show(_open, false)
+			_up = up
 			_show(inside, true)
 			_open = inside
 
@@ -288,10 +300,11 @@ class Houses extends WorldLayer3D:
 		if holder == null or not is_instance_valid(holder) or holder.get_child_count() == 0:
 			return
 		if holder.get_child(0) is SetNode:
-			(holder.get_child(0) as SetNode).open("in" if open else "closed")
+			(holder.get_child(0) as SetNode).open(("up_in" if _up else "in") if open else "closed")
 		else:
 			(holder.get_child(0) as Node3D).visible = not open
 			(holder.get_child(1) as Node3D).visible = open
+			(holder.get_child(1) as Node3D).position.y = Iso3D.STOREY if _up else 0.0  # (the same bare room one storey up)
 
 
 ## Walls as blocks; everything loose as a small box.
@@ -318,6 +331,6 @@ class Things extends WorldLayer3D:
 				else:
 					f.block(Vector3(0.5 - wide / 2, 0, 0.5 - wide / 2), Vector3(wide, 0.7, wide), "oak", GREY)
 		var mi := f.node()
-		mi.position = Iso3D.at(from, Iso3D.up_of_px(world.generator.height_at(from) * Heights.level_px())) - Vector3(0.5, 0.0, 0.5)
+		mi.position = Iso3D.place(from, Iso3D.up_of_px(world.generator.height_at(from) * Heights.level_px())) - Vector3(0.5, 0.0, 0.5)
 		add_child(mi)
 		return mi

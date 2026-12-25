@@ -36,7 +36,7 @@ func corner(c: Vector2i) -> Vector2:
 
 
 func corner_3d(c: Vector2i) -> Vector3:
-	return Iso3D.at(c) - Vector3(0.5, 0.0, 0.5)
+	return Iso3D.place(c) - Vector3(0.5, 0.0, 0.5)
 
 
 ## How far apart the two worlds are on the screen, in pixels, over the corners in view.

@@ -19,6 +19,7 @@ var horse: Horse3D  # the one ridden, or the body itself
 var card: ActorCard
 var cell_pos := Vector2.ZERO  # in cells, whole numbers = the middle of a cell
 var height := 0.0  # of the floor, in units
+var place := Vector3.INF  # the feet in 3D: goes before cell_pos and height (World3DView.place_of)
 var facing := 6  # HeroSprites row: 0 to 7 = W, NW, N, NE, E, SE, S, SW on the screen
 var house: Node3D  # (SetNode or KitHouse): the building they are in, or null outdoors
 var clock: SkyClock
@@ -156,7 +157,7 @@ func play(clip: String) -> void:
 
 
 func step(delta: float) -> void:
-	position = Vector3(cell_pos.x - Iso3D.origin.x + 0.5, height, cell_pos.y - Iso3D.origin.y + 0.5)
+	position = place if place != Vector3.INF else Vector3(cell_pos.x - Iso3D.origin.x + 0.5, height, cell_pos.y - Iso3D.origin.y + 0.5)
 	_turn(delta)
 	if clock == null or clock.now.is_empty():
 		return
@@ -178,6 +179,13 @@ func step(delta: float) -> void:
 		if near:
 			_cube = _goal.duplicate()
 		_put()
+
+
+## Iso3D.origin has moved.
+func shift(by: Vector3) -> void:
+	position += by
+	if _read_at != Vector3.INF:
+		_read_at += by
 
 
 func _turn(delta: float) -> void:

@@ -86,21 +86,22 @@ func step(delta: float) -> void:
 
 func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 	var up := Iso3D.up_of_px(-(n as Walker).visual.position.y) if n is Walker else 0.0  # (raised ground, a pier, a boat; sunk while wading)
-	var at := n.position
+	var nudge := Vector2.ZERO
 	if n == hero and a.body != null:
 		_dress_hero(a)
-		at += hero._work_nudge
-	var p := Iso3D.from_px(at, view.zero, up)
+		nudge = hero._work_nudge
+	var p := Iso3D.from_px(n.position, view.zero)
+	if n is Walker:
+		p = view.place_of(n, nudge) + Vector3.UP * (up - Iso3D.up_of_px((n as Walker).lift()))
 	if a.card != null:
 		a.card.follow(n.modulate)
 	elif n == hero:
 		if a.lying:  # on the back in the middle of the bed
-			p = Iso3D.at(hero.bed_cell(), up - Iso3D.up_of_px(Hero.BED_MIDDLE.y)) + Vector3.BACK * Iso3D.up_of_px(Hero.BODY_HALF)
+			p = view.floor_place(hero.bed_cell()) + Vector3.UP * (up - Iso3D.up_of_px(Hero.BED_MIDDLE.y)) + Vector3.BACK * Iso3D.up_of_px(Hero.BODY_HALF)
 	elif n is Animal:
 		a.facing = (n as Animal)._dir
 		a.horse.play("walk" if (n as Animal).going else "stand")
-	a.cell_pos = Vector2(p.x + Iso3D.origin.x - 0.5, p.z + Iso3D.origin.y - 0.5)
-	a.height = p.y
+	a.place = p
 	a.house = _house(n, a, delta)
 	a.step(delta)
 
@@ -125,7 +126,7 @@ func _dress_hero(a: Actor3D) -> void:
 
 ## The building that lights them: asked for again when they step onto another cell, and now and then (it may still be loading).
 func _house(n: Node2D, a: Actor3D, delta: float) -> Node3D:
-	var cell := Vector2i(roundi(a.cell_pos.x), roundi(a.cell_pos.y))
+	var cell := Vector2i(floori(a.place.x), floori(a.place.z)) + Iso3D.origin
 	var was: Array = _asked.get(n, [Vector2i.MAX, 0.0])
 	was[1] += delta
 	if was[0] == cell and was[1] < HOUSE_WAIT:
@@ -139,6 +140,12 @@ func _floor_shows(n: Node2D) -> bool:
 	if not n is Walker or n == hero or not Upstairs.is_upstairs((n as Walker).cell):
 		return true
 	return Upstairs.is_upstairs(hero.cell) and world.generator.upstairs.space_key((n as Walker).cell) == world.generator.upstairs.space_key(hero.cell)
+
+
+func shift(by: Vector3) -> void:
+	for n: Node2D in bodies:
+		if bodies[n] != null:
+			(bodies[n] as Actor3D).shift(by)
 
 
 func finish() -> void:

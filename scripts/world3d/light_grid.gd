@@ -112,6 +112,22 @@ func clear_walls(owner_key: Variant) -> void:
 	_wall_corner = Vector2.INF
 
 
+## Iso3D.origin has moved: all places go by `by`, and the picture drawn last is laid down there again, so the light stands still.
+func shift(by: Vector2) -> void:
+	for k: int in _lamps:
+		_lamps[k].at += by
+	for k: Variant in _walls:
+		var moved: Array[Rect2] = []
+		for r: Rect2 in _walls[k]:
+			moved.append(Rect2(r.position + by, r.size))
+		_walls[k] = moved
+	if _wall_corner != Vector2.INF:
+		_wall_corner += by
+	if _drawn_corner != Vector2.INF:
+		_drawn_corner += by
+		RenderingServer.global_shader_parameter_set("w3_grid_rect", Vector4(_drawn_corner.x, _drawn_corner.y, 1.0 / AREA, strength))
+
+
 ## `middle`: the hero's place (x, z). Call every frame.
 func step(delta: float, middle: Vector2) -> void:
 	var t0 := Time.get_ticks_usec()

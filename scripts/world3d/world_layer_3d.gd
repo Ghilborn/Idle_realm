@@ -58,6 +58,13 @@ func house_at(_cell: Vector2i) -> Node3D:
 	return null
 
 
+## Iso3D.origin has moved: everything here goes by `by` in the same frame. (What is set anew every frame need not.)
+func shift(by: Vector3) -> void:
+	for n in get_children():
+		if n is Node3D:
+			(n as Node3D).position += by
+
+
 ## Every frame, after the hero and the camera have moved.
 func step(_delta: float) -> void:
 	pass

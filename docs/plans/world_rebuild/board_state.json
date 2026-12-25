@@ -405,6 +405,10 @@
    [
     "2026-12-25 01:23",
     "claimed by helper-trees"
+   ],
+   [
+    "2026-12-25 01:28",
+    "A fresh import in the cloud stopped without importing anything (tools/world3d/models_light.blend, no Blender path). Fixed in project.godot on world3d: git pull --rebase, then w3 import (1 min)."
    ]
   ]
  },

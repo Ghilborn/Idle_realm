@@ -55,7 +55,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | - |  |
 | [ ] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | - |  |
 | [ ] | S2-13 | Townsfolk in 3D | L | S2-12 | - |  |
-| [~] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | claimed by helper-trees |
+| [~] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | A fresh import in the cloud stopped without importing anything (tools/world3d/models_light.blend, no Blender p |
 | [ ] | S2-27 | Any house from the kit | L | S2-07, S2-09 | - |  |
 | [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | - |  |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |

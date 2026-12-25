@@ -83,7 +83,7 @@ func follows() -> void:
 		for c: Vector2i in ground._chunks:
 			_check(world.is_chunk_loaded(c), "the ground of chunk %s stayed behind" % c)
 			_check(ground._chunks[c].position == Vector3(c.x * 16 - at.x, 0, c.y * 16 - at.y), "chunk %s did not move with the origin" % c)
-	for k: int in [Ground3D.MAIN_STREET, Ground3D.SIDE_STREET, Ground3D.YARD, GroundBlend.GRASS, GroundBlend.BLOOM]:
+	for k: int in [Ground3D.MAIN_STREET, Ground3D.SIDE_STREET, Ground3D.PLANKS, GroundBlend.GRASS, GroundBlend.BLOOM]:
 		_check(seen.has(k), "never saw %s" % Ground3D.kinds()[k].name)
 	var here := from + Vector2i(256, 250)  # something is built: only the ground near it is done again
 	for y in 3:

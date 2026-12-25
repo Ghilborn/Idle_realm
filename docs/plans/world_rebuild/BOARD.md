@@ -60,7 +60,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-29, and w3 guid |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [~] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | Owner, 2026-12-25: "Stairs approved." Next: the whole timber house; the old kit's door and window (S2-35) go i |
-| [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | Samples of the new direction are pushed: library_faces.py (sculpted stone, plaster, timber and a beam's end) a |
+| [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | Thatch, slate, bark and earth are sculpted too, not pushed: the owner sees a whole house first. The coordinato |
 | [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit 1bc0c9d: Pictures: tavern closed and open and six kit houses at 8, 12, 16, 18.5, 22, 1 h, before  |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | SAMPLE for the owner: common door with step and common window from kit3_style.py door()/window(), pictures in  |
@@ -68,7 +68,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Town paving approved and pushed (7ae7afa, committed under S2-05 by mistake). For the kerb, S2-41: the road's e |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31, S2-33, S2-35, S2-38, S2-41 | - |  |
 | [ ] | S2-39 | The other styles, once the first is approved | XL | S2-31, S2-37 | - |  |
-| [~] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | claimed by helper-view |
+| [~] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | Waits for a run on the owner's phone: button Find out (4 min) in the lab, then Copy. Suspect: Engine.max_fps 6 |
 | [~] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light | claimed by helper-light |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [~] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | claimed by helper-houses |

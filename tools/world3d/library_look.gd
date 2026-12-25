@@ -3,8 +3,8 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --audio-driver Dummy --resolution 900x900 --script res://tools/world3d/library_look.gd -- --in=build/world3d/faces --out=/tmp/faces SHOT ...
 ##   SHOT  stone:12  plaster:22  timber:12  all:12      a block (or all three beside each other) at that hour; stone:12:0.0625 with voxel blocks
 
-const FACES := ["stone", "plaster", "timber", "timber_end", "thatch", "slate", "bark", "earth", "ground"]
-const SPAN := {"stone": 2.0, "plaster": 3.0, "timber": 1.6, "timber_end": 0.5, "thatch": 2.0, "slate": 1.6, "bark": 1.5, "earth": 3.0, "ground": 1.0}
+const FACES := ["stone", "plaster", "timber", "timber_end", "thatch", "slate", "bark", "earth", "log", "adobe", "castle", "ground"]
+const SPAN := {"stone": 2.0, "plaster": 3.0, "timber": 1.6, "timber_end": 0.5, "thatch": 2.0, "slate": 1.6, "bark": 1.5, "earth": 3.0, "log": 1.6, "adobe": 3.0, "castle": 2.0, "ground": 1.0}
 const TINT := Color(1, 1, 1)
 const STONE := Color(0.437, 0.440, 0.453)  # kit v3's colours on the pale faces: COLOURS in library_faces.py
 const PLASTER := Color(0.737, 0.642, 0.483)
@@ -13,6 +13,9 @@ const THATCH := Color(0.300, 0.337, 0.431)
 const SLATE := Color(0.093, 0.108, 0.135)
 const BARK := Color(0.349, 0.362, 0.378)
 const EARTH := Color(0.416, 0.460, 0.533)
+const LOG := Color(0.346, 0.329, 0.37)
+const ADOBE := Color(0.808, 0.801, 0.780)
+const CASTLE := Color(0.410, 0.400, 0.380)
 const OAK := Color(0.192, 0.193, 0.215)
 
 var clock := SkyClock.new()
@@ -99,8 +102,23 @@ func _run() -> void:
 						var one := _block(Vector3(-0.60 + 0.262 * k + 0.13 * (row % 2), 0.20 + 0.115 * row, 0.36 - 0.17 * row), Vector3(0.255, 0.022, 0.34), 0.005, ["slate", "slate", "slate"], 0, SLATE * (0.78 + 0.13 * ((n * 5) % 7)))
 						one.rotation.x = 0.52 + 0.02 * ((n * 3) % 4)
 			"bark":
-				_log(Vector3(0, 0.24, 0.0), 0.23, 1.5)
+				_log(Vector3(0, 0.24, 0.0), 0.23, 1.5, "bark", BARK)
 				look.y = 0.22
+			"log":  # a wall of them
+				for k in 4:
+					_log(Vector3(0.05 * (k % 2), 0.16 + 0.275 * k, 0.0), 0.16, 1.6, "log", LOG * (0.90 + 0.08 * ((k * 3) % 4)))
+				look.y = 0.42
+				high = 2.0
+			"adobe":
+				_block(Vector3(0, 0.53, 0), Vector3(1.2, 1.1, 0.34), 0.075, ["adobe", "adobe", "adobe"], 0, ADOBE)
+				look.y = 0.5
+				high = 2.0
+			"castle":
+				_block(Vector3(0, 0.22, 0), Vector3(1.15, 0.46, 0.5), 0.022, ["castle", "castle", "castle"], 5, CASTLE)
+				_block(Vector3(-0.31, 0.66, 0), Vector3(0.52, 0.40, 0.48), 0.022, ["castle", "castle", "castle"], 5, CASTLE * 1.12)
+				_block(Vector3(0.28, 0.66, 0.0), Vector3(0.62, 0.40, 0.48), 0.022, ["castle", "castle", "castle"], 5, CASTLE * 0.88)
+				look.y = 0.42
+				high = 2.0
 			"earth":
 				_block(Vector3(0, 0.03, 0), Vector3(1.5, 0.16, 1.5), 0.02, ["earth", "earth", "earth"], 0, EARTH)
 				look.y = 0.05
@@ -214,7 +232,7 @@ func _block(at: Vector3, size: Vector3, worn: float, faces: Array, chips: int, t
 
 
 ## A round log along x, in its bark; the end is sawn.
-func _log(at: Vector3, thick: float, long: float) -> void:
+func _log(at: Vector3, thick: float, long: float, face: String, tint: Color) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var around := 28
@@ -223,8 +241,9 @@ func _log(at: Vector3, thick: float, long: float) -> void:
 			var a := TAU * k / around
 			var out := Vector3(0, cos(a), sin(a))
 			st.set_normal(out)
-			st.set_uv(Vector2(float(k) / around * roundf(TAU * thick / 1.5 * 1.0 + 0.5), (float(i) / 12 - 0.5) * long / 1.5))
-			st.set_color(Color(BARK.r, BARK.g, BARK.b, (FACES.find("bark") + 0.5) / 64.0))
+			var uv := Vector2(float(k) / around * roundf(TAU * thick / 1.5 * 1.0 + 0.5), (float(i) / 12 - 0.5) * long / SPAN[face] + at.y * 2.3)
+			st.set_uv(uv if face == "bark" else Vector2(uv.y, uv.x))  # (bark runs along V, a peeled log along U)
+			st.set_color(Color(tint.r, tint.g, tint.b, (FACES.find(face) + 0.5) / 64.0))
 			st.add_vertex(Vector3((float(i) / 12 - 0.5) * long, 0, 0) + out * thick * (1.0 + 0.03 * sin(a * 2.0 + i * 0.5)))
 	for i in 12:
 		for k in around:

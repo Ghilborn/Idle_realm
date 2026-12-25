@@ -5,7 +5,7 @@ Every mark is a cut in a real surface, in units: the planes a mason leaves, sing
 trowel, the growth rings of a sliced log, its pores and drying splits. Blender lays the surface out as a fine mesh and renders what the
 light needs: which way it leans, how open each spot is. The faces themselves are pale and plain; a tint gives each its colour (`tint` below; library.json lists those of kit v3).
 
-  python3 tools/world3d/library_faces.py [stone plaster timber] [--out=build/world3d/faces]       about 1 minute
+  python3 tools/world3d/library_faces.py [stone plaster timber ... all without names] [--out=build/world3d/faces]       about 1 minute
 gives NAME_albedo.png and NAME_nrm.png (512 px, both ways without a seam): normal x, y, roughness, openness, as in library.py.
 """
 import json
@@ -268,13 +268,127 @@ def earth(seed=81):
     return s, dict(colour='#9c8a74', wet=.95, dirt=.40, crest=.08, warm=(1.0, .95, .88), deep=1.0, sky=.08)
 
 
+def log(seed=91):
+    """A peeled log, x along the trunk: long fibres that ripple a little, scoops of the drawknife, knots, drying splits, a rag of bark here and there."""
+    s = Slab(1.6, seed)
+    r = s.r
+    y, x = np.mgrid[0:N, 0:N] / N * s.span
+    wrap = lambda d: (d + s.span / 2) % s.span - s.span / 2
+    way = .016 * s.drift(1.6) + .004 * s.drift(6, sx=2.4, sy=.8)
+    knots = [(*s.place(), r.uniform(.020, .034)) for _ in range(5)]
+    knot = np.zeros((N, N))
+    for kx, ky, size in knots:
+        dx, dy = wrap(x - kx), wrap(y - ky)
+        way += -np.sign(dy) * size * .9 * np.exp(-(dx / (size * 3.4)) ** 2) * np.exp(-np.abs(dy) / (size * 2.6)) * np.minimum(np.abs(dy) / (size * .4), 1)
+        d = np.hypot(dx * .8, dy) / size * (1 + .10 * s.drift(6))
+        knot = np.maximum(knot, step(1.10, .85, d))
+        s.h += .0060 * np.exp(-(d / 1.5) ** 2) - .0040 * step(.55, .25, d)  # it stands out, its heart has shrunk
+        s.tone += -.16 * step(1.25, .95, d) * step(.55, .95, d) - .10 * knot * (.5 + .5 * np.sin(d * 15))
+    at_y = ((y + way) / s.span * N).astype(int) % N
+    line = np.random.default_rng(seed + 1).standard_normal(N)  # the fibres: one height for each line along the trunk
+    f = np.abs(np.fft.fftfreq(N, 1 / N))
+    fibre = lambda lo, hi: (lambda a: a / a.std())(np.fft.ifft(np.fft.fft(line) * ((f > lo) & (f < hi)) / np.maximum(f, 1) ** .5).real)
+    fine, broad = fibre(60, 300)[at_y], fibre(10, 50)[at_y]
+    worn = .5 + .5 * np.clip(s.drift(5, sx=.35, sy=1.4), -1, 1)
+    s.h += (.0007 * fine + .0010 * broad) * (.35 + .65 * worn) * (1 - knot)
+    s.tone += (.045 * broad + .040 * fine) * (.4 + .6 * worn) * (1 - knot)
+    scoop = np.full((N, N), .01)
+    for _ in range(120):  # the drawknife: long flat pulls
+        px, py = s.place()
+        at, a, b = s.spot(px, py, r.normal(0, .05), r.uniform(.20, .38), r.uniform(.045, .080))
+        scoop[at] = np.minimum(scoop[at], -r.uniform(.0003, .0022) + .0042 * (a * a + b * b))
+    s.h += scoop
+    for _ in range(7):  # splits from drying, long and tapering
+        px, py = s.place()
+        long, wide = r.uniform(.14, .42), r.uniform(.0022, .0046)
+        at, a, b = s.spot(px, py, r.normal(0, .02), long, .05)
+        run = (.007 * np.sin(a * 3 + px * 9) + .0024 * np.sin(a * 12 + py * 7)) / .05
+        c = np.clip(1 - np.abs(b - run) * .05 / (wide * np.sqrt(np.clip(1 - a * a, 0, 1)) + 1e-5), 0, 1)
+        s.h[at] -= c ** .7 * .014
+        s.tone[at] -= c ** .7 * .50
+    rag = step(1.15, 1.30, s.drift(4, sx=.45, sy=1.5) + .25 * s.drift(18, sx=.5, sy=1.4))  # the inner bark that the knife missed
+    s.h += .0030 * rag * (1 + .25 * s.drift(30))
+    s.tone += -.17 * rag + .055 * s.drift(1.8, sx=.5, sy=2)
+    return s, dict(colour='#a5815f', wet=.82, dirt=.30, crest=.18, warm=(1.0, .92, .83), deep=1.4, sky=.22)
+
+
+def adobe(seed=101):
+    """Clay plaster laid on by hand and whitewashed: soft hollows, the sweep of a palm with its finger lines, chopped straw, a few hair cracks."""
+    s = Slab(3.0, seed)
+    r = s.r
+    s.h += .016 * s.drift(3.2) + .005 * s.drift(9)
+    for _ in range(620):  # the palm: one wide, soft push, thinning out at its end
+        x, y = s.place()
+        turn, long, wide, bend = r.normal(.25, .75), r.uniform(.16, .34), r.uniform(.09, .15), r.uniform(-.5, .5)
+        at, a, b = s.spot(x, y, turn, long, wide * 1.6)
+        b = 1.6 * b + bend * (a * a - .4)
+        on = step(1., .45, np.abs(b)) * step(1., .30, np.abs(a))
+        old = s.h[at]
+        flat = (old * on).sum() / max(on.sum(), 1) + .0032 * b * r.uniform(-1, 1)
+        s.h[at] = old + (flat - old) * on * .55 + .0016 * np.exp(-((a - .82) / .16) ** 2) * step(1., .5, np.abs(b))
+        if r.random() < .34:  # its fingers
+            s.h[at] += .0007 * np.cos(b * 13) * on
+        s.tone[at] = s.tone[at] * (1 - .5 * on) + on * r.normal(0, .014)
+    s.h = soft(s.h, 3.4)
+    for _ in range(620):  # chopped straw, half in the wall
+        x, y = s.place()
+        at, a, b = s.spot(x, y, r.uniform(0, 3.14), r.uniform(.010, .034), .0026)
+        up = np.clip(1 - b * b, 0, 1) ** .5 * step(1, .85, np.abs(a))
+        s.h[at] += up * (.0016 if r.random() < .7 else -.0016)
+        s.tone[at] -= up * .035
+    for _ in range(9):  # hair cracks
+        x, y = s.place()
+        turn = r.uniform(0, 6.28)
+        for _ in range(int(r.uniform(9, 22))):
+            at, a, b = s.spot(x, y, turn, .024, .0042)
+            c = np.clip(1 - np.abs(b) * 2.0, 0, 1) * step(1, .8, np.abs(a))
+            s.h[at] = np.minimum(s.h[at], s.h[at] - c * .0020)
+            s.tone[at] -= c * .09
+            x, y, turn = x + .036 * np.cos(turn), y + .036 * np.sin(turn), turn + r.normal(0, .38)
+    s.h += .00035 * s.drift(60, power=.7) + .00028 * s.drift(130, power=.4)
+    s.tone += .030 * s.drift(2.5) + .016 * s.drift(14) + .012 * s.drift(110, power=.3)
+    return s, dict(colour='#ddd5c7', wet=.96, dirt=.24, crest=.06, warm=(1.0, .96, .89), deep=1.5, sky=.42)
+
+
+def castle(seed=111):
+    """The rough face of a castle block, split and pitched off with a hammer: big slanting breaks, shells struck from their edges, the marks of a pick."""
+    s = Slab(2.0, seed)
+    r = s.r
+    s.h[:] = .03
+    for _ in range(95):  # the breaks
+        x, y = s.place()
+        at, a, b = s.spot(x, y, r.uniform(0, 6.28), r.uniform(.24, .46), r.uniform(.17, .32))
+        s.h[at] = np.minimum(s.h[at], r.uniform(-.010, .003) + r.normal(0, .0060) * a + r.normal(0, .0060) * b + .030 * np.hypot(a, b) ** 4)
+    for _ in range(230):  # shells: hollow, with a sharp upper end where the hammer hit
+        x, y = s.place()
+        at, a, b = s.spot(x, y, r.uniform(0, 6.28), r.uniform(.04, .11), r.uniform(.03, .08))
+        d = np.hypot(a, b)
+        cut = np.clip(1 - d * d, 0, 1) * (.35 + .65 * step(-1, .6, a)) * r.uniform(.0020, .0062)
+        s.h[at] -= cut * (1 + .10 * np.sin(d * 26))
+    s.h = soft(s.h, 1.7)
+    s.h += .0022 * s.drift(9, power=1.2)
+    for _ in range(420):  # the pick: single holes, each with a short tail
+        x, y = s.place()
+        at, a, b = s.spot(x, y, .9 + r.normal(0, .5), r.uniform(.012, .030), r.uniform(.006, .010))
+        s.h[at] -= np.clip(1 - b * b, 0, 1) * step(-1, -.5, a) * step(1, -.4, a) * r.uniform(.0014, .0038)
+    for _ in range(700):  # pores
+        x, y = s.place()
+        size = .0022 + .0060 * r.random() ** 4
+        at, a, b = s.spot(x, y, 0, size, size * r.uniform(.6, 1))
+        s.h[at] -= np.clip(1 - a * a - b * b, 0, 1) ** .5 * size * .35
+    s.h += .0011 * s.drift(40, power=.9)
+    s.tone += .075 * s.drift(2.2) + .045 * s.drift(80, power=.3)
+    return s, dict(colour='#b0afad', wet=.90, dirt=.30, crest=.13, warm=(1.0, .98, .95), deep=1.5, sky=.34)
+
+
 # The colours of kit v3 (docs/art/style_v3_palette.json), a little cooler and darker, for the sun of the 3D view is warm: lit, they are the old ones.
 COLOURS = {'stone': {'castle': '#7f8084', 'common': '#807b75', 'step': '#97928a', 'pale': '#aea99e'},
            'plaster': {'common': '#c0ad8d', 'farm': '#c9c2b2', 'slum': '#928979'},
            'timber': {'board': '#6f5843', 'door': '#5c4634', 'beam': '#41352c'}}
 COLOURS['timber_end'] = COLOURS['timber']
 COLOURS.update({'thatch': {'farm': '#706756', 'dark': '#4d463d'}, 'slate': {'common': '#363c47', 'wealthy': '#2b313c', 'fresh': '#4a515e'},
-                'bark': {'oak': '#564f48', 'pole': '#6b5a49'}, 'earth': {'town': '#686056', 'dry': '#82796c'}})
+                'bark': {'oak': '#564f48', 'pole': '#6b5a49'}, 'earth': {'town': '#686056', 'dry': '#82796c'},
+                'log': {'common': '#654c3a', 'dark': '#4f3d31'}, 'adobe': {'white': '#c9c1b2', 'sand': '#b79f80', 'dust': '#a08d74'}, 'castle': {'common': '#75736f', 'dark': '#5c5b59', 'pale': '#949089'}})
 
 
 def linear(colour):
@@ -282,12 +396,13 @@ def linear(colour):
     return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 
 
-def tint(name, colour, looks={'stone': '#b9babd', 'plaster': '#dcd3c4', 'timber': '#8f7760', 'timber_end': '#96806a', 'thatch': '#c2aa80', 'slate': '#a9adb6', 'bark': '#8d8073', 'earth': '#9c8a74'}):
+def tint(name, colour, looks={'stone': '#b9babd', 'plaster': '#dcd3c4', 'timber': '#8f7760', 'timber_end': '#96806a', 'thatch': '#c2aa80', 'slate': '#a9adb6', 'bark': '#8d8073', 'earth': '#9c8a74', 'log': '#a5815f', 'adobe': '#ddd5c7', 'castle': '#b0afad'}):
     return [round(float(v), 3) for v in linear(colour) / linear(looks[name])]
 
 
-SPAN = {'stone': 2.0, 'plaster': 3.0, 'timber': 1.6, 'timber_end': .5, 'thatch': 2.0, 'slate': 1.6, 'bark': 1.5, 'earth': 3.0}  # how many units one picture covers
-FACES = {'stone': stone, 'plaster': plaster, 'timber': timber, 'timber_end': timber_end, 'thatch': thatch, 'slate': slate, 'bark': bark, 'earth': earth}
+SPAN = {'stone': 2.0, 'plaster': 3.0, 'timber': 1.6, 'timber_end': .5, 'thatch': 2.0, 'slate': 1.6, 'bark': 1.5, 'earth': 3.0, 'log': 1.6, 'adobe': 3.0, 'castle': 2.0}  # how many units one picture covers
+FACES = {'stone': stone, 'plaster': plaster, 'timber': timber, 'timber_end': timber_end, 'thatch': thatch, 'slate': slate, 'bark': bark, 'earth': earth,
+         'log': log, 'adobe': adobe, 'castle': castle}
 
 
 # ---- Blender: the mesh and its light ------------------------------------------------------------------------------------------

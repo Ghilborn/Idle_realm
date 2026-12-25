@@ -612,7 +612,13 @@ PLAIN = [  # layers 72 to 76: the stones of the houses (2, 3, 4, 7, 24) without 
     ('brick', 1.4, lambda: stoneface(170, (.66, .36, .27), .42, .55, stain=.24, spread=.26, rough=.8)),
     ('rough_stone', 2.0, lambda: stoneface(340, (.56, .54, .51), .44, .75, chisel=.35, stain=.22, spread=.28, deep=7)),
 ]
+MORE = ['log', 'adobe', 'castle']  # layers 77 to 79, sculpted too; written as 34 to 36
 ALL = 80
+
+
+def drawn(n):
+    """The sculpted face behind a layer, or None."""
+    return FACES[n - 64] if 64 <= n < 72 else MORE[n - 77] if 77 <= n < 80 else None
 
 
 # ---- files ---------------------------------------------------------------------------------------------------------------
@@ -623,8 +629,8 @@ def picture(name):
 
 def make(n):
     if n >= 64:
-        if n < 64 + len(FACES):  # (sculpted before: library_faces.py; the place of a face that is not there yet stays grey)
-            files = [os.path.join(ROOT, 'build/world3d/faces/%s_%s.png' % (FACES[n - 64], k)) for k in ('albedo', 'nrm')]
+        if drawn(n):  # (sculpted before: library_faces.py; the place of a face that is not there yet stays grey)
+            files = [os.path.join(ROOT, 'build/world3d/faces/%s_%s.png' % (drawn(n), k)) for k in ('albedo', 'nrm')]
             if os.path.isfile(files[0]):
                 return (n, *[picture(f) for f in files])
         if not 72 <= n < 72 + len(PLAIN):
@@ -680,8 +686,9 @@ def main():
     png(os.path.join(LIB, 'library_nrm.png'), lay(M))
     json.dump({name: {'layer': n, 'span': span} for n, (name, span, _) in enumerate(LAYERS)}, open(os.path.join(LIB, 'library.json'), 'w', newline='\n'), indent=1)
     import library_faces as sculpted
-    json.dump({'face_' + f: {'layer': WORN + k, 'drawn': 64 + k, 'span': sculpted.SPAN[f], 'tints': {c: sculpted.tint(f, v) for c, v in sculpted.COLOURS[f].items()}}
-               for k, f in enumerate(FACES) if f in sculpted.FACES}, open(os.path.join(LIB, 'library_faces.json'), 'w', newline='\n'), indent=1)
+    worn = [(f, WORN + k, 64 + k) for k, f in enumerate(FACES)] + [(f, 34 + k, 77 + k) for k, f in enumerate(MORE)]
+    json.dump({'face_' + f: {'layer': k, 'drawn': n, 'span': sculpted.SPAN[f], 'tints': {c: sculpted.tint(f, v) for c, v in sculpted.COLOURS[f].items()}}
+               for f, k, n in worn if f in sculpted.FACES}, open(os.path.join(LIB, 'library_faces.json'), 'w', newline='\n'), indent=1)
     text = open(os.path.join(ROOT, 'docs/plans/world_rebuild/reference/library_import.txt'), encoding='utf-8').read()
     for f in ('library_albedo', 'library_nrm'):
         p = os.path.join(LIB, f + '.png.import')

@@ -230,6 +230,8 @@ static func outside(m: ShaderMaterial) -> ShaderMaterial:
 	var skin := PackedInt32Array(range(64))
 	for k in 8:
 		skin[26 + k] = 64 + k  # face_stone, face_plaster ... of library_faces.json
+	for k in 3:
+		skin[34 + k] = 77 + k  # face_log, face_adobe, face_castle
 	var plain := [2, 3, 4, 7, 24]
 	for k in plain.size():
 		skin[plain[k]] = 72 + k  # the stones without painted joints

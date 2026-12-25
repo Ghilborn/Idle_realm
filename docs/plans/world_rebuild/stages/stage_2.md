@@ -714,7 +714,7 @@ fetch: `code art`
 ---
 
 ### S2-37 One corner of the world
-needs: S2-29, S2-31
+needs: S2-31
 owns: `scenes/corner_look.tscn`, `scripts/dev/corner_look.gd`
 size: S
 gate: owner
@@ -722,7 +722,7 @@ fetch: `art`
 
 **Goal** Paving with its curb, grass, one house of the previous kit with its steps and door, one oak, a lamp, the hero: one small place that looks like a finished $100 game, before anything is made in number.
 
-**Approved so far** (owner, 2026-12-25): stairs, town paving, curb, grass, the timber house in fine relief with its door and window. Open: the oak (S2-29). Take each as it stands on `world3d`; the tasks they come from may still be making more of the same.
+**Approved so far** (owner, 2026-12-25): stairs, town paving, curb, grass, the timber house in fine relief with its door and window. Open: the oak (S2-29): build the corner with today's oak and take the new one when it comes; the owner sees the corner only after their yes to the oak. Take each as it stands on `world3d`; the tasks they come from may still be making more of the same.
 
 **Read first** `w3 guide 6.6`. The notes with the owner's words on each sample.
 

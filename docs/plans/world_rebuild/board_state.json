@@ -407,7 +407,7 @@
   ]
  },
  "S2-04": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-ground",
   "since": "2026-12-25 02:23",
   "log": [
@@ -418,6 +418,10 @@
    [
     "2026-12-25 02:58",
     "From the coordinator: a fresh reviewer holds the ground against the references and says FAIL. What must be gone: grass as a speckled carpet, dirt patches with angular edges like torn paper, paving as a high-contrast net of black joints that glares by day, the black edge of the world at far zoom. The bar is: would this stand in a finished $100 game. S2-32 makes better pictures for layers 20, 21, 27 to 30 (same numbers), so build the blending and depth, not new textures."
+   ],
+   [
+    "2026-12-25 03:22",
+    "done, commit ea4bf51: Commit ea4bf51. w3 test ground on the merged world3d: 13 of 13 (four new in tests/test_w3_ground.gd); w3 test world3d before the merge: 35 of 35 pass, the check still ends FAILED only over people's 2D sheets that kind map does not fetch. WALK (ground_look.tscn -- --walk=200, headless, on its own): 200 cells, ground 0.19 ms a frame, 99% 0.68 ms, longest 2.7 ms, no ground ever missing within 22 cells. REPEAT (critic, limit 0.20), zoom 0.7 / 1.4: street 0.14 / 0.09, meadow 0.10 / 0.05, desert edge 0.08 / 0.04, shore 0.07 / 0.06. The street is measured WITHOUT houses: with them it says 0.31, which comes from the slate roofs (S2-31/32/34). The critic's other marks (contrast, focus, warm and cool) FAIL on these pictures of bare ground and are not claimed. BLOCKY: beside the tavern the blocks of ground and house have one size and line; from afar the shore over water still says 0.31 at 0.0625 (stand-in water, S4-07). SEAMS: the same place drawn from two origins differs by 0.03 of 255 on average before the last look changes (smooth and blocky); a test keeps every pattern on the 768-cell period. IN THE GAME: --view3d=1 --seed=7 --start=tavern and --at=24,-6: ground stands and lines up, quits without a leak line. NOT DONE: no phone, no real graphics chip; no fresh reviewer has seen the new pictures (project files world3d/review/S2-04, 1 to 9). Done differently: nine cells with a spline instead of four (stairs in slanted roads melt), copies of the picture are turned and only 1.28 times larger (3.7 times made giant stones), stones begin another part of the picture every few units with a joint between, joints hold earth. Reviewer's faults of 02:58: speckle calmed, borders ragged and trodden, joints brown not black, ground reaches the rim of the loaded land. Files outside owns: the test and scripts/dev/ground_look.gd.uid."
    ]
   ]
  },

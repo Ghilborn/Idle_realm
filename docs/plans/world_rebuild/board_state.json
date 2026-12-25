@@ -418,7 +418,7 @@
   ]
  },
  "S2-09": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-kit",
   "since": "2026-12-25 01:24",
   "log": [
@@ -429,6 +429,10 @@
    [
     "2026-12-25 02:09",
     "For S2-10 and S2-27. kit.json: '<sheet without kit4/>/<id>' -> mesh (a list: one by the dice of its place; '' = nothing to put), part, turn, up, once, along, shift; 'run' = pictures added to u per cell along the piece. tools/world3d/kit/stand.gd puts a planned house together and is written to be taken over by KitHouse: spots() places, lie() sag and tint drift, melt() one mesh, open_fronts() counters and awnings beside a shop's door, floors(). Houses must cast shadows DOUBLE_SIDED (the plan has no back walls or far slopes). Near corner posts carry 'clip' in the opened view: cut them at STUB. New styles: a class like Timber/Fieldstone in houses.py, then make.sh (bakes only what changed, about a minute), ids.sh --styles=... must say IDS OK, sheet.sh takes the pictures. BuildingKit needs the json of the old kit: git sparse-checkout add '/assets/rendered/kit4/*.json' '/assets/rendered/buildings3/*.json' '/assets/rendered/buildings2/*.json'. The ten worlds hold no village within reach, so village houses (log) are not counted yet."
+   ],
+   [
+    "2026-12-25 02:09",
+    "done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, none without a model, IDS OK. tests/test_w3_houses.gd: every row has its model, neighbours reach both ends of their cell and end at one height. Eight in a row and every order of two, smooth and blocky, and 14 whole houses day, night, blocky and opened: no gap seen by the builder. Pictures: project files world3d/review/S2-09 (1 to 4). NOT done: no fresh reviewer has seen them; please have them looked at. w3 test world3d: 19 pass; 'the game runs without 2D drawing' fails here because this art download lacks assets/rendered (tile set is null): run it with the full download. Over the triangle budget: open shop 806, balcony about 580, porches 386-618, lean-tos 322-406, big chimney 508, wide gables up to 457, some yard piles up to 648, stone windows 314-324; whole houses have 3,000 to 14,500. Outside owns: tests/test_w3_houses.gd. The tavern's chimney row has a new height, since its model was replaced."
    ]
   ]
  },

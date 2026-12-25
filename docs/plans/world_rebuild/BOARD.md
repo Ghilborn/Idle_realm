@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**27 of 134 done**, 3 claimed, 0 waiting for the owner, 1 blocked. About 97 hours of work left.
+**28 of 134 done**, 2 claimed, 0 waiting for the owner, 1 blocked. About 95 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (5 of 27 done)
+## Stage 2 (6 of 27 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -50,13 +50,13 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | - |  |
 | [x] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | done, commit 3b6772b: w3 test world3d,interior on 3b6772b (after the merge with S2-14's first push): 20 passed |
 | [ ] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | - |  |
-| [~] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | For S2-10 and S2-27. kit.json: '<sheet without kit4/>/<id>' -> mesh (a list: one by the dice of its place; ''  |
-| [ ] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | - |  |
+| [x] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, n |
+| [ ] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe **ready** | XL | S2-09 | - |  |
 | [ ] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | - |  |
 | [ ] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | - |  |
 | [ ] | S2-13 | Townsfolk in 3D | L | S2-12 | - |  |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
-| [ ] | S2-27 | Any house from the kit | L | S2-07, S2-09 | - |  |
+| [ ] | S2-27 | Any house from the kit **ready** | L | S2-07, S2-09 | - |  |
 | [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | - |  |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |
 | [ ] | S2-17 | Doors | M | S2-15 | - |  |

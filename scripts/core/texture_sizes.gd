@@ -62,9 +62,17 @@ static func list_exported(root: String = "res://assets") -> Array[Dictionary]:
 			var path := dir.path_join(file)
 			if is_excluded(path, excludes):
 				continue
-			out.append({"path": path, "size": png_size(path)})
+			out.append({"path": path, "size": _on_gpu(path, png_size(path))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["path"]) < String(b["path"]))
 	return out
+
+
+## A picture imported as a stack of layers never reaches the GPU as one sheet: what counts is one layer.
+static func _on_gpu(path: String, size: Vector2i) -> Vector2i:
+	var how := ConfigFile.new()
+	if how.load(path + ".import") != OK or how.get_value("remap", "importer", "") != "2d_array_texture":
+		return size
+	return size / Vector2i(maxi(1, int(how.get_value("params", "slices/horizontal", 1))), maxi(1, int(how.get_value("params", "slices/vertical", 1))))
 
 
 ## Problems found: an exported PNG over LIMIT on a side (there is no allow list any more).

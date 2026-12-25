@@ -131,11 +131,11 @@ func _apart(view: World3DView, zoom: float, down: float) -> float:
 
 
 func _settle(world: WorldMap, view: World3DView, chunks: Array[Vector2i]) -> void:
-	var tries := 0
-	while not world.finish_view(chunks) and tries < 1000:
+	var until := Time.get_ticks_msec() + 60000  # (files load on other threads: a busy machine needs time, not more tries)
+	while not world.finish_view(chunks) and Time.get_ticks_msec() < until:
 		_step(view)
-		tries += 1
-	_check(tries < 1000 and view.view_ready(chunks), "the view never gets ready")
+		OS.delay_usec(500)
+	_check(view.view_ready(chunks), "the view never gets ready")
 
 
 ## The view shows what the game holds, no more and no less.

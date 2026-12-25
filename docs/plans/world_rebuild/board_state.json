@@ -580,13 +580,17 @@
   ]
  },
  "S2-30": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-catalogue",
   "since": "2026-12-25 02:33",
   "log": [
    [
     "2026-12-25 02:33",
     "claimed by helper-catalogue"
+   ],
+   [
+    "2026-12-25 02:44",
+    "done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pass. w3 test world3d: 28 pass, 1 fail ('runs without 2D drawing': the ground pictures are not fetched on this machine, so map_to_local gives 0,0; nothing of S2-30 is in it; please run it with the pictures). Pictures: review/S2-30 in the project files (timber and stone, day and night, smooth and blocky, inside faces, bar door). NO fresh reviewer has seen them: that check is still open. For S2-17: front is south, + opens degrees swings the leaf north into the room (right-hand barn leaf: minus); the curtain is squeezed to 'opens' of its width; the bar door has both_ways; doors_look.gd leaf_at() has the sum. Frames are .34 to .39 deep so they stand proud of a stone wall. Pieces3D.LISTS does not name doors.json (not mine): mesh_of() works without it, put() does not. Also added tools/world3d/pieces/doors_look.gd (takes the pictures), outside owns."
    ]
   ]
  }

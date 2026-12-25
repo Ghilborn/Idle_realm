@@ -880,6 +880,10 @@
    [
     "2026-12-25 04:01",
     "claimed by helper-view"
+   ],
+   [
+    "2026-12-25 04:14",
+    "Waits for a run on the owner's phone: button Find out (4 min) in the lab, then Copy. Suspect: Engine.max_fps 60 and the screen's own beat held the same frame twice; Quality3D.pace cures it if so. Next after the numbers: cut the dearest parts that nobody sees."
    ]
   ]
  },

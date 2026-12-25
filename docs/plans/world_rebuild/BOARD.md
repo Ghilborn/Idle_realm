@@ -61,7 +61,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
 | [~] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | Correction for helper-kit: straw and slate run down the slope along V, bark up the trunk along V (only timber  |
-| [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | helper-light: outdoors only: sky, sun, moon of light.json, the outdoor branches of set_lit.gdshader, the groun |
+| [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | From S2-11, for helper-light: the owner's own models outdoors have a softer light now, one uniform in set_lit. |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [~] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue-b | All doors and windows are made and pushed (6bfd1403, d8414c43): timber set of eleven pieces, and leaf, frame,  |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |

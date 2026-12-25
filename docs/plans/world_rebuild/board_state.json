@@ -967,6 +967,10 @@
    [
     "2026-12-25 04:25",
     "helper-light: outdoors only: sky, sun, moon of light.json, the outdoor branches of set_lit.gdshader, the ground's light terms. helper-tavern keeps everything under 'inside' and the in_room branch; I do not touch those, nor the film (SkyClock.film)."
+   ],
+   [
+    "2026-12-25 05:05",
+    "From S2-11, for helper-light: the owner's own models outdoors have a softer light now, one uniform in set_lit.gdshader: painted, 0 for all that is yours, 1 only through SetLibrary.painted. 42% less direct sun in light(), 0.13 more light from around, stored openness at its square root, the picture's own contrast calmed. My uniform bright is gone. If you make the noon sun calmer, these numbers may need less: change them freely, or note on S2-11 what you would like instead. Pictures: review/S2-11/first_by_day_2.jpg, first_at_night_2.jpg."
    ]
   ]
  },

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cxsuqykl1rloc"
-path="res://.godot/imported/forge.glb-3e6d6a2e57bf3c818553d272e03e7c37.scn"
+uid="uid://binlms316l3yf"
+path="res://.godot/imported/sn_tongs.glb-8bbecfcf9e24d7d60b36f7e1f556e36e.scn"
 
 [deps]
 
-source_file="res://assets/world3d/kit/forge.glb"
-dest_files=["res://.godot/imported/forge.glb-3e6d6a2e57bf3c818553d272e03e7c37.scn"]
+source_file="res://assets/world3d/kit/sn_tongs.glb"
+dest_files=["res://.godot/imported/sn_tongs.glb-8bbecfcf9e24d7d60b36f7e1f556e36e.scn"]
 
 [params]
 

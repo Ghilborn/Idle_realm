@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c6kevg5r10e35"
-path="res://.godot/imported/smelter.glb-e1280f186a444b140c632d77ada147ac.scn"
+uid="uid://dkmpeovhonxxv"
+path="res://.godot/imported/sn_shelf_jars.glb-c4804dc846b26c872f18eddebf553f0b.scn"
 
 [deps]
 
-source_file="res://assets/world3d/kit/smelter.glb"
-dest_files=["res://.godot/imported/smelter.glb-e1280f186a444b140c632d77ada147ac.scn"]
+source_file="res://assets/world3d/kit/sn_shelf_jars.glb"
+dest_files=["res://.godot/imported/sn_shelf_jars.glb-c4804dc846b26c872f18eddebf553f0b.scn"]
 
 [params]
 

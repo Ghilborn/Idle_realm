@@ -29,14 +29,14 @@ const WAYS := {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "
 ## Furniture that kit.json has no row for yet, by the nearest thing there is. A row in kit.json wins. turn_add as there; "run": one for each
 ## cell, side by side; "tall": it may not be squeezed lower.
 const MORE := {
-	"table": {"mesh": "side_table", "one": "small_table"}, "counter": {"mesh": "shop_counter", "run": true}, "bar_counter_return": {"mesh": "bar_m", "run": true},
+	"table": {"mesh": "side_table", "one": "small_table"}, "bar_counter_return": {"mesh": "bar_m", "run": true},
 	"bed": {"mesh": "bed_m"}, "bunk": {"mesh": "bed_m"}, "straw_bed": {"mesh": "bed_m"}, "sickbed": {"mesh": "bed_m"}, "couch": {"mesh": "settle"},
-	"chest": {"mesh": "chest"}, "strongbox": {"mesh": "chest"}, "wardrobe": {"mesh": "bookshelf_m"}, "forge": {"mesh": "forge"}, "smelter": {"mesh": "smelter"},
-	"anvil": {"mesh": "yard_anvil_out"}, "oven": {"mesh": "hearth"}, "hearth": {"mesh": "hearth"}, "smoker": {"mesh": "hearth"}, "cauldron": {"mesh": "yard_dye_vats"},
-	"tool_rack": {"mesh": "yard_tool_rack_out"}, "weapon_rack": {"mesh": "yard_tool_rack_out"}, "saddle_rack": {"mesh": "yard_tool_rack_out"},
+	"chest": {"mesh": "chest"}, "strongbox": {"mesh": "chest"}, "wardrobe": {"mesh": "bookshelf_m"},
+	"oven": {"mesh": "hearth"}, "hearth": {"mesh": "hearth"}, "smoker": {"mesh": "hearth"}, "cauldron": {"mesh": "yard_dye_vats"},
+	"saddle_rack": {"mesh": "yard_tool_rack_out"},
 	"fish_rack": {"mesh": "yard_drying_hides"}, "net_rack": {"mesh": "yard_drying_hides"}, "meat_hook": {"mesh": "yard_herbs_hanging"},
 	"sack": {"mesh": "yard_sacks_1"}, "hay": {"mesh": "yard_hay_bales"}, "trough": {"mesh": "yard_trough_out"}, "bucket": {"mesh": "yard_quench_barrel"},
-	"fish_tub": {"mesh": "yard_quench_barrel"}, "ore_bin": {"mesh": "yard_coal_heap"}, "stone_pile": {"mesh": "yard_coal_heap"}, "timber_stack": {"mesh": "yard_log_pile"},
+	"fish_tub": {"mesh": "yard_quench_barrel"}, "stone_pile": {"mesh": "yard_coal_heap"}, "timber_stack": {"mesh": "yard_log_pile"},
 	"pew": {"mesh": "bench"}, "alchemist_table": {"mesh": "side_table"}, "scribe_table": {"mesh": "side_table"}, "enchanter_table": {"mesh": "side_table"},
 	"fletching_bench": {"mesh": "side_table"}, "loom": {"mesh": "yard_cloth_bolts"}, "spinning_wheel": {"mesh": "yard_cloth_bolts"}, "throne": {"mesh": "armchair"},
 	"privy_seat": {"mesh": "chest"}, "banner": {"mesh": ""}, "ring": {"mesh": ""}, "candle_stand": {"mesh": "candles"},
@@ -45,7 +45,7 @@ const MORE := {
 const RUNS := ["bar_counter"]  # these rows of kit.json stand once in each cell too
 const AS_IT_IS := ["booth", "round_table", "taproom_chair", "chair", "armchair", "stool", "candle_stand", "anvil", "keg", "barrel"]  # never squeezed
 const HANDY := {"booth": 0.79, "keg": 0.0}  # tops that are not the top of the model
-const PULL := {"chair": 0.12, "taproom_chair": -0.02, "armchair": -0.05, "bench": 0.0}  # nearer to what it faces than the middle of its cell
+const PULL := {"anvil": 0.18, "chair": 0.12, "taproom_chair": -0.02, "armchair": -0.05, "bench": 0.0}  # nearer to what it faces than the middle of its cell
 const LININGS := {"": 14, "_thatch": 16, "_clay": 15, "_log": 17}  # the end of a roof sheet's name -> the picture under its holes
 const BOARDS := [[0.30, 0.38, 0.32], [0.37, 0.27, 0.36], [0.33, 0.27, 0.40], [0.40, 0.33, 0.27], [0.27, 0.36, 0.37]]  # the widths of the floor boards in one cell
 const BOARD := 2.25  # how long one is
@@ -783,8 +783,12 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 				_put(out, pre + "walls", {"mesh": "room_door" if gates.has([c, o]) else "room_wall", "id": "room", "roof": false, "slide": Vector2((dice % 97) / 97.0, (dice % 8) / 8.0), "tone": 0.54 + 0.20 * (dice % 101) / 100.0, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
 	# the furniture
 	var tops := {}
+	var kinds := {}
+	for r: Dictionary in f.get("rooms", []):
+		kinds[r.id] = "%s/%s" % [j.b.get("type", ""), r.get("type", "")]
 	for p: Dictionary in f.get("furniture", []):
-		_furnish(out, m, p, corner, pre + "furniture", y, tops, level)
+		_furnish(out, m, p, corner, pre + "furniture", y, tops, level, kinds.get(p.get("room", -1), ""))
+	_hang(out, m, f, kinds, whose, [j.b.get("door", corner), j.b.get("inside", corner)], corner, pre + "furniture", y, level)
 	for s: Array in j.flight:
 		var k := find(s[2], s[1])
 		if not k.is_empty():
@@ -879,21 +883,61 @@ static func _all_cells(parts: Array[Rect2i]) -> Array:
 	return BuildingShape.cells(parts)
 
 
+## What the rows "on_walls" and "over_counter" of kit.json hang up in this type of room: tools on the far walls, where no window, door or tall piece
+## is in the way, and a lamp over the counter. None of it stands on the floor, so nobody walks into it.
+static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, whose: Dictionary, doors: Array, corner: Vector2i, part: String, y: float, level: int) -> void:
+	var on_walls: Dictionary = kit().furniture.on_walls["in"]
+	var over: Dictionary = kit().furniture.over_counter["in"]
+	var full := {}
+	for p: Dictionary in f.get("furniture", []):
+		if KitLight.TALL.has(p.tag):
+			for x in p.size.x:
+				for z in p.size.y:
+					full[p.cell + Vector2i(x, z)] = true
+		if p.tag == "counter" and over.has(kinds.get(p.get("room", -1), "")):
+			var mid := Vector2(p.cell - corner) + Vector2(p.size) * 0.5
+			_put(out, part, {"mesh": over[kinds[p.room]].mesh, "id": "over_counter", "at": Transform3D(Basis.IDENTITY, Vector3(mid.x, y, mid.y))})
+	var nth := {}
+	for c: Vector2i in whose:
+		var kind: String = kinds.get(whose[c], "")
+		if not on_walls.has(kind) or full.has(c) or doors.has(c):
+			continue
+		for way: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0)]:
+			var along := Vector2i(way.y, way.x)  # (not beside a corner or a wall between two rooms)
+			if whose.has(c + way) or whose.get(c + along, -1) != whose[c] or whose.get(c - along, -1) != whose[c]:
+				continue
+			var a := Vector2(c - corner) + Vector2(0.5, 0.5)
+			var at := Vector3(a.x - way.x * BACK, y, a.y - way.y * BACK)
+			var edge := a + Vector2(way) * 0.5
+			if m.panes[level].any(func(t: Transform3D) -> bool: return Vector2(t.origin.x, t.origin.z).distance_to(edge) < 0.75):
+				continue
+			var choice: Array = on_walls[kind].mesh
+			var n: int = nth.get(kind, 0)
+			nth[kind] = n + 1
+			_put(out, part, {"mesh": choice[n % choice.size()], "id": "on_walls", "at": Transform3D(Basis(Vector3.UP, 0.0 if way.y != 0 else PI * 0.5), at)})
+
+
 ## One piece of the layout: turned, against its wall or in the middle of its cells, a little smaller where it is too big for them.
-static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, part: String, y: float, tops: Dictionary, level: int) -> void:
+static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, part: String, y: float, tops: Dictionary, level: int, type: String) -> void:
 	var tag := String(f.tag)
 	var k: Dictionary = kit().furniture.get(tag, {})
+	for one: String in k.get("in", {}):  # what stands there in this type of house, or in this room of it: "general_store/shop_floor"
+		if type.begins_with(one):
+			k = k["in"][one]
+			break
 	if k.is_empty():
 		k = MORE.get(tag, {"mesh": "crate"})
 		if tag != "bed":
 			m.stand_ins[tag] = true
-	if k.mesh == "":
+	var choice: Array = k.mesh if k.mesh is Array else [k.mesh]  # several: side by side they take turns
+	var dice := 0 if k.get("run", false) else posmod(hash([f.cell - corner, tag]), choice.size())
+	if choice[0] == "":
 		return
 	var way := Vector2(WAYS[f.facing])
 	var big := Vector2(f.size)
 	var wide := big.x if f.facing in ["S", "N"] else big.y
 	var deep := big.y if f.facing in ["S", "N"] else big.x
-	var mesh: String = k.mesh if wide > 1.0 or not k.has("one") else k.one
+	var mesh: String = choice[dice] if wide > 1.0 or not k.has("one") else k.one
 	var box: AABB = _numbers[mesh].box
 	var turn: float = float(k.get("turn_add", 0.0))
 	var along := box.size.z if posmod(roundi(turn), 180) == 90 else box.size.x
@@ -939,10 +983,10 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 	var own := part + ("_m" if mesh.ends_with("_m") else "")
 	for i in many:
 		var p := mid + side * ((i + 0.5) * wide / many - wide * 0.5)
-		_put(out, own, {"mesh": mesh, "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
+		_put(out, own, {"mesh": mesh if i == 0 else String(choice[(dice + i) % choice.size()]), "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
 	if tag in FLAT:
 		return
-	var top: float = HANDY.get(tag, box.end.y * tall)
+	var top: float = float(k.top) * tall if k.has("top") else HANDY.get(tag, box.end.y * tall)
 	tops[f.id] = top
 	if KitLight.STANDS.has(tag) and tag != "barrel" and top > 0.0:
 		var counter: bool = tag.ends_with("counter")

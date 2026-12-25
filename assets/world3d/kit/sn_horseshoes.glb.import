@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://8yl1mi4j6dbq"
-path="res://.godot/imported/shop_counter.glb-eaff99900355e9dc72bb83daa2218ed1.scn"
+uid="uid://gehrqjjovy2t"
+path="res://.godot/imported/sn_horseshoes.glb-1b3b5274e3489921cfc031721b621185.scn"
 
 [deps]
 
-source_file="res://assets/world3d/kit/shop_counter.glb"
-dest_files=["res://.godot/imported/shop_counter.glb-eaff99900355e9dc72bb83daa2218ed1.scn"]
+source_file="res://assets/world3d/kit/sn_horseshoes.glb"
+dest_files=["res://.godot/imported/sn_horseshoes.glb-1b3b5274e3489921cfc031721b621185.scn"]
 
 [params]
 

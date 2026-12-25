@@ -14,7 +14,7 @@ const BLEACH := 2.2  # the most light on a table top, as a share of white: brigh
 const CANDLE := Color(1.0, 0.769, 0.502)  # ffc480 and ffa255, as in tavern_hearth
 const WARM := Color(1.0, 0.635, 0.333)
 ## tag -> [strength, how far in front of the middle, height of the flame, its size, how wide the bright middle is], the strongest first
-const FIRES := {"cooking_pot": [2.9, 0.55, 0.18, 0.5, 1.5], "hearth": [2.9, 0.55, 0.18, 0.5, 1.5], "forge": [2.8, 0.55, 0.88, 0.30, 1.4],
+const FIRES := {"cooking_pot": [2.9, 0.55, 0.18, 0.5, 1.5], "hearth": [2.9, 0.55, 0.18, 0.5, 1.5], "forge": [2.8, 0.45, 0.66, 0.30, 1.4],
 	"oven": [2.5, 0.6, 0.2, 0.4, 1.4], "smelter": [2.2, 0.75, 0.2, 0.2, 1.3], "smoker": [1.9, 0.6, 0.18, 0.4, 1.3]}
 const STANDS := ["table", "round_table", "booth", "long_table", "side_table", "small_table", "low_table", "counter", "bar_counter", "scribe_table", "alchemist_table",
 	"enchanter_table", "fletching_bench", "chest", "strongbox", "barrel"]  # what may carry the room's candle, the best first
@@ -48,6 +48,12 @@ static func plan(floor_: Dictionary, corner: Vector2i, from: Vector2i, tops: Dic
 			far = maxf(far, Vector2(c - corner).distance_to(Vector2(one.at.x - 0.5, one.at.z - 0.5)))
 		one["reach"] = clampf(far + 2.2, 3.4, 9.0)
 		out.append(one)
+	for f: Dictionary in floor_.get("furniture", []):  # a second fire in a room (the smelter beside the forge) glows for itself
+		if FIRES.has(f.tag) and out.size() < MOST and fires[f.room].id != f.id and out.any(func(l: Dictionary) -> bool: return l.room == f.room):
+			var one := _of_room({}, floor_, corner, from, tops, rim, f)
+			one.power *= 0.55
+			one.merge({"room": f.room, "main": false, "focal": false, "reach": 3.4}, true)
+			out.append(one)
 	for r: Dictionary in rooms.slice(0, MOST):
 		for i in 3:
 			var one := _pool(r, floor_, corner, tops, out) if out.size() < MOST else {}

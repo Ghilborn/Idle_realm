@@ -1,0 +1,21 @@
+{
+	"forge": {"mesh": "sn_forge_m", "size": [1.65, 2.2, 1.04], "triangles": 1800, "array": "models_in", "wall": false, "fx": [["flame", 0.05, 0.6, 0.1, 0.34], ["sparks", 0.05, 0.8, 0.4, 0.7]], "lamp": ["A", 0, 1.0, 0.75, 4.2]},
+	"smelter": {"mesh": "sn_smelter_m", "size": [1.88, 1.71, 1.77], "triangles": 1800, "array": "models_in", "wall": false, "fx": [["sparks", -0.05, 1.55, -0.03, 0.6]], "lamp": ["A", 0, 1.25, 0.7, 3.4]},
+	"anvil": {"mesh": "sn_anvil", "size": [0.77, 0.84, 0.6], "triangles": 316, "array": "library", "wall": false},
+	"bellows": {"mesh": "sn_bellows", "size": [1.19, 1.53, 0.84], "triangles": 566, "array": "library", "wall": false},
+	"quench": {"mesh": "sn_quench", "size": [0.94, 0.87, 0.57], "triangles": 272, "array": "library", "wall": false, "fx": [["steam", -0.2, 0.42, 0, 0.55]]},
+	"blades": {"mesh": "sn_blades", "size": [0.97, 1.29, 0.36], "triangles": 432, "array": "library", "wall": true},
+	"tongs": {"mesh": "sn_tongs", "size": [0.78, 0.9, 0.22], "triangles": 272, "array": "library", "wall": true},
+	"coal": {"mesh": "sn_coal", "size": [0.96, 1.05, 0.93], "triangles": 778, "array": "library", "wall": true},
+	"horseshoes": {"mesh": "sn_horseshoes", "size": [0.78, 0.29, 0.18], "triangles": 160, "array": "library", "wall": true},
+	"counter": {"mesh": "sn_counter", "size": [1.0, 0.97, 0.56], "triangles": 156, "array": "library", "wall": false, "run": true},
+	"counter_scales": {"mesh": "sn_counter_scales", "size": [1.0, 1.42, 0.56], "triangles": 789, "array": "library", "wall": false, "run": true},
+	"counter_goods": {"mesh": "sn_counter_goods", "size": [1.0, 1.2, 0.56], "triangles": 413, "array": "library", "wall": false, "run": true},
+	"shelf_jars": {"mesh": "sn_shelf_jars", "size": [1.04, 2.24, 0.4], "triangles": 1288, "array": "library", "wall": true},
+	"shelf_cloth": {"mesh": "sn_shelf_cloth", "size": [1.04, 2.24, 0.4], "triangles": 1132, "array": "library", "wall": true},
+	"shelf_ropes": {"mesh": "sn_shelf_ropes", "size": [1.04, 2.24, 0.4], "triangles": 1300, "array": "library", "wall": true},
+	"seeds": {"mesh": "sn_seeds", "size": [1.04, 1.58, 0.55], "triangles": 852, "array": "library", "wall": true},
+	"ladder": {"mesh": "sn_ladder", "size": [1.0, 2.21, 0.66], "triangles": 228, "array": "library", "wall": false},
+	"ladder_rail": {"mesh": "sn_ladder_rail", "size": [1.0, 0.02, 0.07], "triangles": 22, "array": "library", "wall": false, "run": true},
+	"lamp": {"mesh": "sn_lamp", "size": [0.5, 0.74, 0.49], "triangles": 432, "array": "library", "wall": false, "lamp": ["B", 0, 1.7, 0, 6.5], "hangs": true}
+}

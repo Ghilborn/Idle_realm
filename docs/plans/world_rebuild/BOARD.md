@@ -57,7 +57,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-13 | Townsfolk in 3D | L | S2-12 | - |  |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
-| [~] | S2-29 | The trees, a second look | S | S2-14 | helper-trees | claimed by helper-trees |
+| [~] | S2-29 | The trees, a second look | S | S2-14 | helper-trees | Scope changed by the owner (2026-12-25): the list is oak, birch, pine, willow, hedge and both bushes. Pine rep |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [~] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | claimed by helper-houses |
 | [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | - |  |

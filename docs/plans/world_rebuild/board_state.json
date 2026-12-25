@@ -578,6 +578,10 @@
    [
     "2026-12-25 04:18",
     "From the coordinator: prefer the owner's models over new ones, and show the first few in one picture before all are made."
+   ],
+   [
+    "2026-12-25 04:37",
+    "Clean stop: the first ten are pushed (c9da7712): the owner's stall, street light, notice board, flag, wagon and hay bale, and the old kit's well, barrel, crate and pile of crates. Pictures: review/S2-11/first_by_day.jpg, first_at_night.jpg. Goes on after the doors and windows (S2-35, S2-39). To know: set_lit.gdshader has a new uniform bright (1.6 for the owner's models outdoors, their pictures are dark under our film). trough_water and wood_pile wait: their light copies were unwrapped with some faces turned inwards, so their pictures hold the dark inside; model_in.py should drop inner shells before thinning, then convert and pack these two again (hay_bale has it too, cured in street.py by a second skin). The wells and crates get the fine relief like the houses."
    ]
   ]
  },

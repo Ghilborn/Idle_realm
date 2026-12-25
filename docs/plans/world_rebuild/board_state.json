@@ -920,8 +920,8 @@
   ]
  },
  "S2-35": {
-  "state": "blocked",
-  "by": "helper-catalogue",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 02:59",
   "log": [
    [
@@ -943,6 +943,10 @@
    [
     "2026-12-25 04:17",
     "BLOCKED: Waits for the timber house of S2-31: door and window are handed over there and the owner judges them on it"
+   ],
+   [
+    "2026-12-25 04:34",
+    "given back: The owner has answered"
    ]
   ]
  },

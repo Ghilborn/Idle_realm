@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**40 of 148 done**, 8 claimed, 0 waiting for the owner, 3 blocked. About 97 hours of work left.
+**40 of 148 done**, 8 claimed, 0 waiting for the owner, 2 blocked. About 97 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -63,7 +63,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [!] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | BLOCKED: Waits for the owner to see a whole house in the new faces (S2-31). Then thatch, slate, bark, earth go |
 | [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | helper-light: outdoors only: sky, sun, moon of light.json, the outdoor branches of set_lit.gdshader, the groun |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
-| [!] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | helper-catalogue | BLOCKED: Waits for the timber house of S2-31: door and window are handed over there and the owner judges them  |
+| [ ] | S2-35 | The doors, a second look (owner approves) **ready** | S | S2-30 | - | given back: The owner has answered |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Paving toned down for the new daylight and the night (pushed). The grass tile is made and shown to the owner;  |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |

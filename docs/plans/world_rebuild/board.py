@@ -188,6 +188,10 @@ def board_text(st, ts):
     rows = ['# World rebuild: task board', '', 'Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.', '',
             '**%d of %d done**, %d claimed, %d waiting for the owner, %d blocked. About %d hours of work left.' % (n['done'], len(ts), n['claimed'], n['review'], n['blocked'], round(left)), '',
             '`[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)', '']
+    paused = os.path.join(HOME, 'PAUSED.md')    # written by hand while work is paused; delete it to go on
+    if os.path.exists(paused):
+        with open(paused, encoding='utf-8') as f:
+            rows[4:4] = [f.read().strip(), '']
     stage = 0
     for k, t in ts.items():
         if t['stage'] != stage:

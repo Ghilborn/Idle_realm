@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**46 of 149 done**, 7 claimed, 1 waiting for the owner, 1 blocked. About 94 hours of work left.
+**46 of 149 done**, 8 claimed, 1 waiting for the owner, 1 blocked. About 94 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -78,7 +78,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | - |  |
 | [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |
 | [ ] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | - |  |
-| [ ] | S2-21 | Quality steps in the game **ready** | M | S2-04, S2-15, S1-15 | - |  |
+| [~] | S2-21 | Quality steps in the game | M | S2-04, S2-15, S1-15 | helper-houses | claimed by helper-houses |
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 

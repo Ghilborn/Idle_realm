@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**30 of 137 done**, 6 claimed, 0 waiting for the owner, 1 blocked. About 96 hours of work left.
+**31 of 137 done**, 5 claimed, 0 waiting for the owner, 1 blocked. About 95 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,13 +35,13 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (8 of 30 done)
+## Stage 2 (9 of 30 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
 | [x] | S2-24 | The newest main comes in | S | S1-18 | cloud-a | done, commit c39eafa: merge of main da298b7; stow and off hand in ActorRig; whole suite 382 of 383, plants rep |
 | [x] | S2-25 | The people's pictures take less memory | L | S2-24 | cloud-a | done, commit c39eafa: lab at Ultra 1,465 -> 240 MB of textures; files 233 -> 247 MB; six pairs blind (Opus): c |
-| [~] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | The owner chose lanterns. Final bake of both plans is running (B pass done, about 30 minutes left), then check |
+| [x] | S2-26 | What the reviewers found | M | S1-18 | helper-tavern | done, commit 693545b: Commit 693545b. check_set.py tavern_hearth: GATE PASS, both plans (54018 and 53343 trian |
 | [x] | S2-01 | The 2D world stops drawing | M | S1-18 | helper-2d-off | done, commit 3f40478: w3 test world3d,town,stream,interior,mines,waystation,nav with the building art fetched: |
 | [~] | S2-02 | The new view beside the game | L | S2-01 | helper-view | claimed by helper-view |
 | [ ] | S2-03 | Far places and upper floors | M | S2-02 | - |  |

@@ -528,7 +528,7 @@
   ]
  },
  "S2-26": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-tavern",
   "since": "2026-12-25 01:35",
   "log": [
@@ -547,6 +547,10 @@
    [
     "2026-12-25 02:25",
     "The owner chose lanterns. Final bake of both plans is running (B pass done, about 30 minutes left), then checks and push."
+   ],
+   [
+    "2026-12-25 02:53",
+    "done, commit 693545b: Commit 693545b. check_set.py tavern_hearth: GATE PASS, both plans (54018 and 53343 triangles, light map 37% and 36%, critic passes); pictures looked at smooth and with --voxel=0.0625, S and N side, 8, 12 and 22 h. w3 test world3d,interior before the merge: 33 passed, 2 failed: the fort kit (needs pictures) and 'the game runs without 2D drawing', which fails here the same way with this work put aside (no building art in kind art). After the merge: world3d 27 passed, that one failed; the tree test failed only until the new trees were imported, then passed. Owner saw before and after pictures and chose lanterns over string lights. Outside owns: setkit core, build, clutter, outside (small): lit glass is drawn amber instead of white (core.PANE), embers red; sets baked before keep their old glass until they are built again. Added beyond the text: a second chimney over the kitchen, so the street sees smoke. light.json: dawn is lower too, or 3 at night came out brighter than the test allows. Not done: a fresh reviewer (yours), a run on the phone, the whole suite. Pictures: world3d/review/S2-26/final in the project files."
    ]
   ]
  },

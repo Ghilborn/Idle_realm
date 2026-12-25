@@ -775,7 +775,7 @@
   ]
  },
  "S2-31": {
-  "state": "review",
+  "state": "done",
   "by": "helper-kit",
   "since": "2026-12-25 02:58",
   "log": [
@@ -834,6 +834,10 @@
    [
     "2026-12-25 04:34",
     "ready for the owner, commit 1ff158b9: Stairs approved, then the timber house in two finishes shown; the owner chose B, fine relief. What is left (slimming, the whole set, Medium) is S2-39."
+   ],
+   [
+    "2026-12-25 04:34",
+    "approved by the owner: \"Stairs approved. / 3 fine relief\""
    ]
   ]
  },

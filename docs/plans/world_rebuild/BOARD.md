@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**39 of 148 done**, 7 claimed, 1 waiting for the owner, 4 blocked. About 98 hours of work left.
+**40 of 148 done**, 7 claimed, 0 waiting for the owner, 4 blocked. About 97 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (16 of 41 done)
+## Stage 2 (17 of 41 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -59,7 +59,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-29, and w3 guid |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
-| [?] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | ready for the owner, commit 1ff158b9: Stairs approved, then the timber house in two finishes shown; the owner  |
+| [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
 | [!] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern | BLOCKED: Waits for the owner to see a whole house in the new faces (S2-31). Then thatch, slate, bark, earth go |
 | [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | helper-light: outdoors only: sky, sun, moon of light.json, the outdoor branches of set_lit.gdshader, the groun |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
@@ -67,7 +67,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | Paving toned down for the new daylight and the night (pushed). The grass tile is made and shown to the owner;  |
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |
-| [ ] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | - |  |
+| [ ] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) **ready** | XL | S2-31 | - |  |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |
 | [!] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light | BLOCKED: Sample is with the owner; goes on after the yes |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |

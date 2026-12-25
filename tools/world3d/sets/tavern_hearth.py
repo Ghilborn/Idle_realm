@@ -41,7 +41,7 @@ def floor_and_hearth(S):
     with part('in_floor'):
         stone = lambda x, z: x < 2.75 + .22 * math.sin(z * 5) and abs(z - HZ) < 1.5 + .15 * math.sin(x * 7)
         kitchen = lambda x, z: 10 < x < 15 and z < KZ
-        planks(F, F, W - F, D - F, 0, M.oak.tinted(.72, .60, .50), .27, skip=lambda x, z: stone(x, z) or kitchen(x, z))
+        planks(F, F, W - F, D - F, 0, M.oak.tinted(.66, .52, .41), .27, skip=lambda x, z: stone(x, z) or kitchen(x, z))
         flags(F, HZ - 1.45, 2.75, HZ + 1.45, .012, M.mortar.tinted(.62, .54, .46), (.62, .5))
         planks(13, F, 15, KZ, 0, M.planks_old.tinted(1.0, .92, .80), .24)  # the store has boards, the kitchen tiles
         flags(10, F, 13, KZ, 0, M.terracotta.tinted(.75, .72, .7), (.42, .42), .012)
@@ -197,15 +197,14 @@ def seats(S):
             for k in range(n - 1):
                 a = R.uniform(0, 6.3)
                 c.candle(None, x + math.cos(a) * .15, h, z + math.sin(a) * .15, 0, R.uniform(.05, .10))
-    with part('in_beams'):  # small lamps on cords along the beams of both back walls
-        c.string_lights([(.62, 3.0, z) for z in (.95, 2.6, 4.3)], 6, .12)
-        c.string_lights([(.62, 3.0, z) for z in (7.5, 9.4, 11.4)], 6, .13)
-        c.string_lights([(x, 2.84, 1.06) for x in (.75, 2.4, 4.0, 5.6, 7.2, 8.6, 10.0)], 6, .15)
-        c.string_lights([(x, 2.68, KZ + .14) for x in (10.2, 13.0, 14.9)], 6, .16)
-        for x, h, z in ((1.15, 2.45, 2.6), (1.15, 2.45, 9.4), (2.2, 2.45, 1.25), (12.5, 2.35, KZ + .3)):
-            lamp('B', (x, h, z), 9, CANDLE, .35, note=False)
+    with part('in_beams'):
         for x in (6.2, 9.5):
             c.candle(S, x, 1.165, 2.38, 7)
+        # iron lanterns on chains from the beams of both back walls, no two at the same height
+        # (the owner chose them over string lights)
+        for x, top, z, hang, s in ((.74, 3.02, 4.2, .22, 1.0), (.74, 3.02, 8.9, .34, 1.05), (2.75, 2.86, .98, .16, .95), (5.45, 2.86, 1.02, .12, .9), (6.85, 2.86, 1.02, .24, .95),
+                                   (9.55, 2.86, 1.02, .18, .95), (11.45, 2.66, KZ + .02, .14, .95), (14.05, 2.66, KZ + .02, .24, 1.0)):
+            c.lantern(S, x, top - hang - .37 * s, z, 7, s, hang=hang, note=False)
 
 
 def clutter_(S):
@@ -286,6 +285,10 @@ def front(S):
             window('z', D - .02, x, y, 1.0, 1.05, shutters=x < 4 or x > 13, level={2.0: .62, 5.2: 1.0, 12.0: .88, 15.2: .45, 8.5: .9}[x], curtain={2.0: .30, 12.0: .2, 15.2: .42}.get(x, 0))
         window('x', W - .02, 3.0, 1.25, .95, 1.0, level=.5, curtain=.25)
         window('x', W - .02, 8.2, 1.25, .95, 1.0, level=.8)
+        for x, k in ((2.0, 6), (5.2, 9), (12.0, 8), (15.2, 5)) + (((8.5, 9),) if BACK else ()):  # their light on sill, stones and what stands there
+            lamp('B', (x, 1.45, D + .55), k, CANDLE, .35, note=False)
+        for z, k in ((3.0, 4), (8.2, 6)):
+            lamp('B', (W + .55, 1.45, z), k, CANDLE, .35, note=False)
         # brackets that carry the gable, and the sign's iron arm
         for x in (GX - GW + .2, 7.4, 9.6, GX + GW - .2):
             beam((x, 2.55, D), (x, 3.12, GZ), .14, .15)
@@ -399,6 +402,10 @@ def above(S):
     with part('roof_1'):  # boards under the slates, so that no lamp of the guest rooms shines through the joints
         flat([(-.3, main(12.5) - .16, 12.5), (W + .3, main(12.5) - .16, 12.5), (W + .3, RIDGE[0] - .16, RIDGE[1]), (-.3, RIDGE[0] - .16, RIDGE[1])], M.beam)
     S.fx('chimney_smoke', (.5, 10.7, HZ))
+    with part('roof_2'):  # the cook's stove has a flue of its own; it stands on the ridge, so the street sees it smoke
+        stone_block(12.05, 8.2, 3.70, 12.80, 9.80, 4.42, M.fieldstone.tinted(.95, .9, .85), (.32, .2), .045)
+        o.chimney(12.05, 3.70, 12.80, 4.42, 9.75, 9.95)
+    S.fx('chimney_smoke', (12.42, 10.35, 4.06))
     reach = RIDGE[1] + (RIDGE[0] - GR) / ((RIDGE[0] - EAVE[0]) / (EAVE[1] - RIDGE[1])) - .1  # where the gable's ridge meets the slope
     slope(reach, GZ + .42, (GR + .10, GX), (GE - .30, GX + GW + .38), 'roof_1', parts=1, axis='z', sag=.03)
     with part('roof_1'):
@@ -611,7 +618,7 @@ def make(plan, preview):
         preview_smoke(S)
     S.spill((2.7, .5, .5) if BACK else (8.5, .5, 11.5), 6.0)
     for x in (*((8.5,) if BACK else ()), 2.0, 5.2, 12.0, 15.2):
-        S.spill((x, .9, 11.6), 3.5, power=.7)
+        S.spill((x, .9, D + .45), 4.5, power=1.1)  # before the wall: from inside, the wall would stop it
     sun()
     return S
 

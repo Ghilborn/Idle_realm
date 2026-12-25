@@ -1,6 +1,6 @@
 """Small things that show somebody lives here. Fixed ones only: mugs and plates on tables are props at slots (GUIDE.md 5.3)."""
 import math
-from .core import CANDLE, M, R, WARM, glow, lamp
+from .core import CANDLE, PANE, M, R, WARM, glow, lamp
 from .build import beam, box, flat, lathe, obox, rock, tube
 from .models import place
 
@@ -76,7 +76,7 @@ def hearth_fire(S, x, h, z, r=.28, power=300, reach=None, group='A'):
         a = i * 1.26 + R.uniform(-.2, .2)
         beam((x + math.cos(a) * r, h + .05, z + math.sin(a) * r), (x - math.cos(a) * r * .4, h + .16 + .02 * i, z - math.sin(a) * r * .4), .085, .085, M.bark.tinted(.45, .35, .3), sag=0)
     for i in range(7):
-        rock((x + R.uniform(-r, r) * .8, h + .03, z + R.uniform(-r, r) * .8), .10, glow(group, level=.22))
+        rock((x + R.uniform(-r, r) * .8, h + .03, z + R.uniform(-r, r) * .8), .10, glow(group, level=.22, shown=(.20, .075, .03)))
     d = reach or (1, 0, 0)
     lamp(group, (x + d[0] * .30, h + .45, z + d[2] * .30), power * .26, WARM, .14, always=True)
     lamp(group, (x + d[0] * .55, h + .62, z + d[2] * .55), power * .26, WARM, .6, 'AREA', to=(d[0], .22, d[2]), note=False)
@@ -227,7 +227,7 @@ def lantern(S, x, h, z, power=20, s=1.0, group='B', hang=0.0, note=True):
     lathe([(k * 1.25, 0), (.02 * s, .09 * s), (.012, .12 * s)], (x, h + .264 * s, z), M.iron.tinted(.4, .38, .36), 4, 45, smooth=False)
     for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1)):
         beam((x + a * k, h, z + b * k), (x + a * k, h + .25 * s, z + b * k), .016, .016, M.iron.tinted(.4, .38, .36))
-    obox((x, h + .125 * s, z), (k * 1.5, .19 * s, k * 1.5), glow(group))
+    obox((x, h + .125 * s, z), (k * 1.5, .19 * s, k * 1.5), glow(group, shown=PANE))
     if hang:
         tube([(x, h + .37 * s, z), (x, h + .37 * s + hang, z)], .008, M.iron, 3)
     if power:

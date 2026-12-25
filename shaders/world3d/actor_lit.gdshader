@@ -7,9 +7,13 @@ render_mode cull_disabled, ambient_light_disabled;
 
 global uniform vec4 w3_grid_rect;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
+global uniform vec3 w3_sun;      // sun or moon now, colour x strength
+global uniform vec3 w3_sun_dir;  // the way its rays go
 
 uniform float studio : hint_range(0.0, 1.0) = 0.65;  // how much of the studio's "exposure" of skin and hair is kept
 uniform float rim_light : hint_range(0.0, 0.2) = 0.2;  // a thin edge of the strongest light, so figures stand out from dark rooms
+uniform float least : hint_range(0.0, 0.5) = 0.52;  // the least light on a figure, however dark the place
+uniform float moon_rim : hint_range(0.0, 3.0) = 2.2;  // a thin cool edge on the side of the moon (by day: of the sun)
 
 varying flat vec2 feet;
 varying float high;
@@ -103,6 +107,8 @@ void fragment() {
 	vec2 g = (feet - w3_grid_rect.xy) * w3_grid_rect.z;
 	vec3 grid = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(high - 1.2, 0.0));
 	lit += grid * (0.7 + 0.3 * n.y);
+	lit = w3_least(lit, n, least * shade);
+	back = w3_least(back, n, least * 0.8);
 	back += grid * 0.6;
 	vec3 f0 = mix(vec3(0.08 * specular_amount), col, metal);
 	// a thin edge from the side the most light comes from
@@ -114,7 +120,12 @@ void fragment() {
 	if (dot(cube_4, vec3(1.0)) > dot(most, vec3(1.0))) { most = cube_4; side = wn.z; }
 	if (dot(cube_5, vec3(1.0)) > dot(most, vec3(1.0))) { most = cube_5; side = -wn.z; }
 	float rim = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 4.0) * rim_light * smoothstep(-0.1, 0.6, side);
-	EMISSION = col * (1.0 - metal * 0.75) * lit + f0 * back * (1.15 - rough) * mix(0.5, 1.6, metal) + (0.05 + 0.95 * col) * most * rim * shade;
+	// and a second one from the moon's side, as strong by night as by day: its colour counts, not its strength
+	vec3 moon = w3_sun / max(max(w3_sun.r, max(w3_sun.g, w3_sun.b)), 0.001);
+	vec3 smooth_n = normalize(NORMAL);  // (without the bumps, or the edge falls apart into dots)
+	float edge = pow(1.0 - clamp(dot(smooth_n, VIEW), 0.0, 1.0), 1.8) * smoothstep(0.05, 0.75, dot((INV_VIEW_MATRIX * vec4(smooth_n, 0.0)).xyz, -w3_sun_dir)) * smoothstep(-0.05, 0.12, dot(smooth_n, VIEW)) * moon_rim;
+	EMISSION = (0.10 + 0.60 * col) * moon * edge * shade;
+	EMISSION += col * (1.0 - metal * 0.75) * lit + f0 * back * (1.15 - rough) * mix(0.5, 1.6, metal) + (0.05 + 0.95 * col) * most * rim * shade;
 	ALBEDO = col;
 	SPECULAR = specular_amount;
 	ROUGHNESS = rough;

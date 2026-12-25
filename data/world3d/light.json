@@ -2,11 +2,11 @@
  "_note": "World rebuild: the light through the day (GUIDE.md 5.5). sky and sun: colour x strength, linear; sun_way: degrees round from the art's default (light from the upper left) and height over the ground; lamps: 0 to 1; mist 0 to 1; exposure; lift and gain: the colour grade, added to the dark tones and multiplied into the bright ones. SkyClock blends between neighbours.",
  "moments": [
   {"name": "deep night", "hour": 1.0, "sky": [0.07, 0.105, 0.22], "sun": [0.06, 0.09, 0.19], "sun_way": [-15, 52], "lamps": 0.9, "mist": 0.35, "exposure": 1.0, "lift": [0.0, 0.004, 0.016], "gain": [1.0, 0.99, 1.0]},
-  {"name": "dawn", "hour": 5.5, "sky": [0.30, 0.30, 0.42], "sun": [0.90, 0.55, 0.35], "sun_way": [-60, 18], "lamps": 0.6, "mist": 0.6, "exposure": 1.0, "lift": [0.006, 0.002, 0.012], "gain": [1.03, 0.99, 0.97]},
-  {"name": "morning", "hour": 8.0, "sky": [0.34, 0.42, 0.55], "sun": [1.20, 1.05, 0.80], "sun_way": [-40, 38], "lamps": 0.15, "mist": 0.25, "exposure": 1.0, "lift": [0.0, 0.0, 0.004], "gain": [1.02, 1.0, 0.98]},
-  {"name": "noon", "hour": 12.0, "sky": [0.38, 0.45, 0.56], "sun": [1.35, 1.20, 0.95], "sun_way": [0, 50], "lamps": 0.10, "mist": 0.05, "exposure": 1.0, "lift": [0.0, 0.0, 0.0], "gain": [1.0, 1.0, 1.0]},
-  {"name": "afternoon", "hour": 16.0, "sky": [0.35, 0.40, 0.50], "sun": [1.30, 1.05, 0.70], "sun_way": [15, 40], "lamps": 0.15, "mist": 0.05, "exposure": 1.0, "lift": [0.002, 0.0, 0.0], "gain": [1.03, 1.0, 0.96]},
-  {"name": "golden", "hour": 18.5, "sky": [0.30, 0.30, 0.42], "sun": [1.40, 0.70, 0.30], "sun_way": [28, 20], "lamps": 0.5, "mist": 0.2, "exposure": 1.0, "lift": [0.008, 0.002, 0.004], "gain": [1.06, 0.99, 0.92]},
+  {"name": "dawn", "hour": 5.5, "sky": [0.32, 0.34, 0.50], "sun": [0.42, 0.26, 0.17], "sun_way": [-60, 18], "lamps": 0.6, "mist": 0.6, "exposure": 1.0, "lift": [0.006, 0.002, 0.012], "gain": [1.03, 0.99, 0.97]},
+  {"name": "morning", "hour": 8.0, "sky": [0.57, 0.65, 0.74], "sun": [0.65, 0.57, 0.43], "sun_way": [-40, 38], "lamps": 0.15, "mist": 0.25, "exposure": 1.0, "lift": [0.0, 0.0, 0.004], "gain": [1.02, 1.0, 0.98]},
+  {"name": "noon", "hour": 12.0, "sky": [0.64, 0.7, 0.76], "sun": [0.73, 0.65, 0.51], "sun_way": [0, 50], "lamps": 0.10, "mist": 0.05, "exposure": 1.0, "lift": [0.0, 0.0, 0.0], "gain": [1.0, 1.0, 1.0]},
+  {"name": "afternoon", "hour": 16.0, "sky": [0.59, 0.62, 0.68], "sun": [0.7, 0.57, 0.38], "sun_way": [15, 40], "lamps": 0.15, "mist": 0.05, "exposure": 1.0, "lift": [0.002, 0.0, 0.0], "gain": [1.03, 1.0, 0.96]},
+  {"name": "golden", "hour": 18.5, "sky": [0.42, 0.42, 0.52], "sun": [1.15, 0.58, 0.26], "sun_way": [28, 20], "lamps": 0.5, "mist": 0.2, "exposure": 1.0, "lift": [0.008, 0.002, 0.004], "gain": [1.06, 0.99, 0.92]},
   {"name": "dusk", "hour": 19.75, "sky": [0.16, 0.18, 0.34], "sun": [0.35, 0.20, 0.25], "sun_way": [30, 16], "lamps": 0.9, "mist": 0.35, "exposure": 1.0, "lift": [0.004, 0.002, 0.016], "gain": [1.02, 0.98, 1.0]},
   {"name": "night", "hour": 22.0, "sky": [0.10, 0.14, 0.27], "sun": [0.08, 0.12, 0.24], "sun_way": [-15, 50], "lamps": 1.0, "mist": 0.3, "exposure": 1.0, "lift": [0.0, 0.003, 0.012], "gain": [1.02, 1.0, 0.99]}
  ]

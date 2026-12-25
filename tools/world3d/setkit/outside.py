@@ -1,6 +1,6 @@
 """What stands in front of a building: steps, woodpiles, benches, chimneys, tubs, vines."""
 import math
-from .core import CANDLE, M, R, glow, lamp
+from .core import CANDLE, PANE, M, R, glow, lamp
 from .build import beam, box, flat, lathe, obox, rock, stone_block, stones, tube
 from . import clutter
 
@@ -69,5 +69,5 @@ def wall_lamp(S, ax, at, u, h, power=30, group='B', note=True):
     x, z = (u, at + .10) if ax == 'z' else (at + .10, u)
     place('lantern_wall', x, h, z, 'S' if ax == 'z' else 'E')
     x, z = (u, at + .13) if ax == 'z' else (at + .13, u)
-    obox((x, h + .20, z), (.10, .17, .10), glow(group))
+    obox((x, h + .20, z), (.10, .17, .10), glow(group, shown=PANE))
     lamp(group, (x + (0 if ax == 'z' else .16), h + .12, z + (.16 if ax == 'z' else 0)), power, CANDLE, .07, note=note)

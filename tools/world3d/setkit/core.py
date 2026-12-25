@@ -173,16 +173,20 @@ class _M:
 M = _M()
 
 
-def glow(group, colour=None, strength=None, level=1.0, tint=None):
-    """The material of a flame or lit window: emit_A, emit_B or emit_C. Shines with its fire group; level dims it (a curtain)."""
-    n = 'emit_' + group + ('' if level == 1 else '_%02d' % round(level * 100)) + ('' if not tint else '_%02d%02d%02d' % tuple(min(99, round(v * 60)) for v in tint))
+PANE = (.24, .215, .19)  # lit glass as the game draws it: any brighter and the film washes the amber out to white
+
+
+def glow(group, colour=None, strength=None, level=1.0, tint=None, shown=None):
+    """The material of a flame or lit window: emit_A, emit_B or emit_C. Shines with its fire group; level dims it (a curtain).
+    shown: what the game draws of its brightness (PANE), the light it gives in the bake stays the same."""
+    n = 'emit_' + group + ('' if level == 1 else '_%02d' % round(level * 100)) + ('' if not tint else '_%02d%02d%02d' % tuple(min(99, round(v * 60)) for v in tint)) + ('' if not shown else '_s%02d%02d%02d' % tuple(min(99, round(v * 60)) for v in shown))
     tint = tint or (1, 1, 1)  # glass in front of the lamp
     if n not in MATS:
         colour = colour or {'A': (1.0, .27, .03), 'B': (1.0, .42, .09), 'C': (.25, .8, .5)}[group]  # deeper than its light: bright colours wash out to white
         k = sum(colour) / 3
         m = bpy.data.materials.new(n)
         m.use_nodes = True
-        m['layer'], m['tint'] = {'A': 61, 'B': 62, 'C': 63}[group], tuple(level * v for v in tint)
+        m['layer'], m['tint'] = {'A': 61, 'B': 62, 'C': 63}[group], tuple(level * v * s for v, s in zip(tint, shown or (1, 1, 1)))
         b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
         b.inputs['Base Color'].default_value = (.5, .4, .3, 1) if tint == (1, 1, 1) else (*[.32 * v for v in tint], 1)
         b.inputs['Emission Color'].default_value = (*[v / k * t for v, t in zip(colour, tint)], 1)

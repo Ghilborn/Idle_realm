@@ -33,7 +33,7 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 		"steam":
 			gi = _many(3, _material("fx_smoke", {"rise": 0.8, "life": 2.6, "small": 0.10, "big": 0.45, "thick": 0.14, "wind": Vector2(0.05, 0.0), "tone": Vector3(0.9, 0.9, 0.9)}))
 		"chimney_smoke":
-			gi = _many(8, _material("fx_smoke", {"rise": 4.2, "life": 7.5, "small": 0.40, "big": 1.7, "thick": 0.34, "wind": Vector2(0.28, -0.16)}))
+			gi = _many(8, _material("fx_smoke", {"rise": 4.2, "life": 7.5, "small": 0.40, "big": 1.7, "thick": 0.46, "wind": Vector2(0.28, -0.16), "tone": Vector3(0.80, 0.79, 0.78)}))
 		"shaft":
 			gi = _single(Vector2(1.0, 2.6) * size, _material("fx_shaft", {}))
 		_:

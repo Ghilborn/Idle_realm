@@ -2,7 +2,7 @@
 Everything is a little wrong on purpose: beams sag, stones differ, boards end where they like."""
 import math
 import numpy as np
-from .core import M, Surface, add, glow, lamp, solid, span_of, R, CANDLE
+from .core import PANE, M, Surface, add, glow, lamp, solid, span_of, R, CANDLE
 
 V3 = lambda *a: np.array(a, float)
 unit = lambda v: v / np.linalg.norm(v)
@@ -332,13 +332,13 @@ def window(ax, at, mid, low, w=.8, h=.9, lit='B', wood=None, bars=(2, 3), shutte
     put = (lambda u, y, d=0: (u, y, at + d)) if ax == 'z' else (lambda u, y, d=0: (at + d, y, u))
     a, b = mid - w / 2, mid + w / 2
     q = [put(a, low, .015), put(b, low, .015), put(b, low + h, .015), put(a, low + h, .015)]
-    g = glow(lit, level=level) if lit else M.window_dark
+    g = glow(lit, level=level, shown=PANE) if lit else M.window_dark
     flat(q if ax == 'z' else q[::-1], g)
     if curtain:  # drawn part of the way, the light comes through dimmer
         for s, u in ((1, a), (-1, b)):
             t = u + s * w * curtain * R.uniform(.8, 1.2)
             c = [put(min(u, t), low + h * .02, .022), put(max(u, t) - (s < 0) * 0, low + h * .02, .022), put(max(u, t), low + h, .022), put(min(u, t), low + h, .022)]
-            flat(c if ax == 'z' else c[::-1], glow(lit, level=round(level * .38, 2)) if lit else M.cloth.tinted(.5, .3, .25))
+            flat(c if ax == 'z' else c[::-1], glow(lit, level=round(level * .38, 2), shown=PANE) if lit else M.cloth.tinted(.5, .3, .25))
     up = (0, 0, 1) if ax == 'z' else (1, 0, 0)
     for u in (a - .04, b + .04):
         beam(put(u, low - .06, .04), put(u, low + h + .06, .04), .11, .12, wood, sag=0, up=up)

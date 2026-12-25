@@ -65,7 +65,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-34 | Houses with a shape | L | S2-31 | - |  |
 | [~] | S2-35 | The doors, a second look | S | S2-30 | helper-catalogue | claimed by helper-catalogue |
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29 | - |  |
-| [~] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | For S2-15: KitHouse.warm() on the loading screen (about 100 ms on the cloud computer); request(b) in one frame |
+| [~] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | For S2-06: join(grid) adds the house's own street lamps, one at the door and up to two at windows, and takes t |
 | [ ] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | - |  |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |
 | [ ] | S2-17 | Doors | M | S2-15, S2-30, S2-35 | - |  |

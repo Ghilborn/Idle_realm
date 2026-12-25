@@ -616,6 +616,10 @@
    [
     "2026-12-25 03:32",
     "For S2-15: KitHouse.warm() on the loading screen (about 100 ms on the cloud computer); request(b) in one frame, and when ready(b): k = KitHouse.new(); if not k.setup(b): k.problem says what is missing and nothing stands. prepare() when the hero comes near makes the rooms, so open('in') does not wait; open('up_in') for upstairs, open('closed') again; rooms go 6 s after closing. Set clock and lamps, call join(grid). walls(), floors(), lights(level), door/inside/outside as in SetNode. Ask for one house a frame. A castle from the kit is 93,000 triangles open, over the 80,000 of a hall: it needs its finished set."
+   ],
+   [
+    "2026-12-25 03:32",
+    "For S2-06: join(grid) adds the house's own street lamps, one at the door and up to two at windows, and takes them out when it goes. For S2-08: forge, smelter, chest and shop counter (tools/world3d/house_furniture.py) are plain stand-ins, KitHouse.MORE lists all furniture that borrows a model; a row under 'furniture' in kit.json replaces each, then run kit_numbers.gd. For S2-34 and whoever changes a model in assets/world3d/kit: w3 godot --headless --script res://tools/world3d/kit_numbers.gd, and push data/world3d/kit/numbers.res with it; a test says when it is stale."
    ]
   ]
  },

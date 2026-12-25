@@ -1025,6 +1025,10 @@
    [
     "2026-12-25 04:34",
     "claimed by helper-kit"
+   ],
+   [
+    "2026-12-25 04:43",
+    "From S2-35: the whole timber set of doors and windows is pushed, picture review/S2-35/timber_set.jpg. data/world3d/pieces/doors_kit.json names every piece per style with the hole it needs, its hinge and where it goes: door, balcony door, window (ground and upper), room sides (.._in, z 0 = the room's face), shop front open and shut (one cell, its cupboard reaches .42 into the room), dormer and dormer2 windows. Each has a second level .._lo for Medium. The other styles come next in the same file, in your order: fieldstone, log, sandstone, adobe, castlestone."
    ]
   ]
  },

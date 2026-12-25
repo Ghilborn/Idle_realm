@@ -213,9 +213,10 @@ func apply_quality_tier(tier: int) -> void:
 
 func set_facing(dir_idx: int) -> void:
 	_current_facing = posmod(dir_idx, 8)
-	_rig_pivot.set_facing(_current_facing)
 	if _horse != null:
-		_horse.set_facing(_current_facing)
+		_horse.set_facing(_current_facing)  # (the rider goes round with the horse, _seat_rider)
+	else:
+		_rig_pivot.set_facing(_current_facing)
 
 
 ## Holds the stance and draws one picture of it (Hero.portrait_texture).
@@ -324,6 +325,7 @@ func ride(horse: Dictionary) -> void:
 		_rig_pivot.position = Vector3.ZERO
 		_rig_pivot.rotation = Vector3(0.0, ActorRig.yaw_of(_current_facing), 0.0)
 		_set_frame(VIRTUAL_FRAME, ANCHOR_FROM_BOTTOM)
+		_rig_pivot.riding = false
 		return
 	if _horse == null:
 		_horse = Horse3D.new()
@@ -336,6 +338,7 @@ func ride(horse: Dictionary) -> void:
 		_skeleton.add_child(_rider_pose)
 	_horse.apply_look(horse)
 	_seat_rider()
+	_rig_pivot.riding = true
 
 
 func is_riding() -> bool:
@@ -361,7 +364,7 @@ func _seat_rider() -> void:
 	var seat := _horse.carried("body", _vec(m["seat"]))
 	var rock := Basis.IDENTITY.slerp(_horse.turned("body").orthonormalized(), 0.5)
 	var hips := _skeleton.get_bone_global_rest(_rig_pivot._find_bone("mixamorig_Hips")).origin
-	var turn := rock * Basis(Vector3.UP, ActorRig.yaw_of(_current_facing))
+	var turn := rock * _horse.stance_basis()
 	var size := _rig_pivot.scale.x
 	_rig_pivot.basis = turn.scaled_local(Vector3.ONE * size)
 	_rig_pivot.position = seat + Vector3(0.0, float(m["hips_over_seat"]), 0.0) - _rig_pivot.basis * (_rig_pivot._skeleton_place() * hips)

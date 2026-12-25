@@ -87,6 +87,11 @@ var _weapon_meshes: Array[MeshInstance3D] = []
 
 var _female := false
 var _has_shield := false
+var _off_stays := false  # the off hand is kept out on horseback (torch, quiver)
+var riding := false:  # on horseback weapons, tools, shield and book are put away
+	set(v):
+		riding = v
+		_stow()
 var _current_kind := ""
 var _current_facing := 6
 var _normal_maps_enabled := true
@@ -337,6 +342,7 @@ func apply_look(
 	if show_off:
 		var off_item := _resolve_item_name(off_id, "")
 		if off_item != "":
+			_off_stays = off_item == "quiver" or Gear.is_torch(off_id)
 			var sock := _back_socket if off_item == "quiver" else _left_hand_socket
 			var off_nodes := _mount_item(off_item, sock, false)
 			_mounted_offhand.append_array(off_nodes)
@@ -349,10 +355,20 @@ func apply_look(
 							o_meshes.append(c as MeshInstance3D)
 				_tint_meshes(o_meshes, oore[0], 0.65, 1.10)
 
+	_stow()
+
 	# Refresh current animation (e.g. if shield state changed)
 	var prev := _current_kind if _current_kind != "" else "stance"
 	_current_kind = ""
 	play_anim(prev)
+
+
+## A torch stays lit in the hand and the quiver on the back.
+func _stow() -> void:
+	for n in _mounted_weapon:
+		n.visible = not riding
+	for n in _mounted_offhand:
+		n.visible = not riding or _off_stays
 
 
 func _resolve_item_name(gear_id: String, held_tool: String) -> String:

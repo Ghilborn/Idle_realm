@@ -15,6 +15,9 @@ var _saddle_id := ""
 var _look := ""
 var _kind := ""
 var _normal_maps := true
+var motion := HorseMotion.new()
+var _size := 1.0
+var _posed: Array[int] = []  # bones the turning and the tail move, put back before each step of the clip
 
 
 static func model() -> Dictionary:
@@ -46,11 +49,17 @@ func _init() -> void:
 			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 
 
+## Bone -> its share of the head's turn (neck and head), or of the curve of the spine (chest into the turn, hips against).
+const BENDS := {"chest": 0.18, "pelvis": -0.12, "neck1": 0.28, "neck2": 0.3, "neck3": 0.24, "head": 0.18}
+const TAIL := ["d", "m", "u", "w"]
+
+
 ## Dresses it as `horse` ({breed, coat_name, saddle}); `saddled` false leaves the saddle off.
 func apply_look(horse: Dictionary, saddled: bool = true) -> void:
 	var coat := String(horse.get("coat_name", "Bay"))
 	var saddle := String(horse.get("saddle", model()["saddle"])) if saddled else ""
-	_pivot.scale = Vector3.ONE * Horses.size_of(String(horse.get("breed", "")))
+	_size = Horses.size_of(String(horse.get("breed", "")))
+	_stand_pivot()
 	if saddle != _saddle_id:
 		_put_on(saddle)
 	if coat == _look:
@@ -137,7 +146,18 @@ func set_normal_maps(on: bool) -> void:
 
 ## `facing`: a HeroSprites row, as for the hero.
 func set_facing(facing: int) -> void:
-	_pivot.rotation.y = ActorRig.yaw_of(facing)
+	motion.aim(ActorRig.yaw_of(facing))
+	_stand_pivot()
+
+
+## The model turned to where its body faces, leaning into a turn, at the breed's size.
+func _stand_pivot() -> void:
+	_pivot.basis = (Basis(Vector3.UP, motion.yaw) * Basis(Vector3.BACK, motion.roll)).scaled_local(Vector3.ONE * _size)
+
+
+## The way the horse is standing (turn and lean), without its size.
+func stance_basis() -> Basis:
+	return _pivot.basis.orthonormalized()
 
 
 ## "stand", "walk" or "run", at the pace set in data/horses.json.
@@ -150,8 +170,35 @@ func play(kind: String) -> void:
 
 
 func step(delta: float) -> void:
-	if _anim != null:
-		_anim.advance(delta)
+	if _anim == null:
+		return
+	for i in _posed:
+		_skeleton.reset_bone_pose(i)
+	_anim.advance(delta)
+	motion.step(delta, float({"walk": 0.35, "run": 1.0}.get(_kind, 0.0)), model()["turning"], model()["tail"])
+	_stand_pivot()
+	_posed.clear()
+	for bone: String in BENDS:
+		_twist(bone, Basis(Vector3.UP, motion.bend * float(BENDS[bone])))
+	for s in TAIL.size():
+		for j in HorseMotion.JOINTS:
+			var k := s * HorseMotion.JOINTS + j
+			var side := motion.side[k] / HorseMotion.JOINTS
+			# (about the upright for the hair lying back, about the spine for the hair hanging down)
+			_twist("tail_%s%d" % [TAIL[s], j + 1], Basis(Vector3.UP, side) * Basis(Vector3.BACK, -side)
+				* Basis(Vector3.RIGHT, motion.lift[k] / HorseMotion.JOINTS))
+
+
+## Turns `bone` further by `turn`, given in the skeleton's space (x its left, y up, z ahead).
+func _twist(bone: String, turn: Basis) -> void:
+	var i := _skeleton.find_bone(bone)
+	if i < 0:
+		return
+	var parent := _skeleton.get_bone_parent(i)
+	var frame := _skeleton.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	var local := frame.inverse() * turn * frame
+	_skeleton.set_bone_pose_rotation(i, local.get_rotation_quaternion() * _skeleton.get_bone_pose_rotation(i))
+	_posed.append(i)
 
 
 ## Holds a clip at a share of its length (for baking and pictures).

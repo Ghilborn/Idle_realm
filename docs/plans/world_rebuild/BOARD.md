@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**46 of 149 done**, 8 claimed, 1 waiting for the owner, 1 blocked. About 94 hours of work left.
+**47 of 149 done**, 7 claimed, 1 waiting for the owner, 1 blocked. About 93 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (23 of 42 done)
+## Stage 2 (24 of 42 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -78,7 +78,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | - |  |
 | [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |
 | [ ] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | - |  |
-| [~] | S2-21 | Quality steps in the game | M | S2-04, S2-15, S1-15 | helper-houses | claimed by helper-houses |
+| [x] | S2-21 | Quality steps in the game | M | S2-04, S2-15, S1-15 | helper-houses | done, commit 410f0ae: Pushed as the commit named S2-21 above this one. Tests: world3d 73 of 73, and setting, h |
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 

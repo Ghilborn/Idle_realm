@@ -693,13 +693,17 @@
   ]
  },
  "S2-21": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 21:34",
   "log": [
    [
     "2026-12-25 21:34",
     "claimed by helper-houses"
+   ],
+   [
+    "2026-12-25 21:48",
+    "done, commit 410f0ae: Pushed as the commit named S2-21 above this one. Tests: world3d 73 of 73, and setting, hud, loading screen, saves v5, world cache 10 of 10; whole suite with the coordinator. Four new tests in test_w3_quality.gd. SETTINGS PAGE: quality slider as before (moves the 3D world live), switch 'New 3D world (from the next start of the game)', block size slider (smooth, fine, medium, large; smooth at the far left is the default), seen only with the 3D world on; kept over a restart; --voxel= goes before it. World3DView.wanted() is asked once a run. FIRST START: guess by chip name and memory (quality.json, chips), 3 seconds tried behind the loading screen, stored once; a stored choice is never touched. Run for real only on the software driver (it chose Low); on a phone not yet. WHEN SLOW: under 80% of the goal for 20 s the scale goes down by 5%, never under the step's 'least' (Med 0.80, so Med never softens; Med-High 0.80, High and Ultra 0.85), up again after a good minute, later each time that was too much. The costs and the chip table are estimates. PICTURES review/S2-21: settings screen, block sizes by day and night, six steps. By day the paving is within 5% of the same brightness at all four sizes (it had become much darker in big blocks: cured in ground.gdshader; the night picture is from before the cure). OPEN: on Low and Med-Low there are no sun shadows, so timber in the shade of its own house looks sunlit; the frame rate at the four block sizes was not measured on a phone; no fresh reviewer."
    ]
   ]
  },

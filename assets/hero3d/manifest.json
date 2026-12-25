@@ -686,14 +686,13 @@
     }
   },
   "items": {
-    "bardiche": {
-      "file": "items/bardiche.glb",
-      "size_kb": 171.59,
+    "bardiche_t1": {
+      "file": "items/bardiche_t1.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "bardiche"
+        "bardiche_t1"
       ],
-      "total_polys": 649,
+      "total_polys": 4080,
       "animations": [],
       "rule": {
         "row": "top",
@@ -734,14 +733,154 @@
         }
       }
     },
-    "battle_axe": {
-      "file": "items/battle_axe.glb",
-      "size_kb": 169.22,
+    "bardiche_t2": {
+      "file": "items/bardiche_t2.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "battle_axe"
+        "bardiche_t2"
       ],
-      "total_polys": 650,
+      "total_polys": 2676,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.337,
+        "length": 1.7,
+        "game": "bardiche",
+        "stretch_haft": true,
+        "grip": 0.35,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "head": 0.45,
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": -15,
+              "x": 40
+            }
+          ],
+          "male": [
+            {
+              "flip": 0,
+              "y": 15,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 40
+            }
+          ]
+        }
+      }
+    },
+    "bardiche_t3": {
+      "file": "items/bardiche_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "bardiche_t3"
+      ],
+      "total_polys": 3204,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.337,
+        "length": 1.7,
+        "game": "bardiche",
+        "stretch_haft": true,
+        "grip": 0.35,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "head": 0.45,
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": -15,
+              "x": 40
+            }
+          ],
+          "male": [
+            {
+              "flip": 0,
+              "y": 15,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 40
+            }
+          ]
+        }
+      }
+    },
+    "bardiche_t4": {
+      "file": "items/bardiche_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "bardiche_t4"
+      ],
+      "total_polys": 3596,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.337,
+        "length": 1.7,
+        "game": "bardiche",
+        "stretch_haft": true,
+        "grip": 0.35,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "head": 0.45,
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": -15,
+              "x": 40
+            }
+          ],
+          "male": [
+            {
+              "flip": 0,
+              "y": 15,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 40
+            }
+          ]
+        }
+      }
+    },
+    "battle_axe_t1": {
+      "file": "items/battle_axe_t1.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "battle_axe_t1"
+      ],
+      "total_polys": 1768,
       "animations": [],
       "rule": {
         "row": "top",
@@ -759,14 +898,85 @@
         }
       }
     },
-    "bow": {
-      "file": "items/bow.glb",
-      "size_kb": 170.74,
+    "battle_axe_t2": {
+      "file": "items/battle_axe_t2.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "bow"
+        "battle_axe_t2"
       ],
-      "total_polys": 650,
+      "total_polys": 1324,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.621,
+        "length": 0.75,
+        "game": "battle_axe",
+        "grip": 0.2,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 180,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "battle_axe_t3": {
+      "file": "items/battle_axe_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "battle_axe_t3"
+      ],
+      "total_polys": 1884,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.621,
+        "length": 0.75,
+        "game": "battle_axe",
+        "grip": 0.2,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 180,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "battle_axe_t4": {
+      "file": "items/battle_axe_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "battle_axe_t4"
+      ],
+      "total_polys": 1508,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.621,
+        "length": 0.75,
+        "game": "battle_axe",
+        "grip": 0.2,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 180,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "bow_t1": {
+      "file": "items/bow_t1.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "bow_t1"
+      ],
+      "total_polys": 2970,
       "animations": [],
       "rule": {
         "row": "top",
@@ -807,14 +1017,226 @@
         "_owner": "2026-12-12: held by the handle (riser), not the string."
       }
     },
-    "dagger": {
-      "file": "items/dagger.glb",
-      "size_kb": 166.78,
+    "bow_t2": {
+      "file": "items/bow_t2.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "dagger"
+        "bow_t2"
       ],
-      "total_polys": 650,
+      "total_polys": 2810,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.483,
+        "length": 1.4,
+        "game": "bow",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "L",
+        "clip": "Archery_Shot_1",
+        "string": "back",
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 30,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 120,
+              "x": -20
+            }
+          ],
+          "male": [
+            {
+              "flip": 0,
+              "y": -45,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 60,
+              "x": 40
+            }
+          ]
+        },
+        "_owner": "2026-12-12: held by the handle (riser), not the string."
+      }
+    },
+    "bow_t3": {
+      "file": "items/bow_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "bow_t3"
+      ],
+      "total_polys": 3210,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.483,
+        "length": 1.4,
+        "game": "bow",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "L",
+        "clip": "Archery_Shot_1",
+        "string": "back",
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 30,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 120,
+              "x": -20
+            }
+          ],
+          "male": [
+            {
+              "flip": 0,
+              "y": -45,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 60,
+              "x": 40
+            }
+          ]
+        },
+        "_owner": "2026-12-12: held by the handle (riser), not the string."
+      }
+    },
+    "bow_t4": {
+      "file": "items/bow_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "bow_t4"
+      ],
+      "total_polys": 5578,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.483,
+        "length": 1.4,
+        "game": "bow",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "L",
+        "clip": "Archery_Shot_1",
+        "string": "back",
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 30,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 120,
+              "x": -20
+            }
+          ],
+          "male": [
+            {
+              "flip": 0,
+              "y": -45,
+              "x": 0
+            },
+            {
+              "flip": 0,
+              "y": 60,
+              "x": 40
+            }
+          ]
+        },
+        "_owner": "2026-12-12: held by the handle (riser), not the string."
+      }
+    },
+    "dagger_t1": {
+      "file": "items/dagger_t1.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "dagger_t1"
+      ],
+      "total_polys": 3936,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.756,
+        "length": 0.35,
+        "game": "dagger",
+        "grip": 0.82,
+        "tip": "down",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 20
+        }
+      }
+    },
+    "dagger_t2": {
+      "file": "items/dagger_t2.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "dagger_t2"
+      ],
+      "total_polys": 3364,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.756,
+        "length": 0.35,
+        "game": "dagger",
+        "grip": 0.82,
+        "tip": "down",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 20
+        }
+      }
+    },
+    "dagger_t3": {
+      "file": "items/dagger_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "dagger_t3"
+      ],
+      "total_polys": 3880,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.756,
+        "length": 0.35,
+        "game": "dagger",
+        "grip": 0.82,
+        "tip": "down",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 20
+        }
+      }
+    },
+    "dagger_t4": {
+      "file": "items/dagger_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "dagger_t4"
+      ],
+      "total_polys": 4664,
       "animations": [],
       "rule": {
         "row": "top",
@@ -857,14 +1279,13 @@
         }
       }
     },
-    "mace": {
-      "file": "items/mace.glb",
-      "size_kb": 167.46,
+    "mace_t1": {
+      "file": "items/mace_t1.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "mace"
+        "mace_t1"
       ],
-      "total_polys": 650,
+      "total_polys": 2232,
       "animations": [],
       "rule": {
         "row": "top",
@@ -882,14 +1303,205 @@
         }
       }
     },
-    "magic_staff": {
-      "file": "items/magic_staff.glb",
-      "size_kb": 171.19,
+    "mace_t2": {
+      "file": "items/mace_t2.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "magic_staff"
+        "mace_t2"
       ],
-      "total_polys": 649,
+      "total_polys": 2028,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.371,
+        "length": 0.7,
+        "game": "mace",
+        "grip": 0.16,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "mace_t3": {
+      "file": "items/mace_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "mace_t3"
+      ],
+      "total_polys": 2756,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.371,
+        "length": 0.7,
+        "game": "mace",
+        "grip": 0.16,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "mace_t4": {
+      "file": "items/mace_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "mace_t4"
+      ],
+      "total_polys": 2484,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.371,
+        "length": 0.7,
+        "game": "mace",
+        "grip": 0.16,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "magic_staff_t1": {
+      "file": "items/magic_staff_t1.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "mage_staff_t1"
+      ],
+      "total_polys": 4952,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.146,
+        "length": 2.04,
+        "game": "mage_staff",
+        "grip": 0.62,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 30,
+              "x": 20
+            },
+            {
+              "flip": 0,
+              "y": -30,
+              "x": 40
+            }
+          ],
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.4167,
+        "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+      }
+    },
+    "magic_staff_t2": {
+      "file": "items/magic_staff_t2.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "mage_staff_t2"
+      ],
+      "total_polys": 5728,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.146,
+        "length": 2.04,
+        "game": "mage_staff",
+        "grip": 0.62,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 30,
+              "x": 20
+            },
+            {
+              "flip": 0,
+              "y": -30,
+              "x": 40
+            }
+          ],
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.4167,
+        "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+      }
+    },
+    "magic_staff_t3": {
+      "file": "items/magic_staff_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "mage_staff_t3"
+      ],
+      "total_polys": 3248,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.146,
+        "length": 2.04,
+        "game": "mage_staff",
+        "grip": 0.62,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 30,
+              "x": 20
+            },
+            {
+              "flip": 0,
+              "y": -30,
+              "x": 40
+            }
+          ],
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.4167,
+        "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+      }
+    },
+    "magic_staff_t4": {
+      "file": "items/magic_staff_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "mage_staff_t4"
+      ],
+      "total_polys": 7152,
       "animations": [],
       "rule": {
         "row": "top",
@@ -948,14 +1560,13 @@
         }
       }
     },
-    "plate_shield": {
-      "file": "items/plate_shield.glb",
-      "size_kb": 169.7,
+    "plate_shield_t1": {
+      "file": "items/plate_shield_t1.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "plate_shield"
+        "plate_shield_t1"
       ],
-      "total_polys": 644,
+      "total_polys": 5436,
       "animations": [],
       "rule": {
         "row": "top",
@@ -1001,14 +1612,169 @@
         "_owner": "2026-12-14: 20% bigger (0.8 -> 0.96 m)."
       }
     },
-    "quarterstaff": {
-      "file": "items/quarterstaff.glb",
-      "size_kb": 166.73,
+    "plate_shield_t2": {
+      "file": "items/plate_shield_t2.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "quarterstaff"
+        "plate_shield_t2"
       ],
-      "total_polys": 650,
+      "total_polys": 3888,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.0,
+        "length": 0.96,
+        "game": "shield",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "forearm",
+        "clip": "Shield_Push_Left",
+        "back": {
+          "colour": [
+            0.3,
+            0.31,
+            0.33
+          ],
+          "strap": [
+            0.24,
+            0.15,
+            0.08
+          ]
+        },
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 30
+            },
+            {
+              "flip": 0,
+              "y": 45,
+              "x": 0
+            }
+          ],
+          "male": {
+            "flip": 0,
+            "y": 0,
+            "x": 45
+          }
+        },
+        "scale_female": 0.812,
+        "_owner": "2026-12-14: 20% bigger (0.8 -> 0.96 m)."
+      }
+    },
+    "plate_shield_t3": {
+      "file": "items/plate_shield_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "plate_shield_t3"
+      ],
+      "total_polys": 3352,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.0,
+        "length": 0.96,
+        "game": "shield",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "forearm",
+        "clip": "Shield_Push_Left",
+        "back": {
+          "colour": [
+            0.3,
+            0.31,
+            0.33
+          ],
+          "strap": [
+            0.24,
+            0.15,
+            0.08
+          ]
+        },
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 30
+            },
+            {
+              "flip": 0,
+              "y": 45,
+              "x": 0
+            }
+          ],
+          "male": {
+            "flip": 0,
+            "y": 0,
+            "x": 45
+          }
+        },
+        "scale_female": 0.812,
+        "_owner": "2026-12-14: 20% bigger (0.8 -> 0.96 m)."
+      }
+    },
+    "plate_shield_t4": {
+      "file": "items/plate_shield_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "plate_shield_t4"
+      ],
+      "total_polys": 3352,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.0,
+        "length": 0.96,
+        "game": "shield",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "forearm",
+        "clip": "Shield_Push_Left",
+        "back": {
+          "colour": [
+            0.3,
+            0.31,
+            0.33
+          ],
+          "strap": [
+            0.24,
+            0.15,
+            0.08
+          ]
+        },
+        "hold_turn": {
+          "female": [
+            {
+              "flip": 0,
+              "y": 0,
+              "x": 30
+            },
+            {
+              "flip": 0,
+              "y": 45,
+              "x": 0
+            }
+          ],
+          "male": {
+            "flip": 0,
+            "y": 0,
+            "x": 45
+          }
+        },
+        "scale_female": 0.812,
+        "_owner": "2026-12-14: 20% bigger (0.8 -> 0.96 m)."
+      }
+    },
+    "quarterstaff_t1": {
+      "file": "items/quarterstaff_t1.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "quarterstaff_t1"
+      ],
+      "total_polys": 748,
       "animations": [],
       "rule": {
         "row": "top",
@@ -1035,14 +1801,169 @@
         "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
       }
     },
-    "quiver": {
-      "file": "items/quiver.glb",
-      "size_kb": 172.75,
+    "quarterstaff_t2": {
+      "file": "items/quarterstaff_t2.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "quiver"
+        "quarterstaff_t2"
       ],
-      "total_polys": 650,
+      "total_polys": 1484,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.261,
+        "length": 2.16,
+        "game": "quarterstaff",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "female": {
+            "flip": 0,
+            "y": -15,
+            "x": 40
+          },
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.4167,
+        "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+      }
+    },
+    "quarterstaff_t3": {
+      "file": "items/quarterstaff_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "quarterstaff_t3"
+      ],
+      "total_polys": 4328,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.261,
+        "length": 2.16,
+        "game": "quarterstaff",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "female": {
+            "flip": 0,
+            "y": -15,
+            "x": 40
+          },
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.4167,
+        "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+      }
+    },
+    "quarterstaff_t4": {
+      "file": "items/quarterstaff_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "quarterstaff_t4"
+      ],
+      "total_polys": 6160,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.261,
+        "length": 2.16,
+        "game": "quarterstaff",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "female": {
+            "flip": 0,
+            "y": -15,
+            "x": 40
+          },
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.4167,
+        "_owner": "2026-12-14: half as thick (thin 0.5). 2026-12-14: 20% longer, same thickness."
+      }
+    },
+    "quiver_t1": {
+      "file": "items/quiver_t1.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "quiver_t1"
+      ],
+      "total_polys": 1598,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.615,
+        "length": 0.6,
+        "game": "quiver",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "back",
+        "clip": "Archery_Shot_1"
+      }
+    },
+    "quiver_t2": {
+      "file": "items/quiver_t2.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "quiver_t2"
+      ],
+      "total_polys": 3534,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.615,
+        "length": 0.6,
+        "game": "quiver",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "back",
+        "clip": "Archery_Shot_1"
+      }
+    },
+    "quiver_t3": {
+      "file": "items/quiver_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "quiver_t3"
+      ],
+      "total_polys": 2774,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": 0.615,
+        "length": 0.6,
+        "game": "quiver",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "back",
+        "clip": "Archery_Shot_1"
+      }
+    },
+    "quiver_t4": {
+      "file": "items/quiver_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "quiver_t4"
+      ],
+      "total_polys": 5526,
       "animations": [],
       "rule": {
         "row": "top",
@@ -1080,14 +2001,13 @@
         }
       }
     },
-    "spear": {
-      "file": "items/spear.glb",
-      "size_kb": 168.5,
+    "spear_t1": {
+      "file": "items/spear_t1.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "spear"
+        "spear_t1"
       ],
-      "total_polys": 650,
+      "total_polys": 3860,
       "animations": [],
       "rule": {
         "row": "top",
@@ -1114,14 +2034,112 @@
         "_owner": "2026-12-12: thinner and taller; spear, quarterstaff and magic staff point up (no flip). 2026-12-14: 75% of that thickness (thin 0.6 -> 0.45). 2026-12-14: 20% longer, same thickness. Then 5% shorter so it clears the ground (approved). 5% shorter still left the butt 9 cm in the ground in Combat_Stance: grip 0.55 -> 0.49 (hand 16 cm nearer the butt)."
       }
     },
-    "spell_focus": {
-      "file": "items/spell_focus.glb",
-      "size_kb": 171.41,
+    "spear_t2": {
+      "file": "items/spear_t2.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "spell_focus"
+        "spear_t2"
       ],
-      "total_polys": 650,
+      "total_polys": 6028,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.485,
+        "length": 2.622,
+        "game": "spear",
+        "grip": 0.49,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "female": {
+            "flip": 0,
+            "y": -15,
+            "x": 40
+          },
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.3947,
+        "_owner": "2026-12-12: thinner and taller; spear, quarterstaff and magic staff point up (no flip). 2026-12-14: 75% of that thickness (thin 0.6 -> 0.45). 2026-12-14: 20% longer, same thickness. Then 5% shorter so it clears the ground (approved). 5% shorter still left the butt 9 cm in the ground in Combat_Stance: grip 0.55 -> 0.49 (hand 16 cm nearer the butt)."
+      }
+    },
+    "spear_t3": {
+      "file": "items/spear_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "spear_t3"
+      ],
+      "total_polys": 6200,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.485,
+        "length": 2.622,
+        "game": "spear",
+        "grip": 0.49,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "female": {
+            "flip": 0,
+            "y": -15,
+            "x": 40
+          },
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.3947,
+        "_owner": "2026-12-12: thinner and taller; spear, quarterstaff and magic staff point up (no flip). 2026-12-14: 75% of that thickness (thin 0.6 -> 0.45). 2026-12-14: 20% longer, same thickness. Then 5% shorter so it clears the ground (approved). 5% shorter still left the butt 9 cm in the ground in Combat_Stance: grip 0.55 -> 0.49 (hand 16 cm nearer the butt)."
+      }
+    },
+    "spear_t4": {
+      "file": "items/spear_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "spear_t4"
+      ],
+      "total_polys": 6260,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.485,
+        "length": 2.622,
+        "game": "spear",
+        "grip": 0.49,
+        "tip": "up",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "female": {
+            "flip": 0,
+            "y": -15,
+            "x": 40
+          },
+          "male": {
+            "flip": 0,
+            "y": -30,
+            "x": 60
+          }
+        },
+        "thin": 0.3947,
+        "_owner": "2026-12-12: thinner and taller; spear, quarterstaff and magic staff point up (no flip). 2026-12-14: 75% of that thickness (thin 0.6 -> 0.45). 2026-12-14: 20% longer, same thickness. Then 5% shorter so it clears the ground (approved). 5% shorter still left the butt 9 cm in the ground in Combat_Stance: grip 0.55 -> 0.49 (hand 16 cm nearer the butt)."
+      }
+    },
+    "spell_focus_t1": {
+      "file": "items/spell_focus_t1.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "spell_focus_t1"
+      ],
+      "total_polys": 164,
       "animations": [],
       "rule": {
         "row": "bottom",
@@ -1140,14 +2158,88 @@
         }
       }
     },
-    "spellbook": {
-      "file": "items/spellbook.glb",
-      "size_kb": 166.59,
+    "spell_focus_t2": {
+      "file": "items/spell_focus_t2.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "spellbook"
+        "spell_focus_t2"
       ],
-      "total_polys": 650,
+      "total_polys": 212,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": -0.272,
+        "length": 0.18,
+        "game": "spell_focus",
+        "fx": "magic glow when voxelised (owner)",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "hold_turn": {
+          "flip": 0,
+          "y": 30,
+          "x": 40
+        }
+      }
+    },
+    "spell_focus_t3": {
+      "file": "items/spell_focus_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "spell_focus_t3"
+      ],
+      "total_polys": 1244,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": -0.272,
+        "length": 0.18,
+        "game": "spell_focus",
+        "fx": "magic glow when voxelised (owner)",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "hold_turn": {
+          "flip": 0,
+          "y": 30,
+          "x": 40
+        }
+      }
+    },
+    "spell_focus_t4": {
+      "file": "items/spell_focus_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "spell_focus_t4"
+      ],
+      "total_polys": 1532,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": -0.272,
+        "length": 0.18,
+        "game": "spell_focus",
+        "fx": "magic glow when voxelised (owner)",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "hold_turn": {
+          "flip": 0,
+          "y": 30,
+          "x": 40
+        }
+      }
+    },
+    "spellbook_t1": {
+      "file": "items/spellbook_t1.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "spellbook_t1"
+      ],
+      "total_polys": 444,
       "animations": [],
       "rule": {
         "row": "bottom",
@@ -1160,14 +2252,142 @@
         "clip": "mage_soell_cast_3"
       }
     },
-    "sword": {
-      "file": "items/sword.glb",
-      "size_kb": 168.15,
+    "spellbook_t2": {
+      "file": "items/spellbook_t2.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "sword"
+        "spellbook_t2"
       ],
-      "total_polys": 650,
+      "total_polys": 716,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": 0.169,
+        "length": 0.25,
+        "game": "spellbook",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "palm",
+        "clip": "mage_soell_cast_3"
+      }
+    },
+    "spellbook_t3": {
+      "file": "items/spellbook_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "spellbook_t3"
+      ],
+      "total_polys": 840,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": 0.169,
+        "length": 0.25,
+        "game": "spellbook",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "palm",
+        "clip": "mage_soell_cast_3"
+      }
+    },
+    "spellbook_t4": {
+      "file": "items/spellbook_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "spellbook_t4"
+      ],
+      "total_polys": 840,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": 0.169,
+        "length": 0.25,
+        "game": "spellbook",
+        "grip": 0.5,
+        "tip": "up",
+        "hold": "palm",
+        "clip": "mage_soell_cast_3"
+      }
+    },
+    "sword_t1": {
+      "file": "items/sword_t1.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "sword_t1"
+      ],
+      "total_polys": 6264,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.876,
+        "length": 0.95,
+        "game": "sword",
+        "grip": 0.85,
+        "tip": "down",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "sword_t2": {
+      "file": "items/sword_t2.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "sword_t2"
+      ],
+      "total_polys": 4352,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.876,
+        "length": 0.95,
+        "game": "sword",
+        "grip": 0.85,
+        "tip": "down",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "sword_t3": {
+      "file": "items/sword_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "sword_t3"
+      ],
+      "total_polys": 3712,
+      "animations": [],
+      "rule": {
+        "row": "top",
+        "x": -0.876,
+        "length": 0.95,
+        "game": "sword",
+        "grip": 0.85,
+        "tip": "down",
+        "hold": "R",
+        "clip": "Right_Hand_Sword_Slash",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 40
+        }
+      }
+    },
+    "sword_t4": {
+      "file": "items/sword_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "sword_t4"
+      ],
+      "total_polys": 3828,
       "animations": [],
       "rule": {
         "row": "top",
@@ -1212,14 +2432,88 @@
         "note": "owner's torch_seed1.glb (make_torch_item_glb.py); procedural one kept as object torch_placeholder"
       }
     },
-    "wand": {
-      "file": "items/wand.glb",
-      "size_kb": 165.84,
+    "wand_t1": {
+      "file": "items/wand_t1.glb",
       "mesh_count": 1,
       "mesh_names": [
-        "wand"
+        "wand_t1"
       ],
-      "total_polys": 649,
+      "total_polys": 2220,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": -0.736,
+        "length": 0.3,
+        "game": "wand",
+        "grip": 0.15,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "axis": "pca",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 20
+        }
+      }
+    },
+    "wand_t2": {
+      "file": "items/wand_t2.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "wand_t2"
+      ],
+      "total_polys": 1836,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": -0.736,
+        "length": 0.3,
+        "game": "wand",
+        "grip": 0.15,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "axis": "pca",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 20
+        }
+      }
+    },
+    "wand_t3": {
+      "file": "items/wand_t3.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "wand_t3"
+      ],
+      "total_polys": 2420,
+      "animations": [],
+      "rule": {
+        "row": "bottom",
+        "x": -0.736,
+        "length": 0.3,
+        "game": "wand",
+        "grip": 0.15,
+        "tip": "up",
+        "hold": "R",
+        "clip": "mage_soell_cast_3",
+        "axis": "pca",
+        "hold_turn": {
+          "flip": 0,
+          "y": 0,
+          "x": 20
+        }
+      }
+    },
+    "wand_t4": {
+      "file": "items/wand_t4.glb",
+      "mesh_count": 1,
+      "mesh_names": [
+        "wand_t4"
+      ],
+      "total_polys": 2396,
       "animations": [],
       "rule": {
         "row": "bottom",

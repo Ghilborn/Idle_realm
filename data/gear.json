@@ -1,5 +1,7 @@
 {
   "_comment": "Equipment. A piece of gear is a base (what it is) made from a material (what it's made of); its id is 'base:material', e.g. 'sword:iron_ore'. The material multiplies the base's power (weapon damage, armor value) and value. Weapon damage and speed are in combat.json 'weapons'. 'layer' is the hero sprite layer that shows a weapon. Worn pieces have a 'look' (the hero layer hero_{m,f}_<look>, drawn by HeroLook; a missing layer is skipped) and may 'cover' other slots (legs, waist, hair: covered pieces stay worn and keep their stats but are not drawn).",
+  "_weapon_tiers": "Weapons, plate shield, quiver and spellbook have four looks, assets/hero3d/items/<meshy>_t<1-4>.glb: 1 crude, 2 quality, 3 masterwork, 4 divine. Until tiers are part of the game every hero shows the look `shown`.",
+  "weapon_tiers": {"shown": 1, "items": ["dagger", "sword", "battle_axe", "mace", "spear", "bardiche", "quarterstaff", "magic_staff", "bow", "wand", "spell_focus", "plate_shield", "quiver", "spellbook"]},
   "weapons": {
     "dagger": {
       "class": "1h",

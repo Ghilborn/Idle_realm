@@ -175,6 +175,9 @@ func _ready() -> void:
 	if _user_arg("look") != "":  # dev: --look=braid:c9a35c:6f4128 (hair style, hair colour, skin colour; parts may be empty)
 		var parts := (_user_arg("look") + "::").split(":")
 		hero.set_features({"hair_style": parts[0], "hair_color": parts[1], "skin_color": parts[2]})
+	if _user_arg("weapon-tier") != "":  # dev: --weapon-tier=4 shows that look of the tiered weapons (gear.json "weapon_tiers")
+		(Gear.data()["weapon_tiers"] as Dictionary)["shown"] = clampi(int(_user_arg("weapon-tier")), 1, 4)
+		hero._refresh_look()
 	if _user_arg("wear") != "":  # dev: --wear=outfit_plate_chest:iron_ore,outfit_plate_legs:copper_ore wears these pieces and no other clothes
 		for slot: String in ["chest", "legs", "feet", "hands", "head", "waist"]:
 			hero.equipment[slot] = ""

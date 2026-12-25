@@ -445,13 +445,17 @@
   ]
  },
  "S2-05": {
-  "state": "claimed",
-  "by": "helper-ground",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 03:23",
   "log": [
    [
     "2026-12-25 03:23",
     "claimed by helper-ground"
+   ],
+   [
+    "2026-12-25 03:46",
+    "given back: Waits for the owner's yes to the corner (S2-37); the ground tiles are S2-38"
    ]
   ]
  },
@@ -688,6 +692,10 @@
    [
     "2026-12-25 03:36",
     "The owner's word on the oak (2026-12-25): still very low quality, leaves must be visible. Not approved. On hold until it is settled what the leaves are made from; no other tree starts."
+   ],
+   [
+    "2026-12-25 03:47",
+    "New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-29, and w3 guide 6.6. One sample first; nothing spreads before the owner's yes."
    ]
   ]
  },
@@ -730,6 +738,10 @@
    [
     "2026-12-25 03:32",
     "From S2-27: after you make or change any model in assets/world3d/kit run: w3 godot --headless --script res://tools/world3d/kit_numbers.gd and push data/world3d/kit/numbers.res with it (houses are melted from that file off the main thread; the test 'world3d' says when it is stale). Rows for walls4_, addons4_ and roofs_ must stand under their own sheet: a missing one now stops the house with a message instead of borrowing timber. KitHouse has taken over put_right (dress) and steps from stand.gd; change both when you change one. 'run' is by library layer and is not used for models ending in _m. tools/world3d/kit/plan.gd is dead: its tavern.json is gone. Budget now: 15 houses open 13,000 to 25,000 triangles of 40,000; stones of 10 triangles come on top, check with check_house.py. Seen: windows seen from inside are black by day; a tool rack stands before a smithy window."
+   ],
+   [
+    "2026-12-25 03:46",
+    "New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-31, and w3 guide 6.6. One sample first; nothing spreads before the owner's yes."
    ]
   ]
  },
@@ -749,6 +761,10 @@
    [
     "2026-12-25 03:32",
     "From S2-27: KitHouse lays wooden floors board by board from layer 11 (planks_old): it takes the 16 boards between the painted ends (KitHouse.ENDS, eight rows). If you take the painted ends away it still works. Tiles: five by five of layer 22 (terracotta). Please make 22 less shiny: by day it looks wet. Low room walls show heavy black joints (layer of room_wall)."
+   ],
+   [
+    "2026-12-25 03:46",
+    "New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-32, and w3 guide 6.6. One sample first; nothing spreads before the owner's yes."
    ]
   ]
  },
@@ -764,6 +780,10 @@
    [
     "2026-12-25 03:08",
     "started: baseline pictures of the tavern at six hours are taken; the inside keeps its approved light by an own set of numbers"
+   ],
+   [
+    "2026-12-25 03:47",
+    "New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-33, and w3 guide 6.6. One sample first; nothing spreads before the owner's yes."
    ]
   ]
  },
@@ -775,6 +795,21 @@
    [
     "2026-12-25 02:59",
     "claimed by helper-catalogue"
+   ],
+   [
+    "2026-12-25 03:47",
+    "New direction (owner, 2026-12-25): the task's text has changed, print it again with w3 show S2-35, and w3 guide 6.6. One sample first; nothing spreads before the owner's yes."
+   ]
+  ]
+ },
+ "S2-38": {
+  "state": "claimed",
+  "by": "helper-ground",
+  "since": "2026-12-25 03:46",
+  "log": [
+   [
+    "2026-12-25 03:46",
+    "claimed by helper-ground"
    ]
   ]
  }

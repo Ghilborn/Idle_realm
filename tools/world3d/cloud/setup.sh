@@ -42,7 +42,7 @@ case "$KIND" in art|people|game)
     echo "driver: $(( $(date +%s) - T0 )) s"
   fi;; esac
 if [ "$KIND" = art ] && [ ! -x "$B/venv/bin/python" ]; then
-  python3 -m venv "$B/venv" && "$B/venv/bin/pip" install -q bpy==5.3.1 numpy pillow
+  python3 -m venv "$B/venv" && "$B/venv/bin/pip" install -q bpy==5.3.1 numpy pillow scipy
   echo "Blender: $(( $(date +%s) - T0 )) s"
 fi
 if [ "$KIND" != plan ]; then

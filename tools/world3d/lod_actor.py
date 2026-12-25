@@ -3,9 +3,9 @@
   godot --headless --path . --script res://tools/world3d/look_parts.gd -- --look=m_blacksmith --out=/tmp/m_blacksmith.json
   tools/world3d/cloud/blender --python tools/world3d/lod_actor.py -- /tmp/m_blacksmith.json     (on the PC: blender -b --python ...)
 
-Writes assets/world3d/crowd/<look>.glb (meshes "near", 9,000 triangles, and "far", 2,500, on the 28 bones that everybody has) and
+Writes assets/world3d/crowd/<look>.glb (meshes "near", 9,000 to 14,000 triangles, and "far", 2,500, on the 28 bones that everybody has) and
 <look>_col.webp (colour as ActorRig would dye it; alpha says what it is: 1 skin, 0.5 hair, 0.02 clothes: skin and hair get their
-colour per person in the shader), _nrm.webp, _orm.webp. It only reads the owner's models.
+colour per person in the shader), _nrm.webp, _orm.webp (these two half as large). It only reads the owner's models.
 """
 import json, math, os, sys, time
 import bpy, bmesh
@@ -15,7 +15,8 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'assets', 'world3d', 'crowd')
-NEAR, FAR, SIZE, OVER = 9000, 2500, 1024, 2
+NEAR, RICH, FAR, SIZE = 9000, 14000, 2500, 1024  # (RICH: a noble with fur, chains and slashed sleeves falls apart at 9,000)
+SAMPLES = 2500000  # points on the owner's models from which the pictures are taken
 # How finely a part is kept, against its size: people look at faces and hands
 FINE = {'body_head': 5.0, 'body_hands': 2.0, 'hair': 2.5}
 LOOKED_AT = {'body_head': 1.9, 'hair': 1.3, 'body_hands': 1.3}  # and how large on the picture
@@ -53,7 +54,11 @@ def load(look):
         a = next(x for x in files[p['glb']] if x.type == 'ARMATURE')
         if arm is None:
             arm = a
+        used = {g.group for v in o.data.vertices for g in v.groups if g.weight > 0.01}  # (hair has the arms of another pose: nothing hangs on them)
+        used = {g.name for g in o.vertex_groups if g.index in used}
         for b in arm.data.bones:
+            if b.name not in used:
+                continue
             q = a.data.bones[b.name]
             far = (arm.matrix_world @ b.head_local - a.matrix_world @ q.head_local).length
             assert far < 0.002, 'the bone %s of %s is %.3f away' % (b.name, p['glb'], far)
@@ -101,8 +106,8 @@ def cut_hidden(parts, masks):
         bms.append(bm)
         trees.append(BVHTree.FromBMesh(bm))
     ways = []
-    for i in range(48):
-        z = 1 - 2 * (i + 0.5) / 48
+    for i in range(64):
+        z = 1 - 1.3 * (i + 0.5) / 64  # (the game looks down on people)
         r, t = math.sqrt(1 - z * z), i * 2.399963
         ways.append(Vector((r * math.cos(t), r * math.sin(t), z)))
     left = []
@@ -115,6 +120,11 @@ def cut_hidden(parts, masks):
                     break
             else:
                 gone.append(f)
+        gone = set(gone)
+        for _ in range(2):  # two more rows at the edge, or the light copy shows gaps between cloak, coat and shirt
+            edge = {f for f in gone if any(g not in gone for e in f.edges for g in e.link_faces)}
+            gone -= edge
+        gone = list(gone)
         all_ = len(bm.faces)
         bmesh.ops.delete(bm, geom=gone, context='FACES')
         bm.to_mesh(o.data)
@@ -227,65 +237,118 @@ def lay_out(low):
     say('laid out')
 
 
+def pic_of(mat, socket):
+    """The picture behind a socket of an imported material as an array (h, w, 4), or None."""
+    bs = next(x for x in mat.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
+    n = bs.inputs[socket].links[0].from_node if bs.inputs[socket].links else None
+    while n is not None and n.type != 'TEX_IMAGE':
+        n = next((s.links[0].from_node for s in ([n.inputs['Color']] if n.type == 'NORMAL_MAP' else n.inputs) if s.links), None)
+    if n is None:
+        return None
+    w, h = n.image.size
+    if n.image.name not in PICS:
+        a = np.empty(w * h * 4, np.float32)
+        n.image.pixels.foreach_get(a)
+        PICS[n.image.name] = a.reshape(h, w, 4)
+    return PICS[n.image.name]
+
+
+PICS = {}
+
+
+def corners(me):
+    """Per triangle corner: place, normal, layout, tangent, its sign; and per triangle its material."""
+    if not me.uv_layers:
+        me.uv_layers.new(name='UVMap')  # (hair in one colour has none)
+    me.calc_loop_triangles()
+    me.calc_tangents(uvmap=me.uv_layers.active.name)
+    n, m = len(me.loop_triangles), len(me.loops)
+    lo, ve, mat = np.empty(n * 3, np.int32), np.empty(n * 3, np.int32), np.empty(n, np.int32)
+    me.loop_triangles.foreach_get('loops', lo)
+    me.loop_triangles.foreach_get('vertices', ve)
+    me.loop_triangles.foreach_get('material_index', mat)
+    co, no, ta, si, uv = np.empty(len(me.vertices) * 3, np.float32), np.empty(m * 3, np.float32), np.empty(m * 3, np.float32), np.empty(m, np.float32), np.empty(m * 2, np.float32)
+    me.vertices.foreach_get('co', co)
+    me.loops.foreach_get('normal', no)
+    me.loops.foreach_get('tangent', ta)
+    me.loops.foreach_get('bitangent_sign', si)
+    me.uv_layers.active.data.foreach_get('uv', uv)
+    return (co.reshape(-1, 3)[ve].reshape(n, 3, 3), no.reshape(-1, 3)[lo].reshape(n, 3, 3), uv.reshape(-1, 2)[lo].reshape(n, 3, 2),
+            ta.reshape(-1, 3)[lo].reshape(n, 3, 3), si[lo].reshape(n, 3)[:, 0], mat)
+
+
+def unit(v):
+    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+
+
+def look_up(pic, uv):
+    h, w = pic.shape[:2]
+    return pic[(uv[:, 1] % 1 * h).astype(int) % h, (uv[:, 0] % 1 * w).astype(int) % w, :3]
+
+
 def bake(high, low):
-    """Colour (linear), occlusion-roughness-metal, normal, and which part every pixel belongs to."""
-    sc = bpy.context.scene
-    sc.render.engine = 'CYCLES'
-    sc.cycles.device = 'CPU'
-    sc.cycles.samples = 4
-    sc.cycles.use_denoising = False
-    n = SIZE * OVER
-    images = {k: bpy.data.images.new(k, n, n, alpha=True, float_buffer=True, is_data=True) for k in ('col', 'orm', 'nrm')}
-    for im in images.values():
-        im.generated_color = (0, 0, 0, 0)
-    target = bpy.data.materials.new('target')
-    target.use_nodes = True
-    node = target.node_tree.nodes.new('ShaderNodeTexImage')
-    target.node_tree.nodes.active = node
-    b = sc.render.bake
-    b.use_selected_to_active, b.use_clear, b.margin = True, False, 0
-    b.cage_extrusion, b.max_ray_distance = 0.012, 0.03
+    """Colour (linear), occlusion-roughness-metal, normal, and which part every pixel belongs to. Every pixel takes after the nearest place
+    of the same part that faces the same way (rays, as Blender bakes, hit the next fold or the lining and left blotches)."""
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(5)
+    n = SIZE
+    res = {'col': np.zeros((n, n, 3), np.float32), 'orm': np.zeros((n, n, 3), np.float32), 'nrm': np.zeros((n, n, 3), np.float32)}
     parts = np.zeros((n, n), np.int16)
-    was = np.zeros((n, n), bool)
+    areas = [sum(f.area for f in h.data.polygons) for h, _ in high]
     for i, ((h, p), (c, _)) in enumerate(zip(high, low)):
-        c.data.materials.clear()
-        c.data.materials.append(target)
-        kept = []
-        for slot in h.material_slots:
-            nt = slot.material.node_tree
-            bs = next(x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED')
-            col = bs.inputs['Base Color'].links[0].from_node if bs.inputs['Base Color'].links else None
-            rough = bs.inputs['Roughness'].links[0].from_node if bs.inputs['Roughness'].links else None
-            while rough is not None and rough.type != 'TEX_IMAGE':
-                rough = rough.inputs[0].links[0].from_node if rough.inputs[0].links else None
-            while col is not None and col.type != 'TEX_IMAGE':
-                col = next((s.links[0].from_node for s in col.inputs if s.links), None)
-            em = nt.nodes.new('ShaderNodeEmission')
-            out = next(x for x in nt.nodes if x.type == 'OUTPUT_MATERIAL')
-            kept.append((nt, bs, col, rough, em, out))
-        only(h, c)
-        for what in ('col', 'orm', 'nrm'):
-            node.image = images[what]
-            for nt, bs, col, rough, em, out in kept:
-                for l in list(em.inputs[0].links):
-                    nt.links.remove(l)
-                src = col if what == 'col' else rough
-                em.inputs[0].default_value = (0.55, 0.55, 0.55, 1) if what == 'col' else (1.0, 0.55, 0.25, 1)
-                if src is not None:
-                    nt.links.new(src.outputs[0], em.inputs[0])
-                nt.links.new((bs if what == 'nrm' else em).outputs[0], out.inputs[0])
-            bpy.ops.object.bake(type='NORMAL' if what == 'nrm' else 'EMIT')
-        a = np.empty(n * n * 4, np.float32)
-        images['col'].pixels.foreach_get(a)
-        now = a.reshape(n, n, 4)[:, :, 3] > 0.5
-        parts[now & ~was] = i + 1
-        was = now
-        say('baked', p['node'], '%d pixels' % (parts == i + 1).sum())
-    res = {}
-    for k, im in images.items():
-        a = np.empty(n * n * 4, np.float32)
-        im.pixels.foreach_get(a)
-        res[k] = a.reshape(n, n, 4)[:, :, :3]
+        # points all over the owner's model
+        co, no, uv, ta, si, mat = corners(h.data)
+        area = np.linalg.norm(np.cross(co[:, 1] - co[:, 0], co[:, 2] - co[:, 0]), axis=1) + 1e-12
+        many = int(SAMPLES * fine_of(LOOKED_AT, p) * areas[i] / sum(areas)) + 20000
+        t = rng.choice(len(co), many, p=area / area.sum())
+        b = rng.random((many, 2))
+        b = np.where(b.sum(1, keepdims=True) > 1, 1 - b, b)
+        b = np.concatenate([1 - b.sum(1, keepdims=True), b], 1).astype(np.float32)[:, :, None]
+        at, nn, uu, tt = (co[t] * b).sum(1), unit((no[t] * b).sum(1)), (uv[t] * b).sum(1), unit((ta[t] * b).sum(1))
+        col, orm, nrm = np.full((many, 3), 0.55, np.float32), np.tile(np.float32([1.0, 0.55, 0.25]), (many, 1)), nn.copy()
+        for k, slot in enumerate(h.material_slots):
+            q = mat[t] == k
+            a = pic_of(slot.material, 'Base Color')
+            if a is not None:
+                x = look_up(a, uu[q])
+                col[q] = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
+            a = pic_of(slot.material, 'Roughness')
+            if a is not None:
+                orm[q] = look_up(a, uu[q])
+            a = pic_of(slot.material, 'Normal')
+            if a is not None:
+                x = look_up(a, uu[q]) * 2 - 1
+                bi = np.cross(nn[q], tt[q]) * si[t][q][:, None]
+                nrm[q] = unit(tt[q] * x[:, :1] + bi * x[:, 1:2] + nn[q] * x[:, 2:])
+        TURN = 0.012  # facing the other way counts as 2.4 cm further away
+        tree = cKDTree(np.concatenate([at, nn * TURN], 1))
+        # the pixels of the light copy
+        co, no, uv, ta, si, _ = corners(c.data)
+        px = uv * n - 0.5
+        where, tri, bar = [], [], []
+        for f in range(len(px)):
+            (x0, y0), (x1, y1), (x2, y2) = px[f].astype(float)
+            d = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+            if abs(d) < 1e-9:
+                continue
+            X, Y = np.meshgrid(np.arange(max(0, int(min(x0, x1, x2))), min(n - 1, int(max(x0, x1, x2)) + 1) + 1), np.arange(max(0, int(min(y0, y1, y2))), min(n - 1, int(max(y0, y1, y2)) + 1) + 1))
+            u = ((X - x0) * (y2 - y0) - (x2 - x0) * (Y - y0)) / d
+            v = ((x1 - x0) * (Y - y0) - (X - x0) * (y1 - y0)) / d
+            ok = (u >= -0.02) & (v >= -0.02) & (u + v <= 1.02)
+            where.append(np.stack([Y[ok], X[ok]], 1))
+            tri.append(np.full(ok.sum(), f))
+            bar.append(np.stack([1 - u[ok] - v[ok], u[ok], v[ok]], 1))
+        where, tri, bar = np.concatenate(where), np.concatenate(tri), np.concatenate(bar).astype(np.float32)[:, :, None]
+        at, nn, tt = (co[tri] * bar).sum(1), unit((no[tri] * bar).sum(1)), unit((ta[tri] * bar).sum(1))
+        _, near = tree.query(np.concatenate([at, nn * TURN], 1), k=4, workers=2)
+        y, x = where.T
+        res['col'][y, x], res['orm'][y, x] = col[near].mean(1), orm[near].mean(1)
+        w = unit(nrm[near].mean(1))
+        bi = np.cross(nn, tt) * si[tri][:, None]
+        w = np.stack([(w * tt).sum(1), (w * bi).sum(1), np.maximum((w * nn).sum(1), 0.2)], 1)
+        res['nrm'][y, x] = unit(w) * 0.5 + 0.5
+        parts[y, x] = i + 1
+        say('taken', p['node'], len(where), 'pixels')
     return res, parts
 
 
@@ -337,12 +400,10 @@ def spread(a, there, times=200):
     return a
 
 
-def smaller(a, there):
-    """The mean of what is there, then spread over the edges."""
-    h, w = a.shape[0] // OVER, a.shape[1] // OVER
-    n = there.reshape(h, OVER, w, OVER).sum((1, 3)).astype(np.float32)
-    s = (a * there[..., None]).reshape(h, OVER, w, OVER, -1).sum((1, 3))
-    return spread(s / np.maximum(n, 1)[..., None], n > 0)
+def smaller(a, there, by=1):
+    """Spread over the edges of the islands; `by` = 2: half as large."""
+    a = spread(a, there, 24)
+    return a if by == 1 else a.reshape(SIZE // by, by, SIZE // by, by, -1).mean((1, 3))
 
 
 def save(name, a, quality):
@@ -357,7 +418,8 @@ def main():
     arm, high = load(look)
     say('loaded', len(high), 'parts')
     high = cut_hidden(high, look['masks'])
-    low = lower(high, NEAR, 'near')
+    seen = sum(len(o.data.polygons) for o, _ in high)
+    low = lower(high, min(RICH, max(NEAR, seen * 0.18)), 'near')
     lay_out(low)
     res, parts = bake(high, low)
     if look['body_sheets']:
@@ -370,10 +432,10 @@ def main():
     col = smaller(res['col'], there)
     col = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.maximum(col, 1e-6) ** (1 / 2.4) - 0.055)
     save(id_ + '_col', np.concatenate([col, smaller(zone, there)], -1), 92)
-    nrm = smaller(res['nrm'], there) * 2 - 1
+    nrm = smaller(res['nrm'], there, 2) * 2 - 1
     nrm[(nrm ** 2).sum(-1) < 0.1] = (0, 0, 1)
     save(id_ + '_nrm', nrm / np.linalg.norm(nrm, axis=-1, keepdims=True) * 0.5 + 0.5, 92)
-    save(id_ + '_orm', smaller(res['orm'], there), 90)
+    save(id_ + '_orm', smaller(res['orm'], there, 2), 90)
     # the meshes: one object each, bound to the bones
     done = []
     for name, total in (('near', None), ('far', FAR)):

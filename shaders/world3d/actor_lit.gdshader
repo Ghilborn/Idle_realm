@@ -57,7 +57,7 @@ uniform bool use_body_mask = false;
 uniform bool zones = false;
 uniform vec3 skin_tint : source_color = vec3(0.9, 0.77, 0.63);
 uniform vec3 hair_tint : source_color = vec3(0.48, 0.32, 0.19);
-uniform float zones_lift = 2.4;  // times as light in the dark tones, white stays white: clothes stay readable when the person is 60 pixels tall
+uniform float zones_lift = 1.5;  // times as light in the dark tones, white stays white: clothes stay readable when the person is 60 pixels tall
 
 void vertex() {
 	feet = MODEL_MATRIX[3].xz;
@@ -73,19 +73,15 @@ void fragment() {
 	bool skin_here = is_skin;
 	vec3 dye = tint_color;
 	float dye_mix = tint_mix;
-	float dye_gain = tint_gain;
 	float least_rough = rough_min;
 	float metals = metal_amount;
-	float shown = exposure;
 	float shiny = specular_amount;
 	if (zones && pic.a > 0.25) {  // (as ActorRig.SKIN, HAIR and their dyes)
 		skin_here = pic.a > 0.75;
 		dye = skin_here ? skin_tint : hair_tint;
-		dye_mix = skin_here ? 0.85 : 1.0;
-		dye_gain = skin_here ? 3.2 : 1.82;
+		dye_mix = 0.0;  // (dyed below)
 		least_rough = skin_here ? 0.62 : 0.55;
 		metals = 0.0;
-		shown = skin_here ? 0.20 : 0.45;
 		shiny = skin_here ? 0.3 : 0.4;
 	}
 	vec3 orm = use_orm_map ? texture(orm_tex, UV).rgb : vec3(1.0, 0.55, 0.25);
@@ -116,21 +112,28 @@ void fragment() {
 		}
 
 		// Preserve full dark-to-bright micro-contrast (seams stay dark, bevels shine)
-		vec3 dyed = dye * (pow(luma, tint_contrast) * dye_gain);
+		vec3 dyed = dye * (pow(luma, tint_contrast) * tint_gain);
 		// Subtle ridge highlight only on metallic/armor surfaces (never blow out skin/hair/cloth)
 		float ridge_amt = selective_metal ? (pow(luma, 2.4) * 0.35 * smoothstep(0.15, 0.7, metal)) : 0.0;
 		vec3 ridge = mix(dye, vec3(1.0), 0.35) * ridge_amt;
 		col = mix(col, clamp(dyed + ridge, vec3(0.0), vec3(1.0)), dye_mix * mask);
 	}
 
+	if (zones && pic.a > 0.25) {  // their own colour as the old pictures show it (ore_tint.gdshader's dye), not the studio's
+		vec3 painted = pow(pic.rgb, vec3(1.0 / 2.2));
+		float lum = dot(painted, vec3(0.30, 0.59, 0.11));
+		vec3 own = pow(dye, vec3(1.0 / 2.2)) * clamp(skin_here ? 0.26 + lum * 0.92 : 0.38 + lum * 0.95, 0.0, 1.4);
+		col = pow(mix(painted, own, 0.9), vec3(2.2));
+	} else if (zones) {
+		col = pow(col * zones_lift / (1.0 + col * (zones_lift - 1.0)), vec3(1.2));
+	} else {
+		// Skin and hair were set for the hero's own studio lamps (exposure 0.20 and 0.45); in the room's light they are what they are.
+		col = pow(col, vec3(1.2)) * pow(exposure, studio);  // (deeper too: the studio's film did that)
+	}
 	if (zones) {
-		float lift = pic.a <= 0.25 ? zones_lift : 1.3;
-		col = col * lift / (1.0 + col * (lift - 1.0));
 		metal *= 0.6;  // (buckles and studs would glitter as single pixels)
 		rough = max(rough, 0.5);
 	}
-	// Skin and hair were set for the hero's own studio lamps (exposure 0.20 and 0.45); in the room's light they are what they are.
-	col = pow(col, vec3(1.2)) * pow(shown, studio);  // (deeper too: the studio's film did that)
 	vec3 n = NORMAL;
 	if (use_normal_map) {
 		vec3 t = texture(normal_tex, UV).rgb * 2.0 - 1.0;

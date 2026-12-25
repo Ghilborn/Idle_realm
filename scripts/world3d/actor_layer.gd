@@ -111,7 +111,7 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 		var s := (n as Npc)._sprite
 		a.facing = (n as Npc)._facing
 		a.seen = Npc.on_screen_at(n.position)
-		a.play(Crowd.clip_of(s.animation))
+		a.play("sit" if (n as Npc)._seat != Npc.NO_CELL and n.state == Walker.State.RESTING else Crowd.clip_of(s.animation))
 	elif n is Animal:
 		a.facing = (n as Animal)._dir
 		a.horse.play("walk" if (n as Animal).going else "stand")

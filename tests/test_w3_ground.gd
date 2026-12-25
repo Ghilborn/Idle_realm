@@ -1,0 +1,141 @@
+extends RefCounted
+## World rebuild: the ground of the world as one surface (Ground3D, S2-04). Found by tests/run_tests.gd.
+
+const SEED := 7
+
+var runner: Object
+
+
+func _init(the_runner: Object) -> void:
+	runner = the_runner
+
+
+func _check(cond: bool, msg: String) -> void:
+	runner.call("_check", cond, msg)
+
+
+func cases() -> Array:
+	return [
+		["world3d: every kind of ground has its pictures", kinds],
+		["world3d: the ground follows the hero through the world", follows],
+		["world3d: the ground climbs hills without a crack", hills],
+		["world3d: the ground is dark beside walls", walls],
+	]
+
+
+func _divides(a: float, b: float) -> bool:
+	return absf(b / a - roundf(b / a)) < 0.001
+
+
+func kinds() -> void:
+	var rows := Ground3D.kinds()
+	_check(rows.size() > Ground3D.NOTHING and rows.size() <= Ground3D.MAX_KINDS, "%d kinds" % rows.size())
+	var lib: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world3d/library/library.json"))
+	var spans := {}
+	for k: String in lib:
+		spans[int(lib[k].layer)] = float(lib[k].span)
+	var names := {"WATER": GroundBlend.WATER, "COBBLE": GroundBlend.COBBLE, "GRASS": GroundBlend.GRASS, "PAVED": GroundBlend.PAVED, "OASIS_TURF": GroundBlend.OASIS_TURF,
+		"MAIN_STREET": Ground3D.MAIN_STREET, "MARKET": Ground3D.MARKET, "PLANKS": Ground3D.PLANKS, "NOTHING": Ground3D.NOTHING}
+	for i in rows.size():
+		var k: Dictionary = rows[i]
+		_check(int(k.number) == i, "row %d has number %s" % [i, k.number])
+		_check(not names.has(k.name) or names[k.name] == i, "%s stands at %d" % [k.name, i])
+		_check(spans.has(int(k.layer)) and spans.has(int(k.second)), "%s: no picture %s or %s" % [k.name, k.layer, k.second])
+		_check(Ground3D.COPIES.has(k.copies), "%s: copies %s" % [k.name, k.copies])
+		# the moving origin may not shift any pattern: each repeats after PERIOD cells, the turned copy too
+		var span := float(k.get("span", spans[int(k.layer)]))
+		_check(_divides(span, Ground3D.PERIOD) and _divides(float(k.get("second_span", spans[int(k.second)])), Ground3D.PERIOD), "%s: its picture jumps when the origin moves" % k.name)
+		_check(k.copies != "turned" or (_divides(span / 0.625, Ground3D.PERIOD) and _divides(span / 0.46875, Ground3D.PERIOD)), "%s: its turned copy jumps when the origin moves" % k.name)
+
+
+## In the city, then far off: what is drawn is what the world has there, nothing old is left in the window that wraps round.
+func follows() -> void:
+	var origin := Iso3D.origin
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var world := WorldMap.new()
+	world.draws = false
+	world.setup(g, runner.get("_world_cfg"))
+	(runner.get("root") as Node).add_child(world)
+	var ground := Ground3D.new()
+	(runner.get("root") as Node).add_child(ground)
+	ground.setup_world(world)
+	var seen := {}
+	var from := g.town.spawn_cell
+	for at: Vector2i in [from, from + Vector2i(40, 9), from + Vector2i(256, 0), from + Vector2i(256, 250)]:
+		Iso3D.origin = at
+		world.update_around(at)
+		_check(at.x < from.x + 200 or not ground.ready_round(Vector2(at)), "round %s it says that it is ready before it began" % at)
+		ground.work(Vector2(at), 0)
+		_check(ground.ready_round(Vector2(at), 24.0), "ground is missing round %s" % at)
+		var wrong := 0
+		for y in range(-24, 25, 2):
+			for x in range(-24, 25, 2):
+				var c := at + Vector2i(x, y)
+				var k := ground.kind_drawn(c)
+				seen[k] = true
+				wrong += int(k != ground.world_kind(c))
+		_check(wrong == 0, "%d cells round %s are drawn as something else" % [wrong, at])
+		for c: Vector2i in ground._chunks:
+			_check(world.is_chunk_loaded(c), "the ground of chunk %s stayed behind" % c)
+			_check(ground._chunks[c].position == Vector3(c.x * 16 - at.x, 0, c.y * 16 - at.y), "chunk %s did not move with the origin" % c)
+	for k: int in [Ground3D.MAIN_STREET, Ground3D.SIDE_STREET, Ground3D.YARD, GroundBlend.GRASS, GroundBlend.BLOOM]:
+		_check(seen.has(k), "never saw %s" % Ground3D.kinds()[k].name)
+	var here := from + Vector2i(256, 250)  # something is built: only the ground near it is done again
+	for y in 3:
+		for x in 3:
+			g.structures[here + Vector2i(x, y)] = WorldGenerator.Tile.ROAD
+	world._refresh_rect(Rect2i(here, Vector2i(3, 3)))
+	ground.changed(Rect2i(here, Vector2i(3, 3)))
+	ground.work(Vector2(here), 0)
+	_check(ground.kind_drawn(here + Vector2i.ONE) == ground.world_kind(here + Vector2i.ONE), "a change of the world does not show")
+	for y in 3:
+		for x in 3:
+			g.structures.erase(here + Vector2i(x, y))
+	ground.free()
+	world.free()
+	Iso3D.origin = origin
+
+
+func hills() -> void:
+	var hill := HeightPatch.demo(Vector2i(-9, 250))  # (over the borders of chunks and of the window)
+	var patch: HeightPatch = hill.patch
+	var ground := Ground3D.new()
+	ground.setup_made(Rect2i(-2, 14, 4, 4), func(_c: Vector2i) -> int: return GroundBlend.GRASS, Callable(), patch.relief_at)
+	ground.work(Vector2(0, 256), 0)
+	var high := Iso3D.up_of_px(Heights.level_px())
+	var levels := {}
+	for y in range(246, 270):
+		for x in range(-14, 12):
+			var c := Vector2i(x, y)
+			var r := patch.relief_at(c)
+			var want := float(r & 3) if r < 4 else ((r & 3) + (patch.relief_at(c + Heights.dir_of(r)) & 3)) * 0.5
+			levels[want] = true
+			var got := (ground.height_at(Vector2(c) + Vector2(0.5, 0.5))) / high
+			_check(absf(got - want) < 0.02, "%s: the ground is at level %.2f, should be %.2f" % [c, got, want])
+	_check(levels.size() >= 4, "the test hill has only the levels %s" % [levels.keys()])
+	var most := 0.0  # up the middle of the ramp the ground is a slope, not a step
+	var low: Vector2i = hill.ramp_low
+	var way := Vector2(hill.ramp[0] - low)
+	for i in 20:
+		var a := ground.height_at(Vector2(low) + Vector2(0.5, 0.5) + way * i * 0.1)
+		most = maxf(most, absf(ground.height_at(Vector2(low) + Vector2(0.5, 0.5) + way * (i + 1) * 0.1) - a))
+	_check(most <= high * 0.11, "the ramp has a step of %.2f" % most)
+	for fine: bool in [true, false]:  # both meshes have the same points along their rim
+		var rim := {}
+		for v: Vector3 in Ground3D.mesh(fine).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if v.x == 0.0 or v.z == 0.0 or v.x == 16.0 or v.z == 16.0:
+				rim[v] = true
+		_check(rim.size() == 128, "%d points on the rim" % rim.size())
+	ground.free()
+
+
+func walls() -> void:
+	var ground := Ground3D.new()
+	var house := Rect2i(4, 4, 8, 8)
+	ground.setup_made(Rect2i(-1, -1, 3, 3), func(_c: Vector2i) -> int: return GroundBlend.GRASS, func(c: Vector2i) -> float: return 1.0 if house.has_point(c) else 0.0)
+	ground.work(Vector2(8, 8), 0)
+	var beside := ground.open_drawn(Vector2i(8, 12))
+	_check(beside > 0.45 and beside < 0.8, "beside a wall the openness is %.2f" % beside)
+	_check(ground.open_drawn(Vector2i(8, 13)) > beside, "it does not get lighter away from the wall")
+	_check(ground.open_drawn(Vector2i(8, 15)) > 0.99 and ground.open_drawn(Vector2i(-10, 8)) > 0.99, "it is dark in the open")
+	ground.free()

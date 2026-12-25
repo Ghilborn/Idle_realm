@@ -1,0 +1,678 @@
+class_name Ground3D
+extends WorldLayer3D
+## The ground of the world as one surface without tiles (docs/plans/world_rebuild/GUIDE.md 5.4, stages/stage_2.md S2-04).
+## In the game it is a layer of World3DView, which calls it. Beside the game: setup_world(world) and then work(cell) every frame, or
+## setup_made() with functions of your own (scenes/ground_look.tscn, tests).
+## What lies on each cell goes into a small picture that wraps round every 256 cells (`map`), its height into a second one
+## (`heights`, half cells); one mesh a chunk is bent and painted by shaders/world3d/ground.gdshader from the two.
+## It follows Iso3D.origin by itself.
+
+const FILE := "res://data/world3d/ground.json"
+const SHADER := preload("res://shaders/world3d/ground.gdshader")
+const N := 256  # cells along one side of the window. A chunk may be loaded at most N / 2 cells from the hero
+const PERIOD := 768  # every pattern of the shader repeats after this many cells, so the moving origin shows no jump
+const CHUNK := 16
+const REACH := 2  # cells from which a wall darkens the ground
+const DARK := [0.10, 0.24, 0.32, 0.24, 0.10]  # how a wall's shade spreads: about 1.5 cells to each side
+const MAX_KINDS := 32
+const COPIES := ["turned", "stones", "bricks", "whole"]
+const NONE := Vector2i(1 << 30, 1 << 30)
+const PLAIN := GroundBlend.GRASS
+## Kinds of our own, after those of GroundBlend.
+const MAIN_STREET := 17
+const SIDE_STREET := 18
+const YARD := 19
+const MARKET := 20
+const STONE_FLOOR := 21
+const PLANKS := 22
+const NOTHING := 23
+
+var budget_usec := 500  # script time a frame for new ground while the hero walks
+var spent_usec := 0  # script time of the last step
+var sent_usec := 0  # of it: handing the two pictures to the graphics chip
+var material: ShaderMaterial
+var low := 0.0  # height of level ground. (A finished set has its floors 0.1 over the ground: it stands that much higher, or this is -0.1.)
+
+var _kind_at := Callable()  # (cell) -> kind
+var _solid_at := Callable()  # (cell) -> 0 to 1: how much the thing on the cell keeps the sky off
+var _relief_at := Callable()  # (cell) -> relief byte (Heights)
+var _has_relief := Callable()  # (Rect2i) -> bool
+
+var _map := PackedByteArray()  # r: kind, g: openness
+var _high := PackedByteArray()  # 64 = one level
+var _map_image: Image
+var _high_image: Image
+var _map_texture: ImageTexture
+var _high_texture: ImageTexture
+var _map_new := false
+var _high_new := false
+var _chunks := {}  # chunk -> MeshInstance3D
+var _todo := {}  # chunk -> null (not begun) or {row, solid, raised}
+var _held := {}  # chunks that the view is having done (load_chunk): work() leaves them alone
+var _done: Array = []  # [chunk, raised]: finished, shown as soon as their pictures are sent
+var _rough := {}  # chunks at the rim of the loaded land, done without a look at what is beyond it
+var _origin := Vector2i(1 << 30, 0)
+var _level_high := 0.8165
+
+static var _about: Array = []
+static var _noise: Array[ImageTexture] = []
+static var _flat_mesh: ArrayMesh
+static var _fine_mesh: ArrayMesh
+
+
+func _init() -> void:
+	_level_high = Iso3D.up_of_px(Heights.level_px())
+	_map.resize(N * N * 2)
+	_high.resize(N * N * 4)
+	_map_image = Image.create_from_data(N, N, false, Image.FORMAT_RG8, _map)
+	_high_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_R8, _high)
+	_map_texture = ImageTexture.create_from_image(_map_image)
+	_high_texture = ImageTexture.create_from_image(_high_image)
+	material = make_material()
+	material.set_shader_parameter("map", _map_texture)
+	material.set_shader_parameter("heights", _high_texture)
+	material.set_shader_parameter("level_high", _level_high)
+
+
+# --- As a layer of World3DView ---------------------------------------------------------------------------------------
+
+func setup(the_view: World3DView) -> void:
+	super(the_view)
+	_look_into(world)
+
+
+func load_chunk(chunk: Vector2i) -> bool:
+	if not _held.has(chunk):
+		_held[chunk] = true
+		_ask(chunk)
+	if not _work(chunk):
+		return false
+	_held.erase(chunk)
+	return true
+
+
+func free_chunk(chunk: Vector2i) -> void:
+	_drop(chunk)
+
+
+func refresh(_chunk: Vector2i, rect: Rect2i) -> void:
+	changed(rect)
+
+
+func is_ready(chunk: Vector2i) -> bool:
+	return _chunks.has(chunk)
+
+
+func step(_delta: float) -> void:
+	work(Vector2(hero.cell))
+
+
+# --- By itself -------------------------------------------------------------------------------------------------------
+
+## A world without the view: chunks come and go with its signals.
+func setup_world(the_world: WorldMap) -> void:
+	world = the_world
+	_look_into(world)
+	world.chunk_loaded.connect(_ask)
+	world.chunk_unloaded.connect(_drop)
+	world.cells_changed.connect(changed)
+	for c: Vector2i in world.loaded_chunks():
+		_ask(c)
+
+
+func _look_into(the_world: WorldMap) -> void:
+	assert(the_world.chunk_size == CHUNK, "Ground3D is made for chunks of 16 cells")
+	_kind_at = world_kind
+	_solid_at = world_solid
+	_relief_at = the_world.generator.relief_at
+	_has_relief = the_world.generator.has_relief_in
+
+
+## Ground without a world, for scenes and tests: kind_at(cell) -> int, solid_at(cell) -> 0 to 1, relief_at(cell) -> relief byte.
+func setup_made(chunks: Rect2i, kind_at: Callable, solid_at := Callable(), relief_at := Callable()) -> void:
+	_kind_at = kind_at
+	_solid_at = solid_at if solid_at.is_valid() else func(_c: Vector2i) -> float: return 0.0
+	_relief_at = relief_at if relief_at.is_valid() else func(_c: Vector2i) -> int: return 0
+	_has_relief = func(_r: Rect2i) -> bool: return relief_at.is_valid()
+	for y in range(chunks.position.y, chunks.end.y):
+		for x in range(chunks.position.x, chunks.end.x):
+			_ask(Vector2i(x, y))
+
+
+## Every frame. `middle`: the hero's place in cells. `budget`: script time for new ground, -1 = as budget_usec says, 0 = until all is done.
+func work(middle: Vector2, budget := -1) -> void:
+	var t0 := Time.get_ticks_usec()
+	if _origin != Iso3D.origin:
+		_move()
+	position = Vector3(0.0, low, 0.0)  # (whoever shifts all children of the view with the origin does not shift this one twice)
+	if budget < 0:
+		budget = budget_usec
+	while _todo.size() > _held.size():
+		var best := _nearest(middle)
+		if best == NONE:
+			break
+		if budget == budget_usec and _far(best, middle) < 18.0 and not _chunks.has(best):
+			budget *= 4  # (soon to be seen)
+		var done := _work(best)
+		while not done and (budget == 0 or Time.get_ticks_usec() - t0 < budget):
+			done = _work(best)
+		if budget > 0 and Time.get_ticks_usec() - t0 >= budget:
+			break
+	_at_rim = false
+	_town_near = true
+	_send()
+	spent_usec = Time.get_ticks_usec() - t0
+
+
+## Is all the ground within `reach` cells of a place there?
+func ready_round(middle: Vector2, reach := 20.0) -> bool:
+	for c: Vector2i in _todo:
+		if not _chunks.has(c) and _far(c, middle) <= reach:
+			return false
+	return true
+
+
+## The height of the ground (3D units, as drawn) at a place in cells, where cell (x, y) reaches from x to x + 1.
+func height_at(place: Vector2) -> float:
+	var p := place * 2.0
+	var i := Vector2i(p.floor())
+	var f := p - p.floor()
+	var a := lerpf(_high_of(i), _high_of(i + Vector2i(1, 0)), f.x)
+	var b := lerpf(_high_of(i + Vector2i(0, 1)), _high_of(i + Vector2i.ONE), f.x)
+	return low + lerpf(a, b, f.y) / 64.0 * _level_high
+
+
+func _high_of(p: Vector2i) -> float:
+	return float(_high[(p.y & (N * 2 - 1)) * N * 2 + (p.x & (N * 2 - 1))])
+
+
+## The kind of ground that is drawn at a cell (NOTHING where no chunk is).
+func kind_drawn(cell: Vector2i) -> int:
+	return int(_map[_index(cell)]) if _chunks.has(_chunk_of(cell)) else NOTHING
+
+
+## The openness that is drawn at a cell, 0.45 beside walls to 1 in the open.
+func open_drawn(cell: Vector2i) -> float:
+	return _map[_index(cell) + 1] / 255.0
+
+
+## Something was built or taken away on these cells.
+func changed(rect: Rect2i) -> void:
+	var near := rect.grow(REACH)
+	var a := _chunk_of(near.position)
+	var b := _chunk_of(near.end - Vector2i.ONE)
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			if _chunks.has(Vector2i(x, y)):
+				_todo[Vector2i(x, y)] = null
+
+
+static func _index(cell: Vector2i) -> int:
+	return ((cell.y & (N - 1)) * N + (cell.x & (N - 1))) * 2
+
+
+static func _chunk_of(cell: Vector2i) -> Vector2i:
+	return Vector2i(cell.x >> 4, cell.y >> 4)
+
+
+static func _far(chunk: Vector2i, middle: Vector2) -> float:
+	var q := chunk * CHUNK
+	return maxf(maxf(q.x - middle.x, middle.x - q.x - CHUNK), maxf(q.y - middle.y, middle.y - q.y - CHUNK))
+
+
+func _ask(chunk: Vector2i) -> void:
+	_todo[chunk] = null
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var c := chunk + Vector2i(x, y)
+			if _rough.has(c) and _has_neighbours(c):  # now it can be done properly
+				_todo[c] = null
+
+
+func _drop(chunk: Vector2i) -> void:
+	_todo.erase(chunk)
+	_held.erase(chunk)
+	_rough.erase(chunk)
+	_done = _done.filter(func(d: Array) -> bool: return d[0] != chunk)
+	if _chunks.has(chunk):
+		_chunks[chunk].queue_free()
+		_chunks.erase(chunk)
+
+
+## What to do next: what is begun, else the nearest chunk that has all its neighbours, else the nearest one at the rim.
+func _nearest(middle: Vector2) -> Vector2i:
+	var best := NONE
+	var least := INF
+	for c: Vector2i in _todo:
+		if _held.has(c):
+			continue
+		var d := (Vector2(c * CHUNK) + Vector2(8, 8)).distance_squared_to(middle)
+		if _todo[c] != null:
+			return c
+		if world != null and not _has_neighbours(c):
+			d += 1e9
+		if d < least:
+			least = d
+			best = c
+	return best
+
+
+## A chunk whose neighbours are not loaded is done roughly first: its rim needs them, and to ask for land beyond can take 70 ms.
+func _has_neighbours(chunk: Vector2i) -> bool:
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			if not world.is_chunk_loaded(chunk + Vector2i(x, y)):
+				return false
+	return true
+
+
+func _move() -> void:
+	_origin = Iso3D.origin
+	material.set_shader_parameter("origin", Vector2(posmod(_origin.x, PERIOD), posmod(_origin.y, PERIOD)))
+	for c: Vector2i in _chunks:
+		_place(_chunks[c], c)
+
+
+func _place(node: MeshInstance3D, chunk: Vector2i) -> void:
+	var p := chunk * CHUNK - _origin
+	node.position = Vector3(p.x, 0.0, p.y)
+
+
+# --- Filling ---------------------------------------------------------------------------------------------------------
+
+const SIDE := CHUNK + REACH * 2
+
+
+## Does a small piece of a chunk: a row of its walls, then four cells of its kinds at a time, then a row of its heights. True when the
+## chunk is done.
+func _work(chunk: Vector2i) -> bool:
+	var job: Variant = _todo[chunk]
+	var corner := chunk * CHUNK
+	if job == null:
+		var solid := PackedFloat32Array()
+		solid.resize(SIDE * SIDE)
+		job = {"row": -SIDE, "solid": solid, "any": false, "x": 0, "shade": PackedFloat32Array(), "raised": _has_relief.call(Rect2i(corner, Vector2i.ONE * CHUNK).grow(1))}
+		_todo[chunk] = job
+		if world != null:
+			job["town"] = _in_town(corner)
+			job["rough"] = not _has_neighbours(chunk)
+		return false
+	_town_near = job.get("town", true)
+	_at_rim = job.get("rough", false)
+	var row: int = job.row
+	if row >= 0 and row < CHUNK:
+		_cells(corner, row, job)
+		return false
+	job.row = row + 1
+	if row < 0:
+		var y := row + SIDE
+		var solid: PackedFloat32Array = job.solid
+		for x in SIDE:
+			if _at_rim and (x < REACH or y < REACH or x >= SIDE - REACH or y >= SIDE - REACH):
+				continue
+			var v: float = _solid_at.call(corner + Vector2i(x - REACH, y - REACH))
+			if v > 0.0:
+				solid[y * SIDE + x] = v
+				job.any = true
+		job.solid = solid
+		return false
+	if job.raised and row < CHUNK * 2:
+		_raise(corner, row - CHUNK)
+		return false
+	_todo.erase(chunk)
+	if _at_rim:
+		_rough[chunk] = true
+	else:
+		_rough.erase(chunk)
+	_map_new = true
+	_high_new = _high_new or job.raised
+	_done.append([chunk, job.raised])
+	return true
+
+
+func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
+	var from: int = job.x
+	var any: bool = job.any
+	var y := corner.y + row
+	if from == 0 and any:  # what the walls in the five rows round this one keep off
+		var solid: PackedFloat32Array = job.solid
+		var sum := PackedFloat32Array()
+		sum.resize(SIDE)
+		for j in 5:
+			var first := (row + j) * SIDE
+			var w: float = DARK[j]
+			for x in SIDE:
+				sum[x] += solid[first + x] * w
+		job.shade = sum
+	var shade: PackedFloat32Array = job.shade
+	for x in range(from, from + 4):
+		var cell := Vector2i(corner.x + x, y)
+		var i := _index(cell)
+		_map[i] = _kind_at.call(cell)
+		var dark := 0.0
+		if any:
+			for j in 5:
+				dark += shade[x + j] * DARK[j]
+		_map[i + 1] = roundi(255.0 * (1.0 - 0.55 * minf(1.0, dark * 1.9)))
+	job.x = from + 4
+	if job.x < CHUNK:
+		return
+	job.x = 0
+	job.row = row + 1
+	if not job.raised:  # flat: what an earlier chunk left in the window goes
+		var h := (y & (N - 1)) * 2 * N * 2 + (corner.x & (N - 1)) * 2
+		for k in CHUNK * 2:
+			if _high[h + k] != 0 or _high[h + N * 2 + k] != 0:
+				_high[h + k] = 0
+				_high[h + N * 2 + k] = 0
+				_high_new = true
+
+
+## The heights of one row of cells: at each cell's north corner, the middles of its two far edges, and its own middle. Where a cliff stands
+## the higher side wins, so the lower ground climbs to it over half a cell (S4-08 puts rock there).
+func _raise(corner: Vector2i, row: int) -> void:
+	var y := corner.y + row
+	for x in CHUNK:
+		var cell := Vector2i(corner.x + x, y)
+		var own := _corners(cell)
+		var left := _corners(cell + Vector2i(-1, 0))
+		var up := _corners(cell + Vector2i(0, -1))
+		var both := _corners(cell + Vector2i(-1, -1))
+		var h := (y & (N - 1)) * 2 * N * 2 + (cell.x & (N - 1)) * 2
+		_high[h] = _byte(maxf(maxf(own[0], left[1]), maxf(up[3], both[2])))
+		_high[h + 1] = _byte(maxf((own[0] + own[1]) * 0.5, (up[3] + up[2]) * 0.5))
+		_high[h + N * 2] = _byte(maxf((own[0] + own[3]) * 0.5, (left[1] + left[2]) * 0.5))
+		_high[h + N * 2 + 1] = _byte((own[0] + own[1] + own[2] + own[3]) * 0.25)
+
+
+func _corners(cell: Vector2i) -> PackedFloat32Array:
+	var r: int = _relief_at.call(cell)
+	return Heights.corner_levels(r, int(_relief_at.call(cell + Heights.dir_of(r))) & 3 if r >= 4 else 0)
+
+
+static func _byte(level: float) -> int:
+	return clampi(roundi(level * 64.0), 0, 255)
+
+
+func _show(chunk: Vector2i, raised: bool) -> void:
+	var node: MeshInstance3D = _chunks.get(chunk)
+	if node == null:
+		node = MeshInstance3D.new()
+		node.material_override = material
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		_chunks[chunk] = node
+		_place(node, chunk)
+	node.mesh = mesh(raised)
+
+
+func _send() -> void:
+	var t0 := Time.get_ticks_usec()
+	for d: Array in _done:
+		_show(d[0], d[1])
+	_done.clear()
+	if _map_new:
+		_map_image.set_data(N, N, false, Image.FORMAT_RG8, _map)
+		_map_texture.update(_map_image)
+		_map_new = false
+	if _high_new:
+		_high_image.set_data(N * 2, N * 2, false, Image.FORMAT_R8, _high)
+		_high_texture.update(_high_image)
+		_high_new = false
+	sent_usec = Time.get_ticks_usec() - t0
+
+
+# --- What lies on a cell of the world --------------------------------------------------------------------------------
+
+const AROUND: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
+
+
+## The kind of ground of a cell: TerrainArt.ground_kind said it for the old pictures, but only once those are loaded; this asks the world
+## itself, and tells streets, squares and yards apart.
+## _town_near spares the search for a town on every cell of the wild.
+var _town_near := true
+var _at_rim := false  # this chunk is done roughly
+
+
+## Is some cell of the chunk a settlement's? (None is narrower than the steps.)
+func _in_town(corner: Vector2i) -> bool:
+	for y in range(0, CHUNK, 5):
+		for x in range(0, CHUNK, 5):
+			if TerrainArt.town_at(world.generator, corner + Vector2i(x, y)) != null:
+				return true
+	return false
+
+
+func world_kind(cell: Vector2i) -> int:
+	return _kind(cell, world.view_tile(cell), true)
+
+
+func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
+	var gen := world.generator
+	if Dungeons.is_dungeon(cell):
+		return _kind_below(gen, cell, tile)
+	if Upstairs.is_upstairs(cell):
+		return NOTHING
+	var biome := gen.biome_at(cell)
+	var town := TerrainArt.town_at(gen, cell) if _town_near else null
+	if town != null and tile != WorldGenerator.Tile.ROAD and (town.plant_at(cell) > 0 or town.is_island(cell)):
+		return GroundBlend.TURF  # gardens, and the planted beds with a kerb round them
+	match tile:
+		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
+			return GroundBlend.SWAMP_WATER if biome == WorldGenerator.Biome.SWAMP else GroundBlend.WATER
+		WorldGenerator.Tile.ROAD:
+			return _street(gen, town, cell)
+		WorldGenerator.Tile.FLOOR:
+			return PLANKS if town != null and town.kind_at(cell) == SettlementTown.Kind.DOCK else YARD
+		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
+			if town != null and not town.building_at(cell).is_empty():
+				return YARD  # beaten earth under a house and a little beyond its walls
+			if look_round and not _at_rim:  # a well, a stall, a fence, a town wall: what lies round it goes on under it
+				for far in range(1, 5):
+					for d in AROUND:
+						var t := world.view_tile(cell + d * far)
+						if t != WorldGenerator.Tile.BUILDING and t != WorldGenerator.Tile.WALL:
+							return _kind(cell + d * far, t, false)
+			return GroundBlend.DESERT_SAND if biome == WorldGenerator.Biome.DESERT else GroundBlend.DIRT
+		WorldGenerator.Tile.VOID:
+			return NOTHING
+		WorldGenerator.Tile.SAND:
+			return _bare(gen, cell, biome)
+		WorldGenerator.Tile.ROCK:
+			return GroundBlend.DESERT_SAND if biome == WorldGenerator.Biome.DESERT else GroundBlend.DIRT
+	if town != null and town.kind_at(cell) == SettlementTown.Kind.YARD and town.plant_at(cell) == 0:
+		return YARD
+	if town != null and town.feather(cell) > 0.5:
+		return GroundBlend.GRASS
+	match biome:
+		WorldGenerator.Biome.SWAMP:
+			return GroundBlend.WET
+		WorldGenerator.Biome.DESERT:
+			return GroundBlend.OASIS_TURF if gen.desert_oases != null and gen.desert_oases.is_oasis_turf(cell) else GroundBlend.DESERT_SAND
+	return GroundBlend.MEADOW if tile == WorldGenerator.Tile.TALL_GRASS else GroundBlend.BLOOM
+
+
+func _street(gen: WorldGenerator, town: SettlementTown, cell: Vector2i) -> int:
+	match TerrainArt.road_style(gen, cell):
+		TerrainArt.ROAD_TRADE:
+			return GroundBlend.COBBLE
+		TerrainArt.ROAD_DIRT_STYLE:
+			return GroundBlend.ROAD
+	if town == null:
+		return GroundBlend.ROAD
+	var square := town.kind_at(cell) == SettlementTown.Kind.PLAZA
+	# Villages and towns have lanes of earth. (As TerrainArt.paving_grade says it, without its look at 25 cells round about.)
+	if not town.is_kerbed_main(cell) and not (square and town.planting != null) and TerrainArt._grade_raw(gen, town, cell) < 0:
+		return GroundBlend.ROAD
+	if square:
+		return MARKET if town.district_type_at(cell) == "market" else MAIN_STREET
+	return MAIN_STREET if town.street_class(cell) == "main" else SIDE_STREET
+
+
+## Tile.SAND: fields, quarries, beaches, the banks of lakes and rivers.
+func _bare(gen: WorldGenerator, cell: Vector2i, biome: int) -> int:
+	if TerrainArt.field_tile(gen, cell) != TerrainArt.NONE or gen.is_quarry(cell):
+		return GroundBlend.DIRT
+	if gen.is_finite_continent() and gen.continent.is_beach(cell):
+		return GroundBlend.SAND
+	match biome:
+		WorldGenerator.Biome.DESERT:
+			return GroundBlend.OASIS_TURF if gen.desert_oases != null and gen.desert_oases.is_oasis_turf(cell) else GroundBlend.DESERT_SAND
+		WorldGenerator.Biome.SWAMP:
+			return GroundBlend.SWAMP_BANK
+	return GroundBlend.PEBBLE if gen.region_value(cell, 9) > 0.55 else GroundBlend.BANK
+
+
+func _kind_below(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
+	if tile == WorldGenerator.Tile.VOID or tile == WorldGenerator.Tile.WALL or tile == WorldGenerator.Tile.ROCK:
+		return NOTHING
+	if tile == WorldGenerator.Tile.WATER or tile == WorldGenerator.Tile.MARSH:
+		return GroundBlend.SWAMP_WATER
+	match gen.dungeons.style_at(cell):
+		"cave", "swamp_cave":
+			return GroundBlend.DIRT
+		"corrupted_oasis":
+			return GroundBlend.DESERT_SAND
+	return STONE_FLOOR
+
+
+## How much what stands on a cell keeps the sky off the ground round it.
+func world_solid(cell: Vector2i) -> float:
+	match world.view_tile(cell):
+		WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.OUTCROP:
+			return 1.0
+		WorldGenerator.Tile.ROCK:
+			return 0.7
+		WorldGenerator.Tile.TREE:
+			return 0.3
+		WorldGenerator.Tile.FLOOR, WorldGenerator.Tile.BUILDING:
+			if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+				return 0.0
+			if Land.fence_at(cell):
+				return 0.15
+			var town := TerrainArt.town_at(world.generator, cell) if _town_near else null
+			if town != null and not town.building_at(cell).is_empty():
+				return 1.0
+			return 0.35 if world.view_tile(cell) == WorldGenerator.Tile.BUILDING else 0.0
+	return 0.0
+
+
+# --- Shared things ---------------------------------------------------------------------------------------------------
+
+## The rows of ground.json, one per kind.
+static func kinds() -> Array:
+	if _about.is_empty():
+		_about = (JSON.parse_string(FileAccess.get_file_as_string(FILE)) as Dictionary).kinds
+	return _about
+
+
+static func make_material() -> ShaderMaterial:
+	var spans := {}
+	var lib: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world3d/library/library.json"))
+	for k: String in lib:
+		spans[int(lib[k].layer)] = float(lib[k].span)
+	var look: Array[Vector4] = []
+	var tone: Array[Vector4] = []
+	var spots: Array[Vector4] = []
+	var edge: Array[Vector4] = []
+	for i in MAX_KINDS:
+		var k: Dictionary = kinds()[i if i < kinds().size() else PLAIN]
+		look.append(Vector4(k.layer, k.second, 1.0 / float(k.get("span", spans[int(k.layer)])), 1.0 / float(k.get("second_span", spans[int(k.second)]))))
+		tone.append(Vector4(k.tint[0], k.tint[1], k.tint[2], k.rank))
+		spots.append(Vector4(k.second_tint[0], k.second_tint[1], k.second_tint[2], k.patch))
+		edge.append(Vector4(k.wet, k.soft, float(COPIES.find(k.copies)), k.get("bumps", 1.0)))
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	for k: String in ["albedo", "nrm"]:
+		m.set_shader_parameter("lib_" + k, load(SetLibrary.LIBRARY % ("library_%s.png" % k)))
+	for p: Array in [["look", look], ["tone", tone], ["spots", spots], ["edge", edge]]:
+		m.set_shader_parameter(p[0], p[1])
+	m.set_shader_parameter("noise", _noises()[0])
+	m.set_shader_parameter("drifts", _noises()[1])
+	return m
+
+
+## Two soft random pictures that repeat without a seam: `noise` has 16 waves and finer across it and is read every 24 cells, `drifts` has 8 and
+## finer, in half floats: a slow drift in 8 bits has steps that show as stairs.
+static func _noises() -> Array[ImageTexture]:
+	if _noise.is_empty():
+		var a := _waves(256, 16.0, 2, 3.0, 0.34, Image.FORMAT_RG8, 0.5)
+		a.generate_mipmaps()
+		_noise.append(ImageTexture.create_from_image(a))
+		_noise.append(ImageTexture.create_from_image(_waves(128, 8.0, 3, 2.2, 0.45, Image.FORMAT_RGH, 0.0)))
+	return _noise
+
+
+static func _waves(size: int, waves: float, octaves: int, finer: float, weaker: float, format: Image.Format, mean: float) -> Image:
+	var im := Image.create(size, size, false, format)
+	const RIM := 0.15  # the part of the picture that is faded into its other side
+	var two: Array[FastNoiseLite] = []
+	for c in 2:
+		var n := FastNoiseLite.new()
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.seed = 11 + c * 7 + size
+		n.frequency = waves / size
+		n.fractal_octaves = octaves
+		n.fractal_lacunarity = finer
+		n.fractal_gain = weaker
+		two.append(n)
+	var rim := size * RIM
+	for y in size:
+		var v := maxf(0.0, 1.0 - y / rim)
+		v = v * v * (3.0 - 2.0 * v)
+		for x in size:
+			var u := maxf(0.0, 1.0 - x / rim)
+			u = u * u * (3.0 - 2.0 * u)
+			var q := Vector2.ZERO
+			for c in 2:
+				var n := two[c]
+				var w := n.get_noise_2d(x, y)
+				if u > 0.0:
+					w = lerpf(w, n.get_noise_2d(x + size, y), u)
+				if v > 0.0:
+					var w2 := n.get_noise_2d(x, y + size)
+					if u > 0.0:
+						w2 = lerpf(w2, n.get_noise_2d(x + size, y + size), u)
+					w = lerpf(w, w2, v)
+				q[c] = w * 0.5 + mean
+			im.set_pixel(x, y, Color(q.x, q.y, 0.0))
+	return im
+
+
+## One chunk: 2 x 2 squares a cell, or for level ground only its rim with one point in the middle (the rim has the same points, so
+## neighbours meet without a crack).
+static func mesh(fine: bool) -> ArrayMesh:
+	if _fine_mesh == null:
+		var at := PackedVector3Array()
+		var idx := PackedInt32Array()
+		const M := CHUNK * 2 + 1
+		for z in M:
+			for x in M:
+				at.append(Vector3(x * 0.5, 0.0, z * 0.5))
+		for z in M - 1:
+			for x in M - 1:
+				var i := z * M + x
+				idx.append_array([i, i + 1, i + M + 1, i, i + M + 1, i + M])
+		_fine_mesh = _made(at, idx)
+		var rim := PackedVector3Array()
+		var fan := PackedInt32Array()
+		for side: Array in [[Vector3(0, 0, 0), Vector3(1, 0, 0)], [Vector3(CHUNK, 0, 0), Vector3(0, 0, 1)], [Vector3(CHUNK, 0, CHUNK), Vector3(-1, 0, 0)], [Vector3(0, 0, CHUNK), Vector3(0, 0, -1)]]:
+			for i in CHUNK * 2:
+				rim.append(side[0] + side[1] * i * 0.5)
+		rim.append(Vector3(CHUNK, 0, CHUNK) * 0.5)
+		var n := rim.size() - 1
+		for i in n:
+			fan.append_array([n, i, (i + 1) % n])
+		_flat_mesh = _made(rim, fan)
+	return _fine_mesh if fine else _flat_mesh
+
+
+static func _made(at: PackedVector3Array, idx: PackedInt32Array) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = at
+	a[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.custom_aabb = AABB(Vector3(0, -0.5, 0), Vector3(CHUNK, 4.5, CHUNK))  # (the shader lifts it by up to three levels)
+	return m

@@ -1,5 +1,5 @@
 extends RefCounted
-## World rebuild: the pieces of timber and fieldstone houses (kit.json, tools/world3d/kit/houses.py). Run from tests/run_tests.gd.
+## World rebuild: the pieces of the houses (kit.json, tools/world3d/kit/houses.py). Run from tests/run_tests.gd.
 
 const KIT := "res://data/world3d/kit.json"
 const FILES := "res://assets/world3d/kit/%s.glb"
@@ -35,15 +35,15 @@ func every_row_has_its_model() -> void:
 			for one: String in (m if m is Array else [m]):
 				names[one] = true
 	names.erase("")
-	_check(names.size() > 350, "only %d models" % names.size())
+	_check(names.size() > 700, "only %d models" % names.size())
 	for n: String in names:
 		_check(ResourceLoader.exists(FILES % n), "no file for " + n)
 
 
 ## Pieces that may stand beside each other reach both ends of their cell, and end at one height there.
 func neighbours_meet() -> void:
-	var groups := [["slate_steep_mid_"], ["slate_shallow_mid_"], ["slate_steep_eave_"], ["thatch_steep_mid_"], ["thatch_shallow_mid_"], ["thatch_steep_eave_"]]
-	for s: String in ["timber", "fieldstone"]:
+	var groups := [["slate_steep_mid_"], ["slate_shallow_mid_"], ["slate_steep_eave_"], ["thatch_steep_mid_"], ["thatch_shallow_mid_"], ["thatch_steep_eave_"], ["clay_steep_mid_"], ["clay_shallow_mid_"], ["clay_steep_eave_"], ["log_shallow_mid_"]]
+	for s: String in ["timber", "fieldstone", "sandstone", "castlestone", "adobe", "log"]:
 		groups.append_array([[s + "_wall_", s + "_window_"], [s + "_upper_"], [s + "_plinth_"], [s + "_stub_"]])
 	for g: Array in groups:
 		var high := {-1: Vector2(INF, -INF), 1: Vector2(INF, -INF)}  # end of the cell -> the lowest and the highest top there

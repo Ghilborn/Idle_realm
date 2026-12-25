@@ -25,7 +25,8 @@ OPT = dict((a[2:].split('=', 1) + ['1'])[:2] for a in ARGS)
 G, UP, FOOT, RAIL = 2.40, 2.14, .50, 1.42  # heights: ground storey, upper storey, plinth, the rail of a timber wall
 EAVE, VERGE = .42, .24  # how far a roof hangs over the wall, and over the gable
 PITCH = {'steep': 1.0, 'shallow': .92}
-RUN = {0: 1 / 3, 1: 1 / 3, 2: .5, 14: .75, 16: .75, 24: .5}  # layer -> pictures per cell along the piece (plaster, fieldstone, slate, thatch, rubble)
+RUN = {0: 1 / 3, 1: 1 / 3, 2: .5, 3: .5, 4: .5, 5: 1 / 3, 6: .625, 13: 1 / 1.5, 14: .75, 15: 4 / 7, 16: .75, 24: .5}
+# (layer -> pictures per cell along the piece: plaster, ochre, fieldstone, castle, sandstone, adobe, logs, bark, slate, clay tile, thatch, rubble)
 WOOD = M.beam
 OAK = M.oak.tinted(.58, .55, .49)
 PALE = M.plaster.tinted(1.04, 1.0, .92)
@@ -34,6 +35,11 @@ RUBBLE = M.rough_stone.tinted(1.18, 1.03, .84)  # the stone houses: calmer joint
 COPE = M.rough_stone.tinted(.95, .90, .83)
 THATCH = M.thatch.tinted(.86, .74, .58)
 SLATE = M.slate.tinted(1.12, 1.10, 1.06)
+CASTLE = M.castle.tinted(1.0, .93, .80)
+SAND = M.sandstone.tinted(1.0, 1.0, .97)
+ADOBE = M.adobe.tinted(1.0, 1.0, .98)
+LOGS = M.logs.tinted(.94, .86, .76)
+CLAY = M.clay_tile.tinted(.98, .90, .84)
 IRON = M.iron.tinted(.5, .47, .44)
 ZUP = (0, 0, 1)
 NOW = ['']
@@ -88,10 +94,10 @@ def cobbled(h0, h1, n, hole=None, z=0.0, top=None, mat=None):
             break
 
 
-def block(x, y, z, w, h, d, mat=None, lean=.012):
+def block(x, y, z, w, h, d, mat=None, lean=.012, spot=None):
     """A stone in the wall's face: a front with four slanting edges."""
     mat = mat or STONE
-    i = min(.028, w * .18, h * .2) if mat.name == 'fieldstone' else h * .30  # (rubble is worn: broad soft edges)
+    i = min(.028, w * .18, h * .2) if mat.name == 'fieldstone' or spot else h * .30  # (rubble is worn: broad soft edges)
     q = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
     foot = [(x + a * w / 2 + R.uniform(-lean, lean), y + b * h / 2 + R.uniform(-lean, lean)) for a, b in q]
     top = [(p + -a * i, r + -b * i) for (p, r), (a, b) in zip(foot, q)]
@@ -99,21 +105,59 @@ def block(x, y, z, w, h, d, mat=None, lean=.012):
     fs = [[4, 5, 6, 7]] + [[k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k] for k in range(4)]
     o, sp = (R.random(), R.random()), mat.span * (1.7 if mat.name == 'fieldstone' else 2.4)
     uv = [(p / sp + o[0], r / sp + o[1]) for p, r in foot + top]
+    if spot:
+        uv = [((p - x) / mat.span + spot[0], (r - y) / mat.span + spot[1]) for p, r in foot + top]
     add(v, fs, [uv[k] for g in fs for k in g], mat.pick(), True)
 
 
-def quoins(h0, h1, reach=(.34, .22), out=.045, x=0.0, z=0.0, n=None):
+def round_x(x0, x1, y, z, r, mat, a0=-90, a1=90, n=4, v0=0.0, v1=None, ends=(0, 0), squash=1.0, grain=None):
+    """A log or a rounded edge along x: the part of a cylinder from angle a0 to a1 (0 looks to +z, 90 up), its picture running on along x."""
+    sp = mat.span
+    v1 = v0 + math.radians(a1 - a0) * r / sp if v1 is None else v1
+    t = [math.radians(a0 + (a1 - a0) * i / n) for i in range(n + 1)]
+    v = [(x, y + r * squash * math.sin(a), z + r * math.cos(a)) for x in (x0, x1) for a in t]
+    fs = [[i, n + 1 + i, n + 2 + i, i + 1] for i in range(n)]
+    vs = [v0 + (v1 - v0) * i / n for i in range(n + 1)]
+    uv = [q for i in range(n) for q in ((x0 / sp, vs[i]), (x1 / sp, vs[i]), (x1 / sp, vs[i + 1]), (x0 / sp, vs[i + 1]))]
+    add(v, fs, uv, mat.pick() if grain is None else grain.pick(), True)
+    for k, e in enumerate(ends):
+        if e:
+            c = [v[k * (n + 1) + i] for i in range(n + 1)]
+            c = c if k else c[::-1]
+            add(c, [list(range(n + 1))], [(q[2] * .5, q[1] * .5) for q in c], END_GRAIN.pick())
+
+
+def log_end(axis, a, b, y, at, r):
+    """A whole log from a to b along x (or z), sawn at both ends."""
+    n = 7
+    t = [2 * math.pi * i / n + .2 for i in range(n)]
+    put = (lambda s, h, d: (s, y + h, at + d)) if axis == 'x' else (lambda s, h, d: (at - d, y + h, s))
+    v = [put(s, r * math.sin(q), r * math.cos(q)) for s in (a, b) for q in t]
+    o = R.random()
+    fs = [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)]
+    add(v, fs, [q for i in range(n) for q in ((a / 1.6 + o, .02 + .03 * i), (b / 1.6 + o, .02 + .03 * i), (b / 1.6 + o, .05 + .03 * i), (a / 1.6 + o, .05 + .03 * i))], LOGS.pick(), True)
+    for k in (0, 1):
+        c = v[k * n:k * n + n]
+        c = c if k else c[::-1]
+        u = 2 if axis == 'x' else 0
+        add(c, [list(range(n))], [(q[u] * .5 + o, q[1] * .5) for q in c], END_GRAIN.pick())
+
+
+END_GRAIN = M.oak.tinted(1.0, 1.0, .92)
+
+
+def quoins(h0, h1, reach=(.34, .22), out=.045, x=0.0, z=0.0, n=None, mat=None):
     """The corner stones of a wall, long and short in turn, on both faces."""
     n = n or max(2, round((h1 - h0) / .27))
     s = (h1 - h0) / n
     for i in range(n):
         a, b = reach if i % 2 else reach[::-1]
-        obox((x + out - a / 2, h0 + (i + .5) * s, z + out - b / 2), (a + R.uniform(-.02, .02), s - .016, b), M.rough_stone.tinted(1.02, .97, .90), R.uniform(-1.5, 1.5), grain='x')
+        obox((x + out - a / 2, h0 + (i + .5) * s, z + out - b / 2), (a + R.uniform(-.02, .02), s - .016, b), mat or M.rough_stone.tinted(1.02, .97, .90), R.uniform(-1.5, 1.5) if not mat else 0, grain='x')
 
 
 # ---- walls: one class per style ---------------------------------------------------------------------------------------------
 class Timber:
-    name, cover, gable_base = 'timber', 'slate', 0.0
+    name, wooden, skin_mat, stair, bracket = 'timber', True, PALE, 'wood', 'joists'
 
     def skin(self, h0, h1, rails=(), hole=None, base=0.0, brace=0, stud=()):
         wall_face(PALE, h0, h1, hole, base)
@@ -202,13 +246,32 @@ class Timber:
         beam((-.02, G - .02, .10), (.20, G - .02, .10), .22, .20, WOOD, sag=0)
         beam((.10, G - .02, -.02), (.10, G - .02, .20), .22, .20, WOOD, sag=0)
 
+    def plinth(self, k):
+        plinth(k, STONE)
+
+    def plinth_corner(self):
+        plinth_corner()
+
+    def plinth_corner_in(self):
+        plinth_corner_in()
+
+    def stub(self, kind):
+        stub(self, kind)
+
 
 class Fieldstone(Timber):
-    name, cover = 'fieldstone', 'thatch'
+    name, wooden, skin_mat, stair, bracket = 'fieldstone', False, RUBBLE, 'stone', ''
+    wall, cope, trim = RUBBLE, COPE, None
+
+    def rough(self, h0, h1, n, hole=None, z=0.0, top=None, base=0.0):
+        cobbled(h0, h1, n, hole, z, top, self.wall)
+
+    def lintel(self, w, y, h=.18):
+        beam((-w, y, .02), (w - .02, y, .02), h - .02, h, OAK, sag=.006)
 
     def skin(self, h0, h1, hole=None, base=0.0, n=9):
-        wall_face(RUBBLE, h0, h1, hole, base, bumpy=.010)
-        cobbled(h0 + .02, h1 - .10, n, hole, mat=RUBBLE)
+        wall_face(self.wall, h0, h1, hole, base, bumpy=.010)
+        self.rough(h0 + .02, h1 - .10, n, hole, base=base)
 
     def plain(self, k, h0, h1, base):
         self.skin(h0, h1, None, base, 9 + k % 2 * 2)
@@ -221,18 +284,18 @@ class Fieldstone(Timber):
         self.skin(h0, h1, hole, base, 3)
         window('z', -.06, .0, low, w, h, 'B', WOOD, (3, 4), curtain=curtain)
         self.jambs(w, low, low + h, 3)
-        beam((-.49, low + h + .12, .02), (.47, low + h + .12, .02), .16, .18, OAK, sag=.006)
-        box(-w / 2 - .10, low - .15, -.08, w / 2 + .10, low - .04, .11, COPE, 'x')
+        self.lintel(.49, low + h + .12)
+        box(-w / 2 - .10, low - .15, -.08, w / 2 + .10, low - .04, .11, self.cope, 'x')
 
     def jambs(self, w, y0, y1, n):
         for s in (-1, 1):
             for i in range(n):
                 a = (.17, .11)[(i + (s > 0)) % 2]
                 h = (y1 - y0 + .04) / n
-                obox((s * (w / 2 + .03 + a / 2), y0 - .02 + (i + .5) * h, -.02), (a, h - .012, .15), M.rough_stone.tinted(1.02, .97, .90), grain='x')
+                obox((s * (w / 2 + .03 + a / 2), y0 - .02 + (i + .5) * h, -.02), (a, h - .012, .15), self.trim or M.rough_stone.tinted(1.02, .97, .90), grain='x')
 
     def corner(self, h0, h1):
-        quoins(h0 - (.10 if not h0 else 0), h1 - .10)
+        quoins(h0 - (.10 if not h0 else 0), h1 - .10, mat=self.trim)
 
     def corner_in(self, h0, h1):
         beam((.02, h0, .02), (.02, h1, .02), .06, .06, M.mortar.tinted(.42, .38, .34), sag=0)
@@ -240,42 +303,331 @@ class Fieldstone(Timber):
     def door_case(self):
         self.skin(0, G, (-.40, .40, 0, 1.92), 0, 0)
         self.jambs(.76, .02, 1.94, 6)
-        beam((-.50, 2.06, .03), (.48, 2.06, .03), .20, .24, OAK, sag=.006)
+        self.lintel(.50, 2.06, .24)
 
     def gable_face(self, outline, m, p, shape):
         foot = outline[0][1]
         lit = m >= 1 and shape != 'flat' and (m == 1 or shape == 'pk')
         hole = (-.26, .26, -p + .20, -p + .20 + .58 * p) if lit else None
         q = [v for i, v in enumerate(outline) if m or v[1] > foot + .01 or i < 2]
-        face(q, RUBBLE, base=.4)
+        face(q, self.wall, base=m * p + G)
         line = sorted(outline[2:])
         top = lambda x: np.interp(x, [a for a, _ in line], [b for _, b in line])
         if m:
-            cobbled(foot + .04, max(b for _, b in line), 5 * m + 1, hole, top=top, mat=RUBBLE)
+            self.rough(foot + .04, max(b for _, b in line), 5 * m + 1, hole, top=top, base=m * p + G)
         if lit:
             window('z', .0, .0, hole[2] + .02, .46, .58 * p - .04, 'B', WOOD, (2, 3), curtain=.3)
-            beam((-.38, hole[3] + .10, .04), (.38, hole[3] + .10, .04), .14, .15, OAK, sag=.006)
-            box(-.34, hole[2] - .12, -.02, .34, hole[2] - .02, .12, COPE, 'x')
+            self.lintel(.38, hole[3] + .09, .15)
+            box(-.34, hole[2] - .12, -.02, .34, hole[2] - .02, .12, self.cope, 'x')
 
     def inside(self, kind):
         wall_face(M.plaster.tinted(1.02, .99, .93), .10, G, (-.40, .40, .1, 1.92) if kind == 'door' else None)
         if kind != 'door':
-            wall_face(RUBBLE.tinted(.86, .80, .72), 0, .86, None, z=.04, bumpy=.006)
-            cobbled(.06, .84, 4, z=.04, mat=RUBBLE)
+            t = self.wall.tint
+            wall_face(self.wall.tinted(t[0] * .73, t[1] * .78, t[2] * .86) if self.name == 'fieldstone' else self.wall, 0, .86, None, z=.04, bumpy=.006)
+            self.rough(.06, .84, 4, z=.04)
             box(-.5, .86, .0, .5, .92, .09, OAK, 'x')
         beam((-.5, G - .09, .05), (.5, G - .09, .05), .18, .18, WOOD, sag=0, ends=False)
 
     def jetty(self, x0, x1):
-        box(x0, G - .10, -.02, x1, G + .04, .12, COPE, 'x')
+        box(x0, G - .10, -.02, x1, G + .04, .12, self.cope, 'x')
         for x in (-.25, .25):
             if x0 - .01 < x < x1 + .01:
-                obox((x, G - .17, .05), (.14, .15, .14), M.rough_stone.tinted(1.0, .95, .88), taper=1.15)
+                obox((x, G - .17, .05), (.14, .15, .14), self.trim or M.rough_stone.tinted(1.0, .95, .88), taper=1.15)
 
     def jetty_corner(self):
-        box(-.02, G - .10, -.02, .125, G + .04, .125, COPE, 'x')
+        box(-.02, G - .10, -.02, .125, G + .04, .125, self.cope, 'x')
+
+    def plinth(self, k):
+        t = self.wall.tint
+        mat = self.wall.tinted(.93, .84, .72) if self.name == 'fieldstone' else self.wall.tinted(t[0] * .88, t[1] * .84, t[2] * .80)
+        wall_face(mat, 0, FOOT - .04, z=.08, bumpy=.008)
+        self.rough(.02, FOOT - .07, 5 + k, z=.08)
+        box(-.5, FOOT - .06, -.06, .5, FOOT + .02, .15, self.cope, 'x')
+
+    def plinth_corner(self):
+        quoins(0, FOOT - .05, (.40, .26), .125, n=2, mat=self.trim)
+        box(-.17, FOOT - .06, -.17, .165, FOOT + .025, .165, self.cope, 'x')
+
+    def plinth_corner_in(self):
+        plinth_corner_in(self.cope)
+
+    # a flat roof's low wall
+    deck = (M.flagstone.tinted(.74, .70, .63), 1 / 3)
+
+    def parapet(self, k):
+        """A low wall over the storey, its outer face at z = 0 looking to the street."""
+        t = self.wall.tint
+        wall_face(self.wall, -.04, .46, base=2.4, bumpy=.006)
+        self.rough(.0, .42, 4 + k)
+        box(-.5, .0, -.24, .5, .455, -.02, self.wall.tinted(t[0] * .72, t[1] * .74, t[2] * .80), 'x')
+        box(-.5, .45, -.27, .5, .53, .05, self.cope, 'x')
+        box(-.5, -.10, -.02, .5, -.02, .07, self.cope, 'x')
+        if k == 1:  # a spout for the rain
+            beam((0, .06, -.05), (0, .02, .30), .11, .08, self.trim or M.rough_stone, sag=0)
+
+    def parapet_back(self, k):
+        """The far wall: its inner face looks to +z, into the roof."""
+        t = self.wall.tint
+        wall_face(self.wall.tinted(t[0] * .85, t[1] * .87, t[2] * .90), -.02, .46, base=2.4, z=.24, bumpy=.006)
+        self.rough(.0, .42, 3 + k, z=.24)
+        box(-.5, .45, -.05, .5, .53, .27, self.cope, 'x')
+
+    def pier(self):
+        """The corner of the low wall; it stands on the outline's corner and serves all four."""
+        t = self.wall.tint
+        quoins(-.06, .60, (.36, .30), .05, n=3, mat=self.trim)
+        box(-.30, -.06, -.30, .0, .60, .0, self.wall.tinted(t[0] * .75, t[1] * .78, t[2] * .84))
+        box(-.36, .60, -.36, .09, .69, .09, self.cope, 'x')
+        lathe([(.10, 0), (.12, .07), (.07, .17), (.01, .21)], (-.135, .69, -.135), self.trim or M.rough_stone, 8)
+
+    def parapet_inner(self):
+        box(-.10, -.04, -.10, .06, .53, .06, self.cope, 'h')
 
 
-STYLES = {s.name: s for s in (Timber(), Fieldstone())}
+class Sandstone(Fieldstone):
+    """Cut blocks in courses of 0.4; everything round the openings is of the same stone, cut finer."""
+    name, skin_mat = 'sandstone', SAND
+    wall, cope, trim = SAND, M.sandstone.tinted(.92, .86, .76), M.sandstone.tinted(1.0, .98, .92)
+    spot = (.617, .5)  # the middle of one stone in the picture, so a block shows no joint
+    deck = (M.terracotta.tinted(.80, .72, .64), .5)
+
+    def rough(self, h0, h1, n, hole=None, z=0.0, top=None, base=0.0):
+        """Blocks that stand out a finger, in the courses of the picture."""
+        n = max(1, n // 3)
+        rows = [k * .4 - base for k in range(-20, 40) if k * .4 - base >= h0 - .03 and (k + 1) * .4 - base <= h1 + .04]
+        put = []
+        for _ in range(n * 30):
+            if not rows or len(put) == n:
+                break
+            y, w = R.choice(rows), R.uniform(.34, .56)
+            x = R.uniform(-.46 + w / 2, .46 - w / 2)
+            if hole and hole[0] - .20 < x + w / 2 and x - w / 2 < hole[1] + .20 and hole[2] - .14 < y + .4 and y < hole[3] + .22:
+                continue
+            if top and max(y + .4 - top(x - w / 2), y + .4 - top(x + w / 2)) > -.06:
+                continue
+            if any(y == b and abs(x - a) < (w + c) / 2 + .03 for a, b, c in put):
+                continue
+            put.append((x, y, w))
+            block(x, y + .2, z, w, .372, R.uniform(.014, .028), self.wall, .004, self.spot)
+
+    def lintel(self, w, y, h=.18):
+        """A flat arch: two long stones and the one that locks them."""
+        for q in (-1, 1):
+            obox((q * (w - .02) / 2, y, .02), (w - .06, h, .15), self.trim, grain='x')
+        obox((0, y + .02, .035), (.15, h + .07, .17), self.trim, taper=1.25)
+
+    def corner(self, h0, h1):
+        n = round((h1 - h0) / .4)
+        quoins(h0 - (.10 if not h0 else 0), h1 - .10, (.44, .27), n=n, mat=self.trim)
+
+    def jetty(self, x0, x1):
+        """A moulded band."""
+        box(x0, G - .02, -.02, x1, G + .06, .13, self.cope, 'x')
+        box(x0, G - .10, -.02, x1, G - .02, .075, self.trim, 'x')
+
+    def jetty_corner(self):
+        box(-.02, G - .02, -.02, .135, G + .06, .135, self.cope, 'x'), box(-.02, G - .10, -.02, .08, G - .02, .08, self.trim, 'x')
+
+
+class Castlestone(Sandstone):
+    name, skin_mat = 'castlestone', CASTLE
+    wall, cope, trim = CASTLE, M.castle.tinted(.88, .81, .70), M.castle.tinted(1.0, .95, .84)
+    spot = (.535, .1)
+    deck = Fieldstone.deck
+
+    def plain(self, k, h0, h1, base):
+        self.skin(h0, h1, None, base, 9 + k % 2 * 4)
+
+    def inside(self, kind):
+        """Bare stone to the ceiling."""
+        wall_face(self.wall, .0, G, (-.40, .40, .0, 1.92) if kind == 'door' else None)
+        if kind != 'door':
+            self.rough(.06, G - .3, 6, (-.36, .36, 1.0, 2.0) if kind == 'window' else None)
+        beam((-.5, G - .09, .05), (.5, G - .09, .05), .18, .18, WOOD, sag=0, ends=False)
+
+
+class Adobe(Fieldstone):
+    """Thick walls of clay, every edge round, windows deep in them, the roof's beams coming through."""
+    name, skin_mat, bracket = 'adobe', ADOBE, 'vigas'
+    wall, cope, trim = ADOBE, M.adobe.tinted(.90, .86, .80), M.adobe.tinted(.96, .94, .90)
+    deck = (M.flat_roof.tinted(.92, .82, .70), 1 / 3)
+
+    def rough(self, h0, h1, n, hole=None, z=0.0, top=None, base=0.0):
+        """Where the coat has come off, the bricks of clay show."""
+        if n % 4 != 3 or hole or top or h1 - h0 < 1:
+            return
+        x, y = R.uniform(-.12, .10), R.uniform(h0 + .25, h0 + .55)
+        for j in range(3):
+            for i in range(2 if j != 1 else 1):
+                w = R.uniform(.20, .25)
+                block(x + (i - (.5 if j != 1 else .1)) * .27, y + j * .135, z, w, .12, .010, M.adobe.tinted(.74, .62, .50), .008, (.2, .82))
+
+    def skin(self, h0, h1, hole=None, base=0.0, n=9):
+        wall_face(self.wall, h0, h1, hole, base, bumpy=.028)
+        self.rough(h0 + .02, h1 - .10, n, hole)
+
+    def plain(self, k, h0, h1, base):
+        self.skin(h0, h1, None, base, 11 if k == 3 else 0)
+
+    def reveal(self, a, b, lo, hi, d=.14):
+        """The four faces of a deep opening."""
+        m, dark = self.wall, self.wall.tinted(*[t * .82 for t in self.wall.tint])
+        flat([(a, lo, 0), (b, lo, 0), (b, lo, -d), (a, lo, -d)], m), flat([(a, lo, 0), (a, lo, -d), (a, hi, -d), (a, hi, 0)], dark), flat([(b, lo, -d), (b, lo, 0), (b, hi, 0), (b, hi, -d)], dark)
+
+    def lintel(self, w, y, h=.18):
+        beam((-w + .03, y, -.03), (w - .03, y, -.03), .15, h - .03, OAK, sag=.008)
+
+    def opening(self, h0, h1, low, w, h, base, curtain):
+        self.skin(h0, h1, (-w / 2 - .02, w / 2 + .02, low - .02, low + h + .02), base, 0)
+        self.reveal(-w / 2 - .02, w / 2 + .02, low - .02, low + h + .02)
+        window('z', -.13, .0, low, w, h, 'B', WOOD, (3, 4), curtain=curtain)
+        self.lintel(.52, low + h + .09)
+        round_x(-w / 2 - .08, w / 2 + .08, low - .06, -.02, .07, self.cope, -90, 90, 3, ends=(1, 1))
+
+    def jambs(self, w, y0, y1, n):
+        for q in (-1, 1):
+            beam((q * (w / 2 + .05), y0, .0), (q * (w / 2 + .05), y1, .0), .10, .10, OAK, sag=0, up=ZUP)
+
+    def corner(self, h0, h1):
+        lathe([(.16, h0 - (.10 if not h0 else 0)), (.155, h1 - .05)], (-.115, 0, -.115), self.trim, 12, cap=False)
+
+    def corner_in(self, h0, h1):
+        lathe([(.05, h0), (.05, h1)], (.01, 0, .01), self.wall.tinted(*[t * .8 for t in self.wall.tint]), 6, cap=False)
+
+    def door_case(self):
+        self.skin(0, G, (-.40, .40, 0, 1.92), 0, 0)
+        self.jambs(.72, 0, 1.94, 1)
+        self.lintel(.58, 2.02, .22)
+
+    def gable_face(self, outline, m, p, shape):
+        super().gable_face(outline, m, p, shape)
+
+    def inside(self, kind):
+        wall_face(M.plaster.tinted(1.0, .96, .88), .0, G, (-.40, .40, .0, 1.92) if kind == 'door' else None, bumpy=.02)
+        for x in (-.25, .25):  # beams of the ceiling
+            log_end('z', -.05, .16, G - .12, x, .065)
+
+    def jetty(self, x0, x1):
+        round_x(x0, x1, G - .02, .0, .075, self.cope, -80, 90, 3)
+
+    def jetty_corner(self):
+        lathe([(.12, G - .09), (.15, G - .02), (.10, G + .05)], (-.06, 0, -.06), self.cope, 10)
+
+    def plinth(self, k):
+        """The foot of the wall, thicker, where the rain splashes."""
+        mat = self.trim.tinted(.86, .81, .74)
+        wall_face(mat, 0, FOOT - .10, z=.09, bumpy=.012)
+        sp = mat.span
+        add([(-.5, FOOT - .10, .09), (.5, FOOT - .10, .09), (.5, FOOT + .04, .0), (-.5, FOOT + .04, .0)], [[0, 1, 2, 3]], [(x / sp, y / sp) for x, y in ((-.5, .4), (.5, .4), (.5, .56), (-.5, .56))], mat.pick(), True)
+
+    def plinth_corner(self):
+        lathe([(.245, 0), (.24, FOOT - .10), (.155, FOOT + .05)], (-.115, 0, -.115), self.trim.tinted(.86, .81, .74), 12, cap=False)
+
+    def plinth_corner_in(self):
+        lathe([(.11, 0), (.11, FOOT - .10), (.03, FOOT + .04)], (.02, 0, .02), self.trim.tinted(.80, .75, .68), 8, cap=False)
+
+    def parapet(self, k):
+        wall_face(self.wall, -.04, .40, base=2.4, bumpy=.02)
+        round_x(-.5, .5, .40, -.12, .12, self.wall, 0, 180, 5)
+        box(-.5, .0, -.24, .5, .40, -.03, self.trim, 'x')
+        if k == 1:  # a hollowed log lets the rain out
+            log_end('z', -.10, .34, .09, 0, .06)
+
+    def parapet_back(self, k):
+        wall_face(self.trim, -.02, .40, base=2.4, z=.24, bumpy=.02)
+        round_x(-.5, .5, .40, .12, .12, self.wall, 0, 180, 5)
+
+    def pier(self):
+        lathe([(.21, -.06), (.20, .42), (.17, .54), (.09, .61), (.0, .63)], (-.12, 0, -.12), self.wall, 12)
+
+    def parapet_inner(self):
+        lathe([(.13, -.04), (.13, .42), (.08, .50), (0, .53)], (-.03, 0, -.03), self.wall, 10)
+
+
+class Log(Timber):
+    """Round logs laid tight, seven to a storey; at the corners they cross and show their sawn ends."""
+    name, skin_mat = 'log', M.planks_old.tinted(.80, .66, .52)
+    STRIP = (.119, .374, .625, .886)  # the logs of the picture, from its foot
+
+    def logs(self, h0, n, d, hole=None, top=None, mat=LOGS, facets=3):
+        for j in range(n):
+            y = h0 + (j + .5) * d
+            a, b = -.5, .5
+            if top:  # under a slope: as far as the slope lets it
+                xs = [x for x in np.linspace(-.5, .5, 81) if top(x) > y + d * .10]
+                if not xs or xs[-1] - xs[0] < .05:
+                    continue
+                a, b = xs[0], xs[-1]
+            parts = [(a, b)]
+            if hole and hole[2] < y < hole[3]:
+                parts = [(a, min(b, hole[0])), (max(a, hole[1]), b)]
+            for x0, x1 in parts:
+                if x1 - x0 > .02:
+                    v = self.STRIP[j % 4]
+                    round_x(x0, x1, y, -.10, d / 2, mat, -90, 90, facets, v - .10, v + .10, (bool(top) and x0 > -.49, bool(top) and x1 < .49))
+
+    def skin(self, h0, h1, rails=(), hole=None, base=0.0, brace=0, stud=()):
+        n = round((h1 - h0) / .27)
+        self.logs(h0, n, (h1 - h0) / n, hole)
+
+    def plain(self, k, h0, h1, base):
+        self.skin(h0, h1)
+        n = round((h1 - h0) / .27)
+        d = (h1 - h0) / n
+        for j in ((), (2, 5), (4,), (1, 6))[k]:  # where two logs of a course meet, or a branch was
+            x = R.uniform(-.3, .3)
+            if k == 2:
+                lathe([(.05, 0), (.035, .07)], (x, h0 + (j + .5) * d, .02), LOGS.tinted(.8, .66, .52), 6, 0, 90)
+            else:
+                round_x(x, x + .014, h0 + (j + .5) * d, -.10, d / 2 + .002, M.beam.tinted(.3, .26, .22), -88, 88, 4)
+
+    def frame(self, a, b, lo, hi, sill=True):
+        for x in (a - .03, b + .03):
+            beam((x, lo - .04, .0), (x, hi + .04, .0), .12, .16, WOOD, sag=0, up=ZUP)
+        beam((a - .12, hi + .07, .02), (b + .12, hi + .07, .02), .17, .16, WOOD, sag=.004)
+        if sill:
+            beam((a - .11, lo - .07, .02), (b + .11, lo - .07, .02), .18, .10, WOOD, sag=0)
+
+    def opening(self, h0, h1, low, w, h, base, curtain):
+        self.skin(h0, h1, (), (-w / 2 - .02, w / 2 + .02, low - .06, low + h + .06))
+        flat([(-w / 2 - .1, low - .1, -.09), (w / 2 + .1, low - .1, -.09), (w / 2 + .1, low + h + .14, -.09), (-w / 2 - .1, low + h + .14, -.09)], M.beam.tinted(.3, .27, .24))
+        window('z', -.03, .0, low, w, h, 'B', WOOD, (3, 4), curtain=curtain)
+        self.frame(-w / 2, w / 2, low, low + h)
+
+    def corner(self, h0, h1):
+        n = round((h1 - h0) / .27)
+        d = (h1 - h0) / n
+        for j in range(n):
+            log_end('x' if j % 2 else 'z', -.30, .27, h0 + (j + .5) * d, -.055 if j % 2 else -.055, d / 2 * 1.01)
+
+    def corner_in(self, h0, h1):
+        beam((.0, h0, .0), (.0, h1, .0), .16, .16, WOOD, sag=0)
+
+    def door_case(self):
+        self.skin(0, G, (), (-.42, .42, -.1, 1.98))
+        self.frame(-.40, .40, .04, 1.90, False)
+
+    def gable_face(self, outline, m, p, shape):
+        foot = outline[0][1]
+        lit = m >= 1 and shape != 'flat' and (m == 1 or shape == 'pk')
+        hole = (-.28, .28, -p + .16, -p + .24 + .58 * p) if lit else None
+        q = [v for i, v in enumerate(outline) if m or v[1] > foot + .01 or i < 2]
+        face(q, M.beam.tinted(.34, .30, .26), z=-.10)
+        line = sorted(outline[2:])
+        top = lambda x: np.interp(x, [a for a, _ in line], [b for _, b in line])
+        self.logs(-m * p, 4 * (m + 1), p / 4, hole, top)
+        if lit:
+            window('z', -.02, .0, -p + .20, .48, .58 * p, 'B', WOOD, (2, 3), curtain=.3)
+            self.frame(-.24, .24, -p + .20, -p + .20 + .58 * p)
+
+    def inside(self, kind):
+        self.logs(.05, 9, (G - .05) / 9, (-.42, .42, -.1, 1.98) if kind == 'door' else (-.34, .34, 1.08, 1.98) if kind == 'window' else None, mat=M.logs.tinted(1.0, .90, .76), facets=3)
+        beam((-.5, .06, .0), (.5, .06, .0), .10, .13, WOOD, sag=0, ends=False)
+        beam((-.5, G - .09, .03), (.5, G - .09, .03), .18, .18, WOOD, sag=0, ends=False)
+
+
+STYLES = {s.name: s for s in (Timber(), Fieldstone(), Sandstone(), Castlestone(), Adobe(), Log())}
 
 
 def leaf(x, turn, z=.02):
@@ -309,23 +661,27 @@ def plinth_corner():
     box(-.17, FOOT - .06, -.17, .165, FOOT + .025, .165, COPE, 'x')
 
 
-def plinth_corner_in():
+def plinth_corner_in(cope=COPE):
     beam((.10, 0, .10), (.10, FOOT - .05, .10), .08, .08, M.mortar.tinted(.42, .38, .34), sag=0)
-    box(.0, FOOT - .06, .0, .16, FOOT + .015, .16, COPE, 'x')
+    box(.0, FOOT - .06, .0, .16, FOOT + .015, .16, cope, 'x')
 
 
 def stub(st, kind):
     if kind == 'door':
         flat([(-.5, .03, .30), (.5, .03, .30), (.5, .03, -.12), (-.5, .03, -.12)], M.rough_stone)
         for s in (-1, 1):
-            if st.name == 'timber':
+            if st.wooden:
                 beam((s * .45, 0, 0), (s * .45, .36, 0), .14, .22, WOOD, sag=0)
             else:
-                obox((s * .44, .18, 0), (.16, .36, .26), M.rough_stone.tinted(1.02, .97, .90))
+                obox((s * .44, .18, 0), (.16, .36, .26), st.trim or M.rough_stone.tinted(1.02, .97, .90))
         return
-    wall_face(STONE, 0, .30, z=.10, bumpy=.006)
-    cobbled(.02, .28, 3 if kind == 'a' else 4, z=.10)
-    box(-.5, .28, -.12, .5, .36, .14, M.oak.tinted(.75, .62, .5) if st.name == 'timber' else COPE, 'x')
+    own = not st.wooden and st.name != 'fieldstone'
+    wall_face(st.wall if own else STONE, 0, .30, z=.10, bumpy=.006)
+    if own:
+        st.rough(.02, .28, 3 if kind == 'a' else 4, z=.10)
+    else:
+        cobbled(.02, .28, 3 if kind == 'a' else 4, z=.10)
+    box(-.5, .28, -.12, .5, .36, .14, OAK if st.wooden else st.cope, 'x')
 
 
 # ---- shops that stand open (GUIDE.md 1, 2026-12-23) -----------------------------------------------------------------------------
@@ -333,7 +689,7 @@ def shop(st, open_):
     """The cell beside a shop's door: a counter to the street under a raised shutter, the lit shop behind it. Closed: the shutter down."""
     a, b, lo, hi = -.41, .41, .92, 2.02
     hole = (a, b, lo, hi)
-    if st.name == 'timber':
+    if st.wooden:
         st.skin(FOOT, G, (), hole)
         for x in (a - .03, b + .03):
             beam((x, lo - .04, .04), (x, hi + .04, .04), .10, .13, WOOD, sag=0, up=ZUP)
@@ -342,9 +698,9 @@ def shop(st, open_):
             beam((-.31 + i * .207, FOOT + .02, .03), (-.31 + i * .207, lo - .05, .03), .196, .04, M.planks_old.tinted(.70, .56, .42), sag=0, up=ZUP)
     else:
         st.skin(FOOT, G, hole, 0, 0)
-        cobbled(FOOT + .02, lo - .08, 3, mat=RUBBLE)
+        st.rough(FOOT + .02, lo - .08, 3)
         st.jambs(.80, lo, hi, 5)
-        beam((-.50, hi + .11, .03), (.48, hi + .11, .03), .18, .18, OAK, sag=.006)
+        st.lintel(.50, hi + .11)
     if not open_:
         for i in range(4):
             beam((-.31 + i * .207, lo + .02, .045), (-.31 + i * .207, hi, .045), .198, .045, OAK.tinted(.62, .50, .36), sag=0, up=ZUP)
@@ -360,20 +716,24 @@ def shop(st, open_):
         box(a, y, d + .02, b, y + .03, d + .17, OAK.tinted(.5, .38, .26), 'x')
         x = a + .08
         while x < b - .06:
-            h = R.uniform(.10, .20)
-            lathe([(.045, 0), (.05, h * .6), (.03, h)], (x, y + .03, d + .10), R.choice((M.clay.tinted(.9, .7, .55), M.wax, M.copper)), 6)
-            x += R.uniform(.17, .23)
+            h = R.uniform(.12, .20)
+            lathe([(.055, 0), (.045, h)], (x, y + .03, d + .10), R.choice((M.clay.tinted(.9, .7, .55), M.wax, M.copper)), 5)
+            x += R.uniform(.21, .28)
     box(a - .06, lo - .06, d, b + .06, lo, .30, OAK, 'x')  # the counter
     for x in (a + .10, b - .10):
         beam((x, lo - .34, .06), (x, lo - .08, .24), .06, .07, WOOD, sag=0)
     for x, kind in ((-.24, 0), (.03, 1), (.27, 2)):  # a tray of apples, loaves, a basket
         if kind == 2:
-            lathe([(.09, 0), (.125, .11), (.11, .11), (.09, .05)], (x, lo, .12), M.straw.tinted(.85, .68, .45), 8, cap=False)
+            lathe([(.09, 0), (.125, .11)], (x, lo, .12), M.straw.tinted(.85, .68, .45), 7)
         else:
             box(x - .115, lo, .01, x + .115, lo + .045, .25, M.planks_old.tinted(.7, .55, .4), 'x')
         for i in range((4, 3, 3)[kind]):
             q = (x + (i % 3 - 1) * .068 if kind != 1 else x + (i - 1) * .075, lo + (.07 if kind < 2 else .11), .13 + (i // 3 - .3) * .09 * (kind != 1))
-            rock(q, (.075, .07, .075) if kind != 1 else (.065, .075, .19), M.clay.tinted(*((.95, .30, .18), (1.0, .72, .42), (.75, .78, .30))[kind]))
+            m = M.clay.tinted(*((.95, .30, .18), (1.0, .72, .42), (.75, .78, .30))[kind])
+            if kind == 1:
+                obox(q, (.066, .07, .19), m, taper=.6)
+            else:
+                lathe([(.022, -.035), (.042, .005), (.0, .04)], q, m, 5)
 
 
 def awning(colour):
@@ -426,8 +786,9 @@ def clip(p, planes):
 
 class Slate:
     """Four rows to a cell, each two courses of the picture high. The groups at a piece's ends keep the plain tint, so no joint of the kit shows."""
-    name, rows, thick = 'slate', 4, .055
-    mat, edge = SLATE, SLATE.tinted(.66, .66, .67)
+    name, rows, thick, pitches = 'slate', 4, .055, ('steep', 'shallow')
+    mat, edge, ridge = SLATE, SLATE.tinted(.66, .66, .67), M.rough_stone.tinted(.60, .62, .67)
+    lead = M.iron.tinted(.75, .78, .84)
 
     def lay(self, p, planes=(), x0=-.5, x1=.5, z0=-.5, z1=.5, foot=.5, loose=0):
         """z0 to z1 of the slope that falls to +z; h = p x (foot - z)."""
@@ -480,7 +841,7 @@ class Slate:
         y = p * (.5 - z)
         beam((x0, y - .06, z), (x1, y - .06, z), .05, .15, WOOD, sag=0, ends=x0 > -.5 or x1 != .5)
         for x in (-.25, .25):
-            beam((x, -.09, .46), (x, y - .10, z - .02), .08, .09, WOOD, sag=0, chamfer=0, segs=1)
+            beam((x, -.09, .46), (x, y - .10, z - .02), .069, .10, WOOD, sag=0)
 
     def cap(self, x1, rough=0):
         """Ridge tiles; the line of the ridge is at h = 0."""
@@ -489,18 +850,18 @@ class Slate:
         while x < x1 - .02:
             e = min(x + w, x1)
             j = 0 if i % n in (0, n - 1) and x < .5 else R.uniform(-.012, .012)
-            lathe([(.118, 0), (.122 + rough * R.uniform(0, .02), e - x + .02)], (x, -.035 + j, 0), M.rough_stone.tinted(.60, .62, .67), 8, 0, 0, -90, cap=e >= x1 - .02 and x1 > .5, squash=1.0)
+            lathe([(.118, 0), (.122 + rough * R.uniform(0, .02), e - x + .02)], (x, -.035 + j, 0), self.ridge, 8, 0, 0, -90, cap=e >= x1 - .02 and x1 > .5, squash=1.0)
             x, i = e, i + 1
 
     def hip_line(self, p, a, b, h):
         n = max(2, round(math.dist(a, b) / .36))
         for i in range(n):
             q = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (i / n, (i + 1) / n + .06)]
-            tube([(x, h(x, z) + .025 + .012 * k, z) for k, (x, z) in enumerate(q)], .085, M.rough_stone.tinted(.60, .62, .67), 7)
+            tube([(x, h(x, z) + .025 + .012 * k, z) for k, (x, z) in enumerate(q)], .085, self.ridge, 7)
 
     def valley(self, p):
         q = [(-.5 - .06, -.5 + .06), (.5 - .06, .5 + .06), (.5 + .06, .5 - .06), (-.5 + .06, -.5 - .06)]
-        flat([(x, p * (.5 - (x + z) / 2) + .075, z) for x, z in q], M.iron.tinted(.75, .78, .84))
+        flat([(x, p * (.5 - (x + z) / 2) + .075, z) for x, z in q], self.lead)
 
     def rim(self, p, s, a, b, back):
         """What shows of the slope behind the ridge: its edge over the gable. The gable looks to +z; s = 1 rises to the right. a to b in x."""
@@ -642,7 +1003,118 @@ class Thatch(Slate):
         add(v, fs, uv, self.tint(self.mat.tinted(*[a_ * .84 for a_ in self.mat.tint])), True)
 
 
-COVERS = {'slate': Slate(), 'thatch': Thatch()}
+class Clay(Slate):
+    """Round tiles in columns, four to a cell and three rows deep; each row lies on the one below it."""
+    name, rows, thick = 'clay', 3, .034
+    mat, edge, ridge = CLAY, CLAY.tinted(.60, .50, .43), M.clay.tinted(1.0, .78, .62)
+    lead = M.clay.tinted(.62, .46, .36)
+    WAVE = ((0, 0), (.27, .060), (.58, .060), (1, 0))
+
+    def lay(self, p, planes=(), x0=-.5, x1=.5, z0=-.5, z1=.5, foot=.5, loose=0):
+        step, n = 1 / self.rows, 4
+        cols = []
+        k = math.floor((x0 + .5) * n + 1e-6)
+        while -.5 + k / n < x1 - 1e-6:
+            for (a, ha), (b, hb) in zip(self.WAVE, self.WAVE[1:]):
+                xa, xb = -.5 + (k + a) / n, -.5 + (k + b) / n
+                if xb > x0 + 1e-6 and xa < x1 - 1e-6:
+                    cols.append((max(xa, x0), min(xb, x1), xa, xb, ha, hb, k))
+            k += 1
+        shade = {}
+        j = 0
+        while z0 + j * step < z1 - 1e-6:
+            a, b = z0 + j * step, min(z0 + (j + 1) * step, z1)
+            for l, r, xa, xb, ha, hb, k in cols:
+                if (j, k) not in shade:
+                    t = R.choice((.84, .92, 1.0, 1.0, 1.06)) if 0 < k < n - 1 else 1.0
+                    shade[j, k] = self.tint(self.mat.tinted(*[v * t for v in self.mat.tint]))
+                q = clip([(l, a - .03), (l, b), (r, b), (r, a - .03)], planes)
+                if not q:
+                    continue
+                high = lambda x: ha + (hb - ha) * (x - xa) / (xb - xa)
+                lift = lambda z: self.thick * min(max((z - a + .03) / (b - a + .03), 0), 1)
+                v = [(x, p * (foot - z) + lift(z) + high(x), z) for x, z in q]
+                add(v, [list(range(len(v)))], [((x + .5) * n / 7, -(z - a) / step / 5 * .96 - (j + 2) / 5 - .015) for x, z in q], shade[j, k], True)
+                low = sorted([i for i, (x, z) in enumerate(q) if z > b - 1e-6], key=lambda i: q[i][0])
+                if len(low) == 2 and ha >= hb - 1e-6 or (len(low) == 2 and b > z1 - 1e-6 and z1 > .5):  # the open end of the tile
+                    l_, r_ = v[low[0]], v[low[1]]
+                    dl, dr = self.thick + high(l_[0]) * .75, self.thick + high(r_[0]) * .75
+                    add([l_, (l_[0], l_[1] - dl, l_[2]), (r_[0], r_[1] - dr, r_[2]), r_], [[0, 1, 2, 3]], [(0, 0), (0, .02), (.05, .02), (.05, 0)], self.edge.pick())
+            j += 1
+
+    def verge(self, p, s, za, zb, foot=.5):
+        """Tiles bedded in mortar along the gable's edge."""
+        x = s * (.5 + VERGE - .05)
+        h = lambda z: p * (foot - z)
+        beam((x, h(za) - .07, za), (x, h(zb) - .07, zb), .07, .17, M.mortar.tinted(.86, .72, .56), sag=0, up=(0, 1, 0), ends=False)
+        tube([(x, h(za) + .045, za), (x, h(zb) + .045, zb)], .075, self.ridge, 6)
+        beam((x - s * .11, h(za) - .05, za), (x - s * .11, h(zb) - .05, zb), .18, .05, M.planks_old.tinted(.45, .38, .32), sag=0, up=(0, 1, 0), ends=False)
+
+    def rim(self, p, s, a, b, back):
+        h = lambda x: p * (.5 + s * x)
+        lo, hi = sorted((a, b), key=lambda x: h(x))
+        if back:
+            lo -= s * EAVE
+        beam((lo, h(lo) - .07, VERGE - .05), (hi, h(hi) - .07, VERGE - .05), .07, .17, M.mortar.tinted(.86, .72, .56), sag=0, up=(0, 1, 0), ends=back)
+        beam((lo, h(lo) + .0, VERGE / 2 - .04), (hi, h(hi) + .0, VERGE / 2 - .04), VERGE, .05, self.mat, sag=0, up=(0, 1, 0), segs=1, ends=back)
+        tube([(lo, h(lo) + .045, VERGE - .05), (hi, h(hi) + .045, VERGE - .05)], .075, self.ridge, 6)
+
+
+class Boards(Slate):
+    """A log cabin's roof: long split boards down the slope, more of them over the gaps, held down by poles."""
+    name, rows, thick, pitches = 'log', 2, .035, ('shallow',)
+    mat, edge, ridge = M.planks_old.tinted(.92, .80, .66), M.planks_old.tinted(.50, .42, .34), LOGS
+    lead = M.planks_old.tinted(.52, .45, .37)
+
+    def lay(self, p, planes=(), x0=-.5, x1=.5, z0=-.5, z1=.5, foot=.5, loose=0):
+        step, sp = 1 / self.rows, self.mat.span
+        j = 0
+        def slab(xa, xb, a, b, up, shade, o, sides):
+            q = clip([(xa, a - .05), (xa, b), (xb, b), (xb, a - .05)], planes)
+            if not q:
+                return
+            lift = lambda z: self.thick * min(max((z - a + .05) / (b - a + .05), 0), 1.1)
+            v = [(x, p * (foot - z) + lift(z) + up, z) for x, z in q]
+            m = self.tint(self.mat.tinted(*[t * shade for t in self.mat.tint]))
+            add(v, [list(range(len(v)))], [(-z / sp + o, x / sp) if not sides else (-z / sp + o, .0625 + (x - (xa + xb) / 2) * .30) for x, z in q], m)
+            for i in range(len(q)):  # its thickness, at the foot and at the sides
+                (ax, az), (bx, bz) = q[i], q[(i + 1) % len(q)]
+                end = az > b - 1e-6 and bz > b - 1e-6
+                if end or (sides and abs(ax - bx) < 1e-6 and abs(ax) < .5):
+                    c, d = v[i], v[(i + 1) % len(q)]
+                    t = .045 if end else .03
+                    add([c, (c[0], c[1] - t, c[2]), (d[0], d[1] - t, d[2]), d], [[0, 1, 2, 3]], [(0, 0), (0, .02), (.1, .02), (.1, 0)], self.edge.pick())
+        while z0 + j * step < z1 - 1e-6:
+            a, b = z0 + j * step, min(z0 + (j + 1) * step, z1)
+            slab(x0, x1, a, b, .02, .80, .37 * j, False)
+            k = math.floor((x0 + .5) * 4 + 1e-6)
+            while -.5 + k / 4 < x1 - .05:
+                mid, w = -.5 + (k + .5) / 4, R.uniform(.155, .20)
+                if mid + w / 2 < x1 + .03:
+                    slab(mid - w / 2, min(mid + w / 2, x1), a, b + R.uniform(-.02, .025) * (b < .5), .052, R.choice((.90, .96, 1.0, 1.06)), R.random(), True)
+                k += 1
+            j += 1
+        if not planes and z1 - z0 > .9:
+            z = -.02
+            tube([(x0 if x0 == -.5 else x0 - .05, p * (foot - z) + .125, z), (x1 if x1 == .5 else x1 + .05, p * (foot - z) + .125, z)], .046, M.bark.tinted(1.0, .84, .68), 6)
+
+    def verge(self, p, s, za, zb, foot=.5):
+        super().verge(p, s, za, zb, foot)
+        if zb - za > .9:  # a purlin comes through
+            log_end('x', *sorted((s * .40, s * (.5 + VERGE + .07))), p * (foot - 0) - .16, 0, .085)
+
+    def eave(self, p, x0, x1):
+        z = .5 + EAVE - .10
+        y = p * (.5 - z)
+        for x in (-.25, .25):
+            log_end('z', .44, z + .05, y - .02, x, .055)
+
+    def cap(self, x1, rough=0):
+        """A split log over the ridge."""
+        round_x(-.5, x1, -.03, 0, .15, LOGS, -25, 205, 6, .28, .47, (0, x1 > .5))
+
+
+COVERS = {'slate': Slate(), 'thatch': Thatch(), 'clay': Clay(), 'log': Boards()}
 END = .5 + VERGE
 
 
@@ -706,10 +1178,11 @@ def valley(cv, p):
 
 def valley_corner(cv, p):
     """Where two eaves meet over an inside corner: the lead goes on to the tip. h = 0 and x = z = 0 are the walls' corner."""
-    w = .06 if cv.name == 'slate' else .10
-    up = .075 if cv.name == 'slate' else .11
+    soft = cv.name == 'thatch'
+    w = .10 if soft else .06
+    up = .11 if soft else .075
     q = [(-w - .02, w - .02), (EAVE - w, EAVE + w), (EAVE + w, EAVE - w), (w - .02, -w - .02)]
-    flat([(x, -p * (x + z) / 2 + up, z) for x, z in q], M.iron.tinted(.75, .78, .84) if cv.name == 'slate' else cv.tint(cv.mat.tinted(*[v * .78 for v in cv.mat.tint])))
+    flat([(x, -p * (x + z) / 2 + up, z) for x, z in q], cv.tint(cv.mat.tinted(*[v * .78 for v in cv.mat.tint])) if soft else cv.lead)
 
 
 def deck(cv, p):
@@ -722,7 +1195,7 @@ def dormer(cv, st, p, s):
     zf, w, eave, top = .26, .40 * s, .20 * p + .86 * s, .20 * p + .86 * s + .40 * s
     foot = p * (.5 - zf) - .06
     back = lambda y: .5 - y / p  # where the slope has this height
-    skin = PALE if st.name == 'timber' else RUBBLE
+    skin, soft = st.skin_mat, cv.name == 'thatch'
     add([(-w, foot, zf), (w, foot, zf), (w, eave, zf), (0, top - .03, zf), (-w, eave, zf)], [[0, 1, 2, 3, 4]], [(-w / 3, 0), (w / 3, 0), (w / 3, .2), (0, .35), (-w / 3, .2)], skin.pick())
     for q in (1, -1):  # cheeks
         v = [(q * w, foot, zf), (q * w, back(foot) and foot, back(foot)), (q * w, eave, back(eave)), (q * w, eave, zf)]
@@ -733,7 +1206,7 @@ def dormer(cv, st, p, s):
     window('z', zf - .01, 0, foot + .13 * s, .52 * s, .56 * s, 'B', WOOD, (2, 3))
     o, f0 = .11, zf + .13  # its roof hangs over
     k = (top - eave) / w
-    m, th = cv.tint(cv.mat), .055 if cv.name == 'slate' else .15
+    m, th = cv.tint(cv.mat), .15 if soft else .055
     for q in (1, -1):
         hi, lo = top + th * .6, eave - k * o + th * .6
         rows = 3
@@ -741,15 +1214,15 @@ def dormer(cv, st, p, s):
             y0, y1 = hi + (lo - hi) * j / rows, hi + (lo - hi) * (j + 1) / rows
             x0, x1 = (w + o) * j / rows, (w + o) * (j + 1) / rows
             v = [(q * x0, y0, f0), (q * x1, y1 + .03, f0), (q * x1, y1 + .03, back(y1) - .10), (q * x0, y0, back(y0) - .10)]
-            uv = [(z / 1.333, -x * .75) for x, z in ((x0, f0), (x1, f0), (x1, v[2][2]), (x0, v[3][2]))]
+            uv = [(z / 1.333, -x * .75) if cv.name != 'log' else (-x / 2, z / 2) for x, z in ((x0, f0), (x1, f0), (x1, v[2][2]), (x0, v[3][2]))]
             g = [0, 1, 2, 3] if q > 0 else [3, 2, 1, 0]
             add(v, [g], [uv[i] for i in g], m, cv.name == 'thatch')
         add([(0, hi, f0), (0, hi - th * 1.6, f0), (q * (w + o), lo + .03 - th * 1.6, f0), (q * (w + o), lo + .03, f0)][::1 if q > 0 else -1], [[0, 1, 2, 3]], [(0, 0), (0, .1), (.4, .1), (.4, 0)],
-            (WOOD if cv.name == 'slate' else cv.edge.tinted(.70, .58, .42)).pick())
+            (cv.edge.tinted(.70, .58, .42) if soft else WOOD).pick())
         b1 = back(lo) - .10
         add([(q * (w + o), lo + .03, f0), (q * (w + o), lo + .03 - th * 1.5, f0), (q * (w + o), lo + .03 - th * 1.5, b1), (q * (w + o), lo + .03, b1)][::1 if q > 0 else -1], [[0, 1, 2, 3]],
             [(0, 0), (0, .1), (.4, .1), (.4, 0)], cv.edge.pick())
-    tube([(0, top + th * .6 + .01, f0 + .01), (0, top + th * .6 + .01, back(top) - .16)], .055 if cv.name == 'slate' else .09, M.rough_stone.tinted(.60, .62, .67) if cv.name == 'slate' else m, 6)
+    tube([(0, top + th * .6 + .01, f0 + .01), (0, top + th * .6 + .01, back(top) - .16)], .09 if soft else .055, m if soft else cv.ridge, 6)
 
 
 def chimney(k):
@@ -765,7 +1238,7 @@ def chimney(k):
         box(-w - .07, top - .10, -d - .07, w + .07, top, d + .07, mat, 'x')
     else:
         for o, r, l in (((-w, -.7, d), (1, 0, 0), w * 2), ((w, -.7, d), (0, 0, -1), d * 2)):
-            stones(o, r, (0, 1, 0), l, top + .7, M.rough_stone.tinted(1.0, .95, .88), (.38, .24), .035, .02, skew=.01)
+            stones(o, r, (0, 1, 0), l, top + .7, M.rough_stone.tinted(1.0, .95, .88), (.48, .31), .035, .02, skew=.01)
         for o, r, l in (((-w, -1.4, d - .01), (1, 0, 0), w * 2), ((w - .01, -1.4, d), (0, 0, -1), d * 2), ((w, -1.4, -d), (-1, 0, 0), w * 2), ((-w, -1.4, -d), (0, 0, 1), d * 2)):
             q = [np.array(o) + np.array(r) * a + np.array((0, b, 0)) for a, b in ((0, 0), (l, 0), (l, top + 1.4), (0, top + 1.4))]
             add(q, [[0, 1, 2, 3]], [(a / 2, b / 2) for a, b in ((0, 0), (l, 0), (l, top + 1.4), (0, top + 1.4))], STONE.pick())
@@ -785,45 +1258,20 @@ def chimney(k):
 
 
 # ---- flat roofs -------------------------------------------------------------------------------------------------------------------
-def flat_deck():
-    face3 = M.flagstone.tinted(.74, .70, .63)
-    add([(-.5, 0, .5), (.5, 0, .5), (.5, 0, -.5), (-.5, 0, -.5)], [[0, 1, 2, 3]], [(x / 3, -z / 3) for x, z in ((-.5, .5), (.5, .5), (.5, -.5), (-.5, -.5))], face3.pick())
-
-
-def parapet(k):
-    """A low wall over the storey, its outer face at z = 0 looking to the street."""
-    wall_face(RUBBLE, -.04, .46, base=2.4, bumpy=.006)
-    cobbled(.0, .42, 4 + k, mat=RUBBLE)
-    box(-.5, .0, -.24, .5, .455, -.02, RUBBLE.tinted(.8, .76, .7), 'x')
-    box(-.5, .45, -.27, .5, .53, .05, COPE, 'x')
-    box(-.5, -.10, -.02, .5, -.02, .07, COPE, 'x')
-    if k == 1:  # a spout for the rain
-        beam((0, .06, -.05), (0, .02, .30), .11, .08, M.rough_stone, sag=0)
-
-
-def parapet_back(k):
-    """The far wall: its inner face looks to +z, into the roof."""
-    wall_face(RUBBLE.tinted(.9, .86, .8), -.02, .46, base=2.4, z=.24, bumpy=.006)
-    cobbled(.0, .42, 3 + k, z=.24, mat=RUBBLE)
-    box(-.5, .45, -.05, .5, .53, .27, COPE, 'x')
-
-
-def pier():
-    """The corner of the low wall; it stands on the outline's corner and serves all four."""
-    quoins(-.06, .60, (.36, .30), .05, n=3)
-    box(-.30, -.06, -.30, .0, .60, .0, RUBBLE.tinted(.85, .8, .74))
-    box(-.36, .60, -.36, .09, .69, .09, COPE, 'x')
-    lathe([(.10, 0), (.12, .07), (.07, .17), (.01, .21)], (-.135, .69, -.135), M.rough_stone, 8)
-
-
-def parapet_inner():
-    box(-.10, -.04, -.10, .06, .53, .06, COPE, 'h')
+def flat_deck(st):
+    mat, shift = st.deck
+    add([(-.5, 0, .5), (.5, 0, .5), (.5, 0, -.5), (-.5, 0, -.5)], [[0, 1, 2, 3]], [(x * shift, -z * shift) for x, z in ((-.5, .5), (.5, .5), (.5, -.5), (-.5, -.5))], mat.pick())
 
 
 # ---- what hangs on walls ----------------------------------------------------------------------------------------------------------
 def joists():
     for x in (-.25, .25):
         beam((x, G - .14, -.05), (x, G - .14, .30), .12, .13, WOOD, sag=0)
+
+
+def vigas():
+    for x in (-.25, .25):
+        log_end('z', -.05, .30, G - .16, x, .065)
 
 
 def shed_roof(a, b, y, d, drop, k=0):
@@ -836,7 +1284,7 @@ def shed_roof(a, b, y, d, drop, k=0):
         z0, z1 = .02 + j * d / n, .02 + (j + 1) * d / n + .04
         x = a - (j % 2) * .12
         while x < b:
-            w = R.uniform(.26, .42)
+            w = R.uniform(.36, .62)
             p0, p1 = max(x, a), min(x + w - .008, b)
             x += w
             if p1 - p0 < .03:
@@ -848,7 +1296,7 @@ def shed_roof(a, b, y, d, drop, k=0):
     flat([(a, y - .03 - drop, d), (b, y - .03 - drop, d), (b, y - .03, .02), (a, y - .03, .02)], M.planks_old.tinted(.5, .42, .36))
     beam((a, y - drop - .03, d + .02), (b, y - drop - .03, d + .02), .03, .09, WOOD, sag=0)
     for x in (a + .02, b - .02):
-        beam((x, y - .05, .04), (x, y - drop - .05, d), .05, .10, WOOD, sag=0)
+        beam((x, y - .05, .04), (x, y - drop - .05, d), .05, .10, WOOD, sag=0, ends=False)
 
 
 def porch(n):
@@ -859,7 +1307,7 @@ def porch(n):
         beam((x, 0, d), (x, y - .10, d), .13, .13, WOOD, sag=.004)
         obox((x, .05, d), (.22, .10, .22), M.rough_stone, taper=.85)
         s = 1 if x < (a + b) / 2 + .1 else -1
-        beam((x + s * .03, y - .55, d), (x + s * .32, y - .16, d), .08, .08, WOOD, sag=.01)
+        beam((x + s * .03, y - .55, d), (x + s * .32, y - .16, d), .069, .09, WOOD, sag=0, ends=False)
     beam((a, y - .06, d), (b, y - .06, d), .15, .15, WOOD, sag=.01)
     shed_roof(a - .06, b + .06, y + .60, 1.26, .56)
 
@@ -893,23 +1341,20 @@ def lean_post():
 
 
 def balcony():
-    y = G + .02
-    for i in range(5):
-        beam((-.98, y, .12 + i * .155), (.98, y, .12 + i * .155), .148, .05, M.planks_old, sag=0)
+    y, t = G + .02, .069
+    for i in range(4):
+        beam((-.98, y, .13 + i * .195), (.98, y, .13 + i * .195), .186, .05, M.planks_old, sag=0)
     for x in (-.9, 0, .9):
-        beam((x, y - .07, .0), (x, y - .07, .86), .11, .12, WOOD, sag=0)
-        beam((x, y - .62, .06), (x, y - .10, .70), .10, .10, WOOD, sag=.01)
-        beam((x, y, .82), (x, y + .86, .82), .09, .09, WOOD, sag=0)
-    for x in (-.96, .96):
-        beam((x, y + .84, .08), (x, y + .84, .82), .08, .07, WOOD, sag=0)
-    beam((-1.0, y + .84, .82), (1.0, y + .84, .82), .10, .08, WOOD, sag=0)
-    for i in range(11):
-        x = -.82 + i * .164
-        if abs(x) > .06 and i % 5:
-            beam((x, y + .05, .82), (x, y + .80, .82), .045, .045, WOOD, sag=0)
+        beam((x, y - .07, .0), (x, y - .07, .88), t, .13, WOOD, sag=0)
+        beam((x, y - .62, .06), (x, y - .10, .70), t, .10, WOOD, sag=0, ends=False)
+        beam((x, y, .82), (x, y + .90, .82), t, .09, WOOD, sag=0)
     for x in (-.94, .94):
-        for z in (.14, .36, .58):
-            beam((x, y + .02, z), (x, y + .80, z), .045, .045, WOOD, sag=0)
+        beam((x, y + .84, .04), (x, y + .84, .82), t, .08, WOOD, sag=0, ends=False)
+        for z in (.20, .50):
+            beam((x, y + .02, z), (x, y + .82, z), .05, .05, WOOD, sag=0, ends=False)
+    beam((-1.0, y + .84, .82), (1.0, y + .84, .82), .10, t, WOOD, sag=0)
+    for x in (-.72, -.54, -.36, -.18, .18, .36, .54, .72):
+        beam((x, y + .02, .82), (x, y + .82, .82), .05, .05, WOOD, sag=0, ends=False)
 
 
 # ---- signs -----------------------------------------------------------------------------------------------------------------------
@@ -955,11 +1400,11 @@ def sign(trade):
 
 
 # ---- floors and stairs ----------------------------------------------------------------------------------------------------------------
-def flags():
+def flags(mat=M.flagstone.tinted(.62, .57, .50), sp=3.0):
     """One cell of flagstones; the house moves the picture by the cell's place (kit.json "floors": span)."""
-    flat([(-.5, .006, .5), (.5, .006, .5), (.5, .006, -.5), (-.5, .006, -.5)], M.flagstone.tinted(.62, .57, .50))
+    flat([(-.5, .006, .5), (.5, .006, .5), (.5, .006, -.5), (-.5, .006, -.5)], mat)
     p = now()
-    p.uv[-4:] = [(x / 3, -z / 3) for x, z in ((-.5, .5), (.5, .5), (.5, -.5), (-.5, -.5))]
+    p.uv[-4:] = [(x / sp, -z / sp) for x, z in ((-.5, .5), (.5, .5), (.5, -.5), (-.5, -.5))]
 
 
 def stair(stone, hand, what):
@@ -1143,10 +1588,9 @@ def sides(sheet, i, mesh, part_, **more):
 def walls(st):
     s, w = st.name + '_', 'walls4_' + st.name
     n = lambda i: s + i
-    base = STONE if st.name == 'timber' else RUBBLE.tinted(.93, .84, .72)
     P = lambda i, make, high=False: piece(n(i), make, high)
-    P('plinth_a', lambda: plinth(0, base)), P('plinth_b', lambda: plinth(1, base))
-    P('plinth_corner', plinth_corner), P('plinth_corner_in', plinth_corner_in)
+    P('plinth_a', lambda: st.plinth(0)), P('plinth_b', lambda: st.plinth(1))
+    P('plinth_corner', st.plinth_corner), P('plinth_corner_in', st.plinth_corner_in)
     P('corner', lambda: st.corner(FOOT, G)), P('corner_up', lambda: st.corner(0, UP), True)
     P('corner_in', lambda: st.corner_in(FOOT, G)), P('corner_in_up', lambda: st.corner_in(0, UP), True)
     for k, a in enumerate('abcd'):
@@ -1158,7 +1602,7 @@ def walls(st):
     P('shop', lambda: shop(st, True)), P('shop_shut', lambda: shop(st, False))
     P('in_wall', lambda: st.inside('')), P('in_door', lambda: st.inside('door'))
     def in_window():
-        st.inside('')
+        st.inside('' if st.name in ('timber', 'fieldstone', 'sandstone', 'adobe') else 'window')
         window('z', .01, .02, 1.12, .60, .82, None, WOOD, (3, 3))
     P('in_window', in_window)
     P('stub_a', lambda: stub(st, 'a')), P('stub_b', lambda: stub(st, 'b')), P('stub_door', lambda: stub(st, 'door'))
@@ -1177,7 +1621,7 @@ def walls(st):
     sides(w, 'interior_plain', n('in_wall'), 'in_walls'), sides(w, 'interior_window', n('in_window'), 'in_walls'), sides(w, 'interior_door', n('in_door'), 'in_walls')
     sides(w, 'stub_plain', two('stub'), 'stub'), sides(w, 'stub_window', n('stub_a'), 'stub'), sides(w, 'stub_door', n('stub_door'), 'stub')
     a = 'addons4_' + st.name
-    sides(a, 'jetty', n('jetty'), 'up_front'), sides(a, 'jetty_joists', 'joists' if st.name == 'timber' else '', 'up_front')
+    sides(a, 'jetty', n('jetty'), 'up_front'), sides(a, 'jetty_joists', st.bracket, 'up_front')
     row(a + '/jetty_corner', n('jetty_corner'), 'up_front')
     for e in ('lo', 'hi', 'lohi'):  # (low and high end along the run: for a wall that looks east the run goes against the model's x)
         row('%s/jetty_%s_L' % (a, e), n('jetty_' + e), 'up_front', 'wall')
@@ -1202,6 +1646,8 @@ def walls(st):
 
 def roofs(cv, st):
     for pn, p in PITCH.items():
+        if pn not in cv.pitches:
+            continue
         s = '%s_%s_' % (cv.name, pn)
         sh = 'roofs_' + pn + ('' if cv.name == 'slate' else '_' + cv.name) + '/'
         P = lambda i, make: piece(s + i, make, True)
@@ -1248,7 +1694,7 @@ def shared():
         piece(a, lambda k=k: chimney(k), True)
         row('chimneys4/' + a, a, 'roof', 0, up=2.41 + .37)  # (the 2D kit sets its anchor 0.4 steps under the ridge)
     piece('deck', lambda: deck(None, 0), True)
-    piece('joists', joists, True), piece('balcony', balcony, True), piece('porch_steps', porch_steps), piece('porch_roof', porch_roof, True), piece('lean_post', lean_post)
+    piece('joists', joists, True), piece('vigas', vigas, True), piece('balcony', balcony, True), piece('porch_steps', porch_steps), piece('porch_roof', porch_roof, True), piece('lean_post', lean_post)
     for n in (2, 3, 4):
         piece('porch_%d' % n, lambda n=n: porch(n))
     for n in (1, 2, 3):
@@ -1274,19 +1720,22 @@ def shared():
             sides('dressing', t, 'yard_' + t, 'front_wall')
         else:
             row('dressing/' + t, 'yard_' + t, 'base')
-    for a in 'ab':
-        k = 'ab'.index(a)
-        piece('fieldstone_parapet_' + a, lambda k=k: parapet(k), True), piece('fieldstone_parapet_back_' + a, lambda k=k: parapet_back(k), True)
-    piece('fieldstone_pier', pier, True), piece('fieldstone_parapet_in', parapet_inner, True)
-    sh = 'roofs_flat_fieldstone/'
-    piece('flat_deck', flat_deck, True)
-    for e in ('', '_nx', '_ny', '_ny_nx', '_ny_px', '_px', '_py', '_py_nx', '_py_px'):
-        row(sh + 'flat_deck' + e, 'flat_deck', 'roof', 0, up=-.05, shift=.3333)
-    sides(sh[:-1], 'parapet', ['fieldstone_parapet_a', 'fieldstone_parapet_b'], 'roof', up=-.05), sides(sh[:-1], 'parapet_back', ['fieldstone_parapet_back_a', 'fieldstone_parapet_back_b'], 'roof', up=-.05)
-    row(sh + 'parapet_inner', 'fieldstone_parapet_in', 'roof', 0, up=-.05)
-    for i, t in (('front', 0), ('right', 90), ('back', 180), ('left', 270)):
-        row(sh + 'pier_' + i, 'fieldstone_pier', 'roof', t, up=-.05)
-    piece('floor_flags', flags)
+    for st in STYLES.values():
+        if st.wooden:
+            continue
+        n, sh = st.name + '_', 'roofs_flat_%s/' % st.name
+        for k, a in enumerate('ab'):
+            piece(n + 'parapet_' + a, lambda k=k, st=st: st.parapet(k), True), piece(n + 'parapet_back_' + a, lambda k=k, st=st: st.parapet_back(k), True)
+        piece(n + 'pier', st.pier, True), piece(n + 'parapet_in', st.parapet_inner, True)
+        deck_ = {'fieldstone': 'flat_deck', 'castlestone': 'flat_deck'}.get(st.name, 'flat_deck_' + st.name)
+        piece(deck_, lambda st=st: flat_deck(st), True)
+        for e in ('', '_nx', '_ny', '_ny_nx', '_ny_px', '_px', '_py', '_py_nx', '_py_px'):
+            row(sh + 'flat_deck' + e, deck_, 'roof', 0, up=-.05, shift=round(st.deck[1], 4))
+        sides(sh[:-1], 'parapet', [n + 'parapet_a', n + 'parapet_b'], 'roof', up=-.05), sides(sh[:-1], 'parapet_back', [n + 'parapet_back_a', n + 'parapet_back_b'], 'roof', up=-.05)
+        row(sh + 'parapet_inner', n + 'parapet_in', 'roof', 0, up=-.05)
+        for i, t in (('front', 0), ('right', 90), ('back', 180), ('left', 270)):
+            row(sh + 'pier_' + i, n + 'pier', 'roof', t, up=-.05)
+    piece('floor_flags', flags), piece('floor_tiles', lambda: flags(M.terracotta.tinted(.66, .58, .50), 2.0))
     for kind in ('wood', 'stone'):
         for hand, h in ((1, 'l'), (-1, 'r')):
             for what in ('foot', 'turn', 'head'):
@@ -1308,7 +1757,7 @@ def write_kit():
                   'once (the 2D kit draws it twice, the first counts), along (cells further along the wall). run: layer -> pictures added to u for each cell along the piece. '
                   'shift = pictures added to u for each cell along x, and taken from v along z. How they are put together, the roof that sags and the tints: tools/world3d/kit/stand.gd.')
     d['run'] = {str(k): round(v, 4) for k, v in RUN.items()}
-    d['floors'] = {'planks': {'mesh': ['floor_a', 'floor_b', 'floor_c', 'floor_d'], 'span': 1.6}, 'flagstone': {'mesh': ['floor_flags'], 'span': 3.0, 'shift': 0.3333}}
+    d['floors'] = {'planks': {'mesh': ['floor_a', 'floor_b', 'floor_c', 'floor_d'], 'span': 1.6}, 'flagstone': {'mesh': ['floor_flags'], 'span': 3.0, 'shift': 0.3333}, 'tiles': {'mesh': ['floor_tiles'], 'span': 2.0, 'shift': 0.5}}
     d['pieces'] = {**keep, **dict(sorted(KIT.items()))}
     order = ('about', 'run', 'floors', 'pieces', 'furniture')
     out = ['{']
@@ -1329,7 +1778,8 @@ def main():
         bpy.data.objects.remove(o)
     for st in STYLES.values():
         walls(st)
-        roofs(COVERS[st.cover], st)
+    for cv, st in (('slate', 'timber'), ('thatch', 'fieldstone'), ('clay', 'adobe'), ('log', 'log')):
+        roofs(COVERS[cv], STYLES[st])  # (the style lends its walls to the dormers)
     shared()
     write_kit()
     only = OPT.get('only', '').split(',') if OPT.get('only') else []

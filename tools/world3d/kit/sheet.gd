@@ -5,7 +5,7 @@ extends SceneTree
 ##   SHOT  house:timber/tailor:22[:0.0625]      a planned building of that style and type (ids.gd keeps them), at that hour, blocks of that size
 ##         room:timber/tailor:22                the same, opened: far walls, low walls and floor
 ##         models:slate_steep:12                every model whose name begins so, side by side
-##         rows:12                              what must meet, every order of two beside each other
+##         rows:sandstone,adobe:12              what must meet, every order of two beside each other (rows:12: timber and fieldstone)
 ##   A shot may end in @zoom, as house:timber/house:12@1.5, and a type in #2 for the second such building.
 
 const Stand := preload("res://tools/world3d/kit/stand.gd")
@@ -73,7 +73,7 @@ func _shot(what: String) -> void:
 	lights.clear()
 	place = Node3D.new()
 	root.add_child(place)
-	var at := 2 if bits[0] != "rows" else 1
+	var at := 2 if bits[0] != "rows" or not bits[1].is_valid_float() else 1
 	var hour := float(bits[at]) if bits.size() > at else 12.0
 	RenderingServer.global_shader_parameter_set("w3_voxel", float(bits[at + 1]) if bits.size() > at + 1 else 0.0)
 	var now := clock.at(hour)
@@ -94,7 +94,7 @@ func _shot(what: String) -> void:
 			high = look.y
 			look.y = 0.0
 		"rows":
-			look = _rows()
+			look = _rows(bits[1].split(",") if bits[1].contains("s") or bits[1].contains("g") else PackedStringArray(["timber", "fieldstone"]))
 			high = look.y
 			look.y = 0.0
 	Iso3D.aim(cam, look, high / zoom * Iso3D.PX)
@@ -151,7 +151,7 @@ func _house(s: Dictionary, open: bool) -> Vector3:
 	var tris := _show(list.filter(func(q: Dictionary) -> bool: return q.part != "in_walls"), how)
 	if open:
 		tris += _show(list.filter(func(q: Dictionary) -> bool: return q.part == "in_walls"), how, true)
-		tris += _show(Stand.floors(kit, s.parts, corner, "planks" if s.style == "timber" else "flagstone"), how, true)
+		tris += _show(Stand.floors(kit, s.parts, corner, {"timber": "planks", "log": "planks", "sandstone": "tiles", "adobe": "tiles"}.get(s.style, "flagstone")), how, true)
 	print("%s %s: %d pieces, %d triangles, %.0f ms, %d storeys, parts %s, sid %d-%d" % [s.style, s.type, list.size(), tris, (Time.get_ticks_usec() - t0) / 1000.0, s.storeys, s.parts, s.seed, s.sid])
 	var rects: Array[Rect2] = []
 	var size := Vector2(s.rect[2], s.rect[3])
@@ -232,12 +232,12 @@ static func orders(n: int) -> Array:
 	return way
 
 
-func _rows() -> Vector3:
+func _rows(styles: PackedStringArray) -> Vector3:
 	var list: Array[Dictionary] = []
 	var z := 0.0
 	var long := 0
-	for style: String in ["timber", "fieldstone"]:
-		var cover := "slate" if style == "timber" else "thatch"
+	for style: String in styles:
+		var cover: String = {"timber": "slate", "fieldstone": "thatch", "sandstone": "clay", "adobe": "clay", "log": "log", "castlestone": "slate"}[style]
 		for row: Array in [["wall_a", "wall_b", "wall_c", "wall_d", "window_a", "window_b"], ["upper_a", "upper_b", "upper_c", "upper_d", "upper_window_a"]]:
 			var ids: Array = orders(row.size())
 			long = maxi(long, ids.size())
@@ -246,7 +246,7 @@ func _rows() -> Vector3:
 				if String(row[0]).begins_with("wall"):
 					list.append({"mesh": style + "_plinth_" + "ab"[(i / 2) % 2], "at": Transform3D(Basis.IDENTITY, Vector3(i, 0.0, z)), "roof": false, "id": ""})
 			z += 2.6
-		for pitch: String in ["steep", "shallow"]:
+		for pitch: String in (["steep", "shallow"] if cover != "log" else ["shallow"]):
 			var ids: Array = orders(3)
 			for k in 3:
 				for i in ids.size() * 3:

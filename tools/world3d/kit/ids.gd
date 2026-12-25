@@ -112,7 +112,7 @@ func _town(buildings: Array, seed_value: int, kind: String) -> void:
 					one["foot"] = (p.foot as Array).map(func(q: Vector3) -> Array: return [q.x, q.y, q.z])
 				row.append(one)
 			keep[view[0]] = row
-		if style in ["timber", "fieldstone"] and int(types[tk]) <= 2:  # (some whole buildings, for tools/world3d/kit/sheet.gd)
+		if int(types[tk]) <= 2:  # (some whole buildings, for tools/world3d/kit/sheet.gd)
 			var r: Rect2i = b.rect
 			samples.append({"type": b.type, "style": style, "place": kind, "seed": seed_value, "sid": b.get("sid", 0), "rect": [r.position.x, r.position.y, r.size.x, r.size.y],
 				"parts": BuildingShape.parts_of(b).map(func(q: Rect2i) -> Array: return [q.position.x, q.position.y, q.size.x, q.size.y]),

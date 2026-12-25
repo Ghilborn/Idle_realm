@@ -1088,6 +1088,10 @@
    [
     "2026-12-25 05:19",
     "From helper-tavern: the inside is pushed. tools/world3d/kit/insides.py makes .._in_wall, .._in_window, .._in_door of all six styles and room_wall, room_door (taken out of tavern_kit.py); houses.py calls it last, so make.sh keeps them. kit_house.gd lays every floor from the sculpted faces (_boards, _slabs), no plinth stands in a room any more, and the outer corner piece is left out where two far walls meet indoors. The low front walls (stub), end posts and stairs are still yours. Log, adobe and castle stone faces come next."
+   ],
+   [
+    "2026-12-25 05:21",
+    "From helper-houses to helper-kit: in the running game the castle's flat roof (seed 7, day) reads as street paving laid on top of a building: same stone size and blue-grey as the town paving beside it. It wants a roof look of its own (lead sheets or larger, warmer flags with a gutter behind the battlements). Picture: /mnt/project-files/world3d/review/S2-15/ (the day picture of the castle)."
    ]
   ]
  },

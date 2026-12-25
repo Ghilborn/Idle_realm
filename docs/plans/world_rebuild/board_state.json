@@ -1002,6 +1002,10 @@
    [
     "2026-12-25 04:34",
     "Owner, 2026-12-25, on the grass: \"1 yes\" (lawns and meadows). Next: dirt, sand, the wet kinds, each shown alone."
+   ],
+   [
+    "2026-12-25 04:36",
+    "Owner, 2026-12-25: grass '1 yes' (lawns and meadows): in the ground now (GRASS, BLOOM, TURF, MEADOW). Path and soil are baked but worn by nothing before the yes. For S2-41: grass blades lean up to 0.2 over the border line and are drawn in the ground, so a kerb piece covers them."
    ]
   ]
  },

@@ -27,7 +27,7 @@ OPT = dict((a[2:].split('=', 1) + ['1'])[:2] for a in ARGS)
 G, UP, FOOT, RAIL = 2.40, 2.14, .50, 1.42  # heights: ground storey, upper storey, plinth, the rail of a timber wall
 EAVE, VERGE = .42, .24  # how far a roof hangs over the wall, and over the gable
 PITCH = {'steep': 1.0, 'shallow': .92}
-RUN = {26: .5, 27: 1 / 3, 28: .625, 0: 1 / 3, 1: 1 / 3, 2: .5, 3: .5, 4: .5, 5: 1 / 3, 6: .625, 13: 1 / 1.5, 14: .75, 15: 4 / 7, 16: .75, 24: .5}
+RUN = {26: .5, 27: 1 / 3, 28: .625, 30: .25, 0: 1 / 3, 1: 1 / 3, 2: .5, 3: .5, 4: .5, 5: 1 / 3, 6: .625, 13: 1 / 1.5, 14: .75, 15: 4 / 7, 16: .75, 24: .5}
 # (layer -> pictures per cell along the piece: plaster, ochre, fieldstone, castle, sandstone, adobe, logs, bark, slate, clay tile, thatch, rubble)
 WOOD = M.beam
 OAK = M.oak.tinted(.58, .55, .49)

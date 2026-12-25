@@ -189,14 +189,28 @@ func _house(s: Dictionary, open: bool) -> Vector3:
 	else:
 		for p: Array in s.parts:
 			_lamp(Vector2(p[0] - corner.x + p[2] * 0.5, p[1] - corner.y + p[3] * 0.5), 3.0, 7.0)
-	var hole := Rect2(0.5, 0.5, size.x - 1.0, size.y - 1.0) if (s.parts as Array).size() == 1 else Rect2(-90, -90, 1, 1)
-	var road := func(x: float, z: float) -> float:
-		var d := maxf(x - size.x, z - size.y)
-		return clampf(1.6 - absf(d - 2.2 - 0.3 * sin((x - z) * 0.35)) * 0.62, 0.0, 1.0) if d > 0.0 else 0.0
-	var ground := GroundPatch.make(Rect2(-16, -16, size.x + 32, size.y + 32), hole, road, 5)
-	ground.position.y = -0.01
-	place.add_child(ground)
+	_street(size)
 	return Vector3(size.x * 0.5, 0.0, size.y * 0.5) + Vector3(1, 0, 1) * (-0.35 * (s.storeys + 1.0) if not open else 0.0)
+
+
+## The game's own ground: grass, and a paved street with its kerb round the two sides that show.
+func _street(size: Vector2) -> void:
+	var kind := func(c: Vector2i) -> int:
+		var d := maxf(c.x + 0.5 - size.x, c.y + 0.5 - size.y)
+		return KerbLines.PAVED if d > 1.0 and d < 5.0 else KerbLines.LOOSE
+	var ground := Ground3D.new()
+	place.add_child(ground)
+	ground.low = -0.01
+	ground.setup_made(Rect2i(-2, -2, 5, 5), func(c: Vector2i) -> int: return Ground3D.MAIN_STREET if kind.call(c) == KerbLines.PAVED else GroundBlend.TURF)
+	ground.set_kerb(KerbLines.new(kind))
+	ground.work(size * 0.5, 0)
+	var kerb := Kerb3D.new()
+	place.add_child(kerb)
+	kerb.follow(ground)
+	ground.changed(Rect2i(-40, -40, 80, 80))
+	ground.work(size * 0.5, 0)
+	for c: Vector2i in ground._chunks:
+		kerb.is_ready(c)
 
 
 func _plain() -> RefCounted:

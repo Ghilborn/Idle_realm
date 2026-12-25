@@ -642,7 +642,14 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 		var id_ := String(p.id)
 		var f := id_.right(1)
 		if id_.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_at(p)) < 1.6):
-			continue
+			p = _clear_of(p, view, stacks)
+			if p.is_empty():
+				continue
+		if id_ == "val_mid":
+			var other := _ridge_in_slope(p, view, slopes)
+			if not other.is_empty():
+				out.append_array(other)
+				continue
 		if id_.contains("_pk") and slopes.get("%s %s" % (["ry", _at(p) - Vector2(0.5, 0.0)] if id_.begins_with("gx") else ["rx", _at(p) - Vector2(0.0, 0.5)]), -INF) > p.z - 1.0:
 			continue  # (a gable inside a slope that goes on: its verge would stick out of the slates)
 		if id_.ends_with("_peak") and verges.has(_at(p) - (Vector2(0.0, 0.25) if id_.begins_with("rx") else Vector2(0.25, 0.0))):
@@ -677,6 +684,56 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 				p["calm"] = true  # (no buttress there: the first model of the list)
 		out.append(p)
 	return out
+
+
+## A wing with a low ridge that runs into a higher slope: the plan lays a whole valley where only the wing's peak meets it, which leaves a hole.
+## -> what lies there instead: the slope, the peak that dies in it and the ridge up to it. []: this valley is right.
+static func _ridge_in_slope(p: Dictionary, view: Array, slopes: Dictionary) -> Array:
+	for way: String in ["ry", "rx"]:
+		var on := Vector2(0.0, 1.0) if way == "ry" else Vector2(1.0, 0.0)  # along the wing, towards the viewer
+		var side := Vector2(0.25, 0.0) if way == "ry" else Vector2(0.0, 0.25)
+		if absf(slopes.get("%s %s" % [way, _at(p) + on + side], -INF) - p.z) > 0.1:
+			continue
+		var slope := p.duplicate()
+		slope.id = ("rx" if way == "ry" else "ry") + "_mid"
+		var peak := p.duplicate()
+		peak.id = way + "_peak"
+		peak.u += side.x
+		peak.v += side.y
+		var list: Array = [slope, peak]
+		var caps := view.filter(func(o: Dictionary) -> bool: return String(o.id).begins_with(way + "_cap") and absf((_at(o) - _at(p)).cross(on)) < 0.1 and _at(o).distance_to(_at(p)) < 3.6)
+		for far: float in [0.0, 1.0]:
+			var heights := {}
+			for c: Dictionary in caps:
+				if heights.has(c.z) or view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with(way + "_cap") and _at(o).distance_to(_at(p) + on * far) < 0.1):
+					continue
+				heights[c.z] = true
+				var q := c.duplicate()
+				q.id = way + "_cap"
+				q.u = p.u + on.x * far
+				q.v = p.v + on.y * far
+				list.append(q)
+		return list
+	return []
+
+
+## A dormer that would stand at a chimney's foot, moved along its slope to the nearest free cell. {}: there is none.
+static func _clear_of(p: Dictionary, view: Array, stacks: Array) -> Dictionary:
+	var way := Vector2(1.0, 0.0) if String(p.id).ends_with("_x") else Vector2(0.0, 1.0)
+	var at := _at(p)
+	for far: float in [1.0, -1.0, 2.0, -2.0, 3.0, -3.0]:
+		var to := at + way * far
+		var on := func(cell: Vector2, whole: bool) -> bool: return view.any(func(o: Dictionary) -> bool:
+			return o.role == "roof" and String(o.id).begins_with("r" + String(p.id).right(1)) and not String(o.id).contains("cap") and not (whole and String(o.id).ends_with("_end")) and _at(o).distance_to(cell) < 0.1)
+		if not on.call(to, true) or stacks.any(func(s: Vector2) -> bool: return s.distance_to(to) < 1.6):
+			continue
+		if view.any(func(o: Dictionary) -> bool: return not is_same(o, p) and String(o.id).begins_with("dormer") and _at(o).distance_to(to) < 1.6):
+			continue
+		var q := p.duplicate()
+		q.u += way.x * far
+		q.v += way.y * far
+		return q
+	return {}
 
 
 ## In the opened view ("inside"), a low wall that meets a full one goes up to it in steps.

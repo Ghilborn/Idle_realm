@@ -28,7 +28,8 @@ TONE = [None, CALM]  # what the next surfaces are multiplied with (a number, thr
 
 
 FACES = {  # layer and its mean linear colour: tools/world3d/library_faces.py, sculpted stone, plaster and timber for SCULPTED
-    K_STONE: ('face_stone', (.496, .501, .519)), 3: ('face_plaster', (.725, .661, .561)), K_WOOD: ('face_timber', (.287, .189, .116))}
+    K_STONE: ('face_stone', (.496, .501, .519)), 3: ('face_plaster', (.725, .661, .561)), K_WOOD: ('face_timber', (.287, .189, .116)),
+    'thatch': ('face_thatch', (.539, .402, .216))}
 SCULPTED = [True]  # (the owner chose the fine relief; [False]: one plain colour for all)
 
 
@@ -61,6 +62,8 @@ def _uv(p, nor, kind, along=None, seed=0.0):
     a = along - nor * (along @ nor)
     a /= max(np.linalg.norm(a), 1e-9)
     c, sp = np.cross(nor, a), LAYERS[FACES[kind][0]]['span']
+    if kind == 'thatch':  # coarse: twice as wide as it is long, as straw() lays it
+        return p @ a / sp / 2, p @ c / sp
     return p @ a / sp + math.sin(seed * 127.1) * 7, p @ c / sp + math.sin(seed * 311.7) * 5
 
 
@@ -126,7 +129,7 @@ def rect(own):
     return [(1, 0, 0, -own[0]), (-1, 0, 0, own[1]), (0, 1, 0, -own[2]), (0, -1, 0, own[3])]
 
 
-def solids(items, own=None, at=(0, 0), near=.024, bevel=.010, under=False, up=0.0, seen=None, below=(), mat=None, coats=(), above=(), want=None):
+def solids(items, own=None, at=(0, 0), near=.024, bevel=.010, under=False, up=0.0, seen=None, below=(), mat=None, coats=(), above=(), want=None, kind=None):
     """The slabs of an old piece. near: a face with another slab this close before it is left out. bevel: slabs whose own bevel is at least
     this wide get a worn edge round the faces of their two flat sides. seen(normal) -> False leaves a face out, normal in the game's axes.
     below: planes (a, b, c) of a roof, what is above z = a x + b y + c goes; above: what is under it goes. coats: sheets of plaster, the faces right under them go.
@@ -162,7 +165,8 @@ def solids(items, own=None, at=(0, 0), near=.024, bevel=.010, under=False, up=0.
             if top:
                 faces.append(([W(poly[i], ht - bv), W(poly[j], ht - bv), W(top[j], ht), W(top[i], ht)], (nor + R[2]) / 1.4142))
                 faces.append(([W(top[i], -ht), W(top[j], -ht), W(poly[j], -ht + bv), W(poly[i], -ht + bv)], (nor - R[2]) / 1.4142))
-        m = mat or surface(s.rgb, getattr(s, 'kind', 0))
+        kd = kind or getattr(s, 'kind', 0)
+        m = mat or surface(s.rgb, kd)
         wide = np.ptp(np.array(poly), 0)
         along = R[int(wide[1] > wide[0])] if max(wide) > 2 * ht else R[2]
         vs, fs, uvs = [], [], []
@@ -187,7 +191,7 @@ def solids(items, own=None, at=(0, 0), near=.024, bevel=.010, under=False, up=0.
             for p in pts:
                 f.append(len(vs))
                 vs.append((p[0] - at[0], p[2] + up, -(p[1] - at[1])))
-                uvs.append(_uv(p, nor, getattr(s, 'kind', 0), along, getattr(s, 'seed', 0) + k * .37))
+                uvs.append(_uv(p, nor, kd, along, getattr(s, 'seed', 0) + k * .37))
             fs.append(f)
         if fs:
             if round_:
@@ -212,19 +216,62 @@ def turned(p, deg):
     return q
 
 
-def flat(pts, at, up, m):
+def flat(pts, at, up, m, kind=0, along=None):
     """One flat face, its corners in the old axes."""
-    add([(p[0] - at[0], p[2] + up, -(p[1] - at[1])) for p in pts], [list(range(len(pts)))], [_spot(p) for p in pts], m, False)
+    nor = np.cross(pts[1] - pts[0], pts[2] - pts[0]) if kind else None
+    add([(p[0] - at[0], p[2] + up, -(p[1] - at[1])) for p in pts], [list(range(len(pts)))], [_uv(p, nor / max(np.linalg.norm(nor), 1e-12), kind, along) if kind else _spot(p) for p in pts], m, False)
 
 
-def face(p, own, at, up, above=()):
+def stones(items, own, at, up, below=()):
+    """Stones of a wall, bedded in mortar: the face and, where it looks up, its worn edge."""
+    planes = rect(own) + [(a, b, -1, c) for a, b, c in below]
+    for k, s in enumerate(items):
+        o, R, ht = np.asarray(s.o, float), np.asarray(s.R, float), float(s.ht)
+        poly = _ccw([tuple(q) for q in s.poly])
+        q = np.array(poly)
+        (a0, b0), (a1, b1) = q.min(0) - .006, q.max(0) + .006
+        if len(poly) > 5:  # rubble: the corners were cut so far that the joints gaped. Now two fingers' breadth at most, so all joints are alike
+            f = min(1.0, .030 / max(max(min(abs(x - a0), abs(x - a1)) + min(abs(y - b0), abs(y - b1)) for x, y in poly), 1e-6))
+            poly = [((a0 if x < (a0 + a1) / 2 else a1) + (x - (a0 if x < (a0 + a1) / 2 else a1)) * f, (b0 if y < (b0 + b1) / 2 else b1) + (y - (b0 if y < (b0 + b1) / 2 else b1)) * f) for x, y in poly]
+        while len(poly) > 4:  # corners that hardly show go
+            n = len(poly)
+            size = [abs((poly[i][0] - poly[i - 1][0]) * (poly[(i + 1) % n][1] - poly[i - 1][1]) - (poly[(i + 1) % n][0] - poly[i - 1][0]) * (poly[i][1] - poly[i - 1][1])) / 2 for i in range(n)]
+            i = int(np.argmin(size))
+            if len(poly) < 7 and size[i] > .0004:
+                break
+            poly.pop(i)
+        inner = _shrink(poly, .007) or poly
+        rise = [R[0][2], R[1][2]]  # which way is up on its face
+        high = max(q_[0] * rise[0] + q_[1] * rise[1] for q_ in inner)
+        inner = [(a - rise[0] * .011, b - rise[1] * .011) if high - (a * rise[0] + b * rise[1]) < .03 else (a, b) for a, b in inner]  # a broad worn edge along the top
+        sg = 1 if R[2] @ (0, -1, 0) + R[2] @ (1, 0, 0) > 0 else -1
+        W = lambda q, h: o + q[0] * R[0] + q[1] * R[1] + sg * h * R[2]
+        m = surface(s.rgb, K_STONE)
+        n = len(poly)
+        out = [([W(q, ht) for q in inner], sg * R[2])]
+        for i in range(n):
+            j = (i + 1) % n
+            d = np.array(poly[j]) - poly[i]
+            side = (d[1] * R[0] - d[0] * R[1]) / max(np.hypot(*d), 1e-9)
+            if side[2] > .3 and np.hypot(*d) > .09:
+                out.append(([W(poly[i], ht - .024), W(poly[j], ht - .024), W(inner[j], ht), W(inner[i], ht)], (side + sg * R[2]) / 1.4142))
+        worn = surface(np.asarray(s.rgb) * 1.35, K_STONE)
+        for n_, (pts, nor) in enumerate(out):
+            if np.cross(pts[1] - pts[0], pts[2] - pts[0]) @ nor < 0:
+                pts = pts[::-1]
+            pts = _clip(pts, planes)
+            if pts:
+                add([(p[0] - at[0], p[2] + up, -(p[1] - at[1])) for p in pts], [list(range(len(pts)))], [_uv(p, nor, K_STONE, None, getattr(s, 'seed', 0)) for p in pts], worn if n_ else m, False)
+
+
+def face(p, own, at, up, above=(), kind=0):
     """The upper side of a slab alone."""
     pts = [p.o + a * p.R[0] + b * p.R[1] + p.ht * p.R[2] for a, b in _ccw(list(p.poly))]
     if np.linalg.det(p.R) < 0:
         pts = pts[::-1]
     pts = _clip(pts, rect(own) + [(-a, -b, 1, -d) for a, b, d in above])
     if pts:
-        flat(pts, at, up, surface(p.rgb))
+        flat(pts, at, up, surface(p.rgb, kind), kind, p.R[0])
 
 
 def _stucco(wf, box_, t, rgb, holes, seed, amp=.006, res=.25, kind=3, **_):

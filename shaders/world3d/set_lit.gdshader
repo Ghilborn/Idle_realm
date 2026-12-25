@@ -32,7 +32,7 @@ uniform float glow = 5.0;
 const float LIT_EDGE = 5.0;    // how bright a lit window is at its rim and in its middle
 const float LIT_MIDDLE = 14.0;
 const float MOON_GREY = 0.26;
-uniform float bright = 1.0;  // the owner's models outdoors: their pictures were painted for a lighter film
+uniform float painted = 0.0;  // 1 = the owner's models outdoors: their pictures hold light and shade of their own, so the game's sun and stored openness add less (SetLibrary.painted)
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
 instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (flicker, lit or out)
@@ -98,7 +98,11 @@ void fragment() {
 		block = (0.90 + 0.20 * rnd) * mix(1.0, 0.72, smoothstep(0.70, 0.98, edge));
 		tilt = q * smoothstep(0.55, 1.0, edge) * 0.5;
 	}
-	vec3 alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb * COLOR.rgb * block * bright;
+	vec3 alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb * block;
+	alb *= mix(COLOR.rgb, sqrt(COLOR.rgb), painted);
+	if (painted > 0.0) {  // calm the picture's own contrast round a middle grey, and bring it up to the film
+		alb *= pow((dot(alb, vec3(0.30, 0.55, 0.15)) + 0.012) / 0.17, -0.32 * painted) * mix(1.0, 1.12, painted);
+	}
 	vec4 nr = textureGrad(lib_nrm, vec3(uv, layer), dx, dy);
 	vec3 a = texture(light_a, uv2).rgb;
 	vec3 b = texture(light_b, uv2).rgb;
@@ -128,7 +132,7 @@ void fragment() {
 		lit = air.rgb * max(0.0, 0.85 + 0.3 * wn.y + floor(air.a) / 63.0 * 1.4 * dot(wn.xz, vec2(cos(turn), sin(turn))));
 	} else if (!stored) {  // open sky from above, a little light back from the sunny side, the sun by its angle
 		float back = 0.11 - 0.08 * dot(wn.xz, normalize(w3_sun_dir.xz));
-		lit = w3_sky * (street ? 0.53 + 0.47 * wn.y : 0.20 + 0.13 * wn.y) + (fire_a * room.x + fire_b * room.y) * (0.8 + 0.2 * wn.y) + w3_sun * (back + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0));
+		lit = w3_sky * (street ? 0.53 + 0.47 * wn.y : 0.20 + 0.13 * wn.y) + (fire_a * room.x + fire_b * room.y) * (0.8 + 0.2 * wn.y) + w3_sun * (back + 0.13 * painted + (1.0 - w3_live_sun) * max(dot(wn, -w3_sun_dir), 0.0));
 	}
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + wn.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;  // (walls read the grid a little in front of themselves)
@@ -172,7 +176,7 @@ void fragment() {
 
 void light() {
 	// only the live sun or moon reaches this, and only outdoors; the stored light is in EMISSION
-	vec3 c = ATTENUATION * LIGHT_COLOR / PI * (1.0 - step(0.5, indoors));
+	vec3 c = ATTENUATION * LIGHT_COLOR / PI * (1.0 - step(0.5, indoors)) * (1.0 - 0.42 * painted);
 	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c;
 	vec3 h = normalize(LIGHT + VIEW);
 	float s = pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS));

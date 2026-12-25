@@ -58,8 +58,7 @@ func _skin(id: String) -> ShaderMaterial:
 	if not skins.has(array):
 		var m := SetLibrary.set_material(array)
 		m.set_shader_parameter("stored", false)
-		m.set_shader_parameter("bright", 1.0 if array == "library" else 1.6)
-		skins[array] = SetLibrary.outside(m) if array == "library" else m
+		skins[array] = SetLibrary.outside(m) if array == "library" else SetLibrary.painted(m)
 	return skins[array]
 
 

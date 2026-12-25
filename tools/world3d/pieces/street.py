@@ -144,7 +144,7 @@ def well():
         for k in range(n):
             a0 = (k + (j % 2) * .5 + dice(.06)) * math.tau / n
             a1 = (k + 1 + (j % 2) * .5 + dice(.06)) * math.tau / n
-            items.append(sector(.36, .555 + dice(.010), a0 + .012, a1 - .012, z0, z1, c('stoned' if R.random() < .42 else 'stone', dice(.13)), .014))
+            items.append(sector(.36, .555 + dice(.010), a0 + .012, a1 - .012, z0, z1, c('stoned' if R.random() < .42 else 'stone', dice(.13)), .014, 1))
     for k in range(10):
         items.append(sector(.345, .605, k * math.tau / 10 + .010, (k + 1) * math.tau / 10 - .010, high, high + .085, c('stonel', dice(.08)), .016))
     old.solids(items, bevel=.008, near=.010)
@@ -171,7 +171,7 @@ def well():
     for u in (.03, .125):
         turned([(.076 + u * .12, bz + u), (.082 + u * .12, bz + u), (.085 + u * .12, bz + u + .022), (.078 + u * .12, bz + u + .022)], bx, by, lambda i, k: surface('iron', .3), 9)
     old.solids([rod((bx - .092, by, bz + .165), (bx, by, bz + .235), .006, c('iron', .3), 0, n=4), rod((bx, by, bz + .235), (bx + .092, by, bz + .165), .006, c('iron', .3), 0, n=4)])
-    # the roof: five rows of slates to a side, laid over each other, on a board
+    # the roof: six rows of slates to a side, laid over each other, on a board
     items, half, long, lean = [], .50, .72, math.radians(41)
     ridge = 1.76 + half * math.tan(lean) * .93
     for s in (-1, 1):
@@ -181,18 +181,20 @@ def well():
         L = half / math.cos(lean)
         fr = lambda tilt: np.stack([along, np.cross(nor * math.cos(tilt) + down * math.sin(tilt), along), nor * math.cos(tilt) + down * math.sin(tilt)])
         items.append(box(np.array((0, 0, ridge)) + down * L / 2 - nor * .012, (2 * long - .05, L - .03, .024), c('woodd', .05), WOOD, R=fr(0), bev=.0))
-        m = 4
+        m = 6
         for j in range(m):
-            w = [R.uniform(.8, 1.2) for _ in range(5)]
+            w = [R.uniform(.75, 1.25) for _ in range(8 - j % 2)]
             cut = np.cumsum([0] + w) / sum(w) * 2 * long - long
             for a, b in zip(cut, cut[1:]):
                 l = L / m + .055
                 mid = np.array((0, 0, ridge)) + down * (L * (j + 1) / m - l / 2 + .012 + dice(.008)) + nor * (.024 + dice(.003))
-                items.append(box(mid + along * s * (a + b) / 2, (b - a - .007, l, .026), c('slate', dice(.20)), 0, R=fr(.075), bev=.010))
+                items.append(box(mid + along * s * (a + b) / 2, (b - a - .006, l, .018), c('slate', dice(.20)), 0, R=fr(.075), bev=.0))
     for k in range(5):
         a, b = -long + 2 * long * k / 5, -long + 2 * long * (k + 1) / 5
         items.append(box(((a + b) / 2, 0, ridge + .030), (b - a - .006, .105, .052), c('slate', .16 + dice(.08)), 0, bev=.014))
+    old.TONE[1] = old.MATTE  # (the calm spot of the library that shines less)
     old.solids(items, near=.004, bevel=.008)
+    old.TONE[1] = old.CALM
 
 
 def both_sides(p):

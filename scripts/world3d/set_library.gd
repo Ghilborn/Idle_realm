@@ -200,6 +200,13 @@ static func outside(m: ShaderMaterial) -> ShaderMaterial:
 	return m
 
 
+## The owner's models outdoors. Their pictures were painted with light and shade in them: full sun on top burns the bright parts and blackens the dark.
+static func painted(m: ShaderMaterial) -> ShaderMaterial:
+	m.set_shader_parameter("stored", false)
+	m.set_shader_parameter("painted", 1.0)
+	return m
+
+
 ## The material of loose things in rooms (Pieces3D), one per picture array.
 static func piece_material(array: String) -> ShaderMaterial:
 	var key := "pieces/" + array

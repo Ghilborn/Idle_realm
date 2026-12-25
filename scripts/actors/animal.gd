@@ -18,6 +18,7 @@ var _coat := Color.WHITE
 var follow: Node2D = null  # a pack mule trots after its owner
 var _sprite: AnimatedSprite2D  # voxel art when its sheet is there (else drawn in code)
 var _dir := 6  # HeroSprites row
+var going := false  # walking now, not standing
 var _horse3d: Horse3DSprite
 var _breed := "riding_horse"
 var horse_look: Dictionary = {}  # a particular horse ({coat_name, breed}): the hero's own
@@ -41,7 +42,8 @@ func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int)
 		"chicken": [Color("f4efe4"), Color("b8743a")][_rng.randi_range(0, 1)],
 	}.get(kind, Color.WHITE)
 	name = "Animal_%s_%d" % [kind, rng_seed]
-	if not world.draws:
+	if not world.draws and not horse_look.is_empty():
+		_dir = _rng.randi_range(0, 7)
 		return  # (it ambles on; the 3D view shows it)
 	if not horse_look.is_empty() and DisplayServer.get_name() != "headless":
 		_horse3d = Horse3DSprite.new()  # the hero's own horse, live as when it is ridden
@@ -66,6 +68,7 @@ func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int)
 		add_child(_sprite)
 		_dir = _rng.randi_range(0, 7)
 		_sprite.play("stand_%s" % HeroSprites.DIR_NAMES[_dir])
+		_sprite.visible = world.draws  # (else only the 3D view looks at it: ActorCard)
 
 
 ## Which voxel animal sheet matches this animal's coat.
@@ -86,12 +89,15 @@ func _sheet_name() -> String:
 
 ## Plays walk / graze / stand facing the way it's going.
 func _animate(to: Vector2, walking: bool) -> void:
-	if _sprite == null and _horse3d == null:
+	going = walking
+	if _sprite == null and _horse3d == null and _world.draws:
 		return
 	if walking and to.length() > 0.5:
 		_dir = HeroSprites.dir_for(to)
 	if _horse3d != null:
 		_horse3d.show_horse(horse_look, _dir, "walk" if walking else "stand")
+		return
+	if _sprite == null:
 		return
 	var frames := _sprite.sprite_frames
 	var a := "walk" if walking else ("graze" if kind != "horse" and _rng.randf() < 0.6 else "stand")

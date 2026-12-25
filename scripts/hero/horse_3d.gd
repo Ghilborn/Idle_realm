@@ -6,6 +6,7 @@ extends Node3D
 
 const DIR := "res://assets/hero3d/horse/"
 
+var lit_shader: Shader = Hero3DSprite.LIT_SHADER
 var _pivot: Node3D  # turned to the facing, scaled to the breed
 var _anim: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -24,8 +25,11 @@ static func model() -> Dictionary:
 	return Horses.data()["model"]
 
 
-func _init() -> void:
+## `lit`: the shader it is lit with (the 3D world's own, or null for the studio of the 2D view).
+func _init(lit: Shader = null) -> void:
 	name = "Horse3D"
+	if lit != null:
+		lit_shader = lit
 	_pivot = Node3D.new()
 	add_child(_pivot)
 	var scene := ActorRig._cached_scene(DIR + "horse.glb")
@@ -110,7 +114,7 @@ func _light(dst: MeshInstance3D, src: MeshInstance3D, exposure: float) -> void:
 	for surf in dst.mesh.get_surface_count():
 		var was := src.get_active_material(surf) as BaseMaterial3D
 		var mat := ShaderMaterial.new()
-		mat.shader = Hero3DSprite.LIT_SHADER
+		mat.shader = lit_shader
 		mat.set_shader_parameter("selective_metal", false)
 		mat.set_shader_parameter("use_orm_map", false)
 		var brass := was != null and was.resource_name.contains("brass")
@@ -134,6 +138,7 @@ func _dye(mi: MeshInstance3D, color: Color, mix_amount: float, gain: float, cont
 		mat.set_shader_parameter("tint_mix", mix_amount)
 		mat.set_shader_parameter("tint_gain", gain)
 		mat.set_shader_parameter("tint_contrast", contrast)
+		mat.set_shader_parameter("studio", clampf(color.get_luminance() * 1.8, 0.2, 1.0))  # (actor_lit only: pale coats burnt out under the sun, black ones had no shape)
 
 
 func set_normal_maps(on: bool) -> void:

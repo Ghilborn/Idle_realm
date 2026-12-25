@@ -1,0 +1,147 @@
+class_name ActorLayer
+extends WorldLayer3D
+## Everybody who walks the world, in 3D: a body (Actor3D) for each Walker and Animal under the WorldMap, there as long as they
+## are (docs/plans/world_rebuild/GUIDE.md 5.6). The game moves and animates them as ever; this only looks. Of their 2D picture
+## only the body and its shadow are hidden: names, bars, badges, speech and whatever glows stay on top.
+
+const HOUSE_WAIT := 0.3  # seconds until somebody who stands still asks again which house they are in
+
+var bodies := {}  # Walker or Animal -> Actor3D (null: not set up by the game yet)
+
+var _dressed: Array = []  # what the hero wears in 3D
+var _asked := {}  # -> [cell, seconds since]
+var _live := DisplayServer.get_name() != "headless"
+
+
+func setup(the_view: World3DView) -> void:
+	super.setup(the_view)
+	world.child_entered_tree.connect(_came)
+	world.child_exiting_tree.connect(_went)
+	for n in world.get_children():
+		_came(n)
+
+
+## The key of data/world3d/actors.json for somebody. (Townsfolk are "person", a card, until they are dressed in 3D: S2-13.)
+static func kind_of(n: Node2D) -> String:
+	if n is Hero:
+		return "hero"
+	if n is Monster:
+		return (n as Monster).kind
+	if n is Animal:
+		return "own_horse" if not (n as Animal).horse_look.is_empty() else (n as Animal).kind
+	return "person"
+
+
+func _came(n: Node) -> void:
+	if (n is Walker or n is Animal) and not bodies.has(n):
+		bodies[n] = null  # (the game sets them up only after they are in the tree: see step)
+
+
+func _went(n: Node) -> void:
+	if not bodies.has(n):
+		return
+	if bodies[n] != null:
+		(bodies[n] as Node).queue_free()
+	bodies.erase(n)
+	_asked.erase(n)
+	if n == hero:
+		_dressed = []
+
+
+func _make(n: Node2D) -> void:
+	var holder: Node2D = (n as Walker).visual if n is Walker else n
+	if holder == null or (n is Animal and (n as Animal)._world == null):
+		return
+	var kind := kind_of(n)
+	if not _live and kind in ["hero", "own_horse"]:
+		kind = "person"  # (no screen: no models)
+	var a := Actor3D.new(kind)
+	a.clock = view.clock
+	add_child(a)
+	bodies[n] = a
+	var sprites := ActorCard.sprites_of(holder)
+	if a.card != null:
+		a.wear(sprites)
+	elif a.body == null:
+		a.groom((n as Animal).horse_look)
+	for s in sprites:
+		s.visible = false
+	var shadow := holder.get_node_or_null("Shadow") as Node2D
+	if shadow != null:
+		shadow.visible = false
+	holder.visible = true if n is Walker else n.visible  # (what hangs on the body shows again)
+
+
+func step(delta: float) -> void:
+	for n: Node2D in bodies:
+		if bodies[n] == null:
+			_make(n)
+		var a: Actor3D = bodies[n]
+		if a == null:
+			continue
+		a.visible = n.visible and _floor_shows(n)
+		if a.visible:
+			_follow(n, a, delta)
+
+
+func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
+	var up := Iso3D.up_of_px(-(n as Walker).visual.position.y) if n is Walker else 0.0  # (raised ground, a pier, a boat; sunk while wading)
+	var at := n.position
+	if n == hero and a.body != null:
+		_dress_hero(a)
+		at += hero._work_nudge
+	var p := Iso3D.from_px(at, view.zero, up)
+	if a.card != null:
+		a.card.follow(n.modulate)
+	elif n == hero:
+		if a.lying:  # on the back in the middle of the bed
+			p = Iso3D.at(hero.bed_cell(), up - Iso3D.up_of_px(Hero.BED_MIDDLE.y)) + Vector3.BACK * Iso3D.up_of_px(Hero.BODY_HALF)
+	elif n is Animal:
+		a.facing = (n as Animal)._dir
+		a.horse.play("walk" if (n as Animal).going else "stand")
+	a.cell_pos = Vector2(p.x + Iso3D.origin.x - 0.5, p.z + Iso3D.origin.y - 0.5)
+	a.height = p.y
+	a.house = _house(n, a, delta)
+	a.step(delta)
+
+
+func _dress_hero(a: Actor3D) -> void:
+	var look := [hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, hero._held_tool]
+	if look != _dressed:
+		_dressed = look.duplicate(true)
+		a.dress(hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, hero._held_tool)
+	a.ride(hero.horse if hero.is_mounted() else {})
+	a.lying = hero._abed
+	a.facing = hero._facing
+	var walks := hero.state == Walker.State.WALKING
+	if a.horse != null:
+		a.horse.play("run" if walks else "stand")
+	a.play("stance" if a.horse != null or a.lying else (hero._walk_anim() if walks else (hero._work_anim if hero.state == Walker.State.WORKING else "stance")))
+	var flat := hero._hero3d  # the live picture of the 2D view: no longer drawn, but it still says where a torch or a rod ends (held_point)
+	if flat != null and flat._built and flat._sprite.visible:
+		flat._sprite.visible = false
+		flat._viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+## The building that lights them: asked for again when they step onto another cell, and now and then (it may still be loading).
+func _house(n: Node2D, a: Actor3D, delta: float) -> Node3D:
+	var cell := Vector2i(roundi(a.cell_pos.x), roundi(a.cell_pos.y))
+	var was: Array = _asked.get(n, [Vector2i.MAX, 0.0])
+	was[1] += delta
+	if was[0] == cell and was[1] < HOUSE_WAIT:
+		return a.house if is_instance_valid(a.house) else null
+	_asked[n] = [cell, 0.0]
+	return view.house_at(cell)
+
+
+## Those upstairs show only while the hero is on that floor of that house. (Who is hidden in a closed house the game says itself.)
+func _floor_shows(n: Node2D) -> bool:
+	if not n is Walker or n == hero or not Upstairs.is_upstairs((n as Walker).cell):
+		return true
+	return Upstairs.is_upstairs(hero.cell) and world.generator.upstairs.space_key((n as Walker).cell) == world.generator.upstairs.space_key(hero.cell)
+
+
+func finish() -> void:
+	if is_instance_valid(world):
+		world.child_entered_tree.disconnect(_came)
+		world.child_exiting_tree.disconnect(_went)

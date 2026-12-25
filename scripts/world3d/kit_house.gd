@@ -1,339 +1,1293 @@
 class_name KitHouse
 extends Node3D
-## A tavern put together from small kit pieces, as today's generator plans it, with live light only (docs/plans/world_rebuild,
-## S1-21). Same function names as SetNode, so the lab, the walkers and the camera do not care which of the two stands there.
+## Any building of the generator, put together from kit pieces (docs/plans/world_rebuild, S1-21, S2-27; GUIDE.md 12). What stands comes
+## from BuildingKit.assemble, the rooms from InteriorLayout; kit.json says which model each piece is. Same function names as SetNode, so
+## the lab, the walkers and the camera do not care which of the two stands there.
+##
+##   KitHouse.request(b)           starts the work on another thread (b: the settlement's own dictionary)
+##   KitHouse.ready(b)             is it done?
+##   var k := KitHouse.new(); k.setup(b)     false when the kit lacks pieces for it: `problem` says which, and nothing is drawn
+##   k.prepare()                   the hero comes near: the rooms are made too, so that open("in") does not wait
+##
+## A closed house is one mesh and its door. Rooms, low walls and roof rows are made when it opens and go when it has been closed a while.
+## Houses with the same pieces share their meshes. Light: KitLight, all of it live.
 
-const PLAN := "res://data/world3d/kit/tavern.json"
 const KIT := "res://data/world3d/kit.json"
 const FILES := "res://assets/world3d/kit/%s.glb"
-const CANDLE := Color(1.0, 0.769, 0.502)  # ffc480 and ffa255, as in tavern_hearth
-const WARM := Color(1.0, 0.635, 0.333)
-const G := 2.40  # the ground storey
-const OAK := 1.6  # units one picture of oak covers
-const EVEN := Vector2(0.10, 0.12)  # how much of the hearth and of the lamps is everywhere in the room
-const TOPS := {"round_table": 0.81, "booth": 0.79, "bar_counter": 1.165, "long_table": 0.78, "side_table": 0.775, "small_table": 0.775, "low_table": 0.46}
-const PULL := {"bench": 0.22, "chair": 0.12, "settle": -0.35, "armchair": -0.15}  # how much nearer to the table than the middle of its cell
+const NUMBERS := "res://data/world3d/kit/numbers.res"  # tools/world3d/kit_numbers.gd
+const KEEP := 40  # finished houses that stay in memory though nobody uses them
+const KEEP_ROOMS := 4
+const DROP_AFTER := 6.0  # seconds closed until the rooms go
+const EVEN := Vector2(0.10, 0.13)  # how much of the fire and of the lamps is everywhere in the rooms
+const EAVES := 2.41  # the height of the eave line over a one-storey house
+const SAG := 0.010  # how far a ridge hangs in its middle, for each unit of its length
+const STUB := 0.58  # the top of a low wall in the opened view: the near corner posts end there (the pieces with "clip")
+const WAVE := 0.022  # how uneven a slope is
+const BACK := 0.15  # the inner face of an outer wall, from the outer edge of its cells
+const TURN := {"S": 0.0, "E": 90.0, "N": 180.0, "W": 270.0}
+const WAYS := {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}
+## Furniture that kit.json has no row for yet, by the nearest thing there is. A row in kit.json wins. turn_add as there; "run": one for each
+## cell, side by side; "tall": it may not be squeezed lower.
+const MORE := {
+	"table": {"mesh": "side_table", "one": "small_table"}, "counter": {"mesh": "shop_counter", "run": true}, "bar_counter_return": {"mesh": "bar_m", "run": true},
+	"bed": {"mesh": "bed_m"}, "bunk": {"mesh": "bed_m"}, "straw_bed": {"mesh": "bed_m"}, "sickbed": {"mesh": "bed_m"}, "couch": {"mesh": "settle"},
+	"chest": {"mesh": "chest"}, "strongbox": {"mesh": "chest"}, "wardrobe": {"mesh": "bookshelf_m"}, "forge": {"mesh": "forge"}, "smelter": {"mesh": "smelter"},
+	"anvil": {"mesh": "yard_anvil_out"}, "oven": {"mesh": "hearth"}, "hearth": {"mesh": "hearth"}, "smoker": {"mesh": "hearth"}, "cauldron": {"mesh": "yard_dye_vats"},
+	"tool_rack": {"mesh": "yard_tool_rack_out"}, "weapon_rack": {"mesh": "yard_tool_rack_out"}, "saddle_rack": {"mesh": "yard_tool_rack_out"},
+	"fish_rack": {"mesh": "yard_drying_hides"}, "net_rack": {"mesh": "yard_drying_hides"}, "meat_hook": {"mesh": "yard_herbs_hanging"},
+	"sack": {"mesh": "yard_sacks_1"}, "hay": {"mesh": "yard_hay_bales"}, "trough": {"mesh": "yard_trough_out"}, "bucket": {"mesh": "yard_quench_barrel"},
+	"fish_tub": {"mesh": "yard_quench_barrel"}, "ore_bin": {"mesh": "yard_coal_heap"}, "stone_pile": {"mesh": "yard_coal_heap"}, "timber_stack": {"mesh": "yard_log_pile"},
+	"pew": {"mesh": "bench"}, "alchemist_table": {"mesh": "side_table"}, "scribe_table": {"mesh": "side_table"}, "enchanter_table": {"mesh": "side_table"},
+	"fletching_bench": {"mesh": "side_table"}, "loom": {"mesh": "yard_cloth_bolts"}, "spinning_wheel": {"mesh": "yard_cloth_bolts"}, "throne": {"mesh": "armchair"},
+	"privy_seat": {"mesh": "chest"}, "banner": {"mesh": ""}, "ring": {"mesh": ""}, "candle_stand": {"mesh": "candles"},
+	"mirror": {"mesh": "chest"}, "armour_stand": {"mesh": "yard_tool_rack_out"}, "training_dummy": {"mesh": "yard_sawhorse"}, "target": {"mesh": "yard_hay_bales"},
+	"stall": {"mesh": "yard_hay_bales"}, "cell_bars": {"mesh": "room_wall"}, "cart": {"mesh": "yard_crates_3"}, "boat": {"mesh": "yard_log_pile"}}
+const RUNS := ["bar_counter"]  # these rows of kit.json stand once in each cell too
+const AS_IT_IS := ["booth", "round_table", "taproom_chair", "chair", "armchair", "stool", "candle_stand", "anvil", "keg", "barrel"]  # never squeezed
+const HANDY := {"booth": 0.79, "keg": 0.0}  # tops that are not the top of the model
+const PULL := {"chair": 0.12, "taproom_chair": -0.02, "armchair": -0.05, "bench": 0.0}  # nearer to what it faces than the middle of its cell
+const LININGS := {"": 14, "_thatch": 16, "_clay": 15, "_log": 17}  # the end of a roof sheet's name -> the picture under its holes
+const BOARDS := [[0.30, 0.38, 0.32], [0.37, 0.27, 0.36], [0.33, 0.27, 0.40], [0.40, 0.33, 0.27], [0.27, 0.36, 0.37]]  # the widths of the floor boards in one cell
+const BOARD := 2.25  # how long one is
+const GAP := 0.010
+const OLD_WOOD := 11.5 / 64.0  # planks_old of the library, a picture of eight rows of boards:
+const ENDS := [[155, 421], [191, 446], [164, 377], [47, 267], [87, 371], [234, 450], [200, 459], [164, 413]]  # where they end in each row, of 512
+const CANDLE := KitLight.CANDLE  # (tools/world3d/kit/sheet.gd and pieces/doors_look.gd ask for it here)
+const FLAT := ["carpet", "banner", "ring"]
 
-var id := "tavern_kit"
-var cell := Vector2i.ZERO
-var size := Vector2i(18, 12)
-var state := "closed"
-var lamps := 1.0
+var id := ""  # style and type, for the lab
+var b := {}
+var cell := Vector2i.ZERO  # the north-west corner of its rect
+var size := Vector2i.ONE
+var state := "closed"  # closed, in, up_in
+var lamps := 1.0  # how far the lamps are lit now
 var strength := {"A": 1.0, "B": 1.0, "C": 1.0}
 var fire := {"A": Vector3.ZERO, "B": Vector3.ZERO, "C": Vector3.ZERO}
 var by_itself := true
 var clock: SkyClock
 var dressing := ""
 var swap := false
-var melt_ms := 0.0
+var problem := ""  # why it does not stand
+var make_ms := 0.0  # on the other thread, the last thing made
+var main_ms := 0.0  # on the main thread, for that
 
-var _plan := {}
-var _furniture: Array = []
-var _parts := {}  # name -> Array[MeshInstance3D]
+var _parts := {}  # name -> Array[MeshInstance3D], what is there now
 var _gone := {}
 var _wait := {}
-var _fx: Array = []
+var _fx: Array = []  # [node, group or "", the state it shows in]
 var _clock := 0.0
 var _seed := 7
-var _goods: Pieces3D
+var _goods: Array = [null, null]  # Pieces3D of the ground floor and of the one above
 var _goods_tones: Array[Vector3] = []
 var _grid: LightGrid
-var _lamps: Array = []  # [number, colour, group, inside]
-var _open_door: Array = []
+var _burning: Array = []  # [number in the grid, colour, group, the state it shines in or "" for the street]
+var _skin: Made
+var _rooms: Made
+var _shut_for := 0.0
+var _open_door := false
 
 static var _kit := {}
-static var _meshes := {}
-static var _numbers := {}  # name -> its surface arrays
+static var _lock := Mutex.new()
+static var _numbers := {}  # model -> read_model()
+static var _stale := {}  # model -> it must still be read again
+static var _tangents := {}
+static var _jobs := {}  # house and kind -> Job
+static var _made := {}  # key of the pieces -> Made
+static var _order: Array[int] = []  # the longest unused first
+static var _mats := {}
 
 
-func setup(at: Vector2i, random_seed := 7) -> void:
-	cell = at
-	_seed = random_seed
-	place()
+## What a thread works on.
+class Job:
+	var b := {}
+	var corner := Vector2i.ZERO
+	var inside := false
+	var style := ""
+	var full: Array = []  # as the generator plans it
+	var view: Array = []  # put_right()
+	var shops: Array = []
+	var room: Array = []
+	var upper: Array = []
+	var flight: Array = []
+	var layout := {}
+	var floor_kind := "planks"
+	var up := 0.0  # the floor of the upper storey, in units
+	var task := -1
+	var problem := ""
+	var main_ms := 0.0
+	var made: Made
+
+
+## The meshes of a house, shared by all with the same pieces.
+class Made:
+	var key := 0
+	var inside := false
+	var parts := {}  # name -> [[mesh, picture array]]
+	var triangles := {}  # name -> how many
+	var ms := 0.0
+	var users := 0
+	var smoke := Vector3.INF
+	var street: Array = []  # lamps outside: [Vector2, power, reach]
+	var lights: Array = [[], []]  # KitLight.plan of both floors
+	var tops: Array = [[], []]  # [{at, slot, room, turn}]
+	var stand_ins := {}  # furniture that has no model of its own yet
+
+
+## Lying quads that make a model like those of read_model().
+class Quads:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var t := PackedFloat32Array()
+	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+
+	## r: x and z; pic: the piece of the picture, its u along x (or along z).
+	func lay(r: Rect2, y: float, along_x: bool, pic: Rect2, tone: Color) -> void:
+		var a := v.size()
+		v.append_array([Vector3(r.position.x, y, r.position.y), Vector3(r.end.x, y, r.position.y), Vector3(r.end.x, y, r.end.y), Vector3(r.position.x, y, r.end.y)])
+		if along_x:
+			uv.append_array([Vector2(pic.position.x, pic.end.y), pic.end, Vector2(pic.end.x, pic.position.y), pic.position])
+		else:
+			uv.append_array([Vector2(pic.position.x, pic.end.y), pic.position, Vector2(pic.end.x, pic.position.y), pic.end])
+		for i in 4:
+			n.append(Vector3.UP)
+			t.append_array([1.0, 0.0, 0.0, 1.0] if along_x else [0.0, 0.0, 1.0, -1.0])
+			c.append(tone)
+		idx.append_array([a, a + 1, a + 2, a, a + 2, a + 3])
+
+	func model() -> Dictionary:
+		var out := []
+		out.resize(Mesh.ARRAY_MAX)
+		out[Mesh.ARRAY_VERTEX] = v
+		out[Mesh.ARRAY_NORMAL] = n
+		out[Mesh.ARRAY_TANGENT] = t
+		out[Mesh.ARRAY_COLOR] = c
+		out[Mesh.ARRAY_TEX_UV] = uv
+		out[Mesh.ARRAY_INDEX] = idx
+		return {"arrays": out, "run": PackedFloat32Array()}
+
+
+static func kit() -> Dictionary:
+	_lock.lock()
 	if _kit.is_empty():
 		_kit = JSON.parse_string(FileAccess.get_file_as_string(KIT))
-	_plan = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
-	_furniture = _plan.layout.floors[0].furniture
-	var spots := _spots()
-	for list: Array in spots.values():
-		for s: Array in list:
-			mesh_of(s[0])  # (loaded here, melted on the other thread)
-	var melted := {}
-	var work := func() -> void:
-		var t0 := Time.get_ticks_usec()
+	_lock.unlock()
+	return _kit
+
+
+# --- what the kit has --------------------------------------------------------------------------------------------------------------
+
+## The row of kit.json for a piece of the generator, {} when it has none. Walls, add-ons and roofs must be there under their own sheet: a log
+## wall that is missing may not come out as a timber one.
+static func find(sheet: String, id_: String) -> Dictionary:
+	var s := sheet.trim_prefix("kit4/")
+	var pieces: Dictionary = kit().pieces
+	if pieces.has(s + "/" + id_):
+		return pieces[s + "/" + id_]
+	return {} if s.begins_with("walls4_") or s.begins_with("addons4_") or s.begins_with("roofs_") else pieces.get(id_, {})
+
+
+static func style_of(b_: Dictionary) -> String:
+	return String(BuildingKit.look(b_).get("k4", ""))
+
+
+## Has somebody made walls in this style?
+static func has_style(style: String) -> bool:
+	return kit().pieces.has("walls4_%s/wall_plain_L" % style)
+
+
+## Every piece of a building that has no model, as "sheet/id", in all views. An empty list: it can stand.
+static func lacks(b_: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for view: Dictionary in [{"mode": "full"}, {"mode": "full", "door_open": true}, {"mode": "inside"}]:
+		var all := BuildingKit.assemble(b_, view)
+		_lacking(all, out)
+		_lacking(steps(all) if view.mode == "inside" else put_right(all, b_.get("type", ""), BuildingKit.cfg().get("shop_types", []), 0), out)
+	return out
+
+
+static func _lacking(list: Array, out: Array[String]) -> void:
+	for p: Dictionary in list:
+		if find(p.sheet, p.id).is_empty():
+			var n := String(p.sheet).trim_prefix("kit4/") + "/" + String(p.id)
+			if not out.has(n):
+				out.append(n)
+
+
+## Reads the numbers of all models: call it from the loading screen, on any thread. Without it the first house takes that long more.
+static func warm() -> void:
+	kit()
+	_book()
+
+
+static func _book() -> Dictionary:
+	_lock.lock()
+	if _numbers.is_empty():
+		if ResourceLoader.exists(NUMBERS):
+			_numbers = (load(NUMBERS) as Resource).get_meta("numbers")
+		if OS.has_feature("editor"):  # (a model made since then: slow, but right)
+			for f in DirAccess.get_files_at(FILES.get_base_dir()):
+				var n := f.trim_suffix(".glb")
+				if f.ends_with(".glb") and String((_numbers.get(n, {}) as Dictionary).get("md5", "")) != FileAccess.get_md5(FILES % n):
+					_stale[n] = true
+		for cover: String in LININGS:
+			_numbers["lining" + cover] = _lining(LININGS[cover])
+	_lock.unlock()
+	return _numbers
+
+
+## A dark block one cell wide, its top at 0: what is seen where the generator plans no piece of a far slope, instead of the ground behind.
+static func _lining(layer: int) -> Dictionary:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var t := PackedFloat32Array()
+	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for face: Array in [[Vector3.UP, Vector3.RIGHT, Vector3.BACK], [Vector3.BACK, Vector3.RIGHT, Vector3.DOWN], [Vector3.RIGHT, Vector3.FORWARD, Vector3.DOWN]]:
+		var first := v.size()
+		for k: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+			v.append(((face[0] as Vector3) * 0.5 + face[1] * k.x + face[2] * k.y - Vector3(0.0, 0.5, 0.0)) * Vector3(0.82, 0.5, 0.82))
+			n.append(face[0])
+			t.append_array([face[1].x, face[1].y, face[1].z, 1.0])
+			c.append(Color(0.36, 0.36, 0.38, (layer + 0.5) / 64.0))
+			uv.append((k + Vector2(0.5, 0.5)) / 1.6)
+		idx.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TANGENT] = t
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = idx
+	return {"md5": "", "arrays": a, "run": PackedFloat32Array(), "box": AABB(Vector3(-0.41, -0.5, -0.41), Vector3(0.82, 0.5, 0.82))}
+
+
+## Models that have changed since tools/world3d/kit_numbers.gd ran.
+static func stale() -> Array:
+	_book()
+	return _stale.keys()
+
+
+## The corners of a model out of its file: {md5, arrays, run (how fast each corner's picture runs on along a wall, [] where none does), box}.
+## Only on the main thread, and slow: it waits for the graphics chip.
+static func read_model(mesh: String) -> Dictionary:
+	var root := (load(FILES % mesh) as PackedScene).instantiate()
+	var a: Array = ((root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh as Mesh).surface_get_arrays(0)
+	root.free()
+	for i in Mesh.ARRAY_MAX:
+		if not i in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
+			a[i] = null
+	var fast := PackedFloat32Array()
+	var any := false
+	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	fast.resize(col.size())
+	for i in col.size():
+		fast[i] = 0.0 if mesh.ends_with("_m") else float((kit().run as Dictionary).get(str(int(col[i].a * 64.0)), 0.0))  # (_m: the owner's models have layers of their own)
+		any = any or fast[i] > 0.0
+	var box := AABB((a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[0], Vector3.ZERO)
+	for v in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		box = box.expand(v)
+	return {"md5": FileAccess.get_md5(FILES % mesh), "arrays": a, "run": fast if any else PackedFloat32Array(), "box": box}
+
+
+static func _refresh() -> void:
+	for n: String in _stale:
+		if _stale[n]:
+			_numbers[n] = read_model(n)
+			_stale[n] = false
+
+
+# --- asking for a house ------------------------------------------------------------------------------------------------------------
+
+static func _house_key(b_: Dictionary, inside_: bool) -> int:
+	return hash([int(b_.get("sid", 0)), b_.rect, b_.get("type", ""), b_.get("door", 0), b_.get("parts", []), b_.get("vseed", 0), b_.get("box_stories", 1), inside_])
+
+
+## Starts making the house, or its rooms, on another thread. The plan of its pieces comes from BuildingKit, which only the main thread may ask.
+static func request(b_: Dictionary, inside_ := false) -> void:
+	var key := _house_key(b_, inside_)
+	if _jobs.has(key):
+		return
+	var t0 := Time.get_ticks_usec()
+	var j := Job.new()
+	j.b = b_
+	j.corner = (b_.rect as Rect2i).position
+	j.inside = inside_
+	j.style = style_of(b_)
+	j.shops = BuildingKit.cfg().get("shop_types", [])
+	if not has_style(j.style):
+		j.problem = "no kit pieces in the style \"%s\"" % j.style
+	else:
+		var closed: Job = _jobs.get(_house_key(b_, false)) if inside_ else null
+		j.full = BuildingKit.assemble(b_, {"mode": "full"}) if closed == null else closed.full
+		if inside_:
+			j.room = BuildingKit.assemble(b_, {"mode": "inside"})
+			j.layout = Interiors.layout_of(b_)
+			j.floor_kind = InteriorView.floor_of(b_)
+			j.up = BuildingKit.storey_z(BuildingKit.look(b_), 1) / Iso3D.PX_UP
+			if (j.layout.get("floors", []) as Array).size() > 1:
+				var above := b_.duplicate()
+				above["door"] = Vector2i(-999999, -999999)
+				above["door_front"] = above["door"]
+				j.upper = BuildingKit.assemble(above, {"mode": "inside"})
+				j.flight = InteriorView.flight_pieces(b_, Interiors.flight_of(b_))
+	_jobs[key] = j
+	if not _stale.is_empty() or _numbers.is_empty():
+		_book()
+		_refresh()
+	j.main_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	if j.problem == "":
+		j.task = WorkerThreadPool.add_task(_work.bind(j), false, "KitHouse")
+
+
+static func ready(b_: Dictionary, inside_ := false) -> bool:
+	var j: Job = _jobs.get(_house_key(b_, inside_))
+	return j != null and (j.task < 0 or WorkerThreadPool.is_task_completed(j.task))
+
+
+## Why the kit cannot build this one, "" when it can. Waits for the thread.
+static func problem_of(b_: Dictionary, inside_ := false) -> String:
+	return _take(b_, inside_).problem
+
+
+## Waits for the thread if it must.
+static func _take(b_: Dictionary, inside_: bool) -> Job:
+	request(b_, inside_)
+	var j: Job = _jobs[_house_key(b_, inside_)]
+	if j.task >= 0:
+		WorkerThreadPool.wait_for_task_completion(j.task)
+		j.task = -1
+		if j.made != null:
+			_order.erase(j.made.key)
+			_order.append(j.made.key)
+	return j
+
+
+static func _use(m: Made, by: int) -> void:
+	m.users = maxi(0, m.users + by)
+	_order.erase(m.key)
+	_order.append(m.key)
+	var many := {true: 0, false: 0}
+	_lock.lock()
+	for k in _order:
+		many[_made[k].inside] += 1
+	for k: int in _order.duplicate():
+		var old: Made = _made[k]
+		if old.users == 0 and many[old.inside] > (KEEP_ROOMS if old.inside else KEEP):
+			many[old.inside] -= 1
+			_made.erase(k)
+			_order.erase(k)
+			for j: int in _jobs.keys():
+				if _jobs[j].task < 0 and _jobs[j].made == old:
+					_jobs.erase(j)
+	_lock.unlock()
+
+
+## Tests: forget every house (the models stay).
+static func forget() -> void:
+	for j: Job in _jobs.values():
+		if j.task >= 0:
+			WorkerThreadPool.wait_for_task_completion(j.task)
+	_jobs.clear()
+	_made.clear()
+	_order.clear()
+
+
+# --- on the other thread -----------------------------------------------------------------------------------------------------------
+
+static func _work(j: Job) -> void:
+	var t0 := Time.get_ticks_usec()
+	var none: Array[String] = []
+	var dice := _dice(j.full, j.corner)
+	j.view = put_right(j.full, j.b.get("type", ""), j.shops, dice)
+	j.room = steps(j.room)
+	j.upper = steps(j.upper)
+	_lacking(j.full, none)
+	_lacking(j.view, none)
+	_lacking(j.room, none)
+	_lacking(j.upper, none)
+	if not none.is_empty():
+		j.problem = "%d pieces of %s have no model: %s" % [none.size(), j.style, ", ".join(none.slice(0, 5))]
+		return
+	var kind := []
+	if j.inside:
+		for f: Dictionary in j.layout.get("floors", []):
+			for p: Dictionary in f.furniture:
+				kind.append([p.tag, p.cell - j.corner, p.size, p.facing, p.get("shift")])
+			for d: Dictionary in f.doors:
+				kind.append([d.cell - j.corner, d.to - j.corner])
+	var key := hash([dice, j.inside, kind, j.floor_kind])
+	_lock.lock()
+	var there: Variant = _made.get(key)
+	_lock.unlock()
+	if there != null:
+		j.made = there
+		return
+	var m := Made.new()
+	m.key = key
+	m.inside = j.inside
+	var how := lie(j.full, Vector2(j.corner), dice)
+	var spots := _outside(j, dice, m)
+	if j.inside:
 		for part: String in spots:
-			melted[part] = melt(spots[part])
-		melt_ms = (Time.get_ticks_usec() - t0) / 1000.0
-	var task := WorkerThreadPool.add_task(work)
-	WorkerThreadPool.wait_for_task_completion(task)
-	for part: String in melted:
-		_parts[part] = []
-		for array: String in melted[part]:
-			var mi := MeshInstance3D.new()
-			mi.name = part + ("_m" if array == "models_in" else "")
-			var one := ArrayMesh.new()
-			one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, melted[part][array])
-			mi.mesh = one
-			mi.material_override = _material(array, part.begins_with("in_"))
-			add_child(mi)
-			_parts[part].append(mi)
-		_gone[part] = goal(part, state)
-		_wait[part] = 0.0
-	_make_fx()
-	dress("common")
+			_add(m, part, spots[part], how)
+		var rooms := _inside(j, dice, m)
+		var worn := Lie.new()  # (floors and walls: light and dark patches, so that no cell looks like the next)
+		worn.dice = how.dice
+		worn.much = 0.09
+		for part: String in rooms:
+			_add(m, part, rooms[part], how if part == "stub" else (worn if part.ends_with("floor") or part.ends_with("walls") else null))
+	else:
+		var whole: Array = []
+		for part: String in spots:
+			if part in ["front_door", "front_door_open", "front_shop", "front_shop_shut"]:
+				_add(m, part, spots[part], how)
+			else:
+				whole.append_array(spots[part])
+		_add(m, "whole", whole, how)
+	m.ms = (Time.get_ticks_usec() - t0) / 1000.0
+	_lock.lock()
+	if _made.has(key):
+		m = _made[key]
+	else:
+		_made[key] = m
+	_lock.unlock()
+	j.made = m
+
+
+## The dice of a house come from its pieces alone: the same pieces, the same house.
+static func _dice(full: Array, corner: Vector2i) -> int:
+	var all := []
+	for p: Dictionary in full:
+		all.append_array([p.sheet, p.id, roundi((p.u - corner.x) * 100.0), roundi((p.v - corner.y) * 100.0), roundi(p.z)])
+	return hash(all)
+
+
+static func _put(out: Dictionary, part: String, spot: Dictionary) -> void:
+	if not out.has(part):
+		out[part] = []
+	out[part].append(spot)
+
+
+## The closed house, part by part (GUIDE.md 3.5).
+static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
+	var out := {}
+	var corner := Vector2(j.corner)
+	var eaves := INF
+	var top := -INF
+	for p: Dictionary in j.full:
+		if p.role == "roof":
+			eaves = minf(eaves, p.z)
+			top = maxf(top, p.z)
+	var under := {}  # cell -> the foot of the roof over it
+	var cover := ""
+	var seen := {}
+	for p: Dictionary in j.view:
+		var s := spot(p, corner, dice, seen)
+		if String(p.id).begins_with("wall_door_closed"):  # the leaf shut and wide open
+			var q := p.duplicate()
+			q.id = String(p.id).replace("closed", "open")
+			var o := spot(q, corner, dice, {})
+			if not o.is_empty():
+				_put(out, "front_door_open", o)
+			m.street.append([_out_of(s.at, 0.8), 1.6, 4.5])
+		elif String(p.id).begins_with("shop_open"):
+			var q := p.duplicate()
+			q.id = String(p.id).replace("open", "closed")
+			var o := spot(q, corner, dice, {})
+			if not o.is_empty():
+				_put(out, "front_shop_shut", o)
+		elif String(p.id).begins_with("wall_window") and m.street.size() < 3:
+			m.street.append([_out_of(s.at, 0.7), 0.8, 2.8])
+		if s.is_empty():
+			continue
+		var part: String = s.part
+		if part == "roof":
+			part = "roof_%d" % clampi(int((float(p.z) - eaves) / maxf(top - eaves, 1.0) * 5.99), 0, 5)
+			if String(p.id).begins_with("chimney"):
+				m.smoke = s.at.origin + Vector3(0.0, 1.35, 0.0)
+			elif String(p.id).left(3) in ["rx_", "ry_", "val", "hip"] and not String(p.id).contains("cap"):
+				var c := Vector2i(floori(s.at.origin.x), floori(s.at.origin.z))
+				under[c] = minf(under.get(c, INF), s.at.origin.y)
+				for end: String in LININGS:
+					if end != "" and String(p.sheet).ends_with(end):
+						cover = end
+		elif String(p.id).begins_with("shop_open") or String(p.id).begins_with("awning"):
+			part = "front_shop"
+		_put(out, part, s)
+	if not under.is_empty():
+		var foot: float = under.values().min()
+		for c in BuildingShape.cells(BuildingShape.parts_of(j.b)):
+			var a := c - j.corner
+			_put(out, "roof_0", {"mesh": "lining" + cover, "id": "lining", "roof": true, "at": Transform3D(Basis.IDENTITY, Vector3(a.x + 0.5, under.get(a, foot) - 0.14, a.y + 0.5))})
+	return out
+
+
+static func _out_of(t: Transform3D, far: float) -> Vector2:
+	var p := t * Vector3(0.0, 0.0, far)
+	return Vector2(p.x, p.z)
+
+
+## One piece of a planned view -> {mesh, at, part, id, roof, cut, slide}, {} when it is there already or drawn by another piece.
+static func spot(p: Dictionary, corner: Vector2, dice: int, seen: Dictionary, up := 0.0) -> Dictionary:
+	var k := find(p.sheet, p.id)
+	if k.is_empty():
+		return {}
+	var u := float(p.u) - corner.x
+	var v := float(p.v) - corner.y
+	var key := "%s %.2f %.2f %.1f" % [p.id, u, v, 0.0 if k.get("once", false) else p.z]
+	if seen.has(key):
+		return {}
+	seen[key] = true
+	var mesh: String = k.mesh if k.mesh is String else k.mesh[0 if p.get("calm", false) else posmod(hash([dice, roundi(u * 2.0), roundi(v * 2.0), String(p.id).left(6), roundi(p.z)]), (k.mesh as Array).size())]
+	if mesh == "":
+		return {}
+	var turn := 0.0
+	if k.turn is String:
+		turn = 90.0 if k.turn == "wall" and p.get("dir") is Vector2i and p.dir.x != 0 else 0.0
+	else:
+		turn = float(k.turn)
+	var t := Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), Vector3(u + 0.5, float(p.z) / Iso3D.PX_UP + float(k.get("up", 0.0)) + up, v + 0.5))
+	if k.has("along"):
+		t.origin -= t.basis.x * float(k.along)
+	return {"mesh": mesh, "at": t, "part": k.part, "id": p.id, "roof": k.part == "roof", "cut": STUB if p.has("clip") else INF, "slide": Vector2(u, -v) * float(k.get("shift", 0.0))}
+
+
+static func _at(p: Dictionary) -> Vector2:
+	return Vector2(p.u, p.v)
+
+
+## What the generator's plan leaves out or does not think of, put right in the pieces of a "full" view:
+## open shop fronts (GUIDE.md 1, 2026-12-23), a door behind a balcony and no window under it, no dormer at a chimney's foot, no gable inside a roof.
+static func put_right(view: Array, type: String, shop_types: Array, dice: int) -> Array:
+	var door := {}
+	var signs := {}
+	var balconies: Array = []
+	var stacks: Array = []
+	var slopes := {}  # way it falls and cell -> how high its slope starts
+	var hung: Array = []  # what hangs on the walls or stands at them: [place, how many cells of the wall it takes]
+	for p: Dictionary in view:
+		var id_ := String(p.id)
+		if p.role == "door":
+			door = p
+		elif p.role == "sign" or id_.begins_with("lantern"):
+			signs[_at(p).snapped(Vector2(0.5, 0.5))] = true
+		elif id_.begins_with("balcony"):
+			balconies.append(p)
+		elif p.role == "chimney":
+			stacks.append(_at(p))
+		if p.role == "roof" and id_.begins_with("r") and not id_.contains("cap"):
+			slopes["%s %s" % [id_.left(2), _at(p)]] = p.z
+		if p.role in ["door", "sign", "dressing"] or (p.role == "addon" and p.z < 1.0):
+			hung.append([_at(p), int(id_) if id_.begins_with("porch_long") or id_.begins_with("lean_to") else 1])
+	var stall := {}  # one cell beside the door, the one without the sign
+	if shop_types.has(type) and not door.is_empty():
+		for p: Dictionary in view:
+			if p.role == "wall" and p.z < 1.0 and p.get("dir") == door.get("dir") and absf(_at(p).distance_to(_at(door)) - 1.0) < 0.01:
+				var better := not signs.has(_at(p).snapped(Vector2(0.5, 0.5))) and (stall.is_empty() or posmod(dice, 2) == 0)
+				if better:
+					stall = p
+	var out: Array = []
+	for p: Dictionary in view:
+		var id_ := String(p.id)
+		var f := id_.right(1)
+		if id_.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_at(p)) < 1.6):
+			continue
+		if id_.contains("_pk") and slopes.get("%s %s" % (["ry", _at(p) - Vector2(0.5, 0.0)] if id_.begins_with("gx") else ["rx", _at(p) - Vector2(0.0, 0.5)]), -INF) > p.z - 1.0:
+			continue  # (a gable inside a slope that goes on: its verge would stick out of the slates)
+		if not stall.is_empty() and is_same(p, stall):
+			var q := p.duplicate()
+			q.id = "shop_open_" + f
+			out.append(q)
+			var porch := view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("porch_") and o.id != "porch_steps_" + f and o.get("dir") == p.get("dir") and _at(o).distance_to(_at(p)) < maxf(int(o.id), 1.0) + 0.1)
+			if not porch:  # (a porch is roof enough)
+				var w := p.duplicate()
+				w.sheet = "props"
+				w.id = "awning1_%s_%s" % [["red", "green", "ochre"][posmod(dice, 3)], f]
+				w.role = "addon"
+				out.append(w)
+			continue
+		if p.role == "wall":
+			for b: Dictionary in balconies:
+				if b.dir != p.dir:
+					continue
+				var off := _at(b).distance_to(_at(p))
+				var storey: float = p.z / Iso3D.PX_UP
+				if off < 0.1 and storey > 1.0 and storey < 3.0:
+					p = p.duplicate()
+					p.id = "upper_door_" + f
+				elif off < 1.1 and storey < 3.0 and id_.contains("window"):
+					p = p.duplicate()
+					p.id = ("wall_plain_" if storey < 1.0 else "upper_plain_") + f
+			if id_.begins_with("wall_plain") and hung.any(func(h: Array) -> bool: return h[0].distance_to(_at(p)) < h[1] + 0.1):
+				p = p.duplicate()
+				p["calm"] = true  # (no buttress there: the first model of the list)
+		out.append(p)
+	return out
+
+
+## In the opened view ("inside"), a low wall that meets a full one goes up to it in steps.
+static func steps(view: Array) -> Array:
+	var ends := {}  # where a full wall ends
+	for p: Dictionary in view:
+		if p.role == "interior":
+			var half := Vector2(0.0, 0.5) if int(p.dir[0]) != 0 else Vector2(0.5, 0.0)
+			ends[(_at(p) + half).snapped(Vector2(0.5, 0.5))] = true
+			ends[(_at(p) - half).snapped(Vector2(0.5, 0.5))] = true
+	var out: Array = []
+	for p: Dictionary in view:
+		if p.role == "stub" and not String(p.id).begins_with("stub_door"):
+			var east := int(p.dir[0]) != 0
+			var left := Vector2(0.0, 0.5) if east else Vector2(-0.5, 0.0)  # (the model's left end)
+			for side: String in ["l", "r"]:
+				if ends.has((_at(p) + (left if side == "l" else -left)).snapped(Vector2(0.5, 0.5))):
+					p = p.duplicate()
+					p.id = "stub_step_%s_%s" % [side, String(p.id).right(1)]
+					break
+		out.append(p)
+	return out
+
+
+## The opened house: far walls, low near walls, floors, furniture and lamps of both storeys.
+static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
+	var out := {}
+	var corner := Vector2(j.corner)
+	for storey_ in 2:
+		var pre := "" if storey_ == 0 else "up_"
+		var seen := {}
+		for p: Dictionary in (j.room if storey_ == 0 else j.upper):
+			var near: bool = p.part == "front"
+			if p.role == "plinth" and (near or storey_ == 1):  # (the near ones stand with the outside)
+				continue
+			var s := spot(p, corner, dice, seen, j.up * storey_)
+			if s.is_empty():
+				continue
+			if p.has("clip"):
+				s.cut = STUB + j.up * storey_
+			var low: bool = p.role == "stub" or p.has("clip")
+			_put(out, ("stub" if storey_ == 0 else "up_in_stub") if low else pre + "in_walls", s)
+	var plans: Array = j.layout.get("floors", [])
+	var parts := BuildingShape.parts_of(j.b)
+	for i in maxi(1, plans.size()):
+		var f: Dictionary = plans[i] if i < plans.size() else {}
+		_rooms_of(out, m, j, f, i, parts)
+	return out
+
+
+static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: int, parts: Array[Rect2i]) -> void:
+	var corner := j.corner
+	var pre := "in_" if level == 0 else "up_in_"
+	var y := j.up * level
+	var stair: Array = (f.get("stairs", []) as Array) if level == 0 else []
+	var hole := {}
+	for c: Vector2i in f.get("openings", []):
+		hole[c] = true
+	# the floor
+	var sort: Dictionary = kit().floors.get(j.floor_kind, {})
+	if sort.is_empty():
+		m.stand_ins["floor " + j.floor_kind] = true
+		sort = kit().floors["planks" if j.floor_kind == "planks" else "flagstone"]
+	if level == 1:
+		sort = kit().floors["planks"]
+	var tiles: Array = sort.mesh
+	var room_of := {}
+	for r: Dictionary in f.get("rooms", []):
+		for c: Vector2i in r.cells:
+			room_of[c] = r.id
+	var rim := {}
+	var wood := {}  # floor cells that get boards or tiles one by one
+	for r in parts:
+		for z in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var c := Vector2i(x, z)
+				var a := c - corner
+				if not hole.has(c) and sort.mesh[0] in ["floor_boards", "floor_tiles"]:
+					wood[c] = true
+				elif not hole.has(c):
+					var tile := {"mesh": tiles[posmod(a.x * 7 + a.y * 3 + (a.x * a.y) % 3, tiles.size())], "at": Transform3D(Basis.IDENTITY, Vector3(a.x + 0.5, y, a.y + 0.5)),
+						"id": "floor", "roof": true, "slide": Vector2(a.x, -a.y) * float(sort.get("shift", 0.0))}
+					_put(out, pre + "floor", tile)
+				if not room_of.has(c):
+					rim[c] = true
+	# the walls between the rooms run on through the outer row to the drawn wall
+	var whose := room_of.duplicate()
+	for c: Vector2i in rim:
+		for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			if room_of.has(c + d):
+				whose[c] = room_of[c + d]
+				break
+	if not wood.is_empty():
+		_put(out, pre + "floor", {"mesh": sort.mesh[0], "model": _boards(wood, whose, corner, y) if sort.mesh[0] == "floor_boards" else _tiles(wood, corner, y), "at": Transform3D.IDENTITY, "id": "floor", "roof": true})
+	var gates := {}
+	for d: Dictionary in f.get("doors", []):
+		gates[[d.cell, d.to]] = true
+		gates[[d.to, d.cell]] = true
+	for c: Vector2i in whose:
+		for e: Array in [[Vector2i(1, 0), 90.0], [Vector2i(0, 1), 0.0]]:
+			var o: Vector2i = c + e[0]
+			if whose.has(o) and whose[o] != whose[c]:
+				var a := Vector2(c - corner) + Vector2(0.5, 0.5) + Vector2(e[0]) * 0.5
+				var dice := posmod(hash([c - corner, e[0]]), 1009)
+				_put(out, pre + "walls", {"mesh": "room_door" if gates.has([c, o]) else "room_wall", "id": "room", "roof": false, "slide": Vector2((dice % 97) / 97.0, (dice % 8) / 8.0), "tone": 0.54 + 0.20 * (dice % 101) / 100.0, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
+	# the furniture
+	var tops := {}
+	for p: Dictionary in f.get("furniture", []):
+		_furnish(out, m, p, corner, pre + "furniture", y, tops, level)
+	for s: Array in j.flight:
+		var k := find(s[2], s[1])
+		if not k.is_empty():
+			var a: Vector2i = s[0] - corner
+			_put(out, pre + "furniture", {"mesh": k.mesh, "id": s[1], "at": Transform3D(Basis(Vector3.UP, deg_to_rad(float(k.turn))), Vector3(a.x + 0.5, 0.0, a.y + 0.5))})
+	# the lamps
+	var from: Vector2i = j.b.get("inside", corner)
+	if level == 1 and not (j.layout.floors[0].stairs as Array).is_empty():
+		from = j.layout.floors[0].stairs[0].get("landing_in", j.layout.floors[0].stairs[0].landing)
+	if f.is_empty():
+		f = {"rooms": [{"id": 0, "cells": _all_cells(parts), "public": true}], "furniture": []}
+	m.lights[level] = KitLight.plan(f, corner, from, tops, rim)
+	for l: Dictionary in m.lights[level]:
+		l.at.y += y
+		if l.by == "candles":
+			_put(out, pre + "furniture", {"mesh": "candles", "id": "candles", "at": Transform3D(Basis.IDENTITY, l.at)})
+		elif l.by == "lantern":
+			_put(out, pre + "furniture", {"mesh": "lantern", "id": "lantern", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(l.turn)), l.hook + Vector3(0.0, y, 0.0))})
+
+
+## A wooden floor as one model: boards of three widths, along the first room and across the next, over a dark ground that shows in the gaps, each
+## one of the sixteen boards of the picture in a tone of its own, none ending where its neighbour ends. whose: cell -> room.
+static func _boards(cells: Dictionary, whose: Dictionary, corner: Vector2i, y: float) -> Dictionary:
+	var rooms := {}
+	for c: Vector2i in cells:
+		var r: int = whose.get(c, -1)
+		rooms[r] = (rooms[r] as Rect2i).expand(c) if rooms.has(r) else Rect2i(c, Vector2i.ZERO)
+	var main: int = rooms.keys().min()
+	var main_x: bool = rooms[main].size.x >= rooms[main].size.y
+	var base: Color = _numbers.floor_boards.arrays[Mesh.ARRAY_COLOR][0]
+	var high: float = _numbers.floor_boards.arrays[Mesh.ARRAY_VERTEX][0].y + y
+	var q := Quads.new()
+	for c: Vector2i in cells:
+		var r: int = whose.get(c, -1)
+		var x_way := main_x == (posmod(r - main, 2) == 0)
+		var a := c - corner
+		var row := a.y if x_way else a.x
+		var step := float(a.x if x_way else a.y)
+		q.lay(Rect2(a, Vector2.ONE), high, true, Rect2(0, 0, 0.6, 0.6), Color(0.36, 0.27, 0.19, OLD_WOOD))
+		var wide: Array = BOARDS[posmod(hash([r, row]), BOARDS.size())]
+		var from := row + GAP * 0.5
+		for i in 3:
+			var dice := posmod(hash([r, row, i]), 1009)
+			var first := (dice % 12) * 0.25  # (where the boards of this row begin)
+			var at := step
+			while at < step + 0.999:
+				var piece := floorf((at - first) / BOARD + 0.001)
+				var end := first + (piece + 1.0) * BOARD
+				var to := minf(end, step + 1.0)
+				var luck := posmod(hash([dice, int(piece)]), 1009)
+				var tone := 0.78 + 0.18 * (luck % 101) / 100.0
+				var ends: Array = ENDS[luck % 8]
+				var u := Vector2(ends[0] + 7, ends[1] - ends[0] - 14) / 512.0 if luck % 16 < 8 else Vector2(ends[1] + 7, ends[0] - ends[1] + 498) / 512.0  # (from, how long)
+				var long := (to - GAP if to == end else to) - at
+				var part := Rect2(at, from, long, wide[i] - GAP) if x_way else Rect2(from, at, wide[i] - GAP, long)
+				q.lay(part, high + 0.006, x_way, Rect2(u.x + (at - end + BOARD) / BOARD * u.y, (luck % 8 + 0.12) / 8.0, long / BOARD * u.y, 0.76 / 8.0), Color(tone * base.r, tone * base.g, tone * base.b, OLD_WOOD))
+				at = to
+			from += wide[i]
+	return q.model()
+
+
+## A floor of burnt tiles, five on two cells, the same way: each is another tile of the picture in a tone of its own.
+static func _tiles(cells: Dictionary, corner: Vector2i, y: float) -> Dictionary:
+	var tile: Array = _numbers.floor_tiles.arrays
+	var base: Color = tile[Mesh.ARRAY_COLOR][0]
+	var q := Quads.new()
+	for c: Vector2i in cells:
+		var a := c - corner
+		for x: Array in _cuts(a.x):
+			for z: Array in _cuts(a.y):
+				var dice := posmod(hash([x[2], z[2]]), 1009)
+				var tone := 0.80 + 0.32 * (dice % 101) / 100.0
+				var big := Vector2(x[1] - x[0], z[1] - z[0])
+				var uv := (Vector2(dice % 5, floori(dice / 5.0) % 5) + Vector2(0.05, 0.05) + Vector2(x[0] - x[2], 1.0 - z[1] + z[2]) * 0.90) / 5.0  # (its joints narrower)
+				q.lay(Rect2(x[0] * 0.4, z[0] * 0.4, big.x * 0.4, big.y * 0.4), tile[Mesh.ARRAY_VERTEX][0].y + y, true, Rect2(uv, big * 0.18), Color(base.r * tone, base.g * tone, base.b * tone, base.a))
+	return q.model()
+
+
+## How the edges of the tiles cut one cell: [[from, to, which tile]] three times, in tiles.
+static func _cuts(cell_: int) -> Array:
+	var out := []
+	var at := cell_ * 2.5
+	for i in 3:
+		var tile := floorf(at + 0.001)
+		var to := minf(tile + 1.0, (cell_ + 1) * 2.5)
+		out.append([at, to, tile])
+		at = to
+	return out
+
+
+static func _all_cells(parts: Array[Rect2i]) -> Array:
+	return BuildingShape.cells(parts)
+
+
+## One piece of the layout: turned, against its wall or in the middle of its cells, a little smaller where it is too big for them.
+static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, part: String, y: float, tops: Dictionary, level: int) -> void:
+	var tag := String(f.tag)
+	var k: Dictionary = kit().furniture.get(tag, {})
+	if k.is_empty():
+		k = MORE.get(tag, {"mesh": "crate"})
+		if tag != "bed":
+			m.stand_ins[tag] = true
+	if k.mesh == "":
+		return
+	var way := Vector2(WAYS[f.facing])
+	var big := Vector2(f.size)
+	var wide := big.x if f.facing in ["S", "N"] else big.y
+	var deep := big.y if f.facing in ["S", "N"] else big.x
+	var mesh: String = k.mesh if wide > 1.0 or not k.has("one") else k.one
+	var box: AABB = _numbers[mesh].box
+	var turn: float = float(k.get("turn_add", 0.0))
+	var along := box.size.z if posmod(roundi(turn), 180) == 90 else box.size.x
+	var across := box.size.x if posmod(roundi(turn), 180) == 90 else box.size.z
+	if along > wide + 0.3 and across <= wide + 0.1 and along <= deep + 0.3 and not k.get("run", false):  # (fits only turned a quarter: a table the other way round)
+		turn += 90.0
+		var t := along
+		along = across
+		across = t
+	turn += TURN[f.facing]
+	var rule: Dictionary = InteriorLayout.rules().get("pieces", {}).get(tag, {})
+	var place: String = rule.get("place", "wall")
+	var many := 1
+	var s := Vector2.ONE  # along, across
+	if k.get("run", false) or RUNS.has(tag):
+		many = int(wide)
+		s.x = 1.09 if tag.begins_with("bar_") else 1.0
+	elif not AS_IT_IS.has(tag):
+		many = maxi(1, int((wide + 0.35) / maxf(along, 0.6))) if place == "wall" else 1
+		s = Vector2(clampf(wide / many * 1.04 / along, 0.45, 1.0), clampf(deep * 1.08 / across, 0.6, 1.0))
+		if tag in ["bed", "bunk", "straw_bed", "sickbed"]:
+			s = Vector2(minf(1.05 / along, 1.0) * wide, clampf(deep * 0.92 / across, 0.75, 1.25))
+	var tall := clampf((s.x + s.y) * 0.5, 0.82, 1.0)
+	var start := Vector2(f.cell - corner)
+	var mid := start + big * 0.5
+	var side := Vector2(absf(way.y), absf(way.x))
+	if place == "wall" or place == "set":  # its back on the wall behind it
+		mid = start + big * 0.5 - way * (deep * 0.5 - BACK - across * s.y * 0.5)
+	if f.get("on_front", false):
+		mid -= way * 0.3
+	mid += way * float(PULL.get(tag, 0.0)) + (f.get("shift", Vector2.ZERO) as Vector2)
+	var jitter := 0.0
+	if tag == "stool" or tag == "round_table":
+		jitter = float(posmod(hash([f.cell - corner]), 360))
+	elif tag.ends_with("chair") or tag in ["barrel", "crate", "sack"]:
+		jitter = float(posmod(hash([f.cell - corner]), 17)) - 8.0
+	var turned := posmod(roundi(turn - TURN[f.facing]), 180) == 90
+	var scale_ := Vector3(s.y if turned else s.x, tall, s.x if turned else s.y)
+	var basis_ := Basis(Vector3.UP, deg_to_rad(turn + jitter)) * Basis.from_scale(scale_)
+	var middle := basis_ * Vector3(box.get_center().x, 0.0, box.get_center().z)
+	if AS_IT_IS.has(tag):
+		middle = Vector3.ZERO
+	var own := part + ("_m" if mesh.ends_with("_m") else "")
+	for i in many:
+		var p := mid + side * ((i + 0.5) * wide / many - wide * 0.5)
+		_put(out, own, {"mesh": mesh, "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
+	if tag in FLAT:
+		return
+	var top: float = HANDY.get(tag, box.end.y * tall)
+	tops[f.id] = top
+	if KitLight.STANDS.has(tag) and tag != "barrel" and top > 0.0:
+		var counter: bool = tag.ends_with("counter")
+		m.tops[level].append({"at": Vector3(mid.x, y + top, mid.y), "slot": "bar_top" if tag == "bar_counter" else ("shelf" if counter or tag in ["chest", "strongbox"] else "table_top"),
+			"room": 0.34 if counter else (0.24 if wide * deep < 2.0 else 0.4), "turn": f.facing in ["E", "W"] and counter, "id": f.id, "tag": tag})
+
+
+# --- melting -----------------------------------------------------------------------------------------------------------------------
+
+## What the roof of one building does to a point of it: the ridge hangs in the middle, the slopes are uneven. All pieces ask the same
+## function, so they still meet.
+class Lie:
+	var low := 1000.0  # height of the eave line
+	var high := 1001.0  # height of the ridge
+	var from := 0.0  # the main ridge runs from ... to ..., along x or z
+	var to := 1.0
+	var along_x := true
+	var dice := 0.0
+	var much := 0.05  # how far the tints drift
+
+	func dip(p: Vector3) -> float:
+		var up := clampf((p.y - low) / maxf(high - low, 0.5), 0.0, 1.0)
+		var a := clampf(((p.x if along_x else p.z) - from) / maxf(to - from, 1.0), 0.0, 1.0)
+		var wave := sin(p.x * 1.9 + dice) * sin(p.z * 2.3 + dice * 1.7) + 0.6 * sin((p.x + p.z) * 0.8 + dice * 0.6)
+		return up * (minf(SAG * (to - from), 0.16) * 4.0 * a * (1.0 - a) + WAVE * wave)
+
+	## Light and dark that drift over the house; under the eaves and at the foot of a wall it is darker.
+	func shade(p: Vector3, roof: bool) -> float:
+		var n := sin(p.x * 0.83 + p.y * 0.31 + dice) * sin(p.z * 0.71 - p.y * 0.47 + dice * 2.1) + 0.5 * sin(p.x * 1.7 - p.z * 1.3 + dice * 0.7)
+		if roof or p.y > low:
+			return 1.0 + (much * 1.5 if roof else much) * n
+		return (1.0 + much * n) * lerpf(0.62, 1.0, clampf((low - p.y) / 0.75, 0.0, 1.0)) * (1.0 if low > 99.0 else lerpf(0.70, 1.0, smoothstep(0.0, 1.0, p.y)))
+
+
+static func lie(view: Array, corner: Vector2, dice: int) -> Lie:
+	var out := Lie.new()
+	out.dice = float(posmod(dice, 1000)) * 0.37
+	var x := Vector3(INF, -INF, 0)
+	var z := Vector3(INF, -INF, 0)
+	var foot := INF
+	var top := -INF
+	for p: Dictionary in view:
+		var id_ := String(p.id)
+		if p.role == "roof":
+			foot = minf(foot, p.z)
+			top = maxf(top, p.z)
+		if id_.begins_with("rx_cap"):
+			x = Vector3(minf(x.x, p.u), maxf(x.y, p.u), x.z + 1)
+		elif id_.begins_with("ry_cap"):
+			z = Vector3(minf(z.x, p.v), maxf(z.y, p.v), z.z + 1)
+	out.along_x = x.z >= z.z
+	var r := x if out.along_x else z
+	if r.z > 0.0:
+		out.from = r.x - (corner.x if out.along_x else corner.y)
+		out.to = r.y - (corner.x if out.along_x else corner.y) + 1.0
+	if foot < INF:
+		out.low = foot / Iso3D.PX_UP + EAVES
+		out.high = top / Iso3D.PX_UP + EAVES
+	return out
+
+
+static func _add(m: Made, part: String, list: Array, how: Lie) -> void:
+	var a := melt(list, how)
+	if (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		return
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.parts[part] = [mesh, "models_in" if part.ends_with("_m") else "library"]
+	m.triangles[part] = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+
+
+## All of `list` in one set of surface arrays. `how`: the sagging roof and the drifting tints of the outside, null for rooms.
+static func melt(list: Array, how: Lie) -> Array:
+	var pos := PackedVector3Array()
+	var nor := PackedVector3Array()
+	var tan_ := PackedFloat32Array()
+	var col := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for s: Dictionary in list:
+		var model: Dictionary = s.model if s.has("model") else _numbers[s.mesh]
+		var a: Array = model.arrays
+		var t: Transform3D = s.at
+		var turn := t.basis.orthonormalized()
+		var first := pos.size()
+		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var n: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var slide: Vector2 = s.get("slide", Vector2.ZERO)
+		if slide != Vector2.ZERO:
+			uv = Transform2D(0.0, slide) * uv
+		var cut: float = s.get("cut", INF)
+		if cut < INF:
+			var left := PackedInt32Array()
+			for i in range(0, n.size(), 3):
+				if minf(v[n[i]].y, minf(v[n[i + 1]].y, v[n[i + 2]].y)) < cut:
+					left.append_array([n[i], n[i + 1], n[i + 2]])
+			n = left
+			for i in v.size():
+				v[i].y = minf(v[i].y, cut)
+		var run: PackedFloat32Array = model.run
+		if not run.is_empty():
+			var along := t.basis.x.dot(t.origin)
+			uv = uv.duplicate()  # (packed arrays are shared: never write into the model's own)
+			for i in run.size():
+				uv[i].x += run[i] * along
+		if how != null:
+			c = c.duplicate()
+			_weather(v, c, how, s)
+		pos.append_array(v)
+		nor.append_array(Transform3D(turn, Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+		tan_.append_array(_turned_tangents(s.mesh, a, turn))
+		col.append_array(c)
+		uvs.append_array(uv)
+		var at := idx.size()
+		idx.append_array(n)
+		for i in range(at, idx.size()):
+			idx[i] += first
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = pos
+	out[Mesh.ARRAY_NORMAL] = nor
+	out[Mesh.ARRAY_TANGENT] = tan_
+	out[Mesh.ARRAY_COLOR] = col
+	out[Mesh.ARRAY_TEX_UV] = uvs
+	out[Mesh.ARRAY_INDEX] = idx
+	return out
+
+
+## Bends and tints the corners of one piece (Lie), in place.
+static func _weather(v: PackedVector3Array, c: PackedColorArray, how: Lie, s: Dictionary) -> void:
+	var roof: bool = s.roof
+	var stack := String(s.id).begins_with("chimney")
+	var sink := how.dip(s.at.origin) if stack else 0.0
+	var low := how.low - 0.02
+	var tone: float = s.get("tone", 1.0)
+	for i in v.size():
+		var p := v[i]
+		if p.y > low:
+			p.y -= sink if stack else how.dip(p)
+			v[i] = p
+		var k := c[i]
+		var q := how.shade(p, roof) * tone
+		c[i] = Color(k.r * q, k.g * q, k.b * q, k.a)
+
+
+## Quarter turns are kept: nearly every piece stands in one of four ways.
+static func _turned_tangents(mesh: String, a: Array, turn: Basis) -> PackedFloat32Array:
+	var g: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+	var quarter := turn.x.x * 2.0 + turn.x.z
+	var plain := absf(absf(turn.x.x) + absf(turn.x.z) - 1.0) < 0.001
+	if plain and turn.x.x > 0.99:
+		return g
+	var key := "%s %d" % [mesh, roundi(quarter)]
+	_lock.lock()
+	var kept: PackedFloat32Array = _tangents.get(key, PackedFloat32Array())
+	_lock.unlock()
+	if plain and not kept.is_empty():
+		return kept
+	g = g.duplicate()
+	for i in range(0, g.size(), 4):
+		var w := turn * Vector3(g[i], g[i + 1], g[i + 2])
+		g[i] = w.x
+		g[i + 1] = w.y
+		g[i + 2] = w.z
+	if plain:
+		_lock.lock()
+		_tangents[key] = g
+		_lock.unlock()
+	return g
+
+
+# --- the node ----------------------------------------------------------------------------------------------------------------------
+
+## Puts the house of `building` (a settlement building's dictionary) up, closed. False: the kit cannot build it, see `problem`.
+func setup(building: Dictionary) -> bool:
+	b = building
+	var rect: Rect2i = b.rect
+	cell = rect.position
+	size = rect.size
+	_seed = int(b.get("sid", 7))
+	place()
+	var j := _take(b, false)
+	var t0 := Time.get_ticks_usec()
+	id = "%s %s" % [style_of(b), b.get("type", "")]
+	problem = j.problem
+	if problem != "":
+		push_error("KitHouse: %s cannot stand: %s" % [id, problem])
+		return false
+	_skin = j.made
+	_use(_skin, 1)
+	_show(_skin)
+	if _skin.smoke != Vector3.INF and posmod(_seed, 3) > 0:
+		_effect("chimney_smoke", _skin.smoke, 1.0, "", "closed")
+	make_ms = _skin.ms
+	main_ms = j.main_ms + (Time.get_ticks_usec() - t0) / 1000.0
 	step(0.0)
+	return true
 
 
 func place() -> void:
 	position = Iso3D.at(cell) - Vector3(0.5, 0.0, 0.5)
 
 
-static func mesh_of(name_: String) -> Mesh:
-	if not _meshes.has(name_):
-		var root := (load(FILES % name_) as PackedScene).instantiate()
-		_meshes[name_] = (root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
-		root.free()
-		_numbers[name_] = (_meshes[name_] as Mesh).surface_get_arrays(0)
-	return _meshes[name_]
+## Makes the rooms ready on another thread; open() waits only if they are not.
+func prepare() -> void:
+	if problem == "" and _rooms == null:
+		request(b, true)
 
 
-## All meshes of one part become one per picture array: {array: surface arrays}. list: [mesh name, Transform3D]. Works on the numbers
-## that mesh_of() has fetched, so another thread may do it.
-static func melt(list: Array) -> Dictionary:
-	var out := {}
-	for s: Array in list:
-		var array := "models_in" if String(s[0]).ends_with("_m") else "library"
-		var from: Array = _numbers[s[0]]
-		var t: Transform3D = s[1]
-		var turn := t.basis.orthonormalized()
-		if not out.has(array):
-			var empty := []
-			empty.resize(Mesh.ARRAY_MAX)
-			empty[Mesh.ARRAY_VERTEX] = PackedVector3Array()
-			empty[Mesh.ARRAY_NORMAL] = PackedVector3Array()
-			empty[Mesh.ARRAY_TANGENT] = PackedFloat32Array()
-			empty[Mesh.ARRAY_COLOR] = PackedColorArray()
-			empty[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
-			empty[Mesh.ARRAY_INDEX] = PackedInt32Array()
-			out[array] = empty
-		var to: Array = out[array]
-		var first: int = to[Mesh.ARRAY_VERTEX].size()
-		to[Mesh.ARRAY_VERTEX].append_array(t * (from[Mesh.ARRAY_VERTEX] as PackedVector3Array))
-		to[Mesh.ARRAY_NORMAL].append_array(Transform3D(turn, Vector3.ZERO) * (from[Mesh.ARRAY_NORMAL] as PackedVector3Array))
-		var tangents: PackedFloat32Array = from[Mesh.ARRAY_TANGENT].duplicate()
-		for i in range(0, tangents.size(), 4):
-			var v := turn * Vector3(tangents[i], tangents[i + 1], tangents[i + 2])
-			tangents[i] = v.x
-			tangents[i + 1] = v.y
-			tangents[i + 2] = v.z
-		to[Mesh.ARRAY_TANGENT].append_array(tangents)
-		to[Mesh.ARRAY_COLOR].append_array(from[Mesh.ARRAY_COLOR])
-		var uv: PackedVector2Array = from[Mesh.ARRAY_TEX_UV]
-		if String(s[0]).begins_with("floor_"):  # the wood's grain runs on from cell to cell
-			uv = Transform2D(0.0, Vector2(t.origin.x, t.origin.z) / OAK) * uv
-		to[Mesh.ARRAY_TEX_UV].append_array(uv)
-		var index: PackedInt32Array = from[Mesh.ARRAY_INDEX].duplicate()
-		for i in index.size():
-			index[i] += first
-		to[Mesh.ARRAY_INDEX].append_array(index)
-	return out
+static func _material(array: String, room: bool) -> ShaderMaterial:
+	var key := array + (" room" if room else "")
+	if not _mats.has(key):
+		var m := SetLibrary.set_material(array)
+		m.set_shader_parameter("stored", false)
+		if room:
+			m.set_shader_parameter("room", EVEN)
+		_mats[key] = m
+	return _mats[key]
 
 
-static func turned(degrees: float, at: Vector3, wide := 1.0) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, deg_to_rad(degrees)) * Basis.from_scale(Vector3(wide, 1.0, 1.0)), at)
-
-
-## part -> [[mesh name, place]].
-func _spots() -> Dictionary:
-	var out := {}
-	var put := func(part: String, mesh: String, t: Transform3D) -> void:
-		if not out.has(part):
-			out[part] = []
-		out[part].append([mesh, t])
-	var once := {}
-	var eaves := INF  # where the roof begins
-	for p: Dictionary in _plan.views.full:
-		if _kit.pieces.get(p.id, {}).get("part", "") == "roof":
-			eaves = minf(eaves, p.z)
-	for view: String in ["full", "full_door", "inside"]:
-		for p: Dictionary in _plan.views[view]:
-			var k: Dictionary = _kit.pieces.get(p.id, {})
-			if k.is_empty():
-				push_error("no kit model for " + String(p.id))
-				continue
-			var part: String = k.part
-			# the outside comes from the closed house, the room and the low walls from the open one
-			var from: String = "inside" if part.begins_with("in_") or part == "stub" else ("full_door" if part == "front_door_open" else "full")
-			if from != view:
-				continue
-			var turn := 0.0
-			if k.turn is String:
-				if k.turn == "wall" and p.has("dir"):
-					turn = 90.0 if int(p.dir[0]) != 0 else 0.0
-			else:
-				turn = float(k.turn)
-			var key := "%s %.2f %.2f %.1f" % [p.id, p.u, p.v, 0.0 if k.get("once", false) else p.z]
-			if once.has(key):
-				continue
-			once[key] = true
-			if part == "roof":
-				part = "roof_%d" % clampi(roundi((float(p.z) - eaves) / 36.05), 0, 6)
-			var mesh: String = k.mesh if k.mesh is String else k.mesh[posmod(hash([p.u, p.v, p.id]), 2)]
-			put.call(part, mesh, turned(turn, Vector3(float(p.u) + 0.5, float(p.z) / Iso3D.PX_UP + float(k.get("up", 0.0)), float(p.v) + 0.5)))
-	for z in size.y:
-		for x in size.x:
-			put.call("in_floor", "floor_" + "abcd"[posmod(x * 7 + z * 3 + (x * z) % 3, 4)], turned(0.0, Vector3(x + 0.5, 0.0, z + 0.5)))
-	put.call("in_walls", "corner_in", turned(0.0, Vector3.ZERO))
-	if not (_plan.layout.floors[0].stairs as Array).is_empty():
-		put.call("in_furniture", "stairs", turned(0.0, Vector3(1.5, 0.0, 0.5)))
-	for f: Dictionary in _furniture:
-		_furnish(f, put)
-	return out
-
-
-func _furnish(f: Dictionary, put: Callable) -> void:
-	const TURN := {"S": 0.0, "E": 90.0, "N": 180.0, "W": 270.0}
-	var k: Dictionary = _kit.furniture.get(f.tag, {})
-	if k.is_empty():
-		push_error("no kit model for " + String(f.tag))
-		return
-	var at := Vector2(f.cell[0], f.cell[1])
-	var big := Vector2(f.size[0], f.size[1])
-	var mid := at + big * 0.5
-	var turn: float = TURN[f.facing] + float(k.get("turn_add", 0.0))
-	var part := "in_furniture"
-	match String(f.tag):
-		"bar_counter":
-			var along := Vector2(1, 0) if f.facing in ["N", "S"] else Vector2(0, 1)
-			var n := int(maxf(big.x, big.y))
-			for i in n:
-				var p := at + Vector2(0.5, 0.5) + along * float(i)
-				put.call(part, k.mesh, turned(turn, Vector3(p.x, 0.0, p.y), 1.09))
-			return
-		"taproom_chair":
-			var way: Vector2 = {"S": Vector2(0, 1), "N": Vector2(0, -1), "E": Vector2(1, 0), "W": Vector2(-1, 0)}[f.facing]
-			mid -= way * 0.02
-			turn += float(posmod(hash(f.cell), 17)) - 8.0
-		"bench", "chair", "settle", "armchair":
-			mid += ({"S": Vector2(0, 1), "N": Vector2(0, -1), "E": Vector2(1, 0), "W": Vector2(-1, 0)}[f.facing] as Vector2) * float(PULL[f.tag])
-		"shelf":
-			mid = at + (Vector2(big.x * 0.5, 0.02) if f.facing == "S" else Vector2(0.02, big.y * 0.5))
-		"bookshelf":
-			mid.x -= 0.1
-		"cooking_pot":
-			mid = at + Vector2(0.52, 0.0)
-		"stool", "round_table":
-			turn = float(posmod(hash(f.cell), 360))
-		"carpet":
-			mid = at + big * 0.5
-	if f.has("edge"):
-		mid = at + ({"N": Vector2(0.5, 0.0), "W": Vector2(0.0, 0.5)}[f.edge] as Vector2)
-		if f.tag == "room_wall":
-			part = "in_walls"
-	put.call(part, k.mesh, turned(turn, Vector3(mid.x, 0.0, mid.y)))
-	if TOPS.has(f.tag):
-		for z: float in ([-1.3, 0.0, 1.3] if f.tag == "long_table" else [0.0]):
-			put.call(part, "candles", turned(0.0, Vector3(mid.x, TOPS[f.tag], mid.y + z)))
-
-
-static func _material(array: String, inside_: bool) -> ShaderMaterial:
-	var m := SetLibrary.set_material(array)
-	m.set_shader_parameter("stored", false)
-	if inside_:
-		m.set_shader_parameter("room", EVEN)
-	return m
-
-
-## Every table and the bar: [{at (own space), kind, tag}].
-func _tops() -> Array:
-	var out: Array = []
-	for f: Dictionary in _furniture:
-		if not TOPS.has(f.tag):
+func _show(m: Made) -> void:
+	for part: String in m.parts:
+		if _parts.has(part):
 			continue
-		var mid := Vector2(f.cell[0], f.cell[1]) + Vector2(f.size[0], f.size[1]) * 0.5
-		if f.tag == "long_table":
-			for z: float in [-1.3, 0.0, 1.3]:
-				out.append({"at": Vector3(mid.x, TOPS[f.tag], mid.y + z), "slot": "table_top", "room": 0.34, "tag": f.tag})
-		elif f.tag == "bar_counter":
-			var long := Vector2(0, 1) if f.facing in ["E", "W"] else Vector2(1, 0)
-			for s: float in ([-1.6, 0.0, 1.6] if maxi(int(f.size[0]), int(f.size[1])) > 3 else [0.0]):
-				var p := mid + long * s
-				out.append({"at": Vector3(p.x, TOPS[f.tag], p.y), "slot": "bar_top", "room": 0.34, "tag": f.tag, "turn": f.facing in ["E", "W"]})
-		else:
-			out.append({"at": Vector3(mid.x, TOPS[f.tag], mid.y), "slot": "table_top", "room": 0.28 if f.tag in ["small_table", "low_table", "side_table"] else 0.5, "tag": f.tag})
-	return out
+		var mi := MeshInstance3D.new()
+		mi.name = part
+		mi.mesh = m.parts[part][0]
+		var room := part.contains("in_")
+		mi.material_override = _material(m.parts[part][1], room)
+		# (the generator plans no back walls and no far slopes: the sun would come in there)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part.ends_with("floor") else (
+			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if room else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
+		add_child(mi)
+		_parts[part] = mi
+		_gone[part] = goal(part, state)
+		_wait[part] = 0.0
 
 
-func _hearth() -> Vector3:
-	for f: Dictionary in _furniture:
-		if f.tag == "cooking_pot":
-			return Vector3(f.cell[0] + 0.52, 0.0, f.cell[1])
+func _drop(part: String) -> void:
+	_parts[part].queue_free()
+	_parts.erase(part)
+	_gone.erase(part)
+	_wait.erase(part)
+
+
+## The rooms come: the one mesh of the closed house makes way for its parts.
+func _bring_rooms() -> void:
+	if _rooms != null or problem != "":
+		return
+	var j := _take(b, true)
+	var t0 := Time.get_ticks_usec()
+	if j.problem != "":
+		problem = j.problem
+		push_error("KitHouse: %s cannot open: %s" % [id, problem])
+		return
+	_rooms = j.made
+	_use(_rooms, 1)
+	_show(_rooms)
+	_drop("whole")
+	for level in 2:
+		for l: Dictionary in _rooms.lights[level]:
+			var in_state := "in" if level == 0 else "up_in"
+			if l.by == "fire":
+				_effect("flame", l.at - _out(l) * 0.35, l.size, "A", in_state)
+				_effect("embers", l.at - _out(l) * 0.3 + Vector3(0.0, 0.1, 0.0), 1.0, "A", in_state)
+			elif l.by == "lantern":
+				_effect("candle", l.at, 1.0, "B", in_state)
+			else:
+				for c: Vector3 in [Vector3(-0.05, 0.13, 0.02), Vector3(0.06, 0.10, -0.03), Vector3(0.02, 0.07, 0.08)]:
+					_effect("candle", l.at + c, 1.0, "B", in_state)
+	_effect("dust", Vector3(size.x * 0.5, 1.0, size.y * 0.5), 1.0, "", "in")
+	if _grid != null:
+		_light_rooms()
+	dress(dressing if dressing != "" else "common")
+	make_ms = _rooms.ms
+	main_ms = j.main_ms + (Time.get_ticks_usec() - t0) / 1000.0
+
+
+func _out(l: Dictionary) -> Vector3:
+	for f: Dictionary in Interiors.layout_of(b).floors[0].furniture:
+		if f.id == l.piece:
+			return Vector3(WAYS[f.facing].x, 0.0, WAYS[f.facing].y)
 	return Vector3.ZERO
 
 
-func _make_fx() -> void:
-	var h := _hearth()
-	var list: Array = [["flame", h + Vector3(0.05, 0.18, 0.0), 0.56, "A", "in"], ["embers", h + Vector3(0.1, 0.3, 0.0), 1.0, "A", "in"],
-		["chimney_smoke", Vector3(5.5, 8.9, 6.0), 1.0, "", "closed"], ["dust", Vector3(9.0, 1.0, 6.0), 1.0, "", "in"]]
-	for t: Dictionary in _tops():
-		if t.tag != "bar_counter":
-			for c: Vector3 in [Vector3(-0.05, 0.13, 0.02), Vector3(0.06, 0.10, -0.03), Vector3(0.02, 0.07, 0.08)]:
-				list.append(["candle", t.at + c, 1.0, "B", "in"])
-	for f: Array in list:
-		var node := Fx3D.make(f[0], f[1], f[2])
-		add_child(node)
-		_fx.append([node, f[3], f[4]])
+## Closed for a while: one mesh again.
+func _send_rooms_away() -> void:
+	_use(_rooms, -1)
+	for part: String in _rooms.parts:
+		if not _skin.parts.has(part):
+			_drop(part)
+	_rooms = null
+	_show(_skin)
+	for f: Array in _fx.duplicate():
+		if f[2] != "closed":
+			f[0].queue_free()
+			_fx.erase(f)
+	for l: Array in _burning.duplicate():
+		if l[3] != "":
+			_grid.remove(l[0])
+			_burning.erase(l)
+	for i in 2:
+		if _goods[i] != null:
+			_goods[i].queue_free()
+			_goods[i] = null
+
+
+func _effect(kind: String, at: Vector3, big: float, group: String, in_state: String) -> void:
+	var node := Fx3D.make(kind, at, big)
+	add_child(node)
+	_fx.append([node, group, in_state])
 
 
 func dress(to: String) -> void:
 	dressing = to
-	if _goods != null:
-		_goods.queue_free()
-	_goods = Pieces3D.new()
+	if _rooms == null:
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([id, _seed, to])
-	for t: Dictionary in _tops():
-		if t.get("turn", false):  # (a bar that runs south: its things stand along it)
-			_goods.fill(t.slot, t.at, t.room, to, rng, 90.0)
-		else:
-			_goods.fill(t.slot, t.at, t.room, to, rng)
-	add_child(_goods)
-	_goods.build()
+	for level in 2:
+		if _goods[level] != null:
+			_goods[level].queue_free()
+		_goods[level] = Pieces3D.new()
+		var lit := {}
+		for l: Dictionary in _rooms.lights[level]:
+			lit[l.piece] = true
+		for t: Dictionary in _rooms.tops[level]:
+			if t.slot == "shelf" and lit.has(t.id):
+				continue  # (no room beside its candles)
+			_goods[level].fill(t.slot, t.at, t.room, to, rng, 90.0 if t.turn else 0.0)
+		add_child(_goods[level])
+		_goods[level].build()
 	_goods_tones.clear()
 
 
 func storey() -> float:
-	return G
+	return BuildingKit.storey_z(BuildingKit.look(b), 1) / Iso3D.PX_UP
 
 
 func door() -> Vector2i:
-	return cell + Vector2i(_plan.door[0], _plan.door[1])
+	return b.door
 
 
 func inside() -> Vector2i:
-	return door() + Vector2i(0, -1)
+	return b.get("inside", b.door * 2 - b.door_front)
 
 
 func outside() -> Vector2i:
-	return door() + Vector2i(0, 1)
+	return b.door_front
 
 
 ## See SetNode.floors.
 func floors() -> Array:
-	const WAYS := {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}
-	var one := {"solid": [], "furniture": [], "stairs": []}
-	for f: Dictionary in _furniture:
-		var big := Vector2i(f.size[0], f.size[1])
-		if f.tag == "room_door":
-			continue
-		var at := cell + Vector2i(f.cell[0], f.cell[1])
-		one.furniture.append({"tag": "chair" if f.tag == "armchair" else f.tag, "cell": at, "size": big, "way": WAYS[f.facing]})
-		if f.tag in ["chair", "armchair"]:
-			one.furniture[-1]["at"] = Vector2(at) + Vector2(WAYS[f.facing]) * float(PULL[f.tag])
-	for s: Dictionary in _plan.layout.floors[0].stairs:
-		for c: Array in s.cells:
-			one.solid.append(cell + Vector2i(c[0], c[1]))
-	return [one]
+	var out: Array = []
+	var lay := Interiors.layout_of(b)
+	for f: Dictionary in lay.get("floors", []):
+		var one := {"solid": [], "furniture": [], "stairs": []}
+		var free := {}
+		for r: Dictionary in f.rooms:
+			for c: Vector2i in r.cells:
+				free[c] = true
+		for d: Dictionary in f.doors:
+			free[d.cell] = true
+		for s: Dictionary in f.stairs:
+			for k: String in ["foot", "landing"]:
+				free[s[k]] = true
+			one.stairs.append({"cells": s.cells, "foot": s.foot, "landing": s.landing})
+		for c in BuildingShape.cells(BuildingShape.parts_of(b)):
+			if not free.has(c):
+				one.solid.append(c)
+		for p: Dictionary in f.furniture:
+			one.furniture.append({"tag": p.tag, "cell": p.cell, "size": p.size, "way": WAYS[p.facing]})
+			if PULL.has(p.tag) or p.get("shift", Vector2.ZERO) != Vector2.ZERO:
+				one.furniture[-1]["at"] = Vector2(p.cell) + (Vector2(p.size) - Vector2.ONE) * 0.5 + Vector2(WAYS[p.facing]) * float(PULL.get(p.tag, 0.0)) + p.get("shift", Vector2.ZERO)
+		out.append(one)
+	return out
+
+
+## The lamps of a floor (KitLight.plan), and what was made: for check_house and tests.
+func lights(level := 0) -> Array:
+	return _rooms.lights[level] if _rooms != null else []
+
+
+func triangles() -> Dictionary:
+	return {"closed": _sum(_skin), "open": _sum(_rooms), "stand_ins": _rooms.stand_ins.keys() if _rooms != null else []}
+
+
+func _sum(m: Made) -> int:
+	var n := 0
+	for part: String in (m.triangles if m != null else {}):
+		n += int(m.triangles[part])
+	return n
 
 
 static func goal(part: String, in_state: String) -> float:
@@ -341,9 +1295,14 @@ static func goal(part: String, in_state: String) -> float:
 
 
 func open(to: String) -> void:
-	if to == state:
+	if to == state or problem != "":
 		return
+	if to != "closed":
+		_bring_rooms()
 	state = to
+	_shut_for = 0.0
+	if _grid != null:
+		_grid.set_walls(self, walls())  # (the walls between the rooms of this floor)
 	for n: String in _parts:
 		_wait[n] = SetNode.ROW_AFTER * int(n.substr(5, 1)) if n.begins_with("roof_") else 0.0
 
@@ -356,13 +1315,16 @@ func busy() -> bool:
 
 
 func gone(part: String) -> float:
-	return _gone.get(part, 1.0)
+	return _gone.get(part, goal(part, state))
 
 
 func swing(share: float) -> void:
-	for pair: Array in [["front_door", share < 0.5], ["front_door_open", share >= 0.5]]:
-		for mi: MeshInstance3D in _parts.get(pair[0], []):
-			mi.set_meta("off", not pair[1])
+	_open_door = share >= 0.5
+
+
+## Is the shop's counter open now? By day, or all night where the sign says so.
+func trades() -> bool:
+	return lamps < 0.5 or bool(b.get("open_at_night", false))
 
 
 func _process(delta: float) -> void:
@@ -371,7 +1333,7 @@ func _process(delta: float) -> void:
 
 
 func wobble(group: String) -> float:
-	var t := _clock + float({"A": 0.0, "B": 31.0, "C": 57.0}[group])
+	var t := _clock + float(posmod(_seed, 997)) * 1.7 + float({"A": 0.0, "B": 31.0, "C": 57.0}[group])
 	return (sin(t * TAU * 1.7) + sin(t * TAU * 4.3 + 1.3) * 0.7 + sin(t * TAU * 9.1 + 4.1) * 0.4) / 2.1
 
 
@@ -380,46 +1342,62 @@ static func _mean_one(c: Color) -> Vector3:
 	return Vector3(l.r, l.g, l.b) * 3.0 / (l.r + l.g + l.b)
 
 
+func _has_fire() -> bool:
+	return _rooms != null and _rooms.lights[1 if state == "up_in" else 0].any(func(l: Dictionary) -> bool: return l.group == "A")
+
+
 func step(delta: float) -> void:
+	if problem != "":
+		return
 	_clock += delta
-	fire.A = _mean_one(WARM) * maxf(lamps, SetNode.BY_DAY) * float(strength.A) * (1.0 + wobble("A") * 0.16)
-	fire.B = _mean_one(CANDLE) * lamps * float(strength.B) * (1.0 + wobble("B") * 0.05)
+	fire.A = _mean_one(KitLight.WARM) * (maxf(lamps, SetNode.BY_DAY) * float(strength.A) * (1.0 + wobble("A") * 0.16)) if _has_fire() else Vector3.ZERO
+	fire.B = _mean_one(KitLight.CANDLE) * lamps * float(strength.B) * (1.0 + wobble("B") * 0.05)
+	var hidden := {"front_door": _open_door, "front_door_open": not _open_door, "front_shop": not trades(), "front_shop_shut": trades()}
 	for n: String in _parts:
 		var to := goal(n, state)
 		if _gone[n] != to:
 			_wait[n] = maxf(0.0, _wait[n] - delta)
 			if _wait[n] <= 0.0:
 				_gone[n] = move_toward(_gone[n], to, delta / SetNode.OPENS_IN)
-		for mi: MeshInstance3D in _parts[n]:
-			mi.visible = _gone[n] < 0.999 and not mi.get_meta("off", n == "front_door_open")
-			if mi.visible:
-				mi.set_instance_shader_parameter("dissolve", _gone[n])
-				mi.set_instance_shader_parameter("fire_a", fire.A)
-				mi.set_instance_shader_parameter("fire_b", fire.B)
+		var mi: MeshInstance3D = _parts[n]
+		mi.visible = _gone[n] < 0.999 and not hidden.get(n, false)
+		if mi.visible:
+			mi.set_instance_shader_parameter("dissolve", _gone[n])
+			mi.set_instance_shader_parameter("fire_a", fire.A)
+			mi.set_instance_shader_parameter("fire_b", fire.B)
 	for f: Array in _fx:
-		var power: float = 1.0 if f[1] == "" else (fire[f[1]] as Vector3).length() / _mean_one(WARM if f[1] == "A" else CANDLE).length()
+		var power: float = 1.0 if f[1] == "" else (fire[f[1]] as Vector3).length() / _mean_one(KitLight.WARM if f[1] == "A" else KitLight.CANDLE).length()
 		Fx3D.shine(f[0], power if state == f[2] else 0.0)
-	_light_goods()
+	if _rooms != null:
+		_light_goods()
+		_shut_for = 0.0 if state != "closed" or busy() else _shut_for + delta
+		if _shut_for > DROP_AFTER:
+			_send_rooms_away()
 	if _grid != null:
-		var open_ := 1.0 - float(_gone.get("in_floor", 0.0))
-		for l: Array in _lamps:
+		var open_ := {"": gone("whole") if _parts.has("whole") else gone("front_wall"), "in": gone("in_floor"), "up_in": gone("up_in_floor")}
+		for l: Array in _burning:
 			var power: float = lamps if l[2] == "B" else maxf(lamps, SetNode.BY_DAY)
-			var share := open_ if l[3] else 1.0 - open_
-			_grid.tint(l[0], (l[1] as Color) * (power * share * float(strength[l[2]]) * (1.0 + wobble(l[2]) * (0.16 if l[2] == "A" else 0.05))))
+			_grid.tint(l[0], (l[1] as Color) * (power * (1.0 - open_[l[3]]) * float(strength[l[2]]) * (1.0 + wobble(l[2]) * (0.16 if l[2] == "A" else 0.05))))
 
 
 func _light_goods() -> void:
-	_goods.show_like(_gone.get("in_furniture", 1.0), fire)
-	if not _goods.visible or clock == null or clock.now.is_empty():
+	var any := false
+	for i in 2:
+		if _goods[i] != null:
+			_goods[i].show_like(gone("in_floor" if i == 0 else "up_in_floor"), fire)
+			any = any or _goods[i].visible
+	if not any or clock == null or clock.now.is_empty():
 		return
-	var now: Array[Vector3] = [_mean_one(WARM) * maxf(lamps, SetNode.BY_DAY), _mean_one(CANDLE) * lamps, Vector3.ZERO, clock.now.sky, clock.now.sun,
-		Vector3.ZERO if clock.live_sun else clock.now.sun]
+	var now: Array[Vector3] = [fire.A, _mean_one(KitLight.CANDLE) * lamps, Vector3.ZERO, clock.now.sky, clock.now.sun, Vector3.ZERO if clock.live_sun else clock.now.sun]
+	if _has_fire():
+		now[0] = _mean_one(KitLight.WARM) * maxf(lamps, SetNode.BY_DAY)
 	var same := _goods_tones.size() == 6
 	for i in _goods_tones.size():
 		same = same and now[i].distance_to(_goods_tones[i]) <= 0.03 * maxf(_goods_tones[i].length(), 0.05)
 	if not same:
 		_goods_tones = now
-		_goods.light(func(p: Vector3) -> Array[Vector3]: return air(position + p, now))
+		for g: Pieces3D in _goods:
+			g.light(func(p: Vector3) -> Array[Vector3]: return air(position + p, now))
 
 
 ## The light in the air: the even glow and a third of the sky. What the lamps throw comes from the light grid, in the shader.
@@ -430,38 +1408,114 @@ func air(_p: Vector3, tones: Array[Vector3]) -> Array[Vector3]:
 	return out
 
 
+## The walls that stop live light, in units: the outline with a gap at the door, and the walls between the rooms of the floor that is open.
 func walls() -> Array[Rect2]:
-	var o := Vector2(position.x, position.z)
 	var out: Array[Rect2] = []
-	for r: Rect2 in [Rect2(0, 0, 0.3, 12), Rect2(17.7, 0, 0.3, 12), Rect2(0, 0, 18, 0.3), Rect2(0, 11.7, 8, 0.3), Rect2(9, 11.7, 9, 0.3)]:
-		out.append(Rect2(r.position + o, r.size))
+	var parts := BuildingShape.parts_of(b)
+	var edges := BuildingKit.near_edges(parts)
+	edges.append_array(BuildingKit.far_edges(parts))
+	var way: Vector2i = b.door_front - b.door
+	var runs := {}  # one rectangle for a straight wall, not one for each cell
+	for e: Dictionary in edges:
+		if e.cell == b.door and e.dir == way:
+			continue
+		_run(runs, e.cell, e.dir, 0.15)
+	if state != "closed":
+		var plans: Array = Interiors.layout_of(b).get("floors", [])
+		var level := 1 if state == "up_in" else 0
+		if level < plans.size():
+			var room_of := {}
+			var gates := {}
+			for r: Dictionary in plans[level].rooms:
+				for c: Vector2i in r.cells:
+					room_of[c] = r.id
+			for d: Dictionary in plans[level].doors:
+				gates[[d.cell, d.to]] = true
+				gates[[d.to, d.cell]] = true
+			for c: Vector2i in room_of:
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+					if room_of.has(c + d) and room_of[c + d] != room_of[c] and not gates.has([c, c + d]):
+						_run(runs, c, d, 0.0)
+	var o := Vector2(position.x, position.z)
+	for k: Array in runs:
+		var lines: Array = runs[k]
+		lines.sort()
+		var from: int = lines[0]
+		for i in lines.size():
+			if i + 1 == lines.size() or lines[i + 1] > lines[i] + 1:
+				var r := Rect2(k[1] - 0.15, from, 0.3, lines[i] + 1 - from) if k[0] else Rect2(from, k[1] - 0.15, lines[i] + 1 - from, 0.3)
+				out.append(Rect2(r.position + o, r.size))
+				if i + 1 < lines.size():
+					from = lines[i + 1]
 	return out
+
+
+func _run(runs: Dictionary, c: Vector2i, d: Vector2i, inward: float) -> void:
+	var a := c - cell
+	var upright := d.x != 0
+	var line := (a.x + 0.5 + d.x * (0.5 - inward)) if upright else (a.y + 0.5 + d.y * (0.5 - inward))
+	var k := [upright, line]
+	if not runs.has(k):
+		runs[k] = []
+	runs[k].append(a.y if upright else a.x)
 
 
 ## All its lamps live in the grid: nothing is stored here.
 func join(grid: LightGrid) -> void:
 	_grid = grid
+	if problem != "":
+		return
 	grid.set_walls(self, walls())
 	var o := Vector2(position.x, position.z)
-	var h := _hearth()
-	var add := func(at: Vector2, colour: Color, power: float, reach: float, group: String, in_room: bool, flame := 1.1) -> void:
-		var c := colour.srgb_to_linear() * power
-		_lamps.append([grid.add(o + at, c, reach, flame), c, group, in_room])
-	add.call(Vector2(h.x + 0.75, h.z), WARM, 4.2, 8.5, "A", true, 1.6)
-	for t: Dictionary in _tops():
-		if t.tag != "bar_counter":
-			var one := 0.45 if t.tag in ["long_table", "low_table"] else 1.0
-			add.call(Vector2(t.at.x, t.at.z), CANDLE, 2.6 * one, 3.6, "B", true, 1.0)
-	for z: float in [4.6, 6.4]:
-		add.call(Vector2(1.2, z), CANDLE, 1.6, 4.0, "B", true, 1.2)
-	add.call(Vector2(14.0, 1.7), CANDLE, 2.2, 3.0, "B", true, 1.0)
-	add.call(Vector2(6.5, 1.1), CANDLE, 2.6, 4.0, "B", true, 1.4)
-	for x: float in [8.5, 2.5, 6.5, 12.5, 16.5]:
-		add.call(Vector2(x, 12.7), CANDLE, 2.4 if x == 8.5 else 1.2, 5.0 if x == 8.5 else 3.2, "B", false, 1.0)
+	for s: Array in _skin.street:
+		var c := KitLight.CANDLE.srgb_to_linear() * float(s[1])
+		_burning.append([grid.add(o + s[0], c, s[2], 1.0), c, "B", ""])
+	if _rooms != null:
+		_light_rooms()
+
+
+func _light_rooms() -> void:
+	for level in 2:
+		for l: Dictionary in _rooms.lights[level]:
+			var c := KitLight.colour(l)
+			if level == 1:  # (the shader lets the grid's light fade with the height over the ground)
+				c *= exp(storey() - 0.85)
+			_burning.append([_grid.add(Vector2(position.x + l.at.x, position.z + l.at.z), c, l.reach, l.flame), c, l.group, "in" if level == 0 else "up_in"])
 
 
 func _exit_tree() -> void:
-	if _grid != null and is_queued_for_deletion():
+	if not is_queued_for_deletion():
+		return
+	if _grid != null:
 		_grid.clear_walls(self)
-		for l: Array in _lamps:
+		for l: Array in _burning:
 			_grid.remove(l[0])
+	for m: Made in [_skin, _rooms]:
+		if m != null:
+			_use(m, -1)
+
+
+# --- made-up buildings -------------------------------------------------------------------------------------------------------------
+
+## A building of this type, style and side on an empty lot, as a settlement would have it: for the lab, the checks and the tests. The style is
+## found by trying numbers of the building, as the generator's dice give it.
+static func sample(type: String, side := "S", at := Vector2i.ZERO, sid := 1, style := "", big := Vector2i(7, 6), stories := 1) -> Dictionary:
+	var way: Vector2i = WAYS[side]
+	var r := Rect2i(at, Vector2i(big.y, big.x) if side in ["E", "W"] else big)
+	var door_ := Vector2i(r.position.x + r.size.x / 2, r.end.y - 1 if side == "S" else r.position.y)
+	if side in ["E", "W"]:
+		door_ = Vector2i(r.end.x - 1 if side == "E" else r.position.x, r.position.y + r.size.y / 2)
+	var out := {"id": sid, "sid": sid, "type": type, "name": type, "rect": r, "door": door_, "door_front": door_ + way, "inside": door_ - way,
+		"door_side": {"S": "+y", "N": "-y", "E": "+x", "W": "-x"}[side], "interior": r.grow(-1), "stories": stories, "box_stories": stories, "district": "residential",
+		"level": 0, "placeholder": true, "vseed": 0}
+	return in_style(out, style)
+
+
+## The same building with other dice, so that it comes out in this style; unchanged where it has it already.
+static func in_style(building: Dictionary, style: String) -> Dictionary:
+	var out := building.duplicate()
+	for i in 400:
+		if style == "" or style_of(out) == style:
+			break
+		out["vseed"] = int(building.get("vseed", 0)) + i + 1
+	return out

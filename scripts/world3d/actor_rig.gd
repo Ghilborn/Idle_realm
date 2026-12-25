@@ -372,7 +372,9 @@ func _stow() -> void:
 
 
 func _resolve_item_name(gear_id: String, held_tool: String) -> String:
-	if held_tool != "" and held_tool != "none":
+	if held_tool == "none":  # bare hands: in bed, at a workbench
+		return ""
+	if held_tool != "":
 		var map := {"woodaxe": "wood_axe", "hatchet": "wood_axe", "hammer": "smith_hammer"}
 		return String(map.get(held_tool, held_tool))
 	if gear_id == "":

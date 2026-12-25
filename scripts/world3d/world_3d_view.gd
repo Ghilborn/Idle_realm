@@ -390,6 +390,15 @@ func place_of(walker: Walker) -> Vector3:
 	return Iso3D.from_px(walker.position, zero, Iso3D.up_of_px(walker.lift()))
 
 
+## The building a cell lies in, if it has stored light (WorldLayer3D.house_at).
+func house_at(cell: Vector2i) -> Node3D:
+	for layer in layers:
+		var h := layer.house_at(cell)
+		if h != null:
+			return h
+	return null
+
+
 func _set_hour() -> void:
 	var day := float(Life.data()["day_seconds"])
 	var now := 1.0 if hero.in_dungeon() else hour_of((hero.clock + hero.life.day_offset) / day)  # (underground it is always deep night)

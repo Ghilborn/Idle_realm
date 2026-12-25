@@ -350,9 +350,9 @@
   ]
  },
  "S1-23": {
-  "state": "blocked",
+  "state": "claimed",
   "by": "cloud-a",
-  "since": "2026-12-25 01:00",
+  "since": "2026-12-25 03:27",
   "log": [
    [
     "2026-12-25 01:00",
@@ -361,6 +361,14 @@
    [
     "2026-12-25 01:00",
     "BLOCKED: the 60 models are only on the owner's PC; they have been asked to push them. Needed first by S2-08 (forge, smelter) and S2-11 (stalls, street lights, wagons)"
+   ],
+   [
+    "2026-12-25 03:26",
+    "given back: The 60 models are on origin/main"
+   ],
+   [
+    "2026-12-25 03:27",
+    "claimed by cloud-a"
    ]
   ]
  },
@@ -406,6 +414,17 @@
    ]
   ]
  },
+ "S2-03": {
+  "state": "claimed",
+  "by": "helper-view",
+  "since": "2026-12-25 03:40",
+  "log": [
+   [
+    "2026-12-25 03:40",
+    "claimed by helper-view"
+   ]
+  ]
+ },
  "S2-04": {
   "state": "done",
   "by": "helper-ground",
@@ -433,6 +452,17 @@
    [
     "2026-12-25 03:23",
     "claimed by helper-ground"
+   ]
+  ]
+ },
+ "S2-06": {
+  "state": "claimed",
+  "by": "helper-houses",
+  "since": "2026-12-25 03:33",
+  "log": [
+   [
+    "2026-12-25 03:33",
+    "claimed by helper-houses"
    ]
   ]
  },
@@ -510,13 +540,17 @@
   ]
  },
  "S2-12": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-view",
   "since": "2026-12-25 03:08",
   "log": [
    [
     "2026-12-25 03:08",
     "claimed by helper-view"
+   ],
+   [
+    "2026-12-25 03:40",
+    "done, commit b49dfbc0: w3 test world3d: 33 of 33 (two new: every walker gets a body and loses it, with 30 animals and monsters; a card covers its sprite to 0.01 px). w3 test horse,rider,bed,sleep,animal,look,mount,tools,mule,torch: 33 of 33. After that only the shadow under cards changed (new tests run again, pass). Pictures looked at: hero, rider, own horse at a hitching post (saddled), hero lying down, wolf, draugr, guard by night, innkeeper, cook and maid, farm horse; also with --voxel=0.0625. Not checked: the whole suite, phone, speed, somebody wading or sitting on a bench in a picture. Townsfolk are cards (kind person) until S2-13; a monster with a model of its own (body model) comes with its first model in stage 4. Outside owns: animal.gd keeps a hidden sprite and says if it goes; hero_3d_sprite.gd seat() is shared with Actor3D; horse_3d.gd takes the shader it is lit with, pale coats no longer burn out; actor_rig.gd bare hands are bare (the sword stayed in hand in bed); view, layer and grey_3d: house_at(cell), stand-in people removed; card.gdshader is the cards' own; foot_shadow.gdshader caps its darkness."
    ]
   ]
  },
@@ -597,13 +631,25 @@
   ]
  },
  "S2-27": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 02:11",
   "log": [
    [
     "2026-12-25 02:11",
     "claimed by helper-houses"
+   ],
+   [
+    "2026-12-25 03:32",
+    "For S2-15: KitHouse.warm() on the loading screen (about 100 ms on the cloud computer); request(b) in one frame, and when ready(b): k = KitHouse.new(); if not k.setup(b): k.problem says what is missing and nothing stands. prepare() when the hero comes near makes the rooms, so open('in') does not wait; open('up_in') for upstairs, open('closed') again; rooms go 6 s after closing. Set clock and lamps, call join(grid). walls(), floors(), lights(level), door/inside/outside as in SetNode. Ask for one house a frame. A castle from the kit is 93,000 triangles open, over the 80,000 of a hall: it needs its finished set."
+   ],
+   [
+    "2026-12-25 03:32",
+    "For S2-06: join(grid) adds the house's own street lamps, one at the door and up to two at windows, and takes them out when it goes. For S2-08: forge, smelter, chest and shop counter (tools/world3d/house_furniture.py) are plain stand-ins, KitHouse.MORE lists all furniture that borrows a model; a row under 'furniture' in kit.json replaces each, then run kit_numbers.gd. For S2-34 and whoever changes a model in assets/world3d/kit: w3 godot --headless --script res://tools/world3d/kit_numbers.gd, and push data/world3d/kit/numbers.res with it; a test says when it is stale."
+   ],
+   [
+    "2026-12-25 03:32",
+    "done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15 buildings, worlds 7 9 12 1 2, all six styles, repeat at most .20 of .20, open 13,000 to 25,000 triangles). w3 test world3d on the merged branch: 39 passed, 0 failed, with 'every building of a city has all its kit pieces' on 7, 9, 12; it still ends in CHECK FAILED here only for error lines about hero pictures (flare_hero) this machine has not fetched. w3 test interior: 'interiors in game' and 'fort kit' fail here, their art (hero and fort pictures) is not fetched and nothing of S2-27 is in them: please run them with the art. Times, 123 buildings of two cities, cloud computer without a window, median / p90 / max ms. Thread: outside 16 / 28 / 61, rooms 25 / 42 / 97 (over 60 only taverns, guilds, castles, which get finished sets). Main thread: request 1.5 / 2.5 / 5.6, setup .5 / .7 / 1.5, prepare .8 / 1.8 / 2.8, open 1.0 / 1.5 / 2.2; so the 2 ms are kept at the median, not always. With a window prepare and open together took up to 6 ms or so. NOT measured on a phone: the lab's speed test now prints these times. Pictures: project files world3d/review/S2-27 (3 sheets, 3 large). NOT done: no fresh reviewer has seen them, please have them looked at. Known: windows are black from inside by day, tiles look wet by day (S2-32, S2-33), forge, smelter, chest and counter are stand-ins (S2-08). Outside owns: check_house.gd (engine half of the check), kit_numbers.gd and numbers.res (models' corners, so that no thread waits for the graphics chip), house_furniture.py and five models, lab.gd (--set=kit:<type>), setup.sh (fetches the old kit's lists), tavern.json deleted as step 1 asks. For GUIDE.md: a melted array is shared, duplicate before writing."
    ]
   ]
  },
@@ -638,6 +684,10 @@
    [
     "2026-12-25 03:22",
     "The oak is remade and pushed (5,960 / 1,466 / 8 triangles); fresh review: PASS, 7/10, rests listed: rounder top, darker gaps, far trunk colour. Pictures: project folder, world3d/review/S2-29. It waits for the owner's word on the look before birch, pine and willow follow."
+   ],
+   [
+    "2026-12-25 03:36",
+    "The owner's word on the oak (2026-12-25): still very low quality, leaves must be visible. Not approved. On hold until it is settled what the leaves are made from; no other tree starts."
    ]
   ]
  },
@@ -676,6 +726,10 @@
    [
     "2026-12-25 03:12",
     "Coordinator's look at castle_stone and fieldstone: the random lines are gone and the courses run round the corner; far better. For the rest of the pieces: fieldstones look like a honeycomb (all alike in size, six-sided): mix big and small ones, flatter and longer, lying in rough courses; let single stones stand out up to 5 cm more, the walls read flat until the sun of S2-33 comes; the large plain block low at the corner of both houses (buttress) needs courses too."
+   ],
+   [
+    "2026-12-25 03:32",
+    "From S2-27: after you make or change any model in assets/world3d/kit run: w3 godot --headless --script res://tools/world3d/kit_numbers.gd and push data/world3d/kit/numbers.res with it (houses are melted from that file off the main thread; the test 'world3d' says when it is stale). Rows for walls4_, addons4_ and roofs_ must stand under their own sheet: a missing one now stops the house with a message instead of borrowing timber. KitHouse has taken over put_right (dress) and steps from stand.gd; change both when you change one. 'run' is by library layer and is not used for models ending in _m. tools/world3d/kit/plan.gd is dead: its tavern.json is gone. Budget now: 15 houses open 13,000 to 25,000 triangles of 40,000; stones of 10 triangles come on top, check with check_house.py. Seen: windows seen from inside are black by day; a tool rack stands before a smithy window."
    ]
   ]
  },
@@ -691,6 +745,10 @@
    [
     "2026-12-25 03:06",
     "Step 1 is pushed: layers 2, 3, 4, 7, 24, 42 have no joints any more; same numbers, spans and mean brightness. stones() and stone_block() look right with them as they are. Flat walls that still wear them are plain until S2-31 lays the stones."
+   ],
+   [
+    "2026-12-25 03:32",
+    "From S2-27: KitHouse lays wooden floors board by board from layer 11 (planks_old): it takes the 16 boards between the painted ends (KitHouse.ENDS, eight rows). If you take the painted ends away it still works. Tiles: five by five of layer 22 (terracotta). Please make 22 less shiny: by day it looks wet. Low room walls show heavy black joints (layer of room_wall)."
    ]
   ]
  },

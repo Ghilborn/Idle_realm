@@ -53,6 +53,11 @@ func is_ready(_chunk: Vector2i) -> bool:
 	return true
 
 
+## The building with stored light (SetNode, KitHouse) that a cell lies in, or null: its air() lights whoever is there.
+func house_at(_cell: Vector2i) -> Node3D:
+	return null
+
+
 ## Every frame, after the hero and the camera have moved.
 func step(_delta: float) -> void:
 	pass

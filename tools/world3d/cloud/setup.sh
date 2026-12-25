@@ -21,6 +21,8 @@ if [ "$KIND" = art ]; then
   for o in plate_tier_1 common_1 common_2 common blacksmith farmer tailor fisher; do P+=("/assets/hero3d/outfits/?_${o}[._]*"); done
 fi
 [ "$KIND" != map ] || P+=(/assets/rendered/ '!/assets/rendered/layers/' '!/assets/rendered/buildings*/' '!/assets/rendered/kit4/')
+# (which pieces of the old kit there are: BuildingKit plans no house without these lists, 3 MB)
+[ "$KIND" = plan ] || P+=('/assets/rendered/kit4/*.json' '/assets/rendered/buildings/*.json' '/assets/rendered/buildings2/*.json' '/assets/rendered/buildings3/*.json')
 case "$KIND" in people|game) P+=(/assets/hero3d/);; esac
 [ "$KIND" != game ] || P+=(/assets/)
 for x in "$@"; do P+=("/${x#/}"); done

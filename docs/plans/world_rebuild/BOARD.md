@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**22 of 134 done**, 2 claimed, 0 waiting for the owner, 1 blocked. About 101 hours of work left.
+**22 of 134 done**, 3 claimed, 0 waiting for the owner, 1 blocked. About 101 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -48,7 +48,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-04 | The ground | L | S2-02 | - |  |
 | [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14 | - |  |
 | [ ] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | - |  |
-| [ ] | S2-07 | The catalogue: finished buildings first, the kit second **ready** | L | S1-18, S1-07, S1-08 | - |  |
+| [~] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | claimed by helper-catalogue |
 | [ ] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | - |  |
 | [ ] | S2-09 | Kit pieces: timber whole, and fieldstone **ready** | XL | S1-18, S1-20 | - |  |
 | [ ] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | - |  |

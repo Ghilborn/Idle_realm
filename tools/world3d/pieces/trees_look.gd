@@ -1,12 +1,14 @@
 extends Node3D
 ## Pictures of the trees, hedges and bushes, and the count of their draw calls (stages/stage_2.md, S2-14).
 ##   godot --path . --resolution 1080x1620 res://tools/world3d/pieces/trees_look.tscn -- --shot=/tmp/trees --looks=day,night,blocky
-##       [--view=sheet|levels|lane|hero|sixty] [--zoom=1.0] [--wind=0.35] [--level=0]
+##       [--view=sheet|levels|lane|hero|sixty|one] [--zoom=1.0] [--wind=0.35] [--level=0]
 ## sheet: every piece, with a person for its size. levels: near, middle and far side by side. lane: a village lane by a lamp.
-## hero: a crown between the hero and the camera. sixty: 60 trees; prints what they cost.
+## one: each kind close up with its name, both sizes and a person; --only=Oak,Birch. hero: a crown between the hero and the camera. sixty: 60 trees; prints what they cost.
 
 const LOOKS := {"day": [12.0, 0.0], "morning": [8.0, 0.0], "golden": [18.4, 0.0], "night": [22.0, 0.0], "blocky": [12.0, 0.0625],
 	"fine": [12.0, 0.03], "coarse": [12.0, 0.125], "blocky_night": [22.0, 0.0625]}
+const CLOSE := {"Oak": ["tr_oak_a", "tr_oak_b"], "Linden": ["tr_linden_a", "tr_linden_b"], "Birch": ["tr_birch_a", "tr_birch_b"], "Apple": ["tr_apple_a", "tr_apple_b"],
+	"Cypress": ["tr_cypress_a", "tr_cypress_b"], "Hedge": [], "Bushes": ["tr_bush_hazel", "tr_bush_rose"]}
 const TREES := ["tr_oak_a", "tr_oak_b", "tr_linden_a", "tr_linden_b", "tr_birch_a", "tr_birch_b", "tr_apple_a", "tr_apple_b", "tr_cypress_a", "tr_cypress_b"]
 
 var args := {}
@@ -38,6 +40,12 @@ func _ready() -> void:
 	add_child(pieces)
 	var road := func(_x: float, _z: float) -> float: return 0.0
 	var view: String = args.get("view", "sheet")
+	if view == "one":
+		for kind: String in CLOSE:
+			if not args.has("only") or kind in String(args.only).split(","):
+				await _close(kind)
+		get_tree().quit()
+		return
 	match view:
 		"levels":
 			_levels()
@@ -176,3 +184,84 @@ func _cost() -> void:
 		got.append(Vector2i(_calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
 	var d := got[0] - got[1]
 	print("SIXTY %s: %d trees, %d draw calls, %d triangles, level %d" % ["OK" if d.x <= 20 and pieces.count() == 60 else "FAIL", pieces.count(), d.x, d.y, pieces.level])
+
+
+## One kind, as large as the window allows, on plain grass.
+func _close(kind: String) -> void:
+	for a in people:
+		a.queue_free()
+	people.clear()
+	pieces.free()
+	pieces = Pieces3D.new()
+	pieces.level = int(args.get("level", "0"))
+	add_child(pieces)
+	pieces.position.y = -0.1
+	var box := Rect2()  # what is seen, in units on the screen: right and up
+	if kind == "Hedge":
+		for x in 4:
+			pieces.put("tr_hedge", Vector3(x, 0, 0), 180.0 * (x % 2))
+		pieces.put("tr_hedge_corner", Vector3(4, 0, 0))
+		pieces.put("tr_hedge", Vector3(4, 0, 1), 90.0)
+		pieces.put("tr_hedge_end", Vector3(4, 0, 2), -90.0)
+		_person(Vector3(1.6, 0, 1.6))
+		box = Rect2(-0.9, -3.4, 4.9, 5.0)
+	else:
+		var big := _seen(CLOSE[kind][0])
+		var small := _seen(CLOSE[kind][1])
+		pieces.put(CLOSE[kind][0], _spot(0, 0), 20.0)
+		var next := big.end.x + 0.9
+		_person(_spot(next, 0.5))
+		next += 0.9 - small.position.x
+		pieces.put(CLOSE[kind][1], _spot(next, 0), 20.0)
+		small.position.x += next
+		box = big.merge(small)
+	pieces.build()
+	var ground := MeshInstance3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	st.set_tangent(Plane(Vector3.RIGHT, 1.0))
+	st.set_color(Color(0.50, 0.45, 0.38, 28.5 / 64.0))
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		st.set_uv(c * 40.0 / 3.0)
+		st.add_vertex(Vector3(c.x * 40.0, -0.1, c.y * 40.0))
+	ground.mesh = st.commit()
+	ground.material_override = SetLibrary.set_material()
+	(ground.material_override as ShaderMaterial).set_shader_parameter("stored", false)
+	add_child(ground)
+	var words := Label.new()
+	words.text = kind
+	words.add_theme_font_size_override("font_size", 44)
+	words.add_theme_constant_override("outline_size", 12)
+	words.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	words.position = Vector2(28, 20)
+	add_child(words)
+	var l: Array = LOOKS[args.get("looks", "day")]
+	RenderingServer.global_shader_parameter_set("w3_voxel", l[1])
+	clock.apply(clock.at(l[0]))
+	grid.strength = 0.0
+	var window := get_viewport().get_visible_rect().size
+	var high := maxf(box.size.y + 1.5, (box.size.x + 0.7) * window.y / window.x)
+	Iso3D.aim(cam, Vector3.ZERO, high * Iso3D.PX)
+	cam.position += cam.basis.x * box.get_center().x + cam.basis.y * (box.get_center().y - 0.15)
+	for i in 14:
+		for a in people:
+			a.step(0.05)
+		grid.step(0.1, Vector2.ZERO)
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var path := "%s_%s.png" % [args.get("shot", "/tmp/one"), kind.to_lower()]
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SHOT ", path)
+	ground.queue_free()
+	words.queue_free()
+
+
+## How much of the screen a piece takes, in units right and up from its foot.
+func _seen(id: String) -> Rect2:
+	var turn := Basis(Vector3.UP, deg_to_rad(20.0))
+	var look := Basis.from_euler(Iso3D.TILT * PI / 180.0)
+	var out := Rect2()
+	for v in Pieces3D.mesh_of(id).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+		out = out.expand(Vector2((turn * v).dot(look.x), (turn * v).dot(look.y)))
+	return out

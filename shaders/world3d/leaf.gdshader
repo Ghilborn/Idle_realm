@@ -22,7 +22,6 @@ uniform sampler2D leaves : repeat_disable, filter_linear_mipmap;
 uniform sampler2D cards : source_color, repeat_disable, filter_linear_mipmap;
 uniform sampler2D cards_nrm : repeat_disable, filter_linear_mipmap;
 uniform float through = 0.30;  // how much of the sun a leaf lets through
-uniform float thinned = 0.75;  // how much of a crown goes where it hides the hero
 
 instance uniform float dissolve = 0.0;
 
@@ -36,6 +35,7 @@ varying vec3 facing;
 varying flat float tone;   // one tree a little lighter than the next
 varying flat float leafy;  // 1 = sun shines through
 varying flat float far;    // 1 = the far card
+varying flat float bare;   // how much of the trunk and boughs is gone because the trunk stands before the hero
 varying flat float eye;    // 1 = drawn for the camera, 0 = for the sun's shadow map
 
 void vertex() {
@@ -53,6 +53,13 @@ void vertex() {
 	leafy = layer > 61.5 && far < 0.5 && UV2.x > 0.0 ? 1.0 : 0.0;
 	tone = 0.92 + 0.16 * fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	float high = max(rest.y - foot.y, 0.0);
+	bare = 0.0;
+	if (w3_hero.w > 0.0 && eye > 0.5) {
+		vec3 d = foot - w3_hero.xyz;
+		if (dot(d, TO_CAMERA) > 0.2 && dot(d, CAMERA_UP) > -5.0) {
+			bare = 1.0 - smoothstep(0.42, 0.56, abs(dot(d, CAMERA_RIGHT)) / w3_hero.w);
+		}
+	}
 	float wave = TIME * 1.15 - dot(rest.xz, w3_wind.xy) * 0.30;  // gusts run over the town with the wind
 	float gust = 0.55 + 0.45 * mix(sin(TIME * 0.8 + foot.x), sin(wave) * 0.7 + sin(wave * 2.7 + 1.3) * 0.3, w3_wind.w);
 	vec2 push = w3_wind.xy * w3_wind.z * 0.0075 * high * high * gust;  // the trunk leans with its height
@@ -75,20 +82,35 @@ float bayer(ivec2 p) {
 	return (B[(p.y & 3) * 4 + (p.x & 3)] + 0.5) / 16.0;
 }
 
+float hash(vec3 p) {
+	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+}
+
+float ragged(vec2 p) {  // soft noise, 0 to 1
+	vec2 i = floor(p);
+	vec2 f = smoothstep(0.0, 1.0, p - i);
+	return mix(mix(hash(i.xyx), hash((i + vec2(1.0, 0.0)).xyx), f.x), mix(hash((i + vec2(0.0, 1.0)).xyx), hash((i + vec2(1.0, 1.0)).xyx), f.x), f.y);
+}
+
 void fragment() {
 	float layer = floor(COLOR.a * 64.0);
 	bool clump = layer > 61.5 && layer < 62.5;
 	bool card = layer > 62.5;
-	float gone = dissolve;
+	if (dissolve > 0.001 && bayer(ivec2(FRAGCOORD.xy)) < dissolve) {
+		discard;
+	}
+	float open_hero = 0.0;  // how far a crown is opened here
 	if (w3_hero.w > 0.0 && eye > 0.5) {  // only what stands between him and the camera, measured on the screen from the middle of his body
 		vec3 d = at - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
-		float before = dot(d, TO_CAMERA);
-		if (before > 0.3) {
-			gone = max(gone, thinned * (1.0 - smoothstep(0.62, 1.0, length(d - TO_CAMERA * before) / w3_hero.w)));
+		if (dot(d, TO_CAMERA) > 0.3) {
+			vec2 s = vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP));
+			vec2 r = vec2(dot(rest, CAMERA_RIGHT), dot(rest, CAMERA_UP));
+			float far_off = length(s * vec2(1.0, 0.85)) / w3_hero.w + (ragged(r * 1.7) - 0.5) * 0.24 + (ragged(r * 5.0) - 0.5) * 0.12;
+			open_hero = 1.0 - smoothstep(0.44, 0.66, far_off);
 		}
-	}
-	if (gone > 0.001 && bayer(ivec2(FRAGCOORD.xy)) < gone) {
-		discard;
+		if (!clump && (card ? open_hero > 0.5 : max(bare, step(0.5, open_hero)) > ragged(rest.xy * 9.0 + rest.z * 7.0) * 0.98 + 0.01)) {
+			discard;
+		}
 	}
 	vec2 uv = UV;
 	vec2 dx = dFdx(UV);
@@ -99,9 +121,12 @@ void fragment() {
 		// Leaves lie at every angle, so blocks cut out of them the way set_lit does it would be slivers. Instead the screen is laid out
 		// with whole blocks (the steps of the world's own block grid as this camera sees them), and each block takes the leaf at its middle.
 		vec3 p = rest / w3_voxel;
-		p -= TO_CAMERA * ((p.x + p.y + p.z) / (TO_CAMERA.x + TO_CAMERA.y + TO_CAMERA.z));
-		vec3 cell = floor(p);
-		float left = -(cell.x + cell.y + cell.z);  // steps still to climb: 0 to 2
+		// (one layer of steps would show rows like the scales of a fish: patches of it lie a block nearer or further off)
+		vec3 patch = floor(p / 3.0 + (hash(floor(p / 7.0)) - 0.5));
+		p -= TO_CAMERA * ((p.x + p.y + p.z - floor(hash(patch) * 3.0)) / (TO_CAMERA.x + TO_CAMERA.y + TO_CAMERA.z));
+		vec3 cell = floor(p + 1e-4);
+		float level = floor(hash(patch) * 3.0);
+		float left = level - (cell.x + cell.y + cell.z);  // steps still to climb: 0 to 2
 		for (int i = 0; i < 3; i++) {
 			vec3 way = (cell + 1.0 - p) / TO_CAMERA;
 			float go = min(way.x, min(way.y, way.z));
@@ -123,7 +148,7 @@ void fragment() {
 		float det = sx.x * sy.y - sx.y * sy.x;
 		vec2 k = abs(det) < 1e-12 ? vec2(0.0) : vec2(to.x * sy.y - to.y * sy.x, sx.x * to.y - sx.y * to.x) / det;
 		uv += dx * k.x + dy * k.y;
-		block = dot(cube, vec3(0.94, 1.12, 0.80)) * (0.90 + 0.20 * fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453)) * mix(1.0, 0.80, smoothstep(0.70, 1.0, max(e.x, max(e.y, e.z))));
+		block = dot(cube, vec3(0.96, 1.08, 0.86)) * (0.68 + 0.64 * hash(cell)) * mix(1.0, 0.88, smoothstep(0.76, 1.0, max(e.x, max(e.y, e.z))));
 	}
 	vec3 n = normalize(facing);
 	vec3 alb;
@@ -134,7 +159,11 @@ void fragment() {
 		float small = max(0.0, 0.5 * log2(texel.x * 1048576.0));  // a small picture of a leaf is mostly half see-through: keep the crown as full as it is near
 		float there = t.a * (1.0 + 0.22 * small);
 		if (clump && eye > 0.5) {  // a leaf seen from its edge is a long streak: let it go
-			there *= smoothstep(0.10, 0.34, abs(dot(normalize(cross(dFdx(rest), dFdy(rest))), TO_CAMERA)));
+			there *= smoothstep(uv.y > 0.5 ? 0.24 : 0.13, uv.y > 0.5 ? 0.52 : 0.38, abs(dot(normalize(cross(dFdx(rest), dFdy(rest))), TO_CAMERA)));
+		}
+		if (clump && open_hero > 0.0) {  // each tuft shrinks to nothing, one sooner than the next: the hole has an edge of leaves
+			vec2 c = fract(uv * 4.0) - 0.5;
+			there *= step(length(c), 0.72 * clamp((1.0 - open_hero) * 1.7 - 0.7 * UV2.y, 0.0, 1.0));
 		}
 		if (there < 0.5) {
 			discard;
@@ -152,18 +181,29 @@ void fragment() {
 	}
 	alb *= tone * block;
 	if (w3_voxel > 0.0) {
-		n = normalize(n + cube * 0.8);
+		n = normalize(n + cube * 0.5);
 	}
 	float thin = clump ? through * leafy : (card ? through * 0.8 : 0.0);
 	vec3 lit = w3_sky * (0.62 + 0.38 * n.y);
 	float face = dot(n, -w3_sun_dir);
 	lit += w3_sun * (0.16 + (1.0 - w3_live_sun) * (max(face, 0.0) + thin * max(-face, 0.0)));
 	lit *= nr.a;
+	bool leaf = clump || card;
+	if (leaf) {  // the sky behind a crown catches its edge: by night the moon's blue
+		float edge = 1.0 - clamp(dot(n, TO_CAMERA), 0.0, 1.0);
+		lit += w3_sky * edge * edge * (0.9 + 2.6 * smoothstep(0.34, 0.15, w3_sky.g));
+	}
 	vec2 g = (at.xz + n.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;
-	lit += texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - 1.2, 0.0) * 0.8) * (0.85 - 0.25 * n.y);
+	vec3 lamp = texture(w3_grid, g).rgb;
+	if (leaf) {  // orange light on green comes out as mustard: a leaf keeps some of its own colour
+		lamp = mix(lamp, vec3(dot(lamp, vec3(0.3, 0.6, 0.1))), 0.55) * vec3(0.80, 1.0, 1.05);
+	} else {
+		lamp = mix(lamp, vec3(dot(lamp, vec3(0.3, 0.6, 0.1))), 0.35) * 0.8 * exp(-max(at.y - 0.7, 0.0) * 0.9);  // (bark is red enough by itself; under the crown it goes dark)
+	}
+	lit += lamp * w3_grid_rect.w * exp(-max(at.y - 1.2, 0.0) * 0.8) * (0.85 - 0.25 * n.y);
 	ALBEDO = alb;
-	ROUGHNESS = clump || card ? 1.0 : nr.b;
-	SPECULAR = clump || card ? 0.0 : 0.35;  // (the sun stands behind the trees: shiny leaves would turn the crowns white)
+	ROUGHNESS = leaf || layer > 55.5 ? 1.0 : nr.b;
+	SPECULAR = leaf || layer > 55.5 ? 0.0 : 0.35;  // (the sun stands behind the trees: shiny leaves would turn the crowns white)
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	if (clump || card || w3_voxel > 0.0) {
 		NORMAL_MAP = vec3(0.5, 0.5, 1.0);

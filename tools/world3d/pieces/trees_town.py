@@ -4,7 +4,7 @@
   (or: blender -b --python tools/world3d/pieces/trees_town.py -- ...)
 
 Needs numpy only. The same seed gives the same files. Writes
-  assets/world3d/pieces/tr_leaves.png     leaf clumps, 4 x 2 cells: r, g = how the leaf is tilted, b = how light it is, a = its shape
+  assets/world3d/pieces/tr_leaves.png     leaf clumps, 4 x 4 cells (the lower half: smaller leaves for the bigger cards of the middle level): r, g = how the leaf is tilted, b = how light it is, a = its shape
   assets/world3d/pieces/tr_cards.png      every piece as the game's camera sees it, 4 x 4 cells: colour and shape
   assets/world3d/pieces/tr_cards_nrm.png  the same with the way each point faces (world x, y, z)
   assets/world3d/pieces/<id>.glb          three meshes: <id> (near), <id>_l1 (a quarter of it), <id>_l2 (two crossed cards, 8 triangles)
@@ -23,7 +23,8 @@ import numpy as np
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 OUT = os.path.join(REPO, 'assets', 'world3d', 'pieces')
 BARK, LEAVES, CLUMP, CARD = 13, 56, 62, 63
-CELLS = ('oak', 'linden', 'birch', 'apple', 'cypress', 'box', 'flower', 'birch_bark')
+CELLS = ('oak', 'linden', 'birch', 'apple', 'cypress', 'box', 'flower', 'birch_bark', 'oak+', 'linden+', 'birch+', 'apple+', 'cypress+', 'box+', 'flower+')
+FINER = 1.6  # so much bigger are the cards of the middle level, and so much smaller the leaves on them
 CAM = np.array([.6123724, .5, .6123724])  # from the ground to the camera (Iso3D.TILT)
 RIGHT = np.array([.7071068, 0, -.7071068])
 UP = np.cross(CAM, RIGHT)
@@ -70,14 +71,27 @@ WIDE = {  # half the width of a leaf along its length (0 = stalk, 1 = tip), for 
     'cypress': lambda t: .13 * np.sin(np.pi * np.clip(t, 0, 1) ** .8) ** .8 * (1 + .45 * np.cos(t * 42)),
 }
 #             leaves, length, spread of their feet, how wild
-HEAP = {'oak': (90, .215, .31, .8), 'linden': (84, .20, .31, .8), 'birch': (84, .155, .34, .9), 'apple': (80, .19, .32, .8), 'box': (130, .125, .37, 1.1), 'cypress': (150, .29, .33, .30)}
+HEAP = {'oak': (90, .225, .31, .8), 'linden': (100, .19, .32, .8), 'birch': (0, .115, 0, 0), 'apple': (80, .19, .32, .8), 'box': (130, .125, .37, 1.1), 'cypress': (150, .29, .33, .30)}
 
 
 def leaf_cell(kind, n):
     q = random.Random('leaf' + kind)
+    fine, kind = kind.endswith('+'), kind.strip('+')
     out = np.zeros((n, n, 4))  # tilt x, tilt y, light, shape
     line = (np.arange(n) + .5) / n - .5
     count, size, spread, wild = HEAP[kind]
+    if fine:
+        count, size, spread = int(count * FINER ** 2), size / FINER, spread + (.10 if kind != 'cypress' else .04)
+    hang = []
+    if kind == 'birch':  # thin twigs that hang down, small leaves along them on both sides
+        size, twigs = size / (1.25 if fine else 1), 22 if fine else 13
+        for k in range(twigs):
+            x0, y0, long, sway = -.40 + .80 * ((k * 7) % twigs + q.uniform(.1, .9)) / twigs, q.uniform(.12, .47), q.uniform(.25, .92), q.uniform(-.12, .12)
+            steps = int(long / size * 2.3)
+            for j in range(steps):
+                u = (j + .5) / steps
+                hang.append((x0 + sway * u * u, y0 - long * u, -math.pi / 2 + (1 if j % 2 else -1) * q.uniform(.55, 1.35) * (1.1 - .5 * u), size * q.uniform(.65, 1.1) * (1.1 - .35 * u), k / (twigs - 1)))
+        count = len(hang)
     for i in range(count):
         t = i / (count - 1)  # the last ones lie on top
         ang, r = q.uniform(0, math.tau), spread * math.sqrt(q.random()) * (1.0 - .45 * t)
@@ -85,13 +99,15 @@ def leaf_cell(kind, n):
         L = size * q.uniform(.75, 1.15)
         if kind == 'cypress':
             fx *= .9
-            fy = q.uniform(-.44, .12)
+            fy = q.uniform(-.44, .40 - size)
             way = math.pi / 2 - fx * 1.3 + q.gauss(0, wild)
         else:
             way = ang + q.gauss(0, wild)
+        if hang:
+            fx, fy, way, L, t = hang[i]
         c, s = math.cos(way), math.sin(way)
         far = math.hypot(fx + c * L, fy + s * L)
-        if max(abs(fx + c * L), abs(fy + s * L)) > .475 or (kind != 'cypress' and far > .47):
+        if max(abs(fx + c * L), abs(fy + s * L), abs(fx), abs(fy)) > .485 or (kind not in ('cypress', 'birch') and far > .47):
             continue
         m = L * 1.15  # (only the part of the picture that the leaf can reach)
         x0, x1, y0, y1 = (int(np.clip((k + .5) * n, 0, n)) for k in (fx - m, fx + m, -fy - m, -fy + m))
@@ -113,21 +129,24 @@ def leaf_cell(kind, n):
     return out
 
 
-def flower_cell(n):
+def flower_cell(n, fine=False):
     q = random.Random('flowers')
     out = np.zeros((n, n, 4))
     y, x = np.mgrid[0:n, 0:n]
     x, y = (x + .5) / n - .5, .5 - (y + .5) / n
-    spots = [(-.27, .25), (.20, .30), (.02, .02), (-.30, -.17), (.30, -.05), (.10, -.31), (-.08, .33), (.33, .16), (-.14, -.34)]
-    for i, (fx, fy) in enumerate(spots):
-        r0 = q.uniform(.085, .125)
-        dx, dy = x - fx - q.uniform(-.02, .02), y - fy
-        r, a = np.hypot(dx, dy) / r0, np.arctan2(dy, dx) + q.uniform(0, 6)
-        for ring, (reach, light) in enumerate(((1.0, .80), (.70, .95), (.40, 1.05))):
-            edge = reach * (.80 + .20 * np.abs(np.cos(a * 2.5 + ring * 1.1)) ** .6)
-            on = r < edge
-            out[on] = np.stack([dx / r0 * .5, dy / r0 * .5, light * (.62 + .38 * r / edge), np.ones_like(r)], -1)[on]
-        out[r < .13, 2] = .55
+    spots = [(-.24, .24), (.23, .27), (.02, -.04), (-.29, -.21), (.30, -.18), (.03, -.36)]
+    if fine:
+        spots = [(-.40 + .20 * (i % 5) + q.uniform(-.05, .05), -.38 + .19 * (i // 5) + q.uniform(-.05, .05)) for i in range(25) if q.random() < .7]
+    for fx, fy in spots:  # open wild roses: five petals with a notch, dark between them, a bright middle
+        r0 = q.uniform(.105, .150) / (FINER if fine else 1)
+        dx, dy = x - fx, y - fy
+        r, a = np.hypot(dx, dy) / r0, np.arctan2(dy, dx) * 5 / math.tau + q.uniform(0, 5)
+        k = np.abs((a % 1) - .5) * 2  # 0 = middle of a petal, 1 = between two
+        edge = (1 - k ** 4 * .42) * (1 - .10 * np.exp(-(k / .16) ** 2))
+        on = r < edge
+        light = (.50 + .50 * np.clip(r / edge, 0, 1) ** .8) * (1 - .55 * k ** 6) * q.uniform(.85, 1.05)
+        light = np.where(r < .24, 1.0, np.where(r < .32, .34, light))
+        out[on] = np.stack([dx / r0 * .5, dy / r0 * .5, light, np.ones_like(r)], -1)[on]
     return out
 
 
@@ -150,17 +169,19 @@ def birch_cell(n):
     return out
 
 
-def leaf_picture():
-    big, sheet = 1024, np.zeros((512, 1024, 4))
-    for i, k in enumerate(CELLS):
-        c = birch_cell(256).repeat(4, 0).repeat(4, 1) if k == 'birch_bark' else flower_cell(big) if k == 'flower' else leaf_cell(k, big)
-        c[..., 0:2] = c[..., 0:2] * .5 + .5
-        a = c[..., 3].copy()
-        c[..., :3] *= a[..., None]
-        for _ in range(2):
-            c = half(c)
-        a = c[..., 3]
-        c = np.dstack([fill(c[..., :3], a), a])
+def leaf_cells(k):
+    """One cell of tr_leaves, 256 x 256: drawn four times as large, then made small."""
+    big = 1024
+    c = birch_cell(256).repeat(4, 0).repeat(4, 1) if k == 'birch_bark' else flower_cell(big, '+' in k) if 'flower' in k else leaf_cell(k, big)
+    c[..., 0:2] = c[..., 0:2] * .5 + .5
+    c[..., :3] *= c[..., 3:]
+    c = half(half(c))
+    return np.dstack([fill(c[..., :3], c[..., 3]), c[..., 3]])
+
+
+def leaf_picture(each=map):
+    sheet = np.zeros((1024, 1024, 4))
+    for i, c in enumerate(each(leaf_cells, CELLS)):
         sheet[i // 4 * 256:i // 4 * 256 + 256, i % 4 * 256:i % 4 * 256 + 256] = c
     return sheet
 
@@ -228,10 +249,10 @@ def tube(s, line, r0, r1, sides, open_, tint, layer=BARK, power=1.0, root=0.0, c
 def place(cell, uv):
     """0 to 1 in a cell of tr_leaves (v up) -> in the whole picture (v down)."""
     i = CELLS.index(cell)
-    return np.stack([(i % 4 + uv[..., 0]) / 4, (i // 4 + 1 - uv[..., 1]) / 2], -1)
+    return np.stack([(i % 4 + uv[..., 0]) / 4, (i // 4 + 1 - uv[..., 1]) / 4], -1)
 
 
-def quads(s, at, out, middle, size, n, cell, tint, open_, q, spread=.42, upright=False, loose=.75, lift=.35, flutter=.10, soft=.45, ball=None):
+def quads(s, at, out, middle, size, n, cell, tint, open_, q, spread=.42, upright=False, loose=.75, lift=.35, flutter=.10, soft=.45, ball=None, form=(1, 1), bend=.30):
     """One clump: n bent leaves-pictures round `at`, looking along `out` more or less. `middle`: what the crown's roundness is felt from."""
     ph = q.random()
     tone = q.uniform(.86, 1.12)
@@ -248,7 +269,7 @@ def quads(s, at, out, middle, size, n, cell, tint, open_, q, spread=.42, upright
             b = np.cross(face, a)
         h = size * q.uniform(.82, 1.18) / 2
         corner = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], float)
-        p = c + (corner[:, :1] * a + corner[:, 1:] * b) * h - face * np.array([.30, 0, .30, 0])[:, None] * h
+        p = c + (corner[:, :1] * a * form[0] + corner[:, 1:] * b * form[1]) * h - face * np.array([bend, 0, bend, 0])[:, None] * h
         p[:, 1] += max(0, -.04 - p[:, 1].min())  # nothing under the ground
         uv = corner * .5 + .5
         if q.random() < .5:
@@ -311,26 +332,27 @@ def nearest_ball(p, balls):
 
 SPECIES = {
     # h: height, bare: where the crown begins, wide: its half width, trunk: its radius, balls: rings of (count, height share, distance share, size share)
-    'oak': dict(cell='oak', tint=(.165, .235, .052), bark=(.80, .70, .60), leaf=.90, thick=.75, bend=.045, root=.9,
-                rings=((6, .24, .74, .36), (5, .52, .50, .38), (3, .76, .24, .33))),
-    'linden': dict(cell='linden', tint=(.155, .270, .058), bark=(.72, .66, .60), leaf=.80, thick=.80, bend=.02, root=.6,
-                   rings=((5, .17, .62, .42), (5, .42, .56, .42), (4, .66, .38, .38), (1, .88, .03, .36))),
-    'birch': dict(cell='birch', tint=(.225, .290, .060), bark=None, leaf=.70, thick=.70, bend=.03, root=.25,
-                  rings=((4, .10, .50, .36), (4, .30, .54, .38), (4, .50, .44, .36), (3, .70, .28, .31), (1, .88, .05, .26))),
-    'apple': dict(cell='apple', tint=(.150, .228, .076), bark=(.70, .62, .55), leaf=.62, thick=.95, bend=.06, root=.5,
+    'oak': dict(cell='oak', tint=(.165, .235, .052), bark=(.80, .70, .60), leaf=.84, clump=6, uneven=.28, thick=.75, bend=.045, root=.9,
+                rings=((7, .22, .76, .32), (6, .50, .56, .33), (4, .72, .30, .31), (1, .84, .05, .27))),
+    'linden': dict(cell='linden', tint=(.170, .300, .062), bark=(.72, .66, .60), leaf=.76, clump=6, uneven=.08, thick=.85, bend=.015, root=.6,
+                   rings=((7, .20, .60, .40), (7, .42, .60, .40), (5, .63, .36, .38), (1, .76, .0, .42))),
+    'birch': dict(cell='birch', tint=(.225, .290, .060), bark=None, leaf=.62, clump=4, uneven=.2, thick=.50, bend=.03, root=.25, hang=True,
+                  rings=((4, .18, .60, .30), (4, .38, .60, .32), (4, .58, .46, .30), (3, .77, .28, .26), (1, .93, .04, .20))),
+    'apple': dict(cell='apple', tint=(.150, .228, .076), bark=(.70, .62, .55), leaf=.55, clump=6, uneven=.14, thick=.95, bend=.06, root=.5,
                   rings=((5, .30, .66, .40), (4, .62, .38, .40), (1, .80, .02, .34))),
 }
 TREES = {
     'tr_oak_a': ('oak', 11, dict(h=7.4, bare=1.9, wide=3.0, trunk=.34)),
     'tr_oak_b': ('oak', 12, dict(h=5.3, bare=1.5, wide=2.0, trunk=.21)),
-    'tr_linden_a': ('linden', 21, dict(h=7.8, bare=1.7, wide=2.15, trunk=.26)),
-    'tr_linden_b': ('linden', 22, dict(h=5.6, bare=1.5, wide=1.55, trunk=.17)),
-    'tr_birch_a': ('birch', 31, dict(h=7.6, bare=1.9, wide=1.60, trunk=.15)),
-    'tr_birch_b': ('birch', 32, dict(h=5.6, bare=1.5, wide=1.20, trunk=.105)),
+    'tr_linden_a': ('linden', 21, dict(h=7.0, bare=1.7, wide=2.45, trunk=.27)),
+    'tr_linden_b': ('linden', 22, dict(h=5.0, bare=1.5, wide=1.70, trunk=.17)),
+    'tr_birch_a': ('birch', 31, dict(h=8.0, bare=2.7, wide=1.45, trunk=.15)),
+    'tr_birch_b': ('birch', 32, dict(h=5.9, bare=2.1, wide=1.10, trunk=.105)),
     'tr_apple_a': ('apple', 41, dict(h=3.9, bare=1.05, wide=1.75, trunk=.17)),
     'tr_apple_b': ('apple', 42, dict(h=3.0, bare=.85, wide=1.25, trunk=.12)),
 }
-LEVELS = (dict(tris=3500, sides=9, clump=8, grow=1.0, twigs=True), dict(tris=900, sides=5, clump=5, grow=1.62, twigs=False))
+# in: how far a tuft is drawn back into its bough, so that the bigger cards of the middle level end at the same outline
+LEVELS = (dict(tris=3500, sides=9, grow=1.0, back=.10, fine='', bend=.30, loose=.75, twigs=True), dict(tris=900, sides=5, grow=FINER, back=.22, fine='+', bend=.05, loose=.40, twigs=False))
 
 
 def balls_of(sp, d, q):
@@ -339,7 +361,7 @@ def balls_of(sp, d, q):
         turn = q.uniform(0, math.tau)
         for i in range(count):
             a = turn + (i + q.uniform(-.22, .22)) * math.tau / count
-            r = big * d['wide'] * q.uniform(.86, 1.14)
+            r = big * d['wide'] * (1 + q.uniform(-1, 1) * sp['uneven'])
             c = np.array([math.cos(a) * far * d['wide'], d['bare'] + tall * (up + q.uniform(-.05, .05)), math.sin(a) * far * d['wide']])
             c[1] = min(c[1], d['h'] - r * .92)
             out.append((c, r))
@@ -347,9 +369,13 @@ def balls_of(sp, d, q):
 
 
 def fruit(s, p, r, tint, o):
-    a = np.array([[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, 1, 0], [0, -1, 0]], float)
-    f = [(4, 1, 0), (4, 2, 1), (4, 3, 2), (4, 0, 3), (5, 0, 1), (5, 1, 2), (5, 2, 3), (5, 3, 0)]
-    s.add(p + a * r, a, a[:, :2] * .1, (.03, .5), np.r_[np.asarray(tint) * o, 55], f)
+    """A ball of 20 triangles."""
+    g = (1 + 5 ** .5) / 2
+    a = unit(np.array([(-1, g, 0), (1, g, 0), (-1, -g, 0), (1, -g, 0), (0, -1, g), (0, 1, g), (0, -1, -g), (0, 1, -g), (g, 0, -1), (g, 0, 1), (-g, 0, -1), (-g, 0, 1)], float))
+    f = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+         (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    tone = (.62 + .38 * a[:, 1:2]) * (.75 + .25 * a[:, :1])
+    s.add(p + a * r, a, a[:, :2] * .1, (.03, .5), np.c_[np.asarray(tint)[None] * o * tone, np.full(12, 55)], f)
 
 
 def tree(kind, seed, d, level):
@@ -357,12 +383,15 @@ def tree(kind, seed, d, level):
     q = random.Random(seed)
     balls = balls_of(sp, d, q)
     open_ = openness(balls, sp['thick'] / d['wide'] * 2.2)
-    dark = lambda p: np.minimum(open_(p), .95) * .9
+    under = d['bare'] + .25
+    dark = lambda p: np.minimum(open_(p), .95) * .9 * (.20 + .80 * np.clip((under * .78 - np.atleast_2d(p)[:, 1]) / (under * .66), 0, 1) ** 1.3)
+    deep = lambda p: np.minimum(open_(p), .95) * .45
     bark = dict(tint=sp['bark'] or (.80, .77, .70), layer=BARK if sp['bark'] else CLUMP, cell=None if sp['bark'] else 'birch_bark')
+    limb = dict(tint=sp['bark'] or (.62, .54, .46), layer=BARK)
     lean = np.array([q.gauss(0, sp['bend']), 0, q.gauss(0, sp['bend'])]) * d['h'] * .5
-    top = np.array([0, d['bare'] + (d['h'] - d['bare']) * (.62 if kind != 'birch' else .86), 0]) + lean * .5
+    top = np.array([0, d['bare'] + (d['h'] - d['bare']) * (.62 if kind != 'birch' else .50), 0]) + lean * .5
     q2 = random.Random(seed + 500)
-    n = 9 if level == 0 else 4
+    n = 12 if level == 0 else 6
     t = np.linspace(0, 1, n + 1)[:, None]
     trunk = np.array([0, -.15, 0]) * (1 - t) + top * t + np.sin(t * math.pi) * lean + np.sin(t * 7 + seed) * np.array([.05, 0, .04]) * d['trunk'] * 4 * t
     tube(s, trunk, d['trunk'], d['trunk'] * .28, lv['sides'], dark, power=.8, root=sp['root'], **bark)
@@ -372,70 +401,74 @@ def tree(kind, seed, d, level):
         y0 = max(d['bare'] * .82, c[1] - np.hypot(c[0], c[2]) * (.75 if kind != 'birch' else 1.1) - .3)
         a = on_trunk(min(y0, top[1] - .1))
         thick = d['trunk'] * (.44 if kind != 'birch' else .30) * (r / d['wide'] / .43) ** .5
-        line = curve(a, c, .16, .06, q2, 4 if level == 0 else 2)
+        line = curve(a, c - unit(c - a) * r * .35, .16, .06, q2, 3 if level == 0 else 2)
         limbs.append((line, thick))
-        tube(s, line, thick, thick * .42, 6 if level == 0 else 4, dark, **bark)
+        tube(s, line, thick, thick * .42, 5 if level == 0 else 3, deep, **limb)
     room = lv['tris'] - sum(len(f) for f in s.f)
     apples = kind == 'apple'
     if apples:
-        room -= 8 * (34 if level == 0 else 9)
+        room -= 8 * (20 * 20 // 8 if level == 0 else 15)
     if lv['twigs']:
-        room -= int(lv['tris'] * .20)
-    many = int(room * .985 / 2 / lv['clump'])
+        room -= int(lv['tris'] * .11)
+    clump = sp['clump'] if level == 0 else 3
+    many = int(room * .985 / 2 / clump)
     pts = crown_points(balls, many, random.Random(seed + 900), under=-.30 if kind != 'birch' else -.6)
     if lv['twigs']:  # branches to the tufts, thinner twigs from them
-        left = int(lv['tris'] * .20)
+        left = int(lv['tris'] * .11)
         q3 = random.Random(seed + 700)
         for (c, r), (line, thick) in zip(balls, limbs):
             own = [p for p in pts if nearest_ball(p, balls)[0] is c]
             q3.shuffle(own)
-            for i, p in enumerate(own[:7]):
-                sides, seg = (4, 3) if i < 3 else (3, 2)
+            for i, p in enumerate(own[:4]):
+                sides, seg = (4, 3) if i < 1 else (3, 2)
                 if left < sides * seg * 2:
                     break
                 left -= sides * seg * 2
                 w = thick * (.40 if i < 3 else .22)
-                tube(s, curve(line[-2 if i % 2 else -3], p, .10, .10, q3, seg), w, w * .35, sides, dark, **bark)
+                tube(s, curve(line[-1 if i % 2 else -2], p, .10, .10, q3, seg), w, w * .35, sides, deep, **limb)
     q4 = random.Random(seed + 300)
-    size = sp['leaf'] * (d['wide'] / {'oak': 3.0, 'linden': 2.15, 'birch': 1.6, 'apple': 1.75}[kind]) ** .5 * lv['grow']
+    size = sp['leaf'] * (d['wide'] / {'oak': 3.0, 'linden': 2.45, 'birch': 1.45, 'apple': 1.75}[kind]) ** .5 * lv['grow']
     for p in pts:
         c, r = nearest_ball(p, balls)
         out = unit(p - c)
         middle = np.array([c[0] * .4, c[1] - r * .5, c[2] * .4])
-        quads(s, p - out * size * .10, out, middle, size, lv['clump'], sp['cell'], sp['tint'], open_, q4, flutter=.05 * lv['grow'], ball=(c, r))
+        quads(s, p - out * size * lv['back'], out, middle, size, clump, sp['cell'] + lv['fine'], sp['tint'], open_, q4, flutter=.05 * lv['grow'], ball=(c, r), bend=lv['bend'],
+              **(dict(upright=True, form=(.85, 1.55 if level == 0 else 1.12), loose=.55, spread=.55) if 'hang' in sp else dict(loose=lv['loose'])))
     if apples:
         q5 = random.Random(seed + 40)
-        for p in far_apart([p for p in crown_points(balls, 160, q5, under=-.5) if p[1] < d['h'] * .86], 34 if level == 0 else 9, q5):
+        for p in far_apart([p for p in crown_points(balls, 160, q5, under=-.5) if d['bare'] + .35 < p[1] < d['h'] * .86], 20 if level == 0 else 6, q5):
             c, r = nearest_ball(p, balls)
-            fruit(s, p + unit(p - c) * size * .16, .062 if level == 0 else .09, (.62, .085, .035) if q5.random() < .8 else (.62, .30, .05), .55 + .45 * open_(p)[0])
+            fruit(s, p + unit(p - c) * size * .24, (.080 if level == 0 else .10) * q5.uniform(.85, 1.1), (.85, .075, .035) if q5.random() < .8 else (.85, .38, .06), .55 + .45 * open_(p)[0])
     return s
 
 
-def cypress(seed, h, wide, trunk, level):
+def cypress(seed, h, wide, trunk, level, belly=.30, sharp=1.9, lumps=.13, tint=(.105, .172, .062)):
+    """belly: at which height it is widest; sharp: how the top draws in; lumps: how uneven its outline is."""
     s, q, lv = Shape(), random.Random(seed), LEVELS[level]
-    form = lambda t: wide * (np.clip(t * 6 + .35, 0, 1) ** .8) * np.clip(1 - np.clip((t - .30) / .72, 0, 1) ** 1.9, .03, 1)
+    form = lambda t: wide * (np.clip(t * 6 + .35, 0, 1) ** .8) * np.clip(1 - np.clip((t - belly) / (1.02 - belly), 0, 1) ** sharp, .03, 1)
     low = .28
     balls = [(np.array([0, low + (h - low) * t, 0]), float(form(t)) * .92 + .02) for t in np.linspace(.03, .95, 15)]
     open_ = openness(balls, .9 / wide)
     tube(s, [(0, -.12, 0), (0, .4, 0), (.02, h * .5, 0), (0, h * .93, .02)], trunk, .02, 7 if level == 0 else 4, lambda p: open_(p) * .8, (.70, .60, .52), root=.6)
-    if level == 0:  # a dark heart, so that no light shows through the thin column
-        pass
     n = 4 if level == 0 else 3
     many = int((lv['tris'] * (.80 if level == 0 else .92) - sum(len(f) for f in s.f)) / 2 / n)
     pts = []
     for i in range(6000):
         t, a = q.uniform(0, 1) ** .85, q.uniform(0, math.tau)
-        lump = 1 + .13 * math.sin(a * 3 + t * 9 + seed) + .08 * math.sin(a * 5 - t * 23)
+        lump = 1 + lumps * math.sin(a * 3 + t * 9 + seed) + lumps * .6 * math.sin(a * 5 - t * 23)
         r = float(form(t)) * lump
         pts.append((math.cos(a) * r, low + (h - low) * t, math.sin(a) * r))
     pts = far_apart(pts[:2600], many, q)
-    size = .52 * (wide / .62) ** .5 * (1 if level == 0 else 1.7)
+    size = .52 * (wide / .62) ** .5 * lv['grow']
     for p in pts:
         out = unit([p[0], .12, p[2]])
         t = (p[1] - low) / (h - low)
         k = size * (1 - .45 * t)
-        quads(s, p - out * k * .22 - np.array([0, k * .12 + max(0, p[1] + k * .4 - h), 0]), out, np.array([0, p[1] - wide * .8, 0]), k, n, 'cypress', (.082, .140, .050), open_, q,
-              spread=.22, upright=True, loose=.38, lift=0, flutter=.02, soft=.55)
+        thin = 1 - .62 * max(0, t - .55) / .45  # the top ends in a point
+        k *= 1 - .25 * max(0, t - .7) / .3
+        quads(s, p - out * k * (.22 if level == 0 else .34) - np.array([0, k * .12 + max(0, p[1] + k * .4 - h), 0]), out, np.array([0, p[1] - wide * .8, 0]), k, n, 'cypress' + lv['fine'], tint, open_, q,
+              spread=.22 * thin, upright=True, loose=.38, lift=0, flutter=.02, soft=.55, form=(thin, 1.05), bend=lv['bend'])
+    quads(s, np.array([0, h - .06, 0]), np.array([0, .2, .98]), np.array([0, h - 1, 0]), .34 * lv['grow'], 3, 'cypress' + lv['fine'], tint, open_, q, spread=.05, upright=True, lift=0, flutter=.02, form=(.32, 1.3), loose=1.0)
     return s
 
 
@@ -482,13 +515,13 @@ def hedge(form, seed, level):
             continue
         pts.append((x, y, z, *n))
     pts = np.array(pts)
-    many = (75 if level == 0 else 17) * (1.15 if form == 'corner' else 1)
+    many = (75 if level == 0 else 24) * (1.15 if form == 'corner' else 1)
     chosen = far_apart(pts[:, :3], int(many), q)
-    size = .36 if level == 0 else .66
+    size = .36 if level == 0 else .36 * FINER
     for p in chosen:
         k = pts[np.linalg.norm(pts[:, :3] - p, axis=1).argmin()]
         out = unit(k[3:])
-        quads(s, p - out * .07, out, p - out * .9, size, 4 if level == 0 else 4, 'box', (.110, .175, .046), open_, q, spread=.40, loose=.42, lift=.05, flutter=.018, soft=.6)
+        quads(s, p - out * (.07 if level == 0 else .15), out, p - out * .9, size, 4, 'box' + LEVELS[level]['fine'], (.110, .175, .046), open_, q, spread=.40, loose=.42, lift=.05, flutter=.018, soft=.6)
     return s
 
 
@@ -505,15 +538,15 @@ def bush(kind, seed, level):
         a = i * 1.05 + .4
         tube(s, curve((math.cos(a) * .06, -.05, math.sin(a) * .06), balls[i % len(balls)][0] + [0, .1, 0], .1, .1, q, 2), .025, .010, 3, .5, (.62, .52, .44))
     n = 6 if level == 0 else 4
-    room = (1100 if level == 0 else 270) - sum(len(f) for f in s.f) - (120 if kind == 'rose' and level == 0 else 24 if kind == 'rose' else 0)
-    size *= 1 if level == 0 else 1.6
+    room = (1100 if level == 0 else 270) - sum(len(f) for f in s.f) - (120 if kind == 'rose' and level == 0 else 40 if kind == 'rose' else 0)
+    size *= lv['grow']
     for p in crown_points(balls, int(room / 2 / n), q, under=-.5):
         c, r = nearest_ball(p, balls)
-        quads(s, p - unit(p - c) * size * .16, unit(p - c), np.array([0, .1, 0]), size, n, cell, tint, open_, q, flutter=.03, ball=(c, r))
+        quads(s, p - unit(p - c) * size * (.16 if level == 0 else .36), unit(p - c), np.array([0, .1, 0]), size, n, cell + lv['fine'], tint, open_, q, flutter=.03, ball=(c, r))
     if kind == 'rose':
-        for p in crown_points(balls, 30 if level == 0 else 6, q, under=.0):
+        for p in crown_points(balls, 60 if level == 0 else 20, q, under=.0):
             c, r = nearest_ball(p, balls)
-            quads(s, p + unit(p - c) * .06, unit(p - c), np.array([0, .1, 0]), .36 if level == 0 else .60, 1, 'flower', (.80, .26, .30), lambda k: .6 + .4 * open_(k), q, spread=.05, loose=.15, flutter=.03)
+            quads(s, p + unit(p - c) * .06, unit(p - c), np.array([0, .1, 0]), .42 if level == 0 else .54, 1, 'flower' + lv['fine'], (.72, .17, .24), lambda k: .6 + .4 * open_(k), q, spread=.05, loose=.15, flutter=.03)
     return s
 
 
@@ -521,8 +554,8 @@ def all_pieces():
     out = {}
     for i, (kind, seed, d) in TREES.items():
         out[i] = (lambda lv, k=kind, s=seed, e=d: tree(k, s, e, lv), dict(kind=kind, trunk=d['trunk'], crown=[d['bare'], d['wide']]))
-    out['tr_cypress_a'] = (lambda lv: cypress(51, 6.6, .66, .10, lv), dict(kind='cypress', trunk=.10, crown=[.3, .66]))
-    out['tr_cypress_b'] = (lambda lv: cypress(52, 4.6, .50, .08, lv), dict(kind='cypress', trunk=.08, crown=[.3, .50]))
+    out['tr_cypress_a'] = (lambda lv: cypress(51, 6.8, .66, .10, lv, .26, 1.45), dict(kind='cypress', trunk=.10, crown=[.3, .66]))
+    out['tr_cypress_b'] = (lambda lv: cypress(57, 4.3, .74, .09, lv, .16, 1.15, .20, (.128, .185, .060)), dict(kind='cypress', trunk=.09, crown=[.3, .74]))
     for j, f in enumerate(('straight', 'corner', 'end')):
         out['tr_hedge' + ('' if f == 'straight' else '_' + f)] = (lambda lv, f=f, j=j: hedge(f, 61 + j, lv), dict(kind='hedge'))
     out['tr_bush_hazel'] = (lambda lv: bush('hazel', 71, lv), dict(kind='bush'))
@@ -653,14 +686,14 @@ MEAN = {BARK: (.105, .075, .052), LEAVES: (.16, .20, .07), 55: (.80, .74, .62)}
 def main():
     args = dict((a[2:].split('=') + ['1'])[:2] for a in sys.argv[1:] if a.startswith('--') and a != '--')
     os.makedirs(OUT, exist_ok=True)
-    sheet = leaf_picture()
-    names = list(all_pieces())
-    jobs = [(k, i, sheet) for k, i in enumerate(names) if 'only' not in args or i in args['only'].split(',')]
+    names = [i for i in all_pieces() if 'only' not in args or i in args['only'].split(',')]
+    places = list(all_pieces())
+    work = lambda each: (s := leaf_picture(each), j := [(places.index(i), i, s) for i in names], list(each(one, j)))
     if 'bpy' in sys.modules:  # (Blender's own Python cannot start itself again)
-        made = list(map(one, jobs))
+        sheet, jobs, made = work(map)
     else:
         with multiprocessing.Pool() as pool:
-            made = pool.map(one, jobs, 1)
+            sheet, jobs, made = work(lambda f, x: pool.map(f, x, 1))
     if 'only' in args:  # to try something: the pictures and the list stay as they are
         return
     N = 256

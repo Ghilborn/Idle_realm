@@ -1091,6 +1091,10 @@
    [
     "2026-12-25 04:35",
     "Owner, 2026-12-25, on the curb: \"2 yes\" (use it along all town roads). Now into the game."
+   ],
+   [
+    "2026-12-25 04:55",
+    "In the running game (Kerb3D is a layer of World3DView, KerbLines knows where it runs, Ground3D ends paving and grass at its line, walkers step up onto it). Tests: kerb 2, ground, origin pass. Open: a lighter level for Medium, speed on the phone (S2-40)."
    ]
   ]
  }

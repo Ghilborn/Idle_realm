@@ -69,7 +69,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-37 | One corner of the world (owner approves) | S | S2-29, S2-31 | - |  |
 | [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | From S2-35: doors and windows for the five other styles are pushed, picture review/S2-35/five_styles_old_and_n |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | BLOCKED: Waits for one run on the owner's phone (Find out, 4 min) with an app built from ad41bb35 or later. he |
-| [~] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | Owner, 2026-12-25, on the curb: "2 yes" (use it along all town roads). Now into the game. |
+| [~] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | In the running game (Kerb3D is a layer of World3DView, KerbLines knows where it runs, Ground3D ends paving and |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [~] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | claimed by helper-houses |
 | [ ] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | - |  |

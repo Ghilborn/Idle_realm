@@ -459,13 +459,17 @@
   ]
  },
  "S2-25": {
-  "state": "claimed",
+  "state": "done",
   "by": "cloud-a",
   "since": "2026-12-25 01:48",
   "log": [
    [
     "2026-12-25 01:48",
     "claimed by cloud-a"
+   ],
+   [
+    "2026-12-25 02:00",
+    "done, commit c39eafa: lab at Ultra 1,465 -> 240 MB of textures; files 233 -> 247 MB; six pairs blind (Opus): could not tell in any; whole suite 388 of 389, plants repeatable also fails on main; first change of outfit 0.97 -> 0.27 s. Not checked: the phone"
    ]
   ]
  },

@@ -50,7 +50,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | - |  |
 | [x] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | done, commit 3b6772b: w3 test world3d,interior on 3b6772b (after the merge with S2-14's first push): 20 passed |
 | [ ] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | - |  |
-| [~] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | claimed by helper-kit |
+| [~] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | For S2-10 and S2-27. kit.json: '<sheet without kit4/>/<id>' -> mesh (a list: one by the dice of its place; ''  |
 | [ ] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | - |  |
 | [ ] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | - |  |
 | [ ] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | - |  |

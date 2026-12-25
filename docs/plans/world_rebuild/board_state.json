@@ -425,6 +425,10 @@
    [
     "2026-12-25 01:24",
     "claimed by helper-kit"
+   ],
+   [
+    "2026-12-25 02:09",
+    "For S2-10 and S2-27. kit.json: '<sheet without kit4/>/<id>' -> mesh (a list: one by the dice of its place; '' = nothing to put), part, turn, up, once, along, shift; 'run' = pictures added to u per cell along the piece. tools/world3d/kit/stand.gd puts a planned house together and is written to be taken over by KitHouse: spots() places, lie() sag and tint drift, melt() one mesh, open_fronts() counters and awnings beside a shop's door, floors(). Houses must cast shadows DOUBLE_SIDED (the plan has no back walls or far slopes). Near corner posts carry 'clip' in the opened view: cut them at STUB. New styles: a class like Timber/Fieldstone in houses.py, then make.sh (bakes only what changed, about a minute), ids.sh --styles=... must say IDS OK, sheet.sh takes the pictures. BuildingKit needs the json of the old kit: git sparse-checkout add '/assets/rendered/kit4/*.json' '/assets/rendered/buildings3/*.json' '/assets/rendered/buildings2/*.json'. The ten worlds hold no village within reach, so village houses (log) are not counted yet."
    ]
   ]
  },

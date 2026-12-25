@@ -17,6 +17,7 @@ const LAYERS := [
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
 	["FxLayer", "res://scripts/world3d/fx_layer.gd"],
+	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],
 ]
 ## The game's day starts at dawn: share of the day -> hour on the clock (evening ends at 20, the short night runs to dawn).
 const DAWN := 5.5
@@ -227,6 +228,8 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 
 func _on_item_made(chunk: Vector2i, item: Dictionary) -> void:
 	for layer in layers:
+		layer.saw_item(item)
+	for layer in layers:
 		if layer.wants(item.kind):
 			var entry := {"item": item, "layer": layer, "made": null, "done": false, "gone": false}
 			if not _items.has(chunk):
@@ -237,6 +240,8 @@ func _on_item_made(chunk: Vector2i, item: Dictionary) -> void:
 
 
 func _on_item_freed(chunk: Vector2i, item: Dictionary) -> void:
+	for layer in layers:
+		layer.lost_item(item)
 	var list: Array = _items.get(chunk, [])
 	for i in list.size():
 		var entry: Dictionary = list[i]
@@ -384,9 +389,9 @@ func _step(delta: float) -> void:
 	_aim(at, delta)
 	_set_hour()
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (crowns before him thin out: leaf.gdshader)
-	grid.step(delta, Vector2(at.x, at.z))
 	for layer in layers:
 		layer.step(delta)
+	grid.step(delta, Vector2(at.x, at.z))  # (after the lamps have moved)
 
 
 ## Where a walker's feet are in 3D: exactly under its 2D place, as high as its 2D body is lifted; somebody upstairs is over the

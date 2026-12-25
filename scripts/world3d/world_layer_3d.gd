@@ -48,6 +48,15 @@ func drop_item(_item: Dictionary, made: Variant) -> void:
 		(made as Node).queue_free()
 
 
+## Every item that comes or goes, whoever shows it: for a layer that only wants to know (LampKeeper).
+func saw_item(_item: Dictionary) -> void:
+	pass
+
+
+func lost_item(_item: Dictionary) -> void:
+	pass
+
+
 ## Is everything of this chunk really there (nothing still loading)? Behind a loading screen or a fade the view waits for it.
 func is_ready(_chunk: Vector2i) -> bool:
 	return true

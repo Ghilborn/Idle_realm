@@ -200,6 +200,7 @@ class Houses extends WorldLayer3D:
 	var _waiting: Array[Node3D] = []  # holders whose set still loads
 	var _open: Node3D
 	var _up := false  # the hero is on an upper floor of it
+	var _lamps := {}  # holder -> number in the light grid: the light before a block's door
 
 	func wants(kind: String) -> bool:
 		return kind == "building"
@@ -236,13 +237,42 @@ class Houses extends WorldLayer3D:
 			holder.add_child(f.node())
 		(holder.get_child(1) as Node3D).visible = false
 		add_child(holder)
+		_join(holder, b)
 		return holder
+
+	## A block in the light grid: its walls with a gap at the door, and a lamp before it.
+	func _join(holder: Node3D, b: Dictionary) -> void:
+		var r: Rect2i = b.rect
+		var o := Vector2(holder.position.x, holder.position.z)
+		var size := Vector2(r.size)
+		var walls: Array[Rect2] = []
+		var gap := Vector2((b.door as Vector2i) - r.position) if b.has("door") else Vector2(-9, -9)
+		for side: Array in [[Rect2(0, 0, size.x, 0.3), gap.y == 0.0], [Rect2(0, size.y - 0.3, size.x, 0.3), gap.y == size.y - 1.0]]:
+			var q: Rect2 = side[0]
+			if side[1]:
+				walls.append(Rect2(o + q.position, Vector2(gap.x, 0.3)))
+				q = Rect2(gap.x + 1.0, q.position.y, size.x - gap.x - 1.0, 0.3)
+			walls.append(Rect2(o + q.position, q.size))
+		for side: Array in [[Rect2(0, 0, 0.3, size.y), gap.x == 0.0 and not walls.size() > 2], [Rect2(size.x - 0.3, 0, 0.3, size.y), gap.x == size.x - 1.0 and not walls.size() > 2]]:
+			var q: Rect2 = side[0]
+			if side[1]:
+				walls.append(Rect2(o + q.position, Vector2(0.3, gap.y)))
+				q = Rect2(q.position.x, gap.y + 1.0, 0.3, size.y - gap.y - 1.0)
+			walls.append(Rect2(o + q.position, q.size))
+		view.grid.set_walls(holder, walls)
+		if b.has("door_front"):
+			var at := Iso3D.at(b.door_front)
+			_lamps[holder] = view.grid.add(Vector2(at.x, at.z), Color.BLACK, 4.5)
 
 	func _side(b: Dictionary) -> String:
 		return String({"+y": "S", "+x": "E", "-y": "N", "-x": "W"}.get(b.get("door_side", "+y"), "S"))
 
 	func drop_item(item: Dictionary, made: Variant) -> void:
 		_waiting.erase(made)
+		view.grid.clear_walls(made)
+		if _lamps.has(made):
+			view.grid.remove(_lamps[made])
+			_lamps.erase(made)
 		_sets = _sets.filter(func(s: SetNode) -> bool: return s.get_parent() != made)
 		if _open == made:
 			_open = null
@@ -284,6 +314,8 @@ class Houses extends WorldLayer3D:
 				break  # one a frame
 		for s in _sets:
 			s.lamps = float(view.clock.now.lamps)
+		for holder: Node3D in _lamps:
+			view.grid.tint(_lamps[holder], KitLight.CANDLE.srgb_to_linear() * (1.6 * float(view.clock.now.lamps)))
 		var inside: Node3D = null
 		var here := World3DView.ground_of(hero.cell)
 		for ch: Node3D in get_children():

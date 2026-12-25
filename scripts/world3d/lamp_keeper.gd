@@ -1,0 +1,286 @@
+class_name LampKeeper
+extends WorldLayer3D
+## Tells the light grid of the running game every flame and every wall round the hero (docs/plans/world_rebuild, S2-06; GUIDE.md 3.3).
+## It draws nothing: a layer of World3DView, stepped before the grid.
+##
+## Flames: the LightGlows of the 2D game (Lighting.add: the hero's torch, trinket and spells, a miner's torch), props that shine
+## (Lighting.PROP_LIGHTS) and the torches of crypts. Houses bring their own (SetNode.join, KitHouse.join), and whatever stands inside a
+## house is left to it: it would shine twice.
+## Walls: cells that stop light (rock, city walls, all that is not floor underground), the edges of raised ground, tree trunks. A house
+## brings its own walls too.
+
+const PX := 45.0  # 2D pixels of a LightGlow's radius to one unit
+const REACH := 1.35  # the grid's light thins out sooner than the 2D glow with its long tail
+const POWER := 2.1  # a glow of energy 1 is as strong as a lantern of KitLight
+const DARK := 0.02  # Lighting's own limit: weaker shines on nothing
+const RIM := 0.3  # how thick the edge of raised ground is on the wall map
+const TRUNK := 0.4
+const ROWS := 4  # rows of cells in one go
+const NEAR := 16.0  # units from the hero; what is farther is not reckoned
+const CRYPT := {"wall_torch": [115.0, Color(1.0, 0.65, 0.30), 0.13, 0.75], "wall_alcove_lit": [90.0, Color(1.0, 0.74, 0.42), 0.08, 0.5], "brazier": [155.0, Color(1.0, 0.62, 0.28), 0.14, 0.9],
+	"candle_stand": [85.0, Color(1.0, 0.80, 0.48), 0.06, 0.6], "altar": [110.0, Color(0.76, 0.62, 1.0), 0.05, 0.6]}  # as DungeonKit has them, stronger: no 2D ambient here
+
+
+## A flame that stays where it is.
+class Flame:
+	var item: Dictionary
+	var cell := Vector2i.ZERO
+	var at := Vector2.ZERO  # in cells, the middle of cell (0, 0) at 0.5, 0.5
+	var colour := Color.WHITE  # linear, times its strength
+	var reach := 3.0
+	var flicker := 0.0
+	var dice := 0.0
+	var number := -1  # in the grid, -1 = out
+	var indoors := false
+
+
+var flames: Array[Flame] = []
+
+var _glows := {}  # LightGlow -> number in the grid
+var _pieces: Array = []  # the items of the city walls that are here
+var _houses: Array = []  # the items of the buildings that are here
+var _half := {}  # chunk -> [Array[Rect2], next row]
+var _done := {}  # chunk -> its rectangles in cells
+
+
+# --- walls -------------------------------------------------------------------------------------------------------------
+
+func load_chunk(chunk: Vector2i) -> bool:
+	if not _half.has(chunk):
+		_half[chunk] = [[] as Array[Rect2], 0]
+	var job: Array = _half[chunk]
+	var n := world.chunk_size
+	var from: int = job[1]
+	_scan(Rect2i(chunk * n + Vector2i(0, from), Vector2i(n, mini(ROWS, n - from))), job[0])
+	job[1] = from + ROWS
+	if from + ROWS < n:
+		return false
+	_half.erase(chunk)
+	_done[chunk] = job[0]
+	_send(chunk)
+	return true
+
+
+func free_chunk(chunk: Vector2i) -> void:
+	_half.erase(chunk)
+	if _done.erase(chunk):
+		view.grid.clear_walls(chunk)
+
+
+func refresh(chunk: Vector2i, _rect: Rect2i) -> void:
+	_half.erase(chunk)
+	while not load_chunk(chunk):
+		pass
+
+
+func is_ready(chunk: Vector2i) -> bool:
+	return _done.has(chunk)
+
+
+## How light meets a cell: 1 = a wall, 0.5 = a trunk, 0 = open.
+func stops(cell: Vector2i) -> float:
+	var tile := world.view_tile(cell)
+	if Dungeons.is_dungeon(cell):
+		return 0.0 if tile == WorldGenerator.Tile.FLOOR or world.generator.is_walkable(cell) else 1.0
+	match tile:
+		WorldGenerator.Tile.WALL, WorldGenerator.Tile.OUTCROP, WorldGenerator.Tile.VOID:
+			return 1.0
+		WorldGenerator.Tile.TREE:
+			return 0.5
+	return 0.0
+
+
+## The walls of some rows of cells, as rectangles in cells; walls side by side are one.
+func _scan(cells: Rect2i, out: Array[Rect2]) -> void:
+	var gen := world.generator
+	var raised := not Dungeons.is_dungeon(cells.position) and gen.has_relief_in(cells.grow(1))
+	for y in range(cells.position.y, cells.end.y):
+		var run := 0
+		for x in range(cells.position.x, cells.end.x + 1):
+			var cell := Vector2i(x, y)
+			var s := stops(cell) if x < cells.end.x else 0.0
+			if s == 1.0:
+				run += 1
+				continue
+			if run > 0:
+				out.append(Rect2(x - run, y, run, 1.0))
+				run = 0
+			if s == 0.5:
+				out.append(Rect2(x + 0.5 - TRUNK * 0.5, y + 0.5 - TRUNK * 0.5, TRUNK, TRUNK))
+			if raised and x < cells.end.x:
+				_edges(gen, cell, out)
+
+
+## Raised ground stops light at its edge, but for ramps and stairs.
+func _edges(gen: WorldGenerator, cell: Vector2i, out: Array[Rect2]) -> void:
+	var here := gen.relief_at(cell)
+	if Heights.level_of(here) == 0:
+		return
+	for d: Vector2i in Heights.DIRS:
+		var there := gen.relief_at(cell + d)
+		if Heights.level_of(there) >= Heights.level_of(here) or Heights.edge_open(here, there, d, 0, 0):
+			continue
+		var c := Vector2(cell)
+		if d.x != 0:
+			out.append(Rect2(c.x + (1.0 - RIM if d.x > 0 else 0.0), c.y, RIM, 1.0))
+		else:
+			out.append(Rect2(c.x, c.y + (1.0 - RIM if d.y > 0 else 0.0), 1.0, RIM))
+
+
+func _send(chunk: Vector2i) -> void:
+	var o := Vector2(Iso3D.origin)
+	var here: Array[Rect2] = []
+	for r: Rect2 in _done[chunk]:
+		here.append(Rect2(r.position - o, r.size))
+	if here.is_empty():
+		view.grid.clear_walls(chunk)
+	else:
+		view.grid.set_walls(chunk, here)
+
+
+func _send_piece(item: Dictionary) -> void:
+	var r: Rect2i = item.data.rect
+	var out: Array[Rect2] = []
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if not world.generator.is_walkable(Vector2i(x, y)):
+				out.append(Rect2(Vector2(x, y) - Vector2(Iso3D.origin), Vector2.ONE))
+	view.grid.set_walls("wall %s" % r, out)
+
+
+# --- flames that stay ----------------------------------------------------------------------------------------------------
+
+func saw_item(item: Dictionary) -> void:
+	var d: Dictionary = item.data
+	match String(item.kind):
+		"building":
+			_houses.append(item)
+			for f in flames:
+				f.indoors = f.indoors or (d.rect as Rect2i).has_point(f.cell)
+		"wall":  # a piece of a city's or castle's wall, a tower: all of it that nobody walks through
+			_pieces.append(item)
+			_send_piece(item)
+		"prop":
+			var about: Array = Lighting.PROP_LIGHTS.get(String(d.kind), [])
+			if about.is_empty():
+				return
+			var way: Vector2i = (d.get("meta", {}) as Dictionary).get("face", Vector2i.ZERO)
+			_add(item, item.cell, Vector2(item.cell) + Vector2(0.5, 0.5) + Vector2(way) * 0.3, [about[0], about[1], about[2], about[4]])
+		"dungeon":
+			var part: Rect2i = d.rect
+			for e: Dictionary in (d.layout as Dictionary).get("wall_edges", []):
+				if CRYPT.has(String(e.kind)) and part.has_point(e.cell):
+					_add(item, e.cell, Vector2(e.u, e.v) + Vector2(0.5, 0.5) - Vector2(e.dir) * 0.2, CRYPT[String(e.kind)])
+			for p: Dictionary in (d.layout as Dictionary).get("crypt_props", []):
+				if CRYPT.has(String(p.kind)) and part.has_point(p.cell):
+					_add(item, p.cell, Vector2(p.cell) + Vector2(0.5, 0.5), CRYPT[String(p.kind)])
+
+
+func lost_item(item: Dictionary) -> void:
+	for i in range(_pieces.size() - 1, -1, -1):
+		if is_same(_pieces[i], item):
+			_pieces.remove_at(i)
+			view.grid.clear_walls("wall %s" % item.data.rect)
+	for i in range(_houses.size() - 1, -1, -1):
+		if is_same(_houses[i], item):
+			_houses.remove_at(i)
+	for i in range(flames.size() - 1, -1, -1):
+		if is_same(flames[i].item, item):
+			_out(flames[i])
+			flames.remove_at(i)
+
+
+## about: [radius in 2D pixels, colour, flicker, energy]
+func _add(item: Dictionary, cell: Vector2i, at: Vector2, about: Array) -> void:
+	var f := Flame.new()
+	f.item = item
+	f.cell = cell
+	f.at = at
+	f.colour = (about[1] as Color).srgb_to_linear() * (float(about[3]) * POWER)
+	f.reach = float(about[0]) / PX * REACH
+	f.flicker = about[2]
+	f.dice = float(posmod(hash(cell), 100)) / 10.0
+	f.indoors = _houses.any(func(h: Dictionary) -> bool: return (h.data.rect as Rect2i).has_point(cell))
+	flames.append(f)
+
+
+func _out(f: Flame) -> void:
+	if f.number >= 0:
+		view.grid.remove(f.number)
+		f.number = -1
+
+
+# --- every frame ---------------------------------------------------------------------------------------------------------
+
+func step(_delta: float) -> void:
+	var grid := view.grid
+	var now := view.clock.now
+	grid.day = maxf(maxf(now.sky.x, now.sky.y), now.sky.z)
+	var t := Time.get_ticks_msec() / 1000.0
+	var o := Vector2(Iso3D.origin)
+	var middle := view.place_of(hero)
+	var near := Vector2(middle.x, middle.z)
+	for f in flames:
+		var at := f.at - o
+		if f.indoors or float(now.lamps) <= DARK or at.distance_to(near) > NEAR + f.reach:
+			_out(f)
+			continue
+		if f.number < 0:
+			f.number = grid.add(at, f.colour, f.reach, _wide(f.reach))
+		grid.move(f.number, at)
+		grid.tint(f.number, f.colour * (float(now.lamps) * (1.0 + f.flicker * wobble(t + f.dice))))
+	_step_glows(t, near)
+
+
+## The bright middle of a flame: a torch lights more ground than a candle.
+static func _wide(reach: float) -> float:
+	return maxf(0.7, reach * 0.22)
+
+
+## As LightGlow flickers.
+static func wobble(t: float) -> float:
+	return 0.6 * sin(t * 9.0) + 0.4 * sin(t * 23.0)
+
+
+func _step_glows(t: float, near: Vector2) -> void:
+	var grid := view.grid
+	var lit := {}
+	for one: Variant in Lighting._lights:
+		if not is_instance_valid(one) or (one as LightGlow).get_parent() == null:
+			continue
+		var g: LightGlow = one
+		var energy := g.base_energy * maxf(Lighting.night, g.day_floor)
+		if energy <= DARK:
+			continue
+		var holder: Variant = _shown_by(g)
+		if holder == null:
+			continue
+		var p := view.place_of(holder) if holder is Walker else Iso3D.from_px((g.get_parent() as Node2D).global_position - world.global_position, view.zero)
+		var at := Vector2(p.x, p.z)
+		var reach := g.texture_scale * 64.0 / LightGlow.RANGE / PX * REACH  # (the hero changes the picture's scale, not `radius`)
+		if at.distance_to(near) > NEAR + reach:
+			continue
+		var c := g.color.srgb_to_linear() * (energy * POWER * (1.0 + g.flicker * wobble(t + g._seed)))
+		if not _glows.has(g):
+			_glows[g] = grid.add(at, c, reach, _wide(reach))
+		grid.move(_glows[g], at, reach)
+		grid.tint(_glows[g], c)
+		lit[g] = true
+	for g: Variant in _glows.keys():
+		if not lit.has(g):
+			grid.remove(_glows[g])
+			_glows.erase(g)
+
+
+## Whoever carries this glow (a Walker, or else the node it hangs on), null when it does not show now. The 3D view hides a walker's 2D
+## body (`visual`): that alone puts out no light.
+func _shown_by(g: LightGlow) -> Variant:
+	var n := g.get_parent()
+	var first := n
+	while n != null and n != world:
+		if n is Walker:
+			return n if (n as Walker).visible else null
+		if n is CanvasItem and not (n as CanvasItem).visible and not (n.get_parent() is Walker and n == (n.get_parent() as Walker).visual):
+			return null
+		n = n.get_parent()
+	return first if n == world else null

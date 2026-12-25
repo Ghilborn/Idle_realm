@@ -523,13 +523,15 @@ Fine compression for the light pictures would add about 70 MB. The largest singl
 
 | | Low | Med-Low | Med | Med-High | High | Ultra (new) |
 |---|---|---|---|---|---|---|
-| World resolution | 55% | 62% | 70% | 75% | 80% | 100% |
+| World resolution | 55% | 62% | 80% | 85% | 100% | 100% |
+| ... when the game is slow, never below | 55% | 55% | 80% | 80% | 85% | 85% |
 | Live sun shadow | off | off | 1024 | 2048 | 2048 soft | 4096 soft |
 | Light grid | 64, 10 a second | 64, 15 | 96, 20 | 128, 30 | 128, 60 | 192, 60 |
-| Grass | none | 25% | 50% | 75% | 100% | 150% |
+| Grass | none | 25% | 75% | 90% | 100% | 150% |
 | Mist, sun shafts | off | off | mist | mist | both | both |
 | Water | flat colour | flat | sky tint | sky tint | lamp streaks | true mirror |
 | Smoothing (MSAA) | off | off | 2x | 2x | 4x | 4x |
+| Edges smoothed once more (SMAA) | off | off | on | on | on | on |
 | Frames a second | 30 | 30 | 30 | 60 | 60 | 60 |
 
 Low was 24 until the phone showed that a screen of 60 pictures a second turns 24 into 20. The stored light is the same on every step: it carries the look.

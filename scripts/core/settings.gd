@@ -3,7 +3,7 @@ extends RefCounted
 ## Player settings that aren't part of a character (user://settings.cfg).
 
 const PATH := "user://settings.cfg"
-const DEFAULTS := {"see_through": true, "dev_mode": false, "graphics_quality": 2, "view3d": false}
+const DEFAULTS := {"see_through": true, "dev_mode": false, "graphics_quality": 2, "view3d": false, "block_size": 0}
 
 ## 6-tier 3D character graphics quality presets (Hero, NPCs, Enemies/Bosses).
 const QUALITY_TIERS: Array[Dictionary] = [
@@ -39,6 +39,11 @@ static func get_value(key: String) -> Variant:
 	if not cfg.has_section_key("game", key):
 		return DEFAULTS.get(key)
 	return cfg.get_value("game", key)
+
+
+## Has the player (or the first start) ever chosen this?
+static func is_set(key: String) -> bool:
+	return _load().has_section_key("game", key)
 
 
 static func set_value(key: String, value: Variant) -> void:

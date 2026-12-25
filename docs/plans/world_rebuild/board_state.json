@@ -645,6 +645,10 @@
    [
     "2026-12-25 02:59",
     "claimed by helper-tavern"
+   ],
+   [
+    "2026-12-25 03:06",
+    "Step 1 is pushed: layers 2, 3, 4, 7, 24, 42 have no joints any more; same numbers, spans and mean brightness. stones() and stone_block() look right with them as they are. Flat walls that still wear them are plain until S2-31 lays the stones."
    ]
   ]
  },

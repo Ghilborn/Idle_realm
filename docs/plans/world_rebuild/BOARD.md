@@ -60,7 +60,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Scope changed by the owner (2026-12-25): the list is oak, birch, pine, willow, hedge and both bushes. Pine rep |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [~] | S2-31 | Walls laid from real stones (owner approves) | L | S2-09 | helper-kit | The cause of the random lines: library layers 2, 3, 4, 7 have wavy painted joints, also on modelled stones. S2 |
-| [~] | S2-32 | The library made again | L | S1-18 | helper-tavern | claimed by helper-tavern |
+| [~] | S2-32 | The library made again | L | S1-18 | helper-tavern | Step 1 is pushed: layers 2, 3, 4, 7, 24, 42 have no joints any more; same numbers, spans and mean brightness.  |
 | [~] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | claimed by helper-light |
 | [ ] | S2-34 | Houses with a shape | L | S2-31 | - |  |
 | [~] | S2-35 | The doors, a second look | S | S2-30 | helper-catalogue | claimed by helper-catalogue |

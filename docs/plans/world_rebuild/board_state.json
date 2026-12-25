@@ -530,6 +530,17 @@
    ]
   ]
  },
+ "S2-28": {
+  "state": "claimed",
+  "by": "helper-catalogue",
+  "since": "2026-12-25 02:22",
+  "log": [
+   [
+    "2026-12-25 02:22",
+    "claimed by helper-catalogue"
+   ]
+  ]
+ },
  "S2-29": {
   "state": "claimed",
   "by": "helper-trees",

@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**22 of 134 done**, 0 claimed, 0 waiting for the owner, 1 blocked. About 101 hours of work left.
+**22 of 134 done**, 1 claimed, 0 waiting for the owner, 1 blocked. About 101 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -39,7 +39,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
-| [ ] | S2-24 | The newest main comes in **ready** | S | S1-18 | - |  |
+| [~] | S2-24 | The newest main comes in | S | S1-18 | cloud-a | claimed by cloud-a |
 | [ ] | S2-25 | The people's pictures take less memory | L | S2-24 | - |  |
 | [ ] | S2-26 | What the reviewers found **ready** | M | S1-18 | - |  |
 | [ ] | S2-01 | The 2D world stops drawing **ready** | M | S1-18 | - |  |

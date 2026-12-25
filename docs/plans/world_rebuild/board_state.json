@@ -363,5 +363,16 @@
     "BLOCKED: the 60 models are only on the owner's PC; they have been asked to push them. Needed first by S2-08 (forge, smelter) and S2-11 (stalls, street lights, wagons)"
    ]
   ]
+ },
+ "S2-24": {
+  "state": "claimed",
+  "by": "cloud-a",
+  "since": "2026-12-25 01:21",
+  "log": [
+   [
+    "2026-12-25 01:21",
+    "claimed by cloud-a"
+   ]
+  ]
  }
 }

@@ -7,9 +7,20 @@ extends Node
 ## A town's outdoor props shown by PoiManager (see _spawn_nodes).
 const TOWN_LANDMARKS := ["well", "fountain", "stall", "gallows", "hitching_post"]
 
+## With WorldMap.draws false: what the 3D side has to show, as SettlementStreamer tells it for the home city (an extra
+## city's streamer is passed on here, so whoever listens needs only this and the home city's). Its kinds, and besides:
+##   place     a whole location: the POI's dictionary (type, rect, ...), before its parts    animals and people keep nodes
+##   dungeon   {layout, rect}: the part of a dungeon level that lies in this chunk
+##   building  also crypts, ruins and outbuildings         prop  also {cell, kind, style, meta} in dungeons
+## A location comes and goes as a whole, so an item's chunk may be one that is not loaded (yet).
+signal item_made(chunk: Vector2i, item: Dictionary)
+signal item_freed(chunk: Vector2i, item: Dictionary)
+var made_3d: Dictionary = {}  # chunk -> Array of the items that stand now
+
 var world: WorldMap
 var hero: Hero
 
+var _items: Dictionary = {}  # poi id or dungeon chunk (as [chunk]) -> Array of its items
 var _active: Dictionary = {}  # poi id (region) -> {poi, chunks: {chunk: true}, nodes: Array[Node2D], streamer}
 var _dungeon_nodes: Dictionary = {}  # dungeon-space chunk -> Array of stairs and chest props
 
@@ -78,6 +89,8 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 		return
 	var nodes: Array[Node2D] = []
 	for lay in layouts:
+		if not world.draws:
+			_give_3d([chunk], "dungeon", rect.position, {"layout": lay, "rect": rect})
 		var wanted: Array[Dictionary] = []
 		if bool(lay.get("organic", false)):
 			_mine_props(lay, wanted)  # caves and mines: tunnels, no stairs
@@ -94,6 +107,10 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 		for w in wanted:
 			if not rect.has_point(w["cell"]):
 				continue
+			if not world.draws:
+				w["style"] = String(lay.get("style", ""))
+				_give_3d([chunk], "prop", w["cell"], w)
+				continue
 			var prop := PropArt.new()
 			prop.dungeons = world.generator.dungeons
 			for mk: String in (w.get("meta", {}) as Dictionary):
@@ -106,7 +123,9 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 			prop.visible = world.is_shown(w["cell"])
 			world.add_child(prop)
 			nodes.append(prop)
-		if Dungeons.is_cave_style(lay):
+		if not world.draws:
+			pass
+		elif Dungeons.is_cave_style(lay):
 			var lstyle := String(lay.get("style", ""))
 			var is_swamp := lstyle == "swamp_cave"
 			var is_oasis := lstyle == "corrupted_oasis"
@@ -207,6 +226,7 @@ func _on_chunk_unloaded(chunk: Vector2i) -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_dungeon_nodes.erase(chunk)
+	_free_3d([chunk])
 	for id: Vector2i in _active.keys():
 		var a: Dictionary = _active[id]
 		(a["chunks"] as Dictionary).erase(chunk)
@@ -218,6 +238,7 @@ func _on_chunk_unloaded(chunk: Vector2i) -> void:
 			if st != null and is_instance_valid(st):
 				st.queue_free()  # (frees the city's buildings, props, walls and townsfolk)
 			_active.erase(id)
+			_free_3d(id)
 
 
 ## An extra city (roadmap 14.10) streams its buildings, walls, props and townsfolk like the home
@@ -227,11 +248,73 @@ func _city_streamer(p: Dictionary) -> SettlementStreamer:
 	st.secondary = true
 	st.name = "City_%s" % String(p["name"])
 	add_child(st)
+	st.item_made.connect(func(chunk: Vector2i, item: Dictionary) -> void:
+		WorldMap.keep_item(made_3d, item)
+		item_made.emit(chunk, item))
+	st.item_freed.connect(func(chunk: Vector2i, item: Dictionary) -> void:
+		WorldMap.drop_item(made_3d, item)
+		item_freed.emit(chunk, item))
 	st.setup(world, p["town"])
 	return st
 
 
+## Tells the 3D side about something of `owner` (a POI's id, or [chunk] in a dungeon).
+func _give_3d(owner_key: Variant, kind: String, cell: Vector2i, data: Dictionary) -> void:
+	var item := world.item_3d(kind, cell, data)
+	if not _items.has(owner_key):
+		_items[owner_key] = []
+	(_items[owner_key] as Array).append(item)
+	WorldMap.keep_item(made_3d, item)
+	item_made.emit(item["chunk"], item)
+
+
+func _free_3d(owner_key: Variant) -> void:
+	var gone: Array = _items.get(owner_key, [])
+	_items.erase(owner_key)
+	for item: Dictionary in gone:
+		WorldMap.drop_item(made_3d, item)
+		item_freed.emit(item["chunk"], item)
+
+
+## _spawn_nodes without pictures: the bare buildings (doors, who is inside), animals and people; the rest is told.
+func _spawn_undrawn(p: Dictionary) -> Array[Node2D]:
+	var nodes: Array[Node2D] = []
+	var id: Vector2i = p["id"]
+	_give_3d(id, "place", (p["rect"] as Rect2i).get_center(), p)
+	for b: Dictionary in p["buildings"] + p.get("outbuildings", []):
+		if bool(b.get("plot", false)):
+			continue
+		_give_3d(id, "building", (b["rect"] as Rect2i).end - Vector2i.ONE, b)
+		if p.has("cemetery_kit") and String(b.get("id", "")) == "crypt":
+			continue  # (a picture only, as below)
+		var node := Building.new()
+		node.setup(world, b)
+		node.visible = not b.has("door_front") or world.is_shown(b["door_front"])
+		node.set_meta("cell", b.get("door_front", (b["rect"] as Rect2i).position))
+		world.add_child(node)
+		nodes.append(node)
+	for pr: Dictionary in p["props"]:
+		_give_3d(id, "prop", pr["cell"], pr)
+	var town := p.get("town") as SettlementTown
+	if String(p.get("type", "")) == "town" and town != null:
+		for tp: Dictionary in town.props:
+			if String(tp["kind"]) in TOWN_LANDMARKS and town.building_at(tp["cell"]).is_empty():
+				_give_3d(id, "prop", tp["cell"], tp)
+	if String(p.get("type", "")) in ["town", "village"] and town != null:
+		for pr: Dictionary in town.piers():
+			_give_3d(id, "pier", pr["start"], pr)
+	for w: Dictionary in p.get("walls", []):
+		var wd: Dictionary = w.duplicate()
+		if town != null:
+			wd.merge(WallBlock.kit_info(town, wd))
+		_give_3d(id, "wall", (wd["rect"] as Rect2i).end - Vector2i.ONE, wd)
+	_spawn_living(p, nodes)
+	return nodes
+
+
 func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
+	if not world.draws:
+		return _spawn_undrawn(p)
 	var nodes: Array[Node2D] = []
 	var use_cemetery_kit := String(p.get("type", "")) == "cemetery" and p.has("cemetery_kit") and CemeteryKit.is_available()
 	var use_camp_kit := String(p.get("type", "")) == "camp" and p.has("camp_kit") and CampKit.is_available()
@@ -324,14 +407,6 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		ob.setup(world, b)
 		world.add_child(ob)
 		nodes.append(ob)
-	var k := 0
-	for a: Dictionary in p.get("animals", []):
-		var animal := Animal.new()
-		animal.setup(world, String(a["kind"]), a["area"], hash([p["id"], "animal", k]))
-		world.add_child(animal)
-		nodes.append(animal)
-		k += 1
-	var i := 0
 	for w: Dictionary in p.get("walls", []):
 		var wb := WallBlock.new()
 		var wd: Dictionary = w.duplicate()
@@ -340,13 +415,26 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		wb.setup(world, wd)
 		world.add_child(wb)
 		nodes.append(wb)
+	_spawn_living(p, nodes)
+	return nodes
+
+
+## The animals and people of a location, added to `nodes`.
+func _spawn_living(p: Dictionary, nodes: Array[Node2D]) -> void:
+	var k := 0
+	for a: Dictionary in p.get("animals", []):
+		var animal := Animal.new()
+		animal.setup(world, String(a["kind"]), a["area"], hash([p["id"], "animal", k]))
+		world.add_child(animal)
+		nodes.append(animal)
+		k += 1
+	var i := 0
 	for spec: Dictionary in p["npc_specs"]:
 		var npc := Npc.new()
 		world.add_child(npc)
 		npc.setup(world, spec, hash([p["id"], i]))
 		nodes.append(npc)
 		i += 1
-	return nodes
 
 
 func _on_cells_revealed(cells: Array[Vector2i]) -> void:

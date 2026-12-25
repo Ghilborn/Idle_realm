@@ -59,6 +59,7 @@ func setup_walker(world: WorldMap, start_cell: Vector2i, frames: SpriteFrames, r
 	add_to_group("walkers")  # (doors open for them)
 	visual = WalkerVisual.new()
 	visual.name = "Visual"
+	visual.visible = world.draws  # (else the 3D view shows them; speech and numbers over their heads stay)
 	add_child(visual)
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = frames
@@ -199,7 +200,7 @@ func _set_wading(on: bool) -> void:
 		_wade_ripple.texture = wade_texture(true)
 		_wade_node.add_child(_wade_ripple)
 	if _wade_node != null:
-		_wade_node.visible = on
+		_wade_node.visible = on and _world.draws
 
 
 ## Ripples: the ring spreads and fades, faint at rest, stronger while walking. Water line follows the body.

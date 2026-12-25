@@ -365,7 +365,7 @@
   ]
  },
  "S2-01": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-2d-off",
   "since": "2026-12-25 01:26",
   "log": [
@@ -380,6 +380,21 @@
    [
     "2026-12-25 01:40",
     "Second setup trap: setup.sh leaves out docs/.gdignore, so a later import can take docs/plans/world_rebuild/reference/iso3d.gd for the class Iso3D ('Cannot find member DEEP'). Add /docs/.gdignore to the sparse patterns."
+   ],
+   [
+    "2026-12-25 01:57",
+    "done, commit 3f40478: w3 test world3d,town,stream,interior,mines,waystation,nav with the building art fetched: 65 of 65 pass (before the merge); on the merged world3d 71 of 72, the one failure (on horseback arms are put away) also fails without this change, because this machine has no hero models. New tests: 'the game runs without 2D drawing' (same path, 60 steps, walkability, revealed cells and signals; no TileMapLayer holds a cell; 1 of 732 picture nodes left = 0.1%; the bare buildings and their doors, which must stay, are 79 nodes = 10.8% in that headless count) and 'places and dungeons without 2D drawing' (14 kinds of place). City at radius 3 with frames running: 2011 picture nodes with drawing, 1 without plus 126 for bare buildings and doors (6.3%); static memory 779 -> 260 MB. main.gd with draws=false (temporary edit, not pushed) headless, 10 starts (city, mine, crypt, stairs, docks, village, swamp, villa with farm, horse, time away): no script error. Not checked: a window or phone, the whole suite. New tests take about 25-40 s and 10-17 s. Files outside owns: building.gd (bare holder), prop_art.gd, animal.gd, walker.gd (visual hidden). For S2-02: set world.draws=false BEFORE world.setup; listen to item_made/item_freed on WorldMap, PoiManager AND the home SettlementStreamer, and read made_3d (chunk -> items) for what came earlier; item = {kind, cell, chunk, data}; kinds in the comments there. made_3d is a Dictionary by chunk, not a flat list. main.gd still warms the 2D scenery art (SettlementStreamer.warm_up_scenery, CityArtLoader): skip both. Hidden walkers still load their 2D sheets and the hero's own picture still renders. The hero's own house, garden, fence and horse send no items: read hero.house.node.info, hero.house.props, hero.land_props. Crops, wild plants and berth boats are not shown or told. Setup traps: see the notes (models_light.blend stops the import; docs/.gdignore is missing)."
+   ]
+  ]
+ },
+ "S2-02": {
+  "state": "claimed",
+  "by": "helper-view",
+  "since": "2026-12-25 01:58",
+  "log": [
+   [
+    "2026-12-25 01:58",
+    "claimed by helper-view"
    ]
   ]
  },
@@ -429,12 +444,27 @@
   ]
  },
  "S2-24": {
-  "state": "claimed",
+  "state": "done",
   "by": "cloud-a",
   "since": "2026-12-25 01:21",
   "log": [
    [
     "2026-12-25 01:21",
+    "claimed by cloud-a"
+   ],
+   [
+    "2026-12-25 01:42",
+    "done, commit c39eafa: merge of main da298b7; stow and off hand in ActorRig; whole suite 382 of 383, plants repeatable also fails on main; six-look equality of S1-12 not repeated, only the mounted case changed and has a test"
+   ]
+  ]
+ },
+ "S2-25": {
+  "state": "claimed",
+  "by": "cloud-a",
+  "since": "2026-12-25 01:48",
+  "log": [
+   [
+    "2026-12-25 01:48",
     "claimed by cloud-a"
    ]
   ]
@@ -447,6 +477,10 @@
    [
     "2026-12-25 01:35",
     "claimed by helper-tavern"
+   ],
+   [
+    "2026-12-25 01:50",
+    "For others: window(), lantern(), wall_lamp() and hearth_fire() of the set kit now draw lit glass amber instead of white (core.PANE); the bake gets the same light. light.json: day has more sky and less sun, so shadows are no longer black. A set's spills must stand in front of the wall (z = D + .45), from inside the wall stops them. setup.sh does not fetch /docs/.gdignore: a second --import then takes reference/iso3d.gd for the real one; run: git checkout or touch docs/.gdignore."
    ]
   ]
  }

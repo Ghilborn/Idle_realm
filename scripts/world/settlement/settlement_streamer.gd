@@ -18,6 +18,15 @@ extends Node
 
 const BUDGET_USEC := 2500
 
+## With WorldMap.draws false (the 3D view, docs/plans/world_rebuild/GUIDE.md 3.1) no picture nodes are made. A building is
+## still a Building node, bare: it holds its doors and tells who is inside. Townsfolk and horses keep their nodes. What
+## the 3D side has to show is told here instead, as WorldMap.item_3d() makes it. Kinds and their `data`:
+##   building  the town's building dictionary         wall  the wall piece with WallBlock.kit_info merged in
+##   prop      {cell, kind, size, ...}                kerb  {cell, level, piece}         pier  the pier (SettlementTown.piers)
+signal item_made(chunk: Vector2i, item: Dictionary)
+signal item_freed(chunk: Vector2i, item: Dictionary)
+var made_3d: Dictionary = {}  # chunk -> Array of the items that stand now (for whoever starts listening later)
+
 var world: WorldMap
 var town: SettlementTown
 ## An extra city's streamer (made and freed by PoiManager): leaves the shared per-frame work
@@ -44,7 +53,7 @@ func setup(world_map: WorldMap, the_town: SettlementTown, warmed: bool = false) 
 	town = the_town
 	_build_index()
 	if not warmed:
-		warm_up_art(town)
+		warm_up_art(town, world.draws)
 	world.generator.interiors.register_town(town)
 	_collect_keep()
 	world.chunk_loaded.connect(_on_chunk_loaded)
@@ -98,7 +107,7 @@ func _build_index() -> void:
 			_add(sc, ["kerb", {"cell": sc, "level": slevel, "piece": town.street_kerbs[sc]}, 0])
 	for h in town.tied_horses:
 		_add(h["cell"], ["horse", h, 0])  # (scenery: townsfolk horses at hitching posts, 14.8)
-	if DockView.is_available():
+	if not world.draws or DockView.is_available():
 		for pr: Dictionary in town.piers():
 			_add(pr["start"], ["pier", pr, 0])  # (the big pier and its boats, docs/plans/docks.md)
 	_setup_npcs()  # (townsfolk are streamed by where they are now, not indexed: see below)
@@ -106,8 +115,9 @@ func _build_index() -> void:
 
 ## Loads what the first prop and the first of each townsperson's look would otherwise load in
 ## the middle of a frame (the prop atlases, the townsfolk sprite sheets), while the game loads.
-static func warm_up_art(town: SettlementTown) -> void:
-	warm_up_scenery()
+static func warm_up_art(town: SettlementTown, scenery: bool = true) -> void:
+	if scenery:
+		warm_up_scenery()
 	for look: Array in townsfolk_looks(town):
 		HeroSprites.build_cached(look[0], look[1], HeroSprites.WALK_ONLY_COLUMNS)
 
@@ -260,6 +270,10 @@ func _on_chunk_unloaded(chunk: Vector2i) -> void:
 			n.queue_free()
 		freed += 1
 	_nodes.erase(chunk)
+	var gone: Array = made_3d.get(chunk, [])
+	made_3d.erase(chunk)
+	for item: Dictionary in gone:
+		item_freed.emit(chunk, item)
 	_unload_npcs()
 
 
@@ -388,8 +402,15 @@ func _make(it: Array) -> Node:
 			b.setup(world, it[1])
 			b.set_meta("cell", (it[1] as Dictionary)["door_front"])
 			world.add_child(b)
+			if not world.draws:
+				_give_3d("building", (bi["rect"] as Rect2i).end - Vector2i.ONE, bi)
 			return b
 		"wall":
+			if not world.draws:
+				var wd: Dictionary = (it[1] as Dictionary).duplicate()
+				wd.merge(WallBlock.kit_info(town, wd))
+				_give_3d("wall", (wd["rect"] as Rect2i).end - Vector2i.ONE, wd)
+				return null
 			var w := WallBlock.new()
 			var wp: Dictionary = (it[1] as Dictionary).duplicate()
 			wp.merge(WallBlock.kit_info(town, wp))  # neighbours, for the kit's run / corner pieces (14.11)
@@ -398,6 +419,9 @@ func _make(it: Array) -> Node:
 			return w
 		"prop":
 			if _replaced_prop(it[1]):
+				return null
+			if not world.draws:
+				_give_3d("prop", (it[1] as Dictionary)["cell"], it[1])
 				return null
 			var pr := PropArt.new()
 			pr.setup(world, (it[1] as Dictionary)["cell"], String((it[1] as Dictionary)["kind"]))
@@ -408,12 +432,18 @@ func _make(it: Array) -> Node:
 			world.add_child(pr)
 			return pr
 		"kerb":
+			if not world.draws:
+				_give_3d("kerb", (it[1] as Dictionary)["cell"], it[1])
+				return null
 			var kb := IslandKerb.new()
 			kb.setup(world, (it[1] as Dictionary)["cell"], int((it[1] as Dictionary)["level"]), (it[1] as Dictionary)["piece"])
 			kb.visible = world.is_shown(kb.cell)
 			world.add_child(kb)
 			return kb
 		"pier":
+			if not world.draws:
+				_give_3d("pier", (it[1] as Dictionary)["start"], it[1])
+				return null
 			var dv := DockView.new()
 			world.add_child(dv)
 			dv.setup(world, it[1])
@@ -425,6 +455,12 @@ func _make(it: Array) -> Node:
 			a.setup(world, "horse", Rect2i(hd["cell"], Vector2i.ONE), int(hd["seed"]))
 			return a
 	return null
+
+
+func _give_3d(kind: String, cell: Vector2i, data: Dictionary) -> void:
+	var item := world.item_3d(kind, cell, data)
+	WorldMap.keep_item(made_3d, item)
+	item_made.emit(item["chunk"], item)
 
 
 # --- townsfolk (roadmap 14.5) ---------------------------------------------------------------------

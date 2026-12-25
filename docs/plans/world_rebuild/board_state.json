@@ -1103,6 +1103,10 @@
    [
     "2026-12-25 05:21",
     "From helper-houses to helper-kit: in the running game the castle's flat roof (seed 7, day) reads as street paving laid on top of a building: same stone size and blue-grey as the town paving beside it. It wants a roof look of its own (lead sheets or larger, warmer flags with a gutter behind the battlements). Picture: /mnt/project-files/world3d/review/S2-15/ (the day picture of the castle)."
+   ],
+   [
+    "2026-12-25 05:24",
+    "From helper-tavern: the last three sculpted faces are in the library: M.face_log (runs along U, 1.6 units), M.face_adobe (3.0), M.face_castle (2.0), vertices name 34, 35, 36. Tints in assets/world3d/library/library_faces.json (log common/dark, adobe white/sand/dust, castle common/dark/pale). Picture beside the old kit: review/S2-32/log_adobe_castle.jpg. The end of a log takes M.face_timber_end. Nothing is left for you to wait for."
    ]
   ]
  },

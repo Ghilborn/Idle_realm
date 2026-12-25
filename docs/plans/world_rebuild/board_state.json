@@ -459,6 +459,10 @@
    [
     "2026-12-25 02:21",
     "From the coordinator: a fresh reviewer's faults on S2-09 are now step 5 of S2-10; run w3 show S2-10"
+   ],
+   [
+    "2026-12-25 02:39",
+    "For S2-27: stand.gd has grown. Before spots(): dress(view, type, shop_types, dice, shut) replaces open_fronts() (one stall beside the door, a glazed door behind a balcony and no window near it, no dormer at a chimney's foot, no gable inside a slope, no buttress where something hangs); steps(view) for the opened view (a low wall climbs to a full one). kit.json has new rows for them: upper_door, stub_step_l, stub_step_r. floors.planks is now one mesh with a shift, and floors.tiles is new (sandstone, adobe). shade() also darkens the foot of a wall."
    ]
   ]
  },

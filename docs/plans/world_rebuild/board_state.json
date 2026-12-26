@@ -1086,8 +1086,8 @@
   ]
  },
  "S2-35": {
-  "state": "claimed",
-  "by": "helper-catalogue-b",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 04:35",
   "log": [
    [
@@ -1129,6 +1129,10 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner, 2026-12-25. DONE and pushed (d8414c43): all doors and windows of the six styles, each with a second level, index data/world3d/pieces/doors_kit.json. The owner chose the finish on the timber door and window; the timber set was shown; the five other styles' doors go to the owner with each style's house (S2-39). OPEN: how they stand in those houses; castle stone and fieldstone come out too warm until K_STONE in old_kit.py is corrected, then rebuild doors_kit3.py; the door tests pass but for the draw order one, which fails without this work too; no fresh reviewer yet. Nothing is parked. NEXT STEP: hang them in the fieldstone sample house."
+   ],
+   [
+    "2026-12-26 22:41",
+    "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. All doors and windows of the six styles are pushed (d8414c43); timber, fieldstone and log ones stand in approved houses. Sandstone, adobe and castle stone ones go to the owner with their sample houses (S2-39); then this can be closed."
    ]
   ]
  },

@@ -614,6 +614,10 @@
    [
     "2026-12-26 13:56",
     "Dec 26, batch one of the remake is in: st_hitching_post 1780/398 triangles near/far, st_signpost 1256/278, st_laundry 3202/722, st_barrow 2730/598, st_gallows 4156/949, st_fishing_boat 3876/868, st_boat 2802/636; four share one 1024 tile, gallows and fishing boat have one each; the picture now has room for 12 tiles (10.5 used). City street with gallows and posts at step 2: 110,000 triangles. One review before the fixes: 7, 7, 6, 6, 6, 5.5, 7; not scored again. Signpost, washing line and rowing boat stand in no town yet: the town plans do not place them. Signs next: one board, bracket and chain, 35 painted faces on one tile."
+   ],
+   [
+    "2026-12-26 16:15",
+    "Dec 26, batch two is in. Signs: old shapes and symbols, all 35 on one 1024 tile, 540-1040 triangles, one draw for each house that has one; 22 trades that had none now hang theirs (building_kit.json signs3d). Pieces near/far: brazier 1760/403, standing stone 840/193, net rack 3158/726, ore heap 1768/405, tub 1120/256, outhouse 3784/854. Second and last score: signs, brazier, tub, outhouse 7; ore heap, standing stone, net rack 6. TownDressing (settlements.json dressing) puts things on open grass only. Med in seed 7, three views of the city: at most 123,000 triangles, 100 world draws. models_fine is 4096 x 4096 now, 3.25 of 16 tiles free. Red in the partial clone with and without this: no 2D drawing, seed-7 kit, draw order, trade road setts."
    ]
   ]
  },

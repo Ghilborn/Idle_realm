@@ -19,6 +19,7 @@ const LAYERS := [
 	["ScatterLayer", "res://scripts/world3d/scatter_layer.gd"],
 	["SwampLayer", "res://scripts/world3d/swamp_layer.gd"],
 	["Kerb3D", "res://scripts/world3d/kerb_3d.gd"],
+	["StreetLamps", "res://scripts/world3d/street_lamps.gd"],
 	["SetLayer", "res://scripts/world3d/set_layer.gd"],
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
@@ -39,6 +40,7 @@ var rig := CameraRig3D.new()
 var clock := SkyClock.new()
 var grid: LightGrid
 var layers: Array[WorldLayer3D] = []
+var shadows := ShadowKeeper.new()
 var zero := Vector2.ZERO  # the 2D pixel of the middle of cell (0, 0)
 var hour := -1.0
 var spent_usec := 0  # script time of the last frame
@@ -59,6 +61,7 @@ var _check: Node
 var _kerb: Kerb3D
 var ground: Ground3D
 var swamp: SwampLayer
+var lamps: StreetLamps
 var _bog := 0.0  # the light was set for this much swamp
 
 
@@ -134,6 +137,8 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 			ground = layer
 		elif layer is SwampLayer:
 			swamp = layer
+		elif layer is StreetLamps:
+			lamps = layer
 		layer.setup(self)
 		layers.append(layer)
 		add_child(layer)
@@ -177,6 +182,7 @@ func _ready() -> void:
 
 func apply_quality_tier(tier: int) -> void:
 	Quality3D.apply(tier, get_viewport(), clock, grid)
+	Fx3D.plain(Quality3D.step == 0)
 	hour = -1.0
 
 
@@ -362,7 +368,12 @@ func work(budget := BUDGET_USEC) -> void:
 	if _order_from != from:
 		_order_from = from
 		_order.assign(_jobs.keys())
-		_order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - from).length_squared() > (b - from).length_squared())
+		var far := {}
+		var seen := camera.get_viewport().get_visible_rect().size / camera.zoom if camera.is_inside_tree() else Vector2.ONE
+		for chunk in _order:
+			var d := (Vector2(chunk) + Vector2(0.5, 0.5)) * world.chunk_size - Vector2(ground_of(hero.cell)) - Vector2(0.5, 0.5)
+			far[chunk] = off_screen(d, seen, world.chunk_size) + off_screen(d, seen) * 0.1  # (its nearest corner counts: the hero may stand at the rim of his own)
+		_order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return far[a] > far[b])
 	while not _order.is_empty():
 		var list: Array = _jobs.get(_order.back(), [])
 		while not list.is_empty():
@@ -376,6 +387,13 @@ func work(budget := BUDGET_USEC) -> void:
 			if now - t0 >= budget:
 				return
 		_jobs.erase(_order.pop_back())
+
+
+## How far a place is from the middle of the screen, `d` cells from the hero: 1 = at its rim. (A phone's screen is tall: what lies three
+## chunks up the screen is seen long before what lies two chunks beside it.)
+## `wide`: how many cells a square round that place measures, of which the nearest corner is meant.
+static func off_screen(d: Vector2, seen: Vector2, wide := 0.0) -> float:
+	return maxf(maxf(0.0, absf(d.x - d.y) - wide) * 64.0 / seen.x, maxf(0.0, absf(d.x + d.y) - wide) * 32.0 / seen.y)
 
 
 func _do(chunk: Vector2i, job: Dictionary) -> bool:
@@ -450,6 +468,8 @@ func _step(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (crowns before him thin out: leaf.gdshader)
 	for layer in layers:
 		layer.step(delta)
+	var picture := camera.get_viewport().get_visible_rect().size
+	shadows.step(rig.camera, picture.x / maxf(picture.y, 1.0), clock.now.sun_dir if clock.live_sun else Vector3.UP)
 	grid.step(delta, Vector2(at.x, at.z))  # (after the lamps have moved)
 
 

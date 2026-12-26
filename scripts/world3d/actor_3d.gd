@@ -10,6 +10,8 @@ const BUILT := 1.90 * ActorRig.RIG_HEIGHT_SCALE_M  # how tall ActorRig stands by
 const CHEST := 1.1  # where the light is read
 const FAR := 0.25  # units walked before it is read again
 const MUCH := 0.02  # or when the light itself changed by this share
+const LOD_FULL := 3  # below this quality step a body's triangles may be as large as LOD_LIGHT says: they are still under two pixels
+const LOD_LIGHT := 0.5
 const LIT := preload("res://shaders/world3d/actor_lit.gdshader")
 const FLAME := 0.30  # the size of a torch's fire
 const GLIDE := 0.15  # seconds to the new light
@@ -40,6 +42,7 @@ var _spot := 0.95  # how wide the shadow under the feet is
 var _holder: Node3D
 var _saddled := ""  # what the horse ridden looks like
 var _lit: Array[GeometryInstance3D] = []
+var _lod_for := -1
 
 var burns := false  # holds a lit torch
 var _flame: Node3D
@@ -129,7 +132,7 @@ func throw_shadow(on: bool) -> void:
 		return
 	throws = on
 	for gi in _lit:
-		if is_instance_valid(gi):
+		if is_instance_valid(gi) and not _clothed(gi):
 			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not _cube.is_empty():
 		_put()
@@ -173,11 +176,21 @@ func _lay_shadow() -> void:
 	_shadow.visible = not lying
 
 
+## Is this a part of the bare body under a piece of clothing, which throws the same shadow?
+func _clothed(gi: GeometryInstance3D) -> bool:
+	var part := String(gi.name)
+	return part.begins_with("body_torso") and body._mounted_slots.has("chest") \
+		or (part.begins_with("body_pelvis") or part.begins_with("body_knees") or part.begins_with("body_legs")) and body._mounted_slots.has("legs")
+
+
 func _find_lit() -> void:
 	_lit.clear()
 	for n in ActorRig._walk_tree(_holder):
 		if n is MeshInstance3D and not n.is_queued_for_deletion():
 			_lit.append(n)
+			n.lod_bias = LOD_LIGHT if Quality3D.step < LOD_FULL else 1.0
+			if _clothed(n):
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not _cube.is_empty() and clock != null:
 		_put()
 
@@ -190,6 +203,11 @@ func step(delta: float) -> void:
 	position = place if place != Vector3.INF else Vector3(cell_pos.x - Iso3D.origin.x + 0.5, height, cell_pos.y - Iso3D.origin.y + 0.5)
 	_turn(delta)
 	_burn()
+	if _lod_for != Quality3D.step:
+		_lod_for = Quality3D.step
+		for gi in _lit:
+			if is_instance_valid(gi):
+				gi.lod_bias = LOD_LIGHT if _lod_for < LOD_FULL else 1.0
 	if clock == null or clock.now.is_empty():
 		return
 	var tones := _tones()

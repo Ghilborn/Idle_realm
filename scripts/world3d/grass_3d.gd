@@ -21,6 +21,10 @@ var density := -1.0  # share of the tufts that are drawn, 0 to 1. Below 0: as th
 var _parts := {}  # part (cell / 8) -> [MultiMeshInstance3D of the tufts, of the seed heads or null, highest kind, is it near]
 var _look_at := NONE_YET  # where the hero was when near and far were told apart
 var _todo := {}  # part -> null or {i, kinds, list}
+var _lists := {}  # MultiMeshInstance3D of a part -> its tufts by the quarter they stand in, each as it lies in the buffer, their places from _home on
+var _together := {}  # mesh -> MultiMeshInstance3D: the tufts of all parts in the picture (show_only)
+var _new := false
+var _home := Vector2i(1 << 30, 0)  # the part from which _lists are reckoned
 var _lengths := {}  # cell -> kind, for the parts in work
 
 const NONE_YET := Vector2(1e9, 1e9)
@@ -51,8 +55,10 @@ func drop(chunk: Vector2i) -> void:
 func _free(part: Vector2i) -> void:
 	for i in 2:
 		if _parts[part][i] != null:
+			_lists.erase(_parts[part][i])
 			_parts[part][i].queue_free()
 	_parts.erase(part)
+	_new = true
 
 
 func busy() -> bool:
@@ -60,6 +66,8 @@ func busy() -> bool:
 
 
 func move() -> void:
+	for mesh: Mesh in _together:
+		_place(_together[mesh], _home)
 	for p: Vector2i in _parts:
 		for i in 2:
 			if _parts[p][i] != null:
@@ -213,7 +221,70 @@ func _node(part: Vector2i, list: PackedFloat32Array, mesh: ArrayMesh, most: int)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	_place(node, part)
+	if _home.x == 1 << 30:
+		_home = part
+	var own: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	for k in range(0, list.size(), 16):
+		var one := list.slice(k, k + 16)
+		var quarter := int(one[3] >= PART / 2.0) + 2 * int(one[11] >= PART / 2.0)
+		one[3] += (part.x - _home.x) * PART
+		one[11] += (part.y - _home.y) * PART
+		own[quarter].append_array(one)
+	_lists[node] = own
+	_new = true
 	return node
+
+
+## The parts in this picture (ScreenSieve, of the world's cells) drawn together, one MultiMesh for each kind of tuft: a town's lawns are many
+## small parts. Their own nodes are not drawn from then on.
+func show_only(picture: Rect2) -> void:
+	_new = false
+	var lists := {}
+	var boxes := {}
+	for part: Vector2i in _parts:
+		for i in 2:
+			var node: MultiMeshInstance3D = _parts[part][i]
+			if node == null:
+				continue
+			node.visible = false
+			var mm := node.multimesh
+			var box := mm.custom_aabb
+			box.position += Vector3(part.x * PART, 0.0, part.y * PART)
+			if mm.visible_instance_count == 0 or not picture.intersects(ScreenSieve.frame(box)):
+				continue
+			for q in 4:
+				var own: PackedFloat32Array = _lists[node][q]
+				var part_box := AABB(box.position + Vector3((q & 1) * PART * 0.5, 0.0, (q >> 1) * PART * 0.5), box.size - Vector3(PART * 0.5, 0.0, PART * 0.5))
+				if own.is_empty() or not picture.intersects(ScreenSieve.frame(part_box)):
+					continue
+				if not lists.has(mm.mesh):
+					lists[mm.mesh] = PackedFloat32Array()
+				lists[mm.mesh].append_array(own.slice(0, ceili(own.size() / 16.0 * share()) * 16))
+			if not lists.has(mm.mesh):
+				continue
+			box.position -= Vector3(_home.x * PART, 0.0, _home.y * PART)
+			boxes[mm.mesh] = box.merge(boxes.get(mm.mesh, box))
+	for mesh: Mesh in _together:
+		_together[mesh].visible = lists.has(mesh)
+	for mesh: Mesh in lists:
+		if not _together.has(mesh):
+			var made := MultiMesh.new()
+			made.transform_format = MultiMesh.TRANSFORM_3D
+			made.use_custom_data = true
+			made.mesh = mesh
+			var node := MultiMeshInstance3D.new()
+			node.multimesh = made
+			node.material_override = material
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(node)
+			_together[mesh] = node
+		_place(_together[mesh], _home)
+		_together[mesh].multimesh.custom_aabb = boxes[mesh]
+		Plants3D.fill(_together[mesh].multimesh, lists[mesh], 16)
+
+
+func is_new() -> bool:
+	return _new
 
 
 ## Near the hero all blades of a tuft, further out the light one; and as many tufts as the quality step wants.
@@ -225,6 +296,7 @@ func _choose(part: Vector2i) -> void:
 	var mesh := tuft(int(p[2]) if near else 0)
 	if mm.mesh != mesh:
 		mm.mesh = mesh
+	_new = _new or bool(p[3]) != near or mm.visible_instance_count != ceili(mm.instance_count * share())
 	p[3] = near
 	mm.visible_instance_count = ceili(mm.instance_count * share())
 	if p[1] != null:

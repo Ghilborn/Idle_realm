@@ -13,7 +13,10 @@ func _init(the_runner: Object) -> void:
 func cases() -> Array:
 	return [["world3d: things.json names pieces that there are", names], ["world3d: a planted island gets its trees and loses them", island],
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
-		["world3d: a trade's sign hangs clear of a long porch", sign]]
+		["world3d: a trade's sign hangs clear of a long porch", sign],
+		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
+		["world3d: the small flower beds of a village lie at the walls, clear of the doors", village_beds],
+		["world3d: equal things are drawn together, and nothing that stands behind a closed house", behind_houses]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -83,24 +86,35 @@ func island() -> void:
 	var goes := 0
 	while not layer.load_chunk(chunk) and goes < 60:
 		goes += 1
-	var node: Node3D = layer._nodes.get(chunk)
-	_check(node != null and goes > 0, "nothing grows there, or all of it came in one go")
-	if node != null:
-		var n := 0
-		for mi: MultiMeshInstance3D in node.get_children():
-			if String(mi.name).begins_with("tr_oak"):
-				n += mi.multimesh.instance_count
+	_check(layer._plants.has(chunk) and goes > 0, "nothing grows there, or all of it came in one go")
+	if layer._plants.has(chunk):
+		var n := layer._plants.count(chunk, "tr_oak")
 		_check(n == trees[chunk], "%d trees stand, %d are planted" % [n, trees[chunk]])
-		_check(node.get_child_count() <= 5, "%d things to draw for the plants of a chunk" % node.get_child_count())
+		_drawn(layer._plants, chunk)
 		_beds(g, view, chunk)
 	var made: Variant = layer.add_item(world.item_3d("prop", Vector2i(3, 3), {"kind": "lantern", "cell": Vector2i(3, 3)}))
-	_check(made is Node3D and (made as Node3D).get_child_count() == 1 and (made as Node3D).get_child(0).get_child_count() == 2, "a street lamp needs its foot and its shine")
+	_check(made is Node3D and (made as Node3D).get_child_count() == 1 and (made as Node3D).get_child(0).get_child_count() == 3, "a street lamp needs its foot, its shine and its shadow")
 	layer.free_chunk(chunk)
-	_check(not layer._nodes.has(chunk), "the trees stay when their chunk goes")
+	_check(not layer._plants.has(chunk), "the trees stay when their chunk goes")
 	layer.free()
 	view.rig.free()  # (never in the tree)
 	view.free()
 	world.free()
+
+
+## Only what the camera sees is drawn, one thing for each kind and mesh, and all of it when the camera is over it.
+func _drawn(plants: Plants3D, chunk: Vector2i) -> void:
+	var cam := Camera3D.new()
+	var over := Iso3D.place(chunk * 16 + Vector2i(8, 8), 0.0)
+	Iso3D.aim(cam, over, 40.0 * Iso3D.PX)
+	plants.look(cam, 1.0, Vector3(0.5, -0.6, 0.6))
+	var feet: MultiMeshInstance3D = plants._kinds.get(Plants3D.FEET)
+	_check(feet != null and feet.visible and feet.multimesh.visible_instance_count == plants.count(chunk, "tr_"), "not all that grows is drawn under the camera")
+	_check(plants._kinds.size() <= 12, "%d things to draw for the plants" % plants._kinds.size())
+	Iso3D.aim(cam, over + Vector3(60.0, 0.0, 0.0), 20.0 * Iso3D.PX)
+	plants.look(cam, 0.5, Vector3(0.5, -0.6, 0.6))
+	_check(plants._kinds.values().all(func(mi: MultiMeshInstance3D) -> bool: return not mi.visible), "plants far outside the picture are drawn")
+	cam.free()
 
 
 ## The flowers of a town: the same twice, on loose land only, never in a trunk; fewer at the lowest quality step.
@@ -165,3 +179,122 @@ func stalls() -> void:
 	layer._look_at_stalls(2.0)
 	_check(not String(layer._stalls[node][1]).begins_with("stall_hero"), "the rent has run out")
 	layer.free()
+
+
+## What faces away from the camera goes, all else stays as it was; a shadow counts while it falls into the picture.
+func front_only() -> void:
+	var box := BoxMesh.new()
+	var a := box.surface_get_arrays(0) if DisplayServer.get_name() != "headless" else box.get_mesh_arrays()
+	var out := FrontOnly.keep(a, Basis.IDENTITY)
+	var idx: PackedInt32Array = out[Mesh.ARRAY_INDEX]
+	_check(idx.size() == 18, "%d corners of a box stay, its three seen sides have 18" % idx.size())
+	_check((out[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == 12 and (out[Mesh.ARRAY_TANGENT] as PackedFloat32Array).size() == 48, "the corners of the hidden sides stay")
+	for n: Vector3 in out[Mesh.ARRAY_NORMAL]:
+		_check(n.dot(FrontOnly.TO_CAMERA) > 0.0, "a side that faces %s stays" % n)
+	var turned := FrontOnly.keep(a, Basis(Vector3.UP, PI))
+	for n: Vector3 in turned[Mesh.ARRAY_NORMAL]:
+		_check((Basis(Vector3.UP, PI) * n).dot(FrontOnly.TO_CAMERA) > 0.0, "turned round, the wrong sides stay")
+	var cam := Camera3D.new()
+	Iso3D.aim(cam, Vector3.ZERO, 20.0 * Iso3D.PX)
+	var to_camera := cam.transform.affine_inverse()
+	var half := Vector2(6.0, 10.0)
+	var tower := AABB(Vector3(-14.0, 0.0, 6.0), Vector3(2.0, 6.0, 2.0))
+	_check(ShadowKeeper.falls_in(to_camera, half, tower, Vector3(0.8, -0.45, -0.4)), "a shadow that falls into the picture is left out")
+	_check(not ShadowKeeper.falls_in(to_camera, half, tower, Vector3(-0.8, -0.45, 0.4)), "a shadow that falls the other way is drawn")
+	cam.free()
+
+
+func village_beds() -> void:
+	var g := WorldCache.shared(7, runner.get("_world_cfg"))
+	var town := TerrainArt.town_at(g, Vector2i(-157, -476))
+	_check(town != null and town.is_village, "there is no village in this world")
+	if town == null:
+		return
+	var many := 0
+	var beds := {}
+	for y in range(floori(town.bounds.position.y / 16.0), ceili(town.bounds.end.y / 16.0)):
+		for x in range(floori(town.bounds.position.x / 16.0), ceili(town.bounds.end.x / 16.0)):
+			var into := {}
+			var again := {}
+			var rect := Rect2i(x * 16, y * 16, 16, 16)
+			FlowerBeds.at_doors(g, rect, into)
+			FlowerBeds.at_doors(g, rect, again)
+			_check(into == again, "other flowers the second time")
+			for id: String in into:
+				for t: Transform3D in into[id]:
+					many += 1
+					var p := Vector2(rect.position) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5)
+					var near := INF
+					for b: Dictionary in town.buildings:
+						var r := Rect2(b.rect)
+						_check(not r.has_point(p), "%s grows in a house at %s" % [id, p])
+						_check(b.door_front != Vector2i(p.floor()), "%s grows before a door at %s" % [id, p])
+						var off := p.distance_to(p.clamp(r.position, r.end))
+						if off < near:
+							near = off
+							if off < 0.5:
+								beds[b.door] = true
+					_check(near < 0.5, "%s grows %s from the next wall" % [id, near])
+	_check(many > 15 and many < 200 and beds.size() >= 3, "%d flowers at %d houses" % [many, beds.size()])
+
+
+func behind_houses() -> void:
+	# where a place lies on the screen is what the camera says
+	var cam := Camera3D.new()
+	Iso3D.aim(cam, Vector3(4.0, 0.0, -7.0), 20.0 * Iso3D.PX)
+	for p: Vector3 in [Vector3.ZERO, Vector3(5.0, 2.0, 1.0), Vector3(-3.0, 0.5, 8.0)]:
+		var by_camera := cam.transform.affine_inverse() * p
+		var here := ScreenSieve.on_screen(p) - ScreenSieve.on_screen(cam.position)
+		_check(here.distance_to(Vector2(by_camera.x, by_camera.y)) < 0.001, "%s lies at %s, the camera says %s" % [p, here, by_camera])
+	cam.free()
+	var house := FakeHouse.new()
+	var cover := ScreenSieve.Cover.new()
+	cover.lot = house
+	cover.boxes.append(AABB(Vector3(0.0, 0.0, 0.0), Vector3(8.0, 5.0, 6.0)))
+	var covers: Array[ScreenSieve.Cover] = [cover]
+	var close := AABB(Vector3(3.0, 0.0, -1.5), Vector3(1.0, 0.8, 1.0))
+	_check(ScreenSieve.behind(close, covers).size() == 1, "a flower close behind the house is seen")
+	for seen: AABB in [AABB(Vector3(3.0, 0.0, 7.0), Vector3(1.0, 0.8, 1.0)), AABB(Vector3(3.0, 0.0, -9.0), Vector3(1.0, 0.8, 1.0)), AABB(Vector3(3.0, 0.0, -1.5), Vector3(1.0, 9.0, 1.0)), AABB(Vector3(-1.5, 0.0, 5.0), Vector3(1.0, 0.8, 3.0))]:
+		_check(ScreenSieve.behind(seen, covers).is_empty(), "%s counts as hidden" % seen)
+	# two posts of one kind are one thing to draw; the one behind the house only while it is closed
+	var layer := Node3D.new()
+	var still := Still3D.new()
+	layer.add_child(still)
+	var mesh := BoxMesh.new()
+	var skin := StandardMaterial3D.new()
+	var before := Iso3D.origin
+	Iso3D.origin = Vector2i.ZERO
+	var posts: Array[MeshInstance3D] = []
+	for at: Vector3 in [Vector3(3.5, 0.5, -1.0), Vector3(3.5, 0.5, 8.0)]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = skin
+		mi.position = at
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		layer.add_child(mi)
+		still.add(mi, layer)
+		posts.append(mi)
+	still.look(Vector2.ZERO, Vector2(30.0, 30.0), Vector3.ZERO, covers, 1)
+	_check(still.count() == 1 and still._drawn.values()[0].multimesh.visible_instance_count == 1, "the post behind the closed house is drawn, or the other is not")
+	house.node.state = "in"
+	still.look(Vector2.ZERO, Vector2(30.0, 30.0), Vector3.ZERO, covers, 1)
+	_check(still.count() == 1 and still._drawn.values()[0].multimesh.visible_instance_count == 2, "two posts are not one thing to draw")
+	still.look(Vector2(200.0, 0.0), Vector2(30.0, 30.0), Vector3.ZERO, covers, 1)
+	_check(still.count() == 0, "posts far outside the picture are drawn")
+	Iso3D.origin = before
+	layer.free()
+
+
+class FakeHouse:
+	extends RefCounted
+	var node := FakeNode.new()
+	var veil := 0.0
+	var hole := 0.0
+
+
+class FakeNode:
+	extends RefCounted
+	var state := "closed"
+
+	func busy() -> bool:
+		return false

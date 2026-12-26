@@ -51,6 +51,7 @@ static func drop_material() -> void:
 
 ## Collects flat faces with a library picture on them into one mesh.
 class Faces:
+	static var _shapes := {}  # a hash of its corners -> mesh
 	var at := PackedVector3Array()
 	var way := PackedVector3Array()
 	var tangent := PackedFloat32Array()
@@ -125,9 +126,12 @@ class Faces:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		return m
 
-	func node() -> MeshInstance3D:
+	## `shape`: things of one shape share their mesh, so that they can be drawn together (Still3D).
+	func node(shape := 0) -> MeshInstance3D:
 		var mi := MeshInstance3D.new()
-		mi.mesh = mesh()
+		if shape != 0 and not _shapes.has(shape):
+			_shapes[shape] = mesh()
+		mi.mesh = _shapes[shape] if shape != 0 else mesh()
 		mi.material_override = Grey3D.material()
 		return mi
 
@@ -315,7 +319,7 @@ class Things extends WorldLayer3D:
 					f.block(Vector3(0.0, 0, 0.42), Vector3(1.0, 0.8, 0.16), "oak", GREY)
 				else:
 					f.block(Vector3(0.5 - wide / 2, 0, 0.5 - wide / 2), Vector3(wide, 0.7, wide), "oak", GREY)
-		var mi := f.node()
+		var mi := f.node(hash([f.at, f.uv]))
 		mi.position = Iso3D.place(from, Iso3D.up_of_px(world.generator.height_at(from) * Heights.level_px())) - Vector3(0.5, 0.0, 0.5)
 		add_child(mi)
 		return mi

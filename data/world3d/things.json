@@ -1,7 +1,16 @@
 {
-	"about": "What stands loose outdoors in the running game (scripts/world3d/piece_layer.gd). trees: planting code of a town (SettlementPlanting) or 'wild' -> [piece, share, smallest and largest size]. bushes the same. props: the game's kind (prop_art.gd) -> pieces [id, x, z from the middle of its cell in units, turn in degrees, size, height over the ground (0 where left out)]. sized: a kind whose data tells its size in cells -> the size its pieces are made for. A kind without a line shows as a plain block. The game's stall shows as stall, stall_open, stall_hero or stall_hero_empty (piece_layer.gd: _stall_now). lamps: where the glass of a lamp is (x, y, z) and how wide its shine. foot: how wide the dark under a plant is. beds: flowers inside the kerb of a town's islands (flower_beds.gd): one place every `step` units, in patches of `patch` units, this share of them `gaps`, this share of the islands `bare`; rows from the kerb inwards: [piece, share, nearest and farthest from the stones, smallest and largest]. `least` of them at the lowest quality step. lawn: on the flower cells between the houses `each` plants of one kind for a patch: [piece, share, smallest and largest]. full: from which quality step on bushes and beds are drawn with every petal. near: up to this many trees in a chunk are drawn with every leaf, more with the middle mesh (a willow counts as five).",
-	"near": 12,
+	"about": "What stands loose outdoors in the running game (scripts/world3d/piece_layer.gd). trees: planting code of a town (SettlementPlanting) or 'wild' -> [piece, share, smallest and largest size]. bushes the same. props: the game's kind (prop_art.gd) -> pieces [id, x, z from the middle of its cell in units, turn in degrees, size, height over the ground (0 where left out)]. sized: a kind whose data tells its size in cells -> the size its pieces are made for. A kind without a line shows as a plain block. The game's stall shows as stall, stall_open, stall_hero or stall_hero_empty (piece_layer.gd: _stall_now). lamps: where the glass of a lamp is (x, y, z) and how wide its shine. foot: how wide the dark under a plant is. beds: flowers inside the kerb of a town's islands (flower_beds.gd): one place every `step` units, in patches of `patch` units, this share of them `gaps`, this share of the islands `bare`; rows from the kerb inwards: [piece, share, nearest and farthest from the stones, smallest and largest]. `least` of them at the lowest quality step. lawn: on the flower cells between the houses `each` plants of one kind for a patch: [piece, share, smallest and largest]. full: from which quality step on bushes and beds are drawn with every petal. doors: the small beds of a village beside a house's door: this `share` of the houses, `never` these types; so far from the house's `corner` and `beside` the middle of the door, so `long`, one place every `step`, this share of them `gaps`; for each row from the wall outwards one of its kinds: [piece, nearest and farthest from the wall, smallest and largest]. street_lamps: where the lampposts of a town stand (street_lamps.gd): no two nearer than `apart`, so far `behind` the middle of the kerb or from a wall; how far the post stands behind the middle of its model and the lantern before the post; no flower within `bare`; `turned`: how much rarer those whose arm points away from the camera; `power` of their light. near: for each quality step, how many trees in the picture are drawn with every leaf, those nearest to its middle; the others have the middle mesh (a willow counts as five).",
+	"near": [0, 0, 2, 8, 16, 30],
 	"lamps": {"st_street_light": [-0.01, 1.95, 0.36, 1.7], "st_lamp_post": [0.0, 2.05, 0.50, 1.5], "st_brazier": [0.0, 0.92, 0.0, 1.5], "st_campfire_lit": [0.0, 0.35, 0.0, 2.2]},
+	"street_lamps": {"apart": 6.5, "behind": 0.42, "from_wall": 0.34, "post": 0.23, "arm": 0.59, "bare": 0.5, "turned": 0.5, "power": 1.5},
+	"feet": {
+		"st_bench": [[0.0, 0.0, 0.62, 0.20, 0.15, 0.25, 0.30, 0], [-0.54, 0.25, 0.045, 0.045, 0.03, 0.11, 0.75], [0.54, 0.25, 0.045, 0.045, 0.03, 0.11, 0.75], [-0.54, -0.13, 0.045, 0.045, 0.03, 0.11, 0.75], [0.54, -0.13, 0.045, 0.045, 0.03, 0.11, 0.75]],
+		"st_crates": [[-0.20, -0.12, 0.38, 0.38, 0.03, 0.26, 0.80], [0.50, 0.17, 0.29, 0.26, 0.03, 0.24, 0.75]],
+		"st_sacks": [[-0.21, -0.20, 0.17, 0.15, 0.14, 0.22, 0.75], [0.19, -0.22, 0.16, 0.14, 0.13, 0.22, 0.75], [0.26, 0.19, 0.16, 0.14, 0.13, 0.20, 0.75], [-0.24, 0.17, 0.22, 0.12, 0.11, 0.20, 0.70]],
+		"st_cart": [[0.0, 0.0, 0.62, 0.40, 0.20, 0.30, 0.35, 0], [-0.12, 0.475, 0.07, 0.03, 0.02, 0.13, 0.80], [-0.12, -0.475, 0.07, 0.03, 0.02, 0.13, 0.80], [0.88, 0.20, 0.03, 0.03, 0.02, 0.10, 0.75], [0.88, -0.20, 0.03, 0.03, 0.02, 0.10, 0.75]],
+		"st_fountain": [[0.0, 0.0, 1.99, 1.99, 1.99, 0.34, 0.75]],
+		"st_log_stack": [[0.0, 0.0, 0.74, 0.20, 0.04, 0.24, 0.85], [0.0, 0.38, 0.55, 0.06, 0.05, 0.16, 0.40, 0]]
+	},
 	"sized": {"fountain": 4},
 	"foot": {"tr_oak_a": 1.7, "tr_oak_b": 1.15, "tr_willow_a": 1.5, "tr_willow_b": 1.1, "tr_bush_group": 1.7, "tr_bush_bloom": 1.5, "tr_bush_green": 1.3, "tr_bed_rose": 0.95, "tr_bed_white": 0.95, "tr_bed_tall": 0.95},
 	"reach": 0.18,
@@ -14,6 +23,7 @@
 			[["tr_bed_tall", 0.34, 1.0, 1.3, 0.75, 1.1]]
 		]
 	},
+	"doors": {"share": 0.7, "never": ["inn", "tavern", "blacksmith", "smelter", "smokehouse", "boat_shed", "shipwright", "trader_yard"], "corner": 0.2, "beside": 0.75, "long": [0.6, 1.7], "step": 0.27, "gaps": 0.12, "rows": [[["tr_bed_tall", 0.13, 0.2, 0.6, 0.85], ["tr_bed_rose", 0.14, 0.22, 0.75, 1.0]], [["tr_bed_white", 0.3, 0.4, 0.65, 0.9], ["tr_bed_rose", 0.3, 0.4, 0.55, 0.75]]]},
 	"plants": {
 		"2": [["tr_bush_group", 1.0, 0.75, 1.0]],
 		"3": [["tr_bush_bloom", 1.0, 0.75, 1.0]],
@@ -38,7 +48,7 @@
 		"wagon": [["st_wagon_full", 0.0, 0.0, 0.0, 1.0]],
 		"notice_board": [["st_message_board", 0.0, 0.0, 0.0, 1.0]],
 		"hitching_post": [["st_hitching_post", 0.0, 0.0, 0.0, 1.0]],
-		"fountain": [["st_fountain", -0.5, -0.5, 0.0, 1.06]],
+		"fountain": [["st_fountain", -0.5, -0.5, 0.0, 0.98]],
 		"gallows": [["st_gallows", -0.5, -0.5, 0.0, 1.0]],
 		"fishing_boat": [["st_fishing_boat", -0.5, -0.5, 0.0, 1.0, -0.66]],
 		"net_rack": [["st_net_rack", -0.6, 0.0, 0.0, 1.0], ["st_net_pile", 1.0, 0.2, 25.0, 0.8]],
@@ -54,7 +64,7 @@
 		"cart": [["st_cart", 0.0, 0.0, 0.0, 1.0]],
 		"trough": [["st_trough_water", 0.0, 0.0, 0.0, 1.0]],
 		"feed_trough": [["st_trough_feed", 0.0, 0.0, 0.0, 1.0]],
-		"wood_pile": [["st_wood_pile", 0.0, 0.0, 0.0, 1.0]],
+		"wood_pile": [["st_log_stack", 0.0, 0.0, 0.0, 1.0]],
 		"hay_stack": [["st_hay_stack", 0.0, 0.0, 0.0, 1.0]],
 		"sacks": [["st_sacks", 0.0, 0.0, 0.0, 1.0]],
 		"flower_tub": [["st_tub", 0.0, 0.0, 0.0, 1.0], ["tr_bed_rose", 0.0, 0.0, 0.0, 0.95, 0.24]],

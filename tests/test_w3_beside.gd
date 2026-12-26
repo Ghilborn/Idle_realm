@@ -149,7 +149,7 @@ func _same(world: WorldMap, city: SettlementStreamer, view: World3DView, when: S
 			want += list.size()
 	var got := 0
 	for list: Array in view._items.values():
-		got += list.size()
+		got += list.filter(func(e: Dictionary) -> bool: return not (e.item.data as Dictionary).has("flame")).size()  # (the town's lampposts are the view's own)
 		for e: Dictionary in list:
 			_check(e.done and not e.gone, "%s: %s at %s was not made" % [when, e.item.kind, e.item.cell])
 	_check(got > 0 and got <= want, "%s: %d items stand, the view has %d" % [when, want, got])

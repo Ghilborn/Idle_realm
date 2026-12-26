@@ -22,7 +22,8 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 # the owner's models, each as the piece st_<name>, with its turn (0 = as he made it)
 MODELS = {'street_light': 0, 'message_board': 0, 'flag_market': 0, 'stall_c_full': 0, 'wagon_full': 0, 'hay_bale': 0, 'wagon_empty': 0, 'wood_pile': 0, 'trough_water': 0,
           'trough_feed': 90, 'hay_stack': 0, 'fence_wood': 0, 'mine_cart': 0, 'rope_bundle': 0, 'net_pile': 0, 'dirt_pile': 0, 'rock_pile_a': 0, 'rock_pile_b': 0,
-          'cage': 0, 'campfire_lit': 0, 'campfire_out': 0, 'tent': 0, 'fence_iron': 0, 'fence_iron_gate': 0, 'tomb_round': 0, 'tomb_cross': 0, 'mausoleum': 0}
+          'cage': 0, 'campfire_lit': 0, 'campfire_out': 0, 'tent': 0, 'fence_iron': 0, 'fence_iron_gate': 0, 'tomb_round': 0, 'tomb_cross': 0, 'mausoleum': 0,
+          'bench': 0, 'crates': 0, 'sacks': 0, 'cart': 0, 'fountain': 0, 'log_stack': 0}  # (the last row: tools/world3d/fine)
 
 
 SINK = {'dirt_pile': -.09, 'net_pile': -.02}  # (their ragged rims go under the ground)
@@ -180,7 +181,7 @@ def both_sides(p):
     return wrong / len(p.f)
 
 
-MADE = {'st_well': well, 'st_barrel': barrel, 'st_crate': crate, 'st_crates': crates, **{'st_' + k: f for k, f in street_things.MADE.items()}}
+MADE = {'st_well': well, 'st_barrel': barrel, 'st_crate': crate, **{'st_' + k: f for k, f in street_things.MADE.items() if k not in MODELS}}
 
 
 def main():
@@ -208,7 +209,7 @@ def main():
     for name, p in list(PARTS.items()):
         if not p.f:
             continue
-        array = {'_m': 'models_in', '_o': 'models_out', '_b': 'models_big'}.get(name[-2:]) if name[6:-2] in MODELS else None
+        array = {'_m': 'models_in', '_o': 'models_out', '_b': 'models_big', '_f': 'models_fine'}.get(name[-2:]) if name[6:-2] in MODELS else None
         i = name[3:-2] if array else name[3:]
         if array and both_sides(p) > .04:
             print('TWO SKINS', i, flush=True)

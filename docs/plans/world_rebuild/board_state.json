@@ -602,6 +602,10 @@
    [
     "2026-12-25 22:32",
     "First batch pushed 744e6a82: 29 scripted street pieces (street_things.py), 21 more owner's models, wood_pile and trough_water cured, barrels/crates 575/816, well 2,199. All kinds of the towns of seeds 7 and 9 have a piece (street_kinds.gd). Towns further out now show boats, net racks, mine heaps (poi_manager TOWN_LANDMARKS); tied horses are Horse3D and face the post; posts keep off shop fronts (layout.shop_fronts). Sheets in review/S2-11. To do: shop signs, cemetery fence, chest, cave mouth, mine entrance, statues again (too blocky), broom, flower box, vines, second levels under 25%, seed 12, picture memory, one warning for a kind without a piece"
+   ],
+   [
+    "2026-12-26 09:01",
+    "Dec 26: log stack, bench, crates, sacks, hand cart, fountain remade the fine way (tools/world3d/fine: shapes, sewn, firewood, things, paint, bake; pictures in models_fine, 1024 a piece, 8 a page, 16 to 21 MB). Triangles near/far: 2428/554, 1396/320, 7774/1722, 5684/1306, 5214/1171, 3932/904. Fresh reviewers: cart 8.5, bench, crates, sacks, fountain 8, log stack 7 (its loose logs corrected since). ContactShade (things.json feet) is there for any other thing. The other scripted things wait for the owner's yes."
    ]
   ]
  },
@@ -1124,6 +1128,22 @@
    [
     "2026-12-26 03:21",
     "2026-12-26: owner on the beds: 'Yes on flowerbeds'. In every city now (flower_beds.gd: along the islands' kerbs, and on the planting's flower cells between the houses; villages have no planting data, so none there). Light copy always (things.json full = 9): 64-91k triangles at Medium (the old bushes 111k), 35-47k at Low (old 41k). Whole view at the corner: 463k Ultra, 430k Medium, 218k Low (limit 180k; 170k without any plant); street at -14,16: 504k, 466k (limit 450k), 209k. Draw calls 253-353, over the limits before the plants too: S2-36. Slate: SLATE in set_lit.gdshader. Not tried on a phone."
+   ],
+   [
+    "2026-12-26 08:17",
+    "2026-12-26: owner: 'Lamposts need to be on a curb or against a wall', 'Chimney smoke looked very low quality'. Lamps: street_lamps.gd, test_w3_lampposts.gd. Smoke: fx_plume.gdshader; fresh reviewers gave 6 close up, 7 at phone size (four looks), last faults worked on after the last look, not scored again. GUIDE 8.4 limit for the older phone at Medium is 180k triangles; earlier note compared with 450k by mistake."
+   ],
+   [
+    "2026-12-26 09:00",
+    "2026-12-26: drawing weight at Med, 540 x 960, zoom 0.71, triangles in the frame with the flat UI (5k): street -14,16 332k -> 180k (limit 180k), market 21,-13 418k -> 213k (still 18% over), Low street 206k -> 125k. World draw calls about 160 at the street (limit 120), the flat UI adds about 160 of its own. New: front_only.gd, plants_3d.gd, shadow_keeper.gd, houses in blocks (KitHouse.BLOCK), level ground (Ground3D._is_level)."
+   ],
+   [
+    "2026-12-26 09:11",
+    "2026-12-26: villages have small flower beds beside doors (FlowerBeds.at_doors, things.json 'doors'); no village has fences yet, so none lie there. Still open: phone run, six pictures; market 21,-13 at Med 213k of 180k."
+   ],
+   [
+    "2026-12-26 09:48",
+    "2026-12-26: Med, 540 x 960, zoom 0.71, step 18 s: square 21,-13 215k -> 177k triangles and 126 -> 103 world draws; street -14,16 180k -> 146k and 159 -> 96 (limits 180k, 120). The flat UI (5k triangles, in these sums, and about 150 to 165 draws of its own) is not in the draw numbers. New: screen_sieve.gd, still_3d.gd. Not tried on a phone."
    ]
   ]
  },

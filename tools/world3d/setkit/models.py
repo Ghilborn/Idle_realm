@@ -5,7 +5,7 @@ from .core import BUILD, R, add, material
 from .build import turned
 
 FACING = {'S': 0, 'E': 90, 'N': 180, 'W': 270}
-TWIN = {'models_in': '_m', 'models_out': '_o', 'models_big': '_b'}
+TWIN = {'models_in': '_m', 'models_out': '_o', 'models_big': '_b', 'models_fine': '_f'}
 _have = {}
 
 
@@ -41,6 +41,6 @@ def place(i, x, h, z, turn=0, tint=None, scale=1.0, rx=0, rz=0):
     k = R.randrange(5)
     t = tint or (1.0,) * 3
     t = tuple(round(a * (1 - k * .03), 3) for a in t)
-    m = material('%s_%d_%s' % (array, layer, '%02x%02x%02x' % tuple(int(min(a, 2) * 127) for a in t)), layer, t, array, 4 if array == 'models_big' else 8, .75)
+    m = material('%s_%d_%s' % (array, layer, '%02x%02x%02x' % tuple(int(min(a, 2) * 127) for a in t)), layer, t, array, 4 if array in ('models_big', 'models_fine') else 8, .75)
     v = v * scale @ turned(FACING.get(turn, turn), rx, rz).T + np.array((x, h, z))
     add(v, f, uv, m, True, TWIN[array])

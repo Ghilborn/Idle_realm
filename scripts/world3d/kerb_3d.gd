@@ -11,6 +11,8 @@ const SPOT := Vector2(0.172, 0.047)  # the grainless spot: layer 0 of the librar
 const SPOT_COLOUR := Color(0.558, 0.420, 0.244)  # what the library shows there (linear)
 const NONE := Vector2i(1 << 30, 1 << 30)
 const STEP_USEC := 300  # script time a frame for what the ground did again after the chunk was shown
+const SUN_FROM := 4  # quality step
+const AWAY := -0.69  # a worn edge whose side points so far away from the camera is hidden by its own stone
 const SEEN := Vector2(0.70710678, 0.70710678)  # towards the camera, on the ground
 
 var lines: KerbLines
@@ -18,6 +20,7 @@ var height_at := Callable()  # (place in cells) -> height of the ground there, 3
 var _chunks := {}
 var _todo := {}  # chunk -> rows done
 var _making := NONE
+var _cast_for := -1
 var _ground: Ground3D
 var _material: ShaderMaterial
 
@@ -75,7 +78,17 @@ func is_ready(chunk: Vector2i) -> bool:
 	return true
 
 
+## So low a stone throws next to no shadow: from High on only.
+static func _casts() -> GeometryInstance3D.ShadowCastingSetting:
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Quality3D.step >= SUN_FROM else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func step(_delta: float) -> void:
+	if _cast_for != Quality3D.step:
+		_cast_for = Quality3D.step
+		for node: Node3D in _chunks.values():
+			for part: Node in node.get_children():
+				(part as MeshInstance3D).cast_shadow = _casts()
 	var t0 := Time.get_ticks_usec()
 	while not _todo.is_empty() and Time.get_ticks_usec() - t0 < STEP_USEC:
 		_work(_making if _todo.has(_making) else _todo.keys()[0])
@@ -101,18 +114,50 @@ func _work(chunk: Vector2i) -> bool:
 	return true
 
 
+## A chunk's kerb is drawn in quarters, so that those outside the picture are left out.
 func _show(chunk: Vector2i, m: ArrayMesh) -> void:
 	if _chunks.has(chunk):
 		_chunks[chunk].queue_free()
 		_chunks.erase(chunk)
 	if m == null:
 		return
-	var node := MeshInstance3D.new()
-	node.mesh = m
-	node.material_override = _material
+	var node := Node3D.new()
 	node.position = Vector3(chunk.x * CHUNK - Iso3D.origin.x, 0.0, chunk.y * CHUNK - Iso3D.origin.y)
 	add_child(node)
 	_chunks[chunk] = node
+	for quarter in _quarters():
+		var part := MeshInstance3D.new()
+		part.mesh = quarter
+		part.material_override = _material
+		part.cast_shadow = _casts()
+		node.add_child(part)
+
+
+## What has just been laid (_made), by the quarter of the chunk that each triangle begins in.
+func _quarters() -> Array[ArrayMesh]:
+	var all := [_at, _way, _colour, _idx]
+	var idx: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for i in range(0, _idx.size(), 3):
+		var p := _at[_idx[i]]
+		idx[int(p.x >= CHUNK / 2.0) + 2 * int(p.z >= CHUNK / 2.0)].append_array([_idx[i], _idx[i + 1], _idx[i + 2]])
+	var out: Array[ArrayMesh] = []
+	for own in idx:
+		if own.is_empty():
+			continue
+		var now := {}
+		_at = PackedVector3Array()
+		_way = PackedVector3Array()
+		_colour = PackedColorArray()
+		_idx = PackedInt32Array()
+		for k in own:
+			if not now.has(k):
+				now[k] = _at.size()
+				_at.append(all[0][k])
+				_way.append(all[1][k])
+				_colour.append(all[2][k])
+			_idx.append(now[k])
+		out.append(_made())
+	return out
 
 
 ## How high somebody at this place (cells) has to lift the feet: over the stones their height, falling to nothing a short step beside them.
@@ -124,7 +169,10 @@ func step_up(place: Vector2) -> float:
 
 
 func triangles(chunk: Vector2i) -> int:
-	return (_chunks[chunk].mesh as ArrayMesh).surface_get_array_index_len(0) / 3 if _chunks.has(chunk) else 0
+	var n := 0
+	for part: Node in (_chunks[chunk] as Node).get_children() if _chunks.has(chunk) else []:
+		n += ((part as MeshInstance3D).mesh as ArrayMesh).surface_get_array_index_len(0) / 3
+	return n
 
 
 ## The stones of a chunk as one mesh, null where none lie. Each stone belongs to the chunk its line's corner point lies in, those of a ring
@@ -264,6 +312,8 @@ func _upper(a: Vector2, da: Vector2, b: Vector2, db: Vector2, ground: float, ha:
 		_put(rim[(i + 1) % 4], top[(i + 1) % 4] - worn * 0.85, n, edge)
 	for i in 4:
 		var v := base + 4 + i * 2
+		if sides[i].dot(SEEN) < AWAY:
+			continue
 		_quad(base + i, v, v + 1, base + (i + 1) % 4)
 		_three(base + i, v, base + 4 + ((i + 3) % 4) * 2 + 1)
 	for i in 4:  # the sides that the camera sees; between two stones only the worn edge shows

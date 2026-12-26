@@ -40,6 +40,10 @@ class Lot:
 	var door := 0.0  # how far its street door stands open
 
 
+var covers: Array[ScreenSieve.Cover] = []  # the houses of the kit that hide what stands behind them
+var covers_for := 0  # counts up whenever there are others
+var _covered := -1
+
 const HOLE := 4.5  # units round the hero, on the screen, where the hole before him is clear (set_lit.gdshader)
 
 var houses: Array[Lot] = []
@@ -233,6 +237,7 @@ func _put(h: Lot) -> void:
 		"kit":
 			var k := KitHouse.new()
 			k.clock = view.clock
+			k.shadows = view.shadows
 			k.setup(h.b)
 			h.node = k
 		_:
@@ -255,9 +260,41 @@ func _put(h: Lot) -> void:
 	_light(h, 100.0)
 
 
+## Which houses stand there. (Only those of the kit: a finished set can have an open yard.)
+func _know_covers() -> void:
+	var there := houses.filter(func(h: Lot) -> bool: return h.node != null and h.kind == "kit")
+	var key := hash(there.map(func(h: Lot) -> int: return h.node.get_instance_id()))
+	if key == _covered:
+		return
+	_covered = key
+	covers_for += 1
+	covers.clear()
+	for h: Lot in there:
+		var c := ScreenSieve.Cover.new()
+		c.lot = h
+		for i in h.parts.size():
+			var r := Rect2(h.parts[i]).grow(-0.1)
+			var eave := h.eave if i == 0 else minf(h.eave, KitHouse.EAVES)
+			c.boxes.append(AABB(Vector3(r.position.x, h.node.position.y - 0.5, r.position.y), Vector3(r.size.x, eave + 0.5, r.size.y)))
+			if h.slope > 0.4:  # (a quarter of the way in from its edges any roof but a flat one has risen so far)
+				var d := minf(r.size.x, r.size.y) * 0.25
+				var q := r.grow(-d)
+				c.boxes.append(AABB(Vector3(q.position.x, h.node.position.y, q.position.y), Vector3(q.size.x, eave + minf(h.slope, 1.0) * d * 0.8, q.size.y)))
+		covers.append(c)
+
+
 # --- every frame -----------------------------------------------------------------------------------------------------------
 
 func step(delta: float) -> void:
+	_know_covers()
+	var cam := view.rig.camera
+	if cam.is_inside_tree():
+		var seen := cam.get_viewport().get_visible_rect().size
+		var half := Vector2(cam.size * 0.5 * seen.x / maxf(seen.y, 1.0), cam.size * 0.5) + Vector2(0.2, 0.2)
+		var picture := Rect2(ScreenSieve.on_screen(cam.position) - half, half * 2.0)
+		for h in houses:
+			if h.node is KitHouse:
+				(h.node as KitHouse).sift(picture)
 	_put_up(MAIN_USEC if delta > 0.0 else 40000)  # (nothing moves behind a loading screen)
 	for i in range(houses.size() - 1, -1, -1):
 		if houses[i].gone_at >= 0.0 and _far(houses[i]) > houses[i].gone_at + STAY:

@@ -1,20 +1,24 @@
 class_name PieceLayer
 extends WorldLayer3D
-## Trees, bushes and the loose things of a street in the running game (docs/plans/world_rebuild, S2-37; GUIDE.md 5.3): one MultiMesh a chunk
-## for every kind that grows there, and a node of its own for each prop. data/world3d/things.json says which piece stands for what.
+## Trees, bushes and the loose things of a street in the running game (docs/plans/world_rebuild, S2-37; GUIDE.md 5.3): what grows is drawn
+## by Plants3D, each prop is a node of its own. data/world3d/things.json says which piece stands for what.
 ## What has no piece yet (walls, piers, props that are still to be made) keeps the plain blocks of Grey3D.
 
 const LIST := "res://data/world3d/things.json"
 const STREET := "res://data/world3d/pieces/street.json"
 const SEEN := Vector3(0.6123724, 0.5, 0.6123724)  # towards the camera
 const LIFT := 0.025  # the dark at a foot lies this high
-const ARRAYS: Array[String] = ["library", "models_out", "models_big"]
+const ARRAYS: Array[String] = ["library", "models_out", "models_big", "models_fine"]
 const SUN_ON_BUSHES := 4  # from this quality step on a bush casts a shadow of its own
+const FULL_WARES := 3  # from this step on each fruit on a stall is round
+const SUN_ON_LOAD := 4  # and so do the wares on a stall
 const ROWS := 4  # rows of cells in one go
 
 var _plain := Grey3D.Things.new()
 var _half := {}  # chunk -> [piece -> Array of Transform3D (places in the chunk), next row, FlowerBeds' work]
-var _nodes := {}  # chunk -> Node3D
+var _plants := Plants3D.new()
+var _still := Still3D.new()
+var _houses: SetLayer
 var _to_fetch: Array[String] = []
 var _again := {}  # chunk -> true: something changed there
 var _stalls := {}  # Node3D -> [item, what it shows now]
@@ -42,6 +46,13 @@ func setup(the_view: World3DView) -> void:
 	super(the_view)
 	cfg()
 	_spots()
+	_plants.name = "Plants"
+	add_child(_plants)
+	_still.name = "Still"
+	add_child(_still)
+	for layer in view.layers:
+		if layer is SetLayer:
+			_houses = layer
 	_plain.name = "Plain"
 	_plain.setup(the_view)
 	add_child(_plain)
@@ -67,8 +78,9 @@ static func _ids() -> Dictionary:
 func _fetch() -> void:
 	var id: String = _to_fetch.pop_back()
 	ResourceLoader.load_threaded_get(Pieces3D.FILES % id)
-	Pieces3D.mesh_of(id)
 	if _street.has(id):
+		Pieces3D.mesh_of(id, 1)
+		FrontOnly.learn(Pieces3D.mesh_of(id), id.ends_with("_goods") or id.ends_with("_stores"))
 		skin(String(_street[id].array))
 	if _to_fetch.is_empty():
 		SetLibrary.hold(ARRAYS)
@@ -92,7 +104,12 @@ func load_chunk(chunk: Vector2i) -> bool:
 			return false
 		_half.erase(chunk)
 		_again.erase(chunk)
-		_show(chunk, job[0])
+		FlowerBeds.at_doors(world.generator, Rect2i(chunk * n, Vector2i(n, n)), job[0])
+		if view.lamps != null:
+			for id: String in job[0]:
+				if id.contains("bed"):
+					job[0][id] = (job[0][id] as Array).filter(func(t: Transform3D) -> bool: return not view.lamps.by_lamp(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5), float(cfg().street_lamps.bare)))
+		_plants.set_chunk(chunk, job[0], cfg().foot, LIFT)
 		return true
 	for y in range(job[1], mini(int(job[1]) + ROWS, n)):
 		for x in n:
@@ -104,9 +121,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 func free_chunk(chunk: Vector2i) -> void:
 	_half.erase(chunk)
 	_again.erase(chunk)
-	if _nodes.has(chunk):
-		_nodes[chunk].queue_free()
-		_nodes.erase(chunk)
+	_plants.drop(chunk)
 
 
 func refresh(chunk: Vector2i, _rect: Rect2i) -> void:
@@ -115,16 +130,30 @@ func refresh(chunk: Vector2i, _rect: Rect2i) -> void:
 
 func step(delta: float) -> void:
 	_look_at_stalls(delta)
+	FrontOnly.step()
 	if _corner != null and _corner.set_up(view):
 		_corner = null
 	_shine.set_shader_parameter("power", float(view.clock.now.lamps))
 	if _drawn_for != Quality3D.step:  # (another step has more or fewer flowers)
 		if _drawn_for >= 0:
-			for chunk: Vector2i in _nodes:
+			for chunk: Vector2i in _plants.chunks():
 				_again[chunk] = true
+			for was: Array in _stalls.values():
+				was[1] = ""  # (_look_at_stalls lays them again)
 		_drawn_for = Quality3D.step
 	if not _again.is_empty() and _to_fetch.is_empty():
 		load_chunk(_again.keys()[0])
+	if view.rig != null and view.rig.camera.is_inside_tree():
+		var picture := view.rig.camera.get_viewport().get_visible_rect().size
+		var sun_way: Vector3 = view.clock.now.sun_dir if view.clock.live_sun else Vector3.ZERO
+		var covers: Array[ScreenSieve.Cover] = _houses.covers if _houses != null else ([] as Array[ScreenSieve.Cover])
+		var covers_for := _houses.covers_for if _houses != null else 0
+		var again := _plants.look(view.rig.camera, picture.x / maxf(picture.y, 1.0), sun_way, delta, covers, covers_for)
+		var shown := _plants.picture()
+		if again or _still.is_new():
+			_still.look(shown[0], shown[1], sun_way, covers, covers_for)
+		if view.ground != null and (again or view.ground.grass.is_new()):
+			view.ground.grass.show_only(Rect2(shown[0] - shown[1], shown[1] * 2.0))
 
 
 func shift(by: Vector3) -> void:
@@ -164,52 +193,7 @@ static func plant_of(gen: WorldGenerator, cell: Vector2i) -> String:
 	return "wild" if gen.tile_at(cell) == WorldGenerator.Tile.TREE and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW else ""
 
 
-## How many common trees one of these is as heavy as to draw (a willow: five). A grove of heavy ones is drawn with the middle meshes.
-static func _weight(id: String) -> int:
-	return maxi(1, roundi(float((Pieces3D.about()[id].lod as Array)[0]) / 6000.0)) if Pieces3D.about().has(id) else 1
-
-
-func _show(chunk: Vector2i, plants: Dictionary) -> void:
-	if _nodes.has(chunk):
-		_nodes[chunk].queue_free()
-		_nodes.erase(chunk)
-	if plants.is_empty():
-		return
-	var node := Node3D.new()
-	node.position = Iso3D.place(chunk * world.chunk_size, 0.0)
-	var trees := 0
-	for id: String in plants:
-		trees += (plants[id] as Array).size() * _weight(id) if not (id.contains("bush") or id.contains("bed")) else 0
-	for id: String in plants:
-		var list: Array = plants[id]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = Pieces3D.mesh_of(id, 0 if (trees <= int(cfg().near) if not (id.contains("bush") or id.contains("bed")) else Quality3D.step >= int(cfg().full.get(id.left(6), 0))) else 1)
-		mm.instance_count = list.size()
-		for i in list.size():
-			mm.set_instance_transform(i, list[i])
-		var mi := MultiMeshInstance3D.new()
-		mi.name = id
-		mi.multimesh = mm
-		mi.material_override = Pieces3D.leaf_material()
-		if id.contains("bed") or (id.contains("bush") and Quality3D.step < SUN_ON_BUSHES):  # (their dark is that of _feet; a second drawing for the sun doubles their cost)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.add_child(mi)
-	node.add_child(_feet(plants))
-	add_child(node)
-	_nodes[chunk] = node
-
-
-## The dark at the foot of all that grows in a chunk: one thing to draw.
-func _feet(plants: Dictionary) -> MultiMeshInstance3D:
-	var spots: Array[Transform3D] = []
-	for id: String in plants:
-		var wide := float(cfg().foot.get(id, 1.0))
-		for t: Transform3D in plants[id]:
-			spots.append(Transform3D(Basis.from_scale(Vector3.ONE * wide * t.basis.x.length()), t.origin + Vector3.UP * LIFT))
-	return shade(spots)
-
-
+## Dark spots on the ground, for a node that is moved with its owner.
 static func shade(spots: Array[Transform3D]) -> MultiMeshInstance3D:
 	_spots()
 	var mm := MultiMesh.new()
@@ -224,6 +208,16 @@ static func shade(spots: Array[Transform3D]) -> MultiMeshInstance3D:
 	mi.material_override = _spot
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+static func flat() -> PlaneMesh:
+	_spots()
+	return _flat
+
+
+static func spot() -> ShaderMaterial:
+	_spots()
+	return _spot
 
 
 static func _spots() -> void:
@@ -254,7 +248,10 @@ func add_item(item: Dictionary) -> Variant:
 	if item.data.has("piece"):
 		list = [[item.data.piece, 0.0, 0.0, 0.0, item.data.get("size", 1.0)]]
 	if list == null:
-		return _plain.add_item(item)
+		var block: Variant = _plain.add_item(item)
+		if block is MeshInstance3D and view != null and (block as MeshInstance3D).mesh.get_surface_count() > 0:
+			_still.add(block, self)
+		return block
 	var node := Node3D.new()
 	node.position = Iso3D.place(item.cell, Iso3D.up_of_px((world.generator.height_at(item.cell) + world.generator.land_level(Vector2(item.cell))) * Heights.level_px()))
 	node.position += Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
@@ -264,7 +261,44 @@ func add_item(item: Dictionary) -> Variant:
 	if kind.begins_with("stall"):
 		_stalls[node] = [item, kind]
 	add_child(node)
+	_ask_for_shadow(node)
+	_draw_together(node)
 	return node
+
+
+## Its pieces, their feet, shines and shadows are drawn with those of all other things (Still3D). What moves or is still to be changed stays.
+func _draw_together(node: Node3D) -> void:
+	for it: Node in node.get_children():
+		if it.is_queued_for_deletion() or not it is MeshInstance3D:
+			continue
+		var more := false
+		for part: Node in it.get_children():
+			if part is MeshInstance3D and String(part.name) in ["Foot", "Shine", "Shade"]:
+				_still.add(part, self)
+			else:
+				more = true  # (the water of a fountain)
+		if not more:
+			_still.add(it, self)
+
+
+## The first of its pieces throws the shadow (_sun_on).
+func _ask_for_shadow(node: Node3D) -> void:
+	for it: Node in node.get_children():
+		if it.is_queued_for_deletion() or not it is MeshInstance3D:
+			continue
+		var throws: MeshInstance3D = it
+		var light := Pieces3D.mesh_of(it.name, 1) if _street.has(String(it.name)) else null
+		if light != null and light != Pieces3D.mesh_of(it.name):  # (nobody tells its shadow from that of the fine one)
+			throws = MeshInstance3D.new()
+			throws.name = "Shade"
+			throws.mesh = light
+			throws.material_override = it.material_override
+			throws.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			it.add_child(throws)
+		if view != null and view.shadows != null:
+			view.shadows.add(throws)
+		return
 
 
 func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
@@ -275,11 +309,22 @@ func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
 		node.add_child(it)
 		if not _street.has(p[0]):  # (a bush in a tub)
 			continue
+		FrontOnly.thin(it, it.basis, Quality3D.step < FULL_WARES)
+		it.cast_shadow = _sun_on(p == list[0])
 		var size: Array = _street[p[0]].size
-		if p == list[0]:  # (what lies on it and stands round it has no dark of its own)
+		if ContactShade.has(p[0]):
+			it.add_child(ContactShade.node(p[0]))
+		elif p == list[0]:  # (what lies on it and stands round it has no dark of its own)
 			_under(it, Vector3(float(size[0]) + 0.35, 1.0, float(size[2]) + 0.35))
+		if p[0] == "st_fountain":
+			it.add_child(FountainWater.node())
 		if cfg().lamps.has(p[0]):
 			_glow(it, cfg().lamps[p[0]])
+
+
+## What a thing carries lies in its shadow or on its own dark: below High the sun leaves it out.
+static func _sun_on(first: bool) -> GeometryInstance3D.ShadowCastingSetting:
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if first or Quality3D.step >= SUN_ON_LOAD else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Which stall stands on a cell: the hero's own flies its flags and is empty until there are wares on it; every third merchant has no roof.
@@ -309,6 +354,8 @@ func _look_at_stalls(delta: float) -> void:
 			for old: Node in node.get_children():
 				old.queue_free()
 			_set_pieces(node, cfg().props[now], float(was[0].data.get("turn", 0.0)))
+			_ask_for_shadow(node)
+			_draw_together(node)
 
 
 func _under(it: Node3D, size: Vector3) -> void:
@@ -354,4 +401,5 @@ static func skin(array: String) -> ShaderMaterial:
 
 
 func finish() -> void:
+	FrontOnly.forget()
 	_skins.clear()

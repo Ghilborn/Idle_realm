@@ -1140,6 +1140,10 @@
    [
     "2026-12-26 09:11",
     "2026-12-26: villages have small flower beds beside doors (FlowerBeds.at_doors, things.json 'doors'); no village has fences yet, so none lie there. Still open: phone run, six pictures; market 21,-13 at Med 213k of 180k."
+   ],
+   [
+    "2026-12-26 09:48",
+    "2026-12-26: Med, 540 x 960, zoom 0.71, step 18 s: square 21,-13 215k -> 177k triangles and 126 -> 103 world draws; street -14,16 180k -> 146k and 159 -> 96 (limits 180k, 120). The flat UI (5k triangles, in these sums, and about 150 to 165 draws of its own) is not in the draw numbers. New: screen_sieve.gd, still_3d.gd. Not tried on a phone."
    ]
   ]
  },

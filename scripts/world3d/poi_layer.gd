@@ -325,26 +325,20 @@ static func ensure_piece_meshes() -> Dictionary:
 		var path := PIECE_DIR + id + ".glb"
 		if not ResourceLoader.exists(path):
 			continue
-		var res := load(path)
-		if res is PackedScene:
-			var r := (res as PackedScene).instantiate()
-			var ms := r.find_children("*", "MeshInstance3D", true, false)
-			if not ms.is_empty():
-				var m: Mesh = (ms[0] as MeshInstance3D).mesh
-				if m != null:
-					_piece_meshes[id] = m
-					var tc := 0
-					for s in m.get_surface_count():
-						var a := m.surface_get_arrays(s)
-						var idx: Variant = a[Mesh.ARRAY_INDEX]
-						if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
-							tc += (idx as PackedInt32Array).size() / 3
-						else:
-							var vs: Variant = a[Mesh.ARRAY_VERTEX]
-							if vs is PackedVector3Array:
-								tc += (vs as PackedVector3Array).size() / 3
-					_piece_tris[id] = tc
-			r.free()
+		var m: Mesh = Pieces3D.mesh_of(id)
+		if m != null:
+			_piece_meshes[id] = m
+			var tc := 0
+			for s in m.get_surface_count():
+				var a := m.surface_get_arrays(s)
+				var idx: Variant = a[Mesh.ARRAY_INDEX]
+				if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
+					tc += (idx as PackedInt32Array).size() / 3
+				else:
+					var vs: Variant = a[Mesh.ARRAY_VERTEX]
+					if vs is PackedVector3Array:
+						tc += (vs as PackedVector3Array).size() / 3
+			_piece_tris[id] = tc
 	return _piece_meshes
 
 
@@ -440,7 +434,6 @@ static func owner_material_for(pid: String) -> Material:
 
 func setup(the_view: World3DView) -> void:
 	super(the_view)
-	ensure_piece_meshes()
 
 
 func wants(kind: String) -> bool:
@@ -490,8 +483,11 @@ func drop_item(_item: Dictionary, made: Variant) -> void:
 
 
 func step(delta: float) -> void:
+	if _entries.is_empty():
+		return
 	_anim_t += delta
-	mist_material().set_shader_parameter("mist_time", _anim_t)
+	if _mist_mat != null:
+		_mist_mat.set_shader_parameter("mist_time", _anim_t)
 	for e: Dictionary in _entries.values():
 		var crows: Array = e.get("crows", [])
 		for ci in crows.size():

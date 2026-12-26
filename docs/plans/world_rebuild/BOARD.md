@@ -52,7 +52,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | helper-tavern | done, commit 7d03ed9: 7d03ed9. w3 test world3d 47 passed, 2 failed, the two that also fail without it (walker  |
 | [x] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, n |
 | [x] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | helper-kit | done, commit 60064749: Six styles stand and pass their tests (its own proof of 02:39). A fresh reviewer still  |
-| [~] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | helper-catalogue | First batch pushed 744e6a82: 29 scripted street pieces (street_things.py), 21 more owner's models, wood_pile a |
+| [~] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | helper-catalogue | Dec 26: log stack, bench, crates, sacks, hand cart, fountain remade the fine way (tools/world3d/fine: shapes,  |
 | [x] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | helper-view | done, commit b49dfbc0: w3 test world3d: 33 of 33 (two new: every walker gets a body and loses it, with 30 anim |
 | [~] | S2-13 | Townsfolk in 3D | L | S2-12 | helper-view | PAUSED by the owner. DONE and pushed (3b1ee5a7, c90617ac; 49 world3d tests pass): lod_actor.py, Crowd, the bla |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |

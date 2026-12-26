@@ -602,6 +602,10 @@
    [
     "2026-12-25 22:32",
     "First batch pushed 744e6a82: 29 scripted street pieces (street_things.py), 21 more owner's models, wood_pile and trough_water cured, barrels/crates 575/816, well 2,199. All kinds of the towns of seeds 7 and 9 have a piece (street_kinds.gd). Towns further out now show boats, net racks, mine heaps (poi_manager TOWN_LANDMARKS); tied horses are Horse3D and face the post; posts keep off shop fronts (layout.shop_fronts). Sheets in review/S2-11. To do: shop signs, cemetery fence, chest, cave mouth, mine entrance, statues again (too blocky), broom, flower box, vines, second levels under 25%, seed 12, picture memory, one warning for a kind without a piece"
+   ],
+   [
+    "2026-12-26 09:01",
+    "Dec 26: log stack, bench, crates, sacks, hand cart, fountain remade the fine way (tools/world3d/fine: shapes, sewn, firewood, things, paint, bake; pictures in models_fine, 1024 a piece, 8 a page, 16 to 21 MB). Triangles near/far: 2428/554, 1396/320, 7774/1722, 5684/1306, 5214/1171, 3932/904. Fresh reviewers: cart 8.5, bench, crates, sacks, fountain 8, log stack 7 (its loose logs corrected since). ContactShade (things.json feet) is there for any other thing. The other scripted things wait for the owner's yes."
    ]
   ]
  },

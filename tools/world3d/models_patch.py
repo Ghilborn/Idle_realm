@@ -12,7 +12,7 @@ LIB = os.path.join(HERE, '..', '..', 'assets', 'world3d', 'library')
 ALL = os.path.join(HERE, 'models_light', 'all.blend')
 D, *IDS = sys.argv[sys.argv.index('--') + 1:]
 where = {}
-for a in ('models_in', 'models_out', 'models_big'):
+for a in ('models_in', 'models_out', 'models_big', 'models_fine'):
     for i, v in json.load(open(os.path.join(LIB, a + '.json'))).items():
         where[i] = (a, v)
 
@@ -30,7 +30,7 @@ def read(path):
 for a in sorted({where[i][0] for i in IDS}):
     for kind, end in (('col', '_albedo.png'), ('nrm', '_nrm.png')):
         big, p = read(os.path.join(LIB, a + end))
-        T = 1024 if a == 'models_big' else 512
+        T = 1024 if a in ('models_big', 'models_fine') else 512
         N = p.shape[1] // T
         for i in IDS:
             if where[i][0] != a:

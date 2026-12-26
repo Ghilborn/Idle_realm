@@ -47,7 +47,7 @@
 			"turn": 70
 		},
 		{
-			"piece": "st_wood_pile",
+			"piece": "st_log_stack",
 			"cell": [
 				16,
 				-15

@@ -3,6 +3,7 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --audio-driver Dummy --resolution 1600x1200 --script res://tools/world3d/pieces/street_look.gd -- --out=/tmp/street SHOT ...
 ##   SHOT  first:12  first:22  first:12:0.0625      the first few together at that hour, with voxel blocks of that size
 ##         stall_full:12  stall_empty  stall_open  stall_open_empty  stall_hero     the market stalls
+##         close=st_well:12:0:2.6                    one, filling the picture: 2.6 units high
 ##         only=st_well,st_bench:12[:0.0625[:5]]     these, five to a row
 ##         sheet:12[:0.0625[:2]]                     all pieces of street.json in rows (the second page; 20 to a page)
 ##         only=st_cart,st_bench:12                  these in rows
@@ -79,11 +80,16 @@ func _put(id: String, x: float, z: float, turn: float) -> void:
 	node.free()
 	mi.material_override = _skin(id)
 	mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), Vector3(x, 0, z))
+	if ContactShade.has(id):
+		mi.add_child(ContactShade.node(id))
+	if id == "st_fountain":
+		mi.add_child(FountainWater.node())
 	place.add_child(mi)
 
 
 func _shot(what: String) -> void:
-	var bits := what.split(":")
+	var bits := what.trim_prefix("close=").split(":")
+	var close := what.begins_with("close=")
 	var hour := float(bits[1])
 	RenderingServer.global_shader_parameter_set("w3_voxel", float(bits[2]) if bits.size() > 2 else 0.0)
 	var now := clock.at(hour)
@@ -133,6 +139,9 @@ func _shot(what: String) -> void:
 		man.position = Vector3(-float(size[0]) * 0.5 - 0.6, 0.82, 0.0)
 		place.add_child(man)
 		Iso3D.aim(cam, Vector3(-0.3, float(size[1]) * 0.45, 0), maxf(3.0, float(size[1]) + float(size[0]) + 0.8) * Iso3D.PX)
+		if close:  # it alone, as large as it goes; the height of the view in units may stand third
+			man.queue_free()
+			Iso3D.aim(cam, Vector3(0, float(size[1]) * 0.45, 0), (float(bits[3]) if bits.size() > 3 else 2.4) * Iso3D.PX)
 	else:
 		Iso3D.aim(cam, Vector3(-0.1, 0.85, -0.2), 7.2 * Iso3D.PX)
 	cam.current = true
@@ -141,6 +150,6 @@ func _shot(what: String) -> void:
 		ground.work(Vector2.ZERO, 0)
 		await process_frame
 	await RenderingServer.frame_post_draw
-	var file := "%s/%s.png" % [out, what.replace(":", "_").replace("only=", "").left(60)]
+	var file := "%s/%s.png" % [out, what.replace(":", "_").replace("only=", "").replace("close=", "close_").left(60)]
 	root.get_texture().get_image().save_png(file)
 	print("SHOT ", file)

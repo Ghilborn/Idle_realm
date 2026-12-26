@@ -8,7 +8,7 @@ const LIST := "res://data/world3d/things.json"
 const STREET := "res://data/world3d/pieces/street.json"
 const SEEN := Vector3(0.6123724, 0.5, 0.6123724)  # towards the camera
 const LIFT := 0.025  # the dark at a foot lies this high
-const ARRAYS: Array[String] = ["library", "models_out", "models_big"]
+const ARRAYS: Array[String] = ["library", "models_out", "models_big", "models_fine"]
 const SUN_ON_BUSHES := 4  # from this quality step on a bush casts a shadow of its own
 const FULL_WARES := 3  # from this step on each fruit on a stall is round
 const SUN_ON_LOAD := 4  # and so do the wares on a stall
@@ -277,8 +277,12 @@ func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
 		FrontOnly.thin(it, it.basis, Quality3D.step < FULL_WARES)
 		it.cast_shadow = _sun_on(p == list[0])
 		var size: Array = _street[p[0]].size
-		if p == list[0]:  # (what lies on it and stands round it has no dark of its own)
+		if ContactShade.has(p[0]):
+			it.add_child(ContactShade.node(p[0]))
+		elif p == list[0]:  # (what lies on it and stands round it has no dark of its own)
 			_under(it, Vector3(float(size[0]) + 0.35, 1.0, float(size[2]) + 0.35))
+		if p[0] == "st_fountain":
+			it.add_child(FountainWater.node())
 		if cfg().lamps.has(p[0]):
 			_glow(it, cfg().lamps[p[0]])
 

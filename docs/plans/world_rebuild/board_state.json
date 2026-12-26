@@ -618,6 +618,10 @@
    [
     "2026-12-26 16:15",
     "Dec 26, batch two is in. Signs: old shapes and symbols, all 35 on one 1024 tile, 540-1040 triangles, one draw for each house that has one; 22 trades that had none now hang theirs (building_kit.json signs3d). Pieces near/far: brazier 1760/403, standing stone 840/193, net rack 3158/726, ore heap 1768/405, tub 1120/256, outhouse 3784/854. Second and last score: signs, brazier, tub, outhouse 7; ore heap, standing stone, net rack 6. TownDressing (settlements.json dressing) puts things on open grass only. Med in seed 7, three views of the city: at most 123,000 triangles, 100 world draws. models_fine is 4096 x 4096 now, 3.25 of 16 tiles free. Red in the partial clone with and without this: no 2D drawing, seed-7 kit, draw order, trade road setts."
+   ],
+   [
+    "2026-12-26 19:28",
+    "Batch three (601f2cea) and the owner's mine models rebuilt (dd0656cd) are pushed. Tests: world3d, town, kit, village: only the known reds. Medium: at most 149,818 triangles and 103 draws (city), 114,200 and 50 (mining town). Rock debris stays out of the game (owner). models_fine has 4 x 5 tiles now, 18 and 19 are free. Seen, not touched: the ground of a mining town's ore yard is sand from one place and grass from another (seed 7, Furrowton)."
    ]
   ]
  },

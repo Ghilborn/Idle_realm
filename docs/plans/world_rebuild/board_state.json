@@ -606,6 +606,10 @@
    [
     "2026-12-26 09:01",
     "Dec 26: log stack, bench, crates, sacks, hand cart, fountain remade the fine way (tools/world3d/fine: shapes, sewn, firewood, things, paint, bake; pictures in models_fine, 1024 a piece, 8 a page, 16 to 21 MB). Triangles near/far: 2428/554, 1396/320, 7774/1722, 5684/1306, 5214/1171, 3932/904. Fresh reviewers: cart 8.5, bench, crates, sacks, fountain 8, log stack 7 (its loose logs corrected since). ContactShade (things.json feet) is there for any other thing. The other scripted things wait for the owner's yes."
+   ],
+   [
+    "2026-12-26 10:56",
+    "Dec 26: the owner said yes to remaking all street things except the fences and the chest, which are his own models now. st_fence_wood, st_fence_wood_gate, st_fence_iron, st_fence_iron_open (Fences3D lays them; props carry 'pieces'), st_chest and st_chest_open (3099 and 3595 triangles near, 711 and 776 far, one 1024 tile for both; a chest turns to open when the game marks it opened). Indoors the kit still uses his chest shut, 700 triangles. Next: horse post, boat, gallows, signpost, washing line, wheelbarrow."
    ]
   ]
  },

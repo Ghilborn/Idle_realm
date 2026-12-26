@@ -127,6 +127,8 @@ func setup(the_view: World3DView) -> void:
 	super(the_view)
 	if the_view.world.generator.hills != null:
 		land_at = func(place: Vector2) -> float: return world.generator.land_level(place - Vector2(0.5, 0.5))
+		if Mountains3D.wanted():
+			land_at = func(place: Vector2) -> float: return world.generator.land_level(place - Vector2(0.5, 0.5)) + the_view.mountains.rise(place) / _level_high
 	_look_into(world)
 
 
@@ -178,7 +180,7 @@ func _look_into(the_world: WorldMap) -> void:
 	_kind_at = world_kind
 	_solid_at = world_solid
 	_ragged_at = world_ragged
-	length_at = func(c: Vector2i) -> int: return Grass3D.world_length(the_world, c)
+	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) else Grass3D.world_length(the_world, c)
 	_relief_at = the_world.generator.relief_at
 	_has_relief = the_world.generator.has_relief_in
 	kerb = KerbLines.of_world(the_world.generator, func(c: Vector2i) -> int:
@@ -758,6 +760,8 @@ func _show(chunk: Vector2i, raised: bool) -> void:
 		_chunks[chunk] = node
 		_place(node, chunk)
 	node.mesh = _bent_mesh(chunk) if raised else mesh(false)
+	if Mountains3D.wanted():
+		node.custom_aabb = AABB(Vector3(0, -0.5, 0), Vector3(CHUNK, 32.0, CHUNK))
 
 
 func _send() -> void:
@@ -845,6 +849,8 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		WorldGenerator.Tile.SAND:
 			return _bare(gen, cell, biome)
 		WorldGenerator.Tile.ROCK:
+			if Mountains3D.wanted() and view != null and biome != WorldGenerator.Biome.DESERT and view.mountains.rise_at(cell * 2 + Vector2i.ONE) > 0.5 and not view.mountains.is_steep(cell):
+				return GroundBlend.BLOOM
 			return GroundBlend.DESERT_SAND if biome == WorldGenerator.Biome.DESERT else GroundBlend.DIRT
 	if town != null and town.kind_at(cell) == SettlementTown.Kind.YARD and town.plant_at(cell) == 0:
 		return YARD
@@ -909,6 +915,8 @@ func world_solid(cell: Vector2i) -> float:
 			return STREET
 		WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID:
 			return 1.0
+		WorldGenerator.Tile.ROCK when Mountains3D.wanted():
+			return 0.0 if view != null and view.mountains.is_ledge(cell) else 0.55
 		WorldGenerator.Tile.ROCK, WorldGenerator.Tile.OUTCROP:
 			return 0.7
 		WorldGenerator.Tile.TREE:

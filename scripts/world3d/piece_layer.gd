@@ -167,6 +167,14 @@ func shift(by: Vector3) -> void:
 
 ## What grows on a cell goes into `into`. `at`: the cell in its chunk.
 func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
+	if Mountains3D.wanted() and view.mountains.is_rock(cell):
+		var p := view.mountains.plant_at(cell)
+		if not p.is_empty():
+			var up_ := view.ground.height_at(Vector2(cell) + Vector2(0.5, 0.5))
+			if not into.has(p[0]):
+				into[p[0]] = []
+			into[p[0]].append(Transform3D(Basis(Vector3.UP, _turn(p[0], world.generator.cell_random(cell, 75))).scaled(Vector3.ONE * float(p[1])), Vector3(at.x, up_, at.y)))
+		return
 	var code := plant_of(world.generator, cell)
 	if code == "":
 		if TerrainArt.plant_at(world.generator, cell) == SettlementPlanting.FLOWERS and not TerrainArt.town_at(world.generator, cell).is_island(cell):

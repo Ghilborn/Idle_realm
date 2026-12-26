@@ -12,6 +12,7 @@ extends Node3D
 const BUDGET_USEC := 4000
 ## [name, the file of the real layer]. Until that file exists a grey stand-in (Grey3D) is used. LightGrid stands after Ground3D.
 const LAYERS := [
+	["Mountains3D", "res://scripts/world3d/mountains_3d.gd"],  # (first: the ground asks it how high its ledges lie)
 	["Ground3D", "res://scripts/world3d/ground_3d.gd"],
 	["Water3D", "res://scripts/world3d/water_3d.gd"],
 	["RockLayer", "res://scripts/world3d/rock_layer.gd"],
@@ -59,6 +60,7 @@ var _was := {}  # the window's own settings, put back at the end
 var _check: Node
 var _kerb: Kerb3D
 var ground: Ground3D
+var mountains: Mountains3D
 var swamp: SwampLayer
 var lamps: StreetLamps
 var _bog := 0.0  # the light was set for this much swamp
@@ -134,6 +136,8 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 		layer.name = about[0]
 		if layer is Ground3D:
 			ground = layer
+		elif layer is Mountains3D:
+			mountains = layer
 		elif layer is SwampLayer:
 			swamp = layer
 		elif layer is StreetLamps:

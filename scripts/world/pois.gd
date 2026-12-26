@@ -1541,6 +1541,8 @@ func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String, a
 				continue  # the mountain stays behind the mouth
 			_put(p, cell, WorldGenerator.Tile.ROAD if d <= r - 1.5 else WorldGenerator.Tile.GRASS)
 	_put(p, c, WorldGenerator.Tile.ROAD)
+	if anchored:
+		_close_rock(p, c)
 	match type:
 		"cave":
 			p["props"].append({"cell": c, "kind": "cave_mouth"})
@@ -1566,6 +1568,23 @@ func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String, a
 				var s := c + Vector2i(roundi(cos(a) * (r - 1)), roundi(sin(a) * (r - 1)))
 				if s != c and absf(fposmod(a, TAU) - PI / 2.0) > 0.4:
 					_prop(p, s, "standing_stone" if i % 2 == 0 else "grave", i % 2 == 0)
+
+
+const MOUTH_HALF := 3  # cells of rock to each side of a mouth in a mountainside
+
+
+## The mountain comes down to the mouth: the strip of open ground that lay between them (Mountains.is_rock is ragged, and the mouth stands
+## a step out from it) becomes rock, so that no cave or mine opens in the open.
+func _close_rock(p: Dictionary, c: Vector2i) -> void:
+	var m := _g().mountains
+	for x in range(-MOUTH_HALF, MOUTH_HALF + 1):
+		var deep := 1
+		while deep <= int(p["radius"]) and not m.is_rock(c + Vector2i(x, -deep)):
+			deep += 1
+		if deep > int(p["radius"]) and absi(x) == MOUTH_HALF:
+			continue  # (the mountain ends beside it)
+		for y in range(1, deep):
+			_put(p, c + Vector2i(x, -y), WorldGenerator.Tile.ROCK)
 
 
 const ENTRANCE_CELLS := 4  # side of the grotto's cave-mouth footprint (bog_dungeon sheet, 2x the old 2)
@@ -2022,6 +2041,8 @@ func _mountain_foot(r: Vector2i, rng: RandomNumberGenerator, inset: int) -> Vect
 		var cell := c + Vector2i(0, 1)  # one step out, so the mouth has room in front
 		if m.is_rock(cell) or cell.y >= (r.y + 1) * region - 8 or m.is_rock(cell + Vector2i(0, 1)):
 			continue
+		if range(2, 7).any(func(k: int) -> bool: return not m.is_rock(cell - Vector2i(0, k))):
+			continue  # (only a thin rim: a tunnel wants a mountain behind it)
 		return cell
 	return Vector2i(99999, 99999)
 

@@ -645,9 +645,9 @@
   ]
  },
  "S2-13": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 04:14",
+  "state": "claimed",
+  "by": "helper-folk",
+  "since": "2026-12-26 23:36",
   "log": [
    [
     "2026-12-25 04:14",
@@ -660,6 +660,10 @@
    [
     "2026-12-26 22:41",
     "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Look approved ('Happy with them'). First light body is in. Open: skin and hair colours, light dots on the leggings, sitting, walk clip against speed, cost of 20 to 30 people, the other 13 looks. Untested patch: handover/parked/S2-13."
+   ],
+   [
+    "2026-12-26 23:36",
+    "claimed by helper-folk"
    ]
   ]
  },

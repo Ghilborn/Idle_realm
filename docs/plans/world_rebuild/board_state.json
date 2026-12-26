@@ -1242,6 +1242,10 @@
    [
     "2026-12-26 10:11",
     "LOG HOUSE: owner's yes 2026-12-26: 'Show other street things, trees and log house are approved'. It goes on every log house now."
+   ],
+   [
+    "2026-12-26 10:58",
+    "LOG SET on world3d. 91 of 91 world and house tests pass; ids.sh IDS OK (576 log buildings in ten worlds); check_house --style=log PASS (house, general_store, blacksmith). Weight at Med, 540x960, zoom 0.71, triangles in the frame with the flat UI: log towns seed 12 205,304: 145k, seed 1 -520,141: 131k, seed 12 -346,-10: 147k, seed 7 276,324: 139k; world draws with shadows 73 to 85 (limits 180k, 120). Closed store 14,940 triangles. kit_log arrays are asked for by the first log house of a visit (SetLibrary.ask, came), not at the start. Also in: kit_house.gd (own arrays, lived_in, corner_of, loft), door_3d.gd, set_layer.gd, set_library.gd, ground_look.gd. SEEN, not from here: smoke of a house that opens round the hero goes on over nothing. Open in S2-39: long porches of log houses still slate; sandstone, adobe, castle stone samples (wait for the coordinator); flat roofs, stubs, steps, signs, Medium level."
    ]
   ]
  },

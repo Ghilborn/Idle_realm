@@ -1,0 +1,136 @@
+{
+  "gy_candles": {
+    "size": [
+      0.183,
+      0.21,
+      0.14
+    ],
+    "source": "script:graveyard.py",
+    "tris": 176
+  },
+  "gy_crow": {
+    "size": [
+      0.15,
+      0.305,
+      0.444
+    ],
+    "source": "script:graveyard.py",
+    "tris": 220
+  },
+  "gy_crypt_entrance": {
+    "size": [
+      5.059,
+      2.073,
+      3.404
+    ],
+    "source": "script:graveyard.py",
+    "tris": 4752
+  },
+  "gy_dead_tree_a": {
+    "size": [
+      2.659,
+      3.92,
+      2.168
+    ],
+    "source": "script:graveyard.py",
+    "tris": 680
+  },
+  "gy_dead_tree_b": {
+    "size": [
+      2.865,
+      4.089,
+      2.895
+    ],
+    "source": "script:graveyard.py",
+    "tris": 680
+  },
+  "gy_lantern_post": {
+    "size": [
+      0.34,
+      2.141,
+      0.73
+    ],
+    "source": "script:graveyard.py",
+    "tris": 212
+  },
+  "gy_open_grave": {
+    "size": [
+      1.721,
+      1.19,
+      2.028
+    ],
+    "source": "script:graveyard.py",
+    "tris": 616
+  },
+  "gy_stone_pier": {
+    "size": [
+      0.56,
+      1.77,
+      0.56
+    ],
+    "source": "script:graveyard.py",
+    "tris": 320
+  },
+  "gy_wood_cross_a": {
+    "size": [
+      0.649,
+      1.119,
+      1.027
+    ],
+    "source": "script:graveyard.py",
+    "tris": 284
+  },
+  "gy_wood_cross_b": {
+    "size": [
+      0.647,
+      1.118,
+      1.027
+    ],
+    "source": "script:graveyard.py",
+    "tris": 284
+  },
+  "st_brazier": {
+    "shared_piece": true,
+    "source": "owner:st_brazier"
+  },
+  "st_cage": {
+    "shared_piece": true,
+    "source": "owner:st_cage"
+  },
+  "st_fence_iron": {
+    "shared_piece": true,
+    "source": "owner:st_fence_iron"
+  },
+  "st_fence_iron_gate": {
+    "shared_piece": true,
+    "source": "owner:st_fence_iron_gate"
+  },
+  "st_mausoleum": {
+    "shared_piece": true,
+    "source": "owner:st_mausoleum"
+  },
+  "st_standing_stone": {
+    "shared_piece": true,
+    "source": "owner:st_standing_stone"
+  },
+  "st_statue_knight": {
+    "shared_piece": true,
+    "source": "owner:st_statue_knight"
+  },
+  "st_statue_scholar": {
+    "shared_piece": true,
+    "source": "owner:st_statue_scholar"
+  },
+  "st_street_light": {
+    "shared_piece": true,
+    "source": "owner:st_street_light"
+  },
+  "st_tomb_cross": {
+    "shared_piece": true,
+    "source": "owner:st_tomb_cross"
+  },
+  "st_tomb_round": {
+    "shared_piece": true,
+    "source": "owner:st_tomb_round"
+  }
+}

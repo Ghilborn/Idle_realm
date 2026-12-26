@@ -55,7 +55,7 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-11: The Mine (Timber, Rails, Carts, Ore & Torches)
 
-- **Status:** v3 READY FOR OWNER REVIEW
+- **Status:** v3 READY FOR OWNER REVIEW (commit `3f0b1370`, merged `origin/world3d` `aafe3eef` at `fdffa814`)
 - **Files added / changed:**
   - `tools/world3d/pieces/mine.py` (owner TRELLIS export `--owner-mine` + sculpted props `--props`)
   - `tools/world3d/pieces/mine_props.blend`
@@ -84,14 +84,14 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-12: Crypts and Tombs
 
-- **Status:** v3 READY FOR OWNER REVIEW
+- **Status:** v3 READY FOR OWNER REVIEW (commit `3f0b1370`, merged `origin/world3d` `aafe3eef` at `fdffa814`)
 - **Files added / changed:**
   - `scripts/world3d/crypt_3d.gd` (`Crypt3D` layer: irregular bevelled flagstone floors + pitch-black void outside walls, real bevelled staggered stone masonry walls/arches/bone niches/portcullis grilles/cutaway front rims/corner piers, owner TRELLIS props `cr_torch_wall`/`cr_lantern_wall`/`cr_shackles`/`cr_chest`/`cr_floor_light`/`cr_skull_mounted`/`cr_cage`/`st_brazier`, sculpted carved-effigy & open sarcophagi, gothic pillars, melted wax candle clusters, stepped altar, boss throne stage, smooth sculpted angel statue, stone stairs, recessed floor grates, interlaced 8-point gothic star medallions)
   - `tools/world3d/pieces/crypt.py` + `tools/world3d/pieces/crypt.blend`
   - `assets/world3d/pieces/cr_*` (38 GLBs + 4 1024px flagstone/limestone PBR maps + `.import`)
   - `data/world3d/pieces/crypt.json` (38 entries)
   - `tests/test_w3_crypt.gd`
-- **HOOK commit:** `HOOK: register Crypt3D in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`)
+- **HOOK commit:** `3842ce5f` (`HOOK: register Crypt3D in World3DView.LAYERS` — isolated 1-line commit in `scripts/world3d/world_3d_view.gd`; S5-12 asset/layer commit `aaed7d4c`)
 - **Samples (beside this file):**
   - `s5_12_crypt_hall_phone.png` (1080x1920 grand crypt hall smooth)
   - `s5_12_crypt_hall_voxel.png` (1080x1920 `--voxel=0.0625`)
@@ -110,4 +110,29 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-15: Graveyards
 
-- **Status:** PENDING
+- **Status:** v3 READY FOR OWNER REVIEW
+- **Files added / changed:**
+  - `scripts/world3d/poi_layer.gd` (`PoiLayer` extends `WorldLayer3D`, listens to `wants("place")` for `cemetery` POIs; builds weathered dark earth/mud/fallen-leaf yard dressing, flagstone avenue, hero sunken arched crypt entrance pouring warm orange dungeon glow + rising embers, owner TRELLIS mausoleums/iron fences/gate/round & cross tombstones/cage/braziers/standing stones, sculpted open graves/gnarled dead trees/crooked wooden crosses/stone piers/gravedigger lantern posts/votive candles, live head-bobbing perched crows, always-on drifting low ground mist, and angled cool-blue night moon shafts)
+  - `tools/world3d/pieces/graveyard.py` + `tools/world3d/pieces/graveyard.blend`
+  - `assets/world3d/pieces/gy_{crypt_entrance,open_grave,dead_tree_a,dead_tree_b,wood_cross_a,wood_cross_b,stone_pier,lantern_post,candles,crow}.glb` (+ `.import`)
+  - `data/world3d/pieces/graveyard.json` (21 entries including shared owner TRELLIS pieces)
+  - `tests/test_w3_graveyard.gd`
+- **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`)
+- **Samples (beside this file):**
+  - `s5_15_gy_night_phone.png` (1080x1920 midnight smooth phone)
+  - `s5_15_gy_night_voxel.png` (1080x1920 midnight `--voxel=0.0625`)
+  - `s5_15_gy_closeup.png` (1080x1080 close-up on hero orange-glowing crypt entrance, steps & mausoleum)
+  - `s5_15_gy_dusk_phone.png` (1080x1920 dusk 19:00)
+  - `s5_15_gy_day_phone.png` (1080x1920 day 11:30)
+- **Automated Critic (`critic.gd`):**
+  - `s5_15_gy_night_voxel.png` (`--kind=night`): **PASS** (contrast 0.66, focus 3.33, split 0.86, empty 0.17, repeat 0.18)
+  - `s5_15_gy_night_phone.png` (`--kind=night`): contrast 0.66, focus 3.31, split 0.86, empty 0.23 (borderline 0.01 over 0.22), repeat 0.17
+  - `s5_15_gy_dusk_phone.png` (`--kind=any`): contrast 0.57, focus 2.25, split 0.07, empty 0.24, repeat 0.17
+  - `s5_15_gy_day_phone.png` (`--kind=day`): contrast 0.54, focus 1.84, split 0.14, empty 0.25, repeat 0.16
+- **Independent AAA Art Reviewer (v3):** **4.0 / 10** (Night Voxel ~5.0, Night Smooth ~4.5, Dusk/Day ~3.0 — honest v3 baseline per owner's "bring to v3" request; praised owner TRELLIS mausoleum/fences/crosses, flagstone avenue, night warm-vs-cool focal hook, and voxel unification; flagged P0 PBR masonry/weathered texture gap on custom crypt entrance vs TRELLIS mausoleum, minor lower-right cheek orange seam, feathered flagstone-to-mud/puddle ground transition, gnarled dark-bark dead trees, dark wrought-iron braziers, and day/dusk shadow grounding for v4+ after owner review).
+- **Budgets:**
+  - Full grand cemetery POI: 253,757 total tris (dominated by high-detail owner TRELLIS mausoleums/fences/tombstones across full 19×19 yard; visible portrait frustum ~70k-110k tris), **31 draw calls**, 7 lights (well inside GUIDE 8.4 limits).
+- **Tests:**
+  - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed, 22 checks (`CHECK PASSED`, 0.0s).
+  - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed, 7 checks (`CHECK PASSED`, 8.9s).
+- **What is left:** Owner review of v3 graveyard shots; v4+ art fidelity pass (PBR stone texture/wear on crypt entrance, recessed vaulted stairs without flat emissive glow box, gnarled dark-bark dead trees, dark iron braziers, wet mud/puddle turf blending, and day/dusk shadow grounding).

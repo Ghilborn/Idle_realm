@@ -54,5 +54,13 @@
 	"net_rack": {"layer": 10, "uv": [0.5, 0.5, 0.5]},
 	"ore_heap": {"layer": 12, "uv": [0.0, 0.0, 0.5]},
 	"tub": {"layer": 12, "uv": [0.5, 0.0, 0.5]},
-	"outhouse": {"layer": 12, "uv": [0.0, 0.5, 0.5]}
+	"outhouse": {"layer": 12, "uv": [0.0, 0.5, 0.5]},
+	"bucket": {"layer": 12, "uv": [0.75, 0.5, 0.25]},
+	"broom": {"layer": 12, "uv": [0.5, 0.75, 0.25]},
+	"wall_low": {"layer": 13, "uv": [0.0, 0.0, 0.5]},
+	"ladder": {"layer": 13, "uv": [0.5, 0.0, 0.5]},
+	"coop": {"layer": 13, "uv": [0.0, 0.5, 0.5]},
+	"statue_knight": {"layer": 14, "uv": [0.0, 0.0, 1.0]},
+	"statue_scholar": {"layer": 14, "uv": [0.0, 0.0, 1.0]},
+	"cave_rock": {"layer": 15, "uv": [0.0, 0.0, 1.0]}
 }

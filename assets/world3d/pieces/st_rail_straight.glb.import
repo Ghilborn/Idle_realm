@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://458i3y6q3eg5"
-path="res://.godot/imported/st_lamp_post.glb-46c43cc3a9ef34f1d1faedfb2bf106b8.scn"
+uid="uid://btsv6oooj8ho8"
+path="res://.godot/imported/st_rail_straight.glb-b67c58e6a7544226abae48c586b095bf.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/st_lamp_post.glb"
-dest_files=["res://.godot/imported/st_lamp_post.glb-46c43cc3a9ef34f1d1faedfb2bf106b8.scn"]
+source_file="res://assets/world3d/pieces/st_rail_straight.glb"
+dest_files=["res://.godot/imported/st_rail_straight.glb-b67c58e6a7544226abae48c586b095bf.scn"]
 
 [params]
 

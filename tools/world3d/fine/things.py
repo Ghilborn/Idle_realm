@@ -3,6 +3,7 @@ import math
 import numpy as np
 import chest
 import grounds
+import last
 import signs
 import yard
 from shapes import at, lathe, low, nail, noise, fbm, plank, put, rnd, sweep, grid
@@ -322,3 +323,13 @@ _yard = {**THINGS['hitching_post']['paint'], 'rope': ('rope', {}), 'coal': ('coa
          'ore': ('ore', {}), 'earth': ('stone', {'tones': ('#1f1710', '#3b2d20', '#5d4a36'), 'moss': 0})}
 for _i, _seed, _more in (('brazier', 41, {}), ('standing_stone', 42, {'step': .008, 'cage': .050, 'reach': .130}), ('net_rack', 43, {'cage': .013, 'reach': .038}), ('ore_heap', 44, {'step': .007, 'cage': .030, 'reach': .090}), ('tub', 45, {}), ('outhouse', 46, {'step': .008, 'cage': .018, 'reach': .050})):
     THINGS[_i] = {'make': getattr(grounds, _i), 'half': True, 'tile': 1024, 'step': .006, 'seed': _seed, 'paint': {**_yard, **({'stone': ('stone', {'moss': 1.35, 'tones': ('#403f3b', '#74716a', '#aca89c')})} if _i == 'standing_stone' else {})}, 'cage': .010, 'reach': .030, 'shade': .22, **_more}
+# the last dozen (last.py); the small two are baked at twice their size of 256
+_last = {**_yard, 'cloth': ('cloth', {'tones': ('#75654b', '#a99574', '#d2c5a6')}), 'twine': ('rope', {'pale': True}), 'void': ('void', {}), 'water': ('void', {'rough': .10}), 'straw': ('straw', {}),
+         'twig': ('wood', {'fresh': ('#2c1c13', '#5b3f2c', '#8b6a4c'), 'old': ('#40332a', '#6c5a4a', '#95836f'), 'moss': 0, 'mud': .5}),
+         'wood_dark': ('wood', {'fresh': ('#2a1c14', '#5f422c', '#93694a'), 'old': ('#3a332c', '#665b4e', '#8f8474'), 'moss': .25, 'mud': 1.6}), 'rung': ('wood', {'fresh': ('#4d3a28', '#8a6c4d', '#bb9d76'), 'moss': 0, 'mud': 0}),
+         'marble': ('stone', {'tones': ('#77736a', '#a5a095', '#cdc8bb'), 'moss': .22}), 'cliff': ('stone', {'tones': ('#4c4740', '#7b756b', '#aaa396'), 'moss': 1.0})}
+for _i, _seed, _more in (('bucket', 52, {'tile': 512, 'step': .005, 'cage': .007, 'reach': .022}), ('broom', 53, {'tile': 512, 'step': .005, 'cage': .016, 'reach': .045}),
+                         ('wall_low', 55, {'step': .006, 'cage': .018, 'reach': .046, 'smooth': 55, 'paint': {**_last, 'stone': ('stone', {'moss': .55, 'tones': ('#57534b', '#878276', '#b5ae9f')})}}),
+                         ('ladder', 56, {}), ('coop', 57, {'step': .007, 'cage': .012, 'reach': .034}), ('statues', 59, {'tile': 2048, 'poses': last.poses, 'step': .0055, 'cage': .020, 'reach': .050, 'smooth': 70, 'paint': {**_last, 'stone': ('stone', {'tones': ('#6b675e', '#979286', '#bfb9ab'), 'moss': .45})}}),
+                         ('cave_rock', 61, {'step': .007, 'half': False, 'cage': .075, 'reach': .190, 'smooth': 60})):
+    THINGS[_i] = {'make': getattr(last, _i), 'half': True, 'tile': 1024, 'step': .006, 'seed': _seed, 'paint': _last, 'cage': .010, 'reach': .030, 'shade': .22, **_more}

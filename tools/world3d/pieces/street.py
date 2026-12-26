@@ -26,13 +26,14 @@ MODELS = {'street_light': 0, 'message_board': 0, 'flag_market': 0, 'stall_c_full
           'bench': 0, 'crates': 0, 'sacks': 0, 'cart': 0, 'fountain': 0, 'log_stack': 0, 'chest_shut': 0, 'chest_open': 0,  # (these four rows: tools/world3d/fine)
           'hitching_post': 0, 'signpost': 0, 'laundry': 0, 'barrow': 0, 'gallows': 0, 'fishing_boat': 0, 'row_boat': 0,
           'brazier': 0, 'standing_stone': 0, 'net_rack': 0, 'ore_heap': 0, 'tub': 0, 'outhouse': 0,
+          'one_sack': 0, 'bucket': 0, 'broom': 0, 'wall_low': 0, 'ladder': 0, 'coop': 0, 'statue_knight': 0, 'statue_scholar': 0, 'cave_rock': 0, 'mine_beam': 0, 'rail_straight': 0,
           'fence_wood_gate': 0, 'fence_iron_open': 0}  # (cut from his fences: gates())
 
 
-SINK = {'dirt_pile': -.09, 'net_pile': -.02}  # (their ragged rims go under the ground)
+SINK = {'dirt_pile': -.19, 'net_pile': -.02}  # (their ragged rims go under the ground)
 
 
-NAME = {'chest_shut': 'chest', 'row_boat': 'boat'}  # (the piece is called otherwise)
+NAME = {'chest_shut': 'chest', 'row_boat': 'boat', 'one_sack': 'sack', 'cave_rock': 'cave'}  # (the piece is called otherwise)
 
 
 def cut_out(i, lo, hi, turn=0.0, hinge=(0, 0), at=(0, 0), scale=(1, 1, 1)):
@@ -64,6 +65,42 @@ def cut_out(i, lo, hi, turn=0.0, hinge=(0, 0), at=(0, 0), scale=(1, 1, 1)):
             V.append((at[0] + x * math.cos(a) + z * math.sin(a), y, at[1] - x * math.sin(a) + z * math.cos(a)))
             UV.append(p[3:])
     add(np.array(V), F, UV, m, True, TWIN[array])
+
+
+def one_sack():
+    """The tall sack of the three (fine/things.py: sacks), the side that no other one leans on to the street."""
+    from setkit.models import TWIN, _load
+    from setkit.core import material
+    _, v, f, uv, layer, array = _load('sacks')
+    at = {}
+    of = [at.setdefault(tuple(np.round(p, 4)), len(at)) for p in v]
+    root = list(range(len(at)))
+
+    def top(a):
+        while root[a] != a:
+            a = root[a]
+        return a
+    for q in f:
+        for a in q[1:]:
+            root[top(of[a])] = top(of[q[0]])
+    places = ((-.215, -.20), (.185, -.23), (.265, .195), (.03, .075))
+    parts = {}
+    for p, a in zip(v, of):
+        parts.setdefault(top(a), []).append(p)
+    mine = {k for k, p in parts.items() if min(range(4), key=lambda j: math.dist(places[j], np.mean(p, 0)[[0, 2]])) == 0 and max(math.dist(places[0], q[[0, 2]]) for q in np.array(p)) < .30}
+    F, UV, n = [], [], 0
+    for q in f:
+        if top(of[q[0]]) in mine:
+            F.append(q)
+            UV += list(uv[n:n + len(q)])
+        n += len(q)
+    m = material('%s_%d_7f7f7f' % (array, layer), layer, (1.0,) * 3, array, 8, .75)
+    a = math.radians(200)
+    w = np.array(v) - (places[0][0], 0, places[0][1])
+    w = np.stack([w[:, 0] * math.cos(a) + w[:, 2] * math.sin(a), w[:, 1], -w[:, 0] * math.sin(a) + w[:, 2] * math.cos(a)], 1)
+    use = sorted({i for q in F for i in q})
+    back = {i: k for k, i in enumerate(use)}
+    add(w[use], [[back[i] for i in q] for q in F], UV, m, True, TWIN[array])
 
 
 def gates(i):
@@ -232,7 +269,7 @@ def both_sides(p):
     return wrong / len(p.f)
 
 
-MADE = {'st_well': well, 'st_barrel': barrel, 'st_crate': crate, **{'st_' + k: f for k, f in street_things.MADE.items() if k not in MODELS}}
+MADE = {'st_well': well, 'st_barrel': barrel, 'st_crate': crate, **{'st_' + k: f for k, f in street_things.MADE.items() if k not in MODELS and k not in NAME.values()}}
 
 
 def main():
@@ -246,7 +283,7 @@ def main():
             continue
         R.seed(i)
         with part('in_st_' + i):
-            gates(i) if i in ('fence_wood_gate', 'fence_iron_open') else place(i, 0, SINK.get(i, 0), 0, turn)
+            gates(i) if i in ('fence_wood_gate', 'fence_iron_open') else one_sack() if i == 'one_sack' else place(i, 0, SINK.get(i, 0), 0, turn)
     old.SCULPTED[0] = True
     for i, make in MADE.items():
         if only and i[3:] not in only:

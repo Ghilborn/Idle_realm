@@ -152,9 +152,9 @@
 		"town": {"width": 3, "length": [8, 12], "head": [5, 2], "boats": ["cog", "rowboat"]},
 		"village": {"width": 2, "length": [4, 7], "head": [0, 0], "boats": ["rowboat"], "reach": 30}},
 	"dressing": {
-		"_note": "What people leave outside (TownDressing): the most of each in a village, and in a town or city. They stand only on open grass with room round them, so a place may have fewer.",
-		"village": {"signpost": 1, "boat": 1, "laundry": 2, "outhouse": 2, "flower_tub": 2},
-		"town": {"signpost": 3, "boat": 2, "laundry": 4, "outhouse": 3, "flower_tub": 8}
+		"_note": "What people leave outside (TownDressing): the most of each in a village, and in a town or city. They stand only on open grass with room round them, or against a plain wall (ladder, broom, sack, bucket, lantern), so a place may have fewer.",
+		"village": {"signpost": 1, "boat": 1, "laundry": 2, "outhouse": 2, "flower_tub": 2, "coop": 2, "low_wall": 2, "statue": 0, "ladder": 1, "broom": 2, "sack": 2, "bucket": 2, "lantern": 1},
+		"town": {"signpost": 3, "boat": 2, "laundry": 4, "outhouse": 3, "flower_tub": 8, "coop": 2, "low_wall": 3, "statue": 2, "ladder": 3, "broom": 6, "sack": 5, "bucket": 4, "lantern": 0}
 	},
 	"hitching": {"_note": "Posts on main-street frontage at side-street mouths (spacing apart) and beside main-street doors. tied_horse_share: share of city posts with a townsfolk horse tied beside them (scenery, 14.8).", "spacing": 7, "tied_horse_share": 0.3},
 	"crops": ["wheat", "corn", "vegetables"],

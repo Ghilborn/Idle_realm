@@ -1,9 +1,19 @@
 {
 	"about": "What stands loose outdoors in the running game (scripts/world3d/piece_layer.gd). trees: planting code of a town (SettlementPlanting) or 'wild' -> [piece, share, smallest and largest size]. bushes the same. props: the game's kind (prop_art.gd) -> pieces [id, x, z from the middle of its cell in units, turn in degrees, size, height over the ground (0 where left out)]. sized: a kind whose data tells its size in cells -> the size its pieces are made for. A kind without a line shows as a plain block. The game's stall shows as stall, stall_open, stall_hero or stall_hero_empty (piece_layer.gd: _stall_now). lamps: where the glass of a lamp is (x, y, z) and how wide its shine. foot: how wide the dark under a plant is. beds: flowers inside the kerb of a town's islands (flower_beds.gd): one place every `step` units, in patches of `patch` units, this share of them `gaps`, this share of the islands `bare`; rows from the kerb inwards: [piece, share, nearest and farthest from the stones, smallest and largest]. `least` of them at the lowest quality step. lawn: on the flower cells between the houses `each` plants of one kind for a patch: [piece, share, smallest and largest]. full: from which quality step on bushes and beds are drawn with every petal. doors: the small beds of a village beside a house's door: this `share` of the houses, `never` these types; so far from the house's `corner` and `beside` the middle of the door, so `long`, one place every `step`, this share of them `gaps`; for each row from the wall outwards one of its kinds: [piece, nearest and farthest from the wall, smallest and largest]. street_lamps: where the lampposts of a town stand (street_lamps.gd): no two nearer than `apart`, so far `behind` the middle of the kerb or from a wall; how far the post stands behind the middle of its model and the lantern before the post; no flower within `bare`; `turned`: how much rarer those whose arm points away from the camera; `power` of their light. near: for each quality step, how many trees in the picture are drawn with every leaf, those nearest to its middle; the others have the middle mesh (a willow counts as five).",
 	"near": [0, 0, 2, 8, 16, 30],
-	"lamps": {"st_street_light": [-0.01, 1.95, 0.36, 1.7], "st_lamp_post": [0.0, 2.05, 0.50, 1.5], "st_brazier": [0.0, 0.92, 0.0, 1.5], "st_campfire_lit": [0.0, 0.35, 0.0, 2.2]},
+	"lamps": {"st_street_light": [-0.01, 1.95, 0.36, 1.7], "st_brazier": [0.0, 0.92, 0.0, 1.5], "st_campfire_lit": [0.0, 0.35, 0.0, 2.2]},
 	"street_lamps": {"apart": 6.5, "behind": 0.42, "from_wall": 0.34, "post": 0.23, "arm": 0.59, "bare": 0.5, "turned": 0.5, "power": 1.5},
 	"feet": {
+		"st_sack": [[0, 0, 0.17, 0.15, 0.14, 0.22, 0.85]],
+		"st_bucket": [[0, 0, 0.115, 0.115, 0.115, 0.17, 0.85]],
+		"st_ladder": [[-0.225, 0, 0.035, 0.035, 0.02, 0.12, 0.8], [0.225, 0, 0.035, 0.035, 0.02, 0.12, 0.8]],
+		"st_broom": [[0, 0, 0.13, 0.08, 0.06, 0.14, 0.7]],
+		"st_coop": [[-0.46, 0.31, 0.045, 0.045, 0.02, 0.13, 0.85], [0.46, 0.31, 0.045, 0.045, 0.02, 0.13, 0.85], [-0.46, -0.31, 0.045, 0.045, 0.02, 0.13, 0.85], [0.46, -0.31, 0.045, 0.045, 0.02, 0.13, 0.85], [-0.14, 0.95, 0.12, 0.03, 0.02, 0.1, 0.7], [0, 0, 0.5, 0.34, 0.1, 0.35, 0.35]],
+		"st_wall_low": [[0, 0, 0.5, 0.2, 0.02, 0.2, 0.8]],
+		"st_statue_knight": [[0, 0, 0.65, 0.65, 0.02, 0.24, 0.8]],
+		"st_statue_scholar": [[0, 0, 0.65, 0.65, 0.02, 0.24, 0.8]],
+		"st_cave": [[-1.55, -0.6, 0.75, 0.85, 0.5, 0.35, 0.8], [1.7, -0.6, 0.85, 0.9, 0.5, 0.35, 0.8]],
+		"st_mine_beam": [[-1.0, 0, 0.16, 0.16, 0.03, 0.2, 0.8], [1.0, 0, 0.16, 0.16, 0.03, 0.2, 0.8]],
 		"st_bench": [[0.0, 0.0, 0.62, 0.20, 0.15, 0.25, 0.30, 0], [-0.54, 0.25, 0.045, 0.045, 0.03, 0.11, 0.75], [0.54, 0.25, 0.045, 0.045, 0.03, 0.11, 0.75], [-0.54, -0.13, 0.045, 0.045, 0.03, 0.11, 0.75], [0.54, -0.13, 0.045, 0.045, 0.03, 0.11, 0.75]],
 		"st_crates": [[-0.20, -0.12, 0.38, 0.38, 0.03, 0.26, 0.80], [0.50, 0.17, 0.29, 0.26, 0.03, 0.24, 0.75]],
 		"st_sacks": [[-0.21, -0.20, 0.17, 0.15, 0.14, 0.22, 0.75], [0.19, -0.22, 0.16, 0.14, 0.13, 0.22, 0.75], [0.26, 0.19, 0.16, 0.14, 0.13, 0.20, 0.75], [-0.24, 0.17, 0.22, 0.12, 0.11, 0.20, 0.70]],
@@ -95,6 +105,14 @@
 		"plot_gate": [["st_fence_wood_gate", 0.0, 0.0, 0.0, 1.0]],
 		"statue": [["st_statue_knight", 0.0, 0.0, 0.0, 1.0]],
 		"outhouse": [["st_outhouse", 0.0, 0.0, 0.0, 1.0]],
-		"coop": [["st_coop", 0.0, 0.0, 0.0, 1.0]]
+		"coop": [["st_coop", 0.0, 0.0, 0.0, 1.0]],
+		"statue_scholar": [["st_statue_scholar", 0.0, 0.0, 0.0, 1.0]],
+		"low_wall": [["st_wall_low", -1.0, 0.0, 0.0, 1.0], ["st_wall_low", 0.0, 0.0, 180.0, 1.0], ["st_wall_low", 1.0, 0.0, 0.0, 1.0]],
+		"ladder": [["st_ladder", 0.0, 0.0, 0.0, 1.0]],
+		"broom": [["st_broom", 0.0, 0.0, 0.0, 1.0]],
+		"sack": [["st_sack", 0.0, 0.0, 0.0, 1.0]],
+		"bucket": [["st_bucket", 0.0, 0.0, 0.0, 1.0]],
+		"cave_mouth": [["st_cave", 0.0, 0.0, 0.0, 1.0], ["st_rock_pile_a", -2.3, 1.2, 40.0, 1.0], ["st_rock_pile_b", 2.4, 1.1, 0.0, 0.9]],
+		"mine_entrance": [["st_cave", 0.0, 0.0, 0.0, 1.0], ["st_mine_beam", 0.0, 0.42, 0.0, 0.86], ["st_rail_straight", 0.0, 0.1, 0.0, 1.0], ["st_rail_straight", 0.0, 1.1, 0.0, 1.0], ["st_rail_straight", 0.0, 2.1, 0.0, 1.0], ["st_mine_cart", 0.0, 1.75, 90.0, 0.9], ["st_dirt_pile", 2.3, 1.2, 0.0, 1.0], ["st_rock_pile_b", -2.3, 1.1, 0.0, 0.9]]
 	}
 }

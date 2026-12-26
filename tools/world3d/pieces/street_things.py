@@ -287,27 +287,6 @@ def statue(kind):
 
 
 # ---- by the water ----------------------------------------------------------------------------------------------------------------
-def lamp_post():
-    """A tall oak post with an arm and a hanging lantern, for streets where the owner's lamp would stand too close to the next."""
-    items = [block((0, 0, 0), (.34, .34, .16), 'stone', 0, .03, 0, STONE), block((0, 0, .16), (.14, .14, 2.34), 'woodd', .2, .018), bar((0, .10, 2.36), (0, -.62, 2.36), .08, .09, 'woodd', .24, .010), bar((0, -.02, 1.98), (0, -.36, 2.34), .055, .06, 'wood', .1, 0)]
-    solids(items)
-    lantern_at(0, -.50, 1.92)
-
-
-def lantern_at(x, y, z):
-    """An iron lantern hanging, its foot at z: four panes that shine by night."""
-    from setkit.core import add
-    from street_tools import CALM, PANE
-    r, h = .095, .24
-    solids([rod((x, y, z + h + .09), (x, y, z + h + .20), .010, c('iron', .5), 0, n=4), box((x, y, z + .015), (.23, .23, .03), c('iron', .4), 0, bev=0), box((x, y, z + h + .015), (.25, .25, .03), c('iron', .4), 0, bev=0), box((x, y, z + h + .055), (.13, .13, .055), c('iron', .5), 0, bev=0)]
-           + small([box((x + a * .098, y + b * .098, z + h / 2 + .01), (.022, .022, h - .02), c('iron', .5), 0, bev=0) for a in (-1, 1) for b in (-1, 1)]))
-    p = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-    for i in range(4):
-        a, b = p[i], p[(i + 1) % 4]
-        add([(x + a[0] * r, z + .03, -(y + a[1] * r)), (x + b[0] * r, z + .03, -(y + b[1] * r)), (x + b[0] * r, z + h, -(y + b[1] * r)), (x + a[0] * r, z + h, -(y + a[1] * r))], [[0, 1, 2, 3]], [CALM] * 4, PANE)
-
-
 MADE = {'cart': cart, 'bench': bench, 'sack': sack, 'sacks': sacks, 'bucket': bucket, 
         'wall_low': wall_low, 'ladder': ladder,
-        'coop': coop, 'fountain': fountain, 'statue_knight': lambda: statue('knight'), 'statue_scholar': lambda: statue('scholar'),
-        'lamp_post': lamp_post}
+        'coop': coop, 'fountain': fountain, 'statue_knight': lambda: statue('knight'), 'statue_scholar': lambda: statue('scholar')}

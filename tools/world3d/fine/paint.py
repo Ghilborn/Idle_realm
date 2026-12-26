@@ -215,6 +215,12 @@ def enamel(name='enamel', metal=False, worn=.35):
     return p.done(colour, rough, high, .8, .0022)
 
 
+def void(name='void', rough=.9):
+    """One flat colour, in par: still water, lit glass, a hole that nobody sees into."""
+    p = Paint(name)
+    return p.done(p.par, rough, 0.0, 0.0, .001)
+
+
 def cloth(name='sack', tones=('#75654b', '#a99574', '#d2c5a6'), weave=370.0, stripe=None, wide=.52, stained=.42, soil=.58):
     """stripe: the colour of the bands woven into it, down the middle of both sides; wide: of the sack laid flat."""
     p = Paint(name)

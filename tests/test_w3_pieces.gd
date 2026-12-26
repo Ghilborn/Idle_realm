@@ -106,7 +106,15 @@ func doorways() -> void:
 				var a := off.x * along.x + off.y * along.y
 				var row := off.x * out.x + off.y * out.y
 				var before := a == 0 and row in [0, 1] or out.x + out.y > 0 and (row == 0 and a == 1 or row == 1 and a in [1, 2])
-				_check(not before or not p.kind in ["hitching_post", "flower_tub", "signpost", "laundry"], "seed %d: a %s before the door of the %s at %s" % [seed_, p.kind, b.type, b.rect])
+				_check(not before or not (p.kind == "hitching_post" or p.kind in TownDressing.KINDS), "seed %d: a %s before the door of the %s at %s" % [seed_, p.kind, b.type, b.rect])
+		for b: Dictionary in town.buildings:  # nor does a horse post stand among the posts of a porch
+			for o: Dictionary in BuildingKit.assemble(b, {"mode": "full"}) if b.has("door_front") and not b.has("set") else []:
+				if String(o.id).begins_with("porch_long"):
+					var long := String(o.id).ends_with("_L")
+					for p: Dictionary in town.props.filter(func(q: Dictionary) -> bool: return q.kind == "hitching_post" and (q.cell - b.door_front).length_squared() < 40):
+						var a: float = p.cell.x + p.get("x", 0.0) - o.u if long else p.cell.y + p.get("z", 0.0) - o.v
+						var off: float = p.cell.y - o.v if long else p.cell.x - o.u
+						_check(absf(off) > 1.4 or a < -1.2 or a > int(String(o.id).trim_prefix("porch_long").left(1)) + 0.2, "seed %d: the horse post at %s stands in the porch of the %s at %s" % [seed_, p.cell, b.type, b.rect])
 	for style: String in ["timber", "fieldstone", "log"]:
 		for facing: String in ["S", "E"]:
 			for k in 24:

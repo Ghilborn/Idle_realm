@@ -7,7 +7,11 @@ extends RefCounted
 const HOMES := ["house", "shack", "farmhouse", "miners_hut"]
 const POOR := ["shack", "farmhouse", "miners_hut"]
 const FINE := ["inn", "villa", "manor", "bank"]
-const KINDS := ["signpost", "laundry", "outhouse", "boat", "flower_tub"]  # for PoiManager
+const CIVIC := ["temple", "library", "mages_guild", "school", "town_hall", "castle", "barracks", "bank", "manor", "villa", "warriors_guild", "rangers_guild", "hospital"]
+## What leans or stands against a plain wall: which houses have it (none: any), and how far its middle stands out from the middle of its cell.
+const AT_WALL := {"ladder": [["carpenter", "farmhouse", "house", "barn", "general_store", "provisioner", "miners_hut"], 0.18], "broom": [["inn", "tavern", "house", "baker", "general_store", "provisioner", "brewer"], -0.06],
+	"sack": [["baker", "general_store", "provisioner", "brewer", "farmhouse", "granary", "mill", "warehouse"], -0.24], "bucket": [["inn", "tavern", "stables", "house", "dyer", "farmhouse"], -0.26], "lantern": [["inn", "tavern"], -0.16]}
+const KINDS := ["signpost", "laundry", "outhouse", "boat", "flower_tub", "coop", "low_wall", "statue", "statue_scholar", "ladder", "broom", "sack", "bucket"]  # for PoiManager
 
 
 static func add(town: SettlementTown) -> void:
@@ -27,10 +31,95 @@ static func add(town: SettlementTown) -> void:
 			huts += 1
 		if lines < int(many.laundry) and _by_house(town, b, "laundry", Vector2i(3, 1), 2, taken):
 			lines += 1
+	var coops := 0
+	var walls := 0
+	for b: Dictionary in homes:
+		if coops < int(many.coop) and String(b.type) != "miners_hut" and _by_house(town, b, "coop", Vector2i(2, 2), 2, taken):
+			coops += 1
+		elif walls < int(many.low_wall) and _by_house(town, b, "low_wall", Vector2i(3, 1), 3, taken):
+			walls += 1
+	_statues(town, int(many.statue))
+	_at_walls(town, many)
 	var tubs := 0
 	for b: Dictionary in town.buildings:
 		if tubs < int(many.flower_tub) and String(b.type) in FINE and b.has("door_front"):
 			tubs += _tubs(town, b)
+
+
+## On the lawns of the streets' islands, the nearest to a civic house that has no tree within a step; each house has one of them.
+static func _statues(town: SettlementTown, many: int) -> void:
+	if many == 0 or town.planting == null:
+		return
+	var lay := town.layout
+	var lawns: Array[Vector2i] = []
+	for y in range(2, lay.size.y - 2):
+		for x in range(2, lay.size.x - 2):
+			var free := true
+			for k in 9:
+				var i := lay.idx(Vector2i(x + k % 3 - 1, y + k / 3 - 1))
+				free = free and lay.island[i] != 0 and not SettlementPlanting.is_blocking(town.planting.codes[i])
+			if free:
+				lawns.append(Vector2i(x, y) + town.origin)
+	var up: Array[Vector2i] = []
+	var civic: Array = town.buildings.filter(func(q: Dictionary) -> bool: return String(q.type) in CIVIC and q.has("door_front"))
+	for b: Dictionary in civic:
+		if up.size() >= many:
+			return
+		var best := Vector2i(1 << 20, 0)
+		for c in lawns:
+			if (c - b.door_front).length_squared() < (best - b.door_front).length_squared() and not up.any(func(q: Vector2i) -> bool: return (q - c).length() < 14.0) \
+					and not town.props.any(func(q: Dictionary) -> bool: return (q.cell - c).length_squared() < 9):
+				best = c
+		if (best - b.door_front).length() < 26.0:
+			up.append(best)
+			town.statues.append(best)
+			town.props.append({"cell": best, "kind": "statue" if up.size() % 2 == 1 else "statue_scholar", "turn": 0.0})
+
+
+## Against plain walls that the camera sees, each house one thing: never by its door or a neighbour's, under a porch, before a window or beside another thing.
+static func _at_walls(town: SettlementTown, many: Dictionary) -> void:
+	var left := {}
+	for kind: String in AT_WALL:
+		left[kind] = int(many.get(kind, 0))
+	var ways := {}
+	for b: Dictionary in town.buildings:
+		if b.has("door_front"):
+			for q in SettlementLayout.way_to_door(b.door_front, b.door_front - b.door):
+				ways[q] = true
+	var houses: Array = town.buildings.filter(func(b: Dictionary) -> bool: return b.has("door_front") and not b.has("set") and not bool(b.get("plot", false)))
+	houses.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _dice(town, a.rect.position, 6) < _dice(town, b.rect.position, 6))
+	for b: Dictionary in houses:
+		var want: Array = left.keys().filter(func(k: String) -> bool: return left[k] > 0 and String(b.type) in AT_WALL[k][0])
+		if want.is_empty():
+			continue
+		want.sort_custom(func(k: String, l: String) -> bool: return left[k] + (9 if k == "lantern" else 0) > left[l] + (9 if l == "lantern" else 0))  # (an inn first gets its lamp)
+		var spots: Array = []
+		var busy: Array = []  # [cell, wall's way] with something on or before them
+		var view := BuildingKit.assemble(b, {"mode": "full"})
+		for p: Dictionary in view:
+			if p.get("dir") is Vector2i and p.role in ["door", "sign", "addon", "dressing"] and float(p.z) < 190.0:
+				for k in (int(String(p.id).trim_prefix("porch_long").trim_prefix("lean_to").left(1)) if String(p.id).begins_with("porch_long") or String(p.id).begins_with("lean_to") else 1):
+					busy.append([Vector2i(p.cell) + Vector2i(absi(p.dir.y), absi(p.dir.x)) * k if p.get("cell") is Vector2i else Vector2i(1 << 20, 0), p.dir])
+		for p: Dictionary in view:
+			if p.role != "wall" or p.z >= 1.0 or not String(p.id).begins_with("wall_plain") or not p.get("dir") is Vector2i or p.dir.x + p.dir.y <= 0:
+				continue
+			var cell: Vector2i = p.cell
+			var c: Vector2i = cell + p.dir
+			if busy.any(func(q: Array) -> bool: return q[1] == p.dir and q[0] == cell) or ways.has(c) or not town.building_at(c).is_empty():
+				continue
+			if town.kind_at(c) in [SettlementTown.Kind.PROP, SettlementTown.Kind.WATER, SettlementTown.Kind.BUILDING, SettlementTown.Kind.WALL] or town.props.any(func(q: Dictionary) -> bool: return (q.cell - c).length_squared() <= 2):
+				continue
+			spots.append([c, p.dir])
+		if spots.is_empty():
+			continue
+		var s: Array = spots[_dice(town, b.rect.position, 7) % spots.size()]
+		var out: float = AT_WALL[want[0]][1]
+		if want[0] == "lantern":  # the owner's street lamp, for a village without kerbs (StreetLamps has the others)
+			town.props.append(StreetLamps.thing({"cell": s[0], "at": Vector2(s[0]) + Vector2(0.5, 0.5) + Vector2(s[1]) * out, "out": Vector2(s[1])}))
+			left[want[0]] -= 1
+			continue
+		town.props.append({"cell": s[0], "kind": want[0], "turn": 90.0 if s[1].x != 0 else 0.0, "x": s[1].x * out, "z": s[1].y * out})
+		left[want[0]] -= 1
 
 
 static func _dice(town: SettlementTown, c: Vector2i, salt: int) -> int:

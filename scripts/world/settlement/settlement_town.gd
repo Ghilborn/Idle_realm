@@ -225,6 +225,7 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	else:
 		_make_relief()
 	_make_feather()
+	_clear_porches()
 	_make_tied_horses()
 	TownDressing.add(self)
 	spawn_cell = _clear_spawn(settlement.spawn_cell())
@@ -2759,6 +2760,7 @@ func _assign_routines() -> void:
 # goal is shortest and walks the rest. The layout puts the posts on main-street frontage at side
 # street mouths and beside main-street doors (SettlementLayout._place_hitching_posts).
 
+var statues: Array[Vector2i] = []  # cells of the world (TownDressing)
 var hitching_posts: Array[Vector2i] = []  # world cells of the posts riders can reach from a gate
 var tied_horses: Array[Dictionary] = []  # scenery: {cell, seed, post} townsfolk horses tied at posts
 var _ride_open := PackedByteArray()  # per layout cell: 1 = rideable (main class, open ground)
@@ -2938,6 +2940,49 @@ func _flood(seeds: PackedInt32Array, owners: PackedInt32Array, open: PackedByteA
 
 ## Townsfolk horses tied at some posts, for the look of the place (data/settlements.json
 ## "hitching": tied_horse_share): on the street beside the post, never on the post cell itself.
+const RAIL_ON := 0.65  # how much further along the wall a post stands than its cell, so that its rail ends clear of a porch
+
+
+## Hitching posts beside a door stand past the end of its porch, not among the porch's own posts; one with no room there goes.
+func _clear_porches() -> void:
+	var ways := {}
+	for b in buildings:
+		if b.has("door_front"):
+			for q in SettlementLayout.way_to_door(b.door_front, b.door_front - b.door):
+				ways[q] = true
+	for hp: Dictionary in layout.hitching_posts.duplicate():
+		if hp.reason != "door":
+			continue
+		var at: Vector2i = Vector2i(hp.cell) + origin
+		for b in buildings:
+			if not b.has("door_front") or (b.door_front - at).length_squared() > 4:
+				continue
+			var out: Vector2i = b.door_front - b.door
+			var along := Vector2i(absi(out.y), absi(out.x))
+			var a: int = (at.x - b.door_front.x) * along.x + (at.y - b.door_front.y) * along.y
+			var run := Vector2i.ZERO  # the porch's cells, counted from the door
+			for p in BuildingKit.assemble(b, {"mode": "full"}) if out.x + out.y > 0 and at == b.door_front + along * a else []:
+				if String(p.id).begins_with("porch_long"):
+					var from := roundi((p.u - b.door.x) * along.x + (p.v - b.door.y) * along.y)
+					run = Vector2i(from, from + int(String(p.id).trim_prefix("porch_long").left(1)))
+			if run == Vector2i.ZERO or a < run.x - 1 or a > run.y:
+				continue
+			var prop: Dictionary = props.filter(func(p: Dictionary) -> bool: return p.kind == "hitching_post" and p.cell == at)[0]
+			props.erase(prop)
+			layout.hitching_posts.erase(hp)
+			for to: int in [run.x - 1, run.y]:
+				var q: Vector2i = b.door_front + along * to
+				var i := layout.idx(q - origin) if layout.has(q - origin) else -1
+				if i < 0 or layout.kind[i] != layout.kind[layout.idx(Vector2i(hp.cell))] or ways.has(q) or props.any(func(p: Dictionary) -> bool: return (p.cell - q).length_squared() <= 1):
+					continue
+				hp.cell = q - origin
+				layout.hitching_posts.append(hp)
+				var on := Vector2(along) * (-RAIL_ON if to < 0 else RAIL_ON)
+				props.append({"cell": q, "kind": "hitching_post", "x": on.x, "z": on.y})
+				break
+			break
+
+
 func _make_tied_horses() -> void:
 	for p in props:  # the rail stands across the way in which a horse is tied to it (the 3D view: turn in degrees)
 		if p.kind == "hitching_post":

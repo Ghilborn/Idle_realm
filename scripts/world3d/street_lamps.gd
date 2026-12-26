@@ -29,7 +29,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 		return false
 	var out: Array = []
 	for s: Dictionary in _jobs[chunk].out:
-		out.append(world.item_3d("prop", s.cell, _data(s)))
+		out.append(world.item_3d("prop", s.cell, thing(s)))
 	_jobs.erase(chunk)
 	_forget(chunk)
 	_chunks[chunk] = out
@@ -59,7 +59,7 @@ func refresh(chunk: Vector2i, rect: Rect2i) -> void:
 
 
 ## The thing PieceLayer sets down: its post stands a little behind the middle of the model, `post` in things.json.
-static func _data(s: Dictionary) -> Dictionary:
+static func thing(s: Dictionary) -> Dictionary:
 	var c := cfg()
 	var middle: Vector2 = s.at + s.out * float(c.post)
 	var off := middle - Vector2(s.cell) - Vector2(0.5, 0.5)
@@ -207,7 +207,7 @@ static func is_clear(gen: WorldGenerator, town: SettlementTown, p: Vector2, way:
 					return false
 	for t: Dictionary in town.props:
 		var wide := float(PieceLayer.cfg().sized.get(t.kind, 1)) * 0.5
-		if Vector2(t.cell).distance_to(p - Vector2(0.5, 0.5)) < wide + (1.4 if String(t.kind) == "stall" else 0.9):
+		if Vector2(t.cell).distance_to(p - Vector2(0.5, 0.5)) < wide + (1.4 if String(t.kind) == "stall" else 1.7 if String(t.kind).begins_with("statue") else 0.9):
 			return false
 	return true
 

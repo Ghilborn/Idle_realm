@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cdrgp31f7s38b"
-path="res://.godot/imported/st_lamp_post_lo.glb-8389f1301a3b4c80244e6487c4912dac.scn"
+uid="uid://bvlu73j07rjfx"
+path="res://.godot/imported/st_cave.glb-7ac29298806b1dd68a466313c1364f8d.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/st_lamp_post_lo.glb"
-dest_files=["res://.godot/imported/st_lamp_post_lo.glb-8389f1301a3b4c80244e6487c4912dac.scn"]
+source_file="res://assets/world3d/pieces/st_cave.glb"
+dest_files=["res://.godot/imported/st_cave.glb-7ac29298806b1dd68a466313c1364f8d.scn"]
 
 [params]
 

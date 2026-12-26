@@ -141,7 +141,7 @@ static func _free(gen: WorldGenerator, town: SettlementTown, cell: Vector2i) -> 
 	return not town.props.any(func(q: Dictionary) -> bool: return q.cell == cell) and not town.buildings.any(func(b: Dictionary) -> bool: return b.get("door_front") == cell)
 
 
-## Only on an island, and not in the trunk of its tree.
+## Only on an island, and not in the trunk of its tree or round the foot of a statue.
 static func grows(gen: WorldGenerator, cell: Vector2i, p: Vector2) -> bool:
 	var town := TerrainArt.town_at(gen, cell)
-	return town != null and town.is_island(cell) and not (SettlementPlanting.is_blocking(town.plant_at(cell)) and p.distance_to(Vector2(cell) + Vector2(0.5, 0.5)) < 0.55)
+	return town != null and town.is_island(cell) and not town.statues.any(func(q: Vector2i) -> bool: return p.distance_squared_to(Vector2(q) + Vector2(0.5, 0.5)) < 1.2) and not (SettlementPlanting.is_blocking(town.plant_at(cell)) and p.distance_to(Vector2(cell) + Vector2(0.5, 0.5)) < 0.55)

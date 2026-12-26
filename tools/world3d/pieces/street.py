@@ -23,14 +23,15 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 MODELS = {'street_light': 0, 'message_board': 0, 'flag_market': 0, 'stall_c_full': 0, 'wagon_full': 0, 'hay_bale': 0, 'wagon_empty': 0, 'wood_pile': 0, 'trough_water': 0,
           'trough_feed': 90, 'hay_stack': 0, 'fence_wood': 0, 'mine_cart': 0, 'rope_bundle': 0, 'net_pile': 0, 'dirt_pile': 0, 'rock_pile_a': 0, 'rock_pile_b': 0,
           'cage': 0, 'campfire_lit': 0, 'campfire_out': 0, 'tent': 0, 'fence_iron': 0, 'fence_iron_gate': 0, 'tomb_round': 0, 'tomb_cross': 0, 'mausoleum': 0,
-          'bench': 0, 'crates': 0, 'sacks': 0, 'cart': 0, 'fountain': 0, 'log_stack': 0, 'chest_shut': 0, 'chest_open': 0,  # (this row and the one before: tools/world3d/fine)
+          'bench': 0, 'crates': 0, 'sacks': 0, 'cart': 0, 'fountain': 0, 'log_stack': 0, 'chest_shut': 0, 'chest_open': 0,  # (these three rows: tools/world3d/fine)
+          'hitching_post': 0, 'signpost': 0, 'laundry': 0, 'barrow': 0, 'gallows': 0, 'fishing_boat': 0, 'row_boat': 0,
           'fence_wood_gate': 0, 'fence_iron_open': 0}  # (cut from his fences: gates())
 
 
 SINK = {'dirt_pile': -.09, 'net_pile': -.02}  # (their ragged rims go under the ground)
 
 
-NAME = {'chest_shut': 'chest'}  # (the piece is called otherwise)
+NAME = {'chest_shut': 'chest', 'row_boat': 'boat'}  # (the piece is called otherwise)
 
 
 def cut_out(i, lo, hi, turn=0.0, hinge=(0, 0), at=(0, 0), scale=(1, 1, 1)):
@@ -261,7 +262,7 @@ def main():
         array = {'_m': 'models_in', '_o': 'models_out', '_b': 'models_big', '_f': 'models_fine'}.get(name[-2:]) if name[6:-2] in MODELS else None
         i = name[3:-2] if array else name[3:]
         i = 'st_' + NAME.get(i[3:], i[3:])
-        if array and both_sides(p) > .04:
+        if array and array != 'models_fine' and both_sides(p) > .04:  # (ours are the right way round)
             print('TWO SKINS', i, flush=True)
         o = build(p)
         o.users_collection[0].name = 'piece_' + i

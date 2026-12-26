@@ -103,7 +103,7 @@ def make(i):
         im = bpy.data.images.new(kind, tile, tile, alpha=False, float_buffer=not colour)
         im.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
         img.image = im
-        S.cycles.samples = max(2, samples // 3) if QUICK else samples
+        S.cycles.samples = max(2, samples // 3) if QUICK or spec.get('half') else samples
         bpy.ops.object.select_all(action='DESELECT')
         for o in his:
             o.select_set(True)
@@ -121,6 +121,9 @@ def make(i):
     nrm = bake('NORMAL', 6)
     rough = bake('ROUGHNESS', 5)
     ao = bake('AO', 20)
+    if spec.get('half'):  # its place in the picture is a quarter of a tile: drawn at twice the size, every four points made one
+        tile //= 2
+        col, nrm, rough, ao = (q.reshape(tile, 2, tile, 2, 4).mean((1, 3)) for q in (col, nrm, rough, ao))
     os.makedirs(OUT, exist_ok=True)
 
     def save(arr, name, alpha):

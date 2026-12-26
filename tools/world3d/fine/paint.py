@@ -191,7 +191,7 @@ def iron(name='iron', rust=.22, tones=('#29292a', '#454546', '#6c6b69'), bright=
     return p.done(colour, rough, p.m('ADD', p.m('MULTIPLY', beat, .8), p.m('ADD', p.m('MULTIPLY', fine, .25), p.m('MULTIPLY', rot, .3))), .7, .003)
 
 
-def cloth(name='sack', tones=('#75654b', '#a99574', '#d2c5a6'), weave=370.0, stripe=None, wide=.52):
+def cloth(name='sack', tones=('#75654b', '#a99574', '#d2c5a6'), weave=370.0, stripe=None, wide=.52, stained=.42, soil=.58):
     """stripe: the colour of the bands woven into it, down the middle of both sides; wide: of the sack laid flat."""
     p = Paint(name)
     g, q = p.grain, p.place.outputs['Position']
@@ -203,13 +203,13 @@ def cloth(name='sack', tones=('#75654b', '#a99574', '#d2c5a6'), weave=370.0, str
     slub = p.m('ADD', p.noise(p.scale(g, (6, 150, 1)), 1.0, 2), p.noise(p.scale(g, (150, 6, 1)), 1.0, 2))  # thick and thin yarn
     x = p.m('ADD', p.m('MULTIPLY', thread, .15), p.m('ADD', p.m('MULTIPLY', slub, .34), p.m('ADD', p.m('MULTIPLY', p.noise(q, 3.2, 4, .6), .42), p.m('ADD', p.m('MULTIPLY', p.part(0), .5), -.10))))
     colour = p.ramp(x, (.2, tones[0]), (.55, tones[1]), (.92, tones[2]))
-    colour = p.mix(p.m('MULTIPLY', p.step(p.noise(p.scale(q, (4, 4, 3)), 1.0, 5, .62, .3), .46, .80), .42), colour, '#6b5234')  # damp marks
+    colour = p.mix(p.m('MULTIPLY', p.step(p.noise(p.scale(q, (4, 4, 3)), 1.0, 5, .62, .3), .46, .80), stained), colour, '#6b5234')  # damp marks
     if stripe:
         off = p.m('ABSOLUTE', p.m('SUBTRACT', p.m('FLOORED_MODULO', p.m('ADD', sep.outputs[0], bend), wide), wide / 2))
         band = p.m('MAXIMUM', p.m('SUBTRACT', 1.0, p.step(off, .017, .021)), p.m('MULTIPLY', p.step(off, .034, .037), p.m('SUBTRACT', 1.0, p.step(off, .043, .046))))
         colour = p.mix(p.m('MULTIPLY', band, p.m('ADD', .34, p.m('MULTIPLY', p.step(p.noise(q, 14, 4, .6), .35, .65), .44))), colour, stripe)
     colour = p.mix(p.m('MULTIPLY', p.edge(.51, .57), .34), colour, '#dccba2')
-    colour = p.mix(p.m('MULTIPLY', p.sat(p.m('ADD', p.m('MULTIPLY', p.hollow(.10), .8), p.m('MULTIPLY', p.hollow(.025), .4))), .58), colour, '#3a2a18')
+    colour = p.mix(p.m('MULTIPLY', p.sat(p.m('ADD', p.m('MULTIPLY', p.hollow(.10), .8), p.m('MULTIPLY', p.hollow(.025), .4))), soil), colour, '#3a2a18')
     colour, rough = foot(p, colour, .92, .40, .14)
     return p.done(colour, rough, p.m('ADD', thread, p.m('MULTIPLY', slub, .5)), .8, .0020)
 

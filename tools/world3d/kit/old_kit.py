@@ -29,7 +29,7 @@ TONE = [None, CALM]  # what the next surfaces are multiplied with (a number, thr
 
 FACES = {  # layer and its mean linear colour: tools/world3d/library_faces.py, sculpted stone, plaster and timber for SCULPTED
     K_STONE: ('face_stone', (.496, .501, .519)), 3: ('face_plaster', (.725, .661, .561)), K_WOOD: ('face_timber', (.287, .189, .116)),
-    'thatch': ('face_thatch', (.539, .402, .216))}
+    'thatch': ('face_thatch', (.539, .402, .216)), 'log': ('face_log', (.395, .226, .113)), 'end': ('face_timber_end', (.327, .223, .142))}
 SCULPTED = [True]  # (the owner chose the fine relief; [False]: one plain colour for all)
 
 
@@ -264,6 +264,56 @@ def stones(items, own, at, up, below=()):
                 add([(p[0] - at[0], p[2] + up, -(p[1] - at[1])) for p in pts], [list(range(len(pts)))], [_uv(p, nor, K_STONE, None, getattr(s, 'seed', 0)) for p in pts], worn if n_ else m, False)
 
 
+def logs(items, own, at, up, below=()):
+    """Round logs lying on each other (rods with .log = the way they look): the half in sight; where an end is free (.ends), its rings."""
+    planes = (rect(own) if own else []) + [(a, b, -1, c) for a, b, c in below]
+    for s in items:
+        N, along, o, r, k = s.log, np.asarray(s.R[2], float), np.asarray(s.o, float), max(math.hypot(*q) for q in s.poly), s.seed
+        if along.sum() * (1 if abs(N[1]) > .5 else -1) < 0:
+            along = -along
+        Z, m = np.array((0, 0, 1.0)), surface(s.rgb, 'log')
+        lo, hi = s.arc
+        n = max(2, round((hi - lo) / 30))
+        angles = [math.radians(lo + (hi - lo) * i / n) for i in range(n + 1)]
+        P = lambda e, a: o + along * (e * s.ht) + (N * math.cos(a) + Z * math.sin(a)) * r
+        vs, fs, uvs = [], [], []
+        for a, b in zip(angles, angles[1:]):
+            pts = [P(-1, a), P(1, a), P(1, b), P(-1, b)]
+            if np.cross(pts[1] - pts[0], pts[2] - pts[0]) @ (N * math.cos(a) + Z * math.sin(a)) < 0:
+                pts = pts[::-1]
+            for cut in s.cuts:
+                pts_ = _clip(pts, planes + cut)
+                if not pts_:
+                    continue
+                fs.append(list(range(len(vs), len(vs) + len(pts_))))
+                for p in pts_:
+                    d = p - o
+                    ang = math.atan2(d @ Z, d @ N)
+                    vs.append((p[0] - at[0], p[2] + up, -(p[1] - at[1])))
+                    uvs.append(((p - (at[0], at[1], 0)) @ along / 1.6 + k * 7.3, (r * ang) / 1.6 + k * 3.7))
+        if fs:
+            key, out, uv, to = {}, [], [], []  # corners that meet are one: the light runs round the log
+            for v, t in zip(vs, uvs):
+                q = tuple(round(x, 4) for x in v)
+                if q not in key:
+                    key[q] = len(out)
+                    out.append(v)
+                    uv.append(t)
+                to.append(key[q])
+            add(out, [[to[i] for i in f] for f in fs], [uv[to[i]] for f in fs for i in f], m, True)
+        for e in s.ends:
+            tip = o + along * (e * s.ht)
+            if own and not (own[0] < tip[0] < own[1] and own[2] < tip[1] < own[3]):
+                continue
+            ring = [o + along * (e * s.ht) + (N * math.cos(a) + Z * math.sin(a)) * r for a in (math.tau * i / 9 + .3 for i in range(9))]
+            if np.cross(ring[1] - ring[0], ring[2] - ring[0]) @ along * e < 0:
+                ring = ring[::-1]
+            ring = _clip(ring, [(a, b, -1, c) for a, b, c in below])
+            if ring:
+                add([(p[0] - at[0], p[2] + up, -(p[1] - at[1])) for p in ring], [list(range(len(ring)))],
+                    [(.47 + (p - o) @ N / .5, .48 + (p - o) @ Z / .5) for p in ring], surface(np.asarray(s.rgb) * 1.5, 'end'), False)
+
+
 def face(p, own, at, up, above=(), kind=0):
     """The upper side of a slab alone."""
     pts = [p.o + a * p.R[0] + b * p.R[1] + p.ht * p.R[2] for a, b in _ccw(list(p.poly))]
@@ -271,7 +321,7 @@ def face(p, own, at, up, above=(), kind=0):
         pts = pts[::-1]
     pts = _clip(pts, rect(own) + [(-a, -b, 1, -d) for a, b, d in above])
     if pts:
-        flat(pts, at, up, surface(p.rgb, kind), kind, p.R[0])
+        flat(pts, at, up, surface(p.rgb, kind), kind, p.R[1] if kind == K_WOOD else p.R[0])
 
 
 def _stucco(wf, box_, t, rgb, holes, seed, amp=.006, res=.25, kind=3, **_):

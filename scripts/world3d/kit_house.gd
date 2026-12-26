@@ -114,6 +114,8 @@ static var _jobs := {}  # house and kind -> Job
 static var _plan_lock := Mutex.new()
 static var _made := {}  # key of the pieces -> Made
 static var _order: Array[int] = []  # the longest unused first
+const OWN := 37  # the layers from here are a style's own (kit.json, "own"), sculpted for it: tools/world3d/kit/sculpt
+const HOP := 1  # how far, in units, the picture of the next row of cells is moved on
 static var _mats := {}
 static var _flat := {}  # model -> its few triangles for _shade()
 
@@ -319,6 +321,7 @@ static func stale() -> Array:
 ## The corners of a model out of its file: {md5, arrays, run (how fast each corner's picture runs on along a wall, [] where none does), box}.
 ## Only on the main thread, and slow: it waits for the graphics chip.
 static func read_model(mesh: String) -> Dictionary:
+	var own_ := own_array(mesh)
 	var root := (load(FILES % mesh) as PackedScene).instantiate()
 	var a: Array = ((root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh as Mesh).surface_get_arrays(0)
 	root.free()
@@ -335,7 +338,91 @@ static func read_model(mesh: String) -> Dictionary:
 	var box := AABB((a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[0], Vector3.ZERO)
 	for v in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 		box = box.expand(v)
-	return {"md5": FileAccess.get_md5(FILES % mesh), "arrays": a, "run": fast if any else PackedFloat32Array(), "box": box}
+	var out := {"md5": FileAccess.get_md5(FILES % mesh), "arrays": a, "run": fast if any else PackedFloat32Array(), "box": box}
+	if own_ != "":
+		out["own"] = own_
+	return out
+
+
+## The picture array sculpted for this model's style ("" when it has none): its layers OWN to OWN + 7 are drawn from there.
+static func own_array(mesh: String) -> String:
+	var all: Dictionary = kit().get("own", {})
+	for start: String in all:
+		if mesh.begins_with(start):
+			return all[start]
+	return ""
+
+
+## The picture arrays of its own that a house of this style wears: asked for when the first one is laid out, not in every town.
+static func own_arrays(b_: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var own_ := own_array(style_of(b_) + "_")
+	if own_ != "":
+		out.append(own_)
+	return out
+
+
+## One mesh with a surface for each picture array: the faces in the layers from OWN go to the array of their style. -> [mesh, the arrays]
+static func dressed(a: Array, own_: String, common := "library") -> Array:
+	var mesh := ArrayMesh.new()
+	if own_ == "":
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		return [mesh, [common]]
+	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var names: Array = []
+	var mine := PackedByteArray()
+	mine.resize(col.size())
+	for i in col.size():
+		var layer := int(col[i].a * 64.0)
+		mine[i] = 1 if layer >= OWN and layer < OWN + 8 else 0
+	for which in 2:
+		var to := PackedInt32Array()  # each corner's number in the new surface, one more
+		to.resize(col.size())
+		var from := PackedInt32Array()
+		var list := PackedInt32Array()
+		for k in idx:
+			if mine[k] == which:
+				if to[k] == 0:
+					from.append(k)
+					to[k] = from.size()
+				list.append(to[k] - 1)
+		if list.is_empty():
+			continue
+		var out := []
+		out.resize(Mesh.ARRAY_MAX)
+		var pos := PackedVector3Array()
+		var nor := PackedVector3Array()
+		var tan_ := PackedFloat32Array()
+		var c := PackedColorArray()
+		var uv := PackedVector2Array()
+		var n := from.size()
+		pos.resize(n)
+		nor.resize(n)
+		tan_.resize(n * 4)
+		c.resize(n)
+		uv.resize(n)
+		var v0: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var n0: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var t0: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+		var u0: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		for i in n:
+			var k := from[i]
+			pos[i] = v0[k]
+			nor[i] = n0[k]
+			c[i] = col[k]
+			uv[i] = u0[k]
+			for j in 4:
+				tan_[i * 4 + j] = t0[k * 4 + j]
+		out[Mesh.ARRAY_VERTEX] = pos
+		out[Mesh.ARRAY_NORMAL] = nor
+		out[Mesh.ARRAY_TANGENT] = tan_
+		out[Mesh.ARRAY_COLOR] = c
+		out[Mesh.ARRAY_TEX_UV] = uv
+		out[Mesh.ARRAY_INDEX] = list
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+		names.append(own_ if which == 1 else common)
+	return [mesh, names]
 
 
 static func _refresh() -> void:
@@ -639,18 +726,65 @@ static func spot(p: Dictionary, corner: Vector2, dice: int, seen: Dictionary, up
 	if seen.has(key):
 		return {}
 	seen[key] = true
-	var mesh: String = k.mesh if k.mesh is String else k.mesh[0 if p.get("calm", false) else posmod(hash([dice, roundi(u * 2.0), roundi(v * 2.0), String(p.id).left(6), roundi(p.z)]), (k.mesh as Array).size())]
-	if mesh == "":
-		return {}
 	var turn := 0.0
 	if k.turn is String:
 		turn = 90.0 if k.turn == "wall" and p.get("dir") is Vector2i and p.dir.x != 0 else 0.0
 	else:
 		turn = float(k.turn)
+	var mesh: String = k.mesh if k.mesh is String else ""
+	if k.get("walk", false):  # its models follow each other along the wall
+		mesh = k.mesh[walked(turn, u, v) % (k.mesh as Array).size()]
+	elif k.mesh is Array:
+		mesh = k.mesh[0 if p.get("calm", false) else posmod(hash([dice, roundi(u * 2.0), roundi(v * 2.0), String(p.id).left(6), roundi(p.z)]), (k.mesh as Array).size())]
+	if mesh == "":
+		return {}
 	var t := Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), Vector3(u + 0.5, float(p.z) / Iso3D.PX_UP + float(k.get("up", 0.0)) + up, v + 0.5))
 	if k.has("along"):
 		t.origin -= t.basis.x * float(k.along)
 	return {"mesh": mesh, "at": t, "part": k.part, "id": p.id, "roof": k.part == "roof", "cut": STUB if p.has("clip") else INF, "slide": Vector2(u, -v) * float(k.get("shift", 0.0))}
+
+
+## Which quarter of its style's picture a cell shows: the models of a row of kit.json with "walk" are made for one each.
+static func walked(turn: float, u: float, v: float) -> int:
+	return posmod(floori(-v - 0.4) + floori(u + 0.6) * HOP if turn == 90.0 else floori(u + 0.6) + floori(v + 0.6) * HOP, 4)
+
+
+## What the plan does not know of: a little roof over the door of a log house where nothing else hangs or stands, firewood at a wall without a window.
+static func lived_in(view: Array, door: Dictionary, hung: Array, dice: int) -> Array:
+	var out: Array = []
+	if door.is_empty():
+		return out
+	var f := String(door.id).right(1)
+	if not hung.any(func(h: Array) -> bool: return h[0] != _at(door) and h[0].distance_to(_at(door)) < h[1] + 0.6) and not view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("balcony") and _at(o).distance_to(_at(door)) < 1.6):
+		var p := door.duplicate()
+		p.merge({"id": "door_hood_" + f, "sheet": "kit4/walls4_log", "role": "addon"}, true)
+		out.append(p)
+	for o: Dictionary in view:  # a hatch and antlers high in a gable that is large enough
+		var id_ := String(o.id)
+		if id_.contains("_pk") and String(o.sheet).ends_with("gables_log") and int(id_.right(1)) >= (3 if String(o.sheet).contains("shallow") else 2):
+			var p := o.duplicate()
+			p.merge({"id": "loft_" + ("R" if id_.begins_with("gx") else "L"), "sheet": "kit4/walls4_log", "dir": Vector2i(1, 0) if id_.begins_with("gx") else Vector2i(0, 1),
+				"z": o.z + ((int(id_.right(1)) + 0.5) * (0.92 if String(o.sheet).contains("shallow") else 1.0) - 1.75) * Iso3D.PX_UP}, true)
+			out.append(p)
+	var free := view.filter(func(o: Dictionary) -> bool: return o.role == "wall" and o.z < 1.0 and String(o.id).begins_with("wall_plain") and not hung.any(func(h: Array) -> bool: return h[0].distance_to(_at(o)) < h[1] + 0.3))
+	if not free.is_empty():
+		var p: Dictionary = free[posmod(dice, free.size())].duplicate()
+		p.merge({"id": "firewood_" + String(p.id).right(1), "sheet": "kit4/walls4_log", "role": "addon"}, true)
+		out.append(p)
+	return out
+
+
+## No shutters beside a porch: there is no room for them.
+static func beside_porch(p: Dictionary, extra: Array) -> bool:
+	return String(p.id).begins_with("wall_window") and extra.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("door_hood") and _at(o).distance_to(_at(p)) < 1.1)
+
+
+## The corners of a log house: only at the one towards the viewer the logs of both walls are seen from their ends.
+static func corner_of(p: Dictionary, view: Array) -> String:
+	for way: Array in [[Vector2(0.5, 0.0), "_sw"], [Vector2(0.0, 0.5), "_ne"]]:
+		if view.any(func(o: Dictionary) -> bool: return o.role in ["wall", "door"] and absf(o.z - p.z) < 1.0 and _at(o).distance_to(_at(p) + way[0]) < 0.2):
+			return way[1]
+	return ""
 
 
 static func _at(p: Dictionary) -> Vector2:
@@ -690,12 +824,22 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 				var better := not signs.has(_at(p).snapped(Vector2(0.5, 0.5))) and (stall.is_empty() or posmod(dice, 2) == 0)
 				if better:
 					stall = p
-	var out: Array = []
+	var logs := view.any(func(o: Dictionary) -> bool: return String(o.sheet).ends_with("walls4_log"))
+	var out: Array = lived_in(view, door, hung, dice) if logs and stall.is_empty() else []
 	for p: Dictionary in view:
 		var id_ := String(p.id)
 		var f := id_.right(1)
 		if p.role == "sign":
 			p = _clear_of_porch(p, view)
+		if beside_porch(p, out):
+			p = p.duplicate()
+			p["calm"] = true
+		if p.role == "chimney" and logs:
+			p = p.duplicate()
+			p.id = id_.replace("chimney", "chimney_rough")
+		if logs and id_ in ["post_outer", "post_outer_upper"]:
+			p = p.duplicate()
+			p.id = id_ + corner_of(p, view)
 		if id_.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_at(p)) < 1.6):
 			p = _clear_of(p, view, stacks)
 			if p.is_empty():
@@ -1181,13 +1325,14 @@ class Lie:
 	var to := 1.0
 	var along_x := true
 	var dice := 0.0
+	var soft := 1.0  # a log house has settled more than others
 	var much := 0.05  # how far the tints drift
 
 	func dip(p: Vector3) -> float:
 		var up := clampf((p.y - low) / maxf(high - low, 0.5), 0.0, 1.0)
 		var a := clampf(((p.x if along_x else p.z) - from) / maxf(to - from, 1.0), 0.0, 1.0)
 		var wave := sin(p.x * 1.9 + dice) * sin(p.z * 2.3 + dice * 1.7) + 0.6 * sin((p.x + p.z) * 0.8 + dice * 0.6)
-		return up * (minf(SAG * (to - from), 0.16) * 4.0 * a * (1.0 - a) + WAVE * wave)
+		return up * soft * (minf(SAG * (to - from), 0.16) * 4.0 * a * (1.0 - a) + WAVE * wave)
 
 	## Light and dark that drift over the house; under the eaves and at the foot of a wall it is darker.
 	func shade(p: Vector3, roof: bool) -> float:
@@ -1206,6 +1351,8 @@ static func lie(view: Array, corner: Vector2, dice: int) -> Lie:
 	var top := -INF
 	for p: Dictionary in view:
 		var id_ := String(p.id)
+		if String(p.sheet).ends_with("walls4_log"):
+			out.soft = 2.2
 		if p.role == "roof":
 			foot = minf(foot, p.z)
 			top = maxf(top, p.z)
@@ -1331,9 +1478,10 @@ static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -
 	var a := melt(list, how, front)
 	if (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 		return
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	m.parts[part] = [mesh, "models_in" if part.ends_with("_m") else "library"]
+	var own_ := ""
+	for s: Dictionary in list:
+		own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
+	m.parts[part] = dressed(a, own_, "models_in" if part.ends_with("_m") else "library")
 	if front:
 		var low := Vector2.INF
 		var high := -Vector2.INF
@@ -1390,6 +1538,8 @@ static func melt(list: Array, how: Lie, front := false) -> Array:
 		var run: PackedFloat32Array = model.run
 		if not run.is_empty():
 			var along := t.basis.x.dot(t.origin)
+			if model.has("own"):  # (each wall and each row of a roof starts elsewhere in its picture)
+				along += floorf(t.basis.z.dot(t.origin) + 0.1) * HOP
 			uv = uv.duplicate()  # (packed arrays are shared: never write into the model's own)
 			for i in run.size():
 				uv[i].x += run[i] * along
@@ -1539,6 +1689,13 @@ static func _material(array: String, room: bool) -> ShaderMaterial:
 		var m := SetLibrary.set_material(array)
 		if array == "library":
 			SetLibrary.outside(m)
+		elif array.begins_with("kit_"):
+			var skin := PackedInt32Array(range(64))
+			for i in 8:
+				skin[OWN + i] = i
+			skin[OWN + 5] = 2  # (the roof once more, for a roof whose picture does not run on)
+			m.set_shader_parameter("use_skin", true)
+			m.set_shader_parameter("skin", skin)
 		m.set_shader_parameter("stored", false)
 		if room:
 			m.set_shader_parameter("room", EVEN)
@@ -1554,7 +1711,8 @@ func _show(m: Made) -> void:
 		mi.name = part
 		mi.mesh = m.parts[part][0]
 		var room := part.contains("in_")
-		mi.material_override = _material(m.parts[part][1], room)
+		for i in (m.parts[part][1] as Array).size():
+			mi.set_surface_override_material(i, _material(m.parts[part][1][i], room))
 		# (the generator plans no back walls and no far slopes: the sun would come in there)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part.ends_with("floor") else (
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if room else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)

@@ -27,7 +27,7 @@ OPT = dict((a[2:].split('=', 1) + ['1'])[:2] for a in ARGS)
 G, UP, FOOT, RAIL = 2.40, 2.14, .50, 1.42  # heights: ground storey, upper storey, plinth, the rail of a timber wall
 EAVE, VERGE = .42, .24  # how far a roof hangs over the wall, and over the gable
 PITCH = {'steep': 1.0, 'shallow': .92}
-RUN = {26: .5, 27: 1 / 3, 28: .625, 30: .25, 0: 1 / 3, 1: 1 / 3, 2: .5, 3: .5, 4: .5, 5: 1 / 3, 6: .625, 13: 1 / 1.5, 14: .75, 15: 4 / 7, 16: .75, 24: .5}
+RUN = {26: .5, 27: 1 / 3, 28: .625, 30: .25, 34: .625, 37: .25, 38: .25, 39: .25, 0: 1 / 3, 1: 1 / 3, 2: .5, 3: .5, 4: .5, 5: 1 / 3, 6: .625, 13: 1 / 1.5, 14: .75, 15: 4 / 7, 16: .75, 24: .5}
 # (layer -> pictures per cell along the piece: plaster, ochre, fieldstone, castle, sandstone, adobe, logs, bark, slate, clay tile, thatch, rubble)
 WOOD = M.beam
 OAK = M.oak.tinted(.58, .55, .49)
@@ -1748,6 +1748,9 @@ def roofs(cv, st):
 
 
 def shared():
+    for k, a in enumerate(('chimney_rough', 'chimney_rough2', 'chimney_rough3')):  # of field stones, on the log houses (put_right)
+        piece(a, lambda: None, True)
+        row('chimneys4/' + a, a, 'roof', 0, up=2.41 + .37)
     for k, a in enumerate(('chimney', 'chimney2', 'chimney3')):
         piece(a, lambda k=k: chimney(k), True)
         row('chimneys4/' + a, a, 'roof', 0, up=2.41 + .37)  # (the 2D kit sets its anchor 0.4 steps under the ridge)
@@ -1819,11 +1822,13 @@ def write_kit():
     d['about'] = ('Made by tools/world3d/kit/houses.py, except the ids without a sheet (the tavern of stage 1) and "furniture". "<sheet>/<id>" of a piece of BuildingKit.assemble (sheet without '
                   '"kit4/") -> mesh (a list: one of them by the dice of its place; "": nothing to put), part (GUIDE.md 3.5), turn ("wall" = by its direction, or degrees), up (units above the piece\'s z), '
                   'once (the 2D kit draws it twice, the first counts), along (cells further along the wall). run: layer -> pictures added to u for each cell along the piece. '
+                  'own: how a model\'s name begins -> the picture array sculpted for it (its layers from 37). walk: its models follow each other along the wall. '
                   'shift = pictures added to u for each cell along x, and taken from v along z. How they are put together, the roof that sags and the tints: tools/world3d/kit/stand.gd.')
     d['run'] = {str(k): round(v, 4) for k, v in RUN.items()}
+    d['own'] = {'log_': 'kit_log', 'chimney_rough': 'kit_log'}
     d['floors'] = {'planks': {'mesh': ['floor_boards'], 'span': 3.0, 'shift': 0.3333}, 'flagstone': {'mesh': ['floor_flags'], 'span': 3.0, 'shift': 0.3333}, 'tiles': {'mesh': ['floor_tiles'], 'span': 2.0, 'shift': 0.5}}
     d['pieces'] = {**keep, **dict(sorted(KIT.items()))}
-    order = ('about', 'run', 'floors', 'pieces', 'furniture')
+    order = ('about', 'run', 'own', 'floors', 'pieces', 'furniture')
     out = ['{']
     for k in order:
         v = d[k]

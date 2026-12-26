@@ -1,0 +1,44 @@
+diff --git a/scripts/world3d/pieces_3d.gd b/scripts/world3d/pieces_3d.gd
+index 503467c5..f638f36d 100644
+--- a/scripts/world3d/pieces_3d.gd
++++ b/scripts/world3d/pieces_3d.gd
+@@ -4,7 +4,7 @@ extends Node3D
+ ## put() all of them, then build(). Indoors the light comes from the room's probes, read once per piece by light().
+ 
+ const FILES := "res://assets/world3d/pieces/%s.glb"
+-const LISTS := ["res://data/world3d/pieces/table_goods.json", "res://data/world3d/pieces/trees_town.json"]
++const LISTS := ["res://data/world3d/pieces/table_goods.json", "res://data/world3d/pieces/trees_town.json", "res://data/world3d/pieces/hedges_town.json"]
+ const DRESS := "res://data/world3d/dress.json"
+ 
+ var level := 0  # which mesh of a piece that has several (trees): 0 near, 1 a quarter of the triangles, 2 two crossed cards. Set it before build()
+diff --git a/tools/world3d/pieces/trees_look.gd b/tools/world3d/pieces/trees_look.gd
+index fdf9557e..5075be66 100644
+--- a/tools/world3d/pieces/trees_look.gd
++++ b/tools/world3d/pieces/trees_look.gd
+@@ -248,13 +248,19 @@ func _close(kind: String) -> void:
+ 	pieces.position.y = -0.1
+ 	var box := Rect2()  # what is seen, in units on the screen: right and up
+ 	if kind == "Hedge":
+-		for x in 4:
+-			pieces.put("tr_hedge", Vector3(x, 0, 0), 180.0 * (x % 2))
+-		pieces.put("tr_hedge_corner", Vector3(4, 0, 0))
+-		pieces.put("tr_hedge", Vector3(4, 0, 1), 90.0)
+-		pieces.put("tr_hedge_end", Vector3(4, 0, 2), -90.0)
+-		_person(Vector3(1.6, 0, 1.6))
+-		box = Rect2(-0.9, -3.4, 4.9, 5.0)
++		var cells := {}
++		for x in 7:
++			cells[Vector2i(x - 2, 0)] = true
++		cells.erase(Vector2i(1, 0))
++		for z in 3:
++			cells[Vector2i(4, z)] = true
++		var plan := Hedges3D.plan(cells)
++		for c: Vector2i in plan:
++			pieces.put(plan[c][0], Vector3(c.x, 0, c.y), plan[c][1])
++		Pieces3D.about()["tr_bush_green"] = Pieces3D.about()["tr_bush_hedge"]
++		pieces.put("tr_bush_green", Vector3(-0.6, 0, 2.2), 20.0)  # (the bush that it has to match)
++		_person(Vector3(1.6, 0, 1.2))
++		box = Rect2(-2.7, -2.6, 5.9, 4.4)
+ 	else:
+ 		var big := _seen(CLOSE[kind][0])
+ 		var small := _seen(CLOSE[kind][1])

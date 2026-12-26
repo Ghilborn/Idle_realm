@@ -1,0 +1,1 @@
+Cave and mine mouths of the mountain's own rock (mo_mouth_cave, mo_mouth_mine), parked on 2026-12-26 because the owner said to leave both mouths for now. Not used in the game. mountain.py makes them; mountains_3d.gd (add_mouth, _in_mouth) set them in.

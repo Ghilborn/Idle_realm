@@ -1,0 +1,247 @@
+{
+	"body_sheets": "",
+	"female": false,
+	"look": "m_blacksmith",
+	"masks": [
+		"assets/hero3d/masks/m_blacksmith_waist.png",
+		"assets/hero3d/masks/m_blacksmith_chest.png",
+		"assets/hero3d/masks/m_blacksmith_legs.png",
+		"assets/hero3d/masks/m_blacksmith_hands.png",
+		"assets/hero3d/masks/m_blacksmith_feet.png"
+	],
+	"parts": [
+		{
+			"glb": "assets/hero3d/body_m.glb",
+			"node": "body_arms",
+			"params": {
+				"exposure": 0.2,
+				"metal_amount": 0.0,
+				"rough_min": 0.62,
+				"selective_metal": false,
+				"specular_amount": 0.3
+			},
+			"slot": "body",
+			"surfaces": 1,
+			"triangles": 8174,
+			"zone": "skin"
+		},
+		{
+			"glb": "assets/hero3d/body_m.glb",
+			"node": "body_feet",
+			"params": {
+				"exposure": 0.2,
+				"metal_amount": 0.0,
+				"rough_min": 0.62,
+				"selective_metal": false,
+				"specular_amount": 0.3
+			},
+			"slot": "body",
+			"surfaces": 1,
+			"triangles": 5240,
+			"zone": "skin"
+		},
+		{
+			"glb": "assets/hero3d/body_m.glb",
+			"node": "body_hands",
+			"params": {
+				"exposure": 0.2,
+				"metal_amount": 0.0,
+				"rough_min": 0.62,
+				"selective_metal": false,
+				"specular_amount": 0.3
+			},
+			"slot": "body",
+			"surfaces": 1,
+			"triangles": 6154,
+			"zone": "skin"
+		},
+		{
+			"glb": "assets/hero3d/body_m.glb",
+			"node": "body_head",
+			"params": {
+				"exposure": 0.2,
+				"metal_amount": 0.0,
+				"rough_min": 0.62,
+				"selective_metal": false,
+				"specular_amount": 0.3
+			},
+			"slot": "body",
+			"surfaces": 1,
+			"triangles": 6725,
+			"zone": "skin"
+		},
+		{
+			"glb": "assets/hero3d/body_m.glb",
+			"node": "body_knees",
+			"params": {
+				"exposure": 0.2,
+				"metal_amount": 0.0,
+				"rough_min": 0.62,
+				"selective_metal": false,
+				"specular_amount": 0.3
+			},
+			"slot": "body",
+			"surfaces": 1,
+			"triangles": 2835,
+			"zone": "skin"
+		},
+		{
+			"glb": "assets/hero3d/body_m.glb",
+			"node": "body_legs_lower",
+			"params": {
+				"exposure": 0.2,
+				"metal_amount": 0.0,
+				"rough_min": 0.62,
+				"selective_metal": false,
+				"specular_amount": 0.3
+			},
+			"slot": "body",
+			"surfaces": 1,
+			"triangles": 7539,
+			"zone": "skin"
+		},
+		{
+			"glb": "assets/hero3d/body_m.glb",
+			"node": "body_pelvis",
+			"params": {
+				"exposure": 0.2,
+				"metal_amount": 0.0,
+				"rough_min": 0.62,
+				"selective_metal": false,
+				"specular_amount": 0.3
+			},
+			"slot": "body",
+			"surfaces": 1,
+			"triangles": 9728,
+			"zone": "skin"
+		},
+		{
+			"glb": "assets/hero3d/body_m.glb",
+			"node": "body_torso",
+			"params": {
+				"exposure": 0.2,
+				"metal_amount": 0.0,
+				"rough_min": 0.62,
+				"selective_metal": false,
+				"specular_amount": 0.3
+			},
+			"slot": "body",
+			"surfaces": 1,
+			"triangles": 9605,
+			"zone": "skin"
+		},
+		{
+			"glb": "assets/hero3d/outfits/m_blacksmith.glb",
+			"node": "m_waist_blacksmith",
+			"params": {
+				"metal_amount": 0.7,
+				"metal_lift": 0.72,
+				"selective_metal": true
+			},
+			"slot": "waist",
+			"surfaces": 5,
+			"triangles": 12751,
+			"zone": "cloth"
+		},
+		{
+			"glb": "assets/hero3d/outfits/m_blacksmith.glb",
+			"node": "m_chest_blacksmith",
+			"params": {
+				"metal_amount": 0.7,
+				"metal_lift": 0.72,
+				"selective_metal": true
+			},
+			"slot": "chest",
+			"surfaces": 3,
+			"triangles": 14650,
+			"zone": "cloth"
+		},
+		{
+			"glb": "assets/hero3d/outfits/m_blacksmith.glb",
+			"node": "m_legs_blacksmith",
+			"params": {
+				"metal_amount": 0.7,
+				"metal_lift": 0.72,
+				"selective_metal": true
+			},
+			"slot": "legs",
+			"surfaces": 2,
+			"triangles": 16179,
+			"zone": "cloth"
+		},
+		{
+			"glb": "assets/hero3d/outfits/m_blacksmith.glb",
+			"node": "m_hands_blacksmith_L",
+			"params": {
+				"metal_amount": 0.7,
+				"metal_lift": 0.72,
+				"selective_metal": true
+			},
+			"slot": "hands",
+			"surfaces": 3,
+			"triangles": 3771,
+			"zone": "cloth"
+		},
+		{
+			"glb": "assets/hero3d/outfits/m_blacksmith.glb",
+			"node": "m_hands_blacksmith_R",
+			"params": {
+				"metal_amount": 0.7,
+				"metal_lift": 0.72,
+				"selective_metal": true
+			},
+			"slot": "hands",
+			"surfaces": 3,
+			"triangles": 3775,
+			"zone": "cloth"
+		},
+		{
+			"glb": "assets/hero3d/outfits/m_blacksmith.glb",
+			"node": "m_feet_blacksmith_L",
+			"params": {
+				"metal_amount": 0.7,
+				"metal_lift": 0.72,
+				"selective_metal": true
+			},
+			"slot": "feet",
+			"surfaces": 3,
+			"triangles": 3378,
+			"zone": "cloth"
+		},
+		{
+			"glb": "assets/hero3d/outfits/m_blacksmith.glb",
+			"node": "m_feet_blacksmith_R",
+			"params": {
+				"metal_amount": 0.7,
+				"metal_lift": 0.72,
+				"selective_metal": true
+			},
+			"slot": "feet",
+			"surfaces": 3,
+			"triangles": 3378,
+			"zone": "cloth"
+		},
+		{
+			"glb": "assets/hero3d/hair/m_spiky.glb",
+			"node": "hair_m_spiky",
+			"params": {
+				"exposure": 0.45,
+				"metal_amount": 0.0,
+				"rough_min": 0.55,
+				"selective_metal": false,
+				"specular_amount": 0.4,
+				"tint_color": [
+					0.340000003576279,
+					0.219999998807907,
+					0.140000000596046
+				],
+				"tint_gain": 1.82,
+				"tint_mix": 1.0
+			},
+			"slot": "hair",
+			"surfaces": 1,
+			"triangles": 800,
+			"zone": "hair"
+		}
+	]
+}

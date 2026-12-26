@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**48 of 149 done**, 1 claimed, 1 waiting for the owner, 2 blocked. About 92 hours of work left.
+**48 of 149 done**, 0 claimed, 2 waiting for the owner, 2 blocked. About 92 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -67,7 +67,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [ ] | S2-38 | The ground tiles, one by one (owner approves) **ready** | L | S2-04 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Settled since the last note: dark b |
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
-| [~] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | 2026-12-26: whole suite on a7e76b9 with all art: 454 passed, 0 failed (232 green too), both boots run. One fla |
+| [?] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | ready for the owner, commit a7e76b91: Put to the owner's review by the coordinator, 2026-12-26: the corner's d |
 | [ ] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) **ready** | XL | S2-31 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Timber, fieldstone and log are appr |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test.  |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |

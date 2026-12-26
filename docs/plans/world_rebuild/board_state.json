@@ -1141,7 +1141,7 @@
   ]
  },
  "S2-37": {
-  "state": "claimed",
+  "state": "review",
   "by": "helper-houses",
   "since": "2026-12-25 22:45",
   "log": [
@@ -1188,6 +1188,10 @@
    [
     "2026-12-26 10:20",
     "2026-12-26: whole suite on a7e76b9 with all art: 454 passed, 0 failed (232 green too), both boots run. One flaw, not from tonight: tests/test_w3_lamps.gd:150 (since 6f269fe) walks over Lighting._lights, which can hold a freed light of an earlier test; the script error ends 'the hero's torch' early, so in a whole run it counts as passed unchecked. Alone it passes its 10 checks. Cure: is_instance_valid there."
+   ],
+   [
+    "2026-12-26 22:41",
+    "ready for the owner, commit a7e76b91: Put to the owner's review by the coordinator, 2026-12-26: the corner's day and dusk pictures were made on 25 Dec, what was found since is in the notes. Whole suite on a7e76b9: 454 passed. No yes to the corner itself is written down; flower beds, lamps, street things and trees each have theirs."
    ]
   ]
  },

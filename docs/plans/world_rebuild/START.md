@@ -11,6 +11,7 @@ Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings
 | Document | What it is for | When to open it |
 |---|---|---|
 | `HELPER.md` | One page for a helper in the cloud with one task. It replaces this one and all others | First and only, when you were started as a cloud helper |
+| `SHARED_MACHINE.md` | What a helper needs on top when several share one machine: commands with their times, taking pictures, what to read for hedges, houses, townsfolk | After `HELPER.md`, when the coordinator says so |
 | `START.md` | This page | First, always, for everybody else |
 | `board.py` | Shows, gives out and finishes tasks. `claim` prints the whole task | At the start and the end of every task, and for a note every hour |
 | `BOARD.md` | The board as a page to look at. Made by `board.py`; never edit it | To see where the project stands |

@@ -147,8 +147,9 @@ func dungeon_walls() -> void:
 
 func torch() -> void:
 	_open(func(g: WorldGenerator) -> Vector2i: return g.town.spawn_cell)
-	for g: LightGlow in Lighting._lights:
-		g.base_energy = 0.0
+	for g: Variant in Lighting._lights:  # (a light of an earlier test may be freed already)
+		if is_instance_valid(g):
+			(g as LightGlow).base_energy = 0.0
 	_step()
 	var before := view.grid.lamps().size()
 	hero._torch_light.base_energy = 1.0

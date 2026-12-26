@@ -854,6 +854,10 @@
    [
     "2026-12-25 23:29",
     "Birch, pine and willow were turned down (reference art came). Willow made again from boughs and single hanging strands, parked as 5_willow_from_strands.patch, shown to the owner; about 29,000 triangles near by, needs a new limit. Then birch, pine, oak the same way."
+   ],
+   [
+    "2026-12-26 10:32",
+    "Birch, pine, oak and willow are in the game (7bdd3d7b). Medium: test street 133,000 triangles, 94 draws; market square under both limits; a dense meadow grove still 338,000 (was 529,000 before the light shadows), ground and grass more than half of it. Next: hedges."
    ]
   ]
  },

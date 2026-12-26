@@ -227,11 +227,11 @@ void fragment() {
 			float tag = v_col.a;
 			vec3 g_alb, g_nrm;
 			float g_r, g_c;
-			triplanar_rock(wp, wn, 1.0 / 0.65, 0.42, g_alb, g_nrm, g_r, g_c);
-			float grain = 0.86 + 0.28 * dot(g_alb, vec3(0.333));
+			triplanar_rock(wp, wn, 1.0 / 0.58, 0.68, g_alb, g_nrm, g_r, g_c);
+			float grain = mix(0.76, 1.24, dot(g_alb, vec3(0.333)));
 			alb = v_col.rgb * grain;
-			n_world = normalize(mix(wn, g_nrm, tag >= 0.75 ? 0.08 : 0.24));
-			cav = mix(0.84, 1.0, g_c);
+			n_world = normalize(mix(wn, g_nrm, tag >= 0.75 ? 0.08 : 0.46));
+			cav = mix(0.76, 1.0, g_c);
 			openness = 0.88;
 			black_fade = 0.0;
 			is_floor = false;

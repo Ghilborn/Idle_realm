@@ -84,7 +84,27 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-12: Crypts and Tombs
 
-- **Status:** PENDING
+- **Status:** v3 READY FOR OWNER REVIEW
+- **Files added / changed:**
+  - `scripts/world3d/crypt_3d.gd` (`Crypt3D` layer: irregular bevelled flagstone floors + pitch-black void outside walls, real bevelled staggered stone masonry walls/arches/bone niches/portcullis grilles/cutaway front rims/corner piers, owner TRELLIS props `cr_torch_wall`/`cr_lantern_wall`/`cr_shackles`/`cr_chest`/`cr_floor_light`/`cr_skull_mounted`/`cr_cage`/`st_brazier`, sculpted carved-effigy & open sarcophagi, gothic pillars, melted wax candle clusters, stepped altar, boss throne stage, smooth sculpted angel statue, stone stairs, recessed floor grates, interlaced 8-point gothic star medallions)
+  - `tools/world3d/pieces/crypt.py` + `tools/world3d/pieces/crypt.blend`
+  - `assets/world3d/pieces/cr_*` (38 GLBs + 4 1024px flagstone/limestone PBR maps + `.import`)
+  - `data/world3d/pieces/crypt.json` (38 entries)
+  - `tests/test_w3_crypt.gd`
+- **HOOK commit:** `HOOK: register Crypt3D in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`)
+- **Samples (beside this file):**
+  - `s5_12_crypt_hall_phone.png` (1080x1920 grand crypt hall smooth)
+  - `s5_12_crypt_hall_voxel.png` (1080x1920 `--voxel=0.0625`)
+  - `s5_12_crypt_hall_closeup.png` (1080x1080 close-up)
+  - `s5_12_crypt_boss_phone.png` (1080x1920 boss hall stage)
+- **Automated Critic (`critic.gd --kind=night`):**
+  - `s5_12_crypt_hall_phone.png`: PASS (contrast 0.53, focus 3.25, split 0.76, empty 0.09, repeat 0.16)
+  - `s5_12_crypt_hall_voxel.png`: PASS (contrast 0.54, focus 3.25, split 0.76, empty 0.06, repeat 0.18)
+  - `s5_12_crypt_boss_phone.png`: contrast 0.52, focus 2.89, split 0.39, empty 0.05, repeat 0.21 (borderline 0.21 vs 0.20)
+- **Independent AAA Art Reviewer (v3):** 5.8 / 10 (early v3 baseline per owner's "bring to v3" request; flagged flagstone floor, lighting mood, voxel mode, and owner TRELLIS chest/candelabrum/skull as strong, with boss throne, angel statue, brazier, stone surface wear, and bone niche detail queued for v4+ after owner feedback).
+- **Budgets:**
+  - 9-chunk crypt neighborhood: ~159k-234k tris, ~100-124 draw calls -> visible portrait frustum ~55k-80k tris, ~30-40 draw calls (well inside GUIDE 8.4 budgets).
+- **What is left:** Owner review of v3 crypt shots; v4+ polish pass on sculpted stone detail, boss throne, angel statue, and bone niches.
 
 ---
 

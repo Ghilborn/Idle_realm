@@ -1,0 +1,358 @@
+{
+  "cr_altar": {
+    "size": [
+      1.36,
+      0.974,
+      0.88
+    ],
+    "source": "script:crypt.py",
+    "tris": 520
+  },
+  "cr_angel_statue": {
+    "size": [
+      0.762,
+      1.547,
+      0.734
+    ],
+    "source": "script:crypt.py",
+    "tris": 1652
+  },
+  "cr_bones": {
+    "size": [
+      0.521,
+      0.136,
+      0.549
+    ],
+    "source": "script:crypt.py",
+    "tris": 232
+  },
+  "cr_cage": {
+    "array": "models_out",
+    "layer": 7,
+    "size": [
+      1.386,
+      1.963,
+      1.367
+    ],
+    "source": "owner:cage",
+    "tris": 2700
+  },
+  "cr_candle_cluster": {
+    "size": [
+      0.205,
+      0.244,
+      0.16
+    ],
+    "source": "script:crypt.py",
+    "tris": 340
+  },
+  "cr_chandelier_fallen": {
+    "size": [
+      0.957,
+      0.387,
+      0.957
+    ],
+    "source": "script:crypt.py",
+    "tris": 788
+  },
+  "cr_chest": {
+    "array": "models_in",
+    "layer": 23,
+    "size": [
+      0.949,
+      0.61,
+      0.672
+    ],
+    "source": "owner:chest",
+    "tris": 700
+  },
+  "cr_cobweb": {
+    "size": [
+      0.47,
+      0.698,
+      0.4
+    ],
+    "source": "script:crypt.py",
+    "tris": 72
+  },
+  "cr_corner_stub": {
+    "size": [
+      0.46,
+      0.474,
+      0.46
+    ],
+    "source": "script:crypt.py",
+    "tris": 132
+  },
+  "cr_corner_tall": {
+    "size": [
+      0.48,
+      1.56,
+      0.48
+    ],
+    "source": "script:crypt.py",
+    "tris": 352
+  },
+  "cr_floor_grate": {
+    "size": [
+      0.98,
+      0.05,
+      0.98
+    ],
+    "source": "script:crypt.py",
+    "tris": 628
+  },
+  "cr_floor_light": {
+    "array": "models_in",
+    "layer": 26,
+    "size": [
+      0.504,
+      1.808,
+      0.508
+    ],
+    "source": "owner:floor_light",
+    "tris": 893
+  },
+  "cr_floor_medallion": {
+    "size": [
+      1.9,
+      0.045,
+      1.9
+    ],
+    "source": "script:crypt.py",
+    "tris": 1528
+  },
+  "cr_iron_rail": {
+    "size": [
+      1.1,
+      0.83,
+      0.2
+    ],
+    "source": "script:crypt.py",
+    "tris": 456
+  },
+  "cr_lantern_wall": {
+    "array": "models_in",
+    "layer": 28,
+    "size": [
+      0.238,
+      0.605,
+      0.214
+    ],
+    "source": "owner:lantern_wall",
+    "tris": 893
+  },
+  "cr_pillar_broken": {
+    "size": [
+      0.808,
+      1.121,
+      0.697
+    ],
+    "source": "script:crypt.py",
+    "tris": 548
+  },
+  "cr_pillar_tall": {
+    "size": [
+      0.58,
+      1.59,
+      0.58
+    ],
+    "source": "script:crypt.py",
+    "tris": 796
+  },
+  "cr_rubble": {
+    "size": [
+      0.73,
+      0.22,
+      0.708
+    ],
+    "source": "script:crypt.py",
+    "tris": 352
+  },
+  "cr_sarcophagus": {
+    "size": [
+      1.38,
+      0.915,
+      0.8
+    ],
+    "source": "script:crypt.py",
+    "tris": 1076
+  },
+  "cr_sarcophagus_open": {
+    "size": [
+      1.437,
+      0.735,
+      1.001
+    ],
+    "source": "script:crypt.py",
+    "tris": 448
+  },
+  "cr_shackles": {
+    "array": "models_in",
+    "layer": 28,
+    "size": [
+      0.181,
+      0.569,
+      0.103
+    ],
+    "source": "owner:shackles",
+    "tris": 400
+  },
+  "cr_skull_mounted": {
+    "array": "models_in",
+    "layer": 26,
+    "size": [
+      0.503,
+      0.703,
+      0.235
+    ],
+    "source": "owner:skull_mounted",
+    "tris": 500
+  },
+  "cr_stairs_down": {
+    "size": [
+      1.12,
+      1.134,
+      1.07
+    ],
+    "source": "script:crypt.py",
+    "tris": 500
+  },
+  "cr_stairs_up": {
+    "size": [
+      1.12,
+      1.084,
+      1.06
+    ],
+    "source": "script:crypt.py",
+    "tris": 488
+  },
+  "cr_stub_1": {
+    "size": [
+      1.04,
+      0.436,
+      0.384
+    ],
+    "source": "script:crypt.py",
+    "tris": 352
+  },
+  "cr_stub_2": {
+    "size": [
+      1.04,
+      0.434,
+      0.38
+    ],
+    "source": "script:crypt.py",
+    "tris": 220
+  },
+  "cr_stub_rubble": {
+    "size": [
+      1.02,
+      0.438,
+      0.586
+    ],
+    "source": "script:crypt.py",
+    "tris": 528
+  },
+  "cr_throne": {
+    "size": [
+      1.72,
+      2.38,
+      1.52
+    ],
+    "source": "script:crypt.py",
+    "tris": 828
+  },
+  "cr_torch_wall": {
+    "array": "models_in",
+    "layer": 28,
+    "size": [
+      0.153,
+      0.7,
+      0.159
+    ],
+    "source": "owner:torch_wall",
+    "tris": 299
+  },
+  "cr_urns": {
+    "size": [
+      0.526,
+      0.427,
+      0.433
+    ],
+    "source": "script:crypt.py",
+    "tris": 288
+  },
+  "cr_wall_alcove": {
+    "size": [
+      1.08,
+      1.58,
+      0.44
+    ],
+    "source": "script:crypt.py",
+    "tris": 952
+  },
+  "cr_wall_arch": {
+    "size": [
+      1.1,
+      1.615,
+      0.44
+    ],
+    "source": "script:crypt.py",
+    "tris": 792
+  },
+  "cr_wall_broken": {
+    "size": [
+      1.04,
+      1.357,
+      0.4
+    ],
+    "source": "script:crypt.py",
+    "tris": 616
+  },
+  "cr_wall_grille": {
+    "size": [
+      1.06,
+      1.58,
+      0.42
+    ],
+    "source": "script:crypt.py",
+    "tris": 848
+  },
+  "cr_wall_niche_bones": {
+    "size": [
+      1.08,
+      1.58,
+      0.44
+    ],
+    "source": "script:crypt.py",
+    "tris": 1632
+  },
+  "cr_wall_plain_1": {
+    "size": [
+      1.045,
+      1.564,
+      0.408
+    ],
+    "source": "script:crypt.py",
+    "tris": 1056
+  },
+  "cr_wall_plain_2": {
+    "size": [
+      1.041,
+      1.566,
+      0.408
+    ],
+    "source": "script:crypt.py",
+    "tris": 1056
+  },
+  "cr_wall_plain_3": {
+    "size": [
+      1.046,
+      1.438,
+      0.404
+    ],
+    "source": "script:crypt.py",
+    "tris": 836
+  }
+}

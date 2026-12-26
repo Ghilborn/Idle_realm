@@ -13,7 +13,8 @@ func _init(the_runner: Object) -> void:
 func cases() -> Array:
 	return [["world3d: things.json names pieces that there are", names], ["world3d: a planted island gets its trees and loses them", island],
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
-		["world3d: a trade's sign hangs clear of a long porch", sign]]
+		["world3d: a trade's sign hangs clear of a long porch", sign],
+		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -83,24 +84,35 @@ func island() -> void:
 	var goes := 0
 	while not layer.load_chunk(chunk) and goes < 60:
 		goes += 1
-	var node: Node3D = layer._nodes.get(chunk)
-	_check(node != null and goes > 0, "nothing grows there, or all of it came in one go")
-	if node != null:
-		var n := 0
-		for mi: MultiMeshInstance3D in node.get_children():
-			if String(mi.name).begins_with("tr_oak"):
-				n += mi.multimesh.instance_count
+	_check(layer._plants.has(chunk) and goes > 0, "nothing grows there, or all of it came in one go")
+	if layer._plants.has(chunk):
+		var n := layer._plants.count(chunk, "tr_oak")
 		_check(n == trees[chunk], "%d trees stand, %d are planted" % [n, trees[chunk]])
-		_check(node.get_child_count() <= 5, "%d things to draw for the plants of a chunk" % node.get_child_count())
+		_drawn(layer._plants, chunk)
 		_beds(g, view, chunk)
 	var made: Variant = layer.add_item(world.item_3d("prop", Vector2i(3, 3), {"kind": "lantern", "cell": Vector2i(3, 3)}))
-	_check(made is Node3D and (made as Node3D).get_child_count() == 1 and (made as Node3D).get_child(0).get_child_count() == 2, "a street lamp needs its foot and its shine")
+	_check(made is Node3D and (made as Node3D).get_child_count() == 1 and (made as Node3D).get_child(0).get_child_count() == 3, "a street lamp needs its foot, its shine and its shadow")
 	layer.free_chunk(chunk)
-	_check(not layer._nodes.has(chunk), "the trees stay when their chunk goes")
+	_check(not layer._plants.has(chunk), "the trees stay when their chunk goes")
 	layer.free()
 	view.rig.free()  # (never in the tree)
 	view.free()
 	world.free()
+
+
+## Only what the camera sees is drawn, one thing for each kind and mesh, and all of it when the camera is over it.
+func _drawn(plants: Plants3D, chunk: Vector2i) -> void:
+	var cam := Camera3D.new()
+	var over := Iso3D.place(chunk * 16 + Vector2i(8, 8), 0.0)
+	Iso3D.aim(cam, over, 40.0 * Iso3D.PX)
+	plants.look(cam, 1.0, Vector3(0.5, -0.6, 0.6))
+	var feet: MultiMeshInstance3D = plants._kinds.get(Plants3D.FEET)
+	_check(feet != null and feet.visible and feet.multimesh.visible_instance_count == plants.count(chunk, "tr_"), "not all that grows is drawn under the camera")
+	_check(plants._kinds.size() <= 12, "%d things to draw for the plants" % plants._kinds.size())
+	Iso3D.aim(cam, over + Vector3(60.0, 0.0, 0.0), 20.0 * Iso3D.PX)
+	plants.look(cam, 0.5, Vector3(0.5, -0.6, 0.6))
+	_check(plants._kinds.values().all(func(mi: MultiMeshInstance3D) -> bool: return not mi.visible), "plants far outside the picture are drawn")
+	cam.free()
 
 
 ## The flowers of a town: the same twice, on loose land only, never in a trunk; fewer at the lowest quality step.
@@ -165,3 +177,26 @@ func stalls() -> void:
 	layer._look_at_stalls(2.0)
 	_check(not String(layer._stalls[node][1]).begins_with("stall_hero"), "the rent has run out")
 	layer.free()
+
+
+## What faces away from the camera goes, all else stays as it was; a shadow counts while it falls into the picture.
+func front_only() -> void:
+	var box := BoxMesh.new()
+	var a := box.surface_get_arrays(0) if DisplayServer.get_name() != "headless" else box.get_mesh_arrays()
+	var out := FrontOnly.keep(a, Basis.IDENTITY)
+	var idx: PackedInt32Array = out[Mesh.ARRAY_INDEX]
+	_check(idx.size() == 18, "%d corners of a box stay, its three seen sides have 18" % idx.size())
+	_check((out[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == 12 and (out[Mesh.ARRAY_TANGENT] as PackedFloat32Array).size() == 48, "the corners of the hidden sides stay")
+	for n: Vector3 in out[Mesh.ARRAY_NORMAL]:
+		_check(n.dot(FrontOnly.TO_CAMERA) > 0.0, "a side that faces %s stays" % n)
+	var turned := FrontOnly.keep(a, Basis(Vector3.UP, PI))
+	for n: Vector3 in turned[Mesh.ARRAY_NORMAL]:
+		_check((Basis(Vector3.UP, PI) * n).dot(FrontOnly.TO_CAMERA) > 0.0, "turned round, the wrong sides stay")
+	var cam := Camera3D.new()
+	Iso3D.aim(cam, Vector3.ZERO, 20.0 * Iso3D.PX)
+	var to_camera := cam.transform.affine_inverse()
+	var half := Vector2(6.0, 10.0)
+	var tower := AABB(Vector3(-14.0, 0.0, 6.0), Vector3(2.0, 6.0, 2.0))
+	_check(ShadowKeeper.falls_in(to_camera, half, tower, Vector3(0.8, -0.45, -0.4)), "a shadow that falls into the picture is left out")
+	_check(not ShadowKeeper.falls_in(to_camera, half, tower, Vector3(-0.8, -0.45, 0.4)), "a shadow that falls the other way is drawn")
+	cam.free()

@@ -39,6 +39,7 @@ var rig := CameraRig3D.new()
 var clock := SkyClock.new()
 var grid: LightGrid
 var layers: Array[WorldLayer3D] = []
+var shadows := ShadowKeeper.new()
 var zero := Vector2.ZERO  # the 2D pixel of the middle of cell (0, 0)
 var hour := -1.0
 var spent_usec := 0  # script time of the last frame
@@ -464,6 +465,8 @@ func _step(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (crowns before him thin out: leaf.gdshader)
 	for layer in layers:
 		layer.step(delta)
+	var picture := camera.get_viewport().get_visible_rect().size
+	shadows.step(rig.camera, picture.x / maxf(picture.y, 1.0), clock.now.sun_dir if clock.live_sun else Vector3.UP)
 	grid.step(delta, Vector2(at.x, at.z))  # (after the lamps have moved)
 
 

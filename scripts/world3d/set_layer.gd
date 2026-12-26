@@ -233,6 +233,7 @@ func _put(h: Lot) -> void:
 		"kit":
 			var k := KitHouse.new()
 			k.clock = view.clock
+			k.shadows = view.shadows
 			k.setup(h.b)
 			h.node = k
 		_:

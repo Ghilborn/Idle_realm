@@ -13,6 +13,7 @@ const N := 256  # cells along one side of the window. A chunk may be loaded at m
 const PERIOD := 768  # every pattern of the shader repeats after this many cells, so the moving origin shows no jump
 const CHUNK := 16
 const TURF := 0.05  # units: so much higher grass stands than what lies beside it (as ground_lies.gdshaderinc has it)
+const LEVEL := 0.002  # levels: land that differs less is level
 const REACH := 2  # cells from which a wall darkens the ground
 const DARK := [0.10, 0.24, 0.32, 0.24, 0.10]  # how a wall's shade spreads: about 1.5 cells to each side
 const MAX_KINDS := 32
@@ -78,6 +79,7 @@ var _high_new := false
 var _chunks := {}  # chunk -> MeshInstance3D
 var _todo := {}  # chunk -> null (not begun) or {row, solid, raised}
 var _held := {}  # chunks that the view is having done (load_chunk): work() leaves them alone
+var _coarse := {}  # chunk -> true: drawn with the few corners of level land
 var _done: Array = []  # [chunk, raised]: finished, shown as soon as their pictures are sent
 var _rough := {}  # chunks at the rim of the loaded land, done without a look at what is beyond it
 var _origin := Vector2i(1 << 30, 0)
@@ -425,6 +427,7 @@ func _drop(chunk: Vector2i) -> void:
 	_rough.erase(chunk)
 	_done = _done.filter(func(d: Array) -> bool: return d[0] != chunk)
 	grass.drop(chunk)
+	_coarse.erase(chunk)
 	if _chunks.has(chunk):
 		_chunks[chunk].queue_free()
 		_chunks.erase(chunk)
@@ -534,7 +537,38 @@ func _work(chunk: Vector2i) -> bool:
 		_rough.erase(chunk)
 	_map_new = true
 	_high_new = _high_new or job.raised
-	_done.append([chunk, job.raised])
+	var bumpy: bool = job.raised and not _is_level(chunk)
+	_done.append([chunk, bumpy])
+	if bumpy:
+		_coarse.erase(chunk)
+	else:
+		_coarse[chunk] = true
+	for d: Vector2i in [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1)]:
+		if _coarse.has(chunk + d) and not _rim_level(chunk + d):  # (level until this one lay beside it)
+			_done.append([chunk + d, true])
+			_coarse.erase(chunk + d)
+	return true
+
+
+## Is a raised chunk as level as a table, with a step round it? In a town nearly all are: they need no more corners than flat land.
+func _is_level(chunk: Vector2i) -> bool:
+	var own := _high_of(chunk * CHUNK * 2)
+	for y in CHUNK * 2 + 1:
+		var row := ((chunk.y * CHUNK * 2 + y) & (N * 2 - 1)) * N * 2 + ((chunk.x * CHUNK * 2) & (N * 2 - 1))
+		for x in CHUNK * 2:
+			if absf(_high[row + x] - own) > LEVEL:
+				return false
+	return _rim_level(chunk)
+
+
+func _rim_level(chunk: Vector2i) -> bool:
+	const M := CHUNK * 2 + 1
+	var at := chunk * CHUNK * 2
+	var own := _high_of(at)
+	for i in range(-1, M + 1):
+		for p: Vector2i in [Vector2i(i, M - 1), Vector2i(M - 1, i), Vector2i(i, -1), Vector2i(i, M), Vector2i(-1, i), Vector2i(M, i)]:
+			if absf(_high_of(at + p) - own) > LEVEL and ((mini(p.x, p.y) >= 0 and maxi(p.x, p.y) < M) or _chunks.has(_chunk_of(Vector2i((at.x + p.x) >> 1, (at.y + p.y) >> 1)))):
+				return false
 	return true
 
 

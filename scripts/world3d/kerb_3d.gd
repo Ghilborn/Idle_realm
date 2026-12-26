@@ -12,6 +12,7 @@ const SPOT_COLOUR := Color(0.558, 0.420, 0.244)  # what the library shows there 
 const NONE := Vector2i(1 << 30, 1 << 30)
 const STEP_USEC := 300  # script time a frame for what the ground did again after the chunk was shown
 const SUN_FROM := 4  # quality step
+const AWAY := -0.69  # a worn edge whose side points so far away from the camera is hidden by its own stone
 const SEEN := Vector2(0.70710678, 0.70710678)  # towards the camera, on the ground
 
 var lines: KerbLines
@@ -276,6 +277,8 @@ func _upper(a: Vector2, da: Vector2, b: Vector2, db: Vector2, ground: float, ha:
 		_put(rim[(i + 1) % 4], top[(i + 1) % 4] - worn * 0.85, n, edge)
 	for i in 4:
 		var v := base + 4 + i * 2
+		if sides[i].dot(SEEN) < AWAY:
+			continue
 		_quad(base + i, v, v + 1, base + (i + 1) % 4)
 		_three(base + i, v, base + 4 + ((i + 3) % 4) * 2 + 1)
 	for i in 4:  # the sides that the camera sees; between two stones only the worn edge shows

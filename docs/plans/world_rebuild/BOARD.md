@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**48 of 149 done**, 3 claimed, 1 waiting for the owner, 1 blocked. About 92 hours of work left.
+**48 of 149 done**, 2 claimed, 1 waiting for the owner, 1 blocked. About 92 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -68,7 +68,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-38 | The ground tiles, one by one (owner approves) **ready** | L | S2-04 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Settled since the last note: dark b |
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
 | [~] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | 2026-12-26: whole suite on a7e76b9 with all art: 454 passed, 0 failed (232 green too), both boots run. One fla |
-| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | Commit 372ff9a4: log houses have own porches and lean-tos (log_porch_*, log_lean_*, _straw), board sides on st |
+| [ ] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) **ready** | XL | S2-31 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Timber, fieldstone and log are appr |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test.  |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |

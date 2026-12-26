@@ -1231,8 +1231,8 @@
   ]
  },
  "S2-39": {
-  "state": "claimed",
-  "by": "helper-kit",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 04:34",
   "log": [
    [
@@ -1282,6 +1282,10 @@
    [
     "2026-12-26 13:12",
     "Commit 372ff9a4: log houses have own porches and lean-tos (log_porch_*, log_lean_*, _straw), board sides on straw dormers (KitHouse.of_logs), chimney smoke goes with the hole round the hero (SetNode.beside_hole). 84 world tests pass, house gate passes. Seen on the way, not ours: the test 'world3d: hills' prints a script error (null mesh) when others run before it in the same process, alone it is clean. Next: sandstone sample."
+   ],
+   [
+    "2026-12-26 22:41",
+    "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Timber, fieldstone and log are approved and in. Next: ONE sandstone sample house (wealthy stone), shown before it spreads; then adobe, castle stone; long porches, flat roofs, stubs, steps, signs, Medium level."
    ]
   ]
  },

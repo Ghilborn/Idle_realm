@@ -699,6 +699,8 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 				continue
 		if id_ == "val_mid":
 			var other := _ridge_in_slope(p, view, slopes)
+			if other.is_empty():
+				other = _crease_at_gable(p, view)
 			if not other.is_empty():
 				out.append_array(other)
 				continue
@@ -789,6 +791,19 @@ static func _ridge_in_slope(p: Dictionary, view: Array, slopes: Dictionary) -> A
 				q.v = p.v + on.y * far
 				list.append(q)
 		return list
+	return []
+
+
+## A crease whose main roof ends right there at a gable: both slopes run on through each other, the main one with its verge. []: it doesn't.
+static func _crease_at_gable(p: Dictionary, view: Array) -> Array:
+	for way: String in ["x", "y"]:
+		var out := Vector2(0.5, 0.0) if way == "x" else Vector2(0.0, 0.5)
+		if view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("g" + way) and absf(o.z - p.z) < 1.0 and _at(o).distance_to(_at(p) + out) < 0.1):
+			var main := p.duplicate()
+			main.id = "r%s_end" % way
+			var wing := p.duplicate()
+			wing.id = "r%s_mid" % ("y" if way == "x" else "x")
+			return [main, wing]
 	return []
 
 

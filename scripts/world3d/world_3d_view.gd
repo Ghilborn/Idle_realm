@@ -18,6 +18,7 @@ const LAYERS := [
 	["ScatterLayer", "res://scripts/world3d/scatter_layer.gd"],
 	["SwampLayer", "res://scripts/world3d/swamp_layer.gd"],
 	["Kerb3D", "res://scripts/world3d/kerb_3d.gd"],
+	["StreetLamps", "res://scripts/world3d/street_lamps.gd"],
 	["SetLayer", "res://scripts/world3d/set_layer.gd"],
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
@@ -58,6 +59,7 @@ var _check: Node
 var _kerb: Kerb3D
 var ground: Ground3D
 var swamp: SwampLayer
+var lamps: StreetLamps
 var _bog := 0.0  # the light was set for this much swamp
 
 
@@ -133,6 +135,8 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 			ground = layer
 		elif layer is SwampLayer:
 			swamp = layer
+		elif layer is StreetLamps:
+			lamps = layer
 		layer.setup(self)
 		layers.append(layer)
 		add_child(layer)
@@ -176,6 +180,7 @@ func _ready() -> void:
 
 func apply_quality_tier(tier: int) -> void:
 	Quality3D.apply(tier, get_viewport(), clock, grid)
+	Fx3D.plain(Quality3D.step == 0)
 	hour = -1.0
 
 
@@ -361,7 +366,11 @@ func work(budget := BUDGET_USEC) -> void:
 	if _order_from != from:
 		_order_from = from
 		_order.assign(_jobs.keys())
-		_order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - from).length_squared() > (b - from).length_squared())
+		var far := {}
+		var seen := camera.get_viewport().get_visible_rect().size / camera.zoom if camera.is_inside_tree() else Vector2.ONE
+		for chunk in _order:
+			far[chunk] = off_screen(Vector2(chunk - from) * world.chunk_size, seen)
+		_order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return far[a] > far[b])
 	while not _order.is_empty():
 		var list: Array = _jobs.get(_order.back(), [])
 		while not list.is_empty():
@@ -375,6 +384,12 @@ func work(budget := BUDGET_USEC) -> void:
 			if now - t0 >= budget:
 				return
 		_jobs.erase(_order.pop_back())
+
+
+## How far a place is from the middle of the screen, `d` cells from the hero: 1 = at its rim. (A phone's screen is tall: what lies three
+## chunks up the screen is seen long before what lies two chunks beside it.)
+static func off_screen(d: Vector2, seen: Vector2) -> float:
+	return maxf(absf(d.x - d.y) * 64.0 / seen.x, absf(d.x + d.y) * 32.0 / seen.y)
 
 
 func _do(chunk: Vector2i, job: Dictionary) -> bool:

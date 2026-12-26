@@ -9,6 +9,7 @@ const PX_UP := 39.191835  # 2D pixels per unit of height: PX x cos(30 degrees)
 const TILT := Vector3(-30.0, 45.0, 0.0)
 const FAR := 120.0  # how far back the camera stands (any distance does: there is no perspective)
 const DEEP := 45.0  # what is seen in front of and behind the middle of the screen, along the view
+const UNDER := 8.0  # beyond the ground at the upper rim of the screen: valleys, and the drawer that moves the picture
 const REBASE := 512  # cells the hero may be from the origin before it moves (float precision)
 const ORIGIN_STEP := 768  # the origin lies on whole multiples of this: every pattern of the shaders repeats after it (Ground3D.PERIOD)
 const STOREY := 2.1433  # a storey of an ordinary house: 84 pixels
@@ -61,4 +62,4 @@ static func aim(cam: Camera3D, centre: Vector3, high: float) -> void:
 	cam.rotation_degrees = TILT
 	cam.position = centre + cam.basis.z * FAR
 	cam.near = FAR - DEEP  # (close round the ground: the sun's shadow map covers only this)
-	cam.far = FAR + DEEP
+	cam.far = FAR + minf(DEEP, cam.size * 0.5 / tan(deg_to_rad(-TILT.x)) + UNDER)  # (nothing lies further: every house more in that box is drawn for its shadow)

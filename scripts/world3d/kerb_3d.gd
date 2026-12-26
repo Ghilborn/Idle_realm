@@ -11,6 +11,7 @@ const SPOT := Vector2(0.172, 0.047)  # the grainless spot: layer 0 of the librar
 const SPOT_COLOUR := Color(0.558, 0.420, 0.244)  # what the library shows there (linear)
 const NONE := Vector2i(1 << 30, 1 << 30)
 const STEP_USEC := 300  # script time a frame for what the ground did again after the chunk was shown
+const SUN_FROM := 4  # quality step
 const SEEN := Vector2(0.70710678, 0.70710678)  # towards the camera, on the ground
 
 var lines: KerbLines
@@ -18,6 +19,7 @@ var height_at := Callable()  # (place in cells) -> height of the ground there, 3
 var _chunks := {}
 var _todo := {}  # chunk -> rows done
 var _making := NONE
+var _cast_for := -1
 var _ground: Ground3D
 var _material: ShaderMaterial
 
@@ -75,7 +77,16 @@ func is_ready(chunk: Vector2i) -> bool:
 	return true
 
 
+## So low a stone throws next to no shadow: from High on only.
+static func _casts() -> GeometryInstance3D.ShadowCastingSetting:
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Quality3D.step >= SUN_FROM else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func step(_delta: float) -> void:
+	if _cast_for != Quality3D.step:
+		_cast_for = Quality3D.step
+		for node: MeshInstance3D in _chunks.values():
+			node.cast_shadow = _casts()
 	var t0 := Time.get_ticks_usec()
 	while not _todo.is_empty() and Time.get_ticks_usec() - t0 < STEP_USEC:
 		_work(_making if _todo.has(_making) else _todo.keys()[0])
@@ -110,6 +121,7 @@ func _show(chunk: Vector2i, m: ArrayMesh) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = m
 	node.material_override = _material
+	node.cast_shadow = _casts()
 	node.position = Vector3(chunk.x * CHUNK - Iso3D.origin.x, 0.0, chunk.y * CHUNK - Iso3D.origin.y)
 	add_child(node)
 	_chunks[chunk] = node

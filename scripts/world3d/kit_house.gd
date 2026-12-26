@@ -15,6 +15,7 @@ extends Node3D
 const KIT := "res://data/world3d/kit.json"
 const FILES := "res://assets/world3d/kit/%s.glb"
 const NUMBERS := "res://data/world3d/kit/numbers.res"  # tools/world3d/kit_numbers.gd
+const FULL_SHADE := 5  # from this quality step on a house throws the shadow of every beam
 const KEEP := 40  # finished houses that stay in memory though nobody uses them
 const KEEP_ROOMS := 4
 const DROP_AFTER := 6.0  # seconds closed until the rooms go
@@ -96,6 +97,8 @@ var _shut_for := 0.0
 var veil := 0.0  # SetNode.VEILED: it stands before the hero's room and is nearly gone
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 var _open_door := false
+var _dark: MeshInstance3D  # throws the shadow of "whole" below Ultra
+var _cast_for := -1
 var _swung := 0.0
 
 static var _kit := {}
@@ -108,6 +111,7 @@ static var _plan_lock := Mutex.new()
 static var _made := {}  # key of the pieces -> Made
 static var _order: Array[int] = []  # the longest unused first
 static var _mats := {}
+static var _flat := {}  # model -> its few triangles for _shade()
 
 
 ## What a thread works on.
@@ -139,9 +143,11 @@ class Made:
 	var inside := false
 	var parts := {}  # name -> [[mesh, picture array]]
 	var triangles := {}  # name -> how many
+	var shade: ArrayMesh  # what throws the shadow of "whole" below Ultra (_shade)
 	var ms := 0.0
 	var users := 0
-	var smoke := Vector3.INF
+	var smoke := Vector3.INF  # the mouth of its chimney pots
+	var pots := 0.1  # how far they reach from there
 	var leaf := {}  # {hinge, angle}: "front_door" is the leaf alone and swings (Door3D); empty: it is shut or open
 	var street: Array = []  # lamps outside: [Vector2, power, reach, true for the door's: it shines through the open door]
 	var lights: Array = [[], []]  # KitLight.plan of both floors
@@ -477,6 +483,8 @@ static func _work(j: Job) -> void:
 	m.inside = j.inside
 	var how := lie(j.full, Vector2(j.corner), dice)
 	var spots := _outside(j, dice, m)
+	if m.smoke != Vector3.INF:
+		m.smoke.y -= how.dip(m.smoke)
 	if j.inside:
 		for part: String in spots:
 			_add(m, part, spots[part], how)
@@ -494,6 +502,7 @@ static func _work(j: Job) -> void:
 			else:
 				whole.append_array(spots[part])
 		_add(m, "whole", whole, how)
+		m.shade = _shade(whole, how)
 	m.ms = (Time.get_ticks_usec() - t0) / 1000.0
 	_lock.lock()
 	if _made.has(key):
@@ -560,7 +569,7 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 		if part == "roof":
 			part = "roof_%d" % clampi(int((float(p.z) - eaves) / maxf(top - eaves, 1.0) * 5.99), 0, 5)
 			if String(p.id).begins_with("chimney"):
-				m.smoke = s.at.origin + Vector3(0.0, 1.35, 0.0)
+				_pots(m, s)
 			elif String(p.id).left(3) in ["rx_", "ry_", "val", "hip"] and not String(p.id).contains("cap"):
 				var c := Vector2i(floori(s.at.origin.x), floori(s.at.origin.z))
 				under[c] = minf(under.get(c, INF), s.at.origin.y)
@@ -576,6 +585,20 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 			var a := c - j.corner
 			_put(out, "roof_0", {"mesh": "lining" + cover, "id": "lining", "roof": true, "at": Transform3D(Basis.IDENTITY, Vector3(a.x + 0.5, under.get(a, foot) - 0.14, a.y + 0.5))})
 	return out
+
+
+## Where the smoke of this chimney comes out: the middle of its pots.
+static func _pots(m: Made, s: Dictionary) -> void:
+	var v: PackedVector3Array = (s.at as Transform3D) * (_numbers[s.mesh].arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var top := -INF
+	for p in v:
+		top = maxf(top, p.y)
+	var box := AABB()
+	for p in v:
+		if p.y > top - 0.05:
+			box = box.expand(p) if box.has_volume() or box.position != Vector3.ZERO else AABB(p, Vector3.ZERO)
+	m.smoke = Vector3(box.get_center().x, top - 0.03, box.get_center().z)
+	m.pots = Vector2(box.size.x, box.size.z).length() * 0.5
 
 
 ## The floor that shows through the open street door of a closed house, which has no rooms yet: three cells deep and three wide.
@@ -1179,6 +1202,76 @@ static func lie(view: Array, corner: Vector2, dice: int) -> Lie:
 	return out
 
 
+## The closed house as the sun needs it: each wall one flat piece at its back, each piece of a roof nine points of its slope, a little under
+## what is seen, or it would lie in its own shadow. Everything else as it is. A quarter of the triangles.
+static func _shade(list: Array, how: Lie) -> ArrayMesh:
+	var rest: Array = []
+	var v := PackedVector3Array()
+	for s: Dictionary in list:
+		var id_ := String(s.id)
+		var walls := id_.begins_with("wall_") or id_.begins_with("upper_") or id_.begins_with("plinth_")
+		if not walls and not id_.left(3) in ["rx_", "ry_"] or s.has("model") or s.get("cut", INF) < INF:
+			rest.append(s)
+			continue
+		_lock.lock()
+		if not _flat.has(s.mesh):
+			_flat[s.mesh] = _flat_wall(_numbers[s.mesh].box) if walls else _flat_slope(_numbers[s.mesh])
+		var flat: PackedVector3Array = _flat[s.mesh]
+		_lock.unlock()
+		var p: PackedVector3Array = s.at * flat
+		var c := PackedColorArray()
+		c.resize(p.size())
+		_weather(p, c, how, s)
+		v.append_array(p)
+	var a := melt(rest, how)
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		idx.append(at.size() + i)
+	at.append_array(v)
+	if at.is_empty():
+		return null
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = at
+	out[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	return mesh
+
+
+static func _flat_wall(box: AABB) -> PackedVector3Array:
+	var a := box.position
+	var b := box.position + Vector3(box.size.x, 0.0, 0.0)
+	var up := Vector3(0.0, box.size.y, 0.0)
+	return PackedVector3Array([a, b, b + up, a, b + up, a + up])
+
+
+static func _flat_slope(model: Dictionary) -> PackedVector3Array:
+	const N := 3
+	var box: AABB = model.box
+	var top := PackedFloat32Array()
+	var near := PackedFloat32Array()
+	top.resize(N * N)
+	near.resize(N * N)
+	near.fill(INF)
+	for p: Vector3 in model.arrays[Mesh.ARRAY_VERTEX]:  # (the height of the corner that lies nearest to each point)
+		var u := (p.x - box.position.x) / box.size.x * (N - 1)
+		var w := (p.z - box.position.z) / box.size.z * (N - 1)
+		var i := roundi(u) + N * roundi(w)
+		var far := Vector2(u - roundf(u), w - roundf(w)).length() - (p.y - box.position.y) * 0.02
+		if far < near[i]:
+			near[i] = far
+			top[i] = p.y
+	var at := func(x: int, z: int) -> Vector3:
+		return Vector3(box.position.x + box.size.x * x / (N - 1), top[x + N * z] - 0.12, box.position.z + box.size.z * z / (N - 1))
+	var out := PackedVector3Array()
+	for z in N - 1:
+		for x in N - 1:
+			out.append_array([at.call(x, z), at.call(x + 1, z), at.call(x + 1, z + 1), at.call(x, z), at.call(x + 1, z + 1), at.call(x, z + 1)])
+	return out
+
+
 static func _add(m: Made, part: String, list: Array, how: Lie) -> void:
 	var a := melt(list, how)
 	if (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
@@ -1319,7 +1412,7 @@ func setup(building: Dictionary) -> bool:
 	_use(_skin, 1)
 	_show(_skin)
 	if _skin.smoke != Vector3.INF and posmod(_seed, 3) > 0:
-		_effect("chimney_smoke", _skin.smoke, 1.0, "", "closed")
+		_effect("chimney_smoke", _skin.smoke, _skin.pots, "", "closed")
 	make_ms = _skin.ms
 	main_ms = j.main_ms + (Time.get_ticks_usec() - t0) / 1000.0
 	step(0.0)
@@ -1368,11 +1461,40 @@ func _show(m: Made) -> void:
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if room else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
 		add_child(mi)
 		_parts[part] = mi
+		if part == "whole" and m.shade != null:
+			_dark = MeshInstance3D.new()
+			_dark.name = "Shade"
+			_dark.mesh = m.shade
+			_dark.material_override = _plain()
+			_dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			add_child(_dark)
+			_cast_for = -1
 		_gone[part] = goal(part, state)
 		_wait[part] = 0.0
 
 
+## Which of the two throws the shadow at this quality step.
+func _cast() -> void:
+	if _dark == null or _cast_for == Quality3D.step:
+		return
+	_cast_for = Quality3D.step
+	var light := Quality3D.step < FULL_SHADE
+	_dark.visible = light and _parts.whole.visible
+	_parts.whole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if light else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+
+
+static func _plain() -> StandardMaterial3D:
+	if not _mats.has("shade"):
+		var m := StandardMaterial3D.new()
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats["shade"] = m
+	return _mats["shade"]
+
+
 func _drop(part: String) -> void:
+	if part == "whole" and _dark != null:
+		_dark.queue_free()
+		_dark = null
 	_parts[part].queue_free()
 	_parts.erase(part)
 	_gone.erase(part)
@@ -1629,6 +1751,7 @@ func step(delta: float) -> void:
 			mi.set_instance_shader_parameter("fire_b", fire.B * (1.0 - veil / SetNode.VEILED))
 			if n.ends_with("in_walls"):
 				mi.set_instance_shader_parameter("fire_c", day * PANE)
+	_cast()
 	for f: Array in _fx:
 		var power: float = 1.0 if f[1] == "" else (fire[f[1]] as Vector3).length() / _mean_one(KitLight.WARM if f[1] == "A" else KitLight.CANDLE).length()
 		Fx3D.shine(f[0], power * (1.0 - veil / SetNode.VEILED) if state == f[2] else 0.0)

@@ -9,10 +9,11 @@ const KINDS := ["flame", "candle", "embers", "hearth_smoke", "chimney_smoke", "d
 static var _mats := {}
 static var _quad: QuadMesh
 static var _tall: QuadMesh
+static var _ribbon: ArrayMesh
 static var _randoms := {}
 
 
-## `size`: how wide the thing is, in units. The node is already turned for the camera; add it to something that is not swapped.
+## `size`: how wide the thing is, in units (chimney smoke: how far the pots reach from their middle). The node is already turned for the camera; add it to something that is not swapped.
 static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 	var gi: GeometryInstance3D
 	match kind:
@@ -33,7 +34,12 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 		"steam":
 			gi = _many(3, _material("fx_smoke", {"rise": 0.8, "life": 2.6, "small": 0.10, "big": 0.45, "thick": 0.14, "wind": Vector2(0.05, 0.0), "tone": Vector3(0.9, 0.9, 0.9)}))
 		"chimney_smoke":
-			gi = _many(8, _material("fx_smoke", {"rise": 4.2, "life": 7.5, "small": 0.40, "big": 1.7, "thick": 0.33, "wind": Vector2(0.28, -0.16), "tone": Vector3(0.80, 0.79, 0.78)}))
+			gi = MeshInstance3D.new()
+			(gi as MeshInstance3D).mesh = _strip()
+			gi.material_override = _material("fx_plume", {})
+			gi.material_override.set_shader_parameter("noise", load("res://assets/world3d/fx/smoke_noise.png"))
+			gi.set_instance_shader_parameter("pot", clampf(size, 0.07, 0.22))
+			gi.set_instance_shader_parameter("phase", fposmod(at.x * 0.37 + at.z * 0.73 + randf(), 1.0))
 		"shaft":
 			gi = _single(Vector2(1.0, 2.6) * size, _material("fx_shaft", {}))
 		_:
@@ -48,10 +54,40 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 	return gi
 
 
+## The lowest quality step draws its smoke with half the looks into the picture.
+static func plain(on: bool) -> void:
+	_material("fx_plume", {}).set_shader_parameter("simple", on)
+
+
+## A ribbon of 2 x 26 triangles, upwards; its shader gives it its shape.
+static func _strip() -> ArrayMesh:
+	const ROWS := 26
+	if _ribbon == null:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		var v := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var idx := PackedInt32Array()
+		for i in ROWS + 1:
+			var h := pow(float(i) / ROWS, 1.3)  # (closer together at the pot, where it bends and widens most)
+			for x in 2:
+				v.append(Vector3(x - 0.5, h, 0.0))
+				uv.append(Vector2(x, h))
+			if i > 0:
+				idx.append_array([i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2])
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_TEX_UV] = uv
+		a[Mesh.ARRAY_INDEX] = idx
+		_ribbon = ArrayMesh.new()
+		_ribbon.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		_ribbon.custom_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 9, 8))
+	return _ribbon
+
+
 ## power: 1 = as made; flames and embers follow the flicker of their fire.
 static func shine(node: Node3D, power: float) -> void:
 	node.visible = power > 0.02
-	if String(node.get_meta("kind", "")) in ["flame", "candle", "embers", "sparks", "moths", "dust"]:
+	if String(node.get_meta("kind", "")) in ["flame", "candle", "embers", "sparks", "moths", "dust", "chimney_smoke"]:
 		(node as GeometryInstance3D).set_instance_shader_parameter("power", power)
 
 

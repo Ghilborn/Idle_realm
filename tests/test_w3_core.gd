@@ -15,6 +15,7 @@ func cases() -> Array:
 	return [
 		["world3d: upstairs is above", upstairs_is_above],
 		["world3d: moving the origin moves nothing on the screen", origin_moves],
+		["world3d: what the screen shows is laid first", screen_first],
 	]
 
 
@@ -28,6 +29,14 @@ func _cells(middle: Vector2i) -> Array[Vector2i]:
 	for i in 20:
 		out.append(middle + Vector2i(i * 37 % 41 - 20, i * 23 % 47 - 23))
 	return out
+
+
+## A tall phone: two chunks up the screen come before two chunks beside it.
+func screen_first() -> void:
+	var seen := Vector2(760.0, 1350.0)
+	var up := World3DView.off_screen(Vector2(-16, -16), seen)
+	_check(up < 1.0 and up < World3DView.off_screen(Vector2(16, -16), seen), "the ground at the upper rim waits for what nobody sees")
+	_check(World3DView.off_screen(Vector2.ZERO, seen) == 0.0, "the hero's own ground is not the first")
 
 
 func cells_and_units() -> void:

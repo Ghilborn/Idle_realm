@@ -171,11 +171,12 @@ func torch() -> void:
 	_check(off < 0.01, "lamps or walls %.2f units off after the origin moved" % off)
 	hero.visible = false
 	_step()
-	_check(view.grid.lamps().size() == before, "a torch that is not seen still shines")
+	var by_him := func() -> bool: return view.grid.lamps().any(func(l: Dictionary) -> bool: return (l.at as Vector2).distance_to(Vector2(view.place_of(hero).x, view.place_of(hero).z)) < 0.01)
+	_check(not by_him.call(), "a torch that is not seen still shines")
 	hero.visible = true
 	_hour(12.0)
 	_step()
-	_check(view.grid.lamps().size() == before, "the torch shines at noon")
+	_check(not by_him.call(), "the torch shines at noon")
 	_shut()
 
 

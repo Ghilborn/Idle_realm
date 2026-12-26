@@ -1,0 +1,217 @@
+class_name StreetLamps
+extends WorldLayer3D
+## Where the lampposts of a town stand (owner, 2026-12-26: "on a curb or against a wall, they shouldn't just be randomly in the middle of the
+## street"): on the loose strip right behind a kerb, or at the corner of a house that stands on the paving, the lantern's arm over the
+## street; clear of doors, their paths, windows, stalls, trees and bushes. Nobody lists them: whether a place has one follows from the
+## places round it alone, so every chunk comes to the same lamps, in every town. It draws nothing: PieceLayer and LampKeeper are told of
+## them as of any prop.
+
+const ROWS := 2  # rows of corner points looked at in one go
+const FEW := 10  # places settled in one go
+
+var _chunks := {}  # chunk -> Array of items
+var _jobs := {}  # chunk -> {row, spots, open, at}
+
+static var _spots := {}  # corner point of the cells -> Array of spots there; ring -> its spots
+static var _of: WorldGenerator  # ... of this world
+
+
+static func cfg() -> Dictionary:
+	return PieceLayer.cfg().street_lamps
+
+
+func load_chunk(chunk: Vector2i) -> bool:
+	if view.ground == null or view.ground.kerb == null or world.generator == null:
+		return true
+	if not _jobs.has(chunk):
+		_jobs[chunk] = begin(chunk, world.chunk_size)
+	if not go_on(world.generator, view.ground.kerb, _jobs[chunk]):
+		return false
+	var out: Array = []
+	for s: Dictionary in _jobs[chunk].out:
+		out.append(world.item_3d("prop", s.cell, _data(s)))
+	_jobs.erase(chunk)
+	_forget(chunk)
+	_chunks[chunk] = out
+	for item: Dictionary in out:
+		view._on_item_made(chunk, item)
+	return true
+
+
+func free_chunk(chunk: Vector2i) -> void:
+	_jobs.erase(chunk)
+	_forget(chunk)
+
+
+func _forget(chunk: Vector2i) -> void:
+	for item: Dictionary in _chunks.get(chunk, []):
+		view._on_item_freed(chunk, item)
+	_chunks.erase(chunk)
+
+
+## A house was built or a street laid there.
+func refresh(chunk: Vector2i, rect: Rect2i) -> void:
+	for y in range(rect.position.y - 3, rect.end.y + 4):
+		for x in range(rect.position.x - 3, rect.end.x + 4):
+			_spots.erase(Vector2i(x, y))
+	while not load_chunk(chunk):
+		pass
+
+
+## The thing PieceLayer sets down: its post stands a little behind the middle of the model, `post` in things.json.
+static func _data(s: Dictionary) -> Dictionary:
+	var c := cfg()
+	var middle: Vector2 = s.at + s.out * float(c.post)
+	var off := middle - Vector2(s.cell) - Vector2(0.5, 0.5)
+	return {"kind": "lantern", "cell": s.cell, "x": off.x, "z": off.y, "turn": rad_to_deg(atan2(s.out.x, s.out.y)), "power": float(c.power), "flame": s.at + s.out * float(c.arm)}
+
+
+# --- the rule --------------------------------------------------------------------------------------------------------------
+
+## The work for one chunk, for go_on(); then `out` has its lamps: {at: the post's foot in cells, out: towards the street, cell, wall}.
+static func begin(chunk: Vector2i, n: int) -> Dictionary:
+	var rect := Rect2i(chunk * n, Vector2i(n, n))
+	return {"rect": rect, "row": 0, "all": [], "open": null, "out": []}
+
+
+static func go_on(gen: WorldGenerator, kerb: KerbLines, job: Dictionary) -> bool:
+	if _of != gen or _spots.size() > 60000:
+		_of = gen
+		_spots.clear()
+	var apart := float(cfg().apart)
+	var rect: Rect2i = job.rect
+	var wide := rect.grow(ceili(apart) + 1)
+	if job.row < wide.size.y:
+		for y in range(wide.position.y + int(job.row), mini(wide.position.y + int(job.row) + ROWS, wide.end.y)):
+			for x in range(wide.position.x, wide.end.x):
+				job.all.append_array(_at_corner(gen, kerb, Vector2i(x, y)))
+		job.row += ROWS
+		return false
+	if job.open == null:
+		for line in kerb.rings_in(Rect2(wide)):
+			job.all.append_array(_on_ring(gen, line))
+		job.open = (job.all as Array).filter(func(s: Dictionary) -> bool: return rect.has_point(s.cell))
+		return false
+	for i in FEW:
+		if (job.open as Array).is_empty():
+			return true
+		var s: Dictionary = job.open.pop_back()
+		var best := true
+		for o: Dictionary in job.all:
+			if o.dice < s.dice and (o.at as Vector2).distance_squared_to(s.at) < apart * apart:
+				best = false
+				break
+		if best:
+			job.out.append(s)
+	return false
+
+
+## All lamps of a stretch of land at once (tests, tools).
+static func all_in(gen: WorldGenerator, kerb: KerbLines, chunk: Vector2i, n := 16) -> Array:
+	var job := begin(chunk, n)
+	while not go_on(gen, kerb, job):
+		pass
+	return job.out
+
+
+## The places at one corner point of the cells: behind the kerb that passes it, and at the corner of a house.
+static func _at_corner(gen: WorldGenerator, kerb: KerbLines, v: Vector2i) -> Array:
+	if _spots.has(v):
+		return _spots[v]
+	var out: Array = []
+	_spots[v] = out
+	var a := kerb.kind(v)
+	var b := kerb.kind(v + Vector2i(-1, -1))
+	var c := kerb.kind(v + Vector2i(0, -1))
+	var d := kerb.kind(v + Vector2i(-1, 0))
+	if not KerbLines.PAVED in [a, b, c, d]:
+		return out
+	var town := TerrainArt.town_at(gen, v)
+	if town == null:
+		return out
+	if KerbLines.LOOSE in [a, b, c, d]:
+		var high := float(KerbLines.cfg().high)
+		for s: Dictionary in kerb.spans_at(v):
+			if minf(s.tall[0], s.tall[1]) < high or s.ends[0] or s.ends[1]:
+				continue
+			var on := KerbLines.place(s, float(s.long) * 0.5)
+			var in_ := Vector2(-on[1].y, on[1].x)
+			var p: Vector2 = on[0] + in_ * float(cfg().behind)
+			var loose := func(q: Vector2) -> bool: return kerb.kind(Vector2i(q.floor())) == KerbLines.LOOSE
+			if loose.call(p) and loose.call(p + in_ * 0.3) and loose.call(p + on[1] * 0.45) and loose.call(p - on[1] * 0.45) and is_clear(gen, town, p, -in_):
+				out.append(_spot(gen, p, -in_, false))
+	elif KerbLines.STOP in [a, b, c, d]:
+		for e: Array in [[Vector2i(-1, -1), Vector2(0, 1), Vector2(1, 0)], [Vector2i(0, -1), Vector2(0, 1), Vector2(-1, 0)], [Vector2i(-1, -1), Vector2(1, 0), Vector2(0, 1)], [Vector2i(-1, 0), Vector2(1, 0), Vector2(0, -1)]]:
+			var wall: Vector2i = v + e[0]  # the last cell of a wall whose outside is `e[1]` and that ends at v; e[2]: on from there
+			var way := Vector2i(e[1])
+			var on := Vector2i(e[2])
+			if town.building_at(wall).is_empty() or not town.building_at(wall + on).is_empty() or not town.building_at(wall + way).is_empty():
+				continue
+			if [wall + way, wall + way * 2, wall + way + on, wall + on].any(func(q: Vector2i) -> bool: return kerb.kind(q) != KerbLines.PAVED):
+				continue
+			var p: Vector2 = Vector2(v) + (e[1] as Vector2) * float(cfg().from_wall)
+			if is_clear(gen, town, p, e[1]):
+				out.append(_spot(gen, p, e[1], true))
+	return out
+
+
+static func _on_ring(gen: WorldGenerator, line: Dictionary) -> Array:
+	var key: Vector2 = line.at[0]
+	if _spots.has(key):
+		return _spots[key]
+	var out: Array = []
+	_spots[key] = out
+	for i in int(line.long / 0.7):
+		var on := KerbLines.place(line, i * 0.7)
+		var in_ := Vector2(-on[1].y, on[1].x)
+		var p: Vector2 = on[0] + in_ * float(cfg().behind)
+		var town := TerrainArt.town_at(gen, Vector2i(p.floor()))
+		if town != null and town.is_island(Vector2i((p + in_ * 0.3).floor())) and is_clear(gen, town, p, -in_):
+			out.append(_spot(gen, p, -in_, false))
+	return out
+
+
+static func _spot(gen: WorldGenerator, p: Vector2, way: Vector2, wall: bool) -> Dictionary:
+	var c := cfg()
+	# (first where there is a kerb; and rather where the camera sees the lantern hang before its post)
+	var dice := gen.cell_random(Vector2i((p * 4.0).floor()), 330) + (1.0 if wall else 0.0) + (float(c.turned) if way.dot(Vector2(0.7071, 0.7071)) < -0.3 else 0.0)
+	return {"at": p, "out": way.normalized(), "cell": Vector2i(p.floor()), "wall": wall, "dice": dice}
+
+
+## No door, stall, tree or bush in the way of a post there, whose arm points along `way`.
+static func is_clear(gen: WorldGenerator, town: SettlementTown, p: Vector2, way: Vector2) -> bool:
+	var c := cfg()
+	var cell := Vector2i(p.floor())
+	if not town.building_at(cell).is_empty() or not town.building_at(Vector2i((p + way * float(c.arm)).floor())).is_empty():
+		return false
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var q := cell + Vector2i(x, y)
+			var code := town.plant_at(q)
+			var far := p.distance_to(Vector2(q) + Vector2(0.5, 0.5))
+			if SettlementPlanting.is_blocking(code) and far < 1.3 or code in [SettlementPlanting.BUSH_SMALL, SettlementPlanting.BUSH_BERRY, SettlementPlanting.FERN] and far < 0.85:
+				return false
+	for b: Dictionary in town.buildings:
+		var r: Rect2i = b.rect
+		if not r.grow(3).has_point(cell):
+			continue
+		if b.get("door") is Vector2i:
+			var door := Vector2(b.door) + Vector2(0.5, 0.5)
+			var to := Vector2(KerbLines._way_out(b))
+			for i in 4:
+				if p.distance_to(door + to * i) < (2.2 if i < 2 else 1.3):
+					return false
+	for t: Dictionary in town.props:
+		var wide := float(PieceLayer.cfg().sized.get(t.kind, 1)) * 0.5
+		if Vector2(t.cell).distance_to(p - Vector2(0.5, 0.5)) < wide + (1.4 if String(t.kind) == "stall" else 0.9):
+			return false
+	return true
+
+
+## Is there a lamppost within `far` of a place? Known once its chunk came by.
+func by_lamp(p: Vector2, far: float) -> bool:
+	var chunk := Vector2i((p / world.chunk_size).floor())
+	for item: Dictionary in _chunks.get(chunk, []):
+		if p.distance_to(Vector2(item.data.cell) + Vector2(0.5 + item.data.x, 0.5 + item.data.z)) < far:
+			return true
+	return false

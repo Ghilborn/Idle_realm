@@ -13,6 +13,7 @@ const PX := 45.0  # 2D pixels of a LightGlow's radius to one unit
 const REACH := 1.35  # the grid's light thins out sooner than the 2D glow with its long tail
 const POWER := 2.1  # a glow of energy 1 is as strong as a lantern of KitLight
 const DARK := 0.02  # Lighting's own limit: weaker shines on nothing
+const SNUFFED := 0.16  # a street lamp is out while the lamps of the day are weaker than this (from 8 to 16 o'clock)
 const RIM := 0.3  # how thick the edge of raised ground is on the wall map
 const TRUNK := 0.4
 const ROWS := 4  # rows of cells in one go
@@ -32,6 +33,7 @@ class Flame:
 	var dice := 0.0
 	var number := -1  # in the grid, -1 = out
 	var indoors := false
+	var snuffed := false  # by day: a lamplighter looks after it
 
 
 var flames: Array[Flame] = []
@@ -165,7 +167,7 @@ func saw_item(item: Dictionary) -> void:
 			if about.is_empty():
 				return
 			var way: Vector2i = (d.get("meta", {}) as Dictionary).get("face", Vector2i.ZERO)
-			_add(item, item.cell, Vector2(item.cell) + Vector2(0.5, 0.5) + Vector2(way) * 0.3, [about[0], about[1], about[2], float(about[4]) * float(d.get("power", 1.0))])
+			_add(item, item.cell, d.get("flame", Vector2(item.cell) + Vector2(0.5, 0.5) + Vector2(way) * 0.3), [about[0], about[1], about[2], float(about[4]) * float(d.get("power", 1.0))])
 		"dungeon":
 			var part: Rect2i = d.rect
 			for e: Dictionary in (d.layout as Dictionary).get("wall_edges", []):
@@ -200,6 +202,7 @@ func _add(item: Dictionary, cell: Vector2i, at: Vector2, about: Array) -> void:
 	f.reach = float(about[0]) / PX * REACH
 	f.flicker = about[2]
 	f.dice = float(posmod(hash(cell), 100)) / 10.0
+	f.snuffed = item.data.has("flame")
 	f.indoors = _houses.any(func(h: Dictionary) -> bool: return (h.data.rect as Rect2i).has_point(cell))
 	flames.append(f)
 
@@ -222,13 +225,14 @@ func step(_delta: float) -> void:
 	var near := Vector2(middle.x, middle.z)
 	for f in flames:
 		var at := f.at - o
-		if f.indoors or float(now.lamps) <= DARK or at.distance_to(near) > NEAR + f.reach:
+		var lit := float(now.lamps) if not f.snuffed else smoothstep(SNUFFED, 0.5, float(now.lamps)) * float(now.lamps)
+		if f.indoors or lit <= DARK or at.distance_to(near) > NEAR + f.reach:
 			_out(f)
 			continue
 		if f.number < 0:
 			f.number = grid.add(at, f.colour, f.reach, _wide(f.reach))
 		grid.move(f.number, at)
-		grid.tint(f.number, f.colour * (float(now.lamps) * (1.0 + f.flicker * wobble(t + f.dice))))
+		grid.tint(f.number, f.colour * (lit * (1.0 + f.flicker * wobble(t + f.dice))))
 	_step_glows(t, near)
 
 

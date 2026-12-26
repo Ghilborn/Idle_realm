@@ -1,55 +1,11 @@
 {
-	"about": "The finished corner (docs/plans/world_rebuild, S2-37), shown with --corner=1: the inn on the market square of seed 7's home city and what stands round it, set down by hand until the town generator dresses its streets itself (S2-36). things: kind as in things.json, or model with piece = its name; x and z: how far from the middle of the cell (units), turn in degrees. style: houses shown in another of the approved wall styles, by a cell they cover. without: kinds the corner leaves out. foot: lines (cells) along a wall where small things grow in the joint. power: how much brighter than the town's lamps.",
+	"about": "The finished corner (docs/plans/world_rebuild, S2-37), shown with --corner=1: the inn on the market square of seed 7's home city and what stands round it, set down by hand until the town generator dresses its streets itself (S2-36). things: kind as in things.json, or model with piece = its name; x and z: how far from the middle of the cell (units), turn in degrees. style: houses shown in another of the approved wall styles, by a cell they cover. without: kinds the corner leaves out. foot: lines (cells) along a wall where small things grow in the joint.",
 	"seed": 7,
 	"hero": [
 		21,
 		-13
 	],
 	"things": [
-		{
-			"kind": "lantern",
-			"cell": [
-				25,
-				-14
-			],
-			"x": -0.2,
-			"z": 0.2,
-			"turn": 0,
-			"power": 1.5
-		},
-		{
-			"kind": "lantern",
-			"cell": [
-				15,
-				-14
-			],
-			"x": 0.1,
-			"z": -0.1,
-			"turn": 0,
-			"power": 1.5
-		},
-		{
-			"kind": "lantern",
-			"cell": [
-				24,
-				-7
-			],
-			"x": -0.2,
-			"z": 0.2,
-			"turn": 0,
-			"power": 1.5
-		},
-		{
-			"kind": "lantern",
-			"cell": [
-				29,
-				-9
-			],
-			"x": 0.15,
-			"z": 0.0,
-			"turn": 0,
-			"power": 1.5
-		},
 		{
 			"kind": "well",
 			"cell": [

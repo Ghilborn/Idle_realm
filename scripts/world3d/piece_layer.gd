@@ -92,6 +92,10 @@ func load_chunk(chunk: Vector2i) -> bool:
 			return false
 		_half.erase(chunk)
 		_again.erase(chunk)
+		if view.lamps != null:
+			for id: String in job[0]:
+				if id.contains("bed"):
+					job[0][id] = (job[0][id] as Array).filter(func(t: Transform3D) -> bool: return not view.lamps.by_lamp(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5), float(cfg().street_lamps.bare)))
 		_show(chunk, job[0])
 		return true
 	for y in range(job[1], mini(int(job[1]) + ROWS, n)):
@@ -184,7 +188,7 @@ func _show(chunk: Vector2i, plants: Dictionary) -> void:
 		var list: Array = plants[id]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = Pieces3D.mesh_of(id, 0 if (trees <= int(cfg().near) if not (id.contains("bush") or id.contains("bed")) else Quality3D.step >= int(cfg().full.get(id.left(6), 0))) else 1)
+		mm.mesh = Pieces3D.mesh_of(id, 0 if (trees <= int(cfg().near) and Quality3D.step >= int(cfg().full.trees) if not (id.contains("bush") or id.contains("bed")) else Quality3D.step >= int(cfg().full.get(id.left(6), 0))) else 1)
 		mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i])
@@ -192,12 +196,32 @@ func _show(chunk: Vector2i, plants: Dictionary) -> void:
 		mi.name = id
 		mi.multimesh = mm
 		mi.material_override = Pieces3D.leaf_material()
-		if id.contains("bed") or (id.contains("bush") and Quality3D.step < SUN_ON_BUSHES):  # (their dark is that of _feet; a second drawing for the sun doubles their cost)
+		if not id.contains("bed") and not id.contains("bush"):  # (a crown throws the shadow of its middle mesh: nobody sees the difference, the sun draws a quarter)
+			if mm.mesh != Pieces3D.mesh_of(id, 1):
+				node.add_child(_shade_of(id, mm))
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif id.contains("bed") or Quality3D.step < SUN_ON_BUSHES:  # (their dark is that of _feet; a second drawing for the sun doubles their cost)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 	node.add_child(_feet(plants))
 	add_child(node)
 	_nodes[chunk] = node
+
+
+## The shadow alone of the same trees, by a lighter mesh.
+static func _shade_of(id: String, of: MultiMesh) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Pieces3D.mesh_of(id, 1)
+	mm.instance_count = of.instance_count
+	for i in of.instance_count:
+		mm.set_instance_transform(i, of.get_instance_transform(i))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Shade_" + id
+	mi.multimesh = mm
+	mi.material_override = Pieces3D.leaf_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return mi
 
 
 ## The dark at the foot of all that grows in a chunk: one thing to draw.

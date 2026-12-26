@@ -839,9 +839,9 @@
   ]
  },
  "S2-29": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 02:22",
+  "state": "claimed",
+  "by": "helper-hedges",
+  "since": "2026-12-26 23:36",
   "log": [
    [
     "2026-12-25 02:22",
@@ -898,6 +898,10 @@
    [
     "2026-12-26 22:51",
     "given back: Owner, 2026-12-26, shown the hedge sample and asked whether to finish it in this look, with corners and gate gaps: 'Finish it like this'. So the look stays as in the picture, the lumpy top too. Next: corners, gate gaps, hedges in the game. Start from handover/parked/hedges; never push its HEDGE probe."
+   ],
+   [
+    "2026-12-26 23:36",
+    "claimed by helper-hedges"
    ]
   ]
  },

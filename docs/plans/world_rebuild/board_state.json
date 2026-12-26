@@ -835,7 +835,7 @@
   ]
  },
  "S2-29": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-trees",
   "since": "2026-12-25 02:22",
   "log": [
@@ -886,6 +886,10 @@
    [
     "2026-12-26 13:29",
     "Thick grove (cell -222,252, 1080x1920, 3D world with shadows): Med 333,000 to 179,000 triangles, 91 draws; Low 209,000 to 133,000. Second grove 295,000 to 178,000. Street 122,000. Choosing what to draw takes about 2.2 ms instead of 1.4 each half unit the camera moves (cloud processor). Not tried on a phone. Hedges wait for the word."
+   ],
+   [
+    "2026-12-26 22:41",
+    "BLOCKED: Waits for the owner: hedge sample, 7.5 of 10 by its maker, work in handover/parked/hedges. Question: finish in this look, with corners and gate gaps? Oak, birch, pine, willow and bushes are approved."
    ]
   ]
  },

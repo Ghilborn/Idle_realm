@@ -52,12 +52,12 @@ func no_encroachment_20_layouts() -> void:
 		lay["style"] = "cave"
 		var fc: Dictionary = lay["floor_cells"]
 		var hall_c: Vector2i = (lay["caverns"][0] as Dictionary)["center"]
-		var hall_chunk := Vector2i(floori(float(hall_c.x) / 16.0), floori(float(hall_c.y) / 16.0))
-		var snap := Cave3D.snapshot_chunk(lay, hall_chunk, 16)
+		var hall_chunk := Vector2i(floori(float(hall_c.x) / 10.0), floori(float(hall_c.y) / 10.0))
+		var snap := Cave3D.snapshot_chunk(lay, hall_chunk, 10)
 		var data := Cave3D.build_chunk_data(snap)
 		var verts: PackedVector3Array = data.verts
 		var colors: PackedColorArray = data.colors
-		var ch_origin := Vector2(hall_chunk * 16)
+		var ch_origin := Vector2(hall_chunk * 10)
 		for vi in verts.size():
 			# Skip floor vertices (color.b > 0.75)
 			if colors[vi].b > 0.75:

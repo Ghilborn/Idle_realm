@@ -8,8 +8,8 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 ## S5-10: Caves and Mines (Rock Walls & Floors)
 
 - **Status:** DONE (v25; ready for owner review)
-- **Commits:** (updated right after commit + HOOK + merge)
-- **HOOK commits:** `HOOK: register Cave3D in World3DView.LAYERS` (adds `["Cave3D", "res://scripts/world3d/cave_3d.gd"]` to `LAYERS` in `scripts/world3d/world_3d_view.gd`)
+- **Commits:** `5ac78d5a` (`S5-10: sculpted cavern walls, floors, rock kit, shader, and tests`), `523122a9` (`HOOK: register Cave3D in World3DView.LAYERS`), merged `origin/world3d` (`a7e76b9f`)
+- **HOOK commits:** `523122a9` — `HOOK: register Cave3D in World3DView.LAYERS` (adds `["Cave3D", "res://scripts/world3d/cave_3d.gd"]` to `LAYERS` in `scripts/world3d/world_3d_view.gd`)
 - **Files added / changed:**
   - `scripts/world3d/cave_3d.gd`
   - `shaders/world3d/cave.gdshader`
@@ -43,7 +43,11 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 - **Owner's words:**
   - Early sample (v17): *"Much better, continue."*
   - Overnight cap: *"I will be going to sleep, don't go past v25 (if that's even necessary) for caverns. Once that is done, start on the other tasks while I am sleeping and I will review each separately when I wake up."*
-- **Tests:** (updated after merge + full test suite run)
+- **Tests:**
+  - `tools\check.ps1 -Only "world3d"`: 86 passed, 0 failed, 90,908 checks (all 5 `test_w3_dungeons.gd` tests pass; note: upstream `test_w3_lamps.gd` had an unrelated `hero_sprites.gd` worker exit warning and 13 upstream tests exceed the 10s new-test budget; our 20-layout test was trimmed to `< 4s`).
+  - `tools\check.ps1 -Only "mine"`: 17 passed, 0 failed, 177,993 checks (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "dungeon"`: 14 passed, 0 failed, 7,097 checks (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "swamp"`: 12 passed, 0 failed, 3,188 checks (`CHECK PASSED`).
 - **What is left:** Owner morning visual review of v25 shots.
 
 ---

@@ -48,6 +48,7 @@ const vec3 BAKED_SUN = vec3(0.4504, -0.7707, 0.4504);  // setkit/core.py SUN_DIR
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
 const vec3 CAMERA_UP = vec3(-0.3535534, 0.8660254, -0.3535534);
+const vec2 SLATE = vec2(0.12, 3.2);  // how much of its blue it loses by day; how much more of the sky it gives back at night
 const vec2 REACH = vec2(1.9, 2.4);  // a loose thing further from him than this, sideways and below him on the screen, does not cover him
 const float HOLE = 5.0;        // units round the middle of the hero's body, on the screen
 
@@ -170,6 +171,11 @@ void fragment() {
 		float dark = smoothstep(0.34, 0.19, w3_sky.g) * MOON_GREY;
 		dark *= dot(lit, GREY) / (dot(lit, GREY) + 2.0 * dot(lamp, GREY) + 0.02);
 		alb = mix(alb, dot(alb, GREY) * vec3(0.86, 1.06, 1.0), dark);
+		if (layer > 17.5 && layer < 18.5 && COLOR.b > COLOR.r * 1.7) {  // slate: the one roof as dark as this. Where only the sky lights it, the film would turn it black and blue
+			float low = 1.0 - smoothstep(0.24, 0.42, w3_sky.g);  // little by day, all of it from dusk to dawn
+			alb = mix(alb, dot(alb, GREY) * vec3(0.92, 1.0, 1.18), mix(SLATE.x, 0.65, low));
+			lit += dot(w3_sky, GREY) * vec3(1.04, 1.0, 0.94) * SLATE.y * low * (1.0 - 0.7 * smoothstep(0.05, 0.10, COLOR.r)) * max(wn.y, 0.0) * nr.a;
+		}
 	}
 	lit += lamp;
 	if (!street && layer > 60.5 && layer < 63.5) {  // (also in the rooms of kit houses and on loose things)

@@ -5,7 +5,6 @@ extends RefCounted
 ##   godot --path . -- --view3d=1 --corner=1 --seed=7 --cell=21,-12 --still=1 --hour=11 [--doors=open]
 
 const FILE := "res://data/world3d/corner.json"
-const STEP := 0.24  # units along the kerb from one plant of a bed to the next
 
 static var _on := -1
 static var _cfg := {}
@@ -31,10 +30,6 @@ static func leaves_out(kind: String) -> bool:
 	return on() and (cfg().without as Array).has(kind)
 
 
-static func plants(code: String, as_ever: Array) -> Array:
-	return cfg().plants.get(code, as_ever) if on() else as_ever
-
-
 ## False while the houses it wants to change are not there yet. The things are told to every layer as if the town had made them, so that
 ## the lamps shine.
 func set_up(view: World3DView) -> bool:
@@ -47,8 +42,6 @@ func set_up(view: World3DView) -> bool:
 	for t: Dictionary in cfg().things:
 		var item := world.item_3d("prop", Vector2i(t.cell[0], t.cell[1]), t)
 		view._on_item_made(item.chunk, item)
-	for r: Array in cfg().beds:
-		view.add_child(_bed(view, Rect2i(r[0], r[1], r[2], r[3])))
 	view.add_child(_foot(view))
 	return true
 
@@ -77,33 +70,6 @@ static func _with_lantern(b: Dictionary, style: String) -> Dictionary:
 		if KitHouse.style_of(out) == style and bool(BuildingKit.look(out).get("lantern", false)) and bool(BuildingKit.look(out).get("porch", false)):
 			return out
 	return KitHouse.in_style(b, style)
-
-
-## Flowers in patches along the inside of an island's kerb: white in front, then roses, tall ones and small bushes behind.
-static func _bed(view: World3DView, rect: Rect2i) -> Node3D:
-	var gen := view.world.generator
-	var sets := {"rose": [], "white": [], "tall": [], "green": []}
-	for line: Dictionary in view.ground.kerb.rings_in(Rect2(rect)):
-		for i in int(line.long / STEP):
-			var dice := func(n: int) -> float: return gen.cell_random(Vector2i(rect.position.x * 1000 + i, rect.position.y), n)
-			if gen.cell_random(Vector2i(int(i * STEP / 2.2), rect.position.y), 303) > 0.72:  # a gap
-				continue
-			var on := KerbLines.place(line, i * STEP)
-			var in_ward := Vector2(-on[1].y, on[1].x)
-			if not view.ground.is_turf(Vector2i((on[0] + in_ward * 0.9).floor())):
-				in_ward = -in_ward
-			for row in 2:
-				var roll: float = dice.call(304 + row * 10)
-				var what := ("white" if roll < 0.5 else "rose") if row == 0 else ("tall" if roll < 0.30 else ("green" if roll < 0.52 else ""))
-				if what == "":
-					continue
-				var far: Vector2 = {"white": Vector2(0.42, 0.62), "rose": Vector2(0.60, 0.95), "tall": Vector2(1.0, 1.3), "green": Vector2(1.05, 1.5)}[what]
-				var big: Vector2 = {"white": Vector2(0.72, 1.05), "rose": Vector2(0.80, 1.25), "tall": Vector2(0.75, 1.1), "green": Vector2(0.38, 0.62)}[what]
-				var p: Vector2 = on[0] + in_ward * lerpf(far.x, far.y, dice.call(301 + row * 10))
-				var at := Iso3D.place(rect.position, 0.0) + Vector3(p.x - rect.position.x - 0.5, 0.0, p.y - rect.position.y - 0.5)
-				at.y = Iso3D.up_of_px(gen.height_at(Vector2i(p.floor())) * Heights.level_px())
-				sets[what].append(Transform3D(Basis(Vector3.UP, dice.call(306 + row * 10) * TAU).scaled(Vector3.ONE * lerpf(big.x, big.y, dice.call(305 + row * 10))), at))
-	return _plant(sets, "Bed")
 
 
 ## What grows in the joint between a wall and the paving.

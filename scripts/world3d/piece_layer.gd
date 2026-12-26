@@ -9,14 +9,16 @@ const STREET := "res://data/world3d/pieces/street.json"
 const SEEN := Vector3(0.6123724, 0.5, 0.6123724)  # towards the camera
 const LIFT := 0.025  # the dark at a foot lies this high
 const ARRAYS: Array[String] = ["library", "models_out", "models_big"]
+const SUN_ON_BUSHES := 4  # from this quality step on a bush casts a shadow of its own
 const ROWS := 4  # rows of cells in one go
 
 var _plain := Grey3D.Things.new()
-var _half := {}  # chunk -> [piece -> Array of Transform3D (places in the chunk), next row]
+var _half := {}  # chunk -> [piece -> Array of Transform3D (places in the chunk), next row, FlowerBeds' work]
 var _nodes := {}  # chunk -> Node3D
 var _to_fetch: Array[String] = []
 var _again := {}  # chunk -> true: something changed there
 var _stalls := {}  # Node3D -> [item, what it shows now]
+var _drawn_for := -1  # the quality step the flowers were planted for
 var _look_again := 0.0  # seconds until the hero's stall is looked at again
 var _corner := CornerLook.make()  # null: the town as the generator made it
 
@@ -55,6 +57,9 @@ static func _ids() -> Dictionary:
 		for list: Array in cfg()[group].values():
 			for p: Array in list:
 				out[String(p[0])] = true
+	for row: Array in (cfg().beds.rows as Array) + [cfg().beds.lawn]:
+		for p: Array in row:
+			out[String(p[0])] = true
 	return out
 
 
@@ -76,19 +81,24 @@ func load_chunk(chunk: Vector2i) -> bool:
 		_fetch()
 		return false
 	if not _half.has(chunk):
-		_half[chunk] = [{}, 0]
+		_half[chunk] = [{}, 0, null]
 	var job: Array = _half[chunk]
 	var n := world.chunk_size
+	if job[1] >= n:  # then the flowers along the kerbs
+		if job[2] == null:
+			job[2] = FlowerBeds.begin(view, chunk)
+			return false
+		if not FlowerBeds.go_on(view, job[2], job[0]):
+			return false
+		_half.erase(chunk)
+		_again.erase(chunk)
+		_show(chunk, job[0])
+		return true
 	for y in range(job[1], mini(int(job[1]) + ROWS, n)):
 		for x in n:
 			_plant(chunk * n + Vector2i(x, y), Vector2(x, y), job[0])
 	job[1] += ROWS
-	if job[1] < n:
-		return false
-	_half.erase(chunk)
-	_again.erase(chunk)
-	_show(chunk, job[0])
-	return true
+	return false
 
 
 func free_chunk(chunk: Vector2i) -> void:
@@ -108,6 +118,11 @@ func step(delta: float) -> void:
 	if _corner != null and _corner.set_up(view):
 		_corner = null
 	_shine.set_shader_parameter("power", float(view.clock.now.lamps))
+	if _drawn_for != Quality3D.step:  # (another step has more or fewer flowers)
+		if _drawn_for >= 0:
+			for chunk: Vector2i in _nodes:
+				_again[chunk] = true
+		_drawn_for = Quality3D.step
 	if not _again.is_empty() and _to_fetch.is_empty():
 		load_chunk(_again.keys()[0])
 
@@ -122,8 +137,10 @@ func shift(by: Vector3) -> void:
 func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
 	var code := plant_of(world.generator, cell)
 	if code == "":
+		if TerrainArt.plant_at(world.generator, cell) == SettlementPlanting.FLOWERS and not TerrainArt.town_at(world.generator, cell).is_island(cell):
+			FlowerBeds.lawn(world.generator, cell, at, into)
 		return
-	var list: Array = CornerLook.plants(code, cfg().plants[code])
+	var list: Array = cfg().plants[code]
 	var pick := world.generator.cell_random(cell, 71)
 	var p: Array = list[0]
 	for q: Array in list:
@@ -162,12 +179,12 @@ func _show(chunk: Vector2i, plants: Dictionary) -> void:
 	node.position = Iso3D.place(chunk * world.chunk_size, 0.0)
 	var trees := 0
 	for id: String in plants:
-		trees += (plants[id] as Array).size() * _weight(id) if not id.contains("bush") else 0
+		trees += (plants[id] as Array).size() * _weight(id) if not (id.contains("bush") or id.contains("bed")) else 0
 	for id: String in plants:
 		var list: Array = plants[id]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = Pieces3D.mesh_of(id, 0 if trees <= int(cfg().near) else 1)
+		mm.mesh = Pieces3D.mesh_of(id, 0 if (trees <= int(cfg().near) if not (id.contains("bush") or id.contains("bed")) else Quality3D.step >= int(cfg().full.get(id.left(6), 0))) else 1)
 		mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i])
@@ -175,6 +192,8 @@ func _show(chunk: Vector2i, plants: Dictionary) -> void:
 		mi.name = id
 		mi.multimesh = mm
 		mi.material_override = Pieces3D.leaf_material()
+		if id.contains("bed") or (id.contains("bush") and Quality3D.step < SUN_ON_BUSHES):  # (their dark is that of _feet; a second drawing for the sun doubles their cost)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 	node.add_child(_feet(plants))
 	add_child(node)

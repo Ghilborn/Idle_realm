@@ -1,13 +1,23 @@
 {
-	"about": "What stands loose outdoors in the running game (scripts/world3d/piece_layer.gd). trees: planting code of a town (SettlementPlanting) or 'wild' -> [piece, share, smallest and largest size]. bushes the same. props: the game's kind (prop_art.gd) -> pieces [id, x, z from the middle of its cell in units, turn in degrees, size, height over the ground (0 where left out)]. sized: a kind whose data tells its size in cells -> the size its pieces are made for. A kind without a line shows as a plain block. The game's stall shows as stall, stall_open, stall_hero or stall_hero_empty (piece_layer.gd: _stall_now). lamps: where the glass of a lamp is (x, y, z) and how wide its shine. foot: how wide the dark under a plant is. near: up to this many trees in a chunk are drawn with every leaf, more with the middle mesh (a willow counts as five).",
+	"about": "What stands loose outdoors in the running game (scripts/world3d/piece_layer.gd). trees: planting code of a town (SettlementPlanting) or 'wild' -> [piece, share, smallest and largest size]. bushes the same. props: the game's kind (prop_art.gd) -> pieces [id, x, z from the middle of its cell in units, turn in degrees, size, height over the ground (0 where left out)]. sized: a kind whose data tells its size in cells -> the size its pieces are made for. A kind without a line shows as a plain block. The game's stall shows as stall, stall_open, stall_hero or stall_hero_empty (piece_layer.gd: _stall_now). lamps: where the glass of a lamp is (x, y, z) and how wide its shine. foot: how wide the dark under a plant is. beds: flowers inside the kerb of a town's islands (flower_beds.gd): one place every `step` units, in patches of `patch` units, this share of them `gaps`, this share of the islands `bare`; rows from the kerb inwards: [piece, share, nearest and farthest from the stones, smallest and largest]. `least` of them at the lowest quality step. lawn: on the flower cells between the houses `each` plants of one kind for a patch: [piece, share, smallest and largest]. full: from which quality step on bushes and beds are drawn with every petal. near: up to this many trees in a chunk are drawn with every leaf, more with the middle mesh (a willow counts as five).",
 	"near": 12,
 	"lamps": {"st_street_light": [-0.01, 1.95, 0.36, 1.7], "st_lamp_post": [0.0, 2.05, 0.50, 1.5], "st_brazier": [0.0, 0.92, 0.0, 1.5], "st_campfire_lit": [0.0, 0.35, 0.0, 2.2]},
 	"sized": {"fountain": 4},
-	"foot": {"tr_oak_a": 1.7, "tr_oak_b": 1.15, "tr_willow_a": 1.5, "tr_willow_b": 1.1, "tr_bush_hazel": 1.6, "tr_bush_rose": 1.6},
+	"foot": {"tr_oak_a": 1.7, "tr_oak_b": 1.15, "tr_willow_a": 1.5, "tr_willow_b": 1.1, "tr_bush_group": 1.7, "tr_bush_bloom": 1.5, "tr_bush_green": 1.3, "tr_bed_rose": 0.95, "tr_bed_white": 0.95, "tr_bed_tall": 0.95},
 	"reach": 0.18,
+	"full": {"tr_bus": 9, "tr_bed": 9},
+	"beds": {
+		"step": 0.28, "patch": 2.2, "gaps": 0.20, "bare": 0.10, "least": 0.25,
+		"each": 2, "lawn": [["tr_bed_white", 0.34, 0.80, 1.15], ["tr_bed_rose", 0.42, 0.90, 1.25], ["tr_bed_tall", 0.24, 0.80, 1.10]],
+		"rows": [
+			[["tr_bed_white", 0.50, 0.42, 0.62, 0.72, 1.05], ["tr_bed_rose", 0.50, 0.60, 0.95, 0.80, 1.25]],
+			[["tr_bed_tall", 0.34, 1.0, 1.3, 0.75, 1.1]]
+		]
+	},
 	"plants": {
-		"2": [["tr_bush_hazel", 1.0, 0.55, 0.72]],
-		"3": [["tr_bush_rose", 1.0, 0.60, 0.78]],
+		"2": [["tr_bush_group", 1.0, 0.75, 1.0]],
+		"3": [["tr_bush_bloom", 1.0, 0.75, 1.0]],
+		"4": [["tr_bush_green", 1.0, 0.60, 0.85]],
 		"5": [["tr_oak_b", 1.0, 1.00, 1.15]],
 		"6": [["tr_oak_b", 0.8, 0.85, 1.05], ["tr_willow_b", 0.2, 0.95, 1.10]],
 		"7": [["tr_oak_a", 1.0, 0.85, 1.00]],
@@ -47,7 +57,7 @@
 		"wood_pile": [["st_wood_pile", 0.0, 0.0, 0.0, 1.0]],
 		"hay_stack": [["st_hay_stack", 0.0, 0.0, 0.0, 1.0]],
 		"sacks": [["st_sacks", 0.0, 0.0, 0.0, 1.0]],
-		"flower_tub": [["st_tub", 0.0, 0.0, 0.0, 1.0], ["tr_bush_rose", 0.0, 0.0, 0.0, 0.42, 0.24]],
+		"flower_tub": [["st_tub", 0.0, 0.0, 0.0, 1.0], ["tr_bed_rose", 0.0, 0.0, 0.0, 0.95, 0.24]],
 		"laundry": [["st_laundry", 0.0, 0.0, 0.0, 1.0]],
 		"statue": [["st_statue_knight", 0.0, 0.0, 0.0, 1.0]],
 		"outhouse": [["st_outhouse", 0.0, 0.0, 0.0, 1.0]],

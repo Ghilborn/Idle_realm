@@ -23,6 +23,7 @@ func _check(cond: bool, msg: String) -> void:
 func names() -> void:
 	var cfg := PieceLayer.cfg()
 	var trees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/trees_town.json"))
+	trees.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/bushes_town.json")))
 	var street: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PieceLayer.STREET))
 	for id: String in PieceLayer._ids():
 		_check(trees.has(id) or street.has(id), "nobody knows the piece " + id)
@@ -39,9 +40,6 @@ func names() -> void:
 	for t: Dictionary in corner.things:
 		var there: bool = ResourceLoader.exists(Pieces3D.FILES % String(t.piece)) if t.has("piece") else cfg.props.has(t.kind)
 		_check(there, "the corner has a %s that nothing stands for" % t.get("piece", t.kind))
-	for list: Array in corner.plants.values():
-		for p: Array in list:
-			_check(ResourceLoader.exists(Pieces3D.FILES % String(p[0])), "the corner grows %s, which is not there" % p[0])
 	_check(CornerLook.make() == null and not CornerLook.leaves_out("crate"), "the corner shows without --corner=1")
 
 
@@ -94,6 +92,7 @@ func island() -> void:
 				n += mi.multimesh.instance_count
 		_check(n == trees[chunk], "%d trees stand, %d are planted" % [n, trees[chunk]])
 		_check(node.get_child_count() <= 5, "%d things to draw for the plants of a chunk" % node.get_child_count())
+		_beds(g, view, chunk)
 	var made: Variant = layer.add_item(world.item_3d("prop", Vector2i(3, 3), {"kind": "lantern", "cell": Vector2i(3, 3)}))
 	_check(made is Node3D and (made as Node3D).get_child_count() == 1 and (made as Node3D).get_child(0).get_child_count() == 2, "a street lamp needs its foot and its shine")
 	layer.free_chunk(chunk)
@@ -102,6 +101,35 @@ func island() -> void:
 	view.rig.free()  # (never in the tree)
 	view.free()
 	world.free()
+
+
+## The flowers of a town: the same twice, on loose land only, never in a trunk; fewer at the lowest quality step.
+func _beds(g: WorldGenerator, view: World3DView, chunk: Vector2i) -> void:
+	var kerb := KerbLines.of_world(g, func(_c: Vector2i) -> int: return GroundBlend.COBBLE)
+	view.ground = Ground3D.new()
+	view.ground.kerb = kerb
+	var was := Quality3D.now
+	var many := []
+	for grass: float in [1.0, 1.0, 0.0]:
+		Quality3D.now = was.merged({"grass": grass}, true)
+		var into := {}
+		var job := FlowerBeds.begin(view, chunk)
+		var goes := 0
+		while not FlowerBeds.go_on(view, job, into) and goes < 2000:
+			goes += 1
+		_check(goes > 0 and goes < 2000, "the beds of a chunk take %d goes" % goes)
+		var all := 0
+		for id: String in into:
+			for t: Transform3D in into[id]:
+				all += 1
+				var p := Vector2(chunk * 16) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5)
+				_check(FlowerBeds.grows(g, Vector2i(p.floor()), p), "%s stands on %s, which is no island or a trunk" % [id, p])
+		many.append([all, into])
+	_check(many[0][0] > 10 and many[0][1] == many[1][1], "%d flowers on the island, or other ones the second time" % many[0][0])
+	_check(many[2][0] < many[0][0] * 0.6, "%d flowers at the lowest step, %d at the highest" % [many[2][0], many[0][0]])
+	Quality3D.now = was
+	view.ground.free()
+	view.ground = null
 
 
 func stalls() -> void:

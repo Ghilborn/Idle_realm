@@ -1,5 +1,5 @@
 {
-	"about": "The finished corner (docs/plans/world_rebuild, S2-37), shown with --corner=1: the inn on the market square of seed 7's home city and what stands round it, set down by hand until the town generator dresses its streets itself (S2-36). things: kind as in things.json, or model with piece = its name; x and z: how far from the middle of the cell (units), turn in degrees. style: houses shown in another of the approved wall styles, by a cell they cover. without: kinds the corner leaves out. plants: other pieces for a planting code of things.json. beds: rects of cells whose lawns carry roses and white flowers along the kerb (tools/world3d/pieces/bushes_town.py). foot: lines (cells) along a wall where small things grow in the joint. power: how much brighter than the town's lamps.",
+	"about": "The finished corner (docs/plans/world_rebuild, S2-37), shown with --corner=1: the inn on the market square of seed 7's home city and what stands round it, set down by hand until the town generator dresses its streets itself (S2-36). things: kind as in things.json, or model with piece = its name; x and z: how far from the middle of the cell (units), turn in degrees. style: houses shown in another of the approved wall styles, by a cell they cover. without: kinds the corner leaves out. foot: lines (cells) along a wall where small things grow in the joint. power: how much brighter than the town's lamps.",
 	"seed": 7,
 	"hero": [
 		21,
@@ -147,50 +147,6 @@
 		"hitching_post",
 		"crate",
 		"crates"
-	],
-	"plants": {
-		"2": [
-			[
-				"tr_bush_group",
-				1.0,
-				0.8,
-				1.0
-			]
-		],
-		"3": [
-			[
-				"tr_bush_bloom",
-				1.0,
-				0.75,
-				1.0
-			]
-		]
-	},
-	"beds": [
-		[
-			13,
-			-12,
-			10,
-			5
-		],
-		[
-			6,
-			-6,
-			6,
-			16
-		],
-		[
-			24,
-			-6,
-			6,
-			16
-		],
-		[
-			11,
-			-31,
-			13,
-			16
-		]
 	],
 	"foot": [
 		[

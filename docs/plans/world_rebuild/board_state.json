@@ -1136,6 +1136,10 @@
    [
     "2026-12-26 09:00",
     "2026-12-26: drawing weight at Med, 540 x 960, zoom 0.71, triangles in the frame with the flat UI (5k): street -14,16 332k -> 180k (limit 180k), market 21,-13 418k -> 213k (still 18% over), Low street 206k -> 125k. World draw calls about 160 at the street (limit 120), the flat UI adds about 160 of its own. New: front_only.gd, plants_3d.gd, shadow_keeper.gd, houses in blocks (KitHouse.BLOCK), level ground (Ground3D._is_level)."
+   ],
+   [
+    "2026-12-26 09:11",
+    "2026-12-26: villages have small flower beds beside doors (FlowerBeds.at_doors, things.json 'doors'); no village has fences yet, so none lie there. Still open: phone run, six pictures; market 21,-13 at Med 213k of 180k."
    ]
   ]
  },

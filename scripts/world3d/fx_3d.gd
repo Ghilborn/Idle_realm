@@ -13,7 +13,7 @@ static var _ribbon: ArrayMesh
 static var _randoms := {}
 
 
-## `size`: how wide the thing is, in units (chimney smoke: how far the pots reach from their middle). The node is already turned for the camera; add it to something that is not swapped.
+## `size`: how wide the thing is, in units (chimney smoke: half as wide as its pot). The node is already turned for the camera; add it to something that is not swapped.
 static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 	var gi: GeometryInstance3D
 	match kind:
@@ -38,7 +38,7 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 			(gi as MeshInstance3D).mesh = _strip()
 			gi.material_override = _material("fx_plume", {})
 			gi.material_override.set_shader_parameter("noise", load("res://assets/world3d/fx/smoke_noise.png"))
-			gi.set_instance_shader_parameter("pot", clampf(size, 0.07, 0.22))
+			gi.set_instance_shader_parameter("pot", clampf(size, 0.07, 0.16))
 			gi.set_instance_shader_parameter("phase", fposmod(at.x * 0.37 + at.z * 0.73 + randf(), 1.0))
 		"shaft":
 			gi = _single(Vector2(1.0, 2.6) * size, _material("fx_shaft", {}))

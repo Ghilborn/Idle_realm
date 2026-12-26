@@ -2,7 +2,7 @@
 
   python3 -I tools/world3d/smoke_noise.py
 
-R: round billows of four sizes, G: soft waves that bend them, B: fine wisps. Needs numpy and Pillow.
+R: round billows of three sizes, G: soft waves that bend them, B: fine wisps. Needs numpy and Pillow.
 """
 import os
 import numpy as np
@@ -46,7 +46,7 @@ def spread(a):
     return np.clip((a - lo) / (hi - lo), 0, 1)
 
 
-r = sum(balls(c, 10 + c) * w for c, w in ((4, .50), (8, .27), (16, .15), (32, .08))) + .25 * waves(4, 3)
+r = sum(balls(c, 10 + c) * w for c, w in ((4, .58), (8, .30), (16, .12))) + .25 * waves(4, 3)
 g = waves(3, 5) + .5 * waves(6, 6) + .25 * waves(12, 7)
 b = sum(np.abs(waves(c, 20 + c)) * w for c, w in ((6, .5), (12, .3), (24, .2)))
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

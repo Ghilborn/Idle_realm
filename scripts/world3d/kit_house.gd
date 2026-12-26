@@ -146,8 +146,8 @@ class Made:
 	var shade: ArrayMesh  # what throws the shadow of "whole" below Ultra (_shade)
 	var ms := 0.0
 	var users := 0
-	var smoke := Vector3.INF  # the mouth of its chimney pots
-	var pots := 0.1  # how far they reach from there
+	var smoke := Vector3.INF  # the mouth of its chimney pot
+	var pots := 0.1  # half as wide as that
 	var leaf := {}  # {hinge, angle}: "front_door" is the leaf alone and swings (Door3D); empty: it is shut or open
 	var street: Array = []  # lamps outside: [Vector2, power, reach, true for the door's: it shines through the open door]
 	var lights: Array = [[], []]  # KitLight.plan of both floors
@@ -587,18 +587,18 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 	return out
 
 
-## Where the smoke of this chimney comes out: the middle of its pots.
+## Where the smoke of this chimney comes out: the mouth of its highest pot.
 static func _pots(m: Made, s: Dictionary) -> void:
 	var v: PackedVector3Array = (s.at as Transform3D) * (_numbers[s.mesh].arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
-	var top := -INF
+	var top := v[0]
 	for p in v:
-		top = maxf(top, p.y)
-	var box := AABB()
+		top = p if p.y > top.y else top
+	var box := AABB(top, Vector3.ZERO)
 	for p in v:
-		if p.y > top - 0.05:
-			box = box.expand(p) if box.has_volume() or box.position != Vector3.ZERO else AABB(p, Vector3.ZERO)
-	m.smoke = Vector3(box.get_center().x, top - 0.03, box.get_center().z)
-	m.pots = Vector2(box.size.x, box.size.z).length() * 0.5
+		if p.y > top.y - 0.05 and Vector2(p.x - top.x, p.z - top.z).length() < 0.13:
+			box = box.expand(p)
+	m.smoke = Vector3(box.get_center().x, top.y - 0.03, box.get_center().z)
+	m.pots = maxf(box.size.x, box.size.z) * 0.5
 
 
 ## The floor that shows through the open street door of a closed house, which has no rooms yet: three cells deep and three wide.

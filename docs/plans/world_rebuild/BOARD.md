@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**48 of 149 done**, 6 claimed, 1 waiting for the owner, 1 blocked. About 92 hours of work left.
+**48 of 149 done**, 5 claimed, 1 waiting for the owner, 1 blocked. About 92 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -54,7 +54,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | helper-kit | done, commit 60064749: Six styles stand and pass their tests (its own proof of 02:39). A fresh reviewer still  |
 | [x] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | helper-catalogue | done, commit dd0656cd: Closed by the coordinator, 2026-12-26: the owner, 26 Dec: 'All street assets approved'. |
 | [x] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | helper-view | done, commit b49dfbc0: w3 test world3d: 33 of 33 (two new: every walker gets a body and loses it, with 30 anim |
-| [~] | S2-13 | Townsfolk in 3D | L | S2-12 | helper-view | PAUSED by the owner. DONE and pushed (3b1ee5a7, c90617ac; 49 world3d tests pass): lod_actor.py, Crowd, the bla |
+| [ ] | S2-13 | Townsfolk in 3D **ready** | L | S2-12 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Look approved ('Happy with them').  |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
 | [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Thick grove (cell -222,252, 1080x1920, 3D world with shadows): Med 333,000 to 179,000 triangles, 91 draws; Low |

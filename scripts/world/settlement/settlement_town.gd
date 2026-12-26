@@ -346,6 +346,7 @@ func _build_street_kerbs() -> void:
 
 ## World cells under a fountain or stall: paved like the square round them (not bare ground).
 var paved_props: Dictionary = {}
+var mud_props: Dictionary = {}  # cells of a mine's spoil heap and ore yard: bare earth trodden hard (the 3D ground)
 var grass_props: Dictionary = {}  # cells under what stands on grass (TownDressing): the lawn goes on there, however near the street is
 
 
@@ -1295,6 +1296,8 @@ func _add_landmarks() -> void:
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				_set_kind(Vector2i(x, y), Kind.PROP)
+				if kind in ["spoil_heap", "ore_yard"]:
+					mud_props[Vector2i(x, y)] = true
 				paved_props[Vector2i(x, y)] = true  # (every landmark stands on the street's ground: a well's bare dirt showed as a hard square)
 	for hp in layout.hitching_posts:
 		props.append({"cell": Vector2i(hp.cell) + origin, "kind": "hitching_post"})

@@ -14,6 +14,13 @@ const HIGH := 0.9  # and how high
 const FAR_OUT := 26.0  # a chunk whose middle lies so far outside the picture shows nothing in it, no shadow either
 const SPARE := 32  # room for so many more plants before a MultiMesh grows
 const FEET := "Feet"
+const LIGHT := 2  # up to this quality step trees are drawn without the wood on their far side, and those hardly seen with fewer twigs
+const TURNS := 0.6  # a tree is never turned further than this (PieceLayer._turn)
+const RIBBON := 55  # the layer of the twigs (leaf.gdshader)
+const GLIMPSE := 5  # so many of the 16 points of its crown may be seen then: every second twig is drawn
+const SPECK := 1  # and with so few every third
+const WIDER := {1: 1.0, 2: 1.5, 3: 1.9}  # every how many-th twig is drawn -> how much wider it is
+const CLEAR := 6.0  # units on the screen round the hero where crowns open: nothing there counts as hidden
 const SUN_ON_LEAVES := 4  # from this quality step on a tree's shadow is that of its leaves (the middle mesh), below it that of its flat picture (the far card)
 
 var _chunks := {}  # chunk -> {tile -> [{id -> PackedFloat32Array}, its box in cells of the world, that on the screen, the houses that can hide it]}
@@ -28,6 +35,7 @@ var _since := 0.0
 var _covers_for := -1
 var _solid := 0
 
+static var _light := {}  # [tree, every how many-th twig] -> its mesh for the lower quality steps
 static var _sizes := {}  # tree -> how far it reaches to the sides, how high
 
 
@@ -87,6 +95,52 @@ static func weight(id: String) -> int:
 	return maxi(1, roundi(float((Pieces3D.about()[id].lod as Array)[0]) / 6000.0)) if Pieces3D.about().has(id) else 1
 
 
+## The middle mesh of a tree without the wood that the camera, which never turns, cannot see however the tree is turned. `every`: with
+## every so many-th twig only (WIDER).
+static func light_mesh(id: String, every: int) -> ArrayMesh:
+	var key := [id, every]
+	if _light.has(key):
+		return _light[key]
+	var a := (Pieces3D.mesh_of(id, 1) as ArrayMesh).surface_get_arrays(0)
+	var layers: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var faces: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var wide: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	var was: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var idx := PackedInt32Array()
+	var views: Array[Vector3] = []
+	for i in 5:
+		views.append(ScreenSieve.TO_CAMERA.rotated(Vector3.UP, TURNS * (i / 2.0 - 1.0)))
+	var twig := 0
+	var last := -1  # the highest corner of the twig so far: its triangles share corners and lie together
+	for i in range(0, was.size(), 3):
+		var p := was[i]
+		var q := was[i + 1]
+		var r := was[i + 2]
+		if floori(layers[p].a * 64.0) == RIBBON:
+			if mini(p, mini(q, r)) > last:
+				twig += 1
+			last = maxi(last, maxi(p, maxi(q, r)))
+			if twig % every > 0:
+				continue
+		else:
+			var out := (at[r] - at[p]).cross(at[q] - at[p])
+			out *= signf(out.dot(faces[p] + faces[q] + faces[r]))
+			if not views.any(func(v: Vector3) -> bool: return out.dot(v) >= 0.0):
+				continue
+		idx.append_array([p, q, r])
+	if every > 1:
+		for i in wide.size():
+			if floori(layers[i].a * 64.0) == RIBBON:
+				wide[i].x *= WIDER[every]
+		a[Mesh.ARRAY_TEX_UV2] = wide
+	a[Mesh.ARRAY_INDEX] = idx
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_light[key] = made
+	return made
+
+
 static func size_of(id: String) -> Vector2:
 	if not _sizes.has(id):
 		var box := Pieces3D.mesh_of(id, 1).get_aabb()
@@ -138,6 +192,7 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 	var sun := sun_way.y < -0.05
 	var fall := Vector3(sun_way.x, 0.0, sun_way.z) / maxf(-sun_way.y, 0.2)  # (so far a shadow goes for each unit of height)
 	var seen: Array = []
+	var light := Quality3D.step >= 0 and Quality3D.step <= LIGHT
 	for chunk: Vector2i in _chunks:
 		var off := Vector2((chunk - _home) * 16)
 		if not _in(to_camera * Vector3(off.x + 8.0, 2.0, off.y + 8.0), half, Vector2.ONE * FAR_OUT):
@@ -163,7 +218,11 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 					var at: Vector3 = tree[1] + Vector3(_home.x * 16 + 0.5, 0.0, _home.y * 16 + 0.5)
 					tree[6] = ScreenSieve.behind(AABB(at - Vector3(side, 0.0, side), Vector3(side * 2.0, tree[3], side * 2.0)), covers)
 				if not (tree[6] as Array).any(func(c: ScreenSieve.Cover) -> bool: return c.solid()):
-					seen.append([Vector2(foot.x, foot.y).length_squared(), tree])
+					var open := _open_points(tree, chunk, frame) if light else 16
+					if open > GLIMPSE:
+						seen.append([Vector2(foot.x, foot.y).length_squared(), tree])
+					else:
+						_more(out, String(tree[0]) + (" light3" if open <= SPECK else " light2"), tree[4])
 			elif not sun:
 				continue
 			if sun:
@@ -175,7 +234,7 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 	var near := int((PieceLayer.cfg().near as Array)[clampi(Quality3D.step, 0, 5)])
 	for s: Array in seen:
 		near -= int(s[1][5])
-		_more(out, String(s[1][0]) + (" 0" if near >= 0 else " 1"), s[1][4])
+		_more(out, String(s[1][0]) + (" 0" if near >= 0 else " 1" if not light else " light1"), s[1][4])
 	return out
 
 
@@ -219,7 +278,12 @@ func _node(key: String) -> MultiMeshInstance3D:
 	mi.name = key
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = PieceLayer.flat() if id == FEET else Pieces3D.mesh_of(id, 0 if key.ends_with(" 0") else 2 if key.ends_with(" flat") else 1)
+	if id == FEET:
+		mm.mesh = PieceLayer.flat()
+	elif key.contains(" light"):
+		mm.mesh = light_mesh(id, int(key.right(1)))
+	else:
+		mm.mesh = Pieces3D.mesh_of(id, 0 if key.ends_with(" 0") else 2 if key.ends_with(" flat") else 1)
 	mi.multimesh = mm
 	mi.material_override = PieceLayer.spot() if id == FEET else Pieces3D.leaf_material()
 	return mi
@@ -230,6 +294,57 @@ static func _casts(key: String) -> GeometryInstance3D.ShadowCastingSetting:
 	if key.ends_with(" sun") or key.ends_with(" flat"):
 		return GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key.contains("bush") and Quality3D.step >= PieceLayer.SUN_ON_BUSHES else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## How many of 16 points strewn over a tree's crown are in the picture and not behind the crown of a tree that stands before it. Which are
+## behind one never changes while the same chunks are there.
+func _open_points(tree: Array, chunk: Vector2i, frame: Rect2) -> int:
+	var known := 0
+	for i in 4:
+		known |= int(_chunks.has(chunk + Vector2i(i & 1, i >> 1))) << i
+	var own := _crown(tree)
+	while tree.size() < 9:
+		tree.append(-1)
+	if tree[7] != known:
+		tree[7] = known
+		tree[8] = 0
+		var at: Vector3 = tree[1]
+		for i in 4:
+			for other: Array in _trees.get(chunk + Vector2i(i & 1, i >> 1), []):
+				var by: Vector3 = other[1]
+				if by.x + by.z < at.x + at.z + 0.5:
+					continue
+				var c := _crown(other)
+				if absf(c.position.x - own.position.x) > c.size.x + own.size.x or absf(c.position.y - own.position.y) > c.size.y + own.size.y:
+					continue
+				for k in 16:
+					if ((_point(own, k) - c.position) / c.size).length_squared() < 1.0:
+						tree[8] |= 1 << k
+	var n := 0
+	var middle := frame.get_center()
+	for k in 16:
+		var p := _point(own, k)
+		n += int(frame.has_point(p) and (not (tree[8] >> k & 1) or p.distance_squared_to(middle) < CLEAR * CLEAR))
+	return n
+
+
+static func _point(crown: Rect2, k: int) -> Vector2:
+	return crown.position + crown.size * 1.2 * Vector2((k & 3) / 1.5 - 1.0, (k >> 2) / 1.5 - 1.0)
+
+
+func _crown(tree: Array) -> Rect2:
+	var foot := ScreenSieve.on_screen((tree[1] as Vector3) + Vector3(_home.x * 16 + 0.5, 0.0, _home.y * 16 + 0.5))
+	var tall := float(tree[3]) * 0.866
+	return Rect2(foot + Vector2(0.0, tall * 0.62), Vector2(float(tree[2]) * 0.72, tall * 0.33))
+
+
+## The crowns of a chunk as the camera sees them: [middle, half how wide and high] on the screen (ScreenSieve, of the world's cells). A little
+## smaller than they are: what lies behind these is hidden but for the gaps between the leaves.
+func crowns(chunk: Vector2i) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for tree: Array in _trees.get(chunk, []):
+		out.append(_crown(tree))
+	return out
 
 
 ## What a chunk grows, for the tests: how many of the pieces that begin so.

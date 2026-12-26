@@ -78,6 +78,9 @@ static func _ids() -> Dictionary:
 func _fetch() -> void:
 	var id: String = _to_fetch.pop_back()
 	ResourceLoader.load_threaded_get(Pieces3D.FILES % id)
+	if id.begins_with("tr_") and Plants3D.is_tree(id):
+		for every: int in Plants3D.WIDER:
+			Plants3D.light_mesh(id, every)
 	if _street.has(id):
 		Pieces3D.mesh_of(id, 1)
 		FrontOnly.learn(Pieces3D.mesh_of(id), id.ends_with("_goods") or id.ends_with("_stores"))
@@ -153,7 +156,7 @@ func step(delta: float) -> void:
 		if again or _still.is_new():
 			_still.look(shown[0], shown[1], sun_way, covers, covers_for)
 		if view.ground != null and (again or view.ground.grass.is_new()):
-			view.ground.grass.show_only(Rect2(shown[0] - shown[1], shown[1] * 2.0))
+			view.ground.grass.show_only(Rect2(shown[0] - shown[1], shown[1] * 2.0), _plants)
 
 
 func shift(by: Vector3) -> void:

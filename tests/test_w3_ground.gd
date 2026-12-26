@@ -131,6 +131,26 @@ func hills() -> void:
 			if v.x == 0.0 or v.z == 0.0 or v.x == 16.0 or v.z == 16.0:
 				rim[v] = true
 		_check(rim.size() == 128, "%d points on the rim" % rim.size())
+	var fewer := 0
+	for chunk: Vector2i in ground._chunks:  # land that is straight here and bent there: no edge has a hole on its other side
+		var a: Array = (ground._chunks[chunk] as MeshInstance3D).mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		fewer += int(at.size() > 1000 and idx.size() < 2048 * 3)
+		var edges := {}
+		for i in range(0, idx.size(), 3):
+			for k in 3:
+				var p := idx[i + k]
+				var q := idx[i + (k + 1) % 3]
+				edges[Vector2i(mini(p, q), maxi(p, q))] = int(edges.get(Vector2i(mini(p, q), maxi(p, q)), 0)) + 1
+		var open := 0
+		for e: Vector2i in edges:
+			var v := at[e.x]
+			var w := at[e.y]
+			var on_rim := (v.x == w.x and (v.x == 0.0 or v.x == 16.0)) or (v.z == w.z and (v.z == 0.0 or v.z == 16.0))
+			open += int(edges[e] != (1 if on_rim else 2) or on_rim and not is_equal_approx(v.distance_to(w), 0.5))
+		_check(open == 0, "chunk %s: %d edges of its ground are open" % [chunk, open])
+	_check(fewer > 0, "no hill has straight land with fewer points")
 	ground.free()
 
 

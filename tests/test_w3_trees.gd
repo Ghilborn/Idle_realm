@@ -17,7 +17,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: every town tree has three levels", three_levels], ["world3d: sixty trees are twenty things to draw", few_draws]]
+	return [["world3d: every town tree has three levels", three_levels], ["world3d: sixty trees are twenty things to draw", few_draws], ["world3d: the light trees are the same trees", light]]
 
 
 func three_levels() -> void:
@@ -43,6 +43,19 @@ func three_levels() -> void:
 	for k: String in ["oak", "birch", "pine", "willow", "bush"]:
 		_check(kinds.get(k, 0) == 2, "%d kinds of %s" % [kinds.get(k, 0), k])
 	_check(kinds.get("hedge", 0) == 3, "a hedge needs a straight piece, a corner and an end")
+
+
+## The meshes of the lower quality steps: less wood and fewer twigs, in the same place.
+func light() -> void:
+	for id: String in ["tr_oak_b", "tr_birch_b", "tr_pine_a", "tr_willow_b"]:
+		var box := Pieces3D.mesh_of(id, 1).get_aabb()
+		var was := Pieces3D.mesh_of(id, 1).get_faces().size() / 3
+		for every: int in Plants3D.WIDER:
+			var mesh := Plants3D.light_mesh(id, every)
+			var n := (mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			_check(n < was and n > was / 4, "%s: %d triangles with every twig %d, %d before" % [id, n, every, was])
+			_check(mesh.get_aabb().is_equal_approx(box), "%s has another size" % id)
+			was = n
 
 
 func few_draws() -> void:

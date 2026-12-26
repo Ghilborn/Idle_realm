@@ -13,6 +13,10 @@ enum {NONE, LAWN, MEADOW, TALL}
 const KINDS := [[0, 0.0, 0.0, 0.0], [5, 0.10, 0.20, 0.0], [14, 0.14, 0.32, 0.6], [26, 0.48, 0.88, 1.5]]
 const HEADS := 0.09  # share of the tufts of long grass that carry a seed head
 const NEAR := 7.5  # cells from the hero within which every blade is there; beyond, a tuft has fewer and wider ones
+const LIGHT := 2  # up to this quality step every tuft has fewer and wider blades, near and far: the picture is too coarse to tell
+const UNDER := 0.2  # share of its tufts that a place wholly behind crowns keeps: what glints through between the leaves
+const CLEAR := 6.0  # units on the screen round the hero where nothing is left out: crowns open there
+const TALL_FROM := 1.0  # a tuft whose patch is longer stands high enough to show how its blades bend
 const RAMP := 0.85  # cells over which a patch falls to what lies round it
 
 var ground: Ground3D
@@ -24,6 +28,7 @@ var _todo := {}  # part -> null or {i, kinds, list}
 var _lists := {}  # MultiMeshInstance3D of a part -> its tufts by the quarter they stand in, each as it lies in the buffer, their places from _home on
 var _together := {}  # mesh -> MultiMeshInstance3D: the tufts of all parts in the picture (show_only)
 var _new := false
+var _behind := {}  # part -> [which chunks with trees were known, how much of each quarter lies behind crowns]
 var _home := Vector2i(1 << 30, 0)  # the part from which _lists are reckoned
 var _lengths := {}  # cell -> kind, for the parts in work
 
@@ -58,6 +63,7 @@ func _free(part: Vector2i) -> void:
 			_lists.erase(_parts[part][i])
 			_parts[part][i].queue_free()
 	_parts.erase(part)
+	_behind.erase(part)
 	_new = true
 
 
@@ -223,10 +229,12 @@ func _node(part: Vector2i, list: PackedFloat32Array, mesh: ArrayMesh, most: int)
 	_place(node, part)
 	if _home.x == 1 << 30:
 		_home = part
-	var own: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	var own: Array[PackedFloat32Array] = []  # by quarter, then those of tall patches by quarter
+	for i in 8:
+		own.append(PackedFloat32Array())
 	for k in range(0, list.size(), 16):
 		var one := list.slice(k, k + 16)
-		var quarter := int(one[3] >= PART / 2.0) + 2 * int(one[11] >= PART / 2.0)
+		var quarter := int(one[3] >= PART / 2.0) + 2 * int(one[11] >= PART / 2.0) + 4 * int(one[15] > TALL_FROM)
 		one[3] += (part.x - _home.x) * PART
 		one[11] += (part.y - _home.y) * PART
 		own[quarter].append_array(one)
@@ -236,8 +244,8 @@ func _node(part: Vector2i, list: PackedFloat32Array, mesh: ArrayMesh, most: int)
 
 
 ## The parts in this picture (ScreenSieve, of the world's cells) drawn together, one MultiMesh for each kind of tuft: a town's lawns are many
-## small parts. Their own nodes are not drawn from then on.
-func show_only(picture: Rect2) -> void:
+## small parts. Their own nodes are not drawn from then on. `plants`: whose crowns hide what lies behind them.
+func show_only(picture: Rect2, plants: Plants3D = null) -> void:
 	_new = false
 	var lists := {}
 	var boxes := {}
@@ -252,18 +260,21 @@ func show_only(picture: Rect2) -> void:
 			box.position += Vector3(part.x * PART, 0.0, part.y * PART)
 			if mm.visible_instance_count == 0 or not picture.intersects(ScreenSieve.frame(box)):
 				continue
-			for q in 4:
-				var own: PackedFloat32Array = _lists[node][q]
+			var hidden: PackedFloat32Array = _behind_crowns(part, plants) if plants != null else PackedFloat32Array([0, 0, 0, 0])
+			for k in 8:
+				var q := k & 3
+				var own: PackedFloat32Array = _lists[node][k]
+				var mesh := tuft(6) if k > 3 and mm.mesh == tuft(5) else mm.mesh
 				var part_box := AABB(box.position + Vector3((q & 1) * PART * 0.5, 0.0, (q >> 1) * PART * 0.5), box.size - Vector3(PART * 0.5, 0.0, PART * 0.5))
 				if own.is_empty() or not picture.intersects(ScreenSieve.frame(part_box)):
 					continue
-				if not lists.has(mm.mesh):
-					lists[mm.mesh] = PackedFloat32Array()
-				lists[mm.mesh].append_array(own.slice(0, ceili(own.size() / 16.0 * share()) * 16))
-			if not lists.has(mm.mesh):
-				continue
-			box.position -= Vector3(_home.x * PART, 0.0, _home.y * PART)
-			boxes[mm.mesh] = box.merge(boxes.get(mm.mesh, box))
+				if not lists.has(mesh):
+					lists[mesh] = PackedFloat32Array()
+					boxes[mesh] = AABB(box.position - Vector3(_home.x * PART, 0.0, _home.y * PART), box.size)
+				boxes[mesh] = (boxes[mesh] as AABB).merge(AABB(box.position - Vector3(_home.x * PART, 0.0, _home.y * PART), box.size))
+				var middle := Vector2(part * PART) + Vector2((q & 1) + 0.5, (q >> 1) + 0.5) * PART * 0.5
+				var keep := lerpf(1.0, UNDER, hidden[q] * smoothstep(CLEAR, CLEAR + 2.0, ScreenSieve.on_screen(Vector3(middle.x - _look_at.x, 0.0, middle.y - _look_at.y)).length()))
+				lists[mesh].append_array(own.slice(0, ceili(own.size() / 16.0 * share() * keep) * 16))
 	for mesh: Mesh in _together:
 		_together[mesh].visible = lists.has(mesh)
 	for mesh: Mesh in lists:
@@ -283,6 +294,32 @@ func show_only(picture: Rect2) -> void:
 		Plants3D.fill(_together[mesh].multimesh, lists[mesh], 16)
 
 
+## How much of each quarter of a part (0 to 1) the camera cannot see for crowns. Reckoned again only when a chunk of trees before it came or went.
+func _behind_crowns(part: Vector2i, plants: Plants3D) -> PackedFloat32Array:
+	var chunk := Vector2i(floori(part.x / 2.0), floori(part.y / 2.0))
+	var known := 0
+	for i in 4:
+		known |= int(plants.has(chunk + Vector2i(i & 1, i >> 1))) << i
+	var was: Array = _behind.get(part, [])
+	if not was.is_empty() and was[0] == known:
+		return was[1]
+	var crowns: Array[Rect2] = []
+	for i in 4:
+		crowns.append_array(plants.crowns(chunk + Vector2i(i & 1, i >> 1)))
+	var out := PackedFloat32Array([0, 0, 0, 0])
+	if not crowns.is_empty():
+		for q in 4:
+			for k in 9:
+				var place := (Vector2(part) + Vector2(q & 1, q >> 1) * 0.5 + Vector2(k % 3 + 0.5, k / 3 + 0.5) / 6.0) * PART
+				var p := ScreenSieve.on_screen(Vector3(place.x, ground.height_at(place), place.y))
+				for c in crowns:
+					if ((p - c.position) / c.size).length_squared() < 1.0:
+						out[q] += 1.0 / 9.0
+						break
+	_behind[part] = [known, out]
+	return out
+
+
 func is_new() -> bool:
 	return _new
 
@@ -291,9 +328,10 @@ func is_new() -> bool:
 func _choose(part: Vector2i) -> void:
 	var p: Array = _parts[part]
 	var off := (_look_at - Vector2(part * PART)).clamp(Vector2.ZERO, Vector2.ONE * PART) + Vector2(part * PART) - _look_at
-	var near := off.length() < NEAR + (1.0 if p[3] else 0.0) and share() > 0.7
+	var light := Quality3D.step >= 0 and Quality3D.step <= LIGHT
+	var near := off.length() < NEAR + (1.0 if p[3] else 0.0) and share() > 0.7 and not light
 	var mm: MultiMesh = p[0].multimesh
-	var mesh := tuft(int(p[2]) if near else 0)
+	var mesh := tuft(int(p[2]) if near else 0 if not light else 5)
 	if mm.mesh != mesh:
 		mm.mesh = mesh
 	_new = _new or bool(p[3]) != near or mm.visible_instance_count != ceili(mm.instance_count * share())
@@ -321,10 +359,10 @@ func count() -> Vector2i:
 
 
 ## The meshes: 0 a tuft further away (nine blades of one triangle), LAWN (eight of one), MEADOW and TALL (eight of two: they can
-## bend), 4 a stalk with its seed head.
+## bend), 4 a stalk with its seed head, 5 the light one (LIGHT: five of one), 6 where a patch is tall (four of two).
 static func tuft(what: int) -> ArrayMesh:
 	if _tufts.is_empty():
-		_tufts = [_blades(9, false, 1.25, 1.06), _blades(8, false, 1.1), _blades(8, true, 1.0), _blades(8, true, 1.0), _head()]
+		_tufts = [_blades(9, false, 1.25, 1.06), _blades(8, false, 1.1), _blades(8, true, 1.0), _blades(8, true, 1.0), _head(), _blades(5, false, 2.05, 1.03), _blades(4, true, 1.85)]
 	return _tufts[what]
 
 

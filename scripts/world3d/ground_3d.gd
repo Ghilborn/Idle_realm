@@ -14,6 +14,7 @@ const PERIOD := 768  # every pattern of the shader repeats after this many cells
 const CHUNK := 16
 const TURF := 0.05  # units: so much higher grass stands than what lies beside it (as ground_lies.gdshaderinc has it)
 const LEVEL := 0.002  # levels: land that differs less is level
+const SMOOTH := 0.045  # levels: land that bends less between the corners of its cells needs no points there
 const REACH := 2  # cells from which a wall darkens the ground
 const DARK := [0.10, 0.24, 0.32, 0.24, 0.10]  # how a wall's shade spreads: about 1.5 cells to each side
 const MAX_KINDS := 32
@@ -89,6 +90,7 @@ static var _about: Array = []
 static var _turfs := PackedByteArray()  # kind -> 1 = grass with blades
 static var _noise: Array[ImageTexture] = []
 static var _flat_mesh: ArrayMesh
+static var _fine_points := PackedVector3Array()
 static var _fine_mesh: ArrayMesh
 
 
@@ -561,6 +563,58 @@ func _is_level(chunk: Vector2i) -> bool:
 	return _rim_level(chunk)
 
 
+## Raised land: a cell that runs straight from corner to corner is one square, any other four, and its neighbours meet its points. The rim
+## of the chunk has all the points of the other meshes.
+func _bent_mesh(chunk: Vector2i) -> ArrayMesh:
+	mesh(true)  # (its points)
+	const M := CHUNK + 2
+	const M2 := CHUNK * 2
+	var first := chunk * M2
+	var bent := PackedByteArray()
+	bent.resize(M * M)
+	bent.fill(1)  # (round it all: what lies beside the rim may be bent)
+	var straight := 0
+	for y in CHUNK:
+		for x in CHUNK:
+			var p := first + Vector2i(x, y) * 2
+			var a := _high_of(p)
+			var b := _high_of(p + Vector2i(2, 0))
+			var c := _high_of(p + Vector2i(0, 2))
+			var d := _high_of(p + Vector2i(2, 2))
+			if absf(_high_of(p + Vector2i(1, 0)) - (a + b) * 0.5) < SMOOTH and absf(_high_of(p + Vector2i(0, 1)) - (a + c) * 0.5) < SMOOTH and absf(_high_of(p + Vector2i(1, 1)) - (a + d) * 0.5) < SMOOTH and absf(_high_of(p + Vector2i(2, 1)) - (b + d) * 0.5) < SMOOTH and absf(_high_of(p + Vector2i(1, 2)) - (c + d) * 0.5) < SMOOTH:
+				bent[(y + 1) * M + x + 1] = 0
+				straight += 1
+	if straight < CHUNK:
+		return mesh(true)
+	var idx := PackedInt32Array()
+	const W := M2 + 1  # (the points lie as in the fine mesh)
+	for y in CHUNK:
+		for x in CHUNK:
+			var i := y * 2 * W + x * 2
+			var k := (y + 1) * M + x + 1
+			if bent[k]:
+				for o: int in [i, i + 1, i + W, i + W + 1]:
+					idx.append_array([o, o + 1, o + W + 1, o, o + W + 1, o + W])
+			elif not (bent[k - M] or bent[k + 1] or bent[k + M] or bent[k - 1]):
+				idx.append_array([i, i + 2, i + W * 2 + 2, i, i + W * 2 + 2, i + W * 2])
+			else:  # a fan round its middle
+				var round_ := [i]
+				if bent[k - M]:
+					round_.append(i + 1)
+				round_.append(i + 2)
+				if bent[k + 1]:
+					round_.append(i + W + 2)
+				round_.append(i + W * 2 + 2)
+				if bent[k + M]:
+					round_.append(i + W * 2 + 1)
+				round_.append(i + W * 2)
+				if bent[k - 1]:
+					round_.append(i + W)
+				for n in round_.size():
+					idx.append_array([i + W + 1, round_[n], round_[(n + 1) % round_.size()]])
+	return _made(_fine_points, idx)
+
+
 func _rim_level(chunk: Vector2i) -> bool:
 	const M := CHUNK * 2 + 1
 	var at := chunk * CHUNK * 2
@@ -703,7 +757,7 @@ func _show(chunk: Vector2i, raised: bool) -> void:
 		add_child(node)
 		_chunks[chunk] = node
 		_place(node, chunk)
-	node.mesh = mesh(raised)
+	node.mesh = _bent_mesh(chunk) if raised else mesh(false)
 
 
 func _send() -> void:
@@ -1007,6 +1061,7 @@ static func mesh(fine: bool) -> ArrayMesh:
 				var i := z * M + x
 				idx.append_array([i, i + 1, i + M + 1, i, i + M + 1, i + M])
 		_fine_mesh = _made(at, idx)
+		_fine_points = at
 		var rim := PackedVector3Array()
 		var fan := PackedInt32Array()
 		for side: Array in [[Vector3(0, 0, 0), Vector3(1, 0, 0)], [Vector3(CHUNK, 0, 0), Vector3(0, 0, 1)], [Vector3(CHUNK, 0, CHUNK), Vector3(-1, 0, 0)], [Vector3(0, 0, CHUNK), Vector3(0, 0, -1)]]:

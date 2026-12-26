@@ -24,7 +24,7 @@ def smooth(a, b, x):
 
 # ------------------------------------------------------------------------------------------------------------------ one leaf
 
-def oak_leaf(q, L, wide=1.0, turning=.05):
+def oak_leaf(q, L, wide=1.0, turning=.05, deep=.60):
     """Points (rows x columns x 3), colour and light-through of a leaf that lies along +x with its face up."""
     nu, nv = 72, 33
     u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(-1, 1, nv), indexing='ij')
@@ -33,7 +33,7 @@ def oak_leaf(q, L, wide=1.0, turning=.05):
     k = 4.35
     wave = .5 - .5 * np.cos((u * k + phase - .10) * math.tau)  # 1 in the middle of a lobe
     body = np.sin(np.pi * np.clip(u, 0, 1) ** 1.38) ** .55 * (.42 + .58 * smooth(.05, .52, u)) * (1 - .34 * smooth(.70, 1, u))
-    w = .262 * wide * body * (1 - .60 * (1 - wave ** .42) * smooth(.06, .22, u) * (1 - .8 * smooth(.88, 1, u)))
+    w = .262 * wide * body * (1 - deep * (1 - wave ** .42) * smooth(.06, .22, u) * (1 - .8 * smooth(.88, 1, u)))
     w = np.maximum(w, .013 * (1 - u) + .002)
     y = v * w
     x = u * .93 + .15 * np.abs(v) ** 1.4 * w / .24 * (1 - u * .6)  # lobes point forward
@@ -85,7 +85,7 @@ def small_leaf(q, L, form):
         dark, light, rib, fold, droop = np.array([.030, .095, .016]), np.array([.105, .225, .036]), np.array([.20, .32, .08]), .35, q.uniform(.0, .5)
     else:
         w = .37 * np.clip(u * 3.2, 0, 1) ** .80 * np.clip((1 - u) * 1.12, 0, 1) ** .95 * (1 + .07 * np.cos(u * 62))
-        dark, light, rib, fold, droop = np.array([.046, .138, .022]), np.array([.140, .290, .046]), np.array([.30, .40, .13]), .35, q.uniform(.1, .7)
+        dark, light, rib, fold, droop = np.array([.060, .112, .030]), np.array([.165, .245, .066]), np.array([.27, .34, .15]), .35, q.uniform(.1, .7)
     vein = np.exp(-(a / (.13 if form == 'willow' else .055)) ** 2) + .30 * np.exp(-((((u - a * .30) * 6.5) % 1 - .5) / .09) ** 2) * (a < .85) * (form != 'willow')
     y = v * w
     z = fold * np.abs(y) - .02 * vein * w / .3 + .03 * np.sin(u * 8 + q.uniform(0, 6)) * a * w
@@ -245,7 +245,7 @@ def strand(q, form):
     top, low = TALL / 2, -TALL / 2 + .10
     wave = .010 * np.sin(t * 17 + q.uniform(0, 6)) + .008 * np.sin(t * 31 + q.uniform(0, 6))
     line = np.concatenate([wave, top + (low - top) * t, .01 * np.sin(t * 23 + 1)], 1)
-    m.twig(line, .0062, .0020, (.155, .125, .045) if form == 'willow' else (.100, .062, .042))
+    m.twig(line, .0062 if form == 'willow' else .0044, .0020, (.155, .125, .045) if form == 'willow' else (.150, .105, .070))
     y, i = top - .01, 0
     while y > low:
         f = (top - y) / (top - low)
@@ -257,16 +257,17 @@ def strand(q, form):
             step = q.uniform(.015, .028)
             L = min(L, .142 / math.sin(open_))  # (it stays in the picture)
         else:
-            L = q.uniform(.070, .100) * (1 - .2 * f ** 3)
-            open_ = q.uniform(.5, 1.25)
-            step = q.uniform(.034, .062)
+            L = q.uniform(.062, .104) * (1 - .2 * f ** 3)
+            open_ = q.uniform(.15, 1.45)
+            step = q.choice((q.uniform(.006, .016), q.uniform(.014, .030), q.uniform(.034, .058)))
+            s = s if q.random() < .75 else -s
         p, c, th = small_leaf(q, L, form)
         if q.random() < .24:  # its pale side
             grey = c.mean(-1, keepdims=True)
             c = c * .35 + grey * np.array([1.02, 1.12, .78]) * .85
         roll = q.uniform(-1.0, 1.0)
         p = turned(p, -math.pi / 2 + s * open_, q.uniform(-.35, .35), roll)
-        stalk = np.array([s * math.sin(open_), -math.cos(open_), 0]) * (.012 if form == 'willow' else .030)
+        stalk = np.array([s * math.sin(open_), -math.cos(open_), 0]) * (.012 if form == 'willow' else q.uniform(.018, .055))
         if form == 'birch':
             m.twig([at, at + stalk * .6, at + stalk], .0022, .0016, (.16, .16, .05))
         m.grid(p + at + stalk + [0, 0, q.uniform(-.03, .05)], c * q.uniform(.72, 1.16), th)
@@ -275,7 +276,69 @@ def strand(q, form):
     return m
 
 
-STRANDS = {k: (lambda q: strand(q, 'willow')) if k < 5 else (lambda q: strand(q, 'birch')) for k in range(9)}
+def brush(q):
+    """A twig of a Scots pine: needles in pairs all round it, stiff, a little forward, the bare reddish wood seen between them; a tuft at its tip."""
+    m = Mesh()
+    top, low = TALL / 2, -TALL / 2 + .135
+    t = np.linspace(0, 1, 60)[:, None]
+    line = np.concatenate([.006 * np.sin(t * 15 + q.uniform(0, 6)), top + (low - top) * t, .006 * np.sin(t * 21)], 1)
+    m.twig(line, .0085, .0050, (.165, .092, .050))
+    def needle(at, way, size, k):
+        g = np.linspace(0, 1, 5)[:, None]
+        mid = at + way * g * size + np.array([0, -.004, 0]) * g ** 2
+        side = np.array([-way[1], way[0], 0]) / max(math.hypot(way[0], way[1]), .3)
+        wide = side * (.0027 * (1 - g ** 5) + .0009)
+        young = smooth(.80, 1, k) * q.uniform(0, .6)
+        c = np.array([.105, .142, .044]) * (1 - young) + np.array([.180, .215, .062]) * young
+        c = c * q.uniform(.60, 1.45) * (.62 + .48 * g)
+        m.grid(np.stack([mid - wide, mid + [0, 0, .0015], mid + wide], 1), np.repeat(c[:, None], 3, 1), .34)
+    end, i = low, 0
+    while end < top:  # tuft after tuft: a ball of needles that open wide at the end of each year's wood, bare twig between them
+        for j in range(230):
+            y = end + .27 * q.random() ** 1.25
+            a = i * 2.39996
+            open_ = q.uniform(.0, 1.0) if y < end + .03 else q.uniform(.60, 1.35)
+            way = np.array([math.sin(open_) * math.cos(a), -math.cos(open_), math.sin(open_) * math.sin(a)])
+            k = np.clip((top - y) / (top - low), 0, 1)
+            needle(np.array([np.interp(k, t[:, 0], line[:, 0]), y, 0]), way, min(q.uniform(.105, .160), .154 / max(abs(way[0]), .1)), 1 - (end - low) / 2.6)
+            i += 1
+        for j in range(14):  # a few old ones on the wood above it
+            y, a, open_ = end + q.uniform(.14, .30), q.uniform(0, math.tau), q.uniform(.7, 1.2)
+            way = np.array([math.sin(open_) * math.cos(a), -math.cos(open_), math.sin(open_) * math.sin(a)])
+            k = np.clip((top - y) / (top - low), 0, 1)
+            needle(np.array([np.interp(k, t[:, 0], line[:, 0]), y, 0]), way, q.uniform(.08, .12), 0)
+        end += q.uniform(.33, .43)
+    return m
+
+
+def oak_twig(q):
+    """A twig of an oak: small lobed leaves on short stalks, in bunches with a bit of bare wood between them."""
+    m = Mesh()
+    top, low = TALL / 2, -TALL / 2 + .12
+    t = np.linspace(0, 1, 60)[:, None]
+    line = np.concatenate([.012 * np.sin(t * 13 + q.uniform(0, 6)), top + (low - top) * t, .01 * np.sin(t * 19)], 1)
+    m.twig(line, .0085, .0045, (.120, .098, .066))
+    y, i = top, 0
+    while y > low - .001:
+        k = (top - y) / (top - low)
+        at = np.array([np.interp(k, t[:, 0], line[:, 0]), y, 0])
+        many = q.choice((1, 2, 2, 3)) if y - low > .03 else 6
+        for j in range(many):
+            s = 1 if (i + j) % 2 else -1
+            a = -math.pi / 2 + s * (q.uniform(.35, 1.25) if y - low > .03 else q.uniform(.0, 1.25))
+            L = min(q.uniform(.140, .205), .152 / max(abs(math.cos(a)), .3))
+            p, c, th = oak_leaf(q, L, q.uniform(.92, 1.10), 0, .78)
+            pitch = q.uniform(-.35, .45)
+            p = turned(p, a, pitch, q.uniform(-.7, .7))
+            stem = np.array([math.cos(a), math.sin(a), 0]) * .016
+            m.twig([at, at + stem], .0028, .0020, (.12, .14, .05))
+            m.grid(p + at + stem + [0, 0, q.uniform(-.03, .06)], (c * .72 + c.mean(-1, keepdims=True) * [.32, .34, .20]) * q.uniform(.62, 1.15), th)
+        y -= q.uniform(.045, .100)
+        i += many
+    return m
+
+
+STRANDS = {k: (lambda q: strand(q, 'willow')) if k < 5 else (lambda q: strand(q, 'birch')) if k < 9 else brush if k < 13 else oak_twig for k in range(16)}
 
 
 def strand_sheet(out, only):

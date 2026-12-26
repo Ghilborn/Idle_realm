@@ -250,7 +250,6 @@ func _house(kit: Dictionary, b: Dictionary) -> void:
 	var list := Stand.spots(kit, view, corner, dice)
 	var mi := MeshInstance3D.new()
 	mi.mesh = Stand.melt(kit, list, Stand.lie(view, corner, dice))
-	mi.material_override = _plain()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	things.add_child(mi)
 	mi.set_instance_shader_parameter("fire_b", KitHouse._mean_one(KitHouse.CANDLE) * (1.0 if String(args.get("looks", "day")).contains("night") else 0.2))

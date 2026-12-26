@@ -158,7 +158,10 @@ static func _part(m: Dictionary, some: PackedInt32Array) -> Dictionary:
 	out[Mesh.ARRAY_COLOR] = col
 	out[Mesh.ARRAY_TEX_UV] = uv
 	out[Mesh.ARRAY_INDEX] = idx
-	return {"arrays": out, "run": run}
+	var part := {"arrays": out, "run": run}
+	if m.has("own"):
+		part["own"] = m.own
+	return part
 
 
 static func _key(v: Vector3) -> Vector3i:

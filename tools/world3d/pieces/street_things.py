@@ -203,46 +203,8 @@ def tub():
 
 
 # ---- round a yard ------------------------------------------------------------------------------------------------------------
-def paling(x0, x1, y=0.0, broken=()):
-    items = []
-    n = max(1, round((x1 - x0) / .165))
-    for i in range(n):
-        x = x0 + (x1 - x0) * (i + .5) / n
-        h = .92 + dice(.05)
-        lean = dice(.012)
-        if i in broken:
-            h *= .45
-        f = np.array([(1., 0, lean), (-lean, 0, 1.), (0, -1., 0)])
-        items.append(Solid((x, y - .034, h / 2 + .03), f, [(-.055, -h / 2), (.055, -h / 2), (.055, h / 2 - .05), (0, h / 2 + .02), (-.055, h / 2 - .05)], .013, c('grey', dice(.16)), WOOD, R.random() * 9, bev=chip(.006)))
-    for z in (.30, .70):
-        items.append(bar((x0, y, z), (x1, y, z), .04, .075, 'greyd', dice(.08) + .1, .008))
-    return items
-
-
 def post(x, y=0.0, h=1.08):
     return [block((x, y, 0), (.11, .11, h), 'greyd', .06 + dice(.05), .014)]
-
-
-def fence():
-    """One cell of paling, a post at its west end: lay them side by side; fence_corner or a post ends the row."""
-    solids(paling(-.5, .5) + post(-.5))
-
-
-def fence_broken():
-    solids(paling(-.5, .5, broken=(1, 2, 4)) + post(-.5))
-
-
-def fence_corner():
-    solids(post(0))
-
-
-def fence_gate():
-    """A gate of one cell, a little open."""
-    solids(post(-.5, 0, 1.22) + post(.5, 0, 1.22))
-    items = paling(-.42, .42, 0)
-    items.append(bar((-.40, .01, .30), (.40, .01, .70), .035, .07, 'wood', .05, 0))
-    solids(items)
-    ring((.34, -.06, .60), .05, .009, surface('iron', .5))
 
 
 def wall_low():
@@ -627,6 +589,6 @@ def lantern_at(x, y, z):
 
 
 MADE = {'hitching_post': hitching_post, 'cart': cart, 'barrow': barrow, 'bench': bench, 'signpost': signpost, 'sack': sack, 'sacks': sacks, 'bucket': bucket, 'tub': tub,
-        'fence': fence, 'fence_broken': fence_broken, 'fence_corner': fence_corner, 'fence_gate': fence_gate, 'wall_low': wall_low, 'ladder': ladder, 'laundry': laundry,
+        'wall_low': wall_low, 'ladder': ladder, 'laundry': laundry,
         'coop': coop, 'outhouse': outhouse, 'fountain': fountain, 'statue_knight': lambda: statue('knight'), 'statue_scholar': lambda: statue('scholar'), 'gallows': gallows,
         'brazier': brazier, 'standing_stone': standing_stone, 'boat': boat, 'fishing_boat': fishing_boat, 'net_rack': net_rack, 'ore_heap': ore_heap, 'lamp_post': lamp_post}

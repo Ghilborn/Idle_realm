@@ -45,6 +45,8 @@ static func spots(kit: Dictionary, view: Array, corner: Vector2, dice: int) -> A
 			continue
 		seen[key] = true
 		var mesh: String = k.mesh if k.mesh is String else k.mesh[0 if p.get("calm", false) else posmod(hash([dice, p.u, p.v, String(p.id).left(6), roundi(p.z)]), (k.mesh as Array).size())]
+		if k.get("walk", false):  # its models follow each other along the wall
+			mesh = k.mesh[KitHouse.walked(turn, float(p.u) - corner.x, float(p.v) - corner.y) % (k.mesh as Array).size()]
 		if mesh == "":
 			continue
 		var at := Vector3(float(p.u) - corner.x + 0.5, float(p.z) / Iso3D.PX_UP + float(k.get("up", 0.0)), float(p.v) - corner.y + 0.5)
@@ -65,12 +67,13 @@ class Lie:
 	var to := 1.0
 	var along_x := true
 	var dice := 0.0
+	var soft := 1.0  # a log house has settled more than others
 
 	func dip(p: Vector3) -> float:
 		var up := clampf((p.y - low) / maxf(high - low, 0.5), 0.0, 1.0)
 		var a := clampf(((p.x if along_x else p.z) - from) / maxf(to - from, 1.0), 0.0, 1.0)
 		var wave := sin(p.x * 1.9 + dice) * sin(p.z * 2.3 + dice * 1.7) + 0.6 * sin((p.x + p.z) * 0.8 + dice * 0.6)
-		return up * (minf(SAG * (to - from), 0.16) * 4.0 * a * (1.0 - a) + WAVE * wave)
+		return up * soft * (minf(SAG * (to - from), 0.16) * 4.0 * a * (1.0 - a) + WAVE * wave)
 
 	## Light and dark that drift over the house; under the eaves and at the foot of a wall it is darker.
 	func shade(p: Vector3, roof: bool) -> float:
@@ -89,6 +92,8 @@ static func lie(view: Array, corner: Vector2, dice: int) -> Lie:
 	var top := -INF
 	for p: Dictionary in view:
 		var id := String(p.id)
+		if String(p.sheet).ends_with("walls4_log"):
+			out.soft = 2.2
 		if p.role == "roof":
 			foot = minf(foot, p.z)
 			top = maxf(top, p.z)
@@ -120,7 +125,7 @@ static func floors(kit: Dictionary, parts: Array, corner: Vector2, sort: String)
 
 
 ## All of `list` in one mesh.
-static func melt(kit: Dictionary, list: Array[Dictionary], how: Lie) -> ArrayMesh:
+static func melt(kit: Dictionary, list: Array[Dictionary], how: Lie, room := false) -> ArrayMesh:
 	var run := {}
 	for k: String in kit.run:
 		run[int(k)] = float(kit.run[k])
@@ -140,6 +145,8 @@ static func melt(kit: Dictionary, list: Array[Dictionary], how: Lie) -> ArrayMes
 		var c: PackedColorArray = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
 		var uv: PackedVector2Array = (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array).duplicate()
 		var along := t.basis.x.dot(t.origin)
+		if KitHouse.own_array(s.mesh) != "":
+			along += floorf(t.basis.z.dot(t.origin) + 0.1) * KitHouse.HOP
 		var stack := String(s.id).begins_with("chimney")
 		var sink := how.dip(t.origin) if stack else 0.0
 		var cut: float = s.get("cut", INF)
@@ -186,10 +193,15 @@ static func melt(kit: Dictionary, list: Array[Dictionary], how: Lie) -> ArrayMes
 	arrays[Mesh.ARRAY_COLOR] = col
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = idx
-	var out := ArrayMesh.new()
-	if pos.size() > 0:
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return out
+	if pos.is_empty():
+		return ArrayMesh.new()
+	var own := ""
+	for s in list:
+		own = own if own != "" else KitHouse.own_array(s.mesh)
+	var both := KitHouse.dressed(arrays, own)
+	for i in both[1].size():
+		(both[0] as ArrayMesh).surface_set_material(i, KitHouse._material(both[1][i], room))
+	return both[0]
 
 
 static func _place(p: Dictionary) -> Vector2:
@@ -229,10 +241,20 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 				var better := not signs.has(_place(p).snapped(Vector2(0.5, 0.5))) and (stall.is_empty() or posmod(dice, 2) == 0)
 				if better:
 					stall = p
-	var out: Array = []
+	var logs := view.any(func(o: Dictionary) -> bool: return String(o.sheet).ends_with("walls4_log"))
+	var out: Array = KitHouse.lived_in(view, door, hung, dice) if logs and stall.is_empty() else []
 	for p: Dictionary in view:
 		var id := String(p.id)
 		var f := id.right(1)
+		if KitHouse.beside_porch(p, out):
+			p = p.duplicate()
+			p["calm"] = true
+		if p.role == "chimney" and logs:
+			p = p.duplicate()
+			p.id = id.replace("chimney", "chimney_rough")
+		if logs and id in ["post_outer", "post_outer_upper"]:
+			p = p.duplicate()
+			p.id = id + KitHouse.corner_of(p, view)
 		if id.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_place(p)) < 1.6):
 			p = _clear_of(p, view, stacks)
 			if p.is_empty():

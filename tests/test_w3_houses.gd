@@ -42,7 +42,7 @@ func every_row_has_its_model() -> void:
 
 ## Pieces that may stand beside each other reach both ends of their cell, and end at one height there.
 func neighbours_meet() -> void:
-	var groups := [["slate_steep_mid_"], ["slate_shallow_mid_"], ["slate_steep_eave_"], ["thatch_steep_mid_"], ["thatch_shallow_mid_"], ["thatch_steep_eave_"], ["clay_steep_mid_"], ["clay_shallow_mid_"], ["clay_steep_eave_"], ["log_shallow_mid_"]]
+	var groups := [["slate_steep_mid_"], ["slate_shallow_mid_"], ["slate_steep_eave_"], ["thatch_steep_mid_"], ["thatch_shallow_mid_"], ["thatch_steep_eave_"], ["clay_steep_mid_"], ["clay_shallow_mid_"], ["clay_steep_eave_"], ["log_shallow_slope_"]]
 	for s: String in ["timber", "fieldstone", "sandstone", "castlestone", "adobe", "log"]:
 		groups.append_array([[s + "_wall_", s + "_window_"], [s + "_upper_"], [s + "_plinth_"], [s + "_stub_"]])
 	for g: Array in groups:

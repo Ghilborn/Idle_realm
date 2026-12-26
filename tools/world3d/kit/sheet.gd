@@ -19,6 +19,7 @@ var kit: Dictionary
 var samples: Array = []
 var shop_types: Array = []
 var out := "/tmp/kit"
+var pan := Vector2.ZERO  # --pan=right,up: moves the picture's middle, in units on the screen
 var lamps := 1.0
 var lights: Array = []
 
@@ -32,6 +33,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
+		elif a.begins_with("--pan="):
+			pan = Vector2(float(a.trim_prefix("--pan=").get_slice(",", 0)), float(a.trim_prefix("--pan=").get_slice(",", 1)))
 		elif not a.begins_with("--"):
 			shots.append(a)
 	DirAccess.make_dir_recursive_absolute(out)
@@ -112,6 +115,7 @@ func _shot(what: String) -> void:
 			look = _rows(bits[1].split(",") if bits[1].contains("s") or bits[1].contains("g") else PackedStringArray(["timber", "fieldstone"]))
 			high = look.y
 			look.y = 0.0
+	look += Vector3(0.7071068, 0.0, -0.7071068) * pan.x + Vector3(-0.3535534, 0.8660254, -0.3535534) * pan.y
 	Iso3D.aim(cam, look, high / zoom * Iso3D.PX)
 	cam.current = true
 	if bits[0] == "stairs" and bits[1].contains("/"):
@@ -147,12 +151,14 @@ func _material(room := false) -> ShaderMaterial:
 
 func _show(list: Array[Dictionary], how: RefCounted, room := false) -> int:
 	var mi := MeshInstance3D.new()
-	mi.mesh = Stand.melt(kit, list, how)
-	mi.material_override = _material(room)
+	mi.mesh = Stand.melt(kit, list, how, room)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED  # (the 2D kit has no back walls and no far slopes: the sun comes in there)
 	place.add_child(mi)
 	mi.set_instance_shader_parameter("fire_b", KitHouse._mean_one(KitHouse.CANDLE) * lamps)
-	return (mi.mesh as ArrayMesh).surface_get_array_index_len(0) / 3 if list.size() > 0 else 0
+	var many := 0
+	for i in (mi.mesh as ArrayMesh).get_surface_count():
+		many += (mi.mesh as ArrayMesh).surface_get_array_index_len(i) / 3
+	return many
 
 
 func _lamp(at: Vector2, power: float, reach: float) -> void:

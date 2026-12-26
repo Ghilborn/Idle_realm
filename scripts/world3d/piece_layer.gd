@@ -182,7 +182,7 @@ func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
 	var up := Iso3D.up_of_px((world.generator.height_at(cell) + world.generator.land_level(Vector2(cell) + off)) * Heights.level_px())
 	if not into.has(p[0]):
 		into[p[0]] = []
-	into[p[0]].append(Transform3D(Basis(Vector3.UP, world.generator.cell_random(cell, 75) * TAU).scaled(Vector3.ONE * size), Vector3(at.x + off.x, up, at.y + off.y)))
+	into[p[0]].append(Transform3D(Basis(Vector3.UP, _turn(p[0], world.generator.cell_random(cell, 75))).scaled(Vector3.ONE * size), Vector3(at.x + off.x, up, at.y + off.y)))
 
 
 ## The line of things.json for what grows on a cell, "" = nothing with a body.
@@ -191,6 +191,11 @@ static func plant_of(gen: WorldGenerator, cell: Vector2i) -> String:
 	if code > 0:
 		return str(code) if cfg().plants.has(str(code)) else ""
 	return "wild" if gen.tile_at(cell) == WorldGenerator.Tile.TREE and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW else ""
+
+
+## Bushes stand any way round; a tree turns only a little: its light is laid in it for the sun's side, and its twigs show best from the camera's.
+static func _turn(id: String, r: float) -> float:
+	return (r - 0.5) * 1.2 if Plants3D.is_tree(id) else r * TAU
 
 
 ## Dark spots on the ground, for a node that is moved with its owner.
@@ -242,9 +247,11 @@ func add_item(item: Dictionary) -> Variant:
 	var kind := String(item.data.get("kind", ""))
 	if CornerLook.leaves_out(kind):
 		return Node3D.new()
-	if kind == "stall":
-		kind = _stall_now(item.cell)
+	if kind == "stall" or kind == "chest":
+		kind = _now(kind, item.cell)
 	var list: Variant = cfg().props.get(kind) if item.kind == "prop" else null
+	if item.data.has("pieces"):  # (a fence: Fences3D)
+		list = item.data.pieces
 	if item.data.has("piece"):
 		list = [[item.data.piece, 0.0, 0.0, 0.0, item.data.get("size", 1.0)]]
 	if list == null:
@@ -255,10 +262,10 @@ func add_item(item: Dictionary) -> Variant:
 	var node := Node3D.new()
 	node.position = Iso3D.place(item.cell, Iso3D.up_of_px((world.generator.height_at(item.cell) + world.generator.land_level(Vector2(item.cell))) * Heights.level_px()))
 	node.position += Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
-	_set_pieces(node, list, float(item.data.get("turn", 0.0)))
+	_set_pieces(node, list, _turn_of(item.data))
 	if cfg().sized.has(kind):
 		node.scale = Vector3.ONE * float(item.data.get("size", cfg().sized[kind])) / float(cfg().sized[kind])
-	if kind.begins_with("stall"):
+	if kind.begins_with("stall") or kind.begins_with("chest"):
 		_stalls[node] = [item, kind]
 	add_child(node)
 	_ask_for_shadow(node)
@@ -306,6 +313,8 @@ func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
 		# (a thing that lies along y is turned with everything round it; what lies off the middle of its cell stays there)
 		var at := Vector3(p[1], p[5] if p.size() > 5 else 0.0, p[2])
 		var it := piece(p[0], at if list.size() == 1 else Basis(Vector3.UP, deg_to_rad(turn)) * at, float(p[3]) + turn, p[4])
+		if p.size() > 6:  # drawn out along itself
+			it.basis = it.basis * Basis.from_scale(Vector3(p[6], 1.0, 1.0))
 		node.add_child(it)
 		if not _street.has(p[0]):  # (a bush in a tub)
 			continue
@@ -337,7 +346,17 @@ func _stall_now(cell: Vector2i) -> String:
 	return "stall_open" if posmod(hash([cell.x, cell.y]), 3) == 0 else "stall"
 
 
-## The hero rents a stall, sets wares out or sells the last of them: the stall changes where it stands.
+func _now(kind: String, cell: Vector2i) -> String:
+	if kind.begins_with("stall"):
+		return _stall_now(cell)
+	return "chest_open" if world.generator.dungeons != null and world.generator.dungeons.opened.has(cell) else "chest"
+
+
+static func _turn_of(data: Dictionary) -> float:
+	return float(data.get("turn", {"E": 90.0, "N": 180.0, "W": 270.0}.get(data.get("facing", "S"), 0.0)))
+
+
+## The hero rents a stall, sets wares out or sells the last of them, or opens a chest: it changes where it stands.
 func _look_at_stalls(delta: float) -> void:
 	_look_again -= delta
 	if _look_again > 0.0:
@@ -348,12 +367,12 @@ func _look_at_stalls(delta: float) -> void:
 			_stalls.erase(node)
 			continue
 		var was: Array = _stalls[node]
-		var now := _stall_now(was[0].cell)
+		var now := _now(was[1], was[0].cell)
 		if now != was[1]:
 			was[1] = now
 			for old: Node in node.get_children():
 				old.queue_free()
-			_set_pieces(node, cfg().props[now], float(was[0].data.get("turn", 0.0)))
+			_set_pieces(node, cfg().props[now], _turn_of(was[0].data))
 			_ask_for_shadow(node)
 			_draw_together(node)
 

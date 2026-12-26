@@ -3,7 +3,8 @@ extends Node3D
 ## All that grows in the running game, drawn with one MultiMesh for each kind and mesh, whatever number of chunks it stands in
 ## (docs/plans/world_rebuild, S2-37; GUIDE.md 8.4). Each chunk's plants lie packed by squares of TILE cells; when the camera has moved a
 ## little, look() puts together the squares and the trees that it sees. The trees nearest to the hero have their fine mesh, as many as the
-## quality step allows (things.json, "near"); all throw the shadow of the middle one, also from outside the picture.
+## quality step allows (things.json, "near"); all throw the shadow of the middle one (or of their far card), also from
+## outside the picture.
 
 const TILE := 1  # cells
 const MOVE := 0.5  # units the camera may go before it is chosen again what to draw
@@ -13,6 +14,7 @@ const HIGH := 0.9  # and how high
 const FAR_OUT := 26.0  # a chunk whose middle lies so far outside the picture shows nothing in it, no shadow either
 const SPARE := 32  # room for so many more plants before a MultiMesh grows
 const FEET := "Feet"
+const SUN_ON_LEAVES := 4  # from this quality step on a tree's shadow is that of its leaves (the middle mesh), below it that of its flat picture (the far card)
 
 var _chunks := {}  # chunk -> {tile -> [{id -> PackedFloat32Array}, its box in cells of the world, that on the screen, the houses that can hide it]}
 var _trees := {}  # chunk -> [[piece, foot, how far its crown reaches, how high, its packed place, how many common trees it is as heavy as]]
@@ -127,7 +129,7 @@ func picture() -> Array:
 	return [ScreenSieve.on_screen(at), _seen_size + Vector2.ONE * MOVE]
 
 
-## name of the drawn thing ("tr_oak_b 0": piece and mesh, "tr_oak_b sun": its shadow) -> the packed places of all that is seen.
+## name of the drawn thing ("tr_oak_b 0": piece and mesh, "tr_oak_b sun" or "flat": its shadow) -> the packed places of all that is seen.
 func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Array[ScreenSieve.Cover], covers_for: int) -> Dictionary:
 	var shown: Array = picture()
 	var frame := Rect2(shown[0] - half, half * 2.0)
@@ -167,7 +169,7 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 			if sun:
 				var tip := to_camera * ((tree[1] as Vector3) + fall * float(tree[3]))
 				if maxf(foot.x, tip.x) > -half.x - side and minf(foot.x, tip.x) < half.x + side and minf(low, tip.y - side * 0.5) < half.y and maxf(top, tip.y + side * 0.5) > -half.y:
-					_more(out, String(tree[0]) + " sun", tree[4])
+					_more(out, String(tree[0]) + (" sun" if Quality3D.step >= SUN_ON_LEAVES else " flat"), tree[4])
 	_covers_for = covers_for
 	seen.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var near := int((PieceLayer.cfg().near as Array)[clampi(Quality3D.step, 0, 5)])
@@ -217,7 +219,7 @@ func _node(key: String) -> MultiMeshInstance3D:
 	mi.name = key
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = PieceLayer.flat() if id == FEET else Pieces3D.mesh_of(id, 0 if key.ends_with(" 0") else 1)
+	mm.mesh = PieceLayer.flat() if id == FEET else Pieces3D.mesh_of(id, 0 if key.ends_with(" 0") else 2 if key.ends_with(" flat") else 1)
 	mi.multimesh = mm
 	mi.material_override = PieceLayer.spot() if id == FEET else Pieces3D.leaf_material()
 	return mi
@@ -225,7 +227,7 @@ func _node(key: String) -> MultiMeshInstance3D:
 
 ## (A bush's dark is that of its foot; a second drawing for the sun doubles its cost. Flowers never throw one.)
 static func _casts(key: String) -> GeometryInstance3D.ShadowCastingSetting:
-	if key.ends_with(" sun"):
+	if key.ends_with(" sun") or key.ends_with(" flat"):
 		return GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key.contains("bush") and Quality3D.step >= PieceLayer.SUN_ON_BUSHES else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

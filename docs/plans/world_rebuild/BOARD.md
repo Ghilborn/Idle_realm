@@ -52,12 +52,12 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | helper-tavern | done, commit 7d03ed9: 7d03ed9. w3 test world3d 47 passed, 2 failed, the two that also fail without it (walker  |
 | [x] | S2-09 | Kit pieces: timber whole, and fieldstone | XL | S1-18, S1-20 | helper-kit | done, commit f2e7055: ids.sh over ten worlds (1-9, 12; 413 timber and 238 fieldstone houses): 248 + 258 ids, n |
 | [x] | S2-10 | Kit pieces: log, castle stone, sandstone, adobe | XL | S2-09 | helper-kit | done, commit 60064749: Six styles stand and pass their tests (its own proof of 02:39). A fresh reviewer still  |
-| [~] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | helper-catalogue | Dec 26: log stack, bench, crates, sacks, hand cart, fountain remade the fine way (tools/world3d/fine: shapes,  |
+| [~] | S2-11 | Things that stand in a street | L | S1-18, S1-14, S1-23 | helper-catalogue | Dec 26: the owner said yes to remaking all street things except the fences and the chest, which are his own mo |
 | [x] | S2-12 | Everybody has a body | M | S2-02, S1-12, S2-25 | helper-view | done, commit b49dfbc0: w3 test world3d: 33 of 33 (two new: every walker gets a body and loses it, with 30 anim |
 | [~] | S2-13 | Townsfolk in 3D | L | S2-12 | helper-view | PAUSED by the owner. DONE and pushed (3b1ee5a7, c90617ac; 49 world3d tests pass): lod_actor.py, Crowd, the bla |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
-| [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Birch, pine and willow were turned down (reference art came). Willow made again from boughs and single hanging |
+| [~] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | Birch, pine, oak and willow are in the game (7bdd3d7b). Medium: test street 133,000 triangles, 94 draws; marke |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
 | [?] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | PAUSED by the owner 2026-12-25 05:30Z. All pushed: eleven sculpted faces, among them log, adobe and castle sto |
@@ -67,8 +67,8 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
 | [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | helper-ground | PAUSED by the owner 2026-12-25 ('Pause work and update tracking document'); claim kept. DONE and pushed: town  |
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
-| [~] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | 2026-12-26: Med, 540 x 960, zoom 0.71, step 18 s: square 21,-13 215k -> 177k triangles and 126 -> 103 world dr |
-| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | FIELDSTONE DONE and pushed, owner's yes 2026-12-25: walls ('Yes coarser straw, ridge line more of a area roof  |
+| [~] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | 2026-12-26: whole suite on a7e76b9 with all art: 454 passed, 0 failed (232 green too), both boots run. One fla |
+| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-kit | LOG SET on world3d. 91 of 91 world and house tests pass; ids.sh IDS OK (576 log buildings in ten worlds); chec |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test.  |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |

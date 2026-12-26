@@ -13,6 +13,7 @@ from setkit.core import add
 from setkit import core
 from setkit.core import PANE, PARTS, glow, part
 import addon3d, chimney3d, kit4_walls as KW
+import log_house as LH
 
 W = old.wall3d
 FACE = {s: st['T'] / 2 - .012 for s, st in W.STYLES.items()}  # from the middle of a wall to its plaster
@@ -31,6 +32,27 @@ def _calm(p, q, k, seed, lmin, lspread, offset=None):
 W.course_cuts = _calm
 
 
+class Log(old.kit4_solid.Solid):
+    """A log of a wall: a rod that knows which way it looks (log), the arc in sight, its free ends and what an opening leaves of it."""
+
+
+LOG_R = .16
+
+
+def log_(P0, P1, r, rgb, seed, N, arc=(-62, 62), ends=(), cuts=([],)):
+    s = W.rod(P0, P1, r, rgb, old.K_WOOD, seed, n=8, up=(0, 0, 1))
+    t = Log(s.o, s.R, s.poly, s.ht, s.rgb, s.kind, s.seed)
+    t.log, t.arc, t.ends, t.cuts = np.asarray(N, float), arc, ends, cuts
+    return t
+
+
+def _body_log(wf, st, length, z0, z1, holes, ends, part, seed, phase=0.0):
+    part.solids.append(LH.Logs(wf, length, z0, z1, holes, ends))
+
+
+W.body_log = _body_log
+
+
 def once(key, make):
     if key not in _kept:
         _kept[key] = make()
@@ -47,6 +69,78 @@ def roof_tone(rgb):
         return STRAW
     """Slopes look into the sun."""
     return .5 * np.array((.85, 1, 1.2)) if rgb[2] > rgb[0] else .35 if max(rgb) - min(rgb) < .6 * max(rgb) else np.array((.8, 1, 1.3)) * .8
+
+
+def board_tone(rgb):
+    return np.array((.94, .88, .84)) * .60
+
+
+def away(p, sp):
+    """Which way the slope under a pole looks."""
+    k = int(np.argmax(np.abs(p.R[2])))
+    n = np.array((0, 0, 1.0))
+    n[1 - k] = np.sign(p.o[1 - k] - sp['rc']) * sp['slope']
+    return n / np.linalg.norm(n)
+
+
+def roof_ridge(p, q, at, up, sp, tone, end):
+    """The ridge of a log roof: a split log over it, and on the slopes the branches that hold the topmost boards."""
+    e = np.asarray(p.R[2], float) * p.ht
+    o, k = np.asarray(p.o, float), int(np.argmax(np.abs(e)))
+    LH.branch(o - e, o + e, .088, q, at, up, np.array((0, 0, 1.0)), 0, .77 if tone == 4 else .43, tie=(0, -1, 0) if k == 0 else (1, 0, 0))
+    g, down = sp['slope'], .62
+    for sg in (-1,) if k == 0 else (1,):
+        n = np.zeros(3)
+        n[1 - k], n[2] = sg * g / math.hypot(g, 1), 1 / math.hypot(g, 1)
+        c = o.copy()
+        c[1 - k] += sg * down
+        c[2] = sp['zeave'] + sp['hw'] * g - down * g
+        c = c + n * .10
+        wide = list(q)
+        wide[2 - 2 * k], wide[3 - 2 * k] = o[1 - k] - 2, o[1 - k] + 2
+        LH.branch(c - e, c + e, .070, wide, at, up, n, 1 if tone == 9 else 0, .57, sawn=True)
+
+
+def purlin(p, q, at, up):
+    """The end of a purlin under the verge."""
+    along = np.asarray(p.R[2], float) * p.ht
+    x = abs(along[0]) > abs(along[1])
+    along = along if along.sum() * (1 if x else -1) > 0 else -along
+    o, rad = np.asarray(p.o, float), max(math.hypot(*c) for c in p.poly) * 1.7
+    U = along / np.linalg.norm(along)
+    planes, dice = old.rect(q), abs(o[2]) * 3.7 % 1
+    LH.pole([(o - along, rad), (o + along * (.9 + .2 * dice), rad * .93)], planes, at, up, dice, 1.0, 'beam_c', 8, np.array((1, -1, 1.0)))
+    LH.round_end(o + along * (.9 + .2 * dice), U, U + LH.Z * .15, rad * .93, int(dice * 6), 1.0, planes, at, up, 9)
+
+
+def timber(p, q, at, up, f=1.0):
+    """A board of an old roof, hewn."""
+    P = np.array(p.poly, float)
+    lo, hi = P.min(0), P.max(0)
+    R = np.asarray(p.R, float)
+    half = [((hi[0] - lo[0]) / 2, R[0]), ((hi[1] - lo[1]) / 2, R[1]), (float(p.ht), R[2])]
+    c = np.asarray(p.o, float) + R[0] * (lo[0] + hi[0]) / 2 + R[1] * (lo[1] + hi[1]) / 2
+    (t, N), (b, B), (a, A) = sorted(half, key=lambda h: h[0])
+    N = N if N @ (1, -1, 1.2) > 0 else -N
+    B = B if B[2] > 0 else -B
+    if .3 < abs(A[2]) < .95:  # a barge board: it ends where the other one meets it
+        A = A if A[2] > 0 else -A
+        s, w, cut = (P[:, 0], P[:, 1], []) if a == half[0][0] else (P[:, 1], P[:, 0], [])
+        mid = (w.min() + w.max()) / 2
+        for i in range(len(P)):  # how long it is along its middle: its ends are cut aslant
+            j = (i + 1) % len(P)
+            if (w[i] - mid) * (w[j] - mid) < 0:
+                cut.append(s[i] + (s[j] - s[i]) * (mid - w[i]) / (w[j] - w[i]))
+        if len(cut) == 2:
+            L = R[0] if a == half[0][0] else R[1]
+            t0, t1 = min(cut) - (s.min() + s.max()) / 2, max(cut) - (s.min() + s.max()) / 2
+            if L[2] > 0:
+                t1 -= b * .4
+            else:
+                t0 += b * .4
+            c, a = c + L * (t0 + t1) / 2, (t1 - t0) / 2
+    barge = .3 < abs(A[2]) < .95
+    LH.bar(c - B * (.02 if barge else 0), A, B, N, a, b + (.045 if barge else .012), max(t, .036 if barge else .022), 'beam_a', abs(c[2]) * 3.1 % 1, LH.OAK if barge else (.62, .56, .5), .012, 'tbse', 1.0, old.rect(q), at, up)
 
 
 STRAW = np.array((.40, .395, .33))
@@ -69,18 +163,49 @@ class Roofs:
         if cover == 'thatch':  # bundles as wide as a hand, five courses to a cell: the straws are in their surface
             R3.COVERS['thatch'].update(unit='slab', e_n=4, lk=1.5, w=(.24, .14), th=.05, gap=.0, tone=.14)
             R3.cap = lambda *a: None  # (the coat itself turns over a hip, and a ridge has its cap from straw())
+        if cover == 'log':  # hand-split boards
+            R3.COVERS['log'].update(unit='slab', lk=1.6, w=(.19, .14), th=.045, gap=.012, tone=.34, boards=True, purlins=False)
+            trim_ = R3.trim
+            def trim(specs, si, sp, fac, cv, bbox, tag, out):  # barge boards, as on the other roofs, and the ends of the purlins under them
+                trim_(specs, si, sp, fac, cv, bbox, tag, out)
+                more = []
+                trim_(specs, si, sp, fac, dict(cv, purlins=True, boards=False), bbox, tag, more)
+                out += [p for p in more if len(p.poly) == 10 and p.ht > .2 and max(math.hypot(*q) for q in p.poly) < .057]
+            R3.trim, R3.valleys = trim, lambda *a: None  # (the boards are cut to each other in a crease)
         self.laid, lay_ = set(), R3.covering  # the slates or bundles of a roof, told from its boards and caps
         def covering(sp, j, p, poly, cv, seed, tone_seed, tag, out):
             n = len(out)
             lay_(sp, j, p, poly, cv, seed, tone_seed, tag, out)
+            poles = poles_(R3, sp, p, poly, tag) if cover == 'log' and not tag else []
             for q in out[n:]:
                 self.laid.add(id(q))
                 self.keep.append(q)
+            out += poles
         self.keep, R3.covering = [], covering
         js = RS.plane_jobs('x') + RS.plane_jobs('y') + RS.hip_jobs() + RS.valley_jobs()
         js += [(j[0] + '_rim',) + tuple(j[1:6]) + ('rim',) for j in js if j[0][:1] == 'g']
         js += [RS.dormer_job('x'), RS.dormer_job('y'), RS.dormer_job('x', True), RS.dormer_job('y', True)]
         self.jobs = {j[0]: j for j in js}
+
+
+def poles_(R3, sp, p, poly, tag):
+    """Weight poles across the boards of a log roof."""
+    out, g = [], math.hypot(p[0], p[1])
+    if g < 1e-6:
+        return out
+    k = 0 if abs(p[0]) < 1e-6 else 1  # the plan axis along the eaves
+    n = np.array((-p[0], -p[1], 1.0)) / math.hypot(g, 1)
+    zs = [R3.pz(p, *v[0]) for v in poly]
+    for z in (sp['zeave'] + g * .65,):  # (right before the foot of a dormer; the second one belongs to the ridge)
+        if min(zs) < z < max(zs) - .15:
+            ends = []
+            for a, b, za, zb in zip(poly, poly[1:] + poly[:1], zs, zs[1:] + zs[:1]):
+                if (za - z) * (zb - z) < 0:
+                    t = (z - za) / (zb - za)
+                    ends.append(np.array((a[0][0] + (b[0][0] - a[0][0]) * t, a[0][1] + (b[0][1] - a[0][1]) * t, z)) + n * .10)
+            if len(ends) == 2:
+                R3.rod(ends[0], ends[1], .045, R3.albedo('#6b4a2e'), tag, out, n=8, up=n)
+    return out
 
 
 def roofs(sheet, cover):
@@ -172,7 +297,8 @@ def lay(r, i, tone=4, reach=.02, cut=()):
     slates = [p for p in pr if id(p) in r.laid and len(p.poly) > 2]
     rest = [p for p in pr if id(p) not in r.laid]
     kind = COATS.get(r.cover, 0)
-    if i.endswith('_rim'):
+    wood = old.K_WOOD if r.cover == 'log' else 0
+    if i.endswith('_rim') and not wood or wood and '_cap' in i:
         slates = []  # (the slope behind the ridge is never seen: only its boards are)
     if r.cover == 'thatch':
         rest = [p for p in rest if np.ptp(np.array(p.poly), 0).min() > .03 and not (dorm and .001 < p.ht < .05)]  # (without the thin rods)
@@ -188,19 +314,44 @@ def lay(r, i, tone=4, reach=.02, cut=()):
         boards, out = [], np.array(out)
         R3.strip(np.array(a, float) + z + out * .012, np.array(b, float) + z + out * .012, out, np.array((0, 0, -1.)), .10, .03, 0., R3.albedo((R3.D, 'timber'), -.02), 0., 0, boards, inset=-.004)
         rest += boards
-    old.TONE[:] = roof_tone, old.MATTE
+    if wood:  # its poles, purlins and ridge are logs too
+        rods = [p for p in rest if len(p.poly) >= 5 and p.ht > .05 and np.ptp(np.array(p.poly), 0).max() < .2]
+        rest = [p for p in rest if not any(p is q for q in rods)]
+        for p in rest:
+            p.rgb = R3.albedo('#8a6440') * .55 if p.ht > .04 else R3.albedo('#7a5636') * 1.15
+        branches = [p for p in rods if len(p.poly) == 8 and not dorm and not i.endswith('_rim')]
+        ridge = sorted((p for p in rods if '_cap' in i and len(p.poly) != 8), key=lambda p: -p.o[2])[:1]
+        rods = [] if dorm or i.endswith('_rim') or '_cap' in i else [p for p in rods if len(p.poly) != 8]
+    tone_ = board_tone if wood else roof_tone
+    old.TONE[:] = tone_, old.MATTE
     if i == 'hip_eave':
         rects = [(q[0], specs[0]['x1'] + .16, q[2], q[3]) for q in rects]
     wide = [p for p in rest if max(p.rgb) - min(p.rgb) < .6 * max(p.rgb)] if i.startswith('hip') else []  # caps and lead run across the corners of the cells
     for q in rects:
-        old.solids([p for p in rest if not any(p is w for w in wide)], own=q, at=(cx, cy), up=up, near=.03, above=above, kind=kind or None)
-        old.solids(wide, kind=kind or None, own=(q[0] - (.5 if i == 'hip_far_y_eave' else .1), q[1] + .1, q[2] - .1, q[3] + (.5 if i == 'hip_far_x_eave' else .1)), at=(cx, cy), up=up, near=.03, above=above)
+        if wood:
+            for p in rest:
+                timber(p, (q[0] - .3, q[1] + .3, q[2] - .3, q[3] + .3) if dorm else q, (cx, cy), up)
+            wide = []
+        else:
+            old.solids([p for p in rest if not any(p is w for w in wide)], own=q, at=(cx, cy), up=up, near=.03, above=above, kind=kind or wood or None)
+        old.solids(wide, kind=kind or wood or None, own=(q[0] - (.5 if i == 'hip_far_y_eave' else .1), q[1] + .1, q[2] - .1, q[3] + (.5 if i == 'hip_far_x_eave' else .1)), at=(cx, cy), up=up, near=.03, above=above)
         for p in slates:
-            if not kind:
+            if not kind and not wood:
                 old.face(p, own=q, at=(cx, cy), up=up, above=above)
+        if wood:
+            if '_cap' not in i:
+                LH.shakes(r, specs, list(tags) if dorm else range(len(specs)), q, (cx, cy), up, above, tone, bool(dorm), i.endswith('_rim'), LH.VAR[0] if i[:3] in ('rx_', 'ry_') or dorm else None)
+            for p in rods:
+                purlin(p, q, (cx, cy), up)
+            for p in branches:
+                e = np.asarray(p.R[2], float) * p.ht
+                LH.branch(np.asarray(p.o) - e, np.asarray(p.o) + e, .078, q, (cx, cy), up, away(p, specs[0]), {4: 1, 17: 1, 9: 2}.get(tone, 0), .31)
+            for p in ridge:
+                roof_ridge(p, q, (cx, cy), up, specs[0], tone, i.endswith('_end'))
+            old.TONE[0] = tone_
         if kind:
             straw(r, specs, list(tags) if dorm else range(len(specs)), q, (cx, cy), up, above, '_cap' in i, tone, bool(dorm), '_cap_end' in i)
-        else:
+        elif not wood:
             edges(slates, q, (cx, cy), up, above)
         if dorm or kind:
             continue
@@ -215,7 +366,7 @@ def lay(r, i, tone=4, reach=.02, cut=()):
                 if pts:
                     old.TONE[0] = .3
                     old.flat(pts, (cx, cy), up, old.surface((.03, .04, .07) if r.cover == 'slate' else (.09, .06, .03)))
-                    old.TONE[0] = roof_tone
+                    old.TONE[0] = tone_
     if dorm:
         old.TONE[:] = wall_tone, old.CALM
         dormer(r, cal, j, (cx, cy), up)
@@ -375,7 +526,7 @@ def dormer(r, cal, j, at, up):
     planes = [(pl[0], pl[1], pl[2] - (.22 if r.cover == 'thatch' else .05)) for pl in R3.spec_planes(cal.specs[-1])]
     cream = W.srgb_lin(W.STYLES['timber']['stucco'])
     face, plane, c, z, h, w = cal.dorm
-    z += .07 if r.cover == 'thatch' else 0
+    z += {'thatch': .07, 'log': .05}.get(r.cover, 0)
     a, b, lo, hi = c - w / 2 - .035, c + w / 2 + .035, z - .035, z + h + .035
     for n, (x0, x1, y0, y1, z0) in enumerate(cal.fills):
         x = face == '-y'
@@ -393,6 +544,9 @@ def dormer(r, cal, j, at, up):
                 x0, x1, y0, y1 = (s0, s1, y0, y1) if x else (x0, x1, s0, s1)
         for u0, u1, v0, v1 in ((s0, a, z0, z0 + 1.4), (b, s1, z0, z0 + 1.4), (a, b, z0, lo), (a, b, hi, z0 + 1.4)) if not n else ((s0, s1, z0, z0 + 1.4),):
             q = (u0, u1, y0, y1) if x else (x0, x1, u0, u1)
+            if r.cover == 'log':
+                LH.siding(q, v0, v1, [(a_, b_, -1, c_) for a_, b_, c_ in planes], at, up, n * .3 + u0, (True, True) if not n and (u1 == s1 if x else u0 == s0) else (x, not x) if not n else (not x, x))
+                continue
             p.solids.append(old.kit4_solid.box(((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, (v0 + v1) / 2), (q[1] - q[0], q[3] - q[2], v1 - v0), cream, 3))
     wf = W.WF(*(((0, plane, 0), (1, 0, 0), (0, -1, 0)) if face == '-y' else ((plane, 0, 0), (0, 1, 0), (1, 0, 0))))
     put(p, None, at, up, planes)
@@ -400,10 +554,30 @@ def dormer(r, cal, j, at, up):
     make_ = D.STYLES['common']['_dormer2' if h < .35 else '_dormer']
     here = np.asarray(wf.p(c, 0, z), float)
     shifted(lambda: make_(D.Set('faces')), (here[0] - at[0], here[2] + up, -(here[1] - at[1])), 0 if face == '-y' else 90)
+    if r.cover == 'log':  # those of a log house are larger: they grow from the spot where their front stands on the slope
+        pl = min((q[:3] for q in R3.spec_planes(j[7].specs[0])), key=lambda q: q[0] * here[0] + q[1] * here[1] + q[2])
+        foot = np.array((here[0] - at[0], pl[0] * here[0] + pl[1] * here[1] + pl[2] + up, -(here[1] - at[1])))
+        part = PARTS[core._now[-1]]
+        part.v[:] = [foot + (np.asarray(v, float) - foot) * 1.24 for v in part.v]
 
 
 # ---- walls ------------------------------------------------------------------------------------------------------------------------
 def put(p, own, at, up, below=(), seen=None, want=None):
+    if any(isinstance(s, (Log, LH.Logs)) for s in p.solids):
+        for s in p.solids:
+            if isinstance(s, Log):  # the log along an upper floor
+                e = np.asarray(s.R[2], float)
+                e = e if e.sum() > 0 else -e
+                o, planes = np.asarray(s.o, float), (old.rect(own) if own else []) + [(a, b, -1, c) for a, b, c in below]
+                rad = max(math.hypot(*c) for c in s.poly)
+                LH.pole([(o - e * s.ht, rad), (o + e * s.ht, rad)], planes, at, up, 0, 1.0, 'beam_c', 8, s.log + LH.Z)
+                if s.ends:
+                    LH.round_end(o + e * s.ht, e, e, rad, 3, 1.0, planes, at, up)
+        for s in p.solids:
+            if isinstance(s, LH.Logs):
+                (LH.gable_boards if below and own else LH.draw)(s, own, at, up, below)
+        p, q = W.Part(), p
+        p.solids, p.sheets, p.glow = [s for s in q.solids if not isinstance(s, (Log, LH.Logs))], q.sheets, q.glow
     old.solids(p.solids, own=own, at=at, up=up, below=below, coats=p.sheets, seen=seen, want=want)
     old.sheets(p.sheets, own=own, at=at, up=up, below=below)
     old.solids(p.glow, own=own, at=at, up=up, below=below, mat=glow('B', level=1.0, shown=PANE), seen=lambda n: abs(n[1]) < .5)
@@ -481,6 +655,20 @@ def quoins(style, floor):
     old.solids(out, up=up, want=in_sight)
 
 
+def crossing(floor, which=''):
+    """The corner of a log house."""
+    z0, z1 = (KW.ground_z0('log'), W.TOP) if not floor else (W.TOP, W.TOP + W.STOREY)
+    LH.corner(z0, z1, -W.TOP if floor else 0, FACE['timber'], which)
+
+
+def band_log(s, free):
+    """The log that lies along an upper floor, from the old rod."""
+    along, x = np.asarray(s.R[2], float) * s.ht, abs(s.R[2][0]) > .5
+    along = along if along.sum() > 0 else -along
+    o = np.array((s.o[0], s.o[1], W.TOP - .04))
+    return log_(o - along, o + along, .1, s.rgb, s.seed * .37 % 1, (0, -1, 0) if x else (1, 0, 0), (-75, 115), (1,) if free else ())
+
+
 def mortar(style):
     return W.srgb_lin(W.STYLES[style]['mortar']) * JOINT
 
@@ -515,13 +703,20 @@ def post(floor):
 
 
 def plinth(style, seed):
+    if style == 'log':
+        return LH.footing(-.5, .5, LH.VAR[0], FOOT)
     old.TONE[:] = wall_tone, old.CALM
     if W.STYLES[style].get('plinth') is None:
         seed = 3.0  # (its courses run on into the wall)
-    (put if W.STYLES[style].get('plinth') else laid)(once(('plinth', style, seed), lambda: KW.plinth_run(style, 'L', seed)), (-.5, .5, -.65, BACK), (0, 0), 0, seen=outer)
+    (put if style == 'timber' else laid)(once(('plinth', style, seed), lambda: KW.plinth_run(style, 'L', seed)), (-.5, .5, -.65, BACK), (0, 0), 0, seen=outer)
+
+
+FOOT = .13  # how far before the middle of a log wall its field stones begin
 
 
 def plinth_corner(style):
+    if style == 'log':
+        return LH.footing_corner(FOOT)
     if W.STYLES[style].get('plinth') is None:
         return quoins(style, -1)
     old.TONE[:] = wall_tone, old.CALM
@@ -542,13 +737,24 @@ def own(style):
 def hole(style, kind):
     if kind in ('door', 'window', 'upper_window') and own(style):
         x0, x1, y0, y1 = _doors().STONE_HOLES[kind.split('_')[-1]]
+        if style == 'log':  # (boards close the ends of the logs all round)
+            x0, x1, y1 = x0 - .045, x1 + .045, y1 + .045
         return (x0, x1, y0, y1) if kind != 'upper_window' else (x0, x1, y0 - .27, y1 - .27)
     return HOLES[kind]
 
 
+def front(style):
+    """Where its own doors and windows stand: before round logs they come a little further out."""
+    return W.STYLES[style]['T'] / 2 if style != 'log' else .205
+
+
 def window(style, floor):
     D = _doors()
-    make_, z = (D.STYLES[style]['_window'], W.STYLES[style]['T'] / 2) if own(style) else (D.pane, FACE[style])
+    if style == 'log':
+        m = D.Set('faces')
+        glass = lambda z: shifted(lambda: D.glass(m, D.WIN_W / 2, D.WIN_H, .012, 0, 1, m.glass), (0, 0, z))
+        return shifted(lambda: LH.window(D.WIN_W, D.WIN_H, front(style), glass, floor), (0, .71 if floor else .98, 0))
+    make_, z = (D.STYLES[style]['_window'], front(style)) if own(style) else (D.pane, FACE[style])
     shifted(lambda: make_(D.Set('faces')), (0, .71 if floor else .98, z))
 
 
@@ -558,13 +764,20 @@ def door(style, opened):
     cell(style, 0, hole(style, 'door'))
     base = once(('plinth', style, 3.0), lambda: KW.plinth_run(style, 'L', 3.0))
     for a, b in ((-.5, x0), (x1, .5)) if mine else ((-.5, -.44), (.44, .5)):
-        (laid if stony(style) else put)(base, (a, b, -.65, BACK), (0, 0), 0, seen=outer)
+        LH.footing(a, b, 1, FOOT) if style == 'log' else (laid if stony(style) else put)(base, (a, b, -.65, BACK), (0, 0), 0, seen=outer)
     def rest():
-        (D.STYLES[style]['_frame'] if mine else D.frame)(D.Set('faces'))
-        shifted(lambda: (D.plank if mine else D.leaf)(D.Set('faces')), D.ABOUT[style]['door']['hinge'] if mine else D.HINGE, -90 if opened else 0)
+        if style == 'log':
+            LH.door_frame(D.DW, D.DH, D.SILL, 0)
+            LH.step_stones(D.DW, D.SILL)
+            LH.cull(PARTS[core._now[-1]], (LH.WAY[0],))
+            made = lambda: LH.leaf(D.DW - 2 * D.RIM - .008, .008, D.DH - D.RIM - .006)
+        else:
+            (D.STYLES[style]['_frame'] if mine else D.frame)(D.Set('faces'))
+            made = lambda: (D.plank if mine else D.leaf)(D.Set('faces'))
+        shifted(made, D.ABOUT[style]['door']['hinge'] if mine else D.HINGE, -90 if opened else 0)
         z, m = (-.40, glow('B', level=.16)) if opened else (-.24, old.surface((.03, .02, .012)))
         old.flat([(x0, -z, D.SILL), (x1, -z, D.SILL), (x1, -z, top), (x0, -z, top)], (0, 0), 0, m)
-    shifted(rest, (0, 0, W.STYLES[style]['T'] / 2 if mine else FACE[style]))
+    shifted(rest, (0, 0, front(style) if mine else FACE[style]))
 
 
 def shop(style, opened):
@@ -622,21 +835,42 @@ def jetty_stone(style):
 def addon(style, i):
     old.TONE[:] = grey_tone if stony(style) else wall_tone, old.CALM
     p, own = addon3d.piece(style, i)
+    if style == 'log' and i.startswith('jetty'):
+        p.solids = [band_log(s, i == 'jetty_corner') if len(s.poly) == 12 else s for s in p.solids]
     if i.startswith('jetty'):
         own = (-.5, .5) + tuple(own[2:])
     put(p, own, (0, 0), 0, seen=outer if i.startswith('jetty') else None, want=units)
 
 
 def make(sheet, i, style, k):
+    LH.VAR[0], LH.WAY[0] = k, int(east(sheet, i))
+    _make(sheet, i, style, k)
+    if style == 'log' and ('door' not in i or 'hood' in i) or i.startswith('chimney_rough'):
+        turns = (0,) if i.startswith(('chimney', 'post', 'plinth_corner', 'jetty_corner')) else (0,) if 'gables' in sheet else (LH.WAY[0],) if sheet == 'walls4_log' and not i.startswith(('plinth', 'door_hood', 'firewood', 'loft')) else (0, 1)  # (a gable is turned later)
+        LH.cull(PARTS[core._now[-1]], turns + ((2,) if i == 'ry_cap_end' else ()))
+
+
+def east(sheet, i):
+    """A wall of logs that looks east: its logs lie half a log higher than those of the others."""
+    return sheet == 'walls4_log' and i.endswith('_R') and not i.startswith(('plinth', 'door_hood', 'firewood', 'loft')) or sheet.endswith('gables_log') and i.startswith('gx')
+
+
+def _make(sheet, i, style, k):
     """The old piece i of a sheet at its own place, y counted as the old kit does. k: which of its variants."""
     if sheet.startswith('walls4_'):
-        floor = int(i.startswith('upper') or i.endswith('_upper'))
+        floor = int(i.startswith('upper') or '_upper' in i)
+        if i.startswith('door_hood'):
+            return outside(LH.hood)
+        if i.startswith('loft'):
+            return outside(LH.loft)
+        if i.startswith('firewood'):
+            return outside(LH.firewood)
         if i.startswith('plinth_corner'):
             return plinth_corner(style)
         if i.startswith('plinth'):
             return outside(lambda: plinth(style, (3.0, 8.0)[k % 2]))
         if i.startswith('post_outer'):
-            return post(floor) if not stony(style) else quoins(style, floor)
+            return crossing(floor, i[-3:]) if style == 'log' else post(floor) if not stony(style) else quoins(style, floor)
         if i.startswith('shop'):
             return outside(lambda: shop(style, 'closed' not in i))
         if i.startswith('upper_door'):
@@ -649,10 +883,12 @@ def make(sheet, i, style, k):
     if sheet.startswith('addons4_'):
         if i == 'jetty_corner' and stony(style):
             return jetty_stone(style)
-        if i == 'jetty_corner':
+        if i == 'jetty_corner' and style != 'log':
             old.TONE[:] = wall_tone, old.CALM
             return old.solids([old.kit4_solid.box((0, 0, z), (2 * r, 2 * r, h), W.srgb_lin(W.STYLES[style]['timber'], t), old.K_WOOD, t, bev=.012) for z, h, r, t in ((W.TOP - .02, .16, .134, .02), (W.TOP - .11, .04, .144, -.12))])
         return outside(lambda: addon(style, i))
+    if sheet == 'chimneys4' and i.startswith('chimney_rough'):
+        return LH.chimney(int(i[13:] or 1) - 1)
     if sheet == 'chimneys4':
         return chimney(int(i[7:] or 1) - 1)
     r = roofs(sheet, COVER.get(sheet.split('_')[-1], 'slate'))
@@ -664,22 +900,31 @@ def make(sheet, i, style, k):
     if i.endswith('_rim'):  # the slope towards the viewer has its own end pieces: only the one behind the ridge is left
         rc = r.jobs[i][1].specs[0]['rc']
         cut = [(-99, 99, -99, rc + r.RS.CAPW) if i[1] == 'x' else (rc - r.RS.CAPW, 99, -99, 99)]
-    return lay(r, i, (4, 9, 17)[k % 3], cut=cut)
+    return lay(r, i, (4, 9, 17, 25)[k % 4], cut=cut)
 
 
-STYLES = ('timber', 'fieldstone') + tuple(q[8:] for q in sys.argv if q.startswith('--style='))
+STYLES = ('timber', 'fieldstone', 'log') + tuple(q[8:] for q in sys.argv if q.startswith('--style='))
 SHEETS = {'roofs_steep': 'timber', 'roofs_shallow': 'timber', 'chimneys4': 'timber'}  # sheet -> its style
 for q in STYLES:
     SHEETS.update({a + q: q for a in ('walls4_', 'addons4_', 'roofs_steep_gables_', 'roofs_shallow_gables_')})
     if q == 'fieldstone':
         SHEETS.update(roofs_steep_thatch=q, roofs_shallow_thatch=q)
+    if q == 'log':
+        SHEETS.update(roofs_steep_log=q, roofs_shallow_log=q)
 KEEP = ('interior_', 'stub_', 'lean_post', 'rx_deck', 'ry_deck')  # hand made in houses.py, in the same surfaces
 
 
 def dress(pieces, high, kit):
     """Puts the old kit's shapes behind the names of the kit. -> the names"""
     done = {}
-    for key in sorted(kit, key=lambda q: (q.endswith('_R'), str(kit[q]['turn']) not in ('0', 'wall'), '/r' in q and '_mid2' in q, q)):
+    for i in ('post_outer', 'post_outer_upper'):  # (KitHouse.corner_of)
+        for c in ('_sw', '_ne'):
+            q = kit['walls4_log/' + i]
+            kit['walls4_log/' + i + c] = dict(q, mesh=q['mesh'] + c)
+    for i, part_ in (('door_hood', 'front_wall'), ('firewood', 'base'), ('loft', 'roof')):  # (KitHouse.put_right hangs and stacks them)
+        for s in 'LR':
+            kit['walls4_log/%s_%s' % (i, s)] = {'mesh': 'log_' + i, 'part': part_, 'turn': 'wall', **({'up': 2.41} if i == 'loft' else {})}
+    for key in sorted(kit, key=lambda q: (q.startswith('addons4_') and not q.startswith('addons4_timber'), q.endswith('_R'), str(kit[q]['turn']) not in ('0', 'wall'), '/r' in q and '_mid2' in q, q)):
         sheet, _, i = key.partition('/')
         row = kit[key]
         if sheet not in SHEETS or i.startswith(KEEP) or not row['mesh']:
@@ -687,7 +932,23 @@ def dress(pieces, high, kit):
         if i.startswith(('post_inner', 'plinth_corner_inner')):  # two walls that meet in an inner corner close it themselves
             row['mesh'] = ''
             continue
+        if sheet == 'walls4_log' and i.startswith('plinth_') and 'corner' not in i:
+            row.update(mesh=['log_plinth_' + c for c in 'abcd'], walk=True)
+        if sheet.startswith('roofs_') and sheet.endswith('_log') and i[:3] in ('rx_', 'ry_') and i[3:] in ('mid', 'mid2', 'peak', 'eave', 'end', 'eave_end', 'peak_end'):
+            name = row['mesh'][0][:-2] if isinstance(row['mesh'], list) else row['mesh']
+            row.update(mesh=[name.replace('_mid', '_slope') + '_' + c for c in 'abcd'], walk=True)
         for k, mesh in enumerate(row['mesh'] if isinstance(row['mesh'], list) else [row['mesh']]):
+            if sheet.endswith('_log') and i.startswith('dormer2'):  # one that a log house can carry
+                row['mesh'] = kit[key.replace('dormer2', 'dormer')]['mesh']
+                continue
+            if sheet.endswith('_log') and i == 'ry_cap_end':  # (its slope in sight is the other one)
+                row['mesh'] = mesh = mesh.replace('_cap_end', '_cap_end_y')
+            if east(sheet, i):
+                mesh += '_r'
+                if isinstance(row['mesh'], list):
+                    row['mesh'] = row['mesh'][:k] + [mesh] + row['mesh'][k + 1:]
+                else:
+                    row['mesh'] = mesh
             if mesh in done:
                 continue
             done[mesh] = key
@@ -696,4 +957,7 @@ def dress(pieces, high, kit):
                 up -= .064  # (the plan names a cap twice, and the first, which counts, lies that much lower than its slopes)
             high.add(mesh)
             pieces[mesh] = lambda sheet=sheet, i=i, k=k, turn=turn, up=up: shifted(lambda: make(sheet, i, SHEETS[sheet], k), (0, -up, 0), -turn)
+    used = {m for row in kit.values() for m in (row['mesh'] if isinstance(row['mesh'], list) else [row['mesh']])}
+    for n in [n for n in pieces if n.startswith('log_shallow_') and n not in used]:  # (houses.py makes these too)
+        del pieces[n]
     return done

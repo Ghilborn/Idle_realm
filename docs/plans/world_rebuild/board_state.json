@@ -606,6 +606,10 @@
    [
     "2026-12-26 09:01",
     "Dec 26: log stack, bench, crates, sacks, hand cart, fountain remade the fine way (tools/world3d/fine: shapes, sewn, firewood, things, paint, bake; pictures in models_fine, 1024 a piece, 8 a page, 16 to 21 MB). Triangles near/far: 2428/554, 1396/320, 7774/1722, 5684/1306, 5214/1171, 3932/904. Fresh reviewers: cart 8.5, bench, crates, sacks, fountain 8, log stack 7 (its loose logs corrected since). ContactShade (things.json feet) is there for any other thing. The other scripted things wait for the owner's yes."
+   ],
+   [
+    "2026-12-26 10:56",
+    "Dec 26: the owner said yes to remaking all street things except the fences and the chest, which are his own models now. st_fence_wood, st_fence_wood_gate, st_fence_iron, st_fence_iron_open (Fences3D lays them; props carry 'pieces'), st_chest and st_chest_open (3099 and 3595 triangles near, 711 and 776 far, one 1024 tile for both; a chest turns to open when the game marks it opened). Indoors the kit still uses his chest shut, 700 triangles. Next: horse post, boat, gallows, signpost, washing line, wheelbarrow."
    ]
   ]
  },
@@ -854,6 +858,10 @@
    [
     "2026-12-25 23:29",
     "Birch, pine and willow were turned down (reference art came). Willow made again from boughs and single hanging strands, parked as 5_willow_from_strands.patch, shown to the owner; about 29,000 triangles near by, needs a new limit. Then birch, pine, oak the same way."
+   ],
+   [
+    "2026-12-26 10:32",
+    "Birch, pine, oak and willow are in the game (7bdd3d7b). Medium: test street 133,000 triangles, 94 draws; market square under both limits; a dense meadow grove still 338,000 (was 529,000 before the light shadows), ground and grass more than half of it. Next: hedges."
    ]
   ]
  },
@@ -1144,6 +1152,10 @@
    [
     "2026-12-26 09:48",
     "2026-12-26: Med, 540 x 960, zoom 0.71, step 18 s: square 21,-13 215k -> 177k triangles and 126 -> 103 world draws; street -14,16 180k -> 146k and 159 -> 96 (limits 180k, 120). The flat UI (5k triangles, in these sums, and about 150 to 165 draws of its own) is not in the draw numbers. New: screen_sieve.gd, still_3d.gd. Not tried on a phone."
+   ],
+   [
+    "2026-12-26 10:20",
+    "2026-12-26: whole suite on a7e76b9 with all art: 454 passed, 0 failed (232 green too), both boots run. One flaw, not from tonight: tests/test_w3_lamps.gd:150 (since 6f269fe) walks over Lighting._lights, which can hold a freed light of an earlier test; the script error ends 'the hero's torch' early, so in a whole run it counts as passed unchecked. Alone it passes its 10 checks. Cure: is_instance_valid there."
    ]
   ]
  },
@@ -1226,6 +1238,14 @@
    [
     "2026-12-25 22:35",
     "FIELDSTONE DONE and pushed, owner's yes 2026-12-25: walls ('Yes coarser straw, ridge line more of a area roof and no cylinder') and roof ('Oak and roof pass.'). 5-48 = 13,677 triangles, kit 13.0 MB. kit_house.gd: _clear_of (dormer beside a chimney), _ridge_in_slope (a low wing's ridge in a higher slope; the old plan left a hole). NEXT: log sample house, shown before it spreads."
+   ],
+   [
+    "2026-12-26 10:11",
+    "LOG HOUSE: owner's yes 2026-12-26: 'Show other street things, trees and log house are approved'. It goes on every log house now."
+   ],
+   [
+    "2026-12-26 10:58",
+    "LOG SET on world3d. 91 of 91 world and house tests pass; ids.sh IDS OK (576 log buildings in ten worlds); check_house --style=log PASS (house, general_store, blacksmith). Weight at Med, 540x960, zoom 0.71, triangles in the frame with the flat UI: log towns seed 12 205,304: 145k, seed 1 -520,141: 131k, seed 12 -346,-10: 147k, seed 7 276,324: 139k; world draws with shadows 73 to 85 (limits 180k, 120). Closed store 14,940 triangles. kit_log arrays are asked for by the first log house of a visit (SetLibrary.ask, came), not at the start. Also in: kit_house.gd (own arrays, lived_in, corner_of, loft), door_3d.gd, set_layer.gd, set_library.gd, ground_look.gd. SEEN, not from here: smoke of a house that opens round the hero goes on over nothing. Open in S2-39: long porches of log houses still slate; sandstone, adobe, castle stone samples (wait for the coordinator); flat roofs, stubs, steps, signs, Medium level."
    ]
   ]
  },

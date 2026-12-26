@@ -1,6 +1,7 @@
 """The street things as finished assets. Units are the game's (a person is 1.65); fronts look to -y; made twice by shapes.py, painted by paint.py."""
 import math
 import numpy as np
+import chest
 from shapes import at, lathe, low, nail, noise, fbm, plank, put, rnd, sweep, grid
 
 V = lambda *a: np.array(a, float)
@@ -302,4 +303,5 @@ THINGS = {
     'sacks': {'make': sacks, 'tile': 1024, 'seed': 3, 'paint': {'grain': ('corn', {}), 'twine': ('rope', {'pale': True}), 'cloth_dark': ('cloth', {'tones': ('#58483a', '#846e55', '#b39d80')}), 'cloth_red': ('cloth', {'stripe': '#8a3524', 'wide': .525}), 'cloth_blue': ('cloth', {'stripe': '#35507a', 'wide': .534, 'tones': ('#7d7564', '#b0a78f', '#d9d2be')})}, 'cage': .026, 'reach': .060, 'smooth': 180, 'angle': 80, 'shade': .22},
     'bench': {'make': bench, 'tile': 1024, 'step': .005, 'seed': 4, 'paint': {'wood_dark': ('wood', {'fresh': ('#2e2119', '#59422f', '#836548'), 'old': ('#3a332c', '#665b4e', '#8f8474'), 'moss': .1, 'mud': .8}), 'nail': ('iron', {'rust': 0, 'tones': ('#1f1e1e', '#373534', '#5a5754'), 'bright': .22}), 'wood': ('wood', {'fresh': ('#4a3a2b', '#7d6750', '#ab9475')})}, 'shade': .28},
     'crates': {'make': crates, 'tile': 1024, 'step': .006, 'seed': 6, 'paint': {'hay': ('straw', {}), 'straw': ('straw', {}), 'wood': ('wood', {'fresh': ('#543a26', '#8c6746', '#bb9468'), 'moss': .2, 'mud': .9}), 'wood_fresh': ('wood', {'fresh': ('#5a412a', '#97744d', '#c9a473'), 'moss': 0, 'mud': 0}), 'wood_dark': ('wood', {'fresh': ('#2e2119', '#59422f', '#836548'), 'old': ('#3a332c', '#665b4e', '#8f8474'), 'moss': .1, 'mud': .8}), 'iron': ('iron', {'rust': .34, 'tones': ('#1f1f20', '#38383a', '#5b5a59'), 'bright': .55}), 'nail': ('iron', {'rust': 0, 'tones': ('#1f1e1e', '#373534', '#5a5754'), 'bright': .22})}, 'cage': .010, 'reach': .030, 'shade': .24},
+    'chest': {'build': chest.build, 'poses': chest.poses, 'tris': (1900, 1200), 'tile': 1024, 'step': .006, 'seed': 9, 'paint': {'wood_in': ('wood', {'fresh': ('#2c1d13', '#573a25', '#7c583a'), 'moss': 0, 'mud': 0}), 'plate': ('iron', {'rust': .10, 'tones': ('#1f1e1e', '#373534', '#5a5754'), 'bright': .22})}, 'cage': .010, 'reach': .028, 'smooth': 40, 'angle': 60, 'shade': .15},
 }

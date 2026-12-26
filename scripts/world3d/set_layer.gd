@@ -142,6 +142,7 @@ func add_item(item: Dictionary) -> Variant:
 		SetLibrary.request(id, SetLibrary.plan_of(_side(b)))
 	elif b.has("door") and (b.get("placeholder", false) or b.get("kit_house", false)):
 		h.kind = "kit"
+		SetLibrary.ask(KitHouse.own_arrays(b))
 		KitHouse.request(b)
 	else:
 		h.kind = "block"
@@ -218,7 +219,7 @@ func _is_there(h: Lot) -> bool:
 		"set":
 			return SetLibrary.ready(String(h.b.set), SetLibrary.plan_of(_side(h.b)))
 		"kit":
-			return KitHouse.ready(h.b)
+			return KitHouse.ready(h.b) and SetLibrary.came(KitHouse.own_arrays(h.b))
 	return true
 
 
@@ -235,6 +236,7 @@ func _put(h: Lot) -> void:
 			s.position.y = up + s.raised()
 			h.node = s
 		"kit":
+			SetLibrary.hold(KitHouse.own_arrays(h.b))
 			var k := KitHouse.new()
 			k.clock = view.clock
 			k.shadows = view.shadows

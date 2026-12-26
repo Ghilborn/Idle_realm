@@ -83,6 +83,15 @@ static func ask(arrays: Array[String]) -> void:
 				ResourceLoader.load_threaded_request(p)
 
 
+## Has all come that ask() asked for? (Then hold() takes no time.)
+static func came(arrays: Array[String]) -> bool:
+	for a in arrays:
+		for p in _pictures(a):
+			if not _held.has(p) and ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return false
+	return true
+
+
 static func hold(arrays: Array[String]) -> void:
 	for a in arrays:
 		for p in _pictures(a):

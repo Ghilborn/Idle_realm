@@ -18,7 +18,8 @@ const NUMBERS := "res://data/world3d/kit/numbers.res"  # tools/world3d/kit_numbe
 const FULL_SHADE := 5  # from this quality step on a house throws the shadow of every beam
 const KEEP := 40  # finished houses that stay in memory though nobody uses them
 const KEEP_ROOMS := 4
-const BLOCK := 7.0  # a closed house longer than this is drawn in several blocks, so that what lies outside the picture is left out
+const BLOCK := 4.5  # a closed house longer than this is drawn in several blocks, so that what lies outside the picture is left out
+const BLOCK_SUN := 9.0  # and what throws its shadow
 const DROP_AFTER := 6.0  # seconds closed until the rooms go
 const EVEN := Vector2(0.10, 0.13)  # how much of the fire and of the lamps is everywhere in the rooms
 const EAVES := 2.41  # the height of the eave line over a one-storey house
@@ -146,7 +147,8 @@ class Made:
 	var inside := false
 	var parts := {}  # name -> [[mesh, picture array]]
 	var triangles := {}  # name -> how many
-	var shades: Array[ArrayMesh] = []  # what throws the shadow of "whole" (_shade), of each of its blocks
+	var frames := {}  # block of "whole" -> what it takes up on the screen (ScreenSieve), from the node on
+	var shades: Array[ArrayMesh] = []  # what throws the shadow of "whole" (_shade), of each of its blocks (BLOCK_SUN)
 	var ms := 0.0
 	var users := 0
 	var smoke := Vector3.INF  # the mouth of its chimney pot
@@ -504,8 +506,9 @@ static func _work(j: Job) -> void:
 				_add(m, part, spots[part], how)
 			else:
 				whole.append_array(spots[part])
-		for block: Array in _blocks(whole, j.b):
+		for block: Array in _blocks(whole, j.b, BLOCK):
 			_add(m, block[0], block[1], how, true)
+		for block: Array in _blocks(whole, j.b, BLOCK_SUN):
 			m.shades.append(_shade(block[1], how))
 	m.ms = (Time.get_ticks_usec() - t0) / 1000.0
 	_lock.lock()
@@ -1222,9 +1225,9 @@ static func lie(view: Array, corner: Vector2, dice: int) -> Lie:
 
 
 ## The pieces of a closed house, by the block they stand in: [["whole", pieces], ["whole_1", pieces]...].
-static func _blocks(list: Array, b_: Dictionary) -> Array:
+static func _blocks(list: Array, b_: Dictionary, long: float) -> Array:
 	var size_ := Vector2((b_.rect as Rect2i).size)
-	var many := Vector2i(maxi(1, roundi(size_.x / BLOCK)), maxi(1, roundi(size_.y / BLOCK)))
+	var many := Vector2i(maxi(1, roundi(size_.x / long)), maxi(1, roundi(size_.y / long)))
 	var by := {}
 	for s: Dictionary in list:
 		var at: Vector3 = s.at.origin
@@ -1239,7 +1242,7 @@ static func _blocks(list: Array, b_: Dictionary) -> Array:
 
 
 ## The closed house as the sun needs it: each wall one flat piece at its back, each piece of a roof nine points of its slope, a little under
-## what is seen, or it would lie in its own shadow. A chimney is a box; signs, lanterns and floors throw none; everything else as it is.
+## what is seen, or it would lie in its own shadow. Chimneys, posts and jetties are boxes; signs, lanterns and floors throw none; everything else as it is.
 static func _shade(list: Array, how: Lie) -> ArrayMesh:
 	var rest: Array = []
 	var v := PackedVector3Array()
@@ -1249,8 +1252,8 @@ static func _shade(list: Array, how: Lie) -> ArrayMesh:
 			continue
 		var name_ := String(s.mesh).trim_suffix(" wall")  # (a wall whose door swings is a model of its own)
 		var walls := id_.begins_with("wall_") or id_.begins_with("upper_") or id_.begins_with("plinth_")
-		var stack := id_.begins_with("chimney")
-		if not walls and not stack and not id_.left(3) in ["rx_", "ry_", "hip"] and not id_.begins_with("dormer") or s.get("cut", INF) < INF or not _numbers.has(name_):
+		var stack := id_.begins_with("chimney") or id_.begins_with("jetty") or id_.begins_with("post_outer")
+		if not walls and not stack and not id_.left(3) in ["rx_", "ry_", "hip"] and not id_.begins_with("dormer") and not id_.ends_with("_rim") or s.get("cut", INF) < INF or not _numbers.has(name_):
 			rest.append(s)
 			continue
 		_lock.lock()
@@ -1331,6 +1334,14 @@ static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	m.parts[part] = [mesh, "models_in" if part.ends_with("_m") else "library"]
+	if front:
+		var low := Vector2.INF
+		var high := -Vector2.INF
+		for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+			var s := ScreenSieve.on_screen(p)
+			low = low.min(s)
+			high = high.max(s)
+		m.frames[part] = Rect2(low, high - low)
 	m.triangles[part] = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 
 
@@ -1564,6 +1575,17 @@ func _show(m: Made) -> void:
 			_cast_for = -1
 		_gone[part] = goal(part, state)
 		_wait[part] = 0.0
+
+
+## `picture` (ScreenSieve, of the 3D world as it lies now): the blocks of the closed house that are not in it are left out. The engine goes
+## by their boxes, whose empty corners reach much further than the house does.
+func sift(picture: Rect2) -> void:
+	if _skin == null or not _parts.has("whole"):
+		return
+	picture.position -= ScreenSieve.on_screen(position)
+	for part: String in _skin.frames:
+		if _parts.has(part):
+			_parts[part].layers = 1 if picture.intersects(_skin.frames[part]) or Quality3D.step >= FULL_SHADE else 0
 
 
 ## The stand-in throws the shadow at every quality step; on Ultra the beams that are seen throw theirs too.

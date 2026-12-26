@@ -17,6 +17,8 @@ const ROWS := 4  # rows of cells in one go
 var _plain := Grey3D.Things.new()
 var _half := {}  # chunk -> [piece -> Array of Transform3D (places in the chunk), next row, FlowerBeds' work]
 var _plants := Plants3D.new()
+var _still := Still3D.new()
+var _houses: SetLayer
 var _to_fetch: Array[String] = []
 var _again := {}  # chunk -> true: something changed there
 var _stalls := {}  # Node3D -> [item, what it shows now]
@@ -46,6 +48,11 @@ func setup(the_view: World3DView) -> void:
 	_spots()
 	_plants.name = "Plants"
 	add_child(_plants)
+	_still.name = "Still"
+	add_child(_still)
+	for layer in view.layers:
+		if layer is SetLayer:
+			_houses = layer
 	_plain.name = "Plain"
 	_plain.setup(the_view)
 	add_child(_plain)
@@ -73,7 +80,7 @@ func _fetch() -> void:
 	ResourceLoader.load_threaded_get(Pieces3D.FILES % id)
 	if _street.has(id):
 		Pieces3D.mesh_of(id, 1)
-		FrontOnly.learn(Pieces3D.mesh_of(id), id.ends_with("_goods"))
+		FrontOnly.learn(Pieces3D.mesh_of(id), id.ends_with("_goods") or id.ends_with("_stores"))
 		skin(String(_street[id].array))
 	if _to_fetch.is_empty():
 		SetLibrary.hold(ARRAYS)
@@ -138,7 +145,15 @@ func step(delta: float) -> void:
 		load_chunk(_again.keys()[0])
 	if view.rig != null and view.rig.camera.is_inside_tree():
 		var picture := view.rig.camera.get_viewport().get_visible_rect().size
-		_plants.look(view.rig.camera, picture.x / maxf(picture.y, 1.0), view.clock.now.sun_dir if view.clock.live_sun else Vector3.ZERO, delta)
+		var sun_way: Vector3 = view.clock.now.sun_dir if view.clock.live_sun else Vector3.ZERO
+		var covers: Array[ScreenSieve.Cover] = _houses.covers if _houses != null else ([] as Array[ScreenSieve.Cover])
+		var covers_for := _houses.covers_for if _houses != null else 0
+		var again := _plants.look(view.rig.camera, picture.x / maxf(picture.y, 1.0), sun_way, delta, covers, covers_for)
+		var shown := _plants.picture()
+		if again or _still.is_new():
+			_still.look(shown[0], shown[1], sun_way, covers, covers_for)
+		if view.ground != null and (again or view.ground.grass.is_new()):
+			view.ground.grass.show_only(Rect2(shown[0] - shown[1], shown[1] * 2.0))
 
 
 func shift(by: Vector3) -> void:
@@ -233,7 +248,10 @@ func add_item(item: Dictionary) -> Variant:
 	if item.data.has("piece"):
 		list = [[item.data.piece, 0.0, 0.0, 0.0, item.data.get("size", 1.0)]]
 	if list == null:
-		return _plain.add_item(item)
+		var block: Variant = _plain.add_item(item)
+		if block is MeshInstance3D and view != null and (block as MeshInstance3D).mesh.get_surface_count() > 0:
+			_still.add(block, self)
+		return block
 	var node := Node3D.new()
 	node.position = Iso3D.place(item.cell, Iso3D.up_of_px((world.generator.height_at(item.cell) + world.generator.land_level(Vector2(item.cell))) * Heights.level_px()))
 	node.position += Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
@@ -244,7 +262,23 @@ func add_item(item: Dictionary) -> Variant:
 		_stalls[node] = [item, kind]
 	add_child(node)
 	_ask_for_shadow(node)
+	_draw_together(node)
 	return node
+
+
+## Its pieces, their feet, shines and shadows are drawn with those of all other things (Still3D). What moves or is still to be changed stays.
+func _draw_together(node: Node3D) -> void:
+	for it: Node in node.get_children():
+		if it.is_queued_for_deletion() or not it is MeshInstance3D:
+			continue
+		var more := false
+		for part: Node in it.get_children():
+			if part is MeshInstance3D and String(part.name) in ["Foot", "Shine", "Shade"]:
+				_still.add(part, self)
+			else:
+				more = true  # (the water of a fountain)
+		if not more:
+			_still.add(it, self)
 
 
 ## The first of its pieces throws the shadow (_sun_on).
@@ -321,6 +355,7 @@ func _look_at_stalls(delta: float) -> void:
 				old.queue_free()
 			_set_pieces(node, cfg().props[now], float(was[0].data.get("turn", 0.0)))
 			_ask_for_shadow(node)
+			_draw_together(node)
 
 
 func _under(it: Node3D, size: Vector3) -> void:

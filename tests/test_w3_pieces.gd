@@ -15,7 +15,8 @@ func cases() -> Array:
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
 		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
-		["world3d: the small flower beds of a village lie at the walls, clear of the doors", village_beds]]
+		["world3d: the small flower beds of a village lie at the walls, clear of the doors", village_beds],
+		["world3d: equal things are drawn together, and nothing that stands behind a closed house", behind_houses]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -235,3 +236,65 @@ func village_beds() -> void:
 								beds[b.door] = true
 					_check(near < 0.5, "%s grows %s from the next wall" % [id, near])
 	_check(many > 15 and many < 200 and beds.size() >= 3, "%d flowers at %d houses" % [many, beds.size()])
+
+
+func behind_houses() -> void:
+	# where a place lies on the screen is what the camera says
+	var cam := Camera3D.new()
+	Iso3D.aim(cam, Vector3(4.0, 0.0, -7.0), 20.0 * Iso3D.PX)
+	for p: Vector3 in [Vector3.ZERO, Vector3(5.0, 2.0, 1.0), Vector3(-3.0, 0.5, 8.0)]:
+		var by_camera := cam.transform.affine_inverse() * p
+		var here := ScreenSieve.on_screen(p) - ScreenSieve.on_screen(cam.position)
+		_check(here.distance_to(Vector2(by_camera.x, by_camera.y)) < 0.001, "%s lies at %s, the camera says %s" % [p, here, by_camera])
+	cam.free()
+	var house := FakeHouse.new()
+	var cover := ScreenSieve.Cover.new()
+	cover.lot = house
+	cover.boxes.append(AABB(Vector3(0.0, 0.0, 0.0), Vector3(8.0, 5.0, 6.0)))
+	var covers: Array[ScreenSieve.Cover] = [cover]
+	var close := AABB(Vector3(3.0, 0.0, -1.5), Vector3(1.0, 0.8, 1.0))
+	_check(ScreenSieve.behind(close, covers).size() == 1, "a flower close behind the house is seen")
+	for seen: AABB in [AABB(Vector3(3.0, 0.0, 7.0), Vector3(1.0, 0.8, 1.0)), AABB(Vector3(3.0, 0.0, -9.0), Vector3(1.0, 0.8, 1.0)), AABB(Vector3(3.0, 0.0, -1.5), Vector3(1.0, 9.0, 1.0)), AABB(Vector3(-1.5, 0.0, 5.0), Vector3(1.0, 0.8, 3.0))]:
+		_check(ScreenSieve.behind(seen, covers).is_empty(), "%s counts as hidden" % seen)
+	# two posts of one kind are one thing to draw; the one behind the house only while it is closed
+	var layer := Node3D.new()
+	var still := Still3D.new()
+	layer.add_child(still)
+	var mesh := BoxMesh.new()
+	var skin := StandardMaterial3D.new()
+	var before := Iso3D.origin
+	Iso3D.origin = Vector2i.ZERO
+	var posts: Array[MeshInstance3D] = []
+	for at: Vector3 in [Vector3(3.5, 0.5, -1.0), Vector3(3.5, 0.5, 8.0)]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = skin
+		mi.position = at
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		layer.add_child(mi)
+		still.add(mi, layer)
+		posts.append(mi)
+	still.look(Vector2.ZERO, Vector2(30.0, 30.0), Vector3.ZERO, covers, 1)
+	_check(still.count() == 1 and still._drawn.values()[0].multimesh.visible_instance_count == 1, "the post behind the closed house is drawn, or the other is not")
+	house.node.state = "in"
+	still.look(Vector2.ZERO, Vector2(30.0, 30.0), Vector3.ZERO, covers, 1)
+	_check(still.count() == 1 and still._drawn.values()[0].multimesh.visible_instance_count == 2, "two posts are not one thing to draw")
+	still.look(Vector2(200.0, 0.0), Vector2(30.0, 30.0), Vector3.ZERO, covers, 1)
+	_check(still.count() == 0, "posts far outside the picture are drawn")
+	Iso3D.origin = before
+	layer.free()
+
+
+class FakeHouse:
+	extends RefCounted
+	var node := FakeNode.new()
+	var veil := 0.0
+	var hole := 0.0
+
+
+class FakeNode:
+	extends RefCounted
+	var state := "closed"
+
+	func busy() -> bool:
+		return false

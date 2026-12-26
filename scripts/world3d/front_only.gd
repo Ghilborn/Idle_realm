@@ -78,7 +78,7 @@ static func learn(mesh: Mesh, light := false) -> void:
 			im.generate_lods(25.0, 60.0, [])
 			if im.get_surface_lod_count(0) > 0:
 				var b := a.duplicate()
-				b[Mesh.ARRAY_INDEX] = im.get_surface_lod_indices(0, 0)
+				b[Mesh.ARRAY_INDEX] = im.get_surface_lod_indices(0, 0)  # (the next one loses whole crates)
 				_lighter[mesh] = b
 
 

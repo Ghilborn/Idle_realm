@@ -86,8 +86,9 @@ static func _casts() -> GeometryInstance3D.ShadowCastingSetting:
 func step(_delta: float) -> void:
 	if _cast_for != Quality3D.step:
 		_cast_for = Quality3D.step
-		for node: MeshInstance3D in _chunks.values():
-			node.cast_shadow = _casts()
+		for node: Node3D in _chunks.values():
+			for part: Node in node.get_children():
+				(part as MeshInstance3D).cast_shadow = _casts()
 	var t0 := Time.get_ticks_usec()
 	while not _todo.is_empty() and Time.get_ticks_usec() - t0 < STEP_USEC:
 		_work(_making if _todo.has(_making) else _todo.keys()[0])
@@ -113,19 +114,50 @@ func _work(chunk: Vector2i) -> bool:
 	return true
 
 
+## A chunk's kerb is drawn in quarters, so that those outside the picture are left out.
 func _show(chunk: Vector2i, m: ArrayMesh) -> void:
 	if _chunks.has(chunk):
 		_chunks[chunk].queue_free()
 		_chunks.erase(chunk)
 	if m == null:
 		return
-	var node := MeshInstance3D.new()
-	node.mesh = m
-	node.material_override = _material
-	node.cast_shadow = _casts()
+	var node := Node3D.new()
 	node.position = Vector3(chunk.x * CHUNK - Iso3D.origin.x, 0.0, chunk.y * CHUNK - Iso3D.origin.y)
 	add_child(node)
 	_chunks[chunk] = node
+	for quarter in _quarters():
+		var part := MeshInstance3D.new()
+		part.mesh = quarter
+		part.material_override = _material
+		part.cast_shadow = _casts()
+		node.add_child(part)
+
+
+## What has just been laid (_made), by the quarter of the chunk that each triangle begins in.
+func _quarters() -> Array[ArrayMesh]:
+	var all := [_at, _way, _colour, _idx]
+	var idx: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for i in range(0, _idx.size(), 3):
+		var p := _at[_idx[i]]
+		idx[int(p.x >= CHUNK / 2.0) + 2 * int(p.z >= CHUNK / 2.0)].append_array([_idx[i], _idx[i + 1], _idx[i + 2]])
+	var out: Array[ArrayMesh] = []
+	for own in idx:
+		if own.is_empty():
+			continue
+		var now := {}
+		_at = PackedVector3Array()
+		_way = PackedVector3Array()
+		_colour = PackedColorArray()
+		_idx = PackedInt32Array()
+		for k in own:
+			if not now.has(k):
+				now[k] = _at.size()
+				_at.append(all[0][k])
+				_way.append(all[1][k])
+				_colour.append(all[2][k])
+			_idx.append(now[k])
+		out.append(_made())
+	return out
 
 
 ## How high somebody at this place (cells) has to lift the feet: over the stones their height, falling to nothing a short step beside them.
@@ -137,7 +169,10 @@ func step_up(place: Vector2) -> float:
 
 
 func triangles(chunk: Vector2i) -> int:
-	return (_chunks[chunk].mesh as ArrayMesh).surface_get_array_index_len(0) / 3 if _chunks.has(chunk) else 0
+	var n := 0
+	for part: Node in (_chunks[chunk] as Node).get_children() if _chunks.has(chunk) else []:
+		n += ((part as MeshInstance3D).mesh as ArrayMesh).surface_get_array_index_len(0) / 3
+	return n
 
 
 ## The stones of a chunk as one mesh, null where none lie. Each stone belongs to the chunk its line's corner point lies in, those of a ring

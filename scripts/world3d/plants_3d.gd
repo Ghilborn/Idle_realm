@@ -5,15 +5,16 @@ extends Node3D
 ## little, look() puts together the squares and the trees that it sees. The trees nearest to the hero have their fine mesh, as many as the
 ## quality step allows (things.json, "near"); all throw the shadow of the middle one, also from outside the picture.
 
-const TILE := 2  # cells
-const MOVE := 0.75  # units the camera may go before it is chosen again what to draw
+const TILE := 1  # cells
+const MOVE := 0.5  # units the camera may go before it is chosen again what to draw
 const AGAIN := 2.0  # seconds after which that is done anyhow: the sun goes round
-const LOW := Vector2(1.9, 1.5)  # how far a square with its flowers and bushes reaches from its middle, across the picture and up it
+const WIDE := 0.35  # how far a flower or a bush reaches over the edge of its square
+const HIGH := 0.9  # and how high
 const FAR_OUT := 26.0  # a chunk whose middle lies so far outside the picture shows nothing in it, no shadow either
 const SPARE := 32  # room for so many more plants before a MultiMesh grows
 const FEET := "Feet"
 
-var _chunks := {}  # chunk -> {tile -> {id -> PackedFloat32Array}}
+var _chunks := {}  # chunk -> {tile -> [{id -> PackedFloat32Array}, its box in cells of the world, that on the screen, the houses that can hide it]}
 var _trees := {}  # chunk -> [[piece, foot, how far its crown reaches, how high, its packed place, how many common trees it is as heavy as]]
 var _kinds := {}  # name of the drawn thing -> MultiMeshInstance3D
 var _home := Vector2i(1 << 30, 0)  # the chunk that this node lies on
@@ -22,6 +23,8 @@ var _seen_size := Vector2.ZERO
 var _dirty := false
 var _step := -1
 var _since := 0.0
+var _covers_for := -1
+var _solid := 0
 
 static var _sizes := {}  # tree -> how far it reaches to the sides, how high
 
@@ -38,7 +41,7 @@ func set_chunk(chunk: Vector2i, plants: Dictionary, feet: Dictionary, lift: floa
 	var trees: Array = []
 	for id: String in plants:
 		for t: Transform3D in plants[id]:
-			var tile := Vector2i(floori(t.origin.x / TILE), floori(t.origin.z / TILE))
+			var tile := Vector2i(floori((t.origin.x + 0.5) / TILE), floori((t.origin.z + 0.5) / TILE))
 			if not tiles.has(tile):
 				tiles[tile] = {}
 			var here: Dictionary = tiles[tile]
@@ -46,12 +49,16 @@ func set_chunk(chunk: Vector2i, plants: Dictionary, feet: Dictionary, lift: floa
 			at.origin += Vector3(off.x, 0.0, off.y)
 			if is_tree(id):
 				var alone := {}
-				_pack(alone, id, at)
+				pack(alone, id, at)
 				var big := size_of(id) * t.basis.x.length()
 				trees.append([id, at.origin, big.x, big.y, alone[id], weight(id)])
 			else:
-				_pack(here, id, at)
-			_pack(here, FEET, Transform3D(Basis.from_scale(Vector3.ONE * float(feet.get(id, 1.0)) * t.basis.x.length()), at.origin + Vector3.UP * lift))
+				pack(here, id, at)
+			pack(here, FEET, Transform3D(Basis.from_scale(Vector3.ONE * float(feet.get(id, 1.0)) * t.basis.x.length()), at.origin + Vector3.UP * lift))
+	for tile: Vector2i in tiles:
+		var foot: float = (tiles[tile][FEET] as PackedFloat32Array)[7]
+		var box := AABB(Vector3(chunk.x * 16 + tile.x * TILE - WIDE, foot, chunk.y * 16 + tile.y * TILE - WIDE), Vector3(TILE + WIDE * 2.0, HIGH, TILE + WIDE * 2.0))
+		tiles[tile] = [tiles[tile], box, ScreenSieve.frame(box), null]
 	_chunks[chunk] = tiles
 	_trees[chunk] = trees
 	_dirty = true
@@ -62,7 +69,7 @@ func drop(chunk: Vector2i) -> void:
 	_trees.erase(chunk)
 
 
-static func _pack(here: Dictionary, id: String, t: Transform3D) -> void:
+static func pack(here: Dictionary, id: String, t: Transform3D) -> void:
 	if not here.has(id):
 		here[id] = PackedFloat32Array()
 	var b := t.basis
@@ -85,31 +92,45 @@ static func size_of(id: String) -> Vector2:
 	return _sizes[id]
 
 
-## Every frame, after the camera has moved. `wide`: the picture's width for its height; `sun_way`: where the sunlight goes, zero = no live sun.
-func look(cam: Camera3D, wide: float, sun_way: Vector3, delta := 0.0) -> void:
+## Every frame, after the camera has moved. `wide`: the picture's width for its height; `sun_way`: where the sunlight goes, zero = no live sun; `covers`: the
+## houses that may hide something, others whenever `covers_for` is another number. True when it was chosen again what to draw.
+func look(cam: Camera3D, wide: float, sun_way: Vector3, delta := 0.0, covers: Array[ScreenSieve.Cover] = [], covers_for := 0) -> bool:
 	if _home.x == 1 << 30:
-		return
+		_home = Iso3D.origin / 16
 	position = Iso3D.place(_home * 16, 0.0)
 	var from := cam.transform.translated(-position)
 	var half := Vector2(cam.size * 0.5 * wide, cam.size * 0.5)
 	_since += delta
-	if _since < AGAIN and not _dirty and _step == Quality3D.step and from.origin.distance_squared_to(_seen_from.origin) < MOVE * MOVE and half.x <= _seen_size.x and half.y <= _seen_size.y and half.x > _seen_size.x * 0.8:
-		return
+	var solid := covers_for * 31
+	for i in covers.size():
+		solid = solid * 2 + int(covers[i].solid())
+	if solid == _solid and _since < AGAIN and not _dirty and _step == Quality3D.step and from.origin.distance_squared_to(_seen_from.origin) < MOVE * MOVE and half.x <= _seen_size.x and half.y <= _seen_size.y and half.x > _seen_size.x * 0.9:
+		return false
+	_solid = solid
 	_dirty = false
 	_since = 0.0
 	_step = Quality3D.step
 	_seen_from = from
-	_seen_size = half * 1.04
-	var lists := gather(from.affine_inverse(), _seen_size + Vector2.ONE * MOVE, sun_way)
+	_seen_size = half * 1.02
+	var lists := gather(from.affine_inverse(), _seen_size + Vector2.ONE * MOVE, sun_way, covers, covers_for)
 	for key: String in _kinds:
 		if not lists.has(key):
 			_kinds[key].visible = false
 	for key: String in lists:
 		_draw_kind(key, lists[key])
+	return true
+
+
+## The picture as it was chosen for, on the screen (ScreenSieve), of the world's cells: [middle, half its size].
+func picture() -> Array:
+	var at := _seen_from.origin + Vector3(_home.x * 16 + 0.5, 0.0, _home.y * 16 + 0.5)
+	return [ScreenSieve.on_screen(at), _seen_size + Vector2.ONE * MOVE]
 
 
 ## name of the drawn thing ("tr_oak_b 0": piece and mesh, "tr_oak_b sun": its shadow) -> the packed places of all that is seen.
-func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3) -> Dictionary:
+func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Array[ScreenSieve.Cover], covers_for: int) -> Dictionary:
+	var shown: Array = picture()
+	var frame := Rect2(shown[0] - half, half * 2.0)
 	var out := {}
 	var full: Dictionary = PieceLayer.cfg().full
 	var sun := sun_way.y < -0.05
@@ -119,25 +140,35 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3) -> Dictiona
 		var off := Vector2((chunk - _home) * 16)
 		if not _in(to_camera * Vector3(off.x + 8.0, 2.0, off.y + 8.0), half, Vector2.ONE * FAR_OUT):
 			continue
-		for tile: Vector2i in _chunks[chunk]:
-			var here: Dictionary = _chunks[chunk][tile]
-			var up: float = (here[FEET] as PackedFloat32Array)[7]
-			if _in(to_camera * Vector3(off.x + (tile.x + 0.5) * TILE, up, off.y + (tile.y + 0.5) * TILE), half, LOW):
-				for id: String in here:
-					_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 0)) else " 1"), here[id])
+		for tile: Array in _chunks[chunk].values():
+			if not frame.intersects(tile[2]):
+				continue
+			if tile[3] == null or _covers_for != covers_for:
+				tile[3] = ScreenSieve.behind(tile[1], covers)
+			if (tile[3] as Array).any(func(c: ScreenSieve.Cover) -> bool: return c.solid()):
+				continue
+			for id: String in tile[0]:
+				_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 0)) else " 1"), tile[0][id])
 		for tree: Array in _trees[chunk]:
 			var foot := to_camera * (tree[1] as Vector3)
 			var side: float = tree[2]
 			var low := foot.y - side * 0.5
 			var top := foot.y + float(tree[3]) * 0.866 + side * 0.5
 			if absf(foot.x) < half.x + side and low < half.y and top > -half.y:
-				seen.append([Vector2(foot.x, foot.y).length_squared(), tree])
+				if tree.size() < 7:
+					tree.append(null)
+				if tree[6] == null or _covers_for != covers_for:
+					var at: Vector3 = tree[1] + Vector3(_home.x * 16 + 0.5, 0.0, _home.y * 16 + 0.5)
+					tree[6] = ScreenSieve.behind(AABB(at - Vector3(side, 0.0, side), Vector3(side * 2.0, tree[3], side * 2.0)), covers)
+				if not (tree[6] as Array).any(func(c: ScreenSieve.Cover) -> bool: return c.solid()):
+					seen.append([Vector2(foot.x, foot.y).length_squared(), tree])
 			elif not sun:
 				continue
 			if sun:
 				var tip := to_camera * ((tree[1] as Vector3) + fall * float(tree[3]))
 				if maxf(foot.x, tip.x) > -half.x - side and minf(foot.x, tip.x) < half.x + side and minf(low, tip.y - side * 0.5) < half.y and maxf(top, tip.y + side * 0.5) > -half.y:
 					_more(out, String(tree[0]) + " sun", tree[4])
+	_covers_for = covers_for
 	seen.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var near := int((PieceLayer.cfg().near as Array)[clampi(Quality3D.step, 0, 5)])
 	for s: Array in seen:
@@ -163,16 +194,21 @@ func _draw_kind(key: String, list: PackedFloat32Array) -> void:
 		_kinds[key] = mi
 		add_child(mi)
 	var mm := mi.multimesh
-	var n := list.size() / 12
+	fill(mm, list)
+	mi.visible = true
+	mi.cast_shadow = _casts(key)
+
+
+## Puts these packed places into a MultiMesh, with some room to spare.
+static func fill(mm: MultiMesh, list: PackedFloat32Array, each := 12) -> void:
+	var n := list.size() / each
 	if mm.instance_count < n or mm.instance_count > n * 2 + SPARE * 2:
 		mm.instance_count = n + SPARE
-	var last := list.slice(0, 12)
+	var last := list.slice(0, each)
 	for i in mm.instance_count - n:  # (the room to spare lies on the first plant: the box round all of them stays small)
 		list.append_array(last)
 	mm.buffer = list
 	mm.visible_instance_count = n
-	mi.visible = true
-	mi.cast_shadow = _casts(key)
 
 
 func _node(key: String) -> MultiMeshInstance3D:
@@ -197,10 +233,10 @@ static func _casts(key: String) -> GeometryInstance3D.ShadowCastingSetting:
 ## What a chunk grows, for the tests: how many of the pieces that begin so.
 func count(chunk: Vector2i, begins: String) -> int:
 	var n := 0
-	for here: Dictionary in _chunks.get(chunk, {}).values():
-		for id: String in here:
+	for tile: Array in _chunks.get(chunk, {}).values():
+		for id: String in tile[0]:
 			if id.begins_with(begins):
-				n += (here[id] as PackedFloat32Array).size() / 12
+				n += (tile[0][id] as PackedFloat32Array).size() / 12
 	for tree: Array in _trees.get(chunk, []):
 		n += int(String(tree[0]).begins_with(begins))
 	return n

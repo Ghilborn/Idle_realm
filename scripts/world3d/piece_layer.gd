@@ -182,7 +182,7 @@ func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
 	var up := Iso3D.up_of_px((world.generator.height_at(cell) + world.generator.land_level(Vector2(cell) + off)) * Heights.level_px())
 	if not into.has(p[0]):
 		into[p[0]] = []
-	into[p[0]].append(Transform3D(Basis(Vector3.UP, world.generator.cell_random(cell, 75) * TAU).scaled(Vector3.ONE * size), Vector3(at.x + off.x, up, at.y + off.y)))
+	into[p[0]].append(Transform3D(Basis(Vector3.UP, _turn(p[0], world.generator.cell_random(cell, 75))).scaled(Vector3.ONE * size), Vector3(at.x + off.x, up, at.y + off.y)))
 
 
 ## The line of things.json for what grows on a cell, "" = nothing with a body.
@@ -191,6 +191,11 @@ static func plant_of(gen: WorldGenerator, cell: Vector2i) -> String:
 	if code > 0:
 		return str(code) if cfg().plants.has(str(code)) else ""
 	return "wild" if gen.tile_at(cell) == WorldGenerator.Tile.TREE and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW else ""
+
+
+## Bushes stand any way round; a tree turns only a little: its light is laid in it for the sun's side, and its twigs show best from the camera's.
+static func _turn(id: String, r: float) -> float:
+	return (r - 0.5) * 1.2 if Plants3D.is_tree(id) else r * TAU
 
 
 ## Dark spots on the ground, for a node that is moved with its owner.

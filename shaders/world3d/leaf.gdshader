@@ -44,7 +44,6 @@ varying flat float tone;   // one tree a little lighter than the next
 varying flat float leafy;  // 1 = sun shines through
 varying flat float far;    // 1 = the far card
 varying flat float before; // 1 = the tree stands before the hero, not behind him
-varying flat float bare;   // how much of the trunk and boughs is gone because the trunk stands before the hero
 varying flat vec3 ax;      // which way the picture's right and up go
 varying flat vec3 ay;
 varying flat float mass;   // a twig: how brightly its place in its cloud lies
@@ -72,14 +71,7 @@ void vertex() {
 	leafy = (layer > 59.5 && far < 0.5 || ribbon) && UV2.x > 0.0 ? 1.0 : 0.0;
 	tone = 0.92 + 0.16 * fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	float high = max(rest.y - foot.y, 0.0);
-	bare = 0.0;
 	before = step(0.0, dot(foot - w3_hero.xyz, vec3(1.0, 0.0, 1.0)));
-	if (w3_hero.w > 0.0 && eye > 0.5) {
-		vec3 d = foot - w3_hero.xyz;
-		if (dot(d, TO_CAMERA) > 0.2 && dot(d, CAMERA_UP) > -w3_hero.w) {
-			bare = 0.86 * (1.0 - smoothstep(0.88, 1.0, abs(dot(d, CAMERA_RIGHT)) / w3_hero.w));  // (never quite gone, or the crown would hang in the air)
-		}
-	}
 	float wave = TIME * 1.15 - dot(rest.xz, w3_wind.xy) * 0.30;  // gusts run over the town with the wind
 	float gust = 0.55 + 0.45 * mix(sin(TIME * 0.8 + foot.x), sin(wave) * 0.7 + sin(wave * 2.7 + 1.3) * 0.3, w3_wind.w);
 	vec2 push = w3_wind.xy * w3_wind.z * 0.0075 * high * high * gust;  // the trunk leans with its height
@@ -141,11 +133,12 @@ void vertex() {
 	if (ribbon) {  // it turns round its own twig to face whoever looks (the camera, or the sun for its shadow)
 		vec3 run = facing;
 		vec3 side = cross(run, INV_VIEW_MATRIX[2].xyz);
-		side = length(side) > 0.02 ? normalize(side) : INV_VIEW_MATRIX[0].xyz;
+		float across = length(side);
+		side = across > 0.02 ? normalize(side) : INV_VIEW_MATRIX[0].xyz;
 		ax = side;
 		ay = -run;
 		az = normalize(cross(side, -run));
-		at += side * (fract(UV.x * 16.0) < 0.5 ? -1.0 : 1.0) * UV2.x * size;
+		at += side * (fract(UV.x * 16.0) < 0.5 ? -1.0 : 1.0) * UV2.x * size * (eye > 0.5 ? smoothstep(0.10, 0.45, across) : 1.0);  // (one that points at him who looks is no wide patch)
 		rest = at;
 		facing = normalize(vec3(at.x - foot.x, 0.35 + 0.25 * high * 0.3, at.z - foot.z));
 	}
@@ -194,7 +187,7 @@ void fragment() {
 			float far_off = length(s) / w3_hero.w + (ragged(r * 1.7) - 0.5) * 0.10 + (ragged(r * 5.0) - 0.5) * 0.05;
 			open_hero = 1.0 - smoothstep(0.94, 1.04, far_off);
 		}
-		if (!clump && !petal && (card ? open_hero > 0.5 : max(bare, 0.86 * step(0.5, open_hero)) * smoothstep(0.35, 0.9, rest.y - w3_hero.y) > bayer(ivec2(FRAGCOORD.xy)))) {
+		if (!clump && !petal && (card ? open_hero > 0.5 : step(0.5, open_hero) * smoothstep(0.45, 0.8, rest.y - w3_hero.y) > bayer(ivec2(FRAGCOORD.xy)))) {
 			discard;
 		}
 	}
@@ -244,7 +237,7 @@ void fragment() {
 	}
 	vec3 n = normalize(facing);
 	vec3 alb;
-	float picture = ribbon ? 40.0 : twig ? floor(uv.x * 4.0) + 4.0 * floor(uv.y * 4.0) : 0.0;
+	float picture = ribbon ? 40.0 + floor(uv.x * 16.0) : twig ? floor(uv.x * 4.0) + 4.0 * floor(uv.y * 4.0) : 0.0;
 	bool low_grass = picture > 8.5 && picture < 13.5;  // what lies and grows round the foot: lit as the lawn is
 	vec4 nr = vec4(0.5, 0.5, 0.75, 1.0);
 	float open_leaf = 1.0;  // a modelled leaf: how much light finds it in the crown
@@ -275,7 +268,7 @@ void fragment() {
 			if (low_grass) {
 				open_leaf = (0.32 + COLOR.r) * mix(0.45, 1.0, e.a);
 			} else {  // (the owner approved this shading on 2026-12-25)
-				float tree = fract(tone * 37.0) * (ribbon ? 0.25 : picture > 13.5 ? 0.5 : 1.0);  // no two trees are quite the same green
+				float tree = fract(tone * 37.0) * (picture > 39.5 && picture < 44.5 ? 0.25 : picture > 13.5 ? 0.5 : 1.0);  // no two trees are quite the same green
 				alb *= mix(vec3(0.86, 0.97, 1.10), vec3(1.16, 1.0, 0.86), tree);
 				alb *= mix(vec3(0.60, 0.70, 0.66), vec3(1.08), smoothstep(-0.75, 0.65, normalize(facing).y));  // (the underside of each bough lies in its own shade)
 				open_leaf = (0.21 + 1.22 * pow(COLOR.r, 1.4)) * mix(0.32, 1.0, e.a);
@@ -283,8 +276,18 @@ void fragment() {
 			if (fract(UV2.y) < 0.12 && COLOR.r > 0.3 && !low_grass) {  // some twigs show their leaves from below: a little paler
 				alb *= vec3(1.10, 1.12, 1.25);
 			}
-			if (ribbon) {  // (willows are greyer than the rest)
+			if (picture > 39.5 && picture < 44.5) {  // (willows are greyer than the rest)
 				alb = mix(dot(alb, vec3(0.30, 0.55, 0.15)) * vec3(0.80, 1.12, 0.62), alb, 0.42) * vec3(1.16, 1.36, 1.16);
+			} else if (ribbon) {  // birch, pine, oak
+				float grey = dot(alb, vec3(0.30, 0.55, 0.15));
+				if (picture < 48.5) {
+					alb = mix(grey * vec3(0.86, 1.07, 0.76), alb, 0.55) * vec3(1.42, 1.62, 1.28);
+				} else if (picture < 52.5) {
+					alb = mix(grey * vec3(0.80, 1.06, 0.84), alb, 0.58) * vec3(1.26, 1.36, 1.12);
+				} else {
+					alb = mix(grey * vec3(0.86, 1.10, 0.60), alb, 0.72) * vec3(1.32, 1.27, 1.20);
+				}
+				open_leaf = max(open_leaf, (picture > 52.5 ? 0.38 : 0.50) + 0.20 * COLOR.r) * mix(0.62, 1.0, e.a);  // (no leaf is ever black)
 			}
 			glow = e.b * (0.25 + 0.75 * COLOR.r);
 		} else if (clump) {
@@ -298,7 +301,9 @@ void fragment() {
 		vec2 band = vec2(uv.x, ((layer < 53.5 ? 3.0 : 59.0 - layer) + (16.0 + 480.0 * fract(uv.y)) / 512.0) / 4.0);
 		const vec2 LESS = vec2(1.0, 0.234375);
 		vec3 e = textureGrad(bark_nrm, band, dx * LESS, dy * LESS).rgb;
-		alb = textureGrad(bark, band, dx * LESS, dy * LESS).rgb * COLOR.rgb;
+		alb = textureGrad(bark, band, dx * LESS * (layer > 56.5 && layer < 57.5 ? 0.6 : 1.0), dy * LESS * (layer > 56.5 && layer < 57.5 ? 0.6 : 1.0)).rgb * COLOR.rgb;
+		alb *= layer > 56.5 && layer < 57.5 ? mix(0.60, 1.30, smoothstep(0.10, 0.55, alb.g)) : 1.0;  // (birch: white skin, crisp marks)
+		alb = layer > 57.5 && layer < 58.5 ? mix(vec3(0.190, 0.118, 0.076) * COLOR.rgb, alb, 0.55) : alb;  // (pine: plates, no net)
 		nr = vec4(e.rg, 0.85, e.b);
 		float low = rest.y - ground;  // height over the ground
 		alb *= mix(vec3(0.50, 0.52, 0.46), vec3(1.0), smoothstep(0.0, 0.7, low + 0.25 * ragged(rest.xz * 5.0)));  // damp and dark where it goes into the ground
@@ -318,7 +323,7 @@ void fragment() {
 	alb *= twig ? open_leaf : 1.0;
 	float thin = twig ? 0.75 * glow : petal ? 0.45 : clump ? through * leafy : (card ? through * 0.8 : 0.0);
 	vec3 sky = w3_sky * (clump || card ? mix(vec3(1.0), vec3(1.16, 1.05, 0.62), smoothstep(0.15, 0.40, w3_sky.g)) : vec3(1.0));  // (light that has been through leaves is yellower than the sky)
-	vec3 lit = sky * (0.62 + 0.38 * n.y);
+	vec3 lit = sky * (0.62 + 0.38 * n.y) * (picture > 52.5 ? 1.65 : picture > 44.5 ? 1.40 : 1.0);  // (single twigs let the sky into the crown)
 	float face = dot(n, -w3_sun_dir);
 	lit += w3_sun * (0.16 + (1.0 - w3_live_sun) * (max(face, 0.0) + thin * max(-face, 0.0)));
 	lit *= nr.a;

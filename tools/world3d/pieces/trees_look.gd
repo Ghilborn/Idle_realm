@@ -7,7 +7,7 @@ extends Node3D
 
 const LOOKS := {"day": [12.0, 0.0], "morning": [8.0, 0.0], "golden": [18.4, 0.0], "night": [22.0, 0.0], "blocky": [12.0, 0.0625],
 	"fine": [12.0, 0.03], "coarse": [12.0, 0.125], "blocky_night": [22.0, 0.0625]}
-const CLOSE := {"Oak": ["tr_oak_a", "tr_oak_b"], "Birch": ["tr_birch_a", "tr_birch_b"], "Willow": ["tr_willow_a", "tr_willow_b"], "Hedge": [], "Bushes": ["tr_bush_hazel", "tr_bush_rose"]}
+const CLOSE := {"Oak": ["tr_oak_a", "tr_oak_b"], "Birch": ["tr_birch_a", "tr_birch_b"], "Willow": ["tr_willow_a", "tr_willow_b"], "Pine": ["tr_pine_a", "tr_pine_b"], "Hedge": [], "Bushes": ["tr_bush_hazel", "tr_bush_rose"]}
 const TREES := ["tr_oak_a", "tr_oak_b", "tr_birch_a", "tr_birch_b", "tr_willow_a", "tr_willow_b"]
 
 var args := {}

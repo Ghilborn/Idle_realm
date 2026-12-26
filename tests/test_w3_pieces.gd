@@ -84,11 +84,13 @@ func island() -> void:
 	var layer := PieceLayer.new()
 	layer.setup(view)
 	var goes := 0
-	while not layer.load_chunk(chunk) and goes < 60:
+	while not layer.load_chunk(chunk) and goes < 200:
 		goes += 1
 	_check(layer._plants.has(chunk) and goes > 0, "nothing grows there, or all of it came in one go")
 	if layer._plants.has(chunk):
-		var n := layer._plants.count(chunk, "tr_oak")
+		var n := 0
+		for kind: String in ["tr_oak", "tr_birch", "tr_pine", "tr_willow"]:
+			n += layer._plants.count(chunk, kind)
 		_check(n == trees[chunk], "%d trees stand, %d are planted" % [n, trees[chunk]])
 		_drawn(layer._plants, chunk)
 		_beds(g, view, chunk)

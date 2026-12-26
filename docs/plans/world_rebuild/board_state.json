@@ -835,8 +835,8 @@
   ]
  },
  "S2-29": {
-  "state": "blocked",
-  "by": "helper-trees",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 02:22",
   "log": [
    [
@@ -890,6 +890,10 @@
    [
     "2026-12-26 22:41",
     "BLOCKED: Waits for the owner: hedge sample, 7.5 of 10 by its maker, work in handover/parked/hedges. Question: finish in this look, with corners and gate gaps? Oak, birch, pine, willow and bushes are approved."
+   ],
+   [
+    "2026-12-26 22:51",
+    "given back: Owner, 2026-12-26, shown the hedge sample and asked whether to finish it in this look, with corners and gate gaps: 'Finish it like this'. So the look stays as in the picture, the lumpy top too. Next: corners, gate gaps, hedges in the game. Start from handover/parked/hedges; never push its HEDGE probe."
    ]
   ]
  },

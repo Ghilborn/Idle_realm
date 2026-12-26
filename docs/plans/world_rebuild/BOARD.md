@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**48 of 149 done**, 0 claimed, 2 waiting for the owner, 2 blocked. About 92 hours of work left.
+**48 of 149 done**, 0 claimed, 2 waiting for the owner, 1 blocked. About 92 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -57,7 +57,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-13 | Townsfolk in 3D **ready** | L | S2-12 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Look approved ('Happy with them').  |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
-| [!] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-trees | BLOCKED: Waits for the owner: hedge sample, 7.5 of 10 by its maker, work in handover/parked/hedges. Question:  |
+| [ ] | S2-29 | The trees made again (owner approves) **ready** | L | S2-14 | - | given back: Owner, 2026-12-26, shown the hedge sample and asked whether to finish it in this look, with corner |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
 | [?] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | PAUSED by the owner 2026-12-25 05:30Z. All pushed: eleven sculpted faces, among them log, adobe and castle sto |

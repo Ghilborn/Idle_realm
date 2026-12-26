@@ -1251,9 +1251,9 @@
   ]
  },
  "S2-39": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 04:34",
+  "state": "claimed",
+  "by": "helper-sandstone",
+  "since": "2026-12-26 23:36",
   "log": [
    [
     "2026-12-25 04:34",
@@ -1306,6 +1306,10 @@
    [
     "2026-12-26 22:41",
     "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Timber, fieldstone and log are approved and in. Next: ONE sandstone sample house (wealthy stone), shown before it spreads; then adobe, castle stone; long porches, flat roofs, stubs, steps, signs, Medium level."
+   ],
+   [
+    "2026-12-26 23:36",
+    "claimed by helper-sandstone"
    ]
   ]
  },

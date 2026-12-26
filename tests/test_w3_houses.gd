@@ -12,7 +12,8 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: every row of the house kit has its model", every_row_has_its_model], ["world3d: house pieces beside each other meet", neighbours_meet]]
+	return [["world3d: every row of the house kit has its model", every_row_has_its_model], ["world3d: house pieces beside each other meet", neighbours_meet],
+			["world3d: log houses in their own wood", log_houses_in_their_own_wood], ["world3d: chimney smoke goes with the roof", smoke_goes_with_the_roof]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -63,3 +64,24 @@ func neighbours_meet() -> void:
 		_check(many >= 2, "%s: %d pieces" % [g[0], many])
 		var low := minf(high[-1].x, high[1].x)
 		_check(low > -INF and maxf(high[-1].y, high[1].y) - low < 0.05, "%s end at different heights: %s" % [g[0], high])
+
+
+## A log house wears no plaster and no slate: its dormers have boards, and its porch the straw of its roof.
+func log_houses_in_their_own_wood() -> void:
+	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KIT)).pieces
+	var view := [{"id": "rx_mid", "sheet": "kit4/roofs_steep_thatch", "role": "roof"}]
+	for q: Array in [["porch_long3_L", "addons4_log", "porch_long3_straw_L"], ["lean_to2_R", "addons4_log", "lean_to2_straw_R"], ["dormer2_x", "roofs_steep_thatch", "dormer2_log_x"],
+			["dormer_y", "roofs_steep_thatch", "dormer_log_y"], ["porch_steps_L", "addons4_log", "porch_steps_L"]]:
+		var p := KitHouse.of_logs({"id": q[0], "sheet": "kit4/" + q[1], "role": "addon"}, view)
+		_check(p.id == q[2], "%s became %s" % [q[0], p.id])
+		_check(rows.has("%s/%s" % [q[1], p.id]), "no model for " + p.id)
+	var kept := KitHouse.of_logs({"id": "porch_long3_L", "sheet": "kit4/addons4_log", "role": "addon"}, [])
+	_check(kept.id == "porch_long3_L" and String(rows["addons4_log/porch_long3_L"].mesh).begins_with("log_"), "a porch in slate")
+
+
+## The smoke goes with the roof that opens round the hero, and only there.
+func smoke_goes_with_the_roof() -> void:
+	var smoke := Vector3(3.0, 4.5, 3.0)
+	_check(SetNode.beside_hole(smoke, 1.0, Vector3.ZERO) == 0.0, "smoke over an open roof")
+	_check(SetNode.beside_hole(smoke, 0.0, Vector3.ZERO) == 1.0, "no smoke over a shut roof")
+	_check(SetNode.beside_hole(smoke, 1.0, Vector3(9.0, 0.0, -9.0)) == 1.0, "no smoke far from the hole")

@@ -97,6 +97,7 @@ var _skin: Made
 var _rooms: Made
 var _shut_for := 0.0
 var veil := 0.0  # SetNode.VEILED: it stands before the hero's room and is nearly gone
+var hero := Vector3.INF  # where he stands, while there is a hole
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 var _open_door := false
 var shadows: ShadowKeeper  # knows whose shadow is seen; null: all are drawn
@@ -774,6 +775,22 @@ static func lived_in(view: Array, door: Dictionary, hung: Array, dice: int) -> A
 	return out
 
 
+## What a log house has of other houses' pieces, in its own wood: boards beside the window of a dormer in straw, and straw on its porch where it has straw itself.
+static func of_logs(p: Dictionary, view: Array) -> Dictionary:
+	var id_ := String(p.id)
+	var to := ""
+	if id_.begins_with("dormer") and String(p.sheet).ends_with("_thatch"):
+		to = "_log"
+	elif (id_.begins_with("porch_roof") or id_.begins_with("porch_long") or id_.begins_with("lean_roof") or id_.begins_with("lean_to")) \
+			and view.any(func(o: Dictionary) -> bool: return o.role == "roof" and String(o.sheet).ends_with("_thatch")):
+		to = "_straw"
+	if to == "":
+		return p
+	p = p.duplicate()
+	p.id = id_.left(-2) + to + id_.right(2)
+	return p
+
+
 ## No shutters beside a porch: there is no room for them.
 static func beside_porch(p: Dictionary, extra: Array) -> bool:
 	return String(p.id).begins_with("wall_window") and extra.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("door_hood") and _at(o).distance_to(_at(p)) < 1.1)
@@ -883,7 +900,7 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 			if id_.begins_with("wall_plain") and hung.any(func(h: Array) -> bool: return h[0].distance_to(_at(p)) < h[1] + 0.1):
 				p = p.duplicate()
 				p["calm"] = true  # (no buttress there: the first model of the list)
-		out.append(p)
+		out.append(of_logs(p, view) if logs else p)
 	return out
 
 
@@ -2032,7 +2049,7 @@ func step(delta: float) -> void:
 	_cast()
 	for f: Array in _fx:
 		var power: float = 1.0 if f[1] == "" else (fire[f[1]] as Vector3).length() / _mean_one(KitLight.WARM if f[1] == "A" else KitLight.CANDLE).length()
-		Fx3D.shine(f[0], power * (1.0 - veil / SetNode.VEILED) if state == f[2] else 0.0)
+		Fx3D.shine(f[0], power * (1.0 - veil / SetNode.VEILED) * (SetNode.beside_hole((f[0] as Node3D).global_position, hole, hero) if f[2] == "closed" and hole > 0.0 and is_inside_tree() else 1.0) if state == f[2] else 0.0)
 	if _rooms != null:
 		_light_goods()
 		_shut_for = 0.0 if state != "closed" or busy() else _shut_for + delta

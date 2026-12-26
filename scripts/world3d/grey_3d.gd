@@ -207,6 +207,7 @@ class Block extends Node3D:
 	var by_itself := false
 	var veil := 0.0
 	var hole := 0.0
+	var hero := Vector3.INF
 	var _parts := {}  # whole, low -> MeshInstance3D
 	var _grid: LightGrid
 	var _lamp := -1  # the light before the door

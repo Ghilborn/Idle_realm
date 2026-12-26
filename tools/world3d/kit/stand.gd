@@ -298,7 +298,7 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 			if id.begins_with("wall_plain") and hung.any(func(h: Array) -> bool: return h[0].distance_to(_place(p)) < h[1] + 0.1):
 				p = p.duplicate()
 				p["calm"] = true  # (no buttress there: the first model of the list)
-		out.append(p)
+		out.append(KitHouse.of_logs(p, view) if logs else p)
 	return out
 
 

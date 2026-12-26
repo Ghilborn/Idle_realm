@@ -259,7 +259,7 @@ def _crooked(p):
     return d[2] > .3 or d[2] < .05
 
 
-def lay(r, i, tone=4, reach=.02, cut=()):
+def lay(r, i, tone=4, reach=.02, cut=(), logs=False):
     """A piece of a covering, drawn at its own place and height. cut: plan rectangles that other pieces cover."""
     RS, R3 = r.RS, r.R3
     j = r.jobs[i]
@@ -369,7 +369,7 @@ def lay(r, i, tone=4, reach=.02, cut=()):
                     old.TONE[0] = tone_
     if dorm:
         old.TONE[:] = wall_tone, old.CALM
-        dormer(r, cal, j, (cx, cy), up)
+        dormer(r, cal, j, (cx, cy), up, logs)
 
 
 def straw(r, specs, only, q, at, up, above, ridge=False, dice=0, small=False, both=False):
@@ -520,8 +520,8 @@ def edges(slates, q, at, up, above, kind=0):
             old.flat(pts, at, up, old.surface(np.mean([p.rgb for _, p in row], 0) * (.6 if kind else 1), kind), kind, flat_)
 
 
-def dormer(r, cal, j, at, up):
-    """Its front with the window, and its cheeks."""
+def dormer(r, cal, j, at, up, logs=False):
+    """Its front with the window, and its cheeks. logs: on a log house, which has boards there under any roof."""
     p, R3 = W.Part(), r.R3
     planes = [(pl[0], pl[1], pl[2] - (.22 if r.cover == 'thatch' else .05)) for pl in R3.spec_planes(cal.specs[-1])]
     cream = W.srgb_lin(W.STYLES['timber']['stucco'])
@@ -544,7 +544,7 @@ def dormer(r, cal, j, at, up):
                 x0, x1, y0, y1 = (s0, s1, y0, y1) if x else (x0, x1, s0, s1)
         for u0, u1, v0, v1 in ((s0, a, z0, z0 + 1.4), (b, s1, z0, z0 + 1.4), (a, b, z0, lo), (a, b, hi, z0 + 1.4)) if not n else ((s0, s1, z0, z0 + 1.4),):
             q = (u0, u1, y0, y1) if x else (x0, x1, u0, u1)
-            if r.cover == 'log':
+            if r.cover == 'log' or logs:
                 LH.siding(q, v0, v1, [(a_, b_, -1, c_) for a_, b_, c_ in planes], at, up, n * .3 + u0, (True, True) if not n and (u1 == s1 if x else u0 == s0) else (x, not x) if not n else (not x, x))
                 continue
             p.solids.append(old.kit4_solid.box(((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, (v0 + v1) / 2), (q[1] - q[0], q[3] - q[2], v1 - v0), cream, 3))
@@ -832,6 +832,23 @@ def jetty_stone(style):
     old.solids([old.kit4_solid.box((0, 0, W.TOP - .01), (2 * r, 2 * r, .14), W.srgb_lin(W.STYLES[style]['stone'], .06), old.K_STONE, .4, bev=.014)])
 
 
+ROOFED = ('porch_roof', 'porch_long', 'lean_roof', 'lean_to')  # what stands beside a house under a roof of its own
+
+
+def shed_straw(x0, x1, out, lo, g):
+    """The coat of straw on a porch."""
+    r = roofs('roofs_steep_thatch', 'thatch')
+    sp = dict(x0=x0, x1=x1, y0=-out, y1=.3, ridge='x', slope=g, zeave=lo - .02, hw=out + .3, rc=.3, verge=('x0', 'x1'))
+    straw(r, [sp], (0,), (x0, x1, -out, .02), (0, 0), 0, [], dice=3)
+    rgb = np.asarray(r.R3.albedo(r.R3.COVERS['thatch']['mat']))
+    z = lambda y: lo + g * (y + out)
+    old.TONE[:] = roof_tone, old.MATTE
+    for x, way in ((x0, 1), (x1, -1)):  # how thick it is at both ends, and along its edge
+        side = [np.array(v) for v in ((x, .02, z(.02) - .03), (x, -out, z(-out) - .03), (x, -out, z(-out) + .02), (x, -out + .18, z(-out + .18) + .06), (x, .02, z(.02) + .06))]
+        old.flat(side[::way], (0, 0), 0, old.surface(rgb * .7, 'thatch'), 'thatch', None)
+    old.flat([np.array(v) for v in ((x0, -out, lo - .05), (x1, -out, lo - .05), (x1, -out, lo + .02), (x0, -out, lo + .02))], (0, 0), 0, old.surface(rgb * .6, 'thatch'), 'thatch', None)
+
+
 def addon(style, i):
     old.TONE[:] = grey_tone if stony(style) else wall_tone, old.CALM
     p, own = addon3d.piece(style, i)
@@ -880,6 +897,12 @@ def _make(sheet, i, style, k):
         if 'window' in i:
             return outside(lambda: (cell(style, floor, hole(style, 'upper_window' if floor else 'window')), window(style, floor)))
         return outside(lambda: cell(style, floor))
+    if sheet == 'addons4_log' and i.startswith(ROOFED):
+        n, lean = int(''.join(c for c in i if c.isdigit()) or 1), i.startswith('lean')
+        outside(lambda: LH.shed(n, lean, shed_straw if 'straw' in i else None))
+        if lean and n > 1:  # its last cell keeps the firewood dry
+            shifted(LH.firewood, (n - 1.05, 0, -FACE['timber']))
+        return
     if sheet.startswith('addons4_'):
         if i == 'jetty_corner' and stony(style):
             return jetty_stone(style)
@@ -900,7 +923,7 @@ def _make(sheet, i, style, k):
     if i.endswith('_rim'):  # the slope towards the viewer has its own end pieces: only the one behind the ridge is left
         rc = r.jobs[i][1].specs[0]['rc']
         cut = [(-99, 99, -99, rc + r.RS.CAPW) if i[1] == 'x' else (rc - r.RS.CAPW, 99, -99, 99)]
-    return lay(r, i, (4, 9, 17, 25)[k % 4], cut=cut)
+    return lay(r, i.replace('_log', ''), (4, 9, 17, 25)[k % 4], cut=cut, logs='_log' in i)
 
 
 STYLES = ('timber', 'fieldstone', 'log') + tuple(q[8:] for q in sys.argv if q.startswith('--style='))
@@ -924,6 +947,12 @@ def dress(pieces, high, kit):
     for i, part_ in (('door_hood', 'front_wall'), ('firewood', 'base'), ('loft', 'roof')):  # (KitHouse.put_right hangs and stacks them)
         for s in 'LR':
             kit['walls4_log/%s_%s' % (i, s)] = {'mesh': 'log_' + i, 'part': part_, 'turn': 'wall', **({'up': 2.41} if i == 'loft' else {})}
+    for key in [q for q in kit if q.startswith('addons4_log/') and q.partition('/')[2].startswith(ROOFED)]:  # (KitHouse.of_logs)
+        row = kit[key]
+        row['mesh'] = 'log_' + row['mesh'].replace('_roof', '_1')
+        kit['%s_straw%s' % (key[:-2], key[-2:])] = dict(row, mesh=row['mesh'] + '_straw')
+    for key in [q for q in kit if '_thatch/dormer' in q]:
+        kit['%s_log%s' % (key[:-2], key[-2:])] = dict(kit[key], mesh='log_' + kit[key]['mesh'])
     for key in sorted(kit, key=lambda q: (q.startswith('addons4_') and not q.startswith('addons4_timber'), q.endswith('_R'), str(kit[q]['turn']) not in ('0', 'wall'), '/r' in q and '_mid2' in q, q)):
         sheet, _, i = key.partition('/')
         row = kit[key]

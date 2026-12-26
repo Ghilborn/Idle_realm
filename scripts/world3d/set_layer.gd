@@ -319,6 +319,7 @@ func step(delta: float) -> void:
 		h.hole = move_toward(h.hole, hides, delta / HOLE_S)
 		h.node.veil = h.veil
 		h.node.hole = h.hole
+		h.node.hero = at
 		if h.kind != "block" and _far(h) < DOORS_TO:
 			var open_ := Door3D.share(h.b)
 			moves = moves or open_ != h.door

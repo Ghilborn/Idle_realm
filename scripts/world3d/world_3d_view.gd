@@ -13,6 +13,7 @@ const BUDGET_USEC := 4000
 ## [name, the file of the real layer]. Until that file exists a grey stand-in (Grey3D) is used. LightGrid stands after Ground3D.
 const LAYERS := [
 	["Ground3D", "res://scripts/world3d/ground_3d.gd"],
+	["Cave3D", "res://scripts/world3d/cave_3d.gd"],
 	["Water3D", "res://scripts/world3d/water_3d.gd"],
 	["RockLayer", "res://scripts/world3d/rock_layer.gd"],
 	["ScatterLayer", "res://scripts/world3d/scatter_layer.gd"],

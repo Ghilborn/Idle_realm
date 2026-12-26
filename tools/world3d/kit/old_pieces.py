@@ -849,8 +849,36 @@ def shed_straw(x0, x1, out, lo, g):
     old.flat([np.array(v) for v in ((x0, -out, lo - .05), (x1, -out, lo - .05), (x1, -out, lo + .02), (x0, -out, lo + .02))], (0, 0), 0, old.surface(rgb * .6, 'thatch'), 'thatch', None)
 
 
+PORCH = (.67, 2.14, .26)  # how far a porch reaches from the middle of the wall, how high its edge lies, how steep it is: high and shallow, or it would hide the door below it
+
+
+def porch(style, i):
+    """The little roof along the cells of a wall, or one of the posts under it (porch_post, _a: the one at its left end, _b: at its right). The posts are
+    pieces of their own, because KitHouse.porch_posts leaves out the one that would stand before the door."""
+    p, (depth, lo, slope) = W.Part(), PORCH
+    wood, y, z = addon3d._wood(style), -depth + .10, lo - .07
+    if 'post' in i:
+        addon3d._posts_along([0], y, z, style, p)
+        for s in (-1, 1):
+            if not i.endswith('_a' if s < 0 else '_b'):
+                addon3d._brace((s * .02, y, z - .36), (s * .28, y, z - .02), .06, wood, p, 6.0 + s)
+        return put(p, (-.5, .5, -1.0, .2), (0, 0), 0, want=units)
+    n = int(''.join(c for c in i if c.isdigit()) or 1)
+    x0, x1 = (-.62, .62) if n == 1 else (-.56, n - .44)
+    addon3d._roof(style, x0, x1, depth, lo, slope, p, seed=4 + n)
+    addon3d._beam((x0 + .02, y, z), (x1 - .02, y, z), .11, .11, wood, p, 3.0)
+    back = -addon3d._T(style) / 2
+    for x in (x0 + .08, x1 - .08):
+        addon3d._brace((x, y, z + .02), (x, back, z + .02 + (-y + back) * slope), .08, wood, p, 4.0)
+        if n == 1:  # it hangs on two brackets: a post on either side would stand before the door
+            addon3d._brace((x, back, z - .44), (x, y + .03, z - .02), .075, wood, p, 5.0 + x)
+    put(p, (x0 - .1, x1 + .1, -1.0, .2), (0, 0), 0, want=units)
+
+
 def addon(style, i):
     old.TONE[:] = grey_tone if stony(style) else wall_tone, old.CALM
+    if i.startswith('porch_') and 'steps' not in i:
+        return porch(style, i[:-2])
     p, own = addon3d.piece(style, i)
     if style == 'log' and i.startswith('jetty'):
         p.solids = [band_log(s, i == 'jetty_corner') if len(s.poly) == 12 else s for s in p.solids]
@@ -897,9 +925,11 @@ def _make(sheet, i, style, k):
         if 'window' in i:
             return outside(lambda: (cell(style, floor, hole(style, 'upper_window' if floor else 'window')), window(style, floor)))
         return outside(lambda: cell(style, floor))
+    if sheet == 'addons4_log' and i.startswith('porch_post'):
+        return outside(lambda: LH.porch_post(PORCH, [s for s in (-1, 1) if not i[:-2].endswith('_a' if s < 0 else '_b')]))
     if sheet == 'addons4_log' and i.startswith(ROOFED):
         n, lean = int(''.join(c for c in i if c.isdigit()) or 1), i.startswith('lean')
-        outside(lambda: LH.shed(n, lean, shed_straw if 'straw' in i else None))
+        outside(lambda: LH.shed(n, lean, shed_straw if 'straw' in i else None, PORCH))
         if lean and n > 1:  # its last cell keeps the firewood dry
             shifted(LH.firewood, (n - 1.05, 0, -FACE['timber']))
         return
@@ -951,6 +981,8 @@ def dress(pieces, high, kit):
         row = kit[key]
         row['mesh'] = 'log_' + row['mesh'].replace('_roof', '_1')
         kit['%s_straw%s' % (key[:-2], key[-2:])] = dict(row, mesh=row['mesh'] + '_straw')
+    for q in [q for q in kit if q.startswith('addons4_log/porch_post')]:
+        kit[q]['mesh'] = 'log_' + kit[q]['mesh']
     for key in [q for q in kit if '_thatch/dormer' in q]:
         kit['%s_log%s' % (key[:-2], key[-2:])] = dict(kit[key], mesh='log_' + kit[key]['mesh'])
     for key in sorted(kit, key=lambda q: (q.startswith('addons4_') and not q.startswith('addons4_timber'), q.endswith('_R'), str(kit[q]['turn']) not in ('0', 'wall'), '/r' in q and '_mid2' in q, q)):

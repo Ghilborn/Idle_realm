@@ -14,6 +14,7 @@ func cases() -> Array:
 	return [["world3d: things.json names pieces that there are", names], ["world3d: a fence runs from post to post round its corners and has one gate", fences], ["world3d: a planted island gets its trees and loses them", island],
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
+		["world3d: nothing stands before a street door: no post of a porch, horse post or tub", doorways],
 		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
 		["world3d: the small flower beds of a village lie at the walls, clear of the doors", village_beds],
 		["world3d: equal things are drawn together, and nothing that stands behind a closed house", behind_houses]]
@@ -85,6 +86,47 @@ func sign() -> void:
 					var far: float = p.u - o.u if String(o.id).ends_with("_L") else p.v - o.v
 					_check(far < -0.6 or far > int(String(o.id).trim_prefix("porch_long").left(1)) - 0.6, "the sign of %s hangs in its porch" % b.rect)
 	_check(seen > 0, "no inn with a long porch and a sign")
+
+
+## Owner, 2026-12-26: "The inns door looks blocked by the front patio beams". The way in is a cell wide; the camera looks along (-1, -1), so a thing
+## `out` before the wall hides what lies that much to its left (towards -u or -v).
+func doorways() -> void:
+	var porches := {}
+	var houses: Array = []
+	for seed_: int in [7, 11, 20260706]:
+		var town := WorldCache.shared(seed_, runner.get("_world_cfg")).town
+		houses.append_array(town.buildings.filter(func(b: Dictionary) -> bool: return not b.has("set") and not bool(b.get("plot", false))))
+		for b: Dictionary in town.buildings:
+			if not b.has("door_front") or bool(b.get("plot", false)):
+				continue
+			var out: Vector2i = b.door_front - b.door
+			var along := Vector2i(absi(out.y), absi(out.x))
+			for p: Dictionary in town.props:
+				var off: Vector2i = p.cell - b.door_front
+				var a := off.x * along.x + off.y * along.y
+				var row := off.x * out.x + off.y * out.y
+				var before := a == 0 and row in [0, 1] or out.x + out.y > 0 and (row == 0 and a == 1 or row == 1 and a in [1, 2])
+				_check(not before or not p.kind in ["hitching_post", "flower_tub", "signpost", "laundry"], "seed %d: a %s before the door of the %s at %s" % [seed_, p.kind, b.type, b.rect])
+	for style: String in ["timber", "fieldstone", "log"]:
+		for facing: String in ["S", "E"]:
+			for k in 24:
+				houses.append(KitHouse.sample(["inn", "house", "store"][k % 3], facing, Vector2i(40, 40), k, style, Vector2i(5 + k % 5, 5 + k % 3)))
+	for b: Dictionary in houses:
+		var view := KitHouse.put_right(BuildingKit.assemble(b, {"mode": "full"}), b.type, [], 0)
+		var doors := view.filter(func(o: Dictionary) -> bool: return o.role == "door" and o.z < 1.0)
+		for o: Dictionary in view:
+			if not String(o.id).begins_with("porch_long") or doors.is_empty():
+				continue
+			var far := func(p: Dictionary) -> float: return p.u - doors[0].u if String(o.id).ends_with("_L") else p.v - doors[0].v
+			var many := int(String(o.id).trim_prefix("porch_long").left(1))
+			var posts := view.filter(func(p: Dictionary) -> bool: return String(p.id).begins_with("porch_post")).map(far)
+			var name_ := "%s %s, porch of %d, posts %s" % [KitHouse.style_of(b), b.type, many, posts]
+			porches[KitHouse.style_of(b)] = int(porches.get(KitHouse.style_of(b), 0)) + 1
+			_check(posts.size() >= 2 and posts.has(far.call(o) - 0.5) and posts.has(far.call(o) + many - 0.5), name_ + ": an end without a post")
+			for a: float in posts:
+				_check(absf(a) > 0.45, name_ + ": one stands in the way in")
+				_check(absf(a - 0.5) > 0.45, name_ + ": one hides the door")
+	_check(porches.has("timber") and porches.has("fieldstone") and porches.has("log"), "porches of %s" % porches)
 
 
 func island() -> void:

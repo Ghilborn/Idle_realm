@@ -910,28 +910,64 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 				p = p.duplicate()
 				p["calm"] = true  # (no buttress there: the first model of the list)
 		out.append(of_logs(p, view) if logs else p)
+		if id_.begins_with("porch_long"):
+			out.append_array(porch_posts(p, door))
 	return out
 
 
-## A trade's sign that would hang through the roof of a long porch, moved to the first wall beside it, a plain one if there is one.
+## The posts under a long porch, one at every edge of its cells but where one would stand before the door: neither in the way of who walks in nor
+## between the door and the camera, which looks along (-1, -1), so that a post hides the wall as far to its left as it stands out from it.
+static func porch_posts(p: Dictionary, door: Dictionary) -> Array:
+	var out: Array = []
+	var f := String(p.id).right(1)
+	var way := Vector2(1.0, 0.0) if f == "L" else Vector2(0.0, 1.0)
+	var many := int(String(p.id).trim_prefix("porch_long").left(1))
+	for k in many + 1:
+		var at := _at(p) + way * (k - 0.5)
+		if not door.is_empty() and door.get("dir") == p.get("dir") and stands_before(at - _at(door), way, POST_OUT):
+			continue
+		var q := p.duplicate()
+		q.id = "porch_post%s_%s" % ["" if k > 0 and k < many else ("_a" if (k == 0) == (f == "L") else "_b"), f]  # (the model's left is the far end of a wall that looks east)
+		q.u = at.x
+		q.v = at.y
+		out.append(q)
+	return out
+
+
+const POST_OUT := 0.5  # how far the posts of a porch stand out from the wall
+const DOOR_HALF := 0.42  # half a door with its frame, and half a post
+
+
+## Whether a thing `out` steps before the wall, `off` along it from the door, stands before the door: for who walks in or for the camera.
+static func stands_before(off: Vector2, way: Vector2, out: float) -> bool:
+	var a := off.dot(way)
+	return a > -DOOR_HALF and a < out + DOOR_HALF
+
+
+## A trade's sign that would hang through the roof of a porch, or behind it as the camera sees it (the cell before its first): moved along the wall
+## to where it hangs free, a plain wall if there is one.
 static func _clear_of_porch(p: Dictionary, view: Array) -> Dictionary:
 	var way := Vector2(1.0, 0.0) if String(p.id).ends_with("_L") else Vector2(0.0, 1.0)
 	for o: Dictionary in view:
-		if not String(o.id).begins_with("porch_long") or o.get("dir") != p.get("dir"):
+		var id_ := String(o.id)
+		if not (id_.begins_with("porch_long") or id_.begins_with("porch_roof")) or o.get("dir") != p.get("dir"):
 			continue
-		var many := int(String(o.id).trim_prefix("porch_long").left(1))
+		var many := maxi(int(id_.trim_prefix("porch_long").left(1)), 1)
 		var far := (_at(p) - _at(o)).dot(way)
-		if far < -0.1 or far > many - 0.9:
+		if far < -1.1 or far > many - 0.9 or absf((_at(p) - _at(o)).dot(Vector2(way.y, way.x))) > 0.6:
 			continue
-		var beside: Dictionary = {}
-		for to: float in [many, -1.0]:
+		var best := {}
+		for to: float in [many, many + 1.0, -2.0, -3.0, -1.0]:
 			for w: Dictionary in view:
-				if w.role == "wall" and w.z < 1.0 and w.get("dir") == p.get("dir") and _at(w).distance_to(_at(o) + way * to) < 0.6 and (beside.is_empty() or String(beside.id).contains("window")):
-					beside = {"id": w.id, "by": to - far}
-		if not beside.is_empty():
+				if w.role != "wall" or w.z >= 1.0 or w.get("dir") != p.get("dir") or _at(w).distance_to(_at(o) + way * to) > 0.6 or String(w.id).begins_with("wall_door"):
+					continue
+				var bad := (2.0 if String(w.id).contains("window") else 0.0) + (3.0 if to == -1.0 else 0.0) + absf(to - far) * 0.1
+				if best.is_empty() or bad < best.bad:
+					best = {"bad": bad, "by": to - far}
+		if not best.is_empty() and absf(best.by) > 0.1:
 			var q := p.duplicate()
-			q.u += way.x * beside.by
-			q.v += way.y * beside.by
+			q.u += way.x * best.by
+			q.v += way.y * best.by
 			return q
 	return p
 

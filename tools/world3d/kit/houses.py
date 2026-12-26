@@ -1717,11 +1717,15 @@ def shared():
     piece('joists', joists, True), piece('vigas', vigas, True), piece('balcony', balcony, True), piece('porch_steps', porch_steps), piece('porch_roof', porch_roof, True), piece('lean_post', lean_post)
     for n in (2, 3, 4):
         piece('porch_%d' % n, lambda n=n: porch(n))
+    for i in ('', '_a', '_b'):  # (their shape: old_pieces.py)
+        piece('porch_post' + i, lambda: None, True)
     for n in (1, 2, 3):
         piece('lean_%d' % n, lambda n=n: lean_to(n))
     for st in STYLES:
         a = 'addons4_' + st
         sides(a, 'balcony', 'balcony', 'up_front'), sides(a, 'porch_steps', 'porch_steps', 'base'), sides(a, 'porch_roof', 'porch_roof', 'front_wall'), row(a + '/lean_post', 'lean_post', 'front_wall')
+        for i in ('', '_a', '_b'):
+            sides(a, 'porch_post' + i, 'porch_post' + i, 'front_wall')
         for i, n, mesh in (('porch_long2', 2, 'porch_2'), ('porch_long3', 3, 'porch_3'), ('porch_long4', 4, 'porch_4'), ('lean_roof', 1, 'lean_1'), ('lean_to2', 2, 'lean_2'), ('lean_to3', 3, 'lean_3')):
             # (a run starts at its first cell; the model turned to look east runs to -z, so it is put at the run's other end)
             row('%s/%s_L' % (a, i), mesh, 'front_wall', 'wall'), row('%s/%s_R' % (a, i), mesh, 'front_wall', 'wall', **({'along': n - 1} if n > 1 else {}))
@@ -1783,7 +1787,7 @@ def write_kit():
                   'own: how a model\'s name begins -> the picture array sculpted for it (its layers from 37). walk: its models follow each other along the wall. '
                   'shift = pictures added to u for each cell along x, and taken from v along z. How they are put together, the roof that sags and the tints: tools/world3d/kit/stand.gd.')
     d['run'] = {str(k): round(v, 4) for k, v in RUN.items()}
-    d['own'] = {'log_': 'kit_log', 'chimney_rough': 'kit_log'}
+    d['own'] = {'log_': 'kit_log', 'chimney_rough': 'kit_log', 'sign_': 'models_fine'}
     d['floors'] = {'planks': {'mesh': ['floor_boards'], 'span': 3.0, 'shift': 0.3333}, 'flagstone': {'mesh': ['floor_flags'], 'span': 3.0, 'shift': 0.3333}, 'tiles': {'mesh': ['floor_tiles'], 'span': 2.0, 'shift': 0.5}}
     d['pieces'] = {**keep, **dict(sorted(KIT.items()))}
     order = ('about', 'run', 'own', 'floors', 'pieces', 'furniture')

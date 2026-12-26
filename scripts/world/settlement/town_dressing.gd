@@ -163,7 +163,7 @@ static func _tubs(town: SettlementTown, b: Dictionary) -> int:
 		var c: Vector2i = b.door_front + along
 		if not (b.rect as Rect2i).has_point(b.door + along) or town.kind_at(c) in [SettlementTown.Kind.PROP, SettlementTown.Kind.WATER, SettlementTown.Kind.BUILDING, SettlementTown.Kind.WALL]:
 			continue
-		if town.props.any(func(p: Dictionary) -> bool: return (p.cell - c).length_squared() <= 1):
+		if SettlementLayout.way_to_door(b.door_front, out).has(c) or town.props.any(func(p: Dictionary) -> bool: return (p.cell - c).length_squared() <= 1):
 			continue
 		town.props.append({"cell": c, "kind": "flower_tub", "turn": 0.0, "x": -out.x * 0.12 + along.x * 0.1, "z": -out.y * 0.12 + along.y * 0.1})
 		n += 1

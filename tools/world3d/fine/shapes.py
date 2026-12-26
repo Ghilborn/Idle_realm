@@ -188,7 +188,7 @@ def plank(p, q, w, h, up=(0, 0, 1), bend=None, tone=0.0, age=.5, wear=.5, chips=
     dent -= .010 * np.clip(1 - crack / .045, 0, 1) * np.clip(open_, 0, 1) * min(1, min(w, h) / .04)
     cut = np.clip(carve(T * L, O[:, 0]), 0, 1) * (O[:, 1] > h * .3) if carve else np.zeros(len(v))
     v = v + n * (dent + chip - .010 * cut)[:, None]
-    par = np.stack([tone - 2.6 * cut, np.full(len(v), age), np.zeros(len(v)), wear + .8 * np.clip(-chip / .006, 0, 1)], 1)
+    par = np.stack([tone - 4.0 * cut, age * (1 - cut), np.zeros(len(v)), wear + .8 * np.clip(-chip / .006, 0, 1)], 1)
     put(kind, v, f, gs, par)
     for side in (0, 1):  # end grain
         if not ends[side]:

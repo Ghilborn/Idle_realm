@@ -226,6 +226,7 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 		_make_relief()
 	_make_feather()
 	_make_tied_horses()
+	TownDressing.add(self)
 	spawn_cell = _clear_spawn(settlement.spawn_cell())
 	_make_people()
 	piers()  # (made now: the drawing asks from worker threads)
@@ -344,6 +345,7 @@ func _build_street_kerbs() -> void:
 
 ## World cells under a fountain or stall: paved like the square round them (not bare ground).
 var paved_props: Dictionary = {}
+var grass_props: Dictionary = {}  # cells under what stands on grass (TownDressing): the lawn goes on there, however near the street is
 
 
 ## Paving grade per street cell (TerrainArt.paving_grade caches here).
@@ -375,6 +377,12 @@ func is_island(cell: Vector2i) -> bool:
 func _set_kind(c: Vector2i, k: int) -> void:
 	if _has(c):
 		_k[_li(c)] = k
+
+
+## Something stands on this cell (TownDressing).
+func block(c: Vector2i) -> void:
+	_set_kind(c, Kind.PROP)
+	grass_props[c] = true
 
 
 func _kind(c: Vector2i) -> int:

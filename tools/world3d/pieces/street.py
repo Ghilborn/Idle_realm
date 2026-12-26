@@ -23,8 +23,9 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 MODELS = {'street_light': 0, 'message_board': 0, 'flag_market': 0, 'stall_c_full': 0, 'wagon_full': 0, 'hay_bale': 0, 'wagon_empty': 0, 'wood_pile': 0, 'trough_water': 0,
           'trough_feed': 90, 'hay_stack': 0, 'fence_wood': 0, 'mine_cart': 0, 'rope_bundle': 0, 'net_pile': 0, 'dirt_pile': 0, 'rock_pile_a': 0, 'rock_pile_b': 0,
           'cage': 0, 'campfire_lit': 0, 'campfire_out': 0, 'tent': 0, 'fence_iron': 0, 'fence_iron_gate': 0, 'tomb_round': 0, 'tomb_cross': 0, 'mausoleum': 0,
-          'bench': 0, 'crates': 0, 'sacks': 0, 'cart': 0, 'fountain': 0, 'log_stack': 0, 'chest_shut': 0, 'chest_open': 0,  # (these three rows: tools/world3d/fine)
+          'bench': 0, 'crates': 0, 'sacks': 0, 'cart': 0, 'fountain': 0, 'log_stack': 0, 'chest_shut': 0, 'chest_open': 0,  # (these four rows: tools/world3d/fine)
           'hitching_post': 0, 'signpost': 0, 'laundry': 0, 'barrow': 0, 'gallows': 0, 'fishing_boat': 0, 'row_boat': 0,
+          'brazier': 0, 'standing_stone': 0, 'net_rack': 0, 'ore_heap': 0, 'tub': 0, 'outhouse': 0,
           'fence_wood_gate': 0, 'fence_iron_open': 0}  # (cut from his fences: gates())
 
 

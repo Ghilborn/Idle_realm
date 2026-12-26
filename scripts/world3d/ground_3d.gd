@@ -817,6 +817,8 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 	var town := TerrainArt.town_at(gen, cell) if _town_near else null
 	if town != null and tile != WorldGenerator.Tile.ROAD and (town.plant_at(cell) > 0 or town.is_island(cell)):
 		return GroundBlend.TURF  # gardens, and the planted beds with a kerb round them
+	if town != null and town.grass_props.has(cell):
+		tile = WorldGenerator.Tile.GRASS
 	match tile:
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
 			return GroundBlend.SWAMP_WATER if biome == WorldGenerator.Biome.SWAMP else GroundBlend.WATER

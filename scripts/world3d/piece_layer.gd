@@ -265,7 +265,10 @@ func add_item(item: Dictionary) -> Variant:
 	var node := Node3D.new()
 	node.position = Iso3D.place(item.cell, Iso3D.up_of_px((world.generator.height_at(item.cell) + world.generator.land_level(Vector2(item.cell))) * Heights.level_px()))
 	node.position += Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
-	_set_pieces(node, list, _turn_of(item.data))
+	var turn := _turn_of(item.data)
+	if kind == "standing_stone" and not item.data.has("turn"):  # (no two look the same way)
+		turn = float(posmod(hash([item.cell, "stone"]), 80) - 40)
+	_set_pieces(node, list, turn)
 	if cfg().sized.has(kind):
 		node.scale = Vector3.ONE * float(item.data.get("size", cfg().sized[kind])) / float(cfg().sized[kind])
 	if kind.begins_with("stall") or kind.begins_with("chest"):

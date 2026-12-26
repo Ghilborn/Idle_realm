@@ -1,122 +1,58 @@
 {
- "bench": {
-  "layer": 0,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "crates": {
-  "layer": 1,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "sacks": {
-  "layer": 2,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "cart": {
-  "layer": 3,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "fountain": {
-  "layer": 4,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "log_stack": {
-  "layer": 5,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "chest_shut": {
-  "layer": 6,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "chest_open": {
-  "layer": 6,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "hitching_post": {
-  "layer": 7,
-  "uv": [
-   0.0,
-   0.0,
-   0.5
-  ]
- },
- "signpost": {
-  "layer": 7,
-  "uv": [
-   0.5,
-   0.0,
-   0.5
-  ]
- },
- "laundry": {
-  "layer": 7,
-  "uv": [
-   0.0,
-   0.5,
-   0.5
-  ]
- },
- "barrow": {
-  "layer": 7,
-  "uv": [
-   0.5,
-   0.5,
-   0.5
-  ]
- },
- "gallows": {
-  "layer": 8,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "fishing_boat": {
-  "layer": 9,
-  "uv": [
-   0.0,
-   0.0,
-   1.0
-  ]
- },
- "row_boat": {
-  "layer": 10,
-  "uv": [
-   0.0,
-   0.0,
-   0.5
-  ]
- }
+	"bench": {"layer": 0, "uv": [0.0, 0.0, 1.0]},
+	"crates": {"layer": 1, "uv": [0.0, 0.0, 1.0]},
+	"sacks": {"layer": 2, "uv": [0.0, 0.0, 1.0]},
+	"cart": {"layer": 3, "uv": [0.0, 0.0, 1.0]},
+	"fountain": {"layer": 4, "uv": [0.0, 0.0, 1.0]},
+	"log_stack": {"layer": 5, "uv": [0.0, 0.0, 1.0]},
+	"chest_shut": {"layer": 6, "uv": [0.0, 0.0, 1.0]},
+	"chest_open": {"layer": 6, "uv": [0.0, 0.0, 1.0]},
+	"hitching_post": {"layer": 7, "uv": [0.0, 0.0, 0.5]},
+	"signpost": {"layer": 7, "uv": [0.5, 0.0, 0.5]},
+	"laundry": {"layer": 7, "uv": [0.0, 0.5, 0.5]},
+	"barrow": {"layer": 7, "uv": [0.5, 0.5, 0.5]},
+	"gallows": {"layer": 8, "uv": [0.0, 0.0, 1.0]},
+	"fishing_boat": {"layer": 9, "uv": [0.0, 0.0, 1.0]},
+	"row_boat": {"layer": 10, "uv": [0.0, 0.0, 0.5]},
+	"sign_alchemist": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_armoury": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_baker": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_bank": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_barracks": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_blacksmith": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_bowyer": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_brothel": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_butcher": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_carpenter": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_cooper": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_dyer": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_fighting_pit": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_fishmonger": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_general_store": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_healer": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_inn_tavern": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_jail": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_jeweler": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_mages_guild": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_mason": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_provisioner": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_rangers_guild": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_scribe": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_shipwright": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_smelter": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_smokehouse": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_stables": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_tailor": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_tanner": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_temple": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_trader_yard": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_warehouse": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_warriors_guild": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"sign_weaver": {"layer": 11, "uv": [0.0, 0.0, 1.0]},
+	"brazier": {"layer": 10, "uv": [0.5, 0.0, 0.5]},
+	"standing_stone": {"layer": 10, "uv": [0.0, 0.5, 0.5]},
+	"net_rack": {"layer": 10, "uv": [0.5, 0.5, 0.5]},
+	"ore_heap": {"layer": 12, "uv": [0.0, 0.0, 0.5]},
+	"tub": {"layer": 12, "uv": [0.5, 0.0, 0.5]},
+	"outhouse": {"layer": 12, "uv": [0.0, 0.5, 0.5]}
 }

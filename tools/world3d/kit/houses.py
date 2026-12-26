@@ -1424,48 +1424,6 @@ def balcony():
         beam((x, y + .02, .82), (x, y + .82, .82), .05, .05, WOOD, sag=0, ends=False)
 
 
-# ---- signs -----------------------------------------------------------------------------------------------------------------------
-def sign(trade):
-    """A board on an iron arm, its picture in low relief on both faces. z runs along the arm."""
-    beam((0, 2.12, .02), (0, 2.12, .86), .07, .07, IRON, sag=0)
-    beam((0, 1.80, .04), (0, 2.08, .40), .04, .04, IRON, sag=0)
-    for z in (.28, .72):
-        tube([(0, 2.10, z), (0, 1.99, z)], .010, M.iron, 3)
-    board = {'healer': (.95, .90, .80), 'bank': (.42, .52, .40), 'mages_guild': (.42, .42, .62), 'warriors_guild': (.62, .34, .28), 'alchemist': (.48, .60, .46)}.get(trade, (.95, .72, .50))
-    obox((0, 1.70, .50), (.05, .56, .60), M.oak.tinted(*board))
-    for y in (1.425, 1.975):
-        beam((0, y, .19), (0, y, .81), .075, .035, WOOD, sag=0)
-    gold, steel, bone, red = M.brass.tinted(1.1, .88, .5), M.iron.tinted(1.7, 1.7, 1.75), M.wax, M.cloth.tinted(.9, .25, .2)
-    for s in (-1, 1):
-        q = lambda y, z, h, w, m, t=0: obox((s * .036, 1.70 + y, .50 + z), (.026, h, w), m, rx=t)
-        disc = lambda y, z, r, m, n=10: lathe([(r, 0), (r * .92, .022)], (s * .024, 1.70 + y, .50 + z), m, n, 0, 0, -90 * s)
-        if trade == 'inn_tavern':
-            q(-.01, -.02, .30, .22, gold), q(.16, -.02, .07, .26, bone), q(0, .13, .16, .05, gold)
-        elif trade == 'bank':
-            for i, (y, z) in enumerate(((-.12, -.10), (-.12, .10), (.04, 0))):
-                disc(y, z, .095, gold)
-        elif trade == 'blacksmith':
-            q(.05, 0, .10, .36, steel), q(-.05, 0, .12, .14, steel), q(-.14, 0, .06, .26, steel), q(.05, -.20, .06, .10, steel)
-        elif trade == 'carpenter':
-            q(.0, 0, .34, .05, M.oak.tinted(.6, .42, .28), 40), q(.10, -.08, .10, .22, steel, 40), q(-.13, .06, .04, .30, steel)
-        elif trade == 'tailor':
-            q(0, .02, .34, .03, steel, 28), q(0, -.02, .34, .03, steel, -28), disc(-.17, -.09, .05, red, 8), disc(-.17, .09, .05, red, 8)
-        elif trade == 'alchemist':
-            disc(-.07, 0, .13, M.glass.tinted(.5, 1.1, .6)), q(.11, 0, .14, .07, M.glass.tinted(.6, 1.0, .7)), q(.19, 0, .04, .10, bone)
-        elif trade == 'general_store':
-            q(-.05, 0, .22, .30, M.planks.tinted(.8, .55, .35)), q(.12, 0, .05, .34, WOOD), q(-.05, 0, .05, .31, steel)
-        elif trade == 'fishmonger':
-            disc(0, -.04, .10, steel, 12), q(0, -.04, .10, .24, steel), q(.05, .15, .13, .05, steel, 35), q(-.05, .15, .13, .05, steel, -35)
-        elif trade == 'healer':
-            q(0, 0, .34, .10, red), q(0, 0, .10, .34, red)
-        elif trade == 'warriors_guild':
-            q(0, 0, .44, .05, steel, 40), q(0, 0, .44, .05, steel, -40), q(-.10, .09, .04, .14, gold, 40), q(-.10, -.09, .04, .14, gold, -40)
-        elif trade == 'mages_guild':
-            q(0, 0, .30, .07, gold), q(0, 0, .30, .07, gold, 60), q(0, 0, .30, .07, gold, -60)
-        else:  # rangers' guild: a bow with its arrow
-            q(.12, .06, .18, .04, M.oak.tinted(.6, .42, .28), 30), q(-.12, .06, .18, .04, M.oak.tinted(.6, .42, .28), -30), q(0, .10, .12, .04, M.oak.tinted(.6, .42, .28)), q(0, -.02, .03, .36, bone), q(0, -.20, .08, .06, steel, 45)
-
-
 # ---- floors and stairs ----------------------------------------------------------------------------------------------------------------
 def flags(mat=M.flagstone.tinted(.62, .57, .50), sp=3.0):
     """One cell of flagstones; the house moves the picture by the cell's place (kit.json "floors": span)."""
@@ -1624,7 +1582,8 @@ def lantern():
 # ---- the list ----------------------------------------------------------------------------------------------------------------------
 YARD = ('anvil_out barrels_1 barrels_2 barrels_3 chopping_block_out cloth_bolts coal_heap crates_1 crates_2 crates_3 drying_hides dye_vats glow_bottles hay_bales '
         'herbs_hanging keg_stack log_pile quench_barrel sacks_1 sacks_2 sacks_3 sawhorse tavern_bench tool_rack_out trough_out').split()
-SIGNS = 'alchemist bank blacksmith carpenter fishmonger general_store healer inn_tavern mages_guild rangers_guild tailor warriors_guild'.split()
+SIGNS = ('alchemist armoury baker bank barracks blacksmith bowyer brothel butcher carpenter cooper dyer fighting_pit fishmonger general_store healer inn_tavern jail jeweler '
+         'mages_guild mason provisioner rangers_guild scribe shipwright smelter smokehouse stables tailor tanner temple trader_yard warehouse warriors_guild weaver').split()  # (pieces/street_signs.py makes them)
 KIT = {}  # id or sheet/id -> its row in kit.json
 
 
@@ -1767,7 +1726,6 @@ def shared():
             # (a run starts at its first cell; the model turned to look east runs to -z, so it is put at the run's other end)
             row('%s/%s_L' % (a, i), mesh, 'front_wall', 'wall'), row('%s/%s_R' % (a, i), mesh, 'front_wall', 'wall', **({'along': n - 1} if n > 1 else {}))
     for t in SIGNS:
-        piece('sign_' + t, lambda t=t: sign(t), True)
         sides('signs4', 'sign_' + t, 'sign_' + t, 'front_wall')
     piece('lantern', lantern, True), sides('props', 'lantern_wall', 'lantern', 'front_wall')
     for t in ('red', 'green', 'ochre'):

@@ -130,6 +130,7 @@ class Job:
 	var full: Array = []  # as the generator plans it
 	var view: Array = []  # put_right()
 	var shops: Array = []
+	var boards := {}  # type of house -> its shop sign, for the trades the 2D kit has none for
 	var room: Array = []
 	var upper: Array = []
 	var flight: Array = []
@@ -241,7 +242,7 @@ static func lacks(b_: Dictionary) -> Array[String]:
 		var all := BuildingKit.assemble(b_, view)
 		_plan_lock.unlock()
 		_lacking(all, out)
-		_lacking(steps(all) if view.mode == "inside" else put_right(all, b_.get("type", ""), BuildingKit.cfg().get("shop_types", []), 0), out)
+		_lacking(steps(all) if view.mode == "inside" else put_right(all, b_.get("type", ""), BuildingKit.cfg().get("shop_types", []), 0, BuildingKit.k4_cfg().get("signs3d", {})), out)
 	return out
 
 
@@ -334,7 +335,7 @@ static func read_model(mesh: String) -> Dictionary:
 	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	fast.resize(col.size())
 	for i in col.size():
-		fast[i] = 0.0 if mesh.ends_with("_m") else float((kit().run as Dictionary).get(str(int(col[i].a * 64.0)), 0.0))  # (_m: the owner's models have layers of their own)
+		fast[i] = 0.0 if mesh.ends_with("_m") or own_.begins_with("models_") else float((kit().run as Dictionary).get(str(int(col[i].a * 64.0)), 0.0))  # (_m: the owner's models have layers of their own)
 		any = any or fast[i] > 0.0
 	var box := AABB((a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[0], Vector3.ZERO)
 	for v in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array):
@@ -464,6 +465,7 @@ static func request(b_: Dictionary, inside_ := false) -> void:
 static func _plan(j: Job) -> void:
 	j.style = style_of(j.b)
 	j.shops = BuildingKit.cfg().get("shop_types", [])
+	j.boards = BuildingKit.k4_cfg().get("signs3d", {})
 	if not has_style(j.style):
 		j.problem = "no kit pieces in the style \"%s\"" % j.style
 		return
@@ -547,7 +549,7 @@ static func _work(j: Job) -> void:
 	var t0 := Time.get_ticks_usec()
 	var none: Array[String] = []
 	var dice := _dice(j.full, j.corner)
-	j.view = put_right(j.full, j.b.get("type", ""), j.shops, dice)
+	j.view = put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards)
 	j.room = steps(j.room)
 	j.upper = steps(j.upper)
 	_lacking(j.full, none)
@@ -810,7 +812,7 @@ static func _at(p: Dictionary) -> Vector2:
 
 ## What the generator's plan leaves out or does not think of, put right in the pieces of a "full" view:
 ## open shop fronts (GUIDE.md 1, 2026-12-23), a door behind a balcony and no window under it, no dormer at a chimney's foot, no gable inside a roof.
-static func put_right(view: Array, type: String, shop_types: Array, dice: int) -> Array:
+static func put_right(view: Array, type: String, shop_types: Array, dice: int, boards := {}) -> Array:
 	var door := {}
 	var signs := {}
 	var balconies: Array = []
@@ -841,8 +843,13 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 				var better := not signs.has(_at(p).snapped(Vector2(0.5, 0.5))) and (stall.is_empty() or posmod(dice, 2) == 0)
 				if better:
 					stall = p
+	var board := _board(view, door, stall, String(boards.get(type, "")))
+	if not board.is_empty():
+		hung.append([_at(board), 1])
 	var logs := view.any(func(o: Dictionary) -> bool: return String(o.sheet).ends_with("walls4_log"))
 	var out: Array = lived_in(view, door, hung, dice) if logs and stall.is_empty() else []
+	if not board.is_empty():
+		out.append(board)
 	for p: Dictionary in view:
 		var id_ := String(p.id)
 		var f := id_.right(1)
@@ -884,6 +891,8 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 				w.id = "awning1_%s_%s" % [["red", "green", "ochre"][posmod(dice, 3)], f]
 				w.role = "addon"
 				out.append(w)
+			continue
+		if p.role == "sign" and not board.is_empty():
 			continue
 		if p.role == "wall":
 			for b: Dictionary in balconies:
@@ -988,6 +997,27 @@ static func _clear_of(p: Dictionary, view: Array, stacks: Array) -> Dictionary:
 		q.v += way.y * far
 		return q
 	return {}
+
+
+## The shop sign of a trade for which the 2D kit has no board (building_kit.json "signs3d"): where that kit would hang one, beside the door
+## and not over the open front; the next cell of the wall when that is taken. {}: no place.
+static func _board(view: Array, door: Dictionary, stall: Dictionary, name_: String) -> Dictionary:
+	if name_ == "" or door.is_empty():
+		return {}
+	var best := {}
+	for p: Dictionary in view:
+		var far := _at(p).distance_to(_at(door))
+		if p.role != "wall" or p.z >= 1.0 or p.get("dir") != door.get("dir") or far < 0.9 or far > 2.1 or (not stall.is_empty() and is_same(p, stall)):
+			continue
+		if best.is_empty() or far < _at(best).distance_to(_at(door)) - 0.01:
+			best = p
+	if best.is_empty():
+		return {}
+	best = best.duplicate()
+	best.sheet = "signs4"
+	best.id = "sign_%s_%s" % [name_, String(best.id).right(1)]
+	best.role = "sign"
+	return _clear_of_porch(best, view)
 
 
 ## In the opened view ("inside"), a low wall that meets a full one goes up to it in steps.
@@ -1492,13 +1522,20 @@ static func _flat_slope(model: Dictionary) -> PackedVector3Array:
 
 
 static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -> void:
-	var a := melt(list, how, front)
+	var hung := list.filter(func(s: Dictionary) -> bool: return not s.has("model") and String(_numbers[s.mesh].get("own", "")).begins_with("models_"))
+	var a := melt(list if hung.is_empty() else list.filter(func(s: Dictionary) -> bool: return not hung.has(s)), how, front)
 	if (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 		return
 	var own_ := ""
 	for s: Dictionary in list:
-		own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
+		if not hung.has(s):
+			own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
 	m.parts[part] = dressed(a, own_, "models_in" if part.ends_with("_m") else "library")
+	if not hung.is_empty():  # (a shop sign: painted in an array of the street's things)
+		var b := melt(hung, how, front)
+		(m.parts[part][0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		m.parts[part][1].append(_numbers[hung[0].mesh].own)
+		m.triangles[part + " signs"] = (b[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	if front:
 		var low := Vector2.INF
 		var high := -Vector2.INF
@@ -1713,6 +1750,8 @@ static func _material(array: String, room: bool) -> ShaderMaterial:
 			skin[OWN + 5] = 2  # (the roof once more, for a roof whose picture does not run on)
 			m.set_shader_parameter("use_skin", true)
 			m.set_shader_parameter("skin", skin)
+		elif array.begins_with("models_") and array != "models_in":
+			SetLibrary.painted(m)
 		m.set_shader_parameter("stored", false)
 		if room:
 			m.set_shader_parameter("room", EVEN)

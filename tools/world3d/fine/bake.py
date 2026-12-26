@@ -78,15 +78,14 @@ def make(i):
     bpy.context.view_layer.objects.active = lo
     lm = lo.data
     tris = sum(p.loop_total - 2 for p in lm.polygons)
-    lm.uv_layers.new(name='UVMap')
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(spec.get('angle', 50)), island_margin=0.0, area_weight=.2)
-    if 'twins' in spec:  # parts that share their paint lie on each other
-        pass
-    bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(margin_method='ADD', margin=4 / tile, rotate=True, shape_method='CONCAVE')
-    bpy.ops.object.mode_set(mode='OBJECT')
+    if not spec.get('laid'):  # (else its maker has given every face its place in the tile)
+        lm.uv_layers.new(name='UVMap')
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(spec.get('angle', 50)), island_margin=0.0, area_weight=.2)
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(margin_method='ADD', margin=4 / tile, rotate=True, shape_method='CONCAVE')
+        bpy.ops.object.mode_set(mode='OBJECT')
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(spec.get('smooth', 40)))
     say(i, 'light', tris, 'triangles')
     S.render.engine = 'CYCLES'

@@ -191,6 +191,30 @@ def iron(name='iron', rust=.22, tones=('#29292a', '#454546', '#6c6b69'), bright=
     return p.done(colour, rough, p.m('ADD', p.m('MULTIPLY', beat, .8), p.m('ADD', p.m('MULTIPLY', fine, .25), p.m('MULTIPLY', rot, .3))), .7, .003)
 
 
+def enamel(name='enamel', metal=False, worn=.35):
+    """Oil paint on carved wood, or gilt and bright iron: the colour is in par. worn: how much of the wood shows again."""
+    p = Paint(name)
+    g, q = p.grain, p.place.outputs['Position']
+    brush = p.noise(p.scale(g, (14, 160, 40)), 1.0, 3, .6)
+    cloud = p.noise(g, 9, 4, .6)
+    x = p.m('ADD', p.m('MULTIPLY', brush, .5), p.m('MULTIPLY', cloud, .5))
+    lit = p.ramp(x, (.30, '#a8a8a8'), (.50, '#dddddd'), (.72, '#ffffff'))
+    colour = p.mix(1.0, p.par, lit, 'MULTIPLY')
+    edge = p.edge(.505, .56)
+    colour = p.mix(p.m('MULTIPLY', edge, .55 if metal else .28), colour, p.mix(.45 if metal else .35, p.par, '#fff3d8'))
+    gone = p.step(p.m('ADD', p.noise(p.scale(g, (7, 26, 9)), 1.0, 5, .68), p.m('MULTIPLY', edge, .10 * worn + .03)), .70 - .06 * worn, .74 - .05 * worn)
+    if metal:
+        colour = p.mix(p.m('MULTIPLY', gone, .55), colour, '#3a2b1c')
+        beat = p.cells(q, 60, 'SMOOTH_F1')
+        rough, high = p.m('ADD', .36, p.m('MULTIPLY', cloud, .20)), p.m('ADD', p.m('MULTIPLY', beat, .7), p.m('MULTIPLY', brush, .2))
+    else:
+        bare = p.ramp(p.noise(p.scale(g, (5, 150, 60)), 1.0, 3, .6), (.3, '#4a3423'), (.7, '#92704e'))
+        colour = p.mix(p.m('MULTIPLY', gone, .80), colour, bare)
+        rough, high = p.m('ADD', .50, p.m('MULTIPLY', gone, .28)), p.m('ADD', p.m('MULTIPLY', brush, .35), p.m('MULTIPLY', gone, -.8))
+    colour = p.mix(p.m('MULTIPLY', p.hollow(.022), .85), colour, '#1d140d')
+    return p.done(colour, rough, high, .8, .0022)
+
+
 def cloth(name='sack', tones=('#75654b', '#a99574', '#d2c5a6'), weave=370.0, stripe=None, wide=.52, stained=.42, soil=.58):
     """stripe: the colour of the bands woven into it, down the middle of both sides; wide: of the sack laid flat."""
     p = Paint(name)
@@ -262,6 +286,38 @@ def stone(name='stone', tones=('#5f5d57', '#8b887f', '#b6b2a7'), moss=.7, water=
     colour, rough = foot(p, colour, rough, .8, .16)
     high = p.m('ADD', p.m('ADD', p.m('MULTIPLY', mid, .8), p.m('MULTIPLY', fine, .5)), p.m('ADD', p.m('MULTIPLY', pits, -.9), p.m('MULTIPLY', green, p.m('ADD', .5, p.noise(q, 90, 2)))))
     return p.done(colour, rough, high, .85, .006)
+
+
+def coal(name='coal'):
+    """Live coals: a black and ashen crust, fire where they touch and in their cracks."""
+    p = Paint(name)
+    g, q = p.grain, p.place.outputs['Position']
+    crust = p.ramp(p.noise(g, 22, 5, .65), (.30, '#15110f'), (.52, '#332c28'), (.74, '#8f857b'))
+    crack = p.m('SUBTRACT', 1.0, p.step(p.cells(g, 24, 'DISTANCE_TO_EDGE'), .02, .11))
+    hot = p.m('ADD', p.m('MULTIPLY', p.hollow(.055), 1.5), p.m('ADD', p.m('MULTIPLY', crack, .30), p.m('MULTIPLY', p.m('SUBTRACT', p.noise(q, 11, 3), .5), 1.5)), clamp=True)
+    fire = p.ramp(hot, (.30, '#5a1206'), (.52, '#d8400c'), (.72, '#ff8a1e'), (.95, '#ffd36a'))
+    colour = p.mix(p.step(hot, .26, .52), crust, fire)
+    return p.done(colour, .92, p.m('ADD', p.noise(g, 40, 4), p.m('MULTIPLY', crack, -.6)), .7, .004)
+
+
+def ore(name='ore'):
+    """Broken ironstone: dark grey breaks, rust on the old faces, a thin vein that shines."""
+    p = Paint(name)
+    g, q = p.grain, p.place.outputs['Position']
+    big, mid, fine = p.noise(g, 4, 4, .6), p.noise(g, 15, 5, .65), p.noise(g, 75, 4, .7)
+    x = p.m('ADD', p.m('MULTIPLY', mid, .55), p.m('ADD', p.m('MULTIPLY', fine, .35), p.m('ADD', p.m('MULTIPLY', p.part(0), .40), .05)))
+    colour = p.ramp(x, (.25, '#2b2a2b'), (.52, '#55524f'), (.85, '#8d8882'))
+    rust = p.step(p.m('ADD', big, p.m('MULTIPLY', p.part(0), .35)), .46, .62)
+    colour = p.mix(p.m('MULTIPLY', rust, .80), colour, p.ramp(mid, (.30, '#33211a'), (.52, '#5f4031'), (.75, '#86654e')))
+    vein = p.m('SUBTRACT', 1.0, p.step(p.m('ABSOLUTE', p.m('SUBTRACT', p.noise(g, 7, 3, .5, .6), .5)), .003, .011))
+    vein = p.m('MULTIPLY', vein, p.step(p.noise(q, 5, 2), .50, .60))
+    colour = p.mix(p.m('MULTIPLY', vein, .60), colour, '#d9b36a')
+    glint = p.m('SUBTRACT', 1.0, p.step(p.cells(g, 30), .10, .17))
+    colour = p.mix(p.m('MULTIPLY', glint, p.m('MULTIPLY', p.step(p.noise(q, 6, 2), .46, .58), .85)), colour, '#e6d3a4')
+    colour = p.mix(p.m('MULTIPLY', p.edge(.52, .60), .50), colour, '#b7ada2')
+    colour = p.mix(p.m('MULTIPLY', p.hollow(.07), .85), colour, '#17120f')
+    rough = p.m('ADD', .78, p.m('MULTIPLY', vein, -.35))
+    return p.done(colour, rough, p.m('ADD', p.m('MULTIPLY', mid, .8), p.m('MULTIPLY', fine, .5)), .85, .005)
 
 
 def corn(name='corn'):

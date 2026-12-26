@@ -1124,6 +1124,10 @@
    [
     "2026-12-26 03:21",
     "2026-12-26: owner on the beds: 'Yes on flowerbeds'. In every city now (flower_beds.gd: along the islands' kerbs, and on the planting's flower cells between the houses; villages have no planting data, so none there). Light copy always (things.json full = 9): 64-91k triangles at Medium (the old bushes 111k), 35-47k at Low (old 41k). Whole view at the corner: 463k Ultra, 430k Medium, 218k Low (limit 180k; 170k without any plant); street at -14,16: 504k, 466k (limit 450k), 209k. Draw calls 253-353, over the limits before the plants too: S2-36. Slate: SLATE in set_lit.gdshader. Not tried on a phone."
+   ],
+   [
+    "2026-12-26 08:17",
+    "2026-12-26: owner: 'Lamposts need to be on a curb or against a wall', 'Chimney smoke looked very low quality'. Lamps: street_lamps.gd, test_w3_lampposts.gd. Smoke: fx_plume.gdshader; fresh reviewers gave 6 close up, 7 at phone size (four looks), last faults worked on after the last look, not scored again. GUIDE 8.4 limit for the older phone at Medium is 180k triangles; earlier note compared with 450k by mistake."
    ]
   ]
  },

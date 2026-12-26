@@ -1,0 +1,320 @@
+{
+  "mi_bat": {
+    "size": [
+      0.71,
+      0.11,
+      0.16
+    ],
+    "array": "cave_prop",
+    "tris": 324
+  },
+  "mi_canary_cage": {
+    "size": [
+      0.27,
+      0.48,
+      0.28
+    ],
+    "array": "cave_prop",
+    "tris": 204
+  },
+  "mi_chest": {
+    "size": [
+      0.95,
+      0.61,
+      0.67
+    ],
+    "array": "models_in",
+    "source": "chest",
+    "tris": 700
+  },
+  "mi_crack_1": {
+    "size": [
+      0.62,
+      0.61,
+      0.04
+    ],
+    "array": "cave_prop",
+    "tris": 96
+  },
+  "mi_crack_2": {
+    "size": [
+      0.82,
+      0.68,
+      0.04
+    ],
+    "array": "cave_prop",
+    "tris": 180
+  },
+  "mi_crack_3": {
+    "size": [
+      1.02,
+      0.97,
+      0.05
+    ],
+    "array": "cave_prop",
+    "tris": 240
+  },
+  "mi_crystal_wall_a": {
+    "size": [
+      0.55,
+      0.44,
+      0.54
+    ],
+    "array": "cave_prop",
+    "tris": 110
+  },
+  "mi_crystal_wall_b": {
+    "size": [
+      0.55,
+      0.44,
+      0.54
+    ],
+    "array": "cave_prop",
+    "tris": 110
+  },
+  "mi_decline": {
+    "size": [
+      1.32,
+      1.72,
+      1.56
+    ],
+    "array": "cave_prop",
+    "tris": 2696
+  },
+  "mi_lantern_hook": {
+    "size": [
+      0.22,
+      0.5,
+      0.46
+    ],
+    "array": "cave_prop",
+    "tris": 588
+  },
+  "mi_lantern_wall": {
+    "size": [
+      0.24,
+      0.61,
+      0.21
+    ],
+    "array": "models_in",
+    "source": "lantern_wall",
+    "tris": 893
+  },
+  "mi_mine_beam": {
+    "size": [
+      2.58,
+      2.59,
+      0.94
+    ],
+    "array": "models_out",
+    "source": "mine_beam",
+    "tris": 898
+  },
+  "mi_mine_cart": {
+    "size": [
+      1.46,
+      0.99,
+      0.74
+    ],
+    "array": "models_out",
+    "source": "mine_cart",
+    "tris": 1498
+  },
+  "mi_ore_crate": {
+    "size": [
+      0.59,
+      0.54,
+      0.49
+    ],
+    "array": "cave_prop",
+    "tris": 2968
+  },
+  "mi_pump": {
+    "size": [
+      0.48,
+      1.15,
+      0.95
+    ],
+    "array": "cave_prop",
+    "tris": 800
+  },
+  "mi_rail_straight": {
+    "size": [
+      0.61,
+      0.09,
+      1.0
+    ],
+    "array": "models_out",
+    "source": "rail_straight",
+    "tris": 499
+  },
+  "mi_rail_turn": {
+    "size": [
+      1.0,
+      0.13,
+      1.0
+    ],
+    "array": "models_out",
+    "source": "rail_turn",
+    "tris": 600
+  },
+  "mi_rock_boulder_a": {
+    "size": [
+      1.08,
+      0.44,
+      0.88
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_boulder_b": {
+    "size": [
+      1.04,
+      0.42,
+      0.84
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_boulder_c": {
+    "size": [
+      1.1,
+      0.44,
+      0.88
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_cliff_a": {
+    "size": [
+      1.6,
+      1.72,
+      1.32
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_cliff_b": {
+    "size": [
+      1.62,
+      1.74,
+      1.32
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_cliff_c": {
+    "size": [
+      1.62,
+      1.7,
+      1.32
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_debris": {
+    "size": [
+      1.58,
+      1.11,
+      1.6
+    ],
+    "array": "models_out",
+    "source": "rock_debris",
+    "tris": 2399
+  },
+  "mi_rock_rim_a": {
+    "size": [
+      1.46,
+      0.56,
+      0.92
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_rim_b": {
+    "size": [
+      1.46,
+      0.56,
+      0.92
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_rim_c": {
+    "size": [
+      1.46,
+      0.58,
+      0.92
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_scree_a": {
+    "size": [
+      1.18,
+      0.22,
+      1.18
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_scree_b": {
+    "size": [
+      1.18,
+      0.22,
+      1.18
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_stalag_a": {
+    "size": [
+      0.84,
+      1.05,
+      0.8
+    ],
+    "array": "cave_rock"
+  },
+  "mi_rock_stalag_b": {
+    "size": [
+      0.8,
+      0.92,
+      0.78
+    ],
+    "array": "cave_rock"
+  },
+  "mi_smelter": {
+    "size": [
+      1.88,
+      1.71,
+      1.77
+    ],
+    "array": "models_in",
+    "source": "st_smelter",
+    "tris": 1800
+  },
+  "mi_tools": {
+    "size": [
+      0.49,
+      0.97,
+      0.55
+    ],
+    "array": "cave_prop",
+    "tris": 632
+  },
+  "mi_torch_wall": {
+    "size": [
+      0.15,
+      0.7,
+      0.16
+    ],
+    "array": "models_in"
+  },
+  "mi_tunnel_mouth": {
+    "size": [
+      1.44,
+      1.67,
+      1.32
+    ],
+    "array": "cave_prop",
+    "tris": 2276
+  },
+  "mi_winch": {
+    "size": [
+      1.22,
+      1.01,
+      0.77
+    ],
+    "array": "cave_prop",
+    "tris": 1256
+  }
+}

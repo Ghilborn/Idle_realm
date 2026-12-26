@@ -33,6 +33,7 @@ uniform float ore_amount = 0.24;
 uniform vec3 crystal_col = vec3(0.24, 0.80, 0.98);
 uniform float crystal_amount = 0.08;
 uniform float lava_glow = 0.0;
+uniform bool prop_mode = false;
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
@@ -181,7 +182,7 @@ void fragment() {
 		}
 	}
 
-	if (black_fade > 0.985) {
+	if (!prop_mode && black_fade > 0.985) {
 		ALBEDO = vec3(0.0);
 		ROUGHNESS = 1.0;
 		SPECULAR = 0.0;
@@ -219,7 +220,40 @@ void fragment() {
 		float puddle = 0.0;
 		vec3 self_glow = vec3(0.0);
 
-		if (is_floor) {
+		if (prop_mode) {
+			// --- S5-11 Sculpted Mine Props & Continuous Curved 3D Rails (Cycles-AO vertex RGB + tag in alpha!) ---
+			// COLOR.a: <0.32 weathered timber/rope/stone, 0.35..0.60 hammered iron/steel/brass,
+			//          0.62..0.74 glittering copper/gold ore, >=0.75 glow C (crystals, lantern glass, mining embers!)
+			float tag = v_col.a;
+			vec3 g_alb, g_nrm;
+			float g_r, g_c;
+			triplanar_rock(wp, wn, 1.0 / 0.65, 0.42, g_alb, g_nrm, g_r, g_c);
+			float grain = 0.86 + 0.28 * dot(g_alb, vec3(0.333));
+			alb = v_col.rgb * grain;
+			n_world = normalize(mix(wn, g_nrm, tag >= 0.75 ? 0.08 : 0.24));
+			cav = mix(0.84, 1.0, g_c);
+			openness = 0.88;
+			black_fade = 0.0;
+			is_floor = false;
+			if (tag >= 0.75) {
+				rough = 0.20;
+				wet_val = 0.45;
+				self_glow = v_col.rgb * 1.15;
+			} else if (tag >= 0.60) {
+				// Glittering raw ore nuggets
+				rough = 0.28;
+				wet_val = 0.55;
+				self_glow = v_col.rgb * 0.12;
+			} else if (tag >= 0.34) {
+				// Oil-darkened forged-iron rails, brackets, brass fittings (zero plastic hotspot!)
+				rough = 0.54;
+				wet_val = 0.16;
+			} else {
+				// Matte weathered creosote sleepers, oak timbers, rope, organic bats
+				rough = 0.96;
+				wet_val = 0.0;
+			}
+		} else if (is_floor) {
 			// --- AAA Cavern Floor (razor-crisp multi-scale grit, embedded cobbles, cracked bedrock, crisp dark puddles!) ---
 			vec2 warp = vec2(fbm2(wp.xz * 0.34 + vec2(2.1, 8.4)), fbm2(wp.xz * 0.34 + vec2(15.7, 3.9))) - 0.5;
 			vec2 wp_w = wp.xz + warp * 0.55;
@@ -259,18 +293,22 @@ void fragment() {
 			float p_n = fbm2(wp_w * 0.58 + vec2(31.7, 14.3));
 			float p_n2 = fbm2(wp_w * 1.75 + vec2(9.2, 47.6));
 			float p_val = p_n * 0.74 + p_n2 * 0.26 - (1.0 - fn.a) * 0.08;
-			float p_thresh = 0.60 - puddle_level * 0.14;
-			puddle = smoothstep(p_thresh, p_thresh + 0.048, p_val) * smoothstep(0.22, 0.54, wall_d);
-			float damp_rim = smoothstep(p_thresh - 0.11, p_thresh + 0.02, p_val) * wetness * smoothstep(0.14, 0.48, wall_d);
-			wet_val = clamp(max(damp_rim * 0.42, puddle * 0.95), 0.0, 1.0);
+			float p_thresh = 0.61 - puddle_level * 0.13;
+			puddle = smoothstep(p_thresh, p_thresh + 0.075, p_val) * smoothstep(0.24, 0.56, wall_d);
+			float damp_rim = smoothstep(p_thresh - 0.12, p_thresh + 0.04, p_val) * wetness * smoothstep(0.14, 0.48, wall_d);
+			wet_val = clamp(max(damp_rim * 0.36, puddle * 0.90), 0.0, 1.0);
 
-			alb *= mix(1.0, 0.30, puddle) * (1.0 - 0.22 * damp_rim);
+			alb *= mix(1.0, 0.40, puddle) * (1.0 - 0.18 * damp_rim);
 
-			vec2 lean = (fn.rg * 2.0 - 1.0) * vec2(1.0, -1.0) * mix(2.75, 0.10, puddle);
+			vec2 rip = vec2(
+				fbm2(wp.xz * 6.8 + vec2(3.1, 7.2)) - 0.5,
+				fbm2(wp.xz * 6.8 + vec2(19.4, 2.8)) - 0.5
+			) * 0.26 * puddle;
+			vec2 lean = (fn.rg * 2.0 - 1.0) * vec2(1.0, -1.0) * mix(2.75, 0.22, puddle) + rip;
 			n_world = normalize(wn + vec3(lean.x, 0.0, lean.y));
-			rough = mix(clamp(fn.b, 0.56, 0.96), 0.09, puddle);
+			rough = mix(clamp(fn.b, 0.56, 0.96), 0.14, puddle);
 			rough = mix(rough, 0.34, damp_rim * 0.45);
-			cav = mix(clamp(fn.a, 0.18, 1.0), 0.92, puddle * 0.45);
+			cav = mix(clamp(fn.a, 0.18, 1.0), 0.88, puddle * 0.40);
 		} else {
 			// --- AAA Blender-Sculpted Fractured Rock Cliffs, Broken Front Rims, Boulders, Scree & Stalagmites ---
 			vec3 a_macro, n_macro;
@@ -384,22 +422,22 @@ void fragment() {
 		vec3 half_v = normalize(l_spec_dir + TO_CAMERA);
 		float fres = pow(1.0 - max(dot(n_world, TO_CAMERA), 0.0), 3.0);
 		float spec_pow = is_floor ? mix(135.0, 22.0, rough) : mix(96.0, 14.0, rough);
-		float spec_gain = is_floor ? (0.08 + 0.10 * wet_val) : (0.34 + 0.80 * wet_val + 0.30 * fres);
+		float spec_gain = is_floor ? (0.08 + 0.10 * wet_val) : (prop_mode ? (0.04 + 0.22 * wet_val) : (0.34 + 0.80 * wet_val + 0.30 * fres));
 		float spec = pow(max(dot(n_world, half_v), 0.0), spec_pow) * (1.0 - rough * 0.84) * spec_gain;
 		vec3 l_shine = is_floor ? (l_soft / (vec3(1.0) + l_soft * 0.35)) : l0;
 		vec3 shine = l_shine * spec * h_falloff * mix(0.24, 1.0, openness);
 
 		if (puddle > 0.05 && in_grid > 0.01) {
-			// Tight pinpoint mirror reflection inside crisp-edged dark puddles (like Ref 1 df70c12a.jpg!)
-			float glint = pow(max(dot(n_world, half_v), 0.0), 160.0);
-			float rim_sh = pow(max(dot(n_world, half_v), 0.0), 36.0) * 0.14;
-			shine += l_shine * (glint * 0.95 + rim_sh) * puddle * (1.0 - rough);
+			// Delicate rippled torch shimmer inside crisp-edged dark puddles (zero flat mirror rectangles!)
+			float glint = pow(max(dot(n_world, half_v), 0.0), 120.0);
+			float rim_sh = pow(max(dot(n_world, half_v), 0.0), 32.0) * 0.09;
+			shine += l_shine * (glint * 0.45 + rim_sh) * puddle * (1.0 - rough);
 		}
 
 		// Cool charcoal-slate directional ambient so every chiseled rock facet reads sharply even outside fire reach!
-		float cool_dir = clamp(dot(n_world, normalize(vec3(-0.42, 0.76, -0.50))) * 0.96 + 0.38, 0.12, 1.48);
+		float cool_dir = clamp(dot(n_world, normalize(vec3(-0.42, 0.76, -0.50))) * 0.96 + 0.38, 0.14, 1.48);
 		float ao_curve = openness * openness * 0.48 + openness * 0.52;
-		vec3 cool_amb = ambient_col * cool_dir * mix(0.20, 1.32, ao_curve);
+		vec3 cool_amb = ambient_col * 1.28 * cool_dir * mix(0.24, 1.36, ao_curve);
 		if (!is_floor) {
 			float rim_catch = pow(max(n_world.y, 0.0), 1.6) * (1.0 - black_fade);
 			cool_amb += ambient_col * vec3(0.92, 1.06, 1.24) * rim_catch * 0.88 * ao_curve;
@@ -407,8 +445,8 @@ void fragment() {
 
 		float fire_luma = dot(warm_diff, LUMA);
 		float cool_luma = dot(cool_amb, LUMA);
-		float fire_share = fire_luma / (fire_luma + cool_luma * 1.85 + 0.02);
-		vec3 cool_alb = mix(vec3(dot(alb, LUMA)) * vec3(0.84, 0.91, 1.05), alb, clamp(fire_share * 1.35 + 0.24, 0.0, 1.0));
+		float fire_share = fire_luma / (fire_luma + cool_luma * 2.25 + 0.03);
+		vec3 cool_alb = mix(vec3(dot(alb, LUMA)) * vec3(0.76, 0.88, 1.12), alb, clamp(fire_share * 1.45 + 0.14, 0.0, 1.0));
 
 		float cav_ao = clamp(cav * cav * 0.50 + cav * 0.50, 0.14, 1.0);
 		vec3 total_lit = (cool_amb * mix(1.0, cav_ao, 0.94)) + (warm_diff * mix(1.0, cav_ao, 0.88) * mix(0.24, 1.0, openness));

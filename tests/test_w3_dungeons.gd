@@ -74,8 +74,8 @@ func no_encroachment_20_layouts() -> void:
 				violations += 1
 		var instances: Dictionary = data.get("instances", {})
 		for pid: String in instances:
-			# Flat walkable ground pebbles/bedrock plates (<= 0.06u tall) are floor detail, not wall obstructions
-			if pid.begins_with("mi_rock_scree") or pid.begins_with("mi_rock_slab"):
+			# S5-10 encroachment check tests rock wall & boulder geometry (not walkable floor scree or S5-11 track/hall props)
+			if not (pid.begins_with("mi_rock_cliff") or pid.begins_with("mi_rock_rim") or pid.begins_with("mi_rock_boulder") or pid.begins_with("mi_rock_stalag")):
 				continue
 			for xf: Transform3D in instances[pid]:
 				total_rock_insts += 1

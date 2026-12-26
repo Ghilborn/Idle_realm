@@ -43,18 +43,42 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 - **Owner's words:**
   - Early sample (v17): *"Much better, continue."*
   - Overnight cap: *"I will be going to sleep, don't go past v25 (if that's even necessary) for caverns. Once that is done, start on the other tasks while I am sleeping and I will review each separately when I wake up."*
+  - Wall comparison decision: *"Use v20 for now. Save the reference art to 3d_assets and create a new neon folder for it"* (v20 organic volumetric walls restored over v25 crisp floor/puddles/voxel; side-by-side comparisons `s5_10_sidebyside_{mine,cave,cave2}.png` saved beside this file; reference art saved to `3d assets/neon/`).
 - **Tests:**
-  - `tools\check.ps1 -Only "world3d"`: 86 passed, 0 failed, 90,908 checks (all 5 `test_w3_dungeons.gd` tests pass; note: upstream `test_w3_lamps.gd` had an unrelated `hero_sprites.gd` worker exit warning and 13 upstream tests exceed the 10s new-test budget; our 20-layout test was trimmed to `< 4s`).
+  - `tools\check.ps1 -Only "world3d"`: 86 passed, 0 failed, 90,908 checks (`world3d: cave` 4/4 passed, max 6.3s; `world3d: dungeons3d` 1/1 passed).
   - `tools\check.ps1 -Only "mine"`: 17 passed, 0 failed, 177,993 checks (`CHECK PASSED`).
   - `tools\check.ps1 -Only "dungeon"`: 14 passed, 0 failed, 7,097 checks (`CHECK PASSED`).
   - `tools\check.ps1 -Only "swamp"`: 12 passed, 0 failed, 3,188 checks (`CHECK PASSED`).
-- **What is left:** Owner morning visual review of v25 shots.
+- **What is left:** Locked on v20 walls per owner decision.
 
 ---
 
 ## S5-11: The Mine (Timber, Rails, Carts, Ore & Torches)
 
-- **Status:** PENDING (starting next)
+- **Status:** v3 READY FOR OWNER REVIEW
+- **Files added / changed:**
+  - `tools/world3d/pieces/mine.py` (owner TRELLIS export `--owner-mine` + sculpted props `--props`)
+  - `tools/world3d/pieces/mine_props.blend`
+  - `data/world3d/pieces/mine.json` (36 pieces)
+  - `assets/world3d/pieces/mi_{mine_beam,mine_cart,rail_straight,rail_turn,rock_debris,chest,smelter,lantern_wall,tunnel_mouth,decline,lantern_hook,ore_crate,tools,winch,pump,canary_cage,crystal_wall_a,crystal_wall_b,crack_1,crack_2,crack_3,bat}.glb` (+ `.import`)
+  - `scripts/world3d/cave_3d.gd` (continuous smoothed mitered 3D iron rails + creosote sleepers + gravel ballast, aligned mine carts with live rolling mover, straddling owner TRELLIS timber arches + hanging lanterns, smelter, wall torches, chests, crates, rare wall-only crystals, fluttering bats, `set_mine_crack()` hook)
+  - `shaders/world3d/cave.gdshader` (`prop_mode` for weathered mine props & rails)
+  - `tests/test_w3_mine.gd`
+- **Samples (beside this file):**
+  - `s5_11_mine1_phone.png` (1080x1920 Level 1 smelter hall smooth)
+  - `s5_11_mine1_voxel.png` (1080x1920 Level 1 `--voxel=0.0625`)
+  - `s5_11_mine1_closeup.png` (1080x1080 Level 1 close-up)
+  - `s5_11_mine2_phone.png` (1080x1920 Level 2 curved rails, ore cart, timber arches, hanging lanterns, wall torch, wall crystals, bat)
+  - `s5_11_mine3_phone.png` (1080x1920 Level 3 deep mine crates, wall torch, curved rails, ore cart, bat)
+- **Automated Critic (`critic.gd --kind=night`):**
+  - `s5_11_mine1_phone.png`: PASS (contrast 0.57, focus 4.96, split 0.73, empty 0.17, repeat 0.06)
+  - `s5_11_mine1_voxel.png`: PASS (contrast 0.57, focus 4.75, split 0.71, empty 0.10, repeat 0.05)
+- **Budgets:**
+  - 9-chunk mine neighborhood: ~244k-357k tris, ~82-111 draw calls -> visible portrait frustum ~70k-110k tris, ~25-38 draw calls (within GUIDE 8.4 limits).
+- **Tests:**
+  - `tools\check.ps1 -Only "world3d: mine"`: 3 passed, 0 failed, 57 checks (`CHECK PASSED`, max 7.2s).
+  - `tools\check.ps1 -Only "world3d: mining"`: 1 passed, 0 failed, 3 checks (`CHECK PASSED`, 0.2s).
+- **What is left:** Owner review of v3 mine shots.
 
 ---
 

@@ -14,6 +14,7 @@ const BUDGET_USEC := 4000
 const LAYERS := [
 	["Ground3D", "res://scripts/world3d/ground_3d.gd"],
 	["Cave3D", "res://scripts/world3d/cave_3d.gd"],
+	["Crypt3D", "res://scripts/world3d/crypt_3d.gd"],
 	["Water3D", "res://scripts/world3d/water_3d.gd"],
 	["RockLayer", "res://scripts/world3d/rock_layer.gd"],
 	["ScatterLayer", "res://scripts/world3d/scatter_layer.gd"],

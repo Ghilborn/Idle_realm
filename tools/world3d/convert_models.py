@@ -41,6 +41,8 @@ def blender(script, *args, blend=None):
 def convert(m):
     """One model. Returns (id, ok, line)."""
     i, src = m['id'], source(m)
+    if m.get('fine'):
+        return i, True, 'left to fine/bake.py'
     mark = os.path.join(OUT, i + '.txt')
     args = ['--%s=%s' % (k, m[k]) for k in ('height', 'long', 'tris', 'tile', 'turn', 'tilt', 'floor', 'rough', 'paint', 'sheets', 'shell') if k in m]
     if src is None:

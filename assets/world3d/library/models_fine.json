@@ -62,5 +62,7 @@
 	"coop": {"layer": 13, "uv": [0.0, 0.5, 0.5]},
 	"statue_knight": {"layer": 14, "uv": [0.0, 0.0, 1.0]},
 	"statue_scholar": {"layer": 14, "uv": [0.0, 0.0, 1.0]},
-	"cave_rock": {"layer": 15, "uv": [0.0, 0.0, 1.0]}
+	"cave_rock": {"layer": 15, "uv": [0.0, 0.0, 1.0]},
+	"dirt_pile": {"layer": 16, "uv": [0.0, 0.0, 1.0]},
+	"mine_cart": {"layer": 17, "uv": [0.0, 0.0, 1.0]}
 }

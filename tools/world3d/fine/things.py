@@ -4,6 +4,7 @@ import numpy as np
 import chest
 import grounds
 import last
+import owned
 import signs
 import yard
 from shapes import at, lathe, low, nail, noise, fbm, plank, put, rnd, sweep, grid
@@ -333,3 +334,8 @@ for _i, _seed, _more in (('bucket', 52, {'tile': 512, 'step': .005, 'cage': .007
                          ('ladder', 56, {}), ('coop', 57, {'step': .007, 'cage': .012, 'reach': .034}), ('statues', 59, {'tile': 2048, 'poses': last.poses, 'step': .0055, 'cage': .020, 'reach': .050, 'smooth': 70, 'paint': {**_last, 'stone': ('stone', {'tones': ('#6b675e', '#979286', '#bfb9ab'), 'moss': .45})}}),
                          ('cave_rock', 61, {'step': .007, 'half': False, 'cage': .075, 'reach': .190, 'smooth': 60})):
     THINGS[_i] = {'make': getattr(last, _i), 'half': True, 'tile': 1024, 'step': .006, 'seed': _seed, 'paint': _last, 'cage': .010, 'reach': .030, 'shade': .22, **_more}
+# the owner's own, made light with more care than model_in.py takes (owned.py)
+for _i, _more in (('dirt_pile', {'src': 'Mine/Dirt Pile.glb', 'long': 1.8, 'skin': .012, 'tris': 2600, 'rim': .6, 'calm': .42, 'light': .85}), ('mine_cart', {'src': 'Mines/Mine Cart.glb', 'long': 1.5, 'skin': .008, 'tris': 5000, 'calm': .30, 'light': .88}),
+                  ('rock_pile_a', {'src': 'Mine/Rock Pile.glb', 'long': 1.6, 'skin': .009, 'tris': 2200, 'tile': 512, 'crumb': .035, 'calm': .25}), ('rock_pile_b', {'src': 'Mine/Rock Pile 2.glb', 'long': 1.6, 'skin': .010, 'tris': 2400, 'tile': 512, 'cut': .14, 'calm': .25}),
+                  ('mine_beam', {'src': 'Mine/Wooden Mine Support Beam.glb', 'height': 2.6, 'skin': .012, 'tris': 1500, 'tile': 512, 'mend': 'close_beam', 'calm': .30, 'light': .85, 'paint': {'core': ('wood', {'fresh': ('#33251a', '#59432f', '#7d6245'), 'old': ('#3a332c', '#665b4e', '#8f8474'), 'moss': .1, 'mud': .4})}})):
+    THINGS[_i] = {'build': owned.build, 'name': _i, 'tile': 1024, 'seed': 1, 'paint': {}, 'cage': .015, 'reach': .045, 'angle': 60, 'smooth': 50, 'shade': .10, **_more}

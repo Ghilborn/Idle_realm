@@ -30,7 +30,10 @@ MODELS = {'street_light': 0, 'message_board': 0, 'flag_market': 0, 'stall_c_full
           'fence_wood_gate': 0, 'fence_iron_open': 0}  # (cut from his fences: gates())
 
 
-SINK = {'dirt_pile': -.19, 'net_pile': -.02}  # (their ragged rims go under the ground)
+LIGHT = {'mine_cart': .42, 'dirt_pile': .34, 'rock_pile_a': .45, 'rock_pile_b': .40, 'mine_beam': .45}  # what the second level keeps of a mesh
+
+
+SINK = {'dirt_pile': -.05, 'net_pile': -.02}  # (their ragged rims go under the ground)
 
 
 NAME = {'chest_shut': 'chest', 'row_boat': 'boat', 'one_sack': 'sack', 'cave_rock': 'cave'}  # (the piece is called otherwise)
@@ -320,7 +323,7 @@ def main():
             k.objects.link(q)
             k['high'] = True
             m = q.modifiers.new('d', 'DECIMATE')
-            m.ratio = max(.23, min(1, 90 / tris[i]))
+            m.ratio = max(LIGHT.get(i[3:], .23), min(1, 90 / tris[i]))
             bpy.context.view_layer.objects.active = q
             bpy.ops.object.select_all(action='DESELECT')
             q.select_set(True)

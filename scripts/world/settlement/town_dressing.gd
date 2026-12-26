@@ -10,8 +10,8 @@ const FINE := ["inn", "villa", "manor", "bank"]
 const CIVIC := ["temple", "library", "mages_guild", "school", "town_hall", "castle", "barracks", "bank", "manor", "villa", "warriors_guild", "rangers_guild", "hospital"]
 ## What leans or stands against a plain wall: which houses have it (none: any), and how far its middle stands out from the middle of its cell.
 const AT_WALL := {"ladder": [["carpenter", "farmhouse", "house", "barn", "general_store", "provisioner", "miners_hut"], 0.18], "broom": [["inn", "tavern", "house", "baker", "general_store", "provisioner", "brewer"], -0.06],
-	"sack": [["baker", "general_store", "provisioner", "brewer", "farmhouse", "granary", "mill", "warehouse"], -0.24], "bucket": [["inn", "tavern", "stables", "house", "dyer", "farmhouse"], -0.26], "lantern": [["inn", "tavern"], -0.16]}
-const KINDS := ["signpost", "laundry", "outhouse", "boat", "flower_tub", "coop", "low_wall", "statue", "statue_scholar", "ladder", "broom", "sack", "bucket"]  # for PoiManager
+	"sack": [["baker", "general_store", "provisioner", "brewer", "farmhouse", "granary", "mill", "warehouse"], -0.24], "bucket": [["inn", "tavern", "stables", "house", "dyer", "farmhouse"], -0.26]}
+const KINDS := ["signpost", "laundry", "outhouse", "boat", "flower_tub", "coop", "low_wall", "statue", "statue_scholar", "ladder", "broom", "sack", "bucket"]  # PoiManager shows them in towns
 
 
 static func add(town: SettlementTown) -> void:
@@ -92,7 +92,7 @@ static func _at_walls(town: SettlementTown, many: Dictionary) -> void:
 		var want: Array = left.keys().filter(func(k: String) -> bool: return left[k] > 0 and String(b.type) in AT_WALL[k][0])
 		if want.is_empty():
 			continue
-		want.sort_custom(func(k: String, l: String) -> bool: return left[k] + (9 if k == "lantern" else 0) > left[l] + (9 if l == "lantern" else 0))  # (an inn first gets its lamp)
+		want.sort_custom(func(k: String, l: String) -> bool: return left[k] > left[l])
 		var spots: Array = []
 		var busy: Array = []  # [cell, wall's way] with something on or before them
 		var view := BuildingKit.assemble(b, {"mode": "full"})
@@ -114,10 +114,6 @@ static func _at_walls(town: SettlementTown, many: Dictionary) -> void:
 			continue
 		var s: Array = spots[_dice(town, b.rect.position, 7) % spots.size()]
 		var out: float = AT_WALL[want[0]][1]
-		if want[0] == "lantern":  # the owner's street lamp, for a village without kerbs (StreetLamps has the others)
-			town.props.append(StreetLamps.thing({"cell": s[0], "at": Vector2(s[0]) + Vector2(0.5, 0.5) + Vector2(s[1]) * out, "out": Vector2(s[1])}))
-			left[want[0]] -= 1
-			continue
 		town.props.append({"cell": s[0], "kind": want[0], "turn": 90.0 if s[1].x != 0 else 0.0, "x": s[1].x * out, "z": s[1].y * out})
 		left[want[0]] -= 1
 

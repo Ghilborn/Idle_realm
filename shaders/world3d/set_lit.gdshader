@@ -79,7 +79,7 @@ void fragment() {
 	float off = dissolve;
 	if (hole > 0.001 && eye > 0.5) {  // only what is nearer to the camera than he is; as the crowns of trees do (leaf.gdshader)
 		vec3 d = world_pos - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
-		if (dot(d, TO_CAMERA) > 0.35) {
+		if (dot(d, TO_CAMERA) > 0.35 || fract(COLOR.a * 64.0) > 0.7) {  // (the dark blocks that back a roof go with it, on his far side too: KitHouse.BACKING)
 			off = max(off, 0.97 * min(hole, 1.0) * before * (1.0 - smoothstep(0.82, 1.0, length(vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP))) / HOLE)));
 		}
 	}

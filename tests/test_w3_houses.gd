@@ -85,3 +85,8 @@ func smoke_goes_with_the_roof() -> void:
 	_check(SetNode.beside_hole(smoke, 1.0, Vector3.ZERO) == 0.0, "smoke over an open roof")
 	_check(SetNode.beside_hole(smoke, 0.0, Vector3.ZERO) == 1.0, "no smoke over a shut roof")
 	_check(SetNode.beside_hole(smoke, 1.0, Vector3(9.0, 0.0, -9.0)) == 1.0, "no smoke far from the hole")
+	# the dark blocks that back a straw roof go with it: a number of their own past that of their picture, which set_lit.gdshader looks for
+	for end: String in KitHouse.LININGS:
+		var c: Color = KitHouse._lining(KitHouse.LININGS[end]).arrays[Mesh.ARRAY_COLOR][0]
+		_check(fposmod(c.a8 / 255.0 * 64.0, 1.0) > 0.72 and int(c.a8 / 255.0 * 64.0) == KitHouse.LININGS[end], "the lining%s of a roof stays in the air when the roof opens" % end)
+	_check((load("res://shaders/world3d/set_lit.gdshader") as Shader).code.contains("fract(COLOR.a * 64.0) > 0.7"), "the shader does not know a lining")

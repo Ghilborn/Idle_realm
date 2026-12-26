@@ -135,6 +135,8 @@ def make(i):
     k = spec.get('light', 1.0)
     c = col.copy()
     c[:, :, :3] = np.clip(c[:, :, :3] * k, 0, 1)
+    if 'calm' in spec:  # the game lifts dark paint to the light of its film, and dark brown comes out orange: so much of its colour goes first
+        c[:, :, :3] += (c[:, :, :3] @ np.array([.30, .55, .15], np.float32))[:, :, None] * spec['calm'] - c[:, :, :3] * spec['calm']
     save(c, i + '_col', False)
     nrm[:, :, 2] = rough[:, :, 0]
     least = spec.get('shade', 0.0)  # how dark the deepest fold may get

@@ -29,7 +29,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 		return false
 	var out: Array = []
 	for s: Dictionary in _jobs[chunk].out:
-		out.append(world.item_3d("prop", s.cell, thing(s)))
+		out.append(world.item_3d("prop", s.cell, _data(s)))
 	_jobs.erase(chunk)
 	_forget(chunk)
 	_chunks[chunk] = out
@@ -59,7 +59,7 @@ func refresh(chunk: Vector2i, rect: Rect2i) -> void:
 
 
 ## The thing PieceLayer sets down: its post stands a little behind the middle of the model, `post` in things.json.
-static func thing(s: Dictionary) -> Dictionary:
+static func _data(s: Dictionary) -> Dictionary:
 	var c := cfg()
 	var middle: Vector2 = s.at + s.out * float(c.post)
 	var off := middle - Vector2(s.cell) - Vector2(0.5, 0.5)

@@ -49,6 +49,7 @@ const RUNS := ["bar_counter"]  # these rows of kit.json stand once in each cell 
 const AS_IT_IS := ["booth", "round_table", "taproom_chair", "chair", "armchair", "stool", "candle_stand", "anvil", "keg", "barrel", "bellows"]  # never squeezed
 const HANDY := {"booth": 0.79, "keg": 0.0}  # tops that are not the top of the model
 const PULL := {"anvil": 0.18, "bellows": 0.25, "chair": 0.12, "taproom_chair": -0.02, "armchair": -0.05, "bench": 0.0}  # nearer to what it faces than the middle of its cell
+const BACKING := 0.85  # past the number of its picture (all else has 0.5): set_lit.gdshader knows a lining by it
 const LININGS := {"": 14, "_thatch": 16, "_clay": 15, "_log": 17}  # the end of a roof sheet's name -> the picture under its holes
 const FLOOR := 0.006  # how high a floor lies over the ground of its storey
 const BOARDS := 5  # floor boards beside each other in one cell, as narrow as the old kit's
@@ -302,7 +303,7 @@ static func _lining(layer: int) -> Dictionary:
 			v.append(((face[0] as Vector3) * 0.5 + face[1] * k.x + face[2] * k.y - Vector3(0.0, 0.5, 0.0)) * Vector3(0.82, 0.5, 0.82))
 			n.append(face[0])
 			t.append_array([face[1].x, face[1].y, face[1].z, 1.0])
-			c.append(Color(0.36, 0.36, 0.38, (layer + 0.5) / 64.0))
+			c.append(Color(0.36, 0.36, 0.38, (layer + BACKING) / 64.0))
 			uv.append((k + Vector2(0.5, 0.5)) / 1.6)
 		idx.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
 	a[Mesh.ARRAY_VERTEX] = v

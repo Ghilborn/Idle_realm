@@ -11,7 +11,7 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: things.json names pieces that there are", names], ["world3d: a fence runs from post to post round its corners and has one gate", fences], ["world3d: a planted island gets its trees and loses them", island],
+	return [["world3d: things.json names pieces that there are", names], ["world3d: no pale ring round a thing: what stands solid fills its foot", feet], ["world3d: a fence runs from post to post round its corners and has one gate", fences], ["world3d: a planted island gets its trees and loses them", island],
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
 		["world3d: nothing stands before a street door: no post of a porch, horse post or tub", doorways],
@@ -24,6 +24,27 @@ func _check(cond: bool, msg: String) -> void:
 	runner.call("_check", cond, msg)
 
 
+## The dark round a solid foot leaves the foot itself light (contact.gdshader): the camera must not see that ground, or a pale ring lies round
+## the thing. A patch with a hollow in it says so with a 0 more.
+func feet() -> void:
+	PieceLayer.cfg()
+	var all: Dictionary = GameData.load_json(ContactShade.LIST).feet
+	for id: String in all:
+		var body := Pieces3D.mesh_of(id).generate_triangle_mesh()
+		for p: Array in all[id]:
+			var half := Vector2(p[2], p[3])
+			if p.size() > 7 or minf(half.x, half.y) < 0.12:
+				continue
+			var bare := 0
+			for i in 32:  # just inside its edge, from the camera, the thing turned four ways
+				var way := Vector2.from_angle(TAU * (i + 0.5) / 32.0)
+				var q := Vector2(p[0], p[1]) + (way * half if float(p[4]) > 0.6 * minf(half.x, half.y) else way * minf(half.x / absf(way.x), half.y / absf(way.y))) * 0.9
+				for turn in 4:
+					if body.intersect_ray(Vector3(q.x, 0.03, q.y), Vector3(0.612, 0.5, 0.612).rotated(Vector3.UP, TAU * turn / 4.0)).is_empty():
+						bare += 1
+			_check(bare <= 28, "%s: %d%% of the edge of its foot at %s, %s is bare ground" % [id, bare * 100 / 128, p[0], p[1]])
+
+
 func names() -> void:
 	var cfg := PieceLayer.cfg()
 	var trees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/trees_town.json"))
@@ -32,6 +53,9 @@ func names() -> void:
 	for id: String in PieceLayer._ids():
 		_check(trees.has(id) or street.has(id), "nobody knows the piece " + id)
 		_check(ResourceLoader.exists(Pieces3D.FILES % id), "no file for " + id)
+	for size: String in ["village", "town"]:  # what people leave outside is drawn, in the city and in the towns that PoiManager shows
+		for kind: String in (GameData.load_json("res://data/settlements.json") as Dictionary).dressing[size]:
+			_check(cfg.props.has(kind) and kind in PoiManager.TOWN_LANDMARKS, "nobody shows a %s in a town" % kind)
 	for code: String in cfg.plants:
 		var all := 0.0
 		for p: Array in cfg.plants[code]:

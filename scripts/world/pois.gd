@@ -388,7 +388,9 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 	if plan_only:
 		return p
 	match type:
-		"cemetery": _layout_cemetery(p, rng, spec)
+		"cemetery":
+			_layout_cemetery(p, rng, spec)
+			Fences3D.iron(p["props"])
 		"fort": _layout_fort(p, rng)
 		"camp": _layout_camp(p, rng, spec)
 		"shrine": _layout_shrine(p, rng)

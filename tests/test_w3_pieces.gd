@@ -11,7 +11,7 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: things.json names pieces that there are", names], ["world3d: a planted island gets its trees and loses them", island],
+	return [["world3d: things.json names pieces that there are", names], ["world3d: a fence runs from post to post round its corners and has one gate", fences], ["world3d: a planted island gets its trees and loses them", island],
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
 		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
@@ -44,6 +44,31 @@ func names() -> void:
 		var there: bool = ResourceLoader.exists(Pieces3D.FILES % String(t.piece)) if t.has("piece") else cfg.props.has(t.kind)
 		_check(there, "the corner has a %s that nothing stands for" % t.get("piece", t.kind))
 	_check(CornerLook.make() == null and not CornerLook.leaves_out("crate"), "the corner shows without --corner=1")
+
+
+func fences() -> void:
+	for kind: Dictionary in [Fences3D.WOOD, Fences3D.IRON]:
+		var r := Rect2i(-3, 4, 14, 11)
+		var gate := Vector2i(4, r.end.y - 1)
+		var cells := {}
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var c := Vector2i(x, y)
+				if (x in [r.position.x, r.end.x - 1] or y in [r.position.y, r.end.y - 1]) and not (y == gate.y and absi(x - gate.x) <= kind.gap / 2):
+					cells[c] = true
+		var long := 0.0
+		var gates := 0
+		var laid := Fences3D.plan(cells, kind)
+		for c: Vector2i in laid:
+			for p: Array in laid[c]:
+				if p[0] == kind.gate:
+					gates += 1
+					_check((Vector2(c) + Vector2(p[1], p[2])).distance_to(Vector2(gate)) < 0.01, "the gate stands beside its gap")
+				else:
+					long += float(p[6]) * float(kind.pitch)
+					_check(float(p[6]) > 0.8 and float(p[6]) < 1.25, "a panel is drawn out by %.2f" % p[6])
+					_check(absf(p[1]) <= 0.51 and absf(p[2]) <= 0.51, "a panel hangs on a cell that is not its own")
+		_check(gates == 1 and is_equal_approx(long, 2.0 * (r.size.x - 1 + r.size.y - 1) - kind.gap - 1), "%d gates, %.2f of fence" % [gates, long])
 
 
 func sign() -> void:

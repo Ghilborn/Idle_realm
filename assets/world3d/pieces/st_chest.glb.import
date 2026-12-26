@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d0ldw2u7b0ga7"
-path="res://.godot/imported/st_fence_broken.glb-ddda7d44286bdd0a876a554f97d91e09.scn"
+uid="uid://cksy0i0mv2i25"
+path="res://.godot/imported/st_chest.glb-b017359d7b3af121d631efd8595a896a.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/st_fence_broken.glb"
-dest_files=["res://.godot/imported/st_fence_broken.glb-ddda7d44286bdd0a876a554f97d91e09.scn"]
+source_file="res://assets/world3d/pieces/st_chest.glb"
+dest_files=["res://.godot/imported/st_chest.glb-b017359d7b3af121d631efd8595a896a.scn"]
 
 [params]
 

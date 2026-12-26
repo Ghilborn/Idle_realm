@@ -3,7 +3,7 @@
   blender -b --python tools/world3d/fine/bake.py -- bench [crates ...] [--quick] [--keep]
 Out: build/world3d/models/<id>.blend, <id>_col.png and <id>_nrm.png (normal x, normal y, roughness, shade), as model_in.py writes them; then
 models_patch.py puts them into the picture array and all.blend. --quick: half the size and few rays, for a look."""
-import math, os, sys, time
+import math, os, shutil, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
 import bpy
@@ -56,8 +56,11 @@ def make(i):
     tile = spec['tile'] // (2 if QUICK else 1)
     shapes.reset(spec.get('seed', 1))
     shapes.STEP[0] = spec.get('step', .008) * (1.6 if QUICK else 1)
-    spec['make']()
-    his = []
+    his, lo = [], None
+    if 'build' in spec:  # one of the owner's models, worked on
+        his, lo = spec['build'](mesh, join, paint, spec)
+    else:
+        spec['make']()
     for kind, parts in shapes.HI.items():
         v, f, _ = join([(p[0], p[1], p[4]) for p in parts])
         o = mesh('hi_' + kind, v, f, True, np.concatenate([p[2] for p in parts]), np.concatenate([p[3] for p in parts]))
@@ -65,15 +68,16 @@ def make(i):
         o.data.materials.append(getattr(paint, fn)(**kw))
         his.append(o)
         say(i, kind, len(f), 'faces')
-    v, f, sm = join(shapes.LO)
-    lo = mesh(i, v, f, sm)
+    if lo is None:
+        v, f, sm = join(shapes.LO)
+        lo = mesh(i, v, f, sm)
     if spec.get('floor', True):  # the ground shades its foot
         bpy.ops.mesh.primitive_plane_add(size=12, location=(0, 0, -.004))
     bpy.ops.object.select_all(action='DESELECT')
     lo.select_set(True)
     bpy.context.view_layer.objects.active = lo
-    tris = sum(len(q) - 2 for q in f)
     lm = lo.data
+    tris = sum(p.loop_total - 2 for p in lm.polygons)
     lm.uv_layers.new(name='UVMap')
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
@@ -137,6 +141,12 @@ def make(i):
     mat['layer'], mat['tint'] = 0, (1.0, 1.0, 1.0)
     if KEEP:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, i + '_dense.blend'), copy=True)
+    if 'poses' in spec:  # several meshes that share the tile, each saved as a model of its own
+        for name, o in spec['poses'](lo).items():
+            for end in ('_col.png', '_nrm.png'):
+                shutil.copy(os.path.join(OUT, i + end), os.path.join(OUT, name + end))
+            bpy.data.libraries.write(os.path.join(OUT, name + '.blend'), {o}, fake_user=True)
+            say(name, sum(p.loop_total - 2 for p in o.data.polygons), 'triangles')
     for o in list(bpy.data.objects):
         if o is not lo:
             bpy.data.objects.remove(o)

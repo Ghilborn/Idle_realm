@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dbuxsfodkqr6r"
-path="res://.godot/imported/st_fence_lo.glb-ce477474156d3f803e911c15eb117f3e.scn"
+uid="uid://btbxqyeac5atf"
+path="res://.godot/imported/st_fence_wood_gate.glb-85fc21e1342106840f8c61d41715d160.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/st_fence_lo.glb"
-dest_files=["res://.godot/imported/st_fence_lo.glb-ce477474156d3f803e911c15eb117f3e.scn"]
+source_file="res://assets/world3d/pieces/st_fence_wood_gate.glb"
+dest_files=["res://.godot/imported/st_fence_wood_gate.glb-85fc21e1342106840f8c61d41715d160.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ocnt41v4v7x8"
-path="res://.godot/imported/st_fence_corner_lo.glb-5b6247af8f90047142ec706a7a318ceb.scn"
+uid="uid://bhxac2kko0d5p"
+path="res://.godot/imported/st_fence_iron_open_lo.glb-bf54c0c40f2e76cd07697ccd3f798c64.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/st_fence_corner_lo.glb"
-dest_files=["res://.godot/imported/st_fence_corner_lo.glb-5b6247af8f90047142ec706a7a318ceb.scn"]
+source_file="res://assets/world3d/pieces/st_fence_iron_open_lo.glb"
+dest_files=["res://.godot/imported/st_fence_iron_open_lo.glb-bf54c0c40f2e76cd07697ccd3f798c64.scn"]
 
 [params]
 

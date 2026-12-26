@@ -23,10 +23,59 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 MODELS = {'street_light': 0, 'message_board': 0, 'flag_market': 0, 'stall_c_full': 0, 'wagon_full': 0, 'hay_bale': 0, 'wagon_empty': 0, 'wood_pile': 0, 'trough_water': 0,
           'trough_feed': 90, 'hay_stack': 0, 'fence_wood': 0, 'mine_cart': 0, 'rope_bundle': 0, 'net_pile': 0, 'dirt_pile': 0, 'rock_pile_a': 0, 'rock_pile_b': 0,
           'cage': 0, 'campfire_lit': 0, 'campfire_out': 0, 'tent': 0, 'fence_iron': 0, 'fence_iron_gate': 0, 'tomb_round': 0, 'tomb_cross': 0, 'mausoleum': 0,
-          'bench': 0, 'crates': 0, 'sacks': 0, 'cart': 0, 'fountain': 0, 'log_stack': 0}  # (the last row: tools/world3d/fine)
+          'bench': 0, 'crates': 0, 'sacks': 0, 'cart': 0, 'fountain': 0, 'log_stack': 0, 'chest_shut': 0, 'chest_open': 0,  # (this row and the one before: tools/world3d/fine)
+          'fence_wood_gate': 0, 'fence_iron_open': 0}  # (cut from his fences: gates())
 
 
 SINK = {'dirt_pile': -.09, 'net_pile': -.02}  # (their ragged rims go under the ground)
+
+
+NAME = {'chest_shut': 'chest'}  # (the piece is called otherwise)
+
+
+def cut_out(i, lo, hi, turn=0.0, hinge=(0, 0), at=(0, 0), scale=(1, 1, 1)):
+    """The part of an owner's model between x = lo and hi, turned (degrees from above) about its hinge (x, z), which comes to stand at `at`."""
+    from setkit.models import TWIN, _load
+    from setkit.core import material
+    _, v, f, uv, layer, array = _load(i)
+    m = material('%s_%d_7f7f7f' % (array, layer), layer, (1.0,) * 3, array, 8, .75)
+    a = math.radians(turn)
+    V, F, UV, n = [], [], [], 0
+    for q in f:
+        poly = [(*v[p], *uv[n + k]) for k, p in enumerate(q)]
+        n += len(q)
+        for edge, s in ((lo, 1), (hi, -1)):
+            new = []
+            for p0, p1 in zip(poly, poly[1:] + poly[:1]):
+                d0, d1 = (p0[0] - edge) * s, (p1[0] - edge) * s
+                if d0 >= 0:
+                    new.append(p0)
+                if (d0 >= 0) != (d1 >= 0):
+                    t = d0 / (d0 - d1)
+                    new.append(tuple(x + (y - x) * t for x, y in zip(p0, p1)))
+            poly = new
+        if len(poly) < 3:
+            continue
+        F.append(list(range(len(V), len(V) + len(poly))))
+        for p in poly:
+            x, y, z = (p[0] - hinge[0]) * scale[0], p[1] * scale[1], (p[2] - hinge[1]) * scale[2]
+            V.append((at[0] + x * math.cos(a) + z * math.sin(a), y, at[1] - x * math.sin(a) + z * math.cos(a)))
+            UV.append(p[3:])
+    add(np.array(V), F, UV, m, True, TWIN[array])
+
+
+def gates(i):
+    if i == 'fence_wood_gate':  # his panel without its posts, hung on the post of the next one, open to the inside; for a gap of 2.0
+        a, k = math.radians(74), 1.42
+        cut_out('fence_wood', -.60, .60, turn=74, hinge=(-.60, 0), at=(-.92, 0), scale=(k, 1, 1))
+        for s in (.03, 1.2 * k - .02):  # a stile at each end: one of its own slats
+            cut_out('fence_wood', -.315, -.200, turn=74, hinge=(-.2575, 0), at=(-.92 + s * math.cos(a), -s * math.sin(a)), scale=(1, 1, 1.06))
+    else:  # his gate, for a gap of 4.0: the pillars wide apart, the two leaves standing open
+        k = (1.2, 1.2, 1.2)
+        cut_out('fence_iron_gate', -9, -.90, hinge=(-1.105, 0), at=(-2, 0), scale=k)
+        cut_out('fence_iron_gate', .90, 9, hinge=(1.105, 0), at=(2, 0), scale=k)
+        cut_out('fence_iron_gate', -.90, -.0, turn=72, hinge=(-.90, 0), at=(-1.76, 0), scale=k)
+        cut_out('fence_iron_gate', .0, .90, turn=-66, hinge=(.90, 0), at=(1.76, 0), scale=k)
 
 
 # ---- made in the old kit's look ------------------------------------------------------------------------------------------------
@@ -195,7 +244,7 @@ def main():
             continue
         R.seed(i)
         with part('in_st_' + i):
-            place(i, 0, SINK.get(i, 0), 0, turn)
+            gates(i) if i in ('fence_wood_gate', 'fence_iron_open') else place(i, 0, SINK.get(i, 0), 0, turn)
     old.SCULPTED[0] = True
     for i, make in MADE.items():
         if only and i[3:] not in only:
@@ -211,6 +260,7 @@ def main():
             continue
         array = {'_m': 'models_in', '_o': 'models_out', '_b': 'models_big', '_f': 'models_fine'}.get(name[-2:]) if name[6:-2] in MODELS else None
         i = name[3:-2] if array else name[3:]
+        i = 'st_' + NAME.get(i[3:], i[3:])
         if array and both_sides(p) > .04:
             print('TWO SKINS', i, flush=True)
         o = build(p)

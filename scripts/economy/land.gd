@@ -353,6 +353,7 @@ static func lay_fence(hero: Hero) -> void:
 	var fence := {}
 	for c in posts:
 		fence[c] = true
+	var laid := Fences3D.plan(fence, Fences3D.WOOD, g)  # (the 3D view)
 	fence[g] = true
 	for c: Vector2i in fence:
 		var links: Array[Vector2i] = []
@@ -361,6 +362,7 @@ static func lay_fence(hero: Hero) -> void:
 				links.append(d)
 		var prop := PropArt.new()
 		prop.set_meta("links", links)
+		prop.set_meta("pieces", laid.get(c, []))
 		prop.setup(world, c, "plot_gate" if c == g else "plot_fence")
 		world.add_child(prop)
 		hero.land_props.append(prop)

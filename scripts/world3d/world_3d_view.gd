@@ -329,7 +329,10 @@ func _look_at_own(delta: float) -> void:
 		now.append([house.node, "building", (info.rect as Rect2i).end - Vector2i.ONE, info])
 	for p: Variant in (house.props if house != null else []) + hero.land_props:
 		if is_instance_valid(p) and p is PropArt:
-			now.append([p, "prop", p.cell, {"cell": p.cell, "kind": p.kind, "size": int(p.get_meta("size", 1))}])
+			var data := {"cell": p.cell, "kind": p.kind, "size": int(p.get_meta("size", 1))}
+			if p.has_meta("pieces"):
+				data["pieces"] = p.get_meta("pieces")
+			now.append([p, "prop", p.cell, data])
 	if now.size() == _own.size():
 		var same := true
 		for i in now.size():

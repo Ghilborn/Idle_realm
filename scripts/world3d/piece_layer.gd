@@ -97,6 +97,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 			return false
 		_half.erase(chunk)
 		_again.erase(chunk)
+		FlowerBeds.at_doors(world.generator, Rect2i(chunk * n, Vector2i(n, n)), job[0])
 		if view.lamps != null:
 			for id: String in job[0]:
 				if id.contains("bed"):

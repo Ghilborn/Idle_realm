@@ -14,7 +14,8 @@ func cases() -> Array:
 	return [["world3d: things.json names pieces that there are", names], ["world3d: a planted island gets its trees and loses them", island],
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
-		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only]]
+		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
+		["world3d: the small flower beds of a village lie at the walls, clear of the doors", village_beds]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -200,3 +201,37 @@ func front_only() -> void:
 	_check(ShadowKeeper.falls_in(to_camera, half, tower, Vector3(0.8, -0.45, -0.4)), "a shadow that falls into the picture is left out")
 	_check(not ShadowKeeper.falls_in(to_camera, half, tower, Vector3(-0.8, -0.45, 0.4)), "a shadow that falls the other way is drawn")
 	cam.free()
+
+
+func village_beds() -> void:
+	var g := WorldCache.shared(7, runner.get("_world_cfg"))
+	var town := TerrainArt.town_at(g, Vector2i(-157, -476))
+	_check(town != null and town.is_village, "there is no village in this world")
+	if town == null:
+		return
+	var many := 0
+	var beds := {}
+	for y in range(floori(town.bounds.position.y / 16.0), ceili(town.bounds.end.y / 16.0)):
+		for x in range(floori(town.bounds.position.x / 16.0), ceili(town.bounds.end.x / 16.0)):
+			var into := {}
+			var again := {}
+			var rect := Rect2i(x * 16, y * 16, 16, 16)
+			FlowerBeds.at_doors(g, rect, into)
+			FlowerBeds.at_doors(g, rect, again)
+			_check(into == again, "other flowers the second time")
+			for id: String in into:
+				for t: Transform3D in into[id]:
+					many += 1
+					var p := Vector2(rect.position) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5)
+					var near := INF
+					for b: Dictionary in town.buildings:
+						var r := Rect2(b.rect)
+						_check(not r.has_point(p), "%s grows in a house at %s" % [id, p])
+						_check(b.door_front != Vector2i(p.floor()), "%s grows before a door at %s" % [id, p])
+						var off := p.distance_to(p.clamp(r.position, r.end))
+						if off < near:
+							near = off
+							if off < 0.5:
+								beds[b.door] = true
+					_check(near < 0.5, "%s grows %s from the next wall" % [id, near])
+	_check(many > 15 and many < 200 and beds.size() >= 3, "%d flowers at %d houses" % [many, beds.size()])

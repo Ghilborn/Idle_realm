@@ -1144,6 +1144,10 @@
    [
     "2026-12-26 09:48",
     "2026-12-26: Med, 540 x 960, zoom 0.71, step 18 s: square 21,-13 215k -> 177k triangles and 126 -> 103 world draws; street -14,16 180k -> 146k and 159 -> 96 (limits 180k, 120). The flat UI (5k triangles, in these sums, and about 150 to 165 draws of its own) is not in the draw numbers. New: screen_sieve.gd, still_3d.gd. Not tried on a phone."
+   ],
+   [
+    "2026-12-26 10:20",
+    "2026-12-26: whole suite on a7e76b9 with all art: 454 passed, 0 failed (232 green too), both boots run. One flaw, not from tonight: tests/test_w3_lamps.gd:150 (since 6f269fe) walks over Lighting._lights, which can hold a freed light of an earlier test; the script error ends 'the hero's torch' early, so in a whole run it counts as passed unchecked. Alone it passes its 10 checks. Cure: is_instance_valid there."
    ]
   ]
  },

@@ -10,6 +10,9 @@ uniform int count = 0;
 uniform vec4 lamp[32];   // x, y on the grid (0..1), reach (0..1), size of the flame (0..1)
 uniform vec4 tone[32];   // colour x strength; w: where the flame stands for its shadows, see LightGrid.burn
 uniform float high[32];  // how high the flames are; as the heights in walls.g
+uniform float stem[32];  // so far from its middle (0..1 of the grid) a lamp shines through what stands there: a mushroom through its own stem
+uniform int walkers = 0;
+uniform vec4 walker[16];  // whoever stands or walks there: x, y on the grid, how wide (half, 0..1), how high (as the heights in walls.g)
 uniform float bounce = 0.55;
 uniform float texels = 128.0;  // pixels along one side of the grid
 const int MOST = 64;
@@ -49,9 +52,22 @@ void fragment() {
 				float on = dist - gone;
 				float f = on / dist;
 				vec2 w = texture(walls, wall_at.xy + (UV + to * f) * wall_at.zw).rg;
-				shut = max(shut, w.r * step(0.02, on));
+				shut = max(shut, w.r * step(0.02, on) * step(stem[i], gone));
 				// what is low stops the light only while it reaches over the line from this place to the flame
 				low = max(low, smoothstep(0.0, 0.07, w.g - mix(own, high[i], f)) * smoothstep(0.008, 0.020, gone));
+			}
+			// People and beasts: reckoned from where they stand, so that nothing has to be drawn anew when they move.
+			float far = length(to);
+			for (int j = 0; j < walkers; j++) {
+				vec2 m = walker[j].xy - (UV + to);  // from the flame
+				float u = -dot(m, to) / max(far * far, 0.000001);  // where the light passes them, 0 = at the flame, 1 = here
+				if (u > 0.0 && u < 1.0) {
+					float beyond = (1.0 - u) * far;
+					float aside = 1.0 - smoothstep(walker[j].z * 0.55, walker[j].z * 1.25 + beyond * 0.09, length(m + to * u));
+					float over = smoothstep(0.0, 0.10, walker[j].w - mix(high[i], own, u));
+					// not on their own feet, and not from the torch they carry
+					low = max(low, aside * over * smoothstep(0.005, 0.014, beyond) * smoothstep(0.015, 0.030, length(m)));
+				}
 			}
 			float k = dist / reach;
 			float fall = (1.0 - k * k) * (1.0 - k * k) * exp(-dist / (lamp[i].w * 1.10));  // (halves every so many steps: bright near the fire, and a dim light far out)

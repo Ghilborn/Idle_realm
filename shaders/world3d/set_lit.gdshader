@@ -80,6 +80,27 @@ void vertex() {
 #endif
 }
 
+float sway(float x) {  // -1 to 1
+	float f = fract(x);
+	vec2 d = fract(sin((floor(x) + vec2(0.0, 1.0)) * 12.9898) * 43758.5453);
+	return mix(d.x, d.y, f * f * (3.0 - 2.0 * f)) * 2.0 - 1.0;
+}
+
+// The one small flame in the middle of a lantern as it shows on its glass: `p` from that middle, in units.
+vec3 in_lantern(vec3 p, vec2 where) {
+	vec2 s = vec2(dot(p, CAMERA_RIGHT) - 0.034, dot(p, CAMERA_UP));  // (a little beside the middle: there the lantern's own post stands before it)
+	float t = mod(TIME, 1000.0) + fract(dot(where, vec2(0.37, 0.73))) * 40.0;
+	float v = (s.y + 0.050) / (0.105 + 0.014 * sway(t * 3.1));
+	float x = s.x - (sway(t * 0.9) * 0.010 + sway(t * 4.7) * 0.006) * v * v;
+	vec3 c = vec3(0.80, 0.27, 0.035) * (0.16 + 1.0 * exp(-dot(s, s) * 330.0));  // amber glass, brightest round the flame
+	if (v > 0.0 && v < 1.0) {
+		float wide = 0.044 * pow(v + 0.03, 0.62) * pow(1.0 - v, 0.92);
+		float h = sqrt(max(1.0 - x * x / (wide * wide), 0.0));
+		c += mix(vec3(1.5, 0.50, 0.07), vec3(2.0, 1.5, 0.75), smoothstep(0.45, 1.05, h + 0.10 - 0.70 * smoothstep(0.35, 1.0, v))) * smoothstep(0.0, 0.5, h) * (1.0 - 0.8 * v * v);
+	}
+	return c;
+}
+
 void fragment() {
 	float off = dissolve;
 	if (hole > 0.001 && eye > 0.5) {  // only what is nearer to the camera than he is; as the crowns of trees do (leaf.gdshader)
@@ -211,6 +232,12 @@ void fragment() {
 		alb = vec3(0.031, 0.037, 0.058) * (layer < 60.5 ? 0.6 + 1.6 * alb.b : 1.0);
 		lit = lit * 0.6 + w3_sky * vec3(0.72, 1.0, 0.92) * (0.35 + 1.5 * cloud * smoothstep(-0.7, 0.5, up.y)) * (1.0 - 0.75 * clamp(burns, 0.0, 1.0));
 		nr = vec4(0.5, 0.5, 0.35, 1.0);
+	}
+	if (layer > 61.5 && layer < 62.5 && fract(COLOR.a * 64.0) < 0.4) {  // the glass of a wall lantern (KitHouse._glaze)
+		float burns_ = min(dot(fire_b, vec3(0.3333)), 1.2);
+		shine = in_lantern(cross(vec3(0.0, 1.0, 0.0), wn) * (COLOR.g - 0.5) * 0.12 + wn * 0.06 + vec3(0.0, (COLOR.r - 0.5) * 0.19, 0.0), foot_at.xz) * burns_;
+		alb = vec3(0.03, 0.035, 0.05);
+		lit = min(lit, vec3(0.6));  // (no glow of its own)
 	}
 	ALBEDO = alb;
 	ROUGHNESS = nr.b;

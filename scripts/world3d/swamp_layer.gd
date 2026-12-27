@@ -8,8 +8,14 @@ const CELLS := 64  # so many cells of a chunk in one go
 const WET: Array[int] = [WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH]
 const DECK := 0.30  # units over the water
 const LAMPED := 3.0  # a mushroom higher than this throws light
+const GLOW_AT := 1.25  # units over the ground: it shines all down its stem, and as low as a brazier the shadows are long
+const SHINE := 3.0  # how strong the light of a great one is, times its colour: it lights the ground as a brazier does
+const STEM := 0.62  # units: its own stem does not stand in its light
 
 var here := 0.0  # 0: no swamp near, 1: deep in it
+
+const PANE := Vector3(1.55, 0.62, 0.12)  # the light behind a hut's window
+const UPRIGHT := Transform3D(Vector3(0.7071068, 0, -0.7071068), Vector3.UP, Vector3(0.7071068, 0, 0.7071068), Vector3.ZERO).basis  # as Fx3D.FACE
 
 var _jobs := {}  # chunk -> {next, sets, lamps, decks}
 var _nodes := {}  # chunk -> {node, lamps, decks}
@@ -162,7 +168,7 @@ func _cell(c: Vector2i, at: Vector2, job: Dictionary) -> void:
 	if grove[1] < GROVE_WIDE * 0.8 and r > 1.0 - float(l.patch) * 3.0:  # small lights at the feet of the great ones, in the grove's colour
 		var g: Vector3 = SwampKit.TREES[grove[0][0]][1]
 		_put(job, ["patch" if size < 0.5 else "glowplant", g], Transform3D(turn.scaled(Vector3.ONE * lerpf(0.5, 0.9, size)), foot))
-		job.lamps.append([Vector2(place.x, place.z), g * 0.5, 1.7, 0.5])
+		job.lamps.append([Vector2(place.x, place.z), g * 1.1, 4.0, 0.8, 0.45, 0.3])
 		return
 	if thick > 0.12 and r < 0.35 + thick:
 		var what := "shrub" if size < 0.42 else ("fern" if size < 0.70 else "reeds")
@@ -240,8 +246,8 @@ func _hut(c: Vector2i, at: Vector2, job: Dictionary) -> void:
 		return
 	var floor_ := Vector3(at.x, world.generator.land_level(Vector2(c)) * Iso3D.up_of_px(Heights.level_px()) + 0.42, at.y)
 	_put(job, ["hut", int(world.generator.cell_random(c, 120) * 2.0)], Transform3D(Basis(), floor_))
-	_put(job, ["flame", 0], Transform3D(Basis.from_scale(Vector3(0.80, 0.60, 0.03)), floor_ + SwampKit.PANE))
-	_put(job, ["flame", 0], Transform3D(Basis.from_scale(Vector3(0.13, 0.19, 0.13)), floor_ + SwampKit.PORCH))
+	_put(job, ["pane", 0], Transform3D(Basis.from_scale(Vector3(0.80, 0.60, 0.03)), floor_ + SwampKit.PANE))
+	_put(job, ["flame", 0], Transform3D(UPRIGHT, floor_ + SwampKit.PORCH))
 	_put(job, ["air", SwampKit.FIRE * 0.11], Transform3D(_to_camera().scaled(Vector3.ONE * 1.9), floor_ + SwampKit.PORCH + TO_CAMERA * 0.6))
 	job.lamps.append([Vector2(at.x + 2.2, at.y + 0.8), SwampKit.FIRE, 4.4, 1.0])
 	job.lamps.append([Vector2(at.x, at.y + 2.1), SwampKit.FIRE * 0.8, 3.4, 0.9])
@@ -285,7 +291,7 @@ func _tree(c: Vector2i, at: Vector2, r: float, size: float, turn: Basis, job: Di
 	_put(job, ["tree", kind], Transform3D(turn.scaled(Vector3.ONE * tall), place - Vector3(0, 0.03 * tall, 0)))
 	if tall > LAMPED:
 		var glow: Vector3 = SwampKit.TREES[kind][1]
-		job.lamps.append([Vector2(place.x, place.z), glow * (0.65 + tall * 0.13), 1.6 + tall * 0.72, 0.5 + tall * 0.24])
+		job.lamps.append([Vector2(place.x, place.z), glow * SHINE * tall / 6.0, 1.5 + tall * 1.6, 0.3 + tall * 0.29, GLOW_AT, STEM])
 		_put(job, ["air", glow * 0.16], Transform3D(_to_camera().scaled(Vector3.ONE * tall * 0.95), place + Vector3(0, tall * 0.5, 0) + TO_CAMERA * 0.6))
 
 
@@ -354,7 +360,7 @@ func _path(c: Vector2i, at: Vector2, job: Dictionary) -> void:
 				var foot := Vector3(at.x + d.x * 0.85, _ground(c + d), at.y + d.y * 0.85)
 				_put(job, ["lantern", 0], Transform3D(turn, foot))
 				var lamp := foot + turn * SwampKit.LAMP
-				_put(job, ["flame", 0], Transform3D(Basis.from_scale(Vector3(0.13, 0.19, 0.13)), lamp))
+				_put(job, ["flame", 0], Transform3D(UPRIGHT, lamp))
 				_put(job, ["air", SwampKit.FIRE * 0.11], Transform3D(_to_camera().scaled(Vector3.ONE * 1.9), lamp + TO_CAMERA * 0.6))
 				job.lamps.append([Vector2(lamp.x, lamp.z), SwampKit.FIRE, 4.4, 1.0])
 				return
@@ -424,9 +430,15 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 			"lantern":
 				mm.mesh = SwampKit.lantern()
 			"flame":
+				var card := QuadMesh.new()
+				card.size = Fx3D.CANDLE * 2.0
+				mm.mesh = card
+				stuff = Fx3D.candle()
+				shadow = false
+			"pane":
 				var box := BoxMesh.new()
 				mm.mesh = box
-				stuff = SwampKit.shining(Vector3(3.2, 1.7, 0.55))
+				stuff = SwampKit.shining(PANE)
 				shadow = false
 			_:
 				mm.mesh = SwampKit.model(what[0])
@@ -450,13 +462,20 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 		node.add_child(mi)
 	add_child(node)
 	var lamps: Array[int] = []
+	var fires := []  # [number, colour, dice]
+	var breaths := []  # the same for what grows
 	var o := Vector2(node.position.x, node.position.z)
 	for l: Array in job.lamps:
 		var c: Vector3 = l[1]
-		lamps.append(view.grid.add(o + l[0], Color(c.x, c.y, c.z), l[2], l[3]))
+		lamps.append(view.grid.add(o + l[0], Color(c.x, c.y, c.z), l[2], l[3], float(l[4]) if l.size() > 4 else LightGrid.LAMP))
+		if l.size() > 5:
+			view.grid.stand(lamps[-1], float(l[5]))
+			breaths.append([lamps[-1], Color(c.x, c.y, c.z), LampKeeper.dice_of(Vector2i(l[0].floor()))])
+		if absf(c.y / maxf(c.x, 0.01) - SwampKit.FIRE.y / SwampKit.FIRE.x) < 0.01:  # (a lantern or a hut; the glowing plants are no fire)
+			fires.append([lamps[-1], Color(c.x, c.y, c.z), LampKeeper.dice_of(Vector2i(l[0].floor()))])
 	for d: Array in job.decks:
 		_decks[d[0]] = d[1]
-	_nodes[chunk] = {"node": node, "lamps": lamps, "decks": job.decks}
+	_nodes[chunk] = {"node": node, "fires": fires, "breaths": breaths, "lamps": lamps, "decks": job.decks}
 
 
 func free_chunk(chunk: Vector2i) -> void:
@@ -479,6 +498,16 @@ func is_ready(chunk: Vector2i) -> bool:
 # --- every frame --------------------------------------------------------------------------------------------------------
 
 func step(delta: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	SwampKit.shining(PANE).albedo_color = Color(PANE.x, PANE.y, PANE.z) * FireLight.at(t, 0.37, false)
+	for chunk: Vector2i in _nodes:
+		for f: Array in _nodes[chunk].fires:
+			view.grid.tint(f[0], f[1] * FireLight.at(t, f[2], false))
+			view.grid.burn(f[0], FireLight.size(t, f[2]), FireLight.shake(t, f[2]))
+		for f: Array in _nodes[chunk].breaths:  # no fire: the light swells and sinks slowly, by 5%
+			var breath := 1.0 + 0.05 * sin(t * 0.8 + float(f[2]) * TAU)
+			view.grid.tint(f[0], f[1] * breath)
+			view.grid.burn(f[0], breath)
 	_look -= delta
 	if _look <= 0.0:
 		_look = 0.4

@@ -303,8 +303,29 @@ static func _book() -> Dictionary:
 					_stale[n] = true
 		for cover: String in LININGS:
 			_numbers["lining" + cover] = _lining(LININGS[cover])
+		_glaze(_numbers.get("lantern", {}))
 	_lock.unlock()
 	return _numbers
+
+
+## Tells the glass of a wall lantern from windows (its layer less a quarter) and says in red and green how high and how far across each
+## corner lies, so that set_lit.gdshader can draw one flame behind it.
+static func _glaze(model: Dictionary) -> void:
+	if model.is_empty():
+		return
+	var arrays: Array = model.arrays
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var way: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var c: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var box := AABB()
+	for i in at.size():
+		if floorf(c[i].a * 64.0) == 62.0:
+			box = AABB(at[i], Vector3.ZERO) if box.size == Vector3.ZERO and box.position == Vector3.ZERO else box.expand(at[i])
+	for i in at.size():
+		if floorf(c[i].a * 64.0) == 62.0:
+			var p := at[i] - box.get_center()
+			c[i] = Color(p.y / box.size.y + 0.5, Vector3.UP.cross(way[i]).dot(p) / box.size.x + 0.5, 0.5, 62.25 / 64.0)
+	arrays[Mesh.ARRAY_COLOR] = c
 
 
 ## A dark block one cell wide, its top at 0: what is seen where the generator plans no piece of a far slope, instead of the ground behind.
@@ -453,6 +474,8 @@ static func _refresh() -> void:
 		if _stale[n]:
 			_numbers[n] = read_model(n)
 			_stale[n] = false
+			if n == "lantern":
+				_glaze(_numbers[n])
 
 
 # --- asking for a house ------------------------------------------------------------------------------------------------------------
@@ -2290,9 +2313,7 @@ func _bring_rooms() -> void:
 			if l.by == "fire":
 				_effect("flame", l.at - _out(l) * 0.35, l.size, "A", in_state)
 				_effect("embers", l.at - _out(l) * 0.3 + Vector3(0.0, 0.1, 0.0), 1.0, "A", in_state)
-			elif l.by == "lantern":
-				_effect("candle", l.at, 1.0, "B", in_state)
-			else:
+			elif l.by != "lantern":  # (a lantern's flame is drawn on its glass: set_lit.gdshader)
 				for c: Vector3 in [Vector3(-0.05, 0.13, 0.02), Vector3(0.06, 0.10, -0.03), Vector3(0.02, 0.07, 0.08)]:
 					_effect("candle", l.at + c, 1.0, "B", in_state)
 	for q: Array in _rooms.steam:

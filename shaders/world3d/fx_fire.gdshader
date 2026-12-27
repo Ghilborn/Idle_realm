@@ -14,6 +14,13 @@ const int FRONT = 5;
 const vec4 TONGUE[MANY] = {vec4(-0.42, 0.55, 0.40, 0.36), vec4(0.48, 0.42, 0.50, 0.40), vec4(-0.05, 0.10, 1.00, 0.70), vec4(-0.68, -0.10, 0.56, 0.42), vec4(0.70, -0.25, 0.46, 0.40), vec4(0.16, -0.60, 0.72, 0.48)};
 // the see-through sheet at the front rim, before the coals (the owner's wish): low, thin flames; y is measured from its own quad
 const vec4 SHEET[FRONT] = {vec4(-0.80, -0.36, 0.34, 0.44), vec4(0.76, -0.30, 0.40, 0.46), vec4(-0.46, -0.08, 0.50, 0.62), vec4(0.50, -0.02, 0.44, 0.60), vec4(0.04, 0.08, 0.58, 0.66)};
+// a torch: one gathered flame out of a few tongues, on a head as wide as a fist
+const int TMANY = 4;
+const int TFRONT = 2;
+const vec4 TORCH[TMANY] = {vec4(-0.34, 0.40, 0.52, 0.74), vec4(0.38, 0.16, 0.64, 0.78), vec4(-0.02, 0.00, 1.00, 1.18), vec4(0.10, -0.50, 0.80, 0.90)};
+const vec4 TSHEET[TFRONT] = {vec4(-0.30, 0.10, 0.44, 0.86), vec4(0.32, 0.18, 0.38, 0.84)};
+uniform bool torch = false;
+uniform bool bare = false;  // no basket hides its foot: it draws in and fades there
 varying flat float front;
 
 void vertex() {
@@ -53,9 +60,9 @@ void fragment() {
 	float t = mod(TIME, 1000.0) + phase * 5.37;
 	vec3 sum = vec3(0.0);
 	float clear = 1.0;
-	int many = front > 0.5 ? FRONT : MANY;
+	int many = torch ? (front > 0.5 ? TFRONT : TMANY) : (front > 0.5 ? FRONT : MANY);
 	for (int k = 0; k < many; k++) {
-		vec4 me = front > 0.5 ? SHEET[k] : TONGUE[k];
+		vec4 me = torch ? (front > 0.5 ? TSHEET[k] : TORCH[k]) : (front > 0.5 ? SHEET[k] : TONGUE[k]);
 		float s = float(k) * 17.3 + 3.1 + front * 211.0;
 		vec2 root = me.xy * bed;
 		float tall = high * me.z * (0.66 + 0.56 * wave(t * 2.9 + s)) * (0.72 + 0.28 * power);
@@ -72,6 +79,9 @@ void fragment() {
 		float bend = ((wave(up * 2.3 - t * 4.3 + s) - 0.5) * 0.36 + (wave(up * 5.1 - t * 8.3 + s * 2.0 + 9.0) - 0.5) * 0.10) * v * (1.30 - 0.45 * v);
 		float puff = wave(up * 4.4 - t * 7.2 + s * 3.0);
 		float wide = bed * me.w * (0.72 + 0.50 * smoothstep(0.0, 0.20, v)) * pow(1.0 - v, 0.60) * (0.58 + 0.78 * puff) - 0.055 * v * v;
+		if (bare) {
+			wide *= mix(0.30, 1.0, smoothstep(-0.16, 0.20, u));
+		}
 		if (wide < 0.003) {
 			continue;
 		}
@@ -89,7 +99,7 @@ void fragment() {
 		vec3 c = mix(vec3(0.95, 0.13, 0.010), vec3(1.50, 0.46, 0.055), smoothstep(0.10, 0.40, hot));
 		c = mix(c, vec3(2.05, 1.12, 0.34), smoothstep(0.38, 0.70, hot));
 		c = mix(c, vec3(2.55, 2.12, 1.40), smoothstep(0.66, 1.00, hot));
-		float a = smoothstep(0.05, 0.62, h) * mix(0.70, 0.96, smoothstep(0.3, 0.7, hot)) * smoothstep(-0.25, -0.05, u);
+		float a = smoothstep(0.05, 0.62, h) * mix(0.70, 0.96, smoothstep(0.3, 0.7, hot)) * smoothstep(-0.25, -0.05, u) * (bare ? smoothstep(-0.115, 0.015, p.y + (front > 0.5 ? 0.02 : 0.0)) : 1.0);
 		float thin = mix(0.04, 1.0, pow(1.0 - v, 1.5)) * mix(0.25, 1.0, pow(clamp(1.0 - up / high, 0.0, 1.0), 1.3));
 		a *= thin;  // the higher, the thinner, down to next to nothing at the tips (the owner's wish)
 		c = mix(vec3(1.85, 0.62, 0.09), c, smoothstep(0.10, 0.62, thin));  // (thin fire is orange, never grey)

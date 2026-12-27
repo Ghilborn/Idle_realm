@@ -47,6 +47,12 @@ static func cfg() -> Dictionary:
 	return _cfg
 
 
+## Is this one of the things of streets, yards and camps (street.json)?
+static func knows(id: String) -> bool:
+	cfg()
+	return _street.has(id)
+
+
 func setup(the_view: World3DView) -> void:
 	super(the_view)
 	cfg()
@@ -469,7 +475,7 @@ func _set_on_fire(node: Node3D, list: Array, cell: Vector2i) -> void:
 			continue
 		var holder := Node3D.new()
 		holder.name = "Fire"
-		var flame := Fx3D.make("fire", Vector3(p[1] + about[0], about[1], p[2] + about[2]), about[3])
+		var flame := Fx3D.make("flame" if about.size() > 4 else "fire", Vector3(p[1] + about[0], about[1], p[2] + about[2]), about[3])
 		flame.set_instance_shader_parameter("phase", fposmod(cell.x * 0.37 + cell.y * 0.73, 1.0))
 		holder.add_child(flame)
 		node.add_child(holder)
@@ -584,9 +590,15 @@ static func piece(id: String, at: Vector3, turn := 0.0, size := 1.0) -> MeshInst
 	var mi := MeshInstance3D.new()
 	mi.name = id
 	mi.mesh = Pieces3D.mesh_of(id)
-	mi.material_override = Pieces3D.leaf_material() if id.begins_with("tr_") else skin(String(_street[id].array), float((cfg().flames.get(id, [0.0, 0.0]) as Array)[1]))
+	mi.material_override = Pieces3D.leaf_material() if id.begins_with("tr_") else skin(String(_street[id].array), _basket(id))
 	mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * size), at)
 	return mi
+
+
+## How high the flame stands in a thing's iron basket; 0 without one (logs are lit like all round them).
+static func _basket(id: String) -> float:
+	var about: Array = cfg().flames.get(id, [])
+	return float(about[1]) if about.size() == 4 else 0.0
 
 
 ## `fire`: how high its own flame stands over what it is worn by.

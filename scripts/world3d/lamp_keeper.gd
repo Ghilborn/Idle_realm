@@ -9,6 +9,7 @@ extends WorldLayer3D
 ## Walls: cells that stop light (rock, city walls, all that is not floor underground), the edges of raised ground, tree trunks. A house
 ## brings its own walls too.
 
+const PALE := 0.75  # so much of its light a torch in the hand loses beside a brazier
 const PX := 45.0  # 2D pixels of a LightGlow's radius to one unit
 const REACH := 1.35  # the grid's light thins out sooner than the 2D glow with its long tail
 const POWER := 2.1  # a glow of energy 1 is as strong as a lantern of KitLight
@@ -19,7 +20,8 @@ const OPEN_POWER := 0.85  # so that a brazier lights its garden as in the pictur
 const RIM := 0.3  # how thick the edge of raised ground is on the wall map
 const TRUNK := 0.5
 const HEDGE := 0.88  # how high a hedge is to the lamps: the same all along, or the edge of its shadow is ragged
-const AIRY: Array[String] = ["iron", "gate", "washing", "laundry"]  # light goes through these
+const AIRY: Array[String] = ["iron", "gate", "washing", "laundry", "fence_wood", "cage", "ladder", "net_rack", "gallows", "signpost", "hitching", "mine_beam", "rail", "broom", "flag"]  # light goes through these
+const SOLID := {"st_stall_stores": 0.6, "st_stall": 0.95, "st_well": 0.85, "st_fountain": 0.7, "st_fishing_boat": 1.0, "st_wagon": 1.3}  # as high as they are closed: over it only posts, a roof or a mast
 const FURTHER := 1.9  # an open fire is still seen this much further out, weaker and weaker (owner, 2026-12-27)
 const ROWS := 4  # rows of cells in one go
 const NEAR := 16.0  # units from the hero; what is farther is not reckoned
@@ -158,6 +160,11 @@ func _send_piece(item: Dictionary) -> void:
 	view.grid.set_walls("wall %s" % r, out)
 
 
+## Does this piece throw a shadow from the lamps?
+static func stops_lamps(id: String) -> bool:
+	return (Pieces3D.about().has(id) or PieceLayer.knows(id)) and not AIRY.any(func(word: String) -> bool: return id.contains(word))
+
+
 ## A barrel, a hedge, a garden wall: each of its pieces throws a shadow from the lamps, as long as it is high.
 func _send_thing(item: Dictionary) -> void:
 	var list: Variant = item.data.get("pieces", PieceLayer.cfg().props.get(String(item.data.get("kind", ""))))
@@ -171,16 +178,20 @@ func _send_thing(item: Dictionary) -> void:
 	var highs := PackedFloat32Array()
 	for p: Array in list:
 		var id := String(p[0])
-		if not Pieces3D.about().has(id) or AIRY.any(func(word: String) -> bool: return id.contains(word)):
+		if not stops_lamps(id):
 			continue
 		var size: Vector3 = Pieces3D.mesh_of(id, 1).get_aabb().size
 		var way := deg_to_rad(float(p[3]) + turn)
 		var half := Vector2(size.x, size.z) * (0.5 if id.contains("hedge") or id.contains("wall") else 0.42) * float(p[4])
 		half.x *= float(p[6]) if p.size() > 6 else 1.0  # (drawn out along itself)
-		half = Vector2(absf(cos(way)) * half.x + absf(sin(way)) * half.y, absf(sin(way)) * half.x + absf(cos(way)) * half.y).clampf(0.12, 1.5)
+		half = Vector2(absf(cos(way)) * half.x + absf(sin(way)) * half.y, absf(sin(way)) * half.x + absf(cos(way)) * half.y).clampf(0.12, 2.5)
 		var at := middle + (Vector2(p[1], p[2]) if (list as Array).size() == 1 else Vector2(p[1], p[2]).rotated(-deg_to_rad(turn)))
 		rects.append(Rect2(at - half, half * 2.0))
-		highs.append((HEDGE if id.contains("hedge") else size.y) * float(p[4]) + (float(p[5]) if p.size() > 5 else 0.0))
+		var tall := HEDGE if id.contains("hedge") else size.y
+		for one: String in SOLID:
+			if id.begins_with(one):
+				tall = minf(tall, SOLID[one])
+		highs.append(tall * float(p[4]) + (float(p[5]) if p.size() > 5 else 0.0))
 	if not rects.is_empty():
 		view.grid.set_walls("thing %d,%d %s" % [item.cell.x, item.cell.y, item.data.get("kind", "")], rects, highs)
 
@@ -203,7 +214,9 @@ func saw_item(item: Dictionary) -> void:
 				_send_thing(item)
 				return
 			var way: Vector2i = (d.get("meta", {}) as Dictionary).get("face", Vector2i.ZERO)
-			_add(item, item.cell, d.get("flame", Vector2(item.cell) + Vector2(0.5, 0.5) + Vector2(way) * 0.3), [about[0], about[1], about[2], float(about[4]) * float(d.get("power", 1.0))])
+			if d.kind == "campfire":  # as strong as the braziers of a town, or what stands round it throws no shadow that is seen
+				d = d.merged({"power": float(LightPlan.cfg().strong), "wide": LightPlan.cfg().wide, "farther": LightPlan.cfg().farther})
+			_add(item, item.cell, d.get("flame", Vector2(item.cell) + Vector2(0.5, 0.5) + Vector2(way) * 0.3), [about[0], about[1], about[2], float(about[4]) * float(d.get("power", 1.0))], d)
 		"dungeon":
 			var part: Rect2i = d.rect
 			for e: Dictionary in (d.layout as Dictionary).get("wall_edges", []):
@@ -231,15 +244,15 @@ func lost_item(item: Dictionary) -> void:
 
 
 ## about: [radius in 2D pixels, colour, flicker, energy]
-func _add(item: Dictionary, cell: Vector2i, at: Vector2, about: Array) -> void:
+func _add(item: Dictionary, cell: Vector2i, at: Vector2, about: Array, pool := {}) -> void:
 	var f := Flame.new()
 	f.item = item
 	f.cell = cell
 	f.at = at
 	var tint: Color = item.data.get("tint", about[1])
 	f.colour = tint.srgb_to_linear() * (float(about[3]) * POWER)
-	f.reach = float(about[0]) / PX * REACH * float(item.data.get("farther", 1.0))
-	f.wide = f.reach * float(item.data.wide) if item.data.has("wide") else _wide(f.reach)
+	f.reach = float(about[0]) / PX * REACH * float(pool.get("farther", 1.0))
+	f.wide = f.reach * float(pool.wide) if pool.has("wide") else _wide(f.reach)
 	f.flicker = about[2]
 	f.fire = FireLight.is_fire(about[1])
 	if f.fire:
@@ -337,6 +350,8 @@ func _step_glows(t: float, near: Vector2) -> void:
 			continue
 		var burns := _burns(t, g._seed, g.flicker, fire)
 		var c := g.color.srgb_to_linear() * (energy * POWER * burns)
+		if holder is Walker:
+			c *= 1.0 - PALE * _outshone(grid, at)
 		if not _glows.has(g):
 			_glows[g] = grid.add(at, c, reach, wide)
 		grid.move(_glows[g], at, reach)
@@ -347,6 +362,20 @@ func _step_glows(t: float, near: Vector2) -> void:
 		if not lit.has(g):
 			grid.remove(_glows[g])
 			_glows.erase(g)
+
+
+## 0..1: how near a lamp that stands somewhere is. Beside a brazier a torch in the hand adds little, or it would fill up every shadow
+## the brazier throws, first of all that of whoever carries it.
+func _outshone(grid: LightGrid, at: Vector2) -> float:
+	var most := 0.0
+	var carried := _glows.values()
+	for k: int in grid._lamps:
+		if k in carried:
+			continue
+		var l: Dictionary = grid._lamps[k]
+		var strong := clampf((l.colour as Vector3).length() / 3.0, 0.0, 1.0)
+		most = maxf(most, strong * (1.0 - smoothstep(0.25, 0.7, (l.at as Vector2).distance_to(at) / maxf(l.reach, 0.1))))
+	return most
 
 
 ## Whoever carries this glow (a Walker, or else the node it hangs on), null when it does not show now. The 3D view hides a walker's 2D

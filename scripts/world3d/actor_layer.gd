@@ -89,6 +89,7 @@ func step(delta: float) -> void:
 	if hero != null and not bodies.is_empty():  # (the ground the camera goes by: World3DView._aim)
 		var at := view.place_of(hero)
 		_hero_floor = _floor_of(hero, at) - view.settle(at, hero)
+	var about: Array[Vector4] = []
 	for n: Node2D in bodies:
 		if bodies[n] == null:
 			_make(n)
@@ -98,6 +99,12 @@ func step(delta: float) -> void:
 		a.visible = n.visible and _floor_shows(n)
 		if a.visible:
 			_follow(n, a, delta)
+			if not a.lying:
+				var size := a.bulk()
+				about.append(Vector4(a.position.x, a.position.z, size.x, size.y))
+	if view.grid != null and hero != null:
+		var mid := view.place_of(hero)
+		view.grid.people(about, Vector2(mid.x, mid.z))
 	crowd.step(delta, Iso3D.from_px(hero.position, view.zero) if hero != null else Vector3.ZERO)
 
 

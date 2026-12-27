@@ -82,3 +82,37 @@ func fire_lives() -> void:
 	_check(is_equal_approx(g.lamps()[0].size, 1.05) and is_equal_approx(g.lamps()[0].reach, 4.0), "the pool does not keep its own radius")
 	_check(is_equal_approx(g.lamps()[0].shake, 0.99), "the flame's place is packed wrongly: %f" % g.lamps()[0].shake)
 	g.free()
+
+
+## Whatever stands about throws a shadow from the lamps, but for what light goes through; and every fire has the flame of its size.
+func things_throw_shadows() -> void:
+	for id: String in ["st_tent", "st_chest", "st_barrel", "st_crate", "st_wagon_full", "st_statue_knight", "st_well", "st_stall", "tr_bush_hedge"]:
+		_check(LampKeeper.stops_lamps(id), "%s throws no shadow from a lamp" % id)
+	for id: String in ["st_fence_iron", "st_fence_wood", "st_cage", "st_ladder", "st_laundry"]:
+		_check(not LampKeeper.stops_lamps(id), "%s stops the light, though one sees through it" % id)
+	for kind: Array in [["flame", 0.56], ["flame", 0.30], ["flame", 0.058], ["fire", 1.0], ["candle", 1.0]]:
+		var node := Fx3D.make(kind[0], Vector3.ZERO, kind[1])
+		var shader: String = ((node as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file()
+		_check(shader == ("fx_candle.gdshader" if kind[0] == "candle" or kind[1] < Fx3D.SMALL else "fx_fire.gdshader"), "%s of size %s burns with %s" % [kind[0], kind[1], shader])
+		node.free()
+
+
+## Everybody who may stand by a fire has a shadow of their own size, and only the nearest reach the graphics chip.
+func people_throw_shadows() -> void:
+	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Actor3D.FILE))
+	for kind: String in GameData.load_json("res://data/monsters.json").monsters:
+		_check(table.has(kind) and table[kind].has("tall"), "%s has no height in actors.json" % kind)
+	var small := Actor3D.new("chicken")
+	var large := Actor3D.new("bog_witch")
+	_check(small.bulk().y < 0.5 and large.bulk().y > 4.0 and large.bulk().x > small.bulk().x, "a chicken (%s) and a bog witch (%s)" % [small.bulk(), large.bulk()])
+	small.free()
+	large.free()
+	var g := LightGrid.new()
+	var all: Array[Vector4] = []
+	for i in 40:
+		all.append(Vector4(40.0 - i, 0.0, 0.2, 1.6))
+	g.people(all, Vector2.ZERO)
+	_check(g._walkers.size() == LightGrid.WALKERS and g._walkers.all(func(w: Vector4) -> bool: return w.x <= LightGrid.WALKERS), "not the nearest throw shadows")
+	g.shift(Vector2(5.0, 0.0))
+	_check(is_equal_approx(g._walkers[0].x, 6.0), "their places do not move with the world: %s" % g._walkers[0])
+	g.free()

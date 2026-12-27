@@ -236,6 +236,8 @@ func _initialize() -> void:
 	_run("world3d: a sample waits outside the towns", preload("res://tests/test_w3_sets.gd").new(self).waits)
 	_run("world3d: the hours blend", preload("res://tests/test_w3_light.gd").new(self).hours_blend)
 	_run("world3d: fire light flickers as the reference does", preload("res://tests/test_w3_light.gd").new(self).fire_lives)
+	_run("world3d: things throw shadows from the lamps", preload("res://tests/test_w3_light.gd").new(self).things_throw_shadows)
+	_run("world3d: people throw shadows from the lamps", preload("res://tests/test_w3_light.gd").new(self).people_throw_shadows)
 	_run("world3d: every kit id has a model", preload("res://tests/test_w3_kit.gd").new(self).every_id_has_a_model)
 	_run("world3d: the kit tavern opens like a set", preload("res://tests/test_w3_kit.gd").new(self).opens_like_a_set)
 	_run("world3d: night is darker than day", preload("res://tests/test_w3_light.gd").new(self).night_is_darker)

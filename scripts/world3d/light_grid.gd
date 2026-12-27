@@ -11,6 +11,7 @@ const BOUNCE := 0.25
 const STILL := 127.495  # `shake` of a lamp that does not move
 const TALLEST := 2.5  # units: what is low (a hedge, a bush, a barrel) stands on the wall map with its height, as a share of this
 const LAMP := 1.5  # how high a flame is that nobody told the height of
+const WALKERS := 16  # so many people and beasts throw a shadow from the lamps, the nearest
 const HARD := Color(1.0, 0.0, 0.0)
 
 var _fresh := 2  # drawings that may not look at the one before
@@ -28,6 +29,7 @@ var _walls := {}  # owner -> Array[Rect2] in units
 var _soft := {}  # the keys of low things -> how high each of their rectangles is
 var _bounds := {}  # the same keys -> one rectangle round all of them
 var _calm := false
+var _walkers: Array[Vector4] = []
 var _wall_image: Image
 var _wall_picture: ImageTexture
 var _wall_corner := Vector2.INF
@@ -117,6 +119,20 @@ func burn(number: int, size: float, shake := Vector2.ZERO) -> void:
 		_lamps[number].shake = roundf(s.x * 254.0) + s.y * 0.99  # (both in one number for the shader)
 
 
+## The lamp hangs over something that stands there itself (a mushroom's stem): within so many units of its middle nothing stops it.
+func stand(number: int, wide: float) -> void:
+	if _lamps.has(number):
+		_lamps[number].stem = wide
+
+
+## Who stands about now: x, z, half their width and their height, all in units. The nearest to `middle` throw shadows.
+func people(all: Array[Vector4], middle: Vector2) -> void:
+	if all.size() > WALKERS:
+		all.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x, a.y).distance_squared_to(middle) < Vector2(b.x, b.y).distance_squared_to(middle))
+		all.resize(WALKERS)
+	_walkers = all
+
+
 func remove(number: int) -> void:
 	_lamps.erase(number)
 
@@ -156,6 +172,8 @@ func shift(by: Vector2) -> void:
 			moved.append(Rect2(r.position + by, r.size))
 		_walls[k] = moved
 		_bounds[k] = Rect2((_bounds[k] as Rect2).position + by, (_bounds[k] as Rect2).size)
+	for i in _walkers.size():
+		_walkers[i] += Vector4(by.x, by.y, 0.0, 0.0)
 	if _wall_corner != Vector2.INF:
 		_wall_corner += by
 	if _drawn_corner != Vector2.INF:
@@ -210,6 +228,7 @@ func _send_lamps(m: ShaderMaterial, middle: Vector2, delta: float) -> void:
 	var place: Array[Vector4] = []
 	var tone: Array[Vector4] = []
 	var high := PackedFloat32Array()
+	var stem := PackedFloat32Array()
 	for i in near.size():
 		var l: Dictionary = near[i][1]
 		l.lit = move_toward(l.lit, 1.0 if i < MOST - 4 or near.size() <= MOST else 0.0, delta / 0.3)  # the weakest of too many fade out
@@ -219,14 +238,24 @@ func _send_lamps(m: ShaderMaterial, middle: Vector2, delta: float) -> void:
 			place.append(Vector4(p.x, p.y, l.reach * l.size / AREA, l.flame * l.size / AREA))
 			tone.append(Vector4(c.x, c.y, c.z, l.shake))
 			high.append(l.high / TALLEST)
+			stem.append(float(l.get("stem", 0.0)) / AREA)
 	m.set_shader_parameter("count", place.size())
 	while place.size() < MOST:
 		place.append(Vector4.ZERO)
 		tone.append(Vector4.ZERO)
 		high.append(1.0)
+		stem.append(0.0)
+	var who: Array[Vector4] = []
+	for w in _walkers:
+		who.append(Vector4((w.x - _corner.x) / AREA, (w.y - _corner.y) / AREA, w.z / AREA, w.w / TALLEST))
+	m.set_shader_parameter("walkers", who.size())
+	while who.size() < WALKERS:
+		who.append(Vector4.ZERO)
+	m.set_shader_parameter("walker", who)
 	m.set_shader_parameter("lamp", place)
 	m.set_shader_parameter("tone", tone)
 	m.set_shader_parameter("high", high)
+	m.set_shader_parameter("stem", stem)
 
 
 func _draw_walls(texel: float) -> void:

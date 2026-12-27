@@ -491,6 +491,11 @@ static func ready(b_: Dictionary, inside_ := false) -> bool:
 	return j != null and (j.task < 0 or WorkerThreadPool.is_task_completed(j.task))
 
 
+## The pieces that the closed house is made of, as put_right left them ([] when the kit cannot build it). Waits for the thread.
+static func pieces_of(b_: Dictionary) -> Array:
+	return _take(b_, false).view
+
+
 ## Why the kit cannot build this one, "" when it can. Waits for the thread.
 static func problem_of(b_: Dictionary, inside_ := false) -> String:
 	return _take(b_, inside_).problem

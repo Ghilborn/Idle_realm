@@ -110,9 +110,16 @@ func load_chunk(chunk: Vector2i) -> bool:
 			return false
 		if not FlowerBeds.go_on(view, job[2], job[0]):
 			return false
+		var at_walls: Array = WallGreen.houses(world.generator, Rect2i(chunk * n, Vector2i(n, n))) if WallGreen.wanted() else []
+		for h: Array in at_walls:
+			KitHouse.request(h[1])
+		if not at_walls.all(func(h: Array) -> bool: return KitHouse.ready(h[1])):
+			return false
 		_half.erase(chunk)
 		_again.erase(chunk)
 		FlowerBeds.at_doors(world.generator, Rect2i(chunk * n, Vector2i(n, n)), job[0])
+		for h: Array in at_walls:
+			WallGreen.plant(world.generator, h[0], h[1], KitHouse.pieces_of(h[1]), Rect2i(chunk * n, Vector2i(n, n)), job[0])
 		if view.lamps != null:
 			for id: String in job[0]:
 				if id.contains("bed"):

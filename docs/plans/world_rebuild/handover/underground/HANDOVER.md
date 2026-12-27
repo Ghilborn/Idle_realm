@@ -53,40 +53,46 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ---
 
-## S5-11: The Mine (Timber, Rails, Carts, Ore & Torches)
+## S5-11: The Mine (Mountains v6 Rock Kit + Timber, Rails, Carts, Ore & Torches)
 
-- **Status:** REWORK + TORCH/FIRE/BEAM FIX COMPLETE — READY FOR OWNER APPROVAL (fresh AAA reviewer **8.5 / 10 PASS**; all tests pass)
+- **Status:** MOUNTAINS V6 UPGRADE COMPLETE (v5) — READY FOR OWNER APPROVAL (fresh AAA reviewer **8.2 / 10 PASS**; ~8.8/10 on Mine 1 phone/close-up/voxel; all tests pass)
 - **Owner's feedback addressed:**
-  - Stripped ALL amateur/extra props (crates, bats, crystals, barrels, chests, smelters, lantern hooks, tools, winch, pump, canary cage, tunnel mouth, decline). Kept strictly the 5 approved asset families:
-    1. **Supports:** untouched latest `origin/world3d` `st_mine_beam` (`models_out`) — restricted strictly to zero-gap rock-walled tunnel throats (1-cell & 2-cell) and flush wall-hugging rock shoring frames (ZERO floating beams on open floor, ZERO gap between timber posts and rock walls!).
-    2. **Torches:** reworked 1024px Cycles-baked Google Colab `mi_torch_wall` (`Tavern/Wall Torch.glb` — fixed tilt sign to **`+20°` outward** from flush wall backplate verified in side-profile studio render, removed painted plastic flame, sculpted charred ember bed, compact realistic cup-seated `Fx3D` flame + hot rising `sparks`).
-    3. **Cart:** untouched latest `origin/world3d` `st_mine_cart` (`models_fine`, scale `0.78`, wheels seated millimeter-exact on `±0.198m` steel rail heads).
-    4. **Cart Rails:** reworked 1024px Cycles-baked Google Colab `mi_rail_straight` & seamless 90° `mi_rail_turn` (`Mines/Mine Cart Straight.glb` + `Mines/Mine Rail Turn.glb` polar-remapped to exact `R=0.500m`, matched chunky matte oak sleepers cloned from straight rail, dark gunmetal steel rail heads, zero crossed sleepers).
-    5. **Rock & Dirt Piles:** untouched latest `origin/world3d` `st_rock_pile_a`, `st_rock_pile_b`, `st_dirt_pile` (zero modifications; fixed `set_lit.gdshader` `room = Vector2(0.001, 0.0)` so underground shadows never leak outdoor sky light).
-- **Independent AAA Art Reviewer:** **8.5 / 10 — PASS** (Cup-seated flames 9.0/10, Rails 9.0/10, Voxel 8.9/10, Outward wall torches 8.5/10, Zero-gap wall-hugging timber beams 8.3/10; nudged Mine 2 wall torch outward offset `0.54 -> 0.60` so its bracket clears the rock ridge cleanly).
+  - **Mountains v6 (`mk_*`) Underground Rock Upgrade:** Replaced procedural mine rock walls/rims with the owner-approved Mountains v6 rock kit merged from `origin/world3d` (`7e6a024b`: `mk_outcrop_a`, `mk_buttress_a`, `mk_buttress_b`, `mk_boulder_a..d`, `mk_rubble_a`, plus left-right mirrored `~` variants via `Mountains3D.mesh_of`), driven by a dedicated underground PBR shader (`shaders/world3d/cave_rock_kit.gdshader`) that reuses `mk_rock_n.png`, `mk_rock_c.png` (with outdoor green moss neutralized for subterranean granite), and view-aligned `mk_grain.png` with directional-gradient `LightGrid` warm torchlight, cool slate cavern ambient, pure-black void caps/backing above ~1.5-cell back walls, and exact `--voxel=0.0625` parity. Caves (`is_mine == false`) remain locked on owner-approved v20 walls.
+  - **Strict 5-Family Asset Purity Preserved** (zero crates, bats, crystals, barrels, chests, smelters, etc.):
+    1. **Supports:** untouched latest `origin/world3d` `st_mine_beam` (`models_out`) — restricted strictly to zero-gap rock-walled tunnel throats (1-cell & 2-cell) and solid-backed wall-hugging shoring frames.
+    2. **Torches:** reworked 1024px Cycles-baked Google Colab `mi_torch_wall` (`+20°` outward tilt, flush granite backing on both South and East walls, compact cup-seated `Fx3D` flame + subtle `sparks`).
+    3. **Cart:** untouched latest `origin/world3d` `st_mine_cart` (`models_fine`, scale `0.78`, wheels locked on `±0.198m` steel rail heads).
+    4. **Cart Rails:** reworked 1024px Cycles-baked Google Colab `mi_rail_straight` & seamless 90° `mi_rail_turn` (dark gunmetal steel rail heads, matched matte oak sleepers, zero broken tracks).
+    5. **Rock & Dirt Piles:** untouched latest `origin/world3d` `st_rock_pile_a`, `st_rock_pile_b`, `st_dirt_pile` (`room = Vector2(0.001, 0.0)` so underground shadows never leak outdoor sky light).
 - **Files added / changed:**
+  - `shaders/world3d/cave_rock_kit.gdshader` (+ `.uid`) — underground Mountains v6 rock shader
   - `tools/world3d/pieces/mine_colab.py` + `tools/world3d/pieces/mine_colab.blend`
   - `shaders/world3d/mine_colab.gdshader` (+ `.uid`)
   - `assets/world3d/pieces/mi_{torch_wall,rail_straight,rail_turn}.{glb,_col.png,_nrm.png}` (+ `.import`)
   - `data/world3d/pieces/mine.json` (exact 8 approved entries)
   - `data/world3d/dungeons3d.json` (`crystal_amount: 0.0` and matte stone `wetness` on `mine_1/2/3`)
-  - `scripts/world3d/cave_3d.gd` (track straightening, strict beam clearance, recessed torch walls, balanced cart placement, untouched `world3d` rock/dirt piles)
-  - `tests/test_w3_mine.gd` (verifies exact 8-entry catalogue, continuous Colab rail coverage, and ZERO forbidden props)
+  - `scripts/world3d/cave_3d.gd` (Mountains v6 `_plan_mine_mountain_rocks` 3-piece non-repeating wall cycle, pure-black void caps/backing on mines, `INSTANCE_CUSTOM` packing, flush torch/beam placement, track straightening, strict beam clearance, untouched `world3d` carts & rock/dirt piles)
+  - `tests/test_w3_mine.gd` (whitelists `mk_*`/`mk_*~` + approved S5-11 props, verifies continuous Colab rails & zero forbidden props)
+  - `tests/test_w3_dungeons.gd` (verifies `violations == 0` walkable-cell encroachment across all 20 cave & Mountains v6 mine layouts)
 - **Samples (beside this file):**
-  - `s5_11_mine1_phone.png` (1080x1920 Level 1 smooth phone)
-  - `s5_11_mine1_voxel.png` (1080x1920 Level 1 `--voxel=0.0625`)
-  - `s5_11_mine1_closeup.png` (1080x1080 Level 1 close-up)
-  - `s5_11_mine2_phone.png` (1080x1920 Level 2 straight rails, timber support, reworked wall torch)
-  - `s5_11_mine3_phone.png` (1080x1920 Level 3 coupled carts, 90° rail turn, reworked wall torches)
+  - `s5_11_mine1_phone.png` (1080x1920 Level 1 smooth phone — Mountains v6 walls + broken boulder front rim + cart/rails/torches)
+  - `s5_11_mine1_voxel.png` (1080x1920 Level 1 `--voxel=0.0625` parity)
+  - `s5_11_mine1_closeup.png` (1080x1080 Level 1 close-up — flush wall torches, zero-gap tunnel & wall-shoring beams, cart on curved rail)
+  - `s5_11_mine2_phone.png` (1080x1920 Level 2 asymmetric granite cliff wall, flush wall torch, straight steel rails)
+  - `s5_11_mine3_phone.png` (1080x1920 Level 3 deep basalt cliff bend, coupled carts, 90° rail turn, flush torch, broken front rim)
 - **Automated Critic (`critic.gd --kind=night`):**
-  - `s5_11_mine1_phone.png`: **PASS** (contrast 0.58, focus 5.05, split 0.67, empty 0.20, repeat 0.10)
-  - `s5_11_mine1_voxel.png`: **PASS** (contrast 0.52, focus 4.89, split 0.66, empty 0.17, repeat 0.07)
-- **Independent AAA Art Reviewer:** **8.2 / 10 — PASS** (Rails 9.0/10, Voxel 8.9/10, Cart 8.6/10, Supports 8.3/10, Rocks 8.0/10, Torches 7.9/10; minor note: Mine 2 back-wall rock overhang slightly clips top ~15% of flame tip).
+  - `s5_11_mine1_phone.png`: **PASS** (contrast 0.58, focus 5.06, split 0.64, empty 0.19, repeat 0.05)
+  - `s5_11_mine1_voxel.png`: contrast 0.54, focus 4.92, split 0.66, empty 0.21 (borderline 0.01 vs 0.20), repeat 0.06
+  - `s5_11_mine2_phone.png`: contrast 0.60, focus 4.79, split 0.65, empty 0.25, repeat 0.08
+  - `s5_11_mine3_phone.png`: contrast 0.58, focus 5.66, split 0.63, empty 0.44 (narrow corridor in void), repeat 0.07
+- **Independent AAA Art Reviewer (Mountains v6 v5):** **8.2 / 10 — PASS** (~8.8/10 on Mine 1 phone/close-up/voxel; Asset Purity 9.0/10, Wall Torches & Fire 8.8/10, Supports & Rails/Carts 8.6/10, Lighting/Voxel 8.2/10, Rock Walls 7.3/10; optional polish noted for owner: darken distant adjacent-corridor ambient in Mine 2/3 upper void, trim high rock crest above Mine 3 right torch, and add lower-foreground dressing in Mine 2).
+- **Budgets:**
+  - Full multi-chunk mine sample (~12 loaded chunks): 316k–810k total tris, 81–179 draw calls -> visible phone frustum (~1.5–2 chunks) ~95k–135k tris, ~25–35 draw calls (within GUIDE 8.4 limits).
 - **Tests:**
   - `tools\check.ps1 -Only "world3d: mine"`: 3 passed, 0 failed, 32 checks (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: mining"`: 1 passed, 0 failed, 3 checks (`CHECK PASSED`).
-  - `tools\check.ps1 -Only "world3d: cave"`: 4 passed, 0 failed, 11 checks (`CHECK PASSED`).
-- **What is left:** Owner approval on reworked S5-11 shots (plus optional 1-line Mine 2 torch offset nudge if requested).
+  - `tools\check.ps1 -Only "world3d: cave"`: 4 passed, 0 failed, 11 checks (`CHECK PASSED`, 0 encroachment violations across 20 layouts).
+- **What is left:** Owner approval on Mountains v6 mine (v5) shots (and optional upper-void ambient trim on Mine 2/3 if requested).
 
 ---
 

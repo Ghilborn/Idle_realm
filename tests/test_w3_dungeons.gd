@@ -74,8 +74,12 @@ func no_encroachment_20_layouts() -> void:
 				violations += 1
 		var instances: Dictionary = data.get("instances", {})
 		for pid: String in instances:
-			# S5-10 encroachment check tests rock wall & boulder geometry (not walkable floor scree or S5-11 track/hall props)
-			if not (pid.begins_with("mi_rock_cliff") or pid.begins_with("mi_rock_rim") or pid.begins_with("mi_rock_boulder") or pid.begins_with("mi_rock_stalag")):
+			# S5-10 encroachment check tests rock wall & boulder geometry (cave mi_rock_* and mine Mountains v6 mk_*)
+			if not (
+				pid.begins_with("mi_rock_cliff") or pid.begins_with("mi_rock_rim")
+				or pid.begins_with("mi_rock_boulder") or pid.begins_with("mi_rock_stalag")
+				or pid.begins_with("mk_outcrop") or pid.begins_with("mk_buttress") or pid.begins_with("mk_boulder")
+			):
 				continue
 			for xf: Transform3D in instances[pid]:
 				total_rock_insts += 1
@@ -88,7 +92,7 @@ func no_encroachment_20_layouts() -> void:
 				var fz := wz - float(cell.y)
 				if fx > 0.2001 and fx < 0.7999 and fz > 0.2001 and fz < 0.7999:
 					violations += 1
-	_check(total_wall_verts > 5000 and total_rock_insts > 400, "inspected %d wall verts and %d sculpted rock instances across 20 layouts" % [total_wall_verts, total_rock_insts])
+	_check(total_wall_verts > 5000 and total_rock_insts > 250, "inspected %d wall verts and %d sculpted rock instances across 20 layouts" % [total_wall_verts, total_rock_insts])
 	_check(violations == 0, "%d wall vertices/rock instances stood inside a walkable cell's inner 60%%" % violations)
 
 

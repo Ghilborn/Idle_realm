@@ -67,6 +67,14 @@ func continuous_colab_rails() -> void:
 
 func mine_props_strict() -> void:
 	var allowed := {
+		"mk_outcrop_a": true, "mk_outcrop_a~": true,
+		"mk_buttress_a": true, "mk_buttress_a~": true,
+		"mk_buttress_b": true, "mk_buttress_b~": true,
+		"mk_boulder_a": true, "mk_boulder_a~": true,
+		"mk_boulder_b": true, "mk_boulder_b~": true,
+		"mk_boulder_c": true, "mk_boulder_c~": true,
+		"mk_boulder_d": true, "mk_boulder_d~": true,
+		"mk_rubble_a": true, "mk_rubble_a~": true,
 		"mi_rock_cliff_a": true, "mi_rock_cliff_b": true, "mi_rock_cliff_c": true,
 		"mi_rock_rim_a": true, "mi_rock_rim_b": true, "mi_rock_rim_c": true,
 		"mi_rock_boulder_a": true, "mi_rock_boulder_b": true, "mi_rock_boulder_c": true,

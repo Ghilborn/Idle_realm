@@ -16,6 +16,7 @@ extends WorldLayer3D
 
 const CONFIG_PATH := "res://data/world3d/dungeons3d.json"
 const SHADER := preload("res://shaders/world3d/cave.gdshader")
+const ROCK_KIT_SHADER := preload("res://shaders/world3d/cave_rock_kit.gdshader")
 const COLAB_SHADER := preload("res://shaders/world3d/mine_colab.gdshader")
 const PIECE_DIR := "res://assets/world3d/pieces/"
 const CHUNK := 16
@@ -27,6 +28,12 @@ const ROCK_PIECES := [
 	"mi_rock_boulder_a", "mi_rock_boulder_b", "mi_rock_boulder_c",
 	"mi_rock_scree_a", "mi_rock_scree_b",
 	"mi_rock_stalag_a", "mi_rock_stalag_b",
+]
+## Owner-approved Mountains v6 rock kit (mk_*) used for underground Mine rock walls, front rims, and wall-foot talus!
+const MK_ROCK_PIECES := [
+	"mk_outcrop_a", "mk_buttress_a", "mk_buttress_b",
+	"mk_boulder_a", "mk_boulder_b", "mk_boulder_c", "mk_boulder_d",
+	"mk_rubble_a",
 ]
 ## Untouched latest origin/world3d owner models (reused directly via Pieces3D.mesh_of with ZERO edits!)
 const OWNER_WORLD3D_OUT := [
@@ -48,6 +55,7 @@ enum { F = 0, L = 1, T = 2 }
 
 static var _cfg: Dictionary = {}
 static var _materials: Dictionary = {}        # style_key -> ShaderMaterial (rock + floor)
+static var _mk_materials: Dictionary = {}     # style_key -> ShaderMaterial (underground Mountains v6 rock_kit)
 static var _prop_materials: Dictionary = {}   # style_key -> ShaderMaterial (prop_mode = true)
 static var _colab_materials: Dictionary = {}  # piece_id -> ShaderMaterial (1024px PBR Colab shader)
 static var _owner_rock_mat: ShaderMaterial    # models_out underground (st_mine_beam, st_rock_pile_a/b)
@@ -85,19 +93,35 @@ static func ensure_piece_meshes() -> Dictionary:
 			continue
 		var m: Mesh = Pieces3D.mesh_of(id)
 		if m != null:
-			_piece_meshes[id] = m
-			var tc := 0
-			for s in m.get_surface_count():
-				var arr := m.surface_get_arrays(s)
-				var idx: Variant = arr[Mesh.ARRAY_INDEX]
-				if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
-					tc += (idx as PackedInt32Array).size() / 3
-				else:
-					var vs: Variant = arr[Mesh.ARRAY_VERTEX]
-					if vs is PackedVector3Array:
-						tc += (vs as PackedVector3Array).size() / 3
-			_piece_tris[id] = tc
+			_register_piece_mesh(id, m)
+	# Register Mountains v6 (mk_*) rock kit meshes + their left-to-right mirrored (~) variants!
+	for mk_id: String in MK_ROCK_PIECES:
+		var mk_path := PIECE_DIR + mk_id + ".glb"
+		if not ResourceLoader.exists(mk_path):
+			continue
+		var m_norm: Mesh = Mountains3D.mesh_of(mk_id, false)
+		if m_norm != null:
+			_register_piece_mesh(mk_id, m_norm)
+		var mk_mir: String = mk_id + Mountains3D.MIRROR
+		var m_mir: Mesh = Mountains3D.mesh_of(mk_mir, false)
+		if m_mir != null:
+			_register_piece_mesh(mk_mir, m_mir)
 	return _piece_meshes
+
+
+static func _register_piece_mesh(id: String, m: Mesh) -> void:
+	_piece_meshes[id] = m
+	var tc := 0
+	for s in m.get_surface_count():
+		var arr := m.surface_get_arrays(s)
+		var idx: Variant = arr[Mesh.ARRAY_INDEX]
+		if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
+			tc += (idx as PackedInt32Array).size() / 3
+		else:
+			var vs: Variant = arr[Mesh.ARRAY_VERTEX]
+			if vs is PackedVector3Array:
+				tc += (vs as PackedVector3Array).size() / 3
+	_piece_tris[id] = tc
 
 
 static func piece_tri_count(id: String) -> int:
@@ -202,7 +226,33 @@ static func colab_material_for(pid: String, style_key: String) -> ShaderMaterial
 	return m
 
 
+static func mk_rock_material_for(style_key: String) -> ShaderMaterial:
+	if _mk_materials.has(style_key):
+		return _mk_materials[style_key]
+	var cfg := config()
+	var styles: Dictionary = cfg.get("styles", {})
+	var st: Dictionary = styles.get(style_key, styles.get("mine_1", {}))
+	var m := ShaderMaterial.new()
+	m.shader = ROCK_KIT_SHADER
+	for pair: Array in [
+		["rock_n", PIECE_DIR + "mk_rock_n.png"],
+		["rock_c", PIECE_DIR + "mk_rock_c.png"],
+		["grain", PIECE_DIR + "mk_grain.png"],
+	]:
+		if ResourceLoader.exists(pair[1]):
+			m.set_shader_parameter(pair[0], load(pair[1]))
+	m.set_shader_parameter("rock_tint", _v3(st.get("rock_tint", [0.40, 0.40, 0.41])))
+	m.set_shader_parameter("ambient_col", _v3(st.get("ambient_col", [0.068, 0.108, 0.202])))
+	m.set_shader_parameter("ore_col", _v3(st.get("ore_col", [0.96, 0.58, 0.24])))
+	m.set_shader_parameter("ore_amount", float(st.get("ore_amount", 0.26)))
+	m.set_shader_parameter("lava_glow", float(st.get("lava_glow", 0.0)))
+	_mk_materials[style_key] = m
+	return m
+
+
 static func material_for_piece(pid: String, rock_mat: Material, style_key: String) -> Material:
+	if pid.begins_with("mk_"):
+		return mk_rock_material_for(style_key)
 	if pid in MINE_COLAB_PIECES:
 		return colab_material_for(pid, style_key)
 	if pid in OWNER_WORLD3D_OUT:
@@ -343,6 +393,7 @@ func finish() -> void:
 		WorkerThreadPool.wait_for_task_completion(int(_jobs[chunk].task_id))
 	_jobs.clear()
 	_materials.clear()
+	_mk_materials.clear()
 	_prop_materials.clear()
 	_colab_materials.clear()
 	for c: Vector2i in _cracks:
@@ -412,18 +463,25 @@ static func build_chunk_node(data: Dictionary, mat: Material, style_key: String 
 
 	var meshes := ensure_piece_meshes()
 	var instances: Dictionary = data.get("instances", {})
+	var custom_data: Dictionary = data.get("instance_custom", {})
 	for pid: String in instances:
 		var xforms: Array = instances[pid]
 		if xforms.is_empty() or not meshes.has(pid):
 			continue
+		var customs: Array = custom_data.get(pid, [])
+		var use_cd := customs.size() == xforms.size()
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		if use_cd:
+			mm.use_custom_data = true
 		mm.mesh = meshes[pid]
 		mm.instance_count = xforms.size()
 		for i in xforms.size():
 			mm.set_instance_transform(i, xforms[i] as Transform3D)
+			if use_cd:
+				mm.set_instance_custom_data(i, customs[i] as Color)
 		var mmi := MultiMeshInstance3D.new()
-		mmi.name = pid
+		mmi.name = pid.replace(Mountains3D.MIRROR, "_m")
 		mmi.multimesh = mm
 		mmi.material_override = material_for_piece(pid, mat, style_key)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -716,6 +774,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
 	var instances: Dictionary = {}
+	var instance_custom: Dictionary = {}
 
 	var chunk_size: int = snap.chunk_size
 	var pad: int = snap.pad
@@ -728,6 +787,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 	var flat_cells: Dictionary = snap.flat_cells
 	var seed_val: int = snap.seed
 	var cfg: Dictionary = snap.cfg
+	var is_mine := bool(snap.get("is_mine", false))
 
 	var sub := int(cfg.get("subdivisions", 4))
 	var wall_h := float(cfg.get("wall_height", 1.56))
@@ -777,9 +837,10 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			var n1 := _fbm2(wx * 0.44 + 13.7, wz * 0.44 - 9.3, seed_val)
 			var n2 := _fbm2(wx * 1.25 - 5.1, wz * 1.25 + 21.4, seed_val + 77)
 			var org := n1 * 0.68 + n2 * 0.32
-			# Recess the watertight backing core +0.26..+0.44u INSIDE solid rock so 100% of visible wall faces
-			# are massive interlocking Blender-sculpted Cycles-baked cliff & broken-rim modules!
-			var shift := lerpf(0.26, 0.44, org)
+			# Recess the watertight backing core inside solid rock so 100% of visible wall faces are sculpted rock:
+			# Mines use broader overhanging Mountains v6 outcrops (mk_*), so recess slightly deeper (+0.48..+0.64u)
+			# to ensure the pitch-black void cap NEVER slices in front of torch-mounted rock faces!
+			var shift := lerpf(0.48, 0.64, org) if is_mine else lerpf(0.26, 0.44, org)
 			csdf[idx] = sd - shift
 
 			top_h[idx] = _eval_top_height(states, gw, base, portals, wx, wz, wall_h, wall_h_var, rim_h, rim_h_var, mouth_rise, seed_val)
@@ -864,7 +925,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						var p10 := Vector3(x1, top_h[k10], z0)
 						var p11 := Vector3(x1, top_h[k11], z1)
 						var p01 := Vector3(x0, top_h[k01], z1)
-						_emit_cap_poly(verts, norms, colors, uvs, indices, [p00, p10, p11, p01], [v00, v10, v11, v01], fade_start, fade_width, chunk_origin_w, seed_val)
+						_emit_cap_poly(verts, norms, colors, uvs, indices, [p00, p10, p11, p01], [v00, v10, v11, v01], fade_start, fade_width, chunk_origin_w, seed_val, is_mine)
 					else:
 						var corners_xz: Array[Vector2] = [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]
 						var vals: Array[float] = [v00, v10, v11, v01]
@@ -875,25 +936,35 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 							verts, norms, colors, uvs, indices,
 							corners_xz, vals, hs, fys, fns, mask,
 							chunk_origin_w, states, gw, base,
-							foot_sink, fade_start, fade_width, max_encroach, seed_val
+							foot_sink, fade_start, fade_width, max_encroach, seed_val, is_mine
 						)
 
-	# Place Blender-sculpted, Cycles-AO-baked modular cliff columns, broken front rims, wall-foot boulders,
-	# S5-10 Modular rock walls & rubble (pass torch_walls set so cliff columns at torch cells recess cleanly behind backplate!)
+	# S5-10 / S5-11 Modular rock walls & rubble:
+	# - Mines use the owner-approved Mountains v6 (mk_*) rock kit (buttresses, outcrops, boulders, rubble) with
+	#   underground rock_kit shading for dramatic faceted granite walls & jagged broken foreground rims!
+	# - Caves retain the owner-approved v20 sculpted cavern wall kit.
 	var torch_walls := {}
-	if bool(snap.get("is_mine", false)):
+	var track_set := {}
+	if is_mine:
 		for tr: Dictionary in snap.get("torches", []):
 			torch_walls[tr["cell"] as Vector2i] = true
-	_plan_modular_rocks(
-		instances, states, blocked, portals, gw, base, chunk_size, pad,
-		chunk_origin_w, wall_h, rim_h, mouth_rise, seed_val, cfg, torch_walls
-	)
+		for tc: Vector2i in snap.get("track_cells", []):
+			track_set[tc] = true
+		_plan_mine_mountain_rocks(
+			instances, instance_custom, states, blocked, portals, gw, base, chunk_size, pad,
+			chunk_origin_w, wall_h, rim_h, mouth_rise, seed_val, cfg, torch_walls, track_set
+		)
+	else:
+		_plan_modular_rocks(
+			instances, states, blocked, portals, gw, base, chunk_size, pad,
+			chunk_origin_w, wall_h, rim_h, mouth_rise, seed_val, cfg, torch_walls
+		)
 
 	# S5-11 The Mine: reworked 1024px PBR Google Colab rails (straight + seamless 90-deg turns) & wall torches,
 	# plus untouched latest origin/world3d supports (st_mine_beam), carts (st_mine_cart), and rock/dirt piles!
 	var fx_flames: Array[Dictionary] = []
 	var mover_specs: Array[Dictionary] = []
-	if bool(snap.get("is_mine", false)):
+	if is_mine:
 		_plan_mine_props(
 			snap, instances, fx_flames, mover_specs,
 			states, blocked, gw, base, chunk_size, pad, chunk_origin_w,
@@ -907,6 +978,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		"uvs": uvs,
 		"indices": indices,
 		"instances": instances,
+		"instance_custom": instance_custom,
 		"fx_flames": fx_flames,
 		"mover_specs": mover_specs,
 		"wall_count": wall_vert_count,
@@ -936,6 +1008,286 @@ static func _add_inst(instances: Dictionary, pid: String, pos: Vector3, yaw: flo
 		instances[pid] = []
 	var b := Basis(Vector3.UP, yaw).scaled(scale3)
 	(instances[pid] as Array).append(Transform3D(b, pos))
+
+
+static func _add_mk(
+	instances: Dictionary, custom_data: Dictionary,
+	pid: String, mirrored: bool, pos: Vector3, yaw: float, scale3: Vector3,
+	foot_y: float, dice: float, tall_y: float, is_rim: bool
+) -> void:
+	var key := pid + (Mountains3D.MIRROR if mirrored else "")
+	if not instances.has(key):
+		instances[key] = []
+		custom_data[key] = []
+	var b := Basis(Vector3.UP, yaw) * Basis.from_scale(scale3)
+	(instances[key] as Array).append(Transform3D(b, pos))
+	var flags := (1.0 if mirrored else 0.0) + (2.0 if is_rim else 0.0)
+	(custom_data[key] as Array).append(Color(foot_y, dice, maxf(tall_y, 0.25), flags))
+
+
+## Underground Mine Walls Built From the Owner-Approved Mountains v6 Rock Kit (mk_*).
+## Geometry rules from tools/world3d/pieces/rock_kit.py:
+## - Local +Z faces the viewer (256-deg wrap at base, 360-deg closed crest, open back at -Z).
+## - Tall back walls (st==T) place interlocking staggered mk_outcrop_a / mk_buttress_a / mk_buttress_b masses
+##   angled toward camera +45 deg (within +-35 deg so ZERO open backs are ever seen!), bonded at floor foot
+##   with mk_boulder_a..d & mk_rubble_a (strictly clearing rails and wall-torch brackets).
+## - Low broken cutaway front rims (st==L) place camera-facing mk_boulder_a..d (yaw ~ 45 deg +- 22 deg)
+##   + floor-side mk_rubble_a scree so foreground cutaways show jagged faceted mountain granite with ZERO open backs!
+static func _plan_mine_mountain_rocks(
+	instances: Dictionary, custom_data: Dictionary,
+	states: PackedByteArray, blocked: PackedByteArray, portals: Array,
+	gw: int, base: Vector2i, chunk_size: int, pad: int,
+	chunk_origin_w: Vector2, wall_h: float, rim_h: float, mouth_rise: float,
+	seed_val: int, _cfg: Dictionary, torch_walls: Dictionary, track_set: Dictionary
+) -> void:
+	var boulders := ["mk_boulder_a", "mk_boulder_b", "mk_boulder_c"]
+	var small_boulders := ["mk_boulder_c", "mk_boulder_d"]
+	# Track wall cells already dominated by an inside-corner hero buttress so straight walls don't double-stack
+	var corner_covered := {}
+
+	# Pass 1: Inside 90-degree rock corners (floor cell has tall rock on BOTH -X and -Z) -> broad camera-facing mountain mass!
+	for cy in chunk_size:
+		for cx in chunk_size:
+			var gx := cx + pad
+			var gz := cy + pad
+			if states[gz * gw + gx] != F:
+				continue
+			var rock_nx := gx > 0 and states[gz * gw + (gx - 1)] == T
+			var rock_nz := gz > 0 and states[(gz - 1) * gw + gx] == T
+			if not (rock_nx and rock_nz):
+				continue
+			var world_c := base + Vector2i(gx, gz)
+			var cdice := hash([seed_val, world_c, 901])
+			var crng := RandomNumberGenerator.new()
+			crng.seed = cdice
+			var mir := crng.randf() < 0.5
+			var cyaw := PI * 0.25 + crng.randf_range(-0.16, 0.16)
+			if crng.randf() < 0.55:
+				# Broad mk_outcrop_a (width 5.68, height 4.31, front_z 2.54): broad shoulders, natural non-spiky massif!
+				var sc := crng.randf_range(0.46, 0.54)
+				var h_sc := sc * crng.randf_range(0.86, 0.98)
+				var sink := -0.14
+				var cpos := Vector3(float(cx) - 0.66, sink, float(cy) - 0.66)
+				_add_mk(instances, custom_data, "mk_outcrop_a", mir, cpos, cyaw, Vector3(sc, h_sc, sc), 0.0, crng.randf(), 4.31 * h_sc + sink, false)
+			else:
+				# Broad sunk mk_buttress_a (width 9.09, height 9.87): deep-sunk so broad sculpted shoulders fill corner!
+				var sc := crng.randf_range(0.24, 0.28)
+				var h_sc := sc * crng.randf_range(0.80, 0.90)
+				var sink := -0.32
+				var cpos := Vector3(float(cx) - 0.58, sink, float(cy) - 0.58)
+				_add_mk(instances, custom_data, "mk_buttress_a", mir, cpos, cyaw, Vector3(sc, h_sc, sc), 0.0, crng.randf(), 9.87 * h_sc + sink, false)
+			corner_covered[world_c + Vector2i(-1, 0)] = true
+			corner_covered[world_c + Vector2i(0, -1)] = true
+
+	# Pass 2: Tall back walls (st==T) & Jagged low foreground rims (st==L)
+	for cy in chunk_size:
+		for cx in chunk_size:
+			var gx := cx + pad
+			var gz := cy + pad
+			var st := states[gz * gw + gx]
+			var world_c := base + Vector2i(gx, gz)
+			var cell_mid := Vector2(float(cx) + 0.5, float(cy) + 0.5)
+
+			if st == T:
+				var floor_dirs: Array[Vector2i] = []
+				for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
+					var fx := gx + d.x
+					var fz := gz + d.y
+					if fx >= 0 and fz >= 0 and fx < gw and fz < gw and states[fz * gw + fx] == F:
+						floor_dirs.append(d)
+
+				# Outer convex diagonal rock spur touching floor at (+1, +1) etc.
+				if floor_dirs.is_empty():
+					for diag: Vector2i in [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+						var fx := gx + diag.x
+						var fz := gz + diag.y
+						if fx >= 0 and fz >= 0 and fx < gw and fz < gw and states[fz * gw + fx] == F:
+							var ddice := hash([seed_val, world_c, diag, 929])
+							var drng := RandomNumberGenerator.new()
+							drng.seed = ddice
+							var mir := drng.randf() < 0.5
+							var out_v := Vector2(diag).normalized()
+							var cyaw := PI * 0.25 + drng.randf_range(-0.32, 0.32)
+							var sc := drng.randf_range(0.40, 0.48)
+							var h_sc := (wall_h / 4.31) * drng.randf_range(0.94, 1.12)
+							var pos2 := cell_mid - out_v * 0.34
+							_add_mk(instances, custom_data, "mk_outcrop_a", mir, Vector3(pos2.x, -0.12, pos2.y), cyaw, Vector3(sc, h_sc, sc), 0.0, drng.randf(), 4.31 * h_sc - 0.12, false)
+							break
+					continue
+
+				# Portal mouth rise near mine entrance/descent
+				var extra_h := 0.0
+				var wx_c := chunk_origin_w.x + cell_mid.x
+				var wz_c := chunk_origin_w.y + cell_mid.y
+				for pt: Vector2i in portals:
+					var dp := Vector2(wx_c - (float(pt.x) + 0.5), wz_c - (float(pt.y) + 0.5)).length()
+					if dp < 3.2:
+						extra_h = maxf(extra_h, mouth_rise * smoothstep(3.2, 0.8, dp))
+
+				var has_torch := torch_walls.has(world_c)
+				for d: Vector2i in floor_dirs:
+					var out_v := Vector2(d)
+					var along := Vector2(-out_v.y, out_v.x)
+					var dice := hash([seed_val, world_c, d, 911])
+					var rng := RandomNumberGenerator.new()
+					rng.seed = dice
+					var mir := rng.randf() < 0.5
+					var adj_floor := world_c + d
+					var has_rail_adj := track_set.has(adj_floor)
+
+					# Only South (0,+1) and East (+1,0) walls face the camera; North/West pockets use compact camera-facing boulders!
+					if not (d == Vector2i(0, 1) or d == Vector2i(1, 0)):
+						var byaw := PI * 0.25 + rng.randf_range(-0.28, 0.28)
+						var bsc := rng.randf_range(0.76, 0.96)
+						var bh := bsc * rng.randf_range(0.95, 1.15)
+						var bpos := cell_mid + out_v * 0.06
+						var bpid: String = "mk_boulder_a" if posmod(dice, 2) == 0 else "mk_boulder_b"
+						_add_mk(instances, custom_data, bpid, mir, Vector3(bpos.x, -0.08, bpos.y), byaw, Vector3(bsc, bh, bsc), 0.0, rng.randf(), 1.25 * bh - 0.08, false)
+						continue
+
+					# Camera-friendly yaw bias (South -> +20 deg, East -> +70 deg, keeping open -Z back hidden inside solid rock!)
+					var base_yaw := deg_to_rad(20.0) if d == Vector2i(0, 1) else deg_to_rad(70.0)
+
+					if has_torch:
+						# Torch mount wall: crisp high-res mk_outcrop_a positioned so its steepest granite shoulder
+						# at y=1.02 bolts DEAD FLUSH behind the iron torch backplate on BOTH South and East walls!
+						var tyaw := deg_to_rad(14.0) if d == Vector2i(0, 1) else deg_to_rad(76.0)
+						var t_mir := false
+						var sc_w := 0.45
+						var sc_h := ((wall_h + extra_h) / 4.31) * 1.24
+						var sc_d := 0.41
+						var tpos := cell_mid - out_v * 0.22
+						_add_mk(instances, custom_data, "mk_outcrop_a", t_mir, Vector3(tpos.x, -0.10, tpos.y), tyaw, Vector3(sc_w, sc_h, sc_d), 0.0, rng.randf(), 4.31 * sc_h - 0.10, false)
+					else:
+						# Interlocking broad high-res Mountains v6 cliff wall (~1.65-1.95m tall):
+						# Strictly cycles across 3 distinct high-res pieces (mk_outcrop_a, mk_buttress_a, deep-sunk mk_buttress_b)
+						# so adjacent wall cells NEVER form a mirrored butterfly/Rorschach seam AND stay ~30% leaner on triangles!
+						var stride_cell := (posmod(world_c.x + world_c.y, 2) == 0)
+						var pgx := gx - int(along.x); var pgz := gz - int(along.y)
+						var ngx := gx + int(along.x); var ngz := gz + int(along.y)
+						var prev_t := pgx >= 0 and pgz >= 0 and pgx < gw and pgz < gw and states[pgz * gw + pgx] == T
+						var next_t := ngx >= 0 and ngz >= 0 and ngx < gw and ngz < gw and states[ngz * gw + ngx] == T
+						var prev_torch := torch_walls.has(world_c - Vector2i(int(along.x), int(along.y)))
+						var next_torch := torch_walls.has(world_c + Vector2i(int(along.x), int(along.y)))
+						var place_major := (not corner_covered.has(world_c)) and (stride_cell or not prev_t or not next_t)
+						# Adjacent to a torch's wide mk_outcrop_a: always use a DIFFERENT piece (buttress) instead of a mirrored twin!
+						var adj_torch := prev_torch or next_torch
+
+						if place_major or adj_torch:
+							var cyaw := base_yaw + rng.randf_range(-0.14, 0.14)
+							# Deterministic 3-piece cycle along wall eliminates side-by-side identical/mirrored twins!
+							var cycle := posmod(world_c.x * 2 + world_c.y * 3, 3)
+							if adj_torch and cycle == 0:
+								cycle = 1 + posmod(dice, 2)
+							if cycle == 0:
+								# Broad terraced mountain outcrop (mk_outcrop_a: width 5.68, height 4.31, front_z 2.54)
+								var sc := rng.randf_range(0.45, 0.53)
+								var h_sc := ((wall_h + extra_h) / 4.31) * rng.randf_range(1.06, 1.22)
+								var d_sc := sc * rng.randf_range(0.84, 0.94)
+								var push := 2.54 * d_sc - 0.54
+								var pos2 := cell_mid - out_v * push + along * rng.randf_range(-0.16, 0.16)
+								_add_mk(instances, custom_data, "mk_outcrop_a", mir, Vector3(pos2.x, -0.12, pos2.y), cyaw, Vector3(sc, h_sc, d_sc), 0.0, rng.randf(), 4.31 * h_sc - 0.12, false)
+							elif cycle == 1:
+								# Broad deep-sunk mountain buttress A (massive high-res fractured granite shoulders!)
+								var sc := rng.randf_range(0.24, 0.28)
+								var h_sc := ((wall_h + extra_h + 0.36) / 9.87) * rng.randf_range(0.98, 1.12)
+								var d_sc := sc * rng.randf_range(0.82, 0.92)
+								var push := 4.25 * d_sc - 0.54
+								var pos2 := cell_mid - out_v * push + along * rng.randf_range(-0.14, 0.14)
+								_add_mk(instances, custom_data, "mk_buttress_a", mir, Vector3(pos2.x, -0.34, pos2.y), cyaw, Vector3(sc, h_sc, d_sc), 0.0, rng.randf(), 9.87 * h_sc - 0.34, false)
+							else:
+								# Deep-sunk broad lower cliff face of buttress B (3rd distinct high-res sculpt, zero skinny spike!)
+								var sc := rng.randf_range(0.22, 0.26)
+								var h_sc := ((wall_h + extra_h + 0.44) / 12.01) * rng.randf_range(0.94, 1.06)
+								var d_sc := sc * rng.randf_range(0.84, 0.94)
+								var push := 3.67 * d_sc - 0.54
+								var pos2 := cell_mid - out_v * push + along * rng.randf_range(-0.14, 0.14)
+								_add_mk(instances, custom_data, "mk_buttress_b", mir, Vector3(pos2.x, -0.44, pos2.y), cyaw, Vector3(sc, h_sc, d_sc), 0.0, rng.randf(), 12.01 * h_sc - 0.44, false)
+						else:
+							# Neighbors along both sides are already broad 2.4-2.8m overlapping outcrops/buttresses;
+							# place a natural-scale shoulder stone at base to bond the saddle seam cleanly (~80% fewer tris!).
+							var fyaw := PI * 0.25 + rng.randf_range(-0.28, 0.28)
+							var fsc := rng.randf_range(0.62, 0.78)
+							var fpos := cell_mid + out_v * 0.12 + along * rng.randf_range(-0.16, 0.16)
+							var fpid: String = "mk_boulder_a" if posmod(dice + 3, 2) == 0 else "mk_boulder_b"
+							_add_mk(instances, custom_data, fpid, mir, Vector3(fpos.x, -0.06, fpos.y), fyaw, Vector3(fsc, fsc * rng.randf_range(0.88, 1.05), fsc * 0.85), 0.0, rng.randf(), 1.24 * fsc, true)
+
+					# Wall-foot bonding talus boulders (strictly skip directly under torches AND adjacent to rail tracks!)
+					if not has_torch and not has_rail_adj and rng.randf() < 0.72:
+						var bp := cell_mid + out_v * rng.randf_range(0.32, 0.44) + along * rng.randf_range(-0.30, 0.30)
+						var bpid: String = boulders[posmod(dice + 7, 3)]
+						var b_nat_h := 1.22 if bpid == "mk_boulder_a" else (1.28 if bpid == "mk_boulder_b" else 0.84)
+						var bsc := rng.randf_range(0.36, 0.52) if bpid != "mk_boulder_c" else rng.randf_range(0.50, 0.72)
+						var byaw := PI * 0.25 + rng.randf_range(-0.34, 0.34)
+						_add_mk(instances, custom_data, bpid, rng.randf() < 0.5, Vector3(bp.x, -0.06, bp.y), byaw, Vector3(bsc, bsc * rng.randf_range(0.75, 0.98), bsc * 0.86), 0.0, rng.randf(), b_nat_h * bsc, true)
+
+					# Wall-foot mountain scree/rubble apron (strictly skip rail cells so steel tracks stay 100% crisp!)
+					if not has_rail_adj and rng.randf() < 0.68:
+						var rp := cell_mid + out_v * rng.randf_range(0.50, 0.66) + along * rng.randf_range(-0.28, 0.28)
+						var rsc := rng.randf_range(0.48, 0.72)
+						var ryaw := PI * 0.25 + rng.randf_range(-0.32, 0.32)
+						_add_mk(instances, custom_data, "mk_rubble_a", rng.randf() < 0.5, Vector3(rp.x, -0.02, rp.y), ryaw, Vector3(rsc, rsc * rng.randf_range(0.78, 1.05), rsc), 0.0, rng.randf(), 0.28 * rsc, true)
+
+			elif st == L:
+				# Jagged broken low foreground cutaway rim (~0.42-0.68m tall) using broad overlapping camera-facing Mountains v6 boulders!
+				# CRITICAL: Every rim boulder faces camera (+45 deg +- 22 deg) so ZERO open -Z backs are ever visible!
+				var floor_dirs: Array[Vector2i] = []
+				for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:
+					var fx := gx + d.x
+					var fz := gz + d.y
+					if fx >= 0 and fz >= 0 and fx < gw and fz < gw and states[fz * gw + fx] == F:
+						floor_dirs.append(d)
+
+				if floor_dirs.is_empty():
+					# Outer diagonal rim corner touching floor diagonally
+					for diag: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+						var fx := gx + diag.x
+						var fz := gz + diag.y
+						if fx >= 0 and fz >= 0 and fx < gw and fz < gw and states[fz * gw + fx] == F:
+							var ddice := hash([seed_val, world_c, diag, 961])
+							var drng := RandomNumberGenerator.new()
+							drng.seed = ddice
+							var out_v := Vector2(diag).normalized()
+							var rpos := cell_mid + out_v * 0.14
+							var ryaw := PI * 0.25 + drng.randf_range(-0.34, 0.34)
+							var bpid: String = boulders[posmod(ddice, 3)]
+							var nat_h := 1.22 if bpid == "mk_boulder_a" else (1.28 if bpid == "mk_boulder_b" else 0.84)
+							var sc := (rim_h / nat_h) * drng.randf_range(1.12, 1.58)
+							_add_mk(instances, custom_data, bpid, drng.randf() < 0.5, Vector3(rpos.x, -0.07, rpos.y), ryaw, Vector3(sc * drng.randf_range(1.12, 1.38), sc, sc * drng.randf_range(0.95, 1.18)), 0.0, drng.randf(), nat_h * sc, true)
+							break
+					continue
+
+				for d: Vector2i in floor_dirs:
+					var out_v := Vector2(d)
+					var along := Vector2(-out_v.y, out_v.x)
+					var dice := hash([seed_val, world_c, d, 953])
+					var rng := RandomNumberGenerator.new()
+					rng.seed = dice
+					var adj_floor := world_c + d
+					var has_rail_adj := track_set.has(adj_floor)
+
+					# Primary faceted mountain rim boulder facing camera (+45 deg +- 22 deg), wide enough to overlap neighbors!
+					var rpos := cell_mid + out_v * rng.randf_range(0.08, 0.18) + along * rng.randf_range(-0.14, 0.14)
+					var ryaw := PI * 0.25 + rng.randf_range(-0.34, 0.34)
+					var bpid: String = boulders[posmod(dice, 3)]
+					var nat_h := 1.22 if bpid == "mk_boulder_a" else (1.28 if bpid == "mk_boulder_b" else 0.84)
+					var sc := (rim_h / nat_h) * rng.randf_range(1.10, 1.56)
+					_add_mk(instances, custom_data, bpid, rng.randf() < 0.5, Vector3(rpos.x, -0.07, rpos.y), ryaw, Vector3(sc * rng.randf_range(1.14, 1.40), sc, sc * rng.randf_range(0.95, 1.18)), 0.0, rng.randf(), nat_h * sc, true)
+
+					# Secondary lower stepped stone creating authentic broken mountain-ledge silhouette
+					if rng.randf() < 0.72:
+						var sp := cell_mid + out_v * rng.randf_range(0.22, 0.34) + along * rng.randf_range(-0.34, 0.34)
+						var spid: String = small_boulders[posmod(dice + 5, 2)]
+						var s_nat_h := 0.84 if spid == "mk_boulder_c" else 0.56
+						var ssc := rng.randf_range(0.48, 0.74) if spid == "mk_boulder_c" else rng.randf_range(0.58, 0.88)
+						var syaw := PI * 0.25 + rng.randf_range(-0.34, 0.34)
+						_add_mk(instances, custom_data, spid, rng.randf() < 0.5, Vector3(sp.x, -0.05, sp.y), syaw, Vector3(ssc, ssc * rng.randf_range(0.80, 1.08), ssc), 0.0, rng.randf(), s_nat_h * ssc, true)
+
+					# Inner floor-edge rubble apron (skip rail cells!)
+					if not has_rail_adj and rng.randf() < 0.55:
+						var rp := cell_mid + out_v * rng.randf_range(0.42, 0.56) + along * rng.randf_range(-0.24, 0.24)
+						var rsc := rng.randf_range(0.44, 0.66)
+						_add_mk(instances, custom_data, "mk_rubble_a", rng.randf() < 0.5, Vector3(rp.x, -0.02, rp.y), PI * 0.25 + rng.randf_range(-0.28, 0.28), Vector3(rsc, rsc * 0.85, rsc), 0.0, rng.randf(), 0.28 * rsc, true)
 
 
 # --- S5-11 The Mine: Reworked Colab Rails & Wall Torches + Untouched world3d Supports, Carts & Rock/Dirt Piles --------
@@ -1125,7 +1477,7 @@ static func _plan_mine_props(
 		if not rect.has_point(fc_adj) or torch_placed.has(wc):
 			return
 		torch_placed[wc] = true
-		var tp := Vector2(wc - rect.position) + Vector2(0.5, 0.5) + Vector2(face) * 0.60
+		var tp := Vector2(wc - rect.position) + Vector2(0.5, 0.5) + Vector2(face) * 0.54
 		var yaw := PI * 0.5 if face == Vector2i(1, 0) else 0.0
 		var tsc := 0.78
 		var tpos := Vector3(tp.x, 1.02, tp.y)
@@ -1197,8 +1549,8 @@ static func _plan_mine_props(
 				continue
 			for face: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:
 				var along := Vector2i(-face.y, face.x)
-				# Require 3 contiguous tall rock wall cells with open floor directly in front (zero air gap behind posts!)
-				if _state_at.call(wc - along) != T or _state_at.call(wc + along) != T:
+				# Require 3 contiguous tall rock wall cells (with solid rock behind too) + open floor in front (zero air gap behind posts!)
+				if _state_at.call(wc - along) != T or _state_at.call(wc + along) != T or _state_at.call(wc - face) != T:
 					continue
 				if _state_at.call(wc + face) != F or _state_at.call(wc - along + face) != F or _state_at.call(wc + along + face) != F:
 					continue
@@ -1215,10 +1567,10 @@ static func _plan_mine_props(
 				if not near_l:
 					continue
 				used_arch_cells[wc] = true
-				var wp := Vector2(cx, cy) + Vector2(0.5, 0.5) + Vector2(face) * 0.44
+				var wp := Vector2(cx, cy) + Vector2(0.5, 0.5) + Vector2(face) * 0.34
 				var fy := _eval_floor_y(chunk_origin_w.x + wp.x, chunk_origin_w.y + wp.y, -0.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
 				var wyaw := 0.0 if face.y != 0 else PI * 0.5
-				_add_inst(instances, "st_mine_beam", Vector3(wp.x, fy - 0.04, wp.y), wyaw, Vector3(0.66, 0.64, 0.56))
+				_add_inst(instances, "st_mine_beam", Vector3(wp.x, fy - 0.06, wp.y), wyaw, Vector3(0.64, 0.52, 0.52))
 				break
 
 	# 4. Untouched latest origin/world3d Mine Carts (st_mine_cart, scale 0.78 -> exact +-0.198m rail wheel contact!)
@@ -1710,20 +2062,20 @@ static func _emit_floor_poly(verts: PackedVector3Array, norms: PackedVector3Arra
 		_append_tri_oriented(verts, indices, base_i, base_i + i, base_i + i + 1, Vector3.UP)
 
 
-static func _emit_cap_poly(verts: PackedVector3Array, norms: PackedVector3Array, colors: PackedColorArray, uvs: PackedVector2Array, indices: PackedInt32Array, pts: Array[Vector3], sdfs: Array[float], fade_start: float, fade_width: float, chunk_origin_w: Vector2, seed_val: int) -> void:
+static func _emit_cap_poly(verts: PackedVector3Array, norms: PackedVector3Array, colors: PackedColorArray, uvs: PackedVector2Array, indices: PackedInt32Array, pts: Array[Vector3], sdfs: Array[float], fade_start: float, fade_width: float, chunk_origin_w: Vector2, seed_val: int, pure_black: bool = false) -> void:
 	var n := pts.size()
 	if n < 3:
 		return
 	var base_i := verts.size()
 	for i in n:
 		var d := maxf(sdfs[i], 0.0)
-		var bf := smoothstep(fade_start, fade_start + fade_width, d)
+		var bf := 1.0 if pure_black else smoothstep(fade_start, fade_start + fade_width, d)
 		var wx := chunk_origin_w.x + pts[i].x
 		var wz := chunk_origin_w.y + pts[i].z
 		var rv := _fbm2(wx * 0.65, wz * 0.65, seed_val + 101)
 		verts.append(pts[i])
 		norms.append(Vector3.UP)
-		colors.append(Color(0.22 * (1.0 - bf), bf, 0.0, rv))
+		colors.append(Color(0.0, 1.0, 0.0, rv) if pure_black else Color(0.22 * (1.0 - bf), bf, 0.0, rv))
 		uvs.append(Vector2(1.0, 0.0))
 	for i in range(1, n - 1):
 		_append_tri_oriented(verts, indices, base_i, base_i + i, base_i + i + 1, Vector3.UP)
@@ -1733,7 +2085,7 @@ static func _emit_mixed_subcell(
 	verts: PackedVector3Array, norms: PackedVector3Array, colors: PackedColorArray, uvs: PackedVector2Array, indices: PackedInt32Array,
 	corners: Array[Vector2], vals: Array[float], hs: Array[float], fys: Array[float], fns: Array[Vector3], mask: int,
 	chunk_origin_w: Vector2, states: PackedByteArray, gw: int, base: Vector2i,
-	foot_sink: float, fade_start: float, fade_width: float, max_encroach: float, seed_val: int
+	foot_sink: float, fade_start: float, fade_width: float, max_encroach: float, seed_val: int, dark_void_back: bool = false
 ) -> int:
 	var cross_xz: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 	var cross_h: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -1774,7 +2126,7 @@ static func _emit_mixed_subcell(
 					verts, norms, colors, uvs, indices,
 					cross_xz[next_e], cross_h[next_e], cross_fy[next_e],
 					cross_xz[prev_e], cross_h[prev_e], cross_fy[prev_e],
-					chunk_origin_w, states, gw, base, foot_sink, seed_val
+					chunk_origin_w, states, gw, base, foot_sink, seed_val, dark_void_back
 				)
 			var rp: Array[Vector3] = []
 			var rs: Array[float] = []
@@ -1785,7 +2137,7 @@ static func _emit_mixed_subcell(
 				if has_cross[i]:
 					rp.append(Vector3(cross_xz[i].x, cross_h[i], cross_xz[i].y))
 					rs.append(0.0)
-			_emit_cap_poly(verts, norms, colors, uvs, indices, rp, rs, fade_start, fade_width, chunk_origin_w, seed_val)
+			_emit_cap_poly(verts, norms, colors, uvs, indices, rp, rs, fade_start, fade_width, chunk_origin_w, seed_val, dark_void_back)
 		else:
 			for ri: int in rock_pair:
 				var prev_e := (ri + 3) & 3
@@ -1795,12 +2147,12 @@ static func _emit_mixed_subcell(
 					Vector3(cross_xz[next_e].x, cross_h[next_e], cross_xz[next_e].y),
 					Vector3(cross_xz[prev_e].x, cross_h[prev_e], cross_xz[prev_e].y),
 				]
-				_emit_cap_poly(verts, norms, colors, uvs, indices, rp, [vals[ri], 0.0, 0.0], fade_start, fade_width, chunk_origin_w, seed_val)
+				_emit_cap_poly(verts, norms, colors, uvs, indices, rp, [vals[ri], 0.0, 0.0], fade_start, fade_width, chunk_origin_w, seed_val, dark_void_back)
 				wall_added += _emit_backing_wall(
 					verts, norms, colors, uvs, indices,
 					cross_xz[prev_e], cross_h[prev_e], cross_fy[prev_e],
 					cross_xz[next_e], cross_h[next_e], cross_fy[next_e],
-					chunk_origin_w, states, gw, base, foot_sink, seed_val
+					chunk_origin_w, states, gw, base, foot_sink, seed_val, dark_void_back
 				)
 			var fp: Array[Vector3] = []
 			var fn_arr: Array[Vector3] = []
@@ -1846,14 +2198,14 @@ static func _emit_mixed_subcell(
 				e_f2r = i
 
 	_emit_floor_poly(verts, norms, colors, uvs, indices, floor_pts, floor_nrms, floor_ds)
-	_emit_cap_poly(verts, norms, colors, uvs, indices, rock_pts, rock_sdfs, fade_start, fade_width, chunk_origin_w, seed_val)
+	_emit_cap_poly(verts, norms, colors, uvs, indices, rock_pts, rock_sdfs, fade_start, fade_width, chunk_origin_w, seed_val, dark_void_back)
 
 	if e_f2r >= 0 and e_r2f >= 0:
 		wall_added += _emit_backing_wall(
 			verts, norms, colors, uvs, indices,
 			cross_xz[e_f2r], cross_h[e_f2r], cross_fy[e_f2r],
 			cross_xz[e_r2f], cross_h[e_r2f], cross_fy[e_r2f],
-			chunk_origin_w, states, gw, base, foot_sink, seed_val
+			chunk_origin_w, states, gw, base, foot_sink, seed_val, dark_void_back
 		)
 	return wall_added
 
@@ -1864,7 +2216,7 @@ static func _emit_backing_wall(
 	a_xz: Vector2, a_h: float, a_fy: float,
 	b_xz: Vector2, b_h: float, b_fy: float,
 	chunk_origin_w: Vector2, states: PackedByteArray, gw: int, base: Vector2i,
-	foot_sink: float, seed_val: int
+	foot_sink: float, seed_val: int, dark_void_back: bool = false
 ) -> int:
 	var seg := b_xz - a_xz
 	if seg.length_squared() < 1e-8:
@@ -1888,11 +2240,16 @@ static func _emit_backing_wall(
 	var bi := verts.size()
 	verts.append_array([v0, v1, v2, v3])
 	norms.append_array([n_a, n_b, n_b, n_a])
-	# Deeply occluded recessed crevice backing (openness 0.14..0.28) so cracks between cliff modules stay dark & solid!
-	colors.append_array([
-		Color(0.14, 0.0, 0.0, rv), Color(0.14, 0.0, 0.0, rv),
-		Color(0.24, 0.16, 0.0, rv), Color(0.24, 0.16, 0.0, rv),
-	])
+	if dark_void_back:
+		# Pure pitch-black subterranean void seal behind Mountains v6 (mk_*) rock walls -> ZERO flat muddy curtain!
+		var blk := Color(0.0, 1.0, 0.0, rv)
+		colors.append_array([blk, blk, blk, blk])
+	else:
+		# Deeply occluded recessed crevice backing (openness 0.14..0.28) so cracks between cave cliff modules stay dark & solid!
+		colors.append_array([
+			Color(0.14, 0.0, 0.0, rv), Color(0.14, 0.0, 0.0, rv),
+			Color(0.24, 0.16, 0.0, rv), Color(0.24, 0.16, 0.0, rv),
+		])
 	uvs.append_array([Vector2(0.0, 0.0), Vector2(0.0, 0.0), Vector2(1.0, 1.0), Vector2(1.0, 1.0)])
 	_append_tri_oriented(verts, indices, bi, bi + 2, bi + 1, out_3d)
 	_append_tri_oriented(verts, indices, bi, bi + 3, bi + 2, out_3d)

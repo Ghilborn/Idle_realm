@@ -645,7 +645,7 @@
   ]
  },
  "S2-13": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-folk",
   "since": "2026-12-26 23:36",
   "log": [
@@ -664,6 +664,10 @@
    [
     "2026-12-26 23:36",
     "claimed by helper-folk"
+   ],
+   [
+    "2026-12-27 01:24",
+    "done, commit b601f7e7: Bodies for all 43 looks are in since b601f7e7 and the owner approved them ('Happy with them'). Owner, 2026-12-27: 'Leave the townfolk, walking and speed work. Move on'. So walking pace, light dots, sitting and the cost of a crowd are dropped, not checked; nothing of 26 December was pushed."
    ]
   ]
  },

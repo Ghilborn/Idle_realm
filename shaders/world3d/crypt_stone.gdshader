@@ -26,9 +26,9 @@ uniform vec3 ambient_col = vec3(0.048, 0.096, 0.262);  // deep cool gothic cobal
 uniform float wall_darken = 1.0;                        // 0.50 on bright-vertex kit walls to match floors & pillars
 uniform float force_layer = -1.0;                       // >=0 overrides vertex COLOR.a layer (e.g. sculpted castle stone medallion)
 uniform float detail = 1.0;
-uniform float fade_top = 0.0;                           // >0 on tall walls: monotonic black void fade above ~1.50m
-uniform float void_y0 = 1.50;
-uniform float void_y1 = 1.68;
+uniform float fade_top = 0.0;                           // >0 on tall walls: monotonic black void fade above ~1.96m
+uniform float void_y0 = 1.96;
+uniform float void_y1 = 2.18;
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
@@ -173,7 +173,7 @@ void fragment() {
 
 		float ndl = dot(bn_w, l_dir);
 		float wrap_diff = clamp(ndl * 0.98 + 0.24, 0.06, 1.54);
-		float h_falloff = exp(-max(at.y - 1.32, 0.0) * 0.42);
+		float h_falloff = exp(-max(at.y - 1.72, 0.0) * 0.36);
 		// Luminance-preserving warm torchlight tone-map: keeps pure rich amber-stone hue at high intensities (zero mustard-yellow shift!)
 		vec3 warm_raw = l0 * vec3(1.16, 0.78, 0.46) * wrap_diff * h_falloff;
 		float warm_lum = dot(warm_raw, LUMA);
@@ -195,7 +195,7 @@ void fragment() {
 		float fire_luma = dot(warm_diff, LUMA);
 		float cool_luma = dot(cool_amb, LUMA);
 		float fire_share = fire_luma / (fire_luma + cool_luma * 1.85 + 0.025);
-		vec3 cool_tint = vec3(dot(alb, LUMA)) * vec3(0.56, 0.78, 1.32);
+		vec3 cool_tint = vec3(dot(alb, LUMA)) * vec3(0.74, 0.84, 1.10);
 		vec3 warm_tint = alb * vec3(1.12, 0.96, 0.84);
 		vec3 final_alb = mix(cool_tint, warm_tint, clamp(fire_share * 1.35 + 0.08, 0.0, 1.0));
 
@@ -208,7 +208,7 @@ void fragment() {
 		float vis = 1.0;
 		if (fade_top > 0.5) {
 			float top_fade = smoothstep(void_y0, void_y1, at.y);
-			float cut_top = smoothstep(1.38, 1.58, at.y) * smoothstep(0.55, 0.90, wn.y);
+			float cut_top = smoothstep(1.86, 2.08, at.y) * smoothstep(0.55, 0.90, wn.y);
 			vis = 1.0 - max(top_fade, cut_top);
 			vis = vis * vis;
 		}

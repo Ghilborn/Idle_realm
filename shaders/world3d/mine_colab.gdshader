@@ -16,9 +16,9 @@ uniform float detail = 1.0;
 uniform float spec_boost = 0.55;
 uniform float ember_glow = 0.0; // >0 on mi_torch_wall so hot red-orange coal cracks in the brazier cup glow warmly!
 uniform float shadow_floor = 0.0; // >0 only on crypt props so shadowed floor medallions stay visible in cool slate!
-uniform float fade_top = 0.0; // >0 on crypt wall accents & interior archways: matches crypt_stone.gdshader top fade!
-uniform float void_y0 = 1.50;
-uniform float void_y1 = 1.68;
+uniform float fade_top = 0.0; // >0 on crypt wall accents: matches crypt_stone.gdshader top fade!
+uniform float void_y0 = 1.96;
+uniform float void_y1 = 2.18;
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
@@ -134,7 +134,7 @@ void fragment() {
 	float vis = 1.0;
 	if (fade_top > 0.5) {
 		float top_fade = smoothstep(void_y0, void_y1, at.y);
-		float cut_top = smoothstep(1.38, 1.58, at.y) * smoothstep(0.55, 0.90, wn.y);
+		float cut_top = smoothstep(1.86, 2.08, at.y) * smoothstep(0.55, 0.90, wn.y);
 		vis = 1.0 - max(top_fade, cut_top);
 		vis = vis * vis;
 	}

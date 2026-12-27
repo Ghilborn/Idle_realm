@@ -22,10 +22,13 @@ const PIECE_DIR := "res://assets/world3d/pieces/"
 const KIT_DIR := "res://assets/world3d/kit/"
 const CHUNK := 16
 
-## Exact flush wall height scales: fieldstone (2.45m * 0.69 = 1.6905m), castlestone (2.40m * 0.704 = 1.6896m),
-## matching cr_wall_niche_bones / cr_wall_grille / cr_wall_arch (1.690m at Y=1.00) to the millimeter!
-const WALL_Y_SCALE := 0.69
-const WALL_Y_SCALE_CASTLE := 0.704
+## Exact flush wall height scales (+30% taller monumental crypt walls -> 2.20m exact):
+## fieldstone (2.45m * 0.898 = 2.200m), castlestone (2.40m * 0.917 = 2.201m),
+## matching cr_wall_niche_bones / cr_wall_grille (1.69m * 1.30 = 2.197m) to the millimeter!
+const WALL_Y_SCALE := 0.898
+const WALL_Y_SCALE_CASTLE := 0.917
+const NICHE_Y_SCALE := 1.30
+const PILLAR_Y_SCALE := 1.34
 
 ## Library vertex-alpha layer indices (mapped by SetLibrary.outside skin[64] -> face_stone=64, face_castle=79!)
 const LAYER_FIELDSTONE := 26.5 / 64.0
@@ -171,8 +174,8 @@ static func _make_crypt_stone_material(fade_top: bool, wall_darken: float) -> Sh
 	m.set_shader_parameter("force_layer", -1.0)
 	m.set_shader_parameter("detail", 1.0)
 	m.set_shader_parameter("fade_top", 1.0 if fade_top else 0.0)
-	m.set_shader_parameter("void_y0", 1.50)
-	m.set_shader_parameter("void_y1", 1.68)
+	m.set_shader_parameter("void_y0", 1.96)
+	m.set_shader_parameter("void_y1", 2.18)
 	return m
 
 
@@ -203,8 +206,8 @@ static func kit_stub_material() -> ShaderMaterial:
 
 static func interior_arch_material() -> ShaderMaterial:
 	if _arch_stone_mat == null:
-		_arch_stone_mat = _make_crypt_stone_material(false, 0.72)
-		_arch_stone_mat.set_shader_parameter("force_layer", 79.0)
+		_arch_stone_mat = _make_crypt_stone_material(false, 0.62)
+		_arch_stone_mat.set_shader_parameter("force_layer", 64.0)
 	return _arch_stone_mat
 
 
@@ -230,8 +233,8 @@ static func _pbr_atlas_material(key: String, spec_boost: float, ember_glow: floa
 	m.set_shader_parameter("ember_glow", ember_glow)
 	m.set_shader_parameter("shadow_floor", 0.14 if key == "cr_furnish" else 0.055)
 	m.set_shader_parameter("fade_top", 1.0 if fade_top else 0.0)
-	m.set_shader_parameter("void_y0", 1.50)
-	m.set_shader_parameter("void_y1", 1.68)
+	m.set_shader_parameter("void_y0", 1.96)
+	m.set_shader_parameter("void_y1", 2.18)
 	_pbr_mats[mkey] = m
 	return m
 
@@ -543,7 +546,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				)
 			else:
 				var near_back := (gx + 1 < gw and fg[gz * gw + (gx + 1)] != 0) or (gz + 1 < gw and fg[(gz + 1) * gw + gx] != 0)
-				var vh := 1.66 if near_back else 0.36
+				var vh := 2.16 if near_back else 0.36
 				_emit_quad_tan(
 					verts, norms, tangs, colors, uvs, indices,
 					float(cx), float(cz), float(cx + 1), float(cz + 1), vh,
@@ -603,9 +606,9 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				can_accent = false
 
 			if can_accent and (kind in ["wall_alcove", "wall_alcove_lit"] or posmod(dice, 100) < 11):
-				# Recessed skull ossuary niche or wrought-iron portcullis grille — exact 1.69m height & flush depth with 3D brick walls!
+				# Recessed skull ossuary niche or wrought-iron portcullis grille — exact 2.20m height & flush depth with 3D brick walls!
 				var acc_id := "cr_wall_niche_bones" if posmod(dice / 3, 3) != 0 else "cr_wall_grille"
-				_add_inst(instances, acc_id, niche_pos, yaw, Vector3(1.02, 1.00, 0.56))
+				_add_inst(instances, acc_id, niche_pos, yaw, Vector3(1.02, NICHE_Y_SCALE, 0.56))
 				accent_cells.append(c)
 				placed_accent = "niche" if acc_id == "cr_wall_niche_bones" else "grille"
 			else:
@@ -642,7 +645,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		if kind == "wall_torch" and is_tall and not behind_throne:
 			var tp := Vector2(u, v) + in_v * (0.04 if is_boss_edge else 0.07)
 			var tsc := 0.78
-			var tpos := Vector3(tp.x, 0.94, tp.y)
+			var tpos := Vector3(tp.x, 1.18, tp.y)
 			_add_inst(instances, "mi_torch_wall", tpos, yaw, Vector3(tsc, tsc, tsc))
 			var cup_world := tpos + Basis(Vector3.UP, yaw) * (Vector3(0.0, 0.3082, 0.2419) * tsc)
 			fx_flames.append({"pos": cup_world, "power": 1.08, "coal": false})
@@ -653,7 +656,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			var dec := posmod(dice / 7, 100)
 			if dec < 7:
 				var sp := Vector2(u, v) + in_v * 0.07
-				_add_inst(instances, "cr_shackles", Vector3(sp.x, 0.78, sp.y), yaw, Vector3(0.82, 0.82, 0.82))
+				_add_inst(instances, "cr_shackles", Vector3(sp.x, 0.96, sp.y), yaw, Vector3(0.82, 0.82, 0.82))
 		if placed_accent == "niche" and posmod(dice / 3, 2) == 0:
 			var bp := Vector2(u, v) + in_v * 0.42
 			_add_inst(instances, "cr_bones", Vector3(bp.x, 0.022, bp.y), float(posmod(dice, 8)) * 0.7, Vector3(0.90, 0.90, 0.90))
@@ -700,7 +703,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		match kind:
 			"pillar_tall":
 				pillar_cells[c] = true
-				_add_inst(instances, "cr_pillar_tall", Vector3(u, 0.015, v), 0.0, Vector3(1.0, 1.04, 1.0))
+				_add_inst(instances, "cr_pillar_tall", Vector3(u, 0.015, v), 0.0, Vector3(1.0, PILLAR_Y_SCALE, 1.0))
 			"pillar_broken":
 				pillar_cells[c] = true
 				_add_inst(instances, "cr_pillar_broken", Vector3(u, 0.015, v), float(posmod(dice, 4)) * PI * 0.5, Vector3.ONE)
@@ -792,7 +795,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						pillar_cells[gp] = true
 						var pu := float(gp.x - rect.position.x) + 0.5
 						var pv := float(gp.y - rect.position.y) + 0.5
-						_add_inst(instances, "cr_pillar_tall", Vector3(pu, 0.015, pv), 0.0, Vector3(1.0, 1.04, 1.0))
+						_add_inst(instances, "cr_pillar_tall", Vector3(pu, 0.015, pv), 0.0, Vector3(1.0, PILLAR_Y_SCALE, 1.0))
 
 			# 6b. Rooms-within-larger-rooms with wide open vaulted gothic stone archway screens (crypt_ref_2 style!):
 			#     In large non-boss halls (>= 10x10), span genuine open-through 3D sculpted castle-stone archways
@@ -815,7 +818,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						if mgx >= 0 and mgz >= 0 and mgx < gw and mgz < gw and fg[mgz * gw + mgx] != 0:
 							occupied[mid_p] = true
 							pillar_cells[mid_p] = true
-							_add_inst(instances, "cr_pillar_tall", Vector3(float(mid_p.x - rect.position.x) + 0.5, 0.015, float(mid_p.y - rect.position.y) + 0.5), 0.0, Vector3(1.0, 1.04, 1.0))
+							_add_inst(instances, "cr_pillar_tall", Vector3(float(mid_p.x - rect.position.x) + 0.5, 0.015, float(mid_p.y - rect.position.y) + 0.5), 0.0, Vector3(1.0, PILLAR_Y_SCALE, 1.0))
 					h_piers.append(mid_x)
 				h_piers.append(c_right)
 
@@ -1247,21 +1250,23 @@ static func _build_open_arch_mesh(span_w: float) -> ArrayMesh:
 	var indices := PackedInt32Array()
 
 	const SPAN := 2.0
-	const THICK := 0.36
+	const THICK := 0.38
 	const HZ := THICK * 0.5
-	const H_TOP := 1.58
-	const H_COPE := 1.66
-	const H_SPRING := 0.88
-	const H_CROWN := 1.40
-	const SEGS := 12
+	const H_TOP := 2.06
+	const H_COPE := 2.16
+	const H_SPRING := 1.24
+	const H_CROWN := 1.86
+	const SEGS := 14
 
 	var hw := span_w * 0.5
-	# Leave generous 0.28m jamb shoulders where arch meets structural grid pillars; wide open central span!
-	var open_hw := maxf(hw - 0.28, 0.36)
+	# Narrow gothic pointed archway portal (~40% of previous span width -> ~0.88m-1.08m clear opening!)
+	# flanked by substantial sculpted castle-stone divider walls enclosing true rooms-within-rooms!
+	var open_hw := clampf((hw - 0.28) * 0.40, 0.42, 0.54)
 	var col_wall := Color(0.76, 0.78, 0.84, LAYER_CASTLE)
-	var col_ring := Color(0.86, 0.88, 0.94, LAYER_CASTLE)
-	var col_soffit := Color(0.54, 0.56, 0.64, LAYER_CASTLE)
-	var col_cope := Color(0.82, 0.84, 0.90, LAYER_CASTLE)
+	var col_ring := Color(0.88, 0.90, 0.96, LAYER_CASTLE)
+	var col_soffit := Color(0.52, 0.55, 0.64, LAYER_CASTLE)
+	var col_cope := Color(0.84, 0.86, 0.92, LAYER_CASTLE)
+	var col_plinth := Color(0.64, 0.67, 0.74, LAYER_CASTLE)
 
 	var _quad := func(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, nrm: Vector3, col: Color, uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2) -> void:
 		var bi := verts.size()
@@ -1302,21 +1307,24 @@ static func _build_open_arch_mesh(span_w: float) -> ArrayMesh:
 		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(-1, 0, 0), col,
 			Vector2(z0 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y1 / SPAN), Vector2(z0 / SPAN, y1 / SPAN))
 
-	# 1. Left & right lower jamb shoulders (from floor to arch springline) + moulded impost capitals
+	# 1. Left & right solid sculpted castle-stone divider wall piers + grounded base plinth + moulded impost capitals!
 	_box.call(-hw, 0.0, -HZ, -open_hw, H_SPRING, HZ, col_wall)
 	_box.call(open_hw, 0.0, -HZ, hw, H_SPRING, HZ, col_wall)
-	_box.call(-hw - 0.02, H_SPRING - 0.07, -HZ - 0.03, -open_hw + 0.03, H_SPRING + 0.02, HZ + 0.03, col_ring)
-	_box.call(open_hw - 0.03, H_SPRING - 0.07, -HZ - 0.03, hw + 0.02, H_SPRING + 0.02, HZ + 0.03, col_ring)
+	# Grounded lower stone plinth molding along both wall flanks (seats cleanly into the 3D flagstones!)
+	_box.call(-hw, 0.0, -HZ - 0.04, -open_hw + 0.02, 0.24, HZ + 0.04, col_plinth)
+	_box.call(open_hw - 0.02, 0.0, -HZ - 0.04, hw, 0.24, HZ + 0.04, col_plinth)
+	# Moulded gothic impost blocks at arch springline
+	_box.call(-open_hw - 0.14, H_SPRING - 0.08, -HZ - 0.04, -open_hw + 0.03, H_SPRING + 0.02, HZ + 0.04, col_ring)
+	_box.call(open_hw - 0.03, H_SPRING - 0.08, -HZ - 0.04, open_hw + 0.14, H_SPRING + 0.02, HZ + 0.04, col_ring)
 
-	# 2. Arch curve points (graceful segmental-pointed gothic arch from -open_hw to +open_hw)
+	# 2. Steep pointed gothic lancet arch curve (tall ~2:1 proportion from -open_hw to +open_hw)
 	var arch_pts: Array[Vector2] = []
 	for i in SEGS + 1:
 		var t := float(i) / float(SEGS)
 		var ang := PI * (1.0 - t)  # PI -> 0 (left to right)
 		var ax := cos(ang) * open_hw
-		# Subtle pointed gothic crown blend
 		var s := sin(ang)
-		var ay := H_SPRING + (H_CROWN - H_SPRING) * pow(s, 0.82)
+		var ay := H_SPRING + (H_CROWN - H_SPRING) * pow(s, 0.72)
 		arch_pts.append(Vector2(ax, ay))
 
 	# 3. Spandrel faces (+Z and -Z) from arch curve up to H_TOP, plus curved inner arch soffit & raised voussoir ring!

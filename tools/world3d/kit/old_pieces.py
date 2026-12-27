@@ -14,6 +14,7 @@ from setkit import core
 from setkit.core import PANE, PARTS, glow, part
 import addon3d, chimney3d, kit4_walls as KW
 import log_house as LH
+import sand_house as SH
 
 W = old.wall3d
 FACE = {s: st['T'] / 2 - .012 for s, st in W.STYLES.items()}  # from the middle of a wall to its plaster
@@ -296,6 +297,12 @@ def lay(r, i, tone=4, reach=.02, cut=(), logs=False):
         rects = R3.rects_sub(rects, e)
     slates = [p for p in pr if id(p) in r.laid and len(p.poly) > 2]
     rest = [p for p in pr if id(p) not in r.laid]
+    clay = r.cover == 'clay'
+    if clay:  # (the tiles, the ridge and the covers along the gable: sand_house.py)
+        slates = []
+        rest = [] if '_cap' in i else [p for p in rest if not (len(p.poly) > 4 and dorm)]
+        for p in rest:
+            p.rgb = R3.albedo('#7a5636') if p.rgb[0] < .06 or p.ht < .02 else p.rgb
     kind = COATS.get(r.cover, 0)
     wood = old.K_WOOD if r.cover == 'log' else 0
     if i.endswith('_rim') and not wood or wood and '_cap' in i:
@@ -351,6 +358,10 @@ def lay(r, i, tone=4, reach=.02, cut=(), logs=False):
             old.TONE[0] = tone_
         if kind:
             straw(r, specs, list(tags) if dorm else range(len(specs)), q, (cx, cy), up, above, '_cap' in i, tone, bool(dorm), '_cap_end' in i)
+        elif clay:
+            SH.tiles(r, specs, list(tags) if dorm else range(len(specs)), q, (cx, cy), up, above, bool(dorm), i.endswith('_rim'), '_cap' in i)
+            if '_cap' in i or dorm:
+                SH.ridge(specs[-1] if dorm else specs[0], q, (cx, cy), up, tone, i.endswith('_end') or dorm, above, .66 if dorm else 1.0)
         elif not wood:
             edges(slates, q, (cx, cy), up, above)
         if dorm or kind:
@@ -524,9 +535,9 @@ def dormer(r, cal, j, at, up, logs=False):
     """Its front with the window, and its cheeks. logs: on a log house, which has boards there under any roof."""
     p, R3 = W.Part(), r.R3
     planes = [(pl[0], pl[1], pl[2] - (.22 if r.cover == 'thatch' else .05)) for pl in R3.spec_planes(cal.specs[-1])]
-    cream = W.srgb_lin(W.STYLES['timber']['stucco'])
+    cream = W.srgb_lin(W.STYLES['timber']['stucco'] if r.cover != 'clay' else '#cdb083')
     face, plane, c, z, h, w = cal.dorm
-    z += {'thatch': .07, 'log': .05}.get(r.cover, 0)
+    z += {'thatch': .07, 'log': .05, 'clay': .06}.get(r.cover, 0)
     a, b, lo, hi = c - w / 2 - .035, c + w / 2 + .035, z - .035, z + h + .035
     for n, (x0, x1, y0, y1, z0) in enumerate(cal.fills):
         x = face == '-y'
@@ -563,6 +574,12 @@ def dormer(r, cal, j, at, up, logs=False):
 
 # ---- walls ------------------------------------------------------------------------------------------------------------------------
 def put(p, own, at, up, below=(), seen=None, want=None):
+    for s in p.solids:
+        if isinstance(s, SH.Blocks):
+            SH.draw(s, own, at, up, below)
+    if any(isinstance(s, SH.Blocks) for s in p.solids):
+        p, q = W.Part(), p
+        p.solids, p.sheets, p.glow = [s for s in q.solids if not isinstance(s, SH.Blocks)], q.sheets, q.glow
     if any(isinstance(s, (Log, LH.Logs)) for s in p.solids):
         for s in p.solids:
             if isinstance(s, Log):  # the log along an upper floor
@@ -600,7 +617,7 @@ def wall(style, floor, hole=None):
 
 
 def stony(style):
-    return W.STYLES[style]['body'] in ('rubble', 'ashlar')
+    return W.STYLES[style]['body'] in ('rubble', 'ashlar') and style != 'sandstone'  # (that one has makers of its own: sand_house.py)
 
 
 def outer(n):
@@ -675,7 +692,9 @@ def mortar(style):
 
 def cell(style, floor, hole=None):
     old.TONE[:] = wall_tone, old.CALM
-    put_ = laid if W.STYLES[style]['body'] in ('rubble', 'ashlar') else put
+    if style == 'sandstone' and floor:
+        SH.band()
+    put_ = laid if stony(style) else put
     put_(once(('wall', style, floor, hole), lambda: wall(style, floor, hole)), (-.5, .5, -.65, BACK), (0, 0), -W.TOP if floor else 0, seen=outer)
 
 
@@ -705,6 +724,8 @@ def post(floor):
 def plinth(style, seed):
     if style == 'log':
         return LH.footing(-.5, .5, LH.VAR[0], FOOT)
+    if style == 'sandstone':
+        return SH.plinth(LH.VAR[0])
     old.TONE[:] = wall_tone, old.CALM
     if W.STYLES[style].get('plinth') is None:
         seed = 3.0  # (its courses run on into the wall)
@@ -717,6 +738,8 @@ FOOT = .13  # how far before the middle of a log wall its field stones begin
 def plinth_corner(style):
     if style == 'log':
         return LH.footing_corner(FOOT)
+    if style == 'sandstone':
+        return SH.plinth_corner()
     if W.STYLES[style].get('plinth') is None:
         return quoins(style, -1)
     old.TONE[:] = wall_tone, old.CALM
@@ -754,6 +777,8 @@ def window(style, floor):
         m = D.Set('faces')
         glass = lambda z: shifted(lambda: D.glass(m, D.WIN_W / 2, D.WIN_H, .012, 0, 1, m.glass), (0, 0, z))
         return shifted(lambda: LH.window(D.WIN_W, D.WIN_H, front(style), glass, floor), (0, .71 if floor else .98, 0))
+    if style == 'sandstone':
+        shifted(lambda: SH.surround(D.WIN_W, D.WIN_H, front(style), .71 + W.TOP if floor else .98, dice=LH.VAR[0] + 4 * floor), (0, -W.TOP if floor else 0, 0))
     make_, z = (D.STYLES[style]['_window'], front(style)) if own(style) else (D.pane, FACE[style])
     shifted(lambda: make_(D.Set('faces')), (0, .71 if floor else .98, z))
 
@@ -762,8 +787,11 @@ def door(style, opened):
     D, mine = _doors(), own(style)
     x0, x1, _, top = hole(style, 'door')
     cell(style, 0, hole(style, 'door'))
+    if style == 'sandstone':
+        SH.surround(D.DW, D.SILL + D.DH, front(style), 0, sill=False, dice=9, foot=D.SILL)
+        SH.plinth(0, (x0 - .165, x1 + .165))
     base = once(('plinth', style, 3.0), lambda: KW.plinth_run(style, 'L', 3.0))
-    for a, b in ((-.5, x0), (x1, .5)) if mine else ((-.5, -.44), (.44, .5)):
+    for a, b in () if style == 'sandstone' else ((-.5, x0), (x1, .5)) if mine else ((-.5, -.44), (.44, .5)):
         LH.footing(a, b, 1, FOOT) if style == 'log' else (laid if stony(style) else put)(base, (a, b, -.65, BACK), (0, 0), 0, seen=outer)
     def rest():
         if style == 'log':
@@ -790,6 +818,8 @@ def upper_door(style):
     """The glazed door to a balcony."""
     D = _doors()
     cell(style, 1, HOLES['upper_door'])
+    if style == 'sandstone':
+        shifted(lambda: SH.surround(.76, 1.80, front(style), W.TOP, sill=False, dice=5, foot=.10), (0, -W.TOP, 0))
     def rest():
         D.balcony_frame(D.Set('faces'))
         shifted(lambda: D.balcony(D.Set('faces')), (D.HINGE[0], 0, D.HINGE[2]))
@@ -915,6 +945,8 @@ def _make(sheet, i, style, k):
         if i.startswith('plinth'):
             return outside(lambda: plinth(style, (3.0, 8.0)[k % 2]))
         if i.startswith('post_outer'):
+            if style == 'sandstone':
+                return SH.corner(floor, i[-3:] if i[-3:] in ('_sw', '_ne') else '')
             return crossing(floor, i[-3:]) if style == 'log' else post(floor) if not stony(style) else quoins(style, floor)
         if i.startswith('shop'):
             return outside(lambda: shop(style, 'closed' not in i))
@@ -925,6 +957,8 @@ def _make(sheet, i, style, k):
         if 'window' in i:
             return outside(lambda: (cell(style, floor, hole(style, 'upper_window' if floor else 'window')), window(style, floor)))
         return outside(lambda: cell(style, floor))
+    if sheet == 'addons4_sandstone' and i.startswith('balcony'):
+        return outside(SH.balcony)
     if sheet == 'addons4_log' and i.startswith('porch_post'):
         return outside(lambda: LH.porch_post(PORCH, [s for s in (-1, 1) if not i[:-2].endswith('_a' if s < 0 else '_b')]))
     if sheet == 'addons4_log' and i.startswith(ROOFED):
@@ -934,7 +968,7 @@ def _make(sheet, i, style, k):
             shifted(LH.firewood, (n - 1.05, 0, -FACE['timber']))
         return
     if sheet.startswith('addons4_'):
-        if i == 'jetty_corner' and stony(style):
+        if i == 'jetty_corner' and (stony(style) or style == 'sandstone'):
             return jetty_stone(style)
         if i == 'jetty_corner' and style != 'log':
             old.TONE[:] = wall_tone, old.CALM
@@ -942,6 +976,8 @@ def _make(sheet, i, style, k):
         return outside(lambda: addon(style, i))
     if sheet == 'chimneys4' and i.startswith('chimney_rough'):
         return LH.chimney(int(i[13:] or 1) - 1)
+    if sheet == 'chimneys4' and i.endswith('_sandstone'):
+        return SH.chimney(int(i[7:8].replace('_', '') or 1) - 1)
     if sheet == 'chimneys4':
         return chimney(int(i[7:] or 1) - 1)
     r = roofs(sheet, COVER.get(sheet.split('_')[-1], 'slate'))
@@ -964,6 +1000,8 @@ for q in STYLES:
         SHEETS.update(roofs_steep_thatch=q, roofs_shallow_thatch=q)
     if q == 'log':
         SHEETS.update(roofs_steep_log=q, roofs_shallow_log=q)
+    if q == 'sandstone':
+        SHEETS.update(roofs_steep_clay=q, roofs_shallow_clay=q)
 KEEP = ('interior_', 'stub_', 'lean_post', 'rx_deck', 'ry_deck')  # hand made in houses.py, in the same surfaces
 
 
@@ -974,6 +1012,21 @@ def dress(pieces, high, kit):
         for c in ('_sw', '_ne'):
             q = kit['walls4_log/' + i]
             kit['walls4_log/' + i + c] = dict(q, mesh=q['mesh'] + c)
+    if 'sandstone' in STYLES:
+        for i in ('post_outer', 'post_outer_upper'):
+            for c in ('_sw', '_ne'):
+                q = kit['walls4_sandstone/' + i]
+                kit['walls4_sandstone/' + i + c] = dict(q, mesh=q['mesh'] + c)
+        for k in ('', '2', '3'):  # (KitHouse: what a style has of its own)
+            kit['chimneys4/chimney%s_sandstone' % k] = dict(kit['chimneys4/chimney' + k], mesh='sandstone_chimney' + k)
+        for s in 'LR':
+            kit['addons4_sandstone/balcony_' + s]['mesh'] = 'sandstone_balcony'
+        for key in [q for q in kit if q.startswith('walls4_sandstone/') or '_gables_sandstone/' in q]:
+            i = key.partition('/')[2]
+            if i.startswith(('wall_', 'upper_')) or i[:2] in ('gx', 'gy'):  # the joints of a wall run on from cell to cell: a model for each quarter of the sheet
+                m = kit[key]['mesh'][0] if isinstance(kit[key]['mesh'], list) else kit[key]['mesh']
+                m = 'sandstone_wall' if i.startswith('wall_plain') else 'sandstone_upper' if i.startswith('upper_plain') else m[:-2] if m.endswith('_a') else m
+                kit[key].update(mesh=[m + '_' + c for c in 'abcd'], walk=True)
     for i, part_ in (('door_hood', 'front_wall'), ('firewood', 'base'), ('loft', 'roof')):  # (KitHouse.put_right hangs and stacks them)
         for s in 'LR':
             kit['walls4_log/%s_%s' % (i, s)] = {'mesh': 'log_' + i, 'part': part_, 'turn': 'wall', **({'up': 2.41} if i == 'loft' else {})}

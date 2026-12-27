@@ -799,12 +799,27 @@ static func beside_porch(p: Dictionary, extra: Array) -> bool:
 	return String(p.id).begins_with("wall_window") and extra.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("door_hood") and _at(o).distance_to(_at(p)) < 1.1)
 
 
-## The corners of a log house: only at the one towards the viewer the logs of both walls are seen from their ends.
+## The corners of a house of logs or dressed stone: only at the one towards the viewer both walls are seen.
 static func corner_of(p: Dictionary, view: Array) -> String:
 	for way: Array in [[Vector2(0.5, 0.0), "_sw"], [Vector2(0.0, 0.5), "_ne"]]:
 		if view.any(func(o: Dictionary) -> bool: return o.role in ["wall", "door"] and absf(o.z - p.z) < 1.0 and _at(o).distance_to(_at(p) + way[0]) < 0.2):
 			return way[1]
 	return ""
+
+
+## A corner or a chimney in the shape that the style has of its own (kit.json: "..._sw" and "..._ne", "..._sandstone"), or as it is.
+static func of_style(p: Dictionary, view: Array) -> Dictionary:
+	var end := corner_of(p, view)
+	if p.role == "chimney":
+		for o: Dictionary in view:
+			if o.role == "wall":
+				end = "_" + String(o.sheet).get_slice("walls4_", 1)
+				break
+	if end == "" or find(p.sheet, String(p.id) + end).is_empty():
+		return p
+	p = p.duplicate()
+	p.id = String(p.id) + end
+	return p
 
 
 static func _at(p: Dictionary) -> Vector2:
@@ -862,9 +877,8 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 		if p.role == "chimney" and logs:
 			p = p.duplicate()
 			p.id = id_.replace("chimney", "chimney_rough")
-		if logs and id_ in ["post_outer", "post_outer_upper"]:
-			p = p.duplicate()
-			p.id = id_ + corner_of(p, view)
+		if id_ in ["post_outer", "post_outer_upper"] or p.role == "chimney" and not logs:
+			p = of_style(p, view)
 		if id_.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_at(p)) < 1.6):
 			p = _clear_of(p, view, stacks)
 			if p.is_empty():

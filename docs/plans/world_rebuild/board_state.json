@@ -1586,8 +1586,8 @@
   ]
  },
  "S3-15": {
-  "state": "claimed",
-  "by": "inn-helper",
+  "state": "open",
+  "by": "",
   "since": "2026-12-27 07:50",
   "log": [
    [
@@ -1597,6 +1597,10 @@
    [
     "2026-12-27 11:01",
     "Sample inn_coach stands at version 5 and waits for the owner. Script pushed; baked set, json (since 9) and test kept out of the repo, parked with the project files: with it a new town of seed 7 has no room for the light of one door (test 'a light plan shows one strong light in most views' fails). Gate: one line fails on each plan, a booth in the house's front corner beside the yard. inn_corner not begun."
+   ],
+   [
+    "2026-12-27 18:15",
+    "given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; --samples=1). He wants one more version: wagon big enough for a horse in the shafts, arch and yard to let both in, seats reachable, lighter, lit yard. Only measured so far; numbers and plan in handover/2026-12-27/mountains_and_inn.md. inn_corner not begun."
    ]
   ]
  },

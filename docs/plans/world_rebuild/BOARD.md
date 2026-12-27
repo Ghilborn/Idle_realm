@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**56 of 149 done**, 4 claimed, 2 waiting for the owner, 3 blocked. About 84 hours of work left.
+**56 of 149 done**, 3 claimed, 2 waiting for the owner, 3 blocked. About 84 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -100,7 +100,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
 | [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | BLOCKED: Today's worlds hold no villages (removed in the three-biome overhaul, docs/plans/handoff_ag_2026-11-2 |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Sample tavern_garden stands at version 5 and waits for the owner. Script pushed; baked set kept out of the rep |
-| [~] | S3-15 | Two inns | L | S1-23 | inn-helper | Sample inn_coach stands at version 5 and waits for the owner. Script pushed; baked set, json (since 9) and tes |
+| [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: work paused by the owner, see the note |
 | [ ] | S3-18 | The castle **ready** | XL | S1-23 | - |  |

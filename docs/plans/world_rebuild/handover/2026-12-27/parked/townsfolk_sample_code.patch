@@ -1,0 +1,1026 @@
+diff --git a/data/world3d/gaits.json b/data/world3d/gaits.json
+new file mode 100644
+index 00000000..29e76411
+--- /dev/null
++++ b/data/world3d/gaits.json
+@@ -0,0 +1,17 @@
++{
++	"about": "The gait of the townsfolk's 3D bodies (scripts/world3d/crowd.gd). ground_speed: units a second at which the feet of a clip stand still on the ground, by sex, measured on the soles by tools/world3d/stride.gd (-- --write). The clip runs as many times as fast as the walker really moves faster than that, within pace.",
++	"ground_speed": {
++		"m": {
++			"walk": 1.488,
++			"run": 4.24
++		},
++		"f": {
++			"walk": 1.679,
++			"run": 4.732
++		}
++	},
++	"pace": [
++		0.3,
++		1.9
++	]
++}
+diff --git a/scripts/world3d/actor_3d.gd b/scripts/world3d/actor_3d.gd
+index cca8ada9..b5cafadd 100644
+--- a/scripts/world3d/actor_3d.gd
++++ b/scripts/world3d/actor_3d.gd
+@@ -47,6 +47,7 @@ var _lod_for := -1
+ var burns := false  # holds a lit torch
+ var _flame: Node3D
+ var throws := true  # a real shadow
++var own_spot := true  # draws the soft spot under its feet itself (townsfolk: Crowd does)
+ var seen := true  # on the screen (townsfolk beyond it stand still)
+ var _faced := -1
+ var _lay := false
+@@ -173,7 +174,7 @@ func _lay_shadow() -> void:
+ 	_shadow.basis = Basis(Vector3.UP, yaw).scaled_local(Vector3(_spot, 1.0, _spot)) if horse == null \
+ 		else Basis(Vector3.UP, yaw).scaled_local(Vector3(1.0, 1.0, 2.5))
+ 	_laid = _shadow.basis
+-	_shadow.visible = not lying
++	_shadow.visible = own_spot and not lying
+ 
+ 
+ ## Is this a part of the bare body under a piece of clothing, which throws the same shadow?
+@@ -306,4 +307,9 @@ func _put() -> void:
+ 		if is_instance_valid(gi):
+ 			SetProbes.put(gi, _cube)
+ 			gi.set_instance_shader_parameter("indoors", 1.0 if house is SetNode else 0.0)
+-	_shadow.set_instance_shader_parameter("dark", 2.0 if card != null else (0.75 if house != null else (1.3 if clock.live_sun and throws else (0.9 if clock.live_sun else 0.55))))  # (a card throws no other shadow)
++	_shadow.set_instance_shader_parameter("dark", spot_dark())
++
++
++## How dark the soft spot under the feet is.
++func spot_dark() -> float:
++	return 2.0 if card != null else (0.75 if house != null else (1.3 if clock.live_sun and throws else (0.9 if clock.live_sun else 0.55)))  # (a card throws no other shadow)
+diff --git a/scripts/world3d/actor_layer.gd b/scripts/world3d/actor_layer.gd
+index cb4e7129..44a2e13a 100644
+--- a/scripts/world3d/actor_layer.gd
++++ b/scripts/world3d/actor_layer.gd
+@@ -22,6 +22,7 @@ func setup(the_view: World3DView) -> void:
+ 	for l in view.layers:
+ 		if l is SetLayer:
+ 			houses = l
++	add_child(crowd.spots)
+ 	world.child_entered_tree.connect(_came)
+ 	world.child_exiting_tree.connect(_went)
+ 	for n in world.get_children():
+@@ -126,6 +127,10 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
+ 		a.facing = (n as Animal)._dir
+ 		a.horse.play("walk" if (n as Animal).going else "stand")
+ 	a.place = p
++	if not a.seen:  # (nobody sees them: only where they are is kept, so that they are there when somebody does)
++		a.position = p
++		a.was_at = Vector2(p.x, p.z) + Vector2(Iso3D.origin)
++		return
+ 	a.house = _house(n, a, delta)
+ 	a.step(delta)
+ 	if n is Walker and a.card == null and a.horse == null and a._shadow != null:
+@@ -160,6 +165,9 @@ func _step_by_pace(a: Actor3D, p: Vector3, walks: bool, delta: float) -> void:
+ 	if clip != "run" and clip != "walk":
+ 		player.speed_scale = 1.0
+ 		return
++	if a.kind == "townsfolk":
++		player.speed_scale = Crowd.clip_pace(a.body._female, clip, a.pace)
++		return
+ 	player.speed_scale = clampf(a.pace / (RUN if clip == "run" else WALK), 0.45, 1.9)
+ 
+ 
+diff --git a/scripts/world3d/crowd.gd b/scripts/world3d/crowd.gd
+index 53d8bcf1..a8c3902e 100644
+--- a/scripts/world3d/crowd.gd
++++ b/scripts/world3d/crowd.gd
+@@ -4,18 +4,37 @@ extends RefCounted
+ ## tools/world3d/lod_actor.py) on the same bones and clips as the hero. Skin and hair are coloured per person.
+ 
+ const DIR := "res://assets/world3d/crowd/"
++const GAITS := "res://data/world3d/gaits.json"
+ 
+ static var _made := {}  # look id -> {near: ArrayMesh, far: ArrayMesh, skin: Skin, pictures: {}}
++static var _gaits := {}  # data/world3d/gaits.json
+ 
+ 
+-const NEAR := 8.0  # units from the hero: the finer body, moving with every frame, with a real shadow
+-const FINE := 6  # at most so many
++const NEAR := 8.0  # units from the hero: moving with every frame, with a real shadow, and from Actor3D.LOD_FULL on the finer body
++const FINE := 6  # at most so many (below that step, where a person is under 100 pixels tall, nobody can tell the two bodies apart)
+ const EVERY := [2, 3]  # the others move with every 2nd frame, and every 3rd when they are further than
+ const FAR := 14.0
+ 
+ var _people: Array[Actor3D] = []
+ var _late := {}  # Actor3D -> seconds its clip is behind
+ var _frame := 0
++var spots := MultiMeshInstance3D.new()  # the soft spots under their feet, all in one draw
++
++
++func _init() -> void:
++	var m := MultiMesh.new()
++	m.transform_format = MultiMesh.TRANSFORM_3D
++	m.use_custom_data = true
++	m.mesh = PlaneMesh.new()
++	(m.mesh as PlaneMesh).size = Vector2.ONE
++	var paint := ShaderMaterial.new()
++	paint.shader = preload("res://shaders/world3d/foot_shadow.gdshader")
++	(m.mesh as PlaneMesh).material = paint
++	spots.name = "Spots"
++	spots.multimesh = m
++	spots.set_instance_shader_parameter("dark", 0.0)
++	spots.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	spots.custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
+ 
+ 
+ func add(a: Actor3D) -> void:
+@@ -23,6 +42,8 @@ func add(a: Actor3D) -> void:
+ 	_late[a] = 0.0
+ 	a.body._anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+ 	a.body._anim_player.seek(randf() * a.body._anim_player.current_animation_length)
++	a.own_spot = false
++	a._shadow.visible = false
+ 	_fine(a, false)
+ 
+ 
+@@ -41,6 +62,9 @@ func step(delta: float, eye: Vector3) -> void:
+ 	if close.size() > FINE:
+ 		close.sort_custom(func(a: Actor3D, b: Actor3D) -> bool: return a.position.distance_squared_to(eye) < b.position.distance_squared_to(eye))
+ 		close.resize(FINE)
++	if spots.multimesh.instance_count < _people.size():
++		spots.multimesh.instance_count = _people.size() + 8
++	var many := 0
+ 	for i in _people.size():
+ 		var a := _people[i]
+ 		if not a.is_visible_in_tree() or not a.seen:
+@@ -52,11 +76,16 @@ func step(delta: float, eye: Vector3) -> void:
+ 		if (_frame + i) % every == 0:
+ 			a.body._anim_player.advance(minf(_late[a], 0.25))
+ 			_late[a] = 0.0
++		if a.clock != null:
++			spots.multimesh.set_instance_transform(many, a.transform * a._shadow.transform)
++			spots.multimesh.set_instance_custom_data(many, Color(a.spot_dark(), 0.0, 0.0))
++			many += 1
++	spots.multimesh.visible_instance_count = many
+ 
+ 
+ static func _fine(a: Actor3D, on: bool) -> void:
+ 	var mi := (a.body._mounted_slots["crowd"] as Array[MeshInstance3D])[0]
+-	var m: Mesh = mi.get_meta("meshes")[0 if on else 1]
++	var m: Mesh = mi.get_meta("meshes")[0 if on and Quality3D.step >= Actor3D.LOD_FULL else 1]
+ 	if mi.mesh != m:
+ 		mi.mesh = m
+ 	a.throw_shadow(on)
+@@ -73,6 +102,14 @@ static func clip_of(anim: String) -> String:
+ 	return "walk" if kind == "run" else (kind if ActorRig.CLIP_MAP.has(kind) else "stance")
+ 
+ 
++## How many times as fast as made the clip "walk" or "run" plays, so that the feet of somebody who covers `pace` units a second stand
++## still on the ground (measured on the bodies' soles: tools/world3d/stride.gd).
++static func clip_pace(female: bool, clip: String, pace: float) -> float:
++	if _gaits.is_empty():
++		_gaits = GameData.load_json(GAITS)
++	return clampf(pace / float(_gaits.ground_speed["f" if female else "m"][clip]), _gaits.pace[0], _gaits.pace[1])
++
++
+ ## Is there a body for a sheet of data/looks.json ("m_blacksmith")?
+ static func has(id: String) -> bool:
+ 	return ResourceLoader.exists(DIR + id + ".glb")
+diff --git a/shaders/world3d/foot_shadow.gdshader b/shaders/world3d/foot_shadow.gdshader
+index 0f32294f..9c14f8d4 100644
+--- a/shaders/world3d/foot_shadow.gdshader
++++ b/shaders/world3d/foot_shadow.gdshader
+@@ -3,9 +3,14 @@ shader_type spatial;
+ render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, ambient_light_disabled;
+ 
+ instance uniform float dark = 0.5;
++varying flat float darkness;
++
++void vertex() {
++	darkness = dark + INSTANCE_CUSTOM.x;  // (Crowd draws the spots of all townsfolk at once, each as dark as its custom data says)
++}
+ 
+ void fragment() {
+ 	float r = length(UV - 0.5) * 2.0;
+ 	ALBEDO = vec3(0.0);
+-	ALPHA = min(dark * pow(clamp(1.0 - r, 0.0, 1.0), 0.8), 0.9);
++	ALPHA = min(darkness * pow(clamp(1.0 - r, 0.0, 1.0), 0.8), 0.9);
+ }
+diff --git a/tests/test_w3_folk.gd b/tests/test_w3_folk.gd
+new file mode 100644
+index 00000000..1d342697
+--- /dev/null
++++ b/tests/test_w3_folk.gd
+@@ -0,0 +1,59 @@
++extends RefCounted
++## World rebuild: the townsfolk's light bodies (Crowd, assets/world3d/crowd). Found by tests/run_tests.gd itself.
++
++const Stride := preload("res://tools/world3d/stride.gd")
++const CLOSE := 0.03  # share by which feet and way may differ
++const NEAR := 8000  # triangles
++const FAR := 2600
++
++var runner: Object
++
++
++func _init(the_runner: Object) -> void:
++	runner = the_runner
++
++
++func cases() -> Array:
++	return [
++		["world3d: the feet of every townsperson walk as fast as they go", feet_stand_still],
++		["world3d: the townsfolk's light bodies are whole and light", whole],
++	]
++
++
++func _check(cond: bool, msg: String) -> void:
++	runner.call("_check", cond, msg)
++
++
++func _looks() -> Array:
++	return (PeopleLook.data()["sheets"] as Dictionary).keys().filter(func(id: String) -> bool: return Crowd.has(id))
++
++
++func feet_stand_still() -> void:
++	if not ResourceLoader.exists(ActorRig.ROOT_DIR + "anim_m.glb"):
++		return  # (a helper's small download without the people)
++	var npc := Npc.new()
++	npc.move_speed_tiles = 1.7  # (Npc.setup)
++	var way := npc.move_speed_tiles * Walker.PACE
++	npc.free()
++	for id: String in _looks():
++		var feet: float = Stride.measure(id, "walk", runner.get("root")).speed
++		for pace: float in [way, way * 0.5]:  # on the street, and uphill or wading
++			var back := feet * Crowd.clip_pace(id.begins_with("f_"), "walk", pace)
++			_check(absf(back / pace - 1.0) < CLOSE, "%s: the feet push back %.3f units a second, the body goes %.3f" % [id, back, pace])
++
++
++## Nobody falls apart when made light: the far body still has the surface of the near one.
++func whole() -> void:
++	for id: String in _looks():
++		var size := {}
++		var scene := (load(Crowd.DIR + id + ".glb") as PackedScene).instantiate()
++		for n in ActorRig._walk_tree(scene):
++			if n is MeshInstance3D:
++				var f := (n as MeshInstance3D).mesh.get_faces()
++				var area := 0.0
++				for i in range(0, f.size(), 3):
++					area += (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).length() / 2.0
++				size["far" if n.name.begins_with("far") else "near"] = [f.size() / 3, area]
++		scene.free()
++		_check(size.near[0] <= NEAR and size.far[0] <= FAR, "%s: %d and %d triangles" % [id, size.near[0], size.far[0]])
++		_check(size.far[1] > size.near[1] * 0.8, "%s: the far body has only %.0f %% of the near one's surface" % [id, 100.0 * size.far[1] / size.near[1]])
+diff --git a/tests/test_w3_folk.gd.uid b/tests/test_w3_folk.gd.uid
+new file mode 100644
+index 00000000..6af121c9
+--- /dev/null
++++ b/tests/test_w3_folk.gd.uid
+@@ -0,0 +1 @@
++uid://c4huwtvi6cl8j
+diff --git a/tools/world3d/crowd.sh b/tools/world3d/crowd.sh
+index 295034db..b4c8df7c 100755
+--- a/tools/world3d/crowd.sh
++++ b/tools/world3d/crowd.sh
+@@ -1,6 +1,6 @@
+ #!/bin/bash
+ # Makes the crowd's bodies for looks of data/looks.json: tools/world3d/crowd.sh [-j N] f_farmer m_noble ...   (none named: all that have none)
+-# Needs the kind `people` of cloud/setup.sh. About three minutes a look; import the project afterwards.
++# Needs the kind `people` of cloud/setup.sh. About a minute and a half a look; import the project afterwards.
+ cd "$(dirname "$0")/../.." || exit 1
+ eval "$(tools/world3d/cloud/w3 env)"
+ J=3; [ "$1" = -j ] && { J=$2; shift 2; }
+diff --git a/tools/world3d/folk_game.gd b/tools/world3d/folk_game.gd
+new file mode 100644
+index 00000000..c65f0fa4
+--- /dev/null
++++ b/tools/world3d/folk_game.gd
+@@ -0,0 +1,168 @@
++extends "res://tools/world3d/shot_game.gd"
++## shot_game.gd with townsfolk in the street, each looking different, walking to and fro: folk_game.sh.
++##   --folk=30            so many people in the view                  --looks=m_farmer,f_noble   these first, instead of one of each
++##   --only=1             those who are there anyway are away          --bare=1  a second line of numbers without the added people
++##   --sit=tavern         instead of walking they sit in the nearest house of this type, the hero stands inside
++##   --spread=9           cells round the hero in which they walk       --sitters=1  says how everybody who sits is placed
++##   --time=200           measures the scripts' time over so many frames
++
++const S := ["e8b48c", "da9668", "c07a4e", "9a5c38", "6f4128"]
++const H := ["6b412a", "2b211c", "a8743c", "8a3d22", "c9a35c", "4a3326", "8f8a84"]
++
++var _folk: Array[Npc] = []
++var _ways := {}  # Npc -> [there, back]
++
++
++func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
++	_leave()
++	if _o.get("only", "0") == "1":
++		for n in m.world.get_children():
++			if n is Npc:
++				n.queue_free()
++	if _o.has("sit"):
++		_seat_them(m, hero, str(_o.sit), int(_o.get("folk", "12")))
++	else:
++		_bring(m, hero, int(_o.get("folk", "30")))
++	await super._shoot(m, hero, path, hour)
++	var actors: ActorLayer = m.view3d.get_node("ActorLayer")
++	if _o.get("sitters", "0") == "1":
++		_say_sitters(m, actors)
++	if _o.has("time"):
++		await _time(m, actors, int(_o.time))
++	if _o.get("bare", "0") == "1":
++		_leave()
++		await super._shoot(m, hero, path.get_basename() + "_bare.png", hour)
++		if _o.has("time"):
++			await _time(m, actors, int(_o.time))
++
++
++func _leave() -> void:
++	for n in _folk:
++		n.queue_free()
++	_folk.clear()
++	_ways.clear()
++
++
++## Everybody on a straight way of free cells through the picture, no two on one line at one time.
++func _bring(m: Node, hero: Hero, many: int) -> void:
++	var ids: Array = Array(str(_o.get("looks", "")).split(",", false))
++	var order := (PeopleLook.data()["sheets"] as Dictionary).keys().filter(func(id: String) -> bool: return Crowd.has(id) and not id in ids)
++	var rng := RandomNumberGenerator.new()
++	rng.seed = 5
++	for i in order.size():
++		var j := rng.randi_range(i, order.size() - 1)
++		var was: String = order[i]
++		order[i] = order[j]
++		order[j] = was
++	ids.append_array(order)
++	var spread := int(_o.get("spread", "9"))
++	var taken := {}
++	var gen: WorldGenerator = m.generator
++	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]
++	for attempt in 6000:
++		if _folk.size() >= many:
++			break
++		var side := rng.randi_range(-7, 7)  # (as the picture lies: 16 cells wide)
++		var down := rng.randi_range(-spread, spread)
++		var at := hero.cell + Vector2i(roundi((side + down) * 0.7071), roundi((down - side) * 0.7071))
++		var dir := dirs[rng.randi_range(0, 3)] * (1 if rng.randf() < 0.5 else -1)
++		var way: Array[Vector2i] = []
++		var free := true
++		for k in 5:
++			var c := at + dir * k
++			free = free and gen.is_walkable(c) and not taken.has(c) and (c - hero.cell).length() > 1.5 and not Building.hidden_indoors(c)
++			way.append(c)
++		if not free or taken.has(at) or taken.has(at - dir):
++			continue
++		for c in way:
++			taken[c] = true
++		var n := Npc.new()
++		m.world.add_child(n)
++		var id: String = ids[_folk.size() % ids.size()]
++		var i := _folk.size()
++		n.setup(m.world, {"role": "townsfolk", "name": "", "home": at, "inside": at, "wander": 3, "area": Rect2i(at - Vector2i(3, 3), Vector2i(7, 7)),
++			"look": {"outfit": PeopleLook.PREFIX + id, "female": id.begins_with("f_"), "tints": {"skin": S[(i * 3) % 5], "hair": H[(i * 2) % 7]}}}, 100 + i)
++		n._place(at)
++		var back := way.duplicate()
++		back.reverse()
++		_ways[n] = [way.slice(1), back.slice(1)]
++		n.follow(way.slice(1))
++		for w in 10 + i * 3 % 60:
++			n._walk(1.0 / 30.0) if n.state == Walker.State.WALKING else null
++		_folk.append(n)
++	if not process_frame.is_connected(_on):
++		process_frame.connect(_on)
++	print("FOLK %d people: %s" % [_folk.size(), ", ".join(_folk.map(func(n: Npc) -> String: return Crowd.id_of(n.look)))])
++
++
++func _seat_them(m: Node, hero: Hero, type: String, many: int) -> void:
++	var gen: WorldGenerator = m.generator
++	var best := {}
++	for b: Dictionary in gen.town.buildings:
++		if String(b.type) == type and not (b.get("seats", []) as Array).is_empty() and (best.is_empty() or (b.inside - hero.cell).length() < (best.inside - hero.cell).length()):
++			best = b
++	if best.is_empty():
++		print("SITS no %s; there are %s" % [type, gen.town.buildings.filter(func(b: Dictionary) -> bool: return not (b.get("seats", []) as Array).is_empty()).map(func(b: Dictionary) -> String: return b.type)])
++		return
++	hero.teleport(best.inside)
++	for n in m.world.get_children():
++		if n is Npc:
++			n.queue_free()
++	Npc.seat_taken.clear()
++	var ids := (PeopleLook.data()["sheets"] as Dictionary).keys()
++	for i in mini(many, best.seats.size()):
++		var seat: Dictionary = best.seats[i * best.seats.size() / mini(many, best.seats.size())]
++		var id: String = ids[i * 5 % ids.size()]
++		var n := Npc.new()
++		m.world.add_child(n)
++		var at: Vector2i = seat.get("from", seat.cell)
++		n.setup(m.world, {"role": "patron", "name": "", "home": at, "inside": at, "wander": 0, "routine": {"seats": [seat]},
++			"look": {"outfit": PeopleLook.PREFIX + id, "female": id.begins_with("f_"), "tints": {"skin": S[(i * 3) % 5], "hair": H[(i * 2) % 7]}}}, 300 + i)
++		for k in 4000:
++			if n._seat != Npc.NO_CELL:
++				break
++			n.step(0.1)
++		n.rest(1000.0)
++		print("SITS on %s: %s" % [seat, n._seat != Npc.NO_CELL])
++		_folk.append(n)
++
++
++func _on() -> void:
++	for n in _folk:
++		if n.state != Walker.State.WALKING:
++			var way: Array = _ways[n]
++			var next: Array[Vector2i] = []
++			next.assign(way[0] if n.cell == way[1].back() else way[1])
++			n.follow(next)
++
++
++func _time(m: Node, actors: ActorLayer, frames: int) -> void:
++	var spent: Array[float] = []
++	actors.set_process(false)
++	for i in frames:
++		var t := Time.get_ticks_usec()
++		actors.step(1.0 / 30.0)
++		spent.append((Time.get_ticks_usec() - t) / 1000.0)
++		if i % 20 == 19:
++			await process_frame
++	spent.sort()
++	var t := Time.get_ticks_usec()
++	for i in frames:
++		actors.crowd.step(1.0 / 30.0, actors.bodies[m.hero].position)
++	var clips := (Time.get_ticks_usec() - t) / 1000.0 / frames
++	var seen := 0
++	for a in actors.crowd._people:
++		seen += int(a.is_visible_in_tree() and a.seen)
++	print("TIME of the people's scripts: middle %.2f ms (of it clips and spots %.2f), worst of twenty %.2f ms, %d bodies, %d townsfolk, %d of them seen" % [spent[frames / 2], clips, spent[frames * 19 / 20], actors.bodies.size(), actors.crowd._people.size(), seen])
++
++
++func _say_sitters(m: Node, actors: ActorLayer) -> void:
++	for n: Node2D in actors.bodies:
++		if n is Npc and (n as Npc)._seat != Npc.NO_CELL and actors.bodies[n] != null:
++			var a: Actor3D = actors.bodies[n]
++			if a.body == null:
++				continue
++			var sk := a.body._skeleton
++			var hips := sk.global_transform * sk.get_bone_global_pose(a.body._find_bone("mixamorig_Hips")).origin
++			var foot := sk.global_transform * sk.get_bone_global_pose(a.body._find_bone("mixamorig_LeftFoot")).origin
++			print("SITS %s %s seat %s clip %s: hips %.2f over the floor, foot %.2f, facing %d, seen %s" % [n.name, Crowd.id_of((n as Npc).look), (n as Npc)._seat, a.body._current_kind, hips.y - a.position.y, foot.y - a.position.y, a.facing, a.visible])
+diff --git a/tools/world3d/folk_game.gd.uid b/tools/world3d/folk_game.gd.uid
+new file mode 100644
+index 00000000..a7e81e7f
+--- /dev/null
++++ b/tools/world3d/folk_game.gd.uid
+@@ -0,0 +1 @@
++uid://dtwkybp6xdnjo
+diff --git a/tools/world3d/lod_actor.py b/tools/world3d/lod_actor.py
+index 117a0f3b..15d8f841 100644
+--- a/tools/world3d/lod_actor.py
++++ b/tools/world3d/lod_actor.py
+@@ -3,7 +3,11 @@
+   godot --headless --path . --script res://tools/world3d/look_parts.gd -- --look=m_blacksmith --out=/tmp/m_blacksmith.json
+   tools/world3d/cloud/blender --python tools/world3d/lod_actor.py -- /tmp/m_blacksmith.json     (on the PC: blender -b --python ...)
+ 
+-Writes assets/world3d/crowd/<look>.glb (meshes "near", 9,000 to 14,000 triangles, and "far", 2,500, on the 28 bones that everybody has) and
++Clothes, armour and belts are hundreds of loose pieces, open at the back, one on top of the other: made light one by one they fell apart
++(half of a knight was gone at 2,500 triangles) and every scrap that was left glittered. So one closed skin is laid round all of them
++(shell), and that is made light; its pictures are taken from the owner's pieces.
++
++Writes assets/world3d/crowd/<look>.glb (meshes "near", 7,500 triangles, and "far", 1,900, on the 28 bones that everybody has) and
+ <look>_col.webp (colour as ActorRig would dye it; alpha says what it is: 1 skin, 0.5 hair, 0.02 clothes: skin and hair get their
+ colour per person in the shader), _nrm.webp, _orm.webp (these two half as large). It only reads the owner's models.
+ """
+@@ -15,7 +19,8 @@ from mathutils.bvhtree import BVHTree
+ 
+ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ OUT = os.path.join(ROOT, 'assets', 'world3d', 'crowd')
+-NEAR, RICH, FAR, SIZE = 9000, 14000, 2500, 1024  # (RICH: a noble with fur, chains and slashed sleeves falls apart at 9,000)
++NEAR, FAR, SIZE = (5000, 2500), (1200, 700), 1024  # triangles of clothes, and of skin and hair
++CELL, SKIN = 0.007, 0.010  # units: how fine the skin round the clothes is, and how far out it lies (more than 0.87 CELL, or thin cloth tears)
+ SAMPLES = 2500000  # points on the owner's models from which the pictures are taken
+ # How finely a part is kept, against its size: people look at faces and hands
+ FINE = {'body_head': 5.0, 'body_hands': 2.0, 'hair': 2.5}
+@@ -105,11 +110,7 @@ def cut_hidden(parts, masks):
+             bmesh.ops.delete(bm, geom=gone, context='FACES')
+         bms.append(bm)
+         trees.append(BVHTree.FromBMesh(bm))
+-    ways = []
+-    for i in range(64):
+-        z = 1 - 1.3 * (i + 0.5) / 64  # (the game looks down on people)
+-        r, t = math.sqrt(1 - z * z), i * 2.399963
+-        ways.append(Vector((r * math.cos(t), r * math.sin(t), z)))
++    ways = around(64)
+     left = []
+     for (o, p), bm in zip(parts, bms):
+         gone = []
+@@ -187,6 +188,136 @@ def lower(parts, total, name):
+     return out
+ 
+ 
++def sprinkle(parts, many):
++    """Points all over some parts: places and normals."""
++    rng = np.random.default_rng(3)
++    at, nn, areas = [], [], [sum(f.area for f in o.data.polygons) for o, _ in parts]
++    for (o, _), size in zip(parts, areas):
++        co, no = corners(o.data)[:2]
++        area = np.linalg.norm(np.cross(co[:, 1] - co[:, 0], co[:, 2] - co[:, 0]), axis=1) + 1e-12
++        n = int(many * size / sum(areas)) + 500
++        t, b = rng.choice(len(co), n, p=area / area.sum()), rng.random((n, 2))
++        b = np.where(b.sum(1, keepdims=True) > 1, 1 - b, b)
++        b = np.concatenate([1 - b.sum(1, keepdims=True), b], 1)[:, :, None]
++        at.append((co[t] * b).sum(1))
++        nn.append((no[t] * b).sum(1))
++    return np.concatenate(at), np.concatenate(nn)
++
++
++def skin_round(points):
++    """The surface at SKIN from a cloud of points: (vertices, quads). Surface nets: one vertex in every cell of the grid it goes through."""
++    from scipy.spatial import cKDTree
++    from scipy.ndimage import binary_dilation, gaussian_filter
++    low = points.min(0) - 4 * CELL
++    size = tuple(np.ceil((points.max(0) + 4 * CELL - low) / CELL).astype(int) + 1)
++    near = np.zeros(size, bool)
++    near[tuple(np.round((points - low) / CELL).astype(int).T)] = True
++    near = binary_dilation(near, iterations=3)
++    far = np.full(size, 3 * CELL, np.float32)
++    at = np.argwhere(near)
++    far[near] = cKDTree(points).query(at * CELL + low, distance_upper_bound=3 * CELL, workers=4)[0].clip(max=3 * CELL)
++    f = gaussian_filter(far, 0.7) - SKIN
++    inside = f < 0
++    corner = [(a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
++    cut = lambda a, o: a[tuple(slice(o[i], size[i] - 1 + o[i]) for i in range(3))]
++    count = sum(cut(inside, o).astype(np.int8) for o in corner)
++    cells = np.argwhere((count > 0) & (count < 8))
++    number = np.full(tuple(n - 1 for n in size), -1, np.int32)
++    number[tuple(cells.T)] = np.arange(len(cells))
++    total, many = np.zeros((len(cells), 3)), np.zeros(len(cells))
++    for a in corner:
++        for axis in range(3):
++            if a[axis]:
++                continue
++            b = tuple(a[i] + (i == axis) for i in range(3))
++            fa, fb = f[tuple((cells + a).T)], f[tuple((cells + b).T)]
++            q = (fa < 0) != (fb < 0)
++            t = fa[q] / (fa[q] - fb[q])
++            p = np.tile(np.array(a, float), (q.sum(), 1))
++            p[:, axis] = t
++            total[q] += p
++            many[q] += 1
++    verts = (cells + total / many[:, None]) * CELL + low
++    quads = []
++    for axis in range(3):
++        u, v = (axis + 1) % 3, (axis + 2) % 3
++        a = inside[tuple(slice(0, size[i] - 1) if i == axis else slice(1, size[i] - 1) for i in range(3))]
++        b = inside[tuple(slice(1, size[i]) if i == axis else slice(1, size[i] - 1) for i in range(3))]
++        e = np.argwhere(a != b)
++        out = a[tuple(e.T)]
++        e = e + [0 if i == axis else 1 for i in range(3)]
++        ring = []
++        for du, dv in ((1, 1), (0, 1), (0, 0), (1, 0)):
++            c = e.copy()
++            c[:, u] -= du
++            c[:, v] -= dv
++            ring.append(number[tuple(c.T)])
++        ring = np.stack(ring, 1)
++        quads.append(np.where(out[:, None], ring, ring[:, ::-1]))
++    return verts, np.concatenate(quads)
++
++
++def shell(cloth, others):
++    """One closed skin round all clothes, without what lies inside, with the bones of the clothes next to it."""
++    from scipy.spatial import cKDTree
++    points, _ = sprinkle(cloth, 1500000)
++    verts, quads = skin_round(points)
++    me = bpy.data.meshes.new('shell')
++    me.from_pydata(verts.tolist(), [], quads.tolist())
++    o = bpy.data.objects.new('shell', me)
++    bpy.context.scene.collection.objects.link(o)
++    bm = bmesh.new()
++    bm.from_mesh(me)
++    bm.normal_update()
++    say('shell', len(bm.faces), 'faces')
++    # what the game can never see: the inner side of coats and sleeves
++    trees = [BVHTree.FromBMesh(bm)] + [BVHTree.FromPolygons([v.co for v in x.data.vertices], [f.vertices for f in x.data.polygons]) for x, _ in others]
++    ways = around(48)
++    gone = set()
++    for f in bm.faces:
++        c = f.calc_center_median() + f.normal * CELL * 0.5
++        if not any(w.dot(f.normal) > 0.05 and not any(t.ray_cast(c, w, 3.0)[0] for t in trees) for w in ways):
++            gone.add(f)
++    for _ in range(3):  # (a few rows round every opening stay)
++        gone -= {f for f in gone if any(g not in gone for e in f.edges for g in e.link_faces)}
++    bmesh.ops.delete(bm, geom=list(gone), context='FACES')
++    bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
++    bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if len(e.link_faces) > 2])  # (where two folds touch: the modifier could not make them lighter)
++    bm.to_mesh(me)
++    no_crumbs(o, CRUMB * 6)
++    # bones
++    names = sorted({g.name for x, _ in cloth for g in x.vertex_groups})
++    places, weights = [], []
++    for x, _ in cloth:
++        name = {g.index: names.index(g.name) for g in x.vertex_groups}
++        w = np.zeros((len(x.data.vertices), len(names)), np.float32)
++        for i, v in enumerate(x.data.vertices):
++            for g in v.groups:
++                w[i, name[g.group]] = g.weight
++        places.append(np.array([v.co for v in x.data.vertices]))
++        weights.append(w)
++    places, weights = np.concatenate(places), np.concatenate(weights)
++    far, near = cKDTree(places).query(np.array([v.co for v in me.vertices]), k=8, workers=4)
++    share = 1.0 / (far + 0.004)
++    w = (weights[near] * share[:, :, None]).sum(1)
++    w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
++    for k, n in enumerate(names):
++        g = o.vertex_groups.new(name=n)
++        for i in np.nonzero(w[:, k] > 0.01)[0]:
++            g.add([int(i)], float(w[i, k]), 'REPLACE')
++    say('shell', len(me.polygons), 'faces outside')
++    return o
++
++
++def around(n):
++    ways = []
++    for i in range(n):
++        z = 1 - 1.3 * (i + 0.5) / n  # (the game looks down on people)
++        r, t = math.sqrt(1 - z * z), i * 2.399963
++        ways.append(Vector((r * math.cos(t), r * math.sin(t), z)))
++    return ways
++
++
+ def fields(sizes, x, y, w, h):
+     """Shares a box out among [(size, key)]: {key: (x, y, w, h)}, none of them long and thin."""
+     if len(sizes) == 1:
+@@ -286,40 +417,48 @@ def look_up(pic, uv):
+     return pic[(uv[:, 1] % 1 * h).astype(int) % h, (uv[:, 0] % 1 * w).astype(int) % w, :3]
+ 
+ 
++def points_of(h, p, many, rng):
++    """Points all over one of the owner's pieces: place, normal, colour as the game dyes it, occlusion-roughness-metal, bumpy normal."""
++    co, no, uv, ta, si, mat = corners(h.data)
++    area = np.linalg.norm(np.cross(co[:, 1] - co[:, 0], co[:, 2] - co[:, 0]), axis=1) + 1e-12
++    t = rng.choice(len(co), many, p=area / area.sum())
++    b = rng.random((many, 2))
++    b = np.where(b.sum(1, keepdims=True) > 1, 1 - b, b)
++    b = np.concatenate([1 - b.sum(1, keepdims=True), b], 1).astype(np.float32)[:, :, None]
++    at, nn, uu, tt = (co[t] * b).sum(1), unit((no[t] * b).sum(1)), (uv[t] * b).sum(1), unit((ta[t] * b).sum(1))
++    col, orm, nrm = np.full((many, 3), 0.55, np.float32), np.tile(np.float32([1.0, 0.55, 0.25]), (many, 1)), nn.copy()
++    for k, slot in enumerate(h.material_slots):
++        q = mat[t] == k
++        a = pic_of(slot.material, 'Base Color')
++        if a is not None:
++            x = look_up(a, uu[q])
++            col[q] = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
++        a = pic_of(slot.material, 'Roughness')
++        if a is not None:
++            orm[q] = look_up(a, uu[q])
++        a = pic_of(slot.material, 'Normal')
++        if a is not None:
++            x = look_up(a, uu[q]) * 2 - 1
++            bi = np.cross(nn[q], tt[q]) * si[t][q][:, None]
++            nrm[q] = unit(tt[q] * x[:, :1] + bi * x[:, 1:2] + nn[q] * x[:, 2:])
++    if p['zone'] == 'cloth':
++        col, orm = dye(col, orm, p['params'])
++    return at, nn, col, orm, nrm
++
++
+ def bake(high, low):
+     """Colour (linear), occlusion-roughness-metal, normal, and which part every pixel belongs to. Every pixel takes after the nearest place
+-    of the same part that faces the same way (rays, as Blender bakes, hit the next fold or the lining and left blotches)."""
++    of the same part (of any of the clothes for their shell: high[i] is a list) that faces the same way (rays, as Blender bakes, hit the
++    next fold or the lining and left blotches)."""
+     from scipy.spatial import cKDTree
+     rng = np.random.default_rng(5)
+     n = SIZE
+     res = {'col': np.zeros((n, n, 3), np.float32), 'orm': np.zeros((n, n, 3), np.float32), 'nrm': np.zeros((n, n, 3), np.float32)}
+     parts = np.zeros((n, n), np.int16)
+-    areas = [sum(f.area for f in h.data.polygons) for h, _ in high]
+-    for i, ((h, p), (c, _)) in enumerate(zip(high, low)):
+-        # points all over the owner's model
+-        co, no, uv, ta, si, mat = corners(h.data)
+-        area = np.linalg.norm(np.cross(co[:, 1] - co[:, 0], co[:, 2] - co[:, 0]), axis=1) + 1e-12
+-        many = int(SAMPLES * fine_of(LOOKED_AT, p) * areas[i] / sum(areas)) + 20000
+-        t = rng.choice(len(co), many, p=area / area.sum())
+-        b = rng.random((many, 2))
+-        b = np.where(b.sum(1, keepdims=True) > 1, 1 - b, b)
+-        b = np.concatenate([1 - b.sum(1, keepdims=True), b], 1).astype(np.float32)[:, :, None]
+-        at, nn, uu, tt = (co[t] * b).sum(1), unit((no[t] * b).sum(1)), (uv[t] * b).sum(1), unit((ta[t] * b).sum(1))
+-        col, orm, nrm = np.full((many, 3), 0.55, np.float32), np.tile(np.float32([1.0, 0.55, 0.25]), (many, 1)), nn.copy()
+-        for k, slot in enumerate(h.material_slots):
+-            q = mat[t] == k
+-            a = pic_of(slot.material, 'Base Color')
+-            if a is not None:
+-                x = look_up(a, uu[q])
+-                col[q] = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
+-            a = pic_of(slot.material, 'Roughness')
+-            if a is not None:
+-                orm[q] = look_up(a, uu[q])
+-            a = pic_of(slot.material, 'Normal')
+-            if a is not None:
+-                x = look_up(a, uu[q]) * 2 - 1
+-                bi = np.cross(nn[q], tt[q]) * si[t][q][:, None]
+-                nrm[q] = unit(tt[q] * x[:, :1] + bi * x[:, 1:2] + nn[q] * x[:, 2:])
++    areas = [sum(sum(f.area for f in h.data.polygons) for h, _ in group) for group in high]
++    for i, (group, (c, p)) in enumerate(zip(high, low)):
++        got = [points_of(h, q, int(SAMPLES * fine_of(LOOKED_AT, p) * sum(f.area for f in h.data.polygons) / sum(areas)) + 20000, rng) for h, q in group]
++        at, nn, col, orm, nrm = (np.concatenate(x) for x in zip(*got))
+         TURN = 0.012  # facing the other way counts as 2.4 cm further away
+         tree = cKDTree(np.concatenate([at, nn * TURN], 1))
+         # the pixels of the light copy
+@@ -340,7 +479,8 @@ def bake(high, low):
+             bar.append(np.stack([1 - u[ok] - v[ok], u[ok], v[ok]], 1))
+         where, tri, bar = np.concatenate(where), np.concatenate(tri), np.concatenate(bar).astype(np.float32)[:, :, None]
+         at, nn, tt = (co[tri] * bar).sum(1), unit((no[tri] * bar).sum(1)), unit((ta[tri] * bar).sum(1))
+-        _, near = tree.query(np.concatenate([at, nn * TURN], 1), k=4, workers=2)
++        out = nn * SKIN if p['zone'] == 'cloth' else 0.0  # (from outside: of a belt over a coat the belt)
++        _, near = tree.query(np.concatenate([at + out, nn * TURN], 1), k=4, workers=2)
+         y, x = where.T
+         res['col'][y, x], res['orm'][y, x] = col[near].mean(1), orm[near].mean(1)
+         w = unit(nrm[near].mean(1))
+@@ -352,35 +492,29 @@ def bake(high, low):
+     return res, parts
+ 
+ 
+-def dye(col, orm, parts, look):
++def dye(c, o, q):
+     """The colours of clothes as actor_lit.gdshader makes them, once and for all. Skin and hair stay as painted: dyed per person."""
+     luma = np.array([0.299, 0.587, 0.114], np.float32)
+     step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+-    for i, (_, p) in enumerate(look):
+-        if p['zone'] != 'cloth':
+-            continue
+-        q, at = p['params'], parts == i + 1
+-        c, metal = col[at], orm[at][:, 2]
+-        lift = q.get('metal_lift', 1.0)
+-        if lift < 0.999:
+-            l0 = np.maximum(c @ luma, 0.0005)
+-            c = np.minimum(c * (1 + (l0 ** (lift - 1) - 1) * step(0.15, 0.55, metal))[:, None], 1)
+-        metal = metal * q.get('metal_amount', 1.0)
+-        mix = q.get('tint_mix', 0.0)
+-        if mix > 0.001:
+-            t = np.array(q['tint_color'], np.float32)
+-            t = np.where(t <= 0.04045, t / 12.92, ((t + 0.055) / 1.055) ** 2.4)
+-            sat = (c.max(1) - c.min(1)) / np.maximum(c.max(1), 0.001)
+-            l = c @ luma
+-            mask = np.clip(np.maximum(1 - step(0.16, 0.38, sat), step(0.15, 0.65, metal) * 0.9), 0, 1) if q.get('selective_metal') else np.ones(len(c))
+-            dyed = t[None] * (l ** q.get('tint_contrast', 1.0) * q.get('tint_gain', 1.65))[:, None]
+-            if q.get('selective_metal'):
+-                dyed = dyed + (t * 0.65 + 0.35)[None] * (l ** 2.4 * 0.35 * step(0.15, 0.7, metal))[:, None]
+-            c = c + (np.clip(dyed, 0, 1) - c) * (mix * mask)[:, None]
+-        col[at] = c
+-        o = orm[at]
+-        o[:, 2] = metal
+-        orm[at] = o
++    metal, lift = o[:, 2], q.get('metal_lift', 1.0)
++    if lift < 0.999:
++        l0 = np.maximum(c @ luma, 0.0005)
++        c = np.minimum(c * (1 + (l0 ** (lift - 1) - 1) * step(0.15, 0.55, metal))[:, None], 1)
++    metal = metal * q.get('metal_amount', 1.0)
++    mix = q.get('tint_mix', 0.0)
++    if mix > 0.001:
++        t = np.array(q['tint_color'], np.float32)
++        t = np.where(t <= 0.04045, t / 12.92, ((t + 0.055) / 1.055) ** 2.4)
++        sat = (c.max(1) - c.min(1)) / np.maximum(c.max(1), 0.001)
++        l = c @ luma
++        mask = np.clip(np.maximum(1 - step(0.16, 0.38, sat), step(0.15, 0.65, metal) * 0.9), 0, 1) if q.get('selective_metal') else np.ones(len(c))
++        dyed = t[None] * (l ** q.get('tint_contrast', 1.0) * q.get('tint_gain', 1.65))[:, None]
++        if q.get('selective_metal'):
++            dyed = dyed + (t * 0.65 + 0.35)[None] * (l ** 2.4 * 0.35 * step(0.15, 0.7, metal))[:, None]
++        c = c + (np.clip(dyed, 0, 1) - c) * (mix * mask)[:, None]
++    o = o.copy()
++    o[:, 2] = metal
++    return c.astype(np.float32), o
+ 
+ 
+ def spread(a, there, times=200):
+@@ -418,16 +552,17 @@ def main():
+     arm, high = load(look)
+     say('loaded', len(high), 'parts')
+     high = cut_hidden(high, look['masks'])
+-    seen = sum(len(o.data.polygons) for o, _ in high)
+-    low = lower(high, min(RICH, max(NEAR, seen * 0.18)), 'near')
++    cloth, bare = [x for x in high if x[1]['zone'] == 'cloth'], [x for x in high if x[1]['zone'] != 'cloth']
++    whole = (shell(cloth, bare), {'node': 'clothes', 'zone': 'cloth'})
++    low = lower([whole], NEAR[0], 'near') + lower(bare, NEAR[1], 'near')
++    bpy.data.objects.remove(whole[0])
+     lay_out(low)
+-    res, parts = bake(high, low)
++    res, parts = bake([cloth] + [[x] for x in bare], low)
+     if look['body_sheets']:
+         say('NOTE: body sheets', look['body_sheets'], 'are not used')
+     there = parts > 0
+-    dye(res['col'], res['orm'], parts, high)
+     zone = np.zeros(parts.shape + (1,), np.float32)
+-    for i, (_, p) in enumerate(high):
++    for i, (_, p) in enumerate(low):
+         zone[parts == i + 1] = ZONE[p['zone']]
+     col = smaller(res['col'], there)
+     col = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.maximum(col, 1e-6) ** (1 / 2.4) - 0.055)
+@@ -437,20 +572,18 @@ def main():
+     save(id_ + '_nrm', nrm / np.linalg.norm(nrm, axis=-1, keepdims=True) * 0.5 + 0.5, 92)
+     save(id_ + '_orm', smaller(res['orm'], there, 2), 90)
+     # the meshes: one object each, bound to the bones
++    far = []
++    for i, (c, p) in enumerate(low):  # (out of the finer one: they share the pictures)
++        d = c.copy()
++        d.data = c.data.copy()
++        bpy.context.scene.collection.objects.link(d)
++        only(d)
++        m = d.modifiers.new('less', 'DECIMATE')
++        m.ratio = FAR[min(i, 1)] / NEAR[min(i, 1)]
++        bpy.ops.object.modifier_apply(modifier='less')
++        far.append(d)
+     done = []
+-    for name, total in (('near', None), ('far', FAR)):
+-        obs = [c for c, _ in low] if total is None else []
+-        if total is not None:
+-            c = done[0].copy()
+-            c.data = done[0].data.copy()
+-            bpy.context.scene.collection.objects.link(c)
+-            only(c)
+-            no_crumbs(c, CRUMB * 3)
+-            m = c.modifiers.new('less', 'DECIMATE')
+-            m.ratio = total / len(c.data.polygons)
+-            bpy.ops.object.modifier_move_to_index(modifier='less', index=0)
+-            bpy.ops.object.modifier_apply(modifier='less')
+-            obs = [c]
++    for name, obs in (('near', [c for c, _ in low]), ('far', far)):
+         only(*obs)
+         if len(obs) > 1:
+             bpy.ops.object.join()
+@@ -458,12 +591,11 @@ def main():
+         o.name = o.data.name = name
+         o.data.materials.clear()
+         o.data.shade_smooth()
+-        if total is None:
+-            bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
+-            bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+-            o.modifiers.new('bones', 'ARMATURE').object = arm
+-            o.parent = arm
+-            o.matrix_parent_inverse = arm.matrix_world.inverted()
++        bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
++        bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
++        o.modifiers.new('bones', 'ARMATURE').object = arm
++        o.parent = arm
++        o.matrix_parent_inverse = arm.matrix_world.inverted()
+         done.append(o)
+         say(name, len(o.data.polygons), 'triangles')
+     for h, _ in high:
+diff --git a/tools/world3d/shot_game.sh b/tools/world3d/shot_game.sh
+index e3448151..f170cfb9 100644
+--- a/tools/world3d/shot_game.sh
++++ b/tools/world3d/shot_game.sh
+@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../.." || exit 1; eval "$(tools/world3d/cloud/w3 env)"
+ export XDG_DATA_HOME="${XDG_DATA_HOME:-$PWD/build/xdg}"; mkdir -p "$XDG_DATA_HOME"
+ OUT="$(realpath -m "$1")"; shift; case " $*" in *" --seed="*) ;; *) set -- --seed=1 "$@";; esac; LOG="${LOG:-$OUT.log}"; mkdir -p "$(dirname "$OUT")"
+ timeout "${LIMIT:-400}" xvfb-run -a -s "-screen 0 2160x2160x24" "$GODOT" --path . --audio-driver Dummy --resolution "${SIZE:-1080x1920}" \
+-  --script res://tools/world3d/shot_game.gd -- --view3d=1 --nosave --out="$OUT" "$@" >"$LOG" 2>&1
++  --script res://tools/world3d/${SHOT_BY:-shot_game}.gd -- --view3d=1 --nosave --out="$OUT" "$@" >"$LOG" 2>&1
+ C=$?; grep -E "^SHOT|SCRIPT ERROR|Parse Error|^ERROR" "$LOG" | cut -c1-300 | head -20
+ grep -q "^SHOT" "$LOG" || { echo "NO PICTURE (exit $C), see $LOG"; exit 1; }
+ [ $C = 0 ] || echo "(the game ended with exit $C after the picture; 124: LIMIT was too short, pictures may be missing)"
+diff --git a/tools/world3d/stride.gd b/tools/world3d/stride.gd
+new file mode 100644
+index 00000000..079a7e06
+--- /dev/null
++++ b/tools/world3d/stride.gd
+@@ -0,0 +1,139 @@
++extends SceneTree
++## How far the feet of a walking clip push back, per second and per unit of size: Crowd sets the clip's pace from it, so that no foot slides.
++##   godot --headless --path . --script res://tools/world3d/stride.gd [-- --write]     (--write: into data/world3d/gaits.json)
++## Measured on the soles of the bodies themselves: at every moment the lowest point of both feet carries the weight, and what carries
++## the weight must stand still on the ground.
++
++const FILE := "res://data/world3d/gaits.json"
++const STEPS := 60  # moments of a clip
++const SOLE := 0.05  # units over the ground: what counts as sole, standing
++const POINTS := 90
++const LIFTED := 0.035  # units: a foot higher than this over the clip's lowest place carries nothing
++
++
++func _initialize() -> void:
++	_go.call_deferred()
++
++
++func _go() -> void:
++	var all := {}  # "f walk" -> [units a second of every look]
++	for id: String in PeopleLook.data()["sheets"]:
++		if not Crowd.has(id):
++			continue
++		for gait: String in ["walk", "run"]:
++			var m := measure(id, gait, root)
++			all.get_or_add(id.left(1) + " " + gait, []).append(m.speed)
++			print("STRIDE %-16s %-4s clip %.3f s, feet %.3f units/s (from %.3f to %.3f while they carry), feet down %.0f %%" % [id, gait, m.length, m.speed, m.least, m.most, m.carries * 100.0])
++	var out := {}
++	for k: String in all:
++		var v: Array = all[k]
++		v.sort()
++		print("STRIDE of %s: middle %.4f, looks from %.4f to %.4f (%d)" % [k, v[v.size() / 2], v[0], v[-1], v.size()])
++		out.get_or_add(k.left(1), {})[k.substr(2)] = snappedf(v[v.size() / 2], 0.001)
++	if "--write" in OS.get_cmdline_user_args():
++		var was: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
++		was["ground_speed"] = out
++		var f := FileAccess.open(FILE, FileAccess.WRITE)
++		f.store_string(JSON.stringify(was, "\t", false) + "\n")
++	quit()
++
++
++## {speed: units a second at which the soles stand still, least, most: of single moments, length: of the clip in seconds}
++static func measure(id: String, gait: String, under: Node) -> Dictionary:
++	var a := Actor3D.new("townsfolk")
++	under.add_child(a)
++	Crowd.dress(a.body, id, "e8b48c", "6b412a")
++	a.body.rotation = Vector3.ZERO
++	var walk := Walk.new(a, id)
++	var player: AnimationPlayer = a.body._anim_player
++	player.play(ActorRig.CLIP_MAP[gait], 0.0)
++	var length := player.current_animation_length
++	var at: Array[PackedVector3Array] = []
++	var floor_ := INF
++	for i in STEPS + 1:
++		at.append(walk.soles(length * float(i) / STEPS))
++		for p in at[i]:
++			floor_ = minf(floor_, p.y)
++	a.free()
++	var speeds: Array[float] = []
++	for i in STEPS:
++		var d := Walk.push(at[i], at[i + 1], floor_)
++		if not is_nan(d):  # (running, both feet are in the air for a while)
++			speeds.append(d * STEPS / length)
++	speeds.sort()  # (the middle one: where the weight goes from one foot to the other both move a little)
++	return {"speed": speeds[speeds.size() / 2], "length": length, "carries": speeds.size() / float(STEPS), "least": speeds[speeds.size() / 10], "most": speeds[speeds.size() * 9 / 10]}
++
++
++## The soles of somebody walking.
++class Walk:
++	var actor: Actor3D
++	var _points: Array = []  # [[bone, weight, place at rest], ...] of each
++	var _mesh: MeshInstance3D
++
++
++	func _init(a: Actor3D, _id: String) -> void:
++		actor = a
++		_mesh = (a.body._mounted_slots["crowd"] as Array[MeshInstance3D])[0]
++		var s := _mesh.mesh.surface_get_arrays(0)
++		var v: PackedVector3Array = s[Mesh.ARRAY_VERTEX]
++		var b: PackedInt32Array = s[Mesh.ARRAY_BONES]
++		var w: PackedFloat32Array = s[Mesh.ARRAY_WEIGHTS]
++		var n := b.size() / v.size()
++		var feet := {}
++		for i in _mesh.skin.get_bind_count():
++			var bone := a.body._skeleton.get_bone_name(_mesh.skin.get_bind_bone(i))
++			feet[i] = bone.contains("Foot") or bone.contains("Toe")
++		var low := INF
++		for p in v:
++			low = minf(low, p.y)
++		var all: Array = []
++		for i in v.size():
++			if v[i].y > low + SOLE or not feet[b[i * n]]:
++				continue
++			var p: Array = []
++			for k in n:
++				if w[i * n + k] > 0.01:
++					p.append([_mesh.skin.get_bind_bone(b[i * n + k]), w[i * n + k], _mesh.skin.get_bind_pose(b[i * n + k]) * v[i]])
++			all.append(p)
++		for i in all.size():
++			if i % maxi(1, all.size() / POINTS) == 0:
++				_points.append(all[i])
++
++
++	## Where the points of both soles are at a moment of the clip, before the body.
++	func soles(at: float) -> PackedVector3Array:
++		var player := actor.body._anim_player
++		player.seek(minf(at, player.current_animation_length - 0.0001), true)
++		return now()
++
++
++	func now() -> PackedVector3Array:
++		var sk := actor.body._skeleton
++		var to := actor._holder.transform * actor.body.transform * actor.body._skeleton_place()
++		var pose := {}
++		var out := PackedVector3Array()
++		for p: Array in _points:
++			var at := Vector3.ZERO
++			for q: Array in p:
++				if not pose.has(q[0]):
++					pose[q[0]] = to * sk.get_bone_global_pose(q[0])
++				at += (pose[q[0]] as Transform3D) * (q[2] as Vector3) * (q[1] as float)
++			out.append(at)
++		return out
++
++
++	## How far the ground went back under the feet between two moments: the way of the lowest points. NAN: no foot is down.
++	static func push(a: PackedVector3Array, b: PackedVector3Array, floor_: float) -> float:
++		var low := INF
++		for i in a.size():
++			low = minf(low, a[i].y + b[i].y)
++		if low / 2.0 > floor_ + LIFTED:
++			return NAN
++		var way := 0.0
++		var many := 0.0
++		for i in a.size():
++			var over := (a[i].y + b[i].y - low) / 2.0
++			if over < 0.012:
++				way += a[i].z - b[i].z
++				many += 1.0
++		return way / many
+diff --git a/tools/world3d/stride.gd.uid b/tools/world3d/stride.gd.uid
+new file mode 100644
+index 00000000..f52a48f7
+--- /dev/null
++++ b/tools/world3d/stride.gd.uid
+@@ -0,0 +1 @@
++uid://cv85xxmac13e7

@@ -7,10 +7,10 @@ extends Node
 const SECONDS := 10.0  # at each place and hour
 const WARM := 2.5  # before the counting starts
 const HOURS: Array[float] = [12.0, 22.0]
-## The places with the most triangles and draw calls of all that were counted (docs/plans/world_rebuild, S3-31 and S2-71), by layout version.
+## The places with the most triangles and draw calls of all that were counted (docs/plans/world_rebuild/handover/2026-12-27/coordinator_thread.md), by layout version.
 const PLACES := {
 	8: {"seed": 7, "at": {"market square": Vector2i(21, -13), "main street": Vector2i(-14, 16), "thick grove": Vector2i(-222, 252)}},
-	9: {"seed": 9, "at": {"garden street": Vector2i(50, -9), "crossroads": Vector2i(3, -45), "tavern corner": Vector2i(-57, -4), "home street": Vector2i(76, 24)}},
+	9: {"seed": 9, "at": {"south street": Vector2i(1, 61), "garden street": Vector2i(50, -9), "crossroads": Vector2i(3, -45), "tavern corner": Vector2i(-57, -4)}},
 }
 
 static var version := 0  # 0: no test

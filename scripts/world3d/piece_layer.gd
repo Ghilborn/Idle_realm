@@ -12,6 +12,7 @@ const ARRAYS: Array[String] = ["library", "models_out", "models_big", "models_fi
 const SUN_ON_BUSHES := 4  # from this quality step on a bush casts a shadow of its own
 const FULL_WARES := 3  # from this step on each fruit on a stall is round
 const SUN_ON_LOAD := 4  # and so do the wares on a stall
+const HEDGE_ROOM := 0.95  # cells between the middle of a hedge and the next bush or flower bed
 const ROWS := 4  # rows of cells in one go
 
 var _plain := Grey3D.Things.new()
@@ -71,6 +72,9 @@ static func _ids() -> Dictionary:
 	for row: Array in (cfg().beds.rows as Array) + [cfg().beds.lawn]:
 		for p: Array in row:
 			out[String(p[0])] = true
+	if Hedges3D.on():
+		for id: String in Hedges3D.STRAIGHT + [Hedges3D.CORNER, Hedges3D.END]:
+			out[id] = true
 	return out
 
 
@@ -78,6 +82,9 @@ static func _ids() -> Dictionary:
 func _fetch() -> void:
 	var id: String = _to_fetch.pop_back()
 	ResourceLoader.load_threaded_get(Pieces3D.FILES % id)
+	if id.begins_with("tr_") and Plants3D.is_tree(id):
+		for every: int in Plants3D.WIDER:
+			Plants3D.light_mesh(id, every)
 	if _street.has(id):
 		Pieces3D.mesh_of(id, 1)
 		FrontOnly.learn(Pieces3D.mesh_of(id), id.ends_with("_goods") or id.ends_with("_stores"))
@@ -102,13 +109,22 @@ func load_chunk(chunk: Vector2i) -> bool:
 			return false
 		if not FlowerBeds.go_on(view, job[2], job[0]):
 			return false
+		var at_walls: Array = WallGreen.houses(world.generator, Rect2i(chunk * n, Vector2i(n, n))) if WallGreen.wanted() else []
+		for h: Array in at_walls:
+			KitHouse.request(h[1])
+		if not at_walls.all(func(h: Array) -> bool: return KitHouse.ready(h[1])):
+			return false
 		_half.erase(chunk)
 		_again.erase(chunk)
 		FlowerBeds.at_doors(world.generator, Rect2i(chunk * n, Vector2i(n, n)), job[0])
+		for h: Array in at_walls:
+			WallGreen.plant(world.generator, h[0], h[1], KitHouse.pieces_of(h[1]), Rect2i(chunk * n, Vector2i(n, n)), job[0])
 		if view.lamps != null:
 			for id: String in job[0]:
 				if id.contains("bed"):
 					job[0][id] = (job[0][id] as Array).filter(func(t: Transform3D) -> bool: return not view.lamps.by_lamp(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5), float(cfg().street_lamps.bare)))
+		if Hedges3D.on():
+			_hedges(chunk, job[0])
 		_plants.set_chunk(chunk, job[0], cfg().foot, LIFT)
 		return true
 	for y in range(job[1], mini(int(job[1]) + ROWS, n)):
@@ -116,6 +132,38 @@ func load_chunk(chunk: Vector2i) -> bool:
 			_plant(chunk * n + Vector2i(x, y), Vector2(x, y), job[0])
 	job[1] += ROWS
 	return false
+
+
+## The hedge round a town goes to the plants; bushes and flowers make room for it.
+func _hedges(chunk: Vector2i, into: Dictionary) -> void:
+	var n := world.chunk_size
+	var here := Rect2i(chunk * n, Vector2i(n, n))
+	var town: SettlementTown = null
+	for corner: Vector2i in [here.position, here.end - Vector2i.ONE, Vector2i(here.position.x, here.end.y - 1), Vector2i(here.end.x - 1, here.position.y)]:
+		if town == null:  # (a town is larger than a chunk: one of its corners lies in it)
+			town = TerrainArt.town_at(world.generator, corner)
+	if town == null:
+		return
+	var laid := Hedges3D.of_town(world.generator, town, here.grow(2))
+	if laid.is_empty():
+		return
+	for id: String in into:
+		if not Plants3D.is_tree(id):
+			into[id] = (into[id] as Array).filter(func(t: Transform3D) -> bool:
+				var at := Vector2(t.origin.x, t.origin.z) + Vector2(here.position)
+				var c := Vector2i(at.round())
+				for x in range(-1, 2):
+					for y in range(-1, 2):
+						if laid.has(c + Vector2i(x, y)) and at.distance_to(Vector2(c + Vector2i(x, y))) < HEDGE_ROOM:
+							return false
+				return true)
+	for c: Vector2i in laid:
+		if here.has_point(c):
+			var id: String = laid[c][0]
+			if not into.has(id):
+				into[id] = []
+			var up := Iso3D.up_of_px((world.generator.height_at(c) + world.generator.land_level(Vector2(c))) * Heights.level_px())
+			into[id].append(Transform3D(Basis(Vector3.UP, deg_to_rad(laid[c][1])), Vector3(c.x - here.position.x, up, c.y - here.position.y)))
 
 
 func free_chunk(chunk: Vector2i) -> void:
@@ -148,12 +196,13 @@ func step(delta: float) -> void:
 		var sun_way: Vector3 = view.clock.now.sun_dir if view.clock.live_sun else Vector3.ZERO
 		var covers: Array[ScreenSieve.Cover] = _houses.covers if _houses != null else ([] as Array[ScreenSieve.Cover])
 		var covers_for := _houses.covers_for if _houses != null else 0
+		_plants.hero = view.place_of(hero)
 		var again := _plants.look(view.rig.camera, picture.x / maxf(picture.y, 1.0), sun_way, delta, covers, covers_for)
 		var shown := _plants.picture()
 		if again or _still.is_new():
 			_still.look(shown[0], shown[1], sun_way, covers, covers_for)
 		if view.ground != null and (again or view.ground.grass.is_new()):
-			view.ground.grass.show_only(Rect2(shown[0] - shown[1], shown[1] * 2.0))
+			view.ground.grass.show_only(Rect2(shown[0] - shown[1], shown[1] * 2.0), _plants)
 
 
 func shift(by: Vector3) -> void:
@@ -164,6 +213,14 @@ func shift(by: Vector3) -> void:
 
 ## What grows on a cell goes into `into`. `at`: the cell in its chunk.
 func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
+	if Mountains3D.wanted() and view.mountains.is_rock(cell):
+		var p := view.mountains.plant_at(cell)
+		if not p.is_empty():
+			var up_ := view.ground.height_at(Vector2(cell) + Vector2(0.5, 0.5))
+			if not into.has(p[0]):
+				into[p[0]] = []
+			into[p[0]].append(Transform3D(Basis(Vector3.UP, _turn(p[0], world.generator.cell_random(cell, 75))).scaled(Vector3.ONE * float(p[1])), Vector3(at.x, up_, at.y)))
+		return
 	var code := plant_of(world.generator, cell)
 	if code == "":
 		if TerrainArt.plant_at(world.generator, cell) == SettlementPlanting.FLOWERS and not TerrainArt.town_at(world.generator, cell).is_island(cell):
@@ -262,7 +319,10 @@ func add_item(item: Dictionary) -> Variant:
 	var node := Node3D.new()
 	node.position = Iso3D.place(item.cell, Iso3D.up_of_px((world.generator.height_at(item.cell) + world.generator.land_level(Vector2(item.cell))) * Heights.level_px()))
 	node.position += Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
-	_set_pieces(node, list, _turn_of(item.data))
+	var turn := _turn_of(item.data)
+	if kind == "standing_stone" and not item.data.has("turn"):  # (no two look the same way)
+		turn = float(posmod(hash([item.cell, "stone"]), 80) - 40)
+	_set_pieces(node, list, turn)
 	if cfg().sized.has(kind):
 		node.scale = Vector3.ONE * float(item.data.get("size", cfg().sized[kind])) / float(cfg().sized[kind])
 	if kind.begins_with("stall") or kind.begins_with("chest"):

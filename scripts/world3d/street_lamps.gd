@@ -201,9 +201,13 @@ static func is_clear(gen: WorldGenerator, town: SettlementTown, p: Vector2, way:
 			for i in 4:
 				if p.distance_to(door + to * i) < (2.2 if i < 2 else 1.3):
 					return false
+			if to.x + to.y > 0.0:  # nor between the door and the camera, which looks along (-1, -1)
+				var out := (p - door).dot(to) - 0.5
+				if out > 0.0 and out < 3.0 and absf((p - door).dot(Vector2(to.y, to.x)) - out) < 0.6:
+					return false
 	for t: Dictionary in town.props:
 		var wide := float(PieceLayer.cfg().sized.get(t.kind, 1)) * 0.5
-		if Vector2(t.cell).distance_to(p - Vector2(0.5, 0.5)) < wide + (1.4 if String(t.kind) == "stall" else 0.9):
+		if Vector2(t.cell).distance_to(p - Vector2(0.5, 0.5)) < wide + (1.4 if String(t.kind) == "stall" else 1.7 if String(t.kind).begins_with("statue") else 0.9):
 			return false
 	return true
 

@@ -140,9 +140,10 @@ def outline(w, h, r, n):
     return np.array(pts), np.array(cor)
 
 
-def plank(p, q, w, h, up=(0, 0, 1), bend=None, tone=0.0, age=.5, wear=.5, chips=.5, kind='wood', r=None, segs=3, cuts=(0, 0), taper=1.0, ends=(True, True), make_low=True, curve=None, soft=0.0, split=.5):
+def plank(p, q, w, h, up=(0, 0, 1), bend=None, tone=0.0, age=.5, wear=.5, chips=.5, kind='wood', r=None, segs=3, cuts=(0, 0), taper=1.0, ends=(True, True), make_low=True, curve=None, soft=0.0, split=.5, shape=None, rows=(), carve=None):
     """A board from p to q, w wide (across `up`) and h thick. bend: how far its middle leaves the straight line (across, up). cuts: how askew its ends
-    are sawn. curve(t) -> an offset (n, 3) in the world, for bent work. ends: is there an end to see. soft: rounder, as a limb is."""
+    are sawn. curve(t) -> an offset (n, 3) in the world, for bent work. ends: is there an end to see. soft: rounder, as a limb is.
+    shape(t): its width along the way, of 1; rows: more places t where the light mesh needs a ring. carve(s, a) -> 0..1: cut into its upper face."""
     p, q = np.asarray(p, float), np.asarray(q, float)
     L = float(np.linalg.norm(q - p))
     F = frame(p, q, up)
@@ -157,7 +158,7 @@ def plank(p, q, w, h, up=(0, 0, 1), bend=None, tone=0.0, age=.5, wear=.5, chips=
         wob = np.stack([s * 1.7 + s0[0], np.full_like(s, s0[1]), np.zeros_like(s)], 1)
         k = (1 + .05 * noise(wob)) * (1 + (taper - 1) * t)
         k2 = (1 + .05 * noise(wob + 31.7)) * (1 + (taper - 1) * t)
-        a, b = ab[:, 0] * k, ab[:, 1] * k2
+        a, b = ab[:, 0] * k * (1 if shape is None else shape(t)), ab[:, 1] * k2
         tw = twist * (t - .5) * 2
         a, b = a * np.cos(tw) - b * np.sin(tw), a * np.sin(tw) + b * np.cos(tw)
         off = np.sin(np.pi * t)
@@ -185,8 +186,9 @@ def plank(p, q, w, h, up=(0, 0, 1), bend=None, tone=0.0, age=.5, wear=.5, chips=
     crack = np.abs(noise(gs * (1.1, 22, 22) + 40))  # a split runs along the grain, open towards the ends
     open_ = np.clip(near * 1.3 + .8 * noise(gs * (1.3, 3, 3) + 60) - .30, 0, 1) * split * 2
     dent -= .010 * np.clip(1 - crack / .045, 0, 1) * np.clip(open_, 0, 1) * min(1, min(w, h) / .04)
-    v = v + n * (dent + chip)[:, None]
-    par = np.stack([np.full(len(v), tone), np.full(len(v), age), np.zeros(len(v)), wear + .8 * np.clip(-chip / .006, 0, 1)], 1)
+    cut = np.clip(carve(T * L, O[:, 0]), 0, 1) * (O[:, 1] > h * .3) if carve else np.zeros(len(v))
+    v = v + n * (dent + chip - .010 * cut)[:, None]
+    par = np.stack([tone - 4.0 * cut, age * (1 - cut), np.zeros(len(v)), wear + .8 * np.clip(-chip / .006, 0, 1)], 1)
     put(kind, v, f, gs, par)
     for side in (0, 1):  # end grain
         if not ends[side]:
@@ -216,7 +218,7 @@ def plank(p, q, w, h, up=(0, 0, 1), bend=None, tone=0.0, age=.5, wear=.5, chips=
     lo = np.array([(w / 2, h / 2), (-w / 2, h / 2), (-w / 2, -h / 2), (w / 2, -h / 2)]) * .985 if small else outline(w, h, r * .75, 0)[0]
     m = len(lo)
     eb = min(.4 / max(segs, 1), r * .8 / L)
-    ts = np.linspace(0, 1, segs + 1)
+    ts = np.unique(np.concatenate([np.linspace(0, 1, segs + 1), rows]))
     rows = [(0, 1 - .45 * r / min(w, h) * (0 if small else 1))] * (0 if small else 1) + [(max(x, eb) if x < .5 else min(x, 1 - eb), 1.0) if not small else (x, 1.0) for x in ts] + [(1, 1 - .45 * r / min(w, h))] * (0 if small else 1)
     v = np.concatenate([place(np.full(m, x), lo * z) for x, z in rows])
     f = grid(len(rows), m, wrap_v=True)

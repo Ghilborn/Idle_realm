@@ -63,18 +63,6 @@ def small(items):
 
 
 # ---- for horses and carts ----------------------------------------------------------------------------------------------------
-def hitching_post():
-    """A rail on two stout posts with iron rings; horses stand before and behind it."""
-    items = [bar((-.66, 0, .86), (.66, 0, .86), .10, .10, 'wood', .10, .014)]
-    for x in (-.50, .50):
-        items += [block((x, 0, 0), (.13, .13, 1.02), 'woodd', .16, .014), block((x, 0, 1.02), (.15, .15, .035), 'woodd', .26, .010)]
-        items += small([block((x, 0, 0), (.24, .24, .07), 'stoned', None, .016, 12, STONE)])
-        items += small([bar((x * .96, 0, .52), (x * .54, 0, .82), .06, .06, 'woodd', .10, .006)])
-    solids(items)
-    for x in (-.24, .24):
-        ring((x, -.062, .80), .052, .010, surface('iron', .5))
-
-
 def wheel(x, y, z, r, wide, spokes=8, turn=0.0):
     """A cart's wheel that rolls along x: felloes, spokes, nave, iron tyre."""
     items = []
@@ -114,22 +102,6 @@ def cart():
         sack(x, y, h(x) + .02, s)
 
 
-def barrow():
-    """A wheelbarrow."""
-    items = []
-    n = 3
-    for i in range(n):
-        y = -.20 + .40 * (i + .5) / n
-        items.append(bar((-.34, y, .34), (.34, y, .42), .125, .028, 'plank', dice(.14)))
-    for s in (-1, 1):
-        items.append(bar((-.95, s * .30, .52), (.62, s * .09, .22), .05, .05, 'wood', .10, .008))
-        items.append(bar((-.36, s * .235, .47), (.36, s * .225, .54), .026, .20, 'plank', dice(.12), .006))
-        items.append(bar((-.28, s * .26, 0), (-.22, s * .23, .40), .05, .05, 'woodd', .15, 0))
-    items.append(bar((.36, -.22, .53), (.36, .22, .53), .026, .22, 'plank', dice(.12), .006))
-    items += wheel(.60, 0, .20, .20, .05, 6)
-    solids(items)
-
-
 # ---- to sit, to read, to show the way ----------------------------------------------------------------------------------------
 def bench():
     """A plank bench with a back."""
@@ -138,22 +110,6 @@ def bench():
         items += [bar((x, .14, 0), (x, .30, .98), .07, .06, 'woodd', .16, .010, (0, 1., 0)), bar((x, -.17, 0), (x, -.16, .42), .07, .07, 'woodd', .16, .010, (0, 1., 0)),
                   bar((x, -.20, .39), (x, .18, .39), .06, .07, 'woodd', .12, 0)]
     items += [bar((-.74, .205, .70), (.74, .205, .70), .034, .13, 'plank', dice(.1)), bar((-.74, .245, .89), (.74, .245, .89), .034, .13, 'plank', dice(.1))]
-    solids(items)
-
-
-def signpost():
-    """A post with three pointing boards, a little roof over them. No letters: a mark is burnt into each."""
-    items = [block((0, 0, 0), (.15, .15, 2.35), 'woodd', .18, .016), block((0, 0, 0), (.42, .40, .10), 'stoned', None, .02, 20, STONE), block((.10, .06, .08), (.24, .22, .08), 'stone', None, .02, 50, STONE)]
-    for z, turn, long, col in ((2.02, 8, .80, 'plank'), (1.72, 188, .72, 'wood'), (1.42, 100, .66, 'plank')):
-        a = math.radians(turn)
-        f = np.array([(math.cos(a), math.sin(a), 0), (0, 0, 1.), (math.sin(a), -math.cos(a), 0)])
-        o = np.array((0, 0, z)) + f[2] * .092
-        items.append(Solid(o, f, [(-.20, -.105), (long - .12, -.105), (long, 0), (long - .12, .105), (-.20, .105)], .020, c(col, dice(.1) + .12), WOOD, R.random() * 9, bev=chip(.008)))
-        mark = o + f[0] * (long * .40) + f[2] * .022
-        items += small([Solid(mark, f, [(-.16, -.016), (.05, -.016), (.05, -.05), (.13, 0), (.05, .05), (.05, .016), (-.16, .016)], .003, c('woodd', -.35), WOOD, bev=0)])
-        items += small([box(o - f[0] * .02 + f[2] * .022, (.030, .030, .012), c('iron', .3), 0, R=f, bev=0)])
-    for s in (-1, 1):
-        items.append(bar((0, 0, 2.52), (s * .24, 0, 2.36), .40, .035, 'woodd', .22, .008, (0, 1., 0)) if False else Solid((s * .115, 0, 2.43), np.stack([(s * .83, 0, -.55), (0, s * 1., 0), (.55 * s, 0, .83)]), [(-.15, -.19), (.15, -.19), (.15, .19), (-.15, .19)], .018, c('plank', .05), WOOD, R.random() * 9, bev=chip(.008)))
     solids(items)
 
 
@@ -191,17 +147,6 @@ def bucket(x=0.0, y=0.0, z=0.0, s=1.0, full=True):
                 rod((x + .10 * s, y - .10 * s, z + .36 * s), (x + .15 * s, y, z + .26 * s), .007, c('iron', .3), 0, n=4)])
 
 
-def tub():
-    """Half a barrel full of earth, for flowers (things.json sets a small rose bush into it)."""
-    seg = 9 if LOW[0] else 14
-    t = [dice(.16) for _ in range(seg)]
-    turned([(.225, 0), (.262, .17), (.275, .34)], 0, 0, lambda i, k: surface('barrel', t[k] + .05), seg)
-    turned([(.275, .34), (.248, .34), (.246, .29)], 0, 0, lambda i, k: surface('barrel', t[k] + (.2 if i == 0 else -.2)), seg)
-    disc(.247, .30, 0, 0, surface('earth'), seg)
-    for a, b, r in ((.05, .10, .238), (.24, .29, .268)):
-        turned([(r, a), (r + .012, a), (r + .018, b), (r + .006, b)], 0, 0, lambda i, k: surface('iron', .35), seg)
-
-
 # ---- round a yard ------------------------------------------------------------------------------------------------------------
 def post(x, y=0.0, h=1.08):
     return [block((x, y, 0), (.11, .11, h), 'greyd', .06 + dice(.05), .014)]
@@ -235,42 +180,6 @@ def ladder():
         _, y, z = top(t)
         items.append(round_((-.24, y, z), (.24, y, z), .020, 'plank', dice(.1), 6))
     solids(items)
-
-
-def laundry():
-    """A line between two posts, with a sheet, a shirt and trousers on it."""
-    items = []
-    for s in (-1, 1):
-        items += [block((s * 1.20, 0, 0), (.10, .10, 1.98), 'woodd', .16, .012), bar((s * 1.20, -.22, 1.90), (s * 1.20, .22, 1.90), .06, .06, 'woodd', .2, .008)]
-    solids(items)
-    sag = lambda x: 1.86 - .10 * (1 - (x / 1.2) ** 2)
-    n = 4 if LOW[0] else 8
-    solids([rod((-1.2 + 2.4 * i / n, 0, sag(-1.2 + 2.4 * i / n)), (-1.2 + 2.4 * (i + 1) / n, 0, sag(-1.2 + 2.4 * (i + 1) / n)), .009, c('rope'), 0, n=4) for i in range(n)])
-    cloth(-1.02, -.30, .78, 'linen', sag)
-    for x0, x1, h, col in ((-.16, .30, .56, 'red'), (.50, .92, .70, 'blue')):
-        cloth(x0, x1, h, col, sag)
-    cloth(-.32, -.16, .24, 'red', sag)
-    cloth(.30, .46, .24, 'red', sag)
-
-
-def cloth(x0, x1, h, col, sag, waves=2.0):
-    """Hangs in folds from the line; both sides."""
-    from setkit.core import add
-    nx, nz = (3, 1) if LOW[0] else (max(3, round((x1 - x0) / .09)), 3)
-    o = R.random() * 6
-    v = []
-    for j in range(nz + 1):
-        for i in range(nx + 1):
-            u, w = i / nx, j / nz
-            x = x0 + (x1 - x0) * u
-            v.append((x, sag(x) + .012 - h * w, -(.05 * w * math.sin(o + u * waves * math.tau) + .012 * math.sin(3 * o + w * 5))))
-    f = [[j * (nx + 1) + i, (j + 1) * (nx + 1) + i, (j + 1) * (nx + 1) + i + 1, j * (nx + 1) + i + 1] for j in range(nz) for i in range(nx)]
-    k = len(v)
-    v = v + [(x, y, z - .004) for x, y, z in v]
-    f = f + [[i + k for i in q[::-1]] for q in f]
-    m = surface(col)
-    from street_tools import CALM
-    add(v, f, [CALM] * sum(map(len, f)), m, True)
 
 
 def coop():
@@ -316,34 +225,6 @@ def roof(half_long, half, z, pitch, rows, n, col, thick=.022, gable=True):
             x = s * (half_long - .08)
             items.append(Solid((x, 0, z), np.array([(0, 1., 0), (0, 0, 1.), (1., 0, 0)]), [(-half * .72, -.02), (half * .72, -.02), (0, half * math.tan(t) - .05)], .014, c('grey', dice(.1)), WOOD, 2.0, bev=0))
     return items
-
-
-def outhouse():
-    """A privy: a hut of boards, a door with a moon cut in it."""
-    items = []
-    for x in (-.44, .44):
-        for y in (-.44, .44):
-            items.append(block((x, y, 0), (.10, .10, 2.0), 'woodd', .16, .012))
-    for i in range(5):
-        a = -.39 + .78 * (i + .5) / 5
-        for s in (-1, 1):
-            items.append(block((s * .45, a, .06), (.032, .150, 1.92), 'grey', dice(.16), .006))
-        items.append(block((a, .45, .06), (.150, .032, 1.92), 'grey', dice(.16), .006))
-    for i in range(4):
-        a = -.34 + .68 * (i + .5) / 4
-        items.append(block((a, -.462, .10), (.164, .030, 1.78), 'grey', dice(.14) + .16, .008))
-    items += [bar((-.44, -.46, 1.95), (.44, -.46, 1.95), .06, .10, 'woodd', .15, .010), block((0, -.56, 0), (.80, .24, .10), 'stoned', None, .02, 0, STONE)]
-    items += [bar((-.32, -.484, z), (.32, -.484, z), .018, .09, 'woodd', .2, 0) for z in (.45, 1.50)]
-    items += roof(.62, .66, 2.0, 30, 3, 5, 'greyd')
-    solids(items)
-    if not LOW[0]:
-        from setkit.core import add
-        from street_tools import CALM
-        a = [(math.cos(t) * .085, math.sin(t) * .085) for t in np.linspace(1.9, 4.4 + .0, 7)]
-        b = [(math.cos(t) * .070 + .040, math.sin(t) * .070) for t in np.linspace(4.2, 2.1, 7)]
-        p = [(x + .02, 1.66 + y, .4785) for x, y in a + b]
-        add(p, [[i, 13 - i, 12 - i, i + 1][::1] for i in range(6)], [CALM] * 24, surface('woodd', -.7))
-        ring((.24, -.482, 1.02), .040, .009, surface('iron', .5))
 
 
 # ---- on squares ----------------------------------------------------------------------------------------------------------------
@@ -405,190 +286,7 @@ def statue(kind):
         solids([bar((0, -.29, z + .01), (0, -.29, z + .82), .085, .026, 'stonel', .06, 0, (0, 1., 0)), bar((-.15, -.29, z + .82), (.15, -.29, z + .82), .04, .045, 'stoned', .1, 0), rod((0, -.29, z + .82), (0, -.29, z + 1.0), .024, c('stoned', .1), STONE, n=6)])
 
 
-def gallows():
-    """The platform of boards on a square, with steps, a post, an arm and a brace. The rope is coiled over the arm: nobody hangs here."""
-    items = boards(-.92, .92, -.92, .92, .78, .05, 8, 'y')
-    for x in (-.84, .84):
-        for y in (-.84, .84):
-            items.append(block((x, y, 0), (.13, .13, .74), 'woodd', .16, .014))
-    for s in (-1, 1):
-        items += [bar((-.90, s * .86, .68), (.90, s * .86, .68), .07, .11, 'wood', .06, .010), bar((s * .86, -.90, .68), (s * .86, .90, .68), .07, .11, 'wood', .06, .010)]
-        items += small([bar((s * .84, -.80, .10), (s * .84, .80, .62), .05, .07, 'woodd', .1, 0), bar((-.80, s * .84, .10), (.80, s * .84, .62), .05, .07, 'woodd', .1, 0)])
-    for i in range(3):
-        items.append(box((.30, -1.02 - .22 * i, .54 - .20 * i), (.62, .24, .045), c('plank', dice(.1)), WOOD, 1.0 + i, bev=chip(.008)))
-    for x in (.0, .60):
-        items.append(bar((x, -.90, .66), (x, -1.62, .02), .045, .10, 'woodd', .12, .008))
-    items += [block((-.55, .40, .78), (.15, .15, 2.30), 'woodd', .18, .016), bar((-.68, .40, 3.02), (.62, .40, 3.02), .13, .13, 'woodd', .2, .016), bar((-.50, .40, 2.42), (.02, .40, 2.96), .08, .09, 'wood', .1, .010)]
-    solids(items)
-    for i in range(1 if LOW[0] else 4):
-        ring((.30 + i * .030, .40, 3.0 - .010 * i), .115, .016, surface('rope', dice(.08)), 'x')
-
-
-def brazier():
-    """An iron basket of coals on three legs, for forts, graves and watchmen."""
-    solids([rod((math.cos(a) * .27, math.sin(a) * .27, 0), (math.cos(a) * .13, math.sin(a) * .13, .66), .022, c('iron', .4), 0, n=5) for a in (.5, 2.6, 4.7)])
-    seg = 8 if LOW[0] else 12
-    turned([(.10, .60), (.24, .68), (.30, .84)], 0, 0, lambda i, k: surface('iron', .30 + .12 * (k % 2)), seg)
-    turned([(.30, .84), (.33, .85), (.33, .89), (.285, .89), (.26, .78)], 0, 0, lambda i, k: surface('iron', .5), seg)
-    disc(.27, .80, 0, 0, surface('coal'), seg)
-    from street_tools import ember
-    for i in range(4 if LOW[0] else 13):
-        a, r = i * 2.4, .20 * math.sqrt((i + .3) / (4 if LOW[0] else 13))
-        ember(math.cos(a) * r, math.sin(a) * r, .85 - .8 * r * r, R.uniform(.040, .060) * (1.6 if LOW[0] else 1))
-
-
-def standing_stone():
-    """An old upright stone, taller than a man, hewn by the weather, moss at its foot and on its shoulder."""
-    from setkit.core import add
-    from street_tools import lay
-    seg, rows = (6, 5) if LOW[0] else (9, 9)
-    j = [R.uniform(.80, 1.18) for _ in range(seg)]
-    wide = lambda t: .32 * (1 - .10 * t - .55 * max(0, t - .72) ** 1.2 * 2.2)
-    v = []
-    for i in range(rows):
-        t = i / (rows - 1)
-        for k in range(seg):
-            a = k * math.tau / seg
-            r = wide(t) * j[k] * R.uniform(.93, 1.07)
-            v.append((math.cos(a) * r * 1.15 + .05 * t, -.05 + 2.05 * t + (.10 * math.cos(a) if i == rows - 1 else dice(.03)), -math.sin(a) * r * .70))
-    f, uv, ms = [], [], []
-    for i in range(rows - 1):
-        for k in range(seg):
-            q = [i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k]
-            f += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] if (i + k) % 2 else [[q[0], q[1], q[3]], [q[1], q[2], q[3]]]
-            ms += [surface('moss', dice(.10) - .1) if R.random() < (.55 if i == 0 else .12 if i == 1 else 0) else surface('stoned', dice(.05) - .04) for _ in (0, 1)]
-            m = ms[-1]
-            for tri in f[-2:]:
-                uv += lay(m, [(v[a][1], (a % seg if not (a % seg == 0 and k == seg - 1) else seg) * .24) for a in tri], .3 + i * .01)
-    top = [(rows - 1) * seg + k for k in range(seg)]
-    add(v, f + [top], uv + lay(surface('stoned'), [(v[a][0], v[a][2]) for a in top], .7), ms + [surface('stoned', .08)])
-
-
 # ---- by the water ----------------------------------------------------------------------------------------------------------------
-def boat(k=1.0, oars=True, deck=0):
-    """A clinker-built rowing boat drawn up on the shore, oars in it. Its bow looks east. k: how many times larger. deck: boards at this
-    height from side to side (a boat that lies in the water: none of it shows inside)."""
-    n = 6 if LOW[0] else 10
-    ribs = np.sin(np.linspace(-.9, math.pi / 2, n + 1))
-    ribs = (ribs - ribs[0]) / (1 - ribs[0]) * 2 - 1
-    half = lambda u: .52 * (max(0, 1 - u ** 2.1) ** .72 if u > 0 else 1 - .42 * abs(u) ** 2.2)
-    keel = lambda u: .06 + .30 * max(0, u - .35) ** 1.6 + .10 * max(0, -u - .55) ** 1.5
-    top = lambda u: .50 + .17 * abs(u) ** 2.4
-    rows = 4
-    from setkit.core import add
-    from street_tools import CALM, lay
-    for s in (-1, 1):
-        for j in range(rows):
-            m, inner = surface('plank', dice(.14) + (.10 if j == rows - 1 else 0)), surface('wood', dice(.08) - .1)
-            v = []
-            for u in ribs:
-                for t, out in ((j / rows, .014), ((j + (1.16 if j < rows - 1 else 1)) / rows, 0)):  # (each board lies over the one below it)
-                    w = half(u) * math.sin(t * math.pi / 2) ** .62 + out * (u < .97)
-                    v.append((u * 1.45 * k, (keel(u) + (top(u) - keel(u)) * t ** 1.25) * k, -s * w * k))
-            f = [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1][::s] for i in range(n)]
-            uv = lambda m_: [p for q in f for p in lay(m_, [(v[a][0], v[a][1]) for a in q], j * .3 + s)]
-            add(v, f, uv(m), m, True)
-            add([(x, y, z + s * .034) for x, y, z in v], [q[::-1] for q in f], [p for q in f for p in lay(inner, [(v[a][0], v[a][1]) for a in q[::-1]], j * .3)], inner, True)
-    items = []
-    big = lambda q: q if k == 1 else Solid(np.asarray(q.o) * k, q.R, [(a * k, b * k) for a, b in q.poly], q.ht * k, q.rgb, q.kind, q.seed, bev=q.bev)
-    prof = [(math.sin(t * math.pi / 2) ** .62 * half(-1), keel(-1) + (top(-1) - keel(-1)) * t ** 1.25) for t in (0, .25, .5, .75, 1)]
-    items.append(Solid((-1.45, 0, 0), np.array([(0, 1., 0), (0, 0, 1.), (1., 0, 0)]), [(-w, z) for w, z in prof[::-1]] + [(w, z) for w, z in prof[1:]], .022, c('plank', .05), WOOD, 1.0, bev=0))  # the transom
-    for i in range(n):
-        for s in (-1, 1):
-            u, w = ribs[i], ribs[i + 1]
-            items.append(bar((u * 1.45, s * half(u), top(u) + .01), (w * 1.45, s * half(w), top(w) + .01), .055, .040, 'woodd', .22, 0))
-    wide = lambda x, h: half(x / 1.45) * math.sin(max(0, (h - keel(x / 1.45)) / (top(x / 1.45) - keel(x / 1.45))) ** .8 * math.pi / 2) ** .62
-    for x in (-.62, .10, .72):
-        w = min(wide(x - .1, .33), wide(x + .1, .33))
-        items.append(bar((x, -w, .36), (x, w, .36), .20, .035, 'plank', dice(.1), .008))
-    if deck:
-        cuts = np.linspace(-1.43, 1.30, 4 if LOW[0] else 12)
-        for a, b in zip(cuts, cuts[1:]):
-            w = min(wide(a, deck), wide(b, deck))
-            items.append(bar(((a + b) / 2, -w, deck), ((a + b) / 2, w, deck), b - a - .006, .02, 'plank', dice(.10) - .12, 0))
-    else:
-        items += [bar((-1.10, 0, .10), (1.0, 0, .10), .30, .03, 'plank', -.1, 0)]
-    for s in (-1, 1) if oars else ():
-        items.append(round_((-1.10, s * .16, .45), (.62, s * .10, .47), .020, 'plank', .2, 6))
-        items.append(bar((.60, s * .10, .47), (1.02, s * .085, .475), .10, .018, 'plank', .24, 0))
-    solids([big(q) for q in items])
-
-
-def fishing_boat():
-    """A fishing boat of two men, 5.8 long: a mast with its sail furled on the yard, a barrel and a heap of net."""
-    boat(2.0, False, .23)
-    items = [round_((.55, 0, .15), (.55, 0, 4.0), .070, 'woodd', .25, 8), round_((.55, 0, 2.55), (-2.1, 0, 2.95), .045, 'wood', .1, 6)]
-    n = 3 if LOW[0] else 7
-    for i in range(n):  # the furled sail, tied to the yard
-        a, b = i / n, (i + 1) / n
-        p = lambda t: (.40 - 2.35 * t, 0, 2.60 + .355 * t)
-        items.append(rod(p(a), p(b), .115 + dice(.012) - .03 * a, c('linen', dice(.06) - .1), 0, n=5 if LOW[0] else 7))
-        items += small([rod(tuple(np.array(p(b)) - (.02, 0, 0)), tuple(np.array(p(b)) + (.02, 0, 0)), .125 - .03 * a, c('rope', -.1), 0, n=6)])
-    for q in ((2.55, 0, 1.36), (-2.35, .50, 1.18), (-2.35, -.50, 1.18)):
-        items += small([rod((.55, 0, 3.85), q, .012, c('rope', -.2), 0, n=3)])
-    solids(items)
-
-
-def net_rack():
-    """Poles with a fishing net spread over them to dry, floats along its edge."""
-    items = []
-    for x in (-.80, .80):
-        for s in (-1, 1):
-            items.append(round_((x, s * .34, 0), (x, -s * .03, 1.52), .034, 'woodd', .2 + dice(.1), 6))
-    items.append(round_((-.98, 0, 1.42), (.98, 0, 1.42), .034, 'wood', .1, 6))
-    solids(items)
-    from setkit.core import add
-    from street_tools import CALM
-    m = surface('rope', -.12)
-    nx, nz = (8, 5) if LOW[0] else (14, 8)
-    at = lambda u, w: np.array((-.84 + 1.68 * u, 1.46 - w * 1.12 - .05 * math.sin(u * 9) * w, .03 + w * .30 + .04 * math.sin(u * 7 + w * 4)))
-    v, f = [], []
-    strands = [(at(i / nx, j / nz), at((i + 1) / nx, (j + 1) / nz)) for i in range(nx) for j in range(nz)] + [(at((i + 1) / nx, j / nz), at(i / nx, (j + 1) / nz)) for i in range(nx) for j in range(nz)]
-    for p, q in strands:  # one flat strand seen from the south, a second skin behind is not needed: the back lies in its own shade
-        d = q - p
-        e = np.cross(d, (0, .2, 1.))
-        e = e / np.linalg.norm(e) * .0075
-        k = len(v)
-        v += [tuple(p - e), tuple(q - e), tuple(q + e), tuple(p + e)]
-        f.append([k, k + 1, k + 2, k + 3] if np.cross(d, e)[2] > 0 else [k + 3, k + 2, k + 1, k])
-    add(v, f, [CALM] * (4 * len(f)), m)
-    if not LOW[0]:
-        for i in range(6):
-            p = at((i + .5) / 6, 1.0)
-            turned([(.0, -.045 + p[1]), (.045, p[1]), (.0, .045 + p[1])], p[0], -p[2], lambda a, b: surface('red', -.1), 6, smooth=True)
-
-
-def ore_heap():
-    """Broken ore, thrown on a heap."""
-    items, n = [], 10 if LOW[0] else 22
-    for i in range(n):
-        a, r = i * 2.4, .56 * math.sqrt((i + .5) / n)
-        size = R.uniform(.24, .36) * (1.3 if LOW[0] else 1)
-        items.append(rough((math.cos(a) * r, math.sin(a) * r, .34 * (1 - (r / .62) ** 1.6) + .05), size, ('stoned', 'rust', 'stoned', 'stone')[i % 4], -.14))
-    solids(items)
-
-
-def lamp_post():
-    """A tall oak post with an arm and a hanging lantern, for streets where the owner's lamp would stand too close to the next."""
-    items = [block((0, 0, 0), (.34, .34, .16), 'stone', 0, .03, 0, STONE), block((0, 0, .16), (.14, .14, 2.34), 'woodd', .2, .018), bar((0, .10, 2.36), (0, -.62, 2.36), .08, .09, 'woodd', .24, .010), bar((0, -.02, 1.98), (0, -.36, 2.34), .055, .06, 'wood', .1, 0)]
-    solids(items)
-    lantern_at(0, -.50, 1.92)
-
-
-def lantern_at(x, y, z):
-    """An iron lantern hanging, its foot at z: four panes that shine by night."""
-    from setkit.core import add
-    from street_tools import CALM, PANE
-    r, h = .095, .24
-    solids([rod((x, y, z + h + .09), (x, y, z + h + .20), .010, c('iron', .5), 0, n=4), box((x, y, z + .015), (.23, .23, .03), c('iron', .4), 0, bev=0), box((x, y, z + h + .015), (.25, .25, .03), c('iron', .4), 0, bev=0), box((x, y, z + h + .055), (.13, .13, .055), c('iron', .5), 0, bev=0)]
-           + small([box((x + a * .098, y + b * .098, z + h / 2 + .01), (.022, .022, h - .02), c('iron', .5), 0, bev=0) for a in (-1, 1) for b in (-1, 1)]))
-    p = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-    for i in range(4):
-        a, b = p[i], p[(i + 1) % 4]
-        add([(x + a[0] * r, z + .03, -(y + a[1] * r)), (x + b[0] * r, z + .03, -(y + b[1] * r)), (x + b[0] * r, z + h, -(y + b[1] * r)), (x + a[0] * r, z + h, -(y + a[1] * r))], [[0, 1, 2, 3]], [CALM] * 4, PANE)
-
-
-MADE = {'hitching_post': hitching_post, 'cart': cart, 'barrow': barrow, 'bench': bench, 'signpost': signpost, 'sack': sack, 'sacks': sacks, 'bucket': bucket, 'tub': tub,
-        'wall_low': wall_low, 'ladder': ladder, 'laundry': laundry,
-        'coop': coop, 'outhouse': outhouse, 'fountain': fountain, 'statue_knight': lambda: statue('knight'), 'statue_scholar': lambda: statue('scholar'), 'gallows': gallows,
-        'brazier': brazier, 'standing_stone': standing_stone, 'boat': boat, 'fishing_boat': fishing_boat, 'net_rack': net_rack, 'ore_heap': ore_heap, 'lamp_post': lamp_post}
+MADE = {'cart': cart, 'bench': bench, 'sack': sack, 'sacks': sacks, 'bucket': bucket, 
+        'wall_low': wall_low, 'ladder': ladder,
+        'coop': coop, 'fountain': fountain, 'statue_knight': lambda: statue('knight'), 'statue_scholar': lambda: statue('scholar')}

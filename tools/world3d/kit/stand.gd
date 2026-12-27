@@ -252,9 +252,8 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 		if p.role == "chimney" and logs:
 			p = p.duplicate()
 			p.id = id.replace("chimney", "chimney_rough")
-		if logs and id in ["post_outer", "post_outer_upper"]:
-			p = p.duplicate()
-			p.id = id + KitHouse.corner_of(p, view)
+		if id in ["post_outer", "post_outer_upper"] or p.role == "chimney" and not logs:
+			p = KitHouse.of_style(p, view)
 		if id.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_place(p)) < 1.6):
 			p = _clear_of(p, view, stacks)
 			if p.is_empty():
@@ -298,7 +297,7 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 			if id.begins_with("wall_plain") and hung.any(func(h: Array) -> bool: return h[0].distance_to(_place(p)) < h[1] + 0.1):
 				p = p.duplicate()
 				p["calm"] = true  # (no buttress there: the first model of the list)
-		out.append(p)
+		out.append(KitHouse.of_logs(p, view) if logs else p)
 	return out
 
 

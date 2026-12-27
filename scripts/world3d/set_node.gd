@@ -6,6 +6,7 @@ extends Node3D
 const SWAP := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 const OPENS_IN := 0.45  # seconds for a part to dissolve
 const ROW_AFTER := 0.05  # the roof goes row by row, from the front eave to the ridge
+const HOLE_R := 4.9  # units on the screen (HOLE of set_lit.gdshader, less its soft edge)
 const VEILED := 0.85  # how far a house before the hero's room goes; its lit windows and its smoke go altogether
 const BY_DAY := 0.6  # how strongly a fire that always burns shines at noon
 
@@ -22,6 +23,7 @@ var by_itself := true
 var clock: SkyClock  # for the light on loose things
 var dressing := ""
 var veil := 0.0  # VEILED: it stands before the hero's room and is nearly gone
+var hero := Vector3.INF  # where he stands, while there is a hole
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 
 var _parts := {}  # name -> MeshInstance3D
@@ -317,7 +319,15 @@ func step(delta: float) -> void:
 		var power := 1.0
 		if f[1] != "":
 			power = (fire[f[1]] as Vector3).length() / maxf((_tone.get(f[1], Vector3.ONE) as Vector3).length(), 0.001)
-		Fx3D.shine(f[0], power * (1.0 - veil / VEILED) if on else 0.0)
+		Fx3D.shine(f[0], power * (1.0 - veil / VEILED) * (beside_hole((f[0] as Node3D).global_position, hole, hero) if f[2] == "closed" and hole > 0.0 and is_inside_tree() else 1.0) if on else 0.0)
+
+
+## How much of a chimney's smoke is left: none where the hole round the hero (set_lit.gdshader) has taken the chimney.
+static func beside_hole(mouth: Vector3, hole_: float, hero_: Vector3) -> float:
+	if hole_ <= 0.0 or not hero_.is_finite():
+		return 1.0
+	var far := ScreenSieve.on_screen(mouth - hero_ - Vector3.UP * 0.9).length()
+	return 1.0 - minf(hole_, 1.0) * float(far < HOLE_R)
 
 
 ## The noise of a fire, -1 to 1: three sines that never fall together. Flames of Fx3D use the same.

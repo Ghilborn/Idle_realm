@@ -722,6 +722,55 @@ def hood():
     barrel(G(1.30, 0, .44))
 
 
+def stake(x, lo, o, ways, i=0, n=1):
+    """One post on its stone under the edge of a shed, with a brace up to the plate each of these ways."""
+    s = -1 if i == 0 else 1
+    bar(G(x, lo / 2 + .01, o - .048), Z, X * s, OUT, lo / 2 - .08, .092, .092, 'beam_b', .6 + .2 * hsh(i, n, 5), OAK, .014, 'se')
+    rock(G(x, .06, o - .03), X, OUT, Z, .125, .115, .085, .3 + .23 * i)
+    for t in ways:
+        c0, c1 = G(x, lo - .42, o - .048), G(x + t * .24, lo - .13, o - .048)
+        A = (c1 - c0) / np.linalg.norm(c1 - c0)
+        U = np.cross(OUT, A)
+        bar((c0 + c1) / 2, A, U if U[2] > 0 else -U, OUT, .23, .046, .042, 'beam_a', .1 + .2 * s, OAK, .010, 'tb')
+
+
+def porch_post(porch, ways):
+    stake(0, porch[1], porch[0] - .13, ways, len(ways), 2)
+
+
+def shed(n, lean=False, straw=None, porch=(.67, 2.14, .26)):
+    """A long porch before n cells, or a lean-to (lower, on trodden earth): posts on stones carry a slope of shakes. straw: lays a coat of straw on it
+    instead, given (x0, x1, how far it reaches, its height at the edge, how steep it is). The posts of a porch are pieces of their own (porch_post)."""
+    out, lo, g = (1.12, 1.72, .45) if lean else porch
+    x0, x1 = (-.52, n - .48) if lean else (-.62, .62) if n == 1 else (-.56, n - .44)
+    nor, down = np.array((0, -g, 1.0)) / math.hypot(g, 1), np.array((0, -1.0, -g)) / math.hypot(g, 1)
+    if straw:
+        straw(x0, x1, out, lo, g)
+    else:
+        place = lambda u, d, h: np.array((u, -out + d * out, lo + g * d * out)) + nor * h
+        emit([([place(x0 + .03, .03, -.012), place(x1 - .03, .03, -.012), place(x1 - .03, 1.04, -.012), place(x0 + .03, 1.04, -.012)], own('trim', (.20, .17, .14)), nor, [(0, .52), (1, .52), (1, .55), (0, .55)])])  # (dark boards under the gaps)
+        for c in range(3):
+            faces = cleft(c, c / 3, 0, 0, x0, x1, 1, place, c / 6, own('hood', ROOF), own('hood', np.array(ROOF) * .8), nor, down)
+            emit([(p, m, w, [(a + 1.5 / LONG, b) for a, b in uv]) for p, m, w, uv in faces], [(0, -1, 0, .02)])
+    B = np.cross(down, X)
+    B = B if B[2] > 0 else -B
+    L = out * math.hypot(g, 1) / 2
+    ends = (x0 + .05, x1 - .05)
+    for i, x in enumerate(ends):  # the rafters that show at both ends
+        bar(np.array((x, -out / 2 - .02, lo + g * out / 2 - .045)), down, B, X * (1 if i else -1), L, .065, .034, 'beam_a', .3 + .2 * i, OAK, .012, 'tbe')
+    o = out - .13
+    if lean:
+        for i, x in enumerate([x0 + .13] + [k + .5 for k in range(n - 1)] + [x1 - .13]):
+            stake(x, lo, o, [t for t in (-1, 1) if x0 < x + t * .28 < x1], i, n)
+    elif n == 1:  # it hangs on two brackets: a post on either side would stand before the door
+        for x in (x0 + .09, x1 - .09):
+            c0, c1 = G(x, lo - .50, .09), G(x, lo - .11, o - .05)
+            A = (c1 - c0) / np.linalg.norm(c1 - c0)
+            U = np.cross(X, A)
+            bar((c0 + c1) / 2, A, U if U[2] > 0 else -U, X, np.linalg.norm(c1 - c0) / 2, .055, .05, 'beam_a', .1 + .2 * x, OAK, .010, 'tbse')
+    bar(G((x0 + x1) / 2, lo - .07, o - .045), X, Z, OUT, (x1 - x0) / 2 + .03, .062, .058, 'beam_c', .5, OAK, .016, 'tbse')
+
+
 def barrel(c, r=.165, h=.47):
     """A rain barrel."""
     n, rows_ = 10, ((0, .84), (.28, .98), (.72, .98), (1, .84))

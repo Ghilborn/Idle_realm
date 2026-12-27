@@ -1,0 +1,6 @@
+{
+	"tr_bush_hedge": {"size": [0.92, 1.08, 0.59], "array": "leaf", "lod": [850, 220], "kind": "hedge"},
+	"tr_bush_hedge_b": {"size": [0.99, 1.1, 0.59], "array": "leaf", "lod": [874, 226], "kind": "hedge"},
+	"tr_bush_hedge_corner": {"size": [0.81, 1.06, 0.79], "array": "leaf", "lod": [812, 214], "kind": "hedge"},
+	"tr_bush_hedge_end": {"size": [0.77, 1.08, 0.55], "array": "leaf", "lod": [692, 176], "kind": "hedge"}
+}

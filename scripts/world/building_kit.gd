@@ -1250,7 +1250,7 @@ static func _addons(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts
 			if _frac(h, ["ivy", e["cell"], e["dir"]]) < float(gc.get("ivy_cover", 0.4)):
 				_add_opt(out, "greenery", "%s_%d_%s" % [kind, lvl, e["f"]], e["u"], e["v"], 0.0,
 					(stories - 1) * 1000.0 + 600.0 + float(e["u"]) + float(e["v"]), "addon", e)
-	# Porch: a long roof (2-4 cells, the door somewhere under it) or else a roof and steps over the street door.
+	# Porch: a long roof (2-4 cells, the door under it, never in its last cell) or else a roof and steps over the street door.
 	if bool(lk["porch"]) and door_visible:
 		for e in near:
 			if e["cell"] == door and e["dir"] == out_dir:
@@ -1353,7 +1353,8 @@ static func _run_from(near: Array[Dictionary], e: Dictionary, ws: String, prefix
 	for n in [2, 3, 4]:
 		if not has_piece(ws, "%s%d_%s" % [prefix, n, f]):
 			continue
-		for start in range(-(n - 1), 1):  # the origin cell is door + along * start
+		for start in range(2 - n, 1):  # the origin cell is door + along * start; the run goes on past the door on the side of the
+			# viewer (+along), or the post at its end would stand before the door as the camera sees it
 			var ok := true
 			for k in n:
 				ok = ok and have.has((e["cell"] as Vector2i) + along * (start + k))

@@ -4,7 +4,7 @@ extends Node3D
 ## put() all of them, then build(). Indoors the light comes from the room's probes, read once per piece by light().
 
 const FILES := "res://assets/world3d/pieces/%s.glb"
-const LISTS := ["res://data/world3d/pieces/table_goods.json", "res://data/world3d/pieces/trees_town.json"]
+const LISTS := ["res://data/world3d/pieces/table_goods.json", "res://data/world3d/pieces/trees_town.json", "res://data/world3d/pieces/hedges_town.json"]
 const DRESS := "res://data/world3d/dress.json"
 
 var level := 0  # which mesh of a piece that has several (trees): 0 near, 1 a quarter of the triangles, 2 two crossed cards. Set it before build()

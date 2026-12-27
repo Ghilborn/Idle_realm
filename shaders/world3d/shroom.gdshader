@@ -1,7 +1,11 @@
 shader_type spatial;
 // The swamp's glowing plants (the owner's models): their own picture, light from under the cap that runs down the stem, spots that
 // shine, and a little more of it all when the hero comes near. The models are 1 unit high, their foot at 0.
+#ifdef SEE_THROUGH  // (SeeThrough: what may stand before the hero)
+render_mode ambient_light_disabled, cull_disabled, world_vertex_coords, depth_draw_always, alpha_to_coverage;
+#else
 render_mode ambient_light_disabled, cull_disabled, world_vertex_coords;
+#endif
 global uniform vec3 w3_sky;
 global uniform vec3 w3_sun;
 global uniform vec4 w3_hero;
@@ -21,11 +25,9 @@ varying vec3 at;
 varying float y;
 varying vec3 no;
 varying float wake;
-varying flat float before;
-float bayer(ivec2 p) {
-	const float B[16] = {0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
-	return (B[(p.y & 3) * 4 + (p.x & 3)] + 0.5) / 16.0;
-}
+varying flat vec3 foot_at;
+varying flat float eye;  // 1 = drawn for the camera, 0 = for the sun's shadow map
+#include "res://shaders/world3d/see_through.gdshaderinc"
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
 	float size = length(MODEL_MATRIX[1].xyz);
@@ -38,21 +40,22 @@ void vertex() {
 	float far = max(length(off), 0.05);
 	p.xz += off / far * bend * y * 0.45 * smoothstep(1.5, 0.2, far) * step(abs(p.y - w3_hero.y), 2.0);
 	wake = smoothstep(5.0, 1.0, length(foot.xz - w3_hero.xz)) * 2.5 * step(0.001, w3_hero.w);
-	before = step(0.0, dot(foot - w3_hero.xyz, vec3(1.0, 0.0, 1.0)));
+	foot_at = foot;
+	eye = dot(INV_VIEW_MATRIX[2].xyz, vec3(0.6123724, 0.5, 0.6123724)) > 0.999 ? 1.0 : 0.0;
 	at = p;
 	VERTEX = p;
 }
 void fragment() {
-	if (w3_hero.w > 1.5 && before > 0.5 && !painted) {  // what stands between the hero and the camera thins out round him, as the crowns of trees do (leaf.gdshader)
-		vec3 d = at - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
-		if (dot(d, vec3(0.6123724, 0.5, 0.6123724)) > 0.4) {
-			vec2 s = vec2(dot(d, INV_VIEW_MATRIX[0].xyz), dot(d, INV_VIEW_MATRIX[1].xyz));
-			float open = 1.0 - smoothstep(0.88, 1.0, length(s) / w3_hero.w);
-			if (open * 0.9 > bayer(ivec2(FRAGCOORD.xy))) {
-				discard;
-			}
-		}
+#ifdef SEE_THROUGH
+	float left = eye > 0.5 ? share_of_samples(see_through(at, foot_at, w3_hero), ivec2(FRAGCOORD.xy)) : 1.0;
+	if (left <= 0.0) {
+		discard;
 	}
+	ALPHA = left;
+	ALPHA_SCISSOR_THRESHOLD = 0.05;
+	ALPHA_ANTIALIASING_EDGE = HALF - 0.05;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
+#endif
 	vec3 alb = painted ? pow(COLOR.rgb, vec3(2.2)) * 1.25 : texture(picture, UV).rgb;
 	float lum = dot(alb, vec3(0.3, 0.55, 0.15));
 	float on_cap = smoothstep(cap - 0.04, cap + 0.06, y);

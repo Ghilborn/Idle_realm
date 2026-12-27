@@ -105,7 +105,7 @@ func _warmed() -> void:
 			for room in 2:
 				KitHouse._material(a, room == 1)
 			SetLibrary.piece_material(a)
-		Pieces3D.leaf_material()
+		SeeThrough.of(Pieces3D.leaf_material())
 		for id: String in _loose():
 			var scene := ResourceLoader.load_threaded_get(Pieces3D.FILES % id)
 			if scene != null:
@@ -319,6 +319,7 @@ func step(delta: float) -> void:
 		h.hole = move_toward(h.hole, hides, delta / HOLE_S)
 		h.node.veil = h.veil
 		h.node.hole = h.hole
+		h.node.hero = at
 		if h.kind != "block" and _far(h) < DOORS_TO:
 			var open_ := Door3D.share(h.b)
 			moves = moves or open_ != h.door

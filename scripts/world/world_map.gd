@@ -790,11 +790,13 @@ func is_fog_edge(cell: Vector2i) -> bool:
 
 
 ## The tile a cell is DRAWN as: tile_cached, but the planks of a big pier (docs/plans/docks.md) are water underneath
-## (DockView draws the pier over it). Game logic keeps using tile_cached / tile_at.
+## (DockView draws the pier over it), and under a town's hedge the lawn goes on. Game logic keeps using tile_cached / tile_at.
 func view_tile(cell: Vector2i) -> int:
 	var t := tile_cached(cell)
 	if t == WorldGenerator.Tile.FLOOR and is_pier(cell):
 		return WorldGenerator.Tile.WATER
+	if t == WorldGenerator.Tile.BUILDING and generator.hedges.has(cell) and generator.hedge_at(cell):
+		return generator.hedges[cell]
 	return t
 
 

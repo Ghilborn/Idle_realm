@@ -51,6 +51,7 @@
 		"skip_types": [],
 		"skip_districts": [],
 		"signs": {"bank": "bank", "warriors_guild": "warriors_guild", "mages_guild": "mages_guild", "rangers_guild": "rangers_guild", "blacksmith": "blacksmith", "carpenter": "carpenter", "workshop": "carpenter", "shipwright": "carpenter", "tailor": "tailor", "alchemist": "alchemist", "inn": "inn_tavern", "tavern": "inn_tavern", "general_store": "general_store", "fishmonger": "fishmonger", "hospital": "healer"},
+		"signs3d": {"baker": "baker", "provisioner": "provisioner", "butcher": "butcher", "jeweler": "jeweler", "bowyer": "bowyer", "weaver": "weaver", "cooper": "cooper", "mason": "mason", "scribe": "scribe", "dyer": "dyer", "tanner": "tanner", "stables": "stables", "jail": "jail", "barracks": "barracks", "armoury": "armoury", "brothel": "brothel", "trader_yard": "trader_yard", "shipwright": "shipwright", "boat_shed": "shipwright", "smelter": "smelter", "smokehouse": "smokehouse", "fighting_pit": "fighting_pit", "warehouse": "warehouse", "shop": "general_store"},
 		"floors": {"timber": "planks", "log": "planks", "fieldstone": ["flagstone", "planks"], "sandstone": "tiles", "adobe": "tiles", "castlestone": ["flagstone", "tiles"], "kit3": "planks"},
 		"sign_out": {"timber": 0.0, "fieldstone": 0.03, "sandstone": 0.02, "log": 0.02, "adobe": 0.04, "castlestone": 0.05}
 	},

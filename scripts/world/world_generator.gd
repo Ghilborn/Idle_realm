@@ -754,6 +754,7 @@ func _region_quarry(region: Vector2i) -> Dictionary:
 ## Returns the Tile type at a world cell.
 var _base_cache: Dictionary = {}  # cell -> generated tile (the land itself never changes)
 const BASE_CACHE_MAX := 150000
+var hedges: Dictionary = {}  # cell with a town's hedge on it (Hedges3D) -> the tile of the ground under it; filled as the tiles are asked for
 
 
 func tile_at(cell: Vector2i) -> int:
@@ -766,6 +767,11 @@ func tile_at(cell: Vector2i) -> int:
 	var inside := interiors.tile_override(cell)
 	if inside >= 0:
 		return inside
+	return land_tile(cell)
+
+
+## tile_at above ground without what was built, felled or opened since the world began.
+func land_tile(cell: Vector2i) -> int:
 	var cached: Variant = _base_cache.get(cell)
 	if cached != null:
 		return int(cached)
@@ -798,14 +804,11 @@ func _base_tile(cell: Vector2i) -> int:
 		if bool(poi.get("natural_edge", false)):
 			var vt: SettlementTown = poi["town"]
 			if vt.contains(cell):
-				var vk := vt.tile_kind(cell)  # (a village's are in its cells; a city's are asked here)
-				if vk >= 0:
-					if (vk == Tile.GRASS or vk == Tile.TALL_GRASS) and (poi["type"] == "city" or poi["type"] == "town") and roads.is_road(cell):
-						return Tile.ROAD  # a highway crossing a city's lawn or garden ground
-					return vk
-				if (poi["type"] == "city" or poi["type"] == "town") and roads.is_road(cell):
-					return Tile.ROAD  # a road crossing the open ground round a city
-				return _cleared_ground(cell, vt.feather(cell))
+				var vk := town_ground(vt, cell, poi["type"] == "city" or poi["type"] == "town")
+				if not vt.hedge_row.is_empty() and Hedges3D.stands_at(self, vt, cell, vk):
+					hedges[cell] = vk
+					return Tile.BUILDING  # a hedge blocks the way like a fence
+				return vk
 		elif String(poi.get("type", "")) != "shipwreck" and not bool(poi.get("anchored", false)) and not mountains.is_rock(cell):
 			return Tile.GRASS
 		# (a cave or mine in a mountainside leaves the mountain as it is)
@@ -826,6 +829,23 @@ func _base_tile(cell: Vector2i) -> int:
 	if hills != null and (t == Tile.GRASS or t == Tile.TALL_GRASS or t == Tile.TREE) and (hills.is_ledge(cell) or hills.is_hut(cell)):
 		return Tile.OUTCROP
 	return t
+
+
+## The tile of a cell on the land of a village, town or extra city, before a hedge is planted on it (`crossed`: roads run over its lawns).
+func town_ground(vt: SettlementTown, cell: Vector2i, crossed: bool) -> int:
+	var vk := vt.tile_kind(cell)  # (a village's are in its cells; a city's are asked here)
+	if vk >= 0:
+		if (vk == Tile.GRASS or vk == Tile.TALL_GRASS) and crossed and roads.is_road(cell):
+			return Tile.ROAD  # a highway crossing a city's lawn or garden ground
+		return vk
+	if crossed and roads.is_road(cell):
+		return Tile.ROAD  # a road crossing the open ground round a city
+	return _cleared_ground(cell, vt.feather(cell))
+
+
+## Does a town's hedge stand on this cell? The one answer for walking (its tile is BUILDING) and for drawing (PieceLayer).
+func hedge_at(cell: Vector2i) -> bool:
+	return tile_at(cell) == Tile.BUILDING and hedges.has(cell) and not structures.has(cell)
 
 
 ## The land itself at a cell (water, sand, trees, rocks, grass), ignoring towns,

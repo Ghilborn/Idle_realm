@@ -5,11 +5,14 @@ extends WorldLayer3D
 
 const BLOCKS := 7
 const LOOSE := 4
+const LIGHT := 2  # up to this quality step
 
 static var _stones: Array[ArrayMesh] = []  # BLOCKS upright blocks, then LOOSE boulders, each about 1 unit wide
+static var _light: Array[ArrayMesh] = []  # the same with a third to half of the triangles, for the quality steps up to LIGHT
 static var _stuff: ShaderMaterial
 
 var _nodes := {}  # chunk -> Node3D
+var _drawn_light := false
 
 
 func setup(the_view: World3DView) -> void:
@@ -21,9 +24,29 @@ static func stones() -> Array[ArrayMesh]:
 	if _stones.is_empty():
 		for i in BLOCKS:
 			_stones.append(Rock3D.mesh(Vector3(0.62, 0.62, 0.62), 40 + i, 0.85, 9, true, 40))
+			_light.append(Rock3D.mesh(Vector3(0.62, 0.62, 0.62), 40 + i, 0.85, 9, true, 24))
 		for i in LOOSE:
 			_stones.append(Rock3D.mesh(Vector3(0.55, 0.42, 0.48), 60 + i, 0.4, 13, false, 14))
+			_light.append(Rock3D.mesh(Vector3(0.55, 0.42, 0.48), 60 + i, 0.4, 13, false, 10))
 	return _stones
+
+
+static func _wants_light() -> bool:
+	return Quality3D.step >= 0 and Quality3D.step <= LIGHT
+
+
+static func _mesh_of(i: int, light: bool) -> ArrayMesh:
+	return _light[i] if light else _stones[i]
+
+
+## The quality step may have changed.
+func step(_delta: float) -> void:
+	if _drawn_light == _wants_light():
+		return
+	_drawn_light = _wants_light()
+	for node: Node3D in _nodes.values():
+		for mi: MultiMeshInstance3D in node.get_children():
+			mi.multimesh.mesh = _mesh_of(mi.get_meta("stone"), _drawn_light)
 
 
 static func stuff() -> ShaderMaterial:
@@ -56,12 +79,13 @@ func load_chunk(chunk: Vector2i) -> bool:
 		var list: Array = sets[i]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _stones[i]
+		mm.mesh = _mesh_of(i, _drawn_light)
 		mm.instance_count = list.size()
 		for k in list.size():
 			mm.set_instance_transform(k, list[k])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
+		mi.set_meta("stone", i)
 		mi.material_override = stuff()
 		node.add_child(mi)
 	add_child(node)

@@ -2,6 +2,8 @@
 
 Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings and landscapes with film-like light. The hero, the quests, the saves and the rules of the game stay. This page tells you which document to open, and when. **Do not read everything:** together the documents are over 60,000 tokens, and most tasks need a small part.
 
+**New coordinator:** read `handover/HANDOVER.md` first. For decisions of 25 and 26 December 2026 it is newer than `GUIDE.md`.
+
 **Before anything else:** a stage may only be worked on after the owner has said yes to it. The yes stands as a row in `GUIDE.md` section 1, or the owner gives it to you in the chat. No yes: answer questions, build nothing.
 
 ## 1. The documents
@@ -9,6 +11,7 @@ Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings
 | Document | What it is for | When to open it |
 |---|---|---|
 | `HELPER.md` | One page for a helper in the cloud with one task. It replaces this one and all others | First and only, when you were started as a cloud helper |
+| `SHARED_MACHINE.md` | What a helper needs on top when several share one machine: commands with their times, taking pictures, what to read for hedges, houses, townsfolk | After `HELPER.md`, when the coordinator says so |
 | `START.md` | This page | First, always, for everybody else |
 | `board.py` | Shows, gives out and finishes tasks. `claim` prints the whole task | At the start and the end of every task, and for a note every hour |
 | `BOARD.md` | The board as a page to look at. Made by `board.py`; never edit it | To see where the project stands |

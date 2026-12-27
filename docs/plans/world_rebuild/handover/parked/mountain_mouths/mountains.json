@@ -1,0 +1,17 @@
+{
+	"about": "The mountains of the 3D view (scripts/world3d/mountains_3d.gd). A SAMPLE: only drawn with --mountains3d=1 until the owner has said yes. tiers: [how many cells inside the rock's edge a cliff begins, how high the ledge over it lies in units]; between two cliffs the ledge climbs by `slope` a cell. wander: how far (cells) and how widely the edges of the cliffs swing; ridges: how much the game's own height of the mountain (Mountains.height, in units) pushes them. behind: units that rock may rise for each cell of rock behind it, so that it never covers ground where somebody walks (0.8165 = the camera's own line). pieces: cliff pieces with their share, and how high each was made; apart: units between two of them along an edge. grow: share of the ledges' cells with a pine or a bush.",
+	"tiers": [[0.0, 4.6], [4.6, 7.8], [10.0, 11.4], [16.0, 14.8], [22.5, 18.4], [29.0, 21.6]],
+	"slope": 0.09,
+	"wander": [2.4, 11.0],
+	"ridges": 0.55,
+	"behind": 0.8165,
+	"apart": 1.95,
+	"pieces": [["mo_cliff_a", 0.24, 3.55], ["mo_cliff_b", 0.22, 3.35], ["mo_cliff_c", 0.22, 3.6], ["mo_cliff_d", 0.14, 3.35], ["mo_spur_a", 0.10, 3.75], ["mo_spur_b", 0.08, 2.65]],
+	"boulders": [["mo_boulder_a", 0.4], ["mo_boulder_b", 0.35], ["mo_boulder_c", 0.25]],
+	"loose": 1.5,
+	"grow": {"tr_pine_b": 0.030, "tr_pine_a": 0.012, "tr_bush_green": 0.045},
+	"mouth": {
+		"cave_mouth": ["mo_mouth_cave", [["st_rock_pile_a", -2.75, 1.0, 40.0, 1.0], ["st_rock_pile_b", 2.55, 0.75, 0.0, 0.9]]],
+		"mine_entrance": ["mo_mouth_mine", [["st_dirt_pile", 3.0, 0.9, 20.0, 1.0], ["st_rock_pile_a", -3.3, 0.7, 70.0, 0.9], ["st_ore_heap", -2.6, 2.3, 30.0, 1.0]]]
+	}
+}

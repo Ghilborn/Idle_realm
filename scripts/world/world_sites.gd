@@ -1383,7 +1383,9 @@ static func make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
 		if lay.problems.is_empty() and lay.count_type("tavern") > 0:
 			break
 	var st := Settlement.new(lay, at)
-	return SettlementTown.new(st, String(plan["name"]), true, hash([gen.world_seed, "town_people", plan["id"]]), true)
+	var town := SettlementTown.new(st, String(plan["name"]), true, hash([gen.world_seed, "town_people", plan["id"]]), true)
+	Hedges3D.lay(town)
+	return town
 
 
 ## A home-city lakefront or mining town with no shore or foot to be had: the sampled site gets a pond (lakefront) or a rock face

@@ -1,5 +1,5 @@
 {
- "_about": "The owner's models (MODELS.md). The order never changes: baked sets remember layer numbers. New ones go to the end of their array. floor = share cut off the foot, turn and tilt in degrees.",
+ "_about": "The owner's models (MODELS.md). The order never changes: baked sets remember layer numbers. New ones go to the end of their array. floor = share cut off the foot, turn and tilt in degrees. fine = made by fine/bake.py (owned.py) and put in by models_patch.py; the picture of dirt_pile and mine_cart is in models_fine.",
  "models_in": [
   {"id": "fireplace", "source": "Tavern/Tavern Fireplace.glb", "height": 2.3, "tris": 1800, "tile": 512},
   {"id": "bar_straight", "source": "Tavern/Bar Counter Straight 1x1.glb", "height": 1.1, "tris": 1200, "tile": 512, "turn": -90},
@@ -71,12 +71,12 @@
   {"id": "cactus_barrel", "source": "Desert/Barrel Cactus.glb", "height": 0.8, "tris": 5000, "tile": 512},
   {"id": "cactus_tall", "source": "Desert/Cactus.glb", "height": 2.4, "tris": 900, "tile": 512},
   {"id": "skull_desert", "source": "Desert/Desert Skull.glb", "long": 0.9, "tris": 800, "tile": 512},
-  {"id": "dirt_pile", "source": "Mine/Dirt Pile.glb", "long": 1.8, "tris": 700, "tile": 512, "shell": 0.022},
+  {"id": "dirt_pile", "source": "Mine/Dirt Pile.glb", "long": 1.8, "tris": 700, "tile": 512, "shell": 0.022, "fine": true},
   {"id": "rock_debris", "source": "Mine/Rock Debris.glb", "long": 1.6, "tris": 2400, "tile": 512},
-  {"id": "rock_pile_a", "source": "Mine/Rock Pile.glb", "long": 1.6, "tris": 600, "tile": 512},
-  {"id": "rock_pile_b", "source": "Mine/Rock Pile 2.glb", "long": 1.6, "tris": 700, "tile": 512, "floor": 0.14},
-  {"id": "mine_beam", "source": "Mine/Wooden Mine Support Beam.glb", "height": 2.6, "tris": 900, "tile": 512},
-  {"id": "mine_cart", "source": "Mines/Mine Cart.glb", "long": 1.5, "tris": 1500, "tile": 512},
+  {"id": "rock_pile_a", "source": "Mine/Rock Pile.glb", "long": 1.6, "tris": 600, "tile": 512, "fine": true},
+  {"id": "rock_pile_b", "source": "Mine/Rock Pile 2.glb", "long": 1.6, "tris": 700, "tile": 512, "floor": 0.14, "fine": true},
+  {"id": "mine_beam", "source": "Mine/Wooden Mine Support Beam.glb", "height": 2.6, "tris": 900, "tile": 512, "fine": true},
+  {"id": "mine_cart", "source": "Mines/Mine Cart.glb", "long": 1.5, "tris": 1500, "tile": 512, "fine": true},
   {"id": "rail_straight", "source": "Mines/Mine Cart Straight.glb", "long": 1.0, "tris": 500, "tile": 256, "tilt": 90},
   {"id": "rail_turn", "source": "Mines/Mine Rail Turn.glb", "long": 1.0, "tris": 600, "tile": 256, "tilt": 90}
  ],

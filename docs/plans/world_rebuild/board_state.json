@@ -571,7 +571,7 @@
   ]
  },
  "S2-11": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-catalogue",
   "since": "2026-12-25 04:17",
   "log": [
@@ -610,6 +610,22 @@
    [
     "2026-12-26 10:56",
     "Dec 26: the owner said yes to remaking all street things except the fences and the chest, which are his own models now. st_fence_wood, st_fence_wood_gate, st_fence_iron, st_fence_iron_open (Fences3D lays them; props carry 'pieces'), st_chest and st_chest_open (3099 and 3595 triangles near, 711 and 776 far, one 1024 tile for both; a chest turns to open when the game marks it opened). Indoors the kit still uses his chest shut, 700 triangles. Next: horse post, boat, gallows, signpost, washing line, wheelbarrow."
+   ],
+   [
+    "2026-12-26 13:56",
+    "Dec 26, batch one of the remake is in: st_hitching_post 1780/398 triangles near/far, st_signpost 1256/278, st_laundry 3202/722, st_barrow 2730/598, st_gallows 4156/949, st_fishing_boat 3876/868, st_boat 2802/636; four share one 1024 tile, gallows and fishing boat have one each; the picture now has room for 12 tiles (10.5 used). City street with gallows and posts at step 2: 110,000 triangles. One review before the fixes: 7, 7, 6, 6, 6, 5.5, 7; not scored again. Signpost, washing line and rowing boat stand in no town yet: the town plans do not place them. Signs next: one board, bracket and chain, 35 painted faces on one tile."
+   ],
+   [
+    "2026-12-26 16:15",
+    "Dec 26, batch two is in. Signs: old shapes and symbols, all 35 on one 1024 tile, 540-1040 triangles, one draw for each house that has one; 22 trades that had none now hang theirs (building_kit.json signs3d). Pieces near/far: brazier 1760/403, standing stone 840/193, net rack 3158/726, ore heap 1768/405, tub 1120/256, outhouse 3784/854. Second and last score: signs, brazier, tub, outhouse 7; ore heap, standing stone, net rack 6. TownDressing (settlements.json dressing) puts things on open grass only. Med in seed 7, three views of the city: at most 123,000 triangles, 100 world draws. models_fine is 4096 x 4096 now, 3.25 of 16 tiles free. Red in the partial clone with and without this: no 2D drawing, seed-7 kit, draw order, trade road setts."
+   ],
+   [
+    "2026-12-26 19:28",
+    "Batch three (601f2cea) and the owner's mine models rebuilt (dd0656cd) are pushed. Tests: world3d, town, kit, village: only the known reds. Medium: at most 149,818 triangles and 103 draws (city), 114,200 and 50 (mining town). Rock debris stays out of the game (owner). models_fine has 4 x 5 tiles now, 18 and 19 are free. Seen, not touched: the ground of a mining town's ore yard is sand from one place and grass from another (seed 7, Furrowton)."
+   ],
+   [
+    "2026-12-26 22:41",
+    "done, commit dd0656cd: Closed by the coordinator, 2026-12-26: the owner, 26 Dec: 'All street assets approved'. Tests of batch three as in the last note: world3d, town, kit, village, only the known reds. Left as they are: the pieces scored under 8 in the handover, section 4."
    ]
   ]
  },
@@ -629,9 +645,9 @@
   ]
  },
  "S2-13": {
-  "state": "claimed",
-  "by": "helper-view",
-  "since": "2026-12-25 04:14",
+  "state": "done",
+  "by": "helper-folk",
+  "since": "2026-12-26 23:36",
   "log": [
    [
     "2026-12-25 04:14",
@@ -640,6 +656,18 @@
    [
     "2026-12-25 05:30",
     "PAUSED by the owner. DONE and pushed (3b1ee5a7, c90617ac; 49 world3d tests pass): lod_actor.py, Crowd, the blacksmith as the first light body, near 8.8k and far 2.5k triangles, in the running 3D view. OPEN: skin and hair colours as in the old pictures, last light dots on the leggings, sitting, walk clip against walking speed, the cost of 20 to 30 people, the other 13 looks. WAITS FOR THE OWNER'S YES: the blacksmith (review/S2-13/first_townsperson_2.png) before the others are made. PARKED, untested: project files world3d/parked/S2-13 (patch on c90617ac, README, picture scripts). NEXT: apply the patch, run lod_actor.py, compare with cmp.gd. Claim kept."
+   ],
+   [
+    "2026-12-26 22:41",
+    "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Look approved ('Happy with them'). First light body is in. Open: skin and hair colours, light dots on the leggings, sitting, walk clip against speed, cost of 20 to 30 people, the other 13 looks. Untested patch: handover/parked/S2-13."
+   ],
+   [
+    "2026-12-26 23:36",
+    "claimed by helper-folk"
+   ],
+   [
+    "2026-12-27 01:24",
+    "done, commit b601f7e7: Bodies for all 43 looks are in since b601f7e7 and the owner approved them ('Happy with them'). Owner, 2026-12-27: 'Leave the townfolk, walking and speed work. Move on'. So walking pace, light dots, sitting and the cost of a crowd are dropped, not checked; nothing of 26 December was pushed."
    ]
   ]
  },
@@ -815,9 +843,9 @@
   ]
  },
  "S2-29": {
-  "state": "claimed",
-  "by": "helper-trees",
-  "since": "2026-12-25 02:22",
+  "state": "done",
+  "by": "helper-hedges",
+  "since": "2026-12-26 23:36",
   "log": [
    [
     "2026-12-25 02:22",
@@ -862,6 +890,38 @@
    [
     "2026-12-26 10:32",
     "Birch, pine, oak and willow are in the game (7bdd3d7b). Medium: test street 133,000 triangles, 94 draws; market square under both limits; a dense meadow grove still 338,000 (was 529,000 before the light shadows), ground and grass more than half of it. Next: hedges."
+   ],
+   [
+    "2026-12-26 13:29",
+    "Thick grove (cell -222,252, 1080x1920, 3D world with shadows): Med 333,000 to 179,000 triangles, 91 draws; Low 209,000 to 133,000. Second grove 295,000 to 178,000. Street 122,000. Choosing what to draw takes about 2.2 ms instead of 1.4 each half unit the camera moves (cloud processor). Not tried on a phone. Hedges wait for the word."
+   ],
+   [
+    "2026-12-26 22:41",
+    "BLOCKED: Waits for the owner: hedge sample, 7.5 of 10 by its maker, work in handover/parked/hedges. Question: finish in this look, with corners and gate gaps? Oak, birch, pine, willow and bushes are approved."
+   ],
+   [
+    "2026-12-26 22:51",
+    "given back: Owner, 2026-12-26, shown the hedge sample and asked whether to finish it in this look, with corners and gate gaps: 'Finish it like this'. So the look stays as in the picture, the lumpy top too. Next: corners, gate gaps, hedges in the game. Start from handover/parked/hedges; never push its HEDGE probe."
+   ],
+   [
+    "2026-12-26 23:36",
+    "claimed by helper-hedges"
+   ],
+   [
+    "2026-12-26 23:36",
+    "helper-hedges: finishing the hedges from the parked work"
+   ],
+   [
+    "2026-12-27 01:24",
+    "ready for the owner, commit 38e6eda6: Hedges with corners, ends and gaps, tests/test_w3_hedges.gd and the piece tests: 10 passed. Medium at three places with hedges: 143,000 to 159,000 triangles and 95 to 113 draws; a third place 199,000 with 81 draws. Switched off (things.json town_hedges) because everybody walks through their cells: the owner decides whether a hedge blocks the way. Not tried on a phone."
+   ],
+   [
+    "2026-12-27 03:13",
+    "Version 3 (the sample was 1, the first push 2), pushed 23c021be and 924bb023: single leaves with gaps, solid on the drawn cells, switched on. Triangles a cell in the game 164-212 before, 176-226 now. Hedge towns at Medium, day: 141,000 to 159,000 triangles, 96 to 113 draws. Tests: 61 of 61 (hedge, pieces, towns, paths, riding), 152 of 152 (3D view, saves, land). Not tried: the whole suite, a phone, townsfolk and monsters walking live at a hedge."
+   ],
+   [
+    "2026-12-27 03:13",
+    "approved by the owner: \"Make solid, 1 more pass on all hedges to make leaves more separeted and realistic. Then approved\""
    ]
   ]
  },
@@ -1062,8 +1122,8 @@
   ]
  },
  "S2-35": {
-  "state": "claimed",
-  "by": "helper-catalogue-b",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 04:35",
   "log": [
    [
@@ -1105,11 +1165,15 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner, 2026-12-25. DONE and pushed (d8414c43): all doors and windows of the six styles, each with a second level, index data/world3d/pieces/doors_kit.json. The owner chose the finish on the timber door and window; the timber set was shown; the five other styles' doors go to the owner with each style's house (S2-39). OPEN: how they stand in those houses; castle stone and fieldstone come out too warm until K_STONE in old_kit.py is corrected, then rebuild doors_kit3.py; the door tests pass but for the draw order one, which fails without this work too; no fresh reviewer yet. Nothing is parked. NEXT STEP: hang them in the fieldstone sample house."
+   ],
+   [
+    "2026-12-26 22:41",
+    "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. All doors and windows of the six styles are pushed (d8414c43); timber, fieldstone and log ones stand in approved houses. Sandstone, adobe and castle stone ones go to the owner with their sample houses (S2-39); then this can be closed."
    ]
   ]
  },
  "S2-37": {
-  "state": "claimed",
+  "state": "review",
   "by": "helper-houses",
   "since": "2026-12-25 22:45",
   "log": [
@@ -1156,12 +1220,16 @@
    [
     "2026-12-26 10:20",
     "2026-12-26: whole suite on a7e76b9 with all art: 454 passed, 0 failed (232 green too), both boots run. One flaw, not from tonight: tests/test_w3_lamps.gd:150 (since 6f269fe) walks over Lighting._lights, which can hold a freed light of an earlier test; the script error ends 'the hero's torch' early, so in a whole run it counts as passed unchecked. Alone it passes its 10 checks. Cure: is_instance_valid there."
+   ],
+   [
+    "2026-12-26 22:41",
+    "ready for the owner, commit a7e76b91: Put to the owner's review by the coordinator, 2026-12-26: the corner's day and dusk pictures were made on 25 Dec, what was found since is in the notes. Whole suite on a7e76b9: 454 passed. No yes to the corner itself is written down; flower beds, lamps, street things and trees each have theirs."
    ]
   ]
  },
  "S2-38": {
-  "state": "claimed",
-  "by": "helper-ground",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 03:46",
   "log": [
    [
@@ -1195,13 +1263,17 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner 2026-12-25 ('Pause work and update tracking document'); claim kept. DONE and pushed: town paving, grass tile (both approved). OPEN, waits for the owner's yes: soil shade (1 light tan or 2 dark brown), and standing long grass with its raised edge. BEGUN: sand (tile made, not yet looked at in the ground). NOT BEGUN: bank, swamp, then the first of market/rough/trade paving alone. PARKED: project files world3d/parked/S2-38 (ground_wip.patch, README.md), nothing of it is in world3d. NEXT: on the yes apply the patch, import, tests, try the running game, push; then show the sand beside the old one."
+   ],
+   [
+    "2026-12-26 22:41",
+    "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Settled since the last note: dark brown soil and standing long grass are in the game, beaches too. Left: look whether any ground kind of step 2 still lacks the owner's yes, then close."
    ]
   ]
  },
  "S2-39": {
   "state": "claimed",
-  "by": "helper-kit",
-  "since": "2026-12-25 04:34",
+  "by": "helper-sandstone",
+  "since": "2026-12-26 23:36",
   "log": [
    [
     "2026-12-25 04:34",
@@ -1246,6 +1318,22 @@
    [
     "2026-12-26 10:58",
     "LOG SET on world3d. 91 of 91 world and house tests pass; ids.sh IDS OK (576 log buildings in ten worlds); check_house --style=log PASS (house, general_store, blacksmith). Weight at Med, 540x960, zoom 0.71, triangles in the frame with the flat UI: log towns seed 12 205,304: 145k, seed 1 -520,141: 131k, seed 12 -346,-10: 147k, seed 7 276,324: 139k; world draws with shadows 73 to 85 (limits 180k, 120). Closed store 14,940 triangles. kit_log arrays are asked for by the first log house of a visit (SetLibrary.ask, came), not at the start. Also in: kit_house.gd (own arrays, lived_in, corner_of, loft), door_3d.gd, set_layer.gd, set_library.gd, ground_look.gd. SEEN, not from here: smoke of a house that opens round the hero goes on over nothing. Open in S2-39: long porches of log houses still slate; sandstone, adobe, castle stone samples (wait for the coordinator); flat roofs, stubs, steps, signs, Medium level."
+   ],
+   [
+    "2026-12-26 13:12",
+    "Commit 372ff9a4: log houses have own porches and lean-tos (log_porch_*, log_lean_*, _straw), board sides on straw dormers (KitHouse.of_logs), chimney smoke goes with the hole round the hero (SetNode.beside_hole). 84 world tests pass, house gate passes. Seen on the way, not ours: the test 'world3d: hills' prints a script error (null mesh) when others run before it in the same process, alone it is clean. Next: sandstone sample."
+   ],
+   [
+    "2026-12-26 22:41",
+    "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Timber, fieldstone and log are approved and in. Next: ONE sandstone sample house (wealthy stone), shown before it spreads; then adobe, castle stone; long porches, flat roofs, stubs, steps, signs, Medium level."
+   ],
+   [
+    "2026-12-26 23:36",
+    "claimed by helper-sandstone"
+   ],
+   [
+    "2026-12-27 01:41",
+    "SANDSTONE SAMPLE, version 4 (version 1: the first pieces of 25 Dec), made and shown to the owner 2026-12-27; parked outside the repository in the project folder world3d/parked/S2-39 (patch and README), pictures in world3d/review/S2-39. The makers are pushed: sand_house.py, sculpt/sand_faces.py, --style=sandstone. 26 of 26 house and kit tests, HOUSE PASS (worlds 1, 7). The two-storey house has 18,400 triangles, 14,000 wanted. Clay tiles are made with it: adobe with a tile roof wears them after the yes. Adobe, castle stone: separate helpers."
    ]
   ]
  },

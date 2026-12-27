@@ -114,6 +114,13 @@ static func pace(fps: int) -> int:
 	return ceili(fps * 1.06) if fps > 0 else 0
 
 
+## How many samples a pixel really has with this Viewport.MSAA: some chips know 4 but not 2, and Godot then goes on with 1.
+static func samples(msaa: int, chip: String) -> float:
+	if msaa == Viewport.MSAA_2X and (about().no_pairs as Array).any(func(c: String) -> bool: return chip.containsn(c)):
+		return 1.0
+	return float(1 << msaa)
+
+
 ## `root`: the window the world is drawn in. `clock` and `grid` may be null.
 static func apply(to: int, root: Viewport, clock: SkyClock, grid: LightGrid) -> Dictionary:
 	step = clampi(to, 0, steps().size() - 1)
@@ -125,6 +132,7 @@ static func apply(to: int, root: Viewport, clock: SkyClock, grid: LightGrid) -> 
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	root.scaling_3d_scale = now.scale
 	root.msaa_3d = int(now.msaa) as Viewport.MSAA
+	RenderingServer.global_shader_parameter_set("w3_samples", samples(int(now.msaa), RenderingServer.get_video_adapter_name()))
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if int(now.smooth) > 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	Engine.max_fps = pace(int(now.fps))
 	var map := int(now.sun_map)

@@ -12,6 +12,7 @@ extends Node3D
 const BUDGET_USEC := 4000
 ## [name, the file of the real layer]. Until that file exists a grey stand-in (Grey3D) is used. LightGrid stands after Ground3D.
 const LAYERS := [
+	["Mountains3D", "res://scripts/world3d/mountains_3d.gd"],  # (first: the ground asks it how high its ledges lie)
 	["Ground3D", "res://scripts/world3d/ground_3d.gd"],
 	["Cave3D", "res://scripts/world3d/cave_3d.gd"],
 	["Crypt3D", "res://scripts/world3d/crypt_3d.gd"],
@@ -62,6 +63,7 @@ var _was := {}  # the window's own settings, put back at the end
 var _check: Node
 var _kerb: Kerb3D
 var ground: Ground3D
+var mountains: Mountains3D
 var swamp: SwampLayer
 var lamps: StreetLamps
 var _bog := 0.0  # the light was set for this much swamp
@@ -137,6 +139,8 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 		layer.name = about[0]
 		if layer is Ground3D:
 			ground = layer
+		elif layer is Mountains3D:
+			mountains = layer
 		elif layer is SwampLayer:
 			swamp = layer
 		elif layer is StreetLamps:
@@ -470,7 +474,7 @@ func _step(delta: float) -> void:
 	rig.frame(camera, at, camera.get_viewport().get_visible_rect().size, delta)
 	_aim(at, delta)
 	_set_hour()
-	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (crowns before him thin out: leaf.gdshader)
+	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (what stands before him goes see-through: see_through.gdshaderinc)
 	for layer in layers:
 		layer.step(delta)
 	var picture := camera.get_viewport().get_visible_rect().size

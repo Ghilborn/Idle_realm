@@ -3264,12 +3264,28 @@ func _retype(b: Dictionary, type: String, landmark: bool) -> void:
 	b.open_at_night = bool(_types.get(type, {}).get("open_at_night", false))
 
 
+## The cells before a building's street door where nothing may stand up: the way in, and what lies between the door and the camera, which looks
+## along (-1, -1): a thing one row further out hides what is one cell further to its left.
+func door_way(b: Dictionary) -> Array[Vector2i]:
+	return way_to_door(door_front(b), FACINGS[b.facing])
+
+
+static func way_to_door(front: Vector2i, out: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = [front, front + out]
+	if out.x + out.y > 0:
+		var view := Vector2i(out.y, out.x)
+		cells.append_array([front + view, front + out + view, front + out + view * 2])
+	return cells
+
+
 func _place_hitching_posts() -> void:
 	var spacing := float(cfg.get("hitching", {}).get("spacing", 6))
 	var fronts := {}
 	var shops: Array = BuildingKit.cfg().get("shop_types", [])
 	for b in buildings:
-		fronts[idx(door_front(b))] = true
+		for q in door_way(b):
+			if has(q):
+				fronts[idx(q)] = true
 		if shops.has(b.type):
 			var w: Vector2i = FACINGS[b.facing]
 			for q: Vector2i in [door_front(b), door_front(b) + Vector2i(-w.y, w.x), door_front(b) - Vector2i(-w.y, w.x)]:
@@ -3700,7 +3716,7 @@ func _run_village() -> void:
 			var fr := door_front(b)
 			var v: Vector2i = FACINGS[b.facing]
 			for q in [fr + Vector2i(-v.y, v.x), fr - Vector2i(-v.y, v.x)]:
-				if has(q) and is_street_kind(kind[idx(q)]):
+				if has(q) and not door_way(b).has(q) and is_street_kind(kind[idx(q)]):
 					hitching_posts.append({"cell": q, "reason": "door"})
 					break
 	# Strip fields along the lanes, beyond the houses.
@@ -4115,7 +4131,7 @@ func _run_town() -> void:
 			var fr := door_front(b)
 			var vf: Vector2i = FACINGS[b.facing]
 			for q in [fr + Vector2i(-vf.y, vf.x), fr - Vector2i(-vf.y, vf.x)]:
-				if has(q) and is_street_kind(kind[idx(q)]):
+				if has(q) and not door_way(b).has(q) and is_street_kind(kind[idx(q)]):
 					hitching_posts.append({"cell": q, "reason": "door"})
 					break
 	# A small garden behind each home (the cells opposite its door).

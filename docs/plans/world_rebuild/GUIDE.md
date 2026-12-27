@@ -52,6 +52,8 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-25 | **The pause of 05:28 to 21:00 UTC is over.** Owner: "Just continue working on phase 2". No phone speed test is needed for it. "PAUSED" in a board note from before then no longer holds; the rest of the note does (what is done, what is open, the folder with the parked work, the next step) |
 | 2026-12-25 | **The townsfolk of S2-13 are approved.** Owner: "Happy with them". **The other street things match the stall, well and barrels** (S2-11). Owner: "Yes, match them" |
 | 2026-12-25 | **Not answered yet; the coordinator asks:** the raised edge and longer grass of S2-38, soil light tan or dark brown (light tan is suggested). To be shown before they spread: the fieldstone house (S2-39), the polished oak (S2-29), then the corner (S2-37) |
+| 2026-12-27 | **The hedges are approved** as they stand in the game: version 3, solid, with gaps at roads. Owner: "Hedges approved". No more changes to them |
+| 2026-12-27 | **No work past version 5 of anything without the owner's feedback or approval.** Owner: "Make that a hard rule" (`HELPER.md`) |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

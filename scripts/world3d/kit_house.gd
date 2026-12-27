@@ -49,6 +49,7 @@ const RUNS := ["bar_counter"]  # these rows of kit.json stand once in each cell 
 const AS_IT_IS := ["booth", "round_table", "taproom_chair", "chair", "armchair", "stool", "candle_stand", "anvil", "keg", "barrel", "bellows"]  # never squeezed
 const HANDY := {"booth": 0.79, "keg": 0.0}  # tops that are not the top of the model
 const PULL := {"anvil": 0.18, "bellows": 0.25, "chair": 0.12, "taproom_chair": -0.02, "armchair": -0.05, "bench": 0.0}  # nearer to what it faces than the middle of its cell
+const BACKING := 0.85  # past the number of its picture (all else has 0.5): set_lit.gdshader knows a lining by it
 const LININGS := {"": 14, "_thatch": 16, "_clay": 15, "_log": 17}  # the end of a roof sheet's name -> the picture under its holes
 const FLOOR := 0.006  # how high a floor lies over the ground of its storey
 const BOARDS := 5  # floor boards beside each other in one cell, as narrow as the old kit's
@@ -97,6 +98,7 @@ var _skin: Made
 var _rooms: Made
 var _shut_for := 0.0
 var veil := 0.0  # SetNode.VEILED: it stands before the hero's room and is nearly gone
+var hero := Vector3.INF  # where he stands, while there is a hole
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 var _open_door := false
 var shadows: ShadowKeeper  # knows whose shadow is seen; null: all are drawn
@@ -129,6 +131,7 @@ class Job:
 	var full: Array = []  # as the generator plans it
 	var view: Array = []  # put_right()
 	var shops: Array = []
+	var boards := {}  # type of house -> its shop sign, for the trades the 2D kit has none for
 	var room: Array = []
 	var upper: Array = []
 	var flight: Array = []
@@ -240,7 +243,7 @@ static func lacks(b_: Dictionary) -> Array[String]:
 		var all := BuildingKit.assemble(b_, view)
 		_plan_lock.unlock()
 		_lacking(all, out)
-		_lacking(steps(all) if view.mode == "inside" else put_right(all, b_.get("type", ""), BuildingKit.cfg().get("shop_types", []), 0), out)
+		_lacking(steps(all) if view.mode == "inside" else put_right(all, b_.get("type", ""), BuildingKit.cfg().get("shop_types", []), 0, BuildingKit.k4_cfg().get("signs3d", {})), out)
 	return out
 
 
@@ -300,7 +303,7 @@ static func _lining(layer: int) -> Dictionary:
 			v.append(((face[0] as Vector3) * 0.5 + face[1] * k.x + face[2] * k.y - Vector3(0.0, 0.5, 0.0)) * Vector3(0.82, 0.5, 0.82))
 			n.append(face[0])
 			t.append_array([face[1].x, face[1].y, face[1].z, 1.0])
-			c.append(Color(0.36, 0.36, 0.38, (layer + 0.5) / 64.0))
+			c.append(Color(0.36, 0.36, 0.38, (layer + BACKING) / 64.0))
 			uv.append((k + Vector2(0.5, 0.5)) / 1.6)
 		idx.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
 	a[Mesh.ARRAY_VERTEX] = v
@@ -333,7 +336,7 @@ static func read_model(mesh: String) -> Dictionary:
 	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	fast.resize(col.size())
 	for i in col.size():
-		fast[i] = 0.0 if mesh.ends_with("_m") else float((kit().run as Dictionary).get(str(int(col[i].a * 64.0)), 0.0))  # (_m: the owner's models have layers of their own)
+		fast[i] = 0.0 if mesh.ends_with("_m") or own_.begins_with("models_") else float((kit().run as Dictionary).get(str(int(col[i].a * 64.0)), 0.0))  # (_m: the owner's models have layers of their own)
 		any = any or fast[i] > 0.0
 	var box := AABB((a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[0], Vector3.ZERO)
 	for v in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array):
@@ -463,6 +466,7 @@ static func request(b_: Dictionary, inside_ := false) -> void:
 static func _plan(j: Job) -> void:
 	j.style = style_of(j.b)
 	j.shops = BuildingKit.cfg().get("shop_types", [])
+	j.boards = BuildingKit.k4_cfg().get("signs3d", {})
 	if not has_style(j.style):
 		j.problem = "no kit pieces in the style \"%s\"" % j.style
 		return
@@ -485,6 +489,11 @@ static func _plan(j: Job) -> void:
 static func ready(b_: Dictionary, inside_ := false) -> bool:
 	var j: Job = _jobs.get(_house_key(b_, inside_))
 	return j != null and (j.task < 0 or WorkerThreadPool.is_task_completed(j.task))
+
+
+## The pieces that the closed house is made of, as put_right left them ([] when the kit cannot build it). Waits for the thread.
+static func pieces_of(b_: Dictionary) -> Array:
+	return _take(b_, false).view
 
 
 ## Why the kit cannot build this one, "" when it can. Waits for the thread.
@@ -546,7 +555,7 @@ static func _work(j: Job) -> void:
 	var t0 := Time.get_ticks_usec()
 	var none: Array[String] = []
 	var dice := _dice(j.full, j.corner)
-	j.view = put_right(j.full, j.b.get("type", ""), j.shops, dice)
+	j.view = put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards)
 	j.room = steps(j.room)
 	j.upper = steps(j.upper)
 	_lacking(j.full, none)
@@ -774,17 +783,48 @@ static func lived_in(view: Array, door: Dictionary, hung: Array, dice: int) -> A
 	return out
 
 
+## What a log house has of other houses' pieces, in its own wood: boards beside the window of a dormer in straw, and straw on its porch where it has straw itself.
+static func of_logs(p: Dictionary, view: Array) -> Dictionary:
+	var id_ := String(p.id)
+	var to := ""
+	if id_.begins_with("dormer") and String(p.sheet).ends_with("_thatch"):
+		to = "_log"
+	elif (id_.begins_with("porch_roof") or id_.begins_with("porch_long") or id_.begins_with("lean_roof") or id_.begins_with("lean_to")) \
+			and view.any(func(o: Dictionary) -> bool: return o.role == "roof" and String(o.sheet).ends_with("_thatch")):
+		to = "_straw"
+	if to == "":
+		return p
+	p = p.duplicate()
+	p.id = id_.left(-2) + to + id_.right(2)
+	return p
+
+
 ## No shutters beside a porch: there is no room for them.
 static func beside_porch(p: Dictionary, extra: Array) -> bool:
 	return String(p.id).begins_with("wall_window") and extra.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("door_hood") and _at(o).distance_to(_at(p)) < 1.1)
 
 
-## The corners of a log house: only at the one towards the viewer the logs of both walls are seen from their ends.
+## The corners of a house of logs or dressed stone: only at the one towards the viewer both walls are seen.
 static func corner_of(p: Dictionary, view: Array) -> String:
 	for way: Array in [[Vector2(0.5, 0.0), "_sw"], [Vector2(0.0, 0.5), "_ne"]]:
 		if view.any(func(o: Dictionary) -> bool: return o.role in ["wall", "door"] and absf(o.z - p.z) < 1.0 and _at(o).distance_to(_at(p) + way[0]) < 0.2):
 			return way[1]
 	return ""
+
+
+## A corner or a chimney in the shape that the style has of its own (kit.json: "..._sw" and "..._ne", "..._sandstone"), or as it is.
+static func of_style(p: Dictionary, view: Array) -> Dictionary:
+	var end := corner_of(p, view)
+	if p.role == "chimney":
+		for o: Dictionary in view:
+			if o.role == "wall":
+				end = "_" + String(o.sheet).get_slice("walls4_", 1)
+				break
+	if end == "" or find(p.sheet, String(p.id) + end).is_empty():
+		return p
+	p = p.duplicate()
+	p.id = String(p.id) + end
+	return p
 
 
 static func _at(p: Dictionary) -> Vector2:
@@ -793,7 +833,7 @@ static func _at(p: Dictionary) -> Vector2:
 
 ## What the generator's plan leaves out or does not think of, put right in the pieces of a "full" view:
 ## open shop fronts (GUIDE.md 1, 2026-12-23), a door behind a balcony and no window under it, no dormer at a chimney's foot, no gable inside a roof.
-static func put_right(view: Array, type: String, shop_types: Array, dice: int) -> Array:
+static func put_right(view: Array, type: String, shop_types: Array, dice: int, boards := {}) -> Array:
 	var door := {}
 	var signs := {}
 	var balconies: Array = []
@@ -824,8 +864,13 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 				var better := not signs.has(_at(p).snapped(Vector2(0.5, 0.5))) and (stall.is_empty() or posmod(dice, 2) == 0)
 				if better:
 					stall = p
+	var board := _board(view, door, stall, String(boards.get(type, "")))
+	if not board.is_empty():
+		hung.append([_at(board), 1])
 	var logs := view.any(func(o: Dictionary) -> bool: return String(o.sheet).ends_with("walls4_log"))
 	var out: Array = lived_in(view, door, hung, dice) if logs and stall.is_empty() else []
+	if not board.is_empty():
+		out.append(board)
 	for p: Dictionary in view:
 		var id_ := String(p.id)
 		var f := id_.right(1)
@@ -837,9 +882,8 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 		if p.role == "chimney" and logs:
 			p = p.duplicate()
 			p.id = id_.replace("chimney", "chimney_rough")
-		if logs and id_ in ["post_outer", "post_outer_upper"]:
-			p = p.duplicate()
-			p.id = id_ + corner_of(p, view)
+		if id_ in ["post_outer", "post_outer_upper"] or p.role == "chimney" and not logs:
+			p = of_style(p, view)
 		if id_.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_at(p)) < 1.6):
 			p = _clear_of(p, view, stacks)
 			if p.is_empty():
@@ -868,6 +912,8 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 				w.role = "addon"
 				out.append(w)
 			continue
+		if p.role == "sign" and not board.is_empty():
+			continue
 		if p.role == "wall":
 			for b: Dictionary in balconies:
 				if b.dir != p.dir:
@@ -883,29 +929,65 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int) -
 			if id_.begins_with("wall_plain") and hung.any(func(h: Array) -> bool: return h[0].distance_to(_at(p)) < h[1] + 0.1):
 				p = p.duplicate()
 				p["calm"] = true  # (no buttress there: the first model of the list)
-		out.append(p)
+		out.append(of_logs(p, view) if logs else p)
+		if id_.begins_with("porch_long"):
+			out.append_array(porch_posts(p, door))
 	return out
 
 
-## A trade's sign that would hang through the roof of a long porch, moved to the first wall beside it, a plain one if there is one.
+## The posts under a long porch, one at every edge of its cells but where one would stand before the door: neither in the way of who walks in nor
+## between the door and the camera, which looks along (-1, -1), so that a post hides the wall as far to its left as it stands out from it.
+static func porch_posts(p: Dictionary, door: Dictionary) -> Array:
+	var out: Array = []
+	var f := String(p.id).right(1)
+	var way := Vector2(1.0, 0.0) if f == "L" else Vector2(0.0, 1.0)
+	var many := int(String(p.id).trim_prefix("porch_long").left(1))
+	for k in many + 1:
+		var at := _at(p) + way * (k - 0.5)
+		if not door.is_empty() and door.get("dir") == p.get("dir") and stands_before(at - _at(door), way, POST_OUT):
+			continue
+		var q := p.duplicate()
+		q.id = "porch_post%s_%s" % ["" if k > 0 and k < many else ("_a" if (k == 0) == (f == "L") else "_b"), f]  # (the model's left is the far end of a wall that looks east)
+		q.u = at.x
+		q.v = at.y
+		out.append(q)
+	return out
+
+
+const POST_OUT := 0.5  # how far the posts of a porch stand out from the wall
+const DOOR_HALF := 0.42  # half a door with its frame, and half a post
+
+
+## Whether a thing `out` steps before the wall, `off` along it from the door, stands before the door: for who walks in or for the camera.
+static func stands_before(off: Vector2, way: Vector2, out: float) -> bool:
+	var a := off.dot(way)
+	return a > -DOOR_HALF and a < out + DOOR_HALF
+
+
+## A trade's sign that would hang through the roof of a porch, or behind it as the camera sees it (the cell before its first): moved along the wall
+## to where it hangs free, a plain wall if there is one.
 static func _clear_of_porch(p: Dictionary, view: Array) -> Dictionary:
 	var way := Vector2(1.0, 0.0) if String(p.id).ends_with("_L") else Vector2(0.0, 1.0)
 	for o: Dictionary in view:
-		if not String(o.id).begins_with("porch_long") or o.get("dir") != p.get("dir"):
+		var id_ := String(o.id)
+		if not (id_.begins_with("porch_long") or id_.begins_with("porch_roof")) or o.get("dir") != p.get("dir"):
 			continue
-		var many := int(String(o.id).trim_prefix("porch_long").left(1))
+		var many := maxi(int(id_.trim_prefix("porch_long").left(1)), 1)
 		var far := (_at(p) - _at(o)).dot(way)
-		if far < -0.1 or far > many - 0.9:
+		if far < -1.1 or far > many - 0.9 or absf((_at(p) - _at(o)).dot(Vector2(way.y, way.x))) > 0.6:
 			continue
-		var beside: Dictionary = {}
-		for to: float in [many, -1.0]:
+		var best := {}
+		for to: float in [many, many + 1.0, -2.0, -3.0, -1.0]:
 			for w: Dictionary in view:
-				if w.role == "wall" and w.z < 1.0 and w.get("dir") == p.get("dir") and _at(w).distance_to(_at(o) + way * to) < 0.6 and (beside.is_empty() or String(beside.id).contains("window")):
-					beside = {"id": w.id, "by": to - far}
-		if not beside.is_empty():
+				if w.role != "wall" or w.z >= 1.0 or w.get("dir") != p.get("dir") or _at(w).distance_to(_at(o) + way * to) > 0.6 or String(w.id).begins_with("wall_door"):
+					continue
+				var bad := (2.0 if String(w.id).contains("window") else 0.0) + (3.0 if to == -1.0 else 0.0) + absf(to - far) * 0.1
+				if best.is_empty() or bad < best.bad:
+					best = {"bad": bad, "by": to - far}
+		if not best.is_empty() and absf(best.by) > 0.1:
 			var q := p.duplicate()
-			q.u += way.x * beside.by
-			q.v += way.y * beside.by
+			q.u += way.x * best.by
+			q.v += way.y * best.by
 			return q
 	return p
 
@@ -971,6 +1053,27 @@ static func _clear_of(p: Dictionary, view: Array, stacks: Array) -> Dictionary:
 		q.v += way.y * far
 		return q
 	return {}
+
+
+## The shop sign of a trade for which the 2D kit has no board (building_kit.json "signs3d"): where that kit would hang one, beside the door
+## and not over the open front; the next cell of the wall when that is taken. {}: no place.
+static func _board(view: Array, door: Dictionary, stall: Dictionary, name_: String) -> Dictionary:
+	if name_ == "" or door.is_empty():
+		return {}
+	var best := {}
+	for p: Dictionary in view:
+		var far := _at(p).distance_to(_at(door))
+		if p.role != "wall" or p.z >= 1.0 or p.get("dir") != door.get("dir") or far < 0.9 or far > 2.1 or (not stall.is_empty() and is_same(p, stall)):
+			continue
+		if best.is_empty() or far < _at(best).distance_to(_at(door)) - 0.01:
+			best = p
+	if best.is_empty():
+		return {}
+	best = best.duplicate()
+	best.sheet = "signs4"
+	best.id = "sign_%s_%s" % [name_, String(best.id).right(1)]
+	best.role = "sign"
+	return _clear_of_porch(best, view)
 
 
 ## In the opened view ("inside"), a low wall that meets a full one goes up to it in steps.
@@ -1475,13 +1578,20 @@ static func _flat_slope(model: Dictionary) -> PackedVector3Array:
 
 
 static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -> void:
-	var a := melt(list, how, front)
+	var hung := list.filter(func(s: Dictionary) -> bool: return not s.has("model") and String(_numbers[s.mesh].get("own", "")).begins_with("models_"))
+	var a := melt(list if hung.is_empty() else list.filter(func(s: Dictionary) -> bool: return not hung.has(s)), how, front)
 	if (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 		return
 	var own_ := ""
 	for s: Dictionary in list:
-		own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
+		if not hung.has(s):
+			own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
 	m.parts[part] = dressed(a, own_, "models_in" if part.ends_with("_m") else "library")
+	if not hung.is_empty():  # (a shop sign: painted in an array of the street's things)
+		var b := melt(hung, how, front)
+		(m.parts[part][0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		m.parts[part][1].append(_numbers[hung[0].mesh].own)
+		m.triangles[part + " signs"] = (b[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	if front:
 		var low := Vector2.INF
 		var high := -Vector2.INF
@@ -1696,6 +1806,8 @@ static func _material(array: String, room: bool) -> ShaderMaterial:
 			skin[OWN + 5] = 2  # (the roof once more, for a roof whose picture does not run on)
 			m.set_shader_parameter("use_skin", true)
 			m.set_shader_parameter("skin", skin)
+		elif array.begins_with("models_") and array != "models_in":
+			SetLibrary.painted(m)
 		m.set_shader_parameter("stored", false)
 		if room:
 			m.set_shader_parameter("room", EVEN)
@@ -2032,7 +2144,7 @@ func step(delta: float) -> void:
 	_cast()
 	for f: Array in _fx:
 		var power: float = 1.0 if f[1] == "" else (fire[f[1]] as Vector3).length() / _mean_one(KitLight.WARM if f[1] == "A" else KitLight.CANDLE).length()
-		Fx3D.shine(f[0], power * (1.0 - veil / SetNode.VEILED) if state == f[2] else 0.0)
+		Fx3D.shine(f[0], power * (1.0 - veil / SetNode.VEILED) * (SetNode.beside_hole((f[0] as Node3D).global_position, hole, hero) if f[2] == "closed" and hole > 0.0 and is_inside_tree() else 1.0) if state == f[2] else 0.0)
 	if _rooms != null:
 		_light_goods()
 		_shut_for = 0.0 if state != "closed" or busy() else _shut_for + delta

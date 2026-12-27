@@ -78,15 +78,14 @@ def make(i):
     bpy.context.view_layer.objects.active = lo
     lm = lo.data
     tris = sum(p.loop_total - 2 for p in lm.polygons)
-    lm.uv_layers.new(name='UVMap')
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(spec.get('angle', 50)), island_margin=0.0, area_weight=.2)
-    if 'twins' in spec:  # parts that share their paint lie on each other
-        pass
-    bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(margin_method='ADD', margin=4 / tile, rotate=True, shape_method='CONCAVE')
-    bpy.ops.object.mode_set(mode='OBJECT')
+    if not spec.get('laid'):  # (else its maker has given every face its place in the tile)
+        lm.uv_layers.new(name='UVMap')
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(spec.get('angle', 50)), island_margin=0.0, area_weight=.2)
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(margin_method='ADD', margin=4 / tile, rotate=True, shape_method='CONCAVE')
+        bpy.ops.object.mode_set(mode='OBJECT')
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(spec.get('smooth', 40)))
     say(i, 'light', tris, 'triangles')
     S.render.engine = 'CYCLES'
@@ -103,7 +102,7 @@ def make(i):
         im = bpy.data.images.new(kind, tile, tile, alpha=False, float_buffer=not colour)
         im.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
         img.image = im
-        S.cycles.samples = max(2, samples // 3) if QUICK else samples
+        S.cycles.samples = max(2, samples // 3) if QUICK or spec.get('half') else samples
         bpy.ops.object.select_all(action='DESELECT')
         for o in his:
             o.select_set(True)
@@ -121,6 +120,9 @@ def make(i):
     nrm = bake('NORMAL', 6)
     rough = bake('ROUGHNESS', 5)
     ao = bake('AO', 20)
+    if spec.get('half'):  # its place in the picture is a quarter of a tile: drawn at twice the size, every four points made one
+        tile //= 2
+        col, nrm, rough, ao = (q.reshape(tile, 2, tile, 2, 4).mean((1, 3)) for q in (col, nrm, rough, ao))
     os.makedirs(OUT, exist_ok=True)
 
     def save(arr, name, alpha):
@@ -133,6 +135,8 @@ def make(i):
     k = spec.get('light', 1.0)
     c = col.copy()
     c[:, :, :3] = np.clip(c[:, :, :3] * k, 0, 1)
+    if 'calm' in spec:  # the game lifts dark paint to the light of its film, and dark brown comes out orange: so much of its colour goes first
+        c[:, :, :3] += (c[:, :, :3] @ np.array([.30, .55, .15], np.float32))[:, :, None] * spec['calm'] - c[:, :, :3] * spec['calm']
     save(c, i + '_col', False)
     nrm[:, :, 2] = rough[:, :, 0]
     least = spec.get('shade', 0.0)  # how dark the deepest fold may get

@@ -17,7 +17,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: every town tree has three levels", three_levels], ["world3d: sixty trees are twenty things to draw", few_draws]]
+	return [["world3d: every town tree has three levels", three_levels], ["world3d: sixty trees are twenty things to draw", few_draws], ["world3d: the light trees are the same trees", light], ["world3d: what stands before the hero goes see-through", see_through]]
 
 
 func three_levels() -> void:
@@ -45,6 +45,19 @@ func three_levels() -> void:
 	_check(kinds.get("hedge", 0) == 3, "a hedge needs a straight piece, a corner and an end")
 
 
+## The meshes of the lower quality steps: less wood and fewer twigs, in the same place.
+func light() -> void:
+	for id: String in ["tr_oak_b", "tr_birch_b", "tr_pine_a", "tr_willow_b"]:
+		var box := Pieces3D.mesh_of(id, 1).get_aabb()
+		var was := Pieces3D.mesh_of(id, 1).get_faces().size() / 3
+		for every: int in Plants3D.WIDER:
+			var mesh := Plants3D.light_mesh(id, every)
+			var n := (mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			_check(n < was and n > was / 4, "%s: %d triangles with every twig %d, %d before" % [id, n, every, was])
+			_check(mesh.get_aabb().is_equal_approx(box), "%s has another size" % id)
+			was = n
+
+
 func few_draws() -> void:
 	var ids: Array = (JSON.parse_string(FileAccess.get_file_as_string(LIST)) as Dictionary).keys().filter(func(i: String) -> bool: return not i.contains("hedge") and not i.contains("bush"))
 	var p := Pieces3D.new()
@@ -56,3 +69,21 @@ func few_draws() -> void:
 	for c: MultiMeshInstance3D in p.get_children():
 		_check(c.material_override == Pieces3D.leaf_material() and c.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "%s is not drawn as a tree" % c.name)
 	p.free()
+
+
+## Which trees are drawn so that they can fade, and that the copies of their materials say so.
+func see_through() -> void:
+	var hero := Vector3(100, 0, 100)
+	for row: Array in [[Vector3(2, 0, 2), true], [Vector3(-9, 0, -9), false], [Vector3(-1, 0, -1), true], [Vector3(14, 0, -14), false], [Vector3(12, 0, 12), true], [Vector3(30, 0, 30), false]]:
+		_check(SeeThrough.reaches(hero + row[0], 2.0, 6.0, hero, 1.0) == row[1], "a tree %s from the hero: %s expected" % [row[0], row[1]])
+	for m: ShaderMaterial in [Pieces3D.leaf_material(), SwampKit.glowing("shroom_1", SwampKit.BLUE)]:
+		var see := SeeThrough.of(m)
+		_check(see != m and see == SeeThrough.of(m) and see.shader.code.begins_with("#define SEE_THROUGH"), "no fading copy of %s" % m.shader.resource_path)
+		_check(m.shader.code.contains("#ifdef SEE_THROUGH") and see.shader.code.contains("alpha_to_coverage"), "%s cannot fade" % m.shader.resource_path)
+	var plants := Plants3D.new()
+	plants.set_chunk(Vector2i.ZERO, {"tr_oak_a": [Transform3D(Basis.IDENTITY, Vector3(9, 0, 9)), Transform3D(Basis.IDENTITY, Vector3(1, 0, 1))]}, {}, 0.0)
+	plants.hero = plants.position + Vector3(8, 0, 8)
+	var seen: Array = plants._trees[Vector2i.ZERO].map(func(t: Array) -> String: return plants._see(t))
+	_check(seen == [Plants3D.SEE, ""], "of a tree before the hero and one far behind him these fade: %s" % [seen])
+	plants.free()
+	_check(Quality3D.samples(Viewport.MSAA_2X, "Mali-G715") == 1.0 and Quality3D.samples(Viewport.MSAA_4X, "Mali-G715") == 4.0 and Quality3D.samples(Viewport.MSAA_2X, "Adreno (TM) 740") == 2.0 and Quality3D.samples(Viewport.MSAA_DISABLED, "Adreno (TM) 740") == 1.0, "samples of a pixel")

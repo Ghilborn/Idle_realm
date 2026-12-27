@@ -20,6 +20,7 @@ func cases() -> Array:
 		["world3d: the ground follows the hero through the world", follows],
 		["world3d: the ground climbs hills without a crack", hills],
 		["world3d: the ground is dark beside walls", walls],
+		["world3d: a mine's ore yard lies on trodden earth", ore_yard],
 	]
 
 
@@ -131,6 +132,26 @@ func hills() -> void:
 			if v.x == 0.0 or v.z == 0.0 or v.x == 16.0 or v.z == 16.0:
 				rim[v] = true
 		_check(rim.size() == 128, "%d points on the rim" % rim.size())
+	var fewer := 0
+	for chunk: Vector2i in ground._chunks:  # land that is straight here and bent there: no edge has a hole on its other side
+		var a: Array = (ground._chunks[chunk] as MeshInstance3D).mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		fewer += int(at.size() > 1000 and idx.size() < 2048 * 3)
+		var edges := {}
+		for i in range(0, idx.size(), 3):
+			for k in 3:
+				var p := idx[i + k]
+				var q := idx[i + (k + 1) % 3]
+				edges[Vector2i(mini(p, q), maxi(p, q))] = int(edges.get(Vector2i(mini(p, q), maxi(p, q)), 0)) + 1
+		var open := 0
+		for e: Vector2i in edges:
+			var v := at[e.x]
+			var w := at[e.y]
+			var on_rim := (v.x == w.x and (v.x == 0.0 or v.x == 16.0)) or (v.z == w.z and (v.z == 0.0 or v.z == 16.0))
+			open += int(edges[e] != (1 if on_rim else 2) or on_rim and not is_equal_approx(v.distance_to(w), 0.5))
+		_check(open == 0, "chunk %s: %d edges of its ground are open" % [chunk, open])
+	_check(fewer > 0, "no hill has straight land with fewer points")
 	ground.free()
 
 
@@ -144,3 +165,24 @@ func walls() -> void:
 	_check(ground.open_drawn(Vector2i(8, 13)) > beside, "it does not get lighter away from the wall")
 	_check(ground.open_drawn(Vector2i(8, 15)) > 0.99 and ground.open_drawn(Vector2i(-10, 8)) > 0.99, "it is dark in the open")
 	ground.free()
+
+
+## In a town in the desert, too, and whether the land round it is loaded or not.
+func ore_yard() -> void:
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var world := WorldMap.new()
+	world.draws = false
+	world.setup(g, runner.get("_world_cfg"))
+	var ground := Ground3D.new()
+	ground.world = world
+	var town := TerrainArt.town_at(g, Vector2i(-179, -484))  # a mining town whose land is desert
+	_check(town != null and town.mud_props.size() > 100, "seed %d has no mining town where it was" % SEED)
+	if town != null:
+		for rough: bool in [false, true]:
+			ground._at_rim = rough
+			var other := town.mud_props.keys().filter(func(c: Vector2i) -> bool: return ground.world_kind(c) != GroundBlend.ROAD)
+			_check(other.is_empty(), "%d of %d cells are something else (roughly done: %s)" % [other.size(), town.mud_props.size(), rough])
+			var bare := town.mud_props.keys().filter(func(c: Vector2i) -> bool: return g.biome_at(c) == WorldGenerator.Biome.DESERT)
+			_check(not bare.is_empty(), "the town does not lie in the desert any more")
+	ground.free()
+	world.free()

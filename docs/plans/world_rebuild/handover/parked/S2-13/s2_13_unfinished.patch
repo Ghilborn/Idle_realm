@@ -1,0 +1,197 @@
+diff --git a/scripts/world3d/actor_layer.gd b/scripts/world3d/actor_layer.gd
+index 1b0b5505..d26a8416 100644
+--- a/scripts/world3d/actor_layer.gd
++++ b/scripts/world3d/actor_layer.gd
+@@ -111,7 +111,7 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
+ 		var s := (n as Npc)._sprite
+ 		a.facing = (n as Npc)._facing
+ 		a.seen = Npc.on_screen_at(n.position)
+-		a.play(Crowd.clip_of(s.animation))
++		a.play("sit" if (n as Npc)._seat != Npc.NO_CELL and n.state == Walker.State.RESTING else Crowd.clip_of(s.animation))
+ 	elif n is Animal:
+ 		a.facing = (n as Animal)._dir
+ 		a.horse.play("walk" if (n as Animal).going else "stand")
+diff --git a/shaders/world3d/actor_lit.gdshader b/shaders/world3d/actor_lit.gdshader
+index da5e5a78..d36e5bc9 100644
+--- a/shaders/world3d/actor_lit.gdshader
++++ b/shaders/world3d/actor_lit.gdshader
+@@ -73,19 +73,15 @@ void fragment() {
+ 	bool skin_here = is_skin;
+ 	vec3 dye = tint_color;
+ 	float dye_mix = tint_mix;
+-	float dye_gain = tint_gain;
+ 	float least_rough = rough_min;
+ 	float metals = metal_amount;
+-	float shown = exposure;
+ 	float shiny = specular_amount;
+ 	if (zones && pic.a > 0.25) {  // (as ActorRig.SKIN, HAIR and their dyes)
+ 		skin_here = pic.a > 0.75;
+ 		dye = skin_here ? skin_tint : hair_tint;
+-		dye_mix = skin_here ? 0.85 : 1.0;
+-		dye_gain = skin_here ? 3.2 : 1.82;
++		dye_mix = 0.0;  // (dyed below)
+ 		least_rough = skin_here ? 0.62 : 0.55;
+ 		metals = 0.0;
+-		shown = skin_here ? 0.20 : 0.45;
+ 		shiny = skin_here ? 0.3 : 0.4;
+ 	}
+ 	vec3 orm = use_orm_map ? texture(orm_tex, UV).rgb : vec3(1.0, 0.55, 0.25);
+@@ -116,21 +112,28 @@ void fragment() {
+ 		}
+ 
+ 		// Preserve full dark-to-bright micro-contrast (seams stay dark, bevels shine)
+-		vec3 dyed = dye * (pow(luma, tint_contrast) * dye_gain);
++		vec3 dyed = dye * (pow(luma, tint_contrast) * tint_gain);
+ 		// Subtle ridge highlight only on metallic/armor surfaces (never blow out skin/hair/cloth)
+ 		float ridge_amt = selective_metal ? (pow(luma, 2.4) * 0.35 * smoothstep(0.15, 0.7, metal)) : 0.0;
+ 		vec3 ridge = mix(dye, vec3(1.0), 0.35) * ridge_amt;
+ 		col = mix(col, clamp(dyed + ridge, vec3(0.0), vec3(1.0)), dye_mix * mask);
+ 	}
+ 
++	if (zones && pic.a > 0.25) {  // their own colour as the old pictures show it (ore_tint.gdshader's dye), not the studio's
++		vec3 painted = pow(pic.rgb, vec3(1.0 / 2.2));
++		float lum = dot(painted, vec3(0.30, 0.59, 0.11));
++		vec3 own = pow(dye, vec3(1.0 / 2.2)) * clamp(skin_here ? 0.30 + lum * 1.05 : 0.45 + lum * 1.1, 0.0, 1.6);
++		col = pow(mix(painted, own, 0.9), vec3(2.2));
++	} else if (zones) {
++		col = pow(col * zones_lift / (1.0 + col * (zones_lift - 1.0)), vec3(1.2));
++	} else {
++		// Skin and hair were set for the hero's own studio lamps (exposure 0.20 and 0.45); in the room's light they are what they are.
++		col = pow(col, vec3(1.2)) * pow(exposure, studio);  // (deeper too: the studio's film did that)
++	}
+ 	if (zones) {
+-		float lift = pic.a <= 0.25 ? zones_lift : 1.3;
+-		col = col * lift / (1.0 + col * (lift - 1.0));
+ 		metal *= 0.6;  // (buckles and studs would glitter as single pixels)
+ 		rough = max(rough, 0.5);
+ 	}
+-	// Skin and hair were set for the hero's own studio lamps (exposure 0.20 and 0.45); in the room's light they are what they are.
+-	col = pow(col, vec3(1.2)) * pow(shown, studio);  // (deeper too: the studio's film did that)
+ 	vec3 n = NORMAL;
+ 	if (use_normal_map) {
+ 		vec3 t = texture(normal_tex, UV).rgb * 2.0 - 1.0;
+diff --git a/tools/world3d/lod_actor.py b/tools/world3d/lod_actor.py
+index 62845e6c..62c11b8d 100644
+--- a/tools/world3d/lod_actor.py
++++ b/tools/world3d/lod_actor.py
+@@ -191,43 +191,74 @@ def fields(sizes, x, y, w, h):
+     return {**fields(sizes[:i], x, y, w, h * q), **fields(sizes[i:], x, y + h * q, w, h * (1 - q))}
+ 
+ 
+-def lay_out(low):
+-    """One new layout for all: every part in a field of its own with a wide edge, so that hair never bleeds into leather in the small
+-    copies of the picture; faces larger."""
+-    for c, p in low:
++def lay_out(low, bright=None):
++    """One new layout for all: every part in a field of its own with a wide edge, and in it the bright faces (buckles, rings) apart from
++    the leather, so that nothing bleeds into its neighbour in the small copies of the picture; faces larger."""
++    groups = []
++    for i, (c, p) in enumerate(low):
+         while c.data.uv_layers:
+             c.data.uv_layers.remove(c.data.uv_layers[0])
+         c.data.uv_layers.new(name='UVMap')
+         c.data.materials.clear()
+-    sizes = sorted(((sum(f.area for f in c.data.polygons) * fine_of(LOOKED_AT, p) ** 2, i) for i, (c, p) in enumerate(low)), reverse=True)
+-    least = sum(a for a, _ in sizes) * 0.004
+-    field = fields([(max(a, least), i) for a, i in sizes], 0.0, 0.0, 1.0, 1.0)
++        area = np.array([f.area for f in c.data.polygons])
++        which = bright[i] if bright is not None else np.zeros(len(area), bool)
++        for on in (False, True):
++            if (which == on).any():
++                groups.append((area[which == on].sum() * fine_of(LOOKED_AT, p) ** 2, len(groups), i, which == on))
++    least = sum(g[0] for g in groups) * 0.004
++    field = fields(sorted(((max(g[0], least), g[1]) for g in groups), reverse=True), 0.0, 0.0, 1.0, 1.0)
+     edge = 6.0 / SIZE
+-    for i, (c, p) in enumerate(low):
+-        x, y, w, h = field[i]
++    for _, key, i, faces in groups:
++        c = low[i][0]
++        x, y, w, h = field[key]
+         w, h, x, y = w - 2 * edge, h - 2 * edge, x + edge, y + edge
+         only(c)
++        loops = np.repeat(faces, [len(f.vertices) for f in c.data.polygons])
++        c.data.vertices.foreach_set('select', np.zeros(len(c.data.vertices), bool))
++        c.data.edges.foreach_set('select', np.zeros(len(c.data.edges), bool))
++        c.data.polygons.foreach_set('select', faces)
+         bpy.ops.object.mode_set(mode='EDIT')
+-        bpy.ops.mesh.select_all(action='SELECT')
++        bpy.ops.mesh.select_mode(type='FACE')
+         bpy.ops.uv.smart_project(angle_limit=math.radians(84), island_margin=0.0, area_weight=0.3)
+         bpy.ops.uv.average_islands_scale()
+         bpy.ops.object.mode_set(mode='OBJECT')
+-        d = c.data.uv_layers[0].data
+-        a = np.empty(len(d) * 2, np.float32)
+-        d.foreach_get('uv', a)
+-        a = a.reshape(-1, 2) * (h / max(w, h), w / max(w, h))  # (packed as a square, then drawn out to the field)
+-        d.foreach_set('uv', a.ravel())
++
++        def change(how):
++            d = c.data.uv_layers[0].data
++            a = np.empty(len(d) * 2, np.float32)
++            d.foreach_get('uv', a)
++            a = a.reshape(-1, 2)
++            a[loops] = how(a[loops])
++            d.foreach_set('uv', a.ravel())
++        change(lambda a: a * (h / max(w, h), w / max(w, h)))  # (packed as a square, then drawn out to the field)
+         bpy.ops.object.mode_set(mode='EDIT')
+         bpy.ops.uv.select_all(action='SELECT')
+-        bpy.ops.uv.pack_islands(rotate=False, scale=True, margin_method='FRACTION', margin=min(2.5 / SIZE / min(w, h), 0.03), shape_method='CONCAVE')
++        bpy.ops.uv.pack_islands(rotate=False, scale=True, margin_method='FRACTION', margin=min(2.5 / SIZE / min(w, h), 0.03),
++                                shape_method='AABB' if bright is None else 'CONVEX')
+         bpy.ops.object.mode_set(mode='OBJECT')
++        change(lambda a: np.clip(a, 0, 1) * (w, h) + (x, y))
++    say('laid out in', len(groups), 'fields')
++
++
++def bright_faces(low, col):
++    """Per part: which faces of the clothes are much lighter than most of it."""
++    out, n = [], col.shape[0]
++    for c, p in low:
+         d = c.data.uv_layers[0].data
+-        d.foreach_get('uv', a := np.empty(len(d) * 2, np.float32))
+-        d.foreach_set('uv', (np.clip(a.reshape(-1, 2), 0, 1) * (w, h) + (x, y)).astype(np.float32).ravel())
+-    say('laid out')
++        a = np.empty(len(d) * 2, np.float32)
++        d.foreach_get('uv', a)
++        first = np.cumsum([0] + [len(f.vertices) for f in c.data.polygons])[:-1]
++        mid = np.add.reduceat(a.reshape(-1, 2), first) / np.array([[len(f.vertices)] for f in c.data.polygons])
++        at = np.clip((mid * n).astype(int), 0, n - 1)
++        l = col[at[:, 1], at[:, 0]] @ np.array([0.299, 0.587, 0.114])
++        which = l > 2.2 * np.median(l) if p['zone'] == 'cloth' else np.zeros(len(l), bool)
++        out.append(which if 3 < which.sum() < 0.5 * len(which) else np.zeros(len(l), bool))
++        if out[-1].any():
++            say(p['node'], int(out[-1].sum()), 'bright faces of', len(l))
++    return out
+ 
+ 
+-def bake(high, low):
++def bake(high, low, kinds=('col', 'orm', 'nrm')):
+     """Colour (linear), occlusion-roughness-metal, normal, and which part every pixel belongs to."""
+     sc = bpy.context.scene
+     sc.render.engine = 'CYCLES'
+@@ -235,7 +266,7 @@ def bake(high, low):
+     sc.cycles.samples = 4
+     sc.cycles.use_denoising = False
+     n = SIZE * OVER
+-    images = {k: bpy.data.images.new(k, n, n, alpha=True, float_buffer=True, is_data=True) for k in ('col', 'orm', 'nrm')}
++    images = {k: bpy.data.images.new(k, n, n, alpha=True, float_buffer=True, is_data=True) for k in kinds}
+     for im in images.values():
+         im.generated_color = (0, 0, 0, 0)
+     target = bpy.data.materials.new('target')
+@@ -264,7 +295,7 @@ def bake(high, low):
+             out = next(x for x in nt.nodes if x.type == 'OUTPUT_MATERIAL')
+             kept.append((nt, bs, col, rough, em, out))
+         only(h, c)
+-        for what in ('col', 'orm', 'nrm'):
++        for what in kinds:
+             node.image = images[what]
+             for nt, bs, col, rough, em, out in kept:
+                 for l in list(em.inputs[0].links):
+@@ -359,6 +390,7 @@ def main():
+     high = cut_hidden(high, look['masks'])
+     low = lower(high, NEAR, 'near')
+     lay_out(low)
++    lay_out(low, bright_faces(low, bake(high, low, ('col',))[0]['col']))
+     res, parts = bake(high, low)
+     if look['body_sheets']:
+         say('NOTE: body sheets', look['body_sheets'], 'are not used')

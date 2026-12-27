@@ -11,9 +11,10 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: things.json names pieces that there are", names], ["world3d: a fence runs from post to post round its corners and has one gate", fences], ["world3d: a planted island gets its trees and loses them", island],
+	return [["world3d: things.json names pieces that there are", names], ["world3d: no pale ring round a thing: what stands solid fills its foot", feet], ["world3d: a fence runs from post to post round its corners and has one gate", fences], ["world3d: a planted island gets its trees and loses them", island],
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
+		["world3d: nothing stands before a street door: no post of a porch, horse post or tub", doorways],
 		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
 		["world3d: the small flower beds of a village lie at the walls, clear of the doors", village_beds],
 		["world3d: equal things are drawn together, and nothing that stands behind a closed house", behind_houses]]
@@ -23,14 +24,39 @@ func _check(cond: bool, msg: String) -> void:
 	runner.call("_check", cond, msg)
 
 
+## The dark round a solid foot leaves the foot itself light (contact.gdshader): the camera must not see that ground, or a pale ring lies round
+## the thing. A patch with a hollow in it says so with a 0 more.
+func feet() -> void:
+	PieceLayer.cfg()
+	var all: Dictionary = GameData.load_json(ContactShade.LIST).feet
+	for id: String in all:
+		var body := Pieces3D.mesh_of(id).generate_triangle_mesh()
+		for p: Array in all[id]:
+			var half := Vector2(p[2], p[3])
+			if p.size() > 7 or minf(half.x, half.y) < 0.12:
+				continue
+			var bare := 0
+			for i in 32:  # just inside its edge, from the camera, the thing turned four ways
+				var way := Vector2.from_angle(TAU * (i + 0.5) / 32.0)
+				var q := Vector2(p[0], p[1]) + (way * half if float(p[4]) > 0.6 * minf(half.x, half.y) else way * minf(half.x / absf(way.x), half.y / absf(way.y))) * 0.9
+				for turn in 4:
+					if body.intersect_ray(Vector3(q.x, 0.03, q.y), Vector3(0.612, 0.5, 0.612).rotated(Vector3.UP, TAU * turn / 4.0)).is_empty():
+						bare += 1
+			_check(bare <= 28, "%s: %d%% of the edge of its foot at %s, %s is bare ground" % [id, bare * 100 / 128, p[0], p[1]])
+
+
 func names() -> void:
 	var cfg := PieceLayer.cfg()
 	var trees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/trees_town.json"))
 	trees.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/bushes_town.json")))
+	trees.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/hedges_town.json")))
 	var street: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PieceLayer.STREET))
 	for id: String in PieceLayer._ids():
 		_check(trees.has(id) or street.has(id), "nobody knows the piece " + id)
 		_check(ResourceLoader.exists(Pieces3D.FILES % id), "no file for " + id)
+	for size: String in ["village", "town"]:  # what people leave outside is drawn, in the city and in the towns that PoiManager shows
+		for kind: String in (GameData.load_json("res://data/settlements.json") as Dictionary).dressing[size]:
+			_check(cfg.props.has(kind) and kind in PoiManager.TOWN_LANDMARKS, "nobody shows a %s in a town" % kind)
 	for code: String in cfg.plants:
 		var all := 0.0
 		for p: Array in cfg.plants[code]:
@@ -87,6 +113,55 @@ func sign() -> void:
 	_check(seen > 0, "no inn with a long porch and a sign")
 
 
+## Owner, 2026-12-26: "The inns door looks blocked by the front patio beams". The way in is a cell wide; the camera looks along (-1, -1), so a thing
+## `out` before the wall hides what lies that much to its left (towards -u or -v).
+func doorways() -> void:
+	var porches := {}
+	var houses: Array = []
+	for seed_: int in [7, 11, 20260706]:
+		var town := WorldCache.shared(seed_, runner.get("_world_cfg")).town
+		houses.append_array(town.buildings.filter(func(b: Dictionary) -> bool: return not b.has("set") and not bool(b.get("plot", false))))
+		for b: Dictionary in town.buildings:
+			if not b.has("door_front") or bool(b.get("plot", false)):
+				continue
+			var out: Vector2i = b.door_front - b.door
+			var along := Vector2i(absi(out.y), absi(out.x))
+			for p: Dictionary in town.props:
+				var off: Vector2i = p.cell - b.door_front
+				var a := off.x * along.x + off.y * along.y
+				var row := off.x * out.x + off.y * out.y
+				var before := a == 0 and row in [0, 1] or out.x + out.y > 0 and (row == 0 and a == 1 or row == 1 and a in [1, 2])
+				_check(not before or not (p.kind == "hitching_post" or p.kind in TownDressing.KINDS), "seed %d: a %s before the door of the %s at %s" % [seed_, p.kind, b.type, b.rect])
+		for b: Dictionary in town.buildings:  # nor does a horse post stand among the posts of a porch
+			for o: Dictionary in BuildingKit.assemble(b, {"mode": "full"}) if b.has("door_front") and not b.has("set") else []:
+				if String(o.id).begins_with("porch_long"):
+					var long := String(o.id).ends_with("_L")
+					for p: Dictionary in town.props.filter(func(q: Dictionary) -> bool: return q.kind == "hitching_post" and (q.cell - b.door_front).length_squared() < 40):
+						var a: float = p.cell.x + p.get("x", 0.0) - o.u if long else p.cell.y + p.get("z", 0.0) - o.v
+						var off: float = p.cell.y - o.v if long else p.cell.x - o.u
+						_check(absf(off) > 1.4 or a < -1.2 or a > int(String(o.id).trim_prefix("porch_long").left(1)) + 0.2, "seed %d: the horse post at %s stands in the porch of the %s at %s" % [seed_, p.cell, b.type, b.rect])
+	for style: String in ["timber", "fieldstone", "log"]:
+		for facing: String in ["S", "E"]:
+			for k in 24:
+				houses.append(KitHouse.sample(["inn", "house", "store"][k % 3], facing, Vector2i(40, 40), k, style, Vector2i(5 + k % 5, 5 + k % 3)))
+	for b: Dictionary in houses:
+		var view := KitHouse.put_right(BuildingKit.assemble(b, {"mode": "full"}), b.type, [], 0)
+		var doors := view.filter(func(o: Dictionary) -> bool: return o.role == "door" and o.z < 1.0)
+		for o: Dictionary in view:
+			if not String(o.id).begins_with("porch_long") or doors.is_empty():
+				continue
+			var far := func(p: Dictionary) -> float: return p.u - doors[0].u if String(o.id).ends_with("_L") else p.v - doors[0].v
+			var many := int(String(o.id).trim_prefix("porch_long").left(1))
+			var posts := view.filter(func(p: Dictionary) -> bool: return String(p.id).begins_with("porch_post")).map(far)
+			var name_ := "%s %s, porch of %d, posts %s" % [KitHouse.style_of(b), b.type, many, posts]
+			porches[KitHouse.style_of(b)] = int(porches.get(KitHouse.style_of(b), 0)) + 1
+			_check(posts.size() >= 2 and posts.has(far.call(o) - 0.5) and posts.has(far.call(o) + many - 0.5), name_ + ": an end without a post")
+			for a: float in posts:
+				_check(absf(a) > 0.45, name_ + ": one stands in the way in")
+				_check(absf(a - 0.5) > 0.45, name_ + ": one hides the door")
+	_check(porches.has("timber") and porches.has("fieldstone") and porches.has("log"), "porches of %s" % porches)
+
+
 func island() -> void:
 	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	var chunk := Vector2i(1 << 30, 0)
@@ -109,8 +184,10 @@ func island() -> void:
 	var layer := PieceLayer.new()
 	layer.setup(view)
 	var goes := 0
-	while not layer.load_chunk(chunk) and goes < 200:
+	while not layer.load_chunk(chunk) and goes < 6000:
 		goes += 1
+		if goes > 200:  # (the green at the walls waits for the houses, which are made on other threads)
+			OS.delay_msec(10)
 	_check(layer._plants.has(chunk) and goes > 0, "nothing grows there, or all of it came in one go")
 	if layer._plants.has(chunk):
 		var n := 0

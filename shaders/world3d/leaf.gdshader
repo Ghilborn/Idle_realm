@@ -1,12 +1,16 @@
 shader_type spatial;
 // Trees, hedges and bushes (tools/world3d/pieces/trees_town.py): set_lit with stored = false, plus leaves cut from a picture, sun
-// that shines through them, wind, and crowns that thin out where they would hide the hero.
+// that shines through them, wind, and trees that go see-through before the hero.
 // COLOR.a = layer: 60 a twig of modelled leaves (pictures `sprigs`, `sprigs_nrm`, leaves_town.py; COLOR = light in the crown, hue, brightness),
 // 54 a petal (COLOR = its colour), 61 a tuft that faces the camera, 62 a leaf clump (picture `leaves`, COLOR.rgb is a square root), 63 the far card (pictures `cards`, `cards_nrm`),
 // 55 a ribbon round a thin twig (pictures `strands`, `strands_nrm`): NORMAL is the way it runs, UV2 = half its width, whole part: how far down it is (0 to 63);
 // anything else is a layer of the shared library (bark). UV2 = how far the corner flutters (units), its place in the beat;
 // on the far card: how far it stands in front of the piece's foot, 1 on the second of the crossed two.
+#ifdef SEE_THROUGH  // (SeeThrough: what may stand before the hero)
+render_mode ambient_light_disabled, cull_disabled, depth_draw_always, alpha_to_coverage;
+#else
 render_mode ambient_light_disabled, cull_disabled;
+#endif
 
 global uniform vec3 w3_sky;        // see set_lit.gdshader
 global uniform vec3 w3_sun;
@@ -16,7 +20,7 @@ global uniform vec4 w3_grid_rect;
 global uniform float w3_voxel;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 global uniform vec4 w3_wind;       // the way it blows (world x, z; length 1), strength 0 (still) to 1 (storm), how gusty 0 to 1
-global uniform vec4 w3_hero;       // the hero's feet (world x, y, z) and how far round him crowns thin out (units on the screen); 0 = off
+global uniform vec4 w3_hero;       // the hero's feet (world x, y, z) and how far round him trees go see-through (units on the screen); 0 = off
 
 uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray lib_nrm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -32,6 +36,7 @@ uniform sampler2D cards_nrm : repeat_disable, filter_linear_mipmap;
 uniform float through = 0.30;  // how much of the sun a leaf lets through
 
 instance uniform float dissolve = 0.0;
+#include "res://shaders/world3d/see_through.gdshaderinc"
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);  // Iso3D.TILT; the camera never turns and has no perspective
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
@@ -43,14 +48,12 @@ varying vec3 facing;
 varying flat float tone;   // one tree a little lighter than the next
 varying flat float leafy;  // 1 = sun shines through
 varying flat float far;    // 1 = the far card
-varying flat float before; // 1 = the tree stands before the hero, not behind him
 varying flat vec3 ax;      // which way the picture's right and up go
 varying flat vec3 ay;
 varying flat float mass;   // a twig: how brightly its place in its cloud lies
 varying flat float soft;   // 1 = a twig: its clump's light counts as much as its own tilt
-varying flat float ground; // how high its foot stands
+varying flat vec3 foot_at; // where its foot stands
 varying flat vec3 az;       // and which way the picture itself faces
-varying flat vec3 core;    // the middle of a tuft
 varying flat float eye;    // 1 = drawn for the camera, 0 = for the sun's shadow map
 
 void vertex() {
@@ -71,7 +74,6 @@ void vertex() {
 	leafy = (layer > 59.5 && far < 0.5 || ribbon) && UV2.x > 0.0 ? 1.0 : 0.0;
 	tone = 0.92 + 0.16 * fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	float high = max(rest.y - foot.y, 0.0);
-	before = step(0.0, dot(foot - w3_hero.xyz, vec3(1.0, 0.0, 1.0)));
 	float wave = TIME * 1.15 - dot(rest.xz, w3_wind.xy) * 0.30;  // gusts run over the town with the wind
 	float gust = 0.55 + 0.45 * mix(sin(TIME * 0.8 + foot.x), sin(wave) * 0.7 + sin(wave * 2.7 + 1.3) * 0.3, w3_wind.w);
 	vec2 push = w3_wind.xy * w3_wind.z * 0.0075 * high * high * gust;  // the trunk leans with its height
@@ -86,10 +88,9 @@ void vertex() {
 		move = vec3(push.x, 0.0, push.y) + vec3(w3_wind.x, 0.12, w3_wind.y) * w3_wind.z * down * down * (0.16 + 0.20 * sway * gust) + bough * 0.3 * vec3(sin(TIME * 1.9 + rest.x), 0.0, sin(TIME * 1.7 + rest.z)) * down;
 	}
 	at = rest + move;
-	ground = foot.y;
+	foot_at = foot;
 	mass = COLOR.r;
 	soft = twig || ribbon ? 1.0 : (layer > 56.5 && layer < 59.5 || layer > 52.5 && layer < 53.5 ? 2.0 : 0.0);
-	core = at;
 	ax = CAMERA_RIGHT;
 	ay = CAMERA_UP;
 	if (tuft) {  // four corners in one point: spread them so that the picture looks at whoever looks (the camera, or the sun for its shadow)
@@ -150,11 +151,6 @@ void vertex() {
 	VERTEX = transpose(turn) * (at - foot) / (size * size);
 }
 
-float bayer(ivec2 p) {
-	const float B[16] = {0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
-	return (B[(p.y & 3) * 4 + (p.x & 3)] + 0.5) / 16.0;
-}
-
 float hash(vec3 p) {
 	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 }
@@ -173,24 +169,19 @@ void fragment() {
 	bool clump = twig || layer > 60.5 && layer < 62.5;
 	bool card = layer > 62.5;
 	bool petal = layer > 53.5 && layer < 54.5;  // a blossom (bushes_town.py): the colour of its corners, and the sun shines through it
-	bool whole_tuft = layer > 59.5 && layer < 61.5;
-	if (dissolve > 0.001 && bayer(ivec2(FRAGCOORD.xy)) < dissolve) {
+	if (dissolve > 0.001 && grain(ivec2(FRAGCOORD.xy)) < dissolve) {
 		discard;
 	}
-	float open_hero = 0.0;  // how far a crown is opened here
-	if (w3_hero.w > 0.0 && eye > 0.5) {  // only what stands between him and the camera, measured on the screen from the middle of his body
-		vec3 d = (whole_tuft ? core : at) - w3_hero.xyz - vec3(0.0, 0.9, 0.0);  // (a tuft goes as a whole: no crumbs)
-		if (before > 0.5 && dot(d, TO_CAMERA) > 0.3 && at.y - ground > 1.25) {  // (a bush hides nobody)
-			vec2 s = vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP));
-			vec3 place = whole_tuft ? core : rest;
-			vec2 r = vec2(dot(place, CAMERA_RIGHT), dot(place, CAMERA_UP));
-			float far_off = length(s) / w3_hero.w + (ragged(r * 1.7) - 0.5) * 0.10 + (ragged(r * 5.0) - 0.5) * 0.05;
-			open_hero = 1.0 - smoothstep(0.94, 1.04, far_off);
-		}
-		if (!clump && !petal && (card ? open_hero > 0.5 : step(0.5, open_hero) * smoothstep(0.45, 0.8, rest.y - w3_hero.y) > bayer(ivec2(FRAGCOORD.xy)))) {
-			discard;
-		}
+#ifdef SEE_THROUGH
+	float left = eye > 0.5 ? share_of_samples(see_through(at, foot_at, w3_hero), ivec2(FRAGCOORD.xy)) : 1.0;
+	if (left <= 0.0) {
+		discard;
 	}
+	ALPHA = left;
+	ALPHA_SCISSOR_THRESHOLD = 0.05;
+	ALPHA_ANTIALIASING_EDGE = HALF - 0.05;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
+#endif
 	vec2 uv = UV;
 	vec2 dx = dFdx(UV);
 	vec2 dy = dFdy(UV);
@@ -251,11 +242,6 @@ void fragment() {
 		if (clump && !twig && eye > 0.5) {  // a leaf seen from its edge is a long streak: let it go
 			there *= smoothstep(uv.y > 0.5 ? 0.24 : 0.13, uv.y > 0.5 ? 0.52 : 0.38, abs(dot(normalize(cross(dFdx(rest), dFdy(rest))), TO_CAMERA)));
 		}
-		if (clump && open_hero > 0.0) {  // each tuft shrinks to nothing, one sooner than the next: the hole has an edge of leaves
-			vec2 c = fract(uv * 4.0) - 0.5;
-			float left = whole_tuft || ribbon ? 0.0 : clamp((1.0 - open_hero) * 1.7 - 0.7 * UV2.y, 0.0, 1.0);
-			there *= step(length(c), left < 0.5 ? 0.0 : 0.72 * left);
-		}
 		if (there < 0.5) {
 			discard;
 		}
@@ -305,7 +291,7 @@ void fragment() {
 		alb *= layer > 56.5 && layer < 57.5 ? mix(0.60, 1.30, smoothstep(0.10, 0.55, alb.g)) : 1.0;  // (birch: white skin, crisp marks)
 		alb = layer > 57.5 && layer < 58.5 ? mix(vec3(0.190, 0.118, 0.076) * COLOR.rgb, alb, 0.55) : alb;  // (pine: plates, no net)
 		nr = vec4(e.rg, 0.85, e.b);
-		float low = rest.y - ground;  // height over the ground
+		float low = rest.y - foot_at.y;  // height over the ground
 		alb *= mix(vec3(0.50, 0.52, 0.46), vec3(1.0), smoothstep(0.0, 0.7, low + 0.25 * ragged(rest.xz * 5.0)));  // damp and dark where it goes into the ground
 		n = normalize(n + ((INV_VIEW_MATRIX * vec4(TANGENT, 0.0)).xyz * (e.r * 2.0 - 1.0) + (INV_VIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz * (e.g * 2.0 - 1.0)) * 1.1);
 	} else if (petal) {

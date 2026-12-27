@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**56 of 149 done**, 5 claimed, 2 waiting for the owner, 3 blocked. About 84 hours of work left.
+**56 of 149 done**, 4 claimed, 2 waiting for the owner, 3 blocked. About 84 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -102,7 +102,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Sample tavern_garden stands at version 5 and waits for the owner. Script pushed; baked set kept out of the rep |
 | [~] | S3-15 | Two inns | L | S1-23 | inn-helper | Sample inn_coach stands at version 5 and waits for the owner. Script pushed; baked set, json (since 9) and tes |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
-| [~] | S3-17 | Three villas | L | S1-23 | paused | Version 5 is on world3d, switched off (waits). The owner likes it but for furniture and decorations; version 6 |
+| [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: work paused by the owner, see the note |
 | [ ] | S3-18 | The castle **ready** | XL | S1-23 | - |  |
 | [~] | S3-19 | Smithies and stores | M | S3-37, S2-08 | fade-helper | Version 5 pushed behind the switch, sheet rooms_v4_v5.jpg, waits for the owner. All 15 buildings looked at are |
 | [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - |  |

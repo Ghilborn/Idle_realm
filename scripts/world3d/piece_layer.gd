@@ -61,7 +61,7 @@ func setup(the_view: World3DView) -> void:
 	add_child(_plain)
 	SetLibrary.ask(ARRAYS)
 	if DesertCity.wanted():
-		SetLibrary.ask(["models_desert"] as Array[String])
+		SetLibrary.ask(["models_desert", "models_desert2"] as Array[String])
 	for id: String in _ids():
 		ResourceLoader.load_threaded_request(Pieces3D.FILES % id)
 		_to_fetch.append(id)

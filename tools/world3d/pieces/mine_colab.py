@@ -512,10 +512,11 @@ def build_torch_wall(tile: int = 1024, quick: bool = False):
     _remove_crumbs(hi, min_size=0.025)
 
     # Compact the overly wide rectangular backplate (y > 0.055) in X by 52% so it mounts flush on curved cave rocks!
-    # Tilt the torch shaft & brazier cup (y <= 0.055) outward by 18 deg around bracket pivot so flame clears rock cleanly!
-    tilt = math.radians(-18.0)  # rotates +Z toward -Y (outward away from wall into chamber!)
+    # Tilt the torch shaft & brazier cup (y <= 0.055) OUTWARD by +20 deg around the lower bracket pivot (piv_z=0.18):
+    # positive tilt rotates +Z (top fire cup) toward -Y (OUTWARD into chamber / Godot +Z) and tucks bottom handle against wall!
+    tilt = math.radians(20.0)
     ct, st = math.cos(tilt), math.sin(tilt)
-    piv_y, piv_z = 0.04, 0.32
+    piv_y, piv_z = 0.02, 0.18
     for v in hi.data.vertices:
         if v.co.y > 0.058:
             v.co.x *= 0.46
@@ -817,23 +818,28 @@ def _render_seam_preview(out_dir: str):
         o.data.materials.append(mat)
         return o
 
-    # 1. Torch close-up
+    # 1. Torch close-up WITH vertical wall reference plane at Y=0.000 (verifies backplate flush & cup leaning OUTWARD!)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     t_obj = _load_baked("mi_torch_wall")
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.12, 0.0))
+    wall = bpy.context.active_object
+    wall.scale = (1.6, 0.24, 1.8)
+    wmat = bpy.data.materials.new("WallRef"); wmat.use_nodes = True
+    next(n for n in wmat.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.18, 0.19, 0.21, 1.0)
+    wall.data.materials.append(wmat)
     S = bpy.context.scene
     S.render.engine = "CYCLES"; S.cycles.device = "CPU"; S.cycles.samples = 24
     S.render.resolution_x = 640; S.render.resolution_y = 640
     S.world = bpy.data.worlds.new("W"); S.world.use_nodes = True
-    S.world.node_tree.nodes["Background"].inputs[0].default_value = (0.09, 0.11, 0.16, 1.0)
-    S.world.node_tree.nodes["Background"].inputs[1].default_value = 0.8
-    # Warm key from above cup (simulating flame light!) + cool rim
-    l1 = bpy.data.lights.new("FlameKey", "POINT"); l1.energy = 35.0; l1.color = (1.0, 0.56, 0.20)
-    o1 = bpy.data.objects.new("FlameKey", l1); o1.location = (0.0, -0.22, 0.44); S.collection.objects.link(o1)
-    l2 = bpy.data.lights.new("Fill", "SUN"); l2.energy = 1.5; l2.color = (0.7, 0.82, 1.0)
-    o2 = bpy.data.objects.new("Fill", l2); o2.rotation_euler = (math.radians(50), 0, math.radians(-35)); S.collection.objects.link(o2)
+    S.world.node_tree.nodes["Background"].inputs[0].default_value = (0.14, 0.16, 0.20, 1.0)
+    S.world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
+    l1 = bpy.data.lights.new("FlameKey", "POINT"); l1.energy = 35.0; l1.color = (1.0, 0.62, 0.28)
+    o1 = bpy.data.objects.new("FlameKey", l1); o1.location = (0.15, -0.35, 0.44); S.collection.objects.link(o1)
+    l2 = bpy.data.lights.new("Fill", "SUN"); l2.energy = 2.0; l2.color = (0.85, 0.90, 1.0)
+    o2 = bpy.data.objects.new("Fill", l2); o2.rotation_euler = (math.radians(48), 0, math.radians(-35)); S.collection.objects.link(o2)
     cam_d = bpy.data.cameras.new("Cam"); cam_o = bpy.data.objects.new("Cam", cam_d); S.collection.objects.link(cam_o); S.camera = cam_o
-    mid = Vector((0.0, -0.10, 0.04))
-    cam_o.location = mid + Vector((0.55, -0.78, 0.36))
+    mid = Vector((0.0, -0.14, 0.04))
+    cam_o.location = mid + Vector((0.78, -0.25, 0.06))  # near side-profile showing outward +20 deg tilt clearly!
     cam_o.rotation_euler = (mid - cam_o.location).to_track_quat("-Z", "Y").to_euler()
     S.render.filepath = os.path.join(out_dir, "rework_torch_closeup.png")
     bpy.ops.render.render(write_still=True)

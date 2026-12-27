@@ -431,29 +431,18 @@ static func build_chunk_node(data: Dictionary, mat: Material, style_key: String 
 		total_tris += xforms.size() * piece_tri_count(pid)
 		draw_calls += 1
 
-	# Live torch flames, smelter embers & glow halos (GUIDE 6.1 #7: something moves!)
+	# Compact realistic torch flames seated deeply inside the charred brazier cup + tight hot rising sparks
+	# (matches actor_3d.gd & city Fx3D sizing — NO oversized opaque orange triangle floating above the cup!)
 	for fx_spec: Dictionary in data.get("fx_flames", []):
 		var fpos: Vector3 = fx_spec.pos
 		var pwr: float = float(fx_spec.power)
-		var fl := Fx3D.make("flame", fpos, 0.24 * pwr)
-		Fx3D.shine(fl, pwr * 1.05)
+		var fsize := 0.125 * clampf(pwr, 0.75, 1.15)
+		var fl := Fx3D.make("flame", fpos - Vector3(0.0, fsize * 0.28, 0.0), fsize)
+		Fx3D.shine(fl, clampf(pwr * 0.76, 0.65, 0.92))
 		root_node.add_child(fl)
-		var emb := Fx3D.make("embers", fpos + Vector3(0.0, 0.08, 0.0), 0.62 * pwr)
-		Fx3D.shine(emb, pwr)
-		root_node.add_child(emb)
-		if bool(fx_spec.get("coal", true)):
-			var coal := MeshInstance3D.new()
-			var cm := SphereMesh.new()
-			cm.radius = 0.055 * pwr
-			cm.height = 0.075 * pwr
-			coal.mesh = cm
-			var cmat := StandardMaterial3D.new()
-			cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			cmat.albedo_color = Color(3.4, 1.55, 0.34) * pwr
-			coal.material_override = cmat
-			coal.position = fpos - Vector3(0.0, 0.02, 0.0)
-			coal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root_node.add_child(coal)
+		var spk := Fx3D.make("sparks", fpos + Vector3(0.0, 0.04, 0.0), 0.55 * pwr)
+		Fx3D.shine(spk, clampf(pwr * 0.85, 0.6, 1.0))
+		root_node.add_child(spk)
 
 	# Animated rolling mine cart(s) + fluttering overhead cavern bats
 	var movers: Array = []
@@ -1136,63 +1125,101 @@ static func _plan_mine_props(
 		if not rect.has_point(fc_adj) or torch_placed.has(wc):
 			return
 		torch_placed[wc] = true
-		var tp := Vector2(wc - rect.position) + Vector2(0.5, 0.5) + Vector2(face) * 0.54
+		var tp := Vector2(wc - rect.position) + Vector2(0.5, 0.5) + Vector2(face) * 0.60
 		var yaw := PI * 0.5 if face == Vector2i(1, 0) else 0.0
 		var tsc := 0.78
 		var tpos := Vector3(tp.x, 1.02, tp.y)
 		_add_inst(instances, "mi_torch_wall", tpos, yaw, Vector3(tsc, tsc, tsc))
-		# Exact flame cup anchor for 18-deg outward tilted sconce (from mine_colab.py)
-		var cup_world := tpos + Basis(Vector3.UP, yaw) * (Vector3(0.0, 0.3417, 0.0842) * tsc)
+		# Exact flame cup anchor for +20-deg outward tilted sconce (from mine_colab.py)
+		var cup_world := tpos + Basis(Vector3.UP, yaw) * (Vector3(0.0, 0.3082, 0.2419) * tsc)
 		fx_flames.append({"pos": cup_world, "power": pwr, "coal": false})
 
 	for tr: Dictionary in snap.get("torches", []):
 		mount_torch.call(tr["cell"] as Vector2i, tr["face"] as Vector2i, 1.18)
 
-	# 3. Untouched latest origin/world3d Timber Support Beams (st_mine_beam) straddling interior of straight rail runs!
-	#    Strictly requires straight rail before AND after, ZERO track cells on either perpendicular flank (guaranteed
-	#    ZERO beam-post-on-rail collisions!), clear of wall torches (>= 2 cells), and within torch light reach (<= 6 cells)!
+	# 3. Untouched latest origin/world3d Timber Support Beams (st_mine_beam) STRICTLY flush against solid rock walls!
+	#    ZERO freestanding beams on open floor, ZERO air gap between vertical timber posts and rock walls!
+	#    Case A: 1-cell rock-walled tunnel (rock on BOTH left & right -> posts embed directly into both rock walls).
+	#    Case B: 2-cell rock-walled tunnel (rock on outer left & outer right -> wider arch embeds into both rock walls).
+	#    Case C: Wall-hugging rock-face shoring frame bolted directly against a straight tall rock wall (zero gap behind posts!).
 	var used_arch_cells := {}
-	var place_beam := func(ac: Vector2i) -> void:
-		if not rect.has_point(ac) or used_arch_cells.has(ac) or not track_straight_dir.has(ac):
-			return
+	var _state_at := func(wc: Vector2i) -> int:
+		var gx0 := wc.x - base.x
+		var gz0 := wc.y - base.y
+		if gx0 < 0 or gz0 < 0 or gx0 >= gw or gz0 >= gw:
+			return F
+		return int(states[gz0 * gw + gx0])
+
+	var _too_close_torch_or_beam := func(ac: Vector2i) -> bool:
+		for twc: Vector2i in torch_placed:
+			if (twc - ac).length_squared() <= 5:
+				return true
+		for uc: Vector2i in used_arch_cells:
+			if (uc - ac).length_squared() <= 10:
+				return true
+		return false
+
+	# Pass 3A: Tunnel-spanning arches ONLY where BOTH posts embed flush into solid rock walls (1-cell or 2-cell throat!)
+	for i in range(1, n_tr - 1):
+		var ac: Vector2i = track_cells[i]
+		if not rect.has_point(ac) or not track_straight_dir.has(ac) or _too_close_torch_or_beam.call(ac):
+			continue
 		var along: Vector2i = track_straight_dir[ac]
 		var perp := Vector2i(-along.y, along.x)
-		# Require interior of a >= 3-cell straight run so neither post ever crowds a 90-deg turn!
 		if not track_straight_dir.has(ac - along) or not track_straight_dir.has(ac + along):
-			return
-		# Mathematically forbid any track cell on perpendicular flanks where the two vertical posts land!
-		for s_p: int in [-1, 1]:
-			for s_a: int in [-1, 0, 1]:
-				if track_set.has(ac + perp * s_p + along * s_a):
-					return
-		# Keep strictly clear of every wall torch so a support post NEVER clips a torch, yet stay lit by nearby fire!
-		var has_nearby_light := false
-		for twc: Vector2i in torch_placed:
-			var d2 := (twc - ac).length_squared()
-			if d2 <= 5:
-				return
-			if d2 <= 36:
-				has_nearby_light = true
-		if not torch_placed.is_empty() and not has_nearby_light:
-			return
-		for uc: Vector2i in used_arch_cells:
-			if (uc - ac).length_squared() <= 8:
-				return
-		used_arch_cells[ac] = true
+			continue
+		var yaw := 0.0 if along.y != 0 else PI * 0.5
 		var lp := Vector2(ac - rect.position) + Vector2(0.5, 0.5)
 		var fy := _eval_floor_y(chunk_origin_w.x + lp.x, chunk_origin_w.y + lp.y, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
-		var yaw := 0.0 if along.y != 0 else PI * 0.5
-		_add_inst(instances, "st_mine_beam", Vector3(lp.x, fy - 0.02, lp.y), yaw, Vector3(0.56, 0.66, 0.68))
+		var st_neg: int = _state_at.call(ac - perp)
+		var st_pos: int = _state_at.call(ac + perp)
+		if st_neg != F and st_pos != F:
+			# 1-cell rock throat: posts at +-0.74m embed cleanly into both opposing rock walls!
+			used_arch_cells[ac] = true
+			_add_inst(instances, "st_mine_beam", Vector3(lp.x, fy - 0.02, lp.y), yaw, Vector3(0.58, 0.68, 0.72))
+		else:
+			# 2-cell rock throat: check if flanking floor cell + outer rock wall encloses a 2-cell rock-to-rock passage
+			for s_d: int in [-1, 1]:
+				var wall_near := ac - perp * s_d
+				var floor_side := ac + perp * s_d
+				var wall_far := ac + perp * (2 * s_d)
+				if _state_at.call(wall_near) != F and _state_at.call(floor_side) == F and _state_at.call(wall_far) != F and not track_set.has(floor_side):
+					used_arch_cells[ac] = true
+					var mid2 := lp + Vector2(perp * s_d) * 0.5
+					_add_inst(instances, "st_mine_beam", Vector3(mid2.x, fy - 0.02, mid2.y), yaw, Vector3(0.96, 0.74, 0.74))
+					break
 
-	for t: Dictionary in snap.get("timbers", []):
-		var tc: Vector2i = t["cell"]
-		var tdir: Vector2i = t.get("dir", Vector2i(0, 1))
-		for cand: Vector2i in [tc - tdir, tc - tdir * 2, tc]:
-			if track_straight_dir.has(cand):
-				place_beam.call(cand)
+	# Pass 3B: Wall-hugging timber shoring frames pressed FLUSH against tall back rock walls (3-cell straight rock face)
+	for cy in chunk_size:
+		for cx in chunk_size:
+			var wc := rect.position + Vector2i(cx, cy)
+			if _state_at.call(wc) != T or _too_close_torch_or_beam.call(wc):
+				continue
+			for face: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:
+				var along := Vector2i(-face.y, face.x)
+				# Require 3 contiguous tall rock wall cells with open floor directly in front (zero air gap behind posts!)
+				if _state_at.call(wc - along) != T or _state_at.call(wc + along) != T:
+					continue
+				if _state_at.call(wc + face) != F or _state_at.call(wc - along + face) != F or _state_at.call(wc + along + face) != F:
+					continue
+				if track_set.has(wc + face):
+					continue
+				# Keep clear of any wall torch on this 3-cell wall stretch
+				if torch_placed.has(wc) or torch_placed.has(wc - along) or torch_placed.has(wc + along):
+					continue
+				# Require nearby torch light so wall shoring reads clearly in warm firelight
+				var near_l := false
+				for twc: Vector2i in torch_placed:
+					if (twc - wc).length_squared() <= 30:
+						near_l = true; break
+				if not near_l:
+					continue
+				used_arch_cells[wc] = true
+				var wp := Vector2(cx, cy) + Vector2(0.5, 0.5) + Vector2(face) * 0.44
+				var fy := _eval_floor_y(chunk_origin_w.x + wp.x, chunk_origin_w.y + wp.y, -0.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
+				var wyaw := 0.0 if face.y != 0 else PI * 0.5
+				_add_inst(instances, "st_mine_beam", Vector3(wp.x, fy - 0.04, wp.y), wyaw, Vector3(0.66, 0.64, 0.56))
 				break
-	for i in range(1, n_tr - 1, 4):
-		place_beam.call(track_cells[i] as Vector2i)
 
 	# 4. Untouched latest origin/world3d Mine Carts (st_mine_cart, scale 0.78 -> exact +-0.198m rail wheel contact!)
 	#    Strictly placed & rolled on straight runs (>= 3 consecutive straight cells) so all 4 iron wheels stay locked on rails!

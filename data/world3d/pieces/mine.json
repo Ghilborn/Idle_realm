@@ -25,17 +25,17 @@
     "albedo": "mi_torch_wall_col.png",
     "flame_local_godot": [
       0.0,
-      0.3417,
-      0.0842
+      0.3082,
+      0.2419
     ],
     "nrm": "mi_torch_wall_nrm.png",
     "size": [
       0.201,
-      0.733,
-      0.286
+      0.736,
+      0.424
     ],
     "source": "colab_rework:mi_torch_wall",
-    "tris": 1599
+    "tris": 1600
   },
   "st_dirt_pile": {
     "array": "models_fine",

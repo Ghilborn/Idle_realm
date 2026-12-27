@@ -1,7 +1,7 @@
 {
 "about": "Made by tools/world3d/kit/houses.py, except the ids without a sheet (the tavern of stage 1) and \"furniture\". \"<sheet>/<id>\" of a piece of BuildingKit.assemble (sheet without \"kit4/\") -> mesh (a list: one of them by the dice of its place; \"\": nothing to put), part (GUIDE.md 3.5), turn (\"wall\" = by its direction, or degrees), up (units above the piece's z), once (the 2D kit draws it twice, the first counts), along (cells further along the wall). run: layer -> pictures added to u for each cell along the piece. own: how a model's name begins -> the picture array sculpted for it (its layers from 37). walk: its models follow each other along the wall. shift = pictures added to u for each cell along x, and taken from v along z. How they are put together, the roof that sags and the tints: tools/world3d/kit/stand.gd.",
 "run": {"26": 0.5, "27": 0.3333, "28": 0.625, "30": 0.25, "34": 0.625, "37": 0.25, "38": 0.25, "39": 0.25, "0": 0.3333, "1": 0.3333, "2": 0.5, "3": 0.5, "4": 0.5, "5": 0.3333, "6": 0.625, "13": 0.6667, "14": 0.75, "15": 0.5714, "16": 0.75, "24": 0.5},
-"own": {"log_": "kit_log", "sandstone_": "kit_sand", "clay_": "kit_sand", "chimney_rough": "kit_log", "sign_": "models_fine"},
+"own": {"log_": "kit_log", "sandstone_": "kit_sand", "clay_": "kit_sand", "chimney_rough": "kit_log", "sign_": "models_fine", "fine_": "models_fine", "out_": "models_out"},
 "floors": {
 	"planks": {"mesh": ["floor_boards"], "span": 3.0, "shift": 0.3333},
 	"flagstone": {"mesh": ["floor_flags"], "span": 3.0, "shift": 0.3333},

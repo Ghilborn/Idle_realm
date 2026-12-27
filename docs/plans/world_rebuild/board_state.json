@@ -1494,6 +1494,10 @@
    [
     "2026-12-27 06:49",
     "claimed by desert-helper"
+   ],
+   [
+    "2026-12-27 08:03",
+    "Sample tavern_garden stands at version 5 and waits for the owner. Script pushed; baked set kept out of the repo: layout 9 would take it at once (17 x 13 is not in sizes_v9). Test 'a new smithy has its things in place' fails without this work too."
    ]
   ]
  },

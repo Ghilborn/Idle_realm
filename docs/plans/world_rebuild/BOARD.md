@@ -99,7 +99,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-11 | Yards and gardens **ready** | M | S3-03, S2-11, S2-14 | - |  |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
 | [ ] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | - |  |
-| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | claimed by desert-helper |
+| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Sample tavern_garden stands at version 5 and waits for the owner. Script pushed; baked set kept out of the rep |
 | [~] | S3-15 | Two inns | L | S1-23 | inn-helper | claimed by inn-helper |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - |  |

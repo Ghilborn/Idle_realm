@@ -843,7 +843,7 @@
   ]
  },
  "S2-29": {
-  "state": "claimed",
+  "state": "review",
   "by": "helper-hedges",
   "since": "2026-12-26 23:36",
   "log": [
@@ -910,6 +910,10 @@
    [
     "2026-12-26 23:36",
     "helper-hedges: finishing the hedges from the parked work"
+   ],
+   [
+    "2026-12-27 01:24",
+    "ready for the owner, commit 38e6eda6: Hedges with corners, ends and gaps, tests/test_w3_hedges.gd and the piece tests: 10 passed. Medium at three places with hedges: 143,000 to 159,000 triangles and 95 to 113 draws; a third place 199,000 with 81 draws. Switched off (things.json town_hedges) because everybody walks through their cells: the owner decides whether a hedge blocks the way. Not tried on a phone."
    ]
   ]
  },

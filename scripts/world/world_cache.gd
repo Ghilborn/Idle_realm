@@ -23,7 +23,7 @@ const WORLD_SCRIPTS: Array[String] = ["world_generator", "continent_layout", "mo
 	"settlement/settlement_layout", "settlement/settlement_site", "settlement/site_sampler", "settlement/lot_splitter",
 	"settlement/fortifications", "settlement/waterfront", "settlement/street_network", "settlement/building_shape",
 	"settlement/island_shape", "settlement/island_curve", "settlement/interior_layout",
-	"roof_plan"]
+	"roof_plan", "../world3d/set_catalogue"]
 const MAGIC := "IRWC"
 const EXT := ".world"
 
@@ -53,7 +53,7 @@ static func _hash_of_data() -> int:
 	if _data_hash != 0:
 		return _data_hash
 	var h := 17
-	for dir in ["res://data", "res://data/settlement"]:
+	for dir in ["res://data", "res://data/settlement", "res://data/world3d/sets"]:  # (nothing else of data/world3d: a change of the light must not cost the caches)
 		var d := DirAccess.open(dir)
 		if d == null:
 			continue
@@ -63,7 +63,7 @@ static func _hash_of_data() -> int:
 			if f.ends_with(".json") and not DATA_IGNORED.has(f.get_basename()):
 				h = hash([h, f, FileAccess.get_file_as_string(dir + "/" + f).hash()])
 	for name: String in WORLD_SCRIPTS:
-		var path := "res://scripts/world/%s.gd" % name
+		var path := ("res://scripts/world/%s.gd" % name).simplify_path()
 		if not FileAccess.file_exists(path):
 			path += "c"  # (an exported game holds the compiled .gdc)
 		h = hash([h, name, FileAccess.get_md5(path)])

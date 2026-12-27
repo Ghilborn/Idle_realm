@@ -339,7 +339,7 @@ func add_item(item: Dictionary) -> Variant:
 	var node := Node3D.new()
 	node.position = Iso3D.place(item.cell, 0.0) + Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
 	var place := Vector2(item.cell) + Vector2(0.5 + item.data.get("x", 0.0), 0.5 + item.data.get("z", 0.0))
-	node.position.y = view.foot_at(place)
+	node.position.y = view.foot_at(place) if view != null else 0.0  # (a layer in a test has no view)
 	var turn := _turn_of(item.data)
 	if kind == "standing_stone" and not item.data.has("turn"):  # (no two look the same way)
 		turn = float(posmod(hash([item.cell, "stone"]), 80) - 40)
@@ -350,7 +350,7 @@ func add_item(item: Dictionary) -> Variant:
 		_stalls[node] = [item, kind]
 	add_child(node)
 	_ask_for_shadow(node)
-	if view.ground != null and not view.ground.is_settled(Vector2i(place.floor())):
+	if view != null and view.ground != null and not view.ground.is_settled(Vector2i(place.floor())):
 		_to_seat[node] = place
 	else:
 		_draw_together(node)

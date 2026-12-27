@@ -3,6 +3,7 @@ extends SceneTree
 ##   Godot --headless --path . --script res://tools/map_settlement.gd -- --seed=1 --tier=city
 ##       --site=plain|river|coast|hill|mountain --out=A:/IdleRealm/docs/mockups/towns/x.png --scale=4
 ##   --verbose: timings, districts, coverage, unbuilt share, main-street frontage, mud by distance.
+##   --layout=9: the towns of that layout version.
 ##   --value: land value overlay (SettlementLayout.land_value: dark = cheap, bright = prime).
 ##   --site=world: the home city of world seed --seed as the game lays it out (its site sampled
 ##   from the world, SiteSampler); with --tier=village, the nearest village to the origin.
@@ -79,6 +80,8 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seed="):
 			seed_value = int(a.trim_prefix("--seed="))
+		elif a.begins_with("--layout="):
+			BuildingShape.set_layout_version(int(a.trim_prefix("--layout=")))
 		elif a.begins_with("--tier="):
 			tier = a.trim_prefix("--tier=")
 		elif a.begins_with("--site="):

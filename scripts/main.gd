@@ -57,6 +57,8 @@ func _ready() -> void:
 		_save_enabled = not _has_dev_args() and _user_arg("save-file") != ""
 	if _user_arg("save-file") != "":
 		_save_path = "user://" + _user_arg("save-file").get_file()
+	if _user_arg("layout") != "":  # dev: --layout=9 plays a world with the towns of that layout version (a throwaway game)
+		BuildingShape.set_layout_version(int(_user_arg("layout")))
 	if _user_arg("new") != "" or OS.get_cmdline_user_args().has("--new"):
 		SaveGame.delete(_save_path)
 		WorldCache.delete(_save_path)

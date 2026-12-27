@@ -265,6 +265,11 @@ def lay(r, i, tone=4, reach=.02, cut=(), logs=False):
     RS, R3 = r.RS, r.R3
     j = r.jobs[i]
     _, cal, own, (cx, cy), shift, excl, src = j[:7]
+    if r.cover == 'clay' and len(j) > 7:
+        big, sp, y = '2' not in i, cal.specs[-1], cal.dorm[1]
+        main = R3.spec_planes(j[7].specs[0])[0][:3]
+        z = main[0] * sp['rc'] + main[1] * y + main[2]
+        return SH.dormer(main, sp['rc'], y, z, sp['zeave'] - z, sp['hw'] - .08, sp['slope'], big, (cx, cy), shift * RS.SL)
     first, up = own, shift * RS.SL
     own = snapped(own)
     if src == 'rim':
@@ -300,7 +305,7 @@ def lay(r, i, tone=4, reach=.02, cut=(), logs=False):
     clay = r.cover == 'clay'
     if clay:  # (the tiles, the ridge and the covers along the gable: sand_house.py)
         slates = []
-        rest = [] if '_cap' in i else [p for p in rest if not (len(p.poly) > 4 and dorm)]
+        rest = [] if '_cap' in i or i in ('val_mid', 'val_top') else rest
         for p in rest:
             p.rgb = R3.albedo('#7a5636') if p.rgb[0] < .06 or p.ht < .02 else p.rgb
     kind = COATS.get(r.cover, 0)
@@ -362,6 +367,9 @@ def lay(r, i, tone=4, reach=.02, cut=(), logs=False):
             SH.tiles(r, specs, list(tags) if dorm else range(len(specs)), q, (cx, cy), up, above, bool(dorm), i.endswith('_rim'), '_cap' in i)
             if '_cap' in i or dorm:
                 SH.ridge(specs[-1] if dorm else specs[0], q, (cx, cy), up, tone, i.endswith('_end') or dorm, above, .66 if dorm else 1.0)
+            if i.startswith('val_') and len(specs) == 2:
+                a, b = sorted(specs, key=lambda sp: sp['ridge'])
+                SH.valley(R3.spec_planes(a)[0][:3], R3.spec_planes(b)[1][:3], q, (cx, cy), up)
         elif not wood:
             edges(slates, q, (cx, cy), up, above)
         if dorm or kind:
@@ -758,6 +766,9 @@ def own(style):
 
 
 def hole(style, kind):
+    if style == 'sandstone' and 'window' in kind:
+        w, h, low, high = SH.WINDOW
+        return (-w / 2, w / 2, high, high + h) if kind == 'upper_window' else (-w / 2, w / 2, low, low + h)
     if kind in ('door', 'window', 'upper_window') and own(style):
         x0, x1, y0, y1 = _doors().STONE_HOLES[kind.split('_')[-1]]
         if style == 'log':  # (boards close the ends of the logs all round)
@@ -778,7 +789,8 @@ def window(style, floor):
         glass = lambda z: shifted(lambda: D.glass(m, D.WIN_W / 2, D.WIN_H, .012, 0, 1, m.glass), (0, 0, z))
         return shifted(lambda: LH.window(D.WIN_W, D.WIN_H, front(style), glass, floor), (0, .71 if floor else .98, 0))
     if style == 'sandstone':
-        shifted(lambda: SH.surround(D.WIN_W, D.WIN_H, front(style), .71 + W.TOP if floor else .98, dice=LH.VAR[0] + 4 * floor), (0, -W.TOP if floor else 0, 0))
+        w, h, low, high = SH.WINDOW
+        return SH.window(w, h, high if floor else low, dice=LH.VAR[0] + 4 * floor)
     make_, z = (D.STYLES[style]['_window'], front(style)) if own(style) else (D.pane, FACE[style])
     shifted(lambda: make_(D.Set('faces')), (0, .71 if floor else .98, z))
 
@@ -788,7 +800,7 @@ def door(style, opened):
     x0, x1, _, top = hole(style, 'door')
     cell(style, 0, hole(style, 'door'))
     if style == 'sandstone':
-        SH.surround(D.DW, D.SILL + D.DH, front(style), 0, sill=False, dice=9, foot=D.SILL)
+        SH.surround(SH.place(), D.DW, D.SILL + D.DH, 0, 9, D.SILL, 5, False)
         SH.plinth(0, (x0 - .165, x1 + .165))
     base = once(('plinth', style, 3.0), lambda: KW.plinth_run(style, 'L', 3.0))
     for a, b in () if style == 'sandstone' else ((-.5, x0), (x1, .5)) if mine else ((-.5, -.44), (.44, .5)):
@@ -819,11 +831,13 @@ def upper_door(style):
     D = _doors()
     cell(style, 1, HOLES['upper_door'])
     if style == 'sandstone':
-        shifted(lambda: SH.surround(.76, 1.80, front(style), W.TOP, sill=False, dice=5, foot=.10), (0, -W.TOP, 0))
+        SH.surround(SH.place(), .76, 1.75, 0, 5, .05, 5, False, broad=(.10, .15))
     def rest():
+        D.LOW[0] = style == 'sandstone'  # (without nails and bevels: it hangs high and is seen from one side)
         D.balcony_frame(D.Set('faces'))
         shifted(lambda: D.balcony(D.Set('faces')), (D.HINGE[0], 0, D.HINGE[2]))
-    shifted(rest, (0, 0, FACE[style]))
+        D.LOW[0] = False
+    shifted(rest, (0, 0, FACE[style] if style != 'sandstone' else front(style) - .06))  # (its lintel of stone stands before the frame's head)
 
 
 def units(s, n):
@@ -923,6 +937,8 @@ def make(sheet, i, style, k):
     if style == 'log' and ('door' not in i or 'hood' in i) or i.startswith('chimney_rough'):
         turns = (0,) if i.startswith(('chimney', 'post', 'plinth_corner', 'jetty_corner')) else (0,) if 'gables' in sheet else (LH.WAY[0],) if sheet == 'walls4_log' and not i.startswith(('plinth', 'door_hood', 'firewood', 'loft')) else (0, 1)  # (a gable is turned later)
         LH.cull(PARTS[core._now[-1]], turns + ((2,) if i == 'ry_cap_end' else ()))
+    if (style == 'sandstone' or i.endswith('_sandstone')) and 'wall_door' not in i and '_cap' not in i:  # (a leaf swings; the end of a ridge stands other ways)
+        LH.cull(PARTS[core._now[-1]], (0,) if i.startswith(('chimney', 'post', 'plinth_corner', 'jetty_corner', 'hip', 'val')) else (0, 1))
 
 
 def east(sheet, i):
@@ -984,6 +1000,7 @@ def _make(sheet, i, style, k):
     if '_gables_' in sheet:
         old.TONE[:] = wall_tone, old.CALM
         g, own, at, up, planes = gable(r, i, style)
+        SH.ATTIC[0] = SH.attic(i, r.RS.SL, min(q.z0 for q in g.solids if isinstance(q, SH.Blocks))) if style == 'sandstone' else None
         return outside(lambda: (laid if stony(style) else put)(g, own, at, up, planes, seen=outer))
     cut = []
     if i.endswith('_rim'):  # the slope towards the viewer has its own end pieces: only the one behind the ridge is left
@@ -992,7 +1009,7 @@ def _make(sheet, i, style, k):
     return lay(r, i.replace('_log', ''), (4, 9, 17, 25)[k % 4], cut=cut, logs='_log' in i)
 
 
-STYLES = ('timber', 'fieldstone', 'log') + tuple(q[8:] for q in sys.argv if q.startswith('--style='))
+STYLES = ('timber', 'fieldstone', 'log', 'sandstone') + tuple(q[8:] for q in sys.argv if q.startswith('--style='))
 SHEETS = {'roofs_steep': 'timber', 'roofs_shallow': 'timber', 'chimneys4': 'timber'}  # sheet -> its style
 for q in STYLES:
     SHEETS.update({a + q: q for a in ('walls4_', 'addons4_', 'roofs_steep_gables_', 'roofs_shallow_gables_')})
@@ -1017,6 +1034,10 @@ def dress(pieces, high, kit):
             for c in ('_sw', '_ne'):
                 q = kit['walls4_sandstone/' + i]
                 kit['walls4_sandstone/' + i + c] = dict(q, mesh=q['mesh'] + c)
+        for key in [q for q in kit if q.startswith(('roofs_steep_clay/', 'roofs_shallow_clay/'))]:  # (adobe keeps the clay roof that it had: its models, pantile_*.glb, are no longer made here)
+            old_ = lambda m: 'pantile' + m[4:] if m.startswith('clay_') else m
+            m = kit[key]['mesh']
+            kit[key.replace('_clay/', '_adobe_clay/')] = dict(kit[key], mesh=[old_(q) for q in m] if isinstance(m, list) else old_(m))
         for k in ('', '2', '3'):  # (KitHouse: what a style has of its own)
             kit['chimneys4/chimney%s_sandstone' % k] = dict(kit['chimneys4/chimney' + k], mesh='sandstone_chimney' + k)
         for s in 'LR':

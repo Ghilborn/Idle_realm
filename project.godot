@@ -58,5 +58,4 @@ w3_voxel={"type": "float", "value": 0.0}
 w3_grid_rect={"type": "vec4", "value": Vector4(0, 0, 0.05, 1)}
 w3_grid={"type": "sampler2D", "value": ""}
 w3_wind={"type": "vec4", "value": Vector4(0.9, -0.44, 0.35, 0.6)}
-w3_samples={"type": "float", "value": 1.0}
 w3_hero={"type": "vec4", "value": Vector4(0, 0, 0, 0)}

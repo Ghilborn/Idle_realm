@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**50 of 149 done**, 1 claimed, 2 waiting for the owner, 1 blocked. About 90 hours of work left.
+**52 of 149 done**, 3 claimed, 2 waiting for the owner, 1 blocked. About 89 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -68,7 +68,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-38 | The ground tiles, one by one (owner approves) **ready** | L | S2-04 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Settled since the last note: dark b |
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
 | [?] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | ready for the owner, commit a7e76b91: Put to the owner's review by the coordinator, 2026-12-26: the corner's d |
-| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | SANDSTONE SAMPLE, version 5, the last one before the owner's word; shown 2026-12-27, not in the game; parked:  |
+| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | Sandstone v5 in the game (2a5c830e, owner: Yes, do both). Adobe and castle stone: other thread. Lone gables of |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test.  |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
@@ -82,28 +82,28 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 
-## Stage 3 (0 of 35 done)
+## Stage 3 (2 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
-| [ ] | S3-01 | Layout version 9 and its lots | M | S2-23 | - |  |
-| [ ] | S3-02 | Which building stands where | L | S3-01 | - |  |
-| [ ] | S3-03 | Streets for bigger buildings | XL | S3-02 | - |  |
+| [x] | S3-01 | Layout version 9 and its lots | M | - | gen-stage3 | done, commit bece1697: w3 test old layouts, lots are big enough, settlement, interior: pass; seed 7 at the siz |
+| [x] | S3-02 | Which building stands where | L | S3-01 | gen-stage3 | done, commit 5860149c: w3 test old layouts, lots, what stands where, tavern, cache: 17 pass; no kit piece miss |
+| [~] | S3-03 | Streets for bigger buildings | XL | S3-02 | gen-stage3 | claimed by gen-stage3 |
 | [ ] | S3-04 | A bigger city | L | S3-03 | - |  |
-| [ ] | S3-05 | Living in the new buildings | L | S3-02 | - |  |
+| [ ] | S3-05 | Living in the new buildings **ready** | L | S3-02 | - |  |
 | [ ] | S3-06 | Light first | L | S3-04 | - |  |
 | [ ] | S3-07 | Old saves move in | M | S3-05, S3-06 | - |  |
 | [ ] | S3-08 | A town inspector | M | S3-05 | - |  |
-| [ ] | S3-09 | Walls, gates and towers | L | S2-23, S2-11 | - |  |
+| [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - |  |
 | [ ] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | - |  |
 | [ ] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | - |  |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
 | [ ] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | - |  |
-| [ ] | S3-14 | Three more taverns | XL | S2-23, S1-23 | - |  |
-| [ ] | S3-15 | Two inns | L | S2-23, S1-23 | - |  |
+| [ ] | S3-14 | Three more taverns **ready** | XL | S1-23 | - |  |
+| [ ] | S3-15 | Two inns **ready** | L | S1-23 | - |  |
 | [ ] | S3-16 | Homes, shacks and manors | L | S3-37, S1-23 | - |  |
-| [ ] | S3-17 | Three villas | L | S2-23, S1-23 | - |  |
-| [ ] | S3-18 | The castle | XL | S2-23, S1-23 | - |  |
+| [ ] | S3-17 | Three villas **ready** | L | S1-23 | - |  |
+| [ ] | S3-18 | The castle **ready** | XL | S1-23 | - |  |
 | [ ] | S3-19 | Smithies and stores | M | S3-37, S2-08 | - |  |
 | [ ] | S3-20 | Alchemist and tailor | M | S3-37, S1-23 | - |  |
 | [ ] | S3-21 | Bank, barracks, jail | L | S3-37, S1-23 | - |  |
@@ -111,11 +111,11 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-23 | Provisioner, fishmonger, shipwright | L | S3-37, S1-23 | - |  |
 | [ ] | S3-25 | Jeweler, scribe, hospital, parlour house | L | S3-37, S1-23 | - |  |
 | [ ] | S3-26 | Stables, warehouses, trader's yard | L | S3-37, S1-23 | - |  |
-| [ ] | S3-28 | The three guilds | XL | S2-23, S1-23 | - |  |
-| [ ] | S3-29 | Temple and chapel | L | S2-23, S1-23 | - |  |
+| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - |  |
+| [ ] | S3-29 | Temple and chapel **ready** | L | S1-23 | - |  |
 | [ ] | S3-30 | Farmhouses, barns, shed | M | S3-37, S1-23 | - |  |
 | [ ] | S3-36 | The fighting pit | S | S3-37 | - |  |
-| [ ] | S3-37 | How the generator furnishes a room | L | S2-23 | - |  |
+| [~] | S3-37 | How the generator furnishes a room | L | - | fade-helper | claimed by fade-helper |
 | [ ] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | - |  |
 | [ ] | S3-32 | Stand-ins for what is not made yet | L | S2-04, S2-12, S3-08 | - |  |
 | [ ] | S3-33 | A full town at full speed | L | S3-10, S3-11, S3-12, S3-13, S3-32 | - |  |

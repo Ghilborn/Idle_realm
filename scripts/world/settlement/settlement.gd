@@ -92,8 +92,13 @@ func _index_buildings() -> void:
 			for c: Vector2i in b.yard:
 				yard.append(c + origin)
 			wb["yard"] = yard
-		if b.has("set"):  # a finished building stands there (SetCatalogue.place_in)
+		if b.has("set") and SetCatalogue.in_towns():  # a finished building stands there (SetCatalogue.place_in)
 			wb["set"] = b.set
+		for k: String in ["style", "skin", "dress", "yard_kind"]:  # (layout version 9)
+			if b.has(k):
+				wb[k] = b[k]
+		if b.has("lot"):
+			wb["lot"] = Rect2i((b.lot as Rect2i).position + origin, (b.lot as Rect2i).size)
 		buildings.append(wb)
 		_add_to(_by_type, type, id)
 		for s in services:

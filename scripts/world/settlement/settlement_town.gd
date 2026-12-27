@@ -576,7 +576,7 @@ func _make_buildings() -> void:
 			"district": String(sb.district), "landmark": bool(sb.landmark), "open_at_night": bool(sb.open_at_night),
 			"level": int(layout.height[layout.idx(rect.position - origin)]), "placeholder": true,
 		}
-		for k in ["shape", "parts", "notches", "yard"]:
+		for k in ["shape", "parts", "notches", "yard", "style", "skin", "dress", "lot", "yard_kind"]:
 			if sb.has(k):
 				b[k] = sb[k]
 		b["vseed"] = layout.seed_value  # (kit variety dice: BuildingKit.look)

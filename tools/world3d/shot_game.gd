@@ -76,7 +76,6 @@ func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 		if sharp:
 			root.scaling_3d_scale = 1.0
 			root.msaa_3d = Viewport.MSAA_4X
-			RenderingServer.global_shader_parameter_set("w3_samples", 4.0)
 		for i in READY_FRAMES:
 			await process_frame
 		await RenderingServer.frame_post_draw

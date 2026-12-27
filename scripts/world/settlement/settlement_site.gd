@@ -12,6 +12,7 @@ var rock := PackedByteArray()
 ## Which way rivers run (downstream), or zero when there is no river. Smelly trades go there.
 var flow := Vector2.ZERO
 var kind := "plain"
+var desert := false  # it lies in the desert (asked for from layout version 9 on)
 
 
 func _init(site_size: Vector2i) -> void:

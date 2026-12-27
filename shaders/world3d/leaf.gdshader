@@ -6,11 +6,7 @@ shader_type spatial;
 // 55 a ribbon round a thin twig (pictures `strands`, `strands_nrm`): NORMAL is the way it runs, UV2 = half its width, whole part: how far down it is (0 to 63);
 // anything else is a layer of the shared library (bark). UV2 = how far the corner flutters (units), its place in the beat;
 // on the far card: how far it stands in front of the piece's foot, 1 on the second of the crossed two.
-#ifdef SEE_THROUGH  // (SeeThrough: what may stand before the hero)
-render_mode ambient_light_disabled, cull_disabled, depth_draw_always, alpha_to_coverage;
-#else
 render_mode ambient_light_disabled, cull_disabled;
-#endif
 
 global uniform vec3 w3_sky;        // see set_lit.gdshader
 global uniform vec3 w3_sun;
@@ -149,6 +145,12 @@ void vertex() {
 		at = foot;  // the crossed card stands edge-on to the camera: it is there for the shadow only
 	}
 	VERTEX = transpose(turn) * (at - foot) / (size * size);
+#ifdef FRONT_IN  // what is not yet wholly before him lies on top: it must not be hidden by what is faint already
+	vec2 front_at = before_him(at, foot_at, w3_hero);
+	vec4 to_eye = VIEW_MATRIX * vec4(at, 1.0);
+	to_eye.z += (1.0 - front_at.x) * front_at.y * FRONT_PULL * eye;
+	POSITION = PROJECTION_MATRIX * to_eye;
+#endif
 }
 
 float hash(vec3 p) {
@@ -172,16 +174,6 @@ void fragment() {
 	if (dissolve > 0.001 && grain(ivec2(FRAGCOORD.xy)) < dissolve) {
 		discard;
 	}
-#ifdef SEE_THROUGH
-	float left = eye > 0.5 ? share_of_samples(see_through(at, foot_at, w3_hero), ivec2(FRAGCOORD.xy)) : 1.0;
-	if (left <= 0.0) {
-		discard;
-	}
-	ALPHA = left;
-	ALPHA_SCISSOR_THRESHOLD = 0.05;
-	ALPHA_ANTIALIASING_EDGE = HALF - 0.05;
-	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
-#endif
 	vec2 uv = UV;
 	vec2 dx = dFdx(UV);
 	vec2 dy = dFdy(UV);
@@ -350,6 +342,9 @@ void fragment() {
 	if (!low_grass && (layer > 56.5 || wood || layer < 13.5 && layer > 12.5)) {  // at night the inside of a crown and its wood never go blacker than the grass in its shade
 		EMISSION += w3_sky * (leaf ? vec3(0.018, 0.040, 0.026) : vec3(0.030, 0.030, 0.022)) * (leaf ? 1.0 : 1.2) * (0.6 + 0.6 * nr.a) * smoothstep(0.34, 0.15, w3_sky.g);
 	}
+#ifdef FRONT_IN
+	EMISSION += carry(before_him(at, foot_at, w3_hero));
+#endif
 }
 
 void light() {

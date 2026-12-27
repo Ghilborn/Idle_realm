@@ -400,7 +400,7 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 			"tree":
 				var t: Array = SwampKit.TREES[what[1]]
 				mm.mesh = SwampKit.model(t[0])
-				stuff = SeeThrough.of(SwampKit.glowing(t[0], t[1], t[2]))
+				stuff = SwampKit.glowing(t[0], t[1], t[2])
 			"reeds", "shrub", "lily":
 				mm.mesh = SwampKit.growth(what[0], what[1])
 				stuff = SwampKit.glowing(what[0], Vector3.ZERO, Vector3.ZERO, 0.0, 0.0, 0.0 if what[0] == "lily" else 0.7)
@@ -444,8 +444,8 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 		mi.name = str(what[0])
 		mi.multimesh = mm
 		mi.material_override = stuff
-		if what[0] == "dead" or what[0] == "hut":
-			mi.material_override = SeeThrough.of(stuff)  # (goes see-through before the hero)
+		if what[0] in ["tree", "dead", "hut"]:
+			view.front.add(mi, list)  # (goes see-through before the hero)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 	add_child(node)

@@ -1,19 +1,18 @@
 class_name SeeThrough
 extends RefCounted
-## What stands between the hero and the camera goes evenly see-through in a circle round him (see_through.gdshaderinc). Where a pixel has two
-## samples or more (from quality step "Med" on), half a pixel can be drawn, and it looks like a real fade without a dot to be seen. That is
-## asked for by another way of drawing, so what may come to stand before him wears a copy of its material that is drawn so: `of`.
+## What stands between the hero and the camera goes evenly see-through in a circle round him. FrontLayer draws it; here is what can come to
+## stand there, and the copies of its materials.
 
-static var _shaders := {}  # shader -> the same, for what fades
+static var _shaders := {}  # shader -> the same, for the layer
 static var _materials := {}  # material -> its copy
 
 
-## The same material for things that may stand before the hero. Its shader has a part for `SEE_THROUGH`.
-static func of(m: ShaderMaterial) -> ShaderMaterial:
+## The same material for what FrontLayer draws. Its shader has a part for `FRONT_IN`.
+static func inside(m: ShaderMaterial) -> ShaderMaterial:
 	if not _materials.has(m):
 		if not _shaders.has(m.shader):
 			var s := Shader.new()
-			s.code = "#define SEE_THROUGH\n" + m.shader.code
+			s.code = "#define FRONT_IN\n" + m.shader.code
 			_shaders[m.shader] = s
 		var copy := m.duplicate() as ShaderMaterial
 		copy.shader = _shaders[m.shader]

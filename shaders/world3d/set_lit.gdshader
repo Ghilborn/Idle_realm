@@ -4,11 +4,7 @@ shader_type spatial;
 // Pieces without stored light (walls, fences, props: bake_piece.py) use the same shader with stored = false.
 // Layers 61, 62, 63 glow with fire A, B, C (flames, lit windows). Outdoors, layers 60 to 63 are glass: dark with the sky in it by day.
 // Layers from 64 are the outside's own surfaces: no vertex can name them, a skin leads there (SetLibrary.outside).
-#ifdef SEE_THROUGH  // (SeeThrough: what may stand before the hero)
-render_mode ambient_light_disabled, cull_back, depth_draw_always, alpha_to_coverage;
-#else
 render_mode ambient_light_disabled, cull_back;
-#endif
 
 global uniform vec3 w3_sky;        // sky light now, colour x strength (linear)
 global uniform vec3 w3_sun;        // sun or moon now, colour x strength (linear)
@@ -75,6 +71,12 @@ void vertex() {
 	foot = probed ? 0.0 : MODEL_MATRIX[3].y;
 	foot_at = MODEL_MATRIX[3].xyz;
 	eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
+#ifdef FRONT_IN  // what is not yet wholly before him lies on top: it must not be hidden by what is faint already
+	vec2 front_at = before_him(world_pos, foot_at, w3_hero);
+	vec4 to_eye = VIEW_MATRIX * vec4(world_pos, 1.0);
+	to_eye.z += (1.0 - front_at.x) * front_at.y * FRONT_PULL * eye;
+	POSITION = PROJECTION_MATRIX * to_eye;
+#endif
 }
 
 void fragment() {
@@ -93,16 +95,6 @@ void fragment() {
 			discard;
 		}
 	}
-#ifdef SEE_THROUGH
-	float left = eye > 0.5 ? share_of_samples(see_through(world_pos, foot_at, w3_hero), ivec2(FRAGCOORD.xy)) : 1.0;
-	if (left <= 0.0) {
-		discard;
-	}
-	ALPHA = left;
-	ALPHA_SCISSOR_THRESHOLD = 0.05;
-	ALPHA_ANTIALIASING_EDGE = HALF - 0.05;
-	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
-#endif
 	float layer = floor(COLOR.a * 64.0);
 	if (use_skin) {
 		layer = float(skin[int(layer)]);
@@ -220,6 +212,9 @@ void fragment() {
 		NORMAL_MAP_DEPTH = detail;
 	}
 	EMISSION = alb * lit + shine;
+#ifdef FRONT_IN
+	EMISSION += carry(before_him(world_pos, foot_at, w3_hero));
+#endif
 }
 
 void light() {

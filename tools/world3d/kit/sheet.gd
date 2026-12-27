@@ -168,7 +168,7 @@ func _lamp(at: Vector2, power: float, reach: float) -> void:
 func _house(s: Dictionary, open: bool) -> Vector3:
 	var corner := Vector2(s.rect[0], s.rect[1])
 	var dice := hash([s.seed, s.sid])
-	var full: Array = Stand.dress(s.views.full, s.type, shop_types, dice)
+	var full: Array = KitHouse.put_right(s.views.full, s.type, shop_types, dice)  # (as the game does)
 	var how := Stand.lie(full, corner, dice)
 	var t0 := Time.get_ticks_usec()
 	var list := Stand.spots(kit, Stand.steps(s.views.inside) if open else full, corner, dice)

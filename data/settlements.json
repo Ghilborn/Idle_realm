@@ -223,6 +223,33 @@
 		"baker": [6, 6], "jeweler": [6, 6], "general_store": [6, 6], "provisioner": [6, 6], "shop": [6, 5],
 		"fishmonger": [6, 5], "miners_hut": [5, 5], "storehouse": [5, 5]
 	},
+	"_sizes_v9": "Layout version 9 (docs/plans/world_rebuild/SETS.md 2 and 3): frontage w and depth d in cells, smallest and largest, of the types that come from the kit; a type with a finished set takes the size of the set. _as: a type that is built like another. yards_v9 (SETS.md 4): free cells to the street (front), between neighbours, and behind; in a city by the group a type is in, else by the tier.",
+	"sizes_v9": {
+		"_as": {"shop": "general_store_porch", "general_store_porch": "general_store_porch", "workshop": "carpenter", "stable": "stables"},
+		"general_store_porch": {"w": [10, 10], "d": [9, 9]},
+		"tavern": {"w": [16, 18], "d": [12, 13]}, "inn": {"w": [16, 18], "d": [12, 13]}, "house": {"w": [7, 12], "d": [7, 9]},
+		"shack": {"w": [6, 6], "d": [5, 6]}, "villa": {"w": [12, 14], "d": [11, 12]}, "manor": {"w": [17, 18], "d": [13, 14]},
+		"castle": {"w": [26, 26], "d": [20, 20]}, "blacksmith": {"w": [12, 13], "d": [10, 11]}, "general_store": {"w": [10, 12], "d": [9, 9]},
+		"alchemist": {"w": [11, 11], "d": [9, 9]}, "bank": {"w": [13, 13], "d": [11, 11]}, "barracks": {"w": [14, 14], "d": [11, 11]},
+		"jail": {"w": [12, 12], "d": [11, 11]}, "bowyer": {"w": [11, 11], "d": [9, 9]}, "carpenter": {"w": [13, 13], "d": [10, 10]},
+		"provisioner": {"w": [11, 11], "d": [9, 9]}, "fishmonger": {"w": [11, 11], "d": [9, 9]}, "tailor": {"w": [11, 11], "d": [9, 9]},
+		"jeweler": {"w": [10, 10], "d": [9, 9]}, "scribe": {"w": [10, 10], "d": [9, 9]}, "hospital": {"w": [14, 14], "d": [11, 11]},
+		"brothel": {"w": [13, 13], "d": [11, 11]}, "stables": {"w": [14, 14], "d": [11, 11]}, "warehouse": {"w": [13, 13], "d": [11, 11]},
+		"storehouse": {"w": [10, 10], "d": [9, 9]}, "trader_yard": {"w": [15, 15], "d": [13, 13]}, "shipwright": {"w": [15, 15], "d": [12, 12]},
+		"warriors_guild": {"w": [16, 16], "d": [13, 13]}, "mages_guild": {"w": [16, 16], "d": [13, 13]}, "rangers_guild": {"w": [17, 17], "d": [13, 13]},
+		"temple": {"w": [13, 13], "d": [18, 18]}, "fighting_pit": {"w": [15, 15], "d": [14, 14]}, "farmhouse": {"w": [11, 12], "d": [8, 9]},
+		"barn": {"w": [10, 14], "d": [9, 11]}, "shed": {"w": [6, 6], "d": [5, 5]}
+	},
+	"_not_placed_v9": "Types that layout version 9 no longer places (SETS.md 3): SettlementLayout._leave_out.",
+	"not_placed_v9": ["smelter", "armoury", "baker", "butcher", "smokehouse", "weaver", "dyer", "tanner", "mason", "cooper", "miners_hut", "boat_shed", "potter"],
+	"yards_v9": {
+		"trade": {"front": [0, 1], "between": [1, 1], "behind": 2},
+		"home": {"front": [1, 2], "between": [1, 2], "behind": 3, "types": ["house", "shack", "villa", "manor"]},
+		"civic": {"front": [2, 2], "between": [2, 2], "behind": 2, "types": ["warriors_guild", "mages_guild", "rangers_guild", "temple", "bank"]},
+		"castle": {"front": [4, 4], "between": [6, 6], "behind": 4, "types": ["castle"]},
+		"town": {"front": [1, 1], "between": [2, 2], "behind": 3},
+		"village": {"front": [2, 2], "between": [3, 3], "behind": 4}
+	},
 	"shapes": {"_note": "L/T/U/courtyard footprints (14.12 B1): chance per building whose type lists shapes in building_types.json; only when BuildingShape.layout_version >= min_version (older saves keep rectangles). min_size: smallest bounding box [along the front, depth] per shape (every part stays 4 cells across, so rooms fit). min_footprint_v2: bigger minimum lots for the types that should be able to take a U (guild halls, manors), used instead of min_footprint at layout version 2.", "min_version": 2, "chance": 1.0,
 		"min_size": {"L": [6, 6], "T": [8, 6], "U": [10, 6], "court": [10, 10]},
 		"min_footprint_v2": {"warriors_guild": [10, 7], "mages_guild": [10, 7], "rangers_guild": [10, 7], "manor": [10, 7]},

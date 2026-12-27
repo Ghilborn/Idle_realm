@@ -20,6 +20,8 @@ const SETTLEMENTS := "res://data/settlements.json"
 
 static var _lock := Mutex.new()  # a city is laid out on a worker thread
 static var _sets := {}  # id -> its json, in the order of the names
+const PLACEMENT := "res://data/world3d/placement.json"
+static var _placement := {}
 static var _in_towns := -1
 static var _open_late := {}  # type -> true: its door does not lock at night
 
@@ -194,6 +196,73 @@ static func _rects(cells: Array[Vector2i], off: Vector2i) -> Array[Rect2i]:
 	return out
 
 
+# --- layout version 9: made for its buildings (S3-02) ------------------------------------------------
+
+static func placement() -> Dictionary:
+	_lock.lock()
+	if _placement.is_empty():
+		_placement = GameData.load_json(PLACEMENT)
+	_lock.unlock()
+	return _placement
+
+
+## The sets for this type that may stand with their door on that side, the best first: `used` holds [id, centre] of what stands already; a set that
+## is near by comes later. `roll` (0 to 1) turns the list. `biome`: the land's name ("desert"); a set with "biomes" wants to be in one of them.
+static func choices(type: String, side: String, at: Vector2i, used: Array, roll: float, biome := "") -> Array[String]:
+	var near := float(placement().near)
+	var fresh: Array[String] = []
+	var again: Array[String] = []
+	var fit: Array[String] = ids_for(type).filter(func(id: String) -> bool:
+		var land: Array = info(id).get("biomes", [])
+		return fits_side(id, side) and (land.is_empty() or biome in land))
+	for i in fit.size():
+		var id := fit[(i + int(roll * fit.size())) % fit.size()]
+		(again if used.any(func(u: Array) -> bool: return u[0] == id and Vector2(u[1]).distance_to(Vector2(at)) < near) else fresh).append(id)
+	return fresh + again
+
+
+## What a building wears where it stands: {"skin", "dress"} for a set, {"style"} for the kit where placement.json has something to say.
+## `places`: the names to try, in order. `rolls`: two dice from 0 to 1.
+static func dress_for(id: String, places: Array, rolls: Vector2) -> Dictionary:
+	var out := {}
+	if id == "":
+		var styles := _first(placement().styles, places)
+		if not styles.is_empty():
+			out["style"] = _drawn(styles, rolls.x)
+		return out
+	var skins: Dictionary = _first(placement().skins, places).duplicate()
+	for s: String in skins.keys():
+		if not (info(id).get("skins", {}) as Dictionary).has(s):
+			skins.erase(s)
+	out["skin"] = _drawn(skins, rolls.x) if not skins.is_empty() else ("stone" if places.has("desert") and (info(id).get("skins", {}) as Dictionary).has("stone") else "plaster")
+	var dress := _drawn(_first(placement().dress, places), rolls.y)
+	out["dress"] = dress if dress in info(id).get("dress", []) else "common"
+	return out
+
+
+static func _first(all: Dictionary, places: Array) -> Dictionary:
+	for p: String in places + ["else"]:
+		if all.has(p):
+			return all[p]
+	return {}
+
+
+static func _drawn(shares: Dictionary, roll: float) -> String:
+	var sum := 0.0
+	for s: String in shares:
+		sum += float(shares[s])
+	for s: String in shares:
+		roll -= float(shares[s]) / sum
+		if roll < 0.0:
+			return s
+	return String(shares.keys().back()) if not shares.is_empty() else ""
+
+
+## The door of a set standing on `rect`, and the way out of it, in the world.
+static func door_at(id: String, side: String, rect: Rect2i) -> Vector2i:
+	return to_world(id, _side(side), rect, _v(info(id)[plan_of(side)]["door"]))
+
+
 # --- in the towns of today ------------------------------------------------------------------------------------
 
 ## Do finished buildings stand in the towns? Only with the new 3D view (it draws nothing of them in 2D), and the same for the whole
@@ -213,11 +282,13 @@ static func put_in_towns(how: int) -> void:
 ## Gives each building of a type with a set that set, where it fits: its front stays on the street, its door on a street cell, and
 ## what it takes besides its own lot is free ground on the same level (or one row of a side street) with a free cell round it. Else it stays with the kit.
 static func place_in(layout: SettlementLayout) -> void:
+	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		return  # (they have been given their sets when their lots were made)
 	for b: Dictionary in layout.buildings:
 		if b.has("set") or bool(b.get("landmark", false)):
 			continue
 		for id in ids_for(String(b.type)):
-			if fits_side(id, String(b.facing)) and _put_on_lot(layout, b, id):
+			if int(info(id).get("since", 8)) <= BuildingShape.layout_version and fits_side(id, String(b.facing)) and _put_on_lot(layout, b, id):  # ("since": 9 in a set's json keeps it out of today's towns)
 				break
 
 

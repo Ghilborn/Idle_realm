@@ -7,7 +7,6 @@
 		["Adreno (TM) 8", 4], ["Adreno (TM) 75", 4], ["Adreno (TM) 74", 4], ["Adreno (TM) 73", 3], ["Adreno (TM) 7", 2], ["Adreno (TM) 66", 3], ["Adreno (TM) 65", 2], ["Adreno (TM) 64", 2], ["Adreno", 0],
 		["Xclipse", 3], ["PowerVR", 0], ["Apple", 4], ["GeForce", 5], ["Radeon RX", 5], ["Radeon", 3], ["Intel", 2]
 	],
-	"no_pairs": ["Mali", "Immortalis", "llvmpipe", "SwiftShader"],
 	"steps": [
 		{"name": "Low", "cost": 0.30, "least": 0.55, "smooth": 0, "scale": 0.55, "sun_map": 0, "sun_soft": 0, "grid": 64, "grid_rate": 10, "grass": 0.0, "mist": 0, "water": 0, "msaa": 0, "fps": 30},
 		{"name": "Med-Low", "cost": 0.38, "least": 0.55, "smooth": 0, "scale": 0.62, "sun_map": 0, "sun_soft": 0, "grid": 64, "grid_rate": 15, "grass": 0.25, "mist": 0, "water": 0, "msaa": 0, "fps": 30},

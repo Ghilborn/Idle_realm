@@ -864,7 +864,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 			_add(out, ws, _pfx(ws, "post_outer", bool(lk.get("barn", false))), p.x, p.y, z - (pl_px if st > 0 else 0.0), "front",
 				st * 1000.0 + p.x + p.y + 0.3, "post")
 	var top := wall_top(lk, stories)
-	_roof(out, b, lk, parts, roof_z(lk, stories), seed_value)
+	_roof(out, b, lk, parts, roof_z(lk, stories), seed_value, view.get("roofs", ROOF_PLAN))
 	if s == "castle" and not lk.has("k4"):
 		for e in near:
 			_add(out, ws, "crenel_" + String(e["f"]), e["u"], e["v"], top, "front",
@@ -1064,11 +1064,11 @@ static func _opt(key: String, default: Variant) -> Variant:
 
 
 ## The roof: rows of one-cell slices along the ridge (far, mid..., near), or hip ends.
-static func _roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: Array[Rect2i], z: float, seed_value: int) -> void:
+static func _roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: Array[Rect2i], z: float, seed_value: int, planner: GDScript = ROOF_PLAN) -> void:
 	if bool(lk.get("k4_flat", false)):
 		_flat_roof(out, lk, parts, wall_top(lk, int(lk["storeys"])))
 		return
-	var plan: Object = steep_plan(b, lk, parts)
+	var plan: Object = steep_plan(b, lk, parts, planner)
 	if plan == null and String(b.get("type", "")) == "castle" 			and String(lk["roof_set"]) == "castle" and has_piece("terrain", "floor_ashlar_1"):
 		_castle_deck(out, parts, wall_top(lk, int(lk["storeys"])))  # (owner approved, 2026-11-25)
 		return
@@ -1564,14 +1564,15 @@ static func _sheet_top_now(sheet_name: String) -> Dictionary:
 const ROOF_PLAN := preload("res://scripts/world/roof_plan.gd")
 
 
-static func steep_plan(b: Dictionary, lk: Dictionary, parts: Array[Rect2i]) -> Object:
+## `planner`: the 3D view has one of its own (JoinedRoof).
+static func steep_plan(b: Dictionary, lk: Dictionary, parts: Array[Rect2i], planner: GDScript = ROOF_PLAN) -> Object:
 	_lock.lock()
-	var out: Variant = _steep_plan_now(b, lk, parts)
+	var out: Variant = _steep_plan_now(b, lk, parts, planner)
 	_lock.unlock()
 	return out
 
 
-static func _steep_plan_now(b: Dictionary, lk: Dictionary, parts: Array[Rect2i]) -> Object:
+static func _steep_plan_now(b: Dictionary, lk: Dictionary, parts: Array[Rect2i], planner: GDScript) -> Object:
 	var rc: Dictionary = cfg().get("roofs", {})
 	if not bool(rc.get("enabled", false)) or kit_version() < 3 or BuildingShape.layout_version < 5:
 		return null
@@ -1582,10 +1583,10 @@ static func _steep_plan_now(b: Dictionary, lk: Dictionary, parts: Array[Rect2i])
 	if not lk.has("k4") and ((rc.get("skip_districts", []) as Array).has(String(b.get("district", ""))) \
 			or (rc.get("skip_types", []) as Array).has(String(b.get("type", "")))):
 		return null  # (kit v4 roofs villages, farms, barns and castles with the planner too)
-	var key := hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), b["rect"], parts, lk["roof_set"], String(lk.get("k4", "")), String(lk.get("k4_cover", ""))])
+	var key := hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), b["rect"], parts, lk["roof_set"], String(lk.get("k4", "")), String(lk.get("k4_cover", "")), planner.resource_path])
 	if _plans.has(key):
 		return _plans[key]
-	var plan = ROOF_PLAN.make(parts, String(b.get("type", "")), hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), "roof"]),
+	var plan = planner.make(parts, String(b.get("type", "")), hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), "roof"]),
 		String(b.get("door_side", "+y")), rc)
 	# the roof set's own material (thatch for farm, wood shingle for slum): the same piece ids on their own sheets
 	if lk.has("k4"):
@@ -1773,6 +1774,8 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 		weights = (kc.get("set_styles", {}) as Dictionary).get(String(lk["base_set"]), {})
 	if weights.is_empty():
 		return
+	if b.has("style"):  # (layout version 9: data/world3d/placement.json)
+		weights = {b["style"]: 1.0}
 	var desert := DesertCity.is_house(b)
 	if desert:
 		weights = DesertCity.styles(weights)

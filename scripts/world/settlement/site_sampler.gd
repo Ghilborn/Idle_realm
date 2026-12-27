@@ -29,6 +29,8 @@ static func sample(gen: WorldGenerator, origin: Vector2i, size: Vector2i, ground
 	var cfg: Dictionary = GameData.load_json(DATA_PATH).get("site", {})
 	var site := SettlementSite.new(size)
 	site.kind = "world"
+	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		site.desert = gen.biome_at(origin + size / 2) == WorldGenerator.Biome.DESERT
 	var step := maxi(1, int(cfg.get("coarse", 4)))
 	var gw := size.x / step + 2
 	var gh := size.y / step + 2

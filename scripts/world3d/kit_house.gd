@@ -26,6 +26,7 @@ const EAVES := 2.41  # the height of the eave line over a one-storey house
 const SAG := 0.010  # how far a ridge hangs in its middle, for each unit of its length
 const STUB := 0.58  # the top of a low wall in the opened view: the near corner posts end there (the pieces with "clip")
 const WAVE := 0.022  # how uneven a slope is
+const JOINED := ["sandstone"]  # no small roof by itself beside the main one: JoinedRoof plans these (the others have it too, but were approved as they are)
 const BACK := 0.15  # the inner face of an outer wall, from the outer edge of its cells
 const TURN := {"S": 0.0, "E": 90.0, "N": 180.0, "W": 270.0}
 const WAYS := {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}
@@ -230,6 +231,11 @@ static func style_of(b_: Dictionary) -> String:
 	return style
 
 
+## Who plans the roof of a house in this style (JOINED).
+static func planner(style: String) -> GDScript:
+	return JoinedRoof if JOINED.has(style) else BuildingKit.ROOF_PLAN
+
+
 ## Has somebody made walls in this style?
 static func has_style(style: String) -> bool:
 	return kit().pieces.has("walls4_%s/wall_plain_L" % style)
@@ -238,7 +244,7 @@ static func has_style(style: String) -> bool:
 ## Every piece of a building that has no model, as "sheet/id", in all views. An empty list: it can stand.
 static func lacks(b_: Dictionary) -> Array[String]:
 	var out: Array[String] = []
-	for view: Dictionary in [{"mode": "full"}, {"mode": "full", "door_open": true}, {"mode": "inside"}]:
+	for view: Dictionary in [{"mode": "full", "roofs": planner(style_of(b_))}, {"mode": "full", "door_open": true, "roofs": planner(style_of(b_))}, {"mode": "inside"}]:
 		_plan_lock.lock()
 		var all := BuildingKit.assemble(b_, view)
 		_plan_lock.unlock()
@@ -472,7 +478,7 @@ static func _plan(j: Job) -> void:
 		return
 	j.up = BuildingKit.storey_z(BuildingKit.look(j.b), 1) / Iso3D.PX_UP
 	j.storeys = int(BuildingKit.look(j.b).storeys)
-	j.full = BuildingKit.assemble(j.b, {"mode": "full"}) if j.closed == null else j.closed.full
+	j.full = BuildingKit.assemble(j.b, {"mode": "full", "roofs": planner(j.style)}) if j.closed == null else j.closed.full
 	if not j.inside:
 		return
 	j.room = BuildingKit.assemble(j.b, {"mode": "inside"})
@@ -834,6 +840,8 @@ static func _at(p: Dictionary) -> Vector2:
 ## What the generator's plan leaves out or does not think of, put right in the pieces of a "full" view:
 ## open shop fronts (GUIDE.md 1, 2026-12-23), a door behind a balcony and no window under it, no dormer at a chimney's foot, no gable inside a roof.
 static func put_right(view: Array, type: String, shop_types: Array, dice: int, boards := {}) -> Array:
+	if not view.any(func(o: Dictionary) -> bool: return String(o.sheet).ends_with("walls4_sandstone")):  # (the tiles of "_clay" are sandstone's: adobe and others have the clay roof from before, "roofs_..._adobe_clay" in kit.json)
+		view = view.map(func(o: Dictionary) -> Dictionary: return o.merged({"sheet": String(o.sheet).replace("_clay", "_adobe_clay")}, true) if String(o.sheet).ends_with("_clay") else o)
 	var door := {}
 	var signs := {}
 	var balconies: Array = []
@@ -897,6 +905,16 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 				continue
 		if id_.contains("_pk") and slopes.get("%s %s" % (["ry", _at(p) - Vector2(0.5, 0.0)] if id_.begins_with("gx") else ["rx", _at(p) - Vector2(0.0, 0.5)]), -INF) > p.z - 1.0:
 			continue  # (a gable inside a slope that goes on: its verge would stick out of the slates)
+		if id_ in ["rx_eave", "ry_eave"] and String(p.sheet).ends_with("_clay") and _under_gable(p, view):
+			p = p.duplicate()
+			p.id = id_.replace("eave", "mid")  # (the last of a wing's eaves would hang out through the gable that the main roof has there: the one before it is its end)
+		elif id_ in ["rx_eave", "ry_eave"] and String(p.sheet).ends_with("_clay"):
+			var q := p.duplicate()
+			q.u += float(id_ == "rx_eave")
+			q.v += float(id_ == "ry_eave")
+			if view.any(func(o: Dictionary) -> bool: return o.id == id_ and _at(o).distance_to(_at(q)) < 0.1) and _under_gable(q, view):
+				p = p.duplicate()
+				p.id += "_end"
 		if id_.ends_with("_peak") and verges.has(_at(p) - (Vector2(0.0, 0.25) if id_.begins_with("rx") else Vector2(0.25, 0.0))):
 			p = p.duplicate()
 			p.id += "_end"  # (the plan leaves the end out where another roof starts lower down)
@@ -923,7 +941,7 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 				if off < 0.1 and storey > 1.0 and storey < 3.0:
 					p = p.duplicate()
 					p.id = "upper_door_" + f
-				elif off < 1.1 and storey < 3.0 and id_.contains("window"):
+				elif off < 1.1 and storey < 3.0 and id_.contains("window") and not (storey < 1.0 and off > 0.1 and String(p.sheet).ends_with("_sandstone")):  # (there the window beside its brackets stays)
 					p = p.duplicate()
 					p.id = ("wall_plain_" if storey < 1.0 else "upper_plain_") + f
 			if id_.begins_with("wall_plain") and hung.any(func(h: Array) -> bool: return h[0].distance_to(_at(p)) < h[1] + 0.1):
@@ -1034,6 +1052,12 @@ static func _crease_at_gable(p: Dictionary, view: Array) -> Array:
 			wing.id = "r%s_mid" % ("y" if way == "x" else "x")
 			return [main, wing]
 	return []
+
+
+## Does a gable of dressed stone stand on the wall below this eave?
+static func _under_gable(p: Dictionary, view: Array) -> bool:
+	var on := _at(p) + (Vector2(0.5, 0.0) if String(p.id).begins_with("ry") else Vector2(0.0, 0.5))
+	return view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("gx" if String(p.id).begins_with("ry") else "gy") and String(o.sheet).ends_with("gables_sandstone") and _at(o).distance_to(on) < 0.1)
 
 
 ## A dormer that would stand at a chimney's foot, moved along its slope to the nearest free cell. {}: there is none.
@@ -1840,6 +1864,7 @@ func _show(m: Made) -> void:
 					dark.name = "Shade"
 					dark.mesh = shade
 					dark.material_override = _plain()
+					dark.layers = FrontLayer.BOTH
 					dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 					add_child(dark)
 					_dark.append(dark)

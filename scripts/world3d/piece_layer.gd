@@ -25,7 +25,6 @@ var _again := {}  # chunk -> true: something changed there
 var _stalls := {}  # Node3D -> [item, what it shows now]
 var _drawn_for := -1  # the quality step the flowers were planted for
 var _look_again := 0.0  # seconds until the hero's stall is looked at again
-var _hedge_of := {}  # SettlementTown -> its hedge (Hedges3D.of_town)
 var _corner := CornerLook.make()  # null: the town as the generator made it
 
 static var _cfg := {}
@@ -73,7 +72,7 @@ static func _ids() -> Dictionary:
 	for row: Array in (cfg().beds.rows as Array) + [cfg().beds.lawn]:
 		for p: Array in row:
 			out[String(p[0])] = true
-	if cfg().town_hedges:
+	if Hedges3D.on():
 		for id: String in Hedges3D.STRAIGHT + [Hedges3D.CORNER, Hedges3D.END]:
 			out[id] = true
 	return out
@@ -124,7 +123,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 			for id: String in job[0]:
 				if id.contains("bed"):
 					job[0][id] = (job[0][id] as Array).filter(func(t: Transform3D) -> bool: return not view.lamps.by_lamp(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5), float(cfg().street_lamps.bare)))
-		if cfg().town_hedges:
+		if Hedges3D.on():
 			_hedges(chunk, job[0])
 		_plants.set_chunk(chunk, job[0], cfg().foot, LIFT)
 		return true
@@ -145,9 +144,7 @@ func _hedges(chunk: Vector2i, into: Dictionary) -> void:
 			town = TerrainArt.town_at(world.generator, corner)
 	if town == null:
 		return
-	if not _hedge_of.has(town):
-		_hedge_of[town] = Hedges3D.of_town(world.generator, town)
-	var laid: Dictionary = _hedge_of[town]
+	var laid := Hedges3D.of_town(world.generator, town, here.grow(2))
 	if laid.is_empty():
 		return
 	for id: String in into:

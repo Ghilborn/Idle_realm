@@ -345,6 +345,7 @@ func _build_street_kerbs() -> void:
 			street_kerbs[lc + origin] = {"segs": segs, "grass": []}
 
 ## World cells under a fountain or stall: paved like the square round them (not bare ground).
+var hedge_row: Dictionary = {}  # cells of the world where the hedge round a town may stand (Hedges3D.lay; empty: none, or switched off)
 var paved_props: Dictionary = {}
 var mud_props: Dictionary = {}  # cells of a mine's spoil heap and ore yard: bare earth trodden hard (the 3D ground)
 var grass_props: Dictionary = {}  # cells under what stands on grass (TownDressing): the lawn goes on there, however near the street is
@@ -1050,6 +1051,8 @@ func _make_walk_open() -> void:
 		var k := _k[i]
 		_walk_open[i] = 1 if (k == Kind.ROAD or k == Kind.PLAZA or k == Kind.ALLEY or k == Kind.DOCK or k == Kind.YARD \
 			or k == Kind.GARDEN or k == Kind.FIELD or k == Kind.CLEARING) else 0
+	for c: Vector2i in hedge_row:  # (a gap that a country road makes in it doesn't count here: the street's always does)
+		_walk_open[_li(c)] = 0
 	_entries.clear()
 	for g in gates:
 		_entries.append(g - origin)

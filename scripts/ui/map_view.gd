@@ -184,7 +184,7 @@ static func tile_color(gen: WorldGenerator, cell: Vector2i, tile: int) -> Color:
 		WorldGenerator.Tile.ROCK: return Color("858079")
 		WorldGenerator.Tile.OUTCROP: return ground.darkened(0.2)
 		WorldGenerator.Tile.ROAD: return Color("d6bf8e")
-		WorldGenerator.Tile.BUILDING: return Color("9a4a34")
+		WorldGenerator.Tile.BUILDING: return Color("9a4a34") if not gen.hedges.has(cell) else ground.darkened(0.35)
 		WorldGenerator.Tile.FLOOR: return Color("7a5634")
 		WorldGenerator.Tile.WALL: return Color("6d6a66")
 		WorldGenerator.Tile.VOID: return Color("1a1816")
@@ -410,6 +410,7 @@ static func describe_cell(world_map: WorldMap, the_hero: Hero, cell: Vector2i) -
 		WorldGenerator.Tile.TREE: title = "Woodland"
 		WorldGenerator.Tile.SAND: title = "Shore"
 		WorldGenerator.Tile.ROAD: title = "Road"
+		WorldGenerator.Tile.BUILDING when gen.hedges.has(cell): title = "Hedge"
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.FLOOR: title = "Buildings"
 		WorldGenerator.Tile.WALL: title = "Walls"
 		_: title = WorldGenerator.BIOME_NAMES[biome]

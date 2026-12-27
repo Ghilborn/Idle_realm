@@ -1,6 +1,7 @@
 extends RefCounted
 ## World rebuild: the hedges of the towns (Hedges3D, S2-29). Found by tests/run_tests.gd.
 
+const Solid := preload("res://tests/test_w3_hedges_solid.gd")
 const LIST := "res://data/world3d/pieces/hedges_town.json"
 const MOST := [900, 250]  # triangles of one cell, near by and in the game (tests/test_w3_trees.gd: hedge)
 const SEED := 9  # Marmarket, a town by a lake, has a hedge round it
@@ -71,6 +72,7 @@ func town() -> void:
 	_check(t != null and String(t.layout.fence.get("style", "")) == "hedge", "there is no town with a hedge at %s" % TOWN)
 	if t == null:
 		return
+	Solid.switch(g, t, 1)
 	var laid := Hedges3D.of_town(g, t)
 	_check(laid.size() > 100 and laid.size() <= (t.layout.fence.cells as Array).size(), "%d pieces round the town" % laid.size())
 	var doors := {}
@@ -82,38 +84,39 @@ func town() -> void:
 		_check((c - t.origin) in (t.layout.fence.cells as Array), "%s is no cell of the plan" % c)
 		_check(not doors.has(c), "a hedge before a door at %s" % c)
 		_check(not t.is_street(c) and not g.roads.is_road(c), "a hedge on a street at %s" % c)
-		_check(g.tile_at(c) in Hedges3D.OPEN, "a hedge where a %s stands, at %s" % [WorldGenerator.Tile.keys()[g.tile_at(c)], c])
+		_check(g.hedges[c] in Hedges3D.OPEN, "a hedge where a %s stands, at %s" % [WorldGenerator.Tile.keys()[g.hedges[c]], c])
 		var beside := Hedges3D.ROUND.filter(func(w: Vector2i) -> bool: return laid.has(c + w)).size()
 		_check(beside == 1 or beside == 2, "%s has %d neighbours: there is no piece for that" % [c, beside])
 		kinds[laid[c][0]] = int(kinds.get(laid[c][0], 0)) + 1
 	_check(kinds.get(Hedges3D.END, 0) >= 4, "a hedge with a street through it needs ends: %s" % kinds)
 	_check(Hedges3D.of_town(g, g.town).is_empty(), "the home city has a wall, no hedge")
+	Solid.switch(g, t, -1)
 
 
 func planted() -> void:
 	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
-	var laid := Hedges3D.of_town(g, TerrainArt.town_at(g, TOWN))
+	var t := TerrainArt.town_at(g, TOWN)
+	Solid.switch(g, t, 1)
+	var laid := Hedges3D.of_town(g, t)
 	var world := WorldMap.new()
 	world.draws = false
 	world.setup(g, runner.get("_world_cfg"))
 	var view := World3DView.new()
 	view.world = world
 	var layer := PieceLayer.new()
-	var was: bool = PieceLayer.cfg().town_hedges
 	var corner: Vector2i = laid.keys()[0]
 	var chunk := Vector2i(floori(corner.x / 16.0), floori(corner.y / 16.0))
 	var here := laid.keys().filter(func(c: Vector2i) -> bool: return Rect2i(chunk * 16, Vector2i(16, 16)).has_point(c)).size()
-	PieceLayer.cfg().town_hedges = true
 	layer.setup(view)
 	for on: bool in [true, false]:
-		PieceLayer.cfg().town_hedges = on
+		Solid.switch(g, t, int(on))
 		layer.free_chunk(chunk)
 		var goes := 0
 		while not layer.load_chunk(chunk) and goes < 200:
 			goes += 1
 		var n: int = layer._plants.count(chunk, "tr_bush_hedge")
 		_check(n == (here if on else 0), "%d pieces planted for %d cells, switched %s" % [n, here, "on" if on else "off"])
-	PieceLayer.cfg().town_hedges = was
+	Solid.switch(g, t, -1)
 	layer.free()
 	view.rig.free()  # (never in the tree)
 	view.free()

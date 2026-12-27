@@ -502,15 +502,19 @@ func _step(delta: float) -> void:
 ## ground plan of the house. Reckoned from cells, because 100,000 cells out a 2D position only knows half pixels.
 func place_of(walker: Walker, shift_px := Vector2.ZERO) -> Vector3:
 	var p := floor_place(walker.cell) + Vector3.UP * Iso3D.up_of_px(walker.lift())
+	var floor_up := raised(walker.cell)
 	if walker.state == Walker.State.WALKING and not walker._path.is_empty():
 		var next: Vector2i = walker._path[0]
-		p += Vector3(next.x - walker.cell.x, raised(next) - raised(walker.cell), next.y - walker.cell.y) * walker._step_t
+		var climb := (raised(next) - floor_up) * walker._step_t
+		p += Vector3((next.x - walker.cell.x) * walker._step_t, climb, (next.y - walker.cell.y) * walker._step_t)
+		floor_up += climb
 	else:
 		p += Iso3D.across(walker.position - world.map_to_local(walker.cell))  # (slid onto a bench)
 	if _kerb != null and not Upstairs.is_upstairs(walker.cell):  # up onto the kerb and down again
 		p.y += _kerb.step_up(Vector2(p.x, p.z) + Vector2(Iso3D.origin))
 	if not Upstairs.is_upstairs(walker.cell):
 		p.y += HouseShapes.step_up(walker.cell, Vector2(p.x, p.z) + Vector2(Iso3D.origin))
+		p.y += SetNode.step_up(walker.cell, Vector2(p.x, p.z) + Vector2(Iso3D.origin), floor_up)
 	return p + Iso3D.across(shift_px) + Vector3.UP * settle(p, walker)
 
 

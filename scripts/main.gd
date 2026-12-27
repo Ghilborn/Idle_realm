@@ -45,7 +45,10 @@ func _ready() -> void:
 	# A character chosen in the menus comes with its own save file (Session autoload).
 	var session := get_node_or_null("/root/Session")
 	var new_spec: Dictionary = {}
-	if session != null and String(session.save_path) != "":
+	StreetTest.asked_for()
+	if StreetTest.version > 0:  # (a world of its own that is never saved)
+		_staged = session != null and session.loading_shown()
+	elif session != null and String(session.save_path) != "":
 		_save_path = String(session.save_path)
 		new_spec = (session.new_character as Dictionary).duplicate()
 		session.new_character = {}
@@ -560,6 +563,8 @@ func _ready() -> void:
 	save_game()
 	_update_info()
 	_prof("ready end")
+	if StreetTest.version > 0:
+		add_child(StreetTest.new(self))
 	if _user_arg("reveal") != "":  # dev: --reveal=R reveals a wide radius around the hero (for dungeon overview shots)
 		world.reveal(hero.cell, maxi(8, int(_user_arg("reveal"))))
 	if _user_arg("shot") != "":  # dev: --shot=C:/tmp/x.png[@seconds] saves the screen and quits
@@ -669,7 +674,7 @@ func _user_arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
 			return a.get_slice("=", 1)
-	return ""
+	return StreetTest.arg(key)
 
 
 func _start_cell() -> Vector2i:
@@ -1403,7 +1408,7 @@ func _process(delta: float) -> void:
 	if _prof_t > 0 and _prof_frames < 3:
 		_prof_frames += 1
 		_prof("frame %d" % _prof_frames)
-	if hero != null and hud != null and hud.dev_joystick != null:
+	if hero != null and hud != null and hud.dev_joystick != null and StreetTest.version == 0:
 		hero.dev_input = hud.dev_joystick.input_vector() if hero.dev_mode else Vector2.ZERO
 	_boss_tick()
 	if generator != null and generator.sites != null and hero != null:

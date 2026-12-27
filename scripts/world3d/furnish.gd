@@ -46,6 +46,15 @@ static func walls(type: String) -> Dictionary:
 	return out
 
 
+## The same wall by wall: kind of room -> {"N": [...], "W": [...]} (KitHouse._hang_sides).
+static func on_sides(type: String) -> Dictionary:
+	var out := {}
+	var all: Dictionary = clutter(type).get("sides", {})
+	for room: String in all:
+		out["%s/%s" % [type, room]] = all[room]
+	return out
+
+
 ## Rugs of one floor: [{at: middle, big: Vector2, turn: degrees}]. One lies under the table before the light, as large as the room leaves it.
 static func rugs(b: Dictionary, f: Dictionary, corner: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -61,7 +70,7 @@ static func rugs(b: Dictionary, f: Dictionary, corner: Vector2i) -> Array[Dictio
 		for p: Dictionary in f.furniture:
 			if p.room != r.id:
 				continue
-			if p.tag == "hearth":
+			if p.tag == "hearth" and not clutter(String(b.get("type", ""))).has("sides"):  # (those have theirs under the table)
 				fire = p
 			elif p.tag in ["table", "round_table"] or on.is_empty() and p.tag == "bed":
 				on = p

@@ -55,6 +55,7 @@ func setup(set_id: String, side: String, at: Vector2i, random_seed := 0) -> void
 	size = Vector2i(s[1], s[0]) if swap else Vector2i(s[0], s[1])
 	basis = SWAP if swap else Basis.IDENTITY
 	place()
+	_take_steps()
 	_read_fires()
 	for p in SetLibrary.parts(id, plan):
 		var mi := MeshInstance3D.new()
@@ -182,7 +183,62 @@ func eave() -> float:
 
 ## How much higher than the ground outside its floors lie.
 func raised() -> float:
-	return 0.1
+	return float(SetLibrary.info(id).get("raised", 0.1))
+
+
+## Steps of its own before the street door ("steps" in its json: [how far out from the edge of the door's cell, height over the street], straight
+## lines between; "steps_wide": half their width). Both cells they join -> this node.
+static var _steps := {}
+
+
+func _take_steps() -> void:
+	if SetLibrary.info(id).has("steps"):
+		_steps[door()] = self
+		_steps[outside()] = self
+
+
+## How much higher than `base` (the height between the floors of two cells) somebody stands at `place` (in cells) who is on a set's steps.
+## `cell`: where the walker is, or where the last step came from.
+static func step_up(cell: Vector2i, place: Vector2, base: float) -> float:
+	if _steps.is_empty():
+		return 0.0
+	var node: Variant = _steps.get(cell)
+	if node == null:
+		node = _steps.get(Vector2i(place.floor()))
+	return (node as SetNode)._on_steps(place) - base if node != null and is_instance_valid(node) and (node as SetNode)._by_steps(place) else 0.0
+
+
+func _far(place: Vector2) -> Vector2:  # x: out from the edge of the door's cell; y: to the side of the door's middle
+	var way := Vector2(outside() - door())
+	var d := place - (Vector2(door()) + Vector2(0.5, 0.5) + way * 0.5)
+	return Vector2(d.dot(way), absf(d.dot(Vector2(way.y, way.x))))
+
+
+func _by_steps(place: Vector2) -> bool:
+	var d := _far(place)
+	return d.x > -0.5 and (d.x > 0.0 or d.y < 0.5)  # (on the terrace beside them the floor alone counts)
+
+
+func _on_steps(place: Vector2) -> float:
+	var d := _far(place)
+	var rows: Array = SetLibrary.info(id)["steps"]
+	var wide := float(SetLibrary.info(id).get("steps_wide", 0.5))
+	var high := float(rows[-1][1])
+	if d.x <= float(rows[0][0]):
+		high = float(rows[0][1])
+	else:
+		for i in range(1, rows.size()):
+			if d.x < float(rows[i][0]):
+				high = lerpf(rows[i - 1][1], rows[i][1], (d.x - float(rows[i - 1][0])) / (float(rows[i][0]) - float(rows[i - 1][0])))
+				break
+	return high * (1.0 - smoothstep(wide - 0.05, wide + 0.12, d.y))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for c: Vector2i in _steps.keys():
+			if _steps[c] == self:
+				_steps.erase(c)
 
 
 ## As KitHouse: a finished set has all its rooms at once.

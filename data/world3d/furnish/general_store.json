@@ -1,41 +1,71 @@
 {
-	"about": "The village shop: the lamp over the counter wins, shelves to the ceiling behind it, the stock in the back room.",
+	"about": "The general store, laid out as in the owner's picture of 27 December: shelves to the ceiling behind the counter, two tables of produce in the middle, on the other side the stove, the keeper's desk and the casks, barrels of grain, sacks and crates along the front. One open floor, no walls inside.",
 	"layout": [
 		{"type": "shop_floor", "min_cells": 16, "count": 1},
-		{"type": "storeroom", "min_cells": 6, "count": 1},
 		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "upper", "stories": 2}
 	],
 	"wing_room": "storeroom",
+	"max_room_cells": 400,
+	"shut": ["bedroom"],
 	"rooms": {
 		"shop_floor": {
 			"focal": ["counter"],
-			"corners": ["shelf", "seed_drawers", "barrel_stack", "keg_stack"],
+			"corners": ["shelf"],
 			"corners_vary": false,
-			"middle": ["goods_table", "goods_table", "isle_sacks", "isle_crates"],
-			"isle_cells": 11,
-			"walls": ["shelf", "shelf", "seed_drawers"],
-			"small": ["sack_pile", "crate_stack", "barrel"],
-			"fill": 0.5
+			"middle": ["goods_table", "goods_table", "goods_table"],
+			"isle_cells": 16,
+			"walls": ["shelf@W", "shelf@W", "shelf@N", "shelf@N"],
+			"walls_alone": ["stove@N", "desk@N", "cask_rack@N", "shelf@N"],
+			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
+			"front": ["grain_barrel", "grain_barrel", "grain_barrel", "grain_sacks", "low_crates", "baskets", "low_crates"],
+			"small": [],
+			"fill": 0.55
 		},
 		"storeroom": {
-			"corners": ["crate_stack", "keg_stack", "shelf", "barrel_stack"],
-			"middle": ["isle_crates"],
-			"walls": ["shelf", "crate_stack", "sack_pile", "barrel_stack"],
-			"small": ["sack_pile", "crate"],
-			"fill": 0.5
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"middle": ["goods_table"],
+			"isle_cells": 16,
+			"walls": ["stove@N", "desk@N", "shelf@N", "shelf@W"],
+			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
+			"front": ["grain_barrel", "low_crates", "grain_sacks"],
+			"small": [],
+			"fill": 0.55
 		},
 		"bedroom": {
 			"stations": ["bed"],
-			"corners": ["wardrobe", "bookshelf", "chest"],
-			"walls": ["chest"],
-			"small": ["chair"],
-			"fill": 0.45
+			"with": [{"tag": "nightstand", "at": "head", "of": "bed"}, {"tag": "chest", "at": "foot", "of": "bed"}],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"walls": ["washstand@W", "wardrobe@N", "desk@N"],
+			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
+			"small": [],
+			"fill": 0.6
 		}
+	},
+	"pieces": {
+		"wardrobe": {"sizes": [[1, 1]], "place": "wall", "unique": false},
+		"shelf": {"sizes": [[2, 1], [1, 1]], "place": "wall", "back_wall_only": true, "outer_strict": true},
+		"bookshelf": {"sizes": [[1, 1]], "place": "wall"},
+		"hutch": {"sizes": [[1, 1]], "place": "wall"},
+		"washstand": {"sizes": [[1, 1]], "place": "wall"},
+		"nightstand": {"sizes": [[1, 1]], "place": "wall"},
+		"desk": {"sizes": [[1, 1]], "place": "wall", "unique": true, "back_wall_only": true, "outer_strict": true},
+		"dining_bench": {"sizes": [[2, 1]], "place": "centre", "role": "seat"},
+		"kitchen_table": {"sizes": [[2, 1]], "place": "centre", "unique": true},
+		"grain_barrel": {"sizes": [[1, 1]], "place": "centre"},
+		"grain_sacks": {"sizes": [[1, 1]], "place": "wall"},
+		"low_crates": {"sizes": [[1, 1]], "place": "centre"},
+		"baskets": {"sizes": [[1, 1]], "place": "centre"},
+		"stove": {"sizes": [[1, 1]], "place": "wall", "back_wall_only": true, "outer_strict": true, "unique": true},
+		"cask_rack": {"sizes": [[2, 1]], "place": "wall", "back_wall_only": true, "outer_strict": true, "unique": true},
+		"goods_table": {"sizes": [[2, 1]], "place": "centre"}
 	},
 	"clutter": {
 		"dressing": {"common": 1},
 		"rug": {"bedroom": 1.0},
 		"floor": {"storeroom": 0.7},
-		"walls": {"storeroom": ["", "yard_herbs_hanging"]}
+		"walls": {},
+		"sides": {"shop_floor": {"N": ["home_herb_rail", "shelf_bottles_m@1.15"], "W": ["shelf_herbs_m@1.15"]}, "storeroom": {"N": ["home_herb_rail", "shelf_plain_m@1.2", "shelf_bottles_m@1.15"], "W": ["home_herb_rail"]}, "bedroom": {"W": ["", "portrait_man_m@1.1"], "N": ["tapestry_m@0.6"]}}
 	}
 }

@@ -72,7 +72,7 @@ def make(i):
         v, f, sm = join(shapes.LO)
         lo = mesh(i, v, f, sm)
     if spec.get('floor', True):  # the ground shades its foot
-        bpy.ops.mesh.primitive_plane_add(size=12, location=(0, 0, -.004))
+        bpy.ops.mesh.primitive_plane_add(size=16, location=(0, 0, -.004))
     bpy.ops.object.select_all(action='DESELECT')
     lo.select_set(True)
     bpy.context.view_layer.objects.active = lo

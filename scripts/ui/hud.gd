@@ -1563,6 +1563,20 @@ func _world_3d_settings(menu_page: Control) -> void:
 			get_tree().call_group("quality_3d_actors", "apply_block_size", int(round(v))))
 	menu_page.add_child(b_label)
 	menu_page.add_child(b_slider)
+	var tests := VBoxContainer.new()
+	tests.name = "StreetTests"
+	var about := _label("Speed test: the busiest streets, about 3 minutes. Your game is saved first and is not touched.", 16)
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tests.add_child(about)
+	for what: Array in [["Test today's towns", 8], ["Test the new towns", 9]]:
+		var go := Button.new()
+		go.text = what[0]
+		go.custom_minimum_size = Vector2(0, 64)
+		go.add_theme_font_size_override("font_size", 18)
+		go.pressed.connect(func() -> void: StreetTest.begin(get_tree(), what[1]))
+		tests.add_child(go)
+	menu_page.add_child(tests)
+	tests.visible = World3DView.wanted()  # (the 3D world runs already: it starts with the game)
 	world_toggle.toggled.connect(func(on: bool) -> void:
 		Settings.set_value("view3d", on)
 		b_label.visible = on

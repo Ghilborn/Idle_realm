@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**56 of 149 done**, 4 claimed, 2 waiting for the owner, 3 blocked. About 84 hours of work left.
+**55 of 149 done**, 2 claimed, 2 waiting for the owner, 5 blocked. About 85 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -68,7 +68,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-38 | The ground tiles, one by one (owner approves) **ready** | L | S2-04 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Settled since the last note: dark b |
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
 | [?] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | ready for the owner, commit a7e76b91: Put to the owner's review by the coordinator, 2026-12-26: the corner's d |
-| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | Leftover gables on timber, fieldstone, log and adobe in with 5ade04bd: 110 of 111 in worlds 1, 7, 9, 12; not t |
+| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | PAUSED by the owner 27 Dec. Timber, fieldstone, log and sandstone houses are in the game with the gable fix (5 |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test.  |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
@@ -82,7 +82,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 
-## Stage 3 (6 of 35 done)
+## Stage 3 (5 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -90,21 +90,21 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-02 | Which building stands where | L | S3-01 | gen-stage3 | done, commit 5860149c: w3 test old layouts, lots, what stands where, tavern, cache: 17 pass; no kit piece miss |
 | [x] | S3-03 | Streets for bigger buildings | XL | S3-02 | gen-stage3 | done, commit 0286264d: Streets on uneven lines, long blocks, one lot in nine green; wall radius 88: every trad |
 | [x] | S3-04 | A bigger city | L | S3-03 | gen-stage3 | done, commit 2c746def: Site 280, wall 88 (the plan expected 300 to 330 and 95 to 110). Worlds 1-9 and 12: ever |
-| [ ] | S3-05 | Living in the new buildings **ready** | L | S3-02 | - | given back: waits for the owner's word on townsfolk work; nothing changed |
-| [x] | S3-06 | Light first | L | S3-04 | gen-stage3 | done, commit 00ad3ef4: Version 5, the last without the owner's word. One strong light in 91% of the views over |
+| [!] | S3-05 | Living in the new buildings | L | S3-02 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec; allowed since that morning. DONE and pushed (9cebf892): tests/test_w3_liv |
+| [!] | S3-06 | Light first | L | S3-04 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec. DONE and pushed: version 6 (9cebf892), wide pools with no white middle, a |
 | [ ] | S3-07 | Old saves move in | M | S3-05, S3-06 | - |  |
 | [ ] | S3-08 | A town inspector | M | S3-05 | - |  |
 | [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - |  |
-| [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - |  |
-| [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | BLOCKED: Sample, version 5, waits for the owner's yes (yards_sample_v5_1080x1920.jpg) |
+| [ ] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | - |  |
+| [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec. DONE and pushed: version 6 (9cebf892), 17 kinds of yard in five enclosure |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
-| [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | BLOCKED: Today's worlds hold no villages (removed in the three-biome overhaul, docs/plans/handoff_ag_2026-11-2 |
-| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Sample tavern_garden stands at version 5 and waits for the owner. Script pushed; baked set kept out of the rep |
-| [~] | S3-15 | Two inns | L | S1-23 | inn-helper | Sample inn_coach stands at version 5 and waits for the owner. Script pushed; baked set, json (since 9) and tes |
+| [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec; villages may come back, behind the switch first. Nothing built; the plan  |
+| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Paused 27 December. Version 5 of tavern_garden stands as a waiting sample. Version 6 (his notes: smaller round |
+| [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
-| [ ] | S3-17 | Three villas **ready** | L | S1-23 | - |  |
+| [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: work paused by the owner, see the note |
 | [ ] | S3-18 | The castle **ready** | XL | S1-23 | - |  |
-| [~] | S3-19 | Smithies and stores | M | S3-37, S2-08 | fade-helper | Version 5 pushed behind the switch, sheet rooms_v4_v5.jpg, waits for the owner. All 15 buildings looked at are |
+| [ ] | S3-19 | Smithies and stores **ready** | M | S3-37, S2-08 | - | given back: paused on the owner's word, handed over: handover/2026-12-27/rooms_and_decor.md |
 | [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - |  |
 | [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - |  |

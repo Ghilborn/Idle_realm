@@ -14,14 +14,15 @@ const BLEACH := 2.2  # the most light on a table top, as a share of white: brigh
 const CANDLE := Color(1.0, 0.769, 0.502)  # ffc480 and ffa255, as in tavern_hearth
 const WARM := Color(1.0, 0.635, 0.333)
 ## tag -> [strength, how far in front of the middle, height of the flame, its size, how wide the bright middle is], the strongest first
-const FIRES := {"cooking_pot": [2.9, 0.55, 0.18, 0.5, 1.5], "hearth": [2.9, 0.55, 0.18, 0.5, 1.5], "forge": [2.8, 0.45, 0.66, 0.30, 1.4],
+const FIRES := {"cooking_pot": [2.9, 0.55, 0.18, 0.5, 1.5], "stove": [1.9, 0.5, 0.5, 0.0, 1.3], "hearth": [2.9, 0.55, 0.18, 0.5, 1.5], "forge": [2.8, 0.45, 0.66, 0.30, 1.4],
 	"oven": [2.5, 0.6, 0.2, 0.4, 1.4], "smelter": [2.2, 0.75, 0.2, 0.2, 1.3], "smoker": [1.9, 0.6, 0.18, 0.4, 1.3]}
 const STANDS := ["table", "round_table", "booth", "long_table", "side_table", "small_table", "low_table", "counter", "bar_counter", "scribe_table", "alchemist_table",
 	"enchanter_table", "fletching_bench", "chest", "strongbox", "barrel"]  # what may carry the room's candle, the best first
 const ISLES := ["goods_table", "work_table"]  # and in new worlds, after a counter (rank 9). Not in STANDS: its order is what the numbers below go by
+const OTHERS := {"nightstand": 5, "desk": 3, "kitchen_table": 4, "workbench": 9}  # and in the furnished houses of new worlds
 const STACKS := ["crate_stack", "keg_stack", "barrel_stack", "isle_crates", "log_pile", "sack_pile"]  # and where there is nothing else
 const TALL := ["shelf", "bookshelf", "wardrobe", "weapon_rack", "tool_rack", "saddle_rack", "armour_stand", "forge", "bellows", "smelter", "oven", "cooking_pot", "hearth", "smoker",
-	"loom", "mirror", "keg", "bunk", "timber_stack", "fish_rack", "net_rack"]  # no lantern hangs behind these
+	"loom", "mirror", "hutch", "washstand", "stove", "keg", "bunk", "timber_stack", "fish_rack", "net_rack"]  # no lantern hangs behind these
 const WAY := {"S": Vector2(0, 1), "E": Vector2(1, 0), "N": Vector2(0, -1), "W": Vector2(-1, 0)}
 
 
@@ -78,7 +79,7 @@ static func plan(floor_: Dictionary, corner: Vector2i, from: Vector2i, tops: Dic
 
 ## How gladly a thing carries the candle, 0 the most; -1: not at all.
 static func rank(tag: String) -> int:
-	return 9 if tag in ISLES else STANDS.find(tag)
+	return 9 if tag in ISLES else OTHERS.get(tag, STANDS.find(tag))
 
 
 static func _goods(floor_: Dictionary, room: Variant) -> bool:

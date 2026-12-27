@@ -171,6 +171,8 @@ class Made:
 	var tops: Array = [[], []]  # [{at, slot, room, turn}]
 	var panes: Array = [[], []]  # the windows of the far walls of both floors, where the day comes in
 	var steam: Array = []  # [where, how big, floor]: over the smith's trough
+	var fires := {}  # [floor, id of the piece] -> [where it burns, how big]: a fireplace that is not the kit's
+	var inner := {}  # [floor, cell, "N" or "W"]: a full wall between two rooms stands on that side of the cell
 	var laddered := {}  # rooms whose shelves have their ladder
 	var stand_ins := {}  # furniture that has no model of its own yet
 
@@ -1285,10 +1287,13 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 	if not wood.is_empty():
 		_put(out, pre + "floor", {"mesh": sort.mesh[0], "model": _boards(wood, whose, corner, y) if sort.mesh[0] == "floor_boards" else _slabs(wood, corner, y, sort.mesh[0] == "floor_flags"), "at": Transform3D.IDENTITY, "id": "floor", "roof": true})
 	var gates := {}
+	var full: bool = BuildingShape.layout_version >= InteriorLayout.FURNISH_FROM and InteriorLayout.furnish_plan(String(j.b.get("type", ""))).has("shut")
 	for d: Dictionary in f.get("doors", []):
 		gates[[d.cell, d.to]] = true
 		gates[[d.to, d.cell]] = true
-	for c: Vector2i in whose:
+	if full:
+		_put_walls(out, m, f, whose, room_of, gates, corner, pre + "walls", y, level)
+	for c: Vector2i in ({} if full else whose):
 		for e: Array in [[Vector2i(1, 0), 90.0], [Vector2i(0, 1), 0.0]]:
 			var o: Vector2i = c + e[0]
 			if whose.has(o) and whose[o] != whose[c]:
@@ -1320,11 +1325,36 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 		f = {"rooms": [{"id": 0, "cells": _all_cells(parts), "public": true}], "furniture": []}
 	m.lights[level] = KitLight.plan(f, corner, from, tops, rim)
 	for l: Dictionary in m.lights[level]:
+		var burns: Array = m.fires.get([level, l.get("piece", -1)], [])
+		if l.by == "fire" and not burns.is_empty():  # (this fireplace burns further in than the kit's hearth)
+			l.at = burns[0]
+			l.size = burns[1]
+			continue
 		l.at.y += y
 		if l.by == "candles":
 			_put(out, pre + "furniture", {"mesh": "candles", "id": "candles", "at": Transform3D(Basis.IDENTITY, l.at)})
 		elif l.by == "lantern":
 			_put(out, pre + "furniture", {"mesh": "lantern", "id": "lantern", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(l.turn)), l.hook + Vector3(0.0, y, 0.0))})
+
+
+## The walls inside a furnished house of a new world: as high as a room round the bedroom in the corner toward the viewer, and none between rooms that are
+## open to each other (InteriorLayout._open_rooms). Never a low one (the owner, 27 December).
+static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionary, room_of: Dictionary, gates: Dictionary, corner: Vector2i, part: String, y: float, level: int) -> void:
+	var shut := {}  # pairs of rooms with a wall between them
+	for c: Vector2i in room_of:
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+			if room_of.has(c + d) and room_of[c + d] != room_of[c] and not gates.has([c, c + d]):
+				shut[[room_of[c], room_of[c + d]]] = true
+	for c: Vector2i in whose:
+		for e: Array in [[Vector2i(1, 0), 90.0], [Vector2i(0, 1), 0.0]]:
+			var o: Vector2i = c + e[0]
+			if whose.has(o) and shut.has([whose[c], whose[o]]):
+				if not room_of.has(c) and not room_of.has(o):  # (in the outer row toward the viewer the wall outside is cut low already)
+					continue
+				var a := Vector2(c - corner) + Vector2(0.5, 0.5) + Vector2(e[0]) * 0.5
+				if not gates.has([c, o]):
+					m.inner[[level, o, "W" if (e[0] as Vector2i).x != 0 else "N"]] = true
+				_put(out, part, {"mesh": "room_full_door" if gates.has([c, o]) else "room_full", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
 
 
 ## A wooden floor as one model: narrow boards of sculpted oak, along the first room and across the next, over a dark ground that shows in the joints.
@@ -1421,6 +1451,9 @@ static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, ty
 		if p.tag == "counter" and over.has(kinds.get(p.get("room", -1), "")):
 			var mid := Vector2(p.cell - corner) + Vector2(p.size) * 0.5
 			_put(out, part, {"mesh": over[kinds[p.room]].mesh, "id": "over_counter", "at": Transform3D(Basis.IDENTITY, Vector3(mid.x, y, mid.y))})
+	if BuildingShape.layout_version >= InteriorLayout.FURNISH_FROM and Furnish.on_sides(type).size() > 0:
+		_hang_sides(out, m, kinds, whose, doors, full, corner, part, y, level, Furnish.on_sides(type))
+		return
 	var nth := {}
 	for c: Vector2i in whose:
 		var kind: String = kinds.get(whose[c], "")
@@ -1443,6 +1476,52 @@ static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, ty
 			_put(out, part, {"mesh": choice[n % choice.size()], "id": "on_walls", "at": Transform3D(Basis(Vector3.UP, 0.0 if way.y != 0 else PI * 0.5), at)})
 
 
+## The same for houses that say what hangs on which wall: {"house/living_room": {"N": [...], "W": [...], "W_end": [...]}}, in order from the back corner, "_end" from
+## the other end. "model@1.2": so high; "": a bare place. What is wider than a cell needs its neighbours free too.
+static func _hang_sides(out: Dictionary, m: Made, kinds: Dictionary, whose: Dictionary, doors: Array, full: Dictionary, corner: Vector2i, part: String, y: float, level: int, on: Dictionary) -> void:
+	var rows := {}  # [kind, N or W] -> cells in order
+	for c: Vector2i in whose:
+		var kind: String = kinds.get(whose[c], "")
+		if on.has(kind):
+			for side: String in ["N", "W"]:
+				if m.inner.has([level, c, side]) or not whose.has(c + (Vector2i(0, -1) if side == "N" else Vector2i(-1, 0))):
+					(rows.get_or_add([kind, side], []) as Array).append(c)
+	for key: Array in rows:
+		var cells: Array = rows[key]
+		cells.sort()
+		var along := Vector2i(1, 0) if key[1] == "N" else Vector2i(0, 1)
+		var way := Vector2(0, -1) if key[1] == "N" else Vector2(-1, 0)
+		var taken := {}
+		for list: String in [key[1], key[1] + "_end"]:
+			var from := cells.duplicate()
+			if list.ends_with("_end"):
+				from.reverse()
+			var at := 0
+			for name_: String in on[key[0]].get(list, []):
+				if name_ == "":
+					at += 1
+					continue
+				var mesh := name_.get_slice("@", 0)
+				var wide: float = _numbers[mesh].box.size.x
+				while at < from.size():
+					var c: Vector2i = from[at]
+					at += 1
+					var a := Vector2(c - corner) + Vector2(0.5, 0.5)
+					var need: Array[Vector2i] = [c]
+					if wide > 1.05:
+						need.append_array([c + along, c - along] as Array[Vector2i])
+					if need.any(func(q: Vector2i) -> bool: return full.has(q) or taken.has(q) or doors.has(q) or whose.get(q, -1) != whose[c] or not q in cells) \
+							or not whose.has(c + along) or not whose.has(c - along) \
+							or m.panes[level].any(func(t: Transform3D) -> bool: return Vector2(t.origin.x, t.origin.z).distance_to(a + way * 0.5) < wide * 0.5 + 0.35):
+						continue
+					for q in need:
+						taken[q] = true
+					var off := 0.07 if m.inner.has([level, c, key[1]]) else BACK
+					_put(out, part + ("_m" if mesh.ends_with("_m") else ""), {"mesh": mesh, "id": "on_walls", "at": Transform3D(Basis(Vector3.UP, 0.0 if key[1] == "N" else PI * 0.5),
+						Vector3(a.x - way.x * off, y + float(name_.get_slice("@", 1) if name_.contains("@") else "0"), a.y - way.y * off))})
+					break
+
+
 ## One piece of the layout: turned, against its wall or in the middle of its cells, a little smaller where it is too big for them.
 static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, part: String, y: float, tops: Dictionary, level: int, type: String) -> void:
 	var tag := String(f.tag)
@@ -1451,6 +1530,11 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		if type.begins_with(one):
 			k = k["in"][one]
 			break
+	if BuildingShape.layout_version >= InteriorLayout.FURNISH_FROM:  # ("new": what furnished houses of new worlds have there instead)
+		for one: String in kit().new:
+			if type.begins_with(one) and (kit().new[one] as Dictionary).has(tag):
+				k = kit().new[one][tag]
+				break
 	if k.is_empty():
 		k = MORE.get(tag, {"mesh": "crate"})
 		if tag != "bed":
@@ -1475,6 +1559,8 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		across = t
 	turn += TURN[f.facing] + (180.0 if f.get("flip", false) else 0.0)
 	var rule: Dictionary = InteriorLayout.rules().get("pieces", {}).get(tag, {})
+	if rule.is_empty():
+		rule = InteriorLayout.furnish_plan(type.get_slice("/", 0)).get("pieces", {}).get(tag, {})
 	var place: String = "centre" if f.get("loose", false) else rule.get("place", "wall")
 	var many := 1
 	var s := Vector2.ONE  # along, across
@@ -1486,7 +1572,10 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		s = Vector2(clampf(wide / many * 1.04 / along, 0.45, 1.0), clampf(deep * 1.08 / across, 0.6, 1.0))
 		if tag in ["bed", "bunk", "straw_bed", "sickbed"]:
 			s = Vector2(minf(1.05 / along, 1.0) * wide, clampf(deep * 0.92 / across, 0.75, 1.25))
-	var tall := clampf((s.x + s.y) * 0.5, 0.82, 1.0)
+	if k.has("scale"):
+		s = Vector2.ONE * float(k.scale)
+		many = 1
+	var tall := clampf((s.x + s.y) * 0.5, 0.82, 1.0) if not k.has("scale") else float(k.scale)
 	var start := Vector2(f.cell - corner)
 	var mid := start + big * 0.5
 	var side := Vector2(absf(way.y), absf(way.x))
@@ -1509,8 +1598,10 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 	var own := part + ("_m" if mesh.ends_with("_m") else "")
 	for i in many:
 		var p := mid + side * ((i + 0.5) * wide / many - wide * 0.5)
-		_put(out, own, {"mesh": mesh if i == 0 else String(choice[(dice + i) % choice.size()]), "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
+		_put(out, own, {"hue": k.get("hue", []), "mesh": mesh if i == 0 else String(choice[(dice + i) % choice.size()]), "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
 	var here: Transform3D = out[own][-1].at
+	if k.has("fire"):  # [out from its middle, height, size]
+		m.fires[[level, f.id]] = [here * Vector3(0.0, k.fire[1], k.fire[0]), k.fire[2]]
 	if k.has("steam"):
 		m.steam.append([here * Vector3(k.steam[0], k.steam[1], k.steam[2]), k.steam[3], level])
 	var climb: Dictionary = kit().furniture.on_shelves["in"].get(type, {}) if tag == "shelf" and many > 1 else {}
@@ -1782,10 +1873,15 @@ static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -
 			own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
 	m.parts[part] = dressed(a, own_, "models_in" if part.ends_with("_m") else "library")
 	if not hung.is_empty():  # (a shop sign: painted in an array of the street's things)
-		var b := melt(hung, how, front, m.inside)
-		(m.parts[part][0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
-		m.parts[part][1].append(_numbers[hung[0].mesh].own)
-		m.triangles[part + " signs"] = (b[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		var arrays := {}
+		for s: Dictionary in hung:
+			(arrays.get_or_add(String(_numbers[s.mesh].own), []) as Array).append(s)
+		m.triangles[part + " signs"] = 0
+		for one: String in arrays:
+			var b := melt(arrays[one], how, front, m.inside)
+			(m.parts[part][0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+			m.parts[part][1].append(one)
+			m.triangles[part + " signs"] += (b[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	if front:
 		var low := Vector2.INF
 		var high := -Vector2.INF
@@ -1978,6 +2074,7 @@ static func _weather(v: PackedVector3Array, c: PackedColorArray, how: Lie, s: Di
 	var sink := how.dip(s.at.origin) if stack else 0.0
 	var low := how.low - 0.02
 	var tone: float = s.get("tone", 1.0)
+	var hue: Array = s.get("hue", [])  # (a thing painted anew)
 	for i in v.size():
 		var p := v[i]
 		if p.y > low:
@@ -1985,7 +2082,7 @@ static func _weather(v: PackedVector3Array, c: PackedColorArray, how: Lie, s: Di
 			v[i] = p
 		var k := c[i]
 		var q := how.shade(p, roof) * tone
-		c[i] = Color(k.r * q, k.g * q, k.b * q, k.a)
+		c[i] = Color(k.r * q, k.g * q, k.b * q, k.a) if hue.is_empty() else Color(k.r * q * hue[0], k.g * q * hue[1], k.b * q * hue[2], k.a)
 
 
 ## Quarter turns are kept: nearly every piece stands in one of four ways.

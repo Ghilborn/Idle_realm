@@ -1,53 +1,76 @@
 {
-	"about": "The smithy: the forge wins, the anvil and the smelter beside it (the owner: every smithy has all three), a work table in the middle, iron on the walls; the shop shows blades. Bellows, trough, coal and swords come after (extras in building_types.json).",
+	"about": "The smithy, laid out as in the owner's picture of 27 December: the forge with its bellows, trough and anvil on the side wall, the workbench and the racks of weapons on the back wall, the grindstone in the middle, a second bench where customers are served, and the smith's bedroom behind full walls in the corner toward the viewer. The owner: every smithy has forge, anvil and smelter.",
 	"layout": [
-		{"type": "forge", "min_cells": 16, "count": 1},
-		{"type": "shop_floor", "min_cells": 6, "count": 1},
-		{"type": "storeroom", "min_cells": 4, "count": 1, "from_cells": 70},
+		{"type": "forge", "min_cells": 24, "count": 1},
+		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "ground", "stories": 1, "shaped": false, "from_cells": 44, "corner": [[5, 4], [4, 4], [4, 3], [3, 4], [3, 3]]},
 		{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
 	],
 	"wing_room": "storeroom",
+	"max_room_cells": 400,
+	"shut": ["bedroom"],
 	"extras": [["forge", "bellows"], ["forge", "quench_trough"], ["forge", "ore_bin"]],
 	"rooms": {
 		"forge": {
 			"focal": ["forge"],
-			"stations": ["smelter"],
+			"stations": ["smelter", "counter"],
 			"beside": ["ore_bin"],
-			"corners": ["coal_heap", "log_pile", "crate_stack", "barrel_stack"],
+			"corners": ["weapon_rack", "coal_heap", "barrel"],
 			"corners_vary": false,
-			"middle": ["work_table", "isle_coal", "isle_barrels", "work_table", "isle_crates"],
-			"isle_cells": 10,
-			"walls": ["log_pile"],
+			"middle": ["grindstone", "work_table", "steel_bars", "isle_barrels", "work_table", "isle_crates"],
+			"isle_cells": 12,
+			"walls": ["workbench@N", "coal_heap@N", "log_pile@N", "weapon_rack@N", "chest@N", "log_pile@W", "weapon_rack@W"],
+			"front": ["barrel", "steel_bars", "low_crates", "log_pile", "barrel"],
 			"small": ["bucket"],
-			"fill": 0.4
-		},
-		"shop_floor": {
-			"focal": ["counter"],
-			"corners": ["weapon_rack", "crate_stack", "barrel_stack"],
-			"corners_vary": false,
-			"middle": ["work_table"],
-			"walls": ["chest", "barrel"],
-			"small": ["crate", "barrel"],
-			"fill": 0.4
+			"fill": 0.42
 		},
 		"storeroom": {
-			"corners": ["crate_stack", "coal_heap", "log_pile", "keg_stack"],
-			"walls": ["log_pile", "crate_stack", "barrel", "sack_pile"],
-			"small": ["sack_pile", "crate"],
+			"corners": ["log_pile", "coal_heap", "crate_stack"],
+			"corners_vary": false,
+			"middle": ["steel_bars", "isle_crates"],
+			"walls": ["weapon_rack@N", "coal_heap@N", "log_pile@W", "crate_stack@W"],
+			"front": ["barrel", "low_crates", "barrel"],
+			"small": [],
 			"fill": 0.45
 		},
 		"bedroom": {
 			"stations": ["bed"],
-			"corners": ["wardrobe", "chest"],
-			"walls": ["chest"],
-			"small": ["chair"],
-			"fill": 0.45
+			"with": [{"tag": "nightstand", "at": "head", "of": "bed"}, {"tag": "chest", "at": "foot", "of": "bed"}],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"walls": ["washstand@W", "wardrobe@N", "desk@N"],
+			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
+			"small": [],
+			"fill": 0.6
 		}
+	},
+	"pieces": {
+		"wardrobe": {"sizes": [[1, 1]], "place": "wall", "unique": false},
+		"shelf": {"sizes": [[1, 1]], "place": "wall"},
+		"bookshelf": {"sizes": [[1, 1]], "place": "wall"},
+		"hutch": {"sizes": [[1, 1]], "place": "wall"},
+		"washstand": {"sizes": [[1, 1]], "place": "wall"},
+		"nightstand": {"sizes": [[1, 1]], "place": "wall"},
+		"desk": {"sizes": [[1, 1]], "place": "wall", "unique": true},
+		"dining_bench": {"sizes": [[2, 1]], "place": "centre", "role": "seat"},
+		"kitchen_table": {"sizes": [[2, 1]], "place": "centre", "unique": true},
+		"grain_barrel": {"sizes": [[1, 1]], "place": "centre"},
+		"grain_sacks": {"sizes": [[1, 1]], "place": "wall"},
+		"low_crates": {"sizes": [[1, 1]], "place": "centre"},
+		"baskets": {"sizes": [[1, 1]], "place": "centre"},
+		"counter": {"sizes": [[2, 1]], "place": "wall", "gap_behind": true, "required": true, "role": "counter", "back_wall_only": false, "unique": true},
+		"workbench": {"sizes": [[2, 1]], "place": "wall", "unique": true, "back_wall_only": true, "outer_strict": true},
+		"weapon_rack": {"sizes": [[1, 1]], "place": "wall", "back_wall_only": true},
+		"coal_heap": {"sizes": [[1, 1]], "place": "wall"},
+		"grindstone": {"sizes": [[1, 1]], "place": "centre", "unique": true},
+		"steel_bars": {"sizes": [[1, 1]], "place": "centre"},
+		"tool_shelf": {"sizes": [[1, 1]], "place": "wall"},
+		"barrel": {"sizes": [[1, 1]], "place": "centre"}
 	},
 	"clutter": {
 		"dressing": {"common": 1},
-		"rug": {"bedroom": 0.6},
+		"rug": {"bedroom": 1.0},
 		"floor": {},
-		"walls": {"forge": ["sn_tongs", "sn_horseshoes", "yard_tool_rack_out"], "shop_floor": ["sn_horseshoes", ""], "storeroom": ["yard_tool_rack_out", ""]}
+		"walls": {},
+		"sides": {"forge": {"N": ["home_tool_wall", "home_blade_wall", "home_spear_wall", "shield_swords_m@1.0", "home_blade_wall"], "W": ["home_tool_wall", "home_blade_wall"]}, "storeroom": {"N": ["home_spear_wall", "home_tool_wall"], "W": ["home_blade_wall"]}, "bedroom": {"W": ["", "portrait_man_m@1.1"], "N": ["tapestry_m@0.6"]}}
 	}
 }

@@ -81,3 +81,35 @@ func opens() -> void:
 	s.step(0.01)
 	_check((s.fire.A as Vector3).x > 0.3 and (s.fire.B as Vector3) == Vector3.ZERO, "by day the hearth %s and the lamps %s" % [s.fire.A, s.fire.B])
 	s.free()
+
+
+## A set with a raised floor: somebody who walks from the street over its steps to the door and on goes up without a jump, both ways round,
+## and nobody beside the steps is lifted.
+func raised_steps() -> void:
+	for side: String in ["S", "E"]:
+		var n := _node("villa_terrace", side, Vector2i(40, 60))
+		var top := n.raised()
+		_check(top > 0.5, "the terrace lies %s over the street" % top)
+		var way := Vector2(n.inside() - n.door())
+		var from := Vector2(n.outside()) + Vector2(0.5, 0.5)
+		var last := SetNode.step_up(n.outside() - Vector2i(way), from - way * 0.5, 0.0)
+		_check(absf(last) < 0.01, "%s: already %s up on the street" % [side, last])
+		for i in range(0, 101):  # from the street cell to the terrace: the floors rise by `top` between the two cells
+			var t := i / 100.0
+			var up := top * t + SetNode.step_up(n.outside(), from + way * t, top * t)
+			if i > 0:
+				_check(up - last > -0.001 and up - last < 0.05, "%s: from %.2f to %.2f at %.2f" % [side, last, up, t])
+			last = up
+		_check(absf(last - top) < 0.001, "%s: ends at %s" % [side, last])
+		var across := Vector2(way.y, way.x)
+		_check(SetNode.step_up(n.outside() + Vector2i(across), from + across * 1.1, 0.0) == 0.0, "%s: lifted beside the steps" % side)
+		n.free()
+		_check(SetNode._steps.is_empty(), "steps of a building that is gone")
+
+
+## A sample that waits for the owner's yes is known, and taken by nobody.
+func waits() -> void:
+	for id: String in SetCatalogue.ids():
+		if bool(SetCatalogue.info(id).get("waits", false)):
+			for type: String in SetCatalogue.info(id).types:
+				_check(not id in SetCatalogue.ids_for(type), "%s stands in the towns already" % id)

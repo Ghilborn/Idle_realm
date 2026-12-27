@@ -99,7 +99,7 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-12: Crypts and Tombs
 
-- **Status:** REBUILT WITH REPO 3D FIELDSTONE & CASTLESTONE BRICKS + TALL 2.20m WALLS, GOTHIC ARCHWAY SUBROOMS, PILLAR/ARCHWAY TORCHES & WALL-ONLY BRAZIERS (v13) — READY FOR OWNER REVIEW (all unit tests pass)
+- **Status:** REBUILT WITH REPO 3D FIELDSTONE & CASTLESTONE BRICKS + TALL 2.20m WALLS, GOTHIC ARCHWAY SUBROOMS, SCREEN-FACING PILLAR/ARCHWAY TORCHES & UNOBSTRUCTED WALL BRAZIERS (v14) — READY FOR OWNER REVIEW (all unit tests pass)
 - **Owner's feedback addressed:**
   - **Flush +30% Monumental `2.20m` 3D Fieldstone & Castlestone Brick Walls:** Grand Halls & Catacombs use untouched 191-tri `assets/world3d/kit/fieldstone_wall_a..d` (`WALL_Y_SCALE = 0.898` -> `2.200m`) + `fieldstone_plinth_a..b` + `fieldstone_corner` pilasters + `fieldstone_parapet/stub` rims; Boss Chambers use dressed `castlestone_wall_a..d` (`WALL_Y_SCALE_CASTLE = 0.917` -> `2.201m`) + `castlestone_plinth_a..b` + `castlestone_corner` + `castlestone_stub/pier` with `skin[3] -> 79` (`face_castle`) and `skin[2,24,27] -> 64` (`face_stone`) in `shaders/world3d/crypt_stone.gdshader`. Recessed `cr_wall_niche_bones` and `cr_wall_grille` sit at exact `2.20m` height (`Y = 1.30`, flush depth `Z = 0.56`) with matching `1.96–2.18m` void fade in `mine_colab.gdshader` — zero height step or notch.
   - **3D Interlocking Flagstone & Castle/Fieldstone Brick Floors:** True 3D raised, 4-side-beveled 2×2-cell interlocking medieval flagstones and fieldstone/castle bricks built directly from `library` `face_stone` (64) & `face_castle` (79) over dark recessed mortar (`y = 0.004`), plus matching sculpted castle-stone `cr_floor_medallion`.
@@ -117,7 +117,7 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
   - `s5_12_crypt_hall_closeup.png` (1080x1080 Grand Hall overview — repeating narrow gothic arch subroom walls separating warm candle-lit tomb chapel from cool nave)
   - `s5_12_crypt_hall_voxel.png` (1080x1920 `--voxel=0.0625` block-size parity)
   - `s5_12_crypt_boss_phone.png` (1080x1920 Boss Chamber — open royal castlestone vault with zero subrooms, flush 2.20m walls, knight statue, brazier, throne, lit medallion candle)
-  - **Pillar & Archway Wall Torches + Wall-Only Braziers:** Mounted existing `mi_torch_wall` sconces flush on selected structural grid pillars & gothic archway piers (with live `Fx3D` flames + `LightGrid` pools registered live on `view.grid`); restricted all `st_brazier` placements strictly along walls (eliminating floating mid-floor braziers).
+  - **Screen-Facing Pillar & Archway Wall Torches + Unobstructed Wall-Only Braziers:** Mounted existing `mi_torch_wall` sconces flush on selected structural grid pillars & gothic archway piers with a strict `fwd.x + fwd.z > 0.5` camera-facing check (zero rear-facing torches on walls, pillars, or piers); restricted all `st_brazier` placements strictly to unobstructed camera-facing North/West back walls (never along South/East front walls and never behind interior archway divider walls).
   - **Budgets:**
   - 9-chunk crypt neighborhood: 148,255 tris / 121 draw calls (Grand Hall) and 219,470 tris / 148 draw calls (Boss Chamber) -> visible portrait frustum ~58k–88k tris, ~30–40 draw calls (within GUIDE 8.4 phone limits).
 - **Tests:**

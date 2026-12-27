@@ -650,8 +650,9 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				_add_inst(instances, "cr_rubble", Vector3(rp.x, 0.018, rp.y), float(posmod(dice, 8)) * 0.7, Vector3(0.84, 0.84, 0.84))
 
 		# Wall-mounted reworked 1024px PBR Google Colab torches, shackles & floor-foot bones!
+		# Strictly enforce (in_v.x + in_v.y) > 0.5 so NO torch is EVER mounted on a wall facing away from the screen!
 		var behind_throne := is_boss_edge and absi(c.x - boss_r_chk.get_center().x) <= 1 and c.y <= boss_r_chk.position.y + 1
-		if kind == "wall_torch" and is_tall and not behind_throne:
+		if kind == "wall_torch" and is_tall and (in_v.x + in_v.y) > 0.5 and not behind_throne:
 			var tp := Vector2(u, v) + in_v * (0.04 if is_boss_edge else 0.07)
 			var tsc := 0.78
 			var tpos := Vector3(tp.x, 1.18, tp.y)
@@ -689,8 +690,41 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			var pier_id := "castlestone_pier" if is_boss_co else "fieldstone_pier"
 			_add_inst(instances, pier_id, Vector3(u + 0.11, 0.02, v + 0.11), 0.0, Vector3(0.84, 0.54, 0.84))
 
-	# Helper: mount an existing mi_torch_wall sconce flush onto a pillar or archway pier face + live flame + LightGrid glow!
+	# Precompute interior archway subroom bounds so braziers are NEVER placed behind an interior archway wall!
+	var subroom_occluded_info: Array[Dictionary] = []
+	for r_chk: Rect2i in snap.rooms:
+		var is_boss_chk := boss_room.has_area() and r_chk == boss_room
+		var want_sub := (not is_boss_chk) and r_chk.size.x >= 9 and r_chk.size.y >= 9 and (
+			r_chk.size.y >= 12 or posmod(hash([seed_val, r_chk.position, 55]), 10) < 5
+		)
+		if want_sub:
+			var ix_s := 2 if r_chk.size.x <= 12 else 3
+			var iy_s := 3 if r_chk.size.y >= 11 else 2
+			var g_rows_s: Array[int] = _sym_grid_steps(r_chk.position.y + iy_s, r_chk.end.y - 1 - iy_s, 3)
+			if g_rows_s.size() >= 2:
+				subroom_occluded_info.append({
+					"room": r_chk,
+					"c_left": r_chk.position.x + ix_s,
+					"div_y": g_rows_s[0],
+				})
+
+	var _is_behind_archway := func(c_cell: Vector2i) -> bool:
+		for si: Dictionary in subroom_occluded_info:
+			var sr: Rect2i = si["room"]
+			if sr.has_point(c_cell):
+				var cl: int = int(si["c_left"])
+				var dy: int = int(si["div_y"])
+				# Behind the West archway colonnade (c.x <= cl) or immediately behind the North archway divider (c.y in [dy-1..dy])
+				if (c_cell.x <= cl and c_cell.y >= dy - 1) or c_cell.y == dy - 1 or c_cell.y == dy:
+					return true
+		return false
+
+	# Helper: mount an existing mi_torch_wall sconce flush onto a camera-facing pillar/archway pier face ONLY!
 	var _mount_pillar_torch := func(lu: float, lv: float, ly: float, yaw_t: float, tsc: float) -> void:
+		var fwd := Basis(Vector3.UP, yaw_t) * Vector3(0.0, 0.0, 1.0)
+		# Guarantee NO torch is EVER mounted facing away from the screen (-X or -Z)!
+		if fwd.x + fwd.z <= 0.5:
+			return
 		var tpos := Vector3(lu, ly, lv)
 		_add_inst(instances, "mi_torch_wall", tpos, yaw_t, Vector3(tsc, tsc, tsc))
 		var cup_world := tpos + Basis(Vector3.UP, yaw_t) * (Vector3(0.0, 0.3082, 0.2419) * tsc)
@@ -698,11 +732,13 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		var light_off := Basis(Vector3.UP, yaw_t) * Vector3(0.0, 0.0, 0.34)
 		torch_lights.append(Vector2(float(rect.position.x) + lu + light_off.x, float(rect.position.y) + lv + light_off.z))
 
-	# Helper: check if cell (gx, gz) directly borders a solid wall, returning outward wall direction or Vector2i.ZERO
+	# Helper: check if cell directly borders a CAMERA-FACING BACK WALL (North or West ONLY — never behind South/East walls!)
 	var _wall_adj_dir := func(c_cell: Vector2i) -> Vector2i:
+		if _is_behind_archway.call(c_cell):
+			return Vector2i.ZERO
 		var cgx := (c_cell.x - rect.position.x) + pad
 		var cgz := (c_cell.y - rect.position.y) + pad
-		for wd: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+		for wd: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0)]:
 			var nx := cgx + wd.x
 			var nz := cgz + wd.y
 			if nx >= 0 and nz >= 0 and nx < gw and nz < gw and fg[nz * gw + nx] == 0:
@@ -927,7 +963,8 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 					has_room_brazier = true
 					break
 			if not has_room_brazier:
-				for wc: Vector2i in [Vector2i(r.position.x, ctr.y), Vector2i(ctr.x, r.position.y), Vector2i(r.position.x, r.position.y + 4)]:
+				# Prefer open, unobstructed North back wall positions (never tucked behind West/South/East or archway walls!)
+				for wc: Vector2i in [Vector2i(ctr.x, r.position.y), Vector2i(r.position.x + 4, r.position.y), Vector2i(r.position.x + 6, r.position.y), Vector2i(r.position.x, ctr.y)]:
 					if rect.has_point(wc) and r.has_point(wc) and not occupied.has(wc):
 						var wdir: Vector2i = _wall_adj_dir.call(wc)
 						if wdir != Vector2i.ZERO:

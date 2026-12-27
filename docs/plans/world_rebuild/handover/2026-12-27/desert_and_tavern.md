@@ -66,7 +66,7 @@ Slate and shingle roofs become clay tile; timber houses adobe; log houses sandst
 
 ### Next steps
 1. One more version for the four faults above (version 4), then one for the game (5). No sixth without him.
-   `w3 blender tools/world3d/pieces/desert_sheets.py -- --out=DIR`, then `tools/world3d/cloud/blender DIR/desert_plants.blend --python tools/world3d/bake_piece.py -- DIR --spp=48`. About 2 minutes. `parked/desert_plants_v3/compare/` holds the scripts that lay model and sheet side by side (set WORK and REPO in them; the sheets are in `reference/`, named r0 to r5 there in the order tall Joshua, three heads, tall cactus, agave, barrel, pear).
+   `w3 blender tools/world3d/pieces/desert_sheets.py -- --out=DIR`, then `tools/world3d/cloud/blender DIR/desert_plants.blend --python tools/world3d/bake_piece.py -- DIR --spp=48`. About 2 minutes. `parked/desert_plants_v3/compare/` holds the scripts that lay model and sheet side by side (set WORK and REPO in them; they want the sheets of `reference/` saved as r0.jpg to r5.jpg in the order tall Joshua, three heads, tall cactus, agave, barrel, pear).
 2. Put them in: copy the GLBs to `assets/world3d/pieces/` and the pictures over `assets/world3d/library/models_desert2_*.png`. In both `.import` files set `slices/horizontal` to 4 (it is 2: the new strip has four layers). Take the entries of `desert_plants.json` into `data/world3d/pieces/desert.json`.
 3. In `desert_city.json` take out `de_cactus_tall_b` and `de_cactus_barrel_b` (the old second shapes) and add `de_agave` and `de_prickly_pear` to the kerb rows, the beds and the open sand. Delete the old GLBs and `desert_plants.py`.
 4. `w3 import`, `git checkout project.godot`, `w3 test --jobs=2 "world3d,desert city"`, pictures by day, night and blocky.
@@ -87,7 +87,7 @@ His palms (`Palm Tree - 1 first.glb`, `Palm Tree - 2 hq.glb` on `main`) and the 
 The script `tools/world3d/sets/tavern_garden.py` is version 6. The set in the game folder is still version 5: a bake replaces it. Quick looks, not baked: `parked/tavern_garden_v6/look_*.jpg`. Its plan: `parked/tavern_garden_v6/tavern_garden.json`.
 - **Roof:** hollow round clay tiles laid as on the sandstone houses, 0.405 wide instead of 0.54, ragged ends at the eaves, ridge caps.
 - **Booth:** in the top corner it opens to the room (south). The oven moved 0.76 east.
-- **Seats:** 44, of them 16 or more outside; on the plan every one has a free way from the street door (`python3 seats.py <plan json>` prints each). The long terrace table has a free row on both sides. **Not done:** walking an NPC to each in the running game, which is what he asked for.
+- **Seats:** 44, of them 16 outside; on the plan every one has a free way from the street door (`python3 seats.py <plan json>` prints each). The long terrace table has a free row on both sides. **Not done:** walking an NPC to each in the running game, which is what he asked for.
 - **Reused:** barrels, crates, sacks, benches, bread, basket, jug, cooking pot now come from finished models. `/mnt/project-files/world3d/decor_catalogue` (made by the rooms thread) lists 325 more.
 - **Weight:** about 58,250 triangles of 60,000, about 25,800 from outside. The gate's limit is 22,000; `GUIDE.md` 6.3 allows 30,000 for a hall of stone, and the gate doesn't know that.
 - **Where it stopped:** the full bake was started at 14:04 UTC and cut off. Just before, the work was on the light map: the gate wants 35% of it filled, and the helper was trying seeds with `map_fill.py`. No result is known.

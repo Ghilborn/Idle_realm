@@ -214,7 +214,7 @@ func _look_into(the_world: WorldMap) -> void:
 	_kind_at = world_kind
 	_solid_at = world_solid
 	_ragged_at = world_ragged
-	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) else Grass3D.world_length(the_world, c)
+	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) or RockSection.wanted() and RockSection.covers(c) else Grass3D.world_length(the_world, c)
 	_relief_at = the_world.generator.relief_at
 	built_at = world_built
 	_has_relief = the_world.generator.has_relief_in

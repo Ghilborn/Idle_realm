@@ -1029,6 +1029,64 @@ def pine(seed, d, level):
     return s
 
 
+def spruce(seed, d, level):
+    """A dark spruce, dense from the ground up: tier under tier of flat branches that sag and lift their tips again, each the picture of real twigs that
+    Conifer3D has (pine_branch.png, two halves side by side). Drawn by shaders/world3d/pine.gdshader, not leaf.gdshader: COLOR.a over a half
+    is a branch, else bark; COLOR.rgb = how open the place is to the sky; UV2.x = how far it swings."""
+    s, q, near = Shape(), random.Random(seed), level == 0
+    h, wide = d['h'], d['wide']
+    way = lambda a: np.array([math.cos(a), 0, math.sin(a)])
+    lean = way(q.uniform(0, math.tau)) * h * .012
+    stem = np.array([[0, -.15, 0], [0, h * .3, 0] + lean, [0, h * .7, 0] - lean * .5, [0, h * .95, 0]])
+    tube(s, stem, d['trunk'], .008, 6 if near else 3, .35, (1, 1, 1), 0)
+    many = d['branches'] if near else d['far']
+    rows = 2 if near else 1
+    place_ = 0.0
+    for i in range(many):
+        f = ((i + .5) / many) ** .90  # 0 the skirt, 1 the crown: more of them where it is wide
+        f = 1 - (1 - f) ** 1.30
+        tier = round(f * d['tiers']) / d['tiers'] if f < .9 else f
+        f = f * .35 + tier * .65  # gathered into tiers, but loosely
+        place_ += 2.39996 + q.uniform(-.25, .25)
+        a = place_
+        y = h * (.045 + .925 * f) + q.uniform(-.05, .05)
+        spread = wide * ((1 - f) ** .88 * (1.0 + .09 * math.sin(tier * 41 + seed)) + .06)
+        inner = i % 4 == 3 and f < .8  # one in four is short and fills the heart
+        L = spread * (q.uniform(.52, .68) if inner else q.uniform(.84, 1.13)) * (1 if near else 1.04)
+        half_ = L * (.40 if L > .8 else .46) * (1 if near else 1.42) + .02
+        rise = -.26 + .94 * f ** 1.6 + q.uniform(-.10, .10) + (.16 if inner else 0)
+        out, side = way(a), way(a + math.pi / 2)
+        roll = q.uniform(-.30, .30)
+        side = unit(side + [0, roll, 0])
+        u0 = .5 * q.randrange(2)
+        root = at_height(stem, y) + out * .03
+        p, n, uv, w, c = [], [], [], [], []
+        tone = q.uniform(.82, 1.10)
+        for k in range(rows + 1):
+            t = k / rows
+            mid = root + out * L * t * math.cos(rise) + np.array([0, L * (math.sin(rise) * t - .26 * t * (1 - t) * (1 - f) + .10 * t ** 3 * (1 - f)), 0])
+            for e in (-1, 0, 1):
+                p.append(mid + side * half_ * e - np.array([0, half_ * .34 * abs(e), 0]))
+                n.append(unit(out * .55 + np.array([0, .9, 0]) + side * e * .38))
+                uv.append((u0 + .5 * t, (e + 1) / 2))
+                w.append((t * L * .5, 0))
+                o = (.26 + .74 * t ** .8) * (.66 + .30 * f) * tone * (.72 if inner else 1)
+                c.append((o, o, o, CARD))
+        g = []
+        for k in range(rows):
+            for e in (0, 1):
+                v = k * 3 + e
+                g += [(v, v + 1, v + 4), (v, v + 4, v + 3)]
+        s.add(p, n, uv, np.array(w), np.array(c), g)
+    for j in range(5):  # the leader
+        a = place_ + j * math.tau / 5
+        out, side = way(a) * .22, way(a + math.pi / 2)
+        b, t = np.array([0, h * .90, 0]), np.array([0, h * .125, 0])
+        u0 = .5 * (j % 2)
+        s.add([b - side * .11, b + side * .11, b + t + out * .1 + side * .11, b + t + out * .1 - side * .11], [way(a) * .6 + [0, .8, 0]] * 4, [(u0, 0), (u0, 1), (u0 + .5, 1), (u0 + .5, 0)], (.1, 0), (1, 1, 1, CARD), [(0, 1, 2), (0, 2, 3)])
+    return s
+
+
 def oak_twigs(s, clouds, seed, d, near, flat, light_at):
     """Leaves of the oak as single twigs: from the heart of every cloud to its skin and out over it, each with small lobed leaves."""
     q = random.Random(seed + 2)
@@ -1288,6 +1346,20 @@ KINDS = {
 }
 
 
+SPRUCES = {  # beside the others: they have their own picture and their own shader, and no place on the sheet of far cards (--only=tr_spruce_a makes one)
+    'tr_spruce_a': (91, dict(h=7.0, wide=1.72, trunk=.13, branches=294, far=158, tiers=15)),
+}
+
+
+def spruces(names, where=None):
+    for i in names:
+        seed, d = SPRUCES[i]
+        m = {i + ('_l%d' % k if k else ''): spruce(seed, d, k).done() for k in (0, 1)}
+        glb(os.path.join(where or OUT, i + '.glb'), m)
+        size = m[i][0].max(0) - m[i][0].min(0)
+        print('PIECE', i, [round(float(v), 2) for v in size], [len(v[5]) for v in m.values()], flush=True)
+
+
 def all_pieces():
     out = {}
     for i, (seed, d) in OAKS.items():
@@ -1468,6 +1540,10 @@ MEAN = {BARK: (.105, .075, .052), OAK_BARK: (.078, .062, .047), LEAVES: (.16, .2
 def main():
     args = dict((a[2:].split('=') + ['1'])[:2] for a in sys.argv[1:] if a.startswith('--') and a != '--')
     os.makedirs(OUT, exist_ok=True)
+    only = args.get('only', '').split(',') if 'only' in args else list(SPRUCES)
+    spruces([i for i in SPRUCES if i in only], args.get('out'))
+    if 'only' in args and not set(only) - set(SPRUCES):
+        return
     names = [i for i in all_pieces() if 'only' not in args or i in args['only'].split(',')]
     places = list(all_pieces())
     work = lambda each: (s := leaf_picture(each), j := [(places.index(i), i, s) for i in names], list(each(one, j)))

@@ -154,6 +154,10 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 			_kerb = layer
 		if about[0] == "Ground3D":
 			add_child(grid)
+	if RockSection.wanted():  # (a sample: --mountains3d=6)
+		layers.append(RockSection.new())
+		layers[-1].setup(self)
+		add_child(layers[-1])
 	world.chunk_loaded.connect(_on_chunk_loaded)
 	world.chunk_unloaded.connect(_on_chunk_unloaded)
 	world.cells_changed.connect(_on_cells_changed)

@@ -234,6 +234,8 @@ func shift(by: Vector3) -> void:
 
 ## What grows on a cell goes into `into`. `at`: the cell in its chunk.
 func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
+	if RockSection.wanted() and RockSection.covers(cell, true):
+		return
 	if Mountains3D.wanted() and view.mountains.is_rock(cell):
 		var p := view.mountains.plant_at(cell)
 		if not p.is_empty():

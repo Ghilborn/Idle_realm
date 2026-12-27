@@ -7,6 +7,8 @@ global uniform vec4 w3_grid_rect;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 global uniform vec4 w3_wind;
 uniform sampler2D branch : source_color, repeat_disable, filter_linear_mipmap;
+uniform vec3 dye = vec3(1.0);  // (the spruces of the mountains are darker and bluer)
+uniform float own = 0.0;  // 1: `dye` alone, without the pines' own warm drift
 varying vec3 at;
 varying vec3 tint;
 void vertex() {
@@ -17,7 +19,7 @@ void vertex() {
 	p.y += sin(t * 1.9 + VERTEX.x * 3.0 + VERTEX.z * 2.0) * UV2.x * 0.03 * w3_wind.z;
 	at = p;
 	float dice = fract(sin(dot(foot.xz, vec2(12.98, 78.23))) * 43758.5);
-	tint = mix(vec3(0.92, 1.0, 0.95), vec3(1.12, 1.03, 0.80), dice);
+	tint = mix(mix(vec3(0.92, 1.0, 0.95), vec3(1.12, 1.03, 0.80), dice), vec3(0.92 + 0.16 * dice), own) * dye;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz;
 }
 void fragment() {

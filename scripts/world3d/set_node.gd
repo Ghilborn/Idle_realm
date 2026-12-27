@@ -30,7 +30,6 @@ var _parts := {}  # name -> MeshInstance3D
 var _gone := {}  # name -> how far dissolved, 0 to 1
 var _wait := {}  # name -> seconds before it moves
 var _tone := {}  # group -> colour with a mean of 1
-var _flicker := {}
 var _always := {}
 var _fx: Array = []  # [node, group or "", the state it shows in]
 var _clock := 0.0
@@ -351,7 +350,7 @@ func step(delta: float) -> void:
 	_clock += delta
 	for g: String in fire:
 		var by_hour := maxf(lamps, BY_DAY) if _always.get(g, false) else lamps
-		fire[g] = _tone.get(g, Vector3.ZERO) * by_hour * float(strength[g]) * (1.0 + wobble(g) * float(_flicker.get(g, 0.0)))
+		fire[g] = _tone.get(g, Vector3.ZERO) * by_hour * float(strength[g]) * burning(g)
 	for n: String in _parts:
 		var mi: MeshInstance3D = _parts[n]
 		var to := goal(n, state)
@@ -369,7 +368,8 @@ func step(delta: float) -> void:
 	_light_goods()
 	if _grid != null:
 		for s: Array in _spills:
-			_grid.tint(s[0], (s[1] as Color) * (lamps * float(strength.B) * (1.0 + wobble("B") * 0.05)))
+			_grid.tint(s[0], (s[1] as Color) * (lamps * float(strength.B) * burning("B")))
+			_grid.burn(s[0], burning("B"))  # (behind glass strength and radius go alike)
 	for f: Array in _fx:
 		var on: bool = state == f[2]
 		var power := 1.0
@@ -386,10 +386,9 @@ static func beside_hole(mouth: Vector3, hole_: float, hero_: Vector3) -> float:
 	return 1.0 - minf(hole_, 1.0) * float(far < HOLE_R)
 
 
-## The noise of a fire, -1 to 1: three sines that never fall together. Flames of Fx3D use the same.
-func wobble(group: String) -> float:
-	var t := _clock + _seed + float({"A": 0.0, "B": 31.0, "C": 57.0}[group])
-	return (sin(t * TAU * 1.7) + sin(t * TAU * 4.3 + 1.3) * 0.7 + sin(t * TAU * 9.1 + 4.1) * 0.4) / 2.1
+## How strong the fires of one group burn now, about 1 (FireLight). Flames of Fx3D follow it.
+func burning(group: String) -> float:
+	return FireLight.at(_clock, _seed + float({"A": 0.0, "B": 31.0, "C": 57.0}[group]), group == "A")
 
 
 ## Flames, smoke and dust stand upright for the camera, so what holds them undoes the swap.
@@ -444,6 +443,5 @@ func _read_fires() -> void:
 		_always[g] = _always.get(g, false) or bool(l.get("always", false))
 		if float(l.power) > float(best.get(g, 0.0)):
 			best[g] = float(l.power)
-			_flicker[g] = float(l.get("flicker", 0.05))
 			var c := Color.html(String(l.colour)).srgb_to_linear()
 			_tone[g] = Vector3(c.r, c.g, c.b) * 3.0 / (c.r + c.g + c.b)  # the bake kept the mean of the three

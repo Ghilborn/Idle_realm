@@ -4,12 +4,13 @@ extends RefCounted
 ## rule 7). make() gives a node to put at the place of a set's `fx` entry; shine() passes on how strongly its fire burns.
 
 const FACE := Vector3(0.0, 45.0, 0.0)  # upright and turned to the camera, which never turns
-const KINDS := ["flame", "candle", "embers", "hearth_smoke", "chimney_smoke", "dust", "shaft", "steam", "sparks", "moths"]
+const KINDS := ["flame", "fire", "candle", "embers", "hearth_smoke", "chimney_smoke", "dust", "shaft", "steam", "sparks", "moths"]
 
 static var _mats := {}
 static var _quad: QuadMesh
 static var _tall: QuadMesh
 static var _ribbon: ArrayMesh
+static var _fire: ArrayMesh
 static var _randoms := {}
 
 
@@ -19,6 +20,11 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 	match kind:
 		"flame":
 			gi = _single(Vector2(1.5, 1.7) * size, _material("fx_flame", {}))
+		"fire":  # an open fire seen close: flames with depth
+			gi = MeshInstance3D.new()
+			(gi as MeshInstance3D).mesh = _hearth()
+			gi.scale = Vector3.ONE * size
+			gi.material_override = _material("fx_fire", {})
 		"candle":
 			gi = _single(Vector2(0.055, 0.13) * size, _material("fx_flame", {"tongues": 1.0}))
 		"embers":
@@ -46,7 +52,7 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 			push_error("no effect called " + kind)
 			gi = MeshInstance3D.new()
 	gi.position = at
-	if kind in ["flame", "candle", "shaft"]:
+	if kind in ["flame", "fire", "candle", "shaft"]:
 		gi.rotation_degrees = FACE
 		gi.set_instance_shader_parameter("phase", fposmod(at.x * 3.1 + at.z * 1.7, 1.0))
 	gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -57,6 +63,21 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 ## The lowest quality step draws its smoke with half the looks into the picture.
 static func plain(on: bool) -> void:
 	_material("fx_plume", {}).set_shader_parameter("simple", on)
+
+
+## An open fire: the body of its flames, and before it a see-through sheet of low ones at the front of the coals (fx_fire.gdshader); one draw.
+static func _hearth() -> ArrayMesh:
+	const SHEET := 0.21  # how far before the middle, in units
+	if _fire == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for front in 2:  # (the far one first: they are drawn in this order)
+			st.set_color(Color(front, 0.0, 0.0))
+			for c: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
+				st.set_uv(Vector2(c.x, 1.0 - c.y))
+				st.add_vertex(Vector3(c.x - 0.5, c.y * 1.5, front * SHEET))
+		_fire = st.commit()
+	return _fire
 
 
 ## A ribbon of 2 x 26 triangles, upwards; its shader gives it its shape.
@@ -87,7 +108,7 @@ static func _strip() -> ArrayMesh:
 ## power: 1 = as made; flames and embers follow the flicker of their fire.
 static func shine(node: Node3D, power: float) -> void:
 	node.visible = power > 0.02
-	if String(node.get_meta("kind", "")) in ["flame", "candle", "embers", "sparks", "moths", "dust", "chimney_smoke"]:
+	if String(node.get_meta("kind", "")) in ["flame", "fire", "candle", "embers", "sparks", "moths", "dust", "chimney_smoke"]:
 		(node as GeometryInstance3D).set_instance_shader_parameter("power", power)
 
 

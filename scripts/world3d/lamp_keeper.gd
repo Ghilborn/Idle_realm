@@ -14,8 +14,13 @@ const REACH := 1.35  # the grid's light thins out sooner than the 2D glow with i
 const POWER := 2.1  # a glow of energy 1 is as strong as a lantern of KitLight
 const DARK := 0.02  # Lighting's own limit: weaker shines on nothing
 const SNUFFED := 0.16  # a street lamp is out while the lamps of the day are weaker than this (from 8 to 16 o'clock)
+const OPEN_FROM := 0.09
+const OPEN_POWER := 0.85  # so that a brazier lights its garden as in the picture the owner chose
 const RIM := 0.3  # how thick the edge of raised ground is on the wall map
-const TRUNK := 0.4
+const TRUNK := 0.5
+const HEDGE := 0.88  # how high a hedge is to the lamps: the same all along, or the edge of its shadow is ragged
+const AIRY: Array[String] = ["iron", "gate", "washing", "laundry"]  # light goes through these
+const FURTHER := 1.9  # an open fire is still seen this much further out, weaker and weaker (owner, 2026-12-27)
 const ROWS := 4  # rows of cells in one go
 const NEAR := 16.0  # units from the hero; what is farther is not reckoned
 const CRYPT := {"wall_torch": [115.0, Color(1.0, 0.65, 0.30), 0.13, 0.75], "wall_alcove_lit": [90.0, Color(1.0, 0.74, 0.42), 0.08, 0.5], "brazier": [155.0, Color(1.0, 0.62, 0.28), 0.14, 0.9],
@@ -29,8 +34,10 @@ class Flame:
 	var at := Vector2.ZERO  # in cells, the middle of cell (0, 0) at 0.5, 0.5
 	var colour := Color.WHITE  # linear, times its strength
 	var reach := 3.0
+	var high := LightGrid.LAMP  # over the ground, in units
 	var wide := 1.0  # the bright middle, in units
-	var flicker := 0.0
+	var flicker := 0.0  # as the 2D game has it: from OPEN_FROM on it is an open fire
+	var fire := true
 	var dice := 0.0
 	var number := -1  # in the grid, -1 = out
 	var indoors := false
@@ -151,6 +158,33 @@ func _send_piece(item: Dictionary) -> void:
 	view.grid.set_walls("wall %s" % r, out)
 
 
+## A barrel, a hedge, a garden wall: each of its pieces throws a shadow from the lamps, as long as it is high.
+func _send_thing(item: Dictionary) -> void:
+	var list: Variant = item.data.get("pieces", PieceLayer.cfg().props.get(String(item.data.get("kind", ""))))
+	if item.data.has("piece"):
+		list = [[item.data.piece, 0.0, 0.0, 0.0, item.data.get("size", 1.0)]]
+	if not list is Array:
+		return
+	var turn := float(item.data.get("turn", 0.0))
+	var middle := Vector2(item.cell) + Vector2(0.5 + float(item.data.get("x", 0.0)), 0.5 + float(item.data.get("z", 0.0))) - Vector2(Iso3D.origin)
+	var rects: Array[Rect2] = []
+	var highs := PackedFloat32Array()
+	for p: Array in list:
+		var id := String(p[0])
+		if not Pieces3D.about().has(id) or AIRY.any(func(word: String) -> bool: return id.contains(word)):
+			continue
+		var size: Vector3 = Pieces3D.mesh_of(id, 1).get_aabb().size
+		var way := deg_to_rad(float(p[3]) + turn)
+		var half := Vector2(size.x, size.z) * (0.5 if id.contains("hedge") or id.contains("wall") else 0.42) * float(p[4])
+		half.x *= float(p[6]) if p.size() > 6 else 1.0  # (drawn out along itself)
+		half = Vector2(absf(cos(way)) * half.x + absf(sin(way)) * half.y, absf(sin(way)) * half.x + absf(cos(way)) * half.y).clampf(0.12, 1.5)
+		var at := middle + (Vector2(p[1], p[2]) if (list as Array).size() == 1 else Vector2(p[1], p[2]).rotated(-deg_to_rad(turn)))
+		rects.append(Rect2(at - half, half * 2.0))
+		highs.append((HEDGE if id.contains("hedge") else size.y) * float(p[4]) + (float(p[5]) if p.size() > 5 else 0.0))
+	if not rects.is_empty():
+		view.grid.set_walls("thing %d,%d %s" % [item.cell.x, item.cell.y, item.data.get("kind", "")], rects, highs)
+
+
 # --- flames that stay ----------------------------------------------------------------------------------------------------
 
 func saw_item(item: Dictionary) -> void:
@@ -166,6 +200,7 @@ func saw_item(item: Dictionary) -> void:
 		"prop":
 			var about: Array = Lighting.PROP_LIGHTS.get(String(d.kind), [])
 			if about.is_empty():
+				_send_thing(item)
 				return
 			var way: Vector2i = (d.get("meta", {}) as Dictionary).get("face", Vector2i.ZERO)
 			_add(item, item.cell, d.get("flame", Vector2(item.cell) + Vector2(0.5, 0.5) + Vector2(way) * 0.3), [about[0], about[1], about[2], float(about[4]) * float(d.get("power", 1.0))])
@@ -180,6 +215,8 @@ func saw_item(item: Dictionary) -> void:
 
 
 func lost_item(item: Dictionary) -> void:
+	if String(item.kind) == "prop":
+		view.grid.clear_walls("thing %d,%d %s" % [item.cell.x, item.cell.y, item.data.get("kind", "")])
 	for i in range(_pieces.size() - 1, -1, -1):
 		if is_same(_pieces[i], item):
 			_pieces.remove_at(i)
@@ -204,10 +241,26 @@ func _add(item: Dictionary, cell: Vector2i, at: Vector2, about: Array) -> void:
 	f.reach = float(about[0]) / PX * REACH * float(item.data.get("farther", 1.0))
 	f.wide = f.reach * float(item.data.wide) if item.data.has("wide") else _wide(f.reach)
 	f.flicker = about[2]
-	f.dice = float(posmod(hash(cell), 100)) / 10.0
+	f.fire = FireLight.is_fire(about[1])
+	if f.fire:
+		f.reach *= FURTHER
+		if f.flicker >= OPEN_FROM:
+			f.colour *= OPEN_POWER
+	f.dice = dice_of(cell)
 	f.snuffed = item.data.has("flame")
+	f.high = _height(String(item.data.get("kind", "")))
 	f.indoors = _houses.any(func(h: Dictionary) -> bool: return (h.data.rect as Rect2i).has_point(cell))
 	flames.append(f)
+
+
+## How high the flame of a prop is: as things.json has its glass.
+static func _height(kind: String) -> float:
+	var list: Variant = PieceLayer.cfg().props.get(kind)
+	if list is Array and not (list as Array).is_empty() and PieceLayer.cfg().flames.has(list[0][0]):  # the middle of an open fire; a hedge beside it is lower, so its shadow has an end
+		return float(PieceLayer.cfg().flames[list[0][0]][1]) + 0.28
+	if list is Array and not (list as Array).is_empty() and PieceLayer.cfg().lamps.has(list[0][0]):
+		return PieceLayer.cfg().lamps[list[0][0]][1]
+	return LightGrid.LAMP
 
 
 func _out(f: Flame) -> void:
@@ -233,20 +286,31 @@ func step(_delta: float) -> void:
 			_out(f)
 			continue
 		if f.number < 0:
-			f.number = grid.add(at, f.colour, f.reach, f.wide)
+			f.number = grid.add(at, f.colour, f.reach, f.wide, f.high)
+		var burns := _burns(t, f.dice, f.flicker, f.fire)
 		grid.move(f.number, at)
-		grid.tint(f.number, f.colour * (lit * (1.0 + f.flicker * wobble(t + f.dice))))
+		grid.burn(f.number, FireLight.size(t, f.dice) if f.fire else 1.0, FireLight.shake(t, f.dice) if f.fire else Vector2.ZERO)
+		grid.tint(f.number, f.colour * (lit * burns))
 	_step_glows(t, near)
+
+
+static func _burns(t: float, dice: float, flicker: float, fire: bool) -> float:
+	return FireLight.at(t, dice, flicker >= OPEN_FROM) if fire else FireLight.calm(t, dice, flicker)
+
+
+## A flame's own number: its light and the flame itself (PieceLayer) burn alike.
+static func dice_of(cell: Vector2i) -> float:
+	return float(posmod(hash(cell), 100)) / 10.0
+
+
+## How strongly a fire burns that is lit at dusk and put out in the morning.
+static func at_night(lamps: float) -> float:
+	return smoothstep(SNUFFED, 0.5, lamps)
 
 
 ## The bright middle of a flame: a torch lights more ground than a candle.
 static func _wide(reach: float) -> float:
 	return maxf(0.7, reach * 0.22)
-
-
-## As LightGlow flickers.
-static func wobble(t: float) -> float:
-	return 0.6 * sin(t * 9.0) + 0.4 * sin(t * 23.0)
 
 
 func _step_glows(t: float, near: Vector2) -> void:
@@ -264,14 +328,20 @@ func _step_glows(t: float, near: Vector2) -> void:
 			continue
 		var p := view.place_of(holder) if holder is Walker else Iso3D.from_px((g.get_parent() as Node2D).global_position - world.global_position, view.zero)
 		var at := Vector2(p.x, p.z)
+		var fire := g.flicker > 0.0 and FireLight.is_fire(g.color)
 		var reach := g.texture_scale * 64.0 / LightGlow.RANGE / PX * REACH  # (the hero changes the picture's scale, not `radius`)
+		var wide := _wide(reach)
+		if fire:
+			reach *= FURTHER
 		if at.distance_to(near) > NEAR + reach:
 			continue
-		var c := g.color.srgb_to_linear() * (energy * POWER * (1.0 + g.flicker * wobble(t + g._seed)))
+		var burns := _burns(t, g._seed, g.flicker, fire)
+		var c := g.color.srgb_to_linear() * (energy * POWER * burns)
 		if not _glows.has(g):
-			_glows[g] = grid.add(at, c, reach, _wide(reach))
+			_glows[g] = grid.add(at, c, reach, wide)
 		grid.move(_glows[g], at, reach)
 		grid.tint(_glows[g], c)
+		grid.burn(_glows[g], FireLight.size(t, g._seed) if fire else 1.0, FireLight.shake(t, g._seed) if fire else Vector2.ZERO)
 		lit[g] = true
 	for g: Variant in _glows.keys():
 		if not lit.has(g):

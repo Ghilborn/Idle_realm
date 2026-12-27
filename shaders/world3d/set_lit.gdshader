@@ -38,6 +38,7 @@ uniform vec4 stone_hue = vec4(0.0);  // rgb = a hue as bright as grey, a = how m
 uniform bool all_stone = false;  // every layer is grey stone (kerbs)
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
+uniform float own_fire = 0.0;  // a brazier: how high over its foot its own flame stands
 instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (flicker, lit or out)
 instance uniform vec3 fire_b = vec3(0.0);  // lamps and candles
 instance uniform vec3 fire_c = vec3(0.0);  // anything else (forge, magic)
@@ -172,6 +173,15 @@ void fragment() {
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + wn.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;  // (walls read the grid a little in front of themselves)
 	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - foot - 1.2, 0.0));
+	if (own_fire > 0.0) {  // what holds a fire is lit by it only where it faces the flame: outside the iron stays black, and only its coals glow
+		float burns_ = dot(lamp, vec3(0.30, 0.55, 0.15));
+		float coal = smoothstep(0.10, 0.30, alb.r - alb.b * 1.6) * smoothstep(0.70, 0.80, at.y - foot);
+		vec3 to = vec3(foot_at.x, foot + own_fire, foot_at.z) - at;
+		float falls = max(dot(wn, normalize(to)), 0.0) / (0.12 + dot(to, to));
+		alb = mix(dot(alb, vec3(0.30, 0.55, 0.15)) * vec3(0.30, 0.32, 0.36) + vec3(0.004), alb, coal);
+		shine += coal * alb * vec3(1.7, 0.62, 0.20) * min(burns_, 1.2) * (0.5 + 0.9 * falls * 0.3) + (1.0 - coal) * alb * vec3(1.0, 0.52, 0.20) * min(burns_, 1.2) * falls * 0.9;
+		lamp *= 0.05;
+	}
 	if (street) {  // by moonlight the eye sees little colour: grass turns blue-green, red roofs grey; lamplight keeps it
 		lamp *= 1.0 - 0.75 * smoothstep(0.38, 0.52, w3_sky.g);  // (nobody sees a lamp in full daylight)
 		lamp /= 1.0 + 0.35 * dot(lamp, vec3(0.30, 0.55, 0.15));  // right beside a flame wood and walls keep their colour, not pale

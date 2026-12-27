@@ -33,6 +33,8 @@ static var _cfg := {}
 static var _street := {}
 static var _spot: ShaderMaterial
 static var _shine: ShaderMaterial
+static var _shine_open: ShaderMaterial  # round an open fire: no glass that glows in its middle
+var _fires := {}  # flame of a brazier -> its number for FireLight
 static var _flat: PlaneMesh
 static var _card: QuadMesh
 static var _skins := {}  # picture array -> material
@@ -142,12 +144,42 @@ func load_chunk(chunk: Vector2i) -> bool:
 				t.origin.y = _foot(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5))
 				list[i] = t
 		_plants.set_chunk(chunk, job[0], cfg().foot, LIFT)
+		_soften(chunk, job[0])
 		return true
 	for y in range(job[1], mini(int(job[1]) + ROWS, n)):
 		for x in n:
 			_plant(chunk * n + Vector2i(x, y), Vector2(x, y), job[0])
 	job[1] += ROWS
 	return false
+
+
+## Hedges, bushes and clumps of flowers throw shadows from the lamps, as long as they are high: the tallest of each cell is enough.
+func _soften(chunk: Vector2i, into: Dictionary) -> void:
+	if view == null or view.grid == null:
+		return
+	var trunks: Array[Vector2] = []
+	var best := {}  # cell -> [its height, its place, half its width]
+	for id: String in into:
+		for t: Transform3D in into[id]:
+			if Plants3D.is_tree(id):  # (its trunk; the crown is over the flames)
+				trunks.append(Vector2(t.origin.x + 0.5, t.origin.z + 0.5))
+				continue
+			var half := 0.5 if id.contains("hedge") else clampf(float(cfg().foot.get(id, 1.0)) * t.basis.get_scale().x * 0.32, 0.2, 0.5)  # (a hedge has no gaps)
+			var high := (LampKeeper.HEDGE if id.contains("hedge") else Plants3D.size_of(id).y) * t.basis.get_scale().y
+			var at := Vector2(t.origin.x + 0.5, t.origin.z + 0.5)
+			var c := Vector2i(at.floor())
+			if not best.has(c) or float(best[c][0]) < high:
+				best[c] = [high, at, half]
+	var o := Vector2(chunk * world.chunk_size) - Vector2(Iso3D.origin)
+	var out: Array[Rect2] = []
+	var highs := PackedFloat32Array()
+	for c: Vector2i in best:
+		out.append(Rect2(o + best[c][1] - Vector2.ONE * float(best[c][2]), Vector2.ONE * float(best[c][2]) * 2.0))
+		highs.append(best[c][0])
+	for at in trunks:
+		out.append(Rect2(o + at - Vector2.ONE * LampKeeper.TRUNK * 0.5, Vector2.ONE * LampKeeper.TRUNK))
+		highs.append(LightGrid.TALLEST)
+	view.grid.set_walls("plants %s" % chunk, out, highs)
 
 
 ## The hedge round a town goes to the plants; bushes and flowers make room for it.
@@ -187,6 +219,8 @@ func free_chunk(chunk: Vector2i) -> void:
 	_again.erase(chunk)
 	_to_plant.erase(chunk)
 	_plants.drop(chunk)
+	if view != null and view.grid != null:
+		view.grid.clear_walls("plants %s" % chunk)
 
 
 func refresh(chunk: Vector2i, _rect: Rect2i) -> void:
@@ -201,6 +235,8 @@ func step(delta: float) -> void:
 	if _corner != null and _corner.set_up(view):
 		_corner = null
 	_shine.set_shader_parameter("power", float(view.clock.now.lamps))
+	_shine_open.set_shader_parameter("power", 0.45 * float(view.clock.now.lamps))
+	_burn()
 	if _drawn_for != Quality3D.step:  # (another step has more or fewer flowers)
 		if _drawn_for >= 0:
 			for chunk: Vector2i in _plants.chunks():
@@ -313,6 +349,8 @@ static func _spots() -> void:
 	_spot.shader = preload("res://shaders/world3d/contact.gdshader")
 	_shine = ShaderMaterial.new()
 	_shine.shader = preload("res://shaders/world3d/halo.gdshader")
+	_shine_open = _shine.duplicate()
+	_shine_open.set_shader_parameter("glass", 0.0)
 	_flat = PlaneMesh.new()
 	_flat.size = Vector2.ONE
 	_card = QuadMesh.new()
@@ -348,6 +386,7 @@ func add_item(item: Dictionary) -> Variant:
 	if kind == "standing_stone" and not item.data.has("turn"):  # (no two look the same way)
 		turn = float(posmod(hash([item.cell, "stone"]), 80) - 40)
 	_set_pieces(node, list, turn)
+	_set_on_fire(node, list, item.cell)
 	if cfg().sized.has(kind):
 		node.scale = Vector3.ONE * float(item.data.get("size", cfg().sized[kind])) / float(cfg().sized[kind])
 	if kind.begins_with("stall") or kind.begins_with("chest"):
@@ -422,6 +461,31 @@ func _ask_for_shadow(node: Node3D) -> void:
 		return
 
 
+## A real flame on what burns openly (things.json, "flames"): not among the pieces, which are drawn together.
+func _set_on_fire(node: Node3D, list: Array, cell: Vector2i) -> void:
+	for p: Array in list:
+		var about: Array = cfg().flames.get(p[0], [])
+		if about.is_empty():
+			continue
+		var holder := Node3D.new()
+		holder.name = "Fire"
+		var flame := Fx3D.make("fire", Vector3(p[1] + about[0], about[1], p[2] + about[2]), about[3])
+		flame.set_instance_shader_parameter("phase", fposmod(cell.x * 0.37 + cell.y * 0.73, 1.0))
+		holder.add_child(flame)
+		node.add_child(holder)
+		_fires[flame] = LampKeeper.dice_of(cell)
+
+
+func _burn() -> void:
+	var lit := LampKeeper.at_night(float(view.clock.now.lamps))
+	var t := Time.get_ticks_msec() / 1000.0
+	for flame: Variant in _fires.keys():
+		if not is_instance_valid(flame):
+			_fires.erase(flame)
+			continue
+		Fx3D.shine(flame, lit * FireLight.at(t, _fires[flame]))
+
+
 func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
 	for p: Array in list:
 		# (a thing that lies along y is turned with everything round it; what lies off the middle of its cell stays there)
@@ -442,7 +506,7 @@ func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
 		if p[0] == "st_fountain":
 			it.add_child(FountainWater.node())
 		if cfg().lamps.has(p[0]):
-			_glow(it, cfg().lamps[p[0]])
+			_glow(it, cfg().lamps[p[0]], cfg().flames.has(p[0]))
 
 
 ## What a thing carries lies in its shadow or on its own dark: below High the sun leaves it out.
@@ -502,11 +566,11 @@ func _under(it: Node3D, size: Vector3) -> void:
 	it.add_child(mi)
 
 
-func _glow(it: Node3D, about: Array) -> void:
+func _glow(it: Node3D, about: Array, open := false) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Shine"
 	mi.mesh = _card
-	mi.material_override = _shine
+	mi.material_override = _shine_open if open else _shine
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	it.add_child(mi)
 	var turned := it.transform.basis.orthonormalized()
@@ -520,12 +584,19 @@ static func piece(id: String, at: Vector3, turn := 0.0, size := 1.0) -> MeshInst
 	var mi := MeshInstance3D.new()
 	mi.name = id
 	mi.mesh = Pieces3D.mesh_of(id)
-	mi.material_override = Pieces3D.leaf_material() if id.begins_with("tr_") else skin(String(_street[id].array))
+	mi.material_override = Pieces3D.leaf_material() if id.begins_with("tr_") else skin(String(_street[id].array), float((cfg().flames.get(id, [0.0, 0.0]) as Array)[1]))
 	mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * size), at)
 	return mi
 
 
-static func skin(array: String) -> ShaderMaterial:
+## `fire`: how high its own flame stands over what it is worn by.
+static func skin(array: String, fire := 0.0) -> ShaderMaterial:
+	if fire > 0.0:
+		var key := "%s fire %.2f" % [array, fire]
+		if not _skins.has(key):
+			_skins[key] = skin(array).duplicate()
+			_skins[key].set_shader_parameter("own_fire", fire + 0.25)
+		return _skins[key]
 	if not _skins.has(array):
 		var m := SetLibrary.set_material(array)
 		m.set_shader_parameter("stored", false)

@@ -2483,9 +2483,9 @@ func _process(delta: float) -> void:
 		step(delta)
 
 
-func wobble(group: String) -> float:
-	var t := _clock + float(posmod(_seed, 997)) * 1.7 + float({"A": 0.0, "B": 31.0, "C": 57.0}[group])
-	return (sin(t * TAU * 1.7) + sin(t * TAU * 4.3 + 1.3) * 0.7 + sin(t * TAU * 9.1 + 4.1) * 0.4) / 2.1
+## How strong the fires of one group burn now, about 1 (FireLight).
+func burning(group: String) -> float:
+	return FireLight.at(_clock, float(posmod(_seed, 997)) * 1.7 + float({"A": 0.0, "B": 31.0, "C": 57.0}[group]), group == "A")
 
 
 static func _mean_one(c: Color) -> Vector3:
@@ -2501,8 +2501,8 @@ func step(delta: float) -> void:
 	if problem != "":
 		return
 	_clock += delta
-	fire.A = _mean_one(KitLight.WARM) * (maxf(lamps, SetNode.BY_DAY) * float(strength.A) * (1.0 + wobble("A") * 0.16)) if _has_fire() else Vector3.ZERO
-	fire.B = _mean_one(KitLight.CANDLE) * lamps * float(strength.B) * (1.0 + wobble("B") * 0.05)
+	fire.A = _mean_one(KitLight.WARM) * (maxf(lamps, SetNode.BY_DAY) * float(strength.A) * burning("A")) if _has_fire() else Vector3.ZERO
+	fire.B = _mean_one(KitLight.CANDLE) * lamps * float(strength.B) * burning("B")
 	var day := _day()
 	var hidden := {"front_door": _open_door, "front_door_open": not _open_door, "front_shop": not trades(), "front_shop_shut": trades()}
 	for n: String in _parts:
@@ -2538,7 +2538,8 @@ func step(delta: float) -> void:
 			var power: float = lamps if l[2] == "B" else maxf(lamps, SetNode.BY_DAY)
 			if l.size() > 4 and l[4]:
 				power *= lerpf(Door3D.SHUT, 1.0, _swung)
-			_grid.tint(l[0], (l[1] as Color) * (power * (1.0 - open_[l[3]]) * float(strength[l[2]]) * (1.0 + wobble(l[2]) * (0.16 if l[2] == "A" else 0.05))))
+			_grid.tint(l[0], (l[1] as Color) * (power * (1.0 - open_[l[3]]) * float(strength[l[2]]) * burning(l[2])))
+			_grid.burn(l[0], clampf(burning(l[2]), 1.0 - FireLight.REACH, 1.0 + FireLight.REACH))
 
 
 ## What comes in at a window now: the sky, and a little of the sun on what lies outside.

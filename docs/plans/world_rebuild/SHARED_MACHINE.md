@@ -56,7 +56,7 @@ bash tools/world3d/shot_game.sh /tmp/x/a.png --start=sid45 --outside=corner --ho
 ```
    Options stand at the top of the script. The numbers to hold: **180,000 triangles, 120 draws at Medium** (`--step=2`, the default), HUD off, default zoom, day AND night, 1080x1920. The HUD adds about 65 draws. The log village has 107,000 and 70; the grove 192,000 to 198,000 and 74 to 81, over the limit today. Always compare with a picture of the same place before your change.
    - The hero opens a hole in houses and crowns before him: for a picture of a house use `--hole=0`, or `--hero=0`.
-   - `--sharp=1` for pictures to show; Medium itself draws at 0.8 of the size. "NOT READY" in the SHOT line: raise `LIMIT`.
+   - `--sharp=1` for pictures to show; Medium itself draws at 0.8 of the size. If the log stops after "everything stands", `--sharp=1` hangs (seen from 27 December on, after the machine was started again): leave it out. "NOT READY" in the SHOT line: raise `LIMIT`.
    - Don't use the game's own `--shot=`: on this slow machine the quality watch lowers the picture's scale after 20 s.
 2. **Kit houses alone**, whole or in rows: `SIZE=1080x1920 OUT=/tmp/x bash tools/world3d/kit/sheet.sh house:sandstone/house:14 models:sandstone_window:12` (40 s for one, 90 s for three). Needs a planned world once per folder: `w3 godot --headless --script res://tools/world3d/kit/ids.gd -- --seed=1` (25 s). More kinds of shots: top of `sheet.gd`.
 3. **Trees and bushes alone** (40 s): `xvfb-run -a -s "-screen 0 2048x2048x24" "$GODOT" --path . --audio-driver Dummy --resolution 1080x1620 res://tools/world3d/pieces/trees_look.tscn -- --shot=/tmp/x/t --looks=day,night --view=one --only=Hedge` (`--view=sixty` prints the cost).

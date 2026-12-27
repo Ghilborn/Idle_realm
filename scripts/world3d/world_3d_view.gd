@@ -135,7 +135,7 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 	grid = LightGrid.new()
 	grid.name = "LightGrid"
 	add_child(front)
-	front.setup(rig.camera, the_world.get_viewport().find_world_3d())
+	front.setup(rig.camera)
 	for about: Array in LAYERS:
 		var layer: WorldLayer3D = (load(about[1]) as GDScript).new() if ResourceLoader.exists(about[1]) else Grey3D.make(about[0])
 		layer.name = about[0]
@@ -581,7 +581,7 @@ func move_origin(to: Vector2i) -> void:
 	for layer in layers:
 		layer.shift(Vector3(d.x, 0.0, d.y))
 	grid.shift(Vector2(d))
-	front.again()
+	front.shift(Vector3(d.x, 0.0, d.y))
 	if _check != null:
 		_check.set("_middle", Vector2i.MAX)  # (draws its lines again)
 

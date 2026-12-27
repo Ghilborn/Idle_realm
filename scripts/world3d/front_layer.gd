@@ -27,10 +27,9 @@ var _things := Rect2()  # where on the screen those are
 var _last := 0  # when something last stood before him, in ms
 
 
-func setup(main: Camera3D, world: World3D) -> void:
+func setup(main: Camera3D) -> void:
 	name = "FrontLayer"
 	main.cull_mask &= ~BIT
-	_port.world_3d = world
 	_port.transparent_bg = true
 	_port.size = NONE
 	_port.use_hdr_2d = true  # (the light as it is, not yet turned into a picture)
@@ -76,6 +75,13 @@ func add(mi: MultiMeshInstance3D, places: Array) -> void:
 
 func again() -> void:
 	_looked = Vector3.INF
+
+
+## The middle of the 3D world has moved by `by`.
+func shift(by: Vector3) -> void:
+	for mi: Node3D in [_sheet, _far] + _drawn.values():
+		mi.position += by
+	again()
 
 
 ## `r` with a thing of this size in it.

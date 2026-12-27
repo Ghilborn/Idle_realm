@@ -1461,12 +1461,27 @@
   ]
  },
  "S3-03": {
-  "state": "claimed",
+  "state": "done",
   "by": "gen-stage3",
   "since": "2026-12-27 06:37",
   "log": [
    [
     "2026-12-27 06:37",
+    "claimed by gen-stage3"
+   ],
+   [
+    "2026-12-27 07:14",
+    "done, commit 0286264d: Streets on uneven lines, long blocks, one lot in nine green; wall radius 88: every trade, guild and landmark and 32 homes for nine coast seeds; today's towns unchanged (tests world3d: old layouts, lots, what stands where, new city holds, cached apart; 57 town, kit and interior tests)"
+   ]
+  ]
+ },
+ "S3-04": {
+  "state": "claimed",
+  "by": "gen-stage3",
+  "since": "2026-12-27 07:14",
+  "log": [
+   [
+    "2026-12-27 07:14",
     "claimed by gen-stage3"
    ]
   ]

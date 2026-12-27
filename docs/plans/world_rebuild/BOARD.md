@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**53 of 149 done**, 4 claimed, 2 waiting for the owner, 1 blocked. About 88 hours of work left.
+**54 of 149 done**, 4 claimed, 2 waiting for the owner, 1 blocked. About 86 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -82,21 +82,21 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 
-## Stage 3 (3 of 35 done)
+## Stage 3 (4 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
 | [x] | S3-01 | Layout version 9 and its lots | M | - | gen-stage3 | done, commit bece1697: w3 test old layouts, lots are big enough, settlement, interior: pass; seed 7 at the siz |
 | [x] | S3-02 | Which building stands where | L | S3-01 | gen-stage3 | done, commit 5860149c: w3 test old layouts, lots, what stands where, tavern, cache: 17 pass; no kit piece miss |
-| [~] | S3-03 | Streets for bigger buildings | XL | S3-02 | gen-stage3 | claimed by gen-stage3 |
-| [ ] | S3-04 | A bigger city | L | S3-03 | - |  |
+| [x] | S3-03 | Streets for bigger buildings | XL | S3-02 | gen-stage3 | done, commit 0286264d: Streets on uneven lines, long blocks, one lot in nine green; wall radius 88: every trad |
+| [~] | S3-04 | A bigger city | L | S3-03 | gen-stage3 | claimed by gen-stage3 |
 | [ ] | S3-05 | Living in the new buildings **ready** | L | S3-02 | - |  |
 | [ ] | S3-06 | Light first | L | S3-04 | - |  |
 | [ ] | S3-07 | Old saves move in | M | S3-05, S3-06 | - |  |
 | [ ] | S3-08 | A town inspector | M | S3-05 | - |  |
 | [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - |  |
 | [ ] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | - |  |
-| [ ] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | - |  |
+| [ ] | S3-11 | Yards and gardens **ready** | M | S3-03, S2-11, S2-14 | - |  |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
 | [ ] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | - |  |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | claimed by desert-helper |

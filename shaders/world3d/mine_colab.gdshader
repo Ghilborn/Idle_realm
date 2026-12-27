@@ -7,6 +7,7 @@ render_mode ambient_light_disabled, cull_back;
 global uniform vec4 w3_grid_rect;
 global uniform float w3_voxel;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
+global uniform vec4 w3_hero;
 
 uniform sampler2D col_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D nrm_tex : filter_linear_mipmap_anisotropic, repeat_disable; // RG=normal, B=roughness, A=AO
@@ -15,14 +16,39 @@ uniform float detail = 1.0;
 uniform float spec_boost = 0.55;
 uniform float ember_glow = 0.0; // >0 on mi_torch_wall so hot red-orange coal cracks in the brazier cup glow warmly!
 uniform float shadow_floor = 0.0; // >0 only on crypt props so shadowed floor medallions stay visible in cool slate!
+uniform float fade_top = 0.0; // >0 on crypt wall accents & interior archways: matches crypt_stone.gdshader top fade!
+uniform float void_y0 = 1.50;
+uniform float void_y1 = 1.68;
+
+const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
+const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
+const vec3 CAMERA_UP = vec3(-0.3535534, 0.8660254, -0.3535534);
+const float HOLE_R = 4.2;
 
 varying vec3 world_pos;
+varying flat float v_eye;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
 }
 
 void fragment() {
+	if (fade_top > 0.5 && w3_hero.w > 0.0 && v_eye > 0.5 && world_pos.y > w3_hero.y + 0.45) {
+		vec3 d_hero = world_pos - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
+		if (dot(d_hero, TO_CAMERA) > 0.35) {
+			float dist2 = length(vec2(dot(d_hero, CAMERA_RIGHT), dot(d_hero, CAMERA_UP)));
+			float hole_off = 0.92 * (1.0 - smoothstep(0.75, 1.0, dist2 / HOLE_R));
+			if (hole_off > 0.01) {
+				const float BAYER[16] = {0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
+				int px = int(FRAGCOORD.x) % 4;
+				int py = int(FRAGCOORD.y) % 4;
+				if ((BAYER[py * 4 + px] + 0.5) / 16.0 < hole_off) {
+					discard;
+				}
+			}
+		}
+	}
 	vec2 uv = UV;
 	vec3 at = world_pos;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -105,7 +131,15 @@ void fragment() {
 		ember = vec3(2.8, 0.85, 0.12) * hot * ember_glow;
 	}
 
-	ALBEDO = diff_alb;
+	float vis = 1.0;
+	if (fade_top > 0.5) {
+		float top_fade = smoothstep(void_y0, void_y1, at.y);
+		float cut_top = smoothstep(1.38, 1.58, at.y) * smoothstep(0.55, 0.90, wn.y);
+		vis = 1.0 - max(top_fade, cut_top);
+		vis = vis * vis;
+	}
+
+	ALBEDO = diff_alb * vis;
 	ROUGHNESS = rough;
 	SPECULAR = 0.55 * is_metal;
 	if (w3_voxel > 0.0) {
@@ -115,5 +149,5 @@ void fragment() {
 		NORMAL_MAP = vec3(nr.rg, 1.0);
 		NORMAL_MAP_DEPTH = detail;
 	}
-	EMISSION = diff_alb * lit + shine + ember;
+	EMISSION = (diff_alb * lit + shine + ember) * vis;
 }

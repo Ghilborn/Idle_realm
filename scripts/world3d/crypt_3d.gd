@@ -22,8 +22,10 @@ const PIECE_DIR := "res://assets/world3d/pieces/"
 const KIT_DIR := "res://assets/world3d/kit/"
 const CHUNK := 16
 
-## Height scale bringing 2.40-2.45m house kit walls cleanly to ~1.72m (~1.5-1.6 cells) underground crypt height!
-const WALL_Y_SCALE := 0.72
+## Exact flush wall height scales: fieldstone (2.45m * 0.69 = 1.6905m), castlestone (2.40m * 0.704 = 1.6896m),
+## matching cr_wall_niche_bones / cr_wall_grille / cr_wall_arch (1.690m at Y=1.00) to the millimeter!
+const WALL_Y_SCALE := 0.69
+const WALL_Y_SCALE_CASTLE := 0.704
 
 ## Library vertex-alpha layer indices (mapped by SetLibrary.outside skin[64] -> face_stone=64, face_castle=79!)
 const LAYER_FIELDSTONE := 26.5 / 64.0
@@ -74,19 +76,34 @@ static var _floor_mat: ShaderMaterial
 static var _medallion_mat: ShaderMaterial
 static var _kit_wall_mat: ShaderMaterial
 static var _kit_stub_mat: ShaderMaterial
+static var _arch_stone_mat: ShaderMaterial
 static var _pbr_mats: Dictionary = {}   # atlas_or_pid -> ShaderMaterial
 static var _owner_fine_mat: ShaderMaterial
 static var _owner_statue_mat: ShaderMaterial
 static var _owner_out_mat: ShaderMaterial
 static var _piece_meshes: Dictionary = {}
 static var _piece_tris: Dictionary = {}
+static var _open_arch_meshes: Dictionary = {}  # span_key -> ArrayMesh
 
 var _jobs: Dictionary = {}   # chunk -> {task_id, out}
-var _nodes: Dictionary = {}  # chunk -> {node}
+var _nodes: Dictionary = {}  # chunk -> {node, candle_ids, candle_world}
 var _origin := Vector2i(1 << 30, 0)
 
 
 static func _mesh_for(pid: String) -> Mesh:
+	if pid.begins_with("cr_open_arch_"):
+		if _open_arch_meshes.has(pid):
+			return _open_arch_meshes[pid] as Mesh
+		var span := float(pid.trim_prefix("cr_open_arch_")) / 100.0
+		var am := _build_open_arch_mesh(span)
+		_open_arch_meshes[pid] = am
+		var tc := 0
+		for s in am.get_surface_count():
+			var idx: Variant = am.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
+			if idx is PackedInt32Array:
+				tc += (idx as PackedInt32Array).size() / 3
+		_piece_tris[pid] = tc
+		return am
 	if _piece_meshes.has(pid):
 		return _piece_meshes[pid] as Mesh
 	var m: Mesh = null
@@ -154,8 +171,8 @@ static func _make_crypt_stone_material(fade_top: bool, wall_darken: float) -> Sh
 	m.set_shader_parameter("force_layer", -1.0)
 	m.set_shader_parameter("detail", 1.0)
 	m.set_shader_parameter("fade_top", 1.0 if fade_top else 0.0)
-	m.set_shader_parameter("void_y0", 1.58)
-	m.set_shader_parameter("void_y1", 1.76)
+	m.set_shader_parameter("void_y0", 1.50)
+	m.set_shader_parameter("void_y1", 1.68)
 	return m
 
 
@@ -184,13 +201,21 @@ static func kit_stub_material() -> ShaderMaterial:
 	return _kit_stub_mat
 
 
+static func interior_arch_material() -> ShaderMaterial:
+	if _arch_stone_mat == null:
+		_arch_stone_mat = _make_crypt_stone_material(false, 0.72)
+		_arch_stone_mat.set_shader_parameter("force_layer", 79.0)
+	return _arch_stone_mat
+
+
 static func arch_material() -> ShaderMaterial:
-	return _pbr_atlas_material("cr_walls", 0.45, 0.85)
+	return _pbr_atlas_material("cr_walls", 0.45, 0.85, true)
 
 
-static func _pbr_atlas_material(key: String, spec_boost: float, ember_glow: float) -> ShaderMaterial:
-	if _pbr_mats.has(key):
-		return _pbr_mats[key] as ShaderMaterial
+static func _pbr_atlas_material(key: String, spec_boost: float, ember_glow: float, fade_top := false) -> ShaderMaterial:
+	var mkey := key + ("_fade" if fade_top else "")
+	if _pbr_mats.has(mkey):
+		return _pbr_mats[mkey] as ShaderMaterial
 	var m := ShaderMaterial.new()
 	m.shader = PBR_SHADER
 	var col_p := PIECE_DIR + key + "_col.png"
@@ -199,12 +224,15 @@ static func _pbr_atlas_material(key: String, spec_boost: float, ember_glow: floa
 		m.set_shader_parameter("col_tex", load(col_p))
 	if ResourceLoader.exists(nrm_p):
 		m.set_shader_parameter("nrm_tex", load(nrm_p))
-	m.set_shader_parameter("ambient_col", Vector3(0.055, 0.095, 0.230))
+	m.set_shader_parameter("ambient_col", Vector3(0.115, 0.185, 0.390) if key == "cr_furnish" else Vector3(0.068, 0.115, 0.265))
 	m.set_shader_parameter("detail", 1.0)
 	m.set_shader_parameter("spec_boost", spec_boost)
 	m.set_shader_parameter("ember_glow", ember_glow)
-	m.set_shader_parameter("shadow_floor", 0.045)
-	_pbr_mats[key] = m
+	m.set_shader_parameter("shadow_floor", 0.14 if key == "cr_furnish" else 0.055)
+	m.set_shader_parameter("fade_top", 1.0 if fade_top else 0.0)
+	m.set_shader_parameter("void_y0", 1.50)
+	m.set_shader_parameter("void_y1", 1.68)
+	_pbr_mats[mkey] = m
 	return m
 
 
@@ -247,12 +275,14 @@ static func owner_out_material() -> ShaderMaterial:
 
 
 static func material_for_piece(pid: String) -> Material:
+	if pid.begins_with("cr_open_arch_"):
+		return interior_arch_material()
 	if pid in KIT_WALL_PIECES:
 		return kit_wall_material()
 	if pid in KIT_STUB_PIECES:
 		return kit_stub_material()
 	if pid in ATLAS_WALLS:
-		return _pbr_atlas_material("cr_walls", 0.45, 0.85)
+		return _pbr_atlas_material("cr_walls", 0.45, 0.85, true)
 	if pid in ATLAS_STUBS:
 		return _pbr_atlas_material("cr_stubs", 0.35, 0.0)
 	if pid == "cr_floor_medallion":
@@ -302,10 +332,26 @@ func free_chunk(chunk: Vector2i) -> void:
 		WorkerThreadPool.wait_for_task_completion(int(j.task_id))
 		_jobs.erase(chunk)
 	if _nodes.has(chunk):
-		var n: Node3D = _nodes[chunk].node
+		var entry: Dictionary = _nodes[chunk]
+		var n: Node3D = entry.node
 		if is_instance_valid(n):
 			n.queue_free()
+		if view != null and view.grid != null:
+			for lid: int in entry.get("candle_ids", []):
+				view.grid.remove(lid)
 		_nodes.erase(chunk)
+
+
+func shift(by: Vector3) -> void:
+	super(by)
+	if view == null or view.grid == null:
+		return
+	var o := Vector2(Iso3D.origin)
+	for entry: Dictionary in _nodes.values():
+		var ids: Array = entry.get("candle_ids", [])
+		var pts: Array = entry.get("candle_world", [])
+		for i in mini(ids.size(), pts.size()):
+			view.grid.move(int(ids[i]), (pts[i] as Vector2) - o)
 
 
 func is_ready(chunk: Vector2i) -> bool:
@@ -328,7 +374,14 @@ func step(_delta: float) -> void:
 					cn.name = "CryptChunk_%d_%d" % [chunk.x, chunk.y]
 					cn.position = Iso3D.at(chunk * world.chunk_size, 0.0)
 					add_child(cn)
-					_nodes[chunk] = {"node": cn}
+					var c_ids: Array[int] = []
+					var c_world: Array[Vector2] = []
+					if view != null and view.grid != null:
+						var o := Vector2(Iso3D.origin)
+						for wp: Vector2 in data.get("candle_lights", []):
+							c_world.append(wp)
+							c_ids.append(view.grid.add(wp - o, Color(2.4, 1.05, 0.24), 2.35, 0.58))
+					_nodes[chunk] = {"node": cn, "candle_ids": c_ids, "candle_world": c_world}
 	for c in finished:
 		_jobs.erase(c)
 
@@ -337,9 +390,12 @@ func finish() -> void:
 	for chunk: Vector2i in _jobs.keys():
 		free_chunk(chunk)
 	_floor_mat = null
+	_medallion_mat = null
 	_kit_wall_mat = null
 	_kit_stub_mat = null
+	_arch_stone_mat = null
 	_pbr_mats.clear()
+	_open_arch_meshes.clear()
 
 
 func _sync_origin() -> void:
@@ -447,6 +503,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 	var indices := PackedInt32Array()
 	var instances: Dictionary = {}
 	var fx_flames: Array[Dictionary] = []
+	var candle_lights: Array[Vector2] = []
 
 	var rect: Rect2i = snap.rect
 	var cs: int = snap.chunk_size
@@ -497,6 +554,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		return {
 			"verts": verts, "norms": norms, "tangs": tangs, "colors": colors,
 			"uvs": uvs, "indices": indices, "instances": instances, "fx_flames": fx_flames,
+			"candle_lights": candle_lights,
 		}
 
 	# 2. True 3D Fieldstone & Castlestone Brick Walls, Plinths, Buttresses, Parapets & Cutaway Stubs!
@@ -545,16 +603,15 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				can_accent = false
 
 			if can_accent and (kind in ["wall_alcove", "wall_alcove_lit"] or posmod(dice, 100) < 11):
-				# Recessed skull ossuary niche or wrought-iron portcullis grille — carries its own solid dark backing!
-				# Y=0.86 (1.46m) embeds cleanly inside the 1.58..1.76m masonry wall top so it never juts into the black void!
+				# Recessed skull ossuary niche or wrought-iron portcullis grille — exact 1.69m height & flush depth with 3D brick walls!
 				var acc_id := "cr_wall_niche_bones" if posmod(dice / 3, 3) != 0 else "cr_wall_grille"
-				_add_inst(instances, acc_id, wall_pos, yaw, Vector3(1.02, 0.86, 0.90))
+				_add_inst(instances, acc_id, niche_pos, yaw, Vector3(1.02, 1.00, 0.56))
 				accent_cells.append(c)
 				placed_accent = "niche" if acc_id == "cr_wall_niche_bones" else "grille"
 			else:
 				if use_castle_wall:
-					_add_inst(instances, cs_walls[posmod(dice, 4)], wall_pos, yaw, Vector3(1.0, WALL_Y_SCALE, 1.0))
-					_add_inst(instances, cs_plinths[posmod(dice / 3, 2)], wall_pos, yaw, Vector3(1.0, WALL_Y_SCALE, 1.0))
+					_add_inst(instances, cs_walls[posmod(dice, 4)], wall_pos, yaw, Vector3(1.0, WALL_Y_SCALE_CASTLE, 1.0))
+					_add_inst(instances, cs_plinths[posmod(dice / 3, 2)], wall_pos, yaw, Vector3(1.0, WALL_Y_SCALE_CASTLE, 1.0))
 				else:
 					_add_inst(instances, fs_walls[posmod(dice, 4)], wall_pos, yaw, Vector3(1.0, WALL_Y_SCALE, 1.0))
 					_add_inst(instances, fs_plinths[posmod(dice / 3, 2)], wall_pos, yaw, Vector3(1.0, WALL_Y_SCALE, 1.0))
@@ -610,8 +667,8 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		if bool(co.get("tall", false)):
 			if is_boss_co:
 				# castlestone_corner center is (-0.17, y, -0.18) -> shift +0.17 so it centers squarely on (u, v)!
-				_add_inst(instances, "castlestone_corner", Vector3(u + 0.17, 0.0, v + 0.17), 0.0, Vector3(1.05, WALL_Y_SCALE, 1.05))
-				_add_inst(instances, "castlestone_plinth_corner", Vector3(u, 0.0, v), 0.0, Vector3(1.05, WALL_Y_SCALE, 1.05))
+				_add_inst(instances, "castlestone_corner", Vector3(u + 0.17, 0.0, v + 0.17), 0.0, Vector3(1.05, WALL_Y_SCALE_CASTLE, 1.05))
+				_add_inst(instances, "castlestone_plinth_corner", Vector3(u, 0.0, v), 0.0, Vector3(1.05, WALL_Y_SCALE_CASTLE, 1.05))
 			else:
 				_add_inst(instances, "fieldstone_corner", Vector3(u, 0.0, v), 0.0, Vector3(1.55, WALL_Y_SCALE, 1.55))
 				_add_inst(instances, "fieldstone_plinth_corner", Vector3(u, 0.0, v), 0.0, Vector3(1.15, WALL_Y_SCALE, 1.15))
@@ -620,8 +677,16 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			var pier_id := "castlestone_pier" if is_boss_co else "fieldstone_pier"
 			_add_inst(instances, pier_id, Vector3(u + 0.11, 0.02, v + 0.11), 0.0, Vector3(0.84, 0.54, 0.84))
 
+	# Helper: every ground candle cluster gets its own warm LightGrid light source + subtle flickering micro-flame!
+	var _place_lit_candle := func(lu: float, lv: float, yaw_c: float, sc: float, add_grid_light := true) -> void:
+		_add_inst(instances, "cr_candle_cluster", Vector3(lu, 0.022, lv), yaw_c, Vector3(sc, sc, sc))
+		fx_flames.append({"pos": Vector3(lu, 0.25 * sc, lv), "power": 0.44, "candle": true})
+		if add_grid_light:
+			candle_lights.append(Vector2(float(rect.position.x) + lu, float(rect.position.y) + lv))
+
 	# 4. Every crypt prop kind (strictly track occupied_cells so ZERO props ever overlap!)
 	var occupied := {}
+	var pillar_cells := {}
 	for p: Dictionary in snap.props:
 		var kind := String(p["kind"])
 		var c: Vector2i = p["cell"]
@@ -634,15 +699,15 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 
 		match kind:
 			"pillar_tall":
-				_add_inst(instances, "cr_pillar_tall", Vector3(u, 0.015, v), 0.0, Vector3.ONE)
-				if posmod(dice, 3) == 0:
-					_add_inst(instances, "cr_candle_cluster", Vector3(u + 0.34, 0.020, v + 0.34), float(posmod(dice, 6)) * 0.5, Vector3.ONE)
+				pillar_cells[c] = true
+				_add_inst(instances, "cr_pillar_tall", Vector3(u, 0.015, v), 0.0, Vector3(1.0, 1.04, 1.0))
 			"pillar_broken":
+				pillar_cells[c] = true
 				_add_inst(instances, "cr_pillar_broken", Vector3(u, 0.015, v), float(posmod(dice, 4)) * PI * 0.5, Vector3.ONE)
 			"sarcophagus":
 				_add_inst(instances, "cr_sarcophagus", Vector3(u, 0.015, v), yaw, Vector3(0.86, 0.88, 0.86))
 				var coff := Vector2(0.56, 0.32).rotated(-yaw)
-				_add_inst(instances, "cr_candle_cluster", Vector3(u + coff.x, 0.020, v + coff.y), yaw + 0.3, Vector3(0.95, 0.95, 0.95))
+				_place_lit_candle.call(u + coff.x, v + coff.y, yaw + 0.3, 0.95, true)
 			"sarcophagus_open":
 				_add_inst(instances, "cr_sarcophagus_open", Vector3(u, 0.015, v), yaw, Vector3(0.86, 0.88, 0.86))
 			"iron_rail":
@@ -660,7 +725,8 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				fx_flames.append({"pos": Vector3(u, 0.855, v), "power": 1.10, "brazier": true})
 			"candle_stand":
 				_add_inst(instances, "cr_floor_light", Vector3(u, 0.015, v), 0.0, Vector3(0.76, 0.78, 0.76))
-				_add_inst(instances, "cr_candle_cluster", Vector3(u + 0.26, 0.020, v + 0.18), 0.4, Vector3(0.90, 0.90, 0.90))
+				# Candelabra already gets a strong LampKeeper light right beside it; add subtle wick flame without double-lighting
+				_place_lit_candle.call(u + 0.26, v + 0.18, 0.4, 0.90, false)
 			"altar":
 				_add_inst(instances, "cr_altar", Vector3(u, 0.015, v), yaw, Vector3(0.88, 0.90, 0.88))
 			"rubble_1", "rubble_2", "rubble_3":
@@ -699,25 +765,102 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		var scale_c := 0.90 if bool(ch.get("boss", false)) else 0.78
 		_add_inst(instances, "st_chest", Vector3(float(cc.x - rect.position.x) + 0.5, 0.020, float(cc.y - rect.position.y) + 0.5), 0.25, Vector3(scale_c, scale_c, scale_c))
 
-	# 6. Grand Hall & Boss Chamber centerpieces (strictly non-overlapping!)
+	# 6. Structural Grid Colonnades, Interior Archway Rooms-Within-Rooms & Grand Hall / Boss Centerpieces!
 	for ri in snap.rooms.size():
 		var r: Rect2i = snap.rooms[ri]
 		var ctr := r.get_center()
 		var is_boss := boss_room.has_area() and r == boss_room
+
+		# 6a. Complete a clean, symmetrical load-bearing structural pillar grid in every large room (>= 8x8)
+		#     so pillars always support the vaulted crypt ceiling logically (never scattered randomly!).
+		if r.size.x >= 8 and r.size.y >= 8:
+			var p0 := r.position
+			var p1 := r.end - Vector2i.ONE
+			var ix := 2 if r.size.x <= 12 else 3
+			var iy := 3 if r.size.y >= 11 else 2
+			var g_cols: Array[int] = [p0.x + ix, p1.x - ix]
+			var g_rows: Array[int] = _sym_grid_steps(p0.y + iy, p1.y - iy, 3)
+			for py: int in g_rows:
+				for px: int in g_cols:
+					var gp := Vector2i(px, py)
+					if not rect.has_point(gp) or occupied.has(gp):
+						continue
+					var ggx := (gp.x - rect.position.x) + pad
+					var ggz := (gp.y - rect.position.y) + pad
+					if ggx >= 0 and ggz >= 0 and ggx < gw and ggz < gw and fg[ggz * gw + ggx] != 0:
+						occupied[gp] = true
+						pillar_cells[gp] = true
+						var pu := float(gp.x - rect.position.x) + 0.5
+						var pv := float(gp.y - rect.position.y) + 0.5
+						_add_inst(instances, "cr_pillar_tall", Vector3(pu, 0.015, pv), 0.0, Vector3(1.0, 1.04, 1.0))
+
+			# 6b. Rooms-within-larger-rooms with wide open vaulted gothic stone archway screens (crypt_ref_2 style!):
+			#     In large non-boss halls (>= 10x10), span genuine open-through 3D sculpted castle-stone archways
+			#     cleanly from structural grid pillar to pillar along the back sanctuary screen & left gallery!
+			var want_inner := (not is_boss) and r.size.x >= 10 and r.size.y >= 10 and (
+				r.size.y >= 12 or posmod(hash([seed_val, r.position, 55]), 10) < 7
+			)
+			if want_inner and g_rows.size() >= 2 and g_cols.size() >= 2:
+				var div_y: int = g_rows[0]
+				var c_left: int = g_cols[0]
+				var c_right: int = g_cols[g_cols.size() - 1]
+				# Add a central structural pier on the sanctuary archway line if span >= 5 cells (e.g. x=5 between 2 and 8!)
+				var h_piers: Array[int] = [c_left]
+				var mid_x := int((c_left + c_right) / 2)
+				if c_right - c_left >= 5:
+					var mid_p := Vector2i(mid_x, div_y)
+					if rect.has_point(mid_p) and not occupied.has(mid_p):
+						var mgx := (mid_p.x - rect.position.x) + pad
+						var mgz := (mid_p.y - rect.position.y) + pad
+						if mgx >= 0 and mgz >= 0 and mgx < gw and mgz < gw and fg[mgz * gw + mgx] != 0:
+							occupied[mid_p] = true
+							pillar_cells[mid_p] = true
+							_add_inst(instances, "cr_pillar_tall", Vector3(float(mid_p.x - rect.position.x) + 0.5, 0.015, float(mid_p.y - rect.position.y) + 0.5), 0.0, Vector3(1.0, 1.04, 1.0))
+					h_piers.append(mid_x)
+				h_piers.append(c_right)
+
+				# Emit wide open vaulted castle-stone arches along the east-west sanctuary screen (wall -> pier -> pier -> wall!)
+				var h_stops: Array[float] = [float(p0.x) - 0.04]
+				for px: int in h_piers:
+					h_stops.append(float(px) + 0.5)
+				h_stops.append(float(p1.x) + 1.04)
+				for si in range(h_stops.size() - 1):
+					var x_a: float = h_stops[si]
+					var x_b: float = h_stops[si + 1]
+					var span_w := x_b - x_a
+					var mid_cx := int(floorf((x_a + x_b) * 0.5))
+					if span_w >= 1.5 and rect.has_point(Vector2i(mid_cx, div_y)):
+						var key := "cr_open_arch_%d" % int(round(span_w * 100.0))
+						var ax := (x_a + x_b) * 0.5 - float(rect.position.x)
+						var az := float(div_y - rect.position.y) + 0.5
+						_add_inst(instances, key, Vector3(ax, 0.0, az), 0.0, Vector3.ONE)
+
+				# Emit open vaulted stone arcade arches along the WEST colonnade (c_left) between consecutive grid rows!
+				# (Keeping the near-camera EAST colonnade open so foreground view of the main hall stays unobstructed!)
+				for k in range(g_rows.size() - 1):
+					var y_a := float(g_rows[k]) + 0.5
+					var y_b := float(g_rows[k + 1]) + 0.5
+					var span_d := y_b - y_a
+					var mid_cz := int(floorf((y_a + y_b) * 0.5))
+					if span_d >= 1.5 and rect.has_point(Vector2i(c_left, mid_cz)):
+						var key := "cr_open_arch_%d" % int(round(span_d * 100.0))
+						var ax := float(c_left - rect.position.x) + 0.5
+						var az := (y_a + y_b) * 0.5 - float(rect.position.y)
+						_add_inst(instances, key, Vector3(ax, 0.0, az), PI * 0.5, Vector3.ONE)
+
 		if rect.has_point(ctr) and r.size.x >= 6 and r.size.y >= 6 and not occupied.has(ctr):
 			var mu := float(ctr.x - rect.position.x) + 0.5
 			var mv := float(ctr.y - rect.position.y) + 0.5
 			var msc := 1.25 if is_boss else 0.98
 			_add_inst(instances, "cr_floor_medallion", Vector3(mu, 0.028, mv), 0.0, Vector3(msc, 1.0, msc))
-			# Flank carved ritual medallion with a votive candle cluster so its carved runes catch warm rim light!
-			_add_inst(instances, "cr_candle_cluster", Vector3(mu + 0.72 * msc, 0.024, mv - 0.58 * msc), 0.35, Vector3(0.95, 0.95, 0.95))
+			# Single genuinely lit votive candle cluster flanking the carved ritual medallion!
+			_place_lit_candle.call(mu + 0.72 * msc, mv - 0.58 * msc, 0.35, 0.95, true)
 
 		if not is_boss and r.size.x >= 6 and r.size.y >= 6:
 			var urn_c := Vector2i(r.position.x, r.position.y)
 			if rect.has_point(urn_c) and not occupied.has(urn_c):
 				occupied[urn_c] = true
 				_add_inst(instances, "cr_urns", Vector3(float(urn_c.x - rect.position.x) + 0.38, 0.020, float(urn_c.y - rect.position.y) + 0.38), 0.4, Vector3.ONE)
-				_add_inst(instances, "cr_candle_cluster", Vector3(float(urn_c.x - rect.position.x) + 0.74, 0.020, float(urn_c.y - rect.position.y) + 0.34), 0.2, Vector3.ONE)
 			var grate_c := Vector2i(ctr.x, r.position.y + 1)
 			if rect.has_point(grate_c) and grate_c != ctr and not occupied.has(grate_c):
 				occupied[grate_c] = true
@@ -734,7 +877,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						var st_u := float(st_c.x - rect.position.x) + 0.5
 						var st_v := float(st_c.y - rect.position.y) + 0.44
 						_add_inst(instances, "st_statue_scholar", Vector3(st_u, 0.018, st_v), 0.0, Vector3(0.58, 0.58, 0.58))
-						_add_inst(instances, "cr_candle_cluster", Vector3(st_u + 0.42, 0.020, st_v + 0.24), 0.5, Vector3(0.92, 0.92, 0.92))
+						_place_lit_candle.call(st_u + 0.42, st_v + 0.24, 0.5, 0.92, true)
 						break
 
 		if is_boss:
@@ -767,7 +910,24 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		"indices": indices,
 		"instances": instances,
 		"fx_flames": fx_flames,
+		"candle_lights": candle_lights,
 	}
+
+
+static func _sym_grid_steps(lo: int, hi: int, stride: int) -> Array[int]:
+	var out: Array[int] = []
+	if hi < lo:
+		return out
+	var span := hi - lo
+	if span < stride:
+		out.append(int((lo + hi) / 2))
+		return out
+	var count := maxi(2, int(round(float(span) / float(stride))) + 1)
+	for i in count:
+		var v := lo + int(round(float(span * i) / float(count - 1)))
+		if out.is_empty() or out[out.size() - 1] != v:
+			out.append(v)
+	return out
 
 
 ## Builds true 3D interlocking medieval flagstone & castle/fieldstone brick floors directly from sculpted
@@ -1013,6 +1173,12 @@ static func build_chunk_node(data: Dictionary) -> Dictionary:
 		var fpos: Vector3 = fl["pos"] as Vector3
 		var pwr: float = float(fl.get("power", 1.0))
 		var is_brazier := bool(fl.get("brazier", false))
+		var is_candle := bool(fl.get("candle", false))
+		if is_candle:
+			var cnode := Fx3D.make("flame", fpos, 0.058)
+			Fx3D.shine(cnode, 0.72)
+			root.add_child(cnode)
+			continue
 		var fsize := (0.20 if is_brazier else 0.125) * clampf(pwr, 0.75, 1.15)
 		var fnode := Fx3D.make("flame", fpos - Vector3(0.0, fsize * 0.28, 0.0), fsize)
 		Fx3D.shine(fnode, clampf(pwr * 0.78, 0.65, 0.94))
@@ -1065,3 +1231,139 @@ static func _emit_bevel_strip(
 		tangs.append_array([tan_v.x, tan_v.y, tan_v.z, tan_v.w])
 		colors.append(col)
 	indices.append_array([bi, bi + 1, bi + 2, bi, bi + 2, bi + 3])
+
+
+## Procedural open-through gothic vaulted stone archway screen spanning cleanly from structural pier to pier.
+## Built in matching sculpted castlestone (layer 79) with:
+## - Wide open walk-through pointed gothic arch opening (80%+ clear span — you see & walk straight through!)
+## - Double-sided (+Z and -Z) chiseled spandrel walls, curved inner arch soffit, protruding beveled arch voussoir ring + keystone
+## - Crisp beveled top stone coping cornice slab (y = 1.58..1.65m) matching crypt_ref_2 interior arcade dividers!
+static func _build_open_arch_mesh(span_w: float) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var tangs := PackedFloat32Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+
+	const SPAN := 2.0
+	const THICK := 0.36
+	const HZ := THICK * 0.5
+	const H_TOP := 1.58
+	const H_COPE := 1.66
+	const H_SPRING := 0.88
+	const H_CROWN := 1.40
+	const SEGS := 12
+
+	var hw := span_w * 0.5
+	# Leave generous 0.28m jamb shoulders where arch meets structural grid pillars; wide open central span!
+	var open_hw := maxf(hw - 0.28, 0.36)
+	var col_wall := Color(0.76, 0.78, 0.84, LAYER_CASTLE)
+	var col_ring := Color(0.86, 0.88, 0.94, LAYER_CASTLE)
+	var col_soffit := Color(0.54, 0.56, 0.64, LAYER_CASTLE)
+	var col_cope := Color(0.82, 0.84, 0.90, LAYER_CASTLE)
+
+	var _quad := func(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, nrm: Vector3, col: Color, uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2) -> void:
+		var bi := verts.size()
+		var tn := nrm.cross(Vector3.UP)
+		if tn.length_squared() < 0.01:
+			tn = Vector3(1.0, 0.0, 0.0)
+		else:
+			tn = tn.normalized()
+		verts.append_array([p0, p1, p2, p3])
+		uvs.append_array([uv0, uv1, uv2, uv3])
+		for _k in 4:
+			norms.append(nrm)
+			tangs.append_array([tn.x, tn.y, tn.z, 1.0])
+			colors.append(col)
+		# Godot ArrayMesh front-face winding is CW looking against nrm -> (p1-p0)x(p2-p0) opposes nrm!
+		if (p1 - p0).cross(p2 - p0).dot(nrm) > 0.0:
+			indices.append_array([bi, bi + 2, bi + 1, bi, bi + 3, bi + 2])
+		else:
+			indices.append_array([bi, bi + 1, bi + 2, bi, bi + 2, bi + 3])
+
+	var _box := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, col: Color) -> void:
+		# +Z front
+		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 0, 1), col,
+			Vector2(x0 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y1 / SPAN), Vector2(x0 / SPAN, y1 / SPAN))
+		# -Z back
+		_quad.call(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(0, 0, -1), col,
+			Vector2(x1 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y1 / SPAN), Vector2(x1 / SPAN, y1 / SPAN))
+		# +Y top
+		_quad.call(Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 1, 0), col,
+			Vector2(x0 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z1 / SPAN), Vector2(x0 / SPAN, z1 / SPAN))
+		# -Y bottom
+		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(0, -1, 0), col_soffit,
+			Vector2(x0 / SPAN, z1 / SPAN), Vector2(x1 / SPAN, z1 / SPAN), Vector2(x1 / SPAN, z0 / SPAN), Vector2(x0 / SPAN, z0 / SPAN))
+		# +X right
+		_quad.call(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(1, 0, 0), col,
+			Vector2(z1 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y1 / SPAN), Vector2(z1 / SPAN, y1 / SPAN))
+		# -X left
+		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(-1, 0, 0), col,
+			Vector2(z0 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y1 / SPAN), Vector2(z0 / SPAN, y1 / SPAN))
+
+	# 1. Left & right lower jamb shoulders (from floor to arch springline) + moulded impost capitals
+	_box.call(-hw, 0.0, -HZ, -open_hw, H_SPRING, HZ, col_wall)
+	_box.call(open_hw, 0.0, -HZ, hw, H_SPRING, HZ, col_wall)
+	_box.call(-hw - 0.02, H_SPRING - 0.07, -HZ - 0.03, -open_hw + 0.03, H_SPRING + 0.02, HZ + 0.03, col_ring)
+	_box.call(open_hw - 0.03, H_SPRING - 0.07, -HZ - 0.03, hw + 0.02, H_SPRING + 0.02, HZ + 0.03, col_ring)
+
+	# 2. Arch curve points (graceful segmental-pointed gothic arch from -open_hw to +open_hw)
+	var arch_pts: Array[Vector2] = []
+	for i in SEGS + 1:
+		var t := float(i) / float(SEGS)
+		var ang := PI * (1.0 - t)  # PI -> 0 (left to right)
+		var ax := cos(ang) * open_hw
+		# Subtle pointed gothic crown blend
+		var s := sin(ang)
+		var ay := H_SPRING + (H_CROWN - H_SPRING) * pow(s, 0.82)
+		arch_pts.append(Vector2(ax, ay))
+
+	# 3. Spandrel faces (+Z and -Z) from arch curve up to H_TOP, plus curved inner arch soffit & raised voussoir ring!
+	for i in SEGS:
+		var a := arch_pts[i]
+		var b := arch_pts[i + 1]
+		# Front spandrel (+Z)
+		_quad.call(Vector3(a.x, a.y, HZ), Vector3(b.x, b.y, HZ), Vector3(b.x, H_TOP, HZ), Vector3(a.x, H_TOP, HZ), Vector3(0, 0, 1), col_wall,
+			Vector2(a.x / SPAN, a.y / SPAN), Vector2(b.x / SPAN, b.y / SPAN), Vector2(b.x / SPAN, H_TOP / SPAN), Vector2(a.x / SPAN, H_TOP / SPAN))
+		# Back spandrel (-Z)
+		_quad.call(Vector3(b.x, b.y, -HZ), Vector3(a.x, a.y, -HZ), Vector3(a.x, H_TOP, -HZ), Vector3(b.x, H_TOP, -HZ), Vector3(0, 0, -1), col_wall,
+			Vector2(b.x / SPAN, b.y / SPAN), Vector2(a.x / SPAN, a.y / SPAN), Vector2(a.x / SPAN, H_TOP / SPAN), Vector2(b.x / SPAN, H_TOP / SPAN))
+		# Curved inner arch soffit underside (points inward/downward into the arch opening)
+		var seg_d := (b - a).normalized()
+		var soff_n := Vector3(seg_d.y, -seg_d.x, 0.0).normalized()
+		_quad.call(Vector3(a.x, a.y, HZ), Vector3(a.x, a.y, -HZ), Vector3(b.x, b.y, -HZ), Vector3(b.x, b.y, HZ), soff_n, col_soffit,
+			Vector2(float(i) * 0.14, 0.0), Vector2(float(i) * 0.14, THICK / SPAN), Vector2(float(i + 1) * 0.14, THICK / SPAN), Vector2(float(i + 1) * 0.14, 0.0))
+
+		# Protruding 3D beveled stone voussoir arch ring on BOTH front (+Z) & back (-Z) faces!
+		var ring_w := 0.115
+		var ring_z := HZ + 0.032
+		var out_a := Vector2(a.x / open_hw, (a.y - H_SPRING) / maxf(H_CROWN - H_SPRING, 0.1)).normalized() * ring_w
+		var out_b := Vector2(b.x / open_hw, (b.y - H_SPRING) / maxf(H_CROWN - H_SPRING, 0.1)).normalized() * ring_w
+		var oa := Vector2(clampf(a.x + out_a.x, -hw, hw), minf(a.y + out_a.y, H_TOP))
+		var ob := Vector2(clampf(b.x + out_b.x, -hw, hw), minf(b.y + out_b.y, H_TOP))
+		for sgn: float in [1.0, -1.0]:
+			var zf := sgn * ring_z
+			var nz := Vector3(0, 0, sgn)
+			_quad.call(Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(ob.x, ob.y, zf), Vector3(oa.x, oa.y, zf), nz, col_ring,
+				Vector2(a.x / SPAN, a.y / SPAN), Vector2(b.x / SPAN, b.y / SPAN), Vector2(ob.x / SPAN, ob.y / SPAN), Vector2(oa.x / SPAN, oa.y / SPAN))
+
+	# Side spandrel extensions over the jamb shoulders (from -hw..-open_hw and +open_hw..+hw, y=H_SPRING..H_TOP)
+	_box.call(-hw, H_SPRING, -HZ, -open_hw, H_TOP, HZ, col_wall)
+	_box.call(open_hw, H_SPRING, -HZ, hw, H_TOP, HZ, col_wall)
+
+	# 4. Protruding carved central gothic keystone at crown + crisp overhanging top coping cornice stones!
+	_box.call(-0.10, H_CROWN - 0.03, -HZ - 0.045, 0.10, H_TOP + 0.01, HZ + 0.045, col_ring)
+	_box.call(-hw, H_TOP, -HZ - 0.045, hw, H_COPE, HZ + 0.045, col_cope)
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_TANGENT] = tangs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

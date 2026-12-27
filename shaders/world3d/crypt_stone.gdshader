@@ -26,9 +26,9 @@ uniform vec3 ambient_col = vec3(0.048, 0.096, 0.262);  // deep cool gothic cobal
 uniform float wall_darken = 1.0;                        // 0.50 on bright-vertex kit walls to match floors & pillars
 uniform float force_layer = -1.0;                       // >=0 overrides vertex COLOR.a layer (e.g. sculpted castle stone medallion)
 uniform float detail = 1.0;
-uniform float fade_top = 0.0;                           // >0 on tall walls: monotonic black void fade above ~1.55m
-uniform float void_y0 = 1.58;
-uniform float void_y1 = 1.76;
+uniform float fade_top = 0.0;                           // >0 on tall walls: monotonic black void fade above ~1.50m
+uniform float void_y0 = 1.50;
+uniform float void_y1 = 1.68;
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
@@ -186,11 +186,11 @@ void fragment() {
 		float l0_lum = dot(l0, LUMA);
 		vec3 shine = (l0 * vec3(1.16, 0.84, 0.54) / (1.0 + l0_lum * 0.40)) * spec * h_falloff * ao;
 
-		// Deep cool gothic cobalt-indigo ambient keeping shadowed bricks & mortar lines sculptural
+		// Deep cool gothic cobalt-indigo ambient from upper front-left so camera-facing archways & bricks stay sculpted (never black silhouettes!)
 		float local_luma = dot(l0, LUMA);
 		float room_vis = smoothstep(0.004, 0.070, local_luma);
-		float cool_dir = clamp(dot(bn_w, normalize(vec3(-0.38, 0.80, -0.46))) * 0.90 + 0.36, 0.14, 1.40);
-		vec3 cool_amb = ambient_col * 1.36 * cool_dir * ao * mix(0.38, 1.0, room_vis);
+		float cool_dir = clamp(dot(bn_w, normalize(vec3(0.32, 0.84, 0.44))) * 0.72 + 0.48, 0.28, 1.38);
+		vec3 cool_amb = ambient_col * 1.48 * cool_dir * ao * mix(0.45, 1.0, room_vis);
 
 		float fire_luma = dot(warm_diff, LUMA);
 		float cool_luma = dot(cool_amb, LUMA);

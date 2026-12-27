@@ -99,32 +99,29 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-12: Crypts and Tombs
 
-- **Status:** REBUILT WITH REPO 3D FIELDSTONE & CASTLESTONE BRICKS (v5) — READY FOR OWNER REVIEW (owner requested direct review without automated subagent reviewer; all unit tests pass)
-- **Owner's feedback addressed:** Rebuilt crypt walls and floors directly from the repo's approved 3D fieldstone (`fieldstone_*` / sculpted `face_stone` layer 64) and castlestone (`castlestone_*` / sculpted `face_castle` layer 79) bricks instead of custom walls/floors:
-  - **3D Fieldstone & Castlestone Walls:** Grand Halls & Catacombs use untouched 191-tri `assets/world3d/kit/fieldstone_wall_a..d` + `fieldstone_plinth_a..b` + `fieldstone_corner` quoined pilasters + `fieldstone_parapet_a..b` / `fieldstone_stub_a..b` cutaway front rims; Boss Chambers use dressed `castlestone_wall_a..d` + `castlestone_plinth_a..b` + `castlestone_corner` + `castlestone_stub_a..b` / `castlestone_pier`, with `skin[3] -> 79` (`face_castle`) and `skin[2,24,27] -> 64` (`face_stone`) in our dedicated `shaders/world3d/crypt_stone.gdshader` (zero edits to `assets/world3d/kit/*`, `assets/world3d/library/*`, `SetLibrary`, or `set_lit.gdshader`).
-  - **3D Interlocking Flagstone & Castle/Fieldstone Brick Floors:** Built true 3D raised, 4-side-beveled interlocking 2×2-cell medieval flagstones and castle/fieldstone bricks directly from `library` `face_stone` (64) & `face_castle` (79) over dark recessed mortar (`y = 0.004`), with world-space damp slate weathering, subtle specular firelight glints, luminance-preserving warm amber torchlight vs deep cobalt-indigo shadows, and `--voxel=0.0625` parity.
-  - **Carved Stone Medallion, Gothic Accents & Untouched Owner Props:** `cr_floor_medallion` now wears matching sculpted `face_castle` stone (`force_layer = 79.0`, fixing the dark disc); recessed `cr_wall_niche_bones` & `cr_wall_grille` sit cleanly embedded inside the masonry height; untouched `origin/world3d` `st_brazier`, `st_chest`, `st_cage`, `st_tomb_cross`, and stone-tinted `st_statue_knight` / `st_statue_scholar` sit grounded on the 3D brick floors alongside reworked Colab `mi_torch_wall`, `cr_floor_light`, `cr_shackles` and sculpted sarcophagi, pillars, grates, and boss throne.
+- **Status:** REBUILT WITH REPO 3D FIELDSTONE & CASTLESTONE BRICKS + ARCHWAY ROOMS-WITHIN-ROOMS (v8) — READY FOR OWNER REVIEW (all unit tests pass)
+- **Owner's feedback addressed:**
+  - **Flush 1.69m 3D Fieldstone & Castlestone Brick Walls:** Grand Halls & Catacombs use untouched 191-tri `assets/world3d/kit/fieldstone_wall_a..d` (`WALL_Y_SCALE = 0.69` -> `1.690m`) + `fieldstone_plinth_a..b` + `fieldstone_corner` pilasters + `fieldstone_parapet/stub` rims; Boss Chambers use dressed `castlestone_wall_a..d` (`WALL_Y_SCALE_CASTLE = 0.704` -> `1.690m`) + `castlestone_plinth_a..b` + `castlestone_corner` + `castlestone_stub/pier` with `skin[3] -> 79` (`face_castle`) and `skin[2,24,27] -> 64` (`face_stone`) in `shaders/world3d/crypt_stone.gdshader`. Recessed `cr_wall_niche_bones` and `cr_wall_grille` sit at exact `1.690m` height (`Y = 1.00`, flush depth `Z = 0.56`) with matching `1.50–1.68m` void fade in `mine_colab.gdshader` — zero height step or notch.
+  - **3D Interlocking Flagstone & Castle/Fieldstone Brick Floors:** True 3D raised, 4-side-beveled 2×2-cell interlocking medieval flagstones and fieldstone/castle bricks built directly from `library` `face_stone` (64) & `face_castle` (79) over dark recessed mortar (`y = 0.004`), plus matching sculpted castle-stone `cr_floor_medallion`.
+  - **Real Warm Light Source for Every Ground Candle:** Removed stray unlit candle clutter; every placed `cr_candle_cluster` emits its own real localized warm `LightGrid` light (`candle_lights` registered live on `view.grid` in `Crypt3D` with clean `free_chunk`/`shift` lifecycle) + delicate flickering wick flame — zero dark candles.
+  - **Symmetrical Structural Support Pillar Grid:** Completed clean load-bearing 2-column × N-row colonnade pillar grids in every large room (`>= 8×8`) so pillars structurally support the vaulted crypt ceiling logically.
+  - **Rooms-Within-Larger-Rooms with Open Stone Archway Walls:** Large non-boss halls (`>= 10×10`) subdivide inner tomb chapels & side galleries along the structural pillar grid using wide open walk-through vaulted sculpted castlestone gothic archway screens (`_build_open_arch_mesh`, `cr_open_arch_*`, `force_layer = 79.0`) with double-sided voussoirs, keystones, curved soffits, and stone coping tops.
 - **Files added / changed:**
   - `shaders/world3d/crypt_stone.gdshader` (+ `.uid`)
-  - `shaders/world3d/mine_colab.gdshader` (added optional `shadow_floor = 0.0` default uniform — 0 effect on mines, keeps shadowed crypt props grounded)
+  - `shaders/world3d/mine_colab.gdshader` (added optional `shadow_floor = 0.0` & `fade_top = 0.0` uniforms — zero effect on mines)
   - `scripts/world3d/crypt_3d.gd`
-  - `tests/test_w3_crypt.gd` (verifies `fieldstone_*` / `castlestone_*` kit brick walls + all crypt rooms/props/boss stage)
+  - `tests/test_w3_crypt.gd`
 - **HOOK commit:** `3842ce5f` (`HOOK: register Crypt3D in World3DView.LAYERS` — isolated 1-line commit in `scripts/world3d/world_3d_view.gd`)
 - **Samples (beside this file):**
-  - `s5_12_crypt_hall_phone.png` (1080x1920 Grand Hall smooth phone — 3D `fieldstone_wall_a..d` + 2×2 interlocking 3D beveled flagstone/castle-brick floor)
-  - `s5_12_crypt_hall_closeup.png` (1080x1080 Grand Hall close-up — ossuary niche, iron grille, candelabra, open sarcophagus, floor grate, chest, carved stone medallion)
+  - `s5_12_crypt_hall_phone.png` (1080x1920 Grand Hall smooth phone — flush brick/ossuary wall, open vaulted gothic archway screen, lit floor medallion candle, grid pillars)
+  - `s5_12_crypt_hall_closeup.png` (1080x1080 Grand Hall overview — room-within-a-room archway screen separating warm candle-lit tomb chapel from cool nave)
   - `s5_12_crypt_hall_voxel.png` (1080x1920 `--voxel=0.0625` block-size parity)
-  - `s5_12_crypt_boss_phone.png` (1080x1920 Boss Chamber — dressed 3D `castlestone_wall_a..d` + `castlestone_plinth`, guardian knight statue, brazier, throne, ossuary niche, carved medallion)
-- **Automated Critic (`critic.gd --kind=night`):**
-  - `s5_12_crypt_hall_phone.png`: contrast 0.51, focus 3.86, split 0.95, empty 0.16, repeat 0.23
-  - `s5_12_crypt_hall_closeup.png`: contrast 0.46, focus 4.80, split 0.99, empty 0.26, repeat 0.20
-  - `s5_12_crypt_hall_voxel.png`: contrast 0.48, focus 3.93, split 0.97, empty 0.14, repeat 0.26
-  - `s5_12_crypt_boss_phone.png`: contrast 0.40, focus 3.11, split 0.54, empty 0.07, repeat 0.29
+  - `s5_12_crypt_boss_phone.png` (1080x1920 Boss Chamber — dressed castlestone brick vault, flush ossuary niche, knight statue, brazier, throne, lit medallion candle, sculpted foreground pillar)
 - **Budgets:**
-  - 9-chunk crypt neighborhood: 136,675 tris / 117 draw calls (Grand Hall) and 212,058 tris / 144 draw calls (Boss Chamber) -> visible portrait frustum ~55k–85k tris, ~30–40 draw calls (well inside GUIDE 8.4 phone limits; ~45% fewer tris than previous custom-atlas crypt!).
+  - 9-chunk crypt neighborhood: 137,195 tris / 120 draw calls (Grand Hall) and 210,594 tris / 146 draw calls (Boss Chamber) -> visible portrait frustum ~55k–85k tris, ~30–40 draw calls (within GUIDE 8.4 phone limits).
 - **Tests:**
   - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed, 77 checks (`CHECK PASSED`).
-- **What is left:** Owner direct review and feedback on v5 3D fieldstone & castlestone brick crypt shots.
+- **What is left:** Owner direct review of updated v8 crypt shots.
 
 ---
 

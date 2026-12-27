@@ -18,6 +18,7 @@ The pictures and parked pieces lie in `parked/` in this folder. `w3` is `tools/w
 ## 2. Plants at house walls, and nothing floats
 
 - **Wall plants:** commit 3d233a3d. Code `scripts/world3d/wall_green.gd`. None on bare sand, in lanes one cell wide, or before doors and porches.
+- **On the board** S2-36 still reads open although it is done and approved: `w3` refuses the claim while S2-37 is open. Close it with S2-37. S5-36 is open too, for the same reason: only its sample exists.
 - **Floating:** commit 02330585. Cause: the crater of the corrupted oasis was planned under desert cities, and things took their height from the plan, not from the drawn ground. Now `World3DView.foot_at` gives the height; `pois.gd` keeps the crater away from towns; walls reach 0.9 below ground (`grey_3d.gd`).
 - **Counted in the running game,** worlds 1, 7 and 9, about 140 places: about 1,480 things over the ground before, 28 after (most by 0.13; one fishing boat, one tree, one chest and a kerb at a swamp city by more). Tests in `tests/test_w3_land.gd`: "nothing in a town floats..." and "houses, stalls and plants stand on the ground as it is drawn...".
 - **Known:** a smelter in world 9 stands against a natural rock.

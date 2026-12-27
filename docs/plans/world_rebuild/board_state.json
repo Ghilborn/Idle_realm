@@ -1588,9 +1588,9 @@
   ]
  },
  "S3-13": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-27 10:13",
+  "state": "claimed",
+  "by": "gen-stage3",
+  "since": "2026-12-27 18:16",
   "log": [
    [
     "2026-12-27 10:13",
@@ -1603,6 +1603,10 @@
    [
     "2026-12-27 18:16",
     "given back: The owner, 27 Dec, on bringing villages back behind the switch: 'as you recommend'"
+   ],
+   [
+    "2026-12-27 18:16",
+    "claimed by gen-stage3"
    ]
   ]
  },

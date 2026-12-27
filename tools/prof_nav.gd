@@ -18,6 +18,8 @@ func _initialize() -> void:
 	var use_view := true  # townsfolk off a 720x1280 screen round the hero don't path (14.5)
 	var crowd := 1  # extra copies of every townsperson (a stand-in for 14.9's fuller cities)
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--layout="):
+			BuildingShape.set_layout_version(int(a.trim_prefix("--layout=")))
 		if a.begins_with("--seed="):
 			seed_value = int(a.trim_prefix("--seed="))
 		elif a.begins_with("--secs="):

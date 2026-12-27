@@ -124,6 +124,9 @@ func cached_apart() -> void:
 ## Version 9: every trade, guild and landmark has its place in a city, with homes enough and some lots left green; towns have their core.
 func all_there() -> void:
 	BuildingShape.set_layout_version(SettlementLayout.NEW_LOTS)
+	var real: SettlementLayout = WorldGenerator.new(3, runner.get("_world_cfg")).town.settlement.layout  # (its one shore slants: the pier that needs a second look)
+	_check(real.size.x == SettlementLayout.site_size_for("city", GameData.load_json("res://data/settlements.json")).x and real.size.x > 240, "the city of version 9 has the old site")
+	_check(real.problems.is_empty() and not real.docks.is_empty(), "world 3: %s, %d piers" % [real.problems, real.docks.size()])
 	for want: Array in [["city", "river", 9, ""], ["city", "coast", 7, ""], ["town", "plain", 7, "crossroads"], ["town", "plain", 9, "trader"], ["town", "plain", 12, "tjunction"]]:
 		var lay := _made(want[0], want[1], want[2], want[3])
 		var tag := "%s %s %d" % [want[0], want[3], want[2]]

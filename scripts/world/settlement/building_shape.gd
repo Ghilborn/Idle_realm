@@ -361,6 +361,9 @@ static func make(r: Rect2i, facing: int, allowed: Array, rng: RandomNumberGenera
 	var mirror := rng.randf() < 0.5
 	var f1 := rng.randf()
 	var f2 := rng.randf()
+	if layout_version >= 9:  # (the steps of data/roof_ok.json: nothing is planned live while a city is laid out)
+		f1 = snappedf(f1, 0.25)
+		f2 = snappedf(f2, 0.25)
 	if shape == "plus" and (door.x < 0 or not _door_in_front_arm(r, facing, ls, door, f1)):
 		return {}  # (a plus has no whole front row: it needs the street door inside its front arm)
 	var made := _shape_of(shape, r, facing, ls, mirror, f1, f2)

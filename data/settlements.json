@@ -244,7 +244,7 @@
 	"city_v9": {"square": [27, 32], "side_width": 3, "street_apart": 8, "long_blocks": 0.3, "green_every": 9,
 		"first": ["temple", "bank", "warriors_guild", "mages_guild", "rangers_guild", "tavern", "inn", "blacksmith", "hospital", "barracks", "stables"],
 		"homes": {"villa": {"count": 5, "chain": ["garden", "residential", "guilds", "market"], "w": [8, 10], "d": [7, 9]}, "shack": {"count": 5, "chain": ["slums", "residential"], "cluster": true, "w": [3, 4], "d": [3, 5], "gap": [3, 3]}, "house": {"count": 22, "chain": {"residential": 4, "professions": 2, "guilds": 1, "market": 1, "garden": 1, "docks": 1, "mine": 1}, "w": [5, 7], "d": [5, 7]}},
-		"tier": {"wall_radius": 88, "wards": 14, "ward_spacing": 28, "main_width": 5}},
+		"tier": {"site": 280, "wall_radius": 88, "wards": 14, "ward_spacing": 28, "main_width": 5}},
 	"_town_v9": "Over tiers.town and tiers.village in layout version 9.",
 	"town_v9": {"edge_inset": 8, "fence_inset": 4, "lane_len": [26, 32], "gap": 2},
 	"village_v9": {"home_radius": 30},

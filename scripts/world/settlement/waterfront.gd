@@ -286,7 +286,7 @@ func piers_on() -> bool:
 ## none when width <= the walkway's), all over water with a free cell round it; berths for boats beside it. The
 ## longest pier that fits wins (then the most berths). Its cells become DOCK; it is recorded in lay.docks as
 ## {rect, facing, pier: true, cells: [Vector2i], axis: "u" | "v", berths: [{boat, rect, axis}]}. Returns it, or {}.
-func build_pier(starts: Array[int], pcfg: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+func build_pier(starts: Array[int], pcfg: Dictionary, rng: RandomNumberGenerator, near := 1) -> Dictionary:
 	var width := int(pcfg.get("width", 3))
 	var lr := Vector2i(pcfg.get("length", [6, 10])[0], pcfg.get("length", [6, 10])[1])
 	var head := Vector2i(pcfg.get("head", [0, 0])[0], pcfg.get("head", [0, 0])[1])
@@ -314,7 +314,7 @@ func build_pier(starts: Array[int], pcfg: Dictionary, rng: RandomNumberGenerator
 				continue
 			for length in range(lr.y, lr.x - 1, -1):
 				var cells := _pier_cells(c, d, lat, lo, hi, length, head)
-				if cells.is_empty() or not _open_round(cells, c, d):
+				if cells.is_empty() or not _open_round(cells, c, d, near):
 					continue
 				var berths := _berths(c, d, lat, lo, hi, length, head, cells, boats)
 				var score := float(length) * 10.0 + float(berths.size()) * 6.0 + rng.randf()
@@ -367,8 +367,8 @@ func _pier_cells(c: Vector2i, d: Vector2i, lat: Vector2i, lo: int, hi: int, leng
 	return out
 
 
-## Open water all round the pier (one cell), except at its land end.
-func _open_round(cells: Array[Vector2i], c: Vector2i, d: Vector2i) -> bool:
+## Open water all round the pier (one cell), except at its land end: beside its first `near` rows there may be land.
+func _open_round(cells: Array[Vector2i], c: Vector2i, d: Vector2i, near := 1) -> bool:
 	var own := {}
 	for q in cells:
 		own[q] = true
@@ -376,7 +376,7 @@ func _open_round(cells: Array[Vector2i], c: Vector2i, d: Vector2i) -> bool:
 		var t := _dot(q - c, d)
 		for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
 			var r := q + o
-			if own.has(r) or (t <= 1 and _dot(r - c, d) <= 0):
+			if own.has(r) or (t <= near and _dot(r - c, d) < near):
 				continue
 			if not lay.has(r) or lay.kind[lay.idx(r)] != K.WATER:
 				return false
@@ -531,9 +531,10 @@ func build_docks(rng: RandomNumberGenerator) -> void:
 		lay.height[int(undo[k][0])] = int(undo[k][2])
 	lay.docks.resize(docks_before)
 	for ws: Array in big_starts:
-		for tk: String in ["city", "town", "village"]:  # (a narrow river: a smaller pier)
-			if not build_pier(ws[1], pier_cfg(tk), lay._rng("pier_%d" % int(ws[0]))).is_empty():
-				break
+		var found := false
+		for near in ([1, 3] if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS else [1]):  # (3: along a slanting shore there is land beside the first planks)
+			for tk: String in ["city", "town", "village"]:  # (a narrow river: a smaller pier)
+				found = found or not build_pier(ws[1], pier_cfg(tk), lay._rng("pier_%d" % int(ws[0])), near).is_empty()
 
 
 static func _dot(a: Vector2i, b: Vector2i) -> int:

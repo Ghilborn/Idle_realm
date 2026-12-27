@@ -174,6 +174,8 @@ static func town_data(data: Dictionary, params: Dictionary) -> Dictionary:
 static func site_size_for(tier_name: String, data: Dictionary) -> Vector2i:
 	var t: Dictionary = data.get("tiers", {}).get(tier_name, {})
 	var s := int(t.get("site", 120))
+	if tier_name == "city" and BuildingShape.layout_version >= NEW_LOTS:
+		s = int(((data.get("city_v9", {}) as Dictionary).get("tier", {}) as Dictionary).get("site", s))
 	return Vector2i(s, s)
 
 
@@ -2638,7 +2640,7 @@ func _place_open_lots() -> void:
 		if e.has("green"):
 			_leave_green(e, state, rng)
 			continue
-		if full.has(e.type):
+		if int(full.get(e.type, 0)) >= 3:
 			continue
 		var placed := false
 		for attempt in 3:
@@ -2653,7 +2655,7 @@ func _place_open_lots() -> void:
 				break
 		if not placed:
 			if BuildingShape.layout_version >= NEW_LOTS and e.get("home", false):
-				full[e.type] = true
+				full[e.type] = int(full.get(e.type, 0)) + 1
 			if not e.get("home", false):
 				problems.append("no room for %s" % e.type)  # (a home that finds no room is just left out)
 
@@ -2755,9 +2757,10 @@ func _open_wards(e: Dictionary, state: Dictionary, rng: RandomNumberGenerator, a
 				merged.append(w)
 		out = merged
 	# Last resort: any ward inside the wall, least loaded first.
+	var by_castle: bool = any_ward and e.get("home", false) and BuildingShape.layout_version >= NEW_LOTS  # (its ward can be a whole side of the city)
 	var rest: Array = []
 	for w: int in keys:
-		if not out.has(w) and (districts[w].inside or (any_ward and e.type != "plot_for_sale")) and districts[w].type != "castle":
+		if not out.has(w) and (districts[w].inside or (any_ward and e.type != "plot_for_sale")) and (districts[w].type != "castle" or by_castle):
 			rest.append([float(load_of.call(w, 1.0)), w])
 	rest.sort()
 	for k in rest:

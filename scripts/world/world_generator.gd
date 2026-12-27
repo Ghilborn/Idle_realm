@@ -137,6 +137,8 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 		SettlementTown.clear_caches()
 	mountains = Mountains.new(seed_value, cfg.get("mountains", {}), continent)
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
+	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:  # (its city stands on a wider site)
+		town_grassland_radius = maxi(town_grassland_radius, SettlementLayout.site_size_for("city", GameData.load_json(Settlement.LAYOUT_DATA_PATH)).x / 2)
 	var dry: Dictionary = cfg.get("city_dry", {})
 	_dry_core = GameData.num(dry, "core", 60.0)
 	_dry_fade = maxf(1.0, GameData.num(dry, "fade", 50.0))

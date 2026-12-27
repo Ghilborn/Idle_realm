@@ -1495,7 +1495,7 @@
   ]
  },
  "S3-05": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "gen-stage3",
   "since": "2026-12-27 18:16",
   "log": [
@@ -1510,6 +1510,10 @@
    [
     "2026-12-27 18:16",
     "claimed by gen-stage3"
+   ],
+   [
+    "2026-12-27 18:16",
+    "BLOCKED: PAUSED by the owner 27 Dec; allowed since that morning. DONE and pushed (9cebf892): tests/test_w3_living.gd, world 7: every seat, bed, bench and stair can be walked to, services, locks and shifts hold, a day of 40 townsfolk off screen. NOT DONE: the hero's own life in a new city, poses on seats and beds, taps on stations, other worlds. NEXT: handover/2026-12-27/coordinator_thread.md"
    ]
   ]
  },

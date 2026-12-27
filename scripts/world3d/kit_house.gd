@@ -29,7 +29,6 @@ const EAVE_OUT := 0.92  # how far a roof's eave lies from the middle of its lowe
 const STUB := 0.58  # the top of a low wall in the opened view: the near corner posts end there (the pieces with "clip")
 const WAVE := 0.022  # how uneven a slope is
 const JOINED := ["sandstone"]  # no small roof by itself beside the main one: JoinedRoof plans these
-const TURNED := ["timber", "fieldstone", "log", "adobe"]  # the same, but only the houses that had one are planned anew (the owner, 2026-12-27: "Yes, do both")
 const TURNED_ROOF := preload("res://scripts/world3d/turned_roof.gd")
 const BACK := 0.15  # the inner face of an outer wall, from the outer edge of its cells
 const TURN := {"S": 0.0, "E": 90.0, "N": 180.0, "W": 270.0}
@@ -134,7 +133,7 @@ class Job:
 	var inside := false
 	var style := ""
 	var full: Array = []  # as the generator plans it
-	var before: Array = []  # the pieces with the roof of before (TURNED), for the dice: under a new roof the stall, the dressing and the windows stay where they were
+	var before: Array = []  # the pieces with the roof of before (TURNED_ROOF), for the dice: under a new roof the stall, the dressing and the windows stay where they were
 	var view: Array = []  # put_right()
 	var shops: Array = []
 	var boards := {}  # type of house -> its shop sign, for the trades the 2D kit has none for
@@ -242,9 +241,10 @@ static func style_of(b_: Dictionary) -> String:
 	return style
 
 
-## Who plans the roof of a house in this style (JOINED).
+## Who plans the roof of a house in this style (JOINED). things.json "turned_roofs": the styles approved before that, where only the houses that had
+## a small roof by itself are planned anew (the owner, 2026-12-27: "Yes, do both"). An empty list gives all of them their old roofs back.
 static func planner(style: String) -> GDScript:
-	return JoinedRoof if JOINED.has(style) else TURNED_ROOF if TURNED.has(style) else BuildingKit.ROOF_PLAN
+	return JoinedRoof if JOINED.has(style) else TURNED_ROOF if (PieceLayer.cfg().turned_roofs as Array).has(style) else BuildingKit.ROOF_PLAN
 
 
 ## Has somebody made walls in this style?
@@ -1105,7 +1105,7 @@ static func eave_beside(p: Dictionary, view: Array) -> Dictionary:
 	p.id = id_ + to
 	return p
 
-## Does a gable of dressed stone, or any gable of a roof planned anew (TURNED), stand on the wall below this eave?
+## Does a gable of dressed stone, or any gable of a roof planned anew (TURNED_ROOF), stand on the wall below this eave?
 static func _under_gable(p: Dictionary, view: Array) -> bool:
 	var on := _at(p) + (Vector2(0.5, 0.0) if String(p.id).begins_with("ry") else Vector2(0.0, 0.5))
 	return view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("gx" if String(p.id).begins_with("ry") else "gy") and (p.has("turned") or String(o.sheet).ends_with("gables_sandstone")) and _at(o).distance_to(on) < 0.1)

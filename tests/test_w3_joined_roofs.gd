@@ -45,7 +45,7 @@ func no_lone_roof() -> void:
 	_check(KitHouse.planner("sandstone") == JoinedRoof and KitHouse.planner("timber") == TURNED and KitHouse.planner("castlestone") == PLAIN, "who plans which roofs")
 
 
-## The styles approved earlier (KitHouse.TURNED): a house with a roof by itself is planned anew and says so, every other one stays as it was.
+## The styles approved earlier (things.json "turned_roofs"): a house with a roof by itself is planned anew and says so, every other one stays as it was.
 func turned_roof() -> void:
 	var cfg: Dictionary = (GameData.load_json("res://data/building_kit.json") as Dictionary).roofs
 	var anew := 0
@@ -66,6 +66,10 @@ func turned_roof() -> void:
 			_check(JoinedRoof.lone(plan).is_empty() and plan.check().is_empty(), "%s: a roof by itself, %s" % [parts, plan.check()])
 			_check(plan.get_meta("cover_of", "") == old.sheet, "%s: the covering is lost" % [parts])
 	_check(anew >= HOUSES.size() and kept >= 6, "%d planned anew, %d kept" % [anew, kept])
+	var on: Array = PieceLayer.cfg().turned_roofs
+	PieceLayer.cfg()["turned_roofs"] = []
+	_check(KitHouse.planner("timber") == PLAIN and KitHouse.planner("adobe") == PLAIN and KitHouse.planner("sandstone") == JoinedRoof, "the old roofs do not come back with an empty list")
+	PieceLayer.cfg()["turned_roofs"] = on
 
 
 ## The clay tiles made for sandstone (2026-12-27) are not put on adobe houses.

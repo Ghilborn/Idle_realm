@@ -1,5 +1,5 @@
 extends "res://scripts/world3d/joined_roof.gd"
-## Like JoinedRoof, for the styles that were approved before it (KitHouse.TURNED): only a house with a small roof by itself is planned anew, all
+## Like JoinedRoof, for the styles that were approved before it (things.json "turned_roofs"): only a house with a small roof by itself is planned anew, all
 ## others stay as they are to the last piece. The covering stays too, also where the turned roof needs the shallow pitch, and a wing
 ## ends in a gable, not in a hip.
 

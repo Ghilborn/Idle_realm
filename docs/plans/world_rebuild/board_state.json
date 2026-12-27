@@ -1495,20 +1495,24 @@
   ]
  },
  "S3-05": {
-  "state": "claimed",
-  "by": "gen-stage3",
+  "state": "open",
+  "by": "",
   "since": "2026-12-27 09:51",
   "log": [
    [
     "2026-12-27 09:51",
     "claimed by gen-stage3"
+   ],
+   [
+    "2026-12-27 09:51",
+    "given back: waits for the owner's word on townsfolk work; nothing changed"
    ]
   ]
  },
  "S3-06": {
-  "state": "done",
+  "state": "claimed",
   "by": "gen-stage3",
-  "since": "2026-12-27 08:54",
+  "since": "2026-12-27 09:51",
   "log": [
    [
     "2026-12-27 08:54",
@@ -1517,6 +1521,14 @@
    [
     "2026-12-27 09:50",
     "done, commit 308dc48e: TWO TARGETS MISSED: one strong light in 82% of views (asked: 90%), critic PASS for 6 of 12 night pictures (asked: 9; 3 fail on repeating roof/wall patterns, 3 on views that are mostly roof and trees). Views measured on the real screen (15.8 x 56 diagonal cells, not 16 x 28). Strong pieces are braziers as stand-ins. Tests #452-458, layout, towns, cache pass; version 8 unchanged. Not tested: phone, frame time."
+   ],
+   [
+    "2026-12-27 09:51",
+    "sent back: two targets missed (82% of 90%, 6 of 12 night pictures of 9); version 5, the last one, is under way"
+   ],
+   [
+    "2026-12-27 09:51",
+    "claimed by gen-stage3"
    ]
   ]
  },

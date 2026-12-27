@@ -1864,6 +1864,7 @@ func _show(m: Made) -> void:
 					dark.name = "Shade"
 					dark.mesh = shade
 					dark.material_override = _plain()
+					dark.layers = FrontLayer.both()
 					dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 					add_child(dark)
 					_dark.append(dark)

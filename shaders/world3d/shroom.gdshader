@@ -44,6 +44,12 @@ void vertex() {
 	eye = dot(INV_VIEW_MATRIX[2].xyz, vec3(0.6123724, 0.5, 0.6123724)) > 0.999 ? 1.0 : 0.0;
 	at = p;
 	VERTEX = p;
+#ifdef FRONT_IN  // what is not yet wholly before him lies on top: it must not be hidden by what is faint already
+	vec2 front_at = before_him(at, foot_at, w3_hero);
+	vec4 to_eye = VIEW_MATRIX * vec4(at, 1.0);
+	to_eye.z += (1.0 - front_at.x) * front_at.y * FRONT_PULL * eye;
+	POSITION = PROJECTION_MATRIX * to_eye;
+#endif
 }
 void fragment() {
 #ifdef SEE_THROUGH
@@ -75,6 +81,9 @@ void fragment() {
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.3;
 	EMISSION = alb * lit + own;
+#ifdef FRONT_IN
+	EMISSION += carry(before_him(at, foot_at, w3_hero));
+#endif
 }
 void light() {
 	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT) * 0.8 + 0.2, 0.0) * ATTENUATION * LIGHT_COLOR / PI;

@@ -149,6 +149,12 @@ void vertex() {
 		at = foot;  // the crossed card stands edge-on to the camera: it is there for the shadow only
 	}
 	VERTEX = transpose(turn) * (at - foot) / (size * size);
+#ifdef FRONT_IN  // what is not yet wholly before him lies on top: it must not be hidden by what is faint already
+	vec2 front_at = before_him(at, foot_at, w3_hero);
+	vec4 to_eye = VIEW_MATRIX * vec4(at, 1.0);
+	to_eye.z += (1.0 - front_at.x) * front_at.y * FRONT_PULL * eye;
+	POSITION = PROJECTION_MATRIX * to_eye;
+#endif
 }
 
 float hash(vec3 p) {
@@ -350,6 +356,9 @@ void fragment() {
 	if (!low_grass && (layer > 56.5 || wood || layer < 13.5 && layer > 12.5)) {  // at night the inside of a crown and its wood never go blacker than the grass in its shade
 		EMISSION += w3_sky * (leaf ? vec3(0.018, 0.040, 0.026) : vec3(0.030, 0.030, 0.022)) * (leaf ? 1.0 : 1.2) * (0.6 + 0.6 * nr.a) * smoothstep(0.34, 0.15, w3_sky.g);
 	}
+#ifdef FRONT_IN
+	EMISSION += carry(before_him(at, foot_at, w3_hero));
+#endif
 }
 
 void light() {

@@ -75,6 +75,12 @@ void vertex() {
 	foot = probed ? 0.0 : MODEL_MATRIX[3].y;
 	foot_at = MODEL_MATRIX[3].xyz;
 	eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
+#ifdef FRONT_IN  // what is not yet wholly before him lies on top: it must not be hidden by what is faint already
+	vec2 front_at = before_him(world_pos, foot_at, w3_hero);
+	vec4 to_eye = VIEW_MATRIX * vec4(world_pos, 1.0);
+	to_eye.z += (1.0 - front_at.x) * front_at.y * FRONT_PULL * eye;
+	POSITION = PROJECTION_MATRIX * to_eye;
+#endif
 }
 
 void fragment() {
@@ -220,6 +226,9 @@ void fragment() {
 		NORMAL_MAP_DEPTH = detail;
 	}
 	EMISSION = alb * lit + shine;
+#ifdef FRONT_IN
+	EMISSION += carry(before_him(world_pos, foot_at, w3_hero));
+#endif
 }
 
 void light() {

@@ -1,0 +1,181 @@
+class_name FrontLayer
+extends Node3D
+## What stands between the hero and the camera, drawn as a picture of its own and laid over the finished world once (front_layer.gdshader), so
+## that ten trees fade exactly as one does and no dot is ever seen (the owner, 2026-12-27). Version 5 of the see-through circle: a SAMPLE that is
+## only used with --frontlayer=1 (or "front_layer" in data/world3d/quality.json) until he has said yes; without it SeeThrough.of does it.
+## Its camera is the world's camera, its lights and shaders the same, its picture as large. A thing is drawn in one of the two, never in both.
+## Its light goes into the picture's colour, its distance into the alpha (front_depth.gdshader), so that a house before a tree still hides it.
+
+const BIT := 1 << 19  # the VisualInstance3D layer that only this camera sees
+const AGAIN := 0.5  # units he may go before the loose things are looked through again
+
+static var _on := -1
+
+var trees := Rect2()  # where on the screen (ScreenSieve) the trees are that Plants3D has in it
+
+var _port := SubViewport.new()
+var _cam := Camera3D.new()
+var _sheet := MeshInstance3D.new()
+var _far := MeshInstance3D.new()  # writes the distance into the layer's alpha
+var _stuff := ShaderMaterial.new()
+var _loose: Array = []  # [the MultiMeshInstance3D of a chunk, the places of all its things, how far to the sides, how high, how many are taken out]
+var _drawn := {}  # [mesh, material] -> MultiMeshInstance3D
+var _looked := Vector3.INF
+var _things := Rect2()  # where on the screen those are
+
+
+static func on() -> bool:
+	if _on < 0:
+		_on = int("--frontlayer=1" in OS.get_cmdline_user_args() or bool(Quality3D.about().get("front_layer", false)) and not "--frontlayer=0" in OS.get_cmdline_user_args())
+	return _on == 1
+
+
+## The layers of something that both pictures need: a light, or what only throws a shadow (a camera sees no light, and no shadow of a thing,
+## that is not in its own layers).
+static func both() -> int:
+	return 1 | BIT if on() else 1
+
+
+func setup(main: Camera3D, world: World3D) -> void:
+	name = "FrontLayer"
+	main.cull_mask &= ~BIT
+	_port.world_3d = world
+	_port.transparent_bg = true
+	_port.use_hdr_2d = true  # (the light as it is, not yet turned into a picture)
+	_port.msaa_3d = Viewport.MSAA_DISABLED
+	_port.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_port.positional_shadow_atlas_size = 0
+	add_child(_port)
+	var film := Environment.new()
+	film.background_mode = Environment.BG_COLOR
+	film.background_color = Color(0, 0, 0, 0)
+	film.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	film.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_cam.environment = film
+	_cam.cull_mask = BIT
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_port.add_child(_cam)
+	_cam.current = true
+	_stuff.shader = preload("res://shaders/world3d/front_layer.gdshader")
+	_stuff.render_priority = 1  # after water and flames, before the mist
+	_stuff.set_shader_parameter("layer", _port.get_texture())
+	var far := ShaderMaterial.new()
+	far.shader = preload("res://shaders/world3d/front_depth.gdshader")
+	_card(_sheet, _stuff)
+	_card(_far, far)
+	_far.layers = BIT
+
+
+func _card(on_: MeshInstance3D, stuff: Material) -> void:
+	on_.mesh = PlaneMesh.new()
+	on_.material_override = stuff
+	on_.extra_cull_margin = 1000.0
+	on_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	on_.visible = false
+	add_child(on_)
+
+
+## A MultiMeshInstance3D of a chunk, just filled with the things at `places`, which fade when they stand before him.
+func add(mi: MultiMeshInstance3D, places: Array) -> void:
+	var box := mi.multimesh.mesh.get_aabb()
+	_loose.append([mi, places, maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z)), box.end.y, 0])
+	again()
+
+
+func again() -> void:
+	_looked = Vector3.INF
+
+
+## `r` with a thing of this size in it.
+static func with(r: Rect2, foot: Vector3, side: float, high: float) -> Rect2:
+	var at := ScreenSieve.on_screen(foot)
+	var own := Rect2(at - Vector2(side, side * 0.5), Vector2(side * 2.0, side + high * 0.866)).grow(0.5)
+	return r.merge(own) if r.has_area() else own
+
+
+## Every frame, last of all. `main`: the world's camera. `at`: the hero's feet. `seen`: the world's picture in points.
+func step(main: Camera3D, at: Vector3, seen: Vector2i) -> void:
+	if at.distance_squared_to(_looked) > AGAIN * AGAIN:
+		_gather(at)
+	var all := trees.merge(_things) if trees.has_area() and _things.has_area() else trees if trees.has_area() else _things
+	var unit := seen.y / main.size
+	var eye := ScreenSieve.on_screen(main.global_position)
+	var full := Vector2(seen) / unit
+	var part := Rect2((all.position.x - eye.x) / full.x + 0.5, 0.5 - (all.end.y - eye.y) / full.y, all.size.x / full.x, all.size.y / full.y).intersection(Rect2(0, 0, 1, 1))
+	var any := part.has_area()
+	_sheet.visible = any
+	_far.visible = any
+	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS if any else SubViewport.UPDATE_DISABLED
+	if not any:
+		return
+	if _port.size != seen:
+		_port.size = seen
+	_cam.size = main.size
+	_cam.near = main.near
+	_cam.far = main.far
+	_cam.global_transform = main.global_transform
+	_sheet.global_position = at
+	_far.global_position = at
+	var way := ScreenSieve.on_screen(at + Vector3.UP * 0.9) - eye
+	for p: Array in [["part", Vector4(part.position.x, part.position.y, part.size.x, part.size.y)], ["middle", Vector2(seen) * 0.5 + Vector2(way.x, -way.y) * unit], ["unit", unit], ["deep", main.far - main.near]]:
+		_stuff.set_shader_parameter(p[0], p[1])
+
+
+## Takes what stands near the circle out of the chunks' MultiMeshes and puts it into those of the layer; the rest goes back.
+func _gather(at: Vector3) -> void:
+	_looked = at
+	_things = Rect2()
+	_loose = _loose.filter(func(l: Array) -> bool: return is_instance_valid(l[0]) and not (l[0] as Node).is_queued_for_deletion())
+	var lists := {}
+	for l: Array in _loose:
+		var mi: MultiMeshInstance3D = l[0]
+		var stay: Array = []
+		var go: Array = []
+		for t: Transform3D in l[1]:
+			var here := mi.global_transform * t
+			var size := t.basis.y.length()
+			if SeeThrough.reaches(here.origin, l[2] * size, l[3] * size, at, AGAIN + 0.2):
+				go.append(t)
+				_things = with(_things, here.origin, l[2] * size, l[3] * size)
+				var key := [mi.multimesh.mesh, mi.material_override]
+				if not lists.has(key):
+					lists[key] = []
+				lists[key].append(here)
+			else:
+				stay.append(t)
+		if not go.is_empty() or l[4] > 0:
+			for i in stay.size():
+				mi.multimesh.set_instance_transform(i, stay[i])
+			mi.multimesh.visible_instance_count = stay.size()
+		l[4] = go.size()
+	for key: Array in _drawn:
+		_drawn[key].visible = lists.has(key)
+	for key: Array in lists:
+		if not _drawn.has(key):
+			_drawn[key] = _node(key[0], key[1])
+		var mm: MultiMesh = _drawn[key].multimesh
+		if mm.instance_count < lists[key].size():
+			mm.instance_count = lists[key].size() + 4
+		mm.visible_instance_count = lists[key].size()
+		for i in lists[key].size():
+			mm.set_instance_transform(i, lists[key][i])
+
+
+## The thing for the layer, and a copy that throws its shadow in both pictures.
+func _node(mesh: Mesh, stuff: ShaderMaterial) -> MultiMeshInstance3D:
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = MultiMesh.new()
+	mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	mi.multimesh.mesh = mesh
+	mi.material_override = SeeThrough.inside(stuff)
+	mi.layers = BIT
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.top_level = true
+	add_child(mi)
+	var dark := MultiMeshInstance3D.new()
+	dark.multimesh = mi.multimesh
+	dark.material_override = stuff
+	dark.layers = both()
+	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	mi.add_child(dark)
+	return mi

@@ -37,6 +37,7 @@ var world: WorldMap
 var hero: Hero
 var camera: Camera2D
 var rig := CameraRig3D.new()
+var front: FrontLayer = null  # what fades before the hero, as a picture of its own (--frontlayer=1)
 var clock := SkyClock.new()
 var grid: LightGrid
 var layers: Array[WorldLayer3D] = []
@@ -119,6 +120,7 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 	sky.name = "SkyClock"
 	add_child(sky)
 	clock.sun = SkyClock.make_sun()
+	clock.sun.layers = FrontLayer.both()
 	clock.live_sun = true
 	sky.add_child(clock.sun)
 	var air := WorldEnvironment.new()
@@ -132,6 +134,10 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 	_set_hour()  # (the layers may ask for the light at once)
 	grid = LightGrid.new()
 	grid.name = "LightGrid"
+	if FrontLayer.on():
+		front = FrontLayer.new()
+		add_child(front)
+		front.setup(rig.camera, the_world.get_viewport().find_world_3d())
 	for about: Array in LAYERS:
 		var layer: WorldLayer3D = (load(about[1]) as GDScript).new() if ResourceLoader.exists(about[1]) else Grey3D.make(about[0])
 		layer.name = about[0]
@@ -478,6 +484,9 @@ func _step(delta: float) -> void:
 	var picture := camera.get_viewport().get_visible_rect().size
 	shadows.step(rig.camera, picture.x / maxf(picture.y, 1.0), clock.now.sun_dir if clock.live_sun else Vector3.UP)
 	grid.step(delta, Vector2(at.x, at.z))  # (after the lamps have moved)
+	if front != null:
+		var window := camera.get_viewport() as Window
+		front.step(rig.camera, at, Vector2i(Vector2(window.size) * window.scaling_3d_scale))
 
 
 ## Where a walker's feet are in 3D: exactly under its 2D place, as high as its 2D body is lifted; somebody upstairs is over the
@@ -575,6 +584,8 @@ func move_origin(to: Vector2i) -> void:
 	for layer in layers:
 		layer.shift(Vector3(d.x, 0.0, d.y))
 	grid.shift(Vector2(d))
+	if front != null:
+		front.again()
 	if _check != null:
 		_check.set("_middle", Vector2i.MAX)  # (draws its lines again)
 

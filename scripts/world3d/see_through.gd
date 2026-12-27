@@ -4,21 +4,33 @@ extends RefCounted
 ## samples or more (from quality step "Med" on), half a pixel can be drawn, and it looks like a real fade without a dot to be seen. That is
 ## asked for by another way of drawing, so what may come to stand before him wears a copy of its material that is drawn so: `of`.
 
-static var _shaders := {}  # shader -> the same, for what fades
-static var _materials := {}  # material -> its copy
+static var _shaders := {}  # [shader, part] -> the same with that part
+static var _materials := {}  # [material, part] -> its copy
 
 
-## The same material for things that may stand before the hero. Its shader has a part for `SEE_THROUGH`.
+## The same material for things that may stand before the hero (version 4).
 static func of(m: ShaderMaterial) -> ShaderMaterial:
-	if not _materials.has(m):
-		if not _shaders.has(m.shader):
+	return _with(m, "SEE_THROUGH")
+
+
+## The same material for what FrontLayer draws (version 5).
+static func inside(m: ShaderMaterial) -> ShaderMaterial:
+	return _with(m, "FRONT_IN")
+
+
+## The copy whose shader is made with `part`.
+static func _with(m: ShaderMaterial, part: String) -> ShaderMaterial:
+	var key := [m, part]
+	if not _materials.has(key):
+		var name := [m.shader, part]
+		if not _shaders.has(name):
 			var s := Shader.new()
-			s.code = "#define SEE_THROUGH\n" + m.shader.code
-			_shaders[m.shader] = s
+			s.code = "#define %s\n" % part + m.shader.code
+			_shaders[name] = s
 		var copy := m.duplicate() as ShaderMaterial
-		copy.shader = _shaders[m.shader]
-		_materials[m] = copy
-	return _materials[m]
+		copy.shader = _shaders[name]
+		_materials[key] = copy
+	return _materials[key]
 
 
 ## Does something reach into the circle round the hero, on his near side? `foot`: where it stands; `side`, `high`: how far it reaches;

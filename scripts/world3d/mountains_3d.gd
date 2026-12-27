@@ -635,6 +635,8 @@ func _show(lists: Dictionary, into: Dictionary, shadow: bool, far: bool, o: Vect
 			mi.material_override = stuff() if id.begins_with("mo_") else PieceLayer.skin("models_out")
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else \
 				(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if id.begins_with("mo_") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+			if shadow:
+				mi.layers = FrontLayer.both()
 			add_child(mi)
 			into[id] = mi
 		var mm: MultiMesh = into[id].multimesh

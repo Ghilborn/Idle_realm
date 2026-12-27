@@ -1243,6 +1243,31 @@ def valley(cv, p):
     cv.valley(p)
 
 
+def rim_end(cv, p, s):
+    """The lowest cell of a rim, ended over the corner of the house."""
+    from old_pieces import clipped, over_corner
+    clipped(lambda: cv.rim(p, s, -.5, .5, True), over_corner((-s, 0, 0), (0, 0, 1)))
+
+
+def valley_end(cv, p, way):
+    """old_pieces.valley_end from the slopes made by hand."""
+    from old_pieces import clipped
+    main, wing = lambda: slope(cv, p, 'eave', 0, 1 if way == 'x' else -1), lambda: slope(cv, p, 'mid')
+    if way == 'y':
+        clipped(lambda: turned_x(main), [(-1, 0, 1, 0.)]), clipped(wing, [(1, 0, -1, 0.)])
+    else:
+        clipped(main, [(1, 0, -1, 0.)]), clipped(lambda: turned_x(wing), [(-1, 0, 1, 0.)])
+    if cv.name == 'clay':
+        w, a, b = .06, -.5, .62
+        flat([(x, p * (.5 - (x + z) / 2) + .075, z) for x, z in ((a - w, a + w), (b - w, b + w), (b + w, b - w), (a + w, a - w))], cv.lead)
+
+
+def eave_valley(cv, p, way):
+    """The eave of the wing beside it, cut at the same crease; made for the slope that falls to +z."""
+    from old_pieces import clipped
+    clipped(lambda: slope(cv, p, 'eave'), [(1, 0, -1, 1.) if way == 'x' else (-1, 0, -1, 1.)])
+
+
 def valley_corner(cv, p):
     """Where two eaves meet over an inside corner: the lead goes on to the tip. h = 0 and x = z = 0 are the walls' corner."""
     soft = cv.name == 'thatch'
@@ -1676,13 +1701,19 @@ def roofs(cv, st):
             for kind in ('end', 'eave_end', 'peak_end'):
                 P('%s_%s' % (kind, a), lambda h=h, kind=kind, p=p: slope(cv, p, kind.replace('end', ''), 0, h))
             P('rim_' + a, lambda h=h, p=p: cv.rim(p, -h, -.5, .5, False))
-            P('rim_foot_' + a, lambda h=h, p=p: cv.rim(p, -h, -.5, .5, True))
+            P('rim_foot_' + a, lambda h=h, p=p: rim_end(cv, p, -h))
+            P('rim_foot_on_' + a, lambda h=h, p=p: cv.rim(p, -h, -.5, .5, True))
             P('rim_peak_' + a, lambda h=h, p=p: cv.rim(p, -h, h * .5, 0, False))
         P('hip', lambda p=p: hip(cv, p, False)), P('hip_eave', lambda p=p: hip(cv, p, True))
         for x_way, a in ((True, 'x'), (False, 'y')):
             P('hip_far_' + a, lambda x_way=x_way, p=p: hip_far(cv, p, False, x_way)), P('hip_far_eave_' + a, lambda x_way=x_way, p=p: hip_far(cv, p, True, x_way))
         P('valley', lambda p=p: valley(cv, p)), P('valley_tip', lambda p=p: valley_corner(cv, p))
+        for way, a in (('x', 'r'), ('y', 'l')):  # (KitHouse._crease_at_gable)
+            P('valley_end_' + way, lambda way=way, p=p: valley_end(cv, p, way)), P('eave_valley_' + a, lambda way=way, p=p: eave_valley(cv, p, way))
+            row(sh + 'val_end_' + way, s + 'valley_end_' + way, 'roof', 0, up=2.41), row(sh + 'r%s_eave_val' % way, s + 'eave_valley_' + a, 'roof', 0 if way == 'x' else 90, up=2.41)
         P('dormer', lambda p=p: dormer(cv, st, p, 1.0)), P('dormer_small', lambda p=p: dormer(cv, st, p, .78))
+        if cv.name == 'slate':  # (its shape: old_pieces.py)
+            P('valley_lead', lambda: None), row(sh + 'val_lead', s + 'valley_lead', 'roof', 0, up=2.41)
         three = lambda i: [s + i + '_' + a for a in 'abc']
         for ax, t, hand in (('rx', 0, 'r'), ('ry', 90, 'l')):
             put = lambda i, mesh, turn=t, **m: row(sh + ax + '_' + i, mesh, 'roof', turn, **{'up': 2.41, **m})
@@ -1694,6 +1725,8 @@ def roofs(cv, st):
         for ax, (t, hand) in g.items():
             for i in range(6 if pn == 'shallow' else 3):
                 row('%s%s_dn%d_rim' % (sh, ax, i), s + ('rim_' if i else 'rim_foot_') + hand, 'roof', t, up=2.41)
+                if not i:
+                    row('%s%s_dn0_rim_on' % (sh, ax), s + 'rim_foot_on_' + hand, 'roof', t, up=2.41)
                 row('%s%s_pk%d_rim' % (sh, ax, i), s + 'rim_peak_' + hand, 'roof', t, up=2.41)
                 row('%s%s_up%d_rim' % (sh, ax, i), '', 'roof')  # (the slope's own end piece has this edge)
             for i in (1, 2, 3):

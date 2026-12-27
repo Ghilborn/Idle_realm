@@ -24,6 +24,7 @@ const DROP_AFTER := 6.0  # seconds closed until the rooms go
 const EVEN := Vector2(0.10, 0.13)  # how much of the fire and of the lamps is everywhere in the rooms
 const EAVES := 2.41  # the height of the eave line over a one-storey house
 const SAG := 0.010  # how far a ridge hangs in its middle, for each unit of its length
+const EAVE_OUT := 0.92  # how far a roof's eave lies from the middle of its lowest cell
 const STUB := 0.58  # the top of a low wall in the opened view: the near corner posts end there (the pieces with "clip")
 const WAVE := 0.022  # how uneven a slope is
 const JOINED := ["sandstone"]  # no small roof by itself beside the main one: JoinedRoof plans these (the others have it too, but were approved as they are)
@@ -903,12 +904,13 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 			if not other.is_empty():
 				out.append_array(other)
 				continue
+		p = eave_beside(p, view)
 		if id_.contains("_pk") and slopes.get("%s %s" % (["ry", _at(p) - Vector2(0.5, 0.0)] if id_.begins_with("gx") else ["rx", _at(p) - Vector2(0.0, 0.5)]), -INF) > p.z - 1.0:
 			continue  # (a gable inside a slope that goes on: its verge would stick out of the slates)
 		if id_ in ["rx_eave", "ry_eave"] and String(p.sheet).ends_with("_clay") and _under_gable(p, view):
 			p = p.duplicate()
 			p.id = id_.replace("eave", "mid")  # (the last of a wing's eaves would hang out through the gable that the main roof has there: the one before it is its end)
-		elif id_ in ["rx_eave", "ry_eave"] and String(p.sheet).ends_with("_clay"):
+		elif id_ in ["rx_eave", "ry_eave"] and p.id == id_ and String(p.sheet).ends_with("_clay"):
 			var q := p.duplicate()
 			q.u += float(id_ == "rx_eave")
 			q.v += float(id_ == "ry_eave")
@@ -1042,17 +1044,48 @@ static func _ridge_in_slope(p: Dictionary, view: Array, slopes: Dictionary) -> A
 
 
 ## A crease whose main roof ends right there at a gable: both slopes run on through each other, the main one with its verge. []: it doesn't.
+## At the foot of the gable one piece holds all of it: there the main slope goes on down to the wing's eave (see also eave_beside).
 static func _crease_at_gable(p: Dictionary, view: Array) -> Array:
 	for way: String in ["x", "y"]:
 		var out := Vector2(0.5, 0.0) if way == "x" else Vector2(0.0, 0.5)
 		if view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("g" + way) and absf(o.z - p.z) < 1.0 and _at(o).distance_to(_at(p) + out) < 0.1):
 			var main := p.duplicate()
+			if _has(view, "g%s_up0" % way, _at(p) + out, p.z):
+				main.id = "val_end_" + way
+				var foot: Array = [main]
+				for far in range(1, 5):  # (in slate, the lead that lies in this piece goes on up to the ridge)
+					var up := view.filter(func(o: Dictionary) -> bool: return o.id == "val_mid" and _at(o).distance_to(_at(p) - Vector2(far, far)) < 0.1 and o.z > p.z)
+					if up.is_empty() or find(p.sheet, "val_lead").is_empty():
+						break
+					foot.append(up[0].duplicate())
+					foot[-1].id = "val_lead"
+				return foot
 			main.id = "r%s_end" % way
 			var wing := p.duplicate()
 			wing.id = "r%s_mid" % ("y" if way == "x" else "x")
 			return [main, wing]
 	return []
 
+
+static func _has(view: Array, id_: String, at: Vector2, z: float) -> bool:
+	return view.any(func(o: Dictionary) -> bool: return o.id == id_ and absf(o.z - z) < 1.0 and _at(o).distance_to(at) < 0.1)
+
+
+## The lowest piece of a roof where another one meets it: the eave of a wing beside such a crease is cut at it too, and the board of a gable, which
+## ends over the corner of the house, runs on where another roof's eave goes on there.
+static func eave_beside(p: Dictionary, view: Array) -> Dictionary:
+	var id_ := String(p.id)
+	var to := ""
+	if id_ == "rx_eave" and _has(view, "val_mid", _at(p) - Vector2(1.0, 0.0), p.z) and _has(view, "gy_up0", _at(p) + Vector2(-1.0, 0.5), p.z) \
+			or id_ == "ry_eave" and _has(view, "val_mid", _at(p) - Vector2(0.0, 1.0), p.z) and _has(view, "gx_up0", _at(p) + Vector2(0.5, -1.0), p.z):
+		to = "_val"
+	elif id_ == "gx_dn0_rim" and _has(view, "ry_eave", _at(p) - Vector2(0.5, 1.0), p.z) or id_ == "gy_dn0_rim" and _has(view, "rx_eave", _at(p) - Vector2(1.0, 0.5), p.z):
+		to = "_on"
+	if to == "":
+		return p
+	p = p.duplicate()
+	p.id = id_ + to
+	return p
 
 ## Does a gable of dressed stone stand on the wall below this eave?
 static func _under_gable(p: Dictionary, view: Array) -> bool:
@@ -1533,13 +1566,13 @@ static func _shade(list: Array, how: Lie) -> ArrayMesh:
 		var name_ := String(s.mesh).trim_suffix(" wall")  # (a wall whose door swings is a model of its own)
 		var walls := id_.begins_with("wall_") or id_.begins_with("upper_") or id_.begins_with("plinth_")
 		var stack := id_.begins_with("chimney") or id_.begins_with("jetty") or id_.begins_with("post_outer")
-		if not walls and not stack and not id_.left(3) in ["rx_", "ry_", "hip"] and not id_.begins_with("dormer") and not id_.ends_with("_rim") or s.get("cut", INF) < INF or not _numbers.has(name_):
+		if not walls and not stack and not id_.left(3) in ["rx_", "ry_", "hip"] and not id_.begins_with("dormer") and not id_.contains("_rim") or s.get("cut", INF) < INF or not _numbers.has(name_):
 			rest.append(s)
 			continue
 		_lock.lock()
 		if not _flat.has(name_):
 			var model: Dictionary = _numbers[name_]
-			_flat[name_] = _flat_wall(model.box) if walls else (_flat_stack(model.box) if stack else _flat_slope(model))
+			_flat[name_] = _flat_wall(model.box) if walls else (_flat_stack(model.box) if stack else (_flat_edge(name_, model) if id_.contains("_rim") else _flat_slope(model)))
 		var flat: PackedVector3Array = _flat[name_]
 		_lock.unlock()
 		var p: PackedVector3Array = s.at * flat
@@ -1580,6 +1613,25 @@ static func _flat_stack(box: AABB) -> PackedVector3Array:
 	for face: Array in [[a, x, up], [a + z, x, up], [a, z, up], [a + x, z, up], [a + up, x, z]]:
 		out.append_array([face[0], face[0] + face[1], face[0] + face[1] + face[2], face[0], face[0] + face[1] + face[2], face[0] + face[2]])
 	return out
+
+
+## The edge of a slope that is never seen (a model "..._rim_..._l", which rises to its right, or "_r"): one band from the wall under the roof to the lower
+## edge of the board, straight on from cell to cell. The board ends over the corner of the house, but the roof that is meant goes on to its eave there,
+## and so does the shadow on the gable.
+static func _flat_edge(name_: String, model: Dictionary) -> PackedVector3Array:
+	var box: AABB = model.box
+	var rise := (1.0 if name_.ends_with("_l") else -1.0) * (0.92 if name_.contains("_shallow_") else 1.0)
+	var line := Vector2(INF, -INF)  # how high over a slope through the middle its front lies, the lower and the upper edge
+	for p: Vector3 in model.arrays[Mesh.ARRAY_VERTEX]:
+		if p.z > box.end.z * 0.5:
+			line = Vector2(minf(line.x, p.y - rise * p.x), maxf(line.y, p.y - rise * p.x))
+	var from := box.position.x if rise < 0.0 or not name_.contains("_foot_") else -EAVE_OUT
+	var to := box.end.x if rise > 0.0 or not name_.contains("_foot_") else EAVE_OUT
+	var front := box.end.z - 0.05
+	var up := line.y - 0.08
+	var low := maxf(line.x + 0.03, up - 0.3)
+	return PackedVector3Array([Vector3(from, up + rise * from, 0.0), Vector3(to, up + rise * to, 0.0), Vector3(to, low + rise * to, front),
+			Vector3(from, up + rise * from, 0.0), Vector3(to, low + rise * to, front), Vector3(from, low + rise * from, front)])
 
 
 static func _flat_slope(model: Dictionary) -> PackedVector3Array:

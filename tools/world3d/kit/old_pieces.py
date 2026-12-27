@@ -352,7 +352,7 @@ def lay(r, i, tone=4, reach=.02, cut=(), logs=False):
                 old.face(p, own=q, at=(cx, cy), up=up, above=above)
         if wood:
             if '_cap' not in i:
-                LH.shakes(r, specs, list(tags) if dorm else range(len(specs)), q, (cx, cy), up, above, tone, bool(dorm), i.endswith('_rim'), LH.VAR[0] if i[:3] in ('rx_', 'ry_') or dorm else None)
+                LH.shakes(r, specs, list(tags) if dorm else range(len(specs)), q, (cx, cy), up, above, tone, bool(dorm), i.endswith('_rim'), LH.VAR[0] if (i[:3] in ('rx_', 'ry_') or dorm) and LH.VAR[0] >= 0 else None)
             for p in rods:
                 purlin(p, q, (cx, cy), up)
             for p in branches:
@@ -717,6 +717,79 @@ def shifted(make, by, turn=0.0):
         own.v[k] = np.asarray(own.v[k], float).reshape(-1, 3) @ M + np.asarray(by, float)
 
 
+def clipped(make, planes):
+    """What make() adds, cut by half spaces a x + b h + c z + d >= 0 (or by those that planes(its corners) names); the pictures on its faces run on."""
+    p = PARTS[core._now[-1]]
+    f0, u0, v0 = len(p.f), len(p.uv), len(p.v)
+    make()
+    V = np.concatenate([np.asarray(v, float).reshape(-1, 3) for v in p.v])
+    if callable(planes):
+        planes = planes(np.concatenate([np.asarray(v, float).reshape(-1, 3) for v in p.v[v0:]]))
+    faces, mats, soft, uvs = p.f[f0:], p.m[f0:], p.s[f0:], [np.asarray(q, float) for q in p.uv[u0:]]
+    del p.f[f0:], p.m[f0:], p.s[f0:], p.uv[u0:], p.v[v0:]
+    p.n = sum(len(np.asarray(v).reshape(-1, 3)) for v in p.v)
+    k = 0
+    for f, m, s in zip(faces, mats, soft):
+        poly = [np.concatenate((V[i], uvs[k + j])) for j, i in enumerate(f)]
+        k += len(f)
+        for a, b, c, d in planes:
+            at = [a * q[0] + b * q[1] + c * q[2] + d for q in poly]
+            out = []
+            for q, r, dq, dr in zip(poly, poly[1:] + poly[:1], at, at[1:] + at[:1]):
+                if dq >= -1e-7:
+                    out.append(q)
+                if (dq > 1e-7 and dr < -1e-7) or (dq < -1e-7 and dr > 1e-7):
+                    out.append(q + (r - q) * dq / (dq - dr))
+            poly = out
+            if len(poly) < 3:
+                break
+        if len(poly) > 2:
+            add([q[:3] for q in poly], [list(range(len(poly)))], [tuple(q[3:]) for q in poly], m, s)
+
+
+def over_corner(foot, out):
+    """Where the board of a gable ends at its foot, if there is no roof to be seen on it: over the corner post (.12 past the corner of the house) as the
+    camera sees it, so it stops as much sooner as it stands out from the wall. foot, out: the axes and signs of its foot and of the street."""
+    n = np.asarray(foot, float)
+    return lambda V: [(*-n, .62 - (V @ np.asarray(out, float)).max())]
+
+
+def valley_end(sheet, style, way):
+    """The foot of a valley whose main roof ends right there at a gable (KitHouse._crease_at_gable), one cell: the main slope runs on down to the
+    wing's eave with its verge, the wing's slope begins at the crease x = z. way: along which axis the main ridge runs."""
+    x = way == 'x'
+    main, wing = ([(1, 0, -1, 0.)], [(-1, 0, 1, 0.)]) if x else ([(-1, 0, 1, 0.)], [(1, 0, -1, 0.)])
+    r = roofs(sheet, COVER.get(sheet.split('_')[-1], 'slate'))
+    LH.VAR[0] = 0
+    clipped(lambda: _make(sheet, 'r%s_eave_end' % way, style, 0), main)
+    LH.VAR[0] = -1 if r.cover == 'log' else 0  # (as in every valley: its shakes don't run on from cell to cell)
+    clipped(lambda: turned_slope(sheet, 'mid', style, 1, x), wing)
+    if r.cover == 'slate':
+        flashing(r, -.43, .995, 5)
+
+
+def turned_slope(sheet, kind, style, k, east_):
+    """A piece of a slope that looks south, or the same one turned to look east, as KitHouse turns it: so it meets its neighbours."""
+    shifted(lambda: _make(sheet, 'rx_' + kind, style, k), (0, 0, 0), 90 if east_ else 0)
+
+
+def flashing(r, a, b, n):
+    """A strip of lead in that valley, n sheets from a up the crease down to b. Each cell of the valley has its own (KitHouse._crease_at_gable), and each
+    runs a hand's breadth over the one below it."""
+    old.TONE[:] = roof_tone, old.MATTE
+    grey, wide, p = r.R3.albedo(('shared', 'lead'), -.05), .060, r.RS.SL
+    up = 2.41 + .132 + .92 * p  # (how high both slopes lie over the crease at x = 0, with their slates)
+    ts = [a + (b - a) * i / n for i in range(n + 1)]
+    for s, e in zip(ts, ts[1:]):
+        for east_ in (0, 1):  # each sheet lies on the one below it; in the old kit's axes, y = -z
+            q = lambda t, w, lap=0.: np.array((t, w - t, up + (w - t) * p + lap) if east_ else (t - w, -t, up + (w - t) * p + lap))
+            pts = [q(s, 0), q(e, 0, .010), q(e, wide, .010), q(s, wide)]
+            nor = np.array((0, -p, 1.) if east_ else (p, 0, 1.))
+            if np.cross(pts[1] - pts[0], pts[2] - pts[0]) @ nor < 0:
+                pts = pts[::-1]
+            old.flat(pts, (0, 0), 0, old.surface(np.asarray(grey) * (1.0 + .12 * east_)))
+
+
 def outside(make):
     """A piece on the plaster of its wall, which the kit keeps at z = 0."""
     shifted(make, (0, 0, -FACE['timber']))
@@ -996,12 +1069,21 @@ def _make(sheet, i, style, k):
         return SH.chimney(int(i[7:8].replace('_', '') or 1) - 1)
     if sheet == 'chimneys4':
         return chimney(int(i[7:] or 1) - 1)
+    if i == 'val_lead':
+        return flashing(roofs(sheet, 'slate'), -.43, .57, 4)
+    if i.startswith('val_end'):
+        return valley_end(sheet, style, i[-1])
+    if i.endswith('_eave_val'):  # the eave of the wing beside it, cut at the same crease
+        return clipped(lambda: turned_slope(sheet, 'eave', style, k, i[1] == 'y'), [(1, 0, -1, 1.) if i[1] == 'x' else (-1, 0, 1, 1.)])
     r = roofs(sheet, COVER.get(sheet.split('_')[-1], 'slate'))
     if '_gables_' in sheet:
         old.TONE[:] = wall_tone, old.CALM
         g, own, at, up, planes = gable(r, i, style)
         SH.ATTIC[0] = SH.attic(i, r.RS.SL, min(q.z0 for q in g.solids if isinstance(q, SH.Blocks))) if style == 'sandstone' else None
         return outside(lambda: (laid if stony(style) else put)(g, own, at, up, planes, seen=outer))
+    if i.endswith('_dn0_rim'):  # the board ends over the corner of the house: there is no roof to be seen on it
+        return clipped(lambda: _make(sheet, i + '_on', style, k), over_corner(*((0, 0, -1), (1, 0, 0)) if i[1] == 'x' else ((-1, 0, 0), (0, 0, 1))))
+    i = i.replace('_rim_on', '_rim')  # (another roof's eave goes on beside that corner: it runs on into it)
     cut = []
     if i.endswith('_rim'):  # the slope towards the viewer has its own end pieces: only the one behind the ridge is left
         rc = r.jobs[i][1].specs[0]['rc']
@@ -1069,7 +1151,7 @@ def dress(pieces, high, kit):
             continue
         if sheet == 'walls4_log' and i.startswith('plinth_') and 'corner' not in i:
             row.update(mesh=['log_plinth_' + c for c in 'abcd'], walk=True)
-        if sheet.startswith('roofs_') and sheet.endswith('_log') and i[:3] in ('rx_', 'ry_') and i[3:] in ('mid', 'mid2', 'peak', 'eave', 'end', 'eave_end', 'peak_end'):
+        if sheet.startswith('roofs_') and sheet.endswith('_log') and i[:3] in ('rx_', 'ry_') and i[3:] in ('mid', 'mid2', 'peak', 'eave', 'end', 'eave_end', 'peak_end', 'eave_val'):
             name = row['mesh'][0][:-2] if isinstance(row['mesh'], list) else row['mesh']
             row.update(mesh=[name.replace('_mid', '_slope') + '_' + c for c in 'abcd'], walk=True)
         for k, mesh in enumerate(row['mesh'] if isinstance(row['mesh'], list) else [row['mesh']]):

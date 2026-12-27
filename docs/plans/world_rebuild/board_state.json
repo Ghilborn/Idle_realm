@@ -1338,6 +1338,10 @@
    [
     "2026-12-27 05:28",
     "SANDSTONE SAMPLE, version 5, the last one before the owner's word; shown 2026-12-27, not in the game; parked: project folder world3d/parked/S2-39/sandstone_v5.patch (base 65d67bf3, README). Roof: JoinedRoof (3D view, sandstone only) turns the main ridge on L-shaped plans, so no lone gable stands behind the roof: 17 such sandstone houses in seeds 1, 7, 9, 12 before, 0 after; the same fault stands in 31 timber, 28 fieldstone, 17 log, 11 adobe houses, untouched. 12,700 triangles (18,500 before). 52 tests, check_house PASS. Touches kit_house.gd, old_pieces.py, kit.json, numbers.res: after a merge run kit_numbers.gd again."
+   ],
+   [
+    "2026-12-27 06:20",
+    "Sandstone v5 in the game (2a5c830e, owner: Yes, do both). Adobe and castle stone: other thread. Lone gables of the other styles ready, wait for the house-shapes push"
    ]
   ]
  },
@@ -1423,6 +1427,17 @@
    [
     "2026-12-25 21:16",
     "done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 and 9; 120 smithies of version 9 on ten seeds: all stations reachable, no way more than a step longer; bellows in 119, trough and coal in 120), w3 test world3d 62 passed, 2 failed (walkers, no 2D drawing: they fail here without this work too). check_house.py blacksmith general_store --seeds=5 --layout=9: HOUSE PASS. Pictures review/S2-42/smithy.jpg, store.jpg. No fresh reviewer looked: the coordinator wanted no further helpers. HOW: InteriorLayout._extras reads a type's extras list; lab and check_house take --layout=9. The smith's round takes trough and bellows first (settlement_town.gd _more_spots). kit.json: three rows added (bellows, quench_trough, on_shelves). FOR S3-20: the smithy's shelves still hold jars and bottles and may stand before a window; they want smith's wares."
+   ]
+  ]
+ },
+ "S3-01": {
+  "state": "claimed",
+  "by": "gen-stage3",
+  "since": "2026-12-27 06:20",
+  "log": [
+   [
+    "2026-12-27 06:20",
+    "claimed by gen-stage3"
    ]
   ]
  }

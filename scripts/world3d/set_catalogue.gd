@@ -217,7 +217,7 @@ static func place_in(layout: SettlementLayout) -> void:
 		if b.has("set") or bool(b.get("landmark", false)):
 			continue
 		for id in ids_for(String(b.type)):
-			if fits_side(id, String(b.facing)) and _put_on_lot(layout, b, id):
+			if int(info(id).get("since", 8)) <= BuildingShape.layout_version and fits_side(id, String(b.facing)) and _put_on_lot(layout, b, id):  # ("since": 9 in a set's json keeps it out of today's towns)
 				break
 
 

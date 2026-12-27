@@ -10,14 +10,18 @@ S3-24 and S3-27 were dropped together with their buildings (owner, 2026-12-23).
 
 **Every new building or room is checked in both styles**, smooth and at block size 0.0625 (`GUIDE.md` 8.1).
 
+**Started before the test street (owner, 2026-12-27: "Keep working on those and then start with phase 3 while you wait for my approval on those"):** the tasks that waited only on S2-23 no longer do. The test street itself (S2-18 to S2-23) stays open and comes after the owner's answers. What needs his yes in this stage still waits for it.
+
 **The generator's files** are `settlement_layout.gd` and `data/settlements.json`. Only one agent may hold them at a time; the board enforces it.
 
 **All changes to layouts are for layout version 9.** Worlds of version 8 and older must come out exactly as before: the check for that is part of every generator task.
 
+**A new set carries `"since": 9` in its json** until the owner has said yes to it in the towns of today: without it every city of version 8 with the 3D view takes it at once (`SetCatalogue.place_in`).
+
 ---
 
 ### S3-01 Layout version 9 and its lots
-needs: S2-23
+needs: -
 owns: `scripts/world/settlement/building_shape.gd`, `scripts/world/settlement/settlement_layout.gd`, `scripts/world/world_cache.gd`, `tests/test_w3_layout.gd`
 size: M
 gate: -
@@ -205,7 +209,7 @@ gate: -
 ---
 
 ### S3-09 Walls, gates and towers
-needs: S2-23, S2-11
+needs: S2-11
 owns: `tools/world3d/pieces/fort.py`, `data/world3d/pieces/fort.json`, `assets/world3d/pieces/fw_*`, `scripts/world3d/wall_layer.gd`
 size: L
 gate: -
@@ -313,7 +317,7 @@ gate: -
 ---
 
 ### S3-14 Three more taverns
-needs: S2-23, S1-23
+needs: S1-23
 owns: `tools/world3d/sets/tavern_cellar.py`, `data/world3d/sets/tavern_cellar.json`, `assets/world3d/sets/tavern_cellar/*`, `tools/world3d/sets/tavern_gallery.py`, `data/world3d/sets/tavern_gallery.json`, `assets/world3d/sets/tavern_gallery/*`, `tools/world3d/sets/tavern_garden.py`, `data/world3d/sets/tavern_garden.json`, `assets/world3d/sets/tavern_garden/*`
 size: XL
 gate: -
@@ -339,7 +343,7 @@ gate: -
 ---
 
 ### S3-15 Two inns
-needs: S2-23, S1-23
+needs: S1-23
 owns: `tools/world3d/sets/inn_coach.py`, `data/world3d/sets/inn_coach.json`, `assets/world3d/sets/inn_coach/*`, `tools/world3d/sets/inn_corner.py`, `data/world3d/sets/inn_corner.json`, `assets/world3d/sets/inn_corner/*`
 size: L
 gate: -
@@ -390,7 +394,7 @@ gate: -
 ---
 
 ### S3-17 Three villas
-needs: S2-23, S1-23
+needs: S1-23
 owns: `tools/world3d/sets/villa_court.py`, `data/world3d/sets/villa_court.json`, `assets/world3d/sets/villa_court/*`, `tools/world3d/sets/villa_tower.py`, `data/world3d/sets/villa_tower.json`, `assets/world3d/sets/villa_tower/*`, `tools/world3d/sets/villa_terrace.py`, `data/world3d/sets/villa_terrace.json`, `assets/world3d/sets/villa_terrace/*`
 size: L
 gate: -
@@ -414,7 +418,7 @@ gate: -
 ---
 
 ### S3-18 The castle
-needs: S2-23, S1-23
+needs: S1-23
 owns: `tools/world3d/sets/castle.py`, `data/world3d/sets/castle.json`, `assets/world3d/sets/castle/*`
 size: XL
 gate: -
@@ -612,7 +616,7 @@ gate: -
 ---
 
 ### S3-28 The three guilds
-needs: S2-23, S1-23
+needs: S1-23
 owns: `tools/world3d/sets/warriors_guild.py`, `data/world3d/sets/warriors_guild.json`, `assets/world3d/sets/warriors_guild/*`, `tools/world3d/sets/mages_guild.py`, `data/world3d/sets/mages_guild.json`, `assets/world3d/sets/mages_guild/*`, `tools/world3d/sets/rangers_guild.py`, `data/world3d/sets/rangers_guild.json`, `assets/world3d/sets/rangers_guild/*`
 size: XL
 gate: -
@@ -638,7 +642,7 @@ gate: -
 ---
 
 ### S3-29 Temple and chapel
-needs: S2-23, S1-23
+needs: S1-23
 owns: `tools/world3d/sets/temple.py`, `data/world3d/sets/temple.json`, `assets/world3d/sets/temple/*`, `tools/world3d/sets/chapel.py`, `data/world3d/sets/chapel.json`, `assets/world3d/sets/chapel/*`
 size: L
 gate: -
@@ -710,7 +714,7 @@ gate: -
 ---
 
 ### S3-37 How the generator furnishes a room
-needs: S2-23
+needs: -
 owns: `scripts/world/settlement/interior_layout.gd`, `scripts/world3d/furnish.gd`, `data/world3d/furnish/_common.json`, `tests/test_w3_furnish.gd`
 size: L
 gate: -

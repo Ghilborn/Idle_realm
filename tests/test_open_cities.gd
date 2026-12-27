@@ -559,7 +559,15 @@ func planting() -> void:
 			_check(bad == 0, "%s: %d planting rule breaks (island not blocked, tree hides a street / crowds a building)" % [tag, bad])
 			_check(islands_n > 0 and trees > 20, "%s: %d island cells, %d trees" % [tag, islands_n, trees])
 			for p: Dictionary in town.props:
-				_check(not town.is_island(p["cell"]), "%s: a prop stands on an island at %s" % [tag, p["cell"]])
+				_check(not town.is_island(p["cell"]) or p["cell"] in town.statues, "%s: a prop stands on an island at %s" % [tag, p["cell"]])
+			# Only the statues stand there (S2-11, the owner approved the street things on 2026-12-26): on open lawn, a step from every kerb and tree.
+			_check(town.statues.size() <= int(GameData.load_json("res://data/settlements.json").dressing.town.statue), "%s: %d statues" % [tag, town.statues.size()])
+			for c: Vector2i in town.statues:
+				var on := town.props.filter(func(p: Dictionary) -> bool: return p["cell"] == c)
+				_check(on.size() == 1 and String(on[0]["kind"]).begins_with("statue"), "%s: not one statue alone at %s" % [tag, c])
+				for k in 9:
+					var n := c + Vector2i(k % 3 - 1, k / 3 - 1)
+					_check(town.is_island(n) and not SettlementPlanting.is_blocking(town.plant_at(n)), "%s: the statue at %s stands at a kerb or a tree" % [tag, c])
 			# Every door is still reachable from the market over the town's open cells, trees and islands blocked.
 			var open := {}
 			for k in [T.Kind.ROAD, T.Kind.PLAZA, T.Kind.ALLEY, T.Kind.DOCK, T.Kind.YARD, T.Kind.GARDEN, T.Kind.FIELD, T.Kind.CLEARING, T.Kind.FLOOR]:

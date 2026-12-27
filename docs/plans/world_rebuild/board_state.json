@@ -843,7 +843,7 @@
   ]
  },
  "S2-29": {
-  "state": "review",
+  "state": "done",
   "by": "helper-hedges",
   "since": "2026-12-26 23:36",
   "log": [
@@ -918,6 +918,10 @@
    [
     "2026-12-27 03:13",
     "Version 3 (the sample was 1, the first push 2), pushed 23c021be and 924bb023: single leaves with gaps, solid on the drawn cells, switched on. Triangles a cell in the game 164-212 before, 176-226 now. Hedge towns at Medium, day: 141,000 to 159,000 triangles, 96 to 113 draws. Tests: 61 of 61 (hedge, pieces, towns, paths, riding), 152 of 152 (3D view, saves, land). Not tried: the whole suite, a phone, townsfolk and monsters walking live at a hedge."
+   ],
+   [
+    "2026-12-27 03:13",
+    "approved by the owner: \"Make solid, 1 more pass on all hedges to make leaves more separeted and realistic. Then approved\""
    ]
   ]
  },

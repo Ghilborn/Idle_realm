@@ -497,6 +497,8 @@ func place_of(walker: Walker, shift_px := Vector2.ZERO) -> Vector3:
 		p += Iso3D.across(walker.position - world.map_to_local(walker.cell))  # (slid onto a bench)
 	if _kerb != null and not Upstairs.is_upstairs(walker.cell):  # up onto the kerb and down again
 		p.y += _kerb.step_up(Vector2(p.x, p.z) + Vector2(Iso3D.origin))
+	if not Upstairs.is_upstairs(walker.cell):
+		p.y += HouseShapes.step_up(walker.cell, Vector2(p.x, p.z) + Vector2(Iso3D.origin))
 	return p + Iso3D.across(shift_px) + Vector3.UP * settle(p, walker)
 
 

@@ -1850,6 +1850,8 @@ def main():
     OLD = old_pieces.dress(PIECES, HIGH, KIT)
     import insides
     OLD.update(insides.dress(PIECES))
+    import shapes  # (S2-34)
+    OLD.update(shapes.dress(PIECES, HIGH, KIT))
     write_kit()
     only = OPT.get('only', '').split(',') if OPT.get('only') else []
     folder = os.path.join(BUILD, 'kit')

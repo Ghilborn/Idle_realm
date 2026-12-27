@@ -455,7 +455,7 @@ static func _refresh() -> void:
 # --- asking for a house ------------------------------------------------------------------------------------------------------------
 
 static func _house_key(b_: Dictionary, inside_: bool) -> int:
-	return hash([int(b_.get("sid", 0)), b_.rect, b_.get("type", ""), b_.get("door", 0), b_.get("parts", []), b_.get("vseed", 0), b_.get("box_stories", 1), inside_])
+	return hash([int(b_.get("sid", 0)), b_.rect, b_.get("type", ""), b_.get("door", 0), b_.get("parts", []), b_.get("vseed", 0), b_.get("box_stories", 1), inside_, b_.get("shapes")])
 
 
 ## Starts making the house, or its rooms, on another thread.
@@ -563,6 +563,7 @@ static func forget() -> void:
 	_jobs.clear()
 	_made.clear()
 	_order.clear()
+	HouseShapes.forget()
 
 
 # --- on the other thread -----------------------------------------------------------------------------------------------------------
@@ -576,7 +577,7 @@ static func _work(j: Job) -> void:
 	var t0 := Time.get_ticks_usec()
 	var none: Array[String] = []
 	var dice := _dice(j.full if j.before.is_empty() else j.before, j.corner)
-	j.view = put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards)
+	j.view = HouseShapes.dress(put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards), j.b)
 	j.room = steps(j.room)
 	j.upper = steps(j.upper)
 	_lacking(j.full, none)
@@ -593,7 +594,7 @@ static func _work(j: Job) -> void:
 				kind.append([p.tag, p.cell - j.corner, p.size, p.facing, p.get("shift")])
 			for d: Dictionary in f.doors:
 				kind.append([d.cell - j.corner, d.to - j.corner])
-	var key := hash([dice, j.inside, kind, j.floor_kind])
+	var key := hash([dice, j.inside, kind, j.floor_kind, j.b.get("shapes")])
 	_lock.lock()
 	var there: Variant = _made.get(key)
 	_lock.unlock()
@@ -603,7 +604,7 @@ static func _work(j: Job) -> void:
 	var m := Made.new()
 	m.key = key
 	m.inside = j.inside
-	var how := lie(j.full, Vector2(j.corner), dice)
+	var how := HouseShapes.lie(lie(j.full, Vector2(j.corner), dice), j.b)
 	var spots := _outside(j, dice, m)
 	if m.smoke != Vector3.INF:
 		m.smoke.y -= how.dip(m.smoke)
@@ -666,14 +667,16 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 	var seen := {}
 	for p: Dictionary in j.view:
 		var s := spot(p, corner, dice, seen)
+		HouseShapes.move(s, p)
 		if String(p.id).begins_with("wall_door_closed"):  # the leaf shut and wide open
 			var q := p.duplicate()
 			q.id = String(p.id).replace("closed", "open")
 			var o := spot(q, corner, dice, {})
 			var swings := {} if o.is_empty() or s.is_empty() else Door3D.of(s.mesh + " " + o.mesh, _numbers[s.mesh], _numbers[o.mesh])
 			if not swings.is_empty():
+				swings = HouseShapes.stepped(p, swings, _numbers)
 				m.leaf = {"hinge": s.at * swings.hinge, "angle": swings.angle}
-				_put(out, "front_wall", s.merged({"mesh": s.mesh + " wall", "model": swings.wall}, true))
+				_put(out, "front_wall", s.merged({"mesh": swings.get("name", s.mesh) + " wall", "model": swings.wall}, true))
 				_put(out, "front_wall", {"mesh": "floor_boards", "model": _boards(_seen_through(j.b), {}, j.corner, 0.0), "at": Transform3D.IDENTITY, "id": "floor", "roof": false})
 				s = s.merged({"mesh": s.mesh + " leaf", "model": swings.leaf}, true)
 			elif not o.is_empty():
@@ -687,6 +690,8 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 				_put(out, "front_shop_shut", o)
 		elif String(p.id).begins_with("wall_window") and m.street.size() < 3:
 			m.street.append([_out_of(s.at, 0.7), 0.8, 2.8])
+		elif p.has("keep"):  # (a bay or a chimney outside: HouseShapes)
+			HouseShapes.lights(m, p, s)
 		if s.is_empty():
 			continue
 		var part: String = s.part
@@ -1606,6 +1611,9 @@ static func _shade(list: Array, how: Lie) -> ArrayMesh:
 		if id_ == "floor" or id_.begins_with("lantern") or id_.begins_with("sign"):
 			continue
 		var name_ := String(s.mesh).trim_suffix(" wall")  # (a wall whose door swings is a model of its own)
+		if name_.begins_with("shape_") and not id_.begins_with("wall_"):
+			v.append_array(s.at * HouseShapes.sun(name_))
+			continue
 		var walls := id_.begins_with("wall_") or id_.begins_with("upper_") or id_.begins_with("plinth_")
 		var stack := id_.begins_with("chimney") or id_.begins_with("jetty") or id_.begins_with("post_outer")
 		if not walls and not stack and not id_.left(3) in ["rx_", "ry_", "hip"] and not id_.begins_with("dormer") and not id_.contains("_rim") or s.get("cut", INF) < INF or not _numbers.has(name_):
@@ -1964,6 +1972,7 @@ func setup(building: Dictionary) -> bool:
 		push_error("KitHouse: %s cannot stand: %s" % [id, problem])
 		return false
 	_skin = j.made
+	HouseShapes.stand(b)
 	_use(_skin, 1)
 	_show(_skin)
 	if _skin.smoke != Vector3.INF and posmod(_seed, 3) > 0:

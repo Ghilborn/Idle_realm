@@ -23,7 +23,7 @@ const WORLD_SCRIPTS: Array[String] = ["world_generator", "continent_layout", "mo
 	"settlement/settlement_layout", "settlement/settlement_site", "settlement/light_plan", "settlement/site_sampler", "settlement/lot_splitter",
 	"settlement/fortifications", "settlement/waterfront", "settlement/street_network", "settlement/building_shape",
 	"settlement/island_shape", "settlement/island_curve", "settlement/interior_layout",
-	"roof_plan", "../world3d/set_catalogue"]
+	"roof_plan", "../world3d/set_catalogue", "../world3d/house_shapes"]
 const MAGIC := "IRWC"
 const EXT := ".world"
 
@@ -46,6 +46,8 @@ static func key_for(seed_value: int, gen: WorldGenerator = null) -> Dictionary:
 		"continent_version": cv, "world_size": ws, "data": _hash_of_data()}
 	if SetCatalogue.in_towns():
 		key["sets"] = hash(SetCatalogue.ids())  # (finished buildings have other doors: the ways to the services differ)
+	if HouseShapes.on():
+		key["shapes"] = 1  # (bays and chimneys outside are solid)
 	return key
 
 
@@ -53,7 +55,7 @@ static func _hash_of_data() -> int:
 	if _data_hash != 0:
 		return _data_hash
 	var h := 17
-	for dir in ["res://data", "res://data/settlement", "res://data/world3d/sets"]:  # (nothing else of data/world3d: a change of the light must not cost the caches)
+	for dir in ["res://data", "res://data/settlement", "res://data/world3d/sets", "res://data/world3d/kit"]:  # (nothing else of data/world3d: a change of the light must not cost the caches)
 		var d := DirAccess.open(dir)
 		if d == null:
 			continue

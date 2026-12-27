@@ -240,6 +240,8 @@ static func is_clear(gen: WorldGenerator, town: SettlementTown, p: Vector2, way:
 		var r: Rect2i = b.rect
 		if not r.grow(3).has_point(cell):
 			continue
+		if HouseShapes.in_the_way(b, p):
+			return false
 		if b.get("door") is Vector2i:
 			var door := Vector2(b.door) + Vector2(0.5, 0.5)
 			var to := Vector2(KerbLines._way_out(b))

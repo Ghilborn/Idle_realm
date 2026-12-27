@@ -719,8 +719,8 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 			at = h.house.inside()  # (v16: in the city house that moved out: in the same house, on its land)
 		elif Upstairs.is_upstairs(at) and not h.world().generator.is_walkable(at):
 			at = h.nearest_walkable(at, 6)  # (B4: an upper floor now has its layout's furniture where they stood)
-		elif h.world().generator.hedge_at(at):
-			at = h.nearest_walkable(at, 6)  # (saved before the hedges round the towns were solid)
+		elif h.world().generator.hedge_at(at) or HouseShapes.stands_at(h.world().generator, at):
+			at = h.nearest_walkable(at, 6)  # (saved before the hedges round the towns, or the bays and chimneys of its houses, were solid)
 		elif from < 5 and Dungeons.is_dungeon(at) and not h.world().generator.is_walkable(at):
 			at = h.world().generator.town.spawn_cell  # (v5: hero was in a dungeon removed by the 3-biome overhaul)
 		elif from < 7 and Dungeons.is_dungeon(at) and not h.world().generator.is_walkable(at):

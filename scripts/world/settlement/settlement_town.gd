@@ -229,6 +229,7 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	_clear_porches()
 	_make_tied_horses()
 	TownDressing.add(self)
+	HouseShapes.lay(self)
 	spawn_cell = _clear_spawn(settlement.spawn_cell())
 	_make_people()
 	piers()  # (made now: the drawing asks from worker threads)

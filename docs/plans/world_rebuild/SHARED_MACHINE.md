@@ -13,6 +13,8 @@ Read this after `HELPER.md`; it holds where the two differ. Every command and ti
 - `w3 test` may end with "exit -6 ... CHECK FAILED" although every test passed: Godot stumbles while closing. Go by the line "N passed, 0 failed" and say so.
 
 ## Rules of the round (coordinator)
+- **No work past version 5 of any piece without the owner's feedback or approval** (the hard rule in `HELPER.md`): number the versions, a piece started again keeps its count, stop at v5 at the latest and show it.
+- Before you begin, look whether the thing was already started: `git log --all --oneline -i --grep=WORD`, `handover/parked/`, `w3 show TASK`. The handover is not complete. Say in your report what you reused.
 - One task, one sample. Look at it close up beside the owner's own models before you hand it over, and give an honest score out of 10 against a finished $100 game. At most two rounds of polish. No films.
 - You don't talk to the owner and you don't start helpers. A question for him goes into your report.
 - Push only with `w3 push` (branch `world3d`), and only what the brief lets you push. The repository is public: no names, addresses or personal paths.
@@ -76,7 +78,4 @@ Blocky look: add `--voxel=0.0625` to any of them (kit sheet: a third part, `hous
 - `old_house.py` only makes one whole house from the old kit's shapes, to judge proportions: `w3 blender tools/world3d/kit/old_house.py -- --plain --house=sandstone/1-45` (67 s, 66,000 triangles, a .blend in `build/world3d/kit`, not a kit piece).
 - Today's sandstone to beat: seed 1, `--start=sid45 --outside=corner`, and `house:sandstone/house:14`.
 
-**Townsfolk, S2-13.** Read `crowd.gd`, `actor_layer.gd` (`_make`, `_follow`, `_gait`, `_step_by_pace`), top of `lod_actor.py`. Skip `actors.json` (only: which kind of walker has a body and which a flat card).
-- Further than the board and the handover say: commit `b601f7e7` has bodies for all 43 looks, the sitting pose and new skin and hair colours. The parked patch no longer applies and is probably in there already; use only its picture scripts (they need their paths changed). `folk_look.gd` shows people side by side.
-- `crowd.sh` runs `look_parts.gd` (which outfit parts a look wears) and `lod_actor.py` (one mesh `near`, one `far`, three pictures, into `assets/world3d/crowd`). `ActorLayer` follows each walker; `Crowd.dress` puts the body on, `Crowd.step` decides who moves every frame.
-- Open: walking clip against speed, light dots on the leggings, the cost of 20 to 30 people.
+**Townsfolk, S2-13.** Closed: the bodies of all 43 looks are in (`b601f7e7`) and approved; the owner dropped all further work on them.

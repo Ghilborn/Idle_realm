@@ -14,6 +14,11 @@ You do one task of the world rebuild and hand it over. Read this page and your t
 - Only the branch `world3d` is pushed, never `main`, never by force. No pull requests.
 - The repository is public: no names, mail addresses or paths of people in files or commits.
 
+**Hard rule of the owner (2026-12-27): "no work past v5 without getting my feedback or approval".**
+- Number the versions of every piece from v1: each time you remake or change its look and judge it again, that is a new version. The number stands in your board note, in the picture's file name and in your report.
+- A piece that is started again, or taken over from somebody else, keeps its count.
+- Stop at v5 at the latest and show what you have, with its honest score. Go on only after the owner's feedback or yes. A yes is still needed before anything spreads, however early the version.
+
 ## Start
 
 The repository has to be attached to your session with write access: `Ghilborn/Idle_realm`. Your task is a name like S2-07; its kind stands in its line `fetch:`.

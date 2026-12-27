@@ -125,6 +125,7 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	var type := String(building.get("type", ""))
 	var tdef: Dictionary = BuildingShape.versioned(_types.get(type, {}))
 	var plan := furnish_plan(type)
+	var plain := tdef
 	if not plan.is_empty():
 		tdef = _planned(tdef, plan, building)
 	var cfg: Dictionary = _rules.get("layout", {})
@@ -200,6 +201,22 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 				best = a
 			if a.missing == 0 and not a.failed:
 				break
+		# New worlds: every smithy has all three, whatever its shape (the owner). Then its workshop is one hall without a shop beside it.
+		if tdef.has("composed") and (int(best.missing) > 0 or bool(best.failed)):
+			var hall := _stations_only(plain, own)
+			hall["rooms"] = (hall.rooms as Array).filter(func(r: Dictionary) -> bool: return (hall.furniture.get(r.type, []) as Array).any(func(t: Variant) -> bool: return own.has(t)))
+			hall["wing_room"] = (hall.rooms as Array)[0].type  # (and its wing belongs to it: the smelter may stand there)
+			for attempt in int(cfg.get("station_rescue_tries", 64)):
+				rng.seed = hash([seed_value, int(building.get("id", 0)), "hall", attempt])
+				var a := _attempt(hall, cfg, rng, W, H, inner, entry, stories, sc, attempt > 0)
+				if not a.failed and own.all(func(t: Variant) -> bool: return (a.floors[0] as Floor).pieces.any(func(q: Dictionary) -> bool: return q.tag == t)):
+					a.missing = 0
+					a.score = 0
+					a.problems = []
+				if a.score < best.score:
+					best = a
+				if a.missing == 0 and not a.failed:
+					break
 	var extras: Array = tdef.get("extras", [])
 	if BuildingShape.layout_version >= EXTRAS_FROM and not extras.is_empty() and not best.floors.is_empty():
 		# Room for all a trade keeps: other dice are tried too, as long as the rooms come out no worse without it.
@@ -265,6 +282,9 @@ static func _extras(fl: Floor, extras: Array, dice: int) -> int:
 	for want: Array in extras:
 		got <<= 1
 		var tag := String(want[1])
+		if fl.pieces.any(func(q: Dictionary) -> bool: return q.tag == tag and fl.rooms[q.room].type == want[0]):
+			got |= 1  # (a composed room has it already: "beside")
+			continue
 		var rule: Dictionary = _rules.get("pieces", {}).get(tag, {})
 		var kept := {}  # (cells somebody works on or stands at to use something)
 		for q: Dictionary in fl.pieces:
@@ -1007,6 +1027,9 @@ static func _stations_only(tdef: Dictionary, own: Array) -> Dictionary:
 		var tags: Array = furn[rt]
 		if tags.any(func(t: Variant) -> bool: return own.has(t)):
 			furn[rt] = tags.filter(keep)
+			if (lean.get("composed", {}) as Dictionary).has(rt):  # (the same for a room that is composed)
+				var all: Dictionary = lean.composed[rt]
+				lean.composed[rt] = {"focal": all.get("focal", []), "stations": all.get("stations", []), "lean": true}
 	return lean
 
 
@@ -1597,7 +1620,7 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 	var fire := Rect2i(focal.pos, focal.size) if not focal.is_empty() else Rect2i(room.entry, Vector2i.ONE)
 	# (the ends of a forge are kept for its bellows: _extras)
 	var ends: Array[int] = []
-	if not focal.is_empty() and focal.tag == "forge":
+	if not focal.is_empty() and focal.tag == "forge" and not want.get("lean", false):
 		var along := DIRS[(int(focal.facing) + 1) % 4].abs()
 		for c: Vector2i in [focal.pos - along, focal.pos + (Vector2i(focal.size) - Vector2i.ONE) * along + along]:
 			for back: Vector2i in [Vector2i.ZERO, DIRS[focal.facing]]:
@@ -1623,6 +1646,15 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 				and pieces_cfg.get(tag, {}).get("required", false):
 			ctx.missing += 1
 			out.problems.append("no %s in %s (floor %d, %d cells)" % [tag, room.type, fl.level, room.cells.size()])
+	for tag: String in want.get("beside", []):  # (what belongs to the light and the stations, before anything else takes its place)
+		put.call(tag, func(c: Dictionary) -> float:
+			if _in_room(fl, ri, c.pos):  # (only in the row of the back walls, where nobody walks; else _extras looks for a place)
+				return -INF
+			var s := 0.0
+			for q: Dictionary in room.pieces:
+				if q.role == "workstation" and q.tag != "anvil":
+					s -= _rect_dist(Rect2i(q.pos, q.size), Rect2i(c.pos, c.size))
+			return s)
 	# The group before it.
 	for g: Dictionary in want.get("group", []):
 		if room.cells.size() < int(g.get("from_cells", 0)) or (g.has("instead_of") and not _piece_of(fl, ri, String(g.instead_of)).is_empty()):

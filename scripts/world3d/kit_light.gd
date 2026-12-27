@@ -16,8 +16,9 @@ const WARM := Color(1.0, 0.635, 0.333)
 ## tag -> [strength, how far in front of the middle, height of the flame, its size, how wide the bright middle is], the strongest first
 const FIRES := {"cooking_pot": [2.9, 0.55, 0.18, 0.5, 1.5], "hearth": [2.9, 0.55, 0.18, 0.5, 1.5], "forge": [2.8, 0.45, 0.66, 0.30, 1.4],
 	"oven": [2.5, 0.6, 0.2, 0.4, 1.4], "smelter": [2.2, 0.75, 0.2, 0.2, 1.3], "smoker": [1.9, 0.6, 0.18, 0.4, 1.3]}
-const STANDS := ["table", "round_table", "booth", "long_table", "side_table", "small_table", "low_table", "counter", "bar_counter", "goods_table", "work_table", "scribe_table", "alchemist_table",
+const STANDS := ["table", "round_table", "booth", "long_table", "side_table", "small_table", "low_table", "counter", "bar_counter", "scribe_table", "alchemist_table",
 	"enchanter_table", "fletching_bench", "chest", "strongbox", "barrel"]  # what may carry the room's candle, the best first
+const ISLES := ["goods_table", "work_table"]  # and in new worlds, after a counter (rank 9). Not in STANDS: its order is what the numbers below go by
 const STACKS := ["crate_stack", "keg_stack", "barrel_stack", "isle_crates", "log_pile", "sack_pile"]  # and where there is nothing else
 const TALL := ["shelf", "bookshelf", "wardrobe", "weapon_rack", "tool_rack", "saddle_rack", "armour_stand", "forge", "bellows", "smelter", "oven", "cooking_pot", "hearth", "smoker",
 	"loom", "mirror", "keg", "bunk", "timber_stack", "fish_rack", "net_rack"]  # no lantern hangs behind these
@@ -66,13 +67,18 @@ static func plan(floor_: Dictionary, corner: Vector2i, from: Vector2i, tops: Dic
 			out.append(one)
 		var most := 0.0
 		for f: Dictionary in floor_.get("furniture", []):
-			if f.room == r.id and tops.has(f.id) and STANDS.has(f.tag):
+			if f.room == r.id and tops.has(f.id) and rank(f.tag) >= 0:
 				most = maxf(most, sum_at(out, r.id, _middle(f, corner)))
 		if most > BLEACH:
 			for l in out:
 				if l.room == r.id:
 					l.power *= BLEACH / most
 	return out
+
+
+## How gladly a thing carries the candle, 0 the most; -1: not at all.
+static func rank(tag: String) -> int:
+	return 9 if tag in ISLES else STANDS.find(tag)
 
 
 static func _goods(floor_: Dictionary, room: Variant) -> bool:
@@ -84,7 +90,7 @@ static func _pool(r: Dictionary, floor_: Dictionary, corner: Vector2i, tops: Dic
 	var best := {}
 	var most := 3.0 if _goods(floor_, r.id) else 4.2
 	for f: Dictionary in floor_.get("furniture", []):
-		if f.room != r.id or not tops.has(f.id) or STANDS.find(f.tag) < 0 or STANDS.find(f.tag) > 10:
+		if f.room != r.id or not tops.has(f.id) or rank(f.tag) < 0 or (rank(f.tag) > 8 and not f.tag in ISLES):
 			continue
 		var near := INF
 		for l in lamps:
@@ -141,15 +147,15 @@ static func _of_room(r: Dictionary, floor_: Dictionary, corner: Vector2i, from: 
 	var best := {}
 	var least := INF
 	for f: Dictionary in floor_.get("furniture", []):
-		var rank := STANDS.find(f.tag)
-		if f.room != r.id or rank < 0 or not tops.has(f.id):
+		var nth := rank(f.tag)
+		if f.room != r.id or nth < 0 or not tops.has(f.id):
 			continue
 		var p := _middle(f, corner)
-		var cost := p.distance_to(mid) - 0.25 * p.distance_to(door) + (0.0 if rank < 9 else (1.5 if rank < 13 else 4.0))
+		var cost := p.distance_to(mid) - 0.25 * p.distance_to(door) + (0.0 if nth < 9 else (1.5 if nth < 13 else 4.0))
 		if cost < least:
 			least = cost
 			best = f
-	if not best.is_empty() and STANDS.find(best.tag) < 13:
+	if not best.is_empty() and rank(best.tag) < 13:
 		return _candle(best, corner, tops)
 	var hook := _hook(r, floor_, corner, mid, rim)
 	if not hook.is_empty():

@@ -1516,7 +1516,7 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		return
 	var top: float = float(k.top) * tall if k.has("top") else HANDY.get(tag, box.end.y * tall)
 	tops[f.id] = top
-	if KitLight.STANDS.has(tag) and tag != "barrel" and top > 0.0 and not k.get("bare", false):
+	if KitLight.rank(tag) >= 0 and tag != "barrel" and top > 0.0 and not k.get("bare", false):
 		var counter: bool = tag.ends_with("counter")
 		m.tops[level].append({"at": Vector3(mid.x, y + top, mid.y), "slot": "bar_top" if tag == "bar_counter" else ("shelf" if counter or tag in ["chest", "strongbox"] else "table_top"),
 			"room": 0.34 if counter else (0.24 if wide * deep < 2.0 else 0.4), "turn": f.facing in ["E", "W"] and counter, "id": f.id, "tag": tag})

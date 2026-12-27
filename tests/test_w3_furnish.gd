@@ -18,7 +18,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: older worlds keep their rooms", unchanged], ["world3d: a composed room has its light, its corners and its ways", composed], ["world3d: clutter is only seen", clutter], ["world3d: an opened house leaves out what nobody sees", unseen]]
+	return [["world3d: older worlds keep their rooms", unchanged], ["world3d: a composed room has its light, its corners and its ways", composed], ["world3d: clutter is only seen", clutter], ["world3d: an opened house leaves out what nobody sees", unseen], ["world3d: older worlds keep their lamps", lamps], ["world3d: a new smithy of any shape has its three stations", smithies]]
 
 
 func _at(version: int, what: Callable) -> void:
@@ -177,3 +177,33 @@ func unseen() -> void:
 	var bare: int = (KitHouse.melt([spot], null, true, true)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
 	_check(bare < front and front < all, "a shelf: %d, front %d, bare %d" % [all, front, bare])
 	_check((KitHouse._solid([spot]).surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() == all, "its shadow lacks something")
+
+
+## The lamps of a room stand where its things say (KitLight): today's worlds keep theirs, whatever new things new worlds have.
+const LAMPS := {7: 2449285615, 9: 3226661882}  # taken with the code from before S3-37
+
+func lamps() -> void:
+	_at(8, func(s: int, all: Array) -> void:
+		var out := []
+		for b: Dictionary in all:
+			if b.get("plot", false) or not Interiors.handles(b) or not KitHouse.lacks(b).is_empty():
+				continue
+			var j := KitHouse._take(b, true)
+			if j.problem == "":
+				for l: Dictionary in j.made.lights[0] + j.made.lights[1]:
+					out.append("%s %s %s %.1f %.1f %.1f %.1f" % [b.type, l.by, l.tag, l.at.x + 0.003, l.at.y + 0.003, l.at.z + 0.003, l.power + 0.003])
+		_check(hash(out) == LAMPS[s], "the lamps of world %d moved: %d" % [s, hash(out)]))
+
+
+func smithies() -> void:
+	var was := BuildingShape.layout_version
+	BuildingShape.set_layout_version(9)
+	var some: Array = preload("res://tests/test_forge_rules.gd").buildings()
+	for i in range(0, some.size(), 11):
+		var lay := InteriorLayout.generate(some[i], 7)
+		if lay.get("empty", true):
+			continue  # (a shape whose door is not in its wall)
+		var tags: Array = (lay.floors[0].furniture as Array).map(func(p: Dictionary) -> String: return p.tag)
+		for tag: String in ["forge", "anvil", "smelter"]:
+			_check(tags.count(tag) == 1, "%s %s, %d parts: %d of %s" % [some[i].rect.size, some[i].facing, (some[i].get("parts", []) as Array).size(), tags.count(tag), tag])
+	BuildingShape.set_layout_version(was)

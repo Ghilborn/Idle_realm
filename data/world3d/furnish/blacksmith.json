@@ -12,6 +12,7 @@
 		"forge": {
 			"focal": ["forge"],
 			"stations": ["smelter"],
+			"beside": ["ore_bin"],
 			"corners": ["coal_heap", "log_pile", "crate_stack", "barrel_stack"],
 			"corners_vary": false,
 			"middle": ["work_table", "isle_coal", "isle_barrels", "work_table", "isle_crates"],

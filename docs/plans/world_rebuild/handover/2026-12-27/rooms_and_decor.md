@@ -5,10 +5,10 @@ For somebody who has seen none of it. Branch `world3d`. Everything named here is
 | Piece | State | Commit | How to see it |
 |---|---|---|---|
 | Rooms, version 5 (home, smithy, store) | shown; the owner wants one more pass (point 7) | `2711c98e` | replaced by the draft below; `git show 2711c98e` |
-| **Rooms, the pass after version 5** | **half done, off in the game** | the commit that adds this file | `--layout=9`, see 2 |
+| **Rooms, the pass after version 5** | **half done, off in the game** | `b5937f2d` | `--layout=9`, see 2 |
 | List of all decor and furniture | done, 325 models | `c238ba49`, and this folder's `decor_catalogue/` | open the pictures |
 | 47 good models made usable in houses | done | `c238ba49` | names `_m`, `fine_`, `out_` in `data/world3d/kit.json` |
-| 27 new pieces and full inner walls | made, seen close up by the helper only | the commit that adds this file | `pictures/new_pieces_first_look.jpg` |
+| 27 new pieces and full inner walls | made, seen close up by the helper only | `b5937f2d` | `pictures/new_pieces_first_look.jpg` |
 | Fade round the hero, version 5 | **approved** ("Fade approved as shown"), on | `5603f682` | always on |
 | Opened houses lighter | done, on | `8a41ea92` | always on |
 | Kerbs missing after a far jump, lighter streets | done, on | `b00b308e` | always on |

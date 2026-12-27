@@ -1334,6 +1334,10 @@
    [
     "2026-12-27 01:41",
     "SANDSTONE SAMPLE, version 4 (version 1: the first pieces of 25 Dec), made and shown to the owner 2026-12-27; parked outside the repository in the project folder world3d/parked/S2-39 (patch and README), pictures in world3d/review/S2-39. The makers are pushed: sand_house.py, sculpt/sand_faces.py, --style=sandstone. 26 of 26 house and kit tests, HOUSE PASS (worlds 1, 7). The two-storey house has 18,400 triangles, 14,000 wanted. Clay tiles are made with it: adobe with a tile roof wears them after the yes. Adobe, castle stone: separate helpers."
+   ],
+   [
+    "2026-12-27 05:28",
+    "SANDSTONE SAMPLE, version 5, the last one before the owner's word; shown 2026-12-27, not in the game; parked: project folder world3d/parked/S2-39/sandstone_v5.patch (base 65d67bf3, README). Roof: JoinedRoof (3D view, sandstone only) turns the main ridge on L-shaped plans, so no lone gable stands behind the roof: 17 such sandstone houses in seeds 1, 7, 9, 12 before, 0 after; the same fault stands in 31 timber, 28 fieldstone, 17 log, 11 adobe houses, untouched. 12,700 triangles (18,500 before). 52 tests, check_house PASS. Touches kit_house.gd, old_pieces.py, kit.json, numbers.res: after a merge run kit_numbers.gd again."
    ]
   ]
  },

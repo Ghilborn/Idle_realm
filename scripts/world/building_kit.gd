@@ -1590,7 +1590,7 @@ static func _steep_plan_now(b: Dictionary, lk: Dictionary, parts: Array[Rect2i],
 		String(b.get("door_side", "+y")), rc)
 	# the roof set's own material (thatch for farm, wood shingle for slum): the same piece ids on their own sheets
 	if lk.has("k4"):
-		plan.sheet = K4 + String(plan.sheet) + ("_" + String(lk["k4_cover"]) if lk.has("k4_cover") else _k4_cover(String(lk["k4"]), String(plan.sheet)))  # (kit v4: the style's covering)
+		plan.sheet = K4 + String(plan.sheet) + ("_" + String(lk["k4_cover"]) if lk.has("k4_cover") else _k4_cover(String(lk["k4"]), String(plan.get_meta("cover_of", plan.sheet))))  # (kit v4: the style's covering)
 	else:
 		plan.sheet = String(plan.sheet) + String((rc.get("set_suffix", {}) as Dictionary).get(String(lk["roof_set"]), ""))
 	var sh := String(plan.sheet)
@@ -1614,6 +1614,7 @@ const CAP_UNDERLAY_PX := 2.5
 
 ## Draws a plan: its cell pieces from roofs_steep, the chimney from the common roof sheet. `z` is the eave line.
 static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, parts: Array[Rect2i], z: float) -> void:
+	var first := out.size()
 	var rc: Dictionary = cfg().get("roofs", {})
 	var sh := String(plan.sheet)
 	var step := float(sheet_top(sh).get("step_px", 39.19))
@@ -1705,6 +1706,9 @@ static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, pa
 			out[-1]["fp"] = fp
 			if not foot.is_empty():
 				out[-1]["foot"] = foot
+	if plan.has_meta("cover_of"):  # (a roof planned anew: KitHouse closes its wings' eaves beside the gable)
+		for n in range(first, out.size()):
+			out[n]["turned"] = true
 
 
 # --- kit v4 (voxelised 3D pieces, five wall styles; data/building_kit.json "kit4") ----------------------------

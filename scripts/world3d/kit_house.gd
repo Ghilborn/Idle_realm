@@ -27,7 +27,9 @@ const SAG := 0.010  # how far a ridge hangs in its middle, for each unit of its 
 const EAVE_OUT := 0.92  # how far a roof's eave lies from the middle of its lowest cell
 const STUB := 0.58  # the top of a low wall in the opened view: the near corner posts end there (the pieces with "clip")
 const WAVE := 0.022  # how uneven a slope is
-const JOINED := ["sandstone"]  # no small roof by itself beside the main one: JoinedRoof plans these (the others have it too, but were approved as they are)
+const JOINED := ["sandstone"]  # no small roof by itself beside the main one: JoinedRoof plans these
+const TURNED := ["timber", "fieldstone", "log", "adobe"]  # the same, but only the houses that had one are planned anew (the owner, 2026-12-27: "Yes, do both")
+const TURNED_ROOF := preload("res://scripts/world3d/turned_roof.gd")
 const BACK := 0.15  # the inner face of an outer wall, from the outer edge of its cells
 const TURN := {"S": 0.0, "E": 90.0, "N": 180.0, "W": 270.0}
 const WAYS := {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}
@@ -131,6 +133,7 @@ class Job:
 	var inside := false
 	var style := ""
 	var full: Array = []  # as the generator plans it
+	var before: Array = []  # the pieces with the roof of before (TURNED), for the dice: under a new roof the stall, the dressing and the windows stay where they were
 	var view: Array = []  # put_right()
 	var shops: Array = []
 	var boards := {}  # type of house -> its shop sign, for the trades the 2D kit has none for
@@ -234,7 +237,7 @@ static func style_of(b_: Dictionary) -> String:
 
 ## Who plans the roof of a house in this style (JOINED).
 static func planner(style: String) -> GDScript:
-	return JoinedRoof if JOINED.has(style) else BuildingKit.ROOF_PLAN
+	return JoinedRoof if JOINED.has(style) else TURNED_ROOF if TURNED.has(style) else BuildingKit.ROOF_PLAN
 
 
 ## Has somebody made walls in this style?
@@ -480,6 +483,10 @@ static func _plan(j: Job) -> void:
 	j.up = BuildingKit.storey_z(BuildingKit.look(j.b), 1) / Iso3D.PX_UP
 	j.storeys = int(BuildingKit.look(j.b).storeys)
 	j.full = BuildingKit.assemble(j.b, {"mode": "full", "roofs": planner(j.style)}) if j.closed == null else j.closed.full
+	if j.closed != null:
+		j.before = j.closed.before
+	elif j.full.any(func(p: Dictionary) -> bool: return p.has("turned")):
+		j.before = BuildingKit.assemble(j.b, {"mode": "full"})
 	if not j.inside:
 		return
 	j.room = BuildingKit.assemble(j.b, {"mode": "inside"})
@@ -561,7 +568,7 @@ static func _work(j: Job) -> void:
 		return
 	var t0 := Time.get_ticks_usec()
 	var none: Array[String] = []
-	var dice := _dice(j.full, j.corner)
+	var dice := _dice(j.full if j.before.is_empty() else j.before, j.corner)
 	j.view = put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards)
 	j.room = steps(j.room)
 	j.upper = steps(j.upper)
@@ -907,10 +914,14 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 		p = eave_beside(p, view)
 		if id_.contains("_pk") and slopes.get("%s %s" % (["ry", _at(p) - Vector2(0.5, 0.0)] if id_.begins_with("gx") else ["rx", _at(p) - Vector2(0.0, 0.5)]), -INF) > p.z - 1.0:
 			continue  # (a gable inside a slope that goes on: its verge would stick out of the slates)
-		if id_ in ["rx_eave", "ry_eave"] and String(p.sheet).ends_with("_clay") and _under_gable(p, view):
+		if id_ in ["rx_eave", "ry_eave"] and (p.has("turned") or String(p.sheet).ends_with("_clay")) and _under_gable(p, view):
 			p = p.duplicate()
+			if p.has("turned"):  # (a gable of timber or plaster is thin: the slope's lower edge would show on it as a line)
+				p.u -= 0.06 * float(id_ == "ry_eave")
+				p.v -= 0.06 * float(id_ == "rx_eave")
+				p.z += 0.06 * float(BuildingKit.sheet_top(p.sheet).get("step_px", 39.19))  # (up along the slope, so that it stays one face)
 			p.id = id_.replace("eave", "mid")  # (the last of a wing's eaves would hang out through the gable that the main roof has there: the one before it is its end)
-		elif id_ in ["rx_eave", "ry_eave"] and p.id == id_ and String(p.sheet).ends_with("_clay"):
+		elif id_ in ["rx_eave", "ry_eave"] and p.id == id_ and not p.has("turned") and String(p.sheet).ends_with("_clay"):
 			var q := p.duplicate()
 			q.u += float(id_ == "rx_eave")
 			q.v += float(id_ == "ry_eave")
@@ -1087,10 +1098,10 @@ static func eave_beside(p: Dictionary, view: Array) -> Dictionary:
 	p.id = id_ + to
 	return p
 
-## Does a gable of dressed stone stand on the wall below this eave?
+## Does a gable of dressed stone, or any gable of a roof planned anew (TURNED), stand on the wall below this eave?
 static func _under_gable(p: Dictionary, view: Array) -> bool:
 	var on := _at(p) + (Vector2(0.5, 0.0) if String(p.id).begins_with("ry") else Vector2(0.0, 0.5))
-	return view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("gx" if String(p.id).begins_with("ry") else "gy") and String(o.sheet).ends_with("gables_sandstone") and _at(o).distance_to(on) < 0.1)
+	return view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("gx" if String(p.id).begins_with("ry") else "gy") and (p.has("turned") or String(o.sheet).ends_with("gables_sandstone")) and _at(o).distance_to(on) < 0.1)
 
 
 ## A dormer that would stand at a chimney's foot, moved along its slope to the nearest free cell. {}: there is none.

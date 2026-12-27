@@ -21,7 +21,7 @@ static func make(parts: Array[Rect2i], type: String, seed_value: int, door_side:
 		p.cfg["wall_m"] = int(sh["wall_m"])
 		p.sheet = String(sh["name"])
 		p.pitch = float(sh["pitch"])
-		p._plan(parts, type, seed_value, door_side, plain.family if plain.family != "B" else "A")  # (B: a hipped end, which a wing may meet)
+		p._plan(parts, type, seed_value, door_side, "A" if plain.family == "B" or (plain.family == "D" and c.has("gabled")) else plain.family)  # (B: a hipped end, which a wing may meet; D: hipped wings)
 		if p.supported and p.problems == 0:
 			_cap_the_runs(p)
 			return p

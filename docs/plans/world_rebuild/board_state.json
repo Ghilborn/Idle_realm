@@ -1676,8 +1676,8 @@
   ]
  },
  "S3-19": {
-  "state": "claimed",
-  "by": "fade-helper",
+  "state": "open",
+  "by": "",
   "since": "2026-12-27 06:49",
   "log": [
    [
@@ -1699,6 +1699,10 @@
    [
     "2026-12-27 18:18",
     "Paused on the owner's word. One pass after version 5 (the owner's point 7) is half done, pushed and off: only towns of layout version 9 have it. State, faults and next steps: handover/2026-12-27/rooms_and_decor.md"
+   ],
+   [
+    "2026-12-27 18:18",
+    "given back: paused on the owner's word, handed over: handover/2026-12-27/rooms_and_decor.md"
    ]
   ]
  },

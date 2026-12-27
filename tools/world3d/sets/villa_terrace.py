@@ -19,7 +19,7 @@ Front plan, 13 x 11, the street is below. Furniture along a wall stands in the w
  10   # # # # # # D # # # # # #      the balustrade, D the steps down to the street
 
 THE HEIGHT. A set has one floor height in the game (SetNode.raised), so terrace, steps' top and rooms share h = 0 here, and the street lies at -RISE.
-The json says "raised": RISE; until SetNode reads it the house stands 0.1 over the street as every set does, its steps in the ground.
+The json says "raised": RISE, and "steps" how high feet stand on the way up.
 
 Much is the garden tavern's (stones, arches, shutters, leaves, roses, the --clean after a bake): it is read from that script, see tavern_() below.
 Made with build_set.py villa_terrace --plan=front --bake --data, then this script with --clean, then Godot's import.
@@ -1658,6 +1658,8 @@ def make(plan, preview):
     S.info['since'] = 9     # stays out of the towns of today until the owner has said yes to it
     S.info['waits'] = True   # no town of any layout takes it before the owner's yes (look at it in the game with --samples=1)
     S.info['raised'] = RISE  # how high its floor lies over the street (see the top of this script)
+    S.info['steps'] = [[-.10, .56], [.04, .42], [.18, .42], [.28, .28], [.45, .28], [.55, .14], [.72, .14], [.82, .0]]  # out from the edge, height: for feet (steps_)
+    S.info['steps_wide'] = .84
     S.focal, S.view = [TX, 1.74, TZ], [6.3, .8, 5.0]
     S.skins = {'plaster': {}}
     S.wall(0, 7, W - 1, 7)

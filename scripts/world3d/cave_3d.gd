@@ -1062,20 +1062,12 @@ static func _plan_mine_mountain_rocks(
 			crng.seed = cdice
 			var mir := crng.randf() < 0.5
 			var cyaw := PI * 0.25 + crng.randf_range(-0.16, 0.16)
-			if crng.randf() < 0.55:
-				# Broad mk_outcrop_a (width 5.68, height 4.31, front_z 2.54): broad shoulders, natural non-spiky massif!
-				var sc := crng.randf_range(0.46, 0.54)
-				var h_sc := sc * crng.randf_range(0.86, 0.98)
-				var sink := -0.14
-				var cpos := Vector3(float(cx) - 0.66, sink, float(cy) - 0.66)
-				_add_mk(instances, custom_data, "mk_outcrop_a", mir, cpos, cyaw, Vector3(sc, h_sc, sc), 0.0, crng.randf(), 4.31 * h_sc + sink, false)
-			else:
-				# Broad sunk mk_buttress_a (width 9.09, height 9.87): deep-sunk so broad sculpted shoulders fill corner!
-				var sc := crng.randf_range(0.24, 0.28)
-				var h_sc := sc * crng.randf_range(0.80, 0.90)
-				var sink := -0.32
-				var cpos := Vector3(float(cx) - 0.58, sink, float(cy) - 0.58)
-				_add_mk(instances, custom_data, "mk_buttress_a", mir, cpos, cyaw, Vector3(sc, h_sc, sc), 0.0, crng.randf(), 9.87 * h_sc + sink, false)
+			# Always use crisp, deeply-ribbed mk_outcrop_a for inside corners (eliminates smooth rounded buttress flank!)
+			var sc := crng.randf_range(0.45, 0.53)
+			var h_sc := sc * crng.randf_range(0.86, 0.98)
+			var sink := -0.14
+			var cpos := Vector3(float(cx) - 0.66, sink, float(cy) - 0.66)
+			_add_mk(instances, custom_data, "mk_outcrop_a", mir, cpos, cyaw, Vector3(sc, h_sc, sc), 0.0, crng.randf(), 4.31 * h_sc + sink, false)
 			corner_covered[world_c + Vector2i(-1, 0)] = true
 			corner_covered[world_c + Vector2i(0, -1)] = true
 
@@ -1145,8 +1137,9 @@ static func _plan_mine_mountain_rocks(
 						_add_mk(instances, custom_data, bpid, mir, Vector3(bpos.x, -0.08, bpos.y), byaw, Vector3(bsc, bh, bsc), 0.0, rng.randf(), 1.25 * bh - 0.08, false)
 						continue
 
-					# Camera-friendly yaw bias (South -> +20 deg, East -> +70 deg, keeping open -Z back hidden inside solid rock!)
-					var base_yaw := deg_to_rad(20.0) if d == Vector2i(0, 1) else deg_to_rad(70.0)
+					# Camera-friendly yaw bias strictly within +-20 deg of camera +45 deg (South -> +26 deg, East -> +64 deg)
+					# matching rock_section.json so ZERO grazing stretched side flanks are ever seen!
+					var base_yaw := deg_to_rad(26.0) if d == Vector2i(0, 1) else deg_to_rad(64.0)
 
 					if has_torch:
 						# Torch mount wall: crisp high-res mk_outcrop_a positioned so its steepest granite shoulder
@@ -1188,21 +1181,25 @@ static func _plan_mine_mountain_rocks(
 								var pos2 := cell_mid - out_v * push + along * rng.randf_range(-0.16, 0.16)
 								_add_mk(instances, custom_data, "mk_outcrop_a", mir, Vector3(pos2.x, -0.12, pos2.y), cyaw, Vector3(sc, h_sc, d_sc), 0.0, rng.randf(), 4.31 * h_sc - 0.12, false)
 							elif cycle == 1:
-								# Broad deep-sunk mountain buttress A (massive high-res fractured granite shoulders!)
+								# Broad deep-sunk mountain buttress A — yaw locked close to camera (+45 deg +- 12 deg)
+								# so ONLY crisp sculpted front ribs show (zero smooth grazing side flank!)
+								var a_yaw := PI * 0.25 + rng.randf_range(-0.18, 0.18)
 								var sc := rng.randf_range(0.24, 0.28)
-								var h_sc := ((wall_h + extra_h + 0.36) / 9.87) * rng.randf_range(0.98, 1.12)
+								var h_sc := ((wall_h + extra_h + 0.36) / 9.87) * rng.randf_range(0.98, 1.10)
 								var d_sc := sc * rng.randf_range(0.82, 0.92)
 								var push := 4.25 * d_sc - 0.54
 								var pos2 := cell_mid - out_v * push + along * rng.randf_range(-0.14, 0.14)
-								_add_mk(instances, custom_data, "mk_buttress_a", mir, Vector3(pos2.x, -0.34, pos2.y), cyaw, Vector3(sc, h_sc, d_sc), 0.0, rng.randf(), 9.87 * h_sc - 0.34, false)
+								_add_mk(instances, custom_data, "mk_buttress_a", mir, Vector3(pos2.x, -0.34, pos2.y), a_yaw, Vector3(sc, h_sc, d_sc), 0.0, rng.randf(), 9.87 * h_sc - 0.34, false)
 							else:
-								# Deep-sunk broad lower cliff face of buttress B (3rd distinct high-res sculpt, zero skinny spike!)
-								var sc := rng.randf_range(0.22, 0.26)
-								var h_sc := ((wall_h + extra_h + 0.44) / 12.01) * rng.randf_range(0.94, 1.06)
+								# Deep-sunk broad lower cliff face of buttress B — yaw tightly biased toward camera (+45 deg +- 14 deg)
+								# so ONLY crisp front-facing granite ribs show (zero smooth grazing side flank)!
+								var b_yaw := PI * 0.25 + rng.randf_range(-0.22, 0.22)
+								var sc := rng.randf_range(0.22, 0.25)
+								var h_sc := ((wall_h + extra_h + 0.36) / 12.01) * rng.randf_range(0.92, 1.02)
 								var d_sc := sc * rng.randf_range(0.84, 0.94)
 								var push := 3.67 * d_sc - 0.54
 								var pos2 := cell_mid - out_v * push + along * rng.randf_range(-0.14, 0.14)
-								_add_mk(instances, custom_data, "mk_buttress_b", mir, Vector3(pos2.x, -0.44, pos2.y), cyaw, Vector3(sc, h_sc, d_sc), 0.0, rng.randf(), 12.01 * h_sc - 0.44, false)
+								_add_mk(instances, custom_data, "mk_buttress_b", mir, Vector3(pos2.x, -0.38, pos2.y), b_yaw, Vector3(sc, h_sc, d_sc), 0.0, rng.randf(), 12.01 * h_sc - 0.38, false)
 						else:
 							# Neighbors along both sides are already broad 2.4-2.8m overlapping outcrops/buttresses;
 							# place a natural-scale shoulder stone at base to bond the saddle seam cleanly (~80% fewer tris!).
@@ -1231,6 +1228,10 @@ static func _plan_mine_mountain_rocks(
 			elif st == L:
 				# Jagged broken low foreground cutaway rim (~0.42-0.68m tall) using broad overlapping camera-facing Mountains v6 boulders!
 				# CRITICAL: Every rim boulder faces camera (+45 deg +- 22 deg) so ZERO open -Z backs are ever visible!
+				# When tucked just behind a tall wall (thin divider between corridors), keep height compact so it
+				# still frames the north corridor cleanly without peeking over the tall wall's black void cap!
+				var behind_tall := (gz + 1 < gw and states[(gz + 1) * gw + gx] == T) or (gx + 1 < gw and states[gz * gw + (gx + 1)] == T)
+				var rim_cap := 0.72 if behind_tall else 1.0
 				var floor_dirs: Array[Vector2i] = []
 				for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:
 					var fx := gx + d.x
@@ -1252,7 +1253,7 @@ static func _plan_mine_mountain_rocks(
 							var ryaw := PI * 0.25 + drng.randf_range(-0.34, 0.34)
 							var bpid: String = boulders[posmod(ddice, 3)]
 							var nat_h := 1.22 if bpid == "mk_boulder_a" else (1.28 if bpid == "mk_boulder_b" else 0.84)
-							var sc := (rim_h / nat_h) * drng.randf_range(1.12, 1.58)
+							var sc := (rim_h / nat_h) * drng.randf_range(1.12, 1.58) * rim_cap
 							_add_mk(instances, custom_data, bpid, drng.randf() < 0.5, Vector3(rpos.x, -0.07, rpos.y), ryaw, Vector3(sc * drng.randf_range(1.12, 1.38), sc, sc * drng.randf_range(0.95, 1.18)), 0.0, drng.randf(), nat_h * sc, true)
 							break
 					continue
@@ -1271,7 +1272,7 @@ static func _plan_mine_mountain_rocks(
 					var ryaw := PI * 0.25 + rng.randf_range(-0.34, 0.34)
 					var bpid: String = boulders[posmod(dice, 3)]
 					var nat_h := 1.22 if bpid == "mk_boulder_a" else (1.28 if bpid == "mk_boulder_b" else 0.84)
-					var sc := (rim_h / nat_h) * rng.randf_range(1.10, 1.56)
+					var sc := (rim_h / nat_h) * rng.randf_range(1.10, 1.56) * rim_cap
 					_add_mk(instances, custom_data, bpid, rng.randf() < 0.5, Vector3(rpos.x, -0.07, rpos.y), ryaw, Vector3(sc * rng.randf_range(1.14, 1.40), sc, sc * rng.randf_range(0.95, 1.18)), 0.0, rng.randf(), nat_h * sc, true)
 
 					# Secondary lower stepped stone creating authentic broken mountain-ledge silhouette
@@ -1504,10 +1505,10 @@ static func _plan_mine_props(
 
 	var _too_close_torch_or_beam := func(ac: Vector2i) -> bool:
 		for twc: Vector2i in torch_placed:
-			if (twc - ac).length_squared() <= 5:
+			if (twc - ac).length_squared() <= 3:
 				return true
 		for uc: Vector2i in used_arch_cells:
-			if (uc - ac).length_squared() <= 10:
+			if (uc - ac).length_squared() <= 9:
 				return true
 		return false
 
@@ -1549,14 +1550,16 @@ static func _plan_mine_props(
 				continue
 			for face: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:
 				var along := Vector2i(-face.y, face.x)
-				# Require 3 contiguous tall rock wall cells (with solid rock behind too) + open floor in front (zero air gap behind posts!)
-				if _state_at.call(wc - along) != T or _state_at.call(wc + along) != T or _state_at.call(wc - face) != T:
+				# Require at least 2 contiguous tall rock wall cells (with solid rock behind too) + open floor in front (zero air gap behind posts!)
+				var has_prev: bool = (_state_at.call(wc - along) == T and _state_at.call(wc - along + face) == F)
+				var has_next: bool = (_state_at.call(wc + along) == T and _state_at.call(wc + along + face) == F)
+				if not (has_prev or has_next) or _state_at.call(wc - face) != T:
 					continue
-				if _state_at.call(wc + face) != F or _state_at.call(wc - along + face) != F or _state_at.call(wc + along + face) != F:
+				if _state_at.call(wc + face) != F:
 					continue
 				if track_set.has(wc + face):
 					continue
-				# Keep clear of any wall torch on this 3-cell wall stretch
+				# Keep clear of any wall torch on this cell or immediate neighbor
 				if torch_placed.has(wc) or torch_placed.has(wc - along) or torch_placed.has(wc + along):
 					continue
 				# Require nearby torch light so wall shoring reads clearly in warm firelight
@@ -1657,10 +1660,10 @@ static func _plan_mine_props(
 				var adj_w := world_c + d
 				if track_set.has(adj_w) or torch_placed.has(world_c):
 					continue
-				# Keep untouched rock/dirt piles in natural wall-foot shadow transitions (>= 3 cells from direct torch spotlight)
+				# Keep untouched rock/dirt piles naturally nestled along wall margins (clear of direct torch cell)
 				var near_torch := false
 				for twc: Vector2i in torch_placed:
-					if (twc - world_c).length_squared() <= 8:
+					if (twc - world_c).length_squared() <= 4:
 						near_torch = true
 						break
 				if near_torch:
@@ -1668,7 +1671,7 @@ static func _plan_mine_props(
 				var dice := hash([seed_val, world_c, d, 505])
 				var rng := RandomNumberGenerator.new()
 				rng.seed = dice
-				if rng.randf() < 0.24:
+				if rng.randf() < 0.34:
 					var out_v := Vector2(d)
 					var pp := cell_mid + out_v * 0.56
 					var fy := _eval_floor_y(chunk_origin_w.x + pp.x, chunk_origin_w.y + pp.y, -0.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)

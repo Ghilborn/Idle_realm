@@ -119,9 +119,9 @@ void fragment() {
 	float cl = dot(c.rgb, LUMA);
 	vec3 stone_c = mix(c.rgb, vec3(cl) * vec3(0.84, 0.86, 0.90) * 0.84, clamp(moss * 1.18, 0.0, 1.0));
 
-	// Rich subterranean granite value (crisp torchlit amber ridges + deep sculptural crevices, zero chalky blowout!)
+	// Rich subterranean granite value (crisp torchlit amber ridges + deep sculptural crevices, zero pale blowout!)
 	vec3 style_hue = rock_tint / max(dot(rock_tint, LUMA), 0.15);
-	vec3 alb = stone_c * (0.34 + 1.26 * g.z) * style_hue * 0.84;
+	vec3 alb = stone_c * (0.34 + 1.26 * g.z) * style_hue * 0.80;
 	alb *= 0.90 + 0.20 * fract(dice * 7.3);
 	alb *= mix(vec3(1.04, 0.99, 0.94), vec3(0.95, 0.98, 1.04), fract(dice * 3.7));
 
@@ -147,17 +147,19 @@ void fragment() {
 		bn = normalize(wn + tilt);
 	}
 
-	// --- Seamless black void fade on upper/rear crests of tall back walls (~1.5-cell height rule!) ---
+	// --- Strictly monotonic black void fade on upper crests of tall back walls (~1.5-cell height rule!) ---
+	// Monotonic in at.y so a steep upper lip can NEVER float detached above a blacked-out lower shelf!
 	float void_fade = 0.0;
 	if (is_rim < 0.5) {
-		float hi_t = smoothstep(1.42, 2.02, at.y);
-		float top_back = smoothstep(0.22, 0.68, wn.y) * 0.85 + smoothstep(0.18, -0.28, dot(wn, TO_CAMERA)) * 0.72;
-		void_fade = clamp(hi_t * clamp(top_back, 0.0, 1.0), 0.0, 1.0);
-		void_fade = max(void_fade, smoothstep(1.92, 2.34, at.y));
+		float base_fade = smoothstep(1.48, 1.96, at.y);
+		float back_boost = smoothstep(0.32, -0.22, dot(wn, TO_CAMERA)) * smoothstep(1.18, 1.62, at.y) * 0.48;
+		void_fade = clamp(base_fade + back_boost, 0.0, 1.0);
 	}
 
 	// --- Underground Directional LightGrid Warm Torchlight + Cool Slate Cavern Ambient ---
-	vec2 g_at = at.xz + wn.xz * 0.35;
+	// Smaller normal offset on foreground rims (0.12 vs 0.32) prevents rim boulders in adjacent rooms
+	// behind a thin divider wall from reaching across into this room's torchlight!
+	vec2 g_at = at.xz + wn.xz * mix(0.32, 0.12, is_rim);
 	vec2 g_uv = (g_at - w3_grid_rect.xy) * w3_grid_rect.z;
 	vec2 g_edge = smoothstep(vec2(0.01), vec2(0.08), g_uv) * smoothstep(vec2(0.99), vec2(0.92), g_uv);
 	float in_grid = g_edge.x * g_edge.y;
@@ -169,6 +171,12 @@ void fragment() {
 	vec3 lpz = texture(w3_grid, clamp(g_uv + eps.yx, vec2(0.01), vec2(0.99))).rgb * w3_grid_rect.w * in_grid;
 	vec3 lnz = texture(w3_grid, clamp(g_uv - eps.yx, vec2(0.01), vec2(0.99))).rgb * w3_grid_rect.w * in_grid;
 
+	// Strictly wall-occluded light-proximity envelope using local LightGrid l0 (NEVER sample across walls!):
+	// Inside any lit chamber (including cool-shadowed front rims & corners), LightGrid delivers smooth falloff;
+	// behind solid rock walls in disconnected unlit corridors, l0 drops to 0 -> pure pitch-black #000000 void!
+	float local_luma = dot(l0, LUMA);
+	float room_vis = smoothstep(0.015, 0.14, local_luma);
+
 	vec2 grad = vec2(dot(lpx - lnx, LUMA), dot(lpz - lnz, LUMA));
 	float g_len = length(grad);
 	vec3 l_dir = normalize(vec3(grad.x, max(0.32 * g_len, 0.08) + clamp(1.14 - at.y, -0.35, 0.65) * 0.28, grad.y));
@@ -178,7 +186,7 @@ void fragment() {
 	float wrap_diff = clamp(ndotl * 1.06 + 0.22, 0.06, 1.48);
 	float h_falloff = exp(-max(at.y - 1.40, 0.0) * 0.42);
 	vec3 warm_raw = l0 * wrap_diff * h_falloff;
-	vec3 warm_diff = warm_raw / (vec3(1.0) + warm_raw * 0.32);
+	vec3 warm_diff = warm_raw / (vec3(1.0) + warm_raw * 0.38);
 
 	// Subtle matte granite mineral glint & grazing rim (zero wet-plastic sheen!)
 	vec3 half_v = normalize(l_dir + TO_CAMERA);
@@ -188,12 +196,12 @@ void fragment() {
 	float spec = pow(max(dot(bn, half_v), 0.0), spec_pow) * (0.12 + 0.18 * fres + 0.72 * ore_glint);
 	vec3 shine = (l0 / (vec3(1.0) + l0 * 0.45)) * spec * h_falloff * ao_curve;
 
-	// Cool blue-slate cavern ambient — stronger near active lit chambers, quieter in distant unlit rooms
+	// Cool blue-slate cavern ambient inside active lit chambers; pure black void in distant unlit corridors!
 	float near_fire = smoothstep(0.0, 0.28, dot(l0, LUMA));
 	float cool_dir = clamp(dot(bn, normalize(vec3(-0.42, 0.78, -0.48))) * 0.96 + 0.34, 0.12, 1.45);
-	vec3 cool_amb = ambient_col * mix(0.64, 1.32, near_fire) * cool_dir * mix(0.22, 1.34, ao_curve);
+	vec3 cool_amb = ambient_col * mix(0.76, 1.32, near_fire) * cool_dir * mix(0.22, 1.34, ao_curve) * room_vis;
 	float rim_catch = pow(max(bn.y, 0.0), 1.8) * (1.0 - void_fade);
-	cool_amb += ambient_col * vec3(0.90, 1.04, 1.22) * rim_catch * mix(0.28, 0.74, near_fire) * ao_curve;
+	cool_amb += ambient_col * vec3(0.90, 1.04, 1.22) * rim_catch * mix(0.32, 0.72, near_fire) * ao_curve * room_vis;
 
 	float fire_luma = dot(warm_diff, LUMA);
 	float cool_luma = dot(cool_amb, LUMA);
@@ -205,21 +213,14 @@ void fragment() {
 		total_lit *= 0.94 + 0.14 * max(dot(bn, vec3(-0.35, 0.82, -0.35)), -0.35);
 	}
 
-	// Deep mine level 3: whisper-subtle dark volcanic warmth ONLY inside deepest rock cracks (zero neon stripes!)
-	vec3 self_glow = vec3(0.0);
-	if (lava_glow > 0.01 && is_rim < 0.5) {
-		float deep_crack = smoothstep(0.26, 0.08, ao) * (1.0 - smoothstep(0.08, 0.38, high)) * (1.0 - void_fade);
-		self_glow = vec3(0.55, 0.12, 0.02) * deep_crack * lava_glow;
-	}
-
-	float vis = 1.0 - void_fade;
+	float vis = (1.0 - void_fade) * smoothstep(0.005, 0.055, local_luma);
 	vis = vis * vis;
 
 	ALBEDO = final_alb * vis;
 	ROUGHNESS = rough;
 	SPECULAR = 0.15;
 	NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
-	EMISSION = (final_alb * total_lit + shine + self_glow) * vis;
+	EMISSION = (final_alb * total_lit + shine) * vis;
 }
 
 void light() {

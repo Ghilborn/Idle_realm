@@ -86,11 +86,15 @@ void fragment() {
 	float spec = pow(max(dot(bn_w, half_v), 0.0), spec_pow) * 1.45 * is_metal * spec_boost;
 
 	// Dark oil-forged gunmetal iron catches crisp neutral-steel specular gleam; timber stays rich warm matte oak!
-	vec3 amb = ambient_col * (0.68 + 0.38 * max(bn_w.y, -0.25)) * ao;
+	// Mask ambient by wall-occluded local LightGrid luma so disconnected unlit corridors melt into pitch-black!
+	float local_l = dot(lamp, vec3(0.3, 0.6, 0.1));
+	float room_vis = smoothstep(0.025, 0.14, local_l);
+	vec3 amb = ambient_col * (0.68 + 0.38 * max(bn_w.y, -0.25)) * ao * room_vis;
 	vec3 diff_alb = mix(alb, alb * vec3(0.48, 0.50, 0.54), is_metal);
-	vec3 metal_env = ambient_col * vec3(0.32, 0.38, 0.50) * (0.25 + 0.75 * fres) * is_metal * ao;
-	vec3 lit = amb + lamp * ndl * ao;
-	vec3 shine = (lamp * vec3(0.88, 0.92, 0.98) * spec + metal_env) * ao;
+	vec3 metal_env = ambient_col * vec3(0.32, 0.38, 0.50) * (0.25 + 0.75 * fres) * is_metal * ao * room_vis;
+	float prop_vis = smoothstep(0.010, 0.075, local_l);
+	vec3 lit = (amb + lamp * ndl * ao) * prop_vis;
+	vec3 shine = (lamp * vec3(0.88, 0.92, 0.98) * spec + metal_env) * ao * prop_vis;
 
 	// Subtle glowing ember cores nestled inside the torch brazier cup
 	vec3 ember = vec3(0.0);

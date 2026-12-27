@@ -315,6 +315,7 @@ void fragment() {
 	if (low_grass) {
 	} else if (leaf) {  // orange light on green comes out as mustard: a leaf keeps some of its own colour
 		lamp = mix(lamp, vec3(dot(lamp, vec3(0.3, 0.6, 0.1))), twig ? 0.30 : 0.55) * vec3(0.80, 1.0, 1.05);
+		lamp /= 1.0 + 0.35 * dot(lamp, vec3(0.30, 0.55, 0.15)) * w3_grid_rect.w;  // (flowers right beside a flame are not white)
 	} else {
 		lamp = mix(lamp, vec3(dot(lamp, vec3(0.3, 0.6, 0.1))), 0.35) * 0.8 * exp(-max(at.y - 0.7, 0.0) * 0.9);  // (bark is red enough by itself; under the crown it goes dark)
 	}

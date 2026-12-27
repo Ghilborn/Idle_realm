@@ -131,7 +131,7 @@ void fragment() {
 	}
 	float glint = pow(max(dot(back, -w3_sun_dir), 0.0), 220.0) + 0.25 * pow(max(dot(back, -w3_sun_dir), 0.0), 40.0);
 	col += w3_sun * glint * 0.8;
-	col += texture(w3_grid, (at.xz + lean * 1.5 - w3_grid_rect.xy) * w3_grid_rect.z).rgb * w3_grid_rect.w * lamps;
+	col += texture(w3_grid, (at.xz + lean * 1.5 - w3_grid_rect.xy) * w3_grid_rect.z).rgb * w3_grid_rect.w * lamps * (open_water ? 0.10 + 0.45 * exp(-thick * 3.0) : 1.0);  // (deep water is no floor: a lamp shows on the bed near the shore, farther out only as broken pictures)
 	if (glimmers > 0.0) {  // broken pictures of the lights on the far side, on the crests that lean to them
 		vec2 m = at.xz - vec2(0.7071) * 1.5 + lean * 2.0;
 		vec2 lie = vec2((c.x - c.y) * 0.045, (c.x + c.y) * 0.13);  // long across the view

@@ -386,6 +386,7 @@ void fragment() {
 		alb *= 1.0 + slow.z * 0.55 + slow.y * 0.30;
 		alb *= mix(vec3(1.0), vec3(1.10, 1.0, 0.82), clamp(slow.x * 1.6, -0.6, 1.0));  // here drier, there greener
 	}
+	float grassy = 0.0;  // how much of what is seen here is grass
 	float in_street = border ? clamp(lead, 0.0, 1.0) : 1.0;
 	float relief = -1.0;  // the height of a stone's face
 	if (stone >= 0) {
@@ -434,6 +435,7 @@ void fragment() {
 		leaf_alb *= 1.0 + slow.z * 0.60 + slow.y * 0.26;
 		leaf_alb *= mix(vec3(1.0), vec3(1.22, 1.0, 0.72), clamp(slow.x * 2.2, -0.6, 1.0));  // here drier, there greener
 		alb = mix(alb, leaf_alb, t);
+		grassy = t;
 		nr = mix(nr, leaf_nr, t);
 		wet = mix(wet, edge[leaf].x, t);
 		relief = t > 0.5 ? -1.0 : relief;
@@ -449,6 +451,7 @@ void fragment() {
 		nr = vec4(out_ * 0.4 + (sh.rg * 2.0 - 1.0) * 1.0, 0.95, mix(0.95, 0.80, cut) * sh.a);
 		wet = 0.0;
 		relief = -1.0;
+		grassy = 0.0;
 	} else if (!turf && !kerbed) {  // and in its shade the ground
 		nr.a *= 1.0 - 0.22 * smoothstep(0.45, 0.0, beside);
 	}
@@ -493,6 +496,7 @@ void fragment() {
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + lean * 0.7 - w3_grid_rect.xy) * w3_grid_rect.z;  // (a stone's side that leans to the lamp gets more of it)
 	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * mix(1.0, nr.a, 0.7 * detail);
+	lamp = mix(lamp, lamp_on_grass(lamp), clamp(grassy, 0.0, 1.0));
 	alb = moon_grey(alb, lit, lamp, dim);
 	lit += lamp;
 	if (blocky) {

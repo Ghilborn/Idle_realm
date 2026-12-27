@@ -115,7 +115,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-29 | Temple and chapel **ready** | L | S1-23 | - |  |
 | [ ] | S3-30 | Farmhouses, barns, shed | M | S3-37, S1-23 | - |  |
 | [ ] | S3-36 | The fighting pit | S | S3-37 | - |  |
-| [~] | S3-37 | How the generator furnishes a room | L | - | fade-helper | claimed by fade-helper |
+| [~] | S3-37 | How the generator furnishes a room | L | - | fade-helper | Rooms v4 (sheet in the review folder), 7 of 10; tall shelves over some windows, bed by the fire in one-room ho |
 | [ ] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | - |  |
 | [ ] | S3-32 | Stand-ins for what is not made yet | L | S2-04, S2-12, S3-08 | - |  |
 | [ ] | S3-33 | A full town at full speed | L | S3-10, S3-11, S3-12, S3-13, S3-32 | - |  |

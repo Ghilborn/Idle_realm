@@ -206,8 +206,9 @@ static func kit_stub_material() -> ShaderMaterial:
 
 static func interior_arch_material() -> ShaderMaterial:
 	if _arch_stone_mat == null:
-		_arch_stone_mat = _make_crypt_stone_material(false, 0.62)
-		_arch_stone_mat.set_shader_parameter("force_layer", 64.0)
+		_arch_stone_mat = _make_crypt_stone_material(false, 0.72)
+		# Layer 42 = library 'crypt' coursed gothic ashlar stone blocks with recessed mortar lines!
+		_arch_stone_mat.set_shader_parameter("force_layer", 42.0)
 	return _arch_stone_mat
 
 
@@ -703,7 +704,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		match kind:
 			"pillar_tall":
 				pillar_cells[c] = true
-				_add_inst(instances, "cr_pillar_tall", Vector3(u, 0.015, v), 0.0, Vector3(1.0, PILLAR_Y_SCALE, 1.0))
+				_add_inst(instances, "cr_pillar_tall", Vector3(u, 0.015, v), 0.0, Vector3(0.84, PILLAR_Y_SCALE, 0.84))
 			"pillar_broken":
 				pillar_cells[c] = true
 				_add_inst(instances, "cr_pillar_broken", Vector3(u, 0.015, v), float(posmod(dice, 4)) * PI * 0.5, Vector3.ONE)
@@ -795,19 +796,19 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						pillar_cells[gp] = true
 						var pu := float(gp.x - rect.position.x) + 0.5
 						var pv := float(gp.y - rect.position.y) + 0.5
-						_add_inst(instances, "cr_pillar_tall", Vector3(pu, 0.015, pv), 0.0, Vector3(1.0, PILLAR_Y_SCALE, 1.0))
+						_add_inst(instances, "cr_pillar_tall", Vector3(pu, 0.015, pv), 0.0, Vector3(0.84, PILLAR_Y_SCALE, 0.84))
 
-			# 6b. Rooms-within-larger-rooms with wide open vaulted gothic stone archway screens (crypt_ref_2 style!):
-			#     In large non-boss halls (>= 10x10), span genuine open-through 3D sculpted castle-stone archways
-			#     cleanly from structural grid pillar to pillar along the back sanctuary screen & left gallery!
-			var want_inner := (not is_boss) and r.size.x >= 10 and r.size.y >= 10 and (
-				r.size.y >= 12 or posmod(hash([seed_val, r.position, 55]), 10) < 7
+			# 6b. Rooms-within-larger-rooms with continuous narrow gothic archway arcade walls (NON-BOSS rooms only!):
+			#     Strictly skipped in boss chambers (not is_boss); appears in ~50% of large crypt halls (>= 9x9),
+			#     forming an airy cloister arcade of repeating narrow pointed gothic arches & skinny stone piers!
+			var want_inner := (not is_boss) and r.size.x >= 9 and r.size.y >= 9 and (
+				r.size.y >= 12 or posmod(hash([seed_val, r.position, 55]), 10) < 5
 			)
 			if want_inner and g_rows.size() >= 2 and g_cols.size() >= 2:
 				var div_y: int = g_rows[0]
 				var c_left: int = g_cols[0]
 				var c_right: int = g_cols[g_cols.size() - 1]
-				# Add a central structural pier on the sanctuary archway line if span >= 5 cells (e.g. x=5 between 2 and 8!)
+				# Keep arcade junction piers slender so continuous narrow arches dominate the entire subroom wall!
 				var h_piers: Array[int] = [c_left]
 				var mid_x := int((c_left + c_right) / 2)
 				if c_right - c_left >= 5:
@@ -818,11 +819,11 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						if mgx >= 0 and mgz >= 0 and mgx < gw and mgz < gw and fg[mgz * gw + mgx] != 0:
 							occupied[mid_p] = true
 							pillar_cells[mid_p] = true
-							_add_inst(instances, "cr_pillar_tall", Vector3(float(mid_p.x - rect.position.x) + 0.5, 0.015, float(mid_p.y - rect.position.y) + 0.5), 0.0, Vector3(1.0, PILLAR_Y_SCALE, 1.0))
+							_add_inst(instances, "cr_pillar_tall", Vector3(float(mid_p.x - rect.position.x) + 0.5, 0.015, float(mid_p.y - rect.position.y) + 0.5), 0.0, Vector3(0.72, PILLAR_Y_SCALE, 0.72))
 					h_piers.append(mid_x)
 				h_piers.append(c_right)
 
-				# Emit wide open vaulted castle-stone arches along the east-west sanctuary screen (wall -> pier -> pier -> wall!)
+				# Continuous multi-arch gothic cloister screens spanning wall -> pier -> pier -> wall!
 				var h_stops: Array[float] = [float(p0.x) - 0.04]
 				for px: int in h_piers:
 					h_stops.append(float(px) + 0.5)
@@ -832,20 +833,19 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 					var x_b: float = h_stops[si + 1]
 					var span_w := x_b - x_a
 					var mid_cx := int(floorf((x_a + x_b) * 0.5))
-					if span_w >= 1.5 and rect.has_point(Vector2i(mid_cx, div_y)):
+					if span_w >= 1.2 and rect.has_point(Vector2i(mid_cx, div_y)):
 						var key := "cr_open_arch_%d" % int(round(span_w * 100.0))
 						var ax := (x_a + x_b) * 0.5 - float(rect.position.x)
 						var az := float(div_y - rect.position.y) + 0.5
 						_add_inst(instances, key, Vector3(ax, 0.0, az), 0.0, Vector3.ONE)
 
-				# Emit open vaulted stone arcade arches along the WEST colonnade (c_left) between consecutive grid rows!
-				# (Keeping the near-camera EAST colonnade open so foreground view of the main hall stays unobstructed!)
+				# Continuous multi-arch gothic arcade along the WEST colonnade (c_left) between consecutive grid rows!
 				for k in range(g_rows.size() - 1):
 					var y_a := float(g_rows[k]) + 0.5
 					var y_b := float(g_rows[k + 1]) + 0.5
 					var span_d := y_b - y_a
 					var mid_cz := int(floorf((y_a + y_b) * 0.5))
-					if span_d >= 1.5 and rect.has_point(Vector2i(c_left, mid_cz)):
+					if span_d >= 1.2 and rect.has_point(Vector2i(c_left, mid_cz)):
 						var key := "cr_open_arch_%d" % int(round(span_d * 100.0))
 						var ax := float(c_left - rect.position.x) + 0.5
 						var az := (y_a + y_b) * 0.5 - float(rect.position.y)
@@ -1236,11 +1236,10 @@ static func _emit_bevel_strip(
 	indices.append_array([bi, bi + 1, bi + 2, bi, bi + 2, bi + 3])
 
 
-## Procedural open-through gothic vaulted stone archway screen spanning cleanly from structural pier to pier.
-## Built in matching sculpted castlestone (layer 79) with:
-## - Wide open walk-through pointed gothic arch opening (80%+ clear span — you see & walk straight through!)
-## - Double-sided (+Z and -Z) chiseled spandrel walls, curved inner arch soffit, protruding beveled arch voussoir ring + keystone
-## - Crisp beveled top stone coping cornice slab (y = 1.58..1.65m) matching crypt_ref_2 interior arcade dividers!
+## Procedural continuous narrow-arch gothic cloister arcade wall spanning cleanly from pier to pier.
+## Subdivides the span into a rhythmic row of tall narrow pointed gothic arches (~78-82% open archways!)
+## separated only by skinny carved stone colonnette piers (~0.24m wide) with base plinths, moulded capitals,
+## double-sided voussoir arch rings, carved keystones, curved inner soffits, and continuous top stone coping!
 static func _build_open_arch_mesh(span_w: float) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -1249,24 +1248,22 @@ static func _build_open_arch_mesh(span_w: float) -> ArrayMesh:
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
 
-	const SPAN := 2.0
-	const THICK := 0.38
+	const SPAN := 1.8
+	const THICK := 0.30
 	const HZ := THICK * 0.5
 	const H_TOP := 2.06
 	const H_COPE := 2.16
 	const H_SPRING := 1.24
-	const H_CROWN := 1.86
-	const SEGS := 14
+	const H_CROWN := 1.88
+	const SEGS := 12
+	const PIER_W := 0.22  # Skinny carved gothic arcade piers between repeating narrow arches!
 
 	var hw := span_w * 0.5
-	# Narrow gothic pointed archway portal (~40% of previous span width -> ~0.88m-1.08m clear opening!)
-	# flanked by substantial sculpted castle-stone divider walls enclosing true rooms-within-rooms!
-	var open_hw := clampf((hw - 0.28) * 0.40, 0.42, 0.54)
-	var col_wall := Color(0.76, 0.78, 0.84, LAYER_CASTLE)
-	var col_ring := Color(0.88, 0.90, 0.96, LAYER_CASTLE)
-	var col_soffit := Color(0.52, 0.55, 0.64, LAYER_CASTLE)
-	var col_cope := Color(0.84, 0.86, 0.92, LAYER_CASTLE)
-	var col_plinth := Color(0.64, 0.67, 0.74, LAYER_CASTLE)
+	var col_wall := Color(0.84, 0.86, 0.90, LAYER_CASTLE)
+	var col_ring := Color(0.96, 0.98, 1.00, LAYER_CASTLE)
+	var col_soffit := Color(0.56, 0.58, 0.65, LAYER_CASTLE)
+	var col_cope := Color(0.90, 0.92, 0.96, LAYER_CASTLE)
+	var col_plinth := Color(0.72, 0.75, 0.80, LAYER_CASTLE)
 
 	var _quad := func(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, nrm: Vector3, col: Color, uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2) -> void:
 		var bi := verts.size()
@@ -1281,87 +1278,97 @@ static func _build_open_arch_mesh(span_w: float) -> ArrayMesh:
 			norms.append(nrm)
 			tangs.append_array([tn.x, tn.y, tn.z, 1.0])
 			colors.append(col)
-		# Godot ArrayMesh front-face winding is CW looking against nrm -> (p1-p0)x(p2-p0) opposes nrm!
 		if (p1 - p0).cross(p2 - p0).dot(nrm) > 0.0:
 			indices.append_array([bi, bi + 2, bi + 1, bi, bi + 3, bi + 2])
 		else:
 			indices.append_array([bi, bi + 1, bi + 2, bi, bi + 2, bi + 3])
 
 	var _box := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, col: Color) -> void:
-		# +Z front
 		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 0, 1), col,
 			Vector2(x0 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y1 / SPAN), Vector2(x0 / SPAN, y1 / SPAN))
-		# -Z back
 		_quad.call(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(0, 0, -1), col,
 			Vector2(x1 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y1 / SPAN), Vector2(x1 / SPAN, y1 / SPAN))
-		# +Y top
 		_quad.call(Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 1, 0), col,
 			Vector2(x0 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z1 / SPAN), Vector2(x0 / SPAN, z1 / SPAN))
-		# -Y bottom
 		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(0, -1, 0), col_soffit,
 			Vector2(x0 / SPAN, z1 / SPAN), Vector2(x1 / SPAN, z1 / SPAN), Vector2(x1 / SPAN, z0 / SPAN), Vector2(x0 / SPAN, z0 / SPAN))
-		# +X right
 		_quad.call(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(1, 0, 0), col,
 			Vector2(z1 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y1 / SPAN), Vector2(z1 / SPAN, y1 / SPAN))
-		# -X left
 		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(-1, 0, 0), col,
 			Vector2(z0 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y1 / SPAN), Vector2(z0 / SPAN, y1 / SPAN))
 
-	# 1. Left & right solid sculpted castle-stone divider wall piers + grounded base plinth + moulded impost capitals!
-	_box.call(-hw, 0.0, -HZ, -open_hw, H_SPRING, HZ, col_wall)
-	_box.call(open_hw, 0.0, -HZ, hw, H_SPRING, HZ, col_wall)
-	# Grounded lower stone plinth molding along both wall flanks (seats cleanly into the 3D flagstones!)
-	_box.call(-hw, 0.0, -HZ - 0.04, -open_hw + 0.02, 0.24, HZ + 0.04, col_plinth)
-	_box.call(open_hw - 0.02, 0.0, -HZ - 0.04, hw, 0.24, HZ + 0.04, col_plinth)
-	# Moulded gothic impost blocks at arch springline
-	_box.call(-open_hw - 0.14, H_SPRING - 0.08, -HZ - 0.04, -open_hw + 0.03, H_SPRING + 0.02, HZ + 0.04, col_ring)
-	_box.call(open_hw - 0.03, H_SPRING - 0.08, -HZ - 0.04, open_hw + 0.14, H_SPRING + 0.02, HZ + 0.04, col_ring)
+	# Subdivide the clear span between end pillars into N rhythmic narrow gothic arches (~1.05m pitch -> 2-3 arches per bay!)
+	# Account for slender end column width (~0.20m inset at each end) so end arches hug the structural pillars cleanly!
+	var clear_start := -hw + 0.16
+	var clear_end := hw - 0.16
+	var clear_span := maxf(clear_end - clear_start, 0.90)
+	var n_arches := maxi(1, int(round(clear_span / 1.02)))
+	var bay_w := clear_span / float(n_arches)
 
-	# 2. Steep pointed gothic lancet arch curve (tall ~2:1 proportion from -open_hw to +open_hw)
-	var arch_pts: Array[Vector2] = []
-	for i in SEGS + 1:
-		var t := float(i) / float(SEGS)
-		var ang := PI * (1.0 - t)  # PI -> 0 (left to right)
-		var ax := cos(ang) * open_hw
-		var s := sin(ang)
-		var ay := H_SPRING + (H_CROWN - H_SPRING) * pow(s, 0.72)
-		arch_pts.append(Vector2(ax, ay))
+	# Narrow end returns joining cleanly into the structural grid pillars/outer walls
+	_box.call(-hw, 0.0, -HZ, clear_start, H_TOP, HZ, col_wall)
+	_box.call(clear_end, 0.0, -HZ, hw, H_TOP, HZ, col_wall)
 
-	# 3. Spandrel faces (+Z and -Z) from arch curve up to H_TOP, plus curved inner arch soffit & raised voussoir ring!
-	for i in SEGS:
-		var a := arch_pts[i]
-		var b := arch_pts[i + 1]
-		# Front spandrel (+Z)
-		_quad.call(Vector3(a.x, a.y, HZ), Vector3(b.x, b.y, HZ), Vector3(b.x, H_TOP, HZ), Vector3(a.x, H_TOP, HZ), Vector3(0, 0, 1), col_wall,
-			Vector2(a.x / SPAN, a.y / SPAN), Vector2(b.x / SPAN, b.y / SPAN), Vector2(b.x / SPAN, H_TOP / SPAN), Vector2(a.x / SPAN, H_TOP / SPAN))
-		# Back spandrel (-Z)
-		_quad.call(Vector3(b.x, b.y, -HZ), Vector3(a.x, a.y, -HZ), Vector3(a.x, H_TOP, -HZ), Vector3(b.x, H_TOP, -HZ), Vector3(0, 0, -1), col_wall,
-			Vector2(b.x / SPAN, b.y / SPAN), Vector2(a.x / SPAN, a.y / SPAN), Vector2(a.x / SPAN, H_TOP / SPAN), Vector2(b.x / SPAN, H_TOP / SPAN))
-		# Curved inner arch soffit underside (points inward/downward into the arch opening)
-		var seg_d := (b - a).normalized()
-		var soff_n := Vector3(seg_d.y, -seg_d.x, 0.0).normalized()
-		_quad.call(Vector3(a.x, a.y, HZ), Vector3(a.x, a.y, -HZ), Vector3(b.x, b.y, -HZ), Vector3(b.x, b.y, HZ), soff_n, col_soffit,
-			Vector2(float(i) * 0.14, 0.0), Vector2(float(i) * 0.14, THICK / SPAN), Vector2(float(i + 1) * 0.14, THICK / SPAN), Vector2(float(i + 1) * 0.14, 0.0))
+	for ai in n_arches:
+		var bx0 := clear_start + float(ai) * bay_w
+		var bx1 := bx0 + bay_w
+		var bmid := (bx0 + bx1) * 0.5
+		# Half-pier on left & right of each arch bay (skinny 0.22m total pier between adjacent arches!)
+		var half_pier := PIER_W * 0.5
+		var ax0 := bx0 + half_pier
+		var ax1 := bx1 - half_pier
+		var open_hw := maxf((ax1 - ax0) * 0.5, 0.28)
 
-		# Protruding 3D beveled stone voussoir arch ring on BOTH front (+Z) & back (-Z) faces!
-		var ring_w := 0.115
-		var ring_z := HZ + 0.032
-		var out_a := Vector2(a.x / open_hw, (a.y - H_SPRING) / maxf(H_CROWN - H_SPRING, 0.1)).normalized() * ring_w
-		var out_b := Vector2(b.x / open_hw, (b.y - H_SPRING) / maxf(H_CROWN - H_SPRING, 0.1)).normalized() * ring_w
-		var oa := Vector2(clampf(a.x + out_a.x, -hw, hw), minf(a.y + out_a.y, H_TOP))
-		var ob := Vector2(clampf(b.x + out_b.x, -hw, hw), minf(b.y + out_b.y, H_TOP))
-		for sgn: float in [1.0, -1.0]:
-			var zf := sgn * ring_z
-			var nz := Vector3(0, 0, sgn)
-			_quad.call(Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(ob.x, ob.y, zf), Vector3(oa.x, oa.y, zf), nz, col_ring,
-				Vector2(a.x / SPAN, a.y / SPAN), Vector2(b.x / SPAN, b.y / SPAN), Vector2(ob.x / SPAN, ob.y / SPAN), Vector2(oa.x / SPAN, oa.y / SPAN))
+		# Skinny vertical gothic pier shafts (left & right halves of this bay -> join seamlessly with neighbors into 0.22m skinny piers!)
+		_box.call(bx0, 0.0, -HZ, ax0, H_SPRING, HZ, col_wall)
+		_box.call(ax1, 0.0, -HZ, bx1, H_SPRING, HZ, col_wall)
+		# Crisp stepped base plinth & moulded gothic capital on each skinny pier!
+		_box.call(bx0, 0.0, -HZ - 0.04, ax0 + 0.03, 0.20, HZ + 0.04, col_plinth)
+		_box.call(ax1 - 0.03, 0.0, -HZ - 0.04, bx1, 0.20, HZ + 0.04, col_plinth)
+		_box.call(bx0, H_SPRING - 0.07, -HZ - 0.04, ax0 + 0.035, H_SPRING + 0.02, HZ + 0.04, col_ring)
+		_box.call(ax1 - 0.035, H_SPRING - 0.07, -HZ - 0.04, bx1, H_SPRING + 0.02, HZ + 0.04, col_ring)
 
-	# Side spandrel extensions over the jamb shoulders (from -hw..-open_hw and +open_hw..+hw, y=H_SPRING..H_TOP)
-	_box.call(-hw, H_SPRING, -HZ, -open_hw, H_TOP, HZ, col_wall)
-	_box.call(open_hw, H_SPRING, -HZ, hw, H_TOP, HZ, col_wall)
+		# Steep pointed gothic lancet arch curve spanning [ax0 .. ax1]
+		var arch_pts: Array[Vector2] = []
+		for i in SEGS + 1:
+			var t := float(i) / float(SEGS)
+			var ang := PI * (1.0 - t)
+			var px := bmid + cos(ang) * open_hw
+			var s := sin(ang)
+			var py := H_SPRING + (H_CROWN - H_SPRING) * pow(s, 0.72)
+			arch_pts.append(Vector2(px, py))
 
-	# 4. Protruding carved central gothic keystone at crown + crisp overhanging top coping cornice stones!
-	_box.call(-0.10, H_CROWN - 0.03, -HZ - 0.045, 0.10, H_TOP + 0.01, HZ + 0.045, col_ring)
+		# Front/back spandrels, curved inner soffit & protruding double-sided voussoir arch ring!
+		for i in SEGS:
+			var a := arch_pts[i]
+			var b := arch_pts[i + 1]
+			_quad.call(Vector3(a.x, a.y, HZ), Vector3(b.x, b.y, HZ), Vector3(b.x, H_TOP, HZ), Vector3(a.x, H_TOP, HZ), Vector3(0, 0, 1), col_wall,
+				Vector2(a.x / SPAN, a.y / SPAN), Vector2(b.x / SPAN, b.y / SPAN), Vector2(b.x / SPAN, H_TOP / SPAN), Vector2(a.x / SPAN, H_TOP / SPAN))
+			_quad.call(Vector3(b.x, b.y, -HZ), Vector3(a.x, a.y, -HZ), Vector3(a.x, H_TOP, -HZ), Vector3(b.x, H_TOP, -HZ), Vector3(0, 0, -1), col_wall,
+				Vector2(b.x / SPAN, b.y / SPAN), Vector2(a.x / SPAN, a.y / SPAN), Vector2(a.x / SPAN, H_TOP / SPAN), Vector2(b.x / SPAN, H_TOP / SPAN))
+			var seg_d := (b - a).normalized()
+			var soff_n := Vector3(seg_d.y, -seg_d.x, 0.0).normalized()
+			_quad.call(Vector3(a.x, a.y, HZ), Vector3(a.x, a.y, -HZ), Vector3(b.x, b.y, -HZ), Vector3(b.x, b.y, HZ), soff_n, col_soffit,
+				Vector2(float(i) * 0.14, 0.0), Vector2(float(i) * 0.14, THICK / SPAN), Vector2(float(i + 1) * 0.14, THICK / SPAN), Vector2(float(i + 1) * 0.14, 0.0))
+
+			var ring_w := 0.095
+			var ring_z := HZ + 0.028
+			var out_a := Vector2((a.x - bmid) / open_hw, (a.y - H_SPRING) / maxf(H_CROWN - H_SPRING, 0.1)).normalized() * ring_w
+			var out_b := Vector2((b.x - bmid) / open_hw, (b.y - H_SPRING) / maxf(H_CROWN - H_SPRING, 0.1)).normalized() * ring_w
+			var oa := Vector2(clampf(a.x + out_a.x, bx0, bx1), minf(a.y + out_a.y, H_TOP))
+			var ob := Vector2(clampf(b.x + out_b.x, bx0, bx1), minf(b.y + out_b.y, H_TOP))
+			for sgn: float in [1.0, -1.0]:
+				var zf := sgn * ring_z
+				var nz := Vector3(0, 0, sgn)
+				_quad.call(Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(ob.x, ob.y, zf), Vector3(oa.x, oa.y, zf), nz, col_ring,
+					Vector2(a.x / SPAN, a.y / SPAN), Vector2(b.x / SPAN, b.y / SPAN), Vector2(ob.x / SPAN, ob.y / SPAN), Vector2(oa.x / SPAN, oa.y / SPAN))
+
+		# Upper spandrel shoulders over each skinny pier + carved keystone at each arch crown!
+		_box.call(bx0, H_SPRING, -HZ, ax0, H_TOP, HZ, col_wall)
+		_box.call(ax1, H_SPRING, -HZ, bx1, H_TOP, HZ, col_wall)
+		_box.call(bmid - 0.075, H_CROWN - 0.02, -HZ - 0.038, bmid + 0.075, H_TOP + 0.01, HZ + 0.038, col_ring)
+
+	# Continuous overhanging stone coping cornice along the entire arcade crest!
 	_box.call(-hw, H_TOP, -HZ - 0.045, hw, H_COPE, HZ + 0.045, col_cope)
 
 	var arrays := []

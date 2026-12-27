@@ -99,13 +99,13 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-12: Crypts and Tombs
 
-- **Status:** REBUILT WITH REPO 3D FIELDSTONE & CASTLESTONE BRICKS + TALL 2.20m WALLS & NARROW GOTHIC ARCHWAY ROOMS (v10) — READY FOR OWNER REVIEW (all unit tests pass)
+- **Status:** REBUILT WITH REPO 3D FIELDSTONE & CASTLESTONE BRICKS + TALL 2.20m WALLS & CONTINUOUS NARROW GOTHIC ARCHWAY SUBROOMS (v11) — READY FOR OWNER REVIEW (all unit tests pass)
 - **Owner's feedback addressed:**
   - **Flush +30% Monumental `2.20m` 3D Fieldstone & Castlestone Brick Walls:** Grand Halls & Catacombs use untouched 191-tri `assets/world3d/kit/fieldstone_wall_a..d` (`WALL_Y_SCALE = 0.898` -> `2.200m`) + `fieldstone_plinth_a..b` + `fieldstone_corner` pilasters + `fieldstone_parapet/stub` rims; Boss Chambers use dressed `castlestone_wall_a..d` (`WALL_Y_SCALE_CASTLE = 0.917` -> `2.201m`) + `castlestone_plinth_a..b` + `castlestone_corner` + `castlestone_stub/pier` with `skin[3] -> 79` (`face_castle`) and `skin[2,24,27] -> 64` (`face_stone`) in `shaders/world3d/crypt_stone.gdshader`. Recessed `cr_wall_niche_bones` and `cr_wall_grille` sit at exact `2.20m` height (`Y = 1.30`, flush depth `Z = 0.56`) with matching `1.96–2.18m` void fade in `mine_colab.gdshader` — zero height step or notch.
   - **3D Interlocking Flagstone & Castle/Fieldstone Brick Floors:** True 3D raised, 4-side-beveled 2×2-cell interlocking medieval flagstones and fieldstone/castle bricks built directly from `library` `face_stone` (64) & `face_castle` (79) over dark recessed mortar (`y = 0.004`), plus matching sculpted castle-stone `cr_floor_medallion`.
   - **Real Warm Light Source for Every Ground Candle:** Removed stray unlit candle clutter; every placed `cr_candle_cluster` emits its own real localized warm `LightGrid` light (`candle_lights` registered live on `view.grid` in `Crypt3D` with clean `free_chunk`/`shift` lifecycle) + delicate flickering wick flame — zero dark candles.
-  - **Symmetrical Structural Support Pillar Grid:** Completed clean load-bearing 2-column × N-row colonnade pillar grids (`PILLAR_Y_SCALE = 1.34` -> `2.13m`) in every large room (`>= 8×8`) so pillars structurally support the vaulted crypt ceiling logically.
-  - **Rooms-Within-Larger-Rooms with Narrow Pointed Gothic Archway Walls (40% width):** Large non-boss halls (`>= 10×10`) subdivide inner tomb chapels & side galleries along the structural pillar grid using substantial `2.16m`-tall sculpted stone divider walls pierced by narrow pointed gothic lancet archways (`~0.88–1.08m` clear opening, 40% of v8 width) with grounded stone plinths, moulded impost capitals, double-sided voussoirs, keystones, and coping tops (`_build_open_arch_mesh`).
+  - **Symmetrical Structural Support Pillar Grid:** Completed clean load-bearing colonnade grids (`0.84` slender XZ, `2.13m` tall) in large rooms (`>= 8×8`) so columns align structurally.
+  - **Continuous Narrow Gothic Archway Subroom Walls (Non-Boss Large Rooms Only):** ~50% of large non-boss halls (`>= 9×9`, strictly skipped in boss rooms!) subdivide inner chapels & galleries with continuous repeating narrow pointed gothic cloister arcades (`~80%` open arches, skinny `0.22m` carved stone piers, coursed `crypt` ashlar stone layer 42, stepped plinths, moulded capitals, voussoirs, keystones, and top stone coping).
 - **Files added / changed:**
   - `shaders/world3d/crypt_stone.gdshader` (+ `.uid`)
   - `shaders/world3d/mine_colab.gdshader` (added optional `shadow_floor = 0.0` & `fade_top = 0.0` uniforms — zero effect on mines)
@@ -113,15 +113,15 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
   - `tests/test_w3_crypt.gd`
 - **HOOK commit:** `3842ce5f` (`HOOK: register Crypt3D in World3DView.LAYERS` — isolated 1-line commit in `scripts/world3d/world_3d_view.gd`)
 - **Samples (beside this file):**
-  - `s5_12_crypt_hall_phone.png` (1080x1920 Grand Hall smooth phone — tall 2.20m flush brick/ossuary wall, narrow pointed gothic archway divider, lit floor medallion candle, grid pillars)
-  - `s5_12_crypt_hall_closeup.png` (1080x1080 Grand Hall overview — room-within-a-room narrow archway walls separating warm candle-lit tomb chapel from cool nave)
+  - `s5_12_crypt_hall_phone.png` (1080x1920 Grand Hall smooth phone — continuous narrow pointed gothic cloister arcade with skinny stone piers, flush 2.20m brick/ossuary wall, lit floor medallion candle)
+  - `s5_12_crypt_hall_closeup.png` (1080x1080 Grand Hall overview — repeating narrow gothic arch subroom walls separating warm candle-lit tomb chapel from cool nave)
   - `s5_12_crypt_hall_voxel.png` (1080x1920 `--voxel=0.0625` block-size parity)
-  - `s5_12_crypt_boss_phone.png` (1080x1920 Boss Chamber — tall 2.20m dressed castlestone brick vault, flush ossuary niche, knight statue, brazier, throne, lit medallion candle, sculpted foreground pillar)
+  - `s5_12_crypt_boss_phone.png` (1080x1920 Boss Chamber — open royal castlestone vault with zero subrooms, flush 2.20m walls, knight statue, brazier, throne, lit medallion candle)
 - **Budgets:**
-  - 9-chunk crypt neighborhood: 137,459 tris / 120 draw calls (Grand Hall) and 210,770 tris / 146 draw calls (Boss Chamber) -> visible portrait frustum ~55k–85k tris, ~30–40 draw calls (within GUIDE 8.4 phone limits).
+  - 9-chunk crypt neighborhood: 139,763 tris / 120 draw calls (Grand Hall) and 212,154 tris / 146 draw calls (Boss Chamber) -> visible portrait frustum ~55k–85k tris, ~30–40 draw calls (within GUIDE 8.4 phone limits).
 - **Tests:**
   - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed, 77 checks (`CHECK PASSED`).
-- **What is left:** Owner direct review of v10 crypt shots.
+- **What is left:** Owner direct review of v11 crypt shots.
 
 ---
 

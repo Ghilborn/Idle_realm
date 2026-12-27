@@ -89,7 +89,7 @@ static var _piece_tris: Dictionary = {}
 static var _open_arch_meshes: Dictionary = {}  # span_key -> ArrayMesh
 
 var _jobs: Dictionary = {}   # chunk -> {task_id, out}
-var _nodes: Dictionary = {}  # chunk -> {node, candle_ids, candle_world}
+var _nodes: Dictionary = {}  # chunk -> {node, light_ids, light_world}
 var _origin := Vector2i(1 << 30, 0)
 
 
@@ -341,7 +341,7 @@ func free_chunk(chunk: Vector2i) -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 		if view != null and view.grid != null:
-			for lid: int in entry.get("candle_ids", []):
+			for lid: int in entry.get("light_ids", []):
 				view.grid.remove(lid)
 		_nodes.erase(chunk)
 
@@ -352,8 +352,8 @@ func shift(by: Vector3) -> void:
 		return
 	var o := Vector2(Iso3D.origin)
 	for entry: Dictionary in _nodes.values():
-		var ids: Array = entry.get("candle_ids", [])
-		var pts: Array = entry.get("candle_world", [])
+		var ids: Array = entry.get("light_ids", [])
+		var pts: Array = entry.get("light_world", [])
 		for i in mini(ids.size(), pts.size()):
 			view.grid.move(int(ids[i]), (pts[i] as Vector2) - o)
 
@@ -378,14 +378,20 @@ func step(_delta: float) -> void:
 					cn.name = "CryptChunk_%d_%d" % [chunk.x, chunk.y]
 					cn.position = Iso3D.at(chunk * world.chunk_size, 0.0)
 					add_child(cn)
-					var c_ids: Array[int] = []
-					var c_world: Array[Vector2] = []
+					var l_ids: Array[int] = []
+					var l_world: Array[Vector2] = []
 					if view != null and view.grid != null:
 						var o := Vector2(Iso3D.origin)
 						for wp: Vector2 in data.get("candle_lights", []):
-							c_world.append(wp)
-							c_ids.append(view.grid.add(wp - o, Color(2.4, 1.05, 0.24), 2.35, 0.58))
-					_nodes[chunk] = {"node": cn, "candle_ids": c_ids, "candle_world": c_world}
+							l_world.append(wp)
+							l_ids.append(view.grid.add(wp - o, Color(2.4, 1.05, 0.24), 2.35, 0.58))
+						for wp: Vector2 in data.get("torch_lights", []):
+							l_world.append(wp)
+							l_ids.append(view.grid.add(wp - o, Color(3.8, 1.52, 0.32), 3.4, 0.92))
+						for wp: Vector2 in data.get("brazier_lights", []):
+							l_world.append(wp)
+							l_ids.append(view.grid.add(wp - o, Color(5.4, 2.10, 0.42), 4.1, 1.25))
+					_nodes[chunk] = {"node": cn, "light_ids": l_ids, "light_world": l_world}
 	for c in finished:
 		_jobs.erase(c)
 
@@ -508,6 +514,8 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 	var instances: Dictionary = {}
 	var fx_flames: Array[Dictionary] = []
 	var candle_lights: Array[Vector2] = []
+	var torch_lights: Array[Vector2] = []
+	var brazier_lights: Array[Vector2] = []
 
 	var rect: Rect2i = snap.rect
 	var cs: int = snap.chunk_size
@@ -558,7 +566,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		return {
 			"verts": verts, "norms": norms, "tangs": tangs, "colors": colors,
 			"uvs": uvs, "indices": indices, "instances": instances, "fx_flames": fx_flames,
-			"candle_lights": candle_lights,
+			"candle_lights": candle_lights, "torch_lights": torch_lights, "brazier_lights": brazier_lights,
 		}
 
 	# 2. True 3D Fieldstone & Castlestone Brick Walls, Plinths, Buttresses, Parapets & Cutaway Stubs!
@@ -681,6 +689,26 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			var pier_id := "castlestone_pier" if is_boss_co else "fieldstone_pier"
 			_add_inst(instances, pier_id, Vector3(u + 0.11, 0.02, v + 0.11), 0.0, Vector3(0.84, 0.54, 0.84))
 
+	# Helper: mount an existing mi_torch_wall sconce flush onto a pillar or archway pier face + live flame + LightGrid glow!
+	var _mount_pillar_torch := func(lu: float, lv: float, ly: float, yaw_t: float, tsc: float) -> void:
+		var tpos := Vector3(lu, ly, lv)
+		_add_inst(instances, "mi_torch_wall", tpos, yaw_t, Vector3(tsc, tsc, tsc))
+		var cup_world := tpos + Basis(Vector3.UP, yaw_t) * (Vector3(0.0, 0.3082, 0.2419) * tsc)
+		fx_flames.append({"pos": cup_world, "power": 1.02, "coal": false})
+		var light_off := Basis(Vector3.UP, yaw_t) * Vector3(0.0, 0.0, 0.34)
+		torch_lights.append(Vector2(float(rect.position.x) + lu + light_off.x, float(rect.position.y) + lv + light_off.z))
+
+	# Helper: check if cell (gx, gz) directly borders a solid wall, returning outward wall direction or Vector2i.ZERO
+	var _wall_adj_dir := func(c_cell: Vector2i) -> Vector2i:
+		var cgx := (c_cell.x - rect.position.x) + pad
+		var cgz := (c_cell.y - rect.position.y) + pad
+		for wd: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+			var nx := cgx + wd.x
+			var nz := cgz + wd.y
+			if nx >= 0 and nz >= 0 and nx < gw and nz < gw and fg[nz * gw + nx] == 0:
+				return wd
+		return Vector2i.ZERO
+
 	# Helper: every ground candle cluster gets its own warm LightGrid light source + subtle flickering micro-flame!
 	var _place_lit_candle := func(lu: float, lv: float, yaw_c: float, sc: float, add_grid_light := true) -> void:
 		_add_inst(instances, "cr_candle_cluster", Vector3(lu, 0.022, lv), yaw_c, Vector3(sc, sc, sc))
@@ -691,16 +719,30 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 	# 4. Every crypt prop kind (strictly track occupied_cells so ZERO props ever overlap!)
 	var occupied := {}
 	var pillar_cells := {}
+	var placed_wall_braziers: Array[Vector2i] = []
 	for p: Dictionary in snap.props:
 		var kind := String(p["kind"])
 		var c: Vector2i = p["cell"]
-		occupied[c] = true
 		var u := float(p.get("u", float(c.x))) - float(rect.position.x) + 0.5
 		var v := float(p.get("v", float(c.y))) - float(rect.position.y) + 0.5
 		var facing := String(p.get("facing", ""))
 		var yaw := PI * 0.5 if facing in ["E", "R"] else 0.0
 		var dice := hash([seed_val, c, kind])
 
+		if kind == "brazier":
+			# Owner direction: ONLY place braziers along walls (never floating in the middle of the room)!
+			var wdir: Vector2i = _wall_adj_dir.call(c)
+			if wdir != Vector2i.ZERO:
+				occupied[c] = true
+				var bu := u + float(wdir.x) * 0.14
+				var bv := v + float(wdir.y) * 0.14
+				_add_inst(instances, "st_brazier", Vector3(bu, 0.015, bv), float(posmod(dice, 6)) * 0.6, Vector3(0.88, 0.88, 0.88))
+				fx_flames.append({"pos": Vector3(bu, 0.855, bv), "power": 1.12, "brazier": true})
+				placed_wall_braziers.append(c)
+				brazier_lights.append(Vector2(float(rect.position.x) + bu, float(rect.position.y) + bv))
+			continue
+
+		occupied[c] = true
 		match kind:
 			"pillar_tall":
 				pillar_cells[c] = true
@@ -724,9 +766,6 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 					_add_inst(instances, "cr_iron_rail", Vector3(u, 0.015, v), yaw, Vector3.ONE)
 			"cell_bars":
 				_add_inst(instances, "st_cage", Vector3(u, 0.015, v), yaw, Vector3(0.68, 0.72, 0.68))
-			"brazier":
-				_add_inst(instances, "st_brazier", Vector3(u, 0.015, v), float(posmod(dice, 6)) * 0.6, Vector3(0.88, 0.88, 0.88))
-				fx_flames.append({"pos": Vector3(u, 0.855, v), "power": 1.10, "brazier": true})
 			"candle_stand":
 				_add_inst(instances, "cr_floor_light", Vector3(u, 0.015, v), 0.0, Vector3(0.76, 0.78, 0.76))
 				# Candelabra already gets a strong LampKeeper light right beside it; add subtle wick flame without double-lighting
@@ -798,6 +837,27 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						var pv := float(gp.y - rect.position.y) + 0.5
 						_add_inst(instances, "cr_pillar_tall", Vector3(pu, 0.015, pv), 0.0, Vector3(0.84, PILLAR_Y_SCALE, 0.84))
 
+			# Mount existing mi_torch_wall sconces on selected structural grid pillars (flanking nave & boss columns!)
+			# Pick rhythmic opposite pillars so warm torchlight pools contrast dramatically against cool indigo shadows!
+			for ri_row in g_rows.size():
+				for ci_col in g_cols.size():
+					var gp := Vector2i(g_cols[ci_col], g_rows[ri_row])
+					if not rect.has_point(gp) or not pillar_cells.has(gp):
+						continue
+					# Alternate rows/sides (in boss room light the mid-flank nave pillars; in regular halls light every other grid column!)
+					var pick_torch := ((ri_row + ci_col) % 2 == 1)
+					if is_boss and ri_row == 0:
+						pick_torch = false  # Boss back wall already has blazing wall braziers flanking the throne!
+					if pick_torch:
+						var pu := float(gp.x - rect.position.x) + 0.5
+						var pv := float(gp.y - rect.position.y) + 0.5
+						# Mount flush on camera-facing +Z face (or +X on left-flank columns) at natural 1.24m height!
+						var face_east := (ci_col == 0 and ri_row % 2 == 1)
+						if face_east:
+							_mount_pillar_torch.call(pu + 0.18, pv, 1.24, PI * 0.5, 0.72)
+						else:
+							_mount_pillar_torch.call(pu, pv + 0.18, 1.24, 0.0, 0.72)
+
 			# 6b. Rooms-within-larger-rooms with continuous narrow gothic archway arcade walls (NON-BOSS rooms only!):
 			#     Strictly skipped in boss chambers (not is_boss); appears in ~50% of large crypt halls (>= 9x9),
 			#     forming an airy cloister arcade of repeating narrow pointed gothic arches & skinny stone piers!
@@ -826,6 +886,15 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						var ax := (x_a + x_b) * 0.5 - float(rect.position.x)
 						var az := float(div_y - rect.position.y) + 0.5
 						_add_inst(instances, key, Vector3(ax, 0.0, az), 0.0, Vector3.ONE)
+						# Mount existing mi_torch_wall sconces on selected skinny arcade piers along the central cloister span!
+						if span_w >= 4.0:
+							var clear_s := maxf(span_w - 0.32, 0.90)
+							var n_a := maxi(1, int(round(clear_s / 1.24)))
+							var bw := clear_s / float(n_a)
+							for pi_idx in [1, n_a - 1]:
+								if pi_idx > 0 and pi_idx < n_a:
+									var pier_x := ax - span_w * 0.5 + 0.16 + float(pi_idx) * bw
+									_mount_pillar_torch.call(pier_x, az + 0.15, 1.18, 0.0, 0.70)
 
 				# Continuous multi-arch gothic arcade along the WEST colonnade (c_left) between consecutive grid rows!
 				for k in range(g_rows.size() - 1):
@@ -838,6 +907,9 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						var ax := float(c_left - rect.position.x) + 0.5
 						var az := (y_a + y_b) * 0.5 - float(rect.position.y)
 						_add_inst(instances, key, Vector3(ax, 0.0, az), PI * 0.5, Vector3.ONE)
+						if k == 0 and span_d >= 2.2:
+							# Mount a wall torch on the center skinny pier of the west arcade facing +X into the main nave!
+							_mount_pillar_torch.call(ax + 0.15, az, 1.18, PI * 0.5, 0.70)
 
 		if rect.has_point(ctr) and r.size.x >= 6 and r.size.y >= 6 and not occupied.has(ctr):
 			var mu := float(ctr.x - rect.position.x) + 0.5
@@ -848,6 +920,25 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			_place_lit_candle.call(mu + 0.72 * msc, mv - 0.58 * msc, 0.35, 0.95, true)
 
 		if not is_boss and r.size.x >= 6 and r.size.y >= 6:
+			# Ensure large non-boss halls have a dramatic wall-side brazier tucked cleanly along the back/west stone wall!
+			var has_room_brazier := false
+			for bc: Vector2i in placed_wall_braziers:
+				if r.has_point(bc):
+					has_room_brazier = true
+					break
+			if not has_room_brazier:
+				for wc: Vector2i in [Vector2i(r.position.x, ctr.y), Vector2i(ctr.x, r.position.y), Vector2i(r.position.x, r.position.y + 4)]:
+					if rect.has_point(wc) and r.has_point(wc) and not occupied.has(wc):
+						var wdir: Vector2i = _wall_adj_dir.call(wc)
+						if wdir != Vector2i.ZERO:
+							occupied[wc] = true
+							var bu := float(wc.x - rect.position.x) + 0.5 + float(wdir.x) * 0.14
+							var bv := float(wc.y - rect.position.y) + 0.5 + float(wdir.y) * 0.14
+							_add_inst(instances, "st_brazier", Vector3(bu, 0.015, bv), 0.35, Vector3(0.88, 0.88, 0.88))
+							fx_flames.append({"pos": Vector3(bu, 0.855, bv), "power": 1.12, "brazier": true})
+							placed_wall_braziers.append(wc)
+							brazier_lights.append(Vector2(float(rect.position.x) + bu, float(rect.position.y) + bv))
+							break
 			var urn_c := Vector2i(r.position.x, r.position.y)
 			if rect.has_point(urn_c) and not occupied.has(urn_c):
 				occupied[urn_c] = true
@@ -878,6 +969,19 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				var tu := float(th_c.x - rect.position.x) + 0.5
 				var tv := float(th_c.y - rect.position.y) + 0.25
 				_add_inst(instances, "cr_throne", Vector3(tu, 0.018, tv), 0.0, Vector3(0.94, 0.96, 0.94))
+			# Place blazing boss braziers strictly ALONG the back north castlestone wall flanking the throne!
+			for b_side: int in [-2, 2]:
+				var bc := Vector2i(ctr.x + b_side, r.position.y)
+				if rect.has_point(bc) and r.has_point(bc) and not occupied.has(bc):
+					var wdir: Vector2i = _wall_adj_dir.call(bc)
+					if wdir != Vector2i.ZERO:
+						occupied[bc] = true
+						var bu := float(bc.x - rect.position.x) + 0.5 + float(wdir.x) * 0.14
+						var bv := float(bc.y - rect.position.y) + 0.5 + float(wdir.y) * 0.14
+						_add_inst(instances, "st_brazier", Vector3(bu, 0.015, bv), 0.4 * float(b_side), Vector3(0.88, 0.88, 0.88))
+						fx_flames.append({"pos": Vector3(bu, 0.855, bv), "power": 1.15, "brazier": true})
+						placed_wall_braziers.append(bc)
+						brazier_lights.append(Vector2(float(rect.position.x) + bu, float(rect.position.y) + bv))
 			for side: int in [-2, 2]:
 				for dy: int in [1, 2, 0]:
 					var st_c := Vector2i(ctr.x + side, r.position.y + dy)
@@ -902,6 +1006,8 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		"instances": instances,
 		"fx_flames": fx_flames,
 		"candle_lights": candle_lights,
+		"torch_lights": torch_lights,
+		"brazier_lights": brazier_lights,
 	}
 
 

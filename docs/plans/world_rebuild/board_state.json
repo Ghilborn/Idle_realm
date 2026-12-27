@@ -1431,12 +1431,27 @@
   ]
  },
  "S3-01": {
-  "state": "claimed",
+  "state": "done",
   "by": "gen-stage3",
   "since": "2026-12-27 06:20",
   "log": [
    [
     "2026-12-27 06:20",
+    "claimed by gen-stage3"
+   ],
+   [
+    "2026-12-27 06:31",
+    "done, commit bece1697: w3 test old layouts, lots are big enough, settlement, interior: pass; seed 7 at the size of today: city 46 of 61 buildings (11 large ones find no room), town 8 of 12, village 3 of 8: measured for S3-03"
+   ]
+  ]
+ },
+ "S3-02": {
+  "state": "claimed",
+  "by": "gen-stage3",
+  "since": "2026-12-27 06:31",
+  "log": [
+   [
+    "2026-12-27 06:31",
     "claimed by gen-stage3"
    ]
   ]

@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**50 of 149 done**, 3 claimed, 2 waiting for the owner, 1 blocked. About 90 hours of work left.
+**51 of 149 done**, 3 claimed, 2 waiting for the owner, 1 blocked. About 90 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -82,12 +82,12 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 
-## Stage 3 (0 of 35 done)
+## Stage 3 (1 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
-| [~] | S3-01 | Layout version 9 and its lots | M | - | gen-stage3 | claimed by gen-stage3 |
-| [ ] | S3-02 | Which building stands where | L | S3-01 | - |  |
+| [x] | S3-01 | Layout version 9 and its lots | M | - | gen-stage3 | done, commit bece1697: w3 test old layouts, lots are big enough, settlement, interior: pass; seed 7 at the siz |
+| [~] | S3-02 | Which building stands where | L | S3-01 | gen-stage3 | claimed by gen-stage3 |
 | [ ] | S3-03 | Streets for bigger buildings | XL | S3-02 | - |  |
 | [ ] | S3-04 | A bigger city | L | S3-03 | - |  |
 | [ ] | S3-05 | Living in the new buildings | L | S3-02 | - |  |

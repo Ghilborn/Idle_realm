@@ -2674,6 +2674,9 @@ func _place_open_lots() -> void:
 var lights: Array[Dictionary] = []
 var lamps: Array[Dictionary] = []
 var light_score := 0.0
+
+## The fenced yards of the houses [Rect2i in cells of the layout] (version 9; TownYards.choose sets them when the town is made).
+var yards: Array = []
 var _light_wishes: Array[Vector2i] = []
 
 

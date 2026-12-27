@@ -301,6 +301,8 @@ func _paint_kinds() -> void:
 func _plant_gardens() -> void:
 	if is_village or not layout.open_city:
 		return
+	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		TownYards.choose(self)
 	planting = SettlementPlanting.new(layout)
 	for i in _k.size():
 		if layout.island[i] != 0 or SettlementPlanting.is_blocking(planting.codes[i]):

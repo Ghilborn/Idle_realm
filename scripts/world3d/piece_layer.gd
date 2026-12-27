@@ -351,7 +351,12 @@ func add_item(item: Dictionary) -> Variant:
 	if kind.begins_with("stall") or kind.begins_with("chest"):
 		_stalls[node] = [item, kind]
 	add_child(node)
-	_ask_for_shadow(node)
+	if item.data.get("low", false) and Quality3D.step < SUN_ON_LOAD:  # (a low thing in a yard has its dark at the foot and no shadow of the sun: TownYards)
+		for it: Node in node.get_children():
+			if it is MeshInstance3D:
+				(it as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_ask_for_shadow(node)
 	if view != null and view.ground != null and not view.ground.is_settled(Vector2i(place.floor())):
 		_to_seat[node] = place
 	else:

@@ -269,6 +269,6 @@ static func is_clear(gen: WorldGenerator, town: SettlementTown, p: Vector2, way:
 func by_lamp(p: Vector2, far: float) -> bool:
 	var chunk := Vector2i((p / world.chunk_size).floor())
 	for item: Dictionary in _chunks.get(chunk, []):
-		if p.distance_to(Vector2(item.data.cell) + Vector2(0.5 + item.data.x, 0.5 + item.data.z)) < far:
+		if p.distance_to(Vector2(item.data.cell) + Vector2(0.5 + float(item.data.get("x", 0.0)), 0.5 + float(item.data.get("z", 0.0)))) < far:
 			return true
 	return false

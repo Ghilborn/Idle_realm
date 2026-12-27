@@ -1,10 +1,10 @@
 extends RefCounted
 ## World rebuild, light first (S3-06): the plan of the strong and the weak lights of a town in layout version 9 (LightPlan). Run from
-## tests/run_tests.gd. The task asks for one strong light in 90% of the views; what the streets allow is about 82% (measured on views that the plan
-## was not made with), so that is what is held here.
+## tests/run_tests.gd. The task asks for one strong light in 90% of the views: ten worlds have 91% on average, single ones 88 to 95%
+## (counted in views that are drawn afresh); here are made-up sites, held a little lower.
 
-const EACH := 0.72
-const ALL := 0.77
+const EACH := 0.82
+const ALL := 0.88
 
 var runner: Object
 
@@ -36,9 +36,11 @@ func one_light() -> void:
 		sum += l.light_score
 		_check(l.lights.filter(func(q: Dictionary) -> bool: return int(q.rank) == 1).size() == 1, "%d: not one light of rank 1" % (7 + s))
 		for q: Dictionary in l.lights:
-			var k := l.kind[l.idx(q.cell)]
-			if int(q.b) < 0 and not (String(q.what) in ["gate", "fountain", "well", "square"] and int(q.rank) != 2 or String(q.what) == "gate"):
-				_check(k == SettlementLayout.Kind.GRASS or k == SettlementLayout.Kind.GARDEN, "%d: a %s stands on %s" % [7 + s, q.what, SettlementLayout.KIND_NAMES[k]])
+			if int(q.b) < 0 and String(q.what) in (LightPlan.cfg().pieces as Dictionary):
+				_check(l.kind[l.idx(q.cell)] in [SettlementLayout.Kind.GRASS, SettlementLayout.Kind.GARDEN], "%d: a %s stands on no green at %s" % [7 + s, q.what, q.cell])
+			if q.has("out"):
+				_check(l.kind[l.idx(Vector2i(q.cell) - Vector2i(q.out))] == SettlementLayout.Kind.BUILDING, "%d: no wall behind the lamp at %s" % [7 + s, q.cell])
+				_check(l.kind[l.idx(q.cell)] != SettlementLayout.Kind.BUILDING, "%d: the lamp at %s stands in a house" % [7 + s, q.cell])
 			if q.has("stand"):
 				_check(l.kind[l.idx(q.stand)] in [SettlementLayout.Kind.GRASS, SettlementLayout.Kind.GARDEN], "%d: no room for the light of a %s at %s" % [7 + s, q.what, q.cell])
 		if s == 0:

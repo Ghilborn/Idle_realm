@@ -67,8 +67,8 @@ static func _data(s: Dictionary) -> Dictionary:
 	return {"kind": "lantern", "cell": s.cell, "x": off.x, "z": off.y, "turn": rad_to_deg(atan2(s.out.x, s.out.y)), "power": float(s.get("power", c.power)), "flame": s.at + s.out * float(c.arm)}
 
 
-## The strong lights of a town with a light plan (LightPlan, layout version 9): braziers, beside a door or gate too, until
-## the pieces of the square and the yards are made.
+## The strong lights of a town with a light plan (LightPlan, layout version 9): lampposts at the corners of houses, and
+## braziers, beside a door or gate too, until ## the pieces of the square and the yards are made.
 func _strong(chunk: Vector2i) -> Array:
 	var out: Array = []
 	var town := planned(world.generator, chunk * world.chunk_size + Vector2i.ONE * (world.chunk_size / 2))
@@ -77,7 +77,13 @@ func _strong(chunk: Vector2i) -> Array:
 	var rect := Rect2i(chunk * world.chunk_size, Vector2i.ONE * world.chunk_size)
 	for l: Dictionary in town.layout.lights:
 		var c := Vector2i(l.get("stand", l.cell)) + town.origin
-		if int(l.rank) == 2 and rect.has_point(c):
+		if int(l.rank) != 2 or not rect.has_point(c):
+			continue
+		if l.has("out"):  # (a lamppost at the corner of a house)
+			var way := Vector2(l.out)
+			var foot := Vector2(c) + Vector2(0.5, 0.5) + Vector2(l.along) * 0.3 - way * (0.5 - float(cfg().from_wall))
+			out.append(world.item_3d("prop", c, _data({"cell": c, "at": foot, "out": way, "power": float(LightPlan.cfg().strong) * 1.3})))
+		else:
 			out.append(world.item_3d("prop", c, {"kind": "brazier", "cell": c, "power": float(LightPlan.cfg().strong)}))
 	return out
 

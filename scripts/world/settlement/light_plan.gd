@@ -79,7 +79,7 @@ func seen_from(c: Vector2i) -> PackedInt32Array:
 
 
 static func _worth(n: int) -> float:
-	return 1.0 if n == 1 else (0.0 if n == 0 else (-0.2 if n == 2 else -1.0))
+	return 1.0 if n == 1 else (-1.0 if n > 2 else 0.0)
 
 
 ## The share of views with exactly one strong light.
@@ -281,6 +281,10 @@ static func settle(layout: SettlementLayout) -> Dictionary:
 	p.look(near, rng, float(cfg().fine))
 	var open := liked.duplicate()
 	open.append_array(p._beside_streets(near, rng.randi(), shut_or_hidden))
+	var walls := _fronts(layout, shut_or_hidden)
+	for c: Vector2i in walls:
+		if near.has(c / 8) and not open.has(c):
+			open.append(c)
 	var more := p.choose(given, open, liked.size(), rng)
 	var dice := layout._rng("light_pieces")
 	var lights := fixed.duplicate()
@@ -291,7 +295,9 @@ static func settle(layout: SettlementLayout) -> Dictionary:
 			l["stand"] = _beside(layout, l.cell, shut_or_hidden)
 	for c: Vector2i in more:
 		if not liked.has(c):
-			lights.append({"cell": c, "rank": 2, "what": _piece(dice.randf()), "b": -1})
+			lights.append({"cell": c, "rank": 2, "what": "wall" if walls.has(c) else _piece(dice.randf()), "b": -1})
+			if walls.has(c):
+				lights[-1].merge({"out": walls[c][0], "along": walls[c][1]})
 	var strong: Array[Vector2i] = []
 	for l in lights:
 		if int(l.rank) <= 2:
@@ -357,6 +363,23 @@ static func hidden(layout: SettlementLayout) -> Dictionary:
 	return out
 
 
+## The cells at the corners of the two walls of each house that the camera sees, where a street lamp can stand (the owner's rule: at a
+## kerb or the corner of a house, never before a window): cell -> [the way out of the wall, the way to the corner].
+static func _fronts(layout: SettlementLayout, shut: Dictionary) -> Dictionary:
+	var out := {}
+	for b in layout.buildings:
+		var parts := BuildingShape.parts_of(b)
+		for part in parts:
+			for x: int in [part.position.x, part.end.x - 1]:
+				out[Vector2i(x, part.end.y)] = [Vector2i(0, 1), Vector2i(-1 if x == part.position.x else 1, 0)]
+			for y: int in [part.position.y, part.end.y - 1]:
+				out[Vector2i(part.end.x, y)] = [Vector2i(1, 0), Vector2i(0, -1 if y == part.position.y else 1)]
+	for c: Vector2i in out.keys():
+		if shut.has(c) or not layout.has(c) or layout.kind[layout.idx(c)] in [SettlementLayout.Kind.BUILDING, SettlementLayout.Kind.WALL, SettlementLayout.Kind.TOWER, SettlementLayout.Kind.WATER, SettlementLayout.Kind.ROCK]:
+			out.erase(c)
+	return out
+
+
 ## Free ground beside a street, thinned out.
 func _beside_streets(near: Dictionary, salt: int, shut: Dictionary, thin := 0) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
@@ -369,8 +392,10 @@ func _beside_streets(near: Dictionary, salt: int, shut: Dictionary, thin := 0) -
 		var c := lay.cell(i)
 		if posmod(c.x * 3 + c.y * 5 + salt, every) != 0 or lay._on_border(i) or shut.has(c) or not near.has(c / 8):
 			continue
-		if lay.is_street_kind(lay.kind[i - 1]) or lay.is_street_kind(lay.kind[i + 1]) or lay.is_street_kind(lay.kind[i - w]) or lay.is_street_kind(lay.kind[i + w]):
-			out.append(c)
+		for far in range(1, int(cfg().deep) + 1):
+			if [c + Vector2i(far, 0), c - Vector2i(far, 0), c + Vector2i(0, far), c - Vector2i(0, far)].any(func(q: Vector2i) -> bool: return lay.has(q) and lay.is_street_kind(lay.kind[lay.idx(q)])):
+				out.append(c)
+				break
 	return out
 
 

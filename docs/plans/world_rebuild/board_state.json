@@ -1480,13 +1480,17 @@
   ]
  },
  "S3-04": {
-  "state": "claimed",
+  "state": "done",
   "by": "gen-stage3",
   "since": "2026-12-27 07:14",
   "log": [
    [
     "2026-12-27 07:14",
     "claimed by gen-stage3"
+   ],
+   [
+    "2026-12-27 08:53",
+    "done, commit 2c746def: Site 280, wall 88 (the plan expected 300 to 330 and 95 to 110). Worlds 1-9 and 12: every trade, 31-32 homes, 1-3 piers, no building in water or rock. Exits on a road: 3 of 4 in worlds 1, 5, 7, else all (version 8: 3 of 4 in 7, 2 of 4 in 6 and 8). Walks, mean of ten worlds, 8 against 9: between services 51.9 and 57.3 steps, from the gates 159.8 and 182.3, from the square 40.3 and 42.2. Planning the city, worlds 1, 3, 7, 9: 1.8-1.9 s and 1.7-2.7 s. One simulated hour in world 7 ran in both without script errors; too short to compare. Not measured: memory, prof_nav, towns and villages in real worlds"
    ]
   ]
  },

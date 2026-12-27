@@ -1471,6 +1471,17 @@
    ]
   ]
  },
+ "S3-14": {
+  "state": "claimed",
+  "by": "desert-helper",
+  "since": "2026-12-27 06:49",
+  "log": [
+   [
+    "2026-12-27 06:49",
+    "claimed by desert-helper"
+   ]
+  ]
+ },
  "S3-19": {
   "state": "claimed",
   "by": "fade-helper",

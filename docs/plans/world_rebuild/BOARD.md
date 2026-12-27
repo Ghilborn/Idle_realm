@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**53 of 149 done**, 3 claimed, 2 waiting for the owner, 1 blocked. About 88 hours of work left.
+**53 of 149 done**, 4 claimed, 2 waiting for the owner, 1 blocked. About 88 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -99,7 +99,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | - |  |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
 | [ ] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | - |  |
-| [ ] | S3-14 | Three more taverns **ready** | XL | S1-23 | - |  |
+| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | claimed by desert-helper |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - |  |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - |  |

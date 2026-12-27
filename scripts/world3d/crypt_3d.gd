@@ -808,20 +808,8 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				var div_y: int = g_rows[0]
 				var c_left: int = g_cols[0]
 				var c_right: int = g_cols[g_cols.size() - 1]
-				# Keep arcade junction piers slender so continuous narrow arches dominate the entire subroom wall!
-				var h_piers: Array[int] = [c_left]
-				var mid_x := int((c_left + c_right) / 2)
-				if c_right - c_left >= 5:
-					var mid_p := Vector2i(mid_x, div_y)
-					if rect.has_point(mid_p) and not occupied.has(mid_p):
-						var mgx := (mid_p.x - rect.position.x) + pad
-						var mgz := (mid_p.y - rect.position.y) + pad
-						if mgx >= 0 and mgz >= 0 and mgx < gw and mgz < gw and fg[mgz * gw + mgx] != 0:
-							occupied[mid_p] = true
-							pillar_cells[mid_p] = true
-							_add_inst(instances, "cr_pillar_tall", Vector3(float(mid_p.x - rect.position.x) + 0.5, 0.015, float(mid_p.y - rect.position.y) + 0.5), 0.0, Vector3(0.72, PILLAR_Y_SCALE, 0.72))
-					h_piers.append(mid_x)
-				h_piers.append(c_right)
+				# Keep arcade running continuously between the left & right structural grid columns with skinny arcade piers!
+				var h_piers: Array[int] = [c_left, c_right]
 
 				# Continuous multi-arch gothic cloister screens spanning wall -> pier -> pier -> wall!
 				var h_stops: Array[float] = [float(p0.x) - 0.04]
@@ -1256,7 +1244,7 @@ static func _build_open_arch_mesh(span_w: float) -> ArrayMesh:
 	const H_SPRING := 1.24
 	const H_CROWN := 1.88
 	const SEGS := 12
-	const PIER_W := 0.22  # Skinny carved gothic arcade piers between repeating narrow arches!
+	const PIER_W := 0.20  # Skinny carved gothic arcade piers between repeating arches!
 
 	var hw := span_w * 0.5
 	var col_wall := Color(0.84, 0.86, 0.90, LAYER_CASTLE)
@@ -1297,12 +1285,11 @@ static func _build_open_arch_mesh(span_w: float) -> ArrayMesh:
 		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(-1, 0, 0), col,
 			Vector2(z0 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y1 / SPAN), Vector2(z0 / SPAN, y1 / SPAN))
 
-	# Subdivide the clear span between end pillars into N rhythmic narrow gothic arches (~1.05m pitch -> 2-3 arches per bay!)
-	# Account for slender end column width (~0.20m inset at each end) so end arches hug the structural pillars cleanly!
+	# Subdivide clear span into rhythmic gothic arches (~1.24m pitch -> ~1.00-1.14m openings, +30% wider than v11!)
 	var clear_start := -hw + 0.16
 	var clear_end := hw - 0.16
 	var clear_span := maxf(clear_end - clear_start, 0.90)
-	var n_arches := maxi(1, int(round(clear_span / 1.02)))
+	var n_arches := maxi(1, int(round(clear_span / 1.24)))
 	var bay_w := clear_span / float(n_arches)
 
 	# Narrow end returns joining cleanly into the structural grid pillars/outer walls

@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**55 of 149 done**, 3 claimed, 2 waiting for the owner, 4 blocked. About 85 hours of work left.
+**55 of 149 done**, 3 claimed, 2 waiting for the owner, 3 blocked. About 85 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -96,7 +96,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-08 | A town inspector | M | S3-05 | - |  |
 | [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - |  |
 | [ ] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | - |  |
-| [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | BLOCKED: Sample, version 5, waits for the owner's yes (yards_sample_v5_1080x1920.jpg) |
+| [ ] | S3-11 | Yards and gardens **ready** | M | S3-03, S2-11, S2-14 | - | given back: The owner, 27 Dec: 'The yards have to much repeating decorations and patterns.' |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
 | [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | BLOCKED: Today's worlds hold no villages (removed in the three-biome overhaul, docs/plans/handoff_ag_2026-11-2 |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Sample tavern_garden stands at version 5 and waits for the owner. Script pushed; baked set kept out of the rep |

@@ -1549,8 +1549,8 @@
   ]
  },
  "S3-11": {
-  "state": "blocked",
-  "by": "gen-stage3",
+  "state": "open",
+  "by": "",
   "since": "2026-12-27 10:13",
   "log": [
    [
@@ -1564,6 +1564,10 @@
    [
     "2026-12-27 11:24",
     "BLOCKED: Sample, version 5, waits for the owner's yes (yards_sample_v5_1080x1920.jpg)"
+   ],
+   [
+    "2026-12-27 18:16",
+    "given back: The owner, 27 Dec: 'The yards have to much repeating decorations and patterns.'"
    ]
   ]
  },

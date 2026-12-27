@@ -1537,13 +1537,21 @@
   ]
  },
  "S3-11": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "gen-stage3",
   "since": "2026-12-27 10:13",
   "log": [
    [
     "2026-12-27 10:13",
     "claimed by gen-stage3"
+   ],
+   [
+    "2026-12-27 11:24",
+    "Version 5 pushed (03f3df92), layout version 9 only: 20 to 28 fenced yards a city, all in view, approved pieces only. Tests: no door, gate or ground shut in, nothing on a street or a planned light, same yards twice; 19 layout and town tests, 7 again after joining. Own score 8 of 10. Medium, settled: 92 to 122 draws; triangles 105,000 to 201,000 and once 215,000 (limit 180,000), and garden streets had 201,000 to 243,000 without yards too. A picture taken right after arriving counts up to 80 draws too many (houses still being put together); people who walk by add about 18 draws and 33,000 triangles. Left: some lists repeat (crates), front gardens, tests in real worlds, towns, phone. A fresh reviewer has not looked."
+   ],
+   [
+    "2026-12-27 11:24",
+    "BLOCKED: Sample, version 5, waits for the owner's yes (yards_sample_v5_1080x1920.jpg)"
    ]
   ]
  },

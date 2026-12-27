@@ -1495,9 +1495,9 @@
   ]
  },
  "S3-05": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-27 09:51",
+  "state": "claimed",
+  "by": "gen-stage3",
+  "since": "2026-12-27 18:16",
   "log": [
    [
     "2026-12-27 09:51",
@@ -1506,6 +1506,10 @@
    [
     "2026-12-27 09:51",
     "given back: waits for the owner's word on townsfolk work; nothing changed"
+   ],
+   [
+    "2026-12-27 18:16",
+    "claimed by gen-stage3"
    ]
   ]
  },

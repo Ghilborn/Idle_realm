@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**55 of 149 done**, 3 claimed, 2 waiting for the owner, 4 blocked. About 85 hours of work left.
+**55 of 149 done**, 4 claimed, 2 waiting for the owner, 4 blocked. About 85 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -90,7 +90,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-02 | Which building stands where | L | S3-01 | gen-stage3 | done, commit 5860149c: w3 test old layouts, lots, what stands where, tavern, cache: 17 pass; no kit piece miss |
 | [x] | S3-03 | Streets for bigger buildings | XL | S3-02 | gen-stage3 | done, commit 0286264d: Streets on uneven lines, long blocks, one lot in nine green; wall radius 88: every trad |
 | [x] | S3-04 | A bigger city | L | S3-03 | gen-stage3 | done, commit 2c746def: Site 280, wall 88 (the plan expected 300 to 330 and 95 to 110). Worlds 1-9 and 12: ever |
-| [ ] | S3-05 | Living in the new buildings **ready** | L | S3-02 | - | given back: waits for the owner's word on townsfolk work; nothing changed |
+| [~] | S3-05 | Living in the new buildings | L | S3-02 | gen-stage3 | claimed by gen-stage3 |
 | [!] | S3-06 | Light first | L | S3-04 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec. DONE and pushed: version 6 (9cebf892), wide pools with no white middle, a |
 | [ ] | S3-07 | Old saves move in | M | S3-05, S3-06 | - |  |
 | [ ] | S3-08 | A town inspector | M | S3-05 | - |  |

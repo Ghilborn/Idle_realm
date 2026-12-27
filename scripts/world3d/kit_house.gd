@@ -1192,6 +1192,10 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 			if p.has("clip"):
 				s.cut = STUB + j.up * storey_
 			var low: bool = p.role == "stub" or p.has("clip")
+			if not low and String(s.mesh).contains("window") and _behind_tall(s.at, j, storey_):  # (nobody sees these walls from outside)
+				var plain := String(s.mesh).replace("interior_window", "interior_plain").replace("in_window", "in_wall")
+				if _numbers.has(plain):
+					s.mesh = plain
 			if not low and String(s.mesh).contains("window"):
 				s["pane"] = true
 				m.panes[storey_].append(s.at)
@@ -1201,6 +1205,20 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 		var f: Dictionary = plans[i] if i < plans.size() else {}
 		_rooms_of(out, m, j, f, i, shape)
 	return out
+
+
+## Does something tall stand before this piece of a far wall? In new worlds a window there gives way to plain wall.
+static func _behind_tall(at: Transform3D, j: Job, storey_: int) -> bool:
+	var plans: Array = j.layout.get("floors", [])
+	if BuildingShape.layout_version < InteriorLayout.FURNISH_FROM or storey_ >= plans.size():
+		return false
+	var p := Vector2(at.origin.x, at.origin.z)
+	for f: Dictionary in plans[storey_].furniture:
+		if KitLight.TALL.has(f.tag) or f.tag == "seed_drawers":
+			var r := Rect2(Vector2(f.cell - j.corner), Vector2(f.size)).grow(0.12)
+			if r.has_point(p):
+				return true
+	return false
 
 
 ## Is this the corner where two far walls meet with the room in front of them?

@@ -1951,6 +1951,8 @@
 	"cloth_bolts": {"mesh": "yard_cloth_bolts"},
 	"isle_crates": {"mesh": "yard_crates_3"},
 	"isle_barrels": {"mesh": "yard_barrels_3"},
+	"isle_sacks": {"mesh": "yard_sacks_3"},
+	"isle_coal": {"mesh": "yard_coal_heap"},
 	"coal_heap": {"mesh": "yard_coal_heap"},
 	"sawhorse": {"mesh": "yard_sawhorse"}
 }

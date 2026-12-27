@@ -1606,7 +1606,19 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 					fl.state[i] = RESV
 					ends.append(i)
 	var alone: bool = not fl.rooms.any(func(r: Dictionary) -> bool: return r.type == "bedroom") and fl.level == 0 and not ctx.get("upstairs", false)
-	for tag: String in (want.get("stations", []) as Array) + (want.get("one_room", []) as Array if alone and not focal.is_empty() else []):
+	for tag: String in (want.get("one_room", []) as Array if alone and not focal.is_empty() else []):
+		# (a bed in a house of one room: in a corner away from the light, else in the wing; before the fire only when there is no other place)
+		var rule: Dictionary = pieces_cfg.get(tag, {})
+		var good := not (put.call(tag, func(c: Dictionary) -> float: return _aside_worth(fl, ri, c, focal)) as Dictionary).is_empty()
+		for k in fl.rooms.size():
+			if not good and k != ri:
+				good = _put(fl, k, tag, rule, rng, ctx, craft_service, func(c: Dictionary) -> float: return _aside_worth(fl, k, c, focal))
+		if not good:
+			ctx["flaws"] = int(ctx.get("flaws", 0)) + 3
+			if not _place_one(fl, ri, tag, rule, rng, ctx, craft_service) and rule.get("required", false):
+				ctx.missing += 1
+				out.problems.append("no %s in %s (floor %d, %d cells)" % [tag, room.type, fl.level, room.cells.size()])
+	for tag: String in want.get("stations", []):
 		if _piece_of(fl, ri, tag).is_empty() and not _place_one(fl, ri, tag, pieces_cfg.get(tag, {}), rng, ctx, craft_service) \
 				and pieces_cfg.get(tag, {}).get("required", false):
 			ctx.missing += 1
@@ -1645,9 +1657,9 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 		if not done and not tall.is_empty():
 			ctx["flaws"] = int(ctx.get("flaws", 0)) + 1
 	var held := _keep_way(fl, ri, focal)
-	# A big room has islands in its middle ("middle"), one for every 14 cells, with a way round each.
+	# A big room has islands in its middle ("middle"), one for every "isle_cells" cells (14), with a way round each.
 	var isles: Array = want.get("middle", [])
-	for k in mini(isles.size(), room.cells.size() / 14):
+	for k in mini(isles.size(), room.cells.size() / int(want.get("isle_cells", 14))):
 		put.call(String(isles[k]), func(c: Dictionary) -> float: return _isle_worth(fl, ri, c))
 	# The walls from the back corner outward, then the small things.
 	var back: Vector2i = room.rect.position
@@ -1744,15 +1756,37 @@ static func _group_worth(fl: Floor, ri: int, c: Dictionary, focal: Dictionary) -
 	return s - INF if far < 2 else s - absf(far - 2) * 1.5 - (6.0 if far > 3 else 0.0) - side * 0.8
 
 
-## An island: nothing beside it, away from the ways in, rather in the front half of the room where the floor is bare.
+## Well away from the light and not in the view of it.
+static func _aside_worth(fl: Floor, ri: int, c: Dictionary, focal: Dictionary) -> float:
+	var r := Rect2i(c.pos, c.size)
+	var fr := Rect2i(focal.pos, focal.size)
+	var before := fr
+	for k in 4:
+		before = before.merge(Rect2i(fr.position + DIRS[focal.facing] * k, fr.size))
+	if before.intersects(r) or _rect_dist(fr, r) < 2:
+		return -INF
+	var s := 0.4 * minf(_rect_dist(fr, r), 5.0)
+	for d: Vector2i in fl.rooms[ri].resv:
+		s -= 1.0 if _dist(r, d) <= 1 else 0.0
+	return s
+
+
+## An island: open floor beside it, away from the ways in, rather in the front half of the room where the floor is bare.
 static func _isle_worth(fl: Floor, ri: int, c: Dictionary) -> float:
 	var r := Rect2i(c.pos, c.size)
-	var ring := r.grow(1)
-	for y in range(ring.position.y, ring.end.y):
-		for x in range(ring.position.x, ring.end.x):
-			if not _in_room(fl, ri, Vector2i(x, y)) or fl.state[y * fl.w + x] == BLOCK:
-				return -INF
 	var s := 0.0
+	var shut := 0
+	for d in 4:  # (one side may touch something in a narrow room, but never a near wall)
+		for c2: Vector2i in _front_row(r, d):
+			if not _in_room(fl, ri, c2):
+				shut += 9 if d == 1 or d == 2 else 1
+				break
+			if fl.state[c2.y * fl.w + c2.x] == BLOCK:
+				shut += 1
+				break
+	if shut > 1:
+		return -INF
+	s -= 2.5 * shut
 	for d: Vector2i in fl.rooms[ri].resv:
 		s -= 2.0 if _dist(r, d) <= 1 else 0.0
 	for p: Dictionary in fl.rooms[ri].pieces:  # (spread over the floor, not in a row)

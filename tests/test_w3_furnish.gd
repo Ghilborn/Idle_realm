@@ -54,6 +54,7 @@ func composed() -> void:
 	print("    composed rooms: ", sum)
 	_check(sum.houses >= 50, "only %d buildings looked at" % sum.houses)
 	_check(sum.bare * 10 <= sum.corners, "%d of %d corners are bare" % [sum.bare, sum.corners])
+	_check(int(sum.get("before_fire", 0)) * 20 <= sum.houses, "%d beds stand before the fire" % sum.get("before_fire", 0))
 	_check(sum.problems * 20 <= sum.houses, "%d of %d buildings lack something" % [sum.problems, sum.houses])
 
 
@@ -122,6 +123,13 @@ func _one(b: Dictionary, name_: String, light: String, sum: Dictionary) -> void:
 	if b.type == "blacksmith":  # (the owner: every smithy has all three)
 		for tag: String in ["anvil", "smelter"]:
 			_check((lay.floors[0].furniture as Array).any(func(p: Dictionary) -> bool: return p.tag == tag), "%s has no %s" % [name_, tag])
+	for fire: Dictionary in lay.floors[0].furniture:
+		if fire.tag == "hearth":
+			for bed: Dictionary in lay.floors[0].furniture:
+				for k in 4:
+					if bed.tag == "bed" and Rect2i(fire.cell + KitHouse.WAYS[fire.facing] * k, fire.size).intersects(Rect2i(bed.cell, bed.size)):
+						sum.before_fire = int(sum.get("before_fire", 0)) + 1
+						break
 	_check(lights == 1, "%s has %d of %s" % [name_, lights, light])
 
 

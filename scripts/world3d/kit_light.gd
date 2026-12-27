@@ -18,6 +18,7 @@ const FIRES := {"cooking_pot": [2.9, 0.55, 0.18, 0.5, 1.5], "hearth": [2.9, 0.55
 	"oven": [2.5, 0.6, 0.2, 0.4, 1.4], "smelter": [2.2, 0.75, 0.2, 0.2, 1.3], "smoker": [1.9, 0.6, 0.18, 0.4, 1.3]}
 const STANDS := ["table", "round_table", "booth", "long_table", "side_table", "small_table", "low_table", "counter", "bar_counter", "goods_table", "work_table", "scribe_table", "alchemist_table",
 	"enchanter_table", "fletching_bench", "chest", "strongbox", "barrel"]  # what may carry the room's candle, the best first
+const STACKS := ["crate_stack", "keg_stack", "barrel_stack", "isle_crates", "log_pile", "sack_pile"]  # and where there is nothing else
 const TALL := ["shelf", "bookshelf", "wardrobe", "weapon_rack", "tool_rack", "saddle_rack", "armour_stand", "forge", "bellows", "smelter", "oven", "cooking_pot", "hearth", "smoker",
 	"loom", "mirror", "keg", "bunk", "timber_stack", "fish_rack", "net_rack"]  # no lantern hangs behind these
 const WAY := {"S": Vector2(0, 1), "E": Vector2(1, 0), "N": Vector2(0, -1), "W": Vector2(-1, 0)}
@@ -38,6 +39,8 @@ static func plan(floor_: Dictionary, corner: Vector2i, from: Vector2i, tops: Dic
 	rooms.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return worth.call(a) > worth.call(b))
 	for r: Dictionary in rooms.slice(0, MOST):  # (more rooms than lamps: the smallest stay dark)
 		var one := _of_room(r, floor_, corner, from, tops, rim, fires.get(r.id, {}))
+		if one.tag == "counter" and _goods(floor_, r.id):  # (a big shop of new worlds: its lamp reaches further)
+			one.flame = 2.3
 		one["room"] = r.id
 		one["main"] = out.is_empty()
 		one["focal"] = true
@@ -72,10 +75,14 @@ static func plan(floor_: Dictionary, corner: Vector2i, from: Vector2i, tops: Dic
 	return out
 
 
+static func _goods(floor_: Dictionary, room: Variant) -> bool:
+	return (floor_.get("furniture", []) as Array).any(func(f: Dictionary) -> bool: return f.room == room and f.tag in ["goods_table", "seed_drawers"])
+
+
 ## The table that lies furthest from every lamp of its room, if that is far enough to need a light of its own.
 static func _pool(r: Dictionary, floor_: Dictionary, corner: Vector2i, tops: Dictionary, lamps: Array[Dictionary]) -> Dictionary:
 	var best := {}
-	var most := 4.2
+	var most := 3.0 if _goods(floor_, r.id) else 4.2
 	for f: Dictionary in floor_.get("furniture", []):
 		if f.room != r.id or not tops.has(f.id) or STANDS.find(f.tag) < 0 or STANDS.find(f.tag) > 10:
 			continue
@@ -89,7 +96,7 @@ static func _pool(r: Dictionary, floor_: Dictionary, corner: Vector2i, tops: Dic
 	if best.is_empty():
 		return {}
 	var out := _candle(best, corner, tops)
-	out.power *= 0.45
+	out.power *= 0.7 if _goods(floor_, r.id) else 0.45
 	return out
 
 
@@ -147,6 +154,11 @@ static func _of_room(r: Dictionary, floor_: Dictionary, corner: Vector2i, from: 
 	var hook := _hook(r, floor_, corner, mid, rim)
 	if not hook.is_empty():
 		return hook
+	if best.is_empty():  # (a store room without a far wall: on what is stacked there, not on the floor)
+		for f: Dictionary in floor_.get("furniture", []):
+			if f.room == r.id and STACKS.has(f.tag) and float(tops.get(f.id, 0.0)) > 0.0 and _middle(f, corner).distance_to(mid) < least:
+				least = _middle(f, corner).distance_to(mid)
+				best = f
 	if not best.is_empty():
 		return _candle(best, corner, tops)
 	return {"by": "candles", "group": "B", "at": Vector3(mid.x, 0.02, mid.y), "power": 1.25, "flame": 1.6, "size": 1.0, "tag": "", "turn": 0.0, "piece": -1}

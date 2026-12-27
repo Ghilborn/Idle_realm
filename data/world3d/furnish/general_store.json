@@ -11,7 +11,8 @@
 			"focal": ["counter"],
 			"corners": ["shelf", "seed_drawers", "barrel_stack", "keg_stack"],
 			"corners_vary": false,
-			"middle": ["goods_table", "goods_table", "isle_barrels"],
+			"middle": ["goods_table", "goods_table", "isle_sacks", "isle_crates"],
+			"isle_cells": 11,
 			"walls": ["shelf", "shelf", "seed_drawers"],
 			"small": ["sack_pile", "crate_stack", "barrel"],
 			"fill": 0.5

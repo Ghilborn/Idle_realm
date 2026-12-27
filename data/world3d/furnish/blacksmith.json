@@ -14,7 +14,8 @@
 			"stations": ["smelter"],
 			"corners": ["coal_heap", "log_pile", "crate_stack", "barrel_stack"],
 			"corners_vary": false,
-			"middle": ["work_table", "isle_crates"],
+			"middle": ["work_table", "isle_coal", "isle_barrels", "work_table", "isle_crates"],
+			"isle_cells": 10,
 			"walls": ["log_pile"],
 			"small": ["bucket"],
 			"fill": 0.4

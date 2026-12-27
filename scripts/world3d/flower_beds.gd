@@ -36,8 +36,9 @@ static func go_on(view: World3DView, job: Dictionary, into: Dictionary) -> bool:
 			continue
 		var on := KerbLines.place(line, i * float(c.step))
 		if (job.rect as Rect2i).grow(2).has_point(Vector2i((on[0] as Vector2).floor())):
-			for row in (c.rows as Array).size():
-				_put(gen, start + Vector2i(i, row * 7), on, c.rows[row], job.rect, into)
+			var rows: Array = DesertCity.cfg().rows if DesertCity.at(gen, (job.rect as Rect2i).get_center()) else c.rows
+			for row in rows.size():
+				_put(gen, start + Vector2i(i, row * 7), on, rows[row], job.rect, into)
 	job.at += PIECE
 	if job.at >= many:
 		(job.rings as Array).pop_back()
@@ -93,7 +94,7 @@ static func at_doors(gen: WorldGenerator, rect: Rect2i, into: Dictionary) -> voi
 	var town: SettlementTown = null
 	for c: Vector2i in [rect.get_center(), rect.position, rect.end - Vector2i.ONE, Vector2i(rect.end.x - 1, rect.position.y), Vector2i(rect.position.x, rect.end.y - 1)]:
 		town = town if town != null else TerrainArt.town_at(gen, c)
-	if town == null or not town.is_village:
+	if town == null or not town.is_village or DesertCity.at(gen, rect.get_center()):
 		return
 	var c: Dictionary = PieceLayer.cfg().doors
 	for b: Dictionary in town.buildings:

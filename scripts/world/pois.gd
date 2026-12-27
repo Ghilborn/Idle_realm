@@ -27,6 +27,8 @@ var _chance := 0.55
 var _town_margin := 40
 var _cache: Dictionary = {}  # region -> poi Dictionary (empty if none)
 var _city_pois: Dictionary = {}  # city id -> city poi (its SettlementTown laid out on first use)
+const NO_MAW := Vector2i(9999999, 0)
+var _maws: Dictionary = {}  # region -> maw_of()
 var _rolls: Dictionary = {}  # region -> _roll result (for spacing checks)
 
 static var _data: Dictionary = {}
@@ -428,17 +430,47 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 	if is_starter_mine:
 		if g.town.clearing.intersects(rect):
 			return {}
-	else:
-		if g.is_finite_continent():
-			for corner in [rect.position, rect.end - Vector2i.ONE, Vector2i(rect.position.x, rect.end.y - 1), Vector2i(rect.end.x - 1, rect.position.y)]:
-				if not g.world_bounds().has_point(corner) or not g.is_mainland(corner):
-					return {}
-		if g.town.clearing.grow(_town_margin).intersects(rect):
-			return {}
-		for c in [rect.position, rect.end, Vector2i(rect.position.x, rect.end.y), Vector2i(rect.end.x, rect.position.y), center]:
-			if g.is_quarry(c):
-				return {}
+	elif not _has_room(rect, center):
+		return {}
 	return p
+
+
+## Is there room for a location with this land, or does the sea, the home town or a quarry take it?
+func _has_room(rect: Rect2i, center: Vector2i) -> bool:
+	var g := _g()
+	if g.is_finite_continent():
+		for corner in [rect.position, rect.end - Vector2i.ONE, Vector2i(rect.position.x, rect.end.y - 1), Vector2i(rect.end.x - 1, rect.position.y)]:
+			if not g.world_bounds().has_point(corner) or not g.is_mainland(corner):
+				return false
+	if g.town.clearing.grow(_town_margin).intersects(rect):
+		return false
+	for c in [rect.position, rect.end, Vector2i(rect.position.x, rect.end.y), Vector2i(rect.end.x, rect.position.y), center]:
+		if g.is_quarry(c):
+			return false
+	return true
+
+
+## The middle of region `r`'s Corrupted Oasis when one really stands there, NO_MAW where the dice alone say so (rolled()) and a town, the
+## sea or a quarry has its land: the ground sinks by this (DesertDunes), and must not where there is no crater. Lays nothing out.
+func maw_of(r: Vector2i) -> Vector2i:
+	if not _maws.has(r):
+		var at := NO_MAW
+		if String(rolled(r).get("type", "")) == "corrupted_oasis":
+			var g := _g()
+			if g.town == null:
+				return at  # (the world is still being made: ask again)
+			var p := _generate(r, true)
+			if String(p.get("type", "")) == "corrupted_oasis" and _has_room(maw_rect(p["center"], p["radius"]).grow(MARGIN), p["center"]):
+				at = p["center"]
+		_maws[r] = at
+	return _maws[r]
+
+
+## The land of a Corrupted Oasis: round the middle of its bowl, not of its mouth.
+static func maw_rect(c: Vector2i, radius: int) -> Rect2i:
+	var clear_r := ceili(minf(float(radius), 26.0)) + 2
+	var bowl := Vector2i(roundi(float(c.x) - 0.5), roundi(float(c.y) - 6.5))
+	return Rect2i(bowl - Vector2i(clear_r, clear_r), Vector2i(clear_r * 2 + 1, clear_r * 2 + 1))
 
 
 ## The region's own dice up to its type (the same draws in the same order as before 14.10):
@@ -1697,7 +1729,7 @@ func _layout_corrupted_oasis(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	var crater_ctr := Vector2(crater_u, crater_v)
 	var bowl_i := Vector2i(roundi(crater_u), roundi(crater_v))
 	# Center the POI rect symmetrically around the sunken crater bowl so every bowl cell & prop stays inside.
-	p["rect"] = Rect2i(bowl_i - Vector2i(clear_r, clear_r), Vector2i(clear_r * 2 + 1, clear_r * 2 + 1))
+	p["rect"] = maw_rect(c, r)
 
 	# Organic desert sand clearing spanning the 2x sunken crater bowl & feathered transition rim.
 	for y in range(-clear_r, clear_r + 1):

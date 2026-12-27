@@ -52,6 +52,14 @@ static var _plans: Dictionary = {}  # building key -> its RoofPlan (or null: the
 static var _lock := Mutex.new()  # held while the tables above are read or filled: the 3D view plans its houses on other threads (KitHouse)
 
 
+## The looks and roofs are reckoned anew: the land of the houses is known now (DesertCity.begin).
+static func forget_looks() -> void:
+	_lock.lock()
+	_plans.clear()
+	_looks.clear()
+	_lock.unlock()
+
+
 ## Tests and tools: use this config instead of data/building_kit.json (and forget the looks).
 static func use_config(c: Dictionary) -> void:
 	_lock.lock()
@@ -1574,14 +1582,14 @@ static func _steep_plan_now(b: Dictionary, lk: Dictionary, parts: Array[Rect2i])
 	if not lk.has("k4") and ((rc.get("skip_districts", []) as Array).has(String(b.get("district", ""))) \
 			or (rc.get("skip_types", []) as Array).has(String(b.get("type", "")))):
 		return null  # (kit v4 roofs villages, farms, barns and castles with the planner too)
-	var key := hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), b["rect"], parts, lk["roof_set"], String(lk.get("k4", ""))])
+	var key := hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), b["rect"], parts, lk["roof_set"], String(lk.get("k4", "")), String(lk.get("k4_cover", ""))])
 	if _plans.has(key):
 		return _plans[key]
 	var plan = ROOF_PLAN.make(parts, String(b.get("type", "")), hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), "roof"]),
 		String(b.get("door_side", "+y")), rc)
 	# the roof set's own material (thatch for farm, wood shingle for slum): the same piece ids on their own sheets
 	if lk.has("k4"):
-		plan.sheet = K4 + String(plan.sheet) + _k4_cover(String(lk["k4"]), String(plan.sheet))  # (kit v4: the style's covering)
+		plan.sheet = K4 + String(plan.sheet) + ("_" + String(lk["k4_cover"]) if lk.has("k4_cover") else _k4_cover(String(lk["k4"]), String(plan.sheet)))  # (kit v4: the style's covering)
 	else:
 		plan.sheet = String(plan.sheet) + String((rc.get("set_suffix", {}) as Dictionary).get(String(lk["roof_set"]), ""))
 	var sh := String(plan.sheet)
@@ -1765,13 +1773,20 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 		weights = (kc.get("set_styles", {}) as Dictionary).get(String(lk["base_set"]), {})
 	if weights.is_empty():
 		return
+	var desert := DesertCity.is_house(b)
+	if desert:
+		weights = DesertCity.styles(weights)
 	var h := hash([int(b.get("vseed", 0)), "kit4", int(b.get("sid", 0))])
 	var style := _pick(weights, h, "style", "")
 	if style == "" or sheet(K4 + "walls4_" + style).is_empty():
 		return
 	var parts := BuildingShape.parts_of(b)
 	var flat_ok := not sheet(K4 + "roofs_flat_" + style).is_empty() and flat_fits(parts, K4 + "roofs_flat_" + style)
-	var flat := flat_ok and _frac(h, "flat") < float((kc.get("flat_chance", {}) as Dictionary).get(style, 0.0))
+	var share := float((kc.get("flat_chance", {}) as Dictionary).get(style, 0.0))
+	if desert:
+		share = float((DesertCity.cfg().flat as Dictionary).get(style, share))
+		lk["k4_cover"] = String(DesertCity.cfg().cover)
+	var flat := flat_ok and _frac(h, "flat") < share
 	lk["k4"] = style
 	var barn := [lk.get("barn", false), lk.get("barn_roof", false)]
 	lk["barn"] = false  # (a barn in kit v4 is an ordinary building of its style: no kit v3 barn pieces or heights)

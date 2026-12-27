@@ -70,6 +70,11 @@ func set_chunk(chunk: Vector2i, plants: Dictionary, feet: Dictionary, lift: floa
 	for tile: Vector2i in tiles:
 		var foot: float = (tiles[tile][FEET] as PackedFloat32Array)[7]
 		var box := AABB(Vector3(chunk.x * 16 + tile.x * TILE - WIDE, foot, chunk.y * 16 + tile.y * TILE - WIDE), Vector3(TILE + WIDE * 2.0, HIGH, TILE + WIDE * 2.0))
+		for id: String in tiles[tile]:
+			if is_solid(id):  # (as tall and as wide as it is)
+				var big: Array = Pieces3D.about()[id].size
+				var side := maxf(big[0], big[2]) * 0.7
+				box = box.merge(AABB(Vector3(chunk.x * 16 + tile.x * TILE - side, foot, chunk.y * 16 + tile.y * TILE - side), Vector3(TILE + side * 2.0, float(big[1]) * 1.4, TILE + side * 2.0)))
 		tiles[tile] = [tiles[tile], box, ScreenSieve.frame(box), null]
 	_chunks[chunk] = tiles
 	_trees[chunk] = trees
@@ -89,7 +94,12 @@ static func pack(here: Dictionary, id: String, t: Transform3D) -> void:
 
 
 static func is_tree(id: String) -> bool:
-	return not (id.contains("bush") or id.contains("bed") or id == FEET)
+	return not (id.contains("bush") or id.contains("bed") or id == FEET or is_solid(id))
+
+
+## A plant of the owner's own models, with its picture on it instead of leaves (de_: the desert's). It is drawn as a bush is, and throws a shadow.
+static func is_solid(id: String) -> bool:
+	return id.begins_with("de_")
 
 
 ## How many common trees one of these is as heavy as to draw (a willow: five).
@@ -207,7 +217,7 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 			if (tile[3] as Array).any(func(c: ScreenSieve.Cover) -> bool: return c.solid()):
 				continue
 			for id: String in tile[0]:
-				_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 0)) else " 1"), tile[0][id])
+				_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 3 if is_solid(id) else 0)) else " 1"), tile[0][id])
 		for tree: Array in _trees[chunk]:
 			var foot := to_camera * (tree[1] as Vector3)
 			var side: float = tree[2]
@@ -265,6 +275,8 @@ func _draw_kind(key: String, list: PackedFloat32Array) -> void:
 	fill(mm, list)
 	mi.visible = true
 	mi.cast_shadow = _casts(key)
+	if is_solid(key):
+		mi.set_instance_shader_parameter("hole", 2.0)
 
 
 ## Puts these packed places into a MultiMesh, with some room to spare.
@@ -294,16 +306,23 @@ func _node(key: String) -> MultiMeshInstance3D:
 	else:
 		mm.mesh = Pieces3D.mesh_of(id, 0 if key.ends_with(" 0") else 2 if key.ends_with(" flat") else 1)
 	mi.multimesh = mm
-	mi.material_override = PieceLayer.spot() if id == FEET else Pieces3D.leaf_material()
-	if see:
+	mi.material_override = PieceLayer.spot() if id == FEET else solid_material(String(Pieces3D.about()[id].array)) if is_solid(id) else Pieces3D.leaf_material()
+	if see and not is_solid(id):
 		mi.material_override = SeeThrough.of(Pieces3D.leaf_material())
 	return mi
+
+
+## As the loose things of a street, but it opens round the hero who stands behind it.
+static func solid_material(array: String) -> ShaderMaterial:
+	return PieceLayer.skin(array)
 
 
 ## (A bush's dark is that of its foot; a second drawing for the sun doubles its cost. Flowers never throw one.)
 static func _casts(key: String) -> GeometryInstance3D.ShadowCastingSetting:
 	if key.ends_with(" sun") or key.ends_with(" flat"):
 		return GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	if is_solid(key):
+		return GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key.contains("bush") and Quality3D.step >= PieceLayer.SUN_ON_BUSHES else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

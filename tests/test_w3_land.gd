@@ -17,6 +17,8 @@ func _check(cond: bool, msg: String) -> void:
 func cases() -> Array:
 	return [
 		["world3d: hills roll in open country, towns and shores stay level", land],
+		["world3d: nothing in a town floats: the land is level under every house, wall and yard", level_towns],
+		["world3d: houses, stalls and plants stand on the ground as it is drawn, also beside a sunken path", feet],
 		["world3d: ledges stand on hillsides and block the way", ledges],
 		["world3d: who climbs a hill goes slower", climbing],
 		["world3d: the ground follows the hills and sinks at paths and water", ground_follows],
@@ -58,6 +60,89 @@ func land() -> void:
 	for c: Vector2 in [Vector2(56, 280), Vector2(-216, 165), Vector2(300.5, -120.25), Vector2(-90, 310)]:
 		_check(absf(again.height(c) - hills.height(c)) < 1e-6, "%s has two heights" % c)
 	_check(hills.height(Vector2(Dungeons.BASE_X + 5, 5)) == 0.0, "hills in the dungeons")
+
+
+## The dice of a region may say "a crater" where a desert city then takes the land: no hollow may stay under its houses and walls.
+func level_towns() -> void:
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var lost := 0
+	for y in range(-9, 0):
+		for x in range(-6, 4):
+			var r := Vector2i(x, y)
+			if String(g.pois.rolled(r).get("type", "")) != "corrupted_oasis":
+				continue
+			var c: Vector2i = g.pois.rolled(r).center
+			var real: bool = g.pois.poi_in_region(r).get("type", "") == "corrupted_oasis"
+			_check((g.pois.maw_of(r) != Pois.NO_MAW) == real, "the crater at %s stands: %s, but the land says otherwise" % [c, real])
+			var deep := g.land_level(Vector2(c) + DesertDunes.CRATER_BOWL_OFFSET)
+			_check(deep < -1.0 if real else deep > -0.01, "crater at %s (stands: %s): the land lies at %.2f" % [c, real, deep])
+			lost += int(not real)
+	_check(lost > 0, "no crater gave way to a city: this world tests nothing")
+	var towns: Array[SettlementTown] = [g.town]
+	for c: Vector2i in [Vector2i(-116, -631), Vector2i(-157, -476)]:  # a city and a town in the desert
+		towns.append(TerrainArt.town_at(g, c))
+	for t in towns:
+		if t == null:
+			_check(false, "the desert has lost its city or town")
+			continue
+		var things := 0
+		var off := 0
+		var worst := 0.0
+		for y in range(t.clearing.position.y, t.clearing.end.y):
+			for x in range(t.clearing.position.x, t.clearing.end.x):
+				var c := Vector2i(x, y)
+				if g.tile_at(c) in [WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL]:
+					things += 1
+					var most := 0.0
+					for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, 0.5)]:
+						most = maxf(most, absf(g.land_level(Vector2(c) + corner)))
+					off += int(most > 0.1)
+					worst = maxf(worst, most)
+		_check(things > 300 and off == 0, "%s: %d of %d cells with houses, walls and things hang over the land or lie under it, by up to %.2f levels" % [t.town_name, off, things, worst])
+
+
+## The ground dips at paths of earth and in a bog: it must be level again at the wall of a house, and what stands on a path goes down with it.
+func feet() -> void:
+	var origin := Iso3D.origin
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var world := WorldMap.new()
+	world.draws = false
+	world.setup(g, runner.get("_world_cfg"))
+	(runner.get("root") as Node).add_child(world)
+	var ground := Ground3D.new()
+	(runner.get("root") as Node).add_child(ground)
+	ground.land_at = func(place: Vector2) -> float: return g.land_level(place - Vector2(0.5, 0.5))
+	ground.setup_world(world)
+	var view := World3DView.new()
+	view.world = world
+	view.ground = ground
+	var at := Vector2i(-150, -462)  # a town with lanes of earth
+	Iso3D.origin = at
+	world.update_around(at)
+	ground.work(Vector2(at), 0)
+	var walls := 0
+	for b: Dictionary in TerrainArt.town_at(g, at).buildings:
+		var r: Rect2i = b.rect
+		if bool(b.get("plot", false)) or not Rect2i(at - Vector2i(18, 18), Vector2i(36, 36)).encloses(r):
+			continue
+		for i in 21:
+			for q: Vector2 in [Vector2(lerpf(r.position.x, r.end.x, i / 20.0), r.end.y + 0.1), Vector2(r.end.x + 0.1, lerpf(r.position.y, r.end.y, i / 20.0))]:
+				walls += 1
+				_check(absf(ground.height_at(q)) < 0.1, "%s %s: the ground at its wall lies at %.2f" % [b.type, r, ground.height_at(q)])
+	var sunk := 0
+	for y in range(-18, 18):
+		for x in range(-18, 18):
+			var c := at + Vector2i(x, y)
+			var place := Vector2(c) + Vector2(0.5, 0.5)
+			if ground.kind_drawn(c) == GroundBlend.ROAD:
+				sunk += int(ground.height_at(place) < -0.15)
+				_check(absf(view.foot_at(place) - ground.height_at(place)) < 0.001, "what stands at %s hangs over the path" % c)
+	_check(walls > 80 and sunk > 20, "%d places at walls, %d cells of sunken path: nothing is tested here" % [walls, sunk])
+	view.rig.free()  # (never in the tree)
+	view.free()
+	ground.free()
+	world.free()
+	Iso3D.origin = origin
 
 
 func ledges() -> void:

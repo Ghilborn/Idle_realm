@@ -23,7 +23,7 @@ static func houses(gen: WorldGenerator, rect: Rect2i) -> Array:
 	var town: SettlementTown = null
 	for c: Vector2i in [rect.get_center(), rect.position, rect.end - Vector2i.ONE, Vector2i(rect.end.x - 1, rect.position.y), Vector2i(rect.position.x, rect.end.y - 1)]:
 		town = town if town != null else TerrainArt.town_at(gen, c)
-	if town == null:
+	if town == null or DesertCity.at(gen, rect.get_center()):  # (nothing lush in a desert city)
 		return []
 	var out: Array = []
 	for b: Dictionary in town.buildings:

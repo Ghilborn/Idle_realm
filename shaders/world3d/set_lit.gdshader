@@ -38,6 +38,8 @@ const float LIT_EDGE = 5.0;    // how bright a lit window is at its rim and in i
 const float LIT_MIDDLE = 14.0;
 const float MOON_GREY = 0.62;
 uniform float painted = 0.0;  // 1 = the owner's models outdoors: their pictures hold light and shade of their own, so the game's sun and stored openness add less (SetLibrary.painted)
+uniform vec4 stone_hue = vec4(0.0);  // rgb = a hue as bright as grey, a = how much of its own the grey stone gives up for it: fieldstone and castles in a desert city (DesertCity)
+uniform bool all_stone = false;  // every layer is grey stone (kerbs)
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
 instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (flicker, lit or out)
@@ -137,6 +139,9 @@ void fragment() {
 	}
 	vec3 alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb * block;
 	alb *= mix(COLOR.rgb, sqrt(COLOR.rgb), painted);
+	if (stone_hue.a > 0.0 && (all_stone || layer == 2.0 || layer == 3.0 || layer == 21.0 || layer == 64.0 || layer == 72.0 || layer == 73.0 || layer == 76.0 || layer == 79.0)) {
+		alb = mix(alb, dot(alb, vec3(0.30, 0.55, 0.15)) * stone_hue.rgb, stone_hue.a);
+	}
 	if (painted > 0.0) {  // calm the picture's own contrast round a middle grey, and bring it up to the film
 		alb += vec3(0.020, 0.014, 0.010) * painted;  // (what they paint black is a shady place, not a hole)
 		alb *= pow((dot(alb, vec3(0.30, 0.55, 0.15)) + 0.012) / 0.17, -0.32 * painted) * mix(1.0, 1.12, painted);

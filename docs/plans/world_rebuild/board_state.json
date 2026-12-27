@@ -1549,7 +1549,7 @@
   ]
  },
  "S3-11": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "gen-stage3",
   "since": "2026-12-27 18:16",
   "log": [
@@ -1572,6 +1572,10 @@
    [
     "2026-12-27 18:16",
     "claimed by gen-stage3"
+   ],
+   [
+    "2026-12-27 18:16",
+    "BLOCKED: PAUSED by the owner 27 Dec. DONE and pushed: version 6 (9cebf892), 17 kinds of yard in five enclosures, none like its neighbours'. WAITS: the owner's look at version 6 (handover/2026-12-27/pictures/yards_v6_1080x1920.jpg). Details: handover/2026-12-27/coordinator_thread.md"
    ]
   ]
  },

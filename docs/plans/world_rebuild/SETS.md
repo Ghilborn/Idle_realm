@@ -122,7 +122,9 @@ These carry the rooms and stations of the deed they stand for; check `data/housi
 
 ### The desert (owner, 2026-12-23: new models for the most visible buildings, a desert outside for the others)
 
-A material alone does not make a desert town: the shapes must change too. All of these have **flat roofs with a low wall round them** (or a dome), thick walls with rounded corners, small deep windows with wooden lattices, round beam ends sticking out under the roof, wooden water spouts, awnings and reed mats, stairs outside. Skins `adobe` and `sandstone`. Inside: niches in the walls, carpets, low tables, clay lamps, coloured glass. Light: lamps behind lattices that throw patterns.
+**Since 2026-12-27 the owner's word on whole cities holds first:** sand on the ground, desert plants, adobe and sandstone; fieldstone houses, castles and castle walls as they are, only hued like sandstone; clay tile roofs stay, thatch becomes flat (`GUIDE.md` 1).
+
+A material alone does not make a desert town: the shapes must change too. All of the new sets below have **flat roofs with a low wall round them** (or a dome); houses from the kit may keep clay tiles, thick walls with rounded corners, small deep windows with wooden lattices, round beam ends sticking out under the roof, wooden water spouts, awnings and reed mats, stairs outside. Skins `adobe` and `sandstone`. Inside: niches in the walls, carpets, low tables, clay lamps, coloured glass. Light: lamps behind lattices that throw patterns.
 
 | Set | Size | Storeys | Focus | Plan and outline | What makes it special | Task |
 |---|---|---|---|---|---|---|

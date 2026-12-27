@@ -61,6 +61,7 @@ var _has_relief := Callable()  # (Rect2i) -> bool
 var land_at := Callable()  # (place in cells) -> levels: hills and valleys. Set it before setup_world() or setup_made()
 
 var _map := PackedByteArray()  # r: kind, g: openness, b: how far inside a street, a: how ragged borders are
+var built_at := Callable()  # (cell) -> does a building stand there? Not set: nowhere
 var _high := PackedFloat32Array()  # in levels (Heights): the land's own shape, terraces and dips; a level is level_high units
 var _side := PackedByteArray()  # r: which side of the kerb a corner point of the half cells is on (above 0.5: the road's), g: is there a kerb near
 var _side_image: Image
@@ -85,6 +86,7 @@ var _done: Array = []  # [chunk, raised]: finished, shown as soon as their pictu
 var _rough := {}  # chunks at the rim of the loaded land, done without a look at what is beyond it
 var _origin := Vector2i(1 << 30, 0)
 var _level_high := 0.8165
+var _owner := {}  # place in the window -> the chunk whose heights and kinds lie there now
 
 static var _about: Array = []
 static var _turfs := PackedByteArray()  # kind -> 1 = grass with blades
@@ -185,6 +187,7 @@ func _look_into(the_world: WorldMap) -> void:
 	_has_relief = the_world.generator.has_relief_in
 	kerb = KerbLines.of_world(the_world.generator, func(c: Vector2i) -> int:
 		var chunk := _chunk_of(c)
+	built_at = world_built
 		if not _ask_anew and (_chunks.has(chunk) or chunk == _kerb_chunk) and not _rough.has(chunk):  # (known already)
 			return _map[_index(c)]
 		_town_near = true
@@ -308,7 +311,13 @@ func _high_of(p: Vector2i) -> float:
 
 ## The kind of ground that is drawn at a cell (NOTHING where no chunk is).
 func kind_drawn(cell: Vector2i) -> int:
-	return int(_map[_index(cell)]) if _chunks.has(_chunk_of(cell)) else NOTHING
+	var chunk := _chunk_of(cell)
+	return int(_map[_index(cell)]) if _chunks.has(chunk) and _owner.get(_slot(chunk)) == chunk else NOTHING
+
+
+## Is the ground of this cell there, and will it stay as it is? (A chunk at the rim of the loaded land is made once more when more land comes.)
+func is_settled(cell: Vector2i) -> bool:
+	return kind_drawn(cell) != NOTHING and not _rough.has(_chunk_of(cell)) and not _todo.has(_chunk_of(cell))
 
 
 ## Does grass grow on this cell?
@@ -329,6 +338,7 @@ func changed(rect: Rect2i) -> void:
 	_ask_anew = true
 	var near := rect.grow(KerbLines.SMOOTH + 3 if kerb != null and kerb.forget(rect) else REACH)
 	_ask_anew = false
+	_built.clear()
 	var a := _chunk_of(near.position)
 	var b := _chunk_of(near.end - Vector2i.ONE)
 	for y in range(a.y, b.y + 1):
@@ -345,6 +355,7 @@ var _dune_at := {}
 var _dune_noise: FastNoiseLite
 var _dips := PackedFloat32Array()  # kind -> the same
 var _dip_all := PackedFloat32Array()  # half -> the weight of all the cells round it
+var _built := {}  # cell -> does a building stand there?
 
 
 ## How far the ground lies lower at a place: worn paths in a shallow hollow with soft shoulders, water in its bed. A street stays level.
@@ -369,6 +380,36 @@ func _dip(place: Vector2, half: int, low_cells: PackedFloat32Array) -> float:
 ## The cells round a row of a chunk that lie lower than the grass: x, y of the middle, how much, one after the other.
 func _low_cells(corner: Vector2i, y: int) -> PackedFloat32Array:
 	if _dips.is_empty():
+const HELD := Vector2(0.4, 1.8)  # so near a building the ground lies level with its foot, and so far off it dips and rises as it likes
+
+
+## The cells round a row of a chunk where buildings stand: x, y of the corner.
+func _built_cells(corner: Vector2i, y: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if not built_at.is_valid():
+		return out
+	for cy in range(y - 2, y + 3):
+		for cx in range(corner.x - 2, corner.x + CHUNK + 3):
+			var c := Vector2i(cx, cy)
+			if not _built.has(c):
+				_built[c] = built_at.call(c)
+			if _built[c]:
+				out.append(Vector2(c))
+	if _built.size() > 8192:
+		_built.clear()
+	return out
+
+
+## 1 = no building near, 0 = at its wall: no hollow of a path and no dune of a beach goes under a house.
+static func _off_buildings(place: Vector2, built: PackedVector2Array) -> float:
+	var least := HELD.y
+	for b in built:
+		var d := (place - b - Vector2(0.5, 0.5)).abs() - Vector2(0.5, 0.5)
+		if d.x < least and d.y < least:
+			least = minf(least, d.maxf(0.0).length())
+	return smoothstep(HELD.x, HELD.y, least)
+
+
 		_dips.resize(MAX_KINDS)
 		var d: Dictionary = RollingHills.data().dips
 		for k: Array in [[GroundBlend.ROAD, d.path], [GroundBlend.DIRT, d.path], [GroundBlend.BANK, d.bank], [GroundBlend.PEBBLE, d.bank], [GroundBlend.WATER, d.water], [GroundBlend.SWAMP_WATER, d.bog]]:
@@ -496,6 +537,7 @@ func _work(chunk: Vector2i) -> bool:
 		if world != null:
 			job["town"] = _in_town(corner)
 			job["rough"] = not _has_neighbours(chunk)
+		_owner[_slot(chunk)] = chunk
 		return false
 	_town_near = job.get("town", true)
 	_at_rim = job.get("rough", false)
@@ -684,6 +726,7 @@ func _raise(corner: Vector2i, row: int) -> void:
 	for x in CHUNK + 1:
 		var cell := Vector2i(corner.x + x, y)
 		if (row == CHUNK or x == CHUNK) and _chunks.has(_chunk_of(cell)):
+	var built := _built_cells(corner, y) if land_at.is_valid() else PackedVector2Array()
 			continue
 		var own := _corners(cell)
 		var left := _corners(cell + Vector2i(-1, 0))
@@ -702,7 +745,10 @@ func _raise(corner: Vector2i, row: int) -> void:
 			for i in 4:
 				var k := HALVES[i]
 				var place := Vector2(cell) + Vector2(k) * 0.5
-				_high[h + k.y * N * 2 + k.x] += dune[i] + float(land_at.call(place)) - (_dip(place, i, low_cells) if any_low else 0.0)
+				var own_shape := dune[i] - (_dip(place, i, low_cells) if any_low else 0.0)
+				if own_shape != 0.0 and not built.is_empty():
+					own_shape *= _off_buildings(place, built)
+				_high[h + k.y * N * 2 + k.x] += float(land_at.call(place)) + own_shape
 
 
 ## Dunes on a beach, in levels: long backs that lie across the wind, gentle on one side and steep on the other; flat towards the water
@@ -809,6 +855,20 @@ func _in_town(corner: Vector2i) -> bool:
 
 func world_kind(cell: Vector2i) -> int:
 	return _kind(cell, world.view_tile(cell), true)
+
+## Does a building of a settlement or of a place (a fort's barracks, a crypt) stand on this cell?
+func world_built(cell: Vector2i) -> bool:
+	var gen := world.generator
+	if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return false
+	var town := TerrainArt.town_at(gen, cell)
+	if town != null:
+		return not town.building_at(cell).is_empty()
+	for b: Dictionary in gen.pois.poi_at(cell).get("buildings", []):
+		if (b.get("rect", Rect2i()) as Rect2i).has_point(cell):
+			return true
+	return false
+
 
 
 func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:

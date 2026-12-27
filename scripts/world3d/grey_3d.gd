@@ -18,6 +18,7 @@ const GROUND := {
 }
 const OTHER := ["dirt", Vector3(0.44, 0.42, 0.38), 0.0, 0.0]
 const GREY := Vector3(0.55, 0.54, 0.52)
+const UNDER := 0.9  # so far a wall goes down: the ground dips at a gate's path and in a swamp (land.json, "dips")
 
 static var _lib := {}
 static var _mat: ShaderMaterial
@@ -309,7 +310,7 @@ class Things extends WorldLayer3D:
 		match item.kind:
 			"wall":
 				from = (d.rect as Rect2i).position
-				f.block(Vector3.ZERO, Vector3(d.rect.size.x, 3.4, d.rect.size.y), "castle", GREY)
+				f.block(Vector3(0, -UNDER, 0), Vector3(d.rect.size.x, 3.4 + UNDER, d.rect.size.y), "castle", GREY)
 			"kerb":
 				f.block(Vector3(0.05, 0, 0.05), Vector3(0.9, 0.12, 0.9), "castle", GREY)
 			"pier":

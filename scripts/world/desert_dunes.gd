@@ -268,9 +268,8 @@ func _nearest_corrupted_oasis_center(g: WorldGenerator, cell: Vector2i, max_pad:
 	for dry in range(ry_min, ry_max + 1):
 		for drx in range(rx_min, rx_max + 1):
 			var rr := base_reg + Vector2i(drx, dry)
-			var ro := g.pois.rolled(rr)
-			if String(ro.get("type", "")) == "corrupted_oasis":
-				var co_ctr: Vector2i = ro["center"]
+			var co_ctr := g.pois.maw_of(rr)  # (not rolled(): a town may have its land)
+			if co_ctr != Pois.NO_MAW:
 				var d2 := (Vector2(cell) - (Vector2(co_ctr) + CRATER_BOWL_OFFSET)).length_squared()
 				if d2 < best_d2:
 					best_d2 = d2

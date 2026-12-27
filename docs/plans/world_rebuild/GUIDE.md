@@ -54,6 +54,8 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-25 | **Not answered yet; the coordinator asks:** the raised edge and longer grass of S2-38, soil light tan or dark brown (light tan is suggested). To be shown before they spread: the fieldstone house (S2-39), the polished oak (S2-29), then the corner (S2-37) |
 | 2026-12-27 | **The hedges are approved** as they stand in the game: version 3, solid, with gaps at roads. Owner: "Hedges approved". No more changes to them |
 | 2026-12-27 | **No work past version 5 of anything without the owner's feedback or approval.** Owner: "Make that a hard rule" (`HELPER.md`) |
+| 2026-12-27 | **Desert cities:** sand ground, desert plants, houses of adobe and sandstone; fieldstone houses, castles and castle walls are the approved ones with the hue of sandstone (a tint, not copies). **Clay tile roofs stay, thatch becomes flat.** Owner: "Yes, sand, desert plants, adobe, sandstone and then fieldstone/castles/castle walls that are the same as normal ones but hued the same as sandstone", "For desert cities yes keep clay tile roofs and swap thatch for flat". It takes the place of "no pitched roof" in S5-36 and `SETS.md`. A sample street comes first; nothing changes in the game before the owner's yes |
+| 2026-12-27 | **Nothing may float.** Owner: "Yes fix floating houses (and city walls, decorations, plants etc)" (`stages/stage_5.md`, S5-36; tests "nothing in a town floats" and "stand on the ground as it is drawn") |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

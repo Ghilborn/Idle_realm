@@ -20,7 +20,7 @@ const DATA_IGNORED: Array[String] = ["acts", "archetypes", "art", "city_plots", 
 ## The scripts that make what is cached (under res://scripts/world/): a change to one makes old caches stale.
 const WORLD_SCRIPTS: Array[String] = ["world_generator", "continent_layout", "mountains", "water_system", "world_sites", "town_shapes",
 	"roads", "pois", "dungeons", "settlement/settlement_town", "heights", "desert_oases", "desert_dunes", "settlement/settlement",
-	"settlement/settlement_layout", "settlement/settlement_site", "settlement/site_sampler", "settlement/lot_splitter",
+	"settlement/settlement_layout", "settlement/settlement_site", "settlement/light_plan", "settlement/site_sampler", "settlement/lot_splitter",
 	"settlement/fortifications", "settlement/waterfront", "settlement/street_network", "settlement/building_shape",
 	"settlement/island_shape", "settlement/island_curve", "settlement/interior_layout",
 	"roof_plan", "../world3d/set_catalogue"]

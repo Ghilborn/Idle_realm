@@ -421,6 +421,9 @@ func _run_walled() -> void:
 		stages = [_place_anchors, _build_walls, _paint_anchors, _route_main_streets, _build_waterfront,
 			_add_squares, _plant_islands, _measure_wall_distance, _build_wards, _type_districts, _cut_streets, _compute_ramps, _place_open_lots,
 			_drop_unreachable, _shape_buildings, _garden_leftovers, _measure_blocks, _place_hitching_posts, _place_farms]
+		if BuildingShape.layout_version >= NEW_LOTS:
+			stages.insert(stages.find(_place_open_lots), _wish_lights)
+			stages.append(_settle_lights)
 	for st in stages:
 		var t0 := Time.get_ticks_usec()
 		st.call()
@@ -2635,6 +2638,7 @@ func _place_open_lots() -> void:
 	var plan := _open_plan()
 	if BuildingShape.layout_version >= NEW_LOTS:
 		plan = _with_greens(plan)
+	var nope := {}  # [home type, ward, attempt] that found no room (version 9): there is never more of it later
 	var full := {}  # home types for which there was no room left anywhere (version 9: the search is long)
 	for e in plan:
 		if e.has("green"):
@@ -2648,9 +2652,14 @@ func _place_open_lots() -> void:
 			if int(e.get("ring", 0)) > 0 and attempt < 2:
 				wards = [-1]  # (the square's frontage, from every ward at once; the wards in turn are for the last try)
 			for ward in wards:
+				var tried := [e.type, ward, attempt]
+				if nope.has(tried):
+					continue
 				if _open_try(e, ward, attempt, state, rng):
 					placed = true
 					break
+				if BuildingShape.layout_version >= NEW_LOTS and e.get("home", false):
+					nope[tried] = true
 			if placed:
 				break
 		if not placed:
@@ -2658,6 +2667,37 @@ func _place_open_lots() -> void:
 				full[e.type] = int(full.get(e.type, 0)) + 1
 			if not e.get("home", false):
 				problems.append("no room for %s" % e.type)  # (a home that finds no room is just left out)
+
+
+## Light first (version 9, LightPlan): strong lights [{cell, rank, what, b}], weak street lamps [{cell, power}], the share of views that show
+## exactly one strong light.
+var lights: Array[Dictionary] = []
+var lamps: Array[Dictionary] = []
+var light_score := 0.0
+var _light_wishes: Array[Vector2i] = []
+
+
+func _wish_lights() -> void:
+	_light_wishes = LightPlan.wishes(self)
+
+
+func _settle_lights() -> void:
+	var made := LightPlan.settle(self)
+	lights.assign(made.lights)
+	lamps.assign(made.lamps)
+	light_score = made.score
+	_light_wishes = []
+
+
+## How much a wished light counts for a lot of `type` at `c`.
+func _wished(type: String, c: Vector2i) -> float:
+	if _light_wishes.is_empty() or not (LightPlan.cfg().doors as Array).has(type):
+		return 0.0
+	var near := float(LightPlan.cfg().wish.near)
+	for w in _light_wishes:
+		if Vector2(w).distance_to(Vector2(c)) <= near:
+			return float(LightPlan.cfg().wish.counts)
+	return 0.0
 
 
 ## Greens of version 9: [{type: garden | orchard | trees | corner, rect}], lots that stay empty.
@@ -2812,6 +2852,7 @@ func _open_try(e: Dictionary, ward: int, attempt: int, state: Dictionary, rng: R
 				s -= 6.0  # homes make way for the trades round the square
 			if tall and (f == 1 or f == 2):
 				s += 3.0  # a tall building faces +x / +y: the ground behind it (-x, -y) is garden, not street
+		s += _wished(type, c)
 		cands.append([s, c, f])
 	if cands.is_empty():
 		return false

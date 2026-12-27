@@ -11,12 +11,14 @@
 			"focal": ["counter"],
 			"corners": ["shelf", "seed_drawers", "barrel_stack", "keg_stack"],
 			"corners_vary": false,
+			"middle": ["goods_table", "goods_table", "isle_barrels"],
 			"walls": ["shelf", "shelf", "seed_drawers"],
 			"small": ["sack_pile", "crate_stack", "barrel"],
 			"fill": 0.5
 		},
 		"storeroom": {
 			"corners": ["crate_stack", "keg_stack", "shelf", "barrel_stack"],
+			"middle": ["isle_crates"],
 			"walls": ["shelf", "crate_stack", "sack_pile", "barrel_stack"],
 			"small": ["sack_pile", "crate"],
 			"fill": 0.5

@@ -2,7 +2,7 @@ extends RefCounted
 ## World rebuild: how a room is furnished from layout version 9 on (S3-37): InteriorLayout._compose_room, Furnish. Found by tests/run_tests.gd.
 
 const WORLDS := [7, 9]
-const TYPES := {"house": "hearth", "general_store": "counter"}  # what holds the light
+const TYPES := {"house": "hearth", "general_store": "counter", "blacksmith": "forge"}  # what holds the light
 const BEFORE := {7: 4254606516, 9: 2784420147}  # all rooms of these cities in layout version 8, taken before S3-37
 const DICE := 10
 
@@ -52,7 +52,7 @@ func composed() -> void:
 				b["sid"] = int(b.sid) + 1000 * k  # (other dice)
 				_one(b, "%s %d/%d" % [type, s, k], TYPES[type], sum))
 	print("    composed rooms: ", sum)
-	_check(sum.houses >= 30, "only %d buildings looked at" % sum.houses)
+	_check(sum.houses >= 50, "only %d buildings looked at" % sum.houses)
 	_check(sum.bare * 10 <= sum.corners, "%d of %d corners are bare" % [sum.bare, sum.corners])
 	_check(sum.problems * 20 <= sum.houses, "%d of %d buildings lack something" % [sum.problems, sum.houses])
 
@@ -119,6 +119,9 @@ func _one(b: Dictionary, name_: String, light: String, sum: Dictionary) -> void:
 				_check(Interiors.piece_cells(p).any(func(c: Vector2i) -> bool: return seen.has(c) or Interiors.DIRS.any(func(d: Vector2i) -> bool: return seen.has(c + d) and room_of.get(c + d) == p.room)), "%s: nobody gets to the %s at %s" % [name_, p.tag, p.cell])
 		for r: Dictionary in f.rooms:
 			_check((r.cells as Array).any(func(c: Vector2i) -> bool: return seen.has(c)), "%s: nobody gets into the %s" % [name_, r.type])
+	if b.type == "blacksmith":  # (the owner: every smithy has all three)
+		for tag: String in ["anvil", "smelter"]:
+			_check((lay.floors[0].furniture as Array).any(func(p: Dictionary) -> bool: return p.tag == tag), "%s has no %s" % [name_, tag])
 	_check(lights == 1, "%s has %d of %s" % [name_, lights, light])
 
 

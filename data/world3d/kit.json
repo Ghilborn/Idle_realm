@@ -1945,6 +1945,13 @@
 	"barrel_stack": {"mesh": "yard_barrels_3"},
 	"sack_pile": {"mesh": "yard_sacks_3"},
 	"seed_drawers": {"mesh": "sn_seeds", "top": 0.0},
-	"log_pile": {"mesh": "yard_log_pile"}
+	"log_pile": {"mesh": "yard_log_pile"},
+	"goods_table": {"mesh": ["sn_counter_goods", "sn_counter"], "run": true, "top": 0.97, "bare": true},
+	"work_table": {"mesh": "side_table"},
+	"cloth_bolts": {"mesh": "yard_cloth_bolts"},
+	"isle_crates": {"mesh": "yard_crates_3"},
+	"isle_barrels": {"mesh": "yard_barrels_3"},
+	"coal_heap": {"mesh": "yard_coal_heap"},
+	"sawhorse": {"mesh": "yard_sawhorse"}
 }
 }

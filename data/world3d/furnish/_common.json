@@ -9,6 +9,12 @@
 		"sack_pile": {"sizes": [[1, 1]], "place": "wall"},
 		"seed_drawers": {"sizes": [[1, 1]], "place": "wall", "back_wall_only": true},
 		"log_pile": {"sizes": [[1, 1]], "place": "wall"},
+		"goods_table": {"sizes": [[2, 1]], "place": "centre"},
+		"work_table": {"sizes": [[2, 1]], "place": "centre"},
+		"cloth_bolts": {"sizes": [[1, 1]], "place": "wall"},
+		"coal_heap": {"sizes": [[1, 1]], "place": "wall"},
+		"isle_crates": {"sizes": [[1, 1]], "place": "centre"},
+		"isle_barrels": {"sizes": [[1, 1]], "place": "centre"},
 		"bed": {"sizes": [[1, 2]], "place": "wall", "required": true, "role": "bed"}
 	},
 	"clutter": {

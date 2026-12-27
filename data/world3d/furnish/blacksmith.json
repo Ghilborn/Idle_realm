@@ -1,0 +1,51 @@
+{
+	"about": "The smithy: the forge wins, the anvil and the smelter beside it (the owner: every smithy has all three), a work table in the middle, iron on the walls; the shop shows blades. Bellows, trough, coal and swords come after (extras in building_types.json).",
+	"layout": [
+		{"type": "forge", "min_cells": 16, "count": 1},
+		{"type": "shop_floor", "min_cells": 6, "count": 1},
+		{"type": "storeroom", "min_cells": 4, "count": 1, "from_cells": 70},
+		{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+	],
+	"wing_room": "storeroom",
+	"extras": [["forge", "bellows"], ["forge", "quench_trough"], ["forge", "ore_bin"]],
+	"rooms": {
+		"forge": {
+			"focal": ["forge"],
+			"stations": ["smelter"],
+			"corners": ["coal_heap", "log_pile", "crate_stack", "barrel_stack"],
+			"corners_vary": false,
+			"middle": ["work_table", "isle_crates"],
+			"walls": ["log_pile"],
+			"small": ["bucket"],
+			"fill": 0.4
+		},
+		"shop_floor": {
+			"focal": ["counter"],
+			"corners": ["weapon_rack", "crate_stack", "barrel_stack"],
+			"corners_vary": false,
+			"middle": ["work_table"],
+			"walls": ["chest", "barrel"],
+			"small": ["crate", "barrel"],
+			"fill": 0.4
+		},
+		"storeroom": {
+			"corners": ["crate_stack", "coal_heap", "log_pile", "keg_stack"],
+			"walls": ["log_pile", "crate_stack", "barrel", "sack_pile"],
+			"small": ["sack_pile", "crate"],
+			"fill": 0.45
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"corners": ["wardrobe", "chest"],
+			"walls": ["chest"],
+			"small": ["chair"],
+			"fill": 0.45
+		}
+	},
+	"clutter": {
+		"dressing": {"common": 1},
+		"rug": {"bedroom": 0.6},
+		"floor": {},
+		"walls": {"forge": ["sn_tongs", "sn_horseshoes", "yard_tool_rack_out"], "shop_floor": ["sn_horseshoes", ""], "storeroom": ["yard_tool_rack_out", ""]}
+	}
+}

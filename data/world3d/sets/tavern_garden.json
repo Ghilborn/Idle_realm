@@ -77,6 +77,7 @@
      {"tag": "bench", "cell": [10, 9], "size": [1, 2], "facing": "W", "role": "seat"}]}]
  },
  "since": 9,
+ "waits": true,
  "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [

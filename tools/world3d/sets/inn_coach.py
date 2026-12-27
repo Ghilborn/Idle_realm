@@ -1021,6 +1021,7 @@ def preview_props(S):
 def make(plan, preview):
     S = Set('inn_coach', W, D, 1, seed=23, storey=H, height=11.5, types=['inn'], plan=plan, res=1536)
     S.info['since'] = 9  # only for the towns made for their buildings (layout version 9)
+    S.info['waits'] = True  # no town takes it before the owner's yes; --samples=1 lets it stand
     S.focal = [HX, .8, 1.2]
     S.view = [6.6, .8, 6.6]
     S.skins = {'plaster': {}}

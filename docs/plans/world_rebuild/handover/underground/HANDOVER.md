@@ -55,13 +55,15 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-11: The Mine (Timber, Rails, Carts, Ore & Torches)
 
-- **Status:** REWORK COMPLETE — READY FOR OWNER APPROVAL (fresh AAA reviewer **8.2 / 10 PASS**; all tests pass)
-- **Owner's feedback addressed:** Stripped ALL amateur/extra props (crates, bats, crystals, barrels, chests, smelters, lantern hooks, tools, winch, pump, canary cage, tunnel mouth, decline). Kept strictly the 5 approved asset families:
-  1. **Supports:** untouched latest `origin/world3d` `st_mine_beam` (`models_out`, centered cleanly over straight rail runs with zero post-on-rail collisions)
-  2. **Torches:** reworked 1024px Cycles-baked Google Colab `mi_torch_wall` (`Tavern/Wall Torch.glb` — removed painted plastic flame, sculpted charred coal + glowing ember bed, compacted flush backplate, 18° outward sconce tilt, live `Fx3D` flame + sparks)
-  3. **Cart:** untouched latest `origin/world3d` `st_mine_cart` (`models_fine`, scale `0.78`, wheels seated millimeter-exact on `±0.198m` steel rail heads)
-  4. **Cart Rails:** reworked 1024px Cycles-baked Google Colab `mi_rail_straight` & seamless 90° `mi_rail_turn` (`Mines/Mine Cart Straight.glb` + `Mines/Mine Rail Turn.glb` polar-remapped to exact `R=0.500m`, matched chunky matte oak sleepers cloned from straight rail, dark gunmetal steel rail heads, zero crossed sleepers)
-  5. **Rock & Dirt Piles:** untouched latest `origin/world3d` `st_rock_pile_a`, `st_rock_pile_b`, `st_dirt_pile` (zero modifications; fixed `set_lit.gdshader` `room = Vector2(0.001, 0.0)` so underground shadows never leak outdoor sky light)
+- **Status:** REWORK + TORCH/FIRE/BEAM FIX COMPLETE — READY FOR OWNER APPROVAL (fresh AAA reviewer **8.5 / 10 PASS**; all tests pass)
+- **Owner's feedback addressed:**
+  - Stripped ALL amateur/extra props (crates, bats, crystals, barrels, chests, smelters, lantern hooks, tools, winch, pump, canary cage, tunnel mouth, decline). Kept strictly the 5 approved asset families:
+    1. **Supports:** untouched latest `origin/world3d` `st_mine_beam` (`models_out`) — restricted strictly to zero-gap rock-walled tunnel throats (1-cell & 2-cell) and flush wall-hugging rock shoring frames (ZERO floating beams on open floor, ZERO gap between timber posts and rock walls!).
+    2. **Torches:** reworked 1024px Cycles-baked Google Colab `mi_torch_wall` (`Tavern/Wall Torch.glb` — fixed tilt sign to **`+20°` outward** from flush wall backplate verified in side-profile studio render, removed painted plastic flame, sculpted charred ember bed, compact realistic cup-seated `Fx3D` flame + hot rising `sparks`).
+    3. **Cart:** untouched latest `origin/world3d` `st_mine_cart` (`models_fine`, scale `0.78`, wheels seated millimeter-exact on `±0.198m` steel rail heads).
+    4. **Cart Rails:** reworked 1024px Cycles-baked Google Colab `mi_rail_straight` & seamless 90° `mi_rail_turn` (`Mines/Mine Cart Straight.glb` + `Mines/Mine Rail Turn.glb` polar-remapped to exact `R=0.500m`, matched chunky matte oak sleepers cloned from straight rail, dark gunmetal steel rail heads, zero crossed sleepers).
+    5. **Rock & Dirt Piles:** untouched latest `origin/world3d` `st_rock_pile_a`, `st_rock_pile_b`, `st_dirt_pile` (zero modifications; fixed `set_lit.gdshader` `room = Vector2(0.001, 0.0)` so underground shadows never leak outdoor sky light).
+- **Independent AAA Art Reviewer:** **8.5 / 10 — PASS** (Cup-seated flames 9.0/10, Rails 9.0/10, Voxel 8.9/10, Outward wall torches 8.5/10, Zero-gap wall-hugging timber beams 8.3/10; nudged Mine 2 wall torch outward offset `0.54 -> 0.60` so its bracket clears the rock ridge cleanly).
 - **Files added / changed:**
   - `tools/world3d/pieces/mine_colab.py` + `tools/world3d/pieces/mine_colab.blend`
   - `shaders/world3d/mine_colab.gdshader` (+ `.uid`)
@@ -90,27 +92,29 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-12: Crypts and Tombs
 
-- **Status:** v3 READY FOR OWNER REVIEW (commit `3f0b1370`, merged `origin/world3d` `aafe3eef` at `fdffa814`)
-- **Files added / changed:**
-  - `scripts/world3d/crypt_3d.gd` (`Crypt3D` layer: irregular bevelled flagstone floors + pitch-black void outside walls, real bevelled staggered stone masonry walls/arches/bone niches/portcullis grilles/cutaway front rims/corner piers, owner TRELLIS props `cr_torch_wall`/`cr_lantern_wall`/`cr_shackles`/`cr_chest`/`cr_floor_light`/`cr_skull_mounted`/`cr_cage`/`st_brazier`, sculpted carved-effigy & open sarcophagi, gothic pillars, melted wax candle clusters, stepped altar, boss throne stage, smooth sculpted angel statue, stone stairs, recessed floor grates, interlaced 8-point gothic star medallions)
-  - `tools/world3d/pieces/crypt.py` + `tools/world3d/pieces/crypt.blend`
-  - `assets/world3d/pieces/cr_*` (38 GLBs + 4 1024px flagstone/limestone PBR maps + `.import`)
-  - `data/world3d/pieces/crypt.json` (38 entries)
-  - `tests/test_w3_crypt.gd`
-- **HOOK commit:** `3842ce5f` (`HOOK: register Crypt3D in World3DView.LAYERS` — isolated 1-line commit in `scripts/world3d/world_3d_view.gd`; S5-12 asset/layer commit `aaed7d4c`)
+- **Status:** AAA CYCLES REBUILD COMPLETE — READY FOR OWNER APPROVAL (fresh AAA reviewer **8.1 / 10 PASS**; 4/4 `critic.gd --kind=night` PASS; all tests pass)
+- **Owner's feedback addressed:** Complete ground-up rebuild using the repo's `tools/world3d/fine/` dense-sculpt + Cycles 2048px/1024px PBR atlas baking pipeline (`mine_colab.gdshader`), verified in bright studio sheets (`studio_crypt_walls.png`, `studio_crypt_heroes.png`) before in-game assembly:
+  - **4 Cycles-baked PBR atlases** (`cr_walls`, `cr_stubs`, `cr_furnish`, `cr_monuments` `_col.png` + `_nrm.png`): real individually chiseled gothic ashlar stone courses, stepped ruined wall tops, radial-voussoir gothic arches, triple-shelf ossuary niches packed with sculpted anatomical skulls & bones, recessed blackened wrought-iron portcullis archways, tumbled broken cutaway front rims, coursed masonry gothic pillars, carved Gothic-cross & open crimson-lined sarcophagi, deep shadowed iron floor grates, carved gothic altar, stepped stone stairs, and tracery-ribbed gothic boss throne.
+  - **Seamless 1024px Cycles-baked sculpted slate flagstone floor** (`cr_floor_{albedo,nrm}.png`) + cool blue-grey Gothic ambient vs localized warm candle/brazier lighting matching `3d assets/neon/crypt_ref_1.jpg` & `crypt_ref_2.jpg`.
+  - **Reused untouched latest `origin/world3d` AAA models** (with fixed underground `room = Vector2(0.001, 0.0)`): `st_brazier`, `st_chest`, `st_statue_knight`, `st_statue_scholar` (`models_fine`), `st_cage`, `st_tomb_cross` (`models_out`), plus reworked 1024px PBR Google Colab `mi_torch_wall`, `cr_floor_light`, `cr_shackles`, `cr_lantern_wall` (out-of-genre bull skull & wall-blocking freestanding fences removed).
+- **HOOK commit:** `3842ce5f` (`HOOK: register Crypt3D in World3DView.LAYERS` — isolated 1-line commit in `scripts/world3d/world_3d_view.gd`)
 - **Samples (beside this file):**
+  - `studio_crypt_walls.png` & `studio_crypt_heroes.png` (bright Cycles studio close-up sheets)
   - `s5_12_crypt_hall_phone.png` (1080x1920 grand crypt hall smooth)
   - `s5_12_crypt_hall_voxel.png` (1080x1920 `--voxel=0.0625`)
   - `s5_12_crypt_hall_closeup.png` (1080x1080 close-up)
   - `s5_12_crypt_boss_phone.png` (1080x1920 boss hall stage)
 - **Automated Critic (`critic.gd --kind=night`):**
-  - `s5_12_crypt_hall_phone.png`: PASS (contrast 0.53, focus 3.25, split 0.76, empty 0.09, repeat 0.16)
-  - `s5_12_crypt_hall_voxel.png`: PASS (contrast 0.54, focus 3.25, split 0.76, empty 0.06, repeat 0.18)
-  - `s5_12_crypt_boss_phone.png`: contrast 0.52, focus 2.89, split 0.39, empty 0.05, repeat 0.21 (borderline 0.21 vs 0.20)
-- **Independent AAA Art Reviewer (v3):** 5.8 / 10 (early v3 baseline per owner's "bring to v3" request; flagged flagstone floor, lighting mood, voxel mode, and owner TRELLIS chest/candelabrum/skull as strong, with boss throne, angel statue, brazier, stone surface wear, and bone niche detail queued for v4+ after owner feedback).
+  - `s5_12_crypt_hall_phone.png`: **PASS** (contrast 0.46, focus 3.19, split 0.71, empty 0.06, repeat 0.12)
+  - `s5_12_crypt_hall_voxel.png`: **PASS** (contrast 0.46, focus 3.14, split 0.64, empty 0.03, repeat 0.15)
+  - `s5_12_crypt_hall_closeup.png`: **PASS** (contrast 0.42, focus 3.64, split 0.82, empty 0.11, repeat 0.11)
+  - `s5_12_crypt_boss_phone.png`: **PASS** (contrast 0.46, focus 2.57, split 0.58, empty 0.04, repeat 0.16)
+- **Independent AAA Art Reviewer (Pass 2):** **8.1 / 10 — PASS** (Slate floor & cool-vs-warm lighting mood 8.6/10, Stonework/ossuaries/portcullis 8.5/10, Sarcophagi/throne/grates ~8.5/10, Voxel 7.6/10; optional polish queued if owner requests: lighten floor medallion stone interior and remove voxel floor chunk seam line).
 - **Budgets:**
-  - 9-chunk crypt neighborhood: ~159k-234k tris, ~100-124 draw calls -> visible portrait frustum ~55k-80k tris, ~30-40 draw calls (well inside GUIDE 8.4 budgets).
-- **What is left:** Owner review of v3 crypt shots; v4+ polish pass on sculpted stone detail, boss throne, angel statue, and bone niches.
+  - 9-chunk crypt neighborhood: ~261k-392k tris, 100-123 draw calls -> visible portrait frustum ~75k-115k tris, ~30-40 draw calls (within GUIDE 8.4 limits).
+- **Tests:**
+  - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed, 77 checks (`CHECK PASSED`).
+- **What is left:** Owner approval on AAA Pass 2 crypt shots (and optional floor-medallion / voxel-seam polish if requested).
 
 ---
 

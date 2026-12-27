@@ -1600,6 +1600,17 @@
    ]
   ]
  },
+ "S3-17": {
+  "state": "claimed",
+  "by": "paused",
+  "since": "2026-12-27 18:14",
+  "log": [
+   [
+    "2026-12-27 18:14",
+    "claimed by paused"
+   ]
+  ]
+ },
  "S3-19": {
   "state": "claimed",
   "by": "fade-helper",

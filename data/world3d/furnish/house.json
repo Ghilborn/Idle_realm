@@ -1,38 +1,69 @@
 {
-	"about": "An ordinary home: the hearth wins, the table stands before it, the bed is in its own room or in a corner.",
+	"about": "An ordinary home, laid out as in the owner's picture of 27 December: one hall with the fireplace on the back wall and the dining table before it, the kitchen along the side wall, a chair by the bookshelf, and the bedroom behind full walls in the corner toward the viewer.",
 	"layout": [
-		{"type": "living_room", "min_cells": 12, "count": 1},
-		{"type": "kitchen", "min_cells": 6, "count": 1, "from_cells": 34},
+		{"type": "living_room", "min_cells": 14, "count": 1},
 		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "upper", "stories": 2},
-		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "ground", "stories": 1, "shaped": false, "from_cells": 20},
+		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "ground", "stories": 1, "shaped": false, "from_cells": 34, "corner": [[4, 4], [4, 3], [3, 4], [3, 3]]},
 		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "ground", "stories": 1, "shaped": true}
 	],
 	"wing_room": "kitchen",
+	"max_room_cells": 400,
+	"shut": ["bedroom"],
 	"rooms": {
 		"living_room": {
 			"focal": ["hearth"],
 			"may_move": true,
-			"group": [{"tag": "table", "seat": "chair", "seats": 3}],
+			"beside": ["log_pile"],
+			"group": [{"tag": "table", "seat": "chair", "seats": 3, "bench": "dining_bench"}],
 			"one_room": ["bed"],
-			"by_fire": ["armchair"],
-			"corners": ["bookshelf", "wardrobe", "log_pile", "keg", "barrel_stack"],
-			"walls": ["shelf", "chest", "bookshelf", "keg"],
-			"small": ["sack", "bucket"],
-			"fill": 0.42
+			"corners": ["shelf", "bookshelf", "hutch", "grain_sacks"],
+			"corners_vary": false,
+			"walls": ["hutch@W", "grain_sacks@W", "shelf@W", "bookshelf@N", "chest@N"],
+			"then": [{"tag": "armchair", "at": "nook", "of": "bookshelf"}, {"tag": "nightstand", "at": "side", "of": "armchair", "from_cells": 26}, {"tag": "kitchen_table", "at": "before", "of": "hutch", "from_cells": 30}],
+			"front": ["grain_barrel", "baskets"],
+			"small": [],
+			"fill": 0.5
 		},
 		"kitchen": {
-			"group": [{"tag": "table", "seat": "chair", "seats": 1}],
-			"corners": ["shelf", "keg", "barrel_stack", "sack_pile"],
-			"walls": ["shelf", "barrel", "keg", "sack_pile"],
-			"small": ["sack_pile", "bucket"],
-			"fill": 0.45
+			"group": [{"tag": "kitchen_table"}],
+			"corners": ["hutch", "shelf", "grain_sacks"],
+			"corners_vary": false,
+			"walls": ["shelf@W", "hutch@N", "grain_sacks@N"],
+			"front": ["grain_barrel", "baskets"],
+			"small": [],
+			"fill": 0.5
 		},
 		"bedroom": {
 			"stations": ["bed"],
-			"corners": ["wardrobe", "bookshelf", "chest"],
-			"walls": ["chest", "bookshelf", "shelf"],
-			"small": ["chair"],
-			"fill": 0.45
+			"with": [{"tag": "nightstand", "at": "head", "of": "bed"}, {"tag": "chest", "at": "foot", "of": "bed"}],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"walls": ["washstand@W", "wardrobe@N", "desk@N"],
+			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
+			"small": [],
+			"fill": 0.6
 		}
+	},
+	"pieces": {
+		"wardrobe": {"sizes": [[1, 1]], "place": "wall", "unique": false},
+		"shelf": {"sizes": [[1, 1]], "place": "wall"},
+		"bookshelf": {"sizes": [[1, 1]], "place": "wall"},
+		"hutch": {"sizes": [[1, 1]], "place": "wall"},
+		"washstand": {"sizes": [[1, 1]], "place": "wall"},
+		"nightstand": {"sizes": [[1, 1]], "place": "wall"},
+		"desk": {"sizes": [[1, 1]], "place": "wall", "unique": true},
+		"dining_bench": {"sizes": [[2, 1]], "place": "centre", "role": "seat"},
+		"kitchen_table": {"sizes": [[2, 1]], "place": "centre", "unique": true},
+		"grain_barrel": {"sizes": [[1, 1]], "place": "centre"},
+		"grain_sacks": {"sizes": [[1, 1]], "place": "wall"},
+		"low_crates": {"sizes": [[1, 1]], "place": "centre"},
+		"baskets": {"sizes": [[1, 1]], "place": "centre"}
+	},
+	"clutter": {
+		"rug": {"living_room": 1.0, "bedroom": 1.0},
+		"walls": {},
+		"floor": {"living_room": 0.8},
+		"sides": {"living_room": {"W": ["home_herb_rail", "shelf_herbs_m@1.15", "shelf_bottles_m@1.15"], "W_end": ["home_coat_hooks"], "N": ["shelf_plain_m@1.25", "", "clock_m@1.1"], "N_end": ["portrait_woman_m@1.15"]}, "kitchen": {"W": ["home_herb_rail", "shelf_herbs_m@1.15"], "N": ["shelf_bottles_m@1.15", "home_herb_rail"]}, "bedroom": {"W": ["", "portrait_man_m@1.1"], "N": ["tapestry_m@0.6", "portrait_woman_m@1.1"]}},
+		"dressing": {"poor": 2, "common": 5, "rich": 2}
 	}
 }

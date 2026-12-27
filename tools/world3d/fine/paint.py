@@ -390,3 +390,36 @@ def log(name='log', bark=('#2b2019', '#57463a', '#8d7c69'), cut=('#86633c', '#b9
     colour = p.mix(p.m('MULTIPLY', dark, .84), colour, '#180f09')
     colour, rough = foot(p, colour, .86, .25, .10)
     return p.done(colour, rough, p.m('ADD', p.m('MULTIPLY', fibre, .7), p.m('ADD', p.m('MULTIPLY', ring, p.m('MULTIPLY', end, .5)), p.m('MULTIPLY', crust, coat))), .8, .0028)
+
+
+def leather(name='leather', tones=('#3a1d10', '#6b3a22', '#94583a')):
+    """Old hide drawn over a chair: dark in its folds, rubbed pale where arms and heads have lain."""
+    p = Paint(name)
+    q = p.place.outputs['Position']
+    pore = p.cells(q, 210, 'DISTANCE_TO_EDGE')
+    x = p.m('ADD', p.m('MULTIPLY', p.noise(q, 6, 5, .62), .75), p.m('ADD', p.m('MULTIPLY', p.noise(q, 60, 3), .20), p.m('MULTIPLY', p.part(0), .4)))
+    colour = p.ramp(x, (.25, tones[0]), (.50, tones[1]), (.78, tones[2]))
+    colour = p.mix(p.m('MULTIPLY', p.edge(.505, .56), .50), colour, '#b98a62')
+    colour = p.mix(p.sat(p.m('ADD', p.m('MULTIPLY', p.hollow(.07), .9), p.m('MULTIPLY', p.hollow(.015), .4))), colour, '#1c0d07')
+    return p.done(colour, p.m('ADD', .42, p.m('MULTIPLY', p.noise(q, 14, 3), .25)), p.m('ADD', p.m('MULTIPLY', p.step(pore, .0, .10), .5), p.m('MULTIPLY', p.noise(q, 30, 3), .5)), .5, .0016)
+
+
+def black_coal(name='black_coal'):
+    """Coal that nobody has lit: black, with flat breaks that shine."""
+    p = Paint(name)
+    g, q = p.grain, p.place.outputs['Position']
+    colour = p.ramp(p.m('ADD', p.m('MULTIPLY', p.noise(g, 14, 4, .6), .8), p.m('MULTIPLY', p.part(0), .4)), (.30, '#121214'), (.55, '#25262a'), (.85, '#4a4c53'))
+    colour = p.mix(p.m('MULTIPLY', p.edge(.52, .60), .5), colour, '#74777f')
+    colour = p.mix(p.m('MULTIPLY', p.hollow(.05), .9), colour, '#060505')
+    return p.done(colour, .38, p.noise(g, 40, 3), .6, .003)
+
+
+def greens(name='greens', tones=('#2c3a17', '#55692b', '#8a9a4c')):
+    """Dried herbs: stalks and small leaves."""
+    p = Paint(name)
+    g, q = p.grain, p.place.outputs['Position']
+    leaf = p.cells(p.scale(q, (1, 1, .55)), 58)
+    x = p.m('ADD', p.m('MULTIPLY', p.noise(q, 11, 3), .7), p.m('ADD', p.m('MULTIPLY', leaf, -.35), p.m('ADD', .28, p.m('MULTIPLY', p.part(0), .4))))
+    colour = p.ramp(x, (.2, tones[0]), (.5, tones[1]), (.8, tones[2]))
+    colour = p.mix(p.m('MULTIPLY', p.hollow(.03), .8), colour, '#12170a')
+    return p.done(colour, .85, p.m('MULTIPLY', leaf, -1.0), 1.0, .012)

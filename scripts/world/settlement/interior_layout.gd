@@ -257,6 +257,8 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 				stair_out["side_landing"] = true
 	for fl: Floor in floors:
 		out.floors.append(_floor_out(fl, off, stair_out, dc, facing))
+	if plan.has("shut"):
+		_open_rooms(out, plan.shut)
 	_collect_roles(floors, out, off)
 	if BuildingShape.layout_version >= SEAT_WAYS_FROM:
 		seat_ways(out)
@@ -444,6 +446,8 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 			var back := back_rooms.has(String(spec.type))
 			var item := {"type": String(spec.type), "optional": optional or fl == "cellar", "back": back, "min": int(spec.get("min_cells", 4)),
 				"weight": float(spec.get("min_cells", 4)) * (float(cfg.get("back_room_share", 1.5)) if back else 1.0)}
+			if spec.has("corner"):
+				item["corner"] = spec.corner
 			if up:
 				upper.append(item)
 			else:
@@ -969,7 +973,9 @@ static func _try_partition(fl: Floor, inner: Rect2i, items: Array, keep: Array, 
 	var leaves: Array = []
 	ctx.budget = 60
 	ctx.split_failed = false
-	if not _split(fl, inner, items, fl.entry, keep, rng, cfg, leaves, ctx):
+	leaves = _corner_room(fl, inner, items, keep, rng)
+	var bitten: Array = [leaves[1][0]] if not leaves.is_empty() else []  # (the first room goes round the one in its corner)
+	if leaves.is_empty() and not _split(fl, inner, items, fl.entry, keep, rng, cfg, leaves, ctx):
 		ctx.split_failed = true
 		return false
 	for li in leaves.size():
@@ -977,6 +983,8 @@ static func _try_partition(fl: Floor, inner: Rect2i, items: Array, keep: Array, 
 		var cells: Array = []
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
+				if li == 0 and not bitten.is_empty() and (bitten[0] as Rect2i).has_point(Vector2i(x, y)):
+					continue
 				var i := y * fl.w + x
 				fl.room_of[i] = li
 				if fl.state[i] != HOLE:
@@ -1012,6 +1020,25 @@ static func _try_partition(fl: Floor, inner: Rect2i, items: Array, keep: Array, 
 	for r: Dictionary in fl.rooms:
 		fl.walkable += r.cells.size()
 	return true  # each room is connected and the doors form a spanning tree, so the floor is too
+
+
+## The owner's pictures (27 December): the bedroom stands in the corner towards the viewer, so that its two inner walls are behind it, and the rest of the
+## floor is one room round it. "corner": the sizes it may have, the best first. -> [[rect, item], ...] as _split gives them, [] when it does not fit.
+static func _corner_room(fl: Floor, inner: Rect2i, items: Array, keep: Array, rng: RandomNumberGenerator) -> Array:
+	if items.size() != 2 or not items[1].has("corner"):
+		return []
+	var fits: Array = []
+	for size: Array in items[1].corner:
+		var r := Rect2i(inner.end - Vector2i(size[0], size[1]), Vector2i(size[0], size[1]))
+		var side := inner.size - r.size
+		if side.x == 1 or side.x < 0 or side.y < 3 or inner.get_area() - r.get_area() < int(items[0].get("min", 4)):
+			continue
+		if r.grow(1).has_point(fl.entry) or keep.any(func(k: Rect2i) -> bool: return r.grow(1).intersects(k)):
+			continue
+		fits.append(r)
+	if fits.is_empty():
+		return []
+	return [[inner, items[0]], [fits[mini(rng.randi_range(0, 3) / 2, fits.size() - 1)], items[1]]]
 
 
 ## tdef with every room that holds one of `own` (the building's stations) furnished with its stations and other
@@ -1292,6 +1319,9 @@ static func _add_door(fl: Floor, pairs: Array, rng: RandomNumberGenerator, ctx: 
 	var k := pairs.size() / 2
 	if pairs.size() > 3:
 		k = clampi(k + rng.randi_range(-1, 1), 1, pairs.size() - 2)
+	if fl.rooms.any(func(r: Dictionary) -> bool: return r.item.has("corner")):  # (its door in the side wall, toward the viewer: the back wall is the bed's)
+		var aside: Array = range(pairs.size()).filter(func(i: int) -> bool: return pairs[i][0].y == pairs[i][1].y)
+		k = aside[-1] if not aside.is_empty() else 0
 	var a: Vector2i = pairs[k][0]
 	var b: Vector2i = pairs[k][1]
 	var ia := a.y * fl.w + a.x
@@ -1586,7 +1616,7 @@ static func _planned(tdef: Dictionary, plan: Dictionary, building: Dictionary) -
 				and (not r.has("shaped") or BuildingShape.is_shaped(building) == bool(r.shaped)) and (not r.has("stories") or mini(int(building.get("stories", 1)), 2) == int(r.stories)))
 	out["own_pieces"] = plan.pieces
 	out["composed"] = plan.rooms
-	for part: String in ["wing_room", "extras"]:
+	for part: String in ["wing_room", "extras", "max_room_cells"]:
 		if plan.has(part):
 			out[part] = plan[part]
 	return out
@@ -1655,6 +1685,9 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 				if q.role == "workstation" and q.tag != "anvil":
 					s -= _rect_dist(Rect2i(q.pos, q.size), Rect2i(c.pos, c.size))
 			return s)
+	for g: Dictionary in want.get("with", []):  # (what belongs to a station: the nightstand at the head of the bed, the chest at its foot)
+		if not _piece_of(fl, ri, String(g.of)).is_empty():
+			_beside(fl, ri, g, pieces_cfg, put)
 	# The group before it.
 	for g: Dictionary in want.get("group", []):
 		if room.cells.size() < int(g.get("from_cells", 0)) or (g.has("instead_of") and not _piece_of(fl, ri, String(g.instead_of)).is_empty()):
@@ -1663,6 +1696,8 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 		if host.is_empty():
 			ctx["flaws"] = int(ctx.get("flaws", 0)) + int(g.get("flaw", 1))
 			continue
+		if g.has("bench"):  # (a bench along the side toward the viewer)
+			_beside(fl, ri, {"tag": g.bench, "at": "along", "of": g.tag}, pieces_cfg, put)
 		var seat := String(g.get("seat", ""))
 		if seat != "":
 			var rule: Dictionary = (pieces_cfg.get(seat, {}) as Dictionary).duplicate()
@@ -1693,17 +1728,119 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 	var isles: Array = want.get("middle", [])
 	for k in mini(isles.size(), room.cells.size() / int(want.get("isle_cells", 14))):
 		put.call(String(isles[k]), func(c: Dictionary) -> float: return _isle_worth(fl, ri, c))
-	# The walls from the back corner outward, then the small things.
+	# The walls from the back corner outward, then the small things. "tag@N", "tag@W": rather on that wall.
 	var back: Vector2i = room.rect.position
-	for tag: String in want.get("walls", []):
+	for name_: String in (want.get("walls", []) as Array) + (want.get("walls_alone", []) as Array if fl.rooms.size() == 1 else []):
+		var tag := name_.get_slice("@", 0)
+		var side: int = {"N": 2, "W": 1}.get(name_.get_slice("@", 1), 0) if name_.contains("@") else 0
 		if _floor_fill(fl, ri) < most:
-			put.call(tag, func(c: Dictionary) -> float: return -INF if c.facing != 1 and c.facing != 2 else -0.6 * _dist(Rect2i(c.pos, c.size), back) + (0.8 if _touches(fl, ri, c) else 0.0))
+			put.call(tag, func(c: Dictionary) -> float: return -INF if c.facing != 1 and c.facing != 2 else -0.6 * _dist(Rect2i(c.pos, c.size), back) + (0.8 if _touches(fl, ri, c) else 0.0) + (3.0 if c.facing == side else 0.0))
+	for g: Dictionary in want.get("then", []):
+		if room.cells.size() >= int(g.get("from_cells", 0)) and not _piece_of(fl, ri, String(g.of)).is_empty():
+			_beside(fl, ri, g, pieces_cfg, put)
+	# Low things along the walls toward the viewer, which are cut down to their foot: barrels, sacks, crates.
+	for tag: String in want.get("front", []):
+		if _floor_fill(fl, ri) < most:
+			var low: Dictionary = put.call(tag, func(c: Dictionary) -> float: return _front_worth(fl, ri, c))
+			if not low.is_empty():
+				low.facing = 2
+				low.loose = true
 	for tag: String in want.get("small", []):
 		if _floor_fill(fl, ri) < most:
 			put.call(tag, func(c: Dictionary) -> float: return (1.5 if _touches(fl, ri, c) else 0.0) - 0.15 * _rect_dist(Rect2i(c.pos, c.size), fire))
 	for i: int in held + ends:
 		if fl.state[i] == RESV:
 			fl.state[i] = FREE
+
+
+## Sets down one thing in its place by another: {"tag", "at", "of"}. "head": beside its back end, its back to the same wall; "foot": before it, turned as it is;
+## "front": before it, turned to it (a chair at a desk); "along": down its long side toward the viewer, turned to it (a bench); "before": two cells before it,
+## with room to walk between; "nook": near it, turned to the room; "side": next to it, wherever there is room.
+static func _beside(fl: Floor, ri: int, g: Dictionary, pieces_cfg: Dictionary, put: Callable) -> void:
+	var host := _piece_of(fl, ri, String(g.of))
+	var at := String(g.at)
+	var hr := Rect2i(host.pos, host.size)
+	var way: Vector2i = DIRS[host.facing]
+	var open := _front_row(hr, host.facing)
+	var one: Dictionary = put.call(String(g.tag), func(c: Dictionary) -> float:
+		var r := Rect2i(c.pos, c.size)
+		var far := _rect_dist(hr, r)
+		match at:
+			"head":
+				var line: int = absi((c.pos.y - host.pos.y) if way.x == 0 else (c.pos.x - host.pos.x))
+				return 1.0 if c.facing == host.facing and far == 1 and line == 0 else -INF
+			"foot", "front":
+				return 1.0 if open.has(c.pos) and (c.size == Vector2i.ONE or open.has(c.pos + Vector2i(c.size) - Vector2i.ONE)) else -INF
+			"along":
+				if c.size != host.size or absi(c.pos.x - host.pos.x) + absi(c.pos.y - host.pos.y) != 1 or far != 1:
+					return -INF
+				return 1.0 if c.pos.x + c.pos.y > host.pos.x + host.pos.y else 0.0
+			"before":
+				var row: Array = open.map(func(q: Vector2i) -> Vector2i: return q + way)
+				return -absf(r.get_center().x - hr.get_center().x) - absf(r.get_center().y - hr.get_center().y) if far == 2 and row.any(func(q: Vector2i) -> bool: return r.has_point(q)) \
+						and (c.size.x > c.size.y) == (way.x == 0) else -INF
+			"nook":
+				return -float(far) if far <= 2 and not open.has(c.pos) else -INF
+		return 1.0 if far == 1 and not open.has(c.pos) else -INF)
+	if one.is_empty():
+		return
+	if at != "head":
+		one.loose = true
+	match at:
+		"foot", "before", "side":
+			one.facing = host.facing
+		"front", "along":
+			one.facing = _toward(Rect2i(one.pos, one.size), hr.position + hr.size / 2) if at == "front" else (0 if one.pos.y > host.pos.y else (2 if one.pos.y < host.pos.y else (3 if one.pos.x > host.pos.x else 1)))
+		"nook":
+			one.facing = 2 if one.pos.y <= hr.position.y + 1 and way == DIRS[2] else 1
+
+
+## Along a wall toward the viewer, away from the ways in, best in a row.
+static func _front_worth(fl: Floor, ri: int, c: Dictionary) -> float:
+	var r := Rect2i(c.pos, c.size)
+	var walls := 0
+	for d: int in [1, 2]:
+		for q: Vector2i in _front_row(r, d):
+			walls += 1 if Rect2i(0, 0, fl.w, fl.h).has_point(q) and fl.room_of[q.y * fl.w + q.x] == -1 else 0
+	if walls == 0:
+		return -INF
+	for d: Vector2i in fl.rooms[ri].resv:
+		if _dist(r, d) <= 1:
+			return -INF
+	var s := 1.5 * mini(walls, 2)
+	for p: Dictionary in fl.rooms[ri].pieces:
+		s += 1.0 if _rect_dist(Rect2i(p.pos, p.size), r) == 1 else 0.0
+	return s
+
+
+## In a furnished house of a new world a wall stands between two rooms only round the bedroom in the corner toward the viewer: it is behind the
+## room, as in the owner's pictures. Everywhere else it would hide what lies behind it, so there the rooms are open to each other. (No low walls: the owner, 27 December.)
+static func _open_rooms(out: Dictionary, shut: Array) -> void:
+	for f: Dictionary in out.floors:
+		var room_of := {}
+		for r: Dictionary in f.rooms:
+			for c: Vector2i in r.cells:
+				room_of[c] = r
+		var edge: Array = []
+		var front := {}  # room -> are all its inner walls behind it?
+		for c: Vector2i in room_of:
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+				if room_of.has(c + d) and room_of[c + d].id != room_of[c].id:
+					edge.append([c, c + d])
+					front[room_of[c].id] = false
+					front[room_of[c + d].id] = front.get(room_of[c + d].id, true)
+		var doors := {}
+		for d: Dictionary in f.doors:
+			doors[[d.cell, d.to]] = d
+			doors[[d.to, d.cell]] = d
+		for e: Array in edge:
+			var b: Dictionary = room_of[e[1]]
+			if b.type in shut and front[b.id]:
+				continue
+			if doors.has(e):
+				doors[e]["open"] = true
+			else:
+				f.doors.append({"id": 9000 + f.doors.size(), "cell": e[0], "to": e[1], "dir": DIR_NAMES[DIRS.find(e[1] - e[0])], "between": [room_of[e[0]].id, b.id], "kind": "interior", "open": true})
 
 
 ## A room whose light finds no back wall (a narrow wing behind the door) gives its name to the biggest room that has one ("may_move").

@@ -1820,14 +1820,14 @@ def write_kit():
                   'own: how a model\'s name begins -> the picture array sculpted for it (its layers from 37). walk: its models follow each other along the wall. '
                   'shift = pictures added to u for each cell along x, and taken from v along z. How they are put together, the roof that sags and the tints: tools/world3d/kit/stand.gd.')
     d['run'] = {str(k): round(v, 4) for k, v in RUN.items()}
-    d['own'] = {'log_': 'kit_log', **({'sandstone_': 'kit_sand', 'clay_': 'kit_sand'} if 'sandstone' in __import__('old_pieces').STYLES else {}), 'chimney_rough': 'kit_log', 'sign_': 'models_fine'}
+    d['own'] = {**d.get('own', {}), 'log_': 'kit_log', **({'sandstone_': 'kit_sand', 'clay_': 'kit_sand'} if 'sandstone' in __import__('old_pieces').STYLES else {}), 'chimney_rough': 'kit_log', 'sign_': 'models_fine'}
     d['floors'] = {'planks': {'mesh': ['floor_boards'], 'span': 3.0, 'shift': 0.3333}, 'flagstone': {'mesh': ['floor_flags'], 'span': 3.0, 'shift': 0.3333}, 'tiles': {'mesh': ['floor_tiles'], 'span': 2.0, 'shift': 0.5}}
     d['pieces'] = {**keep, **dict(sorted(KIT.items()))}
-    order = ('about', 'run', 'own', 'floors', 'pieces', 'furniture')
+    order = ('about', 'run', 'own', 'floors', 'pieces', *(('new',) if 'new' in d else ()), 'furniture')
     out = ['{']
     for k in order:
         v = d[k]
-        if k in ('pieces', 'furniture', 'floors'):
+        if k in ('pieces', 'furniture', 'floors', 'new'):
             out.append('"%s": {' % k)
             out += ['\t%s: %s%s' % (json.dumps(i), json.dumps(r), ',' if n < len(v) - 1 else '') for n, (i, r) in enumerate(v.items())]
             out.append('}' + (',' if k != order[-1] else ''))

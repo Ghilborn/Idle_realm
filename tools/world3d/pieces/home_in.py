@@ -1,0 +1,111 @@
+"""Furniture and things of trades from fine/home.py as pieces for any room, their picture array, and the full walls between two rooms (S3-19).
+
+  w3 blender tools/world3d/fine/bake.py -- home;  ... -- trade          (their two tiles, build/world3d/models)
+  w3 blender tools/world3d/pieces/home_in.py                            (assets/world3d/library/models_home_*.png, build/world3d/pieces/home_in.blend)
+  eval "$(w3 env)"; "$BLENDER" -b build/world3d/pieces/home_in.blend --python tools/world3d/bake_piece.py -- assets/world3d/kit --spp=48
+  w3 import; w3 godot --headless --script res://tools/world3d/kit_numbers.gd
+
+Names: home_<id> wears models_home (layer 0: home, 1: trade; kit.json "own"); room_full, room_full_door the library. --walls: only these two.
+"""
+import bpy, json, os, sys
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, '..', 'fine'), os.path.join(HERE, '..')]
+import home
+sys.modules.pop('shapes')  # (the kit has a shapes.py of its own)
+sys.path.insert(0, os.path.join(HERE, '..', 'kit'))
+from setkit.core import BUILD, PARTS, build, part
+from setkit.build import obox
+import insides as I
+
+LIB = os.path.join(HERE, '..', '..', '..', 'assets', 'world3d', 'library', 'models_home')
+D = os.path.join(BUILD, 'models')
+H = 2.12  # a little under the outer walls
+
+
+def pictures():
+    for end, alpha in (('col', False), ('nrm', True)):
+        row = []
+        for t in ('home', 'trade'):
+            im = bpy.data.images.load(os.path.join(D, '%s_%s.png' % (t, end)))
+            im.colorspace_settings.name, im.alpha_mode = 'Non-Color', 'CHANNEL_PACKED'
+            a = np.empty(1024 * 1024 * 4, np.float32)
+            im.pixels.foreach_get(a)
+            row.append(a.reshape(1024, 1024, 4))
+        p = np.concatenate(row, 1)
+        im = bpy.data.images.new(end, 2048, 1024, alpha=alpha)
+        im.colorspace_settings.name, im.alpha_mode = 'Non-Color', 'CHANNEL_PACKED'
+        im.pixels.foreach_set(p.ravel())
+        im.filepath_raw, im.file_format = LIB + ('_nrm.png' if alpha else '_albedo.png'), 'PNG'
+        im.save()
+    json.dump({i: {'layer': k, 'uv': [0.0, 0.0, 1.0]} for k, l in enumerate((home.HOME, home.TRADE)) for i in l}, open(LIB + '.json', 'w'), indent=1)
+
+
+def side(hole):
+    """One face of the wall: boards to the height of a chair, plaster between posts, the beam above."""
+    for back in (False, True):
+        z = -.045 if back else .045
+        s = -1 if back else 1
+        flip = (lambda q: q[::-1]) if back else (lambda q: q)
+        a = [(-.5, .5)] if not hole else [(-.5, -.42), (.42, .5)]
+        for x0, x1 in a:
+            I.quad(flip([(x0, .84, z), (x1, .84, z), (x1, H - .10, z), (x0, H - .10, z)]), I.PLASTER)
+            n = 4 if not hole else 1
+            for i in range(n):
+                w = (x1 - x0) / n
+                I.lath(x0 + i * w, .09, x0 + (i + 1) * w, .88, z, .016, I.BOARDS[(i + 2 * back) % 4], 'h', 'lr' if n > 1 else '', .006, back)
+            I.lath(x0, .87, x1, .94, z, .034, I.FRAME, 'x', 'bt', back=back)
+            I.lath(x0, 0, x1, .10, z, .030, I.FRAME, 'x', 't', back=back)
+        if hole:
+            I.quad(flip([(-.42, 1.90, z), (.42, 1.90, z), (.42, H - .10, z), (-.42, H - .10, z)]), I.PLASTER)
+        I.lath(-.5, H - .15, .5, H, z, .040, I.FRAME, 'x', 'b', back=back)
+    I.quad([(-.5, H, .085), (.5, H, .085), (.5, H, -.085), (-.5, H, -.085)], I.PLATE, 'z')
+
+
+def post(x, h=H + .02, w=.13, d=.19):
+    obox((x, h / 2, 0), (w, h, d), I.FRAME, grain='h')
+    obox((x, h + .004, 0), (w - .012, .008, d - .012), I.PLATE)
+
+
+def room_full():
+    side(False), post(-.5)
+
+
+def room_full_door():
+    side(True), post(-.5)
+    for x in (-.385, .385):
+        obox((x, .95, 0), (.075, 1.90, .17), I.FRAME, grain='h')
+    obox((0, 1.92, 0), (.90, .085, .18), I.PLATE, grain='x')
+    obox((0, .012, 0), (.70, .024, .15), I.PLATE, grain='x')
+
+
+def main():
+    walls = '--walls' in sys.argv
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    for n, f in (('room_full', room_full), ('room_full_door', room_full_door)):
+        with part('in_' + n):
+            f()
+    for n, p in list(PARTS.items()):
+        o = build(p)
+        if o is not None:
+            o.users_collection[0].name = 'piece_' + n[3:]
+    if not walls:
+        pictures()
+        for k, l in enumerate((home.HOME, home.TRADE)):
+            for i in l:
+                with bpy.data.libraries.load(os.path.join(D, i + '.blend')) as (_, b):
+                    b.objects = [i]
+                o = b.objects[0]
+                m = o.data.materials[0]
+                m['layer'], m['tint'], m['shade'] = k, (1.0, 1.0, 1.0), .25
+                c = bpy.data.collections.new('piece_home_' + i)
+                bpy.context.scene.collection.children.link(c)
+                c.objects.link(o)
+    out = os.path.join(BUILD, 'pieces', 'home_in.blend')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=out)
+    print('HOME OK', flush=True)
+
+
+main()

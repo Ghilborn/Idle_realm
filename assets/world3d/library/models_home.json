@@ -1,0 +1,218 @@
+{
+ "wardrobe": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "hutch": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "washstand": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "nightstand": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "armchair": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "desk": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "coat_hooks": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "dining_table": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "dining_bench": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "herb_rail": {
+  "layer": 0,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "grindstone": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "stove": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "cask_rack": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "basket_fruit": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "basket_grain": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "basket_roots": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "basket_greens": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "produce_table": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "barrel_grain": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "barrel_flour": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "workbench": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "tool_wall": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "blade_wall": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "spear_wall": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "coal_bin": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "steel_bars": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "parcels": {
+  "layer": 1,
+  "uv": [
+   0.0,
+   0.0,
+   1.0
+  ]
+ }
+}

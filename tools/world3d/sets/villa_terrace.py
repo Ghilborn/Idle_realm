@@ -20,6 +20,8 @@ Front plan, 13 x 11, the street is below. Furniture along a wall stands in the w
 
 THE HEIGHT. A set has one floor height in the game (SetNode.raised), so terrace, steps' top and rooms share h = 0 here, and the street lies at -RISE.
 The json says "raised": RISE, and "steps" how high feet stand on the way up.
+UNFINISHED: this script is version 6 (better furniture), looked at only as a quick picture. The baked files and the json in the repo are version 5,
+whose script is this file as it was two commits earlier (git log on this file, "walks up its steps"). See docs/plans/world_rebuild/handover/2026-12-27/villa_and_house_shapes.md.
 
 Much is the garden tavern's (stones, arches, shutters, leaves, roses, the --clean after a bake): it is read from that script, see tavern_() below.
 Made with build_set.py villa_terrace --plan=front --bake --data, then this script with --clean, then Godot's import.
@@ -65,6 +67,7 @@ def clear(verts, faces, uvs, mat, smooth=False, twin='', plain=core_.add):
 
 
 import setkit.build as build_  # noqa: E402
+core_plain = core_.add
 core_.add = build_.add = G.add = add = clear
 W, D, H = 13, 11, 3.0        # H: a storey
 HD = 8.0                     # the house's front wall; the terrace lies before it
@@ -184,6 +187,243 @@ def framed(ax, at, a, b, h0, h1, posts, wall, wood, post=.17, holes=(), thick=.1
     hewn(put(a, h1 - .1), put(b, h1 - .1), thick + .06, .22, wood, sag=0)
 
 
+# ---- what others made: the owner's models and the finished pieces --------------------------------------------------------------
+from setkit import models as models_  # noqa: E402
+from setkit.core import material  # noqa: E402
+
+
+SPENT = {}
+
+
+def seen(w, fs, what):
+    """Which faces of a piece the camera can see at all. It never turns (setkit/core.py, trim_unseen), so what a piece hides of itself is hidden for good:
+    left out, two finely made things cost what one did. Asked at seven places of every face, so that nothing opens."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    tree, cam, out = BVHTree.FromPolygons([tuple(q) for q in w.tolist()], [list(map(int, g)) for g in fs]), Vector(TO_CAM.tolist()), []
+    for g in fs:
+        q = w[g]
+        n = unit_(np.cross(q[1] - q[0], q[2] - q[0]))
+        if n @ TO_CAM < -.03:
+            out.append(False)
+            continue
+        mid = q.mean(0)
+        spots = [mid] + [mid + (a - mid) * .9 for a in q] + [mid + ((a + b) / 2 - mid) * .85 for a, b in zip(q, np.roll(q, -1, 0))]
+        out.append(any(tree.ray_cast(Vector((s + n * .0015 + TO_CAM * .001).tolist()), cam)[0] is None for s in spots))
+    SPENT[what] = SPENT.get(what, 0) + sum(len(g) - 2 for g, o_ in zip(fs, out) if o_)
+    return out
+
+
+def thinned(i, share):
+    """The same model with fewer faces, for what stands small in the picture (a night table is the bar at half its size)."""
+    if (i, share) not in models_._have or models_._have[(i, share)][0] != id(core_.bpy.data):
+        bpy = core_.bpy
+        _, v, fs, uv, layer, array = models_._load(i)
+        me = bpy.data.meshes.new('thin')
+        me.from_pydata(v.tolist(), [], [list(g) for g in fs])
+        me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.array(uv, np.float32).ravel())
+        ob = bpy.data.objects.new('thin', me)
+        bpy.context.scene.collection.objects.link(ob)
+        mod = ob.modifiers.new('d', 'DECIMATE')
+        mod.ratio = share
+        out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        q, w = np.empty(len(out.vertices) * 3, np.float32), np.empty(len(out.loops) * 2, np.float32)
+        out.vertices.foreach_get('co', q), out.uv_layers[0].data.foreach_get('uv', w)
+        models_._have[(i, share)] = (id(bpy.data), q.reshape(-1, 3).astype(float), [list(g.vertices) for g in out.polygons], [tuple(a) for a in w.reshape(-1, 2).tolist()], layer, array)
+        bpy.data.objects.remove(ob)
+    return models_._have[(i, share)]
+
+
+def own(i, x, h, z, turn=0, tint=None, scale=1.0, only=None, paint=(), rx=0, rz=0, mid=(0, 0, 0), share=1.0):
+    """place() of the kit with more freedom: scale may be (wide, high, deep); only(p) keeps the faces whose middle p passes (the model's
+    own measures, its front to the south); paint: (test, tint or surface) for the faces of cloth and the like, the first that fits.
+    mid: the place of the model that comes to (x, h, z); None: the middle of what is kept."""
+    _, v, fs, uv, layer, array = models_._load(i) if share == 1 else thinned(i, share)
+    k = np.array(scale if hasattr(scale, '__len__') else (scale,) * 3, float)
+    T = turned(models_.FACING.get(turn, turn), rx, rz)
+    if None in mid:
+        q = np.concatenate([v[g] for g in fs if only is None or only(v[g].mean(0))])
+        mid = [(q[:, a].min() + q[:, a].max()) / 2 if m is None else m for a, m in enumerate(mid)]
+    w = (v - np.array(mid, float)) * k @ T.T + np.array((x, h, z), float)
+    base = tuple(tint or (1.0, 1.0, 1.0))
+    sort, n, keep = {}, 0, [only is None or only(v[g].mean(0)) for g in fs]
+    show = iter(seen(w, [g for g, k_ in zip(fs, keep) if k_], i))
+    for g, k_ in zip(fs, keep):
+        m = v[g].mean(0)
+        t = uv[n:n + len(g)]
+        n += len(g)
+        if not k_ or not next(show):
+            continue
+        key = next((j for j, (test, _) in enumerate(paint) if test(m)), -1)
+        a = sort.setdefault(key, ([], []))
+        a[0].append(g), a[1].extend(t)
+    for key, (faces, t) in sort.items():
+        look = base if key < 0 else paint[key][1]
+        if hasattr(look, 'pick'):  # a surface of the library: laid on from above and from the sides
+            sp, t = look.span, []
+            for g in faces:
+                q = w[g]
+                nn = np.abs(np.cross(q[1] - q[0], q[2] - q[0]))
+                a, b = ((0, 2) if nn[1] >= max(nn[0], nn[2]) else (0, 1) if nn[2] > nn[0] else (2, 1))
+                t += [(p[a] / sp, p[b] / sp) for p in q]
+            core_plain(w, faces, t, look.tinted(*look.tint).pick(), True)
+        else:
+            m = material('%s_%d_%s' % (array, layer, '%02x%02x%02x' % tuple(int(min(q, 1) * 255) for q in look)), layer, look, array, 4 if array in ('models_big', 'models_fine') else 8, .75)
+            core_plain(w, faces, t, m, True, models_.TWIN[array])
+
+
+_glb = {}
+SKINS = {26: 3, 27: 0, 28: 12, 29: 12, 30: 16, 31: 14, 32: 13}  # (the outside's own surfaces, which the rooms of a set do not have: SetLibrary.outside)
+
+
+def made(i, x, h, z, turn=0, scale=1.0, tints=None, layers=None, rx=0, rz=0, where='pieces', drop=(), flame=None):
+    """A finished piece of the game (assets/world3d/pieces or kit) that wears the library: goblet, books, flowers, candles_brass ...
+    tints: {layer: (r, g, b)} times its own colour, or {layer: surface} in place of it; layers: {its layer: the one drawn here}."""
+    if i not in _glb:
+        import json, struct
+        b = open(os.path.join(core_.ROOT, 'assets', 'world3d', where, i + '.glb'), 'rb').read()
+        n = struct.unpack('<I', b[12:16])[0]
+        j, body = json.loads(b[20:20 + n]), b[28 + n:]
+
+        def read(k):
+            a = j['accessors'][k]
+            u = j['bufferViews'][a['bufferView']]
+            kind = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}[a['componentType']]
+            wide = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+            q = np.frombuffer(body, kind, a['count'] * wide, u.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, wide)
+            return q / np.iinfo(kind).max if a.get('normalized') else q
+        p = j['meshes'][0]['primitives'][0]
+        q = p['attributes']
+        _glb[i] = (read(q['POSITION']).astype(float), read(p['indices']).reshape(-1, 3), read(q['TEXCOORD_0']).astype(float), read(q['COLOR_0']).astype(float))
+    v, fs, uv, col = _glb[i]
+    k = np.array(scale if hasattr(scale, '__len__') else (scale,) * 3, float)
+    w = v * k @ turned(models_.FACING.get(turn, turn), rx, rz).T + np.array((x, h, z), float)
+    # corners at one place are one corner again, so that round things stay round
+    names = {}
+    one = np.array([names.setdefault(tuple(q), len(names)) for q in np.round(v, 4).tolist()])
+    first = np.array([int(q) for q in np.unique(one, return_index=True)[1]])
+    lay = np.floor(col[:, 3] * 64).astype(int)
+    faces, ms, t = [], [], []
+    for g in fs:
+        n = int(lay[g[0]])
+        if n in drop:
+            continue
+        look = (tints or {}).get(n)
+        if hasattr(look, 'pick'):
+            c_, n = look.tint, look.layer
+        else:
+            c_, n = col[g[0]][:3] * (look or (1, 1, 1)), (layers or SKINS).get(n, n)
+        if n in (61, 62, 63):
+            m = flame or FLAME_B()
+        else:
+            c_ = tuple(round(min(1, float(q)) * 24) / 24 for q in c_)
+            m = material('made_%d_%02d%02d%02d' % (n, *(round(q * 24) for q in c_)), n, c_, rough=.6)
+        q = [int(one[a]) for a in g]
+        if len(set(q)) < 3:
+            continue
+        faces.append(q), ms.append(m), t.extend(tuple(uv[a]) for a in g)
+    w, show = w[first], None
+    show = seen(w, faces, i)
+    k = [j for j, s in enumerate(show) if s]
+    core_plain(w, [faces[j] for j in k], [t[j * 3 + a] for j in k for a in range(3)], [ms[j] for j in k], True)
+
+
+def dice(k):
+    """Each room throws its own dice, so that work on one leaves the stones of the others as they are."""
+    R.seed(4100 + k)
+
+
+SILVER = M.marble.tinted(.80, .84, .90)
+RED_WALNUT = (1.0, .74, .58)                 # tints for the owner's wood: walnut of this house, and what stands outside
+OUT_WOOD = (1.0, .84, .70)
+DOOR_WOOD = M.table.tinted(.62, .43, .33)
+FLAME_C = lambda: glow('C', CHAND, shown=(.50, .40, .30))   # a candle's flame: gold to its middle, never white
+FLAME_B = lambda: glow('B', shown=(.42, .33, .26))
+
+
+def cushion(x, h, z, w, d, t, mat, turn=0, square=.72):
+    """A stuffed cushion: round corners, a fat middle, a gilt cord round its edge."""
+    n, T = 12, turned(turn)
+    ring = []
+    for i in range(n):
+        a = (i + .5) * math.tau / n
+        u, v = math.cos(a), math.sin(a)
+        k = 1 / max(abs(u), abs(v)) * square + (1 - square)
+        ring.append((u * min(k, 1.32), v * min(k, 1.32)))
+    v = []
+    for r, y in ((.94, 0), (1.0, t * .42), (.80, t * .88)):
+        v += [T @ np.array((a * w / 2 * r, y, b * d / 2 * r)) + (x, h, z) for a, b in ring]
+    v.append(T @ np.array((0, t * .94, 0)) + (x, h, z))
+    fs = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i][::-1] for j in range(2) for i in range(n)]
+    fs += [[2 * n + i, 2 * n + (i + 1) % n, 3 * n][::-1] for i in range(n)]
+    ou, ov = R.random(), R.random()
+    sp = mat.span
+    add(v, fs, [((v[i][0] + v[i][1] * .4) / sp + ou, (v[i][2] + v[i][1] * .4) / sp + ov) for g in fs for i in g], G.solid_(mat), True)
+
+
+PILLOW = lambda s: lambda p: p[2] < -.30 and .56 < p[1] < .80 and p[2] > -.63 and .03 < p[0] * s < .56 and p[1] < .80 - (p[2] < -.55) * .06
+
+
+def pillow(x, h, z, turn, tint, s=1.0, lean=0):
+    """One of the two pillows of the owner's bed, dyed."""
+    own('bed', x, h, z, turn, tint, s, only=PILLOW(1 if R.random() < .5 else -1), mid=(None, .56, -.46), rx=lean)
+
+
+def oak_bench(S, x, h, z, turn, dye, long=1.0, tint=RED_WALNUT):
+    """The carved bench of the owner's booth: it stands alone here, its cushion dyed. (x, z) is its middle, its front looks `turn`."""
+    own('booth', x, h, z, turn, tint, (long, .95, 1), only=lambda p: p[2] < -.52, mid=(0, 0, -.84),
+        paint=[(lambda p: p[1] > .435 and p[1] < .60 and abs(p[0]) < .70 and p[2] > -.99, dye)])
+
+
+def panels(x, h, z, wide, high, deep, turn=0, tint=RED_WALNUT, share=1.0):
+    """The owner's bar front, two arched panels between posts, as a cupboard's body: (x, z) is the middle of its back."""
+    own('bar_straight', x, h, z, turn, tint, (wide / .92, high / 1.10, deep / .70), only=lambda p: p[2] > -.315, mid=(0, 0, -.31), share=share)
+
+
+def marble_top(x0, z0, x1, z1, h, thick=.045, mat=None):
+    """A polished slab with a moulded edge."""
+    mat = mat or M.marble.tinted(.94, .90, .84)
+    slab(x0, z0, x1, z1, h + thick, thick * .55, mat, .012)
+    slab(x0 + .02, z0, x1 - .02, z1 - .02, h + thick * .5, thick * .5, mat.tinted(*[v * .86 for v in mat.tint]), .010)
+
+
+def mirror(x, h, z, turn, s=1.0):
+    """A looking glass in the gilt frame of the owner's portraits."""
+    own('portrait_woman', x, h, z, turn, None, s)
+    T = turned(models_.FACING.get(turn, turn))
+    q = [T @ np.array((a * .295 * s, b * s, .022)) + (x, h, z) for a, b in ((-1, .105), (1, .105), (1, .695), (-1, .695))]
+    face(q, M.marble.tinted(.50, .60, .70), T @ np.array((0, 0, 1.)))
+    q = [T @ np.array((a * s, b * s, .024)) + (x, h, z) for a, b in ((-.24, .30), (-.10, .16), (.20, .56), (.06, .66))]
+    face(q, M.marble.tinted(.68, .78, .88), T @ np.array((0, 0, 1.)))
+
+
+def brass_candles(S, x, h, z, turn=0, s=1.0, group='C', fx=True):
+    made('candles_brass', x, h, z, turn, s, {51: GOLD}, flame=FLAME_C() if group == 'C' else FLAME_B())
+    if S is not None and fx:
+        S.fx('candle', (x, h + .30 * s, z))
+
+
+def wall_lantern(S, ax, at, u, h, power=30, s=1.0, note=True):
+    """The owner's wall lantern with a lit core and its lamp."""
+    x, z = (u, at + .10 * s) if ax == 'z' else (at + .10 * s, u)
+    own('lantern_wall', x, h, z, 'S' if ax == 'z' else 'E', scale=s)
+    obox((x, h + .20 * s, z), (.10 * s, .17 * s, .10 * s), glow('B', shown=(.34, .29, .24)))
+    if power:
+        lamp('B', (x + (0 if ax == 'z' else .18), h + .12, z + (.18 if ax == 'z' else 0)), power, CANDLE, .07, note=note)
+
+
+def china(i, x, h, z, turn=0, s=1.0, tint=None):
+    """A bowl or a jug in white porcelain."""
+    made(i, x, h, z, turn, s, {12: tint or PORCELAIN, 54: tint or PORCELAIN})
+
+
+def dining_chair(S, x, h, z, turn, cell, facing, dye=VELVET, s=1.0, tint=RED_WALNUT, floor=0, share=1.0):
+    """The owner's chair with a stuffed seat; s: a little higher and broader for the two ends of a table."""
+    own('chair', x, h, z, turn, tint, (s, 1 + (s - 1) * 1.6, s), share=share if not floor else .7)
+    cushion(x + math.sin(math.radians(turn)) * .02, h + .455 * (1 + (s - 1) * 1.6), z + math.cos(math.radians(turn)) * .02, .40 * s, .38 * s, .075, dye, turn)
+    S.piece('chair', cell, (1, 1), facing, 'seat', floor=floor, at=(x, z))
+
+
 # ---- stone ---------------------------------------------------------------------------------------------------------------------
 def block(put, a0, a1, v0, v1, d, mat, cut=.022):
     """One dressed stone in a wall: its face and its bevels."""
@@ -272,24 +512,18 @@ def balustrade(ax, at, a, b, h=0.0, high=.76, gap=.285):
 
 
 def urn(x, h, z, s=1.0, kind='rose'):
-    lathe([(.13 * s, 0), (.12 * s, .04 * s), (.055 * s, .08 * s), (.06 * s, .13 * s), (.17 * s, .22 * s), (.20 * s, .34 * s), (.18 * s, .38 * s), (.235 * s, .43 * s), (.22 * s, .455 * s), (.16 * s, .43 * s), (0, .42 * s)], (x, h, z), lime(1.08), 10, cap=False)
+    """A fluted urn of the house's stone, full of roses."""
+    n = 14
+    pr = [(.135, 0, 0), (.125, .045, 0), (.055, .085, 0), (.060, .13, 0), (.150, .19, .10), (.198, .28, .10), (.190, .36, .06), (.176, .385, 0), (.236, .43, 0), (.228, .455, 0), (.17, .43, 0)]
+    v = []
+    for r, y, cut in pr:
+        v += [(x + math.cos(i * math.tau / n) * r * s * (1 - (cut if i % 2 else 0)), h + y * s, z - math.sin(i * math.tau / n) * r * s * (1 - (cut if i % 2 else 0))) for i in range(n)]
+    fs = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(pr) - 1) for i in range(n)]
+    add(v, fs, [((i % 5) * .02 + (q // n) * .01, (q // n) * .03) for i, g in enumerate(fs) for q in g], G.solid_(lime(1.06)), True)
+    face([(x + math.cos(i * math.tau / 8) * .19 * s, h + .425 * s, z + math.sin(i * math.tau / 8) * .19 * s) for i in range(8)], M.dirt.tinted(.5, .42, .36), (0, 1, 0))
     top = h + .44 * s
-    if kind == 'rose':
-        G.bush(x, top + .06 * s, z, .27 * s, 18, .9, (.15, .22), G.GREENS[:3])
-        roses(x, top + .12 * s, z, .27 * s, 11)
-    else:
-        ball(x, top + .20 * s, z, .27 * s)
-
-
-def ball(x, h, z, r, n=48):
-    """Clipped box: small leaves close on a dark ball."""
-    lathe([(0, -r * .86), (r * .62, -r * .60), (r * .86, 0), (r * .62, r * .60), (0, r * .86)], (x, h, z), M.leaves.tinted(.40, .60, .26), 9, cap=False)
-    for i in range(n):
-        a, e = i * 2.39996, math.asin(max(-1, min(1, 1 - 2 * (i + .5) / n)))
-        d = np.array((math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)))
-        if d @ TO_CAM < -.15:
-            continue
-        G.leaf(np.array((x, h, z)) + d * r * R.uniform(.88, 1.0), d * .3 + (R.uniform(-1, 1), R.uniform(-.2, 1), R.uniform(-1, 1)), d + (0, .3, 0), r * R.uniform(.38, .54), R.choice([(.26, .50, .14), (.32, .58, .16), (.22, .44, .13), (.38, .64, .18)]), simple=True)
+    G.bush(x, top + .06 * s, z, .28 * s, 21, .9, (.15, .22), G.GREENS[:3])
+    roses(x, top + .13 * s, z, .28 * s, 10)
 
 
 REDS = [(1, .10, .13), (1, .17, .17), (.90, .07, .14), (1, .55, .55)]
@@ -725,7 +959,7 @@ def chandelier(S, x, h, z, top):
     """Brass, two rings of candles on curved arms, strings of cut glass; it hangs on a chain from the beam."""
     k = 0
     lathe([(.0, -.20), (.035, -.17), (.02, -.13), (.085, -.06), (.10, .0), (.045, .07), (.03, .18), (.06, .24), (.025, .32), (.022, .46), (.05, .52), (.012, .60)], (x, h, z), GOLD, 9, cap=False)
-    lathe([(0, -.28), (.032, -.235), (0, -.19)], (x, h, z), glow('C', CHAND, level=.6), 6, cap=False)
+    lathe([(0, -.28), (.032, -.235), (0, -.19)], (x, h, z), glow('C', CHAND, level=.6, shown=(.55, .45, .34)), 6, cap=False)
     y = h + .58
     while y < top:  # the chain
         a = math.radians(45 if k % 2 else -45)
@@ -741,15 +975,15 @@ def chandelier(S, x, h, z, top):
             e = q + u * r + (0, y0, 0)
             lathe([(.015, -.02), (.055, .012), (.052, .020), (.022, .016)], e, GOLD, 7, cap=False)
             lathe([(.019, .01), (.018, .13)], e, M.wax, 5)
-            lathe([(.006, 0), (.026, .035), (.017, .085), (.001, .15)], e + (0, .125, 0), glow('C', CHAND), 5, R.uniform(0, 90), cap=False)
-            lathe([(0, -.115), (.020, -.075), (0, -.03)], e, glow('C', CHAND, level=.45), 4, cap=False)
+            lathe([(.006, 0), (.026, .035), (.017, .085), (.001, .15)], e + (0, .125, 0), FLAME_C(), 5, R.uniform(0, 90), cap=False)
+            lathe([(0, -.115), (.020, -.075), (0, -.03)], e, glow('C', CHAND, level=.45, shown=(.55, .45, .34)), 4, cap=False)
             S.fx('candle', tuple(round(float(v), 3) for v in e + (0, .13, 0))) if n == 8 and i % 2 == 0 else None
         for i in range(n):  # glass between the arms
             a, b = first + i * math.tau / n, first + (i + 1) * math.tau / n
             for t in (.33, .67):
                 w = a + (b - a) * t
                 sagg = .15 * 4 * t * (1 - t)
-                lathe([(0, -.024), (.017, 0), (0, .024)], (x + math.cos(w) * r * .93, h + y0 - .03 - sagg * .6, z + math.sin(w) * r * .93), glow('C', CHAND, level=.35), 4, cap=False)
+                lathe([(0, -.024), (.017, 0), (0, .024)], (x + math.cos(w) * r * .93, h + y0 - .03 - sagg * .6, z + math.sin(w) * r * .93), glow('C', CHAND, level=.35, shown=(.6, .5, .4)), 4, cap=False)
 
 
 def skirt(x0, z0, x1, z1, h, drop, mat):
@@ -774,23 +1008,6 @@ def skirt(x0, z0, x1, z1, h, drop, mat):
         add(v, fs, uv, G.solid_(mat), True)
 
 
-def goblet(x, h, z, s=1.0, wine=True):
-    lathe([(.036 * s, 0), (.010 * s, .012 * s), (.009 * s, .075 * s), (.034 * s, .105 * s), (.040 * s, .15 * s), (.034 * s, .19 * s), (.028 * s, .165 * s), (0, .16 * s)], (x, h, z), GOLD if not wine else M.glass.tinted(.95, .95, .9), 7, cap=False)
-    if wine:
-        lathe([(.034 * s, .168 * s), (0, .168 * s)], (x, h + .004, z), M.glass.tinted(.75, .10, .12), 7, cap=False)
-
-
-def candelabrum(S, x, h, z, turn=0.0, group='C'):
-    lathe([(.085, 0), (.05, .03), (.02, .06), (.032, .14), (.016, .22), (.03, .30), (.012, .34)], (x, h, z), GOLD, 8, cap=False)
-    for i, r in ((0, 0), (1, .13), (-1, .13)):
-        p = np.array((x + math.cos(turn) * r * i, h + (.36 if i == 0 else .32), z + math.sin(turn) * r * i))
-        if i:
-            tube([(x, h + .22, z), (x + math.cos(turn) * r * .6 * i, h + .20, z + math.sin(turn) * r * .6 * i), tuple(p)], .010, GOLD, 4)
-        lathe([(.010, -.01), (.032, .008), (.018, .014)], p, GOLD, 6, cap=False)
-        lathe([(.015, .01), (.014, .13)], p, M.wax, 5)
-        lathe([(.005, 0), (.021, .03), (.013, .075), (.001, .125)], p + (0, .125, 0), glow('C', CHAND), 4, R.uniform(0, 90), cap=False)
-
-
 def hall(S):
     x0, x1, z0, z1, h = TX - 2.42, TX + 2.42, TZ - .56, TZ + .56, .785
     with part('in_furniture'):
@@ -800,209 +1017,204 @@ def hall(S):
                 lathe([(.05, 0), (.075, .05), (.04, .12), (.065, .38), (.075, .62), (.06, .74)], (x, 0, z), WALNUT, 7, cap=False)
         face([(x0, h, z0), (x1, h, z0), (x1, h, z1), (x0, h, z1)], LINEN, (0, 1, 0))
         skirt(x0, z0, x1, z1, h, .30, LINEN)
-        for a, b, m, y in ((.17, .17, VELVET, .003), (.17, .145, GOLD.tinted(.9, .74, .40), .005), (-.145, -.17, GOLD.tinted(.9, .74, .40), .005)):
-            q = (TZ - .17, TZ + .17) if m is VELVET else (TZ + min(a, b), TZ + max(a, b))
+        damask = M.carpet.tinted(.62, .10, .13)
+        for a, b, m, y in ((.17, .17, damask, .003), (.17, .145, GOLD.tinted(.9, .74, .40), .005), (-.145, -.17, GOLD.tinted(.9, .74, .40), .005)):
+            q = (TZ - .17, TZ + .17) if m is damask else (TZ + min(a, b), TZ + max(a, b))
             face([(x0 - .01, h + y, q[0]), (x1 + .01, h + y, q[0]), (x1 + .01, h + y, q[1]), (x0 - .01, h + y, q[1])], m, (0, 1, 0))
-        face([(x1 + .045, h, TZ - .17), (x1 + .045, h, TZ + .17), (x1 + .055, h - .36, TZ + .17), (x1 + .055, h - .36, TZ - .17)], VELVET, (1, 0, 0))
+        face([(x1 + .045, h, TZ - .17), (x1 + .045, h, TZ + .17), (x1 + .055, h - .36, TZ + .17), (x1 + .055, h - .36, TZ - .17)], damask, (1, 0, 0))
         S.piece('table', (3, 4), (5, 1))
-        wood = (.62, .50, .44)
         for i in range(4):
             for s, cell in ((-1, ((3, 4, 6, 7)[i], 3)), (1, ((3, 4, 6, 7)[i], 5))):
-                x = TX + (i - 1.5) * 1.16 + R.uniform(-.03, .03)
-                z = TZ + s * (.84 + (.20 if (i, s) == (2, 1) else 0) + R.uniform(-.02, .05))
-                a = R.uniform(-5, 5) + (16 if (i, s) == (2, 1) else 0)
-                place('chair', x, 0, z, (0 if s < 0 else 180) + a, wood)
-                obox((x, .485, z), (.37, .055, .35), VELVET, a)
-                S.piece('chair', cell, (1, 1), 'S' if s < 0 else 'N', 'seat', at=(x, z))
-        for s, cell in ((-1, (2, 4)), (1, (8, 4))):  # the host's and the hostess's
-            x = TX + s * 2.98
-            f._seat(f._turned(x, 0, TZ, 90 if s < 0 else -90), .66, .56, .70, 1.28, 4, WALNUT.tinted(.86, .66, .54))
-            obox((x, .485, TZ), (.50, .07, .54), VELVET)
-            obox((x + s * .33, .90, TZ), (.06, .46, .44), VELVET, rz=-s * 5)
-            S.piece('chair', cell, (1, 1), 'E' if s < 0 else 'W', 'seat', at=(x, TZ))
+                x = TX + (i - 1.5) * 1.16 + R.uniform(-.02, .02)
+                z = TZ + s * (.84 + (.18 if (i, s) == (2, 1) else 0) + R.uniform(0, .04))
+                a = R.uniform(-3, 3) + (14 if (i, s) == (2, 1) else 0)
+                dining_chair(S, x, 0, z, (0 if s < 0 else 180) + a, cell, 'S' if s < 0 else 'N')
+        for s, cell in ((-1, (2, 4)), (1, (8, 4))):  # the host's and the hostess's: the same chair, a hand higher
+            dining_chair(S, TX + s * 2.80, 0, TZ, 90 if s < 0 else -90, cell, 'E' if s < 0 else 'W', s=1.10)
     with part('in_laid'):
         spots = [(TX + (i - 1.5) * 1.16, TZ + s * .38, (0, s)) for i in range(4) for s in (-1, 1)] + [(TX + s * 2.18, TZ, (s, 0)) for s in (-1, 1)]
         for k, (x, z, (a, b)) in enumerate(spots):
-            lathe([(.075, 0), (.135, .016), (.137, .022), (.08, .010), (0, .010)], (x, h + .001, z), PORCELAIN, 11, cap=False)
-            lathe([(.137, .0225), (.124, .0195)], (x, h + .0015, z), GOLD, 11, cap=False)
-            lathe([(.05, .012), (.088, .026), (.05, .018), (0, .018)], (x, h + .001, z), PORCELAIN.tinted(.96, .97, 1), 9, cap=False)
+            lathe([(.075, 0), (.135, .016), (.137, .022), (.08, .010), (0, .010)], (x, h + .001, z), PORCELAIN, 14, cap=False)
+            lathe([(.137, .0225), (.124, .0195)], (x, h + .0015, z), GOLD, 14, cap=False)
             r = (b, -a)  # to the right of who sits there
-            obox((x, h + .036, z), (.10, .018, .10), VELVET if k % 2 else M.cloth.tinted(.16, .40, .30), 45 + R.uniform(-8, 8))
+            if k in (0, 3, 5, 8):
+                china('bowl', x, h + .012, z, 0, .72, PORCELAIN.tinted(.96, .97, 1))
+                lathe([(.066, .045), (0, .047)], (x, h + .012, z), M.canvas.tinted(.86, .44, .16), 10, cap=False)  # soup
+            else:
+                cushion(x, h + .016, z, .12, .12, .022, VELVET if k % 2 else M.cloth.tinted(.16, .40, .30), 45, .9)  # a folded napkin
             for q, L in ((.18, .20), (.205, .19), (-.18, .19)):
                 u, v, e, g = x + r[0] * q, z + r[1] * q, (.007 if a == 0 else L / 2), (L / 2 if a == 0 else .007)
                 face([(u - e, h + .006, v - g), (u + e, h + .006, v - g), (u + e, h + .006, v + g), (u - e, h + .006, v + g)], M.iron.tinted(1.6, 1.6, 1.7), (0, 1, 0))
-            goblet(x + r[0] * .19 - a * .19, h, z + r[1] * .19 - b * .15, 1.0)
-        for x, t in ((TX - 1.40, .5), (TX + 1.40, .9)):
-            candelabrum(S, x, h, TZ, t)
-        place('platter_pig', TX, h, TZ, 90)
-        place('plate_chicken', TX - .74, h, TZ + .02, 40), G.basket(TX + .76, h, TZ + .02, .17)
-        for x in (TX - 1.95, TX + 1.92):
-            lathe([(.05, 0), (.03, .03), (.05, .06), (.15, .10), (.155, .125), (.06, .09), (0, .09)], (x, h, TZ), GOLD, 9, cap=False)
-            for i in range(7):
-                a = i * .9
-                q = .085 if i < 6 else 0
-                lathe([(0, -.035), (.034, -.012), (.032, .018), (0, .034)], (x + math.cos(a) * q, h + (.14 if i < 6 else .185), TZ + math.sin(a) * q), M.canvas.tinted(*R.choice([(.95, .22, .10), (1, .62, .12), (.62, .72, .16), (.42, .10, .30)])), 6, cap=False)
-        c.bottle(TX + .36, h, TZ - .22, 1.2), c.bottle(TX - .40, h, TZ + .20, 1.2)
-        for x, z in ((TX - 1.05, TZ - .14), (TX + 1.08, TZ + .14)):
-            G.loaf(x, h, z, .9)
+            made('goblet', x + r[0] * .19 - a * .19, h, z + r[1] * .19 - b * .15, scale=1.15, tints={51: GOLD})
+        for x, t in ((TX - 1.42, 20), (TX + 1.42, -15)):
+            brass_candles(S, x, h, TZ, t, 1.12, fx=False)
+        own('platter_pig', TX, h, TZ, 90)
+        own('plate_chicken', TX - .72, h, TZ + .02, 40)
+        made('basket', TX + .74, h, TZ, scale=1.05)
+        made('flowers', TX - 1.98, h, TZ, scale=.95, tints={54: (.9, 1.1, 1.5)}), made('flowers', TX + 1.96, h, TZ, 120, .95, {54: (.9, 1.1, 1.5)})
+        made('apples', TX + 1.10, h, TZ + .02, 30, .95), made('cheese', TX - 1.08, h, TZ - .02, 40, .95)
+        made('wine', TX + .34, h, TZ - .16), made('wine', TX - .36, h, TZ + .17, 80)
+        made('bread', TX + .38, h, TZ + .16, 25, .8)
     with part('in_chandelier'):
         chandelier(S, TX, 1.86, TZ, H - .24)
-    lamp('C', (TX, 1.74, TZ), 250, CHAND, .30, always=True)
+    lamp('C', (TX, 1.74, TZ), 290, CHAND, .30, always=True)
     lamp('C', (TX, 1.62, TZ), 80, CHAND, 1.3, 'AREA', to=(0, -1, 0), note=False)
-    lamp('C', (TX, 2.32, TZ), 190, CHAND, .5, note=False)
+    lamp('C', (TX, 2.32, TZ), 220, CHAND, .5, note=False)
     for x, z in ((2.6, 3.0), (2.9, 6.6), (7.7, 2.4), (8.0, 6.4)):  # what comes back from the walls and the cloth
-        lamp('C', (x, 2.1, z), 26, CHAND, .9, note=False)
+        lamp('C', (x, 2.1, z), 44, CHAND, .9, note=False)
     with part('in_props'):
-        rug_(TX, TZ + .02, 7.0, 3.0, .004, M.cloth.tinted(.62, .08, .12))
+        rug_(TX, TZ + .02, 7.0, 3.0, .004, M.carpet.tinted(.74, .13, .15))
         S.piece('carpet', (2, 3), (7, 3))
-        rug_(MX, 6.92, 1.9, .95, .004, M.cloth.tinted(.10, .36, .28))
+        rug_(MX, 6.92, 1.9, .95, .004, M.carpet.tinted(.12, .42, .32))
         S.piece('carpet', (6, 6), (1, 1))
         sideboard(S)
+        # coats on their pegs beside the cupboard under the stair
+        beam((1.26, 1.62, SZ + .03), (1.96, 1.62, SZ + .03), .035, .10, WALNUT, sag=0)
+        for x, dye in ((1.44, (.62, .16, .18)), (1.78, (.34, .52, .42))):
+            made('cloak', x, .70, SZ + .10, 0, (.72, 1.0, .8), {45: M.cloth.tinted(*dye), 47: M.cloth.tinted(*dye)})
     with part('in_furniture'):
-        # the west wall: a settle under the window, books, the clock
-        f._seat(f._turned(.70, 0, 5.0, 90), 1.72, .56, .66, 1.02, 9, WALNUT.tinted(.86, .66, .54))
-        for z in (4.58, 5.42):
-            obox((.72, .49, z), (.50, .09, .80), VELVET)
-        obox((.62, .68, 4.40), (.13, .32, .36), M.cloth.tinted(.80, .62, .24), rz=14), obox((.62, .68, 5.58), (.13, .32, .36), M.cloth.tinted(.18, .42, .32), rz=14)
-        S.piece('bench', (0, 4), (1, 2), 'E', 'seat', at=(.70, 5.0))
-        f.bookshelf(S, (0, 6), 'E', along=.18)
-        place('clock', F + .10, 1.62, 3.86, 'E', scale=1.12)
-        place('floor_light', 8.45, 0, .82, 20)
+        # the west wall: a carved bench under the window, books, the clock
+        oak_bench(S, .66, 0, 5.0, 90, (.80, .14, .16), .97)
+        pillow(.66, .50, 4.42, 100, (.95, .72, .26), .92, 10), pillow(.66, .50, 5.56, 80, (.26, .52, .40), .92, 10)
+        S.piece('bench', (0, 4), (1, 2), 'E', 'seat', at=(.66, 5.0))
+        own('bookshelf', F + .38, 0, 6.70, 'E')
+        S.piece('bookshelf', (0, 6), (1, 1), 'E')
+        brass_candles(S, F + .42, 1.90, 6.42, 90, 1.1, 'B')
+        made('books', F + .42, 1.89, 6.98, 70, 1.15)
+        own('clock', F + .10, 1.58, 3.86, 'E', scale=1.18)
+        own('floor_light', 8.45, 0, .82, 20)
         S.piece('candle_stand', (8, 0))
-        place('portrait_man', 3.88, 1.42, F + .06, 'S', scale=1.12), place('portrait_woman', 7.18, 1.42, F + .06, 'S', scale=1.12)
-        c.lantern(S, .56, 1.90, 6.50, 0, 1.1)
-    with part('in_props'):  # a sconce lights the stair
-        sconce(S, 2.45, 2.22, 34)
-    for at, k in (((8.45, 1.72, .92), 40), ((.86, 2.02, 6.60), 44)):
+        own('portrait_man', 3.88, 1.40, F + .06, 'S', scale=1.18), own('portrait_woman', 7.20, 1.40, F + .06, 'S', scale=1.18)
+        wall_lantern(S, 'x', F, 2.45, 1.86, 46)  # lights the stair
+    for at, k in (((8.45, 1.72, .92), 46), ((.90, 2.32, 6.42), 44)):
         lamp('B', at, k, CANDLE, .12)
         S.fx('candle', (at[0], 1.80, at[2] - .08)) if at[0] > 1 else None
 
 
 def rug_(x, z, w, d, h, field, edge=None, mark=None):
-    """A woven rug: gilt edge, a dark band, a row of medallions, a fringe on its short ends."""
-    edge, mark = edge or GOLD.tinted(.80, .64, .36), mark or field.tinted(*[min(1, v * 1.5 + .10) for v in field.tint])
+    """A knotted rug: its field, a border of the same weave between gilt lines, a row of medallions, corner pieces, a fringe at its short ends."""
+    edge = edge or GOLD.tinted(.74, .58, .32)
+    tone = lambda k, lift=0: field.tinted(*[min(1, v * k + lift) for v in field.tint])
     lie = lambda k, y, m: face([(x - w / 2 + k, y, z - d / 2 + k), (x + w / 2 - k, y, z - d / 2 + k), (x + w / 2 - k, y, z + d / 2 - k), (x - w / 2 + k, y, z + d / 2 - k)], m, (0, 1, 0))
-    dark = field.tinted(*[v * .45 for v in field.tint])
-    for k, y, m in ((0, .004, dark), (.05, .007, edge), (.08, .010, dark), (.20, .013, edge), (.225, .016, field)):
+    small = min(w, d) < 1.2
+    b = .15 if small else .24
+    for k, y, m in ((0, .004, tone(.35)), (.03, .006, edge), (.05, .008, tone(.42)), (b, .010, edge), (b + .025, .012, field)):
         lie(k, h + y, m)
-    long, n = w > d, max(1, round((max(w, d) - .6) / .62))
+    long = w > d
+    L, B = (max(w, d) - 2 * b - .1), (min(w, d) - 2 * b - .1)
+    put = (lambda u, v: (x + u, z + v)) if long else (lambda u, v: (x + v, z + u))
+    def diamond(u, v, a, c_, y, m):
+        q = [put(u - a, v), put(u, v - c_), put(u + a, v), put(u, v + c_)]
+        face([(p[0], h + y, p[1]) for p in q], m, (0, 1, 0))
+    n = max(1, round(L / (B * 1.25)))
     for i in range(n):
-        u = (i - (n - 1) / 2) * (max(w, d) - .6) / n
-        a, b = (x + u, z) if long else (x, z + u)
-        for q, m in ((.21, edge), (.18, dark), (.12, mark), (.05, edge)):
-            q = min(q, (min(w, d) - .5) * .5 * q / .21) if min(w, d) < .9 else q
-            face([(a - q, h + .020 + (.21 - q) * .04, b), (a, h + .020 + (.21 - q) * .04, b - q * 1.25), (a + q, h + .020 + (.21 - q) * .04, b), (a, h + .020 + (.21 - q) * .04, b + q * 1.25)], m, (0, 1, 0))
-    for q in (-1, 1):
-        a = (x + q * (w / 2 + .03), z, .03, d / 2 - .02) if long else (x, z + q * (d / 2 + .03), w / 2 - .02, .03)
-        face([(a[0] - a[2], h + .004, a[1] - a[3]), (a[0] + a[2], h + .004, a[1] - a[3]), (a[0] + a[2], h + .004, a[1] + a[3]), (a[0] - a[2], h + .004, a[1] + a[3])], M.canvas.tinted(.90, .78, .56), (0, 1, 0))
-
-
-def sconce(S, z, h, power):
-    """Two candles on a brass arm at the west wall."""
-    lathe([(.09, 0), (.07, .02), (0, .03)], (F, h - .04, z), GOLD, 9, 90, 90)
+        u, a, c_ = (i - (n - 1) / 2) * L / n, L / n * .46, B * .47
+        for k, m, y in ((1.0, edge, .014), (.94, tone(.40), .015), (.70, edge, .016), (.66, tone(1.25, .06), .017), (.30, edge, .018), (.24, tone(.40), .019)):
+            diamond(u, 0, a * k, c_ * k, y, m)
+    for i in range(n + 1):  # half stars between them
+        u = (i - n / 2) * L / n
+        for s in (-1, 1):
+            if 0 < i < n:
+                diamond(u, s * B * .40, .09 * B, .07 * B, .014, edge), diamond(u, s * B * .40, .05 * B, .04 * B, .016, tone(.35))
+    m_ = round(2 * (w + d) / .56)
+    for i in range(m_):  # small flowers in the border
+        t = (i + .5) / m_ * 2 * (w + d)
+        q = b / 2 + .012
+        for (a0, c0), (da, dc), ln in (((x - w / 2, z - d / 2 + q), (1, 0), w), ((x + w / 2 - q, z - d / 2), (0, 1), d), ((x + w / 2, z + d / 2 - q), (-1, 0), w), ((x - w / 2 + q, z + d / 2), (0, -1), d)):
+            if t < ln:
+                if b < t < ln - b:
+                    p, e = (a0 + da * t, c0 + dc * t), b * .20
+                    face([(p[0] - e, h + .012, p[1]), (p[0], h + .012, p[1] - e), (p[0] + e, h + .012, p[1]), (p[0], h + .012, p[1] + e)], edge if i % 2 else tone(1.25, .06), (0, 1, 0))
+                break
+            t -= ln
+    ends = M.canvas.tinted(.90, .78, .56)
+    n = round(min(w, d) / .12)
     for s in (-1, 1):
-        tube([(F + .02, h - .06, z), (F + .12, h - .10, z + s * .07), (F + .15, h, z + s * .11)], .011, GOLD, 4)
-        lathe([(.012, -.01), (.036, .008), (.018, .014)], (F + .15, h, z + s * .11), GOLD, 7, cap=False)
-        c.candle(None, F + .15, h + .01, z + s * .11, 0, .13)
-    lamp('B', (F + .30, h + .30, z), power, CANDLE, .07)
-    S.fx('candle', (F + .15, h + .15, z + .11))
+        for i in range(n):
+            v, u = (i + .5 - n / 2) * (min(w, d) - .04) / n, s * max(w, d) / 2
+            q = [put(u, v - .032), put(u, v + .032), put(u + s * .075, v + .024 + R.uniform(-.01, .01)), put(u + s * .075, v - .018)]
+            face([(p[0], h + .003, p[1]) for p in q], ends, (0, 1, 0))
 
 
 def sideboard(S):
-    """A walnut sideboard under the window with silver, fruit and two candelabra."""
-    a, b, z = 4.08, 6.92, F + .52
-    box(a, .10, F + .02, b, .86, z, WALNUT)
-    for x in (a + .06, TX - .5, TX + .5, b - .06):
-        obox((x, .47, z + .02), (.09, .76, .05), WALNUT.tinted(.46, .34, .28))
-        lathe([(.03, 0), (.045, .05), (.03, .10)], (x, 0, z - .06), WALNUT, 6)
-    beam((a - .05, .90, F + .28), (b + .05, .90, F + .28), .60, .075, WALNUT.tinted(.74, .56, .45), sag=0)
-    n = 4
+    """Three of the owner's carved fronts under one slab of marble, below the window: silver, flowers, fruit, wine and candles on it."""
+    a, b, z = 4.10, 6.90, F + .54
+    n = 3
     for i in range(n):
-        u0, u1 = a + .13 + (b - a - .26) * i / n + .03, a + .13 + (b - a - .26) * (i + 1) / n - .03
-        obox(((u0 + u1) / 2, .38, z + .012), (u1 - u0, .44, .03), WALNUT.tinted(.70, .52, .42)), obox(((u0 + u1) / 2, .73, z + .012), (u1 - u0, .16, .03), WALNUT.tinted(.70, .52, .42))
-        for y in (.44, .73):
-            obox(((u0 + u1) / 2, y, z + .035), (.05, .03, .03), GOLD)
+        panels(a + (b - a) * (i + .5) / n, 0, F + .02, (b - a) / n + .012, .90, .50)
+    marble_top(a - .05, F + .02, b + .05, z + .06, .885)
     S.piece('shelf', (4, 0), (3, 1))
-    top = .94
-    for x, t in ((a + .30, .2), (b - .30, .2)):
-        candelabrum(S, x, top, F + .26, t)
-    lamp('C', (a + .30, top + .60, F + .42), 17, CHAND, .05, note=False), lamp('C', (b - .30, top + .60, F + .42), 17, CHAND, .05, note=False)
-    lathe([(.10, 0), (.07, .02), (.17, .12), (.18, .16), (.13, .13), (0, .10)], (TX, top, F + .28), M.iron.tinted(1.7, 1.7, 1.8), 11, cap=False)  # a silver bowl of roses
-    G.bush(TX, top + .20, F + .28, .17, 16, .9, (.09, .14), G.GREENS[:3])
-    roses(TX, top + .27, F + .28, .17, 13, .058)
-    for i, x in enumerate((TX - .62, TX - .48, TX + .55)):
-        c.bottle(x, top, F + .24 + .05 * (i % 2), 1.15)
-    for x in (TX + .72, TX + .84, TX + .78):
-        goblet(x, top, F + .20 + .09 * (x > TX + .75), 1.0, False)
-    S.prop_slot('shelf', (TX - .86, top, F + .30), .10)
+    top = .932
+    for x, t in ((a + .30, 12), (b - .30, -12)):
+        brass_candles(S, x, top, F + .27, t, 1.2)
+    lamp('C', (a + .30, top + .62, F + .46), 19, CHAND, .05, note=False), lamp('C', (b - .30, top + .62, F + .46), 19, CHAND, .05, note=False)
+    made('flowers', TX - .05, top, F + .27, 30, 1.35, {54: SILVER})
+    made('apples', TX + .52, top, F + .30, 0, 1.0, {12: SILVER})
+    for i, x in enumerate((TX - .78, TX - .64)):
+        made('wine', x, top, F + .22 + .07 * i, 40 * i)
+    for x, d in ((TX - .48, .16), (TX - .40, .30), (TX + .86, .20)):
+        made('goblet', x, top, F + .06 + d, scale=1.05, tints={51: SILVER})
+    S.prop_slot('shelf', (TX + .22, top, F + .34), .08)
 
 
 def kitchen(S):
     with part('in_furniture'):
         S.piece('cooking_pot', (10, 0), (2, 2), 'S', 'workstation', use=(10, 2), craft='cooking')
-        place('shelf_plain', 12.42, 1.50, F + .22, 'S', scale=.85)
-        place('shelf_plain', 9.72, 1.56, F + .22, 'S', scale=.85)
-        for x, y in ((12.06, 1.50), (9.38, 1.56)):
-            y += size('shelf_plain')[1] * .85
-            c.jars(x, y, F + .20, .30), c.bottle(x + .42, y, F + .20, 1.2), c.bottle(x + .54, y, F + .24, 1.0)
-        for x in (9.36, 12.70):
-            c.herbs(x, 2.60, F + .12, .9)
+        own('shelf_bottles', 9.80, 1.32, F + .22, 'S', scale=.98), own('shelf_herbs', 12.30, 1.28, F + .20, 'S', scale=(.84, .98, .98))
         S.piece('shelf', (12, 0))
-        f.barrel(S, (9, 0), at=(9.52, .74), s=.96)
+        made('st_barrel', 9.52, 0, .72, 30, 1.32, {8: (1.5, 1.3, 1.2), 9: (1.2, 1.1, 1.0)})
+        S.piece('barrel', (9, 0))
         worktable(S, 11.32, 3.95)
-        place('stool', 10.45, 0, 4.45, 30, scale=(1, .72, 1))
-        S.piece('stool', (10, 4), (1, 1), 'E', 'seat', at=(10.45, 4.45))
+        own('stool', 11.30, 0, 5.22, 30, (1.0, .84, .70), (1, .70, 1))
+        S.piece('stool', (11, 5), (1, 1), 'N', 'seat', at=(11.30, 5.22))
+        cupboard(S)
+        # the iron kettle of the owner's cooking place, off the fire
+        own('st_cooking_pot', 11.55, .05, 1.36, 20, None, .78, only=lambda p: .24 < p[1] < .78 and math.hypot(p[0] - .02, p[2]) < .36 and not (p[1] < .32 and math.hypot(p[0], p[2]) > .2), mid=(.02, .24, 0))
     with part('in_walls'):
         stone_flue()
     with part('in_props'):
         c.hearth_fire(None, 11.05, .10, .88, .20, 0, (0, 0, 1))
         LAMPS.pop()
-        lamp('A', (11.05, .50, 1.10), 40, WARM, .14, always=True)
-        lamp('A', (11.05, 1.0, 2.2), 34, WARM, .5, note=False)
+        lamp('A', (11.05, .50, 1.10), 44, WARM, .14, always=True)
+        lamp('A', (11.05, 1.0, 2.2), 46, WARM, .5, note=False)
         S.fx('flame', (11.05, .18, .92), .40), S.fx('embers', (11.05, .25, .92))
-        f.sack(S, at=(12.45, 1.42), s=1.05, plan=False), f.sack(S, (12, 1), at=(12.40, .92), s=1.15)
-        f.crate(S, (9, 1), at=(9.55, 1.62), s=.52, turn=6)
-        G.basket(9.55, .53, 1.62, .19)
-        h = .775
-        X, Z = 11.32, 3.95
-        for x, z, k in ((X - .10, Z + .62, 1.1), (X + .12, Z + .52, 1.0)):
-            G.loaf(x, h, z, k)
-        obox((X, h + .015, Z + .10), (.30, .03, .46), M.oak.tinted(1, .86, .70), 8)
-        for i in range(5):
-            lathe([(0, -.03), (.036, 0), (0, .04)], (X - .02 + .04 * (i % 2), h + .06, Z + i * .05), M.canvas.tinted(*((1, .55, .14) if i % 2 else (.80, .24, .12))), 5, cap=False)
-        f.cooking_pot(S, None, h=h, at=(X, Z - .55), plan=False)
-        S.prop_slot('table_top', (X - .14, h, Z - .16), .08)
-        c.candle(S, X + .24, h, Z - .18, 12)
-        cupboard(S)
-        c.lantern(S, 9.0, 1.98, 3.55, 26, 1.0, hang=.44)
+        own('wood_pile', 12.28, 0, .74, 0, None, (.58, .86, .62))
+        made('sack', 12.42, 0, 1.42, 0, 1.15, {47: (1.0, .86, .68)})
+        made('st_crate', 9.56, 0, 1.62, 5, 1.10)
+        S.piece('crate', (9, 1))
+        made('apples', 9.56, .50, 1.60, 0, 1.35)
+        h, X, Z = KTOP, 11.32, 3.95
+        made('bread', X - .12, h, Z + .60, 20, 1.15), made('bread', X + .16, h, Z + .46, 80, .95)
+        obox((X + .02, h + .015, Z + .04), (.30, .03, .46), M.oak.tinted(1, .86, .70), 8)
+        made('cheese', X + .02, h + .03, Z + .02, 30, 1.0)
+        made('bowl_stew', X - .16, h, Z - .42, 0, 1.05), made('jug', X + .22, h, Z - .56, 200, 1.1), made('rag', X + .24, h + .002, Z - .20, 30)
+        S.prop_slot('table_top', (X - .22, h, Z - .72), .08)
+        c.candle(None, X + .02, h, Z - .70, 0)
+        S.fx('candle', (X + .02, h + .12, Z - .70)), lamp('B', (X + .02, h + .30, Z - .66), 20, CANDLE, .05)
+        wall_lantern(S, 'x', 9.08, 2.45, 1.52, 34, .95)
+
+
+KTOP = .80
 
 
 def worktable(S, x, z):
-    """The cook's table, its length towards the fire."""
-    pale = M.oak.tinted(.86, .70, .56)
-    for i in range(4):
-        beam((x - .30 + i * .20, .745, z - .88 + R.uniform(-.02, .02)), (x - .30 + i * .20, .745, z + .88 + R.uniform(-.02, .02)), .192, .06, pale, sag=.003)
-    for a in (-1, 1):
-        for b in (-1, 1):
-            beam((x + a * .30, 0, z + b * .74), (x + a * .30, .72, z + b * .74), .085, .085, pale, sag=0)
-        beam((x - .30, .20, z + a * .74), (x + .30, .20, z + a * .74), .05, .07, pale, sag=0)
-    beam((x, .20, z - .74), (x, .20, z + .74), .16, .05, pale, sag=0)
+    """The cook's table: the one of the owner's booth, its length towards the fire."""
+    own('booth', x, 0, z, 90, (1.0, .82, .66), (1.02, KTOP / .885, .80), only=lambda p: abs(p[2]) < .515)
     S.piece('table', (11, 3), (1, 2))
 
 
 def cupboard(S):
-    """Along the low wall: a cupboard with a rack of blue and white plates, copper pans on it."""
-    x, a, b = 9.12, 2.06, 4.0
-    box(x, .06, a, x + .42, .84, b, IVORY.tinted(.62, .74, .78))
-    beam((x + .21, .87, a - .04), (x + .21, .87, b + .04), .48, .06, M.oak.tinted(.86, .70, .56), sag=0)
-    for i in range(3):
-        u0, u1 = a + (b - a) * i / 3 + .05, a + (b - a) * (i + 1) / 3 - .05
-        obox((x + .43, .44, (u0 + u1) / 2), (.025, .62, u1 - u0), IVORY.tinted(.74, .87, .92))
-        obox((x + .45, .48, u1 - .06), (.03, .05, .03), GOLD)
-    for i in range(6):  # plates on their edge
-        lathe([(.05, 0), (.135, .018), (.14, .026)], (x + .10, 1.045, a + .20 + i * .21), PORCELAIN if i % 2 else M.marble.tinted(.42, .60, 1), 10, 90, 74)
-    for z, r in ((3.52, .13), (3.78, .10)):
-        lathe([(r, 0), (r * 1.04, .02), (r * 1.04, .12), (r * .98, .12), (r * .96, .02), (0, .02)], (x + .22, .90, z), M.copper.tinted(1, .84, .70), 11, cap=False)
+    """Along the low wall: two of the owner's carved fronts with an oak top, china and copper on it."""
+    x, a, b = 9.12, 2.08, 3.98
+    for i in range(2):
+        panels(x, 0, a + (b - a) * (i + .5) / 2, (b - a) / 2 + .01, .93, .48, 90, (1.0, .80, .64))
+    top = .93
+    china('jug', x + .20, top, a + .24, 200, 1.25), china('bowl', x + .26, top, a + .56, 0, 1.25)
+    made('bowl', x + .26, top + .035, a + .56, 40, 1.05, {12: M.marble.tinted(.44, .62, 1)})
+    for i in range(4):
+        lathe([(.06, .004 + i * .018), (.135, .016 + i * .018), (.137, .022 + i * .018), (.08, .014 + i * .018)] + ([(0, .014 + i * .018)] if i == 3 else []), (x + .24, top, a + .96), PORCELAIN if i % 2 else M.marble.tinted(.50, .68, 1), 12, cap=False)
+    made('basket', x + .25, top, a + 1.36, 20, 1.0)
+    made('jug', x + .20, top, a + 1.72, 160, 1.1, {54: M.copper.tinted(1, .84, .70)})
     S.piece('shelf', (9, 2), (1, 2), 'E')
 
 
@@ -1022,7 +1234,8 @@ def stone_flue():
     a, b, y, zz = x0 + .16, x1 - .16, H - .02, .92  # the hood draws in to the ceiling
     ashlar('z', zz, a, b, 1.44, y, long=.42, high=.27, d=.035), ashlar('x', b, F, zz, 1.44, y, long=.42, high=.27, d=.035)
     face([(a, y, F), (b, y, F), (b, y, zz), (a, y, zz)], lime(.8), (0, 1, 0))
-    c.jars(x0 + .02, 1.435, 1.02, .30), c.jars(x1 - .34, 1.435, 1.02, .26)
+    for i, x, k in (('jug', x0 + .10, 1.0), ('bowl', x0 + .36, .9), ('candle_stub', x1 - .12, 1.0), ('jug', x1 - .34, .8)):
+        made(i, x, 1.435, 1.24, R.uniform(0, 360), k)
 
 
 # ---- the terrace ---------------------------------------------------------------------------------------------------------------
@@ -1061,12 +1274,13 @@ def terrace(S):
         pier(12.80, HD + .16, 0, .78, .15)
         balustrade('x', .20, HD + .1, EDGE - .17)
         for i in (0, 1, 4, 5):
-            urn(*((PIERS[i][0], .90, PIERS[i][1])), .95, 'rose' if i in (0, 5) else 'box')
+            urn(*((PIERS[i][0], .90, PIERS[i][1])), .95)
         for i in (2, 3):  # lanterns light the steps
             c.lantern(S, PIERS[i][0], .90, PIERS[i][1], 0, 1.35)
         lamp('B', (PIERS[2][0], 1.42, EDGE + .02), 34, CANDLE, .08), lamp('B', (PIERS[3][0], 1.42, EDGE + .02), 34, CANDLE, .08)
         lamp('B', (MX, .55, D + 1.1), 14, CANDLE, .3, note=False)
         green(S)
+        dice(301)
         garden_table(S)
         bench_(S)
 
@@ -1087,20 +1301,19 @@ def paving():
 
 
 def steps_(S):
-    """Three steps below the terrace's own edge, down to the street, between two low walls."""
+    """Three steps below the terrace's own edge, down to the street, between two low walls. Each a shade darker than the flags above, so that they count from afar."""
     rise, go = RISE / 4, .27
     for i in range(3):
         h, z = -rise * (i + 1), D - .04 + go * i
         n = 3 if i % 2 else 2
         for k in range(n):
             a, b = STEP0 + (STEP1 - STEP0) * k / n, STEP0 + (STEP1 - STEP0) * (k + 1) / n
-            slab(a + .004, z - .06, b - .004, z + go, h + R.uniform(-.004, .003), rise + .05, lime((1.08, 1.0, .94)[i]), .034)
+            slab(a + .004, z - .06, b - .004, z + go, h + R.uniform(-.004, .003), rise + .05, lime((.80, .70, .60)[i]), .034)
     for s, x in ((-1, STEP0 - .16), (1, STEP1 + .16)):
         e = D - .04 + go * 3 + .02
         ashlar('x', x + .15, D, e, -RISE - .06, -.24, (), .40, .2, .02), ashlar('z', e, x - .15, x + .15, -RISE - .06, -.24, (), .5, .2, .02)
         slab(x - .19, D + .0, x + .19, e + .05, -.16, .09, lime(1.08), .02)
-        ball(x, .06, e - .22, .20, 40)
-        lathe([(.12, 0), (.15, .06), (.15, .10)], (x, -.16, e - .22), M.adobe.tinted(.80, .56, .46), 9)
+        G.pot(x, -.16, e - .20, .74)
 
 
 def green(S):
@@ -1122,57 +1335,35 @@ def green(S):
                     roses(x, ground + .20, z + .06, w * .40, 7)
             u += w + R.uniform(.02, .22)
     bed('z', .3, STEP0 - .55, .20), bed('z', STEP1 + .55, W - .1, .20), bed('x', HD + .3, D - .4, .20)
-    for x, z in ((4.35, 8.62), (8.65, 8.62)):
+    for x, z in ((4.20, 8.62), (8.80, 8.62)):
         planter(x, z)
 
 
 def planter(x, z, s=.36):
-    """A white wooden tub on feet with a clipped cone and a ball on top."""
-    box(x - s / 2, .06, z - s / 2, x + s / 2, .42, z + s / 2, IVORY)
-    for a, b in ((-1, 1), (1, 1), (1, -1)):
-        box(x + a * s / 2 - .03, 0, z + b * s / 2 - .03, x + a * s / 2 + .03, .48, z + b * s / 2 + .03, IVORY)
-        lathe([(0, -.03), (.035, 0), (0, .035)], (x + a * s / 2, .52, z + b * s / 2), GOLD, 6, cap=False)
-    ball(x, .72, z, .27, 48), ball(x, 1.14, z, .20, 34), ball(x, 1.44, z, .13, 20)
+    """A little orange tree in a clay pot, as the garden tavern's."""
+    G.small_tree(x, .0, z, .70, 54, 5)
 
 
 def garden_table(S):
-    """A small round table of iron and slate with three chairs, wine for two."""
-    x, z, iron = 10.55, 9.45, M.iron.tinted(.62, .60, .60)
-    lathe([(.44, .735), (.46, .75), (.44, .775), (0, .775)], (x, 0, z), LIME, 14, cap=False)
-    lathe([(.035, 0), (.03, .74)], (x, 0, z), iron, 6)
-    for a in (.4, 2.5, 4.6):
-        tube([(x + math.cos(a) * .32, .0, z + math.sin(a) * .32), (x + math.cos(a) * .14, .10, z + math.sin(a) * .14), (x, .34, z)], .017, iron, 4)
+    """The owner's round table with three of his chairs, wine for two."""
+    x, z, h = 10.50, 9.42, .72
+    own('table_round', x, 0, z, 20, OUT_WOOD, (.70, h / .785, .70))
     S.piece('round_table', (10, 9))
-    S.prop_slot('table_top', (x, .78, z), .28)
-    for dx, dz, turn, cell in ((-.80, .06, 90, (9, 9)), (.78, -.10, -90, (11, 9)), (.02, -.82, 0, (10, 8))):
-        iron_chair(x + dx, z + dz, turn + R.uniform(-12, 12))
-        S.piece('chair', cell, (1, 1), {90: 'E', -90: 'W', 0: 'S'}[turn], 'seat', at=(x + dx, z + dz))
-    c.candle(S, x + .02, .78, z + .02, 9)
+    S.prop_slot('table_top', (x, h, z), .30)
+    for dx, dz, turn, cell in ((-.86, .04, 90, (9, 9)), (.86, -.04, -90, (11, 9)), (.02, -.86, 0, (10, 8))):
+        dining_chair(S, x + dx, 0, z + dz, turn + R.uniform(-8, 8), cell, {90: 'E', -90: 'W', 0: 'S'}[turn], s=.98, tint=OUT_WOOD)
+    made('flowers', x, h, z, 20, .85, {54: PORCELAIN})
     for a in (.8, 3.4):
-        goblet(x + math.cos(a) * .24, .776, z + math.sin(a) * .24)
-    c.bottle(x - .10, .776, z - .20, 1.1)
-
-
-def iron_chair(x, z, turn):
-    p, iron = f._turned(x, 0, z, turn), M.iron.tinted(.62, .60, .60)
-    q = [p(math.cos(a) * .20, .46, math.sin(a) * .20) for a in (i * math.tau / 10 for i in range(10))]
-    face(q, VELVET, (0, 1, 0))
-    tube(q + q[:1], .016, iron, 4)
-    for u, v in ((-.15, .14), (.15, .14), (.15, -.14), (-.15, -.14)):
-        tube([p(u * 1.25, 0, v * 1.25), p(u, .46, v)], .014, iron, 4)
-    arc = [p(math.cos(a) * .20, .46 + .46 * math.sin(a), -.19 - .05 * math.sin(a)) for a in (i * math.pi / 6 for i in range(7))]
-    tube(arc, .016, iron, 4)
-    for u in (-.07, .07):
-        tube([p(u, .46, -.19), p(u, .87, -.235)], .010, iron, 3)
+        made('goblet', x + math.cos(a) * .30, h, z + math.sin(a) * .30, scale=1.1, tints={51: GOLD})
+    made('wine', x - .16, h, z - .20), made('candle_stub', x + .10, h, z - .24, scale=.9)
+    S.fx('candle', (x + .10, h + .14, z - .24)), lamp('B', (x + .10, h + .34, z - .20), 9, CANDLE, .04)
 
 
 def bench_(S):
-    """A stone bench on two scrolls against the house, a cushion left on it."""
-    x, z = 2.55, 8.60
-    slab(x - .78, z - .22, x + .78, z + .22, .47, .09, lime(1.06), .02)
-    for u in (-.55, .55):
-        box(x + u - .09, 0, z - .17, x + u + .09, .38, z + .17, lime(.98))
-    obox((x - .40, .52, z), (.46, .10, .36), VELVET, 5)
+    """The owner's carved bench against the house, two pillows left on it."""
+    x, z = 2.45, HD + .38
+    oak_bench(S, x, 0, z, 0, (.78, .14, .16), .92, OUT_WOOD)
+    pillow(x - .52, .50, z + .02, -8, (.92, .74, .34), .9, 8)
     S.piece('bench', (2, 8), (1, 1), 'S', 'seat', at=(x, z))
 
 
@@ -1508,14 +1699,18 @@ def upstairs(S):
         motifs('z', 5.0, 9.0, U + .9, top - .2, [(5.9, 7.9, U, U + 2.0)], mat=M.mortar.tinted(1, .70, .66), step=.56), motifs('z', 9.0, W + .1, U + .9, top - .2, [(10.0, 12.0, U, U + 2.0)], mat=M.mortar.tinted(.70, .90, 1), step=.56)
         cornice('x', .3, zf, top), cornice('z', .3, W + JET, top)
         room_window('x', 6.95, U + .98, 1.0, 1.30)
-        # walls between the rooms, cut at breast height as the whole house is
+        # the walls between the rooms: as high as the house where they leave the back wall, then cut down towards who looks in, so that no bed and no step of the stair is hidden
         cap_ = lambda p, q: beam(p, q, .20, .08, WALNUT, sag=0)
         doors = (6.55, 10.55)
-        for x, m, m2 in ((5.0, rose, GREEN), (9.0, sky_, rose)):
-            face([(x + .08, U, F), (x + .08, U, 5.08), (x + .08, U + walls, 5.08), (x + .08, U + walls, F)], m, (1, 0, 0))
-            bar('x', x + .08, F, U, 5.08, U + .13, .03, IVORY)
-            face([(x - .08, U, F), (x - .08, U, 5.08), (x - .08, U + walls, 5.08), (x - .08, U + walls, F)], m2, (-1, 0, 0))
-            cap_((x, U + walls + .03, F), (x, U + walls + .03, 5.12))
+        full = 2.62
+        for x, m, m2, a0, a1 in ((5.0, rose, GREEN, 1.30, 3.20), (9.0, sky_, rose, .62, 2.05)):
+            rim = [(F, full), (a0, full), (a1, walls), (5.08, walls)]  # (z, height) along its top
+            for s, look in ((1, m), (-1, m2)):
+                face([(x + s * .08, U, F), (x + s * .08, U, 5.08)] + [(x + s * .08, U + y, z) for z, y in rim[::-1]], look, (s, 0, 0))
+            panelling('x', F, 5.08, U, x + .075, .80)
+            for (z0, y0), (z1, y1) in zip(rim, rim[1:]):
+                cap_((x, U + y0 + .03, z0 - (.0 if z0 == F else .02)), (x, U + y1 + .03, z1 + .02))
+            beam((x + .02, U, F + .06), (x + .02, U + full, F + .06), .15, .13, IVORY, sag=0)
         u = 4.92
         for d in doors + (None,):
             v = d if d else W + JET - .06
@@ -1537,61 +1732,61 @@ def upstairs(S):
             beam((p[0], fl + .90, p[1]), (q[0], fl + .90, q[1]), .075, .07, WALNUT, sag=0)
         for x, z in ((SX, 3.44), (SX, SZ), (3.42, SZ)):
             newel(x, fl, z, 1.02)
-        for x, t in ((doors[0], 58), (doors[1], 40)):  # the bedrooms' doors stand open
-            door_leaf(x + .06, fl + .01, 4.98, .80, 2.0, IVORY, open_=-t)
+    dice(302)
     with part('up_in_furniture'):
-        for x, t, cell in ((6.98, (1.0, .62, .58), (6, 0)), (10.98, (.62, .78, 1.0), (10, 0))):
-            place('bed', x + .02, fl, 1.36, 'S', t, scale=.98)
-            S.piece('bed', cell, (1, 2), 'S', 'bed', floor=1, at=(x + .02, 1.0))
-        night_table(S, 7.98, fl, .62, (7, 0)), night_table(S, 11.98, fl, .62, (11, 0))
-        wardrobe(S, 5.62, fl, (5, 0)), wardrobe(S, 9.62, fl, (9, 0))
-        f.chest(S, (5, 3), 'E', fl, 1, (.12, -.1))
-        for x, z, turn, cell, face_ in ((8.42, 3.45, -80, (8, 3), 'W'), (12.35, 3.45, -80, (12, 3), 'W')):
-            place('chair', x, fl, z, turn, (.70, .56, .48))
-            obox((x, fl + .485, z), (.36, .055, .34), VELVET if x < 9 else M.cloth.tinted(.24, .36, .60), turn)
-            S.piece('chair', cell, (1, 1), face_, 'seat', floor=1, at=(x, z))
-        place('portrait_man', 12.52, U + 1.10, F + .06, 'S')
-        place('portrait_woman', 6.98, U + 1.56, F + .06, 'S')
-        # the library: two cases of books, a desk with a chair, an armchair by the light
-        for i, z in enumerate((4, 5)):
-            f.bookshelf(S, (0, z), 'E', fl, 1, along=.02 * i)
-        f.small_table(S, (3, 2), '', fl, 1, WALNUT, off=(.35, .10))
-        place('chair', 3.86, fl, 3.32, 182, (.62, .50, .44))
-        S.piece('chair', (3, 3), (1, 1), 'N', 'seat', floor=1, at=(3.86, 3.32))
-        f._seat(f._turned(2.55, fl, 6.3, 65), .66, .58, .68, 1.10, 4, WALNUT.tinted(.86, .66, .54))
-        obox((2.56, fl + .49, 6.3), (.52, .08, .54), M.cloth.tinted(.18, .42, .32), 65)
-        S.piece('chair', (2, 6), (1, 1), 'E', 'seat', floor=1, at=(2.55, 6.3))
-        lathe([(.17, 0), (.15, .03), (.035, .06), (.03, .56), (.20, .60), (.21, .625), (0, .625)], (2.35, fl, 7.30), WALNUT, 10, cap=False)  # a small round table with a lamp
-        lathe([(.07, 0), (.03, .03), (.055, .14), (.02, .22)], (2.35, fl + .625, 7.30), GOLD, 7, cap=False)
-        lathe([(.17, .19), (.11, .40)], (2.35, fl + .625, 7.30), glow('B', level=.7, shown=(.30, .22, .16)), 9, cap=False)
-        S.piece('table', (2, 7), (1, 1), floor=1)
-        place('tapestry', 3.98, U + .98, F + .05, 'S')
-        lamp('B', (MX, U + 1.5, 8.2), 26, CANDLE, .3, note=False)
-        # a settle on the gallery and a blue vase on a pillar at its end
-        f._seat(f._turned(8.55, fl, 5.42, 0), 1.60, .50, .64, 1.00, 9, WALNUT.tinted(.86, .66, .54))
-        obox((8.55, fl + .49, 5.44), (1.46, .08, .46), M.cloth.tinted(.18, .42, .32))
-        S.piece('bench', (8, 5), (2, 1), 'S', 'seat', floor=1, at=(8.55, 5.42))
-        pier(12.52, 5.62, fl, fl + .72, .15)
-        lathe([(.07, 0), (.05, .04), (.13, .16), (.15, .28), (.08, .40), (.06, .46), (.10, .52)], (12.52, fl + .84, 5.62), M.marble.tinted(.30, .50, 1), 11)
+        for x in doors:  # the bedrooms' doors stand open
+            made('dr_panelled', x + .07, fl - .04, 4.98, 62, (.80, .985, .9), {12: DOOR_WOOD, 51: GOLD})
+        cover = lambda p: p[1] > .22 and p[2] > .02 and abs(p[0]) < .61 and p[2] < .655
+        wine_, blue_ = M.carpet.tinted(.56, .10, .14), M.cloth.tinted(.22, .36, .66)
+        for x, dye, cell in ((6.78, wine_, (6, 0)), (10.78, blue_, (10, 0))):
+            own('bed', x, fl, 1.08, 'S', (1.0, .84, .72), .98, paint=[(cover, dye)])
+            S.piece('bed', cell, (1, 2), 'S', 'bed', floor=1, at=(x, 1.08))
+            own('chest', x, fl, 2.24, 'S', (1.0, .86, .74), .94)
+            S.piece('chest', (cell[0], 2), (1, 1), 'S', floor=1, at=(x, 2.24))
+        night_table(S, 7.74, fl, .62, (7, 0)), night_table(S, 11.74, fl, .62, (11, 0))
+        wardrobe(S, 5.60, fl, (5, 0)), wardrobe(S, 9.60, fl, (9, 0))
+        washstand(S, 5.13, fl, 3.00, 90, (5, 2), lift=.76), washstand(S, 12.62, fl, F + .02, 0, (12, 0), lift=.86)
+        for x, z, turn, cell, face_, dye in ((8.30, 3.70, -90, (8, 3), 'W', VELVET), (9.50, 3.30, 90, (9, 3), 'E', M.cloth.tinted(.24, .36, .60))):
+            dining_chair(S, x, fl, z, turn, cell, face_, dye, floor=1)
+        own('portrait_man', 10.78, U + 1.42, F + .06, 'S', scale=1.05), own('portrait_woman', 6.78, U + 1.42, F + .06, 'S', scale=1.05)
+        # the library: a case of books, the writing desk under the window, a round table with two chairs to read at
+        own('bookshelf', F + .38, fl, 4.62, 'E')
+        S.piece('bookshelf', (0, 4), (1, 1), 'E', floor=1, at=(F + .38, 4.62))
+        own('st_scribe', F + .56, fl, 6.72, 90, (1.0, .84, .72), (.98, .92, .98))
+        S.piece('table', (0, 5), (1, 2), 'E', floor=1, at=(F + .56, 6.72))
+        dining_chair(S, 1.86, fl, 6.62, -90, (1, 6), 'W', M.cloth.tinted(.18, .42, .32), floor=1)
+        h = .70
+        own('table_round', 2.86, fl, 4.62, 15, RED_WALNUT, (.60, h / .785, .60))
+        S.piece('round_table', (2, 4), (1, 1), floor=1)
+        dining_chair(S, 2.80, fl, 5.42, 176, (2, 5), 'N', M.cloth.tinted(.18, .42, .32), floor=1), dining_chair(S, 3.68, fl, 4.66, -94, (3, 4), 'W', M.cloth.tinted(.18, .42, .32), floor=1)
+        brass_candles(S, 2.84, fl + h, 4.52, 30, 1.05, 'B')
+        made('books', 2.70, fl + h, 4.86, 30, 1.0), made('map', 3.08, fl + h + .004, 4.72, 60, .7)
+        own('tapestry', 2.35, U + .98, F + .05, 'S', scale=1.05), own('shield_swords', F + .09, U + 1.12, 2.05, 'E', scale=1.1)
+        lamp('B', (MX, U + 1.5, 8.2), 34, CANDLE, .3, note=False)
+        # a carved bench on the gallery between the two doors, a candle stand at its end
+        oak_bench(S, 9.02, fl, 5.44, 0, (.26, .50, .38), .98)
+        pillow(8.44, fl + .50, 5.46, 6, (.92, .70, .28), .9, 8), pillow(9.62, fl + .50, 5.46, -8, (.80, .16, .18), .9, 8)
+        S.piece('bench', (8, 5), (2, 1), 'S', 'seat', floor=1, at=(9.02, 5.44))
+        own('floor_light', 12.60, fl, 5.52, 40)
+        S.piece('candle_stand', (12, 5), floor=1)
+        lamp('B', (12.60, fl + 1.74, 5.66), 34, CANDLE, .12), S.fx('candle', (12.60, fl + 1.78, 5.50))
         # the bay's seat
         box(a + .16, U, 8.82, b - .16, U + .42, e - .10, IVORY)
-        obox((MX, U + .47, 9.0), (3.30, .10, .38), VELVET)
-        for u, t in ((-1.4, (.80, .62, .24)), (-.2, (.18, .42, .32)), (1.35, (.80, .62, .24))):
-            obox((MX + u, U + .64, 9.06), (.38, .30, .13), M.cloth.tinted(*t), ry=R.uniform(-9, 9))
+        for i in range(3):
+            cushion(MX + (i - 1) * 1.10, U + .42, 9.0, 1.08, .40, .12, VELVET, 0, .95)
+        for u, t, r in ((-1.42, (.92, .70, .28), 14), (-.10, (.26, .52, .40), -10), (1.40, (.92, .70, .28), -16)):
+            pillow(MX + u, U + .53, 9.0, r, t, .92)
         S.piece('bench', (5, 7), (3, 1), 'N', 'seat', floor=1, at=(MX, 8.9))
-        for x, z, w, d, t in ((7.0, 3.05, 2.6, 1.6, (.80, .22, .28)), (11.0, 3.05, 2.6, 1.6, (.16, .30, .70)), (3.0, 5.7, 2.2, 2.6, (.10, .40, .30)), (8.6, 6.55, 6.6, 1.25, (.62, .08, .12))):
-            rug_(x, z, w, d, fl + .008, M.cloth.tinted(*t))
-        for cell, size in (((6, 2), (2, 2)), ((10, 2), (2, 2)), ((2, 5), (2, 2)), ((6, 6), (6, 1))):
+        for x, z, w, d, t in ((6.95, 3.15, 2.5, 1.6, (.62, .13, .15)), (10.95, 3.15, 2.5, 1.6, (.16, .30, .62)), (2.95, 5.05, 2.5, 2.1, (.12, .42, .32)), (8.6, 6.75, 6.4, 1.25, (.66, .11, .14))):
+            rug_(x, z, w, d, fl + .008, M.carpet.tinted(*t))
+        for cell, size in (((6, 2), (2, 2)), ((10, 2), (2, 2)), ((2, 4), (2, 2)), ((6, 6), (6, 1))):
             S.piece('carpet', cell, size, floor=1)
-        obox((3.72, fl + .80, 2.62), (.34, .03, .26), M.canvas.tinted(1, .95, .8), 12), obox((3.98, fl + .81, 2.52), (.20, .06, .26), VELVET, -14)
-        c.candle(None, 4.08, fl + .775, 2.78, 0)
-        lamp('B', (4.0, fl + 1.12, 2.86), 40, CANDLE, .05)
-        S.fx('candle', (4.08, fl + .9, 2.78))
-        lamp('B', (2.55, fl + 1.25, 7.20), 70, CANDLE, .14)
-        o.wall_lamp(S, 'x', F, 4.05 - .3, U + 1.45, 14)
-        lamp('B', (1.6, U + 1.9, 5.2), 34, CANDLE, .4, note=False)
-        for x in (5.75, 9.75, 12.7):  # three lamps along the gallery, on the posts of its wall
-            lantern_(S, x, U + walls + .10, 5.02, 40)
+        lamp('B', (2.9, fl + 1.30, 4.72), 76, CANDLE, .14)
+        lamp('B', (F + .85, fl + 1.40, 6.60), 40, CANDLE, .08)
+        wall_lantern(S, 'x', F, 3.70, U + 1.30, 24)
+        lamp('B', (1.6, U + 1.9, 5.2), 40, CANDLE, .4, note=False)
+        for i, x in enumerate((5.75, 11.55)):  # candles along the gallery, on the top of its wall
+            lantern_(S, x, U + walls + .07, 5.0, 40, 30 * i)
     for r, cells in (('bedroom', (5, 0, 8, 4)), ('bedroom', (9, 0, 12, 4))):
         S.room(r, cells, floor=1)
     S.room('library', 'auto', floor=1)
@@ -1599,34 +1794,48 @@ def upstairs(S):
     S.floors[1]['solid'] = ['#' * 13] + ['#...........#'] * 6 + ['#' * 13] + ['             '] * 3
 
 
-def lantern_(S, x, h, z, power):
-    """A brass lamp with a glass globe, standing on a wall."""
-    lathe([(.07, 0), (.03, .03), (.05, .09), (.02, .13)], (x, h, z), GOLD, 7, cap=False)
-    lathe([(.03, .12), (.075, .18), (.08, .25), (.045, .32), (0, .33)], (x, h, z), glow('B', level=.8, shown=(.36, .28, .20)), 8, cap=False)
-    lamp('B', (x, h + .45, z + .12), power, CANDLE, .12)
+def lantern_(S, x, h, z, power, turn=0):
+    """A candle in a brass dish on the top of a wall."""
+    made('candle_stub', x, h, z, turn, 1.15, {51: GOLD})
+    S.fx('candle', (x, h + .17, z))
+    lamp('B', (x, h + .52, z + .14), power, CANDLE, .12)
 
 
 def night_table(S, x, h, z, cell):
-    box(x - .24, h + .08, z - .20, x + .24, h + .58, z + .20, WALNUT)
-    beam((x - .28, h + .60, z), (x + .28, h + .60, z), .46, .05, WALNUT.tinted(.74, .56, .45), sag=0)
-    obox((x, h + .42, z + .21), (.38, .18, .03), WALNUT.tinted(.70, .52, .42)), obox((x, h + .42, z + .235), (.05, .03, .03), GOLD)
-    lathe([(.06, 0), (.03, .03), (.05, .12), (.02, .20)], (x - .02, h + .625, z), GOLD, 7, cap=False)  # a lamp with a shade of silk
-    lathe([(.15, .17), (.10, .36)], (x - .02, h + .625, z), glow('B', level=.7, shown=(.30, .22, .16)), 9, cap=False)
-    lamp('B', (x - .02, h + 1.12, z + .30), 56, CANDLE, .12)
+    """One of the owner's carved fronts, small, with a candlestick and a book."""
+    panels(x, h, F + .02, .46, .60, .42, share=.42)
+    brass_candles(S, x - .04, h + .60, F + .22, 10, .86, 'B')
+    made('books', x + .10, h + .60, F + .34, 20, .62)
+    lamp('B', (x - .04, h + 1.10, F + .50), 62, CANDLE, .12)
     S.piece('table', cell, (1, 1), floor=1)
 
 
 def wardrobe(S, x, h, cell):
-    w, d, y = .92, .50, 1.92
-    z0 = F + .02
-    box(x - w / 2, h + .08, z0, x + w / 2, h + y, z0 + d, WALNUT)
+    """The owner's carved front drawn up to a man's height: two tall doors with pointed arches, a moulded top, brass knobs."""
+    w, d, y = .94, .52, 1.90
+    panels(x, h, F + .02, w, y, d)
+    for k, a, b in ((.03, y - .01, .05), (.07, y + .04, .06)):
+        box(x - w / 2 - k, h + a, F + .02, x + w / 2 + k, h + a + b, F + .02 + d + k, WALNUT.tinted(.62, .42, .32))
     for s in (-1, 1):
-        u = x + s * w / 4
-        obox((u, h + 1.28, z0 + d + .012), (w / 2 - .08, 1.05, .03), WALNUT.tinted(.70, .52, .42)), obox((u, h + .42, z0 + d + .012), (w / 2 - .08, .48, .03), WALNUT.tinted(.70, .52, .42))
-        obox((x + s * .045, h + .98, z0 + d + .035), (.02, .12, .03), GOLD)
-        face([(x + w / 2 + .004, h + .3, z0 + .1), (x + w / 2 + .004, h + .3, z0 + d - .08), (x + w / 2 + .004, h + 1.75, z0 + d - .08), (x + w / 2 + .004, h + 1.75, z0 + .1)], WALNUT.tinted(.70, .52, .42), (1, 0, 0)) if s > 0 else None
-    beam((x - w / 2 - .06, h + y + .05, z0 + d / 2), (x + w / 2 + .06, h + y + .05, z0 + d / 2), d + .12, .11, WALNUT.tinted(.46, .34, .28), sag=0)
+        lathe([(.012, 0), (.026, .02), (0, .045)], (x + s * .07, h + .92, F + .02 + d - .02), GOLD, 8, 0, 90, cap=False)
     S.piece('wardrobe', cell, floor=1)
+
+
+def washstand(S, x, h, z, turn, cell, size=(1, 1), lift=.80):
+    """A small carved cupboard with a marble top, the basin and its jug on it, a looking glass over it. (x, z): the middle of its back."""
+    panels(x, h, z, .80, .76, .44, turn, share=.6)
+    T = turned(models_.FACING.get(turn, turn))
+    q = [T @ np.array(p) + (x, 0, z) for p in ((-.44, 0, 0), (.44, 0, .50))]
+    x0, x1, z0, z1 = min(q[0][0], q[1][0]), max(q[0][0], q[1][0]), min(q[0][2], q[1][2]), max(q[0][2], q[1][2])
+    slab(x0, z0, x1, z1, h + .795, .045, M.marble.tinted(.94, .90, .84), .012)
+    at = lambda u, v: T @ np.array((u, 0, v)) + (x, 0, z)
+    p, k = at(-.08, .25), at(.27, .20)
+    china('bowl', p[0], h + .795, p[2], 0, 1.55)
+    lathe([(.155, .085), (0, .087)], (p[0], h + .795, p[2]), M.marble.tinted(.62, .80, .92), 12, cap=False)  # water
+    china('jug', k[0], h + .795, k[2], turn + 60, 1.05, M.marble.tinted(.62, .76, 1))
+    g = at(0, .03)
+    mirror(g[0], h + lift + .12, g[2], turn, .72)
+    S.piece('table', cell, size, floor=1)
 
 
 # ---- the preview ---------------------------------------------------------------------------------------------------------------
@@ -1675,6 +1884,7 @@ def make(plan, preview):
         S.room_door((8, z), (9, z))
     upto = os.environ.get('W3_UPTO', 'z')
     for k, step in zip('abcdefghijk', (rooms_below, stair, hall, kitchen, terrace, front, upper, roof, upstairs)):
+        dice(ord(k))
         if k <= upto:
             step(S)
     if preview:
@@ -1683,6 +1893,7 @@ def make(plan, preview):
     for at in ((3.4, .8, 9.2), (9.6, .8, 9.2)):
         S.spill(at, 4.5 if at[0] < W else 3.6, power=1.0 if at[0] < W else .7)
     sun()
+    print('NOTE spent on made pieces:', sorted(SPENT.items(), key=lambda q: -q[1]))
     if preview:
         lift(S, RISE - .10)
     return S

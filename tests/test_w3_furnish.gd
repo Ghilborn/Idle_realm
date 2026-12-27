@@ -18,7 +18,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: older worlds keep their rooms", unchanged], ["world3d: a composed room has its light, its corners and its ways", composed], ["world3d: clutter is only seen", clutter]]
+	return [["world3d: older worlds keep their rooms", unchanged], ["world3d: a composed room has its light, its corners and its ways", composed], ["world3d: clutter is only seen", clutter], ["world3d: an opened house leaves out what nobody sees", unseen]]
 
 
 func _at(version: int, what: Callable) -> void:
@@ -142,3 +142,30 @@ func clutter() -> void:
 					for r: Dictionary in rugs:
 						_check(Rect2(Vector2.ZERO, b.rect.size).encloses(Rect2(r.at - r.big * 0.5, r.big)), "a rug of %s lies through a wall" % b.rect))
 	_check(n[0] == 0 and n[1] > 0, "clutter in old worlds %d, in new ones %d" % n)
+
+
+## What each model hides of itself (tools/world3d/kit_unseen.py) and what faces away is left out of an opened house, but its shadow stays whole.
+func unseen() -> void:
+	KitHouse.read_sheets()
+	KitHouse._book()
+	var book := GameData.load_json(KitHouse.UNSEEN)
+	var old := []
+	for mesh: String in book:
+		var one: Dictionary = KitHouse._numbers.get(mesh, {})
+		if one.is_empty() or one.md5 != book[mesh].md5:
+			old.append(mesh)
+			continue
+		var n: int = (one.arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		for way in 4:
+			var hidden: Array = book[mesh][str(way)]
+			var left: int = (KitHouse._without(mesh, one, way).arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			if left != n and left != n - hidden.size():
+				_check(false, "%s, way %d: %d triangles of %d with %d hidden" % [mesh, way, left, n, hidden.size()])
+	if not old.is_empty():
+		print("    drawn whole until tools/world3d/kit_unseen.py runs again: ", old.size(), " models")
+	var spot := {"mesh": "sn_shelf_jars", "at": Transform3D.IDENTITY}
+	var all: int = (KitHouse._numbers.sn_shelf_jars.arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	var front: int = (KitHouse.melt([spot], null, true)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	var bare: int = (KitHouse.melt([spot], null, true, true)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	_check(bare < front and front < all, "a shelf: %d, front %d, bare %d" % [all, front, bare])
+	_check((KitHouse._solid([spot]).surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() == all, "its shadow lacks something")

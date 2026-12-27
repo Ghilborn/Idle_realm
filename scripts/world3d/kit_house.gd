@@ -14,6 +14,7 @@ extends Node3D
 
 const KIT := "res://data/world3d/kit.json"
 const FILES := "res://assets/world3d/kit/%s.glb"
+const UNSEEN := "res://data/world3d/kit/unseen.json"  # tools/world3d/kit_unseen.py: what stands behind other parts of its own model
 const NUMBERS := "res://data/world3d/kit/numbers.res"  # tools/world3d/kit_numbers.gd
 const FULL_SHADE := 5  # from this quality step on a house throws the shadow of every beam
 const KEEP := 40  # finished houses that stay in memory though nobody uses them
@@ -157,6 +158,7 @@ class Made:
 	var inside := false
 	var parts := {}  # name -> [[mesh, picture array]]
 	var triangles := {}  # name -> how many
+	var solids := {}  # part -> the plain copy that throws its shadow, in an opened house
 	var frames := {}  # block of "whole" -> what it takes up on the screen (ScreenSieve), from the node on
 	var shades: Array[ArrayMesh] = []  # what throws the shadow of "whole" (_shade), of each of its blocks (BLOCK_SUN)
 	var ms := 0.0
@@ -195,6 +197,11 @@ class Quads:
 			t.append_array([1.0, 0.0, 0.0, 1.0] if along_x else [0.0, 0.0, 1.0, -1.0])
 			c.append(tone)
 		idx.append_array([a, a + 1, a + 2, a, a + 2, a + 3])
+
+	## A nail: less than a pixel, so half a square of the same size will do (four corners all the same: set_lit.gdshader counts in fours).
+	func dot(at: Vector2, big: float, y: float, tone: Color) -> void:
+		lay(Rect2(at, Vector2.ONE * big * sqrt(2.0)), y, true, Rect2(0.3, 0.3, 0.01, 0.01), tone)
+		idx.resize(idx.size() - 3)
 
 	func model() -> Dictionary:
 		var out := []
@@ -602,13 +609,13 @@ static func _work(j: Job) -> void:
 		m.smoke.y -= how.dip(m.smoke)
 	if j.inside:
 		for part: String in spots:
-			_add(m, part, spots[part], how)
+			_add(m, part, spots[part], how, true)
 		var rooms := _inside(j, dice, m)
 		var worn := Lie.new()  # (floors and walls: light and dark patches, so that no cell looks like the next)
 		worn.dice = how.dice
 		worn.much = 0.09
 		for part: String in rooms:
-			_add(m, part, rooms[part], how if part == "stub" else (worn if part.ends_with("floor") or part.ends_with("walls") else null))
+			_add(m, part, rooms[part], how if part == "stub" else (worn if part.ends_with("floor") or part.ends_with("walls") else null), true)
 	else:
 		var whole: Array = []
 		for part: String in spots:
@@ -1311,19 +1318,25 @@ static func _boards(cells: Dictionary, whose: Dictionary, corner: Vector2i, y: f
 	for c: Vector2i in cells:
 		var r: int = whose.get(c, -1)
 		var x_way := main_x == (posmod(r - main, 2) == 0)
+		var on := Vector2i(1, 0) if x_way else Vector2i(0, 1)
+		if cells.has(c - on) and whose.get(c - on, -1) == r:
+			continue  # (its boards run on from the cell before)
+		var many := 1
+		while cells.has(c + on * many) and whose.get(c + on * many, -1) == r:
+			many += 1
 		var a := c - corner
 		var row := a.y if x_way else a.x
 		var step := float(a.x if x_way else a.y)
-		q.lay(Rect2(a, Vector2.ONE), y + FLOOR, true, Rect2(0, 0, 0.6, 0.6), Color(oak.r * 0.30, oak.g * 0.28, oak.b * 0.26, OAK[0]))
+		q.lay(Rect2(a, Vector2.ONE + Vector2(on * (many - 1))), y + FLOOR, true, Rect2(0, 0, 0.6, 0.6), Color(oak.r * 0.30, oak.g * 0.28, oak.b * 0.26, OAK[0]))
 		for i in BOARDS:
 			var from := row + i * wide + GAP * 0.5
 			var dice := posmod(hash([r, row, i]), 1009)
 			var first := (dice % 7) * 0.25  # (where the boards of this row begin)
 			var at := step
-			while at < step + 0.999:
+			while at < step + many - 0.001:
 				var piece := floorf((at - first) / BOARD + 0.001)
 				var end := first + (piece + 1.0) * BOARD
-				var to := minf(end, step + 1.0)
+				var to := minf(end, step + many)
 				var luck := posmod(hash([dice, int(piece)]), 1009)
 				var tone := 0.86 + 0.28 * (luck % 101) / 100.0
 				var long := (to - GAP if to == end else to) - at
@@ -1332,7 +1345,7 @@ static func _boards(cells: Dictionary, whose: Dictionary, corner: Vector2i, y: f
 				if at == end - BOARD or at - (end - BOARD) < 0.001:
 					for n: float in [0.24, 0.70]:
 						var pin := Vector2(at + 0.045, from + wide * n)
-						q.lay(Rect2(pin if x_way else Vector2(pin.y, pin.x), Vector2(0.018, 0.018)), y + FLOOR + 0.007, true, Rect2(0.3, 0.3, 0.01, 0.01), nail)
+						q.dot(pin if x_way else Vector2(pin.y, pin.x), 0.018, y + FLOOR + 0.007, nail)
 				at = to
 	return q.model()
 
@@ -1672,7 +1685,7 @@ static func _flat_slope(model: Dictionary) -> PackedVector3Array:
 
 static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -> void:
 	var hung := list.filter(func(s: Dictionary) -> bool: return not s.has("model") and String(_numbers[s.mesh].get("own", "")).begins_with("models_"))
-	var a := melt(list if hung.is_empty() else list.filter(func(s: Dictionary) -> bool: return not hung.has(s)), how, front)
+	var a := melt(list if hung.is_empty() else list.filter(func(s: Dictionary) -> bool: return not hung.has(s)), how, front, m.inside)
 	if (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 		return
 	var own_ := ""
@@ -1681,7 +1694,7 @@ static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -
 			own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
 	m.parts[part] = dressed(a, own_, "models_in" if part.ends_with("_m") else "library")
 	if not hung.is_empty():  # (a shop sign: painted in an array of the street's things)
-		var b := melt(hung, how, front)
+		var b := melt(hung, how, front, m.inside)
 		(m.parts[part][0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
 		m.parts[part][1].append(_numbers[hung[0].mesh].own)
 		m.triangles[part + " signs"] = (b[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
@@ -1694,11 +1707,48 @@ static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -
 			high = high.max(s)
 		m.frames[part] = Rect2(low, high - low)
 	m.triangles[part] = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	if front and m.inside and casts_by_itself(part):
+		m.solids[part] = _solid(list)
+
+
+## Parts of the opened house that are drawn without their backs, while a plain copy with them throws the shadow. The roof and the near walls do
+## without: they are gone when it stands open.
+static func casts_by_itself(part: String) -> bool:
+	return not part.ends_with("floor") and (part == "base" or part == "stub" or part.contains("in_"))
+
+
+## The whole shapes of `list` and nothing else.
+static func _solid(list: Array) -> ArrayMesh:
+	var pos := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for s: Dictionary in list:
+		var a: Array = (s.model if s.has("model") else _numbers[s.mesh]).arrays
+		var first := pos.size()
+		var v: PackedVector3Array = (s.at as Transform3D) * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var cut: float = s.get("cut", INF)
+		var n: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in range(0, n.size(), 3):
+			if cut == INF or minf(v[n[i]].y, minf(v[n[i + 1]].y, v[n[i + 2]].y)) < cut:
+				idx.append(first + n[i])
+				idx.append(first + n[i + 1])
+				idx.append(first + n[i + 2])
+		if cut < INF:
+			for i in v.size():
+				v[i].y = minf(v[i].y, cut)
+		pos.append_array(v)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = pos
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 
 ## All of `list` in one set of surface arrays. `how`: the sagging roof and the drifting tints of the outside, null for rooms.
-## `front`: without what faces away from the camera.
-static func melt(list: Array, how: Lie, front := false) -> Array:
+## `front`: without what faces away from the camera; `how_open`: and without what each model hides of itself (in an opened house: a closed one
+## opens round the hero behind it, and there one looks into its walls).
+static func melt(list: Array, how: Lie, front := false, how_open := false) -> Array:
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
 	var tan_ := PackedFloat32Array()
@@ -1713,8 +1763,10 @@ static func melt(list: Array, how: Lie, front := false) -> Array:
 		if front and (not s.has("model") or name_.ends_with(" wall")):
 			var way := _quarter(turn)
 			if way >= 0:
-				name_ += " front%d" % way
-				model = _front(name_, model, turn)
+				var bare := how_open and _bends_little(t.basis) and not s.has("model")
+				var id_ := name_
+				name_ += (" bare%d" if bare else " front%d") % way
+				model = _front(name_, _without(id_, model, way) if bare else model, turn)
 		var a: Array = model.arrays
 		var first := pos.size()
 		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
@@ -1774,6 +1826,39 @@ static func _quarter(turn: Basis) -> int:
 	if absf(absf(turn.x.x) + absf(turn.x.z) - 1.0) > 0.001 or turn.y.y < 0.999:
 		return -1
 	return 0 if turn.x.x > 0.5 else (2 if turn.x.x < -0.5 else (1 if turn.x.z < 0.0 else 3))
+
+
+## Hardly squeezed one way more than another, so that it hides the same of itself as the model as it was made.
+static func _bends_little(b_: Basis) -> bool:
+	var s := b_.get_scale()
+	return maxf(s.x, maxf(s.y, s.z)) < 1.12 * minf(s.x, minf(s.y, s.z))
+
+
+static var _unseen := {}  # model -> {md5, way: numbers of its triangles that nobody sees}
+
+
+## `model` without the triangles that other parts of it hide; as it is when it has changed since they were looked for.
+static func _without(mesh: String, model: Dictionary, way: int) -> Dictionary:
+	_lock.lock()
+	if _unseen.is_empty():
+		_unseen = GameData.load_json(UNSEEN) if FileAccess.file_exists(UNSEEN) else {}
+		_unseen[""] = {}
+	var one: Dictionary = _unseen.get(mesh, {})
+	_lock.unlock()
+	if one.is_empty() or one.md5 != model.md5 or _fronts.has(mesh + " bare%d" % way):
+		return model
+	var all: PackedInt32Array = model.arrays[Mesh.ARRAY_INDEX]
+	var hidden: Array = one[str(way)]
+	var left := PackedInt32Array()
+	var from := 0
+	for t: float in hidden:
+		left.append_array(all.slice(from, int(t) * 3))
+		from = int(t) * 3 + 3
+	left.append_array(all.slice(from))
+	var out := model.duplicate()
+	out.arrays = (model.arrays as Array).duplicate()
+	out.arrays[Mesh.ARRAY_INDEX] = left
+	return out
 
 
 ## A model that stands one of the four ways, without what faces away from the camera. Kept: a town has the same few pieces everywhere.
@@ -1924,6 +2009,14 @@ func _show(m: Made) -> void:
 		# (the generator plans no back walls and no far slopes: the sun would come in there)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part.ends_with("floor") else (
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if room else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
+		if m.solids.has(part):
+			var dark := MeshInstance3D.new()
+			dark.name = "Shade"
+			dark.mesh = m.solids[part]
+			dark.material_override = _plain(room)
+			dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.add_child(dark)  # (comes and goes with it)
 		add_child(mi)
 		_parts[part] = mi
 		if part == "whole":
@@ -1967,12 +2060,13 @@ func _cast() -> void:
 			_parts[part].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if Quality3D.step < FULL_SHADE else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 
 
-static func _plain() -> StandardMaterial3D:
-	if not _mats.has("shade"):
+static func _plain(room := false) -> StandardMaterial3D:
+	var key := "shade room" if room else "shade"
+	if not _mats.has(key):
 		var m := StandardMaterial3D.new()
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_mats["shade"] = m
-	return _mats["shade"]
+		m.cull_mode = BaseMaterial3D.CULL_BACK if room else BaseMaterial3D.CULL_DISABLED
+		_mats[key] = m
+	return _mats[key]
 
 
 func _drop(part: String) -> void:

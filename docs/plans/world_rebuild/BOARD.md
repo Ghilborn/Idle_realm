@@ -91,7 +91,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-03 | Streets for bigger buildings | XL | S3-02 | gen-stage3 | done, commit 0286264d: Streets on uneven lines, long blocks, one lot in nine green; wall radius 88: every trad |
 | [x] | S3-04 | A bigger city | L | S3-03 | gen-stage3 | done, commit 2c746def: Site 280, wall 88 (the plan expected 300 to 330 and 95 to 110). Worlds 1-9 and 12: ever |
 | [!] | S3-05 | Living in the new buildings | L | S3-02 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec; allowed since that morning. DONE and pushed (9cebf892): tests/test_w3_liv |
-| [!] | S3-06 | Light first | L | S3-04 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec. DONE and pushed: version 6 (9cebf892), wide pools with no white middle, a |
+| [!] | S3-06 | Light first | L | S3-04 | gen-stage3 | Lights version 7 made on the owner's word: lamplit grass stays green, water glitters, no pale things beside a  |
 | [ ] | S3-07 | Old saves move in | M | S3-05, S3-06 | - |  |
 | [ ] | S3-08 | A town inspector | M | S3-05 | - |  |
 | [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - |  |

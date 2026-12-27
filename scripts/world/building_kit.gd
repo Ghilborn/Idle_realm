@@ -1774,6 +1774,8 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 		weights = (kc.get("set_styles", {}) as Dictionary).get(String(lk["base_set"]), {})
 	if weights.is_empty():
 		return
+	if b.has("style"):  # (layout version 9: data/world3d/placement.json)
+		weights = {b["style"]: 1.0}
 	var desert := DesertCity.is_house(b)
 	if desert:
 		weights = DesertCity.styles(weights)

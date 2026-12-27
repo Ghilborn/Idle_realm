@@ -1880,6 +1880,8 @@ func _add_building(placed: Dictionary, ward: int, type: String, stories: int, la
 		"open_at_night": bool(_types.get(type, {}).get("open_at_night", false))}
 	if placed.has("lot"):
 		b["lot"] = placed.lot
+	if BuildingShape.layout_version >= NEW_LOTS:
+		_dress(b, placed)
 	buildings.append(b)
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
@@ -2117,9 +2119,50 @@ func _apply_new_lots() -> void:
 	open_cfg = cfg.get("open_city", {})
 	_types = cfg.get("building_types", {})
 	building_gap = 1
+	_leave_out(cfg.get("not_placed_v9", []))
 	if tcfg.has("castle"):
 		tcfg["castle"] = [_size_of("castle")[0].x, _size_of("castle")[1].x]
 		tcfg["castle_margin"] = maxi(int(tcfg.get("castle_margin", 5)), _vr("front", [4, 4], cfg["yards_v9"]["castle"]).x + 1)
+
+
+## Types that are no longer built (the owner, 2026-12-23; SETS.md 3) go from every list. What a place needs of them another does: every smithy has
+## its smelter, and miners live in houses.
+func _leave_out(gone: Array) -> void:
+	const INSTEAD := {"smelter": "blacksmith", "miners_hut": "house"}
+	var in_list := func(list: Array) -> Array:
+		var out: Array = []
+		for e: Variant in list:
+			var type := String(e[0] if e is Array else e)
+			if gone.has(type):
+				type = String(INSTEAD.get(type, ""))
+				if type == "" or (type == "blacksmith" and list.any(func(o: Variant) -> bool: return String(o[0] if o is Array else o) == type)):
+					continue
+				if type == "blacksmith" and out.any(func(o: Variant) -> bool: return String(o[0] if o is Array else o) == type):
+					continue
+				e = [type, e[1]] if e is Array else type
+			out.append(e)
+		return out
+	var in_shares := func(shares: Dictionary) -> Dictionary:
+		var out := {}
+		for type: String in shares:
+			var to := String(INSTEAD.get(type, "")) if gone.has(type) else type
+			if to != "":
+				out[to] = float(out.get(to, 0.0)) + float(shares[type])
+		return out
+	for d: String in cfg.get("districts", {}):
+		var dc: Dictionary = cfg["districts"][d]
+		for k: String in ["types", "smelly_types"]:
+			if dc.has(k):
+				dc[k] = in_shares.call(dc[k])
+	for d: String in cfg.get("required", {}):
+		cfg["required"][d] = in_list.call(cfg["required"][d])
+	for k: String in ["core", "extra", "home_types"]:
+		if tcfg.has(k):
+			tcfg[k] = in_list.call(tcfg[k])
+	if tcfg.has("optional"):
+		tcfg["optional"] = in_shares.call(tcfg["optional"])
+	for k: String in open_cfg.get("plaza_ring", {}):
+		open_cfg["plaza_ring"][k] = in_list.call(open_cfg["plaza_ring"][k])
 
 
 ## The sizes a building of this type may have, without its yard: [frontage from-to, depth from-to]. ZERO twice: the table does not know it.
@@ -2153,28 +2196,95 @@ func _place_new_lot(c: Vector2i, f: int, type: String, rng: RandomNumberGenerato
 	var bt := _vr("between", [1, 1], yard)
 	var gap := rng.randi_range(bt.x, bt.y)
 	var behind := int(yard.get("behind", 0))
+	var tries: Array = []  # [size, set]
+	for id in SetCatalogue.choices(type, DIR_NAMES[f], c, _sets_used, rng.randf(), "desert" if site.desert else ""):
+		tries.append([SetCatalogue.rect_for(id, "S"), id])
 	var dice := Vector2i(rng.randi_range(sizes[0].x, sizes[0].y), rng.randi_range(sizes[1].x, sizes[1].y))
-	for s: Vector2i in [dice, Vector2i(sizes[0].x, sizes[1].x)]:
+	if tries.is_empty():
+		tries = [[dice, ""]]
+		if dice != Vector2i(sizes[0].x, sizes[1].x):
+			tries.append([Vector2i(sizes[0].x, sizes[1].x), ""])
+	var out := DIRS[f]
+	for t: Array in tries:
+		var s: Vector2i = t[0]
 		var deep := front + s.y + behind
+		var before := _splitter.reserved.duplicate()
 		var placed := _splitter.try_place(c, f, Vector2i(s.x, s.x), Vector2i(deep, deep), s.x, deep, gap)
 		if placed.is_empty():
-			if s == dice and dice == Vector2i(sizes[0].x, sizes[1].x):
-				break
 			continue
-		var out := DIRS[f]
 		var lot: Rect2i = placed.rect
-		placed["lot"] = lot
-		placed["rect"] = Rect2i(lot.position + (Vector2i.ZERO if out.x + out.y > 0 else -out * front) + (out.abs() * behind if out.x + out.y > 0 else Vector2i.ZERO),
-			lot.size - out.abs() * (front + behind))
-		var way: Array[Vector2i] = []
-		way.assign(placed.get("porch", []))
-		for k in front:
-			way.append((placed.door as Vector2i) - out * k)
-		placed["door"] = (placed.door as Vector2i) - out * front
-		if not way.is_empty():
-			placed["porch"] = way
+		var to_south := out.x + out.y > 0
+		var rect := Rect2i(lot.position + out.abs() * (behind if to_south else front), lot.size - out.abs() * (front + behind))
+		var door := (placed.door as Vector2i) - out * front
+		if t[1] != "":
+			door = SetCatalogue.door_at(t[1], DIR_NAMES[f], rect)
+		var way := _way_to_street(door, out)
+		if way.is_empty() and not (has(door + out) and is_street_kind(kind[idx(door + out)])):
+			_splitter.reserved = before  # (the set's own door does not come out on a street here)
+			continue
+		var porch: Array[Vector2i] = []
+		porch.assign(placed.get("porch", []))
+		for q in way:
+			if not porch.has(q):
+				porch.append(q)
+			_splitter.reserved[idx(q)] = 1
+		placed.merge({"lot": lot, "rect": rect, "door": door}, true)
+		if not porch.is_empty():
+			placed["porch"] = porch
+		if t[1] != "":
+			placed["set"] = t[1]
 		return placed
 	return {}
+
+
+## The free ground between a door and the street before it, at most a front yard and a step in a slanting street's edge; empty: it opens onto the
+## street itself, or there is no way.
+func _way_to_street(door: Vector2i, out: Vector2i) -> Array[Vector2i]:
+	var way: Array[Vector2i] = []
+	var c := door + out
+	while way.size() < 7 and has(c) and kind[idx(c)] == Kind.YARD and occupant[idx(c)] == 0:
+		way.append(c)
+		c += out
+	if not has(c) or not is_street_kind(kind[idx(c)]) or height[idx(c)] != height[idx(door)]:
+		way.clear()
+	return way
+
+
+var _sets_used: Array = []  # [set, centre] of every finished building that stands
+
+
+## Layout version 9: what a new building wears where it stands, and what the free ground of its lot is for (data/world3d/placement.json).
+func _dress(b: Dictionary, placed: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, "dress", b.rect])
+	var places: Array = ["desert"] if site.desert else []
+	if tier == "city":
+		places.append(district_type(int(b.district)))
+	else:
+		places.append_array([town_shape, tier] if tier == "town" else [tier])
+	if placed.has("set"):
+		b["set"] = placed.set
+		b["stories"] = int(SetCatalogue.info(placed.set).get("stories", 1))
+		_sets_used.append([placed.set, Rect2i(b.rect).get_center()])
+	b.merge(SetCatalogue.dress_for(String(placed.get("set", "")), places, Vector2(rng.randf(), rng.randf())), true)
+	if b.has("lot"):
+		b["yard_kind"] = "storage"
+		var yards: Dictionary = SetCatalogue.placement().yards
+		for k: String in yards:
+			if (yards[k] as Array).has(b.type):
+				b["yard_kind"] = k
+
+
+## The cells of a building's lot that are its yard: free ground, neither the building nor the way to its door (layout version 9).
+func yard_cells(b: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var lot: Rect2i = b.get("lot", Rect2i())
+	for y in range(lot.position.y, lot.end.y):
+		for x in range(lot.position.x, lot.end.x):
+			var c := Vector2i(x, y)
+			if occupant[idx(c)] == 0 and kind[idx(c)] in [Kind.YARD, Kind.GARDEN, Kind.GRASS]:
+				out.append(c)
+	return out
 
 
 ## The smallest lot a type needs, [along the street, depth] (either way round); ZERO = any. From version 9 on its yard is in it.
@@ -3753,6 +3863,10 @@ func _run_village() -> void:
 			if not placed.is_empty():
 				_add_building(placed, 0, type, _pick_stories(vcfg.get("stories", [1]), r), false)
 				break
+	if BuildingShape.layout_version >= NEW_LOTS:
+		for type: String in ["tavern"] + extra:
+			if count_type(type) == 0:
+				problems.append("no room for %s" % type)
 	# Each farmhouse gets its barn: the nearest free frontage.
 	var bdims: Dictionary = vcfg.get("barn", {})
 	var bwr := _vr("w", [6, 7], bdims)

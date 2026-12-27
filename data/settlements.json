@@ -240,6 +240,8 @@
 		"temple": {"w": [13, 13], "d": [18, 18]}, "fighting_pit": {"w": [15, 15], "d": [14, 14]}, "farmhouse": {"w": [11, 12], "d": [8, 9]},
 		"barn": {"w": [10, 14], "d": [9, 11]}, "shed": {"w": [6, 6], "d": [5, 5]}
 	},
+	"_not_placed_v9": "Types that layout version 9 no longer places (SETS.md 3): SettlementLayout._leave_out.",
+	"not_placed_v9": ["smelter", "armoury", "baker", "butcher", "smokehouse", "weaver", "dyer", "tanner", "mason", "cooper", "miners_hut", "boat_shed", "potter"],
 	"yards_v9": {
 		"trade": {"front": [0, 1], "between": [1, 1], "behind": 2},
 		"home": {"front": [1, 2], "between": [1, 2], "behind": 3, "types": ["house", "shack", "villa", "manor"]},

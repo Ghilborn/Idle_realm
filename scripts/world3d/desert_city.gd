@@ -15,7 +15,7 @@ static var _cfg := {}
 static func wanted() -> bool:
 	if on < 0:
 		on = int("--desertcity=1" in OS.get_cmdline_user_args())
-	return on == 1
+	return on == 1 or BuildingShape.layout_version >= 9  # (the towns of version 9 are made by this rule: S3-02)
 
 
 static func cfg() -> Dictionary:

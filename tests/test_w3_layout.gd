@@ -13,7 +13,7 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough]]
+	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough], ["world3d: what stands where in the new towns", who_stands]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -74,3 +74,36 @@ func big_enough() -> void:
 			_check(p.begins_with("no room") or p.begins_with("no shore") or p.begins_with("no rock"), "%s: %s" % [tag, p])
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)
 	_check(seen.size() >= 20, "only %d types seen" % seen.size())
+
+
+## Version 9: no trade that the owner dropped, a finished building where there is one, with its door on the street and none like it near by; the
+## kit has all pieces for the others; nothing of timber or logs in the desert.
+func who_stands() -> void:
+	BuildingShape.set_layout_version(SettlementLayout.NEW_LOTS)
+	var gone: Array = GameData.load_json("res://data/settlements.json").not_placed_v9
+	for want: Array in [["city", "river", 7, ""], ["city", "plain", 9, ""], ["village", "plain", 12, ""], ["town", "plain", 7, "crossroads"], ["town", "plain", 9, "lakefront"], ["town", "plain", 12, "mining"]]:
+		var lay := _made(want[0], want[1], want[2], want[3])
+		var tag := "%s %s %d" % [want[0], want[3], want[2]]
+		for type: String in ["tavern"] + ([] if want[0] == "village" else ["blacksmith"]):  # (room for all of them comes with S3-03 and S3-04)
+			_check(lay.count_type(type) >= 1 or lay.problems.has("no room for " + type), "%s: no %s, and nobody says so" % [tag, type])
+		for b in lay.buildings:
+			var type := String(b.type)
+			_check(not type in gone, "%s: a %s stands there" % [tag, type])
+			if SetCatalogue.has(type):
+				var id := String(b.get("set", ""))
+				_check(id in SetCatalogue.ids_for(type) and (b.rect as Rect2i).size == SetCatalogue.rect_for(id, b.facing), "%s: %s is no finished building (%s)" % [tag, type, id])
+				_check(b.door == SetCatalogue.door_at(id, b.facing, b.rect), "%s: the door of %s" % [tag, id])
+				_check(b.skin in SetCatalogue.info(id).skins and b.dress in SetCatalogue.info(id).dress, "%s: %s wears %s, %s" % [tag, id, b.skin, b.dress])
+			if b.has("lot"):
+				_check(not lay.yard_cells(b).is_empty() and b.yard_kind in ["garden", "work", "storage"], "%s: %s has no yard" % [tag, type])
+	var gen: WorldGenerator = WorldCache.shared(7, runner.get("_world_cfg"))
+	var bad := {}
+	var flat := 0
+	for b: Dictionary in gen.town.buildings:
+		if bool(b.get("placeholder", false)) and not bool(b.get("plot", false)) and String(b.type) != "castle":
+			for lack in KitHouse.lacks(b):
+				bad[lack] = true
+	_check(bad.is_empty(), "the kit lacks %s" % [bad.keys()])
+	var styles := DesertCity.styles({"timber": 0.4, "log": 0.3, "fieldstone": 0.3})
+	_check(DesertCity.wanted() and not styles.has("timber") and not styles.has("log"), "timber or logs in the desert: %s" % styles)
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)

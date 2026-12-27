@@ -97,7 +97,7 @@ func _town(buildings: Array, seed_value: int, kind: String) -> void:
 		var keep := {}
 		for view: Array in VIEWS:
 			var row: Array = []
-			for p: Dictionary in BuildingKit.assemble(b, view[1]):
+			for p: Dictionary in BuildingKit.assemble(b, (view[1] as Dictionary).merged({"roofs": KitHouse.planner(style)})):
 				var key := String(p.sheet) + "/" + String(p.id)
 				var at := "%s %.2f %.2f %.1f" % [key, p.u, p.v, p.z]
 				if not once.has(at):  # (the views share most pieces)

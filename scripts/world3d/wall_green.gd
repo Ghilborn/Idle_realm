@@ -3,16 +3,18 @@ extends RefCounted
 ## What grows at the foot of the house walls that the camera sees (docs/plans/world_rebuild, S2-36): the approved bushes and flowers, in
 ## patches with bare stretches between them; a bush where a wall ends. Low and close to the wall beside a street, deeper on grass.
 ## Doors, porches, shop fronts and all that hangs or stands at a wall stay clear: the places are read from the finished house itself.
-## things.json, "walls", has the numbers. A sample until the owner's yes: drawn only with --wallgreen=1.
+## things.json, "walls", has the numbers. Approved by the owner on 2026-12-27 as it is (version 4); --wallgreen=0 leaves it out, to compare.
 
 const SIDES := {"L": Vector2(0, 1), "R": Vector2(1, 0)}  # the last letter of a piece's id -> where its wall looks
+
+const SUNK := 0.1  # levels. KitHouse.place() stands a house on its town's level; where the ground dips under it (dunes at the rim of a desert city) plants would lie a step before the wall
 
 static var on := -1
 
 
 static func wanted() -> bool:
 	if on < 0:
-		on = int("--wallgreen=1" in OS.get_cmdline_user_args())
+		on = int(not "--wallgreen=0" in OS.get_cmdline_user_args())
 	return on == 1
 
 
@@ -109,6 +111,7 @@ static func plant(gen: WorldGenerator, town: SettlementTown, b: Dictionary, view
 			there.append([Vector2(q.cell) + Vector2(0.5, 0.5), float(c.prop)])
 	var least := lerpf(float(c.least), 1.0, minf(float(Quality3D.now.get("grass", 1.0)), 1.0))
 	for r: Dictionary in runs(view):
+		r["level"] = int(b.get("level", 0))
 		var u := 0.0
 		var k := 0
 		var start := Vector2i(((r.at as Vector2) * 2.0).round())
@@ -146,12 +149,15 @@ static func _row(gen: WorldGenerator, town: SettlementTown, r: Dictionary, from:
 			_put(gen, town, r, from + long * (i + 0.5 + (gen.cell_random(d, 346) - 0.5) * 0.6) / n, d, row, rect, there, into)
 
 
+## (Where the way along the wall is one cell wide it stays free.)
 static func _put(gen: WorldGenerator, town: SettlementTown, r: Dictionary, u: float, dice: Vector2i, row: Array, rect: Rect2i, there: Array, into: Dictionary) -> void:
 	if u < 0.12 or u > float(r.long) - 0.12:
 		return
 	var p: Vector2 = r.at + r.along * u + r.out * lerpf(row[1], row[2], gen.cell_random(dice, 347))
 	var cell := Vector2i(p.floor())
-	if not rect.has_point(cell) or not is_free(gen, town, cell) or there.any(func(o: Array) -> bool: return p.distance_to(o[0]) < o[1]):
+	if not rect.has_point(cell) or not gen.is_walkable(cell + Vector2i(r.out)) or not is_free(gen, town, cell) or there.any(func(o: Array) -> bool: return p.distance_to(o[0]) < o[1]):
+		return
+	if absf(gen.height_at(cell) + gen.land_level(p - Vector2(0.5, 0.5)) - float(r.level)) > SUNK:
 		return
 	if not into.has(row[0]):
 		into[row[0]] = []
@@ -166,6 +172,6 @@ static func ground(gen: WorldGenerator, town: SettlementTown, cell: Vector2i) ->
 	return "lawn" if gen.tile_at(cell) in [WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS] else "earth"
 
 
-## Nothing stands on this cell, it is no way in and nobody has to pass a gate there.
+## Nothing stands on this cell, it is no way in and no bare sand, where these plants would not grow.
 static func is_free(gen: WorldGenerator, town: SettlementTown, cell: Vector2i) -> bool:
-	return town.building_at(cell).is_empty() and FlowerBeds._free(gen, town, cell)
+	return gen.tile_at(cell) != WorldGenerator.Tile.SAND and town.building_at(cell).is_empty() and FlowerBeds._free(gen, town, cell)

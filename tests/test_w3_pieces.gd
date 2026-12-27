@@ -184,8 +184,10 @@ func island() -> void:
 	var layer := PieceLayer.new()
 	layer.setup(view)
 	var goes := 0
-	while not layer.load_chunk(chunk) and goes < 200:
+	while not layer.load_chunk(chunk) and goes < 6000:
 		goes += 1
+		if goes > 200:  # (the green at the walls waits for the houses, which are made on other threads)
+			OS.delay_msec(10)
 	_check(layer._plants.has(chunk) and goes > 0, "nothing grows there, or all of it came in one go")
 	if layer._plants.has(chunk):
 		var n := 0

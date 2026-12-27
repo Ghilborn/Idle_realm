@@ -1588,8 +1588,8 @@
   ]
  },
  "S3-13": {
-  "state": "blocked",
-  "by": "gen-stage3",
+  "state": "open",
+  "by": "",
   "since": "2026-12-27 10:13",
   "log": [
    [
@@ -1599,6 +1599,10 @@
    [
     "2026-12-27 10:13",
     "BLOCKED: Today's worlds hold no villages (removed in the three-biome overhaul, docs/plans/handoff_ag_2026-11-26.md): whether they come back is the owner's word. Crops and the windmill are new art and need a sample first."
+   ],
+   [
+    "2026-12-27 18:16",
+    "given back: The owner, 27 Dec, on bringing villages back behind the switch: 'as you recommend'"
    ]
   ]
  },

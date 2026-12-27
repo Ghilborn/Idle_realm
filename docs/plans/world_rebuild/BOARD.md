@@ -104,7 +104,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: work paused by the owner, see the note |
 | [ ] | S3-18 | The castle **ready** | XL | S1-23 | - |  |
-| [~] | S3-19 | Smithies and stores | M | S3-37, S2-08 | fade-helper | Version 5 pushed behind the switch, sheet rooms_v4_v5.jpg, waits for the owner. All 15 buildings looked at are |
+| [~] | S3-19 | Smithies and stores | M | S3-37, S2-08 | fade-helper | Paused on the owner's word. One pass after version 5 (the owner's point 7) is half done, pushed and off: only  |
 | [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - |  |
 | [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - |  |

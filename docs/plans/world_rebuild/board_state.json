@@ -1695,6 +1695,10 @@
    [
     "2026-12-27 08:21",
     "Version 5 pushed behind the switch, sheet rooms_v4_v5.jpg, waits for the owner. All 15 buildings looked at are under 40,000 triangles. Mended: lamps of today's bowyers and mages' guilds (S3-19 had moved them), every new smithy has its three stations in 261 shapes. Open: timber floors score 0.21 to 0.26 on 'repeat' in big rooms (the boards, older than this work: bowyer 4 and 7 too); laying out a smithy takes 0.1 s on average, 0.7 at worst; village store with a stove"
+   ],
+   [
+    "2026-12-27 18:18",
+    "Paused on the owner's word. One pass after version 5 (the owner's point 7) is half done, pushed and off: only towns of layout version 9 have it. State, faults and next steps: handover/2026-12-27/rooms_and_decor.md"
    ]
   ]
  },

@@ -248,13 +248,18 @@ func _close(kind: String) -> void:
 	pieces.position.y = -0.1
 	var box := Rect2()  # what is seen, in units on the screen: right and up
 	if kind == "Hedge":
-		for x in 4:
-			pieces.put("tr_hedge", Vector3(x, 0, 0), 180.0 * (x % 2))
-		pieces.put("tr_hedge_corner", Vector3(4, 0, 0))
-		pieces.put("tr_hedge", Vector3(4, 0, 1), 90.0)
-		pieces.put("tr_hedge_end", Vector3(4, 0, 2), -90.0)
-		_person(Vector3(1.6, 0, 1.6))
-		box = Rect2(-0.9, -3.4, 4.9, 5.0)
+		var cells := {}  # a garden's edge: all four corners, a gap in front and one behind
+		for x in 7:
+			for z in 5:
+				if (x in [0, 6] or z in [0, 4]) and not Vector2i(x, z) in [Vector2i(3, 4), Vector2i(6, 1)]:
+					cells[Vector2i(x - 3, z - 2)] = true
+		var laid := Hedges3D.plan(cells)
+		for c: Vector2i in laid:
+			pieces.put(laid[c][0], Vector3(c.x, 0, c.y), laid[c][1])
+		Pieces3D.about()["tr_bush_green"] = Pieces3D.about()["tr_bush_hedge"]
+		pieces.put("tr_bush_green", Vector3(-0.9, 0, 0.1), 20.0)  # (the bush that it has to match)
+		_person(Vector3(0.9, 0, 0.3))
+		box = Rect2(-4.0, -2.9, 8.0, 5.9)
 	else:
 		var big := _seen(CLOSE[kind][0])
 		var small := _seen(CLOSE[kind][1])

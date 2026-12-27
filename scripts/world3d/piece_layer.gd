@@ -12,6 +12,7 @@ const ARRAYS: Array[String] = ["library", "models_out", "models_big", "models_fi
 const SUN_ON_BUSHES := 4  # from this quality step on a bush casts a shadow of its own
 const FULL_WARES := 3  # from this step on each fruit on a stall is round
 const SUN_ON_LOAD := 4  # and so do the wares on a stall
+const HEDGE_ROOM := 0.95  # cells between the middle of a hedge and the next bush or flower bed
 const ROWS := 4  # rows of cells in one go
 
 var _plain := Grey3D.Things.new()
@@ -24,6 +25,7 @@ var _again := {}  # chunk -> true: something changed there
 var _stalls := {}  # Node3D -> [item, what it shows now]
 var _drawn_for := -1  # the quality step the flowers were planted for
 var _look_again := 0.0  # seconds until the hero's stall is looked at again
+var _hedge_of := {}  # SettlementTown -> its hedge (Hedges3D.of_town)
 var _corner := CornerLook.make()  # null: the town as the generator made it
 
 static var _cfg := {}
@@ -71,6 +73,9 @@ static func _ids() -> Dictionary:
 	for row: Array in (cfg().beds.rows as Array) + [cfg().beds.lawn]:
 		for p: Array in row:
 			out[String(p[0])] = true
+	if cfg().town_hedges:
+		for id: String in Hedges3D.STRAIGHT + [Hedges3D.CORNER, Hedges3D.END]:
+			out[id] = true
 	return out
 
 
@@ -112,6 +117,8 @@ func load_chunk(chunk: Vector2i) -> bool:
 			for id: String in job[0]:
 				if id.contains("bed"):
 					job[0][id] = (job[0][id] as Array).filter(func(t: Transform3D) -> bool: return not view.lamps.by_lamp(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5), float(cfg().street_lamps.bare)))
+		if cfg().town_hedges:
+			_hedges(chunk, job[0])
 		_plants.set_chunk(chunk, job[0], cfg().foot, LIFT)
 		return true
 	for y in range(job[1], mini(int(job[1]) + ROWS, n)):
@@ -119,6 +126,40 @@ func load_chunk(chunk: Vector2i) -> bool:
 			_plant(chunk * n + Vector2i(x, y), Vector2(x, y), job[0])
 	job[1] += ROWS
 	return false
+
+
+## The hedge round a town goes to the plants; bushes and flowers make room for it.
+func _hedges(chunk: Vector2i, into: Dictionary) -> void:
+	var n := world.chunk_size
+	var here := Rect2i(chunk * n, Vector2i(n, n))
+	var town: SettlementTown = null
+	for corner: Vector2i in [here.position, here.end - Vector2i.ONE, Vector2i(here.position.x, here.end.y - 1), Vector2i(here.end.x - 1, here.position.y)]:
+		if town == null:  # (a town is larger than a chunk: one of its corners lies in it)
+			town = TerrainArt.town_at(world.generator, corner)
+	if town == null:
+		return
+	if not _hedge_of.has(town):
+		_hedge_of[town] = Hedges3D.of_town(world.generator, town)
+	var laid: Dictionary = _hedge_of[town]
+	if laid.is_empty():
+		return
+	for id: String in into:
+		if not Plants3D.is_tree(id):
+			into[id] = (into[id] as Array).filter(func(t: Transform3D) -> bool:
+				var at := Vector2(t.origin.x, t.origin.z) + Vector2(here.position)
+				var c := Vector2i(at.round())
+				for x in range(-1, 2):
+					for y in range(-1, 2):
+						if laid.has(c + Vector2i(x, y)) and at.distance_to(Vector2(c + Vector2i(x, y))) < HEDGE_ROOM:
+							return false
+				return true)
+	for c: Vector2i in laid:
+		if here.has_point(c):
+			var id: String = laid[c][0]
+			if not into.has(id):
+				into[id] = []
+			var up := Iso3D.up_of_px((world.generator.height_at(c) + world.generator.land_level(Vector2(c))) * Heights.level_px())
+			into[id].append(Transform3D(Basis(Vector3.UP, deg_to_rad(laid[c][1])), Vector3(c.x - here.position.x, up, c.y - here.position.y)))
 
 
 func free_chunk(chunk: Vector2i) -> void:

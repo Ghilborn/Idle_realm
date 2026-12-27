@@ -49,6 +49,7 @@ func names() -> void:
 	var cfg := PieceLayer.cfg()
 	var trees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/trees_town.json"))
 	trees.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/bushes_town.json")))
+	trees.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/hedges_town.json")))
 	var street: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PieceLayer.STREET))
 	for id: String in PieceLayer._ids():
 		_check(trees.has(id) or street.has(id), "nobody knows the piece " + id)

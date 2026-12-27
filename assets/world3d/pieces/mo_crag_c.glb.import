@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dcfwput6oducs"
-path="res://.godot/imported/mo_boulder_b.glb-93db85ccbdaa466a71d106e84aa2f89f.scn"
+uid="uid://bgi5p0t3uggrp"
+path="res://.godot/imported/mo_crag_c.glb-b0e0bc132880e5e0611f8949c30a4639.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/mo_boulder_b.glb"
-dest_files=["res://.godot/imported/mo_boulder_b.glb-93db85ccbdaa466a71d106e84aa2f89f.scn"]
+source_file="res://assets/world3d/pieces/mo_crag_c.glb"
+dest_files=["res://.godot/imported/mo_crag_c.glb-b0e0bc132880e5e0611f8949c30a4639.scn"]
 
 [params]
 

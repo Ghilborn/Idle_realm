@@ -1,14 +1,12 @@
 {
-	"about": "The mountains of the 3D view (scripts/world3d/mountains_3d.gd). A SAMPLE: only drawn with --mountains3d=1 until the owner has said yes. tiers: [how many cells inside the rock's edge a cliff begins, how high the ledge over it lies in units]; between two cliffs the ledge climbs by `slope` a cell. wander: how far (cells) and how widely the edges of the cliffs swing; ridges: how much the game's own height of the mountain (Mountains.height, in units) pushes them. behind: units that rock may rise for each cell of rock behind it, so that it never covers ground where somebody walks (0.8165 = the camera's own line). pieces: cliff pieces with their share, and how high each was made; apart: units between two of them along an edge. loose: how much rock lies broken off before the cliffs; piles: at how many of the lowest pieces one of the owner's rock piles lies. grow: share of the ledges' cells with a pine or a bush.",
-	"tiers": [[0.0, 4.6], [4.6, 7.8], [10.0, 11.4], [16.0, 14.8], [22.5, 18.4], [29.0, 21.6]],
-	"slope": 0.09,
+	"about": "The mountains of the 3D view (scripts/world3d/mountains_3d.gd). A SAMPLE: only drawn with --mountains3d=1 until the owner has said yes. Lengths in units (= cells). wander: how far and how widely the mountain's inner lines swing; ridges: how much the game's own height of the mountain (Mountains.height) pushes them. apron: so far inside the rock's edge the meadow goes on; from there the bare rock climbs by `climb` a cell. behind: units that rock may rise for each cell of rock behind it, so that it never hides ground where somebody walks (0.8165 = the camera's own line). crags: apart: how far they stand from each other across the picture and away from the camera; from: so deep inside the first stand; high: least and most height over their foot, first: share of it at the edge, sunk: how deep they stand in the ground; under spur_to units a spur stands there. foot: the small things down to `to` cells inside: [piece, share, least, most], heights for mo_, sizes for the rest. strewn: at how many sites outside the rock a small stone lies, and how far out (units). grow.high: at how many crags a pine stands.",
 	"wander": [2.4, 11.0],
 	"ridges": 0.55,
+	"apron": 2.0,
+	"climb": 0.62,
 	"behind": 0.8165,
-	"apart": 1.5,
-	"pieces": [["mo_cliff_a", 0.24, 3.55], ["mo_cliff_b", 0.22, 3.35], ["mo_cliff_c", 0.22, 3.6], ["mo_cliff_d", 0.14, 3.35], ["mo_spur_a", 0.10, 3.75], ["mo_spur_b", 0.08, 2.65]],
-	"boulders": [["mo_boulder_a", 0.4], ["mo_boulder_b", 0.35], ["mo_boulder_c", 0.25]],
-	"loose": 1.8,
-	"grow": {"tr_pine_b": 0.030, "tr_pine_a": 0.012, "tr_bush_green": 0.075},
-	"piles": 0.34
+	"crags": {"apart": [3.0, 4.2], "from": 2.3, "high": [5.0, 11.5], "first": 0.55, "sunk": 0.7, "spur_to": 5.6, "pieces": ["mo_crag_a", "mo_crag_b", "mo_crag_c"], "spurs": ["mo_spur_a", "mo_spur_b"]},
+	"foot": {"apart": [1.8, 1.65], "to": 4.6, "pieces": [["mo_crop_a", 0.26, 1.2, 2.6], ["mo_crop_b", 0.16, 0.7, 1.6], ["mo_spur_b", 0.10, 1.8, 3.0], ["mo_stone_a", 0.09, 0.5, 1.3], ["mo_stone_b", 0.08, 0.4, 1.1], ["mo_stone_c", 0.07, 0.4, 1.0], ["st_rock_pile_a", 0.03, 0.7, 1.0], ["st_rock_pile_b", 0.03, 0.7, 1.0], ["tr_pine_b", 0.10, 0.42, 0.72], ["tr_bush_green", 0.05, 0.45, 0.7]]},
+	"strewn": [0.30, 1.6],
+	"grow": {"high": 0.20}
 }

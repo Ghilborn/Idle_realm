@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dy5l5r5hw7smo"
-path="res://.godot/imported/mo_cliff_d.glb-d0782fab29ef671b265f79788e6b645a.scn"
+uid="uid://da6uv8lf3adfr"
+path="res://.godot/imported/mo_stone_a_lo.glb-3b56ee52ffbe9fd81be0877ac73d73b9.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/mo_cliff_d.glb"
-dest_files=["res://.godot/imported/mo_cliff_d.glb-d0782fab29ef671b265f79788e6b645a.scn"]
+source_file="res://assets/world3d/pieces/mo_stone_a_lo.glb"
+dest_files=["res://.godot/imported/mo_stone_a_lo.glb-3b56ee52ffbe9fd81be0877ac73d73b9.scn"]
 
 [params]
 

@@ -1,37 +1,46 @@
 class_name Mountains3D
 extends WorldLayer3D
 ## The mountains of the 3D view (docs/plans/world_rebuild, S5-07), a SAMPLE behind --mountains3d=1. The game's own mountain (Tile.ROCK, the
-## depth and the height of scripts/world/mountains.gd) is cut into cliffs with ledges between them. The ledges are the ground itself:
-## Ground3D adds rise() to its land, so grass, light and borders go on without a seam. Along the edge of each cliff stand sculpted
-## pieces (tools/world3d/pieces/mountain.py) that go into each other, and before its foot lie the owner's rock piles.
-## No rock covers ground where somebody can walk: it rises no faster from its far edge than the camera's own line (data, "behind").
-## Numbers: data/world3d/mountains.json.
+## depth and the height of scripts/world/mountains.gd) becomes one mass of upright grey rock: crags with uneven pointed tops stand in
+## staggered rows that climb with it, each row's feet behind the crests of the row before; spurs, low outcrops and boulders step down into
+## the meadow, with pines among them. Under and between them the ground climbs as bare rock (rise() goes into Ground3D's land).
+## Pieces: tools/world3d/pieces/mountain.py; the boulders are single stones of the owner's Rock Pile, and his whole piles lie at the foot.
+## No rock covers ground where somebody can walk: a crest rises no higher than the camera's own line from the mountain's far edge (data,
+## "behind"). Numbers: data/world3d/mountains.json.
 
 const FILE := "res://data/world3d/mountains.json"
+const KIT := "res://assets/world3d/pieces/mo_kit.json"
 const FAR_BACK := 34  # cells: so far behind a place its far edge is looked for
 const BLOCK := 16
 const NICHE := Vector2i(3, 2)  # cells to each side of a mouth, and behind it, where the mountain stands back for the mouth's own rocks
-const FILL := 90  # the `tier` of a piece that only fills a gap
-const FILL_APART := 1.3
-const SUNK := 0.28  # units: so deep a piece stands in the ground
-const PARTS := 2  # into so many parts each way a steep square of the ground is broken
+const FULL := 5.0  # cells: further in, the rock between the pieces is drawn in squares of a cell, before that of half a cell
 const FAR_IN := 34  # cells inside the rock from which it climbs no more
-const MOVE := 1.5  # units the camera may go before it is chosen again what to draw
-const MARGIN := 3.0
+const MOVE := 1.0  # units the camera may go before it is chosen again what to draw
+const MARGIN := 0.4
+const FAR_VIEW := 32.0  # units high the picture is from which the far meshes do
+const DOWN := 1.2247449  # so many units further back on the ground, along x and along z, the camera sees past a point one unit up
+const ACROSS := Vector2(0.70710678, -0.70710678)
+const NEAR := Vector2(0.70710678, 0.70710678)  # towards the camera on the ground
+const MIRROR := "~"  # behind a piece's name: the same turned left to right
 const TILE := WorldGenerator.Tile
 
 static var on := -1
 static var _cfg := {}
+static var _kit := {}
 static var _stuff: ShaderMaterial
 static var _plain: ShaderMaterial
+static var _turned := {}  # name -> the mirrored mesh
 
 var _rock := {}  # cell -> bool
 var _run := {}  # cell -> how many cells of rock lie behind it along the camera's line
 var _deep := {}  # half cell -> how far inside the rock (cells), pushed about by ridges
 var _blocks := {}  # square of BLOCK cells -> how far each lies from open ground
 var _rise := {}  # half cell -> units
-var _chunks := {}  # chunk -> Array of [piece, Transform3D, foot, dice, screen frame]
+var _sites := {}  # [which grid, x, y] -> what stands there ({} = nothing)
+var _stops := {}  # cell -> [plant, size]: the pines and bushes of the sites
+var _chunks := {}  # chunk -> Array of [piece, Transform3D, foot, dice, screen frame, on the plain?]
 var _many := {}  # piece -> MultiMeshInstance3D
+var _throws := {}  # piece -> MultiMeshInstance3D: its shadow, thrown by the far mesh
 var _backs := {}  # chunk -> MeshInstance3D: the rock between the pieces
 var _wander := FastNoiseLite.new()
 var _seen := Vector3.INF
@@ -50,8 +59,19 @@ static func cfg() -> Dictionary:
 	return _cfg
 
 
+## Of each piece: how high, wide and deep it was made, and the points that reach furthest up in the picture.
+static func kit() -> Dictionary:
+	if _kit.is_empty():
+		_kit = JSON.parse_string(FileAccess.get_file_as_string(KIT))
+	return _kit
+
+
 func setup(the_view: World3DView) -> void:
 	super(the_view)
+	ready_noise()
+
+
+func ready_noise() -> void:
 	_wander.seed = 4711
 	_wander.frequency = 1.0 / float(cfg().wander[1])
 	_wander.fractal_octaves = 3
@@ -63,6 +83,7 @@ static func stuff() -> ShaderMaterial:
 		_stuff.shader = preload("res://shaders/world3d/mountain3d.gdshader")
 		_stuff.set_shader_parameter("rock_a", load("res://assets/world3d/pieces/mo_rock_a.png"))
 		_stuff.set_shader_parameter("rock_b", load("res://assets/world3d/pieces/mo_rock_b.png"))
+		_stuff.set_shader_parameter("grain", load("res://assets/world3d/pieces/mo_grain.png"))
 		_plain = _stuff.duplicate()
 		_plain.set_shader_parameter("plain", true)
 	return _stuff
@@ -71,6 +92,37 @@ static func stuff() -> ShaderMaterial:
 static func plain_stuff() -> ShaderMaterial:
 	stuff()
 	return _plain
+
+
+## The mesh of a piece, also of a mirrored one.
+static func mesh_of(id: String, far := false) -> Mesh:
+	var file := id.trim_suffix(MIRROR)
+	if (far or file.begins_with("st_")) and ResourceLoader.exists(Pieces3D.FILES % (file + "_lo")):
+		file += "_lo"
+	if not id.ends_with(MIRROR):
+		return Pieces3D.mesh_of(file)
+	if not _turned.has(file):
+		var a := Pieces3D.mesh_of(file).surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in v.size():
+			v[i].x = -v[i].x
+			n[i].x = -n[i].x
+		for i in range(0, idx.size(), 3):
+			var k := idx[i]
+			idx[i] = idx[i + 1]
+			idx[i + 1] = k
+		var b := []
+		b.resize(Mesh.ARRAY_MAX)
+		b[Mesh.ARRAY_VERTEX] = v
+		b[Mesh.ARRAY_NORMAL] = n
+		b[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_TEX_UV]
+		b[Mesh.ARRAY_INDEX] = idx
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		_turned[file] = m
+	return _turned[file]
 
 
 # --- the shape -----------------------------------------------------------------------------------------------------
@@ -153,7 +205,7 @@ func _depth(p: Vector2i) -> float:
 	return _deep[p]
 
 
-## Units that the ledge at a place in the rock lies over the plain. `p`: half cells, as Ground3D has them (cell (x, y) reaches from 2x to 2x + 2).
+## Units that the rock under the crags lies over the plain. `p`: half cells, as Ground3D has them (cell (x, y) reaches from 2x to 2x + 2).
 func rise_at(p: Vector2i) -> float:
 	if _rise.has(p):
 		return _rise[p]
@@ -163,19 +215,38 @@ func rise_at(p: Vector2i) -> float:
 		if not is_rock(c):
 			back = 0
 			break
-		back = mini(back, int(_run.get(c, -1)) if _run.has(c) else _behind(c))
-	if back > 0 and _depth(p) > 1.45:  # (its first half cell lies level under the front of the cliff)
-		var d := _depth(p) if back > 0 else 0.0
-		var from := 0.0
-		for t: Array in cfg().tiers:
-			if d < float(t[0]) and float(t[0]) > 0.0:
-				break
-			h = float(t[1])
-			from = float(t[0])
-		h += maxf(d - from, 0.0) * float(cfg().slope) + _wander.get_noise_2dv(Vector2(p) * 1.4 + Vector2(90, 0)) * 0.55
-		h = minf(h, back * float(cfg().behind))
+		back = mini(back, _back_of(c))
+	var apron: float = cfg().apron
+	if back > 0 and _depth(p) > apron:
+		h = (_depth(p) - apron) * float(cfg().climb) * (1.0 + 0.55 * _wander.get_noise_2dv(Vector2(p) * 0.35 + Vector2(90, 0)))
+		h = maxf(minf(h, back * float(cfg().behind) * 0.55), 0.0)
 	_rise[p] = h
 	return h
+
+
+func _back_of(cell: Vector2i) -> int:
+	return int(_run[cell]) if _run.has(cell) else _behind(cell)
+
+
+## Units that something may stand up at a place before it hides open ground behind the mountain (looked for no further than `most`).
+func allowed(at: Vector2, most: float) -> float:
+	var c := Vector2i(at.floor())
+	var f := at - at.floor()  # to the next cell behind, along x and along y
+	var gone := 0.0
+	var far := most / float(cfg().behind)
+	while is_rock(c):
+		if gone >= far:
+			return most
+		var d := minf(f.x, f.y)
+		gone += d
+		f -= Vector2(d, d)
+		if f.x <= 0.0:
+			f.x += 1.0
+			c.x -= 1
+		if f.y <= 0.0:
+			f.y += 1.0
+			c.y -= 1
+	return gone * float(cfg().behind)
 
 
 ## The same between the half cells.
@@ -186,64 +257,168 @@ func rise(place: Vector2) -> float:
 	return lerpf(lerpf(rise_at(i), rise_at(i + Vector2i(1, 0)), f.x), lerpf(rise_at(i + Vector2i(0, 1)), rise_at(i + Vector2i.ONE), f.x), f.y)
 
 
-## How much the ground of a cell climbs, in units.
-func _climb(cell: Vector2i) -> float:
-	var lo := INF
-	var hi := -INF
-	for y in 3:
-		for x in 3:
-			var h := rise_at(cell * 2 + Vector2i(x, y))
-			lo = minf(lo, h)
-			hi = maxf(hi, h)
-	return hi - lo
-
-
-## Is a cell of rock a ledge where grass grows?
+## Does a cell of rock belong to the meadow at the foot, where grass goes on between the boulders?
 func is_ledge(cell: Vector2i) -> bool:
-	return is_rock(cell) and rise_at(cell * 2 + Vector2i.ONE) > 0.5 and _climb(cell) < 0.7
+	return is_rock(cell) and rise_at(cell * 2 + Vector2i.ONE) < 0.25
 
 
-## Is it the wall of a cliff?
+## Is it the climbing rock itself?
 func is_steep(cell: Vector2i) -> bool:
-	return is_rock(cell) and _climb(cell) >= 0.7
+	return is_rock(cell) and not is_ledge(cell)
 
 
-## What grows on a ledge ("" = nothing): the pieces of the woods.
+## What grows on a cell of the mountain ([] = nothing): the pieces of the woods, by the sites round it.
 func plant_at(cell: Vector2i) -> Array:
-	if not is_ledge(cell):
+	if not is_rock(cell):
 		return []
-	var dice := world.generator.cell_random(cell, 311)
-	for id: String in cfg().grow:
-		dice -= float(cfg().grow[id])
-		if dice < 0.0:
-			return [id, lerpf(0.55, 0.85, world.generator.cell_random(cell, 312))]
-	return []
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			for foot: bool in [true, false]:
+				var i := _site_of(Vector2(cell) + Vector2(x, y) * 1.4 + Vector2(0.5, 0.5), foot)
+				_site(i.x, i.y, foot)
+	return _stops.get(cell, [])
 
 
-# --- the cliffs ----------------------------------------------------------------------------------------------------
+# --- what stands where ---------------------------------------------------------------------------------------------
+# Two grids that lie as the picture does (across it, and away from the camera): the crags, and closer the small things of the foot.
 
-## Below 0 outside the edge of a cliff, above it inside, in cells. `tier` 0 is the foot of the mountain.
-func _inside(at: Vector2, tier: int) -> float:
-	if tier > 0:
-		var q := at * 2.0
-		var i := Vector2i(q.floor())
-		var f := q - q.floor()
-		return lerpf(lerpf(_depth(i), _depth(i + Vector2i(1, 0)), f.x), lerpf(_depth(i + Vector2i(0, 1)), _depth(i + Vector2i.ONE), f.x), f.y) - float(cfg().tiers[tier][0])
-	var c := Vector2i(at.floor())
-	var f := at - at.floor() - Vector2(0.5, 0.5)
-	var wx := [0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x)]
-	var wy := [0.5 * (0.5 - f.y) * (0.5 - f.y), 0.75 - f.y * f.y, 0.5 * (0.5 + f.y) * (0.5 + f.y)]
-	var s := 0.0
-	for y in 3:
-		for x in 3:
-			if is_rock(c + Vector2i(x - 1, y - 1)):
-				s += float(wx[x]) * float(wy[y])
-	return (s - 0.55) * 1.4
+func _step_of(foot: bool) -> Vector2:
+	var s: Array = cfg().foot.apart if foot else cfg().crags.apart
+	return Vector2(s[0], s[1])
 
 
-func _out(at: Vector2, tier: int) -> Vector2:
-	const D := 0.45
-	return -Vector2(_inside(at + Vector2(D, 0), tier) - _inside(at - Vector2(D, 0), tier), _inside(at + Vector2(0, D), tier) - _inside(at - Vector2(0, D), tier)) / (2.0 * D)
+func _site_of(at: Vector2, foot: bool) -> Vector2i:
+	var s := _step_of(foot)
+	var y := roundi(at.dot(NEAR) / s.y)
+	return Vector2i(roundi(at.dot(ACROSS) / s.x - (0.5 if y & 1 else 0.0)), y)
+
+
+## What stands at a site: {at, list: [[piece, transform, foot, dice, on the plain?]]}, or {}.
+func _site(x: int, y: int, foot: bool) -> Dictionary:
+	var key := Vector3i(x, y, int(foot))
+	if _sites.has(key):
+		return _sites[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([x, y, foot, world.generator.world_seed])
+	var s := _step_of(foot)
+	var at := ACROSS * (x + (0.5 if y & 1 else 0.0) + rng.randf_range(-0.30, 0.30)) * s.x + NEAR * (y + rng.randf_range(-0.28, 0.28)) * s.y
+	var out := {}
+	if is_rock(Vector2i(at.floor())):
+		var deep := _deep_at(at)
+		out = {"at": at, "list": []}
+		if foot:
+			_at_foot(at, deep, rng, out.list)
+		else:
+			_crag(at, deep, rng, out.list)
+	elif foot and rng.randf() < float(cfg().strewn[0]) and is_rock(Vector2i((at - NEAR * float(cfg().strewn[1])).floor())) and world.generator.tile_at(Vector2i(at.floor())) in [TILE.GRASS, TILE.TALL_GRASS]:
+		out = {"at": at, "list": []}  # (a small stone that rolled out into the grass: nobody is stopped by it)
+		var id: String = ["mo_stone_a", "mo_stone_b", "mo_stone_c"][rng.randi() % 3]
+		var up := rng.randf_range(0.18, 0.42) / float(kit()[id].high)
+		out.list.append([id, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(up, up, up) * Vector3(1.0, 1.15, 1.0)), Vector3(at.x, _ground(at) - 0.06, at.y)), _ground(at), rng.randf(), true])
+	_sites[key] = out
+	return out
+
+
+func _deep_at(at: Vector2) -> float:
+	var q := at * 2.0
+	var i := Vector2i(q.floor())
+	var f := q - q.floor()
+	return lerpf(lerpf(_depth(i), _depth(i + Vector2i(1, 0)), f.x), lerpf(_depth(i + Vector2i(0, 1)), _depth(i + Vector2i.ONE), f.x), f.y)
+
+
+## The way down the mountain at a place, turned half towards the camera: a face looks there.
+func _face(at: Vector2, rng: RandomNumberGenerator) -> float:
+	const D := 1.5
+	var out := -Vector2(_deep_at(at + Vector2(D, 0)) - _deep_at(at - Vector2(D, 0)), _deep_at(at + Vector2(0, D)) - _deep_at(at - Vector2(0, D)))
+	var off := 0.0
+	if out.length() > 0.2:
+		off = wrapf(atan2(out.x, out.y) - PI * 0.25, -PI, PI)
+		off = clampf(off, -1.6, 1.6) * clampf((PI - absf(off)) / 1.2, 0.0, 1.0)
+	return PI * 0.25 + clampf(off * 0.45, -0.62, 0.62) + rng.randf_range(-0.24, 0.24)
+
+
+func _crag(at: Vector2, deep: float, rng: RandomNumberGenerator, list: Array) -> void:
+	var c: Dictionary = cfg().crags
+	if deep < float(c.from):
+		return
+	var slow := clampf(0.5 + _wander.get_noise_2dv(at * 0.55 + Vector2(300, 0)) * 1.3, 0.0, 1.0)
+	var tall := lerpf(c.high[0], c.high[1], slow) * rng.randf_range(0.80, 1.18)
+	tall *= lerpf(float(c.first), 1.0, smoothstep(float(c.from), float(c.from) + 4.5, deep))
+	var turn := _face(at, rng)
+	var ids: Array = c.pieces if tall > float(c.spur_to) else c.spurs
+	var id: String = ids[rng.randi() % ids.size()]
+	if _stand(id, at, tall, float(c.sunk), turn, rng, list) and rng.randf() < float(cfg().grow.high):
+		var by := at + Vector2(sin(turn), cos(turn)) * rng.randf_range(1.9, 2.6) + ACROSS * rng.randf_range(-1.2, 1.2)
+		if is_rock(Vector2i(by.floor())):
+			_stops[Vector2i(by.floor())] = ["tr_pine_b", rng.randf_range(0.42, 0.62)]
+	if list.is_empty():  # (no room for so much: something low, so that the slope is nowhere bare)
+		_stand("mo_spur_b", at, minf(tall, 3.0), 0.5, turn, rng, list)
+	if list.is_empty():
+		_stand("mo_crop_a", at, 1.6, 0.3, turn, rng, list)
+
+
+func _at_foot(at: Vector2, deep: float, rng: RandomNumberGenerator, list: Array) -> void:
+	var f: Dictionary = cfg().foot
+	var cell := Vector2i(at.floor())
+	if deep < 3.2 and (_in_niche(cell + Vector2i(1, 1)) or _in_niche(cell + Vector2i(2, 2)) or _in_niche(cell + Vector2i(2, 0)) or _in_niche(cell - Vector2i(2, 0))):
+		_stand("mo_crop_a" if rng.randf() < 0.45 else "mo_spur_b", at, rng.randf_range(2.0, 3.2), 0.3, _face(at, rng), rng, list)  # (the mountain closes round the rocks of a mouth)
+		return
+	if deep > float(f.to):
+		return
+	var pick := rng.randf()
+	for k: Array in f.pieces:
+		pick -= float(k[1])
+		if pick >= 0.0:
+			continue
+		if (k[0] as String).begins_with("tr_"):
+			_stops[Vector2i(at.floor())] = [k[0], rng.randf_range(k[2], k[3])]
+		elif (k[0] as String).begins_with("st_"):
+			list.append([k[0], Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(k[2], k[3])), Vector3(at.x, _ground(at), at.y)), 0.0, rng.randf(), true])
+		else:
+			_stand(k[0], at, rng.randf_range(k[2], k[3]) * lerpf(0.75, 1.25, clampf(deep / float(f.to), 0.0, 1.0)), 0.12, PI * 0.25 + rng.randf_range(-0.75, 0.75) if k[0].contains("crop") else rng.randf() * TAU, rng, list)
+		return
+
+
+## One piece at a place, `tall` units over the ground there and `sunk` in it. It is made smaller where it would hide open ground behind the
+## mountain, and moved back where it would stand on open ground before it. False: there is no room.
+func _stand(id: String, at: Vector2, tall: float, sunk: float, turn: float, rng: RandomNumberGenerator, list: Array) -> bool:
+	var k: Dictionary = kit()[id]
+	var high := float(k.high)
+	var up := (tall + sunk) / high
+	var wide := clampf(up * rng.randf_range(0.90, 1.12), 0.74, 1.22) if high > 3.0 else up * rng.randf_range(0.90, 1.15)
+	wide = clampf(wide, up * 0.72, up * 1.55)
+	for _try in 5:
+		var basis := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(wide, up, wide))
+		var open := false
+		for p: Vector2 in [Vector2(0.0, 0.42), Vector2(-0.40, 0.18), Vector2(0.40, 0.18)]:
+			var q := basis * Vector3(p.x * float(k.wide), 0.0, p.y * float(k.deep))
+			var c := Vector2i((at + Vector2(q.x, q.z)).floor())
+			open = open or not (is_rock(c) or _in_niche(c) and _in_niche(c + Vector2i(0, 1)))
+		if open:
+			at -= NEAR * 0.55
+			if not is_rock(Vector2i(at.floor())):
+				return false
+			continue
+		var ahead := basis * Vector3(0.0, 0.0, 0.40 * float(k.deep))
+		var foot := minf(_ground(at), _ground(at + Vector2(ahead.x, ahead.z)))
+		var land := foot - minf(rise(at), rise(at + Vector2(ahead.x, ahead.z)))
+		var pos := Vector3(at.x, foot - sunk, at.y)
+		var fits := 1.0
+		for h: Array in k.hides:
+			var q := pos + basis * Vector3(h[0], h[1], h[2])
+			var may := allowed(Vector2(q.x, q.z), q.y - land) + land
+			if q.y > may + 0.001:
+				fits = minf(fits, (may - pos.y) / maxf(q.y - pos.y, 0.01))
+		if fits >= 1.0:
+			if rng.randf() < 0.5 and not k.has("still"):
+				id += MIRROR
+			list.append([id, Transform3D(basis, pos), foot, rng.randf(), foot - land < 0.3])
+			return true
+		if fits < 0.2 or up * fits * high < 0.7:
+			return false
+		up *= fits * 0.97
+		wide = minf(wide, maxf(up * 1.5, wide * (0.5 + 0.5 * fits)))
+	return false
 
 
 func load_chunk(chunk: Vector2i) -> bool:
@@ -260,21 +435,11 @@ func load_chunk(chunk: Vector2i) -> bool:
 					_chunks[chunk].any = true
 		return false
 	var job: Dictionary = _chunks[chunk]
-	if job.any and int(job.row) < n:
-		for x in n:
-			var cell := chunk * n + Vector2i(x, int(job.row))
-			if is_rock(cell):
-				for tier: int in cfg().tiers.size():
-					_stand(cell, tier, chunk, job.list)
+	if job.any and int(job.row) < 8:  # (an eighth at a time)
+		_stand_all(chunk, int(job.row), 8, job.list)
 		job.row += 1
 		return false
-	if job.any and int(job.row) == n:
-		for y in n:
-			for x in n:
-				_fill(chunk * n + Vector2i(x, y), chunk, job.list)
-		job.row += 1
-		return false
-	if job.any and int(job.row) == n + 1:
+	if job.any and int(job.row) == 8:
 		_back(chunk)
 		job.row += 1
 		return false
@@ -283,40 +448,30 @@ func load_chunk(chunk: Vector2i) -> bool:
 	return true
 
 
-## Where a wall is left bare (two cliffs run into each other, or it bends) one more piece goes before it.
-func _fill(cell: Vector2i, chunk: Vector2i, list: Array) -> void:
-	if not is_steep(cell):
-		return
-	var at := Vector2(cell) + Vector2(0.5, 0.5)
-	if _taken(at, -2, chunk, list):
-		return
-	var out := -Vector2(rise(at + Vector2(0.8, 0)) - rise(at - Vector2(0.8, 0)), rise(at + Vector2(0, 0.8)) - rise(at - Vector2(0, 0.8)))
-	if out.length() < 0.5:
-		return
-	out = out.normalized()
-	if out.dot(Vector2(0.7071, 0.7071)) < 0.05:
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([cell, "fill"])
-	_piece(at + out * 0.35, out, FILL, rng, list, at)
+## All sites of both grids whose place lies in the chunk, a share of them at a time.
+func _stand_all(chunk: Vector2i, share: int, of: int, list: Array) -> void:
+	var n := world.chunk_size
+	var box := Rect2(Vector2(chunk * n), Vector2(n, n))
+	for foot: bool in [false, true]:
+		var s := _step_of(foot)
+		var c := box.get_center()
+		var r := n * 0.70710678 + maxf(s.x, s.y)
+		var rows := range(floori((c.dot(NEAR) - r) / s.y), ceili((c.dot(NEAR) + r) / s.y) + 1)
+		for y: int in rows:
+			if posmod(y, of) != share:
+				continue
+			for x in range(floori((c.dot(ACROSS) - r) / s.x) - 1, ceili((c.dot(ACROSS) + r) / s.x) + 1):
+				var site := _site(x, y, foot)
+				if not site.is_empty() and box.has_point(site.at):
+					for e: Array in site.list:
+						list.append([e[0], e[1], e[2], e[3], ScreenSieve.frame((e[1] as Transform3D) * _box_of(e[0])), e[4]])
 
 
-## Is there a piece of this cliff near already, in this chunk or one beside it?
-func _taken(at: Vector2, tier: int, chunk: Vector2i, list: Array) -> bool:
-	var near := pow(float(cfg().apart) if tier > -2 else FILL_APART, 2.0)
-	for y in range(-1, 2):
-		for x in range(-1, 2):
-			var there: Variant = _chunks.get(chunk + Vector2i(x, y))
-			if there is Dictionary:
-				there = there.list if x != 0 or y != 0 else list
-			if there is Array:
-				for e: Array in there:
-					if (e[5] == tier or tier == -2 and e[5] >= 0) and (e[6] as Vector2).distance_squared_to(at) < near:
-						return true
-	return false
+func _box_of(id: String) -> AABB:
+	return mesh_of(id).get_aabb()
 
 
-## The rock behind and between the pieces: the steep squares of the ground once more, broken up, in the stone of the mountain.
+## The rock behind and between the pieces: the climbing squares of the ground once more, broken up, in the stone of the mountain.
 func _back(chunk: Vector2i) -> void:
 	var n := world.chunk_size
 	var st := SurfaceTool.new()
@@ -327,31 +482,35 @@ func _back(chunk: Vector2i) -> void:
 	for y in n * 2:
 		for x in n * 2:
 			var p := first + Vector2i(x, y)
-			if not is_steep(Vector2i(p.x >> 1, p.y >> 1)):
+			var cell := Vector2i(p.x >> 1, p.y >> 1)
+			if not is_rock(cell):
 				continue
-			var flat := [rise_at(p), rise_at(p + Vector2i(1, 0)), rise_at(p + Vector2i.ONE), rise_at(p + Vector2i(0, 1))]
-			if float(flat.max()) - float(flat.min()) < 0.4:
-				continue  # (the ground itself lies there)
+			var big := _from_edge(cell) > FULL
+			if big and (x & 1 or y & 1):
+				continue
+			var w := 2 if big else 1
+			var at4 := [p, p + Vector2i(w, 0), p + Vector2i(0, w), p + Vector2i(w, w)]
+			var most := 0.0
+			for q: Vector2i in at4:
+				most = maxf(most, rise_at(q))
+			if most <= 0.0:
+				continue
 			any = true
-			var q: Array[Vector3] = []
-			for v in PARTS + 1:
-				for u in PARTS + 1:
-					var at := (Vector2(p) + Vector2(u, v) / PARTS) * 0.5
-					var here := Vector3(at.x, _ground(at), at.y)
-					# moved along the camera's line only: it breaks up what the light sees, and never uncovers what lies behind
-					var r := _wander.get_noise_3dv(here * Vector3(3.0, 8.0, 3.0)) * 0.30 + _wander.get_noise_3dv(here * 9.0) * 0.12
-					q.append(here - Vector3(o.x, 0.0, o.y) + ScreenSieve.TO_CAMERA * (0.22 + r))
-			for v in PARTS:
-				for u in PARTS:
-					var i := v * (PARTS + 1) + u
-					for tri: Array in ([[i, i + 1, i + PARTS + 2], [i, i + PARTS + 2, i + PARTS + 1]] if (u + v) % 2 == 0 else [[i, i + 1, i + PARTS + 1], [i + 1, i + PARTS + 2, i + PARTS + 1]]):
-						var a := q[tri[0]]
-						var b := q[tri[1]]
-						var c := q[tri[2]]
-						st.set_normal((c - a).cross(b - a).normalized())
-						for corner: Vector3 in [a, b, c]:
-							st.set_uv(Vector2.ZERO)
-							st.add_vertex(corner)
+			var v: Array[Vector3] = []
+			for q: Vector2i in at4:
+				var at := Vector2(q) * 0.5
+				var here := Vector3(at.x, _ground(at), at.y)
+				# moved along the camera's line only: it breaks up what the light sees, and never uncovers what lies behind
+				var r := absf(_wander.get_noise_3dv(here * Vector3(9.0, 2.0, 9.0))) * 1.1 + _wander.get_noise_3dv(here * 14.0) * 0.25
+				v.append(here - Vector3(o.x, 0.0, o.y) + ScreenSieve.TO_CAMERA * (0.04 + maxf(r, 0.0) * minf(rise_at(q), 1.0)))
+			for tri: Array in ([[0, 1, 3], [0, 3, 2]] if (p.x + p.y) % 2 == 0 else [[0, 1, 2], [1, 3, 2]]):
+				var a := v[tri[0]]
+				var b := v[tri[1]]
+				var c := v[tri[2]]
+				st.set_normal((c - a).cross(b - a).normalized())
+				for corner: Vector3 in [a, b, c]:
+					st.set_uv(Vector2.ZERO)
+					st.add_vertex(corner)
 	if not any:
 		return
 	var mi := MeshInstance3D.new()
@@ -363,76 +522,10 @@ func _back(chunk: Vector2i) -> void:
 	_backs[chunk] = mi
 
 
-## A piece of cliff where the edge of this tier goes through or by a cell, if none stands near.
-func _stand(cell: Vector2i, tier: int, chunk: Vector2i, list: Array) -> void:
-	var at := Vector2(cell) + Vector2(0.5, 0.5)
-	if absf(_inside(at, tier)) > (0.7 if tier == 0 else 1.6):
-		return
-	var out := Vector2.ZERO
-	for i in 6:
-		out = _out(at, tier)
-		var l := out.length()
-		if l < 0.05:
-			return
-		at += out / l * clampf(_inside(at, tier) / l, -0.6, 0.6)
-	if absf(_inside(at, tier)) > 0.3 or at.distance_squared_to(Vector2(cell) + Vector2(0.5, 0.5)) > 4.0 or _taken(at, tier, chunk, list):
-		return
-	out = _out(at, tier).normalized()
-	if out.dot(Vector2(0.7071, 0.7071)) < 0.0:
-		return  # (its face looks away from the camera)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([cell, tier])
-	_piece(at, out, tier, rng, list, at)
-
-
-## One piece of cliff at a place, its face towards `out`, as high as the wall there; and what broke off before it.
-func _piece(at: Vector2, out: Vector2, tier: int, rng: RandomNumberGenerator, list: Array, edge: Vector2) -> void:
-	var foot := minf(_ground(at + out * 0.75), minf(_ground(at + out * 1.35), _ground(at + Vector2(0.95, 0.95))))  # (down to the ledge before it, also as the camera sees it)
-	var top := maxf(_ground(at - out * 1.0), _ground(at - out * 1.6))
-	var tall := top - foot
-	if tall < 1.1:
-		return
-	var pick := rng.randf()
-	var piece: Array = cfg().pieces[0]
-	for q: Array in cfg().pieces:
-		piece = q
-		pick -= float(q[1])
-		if pick < 0.0:
-			break
-	var big := 1.0 if rng.randf() > 0.16 else 1.35  # (here and there one great block)
-	var high := (tall + SUNK + rng.randf_range(0.30, 0.85)) * lerpf(1.0, big, 0.45) / float(piece[2])
-	var wide := maxf(clampf(high * rng.randf_range(0.92, 1.12), 0.62, 1.30) * big, high / 1.5)
-	var turn := atan2(out.x, out.y) + rng.randf_range(-0.30, 0.30)
-	var pos := Vector3(at.x, foot - SUNK, at.y) + Vector3(out.x, 0.0, out.y) * (rng.randf_range(0.05, 0.35) if tier == 0 else rng.randf_range(0.35, 0.75))
-	_put(list, piece[0], Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(wide, high, wide)), pos), foot, rng.randf(), tier, edge)
-	if tier == 0 and rng.randf() < float(cfg().piles):
-		var by := at + out * rng.randf_range(0.75, 1.25) + out.orthogonal() * rng.randf_range(-0.8, 0.8)
-		if world.generator.tile_at(Vector2i(by.floor())) != TILE.ROAD:
-			_put(list, ["st_rock_pile_a", "st_rock_pile_b"][rng.randi() % 2], Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.75, 1.15)), Vector3(by.x, _ground(by), by.y)), 0.0, 0.0)
-	if tier != 0 and rng.randf() < float(cfg().loose) * 0.5:  # what broke off lies before it (at the foot the owner's rock piles do)
-		for i in rng.randi_range(2, 4):
-			var by := at + out * rng.randf_range(0.55, 1.5) + out.orthogonal() * rng.randf_range(-1.2, 1.2)
-			var s := lerpf(0.16, 0.95, pow(rng.randf(), 1.7)) * (1.0 if tier > 0 or is_rock(Vector2i(by.floor())) else 0.45)
-			var roll := rng.randf()
-			var b: Array = cfg().boulders[0]
-			for q: Array in cfg().boulders:
-				b = q
-				roll -= float(q[1])
-				if roll < 0.0:
-					break
-			var low := _ground(by)
-			_put(list, b[0], Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * s), Vector3(by.x, low - 0.05 * s, by.y)), low, rng.randf())
-
-
 ## The height of the ground as it will be drawn, without its dips.
 func _ground(at: Vector2) -> float:
 	var gen := world.generator
 	return Iso3D.up_of_px(gen.land_level(at - Vector2(0.5, 0.5)) * Heights.level_px()) + rise(at)
-
-
-func _put(list: Array, id: String, t: Transform3D, foot: float, dice: float, tier := -1, edge := Vector2.INF) -> void:
-	var box := t * Pieces3D.mesh_of(id).get_aabb()
-	list.append([id, t, foot, dice, ScreenSieve.frame(box), tier, edge])
 
 
 func is_ready(chunk: Vector2i) -> bool:
@@ -445,12 +538,14 @@ func free_chunk(chunk: Vector2i) -> void:
 	if _backs.has(chunk):
 		_backs[chunk].queue_free()
 		_backs.erase(chunk)
-	if _rise.size() > 60000:  # (kept by nobody: it is reckoned anew)
+	if _rise.size() > 60000 or _sites.size() > 20000:  # (kept by nobody: it is reckoned anew)
 		_rise.clear()
 		_deep.clear()
 		_run.clear()
 		_rock.clear()
 		_blocks.clear()
+		_sites.clear()
+		_stops.clear()
 
 
 func refresh(chunk: Vector2i, rect: Rect2i) -> void:
@@ -465,6 +560,8 @@ func refresh(chunk: Vector2i, rect: Rect2i) -> void:
 				_rise.clear()
 				_deep.clear()
 				_blocks.clear()
+				_sites.clear()
+				_stops.clear()
 				free_chunk(chunk)
 				while not load_chunk(chunk):
 					pass
@@ -494,47 +591,76 @@ func step(_delta: float) -> void:
 		m.set_shader_parameter("origin", Vector2(posmod(Iso3D.origin.x, Ground3D.PERIOD), posmod(Iso3D.origin.y, Ground3D.PERIOD)))
 	var mid := ScreenSieve.on_screen(cam.position + o)
 	var picture := Rect2(mid - half, half * 2.0)
+	var fall := _fall()
 	var lists := {}
+	var dark := {}
 	for key: Variant in _chunks:
 		if not _chunks[key] is Array:
 			continue
 		for e: Array in _chunks[key]:
-			if picture.intersects(e[4]):
+			var frame: Rect2 = e[4]
+			if picture.intersects(frame):
 				if not lists.has(e[0]):
 					lists[e[0]] = []
 				lists[e[0]].append(e)
-	for id: String in _many:
-		_many[id].visible = lists.has(id)
+			if fall != Vector2.INF and (e[0] as String).begins_with("mo_") and not (cam.size > FAR_VIEW and (e[0] as String).begins_with("mo_stone")):
+				var reach := float((e[1] as Transform3D).basis.y.y) * float(kit()[(e[0] as String).trim_suffix(MIRROR)].high) * 0.8  # (what is higher falls on rock anyway)
+				if picture.intersects(frame.merge(Rect2(frame.position + fall * reach, frame.size))):
+					if not dark.has(e[0]):
+						dark[e[0]] = []
+					dark[e[0]].append(e)
+	_show(lists, _many, false, cam.size > FAR_VIEW, o)
+	_show(dark, _throws, true, true, o)
+
+
+## How far a shadow falls on the ground, in the picture, for each unit of height (INF: nothing throws one now).
+func _fall() -> Vector2:
+	if not view.clock.live_sun:
+		return Vector2.INF
+	var way: Vector3 = view.clock.now.sun_dir
+	return ScreenSieve.on_screen(Vector3(way.x, 0.0, way.z) / maxf(-way.y, 0.2)) - ScreenSieve.on_screen(Vector3.UP)
+
+
+func _show(lists: Dictionary, into: Dictionary, shadow: bool, far: bool, o: Vector3) -> void:
+	for id: String in into:
+		into[id].visible = lists.has(id)
 	for id: String in lists:
-		if not _many.has(id):
+		if not into.has(id):
 			var mi := MultiMeshInstance3D.new()
-			mi.name = id
+			mi.name = id.replace(MIRROR, "_m") + ("_shadow" if shadow else "")
 			mi.multimesh = MultiMesh.new()
 			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 			mi.multimesh.use_custom_data = true
-			mi.multimesh.mesh = Pieces3D.mesh_of(id)
+			mi.multimesh.mesh = mesh_of(id, far)
 			mi.material_override = stuff() if id.begins_with("mo_") else PieceLayer.skin("models_out")
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else \
+				(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if id.begins_with("mo_") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 			add_child(mi)
-			_many[id] = mi
-		var mm: MultiMesh = _many[id].multimesh
+			into[id] = mi
+		var mm: MultiMesh = into[id].multimesh
+		if id.begins_with("mo_"):
+			var mesh := mesh_of(id, far)
+			if mm.mesh != mesh:
+				mm.mesh = mesh
 		var all: Array = lists[id]
 		mm.instance_count = all.size()
 		for i in all.size():
 			var t: Transform3D = all[i][1]
 			mm.set_instance_transform(i, Transform3D(t.basis, t.origin - o))
-			mm.set_instance_custom_data(i, Color(all[i][2], all[i][3], 1.0 if all[i][5] == 0 else 0.0, 0.0))
+			mm.set_instance_custom_data(i, Color(all[i][2], all[i][3], 1.0 if all[i][5] else 0.0, 1.0 if id.ends_with(MIRROR) else 0.0))
 
 
-## Pieces and triangles that are drawn now.
+## Pieces and triangles that are drawn now, their shadows too.
 func count() -> Vector2i:
 	var n := Vector2i.ZERO
-	for mi: MultiMeshInstance3D in _many.values():
-		if mi.visible:
-			n += Vector2i(mi.multimesh.instance_count, mi.multimesh.instance_count * (mi.multimesh.mesh as ArrayMesh).surface_get_array_index_len(0) / 3)
+	for d: Dictionary in [_many, _throws]:
+		for mi: MultiMeshInstance3D in d.values():
+			if mi.visible:
+				n += Vector2i(mi.multimesh.instance_count, mi.multimesh.instance_count * (mi.multimesh.mesh as ArrayMesh).surface_get_array_index_len(0) / 3)
 	return n
 
 
 func finish() -> void:
 	_stuff = null
 	_plain = null
+	_turned.clear()

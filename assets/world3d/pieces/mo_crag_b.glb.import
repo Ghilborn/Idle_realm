@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b4yuymvj25fbf"
-path="res://.godot/imported/mo_cliff_a.glb-e48ac8284fd370389b83154668005c78.scn"
+uid="uid://g4qaeedh3whj"
+path="res://.godot/imported/mo_crag_b.glb-7bb5b19897b9b7996a6f3ff2b0a7119d.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/mo_cliff_a.glb"
-dest_files=["res://.godot/imported/mo_cliff_a.glb-e48ac8284fd370389b83154668005c78.scn"]
+source_file="res://assets/world3d/pieces/mo_crag_b.glb"
+dest_files=["res://.godot/imported/mo_crag_b.glb-7bb5b19897b9b7996a6f3ff2b0a7119d.scn"]
 
 [params]
 

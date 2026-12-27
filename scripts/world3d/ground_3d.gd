@@ -849,7 +849,7 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		WorldGenerator.Tile.SAND:
 			return _bare(gen, cell, biome)
 		WorldGenerator.Tile.ROCK:
-			if Mountains3D.wanted() and view != null and biome != WorldGenerator.Biome.DESERT and view.mountains.rise_at(cell * 2 + Vector2i.ONE) > 0.5 and not view.mountains.is_steep(cell):
+			if Mountains3D.wanted() and view != null and biome != WorldGenerator.Biome.DESERT and not view.mountains.is_steep(cell):
 				return GroundBlend.BLOOM
 			return GroundBlend.DESERT_SAND if biome == WorldGenerator.Biome.DESERT else GroundBlend.DIRT
 	if town != null and town.kind_at(cell) == SettlementTown.Kind.YARD and town.plant_at(cell) == 0:

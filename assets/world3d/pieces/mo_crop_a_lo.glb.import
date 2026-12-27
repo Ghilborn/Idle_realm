@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c7ebjb1xmu04"
-path="res://.godot/imported/mo_boulder_c.glb-57d54165d5f75d66ff4ec89a826cbcc7.scn"
+uid="uid://bq4ls1h2q2j4x"
+path="res://.godot/imported/mo_crop_a_lo.glb-db6deddac45a28e06ec37bd8bb2c9a01.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/mo_boulder_c.glb"
-dest_files=["res://.godot/imported/mo_boulder_c.glb-57d54165d5f75d66ff4ec89a826cbcc7.scn"]
+source_file="res://assets/world3d/pieces/mo_crop_a_lo.glb"
+dest_files=["res://.godot/imported/mo_crop_a_lo.glb-db6deddac45a28e06ec37bd8bb2c9a01.scn"]
 
 [params]
 

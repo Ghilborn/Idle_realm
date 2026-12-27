@@ -1225,7 +1225,11 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 		kinds[r.id] = "%s/%s" % [j.b.get("type", ""), r.get("type", "")]
 	for p: Dictionary in f.get("furniture", []):
 		_furnish(out, m, p, corner, pre + "furniture", y, tops, level, kinds.get(p.get("room", -1), ""))
-	_hang(out, m, f, kinds, whose, [j.b.get("door", corner), j.b.get("inside", corner)], corner, pre + "furniture", y, level)
+	for rug in Furnish.rugs(j.b, f, corner):  # (only the picture has them)
+		var wide: Vector2 = rug.big if rug.turn == 0.0 else Vector2(rug.big.y, rug.big.x)
+		_put(out, pre + "furniture", {"mesh": Furnish.RUG, "id": "rug", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(rug.turn)) * Basis.from_scale(Vector3(wide.x / Furnish.RUG_SIZE.x, 1.0, wide.y / Furnish.RUG_SIZE.y)), Vector3(rug.at.x, y + FLOOR, rug.at.y))})
+	m.tops[level].append_array(Furnish.slots(j.b, f, corner, y))
+	_hang(out, m, f, kinds, j.b.get("type", ""), whose, [j.b.get("door", corner), j.b.get("inside", corner)], corner, pre + "furniture", y, level)
 	for s: Array in j.flight:
 		var k := find(s[2], s[1])
 		if not k.is_empty():
@@ -1322,8 +1326,8 @@ static func _all_cells(parts: Array[Rect2i]) -> Array:
 
 ## What the rows "on_walls" and "over_counter" of kit.json hang up in this type of room: tools on the far walls, where no window, door or tall piece
 ## is in the way, and a lamp over the counter. None of it stands on the floor, so nobody walks into it.
-static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, whose: Dictionary, doors: Array, corner: Vector2i, part: String, y: float, level: int) -> void:
-	var on_walls: Dictionary = kit().furniture.on_walls["in"]
+static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, type: String, whose: Dictionary, doors: Array, corner: Vector2i, part: String, y: float, level: int) -> void:
+	var on_walls: Dictionary = (kit().furniture.on_walls["in"] as Dictionary).merged(Furnish.walls(String(type)), true)
 	var over: Dictionary = kit().furniture.over_counter["in"]
 	var full := {}
 	for p: Dictionary in f.get("furniture", []):
@@ -1351,6 +1355,8 @@ static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, wh
 			var choice: Array = on_walls[kind].mesh
 			var n: int = nth.get(kind, 0)
 			nth[kind] = n + 1
+			if choice[n % choice.size()] == "":
+				continue
 			_put(out, part, {"mesh": choice[n % choice.size()], "id": "on_walls", "at": Transform3D(Basis(Vector3.UP, 0.0 if way.y != 0 else PI * 0.5), at)})
 
 
@@ -1949,7 +1955,7 @@ func _bring_rooms() -> void:
 	_effect("dust", Vector3(size.x * 0.5, 1.0, size.y * 0.5), 1.0, "", "in")
 	if _grid != null:
 		_light_rooms()
-	dress(dressing if dressing != "" else "common")
+	dress(dressing if dressing != "" else Furnish.dressing(b))
 	make_ms = _rooms.ms
 	main_ms = j.main_ms + (Time.get_ticks_usec() - t0) / 1000.0
 

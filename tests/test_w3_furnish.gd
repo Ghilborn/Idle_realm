@@ -1,0 +1,141 @@
+extends RefCounted
+## World rebuild: how a room is furnished from layout version 9 on (S3-37): InteriorLayout._compose_room, Furnish. Found by tests/run_tests.gd.
+
+const WORLDS := [7, 9]
+const TYPES := {"house": "hearth", "general_store": "counter"}  # what holds the light
+const BEFORE := {7: 4254606516, 9: 2784420147}  # all rooms of these cities in layout version 8, taken before S3-37
+const DICE := 10
+
+var runner: Object
+
+
+func _init(the_runner: Object) -> void:
+	runner = the_runner
+
+
+func _check(cond: bool, msg: String) -> void:
+	runner.call("_check", cond, msg)
+
+
+func cases() -> Array:
+	return [["world3d: older worlds keep their rooms", unchanged], ["world3d: a composed room has its light, its corners and its ways", composed], ["world3d: clutter is only seen", clutter]]
+
+
+func _at(version: int, what: Callable) -> void:
+	var was := BuildingShape.layout_version
+	BuildingShape.set_layout_version(version)
+	for s: int in WORLDS:
+		what.call(s, WorldCache.shared(s, GameData.load_json("res://data/world_gen.json")).town.buildings)
+	BuildingShape.set_layout_version(was)
+
+
+func unchanged() -> void:
+	_at(8, func(s: int, all: Array) -> void:
+		var out := []
+		for b: Dictionary in all:
+			if Interiors.handles(b):
+				var l := Interiors.layout_of(b).duplicate(true)
+				l.erase("ms")
+				out.append(hash(var_to_str(l)))
+		_check(hash(out) == BEFORE[s], "the rooms of world %d changed: %d" % [s, hash(out)]))
+
+
+func composed() -> void:
+	var sum := {"houses": 0, "corners": 0, "bare": 0, "problems": 0}
+	_at(9, func(s: int, all: Array) -> void:
+		for type: String in TYPES:
+			var some := all.filter(func(b: Dictionary) -> bool: return b.type == type and not b.get("plot", false) and Interiors.handles(b))
+			for k in DICE:
+				if some.is_empty():
+					continue
+				var b: Dictionary = (some[k % some.size()] as Dictionary).duplicate()
+				b["sid"] = int(b.sid) + 1000 * k  # (other dice)
+				_one(b, "%s %d/%d" % [type, s, k], TYPES[type], sum))
+	print("    composed rooms: ", sum)
+	_check(sum.houses >= 30, "only %d buildings looked at" % sum.houses)
+	_check(sum.bare * 10 <= sum.corners, "%d of %d corners are bare" % [sum.bare, sum.corners])
+	_check(sum.problems * 20 <= sum.houses, "%d of %d buildings lack something" % [sum.problems, sum.houses])
+
+
+func _one(b: Dictionary, name_: String, light: String, sum: Dictionary) -> void:
+	var lay := Interiors.layout_of(b)
+	sum.houses += 1
+	if not (lay.problems as Array).is_empty():
+		sum.problems += 1
+		print("    ", name_, " ", lay.problems)
+	var lights := 0
+	for level in (lay.floors as Array).size():
+		var f: Dictionary = lay.floors[level]
+		var room_of := {}
+		var gates := {}
+		var open_ := {}  # cells that must stay open: doors, stairs
+		var full := {}
+		var solid := {}
+		for r: Dictionary in f.rooms:
+			for c: Vector2i in r.cells:
+				room_of[c] = r.id
+			open_[r.entry] = true
+		for d: Dictionary in f.doors:
+			gates[[d.cell, d.to]] = true
+			gates[[d.to, d.cell]] = true
+			open_[d.cell] = true
+			open_[d.to] = true
+		for st: Dictionary in f.stairs:
+			for c: Vector2i in st.cells:
+				full[c] = true
+				solid[c] = true
+		for p: Dictionary in f.furniture:
+			lights += 1 if p.tag == light else 0
+			for c: Vector2i in Interiors.piece_cells(p):
+				full[c] = true
+				if Interiors.blocks(p):
+					_check(not solid.has(c), "%s: two things on %s" % [name_, c])
+					solid[c] = true
+		for r: Dictionary in f.rooms:
+			var R := Rect2i(r.cells[0], Vector2i.ONE)
+			for c: Vector2i in r.cells:
+				R = R.merge(Rect2i(c, Vector2i.ONE))
+			for c: Vector2i in [R.position, Vector2i(R.end.x - 1, R.position.y), Vector2i(R.position.x, R.end.y - 1)]:
+				if room_of.get(c, -1) != r.id:
+					continue
+				var near := [c, c + Vector2i.UP, c + Vector2i.LEFT, c + Vector2i.RIGHT, c + Vector2i.DOWN]
+				if near.any(func(o: Vector2i) -> bool: return open_.has(o)):
+					continue  # (a door by it: the way comes first)
+				sum.corners += 1
+				sum.bare += 0 if full.has(c) or full.has(c + Vector2i.UP) or full.has(c + Vector2i.LEFT) else 1
+		var stair: Dictionary = {} if (lay.floors[0].stairs as Array).is_empty() else lay.floors[0].stairs[0]
+		var start: Vector2i = b.inside if level == 0 else stair.get("landing_in", stair.get("landing", b.inside))
+		var seen := {start: true}
+		var todo: Array[Vector2i] = [start]
+		while not todo.is_empty():
+			var c: Vector2i = todo.pop_back()
+			for d in Interiors.DIRS:
+				var o: Vector2i = c + d
+				if not seen.has(o) and room_of.has(o) and not solid.has(o) and (room_of[o] == room_of.get(c) or gates.has([c, o])):
+					seen[o] = true
+					todo.append(o)
+		for p: Dictionary in f.furniture:
+			if p.role_anchor in ["seat", "bed", "workstation", "counter"]:
+				_check(Interiors.piece_cells(p).any(func(c: Vector2i) -> bool: return seen.has(c) or Interiors.DIRS.any(func(d: Vector2i) -> bool: return seen.has(c + d) and room_of.get(c + d) == p.room)), "%s: nobody gets to the %s at %s" % [name_, p.tag, p.cell])
+		for r: Dictionary in f.rooms:
+			_check((r.cells as Array).any(func(c: Vector2i) -> bool: return seen.has(c)), "%s: nobody gets into the %s" % [name_, r.type])
+	_check(lights == 1, "%s has %d of %s" % [name_, lights, light])
+
+
+## Rugs and loose things are for the picture: they come from the building alone, always the same, inside the rooms, and none in older worlds.
+func clutter() -> void:
+	var n := [0, 0]
+	for version: int in [8, 9]:
+		_at(version, func(_s: int, all: Array) -> void:
+			for b: Dictionary in all:
+				if not b.type in TYPES or b.get("plot", false) or not Interiors.handles(b):
+					continue
+				for f: Dictionary in Interiors.layout_of(b).floors:
+					var before := var_to_str(f)
+					var rugs := Furnish.rugs(b, f, b.rect.position)
+					var slots := Furnish.slots(b, f, b.rect.position, 0.0)
+					n[version - 8] += rugs.size() + slots.size()
+					_check(str(rugs) == str(Furnish.rugs(b, f, b.rect.position)) and var_to_str(f) == before, "the rugs of %s are not the same twice" % b.rect)
+					for r: Dictionary in rugs:
+						_check(Rect2(Vector2.ZERO, b.rect.size).encloses(Rect2(r.at - r.big * 0.5, r.big)), "a rug of %s lies through a wall" % b.rect))
+	_check(n[0] == 0 and n[1] > 0, "clutter in old worlds %d, in new ones %d" % n)

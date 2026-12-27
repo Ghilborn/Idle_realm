@@ -1,0 +1,38 @@
+{
+	"about": "An ordinary home: the hearth wins, the table stands before it, the bed is in its own room or in a corner.",
+	"layout": [
+		{"type": "living_room", "min_cells": 12, "count": 1},
+		{"type": "kitchen", "min_cells": 6, "count": 1, "from_cells": 34},
+		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "upper", "stories": 2},
+		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "ground", "stories": 1, "shaped": false, "from_cells": 20},
+		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "ground", "stories": 1, "shaped": true}
+	],
+	"wing_room": "kitchen",
+	"rooms": {
+		"living_room": {
+			"focal": ["hearth"],
+			"may_move": true,
+			"group": [{"tag": "table", "seat": "chair", "seats": 3}],
+			"one_room": ["bed"],
+			"by_fire": ["armchair"],
+			"corners": ["bookshelf", "wardrobe", "log_pile", "keg", "barrel_stack"],
+			"walls": ["shelf", "chest", "bookshelf", "keg"],
+			"small": ["sack", "bucket"],
+			"fill": 0.42
+		},
+		"kitchen": {
+			"group": [{"tag": "table", "seat": "chair", "seats": 1}],
+			"corners": ["shelf", "keg", "barrel_stack", "sack_pile"],
+			"walls": ["shelf", "barrel", "keg", "sack_pile"],
+			"small": ["sack_pile", "bucket"],
+			"fill": 0.45
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"corners": ["wardrobe", "bookshelf", "chest"],
+			"walls": ["chest", "bookshelf", "shelf"],
+			"small": ["chair"],
+			"fill": 0.45
+		}
+	}
+}

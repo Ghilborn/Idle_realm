@@ -1877,6 +1877,6 @@
 	"armchair": {"mesh": "armchair"},
 	"settle": {"mesh": "settle"},
 	"chair": {"mesh": "chair_m"},
-	"bookshelf": {"mesh": "bookshelf_m"}
+	"bookshelf": {"mesh": "bookshelf_m"}, "hearth": {"mesh": "hearth"}, "table": {"mesh": "side_table", "one": "small_table"}, "bed": {"mesh": "bed_m"}, "wardrobe": {"mesh": "bookshelf_m"}, "sack": {"mesh": "yard_sacks_1"}, "bucket": {"mesh": "yard_quench_barrel"}, "crate_stack": {"mesh": "yard_crates_3"}, "keg_stack": {"mesh": "yard_keg_stack"}, "barrel_stack": {"mesh": "yard_barrels_3"}, "sack_pile": {"mesh": "yard_sacks_3"}, "seed_drawers": {"mesh": "sn_seeds", "top": 0.0}, "log_pile": {"mesh": "yard_log_pile"}
 }
 }

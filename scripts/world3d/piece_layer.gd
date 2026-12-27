@@ -60,6 +60,8 @@ func setup(the_view: World3DView) -> void:
 	_plain.setup(the_view)
 	add_child(_plain)
 	SetLibrary.ask(ARRAYS)
+	if DesertCity.wanted():
+		SetLibrary.ask(["models_desert"] as Array[String])
 	for id: String in _ids():
 		ResourceLoader.load_threaded_request(Pieces3D.FILES % id)
 		_to_fetch.append(id)
@@ -132,12 +134,12 @@ func load_chunk(chunk: Vector2i) -> bool:
 		if Hedges3D.on():
 			_hedges(chunk, job[0])
 		_to_plant.erase(chunk)
-		if view.ground != null and not job[0].is_empty() and not view.ground.is_settled(chunk * n):
+		if view != null and view.ground != null and not job[0].is_empty() and not view.ground.is_settled(chunk * n):
 			_to_plant[chunk] = true
 		for list: Array in job[0].values():  # everything stands on the ground as it is drawn: beside a path that lies lower than the land does
 			for i in list.size():
 				var t: Transform3D = list[i]
-				t.origin.y = view.foot_at(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5))
+				t.origin.y = _foot(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5))
 				list[i] = t
 		_plants.set_chunk(chunk, job[0], cfg().foot, LIFT)
 		return true
@@ -339,7 +341,7 @@ func add_item(item: Dictionary) -> Variant:
 	var node := Node3D.new()
 	node.position = Iso3D.place(item.cell, 0.0) + Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
 	var place := Vector2(item.cell) + Vector2(0.5 + item.data.get("x", 0.0), 0.5 + item.data.get("z", 0.0))
-	node.position.y = view.foot_at(place) if view != null else 0.0  # (a layer in a test has no view)
+	node.position.y = _foot(place)
 	var turn := _turn_of(item.data)
 	if kind == "standing_stone" and not item.data.has("turn"):  # (no two look the same way)
 		turn = float(posmod(hash([item.cell, "stone"]), 80) - 40)
@@ -357,6 +359,11 @@ func add_item(item: Dictionary) -> Variant:
 	return node
 
 
+## How high a thing's foot is (World3DView.foot_at); without the 3D view (tests) as high as the land.
+func _foot(place: Vector2) -> float:
+	return view.foot_at(place) if view != null else Iso3D.up_of_px((world.generator.height_at(Vector2i(place.floor())) + world.generator.land_level(place - Vector2(0.5, 0.5))) * Heights.level_px())
+
+
 ## What came before its ground is set on it now.
 func _seat() -> void:
 	for chunk: Vector2i in _to_plant.keys():
@@ -367,7 +374,7 @@ func _seat() -> void:
 		if not is_instance_valid(node):
 			_to_seat.erase(node)
 		else:
-			(node as Node3D).position.y = view.foot_at(_to_seat[node])
+			(node as Node3D).position.y = _foot(_to_seat[node])
 			if view.ground.is_settled(Vector2i((_to_seat[node] as Vector2).floor())):
 				_draw_together(node)
 				_to_seat.erase(node)

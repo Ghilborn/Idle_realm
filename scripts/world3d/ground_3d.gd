@@ -26,7 +26,7 @@ const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path
 ## The colours of the stones of a paving with their shares, as the old tiles had them (tools/blender/roads4_setts.py).
 const STONES := {
 	"town": {"b4b7bd": 4, "aeb2ba": 3, "babbbd": 2, "b1b4bb": 2, "b8b5af": 2, "a8abb3": 2, "92949b": 1},
-	"town_sand": {"cfc2aa": 4, "cabda4": 3, "d5cab4": 2, "c7b89c": 2, "d1c0a2": 2, "bfb094": 2, "ab9c82": 1},  # (the same stones in a desert city: DesertCity)
+	"town_sand": {"c9b48e": 4, "c4ae88": 3, "d0bd9a": 2, "c0a880": 2, "cdb78f": 2, "b89f78": 2, "a89070": 1},  # (the same stones in a desert city: DesertCity)
 }
 const VIVID := 1.5  # the old tiles were lit by white light; under a warm sun and a blue sky their colours would run together
 const STREET := -1.0

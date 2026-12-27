@@ -142,7 +142,7 @@ gate: -
 
 ### S3-06 Light first
 needs: S3-04
-owns: `scripts/world/settlement/light_plan.gd`, `scripts/world/settlement/settlement_layout.gd`, `data/world3d/light_plan.json`, `tests/test_w3_light_plan.gd`
+owns: `scripts/world/settlement/light_plan.gd`, `scripts/world/settlement/settlement_layout.gd`, `data/settlement/light_plan.json`, `tests/test_w3_light_plan.gd`
 size: L
 gate: -
 
@@ -275,7 +275,7 @@ gate: -
 
 ### S3-12 Lamps with a daily life
 needs: S3-05, S3-06
-owns: `scripts/world3d/lamp_keeper.gd`, `scripts/world3d/set_layer.gd`, `data/world3d/light_plan.json`
+owns: `scripts/world3d/lamp_keeper.gd`, `scripts/world3d/set_layer.gd`, `data/settlement/light_plan.json`
 size: M
 gate: -
 

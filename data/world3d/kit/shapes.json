@@ -1,0 +1,15 @@
+{
+	"about": "Which houses of the kit have a shape of their own (S2-34; scripts/world3d/house_shapes.gd puts them on, tools/world3d/kit/shapes.py makes the models; approved by the owner on 2026-12-27 as they are; --shapes=0 leaves them out, to compare). styles: a wall style -> the sheet of its pieces in kit.json. never: how the type of a house begins that gets none. share: of the houses of a town that could have it by their size (jetty: of two storeys and more; bay: all; chimney: with a chimney; steps: with a door that is seen; attic, braces: with a gable wide enough; rafters: all) so many get it, where the plan has room; a chimney outside needs a jetty. most: a house of up to so many cells has at most so many of jetty, bay and chimney. near: houses nearer than this don't get the same set if another choice is left; heavy: within the same distance at most so many bays and chimneys together. bracket_every: cells of an overhanging wall for each bracket. ridge: a gable with a chimney ends no higher than this, in units. gable: least width of a gable with an attic window or braces, in cells. odd_gable: a house with a narrower gable than this has a leftover piece of roof: no shapes on it. from_door: least distance in cells between a door and a bay on one wall. steps: how high somebody stands on the steps, from the wall out: [how far out, height], straight lines between.",
+	"styles": {"timber": "shapes4_timber"},
+	"never": ["home_"],
+	"share": {"jetty": 0.5, "bay": 0.34, "chimney": 0.34, "steps": 0.8, "attic": 0.6, "braces": 0.6, "rafters": 0.65},
+	"most": [[24, 1], [44, 2], [9999, 3]],
+	"near": 15.0,
+	"heavy": 2,
+	"bracket_every": 3.0,
+	"ridge": 7.45,
+	"gable": 5,
+	"odd_gable": 3,
+	"from_door": 2,
+	"steps": [[-0.55, 0.0], [-0.22, 0.30], [0.24, 0.30], [0.36, 0.16], [0.50, 0.16], [0.64, 0.05], [0.84, 0.05], [0.95, 0.0]]
+}

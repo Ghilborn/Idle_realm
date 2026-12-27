@@ -108,6 +108,8 @@ func _town(buildings: Array, seed_value: int, kind: String) -> void:
 					one["dir"] = [p.dir.x, p.dir.y]
 				if p.has("clip"):
 					one["clip"] = p.clip
+				if p.has("turned"):
+					one["turned"] = true
 				if p.has("foot"):
 					one["foot"] = (p.foot as Array).map(func(q: Vector3) -> Array: return [q.x, q.y, q.z])
 				row.append(one)

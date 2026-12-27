@@ -1,21 +1,21 @@
-"""The owner's desert plants as pieces for the ground of a desert city (stages/stage_5.md, S5-05, S5-36; scripts/world3d/desert_city.gd).
+"""The owner's palms and the skull as pieces for the ground of a desert city (stages/stage_5.md, S5-05, S5-36; scripts/world3d/desert_city.gd).
 
-  w3 blender tools/world3d/pieces/desert.py 
+  model_in.py -- <his palm>.glb <dir> palm_1 --height=5.4 --tris=3000 --tile=1024 --floor=0.035     (and palm_2)
+  w3 blender tools/world3d/pieces/desert.py -- --palms=<dir>
      writes build/world3d/pieces/desert.blend and data/world3d/pieces/desert.json
   then bake_piece.py on it, out to assets/world3d/pieces
 
-Those with two levels: de_<name> for High and up, de_<name>_lo for the rest. They stand on 0, 0, 0.
+The Joshua trees and the cacti: desert_plants.py. They stand on 0, 0, 0.
 """
 import bmesh, bpy, json, math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 # piece: the model, how high (0 = as it is), the triangles of its two levels, how far it goes under the ground
-PLANTS = {'de_cactus_tall': ('cactus_tall', 0, 900, 420, .02), 'de_cactus_barrel': ('cactus_barrel', .55, 1600, 1600, .02),
-          'de_joshua': ('joshua', 0, 7000, 7000, .12),
-          'de_palm_a': ('palm_a', 0, 7000, 2600, .75), 'de_palm_b': ('palm_b', 0, 7000, 2600, .75), 'de_skull': ('skull_desert', 0, 800, 800, .03)}
+PLANTS = {'de_palm_a': ('palm_1', 0, 3000, 3000, .10), 'de_palm_b': ('palm_2', 0, 3000, 3000, .10), 'de_skull': ('skull_desert', 0, 800, 800, .03)}
 
-WELD = {'cactus_barrel': .012, 'palm_a': .004, 'palm_b': .004}  # corners so near (of its height) become one: thinned out no further than they hold together
+OWN = ['palm_1', 'palm_2']  # the pictures of models_desert, in order: his newer palms ("Palm Tree - 1 first.glb", "Palm Tree - 2 hq.glb" on main); the older ones have no colours
+O = dict((a[2:].split('=') + [''])[:2] for a in sys.argv if a.startswith('--'))
 
 
 
@@ -28,10 +28,14 @@ def bring(path, name):
 def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    about = {}
+    lists = os.path.join(REPO, 'data', 'world3d', 'pieces', 'desert.json')
+    about, tiles = json.load(open(lists)) if os.path.exists(lists) else {}, []  # (the Joshua trees and the cacti: desert_plants.py)
     for piece, (model, high, fine, light, sink) in PLANTS.items():
-        ob = bring(os.path.join(REPO, 'tools', 'world3d', 'models_light', 'all.blend'), model)
-        array, layer = ob['array'], int(ob.data.materials[0]['layer'])
+        own = model in OWN
+        ob = bring(os.path.join(O['palms'], model + '.blend') if own else os.path.join(REPO, 'tools', 'world3d', 'models_light', 'all.blend'), model)
+        array, layer = ('models_desert', OWN.index(model)) if own else (ob['array'], int(ob.data.materials[0]['layer']))
+        for a in list(ob.data.color_attributes):  # (bake_piece.py writes its own)
+            ob.data.color_attributes.remove(a)
         me = ob.data
         co = np.empty(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get('co', co)
@@ -49,7 +53,7 @@ def main():
         bm = bmesh.new()  # (each face of the light copies had corners of its own: nothing can be thinned out so; the pictures' seams stay)
         bm.from_mesh(me)
         tall = max(v.co.z for v in bm.verts) - min(v.co.z for v in bm.verts)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=tall * WELD.get(model, .002))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=tall * .002)
         todo, specks = set(bm.verts), []  # what TRELLIS left hanging in the air beside the plant
         while todo:
             front = [todo.pop()]
@@ -94,10 +98,26 @@ def main():
                 bpy.ops.object.modifier_apply(modifier='d')
             lod.append(sum(len(f.vertices) - 2 for f in q.data.polygons))
         size = np.ptp(co, axis=0)
+        if own:
+            tiles.append(os.path.join(O['palms'], model))
         about[piece] = {'size': [round(float(size[0]), 2), round(float(size[2]), 2), round(float(size[1]), 2)], 'array': array, 'lod': lod}
         print('PIECE_', piece, about[piece], 'model', have, flush=True)
-    with open(os.path.join(REPO, 'data', 'world3d', 'pieces', 'desert.json'), 'w', newline='\n') as f:
+    with open(lists, 'w', newline='\n') as f:
         f.write('{\n' + ',\n'.join('\t%s: %s' % (json.dumps(k), json.dumps(v)) for k, v in about.items()) + '\n}\n')
+    for kind, name in (('col', 'albedo'), ('nrm', 'nrm')):  # side by side; the .import beside them cuts them into two layers
+        both = []
+        for t in tiles:
+            im = bpy.data.images.load('%s_%s.png' % (t, kind))
+            im.colorspace_settings.name, im.alpha_mode = 'Non-Color', 'CHANNEL_PACKED'
+            p = np.empty(im.size[0] * im.size[1] * 4, np.float32)
+            im.pixels.foreach_get(p)
+            both.append(p.reshape(im.size[1], im.size[0], 4))
+        big = np.concatenate(both, axis=1)
+        im = bpy.data.images.new(kind, big.shape[1], big.shape[0], alpha=kind == 'nrm')
+        im.colorspace_settings.name, im.alpha_mode = 'Non-Color', 'CHANNEL_PACKED'
+        im.pixels.foreach_set(big.ravel())
+        im.filepath_raw, im.file_format = os.path.join(REPO, 'assets', 'world3d', 'library', 'models_desert_%s.png' % name), 'PNG'
+        im.save()
     out = os.path.join(REPO, 'build', 'world3d', 'pieces', 'desert.blend')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=out)

@@ -32,6 +32,9 @@ const CAND_SAMPLE := 16  ## slots scored per piece in big rooms
 const SEAT_WAYS_FROM := 9  ## layout version from which a bench in the wall row is slid onto (seat_ways); older worlds keep their seats as they are
 const EXTRAS_FROM := 9  ## layout version from which a type's "extras" are set down once its rooms stand (_extras); older worlds keep their rooms as they are
 const EXTRA_TRIES := 24
+const FURNISH_FROM := 9  ## layout version from which a type with a file in FURNISH_DIR is furnished by it (_compose_room); older worlds keep their rooms as they are
+const FLAW_TRIES := 8  ## so many dice for a composed room to come out without a bare corner; then the best will do
+const FURNISH_DIR := "res://data/world3d/furnish/"
 const MAX_TRIES := 10  ## best candidates flood-checked per piece
 
 ## Cell states on a floor grid.
@@ -43,6 +46,8 @@ const SOFT := 4   ## walkable furniture (carpet, banner, ring)
 
 static var _rules: Dictionary = {}
 static var _types: Dictionary = {}
+static var _furnish: Dictionary = {}  ## type -> its file in FURNISH_DIR, _common.json merged under it; {} when it has none
+static var _furnish_lock := Mutex.new()  ## (houses are planned on other threads too)
 
 
 ## One storey being laid out, in building-local cells (0,0 = rect.position; the ring is wall).
@@ -119,6 +124,10 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	rules()
 	var type := String(building.get("type", ""))
 	var tdef: Dictionary = BuildingShape.versioned(_types.get(type, {}))
+	var plan := furnish_plan(type)
+	var plain := tdef
+	if not plan.is_empty():
+		tdef = _planned(tdef, plan, building)
 	var cfg: Dictionary = _rules.get("layout", {})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed_value, int(building.get("id", 0))])
@@ -175,7 +184,7 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 		var a := _attempt(tdef, cfg, rng, W, H, inner, entry, stories, sca, keep_stairs and attempt > 0)
 		if best.is_empty() or a.score < best.score:
 			best = a
-		if a.missing == 0 and int(a.get("moved", 0)) == 0 and not a.failed:
+		if best.missing == 0 and int(best.get("moved", 0)) == 0 and not best.failed and (int(best.flaws) == 0 or attempt >= FLAW_TRIES):
 			break
 	# A trade's own stations must be there (owner 2026-12-08: every blacksmith has a forge, an anvil and a
 	# smelter). Still missing one after the tries above: lay out again with only the stations in their rooms
@@ -192,6 +201,22 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 				best = a
 			if a.missing == 0 and not a.failed:
 				break
+		# New worlds: every smithy has all three, whatever its shape (the owner). Then its workshop is one hall without a shop beside it.
+		if tdef.has("composed") and (int(best.missing) > 0 or bool(best.failed)):
+			var hall := _stations_only(plain, own)
+			hall["rooms"] = (hall.rooms as Array).filter(func(r: Dictionary) -> bool: return (hall.furniture.get(r.type, []) as Array).any(func(t: Variant) -> bool: return own.has(t)))
+			hall["wing_room"] = (hall.rooms as Array)[0].type  # (and its wing belongs to it: the smelter may stand there)
+			for attempt in int(cfg.get("station_rescue_tries", 64)):
+				rng.seed = hash([seed_value, int(building.get("id", 0)), "hall", attempt])
+				var a := _attempt(hall, cfg, rng, W, H, inner, entry, stories, sc, attempt > 0)
+				if not a.failed and own.all(func(t: Variant) -> bool: return (a.floors[0] as Floor).pieces.any(func(q: Dictionary) -> bool: return q.tag == t)):
+					a.missing = 0
+					a.score = 0
+					a.problems = []
+				if a.score < best.score:
+					best = a
+				if a.missing == 0 and not a.failed:
+					break
 	var extras: Array = tdef.get("extras", [])
 	if BuildingShape.layout_version >= EXTRAS_FROM and not extras.is_empty() and not best.floors.is_empty():
 		# Room for all a trade keeps: other dice are tried too, as long as the rooms come out no worse without it.
@@ -257,6 +282,9 @@ static func _extras(fl: Floor, extras: Array, dice: int) -> int:
 	for want: Array in extras:
 		got <<= 1
 		var tag := String(want[1])
+		if fl.pieces.any(func(q: Dictionary) -> bool: return q.tag == tag and fl.rooms[q.room].type == want[0]):
+			got |= 1  # (a composed room has it already: "beside")
+			continue
 		var rule: Dictionary = _rules.get("pieces", {}).get(tag, {})
 		var kept := {}  # (cells somebody works on or stands at to use something)
 		for q: Dictionary in fl.pieces:
@@ -386,6 +414,9 @@ static func _extra_worth(fl: Floor, ri: int, rule: Dictionary, c: Vector2i, f: i
 static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerator, W: int, H: int,
 		inner: Rect2i, entry: Vector2i, stories: int, sc: Dictionary = {}, stair_vary := false) -> Dictionary:
 	var out := {"dropped_rooms": [], "problems": []}
+	if tdef.has("wing_room"):
+		cfg = cfg.duplicate()
+		cfg["wing_room"] = tdef["wing_room"]
 	if tdef.has("max_room_cells"):  # (a big tavern's taproom is one hall, not a taproom and storerooms)
 		cfg = cfg.duplicate()
 		cfg["max_room_cells"] = tdef["max_room_cells"]
@@ -459,7 +490,7 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		main_items = shared[sc.main]
 	if not _layout_floor(f0, inner, main_items, entry, keep0, rng, cfg, out, ctx):
 		out.problems.append("ground floor could not be laid out")
-		return {"floors": [], "stair": stair, "missing": 0, "failed": true, "score": 1 << 30,
+		return {"floors": [], "stair": stair, "missing": 0, "flaws": 0, "failed": true, "score": 1 << 30,
 			"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
 	if not sc.is_empty():
 		for pi in sc.parts.size():
@@ -473,7 +504,7 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 				pkeep.append(Rect2i(c, Vector2i.ONE))
 			if not _layout_floor(pf, sc.parts[pi], shared[pi], sc.entries[pi], pkeep, rng, cfg, out, ctx):
 				out.problems.append("a wing could not be laid out")
-				return {"floors": [], "stair": stair, "missing": 0, "failed": true, "score": 1 << 30,
+				return {"floors": [], "stair": stair, "missing": 0, "flaws": 0, "failed": true, "score": 1 << 30,
 					"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
 			_merge_floor(f0, pf, sc.parts[pi])
 		_join_parts(f0, sc, ctx)
@@ -502,21 +533,28 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		if s.begins_with("craft:"):
 			craft_service = s.trim_prefix("craft:")
 			break
+	ctx["upstairs"] = floors.size() > 1
 	for fl: Floor in floors:
 		_mark_wall_rows(fl)
 	_place_sets(floors[0], furn, pieces_cfg, rng, ctx, craft_service, out)
+	if tdef.has("composed"):
+		_room_for_the_light(floors[0], tdef, pieces_cfg, rng)
 	for fl: Floor in floors:
 		for ri in fl.rooms.size():
 			var rt := String(fl.rooms[ri].type)
 			var tags: Array = furn.get(rt, extra.get(rt, []))
+			if (tdef.get("composed", {}) as Dictionary).has(rt):
+				_compose_room(fl, ri, tdef.composed[rt], pieces_cfg, rng, ctx, craft_service, out)
+				continue
 			_furnish_room(fl, ri, tags, pieces_cfg, cfg, rng, ctx, craft_service, out)
 	for rt: Variant in out.dropped_rooms:
 		if back_rooms.has(String(rt)):
 			ctx.missing += 1  # (a room left out with its required station, the tailor's loom room: other dice)
 	var score: int = (1000 if failed else 0) + int(ctx.missing) * 100 + int(ctx.get("moved", 0)) * 20 + out.dropped_rooms.size()
+	score += int(ctx.get("flaws", 0)) * 3
 	if stories > 1 and floors.size() < 2 and BuildingShape.layout_version >= int(cfg.get("stair_side_landing_before", 8)):
 		score += 500  # (no stairs: one floor only when every try with stairs fails)
-	return {"floors": floors, "stair": stair, "missing": ctx.missing, "moved": int(ctx.get("moved", 0)), "failed": failed, "score": score,
+	return {"floors": floors, "stair": stair, "missing": ctx.missing, "moved": int(ctx.get("moved", 0)), "flaws": int(ctx.get("flaws", 0)), "failed": failed, "score": score,
 		"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
 
 
@@ -864,7 +902,7 @@ static func _layout_floor(fl: Floor, inner: Rect2i, items_in: Array, entry: Vect
 	fl.entry = entry
 	var items := items_in.duplicate(true)
 	if items.is_empty():
-		items = [{"type": "living_room", "weight": 4.0, "optional": false}]
+		items = [{"type": String(cfg.get("wing_room", "living_room")), "weight": 4.0, "optional": false}]
 	if fl.level == 0:
 		var pubs: Array = cfg.get("public_rooms", [])
 		for k in items.size():
@@ -989,6 +1027,9 @@ static func _stations_only(tdef: Dictionary, own: Array) -> Dictionary:
 		var tags: Array = furn[rt]
 		if tags.any(func(t: Variant) -> bool: return own.has(t)):
 			furn[rt] = tags.filter(keep)
+			if (lean.get("composed", {}) as Dictionary).has(rt):  # (the same for a room that is composed)
+				var all: Dictionary = lean.composed[rt]
+				lean.composed[rt] = {"focal": all.get("focal", []), "stations": all.get("stations", []), "lean": true}
 	return lean
 
 
@@ -1002,6 +1043,9 @@ static func _no_stairs(sc: Dictionary) -> Dictionary:
 ## workbench) are required there, though optional elsewhere (owner 2026-12-08: every trade has its station).
 static func _pieces_for(tdef: Dictionary) -> Dictionary:
 	var base: Dictionary = _rules.get("pieces", {})
+	if tdef.has("own_pieces"):
+		base = base.duplicate()
+		base.merge(tdef.own_pieces, true)
 	var own: Array = tdef.get("stations", [])
 	var ovr: Dictionary = tdef.get("piece_overrides", {})
 	if own.is_empty() and ovr.is_empty():
@@ -1503,11 +1547,381 @@ static func _furnish_room(fl: Floor, ri: int, tags: Array, pieces_cfg: Dictionar
 			out.problems.append("no %s in %s (floor %d, %d cells)" % [tag, room.type, fl.level, ncells])
 
 
+# --- Composed rooms (layout version 9, S3-37) --------------------------------------------------------
+
+## How this type's rooms are furnished in new worlds, {} when they are furnished as before (an older world, or no file). The file:
+##   "layout": the rooms, as in building_types.json; "from_cells", "to_cells": only in a house whose ground floor has so many cells; "stories": 1 or 2 (or more), "shaped": with wings or without;
+##   "wing_room": what a wing is that gets none of these; "extras": in place of the type's own (_extras);
+##   "rooms": {room type: {focal, group, by_fire, stations, corners, walls, small, fill}}, lists of furniture tags, see _compose_room;
+##   "pieces": rules of its own for some tags, over furniture.json; "clutter": what only the picture shows (Furnish).
+static func furnish_plan(type: String) -> Dictionary:
+	if BuildingShape.layout_version < FURNISH_FROM or type.begins_with("_"):
+		return {}
+	_furnish_lock.lock()
+	if not _furnish.has(type):
+		var file := FURNISH_DIR + type + ".json"
+		var plan: Dictionary = {}
+		if FileAccess.file_exists(file):
+			var common := GameData.load_json(FURNISH_DIR + "_common.json")
+			plan = GameData.load_json(file)
+			for part: String in ["pieces", "clutter"]:
+				var all: Dictionary = (common.get(part, {}) as Dictionary).duplicate()
+				all.merge(plan.get(part, {}), true)
+				plan[part] = all
+			plan["common"] = common
+		_furnish[type] = plan
+	var out: Dictionary = _furnish[type]
+	_furnish_lock.unlock()
+	return out
+
+
+## `tdef` with the rooms and pieces of its plan.
+static func _planned(tdef: Dictionary, plan: Dictionary, building: Dictionary) -> Dictionary:
+	var out := tdef.duplicate()
+	if plan.has("layout"):
+		var cells := 0
+		for part: Rect2i in BuildingShape.parts_of(building):
+			cells += maxi(part.size.x - 2, 1) * maxi(part.size.y - 2, 1)
+		out["rooms"] = (plan.layout as Array).filter(func(r: Dictionary) -> bool: return cells >= int(r.get("from_cells", 0)) and cells < int(r.get("to_cells", 1 << 20)) \
+				and (not r.has("shaped") or BuildingShape.is_shaped(building) == bool(r.shaped)) and (not r.has("stories") or mini(int(building.get("stories", 1)), 2) == int(r.stories)))
+	out["own_pieces"] = plan.pieces
+	out["composed"] = plan.rooms
+	for part: String in ["wing_room", "extras"]:
+		if plan.has(part):
+			out[part] = plan[part]
+	return out
+
+
+## Furnishes a room as a picture is composed (GUIDE.md 6.1, 6.4): first the one light, on a back wall at the end of the longest view from the
+## door; the main group within three cells of it; the stations; something tall in every corner that has a back wall; the way through is kept
+## free; the walls are filled from the back corner outward; small things last. Nothing stands with its back to a front wall.
+static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dictionary, rng: RandomNumberGenerator, ctx: Dictionary,
+		craft_service: String, out: Dictionary) -> void:
+	var room: Dictionary = fl.rooms[ri]
+	var most := float(room.cells.size()) * float(want.get("fill", 0.45))
+	var put := func(tag: String, worth: Callable) -> Dictionary:
+		var rule: Dictionary = pieces_cfg.get(tag, {"sizes": [[1, 1]], "place": "wall"})
+		if rule.get("unique", false) and fl.pieces.any(func(q: Dictionary) -> bool: return q.tag == tag):
+			return {}
+		return fl.pieces[-1] if _put(fl, ri, tag, rule, rng, ctx, craft_service, worth) else {}
+	# The light.
+	var focal := {}
+	for tag: String in want.get("focal", []):
+		focal = _piece_of(fl, ri, tag)  # (a forge stands already: _place_sets)
+		if focal.is_empty():
+			focal = put.call(tag, func(c: Dictionary) -> float: return _focal_worth(fl, ri, c))
+		if focal.is_empty() and pieces_cfg.get(tag, {}).get("required", false) and _place_one(fl, ri, tag, pieces_cfg[tag], rng, ctx, craft_service):
+			focal = fl.pieces[-1]  # (no back wall for it, a counter in a narrow wing: as before)
+		if not focal.is_empty():
+			break
+	if focal.is_empty() and not (want.get("focal", []) as Array).is_empty() and not fl.pieces.any(func(q: Dictionary) -> bool: return q.tag in want.focal):  # (a wing beside the room that has it goes without)
+		ctx.missing += 1
+		out.problems.append("nothing for the light in %s (floor %d, %d cells)" % [room.type, fl.level, room.cells.size()])
+	var fire := Rect2i(focal.pos, focal.size) if not focal.is_empty() else Rect2i(room.entry, Vector2i.ONE)
+	# (the ends of a forge are kept for its bellows: _extras)
+	var ends: Array[int] = []
+	if not focal.is_empty() and focal.tag == "forge" and not want.get("lean", false):
+		var along := DIRS[(int(focal.facing) + 1) % 4].abs()
+		for c: Vector2i in [focal.pos - along, focal.pos + (Vector2i(focal.size) - Vector2i.ONE) * along + along]:
+			for back: Vector2i in [Vector2i.ZERO, DIRS[focal.facing]]:
+				var i := (c + back).y * fl.w + (c + back).x
+				if Rect2i(0, 0, fl.w, fl.h).has_point(c + back) and fl.state[i] == FREE:
+					fl.state[i] = RESV
+					ends.append(i)
+	var alone: bool = not fl.rooms.any(func(r: Dictionary) -> bool: return r.type == "bedroom") and fl.level == 0 and not ctx.get("upstairs", false)
+	for tag: String in (want.get("one_room", []) as Array if alone and not focal.is_empty() else []):
+		# (a bed in a house of one room: in a corner away from the light, else in the wing; before the fire only when there is no other place)
+		var rule: Dictionary = pieces_cfg.get(tag, {})
+		var good := not (put.call(tag, func(c: Dictionary) -> float: return _aside_worth(fl, ri, c, focal)) as Dictionary).is_empty()
+		for k in fl.rooms.size():
+			if not good and k != ri:
+				good = _put(fl, k, tag, rule, rng, ctx, craft_service, func(c: Dictionary) -> float: return _aside_worth(fl, k, c, focal))
+		if not good:
+			ctx["flaws"] = int(ctx.get("flaws", 0)) + 3
+			if not _place_one(fl, ri, tag, rule, rng, ctx, craft_service) and rule.get("required", false):
+				ctx.missing += 1
+				out.problems.append("no %s in %s (floor %d, %d cells)" % [tag, room.type, fl.level, room.cells.size()])
+	for tag: String in want.get("stations", []):
+		if _piece_of(fl, ri, tag).is_empty() and not _place_one(fl, ri, tag, pieces_cfg.get(tag, {}), rng, ctx, craft_service) \
+				and pieces_cfg.get(tag, {}).get("required", false):
+			ctx.missing += 1
+			out.problems.append("no %s in %s (floor %d, %d cells)" % [tag, room.type, fl.level, room.cells.size()])
+	for tag: String in want.get("beside", []):  # (what belongs to the light and the stations, before anything else takes its place)
+		put.call(tag, func(c: Dictionary) -> float:
+			if _in_room(fl, ri, c.pos):  # (only in the row of the back walls, where nobody walks; else _extras looks for a place)
+				return -INF
+			var s := 0.0
+			for q: Dictionary in room.pieces:
+				if q.role == "workstation" and q.tag != "anvil":
+					s -= _rect_dist(Rect2i(q.pos, q.size), Rect2i(c.pos, c.size))
+			return s)
+	# The group before it.
+	for g: Dictionary in want.get("group", []):
+		if room.cells.size() < int(g.get("from_cells", 0)) or (g.has("instead_of") and not _piece_of(fl, ri, String(g.instead_of)).is_empty()):
+			continue
+		var host: Dictionary = put.call(String(g.tag), func(c: Dictionary) -> float: return _group_worth(fl, ri, c, focal))
+		if host.is_empty():
+			ctx["flaws"] = int(ctx.get("flaws", 0)) + int(g.get("flaw", 1))
+			continue
+		var seat := String(g.get("seat", ""))
+		if seat != "":
+			var rule: Dictionary = (pieces_cfg.get(seat, {}) as Dictionary).duplicate()
+			rule["per_host"] = int(g.get("seats", 2))
+			for k in int(g.get("seats", 2)):
+				if not _place_one(fl, ri, seat, rule, rng, ctx, craft_service):
+					break
+	for tag: String in want.get("by_fire", []):
+		var one: Dictionary = put.call(tag, func(c: Dictionary) -> float: return _fireside_worth(fl, ri, c, focal))
+		if not one.is_empty() and not focal.is_empty():
+			one.facing = _toward(Rect2i(one.pos, one.size), focal.pos + focal.size / 2)
+	# The corners, and the way through.
+	var tall: Array = want.get("corners", [])
+	var next := rng.randi_range(0, maxi(0, tall.size() - 1)) if want.get("corners_vary", true) else 0
+	for corner: Vector2i in corners_of(fl, ri):
+		if _corner_held(fl, ri, corner):
+			continue
+		var done := false
+		for k in tall.size():
+			if not (put.call(String(tall[(next + k) % tall.size()]), func(c: Dictionary) -> float: return 1.0 if _holds(c, corner) else -INF) as Dictionary).is_empty():
+				next += k + 1
+				done = true
+				break
+		if not done and not tall.is_empty():
+			ctx["flaws"] = int(ctx.get("flaws", 0)) + 1
+	var held := _keep_way(fl, ri, focal)
+	# A big room has islands in its middle ("middle"), one for every "isle_cells" cells (14), with a way round each.
+	var isles: Array = want.get("middle", [])
+	for k in mini(isles.size(), room.cells.size() / int(want.get("isle_cells", 14))):
+		put.call(String(isles[k]), func(c: Dictionary) -> float: return _isle_worth(fl, ri, c))
+	# The walls from the back corner outward, then the small things.
+	var back: Vector2i = room.rect.position
+	for tag: String in want.get("walls", []):
+		if _floor_fill(fl, ri) < most:
+			put.call(tag, func(c: Dictionary) -> float: return -INF if c.facing != 1 and c.facing != 2 else -0.6 * _dist(Rect2i(c.pos, c.size), back) + (0.8 if _touches(fl, ri, c) else 0.0))
+	for tag: String in want.get("small", []):
+		if _floor_fill(fl, ri) < most:
+			put.call(tag, func(c: Dictionary) -> float: return (1.5 if _touches(fl, ri, c) else 0.0) - 0.15 * _rect_dist(Rect2i(c.pos, c.size), fire))
+	for i: int in held + ends:
+		if fl.state[i] == RESV:
+			fl.state[i] = FREE
+
+
+## A room whose light finds no back wall (a narrow wing behind the door) gives its name to the biggest room that has one ("may_move").
+static func _room_for_the_light(fl: Floor, tdef: Dictionary, pieces_cfg: Dictionary, rng: RandomNumberGenerator) -> void:
+	for ri in fl.rooms.size():
+		var type := String(fl.rooms[ri].type)
+		var want: Dictionary = tdef.composed.get(type, {})
+		if not want.get("may_move", false):
+			continue
+		var best := -1
+		for k in fl.rooms.size():
+			for tag: String in want.focal:
+				var rule: Dictionary = (pieces_cfg[tag] as Dictionary).duplicate()
+				rule.merge({"required": true, "outer_strict": true}, true)
+				if (k == ri or best != ri and (best < 0 or fl.rooms[k].cells.size() > fl.rooms[best].cells.size())) and not _cands(fl, k, rule, "wall", rng, 0).is_empty():
+					best = k
+		if best >= 0 and best != ri:
+			var was := String(fl.rooms[best].type)
+			fl.rooms[best].type = type
+			fl.rooms[ri].type = was if fl.rooms[ri].cells.size() >= 4 else String(tdef.get("wing_room", "storeroom"))
+		return
+
+
+## Lays one piece down at the best of all its places, by `worth` (candidate -> how good, -INF: not there). A piece at a wall has a back wall
+## (north or west) behind it. The biggest size that fits.
+static func _put(fl: Floor, ri: int, tag: String, rule: Dictionary, rng: RandomNumberGenerator, ctx: Dictionary, craft_service: String, worth: Callable) -> bool:
+	var all := rule.duplicate()
+	all["required"] = true  # (all places are looked at, not a sample)
+	var place := String(rule.get("place", "wall"))
+	if place == "wall":
+		if not all.has("faces"):
+			all["faces"] = [1.0, 2.0]
+		if rule.get("back_wall_only", false):
+			all["outer_strict"] = true
+	elif place != "centre":
+		return _place_one(fl, ri, tag, rule, rng, ctx, craft_service)
+	var base := {"tag": tag, "room": ri, "blocks": bool(rule.get("blocks", true)), "role": String(rule.get("role", "")),
+		"craft": craft_service if rule.get("craft_from_building", false) and craft_service != "" else String(rule.get("craft", "")),
+		"gap": [], "kids": 0, "seat_ends": bool(rule.get("seat_ends", false))}
+	for strict: bool in ([true, false] if rule.get("gap_behind", false) else [false]):
+		all["gap_strict"] = strict
+		for si in (rule.get("sizes", DEFAULT_SIZES) as Array).size():
+			var cands := _cands(fl, ri, all, place, rng, si)
+			for c: Dictionary in cands:
+				c.score = float(c.score) * 0.25 + float(worth.call(c))
+			cands = cands.filter(func(c: Dictionary) -> bool: return c.score > -INF)
+			if _try_cands(fl, ri, cands, base, ctx):
+				return true
+	return false
+
+
+## The light stands at the end of the longest view from the way in, not in a corner, with room before it, and never beside a door.
+static func _focal_worth(fl: Floor, ri: int, c: Dictionary) -> float:
+	var room: Dictionary = fl.rooms[ri]
+	var R: Rect2i = room.rect
+	var r := Rect2i(c.pos, c.size)
+	var free := 0
+	var mid: Vector2i = c.pos + c.size / 2
+	while free < 6 and _in_room(fl, ri, mid + DIRS[c.facing] * (free + 1)):
+		free += 1
+	var ends: int = mini(r.position.x - R.position.x, R.end.x - r.end.x) if c.facing % 2 == 0 else mini(r.position.y - R.position.y, R.end.y - r.end.y)
+	var s := float(_dist(r, room.entry)) + 0.5 * free + 1.2 * mini(ends, 1)
+	for d: Vector2i in room.resv:
+		if _dist(r, d) <= 1:
+			s -= 3.0
+	return s
+
+
+## The table two cells before the light, in line with it.
+static func _group_worth(fl: Floor, ri: int, c: Dictionary, focal: Dictionary) -> float:
+	var r := Rect2i(c.pos, c.size)
+	var s := 0.0
+	for d in DIRS:  # (room to sit down)
+		s += 0.5 if _open_cell(fl, c.pos.x + d.x * (c.size.x if d.x > 0 else 1), c.pos.y + d.y * (c.size.y if d.y > 0 else 1), ri) else 0.0
+	for d: Vector2i in fl.rooms[ri].resv:
+		s -= 1.5 if _dist(r, d) <= 1 else 0.0
+	if focal.is_empty():
+		return s
+	var fr := Rect2i(focal.pos, focal.size)
+	var far := _rect_dist(fr, r)
+	var side := absf((c.pos.x + c.size.x * 0.5) - (fr.position.x + fr.size.x * 0.5)) if focal.facing % 2 == 0 else absf((c.pos.y + c.size.y * 0.5) - (fr.position.y + fr.size.y * 0.5))
+	return s - INF if far < 2 else s - absf(far - 2) * 1.5 - (6.0 if far > 3 else 0.0) - side * 0.8
+
+
+## Well away from the light and not in the view of it.
+static func _aside_worth(fl: Floor, ri: int, c: Dictionary, focal: Dictionary) -> float:
+	var r := Rect2i(c.pos, c.size)
+	var fr := Rect2i(focal.pos, focal.size)
+	var before := fr
+	for k in 4:
+		before = before.merge(Rect2i(fr.position + DIRS[focal.facing] * k, fr.size))
+	if before.intersects(r) or _rect_dist(fr, r) < 2:
+		return -INF
+	var s := 0.4 * minf(_rect_dist(fr, r), 5.0)
+	for d: Vector2i in fl.rooms[ri].resv:
+		s -= 1.0 if _dist(r, d) <= 1 else 0.0
+	return s
+
+
+## An island: open floor beside it, away from the ways in, rather in the front half of the room where the floor is bare.
+static func _isle_worth(fl: Floor, ri: int, c: Dictionary) -> float:
+	var r := Rect2i(c.pos, c.size)
+	var s := 0.0
+	var shut := 0
+	for d in 4:  # (one side may touch something in a narrow room, but never a near wall)
+		for c2: Vector2i in _front_row(r, d):
+			if not _in_room(fl, ri, c2):
+				shut += 9 if d == 1 or d == 2 else 1
+				break
+			if fl.state[c2.y * fl.w + c2.x] == BLOCK:
+				shut += 1
+				break
+	if shut > 1:
+		return -INF
+	s -= 2.5 * shut
+	for d: Vector2i in fl.rooms[ri].resv:
+		s -= 2.0 if _dist(r, d) <= 1 else 0.0
+	for p: Dictionary in fl.rooms[ri].pieces:  # (spread over the floor, not in a row)
+		if p.role == "counter" or p.tag == "work_table" or p.tag == "goods_table" or p.tag.begins_with("isle_"):
+			s += minf(_rect_dist(Rect2i(p.pos, p.size), r), 5.0) * 1.1
+	var R: Rect2i = fl.rooms[ri].rect
+	return s - 0.6 * (Vector2(r.position) + Vector2(r.size) * 0.5).distance_to(Vector2(R.position) + Vector2(R.size) * 0.58)
+
+
+## A chair at the fire: at the side of its front, not in the way of the light.
+static func _fireside_worth(fl: Floor, ri: int, c: Dictionary, focal: Dictionary) -> float:
+	if focal.is_empty():
+		return 0.0
+	var r := Rect2i(c.pos, c.size)
+	var far := _rect_dist(Rect2i(focal.pos, focal.size), r)
+	if far > 3 or c.pos in _front_row(Rect2i(focal.pos, focal.size), focal.facing):
+		return -INF
+	var s := -float(absi(far - 2)) * 1.5
+	for d: Vector2i in fl.rooms[ri].resv:
+		s -= 2.0 if _dist(r, d) <= 1 else 0.0
+	return s
+
+
+## The room's corners that have a back wall (north or west): the back corner first. The one between two front walls stays open.
+static func corners_of(fl: Floor, ri: int) -> Array[Vector2i]:
+	var R: Rect2i = fl.rooms[ri].rect
+	var out: Array[Vector2i] = []
+	for c: Vector2i in [R.position, Vector2i(R.end.x - 1, R.position.y), Vector2i(R.position.x, R.end.y - 1)]:
+		if _in_room(fl, ri, c) and not c in out:
+			out.append(c)
+	return out
+
+
+## Would this piece stand in that corner: on its cell, or in the wall row behind it?
+static func _holds(p: Dictionary, corner: Vector2i) -> bool:
+	for y in p.size.y:
+		for x in p.size.x:
+			var c: Vector2i = p.pos + Vector2i(x, y)
+			if c == corner or c + DIRS[p.facing] == corner:
+				return true
+	return false
+
+
+## Something tall stands there, or the stairs.
+static func _corner_held(fl: Floor, ri: int, corner: Vector2i) -> bool:
+	for d in DIRS:
+		var c := corner + d
+		if c.x >= 0 and c.y >= 0 and c.x < fl.w and c.y < fl.h and fl.state[c.y * fl.w + c.x] == HOLE:
+			return true
+	return (fl.rooms[ri].pieces as Array).any(func(p: Dictionary) -> bool: return p.blocks and p.role != "seat" and p.tag != "table" and _holds(p, corner))
+
+
+static func _touches(fl: Floor, ri: int, c: Dictionary) -> bool:
+	var r := Rect2i(c.pos, c.size)
+	for p: Dictionary in fl.rooms[ri].pieces:
+		if p.role != "seat" and p.facing == c.facing and _rect_dist(Rect2i(p.pos, p.size), r) == 1:
+			return true
+	return false
+
+
+## Keeps the shortest way free from where one comes in to the light and to every other door and stair of the room. -> the cells it took.
+static func _keep_way(fl: Floor, ri: int, focal: Dictionary) -> Array[int]:
+	var room: Dictionary = fl.rooms[ri]
+	var from := {}
+	var todo: Array[Vector2i] = [room.entry]
+	from[room.entry] = room.entry
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_front()
+		for d in DIRS:
+			if not from.has(c + d) and _open_cell(fl, c.x + d.x, c.y + d.y, ri):
+				from[c + d] = c
+				todo.append(c + d)
+	var goals: Array = (room.resv as Array).duplicate()
+	if not focal.is_empty():
+		goals.append(_access_cell(fl, focal))
+	var out: Array[int] = []
+	for g: Vector2i in goals:
+		var c := g
+		while from.has(c) and c != room.entry:
+			var i := c.y * fl.w + c.x
+			if fl.state[i] == FREE:
+				fl.state[i] = RESV
+				out.append(i)
+			c = from[c]
+	return out
+
+
 static func _room_fill(fl: Floor, ri: int) -> int:
 	var n := 0
 	for p: Dictionary in fl.rooms[ri].pieces:
 		if p.blocks:
 			n += p.size.x * p.size.y
+	return n
+
+
+## The same for composed rooms: what stands in the wall row takes no floor from the room.
+static func _floor_fill(fl: Floor, ri: int) -> int:
+	var n := 0
+	for p: Dictionary in fl.rooms[ri].pieces:
+		if p.blocks:
+			for y in p.size.y:
+				for x in p.size.x:
+					n += 1 if _in_room(fl, ri, p.pos + Vector2i(x, y)) else 0
 	return n
 
 

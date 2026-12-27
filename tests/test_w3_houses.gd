@@ -13,7 +13,8 @@ func _init(the_runner: Object) -> void:
 
 func cases() -> Array:
 	return [["world3d: every row of the house kit has its model", every_row_has_its_model], ["world3d: house pieces beside each other meet", neighbours_meet],
-			["world3d: log houses in their own wood", log_houses_in_their_own_wood], ["world3d: chimney smoke goes with the roof", smoke_goes_with_the_roof]]
+			["world3d: log houses in their own wood", log_houses_in_their_own_wood], ["world3d: chimney smoke goes with the roof", smoke_goes_with_the_roof],
+			["world3d: no open corner under the eaves beside a gable", creases_end_at_the_eaves], ["world3d: the boards of a gable end over the corner of the house", boards_end_at_the_corner]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -90,3 +91,51 @@ func smoke_goes_with_the_roof() -> void:
 		var c: Color = KitHouse._lining(KitHouse.LININGS[end]).arrays[Mesh.ARRAY_COLOR][0]
 		_check(fposmod(c.a8 / 255.0 * 64.0, 1.0) > 0.72 and int(c.a8 / 255.0 * 64.0) == KitHouse.LININGS[end], "the lining%s of a roof stays in the air when the roof opens" % end)
 	_check((load("res://shaders/world3d/set_lit.gdshader") as Shader).code.contains("fract(COLOR.a * 64.0) > 0.7"), "the shader does not know a lining")
+
+
+## Where the eave of a wing starts at the gable of the main roof, one piece leads the valley between them down to it (KitHouse._crease_at_gable):
+## in made-up corners both ways round, in every cover, and in every house of a city.
+func creases_end_at_the_eaves() -> void:
+	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KIT)).pieces
+	for way: String in ["x", "y"]:
+		var on := Vector2(0.0, 1.0) if way == "x" else Vector2(1.0, 0.0)  # along the wing's eave
+		var eave := "ry_eave" if way == "x" else "rx_eave"
+		for cover: String in ["steep", "shallow", "steep_thatch", "shallow_thatch", "steep_clay", "shallow_clay", "shallow_log"]:
+			var row := func(id: String, at: Vector2) -> Dictionary: return {"id": id, "sheet": "kit4/roofs_" + cover, "role": "roof", "u": at.x, "v": at.y, "z": 83.5}
+			var ids: Array = KitHouse.put_right([row.call("val_mid", Vector2(4.0, 4.0)), row.call("g%s_up0" % way, Vector2(4.5, 4.0) if way == "x" else Vector2(4.0, 4.5)), row.call(eave, Vector2(4.0, 4.0) + on),
+				row.call(eave, Vector2(4.0, 4.0) + on * 2.0), row.call("val_mid", Vector2(3.0, 3.0)).merged({"z": 122.7}, true)], "", [], 1).map(func(o: Dictionary) -> String: return o.id)
+			_check(ids == ["val_end_" + way] + (["val_lead"] if not cover.contains("_") else []) + ["g%s_up0" % way, eave + "_val", eave, "val_mid"], "%s, %s: %s" % [cover, way, ids])
+			for id: String in ["val_end_" + way, eave + "_val"]:
+				_check(rows.has("roofs_%s/%s" % [cover, id]), "no model for %s in %s" % [id, cover])
+	var many := 0
+	for b: Dictionary in WorldCache.shared(7, runner.get("_world_cfg")).town.buildings:
+		if not bool(b.get("placeholder", false)) or bool(b.get("plot", false)) or (b.get("parts", []) as Array).size() < 2:
+			continue
+		var full := BuildingKit.assemble(b, {"mode": "full"})
+		var view := KitHouse.put_right(full, b.type, [], 1)
+		for g: Dictionary in full:
+			var way := String(g.id).substr(1, 1)
+			if not String(g.id) in ["gx_up0", "gy_up0"] or not full.any(func(o: Dictionary) -> bool: return o.id == "val_mid" and absf(o.z - g.z) < 1.0 and _foot(g).distance_to(Vector2(o.u, o.v)) < 0.1):
+				continue
+			many += 1
+			_check(view.any(func(o: Dictionary) -> bool: return o.id == "val_end_" + way and _foot(g).distance_to(Vector2(o.u, o.v)) < 0.1), "%s #%d has an open corner at %s" % [b.type, b.sid, _foot(g)])
+	_check(many > 0, "no such corner in the whole city")
+
+
+func _foot(g: Dictionary) -> Vector2:
+	return Vector2(g.u, g.v) - (Vector2(0.5, 0.0) if String(g.id).begins_with("gx") else Vector2(0.0, 0.5))
+
+
+## The far slope of a roof is never seen, only the board along its edge: at its foot it ends over the corner of the house as the camera sees it
+## (level things go half as far down the picture as to the side, so what stands out from the wall counts as further along it). Where another roof
+## goes on there it runs into its slates.
+func boards_end_at_the_corner() -> void:
+	for start: String in ["slate_steep", "slate_shallow", "thatch_steep", "thatch_shallow", "clay_steep", "clay_shallow", "log_shallow"]:
+		for side: String in ["l", "r"]:
+			var past := -INF
+			for p in _points("%s_rim_foot_%s" % [start, side]):
+				past = maxf(past, p.x * (1.0 if side == "r" else -1.0) + p.z - 0.5)
+			_check(past < 0.17 and past > -0.1, "%s_rim_foot_%s ends %.2f past the corner" % [start, side, past])
+	var board := {"id": "gy_dn0_rim", "sheet": "kit4/roofs_steep", "role": "roof", "u": 4.0, "v": 4.5, "z": 0.0}
+	var eave := {"id": "rx_eave", "sheet": "kit4/roofs_steep", "role": "roof", "u": 3.0, "v": 4.0, "z": 0.0}
+	_check(KitHouse.eave_beside(board, [board]).id == "gy_dn0_rim" and KitHouse.eave_beside(board, [board, eave]).id == "gy_dn0_rim_on", "a board stops short of the roof beside it")

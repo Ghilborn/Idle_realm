@@ -14,7 +14,8 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: the kerb turns corners without a gap", corners], ["world3d: the kerb lines the city's roads", city]]
+	return [["world3d: the kerb turns corners without a gap", corners], ["world3d: the kerb lines the city's roads", city],
+		["world3d: after a jump the kerb lies as it does after a fresh start", jump]]
 
 
 ## A made-up street: corners both ways, a slanting edge, two roads that touch at a corner, a door.
@@ -103,3 +104,56 @@ func city() -> void:
 	kerb.free()
 	ground.free()
 	world.free()
+
+
+## Two places of the city one after the other, as after a waystone: what the screen shows is only ready when its kerb is, and the first
+## place leaves nothing wrong behind.
+func jump() -> void:
+	var origin := Iso3D.origin
+	var gen := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var world := WorldMap.new()
+	world.draws = false
+	world.setup(gen, runner.get("_world_cfg"))
+	world.load_radius_chunks = 1
+	(runner.get("root") as Node).add_child(world)
+	var ground := Ground3D.new()
+	(runner.get("root") as Node).add_child(ground)
+	ground.world = world
+	ground._look_into(world)
+	var known := {}
+	ground.kerb_known.connect(func(c: Vector2i) -> void: known[c] = true)
+	var fresh := KerbLines.of_world(gen, ground.world_kind)
+	var kerbs := 0
+	for at: Vector2i in [Vector2i(50, -28), Vector2i(57, -24)]:
+		Iso3D.origin = at
+		world.update_around(at)
+		var mid := world.cell_to_chunk(at)
+		var seen: Array[Vector2i] = []
+		for d: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+			seen.append(mid + d)
+		for c in seen:  # (as the view does: first what is loaded, without a look at what lies beyond)
+			while not ground._chunks.has(c) and not ground.load_chunk(c):
+				pass
+		ground._send()
+		for c in ground.round_them(seen):
+			world._load_chunk(c)
+		_check(ground.round_them(seen).is_empty(), "the ground asks for ever more chunks round %s" % at)
+		for c in seen:
+			var tries := 0
+			while not ground.is_ready(c) and tries < 5000:
+				tries += 1
+			_check(tries < 5000, "chunk %s is never ready" % c)
+			if not ground._in_town(c * 16):
+				continue
+			_check(known.has(c) and not ground._rough.has(c), "chunk %s shows without its kerb" % c)
+			for y in 16:
+				for x in 16:
+					var cell := c * 16 + Vector2i(x, y)
+					var a := ground.kerb.spans_at(cell)
+					var b := fresh.spans_at(cell)
+					kerbs += b.size()
+					_check(a.size() == b.size() and (a.is_empty() or a[0].at == b[0].at), "the kerb at %s is not that of a fresh start" % cell)
+	_check(kerbs > 50, "only %d pieces of kerb were compared" % kerbs)
+	ground.free()
+	world.free()
+	Iso3D.origin = origin

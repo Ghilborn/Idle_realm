@@ -305,6 +305,14 @@ func front_only() -> void:
 	var tower := AABB(Vector3(-14.0, 0.0, 6.0), Vector3(2.0, 6.0, 2.0))
 	_check(ShadowKeeper.falls_in(to_camera, half, tower, Vector3(0.8, -0.45, -0.4)), "a shadow that falls into the picture is left out")
 	_check(not ShadowKeeper.falls_in(to_camera, half, tower, Vector3(-0.8, -0.45, 0.4)), "a shadow that falls the other way is drawn")
+	var slim := PackedVector3Array([Vector3(0, 0, 0), Vector3(4, 0, 4), Vector3(0, 3, 0), Vector3(4, 3, 4)])  # a wall that runs across its box
+	var corners := ShadowKeeper.outermost(slim)
+	_check(slim.has(corners[0]) and Array(slim).all(func(p: Vector3) -> bool: return corners.has(p)), "a corner of the wall is forgotten: %s" % corners)
+	for way: Vector3 in [Vector3(0.8, -0.45, -0.4), Vector3(-0.8, -0.45, 0.4), Vector3(0.1, -1.0, 0.1)]:
+		for off in range(-24, 25, 4):
+			var there := Transform3D(Basis.IDENTITY, Vector3(off, 0, -off)) * slim
+			if ShadowKeeper.touches(to_camera, half, there, way):
+				_check(ShadowKeeper.falls_in(to_camera, half, AABB(there[0], Vector3(4, 3, 4)), way), "the corners reach further than their box")
 	cam.free()
 
 

@@ -59,7 +59,7 @@ static func runs(view: Array) -> Array[Dictionary]:
 			elif id_.begins_with("shop_") or id_.begins_with("porch") or id_.begins_with("lean") or id_.begins_with("awning"):
 				free = float(c.porch)
 			elif p.role in ["dressing", "addon"] and not id_.begins_with("post_"):
-				free = float(c.thing)
+				free = float(p.get("keep", c.thing))  # (HouseShapes: a bay, a chimney)
 			if free >= 0.0:
 				if not shut.has(line):
 					shut[line] = []

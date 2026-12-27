@@ -14,6 +14,7 @@ extends Node3D
 
 const KIT := "res://data/world3d/kit.json"
 const FILES := "res://assets/world3d/kit/%s.glb"
+const UNSEEN := "res://data/world3d/kit/unseen.json"  # tools/world3d/kit_unseen.py: what stands behind other parts of its own model
 const NUMBERS := "res://data/world3d/kit/numbers.res"  # tools/world3d/kit_numbers.gd
 const FULL_SHADE := 5  # from this quality step on a house throws the shadow of every beam
 const KEEP := 40  # finished houses that stay in memory though nobody uses them
@@ -24,9 +25,11 @@ const DROP_AFTER := 6.0  # seconds closed until the rooms go
 const EVEN := Vector2(0.10, 0.13)  # how much of the fire and of the lamps is everywhere in the rooms
 const EAVES := 2.41  # the height of the eave line over a one-storey house
 const SAG := 0.010  # how far a ridge hangs in its middle, for each unit of its length
+const EAVE_OUT := 0.92  # how far a roof's eave lies from the middle of its lowest cell
 const STUB := 0.58  # the top of a low wall in the opened view: the near corner posts end there (the pieces with "clip")
 const WAVE := 0.022  # how uneven a slope is
-const JOINED := ["sandstone"]  # no small roof by itself beside the main one: JoinedRoof plans these (the others have it too, but were approved as they are)
+const JOINED := ["sandstone"]  # no small roof by itself beside the main one: JoinedRoof plans these
+const TURNED_ROOF := preload("res://scripts/world3d/turned_roof.gd")
 const BACK := 0.15  # the inner face of an outer wall, from the outer edge of its cells
 const TURN := {"S": 0.0, "E": 90.0, "N": 180.0, "W": 270.0}
 const WAYS := {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}
@@ -130,6 +133,7 @@ class Job:
 	var inside := false
 	var style := ""
 	var full: Array = []  # as the generator plans it
+	var before: Array = []  # the pieces with the roof of before (TURNED_ROOF), for the dice: under a new roof the stall, the dressing and the windows stay where they were
 	var view: Array = []  # put_right()
 	var shops: Array = []
 	var boards := {}  # type of house -> its shop sign, for the trades the 2D kit has none for
@@ -153,8 +157,10 @@ class Made:
 	var inside := false
 	var parts := {}  # name -> [[mesh, picture array]]
 	var triangles := {}  # name -> how many
+	var solids := {}  # part -> the plain copy that throws its shadow, in an opened house
 	var frames := {}  # block of "whole" -> what it takes up on the screen (ScreenSieve), from the node on
 	var shades: Array[ArrayMesh] = []  # what throws the shadow of "whole" (_shade), of each of its blocks (BLOCK_SUN)
+	var shade_corners := {}  # one of those meshes -> ShadowKeeper.outermost
 	var ms := 0.0
 	var users := 0
 	var smoke := Vector3.INF  # the mouth of its chimney pot
@@ -191,6 +197,11 @@ class Quads:
 			t.append_array([1.0, 0.0, 0.0, 1.0] if along_x else [0.0, 0.0, 1.0, -1.0])
 			c.append(tone)
 		idx.append_array([a, a + 1, a + 2, a, a + 2, a + 3])
+
+	## A nail: less than a pixel, so half a square of the same size will do (four corners all the same: set_lit.gdshader counts in fours).
+	func dot(at: Vector2, big: float, y: float, tone: Color) -> void:
+		lay(Rect2(at, Vector2.ONE * big * sqrt(2.0)), y, true, Rect2(0.3, 0.3, 0.01, 0.01), tone)
+		idx.resize(idx.size() - 3)
 
 	func model() -> Dictionary:
 		var out := []
@@ -231,9 +242,10 @@ static func style_of(b_: Dictionary) -> String:
 	return style
 
 
-## Who plans the roof of a house in this style (JOINED).
+## Who plans the roof of a house in this style (JOINED). things.json "turned_roofs": the styles approved before that, where only the houses that had
+## a small roof by itself are planned anew (the owner, 2026-12-27: "Yes, do both"). An empty list gives all of them their old roofs back.
 static func planner(style: String) -> GDScript:
-	return JoinedRoof if JOINED.has(style) else BuildingKit.ROOF_PLAN
+	return JoinedRoof if JOINED.has(style) else TURNED_ROOF if (PieceLayer.cfg().turned_roofs as Array).has(style) else BuildingKit.ROOF_PLAN
 
 
 ## Has somebody made walls in this style?
@@ -444,7 +456,7 @@ static func _refresh() -> void:
 # --- asking for a house ------------------------------------------------------------------------------------------------------------
 
 static func _house_key(b_: Dictionary, inside_: bool) -> int:
-	return hash([int(b_.get("sid", 0)), b_.rect, b_.get("type", ""), b_.get("door", 0), b_.get("parts", []), b_.get("vseed", 0), b_.get("box_stories", 1), inside_])
+	return hash([int(b_.get("sid", 0)), b_.rect, b_.get("type", ""), b_.get("door", 0), b_.get("parts", []), b_.get("vseed", 0), b_.get("box_stories", 1), inside_, b_.get("shapes")])
 
 
 ## Starts making the house, or its rooms, on another thread.
@@ -479,6 +491,10 @@ static func _plan(j: Job) -> void:
 	j.up = BuildingKit.storey_z(BuildingKit.look(j.b), 1) / Iso3D.PX_UP
 	j.storeys = int(BuildingKit.look(j.b).storeys)
 	j.full = BuildingKit.assemble(j.b, {"mode": "full", "roofs": planner(j.style)}) if j.closed == null else j.closed.full
+	if j.closed != null:
+		j.before = j.closed.before
+	elif j.full.any(func(p: Dictionary) -> bool: return p.has("turned")):
+		j.before = BuildingKit.assemble(j.b, {"mode": "full"})
 	if not j.inside:
 		return
 	j.room = BuildingKit.assemble(j.b, {"mode": "inside"})
@@ -548,6 +564,7 @@ static func forget() -> void:
 	_jobs.clear()
 	_made.clear()
 	_order.clear()
+	HouseShapes.forget()
 
 
 # --- on the other thread -----------------------------------------------------------------------------------------------------------
@@ -560,8 +577,8 @@ static func _work(j: Job) -> void:
 		return
 	var t0 := Time.get_ticks_usec()
 	var none: Array[String] = []
-	var dice := _dice(j.full, j.corner)
-	j.view = put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards)
+	var dice := _dice(j.full if j.before.is_empty() else j.before, j.corner)
+	j.view = HouseShapes.dress(put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards), j.b)
 	j.room = steps(j.room)
 	j.upper = steps(j.upper)
 	_lacking(j.full, none)
@@ -578,7 +595,7 @@ static func _work(j: Job) -> void:
 				kind.append([p.tag, p.cell - j.corner, p.size, p.facing, p.get("shift")])
 			for d: Dictionary in f.doors:
 				kind.append([d.cell - j.corner, d.to - j.corner])
-	var key := hash([dice, j.inside, kind, j.floor_kind])
+	var key := hash([dice, j.inside, kind, j.floor_kind, j.b.get("shapes")])
 	_lock.lock()
 	var there: Variant = _made.get(key)
 	_lock.unlock()
@@ -588,30 +605,32 @@ static func _work(j: Job) -> void:
 	var m := Made.new()
 	m.key = key
 	m.inside = j.inside
-	var how := lie(j.full, Vector2(j.corner), dice)
+	var how := HouseShapes.lie(lie(j.full, Vector2(j.corner), dice), j.b)
 	var spots := _outside(j, dice, m)
 	if m.smoke != Vector3.INF:
 		m.smoke.y -= how.dip(m.smoke)
 	if j.inside:
 		for part: String in spots:
-			_add(m, part, spots[part], how)
+			_add(m, part, spots[part], how, true)
 		var rooms := _inside(j, dice, m)
 		var worn := Lie.new()  # (floors and walls: light and dark patches, so that no cell looks like the next)
 		worn.dice = how.dice
 		worn.much = 0.09
 		for part: String in rooms:
-			_add(m, part, rooms[part], how if part == "stub" else (worn if part.ends_with("floor") or part.ends_with("walls") else null))
+			_add(m, part, rooms[part], how if part == "stub" else (worn if part.ends_with("floor") or part.ends_with("walls") else null), true)
 	else:
 		var whole: Array = []
 		for part: String in spots:
 			if part in ["front_door", "front_door_open", "front_shop", "front_shop_shut"]:
-				_add(m, part, spots[part], how)
+				_add(m, part, spots[part], how, part.begins_with("front_shop"))  # (a door swings and shows its back)
+				if m.parts.has(part):
+					m.solids[part] = _shade(spots[part], how, m)
 			else:
 				whole.append_array(spots[part])
 		for block: Array in _blocks(whole, j.b, BLOCK):
 			_add(m, block[0], block[1], how, true)
 		for block: Array in _blocks(whole, j.b, BLOCK_SUN):
-			m.shades.append(_shade(block[1], how))
+			m.shades.append(_shade(block[1], how, m))
 	m.ms = (Time.get_ticks_usec() - t0) / 1000.0
 	_lock.lock()
 	if _made.has(key):
@@ -651,14 +670,16 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 	var seen := {}
 	for p: Dictionary in j.view:
 		var s := spot(p, corner, dice, seen)
+		HouseShapes.move(s, p)
 		if String(p.id).begins_with("wall_door_closed"):  # the leaf shut and wide open
 			var q := p.duplicate()
 			q.id = String(p.id).replace("closed", "open")
 			var o := spot(q, corner, dice, {})
 			var swings := {} if o.is_empty() or s.is_empty() else Door3D.of(s.mesh + " " + o.mesh, _numbers[s.mesh], _numbers[o.mesh])
 			if not swings.is_empty():
+				swings = HouseShapes.stepped(p, swings, _numbers)
 				m.leaf = {"hinge": s.at * swings.hinge, "angle": swings.angle}
-				_put(out, "front_wall", s.merged({"mesh": s.mesh + " wall", "model": swings.wall}, true))
+				_put(out, "front_wall", s.merged({"mesh": swings.get("name", s.mesh) + " wall", "model": swings.wall}, true))
 				_put(out, "front_wall", {"mesh": "floor_boards", "model": _boards(_seen_through(j.b), {}, j.corner, 0.0), "at": Transform3D.IDENTITY, "id": "floor", "roof": false})
 				s = s.merged({"mesh": s.mesh + " leaf", "model": swings.leaf}, true)
 			elif not o.is_empty():
@@ -672,6 +693,8 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 				_put(out, "front_shop_shut", o)
 		elif String(p.id).begins_with("wall_window") and m.street.size() < 3:
 			m.street.append([_out_of(s.at, 0.7), 0.8, 2.8])
+		elif p.has("keep"):  # (a bay or a chimney outside: HouseShapes)
+			HouseShapes.lights(m, p, s)
 		if s.is_empty():
 			continue
 		var part: String = s.part
@@ -903,12 +926,17 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 			if not other.is_empty():
 				out.append_array(other)
 				continue
+		p = eave_beside(p, view)
 		if id_.contains("_pk") and slopes.get("%s %s" % (["ry", _at(p) - Vector2(0.5, 0.0)] if id_.begins_with("gx") else ["rx", _at(p) - Vector2(0.0, 0.5)]), -INF) > p.z - 1.0:
 			continue  # (a gable inside a slope that goes on: its verge would stick out of the slates)
-		if id_ in ["rx_eave", "ry_eave"] and String(p.sheet).ends_with("_clay") and _under_gable(p, view):
+		if id_ in ["rx_eave", "ry_eave"] and (p.has("turned") or String(p.sheet).ends_with("_clay")) and _under_gable(p, view):
 			p = p.duplicate()
+			if p.has("turned"):  # (a gable of timber or plaster is thin: the slope's lower edge would show on it as a line)
+				p.u -= 0.06 * float(id_ == "ry_eave")
+				p.v -= 0.06 * float(id_ == "rx_eave")
+				p.z += 0.06 * float(BuildingKit.sheet_top(p.sheet).get("step_px", 39.19))  # (up along the slope, so that it stays one face)
 			p.id = id_.replace("eave", "mid")  # (the last of a wing's eaves would hang out through the gable that the main roof has there: the one before it is its end)
-		elif id_ in ["rx_eave", "ry_eave"] and String(p.sheet).ends_with("_clay"):
+		elif id_ in ["rx_eave", "ry_eave"] and p.id == id_ and not p.has("turned") and String(p.sheet).ends_with("_clay"):
 			var q := p.duplicate()
 			q.u += float(id_ == "rx_eave")
 			q.v += float(id_ == "ry_eave")
@@ -1042,11 +1070,22 @@ static func _ridge_in_slope(p: Dictionary, view: Array, slopes: Dictionary) -> A
 
 
 ## A crease whose main roof ends right there at a gable: both slopes run on through each other, the main one with its verge. []: it doesn't.
+## At the foot of the gable one piece holds all of it: there the main slope goes on down to the wing's eave (see also eave_beside).
 static func _crease_at_gable(p: Dictionary, view: Array) -> Array:
 	for way: String in ["x", "y"]:
 		var out := Vector2(0.5, 0.0) if way == "x" else Vector2(0.0, 0.5)
 		if view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("g" + way) and absf(o.z - p.z) < 1.0 and _at(o).distance_to(_at(p) + out) < 0.1):
 			var main := p.duplicate()
+			if _has(view, "g%s_up0" % way, _at(p) + out, p.z):
+				main.id = "val_end_" + way
+				var foot: Array = [main]
+				for far in range(1, 5):  # (in slate, the lead that lies in this piece goes on up to the ridge)
+					var up := view.filter(func(o: Dictionary) -> bool: return o.id == "val_mid" and _at(o).distance_to(_at(p) - Vector2(far, far)) < 0.1 and o.z > p.z)
+					if up.is_empty() or find(p.sheet, "val_lead").is_empty():
+						break
+					foot.append(up[0].duplicate())
+					foot[-1].id = "val_lead"
+				return foot
 			main.id = "r%s_end" % way
 			var wing := p.duplicate()
 			wing.id = "r%s_mid" % ("y" if way == "x" else "x")
@@ -1054,10 +1093,30 @@ static func _crease_at_gable(p: Dictionary, view: Array) -> Array:
 	return []
 
 
-## Does a gable of dressed stone stand on the wall below this eave?
+static func _has(view: Array, id_: String, at: Vector2, z: float) -> bool:
+	return view.any(func(o: Dictionary) -> bool: return o.id == id_ and absf(o.z - z) < 1.0 and _at(o).distance_to(at) < 0.1)
+
+
+## The lowest piece of a roof where another one meets it: the eave of a wing beside such a crease is cut at it too, and the board of a gable, which
+## ends over the corner of the house, runs on where another roof's eave goes on there.
+static func eave_beside(p: Dictionary, view: Array) -> Dictionary:
+	var id_ := String(p.id)
+	var to := ""
+	if id_ == "rx_eave" and _has(view, "val_mid", _at(p) - Vector2(1.0, 0.0), p.z) and _has(view, "gy_up0", _at(p) + Vector2(-1.0, 0.5), p.z) \
+			or id_ == "ry_eave" and _has(view, "val_mid", _at(p) - Vector2(0.0, 1.0), p.z) and _has(view, "gx_up0", _at(p) + Vector2(0.5, -1.0), p.z):
+		to = "_val"
+	elif id_ == "gx_dn0_rim" and _has(view, "ry_eave", _at(p) - Vector2(0.5, 1.0), p.z) or id_ == "gy_dn0_rim" and _has(view, "rx_eave", _at(p) - Vector2(1.0, 0.5), p.z):
+		to = "_on"
+	if to == "":
+		return p
+	p = p.duplicate()
+	p.id = id_ + to
+	return p
+
+## Does a gable of dressed stone, or any gable of a roof planned anew (TURNED_ROOF), stand on the wall below this eave?
 static func _under_gable(p: Dictionary, view: Array) -> bool:
 	var on := _at(p) + (Vector2(0.5, 0.0) if String(p.id).begins_with("ry") else Vector2(0.0, 0.5))
-	return view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("gx" if String(p.id).begins_with("ry") else "gy") and String(o.sheet).ends_with("gables_sandstone") and _at(o).distance_to(on) < 0.1)
+	return view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("gx" if String(p.id).begins_with("ry") else "gy") and (p.has("turned") or String(o.sheet).ends_with("gables_sandstone")) and _at(o).distance_to(on) < 0.1)
 
 
 ## A dormer that would stand at a chimney's foot, moved along its slope to the nearest free cell. {}: there is none.
@@ -1141,6 +1200,10 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 			if p.has("clip"):
 				s.cut = STUB + j.up * storey_
 			var low: bool = p.role == "stub" or p.has("clip")
+			if not low and String(s.mesh).contains("window") and _behind_tall(s.at, j, storey_):  # (nobody sees these walls from outside)
+				var plain := String(s.mesh).replace("interior_window", "interior_plain").replace("in_window", "in_wall")
+				if _numbers.has(plain):
+					s.mesh = plain
 			if not low and String(s.mesh).contains("window"):
 				s["pane"] = true
 				m.panes[storey_].append(s.at)
@@ -1150,6 +1213,20 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 		var f: Dictionary = plans[i] if i < plans.size() else {}
 		_rooms_of(out, m, j, f, i, shape)
 	return out
+
+
+## Does something tall stand before this piece of a far wall? In new worlds a window there gives way to plain wall.
+static func _behind_tall(at: Transform3D, j: Job, storey_: int) -> bool:
+	var plans: Array = j.layout.get("floors", [])
+	if BuildingShape.layout_version < InteriorLayout.FURNISH_FROM or storey_ >= plans.size():
+		return false
+	var p := Vector2(at.origin.x, at.origin.z)
+	for f: Dictionary in plans[storey_].furniture:
+		if KitLight.TALL.has(f.tag) or f.tag == "seed_drawers":
+			var r := Rect2(Vector2(f.cell - j.corner), Vector2(f.size)).grow(0.12)
+			if r.has_point(p):
+				return true
+	return false
 
 
 ## Is this the corner where two far walls meet with the room in front of them?
@@ -1225,7 +1302,11 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 		kinds[r.id] = "%s/%s" % [j.b.get("type", ""), r.get("type", "")]
 	for p: Dictionary in f.get("furniture", []):
 		_furnish(out, m, p, corner, pre + "furniture", y, tops, level, kinds.get(p.get("room", -1), ""))
-	_hang(out, m, f, kinds, whose, [j.b.get("door", corner), j.b.get("inside", corner)], corner, pre + "furniture", y, level)
+	for rug in Furnish.rugs(j.b, f, corner):  # (only the picture has them)
+		var wide: Vector2 = rug.big if rug.turn == 0.0 else Vector2(rug.big.y, rug.big.x)
+		_put(out, pre + "furniture", {"mesh": Furnish.RUG, "id": "rug", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(rug.turn)) * Basis.from_scale(Vector3(wide.x / Furnish.RUG_SIZE.x, 1.0, wide.y / Furnish.RUG_SIZE.y)), Vector3(rug.at.x, y + FLOOR, rug.at.y))})
+	m.tops[level].append_array(Furnish.slots(j.b, f, corner, y))
+	_hang(out, m, f, kinds, j.b.get("type", ""), whose, [j.b.get("door", corner), j.b.get("inside", corner)], corner, pre + "furniture", y, level)
 	for s: Array in j.flight:
 		var k := find(s[2], s[1])
 		if not k.is_empty():
@@ -1263,19 +1344,25 @@ static func _boards(cells: Dictionary, whose: Dictionary, corner: Vector2i, y: f
 	for c: Vector2i in cells:
 		var r: int = whose.get(c, -1)
 		var x_way := main_x == (posmod(r - main, 2) == 0)
+		var on := Vector2i(1, 0) if x_way else Vector2i(0, 1)
+		if cells.has(c - on) and whose.get(c - on, -1) == r:
+			continue  # (its boards run on from the cell before)
+		var many := 1
+		while cells.has(c + on * many) and whose.get(c + on * many, -1) == r:
+			many += 1
 		var a := c - corner
 		var row := a.y if x_way else a.x
 		var step := float(a.x if x_way else a.y)
-		q.lay(Rect2(a, Vector2.ONE), y + FLOOR, true, Rect2(0, 0, 0.6, 0.6), Color(oak.r * 0.30, oak.g * 0.28, oak.b * 0.26, OAK[0]))
+		q.lay(Rect2(a, Vector2.ONE + Vector2(on * (many - 1))), y + FLOOR, true, Rect2(0, 0, 0.6, 0.6), Color(oak.r * 0.30, oak.g * 0.28, oak.b * 0.26, OAK[0]))
 		for i in BOARDS:
 			var from := row + i * wide + GAP * 0.5
 			var dice := posmod(hash([r, row, i]), 1009)
 			var first := (dice % 7) * 0.25  # (where the boards of this row begin)
 			var at := step
-			while at < step + 0.999:
+			while at < step + many - 0.001:
 				var piece := floorf((at - first) / BOARD + 0.001)
 				var end := first + (piece + 1.0) * BOARD
-				var to := minf(end, step + 1.0)
+				var to := minf(end, step + many)
 				var luck := posmod(hash([dice, int(piece)]), 1009)
 				var tone := 0.86 + 0.28 * (luck % 101) / 100.0
 				var long := (to - GAP if to == end else to) - at
@@ -1284,7 +1371,7 @@ static func _boards(cells: Dictionary, whose: Dictionary, corner: Vector2i, y: f
 				if at == end - BOARD or at - (end - BOARD) < 0.001:
 					for n: float in [0.24, 0.70]:
 						var pin := Vector2(at + 0.045, from + wide * n)
-						q.lay(Rect2(pin if x_way else Vector2(pin.y, pin.x), Vector2(0.018, 0.018)), y + FLOOR + 0.007, true, Rect2(0.3, 0.3, 0.01, 0.01), nail)
+						q.dot(pin if x_way else Vector2(pin.y, pin.x), 0.018, y + FLOOR + 0.007, nail)
 				at = to
 	return q.model()
 
@@ -1322,8 +1409,8 @@ static func _all_cells(parts: Array[Rect2i]) -> Array:
 
 ## What the rows "on_walls" and "over_counter" of kit.json hang up in this type of room: tools on the far walls, where no window, door or tall piece
 ## is in the way, and a lamp over the counter. None of it stands on the floor, so nobody walks into it.
-static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, whose: Dictionary, doors: Array, corner: Vector2i, part: String, y: float, level: int) -> void:
-	var on_walls: Dictionary = kit().furniture.on_walls["in"]
+static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, type: String, whose: Dictionary, doors: Array, corner: Vector2i, part: String, y: float, level: int) -> void:
+	var on_walls: Dictionary = (kit().furniture.on_walls["in"] as Dictionary).merged(Furnish.walls(String(type)), true)
 	var over: Dictionary = kit().furniture.over_counter["in"]
 	var full := {}
 	for p: Dictionary in f.get("furniture", []):
@@ -1351,6 +1438,8 @@ static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, wh
 			var choice: Array = on_walls[kind].mesh
 			var n: int = nth.get(kind, 0)
 			nth[kind] = n + 1
+			if choice[n % choice.size()] == "":
+				continue
 			_put(out, part, {"mesh": choice[n % choice.size()], "id": "on_walls", "at": Transform3D(Basis(Vector3.UP, 0.0 if way.y != 0 else PI * 0.5), at)})
 
 
@@ -1435,7 +1524,7 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		return
 	var top: float = float(k.top) * tall if k.has("top") else HANDY.get(tag, box.end.y * tall)
 	tops[f.id] = top
-	if KitLight.STANDS.has(tag) and tag != "barrel" and top > 0.0:
+	if KitLight.rank(tag) >= 0 and tag != "barrel" and top > 0.0 and not k.get("bare", false):
 		var counter: bool = tag.ends_with("counter")
 		m.tops[level].append({"at": Vector3(mid.x, y + top, mid.y), "slot": "bar_top" if tag == "bar_counter" else ("shelf" if counter or tag in ["chest", "strongbox"] else "table_top"),
 			"room": 0.34 if counter else (0.24 if wide * deep < 2.0 else 0.4), "turn": f.facing in ["E", "W"] and counter, "id": f.id, "tag": tag})
@@ -1515,9 +1604,9 @@ static func _blocks(list: Array, b_: Dictionary, long: float) -> Array:
 	return out
 
 
-## The closed house as the sun needs it: each wall one flat piece at its back, each piece of a roof nine points of its slope, a little under
+## The closed house as the sun needs it: each wall one flat piece at its back, each piece of a roof nine points of its slope (six where it runs straight), a little under
 ## what is seen, or it would lie in its own shadow. Chimneys, posts and jetties are boxes; signs, lanterns and floors throw none; everything else as it is.
-static func _shade(list: Array, how: Lie) -> ArrayMesh:
+static func _shade(list: Array, how: Lie, m: Made) -> ArrayMesh:
 	var rest: Array = []
 	var v := PackedVector3Array()
 	for s: Dictionary in list:
@@ -1525,15 +1614,25 @@ static func _shade(list: Array, how: Lie) -> ArrayMesh:
 		if id_ == "floor" or id_.begins_with("lantern") or id_.begins_with("sign"):
 			continue
 		var name_ := String(s.mesh).trim_suffix(" wall")  # (a wall whose door swings is a model of its own)
+		if name_.begins_with("shape_") and not id_.begins_with("wall_"):
+			v.append_array(s.at * HouseShapes.sun(name_))
+			continue
 		var walls := id_.begins_with("wall_") or id_.begins_with("upper_") or id_.begins_with("plinth_")
 		var stack := id_.begins_with("chimney") or id_.begins_with("jetty") or id_.begins_with("post_outer")
-		if not walls and not stack and not id_.left(3) in ["rx_", "ry_", "hip"] and not id_.begins_with("dormer") and not id_.ends_with("_rim") or s.get("cut", INF) < INF or not _numbers.has(name_):
-			rest.append(s)
+		if not walls and not stack and not id_.left(3) in ["rx_", "ry_", "hip"] and not id_.begins_with("dormer") and not id_.contains("_rim") or s.get("cut", INF) < INF or not _numbers.has(name_):
+			if s.get("cut", INF) < INF or not s.has("model") and not _numbers.has(name_):
+				rest.append(s)
+			else:
+				var few: PackedVector3Array = s.at * _coarse(String(s.mesh), s.model if s.has("model") else _numbers[name_])
+				var none := PackedColorArray()
+				none.resize(few.size())
+				_weather(few, none, how, s)
+				v.append_array(few)
 			continue
 		_lock.lock()
 		if not _flat.has(name_):
 			var model: Dictionary = _numbers[name_]
-			_flat[name_] = _flat_wall(model.box) if walls else (_flat_stack(model.box) if stack else _flat_slope(model))
+			_flat[name_] = _flat_wall(model.box) if walls else (_flat_stack(model.box) if stack else (_flat_edge(name_, model) if id_.contains("_rim") else _flat_slope(model)))
 		var flat: PackedVector3Array = _flat[name_]
 		_lock.unlock()
 		var p: PackedVector3Array = s.at * flat
@@ -1555,7 +1654,52 @@ static func _shade(list: Array, how: Lie) -> ArrayMesh:
 	out[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	m.shade_corners[mesh] = ShadowKeeper.outermost(at)  # (never asked of the mesh: a thread would wait for the graphics chip)
 	return mesh
+
+
+const SHADE_OFF := 0.06  # units that a corner of the stand-in for a barrel or a gable may lie beside the real one
+
+
+## A model with as few triangles as its shadow needs, their corners one after the other.
+static func _coarse(name_: String, model: Dictionary) -> PackedVector3Array:
+	_lock.lock()
+	var kept: Variant = _flat.get(name_ + " coarse")
+	_lock.unlock()
+	if kept != null:
+		return kept
+	var from: Array = model.arrays
+	var numbers := {}  # corner -> its number: a hard edge has it twice, and there the model would come apart
+	var at := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for i in from[Mesh.ARRAY_INDEX]:
+		var p: Vector3 = (from[Mesh.ARRAY_VERTEX][i] as Vector3).snappedf(0.001)
+		if not numbers.has(p):
+			numbers[p] = at.size()
+			at.append(p)
+		idx.append(numbers[p])
+	var up := PackedVector3Array()
+	up.resize(at.size())
+	up.fill(Vector3.UP)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = at
+	a[Mesh.ARRAY_NORMAL] = up
+	a[Mesh.ARRAY_INDEX] = idx
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
+	im.generate_lods(60.0, 60.0, [])
+	for i in im.get_surface_lod_count(0):
+		if im.get_surface_lod_size(0, i) <= SHADE_OFF:
+			idx = im.get_surface_lod_indices(0, i)
+	var out := PackedVector3Array()
+	out.resize(idx.size())
+	for i in idx.size():
+		out[i] = at[idx[i]]
+	_lock.lock()
+	_flat[name_ + " coarse"] = out
+	_lock.unlock()
+	return out
 
 
 static func _flat_wall(box: AABB) -> PackedVector3Array:
@@ -1574,6 +1718,25 @@ static func _flat_stack(box: AABB) -> PackedVector3Array:
 	for face: Array in [[a, x, up], [a + z, x, up], [a, z, up], [a + x, z, up], [a + up, x, z]]:
 		out.append_array([face[0], face[0] + face[1], face[0] + face[1] + face[2], face[0], face[0] + face[1] + face[2], face[0] + face[2]])
 	return out
+
+
+## The edge of a slope that is never seen (a model "..._rim_..._l", which rises to its right, or "_r"): one band from the wall under the roof to the lower
+## edge of the board, straight on from cell to cell. The board ends over the corner of the house, but the roof that is meant goes on to its eave there,
+## and so does the shadow on the gable.
+static func _flat_edge(name_: String, model: Dictionary) -> PackedVector3Array:
+	var box: AABB = model.box
+	var rise := (1.0 if name_.ends_with("_l") else -1.0) * (0.92 if name_.contains("_shallow_") else 1.0)
+	var line := Vector2(INF, -INF)  # how high over a slope through the middle its front lies, the lower and the upper edge
+	for p: Vector3 in model.arrays[Mesh.ARRAY_VERTEX]:
+		if p.z > box.end.z * 0.5:
+			line = Vector2(minf(line.x, p.y - rise * p.x), maxf(line.y, p.y - rise * p.x))
+	var from := box.position.x if rise < 0.0 or not name_.contains("_foot_") else -EAVE_OUT
+	var to := box.end.x if rise > 0.0 or not name_.contains("_foot_") else EAVE_OUT
+	var front := box.end.z - 0.05
+	var up := line.y - 0.08
+	var low := maxf(line.x + 0.03, up - 0.3)
+	return PackedVector3Array([Vector3(from, up + rise * from, 0.0), Vector3(to, up + rise * to, 0.0), Vector3(to, low + rise * to, front),
+			Vector3(from, up + rise * from, 0.0), Vector3(to, low + rise * to, front), Vector3(from, low + rise * from, front)])
 
 
 static func _flat_slope(model: Dictionary) -> PackedVector3Array:
@@ -1595,6 +1758,13 @@ static func _flat_slope(model: Dictionary) -> PackedVector3Array:
 	var at := func(x: int, z: int) -> Vector3:
 		return Vector3(box.position.x + box.size.x * x / (N - 1), top[x + N * z] - 0.12, box.position.z + box.size.z * z / (N - 1))
 	var out := PackedVector3Array()
+	var bent := 0.0  # how far its middle lies off the straight line from side to side
+	for z in N:
+		bent = maxf(bent, absf(top[1 + N * z] - (top[N * z] + top[2 + N * z]) * 0.5))
+	if bent < 0.06:
+		for z in N - 1:
+			out.append_array([at.call(0, z), at.call(2, z), at.call(2, z + 1), at.call(0, z), at.call(2, z + 1), at.call(0, z + 1)])
+		return out
 	for z in N - 1:
 		for x in N - 1:
 			out.append_array([at.call(x, z), at.call(x + 1, z), at.call(x + 1, z + 1), at.call(x, z), at.call(x + 1, z + 1), at.call(x, z + 1)])
@@ -1603,7 +1773,7 @@ static func _flat_slope(model: Dictionary) -> PackedVector3Array:
 
 static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -> void:
 	var hung := list.filter(func(s: Dictionary) -> bool: return not s.has("model") and String(_numbers[s.mesh].get("own", "")).begins_with("models_"))
-	var a := melt(list if hung.is_empty() else list.filter(func(s: Dictionary) -> bool: return not hung.has(s)), how, front)
+	var a := melt(list if hung.is_empty() else list.filter(func(s: Dictionary) -> bool: return not hung.has(s)), how, front, m.inside)
 	if (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 		return
 	var own_ := ""
@@ -1612,7 +1782,7 @@ static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -
 			own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
 	m.parts[part] = dressed(a, own_, "models_in" if part.ends_with("_m") else "library")
 	if not hung.is_empty():  # (a shop sign: painted in an array of the street's things)
-		var b := melt(hung, how, front)
+		var b := melt(hung, how, front, m.inside)
 		(m.parts[part][0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
 		m.parts[part][1].append(_numbers[hung[0].mesh].own)
 		m.triangles[part + " signs"] = (b[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
@@ -1625,11 +1795,48 @@ static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -
 			high = high.max(s)
 		m.frames[part] = Rect2(low, high - low)
 	m.triangles[part] = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	if front and m.inside and casts_by_itself(part):
+		m.solids[part] = _solid(list)
+
+
+## Parts of the opened house that are drawn without their backs, while a plain copy with them throws the shadow. The roof and the near walls do
+## without: they are gone when it stands open.
+static func casts_by_itself(part: String) -> bool:
+	return not part.ends_with("floor") and (part == "base" or part == "stub" or part.contains("in_"))
+
+
+## The whole shapes of `list` and nothing else.
+static func _solid(list: Array) -> ArrayMesh:
+	var pos := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for s: Dictionary in list:
+		var a: Array = (s.model if s.has("model") else _numbers[s.mesh]).arrays
+		var first := pos.size()
+		var v: PackedVector3Array = (s.at as Transform3D) * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var cut: float = s.get("cut", INF)
+		var n: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in range(0, n.size(), 3):
+			if cut == INF or minf(v[n[i]].y, minf(v[n[i + 1]].y, v[n[i + 2]].y)) < cut:
+				idx.append(first + n[i])
+				idx.append(first + n[i + 1])
+				idx.append(first + n[i + 2])
+		if cut < INF:
+			for i in v.size():
+				v[i].y = minf(v[i].y, cut)
+		pos.append_array(v)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = pos
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 
 ## All of `list` in one set of surface arrays. `how`: the sagging roof and the drifting tints of the outside, null for rooms.
-## `front`: without what faces away from the camera.
-static func melt(list: Array, how: Lie, front := false) -> Array:
+## `front`: without what faces away from the camera; `how_open`: and without what each model hides of itself (in an opened house: a closed one
+## opens round the hero behind it, and there one looks into its walls).
+static func melt(list: Array, how: Lie, front := false, how_open := false) -> Array:
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
 	var tan_ := PackedFloat32Array()
@@ -1644,8 +1851,10 @@ static func melt(list: Array, how: Lie, front := false) -> Array:
 		if front and (not s.has("model") or name_.ends_with(" wall")):
 			var way := _quarter(turn)
 			if way >= 0:
-				name_ += " front%d" % way
-				model = _front(name_, model, turn)
+				var bare := how_open and _bends_little(t.basis) and not s.has("model")
+				var id_ := name_
+				name_ += (" bare%d" if bare else " front%d") % way
+				model = _front(name_, _without(id_, model, way) if bare else model, turn)
 		var a: Array = model.arrays
 		var first := pos.size()
 		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
@@ -1705,6 +1914,39 @@ static func _quarter(turn: Basis) -> int:
 	if absf(absf(turn.x.x) + absf(turn.x.z) - 1.0) > 0.001 or turn.y.y < 0.999:
 		return -1
 	return 0 if turn.x.x > 0.5 else (2 if turn.x.x < -0.5 else (1 if turn.x.z < 0.0 else 3))
+
+
+## Hardly squeezed one way more than another, so that it hides the same of itself as the model as it was made.
+static func _bends_little(b_: Basis) -> bool:
+	var s := b_.get_scale()
+	return maxf(s.x, maxf(s.y, s.z)) < 1.12 * minf(s.x, minf(s.y, s.z))
+
+
+static var _unseen := {}  # model -> {md5, way: numbers of its triangles that nobody sees}
+
+
+## `model` without the triangles that other parts of it hide; as it is when it has changed since they were looked for.
+static func _without(mesh: String, model: Dictionary, way: int) -> Dictionary:
+	_lock.lock()
+	if _unseen.is_empty():
+		_unseen = GameData.load_json(UNSEEN) if FileAccess.file_exists(UNSEEN) else {}
+		_unseen[""] = {}
+	var one: Dictionary = _unseen.get(mesh, {})
+	_lock.unlock()
+	if one.is_empty() or one.md5 != model.md5 or _fronts.has(mesh + " bare%d" % way):
+		return model
+	var all: PackedInt32Array = model.arrays[Mesh.ARRAY_INDEX]
+	var hidden: Array = one[str(way)]
+	var left := PackedInt32Array()
+	var from := 0
+	for t: float in hidden:
+		left.append_array(all.slice(from, int(t) * 3))
+		from = int(t) * 3 + 3
+	left.append_array(all.slice(from))
+	var out := model.duplicate()
+	out.arrays = (model.arrays as Array).duplicate()
+	out.arrays[Mesh.ARRAY_INDEX] = left
+	return out
 
 
 ## A model that stands one of the four ways, without what faces away from the camera. Kept: a town has the same few pieces everywhere.
@@ -1792,6 +2034,7 @@ func setup(building: Dictionary) -> bool:
 		push_error("KitHouse: %s cannot stand: %s" % [id, problem])
 		return false
 	_skin = j.made
+	HouseShapes.stand(b)
 	_use(_skin, 1)
 	_show(_skin)
 	if _skin.smoke != Vector3.INF and posmod(_seed, 3) > 0:
@@ -1855,6 +2098,16 @@ func _show(m: Made) -> void:
 		# (the generator plans no back walls and no far slopes: the sun would come in there)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part.ends_with("floor") else (
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if room else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
+		if m.solids.has(part):
+			var dark := MeshInstance3D.new()
+			dark.name = "Shade"
+			dark.mesh = m.solids[part]
+			dark.material_override = _plain(room)
+			dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.add_child(dark)  # (comes and goes with it)
+			if shadows != null and m.shade_corners.has(dark.mesh):
+				shadows.add(dark, m.shade_corners[dark.mesh])
 		add_child(mi)
 		_parts[part] = mi
 		if part == "whole":
@@ -1869,7 +2122,7 @@ func _show(m: Made) -> void:
 					add_child(dark)
 					_dark.append(dark)
 					if shadows != null:
-						shadows.add(dark)
+						shadows.add(dark, m.shade_corners.get(shade, PackedVector3Array()))
 			_cast_for = -1
 		_gone[part] = goal(part, state)
 		_wait[part] = 0.0
@@ -1898,12 +2151,13 @@ func _cast() -> void:
 			_parts[part].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if Quality3D.step < FULL_SHADE else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 
 
-static func _plain() -> StandardMaterial3D:
-	if not _mats.has("shade"):
+static func _plain(room := false) -> StandardMaterial3D:
+	var key := "shade room" if room else "shade"
+	if not _mats.has(key):
 		var m := StandardMaterial3D.new()
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_mats["shade"] = m
-	return _mats["shade"]
+		m.cull_mode = BaseMaterial3D.CULL_BACK if room else BaseMaterial3D.CULL_DISABLED
+		_mats[key] = m
+	return _mats[key]
 
 
 func _drop(part: String) -> void:
@@ -1949,7 +2203,7 @@ func _bring_rooms() -> void:
 	_effect("dust", Vector3(size.x * 0.5, 1.0, size.y * 0.5), 1.0, "", "in")
 	if _grid != null:
 		_light_rooms()
-	dress(dressing if dressing != "" else "common")
+	dress(dressing if dressing != "" else Furnish.dressing(b))
 	make_ms = _rooms.ms
 	main_ms = j.main_ms + (Time.get_ticks_usec() - t0) / 1000.0
 

@@ -20,10 +20,10 @@ const DATA_IGNORED: Array[String] = ["acts", "archetypes", "art", "city_plots", 
 ## The scripts that make what is cached (under res://scripts/world/): a change to one makes old caches stale.
 const WORLD_SCRIPTS: Array[String] = ["world_generator", "continent_layout", "mountains", "water_system", "world_sites", "town_shapes",
 	"roads", "pois", "dungeons", "settlement/settlement_town", "heights", "desert_oases", "desert_dunes", "settlement/settlement",
-	"settlement/settlement_layout", "settlement/settlement_site", "settlement/site_sampler", "settlement/lot_splitter",
+	"settlement/settlement_layout", "settlement/settlement_site", "settlement/light_plan", "settlement/site_sampler", "settlement/lot_splitter",
 	"settlement/fortifications", "settlement/waterfront", "settlement/street_network", "settlement/building_shape",
 	"settlement/island_shape", "settlement/island_curve", "settlement/interior_layout",
-	"roof_plan", "../world3d/set_catalogue"]
+	"roof_plan", "../world3d/set_catalogue", "../world3d/house_shapes"]
 const MAGIC := "IRWC"
 const EXT := ".world"
 
@@ -36,16 +36,18 @@ static func path_for(save_path: String) -> String:
 
 
 ## What a cache must match to be used for a world of this seed (call after the statics are set: biome scale, layout version).
-## `gen`: the key of that world as it was made (its own biome scale, continent version and size), not of the statics now:
+## `gen`: the key of that world as it was made (its own biome scale, layout version, continent version and size), not of the statics now:
 ## a test may make a world with other statics and set them back before the world is saved.
 static func key_for(seed_value: int, gen: WorldGenerator = null) -> Dictionary:
 	var sc := WorldGenerator.biome_scale if gen == null else gen._scale
 	var cv := WorldGenerator.continent_version if gen == null else gen._continent_version
 	var ws := WorldGenerator.world_size if gen == null else gen._world_size
-	var key := {"v": CACHE_VERSION, "seed": seed_value, "scale": sc, "layout": BuildingShape.layout_version,
+	var key := {"v": CACHE_VERSION, "seed": seed_value, "scale": sc, "layout": BuildingShape.layout_version if gen == null else gen._layout_version,
 		"continent_version": cv, "world_size": ws, "data": _hash_of_data()}
 	if SetCatalogue.in_towns():
 		key["sets"] = hash(SetCatalogue.ids())  # (finished buildings have other doors: the ways to the services differ)
+	if HouseShapes.on():
+		key["shapes"] = 1  # (bays and chimneys outside are solid)
 	return key
 
 
@@ -53,7 +55,7 @@ static func _hash_of_data() -> int:
 	if _data_hash != 0:
 		return _data_hash
 	var h := 17
-	for dir in ["res://data", "res://data/settlement", "res://data/world3d/sets"]:  # (nothing else of data/world3d: a change of the light must not cost the caches)
+	for dir in ["res://data", "res://data/settlement", "res://data/world3d/sets", "res://data/world3d/kit"]:  # (nothing else of data/world3d: a change of the light must not cost the caches)
 		var d := DirAccess.open(dir)
 		if d == null:
 			continue
@@ -195,7 +197,7 @@ static var _kept: Array = []  # [WorldGenerator, was it made from a cache]
 
 static func test_file(seed_value: int, gen: WorldGenerator = null) -> String:
 	var k := key_for(seed_value, gen)
-	return "%s/s%d_b%d_l%d_c%d_w%d_h%08x%s.world" % [test_dir, seed_value, int(k["scale"]), BuildingShape.layout_version,
+	return "%s/s%d_b%d_l%d_c%d_w%d_h%08x%s.world" % [test_dir, seed_value, int(k["scale"]), int(k["layout"]),
 		int(k["continent_version"]), int(k["world_size"]), int(k["data"]) & 0xFFFFFFFF, "_sets" if k.has("sets") else ""]
 
 

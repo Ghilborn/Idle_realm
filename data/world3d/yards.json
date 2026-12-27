@@ -1,0 +1,46 @@
+{
+	"about": "What stands in the yards of the new towns (layout version 9, S3-11; scripts/world/settlement/town_yards.gd). things: name -> [cells long, cells deep, prop kind, share of the turn that is dice in degrees, the kind's pieces (as in things.json) if they are not its own]. A yard takes from its lists in order as long as there is room and every free cell can still be walked to from its gate: wall: against the house, fence: along the fence, open: free in the middle. deep: how far a yard may grow into green land behind its lot. fill: the most of a yard's cells that carry something. seen: a yard is only laid out where the camera sees at least this share of it over the roofs before it (no tree is planted before one). low: things that have only the dark at their foot below High quality, no shadow of the sun (each kind of shadow costs a phone two draws). most_open: how many big things stand in the middle (2 if not given).",
+	"deep": 3,
+	"least": [5, 3],
+	"fill": 0.5,
+	"seen": 0.6,
+	"low": ["bed_rose", "bed_tall", "bed_white", "bush", "bench", "wood", "barrel", "hay", "trough"],
+	"things": {
+		"bed_rose": [1, 1, "yard_bed", 0, [["tr_bed_rose", -0.24, 0.0, 0.0, 1.0], ["tr_bed_white", 0.26, 0.1, 90.0, 0.95]]],
+		"bed_tall": [1, 1, "yard_bed", 0, [["tr_bed_tall", -0.22, -0.1, 0.0, 1.0], ["tr_bed_rose", 0.26, 0.12, 40.0, 0.9]]],
+		"bed_white": [1, 1, "yard_bed", 0, [["tr_bed_white", -0.24, 0.05, 0.0, 1.0], ["tr_bed_tall", 0.24, -0.1, 0.0, 0.85]]],
+		"bush": [1, 1, "yard_bed", 360, [["tr_bush_green", 0.0, 0.0, 0.0, 0.72]]],
+		"bench": [2, 1, "bench", 0],
+		"laundry": [3, 1, "laundry", 6],
+		"coop": [2, 2, "coop", 0],
+		"wood": [2, 1, "yard_wood", 0, [["st_wood_pile", 0.0, 0.0, 0.0, 1.0]]],
+		"logs": [2, 1, "wood_pile", 4],
+		"barrel": [1, 1, "barrel", 360],
+		"crates": [2, 1, "crates", 8],
+		"cart": [3, 1, "cart", 8],
+		"wagon": [4, 2, "yard_wagon", 5, [["st_wagon_empty", 0.0, 0.0, 90.0, 1.0]]],
+		"hay": [1, 1, "hay", 20],
+		"hay_stack": [2, 2, "hay_stack", 360],
+		"trough": [2, 1, "trough", 0],
+		"nets": [2, 1, "yard_nets", 0, [["st_net_rack", 0.0, 0.0, 0.0, 0.95]]]
+	},
+	"yards": {
+		"garden": {"most_open": 1, "wall": ["wood", "barrel", "bush"], "fence": ["bed_rose", "bed_tall", "bed_white", "bed_rose", "bed_tall"], "open": ["laundry", "coop"]},
+		"work": {"most_open": 1, "wall": ["wood", "barrel", "crates"], "fence": ["wood", "crates", "barrel"], "open": ["cart"]},
+		"storage": {"most_open": 1, "wall": ["crates", "barrel"], "fence": ["barrel", "crates"], "open": ["wagon"]}
+	},
+	"trades": {
+		"blacksmith": {"most_open": 1, "wall": ["wood", "barrel", "barrel"], "fence": ["wood", "barrel", "wood"], "open": ["cart"]},
+		"carpenter": {"most_open": 1, "wall": ["logs", "barrel", "bench"], "fence": ["logs", "barrel", "logs"], "open": ["cart"]},
+		"bowyer": {"wall": ["wood", "barrel"], "fence": ["wood", "hay", "hay"], "open": []},
+		"shipwright": {"most_open": 1, "wall": ["logs", "barrel", "logs"], "fence": ["logs", "barrel"], "open": ["cart"]},
+		"stables": {"most_open": 1, "wall": ["trough", "hay", "hay"], "fence": ["trough", "hay", "hay"], "open": ["hay_stack"]},
+		"tailor": {"wall": ["barrel", "bush"], "fence": ["bed_white", "bush", "bed_rose"], "open": ["laundry", "laundry"]},
+		"alchemist": {"wall": ["barrel", "crates"], "fence": ["bed_tall", "bed_white", "bed_tall", "bed_white"], "open": []},
+		"fishmonger": {"wall": ["barrel", "barrel"], "fence": ["nets", "barrel"], "open": ["nets"]},
+		"tavern": {"most_open": 1, "wall": ["barrel", "crates", "barrel"], "fence": ["bed_rose", "bench", "bed_white"], "open": ["cart"]},
+		"inn": {"most_open": 1, "wall": ["wood", "barrel", "bench"], "fence": ["bed_rose", "bed_tall", "bed_white"], "open": ["laundry", "wagon"]},
+		"shack": {"wall": ["barrel", "wood"], "fence": ["barrel", "bush"], "open": ["laundry"]}
+	},
+	"no_yard": ["fighting_pit", "brothel", "castle", "temple", "warriors_guild", "mages_guild", "rangers_guild", "bank", "jail", "plot_for_sale", "miners_hut", "farmhouse", "barn"]
+}

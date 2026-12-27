@@ -281,6 +281,7 @@ func _know_covers() -> void:
 			if h.slope > 0.4:  # (a quarter of the way in from its edges any roof but a flat one has risen so far)
 				var d := minf(r.size.x, r.size.y) * 0.25
 				var q := r.grow(-d)
+				q.position += HouseShapes.shift(h.b)
 				c.boxes.append(AABB(Vector3(q.position.x, h.node.position.y, q.position.y), Vector3(q.size.x, eave + minf(h.slope, 1.0) * d * 0.8, q.size.y)))
 		covers.append(c)
 

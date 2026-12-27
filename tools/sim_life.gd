@@ -12,6 +12,8 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--hours="):
 			hours = float(a.trim_prefix("--hours="))
+		elif a.begins_with("--layout="):
+			BuildingShape.set_layout_version(int(a.trim_prefix("--layout=")))
 		elif a.begins_with("--seed="):
 			seed_value = int(a.trim_prefix("--seed="))
 		elif a.begins_with("--class="):
@@ -61,6 +63,8 @@ func _init() -> void:
 	var mood_n := 0
 	var dt := 0.5
 	var next_report := 1800.0
+	var in_town := [0.0, 0.0]  # seconds in the home city: all, on the way
+	var was := hero.position
 	while hero.clock < hours * 3600.0:
 		hero.step(dt)
 		spawner._process(dt)
@@ -69,6 +73,10 @@ func _init() -> void:
 				(n as Monster).step(dt)
 		for npc in npcs:
 			npc.step(dt)
+		if gen.town.contains(hero.cell):
+			in_town[0] += dt
+			in_town[1] += dt * float(hero.position.distance_to(was) > 0.5)
+		was = hero.position
 		var act := int(hero.plan.get("act", -1))
 		var name := String(Brain.ACT_NAMES[act]) if act >= 0 else "(deciding)"
 		spent[name] = float(spent.get(name, 0.0)) + dt
@@ -87,6 +95,7 @@ func _init() -> void:
 	keys.sort_custom(func(a: String, b: String) -> bool: return float(spent[a]) > float(spent[b]))
 	for k: String in keys:
 		print("  %-16s %5.1f%%" % [k, 100.0 * float(spent[k]) / (hours * 3600.0)])
+	print("In the home city %.1f%% of the time, on the way there %.1f%%." % [100.0 * in_town[0] / (hours * 3600.0), 100.0 * in_town[1] / (hours * 3600.0)])
 	print("Wishes fulfilled: %d. Friends: %d (%s). House: %s. Kills %d, deaths %d, quests done %d." % [int(hero.stats.get("wishes_fulfilled", 0)), hero.life.friend_count(),
 		", ".join(hero.life.friends.keys().map(func(n: String) -> String: return "%s %d" % [n, int(hero.life.friendship(n))])),
 		(hero.house.kind_name() + " comfort %.1f" % hero.house.comfort()) if hero.house != null else "none",

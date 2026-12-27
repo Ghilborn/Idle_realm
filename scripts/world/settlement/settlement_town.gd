@@ -80,7 +80,7 @@ var _errands: Array = []  # errand stops (cached)
 var squares: Array[Dictionary] = []
 var _stands: Dictionary = {}  # tavern building sid -> standing spots inside ([{cell, face}], cached)
 
-static var _home_cache: Dictionary = {}  # world seed -> SettlementTown
+static var _home_cache: Dictionary = {}  # Vector2i(world seed, layout version) -> SettlementTown
 static var _village_cache: Dictionary = {}  # hash(seed, location id) -> SettlementTown (pure data, shared)
 
 
@@ -109,8 +109,9 @@ static func roles_data() -> Dictionary:
 
 ## The home city of `gen`'s world: a city laid out on the land round the origin (cached per seed).
 static func home(gen: WorldGenerator) -> SettlementTown:
-	if _home_cache.has(gen.world_seed):
-		var known: SettlementTown = _home_cache[gen.world_seed]
+	var at_home := Vector2i(gen.world_seed, BuildingShape.layout_version)  # (a world of another layout version has another city)
+	if _home_cache.has(at_home):
+		var known: SettlementTown = _home_cache[at_home]
 		gen.home_layout = known.layout_snapshot
 		gen.home_relief = known._relief
 		gen.home_fields = known._svc_fields
@@ -134,7 +135,7 @@ static func home(gen: WorldGenerator) -> SettlementTown:
 		t._make_walk_open()  # (cached fields skip the flood, which makes the ways in: else no service is found from outside)
 	if _home_cache.size() >= 3:
 		_home_cache.clear()
-	_home_cache[gen.world_seed] = t
+	_home_cache[at_home] = t
 	return t
 
 
@@ -162,7 +163,7 @@ static func city(gen: WorldGenerator, centre: Vector2i, city_id: Vector2i, city_
 ## A village laid out on the land round `centre`. `kind` (14.10: fishing, mining, farming,
 ## crossroads) adds the kind's own buildings and settings (data/world_sites.json).
 static func village(gen: WorldGenerator, centre: Vector2i, poi_id: Vector2i, village_name: String, kind: String = "") -> SettlementTown:
-	var key := hash([gen.world_seed, poi_id, centre, village_name, kind])
+	var key := hash([gen.world_seed, poi_id, centre, village_name, kind, BuildingShape.layout_version])
 	if not _village_cache.has(key):
 		keep_village(key, make_village(gen, centre, poi_id, village_name, kind))
 	return _village_cache[key]
@@ -228,6 +229,7 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	_clear_porches()
 	_make_tied_horses()
 	TownDressing.add(self)
+	HouseShapes.lay(self)
 	spawn_cell = _clear_spawn(settlement.spawn_cell())
 	_make_people()
 	piers()  # (made now: the drawing asks from worker threads)
@@ -299,6 +301,8 @@ func _paint_kinds() -> void:
 func _plant_gardens() -> void:
 	if is_village or not layout.open_city:
 		return
+	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		TownYards.choose(self)
 	planting = SettlementPlanting.new(layout)
 	for i in _k.size():
 		if layout.island[i] != 0 or SettlementPlanting.is_blocking(planting.codes[i]):

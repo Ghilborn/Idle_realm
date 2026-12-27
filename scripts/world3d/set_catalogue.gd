@@ -64,9 +64,14 @@ static func ids_for(type: String) -> Array[String]:
 	var out: Array[String] = []
 	var all := _all()
 	for id: String in all:
-		if type in (all[id]["types"] as Array):
+		if type in (all[id]["types"] as Array) and (samples() or not bool(all[id].get("waits", false))):
 			out.append(id)
 	return out
+
+
+## A set with "waits": true in its json is a sample that waits for the owner's yes: no town takes it. --samples=1 lets them stand.
+static func samples() -> bool:
+	return "--samples=1" in OS.get_cmdline_user_args()
 
 
 ## Is there a finished building for this type? If not, it comes from the kit.

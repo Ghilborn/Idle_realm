@@ -13,7 +13,7 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough], ["world3d: what stands where in the new towns", who_stands]]
+	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough], ["world3d: what stands where in the new towns", who_stands], ["world3d: the new city holds all it needs", all_there], ["world3d: new and old worlds are cached apart", cached_apart]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -106,4 +106,35 @@ func who_stands() -> void:
 	_check(bad.is_empty(), "the kit lacks %s" % [bad.keys()])
 	var styles := DesertCity.styles({"timber": 0.4, "log": 0.3, "fieldstone": 0.3})
 	_check(DesertCity.wanted() and not styles.has("timber") and not styles.has("log"), "timber or logs in the desert: %s" % styles)
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)
+
+
+## A world made in version 9 is cached as one, also when the switch is back at today's version by the time it is saved.
+func cached_apart() -> void:
+	BuildingShape.set_layout_version(SettlementLayout.NEW_LOTS)
+	var gen := WorldGenerator.new(7, runner.get("_world_cfg"))
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)
+	_check(int(WorldCache.key_for(7, gen)["layout"]) == SettlementLayout.NEW_LOTS, "a version 9 world is cached as version %s" % WorldCache.key_for(7, gen)["layout"])
+	_check(WorldCache.test_file(7, gen) != WorldCache.test_file(7), "worlds of two layout versions share one cache file")
+	var now := WorldGenerator.new(7, runner.get("_world_cfg"))
+	_check(now.town != gen.town, "a world of today is handed the version 9 city kept in memory")
+	_check(int(now.town.settlement.layout.layout_hash()) == int(TODAY["home 7"]), "today's home city differs after a version 9 world was made")
+
+
+## Version 9: every trade, guild and landmark has its place in a city, with homes enough and some lots left green; towns have their core.
+func all_there() -> void:
+	BuildingShape.set_layout_version(SettlementLayout.NEW_LOTS)
+	var real: SettlementLayout = WorldGenerator.new(3, runner.get("_world_cfg")).town.settlement.layout  # (its one shore slants: the pier that needs a second look)
+	_check(real.size.x == SettlementLayout.site_size_for("city", GameData.load_json("res://data/settlements.json")).x and real.size.x > 240, "the city of version 9 has the old site")
+	_check(real.problems.is_empty() and not real.docks.is_empty(), "world 3: %s, %d piers" % [real.problems, real.docks.size()])
+	for want: Array in [["city", "river", 9, ""], ["city", "coast", 7, ""], ["town", "plain", 7, "crossroads"], ["town", "plain", 9, "trader"], ["town", "plain", 12, "tjunction"]]:
+		var lay := _made(want[0], want[1], want[2], want[3])
+		var tag := "%s %s %d" % [want[0], want[3], want[2]]
+		_check(lay.problems.is_empty(), "%s: %s" % [tag, lay.problems])
+		if want[0] == "city":
+			for type: String in ["castle", "temple", "bank", "warriors_guild", "mages_guild", "rangers_guild", "tavern", "inn", "blacksmith", "hospital", "jail", "stables"]:
+				_check(lay.count_type(type) == 1, "%s: %d of %s" % [tag, lay.count_type(type), type])
+			var homes := lay.count_type("house") + lay.count_type("villa") + lay.count_type("shack")
+			_check(homes >= 28, "%s: only %d homes" % [tag, homes])
+			_check(lay.greens.size() >= 4, "%s: only %d lots left green" % [tag, lay.greens.size()])
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)

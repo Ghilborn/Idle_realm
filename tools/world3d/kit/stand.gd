@@ -261,10 +261,11 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 		if id == "val_mid":
 			var other := _ridge_in_slope(p, view, slopes)
 			if other.is_empty():
-				other = _crease_at_gable(p, view)
+				other = KitHouse._crease_at_gable(p, view)
 			if not other.is_empty():
 				out.append_array(other)
 				continue
+		p = KitHouse.eave_beside(p, view)
 		if id.contains("_pk") and slopes.get("%s %s" % (["ry", _place(p) - Vector2(0.5, 0.0)] if id.begins_with("gx") else ["rx", _place(p) - Vector2(0.0, 0.5)]), -INF) > p.z - 1.0:
 			continue  # (a gable inside a slope that goes on: its verge would stick out of the slates)
 		if id.ends_with("_peak") and verges.has(_place(p) - (Vector2(0.0, 0.25) if id.begins_with("rx") else Vector2(0.25, 0.0))):
@@ -329,19 +330,6 @@ static func _ridge_in_slope(p: Dictionary, view: Array, slopes: Dictionary) -> A
 				q.v = p.v + on.y * far
 				list.append(q)
 		return list
-	return []
-
-
-## A crease whose main roof ends right there at a gable: both slopes run on through each other, the main one with its verge. []: it doesn't.
-static func _crease_at_gable(p: Dictionary, view: Array) -> Array:
-	for way: String in ["x", "y"]:
-		var out := Vector2(0.5, 0.0) if way == "x" else Vector2(0.0, 0.5)
-		if view.any(func(o: Dictionary) -> bool: return String(o.id).begins_with("g" + way) and absf(o.z - p.z) < 1.0 and _place(o).distance_to(_place(p) + out) < 0.1):
-			var main := p.duplicate()
-			main.id = "r%s_end" % way
-			var wing := p.duplicate()
-			wing.id = "r%s_mid" % ("y" if way == "x" else "x")
-			return [main, wing]
 	return []
 
 

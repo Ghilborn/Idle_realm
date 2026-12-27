@@ -1,0 +1,30 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://bi8iiovj8v2hx"
+path.s3tc="res://.godot/imported/models_desert2_albedo.png-ac1295d8c193556b0a225d4e8b020d29.s3tc.ctexarray"
+path.etc2="res://.godot/imported/models_desert2_albedo.png-ac1295d8c193556b0a225d4e8b020d29.etc2.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/world3d/library/models_desert2_albedo.png"
+dest_files=["res://.godot/imported/models_desert2_albedo.png-ac1295d8c193556b0a225d4e8b020d29.s3tc.ctexarray", "res://.godot/imported/models_desert2_albedo.png-ac1295d8c193556b0a225d4e8b020d29.etc2.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=2
+slices/vertical=1

@@ -174,6 +174,8 @@ static func town_data(data: Dictionary, params: Dictionary) -> Dictionary:
 static func site_size_for(tier_name: String, data: Dictionary) -> Vector2i:
 	var t: Dictionary = data.get("tiers", {}).get(tier_name, {})
 	var s := int(t.get("site", 120))
+	if tier_name == "city" and BuildingShape.layout_version >= NEW_LOTS:
+		s = int(((data.get("city_v9", {}) as Dictionary).get("tier", {}) as Dictionary).get("site", s))
 	return Vector2i(s, s)
 
 
@@ -419,6 +421,9 @@ func _run_walled() -> void:
 		stages = [_place_anchors, _build_walls, _paint_anchors, _route_main_streets, _build_waterfront,
 			_add_squares, _plant_islands, _measure_wall_distance, _build_wards, _type_districts, _cut_streets, _compute_ramps, _place_open_lots,
 			_drop_unreachable, _shape_buildings, _garden_leftovers, _measure_blocks, _place_hitching_posts, _place_farms]
+		if BuildingShape.layout_version >= NEW_LOTS:
+			stages.insert(stages.find(_place_open_lots), _wish_lights)
+			stages.append(_settle_lights)
 	for st in stages:
 		var t0 := Time.get_ticks_usec()
 		st.call()
@@ -1443,6 +1448,8 @@ func _build_wards() -> void:
 				if c.distance_to(Vector2(g)) <= slum_spread:
 					cand.append(i)
 					break
+	if open_city and BuildingShape.layout_version >= NEW_LOTS:
+		_draw_lines()
 	# Seeds, spread out.
 	var seeds: Array[Vector2i] = []
 	var spacing := float(tcfg.get("ward_spacing", 16))
@@ -1493,10 +1500,12 @@ func _build_wards() -> void:
 		var near_of := {}
 		for i in region:
 			var c := cell(i)
-			var sq := Vector2i(floori(float(c.x - grid_off.x) / grid), floori(float(c.y - grid_off.y) / grid))
+			var sq := Vector2i(floori(float(c.x - grid_off.x) / grid), floori(float(c.y - grid_off.y) / grid)) if _lines.is_empty() else _square_of(c)
 			var best: int = near_of.get(sq, -1)
 			if best < 0:
 				var ctr := Vector2(grid_off + sq * grid) + Vector2.ONE * (grid - 1) * 0.5
+				if not _lines.is_empty():
+					ctr = _middle_of(sq)
 				if grid <= 1:
 					ctr = Vector2(c)
 				var best_d := INF
@@ -1628,7 +1637,91 @@ func _set_rect_district(r: Rect2i, id: int) -> void:
 			district[idx(Vector2i(x, y))] = id
 
 
+## Layout version 9: the lines that side streets run along, [those across x, those across y]: uneven squares, each as wide as two rows of lots
+## with their yards back to back.
+var _lines: Array[PackedInt32Array] = []
+
+
+func _draw_lines() -> void:
+	var rng := _rng("lines")
+	var step := _vr("square", [29, 34], cfg.get("city_v9", {}))
+	for a in 2:
+		var line := PackedInt32Array()
+		var at := -rng.randi_range(0, step.x)
+		while at < size[a]:
+			line.append(at)
+			at += rng.randi_range(step.x, step.y)
+		line.append(at)
+		_lines.append(line)
+
+
+func _square_of(c: Vector2i) -> Vector2i:
+	return Vector2i(_lines[0].bsearch(c.x, false) - 1, _lines[1].bsearch(c.y, false) - 1)
+
+
+func _middle_of(sq: Vector2i) -> Vector2:
+	return Vector2(_lines[0][sq.x] + _lines[0][mini(sq.x + 1, _lines[0].size() - 1)], _lines[1][sq.y] + _lines[1][mini(sq.y + 1, _lines[1].size() - 1)]) * 0.5
+
+
+## The side streets of version 9 run along the lines, but not all of them: two squares of one ward may be one long block, and no street runs close
+## beside a main street or the wall.
+func _cut_new_streets(rng: RandomNumberGenerator) -> void:
+	var c9: Dictionary = cfg.get("city_v9", {})
+	var wide := int(c9.get("side_width", 3))
+	var near := int(c9.get("street_apart", 10))
+	var bands := {}  # [axis, line, square along it] -> the cells of that piece of street
+	for i in kind.size():
+		if ward_of[i] < 0 or kind[i] != Kind.GRASS or _on_border(i):
+			continue
+		var c := cell(i)
+		var sq := _square_of(c)
+		for a in 2:
+			if c[a] - _lines[a][sq[a]] < wide:
+				var key := Vector3i(a, sq[a], sq[1 - a])
+				if not bands.has(key):
+					bands[key] = [] as Array[int]
+				(bands[key] as Array[int]).append(i)
+	var joined := {}  # square -> true: it is one block with a neighbour
+	var keys := bands.keys()
+	keys.sort()
+	for key: Vector3i in keys:
+		var cells: Array[int] = bands[key]
+		var across := Vector2i(1, 0) if key.x == 0 else Vector2i(0, 1)
+		var beside := 0
+		for i in cells:
+			for d: int in range(-near, near + 1):
+				var q := cell(i) + across * d
+				if has(q) and (is_main_kind(kind[idx(q)]) or kind[idx(q)] == Kind.WALL):
+					beside += 1
+					break
+		var here := Vector2i(key.y, key.z) if key.x == 0 else Vector2i(key.z, key.y)
+		var there := here - across
+		var one_ward := ward_of[cells[0]] == ward_of[maxi(0, cells[0] - (wide + 1) * (1 if key.x == 0 else size.x))]
+		if beside > cells.size() * 0.6:
+			continue
+		if one_ward and not joined.has(here) and not joined.has(there) and rng.randf() < float(c9.get("long_blocks", 0.5)):
+			joined[here] = true
+			joined[there] = true
+			continue
+		for i in cells:
+			kind[i] = Kind.SIDE
+
+
 func _cut_streets() -> void:
+	if not _lines.is_empty():
+		var rng9 := _rng("side_streets")
+		_cut_new_streets(rng9)
+		_add_access_lanes()
+		SettlementWaterfront.new(self).build_docks(rng9)
+		_build_mine_lane()
+		for d in districts:
+			for comp in _splitter.components(d._cells):
+				_splitter.blocks.append(comp)
+		for pass_i in 3:
+			if not _connect_stray_streets():
+				break
+		_splitter.open_blocks()
+		return
 	var rng := _rng("side_streets")
 	var n := kind.size()
 	# Side streets along ward borders (both sides of the border: 2 wide).
@@ -2120,6 +2213,12 @@ func _apply_new_lots() -> void:
 	_types = cfg.get("building_types", {})
 	building_gap = 1
 	_leave_out(cfg.get("not_placed_v9", []))
+	if tier == "city":
+		tcfg.merge((cfg.get("city_v9", {}) as Dictionary).get("tier", {}), true)
+		(open_cfg.get("homes", {}) as Dictionary).merge((cfg.get("city_v9", {}) as Dictionary).get("homes", {}), true)
+	else:
+		var more: Dictionary = cfg.get(tier + "_v9", {})
+		tcfg.merge(more, true)
 	if tcfg.has("castle"):
 		tcfg["castle"] = [_size_of("castle")[0].x, _size_of("castle")[1].x]
 		tcfg["castle_margin"] = maxi(int(tcfg.get("castle_margin", 5)), _vr("front", [4, 4], cfg["yards_v9"]["castle"]).x + 1)
@@ -2208,7 +2307,7 @@ func _place_new_lot(c: Vector2i, f: int, type: String, rng: RandomNumberGenerato
 	for t: Array in tries:
 		var s: Vector2i = t[0]
 		var deep := front + s.y + behind
-		var before := _splitter.reserved.duplicate()
+		var before := _splitter.reserved.duplicate() if t[1] != "" else PackedByteArray()
 		var placed := _splitter.try_place(c, f, Vector2i(s.x, s.x), Vector2i(deep, deep), s.x, deep, gap)
 		if placed.is_empty():
 			continue
@@ -2220,7 +2319,8 @@ func _place_new_lot(c: Vector2i, f: int, type: String, rng: RandomNumberGenerato
 			door = SetCatalogue.door_at(t[1], DIR_NAMES[f], rect)
 		var way := _way_to_street(door, out)
 		if way.is_empty() and not (has(door + out) and is_street_kind(kind[idx(door + out)])):
-			_splitter.reserved = before  # (the set's own door does not come out on a street here)
+			if not before.is_empty():
+				_splitter.reserved = before  # (the set's own door does not come out on a street here)
 			continue
 		var porch: Array[Vector2i] = []
 		porch.assign(placed.get("porch", []))
@@ -2440,6 +2540,12 @@ func _open_plan() -> Array[Dictionary]:
 	for kk in keyed:
 		sorted.append(plan[kk[1]])
 	sorted = _ring_order(sorted)
+	if BuildingShape.layout_version >= NEW_LOTS:  # what the light plan is built round comes first, by the square and the main streets; then the trades
+		var first: Array = (cfg.get("city_v9", {}) as Dictionary).get("first", [])
+		var head: Array[Dictionary] = []
+		for type: String in first:
+			head.append_array(sorted.filter(func(e: Dictionary) -> bool: return e.type == type))
+		sorted = head + sorted.filter(func(e: Dictionary) -> bool: return not first.has(e.type))
 	for type: String in ["villa", "shack", "house"]:
 		var hc: Dictionary = (oc.get("homes", {}) as Dictionary).get(type, {})
 		for n in int(hc.get("count", 0)):
@@ -2529,21 +2635,109 @@ func _place_open_lots() -> void:
 			if plaza_dist(LotSplitter.key_cell(key)[0]) <= 22.0:
 				near_keys.append(key)
 	state["near_keys"] = near_keys
-	for e in _open_plan():
+	var plan := _open_plan()
+	if BuildingShape.layout_version >= NEW_LOTS:
+		plan = _with_greens(plan)
+	var nope := {}  # [home type, ward, attempt] that found no room (version 9): there is never more of it later
+	var full := {}  # home types for which there was no room left anywhere (version 9: the search is long)
+	for e in plan:
+		if e.has("green"):
+			_leave_green(e, state, rng)
+			continue
+		if int(full.get(e.type, 0)) >= 3:
+			continue
 		var placed := false
 		for attempt in 3:
 			var wards := _open_wards(e, state, rng, attempt == 2)
 			if int(e.get("ring", 0)) > 0 and attempt < 2:
 				wards = [-1]  # (the square's frontage, from every ward at once; the wards in turn are for the last try)
 			for ward in wards:
+				var tried := [e.type, ward, attempt]
+				if nope.has(tried):
+					continue
 				if _open_try(e, ward, attempt, state, rng):
 					placed = true
 					break
+				if BuildingShape.layout_version >= NEW_LOTS and e.get("home", false):
+					nope[tried] = true
 			if placed:
 				break
 		if not placed:
+			if BuildingShape.layout_version >= NEW_LOTS and e.get("home", false):
+				full[e.type] = int(full.get(e.type, 0)) + 1
 			if not e.get("home", false):
 				problems.append("no room for %s" % e.type)  # (a home that finds no room is just left out)
+
+
+## Light first (version 9, LightPlan): strong lights [{cell, rank, what, b}], weak street lamps [{cell, power}], the share of views that show
+## exactly one strong light.
+var lights: Array[Dictionary] = []
+var lamps: Array[Dictionary] = []
+var light_score := 0.0
+
+## The fenced yards of the houses [Rect2i in cells of the layout] (version 9; TownYards.choose sets them when the town is made).
+var yards: Array = []
+var _light_wishes: Array[Vector2i] = []
+
+
+func _wish_lights() -> void:
+	_light_wishes = LightPlan.wishes(self)
+
+
+func _settle_lights() -> void:
+	var made := LightPlan.settle(self)
+	lights.assign(made.lights)
+	lamps.assign(made.lamps)
+	light_score = made.score
+	_light_wishes = []
+
+
+## How much a wished light counts for a lot of `type` at `c`.
+func _wished(type: String, c: Vector2i) -> float:
+	if _light_wishes.is_empty() or not (LightPlan.cfg().doors as Array).has(type):
+		return 0.0
+	var near := float(LightPlan.cfg().wish.near)
+	for w in _light_wishes:
+		if Vector2(w).distance_to(Vector2(c)) <= near:
+			return float(LightPlan.cfg().wish.counts)
+	return 0.0
+
+
+## Greens of version 9: [{type: garden | orchard | trees | corner, rect}], lots that stay empty.
+var greens: Array[Dictionary] = []
+
+
+## One lot in so many stays empty (city_v9.green_every): among the homes, which come last.
+func _with_greens(plan: Array[Dictionary]) -> Array[Dictionary]:
+	var every := int((cfg.get("city_v9", {}) as Dictionary).get("green_every", 9))
+	var kinds := ["garden", "orchard", "trees", "corner"]
+	var out: Array[Dictionary] = []
+	var homes := plan.filter(func(e: Dictionary) -> bool: return e.get("home", false)).size()
+	var want := plan.size() / every
+	var seen := 0
+	for e in plan:
+		out.append(e)
+		if e.get("home", false):
+			seen += 1
+			if want > 0 and seen % maxi(1, homes / want) == 0:
+				out.append({"type": "", "green": kinds[(seen / maxi(1, homes / want)) % kinds.size()], "chain": e.chain, "landmark": false, "home": true})
+	return out
+
+
+func _leave_green(e: Dictionary, state: Dictionary, rng: RandomNumberGenerator) -> void:
+	for ward in _open_wards(e, state, rng):
+		var keys: PackedInt64Array = state.keys[ward]
+		for t in 12:
+			if keys.is_empty():
+				break
+			var kc := LotSplitter.key_cell(keys[rng.randi() % keys.size()])
+			_splitter._level = int(height[idx(kc[0])])
+			if not _splitter._free(kc[0], _splitter.block_of[idx(kc[0])]):
+				continue
+			var placed := _splitter.try_place(kc[0], kc[1], Vector2i(7, 11), Vector2i(8, 12), rng.randi_range(8, 11), rng.randi_range(9, 12), 1)
+			if not placed.is_empty():
+				greens.append({"type": e.green, "rect": placed.rect})
+				return
 
 
 ## Wards to try for a plan entry, best first: the entry's districts in turn (the lightest-loaded ward
@@ -2606,9 +2800,10 @@ func _open_wards(e: Dictionary, state: Dictionary, rng: RandomNumberGenerator, a
 				merged.append(w)
 		out = merged
 	# Last resort: any ward inside the wall, least loaded first.
+	var by_castle: bool = any_ward and e.get("home", false) and BuildingShape.layout_version >= NEW_LOTS  # (its ward can be a whole side of the city)
 	var rest: Array = []
 	for w: int in keys:
-		if not out.has(w) and (districts[w].inside or (any_ward and e.type != "plot_for_sale")) and districts[w].type != "castle":
+		if not out.has(w) and (districts[w].inside or (any_ward and e.type != "plot_for_sale")) and (districts[w].type != "castle" or by_castle):
 			rest.append([float(load_of.call(w, 1.0)), w])
 	rest.sort()
 	for k in rest:
@@ -2660,6 +2855,7 @@ func _open_try(e: Dictionary, ward: int, attempt: int, state: Dictionary, rng: R
 				s -= 6.0  # homes make way for the trades round the square
 			if tall and (f == 1 or f == 2):
 				s += 3.0  # a tall building faces +x / +y: the ground behind it (-x, -y) is garden, not street
+		s += _wished(type, c)
 		cands.append([s, c, f])
 	if cands.is_empty():
 		return false

@@ -4,6 +4,8 @@ extends SceneTree
 func _initialize() -> void:
 	var seed_value := 7
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--layout="):
+			BuildingShape.set_layout_version(int(a.trim_prefix("--layout=")))
 		if a.begins_with("--seed="):
 			seed_value = int(a.substr(7))
 	var cfg := GameData.load_json("res://data/world_gen.json")

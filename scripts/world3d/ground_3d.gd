@@ -15,6 +15,7 @@ const CHUNK := 16
 const TURF := 0.05  # units: so much higher grass stands than what lies beside it (as ground_lies.gdshaderinc has it)
 const LEVEL := 0.002  # levels: land that differs less is level
 const SMOOTH := 0.045  # levels: land that bends less between the corners of its cells needs no points there
+const READY_USEC := 15000  # script time a call behind a loading screen
 const REACH := 2  # cells from which a wall darkens the ground
 const DARK := [0.10, 0.24, 0.32, 0.24, 0.10]  # how a wall's shade spreads: about 1.5 cells to each side
 const MAX_KINDS := 32
@@ -26,7 +27,7 @@ const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path
 ## The colours of the stones of a paving with their shares, as the old tiles had them (tools/blender/roads4_setts.py).
 const STONES := {
 	"town": {"b4b7bd": 4, "aeb2ba": 3, "babbbd": 2, "b1b4bb": 2, "b8b5af": 2, "a8abb3": 2, "92949b": 1},
-	"town_sand": {"cfc2aa": 4, "cabda4": 3, "d5cab4": 2, "c7b89c": 2, "d1c0a2": 2, "bfb094": 2, "ab9c82": 1},  # (the same stones in a desert city: DesertCity)
+	"town_sand": {"c9b48e": 4, "c4ae88": 3, "d0bd9a": 2, "c0a880": 2, "cdb78f": 2, "b89f78": 2, "a89070": 1},  # (the same stones in a desert city: DesertCity)
 }
 const VIVID := 1.5  # the old tiles were lit by white light; under a warm sun and a blue sky their colours would run together
 const STREET := -1.0
@@ -155,8 +156,36 @@ func refresh(_chunk: Vector2i, rect: Rect2i) -> void:
 	changed(rect)
 
 
+## Behind a loading screen or a fade a chunk of a town is ready when its kerb lies too: a first look at the rim of the loaded land has none.
 func is_ready(chunk: Vector2i) -> bool:
-	return _chunks.has(chunk)
+	if not _chunks.has(chunk):
+		return false
+	if (_rough.has(chunk) or _todo.has(chunk)) and not _held.has(chunk) and _has_neighbours(chunk) and _in_town(chunk * CHUNK):
+		if not _todo.has(chunk):
+			_todo[chunk] = null
+		var t0 := Time.get_ticks_usec()
+		while _todo.has(chunk) and Time.get_ticks_usec() - t0 < READY_USEC:
+			_work(chunk)
+		_at_rim = false
+		_town_near = true
+		if not _todo.has(chunk):
+			_send()
+		return not _todo.has(chunk) and not _rough.has(chunk)
+	return true
+
+
+## The chunks round these that have to be loaded before the ground of a town is whole in them.
+func round_them(chunks: Array[Vector2i]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for chunk in chunks:
+		if _has_neighbours(chunk) or not _in_town(chunk * CHUNK):
+			continue
+		for y in range(-1, 2):
+			for x in range(-1, 2):
+				var c := chunk + Vector2i(x, y)
+				if not world.is_chunk_loaded(c) and not c in out:
+					out.append(c)
+	return out
 
 
 func shift(_by: Vector3) -> void:
@@ -185,13 +214,13 @@ func _look_into(the_world: WorldMap) -> void:
 	_kind_at = world_kind
 	_solid_at = world_solid
 	_ragged_at = world_ragged
-	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) else Grass3D.world_length(the_world, c)
+	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) or RockSection.wanted() and RockSection.covers(c) else Grass3D.world_length(the_world, c)
 	_relief_at = the_world.generator.relief_at
 	built_at = world_built
 	_has_relief = the_world.generator.has_relief_in
 	kerb = KerbLines.of_world(the_world.generator, func(c: Vector2i) -> int:
 		var chunk := _chunk_of(c)
-		if not _ask_anew and (_chunks.has(chunk) or chunk == _kerb_chunk) and not _rough.has(chunk):  # (known already)
+		if not _ask_anew and (_chunks.has(chunk) or chunk == _kerb_chunk) and not _rough.has(chunk) and _owner.get(_slot(chunk)) == chunk:  # (known already)
 			return _map[_index(c)]
 		_town_near = true
 		_at_rim = false

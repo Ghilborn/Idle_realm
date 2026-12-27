@@ -174,7 +174,7 @@ func _lamps(seed_: int) -> void:
 			if int(many.get(r.id, 0)) != 1 and (lay.floors[level].rooms as Array).size() <= KitLight.MOST:
 				bad.append("%s has %d focal lights" % [r.type, many.get(r.id, 0)])
 		for f: Dictionary in lay.floors[level].furniture:
-			if KitLight.STANDS.has(f.tag) and KitLight.sum_at(house.lights(level), f.room, Vector2(f.cell - house.cell) + Vector2(f.size) * 0.5) > KitLight.BLEACH + 0.01:
+			if KitLight.rank(f.tag) >= 0 and KitLight.sum_at(house.lights(level), f.room, Vector2(f.cell - house.cell) + Vector2(f.size) * 0.5) > KitLight.BLEACH + 0.01:
 				bad.append("%s is bleached" % f.tag)
 	_say(bad.is_empty(), seed_, "light", "one focal light in each room, %d lamps in all" % n if bad.is_empty() else ", ".join(bad))
 

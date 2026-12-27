@@ -18,6 +18,7 @@ func cases() -> Array:
 	return [
 		["world3d: every cave and mine opens in a mountainside", mouths],
 		["world3d: the mountains' rock hides no open ground (sample, off by default)", rocks_hide_nothing],
+		["world3d: the hand-set mountain (version 6) is off by default, its pieces exist and keep their triangle limits", section_pieces],
 	]
 
 
@@ -98,3 +99,25 @@ func rocks_hide_nothing() -> void:
 	_check(pieces > 20 and kinds.size() > 4, "too few to tell: %d pieces, %s" % [pieces, kinds.keys()])
 	m.free()
 	world.free()
+
+
+## RockSection (--mountains3d=6): made of pieces that are there, none heavier than its limit, none turned so far that its open back shows.
+func section_pieces() -> void:
+	_check(not RockSection.wanted(), "the hand-set mountain is a sample: off without --mountains3d=6")
+	var kit := RockSection.kit()
+	var seen := {}
+	for t: Dictionary in RockSection.cfg().things:
+		var id: String = t.piece
+		if id.begins_with(RockSection.FLOWER):
+			_check(int(id.trim_prefix(RockSection.FLOWER)) in range(ScatterLayer.FLOWERS.size()), "no such flower: " + id)
+			continue
+		_check(ResourceLoader.exists(Pieces3D.FILES % id), "a piece of the section is missing: " + id)
+		if kit.has(id):
+			_check(absf(t.turn) <= 20.0, "%s is turned by %s degrees: its back is open" % [id, t.turn])
+		seen[id] = true
+	_check(seen.size() > 6, "the section has only %d kinds of pieces" % seen.size())
+	for id: String in kit:
+		var near := Mountains3D.mesh_of(id).get_faces().size() / 3
+		var far := Mountains3D.mesh_of(id, true).get_faces().size() / 3
+		_check(near > 0 and near <= int(kit[id].limit[0]), "%s has %d triangles, not over %d" % [id, near, kit[id].limit[0]])
+		_check(far > 0 and far <= int(kit[id].limit[1]) and far < near, "%s far has %d triangles, not over %d" % [id, far, kit[id].limit[1]])

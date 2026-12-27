@@ -20,6 +20,8 @@ static func add(town: SettlementTown) -> void:
 		return
 	var many: Dictionary = cfg.village if town.is_village else cfg.town
 	var taken := {}
+	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		TownYards.add(town, taken)
 	_signposts(town, int(many.signpost), taken)
 	_boats(town, int(many.boat), taken)
 	var homes: Array = town.buildings.filter(func(b: Dictionary) -> bool: return b.has("door_front") and String(b.type) in HOMES)

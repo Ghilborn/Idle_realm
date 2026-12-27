@@ -1,0 +1,41 @@
+{
+	"about": "The village shop: the lamp over the counter wins, shelves to the ceiling behind it, the stock in the back room.",
+	"layout": [
+		{"type": "shop_floor", "min_cells": 16, "count": 1},
+		{"type": "storeroom", "min_cells": 6, "count": 1},
+		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "upper", "stories": 2}
+	],
+	"wing_room": "storeroom",
+	"rooms": {
+		"shop_floor": {
+			"focal": ["counter"],
+			"corners": ["shelf", "seed_drawers", "barrel_stack", "keg_stack"],
+			"corners_vary": false,
+			"middle": ["goods_table", "goods_table", "isle_sacks", "isle_crates"],
+			"isle_cells": 11,
+			"walls": ["shelf", "shelf", "seed_drawers"],
+			"small": ["sack_pile", "crate_stack", "barrel"],
+			"fill": 0.5
+		},
+		"storeroom": {
+			"corners": ["crate_stack", "keg_stack", "shelf", "barrel_stack"],
+			"middle": ["isle_crates"],
+			"walls": ["shelf", "crate_stack", "sack_pile", "barrel_stack"],
+			"small": ["sack_pile", "crate"],
+			"fill": 0.5
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"corners": ["wardrobe", "bookshelf", "chest"],
+			"walls": ["chest"],
+			"small": ["chair"],
+			"fill": 0.45
+		}
+	},
+	"clutter": {
+		"dressing": {"common": 1},
+		"rug": {"bedroom": 1.0},
+		"floor": {"storeroom": 0.7},
+		"walls": {"storeroom": ["", "yard_herbs_hanging"]}
+	}
+}

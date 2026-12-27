@@ -80,6 +80,18 @@ func _mark_zones() -> void:
 			_must_see[i] = 1
 		elif k == SettlementLayout.Kind.BUILDING or k == SettlementLayout.Kind.WALL or k == SettlementLayout.Kind.TOWER:
 			_stamp(_near_building, i, bclear)
+	for r: Rect2i in layout.yards:  # (version 9: no tree in a yard, nor before it)
+		var wide := r.grow(2).intersection(Rect2i(Vector2i.ZERO, layout.size))  # (a crown is wider than its trunk)
+		for y in range(wide.position.y, wide.end.y):
+			for x in range(wide.position.x, wide.end.x):
+				_must_see[layout.idx(Vector2i(x, y))] = 1
+				if r.has_point(Vector2i(x, y)):
+					_near_door[layout.idx(Vector2i(x, y))] = 1
+	for l in layout.lights:  # (version 9: no tree before a strong light)
+		if int(l.rank) <= 2 and layout.has(l.cell):
+			var at: Vector2i = l.get("stand", l.cell)
+			_stamp(_must_see, layout.idx(at), 2)  # (nor before the ground that it lights)
+			_stamp(_near_door, layout.idx(at), 2)
 	for b in layout.buildings:
 		var door: Vector2i = b.door
 		var front := layout.door_front(b)

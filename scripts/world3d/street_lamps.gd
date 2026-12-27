@@ -30,6 +30,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 	var out: Array = []
 	for s: Dictionary in _jobs[chunk].out:
 		out.append(world.item_3d("prop", s.cell, _data(s)))
+	out.append_array(_strong(chunk))
 	_jobs.erase(chunk)
 	_forget(chunk)
 	_chunks[chunk] = out
@@ -63,7 +64,53 @@ static func _data(s: Dictionary) -> Dictionary:
 	var c := cfg()
 	var middle: Vector2 = s.at + s.out * float(c.post)
 	var off := middle - Vector2(s.cell) - Vector2(0.5, 0.5)
-	return {"kind": "lantern", "cell": s.cell, "x": off.x, "z": off.y, "turn": rad_to_deg(atan2(s.out.x, s.out.y)), "power": float(c.power), "flame": s.at + s.out * float(c.arm)}
+	return {"kind": "lantern", "cell": s.cell, "x": off.x, "z": off.y, "turn": rad_to_deg(atan2(s.out.x, s.out.y)), "power": float(s.get("power", c.power)), "flame": s.at + s.out * float(c.arm)}
+
+
+## The strong lights of a town with a light plan (LightPlan, layout version 9): lampposts at the corners of houses, and
+## braziers, beside a door or gate too, until ## the pieces of the square and the yards are made.
+func _strong(chunk: Vector2i) -> Array:
+	var out: Array = []
+	var town := planned(world.generator, chunk * world.chunk_size + Vector2i.ONE * (world.chunk_size / 2))
+	if town == null:
+		return out
+	var rect := Rect2i(chunk * world.chunk_size, Vector2i.ONE * world.chunk_size)
+	for l: Dictionary in town.layout.lights:
+		var c := Vector2i(l.get("stand", l.cell)) + town.origin
+		if int(l.rank) != 2 or not rect.has_point(c):
+			continue
+		if l.has("out"):  # (a lamppost at the corner of a house)
+			var way := Vector2(l.out)
+			var foot := Vector2(c) + Vector2(0.5, 0.5) + Vector2(l.along) * 0.3 - way * (0.5 - float(cfg().from_wall))
+			out.append(world.item_3d("prop", c, _data({"cell": c, "at": foot, "out": way, "power": float(LightPlan.cfg().strong) * 1.3})))
+		else:
+			out.append(world.item_3d("prop", c, {"kind": "brazier", "cell": c, "power": float(LightPlan.cfg().strong)}))
+	return out
+
+
+## The town at `cell` if its lights are planned, else null.
+static func planned(gen: WorldGenerator, cell: Vector2i) -> SettlementTown:
+	var town := TerrainArt.town_at(gen, cell)
+	return town if town != null and not town.layout.lamps.is_empty() else null
+
+
+## In a town with a light plan a lamppost stands only where the plan wants one: of all places near a planned lamp the nearest one.
+static func _as_planned(town: SettlementTown, rect: Rect2i, all: Array) -> Array:
+	var out: Array = []
+	for l: Dictionary in town.layout.lamps:
+		var want := Vector2(Vector2i(l.cell) + town.origin) + Vector2(0.5, 0.5)
+		if not rect.grow(5).has_point(Vector2i(want)):
+			continue
+		var best := {}
+		var least := 4.0
+		for s: Dictionary in all:
+			var d := want.distance_to(s.at)
+			if d < least or d == least and not best.is_empty() and float(s.dice) < float(best.dice):
+				least = d
+				best = s
+		if not best.is_empty() and rect.has_point(best.cell) and not out.any(func(o: Dictionary) -> bool: return o.at == best.at):
+			out.append(best.merged({"power": float(cfg().power) * float(l.power) / float((LightPlan.cfg().weak as Array)[0])}))
+	return out
 
 
 # --- the rule --------------------------------------------------------------------------------------------------------------
@@ -91,6 +138,10 @@ static func go_on(gen: WorldGenerator, kerb: KerbLines, job: Dictionary) -> bool
 		for line in kerb.rings_in(Rect2(wide)):
 			job.all.append_array(_on_ring(gen, line))
 		job.open = (job.all as Array).filter(func(s: Dictionary) -> bool: return rect.has_point(s.cell))
+		var town := planned(gen, rect.get_center())
+		if town != null:
+			job.out = _as_planned(town, rect, job.all)
+			return true
 		return false
 	for i in FEW:
 		if (job.open as Array).is_empty():
@@ -195,6 +246,8 @@ static func is_clear(gen: WorldGenerator, town: SettlementTown, p: Vector2, way:
 		var r: Rect2i = b.rect
 		if not r.grow(3).has_point(cell):
 			continue
+		if HouseShapes.in_the_way(b, p):
+			return false
 		if b.get("door") is Vector2i:
 			var door := Vector2(b.door) + Vector2(0.5, 0.5)
 			var to := Vector2(KerbLines._way_out(b))
@@ -216,6 +269,6 @@ static func is_clear(gen: WorldGenerator, town: SettlementTown, p: Vector2, way:
 func by_lamp(p: Vector2, far: float) -> bool:
 	var chunk := Vector2i((p / world.chunk_size).floor())
 	for item: Dictionary in _chunks.get(chunk, []):
-		if p.distance_to(Vector2(item.data.cell) + Vector2(0.5 + item.data.x, 0.5 + item.data.z)) < far:
+		if p.distance_to(Vector2(item.data.cell) + Vector2(0.5 + float(item.data.get("x", 0.0)), 0.5 + float(item.data.get("z", 0.0)))) < far:
 			return true
 	return false

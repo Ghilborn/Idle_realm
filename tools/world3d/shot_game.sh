@@ -4,6 +4,7 @@
 #   --hour=14,22      several hours: OUT_h14.png, OUT_h22.png             --cell=1,2/3,4   several places: OUT_c1.png, OUT_c2.png (one start of the game)
 #   --step=0..5       the quality step, 2 = Medium, where the limits count (180,000 triangles, 120 draws)
 #   --sharp=1         full resolution and 4x smoothing whatever the step (for pictures to show; the numbers stay those of the step)
+#   --parts=1         also what each layer costs, ActorLayer = the people who happen to walk by (they change from run to run)
 #   --hud=1           with the HUD (adds about 65 draws; the limits are without)               --wait=2   seconds before the first picture
 #   --hero=0          without the hero and without the hole in houses and crowns that hide him  --hole=0   only without the hole
 #   All other options go to the game (list: scripts/main.gd above _user_arg; --start=tavern, --voxel=0.0625, --mountains3d=1, --house=villa ...).

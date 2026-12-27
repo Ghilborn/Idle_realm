@@ -1,0 +1,27 @@
+{
+	"about": "Where the eye goes in a town of layout version 9 (S3-06, scripts/world/settlement/light_plan.gd). view: half the width and height, in cells along the screen's axes, of what a 720 x 1280 screen shows at the usual zoom (camera_zoom 0.7143, art scale 2: 15.8 cells across the diagonal, 56 down it); step: a view every so many cells of street, fine: the same while the last plan is made. doors: buildings whose lit door is a strong light (rank 2), or a weak one (rank 3) where a stronger light is near; liked: how many views a door or gate is worth more than a piece. pieces: what stands where no such door is, with shares; only pieces that exist. thin: one free cell in so many within `deep` cells of a street is tried, and the corners of the houses; turns: how often all are moved once more; kicks: how often the lights within kick_wide cells of one are set anew. behind: how many cells behind a house, and for each storey, and behind the city's wall nothing is seen. far: a street lamp stands only where no light is nearer; clear: how far it keeps from a strong light; weak: the strengths of the street lamps against a strong light; strong: the power of a brazier that stands for one. wish: how much a door by a wished place counts when lots are given out, within so many cells.",
+	"view": [5.6, 19.8],
+	"step": 8.0,
+	"doors": ["tavern", "inn", "blacksmith", "temple"],
+	"pieces": {
+		"brazier": 0.5,
+		"well": 0.25,
+		"statue": 0.25
+	},
+	"behind": [3.0, 2.5, 3],
+	"far": 9.0,
+	"clear": 5.0,
+	"strong": 4.5,
+	"weak": [0.4, 0.32, 0.25],
+	"thin": 1,
+	"deep": 4,
+	"turns": 2,
+	"liked": 5.0,
+	"wish": {
+		"near": 6,
+		"counts": 4.0
+	},
+	"fine": 2.0,
+	"kicks": 500,
+	"kick_wide": 24.0
+}

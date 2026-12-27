@@ -82,6 +82,7 @@ static var _last_home_mode := Vector3i(-1, -1, -1)
 var continent: ContinentLayout = null
 var _continent_version := 0
 var _world_size := 0
+var _layout_version := 0  # the settlements' layout version when this world was made (its cache is kept under it)
 
 var _height := FastNoiseLite.new()
 var _forest := FastNoiseLite.new()
@@ -127,6 +128,7 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	_scale = biome_scale  # (this world's biome scale, fixed when it is made)
 	_continent_version = continent_version
 	_world_size = world_size
+	_layout_version = BuildingShape.layout_version
 	if _continent_version >= 1 and _world_size > 0 and _scale >= 3:
 		continent = ContinentLayout.new(seed_value, _world_size, cfg.get("continent", {}))
 	var home_mode := Vector3i(_scale, _continent_version if continent != null else 0, _world_size if continent != null else 0)
@@ -135,6 +137,8 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 		SettlementTown.clear_caches()
 	mountains = Mountains.new(seed_value, cfg.get("mountains", {}), continent)
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
+	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:  # (its city stands on a wider site)
+		town_grassland_radius = maxi(town_grassland_radius, SettlementLayout.site_size_for("city", GameData.load_json(Settlement.LAYOUT_DATA_PATH)).x / 2)
 	var dry: Dictionary = cfg.get("city_dry", {})
 	_dry_core = GameData.num(dry, "core", 60.0)
 	_dry_fade = maxf(1.0, GameData.num(dry, "fade", 50.0))

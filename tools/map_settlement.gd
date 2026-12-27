@@ -4,6 +4,7 @@ extends SceneTree
 ##       --site=plain|river|coast|hill|mountain --out=A:/IdleRealm/docs/mockups/towns/x.png --scale=4
 ##   --verbose: timings, districts, coverage, unbuilt share, main-street frontage, mud by distance.
 ##   --layout=9: the towns of that layout version.
+##   --light: the light plan of version 9 (LightPlan): strong lights as rings, the square white, weak ones small, street lamps as dots.
 ##   --value: land value overlay (SettlementLayout.land_value: dark = cheap, bright = prime).
 ##   --site=world: the home city of world seed --seed as the game lays it out (its site sampled
 ##   from the world, SiteSampler); with --tier=village, the nearest village to the origin.
@@ -59,6 +60,7 @@ var img: Image
 var s := 4
 var lay: SettlementLayout
 var value_overlay := false
+var light_overlay := false
 var extra_label := ""
 
 
@@ -110,6 +112,8 @@ func _init() -> void:
 			town_nth = int(a.trim_prefix("--town="))
 		elif a == "--value":
 			value_overlay = true
+		elif a == "--light":
+			light_overlay = true
 		elif a.begins_with("--scale="):
 			s = maxi(1, int(a.trim_prefix("--scale=")))
 	if out == "":
@@ -265,11 +269,28 @@ func _render(tier: String, site_kind: String, seed_value: int) -> void:
 		if g.main:
 			var c: Vector2i = g.cell
 			_outline(Rect2i(c - Vector2i(3, 3), Vector2i(7, 7)), Color8(255, 255, 255))
+	if light_overlay:
+		for i in img.get_width() * h * s:
+			var q := Vector2i(i % img.get_width(), i / img.get_width())
+			img.set_pixelv(q, img.get_pixelv(q).darkened(0.55))
+		for l in lay.lamps:
+			img.fill_rect(Rect2i(Vector2i(l.cell) * s, Vector2i(s, s)), Color8(230, 150, 60))
+		for l in lay.lights:
+			var strong := int(l.rank) <= 2
+			var o: Vector2i = Vector2i(l.cell) * s + Vector2i(s / 2, s / 2)
+			var wide := (3 if strong else 1) * s
+			for y in range(-wide, wide + 1):
+				for x in range(-wide, wide + 1):
+					var q := o + Vector2i(x, y)
+					if Vector2(x, y).length() <= wide and Rect2i(0, 0, img.get_width(), h * s).has_point(q):
+						img.set_pixelv(q, Color.WHITE if int(l.rank) == 1 else (Color8(255, 210, 90) if strong else Color8(200, 90, 40)))
 	# Legend.
 	var y0 := h * s + 4
 	var counts := "%s %s SEED %d  %dX%d  BUILDINGS %d  DISTRICTS %d  GATES %d  ISLANDS %d  POSTS %d  FIELDS %d  FOR SALE %d  %d MS" % [
 		tier, site_kind, seed_value, w, h, lay.buildings.size(), lay.districts.size(), lay.gates.size(), lay.islands.size(),
 		lay.hitching_posts.size(), lay.fields.size(), lay.count_type("plot_for_sale"), int(lay.build_ms)]
+	if light_overlay:
+		counts += "  ONE LIGHT IN %d OF 100 VIEWS" % roundi(lay.light_score * 100.0)
 	if value_overlay:
 		counts += "  LAND VALUE OVERLAY"
 	if extra_label != "":

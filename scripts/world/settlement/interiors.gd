@@ -65,7 +65,7 @@ static func layout_of(b: Dictionary) -> Dictionary:
 	if not handles(b):
 		return {}
 	var key := hash([int(b["sid"]), b["rect"], String(b.get("type", "")), b["door"], b.get("parts", []),
-		String(b.get("set", "")), String(b.get("door_side", ""))])
+		String(b.get("set", "")), String(b.get("door_side", "")), BuildingShape.layout_version])
 	_layout_lock.lock()
 	var cached: Variant = _layouts.get(key)
 	_layout_lock.unlock()

@@ -83,4 +83,17 @@ func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 			calls = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 			triangles = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	root.get_texture().get_image().save_png(path)
+	if str(_o.get("parts", "0")) == "1":
+		var parts := {}
+		for l: Node in view.layers:
+			if not l is Node3D or not (l as Node3D).visible:
+				continue
+			(l as Node3D).visible = false
+			for i in 3:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			parts[l.name] = [calls - int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
+				triangles - int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))]
+			(l as Node3D).visible = true
+		print("SHOT PARTS %s [draws, triangles] %s" % [path.get_file(), parts])
 	print("SHOT %s seed %d cell %d,%d hour %s step %s triangles %d draws %d (%.0f s)%s" % [path, m.world_seed, hero.cell.x, hero.cell.y, hour, Quality3D.now.name, triangles, calls, (Time.get_ticks_msec() - t0) / 1000.0, "" if ready else " NOT READY: things are missing"])

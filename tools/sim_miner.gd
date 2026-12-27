@@ -8,6 +8,8 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--hours="):
 			hours = float(a.trim_prefix("--hours="))
+		elif a.begins_with("--layout="):
+			BuildingShape.set_layout_version(int(a.trim_prefix("--layout=")))
 		elif a.begins_with("--seed="):
 			seed_value = int(a.trim_prefix("--seed="))
 	var world_cfg := GameData.load_json("res://data/world_gen.json")

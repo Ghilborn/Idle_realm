@@ -1446,12 +1446,27 @@
   ]
  },
  "S3-02": {
-  "state": "claimed",
+  "state": "done",
   "by": "gen-stage3",
   "since": "2026-12-27 06:31",
   "log": [
    [
     "2026-12-27 06:31",
+    "claimed by gen-stage3"
+   ],
+   [
+    "2026-12-27 06:37",
+    "done, commit 5860149c: w3 test old layouts, lots, what stands where, tavern, cache: 17 pass; no kit piece missing in the home city of world 7; rows of touching houses (step 5) and all landmarks wait for S3-03 and S3-04"
+   ]
+  ]
+ },
+ "S3-03": {
+  "state": "claimed",
+  "by": "gen-stage3",
+  "since": "2026-12-27 06:37",
+  "log": [
+   [
+    "2026-12-27 06:37",
     "claimed by gen-stage3"
    ]
   ]

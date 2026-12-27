@@ -1626,6 +1626,10 @@
    [
     "2026-12-27 08:03",
     "Sample tavern_garden stands at version 5 and waits for the owner. Script pushed; baked set kept out of the repo: layout 9 would take it at once (17 x 13 is not in sizes_v9). Test 'a new smithy has its things in place' fails without this work too."
+   ],
+   [
+    "2026-12-27 18:17",
+    "Paused 27 December. Version 5 of tavern_garden stands as a waiting sample. Version 6 (his notes: smaller round roof tiles, corner booth turned, every seat reachable) is modelled, not baked. See handover/2026-12-27/desert_and_tavern.md"
    ]
   ]
  },

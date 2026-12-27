@@ -99,7 +99,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec. DONE and pushed: version 6 (9cebf892), 17 kinds of yard in five enclosure |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
 | [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec; villages may come back, behind the switch first. Nothing built; the plan  |
-| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Sample tavern_garden stands at version 5 and waits for the owner. Script pushed; baked set kept out of the rep |
+| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Paused 27 December. Version 5 of tavern_garden stands as a waiting sample. Version 6 (his notes: smaller round |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: work paused by the owner, see the note |

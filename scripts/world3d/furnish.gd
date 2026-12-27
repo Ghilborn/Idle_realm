@@ -23,6 +23,8 @@ static func _dice(b: Dictionary, what: String) -> float:
 
 ## What the household can afford.
 static func dressing(b: Dictionary) -> String:
+	if String(b.get("dress", "")) != "":  # (the town says: data/world3d/placement.json)
+		return b.dress
 	var all: Dictionary = clutter(String(b.get("type", ""))).get("dressing", {})
 	var sum := 0.0
 	for k: String in all:

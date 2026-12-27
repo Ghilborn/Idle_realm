@@ -76,11 +76,14 @@ func crypt_builds_hall_and_boss() -> void:
 	var data := Crypt3D.build_chunk_data(snap)
 	var inst: Dictionary = data.get("instances", {})
 	var has_walls := false
+	var has_kit_bricks := false
 	for k: String in inst:
-		if k.begins_with("cr_wall_"):
+		if k.begins_with("fieldstone_") or k.begins_with("castlestone_"):
 			has_walls = true
-			break
-	_check(has_walls, "boss chunk built bevelled stone crypt walls")
+			has_kit_bricks = true
+		elif k.begins_with("cr_wall_"):
+			has_walls = true
+	_check(has_walls and has_kit_bricks, "boss chunk built 3D fieldstone & castlestone brick crypt walls")
 	_check(inst.has("cr_throne") or inst.has("cr_floor_medallion"), "boss chamber staged with throne / floor medallion")
 	var built := Crypt3D.build_chunk_node(data)
 	_check(built.node != null and int(built.tris) > 1000, "built valid Crypt3D chunk node (%d tris, %d draw calls)" % [int(built.tris), int(built.draw_calls)])

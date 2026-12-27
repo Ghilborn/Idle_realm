@@ -14,6 +14,7 @@ uniform vec3 ambient_col = vec3(0.068, 0.108, 0.202);
 uniform float detail = 1.0;
 uniform float spec_boost = 0.55;
 uniform float ember_glow = 0.0; // >0 on mi_torch_wall so hot red-orange coal cracks in the brazier cup glow warmly!
+uniform float shadow_floor = 0.0; // >0 only on crypt props so shadowed floor medallions stay visible in cool slate!
 
 varying vec3 world_pos;
 
@@ -87,7 +88,8 @@ void fragment() {
 
 	// Dark oil-forged gunmetal iron catches crisp neutral-steel specular gleam; timber stays rich warm matte oak!
 	// Mask ambient by wall-occluded local LightGrid luma so disconnected unlit corridors melt into pitch-black!
-	float local_l = dot(lamp, vec3(0.3, 0.6, 0.1));
+	float raw_l = dot(lamp, vec3(0.3, 0.6, 0.1));
+	float local_l = raw_l > 0.0012 ? max(raw_l, shadow_floor) : 0.0;
 	float room_vis = smoothstep(0.025, 0.14, local_l);
 	vec3 amb = ambient_col * (0.68 + 0.38 * max(bn_w.y, -0.25)) * ao * room_vis;
 	vec3 diff_alb = mix(alb, alb * vec3(0.48, 0.50, 0.54), is_metal);

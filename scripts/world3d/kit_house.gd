@@ -160,6 +160,7 @@ class Made:
 	var solids := {}  # part -> the plain copy that throws its shadow, in an opened house
 	var frames := {}  # block of "whole" -> what it takes up on the screen (ScreenSieve), from the node on
 	var shades: Array[ArrayMesh] = []  # what throws the shadow of "whole" (_shade), of each of its blocks (BLOCK_SUN)
+	var shade_corners := {}  # one of those meshes -> ShadowKeeper.outermost
 	var ms := 0.0
 	var users := 0
 	var smoke := Vector3.INF  # the mouth of its chimney pot
@@ -621,13 +622,15 @@ static func _work(j: Job) -> void:
 		var whole: Array = []
 		for part: String in spots:
 			if part in ["front_door", "front_door_open", "front_shop", "front_shop_shut"]:
-				_add(m, part, spots[part], how)
+				_add(m, part, spots[part], how, part.begins_with("front_shop"))  # (a door swings and shows its back)
+				if m.parts.has(part):
+					m.solids[part] = _shade(spots[part], how, m)
 			else:
 				whole.append_array(spots[part])
 		for block: Array in _blocks(whole, j.b, BLOCK):
 			_add(m, block[0], block[1], how, true)
 		for block: Array in _blocks(whole, j.b, BLOCK_SUN):
-			m.shades.append(_shade(block[1], how))
+			m.shades.append(_shade(block[1], how, m))
 	m.ms = (Time.get_ticks_usec() - t0) / 1000.0
 	_lock.lock()
 	if _made.has(key):
@@ -1601,9 +1604,9 @@ static func _blocks(list: Array, b_: Dictionary, long: float) -> Array:
 	return out
 
 
-## The closed house as the sun needs it: each wall one flat piece at its back, each piece of a roof nine points of its slope, a little under
+## The closed house as the sun needs it: each wall one flat piece at its back, each piece of a roof nine points of its slope (six where it runs straight), a little under
 ## what is seen, or it would lie in its own shadow. Chimneys, posts and jetties are boxes; signs, lanterns and floors throw none; everything else as it is.
-static func _shade(list: Array, how: Lie) -> ArrayMesh:
+static func _shade(list: Array, how: Lie, m: Made) -> ArrayMesh:
 	var rest: Array = []
 	var v := PackedVector3Array()
 	for s: Dictionary in list:
@@ -1617,7 +1620,14 @@ static func _shade(list: Array, how: Lie) -> ArrayMesh:
 		var walls := id_.begins_with("wall_") or id_.begins_with("upper_") or id_.begins_with("plinth_")
 		var stack := id_.begins_with("chimney") or id_.begins_with("jetty") or id_.begins_with("post_outer")
 		if not walls and not stack and not id_.left(3) in ["rx_", "ry_", "hip"] and not id_.begins_with("dormer") and not id_.contains("_rim") or s.get("cut", INF) < INF or not _numbers.has(name_):
-			rest.append(s)
+			if s.get("cut", INF) < INF or not s.has("model") and not _numbers.has(name_):
+				rest.append(s)
+			else:
+				var few: PackedVector3Array = s.at * _coarse(String(s.mesh), s.model if s.has("model") else _numbers[name_])
+				var none := PackedColorArray()
+				none.resize(few.size())
+				_weather(few, none, how, s)
+				v.append_array(few)
 			continue
 		_lock.lock()
 		if not _flat.has(name_):
@@ -1644,7 +1654,52 @@ static func _shade(list: Array, how: Lie) -> ArrayMesh:
 	out[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	m.shade_corners[mesh] = ShadowKeeper.outermost(at)  # (never asked of the mesh: a thread would wait for the graphics chip)
 	return mesh
+
+
+const SHADE_OFF := 0.06  # units that a corner of the stand-in for a barrel or a gable may lie beside the real one
+
+
+## A model with as few triangles as its shadow needs, their corners one after the other.
+static func _coarse(name_: String, model: Dictionary) -> PackedVector3Array:
+	_lock.lock()
+	var kept: Variant = _flat.get(name_ + " coarse")
+	_lock.unlock()
+	if kept != null:
+		return kept
+	var from: Array = model.arrays
+	var numbers := {}  # corner -> its number: a hard edge has it twice, and there the model would come apart
+	var at := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for i in from[Mesh.ARRAY_INDEX]:
+		var p: Vector3 = (from[Mesh.ARRAY_VERTEX][i] as Vector3).snappedf(0.001)
+		if not numbers.has(p):
+			numbers[p] = at.size()
+			at.append(p)
+		idx.append(numbers[p])
+	var up := PackedVector3Array()
+	up.resize(at.size())
+	up.fill(Vector3.UP)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = at
+	a[Mesh.ARRAY_NORMAL] = up
+	a[Mesh.ARRAY_INDEX] = idx
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
+	im.generate_lods(60.0, 60.0, [])
+	for i in im.get_surface_lod_count(0):
+		if im.get_surface_lod_size(0, i) <= SHADE_OFF:
+			idx = im.get_surface_lod_indices(0, i)
+	var out := PackedVector3Array()
+	out.resize(idx.size())
+	for i in idx.size():
+		out[i] = at[idx[i]]
+	_lock.lock()
+	_flat[name_ + " coarse"] = out
+	_lock.unlock()
+	return out
 
 
 static func _flat_wall(box: AABB) -> PackedVector3Array:
@@ -1703,6 +1758,13 @@ static func _flat_slope(model: Dictionary) -> PackedVector3Array:
 	var at := func(x: int, z: int) -> Vector3:
 		return Vector3(box.position.x + box.size.x * x / (N - 1), top[x + N * z] - 0.12, box.position.z + box.size.z * z / (N - 1))
 	var out := PackedVector3Array()
+	var bent := 0.0  # how far its middle lies off the straight line from side to side
+	for z in N:
+		bent = maxf(bent, absf(top[1 + N * z] - (top[N * z] + top[2 + N * z]) * 0.5))
+	if bent < 0.06:
+		for z in N - 1:
+			out.append_array([at.call(0, z), at.call(2, z), at.call(2, z + 1), at.call(0, z), at.call(2, z + 1), at.call(0, z + 1)])
+		return out
 	for z in N - 1:
 		for x in N - 1:
 			out.append_array([at.call(x, z), at.call(x + 1, z), at.call(x + 1, z + 1), at.call(x, z), at.call(x + 1, z + 1), at.call(x, z + 1)])
@@ -2044,6 +2106,8 @@ func _show(m: Made) -> void:
 			dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.add_child(dark)  # (comes and goes with it)
+			if shadows != null and m.shade_corners.has(dark.mesh):
+				shadows.add(dark, m.shade_corners[dark.mesh])
 		add_child(mi)
 		_parts[part] = mi
 		if part == "whole":
@@ -2058,7 +2122,7 @@ func _show(m: Made) -> void:
 					add_child(dark)
 					_dark.append(dark)
 					if shadows != null:
-						shadows.add(dark)
+						shadows.add(dark, m.shade_corners.get(shade, PackedVector3Array()))
 			_cast_for = -1
 		_gone[part] = goal(part, state)
 		_wait[part] = 0.0

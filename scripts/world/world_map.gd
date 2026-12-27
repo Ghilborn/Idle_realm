@@ -531,7 +531,7 @@ func finish_view(chunks: Array[Vector2i], budget_usec: int = 30000) -> bool:
 	if catching_up or chunks.is_empty():
 		return true
 	var t0 := Time.get_ticks_usec()
-	for chunk in chunks:
+	for chunk: Vector2i in chunks + (view_3d.round_them(chunks) if view_3d != null else [] as Array[Vector2i]):
 		if not _loaded.has(chunk):
 			_load_chunk(chunk, true)
 			_load_queue.erase(chunk)

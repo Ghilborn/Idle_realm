@@ -452,6 +452,11 @@ func finish_view(chunks: Array[Vector2i], budget: int) -> bool:
 	return view_ready(chunks)
 
 
+## Which chunks WorldMap has to load besides these, so that they look as they will stay.
+func round_them(chunks: Array[Vector2i]) -> Array[Vector2i]:
+	return ground.round_them(_grounds(chunks)) if ground != null else [] as Array[Vector2i]
+
+
 # --- every frame --------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:

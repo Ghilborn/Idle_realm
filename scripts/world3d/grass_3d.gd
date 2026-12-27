@@ -244,8 +244,8 @@ func _node(part: Vector2i, list: PackedFloat32Array, mesh: ArrayMesh, most: int)
 
 
 ## The parts in this picture (ScreenSieve, of the world's cells) drawn together, one MultiMesh for each kind of tuft: a town's lawns are many
-## small parts. Their own nodes are not drawn from then on. `plants`: whose crowns hide what lies behind them.
-func show_only(picture: Rect2, plants: Plants3D = null) -> void:
+## small parts. Their own nodes are not drawn from then on. `plants`: whose crowns hide what lies behind them; `covers`: the houses that do.
+func show_only(picture: Rect2, plants: Plants3D = null, covers: Array[ScreenSieve.Cover] = []) -> void:
 	_new = false
 	var lists := {}
 	var boxes := {}
@@ -266,15 +266,23 @@ func show_only(picture: Rect2, plants: Plants3D = null) -> void:
 				var own: PackedFloat32Array = _lists[node][k]
 				var mesh := tuft(6) if k > 3 and mm.mesh == tuft(5) else mm.mesh
 				var part_box := AABB(box.position + Vector3((q & 1) * PART * 0.5, 0.0, (q >> 1) * PART * 0.5), box.size - Vector3(PART * 0.5, 0.0, PART * 0.5))
-				if own.is_empty() or not picture.intersects(ScreenSieve.frame(part_box)):
+				if own.is_empty():
+					continue
+				var frame := ScreenSieve.frame(part_box)
+				if not picture.intersects(frame) or ScreenSieve.behind(part_box, covers).any(func(c: ScreenSieve.Cover) -> bool: return c.solid()):
+					continue
+				var middle := Vector2(part * PART) + Vector2((q & 1) + 0.5, (q >> 1) + 0.5) * PART * 0.5
+				var keep := lerpf(1.0, UNDER, hidden[q] * smoothstep(CLEAR, CLEAR + 2.0, ScreenSieve.on_screen(Vector3(middle.x - _look_at.x, 0.0, middle.y - _look_at.y)).length()))
+				var tufts := own.slice(0, ceili(own.size() / 16.0 * share() * keep) * 16)
+				if not picture.encloses(frame):
+					tufts = _inside(tufts, picture, box.position.y, box.end.y)
+				if tufts.is_empty():
 					continue
 				if not lists.has(mesh):
 					lists[mesh] = PackedFloat32Array()
 					boxes[mesh] = AABB(box.position - Vector3(_home.x * PART, 0.0, _home.y * PART), box.size)
 				boxes[mesh] = (boxes[mesh] as AABB).merge(AABB(box.position - Vector3(_home.x * PART, 0.0, _home.y * PART), box.size))
-				var middle := Vector2(part * PART) + Vector2((q & 1) + 0.5, (q >> 1) + 0.5) * PART * 0.5
-				var keep := lerpf(1.0, UNDER, hidden[q] * smoothstep(CLEAR, CLEAR + 2.0, ScreenSieve.on_screen(Vector3(middle.x - _look_at.x, 0.0, middle.y - _look_at.y)).length()))
-				lists[mesh].append_array(own.slice(0, ceili(own.size() / 16.0 * share() * keep) * 16))
+				lists[mesh].append_array(tufts)
 	for mesh: Mesh in _together:
 		_together[mesh].visible = lists.has(mesh)
 	for mesh: Mesh in lists:
@@ -292,6 +300,20 @@ func show_only(picture: Rect2, plants: Plants3D = null) -> void:
 		_place(_together[mesh], _home)
 		_together[mesh].multimesh.custom_aabb = boxes[mesh]
 		Plants3D.fill(_together[mesh].multimesh, lists[mesh], 16)
+
+
+const REACH := 0.8  # how far a tuft reaches to the sides in any wind
+
+
+## Those of these tufts that stand in the picture. `low`, `high`: between these heights they all lie.
+func _inside(tufts: PackedFloat32Array, picture: Rect2, low: float, high: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var home := Vector3(_home.x * PART, 0.0, _home.y * PART)
+	for k in range(0, tufts.size(), 16):
+		var p := ScreenSieve.on_screen(Vector3(tufts[k + 3], 0.0, tufts[k + 11]) + home)
+		if p.x > picture.position.x - REACH and p.x < picture.end.x + REACH and p.y + high * ScreenSieve.UP.y > picture.position.y - REACH and p.y + low * ScreenSieve.UP.y < picture.end.y + REACH:
+			out.append_array(tufts.slice(k, k + 16))
+	return out
 
 
 ## How much of each quarter of a part (0 to 1) the camera cannot see for crowns. Reckoned again only when a chunk of trees before it came or went.

@@ -14,6 +14,7 @@ const STEP_USEC := 300  # script time a frame for what the ground did again afte
 const SUN_FROM := 4  # quality step
 const AWAY := -0.69  # a worn edge whose side points so far away from the camera is hidden by its own stone
 const SEEN := Vector2(0.70710678, 0.70710678)  # towards the camera, on the ground
+const STRAIGHT := 0.99999  # the cosine of the angle between two joints whose stones lie in one line
 
 var lines: KerbLines
 var height_at := Callable()  # (place in cells) -> height of the ground there, 3D units. Not set: 0
@@ -242,6 +243,7 @@ func _lay(line: Dictionary, tall0: float, tall1: float, dice: int, ends: Array, 
 	var gap := float(c.joint) * 0.5
 	var j := KerbLines.joints(line, dice)
 	var r := RandomNumberGenerator.new()
+	var run := []  # the dark behind the stones so far, as long as they lie in one straight line
 	for i in j.size() - 1:
 		if only.has_area() and not only.has_point(KerbLines.place(line, (j[i] + j[i + 1]) * 0.5)[0]):
 			continue
@@ -257,7 +259,13 @@ func _lay(line: Dictionary, tall0: float, tall1: float, dice: int, ends: Array, 
 		var b: Vector2 = q[0]
 		var da: Vector2 = p[1]
 		var db: Vector2 = q[1]
-		_dark(a, da, b, db, ground, ha, hb)
+		if not run.is_empty() and run[2] == a and run[4] == ground and ha == hb and run[5] == ha and run[6] == ha and da.dot(run[1]) > STRAIGHT and db.dot(run[1]) > STRAIGHT:
+			run[2] = b
+			run[3] = db
+		else:
+			if not run.is_empty():
+				_dark.callv(run)
+			run = [a, da, b, db, ground, ha, hb]
 		var first: bool = ends[0] and i == 0
 		var last: bool = ends[1] and i == j.size() - 2
 		_upper(a + da * gap, da, b - db * gap, db, ground, ha, hb, r, first, last)
@@ -267,6 +275,8 @@ func _lay(line: Dictionary, tall0: float, tall1: float, dice: int, ends: Array, 
 			var dm: Vector2 = m[1]
 			_lower(a + da * (gap if first else 0.0), da, ma - dm * gap, dm, ground, r)
 			_lower(ma + dm * gap, dm, b - db * (gap if last else 0.0), db, ground, r)
+	if not run.is_empty():
+		_dark.callv(run)
 
 
 static func _tone(roll: float) -> Color:

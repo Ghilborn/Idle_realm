@@ -223,7 +223,7 @@ func step(delta: float) -> void:
 		if again or _still.is_new():
 			_still.look(shown[0], shown[1], sun_way, covers, covers_for)
 		if view.ground != null and (again or view.ground.grass.is_new()):
-			view.ground.grass.show_only(Rect2(shown[0] - shown[1], shown[1] * 2.0), _plants)
+			view.ground.grass.show_only(Rect2(shown[0] - shown[1], shown[1] * 2.0), _plants, covers)
 
 
 func shift(by: Vector3) -> void:

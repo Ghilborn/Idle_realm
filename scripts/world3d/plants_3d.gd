@@ -14,6 +14,7 @@ const HIGH := 0.9  # and how high
 const FAR_OUT := 26.0  # a chunk whose middle lies so far outside the picture shows nothing in it, no shadow either
 const SPARE := 32  # room for so many more plants before a MultiMesh grows
 const FEET := "Feet"
+const SEE := " see"  # the end of the name of what may stand before the hero (SeeThrough)
 const LIGHT := 2  # up to this quality step trees are drawn without the wood on their far side, and those hardly seen with fewer twigs
 const TURNS := 0.6  # a tree is never turned further than this (PieceLayer._turn)
 const RIBBON := 55  # the layer of the twigs (leaf.gdshader)
@@ -23,6 +24,7 @@ const WIDER := {1: 1.0, 2: 1.5, 3: 1.9}  # every how many-th twig is drawn -> ho
 const CLEAR := 6.0  # units on the screen round the hero where crowns open: nothing there counts as hidden
 const SUN_ON_LEAVES := 4  # from this quality step on a tree's shadow is that of its leaves (the middle mesh), below it that of its flat picture (the far card)
 
+var hero := Vector3.INF  # where he stands: what may hide him goes see-through
 var _chunks := {}  # chunk -> {tile -> [{id -> PackedFloat32Array}, its box in cells of the world, that on the screen, the houses that can hide it]}
 var _trees := {}  # chunk -> [[piece, foot, how far its crown reaches, how high, its packed place, how many common trees it is as heavy as]]
 var _kinds := {}  # name of the drawn thing -> MultiMeshInstance3D
@@ -222,7 +224,7 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 					if open > GLIMPSE:
 						seen.append([Vector2(foot.x, foot.y).length_squared(), tree])
 					else:
-						_more(out, String(tree[0]) + (" light3" if open <= SPECK else " light2"), tree[4])
+						_more(out, String(tree[0]) + (" light3" if open <= SPECK else " light2") + _see(tree), tree[4])
 			elif not sun:
 				continue
 			if sun:
@@ -234,8 +236,13 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 	var near := int((PieceLayer.cfg().near as Array)[clampi(Quality3D.step, 0, 5)])
 	for s: Array in seen:
 		near -= int(s[1][5])
-		_more(out, String(s[1][0]) + (" 0" if near >= 0 else " 1" if not light else " light1"), s[1][4])
+		_more(out, String(s[1][0]) + (" 0" if near >= 0 else " 1" if not light else " light1") + _see(s[1]), s[1][4])
 	return out
+
+
+## A tree that may come to stand before the hero until the next look is drawn so that it can go see-through.
+func _see(tree: Array) -> String:
+	return SEE if hero != Vector3.INF and SeeThrough.reaches(tree[1], tree[2], tree[3], hero - position, 1.0) else ""
 
 
 static func _in(p: Vector3, half: Vector2, reach: Vector2) -> bool:
@@ -273,9 +280,11 @@ static func fill(mm: MultiMesh, list: PackedFloat32Array, each := 12) -> void:
 
 
 func _node(key: String) -> MultiMeshInstance3D:
+	var see := key.ends_with(SEE)
+	key = key.trim_suffix(SEE)
 	var id := key.get_slice(" ", 0)
 	var mi := MultiMeshInstance3D.new()
-	mi.name = key
+	mi.name = key + (SEE if see else "")
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	if id == FEET:
@@ -286,6 +295,8 @@ func _node(key: String) -> MultiMeshInstance3D:
 		mm.mesh = Pieces3D.mesh_of(id, 0 if key.ends_with(" 0") else 2 if key.ends_with(" flat") else 1)
 	mi.multimesh = mm
 	mi.material_override = PieceLayer.spot() if id == FEET else Pieces3D.leaf_material()
+	if see:
+		mi.material_override = SeeThrough.of(Pieces3D.leaf_material())
 	return mi
 
 

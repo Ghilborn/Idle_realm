@@ -4,7 +4,11 @@ shader_type spatial;
 // Pieces without stored light (walls, fences, props: bake_piece.py) use the same shader with stored = false.
 // Layers 61, 62, 63 glow with fire A, B, C (flames, lit windows). Outdoors, layers 60 to 63 are glass: dark with the sky in it by day.
 // Layers from 64 are the outside's own surfaces: no vertex can name them, a skin leads there (SetLibrary.outside).
+#ifdef SEE_THROUGH  // (SeeThrough: what may stand before the hero)
+render_mode ambient_light_disabled, cull_back, depth_draw_always, alpha_to_coverage;
+#else
 render_mode ambient_light_disabled, cull_back;
+#endif
 
 global uniform vec3 w3_sky;        // sky light now, colour x strength (linear)
 global uniform vec3 w3_sun;        // sun or moon now, colour x strength (linear)
@@ -40,7 +44,8 @@ instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (fli
 instance uniform vec3 fire_b = vec3(0.0);  // lamps and candles
 instance uniform vec3 fire_c = vec3(0.0);  // anything else (forge, magic)
 instance uniform float dissolve = 0.0;     // 1 = gone (roof rows, front walls)
-instance uniform float hole = 0.0;         // how far this house opens round the hero who stands behind it, 0 to 1; 2 = a loose thing: only when its foot is before him
+#include "res://shaders/world3d/see_through.gdshaderinc"
+instance uniform float hole = 0.0;         // how far this house opens round the hero who stands behind it, 0 to 1
 instance uniform float indoors = 0.0;      // 1 = a room of a finished set: its own stored sun instead of the live one of the street
 
 const vec3 BAKED_SUN = vec3(0.4504, -0.7707, 0.4504);  // setkit/core.py SUN_DIR
@@ -49,7 +54,6 @@ const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
 const vec3 CAMERA_UP = vec3(-0.3535534, 0.8660254, -0.3535534);
 const vec2 SLATE = vec2(0.12, 3.2);  // how much of its blue it loses by day; how much more of the sky it gives back at night
-const vec2 REACH = vec2(1.9, 2.4);  // a loose thing further from him than this, sideways and below him on the screen, does not cover him
 const float HOLE = 5.0;        // units round the middle of the hero's body, on the screen
 
 varying vec3 world_pos;
@@ -59,7 +63,7 @@ varying flat float foot;  // the height of the ground it stands on
 varying flat float eye;   // 1 = seen by the camera, 0 = by the sun
 varying vec2 pane;  // place on a flat pane, 0 to 1 each way (its four corners are four vertices in a row; which corner is first does not matter)
 
-varying flat float before;  // 1 = may open round the hero
+varying flat vec3 foot_at;
 
 void vertex() {
 	int corner = VERTEX_ID & 3;
@@ -67,11 +71,7 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	air = INSTANCE_CUSTOM;
 	foot = probed ? 0.0 : MODEL_MATRIX[3].y;
-	before = 1.0;
-	if (hole > 1.5) {  // and only when it is near enough to cover him: a well across the square stays whole
-		vec3 way = MODEL_MATRIX[3].xyz - w3_hero.xyz;
-		before = step(0.0, way.x + way.z) * step(-REACH.y, dot(way, CAMERA_UP)) * step(abs(dot(way, CAMERA_RIGHT)), REACH.x);
-	}
+	foot_at = MODEL_MATRIX[3].xyz;
 	eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
 }
 
@@ -80,7 +80,7 @@ void fragment() {
 	if (hole > 0.001 && eye > 0.5) {  // only what is nearer to the camera than he is; as the crowns of trees do (leaf.gdshader)
 		vec3 d = world_pos - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
 		if (dot(d, TO_CAMERA) > 0.35 || fract(COLOR.a * 64.0) > 0.7) {  // (the dark blocks that back a roof go with it, on his far side too: KitHouse.BACKING)
-			off = max(off, 0.97 * min(hole, 1.0) * before * (1.0 - smoothstep(0.82, 1.0, length(vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP))) / HOLE)));
+			off = max(off, 0.97 * hole * (1.0 - smoothstep(0.82, 1.0, length(vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP))) / HOLE)));
 		}
 	}
 	if (off > 0.001) {  // ordered dither: no see-through sorting needed
@@ -91,6 +91,16 @@ void fragment() {
 			discard;
 		}
 	}
+#ifdef SEE_THROUGH
+	float left = eye > 0.5 ? share_of_samples(see_through(world_pos, foot_at, w3_hero), ivec2(FRAGCOORD.xy)) : 1.0;
+	if (left <= 0.0) {
+		discard;
+	}
+	ALPHA = left;
+	ALPHA_SCISSOR_THRESHOLD = 0.05;
+	ALPHA_ANTIALIASING_EDGE = HALF - 0.05;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
+#endif
 	float layer = floor(COLOR.a * 64.0);
 	if (use_skin) {
 		layer = float(skin[int(layer)]);

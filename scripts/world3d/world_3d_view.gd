@@ -471,7 +471,7 @@ func _step(delta: float) -> void:
 	rig.frame(camera, at, camera.get_viewport().get_visible_rect().size, delta)
 	_aim(at, delta)
 	_set_hour()
-	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (crowns before him thin out: leaf.gdshader)
+	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (what stands before him goes see-through: see_through.gdshaderinc)
 	for layer in layers:
 		layer.step(delta)
 	var picture := camera.get_viewport().get_visible_rect().size

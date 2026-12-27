@@ -196,6 +196,7 @@ func step(delta: float) -> void:
 		var sun_way: Vector3 = view.clock.now.sun_dir if view.clock.live_sun else Vector3.ZERO
 		var covers: Array[ScreenSieve.Cover] = _houses.covers if _houses != null else ([] as Array[ScreenSieve.Cover])
 		var covers_for := _houses.covers_for if _houses != null else 0
+		_plants.hero = view.place_of(hero)
 		var again := _plants.look(view.rig.camera, picture.x / maxf(picture.y, 1.0), sun_way, delta, covers, covers_for)
 		var shown := _plants.picture()
 		if again or _still.is_new():

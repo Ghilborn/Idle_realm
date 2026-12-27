@@ -1494,6 +1494,10 @@
    [
     "2026-12-27 07:01",
     "Version 4 pushed, sheet smithies_stores_v4.jpg in the review folder, waits for the owner. Gate not passed: S3-02's larger shops are over the 40,000 triangles of check_house (43,000 to 58,000 open; 5 of 8 already were before this task, most of it walls and roof); store of world 9 too dim at night (0.39, was 0.38), smithy 7 and house 1 'repeat' 0.23 and 0.21. Not done: village store with stove and porch (no stove model), a fresh reviewer. Outside owns: interior_layout.gd (middle, extras), kit.json rows, kit_light.gd STANDS, kit_house.gd"
+   ],
+   [
+    "2026-12-27 07:02",
+    "Version 4 pushed, sheet smithies_stores_v4.jpg in the review folder, waits for the owner. Gate not passed: S3-02's larger shops are over the 40,000 triangles of check_house (43,000 to 58,000 open; most of it walls and roof, 5 of the 8 looked at were over before this task). Store of world 9 dim at night (0.39, was 0.38); 'repeat' 0.23 in smithy 7, 0.21 in house 1. Not done: village store with stove and porch (no stove model), a fresh reviewer. Outside owns: interior_layout.gd (middle, extras), kit.json rows, kit_light.gd STANDS, kit_house.gd"
    ]
   ]
  },

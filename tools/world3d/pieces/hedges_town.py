@@ -53,7 +53,7 @@ def skin(f, q, many):
     for _ in range(3):
         n = T.unit(np.stack([f(p + e[i]) - f(p - e[i]) for i in range(3)], 1))
         p = p - n * f(p)[:, None]
-    edge = .5 - .5 * math.sqrt(2.4 / many)
+    edge = max(.405, .5 - .5 * math.sqrt(2.4 / many))  # (few twigs: they would leave a gap there)
     ok = (p[:, 1] > .06) & (np.abs(p[:, 0]) <= edge) & (np.abs(p[:, 2]) <= edge)
     p, n = p[ok], n[ok]
     pick = r.permutation(len(p))[:5000]
@@ -63,7 +63,14 @@ def skin(f, q, many):
     return p[near], n[near]
 
 
-def hedge(form, seed, level, twig=.265, hue=.27, bright=.80):
+def leaves_only(s, q):
+    """Cuts the bare stalk off the twig that was laid last (from afar many stalks make a hedge brown), and seldom lets it show its pale side."""
+    s.uv[-1][:2, 1] -= .19 / 4
+    if q.random() < .8:
+        s.w[-1] = np.floor(s.w[-1]) * [0, 1] + s.w[-1] * [1, 0] + [0, q.uniform(.14, .98)]
+
+
+def hedge(form, seed, level, twig=.27, hue=.28, bright=.92):
     s, q, near = T.Shape(), random.Random(seed), level == 0
     f = solid(form, bumps(random.Random(seed)))  # (both levels are clipped alike)
     size = {'straight': 1.0, 'corner': .96, 'end': .80}[form]
@@ -87,27 +94,29 @@ def hedge(form, seed, level, twig=.265, hue=.27, bright=.80):
                 T.tube(s, [fork, (fork + end) / 2 + [0, -.02, 0], end], .015, .006, 3, .7, (.76, .70, .62), layer=T.OAK_BARK)
     thin = [np.array([q.uniform(-.4, .4), q.uniform(.22, .80), z]) for z in (FOOT, FOOT, -FOOT)] if form != 'corner' else [np.array([q.uniform(-.4, .1), q.uniform(.25, .8), -FOOT]), np.array([FOOT, q.uniform(.25, .8), q.uniform(-.1, .4)])]
     #  the dark inside: larger twigs deep in, so that nobody sees through
-    p, n = skin(lambda v: f(v) + .115, q, round((46 if near else 16) * size))
+    p, n = skin(lambda v: f(v) + .105, q, round((46 if near else 20) * size))
     for a, b in zip(p, n):
         if a[1] < .24:
             continue
         face = T.unit(b + [q.gauss(0, .3), .25, q.gauss(0, .3)])
-        l = light(a, b, .72)
-        T.sprig(s, a, .33 * (1 if near else 1.45), face, T.unit(b + [q.gauss(0, .6), .6, q.gauss(0, .6)]), np.array([l, np.clip(hue - .10 + q.gauss(0, .04), 0, 1), bright * .8]), q.choice((0, 1, 4)) if near else q.choice((7, 8)), q)
-    #  the clipped face
-    p, n = skin(f, q, round((190 if near else 112) * size))
-    for a, b in zip(p, n):
-        hole = min(np.linalg.norm(a - t) for t in thin)
-        if near and hole < .125 or a[1] < .30 and q.random() < 1.25 - a[1] * 3.6:  # (thin places: a twig and the dark show; the foot is bare)
-            continue
-        deep = q.uniform(.02, .075)
-        loose = .30 if near else .20
-        face = T.unit(b * .95 + [q.gauss(0, loose), .22 + q.gauss(0, .22), q.gauss(0, loose)])
-        grow = T.unit(b * .45 + [q.gauss(0, .55), .55 + q.gauss(0, .35), q.gauss(0, .55)])
-        l = light(a, b, 0) * q.uniform(.86, 1.10) * (1 - 2.2 * (deep - .02))
-        l = l if near else np.clip(.5 + (l - .5) * 1.30 - .04, .04, 1)  # (from afar the top and the side must tell the clipped shape)
-        tint = np.array([min(1, l * 1.12 + .02), np.clip(hue + q.gauss(0, .075) + .40 * (l - .5), 0, 1), bright * q.uniform(.88, 1.10)])
-        T.sprig(s, a - b * deep * (1 if near else .7), twig * q.uniform(.84, 1.18) * (1 if near else 1.22), face, grow, tint, q.choice((0, 1, 2, 4, 5)) if near else q.choice((7, 8)), q)
+        T.sprig(s, a, .33 * (1 if near else 1.45), face, T.unit(b + [q.gauss(0, .6), .6, q.gauss(0, .6)]), np.array([light(a, b, .95), np.clip(hue + q.gauss(0, .04), 0, 1), bright * .75]), q.choice((0, 1, 4)) if near else q.choice((7, 8)), q)
+    #  the clipped face: twigs with few, large leaves, some deep in the shade and some that stand out in the light, with the dark between them
+    for lower, many in ((True, 120 if near else 46), (False, 176 if near else 70)):
+        p, n = skin(f, q, round(many * size))
+        for a, b in zip(p, n):
+            hole = min(np.linalg.norm(a - t) for t in thin)
+            if near and hole < .10 or a[1] < (.09 if near else .17) or a[1] < .28 and q.random() < 1.2 - a[1] * 3.6:  # (thin places: a twig and the dark show; the foot is bare)
+                continue
+            deep = q.uniform(.055, .090) if lower else q.uniform(.012, .048)
+            loose = .42 if near else .36
+            face = T.unit(b * .95 + [q.gauss(0, loose), .22 + q.gauss(0, .28), q.gauss(0, loose)])
+            grow = T.unit(b * .30 + [q.gauss(0, .7), .5 + q.gauss(0, .5), q.gauss(0, .7)])
+            l = light(a, b, 0)
+            l = np.clip(.5 + (l - .5) * 1.25 - .02, .05, 1) * (q.uniform(.20, .46) if lower else q.uniform(.72, 1.10))  # (the top and the side must tell the clipped shape)
+            tint = np.array([min(1, l * 1.12 + .02), np.clip(hue + q.gauss(0, .07) + .32 * (l - .5), .17, 1), bright * q.uniform(.90, 1.08)])  # (dim by the light, not by the colour: a dark leaf with the sun's gloss on it looks dusty)
+            old = not lower and q.random() < .05  # (a leaf that turns, here and there)
+            T.sprig(s, a - b * deep, twig * (1 if near else 1.24) * q.uniform(.76, 1.22), face, grow, tint, 3 if old else 6, q)
+            leaves_only(s, q)
     if near:
         for t in thin:  # what shows in the thin places
             a, b = skin_at(f, t)
@@ -115,10 +124,10 @@ def hedge(form, seed, level, twig=.265, hue=.27, bright=.80):
                 lean = T.unit(np.cross(b, [0, 1, 0])) * q.uniform(-.09, .09) + (k - 1) * .035 * T.unit(np.cross(b, [0, 1, 0]))
                 low, end = a - b * .10 - lean - [0, .13, 0], a + b * .005 + lean + [0, q.uniform(.10, .17), 0]
                 T.tube(s, [low, (low + end) / 2 + b * .015, end], .010, .004, 3, .8, (.80, .74, .66), layer=T.OAK_BARK)
-        up = [i for i in range(len(p)) if n[i][1] > .75]
-        for i in q.sample(up, min(5, len(up))):  # shoots since the last clipping
-            a = p[i] + [0, q.uniform(.03, .07), 0]
-            T.sprig(s, a, twig * q.uniform(.55, .75), T.unit(T.CAM + [q.gauss(0, .2), .2, q.gauss(0, .2)]), T.unit([q.gauss(0, .25), 1, q.gauss(0, .25)]), np.array([.95, min(1, hue + .28), bright * 1.12]), q.choice((0, 2, 5)), q)
+    up = [i for i in range(len(p)) if n[i][1] > .75]
+    for i in q.sample(up, min(6 if near else 3, len(up))):  # shoots since the last clipping
+        T.sprig(s, p[i] + [0, q.uniform(.04, .09), 0], twig * q.uniform(.55, .85), T.unit(T.CAM + [q.gauss(0, .2), .2, q.gauss(0, .2)]), T.unit([q.gauss(0, .25), 1, q.gauss(0, .25)]), np.array([.95, min(1, hue + .18), bright * 1.08]), 6, q)
+        leaves_only(s, q)
     return s
 
 

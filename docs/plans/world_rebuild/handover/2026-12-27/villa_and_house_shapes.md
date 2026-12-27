@@ -47,7 +47,7 @@ The 3D view itself is switched on with `--view3d=1` in every command below.
 13 x 11 cells, two storeys: hall with a long laid table under a chandelier, kitchen, turning stair; upstairs library, gallery, two bedrooms; outside a terrace 0.56 over the street with a balustrade and steps.
 
 ### Version 5 (what the game shows)
-- Files: `assets/world3d/sets/villa_terrace/`, `data/world3d/sets/villa_terrace.json`. Its script is `git show 0d5576d:tools/world3d/sets/villa_terrace.py` (or `git log` on that file, the commit before "unfinished").
+- Files: `assets/world3d/sets/villa_terrace/`, `data/world3d/sets/villa_terrace.json`. Its script is `git show 0d5576d:tools/world3d/sets/villa_terrace.py` (or `git log` on that file, the commit before the one named unfinished).
 - Own score 8 of 10, the garden tavern 8.5. `check_set.py villa_terrace`: GATE PASS on every line, front plan only.
 - 40,805 triangles without the upper rooms (limit 60,000), 10,338 upstairs (15,000), 20,837 from outside (22,000), 7 parts from outside (8), 21 lamps in the json.
 - `"waits": true` (read by `SetCatalogue.ids_for`) keeps a sample out of the towns of every layout. After the owner's yes take out `waits`, here and in the script. `"since": 9` then lets only new towns (layout 9) take it.

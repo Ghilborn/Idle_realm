@@ -29,6 +29,7 @@ class Flame:
 	var at := Vector2.ZERO  # in cells, the middle of cell (0, 0) at 0.5, 0.5
 	var colour := Color.WHITE  # linear, times its strength
 	var reach := 3.0
+	var wide := 1.0  # the bright middle, in units
 	var flicker := 0.0
 	var dice := 0.0
 	var number := -1  # in the grid, -1 = out
@@ -198,8 +199,10 @@ func _add(item: Dictionary, cell: Vector2i, at: Vector2, about: Array) -> void:
 	f.item = item
 	f.cell = cell
 	f.at = at
-	f.colour = (about[1] as Color).srgb_to_linear() * (float(about[3]) * POWER)
-	f.reach = float(about[0]) / PX * REACH
+	var tint: Color = item.data.get("tint", about[1])
+	f.colour = tint.srgb_to_linear() * (float(about[3]) * POWER)
+	f.reach = float(about[0]) / PX * REACH * float(item.data.get("farther", 1.0))
+	f.wide = f.reach * float(item.data.wide) if item.data.has("wide") else _wide(f.reach)
 	f.flicker = about[2]
 	f.dice = float(posmod(hash(cell), 100)) / 10.0
 	f.snuffed = item.data.has("flame")
@@ -230,7 +233,7 @@ func step(_delta: float) -> void:
 			_out(f)
 			continue
 		if f.number < 0:
-			f.number = grid.add(at, f.colour, f.reach, _wide(f.reach))
+			f.number = grid.add(at, f.colour, f.reach, f.wide)
 		grid.move(f.number, at)
 		grid.tint(f.number, f.colour * (lit * (1.0 + f.flicker * wobble(t + f.dice))))
 	_step_glows(t, near)

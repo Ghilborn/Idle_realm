@@ -293,6 +293,12 @@ static func settle(layout: SettlementLayout) -> Dictionary:
 			l.rank = 3  # (a stronger light is near: this door or gate has only a weak one)
 		elif int(l.rank) == 2:
 			l["stand"] = _beside(layout, l.cell, shut_or_hidden)
+			if l.stand == l.cell:  # (no green near: a lamppost at the nearest corner of a house)
+				var least := 100.0
+				for c: Vector2i in walls:
+					if Vector2(c).distance_to(Vector2(l.cell)) < least:
+						least = Vector2(c).distance_to(Vector2(l.cell))
+						l.merge({"stand": c, "out": walls[c][0], "along": walls[c][1]}, true)
 	for c: Vector2i in more:
 		if not liked.has(c):
 			lights.append({"cell": c, "rank": 2, "what": "wall" if walls.has(c) else _piece(dice.randf()), "b": -1})

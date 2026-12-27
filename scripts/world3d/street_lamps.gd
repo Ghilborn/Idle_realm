@@ -75,6 +75,8 @@ func _strong(chunk: Vector2i) -> Array:
 	if town == null:
 		return out
 	var rect := Rect2i(chunk * world.chunk_size, Vector2i.ONE * world.chunk_size)
+	var t: Array = LightPlan.cfg().tint
+	var pool := {"wide": float(LightPlan.cfg().wide), "farther": float(LightPlan.cfg().farther), "tint": Color(t[0], t[1], t[2])}
 	for l: Dictionary in town.layout.lights:
 		var c := Vector2i(l.get("stand", l.cell)) + town.origin
 		if int(l.rank) != 2 or not rect.has_point(c):
@@ -83,8 +85,9 @@ func _strong(chunk: Vector2i) -> Array:
 			var way := Vector2(l.out)
 			var foot := Vector2(c) + Vector2(0.5, 0.5) + Vector2(l.along) * 0.3 - way * (0.5 - float(cfg().from_wall))
 			out.append(world.item_3d("prop", c, _data({"cell": c, "at": foot, "out": way, "power": float(LightPlan.cfg().strong) * 1.3})))
+			out[-1].data.merge(pool)
 		else:
-			out.append(world.item_3d("prop", c, {"kind": "brazier", "cell": c, "power": float(LightPlan.cfg().strong)}))
+			out.append(world.item_3d("prop", c, {"kind": "brazier", "cell": c, "power": float(LightPlan.cfg().strong)}.merged(pool)))
 	return out
 
 
@@ -109,7 +112,7 @@ static func _as_planned(town: SettlementTown, rect: Rect2i, all: Array) -> Array
 				least = d
 				best = s
 		if not best.is_empty() and rect.has_point(best.cell) and not out.any(func(o: Dictionary) -> bool: return o.at == best.at):
-			out.append(best.merged({"power": float(cfg().power) * float(l.power) / float((LightPlan.cfg().weak as Array)[0])}))
+			out.append(best.merged({"power": float(LightPlan.cfg().lamp) * float(l.power) / float((LightPlan.cfg().weak as Array)[0])}))
 	return out
 
 

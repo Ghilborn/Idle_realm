@@ -1,11 +1,13 @@
 class_name TownYards
 extends RefCounted
-## Yards and gardens of the new towns (world rebuild S3-11; layout version 9): each house has a fenced yard on the side of it that the camera sees,
-## with what its people leave there. Every fence has a gate, and all free ground behind it can be walked to from there. The cells that carry
+## Yards and gardens of the new towns (world rebuild S3-11; layout version 9): each house has a yard on the side of it that the camera sees, with
+## what its people leave there; yards near each other have another theme and another enclosure. Every enclosure has a gate or a gap, and all free ground behind it can be walked to from there. The cells that carry
 ## something block, for the walking as for the drawing. Lists and numbers: data/world3d/yards.json.
 
 const FILE := "res://data/world3d/yards.json"
-const KINDS := ["plot_fence", "yard_bed", "yard_wood", "yard_wagon", "yard_nets", "bench", "wood_pile", "barrel", "crates", "cart", "hay", "hay_stack", "trough"]
+const KINDS := ["plot_fence", "yard_thing"]
+
+const STONE := {"panel": "st_wall_low", "pitch": 1.0, "gate": "", "gap": 1}
 
 static var _cfg := {}
 
@@ -42,9 +44,34 @@ static func choose(town: SettlementTown) -> void:
 static func add(town: SettlementTown, taken: Dictionary) -> void:
 	if town.planting == null:
 		choose(town)
+	var before: Array = []  # yards that stand: [middle, theme, enclosure]
 	for b: Dictionary in town.buildings:
 		if b.has("fenced"):
-			_lay(town, b, b.fenced, taken)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([town.layout.seed_value, "yard", (b.rect as Rect2i).position - town.origin])
+			var types: Dictionary = cfg().types
+			var middle := (b.fenced.rect as Rect2i).get_center()
+			b.fenced["theme"] = _unlike(types.get(String(b.type), types.get(b.get("yard_kind", "storage"), types.storage)), before, middle, 1, rng)
+			b.fenced["round"] = _unlike(cfg().themes[b.fenced.theme].round, before, middle, 2, rng)
+			before.append([middle, b.fenced.theme, b.fenced.round])
+			_lay(town, b, b.fenced, taken, rng)
+
+
+## One of `names` that no yard near has, else the one whose like is farthest away.
+static func _unlike(names: Array, before: Array, at: Vector2i, which: int, rng: RandomNumberGenerator) -> String:
+	var best := String(names[0])
+	var most := -1.0
+	var from := rng.randi() % names.size()
+	for k in names.size():
+		var name := String(names[(from + k) % names.size()])
+		var far := float(cfg().near)
+		for o: Array in before:
+			if o[which] == name:
+				far = minf(far, Vector2(o[0]).distance_to(Vector2(at)))
+		if far > most:
+			most = far
+			best = name
+	return best
 
 
 ## The yard of a house: {rect: its cells with the fence, side: from the house to it, gate: the open cell of the fence}, in cells of the world; {} without.
@@ -148,62 +175,76 @@ static func ring(y: Dictionary) -> Array[Vector2i]:
 	return out
 
 
-static func _lay(town: SettlementTown, b: Dictionary, y: Dictionary, taken: Dictionary) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([town.layout.seed_value, "yard", (b.rect as Rect2i).position - town.origin])
+## What each cell of the enclosure carries, as lines of things.json.
+static func _round(kind: String, fence: Dictionary, gate: Vector2i) -> Dictionary:
+	if kind == "hedge":
+		var row := Hedges3D.plan(fence)
+		for c: Vector2i in row:
+			row[c] = [[row[c][0], 0.0, 0.0, row[c][1], 1.0]]
+		return row
+	if kind == "wood":
+		return Fences3D.plan(fence, Fences3D.WOOD, gate)
+	return Fences3D.plan(fence, Fences3D.IRON if kind == "iron" else STONE, Vector2i(1 << 29, 0))  # (the gap stays open: no gate leaf)
+
+
+static func _lay(town: SettlementTown, b: Dictionary, y: Dictionary, taken: Dictionary, rng: RandomNumberGenerator) -> void:
 	var r: Rect2i = y.rect
 	var fence := {}
-	for c in ring(y):
-		if c != y.gate and town.kind_at(c) != SettlementTown.Kind.PROP:
-			fence[c] = true
-	var pieces := Fences3D.plan(fence, Fences3D.WOOD, y.gate)
+	if y.round != "none":
+		for c in ring(y):
+			if c != y.gate and town.kind_at(c) != SettlementTown.Kind.PROP:
+				fence[c] = true
+	var pieces := _round(y.round, fence, y.gate)
 	for c: Vector2i in fence:
 		town.props.append({"cell": c, "kind": "plot_fence", "turn": 0.0, "pieces": pieces[c]})
 		town.block(c)
 	var inner := {}  # free cells within
 	for cy in range(r.position.y, r.end.y):
 		for cx in range(r.position.x, r.end.x):
-			if not fence.has(Vector2i(cx, cy)) and town.kind_at(Vector2i(cx, cy)) != SettlementTown.Kind.PROP:
-				inner[Vector2i(cx, cy)] = true
-			taken[Vector2i(cx, cy)] = true
+			var c := Vector2i(cx, cy)
+			if not fence.has(c) and town.kind_at(c) != SettlementTown.Kind.PROP:
+				inner[c] = true
+			taken[c] = true
 			if town.planting != null:
-				town.planting.codes[town.layout.idx(Vector2i(cx, cy) - town.origin)] = SettlementPlanting.EMPTY  # (a mown lawn)
+				town.planting.codes[town.layout.idx(c - town.origin)] = SettlementPlanting.EMPTY  # (a mown lawn)
 	for o: Dictionary in town.buildings:  # (what the houses' own pictures would set down there)
 		if o.has("yard"):
 			o["yard"] = (o["yard"] as Array).filter(func(c: Vector2i) -> bool: return not r.has_point(c))
-	var room := int(inner.size() * float(cfg().fill))
-	var lists: Dictionary = (cfg().trades as Dictionary).get(String(b.type), cfg().yards[b.get("yard_kind", "storage")])
-	for place: String in ["open", "fence", "wall"]:  # (the big things first)
-		var names: Array = (lists[place] as Array).duplicate()
-		for i in range(names.size() - 1, 0, -1):
-			var j := rng.randi_range(0, i)
-			var n: String = names[i]
-			names[i] = names[j]
-			names[j] = n
-		if place != "open":  # (once more round, as long as there is room)
-			names += names
-		var most := int(lists.get("most_open", 2)) if place == "open" else 99
-		for name: String in names:
-			var t: Array = cfg().things[name]
-			if int(t[0]) * int(t[1]) > room or most == 0:
-				continue
-			var spot := _spot(y, inner, t, place, rng)
-			if spot.size == Vector2i.ZERO:
-				continue
+	var all := inner.size()
+	var theme: Dictionary = cfg().themes[y.theme]
+	var most := int(theme.get("most_open", 1))
+	var open: Array = theme.open
+	var from := rng.randi() % maxi(1, open.size())
+	for k in open.size():
+		if most > 0 and _put(town, y, inner, open[(from + k) % open.size()], "open", rng):
 			most -= 1
-			for cy in range(spot.position.y, spot.end.y):
-				for cx in range(spot.position.x, spot.end.x):
-					inner.erase(Vector2i(cx, cy))
-					town.block(Vector2i(cx, cy))
-					room -= 1
-			var cell := spot.position + spot.size / 2
-			var middle := Vector2(spot.position) + Vector2(spot.size) * 0.5 - Vector2(cell) - Vector2(0.5, 0.5)
-			var prop := {"cell": cell, "kind": t[2], "x": middle.x, "z": middle.y, "turn": (0.0 if spot.size.x >= spot.size.y else 90.0) + (rng.randf() - 0.5) * float(t[3])}
-			if t.size() > 4:
-				prop["pieces"] = t[4]
-			if (cfg().low as Array).has(name):
-				prop["low"] = true
-			town.props.append(prop)
+	for place: String in ["fence", "wall"]:
+		for name: String in theme[place]:
+			_put(town, y, inner, name, place, rng)
+	for name: String in theme.again:
+		if inner.size() > all * (1.0 - float(cfg().fill)):
+			_put(town, y, inner, name, "fence", rng)
+
+
+## Sets down one thing. -> was there room
+static func _put(town: SettlementTown, y: Dictionary, inner: Dictionary, name: String, place: String, rng: RandomNumberGenerator) -> bool:
+	var t: Array = cfg().things[name]
+	var spot := _spot(y, inner, t, place, rng)
+	if spot.size == Vector2i.ZERO:
+		return false
+	for cy in range(spot.position.y, spot.end.y):
+		for cx in range(spot.position.x, spot.end.x):
+			inner.erase(Vector2i(cx, cy))
+			town.block(Vector2i(cx, cy))
+	var cell := spot.position + spot.size / 2
+	var middle := Vector2(spot.position) + Vector2(spot.size) * 0.5 - Vector2(cell) - Vector2(0.5, 0.5)
+	var lies := spot.size.x > spot.size.y or spot.size.x == spot.size.y and (y.side as Vector2i).x == 0
+	var prop := {"cell": cell, "kind": "yard_thing", "x": middle.x, "z": middle.y, "pieces": t[3],
+		"turn": (0.0 if lies else 90.0) + (180.0 if t[2] > 0 and rng.randf() < 0.5 else 0.0) + (rng.randf() - 0.5) * float(t[2])}
+	if (cfg().low as Array).has(name):
+		prop["low"] = true
+	town.props.append(prop)
+	return true
 
 
 ## A free place of the yard for a thing, in a way that leaves the rest open to the gate; size ZERO: there is none.

@@ -39,10 +39,10 @@ func one_light() -> void:
 			if int(q.b) < 0 and String(q.what) in (LightPlan.cfg().pieces as Dictionary):
 				_check(l.kind[l.idx(q.cell)] in [SettlementLayout.Kind.GRASS, SettlementLayout.Kind.GARDEN], "%d: a %s stands on no green at %s" % [7 + s, q.what, q.cell])
 			if q.has("out"):
-				_check(l.kind[l.idx(Vector2i(q.cell) - Vector2i(q.out))] == SettlementLayout.Kind.BUILDING, "%d: no wall behind the lamp at %s" % [7 + s, q.cell])
-				_check(l.kind[l.idx(q.cell)] != SettlementLayout.Kind.BUILDING, "%d: the lamp at %s stands in a house" % [7 + s, q.cell])
+				_check(l.kind[l.idx(Vector2i(q.get("stand", q.cell)) - Vector2i(q.out))] == SettlementLayout.Kind.BUILDING, "%d: no wall behind the lamp at %s" % [7 + s, q.cell])
+				_check(l.kind[l.idx(q.get("stand", q.cell))] != SettlementLayout.Kind.BUILDING, "%d: the lamp at %s stands in a house" % [7 + s, q.cell])
 			if q.has("stand"):
-				_check(l.kind[l.idx(q.stand)] in [SettlementLayout.Kind.GRASS, SettlementLayout.Kind.GARDEN], "%d: no room for the light of a %s at %s" % [7 + s, q.what, q.cell])
+				_check(q.has("out") or l.kind[l.idx(q.stand)] in [SettlementLayout.Kind.GRASS, SettlementLayout.Kind.GARDEN], "%d: no room for the light of a %s at %s" % [7 + s, q.what, q.cell])
 		if s == 0:
 			var kept := SettlementLayout.restore(l.snapshot())
 			_check(str(kept.lights) == str(l.lights) and str(kept.lamps) == str(l.lamps), "a city out of the world cache has lost its lights")

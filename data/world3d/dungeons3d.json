@@ -71,12 +71,12 @@
       "floor_tint": [0.33, 0.31, 0.30],
       "gravel_tint": [0.35, 0.35, 0.36],
       "ambient_col": [0.068, 0.108, 0.202],
-      "wetness": 0.42,
-      "puddle_level": 0.15,
+      "wetness": 0.16,
+      "puddle_level": 0.12,
       "ore_col": [0.96, 0.58, 0.24],
       "ore_amount": 0.26,
       "crystal_col": [0.24, 0.80, 0.96],
-      "crystal_amount": 0.08,
+      "crystal_amount": 0.0,
       "lava_glow": 0.0
     },
     "mine_2": {
@@ -84,12 +84,12 @@
       "floor_tint": [0.32, 0.31, 0.33],
       "gravel_tint": [0.33, 0.34, 0.38],
       "ambient_col": [0.058, 0.104, 0.215],
-      "wetness": 0.65,
-      "puddle_level": 0.28,
+      "wetness": 0.18,
+      "puddle_level": 0.14,
       "ore_col": [0.96, 0.82, 0.44],
       "ore_amount": 0.32,
       "crystal_col": [0.22, 0.84, 1.0],
-      "crystal_amount": 0.18,
+      "crystal_amount": 0.0,
       "lava_glow": 0.0
     },
     "mine_3": {
@@ -97,12 +97,12 @@
       "floor_tint": [0.31, 0.28, 0.29],
       "gravel_tint": [0.32, 0.31, 0.34],
       "ambient_col": [0.066, 0.082, 0.175],
-      "wetness": 0.42,
-      "puddle_level": 0.14,
+      "wetness": 0.14,
+      "puddle_level": 0.10,
       "ore_col": [1.0, 0.74, 0.28],
       "ore_amount": 0.36,
       "crystal_col": [0.42, 0.78, 1.0],
-      "crystal_amount": 0.24,
+      "crystal_amount": 0.0,
       "lava_glow": 0.38
     },
     "swamp_cave": {

@@ -16,6 +16,7 @@ extends WorldLayer3D
 
 const CONFIG_PATH := "res://data/world3d/dungeons3d.json"
 const SHADER := preload("res://shaders/world3d/cave.gdshader")
+const COLAB_SHADER := preload("res://shaders/world3d/mine_colab.gdshader")
 const PIECE_DIR := "res://assets/world3d/pieces/"
 const CHUNK := 16
 const PERIOD := 768
@@ -27,36 +28,32 @@ const ROCK_PIECES := [
 	"mi_rock_scree_a", "mi_rock_scree_b",
 	"mi_rock_stalag_a", "mi_rock_stalag_b",
 ]
-const OWNER_ROCK_PIECES := [
-	"st_rock_pile_a", "st_rock_pile_b", "st_dirt_pile", "st_rope_bundle",
-	"st_ore_heap", "st_crates", "st_barrel", "st_bucket", "st_sacks",
-	"st_barrow", "st_wood_pile", "st_ladder",
+## Untouched latest origin/world3d owner models (reused directly via Pieces3D.mesh_of with ZERO edits!)
+const OWNER_WORLD3D_OUT := [
+	"st_mine_beam", "st_rock_pile_a", "st_rock_pile_b",
 ]
-const MINE_OWNER_OUT := [
-	"mi_mine_beam", "mi_mine_cart", "mi_rail_straight", "mi_rail_turn", "mi_rock_debris",
+const OWNER_WORLD3D_FINE := [
+	"st_mine_cart", "st_dirt_pile",
 ]
-const MINE_OWNER_IN := [
-	"mi_torch_wall", "mi_lantern_wall", "mi_chest", "mi_smelter",
+## Reworked 1024px PBR Google Colab mine assets (mi_torch_wall, mi_rail_straight, mi_rail_turn)
+const MINE_COLAB_PIECES := [
+	"mi_torch_wall", "mi_rail_straight", "mi_rail_turn",
 ]
-const MINE_SCULPT_PROPS := [
-	"mi_tunnel_mouth", "mi_decline", "mi_lantern_hook", "mi_ore_crate",
-	"mi_tools", "mi_winch", "mi_pump", "mi_canary_cage",
-	"mi_crystal_wall_a", "mi_crystal_wall_b",
-	"mi_crack_1", "mi_crack_2", "mi_crack_3", "mi_bat",
+## On-demand mining crack overlays (mounted ONLY via set_mine_crack() gameplay hook; never idle clutter)
+const MINE_CRACK_PIECES := [
+	"mi_crack_1", "mi_crack_2", "mi_crack_3",
 ]
 
 enum { F = 0, L = 1, T = 2 }
 
 static var _cfg: Dictionary = {}
-static var _materials: Dictionary = {}       # style_key -> ShaderMaterial (rock + floor)
-static var _prop_materials: Dictionary = {}  # style_key -> ShaderMaterial (prop_mode = true)
-static var _owner_rock_mat: ShaderMaterial   # models_out underground
-static var _owner_in_mat: ShaderMaterial     # models_in underground
-static var _owner_lib_mat: ShaderMaterial    # library underground (st_ore_heap, st_barrel, st_ladder, etc.)
-static var _owner_fine_mat: ShaderMaterial   # models_fine underground (st_crates, st_sacks, etc.)
-static var _torch_mat: ShaderMaterial        # darkened forged-iron models_in for wall torches
-static var _piece_meshes: Dictionary = {}    # piece_id -> Mesh (loaded once on main thread)
-static var _piece_tris: Dictionary = {}      # piece_id -> int
+static var _materials: Dictionary = {}        # style_key -> ShaderMaterial (rock + floor)
+static var _prop_materials: Dictionary = {}   # style_key -> ShaderMaterial (prop_mode = true)
+static var _colab_materials: Dictionary = {}  # piece_id -> ShaderMaterial (1024px PBR Colab shader)
+static var _owner_rock_mat: ShaderMaterial    # models_out underground (st_mine_beam, st_rock_pile_a/b)
+static var _owner_fine_mat: ShaderMaterial    # models_fine underground (st_mine_cart, st_dirt_pile)
+static var _piece_meshes: Dictionary = {}     # piece_id -> Mesh (loaded lazily on main thread)
+static var _piece_tris: Dictionary = {}       # piece_id -> int
 
 var _jobs: Dictionary = {}   # chunk -> {task_id: int, out: Array, style_key: String, lamps: Array}
 var _nodes: Dictionary = {}  # chunk -> {node: Node3D, lamps: Array[int], style_key: String, movers: Array}
@@ -79,33 +76,27 @@ static func ensure_piece_meshes() -> Dictionary:
 	if not _piece_meshes.is_empty():
 		return _piece_meshes
 	var all_ids: Array[String] = []
-	for arr: Array in [ROCK_PIECES, OWNER_ROCK_PIECES, MINE_OWNER_OUT, MINE_OWNER_IN, MINE_SCULPT_PROPS]:
+	for arr: Array in [ROCK_PIECES, OWNER_WORLD3D_OUT, OWNER_WORLD3D_FINE, MINE_COLAB_PIECES, MINE_CRACK_PIECES]:
 		for id: String in arr:
 			all_ids.append(id)
 	for id in all_ids:
 		var path := PIECE_DIR + id + ".glb"
 		if not ResourceLoader.exists(path):
 			continue
-		var res := load(path)
-		if res is PackedScene:
-			var root := (res as PackedScene).instantiate()
-			var meshes := root.find_children("*", "MeshInstance3D", true, false)
-			if not meshes.is_empty():
-				var m: Mesh = (meshes[0] as MeshInstance3D).mesh
-				if m != null:
-					_piece_meshes[id] = m
-					var tc := 0
-					for s in m.get_surface_count():
-						var arr := m.surface_get_arrays(s)
-						var idx: Variant = arr[Mesh.ARRAY_INDEX]
-						if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
-							tc += (idx as PackedInt32Array).size() / 3
-						else:
-							var vs: Variant = arr[Mesh.ARRAY_VERTEX]
-							if vs is PackedVector3Array:
-								tc += (vs as PackedVector3Array).size() / 3
-					_piece_tris[id] = tc
-			root.free()
+		var m: Mesh = Pieces3D.mesh_of(id)
+		if m != null:
+			_piece_meshes[id] = m
+			var tc := 0
+			for s in m.get_surface_count():
+				var arr := m.surface_get_arrays(s)
+				var idx: Variant = arr[Mesh.ARRAY_INDEX]
+				if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
+					tc += (idx as PackedInt32Array).size() / 3
+				else:
+					var vs: Variant = arr[Mesh.ARRAY_VERTEX]
+					if vs is PackedVector3Array:
+						tc += (vs as PackedVector3Array).size() / 3
+			_piece_tris[id] = tc
 	return _piece_meshes
 
 
@@ -171,30 +162,9 @@ static func owner_rock_material() -> ShaderMaterial:
 	var m := SetLibrary.set_material("models_out")
 	m.set_shader_parameter("stored", false)
 	m.set_shader_parameter("painted", 0.0)
-	m.set_shader_parameter("room", Vector2(0.0, 0.0))
+	# Non-zero room.x disables set_lit.gdshader's outdoor `street` moonlight lift so rock piles & beams stay grounded in dark caves!
+	m.set_shader_parameter("room", Vector2(0.001, 0.0))
 	_owner_rock_mat = m
-	return m
-
-
-static func owner_in_material() -> ShaderMaterial:
-	if _owner_in_mat != null:
-		return _owner_in_mat
-	var m := SetLibrary.set_material("models_in")
-	m.set_shader_parameter("stored", false)
-	m.set_shader_parameter("painted", 0.0)
-	m.set_shader_parameter("room", Vector2(0.0, 0.0))
-	_owner_in_mat = m
-	return m
-
-
-static func owner_lib_material() -> ShaderMaterial:
-	if _owner_lib_mat != null:
-		return _owner_lib_mat
-	var m := SetLibrary.set_material("library")
-	m.set_shader_parameter("stored", false)
-	m.set_shader_parameter("painted", 0.0)
-	m.set_shader_parameter("room", Vector2(0.0, 0.0))
-	_owner_lib_mat = m
 	return m
 
 
@@ -204,34 +174,42 @@ static func owner_fine_material() -> ShaderMaterial:
 	var m := SetLibrary.set_material("models_fine")
 	m.set_shader_parameter("stored", false)
 	m.set_shader_parameter("painted", 0.0)
-	m.set_shader_parameter("room", Vector2(0.0, 0.0))
+	m.set_shader_parameter("room", Vector2(0.001, 0.0))
 	_owner_fine_mat = m
 	return m
 
 
-static func torch_iron_material() -> ShaderMaterial:
-	if _torch_mat != null:
-		return _torch_mat
-	var m := SetLibrary.set_material("models_in")
-	m.set_shader_parameter("stored", false)
-	m.set_shader_parameter("painted", 0.0)
-	m.set_shader_parameter("room", Vector2(0.0, 0.0))
-	_torch_mat = m
+static func colab_material_for(pid: String, style_key: String) -> ShaderMaterial:
+	var key := pid + "::" + style_key
+	if _colab_materials.has(key):
+		return _colab_materials[key]
+	var cfg := config()
+	var styles: Dictionary = cfg.get("styles", {})
+	var st: Dictionary = styles.get(style_key, styles.get("mine_1", {}))
+	var m := ShaderMaterial.new()
+	m.shader = COLAB_SHADER
+	var col_p := PIECE_DIR + pid + "_col.png"
+	var nrm_p := PIECE_DIR + pid + "_nrm.png"
+	if ResourceLoader.exists(col_p):
+		m.set_shader_parameter("col_tex", load(col_p))
+	if ResourceLoader.exists(nrm_p):
+		m.set_shader_parameter("nrm_tex", load(nrm_p))
+	m.set_shader_parameter("ambient_col", _v3(st.get("ambient_col", [0.068, 0.108, 0.202])))
+	m.set_shader_parameter("detail", 1.0)
+	m.set_shader_parameter("spec_boost", 0.65 if pid == "mi_torch_wall" else 0.50)
+	m.set_shader_parameter("ember_glow", 1.0 if pid == "mi_torch_wall" else 0.0)
+	_colab_materials[key] = m
 	return m
 
 
 static func material_for_piece(pid: String, rock_mat: Material, style_key: String) -> Material:
-	if pid == "mi_torch_wall":
-		return torch_iron_material()
-	if pid in MINE_OWNER_OUT or pid in ["st_rock_pile_a", "st_rock_pile_b", "st_dirt_pile", "st_rope_bundle", "st_wood_pile"]:
+	if pid in MINE_COLAB_PIECES:
+		return colab_material_for(pid, style_key)
+	if pid in OWNER_WORLD3D_OUT:
 		return owner_rock_material()
-	if pid in MINE_OWNER_IN:
-		return owner_in_material()
-	if pid in ["st_crates", "st_sacks", "st_cart", "st_bench"]:
+	if pid in OWNER_WORLD3D_FINE:
 		return owner_fine_material()
-	if pid.begins_with("st_"):
-		return owner_lib_material()
-	if pid in MINE_SCULPT_PROPS:
+	if pid in MINE_CRACK_PIECES:
 		return prop_material_for(style_key)
 	return rock_mat
 
@@ -247,7 +225,6 @@ static func _v3(a: Variant) -> Vector3:
 func setup(the_view: World3DView) -> void:
 	super(the_view)
 	config()
-	ensure_piece_meshes()
 	_sync_origin()
 
 
@@ -312,19 +289,10 @@ func step(delta: float) -> void:
 			var n: Node3D = mv.get("node")
 			if not is_instance_valid(n):
 				continue
-			if String(mv.kind) == "bat":
-				var ph: float = float(mv.phase) + _anim_t * float(mv.speed)
-				var base_p: Vector3 = mv.base_pos
-				var rad: float = float(mv.radius)
-				var dx := cos(ph) * rad
-				var dz := sin(ph * 1.3) * rad * 0.72
-				n.position = base_p + Vector3(dx, sin(ph * 5.2) * 0.09, dz)
-				n.rotation.y = atan2(-sin(ph) * rad, cos(ph * 1.3) * rad * 0.72 * 1.3)
-				n.rotation.z = sin(ph * 14.0) * 0.24
-			elif String(mv.kind) == "cart":
+			if String(mv.kind) == "cart":
 				var pts: PackedVector3Array = mv.pts
 				if pts.size() >= 2:
-					var u := 0.5 - 0.5 * cos(_anim_t * 0.42 + float(mv.phase))
+					var u := 0.5 - 0.5 * cos(_anim_t * 0.36 + float(mv.phase))
 					var fidx := u * float(pts.size() - 1)
 					var i0 := clampi(int(floor(fidx)), 0, pts.size() - 2)
 					var frac := fidx - float(i0)
@@ -332,7 +300,8 @@ func step(delta: float) -> void:
 					var tan_v := pts[i0 + 1] - pts[i0]
 					n.position = p
 					if tan_v.length_squared() > 1e-6:
-						n.rotation.y = atan2(tan_v.x, tan_v.z) + PI * 0.5
+						# st_mine_cart length runs along local +X -> yaw = atan2(-tan.z, tan.x) aligns wheels dead on rails!
+						n.rotation.y = atan2(-tan_v.z, tan_v.x)
 
 
 ## S5-11 mining feedback hook: mounts 3-stage fractured crack overlay (mi_crack_1/2/3) + sparks on a rock face.
@@ -375,6 +344,7 @@ func finish() -> void:
 	_jobs.clear()
 	_materials.clear()
 	_prop_materials.clear()
+	_colab_materials.clear()
 	for c: Vector2i in _cracks:
 		if is_instance_valid(_cracks[c]):
 			(_cracks[c] as Node).queue_free()
@@ -439,20 +409,6 @@ static func build_chunk_node(data: Dictionary, mat: Material, style_key: String 
 
 	var total_tris := (data.indices as PackedInt32Array).size() / 3
 	var draw_calls := 1
-
-	# S5-11 Continuous smooth curved 3D iron rails + weathered oak sleepers (zero breaks at turns!)
-	var rail_data: Dictionary = data.get("rail_mesh", {})
-	if not rail_data.is_empty():
-		var rmesh := build_mesh_from_data(rail_data)
-		if rmesh.get_surface_count() > 0:
-			var rmi := MeshInstance3D.new()
-			rmi.name = "Rails3D"
-			rmi.mesh = rmesh
-			rmi.material_override = prop_material_for(style_key)
-			rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root_node.add_child(rmi)
-			total_tris += (rail_data.indices as PackedInt32Array).size() / 3
-			draw_calls += 1
 
 	var meshes := ensure_piece_meshes()
 	var instances: Dictionary = data.get("instances", {})
@@ -555,51 +511,56 @@ static func _plan_chunk_lamps(lay: Dictionary, chunk: Vector2i, chunk_size: int)
 	var caverns: Array = lay.get("caverns", [])
 
 	if is_mine:
-		var fcol := _v3(lcfg.get("focal_color", [1.0, 0.52, 0.18])) * float(lcfg.get("focal_power", 3.85))
-		var freach := float(lcfg.get("focal_reach", 8.4))
+		var fcol := _v3(lcfg.get("focal_color", [1.0, 0.48, 0.14])) * float(lcfg.get("focal_power", 5.2))
+		var freach := float(lcfg.get("focal_reach", 5.8))
 		var fflame := float(lcfg.get("focal_flame", 1.75))
-		var scol2 := _v3(lcfg.get("secondary_color", [1.0, 0.54, 0.20])) * float(lcfg.get("secondary_power", 1.45))
-		var sreach2 := float(lcfg.get("secondary_reach", 5.2))
-		var sflame2 := float(lcfg.get("secondary_flame", 1.10))
-		# Rank-1 focal light: smelter (level 1) or main hall cavern focal point
-		if lay.has("smelter"):
-			var sm: Vector2i = lay["smelter"]
-			if rect.has_point(sm):
-				out.append({"at": Vector2(sm) + Vector2(0.65, 0.72), "color": fcol * 1.15, "reach": freach * 1.05, "flame": fflame})
+		var scol2 := _v3(lcfg.get("secondary_color", [1.0, 0.50, 0.16])) * float(lcfg.get("secondary_power", 1.35))
+		var sreach2 := float(lcfg.get("secondary_reach", 3.8))
+		var sflame2 := float(lcfg.get("secondary_flame", 1.05))
+		# Wall torches ARE the mine's light sources! Nearest wall torch to each main hall wins (Rank-1 warm pool),
+		# secondary wall torches along corridors stay softer so one warm torch wins per view with cool darkness round it.
+		var hall_centers: Array[Vector2] = []
 		for cv: Dictionary in caverns:
-			var center: Vector2i = cv.get("center", Vector2i.ZERO)
-			var anchor := _nearest_back_wall_floor(fc, center, 6)
-			if rect.has_point(anchor):
-				out.append({
-					"at": Vector2(anchor) + Vector2(0.5, 0.5),
-					"color": fcol if bool(cv.get("hall", false)) else scol2 * 1.15,
-					"reach": freach if bool(cv.get("hall", false)) else sreach2 * 1.15,
-					"flame": fflame if bool(cv.get("hall", false)) else sflame2,
-				})
-		# Secondary wall torches along the track (warm pools, weaker than hall focal light so one light wins!)
+			if bool(cv.get("hall", false)):
+				hall_centers.append(Vector2(cv.get("center", Vector2i.ZERO) as Vector2i) + Vector2(0.5, 0.5))
+		var torch_spots: Array[Vector2i] = []
 		for tr: Dictionary in lay.get("torches", []):
 			var wc: Vector2i = tr["cell"]
 			var face: Vector2i = tr["face"]
 			if not (face == Vector2i(0, 1) or face == Vector2i(1, 0)):
 				continue
 			var spot := wc + face
-			if rect.has_point(spot):
-				out.append({
-					"at": Vector2(wc) + Vector2(0.5, 0.5) + Vector2(face) * 1.15,
-					"color": scol2 * 1.45,
-					"reach": sreach2 * 1.25,
-					"flame": sflame2,
-				})
-		var up_c: Vector2i = lay.get("up", Vector2i(-999999, 0))
-		var entry_dir: Vector2i = lay.get("entry_dir", Vector2i(1, 0))
-		var mouth_spot := up_c + entry_dir
-		if fc.has(mouth_spot) and rect.has_point(mouth_spot):
+			torch_spots.append(spot)
+			if not rect.has_point(spot):
+				continue
+			var pos_w := Vector2(wc) + Vector2(0.5, 0.5) + Vector2(face) * 0.92
+			var near_hall := false
+			for hc in hall_centers:
+				if pos_w.distance_to(hc) <= 6.5:
+					near_hall = true
+					break
 			out.append({
-				"at": Vector2(mouth_spot) + Vector2(0.5, 0.5),
-				"color": fcol * 0.90,
-				"reach": freach * 0.88,
-				"flame": fflame * 0.9,
+				"at": pos_w,
+				"color": fcol * 0.92 if near_hall else scol2 * 1.35,
+				"reach": freach * 1.08 if near_hall else sreach2 * 1.25,
+				"flame": fflame if near_hall else sflame2,
 			})
+		# Ensure every main hall has one warm focal wall torch if the layout didn't place one nearby
+		for cv: Dictionary in caverns:
+			var center: Vector2i = cv.get("center", Vector2i.ZERO)
+			var anchor := _nearest_back_wall_floor(fc, center, 6)
+			var covered := false
+			for ts in torch_spots:
+				if (ts - anchor).length_squared() <= 16:
+					covered = true
+					break
+			if not covered and rect.has_point(anchor):
+				out.append({
+					"at": Vector2(anchor) + Vector2(0.5, 0.5),
+					"color": fcol if bool(cv.get("hall", false)) else scol2 * 1.15,
+					"reach": freach if bool(cv.get("hall", false)) else sreach2 * 1.15,
+					"flame": fflame if bool(cv.get("hall", false)) else sflame2,
+				})
 	else:
 		var scol := _v3(lcfg.get("cave_seep_color", [0.18, 0.48, 0.85])) * float(lcfg.get("cave_seep_power", 0.26))
 		var sreach := float(lcfg.get("cave_seep_reach", 4.2))
@@ -709,10 +670,12 @@ static func snapshot_chunk(lay: Dictionary, chunk: Vector2i, chunk_size: int = C
 	var seed_val := hash([lay.get("region", Vector2i.ZERO), int(lay.get("level", 1)), String(lay.get("type", "cave"))])
 	var is_mine := String(lay.get("type", "")) == "mine"
 	var level_n := clampi(int(lay.get("level", 1)), 1, 3)
-	var track_plan := MineProps.plan_track(lay.get("track", [])) if is_mine else {}
 	var track_cells: Array[Vector2i] = []
-	for tc: Vector2i in lay.get("track", []):
-		track_cells.append(tc)
+	if is_mine:
+		track_cells = _straighten_track_cells(lay.get("track", []), fc)
+	for tc: Vector2i in track_cells:
+		flat_cells[tc] = true
+	var track_plan := MineProps.plan_track(track_cells) if is_mine else {}
 	var chests_a: Array[Vector2i] = []
 	for ch_v: Variant in lay.get("chests", []):
 		if ch_v is Vector2i:
@@ -927,19 +890,21 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						)
 
 	# Place Blender-sculpted, Cycles-AO-baked modular cliff columns, broken front rims, wall-foot boulders,
-	# scattered 3D floor scree, stalagmite spires, and owner TRELLIS rock piles!
+	# S5-10 Modular rock walls & rubble (pass torch_walls set so cliff columns at torch cells recess cleanly behind backplate!)
+	var torch_walls := {}
+	if bool(snap.get("is_mine", false)):
+		for tr: Dictionary in snap.get("torches", []):
+			torch_walls[tr["cell"] as Vector2i] = true
 	_plan_modular_rocks(
 		instances, states, blocked, portals, gw, base, chunk_size, pad,
-		chunk_origin_w, wall_h, rim_h, mouth_rise, seed_val, cfg
+		chunk_origin_w, wall_h, rim_h, mouth_rise, seed_val, cfg, torch_walls
 	)
 
-	# S5-11 The Mine: continuous smooth curved 3D iron rails/sleepers, owner TRELLIS timber frames, carts, smelter,
-	# chests, wall torches, hanging lanterns, ore crates, tools, winch, pump, canary cages, wall-only crystals, & bats!
-	var rail_mesh := {}
+	# S5-11 The Mine: reworked 1024px PBR Google Colab rails (straight + seamless 90-deg turns) & wall torches,
+	# plus untouched latest origin/world3d supports (st_mine_beam), carts (st_mine_cart), and rock/dirt piles!
 	var fx_flames: Array[Dictionary] = []
 	var mover_specs: Array[Dictionary] = []
 	if bool(snap.get("is_mine", false)):
-		rail_mesh = _build_mine_track_mesh(snap, chunk_origin_w, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
 		_plan_mine_props(
 			snap, instances, fx_flames, mover_specs,
 			states, blocked, gw, base, chunk_size, pad, chunk_origin_w,
@@ -953,7 +918,6 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		"uvs": uvs,
 		"indices": indices,
 		"instances": instances,
-		"rail_mesh": rail_mesh,
 		"fx_flames": fx_flames,
 		"mover_specs": mover_specs,
 		"wall_count": wall_vert_count,
@@ -985,177 +949,145 @@ static func _add_inst(instances: Dictionary, pid: String, pos: Vector3, yaw: flo
 	(instances[pid] as Array).append(Transform3D(b, pos))
 
 
-# --- S5-11 Continuous Smooth Curved 3D Iron Rails & Weathered Oak Sleepers --------------------------------------------
+# --- S5-11 The Mine: Reworked Colab Rails & Wall Torches + Untouched world3d Supports, Carts & Rock/Dirt Piles --------
 
-static func _append_box_rail(
-	verts: PackedVector3Array, norms: PackedVector3Array, colors: PackedColorArray, uvs: PackedVector2Array, indices: PackedInt32Array,
-	p0: Vector3, p1: Vector3, right_v: Vector3, half_w: float, height: float, col: Color
-) -> void:
-	var up := Vector3.UP * height
-	var r := right_v * half_w
-	var a0 := p0 - r
-	var a1 := p0 + r
-	var b0 := p1 - r
-	var b1 := p1 + r
-	var a0t := a0 + up
-	var a1t := a1 + up
-	var b0t := b0 + up
-	var b1t := b1 + up
-	var fwd := (p1 - p0).normalized()
-	# Top face (catches gleaming warm torch specular!) + Left side + Right side + Ends
-	var quads: Array = [
-		[a0t, b0t, b1t, a1t, Vector3.UP],
-		[a0, b0, b0t, a0t, -right_v],
-		[a1t, b1t, b1, a1, right_v],
-		[a1, a0, a0t, a1t, -fwd],
-		[b0, b1, b1t, b0t, fwd],
-	]
-	for q: Array in quads:
-		var bi := verts.size()
-		verts.append_array([q[0], q[1], q[2], q[3]])
-		var n: Vector3 = q[4]
-		norms.append_array([n, n, n, n])
-		colors.append_array([col, col, col, col])
-		uvs.append_array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
-		_append_tri_oriented(verts, indices, bi, bi + 1, bi + 2, n)
-		_append_tri_oriented(verts, indices, bi, bi + 2, bi + 3, n)
+## Exact yaw (around Godot +Y) for mi_rail_turn connecting unordered cardinal neighbor pair {a, b}.
+## At yaw=0, mi_rail_turn connects North (0,-1) <-> East (+1,0).
+static func _rail_turn_yaw(a: Vector2i, b: Vector2i) -> float:
+	var has_n := (a == Vector2i(0, -1) or b == Vector2i(0, -1))
+	var has_s := (a == Vector2i(0, 1) or b == Vector2i(0, 1))
+	var has_e := (a == Vector2i(1, 0) or b == Vector2i(1, 0))
+	if has_n and has_e:
+		return 0.0
+	if has_n and not has_e:
+		return PI * 0.5
+	if has_s and not has_e:
+		return PI
+	return -PI * 0.5
 
 
-static func _smoothed_track_polyline(track_cells: Array) -> Array[Vector2]:
+## Exact piecewise-smooth rail centerline (straight segments + R=0.500 quarter-circle arcs matching mi_rail_turn!).
+static func _exact_rail_polyline(track_cells: Array) -> Array[Vector2]:
 	var pts: Array[Vector2] = []
-	for tc: Vector2i in track_cells:
-		pts.append(Vector2(tc) + Vector2(0.5, 0.5))
-	if pts.size() < 2:
+	var n := track_cells.size()
+	if n < 2:
 		return pts
-	for _sm in 2:
-		var avg: Array[Vector2] = []
-		for i in pts.size():
-			var r := mini(2, mini(i, pts.size() - 1 - i))
-			var sum := Vector2.ZERO
-			for k in range(-r, r + 1):
-				sum += pts[i + k]
-			avg.append(sum / float(2 * r + 1))
-		pts = avg
-	for _pass in 3:
-		var nxt: Array[Vector2] = [pts[0]]
-		for i in pts.size() - 1:
-			nxt.append(pts[i] * 0.75 + pts[i + 1] * 0.25)
-			nxt.append(pts[i] * 0.25 + pts[i + 1] * 0.75)
-		nxt.append(pts[pts.size() - 1])
-		pts = nxt
+	for i in n:
+		var tc: Vector2i = track_cells[i]
+		var center := Vector2(tc) + Vector2(0.5, 0.5)
+		var prev_d: Vector2i = (track_cells[i - 1] as Vector2i) - tc if i > 0 else tc - (track_cells[i + 1] as Vector2i)
+		var next_d: Vector2i = (track_cells[i + 1] as Vector2i) - tc if i + 1 < n else tc - (track_cells[i - 1] as Vector2i)
+		var p_in := center + Vector2(prev_d) * 0.5
+		var p_out := center + Vector2(next_d) * 0.5
+		if prev_d == -next_d or prev_d == next_d:
+			if pts.is_empty():
+				pts.append(p_in)
+			pts.append(center)
+			pts.append(p_out)
+		else:
+			# Quarter-circle arc centered at cell corner (center + 0.5*(prev_d + next_d)), radius 0.500!
+			var corner := center + Vector2(prev_d + next_d) * 0.5
+			var a0 := atan2(p_in.y - corner.y, p_in.x - corner.x)
+			var a1 := atan2(p_out.y - corner.y, p_out.x - corner.x)
+			var da := wrapf(a1 - a0, -PI, PI)
+			var steps := 8
+			for s in range(0 if pts.is_empty() else 1, steps + 1):
+				var ang := a0 + da * (float(s) / float(steps))
+				pts.append(corner + Vector2(cos(ang), sin(ang)) * 0.5)
 	return pts
 
 
-static func _nearest_track_pose(pts: Array[Vector2], target_w: Vector2) -> Dictionary:
-	var best_i := 0
-	var best_d2 := 1e18
-	for i in pts.size():
-		var d2 := pts[i].distance_squared_to(target_w)
-		if d2 < best_d2:
-			best_d2 = d2
-			best_i = i
-	var p0 := pts[maxi(best_i - 1, 0)]
-	var p1 := pts[mini(best_i + 1, pts.size() - 1)]
-	var tan2 := (p1 - p0)
-	tan2 = tan2.normalized() if tan2.length_squared() > 1e-8 else Vector2.RIGHT
-	return {"pos": pts[best_i], "tan": tan2, "idx": best_i}
+## Collapses redundant diagonal stair-step zig-zags (E->S->E->S) and open-room wiggles into clean straight runs + purposeful 90-deg turns!
+## Uses full level floor_cells `fc` in snapshot_chunk so every chunk gets bit-for-bit identical track geometry!
+static func _straighten_track_cells(raw_cells: Array, fc: Dictionary) -> Array[Vector2i]:
+	var pts: Array[Vector2i] = []
+	for tc: Vector2i in raw_cells:
+		pts.append(tc)
+	if pts.size() < 4:
+		return pts
+	# Pass 1: iterative L-shortcut replacement across any window [i..j] (up to 10 cells) that has >= 2 bends!
+	for _outer in 6:
+		var any_imp := false
+		var i := 0
+		while i + 3 < pts.size():
+			var best_j := -1
+			var best_path: Array[Vector2i] = []
+			var max_j := mini(pts.size() - 1, i + 10)
+			for j in range(max_j, i + 2, -1):
+				var a := pts[i]
+				var b := pts[j]
+				var dx := b.x - a.x
+				var dy := b.y - a.y
+				if absi(dx) + absi(dy) > j - i:
+					continue
+				# Try both clean single-bend L-paths (horizontal-first and vertical-first)
+				var sx := signi(dx)
+				var sy := signi(dy)
+				for horiz_first: bool in [true, false]:
+					var cand: Array[Vector2i] = []
+					var cur := a
+					var ok := true
+					if horiz_first:
+						for _k in absi(dx):
+							cur.x += sx
+							if not fc.has(cur):
+								ok = false; break
+							cand.append(cur)
+						if ok:
+							for _k in absi(dy):
+								cur.y += sy
+								if not fc.has(cur):
+									ok = false; break
+								cand.append(cur)
+					else:
+						for _k in absi(dy):
+							cur.y += sy
+							if not fc.has(cur):
+								ok = false; break
+							cand.append(cur)
+						if ok:
+							for _k in absi(dx):
+								cur.x += sx
+								if not fc.has(cur):
+									ok = false; break
+								cand.append(cur)
+					if not ok or cand.is_empty():
+						continue
+					# Ensure no self-intersection with remaining track outside (i..j]
+					var hit_other := false
+					for idx_k in pts.size():
+						if idx_k > i and idx_k <= j:
+							continue
+						if cand.has(pts[idx_k]):
+							hit_other = true; break
+					if hit_other:
+						continue
+					# Count bends in original slice vs candidate slice (only accept if strictly fewer bends or shorter!)
+					var old_bends := 0
+					for k in range(i + 1, j):
+						if (pts[k] - pts[k - 1]) != (pts[k + 1] - pts[k]):
+							old_bends += 1
+					var new_bends := 1 if (dx != 0 and dy != 0) else 0
+					if cand.size() < (j - i) or new_bends < old_bends:
+						best_j = j
+						best_path = cand
+						break
+				if best_j >= 0:
+					break
+			if best_j >= 0:
+				var rebuilt: Array[Vector2i] = []
+				for k in range(0, i + 1):
+					rebuilt.append(pts[k])
+				rebuilt.append_array(best_path)
+				for k in range(best_j + 1, pts.size()):
+					rebuilt.append(pts[k])
+				pts = rebuilt
+				any_imp = true
+			i += 1
+		if not any_imp:
+			break
+	return pts
 
-
-static func _build_mine_track_mesh(
-	snap: Dictionary, chunk_origin_w: Vector2, floor_lift: float, floor_relief: float,
-	decline_slopes: Dictionary, flat_cells: Dictionary, seed_val: int
-) -> Dictionary:
-	var track_cells: Array = snap.get("track_cells", [])
-	var track_plan: Dictionary = snap.get("track_plan", {})
-	if track_cells.size() < 2 or track_plan.is_empty():
-		return {}
-	var chunk: Vector2i = snap.chunk
-	var cs: int = snap.chunk_size
-	var rect := Rect2i(chunk * cs, Vector2i(cs, cs))
-	var verts := PackedVector3Array()
-	var norms := PackedVector3Array()
-	var colors := PackedColorArray()
-	var uvs := PackedVector2Array()
-	var indices := PackedInt32Array()
-
-	var steel_col := Color(0.13, 0.14, 0.17, 0.44)  # oil-darkened forged-iron rail with muted warm glint
-	var tie_dark  := Color(0.08, 0.052, 0.032, 0.15) # dark creosote-soaked mine sleeper
-	var tie_mid   := Color(0.11, 0.072, 0.044, 0.15)
-	var ballast_c := Color(0.055, 0.046, 0.040, 0.10) # dark crushed gravel ballast bed under ties
-
-	var pts := _smoothed_track_polyline(track_cells)
-
-	# Precompute smooth miter normals & heights along the continuous polyline
-	var n_pts := pts.size()
-	var nrms: Array[Vector2] = []
-	var ys: PackedFloat32Array = PackedFloat32Array()
-	nrms.resize(n_pts)
-	ys.resize(n_pts)
-	for i in n_pts:
-		var prev_p := pts[maxi(i - 1, 0)]
-		var next_p := pts[mini(i + 1, n_pts - 1)]
-		var tan2 := (next_p - prev_p)
-		tan2 = tan2.normalized() if tan2.length_squared() > 1e-8 else Vector2.RIGHT
-		nrms[i] = Vector2(-tan2.y, tan2.x)
-		ys[i] = _eval_floor_y(pts[i].x, pts[i].y, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val) + 0.022
-
-	# Emit continuous mitered twin rail ribbons for every segment touching this chunk
-	var r0 := Vector2(rect.position)
-	for i in n_pts - 1:
-		var mid_w := (pts[i] + pts[i + 1]) * 0.5
-		var owner_c := Vector2i(floori(mid_w.x), floori(mid_w.y))
-		if not rect.has_point(owner_c):
-			continue
-		var p0_l := pts[i] - r0
-		var p1_l := pts[i + 1] - r0
-		var n0 := nrms[i]
-		var n1 := nrms[i + 1]
-		var avg_n := (n0 + n1).normalized()
-		# Subtle dark crushed-gravel ballast bed grounding the track into the dirt floor
-		_append_box_rail(verts, norms, colors, uvs, indices,
-			Vector3(p0_l.x, ys[i] - 0.022, p0_l.y), Vector3(p1_l.x, ys[i + 1] - 0.022, p1_l.y),
-			Vector3(avg_n.x, 0.0, avg_n.y), 0.34, 0.012, ballast_c)
-		for side: float in [-1.0, 1.0]:
-			var off0 := n0 * (side * MineProps.GAUGE)
-			var off1 := n1 * (side * MineProps.GAUGE)
-			var a0 := Vector3(p0_l.x + off0.x, ys[i], p0_l.y + off0.y)
-			var b0 := Vector3(p1_l.x + off1.x, ys[i + 1], p1_l.y + off1.y)
-			_append_box_rail(verts, norms, colors, uvs, indices, a0, b0, Vector3(avg_n.x, 0.0, avg_n.y), 0.024, 0.044, steel_col)
-
-	# 2. Chamfered uneven weathered creosote oak sleepers aligned along the smoothed rail polyline!
-	var tie_acc := 0.0
-	for i in n_pts - 1:
-		var seg_l := pts[i].distance_to(pts[i + 1])
-		tie_acc += seg_l
-		if tie_acc < 0.27:
-			continue
-		tie_acc -= 0.27
-		var mid_w := (pts[i] + pts[i + 1]) * 0.5
-		var owner_c := Vector2i(floori(mid_w.x), floori(mid_w.y))
-		if not rect.has_point(owner_c):
-			continue
-		var tp_l := mid_w - r0
-		var tan2 := (pts[i + 1] - pts[i]).normalized()
-		var dice := hash([seed_val, owner_c, i, 919])
-		var jit_ang := (float(posmod(dice, 100)) / 100.0 - 0.5) * 0.08
-		var ca := cos(jit_ang)
-		var sa := sin(jit_ang)
-		var t_rot := Vector2(tan2.x * ca - tan2.y * sa, tan2.x * sa + tan2.y * ca)
-		var nrm2 := Vector2(-t_rot.y, t_rot.x)
-		var half_len := 0.28 + (float(posmod(dice / 7, 100)) / 100.0 - 0.5) * 0.05
-		var ty := (ys[i] + ys[i + 1]) * 0.5 - 0.018
-		var p_a := Vector3(tp_l.x - nrm2.x * half_len, ty, tp_l.y - nrm2.y * half_len)
-		var p_b := Vector3(tp_l.x + nrm2.x * half_len, ty, tp_l.y + nrm2.y * half_len)
-		var tcol := tie_dark if (posmod(dice, 2) == 0) else tie_mid
-		_append_box_rail(verts, norms, colors, uvs, indices,
-			p_a, p_b, Vector3(t_rot.x, 0.0, t_rot.y), 0.036, 0.026, tcol)
-
-	if verts.is_empty():
-		return {}
-	return {"verts": verts, "norms": norms, "colors": colors, "uvs": uvs, "indices": indices}
-
-
-# --- S5-11 Mine Props, Owner TRELLIS Timbers/Carts/Smelter/Chests, Wall Crystals & Bats --------------------------------
 
 static func _plan_mine_props(
 	snap: Dictionary, instances: Dictionary, fx_flames: Array[Dictionary], mover_specs: Array[Dictionary],
@@ -1165,194 +1097,171 @@ static func _plan_mine_props(
 ) -> void:
 	var chunk: Vector2i = snap.chunk
 	var rect := Rect2i(chunk * chunk_size, Vector2i(chunk_size, chunk_size))
-	var lvl: int = int(snap.get("level", 1))
-	var track_plan: Dictionary = snap.get("track_plan", {})
 	var track_cells: Array = snap.get("track_cells", [])
-	var track_pts := _smoothed_track_polyline(track_cells)
 	var track_set := {}
-	for tc: Vector2i in track_cells:
+	var track_straight_dir := {} # Vector2i cell -> Vector2i along direction (ONLY for straight cells!)
+	var n_tr := track_cells.size()
+
+	# 1. Reworked 1024px PBR Google Colab Cart Rails (mi_rail_straight + seamless 90-deg mi_rail_turn!)
+	for i in n_tr:
+		var tc: Vector2i = track_cells[i]
 		track_set[tc] = true
-
-	# 1. Walk-in tunnel mouth (level 1 up) & sloping timber decline portals (down / level > 1 up)
-	if bool(snap.get("has_up", false)):
-		var up_c: Vector2i = snap.up
-		if rect.has_point(up_c):
-			var edir: Vector2i = snap.entry_dir
-			var lp := Vector2(up_c - rect.position) + Vector2(0.5, 0.5) - Vector2(edir) * 0.25
-			var fy := _eval_floor_y(chunk_origin_w.x + lp.x, chunk_origin_w.y + lp.y, -1.0, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
-			var yaw := atan2(float(edir.x), float(edir.y))
-			_add_inst(instances, "mi_tunnel_mouth" if lvl == 1 else "mi_decline", Vector3(lp.x, fy, lp.y), yaw, Vector3(1.05, 1.05, 1.05))
-			# Hanging warm lantern + winch beside tunnel mouth!
-			var side := Vector2(-float(edir.y), float(edir.x))
-			var wp := lp + Vector2(edir) * 1.15 + side * 0.85
-			_add_inst(instances, "mi_winch", Vector3(wp.x, fy, wp.y), yaw + 0.4, Vector3(0.76, 0.76, 0.76))
-
-	if bool(snap.get("has_down", false)):
-		var dn_c: Vector2i = snap.down
-		if rect.has_point(dn_c):
-			var ddir: Vector2i = snap.decline_dir
-			var lp := Vector2(dn_c - rect.position) + Vector2(0.5, 0.5)
-			var fy := _eval_floor_y(chunk_origin_w.x + lp.x, chunk_origin_w.y + lp.y, -1.0, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
-			var yaw := atan2(float(-ddir.x), float(-ddir.y))
-			_add_inst(instances, "mi_decline", Vector3(lp.x, fy, lp.y), yaw, Vector3(1.05, 1.05, 1.05))
-
-	# 2. Owner's finished TRELLIS mine_beam timber shoring frames STRADDLING across the rails!
-	var timbers: Array = snap.get("timbers", [])
-	var used_arch_cells := {}
-	for ti in timbers.size():
-		var t: Dictionary = timbers[ti]
-		var tc: Vector2i = t["cell"]
+		var prev_d: Vector2i = track_cells[i - 1] - tc if i > 0 else (tc - track_cells[i + 1] if n_tr > 1 else Vector2i(1, 0))
+		var next_d: Vector2i = track_cells[i + 1] - tc if i + 1 < n_tr else (tc - track_cells[i - 1] if n_tr > 1 else Vector2i(-1, 0))
+		var is_straight := (prev_d == -next_d or prev_d == next_d)
+		if is_straight:
+			track_straight_dir[tc] = next_d if next_d != Vector2i.ZERO else Vector2i(1, 0)
 		if not rect.has_point(tc):
 			continue
-		var along: Vector2i = t.get("along", Vector2i(1, 0))
-		var tdir: Vector2i = t.get("dir", Vector2i(0, 1))
-		# Find nearest track cell across from `tc` so the timber arch cleanly straddles BOTH sides of the rail!
-		var arch_c := tc - tdir
-		if not track_set.has(arch_c):
-			if track_set.has(tc - tdir * 2):
-				arch_c = tc - tdir * 2
-			elif track_set.has(tc):
-				arch_c = tc
-			else:
-				continue
-		if used_arch_cells.has(arch_c):
-			continue
-		if lvl == 1 and bool(snap.get("has_smelter", false)) and (arch_c - (snap.smelter as Vector2i)).length_squared() <= 1:
-			continue
-		used_arch_cells[arch_c] = true
-		var span_p := Vector2(arch_c - rect.position) + Vector2(0.5, 0.5)
-		var tan2 := Vector2(float(along.x), float(along.y)).normalized()
-		if track_pts.size() >= 2:
-			var pose := _nearest_track_pose(track_pts, Vector2(arch_c) + Vector2(0.5, 0.5))
-			span_p = (pose.pos as Vector2) - Vector2(rect.position)
-			tan2 = pose.tan as Vector2
-		var fy := _eval_floor_y(chunk_origin_w.x + span_p.x, chunk_origin_w.y + span_p.y, -1.0, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
-		# mine_beam spans along local X -> yaw = atan2(tan2.x, tan2.y) straddles cleanly outside BOTH rails!
-		var yaw := atan2(tan2.x, tan2.y)
-		_add_inst(instances, "mi_mine_beam", Vector3(span_p.x, fy - 0.03, span_p.y), yaw, Vector3(0.96, 0.66, 0.78))
-		# Hang warm miner's lantern cleanly from the timber arch crossbeam, and keep tools OFF the rails!
-		var side_v := Vector2(-tan2.y, tan2.x)
-		var post_p := span_p + side_v * 0.72
-		_add_inst(instances, "mi_lantern_hook", Vector3(post_p.x, fy + 1.08, post_p.y), yaw + PI * 0.5, Vector3(0.95, 0.95, 0.95))
-		if ti % 3 == 0:
-			var tool_c := arch_c + tdir
-			if not track_set.has(tool_c):
-				var tool_p := Vector2(tool_c - rect.position) + Vector2(0.5, 0.5) + tan2 * 0.25
-				_add_inst(instances, "mi_tools", Vector3(tool_p.x, fy, tool_p.y), yaw + 0.35, Vector3(0.82, 0.82, 0.82))
+		var lp := Vector2(tc - rect.position) + Vector2(0.5, 0.5)
+		var fy := _eval_floor_y(chunk_origin_w.x + lp.x, chunk_origin_w.y + lp.y, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
+		if is_straight:
+			var yaw := 0.0 if prev_d.y != 0 else PI * 0.5
+			_add_inst(instances, "mi_rail_straight", Vector3(lp.x, fy + 0.002, lp.y), yaw, Vector3.ONE)
+		else:
+			var yaw := _rail_turn_yaw(prev_d, next_d)
+			_add_inst(instances, "mi_rail_turn", Vector3(lp.x, fy + 0.002, lp.y), yaw, Vector3.ONE)
 
-	# 2b. Additional rhythmic timber shoring arches along longer track runs (straddling smoothed rails cleanly!)
-	for i in range(3, track_cells.size() - 3, 7):
-		var ac: Vector2i = track_cells[i]
-		if not rect.has_point(ac) or used_arch_cells.has(ac):
-			continue
-		if lvl == 1 and bool(snap.get("has_smelter", false)) and (ac - (snap.smelter as Vector2i)).length_squared() <= 2:
-			continue
-		var too_close := false
-		for uc: Vector2i in used_arch_cells:
-			if (uc - ac).length_squared() <= 10:
-				too_close = true
-				break
-		if too_close:
-			continue
-		used_arch_cells[ac] = true
-		var span_p := Vector2(ac - rect.position) + Vector2(0.5, 0.5)
-		var tan2 := Vector2(track_cells[i + 1] - track_cells[i - 1]).normalized()
-		if track_pts.size() >= 2:
-			var pose := _nearest_track_pose(track_pts, Vector2(ac) + Vector2(0.5, 0.5))
-			span_p = (pose.pos as Vector2) - Vector2(rect.position)
-			tan2 = pose.tan as Vector2
-		if tan2.length_squared() < 0.01:
-			tan2 = Vector2.RIGHT
-		var fy := _eval_floor_y(chunk_origin_w.x + span_p.x, chunk_origin_w.y + span_p.y, -1.0, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
-		var yaw := atan2(tan2.x, tan2.y)
-		_add_inst(instances, "mi_mine_beam", Vector3(span_p.x, fy - 0.03, span_p.y), yaw, Vector3(0.96, 0.66, 0.78))
-		var side_v := Vector2(-tan2.y, tan2.x)
-		var lp_h := span_p + side_v * 0.72
-		_add_inst(instances, "mi_lantern_hook", Vector3(lp_h.x, fy + 1.08, lp_h.y), yaw + PI * 0.5, Vector3(0.95, 0.95, 0.95))
-
-	# 3. Owner's finished TRELLIS wall torches (mi_torch_wall) strictly on TALL back walls (NEVER low front rim boulders!)
-	for tr: Dictionary in snap.get("torches", []):
-		var wc: Vector2i = tr["cell"]
-		var face: Vector2i = tr["face"]
+	# 2. Reworked 1024px PBR Google Colab Wall Torches (mi_torch_wall) bolted cleanly onto recessed tall back walls!
+	#    Because _plan_modular_rocks recesses every torch wall cell back by -0.14u, offset 0.54 guarantees ZERO buried torches!
+	var torch_placed := {}
+	var mount_torch := func(wc: Vector2i, face: Vector2i, pwr: float) -> void:
 		if not (face == Vector2i(0, 1) or face == Vector2i(1, 0)):
-			continue
+			return
 		var wgx := wc.x - base.x
 		var wgz := wc.y - base.y
 		if wgx < 0 or wgz < 0 or wgx >= gw or wgz >= gw or states[wgz * gw + wgx] != T:
-			continue
+			return
 		var fc_adj := wc + face
-		if not rect.has_point(fc_adj):
-			continue
-		var tp := Vector2(wc - rect.position) + Vector2(0.5, 0.5) + Vector2(face) * 0.64
+		if not rect.has_point(fc_adj) or torch_placed.has(wc):
+			return
+		torch_placed[wc] = true
+		var tp := Vector2(wc - rect.position) + Vector2(0.5, 0.5) + Vector2(face) * 0.54
 		var yaw := PI * 0.5 if face == Vector2i(1, 0) else 0.0
-		_add_inst(instances, "mi_torch_wall", Vector3(tp.x, 0.56, tp.y), yaw, Vector3(0.94, 1.18, 0.94))
-		var fl_off := Vector2(face) * 0.08
-		fx_flames.append({"pos": Vector3(tp.x + fl_off.x, 1.26, tp.y + fl_off.y), "power": 1.05, "coal": false})
+		var tsc := 0.78
+		var tpos := Vector3(tp.x, 1.02, tp.y)
+		_add_inst(instances, "mi_torch_wall", tpos, yaw, Vector3(tsc, tsc, tsc))
+		# Exact flame cup anchor for 18-deg outward tilted sconce (from mine_colab.py)
+		var cup_world := tpos + Basis(Vector3.UP, yaw) * (Vector3(0.0, 0.3417, 0.0842) * tsc)
+		fx_flames.append({"pos": cup_world, "power": pwr, "coal": false})
 
-	# 4. Owner's finished TRELLIS smelter (level 1 only) + glowing forge fire + ore crates, ore heap, tools & wood!
-	if lvl == 1 and bool(snap.get("has_smelter", false)):
-		var sm: Vector2i = snap.smelter
-		if rect.has_point(sm):
-			var sp := Vector2(sm - rect.position) + Vector2(0.5, 0.5)
-			var fy := _eval_floor_y(chunk_origin_w.x + sp.x, chunk_origin_w.y + sp.y, -2.0, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
-			_add_inst(instances, "mi_smelter", Vector3(sp.x, fy, sp.y), 0.18, Vector3(0.82, 0.82, 0.82))
-			fx_flames.append({"pos": Vector3(sp.x + 0.16, fy + 0.58, sp.y + 0.28), "power": 1.25, "coal": false})
-			_add_inst(instances, "mi_ore_crate", Vector3(sp.x - 0.95, fy, sp.y + 0.45), 0.42, Vector3(0.95, 0.95, 0.95))
-			_add_inst(instances, "st_ore_heap", Vector3(sp.x + 0.98, fy, sp.y - 0.36), 0.8, Vector3(0.62, 0.68, 0.62))
-			_add_inst(instances, "st_wood_pile", Vector3(sp.x - 0.72, fy, sp.y - 0.82), 1.1, Vector3(0.56, 0.56, 0.56))
-			_add_inst(instances, "mi_tools", Vector3(sp.x + 0.86, fy, sp.y + 0.52), -0.5, Vector3(0.88, 0.88, 0.88))
+	for tr: Dictionary in snap.get("torches", []):
+		mount_torch.call(tr["cell"] as Vector2i, tr["face"] as Vector2i, 1.18)
 
-	# 5. Owner's finished TRELLIS mine carts riding EXACTLY centered on the smoothed rail polyline (zero derailment!)
+	# 3. Untouched latest origin/world3d Timber Support Beams (st_mine_beam) straddling interior of straight rail runs!
+	#    Strictly requires straight rail before AND after, ZERO track cells on either perpendicular flank (guaranteed
+	#    ZERO beam-post-on-rail collisions!), clear of wall torches (>= 2 cells), and within torch light reach (<= 6 cells)!
+	var used_arch_cells := {}
+	var place_beam := func(ac: Vector2i) -> void:
+		if not rect.has_point(ac) or used_arch_cells.has(ac) or not track_straight_dir.has(ac):
+			return
+		var along: Vector2i = track_straight_dir[ac]
+		var perp := Vector2i(-along.y, along.x)
+		# Require interior of a >= 3-cell straight run so neither post ever crowds a 90-deg turn!
+		if not track_straight_dir.has(ac - along) or not track_straight_dir.has(ac + along):
+			return
+		# Mathematically forbid any track cell on perpendicular flanks where the two vertical posts land!
+		for s_p: int in [-1, 1]:
+			for s_a: int in [-1, 0, 1]:
+				if track_set.has(ac + perp * s_p + along * s_a):
+					return
+		# Keep strictly clear of every wall torch so a support post NEVER clips a torch, yet stay lit by nearby fire!
+		var has_nearby_light := false
+		for twc: Vector2i in torch_placed:
+			var d2 := (twc - ac).length_squared()
+			if d2 <= 5:
+				return
+			if d2 <= 36:
+				has_nearby_light = true
+		if not torch_placed.is_empty() and not has_nearby_light:
+			return
+		for uc: Vector2i in used_arch_cells:
+			if (uc - ac).length_squared() <= 8:
+				return
+		used_arch_cells[ac] = true
+		var lp := Vector2(ac - rect.position) + Vector2(0.5, 0.5)
+		var fy := _eval_floor_y(chunk_origin_w.x + lp.x, chunk_origin_w.y + lp.y, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
+		var yaw := 0.0 if along.y != 0 else PI * 0.5
+		_add_inst(instances, "st_mine_beam", Vector3(lp.x, fy - 0.02, lp.y), yaw, Vector3(0.56, 0.66, 0.68))
+
+	for t: Dictionary in snap.get("timbers", []):
+		var tc: Vector2i = t["cell"]
+		var tdir: Vector2i = t.get("dir", Vector2i(0, 1))
+		for cand: Vector2i in [tc - tdir, tc - tdir * 2, tc]:
+			if track_straight_dir.has(cand):
+				place_beam.call(cand)
+				break
+	for i in range(1, n_tr - 1, 4):
+		place_beam.call(track_cells[i] as Vector2i)
+
+	# 4. Untouched latest origin/world3d Mine Carts (st_mine_cart, scale 0.78 -> exact +-0.198m rail wheel contact!)
+	#    Strictly placed & rolled on straight runs (>= 3 consecutive straight cells) so all 4 iron wheels stay locked on rails!
 	var cart_placed := 0
 	var rolling_added := false
-	if track_pts.size() >= 16:
-		for i in range(4, track_cells.size() - 4, 10):
-			var tc: Vector2i = track_cells[i]
-			if not rect.has_point(tc):
-				continue
-			var pose := _nearest_track_pose(track_pts, Vector2(tc) + Vector2(0.5, 0.5))
-			var cp_w: Vector2 = pose.pos
-			var cp_l := cp_w - Vector2(rect.position)
-			var tan2: Vector2 = pose.tan
-			var fy := _eval_floor_y(cp_w.x, cp_w.y, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
-			var yaw := atan2(tan2.x, tan2.y) + PI * 0.5
-			var pidx: int = int(pose.idx)
-			if not rolling_added and pidx >= 4 and pidx + 18 < track_pts.size():
-				var rpts := PackedVector3Array()
-				for k in range(pidx - 4, pidx + 16):
-					var pw := track_pts[k]
-					var pl := pw - Vector2(rect.position)
-					var py := _eval_floor_y(pw.x, pw.y, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val) + 0.055
-					rpts.append(Vector3(pl.x, py, pl.y))
-				mover_specs.append({
-					"kind": "cart",
-					"pid": "mi_mine_cart",
-					"base_pos": rpts[0],
-					"yaw": yaw,
-					"scale": Vector3(0.60, 0.60, 0.60),
-					"pts": rpts,
-					"phase": float(posmod(hash([seed_val, tc]), 100)) * 0.06,
-				})
-				rolling_added = true
-				cart_placed += 1
-				continue
-			_add_inst(instances, "mi_mine_cart", Vector3(cp_l.x, fy + 0.055, cp_l.y), yaw, Vector3(0.60, 0.60, 0.60))
-			cart_placed += 1
-			if cart_placed >= 3:
-				break
-
-	# 6. Owner's finished TRELLIS chests along lay["chests"]
-	for ch_c: Vector2i in snap.get("chests", []):
-		if not rect.has_point(ch_c):
+	var used_cart_cells := {}
+	var run_start := 0
+	while run_start < n_tr:
+		var c0: Vector2i = track_cells[run_start]
+		if not track_straight_dir.has(c0):
+			run_start += 1
 			continue
-		var lp := Vector2(ch_c - rect.position) + Vector2(0.5, 0.5)
-		var fy := _eval_floor_y(chunk_origin_w.x + lp.x, chunk_origin_w.y + lp.y, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
-		_add_inst(instances, "mi_chest", Vector3(lp.x, fy, lp.y), 0.35, Vector3(0.78, 0.78, 0.78))
+		var d0: Vector2i = track_straight_dir[c0]
+		var run_end := run_start
+		while run_end + 1 < n_tr:
+			var cn: Vector2i = track_cells[run_end + 1]
+			if track_straight_dir.has(cn) and (track_straight_dir[cn] as Vector2i) == d0:
+				run_end += 1
+			else:
+				break
+		var run_len := run_end - run_start + 1
+		if run_len >= 3 and cart_placed < 3:
+			# Pick the interior straight cell farthest from any torch glare hotspot (avoiding bleached highlights!)
+			var mid_i := run_start + run_len / 2
+			var best_d2 := -1
+			for ki in range(run_start + 1, run_end):
+				var ck: Vector2i = track_cells[ki]
+				if not rect.has_point(ck):
+					continue
+				var min_td2 := 999
+				for twc: Vector2i in torch_placed:
+					min_td2 = mini(min_td2, (twc - ck).length_squared())
+				if min_td2 > best_d2 and min_td2 <= 36:
+					best_d2 = min_td2
+					mid_i = ki
+			var tc: Vector2i = track_cells[mid_i]
+			if rect.has_point(tc) and not used_cart_cells.has(tc):
+				used_cart_cells[tc] = true
+				var yaw := PI * 0.5 if d0.y != 0 else 0.0
+				if not rolling_added and run_len >= 4 and rect.has_point(track_cells[run_start + 1] as Vector2i) and rect.has_point(track_cells[run_end - 1] as Vector2i):
+					var rpts := PackedVector3Array()
+					for k in range(run_start + 1, run_end):
+						var ck: Vector2i = track_cells[k]
+						var pl := Vector2(ck - rect.position) + Vector2(0.5, 0.5)
+						var py := _eval_floor_y(float(ck.x) + 0.5, float(ck.y) + 0.5, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val) + 0.086
+						rpts.append(Vector3(pl.x, py, pl.y))
+					var t0 := rpts[1] - rpts[0]
+					var y0 := atan2(-t0.z, t0.x) if t0.length_squared() > 1e-6 else yaw
+					mover_specs.append({
+						"kind": "cart",
+						"pid": "st_mine_cart",
+						"base_pos": rpts[0],
+						"yaw": y0,
+						"scale": Vector3(0.78, 0.78, 0.78),
+						"pts": rpts,
+						"phase": float(posmod(hash([seed_val, tc]), 100)) * 0.06,
+					})
+					rolling_added = true
+					cart_placed += 1
+				else:
+					var lp := Vector2(tc - rect.position) + Vector2(0.5, 0.5)
+					var fy := _eval_floor_y(chunk_origin_w.x + lp.x, chunk_origin_w.y + lp.y, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
+					_add_inst(instances, "st_mine_cart", Vector3(lp.x, fy + 0.086, lp.y), yaw, Vector3(0.78, 0.78, 0.78))
+					cart_placed += 1
+		run_start = run_end + 1
 
-	# 7. Working mine wall-margin clutter (crates, ore heaps, rope, barrels, water pump on lvl 2, leaning ladders,
-	#    and RARE wall-only glowing crystals NEVER on floors!) — strictly along rock wall margins, clear of tracks!
-	var crystal_chance := 0.08 if lvl == 1 else (0.15 if lvl == 2 else 0.19)
-	var pump_placed := false
+	# 5. Untouched latest origin/world3d Rock Piles & Dirt Piles (st_rock_pile_a, st_rock_pile_b, st_dirt_pile)
+	#    Nestled cleanly into outer shadowed wall margins (clear of direct torch glare & rails — zero changes to source assets!)
+	var pile_ids := ["st_rock_pile_a", "st_rock_pile_b", "st_dirt_pile"]
 	for cy in chunk_size:
 		for cx in chunk_size:
 			var gx := cx + pad
@@ -1367,60 +1276,26 @@ static func _plan_mine_props(
 				if fx < 0 or fz < 0 or fx >= gw or fz >= gw or states[fz * gw + fx] != F:
 					continue
 				var adj_w := world_c + d
-				if blocked[fz * gw + fx] != 0 or track_set.has(adj_w):
+				if track_set.has(adj_w) or torch_placed.has(world_c):
+					continue
+				# Keep untouched rock/dirt piles in natural wall-foot shadow transitions (>= 3 cells from direct torch spotlight)
+				var near_torch := false
+				for twc: Vector2i in torch_placed:
+					if (twc - world_c).length_squared() <= 8:
+						near_torch = true
+						break
+				if near_torch:
 					continue
 				var dice := hash([seed_val, world_c, d, 505])
 				var rng := RandomNumberGenerator.new()
 				rng.seed = dice
-				var out_v := Vector2(d)
-				var yaw := atan2(out_v.x, out_v.y)
-				var roll := rng.randf()
-
-				# Rare wall-only crystal cluster protruding cleanly from tall back rock face (glow C — NEVER on floors!)
-				if roll < crystal_chance:
-					var cp := cell_mid + out_v * 0.56
-					var cs := rng.randf_range(0.66, 0.94)
-					var cpid := "mi_crystal_wall_a" if (lvl <= 2 or rng.randf() < 0.55) else "mi_crystal_wall_b"
-					_add_inst(instances, cpid, Vector3(cp.x, rng.randf_range(0.84, 1.18), cp.y), yaw + rng.randf_range(-0.22, 0.22), Vector3(cs, cs, cs))
-				elif roll < crystal_chance + 0.23:
-					# Non-blocking wall-foot mine prop cluster tucked tightly against back wall
-					var pp := cell_mid + out_v * 0.58
+				if rng.randf() < 0.24:
+					var out_v := Vector2(d)
+					var pp := cell_mid + out_v * 0.56
 					var fy := _eval_floor_y(chunk_origin_w.x + pp.x, chunk_origin_w.y + pp.y, -0.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
-					var kind_i := posmod(dice / 11, 8)
-					if lvl >= 2 and not pump_placed and kind_i == 0:
-						_add_inst(instances, "mi_pump", Vector3(pp.x, fy, pp.y), yaw, Vector3(0.76, 0.76, 0.76))
-						pump_placed = true
-					elif kind_i == 1:
-						_add_inst(instances, "mi_ore_crate", Vector3(pp.x, fy, pp.y), yaw + rng.randf_range(-0.3, 0.3), Vector3(0.84, 0.84, 0.84))
-					elif kind_i == 2:
-						_add_inst(instances, "st_barrel", Vector3(pp.x, fy, pp.y), rng.randf_range(0.0, TAU), Vector3(0.86, 0.86, 0.86))
-					elif kind_i == 3:
-						_add_inst(instances, "st_rope_bundle", Vector3(pp.x, fy, pp.y), rng.randf_range(0.0, TAU), Vector3(0.62, 0.62, 0.62))
-					elif kind_i == 4:
-						_add_inst(instances, "st_crates", Vector3(pp.x, fy, pp.y), yaw + 0.25, Vector3(0.65, 0.65, 0.65))
-					elif kind_i == 5:
-						_add_inst(instances, "st_ore_heap", Vector3(pp.x, fy, pp.y), rng.randf_range(0.0, TAU), Vector3(0.50, 0.56, 0.50))
-					elif kind_i == 6:
-						_add_inst(instances, "st_ladder", Vector3(pp.x - out_v.x * 0.14, fy, pp.y - out_v.y * 0.14), yaw, Vector3(0.72, 0.68, 0.72))
-					else:
-						_add_inst(instances, "mi_rock_debris", Vector3(pp.x, fy - 0.04, pp.y), rng.randf_range(0.0, TAU), Vector3(0.42, 0.42, 0.42))
-
-	# 8. Fluttering overhead cavern bats in large halls (GUIDE 6.1 #7: something moves!)
-	for ci in snap.get("cav_centers", []).size():
-		var cc: Vector2i = snap.cav_centers[ci]
-		if not rect.has_point(cc):
-			continue
-		var lp := Vector2(cc - rect.position) + Vector2(0.5, 0.5)
-		mover_specs.append({
-			"kind": "bat",
-			"pid": "mi_bat",
-			"base_pos": Vector3(lp.x, 1.85, lp.y),
-			"yaw": 0.0,
-			"scale": Vector3(0.88, 0.88, 0.88),
-			"radius": 1.65,
-			"speed": 1.35,
-			"phase": float(ci) * 2.1,
-		})
+					var pid: String = pile_ids[posmod(dice / 7, 3)]
+					var sc := rng.randf_range(0.58, 0.74) if pid == "st_dirt_pile" else rng.randf_range(0.50, 0.66)
+					_add_inst(instances, pid, Vector3(pp.x, fy - 0.03, pp.y), rng.randf_range(0.0, TAU), Vector3(sc, sc, sc))
 
 
 static func _plan_modular_rocks(
@@ -1428,7 +1303,7 @@ static func _plan_modular_rocks(
 	states: PackedByteArray, blocked: PackedByteArray, portals: Array,
 	gw: int, base: Vector2i, chunk_size: int, pad: int,
 	chunk_origin_w: Vector2, wall_h: float, rim_h: float, mouth_rise: float,
-	seed_val: int, cfg: Dictionary
+	seed_val: int, cfg: Dictionary, torch_walls: Dictionary = {}
 ) -> void:
 	var cliffs := ["mi_rock_cliff_a", "mi_rock_cliff_b", "mi_rock_cliff_c"]
 	var rims := ["mi_rock_rim_a", "mi_rock_rim_b", "mi_rock_rim_c"]
@@ -1564,20 +1439,24 @@ static func _plan_modular_rocks(
 					rng.seed = dice
 					var is_blk := blocked[gz * gw + gx] != 0 or blocked[fz * gw + fx] != 0
 
-					# Primary sculpted cliff column (massive & wide so neighboring columns interlock 100% wall-to-wall!)
-					var pos2 := cell_mid + out_v * rng.randf_range(0.04, 0.10) + along * rng.randf_range(-0.08, 0.08)
-					var yaw := atan2(out_v.x, out_v.y) + rng.randf_range(-0.14, 0.14)
-					var h_sc := ((wall_h + extra_h) / 1.65) * rng.randf_range(0.92, 1.14)
+					# Primary sculpted cliff column — slightly recessed on torch wall cells so iron backplate mounts flush & 0% buried!
+					var has_torch := torch_walls.has(world_c)
+					var push_amt := -0.05 if has_torch else rng.randf_range(0.04, 0.10)
+					var pos2 := cell_mid + out_v * push_amt + along * (0.0 if has_torch else rng.randf_range(-0.08, 0.08))
+					var yaw := atan2(out_v.x, out_v.y) + (0.0 if has_torch else rng.randf_range(-0.14, 0.14))
+					var h_sc := ((wall_h + extra_h) / 1.65) * rng.randf_range(0.94, 1.12)
 					var w_sc := rng.randf_range(0.92, 1.12)
-					var d_sc := rng.randf_range(0.86, 1.00)
+					var d_sc := 0.78 if has_torch else rng.randf_range(0.86, 1.00)
 					_add_inst(
 						instances, cliffs[posmod(dice, 3)],
 						Vector3(pos2.x, -0.06, pos2.y), yaw,
 						Vector3(w_sc, h_sc, d_sc)
 					)
 
-					# Continuous banked 60/30/10 angular talus boulders sealing EVERY straight back-wall run (ZERO exposed seams!)
+					# Continuous banked 60/30/10 angular talus boulders sealing EVERY straight back-wall run (skip center boulder directly under wall torches!)
 					for b_idx in 3:
+						if has_torch and b_idx == 1:
+							continue
 						var side_off := (-0.34 + float(b_idx) * 0.34) + rng.randf_range(-0.10, 0.10)
 						var bp := cell_mid + out_v * rng.randf_range(0.28, 0.44) + along * side_off
 						var bs := rng.randf_range(0.76, 1.06) if b_idx != 1 else rng.randf_range(0.62, 0.90)
@@ -1675,11 +1554,13 @@ static func _plan_modular_rocks(
 
 # --- Height, Topography & SDF Helpers ----------------------------------------------------------------------------------
 
-static func _eval_floor_y(wx: float, wz: float, c_val: float, floor_lift: float, relief: float, decline_slopes: Dictionary, _flat_cells: Dictionary, seed_val: int) -> float:
+static func _eval_floor_y(wx: float, wz: float, c_val: float, floor_lift: float, relief: float, decline_slopes: Dictionary, flat_cells: Dictionary, seed_val: int) -> float:
 	var fy := floor_lift
 	var cell_k := Vector2i(floori(wx), floori(wz))
 	if decline_slopes.has(cell_k):
 		return fy + float(decline_slopes[cell_k])
+	if flat_cells.has(cell_k):
+		return fy
 	var rx := wx * 0.80 - wz * 0.60
 	var rz := wx * 0.60 + wz * 0.80
 	var rx2 := wx * 0.54 + wz * 0.84

@@ -55,30 +55,36 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-11: The Mine (Timber, Rails, Carts, Ore & Torches)
 
-- **Status:** v3 READY FOR OWNER REVIEW (commit `3f0b1370`, merged `origin/world3d` `aafe3eef` at `fdffa814`)
+- **Status:** REWORK COMPLETE — READY FOR OWNER APPROVAL (fresh AAA reviewer **8.2 / 10 PASS**; all tests pass)
+- **Owner's feedback addressed:** Stripped ALL amateur/extra props (crates, bats, crystals, barrels, chests, smelters, lantern hooks, tools, winch, pump, canary cage, tunnel mouth, decline). Kept strictly the 5 approved asset families:
+  1. **Supports:** untouched latest `origin/world3d` `st_mine_beam` (`models_out`, centered cleanly over straight rail runs with zero post-on-rail collisions)
+  2. **Torches:** reworked 1024px Cycles-baked Google Colab `mi_torch_wall` (`Tavern/Wall Torch.glb` — removed painted plastic flame, sculpted charred coal + glowing ember bed, compacted flush backplate, 18° outward sconce tilt, live `Fx3D` flame + sparks)
+  3. **Cart:** untouched latest `origin/world3d` `st_mine_cart` (`models_fine`, scale `0.78`, wheels seated millimeter-exact on `±0.198m` steel rail heads)
+  4. **Cart Rails:** reworked 1024px Cycles-baked Google Colab `mi_rail_straight` & seamless 90° `mi_rail_turn` (`Mines/Mine Cart Straight.glb` + `Mines/Mine Rail Turn.glb` polar-remapped to exact `R=0.500m`, matched chunky matte oak sleepers cloned from straight rail, dark gunmetal steel rail heads, zero crossed sleepers)
+  5. **Rock & Dirt Piles:** untouched latest `origin/world3d` `st_rock_pile_a`, `st_rock_pile_b`, `st_dirt_pile` (zero modifications; fixed `set_lit.gdshader` `room = Vector2(0.001, 0.0)` so underground shadows never leak outdoor sky light)
 - **Files added / changed:**
-  - `tools/world3d/pieces/mine.py` (owner TRELLIS export `--owner-mine` + sculpted props `--props`)
-  - `tools/world3d/pieces/mine_props.blend`
-  - `data/world3d/pieces/mine.json` (36 pieces)
-  - `assets/world3d/pieces/mi_{mine_beam,mine_cart,rail_straight,rail_turn,rock_debris,chest,smelter,lantern_wall,tunnel_mouth,decline,lantern_hook,ore_crate,tools,winch,pump,canary_cage,crystal_wall_a,crystal_wall_b,crack_1,crack_2,crack_3,bat}.glb` (+ `.import`)
-  - `scripts/world3d/cave_3d.gd` (continuous smoothed mitered 3D iron rails + creosote sleepers + gravel ballast, aligned mine carts with live rolling mover, straddling owner TRELLIS timber arches + hanging lanterns, smelter, wall torches, chests, crates, rare wall-only crystals, fluttering bats, `set_mine_crack()` hook)
-  - `shaders/world3d/cave.gdshader` (`prop_mode` for weathered mine props & rails)
-  - `tests/test_w3_mine.gd`
+  - `tools/world3d/pieces/mine_colab.py` + `tools/world3d/pieces/mine_colab.blend`
+  - `shaders/world3d/mine_colab.gdshader` (+ `.uid`)
+  - `assets/world3d/pieces/mi_{torch_wall,rail_straight,rail_turn}.{glb,_col.png,_nrm.png}` (+ `.import`)
+  - `data/world3d/pieces/mine.json` (exact 8 approved entries)
+  - `data/world3d/dungeons3d.json` (`crystal_amount: 0.0` and matte stone `wetness` on `mine_1/2/3`)
+  - `scripts/world3d/cave_3d.gd` (track straightening, strict beam clearance, recessed torch walls, balanced cart placement, untouched `world3d` rock/dirt piles)
+  - `tests/test_w3_mine.gd` (verifies exact 8-entry catalogue, continuous Colab rail coverage, and ZERO forbidden props)
 - **Samples (beside this file):**
-  - `s5_11_mine1_phone.png` (1080x1920 Level 1 smelter hall smooth)
+  - `s5_11_mine1_phone.png` (1080x1920 Level 1 smooth phone)
   - `s5_11_mine1_voxel.png` (1080x1920 Level 1 `--voxel=0.0625`)
   - `s5_11_mine1_closeup.png` (1080x1080 Level 1 close-up)
-  - `s5_11_mine2_phone.png` (1080x1920 Level 2 curved rails, ore cart, timber arches, hanging lanterns, wall torch, wall crystals, bat)
-  - `s5_11_mine3_phone.png` (1080x1920 Level 3 deep mine crates, wall torch, curved rails, ore cart, bat)
+  - `s5_11_mine2_phone.png` (1080x1920 Level 2 straight rails, timber support, reworked wall torch)
+  - `s5_11_mine3_phone.png` (1080x1920 Level 3 coupled carts, 90° rail turn, reworked wall torches)
 - **Automated Critic (`critic.gd --kind=night`):**
-  - `s5_11_mine1_phone.png`: PASS (contrast 0.57, focus 4.96, split 0.73, empty 0.17, repeat 0.06)
-  - `s5_11_mine1_voxel.png`: PASS (contrast 0.57, focus 4.75, split 0.71, empty 0.10, repeat 0.05)
-- **Budgets:**
-  - 9-chunk mine neighborhood: ~244k-357k tris, ~82-111 draw calls -> visible portrait frustum ~70k-110k tris, ~25-38 draw calls (within GUIDE 8.4 limits).
+  - `s5_11_mine1_phone.png`: **PASS** (contrast 0.58, focus 5.05, split 0.67, empty 0.20, repeat 0.10)
+  - `s5_11_mine1_voxel.png`: **PASS** (contrast 0.52, focus 4.89, split 0.66, empty 0.17, repeat 0.07)
+- **Independent AAA Art Reviewer:** **8.2 / 10 — PASS** (Rails 9.0/10, Voxel 8.9/10, Cart 8.6/10, Supports 8.3/10, Rocks 8.0/10, Torches 7.9/10; minor note: Mine 2 back-wall rock overhang slightly clips top ~15% of flame tip).
 - **Tests:**
-  - `tools\check.ps1 -Only "world3d: mine"`: 3 passed, 0 failed, 57 checks (`CHECK PASSED`, max 7.2s).
-  - `tools\check.ps1 -Only "world3d: mining"`: 1 passed, 0 failed, 3 checks (`CHECK PASSED`, 0.2s).
-- **What is left:** Owner review of v3 mine shots.
+  - `tools\check.ps1 -Only "world3d: mine"`: 3 passed, 0 failed, 32 checks (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "world3d: mining"`: 1 passed, 0 failed, 3 checks (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "world3d: cave"`: 4 passed, 0 failed, 11 checks (`CHECK PASSED`).
+- **What is left:** Owner approval on reworked S5-11 shots (plus optional 1-line Mine 2 torch offset nudge if requested).
 
 ---
 

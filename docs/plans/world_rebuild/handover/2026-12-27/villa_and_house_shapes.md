@@ -10,7 +10,7 @@ Pictures and the small tools named below lie beside this file in `villa_and_hous
 | Roof gap and stray beam, all house styles | Done, in the game | `3cc24bdc` | always on |
 | Shapes on timber houses (overhang, bay, outside chimney, steps, attic windows, braces, rafter ends) | Done, in the game. Approved as version 5 | `68673dfb` | on; `--shapes=0` leaves them out |
 | Villa with a street terrace, version 5 | Finished and baked, waits outside the towns | "S3-17: The sample villa ... version 5" (`de64b94`) | off: `"waits": true` in its json. `--samples=1 --layout=9` lets it stand |
-| Raised terrace, steps that are walked up | Done, with a test | `0d5576d` | comes with the set |
+| Raised terrace, steps that are walked up | Done, with a test | `54a1d84` | comes with the set |
 | Villa, version 6: better furniture | **Half done.** The script stands, a quick picture was looked at, nothing is baked | "S3-17: The villa's better furniture, unfinished ..." | nothing to switch: the game still shows version 5 |
 
 The 3D view itself is switched on with `--view3d=1` in every command below.
@@ -47,7 +47,7 @@ The 3D view itself is switched on with `--view3d=1` in every command below.
 13 x 11 cells, two storeys: hall with a long laid table under a chandelier, kitchen, turning stair; upstairs library, gallery, two bedrooms; outside a terrace 0.56 over the street with a balustrade and steps.
 
 ### Version 5 (what the game shows)
-- Files: `assets/world3d/sets/villa_terrace/`, `data/world3d/sets/villa_terrace.json`. Its script is `git show 0d5576d:tools/world3d/sets/villa_terrace.py` (or `git log` on that file, the commit before the one named unfinished).
+- Files: `assets/world3d/sets/villa_terrace/`, `data/world3d/sets/villa_terrace.json`. Its script is `git show 54a1d84:tools/world3d/sets/villa_terrace.py` (or `git log` on that file, the commit before the one named unfinished).
 - Own score 8 of 10, the garden tavern 8.5. `check_set.py villa_terrace`: GATE PASS on every line, front plan only.
 - 40,805 triangles without the upper rooms (limit 60,000), 10,338 upstairs (15,000), 20,837 from outside (22,000), 7 parts from outside (8), 21 lamps in the json.
 - `"waits": true` (read by `SetCatalogue.ids_for`) keeps a sample out of the towns of every layout. After the owner's yes take out `waits`, here and in the script. `"since": 9` then lets only new towns (layout 9) take it.

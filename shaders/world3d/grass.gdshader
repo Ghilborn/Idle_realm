@@ -64,7 +64,7 @@ void vertex() {
 		vec2 to;
 		vec2 kerb = texture(kerbs, c / 256.0 + 0.5 / 512.0).rg;
 		bool kerbed = kerb.g > 0.5;
-		whose(kerbed ? c : ragged_place(c), kerb, first, second, lead, to);
+		whose(kerbed ? c : ragged_place(c), kerb, 0.0, first, second, lead, to);
 		float sure = grown(first, second, lead, to);
 		sure = kerbed ? min(sure, (0.5 - kerb.r) * 3.643 - 0.14) : sure - 0.05;
 		tall *= smoothstep(-0.02, 0.12, sure) * mix(0.35, 1.0, smoothstep(0.0, 0.9, sure));  // it gets shorter towards a path

@@ -10,11 +10,13 @@ uniform vec4 tone[32];  // per kind: tint, rank
 uniform vec4 edge[32];  // per kind: wetness, half the width of its border, how it is laid (Ground3D.COPIES), how strongly its bumps show
 const float PAVED = 2.5;  // above it a tile of real stones,
 const float BLADES = 3.5;  // above this one of real blades
+const int BOG = 11;  // GroundBlend.SWAMP_WATER
 const float TURF = 0.05;  // units: grass stands this much higher than all it borders on
 
 // Whose ground a place is. The nine cells round it have shares (a quadratic spline: a staircase of cells becomes one smooth line).
-// `lead`: by how much the first kind wins; `to`: the way in which it wins more.
-void whose(vec2 p, vec2 kerb, out int first, out int second, out float lead, out vec2 to) {
+// `lead`: by how much the first kind wins; `to`: the way in which it wins more. `dry`: how surely the place lies above the water: bog there
+// is not the black bed but the land beside it, which so goes down to the water's edge.
+void whose(vec2 p, vec2 kerb, float dry, out int first, out int second, out float lead, out vec2 to) {
 	vec2 base = floor(p);
 	vec2 f = p - base - 0.5;
 	vec3 wx = vec3(0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x));
@@ -38,6 +40,11 @@ void whose(vec2 p, vec2 kerb, out int first, out int second, out float lead, out
 				n++;
 			}
 			share[s] += vec3(wx[i] * wz[j], vx[i] * wz[j], wx[i] * vz[j]);
+		}
+	}
+	if (dry > 0.0) {
+		for (int s = 0; s < n; s++) {
+			share[s].x -= kind[s] == BOG ? 2.0 * dry : 0.0;
 		}
 	}
 	if (kerb.g > 0.5) {  // the kerb parts paving and loose land

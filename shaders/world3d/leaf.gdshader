@@ -37,6 +37,10 @@ const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);  // Iso3D.TILT; the came
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
 const vec3 CAMERA_UP = vec3(-0.3535534, 0.8660254, -0.3535534);
 
+// How far round the hero crowns open, units on the screen. (Houses open wider, as far as w3_hero.w says: a crown opened so far leaves
+// nothing but bare wood in the picture.)
+const float OPEN = 2.6;
+
 varying vec3 at;           // where the wind has it
 varying vec3 rest;         // where it stands in still air: voxels stay on their leaf
 varying vec3 facing;
@@ -48,9 +52,10 @@ varying flat vec3 ax;      // which way the picture's right and up go
 varying flat vec3 ay;
 varying flat float mass;   // a twig: how brightly its place in its cloud lies
 varying flat float soft;   // 1 = a twig: its clump's light counts as much as its own tilt
-varying flat float ground; // how high its foot stands
+varying flat vec3 foot_at; // where its foot stands
 varying flat vec3 az;       // and which way the picture itself faces
 varying flat vec3 core;    // the middle of a tuft
+varying vec3 root;         // where the twig hangs from that this is a part of
 varying flat float eye;    // 1 = drawn for the camera, 0 = for the sun's shadow map
 
 void vertex() {
@@ -86,10 +91,11 @@ void vertex() {
 		move = vec3(push.x, 0.0, push.y) + vec3(w3_wind.x, 0.12, w3_wind.y) * w3_wind.z * down * down * (0.16 + 0.20 * sway * gust) + bough * 0.3 * vec3(sin(TIME * 1.9 + rest.x), 0.0, sin(TIME * 1.7 + rest.z)) * down;
 	}
 	at = rest + move;
-	ground = foot.y;
+	foot_at = foot;
 	mass = COLOR.r;
 	soft = twig || ribbon ? 1.0 : (layer > 56.5 && layer < 59.5 || layer > 52.5 && layer < 53.5 ? 2.0 : 0.0);
 	core = at;
+	root = ribbon ? foot + turn * (VERTEX - NORMAL * floor(UV2.y) / 63.0 * 1.6) : at;  // (about: twigs are up to 2.5 long)
 	ax = CAMERA_RIGHT;
 	ay = CAMERA_UP;
 	if (tuft) {  // four corners in one point: spread them so that the picture looks at whoever looks (the camera, or the sun for its shadow)
@@ -179,15 +185,32 @@ void fragment() {
 	}
 	float open_hero = 0.0;  // how far a crown is opened here
 	if (w3_hero.w > 0.0 && eye > 0.5) {  // only what stands between him and the camera, measured on the screen from the middle of his body
-		vec3 d = (whole_tuft ? core : at) - w3_hero.xyz - vec3(0.0, 0.9, 0.0);  // (a tuft goes as a whole: no crumbs)
-		if (before > 0.5 && dot(d, TO_CAMERA) > 0.3 && at.y - ground > 1.25) {  // (a bush hides nobody)
-			vec2 s = vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP));
-			vec3 place = whole_tuft ? core : rest;
-			vec2 r = vec2(dot(place, CAMERA_RIGHT), dot(place, CAMERA_UP));
-			float far_off = length(s) / w3_hero.w + (ragged(r * 1.7) - 0.5) * 0.10 + (ragged(r * 5.0) - 0.5) * 0.05;
-			open_hero = 1.0 - smoothstep(0.94, 1.04, far_off);
+		vec3 place = whole_tuft ? core : at;  // (a tuft goes as a whole: no crumbs)
+		if (ribbon) {  // and so does a twig that hangs: it goes when the bough goes that it hangs from, or its end would float
+			place = root;
 		}
-		if (!clump && !petal && (card ? open_hero > 0.5 : step(0.5, open_hero) * smoothstep(0.45, 0.8, rest.y - w3_hero.y) > bayer(ivec2(FRAGCOORD.xy)))) {
+		vec3 d = place - w3_hero.xyz - vec3(0.0, 0.9, 0.0);
+		vec2 s = vec2(dot(d, CAMERA_RIGHT), dot(d, CAMERA_UP));
+		if (before > 0.5 && dot(d, TO_CAMERA) > 0.3) {
+			if (wood) {  // a trunk is never cut off: only right before his body it thins out, softly and never wholly
+				float body = 1.0 - smoothstep(0.35, 0.85, length(s * vec2(1.0, 0.50)));
+				float gone = body * 0.62;
+				if (layer > 58.5) {  // an oak's boughs go with the leaves that hide them: its lighter meshes leave out what joins them to the trunk
+					vec3 way = rest - foot_at;
+					float bough = max(smoothstep(0.9, 1.4, length(way.xz)), smoothstep(2.9, 3.6, way.y));
+					gone = max(gone, bough * (1.0 - smoothstep(0.94, 1.04, length(s) / min(w3_hero.w, OPEN))));
+				}
+				if (gone > bayer(ivec2(FRAGCOORD.xy))) {
+					discard;
+				}
+			} else if (ribbon || place.y - foot_at.y > 1.25) {  // (a bush hides nobody)
+				vec3 still = ribbon ? place : whole_tuft ? core : rest;
+				vec2 r = vec2(dot(still, CAMERA_RIGHT), dot(still, CAMERA_UP));
+				float far_off = length(s) / min(w3_hero.w, OPEN) + (ragged(r * 1.7) - 0.5) * 0.10 + (ragged(r * 5.0) - 0.5) * 0.05;
+				open_hero = 1.0 - smoothstep(0.94, 1.04, far_off);
+			}
+		}
+		if (!clump && !petal && !wood && (card ? open_hero > 0.5 : step(0.5, open_hero) * smoothstep(0.45, 0.8, rest.y - w3_hero.y) > bayer(ivec2(FRAGCOORD.xy)))) {
 			discard;
 		}
 	}
@@ -305,7 +328,7 @@ void fragment() {
 		alb *= layer > 56.5 && layer < 57.5 ? mix(0.60, 1.30, smoothstep(0.10, 0.55, alb.g)) : 1.0;  // (birch: white skin, crisp marks)
 		alb = layer > 57.5 && layer < 58.5 ? mix(vec3(0.190, 0.118, 0.076) * COLOR.rgb, alb, 0.55) : alb;  // (pine: plates, no net)
 		nr = vec4(e.rg, 0.85, e.b);
-		float low = rest.y - ground;  // height over the ground
+		float low = rest.y - foot_at.y;  // height over the ground
 		alb *= mix(vec3(0.50, 0.52, 0.46), vec3(1.0), smoothstep(0.0, 0.7, low + 0.25 * ragged(rest.xz * 5.0)));  // damp and dark where it goes into the ground
 		n = normalize(n + ((INV_VIEW_MATRIX * vec4(TANGENT, 0.0)).xyz * (e.r * 2.0 - 1.0) + (INV_VIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz * (e.g * 2.0 - 1.0)) * 1.1);
 	} else if (petal) {

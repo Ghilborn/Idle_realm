@@ -63,6 +63,9 @@ void fragment() {
 		wash = sin(TIME * 0.75 + ragged * 14.0) * 0.035 * smoothstep(0.35, 0.6, share(c));  // it runs up the beach and back
 	}
 	float deep = at.y + wash - bed(c);
+	if (only == 2) {  // the bog's edge wanders in and out of the moss
+		deep += (texture(noise, c / 5.0).r - 0.5) * 0.07 * smoothstep(0.16, 0.0, deep);
+	}
 	if (deep < 0.0) {
 		discard;
 	}

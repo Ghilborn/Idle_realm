@@ -193,12 +193,13 @@ void fragment() {
 	float lead;
 	vec2 to;
 	vec2 kerb = texture(kerbs, c / 256.0 + 0.5 / 512.0).rg;
+	float dry = smoothstep(-0.03, 0.05, world_pos.y - water_up + fine.g * 0.10);
 	bool kerbed = kerb.g > 0.5;
 	// Grass stands on a turf TURF higher than all beside it. What the camera sees at this point of the flat mesh is found on its line:
 	// it passes the top of the turf at `top`, the ground below at `foot`; between the two it meets the cut edge of the turf.
 	vec2 top = c + vec2(TAN * TURF * 0.5);
 	vec2 foot = c - vec2(TAN * TURF * 0.5);
-	whose(kerbed ? c : ragged_place(top), kerb, first, second, lead, to);
+	whose(kerbed ? c : ragged_place(top), kerb, dry, first, second, lead, to);
 	float high = grown(first, second, lead, to);
 	bool turf = high > 0.0;
 	float cut = -1.0;  // the edge of the turf: 0 at its foot, 1 under the blades
@@ -210,7 +211,7 @@ void fragment() {
 	if (high > -2.0 || !turf) {
 		int k = is_turf(first) ? first : second;
 		if (high < 1.9 && !kerbed) {
-			whose(ragged_place(foot), kerb, first, second, lead, to);
+			whose(ragged_place(foot), kerb, dry, first, second, lead, to);
 			float low = grown(first, second, lead, to);
 			out_ = -normalize(to + vec2(1e-4));
 			if (is_turf(k)) {
@@ -273,7 +274,7 @@ void fragment() {
 		int b;
 		float x;
 		vec2 y;
-		whose(ragged_place(c + vec2(TAN * h1 * 0.7)), vec2(0.0), own, b, x, y);
+		whose(ragged_place(c + vec2(TAN * h1 * 0.7)), vec2(0.0), dry, own, b, x, y);
 		x = own == hi ? x : (b == hi ? -x : -1.0);
 		vec2 tuft = texture(noise, c / 4.8 + 0.3).rg - 0.5;
 		float over = h1 - h2 * 0.7 + x * 0.25 + tuft.r * 0.10;
@@ -307,7 +308,7 @@ void fragment() {
 				if (border && !kerbed) {
 					int b;
 					vec2 y;
-					whose(ragged_place(m), vec2(0.0), own, b, far, y);
+					whose(ragged_place(m), vec2(0.0), dry, own, b, far, y);
 				}
 				if (own == k) {
 					stone = k;
@@ -326,7 +327,7 @@ void fragment() {
 				int b;
 				float x;
 				vec2 y;
-				whose(ragged_place(c + vec2(TAN * h * 0.7)) + fine * (0.10 + 0.25 * soft.z), vec2(0.0), own, b, x, y);
+				whose(ragged_place(c + vec2(TAN * h * 0.7)) + fine * (0.10 + 0.25 * soft.z), vec2(0.0), dry, own, b, x, y);
 				if (b == k && tone[k].a > 0.07 && x < (h - 0.055) * 5.0 * soft.z) {
 					own = k;  // its tallest blades lean out over the stones
 				}

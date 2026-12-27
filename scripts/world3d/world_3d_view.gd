@@ -111,6 +111,7 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 	hero = the_hero
 	camera = the_camera
 	zero = world.map_to_local(Vector2i.ZERO)
+	DesertCity.begin(world.generator)
 	Iso3D.origin = Iso3D.origin_for(ground_of(hero.cell))
 	rig.name = "CameraRig3D"
 	add_child(rig)
@@ -493,7 +494,6 @@ func place_of(walker: Walker, shift_px := Vector2.ZERO) -> Vector3:
 	return p + Iso3D.across(shift_px) + Vector3.UP * settle(p, walker)
 
 
-## The ground as it is drawn dips at paths and shores and bends between the cells: how much higher or lower than reckoned a walker stands.
 ## How high the foot of a thing or a plant stands: on the ground as it is drawn. `place`: in cells, where cell (x, y) reaches from x to x + 1.
 ## What stands on a pier or lies in the water keeps the height of the land.
 func foot_at(place: Vector2) -> float:
@@ -504,6 +504,7 @@ func foot_at(place: Vector2) -> float:
 	return ground.height_at(place)
 
 
+## The ground as it is drawn dips at paths and shores and bends between the cells: how much higher or lower than reckoned a walker stands.
 func settle(p: Vector3, walker: Walker) -> float:
 	if ground == null or world.generator.hills == null or Upstairs.is_upstairs(walker.cell) or walker._deck_px() != 0.0:
 		return 0.0

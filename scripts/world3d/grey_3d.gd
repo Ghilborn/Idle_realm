@@ -22,6 +22,7 @@ const UNDER := 0.9  # so far a wall goes down: the ground dips at a gate's path 
 
 static var _lib := {}
 static var _mat: ShaderMaterial
+static var _sand: ShaderMaterial
 
 
 static func make(layer: String) -> WorldLayer3D:
@@ -46,8 +47,18 @@ static func material() -> ShaderMaterial:
 	return _mat
 
 
+## The same with the hue of sandstone, for the walls of a desert city.
+static func sand_material() -> ShaderMaterial:
+	if _sand == null:
+		_sand = SetLibrary.set_material()
+		_sand.set_shader_parameter("stored", false)
+		_sand.set_shader_parameter("stone_hue", DesertCity.hue())
+	return _sand
+
+
 static func drop_material() -> void:
 	_mat = null
+	_sand = null
 
 
 ## Collects flat faces with a library picture on them into one mesh.
@@ -322,6 +333,8 @@ class Things extends WorldLayer3D:
 				else:
 					f.block(Vector3(0.5 - wide / 2, 0, 0.5 - wide / 2), Vector3(wide, 0.7, wide), "oak", GREY)
 		var mi := f.node(hash([f.at, f.uv]))
+		if item.kind == "wall" and DesertCity.at(world.generator, from):
+			mi.material_override = Grey3D.sand_material()
 		mi.position = Iso3D.place(from, Iso3D.up_of_px(world.generator.height_at(from) * Heights.level_px())) - Vector3(0.5, 0.0, 0.5)
 		add_child(mi)
 		return mi

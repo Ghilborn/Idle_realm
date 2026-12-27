@@ -23,6 +23,7 @@ var _making := NONE
 var _cast_for := -1
 var _ground: Ground3D
 var _material: ShaderMaterial
+var _sand: ShaderMaterial  # the kerb of a desert city (DesertCity)
 
 # what is being made
 var _at := PackedVector3Array()
@@ -38,6 +39,11 @@ static var _shares := PackedFloat32Array()
 func _init() -> void:
 	_material = SetLibrary.set_material()
 	_material.set_shader_parameter("stored", false)
+	if DesertCity.wanted():
+		_sand = SetLibrary.set_material()
+		_sand.set_shader_parameter("stored", false)
+		_sand.set_shader_parameter("stone_hue", DesertCity.hue())
+		_sand.set_shader_parameter("all_stone", true)
 
 
 func setup(the_view: World3DView) -> void:
@@ -128,7 +134,7 @@ func _show(chunk: Vector2i, m: ArrayMesh) -> void:
 	for quarter in _quarters():
 		var part := MeshInstance3D.new()
 		part.mesh = quarter
-		part.material_override = _material
+		part.material_override = _sand if _sand != null and DesertCity.at(world.generator, chunk * CHUNK + Vector2i(8, 8)) else _material
 		part.cast_shadow = _casts()
 		node.add_child(part)
 

@@ -22,10 +22,11 @@ const MAX_KINDS := 32
 ## game with real stones or blades (tools/world3d/ground_tiles.py; the kind names it as "tile").
 const COPIES := ["turned", "combed", "whole", "stones", "blades"]
 const TILE := "res://assets/world3d/ground/tiles_%s.png"
-const TILES := {"town": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0]}  # layer, units across: as ground_tiles.py has them
+const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0]}  # layer, units across: as ground_tiles.py has them
 ## The colours of the stones of a paving with their shares, as the old tiles had them (tools/blender/roads4_setts.py).
 const STONES := {
 	"town": {"b4b7bd": 4, "aeb2ba": 3, "babbbd": 2, "b1b4bb": 2, "b8b5af": 2, "a8abb3": 2, "92949b": 1},
+	"town_sand": {"cfc2aa": 4, "cabda4": 3, "d5cab4": 2, "c7b89c": 2, "d1c0a2": 2, "bfb094": 2, "ab9c82": 1},  # (the same stones in a desert city: DesertCity)
 }
 const VIVID := 1.5  # the old tiles were lit by white light; under a warm sun and a blue sky their colours would run together
 const STREET := -1.0
@@ -39,6 +40,8 @@ const MARKET := 20
 const STONE_FLOOR := 21
 const PLANKS := 22
 const NOTHING := 23
+const DESERT_STREETS: Array[int] = [25, 26, 27]  # main street, side street and market of a desert city (DesertCity)
+const DESERT_LANE := 28
 const HOUSE_FLOOR := 24  # boards like PLANKS, but they end inside the walls: what lies round the house wins the border
 
 signal kerb_known(chunk: Vector2i)  ## the kerb of a chunk of a town can be laid (again)
@@ -58,10 +61,10 @@ var _solid_at := Callable()  # (cell) -> 0 to 1: how much the thing on the cell 
 var _ragged_at := Callable()  # (cell) -> 0 to 1: how much its borders wander
 var _relief_at := Callable()  # (cell) -> relief byte (Heights)
 var _has_relief := Callable()  # (Rect2i) -> bool
+var built_at := Callable()  # (cell) -> does a building stand there? Not set: nowhere
 var land_at := Callable()  # (place in cells) -> levels: hills and valleys. Set it before setup_world() or setup_made()
 
 var _map := PackedByteArray()  # r: kind, g: openness, b: how far inside a street, a: how ragged borders are
-var built_at := Callable()  # (cell) -> does a building stand there? Not set: nowhere
 var _high := PackedFloat32Array()  # in levels (Heights): the land's own shape, terraces and dips; a level is level_high units
 var _side := PackedByteArray()  # r: which side of the kerb a corner point of the half cells is on (above 0.5: the road's), g: is there a kerb near
 var _side_image: Image
@@ -83,10 +86,10 @@ var _todo := {}  # chunk -> null (not begun) or {row, solid, raised}
 var _held := {}  # chunks that the view is having done (load_chunk): work() leaves them alone
 var _coarse := {}  # chunk -> true: drawn with the few corners of level land
 var _done: Array = []  # [chunk, raised]: finished, shown as soon as their pictures are sent
+var _owner := {}  # place in the window -> the chunk whose heights and kinds lie there now
 var _rough := {}  # chunks at the rim of the loaded land, done without a look at what is beyond it
 var _origin := Vector2i(1 << 30, 0)
 var _level_high := 0.8165
-var _owner := {}  # place in the window -> the chunk whose heights and kinds lie there now
 
 static var _about: Array = []
 static var _turfs := PackedByteArray()  # kind -> 1 = grass with blades
@@ -184,10 +187,10 @@ func _look_into(the_world: WorldMap) -> void:
 	_ragged_at = world_ragged
 	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) else Grass3D.world_length(the_world, c)
 	_relief_at = the_world.generator.relief_at
+	built_at = world_built
 	_has_relief = the_world.generator.has_relief_in
 	kerb = KerbLines.of_world(the_world.generator, func(c: Vector2i) -> int:
 		var chunk := _chunk_of(c)
-	built_at = world_built
 		if not _ask_anew and (_chunks.has(chunk) or chunk == _kerb_chunk) and not _rough.has(chunk):  # (known already)
 			return _map[_index(c)]
 		_town_near = true
@@ -335,10 +338,10 @@ func changed(rect: Rect2i) -> void:
 	_loose.clear()
 	_sandy.clear()
 	_dune_at.clear()
+	_built.clear()
 	_ask_anew = true
 	var near := rect.grow(KerbLines.SMOOTH + 3 if kerb != null and kerb.forget(rect) else REACH)
 	_ask_anew = false
-	_built.clear()
 	var a := _chunk_of(near.position)
 	var b := _chunk_of(near.end - Vector2i.ONE)
 	for y in range(a.y, b.y + 1):
@@ -352,10 +355,10 @@ const DIP_WIDE := 2.3  # over so many cells the grass comes down to what lies lo
 var _loose := {}  # cell -> how much lower it lies than the grass, in levels
 var _sandy := {}  # cells of beach sand
 var _dune_at := {}
+var _built := {}  # cell -> does a building stand there?
 var _dune_noise: FastNoiseLite
 var _dips := PackedFloat32Array()  # kind -> the same
 var _dip_all := PackedFloat32Array()  # half -> the weight of all the cells round it
-var _built := {}  # cell -> does a building stand there?
 
 
 ## How far the ground lies lower at a place: worn paths in a shallow hollow with soft shoulders, water in its bed. A street stays level.
@@ -377,9 +380,6 @@ func _dip(place: Vector2, half: int, low_cells: PackedFloat32Array) -> float:
 	return deep / sum * smoothstep(0.0, 1.0, sum / _dip_all[half]) if sum > 0.0 else 0.0
 
 
-## The cells round a row of a chunk that lie lower than the grass: x, y of the middle, how much, one after the other.
-func _low_cells(corner: Vector2i, y: int) -> PackedFloat32Array:
-	if _dips.is_empty():
 const HELD := Vector2(0.4, 1.8)  # so near a building the ground lies level with its foot, and so far off it dips and rises as it likes
 
 
@@ -410,9 +410,12 @@ static func _off_buildings(place: Vector2, built: PackedVector2Array) -> float:
 	return smoothstep(HELD.x, HELD.y, least)
 
 
+## The cells round a row of a chunk that lie lower than the grass: x, y of the middle, how much, one after the other.
+func _low_cells(corner: Vector2i, y: int) -> PackedFloat32Array:
+	if _dips.is_empty():
 		_dips.resize(MAX_KINDS)
 		var d: Dictionary = RollingHills.data().dips
-		for k: Array in [[GroundBlend.ROAD, d.path], [GroundBlend.DIRT, d.path], [GroundBlend.BANK, d.bank], [GroundBlend.PEBBLE, d.bank], [GroundBlend.WATER, d.water], [GroundBlend.SWAMP_WATER, d.bog]]:
+		for k: Array in [[GroundBlend.ROAD, d.path], [GroundBlend.DIRT, d.path], [DESERT_LANE, d.path], [GroundBlend.BANK, d.bank], [GroundBlend.PEBBLE, d.bank], [GroundBlend.WATER, d.water], [GroundBlend.SWAMP_WATER, d.bog]]:
 			_dips[k[0]] = float(k[1])
 		for h in HALVES:
 			var all := 0.0
@@ -534,10 +537,10 @@ func _work(chunk: Vector2i) -> bool:
 		solid.resize(SIDE * SIDE)
 		job = {"row": -SIDE, "solid": solid, "any": false, "x": 0, "shade": PackedFloat32Array(), "raised": land_at.is_valid() or _has_relief.call(Rect2i(corner, Vector2i.ONE * CHUNK).grow(1))}
 		_todo[chunk] = job
+		_owner[_slot(chunk)] = chunk
 		if world != null:
 			job["town"] = _in_town(corner)
 			job["rough"] = not _has_neighbours(chunk)
-		_owner[_slot(chunk)] = chunk
 		return false
 	_town_near = job.get("town", true)
 	_at_rim = job.get("rough", false)
@@ -723,10 +726,10 @@ func _raise(corner: Vector2i, row: int) -> void:
 	var y := corner.y + row
 	var low_cells := _low_cells(corner, y) if land_at.is_valid() else PackedFloat32Array()
 	var any_low := not low_cells.is_empty()
+	var built := _built_cells(corner, y) if land_at.is_valid() else PackedVector2Array()
 	for x in CHUNK + 1:
 		var cell := Vector2i(corner.x + x, y)
 		if (row == CHUNK or x == CHUNK) and _chunks.has(_chunk_of(cell)):
-	var built := _built_cells(corner, y) if land_at.is_valid() else PackedVector2Array()
 			continue
 		var own := _corners(cell)
 		var left := _corners(cell + Vector2i(-1, 0))
@@ -853,9 +856,6 @@ func _in_town(corner: Vector2i) -> bool:
 	return false
 
 
-func world_kind(cell: Vector2i) -> int:
-	return _kind(cell, world.view_tile(cell), true)
-
 ## Does a building of a settlement or of a place (a fort's barracks, a crypt) stand on this cell?
 func world_built(cell: Vector2i) -> bool:
 	var gen := world.generator
@@ -870,6 +870,12 @@ func world_built(cell: Vector2i) -> bool:
 	return false
 
 
+func world_kind(cell: Vector2i) -> int:
+	return _kind(cell, world.view_tile(cell), true)
+
+
+var _green := false  # (asking what a desert town's cell would be in green country)
+
 
 func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 	var gen := world.generator
@@ -879,6 +885,11 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		return NOTHING
 	var biome := gen.biome_at(cell)
 	var town := TerrainArt.town_at(gen, cell) if _town_near else null
+	if town != null and not _green and DesertCity.at(gen, cell):
+		_green = true
+		var here := DesertCity.ground(_kind(cell, tile, look_round))
+		_green = false
+		return here
 	if town != null and tile != WorldGenerator.Tile.ROAD and (town.plant_at(cell) > 0 or town.is_island(cell)):
 		return GroundBlend.TURF  # gardens, and the planted beds with a kerb round them
 	if town != null and town.mud_props.has(cell):

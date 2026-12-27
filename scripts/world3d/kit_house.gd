@@ -1793,8 +1793,8 @@ func prepared() -> bool:
 	return _rooms != null or problem != "" or ready(b, true)
 
 
-static func _material(array: String, room: bool) -> ShaderMaterial:
-	var key := array + (" room" if room else "")
+static func _material(array: String, room: bool, desert := false) -> ShaderMaterial:
+	var key := array + (" room" if room else "") + (" desert" if desert else "")
 	if not _mats.has(key):
 		var m := SetLibrary.set_material(array)
 		if array == "library":
@@ -1811,11 +1811,14 @@ static func _material(array: String, room: bool) -> ShaderMaterial:
 		m.set_shader_parameter("stored", false)
 		if room:
 			m.set_shader_parameter("room", EVEN)
+		if desert:
+			m.set_shader_parameter("stone_hue", DesertCity.hue())
 		_mats[key] = m
 	return _mats[key]
 
 
 func _show(m: Made) -> void:
+	var desert := DesertCity.is_house(b)
 	for part: String in m.parts:
 		if _parts.has(part):
 			continue
@@ -1824,7 +1827,7 @@ func _show(m: Made) -> void:
 		mi.mesh = m.parts[part][0]
 		var room := part.contains("in_")
 		for i in (m.parts[part][1] as Array).size():
-			mi.set_surface_override_material(i, _material(m.parts[part][1][i], room))
+			mi.set_surface_override_material(i, _material(m.parts[part][1][i], room, desert and not room))
 		# (the generator plans no back walls and no far slopes: the sun would come in there)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part.ends_with("floor") else (
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if room else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)

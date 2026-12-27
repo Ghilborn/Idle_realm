@@ -1510,8 +1510,8 @@
   ]
  },
  "S3-06": {
-  "state": "done",
-  "by": "gen-stage3",
+  "state": "open",
+  "by": "",
   "since": "2026-12-27 09:51",
   "log": [
    [
@@ -1533,6 +1533,10 @@
    [
     "2026-12-27 10:13",
     "done, commit 00ad3ef4: Version 5, the last without the owner's word. One strong light in 91% of the views over ten worlds (88.7 to 94.8 each; asked 90), critic PASS for 9 of 12 night pictures (asked 9; the three left: a tree and roof hide the light in two, repeating roof or wall patterns in two). Lampposts at house corners keep the owner's lamp rule. 30 layout, town, lamp, kit and cache tests pass; version 8 unchanged. Price: the plan takes 2.2 to 3.1 s of a 4.3 to 5.2 s city layout with four runs side by side. World 8 has no door as a main light. Not measured: phone, frame time."
+   ],
+   [
+    "2026-12-27 18:16",
+    "sent back: The owner, 27 Dec: 'Center of light source to white/bright. Dim centers a bit and do another round to improve the lighting.'"
    ]
   ]
  },

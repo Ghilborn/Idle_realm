@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**56 of 149 done**, 3 claimed, 2 waiting for the owner, 3 blocked. About 84 hours of work left.
+**55 of 149 done**, 3 claimed, 2 waiting for the owner, 3 blocked. About 85 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -82,7 +82,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 
-## Stage 3 (6 of 35 done)
+## Stage 3 (5 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -91,11 +91,11 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-03 | Streets for bigger buildings | XL | S3-02 | gen-stage3 | done, commit 0286264d: Streets on uneven lines, long blocks, one lot in nine green; wall radius 88: every trad |
 | [x] | S3-04 | A bigger city | L | S3-03 | gen-stage3 | done, commit 2c746def: Site 280, wall 88 (the plan expected 300 to 330 and 95 to 110). Worlds 1-9 and 12: ever |
 | [ ] | S3-05 | Living in the new buildings **ready** | L | S3-02 | - | given back: waits for the owner's word on townsfolk work; nothing changed |
-| [x] | S3-06 | Light first | L | S3-04 | gen-stage3 | done, commit 00ad3ef4: Version 5, the last without the owner's word. One strong light in 91% of the views over |
+| [ ] | S3-06 | Light first **ready** | L | S3-04 | - | sent back: The owner, 27 Dec: 'Center of light source to white/bright. Dim centers a bit and do another round  |
 | [ ] | S3-07 | Old saves move in | M | S3-05, S3-06 | - |  |
 | [ ] | S3-08 | A town inspector | M | S3-05 | - |  |
 | [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - |  |
-| [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - |  |
+| [ ] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | - |  |
 | [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | BLOCKED: Sample, version 5, waits for the owner's yes (yards_sample_v5_1080x1920.jpg) |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
 | [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | BLOCKED: Today's worlds hold no villages (removed in the three-biome overhaul, docs/plans/handoff_ag_2026-11-2 |

@@ -1004,6 +1004,8 @@ fetch: `game`
 
 **Read first** Task S1-17, `GUIDE.md` 8.4.
 
+**Known to be over the limit** (S2-36, 2026-12-27; seed 7, home city, Medium, 1080x1920, 11 h, HUD off): with the approved plants at house walls, cell 24,30 has 180,781 triangles and 106 draws, cell 50,4 has 184,568 and 118; allowed are 180,000 and 120. The plants are 38,272 and 39,464 of them, 6,000 and 14,000 more than before. A frame changes by up to 25,000 as townsfolk walk: measure a few times. The owner approved the look as it is, so win the room elsewhere; thin the plants only with the owner's yes.
+
 **Steps**
 1. Build the game with the new view behind a developer option under its own package name. Phone as in S1-17.
 2. Measure on the test street, all steps: standing in the square, walking the street, in the tavern with patrons, at noon and at 22 o'clock, smooth and at block size 0.0625; ten minutes for heat (this also stands in for the heat run that stage 1 left open).

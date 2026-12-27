@@ -1588,7 +1588,7 @@
   ]
  },
  "S3-13": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "gen-stage3",
   "since": "2026-12-27 18:16",
   "log": [
@@ -1607,6 +1607,10 @@
    [
     "2026-12-27 18:16",
     "claimed by gen-stage3"
+   ],
+   [
+    "2026-12-27 18:16",
+    "BLOCKED: PAUSED by the owner 27 Dec; villages may come back, behind the switch first. Nothing built; the plan is in handover/2026-12-27/coordinator_thread.md. Crops and the windmill are new art and need a sample first"
    ]
   ]
  },

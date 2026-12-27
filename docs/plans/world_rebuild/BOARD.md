@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**55 of 149 done**, 4 claimed, 2 waiting for the owner, 4 blocked. About 85 hours of work left.
+**55 of 149 done**, 3 claimed, 2 waiting for the owner, 5 blocked. About 85 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -98,7 +98,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | - |  |
 | [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec. DONE and pushed: version 6 (9cebf892), 17 kinds of yard in five enclosure |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
-| [~] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | claimed by gen-stage3 |
+| [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec; villages may come back, behind the switch first. Nothing built; the plan  |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Sample tavern_garden stands at version 5 and waits for the owner. Script pushed; baked set kept out of the rep |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |

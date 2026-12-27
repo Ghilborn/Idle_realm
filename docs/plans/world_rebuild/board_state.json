@@ -1472,7 +1472,7 @@
   ]
  },
  "S3-37": {
-  "state": "claimed",
+  "state": "done",
   "by": "fade-helper",
   "since": "2026-12-27 06:25",
   "log": [
@@ -1483,6 +1483,10 @@
    [
     "2026-12-27 06:49",
     "Rooms v4 (sheet in the review folder), 7 of 10; tall shelves over some windows, bed by the fire in one-room houses; v5 waits for the owner"
+   ],
+   [
+    "2026-12-27 06:49",
+    "done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: one light, 111 corners none bare, all seats reached; check_house house general_store --seeds=5 --layout=9 HOUSE PASS; sheet rooms_v4_before_after.jpg. Outside owns: kit.json rows, kit_house.gd (rugs, slots), interiors.gd (cache key knows the layout version). Not done: a fresh reviewer"
    ]
   ]
  }

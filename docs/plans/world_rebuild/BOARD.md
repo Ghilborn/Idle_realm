@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**52 of 149 done**, 3 claimed, 2 waiting for the owner, 1 blocked. About 89 hours of work left.
+**53 of 149 done**, 2 claimed, 2 waiting for the owner, 1 blocked. About 88 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -82,7 +82,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 
-## Stage 3 (2 of 35 done)
+## Stage 3 (3 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -101,21 +101,21 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | - |  |
 | [ ] | S3-14 | Three more taverns **ready** | XL | S1-23 | - |  |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - |  |
-| [ ] | S3-16 | Homes, shacks and manors | L | S3-37, S1-23 | - |  |
+| [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - |  |
 | [ ] | S3-18 | The castle **ready** | XL | S1-23 | - |  |
-| [ ] | S3-19 | Smithies and stores | M | S3-37, S2-08 | - |  |
-| [ ] | S3-20 | Alchemist and tailor | M | S3-37, S1-23 | - |  |
-| [ ] | S3-21 | Bank, barracks, jail | L | S3-37, S1-23 | - |  |
-| [ ] | S3-22 | Bowyer and carpenter | M | S3-37, S1-23 | - |  |
-| [ ] | S3-23 | Provisioner, fishmonger, shipwright | L | S3-37, S1-23 | - |  |
-| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house | L | S3-37, S1-23 | - |  |
-| [ ] | S3-26 | Stables, warehouses, trader's yard | L | S3-37, S1-23 | - |  |
+| [ ] | S3-19 | Smithies and stores **ready** | M | S3-37, S2-08 | - |  |
+| [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - |  |
+| [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - |  |
+| [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - |  |
+| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - |  |
+| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - |  |
+| [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - |  |
 | [ ] | S3-29 | Temple and chapel **ready** | L | S1-23 | - |  |
-| [ ] | S3-30 | Farmhouses, barns, shed | M | S3-37, S1-23 | - |  |
-| [ ] | S3-36 | The fighting pit | S | S3-37 | - |  |
-| [~] | S3-37 | How the generator furnishes a room | L | - | fade-helper | Rooms v4 (sheet in the review folder), 7 of 10; tall shelves over some windows, bed by the fire in one-room ho |
+| [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - |  |
+| [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - |  |
+| [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
 | [ ] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | - |  |
 | [ ] | S3-32 | Stand-ins for what is not made yet | L | S2-04, S2-12, S3-08 | - |  |
 | [ ] | S3-33 | A full town at full speed | L | S3-10, S3-11, S3-12, S3-13, S3-32 | - |  |

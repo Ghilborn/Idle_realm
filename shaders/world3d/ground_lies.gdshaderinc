@@ -111,3 +111,10 @@ vec3 hill_light(vec3 n, vec3 sun_dir) {
 	float more = clamp((dot(n, -sun_dir) + sun_dir.y) * 1.8, -0.40, 0.75);
 	return vec3(1.0) + more * vec3(1.0, 0.86, 0.45);
 }
+
+// Orange light on green comes out as mustard. Grass keeps some of its own colour under a lamp (the leaves of trees do the same in
+// leaf.gdshader), and right beside a flame it takes less, or it would glow.
+vec3 lamp_on_grass(vec3 lamp) {
+	float all = dot(lamp, vec3(0.3, 0.6, 0.1));
+	return mix(lamp, vec3(all), 0.34) * vec3(0.93, 1.0, 0.95) * (1.55 / (1.0 + 0.30 * all));
+}

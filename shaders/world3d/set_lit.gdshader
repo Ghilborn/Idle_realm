@@ -174,6 +174,7 @@ void fragment() {
 	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - foot - 1.2, 0.0));
 	if (street) {  // by moonlight the eye sees little colour: grass turns blue-green, red roofs grey; lamplight keeps it
 		lamp *= 1.0 - 0.75 * smoothstep(0.38, 0.52, w3_sky.g);  // (nobody sees a lamp in full daylight)
+		lamp /= 1.0 + 0.35 * dot(lamp, vec3(0.30, 0.55, 0.15));  // right beside a flame wood and walls keep their colour, not pale
 		const vec3 GREY = vec3(0.30, 0.55, 0.15);
 		float dark = smoothstep(0.34, 0.19, w3_sky.g) * MOON_GREY;
 		dark *= dot(lit, GREY) / (dot(lit, GREY) + 2.0 * dot(lamp, GREY) + 0.02);

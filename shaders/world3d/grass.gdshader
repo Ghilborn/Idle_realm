@@ -145,6 +145,7 @@ void fragment() {
 	vec3 lit = sky * open;
 	lit += w3_sun * (0.16 * open + (1.0 - w3_live_sun) * max(-w3_sun_dir.y, 0.0) * mix(0.35, 1.0, open));
 	vec3 lamp = texture(w3_grid, (at.xz - w3_grid_rect.xy) * w3_grid_rect.z).rgb * w3_grid_rect.w;
+	lamp = lamp_on_grass(lamp);
 	alb = moon_grey(alb, lit, lamp, dim) * hill_light(normalize(lies), w3_sun_dir);
 	lit += lamp;
 	ALBEDO = alb * shade;

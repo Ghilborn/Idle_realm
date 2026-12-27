@@ -131,7 +131,7 @@ All six helpers stopped on 27 December between 11:12 and 11:30 (the five-hour li
 | 3 Adobe house | Version 5 exists. The better roof decorations are **not begun** | **Not on GitHub**, see below | Version 5 only |
 | 4 Castle house | Version 5 exists. No turret and an all-stone roof: **not begun** | **Not on GitHub**, see below | Version 5 only |
 | 5 Yards | **Version 6 made**, 17 themes in five enclosures. 8 of 10. **Heaviest new street 256,010 triangles and 159 draws at night** (limits 180,000 and 120) | `9cebf892` | **No: show it** |
-| 6 Light plan | **Version 6 made**, wide warm pools, centres dimmed. 10 of 12 night pictures pass (9 before). 8 of 10 | `9cebf892` | **No: show it** |
+| 6 Light plan | **Version 7 made** on the owner's word ("fix the noted weak spots on lights"): lamplit grass stays green, water glitters instead of being lit like a floor, things beside a brazier keep their colour. 5 of 8 night pictures pass: the garden at 53,-5 and 50,-9 (same yard) passed in version 6 and is now just under the contrast mark, -42,55 failed before too. Pictures `lights_v6_v7_1080x1920.jpg`, `lights_v7_eight_views.jpg` | branch `world3d` | **Shown, waits for the owner.** No version 8 without their word |
 | 7 Rooms | The pass after version 5 is **half done**, off. Full walls round the bedroom, no low ones, armchair swapped, 27 new pieces for things that had no model | `b5937f2d` | No, and not ready to be judged |
 | 8 Coaching inn | Version 6 **only measured**, nothing built | `34956901` | Version 5 only |
 | 9 Mountains | Version 6 approved, one section. Spreading and solid rocks **not begun**; the way is written down | `7e6a024b` | Yes, approved |
@@ -150,7 +150,7 @@ All six helpers stopped on 27 December between 11:12 and 11:30 (the five-hour li
   - **Why the castle blocked half the gate:** the helper found that only its test picture put the castle that close. Real gates have at least 4 free cells.
   - Castle gates in seeds 1 and 3 stay an open gap; that is decided in `settlement_layout.gd`. The arch fades unevenly over the hero.
   - Weight of the castle quarter without the walls: 183,820 by day, 194,640 by night, and the walls add 8,200. Best saving found: the fade draws shadows again whenever something fades, about 21,000 at the inside corner.
-- **5 and 6:** both have used the one new version that the notes opened. No version 7 before the owner has looked. Weak: grass near a light turns yellow-green; flower bushes outside the yards still repeat; the lamppost for the door in seed 7 was not tried with the inn standing.
+- **5 and 6:** both have used the one new version that the notes opened. No version 7 before the owner has looked. Weak: grass near a light turns yellow-green; flower bushes outside the yards still repeat; the lamppost for the door in seed 7 was not tried with the inn standing. (Later on 27 December, lights version 7: the grass is mended. With the inn standing, cities of seeds 7-11 have room for every strong door light; the door at 120,94 only gets a weak one, a stronger light is near.)
 - **7:** the smithy of world 7 fell into the emergency layout, the small home has no bedroom corner, some floors are bare, the bookshelf is nearly black, one store has 44,338 triangles (limit 40,000).
 - **8:** the wagon's shafts are 0.56 apart and too low, the largest horse is 0.61 wide. The arch is wide enough (3.44), its crown of 2.72 is too low: about 3.2 is needed.
 - **9:** use the placing code of version 5 with the pieces of version 6, feet only on rock cells.

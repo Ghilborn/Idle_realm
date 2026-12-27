@@ -36,6 +36,7 @@ func setup(the_view: World3DView) -> void:
 			dark(m)
 		else:
 			m.set_shader_parameter("open_water", true)
+			m.set_shader_parameter("glimmers", 0.30)
 			m.set_shader_parameter("shallow", Vector3(0.050, 0.230, 0.200))
 			m.set_shader_parameter("deeper", Vector3(0.006, 0.058, 0.078))
 		mi.material_override = m

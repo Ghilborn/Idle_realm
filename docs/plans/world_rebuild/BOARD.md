@@ -57,7 +57,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-13 | Townsfolk in 3D | L | S2-12 | helper-folk | done, commit b601f7e7: Bodies for all 43 looks are in since b601f7e7 and the owner approved them ('Happy with  |
 | [x] | S2-14 | Street trees and hedges | L | S1-18, S1-03 | helper-trees | done, commit c17e179: Pushed c17e179. trees_town.py gives the same 18 files twice (md5), with plain Python and |
 | [x] | S2-28 | Everyone finds a seat in a booth | S | S2-07 | helper-catalogue | done, commit 2282f76: w3 test world3d,interior,tavern,squares,roles on 2282f76: 37 passed, 1 failed (fort kit, |
-| [?] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-hedges | ready for the owner, commit 38e6eda6: Hedges with corners, ends and gaps, tests/test_w3_hedges.gd and the piec |
+| [?] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-hedges | Version 3 (the sample was 1, the first push 2), pushed 23c021be and 924bb023: single leaves with gaps, solid o |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
 | [?] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | PAUSED by the owner 2026-12-25 05:30Z. All pushed: eleven sculpted faces, among them log, adobe and castle sto |

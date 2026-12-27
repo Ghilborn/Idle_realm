@@ -914,6 +914,10 @@
    [
     "2026-12-27 01:24",
     "ready for the owner, commit 38e6eda6: Hedges with corners, ends and gaps, tests/test_w3_hedges.gd and the piece tests: 10 passed. Medium at three places with hedges: 143,000 to 159,000 triangles and 95 to 113 draws; a third place 199,000 with 81 draws. Switched off (things.json town_hedges) because everybody walks through their cells: the owner decides whether a hedge blocks the way. Not tried on a phone."
+   ],
+   [
+    "2026-12-27 03:13",
+    "Version 3 (the sample was 1, the first push 2), pushed 23c021be and 924bb023: single leaves with gaps, solid on the drawn cells, switched on. Triangles a cell in the game 164-212 before, 176-226 now. Hedge towns at Medium, day: 141,000 to 159,000 triangles, 96 to 113 draws. Tests: 61 of 61 (hedge, pieces, towns, paths, riding), 152 of 152 (3D view, saves, land). Not tried: the whole suite, a phone, townsfolk and monsters walking live at a hedge."
    ]
   ]
  },

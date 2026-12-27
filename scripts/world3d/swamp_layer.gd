@@ -445,10 +445,7 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 		mi.multimesh = mm
 		mi.material_override = stuff
 		if what[0] in ["tree", "dead", "hut"]:
-			if view.front != null:  # (goes see-through before the hero)
-				view.front.add(mi, list)
-			else:
-				mi.material_override = SeeThrough.of(stuff)
+			view.front.add(mi, list)  # (goes see-through before the hero)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 	add_child(node)

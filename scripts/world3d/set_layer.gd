@@ -105,10 +105,7 @@ func _warmed() -> void:
 			for room in 2:
 				KitHouse._material(a, room == 1)
 			SetLibrary.piece_material(a)
-		if FrontLayer.on():
-			SeeThrough.inside(Pieces3D.leaf_material())
-		else:
-			SeeThrough.of(Pieces3D.leaf_material())
+		SeeThrough.inside(Pieces3D.leaf_material())
 		for id: String in _loose():
 			var scene := ResourceLoader.load_threaded_get(Pieces3D.FILES % id)
 			if scene != null:

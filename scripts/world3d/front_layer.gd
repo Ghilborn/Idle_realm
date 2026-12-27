@@ -1,15 +1,17 @@
 class_name FrontLayer
 extends Node3D
 ## What stands between the hero and the camera, drawn as a picture of its own and laid over the finished world once (front_layer.gdshader), so
-## that ten trees fade exactly as one does and no dot is ever seen (the owner, 2026-12-27). Version 5 of the see-through circle: a SAMPLE that is
-## only used with --frontlayer=1 (or "front_layer" in data/world3d/quality.json) until he has said yes; without it SeeThrough.of does it.
+## that ten trees fade exactly as one does and no dot is ever seen (the owner, 2026-12-27: "Fade approved as shown").
 ## Its camera is the world's camera, its lights and shaders the same, its picture as large. A thing is drawn in one of the two, never in both.
 ## Its light goes into the picture's colour, its distance into the alpha (front_depth.gdshader), so that a house before a tree still hides it.
 
 const BIT := 1 << 19  # the VisualInstance3D layer that only this camera sees
+## The layers of something that both pictures need: a light, or what only throws a shadow (a camera sees no light, and no shadow of a thing,
+## that is not in its own layers).
+const BOTH := 1 | BIT
+const NONE := Vector2i(2, 2)
+const REST := 10000  # ms without anything before him until the picture's memory is given back (24 bytes a point)
 const AGAIN := 0.5  # units he may go before the loose things are looked through again
-
-static var _on := -1
 
 var trees := Rect2()  # where on the screen (ScreenSieve) the trees are that Plants3D has in it
 
@@ -22,18 +24,7 @@ var _loose: Array = []  # [the MultiMeshInstance3D of a chunk, the places of all
 var _drawn := {}  # [mesh, material] -> MultiMeshInstance3D
 var _looked := Vector3.INF
 var _things := Rect2()  # where on the screen those are
-
-
-static func on() -> bool:
-	if _on < 0:
-		_on = int("--frontlayer=1" in OS.get_cmdline_user_args() or bool(Quality3D.about().get("front_layer", false)) and not "--frontlayer=0" in OS.get_cmdline_user_args())
-	return _on == 1
-
-
-## The layers of something that both pictures need: a light, or what only throws a shadow (a camera sees no light, and no shadow of a thing,
-## that is not in its own layers).
-static func both() -> int:
-	return 1 | BIT if on() else 1
+var _last := 0  # when something last stood before him, in ms
 
 
 func setup(main: Camera3D, world: World3D) -> void:
@@ -41,6 +32,7 @@ func setup(main: Camera3D, world: World3D) -> void:
 	main.cull_mask &= ~BIT
 	_port.world_3d = world
 	_port.transparent_bg = true
+	_port.size = NONE
 	_port.use_hdr_2d = true  # (the light as it is, not yet turned into a picture)
 	_port.msaa_3d = Viewport.MSAA_DISABLED
 	_port.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -107,7 +99,10 @@ func step(main: Camera3D, at: Vector3, seen: Vector2i) -> void:
 	_far.visible = any
 	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS if any else SubViewport.UPDATE_DISABLED
 	if not any:
+		if _port.size != NONE and Time.get_ticks_msec() - _last > REST:
+			_port.size = NONE
 		return
+	_last = Time.get_ticks_msec()
 	if _port.size != seen:
 		_port.size = seen
 	_cam.size = main.size
@@ -175,7 +170,7 @@ func _node(mesh: Mesh, stuff: ShaderMaterial) -> MultiMeshInstance3D:
 	var dark := MultiMeshInstance3D.new()
 	dark.multimesh = mi.multimesh
 	dark.material_override = stuff
-	dark.layers = both()
+	dark.layers = BOTH
 	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	mi.add_child(dark)
 	return mi

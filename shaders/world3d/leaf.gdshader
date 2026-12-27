@@ -6,11 +6,7 @@ shader_type spatial;
 // 55 a ribbon round a thin twig (pictures `strands`, `strands_nrm`): NORMAL is the way it runs, UV2 = half its width, whole part: how far down it is (0 to 63);
 // anything else is a layer of the shared library (bark). UV2 = how far the corner flutters (units), its place in the beat;
 // on the far card: how far it stands in front of the piece's foot, 1 on the second of the crossed two.
-#ifdef SEE_THROUGH  // (SeeThrough: what may stand before the hero)
-render_mode ambient_light_disabled, cull_disabled, depth_draw_always, alpha_to_coverage;
-#else
 render_mode ambient_light_disabled, cull_disabled;
-#endif
 
 global uniform vec3 w3_sky;        // see set_lit.gdshader
 global uniform vec3 w3_sun;
@@ -178,16 +174,6 @@ void fragment() {
 	if (dissolve > 0.001 && grain(ivec2(FRAGCOORD.xy)) < dissolve) {
 		discard;
 	}
-#ifdef SEE_THROUGH
-	float left = eye > 0.5 ? share_of_samples(see_through(at, foot_at, w3_hero), ivec2(FRAGCOORD.xy)) : 1.0;
-	if (left <= 0.0) {
-		discard;
-	}
-	ALPHA = left;
-	ALPHA_SCISSOR_THRESHOLD = 0.05;
-	ALPHA_ANTIALIASING_EDGE = HALF - 0.05;
-	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
-#endif
 	vec2 uv = UV;
 	vec2 dx = dFdx(UV);
 	vec2 dy = dFdy(UV);

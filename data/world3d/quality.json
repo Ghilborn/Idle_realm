@@ -1,6 +1,5 @@
 {
-	"about": "The six steps of the 3D world (docs/plans/world_rebuild/GUIDE.md 8.5), in the order of Settings.QUALITY_TIERS. sun_map 0 = no live sun: the stored one is used. sun_soft and msaa are Godot's own numbers. grass: share of the plants. mist: 0 off, 1 mist, 2 mist and sun shafts. smooth: 1 = edges are smoothed once more (SMAA). water: 0 flat, 1 sky tint, 2 lamp streaks, 3 mirror. least: the scale never goes below it by itself when the game is slow; Med keeps its 0.80, below that it looks jagged (owner, 2026-12-25). cost: how much the graphics chip has to do, against the other steps, and chips: the step that a graphics chip starts with, the first piece of its name that fits; both are estimates. front_layer: true = what stands before the hero fades as a picture of its own (FrontLayer, version 5 of the circle), false = version 4 (SeeThrough); a sample until the owner has said yes. blocks: the stops of the block size slider in units, 0 = smooth.",
-	"front_layer": false,
+	"about": "The six steps of the 3D world (docs/plans/world_rebuild/GUIDE.md 8.5), in the order of Settings.QUALITY_TIERS. sun_map 0 = no live sun: the stored one is used. sun_soft and msaa are Godot's own numbers. grass: share of the plants. mist: 0 off, 1 mist, 2 mist and sun shafts. smooth: 1 = edges are smoothed once more (SMAA). water: 0 flat, 1 sky tint, 2 lamp streaks, 3 mirror. least: the scale never goes below it by itself when the game is slow; Med keeps its 0.80, below that it looks jagged (owner, 2026-12-25). cost: how much the graphics chip has to do, against the other steps, and chips: the step that a graphics chip starts with, the first piece of its name that fits; both are estimates. blocks: the stops of the block size slider in units, 0 = smooth.",
 	"blocks": [0.0, 0.03, 0.0625, 0.125],
 	"chips": [
 		["llvmpipe", 0], ["SwiftShader", 0],
@@ -8,7 +7,6 @@
 		["Adreno (TM) 8", 4], ["Adreno (TM) 75", 4], ["Adreno (TM) 74", 4], ["Adreno (TM) 73", 3], ["Adreno (TM) 7", 2], ["Adreno (TM) 66", 3], ["Adreno (TM) 65", 2], ["Adreno (TM) 64", 2], ["Adreno", 0],
 		["Xclipse", 3], ["PowerVR", 0], ["Apple", 4], ["GeForce", 5], ["Radeon RX", 5], ["Radeon", 3], ["Intel", 2]
 	],
-	"no_pairs": ["Mali", "Immortalis", "llvmpipe", "SwiftShader"],
 	"steps": [
 		{"name": "Low", "cost": 0.30, "least": 0.55, "smooth": 0, "scale": 0.55, "sun_map": 0, "sun_soft": 0, "grid": 64, "grid_rate": 10, "grass": 0.0, "mist": 0, "water": 0, "msaa": 0, "fps": 30},
 		{"name": "Med-Low", "cost": 0.38, "least": 0.55, "smooth": 0, "scale": 0.62, "sun_map": 0, "sun_soft": 0, "grid": 64, "grid_rate": 15, "grass": 0.25, "mist": 0, "water": 0, "msaa": 0, "fps": 30},

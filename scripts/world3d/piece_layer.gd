@@ -215,7 +215,7 @@ func step(delta: float) -> void:
 		var covers_for := _houses.covers_for if _houses != null else 0
 		_plants.hero = view.place_of(hero)
 		var again := _plants.look(view.rig.camera, picture.x / maxf(picture.y, 1.0), sun_way, delta, covers, covers_for)
-		if again and view.front != null:
+		if again:
 			view.front.trees = _plants.front
 		var shown := _plants.picture()
 		if again or _still.is_new():

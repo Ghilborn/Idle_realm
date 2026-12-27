@@ -71,28 +71,15 @@ func few_draws() -> void:
 	p.free()
 
 
-## Which trees are drawn so that they can fade, and that the copies of their materials say so.
+## Which trees can fade.
 func see_through() -> void:
 	var hero := Vector3(100, 0, 100)
 	for row: Array in [[Vector3(2, 0, 2), true], [Vector3(-9, 0, -9), false], [Vector3(-1, 0, -1), true], [Vector3(14, 0, -14), false], [Vector3(12, 0, 12), true], [Vector3(30, 0, 30), false]]:
 		_check(SeeThrough.reaches(hero + row[0], 2.0, 6.0, hero, 1.0) == row[1], "a tree %s from the hero: %s expected" % [row[0], row[1]])
-	for m: ShaderMaterial in [Pieces3D.leaf_material(), SwampKit.glowing("shroom_1", SwampKit.BLUE)]:
-		var see := SeeThrough.of(m)
-		_check(see != m and see == SeeThrough.of(m) and see.shader.code.begins_with("#define SEE_THROUGH"), "no fading copy of %s" % m.shader.resource_path)
-		_check(m.shader.code.contains("#ifdef SEE_THROUGH") and see.shader.code.contains("alpha_to_coverage"), "%s cannot fade" % m.shader.resource_path)
-	var plants := Plants3D.new()
-	plants.set_chunk(Vector2i.ZERO, {"tr_oak_a": [Transform3D(Basis.IDENTITY, Vector3(9, 0, 9)), Transform3D(Basis.IDENTITY, Vector3(1, 0, 1))]}, {}, 0.0)
-	plants.hero = plants.position + Vector3(8, 0, 8)
-	var seen: Array = plants._trees[Vector2i.ZERO].map(func(t: Array) -> String: return plants._see(t))
-	_check(seen == [Plants3D.SEE, ""], "of a tree before the hero and one far behind him these fade: %s" % [seen])
-	plants.free()
-	_check(Quality3D.samples(Viewport.MSAA_2X, "Mali-G715") == 1.0 and Quality3D.samples(Viewport.MSAA_4X, "Mali-G715") == 4.0 and Quality3D.samples(Viewport.MSAA_2X, "Adreno (TM) 740") == 2.0 and Quality3D.samples(Viewport.MSAA_DISABLED, "Adreno (TM) 740") == 1.0, "samples of a pixel")
 
 
-## Version 5 of the circle (FrontLayer): off until the owner says yes; on, a thing is in the layer or in the world, never in both.
+## The circle (FrontLayer): a thing is in the layer or in the world, never in both.
 func front_layer() -> void:
-	_check(not FrontLayer.on(), "the front layer is on without --frontlayer=1")
-	FrontLayer._on = 1
 	for m: ShaderMaterial in [Pieces3D.leaf_material(), SwampKit.glowing("shroom_1", SwampKit.BLUE), RockLayer.stuff()]:
 		_check(m.shader.code.contains("carry(before_him(") and SeeThrough.inside(m).shader.code.begins_with("#define FRONT_IN"), "%s has no part in the layer" % m.shader.resource_path)
 	var plants := Plants3D.new()
@@ -120,4 +107,3 @@ func front_layer() -> void:
 		var stay := chunk.multimesh.visible_instance_count if chunk.multimesh.visible_instance_count >= 0 else places.size()
 		_check(stay == row[1] and drawn == row[2], "hero at %s: %d things in the world and %d in the layer, %d and %d expected" % [row[0], stay, drawn, row[1], row[2]])
 	chunk.free()
-	FrontLayer._on = -1

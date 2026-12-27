@@ -14,8 +14,7 @@ const HIGH := 0.9  # and how high
 const FAR_OUT := 26.0  # a chunk whose middle lies so far outside the picture shows nothing in it, no shadow either
 const SPARE := 32  # room for so many more plants before a MultiMesh grows
 const FEET := "Feet"
-const FRONT := " front"  # and as FrontLayer draws it
-const SEE := " see"  # the end of the name of what may stand before the hero (SeeThrough)
+const FRONT := " front"  # the end of the name of what may stand before the hero (FrontLayer draws it)
 const LIGHT := 2  # up to this quality step trees are drawn without the wood on their far side, and those hardly seen with fewer twigs
 const TURNS := 0.6  # a tree is never turned further than this (PieceLayer._turn)
 const RIBBON := 55  # the layer of the twigs (leaf.gdshader)
@@ -257,8 +256,6 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 func _see(tree: Array) -> String:
 	if hero == Vector3.INF or not SeeThrough.reaches(tree[1], tree[2], tree[3], hero - position, 1.0):
 		return ""
-	if not FrontLayer.on():
-		return SEE
 	front = FrontLayer.with(front, tree[1] + position, tree[2], tree[3])
 	return FRONT
 
@@ -300,12 +297,11 @@ static func fill(mm: MultiMesh, list: PackedFloat32Array, each := 12) -> void:
 
 
 func _node(key: String) -> MultiMeshInstance3D:
-	var see := key.ends_with(SEE)
 	var before := key.ends_with(FRONT)
-	key = key.trim_suffix(SEE).trim_suffix(FRONT)
+	key = key.trim_suffix(FRONT)
 	var id := key.get_slice(" ", 0)
 	var mi := MultiMeshInstance3D.new()
-	mi.name = key + (SEE if see else FRONT if before else "")
+	mi.name = key + (FRONT if before else "")
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	if id == FEET:
@@ -316,13 +312,11 @@ func _node(key: String) -> MultiMeshInstance3D:
 		mm.mesh = Pieces3D.mesh_of(id, 0 if key.ends_with(" 0") else 2 if key.ends_with(" flat") else 1)
 	mi.multimesh = mm
 	mi.material_override = PieceLayer.spot() if id == FEET else solid_material(String(Pieces3D.about()[id].array)) if is_solid(id) else Pieces3D.leaf_material()
-	if see and not is_solid(id):
-		mi.material_override = SeeThrough.of(Pieces3D.leaf_material())
-	elif before:
+	if before:
 		mi.material_override = SeeThrough.inside(Pieces3D.leaf_material())
 		mi.layers = FrontLayer.BIT
 	elif key.ends_with(" sun") or key.ends_with(" flat"):
-		mi.layers = FrontLayer.both()
+		mi.layers = FrontLayer.BOTH
 	return mi
 
 

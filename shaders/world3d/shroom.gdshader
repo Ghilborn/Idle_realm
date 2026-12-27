@@ -1,11 +1,7 @@
 shader_type spatial;
 // The swamp's glowing plants (the owner's models): their own picture, light from under the cap that runs down the stem, spots that
 // shine, and a little more of it all when the hero comes near. The models are 1 unit high, their foot at 0.
-#ifdef SEE_THROUGH  // (SeeThrough: what may stand before the hero)
-render_mode ambient_light_disabled, cull_disabled, world_vertex_coords, depth_draw_always, alpha_to_coverage;
-#else
 render_mode ambient_light_disabled, cull_disabled, world_vertex_coords;
-#endif
 global uniform vec3 w3_sky;
 global uniform vec3 w3_sun;
 global uniform vec4 w3_hero;
@@ -52,16 +48,6 @@ void vertex() {
 #endif
 }
 void fragment() {
-#ifdef SEE_THROUGH
-	float left = eye > 0.5 ? share_of_samples(see_through(at, foot_at, w3_hero), ivec2(FRAGCOORD.xy)) : 1.0;
-	if (left <= 0.0) {
-		discard;
-	}
-	ALPHA = left;
-	ALPHA_SCISSOR_THRESHOLD = 0.05;
-	ALPHA_ANTIALIASING_EDGE = HALF - 0.05;
-	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
-#endif
 	vec3 alb = painted ? pow(COLOR.rgb, vec3(2.2)) * 1.25 : texture(picture, UV).rgb;
 	float lum = dot(alb, vec3(0.3, 0.55, 0.15));
 	float on_cap = smoothstep(cap - 0.04, cap + 0.06, y);

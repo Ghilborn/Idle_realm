@@ -36,7 +36,7 @@ func step(cam: Camera3D, wide: float, sun_way: Vector3) -> void:
 			continue
 		var on := sun_way.y >= 0.0 or falls_in(to_camera, half, mi.global_transform * mi.get_aabb(), sun_way)
 		if one[1] == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
-			mi.layers = FrontLayer.both() if on else 0
+			mi.layers = FrontLayer.BOTH if on else 0
 		else:
 			mi.cast_shadow = one[1] if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

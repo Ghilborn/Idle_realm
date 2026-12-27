@@ -36,13 +36,13 @@ static func path_for(save_path: String) -> String:
 
 
 ## What a cache must match to be used for a world of this seed (call after the statics are set: biome scale, layout version).
-## `gen`: the key of that world as it was made (its own biome scale, continent version and size), not of the statics now:
+## `gen`: the key of that world as it was made (its own biome scale, layout version, continent version and size), not of the statics now:
 ## a test may make a world with other statics and set them back before the world is saved.
 static func key_for(seed_value: int, gen: WorldGenerator = null) -> Dictionary:
 	var sc := WorldGenerator.biome_scale if gen == null else gen._scale
 	var cv := WorldGenerator.continent_version if gen == null else gen._continent_version
 	var ws := WorldGenerator.world_size if gen == null else gen._world_size
-	var key := {"v": CACHE_VERSION, "seed": seed_value, "scale": sc, "layout": BuildingShape.layout_version,
+	var key := {"v": CACHE_VERSION, "seed": seed_value, "scale": sc, "layout": BuildingShape.layout_version if gen == null else gen._layout_version,
 		"continent_version": cv, "world_size": ws, "data": _hash_of_data()}
 	if SetCatalogue.in_towns():
 		key["sets"] = hash(SetCatalogue.ids())  # (finished buildings have other doors: the ways to the services differ)
@@ -195,7 +195,7 @@ static var _kept: Array = []  # [WorldGenerator, was it made from a cache]
 
 static func test_file(seed_value: int, gen: WorldGenerator = null) -> String:
 	var k := key_for(seed_value, gen)
-	return "%s/s%d_b%d_l%d_c%d_w%d_h%08x%s.world" % [test_dir, seed_value, int(k["scale"]), BuildingShape.layout_version,
+	return "%s/s%d_b%d_l%d_c%d_w%d_h%08x%s.world" % [test_dir, seed_value, int(k["scale"]), int(k["layout"]),
 		int(k["continent_version"]), int(k["world_size"]), int(k["data"]) & 0xFFFFFFFF, "_sets" if k.has("sets") else ""]
 
 

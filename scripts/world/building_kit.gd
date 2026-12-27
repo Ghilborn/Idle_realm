@@ -1803,6 +1803,8 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 			lk.erase("k4")
 			lk["barn"] = barn[0]
 			lk["barn_roof"] = barn[1]
+			if BuildingShape.layout_version >= 9 and String(b.get("style", "")) != "fieldstone":
+				_k4_look(b.merged({"style": "fieldstone"}, true), lk)  # (more than 12 deep, too much for a roof of ours: a hall of stone with a flat one, until its finished building is made)
 			return
 	# porches, lean-tos, jetties and balconies (owner 2026-12-20): kit v4's own, from addons4_<style> where it has them
 	var ad := K4 + "addons4_" + style

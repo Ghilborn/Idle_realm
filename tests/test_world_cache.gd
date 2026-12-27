@@ -69,6 +69,7 @@ func _digest(g: WorldGenerator) -> String:
 func _long(seed_value: int) -> Dictionary:
 	if _memo.has(seed_value):
 		return _memo[seed_value]
+	SettlementTown.clear_caches()  # (else a town that an earlier test planned with an old kit pinned is handed out: its hitching posts stand elsewhere)
 	var t0 := Time.get_ticks_msec()
 	var a := _made(seed_value, {})
 	var made_ms := Time.get_ticks_msec() - t0

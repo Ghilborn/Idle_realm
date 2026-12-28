@@ -31,6 +31,12 @@ func _run() -> void:
 		RenderingServer.frame_pre_draw.connect(_no_hole)
 	print("game ready after %.0f s, hero at %s" % [(Time.get_ticks_msec() - t0) / 1000.0, hero.cell])
 	for c in cells.size():
+		var own := cells[c].split("@")  # (shots3d.py: cell@hour@name)
+		if own.size() == 3:
+			hero.teleport(_walkable(m.generator, own[0]))
+			hero.life.day_offset = World3DView.share_of(float(own[1])) * float(Life.data()["day_seconds"]) - hero.clock
+			await _shoot(m, hero, str(_o.out).get_base_dir() + "/" + own[2] + ".png", own[1])
+			continue
 		if cells[c] != "":
 			hero.teleport(_walkable(m.generator, cells[c]))
 		for h in hours:
@@ -39,7 +45,24 @@ func _run() -> void:
 			await _shoot(m, hero, name, h)
 	if RenderingServer.frame_pre_draw.is_connected(_no_hole):
 		RenderingServer.frame_pre_draw.disconnect(_no_hole)
+	if str(_o.get("sheet", "0")) == "1":
+		_sheet(cells)
+	if WorldCache.test_dir != "":  # (the next pictures of this world start in seconds)
+		WorldCache.save_shared(m.generator)
 	quit()
+
+
+## All the pictures of a run side by side, five in a row.
+func _sheet(cells: PackedStringArray) -> void:
+	const SIZE := Vector2i(360, 640)
+	var all := Image.create(SIZE.x * mini(cells.size(), 5), SIZE.y * ceili(cells.size() / 5.0), false, Image.FORMAT_RGB8)
+	for i in cells.size():
+		var im := Image.load_from_file(str(_o.out).get_base_dir() + "/" + cells[i].get_slice("@", 2) + ".png")
+		if im != null:
+			im.convert(Image.FORMAT_RGB8)
+			im.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
+			all.blit_rect(im, Rect2i(Vector2i.ZERO, SIZE), Vector2i(i % 5 * SIZE.x, i / 5 * SIZE.y))
+	all.save_png(str(_o.out).get_base_dir() + "/sheet.png")
 
 
 func _no_hole() -> void:
@@ -47,6 +70,11 @@ func _no_hole() -> void:
 
 
 func _walkable(gen: WorldGenerator, spec: String) -> Vector2i:
+	if not spec.contains(","):  # (a kind of building: inside the first one of the home city)
+		for b: Dictionary in gen.town.buildings:
+			if String(b.get("type", "")) == spec and b.has("inside"):
+				spec = "%d,%d" % [b.inside.x, b.inside.y]
+				break
 	var at := Vector2i(int(spec.get_slice(",", 0)), int(spec.get_slice(",", 1)))
 	for r in 12:
 		for dy in range(-r, r + 1):
@@ -83,6 +111,13 @@ func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 			calls = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 			triangles = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	root.get_texture().get_image().save_png(path)
+	for i in int(_o.get("many", "0")):  # (what moves: so many more pictures, half a second apart)
+		await create_timer(float(_o.get("gap", "0.5"))).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(path.get_basename() + "_m%02d.png" % i)
+		for l: Node in view.layers:
+			if l is AmbientLife:
+				print("SHOT LIFE %d triangles %d draws %d people %d birds %s at %s, leaves %d, moths %d" % [i, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), view.find_children("crowd_*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool: return (n as Node3D).is_visible_in_tree()).size(), l.flock, l._birds.position, l._leaves.multimesh.visible_instance_count, l._moths.multimesh.visible_instance_count])
 	if str(_o.get("parts", "0")) == "1":
 		var parts := {}
 		for l: Node in view.layers:
@@ -96,4 +131,48 @@ func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 				triangles - int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))]
 			(l as Node3D).visible = true
 		print("SHOT PARTS %s [draws, triangles] %s" % [path.get_file(), parts])
+		var suns: Array = root.find_children("*", "Light3D", true, false).filter(func(l: Node) -> bool: return (l as Light3D).is_visible_in_tree() and (l as Light3D).shadow_enabled)
+		for l: Light3D in suns:
+			l.shadow_enabled = false
+		for i in 3:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		print("SHOT SHADOWS %s [draws, triangles] %s" % [path.get_file(), [calls - int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
+			triangles - int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))]])
+		for l: Light3D in suns:
+			l.shadow_enabled = true
+		_dearest(view, path.get_file())
+		for l: Node in view.layers:
+			if l is ActorLayer:
+				print("SHOT PEOPLE %s [who, where on the picture]" % path.get_file(), (l as ActorLayer).bodies.values().filter(func(b: Actor3D) -> bool: return b != null and b.is_visible_in_tree()).map(func(b: Actor3D) -> Array: return [b.kind, Vector2i(root.get_camera_3d().unproject_position(b.global_position))]))
 	print("SHOT %s seed %d cell %d,%d hour %s step %s triangles %d draws %d (%.0f s)%s" % [path, m.world_seed, hero.cell.x, hero.cell.y, hour, Quality3D.now.name, triangles, calls, (Time.get_ticks_msec() - t0) / 1000.0, "" if ready else " NOT READY: things are missing"])
+
+
+## The models that cost most in the picture, by their file's name or their node's: what lies in the camera's view, shadows not counted.
+func _dearest(view: Node, title: String) -> void:
+	var cam := root.get_camera_3d()
+	var planes := cam.get_frustum()
+	var sum := {}
+	for n: GeometryInstance3D in view.find_children("*", "GeometryInstance3D", true, false):
+		if not n.is_visible_in_tree() or n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		var box := n.global_transform * n.get_aabb()
+		if planes.any(func(p: Plane) -> bool: return p.is_point_over(box.get_support(-p.normal))):
+			continue
+		var mesh: Mesh = n.mesh if n is MeshInstance3D else ((n as MultiMeshInstance3D).multimesh.mesh if n is MultiMeshInstance3D and n.multimesh != null else null)
+		if mesh == null:
+			continue
+		var times: int = 1 if n is MeshInstance3D else (n.multimesh.visible_instance_count if n.multimesh.visible_instance_count >= 0 else n.multimesh.instance_count)
+		var each := 0
+		for i in mesh.get_surface_count():
+			each += (mesh.surface_get_array_index_len(i) if mesh.surface_get_array_index_len(i) > 0 else mesh.surface_get_array_len(i)) / 3 if mesh is ArrayMesh else 0
+		var from := n.get_parent()
+		while from != null and from.get_parent() != view and from.get_parent() != root:
+			from = from.get_parent()
+		var key := ("" if n.layers & cam.cull_mask else "before him ") + "%s/%s" % [from.name if from != null else &"", mesh.resource_path.get_file() if mesh.resource_path.contains(".glb") else (mesh.resource_name if mesh.resource_name != "" else String(n.name).rstrip("0123456789"))]
+		var had: Array = sum.get(key, [0, 0, key])
+		sum[key] = [had[0] + each * times, had[1] + times, key]
+	var list: Array = sum.values()
+	list.sort()
+	list.reverse()
+	print("SHOT DEAREST %s [triangles, times, what] %s" % [title, list.slice(0, 25)])

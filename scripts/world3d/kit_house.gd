@@ -2443,10 +2443,11 @@ func _show(m: Made) -> void:
 		add_child(mi)
 		_parts[part] = mi
 		if part == "whole":
+			_cast_for = -1
 			for shade: ArrayMesh in m.shades:
-				if shade != null:
+				if shade != null and not has_node("Shade%d" % m.shades.find(shade)):  # (it stays when the rooms come)
 					var dark := MeshInstance3D.new()
-					dark.name = "Shade"
+					dark.name = "Shade%d" % m.shades.find(shade)
 					dark.mesh = shade
 					dark.material_override = _plain()
 					dark.layers = FrontLayer.BOTH
@@ -2455,7 +2456,6 @@ func _show(m: Made) -> void:
 					_dark.append(dark)
 					if shadows != null:
 						shadows.add(dark, m.shade_corners.get(shade, PackedVector3Array()))
-			_cast_for = -1
 		_gone[part] = goal(part, state)
 		_wait[part] = 0.0
 
@@ -2471,14 +2471,23 @@ func sift(picture: Rect2) -> void:
 			_parts[part].layers = 1 if picture.intersects(_skin.frames[part]) or Quality3D.step >= FULL_SHADE else 0
 
 
-## The stand-in throws the shadow at every quality step; on Ultra the beams that are seen throw theirs too.
+## The stand-in throws the shadow at every quality step; on Ultra the beams that are seen throw theirs too. A house whose rooms are there
+## but that is still shut (he walks by its door) keeps the stand-in: its parts throw no shadow until it opens.
 func _cast() -> void:
-	if _dark.is_empty() or _cast_for == Quality3D.step:
+	var shut := state == "closed" and not busy()
+	var now := Quality3D.step * 4 + int(shut) * 2 + int(_rooms != null)
+	if _dark.is_empty() or _cast_for == now:
 		return
-	_cast_for = Quality3D.step
+	_cast_for = now
+	var stand_in := _parts.has("whole") or shut and Quality3D.step < FULL_SHADE
 	for dark in _dark:
-		dark.visible = _parts.whole.visible
+		dark.visible = stand_in
 	for part: String in _parts:
+		if _rooms != null and _rooms.parts.has(part) and not _skin.parts.has(part):
+			var mi: MeshInstance3D = _parts[part]
+			if not mi.has_meta("casts"):
+				mi.set_meta("casts", mi.cast_shadow)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if stand_in else mi.get_meta("casts")
 		if part.begins_with("whole"):
 			_parts[part].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if Quality3D.step < FULL_SHADE else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 
@@ -2493,10 +2502,6 @@ static func _plain(room := false) -> StandardMaterial3D:
 
 
 func _drop(part: String) -> void:
-	if part == "whole":
-		for dark in _dark:
-			dark.queue_free()
-		_dark.clear()
 	_parts[part].queue_free()
 	_parts.erase(part)
 	_gone.erase(part)

@@ -97,6 +97,8 @@ func finish() -> void:
 		if h.node == null and h.kind == "kit":
 			KitHouse.problem_of(h.b)  # (waits for its thread)
 	KitHouse.forget()
+	ShadowBody.forget()
+	OneSkin.forget()
 	Grey3D.drop_material()
 
 
@@ -422,10 +424,21 @@ func hidden(p: Vector3) -> bool:
 		if h.node == null or h == open_house or h.veil > 0.5 or h.rect.has_point(c) or h.rect.end.x <= c.x or h.rect.end.y <= c.y \
 				or h.rect.position.x > c.x + 9 or h.rect.position.y > c.y + 9 or not _covers(h, head):
 			continue
-		var d := head - view.place_of(hero) - Vector3.UP
-		if h.hole < 0.5 or Vector2((d.x - d.z) * sqrt(0.5), d.y * Iso3D.PX_UP / Iso3D.PX - (d.x + d.z) * sqrt(0.125)).length() > HOLE:
+		if h.hole < 0.5 or _from_him(head) > HOLE:
 			return true
 	return false
+
+
+## How far from the middle of the hole round the hero, on the screen.
+func _from_him(p: Vector3) -> float:
+	var d := p - view.place_of(hero) - Vector3.UP
+	return Vector2((d.x - d.z) * sqrt(0.5), d.y * Iso3D.PX_UP / Iso3D.PX - (d.x + d.z) * sqrt(0.125)).length()
+
+
+## Is this a shut house that is only open round the hero, and `p` well outside that hole?
+func beside_hole(c: ScreenSieve.Cover, p: Vector3) -> bool:
+	var h: Lot = c.lot as Lot
+	return h != null and h.node != null and h.veil == 0.0 and h.node.state == "closed" and not h.node.busy() and _from_him(p) > HOLE + 0.5
 
 
 func _stands_before(h: Lot, his: Lot, level: int) -> bool:

@@ -65,7 +65,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-34 | Houses with a shape | L | S2-39 | coordinator | done, commit 01fe0ba1: Owner's review page, 27 Dec, 22:29: 'Mark everything now indicated no in this document  |
 | [x] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | coordinator | approved by the owner: "Doors look good; the steps at the timber door approved, 27 December" |
 | [x] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | coordinator | done, commit 01fe0ba1: Owner's review page, 27 Dec, 22:29: 'Mark everything now indicated no in this document  |
-| [!] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | coordinator | BLOCKED: New sand (and swamp ground) made and pushed 27 Dec; waits for the owner's yes on the review page (p2- |
+| [!] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | coordinator | Owner approved sand and dunes v5 and swamp edge v4, 28 December |
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
 | [x] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | approved by the owner: "Yes (phase 2 review page, 27 December 2026)" |
 | [x] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | approved by the owner: "All six styles: castle roof all stone, stone roofs in brick and the desert look approv |

@@ -4,6 +4,8 @@ extends WorldLayer3D
 ## are (docs/plans/world_rebuild/GUIDE.md 5.6). The game moves and animates them as ever; this only looks. Of their 2D picture
 ## only the body and its shadow are hidden: names, bars, badges, speech and whatever glows stay on top.
 
+const SIGHT := &"in_sight"
+const LOOK_EACH := 6  # frames
 const HOUSE_WAIT := 0.3  # seconds until somebody who stands still asks again which house they are in
 
 var _thrown := {}  # Actor3D -> FlameShadow
@@ -101,11 +103,51 @@ func step(delta: float) -> void:
 		a.visible = n.visible and _floor_shows(n)
 		if a.visible:
 			_follow(n, a, delta)
-			if not a.lying:
+			if n != hero:
+				if not a.has_meta(SIGHT) or (Engine.get_process_frames() + a.get_instance_id() % 997) % LOOK_EACH == 0:
+					a.set_meta(SIGHT, in_sight(a))  # (asked now and then: a tenth of a millisecond for each of them)
+				a.visible = a.get_meta(SIGHT)
+			if not a.lying and a.visible:
 				near.append([0.0 if n == hero else 1.0 + a.position.distance_squared_to(mid), n, a])
 	if view.grid != null and hero != null:
 		view.grid.people(_shadows(near, delta), Vector2(mid.x, mid.z))
 	crowd.step(delta, Iso3D.from_px(hero.position, view.zero) if hero != null else Vector3.ZERO)
+
+
+## Are they, or the shadow they throw, in the picture and not wholly behind a closed house? Their bodies move, so the engine draws them, three
+## times over, wherever they are near. (Whoever steps out from behind a house comes a little early: the box is larger than they are.)
+func in_sight(a: Actor3D) -> bool:
+	var cam := view.rig.camera if view.rig != null else null
+	if cam == null or not cam.is_inside_tree():
+		return true
+	var size := a.bulk()
+	var half := 1.6 if a.horse != null else maxf(size.x, 0.6)
+	var box := AABB(a.position - Vector3(half, 0.0, half), Vector3(half * 2.0, size.y + 0.3, half * 2.0))
+	var seen := cam.get_viewport().get_visible_rect().size
+	var reach := Vector2(cam.size * 0.5 * seen.x / maxf(seen.y, 1.0), cam.size * 0.5)
+	if not Rect2(ScreenSieve.on_screen(cam.position) - reach, reach * 2.0).grow(FlameShadow.LONGEST).intersects(ScreenSieve.frame(box)):
+		return false
+	if houses == null or houses.covers.is_empty():
+		return true
+	var o := Vector3(Iso3D.origin.x, 0.0, Iso3D.origin.y)
+	var points: Array[Vector3] = []
+	for i in 8:
+		points.append(box.get_endpoint(i) + o)
+	if a.horse != null:  # (long and narrow, its head high in front)
+		points.clear()
+		var way_ := Basis(Vector3.UP, ActorRig.yaw_of(a.facing))
+		for p: Vector3 in [Vector3(0.4, 0.0, 1.6), Vector3(0.2, 2.1, 1.6), Vector3(0.4, 1.8, 0.4), Vector3(0.4, 1.5, -1.6), Vector3(0.4, 0.0, -1.6)]:
+			points.append(a.position + o + way_ * p)
+			points.append(a.position + o + way_ * Vector3(-p.x, p.y, p.z))
+		if a.body != null:
+			points.append(a.position + o + Vector3.UP * 2.9)
+	if view.clock != null and view.clock.live_sun and view.clock.now.has("sun_dir"):
+		var way: Vector3 = view.clock.now.sun_dir
+		if way.y < -0.1:
+			points.append(a.position + o + Vector3(way.x, 0.0, way.z) / -way.y * size.y)
+	var edge := Rect2(ScreenSieve.on_screen(cam.position) - reach, reach * 2.0).grow(0.3)
+	return not points.all(func(p: Vector3) -> bool: return not edge.has_point(ScreenSieve.on_screen(p - o)) or houses.covers.any(func(c: ScreenSieve.Cover) -> bool:
+		return c.hides(p) and (c.solid() or houses.beside_hole(c, p - o))))
 
 
 ## The nearest throw their own outline from the strongest flame (FlameShadow). -> all others, for the soft shadows of LightGrid.

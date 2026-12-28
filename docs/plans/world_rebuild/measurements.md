@@ -102,3 +102,32 @@ Read in Godot 4.7.2 (`core/os/os.cpp` `add_frame_delay`, `drivers/vulkan/renderi
 - The probe now says for each late frame what was going on: a new shader, script, handing over to the chip, graphics, or "waited": nobody was busy. Many "waited" with two brakes and few with one is the proof.
 
 The button "Find out (4 min)" in the lab measures it all in one run: the brakes against each other twice, what each part of the picture costs (drawn at 140% so that the chip runs at full speed: a time in ms means little while the phone may slow down), and a minute at the end for the heat.
+
+## 2026-12-28: S2-22, the street under the limits of Medium (on the PC; the phone has not run it yet)
+
+`python tools/world3d/shots3d.py` (sets `stage2`, `stage2_other`, `rooms`), 720 x 1280, Medium, without the HUD; triangles in thousands / draw calls. Allowed: 180 / 120.
+
+| Place | Before | Now |
+|---|---|---|
+| south street, dusk | 207 / 175 | 168 / 109 |
+| garden street, night | 195 / 138 | 175 / 112 |
+| crossroads, noon | 188 / 145 | 177 / 128 on arriving, 167 / 119 settled |
+| market, dusk | 184 / 123 | 172 / 111 |
+| tavern corner, noon | 206 / 129 | 181 / 111 |
+| castle, dusk (seed 7) | 181 / 113 | 169 / 99 |
+
+What won it, the most first:
+
+- **People and horses:** one plain mesh for each body throws its shadows for the sun and the flames (`ShadowBody`), instead of every surface of every part twice more: up to 40 draw calls for the hero alone. What looks alike on them is drawn as one surface (`OneSkin`): the hero's 25 surfaces are 10, a horse's 9 are 5. Nobody is drawn who stands wholly behind a closed house.
+- **Beds and bushes** with two of every three of their leaves, a sixth larger, below High: 17,000 triangles in a street with many (`Plants3D._light_bed`).
+- **Houses** keep their light shadow shape until they really open: 25,000 when he passes a door.
+- **Loose things:** the dark at their feet and their shadows are one mesh for each 32 (16) cells (`Still3D`).
+- Only the nearest 8 trees keep all their twigs.
+
+Tried and given up: coarser bodies (2,000 triangles, and the horse's tail grew thin); welding the houses' shadow shapes (6 to 10% of little); kerbs in halves instead of quarters (3 draw calls for 4,000 triangles).
+
+Found on the way: whoever changed clothes lost the names of his parts, and with them every saving that goes by name (`ActorRig._clear_mounted`).
+
+All ten places of seed 7 hold the limits. **Still over:** the full tavern of seed 7 at night (206 / 129), the tavern corner (181), the tailor's (180.3), the crossroads while the houses round it are being made ready (128 calls).
+
+**Script time** (PC, `tools/prof_frames.gd -- --view3d=1 --layout=9 --seed=9 --cell=3,-45`; `Prof` now has a span for each layer): 9 ms a frame once far chunks are laid, 13 while they are (4 ms of that is the budget for it, `BUDGET_USEC`; the queue of 48 chunks takes over 40 seconds to run dry). The dearest layer is the people's, 3.2 ms. One horse that comes near for the first time costs a single frame of 55 ms (`ActorLayer._make`). Not changed: see what the phone says first.

@@ -3,6 +3,8 @@ extends Node3D
 ## One finished building in the 3D world: its parts, its stored light, its fires, and how it opens for the hero
 ## (docs/plans/world_rebuild/GUIDE.md 3.4, 3.5). Call step(delta) every frame, or leave `by_itself` on.
 
+const COARSE := 0.08  # a closed house throws the shadow of a copy with far fewer triangles
+const FULL_SHADE := 5  # from this quality step on that of itself (as KitHouse)
 const SWAP := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 const OPENS_IN := 0.45  # seconds for a part to dissolve
 const ROW_AFTER := 0.05  # the roof goes row by row, from the front eave to the ridge
@@ -27,6 +29,7 @@ var hero := Vector3.INF  # where he stands, while there is a hole
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 
 var _parts := {}  # name -> MeshInstance3D
+var _shade := {}  # name -> the coarse copy that throws its shadow while the house is closed
 var _gone := {}  # name -> how far dissolved, 0 to 1
 var _wait := {}  # name -> seconds before it moves
 var _tone := {}  # group -> colour with a mean of 1
@@ -67,6 +70,15 @@ func setup(set_id: String, side: String, at: Vector2i, random_seed := 0) -> void
 		_parts[p.name] = mi
 		_gone[p.name] = goal(p.name, state)
 		_wait[p.name] = 0.0
+		if goal(p.name, "closed") == 0.0:
+			var dark := MeshInstance3D.new()
+			dark.name = "Shade"
+			dark.mesh = p.mesh
+			dark.lod_bias = COARSE
+			dark.material_override = KitHouse._plain()
+			dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			mi.add_child(dark)
+			_shade[p.name] = dark
 	SetLibrary.use(id, plan, 1)
 	_make_fx()
 	var all: Array = SetLibrary.info(id).get("dress", [])
@@ -359,6 +371,11 @@ func step(delta: float) -> void:
 			if _wait[n] <= 0.0:
 				_gone[n] = move_toward(_gone[n], to, delta / OPENS_IN)
 		mi.visible = _gone[n] < 0.999
+		if _shade.has(n):
+			var alone: bool = state == "closed" and _gone[n] == 0.0 and Quality3D.step < FULL_SHADE
+			if _shade[n].visible != alone or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and alone:
+				_shade[n].visible = alone
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if alone else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if mi.visible:
 			mi.set_instance_shader_parameter("dissolve", maxf(_gone[n], veil))
 			mi.set_instance_shader_parameter("hole", hole)

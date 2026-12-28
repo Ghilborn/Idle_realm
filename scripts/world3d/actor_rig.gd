@@ -199,6 +199,7 @@ func _clear_mounted() -> void:
 	for arr in _mounted_slots.values():
 		for mi: MeshInstance3D in arr:
 			if is_instance_valid(mi):
+				mi.name = "Gone"  # (it is there until the frame ends, and the next to wear its name must get it)
 				mi.queue_free()
 	_mounted_slots.clear()
 	for n: Node3D in _mounted_weapon:

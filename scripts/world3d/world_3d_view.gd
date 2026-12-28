@@ -24,7 +24,7 @@ const LAYERS := [
 	["WallLayer", "res://scripts/world3d/wall_layer.gd"],  # (before PieceLayer, whose blocks stand for walls without it)
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
-	["FxLayer", "res://scripts/world3d/fx_layer.gd"],
+	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],
 	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],
 ]
 ## The game's day starts at dawn: share of the day -> hour on the clock (evening ends at 20, the short night runs to dawn).
@@ -494,12 +494,19 @@ func _step(delta: float) -> void:
 	_set_hour()
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (what stands before him goes see-through: see_through.gdshaderinc)
 	for layer in layers:
+		var t := Time.get_ticks_usec()
 		layer.step(delta)
+		if Prof.on:
+			Prof.add("3d " + (layer.get_script() as Script).get_global_name(), t)
+	var t1 := Time.get_ticks_usec()
 	var picture := camera.get_viewport().get_visible_rect().size
 	shadows.step(rig.camera, picture.x / maxf(picture.y, 1.0), clock.now.sun_dir if clock.live_sun else Vector3.UP)
+	t1 = Prof.add("3d shadows", t1)
 	grid.step(delta, Vector2(at.x, at.z))  # (after the lamps have moved)
+	t1 = Prof.add("3d grid", t1)
 	var window := camera.get_viewport() as Window
 	front.step(rig.camera, at, Vector2i(Vector2(window.size) * window.scaling_3d_scale))
+	Prof.add("3d front", t1)
 
 
 ## Where a walker's feet are in 3D: exactly under its 2D place, as high as its 2D body is lifted; somebody upstairs is over the

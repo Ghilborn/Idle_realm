@@ -19,8 +19,9 @@ const LIGHT := 2  # up to this quality step trees are drawn without the wood on 
 const TURNS := 0.6  # a tree is never turned further than this (PieceLayer._turn)
 const RIBBON := 55  # the layer of the twigs (leaf.gdshader)
 const GLIMPSE := 5  # so many of the 16 points of its crown may be seen then: every second twig is drawn
-const SPECK := 1  # and with so few every third
-const WIDER := {1: 1.0, 2: 1.5, 3: 1.9}  # every how many-th twig is drawn -> how much wider it is
+const DENSE := 8  # on those steps the trees nearest to the middle have all their twigs, so many; in a grove the others have every second, wider
+const WIDER := {1: 1.0, 2: 1.5}  # every how many-th twig is drawn -> how much wider it is
+const BED_WIDER := 1.18
 const CLEAR := 6.0  # units on the screen round the hero where crowns open: nothing there counts as hidden
 const SUN_ON_LEAVES := 4  # from this quality step on a tree's shadow is that of its leaves (the middle mesh), below it that of its flat picture (the far card)
 
@@ -114,6 +115,9 @@ static func light_mesh(id: String, every: int) -> ArrayMesh:
 	var key := [id, every]
 	if _light.has(key):
 		return _light[key]
+	if not is_tree(id):
+		_light[key] = _light_bed(id)
+		return _light[key]
 	var a := (Pieces3D.mesh_of(id, 1) as ArrayMesh).surface_get_arrays(0)
 	var layers: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -154,6 +158,25 @@ static func light_mesh(id: String, every: int) -> ArrayMesh:
 	return made
 
 
+## The middle mesh of a flower bed or a bush with two of every three of its leaves and flowers, each a little larger. (A town has two hundred
+## beds in the picture: a fifth of all its triangles.)
+static func _light_bed(id: String) -> ArrayMesh:
+	var a := (Pieces3D.mesh_of(id, 1) as ArrayMesh).surface_get_arrays(0)
+	var was: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var idx := PackedInt32Array()
+	for i in range(0, was.size(), 6):  # (each of them is a card of two triangles)
+		if i / 6 % 3 != 2:
+			idx.append_array(was.slice(i, i + 6))
+	var wide: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	for i in wide.size():
+		wide[i].x *= BED_WIDER
+	a[Mesh.ARRAY_TEX_UV2] = wide
+	a[Mesh.ARRAY_INDEX] = idx
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return made
+
+
 static func size_of(id: String) -> Vector2:
 	if not _sizes.has(id):
 		var box := Pieces3D.mesh_of(id, 1).get_aabb()
@@ -191,6 +214,19 @@ func look(cam: Camera3D, wide: float, sun_way: Vector3, delta := 0.0, covers: Ar
 	return true
 
 
+## The trees round a place of the scene, the nearest first: [their foot, how far the crown reaches, how high it is] (AmbientLife).
+func trees_near(at: Vector3, far: float) -> Array:
+	var out: Array = []
+	for chunk: Vector2i in _trees:
+		for t: Array in _trees[chunk]:
+			var foot: Vector3 = t[1] + position
+			var d := Vector2(foot.x - at.x, foot.z - at.z).length()
+			if d < far and not String(t[0]).contains("pine"):
+				out.append([foot, t[2], t[3], d])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[3] < b[3])
+	return out
+
+
 ## The picture as it was chosen for, on the screen (ScreenSieve), of the world's cells: [middle, half its size].
 func picture() -> Array:
 	var at := _seen_from.origin + Vector3(_home.x * 16 + 0.5, 0.0, _home.y * 16 + 0.5)
@@ -219,7 +255,7 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 			if (tile[3] as Array).any(func(c: ScreenSieve.Cover) -> bool: return c.solid()):
 				continue
 			for id: String in tile[0]:
-				_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 3 if is_solid(id) else 0)) else " 1"), tile[0][id])
+				_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 3 if is_solid(id) else 0)) else " 1" if not light or is_solid(id) else " light1"), tile[0][id])
 		for tree: Array in _trees[chunk]:
 			var foot := to_camera * (tree[1] as Vector3)
 			var side: float = tree[2]
@@ -236,7 +272,7 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 					if open > GLIMPSE:
 						seen.append([Vector2(foot.x, foot.y).length_squared(), tree])
 					else:
-						_more(out, String(tree[0]) + (" light3" if open <= SPECK else " light2") + _see(tree), tree[4])
+						_more(out, String(tree[0]) + " light2" + _see(tree), tree[4])
 			elif not sun:
 				continue
 			if sun:
@@ -246,9 +282,10 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 	_covers_for = covers_for
 	seen.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var near := int((PieceLayer.cfg().near as Array)[clampi(Quality3D.step, 0, 5)])
-	for s: Array in seen:
+	for i in seen.size():
+		var s: Array = seen[i]
 		near -= int(s[1][5])
-		_more(out, String(s[1][0]) + (" 0" if near >= 0 else " 1" if not light else " light1") + _see(s[1]), s[1][4])
+		_more(out, String(s[1][0]) + (" 0" if near >= 0 else " 1" if not light else " light1" if i < DENSE else " light2") + _see(s[1]), s[1][4])
 	return out
 
 

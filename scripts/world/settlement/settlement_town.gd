@@ -1308,6 +1308,23 @@ func _add_landmarks() -> void:
 				paved_props[Vector2i(x, y)] = true  # (every landmark stands on the street's ground: a well's bare dirt showed as a hard square)
 	for hp in layout.hitching_posts:
 		props.append({"cell": Vector2i(hp.cell) + origin, "kind": "hitching_post"})
+	if is_village and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		_make_green()
+
+
+## A new village's green is grass in the middle, with a worn way to the well across it and a lantern near each corner.
+func _make_green() -> void:
+	var lawn := Rect2i(layout.market_rect.position + origin, layout.market_rect.size).grow(-2)
+	var mid := lawn.get_center()
+	for y in range(lawn.position.y, lawn.end.y):
+		for x in range(lawn.position.x, lawn.end.x):
+			var c := Vector2i(x, y)
+			if _kind(c) == Kind.PLAZA and absi(y - mid.y) > 0 and maxi(absi(x - mid.x), absi(y - mid.y)) > 1:
+				_set_kind(c, Kind.CLEARING)
+	for c: Vector2i in [lawn.position, Vector2i(lawn.end.x - 1, lawn.position.y), Vector2i(lawn.position.x, lawn.end.y - 1), lawn.end - Vector2i.ONE]:
+		if _kind(c) == Kind.CLEARING:
+			props.append({"cell": c, "kind": "lantern"})
+			_set_kind(c, Kind.PROP)
 
 
 ## Fields: one crop to a field (wheat, cabbage, greens, sprouts as TerrainArt draws them).

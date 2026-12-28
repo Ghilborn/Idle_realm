@@ -13,7 +13,7 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough], ["world3d: what stands where in the new towns", who_stands], ["world3d: the new city holds all it needs", all_there], ["world3d: new and old worlds are cached apart", cached_apart]]
+	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough], ["world3d: what stands where in the new towns", who_stands], ["world3d: the new city holds all it needs", all_there], ["world3d: new and old worlds are cached apart", cached_apart], ["world3d: the castle of a new city has its gate in a straight stretch of wall", castle_gate_is_straight]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -138,3 +138,18 @@ func all_there() -> void:
 			_check(homes >= 28, "%s: only %d homes" % [tag, homes])
 			_check(lay.greens.size() >= 4, "%s: only %d lots left green" % [tag, lay.greens.size()])
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)
+
+
+## The street to the castle broke through the corner of its wall in this city, where no arch can stand.
+func castle_gate_is_straight() -> void:
+	BuildingShape.set_layout_version(SettlementLayout.NEW_LOTS)
+	var lay := _made("city", "river", 11)
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)
+	var gates: Array = lay.gates.filter(func(g: Dictionary) -> bool: return g.type == "castle_gate")
+	_check(gates.size() == 1, "%d castle gates" % gates.size())
+	for g: Dictionary in gates:
+		var r := Rect2i(lay.cell(int(g.members[0])), Vector2i.ONE)
+		for j in g.members:
+			r = r.merge(Rect2i(lay.cell(int(j)), Vector2i.ONE))
+		_check(mini(r.size.x, r.size.y) == 1 and maxi(r.size.x, r.size.y) in range(5, 10), "a castle gate of %s cells" % r.size)
+	_check(lay.problems.is_empty(), "problems: %s" % [lay.problems])

@@ -757,11 +757,17 @@ _pic = {}
 
 def picture(array, layer, per, fine):
     if (array, layer, fine) not in _pic:
-        from PIL import Image
-        Image.MAX_IMAGE_PIXELS = None
+        import bpy  # (not Pillow: Blender's own Python has none on every machine)
         t = 4096 // per
-        im = Image.open(os.path.join(core.ROOT, 'assets', 'world3d', 'library', array + '_albedo.png')).convert('RGB').crop((layer % per * t, layer // per * t, layer % per * t + t, layer // per * t + t))
-        _pic[array, layer, fine] = (np.asarray(im.resize((t // fine, t // fine), Image.BOX), float) / 255) ** 2.2
+        im = bpy.data.images.load(os.path.join(core.ROOT, 'assets', 'world3d', 'library', array + '_albedo.png'))
+        im.colorspace_settings.name = 'Non-Color'
+        whole = np.empty(im.size[0] * im.size[1] * im.channels, np.float32)
+        im.pixels.foreach_get(whole)
+        whole = whole.reshape(im.size[1], im.size[0], im.channels)[::-1, :, :3]
+        bpy.data.images.remove(im)
+        part = whole[layer // per * t:layer // per * t + t, layer % per * t:layer % per * t + t].astype(float)
+        n = t // fine
+        _pic[array, layer, fine] = part[:n * fine, :n * fine].reshape(n, fine, n, fine, 3).mean((1, 3)) ** 2.2
     return _pic[array, layer, fine]
 
 
@@ -804,17 +810,23 @@ def painted(P, N, uv, F, array, layer, at, turn, scale, split=0.0, bright=1.0, f
         add(V, [list(f) for f in shine], [(.5, .5)] * (3 * len(shine)), glow('B', level=1.0), False)
 
 
+CUP = .425  # where the cup of the wall torch ends and its painted flame begins
+
+
 def torch(x, y, z):
-    """The owner's wall torch."""
+    """The owner's wall torch without its flame: a living one burns in it (KitHouse, WallLayer)."""
     from setkit.models import _load
     _, v, f, uv, layer, array = _load('torch_wall')
-    P, T, F, k, N = [], [], [], 0, {}
+    P, T, F, k, N, c = [], [], [], 0, {}, 0
     key = lambda i: tuple(np.round(v[i], 3))
     for q in f:
+        at, c = c, c + len(q)
+        if np.mean([v[i][1] for i in q]) > CUP:
+            continue
         n = np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]])
         F += [(k, k + i, k + i + 1) for i in range(1, len(q) - 1)]
-        for i in q:
-            P.append(i), T.append((uv[k][0], 1 - uv[k][1]))
+        for j, i in enumerate(q):
+            P.append(i), T.append((uv[at + j][0], 1 - uv[at + j][1]))
             N[key(i)] = N.get(key(i), 0) + n  # (its light runs round it)
             k += 1
     N = np.array([N[key(i)] / max(np.linalg.norm(N[key(i)]), 1e-9) for i in P])

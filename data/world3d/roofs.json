@@ -39,6 +39,7 @@
 	"last": [["pot", "side", 0.03], ["flue", "back", 0.015]]
 },
 "castlestone": {
+	"door_torch": {"mesh": "castlestone_door", "south": [0.58, 1.75, 0.20], "east": [0.47, 1.75, 0.20], "size": 0.26, "about": "the living flame in the torch beside a castle door: x, height, z in its piece, looking south and looking east"},
 	"bays": true, "parapet": 0.24, "up": 0.0, "shift": 0.0, "hatch": [2.0, 2.0], "room": 0.0, "large": 150, "small": 14, "share": 0.5, "most": 7,
 	"bricks": ["castle_bricks_a", "castle_bricks_b", "castle_bricks_c", "castle_bricks_d"],
 	"at_corner": [["st_flag_market", -0.56, 0.16, 180, 0.95]],

@@ -36,6 +36,8 @@ const WEST := Vector2i(-1, 0)
 const SIDES: Array[Vector2i] = [SOUTH, EAST, NORTH, WEST]
 const FLAME := [118.0, Color(1.0, 0.65, 0.30), 0.13, 0.62]  # a torch for LampKeeper: radius in 2D pixels, colour, flicker, energy
 const GATE_FLAME := [150.0, Color(1.0, 0.65, 0.30), 0.13, 0.95]  # one beside a gate: the street's bright spot
+const TORCH_FLAME := 0.32  # the size of its fire (Fx3D)
+const CUP := 0.11  # from the front of a torch to the middle of its cup
 const FLAME_OUT := 1.0  # from the middle of the wall
 
 static var on := -1
@@ -52,6 +54,7 @@ class Piece:
 	var side := REACH  # how far it reaches from the middle of its box
 	var high := MERLONS
 	var hung: Array = []  # what hangs on it in the owner's own pictures, melted
+	var torches: Array[Vector3] = []  # the cups of its torches, in cells from _home
 	var list: Array = []  # its parts for KitHouse.melt, in cells from _home; [] until it is asked for
 	var arrays: Array = []  # the same melted
 	var leads: Array = []  # what the cell to its left has of the stones between them (light ones), for when only one of the two fades
@@ -82,6 +85,9 @@ var _front: MeshInstance3D
 var _hung: MeshInstance3D  # the owner's tapestries and shields at the gates
 var _hung_front: MeshInstance3D
 var _shade: MeshInstance3D
+var _fires: Node3D  # holds the flames of the torches
+var _burning := {}  # Piece -> its flames
+var _in_sight: Array[Piece] = []
 var _task := -1
 var _out: Array = []  # from the thread: [arrays, arrays of what fades, corners of the shadow]
 var _now := 0  # what is drawn, as a hash
@@ -310,6 +316,8 @@ func setup(the_view: World3DView) -> void:
 	_front = _node("WallsBefore", FrontLayer.BIT, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	_hung = _node("Hung", 1, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	_hung_front = _node("HungBefore", FrontLayer.BIT, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_fires = Node3D.new()
+	add_child(_fires)
 	_shade = _node("WallsShade", FrontLayer.BOTH, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	_shade.material_override = KitHouse._plain()
 
@@ -459,6 +467,9 @@ func step(delta: float) -> void:
 			_wait()
 			_put_up()
 	var flame := KitHouse._mean_one(KitLight.CANDLE) * float(view.clock.now.lamps) * FireLight.at(_time, 0.5)
+	for p: Piece in _burning:
+		for i in (_burning[p] as Array).size():
+			Fx3D.shine(_burning[p][i], float(view.clock.now.lamps) * FireLight.at(_time, float(posmod(hash([p.cell, i]), 997))))
 	_mesh.set_instance_shader_parameter("fire_b", flame)
 	_front.set_instance_shader_parameter("fire_b", flame)
 
@@ -522,6 +533,7 @@ func _choose() -> void:
 	var here := ScreenSieve.on_screen(Vector3(Iso3D.origin.x, 0.0, Iso3D.origin.y))
 	view.front.walls = Rect2(rect.position - here, rect.size) if rect.has_area() else rect
 	shown = plain.size() + fades.size()
+	_in_sight = plain + fades
 	var ids := func(l: Array[Piece]) -> Array: return l.map(func(p: Piece) -> int: return p.get_instance_id())
 	_asked = hash([ids.call(plain), ids.call(fades), ids.call(dark), _light])
 	if _asked == _now:
@@ -530,6 +542,7 @@ func _choose() -> void:
 		for p in l:
 			if p.arrays.is_empty() and p.list.is_empty():
 				p.list = _parts(p)
+				p.torches = _torches(p.list)
 	for p in dark:
 		if p.dark.is_empty():
 			p.dark = _dark_of(p)
@@ -740,6 +753,8 @@ func _put_up() -> void:
 		mi.material_override = pictures if i == 0 else SeeThrough.inside(pictures, true)
 		mi.mesh = _surface(_out[3 + i])
 		mi.visible = mi.mesh != null
+	_fires.position = place
+	_light_torches()
 	_shade.position = place
 	var a := []
 	if not (_out[2] as PackedVector3Array).is_empty():
@@ -748,6 +763,37 @@ func _put_up() -> void:
 	_shade.mesh = _surface(a)
 	_shade.visible = _shade.mesh != null
 	_out = []
+
+
+static func _torches(list: Array) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for q: Dictionary in list:
+		if String(q.mesh).begins_with("fw_torch"):
+			var v: PackedVector3Array = q.model.arrays[Mesh.ARRAY_VERTEX]
+			var box := AABB(v[0], Vector3.ZERO)
+			for p in v:
+				box = box.expand(p)
+			out.append((q.at as Transform3D) * Vector3(box.get_center().x, box.end.y - 0.03, box.end.z - CUP))
+	return out
+
+
+## A living flame in the cup of every torch that is drawn now.
+func _light_torches() -> void:
+	for p: Piece in _burning.keys():
+		if not _in_sight.has(p):
+			for f: Node3D in _burning[p]:
+				f.queue_free()
+			_burning.erase(p)
+	for p in _in_sight:
+		if _burning.has(p):
+			continue
+		var made: Array[Node3D] = []
+		for at in p.torches:
+			var node := Fx3D.make("flame", at, TORCH_FLAME)
+			_fires.add_child(node)
+			made.append(node)
+		if not made.is_empty():
+			_burning[p] = made
 
 
 static func _surface(a: Array) -> ArrayMesh:

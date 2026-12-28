@@ -250,7 +250,7 @@ def torch():
     from setkit import models
     real = models._load
     if LITE[0]:
-        one = thinned(real('torch_wall'), .30)
+        one = thinned(real('torch_wall'), .60)
         models._load = lambda i: one
     moved(lambda: larger(lambda: CH.torch(0, 0, 0), 1.35), (0, 1.62, FACE + .03))
     models._load = real

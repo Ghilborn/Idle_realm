@@ -165,6 +165,7 @@ class Made:
 	var ms := 0.0
 	var users := 0
 	var smoke := Vector3.INF  # the mouth of its chimney pot
+	var torches: Array[Vector3] = []  # where the torch beside its door burns
 	var pots := 0.1  # half as wide as that
 	var leaf := {}  # {hinge, angle}: "front_door" is the leaf alone and swings (Door3D); empty: it is shut or open
 	var street: Array = []  # lamps outside: [Vector2, power, reach, true for the door's: it shines through the open door]
@@ -740,6 +741,11 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 			elif not o.is_empty():
 				_put(out, "front_door_open", o)
 			m.street.append([_out_of(s.at, 0.8), 1.6, 4.5, true])
+			var torch: Dictionary = RoofLife.book().castlestone.door_torch
+			if not s.is_empty() and String(s.mesh).begins_with(torch.mesh):
+				var t: Array = torch.east if String(s.mesh).get_slice(" ", 0).ends_with("_r") else torch.south
+				m.torches.append(s.at * Vector3(t[0], t[1], t[2]))
+				m.street.append([_out_of(s.at * Transform3D(Basis.IDENTITY, Vector3(t[0], 0.0, 0.0)), 0.6), 1.6, 4.5])  # (its own light: the door's is only what comes out of the house)
 		elif String(p.id).begins_with("shop_open"):
 			var q := p.duplicate()
 			q.id = String(p.id).replace("open", "closed")
@@ -2289,6 +2295,8 @@ func setup(building: Dictionary) -> bool:
 	_show(_skin)
 	if _skin.smoke != Vector3.INF and posmod(_seed, 3) > 0:
 		_effect("chimney_smoke", _skin.smoke, _skin.pots, "", "closed")
+	for at in _skin.torches:
+		_effect("flame", at, float(RoofLife.book().castlestone.door_torch.size), "B", "closed")
 	make_ms = _skin.ms
 	main_ms = j.main_ms + (Time.get_ticks_usec() - t0) / 1000.0
 	step(0.0)

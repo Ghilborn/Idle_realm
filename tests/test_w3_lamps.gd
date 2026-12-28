@@ -20,7 +20,33 @@ func cases() -> Array:
 		["world3d: underground all but the floor stops light", dungeon_walls],
 		["world3d: the hero's torch moves the light with him", torch],
 		["world3d: the grid rests by day and takes 32 lamps", many_lamps],
+		["world3d: the lamplighter's round", lamplighter],
 	]
+
+
+## Street lamps go on one after the other within ten minutes at dusk; after midnight one weak lamp in three stays, every strong one.
+func lamplighter() -> void:
+	var clock := SkyClock.new()
+	var from := INF
+	var to := 0.0
+	var h := 16.5
+	while h < 18.0:
+		var lit := 0
+		for x in range(0, 65, 8):
+			lit += int(LampKeeper.tended(Vector2(x, 0), float(clock.at(h).lamps), h, false) > 0.5)
+		if lit > 0:
+			from = minf(from, h)
+		if lit < 9:
+			to = maxf(to, h)
+		h += 1.0 / 60.0
+	_check(from > 16.6 and to > from + 0.05 and to - from < 0.25, "the lamps go on from %.2f to %.2f" % [from, to])
+	var late := 0
+	for x in 30:
+		for y in 30:
+			var c := Vector2i(x - 15, y - 15)
+			late += int(LampKeeper.tended(Vector2(c), float(clock.at(2.0).lamps), 2.0, LampKeeper.is_sparse(c, true)) > 0.5)
+			_check(LampKeeper.tended(Vector2(c), float(clock.at(2.0).lamps), 2.0, LampKeeper.is_sparse(c, false)) > 0.5, "a strong lamp is out at two")
+	_check(late == 300, "%d of 900 lamps burn at two" % late)
 
 
 func _check(cond: bool, msg: String) -> void:

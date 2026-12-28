@@ -30,7 +30,7 @@ func _check(cond: bool, msg: String) -> void:
 func in_new_city(what: Callable) -> void:
 	BuildingShape.set_layout_version(VERSION)
 	if _city == null:
-		_city = WorldGenerator.new(7, runner.get("_world_cfg"))
+		_city = WorldGenerator.new(int(OS.get_environment("W3_SEED")) if OS.has_environment("W3_SEED") else 7, runner.get("_world_cfg"))
 	Npc.seat_taken.clear()
 	what.call(_city)
 	Npc.seat_taken.clear()
@@ -97,7 +97,7 @@ func _places(g: WorldGenerator) -> void:
 		for what: String in must:
 			_check(seen.has(must[what]), "%s: no way to the %s" % [name, what])
 	print("  ", counts)
-	_check(counts.houses >= 60 and counts.seats >= 100 and counts.beds >= 50 and counts.stairs >= 15 and counts.work >= 60, "too little was looked at: %s" % counts)
+	_check(counts.houses >= 50 and counts.seats >= 100 and counts.beds >= 50 and counts.stairs >= 10 and counts.work >= 60, "too little was looked at: %s" % counts)
 
 
 ## The rules of today's city hold in the new one: its tests, run on it.

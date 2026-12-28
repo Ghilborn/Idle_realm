@@ -36,6 +36,14 @@ varying flat float lowest;  // 1 = it stands on the plain, in its soil
 varying flat float mirrored;
 varying float night;
 varying float open_;
+varying float sandy;
+
+uniform vec4 stone_hue = vec4(0.0);  // the hue the desert cities give to grey stone, and how much of its own goes (DesertCity)
+vec3 sandstone(vec3 c, float much, float up, float own) {  // the same stone in the hue of the desert's (DesertCity): banded a little, as sand was laid down
+	float l = dot(c, vec3(0.30, 0.55, 0.15));
+	float band = 0.5 + 0.5 * sin(up * 2.6 + own * 3.0 + sin(up * 0.9) * 1.6);
+	return mix(c, mix(c, l * stone_hue.rgb * mix(vec3(1.0, 0.90, 0.80), vec3(1.04, 1.06, 1.10), band), stone_hue.a), much);
+}
 
 void vertex() {
 	at_ = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -46,6 +54,7 @@ void vertex() {
 	dice = INSTANCE_CUSTOM.y;
 	lowest = INSTANCE_CUSTOM.z;
 	mirrored = INSTANCE_CUSTOM.w;
+	sandy = UV.x;  // (of what is `plain`)
 }
 
 // The grain on a face that looks along `n`: x, y, z: how much it leans in the world, w: how deep it lies; `face`: tone.
@@ -129,13 +138,14 @@ void fragment() {
 	float tuft = texture(noise, seen * 0.44 + 0.3).g;
 	float lie = smoothstep(0.42, 0.82, wn.y + (tuft - 0.5) * 0.5);
 	float hollow = smoothstep(0.55, 0.15, b.r) * smoothstep(0.0, 0.45, wn.y);
-	float grown_ = smoothstep(0.50, 0.72, max(lie * 0.72, hollow * 0.60) + (clump - 0.5) * 1.5 + (tuft - 0.5) * 0.7 + 0.10 * (0.66 - pit) - 0.30 * smoothstep(0.55, 0.85, b.r)) * moss * (plain ? 0.5 : 1.0);
+	float grown_ = smoothstep(0.50, 0.72, max(lie * 0.72, hollow * 0.60) + (clump - 0.5) * 1.5 + (tuft - 0.5) * 0.7 + 0.10 * (0.66 - pit) - 0.30 * smoothstep(0.55, 0.85, b.r)) * moss * (plain ? 0.5 * (1.0 - sandy) : 1.0);
 	grown_ *= smoothstep(0.10, 0.40, wn.y + (tuft - 0.5) * 0.4);
 	vec3 turf = texture(tiles_albedo, vec3(seen / 6.8, 1.0)).rgb * tone[7].rgb;
 	float blade = dot(turf, vec3(0.30, 0.55, 0.15)) / max(dot(textureLod(tiles_albedo, vec3(0.5, 0.5, 1.0), 9.0).rgb * tone[7].rgb, vec3(0.30, 0.55, 0.15)), 1e-3);
 	alb *= 1.0 - 0.38 * smoothstep(0.02, 0.25, grown_) * (1.0 - smoothstep(0.25, 0.75, grown_));  // it lies on the stone: a dark rim
 	alb = mix(alb, mix(green * 0.75, turf, 0.28) * (0.45 + 0.55 * clamp(blade, 0.2, 1.9)) * (0.65 + 0.7 * tuft), grown_ * 0.92);
 	bn = normalize(mix(bn, normalize(wn + vec3(tuft - 0.5, 0.0, clump - 0.5)), grown_ * 0.7));
+	alb = sandstone(alb, plain ? sandy : 0.0, at.y, t1) * (plain ? 0.38 : 1.0);  // (it lies in the gaps between the rocks)
 	// where it goes into the rock before it, or into the grass
 	ao *= mix(mix(0.42, 1.0, smoothstep(-0.2, 3.2, high)), mix(0.70, 1.0, smoothstep(-0.05, 0.4, high)), max(lowest, float(plain)));
 	alb = mix(alb, green * 0.42, 0.55 * lowest * smoothstep(0.20, 0.0, high + (tuft - 0.5) * 0.25));

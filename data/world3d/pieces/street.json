@@ -68,5 +68,7 @@
 	"st_broom": {"size": [0.36, 1.45, 0.5], "array": "models_fine"},
 	"st_cave": {"size": [5.82, 3.36, 3.36], "array": "models_fine"},
 	"st_mine_beam": {"size": [2.57, 2.58, 0.75], "array": "models_out"},
-	"st_rail_straight": {"size": [0.61, 0.09, 1.0], "array": "models_out"}
+	"st_rail_straight": {"size": [0.61, 0.09, 1.0], "array": "models_out"},
+	"st_mill_tower": {"size": [4.26, 7.88, 4.61], "array": "library"},
+	"st_mill_blades": {"size": [6.48, 6.48, 0.54], "array": "library"}
 }

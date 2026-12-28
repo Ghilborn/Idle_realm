@@ -20,7 +20,7 @@ Front plan, 17 x 13, the street is below. Furniture along a wall stands in the w
  12   B B # D # # # # # # # # # # # # #     D street door; east of it the planted wall of the terrace (row 12, column 16)
 
 Made with build_set.py tavern_garden --plan=front --bake --data, then this script with --clean (see clean() below), then Godot's import.
-A sample: the back plan waits for the owner's yes.
+Approved by the owner on 2026-12-27.
 """
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -1238,7 +1238,6 @@ def preview_props(S):
 def make(plan, preview):
     S = Set('tavern_garden', W, D, 1, seed=23, storey=H, height=8.6, types=['tavern'], plan=plan, res=1536)
     S.info['since'] = 9  # a new set stays out of the towns of today until the owner has said yes to it (stage_3.md); written every time
-    S.info['waits'] = True  # no town takes it before the owner's yes; --samples=1 lets it stand
     S.focal = [OX, 1.2, 2.0]
     S.view = [8.2, .8, 6.6]
     S.skins = {'plaster': {}}

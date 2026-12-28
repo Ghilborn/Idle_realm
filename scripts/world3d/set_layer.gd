@@ -14,6 +14,8 @@ const VEIL_S := 0.45
 const HOLE_S := 0.35
 const DIM_S := 2.0  # a household's lamps go out
 const EMBERS := 0.3  # the fires after midnight
+const BED := 0.6  # hours: so long there is still light in the bedroom when it is dark downstairs
+const EARLY := {"blacksmith": 1.6, "tavern": 1.4, "inn": 1.4, "provisioner": 1.1, "fishmonger": 1.8}  # hours before dawn that work begins there
 const LIT_EVERY := 12  # cells from door to door: never a longer dark stretch
 const STILL_STEP := 0.066  # seconds: a house where nothing opens or shuts only flickers
 const NIGHT_LIFE := ["tavern", "inn", "brothel"]  # never dark
@@ -36,6 +38,7 @@ class Lot:
 	var hole := 0.0
 	var lamps := 1.0  # strength of B and A it should have now
 	var fires := 1.0
+	var awake := Vector2.ONE  # the windows downstairs and upstairs
 	var waited := 0.0
 	var door := 0.0  # how far its street door stands open
 
@@ -94,6 +97,8 @@ func finish() -> void:
 		if h.node == null and h.kind == "kit":
 			KitHouse.problem_of(h.b)  # (waits for its thread)
 	KitHouse.forget()
+	ShadowBody.forget()
+	OneSkin.forget()
 	Grey3D.drop_material()
 
 
@@ -419,10 +424,21 @@ func hidden(p: Vector3) -> bool:
 		if h.node == null or h == open_house or h.veil > 0.5 or h.rect.has_point(c) or h.rect.end.x <= c.x or h.rect.end.y <= c.y \
 				or h.rect.position.x > c.x + 9 or h.rect.position.y > c.y + 9 or not _covers(h, head):
 			continue
-		var d := head - view.place_of(hero) - Vector3.UP
-		if h.hole < 0.5 or Vector2((d.x - d.z) * sqrt(0.5), d.y * Iso3D.PX_UP / Iso3D.PX - (d.x + d.z) * sqrt(0.125)).length() > HOLE:
+		if h.hole < 0.5 or _from_him(head) > HOLE:
 			return true
 	return false
+
+
+## How far from the middle of the hole round the hero, on the screen.
+func _from_him(p: Vector3) -> float:
+	var d := p - view.place_of(hero) - Vector3.UP
+	return Vector2((d.x - d.z) * sqrt(0.5), d.y * Iso3D.PX_UP / Iso3D.PX - (d.x + d.z) * sqrt(0.125)).length()
+
+
+## Is this a shut house that is only open round the hero, and `p` well outside that hole?
+func beside_hole(c: ScreenSieve.Cover, p: Vector3) -> bool:
+	var h: Lot = c.lot as Lot
+	return h != null and h.node != null and h.veil == 0.0 and h.node.state == "closed" and not h.node.busy() and _from_him(p) > HOLE + 0.5
 
 
 func _stands_before(h: Lot, his: Lot, level: int) -> bool:
@@ -445,6 +461,23 @@ func _stands_before(h: Lot, his: Lot, level: int) -> bool:
 func _light(h: Lot, delta: float) -> void:
 	h.node.strength.B = move_toward(float(h.node.strength.B), h.lamps, delta / DIM_S)
 	h.node.strength.A = move_toward(float(h.node.strength.A), h.fires, delta / DIM_S)
+	if h.node is KitHouse:
+		(h.node as KitHouse).awake = (h.node as KitHouse).awake.move_toward(h.awake, delta / DIM_S)
+
+
+## The windows of a household through the evening: at supper light downstairs and upstairs only a glow, or none; then up to bed, where a
+## lamp burns for BED hours; dark. Before dawn whoever works early lights the ground floor. `late`: hours since nightfall, `off`: when it goes
+## to bed. -> [lamps on, (downstairs, upstairs)]
+static func evening(type: String, storeys: int, dice: float, late: float, off: float) -> Array:
+	var dawn := fposmod(World3DView.DAWN - World3DView.NIGHTFALL, 24.0)
+	var up := [0.0, 0.3, 0.55, 1.0][mini(int(dice * 4.0), 3)] as float
+	if late > dawn or late < off:
+		return [true, Vector2(1.0, up)]
+	if late < off + BED:
+		return [true, Vector2(0.0, 0.8) if storeys > 1 else Vector2(0.45, 0.0)]
+	if late > dawn - float(EARLY.get(type, 0.0)):
+		return [true, Vector2(1.0, 0.0)]
+	return [false, Vector2.ONE]
 
 
 ## Whose lamps burn now: where somebody is awake, where the sign promises it, and one in every stretch of street.
@@ -464,7 +497,9 @@ func _night(delta: float) -> void:
 		var busy_late: bool = String(h.b.get("type", "")) in NIGHT_LIFE or bool(h.b.get("open_at_night", false))
 		var about: Array = people.get(h, [0, 0])  # [who lives or works there, who of them is awake in it]
 		var dice := posmod(hash([int(h.b.get("sid", 0)), h.rect.position]), 1000) / 1000.0
-		var sleeps: bool = night and not busy_late and h != open_house and about[1] == 0 and late > 0.4 + 2.2 * dice
+		var plan := evening(String(h.b.get("type", "")), int(h.b.get("box_stories", h.b.get("stories", 1))), dice, late, 0.4 + 2.2 * dice)
+		var sleeps: bool = night and not busy_late and h != open_house and about[1] == 0 and not plan[0]
+		h.awake = Vector2.ONE if busy_late or h == open_house else (plan[1] if about[1] == 0 else evening("", 1, dice, 0.0, 1.0)[1])
 		h.lamps = 0.0 if sleeps else 1.0
 		h.fires = EMBERS if night and late > 4.0 and not busy_late and about[1] == 0 else 1.0
 		(dark if sleeps else lit).append(h)
@@ -477,6 +512,7 @@ func _night(delta: float) -> void:
 				var d := ((o.b.get("door", o.rect.position) as Vector2i) - door).abs()
 				return maxi(d.x, d.y) <= LIT_EVERY):
 			h.lamps = 1.0
+			h.awake = Vector2(1.0, 0.0)  # (one lamp left burning)
 			lit.append(h)
 
 

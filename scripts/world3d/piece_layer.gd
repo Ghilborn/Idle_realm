@@ -33,7 +33,10 @@ static var _cfg := {}
 static var _street := {}
 static var _spot: ShaderMaterial
 static var _shine: ShaderMaterial
+static var _shine_street: Array[ShaderMaterial] = []  # of street lamps: those that burn all night, those that go out after midnight
 static var _shine_open: ShaderMaterial  # round an open fire: no glass that glows in its middle
+var _tracks := {}  # chunk -> its MeshInstance3D
+var _sails := {}  # Node3D -> seconds for one turn
 var _fires := {}  # flame of a brazier -> its number for FireLight
 static var _flat: PlaneMesh
 static var _card: QuadMesh
@@ -81,6 +84,8 @@ static func _ids() -> Dictionary:
 		for list: Array in cfg()[group].values():
 			for p: Array in list:
 				out[String(p[0])] = true
+	for about: Array in cfg().sails.values():
+		out[String(about[0])] = true
 	for row: Array in (cfg().beds.rows as Array) + [cfg().beds.lawn]:
 		for p: Array in row:
 			out[String(p[0])] = true
@@ -142,7 +147,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 		if Hedges3D.on():
 			_hedges(chunk, job[0])
 		_to_plant.erase(chunk)
-		if view != null and view.ground != null and not job[0].is_empty() and not view.ground.is_settled(chunk * n):
+		if view != null and view.ground != null and not view.ground.is_settled(chunk * n) and (not job[0].is_empty() or String(world.generator.pois.poi_at(chunk * n + Vector2i(n, n) / 2).get("type", "")) == "village"):
 			_to_plant[chunk] = true
 		for list: Array in job[0].values():  # everything stands on the ground as it is drawn: beside a path that lies lower than the land does
 			for i in list.size():
@@ -150,6 +155,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 				t.origin.y = _foot(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5))
 				list[i] = t
 		_plants.set_chunk(chunk, job[0], cfg().foot, LIFT)
+		_mark(chunk)
 		_soften(chunk, job[0])
 		return true
 	for y in range(job[1], mini(int(job[1]) + ROWS, n)):
@@ -225,6 +231,9 @@ func free_chunk(chunk: Vector2i) -> void:
 	_again.erase(chunk)
 	_to_plant.erase(chunk)
 	_plants.drop(chunk)
+	if _tracks.has(chunk):
+		(_tracks[chunk] as Node).queue_free()
+		_tracks.erase(chunk)
 	if view != null and view.grid != null:
 		view.grid.clear_walls("plants %s" % chunk)
 
@@ -237,12 +246,19 @@ func step(delta: float) -> void:
 	if not _to_seat.is_empty() or not _to_plant.is_empty():
 		_seat()
 	_look_at_stalls(delta)
+	if StandIns.wanted() and view != null and is_instance_valid(view.hero):
+		StandIns.tell(view.hero.cell)
 	FrontOnly.step()
 	if _corner != null and _corner.set_up(view):
 		_corner = null
 	_shine.set_shader_parameter("power", float(view.clock.now.lamps))
+	for m in _shine_street:
+		m.set_shader_parameter("power", float(view.clock.now.lamps))
+		m.set_shader_parameter("hour", view.hour)
+		m.set_shader_parameter("zero", Vector2(Iso3D.origin))
 	_shine_open.set_shader_parameter("power", 0.45 * float(view.clock.now.lamps))
 	_burn()
+	_blow()
 	if _drawn_for != Quality3D.step:  # (another step has more or fewer flowers)
 		if _drawn_for >= 0:
 			for chunk: Vector2i in _plants.chunks():
@@ -276,16 +292,8 @@ func shift(by: Vector3) -> void:
 
 ## What grows on a cell goes into `into`. `at`: the cell in its chunk.
 func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
-	if RockSection.wanted() and RockSection.covers(cell, true):
-		return
-	if Mountains3D.wanted() and view.mountains.is_rock(cell):
-		var p := view.mountains.plant_at(cell)
-		if not p.is_empty():
-			var up_ := view.ground.height_at(Vector2(cell) + Vector2(0.5, 0.5))
-			if not into.has(p[0]):
-				into[p[0]] = []
-			into[p[0]].append(Transform3D(Basis(Vector3.UP, _turn(p[0], world.generator.cell_random(cell, 75))).scaled(Vector3.ONE * float(p[1])), Vector3(at.x, up_, at.y)))
-		return
+	if Mountains3D.wanted() and view.mountains != null and view.mountains.is_rock(cell):
+		return  # (its own spruces stand there)
 	var code := plant_of(world.generator, cell)
 	var desert := DesertCity.at(world.generator, cell)
 	if code == "":
@@ -355,11 +363,28 @@ static func _spots() -> void:
 	_spot.shader = preload("res://shaders/world3d/contact.gdshader")
 	_shine = ShaderMaterial.new()
 	_shine.shader = preload("res://shaders/world3d/halo.gdshader")
+	_shine_street = [_shine.duplicate(), _shine.duplicate()]
+	for i in 2:
+		_shine_street[i].set_shader_parameter("tended", 1.0)
+		_shine_street[i].set_shader_parameter("sparse", float(i))
 	_shine_open = _shine.duplicate()
 	_shine_open.set_shader_parameter("glass", 0.0)
 	_flat = PlaneMesh.new()
 	_flat.size = Vector2.ONE
 	_card = QuadMesh.new()
+
+
+## The tracks of carts on the lanes and the square of a village.
+func _mark(chunk: Vector2i) -> void:
+	if _tracks.has(chunk):
+		(_tracks[chunk] as Node).queue_free()
+		_tracks.erase(chunk)
+	var n := world.chunk_size
+	var made := VillageTracks.lay(world.generator, Rect2i(chunk * n, Vector2i(n, n)), _foot)
+	if made != null:
+		made.position = Iso3D.place(chunk * n, 0.0) - Vector3(0.5, 0.0, 0.5)
+		add_child(made)
+		_tracks[chunk] = made
 
 
 # --- props --------------------------------------------------------------------------------------------------------------
@@ -369,6 +394,8 @@ func wants(kind: String) -> bool:
 
 
 func add_item(item: Dictionary) -> Variant:
+	if item.kind == "pier":
+		return _pier(item)
 	var kind := String(item.data.get("kind", ""))
 	if CornerLook.leaves_out(kind):
 		return Node3D.new()
@@ -383,6 +410,8 @@ func add_item(item: Dictionary) -> Variant:
 		var block: Variant = _plain.add_item(item)
 		if block is MeshInstance3D and view != null and (block as MeshInstance3D).mesh.get_surface_count() > 0:
 			_still.add(block, self)
+		if block is Node:
+			StandIns.note(block, kind if kind != "" else String(item.kind), item.cell)
 		return block
 	var node := Node3D.new()
 	node.position = Iso3D.place(item.cell, 0.0) + Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
@@ -393,6 +422,10 @@ func add_item(item: Dictionary) -> Variant:
 		turn = float(posmod(hash([item.cell, "stone"]), 80) - 40)
 	_set_pieces(node, list, turn)
 	_set_on_fire(node, list, item.cell)
+	_set_sails(node, list, turn, item.cell)
+	if kind == "lantern":
+		for shine: Node in node.find_children("Shine", "MeshInstance3D", true, false):
+			(shine as MeshInstance3D).material_override = _shine_street[int(LampKeeper.is_sparse(item.cell, bool(item.data.get("weak", false))))]
 	if cfg().sized.has(kind):
 		node.scale = Vector3.ONE * float(item.data.get("size", cfg().sized[kind])) / float(cfg().sized[kind])
 	if kind.begins_with("stall") or kind.begins_with("chest"):
@@ -408,6 +441,22 @@ func add_item(item: Dictionary) -> Variant:
 		_to_seat[node] = place
 	else:
 		_draw_together(node)
+	return node
+
+
+## A pier with its boats and the town's own lanterns (LampKeeper lights them).
+func _pier(item: Dictionary) -> Node3D:
+	var node := Pier3D.new()
+	node.position = Iso3D.place(item.data.start, 0.0)
+	node.make(world, item.data)
+	add_child(node)
+	StandIns.note(node, "pier", item.data.start)
+	var posts := Pier3D.lamps(world, item.data).map(func(l: Array) -> Array:
+		var at: Vector2 = l[1] - Vector2(item.data.start) - Vector2(0.5, 0.5)
+		return ["st_street_light", at.x, at.y, 0.0, 0.85, l[2]])
+	_set_pieces(node, posts, 0.0)
+	for shine: Node in node.find_children("Shine", "MeshInstance3D", true, false):
+		(shine as MeshInstance3D).material_override = _shine_street[0]
 	return node
 
 
@@ -480,6 +529,34 @@ func _set_on_fire(node: Node3D, list: Array, cell: Vector2i) -> void:
 		holder.add_child(flame)
 		node.add_child(holder)
 		_fires[flame] = LampKeeper.dice_of(cell)
+
+
+## The sails of a windmill: not among the pieces, which are drawn together and stand still.
+func _set_sails(node: Node3D, list: Array, turn: float, cell: Vector2i) -> void:
+	for p: Array in list:
+		var about: Array = cfg().sails.get(p[0], [])
+		if about.is_empty():
+			continue
+		var holder := Node3D.new()
+		holder.name = "Sails"
+		holder.rotation_degrees.y = float(p[3]) + turn
+		holder.scale = Vector3.ONE * float(p[4])
+		var it := piece(about[0], Vector3(about[1], about[2], about[3]))
+		it.set_meta("from", fposmod(cell.x * 0.37 + cell.y * 0.73, 1.0) * TAU)
+		it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		holder.add_child(it)
+		node.add_child(holder)
+		_sails[it] = float(about[4])
+
+
+func _blow() -> void:
+	var t := fposmod(Time.get_ticks_msec() / 1000.0, 3600.0)
+	for it: Variant in _sails.keys():
+		if not is_instance_valid(it):
+			_sails.erase(it)
+			continue
+		var gust := t + 0.6 * sin(t * 0.31)  # (never quite even)
+		(it as Node3D).basis = Basis(Vector3.RIGHT, float(it.get_meta("from")) + gust * TAU / _sails[it]) * Basis(Vector3.UP, PI * 0.5)
 
 
 func _burn() -> void:

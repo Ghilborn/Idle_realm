@@ -153,7 +153,7 @@
 		"village": {"width": 2, "length": [4, 7], "head": [0, 0], "boats": ["rowboat"], "reach": 30}},
 	"dressing": {
 		"_note": "What people leave outside (TownDressing): the most of each in a village, and in a town or city. They stand only on open grass with room round them, or against a plain wall (ladder, broom, sack, bucket), so a place may have fewer.",
-		"village": {"signpost": 1, "boat": 1, "laundry": 2, "outhouse": 2, "flower_tub": 2, "coop": 2, "low_wall": 2, "statue": 0, "ladder": 1, "broom": 2, "sack": 2, "bucket": 2},
+		"village": {"windmill": 2, "notice_board": 1, "signpost": 1, "boat": 1, "laundry": 2, "outhouse": 2, "flower_tub": 2, "coop": 2, "low_wall": 2, "statue": 0, "ladder": 1, "broom": 2, "sack": 2, "bucket": 2},
 		"town": {"signpost": 3, "boat": 2, "laundry": 4, "outhouse": 3, "flower_tub": 8, "coop": 2, "low_wall": 3, "statue": 2, "ladder": 3, "broom": 6, "sack": 5, "bucket": 4}
 	},
 	"hitching": {"_note": "Posts on main-street frontage at side-street mouths (spacing apart) and beside main-street doors. tied_horse_share: share of city posts with a townsfolk horse tied beside them (scenery, 14.8).", "spacing": 7, "tied_horse_share": 0.3},
@@ -227,9 +227,9 @@
 	"sizes_v9": {
 		"_as": {"shop": "general_store_porch", "general_store_porch": "general_store_porch", "workshop": "carpenter", "stable": "stables"},
 		"general_store_porch": {"w": [10, 10], "d": [9, 9]},
-		"tavern": {"w": [16, 18], "d": [12, 13]}, "inn": {"w": [16, 18], "d": [12, 13]}, "house": {"w": [7, 12], "d": [7, 9]},
+		"tavern": {"w": [16, 18], "d": [12, 13]}, "inn": {"w": [16, 18], "d": [12, 13]}, "house": {"w": [8, 12], "d": [8, 9]},
 		"shack": {"w": [6, 6], "d": [5, 6]}, "villa": {"w": [12, 14], "d": [11, 12]}, "manor": {"w": [17, 18], "d": [13, 14]},
-		"castle": {"w": [26, 26], "d": [20, 20]}, "blacksmith": {"w": [12, 13], "d": [10, 11]}, "general_store": {"w": [10, 12], "d": [9, 9]},
+		"castle": {"w": [26, 26], "d": [20, 20]}, "blacksmith": {"w": [11, 12], "d": [10, 10]}, "general_store": {"w": [10, 12], "d": [9, 9]},
 		"alchemist": {"w": [11, 11], "d": [9, 9]}, "bank": {"w": [13, 13], "d": [11, 11]}, "barracks": {"w": [14, 14], "d": [11, 11]},
 		"jail": {"w": [12, 12], "d": [11, 11]}, "bowyer": {"w": [11, 11], "d": [9, 9]}, "carpenter": {"w": [13, 13], "d": [10, 10]},
 		"provisioner": {"w": [11, 11], "d": [9, 9]}, "fishmonger": {"w": [11, 11], "d": [9, 9]}, "tailor": {"w": [11, 11], "d": [9, 9]},
@@ -247,7 +247,8 @@
 		"tier": {"site": 280, "wall_radius": 88, "wards": 14, "ward_spacing": 28, "main_width": 5}},
 	"_town_v9": "Over tiers.town and tiers.village in layout version 9.",
 	"town_v9": {"edge_inset": 8, "fence_inset": 4, "lane_len": [26, 32], "gap": 2},
-	"village_v9": {"home_radius": 30},
+	"_village_v9": "houses: homes of their own besides the farmhouses (homes). No fields before the crops are made (S3-13).",
+	"village_v9": {"site": 92, "green": [18, 13], "home_radius": 42, "entries": [3, 3], "houses": [5, 8], "homes": [1, 2], "fields": [0, 0]},
 	"_not_placed_v9": "Types that layout version 9 no longer places (SETS.md 3): SettlementLayout._leave_out.",
 	"not_placed_v9": ["smelter", "armoury", "baker", "butcher", "smokehouse", "weaver", "dyer", "tanner", "mason", "cooper", "miners_hut", "boat_shed", "potter"],
 	"yards_v9": {

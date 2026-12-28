@@ -83,6 +83,8 @@ func opens_like_a_set() -> void:
 	k.step(0.2)
 	_check(k.gone("roof_0") > k.gone("roof_5"), "the roof does not go row by row")
 	k.step(2.0)
+	k.step(0.1)
+	_check(k._dark.size() > 0 and not k._dark[0].visible and k._parts.front_wall.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "open, but the closed house throws the shadow")
 	_check(not k.busy() and k.gone("roof_5") == 1.0 and k.gone("in_floor") == 0.0 and k.gone("stub") == 0.0, "open: the room does not show")
 	_check(k.lights().size() >= 2 and k.triangles().open <= 40000, "%d lamps, %s triangles" % [k.lights().size(), k.triangles()])
 	var solid: Dictionary = {}
@@ -97,6 +99,9 @@ func opens_like_a_set() -> void:
 	_check(k.inside() not in k.floors()[0].solid and k.outside() not in k.floors()[0].solid, "the way in is shut")
 	k.open("closed")
 	k.step(1.0)
+	k.step(0.1)
+	_check(k.triangles().open > 0 and k._dark.all(func(d: MeshInstance3D) -> bool: return d.visible) and (Quality3D.step >= KitHouse.FULL_SHADE or k._parts.roof_0.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF),
+			"shut again, but its parts still throw their own shadows")
 	_check(not k.busy() and k.gone("roof_5") == 0.0, "it does not close")
 	k.step(KitHouse.DROP_AFTER + 1.0)
 	k.step(0.1)

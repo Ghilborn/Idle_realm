@@ -33,6 +33,8 @@ extends RefCounted
 ## user://characters/ are copied to user://backups/before_v<VERSION>/ (once).
 
 const VERSION := 16
+const NEW_CITY := 9  # the city layout into which every older save moves (world rebuild S3-07), as soon as new games have it
+const NEW_CITY_BACKUP := "user://backups/before_new_city"
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
@@ -88,6 +90,9 @@ static func read(path: String = PATH, set_layout: bool = true) -> Dictionary:
 	if version < VERSION:
 		backup_before_migration(path)
 	var d := migrate(v)
+	if BuildingShape.CURRENT >= NEW_CITY and int(d.get("layout_version", 1)) < NEW_CITY:
+		backup_before_migration(path, NEW_CITY_BACKUP)
+		move_to_layout(d, BuildingShape.CURRENT)
 	if set_layout:
 		BuildingShape.set_layout_version(int(d.get("layout_version", 1)))
 		WorldGenerator.biome_scale = int(d.get("biome_scale", 1))  # (missing = made before the big biomes)
@@ -96,11 +101,27 @@ static func read(path: String = PATH, set_layout: bool = true) -> Dictionary:
 	return d
 
 
-## Copies the save file and the characters folder to user://backups/before_v<VERSION>/, once (a
+## Marks a save for the city of a newer layout `v` (world rebuild S3-07): the world is made again in it from the same seed, and what refers
+## to the old city is found anew when the save is restored (restore_world, restore_hero: `layout_from`). Happens by itself once
+## BuildingShape.CURRENT is NEW_CITY.
+static func move_to_layout(d: Dictionary, v: int) -> void:
+	var was := int(d.get("layout_version", 1))
+	if was >= v:
+		return
+	for part: String in ["hero", "world"]:
+		var p: Dictionary = d.get(part, {})
+		p["layout_from"] = mini(int(p.get("layout_from", was)), was)
+		d[part] = p
+	var h: Dictionary = d["hero"]
+	h.erase("plot_cache")
+	(h.get("horse", {}) as Dictionary).erase("stable")
+	d["layout_version"] = v
+
+
+## Copies the save file and the characters folder to user://backups/before_v<VERSION>/ (or `root`), once (a
 ## copy already there is never overwritten, so the first, untouched one survives). Returns true if
 ## a backup of `path` exists afterwards.
-static func backup_before_migration(path: String) -> bool:
-	var root := BACKUP_DIR % VERSION
+static func backup_before_migration(path: String, root: String = BACKUP_DIR % VERSION) -> bool:
 	DirAccess.make_dir_recursive_absolute(root)
 	var dest := root.path_join(path.get_file())
 	if not FileAccess.file_exists(dest):
@@ -579,7 +600,7 @@ static func restore_world(world: WorldMap, w: Dictionary) -> void:
 	gen.dungeons.defeated_bosses = (w.get("defeated_bosses", {}) as Dictionary).duplicate()
 	gen.dungeons.boss_defeated = (w.get("boss_defeated", {}) as Dictionary).duplicate()
 	world.resources._state = (w.get("resources", {}) as Dictionary).duplicate(true)
-	if int(w.get("migrated_from", VERSION)) < 2 or int(w.get("layout_from", BuildingShape.CURRENT)) < BuildingShape.CURRENT:
+	if int(w.get("migrated_from", VERSION)) < 2 or int(w.get("layout_from", BuildingShape.layout_version)) < BuildingShape.layout_version:
 		_migrate_world_v1(world)  # (v1: the old town's surroundings; a new layout: the old city's houses and clearings)
 
 
@@ -672,7 +693,7 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.returning_to_boss = d.get("returning_to_boss", null)
 	h.fish_log = (d.get("fish_log", {}) as Dictionary).duplicate()
 	h.trophies = (d.get("trophies", []) as Array).duplicate()
-	var relayout := int(d.get("layout_from", BuildingShape.CURRENT)) < BuildingShape.CURRENT
+	var relayout := int(d.get("layout_from", BuildingShape.layout_version)) < BuildingShape.layout_version
 	var old_plot: Dictionary = (d.get("city_plot", {}) as Dictionary).duplicate()
 	h.city_plot = {} if relayout else old_plot  # (a new layout: the old plot's id and rect mean nothing; see _restore_house_relayout)
 	if not h.city_plot.is_empty() and CityPlots.plot(h.world().generator, int(h.city_plot["sid"])).is_empty():
@@ -685,7 +706,16 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h._refresh_look()
 	var from := int(d.get("migrated_from", VERSION))
 	var moved_from := Rect2i()  # where the house stood, if the layout change moved it
-	if d.has("house"):
+	var old_land := _land_rect(d)
+	var shift := Vector2i.ZERO  # how far the hero's land went
+	if relayout and old_land.has_area():
+		shift = _move_land(h, d, old_land)
+	if shift != Vector2i.ZERO:
+		pass  # (the house went with it)
+	elif relayout and old_land.has_area() and d.has("house") and old_land.encloses((d["house"] as Dictionary)["rect"]):
+		var kept: Dictionary = d["house"]
+		Housing.restore(h, String(kept["deed"]), kept["rect"], kept.get("storage", {}), kept.get("furniture", {}), float(kept.get("built_at", 0.0)))
+	elif d.has("house"):
 		var hd: Dictionary = d["house"]
 		if from < 2 and not _old_house_fits(h, hd["rect"]):
 			_refund_house(h, hd)
@@ -695,8 +725,13 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 			Housing.restore(h, String(hd["deed"]), hd["rect"], hd.get("storage", {}), hd.get("furniture", {}), float(hd.get("built_at", 0.0)))
 	if relayout and not d.has("house") and not old_plot.is_empty():
 		_reown_plot(h, old_plot)  # (a plot with no house on it: the city's one plot is theirs now)
-	Land.restore(h, d.get("land", {}) if d.get("land", {}) is Dictionary else {})
-	Farming.restore(h, d.get("farm", []) if d.get("farm", []) is Array else [])
+	if shift == Vector2i.ZERO:
+		Land.restore(h, d.get("land", {}) if d.get("land", {}) is Dictionary else {})
+	var farm: Array = (d.get("farm", []) as Array).duplicate(true) if d.get("farm", []) is Array else []
+	for crop: Dictionary in farm:
+		crop["x"] = int(crop["x"]) + shift.x
+		crop["y"] = int(crop["y"]) + shift.y
+	Farming.restore(h, farm)
 	var moved_out := Rect2i()  # (v16: where a city house stood before it moved out onto land)
 	if from < 16:
 		var moved := Land.migrate(h)  # (v16: houses only on the hero's own land outside the city)
@@ -713,7 +748,12 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 		h.say("life", {"text": "%s wakes in the city that has grown where the old town stood. Skills, purse and bank are as they were." % h.hero_name})
 	else:
 		var at: Vector2i = d.get("cell", h.cell)
-		if relayout:
+		if shift != Vector2i.ZERO and old_land.has_point(Upstairs.locate(at)["world"]):
+			var there: Vector2i = Vector2i(Upstairs.locate(at)["world"]) + shift  # (at home: at the same place of the land that moved)
+			at = h.house.inside() if h.house != null and h.house.rect.has_point(there) else _safe_cell(h, there)
+		elif relayout and shift == Vector2i.ZERO and old_land.has_point(Upstairs.locate(at)["world"]) and h.world().generator.is_walkable(at):
+			pass  # (at home, on land that stays as it is)
+		elif relayout:
 			at = _migrated_cell(h, at, moved_from)
 		elif moved_out.has_area() and h.house != null and moved_out.has_point(Upstairs.locate(at)["world"]):
 			at = h.house.inside()  # (v16: in the city house that moved out: in the same house, on its land)
@@ -728,6 +768,67 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 		h.teleport(at)
 	if d.has("voyage"):  # (last: the teleport above would end a trip)
 		Sailing.restore(h, d["voyage"], d.get("plan", {}))  # back on the boat, in the phase it was saved in
+
+
+# --- Land that a new city layout has grown over (world rebuild S3-07) --------------------------
+
+static func _land_rect(d: Dictionary) -> Rect2i:
+	var land: Variant = d.get("land", {})
+	if not land is Dictionary or not (land as Dictionary).has("rect"):
+		return Rect2i()
+	var a: Array = land["rect"]
+	return Rect2i(int(a[0]), int(a[1]), int(a[2]), int(a[3]))
+
+
+## Is the hero's land still open country, or do the city, a place or a road of the new layout lie on it?
+static func _land_stands(gen: WorldGenerator, land: Rect2i) -> bool:
+	if gen.town != null and land.grow(2).intersects(gen.town.clearing):
+		return false
+	for y in range(land.position.y, land.end.y):
+		for x in range(land.position.x, land.end.x):
+			var c := Vector2i(x, y)
+			if gen.structures.has(c):
+				continue
+			var t := gen.tile_at(c)
+			if not Housing.FLAT.has(t) and t != WorldGenerator.Tile.TREE and not Land._natural_wall(gen, c):
+				return false
+	return gen.pois.poi_at(land.get_center()).is_empty()
+
+
+## Land that cannot stay goes to the nearest open country of the same size, with its house, stored goods, furniture and what was paid for it
+## (the crops: restore_hero). Returns how far it went, ZERO when it stays.
+static func _move_land(h: Hero, d: Dictionary, land: Rect2i) -> Vector2i:
+	var world := h.world()
+	var gen := world.generator
+	if _land_stands(gen, land):
+		return Vector2i.ZERO
+	var no_beach := func(r: Rect2i) -> bool: return Land._sand_share(gen, r) <= float(Land.data().get("max_sand_share", 0.25))
+	var target := Housing.find_plot_near(gen, land.size, land.get_center(), 500, no_beach)
+	if not target.has_area():
+		target = Housing.find_plot_near(gen, land.size, land.get_center(), 500)
+	if not target.has_area():
+		return Vector2i.ZERO  # (never seen)
+	var shift := target.position - land.position
+	var hd: Dictionary = d.get("house", {})
+	world.clear_structure(land)
+	gen.safe_rects.erase(land)
+	if not hd.is_empty():
+		gen.safe_rects.erase((hd["rect"] as Rect2i).grow(int(Housing.data().get("plot", {}).get("margin", 2))))
+	h.land = {}
+	Land.buy(h, target, true)
+	h.land["paid"] = int((d["land"] as Dictionary).get("paid", 0))
+	if not hd.is_empty():
+		var deed := String(hd["deed"])
+		h.bag.add(deed, 1)  # (Housing.place takes one)
+		var built := Housing.place(h, deed, Rect2i((hd["rect"] as Rect2i).position + shift, (hd["rect"] as Rect2i).size))
+		built.built_at = float(hd.get("built_at", built.built_at))
+		built.furniture = (hd.get("furniture", {}) as Dictionary).duplicate()
+		built.storage.items = (hd.get("storage", {}) as Dictionary).duplicate()
+		built.storage.capacity = built.capacity()
+		Housing.sync_props(h)
+	h.say("life", {"text": "The city has grown over %s's land. The city gave the same plot a little way off, with %s." % [h.hero_name,
+		"the house, its contents and every crop" if not hd.is_empty() else "its fence and every crop"]})
+	return shift
 
 
 # --- Moving to the open-cities layout (save version 4) --------------------------------------

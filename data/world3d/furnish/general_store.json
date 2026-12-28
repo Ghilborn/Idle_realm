@@ -11,40 +11,39 @@
 		"shop_floor": {
 			"focal": ["counter"],
 			"corners": ["shelf"],
-			"corners_vary": false,
-			"middle": ["goods_table", "goods_table", "goods_table"],
-			"isle_cells": 16,
-			"walls": ["shelf@W", "shelf@W", "shelf@N", "shelf@N"],
-			"walls_alone": ["stove@N", "desk@N", "cask_rack@N", "shelf@N"],
+			"corners_vary": false, "corners_on": "N",
+			"rows": ["goods_table", "goods_table", "goods_table"],
+			"front_tight": true,
+			"walls": ["stove@N@far", "desk@N@far", "shelf@W", "shelf@N", "keg_stack@W", "crate_stack@W", "grain_sacks@N", "crate_stack@N"],
+			"walls_alone": ["cask_rack@W", "shelf@N"],
 			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
-			"front": ["grain_barrel", "grain_barrel", "grain_barrel", "grain_sacks", "low_crates", "baskets", "low_crates"],
+			"front": ["grain_barrel", "grain_barrel", "grain_barrel", "low_crates"],
 			"small": [],
-			"fill": 0.55
+			"fill": 0.66
 		},
 		"storeroom": {
 			"corners": ["cask_rack", "shelf"],
-			"corners_vary": false,
-			"middle": ["goods_table"],
-			"isle_cells": 16,
-			"walls": ["stove@N", "desk@N", "shelf@N", "shelf@W"],
+			"corners_vary": false, "corners_on": "N",
+			"front_tight": true,
+			"walls": ["stove@N", "desk@N", "shelf@N", "crate_stack@W", "grain_sacks@W"],
 			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
-			"front": ["grain_barrel", "low_crates", "grain_sacks"],
+			"front": ["grain_barrel", "low_crates"],
 			"small": [],
-			"fill": 0.55
+			"fill": 0.66
 		},
 		"bedroom": {
 			"stations": ["bed"],
 			"with": [{"tag": "nightstand", "at": "head", "of": "bed"}, {"tag": "chest", "at": "foot", "of": "bed"}],
 			"corners": ["wardrobe"],
-			"corners_vary": false,
-			"walls": ["washstand@W", "wardrobe@N", "desk@N"],
+			"corners_vary": false, "corners_on": "N",
+			"walls": ["washstand@W", "desk@N"],
 			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
 			"small": [],
 			"fill": 0.6
 		}
 	},
 	"pieces": {
-		"wardrobe": {"sizes": [[1, 1]], "place": "wall", "unique": false},
+		"wardrobe": {"sizes": [[1, 1]], "place": "wall", "unique": true},
 		"shelf": {"sizes": [[2, 1], [1, 1]], "place": "wall", "back_wall_only": true, "outer_strict": true},
 		"bookshelf": {"sizes": [[1, 1]], "place": "wall"},
 		"hutch": {"sizes": [[1, 1]], "place": "wall"},
@@ -54,12 +53,14 @@
 		"dining_bench": {"sizes": [[2, 1]], "place": "centre", "role": "seat"},
 		"kitchen_table": {"sizes": [[2, 1]], "place": "centre", "unique": true},
 		"grain_barrel": {"sizes": [[1, 1]], "place": "centre"},
-		"grain_sacks": {"sizes": [[1, 1]], "place": "wall"},
+		"grain_sacks": {"sizes": [[1, 1]], "place": "wall", "back_wall_only": true, "outer_strict": true},
+		"crate_stack": {"sizes": [[1, 1]], "place": "wall", "back_wall_only": true, "outer_strict": true},
+		"keg_stack": {"sizes": [[1, 1]], "place": "wall", "back_wall_only": true, "outer_strict": true},
 		"low_crates": {"sizes": [[1, 1]], "place": "centre"},
 		"baskets": {"sizes": [[1, 1]], "place": "centre"},
 		"stove": {"sizes": [[1, 1]], "place": "wall", "back_wall_only": true, "outer_strict": true, "unique": true},
 		"cask_rack": {"sizes": [[2, 1]], "place": "wall", "back_wall_only": true, "outer_strict": true, "unique": true},
-		"goods_table": {"sizes": [[2, 1]], "place": "centre"}
+		"goods_table": {"sizes": [[3, 1], [2, 1]], "place": "centre"}
 	},
 	"clutter": {
 		"dressing": {"common": 1},

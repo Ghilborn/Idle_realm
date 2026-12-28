@@ -59,6 +59,7 @@ const FLOOR := 0.006  # how high a floor lies over the ground of its storey
 const BOARDS := 5  # floor boards beside each other in one cell, as narrow as the old kit's
 const BOARD := 1.75  # how long one is
 const GAP := 0.007  # the joints of all floors
+const COALS: Array[String] = ["sn_forge_m", "sn_smelter_m"]  # models with painted coals or molten metal that glow
 const OAK := [28.5 / 64.0, 1.6, Color(0.47, 0.375, 0.315)]  # the sculpted faces of library_faces.json: the layer a vertex names, how many units its picture covers, the tint
 const FLAG := [26.5 / 64.0, 2.0, Color(0.47, 0.43, 0.365), Color(0.325, 0.30, 0.26)]  # the light stones and the dark ones
 const TILE := [27.5 / 64.0, 3.0, Color(0.50, 0.235, 0.135), Color(0.35, 0.135, 0.095)]
@@ -77,6 +78,7 @@ var size := Vector2i.ONE
 var state := "closed"  # closed, in, up_in
 var lamps := 1.0  # how far the lamps are lit now
 var strength := {"A": 1.0, "B": 1.0, "C": 1.0}
+var awake := Vector2.ONE  # how brightly the windows downstairs and upstairs are lit, seen from the street (SetLayer._evening)
 var fire := {"A": Vector3.ZERO, "B": Vector3.ZERO, "C": Vector3.ZERO}
 var by_itself := true
 var clock: SkyClock
@@ -318,8 +320,20 @@ static func _book() -> Dictionary:
 		for cover: String in LININGS:
 			_numbers["lining" + cover] = _lining(LININGS[cover])
 		_glaze(_numbers.get("lantern", {}))
+		for n in COALS:
+			_kindle(_numbers.get(n, {}))
 	_lock.unlock()
 	return _numbers
+
+
+## Tells what holds painted coals from other models (their layers less a third), so that set_lit.gdshader can let the coals glow and flicker.
+static func _kindle(model: Dictionary) -> void:
+	if model.is_empty():
+		return
+	var c: PackedColorArray = model.arrays[Mesh.ARRAY_COLOR]
+	for i in c.size():
+		c[i].a = (floorf(c[i].a * 64.0) + 0.15) / 64.0
+	model.arrays[Mesh.ARRAY_COLOR] = c
 
 
 ## Tells the glass of a wall lantern from windows (its layer less a quarter) and says in red and green how high and how far across each
@@ -508,6 +522,8 @@ static func _refresh() -> void:
 			_stale[n] = false
 			if n == "lantern":
 				_glaze(_numbers[n])
+			elif n in COALS:
+				_kindle(_numbers[n])
 
 
 # --- asking for a house ------------------------------------------------------------------------------------------------------------
@@ -1252,7 +1268,7 @@ static func steps(view: Array) -> Array:
 			ends[(_at(p) - half).snapped(Vector2(0.5, 0.5))] = true
 	var out: Array = []
 	for p: Dictionary in view:
-		if p.role == "stub" and not String(p.id).begins_with("stub_door"):
+		if p.role == "stub" and not String(p.id).begins_with("stub_door") and not String(p.sheet).ends_with("_log"):  # (a wall of logs ends at a post: _wall_post)
 			var east := int(p.dir[0]) != 0
 			var left := Vector2(0.0, 0.5) if east else Vector2(-0.5, 0.0)  # (the model's left end)
 			for side: String in ["l", "r"]:
@@ -1277,6 +1293,9 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 				continue
 			if p.role == "post" and not p.has("clip") and _far_corner(Vector2(p.u, p.v), shape):  # (its outer stones or logs would stick through the plaster)
 				continue
+			if p.role == "post" and not p.has("clip") and String(p.sheet).ends_with("walls4_log"):
+				_wall_post(out, pre + "in_walls", Vector2(p.u, p.v), shape, corner, j.up * storey_, seen)
+				continue
 			var s := spot(p, corner, dice, seen, j.up * storey_)
 			if s.is_empty():
 				continue
@@ -1296,6 +1315,22 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 		var f: Dictionary = plans[i] if i < plans.size() else {}
 		_rooms_of(out, m, j, f, i, shape)
 	return out
+
+
+## The logs of the outside cross at a corner and would lie in the room: seen from inside there stands a squared post (the owner, 28 December).
+static func _wall_post(out: Dictionary, part: String, at: Vector2, shape: Array[Rect2i], corner: Vector2, y: float, seen: Dictionary) -> void:
+	var q := (at + Vector2(0.51, 0.51)).floor()
+	if seen.has(q):
+		return
+	seen[q] = true
+	var to := Vector2.ZERO
+	var there := 0
+	for c: Vector2 in [Vector2(0, 0), Vector2(-1, 0), Vector2(0, -1), Vector2(-1, -1)]:
+		if shape.any(func(r: Rect2i) -> bool: return r.has_point(Vector2i(q + c))):
+			to += c + Vector2(0.5, 0.5)
+			there += 1
+	var p := q - corner + to.sign() * (0.04 if there == 3 else 0.09)
+	_put(out, part, {"mesh": "wall_post", "id": "room", "roof": false, "at": Transform3D(Basis.IDENTITY, Vector3(p.x, y, p.y))})
 
 
 ## Does something tall stand before this piece of a far wall? In new worlds a window there gives way to plain wall.
@@ -1387,6 +1422,10 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 	for r: Dictionary in f.get("rooms", []):
 		kinds[r.id] = "%s/%s" % [j.b.get("type", ""), r.get("type", "")]
 	for p: Dictionary in f.get("furniture", []):
+		if full and p.tag == "counter":  # (it runs on to the wall at one end, over the row nobody walks)
+			p = p.duplicate()
+			var on := Vector2i(1, 0) if p.facing in ["S", "N"] else Vector2i(0, 1)
+			p["to_wall"] = [[-on, p.cell - on], [on, p.cell + (p.size as Vector2i) * on]].filter(func(e: Array) -> bool: return rim.has(e[1])).map(func(e: Array) -> Vector2i: return e[0])
 		_furnish(out, m, p, corner, pre + "furniture", y, tops, level, kinds.get(p.get("room", -1), ""))
 	for rug in Furnish.rugs(j.b, f, corner):  # (only the picture has them)
 		var wide: Vector2 = rug.big if rug.turn == 0.0 else Vector2(rug.big.y, rug.big.x)
@@ -1419,23 +1458,35 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 
 
 ## The walls inside a furnished house of a new world: as high as a room round the bedroom in the corner toward the viewer, and none between rooms that are
-## open to each other (InteriorLayout._open_rooms). Never a low one (the owner, 27 December).
+## open to each other (InteriorLayout._open_rooms). Never a low one (the owner, 27 December). They run on through the outer row to the house's own
+## walls, those toward the viewer too: no gap at their ends (the owner, 28 December).
 static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionary, room_of: Dictionary, gates: Dictionary, corner: Vector2i, part: String, y: float, level: int) -> void:
 	var shut := {}  # pairs of rooms with a wall between them
 	for c: Vector2i in room_of:
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
 			if room_of.has(c + d) and room_of[c + d] != room_of[c] and not gates.has([c, c + d]):
 				shut[[room_of[c], room_of[c + d]]] = true
+	var ends := {}  # where a piece of wall ends -> the ways it goes from there
 	for c: Vector2i in whose:
 		for e: Array in [[Vector2i(1, 0), 90.0], [Vector2i(0, 1), 0.0]]:
 			var o: Vector2i = c + e[0]
 			if whose.has(o) and shut.has([whose[c], whose[o]]):
-				if not room_of.has(c) and not room_of.has(o):  # (in the outer row toward the viewer the wall outside is cut low already)
-					continue
 				var a := Vector2(c - corner) + Vector2(0.5, 0.5) + Vector2(e[0]) * 0.5
-				if not gates.has([c, o]):
+				if not gates.has([c, o]) and room_of.has(o):
 					m.inner[[level, o, "W" if (e[0] as Vector2i).x != 0 else "N"]] = true
 				_put(out, part, {"mesh": "room_full_door" if gates.has([c, o]) else "room_full", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
+				var along := Vector2(e[0].y, e[0].x)
+				for s: float in [-1.0, 1.0]:
+					var n := a + along * 0.5 * s
+					if not ends.has(n):
+						ends[n] = []
+					ends[n].append(-along * s)
+	for n: Vector2 in ends:  # a post where a wall ends, turns or meets another; at the house's own walls it stands clear of them
+		var ways: Array = ends[n]
+		if ways.size() == 2 and ways[0] == -ways[1]:
+			continue
+		var p: Vector2 = n + ways[0] * 0.11 if ways.size() == 1 else n
+		_put(out, part, {"mesh": "room_post", "id": "room", "roof": false, "at": Transform3D(Basis.IDENTITY, Vector3(p.x, y, p.y))})
 
 
 ## A wooden floor as one model: narrow boards of sculpted oak, along the first room and across the next, over a dark ground that shows in the joints.
@@ -1584,6 +1635,9 @@ static func _hang_sides(out: Dictionary, m: Made, kinds: Dictionary, whose: Dict
 					continue
 				var mesh := name_.get_slice("@", 0)
 				var wide: float = _numbers[mesh].box.size.x
+				var juts: float = maxf(0.0, _numbers[mesh].box.size.z - 0.10) * 0.8  # (a deep shelf hides the window behind it)
+				var began := at
+				var hung := false
 				while at < from.size():
 					var c: Vector2i = from[at]
 					at += 1
@@ -1593,14 +1647,17 @@ static func _hang_sides(out: Dictionary, m: Made, kinds: Dictionary, whose: Dict
 						need.append_array([c + along, c - along] as Array[Vector2i])
 					if need.any(func(q: Vector2i) -> bool: return full.has(q) or taken.has(q) or doors.has(q) or whose.get(q, -1) != whose[c] or not q in cells) \
 							or not whose.has(c + along) or not whose.has(c - along) \
-							or m.panes[level].any(func(t: Transform3D) -> bool: return Vector2(t.origin.x, t.origin.z).distance_to(a + way * 0.5) < wide * 0.5 + 0.35):
+							or m.panes[level].any(func(t: Transform3D) -> bool: return Vector2(t.origin.x, t.origin.z).distance_to(a + way * 0.5) < wide * 0.5 + 0.30 + juts):
 						continue
 					for q in need:
 						taken[q] = true
 					var off := 0.07 if m.inner.has([level, c, key[1]]) else BACK
 					_put(out, part + ("_m" if mesh.ends_with("_m") else ""), {"mesh": mesh, "id": "on_walls", "at": Transform3D(Basis(Vector3.UP, 0.0 if key[1] == "N" else PI * 0.5),
 						Vector3(a.x - way.x * off, y + float(name_.get_slice("@", 1) if name_.contains("@") else "0"), a.y - way.y * off))})
+					hung = true
 					break
+				if not hung:  # (too wide for this wall: the next one may fit where this one did not)
+					at = began
 
 
 ## One piece of the layout: turned, against its wall or in the middle of its cells, a little smaller where it is too big for them.
@@ -1658,14 +1715,16 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		if tag in ["bed", "bunk", "straw_bed", "sickbed"]:
 			s = Vector2(minf(1.05 / along, 1.0) * wide, clampf(deep * 0.92 / across, 0.75, 1.25))
 	if k.has("scale"):
-		s = Vector2.ONE * float(k.scale)
+		s = Vector2.ONE * float((k.scale as Dictionary).get(str(int(wide)), 1.0) if k.scale is Dictionary else k.scale)  # (by its length in cells, or always the same)
 		many = 1
-	var tall := clampf((s.x + s.y) * 0.5, 0.82, 1.0) if not k.has("scale") else float(k.scale)
+	s.y *= float(k.get("deep", 1.0))  # (a cabinet slimmer than its model)
+	var tall := clampf((s.x + s.y) * 0.5, 0.82, 1.0) if not k.has("scale") else s.x
 	var start := Vector2(f.cell - corner)
 	var mid := start + big * 0.5
 	var side := Vector2(absf(way.y), absf(way.x))
 	if place == "wall" or place == "set":  # its back on the wall behind it
-		mid = start + big * 0.5 - way * (deep * 0.5 - BACK - across * s.y * 0.5)
+		var back := 0.07 if m.inner.has([level, f.cell, "N" if f.facing == "S" else "W"]) and f.facing in ["S", "E"] else BACK  # (a wall between two rooms is thin, and lies on the edge of the cell)
+		mid = start + big * 0.5 - way * (deep * 0.5 - back - across * s.y * 0.5)
 	if f.get("on_front", false):
 		mid -= way * 0.3
 	mid += way * float(PULL.get(tag, 0.0)) + (f.get("shift", Vector2.ZERO) as Vector2)
@@ -1685,6 +1744,9 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		var p := mid + side * ((i + 0.5) * wide / many - wide * 0.5)
 		_put(out, own, {"hue": k.get("hue", []), "mesh": mesh if i == 0 or whole else String(choice[(dice + i) % choice.size()]), "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
 	var here: Transform3D = out[own][-1].at
+	for on: Vector2i in f.get("to_wall", []):
+		var p := mid + Vector2(on) * (wide * 0.5 + 0.44)
+		_put(out, own, {"hue": k.get("hue", []), "mesh": choice[0], "id": tag, "at": Transform3D(basis_ * Basis.from_scale(Vector3(0.88, 1.0, 1.0)), Vector3(p.x, y, p.y) - middle)})
 	if k.has("fire"):  # [out from its middle, height, size]
 		m.fires[[level, f.id]] = [here * Vector3(0.0, k.fire[1], k.fire[0]), k.fire[2]]
 	if k.has("steam"):
@@ -2381,10 +2443,11 @@ func _show(m: Made) -> void:
 		add_child(mi)
 		_parts[part] = mi
 		if part == "whole":
+			_cast_for = -1
 			for shade: ArrayMesh in m.shades:
-				if shade != null:
+				if shade != null and not has_node("Shade%d" % m.shades.find(shade)):  # (it stays when the rooms come)
 					var dark := MeshInstance3D.new()
-					dark.name = "Shade"
+					dark.name = "Shade%d" % m.shades.find(shade)
 					dark.mesh = shade
 					dark.material_override = _plain()
 					dark.layers = FrontLayer.BOTH
@@ -2393,7 +2456,6 @@ func _show(m: Made) -> void:
 					_dark.append(dark)
 					if shadows != null:
 						shadows.add(dark, m.shade_corners.get(shade, PackedVector3Array()))
-			_cast_for = -1
 		_gone[part] = goal(part, state)
 		_wait[part] = 0.0
 
@@ -2409,14 +2471,23 @@ func sift(picture: Rect2) -> void:
 			_parts[part].layers = 1 if picture.intersects(_skin.frames[part]) or Quality3D.step >= FULL_SHADE else 0
 
 
-## The stand-in throws the shadow at every quality step; on Ultra the beams that are seen throw theirs too.
+## The stand-in throws the shadow at every quality step; on Ultra the beams that are seen throw theirs too. A house whose rooms are there
+## but that is still shut (he walks by its door) keeps the stand-in: its parts throw no shadow until it opens.
 func _cast() -> void:
-	if _dark.is_empty() or _cast_for == Quality3D.step:
+	var shut := state == "closed" and not busy()
+	var now := Quality3D.step * 4 + int(shut) * 2 + int(_rooms != null)
+	if _dark.is_empty() or _cast_for == now:
 		return
-	_cast_for = Quality3D.step
+	_cast_for = now
+	var stand_in := _parts.has("whole") or shut and Quality3D.step < FULL_SHADE
 	for dark in _dark:
-		dark.visible = _parts.whole.visible
+		dark.visible = stand_in
 	for part: String in _parts:
+		if _rooms != null and _rooms.parts.has(part) and not _skin.parts.has(part):
+			var mi: MeshInstance3D = _parts[part]
+			if not mi.has_meta("casts"):
+				mi.set_meta("casts", mi.cast_shadow)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if stand_in else mi.get_meta("casts")
 		if part.begins_with("whole"):
 			_parts[part].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if Quality3D.step < FULL_SHADE else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 
@@ -2431,10 +2502,6 @@ static func _plain(room := false) -> StandardMaterial3D:
 
 
 func _drop(part: String) -> void:
-	if part == "whole":
-		for dark in _dark:
-			dark.queue_free()
-		_dark.clear()
 	_parts[part].queue_free()
 	_parts.erase(part)
 	_gone.erase(part)
@@ -2461,7 +2528,9 @@ func _bring_rooms() -> void:
 		for l: Dictionary in _rooms.lights[level]:
 			var in_state := "in" if level == 0 else "up_in"
 			if l.by == "fire":
-				_effect("flame", l.at - _out(l) * 0.35, l.size, "A", in_state)
+				if not l.tag in ["forge", "smelter"]:  # (theirs is a bed of coals that glows by itself: _kindle)
+					_effect("flame", l.at - _out(l) * 0.35, l.size, "A", in_state)
+					Fx3D.along(_fx[-1][0], Vector3.UP.cross(_out(l)))
 				_effect("embers", l.at - _out(l) * 0.3 + Vector3(0.0, 0.1, 0.0), 1.0, "A", in_state)
 			elif l.by != "lantern":  # (a lantern's flame is drawn on its glass: set_lit.gdshader)
 				for c: Vector3 in [Vector3(-0.05, 0.13, 0.02), Vector3(0.06, 0.10, -0.03), Vector3(0.02, 0.07, 0.08)]:
@@ -2696,6 +2765,7 @@ func step(delta: float) -> void:
 			mi.set_instance_shader_parameter("hole", hole)
 			mi.set_instance_shader_parameter("fire_a", fire.A)
 			mi.set_instance_shader_parameter("fire_b", fire.B * (1.0 - veil / SetNode.VEILED))
+			mi.set_instance_shader_parameter("awake", Vector3(awake.x, awake.y, _storey))
 			if n.ends_with("in_walls"):
 				mi.set_instance_shader_parameter("fire_c", day * PANE)
 	_cast()
@@ -2716,6 +2786,8 @@ func step(delta: float) -> void:
 			var power: float = lamps if l[2] == "B" else maxf(lamps, SetNode.BY_DAY)
 			if l.size() > 4 and l[4]:
 				power *= lerpf(Door3D.SHUT, 1.0, _swung)
+			if l[2] == "B" and String(l[3]) == "":
+				power *= maxf(awake.x, awake.y * 0.3)  # (what falls on the street comes from downstairs)
 			_grid.tint(l[0], (l[1] as Color) * (power * (1.0 - open_[l[3]]) * float(strength[l[2]]) * burning(l[2])))
 			_grid.burn(l[0], clampf(burning(l[2]), 1.0 - FireLight.REACH, 1.0 + FireLight.REACH))
 

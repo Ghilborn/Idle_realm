@@ -23,7 +23,7 @@ static var _meshes := {}
 
 static func model(id: String) -> Mesh:
 	if not _meshes.has(id):
-		_meshes[id] = load(FILES % [id, "res"])
+		_meshes[id] = load(FILES % [id if id.ends_with("_small") else id + "_far", "res"])  # (lighter ones: tools/world3d/swamp_lighten.gd)
 	return _meshes[id]
 
 
@@ -280,13 +280,15 @@ static func _beam(st: SurfaceTool, a: Vector3, b: Vector3, thick: float, colour:
 
 
 static func _limb(st: SurfaceTool, from: Vector3, way: Vector3, long: float, thick: float, more: int, rng: RandomNumberGenerator) -> void:
-	const SIDES := 7
-	var steps := 6
+	var sides: int = [3, 4, 5, 7, 7][mini(more, 4)] if thick < 0.16 else 7  # (a twig needs no round bark)
+	var steps := 6 if more > 0 else 4
 	var p := from
 	var d := way.normalized()
 	var ring: Array[Vector3] = []
 	var normal_: Array[Vector3] = []
 	var turn := rng.randf() * TAU
+	var last := 0
+	var skip := 2 if more < 4 and thick < 0.16 else 1  # (a branch is drawn from every second ring: nobody sees the bends between)
 	for i in steps + 1:
 		var t := float(i) / steps
 		var r := thick * lerpf(1.0, 0.42 if more > 0 else 0.08, t) * (1.35 if i == 0 and more == 4 else 1.0)
@@ -294,29 +296,31 @@ static func _limb(st: SurfaceTool, from: Vector3, way: Vector3, long: float, thi
 		var b := d.cross(a)
 		var fresh: Array[Vector3] = []
 		var fresh_n: Array[Vector3] = []
-		for k in SIDES:
-			var w := TAU * k / SIDES
+		for k in sides:
+			var w := TAU * k / sides
 			var n := a * cos(w) + b * sin(w)
 			fresh.append(p + n * r * (1.0 + 0.16 * sin(w * 3.0 + turn)))
 			fresh_n.append(n)
 		if i > 0:
-			for k in SIDES:
-				var j := (k + 1) % SIDES
+			for k in sides if i % skip == 0 else 0:
+				var j := (k + 1) % sides
 				for v: Array in [[ring, normal_, k, 0], [fresh, fresh_n, k, 1], [fresh, fresh_n, j, 1], [ring, normal_, k, 0], [fresh, fresh_n, j, 1], [ring, normal_, j, 0]]:
 					var n: Vector3 = v[1][v[2]]
 					var c := Color(0.60, 0.60, 0.58).lerp(MOSSY, smoothstep(0.2, 0.9, n.y) * 0.6)
 					c.a = 13.5 / 64.0
 					st.set_color(c)
 					st.set_normal(n)
-					st.set_uv(Vector2((v[2] if v[2] >= k else SIDES) * thick * 6.0 / SIDES, (t - (1.0 - v[3]) / steps) * long) * 0.8)
+					st.set_uv(Vector2((v[2] if v[2] >= k else sides) * thick * 6.0 / sides, (t - (1.0 - v[3]) * (i - last) / steps) * long) * 0.8)
 					st.add_vertex(v[0][v[2]])
 			if more > 0 and more < 4 and rng.randf() < 0.16:
 				_rag(st, p, rng)
 			if more > 0 and i >= (3 if more == 4 else 2) and rng.randf() < 0.85:
 				var out := (a * rng.randf_range(-1, 1) + b * rng.randf_range(-1, 1)).normalized()
 				_limb(st, p - d * r, (d * 0.55 + out + Vector3.UP * 0.22).normalized(), long * rng.randf_range(0.42, 0.66), r * 0.62, more - 1, rng)
-		ring = fresh
-		normal_ = fresh_n
+		if i % skip == 0:
+			ring = fresh
+			normal_ = fresh_n
+			last = i
 		d = (d + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.5, 0.7), rng.randf_range(-1, 1)) * 0.24).normalized()
 		p += d * long / steps
 

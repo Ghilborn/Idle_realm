@@ -98,7 +98,7 @@ func _ready() -> void:
 			made.append(WorldGenerator.new(seed_now, world_cfg, WorldCache.read(cache_path, seed_now))), "Shaping the land…", 0.05, 0.3, 5000.0)
 		generator = made[0]
 	else:
-		generator = WorldGenerator.new(world_seed, world_cfg)
+		generator = WorldCache.shared(world_seed, world_cfg)  # (made anew, unless a picture run keeps its worlds: IDLEREALM_TEST_CACHE)
 	if _in_3d:
 		generator.hills = RollingHills.new(generator)
 	_prof("generator")
@@ -680,7 +680,7 @@ func _user_arg(key: String) -> String:
 func _start_cell() -> Vector2i:
 	if not _heights_demo.is_empty():
 		return HeightDemo.start_cell(_heights_demo, _user_arg("at"))
-	if _user_arg("cell") != "":  # dev: --cell=x,y starts at the nearest walkable cell to it (wall shots)
+	if _user_arg("cell").contains(","):  # dev: --cell=x,y starts at the nearest walkable cell to it (wall shots)
 		var cp := _user_arg("cell").split(",")
 		var c0 := Vector2i(int(cp[0]), int(cp[1]))
 		for r in range(0, 12):

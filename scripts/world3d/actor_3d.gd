@@ -11,13 +11,15 @@ const CHEST := 1.1  # where the light is read
 const FAR := 0.25  # units walked before it is read again
 const MUCH := 0.02  # or when the light itself changed by this share
 const LOD_FULL := 3  # below this quality step a body's triangles may be as large as LOD_LIGHT says: they are still under two pixels
-const LOD_LIGHT := 0.5
+const LOD_HORSE := 0.12  # (large smooth forms, 90,000 triangles whole)
+const LOD_LIGHT := 0.3
 const LIT := preload("res://shaders/world3d/actor_lit.gdshader")
 const FLAME := 0.30  # the size of a torch's fire
 const GLIDE := 0.15  # seconds to the new light
 
 var kind := "hero"
 var body: ActorRig  # null for a horse alone and for a card
+var shade := ShadowBody.new(self)  # throws the shadows of those in many parts
 var horse: Horse3D  # the one ridden, or the body itself
 var card: ActorCard
 var cell_pos := Vector2.ZERO  # in cells, whole numbers = the middle of a cell
@@ -191,14 +193,37 @@ func _clothed(gi: GeometryInstance3D) -> bool:
 		or (part.begins_with("body_pelvis") or part.begins_with("body_knees") or part.begins_with("body_legs")) and body._mounted_slots.has("legs")
 
 
+## As fine as the quality step allows, and without a second drawing for the sun of what lies within the shadow of the rest of them.
+func _lighten(gi: GeometryInstance3D) -> void:
+	var light := Quality3D.step < LOD_FULL
+	gi.lod_bias = (LOD_HORSE if horse != null and horse.is_ancestor_of(gi) else LOD_LIGHT) if light else 1.0
+	var needless := _clothed(gi) or light and shade.has(gi) or light and ShadowBody.WITHIN.any(func(part: String) -> bool: return String(gi.name).contains(part))
+	if needless:
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gi.set_meta("no_sun", true)
+	elif gi.has_meta("no_sun"):
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		gi.remove_meta("no_sun")
+
+
+## What looks alike on them is drawn together.
+func _join() -> void:
+	if card != null:
+		return
+	for one in OneSkin.join(_lit, Quality3D.step < LOD_FULL):
+		_lighten(one)
+		if not _cube.is_empty() and clock != null:
+			SetProbes.put(one, _cube)
+			one.set_instance_shader_parameter("indoors", 1.0 if house is SetNode else 0.0)
+
+
 func _find_lit() -> void:
 	_lit.clear()
 	for n in ActorRig._walk_tree(_holder):
-		if n is MeshInstance3D and not n.is_queued_for_deletion():
+		if n is MeshInstance3D and not n.is_queued_for_deletion() and not String(n.name).begins_with(FlameShadow.THROWN):
 			_lit.append(n)
-			n.lod_bias = LOD_LIGHT if Quality3D.step < LOD_FULL else 1.0
-			if _clothed(n):
-				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_lighten(n)
+	_join()
 	if not _cube.is_empty() and clock != null:
 		_put()
 
@@ -211,11 +236,15 @@ func step(delta: float) -> void:
 	position = place if place != Vector3.INF else Vector3(cell_pos.x - Iso3D.origin.x + 0.5, height, cell_pos.y - Iso3D.origin.y + 0.5)
 	_turn(delta)
 	_burn()
-	if _lod_for != Quality3D.step:
+	var other := card == null and shade.step(Quality3D.step < LOD_FULL)
+	if _lod_for != Quality3D.step or other:
 		_lod_for = Quality3D.step
+		for mi: MeshInstance3D in shade.on.values():
+			mi.visible = _lod_for < LOD_FULL
 		for gi in _lit:
 			if is_instance_valid(gi):
-				gi.lod_bias = LOD_LIGHT if _lod_for < LOD_FULL else 1.0
+				_lighten(gi)
+		_join()
 	if clock == null or clock.now.is_empty():
 		return
 	var tones := _tones()

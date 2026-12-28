@@ -11,7 +11,8 @@ const CIVIC := ["temple", "library", "mages_guild", "school", "town_hall", "cast
 ## What leans or stands against a plain wall: which houses have it (none: any), and how far its middle stands out from the middle of its cell.
 const AT_WALL := {"ladder": [["carpenter", "farmhouse", "house", "barn", "general_store", "provisioner", "miners_hut"], 0.18], "broom": [["inn", "tavern", "house", "baker", "general_store", "provisioner", "brewer"], -0.06],
 	"sack": [["baker", "general_store", "provisioner", "brewer", "farmhouse", "granary", "mill", "warehouse"], -0.24], "bucket": [["inn", "tavern", "stables", "house", "dyer", "farmhouse"], -0.26]}
-const KINDS := ["signpost", "laundry", "outhouse", "boat", "flower_tub", "coop", "low_wall", "statue", "statue_scholar", "ladder", "broom", "sack", "bucket"]  # PoiManager shows them in towns
+const MILL := Vector2i(5, 5)  # cells
+const KINDS := ["signpost", "laundry", "outhouse", "boat", "flower_tub", "coop", "low_wall", "statue", "statue_scholar", "ladder", "broom", "sack", "bucket", "notice_board", "cart", "windmill"]  # PoiManager shows them in towns
 
 
 static func add(town: SettlementTown) -> void:
@@ -22,6 +23,8 @@ static func add(town: SettlementTown) -> void:
 	var taken := {}
 	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
 		TownYards.add(town, taken)
+		_windmills(town, int(many.get("windmill", 0)), taken)
+		_boards(town, int(many.get("notice_board", 0)), taken)
 	_signposts(town, int(many.signpost), taken)
 	_boats(town, int(many.boat), taken)
 	var homes: Array = town.buildings.filter(func(b: Dictionary) -> bool: return b.has("door_front") and String(b.type) in HOMES)
@@ -46,6 +49,55 @@ static func add(town: SettlementTown) -> void:
 	for b: Dictionary in town.buildings:
 		if tubs < int(many.flower_tub) and String(b.type) in FINE and b.has("door_front"):
 			tubs += _tubs(town, b)
+
+
+## Outside the ring of houses, on open grass that a lane can be seen from, far from each other (the owner, 28 December). Its sails face
+## the lower right of the picture, or the lower left where a house or the edge is nearer that way.
+static func _windmills(town: SettlementTown, many: int, taken: Dictionary) -> void:
+	var middle := Vector2(town.plaza.get_center())
+	var up: Array[Vector2] = []
+	for n in many:
+		var best := Rect2i()
+		var most := -INF
+		for y in range(7, town.layout.size.y - 7, 2):
+			for x in range(7, town.layout.size.x - 7, 2):
+				var r := Rect2i(town.origin + Vector2i(x - 3, y - 3), MILL)
+				var at := Vector2(r.get_center())
+				var house := INF
+				for b: Dictionary in town.buildings:
+					house = minf(house, _apart(r, b.rect))
+				if house < 5.0 or up.any(func(q: Vector2) -> bool: return q.distance_to(at) < 34.0) or not _fits(town, r.grow(1), taken):
+					continue
+				var s := -absf(at.distance_to(middle) - 27.0) * 0.5 - absf(house - 8.0) * 0.3 + _dice(town, r.position, 9) / 100000.0
+				if s > most:
+					most = s
+					best = r
+		if most == -INF:
+			return
+		up.append(Vector2(best.get_center()))
+		_put(town, best, "windmill", 0.0 if _dice(town, best.position, 10) % 2 == 0 else -90.0, taken)
+
+
+static func _apart(a: Rect2i, b: Rect2i) -> float:
+	return Vector2(maxi(0, maxi(b.position.x - a.end.x, a.position.x - b.end.x)), maxi(0, maxi(b.position.y - a.end.y, a.position.y - b.end.y))).length()
+
+
+## A notice board beside the road where it comes in.
+static func _boards(town: SettlementTown, many: int, taken: Dictionary) -> void:
+	var n := 0
+	for e: Dictionary in town.layout.gates:
+		if n >= many:
+			return
+		var path: Array = []
+		for st: Dictionary in town.layout.streets:
+			if not (st.path as Array).is_empty() and Vector2(st.path[0]).distance_to(Vector2(e.cell)) < 4.0:
+				path = st.path
+		for k in range(path.size() / 3, path.size() * 3 / 4):
+			var c: Vector2i = path[k] + town.origin + Vector2i(0, -3)
+			if _fits(town, Rect2i(c - Vector2i(1, 0), Vector2i(3, 1)), taken):
+				_put(town, Rect2i(c - Vector2i(1, 0), Vector2i(3, 1)), "notice_board", 0.0, taken)
+				n += 1
+				break
 
 
 ## On the lawns of the streets' islands, the nearest to a civic house that has no tree within a step; each house has one of them.

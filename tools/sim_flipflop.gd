@@ -3,7 +3,7 @@ extends SceneTree
 ## reports every A -> B -> A -> B run of plan changes where each plan lasted under --short seconds.
 ##   Godot --headless --path . --script res://tools/sim_flipflop.gd -- --order=combat:dungeons --hours=1.5 --seed=7
 ## --order: free | combat:kill|dungeons|pois | scouting:roam|towns|dungeons|mines|pois | career:<name>
-## Extra: --start=wild (out in the country), --gather-own, --gold=N, --class=fighter|archer|mage...  Env SIMLOG=1 (plans, log lines), SIMSLOW=1 (steps over 60 ms, by part).
+## Extra: --layout=9 (the towns of the world rebuild), --start=wild (out in the country), --gather-own, --gold=N, --class=fighter|archer|mage...  Env SIMLOG=1 (plans, log lines), SIMSLOW=1 (steps over 60 ms, by part).
 
 func _init() -> void:
 	var hours := 1.5
@@ -35,6 +35,8 @@ func _init() -> void:
 			horse_breed = a.trim_prefix("--horse=")
 		elif a == "--gather-own":
 			gather_own = true
+		elif a.begins_with("--layout="):
+			BuildingShape.set_layout_version(int(a.trim_prefix("--layout=")))
 		elif a.begins_with("--task="):
 			task = a.trim_prefix("--task=")
 	var world_cfg := GameData.load_json("res://data/world_gen.json")

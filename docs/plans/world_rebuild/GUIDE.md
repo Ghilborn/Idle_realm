@@ -67,6 +67,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-27 | **Desert mountains are the same rocks in sandstone colours. Mine and cave mouths turn grey and are built new.** Owner: "They need a full rebuild for new overhaul quality. Need to justify a $100 game" |
 | 2026-12-27 | **Caves, mines, crypts and graveyards stay apart** on `agent/underground`: "No. Other agent is still working" |
 | 2026-12-27 | **From `main` only the weapon tiers and the fix for the sliding feet come over.** No new trees, mushroom trees or plants |
+| 2026-12-27, late | **Approved:** the garden tavern version 6 and the counters in the shops. City and castle walls are switched on. The mountains are version 6 everywhere, in sandstone in the desert ("All mountains should be v6"), and on |
 | 2026-12-27 | **The coordinator makes all models.** Owner: "None. You do all". The order: walls first. A test build for the phone goes to GitHub "as private draft" |
 
 **What "the old system may not limit us" means in practice**
@@ -481,13 +482,15 @@ Follow this for every set in `SETS.md`. The worked example is `tools/world3d/set
 
 `<godot> --headless --path . --script res://tools/world3d/critic.gd -- --kind=night picture.png ...`
 
-| Figure | What it means | Night limit | Day limit (first guess) |
-|---|---|---|---|
-| contrast | darkest to brightest | at least 0.42 | at least 0.42 |
-| focus | how far the brightest spot beats the average | at least 2.3 | at least 1.5 |
-| split | bright parts warmer than dark parts | at least 0.35 | at least 0.05 |
-| empty | share of the picture with nothing in it | at most 0.20 | at most 0.15 |
-| repeat | how much the detail repeats itself | at most 0.20 | at most 0.20 |
+| Figure | What it means | Rooms (`night`) | Street by day (`day`) | Street at night (`dusk`) | Open land by day (`wild`), at night (`wild_night`) |
+|---|---|---|---|---|---|
+| contrast | darkest to brightest | at least 0.42 | at least 0.45 | at least 0.32 | at least 0.36, 0.36 |
+| focus | how far the brightest spot beats the average | at least 2.3 | at least 1.8 | at least 2.5 | at least 1.48, 3.0 |
+| split | bright parts warmer than dark parts | at least 0.35 | (not judged) | at least 0.30 | (not judged), at least 0.25 |
+| empty | share of the picture with nothing in it | at most 0.20 | at most 0.10 | at most 0.10 | at most 0.70, 0.35 |
+| repeat | how much the detail repeats itself | at most 0.20 | at most 0.28 | at most 0.20 | at most 0.15 |
+
+**All important places at once:** `python tools/world3d/shots3d.py` (sets in `tools/world3d/shots.json`: `stage2`, `stage2_other`, `rooms`) takes the standard pictures in one start of the game, puts them on one sheet and says PASS or FAIL for each: the critic, 180,000 triangles, 120 draws. The limits out of doors were set on 2026-12-28 from what the owner approved and what was sent back (`critic.gd` names the pictures).
 
 Measured on 2026-12-23: Firefly's Rest 0.50 / 3.11 / 0.48 / 0.00 / 0.07, Broken Barrel 0.51 / 3.46 / 0.71 / 0.00 / 0.07, the demo tavern 0.61 / 5.22 / 0.52 / 0.05 / 0.09. A pass is needed, not enough: the critic cannot see ugly.
 

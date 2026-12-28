@@ -13,6 +13,7 @@ on the camera's line through it (trace). That is as good as modelled ones and co
   stone (paving only, half as fine, read without a filter): r, g: whole steps to the middle of the stone (128 = 0), b, a: two dice.
 """
 import sys
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +34,7 @@ def measure(span, fine):
 
 HIGH = 0.12  # units: b = 1 on paving,
 HIGH_GRASS = 0.30  # on grass
+HIGH_DUNES = 0.60  # on dunes
 LEVEL_GRASS = 0.0
 LEVEL = 0.050  # units: this height lies where the level ground of the mesh is
 TAN = 1.2247449  # how far the camera's line runs in x and in z while it climbs one unit (Iso3D: 30 degrees, turned by 45)
@@ -244,9 +246,10 @@ EARTH = {
 }
 
 
-def splat(rng, h, c, n, size, flat, colors, sink, where=None):
-    """n round stones, half sunk, on the height field `h` with the colours `c`."""
-    x, z = rng.uniform(0, SPAN, n), rng.uniform(0, SPAN, n)
+def splat(rng, h, c, n, size, flat, colors, sink, where=None, at=None):
+    """n round stones, half sunk, on the height field `h` with the colours `c`. at: their places, else anywhere."""
+    x, z = (rng.uniform(0, SPAN, n), rng.uniform(0, SPAN, n)) if at is None else at
+    n = len(x)
     if where is not None:
         keep = where[(z * UNIT).astype(int) % SIZE, (x * UNIT).astype(int) % SIZE] > rng.uniform(0, 1, n)
         x, z, n = x[keep], z[keep], int(keep.sum())
@@ -299,10 +302,10 @@ def earth(name):
 
 # --- Sand ------------------------------------------------------------------------------------------------------------------
 
-SAND = {"colors": ["#c99a5c", "#dcb272", "#ebc886", "#f4d899"], "length": 0.150, "turn": 8.0, "high": 0.022, "seed": 71}
+SAND = {"colors": ["#bd914c", "#d8b064", "#ecc97c", "#f7de9b"], "length": 0.185, "turn": 9.0, "high": 0.034, "seed": 71}
 
 
-def ripples(length, turn, seed):
+def ripples(length, turn, seed, wild=(0.13, 0.20)):
     """Wind ripples that fork and join: noise of one wave length and roughly one direction. Gives where on its wave a point is (0 to 1,
     the crest at 0.7) and how strong the wave is there. `turn`: degrees off lying level on the screen."""
     n = SIZE
@@ -310,34 +313,158 @@ def ripples(length, turn, seed):
     fz, fx = np.meshgrid(np.fft.fftfreq(n, SPAN / n), np.fft.fftfreq(n, SPAN / n), indexing="ij")
     way, k = np.radians(45.0 + turn), 1.0 / length
     along, across = fx * np.cos(way) + fz * np.sin(way), fz * np.cos(way) - fx * np.sin(way)
-    out = np.exp(-((along - k) / (0.13 * k)) ** 2 - (across / (0.20 * k)) ** 2)
+    out = np.exp(-((along - k) / (wild[0] * k)) ** 2 - (across / (wild[1] * k)) ** 2)
     wave = np.fft.ifft2(np.fft.fft2(noise) * out)
     size = np.abs(wave)
     return (np.angle(wave) / (2 * np.pi)) % 1.0, np.clip(size / size.mean(), 0, 1.6)
 
 
 def sand(name):
+    """Sand one can feel: grain in clumps of every size, ripples in stretches with bare coarse ground between, small stones, shells and bits
+    of wood in drifts, dents where something was."""
     q = SAND
     seed = q["seed"]
     at, strong = ripples(q["length"], q["turn"], seed)
     up = np.clip(at / 0.68, 0, 1)  # the long side the wind blows up, then the short steep one
     down = np.clip((1.0 - at) / 0.32, 0, 1)
     wave = np.minimum(up * up * (3 - 2 * up) * 0.5 + up * 0.5, down * down * (3 - 2 * down))
-    a, b, c, d, e = [pnoise(w, seed + 1 + i) for i, w in enumerate((2, 5, 14, 70, 120))]
-    strong = np.clip(strong * 1.1, 0, 1) * (0.62 + 0.55 * a)
-    grain = np.random.default_rng(seed + 7).standard_normal((SIZE // 2, SIZE // 2)).repeat(2, 0).repeat(2, 1)
-    grain = blur(grain.astype(np.float32), 0.8)
-    grain = (grain / grain.std()).clip(-2.5, 2.5)
-    h = q["high"] * wave * strong + 0.012 * a + 0.010 * b + 0.004 * c + 0.0016 * (d - 0.5) + 0.0007 * grain
+    a, b, c, d, e, f = [pnoise(w, seed + 1 + i) for i, w in enumerate((2, 5, 14, 70, 120, 34))]
+    blown = np.clip((0.55 * a + 0.35 * b + 0.10 * f - 0.44) * 7.0 + 0.5, 0, 1)  # 1 = rippled, 0 = coarse and bare
+    strong = np.clip(strong * 1.1, 0, 1) * (0.10 + 0.90 * blown)
+
+    def grains(fine, soft, s):  # clumps `fine` px across
+        n = np.random.default_rng(s).standard_normal((SIZE // fine, SIZE // fine)).repeat(fine, 0).repeat(fine, 1)
+        n = blur(n.astype(np.float32), soft)
+        return (n / n.std()).clip(-2.5, 2.5)
+    g1, g2, g3 = grains(2, 0.8, seed + 7), grains(4, 1.8, seed + 17), grains(8, 3.4, seed + 27)
+    rough = 1.0 - 0.55 * blown
+    h = q["high"] * wave * strong + 0.014 * a + 0.014 * b + 0.007 * c + 0.0045 * (f - 0.5) * rough * 2 \
+        + 0.0009 * g1 + 0.0021 * g2 * rough + 0.0026 * g3 * rough
     ramp = pal(q["colors"])
-    t = np.clip(0.30 + 0.42 * wave * strong + 0.28 * (b - 0.5) + 0.20 * (c - 0.5) + 0.25 * (e - 0.5) + 0.075 * grain, 0, 1) * (len(ramp) - 1)
+    # (one colour all over, as in the owner's picture of dunes: only ripples and grain are lighter or darker, never a whole patch)
+    t = np.clip(0.44 + 0.34 * (wave - 0.5) * strong + 0.10 * (e - 0.5) + 0.07 * g1
+                + (0.055 + 0.055 * rough) * g2 + 0.075 * rough * g3, 0, 1) * (len(ramp) - 1)
     i = np.minimum(t.astype(int), len(ramp) - 2)
     col = (ramp[i] + (ramp[i + 1] - ramp[i]) * (t - i)[..., None]).astype(np.float32)
     h = h.astype(np.float32)
     rng = np.random.default_rng(seed + 9)
     area = SPAN * SPAN
-    splat(rng, h, col, int(26 * area), (0.006, 0.012), 0.9, ["#8a6a44", "#a98455", "#f6e6bd", "#e9d2a0"], 0.35)  # coarse grains
-    splat(rng, h, col, int(0.5 * area), (0.016, 0.030), 0.6, ["#b59a78", "#d9c6a2", "#8d7a62"], 0.45)
+    for _ in range(int(0.9 * area)):  # dents, each with a low rim
+        r = rng.uniform(0.06, 0.15) * UNIT
+        cy, cx = rng.integers(0, SIZE, 2)
+        k = int(r * 1.7)
+        yy, xx = np.mgrid[-k:k + 1, -k:k + 1]
+        turn = rng.uniform(0, np.pi)
+        u, v = (xx * np.cos(turn) + yy * np.sin(turn)) / r, (yy * np.cos(turn) - xx * np.sin(turn)) / (r * 0.7)
+        w = np.sqrt(u * u + v * v)
+        dent = (-0.030 * np.clip(1 - w * w, 0, 1) + 0.008 * np.exp(-((w - 1.1) / 0.18) ** 2)) * r / UNIT / 0.12
+        h[np.ix_((cy + yy[:, 0]) % SIZE, (cx + xx[0]) % SIZE)] += dent.astype(np.float32)
+    open_ = 1.0 - blown
+    splat(rng, h, col, int(60 * area), (0.008, 0.016), 0.9, ["#b08a4e", "#c29c5e", "#f9ecc8", "#eed8a4", "#a07c46"], 0.35, 0.55 + 0.25 * open_)  # coarse grains
+    where = np.clip(pnoise(3, seed + 20) * 3.2 - 1.6, 0, 1) * (0.4 + 0.6 * open_)  # pebbles, bits of shell and wood lie in drifts
+    splat(rng, h, col, int(34 * area), (0.014, 0.034), 0.7, ["#8f7655", "#b59a78", "#d9c6a2", "#7a6a55", "#f1e6cf"], 0.35, where)
+    splat(rng, h, col, int(6.5 * area), (0.034, 0.070), 0.62, ["#9b8566", "#b8a07c", "#7f705c", "#efe2c8", "#6d6152"], 0.35, where)
+    strands(rng, h, col, int(0.9 * area), (0.10, 0.34), (0.006, 0.012), ["#5d4429", "#7c6040", "#94785a"], 0.2, 0.7)
+    print("%s: heights %.3f to %.3f" % (name, h.min(), h.max()))
+    return h, col
+
+
+def dunes(name):
+    """Backs of sand that wind and join, the long side to the wind, the steep one with a sharp crest to the camera. Colour: only light and dark."""
+    at, strong = ripples(4.4, 20.0, 5, (0.34, 0.55))
+    at2, strong2 = ripples(1.9, -14.0, 8, (0.25, 0.40))
+    a = pnoise(0.4, 90)
+
+    def back(t, crest):
+        up, down = np.clip(t / crest, 0, 1), np.clip((1 - t) / (1 - crest), 0, 1)
+        return np.minimum(up ** 1.6, down * down * (3 - 2 * down) * 0.35 + 0.65 * down)
+    h = 0.50 * back(at, 0.70) * np.clip(strong, 0.15, 1.15) * (0.55 + 0.6 * a) + 0.055 * back(at2, 0.66) * np.clip(strong2, 0, 1)
+    h = blur(h.astype(np.float32), 0.7)
+    slip = np.clip((at - 0.70) / 0.05, 0, 1) * np.clip((1 - at) / 0.04, 0, 1) * np.clip(strong * 1.5 - 0.3, 0, 1)
+    col = np.stack([0.5 + 0.5 * (h / h.max()), slip, back(at2, 0.66) * np.clip(strong2, 0, 1)], -1).astype(np.float32)
+    print("%s: heights %.3f to %.3f" % (name, h.min(), h.max()))
+    return h, col
+
+
+# --- Swamp -----------------------------------------------------------------------------------------------------------------
+
+def strands(rng, h, c, n, long, thick, colors, bend=0.35, up=0.6, where=None):
+    """Roots and twigs: rows of small round lumps along a line that wanders."""
+    for _ in range(n):
+        x, z = rng.uniform(0, SPAN, 2)
+        if where is not None and where[int(z * UNIT) % SIZE, int(x * UNIT) % SIZE] < rng.uniform(0, 1):
+            continue
+        r, way = rng.uniform(*thick), rng.uniform(0, 6.283)
+        steps = int(rng.uniform(*long) / (r * 0.45))
+        turn = way + bend * (np.sin(np.linspace(0, rng.uniform(2, 7), steps) + rng.uniform(0, 6.3)) + 0.4 * np.sin(np.linspace(0, rng.uniform(9, 20), steps)))
+        px, pz = x + np.cumsum(np.cos(turn)) * r * 0.45, z + np.cumsum(np.sin(turn)) * r * 0.45
+        taper = np.linspace(1.0, 0.45, steps) * r
+        tone = pal([colors[rng.integers(0, len(colors))]])[0] * rng.uniform(0.8, 1.15)
+        ground = np.convolve(np.pad(h[(pz * UNIT).astype(int) % SIZE, (px * UNIT).astype(int) % SIZE], 6, "edge"), np.ones(13) / 13, "valid")
+        for X, Z, R, g in zip(px, pz, taper, ground):
+            m = int(np.ceil(R * UNIT)) + 1
+            gx, gz = np.meshgrid(np.arange(-m, m + 1), np.arange(-m, m + 1))
+            ix, iz = (int(X * UNIT) + gx) % SIZE, (int(Z * UNIT) + gz) % SIZE
+            u, v = (gx + int(X * UNIT) - X * UNIT) / UNIT / R, (gz + int(Z * UNIT) - Z * UNIT) / UNIT / R
+            d = u * u + v * v
+            top = g + R * (np.sqrt(np.clip(1 - d, 0, 1)) - 1 + 2 * up)
+            on = (d < 1) & (top > h[iz, ix])
+            h[iz[on], ix[on]] = top[on]
+            c[iz[on], ix[on]] = tone * (0.55 + 0.6 * np.sqrt(np.clip(1 - d[on], 0, 1)))[:, None]
+
+
+MUD = {"colors": ["#1c1812", "#2a2319", "#3a3022", "#4c4130"], "stones": ["#4f5047", "#5e5c50", "#3f433a"], "seed": 131}
+WOOD = ["#4a3a29", "#5b4a35", "#3a2e22", "#6a5a44"]
+LITTER = ["#7a4a1e", "#8c6426", "#5e3a1c", "#a07c34", "#54501f"]
+MOSS = ["#2b3a18", "#374a1d", "#465a23", "#566628", "#66692c", "#6b5c28", "#3d4a20", "#4f5f2a"]
+
+
+def mud(name):
+    seed = MUD["seed"]
+    rng = np.random.default_rng(seed)
+    a, b, c, d, e = [pnoise(w, seed + i) for i, w in enumerate((2, 6, 17, 43, 84))]
+    h = (0.075 * a + 0.045 * b + 0.020 * c + 0.012 * d + 0.006 * e).astype(np.float32)
+    ramp = pal(MUD["colors"])
+    t = np.clip((0.45 * a + 0.30 * b + 0.20 * c + 0.20 * d + 0.15 * e - 0.38) * 2.0, 0, 1) * (len(ramp) - 1)
+    i = np.minimum(t.astype(int), len(ramp) - 2)
+    col = (ramp[i] + (ramp[i + 1] - ramp[i]) * (t - i)[..., None]).astype(np.float32)
+    area = SPAN * SPAN
+    splat(rng, h, col, int(60 * area), (0.010, 0.030), 0.8, MUD["colors"][1:], 0.4)
+    splat(rng, h, col, int(1.3 * area), (0.05, 0.13), 0.6, MUD["stones"], 0.35, np.clip(b * 2 - 0.6, 0, 1))
+    strands(rng, h, col, int(0.75 * area), (0.7, 2.2), (0.022, 0.055), WOOD, 0.42, 0.30)
+    strands(rng, h, col, int(2.5 * area), (0.12, 0.40), (0.008, 0.015), WOOD, 0.20, 0.7)
+    splat(rng, h, col, int(9 * area), (0.022, 0.045), 0.25, LITTER, 0.1, np.clip(c * 2.2 - 0.7, 0, 1))
+    moss_on(rng, h, col, seed, int(2.2 * area), (0.05, 0.16), np.clip(b * 3.0 - 1.5, 0, 1))
+    print("%s: heights %.3f to %.3f" % (name, h.min(), h.max()))
+    return h, col
+
+
+def moss_on(rng, h, col, seed, n, size, where=None):
+    """Cushions of moss: round backs, rough with little shoots, darker at their foot."""
+    flat = h.copy()
+    splat(rng, h, col, n, size, 0.62, MOSS, 0.12, where)
+    on = np.clip((h - flat) / 0.02, 0, 1)
+    d, e = pnoise(120, seed + 31), pnoise(230, seed + 32)
+    shoots = np.clip((0.55 * d + 0.45 * e - 0.40) * 3.0, 0, 1)
+    h += (on * (0.013 * shoots + 0.006 * e)).astype(np.float32)
+    col *= (1 + on * (0.95 * shoots - 0.42))[..., None]
+    col += (on * np.clip(shoots - 0.65, 0, 1))[..., None] * lin("#7f8c3c").astype(np.float32) * 0.5
+
+
+def moss(name):
+    seed = 151
+    rng = np.random.default_rng(seed)
+    h, col = mud(name)
+    area = SPAN * SPAN
+    a, b = pnoise(2, seed + 1), pnoise(5, seed + 2)
+    where = np.clip((0.6 * a + 0.4 * b - 0.27) * 4.5, 0, 1)  # bare mud stays in the hollows
+    h += 0.07 * where
+    moss_on(rng, h, col, seed, int(17 * area), (0.10, 0.42), where)
+    moss_on(rng, h, col, seed + 5, int(30 * area), (0.03, 0.09), np.clip(where + 0.15, 0, 1))
+    strands(rng, h, col, int(0.30 * area), (0.8, 2.6), (0.030, 0.070), WOOD, 0.45, 0.42)
+    strands(rng, h, col, int(1.6 * area), (0.15, 0.55), (0.009, 0.017), WOOD, 0.20, 0.8)
+    splat(rng, h, col, int(14 * area), (0.020, 0.044), 0.25, LITTER, 0.05, np.clip(pnoise(4, seed + 6) * 2.6 - 1.1, 0, 1))
+    splat(rng, h, col, int(1.2 * area), (0.016, 0.034), 1.0, ["#c9b48a", "#b0532a", "#d8cfae"], 0.0, np.clip(b * 3 - 1.6, 0, 1))  # small caps
     print("%s: heights %.3f to %.3f" % (name, h.min(), h.max()))
     return h, col
 
@@ -364,15 +491,18 @@ def trace(h, level, *more):
     return out
 
 
+LOOSE = {"earth": earth, "sand": sand, "dunes": dunes, "mud": mud, "moss": moss}
+
+
 def bake(name):
     kind, span, fine = TILES[name]
     measure(span, fine)
     if kind == "grass":
         return grass(name)
-    if kind in ("earth", "sand"):
-        h, col = earth(name) if kind == "earth" else sand(name)
+    if kind in LOOSE:
+        h, col = LOOSE[kind](name)
         h -= h.min()
-        sid, px, py, level, high = np.zeros(h.shape, np.int32), np.zeros(1), np.zeros(1), 0.0, HIGH_GRASS
+        sid, px, py, level, high = np.zeros(h.shape, np.int32), np.zeros(1), np.zeros(1), 0.0, HIGH_DUNES if kind == "dunes" else HIGH_GRASS
     else:
         h, col, sid, px, py = setts(name)
         level, high = LEVEL, HIGH
@@ -385,7 +515,9 @@ def bake(name):
     h2, nx, nz, o2, r_, g_, b_, sid2 = trace(h, level, -gx / long, -gz / long, open_, *[col[..., i] for i in range(3)], sid)
     shape = np.stack([shrink(nx, FINE) * 0.5 + 0.5, shrink(nz, FINE) * 0.5 + 0.5, shrink(h2, FINE) / high, shrink(o2, FINE)], -1)
     c = srgb(shrink(np.stack([r_, g_, b_], -1), FINE))
-    if kind in ("earth", "sand"):
+    if kind == "dunes":  # (its colour says how high, how steep and how rippled, not what colour)
+        c = shrink(np.stack([r_, g_, b_], -1), FINE)
+    if kind in LOOSE:
         return {"albedo": c * 255 + 0.5, "shape": shape.clip(0, 1) * 255 + 0.5, "stone": np.full((PX // 2, PX // 2, 4), 128.0)}
     k = FINE * 2
     low = sid2[k // 2::k, k // 2::k]
@@ -427,12 +559,14 @@ slices/vertical=%d
 
 # name: how it is made, units across, how many times finer it is worked out
 TILES = {"town": ("setts", 6, 3), "lawn": ("grass", 8, 2), "path": ("earth", 8, 2), "soil": ("earth", 8, 2),
-         "sand": ("sand", 8, 2)}
+         "sand": ("sand", 8, 2), "dunes": ("dunes", 24, 1), "moss": ("moss", 8, 2), "mud": ("mud", 8, 2)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     only = [a[7:].split(",") for a in sys.argv if a.startswith("--only=")]
-    made = {name: bake(name) for name in TILES if not only or name in only[0]}
+    names = [name for name in TILES if not only or name in only[0]]
+    with Pool(min(4, len(names))) as pool:
+        made = dict(zip(names, pool.map(bake, names)))
     for what in ("albedo", "shape", "stone"):
         path = OUT / f"tiles_{what}.png"
         parts = []

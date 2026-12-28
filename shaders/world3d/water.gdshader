@@ -64,7 +64,7 @@ void fragment() {
 	}
 	float deep = at.y + wash - bed(c);
 	if (only == 2) {  // the bog's edge wanders in and out of the moss
-		deep += (texture(noise, c / 5.0).r - 0.5) * 0.07 * smoothstep(0.16, 0.0, deep);
+		deep += ((texture(noise, c / 5.0).r - 0.5) * 0.12 + (texture(noise, c.yx / 1.9).g - 0.5) * 0.07) * smoothstep(0.20, 0.0, deep);
 	}
 	if (deep < 0.0) {
 		discard;
@@ -165,6 +165,18 @@ void fragment() {
 		mat_ = smoothstep(0.0, 0.05, raft - (1.0 - weed) + (leafs - 0.5) * 0.28);
 		vec3 lamp = texture(w3_grid, (at.xz - w3_grid_rect.xy) * w3_grid_rect.z).rgb * w3_grid_rect.w;
 		col = mix(col, vec3(0.050, 0.085, 0.022) * (0.5 + 1.1 * leafs) * (w3_sky + w3_sun * 0.4 + lamp), mat_);
+	}
+	if (only == 2) {  // where the bog begins must be seen at a glance, and not as a drawn line: scum that gathers here and is gone there, clear dark water behind it
+		float crumbs = texture(noise, c * 1.4 + flow * TIME * 0.10).r;
+		float lap = sin(TIME * 0.8 + ragged * 20.0) * 0.006;
+		float drift_ = smoothstep(0.36, 0.62, texture(noise, c * 0.21 + 0.6).g);  // how much of it the water has washed together here
+		float line1 = smoothstep(0.030 + 0.075 * drift_, 0.010, deep + lap + (crumbs - 0.5) * 0.070) * (0.30 + 0.70 * drift_);
+		float line2 = smoothstep(0.022, 0.006, abs(deep + lap * 2.0 - 0.125 + (crumbs - 0.5) * 0.05)) * smoothstep(0.42, 0.58, crumbs);
+		float near = smoothstep(0.30, 0.08, deep);
+		col = mix(col, vec3(0.006, 0.016, 0.018) * (w3_sky + w3_sun) + w3_sky * mirror * 0.8, near * 0.75 * (1.0 - mat_ * 0.4));
+		vec3 light = w3_sky * 1.25 + w3_sun * 0.8 + texture(w3_grid, (at.xz - w3_grid_rect.xy) * w3_grid_rect.z).rgb * w3_grid_rect.w * 0.5;
+		foam = clamp(max(line1, line2 * 0.55), 0.0, 1.0);
+		col = mix(col, vec3(0.42, 0.48, 0.32) * light, foam * (0.55 + 0.35 * crumbs));
 	}
 	ALBEDO = vec3(0.0);
 	EMISSION = col;

@@ -33,6 +33,14 @@ varying flat float mirrored;
 varying flat float tall;
 varying float night;
 varying float open_;
+varying flat float sandy;  // 1 = in the desert
+
+uniform vec4 stone_hue = vec4(0.0);  // the hue the desert cities give to grey stone, and how much of its own goes (DesertCity)
+vec3 sandstone(vec3 c, float much, float up, float own) {  // the same stone in the hue of the desert's (DesertCity): banded a little, as sand was laid down
+	float l = dot(c, vec3(0.30, 0.55, 0.15));
+	float band = 0.5 + 0.5 * sin(up * 2.6 + own * 3.0 + sin(up * 0.9) * 1.6);
+	return mix(c, mix(c, l * stone_hue.rgb * mix(vec3(1.0, 0.90, 0.80), vec3(1.04, 1.06, 1.10), band), stone_hue.a), much);
+}
 
 void vertex() {
 	VERTEX -= NORMAL * inward;
@@ -43,7 +51,8 @@ void vertex() {
 	foot = INSTANCE_CUSTOM.x;
 	dice = INSTANCE_CUSTOM.y;
 	tall = INSTANCE_CUSTOM.z;
-	mirrored = INSTANCE_CUSTOM.w;
+	mirrored = mod(INSTANCE_CUSTOM.w, 2.0);
+	sandy = floor(INSTANCE_CUSTOM.w * 0.5) / 8.0;
 }
 
 void fragment() {
@@ -85,7 +94,8 @@ void fragment() {
 	alb *= 0.90 + 0.20 * fract(dice * 7.3);  // (each piece its own tone, a little)
 	alb *= mix(vec3(1.03, 1.0, 0.96), vec3(0.98, 1.0, 1.02), fract(dice * 3.7));
 	alb *= mix(0.70, 1.0, smoothstep(-0.05, 0.36, high / tall));  // darker towards the foot
-	float damp = smoothstep(0.24, 0.0, high + (g.z - 0.5) * 0.4);
+	alb = sandstone(alb, sandy, at.y, dice);
+	float damp = (1.0 - sandy) * smoothstep(0.24, 0.0, high + (g.z - 0.5) * 0.4);
 	alb = mix(alb, vec3(0.045, 0.055, 0.020), 0.6 * damp);
 	float ao = a.w * mix(0.62, 1.0, smoothstep(-0.05, 0.16, high / tall));
 	alb = mix(alb, vec3(0.26), grey);

@@ -20,6 +20,9 @@ const UPRIGHT := Transform3D(Vector3(0.7071068, 0, -0.7071068), Vector3.UP, Vect
 var _jobs := {}  # chunk -> {next, sets, lamps, decks}
 var _nodes := {}  # chunk -> {node, lamps, decks}
 var _decks := {}  # cell -> height of the boards, in units
+var _small := InPicture.new()  # all that does not fade before the hero
+var _candle: QuadMesh
+var _pane := BoxMesh.new()
 var _sheets: Array[MeshInstance3D] = []
 var _goal := 0.0
 var _look := 0.0
@@ -35,6 +38,9 @@ static func life() -> Dictionary:
 
 func setup(the_view: World3DView) -> void:
 	super(the_view)
+	add_child(_small)
+	_candle = QuadMesh.new()
+	_candle.size = Fx3D.CANDLE * 2.0
 	_spark = QuadMesh.new()
 	_spark.size = Vector2(2, 2)
 	_card = QuadMesh.new()
@@ -68,7 +74,7 @@ static func dim(d: Dictionary, bog: float) -> Dictionary:
 	var l := life()
 	var sky := Vector3(l.sky[0], l.sky[1], l.sky[2])
 	var sun := Vector3(l.sun[0], l.sun[1], l.sun[2])
-	var night := clampf(1.0 - (d.sky as Vector3).y / 0.4, 0.0, 1.0) * 0.2  # (a little darker still by night)
+	var night := clampf(1.0 - (d.sky as Vector3).y / 0.4, 0.0, 1.0) * float(l.night)
 	d.sky = (d.sky as Vector3).lerp(sky * (1.0 - night), bog)
 	d.sun = (d.sun as Vector3).lerp(sun * (1.0 - night), bog)
 	d.lift = (d.lift as Vector3).lerp(Vector3(0.0, 0.006, 0.012), bog)
@@ -286,7 +292,7 @@ func _tree(c: Vector2i, at: Vector2, r: float, size: float, turn: Basis, job: Di
 			var a := (gen.cell_random(c, 91 + i) + i) * TAU / 3.0
 			var part: float = tall * [1.0, 0.72, 0.52][i]
 			var foot: Vector3 = place + Vector3(cos(a), 0, sin(a)) * float([0.10, 0.36, 0.40][i])
-			_put(job, ["tree", kind], Transform3D(turn.rotated(Vector3.UP, i * 2.1).scaled(Vector3.ONE * part), foot - Vector3(0, 0.03, 0)))
+			_put(job, ["sprout", kind], Transform3D(turn.rotated(Vector3.UP, i * 2.1).scaled(Vector3.ONE * part), foot - Vector3(0, 0.03, 0)))
 		return
 	_put(job, ["tree", kind], Transform3D(turn.scaled(Vector3.ONE * tall), place - Vector3(0, 0.03 * tall, 0)))
 	if tall > LAMPED:
@@ -395,70 +401,74 @@ func _board(i: int) -> Mesh:
 
 func _show(chunk: Vector2i, job: Dictionary) -> void:
 	var node := Node3D.new()
-	node.position = Iso3D.place(chunk * world.chunk_size, 0.0)
+	var from := chunk * world.chunk_size
+	node.position = Iso3D.place(from, 0.0)
 	for what: Array in job.sets:
 		var list: Array = job.sets[what]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var mesh: Mesh
+		var more := PackedFloat32Array()
 		var stuff: Material = RockLayer.stuff()
 		var shadow := true
 		match what[0]:
 			"tree":
 				var t: Array = SwampKit.TREES[what[1]]
-				mm.mesh = SwampKit.model(t[0])
+				mesh = SwampKit.model(t[0])
+				stuff = SwampKit.glowing(t[0], t[1], t[2])
+			"sprout":  # (small: its lighter form)
+				var t: Array = SwampKit.TREES[what[1]]
+				mesh = SwampKit.model(t[0] + "_small")
 				stuff = SwampKit.glowing(t[0], t[1], t[2])
 			"reeds", "shrub", "lily":
-				mm.mesh = SwampKit.growth(what[0], what[1])
+				mesh = SwampKit.growth(what[0], what[1])
 				stuff = SwampKit.glowing(what[0], Vector3.ZERO, Vector3.ZERO, 0.0, 0.0, 0.0 if what[0] == "lily" else 0.7)
 				shadow = false
 			"dead":
-				mm.mesh = SwampKit.dead_tree(what[1])
+				mesh = SwampKit.dead_tree(what[1])
 			"air":
-				mm.mesh = _card
+				mesh = _card
 				stuff = SwampKit.air(what[1])
 				shadow = false
 			"spark":
-				mm.mesh = _spark
-				mm.use_colors = true
-				mm.use_custom_data = true
+				mesh = _spark
 				stuff = _spark_stuff
 				shadow = false
 			"board":
-				mm.mesh = _board(what[1])
+				mesh = _board(what[1])
 			"hut":
-				mm.mesh = SwampKit.hut(what[1])
+				mesh = SwampKit.hut(what[1])
 			"lantern":
-				mm.mesh = SwampKit.lantern()
+				mesh = SwampKit.lantern()
 			"flame":
-				var card := QuadMesh.new()
-				card.size = Fx3D.CANDLE * 2.0
-				mm.mesh = card
+				mesh = _candle
 				stuff = Fx3D.candle()
 				shadow = false
 			"pane":
-				var box := BoxMesh.new()
-				mm.mesh = box
+				mesh = _pane
 				stuff = SwampKit.shining(PANE)
 				shadow = false
 			_:
-				mm.mesh = SwampKit.model(what[0])
+				mesh = SwampKit.model(what[0])
 				stuff = SwampKit.glowing(what[0], what[1], Vector3.ZERO, 0.0, {"patch": 0.5, "glowplant": 0.55}.get(what[0], 0.0), 0.0 if what[0] == "patch" else 1.0)
 				shadow = false
+		if what[0] == "spark":
+			for i in list.size():
+				var g: Vector3 = [SwampKit.TEAL, SwampKit.GREEN, SwampKit.BLUE, SwampKit.AMBER][i % 4]
+				var o: Vector3 = list[i].origin
+				more.append_array([g.x, g.y, g.z, 1.0, fposmod(o.x * 3.7, 1.0), fposmod(o.z * 5.1, 1.0), fposmod(o.x * 9.3 + o.z, 1.0), fposmod(o.z * 7.7, 1.0)])
+		if not what[0] in ["tree", "dead", "hut"]:
+			_small.add(chunk, from, what[0], mesh, stuff, shadow, list, more)
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
 		mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i])
-			if what[0] == "spark":
-				var g: Vector3 = [SwampKit.TEAL, SwampKit.GREEN, SwampKit.BLUE, SwampKit.AMBER][i % 4]
-				mm.set_instance_color(i, Color(g.x, g.y, g.z))
-				var o: Vector3 = list[i].origin
-				mm.set_instance_custom_data(i, Color(fposmod(o.x * 3.7, 1.0), fposmod(o.z * 5.1, 1.0), fposmod(o.x * 9.3 + o.z, 1.0), fposmod(o.z * 7.7, 1.0)))
 		var mi := MultiMeshInstance3D.new()
 		mi.name = str(what[0])
 		mi.multimesh = mm
 		mi.material_override = stuff
-		if what[0] in ["tree", "dead", "hut"]:
-			view.front.add(mi, list)  # (goes see-through before the hero)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		view.front.add(mi, list)  # (goes see-through before the hero)
 		node.add_child(mi)
 	add_child(node)
 	var lamps: Array[int] = []
@@ -484,6 +494,7 @@ func free_chunk(chunk: Vector2i) -> void:
 		return
 	var n: Dictionary = _nodes[chunk]
 	n.node.queue_free()
+	_small.drop(chunk)
 	for l: int in n.lamps:
 		view.grid.remove(l)
 	for d: Array in n.decks:
@@ -497,7 +508,15 @@ func is_ready(chunk: Vector2i) -> bool:
 
 # --- every frame --------------------------------------------------------------------------------------------------------
 
+func shift(by: Vector3) -> void:
+	super(by)
+	_small.again()
+
+
 func step(delta: float) -> void:
+	if view.rig != null and view.rig.camera.is_inside_tree():
+		var picture := view.rig.camera.get_viewport().get_visible_rect().size
+		_small.look(view.rig.camera, picture.x / maxf(picture.y, 1.0))
 	var t := Time.get_ticks_msec() / 1000.0
 	SwampKit.shining(PANE).albedo_color = Color(PANE.x, PANE.y, PANE.z) * FireLight.at(t, 0.37, false)
 	for chunk: Vector2i in _nodes:

@@ -23,7 +23,7 @@ const MAX_KINDS := 32
 ## game with real stones or blades (tools/world3d/ground_tiles.py; the kind names it as "tile").
 const COPIES := ["turned", "combed", "whole", "stones", "blades"]
 const TILE := "res://assets/world3d/ground/tiles_%s.png"
-const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0]}  # layer, units across: as ground_tiles.py has them
+const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0], "moss": [6, 8.0], "mud": [7, 8.0]}  # layer, units across: as ground_tiles.py has them
 ## The colours of the stones of a paving with their shares, as the old tiles had them (tools/blender/roads4_setts.py).
 const STONES := {
 	"town": {"b4b7bd": 4, "aeb2ba": 3, "babbbd": 2, "b1b4bb": 2, "b8b5af": 2, "a8abb3": 2, "92949b": 1},
@@ -80,6 +80,11 @@ var _wet_texture: ImageTexture
 var _high_image: Image
 var _map_texture: ImageTexture
 var _high_texture: ImageTexture
+var _crest := PackedFloat32Array()  # two a half cell: DesertDunes.crest_at
+var _crest_image: Image
+var _crest_texture: ImageTexture
+var _crest_new := false
+var _crest_is_at := Callable()  # (place in cells) -> DesertDunes.crest_at
 var _map_new := false
 var _high_new := false
 var _chunks := {}  # chunk -> MeshInstance3D
@@ -104,6 +109,9 @@ func _init() -> void:
 	_level_high = Iso3D.up_of_px(Heights.level_px())
 	_map.resize(N * N * 4)
 	_high.resize(N * N * 4)
+	_crest.resize(N * N * 8)
+	_crest_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RGF, _crest.to_byte_array())
+	_crest_texture = ImageTexture.create_from_image(_crest_image)
 	_map_image = Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, _map)
 	_high_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RF, _high.to_byte_array())
 	_map_texture = ImageTexture.create_from_image(_map_image)
@@ -112,6 +120,7 @@ func _init() -> void:
 	material.set_shader_parameter("map", _map_texture)
 	material.set_shader_parameter("map_soft", _map_texture)
 	material.set_shader_parameter("heights", _high_texture)
+	material.set_shader_parameter("dunes", _crest_texture)
 	_wet.resize(N * N)
 	_wet_texture = ImageTexture.create_from_image(_wet_image())
 	material.set_shader_parameter("shoal", _wet_texture)
@@ -135,6 +144,9 @@ func setup(the_view: World3DView) -> void:
 		land_at = func(place: Vector2) -> float: return world.generator.land_level(place - Vector2(0.5, 0.5))
 		if Mountains3D.wanted():
 			land_at = func(place: Vector2) -> float: return world.generator.land_level(place - Vector2(0.5, 0.5)) + the_view.mountains.rise(place) / _level_high
+			if world.generator.desert_dunes != null:
+				_crest_is_at = func(place: Vector2) -> Vector2: return world.generator.desert_dunes.crest_at(place - Vector2(0.5, 0.5))
+	_is_desert = func(cell: Vector2i) -> bool: return world.generator.biome_at(cell) == WorldGenerator.Biome.DESERT
 	_look_into(world)
 
 
@@ -214,7 +226,7 @@ func _look_into(the_world: WorldMap) -> void:
 	_kind_at = world_kind
 	_solid_at = world_solid
 	_ragged_at = world_ragged
-	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) or RockSection.wanted() and RockSection.covers(c) else Grass3D.world_length(the_world, c)
+	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) else Grass3D.world_length(the_world, c)
 	_relief_at = the_world.generator.relief_at
 	built_at = world_built
 	_has_relief = the_world.generator.has_relief_in
@@ -334,7 +346,26 @@ func height_at(place: Vector2) -> float:
 	var f := p - p.floor()
 	var a := lerpf(_high_of(i), _high_of(i + Vector2i(1, 0)), f.x)
 	var b := lerpf(_high_of(i + Vector2i(0, 1)), _high_of(i + Vector2i.ONE), f.x)
-	return low + lerpf(a, b, f.y) * _level_high
+	return low + (lerpf(a, b, f.y) + _over_corners(i, f)) * _level_high
+
+
+## How much higher a dune is drawn at a place than a straight line between the four corners round it: its edge lies between them.
+func _over_corners(i: Vector2i, f: Vector2) -> float:
+	var q := Vector2.ZERO
+	var straight := 0.0
+	var first := 0.0
+	for k in 4:
+		var at := (((i.y + (k >> 1)) & (N * 2 - 1)) * N * 2 + ((i.x + (k & 1)) & (N * 2 - 1))) * 2
+		var high := _crest[at + 1]
+		if high == 0.0:
+			return 0.0
+		var share := (f.x if k & 1 else 1.0 - f.x) * (f.y if k > 1 else 1.0 - f.y)
+		var d := _crest[at]
+		straight += DesertDunes.profile(d) * high * share
+		if k == 0:
+			first = d
+		q += Vector2(d + roundf(first - d), high) * share
+	return DesertDunes.profile(wrapf(q.x, -DesertDunes.LONG_SIDE, 1.0 - DesertDunes.LONG_SIDE)) * q.y - straight
 
 
 func _high_of(p: Vector2i) -> float:
@@ -386,6 +417,7 @@ var _sandy := {}  # cells of beach sand
 var _dune_at := {}
 var _built := {}  # cell -> does a building stand there?
 var _dune_noise: FastNoiseLite
+var _is_desert := Callable()  # (cell) -> bool
 var _dips := PackedFloat32Array()  # kind -> the same
 var _dip_all := PackedFloat32Array()  # half -> the weight of all the cells round it
 
@@ -395,11 +427,14 @@ var _dip_all := PackedFloat32Array()  # half -> the weight of all the cells roun
 func _dip(place: Vector2, half: int, low_cells: PackedFloat32Array) -> float:
 	var deep := 0.0
 	var sum := 0.0
+	var bog: float = _dips[GroundBlend.SWAMP_WATER]
+	var bent := place + _wander(place)  # (a swamp's bank winds: it never follows the lines of the cells)
 	for i in range(0, low_cells.size(), 3):
-		var dx := low_cells[i] - place.x
+		var from := bent if low_cells[i + 2] == bog else place
+		var dx := low_cells[i] - from.x
 		if dx >= DIP_WIDE or dx <= -DIP_WIDE:
 			continue
-		var dy := low_cells[i + 1] - place.y
+		var dy := low_cells[i + 1] - from.y
 		var d := (dx * dx + dy * dy) / (DIP_WIDE * DIP_WIDE)
 		if d >= 1.0:
 			continue
@@ -407,6 +442,20 @@ func _dip(place: Vector2, half: int, low_cells: PackedFloat32Array) -> float:
 		deep += w * low_cells[i + 2]
 		sum += w
 	return deep / sum * smoothstep(0.0, 1.0, sum / _dip_all[half]) if sum > 0.0 else 0.0
+
+
+## How far the bank of a swamp has moved at a place, in cells: wide bays and small ones, at most about WANDER.
+const WANDER := 0.95
+var _bays: FastNoiseLite
+
+
+func _wander(place: Vector2) -> Vector2:
+	if _bays == null:
+		_bays = FastNoiseLite.new()
+		_bays.seed = 911
+		_bays.frequency = 0.17
+		_bays.fractal_octaves = 2
+	return (Vector2(_bays.get_noise_2dv(place), _bays.get_noise_2dv(place + Vector2(531.0, 77.0))) * 1.9).limit_length(WANDER)
 
 
 const HELD := Vector2(0.4, 1.8)  # so near a building the ground lies level with its foot, and so far off it dips and rises as it likes
@@ -454,8 +503,8 @@ func _low_cells(corner: Vector2i, y: int) -> PackedFloat32Array:
 					all += (1.0 - r) * (1.0 - r) if r < 1.0 else 0.0
 			_dip_all.append(all)
 	var out := PackedFloat32Array()
-	for cy in range(y - 2, y + 4):
-		for cx in range(corner.x - 3, corner.x + CHUNK + 4):
+	for cy in range(y - 3, y + 5):  # (DIP_WIDE and WANDER)
+		for cx in range(corner.x - 4, corner.x + CHUNK + 5):
 			var c := Vector2i(cx, cy)
 			var v: float
 			if _loose.has(c):
@@ -669,8 +718,13 @@ func _bent_mesh(chunk: Vector2i) -> ArrayMesh:
 			var i := y * 2 * W + x * 2
 			var k := (y + 1) * M + x + 1
 			if bent[k]:
-				for o: int in [i, i + 1, i + W, i + W + 1]:
-					idx.append_array([o, o + 1, o + W + 1, o, o + W + 1, o + W])
+				for z: Vector2i in HALVES:  # (each split along the higher of its two ways across, or a crest that runs aslant shows teeth)
+					var o := i + z.y * W + z.x
+					var q := first + Vector2i(x, y) * 2 + z
+					if _high_of(q + Vector2i(1, 0)) + _high_of(q + Vector2i(0, 1)) > _high_of(q) + _high_of(q + Vector2i.ONE) + 0.001:
+						idx.append_array([o, o + 1, o + W, o + 1, o + W + 1, o + W])
+					else:
+						idx.append_array([o, o + 1, o + W + 1, o, o + W + 1, o + W])
 			elif not (bent[k - M] or bent[k + 1] or bent[k + M] or bent[k - 1]):
 				idx.append_array([i, i + 2, i + W * 2 + 2, i, i + W * 2 + 2, i + W * 2])
 			else:  # a fan round its middle
@@ -769,6 +823,16 @@ func _raise(corner: Vector2i, row: int) -> void:
 		_high[h + 1] = (maxf((own[0] + own[1]) * 0.5, (up[3] + up[2]) * 0.5))
 		_high[h + N * 2] = (maxf((own[0] + own[3]) * 0.5, (left[1] + left[2]) * 0.5))
 		_high[h + N * 2 + 1] = ((own[0] + own[1] + own[2] + own[3]) * 0.25)
+		if _crest_is_at.is_valid():
+			var sandy := bool(_is_desert.call(cell))
+			for i in 4:
+				var k := HALVES[i]
+				var at := (h + k.y * N * 2 + k.x) * 2
+				var q: Vector2 = _crest_is_at.call(Vector2(cell) + Vector2(k) * 0.5) if sandy else Vector2.ZERO
+				if q.x != _crest[at] or q.y != _crest[at + 1]:
+					_crest[at] = q.x
+					_crest[at + 1] = q.y
+					_crest_new = true
 		if land_at.is_valid():
 			var dune: Array[float] = [0.0, 0.0, 0.0, 0.0]
 			if _sandy.has(cell):
@@ -783,8 +847,8 @@ func _raise(corner: Vector2i, row: int) -> void:
 				_high[h + k.y * N * 2 + k.x] += float(land_at.call(place)) + own_shape
 
 
-## Dunes on a beach, in levels: long backs that lie across the wind, gentle on one side and steep on the other; flat towards the water
-## and the grass. Only drawn: walkers are set on them (World3DView.settle).
+## A beach has no dunes (owner, 28 December): only low, wide swells, in levels, flat towards the water and the grass. Only drawn: walkers
+## are set on them (World3DView.settle).
 func _dune(corner: Vector2i) -> float:
 	if _dune_at.has(corner):
 		return _dune_at[corner]
@@ -805,10 +869,7 @@ func _dune(corner: Vector2i) -> float:
 			_dune_noise = FastNoiseLite.new()
 			_dune_noise.seed = 77
 			_dune_noise.frequency = 0.05
-		var s := p.dot(Vector2(0.55, 0.83)) * 0.17 + _dune_noise.get_noise_2dv(p) * 1.5
-		var t := s - floorf(s)
-		var back := smoothstep(0.0, 1.0, t / 0.68) if t < 0.68 else smoothstep(0.0, 1.0, (1.0 - t) / 0.32)
-		h = back * (0.62 + 1.05 * _dune_noise.get_noise_2dv(p * 1.3 + Vector2(500, 0))) * smoothstep(0.25, 1.0, sand / 16.0)
+		h = (0.5 + _dune_noise.get_noise_2dv(p * 1.6)) * 0.22 * smoothstep(0.25, 1.0, sand / 16.0)
 	if _dune_at.size() > 8192:
 		_dune_at.clear()
 	_dune_at[corner] = maxf(h, 0.0)
@@ -838,6 +899,7 @@ func _show(chunk: Vector2i, raised: bool) -> void:
 		_chunks[chunk] = node
 		_place(node, chunk)
 	node.mesh = _bent_mesh(chunk) if raised else mesh(false)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # (the shade of a dune is worked out in the shader: a clean edge)
 	if Mountains3D.wanted():
 		node.custom_aabb = AABB(Vector3(0, -0.5, 0), Vector3(CHUNK, 32.0, CHUNK))
 
@@ -861,6 +923,10 @@ func _send() -> void:
 		_high_image.set_data(N * 2, N * 2, false, Image.FORMAT_RF, _high.to_byte_array())
 		_high_texture.update(_high_image)
 		_high_new = false
+	if _crest_new:
+		_crest_image.set_data(N * 2, N * 2, false, Image.FORMAT_RGF, _crest.to_byte_array())
+		_crest_texture.update(_crest_image)
+		_crest_new = false
 	sent_usec = Time.get_ticks_usec() - t0
 
 

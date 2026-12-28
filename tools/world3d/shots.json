@@ -1,0 +1,32 @@
+{
+	"about": "The standard pictures of the 3D world (S2-20): shots3d.py takes them all in one start of the game and says PASS or FAIL for each: the picture critic, and the limits of Medium. [name, cell, hour, what it is judged as (critic.gd); a fifth word 'heavy' for a place that was once over the limit]. All lie in one world, so that they stay the same places. A change of the world's making moves them: look at the sheet.",
+	"stage2": {"seed": 7, "layout": 9, "shots": [
+		["street_morning", "17,27", 8, "day"],
+		["street_noon", "-1,69", 12, "day", "heavy"],
+		["street_dusk", "-1,69", 19.6, "dusk", "heavy"],
+		["street_night", "17,27", 22, "dusk"],
+		["castle_noon", "40,-30", 13, "day", "heavy"],
+		["castle_dusk", "40,-30", 20.5, "dusk", "heavy"],
+		["crossing_noon", "20,45", 13, "day"],
+		["swamp_noon", "143,275", 13, "wild"],
+		["swamp_night", "143,275", 22, "wild_night"],
+		["dunes_morning", "-312,-247", 9, "wild"]
+	]},
+	"rooms": {"seed": 7, "layout": 9, "shots": [
+		["tavern_night", "tavern", 21, "night"],
+		["smithy_night", "blacksmith", 21, "night"],
+		["store_night", "general_store", 21, "night"],
+		["home_night", "house", 21, "night"]
+	]},
+	"stage2_other": {"seed": 9, "layout": 9, "shots": [
+		["south_street_noon", "1,61", 13, "day", "heavy"],
+		["south_street_dusk", "1,61", 20.5, "dusk", "heavy"],
+		["garden_street_noon", "50,-9", 13, "day", "heavy"],
+		["garden_street_night", "53,-5", 23, "dusk", "heavy"],
+		["watch_room_night", "67,3", 23, "night", "heavy"],
+		["crossroads_noon", "3,-45", 13, "day"],
+		["market_dusk", "17,27", 20.5, "dusk", "heavy"],
+		["tailor_room_dusk", "38,34", 20.5, "night", "heavy"],
+		["tavern_corner_noon", "-57,-4", 13, "day"]
+	]}
+}

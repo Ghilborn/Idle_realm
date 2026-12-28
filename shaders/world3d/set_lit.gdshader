@@ -42,6 +42,7 @@ uniform float own_fire = 0.0;  // a brazier: how high over its foot its own flam
 instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (flicker, lit or out)
 instance uniform vec3 fire_b = vec3(0.0);  // lamps and candles
 instance uniform vec3 fire_c = vec3(0.0);  // anything else (forge, magic)
+instance uniform vec3 awake = vec3(1.0, 1.0, 100.0);  // how brightly the windows below and above are lit, and how high over the ground the upper floor begins
 instance uniform float dissolve = 0.0;     // 1 = gone (roof rows, front walls)
 #include "res://shaders/world3d/see_through.gdshaderinc"
 instance uniform float hole = 0.0;         // how far this house opens round the hero who stands behind it, 0 to 1
@@ -124,6 +125,7 @@ void fragment() {
 		}
 	}
 	float layer = floor(COLOR.a * 64.0);
+	float coals = fract(COLOR.a * 64.0) < 0.3 && layer != 62.0 ? 1.0 : 0.0;  // (KitHouse._kindle)
 	if (use_skin) {
 		layer = float(skin[int(layer)]);
 	}
@@ -158,6 +160,7 @@ void fragment() {
 		tilt = q * smoothstep(0.55, 1.0, edge) * 0.5;
 	}
 	vec3 alb = textureGrad(lib_albedo, vec3(uv, layer), dx, dy).rgb * block;
+	vec3 paint = alb;
 	alb *= mix(COLOR.rgb, sqrt(COLOR.rgb), painted);
 	if (stone_hue.a > 0.0 && (all_stone || layer == 2.0 || layer == 3.0 || layer == 21.0 || layer == 64.0 || layer == 72.0 || layer == 73.0 || layer == 76.0 || layer == 79.0)) {
 		alb = mix(alb, dot(alb, vec3(0.30, 0.55, 0.15)) * stone_hue.rgb, stone_hue.a);
@@ -227,7 +230,7 @@ void fragment() {
 		lit += (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c)) * glow;
 	} else if (street && layer > 59.5 && layer < 63.5) {
 		vec3 fire = layer < 60.5 ? vec3(0.0) : (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c));
-		float burns = dot(fire, vec3(0.3333));
+		float burns = dot(fire, vec3(0.3333)) * sqrt(at.y - foot > awake.z ? awake.y : awake.x);
 		vec2 m = pane * (1.0 - pane) * 4.0;
 		float middle = m.x * m.y;  // the lamp stands behind the middle of the pane
 		vec3 amber = fire / max(max(fire.r, max(fire.g, fire.b)), 0.001);
@@ -255,6 +258,17 @@ void fragment() {
 		NORMAL_MAP = vec3(nr.rg, 1.0);
 		NORMAL_MAP_DEPTH = detail;
 	}
+	if (coals > 0.5) {  // painted coals and molten metal: they glow by themselves, and patches of them brighten and die down
+		float hot = smoothstep(0.17, 0.38, paint.r - paint.b * 2.5);
+		vec3 q = floor(at * 14.0);
+		float dice_ = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+		float slow = sin(TIME * 1.9 + at.x * 2.6 + at.z * 2.1) * 0.6 + sin(TIME * 3.7 - at.x * 4.3 + at.y * 5.1 + at.z * 2.7) * 0.4;
+		float quick = sin(TIME * (5.0 + 5.0 * dice_) + dice_ * 40.0);
+		float strength = clamp(dot(fire_a, vec3(0.3333)), 0.3, 1.3);
+		float glows = exp(1.05 * slow + 0.32 * quick);  // about 0.3 to 3: deep red when it dies down, yellow when it flares
+		alb *= 1.0 - 0.97 * hot;
+		shine += paint * mix(vec3(1.05, 0.26, 0.10), vec3(1.30, 0.92, 0.55), smoothstep(0.35, 1.7, glows)) * hot * strength * glows * 1.7;
+	}
 	EMISSION = alb * lit + shine;
 #ifdef FRONT_IN
 #ifdef FRONT_LARGE
@@ -263,6 +277,7 @@ void fragment() {
 	vec3 across = plane.x < 0.5 ? vec3(1.0, 0.0, 0.0) : plane.x < 1.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.7071068, 0.0, 0.7071068);
 	vec3 middle = world_pos + TO_CAMERA * ((plane.y + dot(across, foot_at) - dot(across, world_pos)) / dot(across, TO_CAMERA));
 	vec2 front_here = before_him(middle, foot_at, w3_hero);
+	EMISSION -= shine * 0.85 * front_here.x * front_here.y;  // (a lit slit would hang there alone: it is so much brighter than its wall)
 	EMISSION += carry(front_here);
 	vec4 pulled = PROJECTION_MATRIX * vec4(VERTEX.xy, VERTEX.z + (1.0 - front_here.x) * front_here.y * FRONT_PULL, 1.0);
 	DEPTH = pulled.z / pulled.w;

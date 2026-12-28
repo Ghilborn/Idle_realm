@@ -1308,6 +1308,58 @@ func _add_landmarks() -> void:
 				paved_props[Vector2i(x, y)] = true  # (every landmark stands on the street's ground: a well's bare dirt showed as a hard square)
 	for hp in layout.hitching_posts:
 		props.append({"cell": Vector2i(hp.cell) + origin, "kind": "hitching_post"})
+	if is_village and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		_make_green()
+
+
+## A new village's square is bare earth (the owner, 28 December; the wheels that crossed it: VillageTracks), with a lantern near each corner,
+## the notice board at its back, where the camera sees its face, and a cart that somebody left.
+func _make_green() -> void:
+	var r := Rect2i(layout.market_rect.position + origin, layout.market_rect.size)
+	var lanes: Array[Vector2] = []
+	for st: Dictionary in layout.streets:
+		for c: Vector2i in st.path:
+			if r.grow(4).has_point(c + origin) and Vector2(c + origin).distance_to(Vector2(r.get_center())) > 4.0:
+				lanes.append(Vector2(c + origin))
+	_set_down(_clear_of(lanes, r, r.position + Vector2i(6, 1), Vector2i(3, 1), 3), "notice_board", 0.0)
+	_set_down(_clear_of(lanes, r, Vector2i(r.end.x - 5, r.position.y + 1), Vector2i(2, 1), 3), "cart", 12.0)
+	for corner: Vector2i in [r.position, Vector2i(r.end.x - 1, r.position.y), Vector2i(r.position.x, r.end.y - 1), r.end - Vector2i.ONE]:
+		_set_down(_clear_of(lanes, r, corner + (r.get_center() - corner).sign(), Vector2i.ONE, 4), "lantern", 0.0)
+
+
+## The place for something of `size` within `reach` cells of `want` that wheels keep farthest from (3 cells are enough), on the square's free ground.
+func _clear_of(lanes: Array[Vector2], r: Rect2i, want: Vector2i, size: Vector2i, reach: int) -> Rect2i:
+	var best := Rect2i(want, size)
+	var most := -INF
+	for y in range(-reach, reach + 1):
+		for x in range(-reach, reach + 1):
+			var one := Rect2i(want + Vector2i(x, y), size)
+			var free := r.encloses(one) and not one.intersects(Rect2i(r.get_center() - Vector2i(5, 4), Vector2i(10, 8)))
+			for cy in range(one.position.y - 1, one.end.y + 1):  # (nor beside another thing)
+				for cx in range(one.position.x - 1, one.end.x + 1):
+					free = free and _kind(Vector2i(cx, cy)) != Kind.PROP and (_kind(Vector2i(cx, cy)) == Kind.PLAZA or not one.has_point(Vector2i(cx, cy)))
+			if not free:
+				continue
+			var near := 3.0
+			for l in lanes:
+				near = minf(near, l.distance_to(Vector2(one.position) + Vector2(one.size - Vector2i.ONE) * 0.5))
+			var s := near * 2.0 - Vector2(x, y).length() * 0.4
+			if s > most:
+				most = s
+				best = one
+	return best
+
+
+func _set_down(r: Rect2i, kind: String, turn: float) -> void:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if _kind(Vector2i(x, y)) != Kind.PLAZA:
+				return
+	props.append({"cell": r.position + r.size / 2, "kind": kind, "turn": turn})
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			_set_kind(Vector2i(x, y), Kind.PROP)
+			paved_props[Vector2i(x, y)] = true
 
 
 ## Fields: one crop to a field (wheat, cabbage, greens, sprouts as TerrainArt draws them).

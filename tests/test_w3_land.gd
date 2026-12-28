@@ -264,6 +264,17 @@ func swamp() -> void:
 				if layer._nodes.has(chunk):
 					for n: Node in layer._nodes[chunk].node.get_children():
 						seen[String(n.name).rstrip("0123456789@")] = true
+	seen.merge(layer._small.names())
+	var middle := ScreenSieve.on_screen(Vector3(182, 0, 306))
+	layer._small.show_in(Rect2(middle - Vector2(8.5, 15.5), Vector2(17.0, 31.0)))
+	var drawn := 0
+	for n: MultiMeshInstance3D in layer._small._drawn.values():
+		drawn += n.multimesh.visible_instance_count
+	layer._small.show_in(Rect2(middle - Vector2(500, 500), Vector2(1000, 1000)))
+	var all := 0
+	for n: MultiMeshInstance3D in layer._small._drawn.values():
+		all += n.multimesh.visible_instance_count
+	_check(drawn > 30 and drawn < all * 0.7, "%d small things in the picture of %d" % [drawn, all])
 	# No cap grows through another.
 	var caps: Array = []
 	var job := {"sets": {}, "lamps": [], "decks": []}
@@ -292,6 +303,7 @@ func swamp() -> void:
 	_check(not layer._decks.is_empty() and layer.deck_at(Vector2i(251, 280)) > -1.0, "the path over the water has no boards")
 	for chunk: Vector2i in layer._nodes.keys():
 		layer.free_chunk(chunk)
+	_check(layer._small._chunks.is_empty(), "plants stayed behind")
 	_check(view.grid._lamps.is_empty() and layer._decks.is_empty(), "lights or boards stayed behind")
 	_check(layer.swampy(Vector2i(182, 306)) > 0.8 and layer.swampy(g.town.spawn_cell) == 0.0, "it does not know where the swamp is")
 	var clock := SkyClock.new()

@@ -167,8 +167,8 @@ func _land_ahead(r: Vector2i) -> bool:
 		return true
 	var cfg := sites.village_cfg()
 	var mid := r * region + Vector2i(region / 2, region / 2)
-	var shift := int(cfg.get("shift", 8))
-	var sstep := maxi(1, int(cfg.get("shift_step", 4)))
+	var shift := int(cfg.new_worlds.shift)
+	var sstep := int(cfg.new_worlds.shift_step)
 	for oy in range(-shift, shift + 1, sstep):
 		for ox in range(-shift, shift + 1, sstep):
 			var c := mid + Vector2i(ox, oy)
@@ -355,7 +355,7 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 		if not g.world_bounds().has_point(center) or not g.is_mainland(center):
 			return {}
 	var types: Dictionary = data().get("types", {})
-	var spec: Dictionary = types[type]
+	var spec: Dictionary = types.get(type, {})  # (a village has none: SettlementLayout knows it all)
 	var biome_key: String = WorldGenerator.BIOME_KEYS[_g().biome_at(center)]
 	var overrides: Dictionary = spec.get("biome_overrides", {})
 	if overrides.has(biome_key):
@@ -697,14 +697,62 @@ func _near_city(r: Vector2i) -> bool:
 	return not g.sites.city_plans_in(area, margin).is_empty() or not g.sites.town_plans_in(area, margin).is_empty()
 
 
-## Region `r`'s extra-village dice: disabled in 3-biome overhaul (extra cities remain active).
-func _extra_roll(_r: Vector2i) -> Dictionary:
-	return {"ok": false, "priority": 0.0}
+## Region `r`'s dice for a village: {ok, priority}. Only the new worlds (layout version 9) have villages, in empty regions of the meadows
+## away from the home city. (It asks for no layout and no land: the answer is the same whatever was asked before.)
+func _extra_roll(r: Vector2i) -> Dictionary:
+	const NO := {"ok": false, "priority": 0.0}
+	var g := _g()
+	if g.sites == null:
+		return NO
+	var cfg: Dictionary = g.sites.village_cfg().get("new_worlds", {})
+	if cfg.is_empty() or BuildingShape.layout_version < int(cfg.min_version):
+		return NO
+	var mid := r * region + Vector2i(region / 2, region / 2)
+	if r.x * region >= Dungeons.BASE_X or g.cell_random(mid, 141) >= float(cfg.extra_chance) or Vector2(mid).length() < float(cfg.home_clear):
+		return NO
+	if not (cfg.extra_biomes as Array).has(WorldGenerator.BIOME_KEYS[g.biome_at(mid)]) or not bool(rolled(r)["nothing"]):
+		return NO
+	if g.is_finite_continent():
+		var land := Rect2i(mid, Vector2i.ONE).grow(int(cfg.reach))
+		for c: Vector2i in [mid, land.position, land.end, Vector2i(land.position.x, land.end.y), Vector2i(land.end.x, land.position.y)]:
+			if not g.world_bounds().has_point(c) or not g.is_mainland(c):
+				return NO
+	return {"ok": true, "priority": g.cell_random(mid, 142)}
 
 
-## Extra villages are disabled in the 3-biome overhaul (Extra Cities in WorldSites remain active).
-func _extra_village_site(_r: Vector2i) -> Dictionary:
-	return {}
+## Where region `r`'s village stands: {center, kind}, or {} for none. The best spot round the region's middle for the kind its land suits;
+## of two that are too near each other the one with the higher dice stays.
+func _extra_village_site(r: Vector2i) -> Dictionary:
+	var roll := _extra_roll(r)
+	if not bool(roll["ok"]):
+		return {}
+	var sites := _g().sites
+	var cfg := sites.village_cfg()
+	var far := float(cfg.get("min_spacing", 150))
+	var regions := ceili(far / region)
+	for y in range(-regions, regions + 1):
+		for x in range(-regions, regions + 1):
+			if (x != 0 or y != 0) and Vector2(x, y).length() * region < far:
+				var o := _extra_roll(r + Vector2i(x, y))
+				if bool(o["ok"]) and float(o["priority"]) > float(roll["priority"]):
+					return {}
+	var mid := r * region + Vector2i(region / 2, region / 2)
+	var shift := int(cfg.new_worlds.shift)
+	var sstep := int(cfg.new_worlds.shift_step)
+	var best := {}
+	var most := -INF
+	for oy in range(-shift, shift + 1, sstep):
+		for ox in range(-shift, shift + 1, sstep):
+			var c := mid + Vector2i(ox, oy)
+			var land := _land_of(c)
+			var kind := sites.village_kind_of(land)
+			if kind == "":
+				continue
+			var score := WorldSites.kind_score(kind, land) - Vector2(ox, oy).length() * 0.002
+			if score > most:
+				most = score
+				best = {"center": c, "kind": kind}
+	return best
 
 
 static func _pick_type(types: Dictionary, biome_key: String, x: float) -> String:

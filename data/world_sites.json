@@ -57,6 +57,8 @@
 	"villages": {
 		"_note": "Villages are common: besides the villages pois.json rolls, a POI region that rolled nothing gets one with extra_chance when the biome allows (extra_biomes) and the land takes it. Its centre is the best spot within 'shift' tiles of the region centre (every shift_step) for the kind its land suits. No extra village within min_spacing of another village (planned ones; the lower-priority one gives way). No location at all within city_margin of an extra city's site. No extra village within home_clear of the origin: the home city's country stays as it was (old saves) and the roads round the start lay out no more villages than before.",
 		"extra_chance": 0.0, "extra_biomes": [],
+		"_new_worlds": "From layout version 9 on (Pois._extra_roll): over the numbers above. reach: half a village's land; with shift it must stay inside its region of 96 (Pois finds a location by the region of a cell).",
+		"new_worlds": {"min_version": 9, "extra_chance": 0.75, "extra_biomes": ["meadow"], "home_clear": 260, "reach": 46, "shift": 2, "shift_step": 2},
 		"shift": 8, "shift_step": 4, "min_spacing": 150, "city_margin": 24, "home_clear": 900,
 		"score_radius": 40, "score_step": 8, "min_land": 0.6,
 		"_kinds": "The village kind follows the land round its centre (first match in 'order'): fishing needs a water share in 'water' [min, max]; mining needs a mountain-rock share of at least rock_min or mostly hills (hills_min); farming open grassland or meadow with water and rock under farm_max_wet / farm_max_rock; else crossroads. 'extra' buildings are added after the tavern and farmsteads (their lot sizes in settlements.json districts.village), 'tier' overrides the village tier's settings (fields); 'names' replace the village name parts.",

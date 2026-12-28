@@ -672,8 +672,9 @@ func _refresh_rect(rect: Rect2i) -> void:
 			var chunk := cell_to_chunk(cell)
 			if _loaded.has(chunk):
 				var tiles: PackedByteArray = _loaded[chunk]
-				tiles[posmod(cell.y, chunk_size) * chunk_size + posmod(cell.x, chunk_size)] = generator.tile_at(cell)
-				_loaded[chunk] = tiles
+				if not tiles.is_empty():  # (empty: still to be read, then with what is built now)
+					tiles[posmod(cell.y, chunk_size) * chunk_size + posmod(cell.x, chunk_size)] = generator.tile_at(cell)
+					_loaded[chunk] = tiles
 			_draw_cell(cell)
 	cells_changed.emit(rect)
 	if not draws:

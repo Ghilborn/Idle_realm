@@ -418,6 +418,10 @@ func _initialize() -> void:
 	if ThreadJobs.pending() > 0:
 		print("worker jobs still going at the end: %d" % ThreadJobs.pending())
 	ThreadJobs.finish_all()
+	SetLibrary.finish_loads()  # (the 3D view's own jobs, which a test may leave half done)
+	KitHouse.forget()
+	FrontOnly.forget()
+	World3DView.finish_shaders()
 	quit(1 if _failures > 0 else 0)
 
 
@@ -496,7 +500,7 @@ func _run(test_name: String, fn: Callable) -> void:
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	WorldGenerator.continent_version = WorldGenerator.CONTINENT_VERSION_CURRENT
 	WorldGenerator.world_size = WorldGenerator.WORLD_SIZE_DEFAULT
-	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before)
+	BuildingShape.set_layout_version(int(OS.get_environment("W3_LAYOUT")) if OS.has_environment("W3_LAYOUT") else BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before; W3_LAYOUT=9: the old tests in the new city)
 	var before := _failures
 	WorldCache.made = {}
 	_sim_usec = 0

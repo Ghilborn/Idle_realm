@@ -27,7 +27,7 @@ const LAYERS := [
 	["PoiLayer", "res://scripts/world3d/poi_layer.gd"],
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
-	["FxLayer", "res://scripts/world3d/fx_layer.gd"],
+	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],
 	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],
 ]
 ## The game's day starts at dawn: share of the day -> hour on the clock (evening ends at 20, the short night runs to dawn).
@@ -72,6 +72,15 @@ var _bog := 0.0  # the light was set for this much swamp
 
 
 static var _wanted := -1
+
+
+## A view that was never set up (tests) takes its camera and its layer for the front along.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		var parts: Array = [rig, front]
+		for part: Variant in parts:
+			if is_instance_valid(part) and (part as Node).get_parent() == null:
+				part.free()
 
 
 ## Is the 3D view asked for? The option goes before the setting. The same for the whole run of the game: the towns are laid out for it
@@ -159,10 +168,6 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 			_kerb = layer
 		if about[0] == "Ground3D":
 			add_child(grid)
-	if RockSection.wanted():  # (a sample: --mountains3d=6)
-		layers.append(RockSection.new())
-		layers[-1].setup(self)
-		add_child(layers[-1])
 	world.chunk_loaded.connect(_on_chunk_loaded)
 	world.chunk_unloaded.connect(_on_chunk_unloaded)
 	world.cells_changed.connect(_on_cells_changed)
@@ -492,12 +497,19 @@ func _step(delta: float) -> void:
 	_set_hour()
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4(at.x, at.y, at.z, CROWNS))  # (what stands before him goes see-through: see_through.gdshaderinc)
 	for layer in layers:
+		var t := Time.get_ticks_usec()
 		layer.step(delta)
+		if Prof.on:
+			Prof.add("3d " + (layer.get_script() as Script).get_global_name(), t)
+	var t1 := Time.get_ticks_usec()
 	var picture := camera.get_viewport().get_visible_rect().size
 	shadows.step(rig.camera, picture.x / maxf(picture.y, 1.0), clock.now.sun_dir if clock.live_sun else Vector3.UP)
+	t1 = Prof.add("3d shadows", t1)
 	grid.step(delta, Vector2(at.x, at.z))  # (after the lamps have moved)
+	t1 = Prof.add("3d grid", t1)
 	var window := camera.get_viewport() as Window
 	front.step(rig.camera, at, Vector2i(Vector2(window.size) * window.scaling_3d_scale))
+	Prof.add("3d front", t1)
 
 
 ## Where a walker's feet are in 3D: exactly under its 2D place, as high as its 2D body is lifted; somebody upstairs is over the

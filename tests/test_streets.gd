@@ -255,8 +255,10 @@ func overnight_stables() -> void:
 func _wild_beyond(hero: Hero, outside: Vector2i) -> Vector2i:
 	var town := hero.world().generator.town
 	var dir := (outside - town.gate_waypoint(outside, town.spawn_cell)).sign()
+	if dir == Vector2i.ZERO:  # (the new city: the waypoint is the cell outside itself)
+		dir = Vector2i((Vector2(outside) - Vector2(town.gates[0])).sign())
 	var c := outside
-	while town.contains(c):
+	while dir != Vector2i.ZERO and town.contains(c):
 		c += dir
 	return hero.nearest_walkable(c + dir * 8, 6)
 

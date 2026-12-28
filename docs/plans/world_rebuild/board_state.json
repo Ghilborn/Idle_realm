@@ -453,9 +453,9 @@
   ]
  },
  "S2-05": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 03:23",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:02",
   "log": [
    [
     "2026-12-25 03:23",
@@ -464,6 +464,14 @@
    [
     "2026-12-25 03:46",
     "given back: Waits for the owner's yes to the corner (S2-37); the ground tiles are S2-38"
+   ],
+   [
+    "2026-12-28 01:02",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:02",
+    "done, commit 01fe0ba1: Owner's review page, 27 Dec, 22:29: 'Mark everything now indicated no in this document as completed for phase 2'; no separate test street: 'Yes, use a real street'. Work on w3-lights"
    ]
   ]
  },
@@ -729,6 +737,21 @@
    [
     "2026-12-25 21:29",
     "done, commit d6bc8bc: Commit d6bc8bc. Tests on the merged state (39fc36e + S2-42): world3d 69 of 69, and tavern, squares, roles, spell, magic, npc, world cache, combat, sailing, height levels, horses, fishing show, settlement, hero look, bosses, death: all pass. The whole suite is run by the coordinator. New tests: names on heads in houses, on boats and kerbs; the same on hills and at a shore; no name over a roof; the finished tavern in town (every seat reached); old town without the 3D view. DECISIONS. Stays 2D: names, bars, speech, floating numbers, finds, working sign, spell and move pictures (until S5-22), spell shimmer, wisps, fishing line and show, stun stars, telegraph rings. Gone in the 3D view: torch flame with glow and sparks (burns in 3D on the torch: Actor3D._burn), flat mug of seated people, wading clip and ripples, shadow, 2D lights. ItemPopup is spawned by nobody (bag changes are feed lines). Lifts: Walker.over/head_lift/lift_at; the hero counts too since the drawn ground dips. TAPS: the game takes none on the world, only on the map: nothing to change. No recording (owner: 'Don't film it'); six pictures at 1080 x 1920 in review/S2-16: town, tavern, hill, night, swamp, fishing. TAVERN: SetCatalogue.place_in, only with the 3D view, 8 of 9 worlds tried; world 5's lot is too small and keeps the kit one; S3-01/S3-02 take this over. OPEN: a wolf's name hangs as high as a man's (as in the 2D game; its pictures have no trimmed top); names of people behind stalls or trees still show; in_towns is asked once a run, so S2-21 must say 'from the next start'; the recorder once hung on quitting while shaders were still being made, not looked for; the run of all world3d tests still reports 1 resource at exit, as before. No fresh reviewer has looked."
+   ]
+  ]
+ },
+ "S2-17": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:02",
+  "log": [
+   [
+    "2026-12-28 01:02",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:02",
+    "done, commit 01fe0ba1: Owner's review page, 27 Dec, 22:29: 'Mark everything now indicated no in this document as completed for phase 2'; no separate test street: 'Yes, use a real street'. Work on w3-lights"
    ]
   ]
  },
@@ -1008,9 +1031,9 @@
   ]
  },
  "S2-32": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 04:35",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-27 22:24",
   "log": [
    [
     "2026-12-25 02:59",
@@ -1079,6 +1102,18 @@
    [
     "2026-12-27 17:04",
     "sent back: Owner, 27 Dec evening: 'Stone roof should be bricks not whatever that is'. Walls had no remark"
+   ],
+   [
+    "2026-12-27 22:24",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-27 22:24",
+    "ready for the owner, commit 5ce00246: kit house tests pass"
+   ],
+   [
+    "2026-12-27 22:24",
+    "approved by the owner: \"Flat roof of stone houses in bricks approved, 27 December; the walls had no remark\""
    ]
   ]
  },
@@ -1125,10 +1160,25 @@
    ]
   ]
  },
+ "S2-34": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:02",
+  "log": [
+   [
+    "2026-12-28 01:02",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:02",
+    "done, commit 01fe0ba1: Owner's review page, 27 Dec, 22:29: 'Mark everything now indicated no in this document as completed for phase 2'; no separate test street: 'Yes, use a real street'. Work on w3-lights"
+   ]
+  ]
+ },
  "S2-35": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 04:35",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-27 22:24",
   "log": [
    [
     "2026-12-25 02:59",
@@ -1173,11 +1223,38 @@
    [
     "2026-12-26 22:41",
     "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. All doors and windows of the six styles are pushed (d8414c43); timber, fieldstone and log ones stand in approved houses. Sandstone, adobe and castle stone ones go to the owner with their sample houses (S2-39); then this can be closed."
+   ],
+   [
+    "2026-12-27 22:24",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-27 22:24",
+    "ready for the owner, commit 5ce00246: door tests pass"
+   ],
+   [
+    "2026-12-27 22:24",
+    "approved by the owner: \"Doors look good; the steps at the timber door approved, 27 December\""
+   ]
+  ]
+ },
+ "S2-36": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:02",
+  "log": [
+   [
+    "2026-12-28 01:02",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:02",
+    "done, commit 01fe0ba1: Owner's review page, 27 Dec, 22:29: 'Mark everything now indicated no in this document as completed for phase 2'; no separate test street: 'Yes, use a real street'. Work on w3-lights"
    ]
   ]
  },
  "S2-37": {
-  "state": "review",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 22:45",
   "log": [
@@ -1228,13 +1305,17 @@
    [
     "2026-12-26 22:41",
     "ready for the owner, commit a7e76b91: Put to the owner's review by the coordinator, 2026-12-26: the corner's day and dusk pictures were made on 25 Dec, what was found since is in the notes. Whole suite on a7e76b9: 454 passed. No yes to the corner itself is written down; flower beds, lamps, street things and trees each have theirs."
+   ],
+   [
+    "2026-12-27 23:08",
+    "approved by the owner: \"Yes (phase 2 review page, 27 December 2026)\""
    ]
   ]
  },
  "S2-38": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 03:46",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 12:49",
   "log": [
    [
     "2026-12-25 03:46",
@@ -1271,11 +1352,43 @@
    [
     "2026-12-26 22:41",
     "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Settled since the last note: dark brown soil and standing long grass are in the game, beaches too. Left: look whether any ground kind of step 2 still lacks the owner's yes, then close."
+   ],
+   [
+    "2026-12-27 23:08",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-27 23:08",
+    "27 Dec: dirt paths Yes. Sand and swamp ground No, version 2 of both made the same night (dunes, moss, mud tiles); on the owner's review page, waiting."
+   ],
+   [
+    "2026-12-28 01:01",
+    "BLOCKED: New sand (and swamp ground) made and pushed 27 Dec; waits for the owner's yes on the review page (p2-sand2)"
+   ],
+   [
+    "2026-12-28 09:54",
+    "Owner approved sand and dunes v5 and swamp edge v4, 28 December"
+   ],
+   [
+    "2026-12-28 12:49",
+    "given back: owner approved v5"
+   ],
+   [
+    "2026-12-28 12:49",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 12:49",
+    "ready for the owner, commit 7bf09b9e: Owner approved every tile one by one; world3d ground tests pass in the check of 28 Dec"
+   ],
+   [
+    "2026-12-28 12:50",
+    "approved by the owner: \"Yes (tapped on the review page for the dunes, version 5, 28 December)\""
    ]
   ]
  },
  "S2-39": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-sandstone",
   "since": "2026-12-26 23:36",
   "log": [
@@ -1358,6 +1471,14 @@
    [
     "2026-12-27 17:04",
     "Owner, 27 Dec evening: castle houses without turret, roof all stone; the wall looks good. Adobe v5, castle v5 and walls v3 are merged from the parked patch on branch w3-lights"
+   ],
+   [
+    "2026-12-27 22:24",
+    "ready for the owner, commit 5ce00246: houses tests pass"
+   ],
+   [
+    "2026-12-27 22:24",
+    "approved by the owner: \"All six styles: castle roof all stone, stone roofs in brick and the desert look approved, 27 December\""
    ]
   ]
  },
@@ -1381,6 +1502,14 @@
    [
     "2026-12-25 05:30",
     "PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test. WAITS: the test's figures from the owner's phone. NEXT: cut the dearest unseen costs those figures show. Nothing parked."
+   ],
+   [
+    "2026-12-28 12:49",
+    "The same run on the owner's phone answers this one"
+   ],
+   [
+    "2026-12-28 12:50",
+    "28 Dec, all in e33144df, held up only by this task: S2-18 = the real town of seed 9 (owner: 'Yes, use a real street'); S2-19 = leaves, moths, sparrows in, owner's yes wanted, swinging signs not made; S2-20 = tools/world3d/shots3d.py, a set takes 2 to 3 minutes; S2-22 = lighter, a few places 0.2 to 14% over (measurements.md); S2-23 = street approved. Next: the owner runs the test app on the phone and sends the figures"
    ]
   ]
  },
@@ -1507,9 +1636,9 @@
   ]
  },
  "S3-05": {
-  "state": "blocked",
-  "by": "gen-stage3",
-  "since": "2026-12-27 18:16",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:01",
   "log": [
    [
     "2026-12-27 09:51",
@@ -1526,6 +1655,22 @@
    [
     "2026-12-27 18:16",
     "BLOCKED: PAUSED by the owner 27 Dec; allowed since that morning. DONE and pushed (9cebf892): tests/test_w3_living.gd, world 7: every seat, bed, bench and stair can be walked to, services, locks and shifts hold, a day of 40 townsfolk off screen. NOT DONE: the hero's own life in a new city, poses on seats and beds, taps on stations, other worlds. NEXT: handover/2026-12-27/coordinator_thread.md"
+   ],
+   [
+    "2026-12-28 01:01",
+    "28 Dec: seats, beds, benches, stairs, locks, shifts and a day of 40 townsfolk pass in worlds 7, 9, 12 and 3; two hours of the hero's own life without a loop; pictures of him at forge, workbench and loom are right. Not proven: a tap on each station by finger, guild practice and the inn bed by picture"
+   ],
+   [
+    "2026-12-28 01:01",
+    "given back: 28 Dec: picked up by the coordinator"
+   ],
+   [
+    "2026-12-28 01:01",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:01",
+    "done, commit 01fe0ba1: tests/test_w3_living.gd in worlds 7, 9, 12, 3 (W3_SEED); sim_flipflop 2 h layout 9 without a loop; pictures at forge, workbench and loom. Not proven: finger taps on stations, guild practice, inn bed by picture"
    ]
   ]
  },
@@ -1584,6 +1729,67 @@
    ]
   ]
  },
+ "S3-07": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:02",
+  "log": [
+   [
+    "2026-12-28 01:01",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:02",
+    "BLOCKED: for a moment"
+   ],
+   [
+    "2026-12-28 01:02",
+    "given back: going on"
+   ],
+   [
+    "2026-12-28 01:02",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:14",
+    "done, commit 3846320c: tests/test_w3_save.gd: land under the new city moves with house, goods and crops; land away stays; heroes in street, house, upstairs and cave wake; second load changes nothing. Copies of the owner's six characters: gold, bag, bank, gear equal, 66 checks. Older save tests pass. Switched on by BuildingShape.CURRENT = 9 (S3-35); no SaveGame.VERSION step needed. The six have no land or house, so moving real land is proven by a made save only"
+   ]
+  ]
+ },
+ "S3-08": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:01",
+  "log": [
+   [
+    "2026-12-28 01:01",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:01",
+    "done, commit 01fe0ba1: town_check on 30 settlements in 224 s: models, overlap, doors, repeats, light, yards, trees PASS. Faults: stables 63 to 71 s from the square in 3 cities (limit 60). Left out: props without a piece, triangles per view"
+   ]
+  ]
+ },
+ "S3-09": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-28 04:39",
+  "log": [
+   [
+    "2026-12-28 04:39",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 04:39",
+    "Gates (c6d5d6e5): every gate has a tower at both ends where the wall is straight; 4 of the 5 bare gates found in 12 cities are closed. Still open: a road that leaves through a wall's corner (coast city, seed 4)"
+   ],
+   [
+    "2026-12-28 04:39",
+    "given back: Not finished: one corner gate, and the weight of the castle quarter"
+   ]
+  ]
+ },
  "S3-11": {
   "state": "blocked",
   "by": "gen-stage3",
@@ -1616,6 +1822,25 @@
    [
     "2026-12-27 17:04",
     "Owner, 27 Dec evening: version 6 approved (Yes). The look stays. Left: the weight (up to 256,010 triangles and 159 draws at night; limits 180,000 and 120)"
+   ],
+   [
+    "2026-12-28 03:01",
+    "Weight 28 Dec, 12 city views of seed 7 at noon, Medium: 94,000 to 205,000 triangles, 78 to 126 draws. Over the limits: 3 views over 180,000 triangles (205,226 / 190,811 / 183,614), 4 over 120 draws (121 / 121 / 124 / 126). Night not weighed again"
+   ]
+  ]
+ },
+ "S3-12": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:14",
+  "log": [
+   [
+    "2026-12-28 01:14",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:14",
+    "done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pictures of two streets from 17:30 to 4:30 looked at. Differs from the plan: windows go by floor, not by room; no critic run"
    ]
   ]
  },
@@ -1643,6 +1868,10 @@
    [
     "2026-12-27 18:16",
     "BLOCKED: PAUSED by the owner 27 Dec; villages may come back, behind the switch first. Nothing built; the plan is in handover/2026-12-27/coordinator_thread.md. Crops and the windmill are new art and need a sample first"
+   ],
+   [
+    "2026-12-28 03:01",
+    "Villages stand in the new worlds since 49b4aa23 (layout 9 only, off for players): 2 to 5 planned a world in seeds 1,3,7,9,12; a lawn with well and lanterns, tavern, homes, farmhouses with barns, dirt lanes; town_check --tiers=village passes on ten seeds; tests/test_w3_villages.gd. In world 12 three of four planned ones stand. LEFT: fields, scarecrow, windmill (new art: sample first), chapel, lane-mouth lantern, critic's look at three villages"
    ]
   ]
  },
@@ -1735,6 +1964,36 @@
    [
     "2026-12-27 18:18",
     "given back: paused on the owner's word, handed over: handover/2026-12-27/rooms_and_decor.md"
+   ]
+  ]
+ },
+ "S3-31": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:14",
+  "log": [
+   [
+    "2026-12-28 01:14",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 04:39",
+    "done, commit c6d5d6e5: tests/test_w3_places.gd in worlds 7 and 9: quests, trips, map and start places; all of today's city tests with W3_LAYOUT=9 (six old expectations of the old city's size or plan fail, none a fault that stops play). check.ps1 -Full: 536 of 536 tests pass; it still ends CHECK FAILED on engine messages at closing that were there before"
+   ]
+  ]
+ },
+ "S3-32": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 04:39",
+  "log": [
+   [
+    "2026-12-28 04:39",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 04:39",
+    "done, commit e691af7f: Walk through all kinds of places, 18 pictures, nothing missing once the pier was made (3dfc0d6c); --standins=1 lists what is a stand-in, tested. Boats the hero takes out are not drawn in 3D yet (S5-09)"
    ]
   ]
  },

@@ -1,6 +1,6 @@
 class_name WallLayer
 extends WorldLayer3D
-## The walls of cities and castles in the stone of the castle houses (docs/plans/world_rebuild, S3-09): a SAMPLE behind --walls3d=1. Without it
+## The walls of cities and castles in the stone of the castle houses (docs/plans/world_rebuild, S3-09): on since the owner's yes of 2026-12-27 (--walls3d=0: without). Without it
 ## PieceLayer shows the plain blocks of Grey3D as before, and this layer does nothing.
 ##
 ## The game says which cells are wall (SettlementTown.wall_pieces); pieces() puts together what stands on one of them out of the parts of
@@ -105,7 +105,7 @@ var _time := 0.0
 
 static func wanted() -> bool:
 	if on < 0:
-		on = int("--walls3d=1" in OS.get_cmdline_user_args())
+		on = int(not "--walls3d=0" in OS.get_cmdline_user_args())
 	return on == 1
 
 
@@ -431,7 +431,7 @@ func _up(cell: Vector2i) -> float:
 
 
 func is_ready(_chunk: Vector2i) -> bool:
-	return _task < 0 and not _dirty
+	return _task < 0 and (not _dirty or not view.rig.camera.is_inside_tree())  # (nobody looks: nothing is chosen)
 
 
 func finish() -> void:
@@ -790,6 +790,7 @@ func _light_torches() -> void:
 		var made: Array[Node3D] = []
 		for at in p.torches:
 			var node := Fx3D.make("flame", at, TORCH_FLAME)
+			(node as GeometryInstance3D).set_instance_shader_parameter("fades", 1.0)
 			_fires.add_child(node)
 			made.append(node)
 		if not made.is_empty():

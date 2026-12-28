@@ -5,6 +5,12 @@ shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 instance uniform float power = 1.0;  // the light of this fire now, about 1 (FireLight)
 instance uniform float phase = 0.0;
+instance uniform float fades = 0.0;  // 1: what it hangs on or stands on goes see-through before the hero (FrontLayer), and so must the fire
+global uniform vec4 w3_hero;
+#include "res://shaders/world3d/see_through.gdshaderinc"
+varying flat float stays;
+instance uniform vec2 lie = vec2(0.0);  // the way its hearth lies: across the picture, towards the camera (0 = round)
+varying flat float slope;
 uniform vec2 room = vec2(1.0, 1.5);  // the quad, in units
 uniform float bed = 0.20;  // how wide the coals are, from their middle
 uniform float high = 0.765;  // how high the flames go
@@ -25,6 +31,9 @@ varying flat float front;
 
 void vertex() {
 	front = COLOR.r;
+	slope = dot(lie, lie) > 0.1 ? -0.57735 * lie.y / lie.x * length(MODEL_MATRIX[0].xyz) / length(MODEL_MATRIX[1].xyz) : 0.0;  // of the hearth's line in the picture
+	vec2 before = before_him(MODEL_MATRIX[3].xyz, MODEL_MATRIX[3].xyz, w3_hero);
+	stays = 1.0 - fades * 0.94 * before.x * before.y;
 }
 
 uint stir(uint n) {  // whole numbers: the same on every phone, and in every place it is asked for
@@ -65,6 +74,10 @@ void fragment() {
 		vec4 me = torch ? (front > 0.5 ? TSHEET[k] : TORCH[k]) : (front > 0.5 ? SHEET[k] : TONGUE[k]);
 		float s = float(k) * 17.3 + 3.1 + front * 211.0;
 		vec2 root = me.xy * bed;
+		if (slope != 0.0) {  // a row of flames along the back of the hearth, not a round heap
+			root = vec2(root.x * 1.9 + root.y * 0.35, 0.0);
+			root.y = -root.x * slope / 0.57735 + me.y * bed * 0.25;
+		}
 		float tall = high * me.z * (0.66 + 0.56 * wave(t * 2.9 + s)) * (0.72 + 0.28 * power);
 		float up = p.y + root.y * 0.57735;  // the camera looks 30 degrees down: what is nearer stands lower in the picture
 		float v = clamp(up / tall, 0.0, 1.0);
@@ -99,7 +112,7 @@ void fragment() {
 		vec3 c = mix(vec3(0.95, 0.13, 0.010), vec3(1.50, 0.46, 0.055), smoothstep(0.10, 0.40, hot));
 		c = mix(c, vec3(2.05, 1.12, 0.34), smoothstep(0.38, 0.70, hot));
 		c = mix(c, vec3(2.55, 2.12, 1.40), smoothstep(0.66, 1.00, hot));
-		float a = smoothstep(0.05, 0.62, h) * mix(0.70, 0.96, smoothstep(0.3, 0.7, hot)) * smoothstep(-0.25, -0.05, u) * (bare ? smoothstep(-0.115, 0.015, p.y + (front > 0.5 ? 0.02 : 0.0)) : 1.0);
+		float a = smoothstep(0.05, 0.62, h) * mix(0.70, 0.96, smoothstep(0.3, 0.7, hot)) * smoothstep(-0.25, -0.05, u) * (bare ? smoothstep(-0.115, 0.015, p.y - slope * p.x + (front > 0.5 ? 0.02 : 0.0)) : 1.0);
 		float thin = mix(0.04, 1.0, pow(1.0 - v, 1.5)) * mix(0.25, 1.0, pow(clamp(1.0 - up / high, 0.0, 1.0), 1.3));
 		a *= thin;  // the higher, the thinner, down to next to nothing at the tips (the owner's wish)
 		c = mix(vec3(1.85, 0.62, 0.09), c, smoothstep(0.10, 0.62, thin));  // (thin fire is orange, never grey)
@@ -109,7 +122,7 @@ void fragment() {
 	}
 	float a = 1.0 - clear;
 	float burns = clamp(power * 2.0, 0.0, 1.0);
-	ALBEDO = sum * burns * (0.80 + 0.20 * power);
-	ALPHA = a * burns * 0.94;
+	ALBEDO = sum * burns * stays * (0.80 + 0.20 * power);
+	ALPHA = a * burns * stays * 0.94;
 	PREMUL_ALPHA_FACTOR = 1.0;
 }

@@ -5,6 +5,10 @@ render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disable
 uniform vec3 tone : source_color = vec3(1.0, 0.62, 0.26);
 uniform float power = 0.0;
 uniform float glass = 1.0;
+uniform float tended = 0.0;  // 1: a street lamp, lit and put out by the lamplighter (LampKeeper.tended has the same)
+uniform float sparse = 0.0;  // 1: one that he puts out after midnight
+uniform float hour = 12.0;
+uniform vec2 zero = vec2(0.0);  // the cell that lies at the middle of the picture
 varying flat float burns;
 varying flat float beat;
 
@@ -21,6 +25,18 @@ void vertex() {  // like FireLight.at: every flame by itself
 	float o = dot(floor(MODEL_MATRIX[3].xz), vec2(7.7, 3.1));
 	beat = mod(TIME, 1000.0) + o;
 	burns = 1.0 + 0.05 * clamp(noise(TIME * 2.3 + o) * 0.75 + noise(TIME * 5.1 + o * 1.7) * 0.55 + noise(TIME * 9.0 + o * 2.3) * 0.30, -1.0, 1.0);
+	if (tended > 0.0) {
+		vec2 at = MODEL_MATRIX[3].xz + zero;
+		float walk = abs(mod((at.x + at.y) / 64.0, 2.0) - 1.0);
+		float dusk = 0.30 + 0.025 * walk;
+		burns *= smoothstep(dusk, dusk + 0.008, power);
+		if (sparse > 0.0 && hour < 12.0) {
+			burns *= 1.0 - smoothstep(0.0, 0.03, hour - walk / 6.0);
+		}
+		if (burns < 0.01) {
+			VERTEX = vec3(0.0);
+		}
+	}
 }
 
 void fragment() {

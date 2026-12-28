@@ -64,7 +64,7 @@ static func _data(s: Dictionary) -> Dictionary:
 	var c := cfg()
 	var middle: Vector2 = s.at + s.out * float(c.post)
 	var off := middle - Vector2(s.cell) - Vector2(0.5, 0.5)
-	return {"kind": "lantern", "cell": s.cell, "x": off.x, "z": off.y, "turn": rad_to_deg(atan2(s.out.x, s.out.y)), "power": float(s.get("power", c.power)), "flame": s.at + s.out * float(c.arm)}
+	return {"kind": "lantern", "cell": s.cell, "x": off.x, "z": off.y, "turn": rad_to_deg(atan2(s.out.x, s.out.y)), "power": float(s.get("power", c.power)), "weak": bool(s.get("weak", false)), "flame": s.at + s.out * float(c.arm)}
 
 
 ## The strong lights of a town with a light plan (LightPlan, layout version 9): lampposts at the corners of houses, and
@@ -112,7 +112,7 @@ static func _as_planned(town: SettlementTown, rect: Rect2i, all: Array) -> Array
 				least = d
 				best = s
 		if not best.is_empty() and rect.has_point(best.cell) and not out.any(func(o: Dictionary) -> bool: return o.at == best.at):
-			out.append(best.merged({"power": float(LightPlan.cfg().lamp) * float(l.power) / float((LightPlan.cfg().weak as Array)[0])}))
+			out.append(best.merged({"weak": true, "power": float(LightPlan.cfg().lamp) * float(l.power) / float((LightPlan.cfg().weak as Array)[0])}))
 	return out
 
 

@@ -50,6 +50,10 @@ $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('idlerealm_check_' + [guid]:
 New-Item -ItemType Directory -Force $tmp, $buildDir | Out-Null
 $failed = $false
 $errPattern = 'SCRIPT ERROR|Parse Error|^ERROR:|Failed to load script'
+# Godot's own noise, which says nothing about the game and does not fail a check (owner, 28 December): what the renderer without a
+# screen prints (servers/rendering/dummy and its handles), and what is still in memory when a run closes.
+$noiseText = '^ERROR: .*(leaked at exit|still in use at exit|in use exist at exit)|^ERROR: BUG: Unreferenced static string'
+$noiseFrom = '^\s+at: .*(servers/rendering/dummy/|core/templates/rid_owner\.h|core/templates/paged_allocator\.h)'
 $started = Get-Date
 $mode = if ($Only -ne '') { 'only' } elseif ($Full) { 'full' } elseif ($Quick) { 'quick' } elseif ($Smoke) { 'smoke' } else { 'affected' }
 $tiers = @{ smoke_max_sec = 10; budget_min = 5; warn_sec = 120 }
@@ -71,7 +75,13 @@ if ($ColdCache) {
 
 function Test-Output([string]$label, [string[]]$lines) {
     # Godot prints script problems as "SCRIPT ERROR", "Parse Error" or "ERROR:" lines.
-    $errors = $lines | Where-Object { $_ -match $errPattern }
+    $errors = @()
+    $noise = 0
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -notmatch $errPattern) { continue }
+        if ($lines[$i] -match $noiseText -or ($lines[$i] -match '^ERROR:' -and $i + 1 -lt $lines.Count -and $lines[$i + 1] -match $noiseFrom)) { $noise++ } else { $errors += $lines[$i] }
+    }
+    if ($noise -gt 0) { Write-Host "  [$label] $noise messages of Godot's own left out (renderer without a screen, closing)" -ForegroundColor DarkGray }
     if ($errors) {
         Write-Host "[$label] errors found:" -ForegroundColor Red
         $errors | Select-Object -First 30 | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }

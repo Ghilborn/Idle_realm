@@ -46,7 +46,7 @@ func setup(the_view: World3DView) -> void:
 
 ## Bog water: brown, murky, with duckweed; it hardly moves and gives the lights back.
 static func dark(m: ShaderMaterial) -> void:
-	for p: Array in [["shallow", Vector3(0.060, 0.070, 0.035)], ["deeper", Vector3(0.012, 0.030, 0.024)], ["murk", 5.5], ["lamps", 0.13], ["glimmers", 0.55], ["froth", 0.15], ["weed", 0.42], ["flow", Vector2(0.06, -0.06)]]:
+	for p: Array in [["shallow", Vector3(0.050, 0.085, 0.070)], ["deeper", Vector3(0.012, 0.052, 0.056)], ["murk", 5.5], ["lamps", 0.13], ["glimmers", 0.55], ["froth", 0.15], ["weed", 0.36], ["flow", Vector2(0.06, -0.06)]]:
 		m.set_shader_parameter(p[0], p[1])
 
 

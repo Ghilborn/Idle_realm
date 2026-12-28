@@ -370,6 +370,8 @@ func wants(kind: String) -> bool:
 
 
 func add_item(item: Dictionary) -> Variant:
+	if item.kind == "pier":
+		return _pier(item)
 	var kind := String(item.data.get("kind", ""))
 	if CornerLook.leaves_out(kind):
 		return Node3D.new()
@@ -412,6 +414,21 @@ func add_item(item: Dictionary) -> Variant:
 		_to_seat[node] = place
 	else:
 		_draw_together(node)
+	return node
+
+
+## A pier with its boats and the town's own lanterns (LampKeeper lights them).
+func _pier(item: Dictionary) -> Node3D:
+	var node := Pier3D.new()
+	node.position = Iso3D.place(item.data.start, 0.0)
+	node.make(world, item.data)
+	add_child(node)
+	var posts := Pier3D.lamps(world, item.data).map(func(l: Array) -> Array:
+		var at: Vector2 = l[1] - Vector2(item.data.start) - Vector2(0.5, 0.5)
+		return ["st_street_light", at.x, at.y, 0.0, 0.85, l[2]])
+	_set_pieces(node, posts, 0.0)
+	for shine: Node in node.find_children("Shine", "MeshInstance3D", true, false):
+		(shine as MeshInstance3D).material_override = _shine_street[0]
 	return node
 
 

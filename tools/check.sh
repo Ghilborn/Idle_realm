@@ -24,6 +24,14 @@ for a in "$@"; do
   esac
 done
 ERR='SCRIPT ERROR|Parse Error|^ERROR:|Failed to load script'
+# The errors in a log without Godot's own noise, as in check.ps1: the renderer without a screen, and what is in memory when a run closes.
+real_errors() {
+  awk -v err="$ERR" '
+    held != "" { if ($0 !~ /^[ \t]+at: .*(servers\/rendering\/dummy\/|core\/templates\/(rid_owner|paged_allocator)\.h)/) print held; held = "" }
+    $0 ~ err { if ($0 ~ /^ERROR: .*(leaked at exit|still in use at exit|in use exist at exit)|^ERROR: BUG: Unreferenced static string/) next
+      if ($0 ~ /^ERROR:/) held = $0; else print }
+    END { if (held != "") print held }' "$1"
+}
 failed=0
 
 if [ $IMPORT = 1 ]; then
@@ -105,10 +113,10 @@ echo "== $pass passed, $fail failed (of $total) =="
 grep -E '^\s+FAIL\s+#' "$TMP/all.out"
 grep -E '^\s+\[' "$TMP/all.out" | head -40
 if [ "$fail" != 0 ] || [ $((pass + fail)) -lt "$total" ]; then failed=1; fi
-if grep -qE "$ERR" "$TMP/all.out"; then grep -E "$ERR" "$TMP/all.out" | head -30; failed=1; fi
+if [ -n "$(real_errors "$TMP/all.out")" ]; then real_errors "$TMP/all.out" | head -30; failed=1; fi
 
 if [ $BOOT = 1 ] && [ -z "$ONLY" ]; then
   wait "$bootpid" || { echo "  boot exited badly"; failed=1; }
-  if grep -qE "$ERR" "$TMP/boot.out"; then grep -E "$ERR" "$TMP/boot.out" | head -30; failed=1; else echo "  booted cleanly"; fi
+  if [ -n "$(real_errors "$TMP/boot.out")" ]; then real_errors "$TMP/boot.out" | head -30; failed=1; else echo "  booted cleanly"; fi
 fi
 if [ $failed = 0 ]; then echo "CHECK PASSED"; else echo "CHECK FAILED"; exit 1; fi

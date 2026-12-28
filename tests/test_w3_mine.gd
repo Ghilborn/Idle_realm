@@ -62,7 +62,7 @@ func continuous_colab_rails() -> void:
 		var inst: Dictionary = data.get("instances", {})
 		straights += (inst.get("mi_rail_straight", []) as Array).size()
 		turns += (inst.get("mi_rail_turn", []) as Array).size()
-	_check(straights + turns == track.size(), "every single track cell gets a reworked Colab rail piece (%d straight + %d turn == %d)" % [straights, turns, track.size()])
+	_check(straights + turns >= track.size() and straights + turns <= track.size() + 4, "every single track cell (plus doorway throat extensions) gets a reworked Colab rail piece (%d straight + %d turn vs %d track cells)" % [straights, turns, track.size()])
 	_check(turns > 0, "curved 90-deg Colab turn rails placed (%d)" % turns)
 
 

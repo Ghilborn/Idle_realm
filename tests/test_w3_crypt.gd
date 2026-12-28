@@ -90,14 +90,16 @@ func crypt_builds_hall_and_boss() -> void:
 	if built.node != null:
 		(built.node as Node3D).free()
 
-	# Verify Level 1 D2R-style crypt exits (vaulted Stairs Up & sunken wrought-iron Stairs Down pit)
+	# Verify Level 1 D2R-style crypt exits (wall-embedded Stairs Up & sunken wrought-iron Stairs Down pit)
 	var lay1 := gen.dungeons.level(reg, 1)
-	if lay1.has("up"):
-		var uc: Vector2i = lay1["up"]
-		var uch := Vector2i(floori(float(uc.x) / 16.0), floori(float(uc.y) / 16.0))
+	var up_p := Crypt3D.up_wall_portal(lay1)
+	_check(bool(up_p.get("valid", false)), "crypt level 1 locates a valid 3-tile back-wall bay for wall-embedded Stairs Up")
+	if bool(up_p.get("valid", false)):
+		var pc: Vector2i = up_p["cell"]
+		var uch := Vector2i(floori(float(pc.x) / 16.0), floori(float(pc.y) / 16.0))
 		var udata := Crypt3D.build_chunk_data(Crypt3D.snapshot_chunk(lay1, uch, 16))
 		var uinst: Dictionary = udata.get("instances", {})
-		_check(uinst.has("cr_d2_stairs_up"), "crypt level 1 builds vaulted D2R cr_d2_stairs_up exit")
+		_check(uinst.has("cr_d2_stairs_up"), "crypt level 1 builds wall-embedded D2R cr_d2_stairs_up exit")
 		_check(uinst.has("st_statue_scholar") and uinst.has("st_statue_knight"), "crypt Stairs Up has flanking pedestal sentinel statues")
 	if lay1.has("down"):
 		var dc: Vector2i = lay1["down"]

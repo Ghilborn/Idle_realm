@@ -80,6 +80,7 @@ static var _medallion_mat: ShaderMaterial
 static var _kit_wall_mat: ShaderMaterial
 static var _kit_stub_mat: ShaderMaterial
 static var _arch_stone_mat: ShaderMaterial
+static var _wall_exit_mat: ShaderMaterial
 static var _pbr_mats: Dictionary = {}   # atlas_or_pid -> ShaderMaterial
 static var _owner_fine_mat: ShaderMaterial
 static var _owner_statue_mat: ShaderMaterial
@@ -225,6 +226,13 @@ static func interior_arch_material() -> ShaderMaterial:
 	return _arch_stone_mat
 
 
+static func wall_exit_material() -> ShaderMaterial:
+	if _wall_exit_mat == null:
+		# Exact crypt wall fade_top (1.96..2.18m) & multi-layer support (fieldstone flush wall wings + dressed crypt arch/steps!)
+		_wall_exit_mat = _make_crypt_stone_material(true, 0.56)
+	return _wall_exit_mat
+
+
 static func arch_material() -> ShaderMaterial:
 	return _pbr_atlas_material("cr_walls", 0.45, 0.85, true)
 
@@ -306,7 +314,9 @@ static func owner_iron_material() -> ShaderMaterial:
 
 
 static func material_for_piece(pid: String) -> Material:
-	if pid == "cr_d2_stairs_up" or pid == "cr_d2_stairs_down" or pid.begins_with("cr_open_arch_"):
+	if pid == "cr_d2_stairs_up":
+		return wall_exit_material()
+	if pid == "cr_d2_stairs_down" or pid.begins_with("cr_open_arch_"):
 		return interior_arch_material()
 	if pid == "st_fence_iron":
 		return owner_iron_material()
@@ -433,6 +443,7 @@ func finish() -> void:
 	_kit_wall_mat = null
 	_kit_stub_mat = null
 	_arch_stone_mat = null
+	_wall_exit_mat = null
 	_pbr_mats.clear()
 	_open_arch_meshes.clear()
 	_stairs_up_mesh = null
@@ -460,6 +471,82 @@ func _crypt_layout_for(chunk: Vector2i) -> Dictionary:
 
 
 # --- Thread-safe Snapshot & Worker Builder -----------------------------------------------------------------------------
+
+## Deterministic 3-tile solid back-wall bay for the arrival room's wall-embedded Stairs Up exit.
+## Picks a solid 3-cell North back wall bay closest to lay["up"] (or West back wall fallback if North has a corridor),
+## so the staircase replaces 3 crypt wall tiles and ascends directly THROUGH the wall out of the dungeon!
+static func up_wall_portal(lay: Dictionary) -> Dictionary:
+	if not lay.has("up"):
+		return {"valid": false}
+	var up: Vector2i = lay["up"]
+	var fc: Dictionary = lay.get("floor_cells", {})
+	var rooms: Array = lay.get("rooms", [])
+	var r_up := Rect2i()
+	for r: Rect2i in rooms:
+		if r.has_point(up):
+			r_up = r
+			break
+	if not r_up.has_area():
+		return {"valid": false}
+
+	# Prefer North back wall (dir = (0, -1), yaw = 0.0 -> stairs face +Z into room) closest to up.x
+	var best_n := Vector2i(0, 0)
+	var best_n_dist := 1 << 20
+	for wx in range(r_up.position.x + 1, r_up.end.x - 1):
+		var wy := r_up.position.y
+		var ok := true
+		for dx in [-1, 0, 1]:
+			if not fc.has(Vector2i(wx + dx, wy)) or fc.has(Vector2i(wx + dx, wy - 1)):
+				ok = false
+				break
+			if not fc.has(Vector2i(wx + dx, wy + 1)):
+				ok = false
+				break
+		if ok:
+			var dist := absi(wx - up.x)
+			if dist < best_n_dist:
+				best_n_dist = dist
+				best_n = Vector2i(wx, wy)
+	if best_n_dist < (1 << 20):
+		var d := Vector2i(0, -1)
+		return {
+			"valid": true,
+			"cell": best_n,
+			"dir": d,
+			"yaw": 0.0,
+			"cut_cells": [best_n + Vector2i(-1, 0), best_n, best_n + Vector2i(1, 0)],
+		}
+
+	# Fallback: West back wall (dir = (-1, 0), yaw = PI * 0.5 -> stairs face +X into room) closest to up.y
+	var best_w := Vector2i(0, 0)
+	var best_w_dist := 1 << 20
+	for wy in range(r_up.position.y + 1, r_up.end.y - 1):
+		var wx := r_up.position.x
+		var ok := true
+		for dy in [-1, 0, 1]:
+			if not fc.has(Vector2i(wx, wy + dy)) or fc.has(Vector2i(wx - 1, wy + dy)):
+				ok = false
+				break
+			if not fc.has(Vector2i(wx + 1, wy + dy)):
+				ok = false
+				break
+		if ok:
+			var dist := absi(wy - up.y)
+			if dist < best_w_dist:
+				best_w_dist = dist
+				best_w = Vector2i(wx, wy)
+	if best_w_dist < (1 << 20):
+		var d := Vector2i(-1, 0)
+		return {
+			"valid": true,
+			"cell": best_w,
+			"dir": d,
+			"yaw": PI * 0.5,
+			"cut_cells": [best_w + Vector2i(0, -1), best_w, best_w + Vector2i(0, 1)],
+		}
+
+	return {"valid": false}
+
 
 static func snapshot_chunk(lay: Dictionary, chunk: Vector2i, chunk_size: int = CHUNK) -> Dictionary:
 	var rect := Rect2i(chunk * chunk_size, Vector2i(chunk_size, chunk_size))
@@ -502,6 +589,7 @@ static func snapshot_chunk(lay: Dictionary, chunk: Vector2i, chunk_size: int = C
 			rooms.append(r)
 
 	var boss_room: Rect2i = lay.get("boss_room", Rect2i())
+	var up_portal := up_wall_portal(lay)
 	var seed_val := hash([lay.get("region", Vector2i.ZERO), int(lay.get("level", 1)), "crypt3d"])
 	return {
 		"chunk": chunk,
@@ -520,6 +608,7 @@ static func snapshot_chunk(lay: Dictionary, chunk: Vector2i, chunk_size: int = C
 		"boss_room": boss_room,
 		"has_up": lay.has("up") and rect.has_point(lay["up"] as Vector2i),
 		"up": lay.get("up", Vector2i.ZERO),
+		"up_portal": up_portal,
 		"has_down": lay.has("down") and rect.has_point(lay["down"] as Vector2i),
 		"down": lay.get("down", Vector2i.ZERO),
 		"seed": seed_val,
@@ -622,6 +711,19 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 	var cs_plinths := ["castlestone_plinth_a", "castlestone_plinth_b"]
 	var cs_stubs := ["castlestone_stub_a", "castlestone_stub_b"]
 
+	var up_portal: Dictionary = snap.get("up_portal", {"valid": false})
+	var up_portal_valid := bool(up_portal.get("valid", false))
+	var up_portal_dir: Vector2i = up_portal.get("dir", Vector2i.ZERO)
+	var up_cut_cells: Array = up_portal.get("cut_cells", [])
+
+	# Skip auto-wall-torches within 1 tile of the exit portal (exit portal mounts its own symmetrical flanking torches!)
+	var near_up_wall_cells := {}
+	if up_portal_valid:
+		var pc_t: Vector2i = up_portal["cell"]
+		var tan_t := Vector2i(1, 0) if up_portal_dir.y != 0 else Vector2i(0, 1)
+		for dt in [-2, -1, 0, 1, 2]:
+			near_up_wall_cells[pc_t + tan_t * dt] = true
+
 	var boss_r_chk: Rect2i = snap.boss_room
 	var accent_cells: Array[Vector2i] = []
 	for e: Dictionary in snap.edges:
@@ -630,6 +732,9 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		var u := float(e["u"]) - float(rect.position.x) + 0.5
 		var v := float(e["v"]) - float(rect.position.y) + 0.5
 		var c: Vector2i = e["cell"]
+		# Replace the 3-tile back wall bay cleanly with the wall-embedded Stairs Up gothic archway exit!
+		if up_portal_valid and d == up_portal_dir and (c in up_cut_cells):
+			continue
 		var is_tall := bool(e.get("tall", true))
 		var is_boss_edge := boss_r_chk.has_area() and boss_r_chk.has_point(c)
 		var is_formal := _is_formal_cell(c, rooms, boss_room)
@@ -694,7 +799,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		# Wall-mounted reworked 1024px PBR Google Colab torches, shackles & floor-foot bones!
 		# Strictly enforce (in_v.x + in_v.y) > 0.5 so NO torch is EVER mounted on a wall facing away from the screen!
 		var behind_throne := is_boss_edge and absi(c.x - boss_r_chk.get_center().x) <= 1 and c.y <= boss_r_chk.position.y + 1
-		if kind == "wall_torch" and is_tall and (in_v.x + in_v.y) > 0.5 and not behind_throne:
+		if kind == "wall_torch" and is_tall and (in_v.x + in_v.y) > 0.5 and not behind_throne and not near_up_wall_cells.has(c):
 			var tp := Vector2(u, v) + in_v * (0.04 if is_boss_edge else 0.07)
 			var tsc := 0.78
 			var tpos := Vector3(tp.x, 1.18, tp.y)
@@ -798,14 +903,25 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 	var occupied := {}
 	var pillar_cells := {}
 	var placed_wall_braziers: Array[Vector2i] = []
-	# Reserve clean clearance around Stairs Up & Stairs Down (including SE camera approach!) so no pillar blocks them!
-	if bool(snap.has_up):
+	# Reserve clean clearance around wall-embedded Stairs Up & sunken Stairs Down (including SE camera sightline!)
+	if up_portal_valid:
+		var pc: Vector2i = up_portal["cell"]
+		var in_d := -up_portal_dir
+		var tan_d := Vector2i(1, 0) if up_portal_dir.y != 0 else Vector2i(0, 1)
+		for dt in [-1, 0, 1]:
+			for di in [0, 1, 2]:
+				occupied[pc + tan_d * dt + in_d * di] = true
+		occupied[pc + in_d * 3] = true
+		occupied[pc + tan_d * 1 + in_d * 3] = true
+		# Clear SE isometric sightline cells so no structural grid pillar ever stands in front of the right pedestal statue!
+		occupied[pc + tan_d * 2 + in_d * 1] = true
+		occupied[pc + tan_d * 2 + in_d * 2] = true
+		occupied[pc + tan_d * 2 + in_d * 3] = true
+	elif bool(snap.has_up):
 		var uc_res: Vector2i = snap.up
 		for ry in [-2, -1, 0, 1, 2]:
 			for rx in [-1, 0, 1]:
 				occupied[uc_res + Vector2i(rx, ry)] = true
-		occupied[uc_res + Vector2i(2, 1)] = true
-		occupied[uc_res + Vector2i(2, 2)] = true
 	if bool(snap.has_down):
 		var dc_res: Vector2i = snap.down
 		for ry in [-2, -1, 0, 1, 2]:
@@ -888,20 +1004,39 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				var spid := "st_statue_scholar" if posmod(dice, 2) == 0 else "st_statue_knight"
 				_add_inst(instances, spid, Vector3(u, 0.015, v), yaw, Vector3(0.58, 0.58, 0.58))
 
-	# 5. D2R-style Vaulted Gothic Stairs Up & Sunken Iron-Fenced Stairs Down Pit + Untouched Treasure Chests!
-	if bool(snap.has_up):
-		var uc: Vector2i = snap.up
-		var ux := float(uc.x - rect.position.x) + 0.5
-		var uz := float(uc.y - rect.position.y) + 0.5
-		# Grand vaulted stone staircase ascending North (-Z) underneath a soaring curved gothic stone archway!
-		_add_inst(instances, "cr_d2_stairs_up", Vector3(ux, 0.015, uz), 0.0, Vector3.ONE)
-		# Miniature weathered stone guardian figurines seated cleanly on the flanking front newel pedestals (D2R reference!)
-		_add_inst(instances, "st_statue_scholar", Vector3(ux - 0.90, 0.615, uz + 0.86), 0.18, Vector3(0.26, 0.26, 0.26))
-		_add_inst(instances, "st_statue_knight", Vector3(ux + 0.90, 0.615, uz + 0.86), -0.18, Vector3(0.26, 0.26, 0.26))
-		# Warm flanking votive candle cluster casting golden amber light across the lower treads & pedestals
-		_place_lit_candle.call(ux - 1.18, uz + 1.12, 0.4, 0.94, true)
-		# Mount an existing mi_torch_wall sconce cleanly on the unobstructed left front arch pier facing +Z!
-		_mount_pillar_torch.call(ux - 0.92, uz - 0.16, 1.50, 0.0, 0.68)
+	# 5. D2R-style Wall-Embedded Vaulted Gothic Stairs Up & Sunken Iron-Fenced Stairs Down Pit + Untouched Treasure Chests!
+	if up_portal_valid and rect.has_point(up_portal["cell"] as Vector2i):
+		var pc: Vector2i = up_portal["cell"]
+		var pd: Vector2i = up_portal["dir"]
+		var pyaw: float = float(up_portal["yaw"])
+		var in_v := Vector2(-float(pd.x), -float(pd.y))
+		# Exact wall_pos coordinate frame of fieldstone_wall_a so the 3.0m exit wall aligns to the millimeter!
+		var eu := float(pc.x) + (0.5 * float(pd.x) if pd.x != 0 else 0.0)
+		var ev := float(pc.y) + (0.5 * float(pd.y) if pd.y != 0 else 0.0)
+		var wu := eu - float(rect.position.x) + 0.5
+		var wv := ev - float(rect.position.y) + 0.5
+		var wpos := Vector3(wu - in_v.x * 0.04, 0.0, wv - in_v.y * 0.04)
+		var rot := Basis(Vector3.UP, pyaw)
+		# Wall-embedded 3.0m gothic archway wall (exact 0.269m crypt wall thickness, 2.20m height & void fade!) + stairs rising through wall!
+		_add_inst(instances, "cr_d2_stairs_up", wpos, pyaw, Vector3.ONE)
+		# Frame left & right edges (x = +-1.50m) with real repo 3D fieldstone_corner stone quoins so it joins adjacent walls seamlessly!
+		var q_l := wpos + rot * Vector3(-1.46, 0.0, 0.05)
+		var q_r := wpos + rot * Vector3(1.46, 0.0, 0.05)
+		_add_inst(instances, "fieldstone_corner", q_l, pyaw, Vector3(2.4, WALL_Y_SCALE, 1.8))
+		_add_inst(instances, "fieldstone_corner", q_r, pyaw, Vector3(2.4, WALL_Y_SCALE, 1.8))
+		# Miniature weathered stone guardian figurines seated cleanly on the front newel pedestals!
+		var st_l := wpos + rot * Vector3(-0.90, 0.60, 1.21)
+		var st_r := wpos + rot * Vector3(0.90, 0.60, 1.21)
+		_add_inst(instances, "st_statue_scholar", st_l, pyaw + 0.18, Vector3(0.26, 0.26, 0.26))
+		_add_inst(instances, "st_statue_knight", st_r, pyaw - 0.18, Vector3(0.26, 0.26, 0.26))
+		# Flanking camera-facing mi_torch_wall sconces mounted flush on the 3.0m exit wall piers!
+		var tl := wpos + rot * Vector3(-1.14, 1.38, 0.07)
+		var tr := wpos + rot * Vector3(1.14, 1.38, 0.07)
+		_mount_pillar_torch.call(tl.x, tl.z, tl.y, pyaw, 0.72)
+		_mount_pillar_torch.call(tr.x, tr.z, tr.y, pyaw, 0.72)
+		# Warm flanking votive candle cluster beside the front-left pedestal
+		var cpos := wpos + rot * Vector3(-1.26, 0.0, 1.44)
+		_place_lit_candle.call(cpos.x, cpos.z, pyaw + 0.4, 0.94, true)
 	if bool(snap.has_down):
 		var dc: Vector2i = snap.down
 		var dx_s := float(dc.x - rect.position.x) + 0.5
@@ -1773,10 +1908,15 @@ static func _build_stairs_down_mesh() -> ArrayMesh:
 	return mesh
 
 
-## Diablo II Resurrected style Crypt Stairs Up:
-## Monumental stone staircase ascending North (-Z) from floor level y=0 cleanly UNDERNEATH a soaring
-## barrel-vaulted gothic stone archway overpass (h_crown=2.18m, h_top=2.46m — wide open dark vaulted throat!),
-## flanked by smooth sloped/raked stone wing balustrades with continuous moulded handrails & front newel pedestals!
+## Diablo II Resurrected style Wall-Embedded Crypt Stairs Up:
+## Replaces an exact 3.00m (3-tile) section of the room's North or West back wall!
+## - Exact crypt wall thickness (z = -0.218..+0.051 = 0.269m) & exact crypt wall height (2.200m with 1.96..2.18m black void fade!)
+## - Outer flush wing masonry uses LAYER_FIELDSTONE to seamlessly blend into the adjacent fieldstone_wall_a..d tiles!
+## - Soaring gothic archway (h_spring=1.14m, h_crown=1.88m) opens into a deep barrel-vaulted exit tunnel recessed THROUGH the wall
+##   (strictly below the 2.16m black void cap behind the wall!), with 10 chiseled stone steps rising from the crypt floor right up
+##   through the wall and disappearing into the dark ascending exit passage!
+## - Smooth sloped/raked stone wing balustrades & front newel pedestals (holding miniature weathered guardian statues) project cleanly
+##   out in front of the arched wall opening.
 static func _build_stairs_up_mesh() -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -1785,15 +1925,27 @@ static func _build_stairs_up_mesh() -> ArrayMesh:
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
 
-	const SPAN := 1.15
+	const SPAN_STONE := 1.15
+	const SPAN_WALL := 1.05
 	const LAY_CRYPT := 42.5 / 64.0
-	var col_wall := Color(0.82, 0.84, 0.88, LAY_CRYPT)
-	var col_ring := Color(0.96, 0.98, 1.00, LAY_CRYPT)
-	var col_step := Color(0.90, 0.92, 0.96, LAY_CRYPT)
-	var col_riser := Color(0.60, 0.62, 0.68, LAY_CRYPT)
-	var col_soffit_f := Color(0.56, 0.58, 0.64, LAY_CRYPT)
-	var col_soffit_b := Color(0.10, 0.11, 0.15, LAY_CRYPT)
-	var col_dark := Color(0.04, 0.045, 0.065, LAY_CRYPT)
+	# Exact fieldstone_wall_a dimensions in local space!
+	const WALL_Z0 := -0.218
+	const WALL_Z1 := 0.051
+	const WALL_H := 2.200
+	const HALF_W := 1.500
+	const ARCH_HW := 0.74
+
+	# Coursed stone masonry matching the adjacent 3D fieldstone_wall_a brick tone & dark mortar (zero pale plaster glare!)
+	var col_fwall := Color(0.62, 0.63, 0.68, LAY_CRYPT)
+	var col_fbrick := Color(0.70, 0.71, 0.76, LAY_CRYPT)
+	var col_fplinth := Color(0.54, 0.56, 0.62, LAY_CRYPT)
+	var col_arch := Color(0.88, 0.90, 0.95, LAY_CRYPT)
+	var col_bal := Color(0.78, 0.80, 0.85, LAY_CRYPT)
+	var col_step := Color(0.92, 0.94, 0.98, LAY_CRYPT)
+	var col_riser := Color(0.58, 0.60, 0.66, LAY_CRYPT)
+	var col_soffit_f := Color(0.50, 0.52, 0.58, LAY_CRYPT)
+	var col_soffit_b := Color(0.06, 0.07, 0.10, LAY_CRYPT)
+	var col_dark := Color(0.02, 0.025, 0.038, LAY_CRYPT)
 
 	var _quad := func(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, nrm: Vector3, c0: Color, c1: Color, c2: Color, c3: Color, uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2) -> void:
 		var bi := verts.size()
@@ -1813,126 +1965,148 @@ static func _build_stairs_up_mesh() -> ArrayMesh:
 		else:
 			indices.append_array([bi, bi + 1, bi + 2, bi, bi + 2, bi + 3])
 
-	var _box := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, col: Color, top_c: Color = Color(-1, 0, 0)) -> void:
+	var _box := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, col: Color, top_c: Color = Color(-1, 0, 0), sp: float = SPAN_STONE) -> void:
 		var tc := col if top_c.r < 0.0 else top_c
 		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 0, 1), col, col, col, col,
-			Vector2(x0 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y1 / SPAN), Vector2(x0 / SPAN, y1 / SPAN))
+			Vector2(x0 / sp, y0 / sp), Vector2(x1 / sp, y0 / sp), Vector2(x1 / sp, y1 / sp), Vector2(x0 / sp, y1 / sp))
 		_quad.call(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(0, 0, -1), col, col, col, col,
-			Vector2(x1 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y1 / SPAN), Vector2(x1 / SPAN, y1 / SPAN))
+			Vector2(x1 / sp, y0 / sp), Vector2(x0 / sp, y0 / sp), Vector2(x0 / sp, y1 / sp), Vector2(x1 / sp, y1 / sp))
 		_quad.call(Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 1, 0), tc, tc, tc, tc,
-			Vector2(x0 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z1 / SPAN), Vector2(x0 / SPAN, z1 / SPAN))
+			Vector2(x0 / sp, z0 / sp), Vector2(x1 / sp, z0 / sp), Vector2(x1 / sp, z1 / sp), Vector2(x0 / sp, z1 / sp))
 		_quad.call(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(1, 0, 0), col, col, col, col,
-			Vector2(z1 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y1 / SPAN), Vector2(z1 / SPAN, y1 / SPAN))
+			Vector2(z1 / sp, y0 / sp), Vector2(z0 / sp, y0 / sp), Vector2(z0 / sp, y1 / sp), Vector2(z1 / sp, y1 / sp))
 		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(-1, 0, 0), col, col, col, col,
-			Vector2(z0 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y1 / SPAN), Vector2(z0 / SPAN, y1 / SPAN))
+			Vector2(z0 / sp, y0 / sp), Vector2(z1 / sp, y0 / sp), Vector2(z1 / sp, y1 / sp), Vector2(z0 / sp, y1 / sp))
 
-	# Helper: smooth sloped/raked stone prism (trapezoidal profile along Z from z_f to z_b with heights y_f -> y_b!)
 	var _sloped_prism := func(x0: float, x1: float, z_f: float, z_b: float, y_bot_f: float, y_bot_b: float, y_top_f: float, y_top_b: float, col: Color, top_c: Color) -> void:
 		var slope_n := Vector3(0.0, z_f - z_b, y_top_b - y_top_f).normalized()
-		# Sloped top face
 		_quad.call(Vector3(x0, y_top_b, z_b), Vector3(x1, y_top_b, z_b), Vector3(x1, y_top_f, z_f), Vector3(x0, y_top_f, z_f), slope_n,
 			top_c, top_c, top_c, top_c,
-			Vector2(x0 / SPAN, z_b / SPAN), Vector2(x1 / SPAN, z_b / SPAN), Vector2(x1 / SPAN, z_f / SPAN), Vector2(x0 / SPAN, z_f / SPAN))
-		# East (+X) trapezoidal side face
+			Vector2(x0 / SPAN_STONE, z_b / SPAN_STONE), Vector2(x1 / SPAN_STONE, z_b / SPAN_STONE), Vector2(x1 / SPAN_STONE, z_f / SPAN_STONE), Vector2(x0 / SPAN_STONE, z_f / SPAN_STONE))
 		_quad.call(Vector3(x1, y_bot_f, z_f), Vector3(x1, y_bot_b, z_b), Vector3(x1, y_top_b, z_b), Vector3(x1, y_top_f, z_f), Vector3(1, 0, 0),
 			col, col, col, col,
-			Vector2(z_f / SPAN, y_bot_f / SPAN), Vector2(z_b / SPAN, y_bot_b / SPAN), Vector2(z_b / SPAN, y_top_b / SPAN), Vector2(z_f / SPAN, y_top_f / SPAN))
-		# West (-X) trapezoidal side face
+			Vector2(z_f / SPAN_STONE, y_bot_f / SPAN_STONE), Vector2(z_b / SPAN_STONE, y_bot_b / SPAN_STONE), Vector2(z_b / SPAN_STONE, y_top_b / SPAN_STONE), Vector2(z_f / SPAN_STONE, y_top_f / SPAN_STONE))
 		_quad.call(Vector3(x0, y_bot_b, z_b), Vector3(x0, y_bot_f, z_f), Vector3(x0, y_top_f, z_f), Vector3(x0, y_top_b, z_b), Vector3(-1, 0, 0),
 			col, col, col, col,
-			Vector2(z_b / SPAN, y_bot_b / SPAN), Vector2(z_f / SPAN, y_bot_f / SPAN), Vector2(z_f / SPAN, y_top_f / SPAN), Vector2(z_b / SPAN, y_top_b / SPAN))
-		# Front (+Z) face
+			Vector2(z_b / SPAN_STONE, y_bot_b / SPAN_STONE), Vector2(z_f / SPAN_STONE, y_bot_f / SPAN_STONE), Vector2(z_f / SPAN_STONE, y_top_f / SPAN_STONE), Vector2(z_b / SPAN_STONE, y_top_b / SPAN_STONE))
 		_quad.call(Vector3(x0, y_bot_f, z_f), Vector3(x1, y_bot_f, z_f), Vector3(x1, y_top_f, z_f), Vector3(x0, y_top_f, z_f), Vector3(0, 0, 1),
 			col, col, col, col,
-			Vector2(x0 / SPAN, y_bot_f / SPAN), Vector2(x1 / SPAN, y_bot_f / SPAN), Vector2(x1 / SPAN, y_top_f / SPAN), Vector2(x0 / SPAN, y_top_f / SPAN))
+			Vector2(x0 / SPAN_STONE, y_bot_f / SPAN_STONE), Vector2(x1 / SPAN_STONE, y_bot_f / SPAN_STONE), Vector2(x1 / SPAN_STONE, y_top_f / SPAN_STONE), Vector2(x0 / SPAN_STONE, y_top_f / SPAN_STONE))
 
-	# 1. 8 wide chiseled stone steps rising North (-Z) from y=0 to y=1.36m — passing CLEANLY UNDERNEATH the vaulted arch!
-	const N_STEPS := 8
-	var step_d := 0.255
-	var step_h := 0.168
-	for s in N_STEPS:
-		var sy_top := float(s + 1) * step_h
-		var sz_front := 1.02 - float(s) * step_d
-		var sz_back := sz_front - step_d - 0.04
-		# Steps 6..8 enter the deep shadowed archway throat -> darken smoothly into subterranean vault shadow!
-		var dark_t := clampf((float(s) - 4.0) / 3.5, 0.0, 0.84)
-		var st_c := col_step.lerp(col_dark, dark_t)
-		var rs_c := col_riser.lerp(col_dark, dark_t)
-		_box.call(-0.74, 0.0, sz_back, 0.74, sy_top, sz_front, rs_c, st_c)
-		_box.call(-0.74, sy_top - 0.044, sz_back, 0.74, sy_top + 0.004, sz_front + 0.025, st_c, st_c)
-	# Deep shadowed tunnel backing inside the upper vault (z = -1.24) so the arch reads as an ascending passage!
-	_quad.call(Vector3(-0.74, 0.0, -1.22), Vector3(0.74, 0.0, -1.22), Vector3(0.74, 2.20, -1.22), Vector3(-0.74, 2.20, -1.22),
-		Vector3(0, 0, 1), col_dark, col_dark, col_dark, col_dark, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
-
-	# 2. Front Square Newel Pedestals + Smooth Sloped/Raked Stone Wing Balustrades + Tall Arch Abutment Piers!
+	# 1. Exact Crypt-Wall-Thickness Flanking Masonry Wings (x = [-1.50..-0.74] & [+0.74..+1.50], z = [-0.218..+0.051], y = 0..2.20m!)
+	#    Includes real 3D staggered raised stone brick courses across the wing faces matching adjacent 3D fieldstone_wall_a relief!
 	for sgn: float in [-1.0, 1.0]:
-		var x0 := -1.10 if sgn < 0.0 else 0.74
-		var x1 := -0.74 if sgn < 0.0 else 1.10
-		# Front square newel pedestal (y = 0..0.62m) with moulded stone base & overhanging cap for miniature statue!
-		_box.call(x0 - 0.04, 0.0, 0.58, x1 + 0.04, 0.14, 1.14, col_wall)
-		_box.call(x0 - 0.01, 0.14, 0.62, x1 + 0.01, 0.56, 1.10, col_wall)
-		_box.call(x0 - 0.05, 0.56, 0.58, x1 + 0.05, 0.62, 1.14, col_wall, col_ring)
-		# Smooth sloped/raked stone wing balustrade climbing diagonally from pedestal (z=+0.64, y=0.58) to arch pier (z=-0.20, y=1.34)!
-		_sloped_prism.call(x0, x1, 0.64, -0.20, 0.0, 0.0, 0.58, 1.34, col_wall, col_wall)
-		# Continuous sloped overhanging stone handrail coping cap along the raked balustrade!
-		_sloped_prism.call(x0 - 0.04, x1 + 0.04, 0.65, -0.19, 0.56, 1.32, 0.64, 1.41, col_ring, col_ring)
-		# Tall monumental arch abutment piers flanking the curved gothic overpass (y = 0..2.46m!)
-		_box.call(x0 - 0.06, 0.0, -1.28, x1 + 0.06, 2.46, -0.20, col_wall)
-		# Moulded base plinth, gothic side-wall buttress pilasters & belt-course string molding (breaks up flat side wall!)
-		_box.call(x0 - 0.11, 0.0, -1.32, x1 + 0.11, 0.24, -0.16, col_wall, col_ring)
-		_box.call(x0 - 0.10, 0.24, -0.44, x1 + 0.10, 2.38, -0.20, col_wall, col_ring)
-		_box.call(x0 - 0.10, 0.24, -1.28, x1 + 0.10, 2.38, -1.04, col_wall, col_ring)
-		# Moulded stone impost capital & horizontal belt-course string molding at arch spring height (y = 1.24m!)
-		_box.call(x0 - 0.12, 1.18, -1.32, x1 + 0.12, 1.28, -0.16, col_wall, col_ring)
+		var wx0 := -HALF_W if sgn < 0.0 else ARCH_HW
+		var wx1 := -ARCH_HW if sgn < 0.0 else HALF_W
+		_box.call(wx0, 0.28, WALL_Z0, wx1, WALL_H, WALL_Z1, col_fwall, col_fwall, SPAN_WALL)
+		# Staggered 3D proud relief ashlar stones across the wing face (matches real 3D brick silhouette of fieldstone_wall!)
+		for row in 7:
+			var ry0 := 0.30 + float(row) * 0.24
+			var ry1 := ry0 + 0.205
+			var stagger := 0.16 if (row % 2 == 1) else 0.0
+			var bx0 := maxf(wx0 + 0.04, wx0 + stagger)
+			var bx1 := minf(wx1 - 0.04, bx0 + 0.38)
+			if bx1 - bx0 > 0.14:
+				_box.call(bx0, ry0, WALL_Z1 - 0.01, bx1, ry1, WALL_Z1 + 0.020, col_fbrick, col_fbrick, SPAN_WALL)
+			var bx2 := bx1 + 0.04
+			var bx3 := minf(wx1 - 0.04, bx2 + 0.34)
+			if bx3 - bx2 > 0.12:
+				_box.call(bx2, ry0, WALL_Z1 - 0.01, bx3, ry1, WALL_Z1 + 0.016, col_fwall, col_fwall, SPAN_WALL)
+		# Matching crypt base plinth along the wing foot (y = 0..0.285m)
+		_box.call(wx0, 0.0, WALL_Z0, wx1, 0.285, WALL_Z1 + 0.018, col_fplinth, col_fplinth, SPAN_WALL)
+		# Slender carved stone jamb pilaster & moulded spring impost capital framing the gothic archway
+		var jx0 := -0.92 if sgn < 0.0 else ARCH_HW
+		var jx1 := -ARCH_HW if sgn < 0.0 else 0.92
+		_box.call(jx0, 0.0, WALL_Z0, jx1, 1.18, WALL_Z1 + 0.032, col_bal, col_arch, SPAN_STONE)
+		_box.call(jx0 - 0.04, 1.14, WALL_Z0, jx1 + 0.04, 1.24, WALL_Z1 + 0.058, col_bal, col_arch, SPAN_STONE)
 
-	# 3. Soaring Curved Gothic Stone Archway Overpass towering high above the ascending steps!
+	# 2. Flush Spandrel Wall Above the Arch (exact 0.269m crypt wall thickness!) + Protruding 3D Voussoir Arch Ring & Recessed Barrel Vault!
 	const SEGS := 14
-	var arch_hw := 0.74
-	var z_front := -0.20
-	var z_back := -1.28
-	var h_spring := 1.26
-	var h_crown := 2.16
-	var h_top := 2.46
+	var h_spring := 1.18
+	var h_crown := 1.93
+	var z_tun_back := -1.55
 	var pts: Array[Vector2] = []
 	for i in SEGS + 1:
 		var ang := PI * (1.0 - float(i) / float(SEGS))
-		pts.append(Vector2(cos(ang) * arch_hw, h_spring + (h_crown - h_spring) * pow(sin(ang), 0.80)))
+		pts.append(Vector2(cos(ang) * ARCH_HW, h_spring + (h_crown - h_spring) * pow(sin(ang), 0.78)))
 
 	for i in SEGS:
 		var a := pts[i]
 		var b := pts[i + 1]
-		# Front (+Z) & back (-Z) masonry spandrel faces above the gothic arch
-		_quad.call(Vector3(a.x, a.y, z_front), Vector3(b.x, b.y, z_front), Vector3(b.x, h_top, z_front), Vector3(a.x, h_top, z_front),
-			Vector3(0, 0, 1), col_wall, col_wall, col_wall, col_wall,
-			Vector2(a.x / SPAN, a.y / SPAN), Vector2(b.x / SPAN, b.y / SPAN), Vector2(b.x / SPAN, h_top / SPAN), Vector2(a.x / SPAN, h_top / SPAN))
-		_quad.call(Vector3(b.x, b.y, z_back), Vector3(a.x, a.y, z_back), Vector3(a.x, h_top, z_back), Vector3(b.x, h_top, z_back),
-			Vector3(0, 0, -1), col_wall, col_wall, col_wall, col_wall,
-			Vector2(b.x / SPAN, b.y / SPAN), Vector2(a.x / SPAN, a.y / SPAN), Vector2(a.x / SPAN, h_top / SPAN), Vector2(b.x / SPAN, h_top / SPAN))
-		# Deep barrel-vaulted inner stone soffit curving overhead & darkening smoothly into the tunnel!
+		# Front (+Z = WALL_Z1) & back (-Z = WALL_Z0) flush crypt-wall spandrels above the curved arch (exact 0.269m wall thickness!)
+		_quad.call(Vector3(a.x, a.y, WALL_Z1), Vector3(b.x, b.y, WALL_Z1), Vector3(b.x, WALL_H, WALL_Z1), Vector3(a.x, WALL_H, WALL_Z1),
+			Vector3(0, 0, 1), col_fwall, col_fwall, col_fwall, col_fwall,
+			Vector2(a.x / SPAN_WALL, a.y / SPAN_WALL), Vector2(b.x / SPAN_WALL, b.y / SPAN_WALL), Vector2(b.x / SPAN_WALL, WALL_H / SPAN_WALL), Vector2(a.x / SPAN_WALL, WALL_H / SPAN_WALL))
+		_quad.call(Vector3(b.x, b.y, WALL_Z0), Vector3(a.x, a.y, WALL_Z0), Vector3(a.x, WALL_H, WALL_Z0), Vector3(b.x, WALL_H, WALL_Z0),
+			Vector3(0, 0, -1), col_fwall, col_fwall, col_fwall, col_fwall,
+			Vector2(b.x / SPAN_WALL, b.y / SPAN_WALL), Vector2(a.x / SPAN_WALL, a.y / SPAN_WALL), Vector2(a.x / SPAN_WALL, WALL_H / SPAN_WALL), Vector2(b.x / SPAN_WALL, WALL_H / SPAN_WALL))
+		# Top flush wall edge strip (y = WALL_H -> fades cleanly to pure black #000000 in wall_exit_material!)
+		_quad.call(Vector3(a.x, WALL_H, WALL_Z0), Vector3(b.x, WALL_H, WALL_Z0), Vector3(b.x, WALL_H, WALL_Z1), Vector3(a.x, WALL_H, WALL_Z1),
+			Vector3(0, 1, 0), col_fwall, col_fwall, col_fwall, col_fwall,
+			Vector2(a.x / SPAN_WALL, WALL_Z0), Vector2(b.x / SPAN_WALL, WALL_Z0), Vector2(b.x / SPAN_WALL, WALL_Z1), Vector2(a.x / SPAN_WALL, WALL_Z1))
+		# Deep barrel-vaulted inner stone soffit receding THROUGH the wall (z = WALL_Z1 -> -1.45, strictly below 2.16m void cap!)
 		var seg_d := (b - a).normalized()
 		var soff_n := Vector3(seg_d.y, -seg_d.x, 0.0).normalized()
-		_quad.call(Vector3(a.x, a.y, z_front), Vector3(a.x, a.y, z_back), Vector3(b.x, b.y, z_back), Vector3(b.x, b.y, z_front),
+		_quad.call(Vector3(a.x, a.y, WALL_Z1), Vector3(a.x, a.y, z_tun_back), Vector3(b.x, b.y, z_tun_back), Vector3(b.x, b.y, WALL_Z1),
 			soff_n, col_soffit_f, col_soffit_b, col_soffit_b, col_soffit_f,
-			Vector2(float(i) * 0.14, 0.0), Vector2(float(i) * 0.14, 0.52), Vector2(float(i + 1) * 0.14, 0.52), Vector2(float(i + 1) * 0.14, 0.0))
-		# Bold 3D protruding stone voussoir arch ring on the front (+Z) face + beveled inner rim!
-		var ring_w := 0.15
-		var ring_z := z_front + 0.055
-		var out_a := Vector2(a.x / arch_hw, (a.y - h_spring) / maxf(h_crown - h_spring, 0.1)).normalized() * ring_w
-		var out_b := Vector2(b.x / arch_hw, (b.y - h_spring) / maxf(h_crown - h_spring, 0.1)).normalized() * ring_w
-		var oa := Vector2(clampf(a.x + out_a.x, -1.12, 1.12), minf(a.y + out_a.y, h_top - 0.08))
-		var ob := Vector2(clampf(b.x + out_b.x, -1.12, 1.12), minf(b.y + out_b.y, h_top - 0.08))
+			Vector2(float(i) * 0.14, 0.0), Vector2(float(i) * 0.14, 0.65), Vector2(float(i + 1) * 0.14, 0.65), Vector2(float(i + 1) * 0.14, 0.0))
+		# Bold protruding 3D stone voussoir arch ring proud of the flush crypt wall (+0.045m relief!)
+		var ring_w := 0.14
+		var ring_z := WALL_Z1 + 0.045
+		var out_a := Vector2(a.x / ARCH_HW, (a.y - h_spring) / maxf(h_crown - h_spring, 0.1)).normalized() * ring_w
+		var out_b := Vector2(b.x / ARCH_HW, (b.y - h_spring) / maxf(h_crown - h_spring, 0.1)).normalized() * ring_w
+		var oa := Vector2(clampf(a.x + out_a.x, -1.04, 1.04), minf(a.y + out_a.y, 2.02))
+		var ob := Vector2(clampf(b.x + out_b.x, -1.04, 1.04), minf(b.y + out_b.y, 2.02))
 		_quad.call(Vector3(a.x, a.y, ring_z), Vector3(b.x, b.y, ring_z), Vector3(ob.x, ob.y, ring_z), Vector3(oa.x, oa.y, ring_z),
-			Vector3(0, 0, 1), col_ring, col_ring, col_ring, col_ring,
-			Vector2(a.x / SPAN, a.y / SPAN), Vector2(b.x / SPAN, b.y / SPAN), Vector2(ob.x / SPAN, ob.y / SPAN), Vector2(oa.x / SPAN, oa.y / SPAN))
-		_quad.call(Vector3(a.x, a.y, ring_z), Vector3(a.x, a.y, z_front), Vector3(b.x, b.y, z_front), Vector3(b.x, b.y, ring_z),
+			Vector3(0, 0, 1), col_arch, col_arch, col_arch, col_arch,
+			Vector2(a.x / SPAN_STONE, a.y / SPAN_STONE), Vector2(b.x / SPAN_STONE, b.y / SPAN_STONE), Vector2(ob.x / SPAN_STONE, ob.y / SPAN_STONE), Vector2(oa.x / SPAN_STONE, oa.y / SPAN_STONE))
+		_quad.call(Vector3(a.x, a.y, ring_z), Vector3(a.x, a.y, WALL_Z1), Vector3(b.x, b.y, WALL_Z1), Vector3(b.x, b.y, ring_z),
 			soff_n, col_soffit_f, col_soffit_f, col_soffit_f, col_soffit_f,
-			Vector2(float(i) * 0.12, 0.0), Vector2(float(i) * 0.12, 0.06), Vector2(float(i + 1) * 0.12, 0.06), Vector2(float(i + 1) * 0.12, 0.0))
+			Vector2(float(i) * 0.12, 0.0), Vector2(float(i) * 0.12, 0.05), Vector2(float(i + 1) * 0.12, 0.05), Vector2(float(i + 1) * 0.12, 0.0))
 
-	# Carved gothic crown keystone + bold overhanging bridge cornice parapet along the top of the overpass!
-	_box.call(-0.12, h_crown - 0.04, z_front - 0.02, 0.12, h_top - 0.08, z_front + 0.085, col_ring, col_ring)
-	_box.call(-1.22, h_top - 0.08, z_back - 0.05, 1.22, h_top, z_front + 0.08, col_wall, col_ring)
-	# Subtle upper parapet curb along the bridge roof edge (like the D2R stone overpass!)
-	_box.call(-1.20, h_top, z_front - 0.14, 1.20, h_top + 0.10, z_front + 0.05, col_wall, col_ring)
+	# Carved gothic crown keystone at arch apex (just below the 1.96m wall top fade!)
+	_box.call(-0.11, h_crown - 0.04, WALL_Z1 - 0.01, 0.11, 1.98, WALL_Z1 + 0.072, col_arch, col_arch, SPAN_STONE)
+
+	# 3. Inner Stone Side Walls & Deep Shadowed Exit Backing INSIDE the Recessed Tunnel Behind the Wall!
+	# West inner tunnel wall (+X normal, highly visible looking into the arch from SE camera!)
+	_quad.call(Vector3(-ARCH_HW, 0.0, z_tun_back), Vector3(-ARCH_HW, 0.0, WALL_Z1), Vector3(-ARCH_HW, h_spring + 0.04, WALL_Z1), Vector3(-ARCH_HW, h_spring + 0.04, z_tun_back),
+		Vector3(1, 0, 0), col_soffit_b, col_bal, col_bal, col_soffit_b,
+		Vector2(z_tun_back / SPAN_STONE, 0.0), Vector2(WALL_Z1 / SPAN_STONE, 0.0), Vector2(WALL_Z1 / SPAN_STONE, h_spring / SPAN_STONE), Vector2(z_tun_back / SPAN_STONE, h_spring / SPAN_STONE))
+	# East inner tunnel wall (-X normal)
+	_quad.call(Vector3(ARCH_HW, 0.0, WALL_Z1), Vector3(ARCH_HW, 0.0, z_tun_back), Vector3(ARCH_HW, h_spring + 0.04, z_tun_back), Vector3(ARCH_HW, h_spring + 0.04, WALL_Z1),
+		Vector3(-1, 0, 0), col_bal, col_soffit_b, col_soffit_b, col_bal,
+		Vector2(WALL_Z1 / SPAN_STONE, 0.0), Vector2(z_tun_back / SPAN_STONE, 0.0), Vector2(z_tun_back / SPAN_STONE, h_spring / SPAN_STONE), Vector2(WALL_Z1 / SPAN_STONE, h_spring / SPAN_STONE))
+	# Deep shadowed exit tunnel end backing at z = -1.43 (dark upward passage exiting the dungeon!)
+	_quad.call(Vector3(-ARCH_HW, 0.0, z_tun_back + 0.02), Vector3(ARCH_HW, 0.0, z_tun_back + 0.02), Vector3(ARCH_HW, h_crown + 0.02, z_tun_back + 0.02), Vector3(-ARCH_HW, h_crown + 0.02, z_tun_back + 0.02),
+		Vector3(0, 0, 1), col_dark, col_dark, col_dark, col_dark, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+
+	# 4. 10 Wide Chiseled Stone Steps Ascending from the Room Floor (z=+1.34) RIGHT THROUGH the Wall Archway into the Exit Tunnel (z=-1.30)!
+	const N_STEPS := 10
+	var step_d := 0.26
+	var step_h := 0.135
+	for s in N_STEPS:
+		var sy_top := float(s + 1) * step_h
+		var sz_front := 1.34 - float(s) * step_d
+		var sz_back := sz_front - step_d - 0.04
+		# Steps 0..4 climb openly in front of the wall (y=0.135..0.675); steps 5..9 ascend THROUGH the arched wall into deep exit tunnel shadow (y=0.81..1.35)!
+		var dark_t := clampf((float(s) - 4.0) / 5.0, 0.0, 0.90)
+		var st_c := col_step.lerp(col_dark, dark_t)
+		var rs_c := col_riser.lerp(col_dark, dark_t)
+		_box.call(-0.73, 0.0, sz_back, 0.73, sy_top, sz_front, rs_c, st_c, SPAN_STONE)
+		_box.call(-0.73, sy_top - 0.040, sz_back, 0.73, sy_top + 0.004, sz_front + 0.024, st_c, st_c, SPAN_STONE)
+
+	# 5. Smooth Sloped/Raked Stone Wing Balustrades + Continuous Handrails + Twin Front Newel Pedestals Projecting Out from the Wall!
+	for sgn: float in [-1.0, 1.0]:
+		var x0 := -1.06 if sgn < 0.0 else ARCH_HW
+		var x1 := -ARCH_HW if sgn < 0.0 else 1.06
+		# Front square newel pedestal (z = +0.96..+1.46, y = 0..0.60m) with moulded base & overhanging cap for miniature statue!
+		_box.call(x0 - 0.04, 0.0, 0.94, x1 + 0.04, 0.14, 1.48, col_bal, col_bal, SPAN_STONE)
+		_box.call(x0 - 0.01, 0.14, 0.97, x1 + 0.01, 0.54, 1.45, col_bal, col_bal, SPAN_STONE)
+		_box.call(x0 - 0.05, 0.54, 0.93, x1 + 0.05, 0.60, 1.49, col_bal, col_arch, SPAN_STONE)
+		# Smooth sloped/raked stone wing balustrade climbing diagonally from pedestal (z=+0.98, y=0.56) cleanly into the flush crypt wall (z=WALL_Z1, y=1.12)!
+		_sloped_prism.call(x0, x1, 0.98, WALL_Z1, 0.0, 0.0, 0.56, 1.12, col_bal, col_bal)
+		# Continuous sloped overhanging stone handrail coping cap along the raked balustrade!
+		_sloped_prism.call(x0 - 0.035, x1 + 0.035, 0.99, WALL_Z1 + 0.01, 0.54, 1.10, 0.61, 1.18, col_arch, col_arch)
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

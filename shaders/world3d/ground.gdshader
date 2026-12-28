@@ -34,6 +34,7 @@ const float SOIL = 3.0;  // the tile of brown soil: the cut edge of the turf sho
 const float HIGH = 0.12;  // units: how high 1 is in a tile of stones,
 const float HIGH_BLADES = 0.18;  // and in one of blades
 const float TAN = 1.2247449;  // how far the camera's line runs in x and z while it climbs one unit
+const int DESERT = 15;  // GroundBlend.DESERT_SAND
 const float SAND = 4.0;  // the tile of sand,
 const float DUNES = 5.0;  // and the one of its backs: tools/world3d/ground_tiles.py dunes()
 const float DUNES_WIDE = 24.0;  // units across
@@ -141,9 +142,9 @@ void blades(int k, vec2 c, vec2 dx, vec2 dy, float slow, bool blocky, out vec3 a
 	float s = slow * 14.0;
 	float t = smoothstep(-0.12, 0.12, s + (sh2.b - sh.b) * 1.5);
 	alb = mix(textureGrad(tiles_albedo, uv, dx, dy).rgb, textureGrad(tiles_albedo, uv2, dx, dy).rgb, t) * tone[k].rgb;
-	if (edge[k].w < 0.6) {  // sand: its ripples are only just there, and fade where the wind did not reach
+	if (edge[k].w < 0.6) {  // sand: a little calmer here and there
 		vec3 mean = textureLod(tiles_albedo, uv, 7.0).rgb * tone[k].rgb;
-		alb = mix(mean, alb, clamp(0.85 + slow * 2.4, 0.45, 1.0));
+		alb = mix(mean, alb, clamp(1.05 + slow * 1.6, 0.75, 1.15));
 	}
 	sh = mix(sh, sh2, t);
 	high = sh.b * HIGH_BLADES;
@@ -446,9 +447,9 @@ void fragment() {
 		if (worn < 0.5 && border && beside >= 0 && tone[beside].a > tone[leaf].a + 0.02) {
 			leaf_nr.a *= 1.0 - 0.45 * smoothstep(0.30, 0.0, lead);  // in the shade of the grass
 		}
-		float even = look[leaf].x == SAND ? 0.25 : 1.0;  // (sand gets its light and dark from its backs)
+		float even = look[leaf].x == SAND ? 0.10 : 1.0;  // (sand gets its light and dark from its backs)
 		leaf_alb *= 1.0 + (slow.z * 0.60 + slow.y * 0.26) * even;
-		leaf_alb *= mix(vec3(1.0), vec3(1.22, 1.0, 0.72), clamp(slow.x * 2.2, -0.6, 1.0) * even);  // here drier, there greener
+		leaf_alb *= mix(vec3(1.0), vec3(1.22, 1.0, 0.72), clamp(slow.x * 2.2, -0.6, 1.0) * (look[leaf].x == SAND ? 0.0 : 1.0));  // here drier, there greener
 		alb = mix(alb, leaf_alb, t);
 		grassy = t;
 		nr = mix(nr, leaf_nr, t);
@@ -480,8 +481,8 @@ void fragment() {
 	float dune_t = 0.0;
 	float dune_high = 0.0;
 	vec2 dune_lean = vec2(0.0);
-	if (leaf >= 0 && look[leaf].x == SAND && !blocky) {
-		back = smoothstep(0.05, 0.9, border ? lead : 1.0) * smoothstep(0.15, 0.95, open) * (0.45 + 0.75 * smoothstep(-0.22, 0.22, slow.z));
+	if (leaf == DESERT && !blocky) {  // the desert's dunes are the land itself (DesertDunes): here only small drifts on them. A beach has none.
+		back = 0.45 * smoothstep(0.05, 0.9, border ? lead : 1.0) * smoothstep(0.15, 0.95, open) * (0.45 + 0.75 * smoothstep(-0.22, 0.22, slow.z));
 		back *= smoothstep(0.02, 0.60, at.y - water_up) * (1.0 - 0.85 * soft.y);
 		dune_t = smoothstep(-0.10, 0.10, drift.r + fine.r * 0.05);
 		vec4 d = dunes_at(c, dx, dy, dune_t);
@@ -493,9 +494,16 @@ void fragment() {
 		float slip = clamp(what.g * back, 0.0, 1.0);  // the steep side is smooth: its sand has just slid down
 		alb = mix(alb, mean * 0.96, slip * 0.75);
 		nr.xy *= 1.0 - slip * 0.8;
-		alb *= mix(vec3(1.0), mix(vec3(0.74, 0.66, 0.56), vec3(1.18, 1.18, 1.14), smoothstep(0.02, 0.80, d.b)), back);
+		alb *= mix(vec3(1.0), mix(vec3(0.90), vec3(1.06), smoothstep(0.02, 0.80, d.b)), back);
 		nr.a *= mix(1.0, 0.72 + 0.28 * d.a * smoothstep(-0.05, 0.35, d.b), back);
 		nr.xy += dune_lean;
+		// The dunes' long sides carry patches of coarser sand of the same colour (owner, 28 December); on the steep ones it slides, smooth and in shade.
+		float lee = smoothstep(0.12, 0.38, slope.x);
+		float coarse = smoothstep(0.02, 0.07, ragged.g - 0.5 + fine.r * 0.30 + slow.y * 0.25) * (1.0 - lee);
+		float stipple = texture(noise, c * 0.83).r * 0.6 + texture(noise, c.yx * 1.9).g * 0.4;
+		alb = mix(alb, alb * (0.60 + 0.76 * stipple), coarse * 0.80);
+		alb = mix(alb, mean * 0.94, lee * 0.75);
+		nr.xy *= 1.0 - lee * 0.6;
 	}
 	// Rain: everything darkens, and water stands in the joints and the dips.
 	float pool = 0.0;
@@ -513,6 +521,11 @@ void fragment() {
 		float bits = smoothstep(0.60, 0.72, texture(noise, (at.xz + origin) * 0.9).r * 0.6 + texture(noise, (at.zx + origin.yx) * 2.3).g * 0.4 + 0.08 * wrack);
 		alb = mix(alb, vec3(0.055, 0.045, 0.022), bits * wrack * 0.8);
 	}
+	if (above < 0.30 && (first == BOG || first == 14 || first == 6)) {  // a swamp's bank: a strip of bare black mud between the moss and the water
+		float strip = smoothstep(0.17, 0.09, above + (ragged.r - 0.5) * 0.12 + fine.g * 0.08);
+		alb = mix(alb, vec3(0.040, 0.030, 0.021) * (0.7 + 0.6 * nr.a), strip * 0.88);
+		wet = max(wet, strip * 0.9);
+	}
 	wet = clamp(max(wet, rain * 0.75), 0.0, 1.0);
 	alb *= (1.0 - 0.35 * wet) * mix(1.0, 0.55, pool) * block;
 	nr.xy *= 1.0 - pool * 0.95;
@@ -528,6 +541,9 @@ void fragment() {
 	float dim = night_of(w3_sun);
 	vec3 sky = night_grey(w3_sky, dim);
 	sky *= 1.0 + 0.6 * dim;  // (no shadow of the moon is black)
+	if (leaf >= 0 && look[leaf].x == SAND) {  // the shade on sand is deep and brown: sand all about throws its own colour into it
+		sky *= mix(vec3(0.90, 0.74, 0.70), vec3(1.0), dim);
+	}
 	vec3 lit = sky * (0.62 + 0.38 * nw.y) * open;
 	lit += w3_sun * (0.16 * open + (1.0 - w3_live_sun) * max(dot(nw, -w3_sun_dir), 0.0) * mix(0.35, 1.0, open));
 	lit *= mix(1.0, nr.a, detail);

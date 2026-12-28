@@ -1268,7 +1268,7 @@ static func steps(view: Array) -> Array:
 			ends[(_at(p) - half).snapped(Vector2(0.5, 0.5))] = true
 	var out: Array = []
 	for p: Dictionary in view:
-		if p.role == "stub" and not String(p.id).begins_with("stub_door"):
+		if p.role == "stub" and not String(p.id).begins_with("stub_door") and not String(p.sheet).ends_with("_log"):  # (a wall of logs ends at a post: _wall_post)
 			var east := int(p.dir[0]) != 0
 			var left := Vector2(0.0, 0.5) if east else Vector2(-0.5, 0.0)  # (the model's left end)
 			for side: String in ["l", "r"]:
@@ -1293,6 +1293,9 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 				continue
 			if p.role == "post" and not p.has("clip") and _far_corner(Vector2(p.u, p.v), shape):  # (its outer stones or logs would stick through the plaster)
 				continue
+			if p.role == "post" and not p.has("clip") and String(p.sheet).ends_with("walls4_log"):
+				_wall_post(out, pre + "in_walls", Vector2(p.u, p.v), shape, corner, j.up * storey_, seen)
+				continue
 			var s := spot(p, corner, dice, seen, j.up * storey_)
 			if s.is_empty():
 				continue
@@ -1312,6 +1315,22 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 		var f: Dictionary = plans[i] if i < plans.size() else {}
 		_rooms_of(out, m, j, f, i, shape)
 	return out
+
+
+## The logs of the outside cross at a corner and would lie in the room: seen from inside there stands a squared post (the owner, 28 December).
+static func _wall_post(out: Dictionary, part: String, at: Vector2, shape: Array[Rect2i], corner: Vector2, y: float, seen: Dictionary) -> void:
+	var q := (at + Vector2(0.51, 0.51)).floor()
+	if seen.has(q):
+		return
+	seen[q] = true
+	var to := Vector2.ZERO
+	var there := 0
+	for c: Vector2 in [Vector2(0, 0), Vector2(-1, 0), Vector2(0, -1), Vector2(-1, -1)]:
+		if shape.any(func(r: Rect2i) -> bool: return r.has_point(Vector2i(q + c))):
+			to += c + Vector2(0.5, 0.5)
+			there += 1
+	var p := q - corner + to.sign() * (0.04 if there == 3 else 0.09)
+	_put(out, part, {"mesh": "wall_post", "id": "room", "roof": false, "at": Transform3D(Basis.IDENTITY, Vector3(p.x, y, p.y))})
 
 
 ## Does something tall stand before this piece of a far wall? In new worlds a window there gives way to plain wall.
@@ -1403,6 +1422,10 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 	for r: Dictionary in f.get("rooms", []):
 		kinds[r.id] = "%s/%s" % [j.b.get("type", ""), r.get("type", "")]
 	for p: Dictionary in f.get("furniture", []):
+		if full and p.tag == "counter":  # (it runs on to the wall at one end, over the row nobody walks)
+			p = p.duplicate()
+			var on := Vector2i(1, 0) if p.facing in ["S", "N"] else Vector2i(0, 1)
+			p["to_wall"] = [[-on, p.cell - on], [on, p.cell + (p.size as Vector2i) * on]].filter(func(e: Array) -> bool: return rim.has(e[1])).map(func(e: Array) -> Vector2i: return e[0])
 		_furnish(out, m, p, corner, pre + "furniture", y, tops, level, kinds.get(p.get("room", -1), ""))
 	for rug in Furnish.rugs(j.b, f, corner):  # (only the picture has them)
 		var wide: Vector2 = rug.big if rug.turn == 0.0 else Vector2(rug.big.y, rug.big.x)
@@ -1435,23 +1458,35 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 
 
 ## The walls inside a furnished house of a new world: as high as a room round the bedroom in the corner toward the viewer, and none between rooms that are
-## open to each other (InteriorLayout._open_rooms). Never a low one (the owner, 27 December).
+## open to each other (InteriorLayout._open_rooms). Never a low one (the owner, 27 December). They run on through the outer row to the house's own
+## walls, those toward the viewer too: no gap at their ends (the owner, 28 December).
 static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionary, room_of: Dictionary, gates: Dictionary, corner: Vector2i, part: String, y: float, level: int) -> void:
 	var shut := {}  # pairs of rooms with a wall between them
 	for c: Vector2i in room_of:
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
 			if room_of.has(c + d) and room_of[c + d] != room_of[c] and not gates.has([c, c + d]):
 				shut[[room_of[c], room_of[c + d]]] = true
+	var ends := {}  # where a piece of wall ends -> the ways it goes from there
 	for c: Vector2i in whose:
 		for e: Array in [[Vector2i(1, 0), 90.0], [Vector2i(0, 1), 0.0]]:
 			var o: Vector2i = c + e[0]
 			if whose.has(o) and shut.has([whose[c], whose[o]]):
-				if not room_of.has(c) and not room_of.has(o):  # (in the outer row toward the viewer the wall outside is cut low already)
-					continue
 				var a := Vector2(c - corner) + Vector2(0.5, 0.5) + Vector2(e[0]) * 0.5
-				if not gates.has([c, o]):
+				if not gates.has([c, o]) and room_of.has(o):
 					m.inner[[level, o, "W" if (e[0] as Vector2i).x != 0 else "N"]] = true
 				_put(out, part, {"mesh": "room_full_door" if gates.has([c, o]) else "room_full", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
+				var along := Vector2(e[0].y, e[0].x)
+				for s: float in [-1.0, 1.0]:
+					var n := a + along * 0.5 * s
+					if not ends.has(n):
+						ends[n] = []
+					ends[n].append(-along * s)
+	for n: Vector2 in ends:  # a post where a wall ends, turns or meets another; at the house's own walls it stands clear of them
+		var ways: Array = ends[n]
+		if ways.size() == 2 and ways[0] == -ways[1]:
+			continue
+		var p: Vector2 = n + ways[0] * 0.11 if ways.size() == 1 else n
+		_put(out, part, {"mesh": "room_post", "id": "room", "roof": false, "at": Transform3D(Basis.IDENTITY, Vector3(p.x, y, p.y))})
 
 
 ## A wooden floor as one model: narrow boards of sculpted oak, along the first room and across the next, over a dark ground that shows in the joints.
@@ -1600,6 +1635,9 @@ static func _hang_sides(out: Dictionary, m: Made, kinds: Dictionary, whose: Dict
 					continue
 				var mesh := name_.get_slice("@", 0)
 				var wide: float = _numbers[mesh].box.size.x
+				var juts: float = maxf(0.0, _numbers[mesh].box.size.z - 0.10) * 0.8  # (a deep shelf hides the window behind it)
+				var began := at
+				var hung := false
 				while at < from.size():
 					var c: Vector2i = from[at]
 					at += 1
@@ -1609,14 +1647,17 @@ static func _hang_sides(out: Dictionary, m: Made, kinds: Dictionary, whose: Dict
 						need.append_array([c + along, c - along] as Array[Vector2i])
 					if need.any(func(q: Vector2i) -> bool: return full.has(q) or taken.has(q) or doors.has(q) or whose.get(q, -1) != whose[c] or not q in cells) \
 							or not whose.has(c + along) or not whose.has(c - along) \
-							or m.panes[level].any(func(t: Transform3D) -> bool: return Vector2(t.origin.x, t.origin.z).distance_to(a + way * 0.5) < wide * 0.5 + 0.30):
+							or m.panes[level].any(func(t: Transform3D) -> bool: return Vector2(t.origin.x, t.origin.z).distance_to(a + way * 0.5) < wide * 0.5 + 0.30 + juts):
 						continue
 					for q in need:
 						taken[q] = true
 					var off := 0.07 if m.inner.has([level, c, key[1]]) else BACK
 					_put(out, part + ("_m" if mesh.ends_with("_m") else ""), {"mesh": mesh, "id": "on_walls", "at": Transform3D(Basis(Vector3.UP, 0.0 if key[1] == "N" else PI * 0.5),
 						Vector3(a.x - way.x * off, y + float(name_.get_slice("@", 1) if name_.contains("@") else "0"), a.y - way.y * off))})
+					hung = true
 					break
+				if not hung:  # (too wide for this wall: the next one may fit where this one did not)
+					at = began
 
 
 ## One piece of the layout: turned, against its wall or in the middle of its cells, a little smaller where it is too big for them.
@@ -1674,14 +1715,16 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		if tag in ["bed", "bunk", "straw_bed", "sickbed"]:
 			s = Vector2(minf(1.05 / along, 1.0) * wide, clampf(deep * 0.92 / across, 0.75, 1.25))
 	if k.has("scale"):
-		s = Vector2.ONE * float(k.scale)
+		s = Vector2.ONE * float((k.scale as Dictionary).get(str(int(wide)), 1.0) if k.scale is Dictionary else k.scale)  # (by its length in cells, or always the same)
 		many = 1
-	var tall := clampf((s.x + s.y) * 0.5, 0.82, 1.0) if not k.has("scale") else float(k.scale)
+	s.y *= float(k.get("deep", 1.0))  # (a cabinet slimmer than its model)
+	var tall := clampf((s.x + s.y) * 0.5, 0.82, 1.0) if not k.has("scale") else s.x
 	var start := Vector2(f.cell - corner)
 	var mid := start + big * 0.5
 	var side := Vector2(absf(way.y), absf(way.x))
 	if place == "wall" or place == "set":  # its back on the wall behind it
-		mid = start + big * 0.5 - way * (deep * 0.5 - BACK - across * s.y * 0.5)
+		var back := 0.07 if m.inner.has([level, f.cell, "N" if f.facing == "S" else "W"]) and f.facing in ["S", "E"] else BACK  # (a wall between two rooms is thin, and lies on the edge of the cell)
+		mid = start + big * 0.5 - way * (deep * 0.5 - back - across * s.y * 0.5)
 	if f.get("on_front", false):
 		mid -= way * 0.3
 	mid += way * float(PULL.get(tag, 0.0)) + (f.get("shift", Vector2.ZERO) as Vector2)
@@ -1701,6 +1744,9 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		var p := mid + side * ((i + 0.5) * wide / many - wide * 0.5)
 		_put(out, own, {"hue": k.get("hue", []), "mesh": mesh if i == 0 or whole else String(choice[(dice + i) % choice.size()]), "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
 	var here: Transform3D = out[own][-1].at
+	for on: Vector2i in f.get("to_wall", []):
+		var p := mid + Vector2(on) * (wide * 0.5 + 0.44)
+		_put(out, own, {"hue": k.get("hue", []), "mesh": choice[0], "id": tag, "at": Transform3D(basis_ * Basis.from_scale(Vector3(0.88, 1.0, 1.0)), Vector3(p.x, y, p.y) - middle)})
 	if k.has("fire"):  # [out from its middle, height, size]
 		m.fires[[level, f.id]] = [here * Vector3(0.0, k.fire[1], k.fire[0]), k.fire[2]]
 	if k.has("steam"):

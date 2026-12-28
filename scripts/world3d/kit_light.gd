@@ -66,6 +66,11 @@ static func plan(floor_: Dictionary, corner: Vector2i, from: Vector2i, tops: Dic
 				break
 			one.merge({"room": r.id, "main": false, "focal": false, "reach": 5.0}, true)
 			out.append(one)
+		if _goods(floor_, r.id):  # (a shop is lit from wall to wall, not only at its tables)
+			for l in out:
+				if l.room == r.id and l.group == "B":
+					l.flame = maxf(l.flame, 3.4)
+					l.reach = maxf(l.reach, 8.0)
 		var most := 0.0
 		for f: Dictionary in floor_.get("furniture", []):
 			if f.room == r.id and tops.has(f.id) and rank(f.tag) >= 0:

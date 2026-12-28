@@ -37,6 +37,9 @@ var _secondary := FastNoiseLite.new()
 var _macro := FastNoiseLite.new()
 var _flat_cache: Dictionary = {}  # Vector2i cell -> float in [0, 1]
 var _lock := Mutex.new()
+var _wide := 0.0  # the winding dunes: cells from crest to crest,
+var _wide_high := 2.3  # levels
+var _wide_bend := 6.5
 
 
 func _init(gen: WorldGenerator) -> void:
@@ -100,6 +103,9 @@ func _g() -> WorldGenerator:
 ## Windward slope rises gently toward (+cos_a, -sin_a) so its normal faces upper-left sunlight;
 ## leeward slip-face drops steeply into rich golden-amber shade.
 func raw_dune_height(p: Vector2) -> float:
+	var g := _g()
+	if g != null and g.hills != null:
+		return _winding_height(p)
 	# u increases away from the upper-left sun: (+cos_a, -sin_a)
 	var u := p.x * _cos_a - p.y * _sin_a
 	var w := _warp.get_noise_2d(p.x, p.y) * _warp_amp
@@ -112,6 +118,39 @@ func raw_dune_height(p: Vector2) -> float:
 	var macro_mod := 0.62 + 0.38 * clampf(_macro.get_noise_2d(p.x, p.y) * 0.5 + 0.5, 0.0, 1.0)
 	var h := (ridge * (1.0 - _secondary_amp * 0.5) + swell) * macro_mod * _max_levels
 	return clampf(h, 0.0, _max_levels)
+
+
+const SEA_WAYS: Array[Vector2] = [Vector2(1, 0), Vector2(0.71, 0.71), Vector2(0, 1), Vector2(-0.71, 0.71), Vector2(-1, 0), Vector2(-0.71, -0.71), Vector2(0, -1), Vector2(0.71, -0.71)]
+const CREST := 0.86
+const LONG_SIDE := 0.58  # the share of a dune that the wind blows up,
+const STEEP_SIDE := 0.22  # and the one its sand slides down; the rest is the flat between two
+
+
+## The dunes of the 3D world (it alone has hills): long winding backs with a sharp crest, gentle towards the wind and the light, steep and
+## in shade behind it, that split, join and sink into flats (data/desert.json "winding").
+func _winding_height(p: Vector2) -> float:
+	if _wide == 0.0:
+		var cfg: Dictionary = (DesertOases.data().get("dunes", {}) as Dictionary).get("winding", {})
+		_wide_high = GameData.num(cfg, "levels", 2.3)
+		_wide_bend = GameData.num(cfg, "bend", 6.5)
+		_wide = GameData.num(cfg, "wide", 12.0)
+	var bend := _macro.get_noise_2d(p.x * 5.4 + 300.0, p.y * 5.4) * _wide_bend + _warp.get_noise_2d(p.x * 1.2, p.y * 2.4) * 1.6
+	var s := (p.x * 0.98 + p.y * 0.17 + bend) / _wide
+	var n := floorf(s)
+	var t := s - n
+	# (each back has its own height along its crest; it hands over to the next one in the flat between them)
+	var own := 0.74 + 0.62 * _secondary.get_noise_2d(n * 91.0 + p.x * 0.2, p.y * 0.55 + n * 37.0)
+	var tall := clampf(own, 0.30, 1.0)
+	var h: float
+	if t < LONG_SIDE:
+		var k := t / LONG_SIDE
+		h = k * k * (1.45 - 0.45 * k)
+	else:
+		var k := clampf((t - LONG_SIDE) / STEEP_SIDE, 0.0, 1.0)
+		h = (1.0 - k) * (1.0 - 0.35 * k * k)
+	if h > CREST:  # (a crest finer than the half cells the ground is drawn in would show as a row of teeth)
+		h = CREST + (h - CREST) * 0.45
+	return h * tall * _wide_high
 
 
 ## Smooth flatten multiplier in [0, 1] at an integer cell: 0 at non-desert borders, oases,
@@ -169,10 +208,19 @@ func _compute_flat_weight(g: WorldGenerator, cell: Vector2i) -> float:
 	# 2. Smooth flatten near big lakes / rivers.
 	if g.water != null:
 		var wd := g.water.depth(cell.x, cell.y, 0.0)
-		if wd > -8.0:
-			w = minf(w, smoothstep(-2.0, -8.0, wd))
+		var far := -16.0 if g.hills != null else -8.0  # (the 3D world: no dunes along a shore, the owner, 28 December)
+		if wd > far:
+			w = minf(w, smoothstep(far * 0.45 if g.hills != null else -2.0, far, wd))
 			if w <= 0.001:
 				return 0.0
+
+	if g.hills != null and g.continent != null:  # (the sea has no depth outside its own cells: looked for)
+		for r: int in [3, 5, 7, 9, 11, 13]:
+			if SEA_WAYS.any(func(d: Vector2) -> bool: return g.is_ocean(cell + Vector2i((d * r).round()))):
+				w = minf(w, smoothstep(4.0, 14.0, float(r)))
+				break
+		if w <= 0.001:
+			return 0.0
 
 	# 3. Smooth flatten inside and around oases (water + organic moisture fringe).
 	if g.desert_oases != null:

@@ -56,4 +56,19 @@ Kept up to date by whoever works on it.
 | Phase 2: sand | Not approved: "Sand looks very flat and low quality. The sand is used in many places so it needs to look really really good." |
 | Phase 2: swamp ground | Not approved: "Swamp ground also needs considerable work. I want it looking far more 3d and detailed. $100 game quality." |
 | Phase 2: test street | "Yes, use a real street": phase 2 is finished on a real town street, no separate one is built |
+| 28 December, sand v2 | No: "Sand still needs more texture to it, it looks too smooth. Also the desert dunes don't really look like dunes. Try and match the reference art with the dunes better. Beaches and shores don't need the dunes." Version 3 made and coloured after: "Keep the same color more on line with the desert dune art I shared, I don't like the different colors." (one golden sand everywhere, no patches of another colour) |
+| 28 December, swamp v2 | No: "The ground looks great. You need to make the water borders more visible though, it's hard to see where the water starts." The edge made again |
+| 28 December, home | No: "The bedroom wall isnt complete, there are bookshelves in the middle of the room." Made again |
+| 28 December, smithy | No: "Bedroom walls are also not complete. Layout is poor. Also add display tables showing swords and armors. Maybe a display manaquin with armor as well." Made again (`arms_shop.py`) |
+| 28 December, general store | No: "Move more of the barrels etc against walls, they don't make sense in the open. Display tables feel small and should be more organized in their layout, facing same direction. Add a 3rd display table too." Made again |
+| 28 December, village | No: "Add windmills outside of main village area. There is a glb in the Google collab folder (the blades are a separate glb so you can animate it to turn). Add notice boards (existing art). Make main square all dirt, add track marks etc." Made again (`VillageTracks`) |
+| 28 December, sand colour | "Keep the same color more on line with the desert dune art I shared, I don't like the different colors." One golden colour, measured from the picture |
+| 28 December, sand v3 | No: "Dunes look better, not good enough yet though. There should also be some desert glb models for skulls, rocks and other desert debris that can be out sparsely at the bottom of dunes." Version 4: `ScatterLayer.debris_at`, higher dunes, brown shade |
+| 28 December, swamp v3 | No: "The edge of swamp water needs to be more natural, nor straight lines." Version 4: the bank itself winds (`Ground3D._wander`) |
+| 28 December, home v2 | No: "Exterior logs shouldn't come into home. Cabinets are too thick and need to always be against a wall (need south west facing ones too)". Version 3: posts (`wall_post`), slimmer cabinets ("deep" in kit.json), rather on the north wall ("corners_on") |
+| 28 December, smithy v2 | No: "Interior walls need better ends. Look like they just clip at end." Version 3: a post at every end, corner and joint of an inside wall (`room_post`) |
+| 28 December, general store v2 | No: "Try and have counters with only one end open." Version 3: `InteriorLayout._one_end_open`, and the counter is drawn up to the wall |
+| 28 December, village v2 | "Much better, work on windmill model as the Google colab one isn't great. Needs better details and poloshing". A new mill, `tools/world3d/pieces/mill.py` |
+| Swamp (v4), home (v3), smithy (v3), general store (v3), windmill and village | **Approved** (28 December, review page). Homes, smithies and stores may spread to every such building |
+| 28 December, sand v4 | No: "Keep working on sand dunes and align with reference art better. Make skulls, bones etc more sparse." |
 | Everything else in the table above | Not begun, unless a later line says so |

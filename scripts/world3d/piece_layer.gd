@@ -35,6 +35,8 @@ static var _spot: ShaderMaterial
 static var _shine: ShaderMaterial
 static var _shine_street: Array[ShaderMaterial] = []  # of street lamps: those that burn all night, those that go out after midnight
 static var _shine_open: ShaderMaterial  # round an open fire: no glass that glows in its middle
+var _tracks := {}  # chunk -> its MeshInstance3D
+var _sails := {}  # Node3D -> seconds for one turn
 var _fires := {}  # flame of a brazier -> its number for FireLight
 static var _flat: PlaneMesh
 static var _card: QuadMesh
@@ -82,6 +84,8 @@ static func _ids() -> Dictionary:
 		for list: Array in cfg()[group].values():
 			for p: Array in list:
 				out[String(p[0])] = true
+	for about: Array in cfg().sails.values():
+		out[String(about[0])] = true
 	for row: Array in (cfg().beds.rows as Array) + [cfg().beds.lawn]:
 		for p: Array in row:
 			out[String(p[0])] = true
@@ -143,7 +147,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 		if Hedges3D.on():
 			_hedges(chunk, job[0])
 		_to_plant.erase(chunk)
-		if view != null and view.ground != null and not job[0].is_empty() and not view.ground.is_settled(chunk * n):
+		if view != null and view.ground != null and not view.ground.is_settled(chunk * n) and (not job[0].is_empty() or String(world.generator.pois.poi_at(chunk * n + Vector2i(n, n) / 2).get("type", "")) == "village"):
 			_to_plant[chunk] = true
 		for list: Array in job[0].values():  # everything stands on the ground as it is drawn: beside a path that lies lower than the land does
 			for i in list.size():
@@ -151,6 +155,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 				t.origin.y = _foot(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5))
 				list[i] = t
 		_plants.set_chunk(chunk, job[0], cfg().foot, LIFT)
+		_mark(chunk)
 		_soften(chunk, job[0])
 		return true
 	for y in range(job[1], mini(int(job[1]) + ROWS, n)):
@@ -226,6 +231,9 @@ func free_chunk(chunk: Vector2i) -> void:
 	_again.erase(chunk)
 	_to_plant.erase(chunk)
 	_plants.drop(chunk)
+	if _tracks.has(chunk):
+		(_tracks[chunk] as Node).queue_free()
+		_tracks.erase(chunk)
 	if view != null and view.grid != null:
 		view.grid.clear_walls("plants %s" % chunk)
 
@@ -250,6 +258,7 @@ func step(delta: float) -> void:
 		m.set_shader_parameter("zero", Vector2(Iso3D.origin))
 	_shine_open.set_shader_parameter("power", 0.45 * float(view.clock.now.lamps))
 	_burn()
+	_blow()
 	if _drawn_for != Quality3D.step:  # (another step has more or fewer flowers)
 		if _drawn_for >= 0:
 			for chunk: Vector2i in _plants.chunks():
@@ -365,6 +374,19 @@ static func _spots() -> void:
 	_card = QuadMesh.new()
 
 
+## The tracks of carts on the lanes and the square of a village.
+func _mark(chunk: Vector2i) -> void:
+	if _tracks.has(chunk):
+		(_tracks[chunk] as Node).queue_free()
+		_tracks.erase(chunk)
+	var n := world.chunk_size
+	var made := VillageTracks.lay(world.generator, Rect2i(chunk * n, Vector2i(n, n)), _foot)
+	if made != null:
+		made.position = Iso3D.place(chunk * n, 0.0) - Vector3(0.5, 0.0, 0.5)
+		add_child(made)
+		_tracks[chunk] = made
+
+
 # --- props --------------------------------------------------------------------------------------------------------------
 
 func wants(kind: String) -> bool:
@@ -400,6 +422,7 @@ func add_item(item: Dictionary) -> Variant:
 		turn = float(posmod(hash([item.cell, "stone"]), 80) - 40)
 	_set_pieces(node, list, turn)
 	_set_on_fire(node, list, item.cell)
+	_set_sails(node, list, turn, item.cell)
 	if kind == "lantern":
 		for shine: Node in node.find_children("Shine", "MeshInstance3D", true, false):
 			(shine as MeshInstance3D).material_override = _shine_street[int(LampKeeper.is_sparse(item.cell, bool(item.data.get("weak", false))))]
@@ -506,6 +529,34 @@ func _set_on_fire(node: Node3D, list: Array, cell: Vector2i) -> void:
 		holder.add_child(flame)
 		node.add_child(holder)
 		_fires[flame] = LampKeeper.dice_of(cell)
+
+
+## The sails of a windmill: not among the pieces, which are drawn together and stand still.
+func _set_sails(node: Node3D, list: Array, turn: float, cell: Vector2i) -> void:
+	for p: Array in list:
+		var about: Array = cfg().sails.get(p[0], [])
+		if about.is_empty():
+			continue
+		var holder := Node3D.new()
+		holder.name = "Sails"
+		holder.rotation_degrees.y = float(p[3]) + turn
+		holder.scale = Vector3.ONE * float(p[4])
+		var it := piece(about[0], Vector3(about[1], about[2], about[3]))
+		it.set_meta("from", fposmod(cell.x * 0.37 + cell.y * 0.73, 1.0) * TAU)
+		it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		holder.add_child(it)
+		node.add_child(holder)
+		_sails[it] = float(about[4])
+
+
+func _blow() -> void:
+	var t := fposmod(Time.get_ticks_msec() / 1000.0, 3600.0)
+	for it: Variant in _sails.keys():
+		if not is_instance_valid(it):
+			_sails.erase(it)
+			continue
+		var gust := t + 0.6 * sin(t * 0.31)  # (never quite even)
+		(it as Node3D).basis = Basis(Vector3.RIGHT, float(it.get_meta("from")) + gust * TAU / _sails[it]) * Basis(Vector3.UP, PI * 0.5)
 
 
 func _burn() -> void:

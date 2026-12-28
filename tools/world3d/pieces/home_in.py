@@ -5,7 +5,7 @@
   eval "$(w3 env)"; "$BLENDER" -b build/world3d/pieces/home_in.blend --python tools/world3d/bake_piece.py -- assets/world3d/kit --spp=48
   w3 import; w3 godot --headless --script res://tools/world3d/kit_numbers.gd
 
-Names: home_<id> wears models_home (layer 0: home, 1: trade; kit.json "own"); room_full, room_full_door the library. --walls: only these two.
+Names: home_<id> wears models_home (layer 0: home, 1: trade; kit.json "own"); room_full, room_full_door the library. --walls: only the walls and their posts.
 """
 import bpy, json, os, sys
 import numpy as np
@@ -79,11 +79,26 @@ def room_full_door():
     obox((0, .012, 0), (.70, .024, .15), I.PLATE, grain='x')
 
 
+def room_post(h=H + .07, w=.215):
+    """Where a wall inside ends, turns or meets another: a squared post on a foot, with a cap, that both walls run into."""
+    obox((0, .07, 0), (w + .045, .14, w + .045), I.FRAME, grain='h')
+    obox((0, .155, 0), (w + .020, .030, w + .020), I.PLATE)
+    obox((0, h / 2, 0), (w, h, w), I.FRAME, grain='h')
+    obox((0, h - .115, 0), (w + .018, .022, w + .018), I.PLATE)
+    obox((0, h - .030, 0), (w + .045, .060, w + .045), I.PLATE)
+    obox((0, h + .012, 0), (w - .02, .024, w - .02), I.PLATE)
+
+
+def wall_post():
+    """The same as high as the outer walls: it stands in the opened house where outside logs cross."""
+    room_post(2.44, .25)
+
+
 def main():
     walls = '--walls' in sys.argv
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    for n, f in (('room_full', room_full), ('room_full_door', room_full_door)):
+    for n, f in (('room_full', room_full), ('room_full_door', room_full_door), ('room_post', room_post), ('wall_post', wall_post)):
         with part('in_' + n):
             f()
     for n, p in list(PARTS.items()):

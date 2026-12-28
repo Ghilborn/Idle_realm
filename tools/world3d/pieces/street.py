@@ -13,6 +13,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, '..', 'kit'), os.path.join(HERE, '..')]
 import numpy as np
 import old_kit as old
 from street_tools import CALM, LOW, STONE, WOOD, c, chip, dice, disc, lay, sector, surface, turned
+import mill
 import street_things
 from kit4_solid import Solid, box, rod
 from setkit.core import BUILD, PARTS, R, add, build, part
@@ -272,7 +273,7 @@ def both_sides(p):
     return wrong / len(p.f)
 
 
-MADE = {'st_well': well, 'st_barrel': barrel, 'st_crate': crate, **{'st_' + k: f for k, f in street_things.MADE.items() if k not in MODELS and k not in NAME.values()}}
+MADE = {'st_well': well, 'st_barrel': barrel, 'st_crate': crate, **{'st_' + k: f for k, f in {**street_things.MADE, **mill.MADE}.items() if k not in MODELS and k not in NAME.values()}}
 
 
 def main():

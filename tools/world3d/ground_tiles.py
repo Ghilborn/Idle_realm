@@ -302,7 +302,7 @@ def earth(name):
 
 # --- Sand ------------------------------------------------------------------------------------------------------------------
 
-SAND = {"colors": ["#ad7a42", "#cf9f60", "#e6bf7e", "#f6dca2"], "length": 0.185, "turn": 9.0, "high": 0.034, "seed": 71}
+SAND = {"colors": ["#bd914c", "#d8b064", "#ecc97c", "#f7de9b"], "length": 0.185, "turn": 9.0, "high": 0.034, "seed": 71}
 
 
 def ripples(length, turn, seed, wild=(0.13, 0.20)):
@@ -320,29 +320,51 @@ def ripples(length, turn, seed, wild=(0.13, 0.20)):
 
 
 def sand(name):
+    """Sand one can feel: grain in clumps of every size, ripples in stretches with bare coarse ground between, small stones, shells and bits
+    of wood in drifts, dents where something was."""
     q = SAND
     seed = q["seed"]
     at, strong = ripples(q["length"], q["turn"], seed)
     up = np.clip(at / 0.68, 0, 1)  # the long side the wind blows up, then the short steep one
     down = np.clip((1.0 - at) / 0.32, 0, 1)
     wave = np.minimum(up * up * (3 - 2 * up) * 0.5 + up * 0.5, down * down * (3 - 2 * down))
-    a, b, c, d, e = [pnoise(w, seed + 1 + i) for i, w in enumerate((2, 5, 14, 70, 120))]
-    strong = np.clip(strong * 1.1, 0, 1) * (0.62 + 0.55 * a)
-    grain = np.random.default_rng(seed + 7).standard_normal((SIZE // 2, SIZE // 2)).repeat(2, 0).repeat(2, 1)
-    grain = blur(grain.astype(np.float32), 0.8)
-    grain = (grain / grain.std()).clip(-2.5, 2.5)
-    h = q["high"] * wave * strong + 0.012 * a + 0.010 * b + 0.004 * c + 0.0016 * (d - 0.5) + 0.0007 * grain
+    a, b, c, d, e, f = [pnoise(w, seed + 1 + i) for i, w in enumerate((2, 5, 14, 70, 120, 34))]
+    blown = np.clip((0.55 * a + 0.35 * b + 0.10 * f - 0.44) * 7.0 + 0.5, 0, 1)  # 1 = rippled, 0 = coarse and bare
+    strong = np.clip(strong * 1.1, 0, 1) * (0.10 + 0.90 * blown)
+
+    def grains(fine, soft, s):  # clumps `fine` px across
+        n = np.random.default_rng(s).standard_normal((SIZE // fine, SIZE // fine)).repeat(fine, 0).repeat(fine, 1)
+        n = blur(n.astype(np.float32), soft)
+        return (n / n.std()).clip(-2.5, 2.5)
+    g1, g2, g3 = grains(2, 0.8, seed + 7), grains(4, 1.8, seed + 17), grains(8, 3.4, seed + 27)
+    rough = 1.0 - 0.55 * blown
+    h = q["high"] * wave * strong + 0.014 * a + 0.014 * b + 0.007 * c + 0.0045 * (f - 0.5) * rough * 2 \
+        + 0.0009 * g1 + 0.0021 * g2 * rough + 0.0026 * g3 * rough
     ramp = pal(q["colors"])
-    t = np.clip(0.30 + 0.42 * wave * strong + 0.08 * (b - 0.5) + 0.07 * (c - 0.5) + 0.25 * (e - 0.5) + 0.075 * grain, 0, 1) * (len(ramp) - 1)
+    # (one colour all over, as in the owner's picture of dunes: only ripples and grain are lighter or darker, never a whole patch)
+    t = np.clip(0.44 + 0.34 * (wave - 0.5) * strong + 0.10 * (e - 0.5) + 0.07 * g1
+                + (0.055 + 0.055 * rough) * g2 + 0.075 * rough * g3, 0, 1) * (len(ramp) - 1)
     i = np.minimum(t.astype(int), len(ramp) - 2)
     col = (ramp[i] + (ramp[i + 1] - ramp[i]) * (t - i)[..., None]).astype(np.float32)
     h = h.astype(np.float32)
     rng = np.random.default_rng(seed + 9)
     area = SPAN * SPAN
-    splat(rng, h, col, int(26 * area), (0.006, 0.012), 0.9, ["#8a6a44", "#a98455", "#f6e6bd", "#e9d2a0"], 0.35)  # coarse grains
-    where = np.clip(pnoise(3, seed + 20) * 3.2 - 1.7, 0, 1)  # pebbles, bits of shell and wood lie in drifts
-    splat(rng, h, col, int(16 * area), (0.012, 0.030), 0.7, ["#8f7655", "#b59a78", "#d9c6a2", "#7a6a55", "#f1e6cf"], 0.35, where)
-    splat(rng, h, col, int(2.2 * area), (0.030, 0.062), 0.62, ["#9b8566", "#b8a07c", "#7f705c", "#efe2c8"], 0.35, where)
+    for _ in range(int(0.9 * area)):  # dents, each with a low rim
+        r = rng.uniform(0.06, 0.15) * UNIT
+        cy, cx = rng.integers(0, SIZE, 2)
+        k = int(r * 1.7)
+        yy, xx = np.mgrid[-k:k + 1, -k:k + 1]
+        turn = rng.uniform(0, np.pi)
+        u, v = (xx * np.cos(turn) + yy * np.sin(turn)) / r, (yy * np.cos(turn) - xx * np.sin(turn)) / (r * 0.7)
+        w = np.sqrt(u * u + v * v)
+        dent = (-0.030 * np.clip(1 - w * w, 0, 1) + 0.008 * np.exp(-((w - 1.1) / 0.18) ** 2)) * r / UNIT / 0.12
+        h[np.ix_((cy + yy[:, 0]) % SIZE, (cx + xx[0]) % SIZE)] += dent.astype(np.float32)
+    open_ = 1.0 - blown
+    splat(rng, h, col, int(60 * area), (0.008, 0.016), 0.9, ["#b08a4e", "#c29c5e", "#f9ecc8", "#eed8a4", "#a07c46"], 0.35, 0.55 + 0.25 * open_)  # coarse grains
+    where = np.clip(pnoise(3, seed + 20) * 3.2 - 1.6, 0, 1) * (0.4 + 0.6 * open_)  # pebbles, bits of shell and wood lie in drifts
+    splat(rng, h, col, int(34 * area), (0.014, 0.034), 0.7, ["#8f7655", "#b59a78", "#d9c6a2", "#7a6a55", "#f1e6cf"], 0.35, where)
+    splat(rng, h, col, int(6.5 * area), (0.034, 0.070), 0.62, ["#9b8566", "#b8a07c", "#7f705c", "#efe2c8", "#6d6152"], 0.35, where)
+    strands(rng, h, col, int(0.9 * area), (0.10, 0.34), (0.006, 0.012), ["#5d4429", "#7c6040", "#94785a"], 0.2, 0.7)
     print("%s: heights %.3f to %.3f" % (name, h.min(), h.max()))
     return h, col
 

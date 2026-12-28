@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**68 of 149 done**, 2 claimed, 0 waiting for the owner, 4 blocked. About 75 hours of work left.
+**70 of 149 done**, 1 claimed, 0 waiting for the owner, 4 blocked. About 74 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -82,7 +82,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 
-## Stage 3 (10 of 35 done)
+## Stage 3 (12 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -94,7 +94,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-06 | Light first | L | S3-04 | coordinator | done, commit 0016433b: Owner, 27 Dec evening, on where the lights stand at night, version 7: Yes. 356 picked t |
 | [x] | S3-07 | Old saves move in | M | S3-05, S3-06 | coordinator | done, commit 3846320c: tests/test_w3_save.gd: land under the new city moves with house, goods and crops; land  |
 | [x] | S3-08 | A town inspector | M | S3-05 | coordinator | done, commit 01fe0ba1: town_check on 30 settlements in 224 s: models, overlap, doors, repeats, light, yards, t |
-| [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - |  |
+| [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - | given back: Not finished: one corner gate, and the weight of the castle quarter |
 | [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - |  |
 | [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | Weight 28 Dec, 12 city views of seed 7 at noon, Medium: 94,000 to 205,000 triangles, 78 to 126 draws. Over the |
 | [x] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | coordinator | done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pi |
@@ -116,8 +116,8 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - |  |
 | [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - |  |
 | [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
-| [~] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | coordinator | claimed by coordinator |
-| [ ] | S3-32 | Stand-ins for what is not made yet **ready** | L | S2-04, S2-12, S3-08 | - |  |
+| [x] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | coordinator | done, commit c6d5d6e5: tests/test_w3_places.gd in worlds 7 and 9: quests, trips, map and start places; all of  |
+| [x] | S3-32 | Stand-ins for what is not made yet | L | S2-04, S2-12, S3-08 | coordinator | done, commit e691af7f: Walk through all kinds of places, 18 pictures, nothing missing once the pier was made ( |
 | [ ] | S3-33 | A full town at full speed | L | S3-10, S3-11, S3-12, S3-13, S3-32 | - |  |
 | [ ] | S3-34 | The art critic walks the world | L | S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09, S3-36 | - |  |
 | [ ] | S3-35 | The new world becomes the game (owner approves) | M | S3-34 | - |  |

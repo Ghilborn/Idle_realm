@@ -1743,6 +1743,25 @@
    ]
   ]
  },
+ "S3-09": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-28 04:39",
+  "log": [
+   [
+    "2026-12-28 04:39",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 04:39",
+    "Gates (c6d5d6e5): every gate has a tower at both ends where the wall is straight; 4 of the 5 bare gates found in 12 cities are closed. Still open: a road that leaves through a wall's corner (coast city, seed 4)"
+   ],
+   [
+    "2026-12-28 04:39",
+    "given back: Not finished: one corner gate, and the weight of the castle quarter"
+   ]
+  ]
+ },
  "S3-11": {
   "state": "blocked",
   "by": "gen-stage3",
@@ -1921,13 +1940,32 @@
   ]
  },
  "S3-31": {
-  "state": "claimed",
+  "state": "done",
   "by": "coordinator",
   "since": "2026-12-28 01:14",
   "log": [
    [
     "2026-12-28 01:14",
     "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 04:39",
+    "done, commit c6d5d6e5: tests/test_w3_places.gd in worlds 7 and 9: quests, trips, map and start places; all of today's city tests with W3_LAYOUT=9 (six old expectations of the old city's size or plan fail, none a fault that stops play). check.ps1 -Full: 536 of 536 tests pass; it still ends CHECK FAILED on engine messages at closing that were there before"
+   ]
+  ]
+ },
+ "S3-32": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 04:39",
+  "log": [
+   [
+    "2026-12-28 04:39",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 04:39",
+    "done, commit e691af7f: Walk through all kinds of places, 18 pictures, nothing missing once the pier was made (3dfc0d6c); --standins=1 lists what is a stand-in, tested. Boats the hero takes out are not drawn in 3D yet (S5-09)"
    ]
   ]
  },

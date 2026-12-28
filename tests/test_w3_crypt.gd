@@ -90,8 +90,10 @@ func crypt_builds_hall_and_boss() -> void:
 	if built.node != null:
 		(built.node as Node3D).free()
 
-	# Verify Level 1 D2R-style crypt exits (wall-embedded Stairs Up & sunken wrought-iron Stairs Down pit)
+	# Verify Level 1 branching side-rooms / dead-end treasure vaults and D2R-style crypt exits
 	var lay1 := gen.dungeons.level(reg, 1)
+	_check((lay1.get("rooms", []) as Array).size() >= 8, "branching crypt level 1 has >= 8 rooms (got %d)" % (lay1.get("rooms", []) as Array).size())
+	_check((lay1.get("chests", []) as Array).size() >= 2, "branching crypt level 1 stocks dead-end treasure chests (got %d)" % (lay1.get("chests", []) as Array).size())
 	var up_p := Crypt3D.up_wall_portal(lay1)
 	_check(bool(up_p.get("valid", false)), "crypt level 1 locates a valid 3-tile back-wall bay for wall-embedded Stairs Up")
 	if bool(up_p.get("valid", false)):

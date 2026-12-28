@@ -1,5 +1,5 @@
 extends RefCounted
-## World rebuild: S5-15 Graveyards (PoiLayer, graveyard.json, gy_* sculpted crypt entrance/dead trees/open graves/piers/
+## World rebuild: S5-15 Graveyards (PoiLayer, graveyard.json, gy_* sculpted crypt entrance/terrace/stairs/open graves/piers/
 ## lantern post/crows, owner TRELLIS mausoleums/tombstones/fences/gate/cage, ground mist & moon shafts).
 
 var runner: Object
@@ -28,9 +28,9 @@ func graveyard_catalogue_valid() -> void:
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	_check(parsed is Dictionary and (parsed as Dictionary).size() >= 18, "graveyard.json has >= 18 pieces")
 	for id: String in [
-		"gy_crypt_entrance", "gy_open_grave", "gy_dead_tree_a", "gy_dead_tree_b",
-		"gy_wood_cross_a", "gy_wood_cross_b", "gy_stone_pier", "gy_lantern_post",
-		"gy_candles", "gy_crow",
+		"gy_crypt_entrance", "gy_cathedral_terrace",
+		"gy_open_grave", "gy_wood_cross_a", "gy_wood_cross_b",
+		"gy_stone_pier", "gy_lantern_post", "gy_candles", "gy_crow",
 	]:
 		_check((parsed as Dictionary).has(id), "graveyard.json lists %s" % id)
 		_check(ResourceLoader.exists("res://assets/world3d/pieces/%s.glb" % id), "GLB exists for %s" % id)

@@ -135,43 +135,53 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-15: Graveyards
 
-- **Status:** v19 CLEAN PATHWAYS, ZERO TREE CLIPPING & LOGICAL ARCHITECTURAL POLE LANTERNS + AAA HEWN-STONE CATHEDRAL & EXISTING `Ground3D` TILES READY FOR OWNER REVIEW
+- **Status:** v21 TRUE MULTI-TIER HEIGHT-CHANGED TERRACES, PATHWAY-ONLY POLE LANTERNS & ALL TREES REMOVED — READY FOR OWNER REVIEW
 - **Owner's feedback addressed:**
   - *"The graveyard and crypt entrance still feel low quality. Continue to improve upon the visuals. Also make sure you are reusing existing ground tiles for the crypt and graveyard."*
   - *"Much better, work on where the light posts go, they don't seem logically placed. Also trees seem to be clipping through he graveyard assets, I.e. the attached image. It also appears tombstones and assets are placed on the pathways, which they shouldn't be."*
+  - *"Better pole lanterns placement, but they need to be along pathways only. Remove the graveyard trees and their data/files. I will add trees later"*
+  - *"Continue. Also ensure that there are actual heigh changes. There are stairs currently but they all are on flat ground"*
+  - **True Multi-Tier Height-Changed Burial Terraces — Zero Stairs on Flat Ground (`scripts/world3d/poi_layer.gd`):**
+    - Removed all flat-ground inner walls and deleted `gy_outer_stairs.glb{,.import}` so **not a single staircase sits on flat ground**.
+    - Added road-aware multi-tier stone-retained burial terraces (`_build_raised_terraces`, only 2 pooled draw calls: `RaisedTerraceWalls` using `library` fieldstone + `RaisedTerraceLawns` reusing `Ground3D`'s exact `lawn` tile arrays and `ground_lies.gdshaderinc` moonlight/daylight shading): Cathedral Terrace (`+0.64m`), West Mid Monument Terrace (`+0.54m`), East Mid Burial Terrace (`+0.56m`, `2.1m` clear of Cathedral East stairs), and North-East Upper Ridge Terrace (`+1.12m`, stepping UP `+0.56m -> +1.12m` directly from East Mid Terrace via embedded 4-step stone stairs).
+    - All mausoleums, tombstones, statues, sarcophagi, grass tufts, crows, and walls sit cleanly at unified `_ground_y(pt)` (`elev_fn + terrace_offset`).
+  - **Pathway-Only Pole Lanterns (`st_street_light`, `scripts/world3d/poi_layer.gd`):**
+    - Removed East/West open-grass cathedral side-staircase lanterns and restricted every single pole lantern strictly to the green grass verge (`0.45–0.92m` outside the edge of continuous `Tile.ROAD` pathways, verified via live `path_fn` checking `Tile.ROAD` only, never water/marsh or open grass), `>= 1.1m` clear of stairs, `>= 0.35m` clear of walls/mausoleums, and `>= 6.8m` apart — with every wrought-iron arm & glowing lantern curving directly out over the dirt pathway.
+  - **Complete Graveyard Tree Removal:**
+    - Removed all `SwampKit.dead_tree` placement/rendering & `dead_tree_material()` from `scripts/world3d/poi_layer.gd`.
+    - Deleted `assets/world3d/pieces/gy_dead_tree_a.glb{,.import}` and `assets/world3d/pieces/gy_dead_tree_b.glb{,.import}`.
+    - Removed `_build_gnarled_dead_tree` and `Mat_DeadBark` from `tools/world3d/pieces/graveyard.py`, removed `gy_dead_tree_a`/`gy_dead_tree_b` from `data/world3d/pieces/graveyard.json`, and updated `tests/test_w3_graveyard.gd`.
   - **Unified Master Clearance & Road Avoidance (`scripts/world3d/poi_layer.gd`):**
-    - Passed live `road_fn` (`world.view_tile(c) in [ROAD, WATER, MARSH]` + `poi["cells"]` roads + `paved_cells`) with generous verge buffers into `PoiLayer.build_cemetery_node()` so **ZERO tombstones, statues, sarcophagi, braziers, trees, walls, lanterns, or mausoleums** ever land on a dirt pathway (`Tile.ROAD`), and retaining walls automatically open clean pier-flanked archways wherever they cross a road.
-    - Enforced strict multi-asset clearance for all gnarled dead oaks (`>= 1.8m` beyond mausoleum footprints, `>= 2.0m` off roads, `>= 2.4m` from every tombstone/statue, `>= 2.6m` from lanterns, `>= 6.0m` between trees) — **zero tree clipping through mausoleums or other graveyard assets**.
-    - Replaced random legacy lantern cells with **logical architectural & road-verge `st_street_light` placement**: a symmetrical pair flanking the grand front cathedral staircase foot, one flanking each East/West cathedral side staircase, and grass-verge road lamps curving out over the actual winding dirt pathways (`2.15m` clear halo around every lantern base).
+    - Passed live `road_fn` (`world.view_tile(c) in [ROAD, WATER, MARSH]` + `poi["cells"]` roads + `paved_cells`) with generous verge buffers into `PoiLayer.build_cemetery_node()` so **ZERO tombstones, statues, sarcophagi, braziers, walls, lanterns, or mausoleums** ever land on a dirt pathway (`Tile.ROAD`), and retaining walls automatically open clean pier-flanked archways wherever they cross a road.
   - **Existing `Ground3D` Ground Tiles Reused Everywhere (Graveyard + Raised Cathedral Plaza + Crypts):**
     - Removed `GraveyardGround` (`YARD_GROUND_SHADER`) and `FlagstoneAvenue` completely from `PoiLayer` so Idle Realm's real **`Ground3D` + `Grass3D`** layer renders authentic sculpted `lawn`, `soil`, `path`, `town` ground tiles and live 3D grass blades beneath the entire cemetery.
     - The raised Cathedral Forecourt Plaza (`CathedralPlazaGround`) directly reuses Idle Realm's exact existing **`town` stone ground tile arrays** (`assets/world3d/ground/tiles_shape.png`, `tiles_albedo.png`, `tiles_stone.png`, `Ground3D._hues()`) with subtle architectural contact AO, moss in perimeter curb joints, directional GPU shadows, warm fire/emerald-mist `LightGrid` response, and exact `--voxel=0.0625` blocky stone-joint parity.
-  - **$100 AAA Sculpted Gothic Cathedral (`gy_crypt_entrance.glb`, 95,086 tris, 1 draw-call primitive) — Zero LEGO Boxes, Zero Traffic Cones:**
+  - **Sculpted Gothic Cathedral (`gy_crypt_entrance.glb`, 95,086 tris, 1 draw-call primitive) — Zero LEGO Boxes, Zero Traffic Cones:**
     - Built with a dedicated `castle_house.py`-grade **`_HewnLibraryBuilder`** producing irregular chipped-corner hand-hewn fieldstone blocks (`face_stone`) with deep per-vertex mortar-joint ambient occlusion (`1.12` upper lip -> `0.34..0.46` mortar joint skirts), leaning stone faces, moody weathered gothic charcoal-grey stone palette matching `st_mausoleum`, and organic damp/mossy weathering concentrated in lower mortar joints.
     - Sculpted crocketed gothic spires (lancet-slit turret lanterns, 4 pointed triangular stone gablets/wimpergs, flush raised stone spire ribs, 3 tiers of gothic crocket lugs & trefoil finials), carved front-gable **rose oculus medallion** & pointed blind lancet arcade, 4 concentric chiseled-voussoir archivolts with progressive depth AO & drip-mold corbel stops, true curved 2-tier multi-voussoir flying buttresses, stone Y-tracery lancet side windows, watertight 13×18 overlapping weathered charcoal-slate roof (`face_slate`) with trefoil stone ridge cresting, and heavy V-grooved framed dark-oak doors (`-128°` / `+132°` wide open) with riveted fleur-de-lis wrought-iron hinge straps & escutcheon pull rings.
   - **Sculpted Gothic Terrace, Pierced Balustrades & Bullnose Stairs (`gy_cathedral_terrace.glb` 26,433 tris + `gy_outer_stairs.glb` 5,040 tris, built in Blender):**
     - Hewn-fieldstone chipped-corner retaining walls, weathered overhanging coping, **sculpted gothic vase-profile stone balusters bridged by pointed mini-arches**, multi-course hewn newel piers with pyramid finials, and weathered overhanging bullnose stairs with dark recessed risers.
-  - **Reused Existing City Pole Lanterns (`st_street_light`):** All cemetery path lanterns reuse `st_street_light` (`PieceLayer.skin("models_out")`) alongside `st_mausoleum`, `st_tomb_round`, `st_tomb_cross`, `st_fence_iron`, `st_fence_iron_open`, `st_statue_knight`, `st_statue_scholar`, `st_brazier`, `SwampKit.dead_tree`, and `st_rock_pile_a/b`.
+  - **Reused Existing City Pole Lanterns (`st_street_light`):** All cemetery pathway lanterns reuse `st_street_light` (`PieceLayer.skin("models_out")`) alongside `st_mausoleum`, `st_tomb_round`, `st_tomb_cross`, `st_fence_iron`, `st_fence_iron_open`, `st_statue_knight`, `st_statue_scholar`, `st_brazier`, and `st_rock_pile_a/b`.
 - **Files added / changed:**
   - `scripts/world3d/poi_layer.gd`
   - `scripts/world3d/crypt_3d.gd` (reuses `Ground3D` `STONE_FLOOR` directly; clean `cr_d2_stairs_down` above `y = 0.0`)
   - `shaders/world3d/graveyard_pbr.gdshader` (+ `.uid`)
   - `tools/world3d/pieces/graveyard.py` + `tools/world3d/pieces/graveyard.blend`
-  - `assets/world3d/pieces/gy_crypt_entrance.glb`, `gy_cathedral_terrace.glb`, `gy_outer_stairs.glb`, `gy_*.glb` (+ `.import`)
+  - `assets/world3d/pieces/gy_crypt_entrance.glb`, `gy_cathedral_terrace.glb`, `gy_*.glb` (+ `.import`; `gy_dead_tree_*` & `gy_outer_stairs` deleted)
   - `data/world3d/pieces/graveyard.json`
   - `tests/test_w3_graveyard.gd`
 - **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`, preserved across `origin/world3d` merges)
 - **Samples (beside this file):**
-  - `gy_v19_day_wide.png` (1600x900 4× necropolis afternoon overview — 100% clear dirt pathways, zero tree clipping, logical stair & road-verge pole lanterns over real `Ground3D` + `Grass3D` tiles)
-  - `gy_v19_closeup.png` (1080x1080 close-up on hewn-stone cathedral, crocketed spires, rose oculus, pierced gothic balustrades, bullnose stairs, flanking pole lanterns & `town` stone plaza)
-  - `gy_v19_night_phone.png` (1080x1920 midnight smooth phone portrait)
-  - `gy_v19_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
-  - `gy_v19_day_phone.png` (1080x1920 afternoon phone portrait)
+  - `gy_v21_day_wide.png` (1600x900 4× stepped necropolis overview — true multi-tier `+0.54m / +0.56m / +0.64m / +1.12m` stone-retained terraces with zero flat-ground stairs, pathway-only pole lanterns, zero trees)
+  - `gy_v21_closeup.png` (1080x1080 close-up on cathedral, cobblestone plaza, East stair aisle & elevated West Monument Terrace)
+  - `gy_v21_night_phone.png` (1080x1920 midnight smooth phone portrait with matching `Ground3D` moonlit raised terrace lawns)
+  - `gy_v21_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
+  - `gy_v21_day_phone.png` (1080x1920 afternoon phone portrait)
   - `crypt_g3d_v17_hall_phone.png` / `crypt_g3d_v17_hall_closeup.png` (Crypt reusing real `Ground3D` `STONE_FLOOR` ground tiles)
 - **Budgets:**
-  - Full 4× (~38×38m) necropolis POI: 767,817 total tris across entire 4-quadrant necropolis (visible phone portrait frustum ~115k–145k tris), **38 draw calls**, 8 lights.
+  - Full 4× (~38×38m) stepped necropolis POI: 638,714 total tris across entire 4-quadrant necropolis (visible phone portrait frustum ~105k–140k tris), **34 draw calls**, 8 lights (2 cathedral glow + 6 pathway pole lanterns).
 - **Tests:**
   - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed (`CHECK PASSED`).
-- **What is left:** Owner review & approval of S5-15 v19.
+- **What is left:** Owner review & approval of S5-15 v21.

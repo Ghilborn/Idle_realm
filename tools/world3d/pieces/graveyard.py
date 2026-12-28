@@ -255,36 +255,7 @@ def _make_pbr_materials():
     bsdf.inputs["Roughness"].default_value = 0.84
     mats["inner_brick"] = m
 
-    # 3. Gnarled Dark Charcoal-Brown Dead Oak Bark (deep longitudinal fissures & rough knots!)
-    m, nt, bsdf, tc = _new_mat("Mat_DeadBark")
-    mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (6.0, 6.0, 1.4)
-    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
-
-    nb = nt.nodes.new("ShaderNodeTexNoise")
-    nb.inputs["Scale"].default_value = 3.8
-    nb.inputs["Detail"].default_value = 10.0
-    nb.inputs["Roughness"].default_value = 0.75
-    nb.inputs["Distortion"].default_value = 1.6
-    nt.links.new(mp.outputs["Vector"], nb.inputs["Vector"])
-
-    rmp = nt.nodes.new("ShaderNodeValToRGB")
-    rmp.color_ramp.elements[0].position = 0.25
-    rmp.color_ramp.elements[0].color = (0.055, 0.048, 0.045, 1.0)
-    rmp.color_ramp.elements[1].position = 0.75
-    rmp.color_ramp.elements[1].color = (0.175, 0.148, 0.125, 1.0)
-    nt.links.new(nb.outputs["Fac"], rmp.inputs["Fac"])
-    nt.links.new(rmp.outputs["Color"], bsdf.inputs["Base Color"])
-
-    bmp = nt.nodes.new("ShaderNodeBump")
-    bmp.inputs["Strength"].default_value = 0.85
-    bmp.inputs["Distance"].default_value = 0.035
-    nt.links.new(nb.outputs["Fac"], bmp.inputs["Height"])
-    nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
-    bsdf.inputs["Roughness"].default_value = 0.92
-    mats["dead_bark"] = m
-
-    # 4. Weathered Grave Timber / Wooden Cross & Coffin Planks
+    # 3. Weathered Grave Timber / Wooden Cross & Coffin Planks
     m, nt, bsdf, tc = _new_mat("Mat_OldWood")
     mp = nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Scale"].default_value = (1.5, 1.5, 8.0)
@@ -429,7 +400,7 @@ class _MeshKit:
             v.co.z += cz
         self._tag_faces(verts, mat_key, (1.0, 1.0, 1.0, tag_a))
 
-    def add_tube(self, pts, radii, sides=7, mat_key="dead_bark", cap_end=True, displace=0.012, tag_a=0.0):
+    def add_tube(self, pts, radii, sides=7, mat_key="old_wood", cap_end=True, displace=0.012, tag_a=0.0):
         """Builds a smooth tapered spline tube along 3D points `pts` with per-point radii."""
         from mathutils import Vector
         rings = []
@@ -1553,76 +1524,6 @@ def _build_outer_stairs():
     return b.to_object()
 
 
-def _build_gnarled_dead_tree(name: str, mats: dict, seed: int, height: float = 3.8):
-    """True AAA smooth-shaded gnarled gothic dead oak with sinuous twisted trunk, flaring roots & spreading skeletal crown!"""
-    b = _MeshKit(name, mats, seed=seed)
-    rng = random.Random(seed)
-
-    # 1. Slimmer, sinuous twisted gothic oak trunk from ground (z = -0.10) up to main crown fork (z = height * 0.40)
-    trunk_pts = []
-    trunk_r = []
-    n_t = 9
-    lean_x = rng.uniform(-0.26, 0.26)
-    lean_y = rng.uniform(-0.26, 0.26)
-    for i in range(n_t):
-        t = i / (n_t - 1)
-        z = -0.10 + t * (height * 0.40)
-        sway = math.sin(t * math.pi * 1.6) * 0.16
-        x = lean_x * t + sway * (1.0 if seed % 2 == 0 else -1.0)
-        y = lean_y * t + math.cos(t * math.pi * 1.3) * 0.10
-        r = 0.21 * ((1.0 - t) ** 0.72) + 0.105
-        if i == 0:
-            r = 0.28
-        trunk_pts.append((x, y, z))
-        trunk_r.append(r)
-    b.add_tube(trunk_pts, trunk_r, sides=10, mat_key="dead_bark", cap_end=False, displace=0.032)
-
-    # 2. 6 Flaring Gnarled Buttress Roots gripping outward into the mud
-    for ri in range(6):
-        ang = (2.0 * math.pi * ri) / 6.0 + rng.uniform(-0.24, 0.24)
-        r_len = rng.uniform(0.55, 0.88)
-        r_pts = [
-            (math.cos(ang) * 0.12, math.sin(ang) * 0.12, 0.44),
-            (math.cos(ang) * (r_len * 0.45), math.sin(ang) * (r_len * 0.45), 0.16),
-            (math.cos(ang + 0.16) * (r_len * 0.80), math.sin(ang + 0.16) * (r_len * 0.80), 0.04),
-            (math.cos(ang + 0.24) * r_len, math.sin(ang + 0.24) * r_len, -0.06),
-        ]
-        b.add_tube(r_pts, [0.11, 0.075, 0.042, 0.018], sides=7, mat_key="dead_bark", displace=0.035)
-
-    def _branch(start, direction, length, rad, depth):
-        from mathutils import Vector
-        p = Vector(start)
-        d = Vector(direction).normalized()
-        pts = [tuple(p)]
-        rads = [rad]
-        segs = 4 if depth == 1 else 3
-        for s in range(1, segs + 1):
-            t = s / segs
-            d = (d + Vector((rng.uniform(-0.36, 0.36), rng.uniform(-0.36, 0.36), rng.uniform(0.06, 0.30)))).normalized()
-            p = p + d * (length / segs)
-            pts.append(tuple(p))
-            rads.append(max(0.008, rad * (1.0 - t * 0.65)))
-            if depth < 3 and s in (segs - 1, segs):
-                n_sub = 2 if depth == 1 else (2 if s == segs else 1)
-                for _ in range(n_sub):
-                    sd = (d + Vector((rng.uniform(-0.78, 0.78), rng.uniform(-0.78, 0.78), rng.uniform(0.08, 0.52)))).normalized()
-                    _branch(tuple(p), tuple(sd), length * rng.uniform(0.56, 0.74), rads[-1] * 0.76, depth + 1)
-        b.add_tube(pts, rads, sides=(7 if depth == 1 else (5 if depth == 2 else 4)), mat_key="dead_bark", displace=0.028)
-
-    # 3. 5 Spreading Twisted Primary Boughs starting low enough to frame the graveyard sky & mist dramatically!
-    n_main = 5
-    for bi in range(n_main):
-        ang = (2.0 * math.pi * bi) / n_main + rng.uniform(-0.28, 0.28)
-        pitch = rng.uniform(0.42, 0.84)
-        dx = math.cos(ang) * math.cos(pitch)
-        dy = math.sin(ang) * math.cos(pitch)
-        dz = math.sin(pitch)
-        start_pt = trunk_pts[-1] if bi < 3 else trunk_pts[-2]
-        _branch(start_pt, (dx, dy, dz), height * rng.uniform(0.44, 0.60), 0.105 if bi < 3 else 0.082, 1)
-
-    return b.to_object()
-
-
 def _build_open_grave(mats: dict):
     """Weathered freshly-dug open grave: dark sunken earthen pit, rough cloddy dirt heap, splintered coffin lid & cross!"""
     b = _MeshKit("gy_open_grave", mats, seed=303)
@@ -1843,11 +1744,10 @@ def main():
     _clear_scene()
     mats = _make_pbr_materials()
 
-    # 1. Bespoke $100 AAA Hewn-Fieldstone Gothic Cathedral, Sculpted Terrace/Balustrades & Outer Stairs (`library` shader!)
+    # 1. Bespoke $100 AAA Hewn-Fieldstone Gothic Cathedral & Sculpted Terrace/Balustrades (`library` shader!)
     crypt_obj = _build_crypt_entrance(mats)
     terrace_obj = _build_cathedral_terrace(0.64)
-    stairs_obj = _build_outer_stairs()
-    hero_objs = [crypt_obj, terrace_obj, stairs_obj]
+    hero_objs = [crypt_obj, terrace_obj]
 
     if only_crypt:
         cat = {}
@@ -1864,10 +1764,8 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
         return
 
-    # 2. Shared Graveyard Props Atlas (gnarled dead oaks, open grave, crosses, lantern, piers, candles, crow -> 2048x2048!)
+    # 2. Shared Graveyard Props Atlas (open grave, crosses, lantern, piers, candles, crow -> 2048x2048!)
     prop_objs = [
-        _build_gnarled_dead_tree("gy_dead_tree_a", mats, seed=201, height=4.1),
-        _build_gnarled_dead_tree("gy_dead_tree_b", mats, seed=202, height=3.5),
         _build_open_grave(mats),
         _build_wood_cross("gy_wood_cross_a", mats, seed=401, lean=0.14),
         _build_wood_cross("gy_wood_cross_b", mats, seed=402, lean=-0.16),

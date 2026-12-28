@@ -19,16 +19,6 @@
     "source": "tools/world3d/pieces/graveyard.py",
     "tris": 95086
   },
-  "gy_dead_tree_a": {
-    "atlas": "gy_props",
-    "source": "tools/world3d/pieces/graveyard.py",
-    "tris": 2967
-  },
-  "gy_dead_tree_b": {
-    "atlas": "gy_props",
-    "source": "tools/world3d/pieces/graveyard.py",
-    "tris": 2967
-  },
   "gy_lantern_post": {
     "atlas": "gy_props",
     "source": "tools/world3d/pieces/graveyard.py",
@@ -38,11 +28,6 @@
     "atlas": "gy_props",
     "source": "tools/world3d/pieces/graveyard.py",
     "tris": 572
-  },
-  "gy_outer_stairs": {
-    "atlas": "library",
-    "source": "tools/world3d/pieces/graveyard.py",
-    "tris": 5040
   },
   "gy_stone_pier": {
     "atlas": "gy_props",

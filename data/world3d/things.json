@@ -133,7 +133,7 @@
 		"broom": [["st_broom", 0.0, 0.0, 0.0, 1.0]],
 		"sack": [["st_sack", 0.0, 0.0, 0.0, 1.0]],
 		"bucket": [["st_bucket", 0.0, 0.0, 0.0, 1.0]],
-		"cave_mouth": [["st_cave", 0.0, 0.0, 0.0, 1.0], ["st_rock_pile_a", -2.3, 1.2, 40.0, 1.0], ["st_rock_pile_b", 2.4, 1.1, 0.0, 0.9]],
-		"mine_entrance": [["st_cave", 0.0, 0.0, 0.0, 1.0], ["st_mine_beam", 0.0, 0.42, 0.0, 0.86], ["st_rail_straight", 0.0, 0.1, 0.0, 1.0], ["st_rail_straight", 0.0, 1.1, 0.0, 1.0], ["st_rail_straight", 0.0, 2.1, 0.0, 1.0], ["st_mine_cart", 0.0, 1.75, 90.0, 0.9], ["st_dirt_pile", 2.3, 1.2, 0.0, 1.0], ["st_rock_pile_b", -2.3, 1.1, 0.0, 0.9]]
+		"cave_mouth": [],
+		"mine_entrance": []
 	}
 }

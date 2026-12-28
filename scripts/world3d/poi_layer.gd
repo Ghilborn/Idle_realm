@@ -32,7 +32,7 @@ const CR_STUB_PIECES := [
 	"cr_rubble", "cr_bones",
 ]
 const GY_CRYPT_PIECES := [
-	"gy_crypt_entrance",
+	"gy_crypt_entrance", "gy_cathedral_terrace", "gy_outer_stairs",
 ]
 const GY_PROP_PIECES := [
 	"gy_candles", "gy_crow",
@@ -58,12 +58,13 @@ const LAYER_FIELDSTONE := 26.5 / 64.0
 const LAYER_CASTLE := 36.5 / 64.0
 const LAYER_CRYPT := 42.5 / 64.0
 
-## 100% seamless procedural weathered cemetery ground: dusty rutted dirt tracks, dark olive-brown dry grass,
-## mossy pockets, analytic micro-pebble/cobble bump normals, real GPU directional sun shadow reception (`light()` + `ATTENUATION`),
-## and clean `crypt_pit_rect` cutout — ZERO tile seams at any zoom!
-const YARD_GROUND_SHADER := """
+## Reuses Idle Realm's EXACT existing `town` stone ground tiles (`assets/world3d/ground/tiles_shape.png`,
+## `tiles_albedo.png`, `tiles_stone.png` + `Ground3D._hues()`) on the raised Gothic Cathedral terrace plaza,
+## with subtle architectural contact AO along the cathedral plinth & balustrade curbs, real GPU directional sun shadows,
+## `LightGrid` warm fire/emerald-mist glow, and exact `--voxel=0.0625` blocky stone-joint parity!
+const TERRACE_GROUND_SHADER := """
 shader_type spatial;
-render_mode ambient_light_disabled, blend_mix, depth_draw_opaque, cull_back;
+render_mode ambient_light_disabled, cull_back;
 
 global uniform vec3 w3_sky;
 global uniform vec3 w3_sun;
@@ -73,116 +74,88 @@ global uniform vec4 w3_grid_rect;
 global uniform float w3_voxel;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 
-uniform vec4 crypt_pit_rect = vec4(999.0, 999.0, -999.0, -999.0);
-uniform vec2 terrace_center = vec2(0.5, -2.5);
+uniform sampler2DArray tiles : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray tiles_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray stones : repeat_enable, filter_nearest;
+uniform vec3 hues[64];
 
 varying vec3 wp;
 varying vec3 lp;
-varying vec2 uv0;
 
 float h21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+	p = fract(p * vec2(0.1031, 0.1130));
+	p += dot(p, p.yx + 33.33);
+	return fract((p.x + p.y) * p.x);
 }
-float n2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
-	           mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm(vec2 p) {
-	const mat2 R = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
-	float v = n2(p) * 0.50;
-	p = R * p * 2.13 + vec2(7.1, 3.4);
-	v += n2(p) * 0.28;
-	p = R * p * 2.11 + vec2(-3.3, 5.7);
-	v += n2(p) * 0.14;
-	p = R * p * 2.07 + vec2(1.9, -4.1);
-	v += n2(p) * 0.08;
-	return v;
-}
-float ground_h(vec2 p) {
-	const mat2 R = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
-	float h = n2(p * 3.4) * 0.44;
-	p = R * p;
-	h += n2(p * 8.6 + 4.2) * 0.36;
-	p = R * p;
-	h += n2(p * 19.5 - 2.1) * 0.20;
-	return h;
+
+vec2 stone_of(vec2 c, out vec2 dice) {
+	float size = 1.0 / 6.0;
+	float fine = 512.0 * size;
+	vec2 t = floor(c * fine);
+	vec4 v = texelFetch(stones, ivec3(ivec2(mod(t, vec2(512.0))), 0), 0);
+	dice = v.ba;
+	return (t + round(v.rg * 255.0) - 128.0) / fine;
 }
 
 void vertex() {
 	lp = VERTEX;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	uv0 = UV;
 }
 
 void fragment() {
-	// Clean rectangular cutout underneath the sunken cathedral crypt stairwell so steps sink deep into earth!
-	if (lp.x > crypt_pit_rect.x && lp.x < crypt_pit_rect.z && lp.z > crypt_pit_rect.y && lp.z < crypt_pit_rect.w) {
+	// Skip strictly inside the hollow cathedral nave interior floor so interior steps & fiery glow show cleanly
+	if (lp.x > -1.85 && lp.x < 1.85 && lp.z > -3.55 && lp.z < 1.25) {
 		discard;
 	}
+	bool blocky = w3_voxel > 0.0;
+	vec2 c = blocky ? (floor(wp.xz / w3_voxel) + 0.5) * w3_voxel : wp.xz;
+	vec2 dx = dFdx(wp.xz);
+	vec2 dy = dFdy(wp.xz);
+	float size = 1.0 / 6.0;
 
-	vec3 at = wp;
-	float blk = 1.0;
-	if (w3_voxel > 0.0) {
-		vec2 c = floor(wp.xz / w3_voxel);
-		at.xz = (c + 0.5) * w3_voxel;
-		blk = 0.88 + 0.24 * h21(c);
+	vec2 dice;
+	vec2 mid = stone_of(c, dice);
+	vec3 uv = vec3(c * size, 0.0);
+	vec4 sh = textureGrad(tiles, uv, dx * size, dy * size);
+	vec3 face = textureGrad(tiles_albedo, uv, dx * size, dy * size).rgb;
+	vec2 tile = mod(floor(mid * size), 128.0);
+	vec2 r = vec2(h21(tile + dice * 91.7 + 0.3), h21(tile.yx + dice.yx * 57.3 + 7.1));
+	vec3 hue = hues[int(r.y * 15.99)] * 2.0 * (0.88 + 0.24 * r.x);
+	vec2 way = sh.rg * 2.0 - 1.0;
+	vec2 lean = way / max(sqrt(max(1.0 - dot(way, way), 0.0)), 0.25);
+	float t = smoothstep(0.17, 0.27, sh.b);
+	if (blocky) {
+		vec2 q;
+		vec2 a = stone_of(c + vec2(w3_voxel, 0.0), q) - mid;
+		vec2 b = stone_of(c + vec2(0.0, w3_voxel), q) - mid;
+		t = max(dot(a, a), dot(b, b)) > 1e-4 ? 0.0 : 1.0;
+		float wide = sqrt(clamp((w3_voxel - 0.03) / 0.095, 0.0, 1.0));
+		face = vec3(mix(mix(0.17, 0.37, wide), 0.46, t)) * hue;
+		sh.a = mix(mix(0.75, 0.95, wide), 1.0, t);
+	} else {
+		face *= hue;
 	}
-	vec2 d = (uv0 - 0.5) * 2.0;
-	float rim = smoothstep(1.0, 0.82, max(abs(d.x), abs(d.y)));
+	// Moody weathered gothic stone tint matching Ground3D STONE_FLOOR (`tint = [0.44, 0.46, 0.50]`) + subtle edge/wall contact AO!
+	vec3 alb = face * vec3(0.41, 0.43, 0.46);
+	float edge_x = min(4.52 - abs(lp.x), 1.0);
+	float edge_z = min(min(5.12 - lp.z, lp.z + 4.14), 1.0);
+	float curb_ao = 0.72 + 0.28 * smoothstep(0.0, 0.65, min(edge_x, edge_z));
+	// Soft mossy weathering tucked along outer balustrade curb joints
+	float moss_w = (1.0 - smoothstep(0.0, 0.72, min(edge_x, edge_z))) * (1.0 - t * 0.72) * 0.42;
+	alb = mix(alb, vec3(0.12, 0.17, 0.07), moss_w) * curb_ao;
+	// Subtle dark contact AO hugging the cathedral nave walls
+	float d_cath_x = max(abs(lp.x) - 2.38, 0.0);
+	float d_cath_z = max(max(lp.z - 1.56, -3.72 - lp.z), 0.0);
+	float d_cath = length(vec2(d_cath_x, d_cath_z));
+	alb *= 0.66 + 0.34 * smoothstep(0.0, 0.75, d_cath);
 
-	// Organic winding worn dirt ring road circling the grand cathedral terrace + 4 branching trails across the 4x necropolis!
-	vec2 rel = lp.xz - terrace_center;
-	float r_dist = length(rel * vec2(0.92, 0.86));
-	float ring_d = abs(r_dist - 6.85 + (fbm(at.xz * 0.24) - 0.5) * 1.9);
-	float outer_ring = abs(r_dist - 14.2 + (fbm(at.xz * 0.18 + 6.4) - 0.5) * 2.6);
-	float south_path = abs(rel.x + (fbm(at.xz * 0.30 + 3.1) - 0.5) * 2.1) * (rel.y > 2.5 ? 1.0 : 4.0);
-	float diag_sw = abs((rel.x + rel.y) * 0.707 + (fbm(at.xz * 0.28 + 8.3) - 0.5) * 2.0) * (r_dist > 5.0 ? 1.0 : 4.0);
-	float diag_se = abs((rel.x - rel.y) * 0.707 + (fbm(at.xz * 0.28 - 4.7) - 0.5) * 2.0) * (r_dist > 5.5 ? 1.0 : 4.0);
-	float on_track = max(
-		max(smoothstep(1.95, 0.28, ring_d), smoothstep(1.65, 0.22, south_path)),
-		max(smoothstep(1.55, 0.28, outer_ring) * 0.75, max(smoothstep(1.45, 0.25, diag_sw), smoothstep(1.45, 0.25, diag_se)) * 0.85)
-	);
-
-	float m_macro = fbm(at.xz * 0.26 + 2.4);
-	float m_tuft = fbm(at.xz * 1.85 + 5.2);
-	float m_rut = fbm(at.xz * vec2(1.35, 0.52) + 4.3);
-	float grit = ground_h(at.xz);
-	float pebble = smoothstep(0.65, 0.83, grit);
-	float moss_patch = smoothstep(0.56, 0.78, fbm(at.xz * 0.68 - 7.4));
-	float puddle = smoothstep(0.73, 0.85, fbm(at.xz * 0.62 + 12.1)) * on_track;
-
-	// Analytic micro-bump normal so live sun rakes across every pebble, wheel rut & dirt clod!
-	float eps = 0.045;
-	float gx = ground_h(at.xz + vec2(eps, 0.0)) - ground_h(at.xz - vec2(eps, 0.0));
-	float gz = ground_h(at.xz + vec2(0.0, eps)) - ground_h(at.xz - vec2(0.0, eps));
-	vec3 wn = normalize(vec3(-gx * 1.95 * (1.0 - puddle * 0.85), 1.0, -gz * 1.95 * (1.0 - puddle * 0.85)));
+	vec3 wn = normalize(vec3(-lean.x * 0.65, 1.0, -lean.y * 0.65));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 
-	// Reference-matched brooding dark cemetery earth: dark olive-brown turf + rocky dusty dirt tracks + dark mud ruts + damp puddles!
-	vec3 grass_dark = vec3(0.088, 0.112, 0.052) * (0.65 + 0.75 * m_tuft);
-	vec3 grass_dry = vec3(0.152, 0.150, 0.080) * (0.70 + 0.65 * m_tuft);
-	vec3 grass_c = mix(grass_dark, grass_dry, smoothstep(0.32, 0.72, m_tuft));
-	vec3 dirt_path = vec3(0.205, 0.168, 0.130) * (0.62 + 0.76 * grit);
-	vec3 mud_rut = vec3(0.082, 0.066, 0.052) * (0.75 + 0.50 * grit);
-	vec3 gravel_c = vec3(0.29, 0.28, 0.25);
-
-	float dirt_w = clamp(smoothstep(0.40, 0.74, m_macro) * 0.55 + on_track * 0.88, 0.0, 1.0);
-	vec3 alb = mix(grass_c, dirt_path, dirt_w);
-	alb = mix(alb, vec3(0.075, 0.118, 0.050), moss_patch * (1.0 - on_track * 0.7) * 0.42);
-	alb = mix(alb, mud_rut, smoothstep(0.52, 0.78, m_rut) * (0.36 + on_track * 0.42));
-	alb = mix(alb, gravel_c, pebble * (0.28 + on_track * 0.40));
-	alb = mix(alb, vec3(0.13, 0.14, 0.15), puddle * 0.55);
-	alb *= (0.76 + 0.44 * grit) * blk;
-
 	vec3 sky_eff = max(w3_sky, vec3(0.030, 0.048, 0.090));
-	vec3 lit_amb = sky_eff * 0.78 + w3_sun * (1.0 - w3_live_sun) * (0.12 + max(-w3_sun_dir.y, 0.0));
+	vec3 lit_amb = (sky_eff * 0.78 + w3_sun * (1.0 - w3_live_sun) * (0.12 + max(-w3_sun_dir.y, 0.0))) * sh.a;
 
-	vec2 g = (at.xz - w3_grid_rect.xy) * w3_grid_rect.z;
+	vec2 g = (wp.xz - w3_grid_rect.xy) * w3_grid_rect.z;
 	vec2 ge = smoothstep(vec2(0.01), vec2(0.08), g) * smoothstep(vec2(0.99), vec2(0.92), g);
 	vec3 lamp_raw = texture(w3_grid, clamp(g, vec2(0.01), vec2(0.99))).rgb * w3_grid_rect.w * ge.x * ge.y;
 	lamp_raw *= 1.0 - 0.80 * smoothstep(0.34, 0.54, w3_sky.g);
@@ -190,15 +163,14 @@ void fragment() {
 
 	const vec3 GREY = vec3(0.30, 0.55, 0.15);
 	float night = smoothstep(0.34, 0.14, w3_sky.g);
-	float dark = night * 0.74;
+	float dark = night * 0.72;
 	dark *= dot(lit_amb, GREY) / (dot(lit_amb, GREY) + 1.6 * dot(lamp, GREY) + 0.02);
-	alb = mix(alb, dot(alb, GREY) * vec3(0.60, 0.86, 1.38), dark);
+	alb = mix(alb, dot(alb, GREY) * vec3(0.76, 0.96, 1.24), dark);
 
 	ALBEDO = alb;
-	ROUGHNESS = 0.90;
-	SPECULAR = 0.16;
+	ROUGHNESS = 0.84;
+	SPECULAR = 0.22;
 	EMISSION = alb * (lit_amb + lamp);
-	ALPHA = clamp(rim, 0.0, 1.0);
 }
 
 void light() {
@@ -474,13 +446,17 @@ static func dead_tree_material() -> ShaderMaterial:
 	return m
 
 
-static func yard_material() -> ShaderMaterial:
+static func terrace_ground_material() -> ShaderMaterial:
 	if _yard_mat != null:
 		return _yard_mat
 	var sh := Shader.new()
-	sh.code = YARD_GROUND_SHADER
+	sh.code = TERRACE_GROUND_SHADER
 	var m := ShaderMaterial.new()
 	m.shader = sh
+	# Reuse Idle Realm's EXACT existing ground stone tile arrays & hues from Ground3D!
+	var gm := Ground3D.make_material()
+	for k: String in ["tiles", "tiles_albedo", "stones", "hues"]:
+		m.set_shader_parameter(k, gm.get_shader_parameter(k))
 	_yard_mat = m
 	return m
 
@@ -677,20 +653,33 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		terrace_clear = Rect2(mu - 5.1, mv - 4.7, 10.2, 10.6)
 		has_crypt_pit = true
 
-		# Grand raised dark-granite terrace, carved gothic balustrades, centered axial front stairs & side stairs!
-		var terr_built := _build_cathedral_crypt_terrace(TERR_H)
-		var terr_mi := MeshInstance3D.new()
-		terr_mi.name = "CathedralTerrace"
-		terr_mi.mesh = terr_built.mesh
-		terr_mi.material_override = kit_stone_material()
-		terr_mi.position = Vector3(mu, my, mv)
-		terr_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		root.add_child(terr_mi)
-		total_tris += int(terr_built.tris)
+		# Grand raised hewn-fieldstone terrace, sculpted gothic pierced balustrades, corner finial piers & overhanging bullnose stairs!
+		var meshes_now := ensure_piece_meshes()
+		if meshes_now.has("gy_cathedral_terrace"):
+			var terr_mi := MeshInstance3D.new()
+			terr_mi.name = "CathedralTerrace"
+			terr_mi.mesh = meshes_now["gy_cathedral_terrace"]
+			terr_mi.material_override = crypt_cathedral_material()
+			terr_mi.position = Vector3(mu, my, mv)
+			terr_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			root.add_child(terr_mi)
+			total_tris += int(_piece_tris.get("gy_cathedral_terrace", 0))
+			draw_calls += 1
+
+		# Raised Cathedral Forecourt Plaza surface reusing Idle Realm's EXACT existing `town` stone ground tiles!
+		var plaza_pm := PlaneMesh.new()
+		plaza_pm.size = Vector2(9.06, 9.26)
+		var plaza_mi := MeshInstance3D.new()
+		plaza_mi.name = "CathedralPlazaGround"
+		plaza_mi.mesh = plaza_pm
+		plaza_mi.material_override = terrace_ground_material()
+		plaza_mi.position = Vector3(mu, my + TERR_H + 0.008, mv + 0.48)
+		plaza_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(plaza_mi)
+		total_tris += 2
 		draw_calls += 1
 
-		# Bespoke sculpted & 2048px Cycles-baked Monumental Gothic Cathedral seated squarely atop the raised terrace!
-		var meshes_now := ensure_piece_meshes()
+		# Bespoke $100 AAA Hewn-Fieldstone Gothic Cathedral seated squarely atop the raised terrace!
 		if meshes_now.has("gy_crypt_entrance"):
 			var cath_mi := MeshInstance3D.new()
 			cath_mi.name = "MM_gy_crypt_entrance"
@@ -703,18 +692,15 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 			total_tris += int(_piece_tris.get("gy_crypt_entrance", 0))
 			draw_calls += 1
 
-		# Sleek dark stone gothic corner piers framing the 4 terrace corners + miniature iron-fenced grave box on front-left terrace!
-		for c_off: Vector2 in [Vector2(-4.48, -4.08), Vector2(4.48, -4.08), Vector2(-4.48, 5.05), Vector2(4.48, 5.05)]:
-			_add_inst(instances, "fieldstone_pier", Vector3(mu + c_off.x + 0.14, my + TERR_H, mv + c_off.y + 0.14), 0.0, Vector3(0.88, 0.96, 0.88))
+		# Miniature iron-fenced family sarcophagus on front-left terrace + gothic stone cross sentinel on front-right terrace
 		var tp_u := mu - 3.35
 		var tp_v := mv + 3.15
-		var tp_y := my + TERR_H + 0.02
+		var tp_y := my + TERR_H + 0.015
 		_add_inst(instances, "cr_sarcophagus", Vector3(tp_u, tp_y, tp_v), 0.0, Vector3(0.62, 0.52, 0.62))
 		_add_inst(instances, "st_fence_iron", Vector3(tp_u, tp_y, tp_v - 0.56), 0.0, Vector3(0.54, 0.34, 0.42))
 		_add_inst(instances, "st_fence_iron", Vector3(tp_u, tp_y, tp_v + 0.56), 0.0, Vector3(0.54, 0.34, 0.42))
 		_add_inst(instances, "st_fence_iron", Vector3(tp_u - 0.54, tp_y, tp_v), PI * 0.5, Vector3(0.58, 0.34, 0.42))
 		_add_inst(instances, "st_fence_iron", Vector3(tp_u + 0.54, tp_y, tp_v), PI * 0.5, Vector3(0.58, 0.34, 0.42))
-		# Weathered gothic stone cross standing sentinel on front-right terrace corner
 		_add_inst(instances, "st_tomb_cross", Vector3(mu + 3.30, tp_y, mv + 3.95), 0.10, Vector3(0.76, 0.76, 0.76))
 
 		# Volumetric fiery ember glow veil suspended deep INSIDE the hollowed Gothic Cathedral nave behind the wide-open oak doors!
@@ -729,7 +715,7 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		root.add_child(door_mi)
 		draw_calls += 1
 
-		# Delicate curling spectral emerald-amber mist spilling OUT of the single wide-open cathedral doorway across the flat flagstone plaza!
+		# Delicate curling spectral emerald-amber mist spilling OUT of the single wide-open cathedral doorway across the plaza!
 		for sm_i in 2:
 			var sm_pm := PlaneMesh.new()
 			sm_pm.size = Vector2(3.10 + float(sm_i) * 0.55, 3.20 + float(sm_i) * 0.35)
@@ -748,51 +734,20 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		lamps.append({"at": glow_w + Vector2(0.0, 1.85), "color": Color(0.68, 2.15, 0.92), "reach": 4.2, "flame": 0.90})
 		flames.append({"kind": "sparks", "pos": Vector3(mu, my + TERR_H + 0.55, mv + 1.95), "power": 1.15})
 
-	# 2. Vast 4x Weathered Cemetery Ground (spanning ~48x48m with winding rutted dirt tracks, dry olive grass, cobbles, puddles & real GPU shadows!)
-	var yard_span := float(outer_r * 2 + 12)
-	var yard_plane := PlaneMesh.new()
-	yard_plane.size = Vector2(yard_span, yard_span)
-	var yard_mi := MeshInstance3D.new()
-	yard_mi.name = "GraveyardGround"
-	yard_mi.mesh = yard_plane
-	var ym := yard_material().duplicate() as ShaderMaterial
-	if has_crypt_pit and crypt_pit.has_area():
-		ym.set_shader_parameter("crypt_pit_rect", Vector4(
-			crypt_pit.position.x - hero_mu, crypt_pit.position.y - hero_mv,
-			crypt_pit.end.x - hero_mu, crypt_pit.end.y - hero_mv
-		))
-	ym.set_shader_parameter("terrace_center", Vector2(0.0, 0.0))
-	yard_mi.material_override = ym
-	yard_mi.position = Vector3(hero_mu, hero_my + 0.012, hero_mv)
-	yard_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(yard_mi)
-	total_tris += 2
-	draw_calls += 1
-
-	# 2b. Outer Multi-Tiered Stone Stair Flights (6 weathered stone stairways stepping across terraced retaining walls like reference art!)
-	var outer_stairs := _build_outer_stone_stairs(hero_mu, hero_my, hero_mv)
-	var os_mi := MeshInstance3D.new()
-	os_mi.name = "OuterTierStairs"
-	os_mi.mesh = outer_stairs.mesh
-	os_mi.material_override = kit_stone_material()
-	os_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	root.add_child(os_mi)
-	total_tris += int(outer_stairs.tris)
-	draw_calls += 1
-
-	# 3. Broken-Edge 3D Beveled Interlocking Weathered Limestone Flagstones (`paved_cells`, excluding cathedral terrace!)
-	var paved: Array = kit.get("paved_cells", [])
-	if not paved.is_empty():
-		var built_paving := _build_3d_flagstones(paved, origin_cell, elev_fn, seed_val, has_crypt_pit, terrace_clear)
-		if built_paving.mesh != null:
-			var pmi := MeshInstance3D.new()
-			pmi.name = "FlagstoneAvenue"
-			pmi.mesh = built_paving.mesh
-			pmi.material_override = kit_stone_material()
-			pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(pmi)
-			total_tris += int(built_paving.tris)
-			draw_calls += 1
+	# 2. Ground tiles: DO NOT cover Ground3D + Grass3D with a fake ground plane!
+	#    Idle Realm's real Ground3D layer renders authentic lawn/soil/path/town ground tiles & live 3D grass beneath the cemetery!
+	# 2b. Outer Multi-Tiered Hewn-Fieldstone Stair Flights (pre-built Blender GLB, 1 draw call!)
+	var meshes_os := ensure_piece_meshes()
+	if meshes_os.has("gy_outer_stairs"):
+		var os_mi := MeshInstance3D.new()
+		os_mi.name = "OuterTierStairs"
+		os_mi.mesh = meshes_os["gy_outer_stairs"]
+		os_mi.material_override = crypt_cathedral_material()
+		os_mi.position = Vector3(hero_mu, hero_my, hero_mv)
+		os_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(os_mi)
+		total_tris += int(_piece_tris.get("gy_outer_stairs", 0))
+		draw_calls += 1
 
 	# 4. Outer Family Mausoleums (Owner's `st_mausoleum` in its proper supporting role as smaller 0.56-0.64x family vaults across the 4x necropolis!)
 	var family_maus_rects: Array[Rect2] = []

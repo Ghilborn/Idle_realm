@@ -4,6 +4,11 @@
     "source": "tools/world3d/pieces/graveyard.py",
     "tris": 188
   },
+  "gy_cathedral_terrace": {
+    "atlas": "library",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 26433
+  },
   "gy_crow": {
     "atlas": "gy_props",
     "source": "tools/world3d/pieces/graveyard.py",
@@ -12,7 +17,7 @@
   "gy_crypt_entrance": {
     "atlas": "library",
     "source": "tools/world3d/pieces/graveyard.py",
-    "tris": 67388
+    "tris": 95086
   },
   "gy_dead_tree_a": {
     "atlas": "gy_props",
@@ -33,6 +38,11 @@
     "atlas": "gy_props",
     "source": "tools/world3d/pieces/graveyard.py",
     "tris": 572
+  },
+  "gy_outer_stairs": {
+    "atlas": "library",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 5040
   },
   "gy_stone_pier": {
     "atlas": "gy_props",

@@ -124,8 +124,9 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
   - `crypt_exits_v7_up.png` / `crypt_exits_v7_up_alt.png` / `crypt_exits_v7_up_voxel.png` (1080x1080 Smooth & `--voxel=0.0625` wall-embedded D2R gothic Stairs Up flanked by blazing `st_brazier` bowls, zero pedestal statues)
   - `crypt_exits_v7_down.png` (1080x1080 Smooth D2R sunken wrought-iron Stairs Down pit)
   - **Screen-Facing Pillar & Archway Wall Torches + Unobstructed Wall-Only Braziers:** Mounted existing `mi_torch_wall` sconces flush on selected structural grid pillars & gothic archway piers with a strict `fwd.x + fwd.z > 0.5` camera-facing check (zero rear-facing torches on walls, pillars, or piers); restricted all `st_brazier` placements strictly to unobstructed camera-facing North/West back walls (never along South/East front walls and never behind interior archway divider walls).
+  - **Existing `Ground3D` `STONE_FLOOR` Ground Tiles Reused:** Removed `Crypt3D`'s custom procedural floor overlay over walkable cells so Idle Realm's real sculpted `Ground3D` `STONE_FLOOR` (`tiles_albedo/shape/stone`) shines cleanly through every crypt room (with `Crypt3D` keeping only pure-black void caps outside walls and raising `cr_d2_stairs_down` cleanly above `y = 0.0` so it never clips with `Ground3D` in-game).
   - **Budgets:**
-  - 9-chunk crypt neighborhood: 148,255 tris / 121 draw calls (Grand Hall) and 219,470 tris / 148 draw calls (Boss Chamber) -> visible portrait frustum ~58k–88k tris, ~30–40 draw calls (within GUIDE 8.4 phone limits).
+  - 9-chunk crypt neighborhood: 141,027 tris / 121 draw calls (Grand Hall) and 211,148 tris / 148 draw calls (Boss Chamber) -> visible portrait frustum ~55k–84k tris, ~30–40 draw calls (within GUIDE 8.4 phone limits).
 - **Tests:**
   - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed, 82 checks (`CHECK PASSED`).
 - **What is left:** None — S5-12 fully approved by owner.
@@ -134,36 +135,38 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-15: Graveyards
 
-- **Status:** v15 WIDE-OPEN DOORS + 3D-FIELDSTONE-BRICK CATHEDRAL, PLATFORM, RAILINGS & STAIRS + REUSED `st_street_light` POLE LANTERNS READY FOR OWNER REVIEW
+- **Status:** v17 $100 AAA HEWN-FIELDSTONE CATHEDRAL, SCULPTED GOTHIC TERRACE/BALUSTRADES & EXISTING `Ground3D` GROUND TILES READY FOR OWNER REVIEW
 - **Owner's feedback addressed:**
-  - *"The graveyard should be 3-4 times bigger and the crypt entrance shouldn't just reuse the mausoleum asset. Adhere to the reference art much closer"*
-  - *"The crypt entrance makes no sense. Why is there stairs coming up towards the mausoleum door? It looks like there is 2 entrances. There should be only one entrance through the mausoleum door"*
-  - *"General layout is okay, but reuse existing pole lanterns and remake the whole dungeon entrance and surrounding platform and railings with the same 3d bricks as fieldstone buildings."*
-  - *"Open doors wider"* (swung both oak & iron cathedral doors wide open to `-128°` / `+132°` from the outer portal frame with zero archivolt clipping and 3 clean iron hinge straps below the arch spring line, fully exposing the blazing gothic doorway).
-  - **100% Individual 3D Beveled Fieldstone Building Bricks (`SetLibrary.outside(SetLibrary.set_material("library"))`, matching `fieldstone_wall_a.glb`):**
-    - **Monumental Gothic Cathedral Crypt Entrance (`gy_crypt_entrance.glb`, 67,544 tris, 1 draw-call primitive):** Rebuilt completely from individual 3D beveled fieldstone bricks (`layer 26 = face_stone`, matching fieldstone buildings' warm/cool weathered stone palette & subtle damp moss foot) protruding over recessed dark mortar (`layer 23 = mortar`) across all nave walls, 4 corner turret piers & octagonal spires, 6 stepped flying buttresses, watertight front gable pediment & arch spandrels, 4-order pointed gothic archivolts, and interior descending steps. Crowned with layered 3D sculpted weathered blue-grey slate roof shingles (`layer 31 = face_slate`), wide-open 10-plank aged dark gothic oak cathedral doors (`layer 28 = face_timber`) with forged wrought-iron straps (`layer 50 = iron`), and recessed lancet windows & gable niches.
-    - **Raised Platform, Railings, Paving & Stairs (`CathedralTerrace` + `OuterTierStairs` in `scripts/world3d/poi_layer.gd`):** Rebuilt 100% from individual 3D beveled fieldstone bricks sharing the exact same native `library` fieldstone shader — 3-course protruding beveled brick retaining walls over recessed mortar, beveled perimeter coping slabs, stacked 2-course 3D brick balusters & multi-course brick newel piers, continuous hand-laid beveled fieldstone forecourt & side-walkway slabs right up to the nave walls and stairs, and individual staggered 3D stone-block steps on the centered grand front staircase, East/West side stairs, and all 6 outer retaining-wall stair flights.
-    - **Single Unmistakable Entrance:** One centered front staircase climbs onto the continuous flat 3D fieldstone plaza leading straight through the cathedral's wide-open oak doors, where stone steps descend inside the hollowed fiery nave as warm orange dungeon glow & curling emerald-amber mist spill across the flagstones.
-    - **Reused Existing City Pole Lanterns (`st_street_light`):** Replaced all `SwampKit.lantern()` wooden posts with Idle Realm's existing forged wrought-iron city pole lanterns (`st_street_light.glb`, `PieceLayer.skin("models_out")`, exact city flame offset `Vector3(-0.01, 1.95, 0.36)` from `data/world3d/things.json`).
-  - **3.5–4× Sprawling Multi-Tiered Necropolis (`±18..20m`, ~38×38m to 42×42m):**
-    - Surrounds the central cathedral on all four sides with winding muddy/cobble trails & damp puddles, 7 multi-tiered ruined mossy fieldstone retaining walls & full-detail wrought-iron fence runs (`st_fence_iron`, `st_fence_iron_open`) with 6 embedded outer 3D brick stair flights, 9–11 smaller outer family `st_mausoleum` vaults (`0.56–0.62x`), 150+ weathered `st_tomb_round` & `st_tomb_cross` headstones, wrought-iron fenced `cr_sarcophagus` family plots, 8 gnarled `SwampKit.dead_tree` oaks, mossy hillside `st_rock_pile_a/b` outcrops, 3D `SwampKit.growth("reeds")` grass tufts, animated perched `gy_crow`s, drifting ground mist, real GPU directional sun shadows, and full `--voxel=0.0625` parity.
+  - *"The graveyard and crypt entrance still feel low quality. Continue to improve upon the visuals. Also make sure you are reusing existing ground tiles for the crypt and graveyard."*
+  - **Existing `Ground3D` Ground Tiles Reused Everywhere (Graveyard + Raised Cathedral Plaza + Crypts):**
+    - Removed `GraveyardGround` (`YARD_GROUND_SHADER`) and `FlagstoneAvenue` completely from `PoiLayer` so Idle Realm's real **`Ground3D` + `Grass3D`** layer renders authentic sculpted `lawn`, `soil`, `path`, `town` ground tiles and live 3D grass blades beneath the entire cemetery.
+    - The raised Cathedral Forecourt Plaza (`CathedralPlazaGround`) directly reuses Idle Realm's exact existing **`town` stone ground tile arrays** (`assets/world3d/ground/tiles_shape.png`, `tiles_albedo.png`, `tiles_stone.png`, `Ground3D._hues()`) with subtle architectural contact AO, moss in perimeter curb joints, directional GPU shadows, warm fire/emerald-mist `LightGrid` response, and exact `--voxel=0.0625` blocky stone-joint parity.
+  - **$100 AAA Sculpted Gothic Cathedral (`gy_crypt_entrance.glb`, 95,086 tris, 1 draw-call primitive) — Zero LEGO Boxes, Zero Traffic Cones:**
+    - Built with a dedicated `castle_house.py`-grade **`_HewnLibraryBuilder`** producing irregular chipped-corner hand-hewn fieldstone blocks (`face_stone`) with deep per-vertex mortar-joint ambient occlusion (`1.12` upper lip -> `0.34..0.46` mortar joint skirts), leaning stone faces, moody weathered gothic charcoal-grey stone palette matching `st_mausoleum`, and organic damp/mossy weathering concentrated in lower mortar joints.
+    - Sculpted crocketed gothic spires (lancet-slit turret lanterns, 4 pointed triangular stone gablets/wimpergs, flush raised stone spire ribs, 3 tiers of gothic crocket lugs & trefoil finials), carved front-gable **rose oculus medallion** & pointed blind lancet arcade, 4 concentric chiseled-voussoir archivolts with progressive depth AO & drip-mold corbel stops, true curved 2-tier multi-voussoir flying buttresses, stone Y-tracery lancet side windows, watertight 13×18 overlapping weathered charcoal-slate roof (`face_slate`) with trefoil stone ridge cresting, and heavy V-grooved framed dark-oak doors (`-128°` / `+132°` wide open) with riveted fleur-de-lis wrought-iron hinge straps & escutcheon pull rings.
+  - **Sculpted Gothic Terrace, Pierced Balustrades & Bullnose Stairs (`gy_cathedral_terrace.glb` 26,433 tris + `gy_outer_stairs.glb` 5,040 tris, built in Blender):**
+    - Hewn-fieldstone chipped-corner retaining walls, weathered overhanging coping, **sculpted gothic vase-profile stone balusters bridged by pointed mini-arches**, multi-course hewn newel piers with pyramid finials, and weathered overhanging bullnose stairs with dark recessed risers.
+  - **Reused Existing City Pole Lanterns (`st_street_light`):** All cemetery path lanterns reuse `st_street_light` (`PieceLayer.skin("models_out")`) alongside `st_mausoleum`, `st_tomb_round`, `st_tomb_cross`, `st_fence_iron`, `st_fence_iron_open`, `st_statue_knight`, `st_statue_scholar`, `st_brazier`, `SwampKit.dead_tree`, and `st_rock_pile_a/b`.
 - **Files added / changed:**
   - `scripts/world3d/poi_layer.gd`
+  - `scripts/world3d/crypt_3d.gd` (reuses `Ground3D` `STONE_FLOOR` directly; clean `cr_d2_stairs_down` above `y = 0.0`)
   - `shaders/world3d/graveyard_pbr.gdshader` (+ `.uid`)
   - `tools/world3d/pieces/graveyard.py` + `tools/world3d/pieces/graveyard.blend`
-  - `assets/world3d/pieces/gy_crypt_entrance.glb` + `gy_*.glb` (+ `.import`)
+  - `assets/world3d/pieces/gy_crypt_entrance.glb`, `gy_cathedral_terrace.glb`, `gy_outer_stairs.glb`, `gy_*.glb` (+ `.import`)
   - `data/world3d/pieces/graveyard.json`
   - `tests/test_w3_graveyard.gd`
 - **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`, preserved across `origin/world3d` merges)
 - **Samples (beside this file):**
-  - `gy_v15_day_wide.png` (1600x900 4× sprawling necropolis afternoon overview)
-  - `gy_v15_closeup.png` (1080x1080 close-up on wide-open cathedral doors, 3D-fieldstone-brick Gothic Cathedral, `face_slate` roof, 3D-brick platform/railings/stairs & reused `st_street_light` pole lanterns)
-  - `gy_v15_night_phone.png` (1080x1920 midnight smooth phone portrait)
-  - `gy_v15_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
-  - `gy_v15_day_phone.png` (1080x1920 afternoon phone portrait)
+  - `gy_v17_closeup.png` (1080x1080 close-up on hewn-stone cathedral, crocketed spires, rose oculus, pierced gothic balustrades, bullnose stairs & `town` stone ground-tile plaza)
+  - `gy_v17_day_wide.png` (1600x900 4× necropolis afternoon overview over real `Ground3D` + `Grass3D` ground tiles)
+  - `gy_v17_night_phone.png` (1080x1920 midnight smooth phone portrait)
+  - `gy_v17_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
+  - `gy_v17_day_phone.png` (1080x1920 afternoon phone portrait)
+  - `crypt_g3d_v17_hall_phone.png` / `crypt_g3d_v17_hall_closeup.png` (Crypt reusing real `Ground3D` `STONE_FLOOR` ground tiles)
 - **Budgets:**
-  - Full 4× (~38×38m) necropolis POI: 864,548 total tris across entire sprawling 4-quadrant necropolis (visible phone portrait frustum ~120k–155k tris), **42 draw calls**, 10 lights (within GUIDE 8.4 phone limits).
+  - Full 4× (~38×38m) necropolis POI: 907,703 total tris across entire 4-quadrant necropolis (visible phone portrait frustum ~125k–160k tris), **41 draw calls**, 10 lights.
 - **Tests:**
-  - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed, 22 checks (`CHECK PASSED`).
-  - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed, 7 checks (`CHECK PASSED`).
-- **What is left:** Owner review & approval of S5-15 v15 (wide-open doors + 3D fieldstone-brick cathedral, platform, railings & stairs + reused `st_street_light` pole lanterns).
+  - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed (`CHECK PASSED`).
+- **What is left:** Owner review & approval of S5-15 v17 + Ground3D crypt floor reuse.

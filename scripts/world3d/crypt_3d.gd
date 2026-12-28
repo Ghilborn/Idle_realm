@@ -646,45 +646,13 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 	var boss_room: Rect2i = snap.boss_room
 	var seed_val: int = snap.seed
 
-	# 1. True 3D Beveled Fieldstone & Castlestone Brick Floors (built directly from library face_stone & face_castle layers!)
-	#    Each cell has a recessed dark mortar bed + 3x3 staggered individual 3D raised stone bricks with 4 beveled side skirts!
-	var _wall_ao := func(gx: int, gz: int) -> float:
-		var solid := 0
-		for dy in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
-				if dx == 0 and dy == 0:
-					continue
-				var nx := clampi(gx + dx, 0, gw - 1)
-				var nz := clampi(gz + dy, 0, gw - 1)
-				if fg[nz * gw + nx] == 0:
-					solid += 1
-		return clampf(1.0 - float(solid) * 0.055, 0.62, 1.0)
-
-	# Determine if this chunk has a recessed Stairs Down pit so we cut a true 3D opening through the flagstones!
-	var has_down_pit := bool(snap.has_down)
-	var down_pit_rect := Rect2()
-	if has_down_pit:
-		var dc_pit: Vector2i = snap.down
-		var du_pit := float(dc_pit.x - rect.position.x) + 0.5
-		var dv_pit := float(dc_pit.y - rect.position.y) + 0.5
-		# Exact rectangular floor cutout matching _build_stairs_down_mesh() inner shaft [-0.72..+0.72, -1.24..+0.96]!
-		down_pit_rect = Rect2(du_pit - 0.72, dv_pit - 1.24, 1.44, 2.20)
-
+	# 1. Reuse Idle Realm's EXISTING `Ground3D` `STONE_FLOOR` ground tiles (`tiles_albedo/shape/stone`) for all walkable crypt floors!
+	#    Crypt3D emits ONLY the pure-black void caps on solid wall/void cells so Ground3D's real stone floor tiles shine cleanly underneath!
 	for cz in cs:
 		for cx in cs:
 			var gx := cx + pad
 			var gz := cz + pad
-			var is_f := fg[gz * gw + gx] != 0
-			if is_f:
-				var world_c := rect.position + Vector2i(cx, cz)
-				var is_formal := _is_formal_cell(world_c, rooms, boss_room)
-				var cell_ao: float = _wall_ao.call(gx, gz)
-				_emit_3d_brick_floor_cell(
-					verts, norms, tangs, colors, uvs, indices,
-					cx, cz, world_c, is_formal, cell_ao, seed_val, fg, gw, gx, gz,
-					has_down_pit, down_pit_rect
-				)
-			else:
+			if fg[gz * gw + gx] == 0:
 				var near_back := (gx + 1 < gw and fg[gz * gw + (gx + 1)] != 0) or (gz + 1 < gw and fg[(gz + 1) * gw + gx] != 0)
 				var vh := 2.16 if near_back else 0.36
 				_emit_quad_tan(
@@ -1837,56 +1805,54 @@ static func _build_stairs_down_mesh() -> ArrayMesh:
 	_box.call(-1.02, 0.25, -1.20, -0.69, 0.31, 1.12, col_curb, col_cope)
 	_box.call(0.69, 0.25, -1.20, 1.02, 0.31, 1.12, col_curb, col_cope)
 
-	# 3. Deep brick-lined recessed shaft walls dropping cleanly from y=0.02 down to y=-1.55m!
-	# West inner wall (+X normal, prominently visible from SE camera!)
-	_quad.call(Vector3(-0.72, -1.55, -1.24), Vector3(-0.72, -1.55, 0.96), Vector3(-0.72, 0.02, 0.96), Vector3(-0.72, 0.02, -1.24),
+	# 3. Stepped crypt stairwell enclosure sitting cleanly ABOVE Ground3D's y=0.0 STONE_FLOOR (zero ground occlusion in-game!)
+	# Inner descending stone walls (y=+0.015..+0.42) framing a dark vaulted subterranean doorway!
+	_quad.call(Vector3(-0.72, 0.015, -1.24), Vector3(-0.72, 0.015, 0.96), Vector3(-0.72, 0.42, 0.96), Vector3(-0.72, 0.42, -1.24),
 		Vector3(1, 0, 0), col_shaft_lo, col_shaft_lo, col_shaft_hi, col_shaft_hi,
-		Vector2(-1.24 / SPAN, -1.55 / SPAN), Vector2(0.96 / SPAN, -1.55 / SPAN), Vector2(0.96 / SPAN, 0.02 / SPAN), Vector2(-1.24 / SPAN, 0.02 / SPAN))
-	# East inner wall (-X normal)
-	_quad.call(Vector3(0.72, -1.55, 0.96), Vector3(0.72, -1.55, -1.24), Vector3(0.72, 0.02, -1.24), Vector3(0.72, 0.02, 0.96),
+		Vector2(-1.24 / SPAN, 0.0), Vector2(0.96 / SPAN, 0.0), Vector2(0.96 / SPAN, 0.42 / SPAN), Vector2(-1.24 / SPAN, 0.42 / SPAN))
+	_quad.call(Vector3(0.72, 0.015, 0.96), Vector3(0.72, 0.015, -1.24), Vector3(0.72, 0.42, -1.24), Vector3(0.72, 0.42, 0.96),
 		Vector3(-1, 0, 0), col_shaft_lo, col_shaft_lo, col_shaft_hi, col_shaft_hi,
-		Vector2(0.96 / SPAN, -1.55 / SPAN), Vector2(-1.24 / SPAN, -1.55 / SPAN), Vector2(-1.24 / SPAN, 0.02 / SPAN), Vector2(0.96 / SPAN, 0.02 / SPAN))
-	# North inner back wall (+Z normal, framing the subterranean shadow arch!)
-	_quad.call(Vector3(-0.72, -1.55, -1.24), Vector3(0.72, -1.55, -1.24), Vector3(0.72, 0.02, -1.24), Vector3(-0.72, 0.02, -1.24),
+		Vector2(0.96 / SPAN, 0.0), Vector2(-1.24 / SPAN, 0.0), Vector2(-1.24 / SPAN, 0.42 / SPAN), Vector2(0.96 / SPAN, 0.42 / SPAN))
+	_quad.call(Vector3(-0.72, 0.015, -1.24), Vector3(0.72, 0.015, -1.24), Vector3(0.72, 0.42, -1.24), Vector3(-0.72, 0.42, -1.24),
 		Vector3(0, 0, 1), col_shaft_lo, col_shaft_lo, col_shaft_hi, col_shaft_hi,
-		Vector2(-0.72 / SPAN, -1.55 / SPAN), Vector2(0.72 / SPAN, -1.55 / SPAN), Vector2(0.72 / SPAN, 0.02 / SPAN), Vector2(-0.72 / SPAN, 0.02 / SPAN))
-	# Deep bottom landing floor in dark shadow
-	_quad.call(Vector3(-0.72, -1.48, -1.24), Vector3(0.72, -1.48, -1.24), Vector3(0.72, -1.48, 0.96), Vector3(-0.72, -1.48, 0.96),
+		Vector2(-0.72 / SPAN, 0.0), Vector2(0.72 / SPAN, 0.0), Vector2(0.72 / SPAN, 0.42 / SPAN), Vector2(-0.72 / SPAN, 0.42 / SPAN))
+	# Pitch-black subterranean descent abyss floor cleanly above Ground3D (y = +0.018)!
+	_quad.call(Vector3(-0.72, 0.018, -1.24), Vector3(0.72, 0.018, -1.24), Vector3(0.72, 0.018, 0.96), Vector3(-0.72, 0.018, 0.96),
 		Vector3(0, 1, 0), col_void, col_void, col_void, col_void, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
 
-	# 4. Recessed dark arched subterranean doorway at the bottom North shaft wall (D2R catacomb tunnel!)
+	# 4. Dark stone-arched subterranean descent portal framed along the North inner shaft wall!
 	const A_SEGS := 12
-	var arch_r := 0.54
-	var arch_y0 := -1.52
-	var arch_ys := -0.68
+	var arch_r := 0.56
+	var arch_y0 := 0.020
+	var arch_ys := 0.22
 	for i in A_SEGS:
 		var a0 := PI * (1.0 - float(i) / float(A_SEGS))
 		var a1 := PI * (1.0 - float(i + 1) / float(A_SEGS))
-		var p0 := Vector2(cos(a0) * arch_r, arch_ys + sin(a0) * 0.48)
-		var p1 := Vector2(cos(a1) * arch_r, arch_ys + sin(a1) * 0.48)
-		_quad.call(Vector3(p0.x, arch_y0, -1.22), Vector3(p1.x, arch_y0, -1.22), Vector3(p1.x, p1.y, -1.22), Vector3(p0.x, p0.y, -1.22),
+		var p0 := Vector2(cos(a0) * arch_r, arch_ys + sin(a0) * 0.22)
+		var p1 := Vector2(cos(a1) * arch_r, arch_ys + sin(a1) * 0.22)
+		_quad.call(Vector3(p0.x, arch_y0, -1.21), Vector3(p1.x, arch_y0, -1.21), Vector3(p1.x, p1.y, -1.21), Vector3(p0.x, p0.y, -1.21),
 			Vector3(0, 0, 1), col_void, col_void, col_void, col_void, Vector2(0, 0), Vector2(0.1, 0), Vector2(0.1, 0.1), Vector2(0, 0.1))
-		var o0 := Vector2(cos(a0) * (arch_r + 0.13), arch_ys + sin(a0) * 0.60)
-		var o1 := Vector2(cos(a1) * (arch_r + 0.13), arch_ys + sin(a1) * 0.60)
-		var vc := col_shaft_hi.lerp(col_shaft_lo, 0.28)
+		var o0 := Vector2(cos(a0) * (arch_r + 0.12), arch_ys + sin(a0) * 0.34)
+		var o1 := Vector2(cos(a1) * (arch_r + 0.12), arch_ys + sin(a1) * 0.34)
+		var vc := col_shaft_hi.lerp(col_shaft_lo, 0.25)
 		_quad.call(Vector3(p0.x, p0.y, -1.17), Vector3(p1.x, p1.y, -1.17), Vector3(o1.x, o1.y, -1.17), Vector3(o0.x, o0.y, -1.17),
 			Vector3(0, 0, 1), vc, vc, vc, vc, Vector2(p0.x / SPAN, p0.y / SPAN), Vector2(p1.x / SPAN, p1.y / SPAN), Vector2(o1.x / SPAN, o1.y / SPAN), Vector2(o0.x / SPAN, o0.y / SPAN))
 
-	# 5. 7 crisp descending chiseled stone steps with overhanging tread noses going from South (+Z) down North (-Z)!
-	const N_STEPS := 7
+	# 5. 5 crisp descending chiseled stone steps with overhanging bullnose treads descending into pitch-black abyss (y=0.34 -> 0.04)!
+	const N_STEPS := 5
 	var z_start := 0.94
-	var step_d := 0.27
-	var step_h := 0.175
+	var step_d := 0.30
+	var step_h := 0.068
 	for s in N_STEPS:
-		var sy_top := -0.04 - float(s) * step_h
-		var sy_bot := sy_top - step_h - 0.05
+		var sy_top := 0.34 - float(s) * step_h
+		var sy_bot := 0.018
 		var sz_front := z_start - float(s) * step_d
 		var sz_back := sz_front - step_d - 0.02
 		var fade := float(s) / float(N_STEPS)
-		var st_top := col_step_top.lerp(col_shaft_lo, fade * 0.68)
-		var st_ris := col_step_riser.lerp(col_shaft_lo, fade * 0.76)
+		var st_top := col_step_top.lerp(col_void, fade * 0.78)
+		var st_ris := col_step_riser.lerp(col_void, fade * 0.84)
 		_box.call(-0.71, sy_bot, sz_back, 0.71, sy_top, sz_front, st_ris, st_top)
-		_box.call(-0.71, sy_top - 0.042, sz_back, 0.71, sy_top + 0.004, sz_front + 0.024, st_top, st_top)
+		_box.call(-0.71, sy_top - 0.032, sz_back, 0.71, sy_top + 0.004, sz_front + 0.024, st_top, st_top)
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bc8uepwwqhiaj"
-path="res://.godot/imported/de_cactus_barrel_b.glb-ad57dac1318db877c2a648f1f753fcc9.scn"
+uid="uid://cxortbwm40w16"
+path="res://.godot/imported/de_agave_lo.glb-a8c51e51893a3a6e42e36a63c8ea3009.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/de_cactus_barrel_b.glb"
-dest_files=["res://.godot/imported/de_cactus_barrel_b.glb-ad57dac1318db877c2a648f1f753fcc9.scn"]
+source_file="res://assets/world3d/pieces/de_agave_lo.glb"
+dest_files=["res://.godot/imported/de_agave_lo.glb-a8c51e51893a3a6e42e36a63c8ea3009.scn"]
 
 [params]
 

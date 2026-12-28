@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ciocfm6o7ilcy"
-path="res://.godot/imported/de_cactus_tall_b.glb-66a8f4ebd638baa44aa5a1c70adca338.scn"
+uid="uid://8h45w0fc1i3y"
+path="res://.godot/imported/de_prickly_pear_lo.glb-855427bb31111e12f6befd20f71adff3.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/de_cactus_tall_b.glb"
-dest_files=["res://.godot/imported/de_cactus_tall_b.glb-66a8f4ebd638baa44aa5a1c70adca338.scn"]
+source_file="res://assets/world3d/pieces/de_prickly_pear_lo.glb"
+dest_files=["res://.godot/imported/de_prickly_pear_lo.glb-855427bb31111e12f6befd20f71adff3.scn"]
 
 [params]
 

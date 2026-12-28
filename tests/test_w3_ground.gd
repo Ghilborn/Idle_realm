@@ -180,7 +180,7 @@ func ore_yard() -> void:
 	if town != null:
 		for rough: bool in [false, true]:
 			ground._at_rim = rough
-			var other := town.mud_props.keys().filter(func(c: Vector2i) -> bool: return ground.world_kind(c) != GroundBlend.ROAD)
+			var other := town.mud_props.keys().filter(func(c: Vector2i) -> bool: return ground.world_kind(c) != (DesertCity.ground(GroundBlend.ROAD) if DesertCity.at(g, c) else GroundBlend.ROAD))
 			_check(other.is_empty(), "%d of %d cells are something else (roughly done: %s)" % [other.size(), town.mud_props.size(), rough])
 			var bare := town.mud_props.keys().filter(func(c: Vector2i) -> bool: return g.biome_at(c) == WorldGenerator.Biome.DESERT)
 			_check(not bare.is_empty(), "the town does not lie in the desert any more")

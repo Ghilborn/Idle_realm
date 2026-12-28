@@ -1,11 +1,11 @@
 {
-	"de_cactus_tall": {"size": [1.13, 2.4, 1.22], "array": "models_desert2", "lod": [1506, 621]},
-	"de_cactus_barrel": {"size": [0.67, 0.58, 0.68], "array": "models_desert2", "lod": [1356, 425]},
-	"de_joshua": {"size": [3.38, 3.42, 2.92], "array": "models_desert2", "lod": [4493, 1931]},
+	"de_cactus_tall": {"size": [1.36, 2.91, 0.96], "array": "models_desert2", "lod": [2610, 1190]},
+	"de_cactus_barrel": {"size": [0.92, 0.81, 0.92], "array": "models_desert2", "lod": [2164, 908]},
+	"de_joshua": {"size": [4.23, 5.03, 3.2], "array": "models_desert2", "lod": [6282, 2658]},
 	"de_palm_a": {"size": [4.37, 5.42, 3.79], "array": "models_desert", "lod": [2909]},
 	"de_palm_b": {"size": [4.33, 5.4, 3.82], "array": "models_desert", "lod": [2862]},
 	"de_skull": {"size": [0.91, 0.6, 0.81], "array": "models_out", "lod": [796]},
-	"de_joshua_b": {"size": [3.46, 2.95, 3.55], "array": "models_desert2", "lod": [3399, 1461]},
-	"de_cactus_tall_b": {"size": [0.88, 1.95, 0.92], "array": "models_desert2", "lod": [1031, 398]},
-	"de_cactus_barrel_b": {"size": [0.61, 0.7, 0.61], "array": "models_desert2", "lod": [1416, 457]}
+	"de_joshua_b": {"size": [2.09, 3.04, 1.7], "array": "models_desert2", "lod": [3512, 1321]},
+	"de_agave": {"size": [1.47, 1.29, 1.41], "array": "models_desert2", "lod": [1508, 416]},
+	"de_prickly_pear": {"size": [0.96, 1.55, 0.94], "array": "models_desert2", "lod": [2867, 1237]}
 }

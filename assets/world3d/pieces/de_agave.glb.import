@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ugxnfm3jxyrc"
-path="res://.godot/imported/de_cactus_tall_b_lo.glb-f1ebd615ceb21095ae5fd7e56fe95c5a.scn"
+uid="uid://bjcyv218wiwxo"
+path="res://.godot/imported/de_agave.glb-116cbc9734f4051d6a29cb93f1c1a012.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/de_cactus_tall_b_lo.glb"
-dest_files=["res://.godot/imported/de_cactus_tall_b_lo.glb-f1ebd615ceb21095ae5fd7e56fe95c5a.scn"]
+source_file="res://assets/world3d/pieces/de_agave.glb"
+dest_files=["res://.godot/imported/de_agave.glb-116cbc9734f4051d6a29cb93f1c1a012.scn"]
 
 [params]
 

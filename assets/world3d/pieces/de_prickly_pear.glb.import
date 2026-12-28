@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ckldwgklmnmpc"
-path="res://.godot/imported/de_cactus_barrel_b_lo.glb-15fb5019077256cd06b5fedc33c4fab9.scn"
+uid="uid://bt4rfyshisqh6"
+path="res://.godot/imported/de_prickly_pear.glb-452369abe3118c8c4eaa3a7b11fb0dbc.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/de_cactus_barrel_b_lo.glb"
-dest_files=["res://.godot/imported/de_cactus_barrel_b_lo.glb-15fb5019077256cd06b5fedc33c4fab9.scn"]
+source_file="res://assets/world3d/pieces/de_prickly_pear.glb"
+dest_files=["res://.godot/imported/de_prickly_pear.glb-452369abe3118c8c4eaa3a7b11fb0dbc.scn"]
 
 [params]
 

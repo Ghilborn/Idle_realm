@@ -794,8 +794,9 @@ def skirt(part, branch, long, count, R, wide, rng, strips, closed=False, flare=(
               n=unit(out + UP * .2), soft=.35)
 
 
-def tree(name, layer, box, per, seed, foot, scale, limbs, toes, heads, counts, tone, k, blades, dead, kind, strips, dead_strips, wide, sink, most, rough, lumps, flare):
-    """limbs: name -> [(x, y, depth, radius)...] in pixels of the sheet; heads: limb -> length of its blades."""
+def tree(name, layer, box, per, seed, foot, scale, limbs, toes, heads, counts, tone, k, blades, dead, kind, strips, dead_strips, wide, sink, most, rough, lumps, flare, grown=1.):
+    """limbs: name -> [(x, y, depth, radius)...] in pixels of the sheet; heads: limb -> length of its blades;
+    grown: so many times longer are the green ones (the wood and the dead leaves stay)."""
     P = lambda x, y, d: np.array([(x - foot[0]) / scale, d, (foot[1] - y) / scale])
     br = {n: Branch([P(*q[:3]) for q in l], [q[3] / scale for q in l]) for n, l in limbs.items()}
     roots = [Branch([np.array(q[:3]) for q in l], [q[3] for q in l]) for l in toes]
@@ -812,11 +813,14 @@ def tree(name, layer, box, per, seed, foot, scale, limbs, toes, heads, counts, t
             b = br[n]
             axis = unit(b.t[-4] + UP * .55)
             share = (R / big) ** (1.0 if kind == 'spike' else .5)
-            head(leaves, b.p[-1], axis, R, int(blades[lvl] * share), wide[lvl], rng, most if n != 'small' else 70, kind, strips)
+            head(leaves, b.p[-1], axis, R * grown, int(blades[lvl] * share), wide[lvl], rng, most if n != 'small' else 70, kind, strips)
             if n == 'small':  # (it is nearly dry)
                 skirt(hang, b, R * .5, 30 if not lvl else 10, R * 1.25, .013 * (1.6 if lvl else 1), rng, dead_strips, True, (50, 95), (.8, 1.1))
             skirt(hang, b, min(R * (1.45 if kind == 'spike' else .85), b.long * .72), max(int(dead[lvl] * share), 5), R, .075 * R * (1.5 if lvl else 1) ** .9, rng, dead_strips, flare=flare)
         piece('de_' + name + level, [trunk[lvl], leaves, hang], sink, shade=.72)
+
+
+GREEN = float(O.get('green', 1.45))  # the owner, 27 December: "Increase size of Joshua tree leaves only"
 
 
 def joshua():
@@ -834,7 +838,7 @@ def joshua():
     T = lambda x, y, r: [(x * .16, y * .16, .62, .10), (x * .30, y * .30, .34, .10), (x * .58, y * .58, .12, .085), (x * .90, y * .90, .02, .05), (x * 1.04, y * 1.04, -.05, .025)]
     toes = [T(-.62, .14, 1), T(-.36, -.40, 1), T(.42, -.38, 1), T(.64, .10, 1), T(-.28, .52, 1), T(.34, .52, 1), T(.05, -.40, 1)]
     heads = {'top': .47, 'big_l': .49, 'up_r': .46, 'big_r': .47, 'low_r': .41, 'low_l': .395, 'up_l': .38, 'mid_l': .30, 'back_r': .235, 'small': .14}
-    tree('joshua', 0, (0, 0, 1024, 880), 137, 5, (213, 695), 137, L, toes, heads, (1600, 0), BARK_TONE, .06, (175, 66), (92, 34), 'spike', LIVE, DEAD, (.112, .170), .04, 124, .042, .024, (12, 38))
+    tree('joshua', 0, (0, 0, 1024, 880), 137, 5, (213, 695), 137, L, toes, heads, (1600, 0), BARK_TONE, .06, (175, 66), (92, 34), 'spike', LIVE, DEAD, (.112, .170), .04, 124, .042, .024, (12, 38), grown=GREEN)
 
 
 def joshua_b():

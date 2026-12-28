@@ -42,4 +42,7 @@ Kept up to date by whoever works on it.
 | Flat roof of stone houses | Done: the same bricks in the house's own grey. Waits for the owner's yes |
 | Steps at the timber door | Done: two steps like every other house. Waits for the owner's yes |
 | Shadows of hero, townsfolk, enemies from fires | Done: the nearest eight throw their own outline (`FlameShadow`), the others a soft one. Waits for the owner's yes |
+| Lights | Torches of castle doors, city walls and gates got a living flame and light their wall. The others were left as they are |
+| Desert plants | Done: version 4, the tall Joshua tree's green leaves 1.45 times as long, nothing else changed; all six stand in the game. Waits for the owner's look |
+| Desert look in all desert cities | Done: on in the 3D view for every desert city (`--desertcity=0` leaves it out) |
 | Everything else in the table above | Not begun, unless a later line says so |

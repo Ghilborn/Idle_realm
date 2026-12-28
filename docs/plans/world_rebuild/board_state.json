@@ -1313,9 +1313,9 @@
   ]
  },
  "S2-38": {
-  "state": "blocked",
+  "state": "done",
   "by": "coordinator",
-  "since": "2026-12-27 23:08",
+  "since": "2026-12-28 12:49",
   "log": [
    [
     "2026-12-25 03:46",
@@ -1368,6 +1368,22 @@
    [
     "2026-12-28 09:54",
     "Owner approved sand and dunes v5 and swamp edge v4, 28 December"
+   ],
+   [
+    "2026-12-28 12:49",
+    "given back: owner approved v5"
+   ],
+   [
+    "2026-12-28 12:49",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 12:49",
+    "ready for the owner, commit 7bf09b9e: Owner approved every tile one by one; world3d ground tests pass in the check of 28 Dec"
+   ],
+   [
+    "2026-12-28 12:50",
+    "approved by the owner: \"Yes (tapped on the review page for the dunes, version 5, 28 December)\""
    ]
   ]
  },
@@ -1486,6 +1502,14 @@
    [
     "2026-12-25 05:30",
     "PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test. WAITS: the test's figures from the owner's phone. NEXT: cut the dearest unseen costs those figures show. Nothing parked."
+   ],
+   [
+    "2026-12-28 12:49",
+    "The same run on the owner's phone answers this one"
+   ],
+   [
+    "2026-12-28 12:50",
+    "28 Dec, all in e33144df, held up only by this task: S2-18 = the real town of seed 9 (owner: 'Yes, use a real street'); S2-19 = leaves, moths, sparrows in, owner's yes wanted, swinging signs not made; S2-20 = tools/world3d/shots3d.py, a set takes 2 to 3 minutes; S2-22 = lighter, a few places 0.2 to 14% over (measurements.md); S2-23 = street approved. Next: the owner runs the test app on the phone and sends the figures"
    ]
   ]
  },

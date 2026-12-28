@@ -38,11 +38,13 @@ Kept up to date by whoever works on it.
 | Piece | State |
 |---|---|
 | Adobe and castle houses, castle wall, gate, tower | Merged. City walls stay behind `--walls3d=1` until the castle quarter is lighter |
-| Castle roof | Done: stone bricks from parapet to parapet, no turret, lead, wood or red tiles. Waits for the owner's yes |
-| Flat roof of stone houses | Done: the same bricks in the house's own grey. Waits for the owner's yes |
-| Steps at the timber door | Done: two steps like every other house. Waits for the owner's yes |
-| Shadows of hero, townsfolk, enemies from fires | Done: the nearest eight throw their own outline (`FlameShadow`), the others a soft one. Waits for the owner's yes |
+| Castle roof | **Approved** (27 December), "but don't put stuff on top like training dummies": every loose thing and the flag are gone, only chimneys stand there. Barracks, armoury and jail have the same flat stone brick roof whatever their outline (owner: yes) |
+| Flat roof of stone houses | **Approved** |
+| Steps at the timber door | **Approved** |
+| Shadows of hero, townsfolk, enemies from fires | **Approved** (`FlameShadow`: the nearest eight throw their own outline, the others a soft one) |
 | Lights | Torches of castle doors, city walls and gates got a living flame and light their wall. The others were left as they are |
-| Desert plants | Done: version 4, the tall Joshua tree's green leaves 1.45 times as long, nothing else changed; all six stand in the game. Waits for the owner's look |
+| Desert plants | **Approved**: version 4, the tall Joshua tree's green leaves 1.45 times as long; all six stand in the game |
+| Counters in one piece | Shops, houses and the garden tavern done; tavern_hearth's front plan baked, its back plan and the coaching inn (with its version 6) to be baked; the villa's counter not begun |
+| Garden tavern v6 | Baked, waits for the owner's yes. Its 44 seats can be reached by the floor plan; nobody has walked to them in a town yet |
 | Desert look in all desert cities | Done: on in the 3D view for every desert city (`--desertcity=0` leaves it out) |
 | Everything else in the table above | Not begun, unless a later line says so |

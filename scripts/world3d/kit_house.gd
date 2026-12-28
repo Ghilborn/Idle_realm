@@ -249,6 +249,12 @@ static func style_of(b_: Dictionary) -> String:
 	return style
 
 
+## The 3D view begins: every castle building has the castle's flat stone roof, whatever its outline (owner, 2026-12-27).
+static func begin() -> void:
+	BuildingKit.flat_corners = ["castlestone"]
+	BuildingKit.forget_looks()
+
+
 ## Who plans the roof of a house in this style (JOINED). things.json "turned_roofs": the styles approved before that, where only the houses that had
 ## a small roof by itself are planned anew (the owner, 2026-12-27: "Yes, do both"). An empty list gives all of them their old roofs back.
 static func planner(style: String) -> GDScript:

@@ -49,6 +49,7 @@ static var _cfg: Dictionary = {}
 static var _shadowed: Dictionary = {}  # building rect -> it has cast shadow sprites (kit v3)
 static var _looks: Dictionary = {}  # building key -> its look (the variety picks)
 static var _plans: Dictionary = {}  # building key -> its RoofPlan (or null: the old roof rows)
+static var flat_corners: Array = []  # styles whose flat roof turns every inside corner: the 3D view's (KitHouse.begin); the 2D sheets have one corner only
 static var _lock := Mutex.new()  # held while the tables above are read or filled: the 3D view plans its houses on other threads (KitHouse)
 
 
@@ -1788,7 +1789,7 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 	if style == "" or sheet(K4 + "walls4_" + style).is_empty():
 		return
 	var parts := BuildingShape.parts_of(b)
-	var flat_ok := not sheet(K4 + "roofs_flat_" + style).is_empty() and flat_fits(parts, K4 + "roofs_flat_" + style)
+	var flat_ok := not sheet(K4 + "roofs_flat_" + style).is_empty() and flat_fits(parts, K4 + "roofs_flat_" + style, flat_corners.has(style))
 	var share := float((kc.get("flat_chance", {}) as Dictionary).get(style, 0.0))
 	if desert:
 		share = float((DesertCity.cfg().flat as Dictionary).get(style, share))
@@ -1891,8 +1892,9 @@ static func _deck_id(parts: Array[Rect2i], c: Vector2i) -> String:
 
 
 ## True when the flat-roof pieces of `sh` can cover the outline: every cell at least two deep both ways (a deck piece
-## has one open side of each pair) and every inside corner facing the camera (the only inside parapet corner cut).
-static func flat_fits(parts: Array[Rect2i], sh: String) -> bool:
+## has one open side of each pair) and every inside corner facing the camera (the only inside parapet corner cut in 2D;
+## any_corner: the 3D post looks the same from every side).
+static func flat_fits(parts: Array[Rect2i], sh: String, any_corner := false) -> bool:
 	for c in BuildingShape.cells(parts):
 		if not BuildingShape.contains(parts, c + Vector2i(0, 1)) and not BuildingShape.contains(parts, c + Vector2i(0, -1)):
 			return false
@@ -1901,7 +1903,7 @@ static func flat_fits(parts: Array[Rect2i], sh: String) -> bool:
 		if not has_piece(sh, _deck_id(parts, c)):
 			return false
 	for w: Vector2 in inside_verts(parts):
-		if BuildingShape.contains(parts, Vector2i(roundi(w.x + 0.5), roundi(w.y + 0.5))):
+		if not any_corner and BuildingShape.contains(parts, Vector2i(roundi(w.x + 0.5), roundi(w.y + 0.5))):
 			return false  # (an inside corner facing away or sideways)
 	for c in BuildingShape.cells(parts):
 		for d: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:

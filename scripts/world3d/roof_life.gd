@@ -119,8 +119,8 @@ static func pieces(view: Array) -> Array:
 				r.tall.append(false)
 				for it: Array in b.get("at_hatch", []):
 					_item(r, it, Vector2(c) + Vector2(0.5, 0.5), 0.0, 0.0)
-	if b.has("bays"):
-		_bays(r, view, b)
+	if b.has("bricks"):
+		_bricks(r, view, b)
 		return r.out
 	var area := r.cells.size()
 	var plans: Array = b.plans_small if area <= int(b.small) else b.plans
@@ -220,111 +220,16 @@ static func _item(r: Roof, it: Array, mid: Vector2, turn: float, up: float) -> v
 
 # --- a castle: stone bricks from parapet to parapet -------------------------------------------------------------------------------------------
 
-## A castle's roof is all stone (owner, 2026-12-27: no turret, no wood, no lead): bricks in every cell inside the parapet's own. The watch has its
-## things in some of the places of two or three cells into which the middle falls.
-static func _bays(r: Roof, view: Array, b: Dictionary) -> void:
-	var inner := {}
-	var right := Vector2(-INF, 0.0)
+## A castle's roof is all stone, and nothing stands on it but its chimneys (owner, 2026-12-27: no turret, no wood, no lead, no dummies or other
+## things): bricks in every cell inside the parapet's own.
+static func _bricks(r: Roof, view: Array, b: Dictionary) -> void:
 	for p: Dictionary in view:
-		var c := Vector2i((Vector2(p.u, p.v) - r.from).round())
 		if p.id == "flat_deck":
-			inner[c] = true
+			var c := Vector2i((Vector2(p.u, p.v) - r.from).round())
 			r.put(b.bricks[posmod(c.x * 7 + c.y * 3 + (c.x * c.y) % 3, 4)], Vector2(c) + Vector2(0.5, 0.5))
-		elif p.id == "flat_deck_py_px" and c.x > right.x:
-			right = Vector2(c)
-	var plan: Dictionary = b.plans[posmod(r.dice, (b.plans as Array).size())]
-	var large := r.cells.size() >= int(b.large)
-	r.taken.clear()
-	r.middles.clear()
-	r.tall.clear()
-	if right.x >= 0.0:
-		for it: Array in b.get("at_corner", []):
-			_item(r, it, right + Vector2(0.5, 0.5), 0.0, 0.0)
-		r.taken.append(Rect2(right, Vector2.ONE))
-	var bays: Array[Rect2i] = []
-	while true:
-		var q := _largest(inner)
-		if mini(q.size.x, q.size.y) < 2:
-			break
-		var y := q.position.y
-		for deep: int in _parts(q.size.y, r.roll(2)):
-			var x := q.position.x
-			for long: int in _parts(q.size.x, r.roll(2)):
-				bays.append(Rect2i(x, y, long, deep))
-				x += long
-			y += deep
-		for cy in range(q.position.y, q.end.y):
-			for cx in range(q.position.x, q.end.x):
-				inner.erase(Vector2i(cx, cy))
-	var many := clampi(roundi(bays.size() * float(b.share)), 1, int(b.most))
-	var used: Array[Rect2i] = []
-	for w: String in (b.all if large else plan.scenes):
-		if many <= 0:
-			break
-		var scene: Dictionary = b.scenes[w]
-		var best := -INF
-		var spot := Rect2i()
-		var turned := false
-		for q in bays:
-			if used.has(q):
-				continue
-			for east: bool in [false, true]:
-				var need := Vector2(scene.size[1], scene.size[0]) if east else Vector2(scene.size[0], scene.size[1])
-				if need.x > q.size.x - 0.2 or need.y > q.size.y - 0.2:
-					continue
-				var score := r.roll(100) / 100.0 - 0.12 * (q.size.x * q.size.y - need.x * need.y)
-				for o in used:
-					score += minf(3.0, Vector2(o.position).distance_to(Vector2(q.position))) * 0.25
-				if score > best:
-					best = score
-					spot = q
-					turned = east
-		if best == -INF:
-			continue
-		used.append(spot)
-		many -= 1
-		for it: Array in scene.items:
-			_item(r, it, Vector2(spot.position) + Vector2(spot.size) * 0.5, 90.0 if turned else 0.0, 0.0)
-	for q in bays:
-		r.taken.append(Rect2(q).grow(0.08))
-	for w: Array in b.last:  # (beside the parapet)
-		if w.size() > 3 and not large and not (w[3] as Array).has(plan.name):
-			continue
+	for w: Array in b.last:  # (at the parapet)
 		for i in maxi(1, roundi(r.cells.size() * float(w[2]))):
 			_scene(r, b.scenes[w[0]], String(w[1]), b)
-
-
-## A length in twos and threes, the odd ones at the ends or in the middle.
-static func _parts(n: int, way: int) -> Array[int]:
-	var out: Array[int] = []
-	if n < 2:
-		return out
-	var twos: int = [0, 2, 1][n % 3]
-	for i in (n - twos * 2) / 3:
-		out.append(3)
-	if twos == 1:
-		out.insert(out.size() / 2 if out.size() % 2 == 0 else way * out.size(), 2)
-	elif twos == 2:
-		out.insert(0, 2)
-		out.append(2)
-	return out
-
-
-## The largest rectangle of these cells.
-static func _largest(cells: Dictionary) -> Rect2i:
-	var best := Rect2i()
-	for c: Vector2i in cells:
-		var long := 1000
-		var deep := 0
-		while cells.has(c + Vector2i(0, deep)):
-			var n := 0
-			while n < long and cells.has(c + Vector2i(n, deep)):
-				n += 1
-			long = n
-			deep += 1
-			if long * deep > best.size.x * best.size.y and (mini(long, deep) >= 2 or best.size.x < 2):
-				best = Rect2i(c, Vector2i(long, deep))
-	return best
 
 
 ## A part of the roof lies a step higher, over a room with a higher ceiling: along the northern ("N") or the western wall ("W"), so that its edge

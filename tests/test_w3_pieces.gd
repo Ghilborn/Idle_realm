@@ -51,6 +51,7 @@ func names() -> void:
 	trees.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/bushes_town.json")))
 	trees.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/hedges_town.json")))
 	var street: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PieceLayer.STREET))
+	street.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/desert.json")))
 	for id: String in PieceLayer._ids():
 		_check(trees.has(id) or street.has(id), "nobody knows the piece " + id)
 		_check(ResourceLoader.exists(Pieces3D.FILES % id), "no file for " + id)
@@ -322,6 +323,8 @@ func village_beds() -> void:
 	_check(town != null and town.is_village, "there is no village in this world")
 	if town == null:
 		return
+	_check(DesertCity.at(g, Vector2i(-157, -476)), "this village lies in green country now")
+	DesertCity.on = 0  # (it lies in the desert, where no such flowers grow: this is about where the beds lie)
 	var many := 0
 	var beds := {}
 	for y in range(floori(town.bounds.position.y / 16.0), ceili(town.bounds.end.y / 16.0)):
@@ -348,6 +351,7 @@ func village_beds() -> void:
 								beds[b.door] = true
 					_check(near < 0.5, "%s grows %s from the next wall" % [id, near])
 	_check(many > 15 and many < 200 and beds.size() >= 3, "%d flowers at %d houses" % [many, beds.size()])
+	DesertCity.on = -1
 
 
 func behind_houses() -> void:

@@ -14,7 +14,8 @@ func _init(the_runner: Object) -> void:
 func cases() -> Array:
 	return [["world3d: every row of the house kit has its model", every_row_has_its_model], ["world3d: house pieces beside each other meet", neighbours_meet],
 			["world3d: log houses in their own wood", log_houses_in_their_own_wood], ["world3d: chimney smoke goes with the roof", smoke_goes_with_the_roof],
-			["world3d: no open corner under the eaves beside a gable", creases_end_at_the_eaves], ["world3d: the boards of a gable end over the corner of the house", boards_end_at_the_corner]]
+			["world3d: no open corner under the eaves beside a gable", creases_end_at_the_eaves], ["world3d: the boards of a gable end over the corner of the house", boards_end_at_the_corner],
+			["world3d: a castle building has a flat stone roof with nothing on it but chimneys", castle_roofs_are_bare]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -139,3 +140,21 @@ func boards_end_at_the_corner() -> void:
 	var board := {"id": "gy_dn0_rim", "sheet": "kit4/roofs_steep", "role": "roof", "u": 4.0, "v": 4.5, "z": 0.0}
 	var eave := {"id": "rx_eave", "sheet": "kit4/roofs_steep", "role": "roof", "u": 3.0, "v": 4.0, "z": 0.0}
 	_check(KitHouse.eave_beside(board, [board]).id == "gy_dn0_rim" and KitHouse.eave_beside(board, [board, eave]).id == "gy_dn0_rim_on", "a board stops short of the roof beside it")
+
+
+## The owner, 2026-12-27: stone brick on the castle and on its smaller buildings, whatever their outline, and no things on top.
+func castle_roofs_are_bare() -> void:
+	KitHouse.begin()
+	var many := 0
+	for s: int in [9]:  # (its barracks and armoury turn a corner away from the camera)
+		for b: Dictionary in WorldCache.shared(s, runner.get("_world_cfg")).town.buildings:
+			if b.has("set") or bool(b.get("plot", false)) or KitHouse.style_of(b) != "castlestone":
+				continue
+			many += 1
+			_check(bool(BuildingKit.look(b).get("k4_flat", false)), "world %d: the %s has a pitched roof" % [s, b.type])
+			_check(KitHouse.lacks(b).is_empty(), "world %d: the %s lacks %s" % [s, b.type, KitHouse.lacks(b)])
+			for p: Dictionary in RoofLife.pieces(BuildingKit.assemble(b, {"mode": "full"})):
+				_check(String(p.id).begins_with("castle_bricks_") or p.id == "chimneyroof_castle", "world %d: a %s on the roof of the %s" % [s, p.id, b.type])
+	_check(many >= 3, "only %d castle buildings" % many)
+	BuildingKit.flat_corners = []
+	BuildingKit.forget_looks()

@@ -134,7 +134,7 @@ func feet() -> void:
 		for x in range(-18, 18):
 			var c := at + Vector2i(x, y)
 			var place := Vector2(c) + Vector2(0.5, 0.5)
-			if ground.kind_drawn(c) == GroundBlend.ROAD:
+			if ground.kind_drawn(c) == (DesertCity.ground(GroundBlend.ROAD) if DesertCity.at(g, c) else GroundBlend.ROAD):  # (this town lies in the desert)
 				sunk += int(ground.height_at(place) < -0.15)
 				_check(absf(view.foot_at(place) - ground.height_at(place)) < 0.001, "what stands at %s hangs over the path" % c)
 	_check(walls > 80 and sunk > 20, "%d places at walls, %d cells of sunken path: nothing is tested here" % [walls, sunk])

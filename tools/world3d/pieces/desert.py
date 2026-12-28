@@ -5,7 +5,7 @@
      writes build/world3d/pieces/desert.blend and data/world3d/pieces/desert.json
   then bake_piece.py on it, out to assets/world3d/pieces
 
-The Joshua trees and the cacti: desert_plants.py. They stand on 0, 0, 0.
+The Joshua trees and the cacti: desert_sheets.py. They stand on 0, 0, 0.
 """
 import bmesh, bpy, json, math, os, sys
 import numpy as np
@@ -29,7 +29,7 @@ def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     lists = os.path.join(REPO, 'data', 'world3d', 'pieces', 'desert.json')
-    about, tiles = json.load(open(lists)) if os.path.exists(lists) else {}, []  # (the Joshua trees and the cacti: desert_plants.py)
+    about, tiles = json.load(open(lists)) if os.path.exists(lists) else {}, []  # (the Joshua trees and the cacti: desert_sheets.py)
     for piece, (model, high, fine, light, sink) in PLANTS.items():
         own = model in OWN
         ob = bring(os.path.join(O['palms'], model + '.blend') if own else os.path.join(REPO, 'tools', 'world3d', 'models_light', 'all.blend'), model)

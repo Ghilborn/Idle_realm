@@ -17,13 +17,15 @@ func _check(cond: bool, msg: String) -> void:
 
 func cases() -> Array:
 	return [
-		["world3d: a desert city wears sand, clay tiles and flat roofs, and only when it is asked for", all],
+		["world3d: a desert city wears sand, clay tiles and flat roofs", all],
 	]
 
 
 func all() -> void:
 	DesertCity.on = -1
-	_check(not DesertCity.wanted(), "the sample shows without being asked for")
+	_check(DesertCity.wanted(), "a desert city does not wear its own look")
+	DesertCity.on = 0
+	BuildingKit.forget_looks()
 	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	var town := TerrainArt.town_at(g, CITY)
 	var before := _looks(town)
@@ -49,9 +51,12 @@ func all() -> void:
 			_check(Plants3D.is_solid(p[0]) and not Plants3D.is_tree(p[0]), "%s is drawn with leaves" % p[0])
 	for code: String in (PieceLayer.cfg().plants as Dictionary):
 		_check((DesertCity.cfg().plants as Dictionary).has(code), "nothing grows in the desert for planting %s" % code)
-	DesertCity.on = -1
+	DesertCity.on = 0
 	BuildingKit.forget_looks()
-	_check(_looks(town).styles == before.styles, "the city keeps something of the sample")
+	_check(_looks(town).styles == before.styles, "the city keeps something of the desert")
+	DesertCity.on = -1
+	DesertCity._gen = null
+	BuildingKit.forget_looks()
 
 
 func _looks(town: SettlementTown) -> Dictionary:

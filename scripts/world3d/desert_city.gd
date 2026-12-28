@@ -3,7 +3,7 @@ extends RefCounted
 ## What a city in the desert wears, as the owner said it on 2026-12-27 (docs/plans/world_rebuild/GUIDE.md 1): sand on the ground, desert
 ## plants, houses of adobe and sandstone, and fieldstone, castles and city walls as they are but with the hue of sandstone. Clay tile roofs
 ## stay, thatch becomes flat. The numbers: data/world3d/desert_city.json.
-## A SAMPLE: off everywhere until the owner has said yes; the game's option --desertcity=1 shows it.
+## The owner said yes for every desert city on 27 December. Only the 3D view shows it (begin()); --desertcity=0 leaves it out.
 
 const FILE := "res://data/world3d/desert_city.json"
 
@@ -14,7 +14,7 @@ static var _cfg := {}
 
 static func wanted() -> bool:
 	if on < 0:
-		on = int("--desertcity=1" in OS.get_cmdline_user_args())
+		on = int(not "--desertcity=0" in OS.get_cmdline_user_args())
 	return on == 1 or BuildingShape.layout_version >= 9  # (the towns of version 9 are made by this rule: S3-02)
 
 

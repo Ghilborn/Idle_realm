@@ -691,11 +691,19 @@ def _build_crypt_entrance(mats: dict):
             b.add_stone_block((xm, ay, zm), (bw, bd, bh), mk, 0.016, 0.005, rot_xyz=(0.0, rot_y, 0.0))
     b.add_stone_block((0.0, y_front - 0.48, z_spring + 1.72), (0.26, 0.28, 0.34), "carved_trim", 0.018, 0.004)
 
-    # 5. TRUE OPEN HOLLOWED-OUT RIBBED GOTHIC INTERIOR VAULT (catches molten orange dungeon glow!)
+    # 5. TRUE OPEN HOLLOWED-OUT RIBBED GOTHIC INTERIOR VAULT WITH STEPS DESCENDING DOWN INTO THE CRYPT!
+    #    Single unmistakable entrance through the wide-open cathedral doors: stone steps descend from Z = 0.0 (terrace deck)
+    #    DOWN to Z = -0.56 inside the elevated 0.64m terrace plinth, bathed in molten orange dungeon radiance!
     for sx in (-1.0, 1.0):
-        b.add_stone_block((sx * 1.18, -0.15, 1.48), (0.24, 4.10, 2.96), "inner_brick", 0.012, 0.005, tag_a=0.52)
-    b.add_stone_block((0.0, -0.15, 0.04), (2.36, 4.10, 0.10), "inner_brick", 0.010, 0.004, tag_a=0.62)
-    b.add_stone_block((0.0, 1.85, 1.52), (2.40, 0.24, 3.04), "inner_brick", 0.012, 0.004, tag_a=0.92)
+        b.add_stone_block((sx * 1.18, -0.15, 1.20), (0.24, 4.10, 3.56), "inner_brick", 0.012, 0.005, tag_a=0.52)
+    # 6 Chiseled stone steps descending DOWN North (+Y in Blender) inside the cathedral doorway into the blazing crypt!
+    for s in range(6):
+        sy_step = -2.02 + s * 0.44
+        sz_top = -0.02 - s * 0.095
+        b.add_stone_block((0.0, sy_step, sz_top - 0.12), (2.28, 0.48, 0.24), "inner_brick", 0.012, 0.004, tag_a=0.62 + s * 0.04)
+    # Deep recessed subterranean crypt floor & glowing fiery back chamber wall!
+    b.add_stone_block((0.0, 1.10, -0.62), (2.36, 1.90, 0.14), "inner_brick", 0.010, 0.004, tag_a=0.82)
+    b.add_stone_block((0.0, 1.85, 1.24), (2.40, 0.24, 3.68), "inner_brick", 0.012, 0.004, tag_a=0.94)
     for ry in (-1.65, -0.65, 0.35, 1.35):
         for vi in range(12):
             u0 = vi / 12.0

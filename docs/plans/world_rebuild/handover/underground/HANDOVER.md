@@ -134,13 +134,14 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-15: Graveyards
 
-- **Status:** v11 BESPOKE CATHEDRAL & 4× MULTI-TIERED NECROPOLIS READY FOR OWNER REVIEW
+- **Status:** v12 SINGLE-ENTRANCE BESPOKE CATHEDRAL & 4× MULTI-TIERED NECROPOLIS READY FOR OWNER REVIEW
 - **Owner's feedback addressed:**
   - *"The graveyard should be 3-4 times bigger and the crypt entrance shouldn't just reuse the mausoleum asset. Adhere to the reference art much closer"*
-  - **Bespoke Monumental Gothic Cathedral Crypt Entrance (`gy_crypt_entrance.glb`, 26,020 tris, 2048×2048 Cycles PBR bake + world-space triplanar ashlar/moss/grime detail):**
-    - Completely distinct towering gothic cathedral edifice (4.5m W × 5.2m D × 6.18m H to gable crosses) — zero reuse of `st_mausoleum` for the crypt entrance!
-    - 4 soaring corner turret spires, 4 gable-rake spirelets, 6 stepped side flying buttresses with open arched flyers & pointed pinnacles, recessed gothic lancet side windows with forged-iron Y-tracery, recessed blind gothic gable lancet niches, 170+ individual chipped dark mossy slate roof tiles with stone ridge cresting & crosses, watertight 4-order recessed pointed gothic archivolts with clustered jamb colonnettes, TRUE hollowed ribbed gothic interior vault pouring molten orange firelight, and TWO massive 10-plank oak & forged-iron-strapped cathedral doors swung wide open (`-64°`/`+68°`).
-    - Elevated atop a brooding dark-granite `9.2m × 9.4m` raised terrace plaza with hand-laid 3D paving slabs, carved gothic balustrades, 3 grand flights of terrace stairs, a miniature wrought-iron fenced grave plot on the front-left terrace corner & stone cross on the right (matching reference art 1:1, no cluttering terrace braziers), and a 2.36m-wide 10-step sunken brick-lined crypt stairwell glowing emerald-jade to fiery-orange with billowing smoke tendrils.
+  - *"The crypt entrance makes no sense. Why is there stairs coming up towards the mausoleum door? It looks like there is 2 entrances. There should be only one entrance through the mausoleum door"*
+  - **Single Unmistakable Cathedral Entrance (`gy_crypt_entrance.glb`, 26,332 tris, 2048×2048 Cycles PBR + world-space triplanar ashlar/moss/grime):**
+    - Removed the front sunken pit and upward stairs completely so there is **only ONE entrance — directly through the cathedral's wide-open oak & forged-iron doors**.
+    - A single 4.1m-wide grand centered front staircase climbs from the flagstone avenue onto a continuous flat weathered 3D flagstone cathedral plaza (`9.2m × 9.4m`, flanked by carved gothic balustrades, East/West side stairs, a front-left miniature iron-fenced grave plot & right stone cross), leading straight into the towering Gothic Cathedral's wide-open doors where carved stone steps descend INSIDE the hollowed fiery vaulted nave as molten orange light & curling emerald-amber mist spill out across the flat flagstones.
+    - Completely bespoke gothic architecture (4 corner turret spires, 4 gable spirelets, 6 stepped side flying buttresses with open arched flyers & pinnacles, recessed gothic lancet side windows & gable niches, individual chipped mossy slate roof tiles with stone ridge cresting & crosses, watertight 4-order recessed gothic archivolts, and wide-open 10-plank oak & forged-iron cathedral doors).
   - **3.5–4× Larger Multi-Tiered Sprawling Necropolis (`±18..20m`, ~38×38m to 42×42m):**
     - Surrounds the central cathedral on all four sides with winding muddy/cobble trails & damp puddles, 7 multi-tiered ruined mossy stone retaining walls & crisp full-detail wrought-iron fence runs (`st_fence_iron`, `st_fence_iron_open`) with 6 embedded outer stone stair flights (`OuterTierStairs`) & flanking piers, distant outer wrought-iron perimeter fence, 9–11 smaller outer family `st_mausoleum` vaults (`0.56–0.62x`), 150+ weathered `st_tomb_round` & `st_tomb_cross` headstones, wrought-iron fenced `cr_sarcophagus` family plots, 8 gnarled dark-bark `SwampKit.dead_tree` oaks, mossy hillside `st_rock_pile_a/b` outcrops, crooked `SwampKit.lantern()` path lamps, dense 3D `SwampKit.growth("reeds")` grass tufts, animated perched `gy_crow`s, drifting ground mist, real GPU directional sun shadows, and full `--voxel=0.0625` parity.
 - **Files added / changed:**
@@ -152,14 +153,14 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
   - `tests/test_w3_graveyard.gd`
 - **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`, preserved across `origin/world3d` merges)
 - **Samples (beside this file):**
-  - `gy_v11_day_wide.png` (1600x900 epic 4× sprawling necropolis afternoon overview matching cathedral reference composition)
-  - `gy_v11_closeup.png` (1080x1080 close-up on bespoke flying-buttressed Gothic Cathedral, weathered ashlar/slate PBR, wide-open oak doors, fiery vault & 10-step emerald-mist stairwell)
-  - `gy_v11_night_phone.png` (1080x1920 midnight smooth phone portrait)
-  - `gy_v11_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
-  - `gy_v11_day_phone.png` (1080x1920 afternoon phone portrait)
+  - `gy_v12_day_wide.png` (1600x900 epic 4× sprawling necropolis afternoon overview)
+  - `gy_v12_closeup.png` (1080x1080 close-up on single-entrance bespoke Gothic Cathedral, continuous flat flagstone plaza, centered axial front stairs, wide-open oak doors & fiery emerald-mist glow)
+  - `gy_v12_night_phone.png` (1080x1920 midnight smooth phone portrait)
+  - `gy_v12_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
+  - `gy_v12_day_phone.png` (1080x1920 afternoon phone portrait)
 - **Budgets:**
-  - Full 4× (~38×38m) necropolis POI: 806,924 total tris across entire sprawling 4-quadrant necropolis (visible phone portrait frustum ~110k–145k tris), **43 draw calls**, 10 lights (within GUIDE 8.4 phone limits).
+  - Full 4× (~38×38m) necropolis POI: 806,970 total tris across entire sprawling 4-quadrant necropolis (visible phone portrait frustum ~110k–145k tris), **42 draw calls**, 10 lights (within GUIDE 8.4 phone limits).
 - **Tests:**
   - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed, 22 checks (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed, 7 checks (`CHECK PASSED`).
-- **What is left:** Owner review & approval of S5-15 Bespoke Cathedral & 4× Necropolis v11.
+- **What is left:** Owner review & approval of S5-15 Single-Entrance Bespoke Cathedral & 4× Necropolis v12.

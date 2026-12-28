@@ -1,93 +1,53 @@
 {
   "gy_candles": {
-    "size": [
-      0.183,
-      0.21,
-      0.14
-    ],
-    "source": "script:graveyard.py",
-    "tris": 176
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 188
   },
   "gy_crow": {
-    "size": [
-      0.15,
-      0.305,
-      0.444
-    ],
-    "source": "script:graveyard.py",
-    "tris": 220
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 140
   },
   "gy_crypt_entrance": {
-    "size": [
-      5.059,
-      2.073,
-      3.404
-    ],
-    "source": "script:graveyard.py",
-    "tris": 4752
+    "atlas": "gy_crypt",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 7248
   },
   "gy_dead_tree_a": {
-    "size": [
-      2.659,
-      3.92,
-      2.168
-    ],
-    "source": "script:graveyard.py",
-    "tris": 680
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 2967
   },
   "gy_dead_tree_b": {
-    "size": [
-      2.865,
-      4.089,
-      2.895
-    ],
-    "source": "script:graveyard.py",
-    "tris": 680
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 2967
   },
   "gy_lantern_post": {
-    "size": [
-      0.34,
-      2.141,
-      0.73
-    ],
-    "source": "script:graveyard.py",
-    "tris": 212
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 236
   },
   "gy_open_grave": {
-    "size": [
-      1.721,
-      1.19,
-      2.028
-    ],
-    "source": "script:graveyard.py",
-    "tris": 616
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 572
   },
   "gy_stone_pier": {
-    "size": [
-      0.56,
-      1.77,
-      0.56
-    ],
-    "source": "script:graveyard.py",
-    "tris": 320
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 220
   },
   "gy_wood_cross_a": {
-    "size": [
-      0.649,
-      1.119,
-      1.027
-    ],
-    "source": "script:graveyard.py",
-    "tris": 284
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 484
   },
   "gy_wood_cross_b": {
-    "size": [
-      0.647,
-      1.118,
-      1.027
-    ],
-    "source": "script:graveyard.py",
-    "tris": 284
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 484
   },
   "st_brazier": {
     "shared_piece": true,

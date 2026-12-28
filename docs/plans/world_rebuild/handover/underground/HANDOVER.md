@@ -99,9 +99,9 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-12: Crypts and Tombs
 
-- **Status:** MAIN CRYPT ROOMS APPROVED BY OWNER (v14, commit `11930bd1`); WALL-EMBEDDED D2R CRYPT EXITS WITH FLANKING BRAZIERS (v7) READY FOR OWNER REVIEW
+- **Status:** FULLY APPROVED BY OWNER (Main rooms v14 `11930bd1`, wall-embedded Stairs Up + sunken wrought-iron Stairs Down v7 `6195067a`, merged `origin/world3d` `10d9fdab`)
 - **Owner's feedback addressed:**
-  - **Main Rooms (APPROVED):** *"Approved"* on v14.
+  - **Main Rooms & Both Crypt Exits (APPROVED):** *"Approved"* on v14 main rooms; *"Approved. Continue with cemetary"* after reviewing v7 wall-embedded Stairs Up (with flanking braziers, no statues) and sunken wrought-iron Stairs Down.
   - **Wall-Embedded D2R Crypt Exits (v7, exact crypt wall width/thickness & height, flanked by braziers):**
     - **Wall-Embedded Stairs Up (`cr_d2_stairs_up`):** Deterministically locates a solid 3-tile North (or West fallback) back-wall bay (`Crypt3D.up_wall_portal(lay)`) in the arrival room and replaces those 3 wall tiles with a flush `3.00m` gothic archway wall matching `fieldstone_wall_a`'s exact thickness (`0.269m`, `z = -0.218..+0.051`), exact `2.20m` height, and exact `1.96..2.18m` top black void fade (`wall_exit_material()`), with 3D coursed stone masonry wings framed by repo `fieldstone_corner` quoins, a soaring protruding voussoir archway & keystone opening into a deep barrel-vaulted exit tunnel recessed straight THROUGH the wall (`10` chiseled stone steps rising from the room floor up through the wall into dark exit shadow), sleek sloped/raked stone wing balustrades & clean stone newel posts (no pedestal statues), flanked symmetrically on both sides by blazing wall-side `st_brazier` fire bowls (`brazier_lights` + `Fx3D` flames/sparks), and clean SE pillar clearance.
     - **Stairs Down (`cr_d2_stairs_down`):** Watertight rectangular pit cut cleanly through the 3D beveled flagstone floor (zero exterior gaps), lined with deep coursed-stone shaft walls (`y = 0..-1.55m`), 7 descending chiseled stone steps with overhanging tread noses leading down into a recessed dark stone-arched subterranean tunnel doorway, crowned by a 3-sided dressed stone parapet curb with overhanging coping, dark forged wrought-iron `st_fence_iron` railings (`owner_iron_material()`), 4 centered `castlestone_pier` corner finial piers, and flanking warm candlelight spilling down the steps.
@@ -127,36 +127,37 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
   - **Budgets:**
   - 9-chunk crypt neighborhood: 148,255 tris / 121 draw calls (Grand Hall) and 219,470 tris / 148 draw calls (Boss Chamber) -> visible portrait frustum ~58k–88k tris, ~30–40 draw calls (within GUIDE 8.4 phone limits).
 - **Tests:**
-  - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed, 81 checks (`CHECK PASSED`).
-- **What is left:** Owner review of D2R-style crypt exits v4 (main crypt rooms already approved).
+  - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed, 82 checks (`CHECK PASSED`).
+- **What is left:** None — S5-12 fully approved by owner.
 
 ---
 
 ## S5-15: Graveyards
 
-- **Status:** v3 READY FOR OWNER REVIEW
+- **Status:** v9 CATHEDRAL CEMETERY REBUILD READY FOR OWNER REVIEW
+- **Owner's feedback addressed:**
+  - Rebuilt from the ground up to match the owner's cathedral cemetery reference (`3d assets/neon/graveyard_ref_cathedral_crypt.jpg`) while reusing existing repo & owner 3D assets (~95% asset reuse):
+    - **Hero Cathedral Centerpiece:** Owner's sculpted gothic `st_mausoleum` (`models_big`, 1.18x) elevated atop a brooding dark-granite raised terrace (`TERR_H = 0.54m`, `kit_stone_material()` with `all_stone = true` + weathered granite `stone_hue`) featuring hand-laid 3D paving slabs, carved gothic stone balustrades, `fieldstone_pier` & `castlestone_pier` posts, 2 wide grand stair flights (SW front + East side), twin blazing `st_brazier` bowls (`models_fine`, `own_fire` + live `Fx3D` flames/sparks), a pointed-gothic-arch fiery crypt portal recessed strictly inside `st_mausoleum`'s carved stone jambs with dark silhouetted wrought-iron fanlight mullions, and a deep brick-lined sunken stairwell with 9 high-contrast chiseled stone steps rising out of curling spectral emerald-amber mist straight into the doorway.
+    - **Surrounding Cemetery (Reused Repo Assets):** Smaller outer family mausoleums (`st_mausoleum` 0.58x), dense clusters of `st_tomb_round` & `st_tomb_cross` (`models_out`), gothic `st_statue_scholar` & `st_statue_knight` (`models_fine`), Cycles-baked `cr_sarcophagus` enclosed in miniature wrought-iron `st_fence_iron` family plots, perimeter mossy stone curbs (`fieldstone_stub_a/b`, `fieldstone_pier`) topped with crisp full-detail `st_fence_iron` & South open gate (`st_fence_iron_open`), gnarled `SwampKit.dead_tree` oaks (re-skinned bark twigs, zero bright green swamp moss), crooked `SwampKit.lantern()` posts, swaying `SwampKit.growth("reeds")` dry cemetery grass tufts, `cr_rubble`/`cr_bones`, `st_cage`, broken-edge 3D beveled weathered flagstones, animated perched `gy_crow`s, drifting ground mist, and cool-blue night moon shafts.
+    - **Seamless Ground & Real GPU Sun Shadows:** 100% seamless domain-rotated procedural dirt-track / dry-olive-grass / pebble / mud-rut ground shader with analytic micro-bump normals and real directional GPU shadow reception (`light()` + `ATTENUATION`, `SHADOW_CASTING_SETTING_ON` on all vertical assets) — zero tile/grid seams inside or outside the perimeter fence.
 - **Files added / changed:**
-  - `scripts/world3d/poi_layer.gd` (`PoiLayer` extends `WorldLayer3D`, listens to `wants("place")` for `cemetery` POIs; builds weathered dark earth/mud/fallen-leaf yard dressing, flagstone avenue, hero sunken arched crypt entrance pouring warm orange dungeon glow + rising embers, owner TRELLIS mausoleums/iron fences/gate/round & cross tombstones/cage/braziers/standing stones, sculpted open graves/gnarled dead trees/crooked wooden crosses/stone piers/gravedigger lantern posts/votive candles, live head-bobbing perched crows, always-on drifting low ground mist, and angled cool-blue night moon shafts)
+  - `scripts/world3d/poi_layer.gd`
+  - `shaders/world3d/graveyard_pbr.gdshader` (+ `.uid`)
   - `tools/world3d/pieces/graveyard.py` + `tools/world3d/pieces/graveyard.blend`
-  - `assets/world3d/pieces/gy_{crypt_entrance,open_grave,dead_tree_a,dead_tree_b,wood_cross_a,wood_cross_b,stone_pier,lantern_post,candles,crow}.glb` (+ `.import`)
-  - `data/world3d/pieces/graveyard.json` (21 entries including shared owner TRELLIS pieces)
+  - `assets/world3d/pieces/gy_*.glb` + `gy_{crypt,props}_{col,nrm}.png` (+ `.import`)
+  - `data/world3d/pieces/graveyard.json`
+  - `3d assets/neon/graveyard_ref_cathedral_crypt.jpg`
   - `tests/test_w3_graveyard.gd`
-- **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`)
+- **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`, preserved across `origin/world3d` merge `10d9fdab`)
 - **Samples (beside this file):**
-  - `s5_15_gy_night_phone.png` (1080x1920 midnight smooth phone)
-  - `s5_15_gy_night_voxel.png` (1080x1920 midnight `--voxel=0.0625`)
-  - `s5_15_gy_closeup.png` (1080x1080 close-up on hero orange-glowing crypt entrance, steps & mausoleum)
-  - `s5_15_gy_dusk_phone.png` (1080x1920 dusk 19:00)
-  - `s5_15_gy_day_phone.png` (1080x1920 day 11:30)
-- **Automated Critic (`critic.gd`):**
-  - `s5_15_gy_night_voxel.png` (`--kind=night`): **PASS** (contrast 0.66, focus 3.33, split 0.86, empty 0.17, repeat 0.18)
-  - `s5_15_gy_night_phone.png` (`--kind=night`): contrast 0.66, focus 3.31, split 0.86, empty 0.23 (borderline 0.01 over 0.22), repeat 0.17
-  - `s5_15_gy_dusk_phone.png` (`--kind=any`): contrast 0.57, focus 2.25, split 0.07, empty 0.24, repeat 0.17
-  - `s5_15_gy_day_phone.png` (`--kind=day`): contrast 0.54, focus 1.84, split 0.14, empty 0.25, repeat 0.16
-- **Independent AAA Art Reviewer (v3):** **4.0 / 10** (Night Voxel ~5.0, Night Smooth ~4.5, Dusk/Day ~3.0 — honest v3 baseline per owner's "bring to v3" request; praised owner TRELLIS mausoleum/fences/crosses, flagstone avenue, night warm-vs-cool focal hook, and voxel unification; flagged P0 PBR masonry/weathered texture gap on custom crypt entrance vs TRELLIS mausoleum, minor lower-right cheek orange seam, feathered flagstone-to-mud/puddle ground transition, gnarled dark-bark dead trees, dark wrought-iron braziers, and day/dusk shadow grounding for v4+ after owner review).
+  - `gy_v9_day_wide.png` (1600x900 late-afternoon wide overview matching cathedral reference composition & real GPU shadows)
+  - `gy_v9_closeup.png` (1080x1080 close-up on hero cathedral mausoleum terrace, recessed gothic fiery portal, sunken 9-step stairwell & emerald mist)
+  - `gy_v9_night_phone.png` (1080x1920 midnight smooth phone portrait)
+  - `gy_v9_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
+  - `gy_v9_day_phone.png` (1080x1920 late-afternoon phone portrait)
 - **Budgets:**
-  - Full grand cemetery POI: 253,757 total tris (dominated by high-detail owner TRELLIS mausoleums/fences/tombstones across full 19×19 yard; visible portrait frustum ~70k-110k tris), **31 draw calls**, 7 lights (well inside GUIDE 8.4 limits).
+  - Full 19×19 grand cemetery POI: 417,339 total tris across entire yard (visible phone portrait frustum ~95k–130k tris), **40 draw calls**, 8 lights (within GUIDE 8.4 phone limits).
 - **Tests:**
-  - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed, 22 checks (`CHECK PASSED`, 0.0s).
-  - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed, 7 checks (`CHECK PASSED`, 8.9s).
-- **What is left:** Owner review of v3 graveyard shots; v4+ art fidelity pass (PBR stone texture/wear on crypt entrance, recessed vaulted stairs without flat emissive glow box, gnarled dark-bark dead trees, dark iron braziers, wet mud/puddle turf blending, and day/dusk shadow grounding).
+  - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed, 22 checks (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed, 7 checks (`CHECK PASSED`).
+- **What is left:** Owner review & approval of S5-15 Cathedral Graveyard v9.

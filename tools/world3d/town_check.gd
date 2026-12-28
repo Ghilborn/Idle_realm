@@ -62,9 +62,33 @@ func _check_one(tag: String, lay: SettlementLayout) -> void:
 	_say("repeats", tag, _repeats(lay))
 	_say("light", tag, [] if lay.light_score >= 0.55 or not tag.begins_with("city") else ["only %.2f of the views have one strong light" % lay.light_score])
 	_say("yards", tag, _yards(lay))
+	if lay.gates.any(func(g: Dictionary) -> bool: return String(g.type) in ["gate", "castle_gate"]):
+		_say("gates", tag, _gates(lay))
 	if lay.open_city:
 		_say("trees", tag, _trees(lay))
 	_views(lay)
+
+
+## An arch spans every gate (WallLayer.plan): it lies straight and has a tower or a gatehouse at both ends.
+func _gates(lay: SettlementLayout) -> Array:
+	var towers := {}
+	for t: Dictionary in lay.towers:
+		var r: Rect2i = t.rect
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				towers[Vector2i(x, y)] = true
+	var bad := []
+	for g: Dictionary in lay.gates:
+		if not String(g.type) in ["gate", "castle_gate"] or (g.members as Array).is_empty():
+			continue
+		var r := Rect2i(lay.cell(int(g.members[0])), Vector2i.ONE)
+		for j in g.members:
+			r = r.merge(Rect2i(lay.cell(int(j)), Vector2i.ONE))
+		var way := Vector2i(1, 0) if r.size.x > r.size.y else Vector2i(0, 1)
+		var straight := mini(r.size.x, r.size.y) == 1 and maxi(r.size.x, r.size.y) in range(5, 10)
+		if not straight or not towers.has(r.position - way) or not towers.has(r.end - Vector2i.ONE + way):
+			bad.append("%s %s%s" % [g.type, r, "" if straight else " not straight"])
+	return bad
 
 
 ## A finished building whose files are there, or a house for which the kit has every piece.

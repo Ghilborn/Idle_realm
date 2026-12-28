@@ -263,14 +263,14 @@ func add_towers(verts: Array[Vector2i], interior: PackedByteArray, owner: int, s
 
 
 ## Turns `r` into a tower if every cell is open ground or wall.
-func _tower(r: Rect2i, type: String, owner: int) -> bool:
+func _tower(r: Rect2i, type: String, owner: int, on_street := false) -> bool:
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			var c := Vector2i(x, y)
 			if not lay.has(c) or lay._on_border(lay.idx(c)):
 				return false
 			var k := lay.kind[lay.idx(c)]
-			if k != K.GRASS and k != K.WALL and k != K.TOWER:
+			if k != K.GRASS and k != K.WALL and k != K.TOWER and not (on_street and k in [K.MAIN, K.PLAZA]):
 				return false
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
@@ -307,6 +307,24 @@ func add_gatehouse(members: Array[int], owner: int) -> void:
 			for side in [perp, -perp]:
 				var q: Vector2i = c + away + side
 				tries.append(Rect2i(Vector2i(mini(c.x, q.x), mini(c.y, q.y)), Vector2i(2, 2)))
+		if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS and _beside_arch(e, away, perp, owner):
+			continue
 		for r in tries:
 			if _tower(r, "gatehouse", owner):
 				break
+
+
+## New cities: a tower right at the end `e` of a gate, so that an arch spans it, also where the street bends before the wall: it then
+## takes a strip of it, never its middle.
+func _beside_arch(e: Vector2i, away: Vector2i, perp: Vector2i, owner: int) -> bool:
+	var spots: Array[Rect2i] = [Rect2i(e + away - Vector2i.ONE, Vector2i(3, 3))]
+	for side: Vector2i in [perp, -perp]:
+		var q := e + away + side
+		spots.append(Rect2i(Vector2i(mini(e.x, q.x), mini(e.y, q.y)), Vector2i(2, 2)))
+	for on_street: bool in [false, true]:
+		for r in spots:
+			if on_street and lay.streets.any(func(st: Dictionary) -> bool: return (st.path as Array).any(func(c: Vector2i) -> bool: return r.grow(1).has_point(c))):
+				continue
+			if _tower(r, "gatehouse", owner, on_street):
+				return true
+	return false

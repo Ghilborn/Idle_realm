@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**66 of 149 done**, 2 claimed, 0 waiting for the owner, 4 blocked. About 76 hours of work left.
+**68 of 149 done**, 2 claimed, 0 waiting for the owner, 4 blocked. About 75 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -82,7 +82,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 
-## Stage 3 (8 of 35 done)
+## Stage 3 (10 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -92,12 +92,12 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-04 | A bigger city | L | S3-03 | gen-stage3 | done, commit 2c746def: Site 280, wall 88 (the plan expected 300 to 330 and 95 to 110). Worlds 1-9 and 12: ever |
 | [x] | S3-05 | Living in the new buildings | L | S3-02 | coordinator | done, commit 01fe0ba1: tests/test_w3_living.gd in worlds 7, 9, 12, 3 (W3_SEED); sim_flipflop 2 h layout 9 with |
 | [x] | S3-06 | Light first | L | S3-04 | coordinator | done, commit 0016433b: Owner, 27 Dec evening, on where the lights stand at night, version 7: Yes. 356 picked t |
-| [~] | S3-07 | Old saves move in | M | S3-05, S3-06 | coordinator | claimed by coordinator |
+| [x] | S3-07 | Old saves move in | M | S3-05, S3-06 | coordinator | done, commit 3846320c: tests/test_w3_save.gd: land under the new city moves with house, goods and crops; land  |
 | [x] | S3-08 | A town inspector | M | S3-05 | coordinator | done, commit 01fe0ba1: town_check on 30 settlements in 224 s: models, overlap, doors, repeats, light, yards, t |
 | [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - |  |
 | [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - |  |
 | [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | Owner, 27 Dec evening: version 6 approved (Yes). The look stays. Left: the weight (up to 256,010 triangles and |
-| [ ] | S3-12 | Lamps with a daily life **ready** | M | S3-05, S3-06 | - |  |
+| [x] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | coordinator | done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pi |
 | [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec; villages may come back, behind the switch first. Nothing built; the plan  |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes  |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; |
@@ -116,7 +116,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - |  |
 | [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - |  |
 | [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
-| [ ] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | - |  |
+| [~] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | coordinator | claimed by coordinator |
 | [ ] | S3-32 | Stand-ins for what is not made yet **ready** | L | S2-04, S2-12, S3-08 | - |  |
 | [ ] | S3-33 | A full town at full speed | L | S3-10, S3-11, S3-12, S3-13, S3-32 | - |  |
 | [ ] | S3-34 | The art critic walks the world | L | S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09, S3-36 | - |  |

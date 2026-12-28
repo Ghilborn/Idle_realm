@@ -1702,7 +1702,7 @@
   ]
  },
  "S3-07": {
-  "state": "claimed",
+  "state": "done",
   "by": "coordinator",
   "since": "2026-12-28 01:02",
   "log": [
@@ -1721,6 +1721,10 @@
    [
     "2026-12-28 01:02",
     "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:14",
+    "done, commit 3846320c: tests/test_w3_save.gd: land under the new city moves with house, goods and crops; land away stays; heroes in street, house, upstairs and cave wake; second load changes nothing. Copies of the owner's six characters: gold, bag, bank, gear equal, 66 checks. Older save tests pass. Switched on by BuildingShape.CURRENT = 9 (S3-35); no SaveGame.VERSION step needed. The six have no land or house, so moving real land is proven by a made save only"
    ]
   ]
  },
@@ -1771,6 +1775,21 @@
    [
     "2026-12-27 17:04",
     "Owner, 27 Dec evening: version 6 approved (Yes). The look stays. Left: the weight (up to 256,010 triangles and 159 draws at night; limits 180,000 and 120)"
+   ]
+  ]
+ },
+ "S3-12": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 01:14",
+  "log": [
+   [
+    "2026-12-28 01:14",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 01:14",
+    "done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pictures of two streets from 17:30 to 4:30 looked at. Differs from the plan: windows go by floor, not by room; no critic run"
    ]
   ]
  },
@@ -1890,6 +1909,17 @@
    [
     "2026-12-27 18:18",
     "given back: paused on the owner's word, handed over: handover/2026-12-27/rooms_and_decor.md"
+   ]
+  ]
+ },
+ "S3-31": {
+  "state": "claimed",
+  "by": "coordinator",
+  "since": "2026-12-28 01:14",
+  "log": [
+   [
+    "2026-12-28 01:14",
+    "claimed by coordinator"
    ]
   ]
  },

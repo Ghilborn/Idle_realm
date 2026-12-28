@@ -38,6 +38,7 @@ uniform vec4 stone_hue = vec4(0.0);  // rgb = a hue as bright as grey, a = how m
 uniform bool all_stone = false;  // every layer is grey stone (kerbs)
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
+uniform float own_fire = 0.0;  // a brazier: how high over its foot its own flame stands
 instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (flicker, lit or out)
 instance uniform vec3 fire_b = vec3(0.0);  // lamps and candles
 instance uniform vec3 fire_c = vec3(0.0);  // anything else (forge, magic)
@@ -77,6 +78,27 @@ void vertex() {
 	to_eye.z += (1.0 - front_at.x) * front_at.y * FRONT_PULL * eye;
 	POSITION = PROJECTION_MATRIX * to_eye;
 #endif
+}
+
+float sway(float x) {  // -1 to 1
+	float f = fract(x);
+	vec2 d = fract(sin((floor(x) + vec2(0.0, 1.0)) * 12.9898) * 43758.5453);
+	return mix(d.x, d.y, f * f * (3.0 - 2.0 * f)) * 2.0 - 1.0;
+}
+
+// The one small flame in the middle of a lantern as it shows on its glass: `p` from that middle, in units.
+vec3 in_lantern(vec3 p, vec2 where) {
+	vec2 s = vec2(dot(p, CAMERA_RIGHT) - 0.034, dot(p, CAMERA_UP));  // (a little beside the middle: there the lantern's own post stands before it)
+	float t = mod(TIME, 1000.0) + fract(dot(where, vec2(0.37, 0.73))) * 40.0;
+	float v = (s.y + 0.050) / (0.105 + 0.014 * sway(t * 3.1));
+	float x = s.x - (sway(t * 0.9) * 0.010 + sway(t * 4.7) * 0.006) * v * v;
+	vec3 c = vec3(0.80, 0.27, 0.035) * (0.16 + 1.0 * exp(-dot(s, s) * 330.0));  // amber glass, brightest round the flame
+	if (v > 0.0 && v < 1.0) {
+		float wide = 0.044 * pow(v + 0.03, 0.62) * pow(1.0 - v, 0.92);
+		float h = sqrt(max(1.0 - x * x / (wide * wide), 0.0));
+		c += mix(vec3(1.5, 0.50, 0.07), vec3(2.0, 1.5, 0.75), smoothstep(0.45, 1.05, h + 0.10 - 0.70 * smoothstep(0.35, 1.0, v))) * smoothstep(0.0, 0.5, h) * (1.0 - 0.8 * v * v);
+	}
+	return c;
 }
 
 void fragment() {
@@ -172,6 +194,15 @@ void fragment() {
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + wn.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;  // (walls read the grid a little in front of themselves)
 	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - foot - 1.2, 0.0));
+	if (own_fire > 0.0) {  // what holds a fire is lit by it only where it faces the flame: outside the iron stays black, and only its coals glow
+		float burns_ = dot(lamp, vec3(0.30, 0.55, 0.15));
+		float coal = smoothstep(0.10, 0.30, alb.r - alb.b * 1.6) * smoothstep(0.70, 0.80, at.y - foot);
+		vec3 to = vec3(foot_at.x, foot + own_fire, foot_at.z) - at;
+		float falls = max(dot(wn, normalize(to)), 0.0) / (0.12 + dot(to, to));
+		alb = mix(dot(alb, vec3(0.30, 0.55, 0.15)) * vec3(0.30, 0.32, 0.36) + vec3(0.004), alb, coal);
+		shine += coal * alb * vec3(1.7, 0.62, 0.20) * min(burns_, 1.2) * (0.5 + 0.9 * falls * 0.3) + (1.0 - coal) * alb * vec3(1.0, 0.52, 0.20) * min(burns_, 1.2) * falls * 0.9;
+		lamp *= 0.05;
+	}
 	if (street) {  // by moonlight the eye sees little colour: grass turns blue-green, red roofs grey; lamplight keeps it
 		lamp *= 1.0 - 0.75 * smoothstep(0.38, 0.52, w3_sky.g);  // (nobody sees a lamp in full daylight)
 		lamp /= 1.0 + 0.35 * dot(lamp, vec3(0.30, 0.55, 0.15));  // right beside a flame wood and walls keep their colour, not pale
@@ -201,6 +232,12 @@ void fragment() {
 		alb = vec3(0.031, 0.037, 0.058) * (layer < 60.5 ? 0.6 + 1.6 * alb.b : 1.0);
 		lit = lit * 0.6 + w3_sky * vec3(0.72, 1.0, 0.92) * (0.35 + 1.5 * cloud * smoothstep(-0.7, 0.5, up.y)) * (1.0 - 0.75 * clamp(burns, 0.0, 1.0));
 		nr = vec4(0.5, 0.5, 0.35, 1.0);
+	}
+	if (layer > 61.5 && layer < 62.5 && fract(COLOR.a * 64.0) < 0.4) {  // the glass of a wall lantern (KitHouse._glaze)
+		float burns_ = min(dot(fire_b, vec3(0.3333)), 1.2);
+		shine = in_lantern(cross(vec3(0.0, 1.0, 0.0), wn) * (COLOR.g - 0.5) * 0.12 + wn * 0.06 + vec3(0.0, (COLOR.r - 0.5) * 0.19, 0.0), foot_at.xz) * burns_;
+		alb = vec3(0.03, 0.035, 0.05);
+		lit = min(lit, vec3(0.6));  // (no glow of its own)
 	}
 	ALBEDO = alb;
 	ROUGHNESS = nr.b;

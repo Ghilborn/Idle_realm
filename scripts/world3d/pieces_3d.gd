@@ -32,6 +32,7 @@ static func dress_book() -> Dictionary:
 
 
 static func mesh_of(id: String, at_level := 0) -> Mesh:
+	id = id.replace("campfire_lit", "campfire_out")  # (the flames of the old model are solid: the logs alone, under a real fire)
 	if not _meshes.has(id):
 		var root := (load(FILES % id) as PackedScene).instantiate()
 		_meshes[id] = root.find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> Mesh: return (m as MeshInstance3D).mesh)

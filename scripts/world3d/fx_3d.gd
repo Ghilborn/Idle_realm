@@ -4,12 +4,17 @@ extends RefCounted
 ## rule 7). make() gives a node to put at the place of a set's `fx` entry; shine() passes on how strongly its fire burns.
 
 const FACE := Vector3(0.0, 45.0, 0.0)  # upright and turned to the camera, which never turns
-const KINDS := ["flame", "candle", "embers", "hearth_smoke", "chimney_smoke", "dust", "shaft", "steam", "sparks", "moths"]
+const KINDS := ["flame", "fire", "candle", "embers", "hearth_smoke", "chimney_smoke", "dust", "shaft", "steam", "sparks", "moths"]
+
+const SMALL := 0.1  # a "flame" below this is a candle's
+const WIDE := 0.33  # and below this a torch's
+const CANDLE := Vector2(0.062, 0.15)
 
 static var _mats := {}
 static var _quad: QuadMesh
 static var _tall: QuadMesh
 static var _ribbon: ArrayMesh
+static var _fires := {}  # how far the front sheet stands before the middle -> mesh
 static var _randoms := {}
 
 
@@ -17,10 +22,17 @@ static var _randoms := {}
 static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 	var gi: GeometryInstance3D
 	match kind:
-		"flame":
-			gi = _single(Vector2(1.5, 1.7) * size, _material("fx_flame", {}))
+		"flame":  # any fire without a basket round its foot: the size says what it is
+			if size < SMALL:
+				gi = _single(CANDLE * (size / 0.07), candle())
+			elif size < WIDE:
+				gi = _open(0.10, {"torch": true, "bare": true, "bed": 0.13}, Vector3.ONE * size * 2.0)
+			else:  # logs in a hearth or a campfire: broader than high
+				gi = _open(0.21, {"bare": true}, Vector3(2.5, 2.0, 2.0) * size)
+		"fire":  # in the basket of a brazier
+			gi = _open(0.21, {}, Vector3.ONE * size)
 		"candle":
-			gi = _single(Vector2(0.055, 0.13) * size, _material("fx_flame", {"tongues": 1.0}))
+			gi = _single(CANDLE * size, candle())
 		"embers":
 			gi = _many(24, _material("fx_points", {"way": 0, "room": Vector3(0.5, 1.5, 0.5), "life": 2.4, "dot_size": 0.030}))
 		"sparks":
@@ -46,7 +58,7 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 			push_error("no effect called " + kind)
 			gi = MeshInstance3D.new()
 	gi.position = at
-	if kind in ["flame", "candle", "shaft"]:
+	if kind in ["flame", "fire", "candle", "shaft"]:
 		gi.rotation_degrees = FACE
 		gi.set_instance_shader_parameter("phase", fposmod(at.x * 3.1 + at.z * 1.7, 1.0))
 	gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -57,6 +69,34 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 ## The lowest quality step draws its smoke with half the looks into the picture.
 static func plain(on: bool) -> void:
 	_material("fx_plume", {}).set_shader_parameter("simple", on)
+
+
+## An open fire: the body of its flames, and before it a see-through sheet of low ones at the front of the coals (fx_fire.gdshader); one draw.
+## `sheet`: how far the front one stands before the middle, in units.
+static func _hearth(sheet: float) -> ArrayMesh:
+	if not _fires.has(sheet):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for front in 2:  # (the far one first: they are drawn in this order)
+			st.set_color(Color(front, 0.0, 0.0))
+			for c: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
+				st.set_uv(Vector2(c.x, 1.0 - c.y))
+				st.add_vertex(Vector3(c.x - 0.5, c.y * 1.5, front * sheet))
+		_fires[sheet] = st.commit()
+	return _fires[sheet]
+
+
+static func _open(sheet: float, set_: Dictionary, size: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _hearth(sheet)
+	mi.scale = size
+	mi.material_override = _material("fx_fire", set_)
+	return mi
+
+
+## A candle's or a lantern's flame, for one quad or for a MultiMesh of them.
+static func candle() -> ShaderMaterial:
+	return _material("fx_candle", {})
 
 
 ## A ribbon of 2 x 26 triangles, upwards; its shader gives it its shape.
@@ -87,7 +127,7 @@ static func _strip() -> ArrayMesh:
 ## power: 1 = as made; flames and embers follow the flicker of their fire.
 static func shine(node: Node3D, power: float) -> void:
 	node.visible = power > 0.02
-	if String(node.get_meta("kind", "")) in ["flame", "candle", "embers", "sparks", "moths", "dust", "chimney_smoke"]:
+	if String(node.get_meta("kind", "")) in ["flame", "fire", "candle", "embers", "sparks", "moths", "dust", "chimney_smoke"]:
 		(node as GeometryInstance3D).set_instance_shader_parameter("power", power)
 
 

@@ -163,6 +163,14 @@ func _seat() -> void:
 	Hero3DSprite.seat(body, horse, body._rider_pose)
 
 
+## How it stands in the light of a lamp: half its width and its height, in units.
+func bulk() -> Vector2:
+	if horse != null:
+		return Vector2(0.42, 2.3 if body != null else 1.5)
+	var about: Dictionary = _table.get(kind, {})
+	return Vector2(float(about.get("wide", _spot * 0.48)) / 2.0, float(about.get("tall", 1.65)))
+
+
 ## The ground under the feet leans: its shadow lies on it instead of cutting into it.
 func lie_on(ground: Vector3) -> void:
 	_shadow.basis = Basis(Quaternion(Vector3.UP, ground)) * _laid

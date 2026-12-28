@@ -19,6 +19,7 @@ func cases() -> Array:
 		["world3d: mine.json catalogue loads and every approved S5-11 GLB & PBR map exists", mine_catalogue_valid],
 		["world3d: mine rails use reworked Colab straight & turn pieces continuously with zero breaks", continuous_colab_rails],
 		["world3d: mine levels place ONLY supports, torches, carts, rails, and untouched rock/dirt piles", mine_props_strict],
+		["world3d: interior cave & mine up/down portals and Mountains v6 cave walls", interior_portals_and_cave_walls],
 		["world3d: mining crack overlays mount, step stages 1..3, and clear cleanly", mine_crack_hook],
 	]
 
@@ -80,7 +81,7 @@ func mine_props_strict() -> void:
 		"mi_rock_boulder_a": true, "mi_rock_boulder_b": true, "mi_rock_boulder_c": true,
 		"mi_rock_scree_a": true, "mi_rock_scree_b": true,
 		"mi_rock_stalag_a": true, "mi_rock_stalag_b": true,
-		"mi_torch_wall": true, "mi_rail_straight": true, "mi_rail_turn": true,
+		"mi_torch_wall": true, "mi_rail_straight": true, "mi_rail_turn": true, "mi_adit_frame": true,
 		"st_mine_beam": true, "st_mine_cart": true,
 		"st_rock_pile_a": true, "st_rock_pile_b": true, "st_dirt_pile": true,
 	}
@@ -122,6 +123,43 @@ func mine_props_strict() -> void:
 	_check(torches > 0, "reworked Colab wall torches placed on tall back walls (%d)" % torches)
 	_check(piles > 0, "untouched world3d rock & dirt piles placed (%d)" % piles)
 	_check(forbidden == 0, "zero unwanted props (no crates/bats/crystals/smelters/etc.; got %d)" % forbidden)
+
+
+func interior_portals_and_cave_walls() -> void:
+	_check(ResourceLoader.exists("res://assets/world3d/pieces/mi_adit_frame.glb"), "mi_adit_frame.glb exists")
+	_check(ResourceLoader.exists("res://assets/world3d/pieces/mi_adit_frame_col.png"), "mi_adit_frame_col.png exists")
+	_check(ResourceLoader.exists("res://assets/world3d/pieces/mi_adit_frame_nrm.png"), "mi_adit_frame_nrm.png exists")
+	for kind: String in ["cave", "mine"]:
+		var lay := MineLayout.generate(7, kind, 1, 3)
+		lay["region"] = Vector2i(2, 5)
+		lay["type"] = kind
+		lay["style"] = "cave"
+		var up_c: Vector2i = lay["up"]
+		var uch := Vector2i(floori(float(up_c.x) / 16.0), floori(float(up_c.y) / 16.0))
+		var usnap := Cave3D.snapshot_chunk(lay, uch, 16)
+		var udata := Cave3D.build_chunk_data(usnap)
+		var uinst: Dictionary = udata.get("instances", {})
+		var has_mk := false
+		for pid: String in uinst:
+			if pid.begins_with("mk_"):
+				has_mk = true
+				break
+		_check(has_mk, "%s uses Mountains v6 mk_* rock walls" % kind)
+		if kind == "mine":
+			_check(uinst.has("mi_adit_frame"), "mine level 1 up portal mounts mi_adit_frame")
+		_check(not (udata.get("portal_visuals", []) as Array).is_empty(), "%s level 1 up builds portal_visuals" % kind)
+		var lamps := Cave3D._plan_chunk_lamps(lay, uch, 16)
+		var has_bright := false
+		for l: Dictionary in lamps:
+			if float(l.get("flame", 0.0)) >= 1.5:
+				has_bright = true
+				break
+		_check(has_bright, "%s level 1 up registers bright LightGrid daylight pool (flame >= 1.5)" % kind)
+		if lay.has("down"):
+			var dc: Vector2i = lay["down"]
+			var dch := Vector2i(floori(float(dc.x) / 16.0), floori(float(dc.y) / 16.0))
+			var ddata := Cave3D.build_chunk_data(Cave3D.snapshot_chunk(lay, dch, 16))
+			_check(not (ddata.get("portal_visuals", []) as Array).is_empty(), "%s level 1 down builds portal_visuals" % kind)
 
 
 func mine_crack_hook() -> void:

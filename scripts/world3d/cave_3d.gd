@@ -42,14 +42,204 @@ const OWNER_WORLD3D_OUT := [
 const OWNER_WORLD3D_FINE := [
 	"st_mine_cart", "st_dirt_pile",
 ]
-## Reworked 1024px PBR Google Colab mine assets (mi_torch_wall, mi_rail_straight, mi_rail_turn)
+## Reworked 1024px PBR mine assets (mi_torch_wall, mi_rail_straight, mi_rail_turn, mi_adit_frame)
 const MINE_COLAB_PIECES := [
-	"mi_torch_wall", "mi_rail_straight", "mi_rail_turn",
+	"mi_torch_wall", "mi_rail_straight", "mi_rail_turn", "mi_adit_frame",
 ]
 ## On-demand mining crack overlays (mounted ONLY via set_mine_crack() gameplay hook; never idle clutter)
 const MINE_CRACK_PIECES := [
 	"mi_crack_1", "mi_crack_2", "mi_crack_3",
 ]
+
+## Recessed interior exit / level-transition tunnel portal backdrop & floor light-spill shader.
+## mode 0 = deep pitch-black descending mine drift (subtle distant amber torch warmth on down)
+## mode 1 = bright sunlit overworld daylight pouring through mine timber exit (Level 1 up)
+## mode 2 = jagged sunlit overworld daylight fissure pouring into cave exit (Level 1 up)
+## mode 3 = soft feathered sunlit daylight beam spilling out across the exit floor & steel rails
+## mode 4 = deep jagged subterranean cave tunnel mouth descending into next level (subtle cool draft mist)
+## mode 5 = soft dark descending floor shadow melting sloping rails/dirt smoothly into pitch blackness
+const PORTAL_FX_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+
+uniform int mode = 0;
+uniform float is_down = 0.0;
+varying vec2 uv0;
+
+float h21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float n2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+	           mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	uv0 = UV;
+}
+
+void fragment() {
+	// QuadMesh UV.y = 0 at TOP, 1 at BOTTOM -> y_up = 0 at floor, 1 at top!
+	float y_up = clamp(1.0 - uv0.y, 0.0, 1.0);
+	if (mode == 0) {
+		// Recessed deep pitch-black mine drift interior (very faint warm distant lantern hint deep in shaft on decline)
+		vec3 col = vec3(0.0, 0.0, 0.0);
+		if (is_down > 0.5) {
+			float d = length((vec2(uv0.x, y_up) - vec2(0.5, 0.30)) * vec2(1.9, 2.2));
+			float core = exp(-d * d * 5.2);
+			col += vec3(0.28, 0.12, 0.025) * core * 0.42;
+		}
+		ALBEDO = col;
+		ALPHA = 1.0;
+	} else if (mode == 1) {
+		// Mine L1 Up: natural sunlit overworld meadow & warm sky glimpse recessed inside the oak timber portal
+		// (replaces harsh blown-out white card with realistic warm daylight horizon + soft grass/dirt ground!)
+		float dx = abs(uv0.x - 0.5) * 2.0;
+		float vig = smoothstep(1.0, 0.58, dx) * smoothstep(1.0, 0.70, y_up);
+		float n_g = n2(vec2(uv0.x * 14.0, y_up * 10.0));
+		vec3 dirt_sun = vec3(0.86, 0.72, 0.48) * (0.88 + 0.24 * n_g);
+		vec3 grass_sun = vec3(0.56, 0.72, 0.30) * (0.86 + 0.28 * n_g);
+		vec3 meadow = mix(dirt_sun, grass_sun, smoothstep(0.08, 0.36, y_up + (n_g - 0.5) * 0.12));
+		vec3 horizon = vec3(1.55, 1.48, 1.22);
+		vec3 sky_top = vec3(0.82, 1.18, 1.55);
+		vec3 col = mix(meadow, horizon, smoothstep(0.32, 0.54, y_up));
+		col = mix(col, sky_top, smoothstep(0.58, 0.96, y_up));
+		ALBEDO = col * (0.62 + 0.38 * vig);
+		ALPHA = 1.0;
+	} else if (mode == 10) {
+		// Cave L1 Up: REAL SUNLIT OUTDOOR GROUND extending through the rocky mountain cleft into natural sunlight!
+		// Blends seamlessly from transparent cave dirt (uv0.y=1) -> sun-warmed dirt & pebbles -> lush sunlit grass outside -> soft dark cutaway fade (uv0.y=0)!
+		// ZERO vertical white sticker, ZERO straight edges!
+		float t_out = 1.0 - uv0.y; // 0 inside cave -> 1 far outside mouth
+		float n_big = n2(uv0 * vec2(7.0, 9.0));
+		float n_fine = n2(uv0 * vec2(26.0, 32.0));
+		float n_blade = n2(uv0 * vec2(58.0, 62.0));
+		// Soft organic feathered oval mask on all 4 sides (ZERO straight polygon edges!)
+		float side_w = mix(0.36, 0.47, smoothstep(0.10, 0.65, t_out));
+		float dx = abs(uv0.x - 0.5) / max(side_w, 0.01);
+		float side_m = 1.0 - smoothstep(0.55, 1.0, dx + (n_big - 0.5) * 0.22);
+		float in_m = smoothstep(0.02, 0.34, t_out + (n_big - 0.5) * 0.14);
+		float far_fade = 1.0 - smoothstep(0.72, 0.99, t_out + (n_big - 0.5) * 0.12);
+		float a = clamp(side_m * in_m * far_fade, 0.0, 1.0);
+		if (a < 0.015) {
+			discard;
+		}
+		// Warm sunlit dirt path in center + lush sunlit mossy grass creeping in along the sunny exterior margins!
+		vec3 sun_dirt = vec3(0.92, 0.76, 0.52) * (0.80 + 0.32 * n_fine + 0.14 * n_blade);
+		vec3 sun_grass = vec3(0.46, 0.68, 0.22) * (0.76 + 0.34 * n_fine + 0.20 * n_blade);
+		float grass_zone = smoothstep(0.34, 0.72, t_out + (dx * 0.35) + (n_big - 0.5) * 0.28);
+		vec3 ground = mix(sun_dirt, sun_grass, grass_zone * 0.78);
+		// Natural golden afternoon sunlight falloff (brightest right outside the rocky mouth, fading into the black void beyond)
+		float sun_lit = (0.75 + 0.78 * smoothstep(0.12, 0.55, t_out)) * (0.86 + 0.14 * n_fine);
+		vec3 col = ground * vec3(1.18, 1.12, 0.94) * sun_lit * smoothstep(1.0, 0.68, t_out);
+		ALBEDO = col;
+		ALPHA = a;
+	} else {
+		// mode 5: Soft dark floor shadow strip melting sloping dirt/rails smoothly into the pitch-black shaft
+		float jitter = (n2(uv0 * vec2(7.0, 5.0)) - 0.5) * 0.14;
+		float depth_in = smoothstep(0.05, 0.65, uv0.y + jitter * (1.0 - uv0.y));
+		float side_soft = smoothstep(0.0, 0.18, uv0.x) * smoothstep(1.0, 0.82, uv0.x);
+		float a = clamp(depth_in * side_soft, 0.0, 1.0);
+		if (a < 0.01) {
+			discard;
+		}
+		ALBEDO = vec3(0.0, 0.0, 0.0);
+		ALPHA = a;
+	}
+}
+"""
+
+## Additive volumetric sunbeam / subtle dust-shaft shader:
+## mode 8  = subtle warm under-rail dust glow for Mine L1 Up (strictly BELOW steel rails & ties)
+## mode 11 = delicate volumetric diagonal golden sunbeams slanting naturally from outside sky into Cave/Mine L1 exit!
+## mode 12 = subtle soft warm upper-cavern volumetric air shaft for Cave L2+ ascent!
+const PORTAL_SUNBEAM_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+
+uniform int mode = 11;
+varying vec2 uv0;
+
+float h21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float n2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+	           mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	uv0 = UV;
+}
+
+void fragment() {
+	if (mode == 8) {
+		float spread = mix(0.32, 0.48, uv0.y);
+		float dx = abs(uv0.x - 0.5) / max(spread, 0.01);
+		float edge_x = 1.0 - smoothstep(0.20, 1.0, dx);
+		float fade_in = smoothstep(0.0, 0.14, uv0.y);
+		float fade_out = 1.0 - smoothstep(0.24, 0.98, uv0.y);
+		float dapple = 0.84 + 0.16 * n2(uv0 * vec2(5.0, 6.0));
+		float intensity = edge_x * edge_x * fade_in * fade_out * dapple * 0.14;
+		if (intensity < 0.004) {
+			discard;
+		}
+		ALBEDO = mix(vec3(1.28, 1.08, 0.72), vec3(0.64, 0.66, 0.72), uv0.y) * intensity;
+		ALPHA = 1.0;
+	} else {
+		// Volumetric angled sunbeam shaft (QuadMesh UV.y = 0 at top sky -> 1 at cavern floor!)
+		// Soft tapered beam streaks that vanish completely at all 4 edges -> ZERO visible card outline!
+		float t_down = clamp(uv0.y, 0.0, 1.0);
+		float half_w = mix(0.30, 0.48, t_down);
+		float dx = abs(uv0.x - 0.5) / max(half_w, 0.01);
+		float edge_x = pow(max(1.0 - smoothstep(0.08, 1.0, dx), 0.0), 2.2);
+		// Extra-silky fade: dissolves invisibly into black ceiling void (0.0 -> 0.56) and softly onto sunlit floor (0.42 -> 0.99)!
+		float fade_top = smoothstep(0.0, 0.56, t_down);
+		float fade_bot = 1.0 - smoothstep(0.42, 0.99, t_down);
+		// Fine natural sun-ray streaks slanting along the shaft
+		float ray_x = uv0.x * 11.0 - t_down * 1.4;
+		float streaks = 0.54 + 0.46 * (0.6 * n2(vec2(ray_x, t_down * 2.0)) + 0.4 * n2(vec2(ray_x * 2.3 + 4.1, t_down * 3.2)));
+		float k = (mode == 12) ? 0.11 : 0.20;
+		float intensity = edge_x * fade_top * fade_bot * streaks * k;
+		if (intensity < 0.004) {
+			discard;
+		}
+		vec3 col = (mode == 12)
+			? mix(vec3(1.18, 0.84, 0.46), vec3(0.58, 0.42, 0.22), t_down)
+			: mix(vec3(1.60, 1.48, 1.16), vec3(1.12, 1.02, 0.78), t_down);
+		ALBEDO = col * intensity;
+		ALPHA = 1.0;
+	}
+}
+"""
+
+static var _portal_fx_mats: Dictionary = {}
+
+
+static func _portal_fx_material(mode: int, is_down: bool = false) -> ShaderMaterial:
+	var key := "%d_%d" % [mode, 1 if is_down else 0]
+	if _portal_fx_mats.has(key):
+		return _portal_fx_mats[key] as ShaderMaterial
+	var sh := Shader.new()
+	var is_add := (mode == 8 or mode == 11 or mode == 12)
+	sh.code = PORTAL_SUNBEAM_SHADER if is_add else PORTAL_FX_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("mode", mode)
+	if not is_add:
+		m.set_shader_parameter("is_down", 1.0 if is_down else 0.0)
+	_portal_fx_mats[key] = m
+	return m
 
 enum { F = 0, L = 1, T = 2 }
 
@@ -526,6 +716,132 @@ static func build_chunk_node(data: Dictionary, mat: Material, style_key: String 
 		total_tris += piece_tri_count(mpid)
 		draw_calls += 1
 
+	# Interior exit & level-transition doorway lighting/void visuals:
+	# - Mines: recessed backplane inside timber portal (sunlit meadow/sky on L1 up, pitch-black drift on down/L2+ up)
+	#   + subtle under-rail dust glow / dark fade + delicate golden sunbeam shafts on L1 up!
+	# - Caves: ZERO flat glowing white semicircle cards!!
+	#   * Cave L1 Up: real sunlit outdoor dirt & mossy grass extending smoothly through the rocky gap (mode 10)
+	#     + 3 delicate angled volumetric golden sunbeams slanting down from the sky outside (mode 11)!
+	#   * Cave L2+ Up: rising rocky trail fading naturally into upper depth (mode 5) + 2 subtle warm volumetric shafts (mode 12)!
+	#   * Cave Down: downward-sloping rocky trail melting smoothly into pure pitch-black subterranean abyss (mode 5)!
+	for pspec: Dictionary in data.get("portal_visuals", []):
+		var pc: Vector3 = pspec.pos
+		var out_f: Vector2i = pspec.out_face
+		var is_mine_p: bool = bool(pspec.is_mine)
+		var is_surf: bool = bool(pspec.is_surface)
+		var is_dn: bool = bool(pspec.is_down)
+		var yaw_p := PI * 0.5 if out_f == Vector2i(1, 0) else 0.0
+		var basis_p := Basis(Vector3.UP, yaw_p)
+
+		# 1. Mine recessed portal backplane (timber doorway encloses it cleanly on all 4 sides!)
+		if is_mine_p:
+			var back_mode := 1 if is_surf else 0
+			var bw := 1.54 if is_surf else 1.44
+			var bh := 1.72
+			var bd := -0.86 if is_surf else -1.16
+			var back_q := QuadMesh.new()
+			back_q.size = Vector2(bw, bh)
+			var bmi := MeshInstance3D.new()
+			bmi.name = "PortalBack_" + ("up" if not is_dn else "down")
+			bmi.mesh = back_q
+			bmi.material_override = _portal_fx_material(back_mode, is_dn)
+			bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			bmi.transform = Transform3D(basis_p, pc + basis_p * Vector3(0.0, bh * 0.5 - 0.08, bd))
+			root_node.add_child(bmi)
+			total_tris += 2
+			draw_calls += 1
+
+		# 2. Contoured ground transition strip:
+		#    - Mine L1 Up: subtle warm dust glow strictly BELOW steel rails (mode 8)
+		#    - All other portals (including Cave L1 Up!): keep the REAL 1024px textured rocky dirt floor 100% uncovered,
+		#      with ONLY a soft dark far-edge shadow fade (mode 5) melting the far rear smoothly into the black cutaway void!
+		var floor_mode := (8 if is_surf else 5) if is_mine_p else 5
+		var is_sun_ground := (floor_mode == 8)
+		var f_w := 1.56 if is_mine_p else 2.25
+		var segs := 8
+		var f_z_back := (-0.98 if is_mine_p else -2.15)
+		var f_z_front := (2.25 if (is_mine_p and is_surf) else (0.08 if is_mine_p else (-0.85 if is_surf else -0.35)))
+		var y_off := 0.005 if is_mine_p else 0.022
+		var f_prof: PackedFloat32Array = pspec.get("floor_profile", PackedFloat32Array())
+		var fl_verts := PackedVector3Array()
+		var fl_uvs := PackedVector2Array()
+		var fl_idx := PackedInt32Array()
+		for si in segs + 1:
+			var frac := float(si) / float(segs)
+			var lz := lerpf(f_z_back, f_z_front, frac)
+			var ly := y_off
+			if f_prof.size() == segs + 1:
+				ly = f_prof[si] + y_off
+			else:
+				var along_o := lz - 0.44
+				if along_o < -0.15:
+					var t_in := clampf((-0.15 - along_o) / 1.75, 0.0, 1.0)
+					if is_dn:
+						ly += (-0.28 if is_mine_p else -0.48) * t_in
+					elif is_surf:
+						ly += (0.09 if is_mine_p else 0.16) * t_in
+					elif not is_mine_p:
+						ly += 0.40 * t_in
+			var v_uv := frac if is_sun_ground else (1.0 - frac)
+			fl_verts.append(Vector3(-f_w * 0.5, ly, lz))
+			fl_verts.append(Vector3( f_w * 0.5, ly, lz))
+			fl_uvs.append(Vector2(0.0, v_uv))
+			fl_uvs.append(Vector2(1.0, v_uv))
+			if si < segs:
+				var b0 := si * 2
+				fl_idx.append_array([b0, b0 + 1, b0 + 3, b0, b0 + 3, b0 + 2])
+		var fl_arr := []
+		fl_arr.resize(Mesh.ARRAY_MAX)
+		fl_arr[Mesh.ARRAY_VERTEX] = fl_verts
+		fl_arr[Mesh.ARRAY_TEX_UV] = fl_uvs
+		fl_arr[Mesh.ARRAY_INDEX] = fl_idx
+		var fl_mesh := ArrayMesh.new()
+		fl_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fl_arr)
+		var fmi := MeshInstance3D.new()
+		fmi.name = "PortalFloor_" + ("up" if not is_dn else "down")
+		fmi.mesh = fl_mesh
+		fmi.material_override = _portal_fx_material(floor_mode, is_dn)
+		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fmi.transform = Transform3D(basis_p, pc)
+		root_node.add_child(fmi)
+		total_tris += segs * 2
+		draw_calls += 1
+
+		# 3. Delicate angled volumetric sunbeams slanting naturally from above through the open cleft/portal!
+		#    - Cave L1 Up & Mine L1 Up: soft golden outdoor sunlight shafts (mode 11)
+		#    - Cave L2+ Up: quiet warm upper-cavern air shafts (mode 12)
+		if is_surf or (not is_mine_p and not is_dn):
+			var ray_mode := 11 if is_surf else 12
+			var ray_mat := _portal_fx_material(ray_mode, false)
+			var ray_specs: Array = (
+				[
+					[Vector3(-0.28, 0.72, -0.05), Vector2(1.55, 3.05), -0.88, -0.18],
+					[Vector3( 0.22, 0.78, -0.22), Vector2(1.65, 3.15), -0.94,  0.16],
+					[Vector3(-0.04, 0.64,  0.32), Vector2(1.75, 2.75), -1.04,  0.04],
+				] if (not is_mine_p and is_surf) else (
+					[
+						[Vector3(-0.16, 0.68,  0.04), Vector2(1.35, 2.55), -0.88, -0.14],
+						[Vector3( 0.14, 0.72, -0.16), Vector2(1.42, 2.65), -0.94,  0.14],
+					] if not is_mine_p else [
+						[Vector3( 0.00, 0.68,  0.22), Vector2(1.30, 2.40), -0.96,  0.06],
+					]
+				)
+			)
+			for ri in ray_specs.size():
+				var rs: Array = ray_specs[ri]
+				var rq := QuadMesh.new()
+				rq.size = rs[1] as Vector2
+				var rmi := MeshInstance3D.new()
+				rmi.name = "PortalSunbeam_%d" % ri
+				rmi.mesh = rq
+				rmi.material_override = ray_mat
+				rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var rb := basis_p * Basis(Vector3.UP, float(rs[3])) * Basis(Vector3.RIGHT, float(rs[2]))
+				rmi.transform = Transform3D(rb, pc + basis_p * (rs[0] as Vector3))
+				root_node.add_child(rmi)
+				total_tris += 2
+				draw_calls += 1
+
 	return {"node": root_node, "tris": total_tris, "draw_calls": draw_calls, "movers": movers}
 
 
@@ -622,6 +938,40 @@ static func _plan_chunk_lamps(lay: Dictionary, chunk: Vector2i, chunk_size: int)
 					"reach": sreach,
 					"flame": sflame,
 				})
+
+	# Guaranteed portal doorway lighting:
+	# - Level 1 `up` (surface exit): soft sunlit daylight bounce pouring through the exit mouth!
+	# - Mine `up`/`down`: warm flanking torch pool framing the timbered doorway & emerging rails!
+	# - Cave `down` / L2+ `up`: subtle cool subterranean draft rim highlight so players never miss the passage!
+	var lvl_n := int(lay.get("level", 1))
+	if lay.has("up"):
+		var uc: Vector2i = lay["up"] as Vector2i
+		if rect.has_point(uc):
+			var upos := Vector2(uc) + Vector2(0.5, 0.5)
+			var ed_v: Vector2i = lay.get("entry_dir", Vector2i(1, 0)) as Vector2i
+			var of_u := ed_v if (ed_v == Vector2i(0, 1) or ed_v == Vector2i(1, 0)) else Vector2i(0, 1)
+			if lvl_n == 1:
+				# Crisp, unmistakable real PBR natural outdoor sunlight spilling cleanly into the Level 1 exit!
+				var sun_c := Vector3(4.8, 4.3, 3.2) if is_mine else Vector3(6.8, 6.2, 4.8)
+				out.append({"at": upos - Vector2(of_u) * 0.25, "color": sun_c, "reach": 6.8, "flame": 2.40})
+				out.append({"at": upos + Vector2(of_u) * 1.40, "color": sun_c * 0.46, "reach": 5.4, "flame": 1.75})
+			elif is_mine:
+				out.append({"at": upos, "color": Vector3(5.2, 2.20, 0.48), "reach": 6.2, "flame": 1.80})
+			else:
+				# Cave L2+ Up: clear warm-amber upper-cavern light spilling down the 3D vaulted arch & rising bedrock ramp!
+				out.append({"at": upos - Vector2(of_u) * 0.12, "color": Vector3(3.4, 2.65, 1.75), "reach": 6.0, "flame": 1.90})
+				out.append({"at": upos + Vector2(of_u) * 1.10, "color": Vector3(1.55, 1.22, 0.82), "reach": 4.8, "flame": 1.35})
+	if lay.has("down"):
+		var dc: Vector2i = lay["down"] as Vector2i
+		if rect.has_point(dc):
+			var dpos := Vector2(dc) + Vector2(0.5, 0.5)
+			var dd_v: Vector2i = lay.get("decline_dir", Vector2i(0, -1)) as Vector2i
+			var of_d := (-dd_v) if (-dd_v == Vector2i(0, 1) or -dd_v == Vector2i(1, 0)) else Vector2i(0, 1)
+			if is_mine:
+				out.append({"at": dpos, "color": Vector3(5.4, 2.15, 0.44), "reach": 6.2, "flame": 1.80})
+			else:
+				# Cave Down: crisp cool subterranean rim light flooding the 3D vaulted arch & descending gully against pitch black!
+				out.append({"at": dpos + Vector2(of_d) * 0.15, "color": Vector3(2.2, 3.15, 4.65), "reach": 6.0, "flame": 1.95})
 	return out
 
 
@@ -767,6 +1117,51 @@ static func snapshot_chunk(lay: Dictionary, chunk: Vector2i, chunk_size: int = C
 
 # --- Pure-math Worker Mesh + Modular Rock Placement Generator ----------------------------------------------------------
 
+## Resolves interior Up (exit/entry) and Down (next-level decline) doorway specs for a chunk snapshot.
+## Each portal ALWAYS opens out of a camera-facing back wall (`out_face == (0,1)` South or `(1,0)` East!).
+static func _collect_portal_specs(snap: Dictionary, states: PackedByteArray, gw: int, base: Vector2i) -> Array[Dictionary]:
+	var specs: Array[Dictionary] = []
+	var level_n: int = int(snap.get("level", 1))
+	var is_mine: bool = bool(snap.get("is_mine", false))
+	var _pick_face := func(fc_c: Vector2i, pref: Vector2i) -> Vector2i:
+		if pref == Vector2i(0, 1) or pref == Vector2i(1, 0):
+			var wc := fc_c - pref - base
+			if wc.x >= 0 and wc.y >= 0 and wc.x < gw and wc.y < gw and states[wc.y * gw + wc.x] != F:
+				return pref
+		for cand: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:
+			var wc := fc_c - cand - base
+			if wc.x >= 0 and wc.y >= 0 and wc.x < gw and wc.y < gw and states[wc.y * gw + wc.x] != F:
+				return cand
+		return Vector2i(0, 1)
+	if bool(snap.get("has_up", false)):
+		var uc: Vector2i = snap.get("up", Vector2i.ZERO)
+		var ed: Vector2i = snap.get("entry_dir", Vector2i(1, 0))
+		var of: Vector2i = _pick_face.call(uc, ed)
+		specs.append({
+			"kind": "up",
+			"floor_cell": uc,
+			"wall_cell": uc - of,
+			"out_face": of,
+			"is_surface": level_n == 1,
+			"is_down": false,
+			"is_mine": is_mine,
+		})
+	if bool(snap.get("has_down", false)):
+		var dc: Vector2i = snap.get("down", Vector2i.ZERO)
+		var dd: Vector2i = snap.get("decline_dir", Vector2i(0, -1))
+		var of: Vector2i = _pick_face.call(dc, -dd)
+		specs.append({
+			"kind": "down",
+			"floor_cell": dc,
+			"wall_cell": dc - of,
+			"out_face": of,
+			"is_surface": false,
+			"is_down": true,
+			"is_mine": is_mine,
+		})
+	return specs
+
+
 static func build_chunk_data(snap: Dictionary) -> Dictionary:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -818,6 +1213,24 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				_emit_black_quad_heights(verts, norms, colors, uvs, indices, float(cx), float(cy), float(cx + 1), float(cy + 1), h00, h10, h11, h01)
 		return {"verts": verts, "norms": norms, "colors": colors, "uvs": uvs, "indices": indices, "instances": instances, "wall_count": 0}
 
+	var portal_specs := _collect_portal_specs(snap, states, gw, base)
+	var portal_clear := {}
+	for ps: Dictionary in portal_specs:
+		var wc: Vector2i = ps.wall_cell
+		var of: Vector2i = ps.out_face
+		var pp := Vector2i(-of.y, of.x)
+		# Precompute exact floor height at floor_cell so carved doorway throat blends seamlessly (ZERO step jump on decline_slopes!)
+		var fc_c0: Vector2i = ps.floor_cell
+		ps["base_fy"] = _eval_floor_y(float(fc_c0.x) + 0.5, float(fc_c0.y) + 0.5, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
+		# Clear the doorway throat AND immediate flanking wall cells so broad 2.7m outcrops NEVER poke into the portal!
+		# Tailor-made collision-free cheek rocks are placed explicitly outside the frame below.
+		for d_in: int in [0, 1, 2]:
+			var row_c := wc - of * d_in
+			portal_clear[row_c] = true
+			if d_in <= 1:
+				portal_clear[row_c + pp] = true
+				portal_clear[row_c - pp] = true
+
 	var csdf := PackedFloat32Array()
 	var top_h := PackedFloat32Array()
 	var floor_y := PackedFloat32Array()
@@ -837,14 +1250,43 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			var n1 := _fbm2(wx * 0.44 + 13.7, wz * 0.44 - 9.3, seed_val)
 			var n2 := _fbm2(wx * 1.25 - 5.1, wz * 1.25 + 21.4, seed_val + 77)
 			var org := n1 * 0.68 + n2 * 0.32
-			# Recess the watertight backing core inside solid rock so 100% of visible wall faces are sculpted rock:
-			# Mines use broader overhanging Mountains v6 outcrops (mk_*), so recess slightly deeper (+0.48..+0.64u)
-			# to ensure the pitch-black void cap NEVER slices in front of torch-mounted rock faces!
-			var shift := lerpf(0.48, 0.64, org) if is_mine else lerpf(0.26, 0.44, org)
-			csdf[idx] = sd - shift
+			# Recess the watertight backing core inside solid rock so 100% of visible wall faces are sculpted Mountains v6 rock!
+			var shift := lerpf(0.48, 0.64, org)
+			var c_val := sd - shift
 
+			# Carve a clean recessed doorway tunnel pocket into the back rock wall at every Up/Down portal!
+			var portal_floor_override := false
+			var portal_fy_val := 0.0
+			for ps: Dictionary in portal_specs:
+				var fc_c: Vector2i = ps.floor_cell
+				var of: Vector2i = ps.out_face
+				var px := float(fc_c.x) + 0.5
+				var pz := float(fc_c.y) + 0.5
+				# Coordinate along_out: 0 at floor_cell center, negative heading INTO the back rock wall!
+				var along_out := (wx - px) * float(of.x) + (wz - pz) * float(of.y)
+				var across := absf((wx - px) * float(-of.y) + (wz - pz) * float(of.x))
+				var half_w := 0.92 if is_mine else 1.32
+				var pocket_back := -1.88 if is_mine else -2.35
+				if along_out <= 0.35 and along_out >= pocket_back - 0.15 and across <= half_w + 0.55:
+					var d_in := maxf(across - half_w, maxf(along_out - 0.15, pocket_back - along_out))
+					c_val = minf(c_val, d_in)
+					if along_out < -0.15 and across <= half_w + 0.30:
+						var t_in := clampf((-0.15 - along_out) / (1.50 if is_mine else 1.85), 0.0, 1.0)
+						var bfy := float(ps.get("base_fy", floor_lift))
+						var dy_p := 0.0
+						if bool(ps.is_down):
+							dy_p = (-0.28 if is_mine else -0.48) * t_in
+						elif bool(ps.is_surface):
+							dy_p = (0.09 if is_mine else 0.16) * t_in
+						elif not is_mine:
+							# Cave L2+ Up visibly rises upward into the upper cavern tunnel!
+							dy_p = 0.40 * t_in
+						portal_floor_override = true
+						portal_fy_val = bfy + dy_p
+
+			csdf[idx] = c_val
 			top_h[idx] = _eval_top_height(states, gw, base, portals, wx, wz, wall_h, wall_h_var, rim_h, rim_h_var, mouth_rise, seed_val)
-			floor_y[idx] = _eval_floor_y(wx, wz, csdf[idx], floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
+			floor_y[idx] = portal_fy_val if portal_floor_override else _eval_floor_y(wx, wz, csdf[idx], floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
 
 	# Exact world-space central-difference floor normals (bit-for-bit identical across chunk borders -> ZERO floor seams!)
 	for iz in n_grid:
@@ -925,7 +1367,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						var p10 := Vector3(x1, top_h[k10], z0)
 						var p11 := Vector3(x1, top_h[k11], z1)
 						var p01 := Vector3(x0, top_h[k01], z1)
-						_emit_cap_poly(verts, norms, colors, uvs, indices, [p00, p10, p11, p01], [v00, v10, v11, v01], fade_start, fade_width, chunk_origin_w, seed_val, is_mine)
+						_emit_cap_poly(verts, norms, colors, uvs, indices, [p00, p10, p11, p01], [v00, v10, v11, v01], fade_start, fade_width, chunk_origin_w, seed_val, true)
 					else:
 						var corners_xz: Array[Vector2] = [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]
 						var vals: Array[float] = [v00, v10, v11, v01]
@@ -936,13 +1378,12 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 							verts, norms, colors, uvs, indices,
 							corners_xz, vals, hs, fys, fns, mask,
 							chunk_origin_w, states, gw, base,
-							foot_sink, fade_start, fade_width, max_encroach, seed_val, is_mine
+							foot_sink, fade_start, fade_width, max_encroach, seed_val, true
 						)
 
 	# S5-10 / S5-11 Modular rock walls & rubble:
-	# - Mines use the owner-approved Mountains v6 (mk_*) rock kit (buttresses, outcrops, boulders, rubble) with
-	#   underground rock_kit shading for dramatic faceted granite walls & jagged broken foreground rims!
-	# - Caves retain the owner-approved v20 sculpted cavern wall kit.
+	# BOTH Caves and Mines use the owner-approved Mountains v6 (mk_*) rock kit (buttresses, outcrops, boulders, rubble)
+	# with underground rock_kit shading for dramatic faceted granite walls & jagged broken foreground rims!
 	var torch_walls := {}
 	var track_set := {}
 	if is_mine:
@@ -950,15 +1391,10 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			torch_walls[tr["cell"] as Vector2i] = true
 		for tc: Vector2i in snap.get("track_cells", []):
 			track_set[tc] = true
-		_plan_mine_mountain_rocks(
-			instances, instance_custom, states, blocked, portals, gw, base, chunk_size, pad,
-			chunk_origin_w, wall_h, rim_h, mouth_rise, seed_val, cfg, torch_walls, track_set
-		)
-	else:
-		_plan_modular_rocks(
-			instances, states, blocked, portals, gw, base, chunk_size, pad,
-			chunk_origin_w, wall_h, rim_h, mouth_rise, seed_val, cfg, torch_walls
-		)
+	_plan_mine_mountain_rocks(
+		instances, instance_custom, states, blocked, portals, gw, base, chunk_size, pad,
+		chunk_origin_w, wall_h, rim_h, mouth_rise, seed_val, cfg, torch_walls, track_set, portal_clear
+	)
 
 	# S5-11 The Mine: reworked 1024px PBR Google Colab rails (straight + seamless 90-deg turns) & wall torches,
 	# plus untouched latest origin/world3d supports (st_mine_beam), carts (st_mine_cart), and rock/dirt piles!
@@ -968,8 +1404,136 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		_plan_mine_props(
 			snap, instances, fx_flames, mover_specs,
 			states, blocked, gw, base, chunk_size, pad, chunk_origin_w,
-			floor_lift, floor_relief, decline_slopes, flat_cells, seed_val
+			floor_lift, floor_relief, decline_slopes, flat_cells, seed_val, portal_clear
 		)
+
+	# Interior Up/Down Doorways:
+	# - Mines: mount our approved 90-deg perpendicular PBR oak portal (`mi_adit_frame.glb`), extend steel rails straight
+	#   through the doorway, and add a flanking warm wall torch beside the portal!
+	# - Caves: frame the carved natural rock doorway cleanly with grounded v20 rock cheeks (zero floating rocks)!
+	# - Both: emit recessed daylight opening + sunlit floor spill at L1 `up`, or pitch-black descending drift at `down` / L2+ `up`!
+	var rect := Rect2i((snap.chunk as Vector2i) * chunk_size, Vector2i(chunk_size, chunk_size))
+	var portal_visuals: Array[Dictionary] = []
+	for ps: Dictionary in portal_specs:
+		var fc_c: Vector2i = ps.floor_cell
+		if not rect.has_point(fc_c):
+			continue
+		var of: Vector2i = ps.out_face
+		var wc: Vector2i = ps.wall_cell
+		var perp := Vector2i(-of.y, of.x)
+		var yaw_p := PI * 0.5 if of == Vector2i(1, 0) else 0.0
+		var lp_fc := Vector2(fc_c - rect.position) + Vector2(0.5, 0.5)
+		var lp_mouth := lp_fc - Vector2(of) * 0.44
+		var fy := _eval_floor_y(float(fc_c.x) + 0.5, float(fc_c.y) + 0.5, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
+		# Sample true world terrain height profile (relative to fy) along the 8 floor-beam segments so the beam/mist
+		# hugs decline_slopes & undulating cave terrain cleanly with ZERO stepped-dirt intersection seams!
+		var is_surf_p := bool(ps.is_surface)
+		var is_dn_p := bool(ps.is_down)
+		var pz_back := -0.98 if is_mine else -2.15
+		var pz_front := 2.25 if (is_mine and is_surf_p) else (0.08 if is_mine else (-0.85 if is_surf_p else -0.35))
+		var f_prof := PackedFloat32Array()
+		f_prof.resize(9)
+		var mouth_w := Vector2(float(fc_c.x) + 0.5, float(fc_c.y) + 0.5) - Vector2(of) * 0.44
+		for si in 9:
+			var lz := lerpf(pz_back, pz_front, float(si) / 8.0)
+			var along_o := lz - 0.44
+			if along_o < -0.15:
+				var t_in := clampf((-0.15 - along_o) / (1.50 if is_mine else 1.85), 0.0, 1.0)
+				if is_dn_p:
+					f_prof[si] = (-0.28 if is_mine else -0.48) * t_in
+				elif is_surf_p:
+					f_prof[si] = (0.09 if is_mine else 0.16) * t_in
+				elif not is_mine:
+					f_prof[si] = 0.40 * t_in
+				else:
+					f_prof[si] = 0.0
+			else:
+				var max_rel := -10.0
+				for lat: float in [-0.65, 0.0, 0.65]:
+					var sw := mouth_w + Vector2(of) * lz + Vector2(perp) * lat
+					var sy := _eval_floor_y(sw.x, sw.y, -1.5, floor_lift, floor_relief, decline_slopes, flat_cells, seed_val)
+					max_rel = maxf(max_rel, sy - fy)
+				f_prof[si] = max_rel
+		# Smooth terrain profile (2-pass max-preserving blend) so mist/sunbeams never crease on discrete decline_slopes steps!
+		for _sm in 2:
+			var sm_p := f_prof.duplicate()
+			for si in range(1, 8):
+				sm_p[si] = maxf(f_prof[si], 0.25 * f_prof[si - 1] + 0.50 * f_prof[si] + 0.25 * f_prof[si + 1])
+			f_prof = sm_p
+		portal_visuals.append({
+			"pos": Vector3(lp_mouth.x, fy, lp_mouth.y),
+			"out_face": of,
+			"is_mine": is_mine,
+			"is_surface": is_surf_p,
+			"is_down": is_dn_p,
+			"floor_profile": f_prof,
+		})
+		if is_mine:
+			# Mount our approved 90-degree perpendicular Cycles PBR oak timber portal FLUSH in the carved rock opening!
+			_add_inst(instances, "mi_adit_frame", Vector3(lp_mouth.x, fy - 0.04, lp_mouth.y), yaw_p, Vector3(0.62, 0.64, 0.62))
+			# Tailor-made compact Mountains v6 cheek shoulders tightly hugging OUTSIDE the timber frame (ZERO rock inside doorway!)
+			for sgn: int in [-1, 1]:
+				var cpos := lp_mouth + Vector2(perp * sgn) * 1.58 - Vector2(of) * 0.24
+				var cyaw := (deg_to_rad(28.0) if of == Vector2i(0, 1) else deg_to_rad(62.0)) + float(sgn) * 0.16
+				var bpid := "mk_boulder_a" if sgn < 0 else "mk_boulder_b"
+				_add_mk(instances, instance_custom, bpid, sgn > 0, Vector3(cpos.x, fy - 0.08, cpos.y), cyaw, Vector3(0.64, 1.24, 0.64), 0.0, 0.35 + float(sgn) * 0.2, 1.50, false)
+				var foot_p := lp_mouth + Vector2(perp * sgn) * 1.24 + Vector2(of) * 0.24
+				_add_mk(instances, instance_custom, "mk_boulder_c", sgn < 0, Vector3(foot_p.x, fy - 0.06, foot_p.y), PI * 0.25, Vector3(0.48, 0.52, 0.46), 0.0, 0.65, 0.48, true)
+			# Extend continuous steel rails straight through the timber doorway, pitched cleanly along the exact carved slope!
+			var rail_yaw := 0.0 if of.y != 0 else PI * 0.5
+			if not track_set.has(fc_c):
+				_add_inst(instances, "mi_rail_straight", Vector3(lp_fc.x, fy + 0.006, lp_fc.y), rail_yaw, Vector3.ONE)
+			var lp_in := lp_fc - Vector2(of) * 1.0
+			var fy_in := fy + (-0.15 if bool(ps.is_down) else (0.048 if bool(ps.is_surface) else 0.0)) + 0.010
+			var pitch_r := (-0.19 if bool(ps.is_down) else (0.06 if bool(ps.is_surface) else 0.0))
+			if not instances.has("mi_rail_straight"):
+				instances["mi_rail_straight"] = []
+			var rb := Basis(Vector3.UP, yaw_p) * Basis(Vector3.RIGHT, pitch_r)
+			(instances["mi_rail_straight"] as Array).append(Transform3D(rb, Vector3(lp_in.x, fy_in, lp_in.y)))
+			# Mount a warm flickering wall torch on the 100% camera-visible outer timber post!
+			# For South-facing (0,+1), +perp is (-1,0) upper-left post; for East-facing (+1,0), -perp is (0,-1) upper-right post!
+			var torch_side := 1.0 if of == Vector2i(0, 1) else -1.0
+			var tsc := 0.74
+			var tp := lp_mouth + Vector2(perp) * (0.86 * torch_side) + Vector2(of) * 0.22
+			var tpos := Vector3(tp.x, fy + 1.12, tp.y)
+			_add_inst(instances, "mi_torch_wall", tpos, yaw_p, Vector3(tsc, tsc, tsc))
+			var cup_w := tpos + Basis(Vector3.UP, yaw_p) * (Vector3(0.0, 0.3082, 0.2419) * tsc)
+			fx_flames.append({"pos": cup_w, "power": 1.22, "coal": false})
+		else:
+			# Caves: 100% Mountains v6 (mk_*) natural granite fault-cleft portal matching the surrounding cave walls
+			# and owner-approved exterior cave mouths!
+			# Uses exact diagonal camera symmetry (x <-> z, yaw -> 90 - yaw, mirror flip) between South (0,+1) and East (+1,0)
+			# so ZERO open -Z backs are ever visible and ZERO floating rocks exist (100% ground-rooted)!
+			var is_east_f := (of == Vector2i(1, 0))
+			var _place_cave_mk := func(pid: String, lx: float, lz: float, dy: float, yaw_deg: float, sc3: Vector3, mir: bool, nat_h: float, is_rim_f: bool) -> void:
+				var p_x := lz if is_east_f else lx
+				var p_z := lx if is_east_f else lz
+				var y_rad := deg_to_rad(90.0 - yaw_deg if is_east_f else yaw_deg)
+				var m_flag := (not mir) if is_east_f else mir
+				_add_mk(instances, instance_custom, pid, m_flag, Vector3(lp_mouth.x + p_x, fy + dy, lp_mouth.y + p_z), y_rad, sc3, 0.0, 0.42, nat_h * sc3.y + dy, is_rim_f)
+
+			# 1. Left & Right tall ground-rooted Mountains v6 granite portal jaws framing a wider ~1.95m opening!
+			#    Left jaw = terraced mk_outcrop_a, Right jaw = sheer vertical mk_buttress_b!
+			_place_cave_mk.call("mk_outcrop_a", -1.68, -0.22, -0.14, 34.0, Vector3(0.38, 0.46, 0.36), false, 4.31, false)
+			_place_cave_mk.call("mk_buttress_b", 1.44, -0.34, -0.36, 46.0, Vector3(0.20, 0.185, 0.19), false, 12.01, false)
+
+			# 2. Recessed inner tunnel granite cheeks deepening the wide 3D opening into the mountain!
+			_place_cave_mk.call("mk_boulder_a", -1.36, -0.96, -0.14, 40.0, Vector3(0.68, 1.36, 0.66), false, 1.22, false)
+			_place_cave_mk.call("mk_boulder_b",  1.34, -0.98, -0.14, 52.0, Vector3(0.66, 1.32, 0.66), true,  1.28, false)
+
+			# 3. Outer shoulder outcrops bonding seamlessly into the adjacent Mountains v6 cave walls!
+			_place_cave_mk.call("mk_boulder_b", -2.02,  0.10, -0.10, 32.0, Vector3(0.72, 1.22, 0.68), true,  1.28, false)
+			_place_cave_mk.call("mk_boulder_a",  1.92,  0.04, -0.10, 56.0, Vector3(0.72, 1.20, 0.68), false, 1.22, false)
+
+			# 4. Ground-rooted wall-foot granite curb stones & scree funneling the open earthen path cleanly into the opening!
+			#    (ZERO stairs, wide central trail stays 100% open and walkable!)
+			var curb_dy := -0.10 if is_dn_p else (0.04 if not is_surf_p else -0.04)
+			_place_cave_mk.call("mk_boulder_c", -1.24,  0.34, -0.06, 42.0, Vector3(0.56, 0.56, 0.52), false, 0.84, true)
+			_place_cave_mk.call("mk_boulder_c",  1.22,  0.36, -0.06, 48.0, Vector3(0.54, 0.54, 0.50), true,  0.84, true)
+			_place_cave_mk.call("mk_boulder_d", -1.10,  0.96, -0.05, 38.0, Vector3(0.68, 0.62, 0.62), true,  0.56, true)
+			_place_cave_mk.call("mk_boulder_d",  1.10,  0.94, -0.05, 52.0, Vector3(0.66, 0.60, 0.60), false, 0.56, true)
+			_place_cave_mk.call("mk_rubble_a",  -0.98,  0.08, curb_dy, 45.0, Vector3(0.58, 0.54, 0.58), false, 0.28, true)
+			_place_cave_mk.call("mk_rubble_a",   0.98,  0.10, curb_dy, 45.0, Vector3(0.58, 0.54, 0.58), true,  0.28, true)
 
 	return {
 		"verts": verts,
@@ -981,6 +1545,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		"instance_custom": instance_custom,
 		"fx_flames": fx_flames,
 		"mover_specs": mover_specs,
+		"portal_visuals": portal_visuals,
 		"wall_count": wall_vert_count,
 	}
 
@@ -1038,7 +1603,8 @@ static func _plan_mine_mountain_rocks(
 	states: PackedByteArray, blocked: PackedByteArray, portals: Array,
 	gw: int, base: Vector2i, chunk_size: int, pad: int,
 	chunk_origin_w: Vector2, wall_h: float, rim_h: float, mouth_rise: float,
-	seed_val: int, _cfg: Dictionary, torch_walls: Dictionary, track_set: Dictionary
+	seed_val: int, _cfg: Dictionary, torch_walls: Dictionary, track_set: Dictionary,
+	portal_clear: Dictionary = {}
 ) -> void:
 	var boulders := ["mk_boulder_a", "mk_boulder_b", "mk_boulder_c"]
 	var small_boulders := ["mk_boulder_c", "mk_boulder_d"]
@@ -1057,6 +1623,8 @@ static func _plan_mine_mountain_rocks(
 			if not (rock_nx and rock_nz):
 				continue
 			var world_c := base + Vector2i(gx, gz)
+			if portal_clear.has(world_c + Vector2i(-1, 0)) or portal_clear.has(world_c + Vector2i(0, -1)) or portal_clear.has(world_c + Vector2i(-1, -1)):
+				continue
 			var cdice := hash([seed_val, world_c, 901])
 			var crng := RandomNumberGenerator.new()
 			crng.seed = cdice
@@ -1081,6 +1649,8 @@ static func _plan_mine_mountain_rocks(
 			var cell_mid := Vector2(float(cx) + 0.5, float(cy) + 0.5)
 
 			if st == T:
+				if portal_clear.has(world_c):
+					continue
 				var floor_dirs: Array[Vector2i] = []
 				for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
 					var fx := gx + d.x
@@ -1435,10 +2005,11 @@ static func _plan_mine_props(
 	snap: Dictionary, instances: Dictionary, fx_flames: Array[Dictionary], mover_specs: Array[Dictionary],
 	states: PackedByteArray, blocked: PackedByteArray, gw: int, base: Vector2i, chunk_size: int, pad: int,
 	chunk_origin_w: Vector2, floor_lift: float, floor_relief: float,
-	decline_slopes: Dictionary, flat_cells: Dictionary, seed_val: int
+	decline_slopes: Dictionary, flat_cells: Dictionary, seed_val: int,
+	portal_clear: Dictionary = {}
 ) -> void:
 	var chunk: Vector2i = snap.chunk
-	var rect := Rect2i(chunk * chunk_size, Vector2i(chunk_size, chunk_size))
+	var rect := Rect2i((snap.chunk as Vector2i) * chunk_size, Vector2i(chunk_size, chunk_size))
 	var track_cells: Array = snap.get("track_cells", [])
 	var track_set := {}
 	var track_straight_dir := {} # Vector2i cell -> Vector2i along direction (ONLY for straight cells!)
@@ -1503,7 +2074,11 @@ static func _plan_mine_props(
 			return F
 		return int(states[gz0 * gw + gx0])
 
+	var portals_list: Array = snap.get("portals", [])
 	var _too_close_torch_or_beam := func(ac: Vector2i) -> bool:
+		for pt: Vector2i in portals_list:
+			if (pt - ac).length_squared() <= 5:
+				return true
 		for twc: Vector2i in torch_placed:
 			if (twc - ac).length_squared() <= 3:
 				return true
@@ -1546,7 +2121,7 @@ static func _plan_mine_props(
 	for cy in chunk_size:
 		for cx in chunk_size:
 			var wc := rect.position + Vector2i(cx, cy)
-			if _state_at.call(wc) != T or _too_close_torch_or_beam.call(wc):
+			if _state_at.call(wc) != T or _too_close_torch_or_beam.call(wc) or portal_clear.has(wc):
 				continue
 			for face: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:
 				var along := Vector2i(-face.y, face.x)
@@ -1685,7 +2260,8 @@ static func _plan_modular_rocks(
 	states: PackedByteArray, blocked: PackedByteArray, portals: Array,
 	gw: int, base: Vector2i, chunk_size: int, pad: int,
 	chunk_origin_w: Vector2, wall_h: float, rim_h: float, mouth_rise: float,
-	seed_val: int, cfg: Dictionary, torch_walls: Dictionary = {}
+	seed_val: int, cfg: Dictionary, torch_walls: Dictionary = {},
+	portal_clear: Dictionary = {}
 ) -> void:
 	var cliffs := ["mi_rock_cliff_a", "mi_rock_cliff_b", "mi_rock_cliff_c"]
 	var rims := ["mi_rock_rim_a", "mi_rock_rim_b", "mi_rock_rim_c"]
@@ -1711,7 +2287,7 @@ static func _plan_modular_rocks(
 				var rock_nx := gx > 0 and states[gz * gw + (gx - 1)] == T
 				var rock_nz := gz > 0 and states[(gz - 1) * gw + gx] == T
 				var is_blk := blocked[gz * gw + gx] != 0
-				if rock_nx and rock_nz:
+				if rock_nx and rock_nz and not portal_clear.has(world_c + Vector2i(-1, 0)) and not portal_clear.has(world_c + Vector2i(0, -1)) and not portal_clear.has(world_c + Vector2i(-1, -1)):
 					var cdice := hash([seed_val, world_c, 401])
 					var crng := RandomNumberGenerator.new()
 					crng.seed = cdice
@@ -1771,6 +2347,8 @@ static func _plan_modular_rocks(
 				continue
 
 			if st == T:
+				if portal_clear.has(world_c):
+					continue
 				# Monumental fractured back-wall cliff columns facing adjacent floor cells!
 				# Local GLB front is +Z (max front skirt at +0.46), back fade is -Z.
 				# Placing center at cell_mid + out_v * 0.08 keeps front skirt strictly <= +0.08u into floor cell!

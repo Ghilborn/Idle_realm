@@ -5,10 +5,15 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ---
 
-## S5-10: Caves and Mines (Rock Walls & Floors)
+## S5-10: Caves and Mines (Rock Walls & Floors + Unified Mountains v6 Cave Walls & Carved Portals)
 
-- **Status:** DONE (v25; ready for owner review)
-- **Commits:** `5ac78d5a` (`S5-10: sculpted cavern walls, floors, rock kit, shader, and tests`), `523122a9` (`HOOK: register Cave3D in World3DView.LAYERS`), merged `origin/world3d` (`a7e76b9f`)
+- **Status:** FULLY APPROVED BY OWNER (Mountains v6 unified cave walls + carved Mountains v6 `up`/`down` portals with low-angle natural volumetric sunlight `v21`, commit `576660eb`)
+- **Commits:** `5ac78d5a`, `523122a9` (`HOOK: register Cave3D in World3DView.LAYERS`), `576660eb` (`S5-10/S5-11: Mountains v6 cave walls and carved interior up/down portals with volumetric daylight`)
+- **Owner's latest feedback addressed (`v21` APPROVED):**
+  - Unified Caves to use the exact same **Mountains v6 (`mk_*`)** sculpted granite rock walls, broken foreground rims, and wall-foot talus as Mines (~30% lighter geometry: ~61–64k tris, 15–19 draw calls per active chunk).
+  - Rebuilt Cave interior `up` (surface exit on L1, rising earthen ascent trail on L2+) and `down` (sloping-down earthen descent trail into subterranean darkness) doorways 100% from widened, ground-rooted Mountains v6 granite rock jaws (exact SW/SE diagonal reflection, zero stairs, open floors).
+  - Replaced flat portal cards/floor overlays with natural low-angle volumetric sunlight beams (`PORTAL_SUNBEAM_SHADER` modes `11`/`12`) + real PBR `LightGrid` outdoor daylight pools (`flame = 2.40`) over real textured cave floor, verified in both smooth and `--voxel=0.0625` modes.
+  - Added full-level 3D isometric diorama overview (`layout_v3_3d_cave_1.png`) and approved interior exit renders (`interior_v21_cave_*.png`).
 - **HOOK commits:** `523122a9` — `HOOK: register Cave3D in World3DView.LAYERS` (adds `["Cave3D", "res://scripts/world3d/cave_3d.gd"]` to `LAYERS` in `scripts/world3d/world_3d_view.gd`)
 - **Files added / changed:**
   - `scripts/world3d/cave_3d.gd`
@@ -55,7 +60,16 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-11: The Mine (Mountains v6 Rock Kit + Timber, Rails, Carts, Ore & Torches)
 
-- **Status:** MOUNTAINS V6 UPGRADE + REVIEWER POLISH COMPLETE — READY FOR OWNER APPROVAL (fresh AAA reviewer **8.2 / 10 PASS** on v5 + reviewer polish notes applied & compared side-by-side; all tests pass)
+- **Status:** FULLY APPROVED BY OWNER (Mountains v6 mines + reviewer polish, recessed SW & SE flush-mountain cave/mine entrances `f71fc8e4`, carved interior `up`/`down` timbered adit portals `576660eb`, isolated `HOOK:` commit `4a00f13d`)
+- **Commits:** `f71fc8e4` (`S5-11: recessed cave and mine mountain entrances (SW and SE) with oak adit portal`), `576660eb` (`S5-10/S5-11: Mountains v6 cave walls and carved interior up/down portals with volumetric daylight`), `4a00f13d` (`HOOK: disable legacy st_cave stand-ins in data/world3d/things.json for PoiLayer entrances`)
+- **Follow-up owner requests approved:**
+  - **Exterior Above-Ground Cave & Mine Entrances (SW `+Z` & SE `+X` facings — `scripts/world3d/poi_layer.gd`, `tools/world3d/pieces/mine_portal.py`/`.blend`, `assets/world3d/pieces/mi_adit_frame.glb/_col.png/_nrm.png`):**
+    - Natural flush-in-mountain cave clefts (+50% larger, 100% ground-rooted Mountains v6 rocks, zero dome protrusion, zero floating rocks, both SW & SE facings).
+    - Traditional recessed mine adit entrances (+50% larger, dead-vertical 90° 1024px Cycles PBR oak portal `mi_adit_frame.glb` with full unobstructed `3.64m` cap beam, 2 front `st_brazier` bowls, owner's 3D smelter `sn_smelter_m.glb`, seamless curved steel rails, 4 deterministic yard variants, both SW & SE facings).
+    - Isolated `HOOK:` commit `4a00f13d` disables legacy protruding `st_cave` entries in `data/world3d/things.json` (`"cave_mouth": []`, `"mine_entrance": []`).
+  - **Interior Mine `up` & `down` Portals (`v21` APPROVED — `scripts/world3d/cave_3d.gd`):**
+    - Recessed `mi_adit_frame.glb` timber portal with continuous unobstructed steel rails & dark wooden ties running straight into the drift (zero light smear over rails; `base_fy`-anchored throat floor so pitched rails sit flush with zero vertical step), camera-visible flanking wall torch, realistic sunlit outdoor vista + subtle golden sunbeam on L1 exit (`up`), pitch-black subterranean drift on L1 `down` and L2 `up`, verified in smooth & `--voxel=0.0625`.
+  - **Approved follow-up samples (beside this file):** `mouth_5x_v2_cave_1.png`, `mouth_5x_v3_mine_1.png`, `mouth_se_v2_cave_phone.png`, `mouth_se_v2_mine_phone.png`, `mouth_se_v2_mine_closeup.png`, `interior_v21_mine_l1_up_{phone,close,voxel}.png`, `interior_v21_mine_l1_down_close.png`, `interior_v21_mine_l2_up_close.png`, `layout_v3_3d_mine_1.png`.
 - **Owner's feedback addressed:**
   - **Mountains v6 (`mk_*`) Underground Rock Upgrade:** Replaced procedural mine rock walls/rims with the owner-approved Mountains v6 rock kit merged from `origin/world3d` (`7e6a024b`: `mk_outcrop_a`, `mk_buttress_a`, `mk_buttress_b`, `mk_boulder_a..d`, `mk_rubble_a`, plus left-right mirrored `~` variants via `Mountains3D.mesh_of`), driven by a dedicated underground PBR shader (`shaders/world3d/cave_rock_kit.gdshader`) that reuses `mk_rock_n.png`, `mk_rock_c.png` (with outdoor green moss neutralized for subterranean granite), and view-aligned `mk_grain.png` with directional-gradient `LightGrid` warm torchlight, cool slate cavern ambient, pure-black void caps/backing above ~1.5-cell back walls, and exact `--voxel=0.0625` parity. Caves (`is_mine == false`) remain locked on owner-approved v20 walls.
   - **Reviewer Polish Pass Applied:** Masked cool ambient & rail sheen strictly by wall-occluded local `LightGrid` luminance (`cave_rock_kit.gdshader`, `mine_colab.gdshader`) to black out distant disconnected upper-void corridors & rails in Mine 2/3, removed Mine 3 lower-crevice orange `lava_glow` slivers, made upper-wall `void_fade` strictly monotonic with height, tightened `mk_*` yaw within ±20° of camera azimuth (`rock_section.json`), swapped inside corners to ribbed `mk_outcrop_a`, and toned down Mine 2 peak highlights (`alb 0.80`, highlight roll-off `0.38`).
@@ -93,13 +107,16 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
   - `tools\check.ps1 -Only "world3d: mine"`: 3 passed, 0 failed, 32 checks (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: mining"`: 1 passed, 0 failed, 3 checks (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: cave"`: 4 passed, 0 failed, 11 checks (`CHECK PASSED`, 0 encroachment violations across 20 layouts).
-- **What is left:** Owner approval on Mountains v6 mine (v5) shots (and optional upper-void ambient trim on Mine 2/3 if requested).
+- **What is left:** None — S5-11 (mine interiors, interior exits, and SW/SE mountain entrances) fully approved by owner.
 
 ---
 
 ## S5-12: Crypts and Tombs
 
-- **Status:** FULLY APPROVED BY OWNER (Main rooms v14 `11930bd1`, wall-embedded Stairs Up + sunken wrought-iron Stairs Down v7 `6195067a`, merged `origin/world3d` `10d9fdab`)
+- **Status:** FULLY APPROVED BY OWNER (Main rooms v14 `11930bd1`, wall-embedded Stairs Up + sunken wrought-iron Stairs Down v7 `6195067a`, branching side-wing & dead-end treasure vault layout overhaul `825cbe63`)
+- **Branching Crypt Layout Overhaul (`HOOK:` commit `825cbe63` in `scripts/world/dungeons.gd` — APPROVED):**
+  - Replaced single-route linear crypt room chaining with a compact main spine (`UP` -> grand vaulted halls -> `DOWN` / `Boss Chamber`), **2–3 branching side chambers**, **1 optional shortcut loop** (never bridging dead-end vaults), and **3–4 dedicated single-entry dead-end treasure vaults** (including multi-room side spurs), with treasure chests placed inside the dead-end treasure vaults (plus the boss chest in the open Boss Chamber).
+  - Samples beside this file: `crypt_branch_v2_3d_a1.png`, `crypt_branch_v2_2d_a1.png`, `crypt_branch_v2_3d_aboss.png`, `crypt_branch_v2_2d_aboss.png`.
 - **Owner's feedback addressed:**
   - **Main Rooms & Both Crypt Exits (APPROVED):** *"Approved"* on v14 main rooms; *"Approved. Continue with cemetary"* after reviewing v7 wall-embedded Stairs Up (with flanking braziers, no statues) and sunken wrought-iron Stairs Down.
   - **Wall-Embedded D2R Crypt Exits (v7, exact crypt wall width/thickness & height, flanked by braziers):**
@@ -183,10 +200,9 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
   - `crypt_g3d_v17_hall_phone.png` / `crypt_g3d_v17_hall_closeup.png` (Crypt reusing real `Ground3D` `STONE_FLOOR` ground tiles)
 - **Budgets:**
   - Full 4× (~38×38m) connected 3-tier necropolis POI: 720,035 total tris across entire 4-quadrant necropolis (visible phone portrait frustum ~110k–145k tris), **34 draw calls**, 8 lights (2 cathedral glow + 6 pathway pole lanterns).
-- **Tests (full final verification across all required suites):**
-  - `tools\check.ps1 -Only "world3d"`: 168 passed, 0 failed, 171,957 checks (0 test failures; upstream headless Viewport exit notice in `front_layer.gd`/`test_w3_trees.gd`).
-  - `tools\check.ps1 -Only "mine"`: 22 passed, 0 failed, 178,104 checks (`CHECK PASSED`).
-  - `tools\check.ps1 -Only "dungeon"`: 14 passed, 0 failed, 7,160 checks (`CHECK PASSED`).
-  - `tools\check.ps1 -Only "swamp"`: 12 passed, 0 failed, 3,188 checks (0 test failures; upstream headless Viewport exit notice).
-  - `tools\check.ps1 -Only "world3d: graveyard"` + `"world3d: PoiLayer"`: 2 passed, 0 failed, 27 checks (`CHECK PASSED`).
-- **What is left:** None — S5-15 fully approved by owner. Next owner follow-up task queued: flush-mountain above-ground cave & mine entrances.
+- **Tests (final post-merge verification after `origin/world3d` merge `07ff7429`):**
+  - `tools\check.ps1 -Only "world3d"`: **187 passed, 0 failed, 183,385 checks** (0 test failures; upstream headless renderer exit notice in `ambient_life.gd`/`test_w3_town.gd`).
+  - `tools\check.ps1 -Only "dungeon"`: **15 passed, 0 failed, 9,302 checks** (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "swamp"`: **12 passed, 0 failed, 3,190 checks** (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "mine"` + direct underground suites: **24/24 passed** (`world3d: mine` 3/3, 32 checks; `world3d: interior` 1/1, 12 checks; `world3d: PoiLayer` 2/2, 15 checks; `world3d: cave` 4/4, 11 checks; `world3d: crypt` 2/2, 84 checks; all `mines:` gameplay tests passed, 178,124 checks).
+- **What is left:** None — all four tasks (`S5-10`, `S5-11`, `S5-12`, `S5-15`) plus owner follow-up work (SW/SE flush-mountain cave & mine entrances, unified Mountains v6 cave walls, carved interior `up`/`down` portals with volumetric daylight, and branching crypt layouts with dead-end treasure vaults) are 100% owner-approved, merged with `origin/world3d`, verified, and pushed to `agent/underground`.

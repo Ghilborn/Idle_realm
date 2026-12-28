@@ -3,11 +3,12 @@ extends SceneTree
 ## Run three times, with a work folder: this with `-- out <dir>`, blender -b --python tools/world3d/swamp_lighten.py -- <dir>, this with `-- in <dir>`.
 
 const IDS: Array[String] = ["fern", "cattails", "glowplant", "patch", "shroom_1", "shroom_2", "shroom_3"]
+const SMALL: Array[String] = ["shroom_1_small", "shroom_2_small", "shroom_3_small"]  # the little ones at the feet of the great
 
 
 func _initialize() -> void:
 	var o := OS.get_cmdline_user_args()
-	for id in IDS:
+	for id in IDS + (SMALL if o[0] == "in" else []):
 		if o[0] == "out":
 			var mesh := load("res://assets/world3d/swamp/%s.res" % id) as ArrayMesh
 			var a := mesh.surface_get_arrays(0)
@@ -43,6 +44,6 @@ func _initialize() -> void:
 				st.set_normal(nor[i])
 				st.add_vertex(at[i])
 			st.index()
-			ResourceSaver.save(st.commit(), "res://assets/world3d/swamp/%s_far.res" % id, ResourceSaver.FLAG_COMPRESS)
+			ResourceSaver.save(st.commit(), "res://assets/world3d/swamp/%s.res" % (id if id in SMALL else id + "_far"), ResourceSaver.FLAG_COMPRESS)
 			print(id, " ", n / 3)
 	quit()

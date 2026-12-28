@@ -2,10 +2,11 @@
 import json, sys
 import bpy, numpy as np
 
-MOST = {"fern": 420, "cattails": 420, "glowplant": 420, "patch": 480, "shroom_1": 1800, "shroom_2": 1800, "shroom_3": 2000}
+MOST = {"fern": 420, "cattails": 420, "glowplant": 420, "patch": 480, "shroom_1": 1800, "shroom_2": 1800, "shroom_3": 2000,
+        "shroom_1_small": 520, "shroom_2_small": 520, "shroom_3_small": 560}  # (..._small: the little ones at the feet of the great)
 work = sys.argv[sys.argv.index("--") + 1]
 for name, most in MOST.items():
-    with open(f"{work}/{name}.in", "rb") as f:
+    with open(f"{work}/{name.replace('_small', '')}.in", "rb") as f:
         n, m, has_col, has_uv = json.loads(f.readline())
         read = lambda k, w, t="<f4": np.frombuffer(f.read(k * w * 4), t).reshape(k, w)
         at, nor = read(n, 3), read(n, 3)

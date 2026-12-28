@@ -31,6 +31,9 @@ const CR_FURNISH_PIECES := [
 const CR_STUB_PIECES := [
 	"cr_rubble", "cr_bones",
 ]
+const GY_CRYPT_PIECES := [
+	"gy_crypt_entrance",
+]
 const GY_PROP_PIECES := [
 	"gy_candles", "gy_crow",
 ]
@@ -132,40 +135,49 @@ void fragment() {
 	vec2 d = (uv0 - 0.5) * 2.0;
 	float rim = smoothstep(1.0, 0.82, max(abs(d.x), abs(d.y)));
 
-	// Organic winding worn dirt track looping around the cathedral terrace + leading South to the gate!
+	// Organic winding worn dirt ring road circling the grand cathedral terrace + 4 branching trails across the 4x necropolis!
 	vec2 rel = lp.xz - terrace_center;
-	float ring_d = abs(length(rel * vec2(0.88, 0.82)) - 5.15 + (fbm(at.xz * 0.35) - 0.5) * 1.4);
-	float south_path = abs(rel.x + (fbm(at.xz * 0.42 + 3.1) - 0.5) * 1.35) * (rel.y > 2.0 ? 1.0 : 4.0);
-	float on_track = max(smoothstep(1.65, 0.25, ring_d), smoothstep(1.45, 0.20, south_path));
+	float r_dist = length(rel * vec2(0.92, 0.86));
+	float ring_d = abs(r_dist - 6.85 + (fbm(at.xz * 0.24) - 0.5) * 1.9);
+	float outer_ring = abs(r_dist - 14.2 + (fbm(at.xz * 0.18 + 6.4) - 0.5) * 2.6);
+	float south_path = abs(rel.x + (fbm(at.xz * 0.30 + 3.1) - 0.5) * 2.1) * (rel.y > 2.5 ? 1.0 : 4.0);
+	float diag_sw = abs((rel.x + rel.y) * 0.707 + (fbm(at.xz * 0.28 + 8.3) - 0.5) * 2.0) * (r_dist > 5.0 ? 1.0 : 4.0);
+	float diag_se = abs((rel.x - rel.y) * 0.707 + (fbm(at.xz * 0.28 - 4.7) - 0.5) * 2.0) * (r_dist > 5.5 ? 1.0 : 4.0);
+	float on_track = max(
+		max(smoothstep(1.95, 0.28, ring_d), smoothstep(1.65, 0.22, south_path)),
+		max(smoothstep(1.55, 0.28, outer_ring) * 0.75, max(smoothstep(1.45, 0.25, diag_sw), smoothstep(1.45, 0.25, diag_se)) * 0.85)
+	);
 
-	float m_macro = fbm(at.xz * 0.32 + 2.4);
+	float m_macro = fbm(at.xz * 0.26 + 2.4);
 	float m_tuft = fbm(at.xz * 1.85 + 5.2);
-	float m_rut = fbm(at.xz * vec2(1.4, 0.55) + 4.3);
+	float m_rut = fbm(at.xz * vec2(1.35, 0.52) + 4.3);
 	float grit = ground_h(at.xz);
-	float pebble = smoothstep(0.66, 0.84, grit);
-	float moss_patch = smoothstep(0.56, 0.78, fbm(at.xz * 0.72 - 7.4));
+	float pebble = smoothstep(0.65, 0.83, grit);
+	float moss_patch = smoothstep(0.56, 0.78, fbm(at.xz * 0.68 - 7.4));
+	float puddle = smoothstep(0.73, 0.85, fbm(at.xz * 0.62 + 12.1)) * on_track;
 
-	// Analytic micro-bump normal so live sun rakes across every pebble, rut & dirt clod!
+	// Analytic micro-bump normal so live sun rakes across every pebble, wheel rut & dirt clod!
 	float eps = 0.045;
 	float gx = ground_h(at.xz + vec2(eps, 0.0)) - ground_h(at.xz - vec2(eps, 0.0));
 	float gz = ground_h(at.xz + vec2(0.0, eps)) - ground_h(at.xz - vec2(0.0, eps));
-	vec3 wn = normalize(vec3(-gx * 1.85, 1.0, -gz * 1.85));
+	vec3 wn = normalize(vec3(-gx * 1.95 * (1.0 - puddle * 0.85), 1.0, -gz * 1.95 * (1.0 - puddle * 0.85)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 
-	// Reference-matched rich dark cemetery palette: weathered olive-brown turf + rocky dusty dirt path + dark mud ruts + pale cobbles!
-	vec3 grass_dark = vec3(0.095, 0.125, 0.058) * (0.65 + 0.75 * m_tuft);
-	vec3 grass_dry = vec3(0.165, 0.165, 0.088) * (0.70 + 0.65 * m_tuft);
+	// Reference-matched brooding dark cemetery earth: dark olive-brown turf + rocky dusty dirt tracks + dark mud ruts + damp puddles!
+	vec3 grass_dark = vec3(0.088, 0.112, 0.052) * (0.65 + 0.75 * m_tuft);
+	vec3 grass_dry = vec3(0.152, 0.150, 0.080) * (0.70 + 0.65 * m_tuft);
 	vec3 grass_c = mix(grass_dark, grass_dry, smoothstep(0.32, 0.72, m_tuft));
-	vec3 dirt_path = vec3(0.215, 0.175, 0.132) * (0.62 + 0.76 * grit);
-	vec3 mud_rut = vec3(0.090, 0.072, 0.056) * (0.75 + 0.50 * grit);
-	vec3 gravel_c = vec3(0.31, 0.30, 0.27);
+	vec3 dirt_path = vec3(0.205, 0.168, 0.130) * (0.62 + 0.76 * grit);
+	vec3 mud_rut = vec3(0.082, 0.066, 0.052) * (0.75 + 0.50 * grit);
+	vec3 gravel_c = vec3(0.29, 0.28, 0.25);
 
-	float dirt_w = clamp(smoothstep(0.38, 0.72, m_macro) * 0.62 + on_track * 0.82, 0.0, 1.0);
+	float dirt_w = clamp(smoothstep(0.40, 0.74, m_macro) * 0.55 + on_track * 0.88, 0.0, 1.0);
 	vec3 alb = mix(grass_c, dirt_path, dirt_w);
-	alb = mix(alb, vec3(0.085, 0.135, 0.055), moss_patch * (1.0 - on_track * 0.7) * 0.42);
-	alb = mix(alb, mud_rut, smoothstep(0.52, 0.78, m_rut) * (0.38 + on_track * 0.38));
-	alb = mix(alb, gravel_c, pebble * (0.28 + on_track * 0.35));
-	alb *= (0.78 + 0.42 * grit) * blk;
+	alb = mix(alb, vec3(0.075, 0.118, 0.050), moss_patch * (1.0 - on_track * 0.7) * 0.42);
+	alb = mix(alb, mud_rut, smoothstep(0.52, 0.78, m_rut) * (0.36 + on_track * 0.42));
+	alb = mix(alb, gravel_c, pebble * (0.28 + on_track * 0.40));
+	alb = mix(alb, vec3(0.13, 0.14, 0.15), puddle * 0.55);
+	alb *= (0.76 + 0.44 * grit) * blk;
 
 	vec3 sky_eff = max(w3_sky, vec3(0.030, 0.048, 0.090));
 	vec3 lit_amb = sky_eff * 0.78 + w3_sun * (1.0 - w3_live_sun) * (0.12 + max(-w3_sun_dir.y, 0.0));
@@ -230,57 +242,44 @@ void vertex() {
 void fragment() {
 	float night = smoothstep(0.45, 0.14, w3_sky.g);
 	if (is_doorway > 0.5) {
-		// True pointed gothic arch shape (zero flat rectangular cutoff!) fitting cleanly inside st_mausoleum's stone arch!
-		// uv0.y: 0 = top of quad, 1 = bottom threshold on QuadMesh
-		float y_up = 1.0 - uv0.y;  // 0 at bottom step, 1 at arch apex
-		float ax = abs(uv0.x - 0.5) * 2.0;  // 0 at center, 1 at side jambs
-		// Pointed gothic arch half-width tapers smoothly above springline y_up = 0.54
-		float t_arch = clamp((y_up - 0.54) / 0.44, 0.0, 1.0);
-		float half_w = sqrt(max(1.0 - t_arch * t_arch, 0.0)) * (1.0 - 0.18 * t_arch);
-		float inside = 1.0 - smoothstep(half_w - 0.08, half_w + 0.02, ax);
-		inside *= smoothstep(0.0, 0.06, y_up) * smoothstep(0.99, 0.92, y_up);
-		if (inside < 0.02) {
+		// Soft volumetric molten fiery orange-gold mist core suspended deep INSIDE the bespoke Gothic Cathedral's open vault!
+		float y_up = 1.0 - uv0.y;
+		float ax = abs(uv0.x - 0.5) * 2.0;
+		float t_arch = clamp((y_up - 0.52) / 0.46, 0.0, 1.0);
+		float half_w = sqrt(max(1.0 - t_arch * t_arch, 0.0)) * (1.0 - 0.16 * t_arch);
+		float inside = 1.0 - smoothstep(half_w - 0.16, half_w + 0.02, ax);
+		inside *= smoothstep(0.0, 0.12, y_up) * smoothstep(0.98, 0.74, y_up);
+		if (inside < 0.01) {
 			discard;
 		}
-		// Deep shadowed cavernous rim -> molten crimson-orange inner fire -> golden-amber fiery throat near bottom center!
-		float rim_depth = clamp((half_w - ax) / max(half_w, 0.01), 0.0, 1.0);
-		float w = fbm(vec2(uv0.x * 4.5, y_up * 3.8 - mist_time * 0.65));
-		float w2 = fbm(vec2(uv0.x * 9.0 + 3.1, y_up * 6.5 - mist_time * 1.05));
-		float throat = exp(-pow(ax * 1.45, 2.0)) * exp(-pow((y_up - 0.32) * 1.75, 2.0));
-		float heat = clamp(throat * 0.95 + rim_depth * (0.25 + 0.55 * w) * (1.0 - y_up * 0.55) + w2 * 0.18, 0.0, 1.0);
-
-		vec3 col_cavern = vec3(0.06, 0.025, 0.018);
-		vec3 col_crimson = vec3(0.78, 0.16, 0.02);
-		vec3 col_orange = vec3(1.85, 0.58, 0.08);
-		vec3 col_gold = vec3(2.55, 1.45, 0.42);
-		vec3 col = mix(col_cavern, col_crimson, smoothstep(0.08, 0.36, heat));
-		col = mix(col, col_orange, smoothstep(0.32, 0.68, heat));
-		col = mix(col, col_gold, smoothstep(0.66, 0.96, heat));
-		// Subtle eerie spectral green haze curling right at the bottom threshold (meeting the emerald stair mist!)
-		float green_lip = smoothstep(0.24, 0.0, y_up) * (0.38 + 0.45 * w);
-		col = mix(col, vec3(0.45, 0.92, 0.46), green_lip * 0.45);
-		// Crisp silhouetted dark wrought-iron gothic fanlight bars across the upper arch (y_up > 0.60)
-		float bar_x = smoothstep(0.055, 0.022, abs(fract(uv0.x * 5.0 + 0.5) - 0.5));
-		float bar_y = smoothstep(0.032, 0.012, abs(y_up - 0.62));
-		float iron_mask = max(bar_x * smoothstep(0.58, 0.63, y_up), bar_y);
-		col = mix(col, vec3(0.04, 0.03, 0.025), iron_mask * 0.88);
-
-		ALBEDO = col * mix(0.88, 1.18, night);
-		ALPHA = clamp(inside * 0.96, 0.0, 0.98);
+		float w = fbm(vec2(uv0.x * 3.8, y_up * 3.4 - mist_time * 0.60));
+		float w2 = fbm(vec2(uv0.x * 7.8 + 3.1, y_up * 6.0 - mist_time * 0.95));
+		float throat = exp(-pow(ax * 1.40, 2.0)) * exp(-pow((y_up - 0.38) * 1.55, 2.0));
+		float heat = clamp(throat * 0.92 + w * 0.36 + w2 * 0.18, 0.0, 1.0);
+		vec3 col_crimson = vec3(0.95, 0.22, 0.03);
+		vec3 col_orange = vec3(2.15, 0.68, 0.10);
+		vec3 col_gold = vec3(2.85, 1.55, 0.45);
+		vec3 col = mix(col_crimson, col_orange, smoothstep(0.18, 0.62, heat));
+		col = mix(col, col_gold, smoothstep(0.62, 0.94, heat));
+		// Spectral emerald-jade mist rising along the bottom doorway threshold where mist meets fire!
+		float green_lip = smoothstep(0.32, 0.0, y_up) * (0.45 + 0.45 * w);
+		col = mix(col, vec3(0.45, 0.98, 0.50), green_lip * 0.68);
+		ALBEDO = col * mix(0.92, 1.24, night);
+		ALPHA = clamp(inside * (0.46 + 0.42 * heat) * mix(0.82, 1.0, night), 0.0, 0.84);
 	} else {
-		// Delicate wispy spectral emerald-jade mist spilling out of the fiery doorway and curling over the steps!
-		// Low-to-medium alpha keeps EVERY chiseled stone step crisp and readable underneath!
+		// Feathery wispy billowing emerald-jade-to-amber smoke tendrils curling out of the open cathedral doors & drifting over the balustrade!
+		// Zero flat turquoise pool surface — high-contrast turbulent wisps keep EVERY single one of the 10 stone steps crisp beneath!
 		vec2 d = (uv0 - 0.5) * 2.0;
-		float shape = smoothstep(1.0, 0.20, length(d * vec2(1.02, 0.92)));
-		float w1 = fbm(wp.xz * 1.35 + vec2(mist_time * 0.14, mist_time * 0.24));
-		float w2 = fbm(wp.xz * 2.85 + vec2(-mist_time * 0.10, mist_time * 0.18) + 9.2);
-		float cloud = smoothstep(0.38, 0.84, w1 * 0.58 + w2 * 0.42);
-		// Warm fiery amber right at the doorway threshold (uv0.y near 0), shifting to eerie emerald-jade down the sunken steps (uv0.y near 1)!
-		vec3 col_door = vec3(1.55, 0.72, 0.18);
-		vec3 col_mist = vec3(0.38, 0.94, 0.52);
-		vec3 col = mix(col_door, col_mist, smoothstep(0.08, 0.58, uv0.y));
-		ALBEDO = col * mix(0.76, 1.15, night);
-		ALPHA = clamp(shape * cloud * mix(0.30, 0.48, night), 0.0, 0.50);
+		float shape = smoothstep(0.98, 0.22, length(d * vec2(1.02, 0.92)));
+		float w1 = fbm(wp.xz * 1.15 + vec2(mist_time * 0.14, mist_time * 0.26));
+		float w2 = fbm(wp.xz * 2.65 + vec2(-mist_time * 0.11, mist_time * 0.19) + 9.2);
+		float w3 = fbm(wp.xz * 5.10 + vec2(mist_time * 0.08, -mist_time * 0.15) - 4.7);
+		float tendril = smoothstep(0.40, 0.86, w1 * 0.50 + w2 * 0.34 + w3 * 0.16);
+		vec3 col_door = vec3(1.65, 0.85, 0.24);
+		vec3 col_mist = vec3(0.46, 0.98, 0.50);
+		vec3 col = mix(col_door, col_mist, smoothstep(0.05, 0.45, uv0.y));
+		ALBEDO = col * mix(0.86, 1.24, night);
+		ALPHA = clamp(shape * tendril * mix(0.26, 0.42, night), 0.0, 0.44);
 	}
 }
 """
@@ -385,7 +384,7 @@ static func ensure_piece_meshes() -> Dictionary:
 	if not _piece_meshes.is_empty():
 		return _piece_meshes
 	var piece_ids: Array[String] = []
-	for arr: Array in [CR_FURNISH_PIECES, CR_STUB_PIECES, GY_PROP_PIECES, GY_OWNER_OUT, GY_OWNER_BIG, GY_OWNER_FINE]:
+	for arr: Array in [GY_CRYPT_PIECES, CR_FURNISH_PIECES, CR_STUB_PIECES, GY_PROP_PIECES, GY_OWNER_OUT, GY_OWNER_BIG, GY_OWNER_FINE]:
 		for id: String in arr:
 			piece_ids.append(id)
 	for id in piece_ids:
@@ -458,10 +457,17 @@ static func kit_stone_material() -> ShaderMaterial:
 	skin[27] = 64
 	m.set_shader_parameter("skin", skin)
 	m.set_shader_parameter("stored", false)
-	# Activate stone_hue on ALL stone layers (`all_stone = true`) so terrace, balustrades, steps, flagstones & walls match brooding dark weathered gothic granite!
+	# Activate stone_hue on ALL stone layers (`all_stone = true`) so terrace, balustrades, steps, flagstones & walls match brooding dark charcoal-slate gothic granite!
 	m.set_shader_parameter("all_stone", true)
-	m.set_shader_parameter("stone_hue", Vector4(0.40, 0.42, 0.39, 0.84))
+	m.set_shader_parameter("stone_hue", Vector4(0.32, 0.34, 0.34, 0.88))
 	_kit_stone_mat = m
+	return m
+
+
+static func crypt_cathedral_material() -> ShaderMaterial:
+	var m := _pbr_atlas_material("gy_crypt", 1.24, false)
+	m.set_shader_parameter("crypt_glow_mode", 1.0)
+	m.set_shader_parameter("spec_boost", 0.24)
 	return m
 
 
@@ -538,6 +544,8 @@ static func dry_grass_material() -> ShaderMaterial:
 
 
 static func owner_material_for(pid: String) -> Material:
+	if pid in GY_CRYPT_PIECES:
+		return crypt_cathedral_material()
 	if pid in GY_PROP_PIECES:
 		return _pbr_atlas_material("gy_props", 1.12, true)
 	if pid in CR_FURNISH_PIECES:
@@ -647,31 +655,41 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 	var total_tris := 0
 	var draw_calls := 0
 
-	var seed_val := hash([origin_cell.x, origin_cell.y, "graveyard3d_v6"])
+	var seed_val := hash([origin_cell.x, origin_cell.y, "graveyard3d_v10"])
 	var radius: int = int(poi.get("radius", 8))
+	# Expand the sprawling multi-tiered necropolis to ~3.5-4x the original yard area (outer_r = 18..22 -> ~38x38m..45x45m!)
+	# while keeping all inner gameplay/walkability bounds intact!
+	var outer_r: int = maxi(18, radius * 2)
 
-	# 1. GRAND CENTERPIECE: Owner's Sculpted Cathedral Mausoleum (`st_mausoleum` 1.20x) on a Raised Balustraded
-	#    Weathered Stone Terrace + 3 Wide Flights of Stone Steps + Sunken Fiery-Orange/Spectral-Mist Crypt Stairwell!
+	# 1. GRAND CENTERPIECE: Bespoke Cycles-Baked Monumental Gothic Cathedral (`gy_crypt_entrance`, NOT st_mausoleum!)
+	#    elevated atop a grand dark-granite balustraded terrace (9.2m x 9.4m) with 3 wide stair flights,
+	#    a 2.36m-wide 10-step sunken emerald-mist crypt stairwell, wide-open oak/iron doors & blazing fiery nave!
 	var maus: Dictionary = kit.get("mausoleum", {})
 	var crypt_clear_xz := Vector2(0.5, -1.5)
 	var crypt_pit := Rect2()
 	var terrace_clear := Rect2()
 	var has_crypt_pit := false
+	var hero_mu := 0.5
+	var hero_mv := -1.5
+	var hero_my := _elev(elev_fn, float(origin_cell.x) + 0.5, float(origin_cell.y) - 1.5)
 	if not maus.is_empty():
 		var mu := float(maus["center_u"]) - float(origin_cell.x) + 0.5
 		var mv := float(maus["center_v"]) - float(origin_cell.y) + 0.5
 		var my := _elev(elev_fn, float(maus["center_u"]) + 0.5, float(maus["center_v"]) + 0.5)
-		const TERR_H := 0.54
-		crypt_clear_xz = Vector2(mu, mv + 2.8)
-		# Sunken crypt stairwell cut cleanly in front of the cathedral mausoleum's arched +Z doorway!
-		crypt_pit = Rect2(mu - 0.94, mv + 1.48, 1.88, 2.38)
-		terrace_clear = Rect2(mu - 3.9, mv - 3.6, 7.8, 8.2)
+		hero_mu = mu
+		hero_mv = mv
+		hero_my = my
+		const TERR_H := 0.64
+		crypt_clear_xz = Vector2(mu, mv + 3.2)
+		# Wide sunken crypt stairwell cut cleanly in front of the bespoke Gothic Cathedral's wide-open oak doors!
+		crypt_pit = Rect2(mu - 1.18, mv + 1.66, 2.36, 3.26)
+		terrace_clear = Rect2(mu - 5.1, mv - 4.7, 10.2, 10.6)
 		has_crypt_pit = true
 
-		# Hero raised cathedral terrace, carved gothic balustrades, 3 wide stair flights & sunken descending crypt stairwell!
+		# Grand raised dark-granite terrace, carved gothic balustrades, 3 wide stair flights & 10-step sunken crypt stairwell!
 		var terr_built := _build_cathedral_crypt_terrace(TERR_H)
 		var terr_mi := MeshInstance3D.new()
-		terr_mi.name = "MM_gy_crypt_entrance"
+		terr_mi.name = "CathedralTerrace"
 		terr_mi.mesh = terr_built.mesh
 		terr_mi.material_override = kit_stone_material()
 		terr_mi.position = Vector3(mu, my, mv)
@@ -680,48 +698,69 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		total_tris += int(terr_built.tris)
 		draw_calls += 1
 
-		# Owner's finished sculpted gothic cathedral mausoleum seated squarely atop the raised stone terrace!
-		_add_inst(instances, "st_mausoleum", Vector3(mu, my + TERR_H - 0.03, mv - 0.85), 0.0, Vector3(1.18, 1.18, 1.18))
-		# Carved gothic stone piers framing the 4 terrace corners + sunken stairwell front piers!
-		for c_off: Vector2 in [Vector2(-3.25, -3.15), Vector2(3.25, -3.15), Vector2(-3.25, 3.85), Vector2(3.25, 3.85)]:
-			_add_inst(instances, "fieldstone_pier", Vector3(mu + c_off.x + 0.14, my + TERR_H, mv + c_off.y + 0.14), 0.0, Vector3(0.95, 1.02, 0.95))
-		for s_off: Vector2 in [Vector2(-1.08, 3.92), Vector2(1.08, 3.92)]:
-			_add_inst(instances, "castlestone_pier", Vector3(mu + s_off.x, my + TERR_H + 0.28, mv + s_off.y), 0.0, Vector3(0.72, 0.82, 0.72))
+		# Bespoke sculpted & 2048px Cycles-baked Monumental Gothic Cathedral seated squarely atop the raised terrace!
+		var meshes_now := ensure_piece_meshes()
+		if meshes_now.has("gy_crypt_entrance"):
+			var cath_mi := MeshInstance3D.new()
+			cath_mi.name = "MM_gy_crypt_entrance"
+			cath_mi.mesh = meshes_now["gy_crypt_entrance"]
+			cath_mi.material_override = crypt_cathedral_material()
+			cath_mi.position = Vector3(mu, my + TERR_H - 0.02, mv - 0.92)
+			cath_mi.scale = Vector3(1.06, 1.06, 1.06)
+			cath_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			root.add_child(cath_mi)
+			total_tris += int(_piece_tris.get("gy_crypt_entrance", 0))
+			draw_calls += 1
 
-		# Recessed pointed-gothic-arch fiery crypt portal tucked cleanly INSIDE st_mausoleum's carved stone arch jambs (mv + 1.08 vs outer stone arch mv + 1.27, cleanly clearing inner wood at mv + 1.00!)
+		# Sleek dark stone gothic corner piers framing the 4 terrace corners + miniature iron-fenced grave box on front-left terrace (matching reference!)
+		for c_off: Vector2 in [Vector2(-4.48, -4.08), Vector2(4.48, -4.08), Vector2(-4.48, 5.05), Vector2(4.48, 5.05)]:
+			_add_inst(instances, "fieldstone_pier", Vector3(mu + c_off.x + 0.14, my + TERR_H, mv + c_off.y + 0.14), 0.0, Vector3(0.88, 0.96, 0.88))
+		# Miniature wrought-iron fenced grave plot perched on the front-left terrace plaza (1:1 detail from reference art!)
+		var tp_u := mu - 3.25
+		var tp_v := mv + 3.10
+		var tp_y := my + TERR_H + 0.02
+		_add_inst(instances, "cr_sarcophagus", Vector3(tp_u, tp_y, tp_v), 0.0, Vector3(0.62, 0.52, 0.62))
+		_add_inst(instances, "st_fence_iron", Vector3(tp_u, tp_y, tp_v - 0.56), 0.0, Vector3(0.54, 0.34, 0.42))
+		_add_inst(instances, "st_fence_iron", Vector3(tp_u, tp_y, tp_v + 0.56), 0.0, Vector3(0.54, 0.34, 0.42))
+		_add_inst(instances, "st_fence_iron", Vector3(tp_u - 0.54, tp_y, tp_v), PI * 0.5, Vector3(0.58, 0.34, 0.42))
+		_add_inst(instances, "st_fence_iron", Vector3(tp_u + 0.54, tp_y, tp_v), PI * 0.5, Vector3(0.58, 0.34, 0.42))
+		# Weathered gothic stone cross standing sentinel on front-right terrace corner (matching reference art!)
+		_add_inst(instances, "st_tomb_cross", Vector3(mu + 3.10, tp_y, mv + 4.35), 0.10, Vector3(0.76, 0.76, 0.76))
+
+		# Volumetric fiery ember glow veil suspended deep INSIDE the hollowed Gothic Cathedral nave behind the wide-open oak doors!
 		var door_qm := QuadMesh.new()
-		door_qm.size = Vector2(1.38, 2.46)
+		door_qm.size = Vector2(2.15, 2.75)
 		var door_mi := MeshInstance3D.new()
 		door_mi.name = "CryptDoorGlow"
 		door_mi.mesh = door_qm
 		door_mi.material_override = portal_material(true)
-		door_mi.position = Vector3(mu, my + TERR_H + 1.32, mv + 1.08)
+		door_mi.position = Vector3(mu, my + TERR_H + 1.48, mv + 0.85)
 		door_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(door_mi)
 		draw_calls += 1
 
-		# Delicate curling spectral emerald-amber mist spilling from the fiery doorway over the crisp chiseled stone steps!
-		for sm_i in 2:
+		# Billowing emerald-jade-to-amber smoke tendrils curling out of the open cathedral doors, down the 10 crisp steps & drifting over the left balustrade!
+		for sm_i in 3:
 			var sm_pm := PlaneMesh.new()
-			sm_pm.size = Vector2(2.15, 2.55)
+			sm_pm.size = Vector2(3.15 + float(sm_i) * 0.45, 3.85)
 			var sm_mi := MeshInstance3D.new()
 			sm_mi.name = "CryptStepMist_%d" % sm_i
 			sm_mi.mesh = sm_pm
 			sm_mi.material_override = portal_material(false)
-			sm_mi.position = Vector3(mu, my + 0.08 + float(sm_i) * 0.22, mv + 2.74)
-			sm_mi.rotation.x = 0.34
+			sm_mi.position = Vector3(mu - 0.22 - float(sm_i) * 0.24, my + 0.26 + float(sm_i) * 0.34, mv + 3.10)
+			sm_mi.rotation.x = 0.32
 			sm_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(sm_mi)
 			draw_calls += 1
 
-		# Rank-1 winning fiery orange dungeon glow radiating out of the mausoleum doorway + eerie pale-green stairwell accent!
-		var glow_w := Vector2(float(maus["center_u"]) + 0.5, float(maus["center_v"]) + 2.55)
-		lamps.append({"at": glow_w, "color": Color(5.6, 1.85, 0.26), "reach": 6.6, "flame": 1.65})
-		lamps.append({"at": glow_w + Vector2(0.0, 1.25), "color": Color(0.85, 2.35, 1.05), "reach": 3.4, "flame": 0.90})
-		flames.append({"kind": "sparks", "pos": Vector3(mu, my + TERR_H + 0.45, mv + 1.85), "power": 1.05})
+		# Rank-1 winning fiery orange dungeon glow pouring out of the cathedral's wide-open oak doors + eerie emerald stairwell radiance!
+		var glow_w := Vector2(float(maus["center_u"]) + 0.5, float(maus["center_v"]) + 2.45)
+		lamps.append({"at": glow_w, "color": Color(6.4, 2.05, 0.28), "reach": 8.2, "flame": 1.75})
+		lamps.append({"at": glow_w + Vector2(0.0, 2.10), "color": Color(0.82, 2.65, 1.15), "reach": 4.8, "flame": 1.05})
+		flames.append({"kind": "sparks", "pos": Vector3(mu, my + TERR_H + 0.55, mv + 1.95), "power": 1.15})
 
-	# 2. Weathered Cemetery Ground (dusty dirt tracks, dry olive grass, cobbles, real GPU shadows & pit cutout!)
-	var yard_span := float(radius * 2 + 2)
+	# 2. Vast 4x Weathered Cemetery Ground (spanning ~48x48m with winding rutted dirt tracks, dry olive grass, cobbles, puddles & real GPU shadows!)
+	var yard_span := float(outer_r * 2 + 12)
 	var yard_plane := PlaneMesh.new()
 	yard_plane.size = Vector2(yard_span, yard_span)
 	var yard_mi := MeshInstance3D.new()
@@ -730,15 +769,26 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 	var ym := yard_material().duplicate() as ShaderMaterial
 	if has_crypt_pit:
 		ym.set_shader_parameter("crypt_pit_rect", Vector4(
-			crypt_pit.position.x - 0.5, crypt_pit.position.y - 0.5,
-			crypt_pit.end.x - 0.5, crypt_pit.end.y - 0.5
+			crypt_pit.position.x - hero_mu, crypt_pit.position.y - hero_mv,
+			crypt_pit.end.x - hero_mu, crypt_pit.end.y - hero_mv
 		))
-		ym.set_shader_parameter("terrace_center", Vector2(terrace_clear.get_center().x - 0.5, terrace_clear.get_center().y - 0.5))
+		ym.set_shader_parameter("terrace_center", Vector2(0.0, 0.0))
 	yard_mi.material_override = ym
-	yard_mi.position = Vector3(0.5, _elev(elev_fn, float(origin_cell.x), float(origin_cell.y)) + 0.012, 0.5)
+	yard_mi.position = Vector3(hero_mu, hero_my + 0.012, hero_mv)
 	yard_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(yard_mi)
 	total_tris += 2
+	draw_calls += 1
+
+	# 2b. Outer Multi-Tiered Stone Stair Flights (6 weathered stone stairways stepping across terraced retaining walls like reference art!)
+	var outer_stairs := _build_outer_stone_stairs(hero_mu, hero_my, hero_mv)
+	var os_mi := MeshInstance3D.new()
+	os_mi.name = "OuterTierStairs"
+	os_mi.mesh = outer_stairs.mesh
+	os_mi.material_override = kit_stone_material()
+	os_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	root.add_child(os_mi)
+	total_tris += int(outer_stairs.tris)
 	draw_calls += 1
 
 	# 3. Broken-Edge 3D Beveled Interlocking Weathered Limestone Flagstones (`paved_cells`, excluding cathedral terrace!)
@@ -755,71 +805,122 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 			total_tris += int(built_paving.tris)
 			draw_calls += 1
 
-	# 4. Outer Family Mausoleums (Owner's finished TRELLIS `st_mausoleum` at smaller 0.58x scale — clear of main terrace!)
+	# 4. Outer Family Mausoleums (Owner's `st_mausoleum` in its proper supporting role as smaller 0.56-0.64x family vaults across the 4x necropolis!)
+	var family_maus_rects: Array[Rect2] = []
 	for fm: Dictionary in kit.get("mausoleums", []):
 		var fu := float(fm["u"]) - float(origin_cell.x) + 0.5
 		var fv := float(fm["v"]) - float(origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.grow(1.4).has_point(Vector2(fu, fv)):
+		if has_crypt_pit and terrace_clear.grow(2.2).has_point(Vector2(fu, fv)):
 			continue
 		var fy := _elev(elev_fn, float(fm["u"]) + 0.5, float(fm["v"]) + 0.5)
 		var fkind := String(fm.get("kind", "mausoleum_small_L"))
 		var yaw := PI * 0.5 if fkind.ends_with("_R") else 0.0
 		_add_inst(instances, "st_mausoleum", Vector3(fu, fy, fv), yaw, Vector3(0.58, 0.58, 0.58))
+		family_maus_rects.append(Rect2(fu - 2.2, fv - 2.2, 4.4, 4.4))
 
-	# 5. South Open Wrought-Iron Gate (Owner's `st_fence_iron_open` from Fences3D!) + Tall `castlestone_pier` Gate Pillars!
-	var gate: Dictionary = kit.get("gate", {})
-	if not gate.is_empty():
-		var gc: Vector2i = gate["cell"]
-		var gu := float(gc.x - origin_cell.x) + 0.5
-		var gv := float(gc.y - origin_cell.y) + 0.5
-		var gy := _elev(elev_fn, float(gc.x) + 0.5, float(gc.y) + 0.5)
-		_add_inst(instances, "st_fence_iron_open", Vector3(gu, gy, gv), 0.0, Vector3(0.82, 0.88, 0.88))
-		_add_inst(instances, "castlestone_pier", Vector3(gu - 1.92, gy + 0.52, gv), 0.0, Vector3(1.12, 1.42, 1.12))
-		_add_inst(instances, "castlestone_pier", Vector3(gu + 1.92, gy + 0.52, gv), 0.0, Vector3(1.12, 1.42, 1.12))
+	# 7 Additional sprawling outer-tier family mausoleums positioned around ALL 4 sides of the cathedral (matching reference art!)
+	var outer_vaults := [
+		[Vector2(-12.5, -5.8), PI * 0.5, 0.60],   # Far-West mid tier (left of reference!)
+		[Vector2(-13.2, 4.6), 0.0, 0.62],         # South-West tier beside dead oak!
+		[Vector2(-9.6, -12.8), 0.0, 0.56],        # Far North-West hillside vault
+		[Vector2(1.4, -14.2), 0.0, 0.58],         # Distant North ridge behind cathedral!
+		[Vector2(11.8, -11.4), 0.0, 0.56],        # Far North-East vault
+		[Vector2(13.6, -2.2), -PI * 0.5, 0.60],   # Far East hillside vault
+		[Vector2(9.2, 11.4), -PI * 0.5, 0.58],    # South-East outer vault
+	]
+	for ov: Array in outer_vaults:
+		var ooff: Vector2 = ov[0]
+		var ou := hero_mu + ooff.x
+		var ov_z := hero_mv + ooff.y
+		var oy := _elev(elev_fn, float(origin_cell.x) + ou, float(origin_cell.y) + ov_z)
+		var osc := float(ov[2])
+		_add_inst(instances, "st_mausoleum", Vector3(ou, oy, ov_z), float(ov[1]), Vector3(osc, osc, osc))
+		family_maus_rects.append(Rect2(ou - 2.3, ov_z - 2.3, 4.6, 4.6))
 
-	# 6. Perimeter Ruined Mossy Stone Walls (`fieldstone_stub`) + Owner's Crisp High-Detail `st_fence_iron` + Heavy `fieldstone_pier`s!
+	# 5. Inner & Outer Multi-Tiered Ruined Stone Walls, Crisp Wrought-Iron Fences & Open Iron Gates (matching reference!)
 	var crow_spots: Array[Dictionary] = []
-	for f: Dictionary in kit.get("fences", []):
-		var fc: Vector2i = f["cell"]
-		var fkind := String(f["kind"])
-		var fu := float(fc.x - origin_cell.x) + 0.5
-		var fv := float(fc.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.grow(-0.15).has_point(Vector2(fu, fv)):
-			continue
-		var fy := _elev(elev_fn, float(fc.x) + 0.5, float(fc.y) + 0.5)
-		var fdice := posmod(hash([seed_val, fc]), 4)
-		var stub_id := "fieldstone_stub_a" if fdice % 2 == 0 else "fieldstone_stub_b"
-		if fkind == "iron_fence_post":
-			_add_inst(instances, "fieldstone_pier", Vector3(fu + 0.16, fy + 0.04, fv + 0.16), 0.0, Vector3(1.18, 1.62, 1.18))
-			if posmod(hash([seed_val, fc]), 4) == 0:
-				crow_spots.append({"pos": Vector3(fu, fy + 1.50, fv), "yaw": float(posmod(hash([fc]), 12)) * 0.52})
-		elif fkind == "iron_fence_L":
-			_add_inst(instances, stub_id, Vector3(fu, fy, fv), 0.0, Vector3(1.02, 1.32, 1.15))
-			# High-detail crisp wrought-iron spear fence (zero LOD webbing!), placed at natural full span!
-			if posmod(fc.x, 2) == 0:
-				_add_inst(instances, "st_fence_iron", Vector3(fu + 0.5, fy + 0.42, fv), 0.0, Vector3(0.98, 0.66, 0.78))
-		elif fkind == "iron_fence_R":
-			_add_inst(instances, stub_id, Vector3(fu, fy, fv), PI * 0.5, Vector3(1.02, 1.32, 1.15))
-			if posmod(fc.y, 2) == 0:
-				_add_inst(instances, "st_fence_iron", Vector3(fu, fy + 0.42, fv + 0.5), PI * 0.5, Vector3(0.98, 0.66, 0.78))
-		# Dry cemetery grass tufts & mossy rubble hugging the perimeter stone wall foot!
-		if fdice <= 1:
-			var g_var := posmod(hash([fc, 9]), 3)
-			var gsc := 0.52 + float(posmod(hash([fc, 3]), 20)) * 0.01
-			grass_xfs[g_var].append(Transform3D(Basis(Vector3.UP, float(fdice) * 1.1).scaled(Vector3(gsc, gsc * 0.80, gsc)), Vector3(fu + 0.16, fy, fv + 0.24)))
-		if posmod(hash([fc, 23]), 7) == 0:
-			_add_inst(instances, "cr_rubble", Vector3(fu - 0.18, fy + 0.01, fv + 0.28), float(fdice) * 0.9, Vector3(0.68, 0.68, 0.68))
+	var wall_rects: Array[Rect2] = []
 
-	# 7. Dense Sculpted Stone Tombstone Clusters (100% Owner's `st_tomb_round`, `st_tomb_cross`, `cr_sarcophagus` — ZERO ugly wood slabs!)
+	# Helper to lay a straight low mossy stone retaining wall + crisp `st_fence_iron` run with end stone piers & optional stair/gate opening!
+	var _lay_wall_run := func(a: Vector2, b: Vector2, with_iron: bool, open_gate_mid: bool = false, gap_center: Vector2 = Vector2(9999.0, 9999.0)) -> void:
+		var delta := b - a
+		var dist := delta.length()
+		if dist < 1.2:
+			return
+		var steps := int(roundf(dist))
+		var along_x := absf(delta.x) >= absf(delta.y)
+		var yaw := 0.0 if along_x else PI * 0.5
+		wall_rects.append(Rect2(minf(a.x, b.x) - 0.85, minf(a.y, b.y) - 0.85, absf(delta.x) + 1.7, absf(delta.y) + 1.7))
+		for s in range(steps + 1):
+			var t := float(s) / float(steps)
+			var wp := a.lerp(b, t)
+			var wy := _elev(elev_fn, float(origin_cell.x) + wp.x, float(origin_cell.y) + wp.y)
+			# Clean opening for embedded outer stone stair flights (flanked by stone piers!)
+			if wp.distance_to(gap_center) < 1.15:
+				continue
+			if open_gate_mid and absf(t - 0.5) < (1.45 / maxf(dist, 3.0)):
+				if s == steps / 2:
+					_add_inst(instances, "st_fence_iron_open", Vector3(wp.x, wy, wp.y), yaw, Vector3(0.84, 0.88, 0.88))
+				continue
+			var near_gap := wp.distance_to(gap_center) < 1.85
+			if s == 0 or s == steps or near_gap or (steps >= 8 and s % 6 == 0):
+				_add_inst(instances, "fieldstone_pier", Vector3(wp.x + 0.12, wy + 0.02, wp.y + 0.12), 0.0, Vector3(1.06, 1.48, 1.06))
+				if posmod(hash([seed_val, s, int(wp.x)]), 4) == 0:
+					crow_spots.append({"pos": Vector3(wp.x, wy + 1.38, wp.y), "yaw": float(s) * 0.7})
+			else:
+				var sid := "fieldstone_stub_a" if s % 2 == 0 else "fieldstone_stub_b"
+				_add_inst(instances, sid, Vector3(wp.x, wy, wp.y), yaw, Vector3(1.02, 1.24, 1.12))
+				if with_iron and s % 2 == 1:
+					_add_inst(instances, "st_fence_iron", Vector3(wp.x, wy + 0.40, wp.y), yaw, Vector3(0.96, 0.64, 0.76))
+				if s % 3 == 0:
+					grass_xfs[s % 3].append(Transform3D(Basis(Vector3.UP, float(s) * 1.1).scaled(Vector3(0.56, 0.46, 0.56)), Vector3(wp.x + 0.22, wy, wp.y + 0.24)))
+
+	# Multi-tiered inner broken retaining walls & iron-fenced foreground/mid-ground enclosures with embedded stone stairways (1:1 with reference!)
+	_lay_wall_run.call(Vector2(hero_mu - 14.5, hero_mv + 10.2), Vector2(hero_mu - 2.8, hero_mv + 10.2), true, true, Vector2(hero_mu - 11.2, hero_mv + 10.2))
+	_lay_wall_run.call(Vector2(hero_mu + 4.4, hero_mv + 9.2), Vector2(hero_mu + 15.2, hero_mv + 9.2), true, false, Vector2(hero_mu + 6.8, hero_mv + 9.2))
+	_lay_wall_run.call(Vector2(hero_mu - 14.2, hero_mv - 2.6), Vector2(hero_mu - 6.8, hero_mv - 2.6), false, false)
+	_lay_wall_run.call(Vector2(hero_mu - 14.2, hero_mv + 3.2), Vector2(hero_mu - 6.8, hero_mv + 3.2), true, false, Vector2(hero_mu - 8.2, hero_mv + 3.2))
+	_lay_wall_run.call(Vector2(hero_mu + 6.4, hero_mv + 4.0), Vector2(hero_mu + 14.8, hero_mv + 4.0), true, false, Vector2(hero_mu + 9.0, hero_mv + 4.0))
+	_lay_wall_run.call(Vector2(hero_mu + 7.0, hero_mv - 5.2), Vector2(hero_mu + 15.2, hero_mv - 5.2), false, false, Vector2(hero_mu + 10.6, hero_mv - 5.2))
+	_lay_wall_run.call(Vector2(hero_mu - 12.8, hero_mv - 8.8), Vector2(hero_mu - 5.2, hero_mv - 8.8), false, false, Vector2(hero_mu - 7.4, hero_mv - 8.8))
+
+	# Distant Outer Necropolis Perimeter Wrought-Iron Fence (`±outer_r` = `±18..20m` -> 4x sprawling horizon boundary!)
+	var or_f := float(outer_r)
+	_lay_wall_run.call(Vector2(hero_mu - or_f, hero_mv - or_f), Vector2(hero_mu + or_f, hero_mv - or_f), true, false)
+	_lay_wall_run.call(Vector2(hero_mu - or_f, hero_mv + or_f), Vector2(hero_mu + or_f, hero_mv + or_f), true, true)
+	_lay_wall_run.call(Vector2(hero_mu - or_f, hero_mv - or_f), Vector2(hero_mu - or_f, hero_mv + or_f), true, false)
+	_lay_wall_run.call(Vector2(hero_mu + or_f, hero_mv - or_f), Vector2(hero_mu + or_f, hero_mv + or_f), true, false)
+
+	# Helper: check if a point lies on the winding dirt tracks or reserved footprints so graves pack neatly into plots!
+	var _blocked_for_grave := func(pt: Vector2) -> bool:
+		if has_crypt_pit and terrace_clear.grow(1.15).has_point(pt):
+			return true
+		for mr: Rect2 in family_maus_rects:
+			if mr.has_point(pt):
+				return true
+		for wr: Rect2 in wall_rects:
+			if wr.has_point(pt):
+				return true
+		var rel := pt - Vector2(hero_mu, hero_mv)
+		var r_d := Vector2(rel.x * 0.92, rel.y * 0.86).length()
+		if absf(r_d - 6.85) < 1.15:
+			return true
+		if rel.y > 4.2 and absf(rel.x) < 1.35:
+			return true
+		return false
+
+	# 6. Original Gameplay Graves + Sprawling 4x Necropolis Grave Plots (150+ weathered `st_tomb_round`, `st_tomb_cross` & iron-fenced `cr_sarcophagus` plots!)
+	var grave_pts: Array[Vector2] = []
 	for g: Dictionary in kit.get("graves", []):
 		var gc: Vector2i = g["cell"]
 		var gu := float(gc.x - origin_cell.x) + 0.5
 		var gv := float(gc.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.grow(0.35).has_point(Vector2(gu, gv)):
+		if _blocked_for_grave.call(Vector2(gu, gv)):
 			continue
+		grave_pts.append(Vector2(gu, gv))
 		var gy := _elev(elev_fn, float(gc.x) + 0.5, float(gc.y) + 0.5)
 		var dice := hash([seed_val, gc, "gv"])
-		var tilt_yaw := (float(posmod(dice, 100)) / 100.0 - 0.5) * 0.34
+		var tilt_yaw := (float(posmod(dice, 100)) / 100.0 - 0.5) * 0.36
 		var roll := posmod(dice, 10)
 		if roll < 5:
 			var sc := 0.72 + float(posmod(dice / 3, 24)) * 0.01
@@ -828,81 +929,96 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 			var sc := 0.68 + float(posmod(dice / 5, 22)) * 0.01
 			_add_inst(instances, "st_tomb_cross", Vector3(gu, gy, gv), tilt_yaw, Vector3(sc, sc, sc))
 		else:
-			# Occasional noble stone sarcophagus wrapped in a miniature wrought-iron family plot fence (crisp high-detail spear bars!)
 			_add_inst(instances, "cr_sarcophagus", Vector3(gu, gy, gv), 0.0, Vector3(0.76, 0.76, 0.76))
 			_add_inst(instances, "st_fence_iron", Vector3(gu, gy, gv - 0.62), 0.0, Vector3(0.56, 0.38, 0.45))
 			_add_inst(instances, "st_fence_iron", Vector3(gu, gy, gv + 0.62), 0.0, Vector3(0.56, 0.38, 0.45))
 			_add_inst(instances, "st_fence_iron", Vector3(gu - 0.58, gy, gv), PI * 0.5, Vector3(0.62, 0.38, 0.45))
 			_add_inst(instances, "st_fence_iron", Vector3(gu + 0.58, gy, gv), PI * 0.5, Vector3(0.62, 0.38, 0.45))
-		# Organic secondary smaller headstone or dry grass tussock tucked beside weathered graves!
 		if posmod(dice / 11, 3) == 0:
 			var g_var := posmod(dice / 17, 3)
-			var gsc := 0.46 + float(posmod(dice, 20)) * 0.01
+			var gsc := 0.48 + float(posmod(dice, 20)) * 0.01
 			grass_xfs[g_var].append(Transform3D(Basis(Vector3.UP, float(posmod(dice, 12)) * 0.5).scaled(Vector3(gsc, gsc * 0.85, gsc)), Vector3(gu - 0.24, gy, gv + 0.22)))
-		if posmod(dice / 13, 8) == 0:
-			_add_inst(instances, "gy_candles", Vector3(gu + 0.26, gy + 0.01, gv + 0.28), float(posmod(dice, 6)), Vector3.ONE)
-			flames.append({"kind": "flame", "pos": Vector3(gu + 0.26, gy + 0.26, gv + 0.28), "power": 0.055})
 
-	# 8. Gnarled Multi-Branch Dead Trees (REUSING Repo's `SwampKit.dead_tree` + `RockLayer.stuff()`!), Standing Stones & Sarcophagi!
-	for t: Dictionary in kit.get("trees", []):
-		var tc: Vector2i = t["cell"]
-		var tu := float(tc.x - origin_cell.x) + 0.5
-		var tv := float(tc.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.grow(1.95).has_point(Vector2(tu, tv)):
-			continue
-		var ty := _elev(elev_fn, float(tc.x) + 0.5, float(tc.y) + 0.5)
-		var tdice := posmod(hash([seed_val, tc]), 1000)
-		var variant := tdice % 4
-		var sc := 0.85 + float(tdice % 28) * 0.012
-		var yaw := float(tdice % 16) * 0.39
-		dead_tree_xfs[variant].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), Vector3(tu, ty - 0.05, tv)))
-		# Dry grass tufts & mossy rocks clutching the tree roots
-		grass_xfs[variant % 3].append(Transform3D(Basis(Vector3.UP, yaw + 0.8).scaled(Vector3(0.68, 0.55, 0.68)), Vector3(tu + 0.35, ty, tv + 0.28)))
-		_add_inst(instances, "cr_rubble", Vector3(tu - 0.42, ty + 0.01, tv + 0.32), yaw, Vector3(0.74, 0.74, 0.74))
+	# Dense Sprawling Outer Necropolis Burial Rows across the full 4x cemetery (`-outer_r+2 .. +outer_r-2`!)
+	for r_y in range(-outer_r + 2, outer_r - 1, 2):
+		for r_x in range(-outer_r + 2, outer_r - 1, 2):
+			var su := hero_mu + float(r_x) + 0.35
+			var sv := hero_mv + float(r_y) + 0.35
+			var sp := Vector2(su, sv)
+			if _blocked_for_grave.call(sp):
+				continue
+			var too_close := false
+			for gp: Vector2 in grave_pts:
+				if gp.distance_squared_to(sp) < 2.1:
+					too_close = true
+					break
+			if too_close:
+				continue
+			var sd := posmod(hash([seed_val, r_x, r_y, 719]), 100)
+			var sy := _elev(elev_fn, float(origin_cell.x) + su, float(origin_cell.y) + sv)
+			var jx := (float(sd % 9) / 9.0 - 0.5) * 0.65
+			var jz := (float((sd / 9) % 9) / 9.0 - 0.5) * 0.65
+			if sd < 42:
+				# Weathered headstones & gothic crosses packed in natural clusters across all 4 quadrants!
+				var tid := "st_tomb_round" if sd % 3 != 0 else "st_tomb_cross"
+				var tsc := 0.66 + float(sd % 24) * 0.012
+				var tyaw := (float(sd % 13) / 13.0 - 0.5) * 0.46
+				_add_inst(instances, tid, Vector3(su + jx, sy, sv + jz), tyaw, Vector3(tsc, tsc * 1.05, tsc))
+				grave_pts.append(sp)
+				if sd % 2 == 0:
+					grass_xfs[sd % 3].append(Transform3D(Basis(Vector3.UP, float(sd) * 0.5).scaled(Vector3(0.52, 0.44, 0.52)), Vector3(su + jx + 0.24, sy, sv + jz + 0.22)))
+			elif sd >= 42 and sd < 45 and absf(float(r_x)) > 5.0 and absf(float(r_x)) < 14.0 and absf(float(r_y)) > 4.0 and absf(float(r_y)) < 13.0:
+				# Miniature wrought-iron fenced noble sarcophagus family plots in mid-ground tiers!
+				_add_inst(instances, "cr_sarcophagus", Vector3(su, sy, sv), 0.0, Vector3(0.78, 0.78, 0.78))
+				_add_inst(instances, "st_fence_iron", Vector3(su, sy, sv - 0.66), 0.0, Vector3(0.60, 0.38, 0.46))
+				_add_inst(instances, "st_fence_iron", Vector3(su, sy, sv + 0.66), 0.0, Vector3(0.60, 0.38, 0.46))
+				_add_inst(instances, "st_fence_iron", Vector3(su - 0.60, sy, sv), PI * 0.5, Vector3(0.64, 0.38, 0.46))
+				_add_inst(instances, "st_fence_iron", Vector3(su + 0.60, sy, sv), PI * 0.5, Vector3(0.64, 0.38, 0.46))
+				grave_pts.append(sp)
+			elif sd >= 47 and sd < 68:
+				var gsc := 0.46 + float(sd % 22) * 0.012
+				grass_xfs[sd % 3].append(Transform3D(Basis(Vector3.UP, float(sd) * 0.4).scaled(Vector3(gsc, gsc * 0.80, gsc)), Vector3(su + jx, sy, sv + jz)))
+			elif sd >= 68 and sd < 74:
+				_add_inst(instances, "cr_rubble", Vector3(su, sy + 0.01, sv), float(sd) * 0.5, Vector3(0.78, 0.78, 0.78))
 
-	# Additional framing gnarled dead oaks in outer yard corners (clear of terrace!) for iconic cemetery silhouettes & long branch shadows!
-	var extra_trees := [Vector2(-float(radius) + 2.4, -float(radius) + 3.2), Vector2(float(radius) - 2.3, float(radius) - 3.6), Vector2(-float(radius) + 2.8, float(radius) - 3.2)]
-	for eti in extra_trees.size():
-		var ep: Vector2 = extra_trees[eti]
-		if has_crypt_pit and terrace_clear.grow(2.1).has_point(ep):
+	# 7. Dramatic Gnarled Dark-Bark Dead Oaks (`SwampKit.dead_tree`) Framing Key Quadrants & Casting Skeletal Shadows (lean mobile tri count!)
+	var tree_spots: Array[Vector2] = [
+		Vector2(hero_mu - 13.8, hero_mv + 7.2),   # Foreground-left towering gnarled oak (1:1 with reference!)
+		Vector2(hero_mu - 10.2, hero_mv - 10.6),  # Back-left gnarled dead oak!
+		Vector2(hero_mu + 7.4, hero_mv - 6.4),    # Right-rear gnarled dead oak right beside the cathedral!
+		Vector2(hero_mu + 14.5, hero_mv - 11.2),  # Far North-East skyline dead oak!
+		Vector2(hero_mu + 14.8, hero_mv + 6.4),   # Far East dead oak
+		Vector2(hero_mu - 4.2, hero_mv - 15.2),   # Distant North ridge dead oak
+		Vector2(hero_mu + 4.8, hero_mv + 14.8),   # Distant South-East dead oak
+		Vector2(hero_mu - 9.8, hero_mv + 14.8),   # Far South-West dead oak
+	]
+	for ti in tree_spots.size():
+		var ep: Vector2 = tree_spots[ti]
+		if has_crypt_pit and terrace_clear.grow(2.3).has_point(ep):
 			continue
 		var ey := _elev(elev_fn, float(origin_cell.x) + ep.x, float(origin_cell.y) + ep.y)
-		var sc := 0.88 + float(eti) * 0.09
-		dead_tree_xfs[eti % 4].append(Transform3D(Basis(Vector3.UP, float(eti) * 1.9 + 0.4).scaled(Vector3(sc, sc, sc)), Vector3(ep.x, ey - 0.05, ep.y)))
-		grass_xfs[eti % 3].append(Transform3D(Basis(Vector3.UP, float(eti)).scaled(Vector3(0.66, 0.54, 0.66)), Vector3(ep.x + 0.32, ey, ep.y + 0.25)))
+		var sc := 0.92 + float(posmod(hash([seed_val, ti]), 26)) * 0.015
+		var yaw := float(ti) * 1.45 + 0.35
+		dead_tree_xfs[ti % 4].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), Vector3(ep.x, ey - 0.05, ep.y)))
+		grass_xfs[ti % 3].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(0.72, 0.58, 0.72)), Vector3(ep.x + 0.36, ey, ep.y + 0.28)))
+		_add_inst(instances, "cr_rubble", Vector3(ep.x - 0.45, ey + 0.01, ep.y + 0.34), yaw, Vector3(0.84, 0.84, 0.84))
 
-	# Additional organic cemetery grass tufts, weathered stone clusters & dense sentinel tombstones across open yard quadrants!
-	for r_y in range(-radius + 2, radius - 1, 2):
-		for r_x in range(-radius + 2, radius - 1, 2):
-			var su := float(r_x) + 0.5
-			var sv := float(r_y) + 0.5
-			if has_crypt_pit and terrace_clear.grow(0.95).has_point(Vector2(su, sv)):
-				continue
-			var sd := posmod(hash([seed_val, r_x, r_y, 313]), 100)
-			var sy := _elev(elev_fn, float(origin_cell.x) + su, float(origin_cell.y) + sv)
-			if sd < 34:
-				var gsc := 0.44 + float(sd % 24) * 0.012
-				var jx := (float(sd % 7) / 7.0 - 0.5) * 0.65
-				var jz := (float((sd / 7) % 7) / 7.0 - 0.5) * 0.65
-				grass_xfs[sd % 3].append(Transform3D(Basis(Vector3.UP, float(sd) * 0.4).scaled(Vector3(gsc, gsc * 0.82, gsc)), Vector3(su + jx, sy, sv + jz)))
-			elif sd >= 34 and sd < 52 and absf(su) > 1.8:
-				var tid := "st_tomb_round" if sd % 2 == 0 else "st_tomb_cross"
-				var tsc := 0.62 + float(sd % 18) * 0.012
-				var jx2 := (float(sd % 5) / 5.0 - 0.5) * 0.45
-				var jz2 := (float((sd / 5) % 5) / 5.0 - 0.5) * 0.45
-				_add_inst(instances, tid, Vector3(su + jx2, sy, sv + jz2), (float(sd % 11) / 11.0 - 0.5) * 0.42, Vector3(tsc, tsc, tsc))
-			elif sd >= 52 and sd < 58:
-				_add_inst(instances, "cr_rubble", Vector3(su, sy + 0.01, sv), float(sd) * 0.5, Vector3(0.70, 0.70, 0.70))
+	# Mossy rocky hillside outcrops framing the far North-West & North-East upper corners (matching reference!)
+	for rock_off: Vector2 in [Vector2(-15.5, -14.8), Vector2(-12.2, -16.2), Vector2(14.8, -15.0), Vector2(16.5, -10.8), Vector2(-16.2, 13.5)]:
+		var ru := hero_mu + rock_off.x
+		var rv := hero_mv + rock_off.y
+		var ry := _elev(elev_fn, float(origin_cell.x) + ru, float(origin_cell.y) + rv)
+		var rid := "st_rock_pile_a" if int(absf(rock_off.x)) % 2 == 0 else "st_rock_pile_b"
+		_add_inst(instances, rid, Vector3(ru, ry, rv), rock_off.x * 0.3, Vector3(1.15, 1.15, 1.15))
 
 	for st_i in (kit.get("standing_stones", []) as Array).size():
 		var st: Dictionary = (kit.get("standing_stones", []) as Array)[st_i]
 		var sc_c: Vector2i = st["cell"]
 		var su := float(sc_c.x - origin_cell.x) + 0.5
 		var sv := float(sc_c.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.grow(0.55).has_point(Vector2(su, sv)):
+		if _blocked_for_grave.call(Vector2(su, sv)):
 			continue
 		var sy := _elev(elev_fn, float(sc_c.x) + 0.5, float(sc_c.y) + 0.5)
-		# Use owner's carved gothic statues & tall stone crosses instead of smooth pale monoliths!
 		var sid := "st_statue_scholar" if st_i % 3 == 0 else ("st_statue_knight" if st_i % 3 == 1 else "st_tomb_cross")
 		var ssc := 0.68 if sid.begins_with("st_statue") else 0.86
 		_add_inst(instances, sid, Vector3(su, sy, sv), 0.0, Vector3(ssc, ssc, ssc))
@@ -911,50 +1027,52 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		var sc_c: Vector2i = s["cell"]
 		var su := float(sc_c.x - origin_cell.x) + 0.5
 		var sv := float(sc_c.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.grow(0.4).has_point(Vector2(su, sv)):
+		if _blocked_for_grave.call(Vector2(su, sv)):
 			continue
 		var sy := _elev(elev_fn, float(sc_c.x) + 0.5, float(sc_c.y) + 0.5)
 		_add_inst(instances, "cr_sarcophagus", Vector3(su, sy, sv), 0.0, Vector3(0.84, 0.84, 0.84))
-		# Miniature iron grave plot enclosure around noble sarcophagi (crisp high-detail spear bars!)
 		_add_inst(instances, "st_fence_iron", Vector3(su, sy, sv - 0.68), 0.0, Vector3(0.62, 0.40, 0.48))
 		_add_inst(instances, "st_fence_iron", Vector3(su, sy, sv + 0.68), 0.0, Vector3(0.62, 0.40, 0.48))
 		_add_inst(instances, "st_fence_iron", Vector3(su - 0.62, sy, sv), PI * 0.5, Vector3(0.68, 0.40, 0.48))
 		_add_inst(instances, "st_fence_iron", Vector3(su + 0.62, sy, sv), PI * 0.5, Vector3(0.68, 0.40, 0.48))
 
 	# Owner's weathered iron gibbet cage tucked in a quiet outer yard corner
-	var cage_u := float(-radius + 2) + 0.5
-	var cage_v := float(radius - 2) + 0.5
+	var cage_u := hero_mu - float(outer_r) + 4.0
+	var cage_v := hero_mv + float(outer_r) - 4.0
 	_add_inst(instances, "st_cage", Vector3(cage_u, _elev(elev_fn, float(origin_cell.x) + cage_u, float(origin_cell.y) + cage_v), cage_v), 0.35, Vector3(0.74, 0.74, 0.74))
 
-	# 9. Blazing Dark Wrought-Iron Braziers (`models_fine`, `own_fire`!) & Repo Crooked Cemetery Lantern Posts (`SwampKit.lantern()`)!
+	# 8. Subtle Outer Path Braziers & Crooked Cemetery Lantern Posts (ZERO braziers crowding the cathedral terrace so the fiery portal wins 100%!)
 	for br: Dictionary in kit.get("braziers", []):
 		var bc: Vector2i = br["cell"]
 		var bu := float(bc.x - origin_cell.x) + 0.5
 		var bv := float(bc.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.has_point(Vector2(bu, bv)):
-			# Seat terrace braziers cleanly ON the raised terrace beside the cathedral steps!
-			var by_t := _elev(elev_fn, float(bc.x) + 0.5, float(bc.y) + 0.5) + 0.54
-			_add_inst(instances, "st_brazier", Vector3(bu, by_t, bv), 0.0, Vector3(0.86, 0.86, 0.86))
-			flames.append({"kind": "flame", "pos": Vector3(bu, by_t + 0.76, bv), "power": 0.21})
-			flames.append({"kind": "sparks", "pos": Vector3(bu, by_t + 0.84, bv), "power": 0.72})
-			lamps.append({"at": Vector2(bc) + Vector2(0.5, 0.5), "color": Color(2.8, 1.15, 0.26), "reach": 3.8, "flame": 1.15})
+		if has_crypt_pit and terrace_clear.grow(1.5).has_point(Vector2(bu, bv)):
 			continue
 		var by := _elev(elev_fn, float(bc.x) + 0.5, float(bc.y) + 0.5)
-		_add_inst(instances, "st_brazier", Vector3(bu, by, bv), 0.0, Vector3(0.88, 0.88, 0.88))
-		flames.append({"kind": "flame", "pos": Vector3(bu, by + 0.78, bv), "power": 0.21})
-		flames.append({"kind": "sparks", "pos": Vector3(bu, by + 0.85, bv), "power": 0.72})
-		lamps.append({"at": Vector2(bc) + Vector2(0.5, 0.5), "color": Color(2.8, 1.15, 0.26), "reach": 3.8, "flame": 1.15})
+		_add_inst(instances, "st_brazier", Vector3(bu, by, bv), 0.0, Vector3(0.84, 0.84, 0.84))
+		flames.append({"kind": "flame", "pos": Vector3(bu, by + 0.76, bv), "power": 0.19})
+		flames.append({"kind": "sparks", "pos": Vector3(bu, by + 0.82, bv), "power": 0.62})
+		lamps.append({"at": Vector2(bc) + Vector2(0.5, 0.5), "color": Color(2.4, 1.05, 0.24), "reach": 3.6, "flame": 1.05})
 
 	for lp: Dictionary in kit.get("lanterns", []):
 		var lc: Vector2i = lp["cell"]
 		var lu := float(lc.x - origin_cell.x) + 0.5
 		var lv := float(lc.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.has_point(Vector2(lu, lv)):
+		if has_crypt_pit and terrace_clear.grow(1.2).has_point(Vector2(lu, lv)):
 			continue
 		var ly := _elev(elev_fn, float(lc.x) + 0.5, float(lc.y) + 0.5)
 		lantern_xfs.append(Transform3D(Basis(Vector3.UP, 0.25), Vector3(lu, ly, lv)))
 		flames.append({"kind": "flame", "pos": Vector3(lu, ly, lv) + Basis(Vector3.UP, 0.25) * SwampKit.LAMP, "power": 0.14})
-		lamps.append({"at": Vector2(lc) + Vector2(0.5, 0.5), "color": Color(3.0, 1.45, 0.38), "reach": 4.2, "flame": 1.05})
+		lamps.append({"at": Vector2(lc) + Vector2(0.5, 0.5), "color": Color(2.8, 1.35, 0.36), "reach": 4.2, "flame": 1.05})
+
+	# Extra crooked path lanterns along the outer winding trails for dramatic night navigation pools
+	for l_off: Vector2 in [Vector2(-6.2, 8.6), Vector2(7.6, 7.4), Vector2(-8.6, -5.4), Vector2(8.8, -4.6)]:
+		var lu := hero_mu + l_off.x
+		var lv := hero_mv + l_off.y
+		var ly := _elev(elev_fn, float(origin_cell.x) + lu, float(origin_cell.y) + lv)
+		lantern_xfs.append(Transform3D(Basis(Vector3.UP, l_off.x * 0.2), Vector3(lu, ly, lv)))
+		flames.append({"kind": "flame", "pos": Vector3(lu, ly, lv) + Basis(Vector3.UP, l_off.x * 0.2) * SwampKit.LAMP, "power": 0.13})
+		lamps.append({"at": Vector2(float(origin_cell.x) + lu, float(origin_cell.y) + lv), "color": Color(2.4, 1.15, 0.30), "reach": 4.0, "flame": 0.95})
 
 	for cl: Dictionary in kit.get("clutter", []):
 		var cc: Vector2i = cl["cell"]
@@ -1071,8 +1189,8 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		Fx3D.shine(fn, 0.92)
 		root.add_child(fn)
 
-	# 16. Soft Curling Low Drifting Outer Ground Mist Ribbons (visible at dusk & midnight!)
-	var mist_span := float(radius * 2 + 4)
+	# 16. Soft Curling Low Drifting Outer Ground Mist Ribbons across the 4x sprawling necropolis!
+	var mist_span := float(outer_r * 2 + 8)
 	mist_material().set_shader_parameter("clear_center", crypt_clear_xz)
 	for mi_i in 2:
 		var plane := PlaneMesh.new()
@@ -1081,7 +1199,7 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		mnode.name = "GroundMist_%d" % mi_i
 		mnode.mesh = plane
 		mnode.material_override = mist_material()
-		mnode.position = Vector3(0.5, _elev(elev_fn, float(origin_cell.x), float(origin_cell.y)) + 0.08 + float(mi_i) * 0.11, 0.5)
+		mnode.position = Vector3(hero_mu, hero_my + 0.08 + float(mi_i) * 0.11, hero_mv)
 		mnode.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mnode)
 		draw_calls += 1
@@ -1195,87 +1313,153 @@ static func _build_cathedral_crypt_terrace(terr_h: float) -> Dictionary:
 				var bz := lerpf(z0, z1, float(i) / float(n))
 				_box.call(xc - 0.055, y_base + 0.13, bz - 0.055, xc + 0.055, y_base + h - 0.09, bz + 0.055, col_bal)
 
-	# 1. Raised Stone Terrace Retaining Blocks surrounding the sunken crypt stairwell pit ([-0.94..+0.94, +1.50..+3.86])!
-	# North main platform supporting st_mausoleum (z = -3.25..+1.52)
-	_box.call(-3.35, -0.05, -3.25, 3.35, terr_h, 1.52, col_wall, col_deck)
-	# West front terrace wing beside the sunken stairwell (x = -3.35..-0.92, z = +1.50..+3.95)
-	_box.call(-3.35, -0.05, 1.50, -0.92, terr_h, 3.95, col_wall, col_deck)
-	# East front terrace wing beside the sunken stairwell (x = +0.92..+3.35, z = +1.50..+3.95)
-	_box.call(0.92, -0.05, 1.50, 3.35, terr_h, 3.95, col_wall, col_deck)
-	# South narrow lip framing the front mouth of the sunken stairwell (z = +3.84..+4.10)
-	_box.call(-1.15, -0.05, 3.84, 1.15, terr_h, 4.08, col_wall, col_cope)
+	# 1. Grand Raised Dark-Granite Terrace Plaza (9.2m x 9.4m, sealed to y = -0.18) surrounding the wide 10-step sunken crypt stairwell!
+	_box.call(-4.60, -0.18, -4.20, 4.60, terr_h, 1.68, col_wall, col_deck)
+	_box.call(-4.60, -0.18, 1.66, -1.18, terr_h, 5.15, col_wall, col_deck)
+	_box.call(1.18, -0.18, 1.66, 4.60, terr_h, 5.15, col_wall, col_deck)
+	_box.call(-1.42, -0.18, 4.92, 1.42, terr_h, 5.18, col_wall, col_cope)
 	# Crisp overhanging cornice coping band running around the top perimeter of the terrace retaining wall!
-	_box.call(-3.42, terr_h - 0.08, -3.32, 3.42, terr_h + 0.01, -3.16, col_cope, col_cope)
-	_box.call(-3.42, terr_h - 0.08, -3.25, -3.26, terr_h + 0.01, 4.02, col_cope, col_cope)
-	_box.call(3.26, terr_h - 0.08, -3.25, 3.42, terr_h + 0.01, 4.02, col_cope, col_cope)
-	_box.call(-3.42, terr_h - 0.08, 3.86, 3.42, terr_h + 0.01, 4.04, col_cope, col_cope)
+	_box.call(-4.68, terr_h - 0.09, -4.28, 4.68, terr_h + 0.01, -4.10, col_cope, col_cope)
+	_box.call(-4.68, terr_h - 0.09, -4.20, -4.50, terr_h + 0.01, 5.22, col_cope, col_cope)
+	_box.call(4.50, terr_h - 0.09, -4.20, 4.68, terr_h + 0.01, 5.22, col_cope, col_cope)
+	_box.call(-4.68, terr_h - 0.09, 5.06, 4.68, terr_h + 0.01, 5.24, col_cope, col_cope)
 
-	# 2. Carved Gothic Stone Balustrades framing the raised terrace & sunken crypt stairwell!
-	# Left & Right balustrades tightly hugging the sunken descending crypt stairwell (matching reference image!)
-	_balustrade.call(Vector2(-1.08, 1.56), Vector2(-1.08, 3.86), terr_h, 0.56)
-	_balustrade.call(Vector2(1.08, 1.56), Vector2(1.08, 3.86), terr_h, 0.56)
-	# Front South terrace balustrades (leaving a wide grand stair opening on South-West & South-East!)
-	_balustrade.call(Vector2(-3.20, 3.84), Vector2(-2.65, 3.84), terr_h, 0.62)
-	_balustrade.call(Vector2(1.22, 3.84), Vector2(3.20, 3.84), terr_h, 0.62)
-	# West & East terrace balustrades (leaving wide side stair opening on East!)
-	_balustrade.call(Vector2(-3.24, -3.05), Vector2(-3.24, 3.74), terr_h, 0.62)
-	_balustrade.call(Vector2(3.24, -3.05), Vector2(3.24, 0.70), terr_h, 0.62)
-	_balustrade.call(Vector2(3.24, 2.35), Vector2(3.24, 3.74), terr_h, 0.62)
+	# 2. Carved Gothic Stone Balustrades framing the raised terrace & wide sunken crypt stairwell (matching reference!)
+	_balustrade.call(Vector2(-1.32, 1.72), Vector2(-1.32, 4.98), terr_h, 0.56)
+	_balustrade.call(Vector2(1.32, 1.72), Vector2(1.32, 4.98), terr_h, 0.56)
+	# Sleek carved gothic newel posts capping the front ends of the stairwell balustrades (never blocking the stairs!)
+	for sgn in [-1.0, 1.0]:
+		_box.call(sgn * 1.32 - 0.20, terr_h, 4.82, sgn * 1.32 + 0.20, terr_h + 0.72, 5.22, col_bal, col_cope)
+		_box.call(sgn * 1.32 - 0.24, terr_h + 0.70, 4.78, sgn * 1.32 + 0.24, terr_h + 0.80, 5.26, col_cope, col_cope)
+	# Front South terrace balustrades leaving a wide grand SW front staircase opening [-3.65..-1.65]
+	_balustrade.call(Vector2(-4.46, 5.04), Vector2(-3.68, 5.04), terr_h, 0.64)
+	_balustrade.call(Vector2(-1.62, 5.04), Vector2(4.46, 5.04), terr_h, 0.64)
+	# West & East terrace balustrades leaving wide grand East side stairs [+1.15..+3.15] & West access stairs [-2.20..-0.60]
+	_balustrade.call(Vector2(-4.50, -4.02), Vector2(-4.50, -2.22), terr_h, 0.64)
+	_balustrade.call(Vector2(-4.50, -0.58), Vector2(-4.50, 4.94), terr_h, 0.64)
+	_balustrade.call(Vector2(4.50, -4.02), Vector2(4.50, 1.12), terr_h, 0.64)
+	_balustrade.call(Vector2(4.50, 3.18), Vector2(4.50, 4.94), terr_h, 0.64)
 
-	# 3. Wide Grand Flights of Weathered Stone Terrace Steps (South-West front + East side -> matching reference!)
-	# South-West front flight (x = [-2.68..-1.16], descending South from z=+3.96 to z=+4.92)
-	for s in 4:
-		var sy := terr_h - float(s + 1) * (terr_h / 4.0)
-		var sz0 := 3.94 + float(s) * 0.25
-		var sz1 := sz0 + 0.28
-		_box.call(-2.68, -0.02, sz0, -1.16, sy + (terr_h / 4.0), sz1, col_riser, col_step)
-	# East side grand flight (z = [+0.72..+2.32], descending East from x=+3.34 to x=+4.30)
-	for s in 4:
-		var sy := terr_h - float(s + 1) * (terr_h / 4.0)
-		var sx0 := 3.32 + float(s) * 0.25
-		var sx1 := sx0 + 0.28
-		_box.call(sx0, -0.02, 0.72, sx1, sy + (terr_h / 4.0), 2.32, col_riser, col_step)
+	# 3. 3 Wide Grand Flights of Weathered Stone Terrace Steps (SW front, East side, NW side — 1:1 with reference!)
+	for s in 5:
+		var sy := terr_h - float(s + 1) * (terr_h / 5.0)
+		var sz0 := 5.14 + float(s) * 0.26
+		var sz1 := sz0 + 0.29
+		_box.call(-3.68, -0.02, sz0, -1.62, sy + (terr_h / 5.0), sz1, col_riser, col_step)
+	for s in 5:
+		var sy := terr_h - float(s + 1) * (terr_h / 5.0)
+		var sx0 := 4.58 + float(s) * 0.26
+		var sx1 := sx0 + 0.29
+		_box.call(sx0, -0.02, 1.14, sx1, sy + (terr_h / 5.0), 3.16, col_riser, col_step)
+	for s in 5:
+		var sy := terr_h - float(s + 1) * (terr_h / 5.0)
+		var sx1 := -4.58 - float(s) * 0.26
+		var sx0 := sx1 - 0.29
+		_box.call(sx0, -0.02, -2.20, sx1, sy + (terr_h / 5.0), -0.60, col_riser, col_step)
 
-	# 1b. Hand-laid weathered 3D stone paving slabs across the visible terrace deck (kills flat smooth deck look!)
-	for tz_i in range(-3, 4):
-		for tx_i in range(-3, 3):
-			var fx0 := float(tx_i) * 1.08 + 0.04
-			var fx1 := fx0 + 1.00
-			var fz0 := float(tz_i) * 0.98 + 0.54
-			var fz1 := fz0 + 0.90
-			if fz1 > 3.82 or fz0 < -3.15 or fx0 < -3.25 or fx1 > 3.25:
+	# 1b. Hand-laid weathered 3D stone paving slabs across the spacious terrace plaza!
+	for tz_i in range(-4, 5):
+		for tx_i in range(-4, 4):
+			var fx0 := float(tx_i) * 1.12 + 0.04
+			var fx1 := fx0 + 1.04
+			var fz0 := float(tz_i) * 1.04 + 0.56
+			var fz1 := fz0 + 0.96
+			if fz1 > 4.98 or fz0 < -4.08 or fx0 < -4.48 or fx1 > 4.48:
 				continue
-			# Skip slabs inside the sunken stairwell pit [-0.96..+0.96, +1.50..+3.88] or buried under st_mausoleum
-			if fx1 > -0.96 and fx0 < 0.96 and fz1 > 1.50:
+			if fx1 > -1.24 and fx0 < 1.24 and fz1 > 1.66:
 				continue
-			if fx1 > -1.75 and fx0 < 1.75 and fz1 < 1.35 and fz0 > -3.10:
+			if fx1 > -2.35 and fx0 < 2.35 and fz1 < 1.55 and fz0 > -3.70:
 				continue
-			var shade := 0.58 + float(posmod(hash([tx_i, tz_i, 19]), 28)) * 0.01
-			var fcol := Color(shade, shade * 1.02, shade * 1.05, LAYER_CASTLE if (tx_i + tz_i) % 2 == 0 else LAYER_FIELDSTONE)
-			_box.call(fx0, terr_h - 0.01, fz0, fx1, terr_h + 0.022, fz1, col_riser, fcol)
+			var shade := 0.50 + float(posmod(hash([tx_i, tz_i, 19]), 26)) * 0.01
+			var fcol := Color(shade, shade * 1.01, shade * 1.03, LAYER_CASTLE if (tx_i + tz_i) % 2 == 0 else LAYER_FIELDSTONE)
+			_box.call(fx0, terr_h - 0.01, fz0, fx1, terr_h + 0.024, fz1, col_riser, fcol)
 
-	# 4. Sunken Brick-Lined Crypt Stairwell Directly in Front of `st_mausoleum`'s Gothic Archway!
-	#    Matches graveyard_ref_cathedral_crypt.jpg 1:1: starts DEEP SUNKEN at the front (+Z=+3.78, y=-0.46m, filled with
-	#    eerie curling emerald mist!) and CLIMBS UP NORTH (-Z) across 9 wide weathered stone steps right into the fiery
-	#    arched cathedral mausoleum doorway (z=+1.60, y=+0.54m) — EVERY SINGLE STEP 100% VISIBLE FROM SE CAMERA!!
-	_quad.call(Vector3(-0.92, -0.65, 1.52), Vector3(-0.92, -0.65, 3.84), Vector3(-0.92, terr_h, 3.84), Vector3(-0.92, terr_h, 1.52),
+	# 4. Wide 10-Step Sunken Brick-Lined Crypt Stairwell Directly in Front of the Bespoke Gothic Cathedral's Open Oak Doors!
+	_quad.call(Vector3(-1.18, -0.60, 1.66), Vector3(-1.18, -0.60, 4.94), Vector3(-1.18, terr_h, 4.94), Vector3(-1.18, terr_h, 1.66),
 		Vector3(1, 0, 0), col_pit_lo, col_pit_lo, col_pit_hi, col_pit_hi,
-		Vector2(1.52 / SPAN, -0.65 / SPAN), Vector2(3.84 / SPAN, -0.65 / SPAN), Vector2(3.84 / SPAN, terr_h / SPAN), Vector2(1.52 / SPAN, terr_h / SPAN))
-	_quad.call(Vector3(0.92, -0.65, 3.84), Vector3(0.92, -0.65, 1.52), Vector3(0.92, terr_h, 1.52), Vector3(0.92, terr_h, 3.84),
+		Vector2(1.66 / SPAN, -0.60 / SPAN), Vector2(4.94 / SPAN, -0.60 / SPAN), Vector2(4.94 / SPAN, terr_h / SPAN), Vector2(1.66 / SPAN, terr_h / SPAN))
+	_quad.call(Vector3(1.18, -0.60, 4.94), Vector3(1.18, -0.60, 1.66), Vector3(1.18, terr_h, 1.66), Vector3(1.18, terr_h, 4.94),
 		Vector3(-1, 0, 0), col_pit_lo, col_pit_lo, col_pit_hi, col_pit_hi,
-		Vector2(3.84 / SPAN, -0.65 / SPAN), Vector2(1.52 / SPAN, -0.65 / SPAN), Vector2(1.52 / SPAN, terr_h / SPAN), Vector2(3.84 / SPAN, terr_h / SPAN))
-	# Sunken misty bottom landing floor at the front of the stairwell (y = -0.34m)
-	_quad.call(Vector3(-0.92, -0.34, 1.52), Vector3(0.92, -0.34, 1.52), Vector3(0.92, -0.34, 3.84), Vector3(-0.92, -0.34, 3.84),
+		Vector2(4.94 / SPAN, -0.60 / SPAN), Vector2(1.66 / SPAN, -0.60 / SPAN), Vector2(1.66 / SPAN, terr_h / SPAN), Vector2(4.94 / SPAN, terr_h / SPAN))
+	_quad.call(Vector3(-1.18, -0.38, 1.66), Vector3(1.18, -0.38, 1.66), Vector3(1.18, -0.38, 4.94), Vector3(-1.18, -0.38, 4.94),
 		Vector3(0, 1, 0), col_pit_lo, col_pit_lo, col_pit_lo, col_pit_lo, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
-	# 9 crisp high-contrast chiseled weathered stone steps RISING from the sunken misty pit (z=+3.52, y=-0.24m) UP INTO the fiery cathedral doorway (z=+1.56, y=+0.52m)!
-	for s in 9:
-		var sy_top := -0.24 + float(s) * 0.095
-		var sz_f := 3.52 - float(s) * 0.220
-		var sz_b := sz_f - 0.245
-		var fade := 1.0 - float(s) / 9.0
-		var st_c := Color(0.78, 0.79, 0.81, LAYER_CASTLE).lerp(col_pit_lo, fade * 0.30)
-		var rs_c := Color(0.28, 0.30, 0.33, LAYER_CRYPT).lerp(col_pit_lo, fade * 0.35)
-		_box.call(-0.91, -0.36, sz_b, 0.91, sy_top, sz_f, rs_c, st_c)
+	for s in 10:
+		var sy_top := -0.16 + float(s) * 0.086
+		var sz_f := 4.58 - float(s) * 0.295
+		var sz_b := sz_f - 0.32
+		var fade := 1.0 - float(s) / 10.0
+		var st_c := Color(0.84, 0.86, 0.84, LAYER_CASTLE).lerp(Color(0.32, 0.46, 0.36, LAYER_CASTLE), fade * 0.42)
+		var rs_c := Color(0.28, 0.30, 0.32, LAYER_CRYPT).lerp(col_pit_lo, fade * 0.35)
+		_box.call(-1.17, -0.36, sz_b, 1.17, sy_top, sz_f, rs_c, st_c)
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_TANGENT] = tangs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return {"mesh": mesh, "tris": indices.size() / 3}
+
+
+## Builds 6 outer weathered stone stair flights stepping across the multi-tiered retaining walls (matching reference art in 1 draw call!).
+static func _build_outer_stone_stairs(cx: float, cy: float, cz: float) -> Dictionary:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var tangs := PackedFloat32Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	const SPAN := 1.35
+	var col_st := Color(0.68, 0.70, 0.71, LAYER_CASTLE)
+	var col_rs := Color(0.46, 0.48, 0.50, LAYER_CRYPT)
+
+	var _quad := func(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, nrm: Vector3, col: Color, uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2) -> void:
+		var bi := verts.size()
+		var tn := nrm.cross(Vector3.UP)
+		tn = Vector3(1, 0, 0) if tn.length_squared() < 0.01 else tn.normalized()
+		verts.append_array([p0, p1, p2, p3])
+		uvs.append_array([uv0, uv1, uv2, uv3])
+		for _k in 4:
+			norms.append(nrm)
+			tangs.append_array([tn.x, tn.y, tn.z, 1.0])
+			colors.append(col)
+		if (p1 - p0).cross(p2 - p0).dot(nrm) > 0.0:
+			indices.append_array([bi, bi + 2, bi + 1, bi, bi + 3, bi + 2])
+		else:
+			indices.append_array([bi, bi + 1, bi + 2, bi, bi + 2, bi + 3])
+
+	var _box := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, col: Color, top_c: Color) -> void:
+		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 0, 1), col, Vector2(x0 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y1 / SPAN), Vector2(x0 / SPAN, y1 / SPAN))
+		_quad.call(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(0, 0, -1), col, Vector2(x1 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y1 / SPAN), Vector2(x1 / SPAN, y1 / SPAN))
+		_quad.call(Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 1, 0), top_c, Vector2(x0 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z1 / SPAN), Vector2(x0 / SPAN, z1 / SPAN))
+		_quad.call(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(1, 0, 0), col, Vector2(z1 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y1 / SPAN), Vector2(z1 / SPAN, y1 / SPAN))
+		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(-1, 0, 0), col, Vector2(z0 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y1 / SPAN), Vector2(z0 / SPAN, y1 / SPAN))
+
+	# 6 outer wide stone stair flights seated cleanly inside the gaps of our terraced retaining walls (matching reference art!)
+	var flights := [
+		[Vector2(-8.2, 3.2), 2.1, true],    # West mid retaining wall stair flight
+		[Vector2(-7.4, -8.8), 2.0, true],   # North-West upper terrace stair flight
+		[Vector2(9.0, 4.0), 2.2, true],     # East mid retaining wall stair flight
+		[Vector2(10.6, -5.2), 2.2, true],   # North-East outer terrace stair flight
+		[Vector2(6.8, 9.2), 2.0, true],     # South-East foreground retaining stair flight
+		[Vector2(-11.2, 10.2), 2.0, true],  # South-West foreground retaining stair flight
+	]
+	for fl: Array in flights:
+		var pos: Vector2 = fl[0]
+		var w: float = float(fl[1])
+		var px := cx + pos.x
+		var pz := cz + pos.y
+		for s in 5:
+			var sy := cy + (0.52 - float(s) * 0.105)
+			var sz0 := pz - 0.55 + float(s) * 0.26
+			_box.call(px - w * 0.5, cy - 0.02, sz0, px + w * 0.5, sy, sz0 + 0.28, col_rs, col_st)
+		# Low stone stair cheek walls flanking each outer stair flight
+		for sgn in [-1.0, 1.0]:
+			_box.call(px + sgn * (w * 0.5 + 0.12) - 0.12, cy - 0.02, pz - 0.58, px + sgn * (w * 0.5 + 0.12) + 0.12, cy + 0.54, pz + 0.78, col_rs, col_st)
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

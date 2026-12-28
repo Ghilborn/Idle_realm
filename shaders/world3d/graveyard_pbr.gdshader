@@ -33,6 +33,19 @@ float hash31(vec3 p) {
 	p += dot(p, p.yzx + 33.33);
 	return fract((p.x + p.y) * p.z);
 }
+float n3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(mix(hash31(i), hash31(i + vec3(1,0,0)), f.x), mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+		mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x), mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+		f.z
+	);
+}
+float fbm3(vec3 p) {
+	return n3(p) * 0.54 + n3(p * 2.17 + 4.3) * 0.30 + n3(p * 4.63 - 2.1) * 0.16;
+}
 
 void vertex() {
 	local_pos = VERTEX;
@@ -71,7 +84,37 @@ void fragment() {
 	vec4 c_smp = texture(col_tex, uv);
 	vec4 n_smp = texture(nrm_tex, uv);
 	vec3 alb = c_smp.rgb * albedo_boost * block;
-	float ao = mix(0.45, 1.0, n_smp.a);
+	float ao = mix(0.32, 1.0, n_smp.a);
+
+	// Infinite-resolution world-space chiseled granite / ashlar mortar / weathered moss & rainwater grime overlay on cathedral!
+	if (crypt_glow_mode > 0.5 && v_col.a < 0.32) {
+		float stone_g = fbm3(at * 5.8);
+		float fine_g = n3(at * 24.0) * 0.65 + n3(at * 48.0) * 0.35;
+		// Coursed ashlar horizontal/vertical mortar joints on vertical walls (|wn.y| < 0.55)
+		float wall_m = 1.0 - smoothstep(0.35, 0.65, abs(wn.y));
+		float row_idx = floor(local_pos.y * 3.2);
+		float m_y = smoothstep(0.06, 0.015, abs(fract(local_pos.y * 3.2) - 0.5));
+		float horiz = (abs(wn.x) > abs(wn.z)) ? local_pos.z : local_pos.x;
+		float m_x = smoothstep(0.055, 0.012, abs(fract(horiz * 1.45 + row_idx * 0.5) - 0.5));
+		float mortar = max(m_y, m_x * 0.85) * wall_m;
+		// Vertical dark rainwater weathering streaks & foot dampness
+		float streak = fbm3(vec3(at.x * 2.8, at.y * 0.55, at.z * 2.8));
+		float foot_grime = smoothstep(1.25, 0.0, local_pos.y);
+		// Upward-facing damp olive moss & roof lichen clinging to stone ledges & slate seams
+		float moss_n = fbm3(at * 1.65 + 7.2);
+		float moss_mask = smoothstep(0.28, 0.72, wn.y) * smoothstep(0.46, 0.72, moss_n);
+		alb *= mix(0.68, 1.24, stone_g) * mix(0.82, 1.16, fine_g);
+		alb *= (1.0 - mortar * 0.42);
+		alb *= mix(1.0, 0.70, smoothstep(0.42, 0.76, streak) * 0.55 + foot_grime * 0.32);
+		alb = mix(alb, vec3(0.085, 0.135, 0.052), moss_mask * 0.52);
+		// Micro-chisel normal perturbation so sunlight rakes across weathered stone grain!
+		vec3 dp = vec3(
+			n3((at + vec3(0.025, 0.0, 0.0)) * 18.0) - n3((at - vec3(0.025, 0.0, 0.0)) * 18.0),
+			n3((at + vec3(0.0, 0.025, 0.0)) * 18.0) - n3((at - vec3(0.0, 0.025, 0.0)) * 18.0),
+			n3((at + vec3(0.0, 0.0, 0.025)) * 18.0) - n3((at - vec3(0.0, 0.0, 0.025)) * 18.0)
+		);
+		wn = normalize(wn - dp * 0.42);
+	}
 
 	// Safe tangent-space normal bump (works cleanly with or without explicit glTF tangents!)
 	vec3 tn = vec3(n_smp.rg * 2.0 - 1.0, 0.0);
@@ -132,21 +175,25 @@ void fragment() {
 	float tag = v_col.a;
 
 	if (crypt_glow_mode > 0.5) {
-		// Deep subterranean molten amber-orange dungeon radiance strictly inside the recessed vaulted stairwell!
-		// Outer mossy masonry (tag < 0.30) receives ZERO internal glow -> zero side-cheek light leaks!
+		// Deep fiery molten amber-orange dungeon radiance radiating from inside the hollowed Gothic Cathedral nave!
+		// Outer cathedral stone/slate/spires (tag < 0.30) receive ZERO internal glow -> zero outer light leaks!
+		// Swung-open oak cathedral doors (tag ~0.40) catch warm doorway rim firelight; inner vault ribs & back wall (tag >= 0.50) blaze!
 		if (tag >= 0.30) {
-			vec3 core_pos = vec3(0.0, -0.58, -1.65);
+			vec3 core_pos = vec3(0.0, 1.35, -0.95);
 			vec3 to_core = core_pos - local_pos;
 			float dist = length(to_core);
 			vec3 dir_c = to_core / max(dist, 0.001);
-			float facing = 0.34 + 0.66 * max(dot(normalize(local_nrm), dir_c), 0.0);
-			float atten = exp(-dist * 0.92);
-			float deep_core = smoothstep(0.68, 0.90, tag) * smoothstep(-0.75, -1.55, local_pos.z);
-			float night_boost = mix(0.62, 1.18, night);
-			// Rich fiery amber-orange gradient illuminating EVERY descending stone step & brick vault, hottest deep in arch!
-			vec3 brick_fire = alb * vec3(6.2, 1.95, 0.28) * atten * facing * 2.10 * night_boost;
-			vec3 throat_glow = vec3(1.85, 0.66, 0.11) * (deep_core * 1.05 + atten * atten * 0.52) * night_boost;
-			self_glow = brick_fire + throat_glow;
+			float facing = 0.28 + 0.72 * max(dot(normalize(local_nrm), dir_c), 0.0);
+			float atten = exp(-dist * 0.52);
+			float deep_core = smoothstep(0.68, 0.90, tag) * smoothstep(0.25, -1.60, local_pos.z);
+			float door_rim = smoothstep(0.32, 0.44, tag) * (1.0 - smoothstep(0.44, 0.50, tag));
+			float night_boost = mix(0.72, 1.24, night);
+			// Warm fiery molten amber-orange glow illuminating the cathedral vault & open oak doors + subtle green threshold spill!
+			vec3 brick_fire = alb * vec3(5.8, 1.85, 0.26) * atten * facing * mix(2.15, 1.35, door_rim) * night_boost;
+			vec3 throat_glow = vec3(2.25, 0.82, 0.14) * (deep_core * 1.15 + atten * atten * 0.42 * (1.0 - door_rim)) * night_boost;
+			float low_green = smoothstep(1.10, 0.05, local_pos.y) * smoothstep(0.20, 2.50, local_pos.z) * (1.0 - deep_core);
+			vec3 mist_bounce = alb * vec3(0.55, 1.65, 0.85) * low_green * 0.95 * night_boost;
+			self_glow = brick_fire + throat_glow + mist_bounce;
 		}
 	} else if (glow_tag_enabled > 0.5 && tag >= 0.75 && tag <= 0.95) {
 		// Warm amber glowing lantern glass & beeswax candle tips ONLY on tagged gy_props!

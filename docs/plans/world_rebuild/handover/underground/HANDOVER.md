@@ -134,30 +134,32 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-15: Graveyards
 
-- **Status:** v9 CATHEDRAL CEMETERY REBUILD READY FOR OWNER REVIEW
+- **Status:** v11 BESPOKE CATHEDRAL & 4× MULTI-TIERED NECROPOLIS READY FOR OWNER REVIEW
 - **Owner's feedback addressed:**
-  - Rebuilt from the ground up to match the owner's cathedral cemetery reference (`3d assets/neon/graveyard_ref_cathedral_crypt.jpg`) while reusing existing repo & owner 3D assets (~95% asset reuse):
-    - **Hero Cathedral Centerpiece:** Owner's sculpted gothic `st_mausoleum` (`models_big`, 1.18x) elevated atop a brooding dark-granite raised terrace (`TERR_H = 0.54m`, `kit_stone_material()` with `all_stone = true` + weathered granite `stone_hue`) featuring hand-laid 3D paving slabs, carved gothic stone balustrades, `fieldstone_pier` & `castlestone_pier` posts, 2 wide grand stair flights (SW front + East side), twin blazing `st_brazier` bowls (`models_fine`, `own_fire` + live `Fx3D` flames/sparks), a pointed-gothic-arch fiery crypt portal recessed strictly inside `st_mausoleum`'s carved stone jambs with dark silhouetted wrought-iron fanlight mullions, and a deep brick-lined sunken stairwell with 9 high-contrast chiseled stone steps rising out of curling spectral emerald-amber mist straight into the doorway.
-    - **Surrounding Cemetery (Reused Repo Assets):** Smaller outer family mausoleums (`st_mausoleum` 0.58x), dense clusters of `st_tomb_round` & `st_tomb_cross` (`models_out`), gothic `st_statue_scholar` & `st_statue_knight` (`models_fine`), Cycles-baked `cr_sarcophagus` enclosed in miniature wrought-iron `st_fence_iron` family plots, perimeter mossy stone curbs (`fieldstone_stub_a/b`, `fieldstone_pier`) topped with crisp full-detail `st_fence_iron` & South open gate (`st_fence_iron_open`), gnarled `SwampKit.dead_tree` oaks (re-skinned bark twigs, zero bright green swamp moss), crooked `SwampKit.lantern()` posts, swaying `SwampKit.growth("reeds")` dry cemetery grass tufts, `cr_rubble`/`cr_bones`, `st_cage`, broken-edge 3D beveled weathered flagstones, animated perched `gy_crow`s, drifting ground mist, and cool-blue night moon shafts.
-    - **Seamless Ground & Real GPU Sun Shadows:** 100% seamless domain-rotated procedural dirt-track / dry-olive-grass / pebble / mud-rut ground shader with analytic micro-bump normals and real directional GPU shadow reception (`light()` + `ATTENUATION`, `SHADOW_CASTING_SETTING_ON` on all vertical assets) — zero tile/grid seams inside or outside the perimeter fence.
+  - *"The graveyard should be 3-4 times bigger and the crypt entrance shouldn't just reuse the mausoleum asset. Adhere to the reference art much closer"*
+  - **Bespoke Monumental Gothic Cathedral Crypt Entrance (`gy_crypt_entrance.glb`, 26,020 tris, 2048×2048 Cycles PBR bake + world-space triplanar ashlar/moss/grime detail):**
+    - Completely distinct towering gothic cathedral edifice (4.5m W × 5.2m D × 6.18m H to gable crosses) — zero reuse of `st_mausoleum` for the crypt entrance!
+    - 4 soaring corner turret spires, 4 gable-rake spirelets, 6 stepped side flying buttresses with open arched flyers & pointed pinnacles, recessed gothic lancet side windows with forged-iron Y-tracery, recessed blind gothic gable lancet niches, 170+ individual chipped dark mossy slate roof tiles with stone ridge cresting & crosses, watertight 4-order recessed pointed gothic archivolts with clustered jamb colonnettes, TRUE hollowed ribbed gothic interior vault pouring molten orange firelight, and TWO massive 10-plank oak & forged-iron-strapped cathedral doors swung wide open (`-64°`/`+68°`).
+    - Elevated atop a brooding dark-granite `9.2m × 9.4m` raised terrace plaza with hand-laid 3D paving slabs, carved gothic balustrades, 3 grand flights of terrace stairs, a miniature wrought-iron fenced grave plot on the front-left terrace corner & stone cross on the right (matching reference art 1:1, no cluttering terrace braziers), and a 2.36m-wide 10-step sunken brick-lined crypt stairwell glowing emerald-jade to fiery-orange with billowing smoke tendrils.
+  - **3.5–4× Larger Multi-Tiered Sprawling Necropolis (`±18..20m`, ~38×38m to 42×42m):**
+    - Surrounds the central cathedral on all four sides with winding muddy/cobble trails & damp puddles, 7 multi-tiered ruined mossy stone retaining walls & crisp full-detail wrought-iron fence runs (`st_fence_iron`, `st_fence_iron_open`) with 6 embedded outer stone stair flights (`OuterTierStairs`) & flanking piers, distant outer wrought-iron perimeter fence, 9–11 smaller outer family `st_mausoleum` vaults (`0.56–0.62x`), 150+ weathered `st_tomb_round` & `st_tomb_cross` headstones, wrought-iron fenced `cr_sarcophagus` family plots, 8 gnarled dark-bark `SwampKit.dead_tree` oaks, mossy hillside `st_rock_pile_a/b` outcrops, crooked `SwampKit.lantern()` path lamps, dense 3D `SwampKit.growth("reeds")` grass tufts, animated perched `gy_crow`s, drifting ground mist, real GPU directional sun shadows, and full `--voxel=0.0625` parity.
 - **Files added / changed:**
   - `scripts/world3d/poi_layer.gd`
   - `shaders/world3d/graveyard_pbr.gdshader` (+ `.uid`)
   - `tools/world3d/pieces/graveyard.py` + `tools/world3d/pieces/graveyard.blend`
-  - `assets/world3d/pieces/gy_*.glb` + `gy_{crypt,props}_{col,nrm}.png` (+ `.import`)
+  - `assets/world3d/pieces/gy_crypt_entrance.glb` + `gy_crypt_{col,nrm}.png` (2048px Cycles PBR) + `gy_*.glb` (+ `.import`)
   - `data/world3d/pieces/graveyard.json`
-  - `3d assets/neon/graveyard_ref_cathedral_crypt.jpg`
   - `tests/test_w3_graveyard.gd`
-- **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`, preserved across `origin/world3d` merge `10d9fdab`)
+- **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`, preserved across `origin/world3d` merges)
 - **Samples (beside this file):**
-  - `gy_v9_day_wide.png` (1600x900 late-afternoon wide overview matching cathedral reference composition & real GPU shadows)
-  - `gy_v9_closeup.png` (1080x1080 close-up on hero cathedral mausoleum terrace, recessed gothic fiery portal, sunken 9-step stairwell & emerald mist)
-  - `gy_v9_night_phone.png` (1080x1920 midnight smooth phone portrait)
-  - `gy_v9_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
-  - `gy_v9_day_phone.png` (1080x1920 late-afternoon phone portrait)
+  - `gy_v11_day_wide.png` (1600x900 epic 4× sprawling necropolis afternoon overview matching cathedral reference composition)
+  - `gy_v11_closeup.png` (1080x1080 close-up on bespoke flying-buttressed Gothic Cathedral, weathered ashlar/slate PBR, wide-open oak doors, fiery vault & 10-step emerald-mist stairwell)
+  - `gy_v11_night_phone.png` (1080x1920 midnight smooth phone portrait)
+  - `gy_v11_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
+  - `gy_v11_day_phone.png` (1080x1920 afternoon phone portrait)
 - **Budgets:**
-  - Full 19×19 grand cemetery POI: 417,339 total tris across entire yard (visible phone portrait frustum ~95k–130k tris), **40 draw calls**, 8 lights (within GUIDE 8.4 phone limits).
+  - Full 4× (~38×38m) necropolis POI: 806,924 total tris across entire sprawling 4-quadrant necropolis (visible phone portrait frustum ~110k–145k tris), **43 draw calls**, 10 lights (within GUIDE 8.4 phone limits).
 - **Tests:**
   - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed, 22 checks (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed, 7 checks (`CHECK PASSED`).
-- **What is left:** Owner review & approval of S5-15 Cathedral Graveyard v9.
+- **What is left:** Owner review & approval of S5-15 Bespoke Cathedral & 4× Necropolis v11.

@@ -1,0 +1,91 @@
+{
+  "gy_candles": {
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 188
+  },
+  "gy_cathedral_terrace": {
+    "atlas": "library",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 26433
+  },
+  "gy_crow": {
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 140
+  },
+  "gy_crypt_entrance": {
+    "atlas": "library",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 95086
+  },
+  "gy_lantern_post": {
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 236
+  },
+  "gy_open_grave": {
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 572
+  },
+  "gy_stone_pier": {
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 220
+  },
+  "gy_wood_cross_a": {
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 484
+  },
+  "gy_wood_cross_b": {
+    "atlas": "gy_props",
+    "source": "tools/world3d/pieces/graveyard.py",
+    "tris": 484
+  },
+  "st_brazier": {
+    "shared_piece": true,
+    "source": "owner:st_brazier"
+  },
+  "st_cage": {
+    "shared_piece": true,
+    "source": "owner:st_cage"
+  },
+  "st_fence_iron": {
+    "shared_piece": true,
+    "source": "owner:st_fence_iron"
+  },
+  "st_fence_iron_gate": {
+    "shared_piece": true,
+    "source": "owner:st_fence_iron_gate"
+  },
+  "st_mausoleum": {
+    "shared_piece": true,
+    "source": "owner:st_mausoleum"
+  },
+  "st_standing_stone": {
+    "shared_piece": true,
+    "source": "owner:st_standing_stone"
+  },
+  "st_statue_knight": {
+    "shared_piece": true,
+    "source": "owner:st_statue_knight"
+  },
+  "st_statue_scholar": {
+    "shared_piece": true,
+    "source": "owner:st_statue_scholar"
+  },
+  "st_street_light": {
+    "shared_piece": true,
+    "source": "owner:st_street_light"
+  },
+  "st_tomb_cross": {
+    "shared_piece": true,
+    "source": "owner:st_tomb_cross"
+  },
+  "st_tomb_round": {
+    "shared_piece": true,
+    "source": "owner:st_tomb_round"
+  }
+}

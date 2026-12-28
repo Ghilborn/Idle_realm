@@ -121,36 +121,50 @@ func raw_dune_height(p: Vector2) -> float:
 
 
 const SEA_WAYS: Array[Vector2] = [Vector2(1, 0), Vector2(0.71, 0.71), Vector2(0, 1), Vector2(-0.71, 0.71), Vector2(-1, 0), Vector2(-0.71, -0.71), Vector2(0, -1), Vector2(0.71, -0.71)]
-const CREST := 0.86
-const LONG_SIDE := 0.58  # the share of a dune that the wind blows up,
-const STEEP_SIDE := 0.22  # and the one its sand slides down; the rest is the flat between two
+const LONG_SIDE := 0.60  # the share of a dune that the wind blows up,
+const STEEP_SIDE := 0.27  # and the one its sand slides down; the rest is the flat between two
 
 
-## The dunes of the 3D world (it alone has hills): long winding backs with a sharp crest, gentle towards the wind and the light, steep and
-## in shade behind it, that split, join and sink into flats (data/desert.json "winding").
+## The dunes of the 3D world (it alone has hills), after the owner's picture: long unbroken backs that wind side by side, gentle towards
+## the wind and the light, with an edge like a knife's, steep and in shade behind it (data/desert.json "winding").
 func _winding_height(p: Vector2) -> float:
+	var q := _winding(p)
+	return profile(q.x) * q.y
+
+
+## How high a dune is at `d`, its share of the way from the crest (below 0: before it), as shaders/world3d/ground.gdshader has it.
+static func profile(d: float) -> float:
+	if d < 0.0:
+		var k := maxf(1.0 + d / LONG_SIDE, 0.0)
+		return k * k * (2.0 - k)
+	var m := maxf(1.0 - d / STEEP_SIDE, 0.0)
+	return 1.3 * m * m / (m + 0.3)  # (it runs out softly at its foot)
+
+
+## x: how far a place is from the crest of its dune, in dunes (-LONG_SIDE to 1 - LONG_SIDE), y: how high that crest is, in levels.
+func _winding(p: Vector2) -> Vector2:
 	if _wide == 0.0:
 		var cfg: Dictionary = (DesertOases.data().get("dunes", {}) as Dictionary).get("winding", {})
-		_wide_high = GameData.num(cfg, "levels", 2.3)
-		_wide_bend = GameData.num(cfg, "bend", 6.5)
-		_wide = GameData.num(cfg, "wide", 12.0)
-	var bend := _macro.get_noise_2d(p.x * 5.4 + 300.0, p.y * 5.4) * _wide_bend + _warp.get_noise_2d(p.x * 1.2, p.y * 2.4) * 1.6
-	var s := (p.x * 0.98 + p.y * 0.17 + bend) / _wide
+		_wide_high = GameData.num(cfg, "levels", 3.3)
+		_wide_bend = GameData.num(cfg, "bend", 9.0)
+		_wide = GameData.num(cfg, "wide", 13.0)
+	var bend := _macro.get_noise_2d(p.x * 2.4 + 300.0, p.y * 5.2) * _wide_bend + _warp.get_noise_2d(p.x * 0.7, p.y * 1.7) * 1.3
+	var s := (p.x * 0.99 + p.y * 0.12 + bend) / _wide
 	var n := floorf(s)
-	var t := s - n
 	# (each back has its own height along its crest; it hands over to the next one in the flat between them)
-	var own := 0.74 + 0.62 * _secondary.get_noise_2d(n * 91.0 + p.x * 0.2, p.y * 0.55 + n * 37.0)
-	var tall := clampf(own, 0.30, 1.0)
-	var h: float
-	if t < LONG_SIDE:
-		var k := t / LONG_SIDE
-		h = k * k * (1.45 - 0.45 * k)
-	else:
-		var k := clampf((t - LONG_SIDE) / STEEP_SIDE, 0.0, 1.0)
-		h = (1.0 - k) * (1.0 - 0.35 * k * k)
-	if h > CREST:  # (a crest finer than the half cells the ground is drawn in would show as a row of teeth)
-		h = CREST + (h - CREST) * 0.45
-	return h * tall * _wide_high
+	var tall := clampf(0.86 + 0.42 * _secondary.get_noise_2d(n * 91.0 + p.x * 0.1, p.y * 0.40 + n * 37.0), 0.55, 1.0)
+	return Vector2(s - n - LONG_SIDE, tall * _wide_high)
+
+
+## _winding as it stands in the land: flat where dunes may not be. For Ground3D, which draws the edge finer than its corners lie.
+func crest_at(p: Vector2) -> Vector2:
+	var c := Vector2i(p.floor())
+	var f := p - p.floor()
+	var w := lerpf(lerpf(flat_weight(c), flat_weight(c + Vector2i(1, 0)), f.x), lerpf(flat_weight(c + Vector2i(0, 1)), flat_weight(c + Vector2i.ONE), f.x), f.y)
+	if w <= 0.0001:
+		return Vector2.ZERO
+	var q := _winding(p)
+	return Vector2(q.x, q.y * w)
 
 
 ## Smooth flatten multiplier in [0, 1] at an integer cell: 0 at non-desert borders, oases,

@@ -18,7 +18,7 @@
 		"smooth_alpha_lo": 0.006,
 		"smooth_alpha_hi": 0.085,
 		"uphill_cost": 0.25,
-		"winding": {"_about": "the dunes of the 3D world: levels = height of the tallest, wide = cells from crest to crest, bend = cells a crest wanders", "levels": 3.0, "wide": 12.0, "bend": 7.5},
+		"winding": {"_about": "the dunes of the 3D world: levels = height of the tallest, wide = cells from crest to crest, bend = cells a crest wanders", "levels": 2.9, "wide": 12.5, "bend": 11.5},
 		"mesh": {
 			"subdivisions": 3,
 			"sort_bias_px": 18,

@@ -137,19 +137,19 @@ func _debris(c: Vector2i, from: Vector2i, sets: Dictionary) -> void:
 	var place := Vector2(c) + Vector2(gen.cell_random(c, 102), gen.cell_random(c, 103)) - Vector2(0.5, 0.5)
 	var turn := Basis(Vector3.UP, size * 71.0)
 	var at := Vector3(place.x - from.x, _ground(c, place), place.y - from.y)
-	if r < 0.10:
+	if r < 0.035:
 		_put(sets, ["skull", 0], Transform3D(turn.scaled(Vector3.ONE * lerpf(0.75, 1.05, size)), at - Vector3(0, 0.05, 0)))
-	elif r < 0.17:
+	elif r < 0.05:
 		_put(sets, ["ribs", 0], Transform3D(turn, at))
-	elif r < 0.30:
+	elif r < 0.08:
 		_put(sets, ["bones", int(size * 9.0) % 2], Transform3D(turn, at))
-	elif r < 0.62:
+	elif r < 0.30:
 		for i in 1 + int(r * 100.0) % 3:  # (one, or a big one with what has broken off; these rocks have no backs: always their face to the camera)
-			var s := lerpf(0.34, 0.70, size) * (1.0 if i == 0 else lerpf(0.28, 0.5, gen.cell_random(c, 124 + i)))
+			var s := lerpf(0.26, 0.55, size) * (1.0 if i == 0 else lerpf(0.28, 0.5, gen.cell_random(c, 124 + i)))
 			var p := place + Vector2.from_angle(size * 40.0 + i * 2.1) * (0.0 if i == 0 else 0.75)
 			_put(sets, [["mk_boulder_a", "mk_boulder_b", "mk_boulder_c", "mk_boulder_d"][(i + int(size * 99.0)) % 4], 0],
 				Transform3D(Basis(Vector3.UP, PI * 0.25 + (gen.cell_random(c, 127 + i) - 0.5) * 0.7).scaled(Vector3.ONE * s), Vector3(p.x - from.x, _ground(c, p) - 0.12 * s, p.y - from.y)))
-	elif r < 0.74:
+	elif r < 0.36:
 		_put(sets, ["drift", int(size * 9.0) % 2], Transform3D(turn.scaled(Vector3.ONE * lerpf(0.6, 0.95, size)), at))
 	else:
 		_put(sets, ["dune", int(size * 99.0) % 3], Transform3D(turn.scaled(Vector3.ONE * lerpf(0.35, 0.65, size)), at - Vector3(0, 0.03, 0)))
@@ -157,11 +157,11 @@ func _debris(c: Vector2i, from: Vector2i, sets: Dictionary) -> void:
 
 ## Does something lie on this cell of the desert?
 static func debris_at(gen: WorldGenerator, c: Vector2i) -> bool:
-	if gen.cell_random(c, 101) > 0.10 or gen.desert_dunes == null:
+	if gen.cell_random(c, 101) > 0.07 or gen.desert_dunes == null:
 		return false
 	var square := Vector2i((Vector2(c) / GROUP).floor())
 	var heart := (Vector2(square) + Vector2(gen.cell_random(square, 121), gen.cell_random(square, 122)) * 0.5 + Vector2(0.25, 0.25)) * GROUP
-	return gen.cell_random(square, 120) < 0.6 and Vector2(c).distance_to(heart) < 4.5 and foot_of_dune(gen, c) and TerrainArt.town_at(gen, c) == null
+	return gen.cell_random(square, 120) < 0.45 and Vector2(c).distance_to(heart) < 4.5 and foot_of_dune(gen, c) and TerrainArt.town_at(gen, c) == null
 
 
 ## Is this the floor between two dunes: low itself, with a crest not far off?

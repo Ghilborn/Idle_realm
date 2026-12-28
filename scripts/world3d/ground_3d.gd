@@ -80,6 +80,11 @@ var _wet_texture: ImageTexture
 var _high_image: Image
 var _map_texture: ImageTexture
 var _high_texture: ImageTexture
+var _crest := PackedFloat32Array()  # two a half cell: DesertDunes.crest_at
+var _crest_image: Image
+var _crest_texture: ImageTexture
+var _crest_new := false
+var _crest_is_at := Callable()  # (place in cells) -> DesertDunes.crest_at
 var _map_new := false
 var _high_new := false
 var _chunks := {}  # chunk -> MeshInstance3D
@@ -104,6 +109,9 @@ func _init() -> void:
 	_level_high = Iso3D.up_of_px(Heights.level_px())
 	_map.resize(N * N * 4)
 	_high.resize(N * N * 4)
+	_crest.resize(N * N * 8)
+	_crest_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RGF, _crest.to_byte_array())
+	_crest_texture = ImageTexture.create_from_image(_crest_image)
 	_map_image = Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, _map)
 	_high_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RF, _high.to_byte_array())
 	_map_texture = ImageTexture.create_from_image(_map_image)
@@ -112,6 +120,7 @@ func _init() -> void:
 	material.set_shader_parameter("map", _map_texture)
 	material.set_shader_parameter("map_soft", _map_texture)
 	material.set_shader_parameter("heights", _high_texture)
+	material.set_shader_parameter("dunes", _crest_texture)
 	_wet.resize(N * N)
 	_wet_texture = ImageTexture.create_from_image(_wet_image())
 	material.set_shader_parameter("shoal", _wet_texture)
@@ -135,6 +144,8 @@ func setup(the_view: World3DView) -> void:
 		land_at = func(place: Vector2) -> float: return world.generator.land_level(place - Vector2(0.5, 0.5))
 		if Mountains3D.wanted():
 			land_at = func(place: Vector2) -> float: return world.generator.land_level(place - Vector2(0.5, 0.5)) + the_view.mountains.rise(place) / _level_high
+			if world.generator.desert_dunes != null:
+				_crest_is_at = func(place: Vector2) -> Vector2: return world.generator.desert_dunes.crest_at(place - Vector2(0.5, 0.5))
 	_is_desert = func(cell: Vector2i) -> bool: return world.generator.biome_at(cell) == WorldGenerator.Biome.DESERT
 	_look_into(world)
 
@@ -335,7 +346,26 @@ func height_at(place: Vector2) -> float:
 	var f := p - p.floor()
 	var a := lerpf(_high_of(i), _high_of(i + Vector2i(1, 0)), f.x)
 	var b := lerpf(_high_of(i + Vector2i(0, 1)), _high_of(i + Vector2i.ONE), f.x)
-	return low + lerpf(a, b, f.y) * _level_high
+	return low + (lerpf(a, b, f.y) + _over_corners(i, f)) * _level_high
+
+
+## How much higher a dune is drawn at a place than a straight line between the four corners round it: its edge lies between them.
+func _over_corners(i: Vector2i, f: Vector2) -> float:
+	var q := Vector2.ZERO
+	var straight := 0.0
+	var first := 0.0
+	for k in 4:
+		var at := (((i.y + (k >> 1)) & (N * 2 - 1)) * N * 2 + ((i.x + (k & 1)) & (N * 2 - 1))) * 2
+		var high := _crest[at + 1]
+		if high == 0.0:
+			return 0.0
+		var share := (f.x if k & 1 else 1.0 - f.x) * (f.y if k > 1 else 1.0 - f.y)
+		var d := _crest[at]
+		straight += DesertDunes.profile(d) * high * share
+		if k == 0:
+			first = d
+		q += Vector2(d + roundf(first - d), high) * share
+	return DesertDunes.profile(wrapf(q.x, -DesertDunes.LONG_SIDE, 1.0 - DesertDunes.LONG_SIDE)) * q.y - straight
 
 
 func _high_of(p: Vector2i) -> float:
@@ -793,6 +823,16 @@ func _raise(corner: Vector2i, row: int) -> void:
 		_high[h + 1] = (maxf((own[0] + own[1]) * 0.5, (up[3] + up[2]) * 0.5))
 		_high[h + N * 2] = (maxf((own[0] + own[3]) * 0.5, (left[1] + left[2]) * 0.5))
 		_high[h + N * 2 + 1] = ((own[0] + own[1] + own[2] + own[3]) * 0.25)
+		if _crest_is_at.is_valid():
+			var sandy := bool(_is_desert.call(cell))
+			for i in 4:
+				var k := HALVES[i]
+				var at := (h + k.y * N * 2 + k.x) * 2
+				var q: Vector2 = _crest_is_at.call(Vector2(cell) + Vector2(k) * 0.5) if sandy else Vector2.ZERO
+				if q.x != _crest[at] or q.y != _crest[at + 1]:
+					_crest[at] = q.x
+					_crest[at + 1] = q.y
+					_crest_new = true
 		if land_at.is_valid():
 			var dune: Array[float] = [0.0, 0.0, 0.0, 0.0]
 			if _sandy.has(cell):
@@ -859,8 +899,7 @@ func _show(chunk: Vector2i, raised: bool) -> void:
 		_chunks[chunk] = node
 		_place(node, chunk)
 	node.mesh = _bent_mesh(chunk) if raised else mesh(false)
-	var dune := raised and _is_desert.is_valid() and bool(_is_desert.call(chunk * CHUNK + Vector2i.ONE * (CHUNK / 2)))
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dune else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # (a dune's crest shades its steep side)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # (the shade of a dune is worked out in the shader: a clean edge)
 	if Mountains3D.wanted():
 		node.custom_aabb = AABB(Vector3(0, -0.5, 0), Vector3(CHUNK, 32.0, CHUNK))
 
@@ -884,6 +923,10 @@ func _send() -> void:
 		_high_image.set_data(N * 2, N * 2, false, Image.FORMAT_RF, _high.to_byte_array())
 		_high_texture.update(_high_image)
 		_high_new = false
+	if _crest_new:
+		_crest_image.set_data(N * 2, N * 2, false, Image.FORMAT_RGF, _crest.to_byte_array())
+		_crest_texture.update(_crest_image)
+		_crest_new = false
 	sent_usec = Time.get_ticks_usec() - t0
 
 

@@ -21,6 +21,7 @@ uniform sampler2DArray tiles : repeat_enable, filter_linear_mipmap_anisotropic; 
 uniform sampler2DArray tiles_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray stones : repeat_enable, filter_nearest;  // steps to the middle of the stone, two dice
 uniform sampler2D heights : filter_nearest, repeat_enable;  // 512 x 512: the height at every half cell, in levels
+uniform sampler2D dunes : filter_nearest, repeat_enable;  // the same half cells: how far the edge of a dune is (in dunes), how high it is there (DesertDunes.crest_at)
 uniform float level_high = 0.8165;  // units of one height level
 uniform vec3 hues[64];  // 16 colours for the stones of each paving
 uniform vec4 spots[32];  // per kind: tint of the patches, how much of them
@@ -43,6 +44,8 @@ const vec3 EARTH = vec3(0.070, 0.053, 0.038);
 
 varying vec3 world_pos;
 varying vec3 slope;  // the normal of the mesh
+varying vec2 dune_way;  // how fast a dune is crossed, along x and z
+varying vec2 dune_run;  // the same over a wider stretch: a shade is long, and its end must not tremble
 varying float sunny;  // 0 where a stone keeps the sun off its neighbour
 varying float pale;  // how far the night is on
 varying float gloss;  // how much of the sun is mirrored
@@ -51,10 +54,62 @@ float high_at(ivec2 p) {
 	return texelFetch(heights, p & ivec2(511), 0).r * level_high;
 }
 
+const float LONG_SIDE = 0.60;  // DesertDunes.profile
+const float STEEP_SIDE = 0.27;
+
+vec2 ridge_at(ivec2 p) {
+	return texelFetch(dunes, p & ivec2(511), 0).rg;
+}
+
+float dune_profile(float d) {
+	float k = max(1.0 + d / LONG_SIDE, 0.0);
+	float m = max(1.0 - d / STEEP_SIDE, 0.0);
+	return d < 0.0 ? k * k * (2.0 - k) : 1.3 * m * m / (m + 0.3);
+}
+
+float dune_steep(float d) {
+	float k = max(1.0 + d / LONG_SIDE, 0.0);
+	float m = max(1.0 - d / STEEP_SIDE, 0.0);
+	return d < 0.0 ? k * (4.0 - 3.0 * k) / LONG_SIDE : -1.3 / STEEP_SIDE * m * (m + 0.6) / ((m + 0.3) * (m + 0.3));
+}
+
+// The edge at a place between the half cells. The way to it starts again in the flat between two dunes.
+vec2 ridge_between(vec2 c) {
+	vec2 p = c * 2.0;
+	ivec2 i = ivec2(floor(p));
+	vec2 f = p - floor(p);
+	vec2 a = ridge_at(i);
+	vec2 b = ridge_at(i + ivec2(1, 0));
+	vec2 d = ridge_at(i + ivec2(0, 1));
+	vec2 e = ridge_at(i + ivec2(1, 1));
+	b.x += round(a.x - b.x);
+	d.x += round(a.x - d.x);
+	e.x += round(a.x - e.x);
+	vec2 q = mix(mix(a, b, f.x), mix(d, e, f.x), f.y);
+	q.x = mod(q.x + LONG_SIDE, 1.0) - LONG_SIDE;
+	return q;
+}
+
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	ivec2 p = ivec2(round((w.xz + origin) * 2.0));
 	float h = high_at(p);
+	vec2 ridge = ridge_at(p);
+	dune_way = vec2(0.0);
+	dune_run = vec2(0.0);
+	if (ridge.y > 0.0) {  // the corner next to a dune's edge moves onto it: a straight edge, no row of teeth
+		dune_way = vec2(ridge_at(p + ivec2(1, 0)).x - ridge_at(p - ivec2(1, 0)).x, ridge_at(p + ivec2(0, 1)).x - ridge_at(p - ivec2(0, 1)).x);
+		dune_way -= round(dune_way);
+		dune_run = vec2(ridge_at(p + ivec2(4, 0)).x - ridge_at(p - ivec2(4, 0)).x, ridge_at(p + ivec2(0, 4)).x - ridge_at(p - ivec2(0, 4)).x);
+		dune_run = (dune_run - round(dune_run - dune_way * 4.0)) * 0.25;
+		bool along_x = abs(dune_way.x) > abs(dune_way.y);
+		float step_ = -ridge.x / (along_x ? dune_way.x : dune_way.y + 1e-6);
+		if (abs(step_) <= 0.25) {
+			VERTEX.xz += along_x ? vec2(step_, 0.0) : vec2(0.0, step_);
+			w.xz += along_x ? vec2(step_, 0.0) : vec2(0.0, step_);
+			h += ridge.y * (1.0 - dune_profile(ridge.x)) * level_high;
+		}
+	}
 	VERTEX.y += h;
 	slope = normalize(vec3(high_at(p - ivec2(1, 0)) - high_at(p + ivec2(1, 0)), 1.0, high_at(p - ivec2(0, 1)) - high_at(p + ivec2(0, 1))));
 	world_pos = w + vec3(0.0, h, 0.0);
@@ -172,6 +227,14 @@ bool leaf_is_loose(int k) {  // sand, pebbles, a bank
 void fragment() {
 	vec3 at = world_pos;
 	vec3 wn = normalize(slope);
+	vec2 ridge = ridge_between(world_pos.xz + origin);
+	if (ridge.y > 0.02) {  // the light breaks at the very edge, not over the half cell round it
+		float px = max(fwidth(ridge.x), 1e-4);
+		px = px > 0.3 ? 1e-4 : px;
+		float steep = mix(dune_steep(min(ridge.x, -1e-5)), dune_steep(max(ridge.x, 1e-5)), smoothstep(-px, px, ridge.x));
+		vec2 rise = dune_way * steep * ridge.y * level_high;
+		wn = normalize(mix(wn, normalize(vec3(-rise.x, 1.0, -rise.y)), smoothstep(0.02, 0.30, ridge.y)));
+	}
 	vec2 dx = dFdx(world_pos.xz);
 	vec2 dy = dFdy(world_pos.xz);
 	bool blocky = w3_voxel > 0.0;
@@ -482,7 +545,7 @@ void fragment() {
 	float dune_high = 0.0;
 	vec2 dune_lean = vec2(0.0);
 	if (leaf == DESERT && !blocky) {  // the desert's dunes are the land itself (DesertDunes): here only small drifts on them. A beach has none.
-		back = 0.45 * smoothstep(0.05, 0.9, border ? lead : 1.0) * smoothstep(0.15, 0.95, open) * (0.45 + 0.75 * smoothstep(-0.22, 0.22, slow.z));
+		back = 0.14 * smoothstep(0.05, 0.9, border ? lead : 1.0) * smoothstep(0.15, 0.95, open) * (0.45 + 0.75 * smoothstep(-0.22, 0.22, slow.z));
 		back *= smoothstep(0.02, 0.60, at.y - water_up) * (1.0 - 0.85 * soft.y);
 		dune_t = smoothstep(-0.10, 0.10, drift.r + fine.r * 0.05);
 		vec4 d = dunes_at(c, dx, dy, dune_t);
@@ -497,13 +560,20 @@ void fragment() {
 		alb *= mix(vec3(1.0), mix(vec3(0.90), vec3(1.06), smoothstep(0.02, 0.80, d.b)), back);
 		nr.a *= mix(1.0, 0.72 + 0.28 * d.a * smoothstep(-0.05, 0.35, d.b), back);
 		nr.xy += dune_lean;
-		// The dunes' long sides carry patches of coarser sand of the same colour (owner, 28 December); on the steep ones it slides, smooth and in shade.
-		float lee = smoothstep(0.12, 0.38, slope.x);
-		float coarse = smoothstep(0.02, 0.07, ragged.g - 0.5 + fine.r * 0.30 + slow.y * 0.25) * (1.0 - lee);
-		float stipple = texture(noise, c * 0.83).r * 0.6 + texture(noise, c.yx * 1.9).g * 0.4;
-		alb = mix(alb, alb * (0.60 + 0.76 * stipple), coarse * 0.80);
-		alb = mix(alb, mean * 0.94, lee * 0.75);
-		nr.xy *= 1.0 - lee * 0.6;
+		// The owner's picture of dunes: smooth pale sand along the edge, patches of ripples on the long side, plain ground between two.
+		if (ridge.y > 0.02) {
+			float big = smoothstep(0.05, 0.8, ridge.y);
+			float lee = smoothstep(0.0, 0.012, ridge.x) * smoothstep(0.30, 0.22, ridge.x);
+			float band = smoothstep(-0.26 - 0.10 * slow.y, -0.10, ridge.x) * (1.0 - lee) * step(ridge.x, 0.02);
+			float plain = max(smoothstep(-0.36, -0.50, ridge.x), smoothstep(0.22, 0.30, ridge.x));
+			float patch_ = smoothstep(-0.03, 0.09, texture(drifts, c / 41.0 + 0.3).r * 1.3 + (ragged.g - 0.5) * 0.22 + fine.r * 0.09 + 0.03 - 0.40 * band - 0.30 * plain - 0.12 * lee);
+			float stipple = texture(noise, c * 0.83).r * 0.6 + texture(noise, c.yx * 1.9).g * 0.4;
+			vec3 calm = mix(mean, alb, 0.35);
+			alb = mix(alb, mix(calm * mix(vec3(1.0), vec3(1.10, 1.08, 1.02), band), alb * vec3(0.98, 0.92, 0.84) * (0.72 + 0.44 * stipple), patch_), big);
+			alb *= mix(vec3(1.0), vec3(0.90, 0.88, 0.86), plain * (1.0 - patch_) * big);
+			nr.xy *= mix(1.0, mix(0.30, 1.05, patch_), big);
+			nr.a = mix(nr.a, 1.0, big * (1.0 - patch_) * 0.6);
+		}
 	}
 	// Rain: everything darkens, and water stands in the joints and the dips.
 	float pool = 0.0;
@@ -584,6 +654,21 @@ void fragment() {
 		dark = smoothstep(0.0, 0.10, dark * back);
 		sunny *= 1.0 - 0.85 * dark;
 		lit *= 1.0 - 0.22 * dark;
+	}
+	if (ridge.y > 0.02) {  // the shade of a dune: how far its edge stands above the sun's line through this place, and that of the dune before it
+		vec2 way = w3_sun_dir.xz / max(length(w3_sun_dir.xz), 1e-3);
+		float climb = max(-w3_sun_dir.y, 0.12) / max(length(w3_sun_dir.xz), 1e-3);
+		float cross_ = dot(dune_run, way);
+		float dark = 0.0;
+		if (cross_ > 0.004) {
+			float d = ridge.x > 0.0 ? ridge.x : ridge.x + 1.0;
+			float run = d / cross_;
+			float over = (ridge.y - dune_profile(ridge.x) * ridge.y) * level_high - run * climb;
+			dark = smoothstep(-0.01, 0.07 + 0.09 * run, over) * smoothstep(0.004, 0.02, cross_);
+		}
+		float lee = smoothstep(0.0, 0.006, ridge.x) * smoothstep(0.24, 0.05, ridge.x) * smoothstep(0.05, 0.8, ridge.y);
+		sunny *= (1.0 - dark) * (1.0 - 0.45 * lee * (1.0 - dim));
+		lit *= mix(vec3(1.0), vec3(0.66, 0.60, 0.55), max(dark * 0.8, lee) * (1.0 - dim));
 	}
 	sunny *= shade;
 	ALBEDO = alb;

@@ -81,7 +81,7 @@ func debris() -> void:
 			if ScatterLayer.debris_at(g, Vector2i(x, y)):
 				n += 1
 				_check(g.desert_dunes.dune_height(Vector2(x, y)) < 0.6, "something lies up on a dune at %d, %d" % [x, y])
-	_check(n > 10 and n < 75, "%d things on 2500 cells of desert" % n)
+	_check(n > 3 and n < 35, "%d things on 2500 cells of desert" % n)
 	g.hills = was
 
 

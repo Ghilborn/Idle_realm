@@ -70,5 +70,6 @@ Kept up to date by whoever works on it.
 | 28 December, general store v2 | No: "Try and have counters with only one end open." Version 3: `InteriorLayout._one_end_open`, and the counter is drawn up to the wall |
 | 28 December, village v2 | "Much better, work on windmill model as the Google colab one isn't great. Needs better details and poloshing". A new mill, `tools/world3d/pieces/mill.py` |
 | Swamp (v4), home (v3), smithy (v3), general store (v3), windmill and village | **Approved** (28 December, review page). Homes, smithies and stores may spread to every such building |
-| 28 December, sand v4 | No: "Keep working on sand dunes and align with reference art better. Make skulls, bones etc more sparse." |
+| 28 December, sand v4 | No: "Keep working on sand dunes and align with reference art better. Make skulls, bones etc more sparse." Version 5: long unbroken ridges with a sharp edge (`DesertDunes.crest_at`, worked out per pixel in ground.gdshader), ripples in patches, about one skull or set of bones in 2,500 cells |
+| Sand and dunes (v5) | **Approved** (28 December, review page). With it everything of phase 2 that was asked has the owner's yes |
 | Everything else in the table above | Not begun, unless a later line says so |

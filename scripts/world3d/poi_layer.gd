@@ -903,9 +903,11 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 						return true
 		return false
 
-	# 3. TRUE MULTI-TIER STEPPED BURIAL TERRACES (+0.52m, +0.56m, +0.58m, +1.12m) — ZERO STAIRS ON FLAT GROUND!
-	#    Every single staircase connects two genuinely different elevations, built cleanly inside 3D fieldstone
-	#    retaining walls holding up elevated Ground3D-lawn burial tiers strictly clear of every dirt pathway!
+	# 3. CONNECTED 3-TIER HILLSIDE PLATEAUS (Tier 0 = 0.00m, Tier 1 = +0.64m, Tier 2 = +1.28m) — ZERO FLAT-GROUND STAIRS!
+	#    Models the reference art's continuous sweeping terraced hillside: one broad connected Middle Plateau (+0.64m)
+	#    wrapping around the Cathedral & East/West flanks, and one broad connected Upper Ridge (+1.28m) spanning the
+	#    entire rear hillside, with long continuous 3D fieldstone retaining walls & wide embedded staircases connecting tiers!
+	const TIER_H := 0.64
 	var stair_rects: Array[Rect2] = [
 		Rect2(hero_mu - 3.1, hero_mv + 4.9, 6.2, 3.0),   # Grand South Cathedral staircase + landing apron
 		Rect2(hero_mu + 4.4, hero_mv + 0.6, 2.8, 3.2),   # East Cathedral side staircase + landing
@@ -913,159 +915,126 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 	]
 	var crow_spots: Array[Dictionary] = []
 	var wall_rects: Array[Rect2] = []
-	var raised_terraces: Array[Dictionary] = []
 
-	var _rect_clear_of_roads := func(r: Rect2, pad: float) -> bool:
-		if has_crypt_pit and terrace_clear.grow(1.15).intersects(r):
-			return false
-		var x0 := int(floorf(float(origin_cell.x) + r.position.x - pad))
-		var x1 := int(floorf(float(origin_cell.x) + r.end.x + pad))
-		var z0 := int(floorf(float(origin_cell.y) + r.position.y - pad))
-		var z1 := int(floorf(float(origin_cell.y) + r.end.y + pad))
-		for cz in range(z0, z1 + 1):
-			for cx in range(x0, x1 + 1):
-				if road_cache.has(Vector2i(cx, cz)):
-					return false
-		for rt: Dictionary in raised_terraces:
-			if (rt["rect"] as Rect2).grow(-0.04).intersects(r):
-				return false
-		return true
+	var grid_r: int = outer_r
+	var gw: int = grid_r * 2 + 1
+	var tier_grid := PackedByteArray()
+	tier_grid.resize(gw * gw)
+	tier_grid.fill(0)
 
-	# 3a. East Mid Terrace (+0.56m) with South-facing 4-step stone stairs climbing 0.00m -> +0.56m
-	#     Starts at +8.0m East so the Cathedral East staircase lands cleanly in a wide 2.1m green grass walkway!
-	var east_mid_ok := false
-	for cand_em: Dictionary in [
-		{"rect": Rect2(hero_mu + 8.0, hero_mv - 2.0, 8.4, 9.4), "sx": hero_mu + 11.0},
-		{"rect": Rect2(hero_mu + 8.0, hero_mv - 1.4, 7.2, 8.0), "sx": hero_mu + 10.6},
-		{"rect": Rect2(hero_mu + 8.0, hero_mv - 0.8, 6.0, 6.8), "sx": hero_mu + 10.4},
-	]:
-		var r_em: Rect2 = cand_em["rect"]
-		if bool(_rect_clear_of_roads.call(r_em, 0.85)):
-			raised_terraces.append({
-				"id": "east_mid",
-				"rect": r_em,
-				"top_h": 0.56,
-				"with_iron": true,
-				"skip_sides": [],
-				"stairs": [{"side": "S", "pos": float(cand_em["sx"]), "width": 2.2, "from_h": 0.0, "to_h": 0.56}],
-			})
-			east_mid_ok = true
-			break
+	var _tg_idx := func(ix: int, iz: int) -> int:
+		return (iz + grid_r) * gw + (ix + grid_r)
 
-	# 3b. North-East Upper Ridge Terrace (+1.12m stepping up +0.56m from East Mid Terrace, or +0.60m from ground!)
-	for cand_ne: Dictionary in [
-		{"rect": Rect2(hero_mu + 8.0, hero_mv - 14.2, 8.4, 12.2), "sx": hero_mu + 11.8},
-		{"rect": Rect2(hero_mu + 8.0, hero_mv - 12.8, 7.2, 11.4), "sx": hero_mu + 11.2},
-		{"rect": Rect2(hero_mu + 8.0, hero_mv - 11.2, 6.2, 10.4), "sx": hero_mu + 10.8},
-	]:
-		var r_ne: Rect2 = cand_ne["rect"]
-		if bool(_rect_clear_of_roads.call(r_ne, 0.85)):
-			var shared_south := false
-			var ne_from := 0.0
-			var ne_top := 0.60
-			if east_mid_ok:
-				var em_r: Rect2 = (raised_terraces[0] as Dictionary)["rect"]
-				if absf(r_ne.end.y - em_r.position.y) < 0.08:
-					shared_south = true
-					ne_from = 0.56
-					ne_top = 1.12
-					((raised_terraces[0] as Dictionary)["skip_sides"] as Array).append("N")
-			raised_terraces.append({
-				"id": "ne_upper",
-				"rect": r_ne,
-				"top_h": ne_top,
-				"with_iron": true,
-				"skip_sides": [],
-				"stairs": [{"side": "S", "pos": float(cand_ne["sx"]), "width": 2.2, "from_h": ne_from, "to_h": ne_top}],
-				"south_shared": shared_south,
-			})
-			break
+	var _tg_get := func(ix: int, iz: int) -> int:
+		if ix < -grid_r or ix > grid_r or iz < -grid_r or iz > grid_r:
+			return 0
+		return int(tier_grid[(iz + grid_r) * gw + (ix + grid_r)])
 
-	# 3c. North Ridge Terrace (+0.58m behind Cathedral with South-facing 4-step stone stairs!)
-	for cand_nr: Dictionary in [
-		{"rect": Rect2(hero_mu - 6.0, hero_mv - 14.8, 11.4, 8.4), "sx": hero_mu - 3.6},
-		{"rect": Rect2(hero_mu - 4.0, hero_mv - 14.4, 9.4, 8.0), "sx": hero_mu - 1.6},
-		{"rect": Rect2(hero_mu - 2.4, hero_mv - 13.8, 8.4, 7.2), "sx": hero_mu + 0.6},
-		{"rect": Rect2(hero_mu - 1.2, hero_mv - 13.4, 7.2, 6.8), "sx": hero_mu + 2.0},
-	]:
-		var r_nr: Rect2 = cand_nr["rect"]
-		if bool(_rect_clear_of_roads.call(r_nr, 0.85)):
-			raised_terraces.append({
-				"id": "north_ridge",
-				"rect": r_nr,
-				"top_h": 0.58,
-				"with_iron": true,
-				"skip_sides": [],
-				"stairs": [{"side": "S", "pos": float(cand_nr["sx"]), "width": 2.1, "from_h": 0.0, "to_h": 0.58}],
-			})
-			break
+	# Reserved lower-level footprint around the Cathedral Terrace + its 3 stair landing aprons (`y = 0.00m` base)
+	# Aligns East boundary cleanly at `hero_mu + 8.0` (`ix = 8`) for a generous 2.1m Cathedral East stair landing & zero corner notches!
+	var cath_apron := Rect2(hero_mu - 6.8, hero_mv - 5.2, 14.8, 13.0)
 
-	# 3d. South-East Foreground Terrace (+0.52m with West-facing 4-step stone stairs!)
-	for cand_se: Dictionary in [
-		{"rect": Rect2(hero_mu + 7.6, hero_mv + 9.8, 8.6, 6.2), "sz": hero_mv + 12.6},
-		{"rect": Rect2(hero_mu + 8.8, hero_mv + 10.2, 7.2, 5.6), "sz": hero_mv + 12.8},
-	]:
-		var r_se: Rect2 = cand_se["rect"]
-		if bool(_rect_clear_of_roads.call(r_se, 0.85)):
-			raised_terraces.append({
-				"id": "south_east",
-				"rect": r_se,
-				"top_h": 0.52,
-				"with_iron": true,
-				"skip_sides": [],
-				"stairs": [{"side": "W", "pos": float(cand_se["sz"]), "width": 2.0, "from_h": 0.0, "to_h": 0.52}],
-			})
-			break
+	# 3a. Initial sweeping connected hillside contour rising from South-West (+Z, -X) toward North-East (-Z, +X)!
+	for iz in range(-grid_r, grid_r + 1):
+		for ix in range(-grid_r, grid_r + 1):
+			var pt := Vector2(hero_mu + float(ix) + 0.5, hero_mv + float(iz) + 0.5)
+			if bool(_near_road.call(pt, 1.35)):
+				continue  # All dirt pathways & verges stay seamlessly at Tier 0 (0.00m)!
+			if has_crypt_pit and cath_apron.has_point(pt):
+				continue  # Keep Cathedral Terrace base + all 3 Cathedral stair landings cleanly at Tier 0!
+			# Lower South-West entrance yard stays at Tier 0 so the player approaches the Cathedral & staircases naturally!
+			if iz >= 6 and ix <= 7:
+				continue
+			# Connected Upper Ridge Plateau (Tier 2 = +1.28m) spanning the entire rear North & North-East hillside!
+			var t_val := 1
+			if iz <= -7 or (ix >= 8 and iz <= -3):
+				t_val = 2
+			tier_grid[int(_tg_idx.call(ix, iz))] = t_val
 
-	# 3e. West Mid Monument Terrace (+0.54m between Cathedral & West roads, if clear!)
-	for cand_wm: Dictionary in [
-		{"rect": Rect2(hero_mu - 12.2, hero_mv - 5.6, 5.4, 5.6), "sx": hero_mu - 9.5},
-		{"rect": Rect2(hero_mu - 11.0, hero_mv - 4.8, 4.6, 4.8), "sx": hero_mu - 8.7},
-	]:
-		var r_wm: Rect2 = cand_wm["rect"]
-		if bool(_rect_clear_of_roads.call(r_wm, 0.85)):
-			raised_terraces.append({
-				"id": "west_mid",
-				"rect": r_wm,
-				"top_h": 0.54,
-				"with_iron": true,
-				"skip_sides": [],
-				"stairs": [{"side": "S", "pos": float(cand_wm["sx"]), "width": 2.0, "from_h": 0.0, "to_h": 0.54}],
-			})
-			break
+	# 3b. Morphological cleanup (2 passes): eliminate 1-cell spikes/notches so retaining walls form long architectural runs!
+	for _pass in 2:
+		var next_g := tier_grid.duplicate()
+		for iz in range(-grid_r + 1, grid_r):
+			for ix in range(-grid_r + 1, grid_r):
+				var cur: int = int(_tg_get.call(ix, iz))
+				var pt := Vector2(hero_mu + float(ix) + 0.5, hero_mv + float(iz) + 0.5)
+				var locked_zero: bool = bool(_near_road.call(pt, 1.25)) or (has_crypt_pit and cath_apron.has_point(pt)) or (iz >= 6 and ix <= 7)
+				var n_hi := 0
+				var n_lo := 0
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var nt: int = int(_tg_get.call(ix + d.x, iz + d.y))
+					if nt > cur:
+						n_hi += 1
+					elif nt < cur:
+						n_lo += 1
+				if n_lo >= 3 and cur > 0:
+					next_g[int(_tg_idx.call(ix, iz))] = cur - 1
+				elif n_hi >= 3 and not locked_zero and cur < 2:
+					next_g[int(_tg_idx.call(ix, iz))] = cur + 1
+		tier_grid = next_g
 
-	# Unified surface elevation helper: returns natural terrain height + raised terrace height!
+	# 3c. Drop any tiny disconnected plateau islands (< 18 cells) so EVERY plateau is broad, sweeping & connected!
+	for min_t in [2, 1]:
+		var seen := PackedByteArray()
+		seen.resize(gw * gw)
+		seen.fill(0)
+		for iz in range(-grid_r, grid_r + 1):
+			for ix in range(-grid_r, grid_r + 1):
+				var idx0: int = int(_tg_idx.call(ix, iz))
+				if seen[idx0] != 0 or int(tier_grid[idx0]) < min_t:
+					continue
+				var comp: Array[Vector2i] = []
+				var q: Array[Vector2i] = [Vector2i(ix, iz)]
+				seen[idx0] = 1
+				var qi := 0
+				while qi < q.size():
+					var c: Vector2i = q[qi]
+					qi += 1
+					comp.append(c)
+					for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+						var nx := c.x + d.x
+						var nz := c.y + d.y
+						if nx < -grid_r or nx > grid_r or nz < -grid_r or nz > grid_r:
+							continue
+						var nidx: int = int(_tg_idx.call(nx, nz))
+						if seen[nidx] == 0 and int(tier_grid[nidx]) >= min_t:
+							seen[nidx] = 1
+							q.append(Vector2i(nx, nz))
+				if comp.size() < 18:
+					for c: Vector2i in comp:
+						var ci: int = int(_tg_idx.call(c.x, c.y))
+						if int(tier_grid[ci]) >= min_t:
+							tier_grid[ci] = min_t - 1
+
+	# Unified surface elevation helper: returns natural terrain height + connected plateau height (`0.00 / +0.64 / +1.28m`)!
 	var _terrace_offset := func(pt: Vector2) -> float:
-		var best := 0.0
-		for rt: Dictionary in raised_terraces:
-			if (rt["rect"] as Rect2).has_point(pt):
-				best = maxf(best, float(rt["top_h"]))
-		return best
+		var ix := int(floorf(pt.x - hero_mu))
+		var iz := int(floorf(pt.y - hero_mv))
+		return float(int(_tg_get.call(ix, iz))) * TIER_H
 
 	var _ground_y := func(pt: Vector2) -> float:
 		return _elev(elev_fn, float(origin_cell.x) + pt.x, float(origin_cell.y) + pt.y) + float(_terrace_offset.call(pt))
 
-	# Build pooled 3D fieldstone retaining walls, embedded bullnose stairs & Ground3D-lawn terrace surfaces (only 2 draw calls!)
-	if not raised_terraces.is_empty():
-		var built_terr := _build_raised_terraces(raised_terraces, origin_cell, elev_fn, seed_val, instances, crow_spots, wall_rects, stair_rects, grass_xfs)
-		if built_terr.wall_mesh != null:
-			var tw_mi := MeshInstance3D.new()
-			tw_mi.name = "RaisedTerraceWalls"
-			tw_mi.mesh = built_terr.wall_mesh
-			tw_mi.material_override = crypt_cathedral_material()
-			tw_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			root.add_child(tw_mi)
-			total_tris += int(built_terr.wall_tris)
-			draw_calls += 1
-		if built_terr.lawn_mesh != null:
-			var tl_mi := MeshInstance3D.new()
-			tl_mi.name = "RaisedTerraceLawns"
-			tl_mi.mesh = built_terr.lawn_mesh
-			tl_mi.material_override = terrace_lawn_material()
-			tl_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(tl_mi)
-			total_tris += int(built_terr.lawn_tris)
-			draw_calls += 1
+	# Build pooled continuous 3D fieldstone retaining walls, wide embedded staircases & seamless Ground3D-lawn plateaus (2 draw calls!)
+	var built_terr := _build_connected_plateaus(tier_grid, grid_r, hero_mu, hero_mv, TIER_H, origin_cell, elev_fn, seed_val, cath_apron, instances, crow_spots, wall_rects, stair_rects, grass_xfs)
+	if built_terr.wall_mesh != null:
+		var tw_mi := MeshInstance3D.new()
+		tw_mi.name = "RaisedTerraceWalls"
+		tw_mi.mesh = built_terr.wall_mesh
+		tw_mi.material_override = crypt_cathedral_material()
+		tw_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(tw_mi)
+		total_tris += int(built_terr.wall_tris)
+		draw_calls += 1
+	if built_terr.lawn_mesh != null:
+		var tl_mi := MeshInstance3D.new()
+		tl_mi.name = "RaisedTerraceLawns"
+		tl_mi.mesh = built_terr.lawn_mesh
+		tl_mi.material_override = terrace_lawn_material()
+		tl_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(tl_mi)
+		total_tris += int(built_terr.lawn_tris)
+		draw_calls += 1
 
 	# 4. Distant Outer Necropolis Perimeter Wrought-Iron Fence (`±outer_r`, opening pier-flanked archways at roads!)
 	var _lay_wall_run := func(a: Vector2, b: Vector2, with_iron: bool, open_gate_mid: bool = false) -> void:
@@ -1137,24 +1106,30 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		family_maus_rects.append(Rect2(fu - 2.6, fv - 2.6, 5.2, 5.6))
 
 	var outer_vaults := [
-		[Vector2(12.2, -9.2), 0.0, 0.60],         # North-East Upper Ridge (+1.12m) hero family vault!
-		[Vector2(12.0, 2.2), -PI * 0.5, 0.60],    # East Mid Terrace (+0.56m) family vault!
-		[Vector2(-0.4, -10.8), 0.0, 0.58],        # North Ridge Terrace (+0.58m) family vault behind cathedral!
-		[Vector2(12.4, 13.0), -PI * 0.5, 0.58],   # South-East Terrace (+0.52m) vault!
-		[Vector2(-12.5, -5.8), PI * 0.5, 0.60],   # Far-West mid tier
-		[Vector2(-13.2, 4.6), 0.0, 0.62],         # South-West tier
+		[Vector2(12.2, -9.8), 0.0, 0.60],         # North-East Upper Ridge (+1.28m) hero family vault!
+		[Vector2(12.2, 2.2), -PI * 0.5, 0.60],    # East Connected Mid Plateau (+0.64m) family vault!
+		[Vector2(-0.6, -11.4), 0.0, 0.58],        # North Upper Ridge (+1.28m) family vault behind cathedral!
+		[Vector2(12.2, 10.6), -PI * 0.5, 0.58],   # South-East Mid Plateau (+0.64m) vault!
+		[Vector2(-12.2, -5.8), PI * 0.5, 0.60],   # Far-West mid tier
+		[Vector2(-13.2, 4.6), 0.0, 0.62],         # South-West lower tier
 		[Vector2(-9.6, -12.8), 0.0, 0.56],        # Far North-West hillside vault
 	]
 	for ov: Array in outer_vaults:
 		var ooff: Vector2 = ov[0]
-		var ou := hero_mu + ooff.x
-		var ov_z := hero_mv + ooff.y
-		if not bool(_can_place_maus.call(Vector2(ou, ov_z))):
-			continue
-		var oy: float = float(_ground_y.call(Vector2(ou, ov_z)))
-		var osc := float(ov[2])
-		_add_inst(instances, "st_mausoleum", Vector3(ou, oy, ov_z), float(ov[1]), Vector3(osc, osc, osc))
-		family_maus_rects.append(Rect2(ou - 2.7, ov_z - 2.7, 5.4, 5.8))
+		var placed_ov := false
+		for nudge_ov: Vector2 in [Vector2(0, 0), Vector2(0, -1.8), Vector2(0, 1.8), Vector2(1.8, 0), Vector2(-1.8, 0)]:
+			var ou := hero_mu + ooff.x + nudge_ov.x
+			var ov_z := hero_mv + ooff.y + nudge_ov.y
+			if not bool(_can_place_maus.call(Vector2(ou, ov_z))):
+				continue
+			var oy: float = float(_ground_y.call(Vector2(ou, ov_z)))
+			var osc := float(ov[2])
+			_add_inst(instances, "st_mausoleum", Vector3(ou, oy, ov_z), float(ov[1]), Vector3(osc, osc, osc))
+			family_maus_rects.append(Rect2(ou - 2.7, ov_z - 2.7, 5.4, 5.8))
+			placed_ov = true
+			break
+		if not placed_ov:
+			pass
 
 	# 6. Pathway-Only Pole Lanterns (`st_street_light`, exact flame offset from things.json!)
 	#    Placed STRICTLY on the clean grass verge hugging actual continuous dirt pathways (`Tile.ROAD`),
@@ -1818,9 +1793,10 @@ static func _build_cathedral_crypt_terrace(terr_h: float) -> Dictionary:
 
 ## Builds pooled 3D beveled fieldstone retaining walls, overhanging coping, corner/stair piers,
 ## real embedded bullnose staircases (always connecting genuinely different elevations!), wrought-iron drop railings,
-## and subdivided Ground3D-lawn terrace surfaces for all raised cemetery burial terraces (only 2 draw calls total!).
-static func _build_raised_terraces(
-	terraces: Array[Dictionary], origin_cell: Vector2i, elev_fn: Callable, seed_val: int,
+## and seamless connected Ground3D-lawn plateaus for the 3-tier cemetery hillside (only 2 draw calls total!).
+static func _build_connected_plateaus(
+	tier_grid: PackedByteArray, grid_r: int, hero_mu: float, hero_mv: float, tier_h: float,
+	origin_cell: Vector2i, elev_fn: Callable, seed_val: int, cath_apron: Rect2,
 	instances: Dictionary, crow_spots: Array[Dictionary], wall_rects: Array[Rect2],
 	stair_rects: Array[Rect2], grass_xfs: Array[Array]
 ) -> Dictionary:
@@ -2065,108 +2041,226 @@ static func _build_raised_terraces(
 				_brick.call(cx0, by_st + to_h - 0.06, cz_w - 0.14, cx1, by_st + to_h + 0.06, cz_w + 0.14, _stone_col.call(sk + 200 + int(sgn + 2.0) * 19, 0.7, true), sk + 200 + int(sgn + 2.0) * 19)
 				_pier.call(wall_coord, cz_w, by_st + from_h - 0.12, by_st + to_h + 0.58, 0.20, sk + 300 + int(sgn + 2.0) * 41)
 
-	for ti in terraces.size():
-		var rt: Dictionary = terraces[ti]
-		var r: Rect2 = rt["rect"]
-		var top_h: float = float(rt["top_h"])
-		var with_iron: bool = bool(rt.get("with_iron", true))
-		var skip_sides: Array = rt.get("skip_sides", [])
-		var stairs: Array = rt.get("stairs", [])
-		var south_shared: bool = bool(rt.get("south_shared", false))
-		var sk_base := 10000 + ti * 2000
+	var gw: int = grid_r * 2 + 1
+	var _tg := func(ix: int, iz: int) -> int:
+		if ix < -grid_r or ix > grid_r or iz < -grid_r or iz > grid_r:
+			return 0
+		return int(tier_grid[(iz + grid_r) * gw + (ix + grid_r)])
 
-		# A. Subdivided Ground3D-lawn top surface conforming smoothly to terrain height + `top_h`!
-		var ix0 := r.position.x + 0.08
-		var ix1 := r.end.x - 0.08
-		var iz0 := r.position.y + 0.08
-		var iz1 := r.end.y - 0.08
-		var nx := maxi(2, int(ceilf((ix1 - ix0) / 1.0)))
-		var nz := maxi(2, int(ceilf((iz1 - iz0) / 1.0)))
-		var base_vi := l_verts.size()
-		for gz in range(nz + 1):
-			var vz := lerpf(iz0, iz1, float(gz) / float(nz))
-			for gx in range(nx + 1):
-				var vx := lerpf(ix0, ix1, float(gx) / float(nx))
-				var vy: float = float(_base_y.call(vx, vz)) + top_h
-				var d_rim := minf(minf(vx - ix0, ix1 - vx), minf(vz - iz0, iz1 - vz))
-				var rao := clampf(d_rim / 0.65, 0.0, 1.0)
+	# A. Seamless Continuous Ground3D-Lawn Surface across ALL cells with tier >= 1 (1 single draw call!)
+	for iz in range(-grid_r, grid_r + 1):
+		for ix in range(-grid_r, grid_r + 1):
+			var t: int = int(_tg.call(ix, iz))
+			if t <= 0:
+				continue
+			var x0 := hero_mu + float(ix)
+			var x1 := x0 + 1.0
+			var z0 := hero_mv + float(iz)
+			var z1 := z0 + 1.0
+			var h_off := float(t) * tier_h
+			var bi := l_verts.size()
+			var corners_c := [
+				[x0, z0, ix - 1, iz - 1],
+				[x1, z0, ix + 1, iz - 1],
+				[x1, z1, ix + 1, iz + 1],
+				[x0, z1, ix - 1, iz + 1],
+			]
+			for ci in 4:
+				var cc: Array = corners_c[ci]
+				var vx: float = float(cc[0])
+				var vz: float = float(cc[1])
+				var vy: float = float(_base_y.call(vx, vz)) + h_off
+				# Vertex rim AO: darken slightly where a corner touches a lower tier retaining wall!
+				var nx_i: int = int(cc[2])
+				var nz_i: int = int(cc[3])
+				var near_drop: bool = int(_tg.call(nx_i, iz)) < t or int(_tg.call(ix, nz_i)) < t or int(_tg.call(nx_i, nz_i)) < t
+				var rao := 0.25 if near_drop else 1.0
 				l_verts.append(Vector3(vx, vy, vz))
 				l_norms.append(Vector3.UP)
 				l_colors.append(Color(rao, rao, rao, 1.0))
-		for gz in nz:
-			for gx in nx:
-				var i0 := base_vi + gz * (nx + 1) + gx
-				var i1 := i0 + 1
-				var i2 := i0 + (nx + 1) + 1
-				var i3 := i0 + (nx + 1)
-				l_indices.append_array([i0, i1, i2, i0, i2, i3])
+			l_indices.append_array([bi, bi + 1, bi + 2, bi, bi + 2, bi + 3])
+			if posmod(hash([seed_val, ix, iz, 31]), 11) == 0:
+				var gy_t: float = float(_base_y.call(x0 + 0.5, z0 + 0.5)) + h_off
+				grass_xfs[posmod(ix + iz, 3)].append(Transform3D(Basis(Vector3.UP, float(ix * 7 + iz) * 0.6).scaled(Vector3(0.56, 0.46, 0.56)), Vector3(x0 + 0.5, gy_t, z0 + 0.5)))
 
-		# B. Four Retaining Wall Edges + Embedded Real Staircases!
-		var side_defs := [
-			{"side": "S", "along_x": true,  "fixed": r.end.y,      "c0": r.position.x, "c1": r.end.x, "out": 1.0,  "from_h": 0.56 if south_shared else 0.0},
-			{"side": "N", "along_x": true,  "fixed": r.position.y, "c0": r.position.x, "c1": r.end.x, "out": -1.0, "from_h": 0.0},
-			{"side": "W", "along_x": false, "fixed": r.position.x, "c0": r.position.y, "c1": r.end.y, "out": -1.0, "from_h": 0.0},
-			{"side": "E", "along_x": false, "fixed": r.end.x,      "c0": r.position.y, "c1": r.end.y, "out": 1.0,  "from_h": 0.0},
-		]
-		for si in side_defs.size():
-			var sd: Dictionary = side_defs[si]
-			var sname: String = String(sd["side"])
-			if sname in skip_sides:
+	# B. Extract & Merge Step-Boundary Retaining Wall Runs across the entire connected heightfield!
+	var runs: Array[Dictionary] = []
+
+	# Horizontal step boundaries (along X at fixed Z = hero_mv + iz, between cell (ix, iz-1) and (ix, iz))
+	for iz in range(-grid_r, grid_r + 2):
+		var z_fixed := hero_mv + float(iz)
+		var is_outer := (iz == -grid_r or iz == grid_r + 1)
+		var ix := -grid_r
+		while ix <= grid_r:
+			var t_n: int = int(_tg.call(ix, iz - 1))
+			var t_s: int = int(_tg.call(ix, iz))
+			if t_n == t_s:
+				ix += 1
 				continue
-			var along_x: bool = bool(sd["along_x"])
-			var fixed_c: float = float(sd["fixed"])
-			var c0: float = float(sd["c0"])
-			var c1: float = float(sd["c1"])
-			var out_dir: float = float(sd["out"])
-			var from_h: float = float(sd["from_h"])
-			var side_st: Dictionary = {}
-			for st: Dictionary in stairs:
-				if String(st["side"]) == sname:
-					side_st = st
+			var t_hi := maxi(t_n, t_s)
+			var t_lo := mini(t_n, t_s)
+			var side := "S" if t_n > t_s else "N"
+			var out_d := 1.0 if t_n > t_s else -1.0
+			var ix0 := ix
+			while ix <= grid_r and int(_tg.call(ix, iz - 1)) == t_n and int(_tg.call(ix, iz)) == t_s:
+				ix += 1
+			runs.append({
+				"side": side, "along_x": true, "fixed": z_fixed,
+				"c0": hero_mu + float(ix0), "c1": hero_mu + float(ix),
+				"out": out_d, "t_lo": t_lo, "t_hi": t_hi, "outer": is_outer,
+				"iz_hi": iz - 1 if t_n > t_s else iz, "iz_lo": iz if t_n > t_s else iz - 1,
+				"i0": ix0, "i1": ix, "stairs": [],
+			})
+
+	# Vertical step boundaries (along Z at fixed X = hero_mu + ix, between cell (ix-1, iz) and (ix, iz))
+	for ix in range(-grid_r, grid_r + 2):
+		var x_fixed := hero_mu + float(ix)
+		var is_outer := (ix == -grid_r or ix == grid_r + 1)
+		var iz := -grid_r
+		while iz <= grid_r:
+			var t_w: int = int(_tg.call(ix - 1, iz))
+			var t_e: int = int(_tg.call(ix, iz))
+			if t_w == t_e:
+				iz += 1
+				continue
+			var t_hi := maxi(t_w, t_e)
+			var t_lo := mini(t_w, t_e)
+			var side := "E" if t_w > t_e else "W"
+			var out_d := 1.0 if t_w > t_e else -1.0
+			var iz0 := iz
+			while iz <= grid_r and int(_tg.call(ix - 1, iz)) == t_w and int(_tg.call(ix, iz)) == t_e:
+				iz += 1
+			runs.append({
+				"side": side, "along_x": false, "fixed": x_fixed,
+				"c0": hero_mv + float(iz0), "c1": hero_mv + float(iz),
+				"out": out_d, "t_lo": t_lo, "t_hi": t_hi, "outer": is_outer,
+				"ix_hi": ix - 1 if t_w > t_e else ix, "ix_lo": ix if t_w > t_e else ix - 1,
+				"i0": iz0, "i1": iz, "stairs": [],
+			})
+
+	# C. Embed Wide 4-Step Stone Staircases into Long Camera-Facing Retaining Walls (3 for 0->1, 2 for 1->2)!
+	var placed_stairs: Array[Vector2] = []
+	var cath_body := Rect2(hero_mu - 5.4, hero_mv - 4.9, 10.8, 10.8)
+	for step_pair: Array in [[0, 1, 3, 7.8], [1, 2, 2, 8.2]]:
+		var want_lo: int = int(step_pair[0])
+		var want_hi: int = int(step_pair[1])
+		var max_st: int = int(step_pair[2])
+		var min_sep: float = float(step_pair[3])
+		var cands: Array[Dictionary] = []
+		for ri in runs.size():
+			var rn: Dictionary = runs[ri]
+			if bool(rn["outer"]) or int(rn["t_lo"]) != want_lo or int(rn["t_hi"]) != want_hi:
+				continue
+			var sname := String(rn["side"])
+			if sname == "N":
+				continue  # Prefer camera-facing South, West & East staircases!
+			var rlen := float(rn["c1"]) - float(rn["c0"])
+			if rlen < 5.5:
+				continue
+			# Test candidate stair centers along this run (`inset >= 2.3m` from ends so retaining walls flank symmetrically!)
+			var n_try := maxi(1, int(floorf((rlen - 2.4) / 3.0)))
+			for ti_s in n_try:
+				var pos := lerpf(float(rn["c0"]) + 2.4, float(rn["c1"]) - 2.4, (float(ti_s) + 0.5) / float(n_try)) if n_try > 1 else (float(rn["c0"]) + float(rn["c1"])) * 0.5
+				var along_x: bool = bool(rn["along_x"])
+				var fixed_c: float = float(rn["fixed"])
+				var out_d: float = float(rn["out"])
+				var foot_pt := Vector2(pos, fixed_c + out_d * 1.45) if along_x else Vector2(fixed_c + out_d * 1.45, pos)
+				var top_pt := Vector2(pos, fixed_c - out_d * 1.10) if along_x else Vector2(fixed_c - out_d * 1.10, pos)
+				if cath_body.grow(1.4).has_point(foot_pt):
+					continue
+				# Verify clean 3-wide landing cells on BOTH lower foot and upper top (zero tight corner pockets!)
+				var landings_ok := true
+				for lat_off: float in [-1.2, 0.0, 1.2]:
+					var fp := foot_pt + (Vector2(lat_off, 0.0) if along_x else Vector2(0.0, lat_off))
+					var tp := top_pt + (Vector2(lat_off, 0.0) if along_x else Vector2(0.0, lat_off))
+					if int(_tg.call(int(floorf(fp.x - hero_mu)), int(floorf(fp.y - hero_mv)))) != want_lo:
+						landings_ok = false
+						break
+					if int(_tg.call(int(floorf(tp.x - hero_mu)), int(floorf(tp.y - hero_mv)))) != want_hi:
+						landings_ok = false
+						break
+				if not landings_ok:
+					continue
+				var center_w := Vector2(pos, fixed_c) if along_x else Vector2(fixed_c, pos)
+				var d_cath := center_w.distance_to(Vector2(hero_mu, hero_mv + 2.0))
+				var side_bonus := 0.0 if sname == "S" else (1.5 if sname == "W" else 4.5)
+				cands.append({"ri": ri, "pos": pos, "pt": center_w, "score": d_cath + side_bonus})
+		cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) < float(b["score"]))
+		var added_st := 0
+		for cd: Dictionary in cands:
+			if added_st >= max_st:
+				break
+			var cpt: Vector2 = cd["pt"]
+			var too_near := false
+			for ps: Vector2 in placed_stairs:
+				if ps.distance_to(cpt) < min_sep:
+					too_near = true
 					break
-			var side_sk := sk_base + si * 400
-			if side_st.is_empty():
-				_wall_seg.call(along_x, fixed_c, c0, c1, out_dir, from_h, top_h, with_iron, side_sk)
-			else:
-				var st_pos: float = float(side_st["pos"])
-				var st_w: float = float(side_st["width"])
-				var gap0 := st_pos - st_w * 0.5 - 0.22
-				var gap1 := st_pos + st_w * 0.5 + 0.22
-				_wall_seg.call(along_x, fixed_c, c0, gap0, out_dir, from_h, top_h, with_iron, side_sk)
-				_wall_seg.call(along_x, fixed_c, gap1, c1, out_dir, from_h, top_h, with_iron, side_sk + 180)
-				_stair_flight.call(sname, fixed_c, st_pos, st_w, float(side_st["from_h"]), float(side_st["to_h"]), side_sk + 300)
-
-		# C. Corner Piers, Perched Crows & Rim Grass Tufts!
-		var corners := [
-			Vector2(r.position.x, r.position.y),
-			Vector2(r.end.x, r.position.y),
-			Vector2(r.position.x, r.end.y),
-			Vector2(r.end.x, r.end.y),
-		]
-		for ci in corners.size():
-			if "N" in skip_sides and (ci == 0 or ci == 1):
+			if too_near:
 				continue
-			var cp: Vector2 = corners[ci]
-			var cy_b: float = float(_base_y.call(cp.x, cp.y))
-			_pier.call(cp.x, cp.y, cy_b - 0.14, cy_b + top_h + 0.62, 0.22, sk_base + 1600 + ci * 53)
-			if ci == 2 and posmod(hash([seed_val, ti, ci]), 2) == 0:
-				crow_spots.append({"pos": Vector3(cp.x, cy_b + top_h + 0.63, cp.y), "yaw": float(ti) * 0.9 + 0.4})
-		for gi in 6:
-			var gx := lerpf(r.position.x + 0.55, r.end.x - 0.55, float(posmod(hash([seed_val, ti, gi, 11]), 100)) / 100.0)
-			var gz := lerpf(r.position.y + 0.55, r.end.y - 0.55, float(posmod(hash([seed_val, ti, gi, 23]), 100)) / 100.0)
-			var gy: float = float(_base_y.call(gx, gz)) + top_h
-			grass_xfs[(ti + gi) % 3].append(Transform3D(Basis(Vector3.UP, float(gi) * 1.1).scaled(Vector3(0.56, 0.46, 0.56)), Vector3(gx, gy, gz)))
+			var rn: Dictionary = runs[int(cd["ri"])]
+			(rn["stairs"] as Array).append(float(cd["pos"]))
+			placed_stairs.append(cpt)
+			added_st += 1
 
-		# D. Curated Focal Monument on the compact West Mid Monument Terrace so it's richly dressed (never an empty box!)
-		if String(rt.get("id", "")) == "west_mid":
-			var mc := r.get_center() + Vector2(0.0, -0.55)
-			var my_c: float = float(_base_y.call(mc.x, mc.y)) + top_h
-			_add_inst(instances, "st_statue_knight", Vector3(mc.x, my_c, mc.y), 0.0, Vector3(0.76, 0.76, 0.76))
-			for sgn_m: float in [-1.0, 1.0]:
-				var tx := mc.x + sgn_m * 1.45
-				var tz := mc.y + 0.45
-				var ty: float = float(_base_y.call(tx, tz)) + top_h
-				_add_inst(instances, "st_tomb_cross" if sgn_m < 0.0 else "st_tomb_round", Vector3(tx, ty, tz), sgn_m * 0.14, Vector3(0.76, 0.78, 0.76))
+	# D. Emit Continuous Retaining Walls, Embedded Staircases, Deduplicated Corner Piers & Wrought-Iron Railings!
+	var pier_map := {}  # Vector2i(round(x*2), round(z*2)) -> {x, z, from_h, to_h}
+	var _reg_pier := func(px: float, pz: float, f_h: float, t_h: float) -> void:
+		var pk := Vector2i(int(roundf(px * 2.0)), int(roundf(pz * 2.0)))
+		if not pier_map.has(pk):
+			pier_map[pk] = {"x": px, "z": pz, "from_h": f_h, "to_h": t_h}
+		else:
+			var cur: Dictionary = pier_map[pk]
+			cur["from_h"] = minf(float(cur["from_h"]), f_h)
+			cur["to_h"] = maxf(float(cur["to_h"]), t_h)
+
+	for ri in runs.size():
+		var rn: Dictionary = runs[ri]
+		var along_x: bool = bool(rn["along_x"])
+		var fixed_c: float = float(rn["fixed"])
+		var c0: float = float(rn["c0"])
+		var c1: float = float(rn["c1"])
+		var out_d: float = float(rn["out"])
+		var from_h: float = float(int(rn["t_lo"])) * tier_h
+		var top_h: float = float(int(rn["t_hi"])) * tier_h
+		var is_outer: bool = bool(rn["outer"])
+		var with_iron: bool = not is_outer
+		var sname := String(rn["side"])
+		var r_stairs: Array = rn["stairs"]
+		r_stairs.sort()
+		var sk_r := 10000 + ri * 400
+
+		var cur_c := c0
+		for si in r_stairs.size():
+			var st_pos := float(r_stairs[si])
+			var st_w := 2.4
+			var gap0 := st_pos - st_w * 0.5 - 0.22
+			var gap1 := st_pos + st_w * 0.5 + 0.22
+			_wall_seg.call(along_x, fixed_c, cur_c, gap0, out_d, from_h, top_h, with_iron, sk_r + si * 120)
+			_stair_flight.call(sname, fixed_c, st_pos, st_w, from_h, top_h, sk_r + 240 + si * 80)
+			cur_c = gap1
+		_wall_seg.call(along_x, fixed_c, cur_c, c1, out_d, from_h, top_h, with_iron, sk_r + 320)
+
+		if not is_outer:
+			if along_x:
+				_reg_pier.call(c0, fixed_c, from_h, top_h)
+				_reg_pier.call(c1, fixed_c, from_h, top_h)
+			else:
+				_reg_pier.call(fixed_c, c0, from_h, top_h)
+				_reg_pier.call(fixed_c, c1, from_h, top_h)
+
+	var p_idx := 0
+	for pk: Vector2i in pier_map:
+		var pd: Dictionary = pier_map[pk]
+		var px: float = float(pd["x"])
+		var pz: float = float(pd["z"])
+		var by_p: float = float(_base_y.call(px, pz))
+		var fh: float = float(pd["from_h"])
+		var th: float = float(pd["to_h"])
+		_pier.call(px, pz, by_p + fh - 0.14, by_p + th + 0.62, 0.22, 40000 + p_idx * 53)
+		if p_idx % 5 == 0 and absf(px - hero_mu) < 15.0 and absf(pz - hero_mv) < 15.0:
+			crow_spots.append({"pos": Vector3(px, by_p + th + 0.63, pz), "yaw": float(p_idx) * 0.9})
+		p_idx += 1
 
 	var wall_mesh: ArrayMesh = null
 	if not verts.is_empty():

@@ -135,16 +135,19 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-15: Graveyards
 
-- **Status:** v21 TRUE MULTI-TIER HEIGHT-CHANGED TERRACES, PATHWAY-ONLY POLE LANTERNS & ALL TREES REMOVED — READY FOR OWNER REVIEW
+- **Status:** v22 CONNECTED 3-TIER HILLSIDE PLATEAUS (REFERENCE ART TOPOGRAPHY), PATHWAY-ONLY POLE LANTERNS & ALL TREES REMOVED — READY FOR OWNER REVIEW
 - **Owner's feedback addressed:**
   - *"The graveyard and crypt entrance still feel low quality. Continue to improve upon the visuals. Also make sure you are reusing existing ground tiles for the crypt and graveyard."*
   - *"Much better, work on where the light posts go, they don't seem logically placed. Also trees seem to be clipping through he graveyard assets, I.e. the attached image. It also appears tombstones and assets are placed on the pathways, which they shouldn't be."*
   - *"Better pole lanterns placement, but they need to be along pathways only. Remove the graveyard trees and their data/files. I will add trees later"*
   - *"Continue. Also ensure that there are actual heigh changes. There are stairs currently but they all are on flat ground"*
-  - **True Multi-Tier Height-Changed Burial Terraces — Zero Stairs on Flat Ground (`scripts/world3d/poi_layer.gd`):**
-    - Removed all flat-ground inner walls and deleted `gy_outer_stairs.glb{,.import}` so **not a single staircase sits on flat ground**.
-    - Added road-aware multi-tier stone-retained burial terraces (`_build_raised_terraces`, only 2 pooled draw calls: `RaisedTerraceWalls` using `library` fieldstone + `RaisedTerraceLawns` reusing `Ground3D`'s exact `lawn` tile arrays and `ground_lies.gdshaderinc` moonlight/daylight shading): Cathedral Terrace (`+0.64m`), West Mid Monument Terrace (`+0.54m`), East Mid Burial Terrace (`+0.56m`, `2.1m` clear of Cathedral East stairs), and North-East Upper Ridge Terrace (`+1.12m`, stepping UP `+0.56m -> +1.12m` directly from East Mid Terrace via embedded 4-step stone stairs).
-    - All mausoleums, tombstones, statues, sarcophagi, grass tufts, crows, and walls sit cleanly at unified `_ground_y(pt)` (`elev_fn + terrace_offset`).
+  - *"The raised plateaus are all separated and too small. they should generally be connected. Use the reference art as a good example of how the heights should work."*
+  - **Connected 3-Tier Hillside Plateaus Matching Reference Art (`scripts/world3d/poi_layer.gd`, `_build_connected_plateaus`):**
+    - Replaced isolated small rectangles with a true road-aware 2D connected plateau heightfield (`tier_grid`: Tier 0 = `0.00m`, Tier 1 = `+0.64m`, Tier 2 = `+1.28m`) smoothed via morphological cleanup and small-island removal (`< 18` cells) so every plateau forms a broad, sweeping, continuous hillside tier (only 2 pooled draw calls: `RaisedTerraceWalls` + `RaisedTerraceLawns`):
+      - **Lower Level (`0.00m`):** Foreground entrance yard, dirt pathways (`Tile.ROAD`), and the Cathedral Terrace's `2.1m`-clear stair landing aprons.
+      - **Broad Connected Middle Plateau (`+0.64m`):** Sweeping continuous West/mid-left and East/South-East terraces with long unbroken 3D fieldstone retaining walls, wrought-iron railings, and wide `2.4m` embedded 4-step bullnose staircases climbing `0.00m -> +0.64m`.
+      - **Massive Connected Upper Ridge (`+1.28m`):** One unbroken rear hillside spanning the entire North & North-East backdrop behind the Cathedral, accessed by twin wide `2.4m` staircases climbing `+0.64m -> +1.28m` (matching the reference art's twin rear staircases).
+    - All mausoleums, tombstones, statues, sarcophagi, grass tufts, crows, and perimeter fences sit cleanly at unified `_ground_y(pt)` (`elev_fn + tier * 0.64`).
   - **Pathway-Only Pole Lanterns (`st_street_light`, `scripts/world3d/poi_layer.gd`):**
     - Removed East/West open-grass cathedral side-staircase lanterns and restricted every single pole lantern strictly to the green grass verge (`0.45–0.92m` outside the edge of continuous `Tile.ROAD` pathways, verified via live `path_fn` checking `Tile.ROAD` only, never water/marsh or open grass), `>= 1.1m` clear of stairs, `>= 0.35m` clear of walls/mausoleums, and `>= 6.8m` apart — with every wrought-iron arm & glowing lantern curving directly out over the dirt pathway.
   - **Complete Graveyard Tree Removal:**
@@ -172,16 +175,16 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
   - `tests/test_w3_graveyard.gd`
 - **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`, preserved across `origin/world3d` merges)
 - **Samples (beside this file):**
-  - `gy_v21_day_wide.png` (1600x900 4× stepped necropolis overview — true multi-tier `+0.54m / +0.56m / +0.64m / +1.12m` stone-retained terraces with zero flat-ground stairs, pathway-only pole lanterns, zero trees)
-  - `gy_v21_closeup.png` (1080x1080 close-up on cathedral, cobblestone plaza, East stair aisle & elevated West Monument Terrace)
-  - `gy_v21_night_phone.png` (1080x1920 midnight smooth phone portrait with matching `Ground3D` moonlit raised terrace lawns)
-  - `gy_v21_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
-  - `gy_v21_day_phone.png` (1080x1920 afternoon phone portrait)
+  - `gy_v22_day_wide.png` (1600x900 4× connected 3-tier hillside necropolis overview matching reference art elevation flow — `0.00m / +0.64m / +1.28m` sweeping connected plateaus, twin rear staircases, pathway-only pole lanterns, zero trees)
+  - `gy_v22_closeup.png` (1080x1080 close-up on cathedral, cobblestone plaza, wide East stair aisle & twin rear stepped terraces)
+  - `gy_v22_night_phone.png` (1080x1920 midnight smooth phone portrait with matching `Ground3D` moonlit connected plateau lawns)
+  - `gy_v22_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
+  - `gy_v22_day_phone.png` (1080x1920 afternoon phone portrait)
   - `crypt_g3d_v17_hall_phone.png` / `crypt_g3d_v17_hall_closeup.png` (Crypt reusing real `Ground3D` `STONE_FLOOR` ground tiles)
 - **Budgets:**
-  - Full 4× (~38×38m) stepped necropolis POI: 638,714 total tris across entire 4-quadrant necropolis (visible phone portrait frustum ~105k–140k tris), **34 draw calls**, 8 lights (2 cathedral glow + 6 pathway pole lanterns).
+  - Full 4× (~38×38m) connected 3-tier necropolis POI: 720,035 total tris across entire 4-quadrant necropolis (visible phone portrait frustum ~110k–145k tris), **34 draw calls**, 8 lights (2 cathedral glow + 6 pathway pole lanterns).
 - **Tests:**
   - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed (`CHECK PASSED`).
-- **What is left:** Owner review & approval of S5-15 v21.
+- **What is left:** Owner review & approval of S5-15 v22.

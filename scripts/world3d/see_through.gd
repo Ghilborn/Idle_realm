@@ -8,16 +8,19 @@ static var _materials := {}  # material -> its copy
 
 
 ## The same material for what FrontLayer draws. Its shader has a part for `FRONT_IN`.
-static func inside(m: ShaderMaterial) -> ShaderMaterial:
-	if not _materials.has(m):
-		if not _shaders.has(m.shader):
+## `large`: its faces are so large that how far each point is before him must be reckoned for each point of the picture (a city wall).
+static func inside(m: ShaderMaterial, large := false) -> ShaderMaterial:
+	var key: Variant = [m] if large else m
+	if not _materials.has(key):
+		var kind: Variant = [m.shader] if large else m.shader
+		if not _shaders.has(kind):
 			var s := Shader.new()
-			s.code = "#define FRONT_IN\n" + m.shader.code
-			_shaders[m.shader] = s
+			s.code = "#define FRONT_IN\n" + ("#define FRONT_LARGE\n" if large else "") + m.shader.code
+			_shaders[kind] = s
 		var copy := m.duplicate() as ShaderMaterial
-		copy.shader = _shaders[m.shader]
-		_materials[m] = copy
-	return _materials[m]
+		copy.shader = _shaders[kind]
+		_materials[key] = copy
+	return _materials[key]
 
 
 ## Does something reach into the circle round the hero, on his near side? `foot`: where it stands; `side`, `high`: how far it reaches;

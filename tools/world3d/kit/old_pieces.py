@@ -15,6 +15,8 @@ from setkit.core import PANE, PARTS, glow, part
 import addon3d, chimney3d, kit4_walls as KW
 import log_house as LH
 import sand_house as SH
+import adobe_house as AH
+import castle_house as CH
 
 W = old.wall3d
 FACE = {s: st['T'] / 2 - .012 for s, st in W.STYLES.items()}  # from the middle of a wall to its plaster
@@ -346,7 +348,7 @@ def lay(r, i, tone=4, reach=.02, cut=(), logs=False):
             wide = []
         else:
             old.solids([p for p in rest if not any(p is w for w in wide)], own=q, at=(cx, cy), up=up, near=.03, above=above, kind=kind or wood or None)
-        old.solids(wide, kind=kind or wood or None, own=(q[0] - (.5 if i == 'hip_far_y_eave' else .1), q[1] + .1, q[2] - .1, q[3] + (.5 if i == 'hip_far_x_eave' else .1)), at=(cx, cy), up=up, near=.03, above=above)
+        old.solids(wide, kind=kind or wood or None, own=(q[0] - .1, q[1] + .1, q[2] - .1, q[3] + .1), at=(cx, cy), up=up, near=.03, above=above)
         for p in slates:
             if not kind and not wood:
                 old.face(p, own=q, at=(cx, cy), up=up, above=above)
@@ -715,6 +717,8 @@ def shifted(make, by, turn=0.0):
     M = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])  # (rows times this)
     for k in range(n, len(own.v)):
         own.v[k] = np.asarray(own.v[k], float).reshape(-1, 3) @ M + np.asarray(by, float)
+        if k in own.nor:
+            own.nor[k] = own.nor[k] @ M
 
 
 def clipped(make, planes):
@@ -1079,6 +1083,10 @@ def _make(sheet, i, style, k):
     if '_gables_' in sheet:
         old.TONE[:] = wall_tone, old.CALM
         g, own, at, up, planes = gable(r, i, style)
+        if style == 'adobe':
+            return AH.gable(own, at, up, planes)
+        if style == 'castlestone':
+            return CH.gable(own, at, up, planes)
         SH.ATTIC[0] = SH.attic(i, r.RS.SL, min(q.z0 for q in g.solids if isinstance(q, SH.Blocks))) if style == 'sandstone' else None
         return outside(lambda: (laid if stony(style) else put)(g, own, at, up, planes, seen=outer))
     if i.endswith('_dn0_rim'):  # the board ends over the corner of the house: there is no roof to be seen on it
@@ -1111,6 +1119,11 @@ def dress(pieces, high, kit):
         for c in ('_sw', '_ne'):
             q = kit['walls4_log/' + i]
             kit['walls4_log/' + i + c] = dict(q, mesh=q['mesh'] + c)
+    if 'adobe' in STYLES:
+        AH.dress(pieces, high, kit, done)
+    CH.field_roof(pieces, kit, done)
+    if 'castlestone' in STYLES:
+        CH.dress(pieces, high, kit, done)
     if 'sandstone' in STYLES:
         for i in ('post_outer', 'post_outer_upper'):
             for c in ('_sw', '_ne'):

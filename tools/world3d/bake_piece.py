@@ -93,6 +93,12 @@ for c in cols:
         mi[p.loop_start:p.loop_start + p.loop_total] = p.material_index
     tint = np.array([t for _, t in info], np.float32)[mi]
     v[:, :3] = tint * (1 - shade[mi, None] * (1 - np.clip(v[:, :3], 0, 1)))
+    if 'Tone' in me.attributes:  # (setkit.core.dress(): a colour for each corner)
+        tone, vi = np.empty(len(me.vertices) * 4, np.float32), np.empty(len(me.loops), np.int32)
+        me.attributes['Tone'].data.foreach_get('color', tone), me.loops.foreach_get('vertex_index', vi)
+        v[:, :3] *= tone.reshape(-1, 4)[vi, :3]
+        me.attributes.remove(me.attributes['Tone'])
+        ca = me.color_attributes['Col']
     v[:, 3] = np.array([(l + .5) / 64 for l, _ in info], np.float32)[mi]
     ca.data.foreach_set('color', v.ravel())
     me.materials.clear()  # one surface, one draw call: the layers are in the colours now

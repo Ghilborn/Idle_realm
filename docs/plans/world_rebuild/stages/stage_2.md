@@ -544,6 +544,8 @@ needs: S1-18
 owns: `tools/world3d/library.py`, `assets/world3d/library/library*`, `tools/world3d/setkit/*`, `assets/world3d/sets/tavern_hearth/*`
 size: L
 gate: owner
+
+**Owner's answers, 27 December, evening:** Sent back for one thing: "Stone roof should be bricks not whatever that is." The flat stone roof gets bricks; the walls had no remark.
 fetch: `art docs/art reference_art/cities reference_art/tavern`
 
 **Goal** Materials that look like stuff and not like drawings of stuff, in the previous kit's colours.
@@ -618,6 +620,8 @@ needs: S2-30
 owns: `tools/world3d/pieces/doors.py`, `tools/world3d/pieces/doors_look.gd`, `data/world3d/pieces/doors.json`, `assets/world3d/pieces/dr_*`, `tests/test_w3_doors.gd`
 size: S
 gate: owner
+
+**Owner's answers, 27 December, evening:** "Doors look good, far left is missing steps." Far left in the picture was the timber door in its wall. Add the steps, then this is approved.
 fetch: `art reference_art/cities reference_art/tavern`
 
 **Approved** (owner, 2026-12-25) with the timber house: door and window in fine relief (the `_f` versions). Now the other doors and windows of the kit to match, for S2-39.
@@ -741,6 +745,8 @@ needs: S2-31
 owns: `tools/world3d/kit/*`, `assets/world3d/kit/*`, `data/world3d/kit.json`, `data/world3d/kit/*`, `tests/test_w3_houses.gd`
 size: XL
 gate: owner
+
+**Owner's answers, 27 December, evening:** Castle houses: no turret, a roof all of stone. The desert look, with the adobe houses in it, has the owner's yes. The parked adobe and castle houses were merged on branch `w3-lights` the same evening.
 fetch: `art docs/art assets/rendered`
 
 **Goal** Every style and piece of the kit in the look the owner chose for all houses on 2026-12-25: "fine relief". That is finish B of S2-31: shapes, sizes and colours of kit v3, with the modelled faces of stone, plaster and timber (`M.face_stone`, `M.face_plaster`, `M.face_timber`).
@@ -883,6 +889,8 @@ needs: S2-15, S2-35
 owns: `scripts/world/settlement/door_node.gd`, `scripts/world3d/door_3d.gd`
 size: M
 gate: -
+
+**Owner's answers, 27 December, evening:** The doors' look has the owner's yes ("Doors look good"). Left: the timber door is missing its steps (S2-35).
 fetch: `art`
 
 **Goal** Real doors that swing for whoever passes.
@@ -998,6 +1006,8 @@ needs: S2-13, S2-17, S2-19, S2-20, S2-21
 owns: `docs/plans/world_rebuild/measurements.md`
 size: M
 gate: -
+
+**Owner's answers, 27 December, evening:** The test build goes to GitHub as a private draft (a draft release).
 fetch: `game`
 
 **Goal** Outdoor numbers, with the real game running underneath.

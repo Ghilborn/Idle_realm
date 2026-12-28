@@ -558,7 +558,7 @@
    ],
    [
     "2026-12-25 02:49",
-    "sent back: Rioht wants the stone and brick walls built from single 3D stones"
+    "sent back: the owner wants the stone and brick walls built from single 3D stones"
    ],
    [
     "2026-12-25 02:49",
@@ -1008,8 +1008,8 @@
   ]
  },
  "S2-32": {
-  "state": "review",
-  "by": "helper-tavern-b",
+  "state": "open",
+  "by": "",
   "since": "2026-12-25 04:35",
   "log": [
    [
@@ -1075,6 +1075,10 @@
    [
     "2026-12-25 05:29",
     "PAUSED by the owner 2026-12-25 05:30Z. All pushed: eleven sculpted faces, among them log, adobe and castle stone (bf16b22), floors and inside walls of the kit houses (dd2b28f). Open: only the review; later the plain copies on layers 72 to 76 go out once no house uses them."
+   ],
+   [
+    "2026-12-27 17:04",
+    "sent back: Owner, 27 Dec evening: 'Stone roof should be bricks not whatever that is'. Walls had no remark"
    ]
   ]
  },
@@ -1350,6 +1354,10 @@
    [
     "2026-12-27 18:17",
     "PAUSED by the owner 27 Dec. Timber, fieldstone, log and sandstone houses are in the game with the gable fix (5ade04bd); turned roofs stay. Adobe and castle houses wait for their next version: handover/2026-12-27/adobe_and_castle.md. Rest: coordinator_thread.md"
+   ],
+   [
+    "2026-12-27 17:04",
+    "Owner, 27 Dec evening: castle houses without turret, roof all stone; the wall looks good. Adobe v5, castle v5 and walls v3 are merged from the parked patch on branch w3-lights"
    ]
   ]
  },
@@ -1522,9 +1530,9 @@
   ]
  },
  "S3-06": {
-  "state": "blocked",
-  "by": "gen-stage3",
-  "since": "2026-12-27 18:16",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-27 17:04",
   "log": [
    [
     "2026-12-27 08:54",
@@ -1561,6 +1569,18 @@
    [
     "2026-12-27 12:27",
     "Lights version 7 made on the owner's word: lamplit grass stays green, water glitters, no pale things beside a flame; door in seed 7 checked with the inn standing. 5 of 8 night pictures pass. Shown to the owner, waits for their yes. Not tested: phone."
+   ],
+   [
+    "2026-12-27 17:04",
+    "given back: the owner approved version 7"
+   ],
+   [
+    "2026-12-27 17:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-27 17:04",
+    "done, commit 0016433b: Owner, 27 Dec evening, on where the lights stand at night, version 7: Yes. 356 picked tests passed; not the full suite, not on a phone"
    ]
   ]
  },
@@ -1592,6 +1612,10 @@
    [
     "2026-12-27 18:16",
     "BLOCKED: PAUSED by the owner 27 Dec. DONE and pushed: version 6 (9cebf892), 17 kinds of yard in five enclosures, none like its neighbours'. WAITS: the owner's look at version 6 (handover/2026-12-27/pictures/yards_v6_1080x1920.jpg). Details: handover/2026-12-27/coordinator_thread.md"
+   ],
+   [
+    "2026-12-27 17:04",
+    "Owner, 27 Dec evening: version 6 approved (Yes). The look stays. Left: the weight (up to 256,010 triangles and 159 draws at night; limits 180,000 and 120)"
    ]
   ]
  },
@@ -1638,6 +1662,10 @@
    [
     "2026-12-27 18:17",
     "Paused 27 December. Version 5 of tavern_garden stands as a waiting sample. Version 6 (his notes: smaller round roof tiles, corner booth turned, every seat reachable) is modelled, not baked. See handover/2026-12-27/desert_and_tavern.md"
+   ],
+   [
+    "2026-12-27 17:04",
+    "Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes for all uses of counters'. No gate for the terrace"
    ]
   ]
  },

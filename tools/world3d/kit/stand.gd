@@ -13,12 +13,14 @@ static var _numbers := {}  # mesh -> its surface arrays
 
 
 static func find(kit: Dictionary, sheet: String, id: String) -> Dictionary:
+	if sheet == RoofLife.SHEET:
+		return KitHouse.find(sheet, id)
 	return kit.pieces.get(sheet.trim_prefix("kit4/") + "/" + id, kit.pieces.get(id, {}))
 
 
 static func numbers(mesh: String) -> Array:
 	if not _numbers.has(mesh):
-		var root := (load("res://assets/world3d/kit/%s.glb" % mesh) as PackedScene).instantiate()
+		var root := (load(KitHouse.file_of(mesh)) as PackedScene).instantiate()
 		_numbers[mesh] = ((root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh as Mesh).surface_get_arrays(0)
 		root.free()
 	return _numbers[mesh]
@@ -40,21 +42,24 @@ static func spots(kit: Dictionary, view: Array, corner: Vector2, dice: int) -> A
 				pass  # (a far wall's inner face looks into the room: the same way round as a near wall's outer one)
 		else:
 			turn = float(k.turn)
+		turn += float(p.get("turn", 0.0))
 		var key := "%s %.2f %.2f %.1f" % [p.id, p.u, p.v, 0.0 if k.get("once", false) else p.z]
 		if seen.has(key):
 			continue
 		seen[key] = true
 		var mesh: String = k.mesh if k.mesh is String else k.mesh[0 if p.get("calm", false) else posmod(hash([dice, p.u, p.v, String(p.id).left(6), roundi(p.z)]), (k.mesh as Array).size())]
 		if k.get("walk", false):  # its models follow each other along the wall
-			mesh = k.mesh[KitHouse.walked(turn, float(p.u) - corner.x, float(p.v) - corner.y) % (k.mesh as Array).size()]
+			mesh = k.mesh[(KitHouse.walked(turn, float(p.u) - corner.x, float(p.v) - corner.y) + (KitHouse.risen(float(p.z)) if k.get("rise", false) else 0)) % (k.mesh as Array).size()]
 		if mesh == "":
 			continue
 		var at := Vector3(float(p.u) - corner.x + 0.5, float(p.z) / Iso3D.PX_UP + float(k.get("up", 0.0)), float(p.v) - corner.y + 0.5)
 		var t := Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), at)
 		if k.has("along"):
 			t.origin -= t.basis.x * float(k.along)
+		if p.has("size"):
+			t.basis = t.basis.scaled(Vector3.ONE * float(p.size))
 		out.append({"mesh": mesh, "at": t, "part": k.part, "roof": String(k.part) == "roof", "id": p.id, "cut": STUB if p.has("clip") else INF,
-			"slide": Vector2(float(p.u), -float(p.v)) * float(k.get("shift", 0.0))})
+			"slide": Vector2(float(p.u), -float(p.v)) * float(p.get("shift", k.get("shift", 0.0))), "life": p.role == "life", "tone": p.get("tone", 1.0)})
 	return out
 
 
@@ -104,8 +109,9 @@ static func lie(view: Array, corner: Vector2, dice: int) -> Lie:
 	out.along_x = x.z >= z.z
 	var r := x if out.along_x else z
 	var c := corner.x if out.along_x else corner.y
-	out.from = r.x - c
-	out.to = r.y - c + 1.0
+	if r.z > 0.0:  # (a flat roof has no ridge)
+		out.from = r.x - c
+		out.to = r.y - c + 1.0
 	out.low = foot / Iso3D.PX_UP + EAVES if foot < INF else 100.0
 	out.high = top / Iso3D.PX_UP + EAVES if top > -INF else 101.0
 	return out
@@ -243,12 +249,18 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 					stall = p
 	var logs := view.any(func(o: Dictionary) -> bool: return String(o.sheet).ends_with("walls4_log"))
 	var out: Array = KitHouse.lived_in(view, door, hung, dice) if logs and stall.is_empty() else []
+	var hatches := 0
 	for p: Dictionary in view:
 		var id := String(p.id)
 		var f := id.right(1)
 		if KitHouse.beside_porch(p, out):
 			p = p.duplicate()
 			p["calm"] = true
+		if id == "flat_deck_py_nx":  # (one hatch is enough for a house with a notch)
+			hatches += 1
+			if hatches > 1 and not KitHouse.find(p.sheet, id + "_plain").is_empty():
+				p = p.duplicate()
+				p.id = id + "_plain"
 		if p.role == "chimney" and logs:
 			p = p.duplicate()
 			p.id = id.replace("chimney", "chimney_rough")
@@ -299,6 +311,7 @@ static func dress(view: Array, type: String, shop_types: Array, dice: int, shut 
 				p = p.duplicate()
 				p["calm"] = true  # (no buttress there: the first model of the list)
 		out.append(KitHouse.of_logs(p, view) if logs else p)
+	out.append_array(RoofLife.pieces(view))
 	return out
 
 

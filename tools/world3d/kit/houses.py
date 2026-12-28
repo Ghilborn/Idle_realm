@@ -1819,8 +1819,10 @@ def write_kit():
                   'once (the 2D kit draws it twice, the first counts), along (cells further along the wall). run: layer -> pictures added to u for each cell along the piece. '
                   'own: how a model\'s name begins -> the picture array sculpted for it (its layers from 37). walk: its models follow each other along the wall. '
                   'shift = pictures added to u for each cell along x, and taken from v along z. How they are put together, the roof that sags and the tints: tools/world3d/kit/stand.gd.')
+    if 'adobe' in __import__('old_pieces').STYLES:
+        RUN[35] = 1 / 3  # (the sculpted adobe)
     d['run'] = {str(k): round(v, 4) for k, v in RUN.items()}
-    d['own'] = {**d.get('own', {}), 'log_': 'kit_log', **({'sandstone_': 'kit_sand', 'clay_': 'kit_sand'} if 'sandstone' in __import__('old_pieces').STYLES else {}), 'chimney_rough': 'kit_log', 'sign_': 'models_fine'}
+    d['own'] = {**d.get('own', {}), 'log_': 'kit_log', **({'sandstone_': 'kit_sand', 'clay_': 'kit_sand'} if 'sandstone' in __import__('old_pieces').STYLES else {}), 'chimney_rough': 'kit_log', 'sign_': 'models_fine', **({'mi_': 'models_in'} if 'castlestone' in __import__('old_pieces').STYLES else {})}
     d['floors'] = {'planks': {'mesh': ['floor_boards'], 'span': 3.0, 'shift': 0.3333}, 'flagstone': {'mesh': ['floor_flags'], 'span': 3.0, 'shift': 0.3333}, 'tiles': {'mesh': ['floor_tiles'], 'span': 2.0, 'shift': 0.5}}
     d['pieces'] = {**keep, **dict(sorted(KIT.items()))}
     order = ('about', 'run', 'own', 'floors', 'pieces', *(('new',) if 'new' in d else ()), 'furniture')
@@ -1866,6 +1868,8 @@ def main():
         NOW[0] = i
         with part('in_' + i):
             make()
+        if i.startswith('mi_'):  # (one of the owner's models, alone: its corners stay its own)
+            PARTS['in_' + i] = next(PARTS.pop(k) for k in list(PARTS) if k == 'in_' + i + '_m')
         own = PARTS['in_' + i]
         for m in own.m:  # (a tint over 1 is cut off when its openness is baked: another hue in the open than in the shade)
             t = tuple(m['tint'])
@@ -1875,7 +1879,7 @@ def main():
         if twin:
             raise ValueError('%s uses a model of the owner: give it a piece of its own' % i)
         count[i] = sum(len(q) - 2 for q in own.f)
-        mark = hashlib.md5(pickle.dumps(([v.round(5).tobytes() for v in own.v], own.f, [tuple(np.round(q, 5)) for q in own.uv], [(m['layer'], tuple(m['tint'])) for m in own.m], own.s, i in HIGH, i in OLD))).hexdigest()
+        mark = hashlib.md5(pickle.dumps(([v.round(5).tobytes() for v in own.v], own.f, [tuple(np.round(q, 5)) for q in own.uv], [(m['layer'], tuple(m['tint'])) for m in own.m], own.s, i in HIGH, i in OLD) + ((sorted((k, t.round(4).tobytes()) for d in (own.tone, own.nor) for k, t in d.items()),) if own.tone or own.nor else ()))).hexdigest()
         if baked.get(i) != mark or not os.path.isfile(os.path.join(REPO, 'assets', 'world3d', 'kit', i + '.glb')):
             todo.append((i, mark))
         else:

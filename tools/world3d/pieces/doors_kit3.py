@@ -196,7 +196,7 @@ def leaf(m):
 
 
 def frame(m):
-    """Dark timber deep into the wall, the posts beside it, one pale stone across the top, a step of four stones."""
+    """Dark timber deep into the wall, the posts beside it, one pale stone across the top, two steps of stone."""
     head = SILL + H
     for s, k in ((-1, 1.0), (1, .96)):
         a, b = sorted((s * (W / 2 - .008), s * (W / 2 + .05)))
@@ -209,12 +209,12 @@ def frame(m):
     bar(-W / 2 - .05, head, W / 2 + .05, head + .05, -.215, -.088, m.timber, .9, c=.004, back=True)
     bar(-W / 2 - .09, head + .05, W / 2 + .09, head + .124, -.02, .070, m.stone, 1.0, c=.010, edge=1.12, side=1.3)
     bar(-W / 2 - .05, SILL - .06, W / 2 + .05, SILL, -.215, .002, m.step, .92, c=.006, grain='x', edge=1.05)
-    cuts = (-.45, -.27, .0, .27, .45)
-    for i, (a, b) in enumerate(zip(cuts, cuts[1:])):  # each stone its own tone, the tread rounded by feet
-        slab(rect(a + .0005, 0, b - .0005, SILL + (.001, -.001, .001, 0)[i]), .002, .160 + (-.001, .002, .0, .001)[i], toned(m.step, (1.0, .93, 1.07, .96)[i]), .009, 'x', edge=1.14)
+    rise = SILL / 2
+    for i in (1, 0):  # two steps like every other house (owner, 2026-12-27), the lower one wider and further out
+        y1, wide, out = SILL - i * rise, .45 + .05 * i, .16 + .17 * i
+        slab(rect(-wide, y1 - rise, wide, y1), .002 if i == 0 else .10, out, toned(m.step, 1.0 - .05 * i), .014, 'x', edge=1.14, back=False)
 
 
-# ---- the window --------------------------------------------------------------------------------------------------------------
 def pane(m, w=WIN_W, h=WIN_H, across=2, up=3, sill=True, fw=.035, deep=.095):
     """Panes deep in a timber frame, a timber head, a stone sill."""
     a = w / 2
@@ -380,13 +380,16 @@ WALLS = {  # style -> its stone (steps, sill, head), its timber
     'adobe': (None, old.wall3d.SILL, '#5a3d25'), 'castlestone': ('castlestone', '#7d7a74', None)}
 
 
+COOL = {'castlestone': (.80, .90, 1.05)}  # style -> what its stone is multiplied with (the sun of the 3D world is warmer: castle_house.STONE), the others: .80
+
+
 class Stone(Surface):
     """The sculpted stone in a colour of the old kit, as the walls wear it."""
     def __init__(self, hex_, tone=0.0, k=.80):
         was, old.SCULPTED[0] = old.SCULPTED[0], True
         m = old.surface(old.wall3d.srgb_lin(hex_, tone), old.K_STONE)
         old.SCULPTED[0] = was
-        super().__init__('castle', tuple(v * k for v in m['tint']), '_st%s%+03d' % (hex_[1:], round(tone * 100)))
+        super().__init__('castle', tuple(v * float(q) for v, q in zip(m['tint'], np.broadcast_to(k, 3))), '_st%s%+03d' % (hex_[1:], round(tone * 100)))
         self.layer, self.span, self.spot = LAYERS['face_stone']['layer'], LAYERS['face_stone']['span'], None
 
 
@@ -424,7 +427,7 @@ def frame_of(style):
         rise = SILL / 2
         for i in (1, 0):  # two steps, the lower one wider and further out
             y1, wide, out = SILL - i * rise, DW / 2 + .06 + .05 * i, .16 + .17 * i
-            stone = Stone(hex_, .05 - .04 * i if name else -.03 * i)
+            stone = Stone(hex_, .05 - .04 * i if name else -.03 * i, COOL.get(style, .80))
             back = -old.wall3d.STYLES[style]['T'] if i == 0 else .10  # the upper one is the threshold too
             slab(rect(-wide, y1 - rise, wide, y1), back, out, stone, .014, 'x', edge=1.12, back=False)
     return make
@@ -436,7 +439,7 @@ def window_of(style, w=WIN_W, h=WIN_H):
 
     def make(m):
         a, fw, oak = w / 2, .04, m.timber
-        stone = Stone(hex_, .08)
+        stone = Stone(hex_, .08, COOL.get(style, .80))
         glass(m, a, h, fw, -.075, 1, m.glass)
         for x0, y0, x1, y1, k in ((-a - .03, -.03, a + .03, fw, 1.05), (-a - .03, h - fw, a + .03, h + .03, .97), (-a - .03, fw, -a + fw, h - fw, 1.0), (a - fw, fw, a + .03, h - fw, 1.03)):
             bar(x0, y0, x1, y1, -.150, -.048, oak, k, c=.006, up=1.3 if y0 < 0 else 1.0)

@@ -116,3 +116,19 @@ func people_throw_shadows() -> void:
 	g.shift(Vector2(5.0, 0.0))
 	_check(is_equal_approx(g._walkers[0].x, 6.0), "their places do not move with the world: %s" % g._walkers[0])
 	g.free()
+
+
+func outline_shadows() -> void:
+	var g := LightGrid.new()
+	var red := Color(2.8, 0.9, 0.2)
+	g.add(Vector2(0.4, 0.0), red, 5.0)  # in the hand
+	_check(FlameShadow.strongest(g, Vector2.ZERO, 0.0).is_empty(), "the torch in the hand throws its bearer's shadow")
+	g.add(Vector2(3.0, 0.0), red, 12.0)
+	g.add(Vector2(0.0, 7.0), red, 12.0)
+	_check(FlameShadow.strongest(g, Vector2.ZERO, 0.0).get("at") == Vector2(3.0, 0.0), "not the strongest flame")
+	_check(FlameShadow.strongest(g, Vector2.ZERO, 30.0).is_empty(), "a fire throws shadows in broad daylight")
+	for far: float in [0.8, 2.0, 5.0, 9.0]:
+		for tall: float in [0.35, 1.65, 6.0]:
+			var high := FlameShadow.height_of(tall, far, 0.4)
+			_check(high > tall and far * tall / (high - tall) < FlameShadow.LONGEST + 0.01, "the shadow of %s at %s from a low fire is %s long" % [tall, far, far * tall / (high - tall)])
+	g.free()

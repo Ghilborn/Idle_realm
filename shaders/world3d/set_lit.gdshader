@@ -63,6 +63,9 @@ varying flat float eye;   // 1 = seen by the camera, 0 = by the sun
 varying vec2 pane;  // place on a flat pane, 0 to 1 each way (its four corners are four vertices in a row; which corner is first does not matter)
 
 varying flat vec3 foot_at;
+#ifdef FRONT_LARGE
+varying flat vec2 plane;  // the upright plane through the middle of a piece: across x, z or both (0, 1, 2), and where, from foot_at
+#endif
 
 void vertex() {
 	int corner = VERTEX_ID & 3;
@@ -71,8 +74,11 @@ void vertex() {
 	air = INSTANCE_CUSTOM;
 	foot = probed ? 0.0 : MODEL_MATRIX[3].y;
 	foot_at = MODEL_MATRIX[3].xyz;
+#ifdef FRONT_LARGE
+	plane = UV2;
+#endif
 	eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
-#ifdef FRONT_IN  // what is not yet wholly before him lies on top: it must not be hidden by what is faint already
+#if defined(FRONT_IN) && !defined(FRONT_LARGE)  // what is not yet wholly before him lies on top: it must not be hidden by what is faint already
 	vec2 front_at = before_him(world_pos, foot_at, w3_hero);
 	vec4 to_eye = VIEW_MATRIX * vec4(world_pos, 1.0);
 	to_eye.z += (1.0 - front_at.x) * front_at.y * FRONT_PULL * eye;
@@ -251,7 +257,18 @@ void fragment() {
 	}
 	EMISSION = alb * lit + shine;
 #ifdef FRONT_IN
+#ifdef FRONT_LARGE
+	// Reckoned for each point (between the corners of a large face it would bend), and where the line of sight meets the middle of the wall:
+	// all that lies behind each other is drawn nearer by the same, or the mortar would come to lie over its stones.
+	vec3 across = plane.x < 0.5 ? vec3(1.0, 0.0, 0.0) : plane.x < 1.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.7071068, 0.0, 0.7071068);
+	vec3 middle = world_pos + TO_CAMERA * ((plane.y + dot(across, foot_at) - dot(across, world_pos)) / dot(across, TO_CAMERA));
+	vec2 front_here = before_him(middle, foot_at, w3_hero);
+	EMISSION += carry(front_here);
+	vec4 pulled = PROJECTION_MATRIX * vec4(VERTEX.xy, VERTEX.z + (1.0 - front_here.x) * front_here.y * FRONT_PULL, 1.0);
+	DEPTH = pulled.z / pulled.w;
+#else
 	EMISSION += carry(before_him(world_pos, foot_at, w3_hero));
+#endif
 #endif
 }
 

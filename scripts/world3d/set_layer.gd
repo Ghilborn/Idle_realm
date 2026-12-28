@@ -43,6 +43,8 @@ class Lot:
 var covers: Array[ScreenSieve.Cover] = []  # the houses of the kit that hide what stands behind them
 var covers_for := 0  # counts up whenever there are others
 var _covered := -1
+var _others: Array[ScreenSieve.Cover] = []  # what else hides things: city walls (WallLayer)
+var _others_for := 0
 
 const HOLE := 4.5  # units round the hero, on the screen, where the hole before him is clear (set_lit.gdshader)
 
@@ -256,6 +258,8 @@ func _put(h: Lot) -> void:
 		if mi.mesh != null:
 			top = maxf(top, mi.mesh.get_aabb().end.y)
 	h.eave = h.node.eave()
+	if h.node is KitHouse and (h.node as KitHouse).flat():
+		top = minf(top, h.eave + 0.6)
 	h.slope = maxf(0.0, top - h.eave) / maxf(1.0, mini(h.parts[0].size.x, h.parts[0].size.y) * 0.5)
 	_looked = []
 	_night_wait = 0.0
@@ -265,7 +269,7 @@ func _put(h: Lot) -> void:
 ## Which houses stand there. (Only those of the kit: a finished set can have an open yard.)
 func _know_covers() -> void:
 	var there := houses.filter(func(h: Lot) -> bool: return h.node != null and h.kind == "kit")
-	var key := hash(there.map(func(h: Lot) -> int: return h.node.get_instance_id()))
+	var key := hash([there.map(func(h: Lot) -> int: return h.node.get_instance_id()), _others_for])
 	if key == _covered:
 		return
 	_covered = key
@@ -284,6 +288,12 @@ func _know_covers() -> void:
 				q.position += HouseShapes.shift(h.b)
 				c.boxes.append(AABB(Vector3(q.position.x, h.node.position.y, q.position.y), Vector3(q.size.x, eave + minf(h.slope, 1.0) * d * 0.8, q.size.y)))
 		covers.append(c)
+	covers.append_array(_others)
+
+
+func set_others(list: Array[ScreenSieve.Cover]) -> void:
+	_others = list
+	_others_for += 1
 
 
 # --- every frame -----------------------------------------------------------------------------------------------------------

@@ -6,6 +6,7 @@ extends WorldLayer3D
 
 const HOUSE_WAIT := 0.3  # seconds until somebody who stands still asks again which house they are in
 
+var _thrown := {}  # Actor3D -> FlameShadow
 var bodies := {}  # Walker or Animal -> Actor3D (null: not set up by the game yet)
 
 var crowd := Crowd.new()  # the townsfolk among them
@@ -89,7 +90,8 @@ func step(delta: float) -> void:
 	if hero != null and not bodies.is_empty():  # (the ground the camera goes by: World3DView._aim)
 		var at := view.place_of(hero)
 		_hero_floor = _floor_of(hero, at) - view.settle(at, hero)
-	var about: Array[Vector4] = []
+	var near: Array = []  # [how far, who, their body]
+	var mid := view.place_of(hero) if hero != null else Vector3.ZERO
 	for n: Node2D in bodies:
 		if bodies[n] == null:
 			_make(n)
@@ -100,12 +102,39 @@ func step(delta: float) -> void:
 		if a.visible:
 			_follow(n, a, delta)
 			if not a.lying:
-				var size := a.bulk()
-				about.append(Vector4(a.position.x, a.position.z, size.x, size.y))
+				near.append([0.0 if n == hero else 1.0 + a.position.distance_squared_to(mid), n, a])
 	if view.grid != null and hero != null:
-		var mid := view.place_of(hero)
-		view.grid.people(about, Vector2(mid.x, mid.z))
+		view.grid.people(_shadows(near, delta), Vector2(mid.x, mid.z))
 	crowd.step(delta, Iso3D.from_px(hero.position, view.zero) if hero != null else Vector3.ZERO)
+
+
+## The nearest throw their own outline from the strongest flame (FlameShadow). -> all others, for the soft shadows of LightGrid.
+func _shadows(near: Array, delta: float) -> Array[Vector4]:
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var out: Array[Vector4] = []
+	var now: Dictionary = view.clock.now
+	var sky := 0.0
+	if not now.is_empty():
+		var s: Vector3 = now.sky + now.sun * 0.5
+		sky = (s.x + s.y + s.z) / 3.0
+	var kept := {}
+	for i in near.size():
+		var n: Node2D = near[i][1]
+		var a: Actor3D = near[i][2]
+		var at := Vector2(a.position.x, a.position.z)
+		if i < FlameShadow.MOST and _live and a.house == null:
+			if not _thrown.has(a):
+				_thrown[a] = FlameShadow.new(a)
+			kept[a] = true
+			if (_thrown[a] as FlameShadow).step(delta, FlameShadow.strongest(view.grid, at, sky), view.lean_at(n as Walker, a.position) if n is Walker else Vector3.UP):
+				continue
+		var size := a.bulk()
+		out.append(Vector4(at.x, at.y, size.x, size.y))
+	for a: Variant in _thrown.keys():
+		if not kept.has(a):
+			(_thrown[a] as FlameShadow).clear()
+			_thrown.erase(a)
+	return out
 
 
 func _follow(n: Node2D, a: Actor3D, delta: float) -> void:

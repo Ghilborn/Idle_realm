@@ -104,6 +104,8 @@ owns: `tools/world3d/pieces/desert.py`, `assets/world3d/pieces/de_*`, `data/worl
 size: L
 gate: owner
 
+**Owner's answers, 27 December, evening:** New plants, version 3: only the Joshua tree's leaves get bigger ("Increase size of Joshua tree leaves only"). The others had no remark.
+
 **Goal** The desert's signature: an oasis at dusk with lanterns in the palms.
 
 **Read first** `MODELS.md`: `cactus_barrel`, `cactus_tall`, `skull_desert`, `joshua`, `palm_a`, `palm_b`. `scripts/world/desert_oases.gd`, the ruins kinds, corrupted oasis props.
@@ -231,6 +233,8 @@ owns: `scripts/world/settlement/settlement_layout.gd`, `data/settlements.json`, 
 size: L
 gate: owner
 
+**Owner's answers, 27 December, evening:** The desert look goes into all desert cities ("Yes"), once the plants are in.
+
 **Goal** Every city, town and village that lies in the desert is built from desert buildings.
 
 **Read first** Task S3-02 (as built), S3-11 (yards), `SETS.md`, The desert. How `WorldSites` places settlements (it does not look at the biome except for danger).
@@ -274,6 +278,8 @@ needs: S4-14, S4-08
 owns: `scripts/world3d/mountains_3d.gd`, `shaders/world3d/mountain3d.gdshader`, `tools/world3d/pieces/mountain.py`, `assets/world3d/pieces/mo_*`
 size: XL
 gate: -
+
+**Owner's answers, 27 December, evening:** Desert mountains are the same rocks in sandstone colours. The entrances of mines and caves turn grey and are built new: "They need a full rebuild for new overhaul quality. Need to justify a $100 game". One sample first.
 
 **Goal** Real massifs: cliffs, ledges, scree, snow, that open where the hero walks and mines.
 
@@ -339,6 +345,8 @@ owns: `scripts/world3d/cave_3d.gd`, `shaders/world3d/cave.gdshader`, `data/world
 size: XL
 gate: -
 
+**Owner's answers, 27 December, evening:** The other agent is still working on it (`agent/underground`). Don't merge. The entrances outside are S5-07.
+
 **Goal** Tunnels and caverns with organic walls, made for any generated layout.
 
 **Read first** `scripts/world/mine_layout.gd`, `dungeons.gd` (`tile_at`, `style_at`, `is_cave_rim`), `mine_walls.gd`. The owner's mine decisions in `docs/plans/` (organic caverns, walk-in entrance, sloping tunnels, caves share walls). `reference_art/dungeons/`.
@@ -363,6 +371,8 @@ owns: `tools/world3d/pieces/mine.py`, `assets/world3d/pieces/mi_*`, `data/world3
 size: L
 gate: owner
 
+**Owner's answers, 27 December, evening:** The other agent is still working on it (`agent/underground`). Don't merge.
+
 **Goal** Lantern light on wet rock, rails, ore that glints: the mine of the proposal.
 
 **Read first** `MODELS.md`, mine models. `scripts/world/mine_props.gd`, `data/mine_layout.json`.
@@ -384,6 +394,8 @@ needs: S5-10
 owns: `scripts/world3d/crypt_3d.gd`, `tools/world3d/pieces/crypt.py`, `assets/world3d/pieces/cr_*`, `data/world3d/pieces/crypt.json`
 size: L
 gate: -
+
+**Owner's answers, 27 December, evening:** The other agent is still working on it (`agent/underground`). Don't merge.
 
 **Goal** Built underground halls: old stone, candles, dust.
 
@@ -444,6 +456,8 @@ needs: S4-14, S1-23
 owns: `tools/world3d/pieces/graveyard.py`, `assets/world3d/pieces/gy_*`, `data/world3d/pieces/graveyard.json`, `scripts/world3d/poi_layer.gd`
 size: L
 gate: -
+
+**Owner's answers, 27 December, evening:** The other agent is still working on it (`agent/underground`). Don't merge.
 
 **Goal** A graveyard at midnight that makes you slow down.
 

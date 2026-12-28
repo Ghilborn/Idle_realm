@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**55 of 149 done**, 2 claimed, 2 waiting for the owner, 5 blocked. About 85 hours of work left.
+**56 of 149 done**, 2 claimed, 1 waiting for the owner, 4 blocked. About 84 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -60,7 +60,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-hedges | approved by the owner: "Make solid, 1 more pass on all hedges to make leaves more separeted and realistic. The |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
-| [?] | S2-32 | The library made again (owner approves) | L | S1-18 | helper-tavern-b | PAUSED by the owner 2026-12-25 05:30Z. All pushed: eleven sculpted faces, among them log, adobe and castle sto |
+| [ ] | S2-32 | The library made again (owner approves) **ready** | L | S1-18 | - | sent back: Owner, 27 Dec evening: 'Stone roof should be bricks not whatever that is'. Walls had no remark |
 | [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit baf4e2c: Second round pushed: night calm and grey (light.json, MOON_GREY 0.62, grass greyed by mo |
 | [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
 | [ ] | S2-35 | The doors, a second look (owner approves) **ready** | S | S2-30 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. All doors and windows of the six st |
@@ -68,7 +68,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-38 | The ground tiles, one by one (owner approves) **ready** | L | S2-04 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Settled since the last note: dark b |
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
 | [?] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | ready for the owner, commit a7e76b91: Put to the owner's review by the coordinator, 2026-12-26: the corner's d |
-| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | PAUSED by the owner 27 Dec. Timber, fieldstone, log and sandstone houses are in the game with the gable fix (5 |
+| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | Owner, 27 Dec evening: castle houses without turret, roof all stone; the wall looks good. Adobe v5, castle v5  |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test.  |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
@@ -82,7 +82,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
 | [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
 
-## Stage 3 (5 of 35 done)
+## Stage 3 (6 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -91,15 +91,15 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-03 | Streets for bigger buildings | XL | S3-02 | gen-stage3 | done, commit 0286264d: Streets on uneven lines, long blocks, one lot in nine green; wall radius 88: every trad |
 | [x] | S3-04 | A bigger city | L | S3-03 | gen-stage3 | done, commit 2c746def: Site 280, wall 88 (the plan expected 300 to 330 and 95 to 110). Worlds 1-9 and 12: ever |
 | [!] | S3-05 | Living in the new buildings | L | S3-02 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec; allowed since that morning. DONE and pushed (9cebf892): tests/test_w3_liv |
-| [!] | S3-06 | Light first | L | S3-04 | gen-stage3 | Lights version 7 made on the owner's word: lamplit grass stays green, water glitters, no pale things beside a  |
+| [x] | S3-06 | Light first | L | S3-04 | coordinator | done, commit 0016433b: Owner, 27 Dec evening, on where the lights stand at night, version 7: Yes. 356 picked t |
 | [ ] | S3-07 | Old saves move in | M | S3-05, S3-06 | - |  |
 | [ ] | S3-08 | A town inspector | M | S3-05 | - |  |
 | [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - |  |
-| [ ] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | - |  |
-| [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec. DONE and pushed: version 6 (9cebf892), 17 kinds of yard in five enclosure |
+| [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - |  |
+| [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | Owner, 27 Dec evening: version 6 approved (Yes). The look stays. Left: the weight (up to 256,010 triangles and |
 | [ ] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | - |  |
 | [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | BLOCKED: PAUSED by the owner 27 Dec; villages may come back, behind the switch first. Nothing built; the plan  |
-| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Paused 27 December. Version 5 of tavern_garden stands as a waiting sample. Version 6 (his notes: smaller round |
+| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes  |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: work paused by the owner, see the note |

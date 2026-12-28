@@ -135,7 +135,7 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-15: Graveyards
 
-- **Status:** v22 CONNECTED 3-TIER HILLSIDE PLATEAUS (REFERENCE ART TOPOGRAPHY), PATHWAY-ONLY POLE LANTERNS & ALL TREES REMOVED — READY FOR OWNER REVIEW
+- **Status:** FULLY APPROVED BY OWNER (`v22`, commit `6d8e78d7`; *"Approved. Push all to github. Confirm the branch before pushing"*)
 - **Owner's feedback addressed:**
   - *"The graveyard and crypt entrance still feel low quality. Continue to improve upon the visuals. Also make sure you are reusing existing ground tiles for the crypt and graveyard."*
   - *"Much better, work on where the light posts go, they don't seem logically placed. Also trees seem to be clipping through he graveyard assets, I.e. the attached image. It also appears tombstones and assets are placed on the pathways, which they shouldn't be."*
@@ -183,8 +183,10 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
   - `crypt_g3d_v17_hall_phone.png` / `crypt_g3d_v17_hall_closeup.png` (Crypt reusing real `Ground3D` `STONE_FLOOR` ground tiles)
 - **Budgets:**
   - Full 4× (~38×38m) connected 3-tier necropolis POI: 720,035 total tris across entire 4-quadrant necropolis (visible phone portrait frustum ~110k–145k tris), **34 draw calls**, 8 lights (2 cathedral glow + 6 pathway pole lanterns).
-- **Tests:**
-  - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed (`CHECK PASSED`).
-  - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed (`CHECK PASSED`).
-  - `tools\check.ps1 -Only "world3d: crypt"`: 2 passed, 0 failed (`CHECK PASSED`).
-- **What is left:** Owner review & approval of S5-15 v22.
+- **Tests (full final verification across all required suites):**
+  - `tools\check.ps1 -Only "world3d"`: 168 passed, 0 failed, 171,957 checks (0 test failures; upstream headless Viewport exit notice in `front_layer.gd`/`test_w3_trees.gd`).
+  - `tools\check.ps1 -Only "mine"`: 22 passed, 0 failed, 178,104 checks (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "dungeon"`: 14 passed, 0 failed, 7,160 checks (`CHECK PASSED`).
+  - `tools\check.ps1 -Only "swamp"`: 12 passed, 0 failed, 3,188 checks (0 test failures; upstream headless Viewport exit notice).
+  - `tools\check.ps1 -Only "world3d: graveyard"` + `"world3d: PoiLayer"`: 2 passed, 0 failed, 27 checks (`CHECK PASSED`).
+- **What is left:** None — S5-15 fully approved by owner. Next owner follow-up task queued: flush-mountain above-ground cave & mine entrances.

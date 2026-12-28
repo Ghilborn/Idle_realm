@@ -71,6 +71,15 @@ var _bog := 0.0  # the light was set for this much swamp
 static var _wanted := -1
 
 
+## A view that was never set up (tests) takes its camera and its layer for the front along.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		var parts: Array = [rig, front]
+		for part: Variant in parts:
+			if is_instance_valid(part) and (part as Node).get_parent() == null:
+				part.free()
+
+
 ## Is the 3D view asked for? The option goes before the setting. The same for the whole run of the game: the towns are laid out for it
 ## (SetCatalogue.in_towns), so the setting only counts from the next start on.
 static func wanted() -> bool:

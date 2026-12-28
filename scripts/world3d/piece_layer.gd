@@ -238,6 +238,8 @@ func step(delta: float) -> void:
 	if not _to_seat.is_empty() or not _to_plant.is_empty():
 		_seat()
 	_look_at_stalls(delta)
+	if StandIns.wanted() and view != null and is_instance_valid(view.hero):
+		StandIns.tell(view.hero.cell)
 	FrontOnly.step()
 	if _corner != null and _corner.set_up(view):
 		_corner = null
@@ -386,6 +388,8 @@ func add_item(item: Dictionary) -> Variant:
 		var block: Variant = _plain.add_item(item)
 		if block is MeshInstance3D and view != null and (block as MeshInstance3D).mesh.get_surface_count() > 0:
 			_still.add(block, self)
+		if block is Node:
+			StandIns.note(block, kind if kind != "" else String(item.kind), item.cell)
 		return block
 	var node := Node3D.new()
 	node.position = Iso3D.place(item.cell, 0.0) + Vector3(item.data.get("x", 0.0), 0.0, item.data.get("z", 0.0))
@@ -423,6 +427,7 @@ func _pier(item: Dictionary) -> Node3D:
 	node.position = Iso3D.place(item.data.start, 0.0)
 	node.make(world, item.data)
 	add_child(node)
+	StandIns.note(node, "pier", item.data.start)
 	var posts := Pier3D.lamps(world, item.data).map(func(l: Array) -> Array:
 		var at: Vector2 = l[1] - Vector2(item.data.start) - Vector2(0.5, 0.5)
 		return ["st_street_light", at.x, at.y, 0.0, 0.85, l[2]])

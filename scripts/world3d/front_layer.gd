@@ -58,6 +58,15 @@ func setup(main: Camera3D) -> void:
 	_far.layers = BIT
 
 
+## One that was never set up owns nothing yet: its parts would stay behind (tests).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		var parts: Array = [_cam, _port, _sheet, _far]
+		for part: Variant in parts:
+			if is_instance_valid(part) and (part as Node).get_parent() == null:
+				part.free()
+
+
 func _card(on_: MeshInstance3D, stuff: Material) -> void:
 	on_.mesh = PlaneMesh.new()
 	on_.material_override = stuff
@@ -136,7 +145,7 @@ func _gather(at: Vector3) -> void:
 		var stay: Array = []
 		var go: Array = []
 		for t: Transform3D in l[1]:
-			var here := mi.global_transform * t
+			var here := (mi.global_transform if mi.is_inside_tree() else mi.transform) * t
 			var size := t.basis.y.length()
 			if SeeThrough.reaches(here.origin, l[2] * size, l[3] * size, at, AGAIN + 0.2):
 				go.append(t)

@@ -10,7 +10,27 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: a pier has boards, a rail, boats and lanterns", all]]
+	return [["world3d: a pier has boards, a rail, boats and lanterns", all], ["world3d: the list of stand-ins names what is round the hero", stand_ins]]
+
+
+func stand_ins() -> void:
+	StandIns.forget(1)
+	var near := Node.new()
+	var far := Node.new()
+	var gone := Node.new()
+	StandIns.note(near, "pier", Vector2i(3, 0))
+	StandIns.note(far, "pier", Vector2i(90, 0))
+	StandIns.note(gone, "urn", Vector2i(1, 0))
+	gone.free()
+	_check(StandIns.round_(Vector2i.ZERO) == {"pier": 1}, "round the hero stand %s" % StandIns.round_(Vector2i.ZERO))
+	near.free()
+	far.free()
+	StandIns.forget(0)
+	var none := Node.new()
+	StandIns.note(none, "urn", Vector2i.ZERO)
+	_check(StandIns.round_(Vector2i.ZERO).is_empty(), "they are kept although nobody asks")
+	none.free()
+	StandIns.forget()
 
 
 func _check(cond: bool, msg: String) -> void:

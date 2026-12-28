@@ -418,6 +418,10 @@ func _initialize() -> void:
 	if ThreadJobs.pending() > 0:
 		print("worker jobs still going at the end: %d" % ThreadJobs.pending())
 	ThreadJobs.finish_all()
+	SetLibrary.finish_loads()  # (the 3D view's own jobs, which a test may leave half done)
+	KitHouse.forget()
+	FrontOnly.forget()
+	World3DView.finish_shaders()
 	quit(1 if _failures > 0 else 0)
 
 

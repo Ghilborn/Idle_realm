@@ -1,0 +1,64 @@
+{
+"about": "What stands on flat roofs (scripts/world3d/roof_life.gd), by style. scenes: size = along the parapet behind it and out of it, in cells; items = [model or a list of them, x along, z out, turn, size, height] from the scene's middle. plans: one of them by the dice of the house; its scenes in this order, then `more` until there is one for every 1 / each cells. stage: a raised part along the northern or western wall; divide: a low wall.",
+"adobe": {
+	"parapet": 0.42, "up": -0.05, "shift": 0.3333, "hatch": [1.2, 1.7], "room": 0.25, "each": 0.085, "least": 2, "most": 12, "small": 24, "large": 110,
+	"stage": {"top": "adobe_stage", "edge": "adobe_stage_edge", "corner": "adobe_stage_corner"}, "stage_from": 6, "stage_up": 0.26, "stage_share": 0.42,
+	"divide": {"wall": "adobe_divide", "end": "adobe_divide_end"}, "divide_from": 6, "divide_share": 0.5,
+	"patches": 0.05, "patch": ["adobe_patch_a", "adobe_patch_b"], "drain": "adobe_drain", "drain_at": 2,
+	"at_hatch": [["st_ladder_half", 0.15, 0.27, 0, 0.9, -1.15, 1.8]],
+	"scenes": {
+		"shade": {"tall": true, "size": [2.5, 1.9], "items": [[["adobe_awning_a", "adobe_awning_b", "adobe_awning_c"], 0, 0], [["adobe_rug_a", "adobe_rug_b"], 0.05, 0.12], ["st_bench_lo", -0.1, -0.62, 0, 0.95], ["adobe_cushions", 0.1, 0.3], ["adobe_jar", 0.98, -0.6]]},
+		"nook": {"tall": true, "size": [2.0, 1.5], "items": [[["adobe_awning_a", "adobe_awning_b", "adobe_awning_c"], 0, 0, 0, 0.84], [["adobe_rug_b", "adobe_rug_a"], 0.0, 0.1, 0, 0.9], ["adobe_cushions", 0.05, 0.1, 0, 0.95]]},
+		"line": {"tall": true, "size": [2.8, 0.7], "items": [["st_laundry_lo", 0, 0]]},
+		"fuel": {"size": [1.3, 0.75], "items": [["st_log_stack_half", 0, 0, 0, 0.8, 0, 1.4]]},
+		"baker": {"size": [1.3, 1.3], "items": [["adobe_oven", 0, 0]]},
+		"ramada": {"tall": true, "size": [2.4, 1.9], "items": [["adobe_ramada", 0, 0], ["adobe_jars", -0.45, -0.35], ["st_barrel_lo", 0.75, -0.5], ["st_crate_lo", 0.6, 0.25, 12]]},
+		"wash": {"tall": true, "size": [2.8, 1.3], "items": [["st_laundry_lo", 0, -0.12], ["st_tub_half", 0.55, 0.4, 0, 1.0, 0, 1.4]]},
+		"kitchen": {"size": [2.6, 1.25], "items": [["adobe_oven", -0.62, 0], ["st_log_stack_half", 0.62, -0.2, 0, 0.8, 0, 1.4], ["adobe_jar", 0.2, 0.36, 60, 0.85]]},
+		"stores": {"size": [2.1, 1.05], "items": [["st_barrel_lo", -0.76, -0.2, 0], ["st_crate_lo", -0.2, -0.22, 0, 1.05], ["st_crate_lo", -0.17, -0.2, 14, 0.85, 0.47], ["st_sack_lo", 0.38, -0.2, 180], ["st_sack_lo", 0.72, 0.02, 0, 0.9], ["st_barrel_lo", -0.62, 0.3, 180, 0.75]]},
+		"greens": {"size": [2.5, 0.6], "items": [["adobe_planter", 0, 0], [["tr_bed_rose_lo", "tr_bed_white_lo"], -0.38, 0, 20, 0.95, 0.24], [["tr_bed_white_lo", "tr_bed_tall_lo"], 0.36, 0, 140, 0.95, 0.24], ["adobe_pot", -1.0, 0], [["tr_bed_tall_lo", "tr_bed_rose_lo"], -1.0, 0, 200, 0.7, 0.36], ["adobe_pot", 1.0, 0.02, 0, 0.85], ["tr_bed_rose_lo", 1.0, 0.02, 80, 0.65, 0.31]]},
+		"coop": {"tall": true, "size": [1.6, 1.6], "items": [["st_coop", 0, 0]]},
+		"bed": {"size": [2.4, 1.3], "items": [["adobe_bed", 0, 0]]},
+		"pots": {"size": [1.5, 0.6], "items": [["adobe_jars", 0, 0]]},
+		"pot": {"size": [0.5, 0.5], "items": [["adobe_pot", 0, 0], [["tr_bed_rose_lo", "tr_bed_tall_lo"], 0, 0, 30, 0.75, 0.36]]},
+		"flue": {"size": [0.55, 0.55], "items": [["chimneyroof_adobe", 0, 0]]}
+	},
+	"plans_small": [
+		{"name": "nook", "scenes": [["nook", "back"], ["pot", "back"]]},
+		{"name": "oven", "scenes": [["baker", "side"], ["fuel", "side"], ["pot", "back"]]},
+		{"name": "line", "scenes": [["line", "free"], ["pots", "back"]]}
+	],
+	"plans": [
+		{"name": "family", "stage": "N", "scenes": [["shade", "stage"], ["greens", "back"], ["kitchen", "free"], ["wash", "side"]]},
+		{"name": "washing", "divide": "N", "scenes": [["wash", "free"], ["bed", "back"], ["stores", "back"], ["greens", "side"]]},
+		{"name": "kitchen", "scenes": [["ramada", "back"], ["kitchen", "side"], ["coop", "free"], ["pots", "back"]]},
+		{"name": "sleeping", "stage": "W", "scenes": [["bed", "stage"], ["shade", "back"], ["pots", "stage"], ["wash", "free"]]},
+		{"name": "trade", "divide": "W", "scenes": [["stores", "back"], ["shade", "side"], ["coop", "back"], ["kitchen", "free"]]}
+	],
+	"more": [["greens", "back"], ["stores", "side"], ["wash", "free"], ["kitchen", "side"], ["shade", "free"], ["ramada", "back"], ["pots", "back"], ["bed", "back"], ["coop", "side"]],
+	"last": [["pot", "side", 0.03], ["flue", "back", 0.015]]
+},
+"castlestone": {
+	"bays": true, "parapet": 0.24, "up": 0.0, "shift": 0.0, "hatch": [2.0, 2.0], "room": 0.0, "large": 150, "small": 14, "share": 0.5, "most": 7,
+	"bricks": ["castle_bricks_a", "castle_bricks_b", "castle_bricks_c", "castle_bricks_d"],
+	"at_corner": [["st_flag_market", -0.56, 0.16, 180, 0.95]],
+	"scenes": {
+		"range": {"size": [2.6, 1.6], "items": [["mi_target_half", -0.62, -0.25], ["mi_dummy_half", 0.75, -0.1, 0], ["st_barrel_lo", 0.12, -0.5, 180, 0.8]]},
+		"butts": {"size": [1.7, 1.6], "items": [["mi_target_half", 0.0, -0.2], ["st_crate_lo", 0.55, 0.45, 8, 0.8]]},
+		"drill": {"size": [1.6, 1.6], "items": [["mi_dummy_half", 0.0, -0.05], ["st_barrel_lo", -0.55, -0.5, 180, 0.8]]},
+		"watch": {"size": [2.6, 1.6], "items": [["st_bench_lo", -0.35, -0.42], ["st_brazier_half", 0.35, 0.35], ["st_crate_lo", 0.95, -0.45, 6, 0.9], ["st_sack_lo", 0.95, 0.15, 0, 0.9]]},
+		"fire": {"size": [1.7, 1.6], "items": [["st_brazier_half", 0.05, 0.05], ["st_barrel_lo", -0.55, -0.5, 0, 0.85], ["st_crate_lo", 0.55, -0.5, 10, 0.85]]},
+		"stores": {"size": [1.7, 1.6], "items": [["st_barrel_lo", -0.52, -0.45, 0], ["st_barrel_lo", 0.02, -0.5, 0], ["st_barrel_lo", -0.3, 0.02, 0, 0.85], ["st_crate_lo", 0.52, -0.3, 0, 1.0], ["st_crate_lo", 0.5, -0.32, 14, 0.8, 0.45], ["st_sack_lo", 0.35, 0.4, 180]]},
+		"chimney": {"size": [0.9, 0.62], "items": [["chimneyroof_castle", 0, 0]]},
+		"casks": {"size": [1.05, 0.55], "items": [["st_barrel_lo", -0.24, 0, 0, 0.9], ["st_crate_lo", 0.28, 0, 0, 0.9]]}
+	},
+	"plans": [
+		{"name": "drill", "arms": true, "scenes": ["range", "butts", "drill"]},
+		{"name": "watch", "scenes": ["watch", "stores", "fire"]},
+		{"name": "stores", "scenes": ["stores", "watch", "fire"]},
+		{"name": "archers", "arms": true, "scenes": ["butts", "drill", "range"]}
+	],
+	"all": ["range", "watch", "stores", "drill", "fire", "butts", "stores"],
+	"last": [["chimney", "back", 0.012], ["casks", "side", 0.012]]
+}
+}

@@ -32,6 +32,7 @@ def hexcol(c):
 class Part:
     def __init__(self, name):
         self.name, self.v, self.f, self.uv, self.m, self.s, self.n = name, [], [], [], [], [], 0
+        self.tone, self.nor = {}, {}  # number in v -> the colour of each corner there, times the material's; the way its surface looks (dress())
 
 
 PARTS = {}
@@ -68,6 +69,15 @@ def add(verts, faces, uvs, mat, smooth=False, twin=''):
         p.s.append(smooth)
     p.uv.extend(uvs)
     p.n += len(verts)
+
+
+def dress(tones=None, normals=None):
+    """For the corners that add() was given last: a colour for each (bake_piece.py multiplies it in), and the way each looks, for surfaces
+    that go on in the next piece."""
+    p = PARTS[_now[-1]]
+    for to, what in ((p.tone, tones), (p.nor, normals)):
+        if what is not None:
+            to[len(p.v) - 1] = np.asarray(what, float).reshape(-1, 3)
 
 
 # ---- materials -----------------------------------------------------------------------------------------------------------
@@ -543,6 +553,12 @@ def build(p):
     me.polygons.foreach_set('use_smooth', p.s)
     me.set_sharp_from_angle(angle=math.radians(48))
     me.update()
+    if p.tone:
+        t = np.concatenate([p.tone.get(k, np.ones((len(q), 3))) for k, q in enumerate(p.v)])[used]
+        me.attributes.new('Tone', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[t, np.ones(len(t))].astype(np.float32).ravel())
+    if p.nor:
+        t = np.concatenate([p.nor.get(k, np.zeros((len(q), 3))) for k, q in enumerate(p.v)])[used]
+        me.normals_split_custom_set_from_vertices(np.stack([t[:, 0], -t[:, 2], t[:, 1]], axis=1).tolist())  # (0, 0, 0: as it is)
     col = bpy.data.collections.new('part_' + p.name)
     bpy.context.scene.collection.children.link(col)
     o = bpy.data.objects.new(p.name, me)

@@ -5,6 +5,7 @@ extends SceneTree
 ##   SHOT  house:timber/tailor:22[:0.0625]      a planned building of that style and type (ids.gd keeps them), at that hour, blocks of that size
 ##         room:timber/tailor:22                the same, opened: far walls, low walls and floor
 ##         models:slate_steep:12                every model whose name begins so, side by side
+##         things:st_tub_lo,adobe_oven:12       these, beside each other on plaster, as they stand on a roof
 ##         rows:sandstone,adobe:12              what must meet, every order of two beside each other (rows:12: timber and fieldstone)
 ##   A shot may end in @zoom, as house:timber/house:12@1.5, and a type in #2 for the second such building.
 
@@ -22,6 +23,8 @@ var out := "/tmp/kit"
 var pan := Vector2.ZERO  # --pan=right,up: moves the picture's middle, in units on the screen
 var lamps := 1.0
 var lights: Array = []
+var tris_seen := 0
+var life_seen := 0
 
 
 func _initialize() -> void:
@@ -96,6 +99,10 @@ func _shot(what: String) -> void:
 			look = _models(bits[1])
 			high = look.y
 			look.y = 0.0
+		"things":
+			look = _things(bits[1].split(","))
+			high = look.y
+			look.y = 0.5
 		"stairs":  # stairs/wood:12  stairs/stone/40:12 (the camera turned by 40 degrees)
 			_stairs(bits[1].get_slice("/", 0))
 			high = 13.0
@@ -161,6 +168,27 @@ func _show(list: Array[Dictionary], how: RefCounted, room := false) -> int:
 	return many
 
 
+## What stands on a flat roof in pictures of its own, made and shown as KitHouse does it.
+func _roof_things(life: Array[Dictionary], how: KitHouse.Lie) -> int:
+	var m := KitHouse.Made.new()
+	life_seen = 0
+	tris_seen = 0
+	if life.is_empty():
+		return 0
+	KitHouse._add(m, "whole_life", life, how, true)
+	for part: String in m.parts:
+		var mi := MeshInstance3D.new()
+		mi.mesh = m.parts[part][0]
+		for i in (m.parts[part][1] as Array).size():
+			mi.set_surface_override_material(i, KitHouse._material(m.parts[part][1][i], false))
+		mi.position.y = float(m.lifted.get(part, 0.0))
+		place.add_child(mi)
+	for n: String in m.triangles:
+		life_seen += int(m.triangles[n])
+	tris_seen = life_seen
+	return life_seen
+
+
 func _lamp(at: Vector2, power: float, reach: float) -> void:
 	lights.append(grid.add(at, KitHouse.CANDLE.srgb_to_linear() * power * lamps, reach, 1.0))
 
@@ -172,11 +200,17 @@ func _house(s: Dictionary, open: bool) -> Vector3:
 	var how := Stand.lie(full, corner, dice)
 	var t0 := Time.get_ticks_usec()
 	var list := Stand.spots(kit, Stand.steps(s.views.inside) if open else full, corner, dice)
-	var tris := _show(list.filter(func(q: Dictionary) -> bool: return q.part != "in_walls"), how)
+	KitHouse.warm()
+	KitHouse._refresh()
+	var life := list.filter(func(q: Dictionary) -> bool: return q.get("life", false) and KitHouse.apart(q) != "")
+	list = list.filter(func(q: Dictionary) -> bool: return not life.has(q))
+	var tris := _show(list.filter(func(q: Dictionary) -> bool: return q.part != "in_walls"), how) + _roof_things(life, KitHouse.lie(full, corner, dice))
+	if not open:
+		tris_seen += (KitHouse.melt(list, null, true)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	if open:
 		tris += _show(list.filter(func(q: Dictionary) -> bool: return q.part == "in_walls"), how, true)
 		tris += _show(Stand.floors(kit, s.parts, corner, {"timber": "planks", "log": "planks", "sandstone": "tiles", "adobe": "tiles"}.get(s.style, "flagstone")), how, true)
-	print("%s %s: %d pieces, %d triangles, %.0f ms, %d storeys, parts %s, sid %d-%d" % [s.style, s.type, list.size(), tris, (Time.get_ticks_usec() - t0) / 1000.0, s.storeys, s.parts, s.seed, s.sid])
+	print("%s %s: %d pieces, %d triangles (%d as the game draws it, %d of them on the roof in pictures of their own), %.0f ms, %d storeys, parts %s, sid %d-%d" % [s.style, s.type, list.size(), tris, tris_seen, life_seen, (Time.get_ticks_usec() - t0) / 1000.0, s.storeys, s.parts, s.seed, s.sid])
 	var rects: Array[Rect2] = []
 	var size := Vector2(s.rect[2], s.rect[3])
 	for p: Array in s.parts:
@@ -230,6 +264,26 @@ func _slab(x: float, z: float) -> void:
 	var g := GroundPatch.make(Rect2(-14, -14, x + 28, z + 28), Rect2(-99, -99, 1, 1), func(_x: float, _z: float) -> float: return 1.0, 3)
 	g.position.y = -0.012
 	place.add_child(g)
+
+
+func _things(names: PackedStringArray) -> Vector3:
+	KitHouse.warm()
+	KitHouse._refresh()
+	var wide := ceili(sqrt(names.size() * 1.4))
+	var plain: Array[Dictionary] = []
+	var life: Array[Dictionary] = []
+	for i in names.size():
+		var u := (i % wide - (wide - 1) * 0.5) * 2.0
+		var v := (i / wide - (ceili(names.size() / float(wide)) - 1) * 0.5) * 3.2
+		var q := {"mesh": names[i], "at": Transform3D(Basis.IDENTITY, Vector3((u + v) * 0.70711, 0.0, (v - u) * 0.70711)), "roof": true, "id": "", "part": "roof", "life": true}
+		if not KitHouse._numbers.has(names[i]):
+			KitHouse._numbers[names[i]] = KitHouse.read_model(names[i])
+		(plain if KitHouse.apart(q) == "" else life).append(q)
+	for i in 144:
+		plain.append({"mesh": "flat_deck_adobe_a", "at": Transform3D(Basis.IDENTITY, Vector3(i % 12 - 6.0, 0.0, i / 12 - 6.0)), "roof": true, "id": "", "slide": Vector2(i % 12, -(i / 12)) * 0.3333})
+	_show(plain, _plain())
+	_roof_things(life, KitHouse.Lie.new())
+	return Vector3(0.0, wide * 2.0 * 1.25, 0.0)
 
 
 ## The stairs of one kind on bare ground: straight ones the four ways they climb, and turning ones.

@@ -15,6 +15,7 @@ extends Node3D
 const KIT := "res://data/world3d/kit.json"
 const FILES := "res://assets/world3d/kit/%s.glb"
 const UNSEEN := "res://data/world3d/kit/unseen.json"  # tools/world3d/kit_unseen.py: what stands behind other parts of its own model
+const STREET := "res://assets/world3d/pieces/%s.glb"  # the things of the street and the plants that stand on roofs (RoofLife)
 const NUMBERS := "res://data/world3d/kit/numbers.res"  # tools/world3d/kit_numbers.gd
 const FULL_SHADE := 5  # from this quality step on a house throws the shadow of every beam
 const KEEP := 40  # finished houses that stay in memory though nobody uses them
@@ -173,6 +174,8 @@ class Made:
 	var steam: Array = []  # [where, how big, floor]: over the smith's trough
 	var fires := {}  # [floor, id of the piece] -> [where it burns, how big]: a fireplace that is not the kit's
 	var inner := {}  # [floor, cell, "N" or "W"]: a full wall between two rooms stands on that side of the cell
+	var lifted := {}  # a part whose own ground lies higher: how high (the plants of a roof sway from there)
+	var flat := false  # its roof is
 	var laddered := {}  # rooms whose shelves have their ladder
 	var stand_ins := {}  # furniture that has no model of its own yet
 
@@ -231,6 +234,8 @@ static func kit() -> Dictionary:
 ## wall that is missing may not come out as a timber one.
 static func find(sheet: String, id_: String) -> Dictionary:
 	var s := sheet.trim_prefix("kit4/")
+	if s == "roof_life":  # (RoofLife names the model itself)
+		return {"mesh": id_, "turn": 0, "part": "roof"}
 	var pieces: Dictionary = kit().pieces
 	if pieces.has(s + "/" + id_):
 		return pieces[s + "/" + id_]
@@ -301,6 +306,9 @@ static func _book() -> Dictionary:
 				var n := f.trim_suffix(".glb")
 				if f.ends_with(".glb") and String((_numbers.get(n, {}) as Dictionary).get("md5", "")) != FileAccess.get_md5(FILES % n):
 					_stale[n] = true
+			for n in RoofLife.loose():
+				if String((_numbers.get(n, {}) as Dictionary).get("md5", "")) != FileAccess.get_md5(file_of(n)):
+					_stale[n] = true
 		for cover: String in LININGS:
 			_numbers["lining" + cover] = _lining(LININGS[cover])
 		_glaze(_numbers.get("lantern", {}))
@@ -366,30 +374,48 @@ static func stale() -> Array:
 ## Only on the main thread, and slow: it waits for the graphics chip.
 static func read_model(mesh: String) -> Dictionary:
 	var own_ := own_array(mesh)
-	var root := (load(FILES % mesh) as PackedScene).instantiate()
-	var a: Array = ((root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh as Mesh).surface_get_arrays(0)
+	var root := (load(file_of(mesh)) as PackedScene).instantiate()
+	var levels := root.find_children("*", "MeshInstance3D", true, false)
+	var a: Array = ((levels[1 if own_ == "leaf" and mesh.ends_with("_lo") else 0] as MeshInstance3D).mesh as Mesh).surface_get_arrays(0)
 	root.free()
+	if mesh.ends_with("_half"):  # (a street's thing with about half its triangles between the same corners: for a roof, where it is seen from farther off)
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
+		im.generate_lods(25.0, 60.0, [])
+		if im.get_surface_lod_count(0) > 0:
+			a[Mesh.ARRAY_INDEX] = im.get_surface_lod_indices(0, 0)
 	for i in Mesh.ARRAY_MAX:
-		if not i in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
+		if not i in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX] and not (own_ == "leaf" and i == Mesh.ARRAY_TEX_UV2):
 			a[i] = null
 	var fast := PackedFloat32Array()
 	var any := false
 	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	fast.resize(col.size())
 	for i in col.size():
-		fast[i] = 0.0 if mesh.ends_with("_m") or own_.begins_with("models_") else float((kit().run as Dictionary).get(str(int(col[i].a * 64.0)), 0.0))  # (_m: the owner's models have layers of their own)
+		fast[i] = 0.0 if mesh.ends_with("_m") or own_.begins_with("models_") or own_ == "leaf" else float((kit().run as Dictionary).get(str(int(col[i].a * 64.0)), 0.0))  # (_m: the owner's models have layers of their own)
 		any = any or fast[i] > 0.0
 	var box := AABB((a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[0], Vector3.ZERO)
 	for v in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 		box = box.expand(v)
-	var out := {"md5": FileAccess.get_md5(FILES % mesh), "arrays": a, "run": fast if any else PackedFloat32Array(), "box": box}
+	var out := {"md5": FileAccess.get_md5(file_of(mesh)), "arrays": a, "run": fast if any else PackedFloat32Array(), "box": box}
 	if own_ != "":
 		out["own"] = own_
 	return out
 
 
+## Where a model lies. (The plants keep both their meshes in one file.)
+static func file_of(mesh: String) -> String:
+	if mesh.begins_with("st_") and not mesh.ends_with("_m"):  # (_m: a room's, of the kit)
+		return STREET % mesh.trim_suffix("_half")
+	return STREET % mesh.trim_suffix("_lo") if mesh.begins_with("tr_") else FILES % mesh.trim_suffix("_half")
+
+
 ## The picture array sculpted for this model's style ("" when it has none): its layers OWN to OWN + 7 are drawn from there.
 static func own_array(mesh: String) -> String:
+	if mesh.begins_with("tr_"):
+		return "leaf"
+	if mesh.begins_with("st_") and not mesh.ends_with("_m"):  # (_m: a room's, of the kit)
+		return RoofLife.array_of(mesh)
 	var all: Dictionary = kit().get("own", {})
 	for start: String in all:
 		if mesh.begins_with(start):
@@ -645,16 +671,20 @@ static func _work(j: Job) -> void:
 			_add(m, part, rooms[part], how if part == "stub" else (worn if part.ends_with("floor") or part.ends_with("walls") else null), true)
 	else:
 		var whole: Array = []
+		var life: Array = []  # what stands on the roof in pictures of its own: together, or every block would be drawn once more for it
 		for part: String in spots:
 			if part in ["front_door", "front_door_open", "front_shop", "front_shop_shut"]:
 				_add(m, part, spots[part], how, part.begins_with("front_shop"))  # (a door swings and shows its back)
 				if m.parts.has(part):
 					m.solids[part] = _shade(spots[part], how, m)
 			else:
-				whole.append_array(spots[part])
+				for s: Dictionary in spots[part]:
+					(life if s.get("life", false) and apart(s) != "" else whole).append(s)
 		for block: Array in _blocks(whole, j.b, BLOCK):
 			_add(m, block[0], block[1], how, true)
-		for block: Array in _blocks(whole, j.b, BLOCK_SUN):
+		for block: Array in _blocks(life, j.b, BLOCK_SUN):
+			_add(m, String(block[0]) + "_life", block[1], how, true)
+		for block: Array in _blocks(whole + life, j.b, BLOCK_SUN):
 			m.shades.append(_shade(block[1], how, m))
 	m.ms = (Time.get_ticks_usec() - t0) / 1000.0
 	_lock.lock()
@@ -720,12 +750,13 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 			m.street.append([_out_of(s.at, 0.7), 0.8, 2.8])
 		elif p.has("keep"):  # (a bay or a chimney outside: HouseShapes)
 			HouseShapes.lights(m, p, s)
+		m.flat = m.flat or String(p.id).begins_with("flat_deck")
 		if s.is_empty():
 			continue
 		var part: String = s.part
 		if part == "roof":
 			part = "roof_%d" % clampi(int((float(p.z) - eaves) / maxf(top - eaves, 1.0) * 5.99), 0, 5)
-			if String(p.id).begins_with("chimney"):
+			if String(p.id).begins_with("chimney") and m.smoke == Vector3.INF:
 				_pots(m, s)
 			elif String(p.id).left(3) in ["rx_", "ry_", "val", "hip"] and not String(p.id).contains("cap"):
 				var c := Vector2i(floori(s.at.origin.x), floori(s.at.origin.z))
@@ -794,9 +825,10 @@ static func spot(p: Dictionary, corner: Vector2, dice: int, seen: Dictionary, up
 		turn = 90.0 if k.turn == "wall" and p.get("dir") is Vector2i and p.dir.x != 0 else 0.0
 	else:
 		turn = float(k.turn)
+	turn += float(p.get("turn", 0.0))
 	var mesh: String = k.mesh if k.mesh is String else ""
 	if k.get("walk", false):  # its models follow each other along the wall
-		mesh = k.mesh[walked(turn, u, v) % (k.mesh as Array).size()]
+		mesh = k.mesh[(walked(turn, u, v) + (risen(float(p.z)) if k.get("rise", false) else 0)) % (k.mesh as Array).size()]
 	elif k.mesh is Array:
 		mesh = k.mesh[0 if p.get("calm", false) else posmod(hash([dice, roundi(u * 2.0), roundi(v * 2.0), String(p.id).left(6), roundi(p.z)]), (k.mesh as Array).size())]
 	if mesh == "":
@@ -804,12 +836,20 @@ static func spot(p: Dictionary, corner: Vector2, dice: int, seen: Dictionary, up
 	var t := Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), Vector3(u + 0.5, float(p.z) / Iso3D.PX_UP + float(k.get("up", 0.0)) + up, v + 0.5))
 	if k.has("along"):
 		t.origin -= t.basis.x * float(k.along)
-	return {"mesh": mesh, "at": t, "part": k.part, "id": p.id, "roof": k.part == "roof", "cut": STUB if p.has("clip") else INF, "slide": Vector2(u, -v) * float(k.get("shift", 0.0))}
+	if p.has("size"):
+		t.basis = t.basis.scaled(Vector3.ONE * float(p.size))
+	return {"mesh": mesh, "at": t, "part": k.part, "id": p.id, "roof": k.part == "roof", "cut": STUB if p.has("clip") else INF, "life": p.role == "life", "tone": p.get("tone", 1.0),
+		"slide": Vector2(u, -v) * float(p.get("shift", k.get("shift", 0.0)))}
 
 
 ## Which quarter of its style's picture a cell shows: the models of a row of kit.json with "walk" are made for one each.
 static func walked(turn: float, u: float, v: float) -> int:
 	return posmod(floori(-v - 0.4) + floori(u + 0.6) * HOP if turn == 90.0 else floori(u + 0.6) + floori(v + 0.6) * HOP, 4)
+
+
+## How far the stones of a storey are moved on, that none stands over its like (kit.json, "rise").
+static func risen(z: float) -> int:
+	return [0, 0, 2, 1, 3][clampi(floori(z / 80.0), 0, 4)]
 
 
 ## What the plan does not know of: a little roof over the door of a log house where nothing else hangs or stands, firewood at a wall without a window.
@@ -860,7 +900,7 @@ static func beside_porch(p: Dictionary, extra: Array) -> bool:
 
 ## The corners of a house of logs or dressed stone: only at the one towards the viewer both walls are seen.
 static func corner_of(p: Dictionary, view: Array) -> String:
-	for way: Array in [[Vector2(0.5, 0.0), "_sw"], [Vector2(0.0, 0.5), "_ne"]]:
+	for way: Array in [[Vector2(0.5, 0.0), "_sw"], [Vector2(0.0, 0.5), "_ne"], [Vector2(-0.5, 0.0), "_se"]]:
 		if view.any(func(o: Dictionary) -> bool: return o.role in ["wall", "door"] and absf(o.z - p.z) < 1.0 and _at(o).distance_to(_at(p) + way[0]) < 0.2):
 			return way[1]
 	return ""
@@ -925,6 +965,7 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 		hung.append([_at(board), 1])
 	var logs := view.any(func(o: Dictionary) -> bool: return String(o.sheet).ends_with("walls4_log"))
 	var out: Array = lived_in(view, door, hung, dice) if logs and stall.is_empty() else []
+	var hatches := 0
 	if not board.is_empty():
 		out.append(board)
 	for p: Dictionary in view:
@@ -938,6 +979,11 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 		if p.role == "chimney" and logs:
 			p = p.duplicate()
 			p.id = id_.replace("chimney", "chimney_rough")
+		if id_ == "flat_deck_py_nx":  # (one hatch is enough for a house with a notch)
+			hatches += 1
+			if hatches > 1 and not find(p.sheet, id_ + "_plain").is_empty():
+				p = p.duplicate()
+				p.id = id_ + "_plain"
 		if id_ in ["post_outer", "post_outer_upper"] or p.role == "chimney" and not logs:
 			p = of_style(p, view)
 		if id_.begins_with("dormer") and stacks.any(func(s: Vector2) -> bool: return s.distance_to(_at(p)) < 1.6):
@@ -1003,6 +1049,7 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 		out.append(of_logs(p, view) if logs else p)
 		if id_.begins_with("porch_long"):
 			out.append_array(porch_posts(p, door))
+	out.append_array(RoofLife.pieces(view))
 	return out
 
 
@@ -1719,34 +1766,40 @@ static func _blocks(list: Array, b_: Dictionary, long: float) -> Array:
 
 
 ## The closed house as the sun needs it: each wall one flat piece at its back, each piece of a roof nine points of its slope (six where it runs straight), a little under
-## what is seen, or it would lie in its own shadow. Chimneys, posts and jetties are boxes; signs, lanterns and floors throw none; everything else as it is.
+## what is seen, or it would lie in its own shadow. Chimneys, posts and jetties are boxes; signs, lanterns and floors throw none;
+## what stands on a roof to live on is drawn roughly (_flat_rough); everything else as it is.
 static func _shade(list: Array, how: Lie, m: Made) -> ArrayMesh:
 	var rest: Array = []
 	var v := PackedVector3Array()
 	for s: Dictionary in list:
 		var id_ := String(s.id)
-		if id_ == "floor" or id_.begins_with("lantern") or id_.begins_with("sign"):
+		if id_ == "floor" or id_.begins_with("lantern") or id_.begins_with("sign") or apart(s) == "leaf":
 			continue
 		var name_ := String(s.mesh).trim_suffix(" wall")  # (a wall whose door swings is a model of its own)
+		var rough := false
 		if name_.begins_with("shape_") and not id_.begins_with("wall_"):
 			v.append_array(s.at * HouseShapes.sun(name_))
 			continue
 		var walls := id_.begins_with("wall_") or id_.begins_with("upper_") or id_.begins_with("plinth_")
 		var stack := id_.begins_with("chimney") or id_.begins_with("jetty") or id_.begins_with("post_outer")
 		if not walls and not stack and not id_.left(3) in ["rx_", "ry_", "hip"] and not id_.begins_with("dormer") and not id_.contains("_rim") or s.get("cut", INF) < INF or not _numbers.has(name_):
+			var edge := id_.begins_with("parapet") or id_.begins_with("pier")
 			if s.get("cut", INF) < INF or not s.has("model") and not _numbers.has(name_):
 				rest.append(s)
+			elif not s.has("model") and (s.get("life", false) or edge and RoofLife.book().has(name_.get_slice("_", 0))):
+				rough = true  # a battlement or a thing on a roof
 			else:
 				var few: PackedVector3Array = s.at * _coarse(String(s.mesh), s.model if s.has("model") else _numbers[name_])
 				var none := PackedColorArray()
 				none.resize(few.size())
 				_weather(few, none, how, s)
 				v.append_array(few)
-			continue
+			if not rough:
+				continue
 		_lock.lock()
 		if not _flat.has(name_):
 			var model: Dictionary = _numbers[name_]
-			_flat[name_] = _flat_wall(model.box) if walls else (_flat_stack(model.box) if stack else (_flat_edge(name_, model) if id_.contains("_rim") else _flat_slope(model)))
+			_flat[name_] = _flat_rough(model, not s.get("life", false)) if rough else _flat_wall(model.box) if walls else (_flat_stack(model.box) if stack else (_flat_edge(name_, model) if id_.contains("_rim") else _flat_slope(model)))
 		var flat: PackedVector3Array = _flat[name_]
 		_lock.unlock()
 		var p: PackedVector3Array = s.at * flat
@@ -1823,6 +1876,43 @@ static func _flat_wall(box: AABB) -> PackedVector3Array:
 	return PackedVector3Array([a, b, b + up, a, b + up, a + up])
 
 
+## A thing on a roof, or a battlement: its corners drawn together, a foot apart. What lies flat throws the shadow of a lid, small flat things none.
+## edge: a battlement, whose corbels and ledge lie in the shadow of its wall anyway.
+static func _flat_rough(model: Dictionary, edge: bool) -> PackedVector3Array:
+	const STEP := 0.22
+	var box: AABB = model.box
+	var out := PackedVector3Array()
+	if box.size.y < 0.2 or box.size.y < 0.36 and minf(box.size.x, box.size.z) > 0.9:
+		if minf(box.size.x, box.size.z) < 0.9:
+			return out
+		var a := box.position
+		var x := Vector3(box.size.x, 0.0, 0.0)
+		var z := Vector3(0.0, 0.0, box.size.z)
+		return PackedVector3Array([a, a + x, a + x + z, a, a + x + z, a + z])
+	var v: PackedVector3Array = model.arrays[Mesh.ARRAY_VERTEX]
+	var sum := {}  # place -> [the sum of its corners, how many]
+	var where: Array[Vector3i] = []
+	for p in v:
+		var c := Vector3i(((p - box.position) / STEP).round())
+		where.append(c)
+		var q: Array = sum.get_or_add(c, [Vector3.ZERO, 0])
+		q[0] += p
+		q[1] += 1
+	var n: PackedInt32Array = model.arrays[Mesh.ARRAY_INDEX]
+	var there := {}
+	for i in range(0, n.size(), 3):
+		var t := [where[n[i]], where[n[i + 1]], where[n[i + 2]]]
+		if t[0] == t[1] or t[1] == t[2] or t[0] == t[2] or edge and maxf(v[n[i]].y, maxf(v[n[i + 1]].y, v[n[i + 2]].y)) < 0.02:
+			continue
+		t.sort()
+		if there.has(t):
+			continue
+		there[t] = true
+		for c: Vector3i in t:
+			out.append(sum[c][0] / float(sum[c][1]))
+	return out
+
+
 static func _flat_stack(box: AABB) -> PackedVector3Array:
 	var a := box.position + Vector3(0.04, 0.0, 0.04)
 	var x := Vector3(box.size.x - 0.08, 0.0, 0.0)
@@ -1886,36 +1976,71 @@ static func _flat_slope(model: Dictionary) -> PackedVector3Array:
 
 
 static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -> void:
-	var hung := list.filter(func(s: Dictionary) -> bool: return not s.has("model") and String(_numbers[s.mesh].get("own", "")).begins_with("models_"))
-	var a := melt(list if hung.is_empty() else list.filter(func(s: Dictionary) -> bool: return not hung.has(s)), how, front, m.inside)
-	if (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
-		return
 	var own_ := ""
+	var hung := {}  # picture array -> what is painted in it: shop signs, the things on a roof
+	var plain: Array = []
 	for s: Dictionary in list:
-		if not hung.has(s):
+		var from := apart(s)
+		if from == "":
 			own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
-	m.parts[part] = dressed(a, own_, "models_in" if part.ends_with("_m") else "library")
-	if not hung.is_empty():  # (a shop sign: painted in an array of the street's things)
-		var arrays := {}
-		for s: Dictionary in hung:
-			(arrays.get_or_add(String(_numbers[s.mesh].own), []) as Array).append(s)
-		m.triangles[part + " signs"] = 0
-		for one: String in arrays:
-			var b := melt(arrays[one], how, front, m.inside)
-			(m.parts[part][0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
-			m.parts[part][1].append(one)
-			m.triangles[part + " signs"] += (b[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-	if front:
-		var low := Vector2.INF
-		var high := -Vector2.INF
-		for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
-			var s := ScreenSieve.on_screen(p)
-			low = low.min(s)
-			high = high.max(s)
-		m.frames[part] = Rect2(low, high - low)
-	m.triangles[part] = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			plain.append(s)
+		else:
+			hung.get_or_add(from, []).append(s)
+	if hung.has("leaf"):
+		_grow(m, part, hung.leaf, front)
+		hung.erase("leaf")
+	var a := melt(plain, how, front, m.inside)
+	var seen: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if not seen.is_empty():
+		m.parts[part] = dressed(a, own_, "models_in" if part.ends_with("_m") else "library")
+		m.triangles[part] = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	for from: String in hung:
+		var b := melt(hung[from], how, front, m.inside)
+		if not m.parts.has(part):
+			m.parts[part] = [ArrayMesh.new(), []]
+		(m.parts[part][0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		m.parts[part][1].append(from)
+		m.triangles["%s %s" % [part, from]] = (b[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		seen.append_array(b[Mesh.ARRAY_VERTEX])
+	if front and not seen.is_empty():
+		m.frames[part] = _frame(seen)
 	if front and m.inside and casts_by_itself(part):
 		m.solids[part] = _solid(list)
+
+
+## The picture array of its own that a piece is drawn from beside the house's, "" for the house's.
+static func apart(s: Dictionary) -> String:
+	var own_ := "" if s.has("model") else String(_numbers[s.mesh].get("own", ""))
+	return own_ if own_ == "leaf" or own_.begins_with("models_") else ""
+
+
+static func _frame(all: PackedVector3Array) -> Rect2:
+	var low := Vector2.INF
+	var high := -Vector2.INF
+	for p in all:
+		var s := ScreenSieve.on_screen(p)
+		low = low.min(s)
+		high = high.max(s)
+	return Rect2(low, high - low)
+
+
+## The plants of a roof are a part of their own: another shader, which bends them by their height over the part's own ground.
+static func _grow(m: Made, part: String, list: Array, front: bool) -> void:
+	var up := INF
+	for s: Dictionary in list:
+		up = minf(up, (s.at as Transform3D).origin.y)
+	var lower: Array = []
+	for s: Dictionary in list:
+		lower.append(s.merged({"at": (s.at as Transform3D).translated(Vector3(0.0, -up, 0.0))}, true))
+	var a := melt(lower, null)
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	part += "_green"
+	m.parts[part] = [mesh, ["leaf"]]
+	m.lifted[part] = up
+	m.triangles[part] = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	if front:
+		m.frames[part] = _frame(Transform3D(Basis.IDENTITY, Vector3(0.0, up, 0.0)) * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 
 
 ## Parts of the opened house that are drawn without their backs, while a plain copy with them throws the shadow. The roof and the near walls do
@@ -1961,6 +2086,7 @@ static func melt(list: Array, how: Lie, front := false, how_open := false) -> Ar
 	var tan_ := PackedFloat32Array()
 	var col := PackedColorArray()
 	var uvs := PackedVector2Array()
+	var uv2 := PackedVector2Array()  # (leaves alone)
 	var idx := PackedInt32Array()
 	for s: Dictionary in list:
 		var model: Dictionary = s.model if s.has("model") else _numbers[s.mesh]
@@ -2013,6 +2139,8 @@ static func melt(list: Array, how: Lie, front := false, how_open := false) -> Ar
 		tan_.append_array(_turned_tangents(name_, a, turn))
 		col.append_array(c)
 		uvs.append_array(uv)
+		if a[Mesh.ARRAY_TEX_UV2] != null:
+			uv2.append_array(a[Mesh.ARRAY_TEX_UV2])
 		var at := idx.size()
 		idx.append_array(n)
 		for i in range(at, idx.size()):
@@ -2024,6 +2152,8 @@ static func melt(list: Array, how: Lie, front := false, how_open := false) -> Ar
 	out[Mesh.ARRAY_TANGENT] = tan_
 	out[Mesh.ARRAY_COLOR] = col
 	out[Mesh.ARRAY_TEX_UV] = uvs
+	if uv2.size() == uvs.size():
+		out[Mesh.ARRAY_TEX_UV2] = uv2
 	out[Mesh.ARRAY_INDEX] = idx
 	return out
 
@@ -2181,6 +2311,8 @@ func prepared() -> bool:
 
 
 static func _material(array: String, room: bool, desert := false) -> ShaderMaterial:
+	if array == "leaf":
+		return Pieces3D.leaf_material()
 	var key := array + (" room" if room else "") + (" desert" if desert else "")
 	if not _mats.has(key):
 		var m := SetLibrary.set_material(array)
@@ -2193,7 +2325,7 @@ static func _material(array: String, room: bool, desert := false) -> ShaderMater
 			skin[OWN + 5] = 2  # (the roof once more, for a roof whose picture does not run on)
 			m.set_shader_parameter("use_skin", true)
 			m.set_shader_parameter("skin", skin)
-		elif array.begins_with("models_") and array != "models_in":
+		elif array.begins_with("models_") and (array != "models_in" or not room):
 			SetLibrary.painted(m)
 		m.set_shader_parameter("stored", false)
 		if room:
@@ -2218,6 +2350,7 @@ func _show(m: Made) -> void:
 		# (the generator plans no back walls and no far slopes: the sun would come in there)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part.ends_with("floor") else (
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if room else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
+		mi.position.y = float(m.lifted.get(part, 0.0))
 		if m.solids.has(part):
 			var dark := MeshInstance3D.new()
 			dark.name = "Shade"
@@ -2392,6 +2525,11 @@ func eave() -> float:
 	return EAVES + (_storeys - 1) * _storey
 
 
+## A flat roof hides nothing over its parapet, whatever stands on it.
+func flat() -> bool:
+	return _skin != null and _skin.flat
+
+
 ## How much higher than the ground outside its floors lie.
 func raised() -> float:
 	return 0.0
@@ -2535,7 +2673,9 @@ func step(delta: float) -> void:
 		var mi: MeshInstance3D = _parts[n]
 		mi.visible = _gone[n] < 0.999 and not hidden.get(n, false)
 		if mi.visible:
-			mi.set_instance_shader_parameter("dissolve", maxf(_gone[n], veil))
+			mi.set_instance_shader_parameter("dissolve", maxf(_gone[n], maxf(veil, hole if n.ends_with("_green") else 0.0)))  # (leaves know no hole: they go)
+			if n.ends_with("_green"):
+				continue
 			mi.set_instance_shader_parameter("hole", hole)
 			mi.set_instance_shader_parameter("fire_a", fire.A)
 			mi.set_instance_shader_parameter("fire_b", fire.B * (1.0 - veil / SetNode.VEILED))

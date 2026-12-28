@@ -13,6 +13,9 @@ func _init() -> void:
 			var one := KitHouse.read_model(f.trim_suffix(".glb"))
 			corners += (one.arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 			all[f.trim_suffix(".glb")] = one
+	for n in RoofLife.loose():
+		all[n] = KitHouse.read_model(n)
+		corners += (all[n].arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	var r := Resource.new()
 	r.set_meta("numbers", all)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KitHouse.NUMBERS.get_base_dir()))

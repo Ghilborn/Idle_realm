@@ -23,6 +23,7 @@ const LAYERS := [
 	["Kerb3D", "res://scripts/world3d/kerb_3d.gd"],
 	["StreetLamps", "res://scripts/world3d/street_lamps.gd"],
 	["SetLayer", "res://scripts/world3d/set_layer.gd"],
+	["WallLayer", "res://scripts/world3d/wall_layer.gd"],  # (before PieceLayer, whose blocks stand for walls without it)
 	["PoiLayer", "res://scripts/world3d/poi_layer.gd"],
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],

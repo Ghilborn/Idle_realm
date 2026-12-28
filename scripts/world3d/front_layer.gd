@@ -14,6 +14,7 @@ const REST := 10000  # ms without anything before him until the picture's memory
 const AGAIN := 0.5  # units he may go before the loose things are looked through again
 
 var trees := Rect2()  # where on the screen (ScreenSieve) the trees are that Plants3D has in it
+var walls := Rect2()  # and the city walls of WallLayer
 
 var _port := SubViewport.new()
 var _cam := Camera3D.new()
@@ -96,6 +97,8 @@ func step(main: Camera3D, at: Vector3, seen: Vector2i) -> void:
 	if at.distance_squared_to(_looked) > AGAIN * AGAIN:
 		_gather(at)
 	var all := trees.merge(_things) if trees.has_area() and _things.has_area() else trees if trees.has_area() else _things
+	if walls.has_area():
+		all = all.merge(walls) if all.has_area() else walls
 	var unit := seen.y / main.size
 	var eye := ScreenSieve.on_screen(main.global_position)
 	var full := Vector2(seen) / unit

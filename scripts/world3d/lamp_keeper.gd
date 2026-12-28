@@ -208,6 +208,8 @@ func saw_item(item: Dictionary) -> void:
 		"wall":  # a piece of a city's or castle's wall, a tower: all of it that nobody walks through
 			_pieces.append(item)
 			_send_piece(item)
+			for f: Array in WallLayer.flames(world.generator, d):
+				_add(item, f[0], f[1], f[2])
 		"prop":
 			var about: Array = Lighting.PROP_LIGHTS.get(String(d.kind), [])
 			if about.is_empty():

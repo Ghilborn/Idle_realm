@@ -146,6 +146,8 @@ owns: `scripts/world/settlement/light_plan.gd`, `scripts/world/settlement/settle
 size: L
 gate: -
 
+**Owner's answers, 27 December, evening:** **Done.** Version 7 approved ("Yes"), with the living flames, the shadows of things and the mushroom light. Still open from the same review: the shadows of the hero, townsfolk and enemies.
+
 **Goal** The idea that makes the generated world look composed: the generator plans where the eye goes, then puts buildings and lamps there.
 
 **Read first** `GUIDE.md` 6.1, 3.3. `SETS.md` 1 (what a set shows at night). Task S3-03 step 4.
@@ -214,6 +216,8 @@ owns: `tools/world3d/pieces/fort.py`, `data/world3d/pieces/fort.json`, `assets/w
 size: L
 gate: -
 
+**Owner's answers, 27 December, evening:** "Wall looks good." Gate and tower were approved in the morning. The sample was merged on branch `w3-lights`, off without `--walls3d=1`. Left: the gates that stay open gaps, and the weight of the castle quarter.
+
 **Goal** City walls that look built, in one language with the castle and the forts.
 
 **Read first** `scripts/world/settlement/fortifications.gd`, `wall_block.gd` (which cells and runs exist). `reference_art/cities/`. The `castlestone` note in the project's `CLAUDE.md`.
@@ -258,6 +262,8 @@ needs: S3-03, S2-11, S2-14
 owns: `scripts/world3d/yard_layer.gd`, `data/world3d/yards.json`
 size: M
 gate: -
+
+**Owner's answers, 27 December, evening:** Version 6 approved ("Yes"). The look stays; its weight still has to come down.
 
 **Goal** What stands round a house tells who lives there, and fills the gaps between buildings.
 
@@ -322,6 +328,8 @@ owns: `tools/world3d/sets/tavern_cellar.py`, `data/world3d/sets/tavern_cellar.js
 size: XL
 gate: -
 
+**Owner's answers, 27 December, evening:** Garden tavern, version 6: the counter must look like one continuous piece, in every building that has one. The terrace gets no gate of its own.
+
 **Goal** `tavern_cellar`, `tavern_gallery`, `tavern_garden` from `SETS.md`, finished and in the game.
 
 **Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
@@ -348,6 +356,8 @@ owns: `tools/world3d/sets/inn_coach.py`, `data/world3d/sets/inn_coach.json`, `as
 size: L
 gate: -
 
+**Owner's answers, 27 December, evening:** Coaching inn: the wagon grows until the horse fits between its shafts, then the arch is made for that size. Driving straight in is enough; no room to turn is needed.
+
 **Goal** `inn_coach`, `inn_corner` from `SETS.md`, finished and in the game.
 
 **Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
@@ -372,6 +382,8 @@ needs: S3-37, S1-23
 owns: `data/world3d/furnish/house.json`, `data/world3d/furnish/shack.json`, `data/world3d/furnish/manor.json`
 size: L
 gate: -
+
+**Owner's answers, 27 December, evening:** Rooms: the owner's three pictures (`handover/2026-12-27/reference/7_*.jpg`) are the goal. Full walls at the back and between rooms, only the outer walls toward the viewer cut low.
 
 **Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
@@ -399,6 +411,8 @@ owns: `tools/world3d/sets/villa_court.py`, `data/world3d/sets/villa_court.json`,
 size: L
 gate: -
 
+**Owner's answers, 27 December, evening:** Full inside walls here too ("Yes, everywhere").
+
 **Goal** `villa_court`, `villa_tower`, `villa_terrace` from `SETS.md`, finished and in the game.
 
 **Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
@@ -422,6 +436,8 @@ needs: S1-23
 owns: `tools/world3d/sets/castle.py`, `data/world3d/sets/castle.json`, `assets/world3d/sets/castle/*`
 size: XL
 gate: -
+
+**Owner's answers, 27 December, evening:** No turret, and the roof all of stone.
 
 **Goal** `castle` from `SETS.md`, finished and in the game.
 
@@ -448,6 +464,8 @@ needs: S3-37, S2-08
 owns: `data/world3d/furnish/blacksmith.json`, `data/world3d/furnish/general_store.json`
 size: M
 gate: -
+
+**Owner's answers, 27 December, evening:** Same as S3-16: the smithy and the store are made after the owner's pictures of them.
 
 **Goal** The generator furnishes these rooms so that each could be a designed picture: one focal light, no empty corner, the trade told by its things.
 
@@ -718,6 +736,8 @@ needs: -
 owns: `scripts/world/settlement/interior_layout.gd`, `scripts/world3d/furnish.gd`, `data/world3d/furnish/_common.json`, `tests/test_w3_furnish.gd`
 size: L
 gate: -
+
+**Owner's answers, 27 December, evening:** Full inside walls in all buildings ("Yes, everywhere"), once the rooms have their yes.
 
 **Goal** The rules that make a generated room look composed, written once, so the tasks per trade only fill in files.
 

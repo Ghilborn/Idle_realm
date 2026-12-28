@@ -509,36 +509,218 @@ class _MeshKit:
 
 
 def _build_crypt_entrance(mats: dict):
-    """Monumental Bespoke Gothic Cathedral Crypt Entrance matching graveyard_ref_cathedral_crypt.jpg 1:1!
+    """Monumental Gothic Cathedral Crypt Entrance built 100% from true 3D individual beveled fieldstone building bricks!
 
-    Blender coords: +X = East, -Y = South (front portal facing SE camera / Godot +Z), +Y = North (nave rear / Godot -Z), +Z = Up.
-    Base rests flush at Z = 0.0 (seated directly atop the raised dark-granite cathedral terrace in PoiLayer).
-
-    Signature AAA Gothic Architecture:
-      - Towering stepped gothic nave (4.5m W x 5.2m D x 6.18m H to carved gable crosses) — completely distinct from st_mausoleum!
-      - 4 tall corner turret piers + 4 gable rake spirelets + 6 stepped side flying buttresses with open arched flyers & pointed pinnacles!
-      - Carved gargoyle/grotesque corner brackets jutting diagonally from the front upper piers!
-      - Steeply pitched (~46 deg) roof clad in 230+ individual staggered, chipped 3D weathered slate shingles + ornate stone ridge cresting & crosses!
-      - Monumental 4-order recessed pointed gothic stone archway portal with clustered jamb colonnettes, blind lancet gable arcading,
-        a TRUE hollowed-out ribbed gothic vault interior pouring molten orange dungeon firelight (`tag_a = 0.45..0.92`),
-        and TWO massive arch-topped planked oak & forged-iron-strapped cathedral doors SWUNG WIDE OPEN (`-68 deg` / `+78 deg`)!
-      - Recessed pointed gothic lancet side windows with dark interiors and forged wrought-iron Y-tracery!
+    Uses Idle Realm's EXACT `fieldstone` building library vertex-color layers & palette (`set_lit.gdshader` + `library`):
+      - Layer 26 (`26.5/64.0` = `face_stone`): individual 3D beveled fieldstone bricks with warm/cool weathered grey tint
+        (0.26..0.48), damp mossy foot weathering, and crisp chamfered stone faces protruding from dark recessed mortar!
+      - Layer 27 (`27.5/64.0` = mortar/dark stone): recessed dark mortar core & interior crypt stonework!
+      - Layer 18 (`18.5/64.0` = `slate`): steep overlapping 3D weathered dark slate roof shingles!
+      - Layer 28 (`28.5/64.0` = `face_timber`): massive wide-open arch-topped oak plank cathedral doors!
+      - Layer 50 (`50.5/64.0` = wrought iron): forged black wrought-iron door hinge straps, pull rings & lancet window bars!
     """
-    b = _MeshKit("gy_crypt_entrance", mats, seed=707)
+    import bpy
+    import bmesh
+    from mathutils import Euler, Vector
+
+    rng = random.Random(909)
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    col_layer = bm.loops.layers.float_color.new("Color")
+
+    L_STONE = 26.5 / 64.0
+    L_MORTAR = 23.5 / 64.0
+    L_SLATE = 31.5 / 64.0
+    L_OAK = 28.5 / 64.0
+    L_IRON = 50.5 / 64.0
+    SPAN = 1.45
+
+    def stone_tint(z_h: float, is_trim: bool = False):
+        # Exact weathered fieldstone building brick palette (matching fieldstone_wall_a.glb & castle_house.py!)
+        base = (0.43, 0.41, 0.37) if is_trim else (0.35, 0.33, 0.30)
+        v = rng.uniform(0.76, 1.22)
+        r, g, b_c = base[0] * v, base[1] * v, base[2] * v
+        pick = rng.random()
+        if pick < 0.14:
+            r *= 1.12; b_c *= 0.85  # warm weathered ochre-stone brick
+        elif pick < 0.26:
+            r *= 0.72; g *= 0.73; b_c *= 0.75  # dark ironstone brick
+        elif pick < 0.36:
+            r *= 0.94; b_c *= 1.08  # cool blue-grey slate brick
+        # Subtle damp darkening & muted olive moss near ground/terrace foot (z < 0.85m)
+        if z_h < 0.85:
+            damp = max(0.0, 1.0 - z_h / 0.85)
+            r *= (1.0 - 0.24 * damp)
+            g *= (1.0 - 0.14 * damp)
+            b_c *= (1.0 - 0.28 * damp)
+            if rng.random() < 0.45 * damp:
+                r = r * 0.72 + 0.06
+                g = g * 0.85 + 0.09
+                b_c = b_c * 0.65 + 0.03
+        return (r, g, b_c, L_STONE)
+
+    def add_box_uv(center, size, rgba, bevel=0.018, jitter=0.004, rot_xyz=(0.0, 0.0, 0.0), uv_span=SPAN):
+        sx, sy, sz = size
+        if sx < 0.015 or sy < 0.015 or sz < 0.015:
+            return
+        ret = bmesh.ops.create_cube(bm, size=1.0)
+        verts = ret["verts"]
+        for v in verts:
+            v.co.x *= sx
+            v.co.y *= sy
+            v.co.z *= sz
+            if jitter > 0.0:
+                v.co.x += rng.uniform(-jitter, jitter)
+                v.co.y += rng.uniform(-jitter, jitter)
+                v.co.z += rng.uniform(-jitter * 0.6, jitter * 0.6)
+        if bevel > 0.0:
+            vset = set(verts)
+            edges = [e for e in bm.edges if e.verts[0] in vset and e.verts[1] in vset]
+            res = bmesh.ops.bevel(
+                bm, geom=edges, offset=min(bevel, min(sx, sy, sz) * 0.28),
+                segments=1, affect="EDGES", clamp_overlap=True,
+            )
+            verts = [v for v in (set(verts) | set(res.get("verts", []))) if v.is_valid]
+        if rot_xyz != (0.0, 0.0, 0.0):
+            rm = Euler(rot_xyz, "XYZ").to_matrix()
+            for v in verts:
+                v.co = rm @ v.co
+        cx, cy, cz = center
+        u_off = rng.random() * 0.7
+        v_off = rng.random() * 0.7
+        for v in verts:
+            v.co.x += cx
+            v.co.y += cy
+            v.co.z += cz
+        vset = set(verts)
+        for f in bm.faces:
+            if all(v in vset for v in f.verts):
+                f.normal_update()
+                n = f.normal
+                ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+                for lp in f.loops:
+                    co = lp.vert.co
+                    if az >= ax and az >= ay:
+                        u, vv = co.x / uv_span + u_off, co.y / uv_span + v_off
+                    elif ax >= ay:
+                        u, vv = co.y / uv_span + u_off, co.z / uv_span + v_off
+                    else:
+                        u, vv = co.x / uv_span + u_off, co.z / uv_span + v_off
+                    lp[uv_layer].uv = (u, vv)
+                    lp[col_layer] = rgba
+
+    def add_cyl_uv(center, r_bot, r_top, height, segs, rgba, rot_xyz=(0.0, 0.0, 0.0), uv_span=SPAN):
+        ret = bmesh.ops.create_cone(
+            bm, cap_ends=True, cap_tris=False, segments=segs,
+            radius1=r_bot, radius2=r_top, depth=height,
+        )
+        verts = ret["verts"]
+        if rot_xyz != (0.0, 0.0, 0.0):
+            rm = Euler(rot_xyz, "XYZ").to_matrix()
+            for v in verts:
+                v.co = rm @ v.co
+        cx, cy, cz = center
+        u_off = rng.random()
+        for v in verts:
+            v.co.x += cx
+            v.co.y += cy
+            v.co.z += cz
+        vset = set(verts)
+        for f in bm.faces:
+            if all(v in vset for v in f.verts):
+                for lp in f.loops:
+                    co = lp.vert.co
+                    ang = math.atan2(co.y - cy, co.x - cx)
+                    lp[uv_layer].uv = (ang * r_bot / uv_span + u_off, co.z / uv_span)
+                    lp[col_layer] = rgba
+
+    # Helper: builds a REAL 3D coursed fieldstone brick wall face (dark mortar core + staggered protruding beveled stone bricks!)
+    def add_brick_wall_y(x0: float, x1: float, y_face: float, y_dir: float, z0: float, z1: float, core_t: float = 0.28, row_h: float = 0.24, cut_arch=None):
+        # Solid dark recessed mortar backing behind bricks
+        w = x1 - x0
+        h = z1 - z0
+        if w < 0.08 or h < 0.08:
+            return
+        if cut_arch is None:
+            add_box_uv(((x0 + x1) * 0.5, y_face - y_dir * core_t * 0.5, (z0 + z1) * 0.5), (w, core_t, h), (0.16, 0.15, 0.14, L_MORTAR), bevel=0.0, jitter=0.0)
+        n_rows = max(1, int(round(h / row_h)))
+        rh = h / n_rows
+        for ri in range(n_rows):
+            zc = z0 + (ri + 0.5) * rh
+            x_cur = x0 + (0.16 if ri % 2 == 1 else 0.0)
+            if x_cur > x0 + 0.06:
+                bw0 = x_cur - x0
+                if cut_arch is None or cut_arch((x0 + x_cur) * 0.5, zc):
+                    d_out = rng.uniform(0.032, 0.056)
+                    add_box_uv(((x0 + x_cur) * 0.5, y_face + y_dir * (d_out * 0.5 - 0.01), zc), (bw0 - 0.016, d_out + 0.04, rh - 0.016), stone_tint(zc), bevel=0.020, jitter=0.005)
+            while x_cur < x1 - 0.04:
+                bw = min(x1 - x_cur, rng.uniform(0.30, 0.52))
+                if x1 - (x_cur + bw) < 0.14:
+                    bw = x1 - x_cur
+                xc = x_cur + bw * 0.5
+                if cut_arch is None or cut_arch(xc, zc):
+                    d_out = rng.uniform(0.032, 0.056)
+                    add_box_uv((xc, y_face + y_dir * (d_out * 0.5 - 0.01), zc), (bw - 0.016, d_out + 0.04, rh - 0.016), stone_tint(zc), bevel=0.020, jitter=0.005)
+                x_cur += bw
+
+    def add_brick_wall_x(y0: float, y1: float, x_face: float, x_dir: float, z0: float, z1: float, core_t: float = 0.28, row_h: float = 0.24, skip_holes=()):
+        l = y1 - y0
+        h = z1 - z0
+        if l < 0.08 or h < 0.08:
+            return
+        add_box_uv((x_face - x_dir * core_t * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5), (core_t, l, h), (0.16, 0.15, 0.14, L_MORTAR), bevel=0.0, jitter=0.0)
+        n_rows = max(1, int(round(h / row_h)))
+        rh = h / n_rows
+        for ri in range(n_rows):
+            zc = z0 + (ri + 0.5) * rh
+            y_cur = y0 + (0.18 if ri % 2 == 1 else 0.0)
+            if y_cur > y0 + 0.06:
+                yc = (y0 + y_cur) * 0.5
+                if not any(hy0 < yc < hy1 and hz0 < zc < hz1 for hy0, hy1, hz0, hz1 in skip_holes):
+                    d_out = rng.uniform(0.032, 0.056)
+                    add_box_uv((x_face + x_dir * (d_out * 0.5 - 0.01), yc, zc), (d_out + 0.04, (y_cur - y0) - 0.016, rh - 0.016), stone_tint(zc), bevel=0.020, jitter=0.005)
+            while y_cur < y1 - 0.04:
+                bw = min(y1 - y_cur, rng.uniform(0.32, 0.54))
+                if y1 - (y_cur + bw) < 0.14:
+                    bw = y1 - y_cur
+                yc = y_cur + bw * 0.5
+                if not any(hy0 < yc < hy1 and hz0 < zc < hz1 for hy0, hy1, hz0, hz1 in skip_holes):
+                    d_out = rng.uniform(0.032, 0.056)
+                    add_box_uv((x_face + x_dir * (d_out * 0.5 - 0.01), yc, zc), (d_out + 0.04, bw - 0.016, rh - 0.016), stone_tint(zc), bevel=0.020, jitter=0.005)
+                y_cur += bw
+
+    # Helper: 3D coursed fieldstone brick square pier (each course is stacked beveled fieldstone blocks!)
+    def add_brick_pier(cx: float, cy: float, z0: float, z1: float, w: float, d: float, row_h: float = 0.26, is_trim: bool = False):
+        h = z1 - z0
+        n_rows = max(1, int(round(h / row_h)))
+        rh = h / n_rows
+        for ri in range(n_rows):
+            zc = z0 + (ri + 0.5) * rh
+            # Alternating 2-block / single-quoin courses so every pier face shows real interlocking 3D fieldstone bricks!
+            if ri % 2 == 0 and w > 0.42:
+                add_box_uv((cx - w * 0.24, cy, zc), (w * 0.48, d + rng.uniform(-0.012, 0.016), rh - 0.014), stone_tint(zc, is_trim), bevel=0.020, jitter=0.005)
+                add_box_uv((cx + w * 0.24, cy, zc), (w * 0.48, d + rng.uniform(-0.012, 0.016), rh - 0.014), stone_tint(zc, is_trim), bevel=0.020, jitter=0.005)
+            elif ri % 2 == 1 and d > 0.42:
+                add_box_uv((cx, cy - d * 0.24, zc), (w + rng.uniform(-0.012, 0.016), d * 0.48, rh - 0.014), stone_tint(zc, is_trim), bevel=0.020, jitter=0.005)
+                add_box_uv((cx, cy + d * 0.24, zc), (w + rng.uniform(-0.012, 0.016), d * 0.48, rh - 0.014), stone_tint(zc, is_trim), bevel=0.020, jitter=0.005)
+            else:
+                add_box_uv((cx, cy, zc), (w + rng.uniform(-0.01, 0.014), d + rng.uniform(-0.01, 0.014), rh - 0.014), stone_tint(zc, is_trim), bevel=0.020, jitter=0.005)
 
     def add_spire_pinnacle(cx: float, cy: float, z0: float, base_w: float, shaft_h: float, spire_h: float):
-        b.add_stone_block((cx, cy, z0 + 0.09), (base_w * 1.18, base_w * 1.18, 0.18), "carved_trim", 0.018, 0.005)
-        b.add_stone_block((cx, cy, z0 + 0.18 + shaft_h * 0.5), (base_w, base_w, shaft_h), "moss_stone", 0.020, 0.006)
-        z_corn = z0 + 0.18 + shaft_h
-        b.add_stone_block((cx, cy, z_corn + 0.07), (base_w * 1.24, base_w * 1.24, 0.14), "carved_trim", 0.018, 0.004)
-        b.add_cyl((cx, cy, z_corn + 0.14 + spire_h * 0.5), base_w * 0.56, 0.032, spire_h, segs=8, mat_key="carved_trim")
-        b.add_cyl((cx, cy, z_corn + 0.14 + spire_h * 0.48), base_w * 0.44, base_w * 0.34, 0.10, segs=4, mat_key="carved_trim")
-        b.add_cyl((cx, cy, z_corn + 0.14 + spire_h + 0.09), 0.055, 0.012, 0.18, segs=6, mat_key="carved_trim")
+        add_box_uv((cx, cy, z0 + 0.08), (base_w * 1.18, base_w * 1.18, 0.16), stone_tint(z0, True), bevel=0.018, jitter=0.004)
+        add_brick_pier(cx, cy, z0 + 0.16, z0 + 0.16 + shaft_h, base_w, base_w, row_h=0.24)
+        z_corn = z0 + 0.16 + shaft_h
+        add_box_uv((cx, cy, z_corn + 0.07), (base_w * 1.24, base_w * 1.24, 0.14), stone_tint(z_corn, True), bevel=0.018, jitter=0.004)
+        # Tapered octagonal stone spire with carved octagonal stone ring molding & finial
+        add_cyl_uv((cx, cy, z_corn + 0.14 + spire_h * 0.5), base_w * 0.56, 0.032, spire_h, 8, stone_tint(z_corn + 0.4, True))
+        add_cyl_uv((cx, cy, z_corn + 0.14 + spire_h * 0.46), base_w * 0.35, base_w * 0.31, 0.065, 8, stone_tint(z_corn + 0.5, True))
+        add_cyl_uv((cx, cy, z_corn + 0.14 + spire_h + 0.09), 0.055, 0.012, 0.18, 6, stone_tint(z_corn + 0.8, True))
 
     def add_gothic_cross(cx: float, cy: float, z0: float, scale: float = 1.0):
-        b.add_stone_block((cx, cy, z0 + 0.08 * scale), (0.34 * scale, 0.28 * scale, 0.16 * scale), "carved_trim", 0.014, 0.004)
-        b.add_stone_block((cx, cy, z0 + 0.46 * scale), (0.14 * scale, 0.14 * scale, 0.72 * scale), "carved_trim", 0.012, 0.003)
-        b.add_stone_block((cx, cy, z0 + 0.56 * scale), (0.48 * scale, 0.13 * scale, 0.13 * scale), "carved_trim", 0.012, 0.003)
+        c_tr = stone_tint(z0, True)
+        add_box_uv((cx, cy, z0 + 0.08 * scale), (0.34 * scale, 0.28 * scale, 0.16 * scale), c_tr, bevel=0.014)
+        add_box_uv((cx, cy, z0 + 0.46 * scale), (0.14 * scale, 0.14 * scale, 0.72 * scale), c_tr, bevel=0.012)
+        add_box_uv((cx, cy, z0 + 0.56 * scale), (0.48 * scale, 0.13 * scale, 0.13 * scale), c_tr, bevel=0.012)
 
     def gothic_arch_pt(u: float, half_w: float, z_spring: float, arch_h: float):
         s = abs(u - 0.5) * 2.0
@@ -546,139 +728,157 @@ def _build_crypt_entrance(mats: dict):
         z = z_spring + arch_h * ((1.0 - s * s) ** 0.78) * (1.0 - 0.14 * s)
         return x, z
 
-    # 1. HEAVY STEPPED STONE PLINTH & NAVE WALLS (X = -2.15..+2.15, Y = -2.35..+2.75, Z = 0..3.22m)
+    # 1. COURSED 3D FIELDSTONE BRICK NAVE WALLS & STEPPED PLINTHS (X = -2.15..+2.15, Y = -2.35..+2.75, Z = 0..3.22m)
     nave_hw = 2.15
     y_front = -2.35
     y_back = 2.75
     eave_z = 3.22
     ridge_z = 5.45
 
-    for sgn in (-1.0, 1.0):
-        wx = sgn * (nave_hw - 0.18)
-        b.add_stone_block((sgn * (nave_hw + 0.02), 0.20, 0.22), (0.58, 5.42, 0.44), "moss_stone", 0.024, 0.008)
-        b.add_stone_block((sgn * (nave_hw - 0.04), 0.20, 0.52), (0.48, 5.34, 0.16), "carved_trim", 0.020, 0.006)
-        b.add_stone_block((wx, 0.20, 1.90), (0.42, 5.10, 2.68), "moss_stone", 0.022, 0.008)
-        b.add_stone_block((sgn * (nave_hw + 0.04), 0.20, eave_z - 0.06), (0.56, 5.36, 0.20), "carved_trim", 0.020, 0.005)
-        for cy_i in range(11):
-            cy_c = -2.05 + cy_i * 0.45
-            b.add_stone_block((sgn * (nave_hw + 0.14), cy_c, eave_z - 0.22), (0.18, 0.14, 0.18), "carved_trim", 0.012, 0.004)
+    win_ys = (-1.52, -0.22, 1.08, 2.15)
+    win_holes = [(wy - 0.32, wy + 0.32, 1.06, 2.78) for wy in win_ys]
 
-    # Rear North nave wall & triangular gable wall
-    b.add_stone_block((0.0, y_back + 0.06, 0.22), (4.65, 0.56, 0.44), "moss_stone", 0.024, 0.008)
-    b.add_stone_block((0.0, y_back - 0.06, 1.85), (4.30, 0.44, 2.86), "moss_stone", 0.022, 0.008)
+    for sgn in (-1.0, 1.0):
+        # Stepped 3D fieldstone brick plinth along full side wall (Z = 0..0.52)
+        add_brick_wall_x(y_front - 0.12, y_back + 0.12, sgn * (nave_hw + 0.10), sgn, 0.0, 0.48, core_t=0.40, row_h=0.22)
+        # Beveled stone plinth coping blocks
+        for ci in range(10):
+            cy_c = y_front + 0.25 + ci * 0.50
+            add_box_uv((sgn * (nave_hw + 0.04), cy_c, 0.52), (0.34, 0.48, 0.12), stone_tint(0.52, True), bevel=0.016)
+        # Main 3D coursed fieldstone brick nave side wall (with clean openings around the 4 gothic lancet windows!)
+        add_brick_wall_x(y_front + 0.02, y_back - 0.02, sgn * (nave_hw - 0.02), sgn, 0.56, eave_z - 0.14, core_t=0.34, row_h=0.24, skip_holes=win_holes)
+        # Molded stone eave cornice blocks & corbels
+        for ci in range(11):
+            cy_c = -2.05 + ci * 0.45
+            add_box_uv((sgn * (nave_hw + 0.06), cy_c, eave_z - 0.06), (0.44, 0.43, 0.16), stone_tint(eave_z, True), bevel=0.016)
+            add_box_uv((sgn * (nave_hw + 0.14), cy_c, eave_z - 0.22), (0.18, 0.14, 0.18), stone_tint(eave_z, True), bevel=0.012)
+
+    # Rear North 3D fieldstone brick wall + brick triangular gable!
+    add_brick_wall_y(-nave_hw - 0.08, nave_hw + 0.08, y_back + 0.10, 1.0, 0.0, 0.48, core_t=0.40, row_h=0.22)
+    add_brick_wall_y(-nave_hw, nave_hw, y_back, 1.0, 0.50, eave_z, core_t=0.36, row_h=0.24)
     for gz in range(8):
         t = (gz + 0.5) / 8.0
         zc = eave_z + t * (ridge_z - eave_z)
-        gw = max(0.32, (1.0 - t) * (nave_hw * 2.02))
-        b.add_stone_block((0.0, y_back - 0.06, zc), (gw, 0.40, (ridge_z - eave_z) / 8.0 + 0.06), "moss_stone", 0.016, 0.006)
-    add_gothic_cross(0.0, y_back - 0.06, ridge_z + 0.02, scale=0.92)
+        hw_g = max(0.24, (1.0 - t) * nave_hw)
+        add_brick_wall_y(-hw_g, hw_g, y_back, 1.0, zc - 0.14, zc + 0.14, core_t=0.32, row_h=0.28)
+    add_gothic_cross(0.0, y_back - 0.04, ridge_z + 0.04, scale=0.92)
 
-    # 2. RECESSED GOTHIC LANCET SIDE WINDOWS WITH IRON Y-TRACERY
+    # 2. RECESSED GOTHIC LANCET SIDE WINDOWS WITH FIELDSTONE QUOIN JAMBS & FORGED IRON TRACERY
     for sgn in (-1.0, 1.0):
-        for wy in (-1.52, -0.22, 1.08, 2.15):
-            b.add_stone_block((sgn * (nave_hw + 0.06), wy, 1.04), (0.28, 0.78, 0.12), "carved_trim", 0.014, 0.004)
-            for dy in (-0.34, 0.34):
-                b.add_stone_block((sgn * (nave_hw + 0.03), wy + dy, 1.72), (0.20, 0.12, 1.24), "carved_trim", 0.012, 0.004)
-            b.add_stone_block((sgn * (nave_hw - 0.02), wy, 1.80), (0.08, 0.58, 1.46), "iron", 0.005, 0.002)
+        for wy in win_ys:
+            add_box_uv((sgn * (nave_hw + 0.06), wy, 1.04), (0.28, 0.80, 0.12), stone_tint(1.04, True), bevel=0.014)
+            # Alternating stone jamb quoins framing each lancet window
+            for dy in (-0.35, 0.35):
+                for jz in range(5):
+                    add_box_uv((sgn * (nave_hw + 0.04), wy + dy, 1.22 + jz * 0.24), (0.20, 0.14 if jz % 2 == 0 else 0.18, 0.22), stone_tint(1.5, True), bevel=0.014)
+            # Dark recessed window backing + wrought-iron Y-tracery bars
+            add_box_uv((sgn * (nave_hw - 0.06), wy, 1.80), (0.08, 0.58, 1.48), (0.05, 0.05, 0.06, L_IRON), bevel=0.0, jitter=0.0)
             for ai in range(7):
                 u = (ai + 0.5) / 7.0
                 ly, lz = gothic_arch_pt(u, 0.34, 2.26, 0.52)
                 rot_x = (u - 0.5) * 1.45
-                b.add_stone_block((sgn * (nave_hw + 0.06), wy + ly, lz), (0.22, 0.14, 0.14), "carved_trim", 0.010, 0.003, rot_xyz=(rot_x, 0.0, 0.0))
-            b.add_stone_block((sgn * (nave_hw + 0.02), wy, 1.86), (0.045, 0.045, 1.56), "iron", 0.004, 0.0)
+                add_box_uv((sgn * (nave_hw + 0.06), wy + ly, lz), (0.22, 0.14, 0.14), stone_tint(lz, True), bevel=0.010, rot_xyz=(rot_x, 0.0, 0.0))
+            add_box_uv((sgn * (nave_hw + 0.01), wy, 1.86), (0.045, 0.045, 1.56), (0.14, 0.14, 0.16, L_IRON), bevel=0.004, jitter=0.0)
             for hz in (1.42, 1.88, 2.26):
-                b.add_stone_block((sgn * (nave_hw + 0.02), wy, hz), (0.04, 0.56, 0.04), "iron", 0.004, 0.0)
+                add_box_uv((sgn * (nave_hw + 0.01), wy, hz), (0.04, 0.56, 0.04), (0.14, 0.14, 0.16, L_IRON), bevel=0.004, jitter=0.0)
 
-    # 3. 4 SOARING CORNER TURRET SPIRES + 6 STEPPED FLYING BUTTRESSES + GARGOYLES
+    # 3. 4 SOARING COURSED-BRICK CORNER TURRET SPIRES + 6 STEPPED FLYING BUTTRESSES!
     for sx in (-1.0, 1.0):
         for sy_pos in (y_front - 0.04, y_back + 0.02):
             px = sx * (nave_hw + 0.16)
-            b.add_stone_block((px, sy_pos, 0.55), (0.78, 0.78, 1.10), "moss_stone", 0.024, 0.008)
-            b.add_stone_block((px, sy_pos, 1.14), (0.84, 0.84, 0.12), "carved_trim", 0.018, 0.005)
-            b.add_stone_block((px, sy_pos, 2.25), (0.64, 0.64, 2.12), "moss_stone", 0.022, 0.008)
-            b.add_stone_block((px, sy_pos, 2.22), (0.72, 0.72, 0.12), "carved_trim", 0.016, 0.004)
-            add_spire_pinnacle(px, sy_pos, 3.30, 0.56, 0.82, 1.28)
-            add_spire_pinnacle(px + sx * 0.24, sy_pos + (-0.22 if sy_pos < 0 else 0.22), 2.38, 0.26, 0.44, 0.68)
+            add_brick_pier(px, sy_pos, 0.0, 1.10, 0.78, 0.78, row_h=0.25)
+            add_box_uv((px, sy_pos, 1.14), (0.86, 0.86, 0.12), stone_tint(1.14, True), bevel=0.018)
+            add_brick_pier(px, sy_pos, 1.20, 3.28, 0.64, 0.64, row_h=0.26)
+            add_box_uv((px, sy_pos, 2.22), (0.74, 0.74, 0.12), stone_tint(2.22, True), bevel=0.016)
+            add_spire_pinnacle(px, sy_pos, 3.30, 0.56, 0.80, 1.26)
+            add_spire_pinnacle(px + sx * 0.24, sy_pos + (-0.22 if sy_pos < 0 else 0.22), 2.38, 0.26, 0.42, 0.66)
 
-    # Sleek tapered gothic corner corbel brackets & carved spirelets (replacing chunky boxes!)
     for sx in (-1.0, 1.0):
-        add_spire_pinnacle(sx * (nave_hw + 0.36), y_front - 0.18, 2.75, 0.24, 0.34, 0.56)
+        add_spire_pinnacle(sx * (nave_hw + 0.36), y_front - 0.18, 2.75, 0.24, 0.34, 0.54)
 
-    # 3 Pairs of Stepped Side Flying Buttresses with Open Arched Flyers & Pointed Pinnacles!
     for sgn in (-1.0, 1.0):
         for by in (-0.86, 0.44, 1.66):
             bx = sgn * (nave_hw + 0.58)
-            b.add_stone_block((bx, by, 0.55), (0.56, 0.52, 1.10), "moss_stone", 0.022, 0.008)
-            b.add_stone_block((bx, by, 1.14), (0.62, 0.58, 0.11), "carved_trim", 0.016, 0.004)
-            b.add_stone_block((bx - sgn * 0.06, by, 1.88), (0.44, 0.44, 1.40), "moss_stone", 0.020, 0.007)
-            b.add_stone_block((bx - sgn * 0.06, by, 2.62), (0.50, 0.50, 0.10), "carved_trim", 0.016, 0.004)
-            add_spire_pinnacle(bx - sgn * 0.06, by, 2.68, 0.36, 0.46, 0.88)
-            b.add_stone_block((sgn * (nave_hw + 0.28), by, 2.74), (0.72, 0.24, 0.22), "carved_trim", 0.016, 0.005, rot_xyz=(0.0, sgn * 0.48, 0.0))
-            b.add_stone_block((sgn * (nave_hw + 0.28), by, 1.98), (0.72, 0.24, 0.20), "moss_stone", 0.016, 0.005, rot_xyz=(0.0, sgn * 0.42, 0.0))
-            b.add_stone_block((sgn * (nave_hw + 0.04), by, 1.68), (0.24, 0.32, 2.95), "carved_trim", 0.016, 0.005)
+            add_brick_pier(bx, by, 0.0, 1.10, 0.56, 0.52, row_h=0.25)
+            add_box_uv((bx, by, 1.14), (0.64, 0.58, 0.11), stone_tint(1.14, True), bevel=0.016)
+            add_brick_pier(bx - sgn * 0.06, by, 1.20, 2.58, 0.44, 0.44, row_h=0.25)
+            add_box_uv((bx - sgn * 0.06, by, 2.62), (0.52, 0.50, 0.10), stone_tint(2.62, True), bevel=0.016)
+            add_spire_pinnacle(bx - sgn * 0.06, by, 2.68, 0.36, 0.44, 0.86)
+            # Two-tier sloped flying-buttress stone arches leaping across open air!
+            add_box_uv((sgn * (nave_hw + 0.28), by, 2.74), (0.72, 0.24, 0.22), stone_tint(2.74, True), bevel=0.016, rot_xyz=(0.0, sgn * 0.48, 0.0))
+            add_box_uv((sgn * (nave_hw + 0.28), by, 1.98), (0.72, 0.24, 0.20), stone_tint(1.98, False), bevel=0.016, rot_xyz=(0.0, sgn * 0.42, 0.0))
+            add_brick_pier(sgn * (nave_hw + 0.04), by, 0.48, 3.16, 0.24, 0.32, row_h=0.26, is_trim=True)
 
-    # 4. FRONT FACADE: WATERTIGHT ARCH SPANDRELS, 4-ORDER RECESSED GOTHIC ARCHWAY & RECESSED GABLE LANCET NICHES!
+    # 4. FRONT FACADE: WATERTIGHT COURSED 3D FIELDSTONE BRICK WALLS, ARCH SPANDRELS, 4-ORDER ARCHIVOLTS & GABLE!
+    def _outside_portal(x_pt: float, z_pt: float) -> bool:
+        if z_pt < 1.66:
+            return abs(x_pt) > 1.14
+        u_ht = min(1.0, max(0.0, (z_pt - 1.66) / 1.48))
+        x_in = 1.12 * ((1.0 - u_ht) ** 0.56)
+        return abs(x_pt) > x_in
+
+    # Solid watertight mortar spandrel backing sealing above & beside the pointed gothic archway!
     for sx in (-1.0, 1.0):
-        b.add_stone_block((sx * 1.72, y_front, 1.65), (1.06, 0.66, 3.30), "moss_stone", 0.024, 0.008)
-        b.add_stone_block((sx * 1.76, y_front - 0.14, 0.24), (1.12, 0.72, 0.48), "carved_trim", 0.020, 0.006)
-        # Recessed dark blind lancet niche on each side of the portal jambs
-        b.add_stone_block((sx * 1.72, y_front - 0.34, 1.48), (0.42, 0.08, 1.24), "carved_trim", 0.014, 0.004)
-        b.add_stone_block((sx * 1.72, y_front - 0.36, 1.48), (0.26, 0.06, 1.06), "iron", 0.006, 0.002)
-
-    # WATERTIGHT stone spandrel masonry sealing the corners between the curved gothic archway and the front gable wall (ZERO orange light leaks!)
+        add_box_uv((sx * 1.72, y_front + 0.02, 1.65), (1.06, 0.58, 3.30), (0.16, 0.15, 0.14, L_MORTAR), bevel=0.0, jitter=0.0)
+        add_brick_pier(sx * 1.76, y_front - 0.14, 0.0, 0.48, 1.10, 0.68, row_h=0.24, is_trim=True)
     for si in range(9):
         t_s = (si + 0.5) / 9.0
         sz = 1.66 + t_s * 1.62
-        # Inverse width of arch at height sz (curves inward to 0 at sz = 3.16)
         u_ht = min(1.0, max(0.0, (sz - 1.66) / 1.48))
         x_in = 1.06 * ((1.0 - u_ht) ** 0.55)
         for sx in (-1.0, 1.0):
-            x_outer = 1.88
-            w_sp = max(0.18, x_outer - x_in)
-            cx_sp = sx * (x_in + w_sp * 0.5)
-            b.add_stone_block((cx_sp, y_front - 0.04, sz), (w_sp + 0.06, 0.56, 0.22), "moss_stone", 0.014, 0.005)
-    # Solid stone lintel cap right across the arch apex (z = 3.04..3.32) sealing top of archway 100%!
-    b.add_stone_block((0.0, y_front - 0.04, 3.18), (3.85, 0.58, 0.32), "moss_stone", 0.016, 0.005)
+            w_sp = max(0.18, 1.92 - x_in)
+            add_box_uv((sx * (x_in + w_sp * 0.5), y_front + 0.02, sz), (w_sp + 0.06, 0.52, 0.22), (0.16, 0.15, 0.14, L_MORTAR), bevel=0.0, jitter=0.0)
+    add_box_uv((0.0, y_front + 0.02, 3.18), (3.88, 0.54, 0.30), (0.16, 0.15, 0.14, L_MORTAR), bevel=0.0, jitter=0.0)
 
+    # Full 3D coursed fieldstone bricks cladding the entire front facade around & above the gothic archway!
+    add_brick_wall_y(-2.12, 2.12, y_front - 0.26, -1.0, 0.48, 3.24, core_t=0.08, row_h=0.23, cut_arch=_outside_portal)
+
+    # Coursed 3D fieldstone brick triangular front gable pediment!
     for gz in range(8):
         t = (gz + 0.5) / 8.0
-        zc = 3.22 + t * (ridge_z - 3.22)
-        gw = max(0.36, (1.0 - t) * (nave_hw * 2.06))
-        b.add_stone_block((0.0, y_front - 0.02, zc), (gw, 0.48, (ridge_z - 3.22) / 8.0 + 0.08), "moss_stone", 0.018, 0.006)
-    b.add_stone_block((0.0, y_front - 0.24, 3.30), (4.42, 0.34, 0.18), "carved_trim", 0.018, 0.005)
-    # 5 Recessed dark gothic lancet niches framed by slender carved stone mullions across the front gable pediment!
+        zc = 3.26 + t * (ridge_z - 3.26)
+        hw_g = max(0.26, (1.0 - t) * nave_hw)
+        add_brick_wall_y(-hw_g, hw_g, y_front - 0.20, -1.0, zc - 0.14, zc + 0.14, core_t=0.38, row_h=0.26)
+    # Individual beveled stringcourse stone blocks across the gable base
+    for ci in range(9):
+        add_box_uv((-2.00 + ci * 0.50, y_front - 0.28, 3.30), (0.48, 0.34, 0.18), stone_tint(3.30, True), bevel=0.016)
+    # 5 Recessed dark gothic lancet niches framed by carved stone mullions across the gable!
     for bx_n in (-1.02, -0.51, 0.0, 0.51, 1.02):
         nh = 1.15 - abs(bx_n) * 0.48
         if nh < 0.35:
             continue
-        # Dark recessed lancet interior panel + thin flanking carved stone ribs (recessed, NOT chunky blocks!)
-        b.add_stone_block((bx_n, y_front - 0.25, 3.42 + nh * 0.46), (0.24, 0.08, nh * 0.86), "iron", 0.006, 0.002)
+        add_box_uv((bx_n, y_front - 0.25, 3.42 + nh * 0.46), (0.24, 0.08, nh * 0.86), (0.06, 0.06, 0.07, L_IRON), bevel=0.005, jitter=0.0)
         for dx_m in (-0.16, 0.16):
-            b.add_stone_block((bx_n + dx_m, y_front - 0.28, 3.42 + nh * 0.48), (0.09, 0.12, nh * 0.94), "carved_trim", 0.008, 0.003)
+            add_box_uv((bx_n + dx_m, y_front - 0.29, 3.42 + nh * 0.48), (0.09, 0.12, nh * 0.94), stone_tint(3.9, True), bevel=0.008)
 
+    # Steep raking stone bargeboards (laid in individual beveled stone blocks!) + gable spirelets + apex cross!
     rake_len = math.hypot(nave_hw + 0.18, ridge_z - eave_z + 0.18)
     rake_ang = math.atan2(ridge_z - eave_z + 0.18, nave_hw + 0.18)
-    for y_g in (y_front - 0.18, y_back + 0.10):
+    for y_g in (y_front - 0.22, y_back + 0.10):
         for sx in (-1.0, 1.0):
-            rx = sx * (nave_hw + 0.08) * 0.5
-            rz = (eave_z + ridge_z) * 0.5 + 0.12
-            b.add_stone_block((rx, y_g, rz), (rake_len, 0.36, 0.26), "carved_trim", 0.018, 0.005, rot_xyz=(0.0, sx * rake_ang, 0.0))
+            for ri in range(6):
+                tr = (ri + 0.5) / 6.0
+                rx = sx * ((1.0 - tr) * (nave_hw + 0.14) + tr * 0.06)
+                rz = (1.0 - tr) * (eave_z + 0.04) + tr * (ridge_z + 0.14)
+                add_box_uv((rx, y_g, rz), (rake_len / 6.0 - 0.016, 0.36, 0.26), stone_tint(rz, True), bevel=0.018, rot_xyz=(0.0, sx * rake_ang, 0.0))
         for sx in (-1.0, 1.0):
-            add_spire_pinnacle(sx * 1.18, y_g, 4.18, 0.30, 0.42, 0.72)
-    add_gothic_cross(0.0, y_front - 0.18, ridge_z + 0.10, scale=1.08)
+            add_spire_pinnacle(sx * 1.18, y_g, 4.18, 0.30, 0.40, 0.70)
+    add_gothic_cross(0.0, y_front - 0.22, ridge_z + 0.12, scale=1.08)
 
+    # 4 CONCENTRIC RECESSED POINTED GOTHIC STONE ARCHIVOLTS & CLUSTERED JAMB COLONNETTES!
     arch_orders = [
-        (1.42, 1.62, y_front - 0.46, 0.26, 0.26, 0.24, "carved_trim"),
-        (1.30, 1.48, y_front - 0.32, 0.24, 0.26, 0.22, "moss_stone"),
-        (1.18, 1.36, y_front - 0.18, 0.22, 0.24, 0.20, "carved_trim"),
-        (1.06, 1.24, y_front - 0.04, 0.20, 0.24, 0.19, "moss_stone"),
+        (1.42, 1.62, y_front - 0.48, 0.26, 0.26, 0.24, True),
+        (1.30, 1.48, y_front - 0.34, 0.24, 0.26, 0.22, False),
+        (1.18, 1.36, y_front - 0.20, 0.22, 0.24, 0.20, True),
+        (1.06, 1.24, y_front - 0.06, 0.20, 0.24, 0.19, False),
     ]
     z_spring = 1.66
-    for hw, ah, ay, bw, bd, bh, mk in arch_orders:
+    for hw, ah, ay, bw, bd, bh, is_tr in arch_orders:
         for sx in (-1.0, 1.0):
-            b.add_cyl((sx * hw, ay, z_spring * 0.5), 0.095, 0.088, z_spring, segs=8, mat_key=mk)
-            b.add_stone_block((sx * hw, ay, z_spring - 0.04), (0.22, 0.22, 0.14), "carved_trim", 0.014, 0.003)
-            b.add_stone_block((sx * hw, ay, 0.12), (0.24, 0.24, 0.24), "carved_trim", 0.014, 0.003)
+            add_cyl_uv((sx * hw, ay, z_spring * 0.5), 0.095, 0.088, z_spring, 8, stone_tint(0.9, is_tr))
+            add_box_uv((sx * hw, ay, z_spring - 0.04), (0.22, 0.22, 0.14), stone_tint(z_spring, True), bevel=0.014)
+            add_box_uv((sx * hw, ay, 0.12), (0.24, 0.24, 0.24), stone_tint(0.12, True), bevel=0.014)
         n_v = 16
         for vi in range(n_v):
             u0 = vi / n_v
@@ -688,22 +888,21 @@ def _build_crypt_entrance(mats: dict):
             x1, z1 = gothic_arch_pt(u1, hw, z_spring, ah)
             xm, zm = gothic_arch_pt(um, hw, z_spring, ah)
             rot_y = -math.atan2(z1 - z0, x1 - x0)
-            b.add_stone_block((xm, ay, zm), (bw, bd, bh), mk, 0.016, 0.005, rot_xyz=(0.0, rot_y, 0.0))
-    b.add_stone_block((0.0, y_front - 0.48, z_spring + 1.72), (0.26, 0.28, 0.34), "carved_trim", 0.018, 0.004)
+            add_box_uv((xm, ay, zm), (bw, bd, bh), stone_tint(zm, is_tr), bevel=0.016, rot_xyz=(0.0, rot_y, 0.0))
+    add_box_uv((0.0, y_front - 0.50, z_spring + 1.72), (0.26, 0.28, 0.34), stone_tint(3.4, True), bevel=0.018)
 
-    # 5. TRUE OPEN HOLLOWED-OUT RIBBED GOTHIC INTERIOR VAULT WITH STEPS DESCENDING DOWN INTO THE CRYPT!
-    #    Single unmistakable entrance through the wide-open cathedral doors: stone steps descend from Z = 0.0 (terrace deck)
-    #    DOWN to Z = -0.56 inside the elevated 0.64m terrace plinth, bathed in molten orange dungeon radiance!
+    # 5. TRUE OPEN HOLLOWED RIBBED FIELDSTONE INTERIOR VAULT WITH DESCENDING STEPS INSIDE THE DOORWAY!
     for sx in (-1.0, 1.0):
-        b.add_stone_block((sx * 1.18, -0.15, 1.20), (0.24, 4.10, 3.56), "inner_brick", 0.012, 0.005, tag_a=0.52)
-    # 6 Chiseled stone steps descending DOWN North (+Y in Blender) inside the cathedral doorway into the blazing crypt!
+        add_box_uv((sx * 1.18, -0.15, 1.20), (0.24, 4.10, 3.56), (0.24, 0.22, 0.20, L_STONE), bevel=0.010)
+    # 6 Chiseled fieldstone steps descending DOWN North (+Y in Blender) inside the cathedral doorway!
     for s in range(6):
         sy_step = -2.02 + s * 0.44
         sz_top = -0.02 - s * 0.095
-        b.add_stone_block((0.0, sy_step, sz_top - 0.12), (2.28, 0.48, 0.24), "inner_brick", 0.012, 0.004, tag_a=0.62 + s * 0.04)
-    # Deep recessed subterranean crypt floor & glowing fiery back chamber wall!
-    b.add_stone_block((0.0, 1.10, -0.62), (2.36, 1.90, 0.14), "inner_brick", 0.010, 0.004, tag_a=0.82)
-    b.add_stone_block((0.0, 1.85, 1.24), (2.40, 0.24, 3.68), "inner_brick", 0.012, 0.004, tag_a=0.94)
+        for k in range(4):
+            bx = -0.84 + k * 0.56
+            add_box_uv((bx, sy_step, sz_top - 0.12), (0.54, 0.46, 0.24), stone_tint(0.4, s % 2 == 0), bevel=0.014)
+    add_box_uv((0.0, 1.10, -0.62), (2.36, 1.90, 0.14), (0.18, 0.16, 0.15, L_MORTAR), bevel=0.0)
+    add_box_uv((0.0, 1.85, 1.24), (2.40, 0.24, 3.68), (0.12, 0.08, 0.06, L_MORTAR), bevel=0.0)
     for ry in (-1.65, -0.65, 0.35, 1.35):
         for vi in range(12):
             u0 = vi / 12.0
@@ -713,11 +912,10 @@ def _build_crypt_entrance(mats: dict):
             x1, z1 = gothic_arch_pt(u1, 1.12, 1.66, 1.28)
             xm, zm = gothic_arch_pt(um, 1.12, 1.66, 1.28)
             rot_y = -math.atan2(z1 - z0, x1 - x0)
-            b.add_stone_block((xm, ry, zm), (0.26, 0.24, 0.20), "inner_brick", 0.010, 0.004, rot_xyz=(0.0, rot_y, 0.0), tag_a=0.65)
-    b.add_stone_block((0.0, -0.15, 2.98), (2.48, 4.15, 0.18), "inner_brick", 0.010, 0.004, tag_a=0.55)
+            add_box_uv((xm, ry, zm), (0.26, 0.24, 0.20), (0.24, 0.22, 0.20, L_STONE), bevel=0.010, rot_xyz=(0.0, rot_y, 0.0))
+    add_box_uv((0.0, -0.15, 2.98), (2.48, 4.15, 0.18), (0.16, 0.15, 0.14, L_MORTAR), bevel=0.0)
 
-    # 6. TWO MASSIVE SMOOTH ARCH-TOPPED OAK & FORGED-IRON CATHEDRAL DOORS SWUNG WIDE OPEN!
-    from mathutils import Vector
+    # 6. TWO MASSIVE WIDE-OPEN OAK (`face_timber` layer 28) & FORGED WROUGHT-IRON (`layer 50`) CATHEDRAL DOORS!
     for sx, swing_deg in ((-1.0, -64.0), (1.0, 68.0)):
         hinge = Vector((sx * 1.04, y_front - 0.18, 0.04))
         ang = math.radians(swing_deg)
@@ -732,29 +930,30 @@ def _build_crypt_entrance(mats: dict):
             ry = dx_base * sa + local_t * ca
             return (hinge.x + rx, hinge.y + ry, hinge.z + local_z)
 
-        # 10 fine beveled vertical oak planks curving smoothly into a pointed gothic arch top!
         for pi in range(n_planks):
             d_mid = (pi + 0.5) * pw
             u_arch = 0.5 - 0.5 * (1.0 - d_mid / door_w)
             _, z_top = gothic_arch_pt(u_arch, 1.02, 1.62, 1.02)
             ph = max(1.54, z_top - 0.06)
-            b.add_stone_block(door_pt(d_mid, 0.0, ph * 0.5), (pw - 0.008, 0.10, ph), "old_wood", 0.008, 0.003, rot_xyz=(0.0, 0.0, ang), tag_a=0.40)
+            ov = rng.uniform(0.84, 1.14)
+            oak_c = (0.20 * ov, 0.18 * ov, 0.17 * ov, L_OAK)
+            add_box_uv(door_pt(d_mid, 0.0, ph * 0.5), (pw - 0.008, 0.10, ph), oak_c, bevel=0.008, jitter=0.002, rot_xyz=(0.0, 0.0, ang), uv_span=1.6)
 
-        # 4 Heavy forged black wrought-iron horizontal hinge straps + vertical iron stile trim + pull ring!
+        iron_c = (0.16, 0.16, 0.18, L_IRON)
         for hz in (0.32, 0.94, 1.54, 1.98):
             strap_len = door_w * (0.94 if hz < 1.65 else 0.58)
             d_str = strap_len * 0.5 + 0.02
             for t_side in (-0.056, 0.056):
-                b.add_stone_block(door_pt(d_str, t_side, hz), (strap_len, 0.024, 0.075), "iron", 0.004, 0.001, rot_xyz=(0.0, 0.0, ang), tag_a=0.35)
-        b.add_cyl(door_pt(door_w * 0.78, -0.08, 1.18), 0.085, 0.085, 0.028, segs=8, mat_key="iron", rot_xyz=(math.pi * 0.5, 0.0, ang))
+                add_box_uv(door_pt(d_str, t_side, hz), (strap_len, 0.024, 0.075), iron_c, bevel=0.004, jitter=0.0, rot_xyz=(0.0, 0.0, ang))
+        add_cyl_uv(door_pt(door_w * 0.78, -0.08, 1.18), 0.085, 0.085, 0.028, 8, iron_c, rot_xyz=(math.pi * 0.5, 0.0, ang))
 
-    # 7. STEEP LAYERED 3D SLATE-SHINGLE GABLE ROOF (lean beveled tiles!) & RIDGE CRESTING
+    # 7. STEEP LAYERED 3D WEATHERED SLATE-SHINGLE GABLE ROOF (`layer 18` library slate!) & STONE RIDGE CRESTING
     slope_w = math.hypot(nave_hw + 0.28, ridge_z - eave_z + 0.14)
     slope_ang = math.atan2(ridge_z - eave_z + 0.14, nave_hw + 0.28)
     for sx in (-1.0, 1.0):
         rcx = sx * (nave_hw + 0.22) * 0.5
         rcz = (eave_z + ridge_z) * 0.5 + 0.02
-        b.add_stone_block((rcx, 0.20, rcz), (slope_w, 5.28, 0.16), "slate_roof", 0.0, 0.003, rot_xyz=(0.0, sx * slope_ang, 0.0))
+        add_box_uv((rcx, 0.20, rcz), (slope_w, 5.28, 0.16), (0.14, 0.16, 0.21, L_SLATE), bevel=0.0, jitter=0.0, rot_xyz=(0.0, sx * slope_ang, 0.0))
 
     n_courses = 8
     n_cols = 11
@@ -768,30 +967,42 @@ def _build_crypt_entrance(mats: dict):
             stagger = 0.22 if (ci % 2 == 1) else 0.0
             for ri in range(n_cols):
                 sy_pos = -2.26 + ri * 0.465 + stagger
-                if sy_pos > 2.66:
+                if sy_pos > 2.66 or rng.random() < 0.04:
                     continue
-                if b.rng.random() < 0.05:
-                    continue
-                tw = (slope_w / n_courses) * 1.18 + b.rng.uniform(-0.02, 0.02)
-                tl = 0.43 + b.rng.uniform(-0.025, 0.015)
-                th = 0.058 + b.rng.uniform(-0.012, 0.016)
-                tilt_j = b.rng.uniform(-0.045, 0.045)
-                off_n = 0.095 + b.rng.uniform(-0.012, 0.018)
-                b.add_stone_block(
+                tw = (slope_w / n_courses) * 1.18 + rng.uniform(-0.02, 0.02)
+                tl = 0.43 + rng.uniform(-0.025, 0.015)
+                th = 0.058 + rng.uniform(-0.012, 0.016)
+                tilt_j = rng.uniform(-0.045, 0.045)
+                off_n = 0.095 + rng.uniform(-0.012, 0.018)
+                sv = rng.uniform(0.80, 1.24)
+                scol = (0.19 * sv, 0.22 * sv, 0.27 * sv, L_SLATE)
+                if rng.random() < 0.07:
+                    scol = (0.16 * sv, 0.21 * sv, 0.16 * sv, L_SLATE)  # subtle weathered lichen slate shingle!
+                add_box_uv(
                     (sx_pos + nx * off_n, sy_pos, sz_pos + nz * off_n),
                     (tw, tl, th),
-                    "slate_roof",
+                    scol,
                     bevel=0.0,
                     jitter=0.008,
-                    rot_xyz=(tilt_j, sx * (slope_ang - 0.04 + b.rng.uniform(-0.025, 0.025)), 0.0),
+                    rot_xyz=(tilt_j, sx * (slope_ang - 0.04 + rng.uniform(-0.025, 0.025)), 0.0),
+                    uv_span=1.6,
                 )
 
-    b.add_stone_block((0.0, 0.20, ridge_z + 0.14), (0.28, 5.22, 0.24), "carved_trim", 0.018, 0.005)
+    for ki in range(10):
+        ky = -2.05 + ki * 0.48
+        add_box_uv((0.0, ky, ridge_z + 0.14), (0.28, 0.46, 0.24), stone_tint(ridge_z, True), bevel=0.016)
     for k in range(9):
         ky = -1.80 + k * 0.50
-        b.add_cyl((0.0, ky, ridge_z + 0.38), 0.085, 0.022, 0.28, segs=4, mat_key="carved_trim")
+        add_cyl_uv((0.0, ky, ridge_z + 0.38), 0.085, 0.022, 0.28, 4, stone_tint(ridge_z, True))
 
-    return b.to_object()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("gy_crypt_entrance")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("gy_crypt_entrance", mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
 
 
 def _build_gnarled_dead_tree(name: str, mats: dict, seed: int, height: float = 3.8):
@@ -1084,25 +1295,17 @@ def main():
     _clear_scene()
     mats = _make_pbr_materials()
 
-    # 1. Bespoke Monumental Gothic Cathedral Crypt Entrance (dedicated 2048x2048 Cycles PBR albedo + normal + AO!)
+    # 1. Bespoke 3D Fieldstone-Brick Gothic Cathedral Crypt Entrance (uses Idle Realm's native `library` set_lit shader!)
     crypt_obj = _build_crypt_entrance(mats)
-    _uv_unwrap_atlas([crypt_obj])
-    _bake_pbr_maps(
-        [crypt_obj],
-        os.path.join(OUT_DIR, "gy_crypt_col.png"),
-        os.path.join(OUT_DIR, "gy_crypt_nrm.png"),
-        size=2048,
-        spp=spp,
-    )
 
     if only_crypt:
         path = os.path.join(OUT_DIR, f"{crypt_obj.name}.glb")
         tris = _export_glb(crypt_obj, path)
-        print(f"EXPORTED {crypt_obj.name}.glb ({tris} tris, atlas=gy_crypt, 2048px)")
+        print(f"EXPORTED {crypt_obj.name}.glb ({tris} tris, fieldstone 3D brick library)")
         if os.path.exists(CAT_PATH):
             with open(CAT_PATH, "r", encoding="utf-8") as f:
                 cat = json.load(f)
-            cat[crypt_obj.name] = {"tris": tris, "atlas": "gy_crypt", "source": "tools/world3d/pieces/graveyard.py"}
+            cat[crypt_obj.name] = {"tris": tris, "atlas": "library", "source": "tools/world3d/pieces/graveyard.py"}
             with open(CAT_PATH, "w", encoding="utf-8") as f:
                 json.dump(cat, f, indent=2, sort_keys=True)
         bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)

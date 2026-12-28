@@ -10,9 +10,9 @@
     "tris": 140
   },
   "gy_crypt_entrance": {
-    "atlas": "gy_crypt",
+    "atlas": "library",
     "source": "tools/world3d/pieces/graveyard.py",
-    "tris": 26332
+    "tris": 67544
   },
   "gy_dead_tree_a": {
     "atlas": "gy_props",

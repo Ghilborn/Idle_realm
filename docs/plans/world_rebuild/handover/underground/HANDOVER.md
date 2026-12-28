@@ -134,33 +134,35 @@ Scope: `S5-10`, `S5-11`, `S5-12`, `S5-15` (caves & mines, mine props/rails, cryp
 
 ## S5-15: Graveyards
 
-- **Status:** v12 SINGLE-ENTRANCE BESPOKE CATHEDRAL & 4× MULTI-TIERED NECROPOLIS READY FOR OWNER REVIEW
+- **Status:** v14 3D-FIELDSTONE-BRICK CATHEDRAL, PLATFORM, RAILINGS & STAIRS + REUSED `st_street_light` POLE LANTERNS READY FOR OWNER REVIEW
 - **Owner's feedback addressed:**
   - *"The graveyard should be 3-4 times bigger and the crypt entrance shouldn't just reuse the mausoleum asset. Adhere to the reference art much closer"*
   - *"The crypt entrance makes no sense. Why is there stairs coming up towards the mausoleum door? It looks like there is 2 entrances. There should be only one entrance through the mausoleum door"*
-  - **Single Unmistakable Cathedral Entrance (`gy_crypt_entrance.glb`, 26,332 tris, 2048×2048 Cycles PBR + world-space triplanar ashlar/moss/grime):**
-    - Removed the front sunken pit and upward stairs completely so there is **only ONE entrance — directly through the cathedral's wide-open oak & forged-iron doors**.
-    - A single 4.1m-wide grand centered front staircase climbs from the flagstone avenue onto a continuous flat weathered 3D flagstone cathedral plaza (`9.2m × 9.4m`, flanked by carved gothic balustrades, East/West side stairs, a front-left miniature iron-fenced grave plot & right stone cross), leading straight into the towering Gothic Cathedral's wide-open doors where carved stone steps descend INSIDE the hollowed fiery vaulted nave as molten orange light & curling emerald-amber mist spill out across the flat flagstones.
-    - Completely bespoke gothic architecture (4 corner turret spires, 4 gable spirelets, 6 stepped side flying buttresses with open arched flyers & pinnacles, recessed gothic lancet side windows & gable niches, individual chipped mossy slate roof tiles with stone ridge cresting & crosses, watertight 4-order recessed gothic archivolts, and wide-open 10-plank oak & forged-iron cathedral doors).
-  - **3.5–4× Larger Multi-Tiered Sprawling Necropolis (`±18..20m`, ~38×38m to 42×42m):**
-    - Surrounds the central cathedral on all four sides with winding muddy/cobble trails & damp puddles, 7 multi-tiered ruined mossy stone retaining walls & crisp full-detail wrought-iron fence runs (`st_fence_iron`, `st_fence_iron_open`) with 6 embedded outer stone stair flights (`OuterTierStairs`) & flanking piers, distant outer wrought-iron perimeter fence, 9–11 smaller outer family `st_mausoleum` vaults (`0.56–0.62x`), 150+ weathered `st_tomb_round` & `st_tomb_cross` headstones, wrought-iron fenced `cr_sarcophagus` family plots, 8 gnarled dark-bark `SwampKit.dead_tree` oaks, mossy hillside `st_rock_pile_a/b` outcrops, crooked `SwampKit.lantern()` path lamps, dense 3D `SwampKit.growth("reeds")` grass tufts, animated perched `gy_crow`s, drifting ground mist, real GPU directional sun shadows, and full `--voxel=0.0625` parity.
+  - *"General layout is okay, but reuse existing pole lanterns and remake the whole dungeon entrance and surrounding platform and railings with the same 3d bricks as fieldstone buildings."*
+  - **100% Individual 3D Beveled Fieldstone Building Bricks (`SetLibrary.outside(SetLibrary.set_material("library"))`, matching `fieldstone_wall_a.glb`):**
+    - **Monumental Gothic Cathedral Crypt Entrance (`gy_crypt_entrance.glb`, 67,544 tris, 1 draw-call primitive):** Rebuilt completely from individual 3D beveled fieldstone bricks (`layer 26 = face_stone`, matching fieldstone buildings' warm/cool weathered stone palette & subtle damp moss foot) protruding over recessed dark mortar (`layer 23 = mortar`) across all nave walls, 4 corner turret piers & octagonal spires, 6 stepped flying buttresses, watertight front gable pediment & arch spandrels, 4-order pointed gothic archivolts, and interior descending steps. Crowned with layered 3D sculpted weathered blue-grey slate roof shingles (`layer 31 = face_slate`), wide-open 10-plank aged dark gothic oak cathedral doors (`layer 28 = face_timber`) with forged wrought-iron straps (`layer 50 = iron`), and recessed lancet windows & gable niches.
+    - **Raised Platform, Railings, Paving & Stairs (`CathedralTerrace` + `OuterTierStairs` in `scripts/world3d/poi_layer.gd`):** Rebuilt 100% from individual 3D beveled fieldstone bricks sharing the exact same native `library` fieldstone shader — 3-course protruding beveled brick retaining walls over recessed mortar, beveled perimeter coping slabs, stacked 2-course 3D brick balusters & multi-course brick newel piers, continuous hand-laid beveled fieldstone forecourt & side-walkway slabs right up to the nave walls and stairs, and individual staggered 3D stone-block steps on the centered grand front staircase, East/West side stairs, and all 6 outer retaining-wall stair flights.
+    - **Single Unmistakable Entrance:** One centered front staircase climbs onto the continuous flat 3D fieldstone plaza leading straight through the cathedral's wide-open oak doors, where stone steps descend inside the hollowed fiery nave as warm orange dungeon glow & curling emerald-amber mist spill across the flagstones.
+    - **Reused Existing City Pole Lanterns (`st_street_light`):** Replaced all `SwampKit.lantern()` wooden posts with Idle Realm's existing forged wrought-iron city pole lanterns (`st_street_light.glb`, `PieceLayer.skin("models_out")`, exact city flame offset `Vector3(-0.01, 1.95, 0.36)` from `data/world3d/things.json`).
+  - **3.5–4× Sprawling Multi-Tiered Necropolis (`±18..20m`, ~38×38m to 42×42m):**
+    - Surrounds the central cathedral on all four sides with winding muddy/cobble trails & damp puddles, 7 multi-tiered ruined mossy fieldstone retaining walls & full-detail wrought-iron fence runs (`st_fence_iron`, `st_fence_iron_open`) with 6 embedded outer 3D brick stair flights, 9–11 smaller outer family `st_mausoleum` vaults (`0.56–0.62x`), 150+ weathered `st_tomb_round` & `st_tomb_cross` headstones, wrought-iron fenced `cr_sarcophagus` family plots, 8 gnarled `SwampKit.dead_tree` oaks, mossy hillside `st_rock_pile_a/b` outcrops, 3D `SwampKit.growth("reeds")` grass tufts, animated perched `gy_crow`s, drifting ground mist, real GPU directional sun shadows, and full `--voxel=0.0625` parity.
 - **Files added / changed:**
   - `scripts/world3d/poi_layer.gd`
   - `shaders/world3d/graveyard_pbr.gdshader` (+ `.uid`)
   - `tools/world3d/pieces/graveyard.py` + `tools/world3d/pieces/graveyard.blend`
-  - `assets/world3d/pieces/gy_crypt_entrance.glb` + `gy_crypt_{col,nrm}.png` (2048px Cycles PBR) + `gy_*.glb` (+ `.import`)
+  - `assets/world3d/pieces/gy_crypt_entrance.glb` + `gy_*.glb` (+ `.import`)
   - `data/world3d/pieces/graveyard.json`
   - `tests/test_w3_graveyard.gd`
 - **HOOK commit:** `HOOK: register PoiLayer in World3DView.LAYERS` (isolated 1-line commit in `scripts/world3d/world_3d_view.gd`, preserved across `origin/world3d` merges)
 - **Samples (beside this file):**
-  - `gy_v12_day_wide.png` (1600x900 epic 4× sprawling necropolis afternoon overview)
-  - `gy_v12_closeup.png` (1080x1080 close-up on single-entrance bespoke Gothic Cathedral, continuous flat flagstone plaza, centered axial front stairs, wide-open oak doors & fiery emerald-mist glow)
-  - `gy_v12_night_phone.png` (1080x1920 midnight smooth phone portrait)
-  - `gy_v12_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
-  - `gy_v12_day_phone.png` (1080x1920 afternoon phone portrait)
+  - `gy_v14_day_wide.png` (1600x900 4× sprawling necropolis afternoon overview)
+  - `gy_v14_closeup.png` (1080x1080 close-up on 3D-fieldstone-brick Gothic Cathedral, `face_slate` roof, aged dark oak doors, 3D-brick platform/railings/stairs & reused `st_street_light` pole lanterns)
+  - `gy_v14_night_phone.png` (1080x1920 midnight smooth phone portrait)
+  - `gy_v14_night_voxel.png` (1080x1920 midnight `--voxel=0.0625` block-size parity)
+  - `gy_v14_day_phone.png` (1080x1920 afternoon phone portrait)
 - **Budgets:**
-  - Full 4× (~38×38m) necropolis POI: 806,970 total tris across entire sprawling 4-quadrant necropolis (visible phone portrait frustum ~110k–145k tris), **42 draw calls**, 10 lights (within GUIDE 8.4 phone limits).
+  - Full 4× (~38×38m) necropolis POI: 864,704 total tris across entire sprawling 4-quadrant necropolis (visible phone portrait frustum ~120k–155k tris), **42 draw calls**, 10 lights (within GUIDE 8.4 phone limits).
 - **Tests:**
   - `tools\check.ps1 -Only "world3d: graveyard"`: 1 passed, 0 failed, 22 checks (`CHECK PASSED`).
   - `tools\check.ps1 -Only "world3d: PoiLayer"`: 1 passed, 0 failed, 7 checks (`CHECK PASSED`).
-- **What is left:** Owner review & approval of S5-15 Single-Entrance Bespoke Cathedral & 4× Necropolis v12.
+- **What is left:** Owner review & approval of S5-15 v14 (3D fieldstone-brick cathedral, platform, railings & stairs + reused `st_street_light` pole lanterns).

@@ -448,27 +448,17 @@ static func _pbr_atlas_material(key: String, alb_boost := 1.0, glow_tag := false
 static func kit_stone_material() -> ShaderMaterial:
 	if _kit_stone_mat != null:
 		return _kit_stone_mat
+	# Exact native Idle Realm fieldstone building shader (`library`, `SetLibrary.outside`, `stored = false`, NO flat grey wash!)
+	# so the Cathedral, Platform, Railings, Stairs & repo `fieldstone_*` pieces share 100% identical 3D fieldstone bricks!
 	var m := SetLibrary.set_material("library")
 	SetLibrary.outside(m)
-	var skin: PackedInt32Array = m.get_shader_parameter("skin")
-	skin[2] = 64
-	skin[3] = 79
-	skin[24] = 64
-	skin[27] = 64
-	m.set_shader_parameter("skin", skin)
 	m.set_shader_parameter("stored", false)
-	# Activate stone_hue on ALL stone layers (`all_stone = true`) so terrace, balustrades, steps, flagstones & walls match brooding dark charcoal-slate gothic granite!
-	m.set_shader_parameter("all_stone", true)
-	m.set_shader_parameter("stone_hue", Vector4(0.32, 0.34, 0.34, 0.88))
 	_kit_stone_mat = m
 	return m
 
 
 static func crypt_cathedral_material() -> ShaderMaterial:
-	var m := _pbr_atlas_material("gy_crypt", 1.24, false)
-	m.set_shader_parameter("crypt_glow_mode", 1.0)
-	m.set_shader_parameter("spec_boost", 0.24)
-	return m
+	return kit_stone_material()
 
 
 static func dead_tree_material() -> ShaderMaterial:
@@ -1053,6 +1043,8 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		flames.append({"kind": "sparks", "pos": Vector3(bu, by + 0.82, bv), "power": 0.62})
 		lamps.append({"at": Vector2(bc) + Vector2(0.5, 0.5), "color": Color(2.4, 1.05, 0.24), "reach": 3.6, "flame": 1.05})
 
+	# Existing city forged-iron pole lanterns (`st_street_light`, exact flame offset `(-0.01, 1.95, 0.36)` from data/world3d/things.json!)
+	const POLE_LAMP_OFFSET := Vector3(-0.01, 1.95, 0.36)
 	for lp: Dictionary in kit.get("lanterns", []):
 		var lc: Vector2i = lp["cell"]
 		var lu := float(lc.x - origin_cell.x) + 0.5
@@ -1060,17 +1052,19 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		if has_crypt_pit and terrace_clear.grow(1.2).has_point(Vector2(lu, lv)):
 			continue
 		var ly := _elev(elev_fn, float(lc.x) + 0.5, float(lc.y) + 0.5)
-		lantern_xfs.append(Transform3D(Basis(Vector3.UP, 0.25), Vector3(lu, ly, lv)))
-		flames.append({"kind": "flame", "pos": Vector3(lu, ly, lv) + Basis(Vector3.UP, 0.25) * SwampKit.LAMP, "power": 0.14})
+		var lyaw := 0.25
+		_add_inst(instances, "st_street_light", Vector3(lu, ly, lv), lyaw, Vector3.ONE)
+		flames.append({"kind": "flame", "pos": Vector3(lu, ly, lv) + Basis(Vector3.UP, lyaw) * POLE_LAMP_OFFSET, "power": 0.14})
 		lamps.append({"at": Vector2(lc) + Vector2(0.5, 0.5), "color": Color(2.8, 1.35, 0.36), "reach": 4.2, "flame": 1.05})
 
-	# Extra crooked path lanterns along the outer winding trails for dramatic night navigation pools
+	# Extra existing `st_street_light` iron pole lanterns along the outer winding trails for dramatic night navigation pools
 	for l_off: Vector2 in [Vector2(-6.2, 8.6), Vector2(7.6, 7.4), Vector2(-8.6, -5.4), Vector2(8.8, -4.6)]:
 		var lu := hero_mu + l_off.x
 		var lv := hero_mv + l_off.y
 		var ly := _elev(elev_fn, float(origin_cell.x) + lu, float(origin_cell.y) + lv)
-		lantern_xfs.append(Transform3D(Basis(Vector3.UP, l_off.x * 0.2), Vector3(lu, ly, lv)))
-		flames.append({"kind": "flame", "pos": Vector3(lu, ly, lv) + Basis(Vector3.UP, l_off.x * 0.2) * SwampKit.LAMP, "power": 0.13})
+		var lyaw := atan2(-l_off.x, -l_off.y)
+		_add_inst(instances, "st_street_light", Vector3(lu, ly, lv), lyaw, Vector3.ONE)
+		flames.append({"kind": "flame", "pos": Vector3(lu, ly, lv) + Basis(Vector3.UP, lyaw) * POLE_LAMP_OFFSET, "power": 0.13})
 		lamps.append({"at": Vector2(float(origin_cell.x) + lu, float(origin_cell.y) + lv), "color": Color(2.4, 1.15, 0.30), "reach": 4.0, "flame": 0.95})
 
 	for cl: Dictionary in kit.get("clutter", []):
@@ -1127,23 +1121,7 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		total_tris += _count_tris(dm) * xfs.size()
 		draw_calls += 1
 
-	# 12. Repo Crooked Cemetery Lantern Posts (`SwampKit.lantern()` + `RockLayer.stuff()`)
-	if not lantern_xfs.is_empty():
-		var lm := SwampKit.lantern()
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = lm
-		mm.instance_count = lantern_xfs.size()
-		for i in lantern_xfs.size():
-			mm.set_instance_transform(i, lantern_xfs[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "MM_CemeteryLantern"
-		mmi.multimesh = mm
-		mmi.material_override = RockLayer.stuff()
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		root.add_child(mmi)
-		total_tris += _count_tris(lm) * lantern_xfs.size()
-		draw_calls += 1
+	# (Pole lanterns are rendered via pooled `MM_st_street_light` above!)
 
 	# 13. Repo 3D Dry Cemetery Grass Tufts (`SwampKit.growth("reeds")` hugging tombstones, walls & roots!)
 	for gi in 3:
@@ -1229,12 +1207,8 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 	}
 
 
-## Builds the raised gothic cathedral mausoleum terrace matching graveyard_ref_cathedral_crypt.jpg:
-## - Raised coursed stone retaining terrace (y = 0..terr_h, x = [-3.35..+3.35], z = [-3.25..+3.95]) with 3D beveled stone coping
-## - Carved stone gothic balustrades (bottom curb, individual square-chamfered stone balusters, overhanging stone rail!)
-## - 3 wide flights of chiseled weathered stone terrace steps (South-West front, East side, West side!)
-## - Deep brick-lined sunken crypt stairwell cut right in front of st_mausoleum's +Z gothic doorway (x=[-0.92..+0.92], z=[+1.52..+3.84])
-##   with 9 wide weathered stone steps descending deep into the crypt & low flanking stone balustrades!
+## Builds the raised Gothic Cathedral platform, grand stairs & carved railings 100% from INDIVIDUAL 3D BEVELED FIELDSTONE BRICKS
+## matching Idle Realm's fieldstone buildings (`layer 26` = `face_stone`, `layer 27` = dark recessed mortar, per-brick weathered tints)!
 static func _build_cathedral_crypt_terrace(terr_h: float) -> Dictionary:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -1243,137 +1217,277 @@ static func _build_cathedral_crypt_terrace(terr_h: float) -> Dictionary:
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
 
-	const SPAN := 1.35
-	var col_wall := Color(0.52, 0.54, 0.56, LAYER_CRYPT)
-	var col_deck := Color(0.56, 0.58, 0.60, LAYER_CASTLE)
-	var col_cope := Color(0.64, 0.66, 0.68, LAYER_CASTLE)
-	var col_bal := Color(0.60, 0.62, 0.64, LAYER_CASTLE)
-	var col_step := Color(0.68, 0.70, 0.72, LAYER_CASTLE)
-	var col_riser := Color(0.40, 0.42, 0.45, LAYER_CRYPT)
-	var col_pit_hi := Color(0.58, 0.59, 0.60, LAYER_CRYPT)
-	var col_pit_lo := Color(0.20, 0.24, 0.22, LAYER_CRYPT)
+	const SPAN := 1.45
+	var col_mortar := Color(0.22, 0.21, 0.19, LAYER_FIELDSTONE)
 
-	var _quad := func(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, nrm: Vector3, c0: Color, c1: Color, c2: Color, c3: Color, uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2) -> void:
+	# Authentic per-brick fieldstone building tint (matches fieldstone_wall_a.glb & castle_house.py!)
+	var _brick_col := func(key: int, y_h: float, is_trim: bool = false) -> Color:
+		var h1 := float(posmod(hash([key, 101]), 1000)) / 1000.0
+		var h2 := float(posmod(hash([key, 211]), 1000)) / 1000.0
+		var base := Vector3(0.43, 0.41, 0.37) if is_trim else Vector3(0.35, 0.33, 0.30)
+		var c := base * lerpf(0.76, 1.22, h1)
+		if h2 < 0.15:
+			c.x *= 1.12; c.z *= 0.85
+		elif h2 < 0.28:
+			c *= 0.72
+		elif h2 < 0.38:
+			c.x *= 0.94; c.z *= 1.08
+		if y_h < 0.42:
+			var damp := clampf(1.0 - y_h / 0.42, 0.0, 1.0)
+			c *= Vector3(1.0 - 0.22 * damp, 1.0 - 0.14 * damp, 1.0 - 0.25 * damp)
+			if h2 > 0.68:
+				c = c.lerp(Vector3(0.18, 0.24, 0.11), 0.40 * damp)
+		return Color(c.x, c.y, c.z, LAYER_FIELDSTONE)
+
+	var _quad := func(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, nrm: Vector3, col: Color, uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2) -> void:
 		var bi := verts.size()
 		var tn := nrm.cross(Vector3.UP)
-		if tn.length_squared() < 0.01:
-			tn = Vector3(1.0, 0.0, 0.0)
-		else:
-			tn = tn.normalized()
+		tn = Vector3(1.0, 0.0, 0.0) if tn.length_squared() < 0.01 else tn.normalized()
 		verts.append_array([p0, p1, p2, p3])
 		uvs.append_array([uv0, uv1, uv2, uv3])
-		colors.append_array([c0, c1, c2, c3])
 		for _k in 4:
 			norms.append(nrm)
 			tangs.append_array([tn.x, tn.y, tn.z, 1.0])
+			colors.append(col)
 		if (p1 - p0).cross(p2 - p0).dot(nrm) > 0.0:
 			indices.append_array([bi, bi + 2, bi + 1, bi, bi + 3, bi + 2])
 		else:
 			indices.append_array([bi, bi + 1, bi + 2, bi, bi + 2, bi + 3])
 
-	var _box := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, col: Color, top_c: Color = Color(-1, 0, 0)) -> void:
-		var tc := col if top_c.r < 0.0 else top_c
-		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 0, 1), col, col, col, col,
-			Vector2(x0 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y1 / SPAN), Vector2(x0 / SPAN, y1 / SPAN))
-		_quad.call(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(0, 0, -1), col, col, col, col,
-			Vector2(x1 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y1 / SPAN), Vector2(x1 / SPAN, y1 / SPAN))
-		_quad.call(Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 1, 0), tc, tc, tc, tc,
-			Vector2(x0 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z1 / SPAN), Vector2(x0 / SPAN, z1 / SPAN))
-		_quad.call(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(1, 0, 0), col, col, col, col,
-			Vector2(z1 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y1 / SPAN), Vector2(z1 / SPAN, y1 / SPAN))
-		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(-1, 0, 0), col, col, col, col,
-			Vector2(z0 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y1 / SPAN), Vector2(z0 / SPAN, y1 / SPAN))
+	# Single 3D stone brick / block with top bevel-chamfered shadow rim & randomized UV offset!
+	var _brick := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, col: Color, seed_k: int = 0) -> void:
+		var uo := float(posmod(hash([seed_k, 37]), 97)) * 0.011
+		var vo := float(posmod(hash([seed_k, 59]), 89)) * 0.012
+		var side_c := Color(col.r * 0.86, col.g * 0.86, col.b * 0.87, col.a)
+		var top_c := Color(col.r * 1.04, col.g * 1.04, col.b * 1.03, col.a)
+		var b := minf(0.016, minf((x1 - x0) * 0.22, minf((y1 - y0) * 0.24, (z1 - z0) * 0.22)))
+		var bx0 := x0 + b; var bx1 := x1 - b
+		var bz0 := z0 + b; var bz1 := z1 - b
+		var by_t := y1 - b
+		# Vertical brick sides (from y0 to y1 - b)
+		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, by_t, z1), Vector3(x0, by_t, z1), Vector3(0, 0, 1), side_c,
+			Vector2(x0 / SPAN + uo, y0 / SPAN + vo), Vector2(x1 / SPAN + uo, y0 / SPAN + vo), Vector2(x1 / SPAN + uo, by_t / SPAN + vo), Vector2(x0 / SPAN + uo, by_t / SPAN + vo))
+		_quad.call(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, by_t, z0), Vector3(x1, by_t, z0), Vector3(0, 0, -1), side_c,
+			Vector2(x1 / SPAN + uo, y0 / SPAN + vo), Vector2(x0 / SPAN + uo, y0 / SPAN + vo), Vector2(x0 / SPAN + uo, by_t / SPAN + vo), Vector2(x1 / SPAN + uo, by_t / SPAN + vo))
+		_quad.call(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, by_t, z0), Vector3(x1, by_t, z1), Vector3(1, 0, 0), side_c,
+			Vector2(z1 / SPAN + uo, y0 / SPAN + vo), Vector2(z0 / SPAN + uo, y0 / SPAN + vo), Vector2(z0 / SPAN + uo, by_t / SPAN + vo), Vector2(z1 / SPAN + uo, by_t / SPAN + vo))
+		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, by_t, z1), Vector3(x0, by_t, z0), Vector3(-1, 0, 0), side_c,
+			Vector2(z0 / SPAN + uo, y0 / SPAN + vo), Vector2(z1 / SPAN + uo, y0 / SPAN + vo), Vector2(z1 / SPAN + uo, by_t / SPAN + vo), Vector2(z0 / SPAN + uo, by_t / SPAN + vo))
+		# 4-sided chamfered bevel shoulder + top brick face!
+		_quad.call(Vector3(bx0, y1, bz0), Vector3(bx1, y1, bz0), Vector3(bx1, y1, bz1), Vector3(bx0, y1, bz1), Vector3(0, 1, 0), top_c,
+			Vector2(bx0 / SPAN + uo, bz0 / SPAN + vo), Vector2(bx1 / SPAN + uo, bz0 / SPAN + vo), Vector2(bx1 / SPAN + uo, bz1 / SPAN + vo), Vector2(bx0 / SPAN + uo, bz1 / SPAN + vo))
+		_quad.call(Vector3(x0, by_t, z1), Vector3(x1, by_t, z1), Vector3(bx1, y1, bz1), Vector3(bx0, y1, bz1), Vector3(0, 0.707, 0.707), col,
+			Vector2(x0 / SPAN + uo, 0.0), Vector2(x1 / SPAN + uo, 0.0), Vector2(bx1 / SPAN + uo, 0.03), Vector2(bx0 / SPAN + uo, 0.03))
+		_quad.call(Vector3(x1, by_t, z0), Vector3(x0, by_t, z0), Vector3(bx0, y1, bz0), Vector3(bx1, y1, bz0), Vector3(0, 0.707, -0.707), col,
+			Vector2(x1 / SPAN + uo, 0.0), Vector2(x0 / SPAN + uo, 0.0), Vector2(bx0 / SPAN + uo, 0.03), Vector2(bx1 / SPAN + uo, 0.03))
+		_quad.call(Vector3(x1, by_t, z1), Vector3(x1, by_t, z0), Vector3(bx1, y1, bz0), Vector3(bx1, y1, bz1), Vector3(0.707, 0.707, 0), col,
+			Vector2(z1 / SPAN + uo, 0.0), Vector2(z0 / SPAN + uo, 0.0), Vector2(bz0 / SPAN + uo, 0.03), Vector2(bz1 / SPAN + uo, 0.03))
+		_quad.call(Vector3(x0, by_t, z0), Vector3(x0, by_t, z1), Vector3(bx0, y1, bz1), Vector3(bx0, y1, bz0), Vector3(-0.707, 0.707, 0), col,
+			Vector2(z0 / SPAN + uo, 0.0), Vector2(z1 / SPAN + uo, 0.0), Vector2(bz1 / SPAN + uo, 0.03), Vector2(bz0 / SPAN + uo, 0.03))
 
-	# Helper: carved gothic stone balustrade run (plinth curb + repeating stone balusters + overhanging handrail!)
-	var _balustrade := func(a: Vector2, b: Vector2, y_base: float, h: float) -> void:
+	var _core_box := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float) -> void:
+		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 0, 1), col_mortar, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+		_quad.call(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(0, 0, -1), col_mortar, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+		_quad.call(Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 1, 0), col_mortar, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+		_quad.call(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(1, 0, 0), col_mortar, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(-1, 0, 0), col_mortar, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+
+	# Helper: clad a horizontal retaining wall face in staggered courses of protruding 3D beveled fieldstone bricks!
+	var _brick_face_z := func(x0: float, x1: float, z_face: float, z_dir: float, y0: float, y1: float, seed_base: int) -> void:
+		var n_rows := maxi(1, int(roundf((y1 - y0) / 0.21)))
+		var rh := (y1 - y0) / float(n_rows)
+		for ri in n_rows:
+			var by0 := y0 + float(ri) * rh + 0.008
+			var by1 := y0 + float(ri + 1) * rh - 0.008
+			var xc := x0 + (0.20 if ri % 2 == 1 else 0.0)
+			var bi := 0
+			if xc > x0 + 0.08:
+				var k0 := seed_base + ri * 97
+				var out := 0.032 + float(posmod(hash([k0]), 16)) * 0.0014
+				var bz0 := z_face - 0.02 if z_dir > 0.0 else z_face - out
+				var bz1 := z_face + out if z_dir > 0.0 else z_face + 0.02
+				_brick.call(x0 + 0.008, by0, bz0, xc - 0.008, by1, bz1, _brick_col.call(k0, by0), k0)
+			while xc < x1 - 0.05:
+				var k := seed_base + ri * 97 + bi * 13 + 7
+				var bw := 0.38 + float(posmod(hash([k, 5]), 24)) * 0.01
+				if x1 - (xc + bw) < 0.16:
+					bw = x1 - xc
+				var out := 0.032 + float(posmod(hash([k, 11]), 18)) * 0.0014
+				var bz0 := z_face - 0.02 if z_dir > 0.0 else z_face - out
+				var bz1 := z_face + out if z_dir > 0.0 else z_face + 0.02
+				_brick.call(xc + 0.008, by0, bz0, minf(x1, xc + bw) - 0.008, by1, bz1, _brick_col.call(k, by0), k)
+				xc += bw
+				bi += 1
+
+	var _brick_face_x := func(z0: float, z1: float, x_face: float, x_dir: float, y0: float, y1: float, seed_base: int) -> void:
+		var n_rows := maxi(1, int(roundf((y1 - y0) / 0.21)))
+		var rh := (y1 - y0) / float(n_rows)
+		for ri in n_rows:
+			var by0 := y0 + float(ri) * rh + 0.008
+			var by1 := y0 + float(ri + 1) * rh - 0.008
+			var zc := z0 + (0.20 if ri % 2 == 1 else 0.0)
+			var bi := 0
+			if zc > z0 + 0.08:
+				var k0 := seed_base + ri * 97
+				var out := 0.032 + float(posmod(hash([k0]), 16)) * 0.0014
+				var bx0 := x_face - 0.02 if x_dir > 0.0 else x_face - out
+				var bx1 := x_face + out if x_dir > 0.0 else x_face + 0.02
+				_brick.call(bx0, by0, z0 + 0.008, bx1, by1, zc - 0.008, _brick_col.call(k0, by0), k0)
+			while zc < z1 - 0.05:
+				var k := seed_base + ri * 97 + bi * 13 + 7
+				var bw := 0.38 + float(posmod(hash([k, 5]), 24)) * 0.01
+				if z1 - (zc + bw) < 0.16:
+					bw = z1 - zc
+				var out := 0.032 + float(posmod(hash([k, 11]), 18)) * 0.0014
+				var bx0 := x_face - 0.02 if x_dir > 0.0 else x_face - out
+				var bx1 := x_face + out if x_dir > 0.0 else x_face + 0.02
+				_brick.call(bx0, by0, zc + 0.008, bx1, by1, minf(z1, zc + bw) - 0.008, _brick_col.call(k, by0), k)
+				zc += bw
+				bi += 1
+
+	# Helper: individual 3D beveled stone coping stones laid along a horizontal edge!
+	var _coping_run := func(a: Vector2, b: Vector2, y0: float, y1: float, half_t: float, seed_base: int) -> void:
+		var delta := b - a
+		var length := delta.length()
+		var n := maxi(1, int(roundf(length / 0.56)))
+		var along_x := absf(delta.x) >= absf(delta.y)
+		for i in n:
+			var t0 := float(i) / float(n)
+			var t1 := float(i + 1) / float(n)
+			var k := seed_base + i * 19
+			var c: Color = _brick_col.call(k, y1, true)
+			if along_x:
+				var x0 := lerpf(a.x, b.x, t0) + 0.008
+				var x1 := lerpf(a.x, b.x, t1) - 0.008
+				var zc := (a.y + b.y) * 0.5
+				_brick.call(minf(x0, x1), y0, zc - half_t, maxf(x0, x1), y1, zc + half_t, c, k)
+			else:
+				var z0 := lerpf(a.y, b.y, t0) + 0.008
+				var z1 := lerpf(a.y, b.y, t1) - 0.008
+				var xc := (a.x + b.x) * 0.5
+				_brick.call(xc - half_t, y0, minf(z0, z1), xc + half_t, y1, maxf(z0, z1), c, k)
+
+	# Helper: 3D FIELDSTONE BRICK RAILING / BALUSTRADE (individual beveled stone curb blocks + stacked 3D brick balusters + individual beveled top coping blocks!)
+	var _balustrade := func(a: Vector2, b: Vector2, y_base: float, h: float, seed_base: int) -> void:
 		var delta := b - a
 		var length := delta.length()
 		if length < 0.25:
 			return
-		var along_x := absf(delta.x) >= absf(delta.y)
-		var x0 := minf(a.x, b.x)
-		var x1 := maxf(a.x, b.x)
-		var z0 := minf(a.y, b.y)
-		var z1 := maxf(a.y, b.y)
-		if along_x:
-			var zc := (a.y + b.y) * 0.5
-			_box.call(x0, y_base, zc - 0.14, x1, y_base + 0.14, zc + 0.14, col_wall, col_cope)
-			_box.call(x0 - 0.02, y_base + h - 0.10, zc - 0.16, x1 + 0.02, y_base + h, zc + 0.16, col_bal, col_cope)
-			var n := maxi(2, int(floorf(length / 0.30)))
-			for i in range(1, n):
-				var bx := lerpf(x0, x1, float(i) / float(n))
-				_box.call(bx - 0.055, y_base + 0.13, zc - 0.055, bx + 0.055, y_base + h - 0.09, zc + 0.055, col_bal)
-		else:
-			var xc := (a.x + b.x) * 0.5
-			_box.call(xc - 0.14, y_base, z0, xc + 0.14, y_base + 0.14, z1, col_wall, col_cope)
-			_box.call(xc - 0.16, y_base + h - 0.10, z0 - 0.02, xc + 0.16, y_base + h, z1 + 0.02, col_bal, col_cope)
-			var n := maxi(2, int(floorf(length / 0.30)))
-			for i in range(1, n):
-				var bz := lerpf(z0, z1, float(i) / float(n))
-				_box.call(xc - 0.055, y_base + 0.13, bz - 0.055, xc + 0.055, y_base + h - 0.09, bz + 0.055, col_bal)
+		# 1. Individual 3D beveled fieldstone base curb stones
+		_coping_run.call(a, b, y_base, y_base + 0.16, 0.15, seed_base + 10)
+		# 2. Individual 3D beveled fieldstone top handrail coping blocks
+		_coping_run.call(a, b, y_base + h - 0.11, y_base + h, 0.17, seed_base + 200)
+		# 3. Stacked 2-course beveled 3D fieldstone balusters (NO smooth plastic sticks!)
+		var n := maxi(2, int(floorf(length / 0.34)))
+		var mid_y := y_base + 0.15 + (h - 0.25) * 0.5
+		for i in range(1, n):
+			var p := a.lerp(b, float(i) / float(n))
+			var k := seed_base + 400 + i * 29
+			var c1: Color = _brick_col.call(k, y_base + 0.3, false)
+			var c2: Color = _brick_col.call(k + 3, y_base + 0.5, true)
+			_brick.call(p.x - 0.072, y_base + 0.15, p.y - 0.072, p.x + 0.072, mid_y - 0.005, p.y + 0.072, c1, k)
+			_brick.call(p.x - 0.066, mid_y + 0.005, p.y - 0.066, p.x + 0.066, y_base + h - 0.10, p.y + 0.066, c2, k + 3)
 
-	# 1. Grand Solid Raised Dark-Granite Cathedral Terrace Plaza (9.2m x 9.4m, sealed to y = -0.18)!
-	#    100% continuous open flagstone forecourt in front of the cathedral doorway — ZERO sunken pit or confusing second entrance!
-	#    Hollow cavity ONLY strictly underneath the cathedral interior (x = [-1.22..+1.22], z = [-2.95..+1.52]) so steps descend INSIDE the cathedral!
-	_box.call(-4.60, -0.18, -4.20, -1.22, terr_h, 1.54, col_wall, col_deck)
-	_box.call(1.22, -0.18, -4.20, 4.60, terr_h, 1.54, col_wall, col_deck)
-	_box.call(-1.26, -0.18, -4.20, 1.26, terr_h, -2.92, col_wall, col_deck)
-	_box.call(-4.60, -0.18, 1.52, 4.60, terr_h, 5.15, col_wall, col_deck)
-	# Crisp overhanging cornice coping band running around the top perimeter of the terrace retaining wall!
-	_box.call(-4.68, terr_h - 0.09, -4.28, 4.68, terr_h + 0.01, -4.10, col_cope, col_cope)
-	_box.call(-4.68, terr_h - 0.09, -4.20, -4.50, terr_h + 0.01, 5.22, col_cope, col_cope)
-	_box.call(4.50, terr_h - 0.09, -4.20, 4.68, terr_h + 0.01, 5.22, col_cope, col_cope)
-	_box.call(-4.68, terr_h - 0.09, 5.06, 4.68, terr_h + 0.01, 5.24, col_cope, col_cope)
+	# Helper: multi-course 3D fieldstone brick pier (stacked alternating beveled stone courses + beveled capstone!)
+	var _brick_pier := func(cx: float, cz: float, y0: float, y1: float, half_w: float, seed_base: int) -> void:
+		var n_rows := maxi(2, int(roundf((y1 - y0 - 0.10) / 0.20)))
+		var rh := (y1 - y0 - 0.10) / float(n_rows)
+		for ri in n_rows:
+			var by0 := y0 + float(ri) * rh + 0.006
+			var by1 := y0 + float(ri + 1) * rh - 0.006
+			var k := seed_base + ri * 17
+			_brick.call(cx - half_w, by0, cz - half_w, cx + half_w, by1, cz + half_w, _brick_col.call(k, by0, ri % 2 == 1), k)
+		_brick.call(cx - half_w - 0.04, y1 - 0.10, cz - half_w - 0.04, cx + half_w + 0.04, y1, cz + half_w + 0.04, _brick_col.call(seed_base + 99, y1, true), seed_base + 99)
 
-	# 2. Carved Gothic Stone Balustrades framing the raised terrace plaza with ONE grand axial front staircase centered on the Cathedral doorway!
-	# Front South terrace balustrades framing the wide centered grand staircase [-2.05..+2.05]
-	_balustrade.call(Vector2(-4.46, 5.04), Vector2(-2.08, 5.04), terr_h, 0.64)
-	_balustrade.call(Vector2(2.08, 5.04), Vector2(4.46, 5.04), terr_h, 0.64)
-	# Sleek carved gothic newel piers flanking the centered grand front staircase!
-	for sgn in [-1.0, 1.0]:
-		_box.call(sgn * 2.12 - 0.22, terr_h, 4.82, sgn * 2.12 + 0.22, terr_h + 0.78, 5.24, col_bal, col_cope)
-		_box.call(sgn * 2.12 - 0.26, terr_h + 0.76, 4.78, sgn * 2.12 + 0.26, terr_h + 0.86, 5.28, col_cope, col_cope)
-	# West & East terrace balustrades leaving wide grand East side stairs [+1.15..+3.15] & West access stairs [-2.20..-0.60]
-	_balustrade.call(Vector2(-4.50, -4.02), Vector2(-4.50, -2.22), terr_h, 0.64)
-	_balustrade.call(Vector2(-4.50, -0.58), Vector2(-4.50, 4.94), terr_h, 0.64)
-	_balustrade.call(Vector2(4.50, -4.02), Vector2(4.50, 1.12), terr_h, 0.64)
-	_balustrade.call(Vector2(4.50, 3.18), Vector2(4.50, 4.94), terr_h, 0.64)
+	# Helper: 3D fieldstone block staircase (every single step laid from individual staggered beveled stone blocks!)
+	var _brick_steps_z := func(x0: float, x1: float, z_start: float, y_top: float, n_steps: int, step_d: float, seed_base: int) -> void:
+		var dh := y_top / float(n_steps)
+		for s in n_steps:
+			var sy1 := y_top - float(s) * dh
+			var sy0 := maxf(-0.04, sy1 - dh - 0.04)
+			var sz0 := z_start + float(s) * step_d
+			var sz1 := sz0 + step_d + 0.02
+			_core_box.call(x0, -0.04, sz0, x1, sy1 - 0.015, sz1 - 0.01)
+			var n_blk := maxi(3, int(roundf((x1 - x0) / 0.62)))
+			for bi in n_blk:
+				var bx0 := lerpf(x0, x1, float(bi) / float(n_blk)) + 0.008
+				var bx1 := lerpf(x0, x1, float(bi + 1) / float(n_blk)) - 0.008
+				var k := seed_base + s * 43 + bi * 11
+				_brick.call(bx0, sy0, sz0, bx1, sy1, sz1, _brick_col.call(k, sy1, bi % 2 == 0), k)
 
-	# 3. Grand Centered Axial Front Staircase (4.1m wide, directly aligned with the Cathedral doorway!) + East & West Side Terrace Stairs!
-	for s in 5:
-		var sy := terr_h - float(s + 1) * (terr_h / 5.0)
-		var sz0 := 5.14 + float(s) * 0.28
-		var sz1 := sz0 + 0.31
-		_box.call(-2.05, -0.02, sz0, 2.05, sy + (terr_h / 5.0), sz1, col_riser, col_step)
-	# Low stepped stone stair cheek walls flanking the grand front staircase
-	for sgn in [-1.0, 1.0]:
-		_box.call(sgn * 2.18 - 0.14, -0.02, 5.12, sgn * 2.18 + 0.14, terr_h + 0.08, 6.52, col_wall, col_cope)
-	for s in 5:
-		var sy := terr_h - float(s + 1) * (terr_h / 5.0)
-		var sx0 := 4.58 + float(s) * 0.26
-		var sx1 := sx0 + 0.29
-		_box.call(sx0, -0.02, 1.14, sx1, sy + (terr_h / 5.0), 3.16, col_riser, col_step)
-	for s in 5:
-		var sy := terr_h - float(s + 1) * (terr_h / 5.0)
-		var sx1 := -4.58 - float(s) * 0.26
-		var sx0 := sx1 - 0.29
-		_box.call(sx0, -0.02, -2.20, sx1, sy + (terr_h / 5.0), -0.60, col_riser, col_step)
+	var _brick_steps_x := func(z0: float, z1: float, x_start: float, x_dir: float, y_top: float, n_steps: int, step_d: float, seed_base: int) -> void:
+		var dh := y_top / float(n_steps)
+		for s in n_steps:
+			var sy1 := y_top - float(s) * dh
+			var sy0 := maxf(-0.04, sy1 - dh - 0.04)
+			var sx_a := x_start + x_dir * float(s) * step_d
+			var sx_b := sx_a + x_dir * (step_d + 0.02)
+			var sx0 := minf(sx_a, sx_b); var sx1 := maxf(sx_a, sx_b)
+			_core_box.call(sx0, -0.04, z0, sx1, sy1 - 0.015, z1)
+			var n_blk := maxi(3, int(roundf((z1 - z0) / 0.56)))
+			for bi in n_blk:
+				var bz0 := lerpf(z0, z1, float(bi) / float(n_blk)) + 0.008
+				var bz1 := lerpf(z0, z1, float(bi + 1) / float(n_blk)) - 0.008
+				var k := seed_base + s * 43 + bi * 11
+				_brick.call(sx0, sy0, bz0, sx1, sy1, bz1, _brick_col.call(k, sy1, bi % 2 == 0), k)
 
-	# 4. Continuous Hand-Laid Weathered 3D Stone Paving Slabs Across the ENTIRE Open Cathedral Forecourt Plaza!
-	for tz_i in range(-4, 5):
-		for tx_i in range(-4, 4):
-			var fx0 := float(tx_i) * 1.12 + 0.04
-			var fx1 := fx0 + 1.04
-			var fz0 := float(tz_i) * 1.04 + 0.56
-			var fz1 := fz0 + 0.96
-			if fz1 > 4.98 or fz0 < -4.08 or fx0 < -4.48 or fx1 > 4.48:
+	# 1. Dark Recessed Stone Mortar Core of Raised Cathedral Platform (9.2m x 9.4m, deeply grounded to y=-0.34!)
+	_core_box.call(-4.58, -0.34, -4.18, -1.22, terr_h - 0.01, 1.54)
+	_core_box.call(1.22, -0.34, -4.18, 4.58, terr_h - 0.01, 1.54)
+	_core_box.call(-1.26, -0.34, -4.18, 1.26, terr_h - 0.01, -2.92)
+	_core_box.call(-4.58, -0.34, 1.52, 4.58, terr_h - 0.01, 5.13)
+
+	# 3-Course Individual Protruding 3D Beveled Fieldstone Bricks cladding ALL FOUR retaining walls down into the earth!
+	_brick_face_z.call(-4.58, -2.10, 5.13, 1.0, -0.14, terr_h - 0.08, 1001)
+	_brick_face_z.call(2.10, 4.58, 5.13, 1.0, -0.14, terr_h - 0.08, 1201)
+	_brick_face_z.call(-4.58, 4.58, -4.18, -1.0, -0.14, terr_h - 0.08, 1401)
+	_brick_face_x.call(-4.18, 1.12, 4.58, 1.0, -0.14, terr_h - 0.08, 1601)
+	_brick_face_x.call(3.18, 5.13, 4.58, 1.0, -0.14, terr_h - 0.08, 1801)
+	_brick_face_x.call(-4.18, -2.22, -4.58, -1.0, -0.14, terr_h - 0.08, 2001)
+	_brick_face_x.call(-0.58, 5.13, -4.58, -1.0, -0.14, terr_h - 0.08, 2201)
+
+	# Individual 3D Beveled Fieldstone Coping Slabs crowning the entire platform perimeter!
+	_coping_run.call(Vector2(-4.66, -4.18), Vector2(4.66, -4.18), terr_h - 0.09, terr_h + 0.015, 0.13, 2401)
+	_coping_run.call(Vector2(-4.60, -4.18), Vector2(-4.60, 5.18), terr_h - 0.09, terr_h + 0.015, 0.13, 2501)
+	_coping_run.call(Vector2(4.60, -4.18), Vector2(4.60, 5.18), terr_h - 0.09, terr_h + 0.015, 0.13, 2601)
+	_coping_run.call(Vector2(-4.66, 5.14), Vector2(-2.06, 5.14), terr_h - 0.09, terr_h + 0.015, 0.13, 2701)
+	_coping_run.call(Vector2(2.06, 5.14), Vector2(4.66, 5.14), terr_h - 0.09, terr_h + 0.015, 0.13, 2801)
+
+	# 2. 3D Fieldstone-Brick Railings (Balustrades) & Multi-Course 3D Brick Newel Piers!
+	_balustrade.call(Vector2(-4.46, 5.04), Vector2(-2.12, 5.04), terr_h, 0.64, 3001)
+	_balustrade.call(Vector2(2.12, 5.04), Vector2(4.46, 5.04), terr_h, 0.64, 3201)
+	for sgn: float in [-1.0, 1.0]:
+		_brick_pier.call(sgn * 2.16, 5.04, terr_h, terr_h + 0.84, 0.22, 3400 + int(sgn + 2.0) * 50)
+	_balustrade.call(Vector2(-4.50, -4.02), Vector2(-4.50, -2.22), terr_h, 0.64, 3601)
+	_balustrade.call(Vector2(-4.50, -0.58), Vector2(-4.50, 4.94), terr_h, 0.64, 3801)
+	_balustrade.call(Vector2(4.50, -4.02), Vector2(4.50, 1.12), terr_h, 0.64, 4001)
+	_balustrade.call(Vector2(4.50, 3.18), Vector2(4.50, 4.94), terr_h, 0.64, 4201)
+
+	# 3. 3D Fieldstone-Block Grand Centered Front Staircase + East & West Side Stairs + Coursed Brick Cheek Walls!
+	_brick_steps_z.call(-2.04, 2.04, 5.14, terr_h, 5, 0.28, 5001)
+	for sgn: float in [-1.0, 1.0]:
+		var cx_w := sgn * 2.18
+		_core_box.call(cx_w - 0.12, -0.04, 5.12, cx_w + 0.12, terr_h - 0.04, 6.52)
+		_brick_face_x.call(5.14, 6.50, cx_w + sgn * 0.12, sgn, -0.02, terr_h - 0.04, 5200 + int(sgn + 2.0) * 70)
+		_coping_run.call(Vector2(cx_w, 5.12), Vector2(cx_w, 6.54), terr_h - 0.05, terr_h + 0.06, 0.15, 5400 + int(sgn + 2.0) * 30)
+	_brick_steps_x.call(1.14, 3.16, 4.58, 1.0, terr_h, 5, 0.26, 5601)
+	_brick_steps_x.call(-2.20, -0.60, -4.58, -1.0, terr_h, 5, 0.26, 5801)
+
+	# 4. Continuous Hand-Laid 3D Beveled Fieldstone Paving Slabs Across the ENTIRE Open Cathedral Forecourt Plaza & Side Walkways!
+	for tz_i in range(-5, 6):
+		for tx_i in range(-4, 5):
+			var fx0 := maxf(-4.50, float(tx_i) * 1.12 + 0.03)
+			var fx1 := minf(4.50, float(tx_i) * 1.12 + 1.09)
+			var fz0 := maxf(-4.12, float(tz_i) * 1.04 + 0.55)
+			var fz1 := minf(5.12, float(tz_i) * 1.04 + 1.53)
+			if fx1 - fx0 < 0.16 or fz1 - fz0 < 0.16:
 				continue
-			# Skip only slabs buried strictly underneath the cathedral walls/interior [-2.35..+2.35, -3.70..+1.55]
-			if fx1 > -2.35 and fx0 < 2.35 and fz1 < 1.56 and fz0 > -3.70:
+			# Skip ONLY strictly inside the hollow cathedral nave floor (keep full slabs flanking nave walls & front threshold!)
+			if fx0 >= -1.85 and fx1 <= 1.85 and fz1 <= 1.35 and fz0 >= -3.55:
 				continue
-			var shade := 0.52 + float(posmod(hash([tx_i, tz_i, 19]), 26)) * 0.01
-			var fcol := Color(shade, shade * 1.01, shade * 1.03, LAYER_CASTLE if (tx_i + tz_i) % 2 == 0 else LAYER_FIELDSTONE)
-			_box.call(fx0, terr_h - 0.01, fz0, fx1, terr_h + 0.024, fz1, col_riser, fcol)
+			var k := 7000 + tz_i * 31 + tx_i * 7
+			var fcol: Color = _brick_col.call(k, 0.60, (tx_i + tz_i) % 2 == 0)
+			_brick.call(fx0, terr_h - 0.015, fz0, fx1, terr_h + 0.026, fz1, fcol, k)
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -1388,7 +1502,7 @@ static func _build_cathedral_crypt_terrace(terr_h: float) -> Dictionary:
 	return {"mesh": mesh, "tris": indices.size() / 3}
 
 
-## Builds 6 outer weathered stone stair flights stepping across the multi-tiered retaining walls (matching reference art in 1 draw call!).
+## Builds 6 outer 3D-fieldstone-block stair flights embedded cleanly inside the multi-tiered retaining walls (1 draw call!).
 static func _build_outer_stone_stairs(cx: float, cy: float, cz: float) -> Dictionary:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -1396,9 +1510,7 @@ static func _build_outer_stone_stairs(cx: float, cy: float, cz: float) -> Dictio
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
-	const SPAN := 1.35
-	var col_st := Color(0.68, 0.70, 0.71, LAYER_CASTLE)
-	var col_rs := Color(0.46, 0.48, 0.50, LAYER_CRYPT)
+	const SPAN := 1.45
 
 	var _quad := func(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, nrm: Vector3, col: Color, uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2) -> void:
 		var bi := verts.size()
@@ -1415,23 +1527,33 @@ static func _build_outer_stone_stairs(cx: float, cy: float, cz: float) -> Dictio
 		else:
 			indices.append_array([bi, bi + 1, bi + 2, bi, bi + 2, bi + 3])
 
-	var _box := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, col: Color, top_c: Color) -> void:
-		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 0, 1), col, Vector2(x0 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y1 / SPAN), Vector2(x0 / SPAN, y1 / SPAN))
-		_quad.call(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(0, 0, -1), col, Vector2(x1 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y1 / SPAN), Vector2(x1 / SPAN, y1 / SPAN))
-		_quad.call(Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3(0, 1, 0), top_c, Vector2(x0 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z0 / SPAN), Vector2(x1 / SPAN, z1 / SPAN), Vector2(x0 / SPAN, z1 / SPAN))
-		_quad.call(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(1, 0, 0), col, Vector2(z1 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y1 / SPAN), Vector2(z1 / SPAN, y1 / SPAN))
-		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(-1, 0, 0), col, Vector2(z0 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y1 / SPAN), Vector2(z0 / SPAN, y1 / SPAN))
+	var _brick := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, k: int) -> void:
+		var h1 := float(posmod(hash([k, 101]), 1000)) / 1000.0
+		var v := lerpf(0.78, 1.18, h1)
+		var col := Color(0.36 * v, 0.34 * v, 0.31 * v, LAYER_FIELDSTONE)
+		var side_c := Color(col.r * 0.84, col.g * 0.84, col.b * 0.86, col.a)
+		var b := minf(0.014, minf((x1 - x0) * 0.2, minf((y1 - y0) * 0.22, (z1 - z0) * 0.2)))
+		var bx0 := x0 + b; var bx1 := x1 - b; var bz0 := z0 + b; var bz1 := z1 - b; var by_t := y1 - b
+		_quad.call(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, by_t, z1), Vector3(x0, by_t, z1), Vector3(0, 0, 1), side_c, Vector2(x0 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, y0 / SPAN), Vector2(x1 / SPAN, by_t / SPAN), Vector2(x0 / SPAN, by_t / SPAN))
+		_quad.call(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, by_t, z0), Vector3(x1, by_t, z0), Vector3(0, 0, -1), side_c, Vector2(x1 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, y0 / SPAN), Vector2(x0 / SPAN, by_t / SPAN), Vector2(x1 / SPAN, by_t / SPAN))
+		_quad.call(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, by_t, z0), Vector3(x1, by_t, z1), Vector3(1, 0, 0), side_c, Vector2(z1 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, y0 / SPAN), Vector2(z0 / SPAN, by_t / SPAN), Vector2(z1 / SPAN, by_t / SPAN))
+		_quad.call(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, by_t, z1), Vector3(x0, by_t, z0), Vector3(-1, 0, 0), side_c, Vector2(z0 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, y0 / SPAN), Vector2(z1 / SPAN, by_t / SPAN), Vector2(z0 / SPAN, by_t / SPAN))
+		_quad.call(Vector3(bx0, y1, bz0), Vector3(bx1, y1, bz0), Vector3(bx1, y1, bz1), Vector3(bx0, y1, bz1), Vector3(0, 1, 0), col, Vector2(bx0 / SPAN, bz0 / SPAN), Vector2(bx1 / SPAN, bz0 / SPAN), Vector2(bx1 / SPAN, bz1 / SPAN), Vector2(bx0 / SPAN, bz1 / SPAN))
+		_quad.call(Vector3(x0, by_t, z1), Vector3(x1, by_t, z1), Vector3(bx1, y1, bz1), Vector3(bx0, y1, bz1), Vector3(0, 0.707, 0.707), col, Vector2(x0 / SPAN, 0), Vector2(x1 / SPAN, 0), Vector2(bx1 / SPAN, 0.03), Vector2(bx0 / SPAN, 0.03))
+		_quad.call(Vector3(x1, by_t, z0), Vector3(x0, by_t, z0), Vector3(bx0, y1, bz0), Vector3(bx1, y1, bz0), Vector3(0, 0.707, -0.707), col, Vector2(x1 / SPAN, 0), Vector2(x0 / SPAN, 0), Vector2(bx0 / SPAN, 0.03), Vector2(bx1 / SPAN, 0.03))
+		_quad.call(Vector3(x1, by_t, z1), Vector3(x1, by_t, z0), Vector3(bx1, y1, bz0), Vector3(bx1, y1, bz1), Vector3(0.707, 0.707, 0), col, Vector2(z1 / SPAN, 0), Vector2(z0 / SPAN, 0), Vector2(bz0 / SPAN, 0.03), Vector2(bz1 / SPAN, 0.03))
+		_quad.call(Vector3(x0, by_t, z0), Vector3(x0, by_t, z1), Vector3(bx0, y1, bz1), Vector3(bx0, y1, bz0), Vector3(-0.707, 0.707, 0), col, Vector2(z0 / SPAN, 0), Vector2(z1 / SPAN, 0), Vector2(bz1 / SPAN, 0.03), Vector2(bz0 / SPAN, 0.03))
 
-	# 6 outer wide stone stair flights seated cleanly inside the gaps of our terraced retaining walls (matching reference art!)
 	var flights := [
-		[Vector2(-8.2, 3.2), 2.1, true],    # West mid retaining wall stair flight
-		[Vector2(-7.4, -8.8), 2.0, true],   # North-West upper terrace stair flight
-		[Vector2(9.0, 4.0), 2.2, true],     # East mid retaining wall stair flight
-		[Vector2(10.6, -5.2), 2.2, true],   # North-East outer terrace stair flight
-		[Vector2(6.8, 9.2), 2.0, true],     # South-East foreground retaining stair flight
-		[Vector2(-11.2, 10.2), 2.0, true],  # South-West foreground retaining stair flight
+		[Vector2(-8.2, 3.2), 2.1],
+		[Vector2(-7.4, -8.8), 2.0],
+		[Vector2(9.0, 4.0), 2.2],
+		[Vector2(10.6, -5.2), 2.2],
+		[Vector2(6.8, 9.2), 2.0],
+		[Vector2(-11.2, 10.2), 2.0],
 	]
-	for fl: Array in flights:
+	for fi in flights.size():
+		var fl: Array = flights[fi]
 		var pos: Vector2 = fl[0]
 		var w: float = float(fl[1])
 		var px := cx + pos.x
@@ -1439,10 +1561,16 @@ static func _build_outer_stone_stairs(cx: float, cy: float, cz: float) -> Dictio
 		for s in 5:
 			var sy := cy + (0.52 - float(s) * 0.105)
 			var sz0 := pz - 0.55 + float(s) * 0.26
-			_box.call(px - w * 0.5, cy - 0.02, sz0, px + w * 0.5, sy, sz0 + 0.28, col_rs, col_st)
-		# Low stone stair cheek walls flanking each outer stair flight
-		for sgn in [-1.0, 1.0]:
-			_box.call(px + sgn * (w * 0.5 + 0.12) - 0.12, cy - 0.02, pz - 0.58, px + sgn * (w * 0.5 + 0.12) + 0.12, cy + 0.54, pz + 0.78, col_rs, col_st)
+			for bi in 4:
+				var bx0 := lerpf(px - w * 0.5, px + w * 0.5, float(bi) / 4.0) + 0.008
+				var bx1 := lerpf(px - w * 0.5, px + w * 0.5, float(bi + 1) / 4.0) - 0.008
+				_brick.call(bx0, cy - 0.02, sz0, bx1, sy, sz0 + 0.28, fi * 200 + s * 23 + bi * 7)
+		for sgn: float in [-1.0, 1.0]:
+			var cx_k := px + sgn * (w * 0.5 + 0.13)
+			for ci in 3:
+				var cz0 := lerpf(pz - 0.58, pz + 0.78, float(ci) / 3.0) + 0.008
+				var cz1 := lerpf(pz - 0.58, pz + 0.78, float(ci + 1) / 3.0) - 0.008
+				_brick.call(cx_k - 0.13, cy - 0.02, cz0, cx_k + 0.13, cy + 0.54, cz1, fi * 300 + ci * 19 + int(sgn + 2.0) * 5)
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

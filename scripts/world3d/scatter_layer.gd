@@ -10,7 +10,12 @@ static var _meshes: Array[ArrayMesh] = []
 static var _stuff: ShaderMaterial
 
 var _jobs := {}  # chunk -> {next, sets}
-var _nodes := {}
+var _drawn := InPicture.new()
+
+
+func setup(the_view: World3DView) -> void:
+	super(the_view)
+	add_child(_drawn)
 
 
 ## A handful of flowers on thin stalks, their colours in their corners.
@@ -165,32 +170,26 @@ static func _put(sets: Dictionary, what: Array, at: Transform3D) -> void:
 
 
 func _show(chunk: Vector2i, sets: Dictionary) -> void:
-	if sets.is_empty():
-		return
-	var node := Node3D.new()
-	node.position = Iso3D.place(chunk * world.chunk_size, 0.0)
 	for what: Array in sets:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
 		var stony: bool = what[0] == "stone" or what[0] == "drift"
-		mm.mesh = flowers(what[1]) if what[0] == "flower" else (RockLayer.stones()[RockLayer.BLOCKS + what[1]] if what[0] == "stone" else beach(what[0], what[1]))
-		mm.instance_count = sets[what].size()
-		for i in mm.instance_count:
-			mm.set_instance_transform(i, sets[what][i])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = RockLayer.stuff() if stony else stuff()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stony or what[0] == "dune" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.add_child(mi)
-	add_child(node)
-	_nodes[chunk] = node
+		var mesh: Mesh = flowers(what[1]) if what[0] == "flower" else (RockLayer.stones()[RockLayer.BLOCKS + what[1]] if what[0] == "stone" else beach(what[0], what[1]))
+		_drawn.add(chunk, chunk * world.chunk_size, what[0], mesh, RockLayer.stuff() if stony else stuff(), stony or what[0] == "dune", sets[what])
 
 
 func free_chunk(chunk: Vector2i) -> void:
 	_jobs.erase(chunk)
-	if _nodes.has(chunk):
-		_nodes[chunk].queue_free()
-		_nodes.erase(chunk)
+	_drawn.drop(chunk)
+
+
+func shift(by: Vector3) -> void:
+	super(by)
+	_drawn.again()
+
+
+func step(_delta: float) -> void:
+	if view.rig != null and view.rig.camera.is_inside_tree():
+		var picture := view.rig.camera.get_viewport().get_visible_rect().size
+		_drawn.look(view.rig.camera, picture.x / maxf(picture.y, 1.0))
 
 
 func is_ready(chunk: Vector2i) -> bool:

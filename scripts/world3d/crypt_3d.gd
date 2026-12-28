@@ -93,6 +93,9 @@ static var _stairs_up_mesh: ArrayMesh
 static var _stairs_down_mesh: ArrayMesh
 
 var _jobs: Dictionary = {}   # chunk -> {task_id, out}
+const BOWL := 0.88  # the size of a brazier here
+
+var _fires := PlaceFires.new()
 var _nodes: Dictionary = {}  # chunk -> {node, light_ids, light_world}
 var _origin := Vector2i(1 << 30, 0)
 
@@ -136,7 +139,7 @@ static func _mesh_for(pid: String) -> Mesh:
 					m = (ms[0] as MeshInstance3D).mesh
 				r.free()
 	else:
-		m = Pieces3D.mesh_of(pid)
+		m = Pieces3D.mesh_of(pid, int(Pieces3D.lighter()))
 		if m == null:
 			var path := PIECE_DIR + pid + ".glb"
 			if ResourceLoader.exists(path):
@@ -379,9 +382,7 @@ func free_chunk(chunk: Vector2i) -> void:
 		var n: Node3D = entry.node
 		if is_instance_valid(n):
 			n.queue_free()
-		if view != null and view.grid != null:
-			for lid: int in entry.get("light_ids", []):
-				view.grid.remove(lid)
+		_fires.drop(chunk, view)
 		_nodes.erase(chunk)
 
 
@@ -403,6 +404,8 @@ func is_ready(chunk: Vector2i) -> bool:
 
 func step(_delta: float) -> void:
 	_sync_origin()
+	if view != null and view.grid != null:
+		_fires.step(view, hero)
 	var finished: Array[Vector2i] = []
 	for chunk: Vector2i in _jobs:
 		var j: Dictionary = _jobs[chunk]
@@ -420,16 +423,16 @@ func step(_delta: float) -> void:
 					var l_ids: Array[int] = []
 					var l_world: Array[Vector2] = []
 					if view != null and view.grid != null:
-						var o := Vector2(Iso3D.origin)
+						var own: Array[Dictionary] = []
 						for wp: Vector2 in data.get("candle_lights", []):
-							l_world.append(wp)
-							l_ids.append(view.grid.add(wp - o, Color(2.4, 1.05, 0.24), 2.35, 0.58))
+							own.append({"at": wp, "color": Color(2.4, 1.05, 0.24), "reach": 2.35, "flame": 0.58})
 						for wp: Vector2 in data.get("torch_lights", []):
-							l_world.append(wp)
-							l_ids.append(view.grid.add(wp - o, Color(3.8, 1.52, 0.32), 3.4, 0.92))
+							own.append({"at": wp, "color": Color(3.8, 1.52, 0.32), "reach": 4.6, "flame": 0.92})
 						for wp: Vector2 in data.get("brazier_lights", []):
-							l_world.append(wp)
-							l_ids.append(view.grid.add(wp - o, Color(5.4, 2.10, 0.42), 4.1, 1.25))
+							own.append({"at": wp, "color": Color(5.4, 2.10, 0.42), "reach": 7.0, "flame": 1.35})
+						for l in own:
+							l_world.append(l.at)
+						l_ids = _fires.add(chunk, view, cn, own, data.get("instances", {}), chunk * world.chunk_size, _mesh_for)
 					_nodes[chunk] = {"node": cn, "light_ids": l_ids, "light_world": l_world}
 	for c in finished:
 		_jobs.erase(c)
@@ -869,7 +872,6 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 
 	# 4. Every crypt prop kind (strictly track occupied_cells so ZERO props ever overlap!)
 	var occupied := {}
-	var pillar_cells := {}
 	var placed_wall_braziers: Array[Vector2i] = []
 	# Reserve clean clearance around wall-embedded Stairs Up & sunken Stairs Down (including SE camera sightline!)
 	if up_portal_valid:
@@ -923,12 +925,6 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 
 		occupied[c] = true
 		match kind:
-			"pillar_tall":
-				pillar_cells[c] = true
-				_add_inst(instances, "cr_pillar_tall", Vector3(u, 0.015, v), 0.0, Vector3(0.84, PILLAR_Y_SCALE, 0.84))
-			"pillar_broken":
-				pillar_cells[c] = true
-				_add_inst(instances, "cr_pillar_broken", Vector3(u, 0.015, v), float(posmod(dice, 4)) * PI * 0.5, Vector3.ONE)
 			"sarcophagus":
 				_add_inst(instances, "cr_sarcophagus", Vector3(u, 0.015, v), yaw, Vector3(0.86, 0.88, 0.86))
 				var coff := Vector2(0.56, 0.32).rotated(-yaw)
@@ -1014,11 +1010,9 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			_add_inst(instances, "castlestone_pier", Vector3(dx_s + pc_off.x + 0.09, 0.02, dz_s + pc_off.y + 0.09), 0.0, Vector3(0.66, 0.80, 0.66))
 		# Warm flanking votive candle glow spilling right down the descending stone steps into the dark sunken shaft!
 		_place_lit_candle.call(dx_s - 1.15, dz_s + 1.06, 0.3, 0.94, true)
-	for ch: Dictionary in snap.chests:
+	for ch: Dictionary in snap.chests:  # (PieceLayer draws them: they open)
 		var cc: Vector2i = ch["cell"]
 		occupied[cc] = true
-		var scale_c := 0.90 if bool(ch.get("boss", false)) else 0.78
-		_add_inst(instances, "st_chest", Vector3(float(cc.x - rect.position.x) + 0.5, 0.020, float(cc.y - rect.position.y) + 0.5), 0.25, Vector3(scale_c, scale_c, scale_c))
 
 	# 6. Structural Grid Colonnades, Interior Archway Rooms-Within-Rooms & Grand Hall / Boss Centerpieces!
 	for ri in snap.rooms.size():
@@ -1026,8 +1020,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		var ctr := r.get_center()
 		var is_boss := boss_room.has_area() and r == boss_room
 
-		# 6a. Complete a clean, symmetrical load-bearing structural pillar grid in every large room (>= 8x8)
-		#     so pillars always support the vaulted crypt ceiling logically (never scattered randomly!).
+		# 6a. No pillars that stand alone in a room (owner, 28 December): only the lines on which the arcades of 6b stand.
 		if r.size.x >= 8 and r.size.y >= 8:
 			var p0 := r.position
 			var p1 := r.end - Vector2i.ONE
@@ -1035,40 +1028,6 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			var iy := 3 if r.size.y >= 11 else 2
 			var g_cols: Array[int] = [p0.x + ix, p1.x - ix]
 			var g_rows: Array[int] = _sym_grid_steps(p0.y + iy, p1.y - iy, 3)
-			for py: int in g_rows:
-				for px: int in g_cols:
-					var gp := Vector2i(px, py)
-					if not rect.has_point(gp) or occupied.has(gp):
-						continue
-					var ggx := (gp.x - rect.position.x) + pad
-					var ggz := (gp.y - rect.position.y) + pad
-					if ggx >= 0 and ggz >= 0 and ggx < gw and ggz < gw and fg[ggz * gw + ggx] != 0:
-						occupied[gp] = true
-						pillar_cells[gp] = true
-						var pu := float(gp.x - rect.position.x) + 0.5
-						var pv := float(gp.y - rect.position.y) + 0.5
-						_add_inst(instances, "cr_pillar_tall", Vector3(pu, 0.015, pv), 0.0, Vector3(0.84, PILLAR_Y_SCALE, 0.84))
-
-			# Mount existing mi_torch_wall sconces on selected structural grid pillars (flanking nave & boss columns!)
-			# Pick rhythmic opposite pillars so warm torchlight pools contrast dramatically against cool indigo shadows!
-			for ri_row in g_rows.size():
-				for ci_col in g_cols.size():
-					var gp := Vector2i(g_cols[ci_col], g_rows[ri_row])
-					if not rect.has_point(gp) or not pillar_cells.has(gp):
-						continue
-					# Alternate rows/sides (in boss room light the mid-flank nave pillars; in regular halls light every other grid column!)
-					var pick_torch := ((ri_row + ci_col) % 2 == 1)
-					if is_boss and ri_row == 0:
-						pick_torch = false  # Boss back wall already has blazing wall braziers flanking the throne!
-					if pick_torch:
-						var pu := float(gp.x - rect.position.x) + 0.5
-						var pv := float(gp.y - rect.position.y) + 0.5
-						# Mount flush on camera-facing +Z face (or +X on left-flank columns) at natural 1.24m height!
-						var face_east := (ci_col == 0 and ri_row % 2 == 1)
-						if face_east:
-							_mount_pillar_torch.call(pu + 0.18, pv, 1.24, PI * 0.5, 0.72)
-						else:
-							_mount_pillar_torch.call(pu, pv + 0.18, 1.24, 0.0, 0.72)
 
 			# 6b. Rooms-within-larger-rooms with continuous narrow gothic archway arcade walls (NON-BOSS rooms only!):
 			#     Strictly skipped in boss chambers (not is_boss); appears in ~50% of large crypt halls (>= 9x9),
@@ -1536,10 +1495,11 @@ static func build_chunk_node(data: Dictionary) -> Dictionary:
 		if is_candle:
 			var cnode := Fx3D.make("flame", fpos, 0.058)
 			Fx3D.shine(cnode, 0.72)
+			cnode.set_meta("glass", true)  # (a candle: its light is calm)
 			root.add_child(cnode)
 			continue
-		var fsize := (0.20 if is_brazier else 0.125) * clampf(pwr, 0.75, 1.15)
-		var fnode := Fx3D.make("flame", fpos - Vector3(0.0, fsize * 0.28, 0.0), fsize)
+		var fsize := 0.125 * clampf(pwr, 0.75, 1.15)
+		var fnode := Fx3D.make("fire", Vector3(fpos.x, 0.015 + 0.78 * BOWL, fpos.z), BOWL) if is_brazier else Fx3D.make("flame", fpos - Vector3(0.0, fsize * 0.28, 0.0), fsize)
 		Fx3D.shine(fnode, clampf(pwr * 0.78, 0.65, 0.94))
 		root.add_child(fnode)
 		var spk := Fx3D.make("sparks", fpos + Vector3(0.0, 0.05, 0.0), (0.72 if is_brazier else 0.52) * pwr)

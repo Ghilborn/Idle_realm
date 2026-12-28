@@ -30,6 +30,7 @@ var _soft := {}  # the keys of low things -> how high each of their rectangles i
 var _bounds := {}  # the same keys -> one rectangle round all of them
 var _calm := false
 var _walkers: Array[Vector4] = []
+var rolling: Array[Vector4] = []  # what moves by itself and is nobody (the carts of a mine), as people() has them; set every frame
 var _wall_image: Image
 var _wall_picture: ImageTexture
 var _wall_corner := Vector2.INF
@@ -127,6 +128,7 @@ func stand(number: int, wide: float) -> void:
 
 ## Who stands about now: x, z, half their width and their height, all in units. The nearest to `middle` throw shadows.
 func people(all: Array[Vector4], middle: Vector2) -> void:
+	all.append_array(rolling)
 	if all.size() > WALKERS:
 		all.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x, a.y).distance_squared_to(middle) < Vector2(b.x, b.y).distance_squared_to(middle))
 		all.resize(WALKERS)

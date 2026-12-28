@@ -7,6 +7,8 @@ extends Node
 const SECONDS := 10.0  # at each place and hour
 const WARM := 2.5  # before the counting starts
 const HOURS: Array[float] = [12.0, 22.0]
+const TRY := 1.6  # for each thing that is left out in turn (_costs), and as long again before it to settle
+const COSTS_AT := "tavern corner"
 const STEP := 2  # Medium, whatever the player has chosen: the step the goal is set for (GUIDE.md 8.1)
 ## The places with the most triangles and draw calls of all that were counted (docs/plans/world_rebuild/handover/2026-12-27/coordinator_thread.md), by layout version.
 const PLACES := {
@@ -15,6 +17,8 @@ const PLACES := {
 }
 
 static var version := 0  # 0: no test
+
+static var _held := 0  # MB of textures in the game it was started from
 
 var main: Node
 var _way := Vector2.ZERO
@@ -25,11 +29,16 @@ static func begin(tree: SceneTree, layout: int) -> void:
 	tree.current_scene.call("save_game")
 	tree.current_scene.call("_flush_cache")
 	version = layout
+	_held = _textures()
 	var session := tree.root.get_node("Session")
 	session.save_path = ""
 	session.new_character = {}
 	tree.paused = false
 	session.call("_enter_game", "")
+
+
+static func _textures() -> int:
+	return int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0)
 
 
 ## What main.gd is told in place of its command line ("" = nothing).
@@ -71,6 +80,7 @@ func _run() -> void:
 	var probe := PerfProbe.new()
 	add_child(probe)
 	var text := PackedStringArray(["%s, Android %s, %s" % [OS.get_model_name(), OS.get_version(), RenderingServer.get_video_adapter_name()],
+		"chosen: %s, blocks %d, picture %s, textures %d MB before the test and %d MB at its start" % [Settings.get_value("graphics_quality"), int(Settings.get_value("block_size")), get_window().size, _held, _textures()],
 		"%s towns, quality %s, screen %.0f Hz" % ["new" if version >= 9 else "today's", Quality3D.now.get("name", "?"), DisplayServer.screen_get_refresh_rate()]])
 	for place: String in PLACES[version].at:
 		probe.place = place
@@ -85,9 +95,71 @@ func _run() -> void:
 			probe.rows.clear()
 			await _walk(seconds)
 			text.append(PerfProbe.summary("%s %d h" % [place, int(hour)], probe.take()) + "  " + String(Quality3D.now.get("name", "")))
+			if place == COSTS_AT and hour == HOURS[0]:
+				_way = Vector2.ZERO
+				text.append_array(await _costs())
+				probe.rows.clear()
 	_way = Vector2.ZERO
 	probe.queue_free()
 	_show(text)
+
+
+## What each part of the picture costs the graphics chip, and what the calculating goes into: one thing after the other is left out while the
+## hero stands still. Without the brake on the pictures a second, or the chip takes its time.
+func _costs() -> PackedStringArray:
+	var out := PackedStringArray()
+	var view: World3DView = main.view3d
+	var w := get_viewport()
+	var now := Quality3D.now
+	var hide := func(names: Array, on: bool) -> void:
+		for l: Node3D in view.layers:
+			if String(l.name) in names:
+				l.visible = on
+	var front: SubViewport = view.front._port
+	RenderingServer.viewport_set_measure_render_time(front.get_viewport_rid(), true)
+	var tries := {
+		"all": [func() -> void: pass, func() -> void: pass],
+		"no edge smoothing": [func() -> void: w.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED, func() -> void: w.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA],
+		"no msaa": [func() -> void: w.msaa_3d = Viewport.MSAA_DISABLED, func() -> void: w.msaa_3d = int(now.msaa) as Viewport.MSAA],
+		"no sun shadow": [func() -> void: view.clock.sun.shadow_enabled = false, func() -> void: view.clock.sun.shadow_enabled = true],
+		"no glow": [func() -> void: view.clock.environment.glow_enabled = false, func() -> void: view.clock.environment.glow_enabled = true],
+		"scale 0.65": [func() -> void: w.scaling_3d_scale = 0.65, func() -> void: w.scaling_3d_scale = float(now.scale)],
+		"scale 0.4": [func() -> void: w.scaling_3d_scale = 0.4, func() -> void: w.scaling_3d_scale = float(now.scale)],
+		"nothing before him": [func() -> void: front.render_target_update_mode = SubViewport.UPDATE_DISABLED, func() -> void: pass],
+	}
+	for l: Node3D in view.layers:
+		if l.visible:
+			tries["no " + String(l.name)] = [hide.bind([String(l.name)], false), hide.bind([String(l.name)], true)]
+	tries["blocks"] = [Quality3D.set_blocks.bind(2), Quality3D.set_blocks.bind(int(Settings.get_value("block_size")))]
+	tries["all again"] = tries["all"]
+	Engine.max_fps = 0
+	for what: String in tries:
+		tries[what][0].call()
+		await get_tree().create_timer(TRY, true, false, true).timeout
+		var gpu := PackedFloat32Array()
+		var frames := 0
+		var from := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - from < TRY * 1000.0:
+			await get_tree().process_frame
+			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(w.get_viewport_rid()) + (RenderingServer.viewport_get_measured_render_time_gpu(front.get_viewport_rid()) if front.render_target_update_mode != SubViewport.UPDATE_DISABLED else 0.0))
+			frames += 1
+		tries[what][1].call()
+		gpu.sort()
+		out.append("COST %-22s graphics %6.2f ms  %5.1f fps  calls %d" % [what, gpu[gpu.size() / 2], frames * 1000.0 / (Time.get_ticks_msec() - from),
+			int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))])
+	Engine.max_fps = Quality3D.pace(int(now.fps))
+	Prof.on = true
+	Prof.take()
+	var pictures := Engine.get_process_frames()
+	await get_tree().create_timer(3.0, true, false, true).timeout
+	var spans := Prof.take()
+	Prof.on = false
+	pictures = Engine.get_process_frames() - pictures
+	var names := spans.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return spans[a] > spans[b])
+	for n: String in names.slice(0, 14):
+		out.append("TIME %-30s %6.2f ms" % [n, spans[n] / pictures])
+	return out
 
 
 ## To and fro, along the street as the camera sees it.
@@ -124,7 +196,7 @@ func _show(text: PackedStringArray) -> void:
 	box.add_theme_constant_override("separation", 18)
 	back.add_child(box)
 	var words := Label.new()
-	words.text = "\n\n".join(Array(text).map(func(l: String) -> String: return l.get_slice("  script", 0).trim_prefix("PERF ")))  # (Copy gives all of it)
+	words.text = "\n\n".join(Array(text).filter(func(l: String) -> bool: return not (l.begins_with("COST") or l.begins_with("TIME"))).map(func(l: String) -> String: return l.get_slice("  script", 0).trim_prefix("PERF ")))  # (Copy gives all of it)
 	words.add_theme_font_size_override("font_size", 20)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(words)

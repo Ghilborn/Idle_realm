@@ -30,6 +30,7 @@ uniform vec2 room = vec2(0.0);  // with stored = false: inside a room, how much 
 uniform bool use_skin = false;
 uniform int skin[64];  // layer -> the layer drawn instead: one building in plaster, stone or logs (all 64 must be set)
 uniform float glow = 5.0;
+uniform float kindled = 0.0;  // 1: all of this model holds painted coals (a smelter that stands alone)
 const float LIT_EDGE = 5.0;    // how bright a lit window is at its rim and in its middle
 const float LIT_MIDDLE = 14.0;
 const float MOON_GREY = 0.62;
@@ -125,7 +126,7 @@ void fragment() {
 		}
 	}
 	float layer = floor(COLOR.a * 64.0);
-	float coals = fract(COLOR.a * 64.0) < 0.3 && layer != 62.0 ? 1.0 : 0.0;  // (KitHouse._kindle)
+	float coals = kindled > 0.5 || (fract(COLOR.a * 64.0) < 0.3 && layer != 62.0) ? 1.0 : 0.0;  // (KitHouse._kindle)
 	if (use_skin) {
 		layer = float(skin[int(layer)]);
 	}

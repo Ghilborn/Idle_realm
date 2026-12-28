@@ -150,3 +150,9 @@ Since then the test always runs at Medium, whatever is set, and says so in its f
 - Plants, small things and grass are chosen in turn, not in one frame, and at every 0.8 units the camera goes instead of 0.5.
 - Houses, doors and people out of the picture are stepped a few times a second.
 - Left: one road search of about a second after a long jump (`Roads.prelink_step`, the 2D game has it too), first loads of a model.
+
+### Pixel 8 at Medium (28 December, second app)
+
+17.1 to 20.7 frames a second (goal 30), script 21 to 28 ms, graphics 26 to 40 ms, 97 to 131 draws (most 147), 119,000 to 225,000 triangles (most 253,000), 2,133 to 2,143 MB of textures. The worst place is the tavern corner at noon: 17.1 a second, script 27.8 ms, graphics 40.2 ms. The first app at Ultra held 1,005 to 1,062 MB: the textures doubled.
+
+Since then (28 December, PC, 720x1280, Medium): the 2D sheets of the townsfolk are no longer made when the 3D view draws them as models (`HeroSprites.clips_of`): 458 MB of textures in a 3D game instead of 768 MB. The speed test now lists what each part costs (`COST` and `TIME` lines). Not yet measured on the phone.

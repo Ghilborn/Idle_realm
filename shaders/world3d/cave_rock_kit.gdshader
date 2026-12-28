@@ -185,8 +185,8 @@ void fragment() {
 	float ndotl = dot(bn, l_dir);
 	float wrap_diff = clamp(ndotl * 1.06 + 0.22, 0.06, 1.48);
 	float h_falloff = exp(-max(at.y - 1.40, 0.0) * 0.42);
-	vec3 warm_raw = l0 * wrap_diff * h_falloff;
-	vec3 warm_diff = warm_raw / (vec3(1.0) + warm_raw * 0.38);
+	vec3 warm_raw = l0 * wrap_diff * h_falloff * 1.3;
+	vec3 warm_diff = warm_raw / (1.0 + dot(warm_raw, LUMA) * 0.38);  // (by its brightness, not each colour by itself: firelight stays orange)
 
 	// Subtle matte granite mineral glint & grazing rim (zero wet-plastic sheen!)
 	vec3 half_v = normalize(l_dir + TO_CAMERA);

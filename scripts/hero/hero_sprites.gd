@@ -88,6 +88,8 @@ static func _look_key(body_layers: Array[String], weapon: String, columns: int =
 ## `columns` limits how many frames are composed (animations beyond it are skipped).
 static func build(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> SpriteFrames:
 	LoadDetail.note("Drawing a figure: " + ", ".join(body_layers) + (" + " + weapon if weapon != "" else ""))
+	if weapon == "" and body_layers.size() == 1 and body_layers[0].begins_with(PeopleLook.PREFIX) and _in_models(body_layers[0]):
+		return clips_of(body_layers[0], columns <= WALK_ONLY_COLUMNS)
 	if not body_layers.is_empty() and has_layer(body_layers[0]):
 		return _build_voxel(body_layers, weapon, columns <= WALK_ONLY_COLUMNS)
 	var sc := layer_scale(body_layers[0]) if not body_layers.is_empty() else 1.0
@@ -492,6 +494,37 @@ static func hero_clips(rod: bool) -> SpriteFrames:
 					frames.add_frame(anim, clear)
 		_hero_clips[rod] = frames
 	return _hero_clips[rod]
+
+
+## Is this person of a town drawn as a model (the 3D view)? Then nobody sees the pictures: a dozen megabytes for each look.
+static func _in_models(layer: String) -> bool:
+	return World3DView.wanted() and DisplayServer.get_name() != "headless" and Crowd.has(layer.trim_prefix(PeopleLook.PREFIX))
+
+
+## The clips of a sheet as hero_clips() has them: as long as the real ones, clear pictures.
+static func clips_of(layer: String, walk_only: bool) -> SpriteFrames:
+	var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYER_DIR + layer + ".json"))
+	var clear := PlaceholderTexture2D.new()
+	clear.size = Vector2.ONE
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	frames.set_meta("voxel", true)
+	var sc := ArtScale.sheet_scale(m, "art_scale")
+	if sc != 1.0:
+		frames.set_meta("char_scale", sc)
+	for clip: String in (["stance", "run"] if walk_only else ANIMS.keys()):
+		var src := _source(m, clip, "")
+		if src == "":
+			continue
+		for row in ROWS:
+			var many: int = (m.anims[src][row] as Array).size()
+			var anim := "%s_%s" % [clip, DIR_NAMES[row]]
+			frames.add_animation(anim)
+			frames.set_animation_loop(anim, LOOPS.has(clip))
+			frames.set_animation_speed(anim, float((m.get("fps", {}) as Dictionary).get(clip, many / float(DURATION.get(clip, 0.6)) * Walker.PACE)))
+			for i in many:
+				frames.add_frame(anim, clear)
+	return frames
 
 
 ## Composes voxel layers into one trimmed atlas and cuts it into SpriteFrames (also used

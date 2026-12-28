@@ -462,6 +462,10 @@ static var _piece_meshes: Dictionary = {}
 static var _piece_tris: Dictionary = {}
 
 var _entries: Dictionary = {}
+const BLOCK := 16.0  # units
+const BLOCK_FROM := 6000  # triangles
+
+var _fires := PlaceFires.new()
 var _anim_t := 0.0
 
 
@@ -476,7 +480,7 @@ static func ensure_piece_meshes() -> Dictionary:
 		var path := PIECE_DIR + id + ".glb"
 		if not ResourceLoader.exists(path):
 			continue
-		var m: Mesh = Pieces3D.mesh_of(id)
+		var m: Mesh = Pieces3D.mesh_of(id, int(Pieces3D.lighter()))
 		if m != null:
 			_piece_meshes[id] = m
 			_piece_tris[id] = _count_tris(m)
@@ -828,13 +832,10 @@ func add_item(item: Dictionary) -> Variant:
 	root.position = Iso3D.at(origin_cell, 0.0)
 	add_child(root)
 
+	var key := hash([origin_cell, ptype])
 	var lamp_ids: Array[int] = []
 	if view != null and view.grid != null:
-		for l: Dictionary in built.lamps:
-			var id := view.grid.add(l["at"] as Vector2, l["color"] as Color, float(l["reach"]), float(l["flame"]))
-			lamp_ids.append(id)
-
-	var key := hash([origin_cell, ptype])
+		lamp_ids = _fires.add(key, view, root, built.lamps, built.get("instances", {}), origin_cell, func(id: String) -> Mesh: return ensure_piece_meshes().get(id) if ensure_piece_meshes().has(id) else Pieces3D.mesh_of(id, int(Pieces3D.lighter())))
 	_entries[key] = {"node": root, "lamps": lamp_ids, "crows": built.get("crows", [])}
 	return key
 
@@ -845,9 +846,7 @@ func drop_item(_item: Dictionary, made: Variant) -> void:
 	var e: Dictionary = _entries[made]
 	if is_instance_valid(e.node):
 		(e.node as Node3D).queue_free()
-	if view != null and view.grid != null:
-		for lid: int in e.lamps:
-			view.grid.remove(lid)
+	_fires.drop(made, view)
 	_entries.erase(made)
 
 
@@ -855,6 +854,8 @@ func step(delta: float) -> void:
 	if _entries.is_empty():
 		return
 	_anim_t += delta
+	if view != null and view.grid != null:
+		_fires.step(view, hero)
 	if _mist_mat != null:
 		_mist_mat.set_shader_parameter("mist_time", _anim_t)
 	if _portal_door_mat != null:
@@ -1342,8 +1343,8 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 				return false
 		var ly := _elev(elev_fn, float(origin_cell.x) + pt.x, float(origin_cell.y) + pt.y)
 		_add_inst(instances, "st_street_light", Vector3(pt.x, ly, pt.y), yaw, Vector3.ONE)
-		flames.append({"kind": "flame", "pos": Vector3(pt.x, ly, pt.y) + Basis(Vector3.UP, yaw) * POLE_LAMP_OFFSET, "power": power})
-		lamps.append({"at": Vector2(float(origin_cell.x) + pt.x, float(origin_cell.y) + pt.y), "color": Color(2.7, 1.30, 0.34), "reach": reach, "flame": 1.02})
+		flames.append({"kind": "flame", "pos": Vector3(pt.x, ly, pt.y) + Basis(Vector3.UP, yaw) * POLE_LAMP_OFFSET, "power": power, "night": true, "glass": true})
+		lamps.append({"at": Vector2(float(origin_cell.x) + pt.x, float(origin_cell.y) + pt.y), "color": Color(2.7, 1.30, 0.34), "reach": reach, "flame": 1.02, "night": true})
 		lantern_pts.append(pt)
 		return true
 
@@ -1523,9 +1524,9 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 			continue
 		var by: float = float(_ground_y.call(Vector2(bu, bv)))
 		_add_inst(instances, "st_brazier", Vector3(bu, by, bv), 0.0, Vector3(0.84, 0.84, 0.84))
-		flames.append({"kind": "flame", "pos": Vector3(bu, by + 0.76, bv), "power": 0.19})
-		flames.append({"kind": "sparks", "pos": Vector3(bu, by + 0.82, bv), "power": 0.62})
-		lamps.append({"at": Vector2(bc) + Vector2(0.5, 0.5), "color": Color(2.4, 1.05, 0.24), "reach": 3.6, "flame": 1.05})
+		flames.append({"kind": "fire", "pos": Vector3(bu, by + 0.78 * 0.84, bv), "power": 0.84, "night": true})
+		flames.append({"kind": "sparks", "pos": Vector3(bu, by + 0.82, bv), "power": 0.62, "night": true})
+		lamps.append({"at": Vector2(bc) + Vector2(0.5, 0.5), "color": Color(2.4, 1.05, 0.24), "reach": 3.6, "flame": 1.05, "night": true})
 
 	for cl: Dictionary in kit.get("clutter", []):
 		var cc: Vector2i = cl["cell"]
@@ -1540,8 +1541,9 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 
 	# 10. Instantiate Pooled MultiMeshes WITH REAL GPU DIRECTIONAL SUN SHADOWS (`SHADOW_CASTING_SETTING_ON`)!
 	var meshes := ensure_piece_meshes()
-	for pid: String in instances:
-		var xfs: Array = instances[pid]
+	for part: Array in _in_blocks(instances):  # (only the blocks on the picture are drawn)
+		var pid: String = part[0]
+		var xfs: Array = part[1]
 		if xfs.is_empty() or not meshes.has(pid):
 			continue
 		var mm := MultiMesh.new()
@@ -1603,6 +1605,9 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 	for fl: Dictionary in flames:
 		var fn := Fx3D.make(String(fl["kind"]), fl["pos"] as Vector3, float(fl["power"]))
 		Fx3D.shine(fn, 0.92)
+		for what: String in ["night", "glass"]:
+			if fl.has(what):
+				fn.set_meta(what, true)
 		root.add_child(fn)
 
 	# 16. Soft Curling Low Drifting Outer Ground Mist Ribbons across the 4x sprawling necropolis!
@@ -1643,6 +1648,7 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		"lamps": lamps,
 		"crows": crows,
 		"crypt_pit": crypt_pit,
+		"instances": instances,
 	}
 
 
@@ -2569,6 +2575,25 @@ static func _elev(elev_fn: Callable, wx: float, wz: float) -> float:
 	return float(elev_fn.call(Vector2(wx, wz))) if elev_fn.is_valid() else 0.0
 
 
+## [piece, its places] of each block of BLOCK units; what is light all together stays in one.
+static func _in_blocks(instances: Dictionary) -> Array:
+	var out := []
+	for pid: String in instances:
+		var all: Array = instances[pid]
+		if all.size() * int(_piece_tris.get(pid, 0)) < BLOCK_FROM:
+			out.append([pid, all])
+			continue
+		var blocks := {}
+		for xf: Transform3D in all:
+			var key := Vector2i(floori(xf.origin.x / BLOCK), floori(xf.origin.z / BLOCK))
+			if not blocks.has(key):
+				blocks[key] = []
+			blocks[key].append(xf)
+		for key: Vector2i in blocks:
+			out.append([pid, blocks[key]])
+	return out
+
+
 static func _add_inst(instances: Dictionary, pid: String, pos: Vector3, yaw: float, scale_v: Vector3) -> void:
 	if not instances.has(pid):
 		instances[pid] = []
@@ -2898,6 +2923,7 @@ static func build_mine_entrance_node(_poi: Dictionary, origin_cell: Vector2i, el
 	var seed_val := hash([origin_cell.x, origin_cell.y, "mine_entrance_v5", dir])
 	var foot_y := _elev(elev_fn, float(origin_cell.x) + (0.45 if is_east else 0.5), float(origin_cell.y) + (0.5 if is_east else 0.45))
 	var lamps: Array[Dictionary] = []
+	var instances := {}  # (what throws a shadow: PlaceFires)
 
 	# 1. Interlocking Mountains v6 granite cliff surround framing the full wide timber beam cleanly!
 	var cliff := _build_mountain_cliff_surround(root, origin_cell, elev_fn, foot_y, seed_val, true, biome, dir)
@@ -2956,12 +2982,12 @@ static func build_mine_entrance_node(_poi: Dictionary, origin_cell: Vector2i, el
 		draw_calls += 1
 
 		var fl_pos := Vector3(bx, by + 0.88, bz)
-		var fn := Fx3D.make("flame", fl_pos, 0.30)
+		var fn := Fx3D.make("fire", Vector3(bx, by + 0.78 * 0.94, bz), 0.94)
 		Fx3D.shine(fn, 1.15)
 		root.add_child(fn)
 		var sp := Fx3D.make("sparks", fl_pos + Vector3(0.0, 0.10, 0.0), 0.42)
 		root.add_child(sp)
-		lamps.append({"at": Vector2(origin_cell) + Vector2(bx, bz), "color": Color(4.6, 1.85, 0.36), "reach": 6.4, "flame": 1.30})
+		lamps.append({"at": Vector2(origin_cell) + Vector2(bx, bz), "color": Color(2.3, 1.36, 0.62), "reach": 6.4, "flame": 1.30})
 
 	# 6. Deterministic per-mine yard layout variant (`0..3`) so every mine site feels unique & handcrafted
 	#    while keeping the approved timber portal, 2 blazing front braziers, glowing smelter & seamless rails!
@@ -3066,21 +3092,18 @@ static func build_mine_entrance_node(_poi: Dictionary, origin_cell: Vector2i, el
 		var sm_mi := MeshInstance3D.new()
 		sm_mi.name = "MineSmelter"
 		sm_mi.mesh = smelter_m
-		sm_mi.material_override = PieceLayer.skin("models_in", 0.95)
+		sm_mi.material_override = PieceLayer.coals()
 		sm_mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(sm_yaw)).scaled(Vector3.ONE * 1.05), Vector3(sx, sy, sz))
 		sm_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(sm_mi)
+		root.add_child(PieceLayer.shade([Transform3D(Basis.from_scale(Vector3(3.0, 1.0, 3.0)), Vector3(sx, sy + 0.025, sz))] as Array[Transform3D]))
 		total_tris += _count_tris(smelter_m)
 		draw_calls += 1
 
 		var sm_sp := Fx3D.make("sparks", Vector3(sx - 0.04, sy + 1.65, sz - 0.04), 0.58)
 		root.add_child(sm_sp)
-		var fl_off := Vector2(0.14 * signf(smelter_yaw), 0.36).rotated(deg_to_rad(-yaw_add))
-		var sm_fl := Fx3D.make("flame", Vector3(sx + fl_off.x, sy + 0.56, sz + fl_off.y), 0.22)
-		Fx3D.shine(sm_fl, 0.95)
-		root.add_child(sm_fl)
 		var lp_off := Vector2(0.25 * signf(smelter_yaw), 0.50).rotated(deg_to_rad(-yaw_add))
-		lamps.append({"at": Vector2(origin_cell) + Vector2(sx + lp_off.x, sz + lp_off.y), "color": Color(4.4, 1.50, 0.25), "reach": 5.4, "flame": 1.10})
+		lamps.append({"at": Vector2(origin_cell) + Vector2(sx + lp_off.x, sz + lp_off.y), "color": Color(1.5, 0.80, 0.34), "reach": 4.6, "flame": 1.10})
 
 	# 7. Continuous Reworked Steel Mine Rails (`mi_rail_straight` & `mi_rail_turn`)
 	var rail_s := Pieces3D.mesh_of("mi_rail_straight")
@@ -3130,6 +3153,9 @@ static func build_mine_entrance_node(_poi: Dictionary, origin_cell: Vector2i, el
 			pnode.position.y += 0.055  # Lock cart wheels cleanly atop steel rail heads!
 		pnode.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(pnode)
+		if not instances.has(pid):
+			instances[pid] = []
+		instances[pid].append(pnode.transform)
 		if pnode.mesh != null:
 			total_tris += _count_tris(pnode.mesh)
 		draw_calls += 1
@@ -3140,4 +3166,5 @@ static func build_mine_entrance_node(_poi: Dictionary, origin_cell: Vector2i, el
 		"draw_calls": draw_calls,
 		"lamps": lamps,
 		"crows": [],
+		"instances": instances,
 	}

@@ -406,7 +406,7 @@ void fragment() {
 		// Gentle rock-face wrap so deep rock niches read as rich sculpted dark stone instead of black triangular cutouts!
 		float wrap_diff = is_floor ? clamp(ndotl * 0.85 + 0.44, 0.12, 1.48) : clamp(ndotl * 0.96 + 0.30, 0.10, 1.44);
 		float h_falloff = exp(-max(at.y - 1.35, 0.0) * 0.44);
-		vec3 warm_raw = l0 * wrap_diff * h_falloff;
+		vec3 warm_raw = l0 * wrap_diff * h_falloff * (is_floor ? 1.9 : 1.4);  // (dark earth and rock: a torch still has to show on them)
 		vec3 warm_diff = warm_raw / (vec3(1.0) + warm_raw * (is_floor ? 0.11 : 0.20));
 
 		// Crisp grazing rock edge specular & tight dark-puddle pinpoint torch glints (ZERO blurry beige smudges!)

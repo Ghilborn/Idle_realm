@@ -254,6 +254,9 @@ static var _piece_meshes: Dictionary = {}     # piece_id -> Mesh (loaded lazily 
 static var _piece_tris: Dictionary = {}       # piece_id -> int
 
 var _jobs: Dictionary = {}   # chunk -> {task_id: int, out: Array, style_key: String, lamps: Array}
+const CART := Vector2(0.36, 0.8)  # half its width and its height, for its shadow
+
+var _fires := PlaceFires.new()
 var _nodes: Dictionary = {}  # chunk -> {node: Node3D, lamps: Array[int], style_key: String, movers: Array}
 var _cracks: Dictionary = {} # Vector2i cell -> Node3D crack overlay
 var _anim_t := 0.0
@@ -289,11 +292,11 @@ static func ensure_piece_meshes() -> Dictionary:
 		var mk_path := PIECE_DIR + mk_id + ".glb"
 		if not ResourceLoader.exists(mk_path):
 			continue
-		var m_norm: Mesh = Mountains3D.mesh_of(mk_id, false)
+		var m_norm: Mesh = Mountains3D.mesh_of(mk_id, Pieces3D.lighter())
 		if m_norm != null:
 			_register_piece_mesh(mk_id, m_norm)
 		var mk_mir: String = mk_id + Mountains3D.MIRROR
-		var m_mir: Mesh = Mountains3D.mesh_of(mk_mir, false)
+		var m_mir: Mesh = Mountains3D.mesh_of(mk_mir, Pieces3D.lighter())
 		if m_mir != null:
 			_register_piece_mesh(mk_mir, m_mir)
 	return _piece_meshes
@@ -495,8 +498,7 @@ func free_chunk(chunk: Vector2i) -> void:
 		var entry: Dictionary = _nodes[chunk]
 		if is_instance_valid(entry.node):
 			(entry.node as Node).queue_free()
-		for lid: int in entry.lamps:
-			view.grid.remove(lid)
+		_fires.drop(chunk, view)
 		_nodes.erase(chunk)
 
 
@@ -523,6 +525,9 @@ func step(delta: float) -> void:
 		if WorkerThreadPool.is_task_completed(int(j.task_id)):
 			_finish_job(chunk)
 	_anim_t += delta
+	if view != null and view.grid != null:
+		_fires.step(view, hero)
+		view.grid.rolling.clear()
 	for chunk: Vector2i in _nodes:
 		var movers: Array = _nodes[chunk].get("movers", [])
 		for mv: Dictionary in movers:
@@ -542,6 +547,9 @@ func step(delta: float) -> void:
 					if tan_v.length_squared() > 1e-6:
 						# st_mine_cart length runs along local +X -> yaw = atan2(-tan.z, tan.x) aligns wheels dead on rails!
 						n.rotation.y = atan2(-tan_v.z, tan_v.x)
+					if view != null and view.grid != null:
+						var stands: Vector3 = (_nodes[chunk].node as Node3D).position + n.position
+						view.grid.rolling.append(Vector4(stands.x, stands.z, CART.x, CART.y))
 
 
 ## S5-11 mining feedback hook: mounts 3-stage fractured crack overlay (mi_crack_1/2/3) + sparks on a rock face.
@@ -625,11 +633,7 @@ func _finish_job(chunk: Vector2i) -> void:
 	var p := chunk * world.chunk_size - Iso3D.origin
 	root_node.position = Vector3(p.x, 0.0, p.y)
 	add_child(root_node)
-	var lamp_ids: Array[int] = []
-	var o := Vector2(Iso3D.origin)
-	for l: Dictionary in j.lamps:
-		var c: Vector3 = l.color
-		lamp_ids.append(view.grid.add((l.at as Vector2) - o, Color(c.x, c.y, c.z), float(l.reach), float(l.flame)))
+	var lamp_ids := _fires.add(chunk, view, root_node, j.lamps, data.get("instances", {}), chunk * world.chunk_size, func(id: String) -> Mesh: return ensure_piece_meshes().get(id))
 	_nodes[chunk] = {"node": root_node, "lamps": lamp_ids, "style_key": sk, "movers": built.get("movers", [])}
 
 
@@ -709,6 +713,9 @@ static func build_chunk_node(data: Dictionary, mat: Material, style_key: String 
 		mnode.add_child(mmi2)
 		mnode.position = mv_spec.get("base_pos", Vector3.ZERO)
 		mnode.rotation.y = float(mv_spec.get("yaw", 0.0))
+		if String(mv_spec.get("kind", "")) == "cart":
+			var under: Array[Transform3D] = [Transform3D(Basis.from_scale(Vector3(1.75, 1.0, 1.15)), Vector3(0.0, 0.03, 0.0))]
+			mnode.add_child(PieceLayer.shade(under))
 		root_node.add_child(mnode)
 		var rec := mv_spec.duplicate()
 		rec["node"] = mnode
@@ -904,8 +911,9 @@ static func _plan_chunk_lamps(lay: Dictionary, chunk: Vector2i, chunk_size: int)
 					break
 			out.append({
 				"at": pos_w,
-				"color": fcol * 0.92 if near_hall else scol2 * 1.35,
-				"reach": freach * 1.08 if near_hall else sreach2 * 1.25,
+				"cell": wc,
+				"color": fcol * 0.92 if near_hall else scol2 * 2.8,
+				"reach": freach * 1.25 if near_hall else sreach2 * 1.6,
 				"flame": fflame if near_hall else sflame2,
 			})
 		# Ensure every main hall has one warm focal wall torch if the layout didn't place one nearby

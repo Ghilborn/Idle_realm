@@ -5,6 +5,7 @@ extends WorldLayer3D
 ## What has no piece yet (walls, piers, props that are still to be made) keeps the plain blocks of Grey3D.
 
 const LIST := "res://data/world3d/things.json"
+const OF_DUNGEONS := ["tunnel_mouth", "decline", "timber", "wall_torch", "rails", "minecart", "stalagmite", "stairs_up", "stairs_down"]
 const STREET := "res://data/world3d/pieces/street.json"
 const SEEN := Vector3(0.6123724, 0.5, 0.6123724)  # towards the camera
 const LIFT := 0.025  # the dark at a foot lies this high
@@ -437,6 +438,10 @@ func add_item(item: Dictionary) -> Variant:
 		list = item.data.pieces
 	if item.data.has("piece"):
 		list = [[item.data.piece, 0.0, 0.0, 0.0, item.data.get("size", 1.0)]]
+	if list == null and kind in OF_DUNGEONS and _dungeon_draws(String(item.data.get("style", ""))):
+		return Node3D.new()
+	if list == null and kind == "forge":
+		return _smelter(item.cell)
 	if list == null:
 		var block: Variant = _plain.add_item(item)
 		if block is MeshInstance3D and view != null and (block as MeshInstance3D).mesh.get_surface_count() > 0:
@@ -473,6 +478,24 @@ func add_item(item: Dictionary) -> Variant:
 	else:
 		_draw_together(node)
 	return node
+
+
+## The working smelter by the way into a mine: the model of the houses (and of the mine's entrance).
+func _smelter(cell: Vector2i) -> Node3D:
+	var it := MeshInstance3D.new()
+	var root := (load("res://assets/world3d/kit/sn_smelter_m.glb") as PackedScene).instantiate()
+	it.mesh = (root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	root.free()
+	it.material_override = coals()
+	it.position = Iso3D.place(cell, 0.0)
+	it.position.y = _foot(Vector2(cell) + Vector2(0.5, 0.5))
+	add_child(it)
+	return it
+
+
+## Cave3D and Crypt3D draw these with their rock and walls: no block for them here.
+static func _dungeon_draws(style: String) -> bool:
+	return style == "crypt" or Dungeons.is_cave_style(style)
 
 
 ## A pier with its boats and the town's own lanterns (LampKeeper lights them).
@@ -722,6 +745,14 @@ static func skin(array: String, fire := 0.0) -> ShaderMaterial:
 		m.set_shader_parameter("stored", false)
 		_skins[array] = SetLibrary.outside(m) if array == "library" else SetLibrary.painted(m)
 	return _skins[array]
+
+
+## For a smelter that stands alone: its painted coals glow and flicker as those in a smithy; it has no flame.
+static func coals() -> ShaderMaterial:
+	if not _skins.has("coals"):
+		_skins.coals = skin("models_in").duplicate()
+		_skins.coals.set_shader_parameter("kindled", 1.0)
+	return _skins.coals
 
 
 func finish() -> void:

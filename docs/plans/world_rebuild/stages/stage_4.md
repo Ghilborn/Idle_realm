@@ -196,7 +196,7 @@ gate: -
 **Read first** `GUIDE.md` 5.5. Task S1-10.
 
 **Steps**
-1. Clear, cloudy, mist, rain, storm; snow only high in the mountains. Chosen from the seed, day, hour and biome; changes take five game minutes. No effect on the game's rules.
+1. Clear, cloudy, mist, rain, storm (no snow: owner, 28 December). Chosen from the seed, day, hour and biome; changes take five game minutes. No effect on the game's rules.
 2. Rain: 300 streaks near the camera in one mesh, rings on water and puddles, wetness of ground and roofs rises over a minute and dries slowly. Lamps mirror in wet streets: this is the best night picture of the town, so it should rain there one evening in five.
 3. Mist: two or three large soft planes with slow noise, thicker over water, lit by the sky and the grid; it hides the far edge of the picture.
 4. Storm: wind to double, lightning as a 0.15 s sky flash, dark clouds' shadow.

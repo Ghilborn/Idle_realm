@@ -25,8 +25,8 @@ const SOLID := {"st_stall_stores": 0.6, "st_stall": 0.95, "st_well": 0.85, "st_f
 const FURTHER := 1.9  # an open fire is still seen this much further out, weaker and weaker (owner, 2026-12-27)
 const ROWS := 4  # rows of cells in one go
 const NEAR := 16.0  # units from the hero; what is farther is not reckoned
-const CRYPT := {"wall_torch": [115.0, Color(1.0, 0.65, 0.30), 0.13, 0.75], "wall_alcove_lit": [90.0, Color(1.0, 0.74, 0.42), 0.08, 0.5], "brazier": [155.0, Color(1.0, 0.62, 0.28), 0.14, 0.9],
-	"candle_stand": [85.0, Color(1.0, 0.80, 0.48), 0.06, 0.6], "altar": [110.0, Color(0.76, 0.62, 1.0), 0.05, 0.6]}  # as DungeonKit has them, stronger: no 2D ambient here
+const CRYPT := {"wall_torch": [115.0, Color(1.0, 0.65, 0.30), 0.13, 0.75],
+	"candle_stand": [85.0, Color(1.0, 0.80, 0.48), 0.06, 0.6], "altar": [110.0, Color(0.76, 0.62, 1.0), 0.05, 0.6]}  # as DungeonKit has them, stronger: no 2D ambient here (the braziers are lit by Crypt3D, that sets them to the walls)
 
 
 ## A flame that stays where it is.
@@ -213,6 +213,8 @@ func saw_item(item: Dictionary) -> void:
 			for f: Array in WallLayer.flames(world.generator, d):
 				_add(item, f[0], f[1], f[2])
 		"prop":
+			if (d.get("meta", {}) as Dictionary).get("mine", false) and String(d.kind) == "wall_torch":
+				return  # (Cave3D hangs and lights them)
 			var about: Array = Lighting.PROP_LIGHTS.get(String(d.kind), [])
 			if about.is_empty():
 				_send_thing(item)
@@ -228,7 +230,7 @@ func saw_item(item: Dictionary) -> void:
 		"dungeon":
 			var part: Rect2i = d.rect
 			for e: Dictionary in (d.layout as Dictionary).get("wall_edges", []):
-				if CRYPT.has(String(e.kind)) and part.has_point(e.cell):
+				if CRYPT.has(String(e.kind)) and part.has_point(e.cell) and e.dir.x + e.dir.y < 0:  # (on a wall that shows its face; no torch hangs on the others)
 					_add(item, e.cell, Vector2(e.u, e.v) + Vector2(0.5, 0.5) - Vector2(e.dir) * 0.2, CRYPT[String(e.kind)])
 			for p: Dictionary in (d.layout as Dictionary).get("crypt_props", []):
 				if CRYPT.has(String(p.kind)) and part.has_point(p.cell):

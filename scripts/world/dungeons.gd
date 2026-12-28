@@ -1340,6 +1340,10 @@ static func _build_crypt_layout(layout: Dictionary) -> void:
 
 	layout["wall_edges"] = wall_edges
 	layout["wall_corners"] = wall_corners
+	for i in range(crypt_props.size() - 1, -1, -1):  # no pillars that stand alone (owner, 2026-12-28); the rest was placed round them and stays where it is
+		if String(crypt_props[i].kind).begins_with("pillar_"):
+			blocking_cells.erase(crypt_props[i].cell)
+			crypt_props.remove_at(i)
 	layout["crypt_props"] = crypt_props
 	layout["blocking_cells"] = blocking_cells
 

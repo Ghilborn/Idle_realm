@@ -176,6 +176,9 @@ void fragment() {
 		float h_falloff = exp(-max(at.y - 1.72, 0.0) * 0.36);
 		// Luminance-preserving warm torchlight tone-map: keeps pure rich amber-stone hue at high intensities (zero mustard-yellow shift!)
 		vec3 warm_raw = l0 * vec3(1.16, 0.78, 0.46) * wrap_diff * h_falloff;
+		if (fade_top < 0.5) {  // floors and what stands on them: pools of light with shadows between, not one even brightness
+			warm_raw *= 1.12 * dot(l0, LUMA) / (dot(l0, LUMA) + 0.75);
+		}
 		float warm_lum = dot(warm_raw, LUMA);
 		vec3 warm_diff = warm_raw / (1.0 + warm_lum * 0.34);
 

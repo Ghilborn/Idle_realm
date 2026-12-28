@@ -1510,6 +1510,10 @@
    [
     "2026-12-28 12:50",
     "28 Dec, all in e33144df, held up only by this task: S2-18 = the real town of seed 9 (owner: 'Yes, use a real street'); S2-19 = leaves, moths, sparrows in, owner's yes wanted, swinging signs not made; S2-20 = tools/world3d/shots3d.py, a set takes 2 to 3 minutes; S2-22 = lighter, a few places 0.2 to 14% over (measurements.md); S2-23 = street approved. Next: the owner runs the test app on the phone and sends the figures"
+   ],
+   [
+    "2026-12-28 15:31",
+    "28 Dec: first phone run was at Ultra (12 to 15 fps), measurements.md. Script time cut, the test now runs at Medium by itself; second app is in the draft release, its figures are awaited. Owner: bushes stand still, swinging signs and wind for them wait for a weather update; moths yes; birds second version (pigeons) to be judged."
    ]
   ]
  },

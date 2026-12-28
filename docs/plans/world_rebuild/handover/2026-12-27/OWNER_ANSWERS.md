@@ -47,4 +47,6 @@ Kept up to date by whoever works on it.
 | Counters in one piece | Shops, houses and the garden tavern done; tavern_hearth done (both plans); the coaching inn gets its with version 6; the villa's counter not begun |
 | Garden tavern v6 | Baked, waits for the owner's yes. Its 44 seats can be reached by the floor plan; nobody has walked to them in a town yet |
 | Desert look in all desert cities | Done: on in the 3D view for every desert city (`--desertcity=0` leaves it out) |
+| Castle gate | New cities (layout 9): the street never breaks through a corner of the castle's wall, so an arch always stands there (3 of 12 cities had a hole). Today's towns are frozen: worlds 1 and 3 keep their hole |
+| Weight of the castle quarter | Measured, nothing made lighter yet (seed 7, Medium, 720 x 1280, walls on; limit 180,000 triangles, 120 draws): gate 144,105 by day and 212,746 by night; before it 190,045; north of it 193,312; jail, barracks, armoury and south side by day 133,000 to 159,000. The walls themselves add about 7,000 to 19,000. The owner wants the horse left as it is |
 | Everything else in the table above | Not begun, unless a later line says so |

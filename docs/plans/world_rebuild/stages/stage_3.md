@@ -805,6 +805,8 @@ owns: `scripts/world3d/*`, `docs/plans/world_rebuild/measurements.md`
 size: L
 gate: -
 
+**Owner, 28 December:** speed comes at the end. The runs on the phone are part of S5-26; here only triangles, draws, loading and memory on the PC.
+
 **Goal** The budgets of 8.4 in the worst place of the worst town.
 
 **Read first** `measurements.md`. `GUIDE.md` 8.4. Task S3-08 step 2 (the worst views).

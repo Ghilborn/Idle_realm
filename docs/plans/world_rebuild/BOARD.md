@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**71 of 149 done**, 1 claimed, 0 waiting for the owner, 3 blocked. About 73 hours of work left.
+**77 of 149 done**, 1 claimed, 0 waiting for the owner, 2 blocked. About 70 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (36 of 42 done)
+## Stage 2 (42 of 42 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -69,18 +69,18 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
 | [x] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | approved by the owner: "Yes (phase 2 review page, 27 December 2026)" |
 | [x] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | approved by the owner: "All six styles: castle roof all stone, stone roofs in brick and the desert look approv |
-| [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | 28 Dec: first phone run was at Ultra (12 to 15 fps), measurements.md. Script time cut, the test now runs at Me |
+| [x] | S2-40 | Room for a street on the phone | L | S2-25 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). NOT reached: 17 to |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [x] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | done, commit c9ff0cf: Commit c9ff0cf. w3 test world3d on the pushed state: 53 passed, 0 failed, 4 of them new  |
 | [x] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | done, commit d6bc8bc: Commit d6bc8bc. Tests on the merged state (39fc36e + S2-42): world3d 69 of 69, and taver |
 | [x] | S2-17 | Doors | M | S2-15, S2-35 | coordinator | done, commit 01fe0ba1: Owner's review page, 27 Dec, 22:29: 'Mark everything now indicated no in this document  |
-| [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | - |  |
-| [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |
-| [ ] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | - |  |
+| [x] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). No separate test s |
+| [x] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). Leaves, moths, spa |
+| [x] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). tools/world3d/shot |
 | [x] | S2-21 | Quality steps in the game | M | S2-04, S2-15, S1-15 | helper-houses | done, commit 410f0ae: Pushed as the commit named S2-21 above this one. Tests: world3d 73 of 73, and setting, h |
-| [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
-| [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
+| [x] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). Measured on the ph |
+| [x] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | coordinator | approved by the owner: "Yes, close phase 2 and move speed to the end" |
 
 ## Stage 3 (12 of 35 done)
 

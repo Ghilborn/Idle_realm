@@ -70,6 +70,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-27, late | **Approved:** the garden tavern version 6 and the counters in the shops. City and castle walls are switched on. The mountains are version 6 everywhere, in sandstone in the desert ("All mountains should be v6"), and on |
 | 2026-12-27 | **The coordinator makes all models.** Owner: "None. You do all". The order: walls first. A test build for the phone goes to GitHub "as private draft" |
 | 2026-12-28 | **Underground is in `world3d`** ("Yes, bring it in"). Its fires keep the rules of the towns through `PlaceFires` (`scripts/world3d/place_fires.gd`): a lamp and its flame flicker together, solid things throw shadows, lanterns are out by day. No single pillars in crypts, no snow in the weather |
+| 2026-12-28 | **Phase 2 is closed, and the speed work moves to the end.** Owner: "Yes, close phase 2 and move speed to the end". No phone speed run holds a task up before S5-26, which does all of it (S2-40, S2-22 and the phone part of S3-33). Triangles and draws of every new piece are still counted when it is made |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

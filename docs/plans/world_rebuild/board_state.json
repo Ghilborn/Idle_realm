@@ -755,6 +755,51 @@
    ]
   ]
  },
+ "S2-18": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 16:54",
+  "log": [
+   [
+    "2026-12-28 16:54",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 16:54",
+    "done, commit 64bfed20: \"Yes, close phase 2 and move speed to the end\" (owner, 28 December). No separate test street was built: a real town street stands in for it, on the owner's answer 'Yes, use a real street'."
+   ]
+  ]
+ },
+ "S2-19": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 16:54",
+  "log": [
+   [
+    "2026-12-28 16:54",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 16:54",
+    "done, commit 64bfed20: \"Yes, close phase 2 and move speed to the end\" (owner, 28 December). Leaves, moths, sparrows, pigeons and still greenery are in and approved; swinging signs, wind in bushes and ground mist come with the weather (S4-09)."
+   ]
+  ]
+ },
+ "S2-20": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 16:54",
+  "log": [
+   [
+    "2026-12-28 16:54",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 16:54",
+    "done, commit 64bfed20: \"Yes, close phase 2 and move speed to the end\" (owner, 28 December). tools/world3d/shots3d.py with the set stage2 takes the pictures; the day limits of the critic were not set again."
+   ]
+  ]
+ },
  "S2-21": {
   "state": "done",
   "by": "helper-houses",
@@ -767,6 +812,40 @@
    [
     "2026-12-25 21:48",
     "done, commit 410f0ae: Pushed as the commit named S2-21 above this one. Tests: world3d 73 of 73, and setting, hud, loading screen, saves v5, world cache 10 of 10; whole suite with the coordinator. Four new tests in test_w3_quality.gd. SETTINGS PAGE: quality slider as before (moves the 3D world live), switch 'New 3D world (from the next start of the game)', block size slider (smooth, fine, medium, large; smooth at the far left is the default), seen only with the 3D world on; kept over a restart; --voxel= goes before it. World3DView.wanted() is asked once a run. FIRST START: guess by chip name and memory (quality.json, chips), 3 seconds tried behind the loading screen, stored once; a stored choice is never touched. Run for real only on the software driver (it chose Low); on a phone not yet. WHEN SLOW: under 80% of the goal for 20 s the scale goes down by 5%, never under the step's 'least' (Med 0.80, so Med never softens; Med-High 0.80, High and Ultra 0.85), up again after a good minute, later each time that was too much. The costs and the chip table are estimates. PICTURES review/S2-21: settings screen, block sizes by day and night, six steps. By day the paving is within 5% of the same brightness at all four sizes (it had become much darker in big blocks: cured in ground.gdshader; the night picture is from before the cure). OPEN: on Low and Med-Low there are no sun shadows, so timber in the shade of its own house looks sunlit; the frame rate at the four block sizes was not measured on a phone; no fresh reviewer."
+   ]
+  ]
+ },
+ "S2-22": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 16:54",
+  "log": [
+   [
+    "2026-12-28 16:54",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 16:54",
+    "done, commit 64bfed20: \"Yes, close phase 2 and move speed to the end\" (owner, 28 December). Measured on the phone twice (measurements.md), the limits are missed; the rest is done in S5-26."
+   ]
+  ]
+ },
+ "S2-23": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 16:54",
+  "log": [
+   [
+    "2026-12-28 16:54",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 16:54",
+    "ready for the owner, commit 64bfed20: \"Yes, close phase 2 and move speed to the end\" (owner, 28 December). The owner went through the review pages of 27 and 28 December piece by piece."
+   ],
+   [
+    "2026-12-28 16:54",
+    "approved by the owner: \"Yes, close phase 2 and move speed to the end\""
    ]
   ]
  },
@@ -1483,9 +1562,9 @@
   ]
  },
  "S2-40": {
-  "state": "blocked",
-  "by": "helper-view",
-  "since": "2026-12-25 04:01",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-28 16:54",
   "log": [
    [
     "2026-12-25 04:01",
@@ -1514,6 +1593,18 @@
    [
     "2026-12-28 15:31",
     "28 Dec: first phone run was at Ultra (12 to 15 fps), measurements.md. Script time cut, the test now runs at Medium by itself; second app is in the draft release, its figures are awaited. Owner: bushes stand still, swinging signs and wind for them wait for a weather update; moths yes; birds second version (pigeons) to be judged."
+   ],
+   [
+    "2026-12-28 16:54",
+    "given back: Closed on the owner's word"
+   ],
+   [
+    "2026-12-28 16:54",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-28 16:54",
+    "done, commit 64bfed20: \"Yes, close phase 2 and move speed to the end\" (owner, 28 December). NOT reached: 17 to 21 frames a second on the Pixel 8 at Medium on 28 December. The rest is done in S5-26."
    ]
   ]
  },

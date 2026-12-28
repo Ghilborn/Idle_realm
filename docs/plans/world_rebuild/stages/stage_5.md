@@ -684,6 +684,8 @@ owns: `data/world3d/quality.json`, `scripts/world3d/quality_3d.gd`, `export_pres
 size: L
 gate: -
 
+**Owner, 28 December:** "close phase 2 and move speed to the end". This task now also holds what S2-40 (room on the phone), S2-22 (the street on the phone) and S3-33 (the town on the phone) left open. Start from the last Pixel 8 run at Medium in `measurements.md`: 17 to 21 frames a second, the goal is 30 steady; the app's speed test (`StreetTest`) lists what each part costs. Known to be too heavy besides: the graveyard (685,000 to 744,000 triangles), rails in mines, streets at dusk.
+
 **Goal** Low and Medium are a good game too, and the download is as small as it can be.
 
 **Read first** `GUIDE.md` 8.4, 8.5. All measurements so far.

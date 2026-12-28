@@ -916,8 +916,8 @@ def _build_crypt_entrance(mats: dict):
     add_box_uv((0.0, -0.15, 2.98), (2.48, 4.15, 0.18), (0.16, 0.15, 0.14, L_MORTAR), bevel=0.0)
 
     # 6. TWO MASSIVE WIDE-OPEN OAK (`face_timber` layer 28) & FORGED WROUGHT-IRON (`layer 50`) CATHEDRAL DOORS!
-    for sx, swing_deg in ((-1.0, -64.0), (1.0, 68.0)):
-        hinge = Vector((sx * 1.04, y_front - 0.18, 0.04))
+    for sx, swing_deg in ((-1.0, -128.0), (1.0, 132.0)):
+        hinge = Vector((sx * 1.12, y_front - 0.48, 0.04))
         ang = math.radians(swing_deg)
         ca, sa = math.cos(ang), math.sin(ang)
         door_w = 0.98
@@ -940,12 +940,13 @@ def _build_crypt_entrance(mats: dict):
             add_box_uv(door_pt(d_mid, 0.0, ph * 0.5), (pw - 0.008, 0.10, ph), oak_c, bevel=0.008, jitter=0.002, rot_xyz=(0.0, 0.0, ang), uv_span=1.6)
 
         iron_c = (0.16, 0.16, 0.18, L_IRON)
-        for hz in (0.32, 0.94, 1.54, 1.98):
-            strap_len = door_w * (0.94 if hz < 1.65 else 0.58)
+        for hz in (0.30, 0.90, 1.48):
+            strap_len = door_w * 0.94
             d_str = strap_len * 0.5 + 0.02
             for t_side in (-0.056, 0.056):
                 add_box_uv(door_pt(d_str, t_side, hz), (strap_len, 0.024, 0.075), iron_c, bevel=0.004, jitter=0.0, rot_xyz=(0.0, 0.0, ang))
-        add_cyl_uv(door_pt(door_w * 0.78, -0.08, 1.18), 0.085, 0.085, 0.028, 8, iron_c, rot_xyz=(math.pi * 0.5, 0.0, ang))
+        for t_ring in (-0.078, 0.078):
+            add_cyl_uv(door_pt(door_w * 0.78, t_ring, 1.16), 0.085, 0.085, 0.028, 8, iron_c, rot_xyz=(math.pi * 0.5, 0.0, ang))
 
     # 7. STEEP LAYERED 3D WEATHERED SLATE-SHINGLE GABLE ROOF (`layer 18` library slate!) & STONE RIDGE CRESTING
     slope_w = math.hypot(nave_hw + 0.28, ridge_z - eave_z + 0.14)

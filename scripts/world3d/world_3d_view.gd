@@ -116,6 +116,7 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 	hero = the_hero
 	camera = the_camera
 	zero = world.map_to_local(Vector2i.ZERO)
+	KitHouse.begin()
 	DesertCity.begin(world.generator)
 	Iso3D.origin = Iso3D.origin_for(ground_of(hero.cell))
 	rig.name = "CameraRig3D"

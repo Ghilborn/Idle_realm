@@ -31,6 +31,8 @@ const SNAP_DEFAULTS := {"enabled": true, "shapes": true, "min_segment": 8, "corr
 	"sliver_radius": 10, "hug_radius": 3,
 	"score": {"axis": 1.0, "diag": 2.0, "bend": 4.0, "sliver": 0.5, "hug": 1.0, "relief": 0.5}}
 
+const CASTLE_CORNER := 6  # cells from a corner of the castle's wall where no street breaks through
+
 var lay: SettlementLayout
 var astar := AStarGrid2D.new()
 var _cost: Dictionary
@@ -119,6 +121,10 @@ func _init(layout: SettlementLayout, noise_seed: int, cost_cfg: Dictionary) -> v
 			var k := lay.kind[i]
 			if lay.curved and k == K.WALL and _tower_near(x, y, 3):
 				# A gate is a clean opening: never beside (or round) a wall tower.
+				astar.set_point_solid(c, true)
+				_solid[i] = 1
+				continue
+			if k == K.WALL and int(lay.wall_owner[i]) == SettlementWalls.CASTLE and _castle_corner_near(c):
 				astar.set_point_solid(c, true)
 				_solid[i] = 1
 				continue
@@ -751,6 +757,14 @@ func _tower_near(x: int, y: int, r: int) -> bool:
 		if x >= tr.position.x - r and x < tr.end.x + r and y >= tr.position.y - r and y < tr.end.y + r:
 			return true
 	return false
+
+
+## From layout version 9 on the castle's gate lies in a straight stretch of its wall: an arch cannot turn a corner. (In older towns a street may
+## break through at the corner; they stay as they are.)
+func _castle_corner_near(c: Vector2i) -> bool:
+	if BuildingShape.layout_version < SettlementLayout.NEW_LOTS:
+		return false
+	return lay.castle_wall_polygon.any(func(v: Vector2i) -> bool: return maxi(absi(v.x - c.x), absi(v.y - c.y)) <= CASTLE_CORNER)
 
 
 ## Cells within `limit` (8-neighbour steps) of the wall and its towers; 255 farther away.

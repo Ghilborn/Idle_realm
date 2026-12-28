@@ -21,6 +21,7 @@ var samples: Array = []
 
 
 func _init() -> void:
+	KitHouse.begin()
 	var seed_value := 0
 	var report := false
 	var styles := PackedStringArray(["timber", "fieldstone"])

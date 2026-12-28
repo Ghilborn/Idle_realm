@@ -40,26 +40,10 @@
 },
 "castlestone": {
 	"door_torch": {"mesh": "castlestone_door", "south": [0.58, 1.75, 0.20], "east": [0.47, 1.75, 0.20], "size": 0.26, "about": "the living flame in the torch beside a castle door: x, height, z in its piece, looking south and looking east"},
-	"bays": true, "parapet": 0.24, "up": 0.0, "shift": 0.0, "hatch": [2.0, 2.0], "room": 0.0, "large": 150, "small": 14, "share": 0.5, "most": 7,
+	"about": "all stone, with nothing on it but its chimneys (owner, 2026-12-27)",
+	"parapet": 0.24, "up": 0.0, "hatch": [0.0, 0.0], "room": 0.0,
 	"bricks": ["castle_bricks_a", "castle_bricks_b", "castle_bricks_c", "castle_bricks_d"],
-	"at_corner": [["st_flag_market", -0.56, 0.16, 180, 0.95]],
-	"scenes": {
-		"range": {"size": [2.6, 1.6], "items": [["mi_target_half", -0.62, -0.25], ["mi_dummy_half", 0.75, -0.1, 0], ["st_barrel_lo", 0.12, -0.5, 180, 0.8]]},
-		"butts": {"size": [1.7, 1.6], "items": [["mi_target_half", 0.0, -0.2], ["st_crate_lo", 0.55, 0.45, 8, 0.8]]},
-		"drill": {"size": [1.6, 1.6], "items": [["mi_dummy_half", 0.0, -0.05], ["st_barrel_lo", -0.55, -0.5, 180, 0.8]]},
-		"watch": {"size": [2.6, 1.6], "items": [["st_bench_lo", -0.35, -0.42], ["st_brazier_half", 0.35, 0.35], ["st_crate_lo", 0.95, -0.45, 6, 0.9], ["st_sack_lo", 0.95, 0.15, 0, 0.9]]},
-		"fire": {"size": [1.7, 1.6], "items": [["st_brazier_half", 0.05, 0.05], ["st_barrel_lo", -0.55, -0.5, 0, 0.85], ["st_crate_lo", 0.55, -0.5, 10, 0.85]]},
-		"stores": {"size": [1.7, 1.6], "items": [["st_barrel_lo", -0.52, -0.45, 0], ["st_barrel_lo", 0.02, -0.5, 0], ["st_barrel_lo", -0.3, 0.02, 0, 0.85], ["st_crate_lo", 0.52, -0.3, 0, 1.0], ["st_crate_lo", 0.5, -0.32, 14, 0.8, 0.45], ["st_sack_lo", 0.35, 0.4, 180]]},
-		"chimney": {"size": [0.9, 0.62], "items": [["chimneyroof_castle", 0, 0]]},
-		"casks": {"size": [1.05, 0.55], "items": [["st_barrel_lo", -0.24, 0, 0, 0.9], ["st_crate_lo", 0.28, 0, 0, 0.9]]}
-	},
-	"plans": [
-		{"name": "drill", "arms": true, "scenes": ["range", "butts", "drill"]},
-		{"name": "watch", "scenes": ["watch", "stores", "fire"]},
-		{"name": "stores", "scenes": ["stores", "watch", "fire"]},
-		{"name": "archers", "arms": true, "scenes": ["butts", "drill", "range"]}
-	],
-	"all": ["range", "watch", "stores", "drill", "fire", "butts", "stores"],
-	"last": [["chimney", "back", 0.012], ["casks", "side", 0.012]]
+	"scenes": {"chimney": {"size": [0.9, 0.62], "items": [["chimneyroof_castle", 0, 0]]}},
+	"last": [["chimney", "back", 0.012]]
 }
 }

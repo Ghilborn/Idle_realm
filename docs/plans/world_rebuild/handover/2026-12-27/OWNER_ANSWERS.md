@@ -38,11 +38,15 @@ Kept up to date by whoever works on it.
 | Piece | State |
 |---|---|
 | Adobe and castle houses, castle wall, gate, tower | Merged. City walls stay behind `--walls3d=1` until the castle quarter is lighter |
-| Castle roof | Done: stone bricks from parapet to parapet, no turret, lead, wood or red tiles. Waits for the owner's yes |
-| Flat roof of stone houses | Done: the same bricks in the house's own grey. Waits for the owner's yes |
-| Steps at the timber door | Done: two steps like every other house. Waits for the owner's yes |
-| Shadows of hero, townsfolk, enemies from fires | Done: the nearest eight throw their own outline (`FlameShadow`), the others a soft one. Waits for the owner's yes |
+| Castle roof | **Approved** (27 December), "but don't put stuff on top like training dummies": every loose thing and the flag are gone, only chimneys stand there. Barracks, armoury and jail have the same flat stone brick roof whatever their outline (owner: yes) |
+| Flat roof of stone houses | **Approved** |
+| Steps at the timber door | **Approved** |
+| Shadows of hero, townsfolk, enemies from fires | **Approved** (`FlameShadow`: the nearest eight throw their own outline, the others a soft one) |
 | Lights | Torches of castle doors, city walls and gates got a living flame and light their wall. The others were left as they are |
-| Desert plants | Done: version 4, the tall Joshua tree's green leaves 1.45 times as long, nothing else changed; all six stand in the game. Waits for the owner's look |
+| Desert plants | **Approved**: version 4, the tall Joshua tree's green leaves 1.45 times as long; all six stand in the game |
+| Counters in one piece | Shops, houses and the garden tavern done; tavern_hearth done (both plans); the coaching inn gets its with version 6; the villa's counter not begun |
+| Garden tavern v6 | Baked, waits for the owner's yes. Its 44 seats can be reached by the floor plan; nobody has walked to them in a town yet |
 | Desert look in all desert cities | Done: on in the 3D view for every desert city (`--desertcity=0` leaves it out) |
+| Castle gate | New cities (layout 9): the street never breaks through a corner of the castle's wall, so an arch always stands there (3 of 12 cities had a hole). Today's towns are frozen: worlds 1 and 3 keep their hole |
+| Weight of the castle quarter | Measured, nothing made lighter yet (seed 7, Medium, 720 x 1280, walls on; limit 180,000 triangles, 120 draws): gate 144,105 by day and 212,746 by night; before it 190,045; north of it 193,312; jail, barracks, armoury and south side by day 133,000 to 159,000. The walls themselves add about 7,000 to 19,000. The owner wants the horse left as it is |
 | Everything else in the table above | Not begun, unless a later line says so |

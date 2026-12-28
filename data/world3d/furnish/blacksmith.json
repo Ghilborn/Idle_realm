@@ -3,7 +3,7 @@
 	"layout": [
 		{"type": "forge", "min_cells": 24, "count": 1},
 		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "ground", "stories": 1, "shaped": false, "from_cells": 44, "corner": [[5, 4], [4, 4], [4, 3], [3, 4], [3, 3]]},
-		{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
+		{"type": "bedroom", "min_cells": 6, "count": 1, "floor": "upper", "stories": 2, "corner": [[4, 4], [4, 3], [3, 4], [3, 3]]}
 	],
 	"wing_room": "storeroom",
 	"max_room_cells": 400,
@@ -16,12 +16,12 @@
 			"beside": ["ore_bin"],
 			"corners": ["weapon_rack", "coal_heap", "barrel"],
 			"corners_vary": false,
-			"middle": ["grindstone", "work_table", "steel_bars", "isle_barrels", "work_table", "isle_crates"],
+			"middle": ["grindstone", "work_table", "steel_bars", "isle_barrels", "isle_crates"],
 			"isle_cells": 12,
 			"walls": ["workbench@N", "coal_heap@N", "log_pile@N", "weapon_rack@N", "chest@N", "log_pile@W", "weapon_rack@W"],
-			"front": ["barrel", "steel_bars", "low_crates", "log_pile", "barrel"],
+			"front": ["barrel", "barrel", "log_pile", "low_crates", "steel_bars", "barrel", "log_pile"],
 			"small": ["bucket"],
-			"fill": 0.42
+			"fill": 0.56
 		},
 		"storeroom": {
 			"corners": ["log_pile", "coal_heap", "crate_stack"],

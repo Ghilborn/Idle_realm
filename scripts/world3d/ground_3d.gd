@@ -23,7 +23,7 @@ const MAX_KINDS := 32
 ## game with real stones or blades (tools/world3d/ground_tiles.py; the kind names it as "tile").
 const COPIES := ["turned", "combed", "whole", "stones", "blades"]
 const TILE := "res://assets/world3d/ground/tiles_%s.png"
-const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0]}  # layer, units across: as ground_tiles.py has them
+const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0], "moss": [6, 8.0], "mud": [7, 8.0]}  # layer, units across: as ground_tiles.py has them
 ## The colours of the stones of a paving with their shares, as the old tiles had them (tools/blender/roads4_setts.py).
 const STONES := {
 	"town": {"b4b7bd": 4, "aeb2ba": 3, "babbbd": 2, "b1b4bb": 2, "b8b5af": 2, "a8abb3": 2, "92949b": 1},
@@ -214,7 +214,7 @@ func _look_into(the_world: WorldMap) -> void:
 	_kind_at = world_kind
 	_solid_at = world_solid
 	_ragged_at = world_ragged
-	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) or RockSection.wanted() and RockSection.covers(c) else Grass3D.world_length(the_world, c)
+	length_at = func(c: Vector2i) -> int: return Grass3D.NONE if Mountains3D.wanted() and view != null and view.mountains.is_steep(c) else Grass3D.world_length(the_world, c)
 	_relief_at = the_world.generator.relief_at
 	built_at = world_built
 	_has_relief = the_world.generator.has_relief_in

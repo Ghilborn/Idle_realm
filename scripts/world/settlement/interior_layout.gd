@@ -1728,13 +1728,14 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 	var isles: Array = want.get("middle", [])
 	for k in mini(isles.size(), room.cells.size() / int(want.get("isle_cells", 14))):
 		put.call(String(isles[k]), func(c: Dictionary) -> float: return _isle_worth(fl, ri, c))
-	# The walls from the back corner outward, then the small things. "tag@N", "tag@W": rather on that wall.
+	# The walls from the back corner outward, then the small things. "tag@N", "tag@W": rather on that wall, "tag@N@far": at its far end.
 	var back: Vector2i = room.rect.position
 	for name_: String in (want.get("walls", []) as Array) + (want.get("walls_alone", []) as Array if fl.rooms.size() == 1 else []):
 		var tag := name_.get_slice("@", 0)
 		var side: int = {"N": 2, "W": 1}.get(name_.get_slice("@", 1), 0) if name_.contains("@") else 0
+		var pull := 0.4 if name_.ends_with("@far") else -0.6
 		if _floor_fill(fl, ri) < most:
-			put.call(tag, func(c: Dictionary) -> float: return -INF if c.facing != 1 and c.facing != 2 else -0.6 * _dist(Rect2i(c.pos, c.size), back) + (0.8 if _touches(fl, ri, c) else 0.0) + (3.0 if c.facing == side else 0.0))
+			put.call(tag, func(c: Dictionary) -> float: return -INF if c.facing != 1 and c.facing != 2 else pull * _dist(Rect2i(c.pos, c.size), back) + (0.8 if _touches(fl, ri, c) else 0.0) + (3.0 if c.facing == side else 0.0))
 	for g: Dictionary in want.get("then", []):
 		if room.cells.size() >= int(g.get("from_cells", 0)) and not _piece_of(fl, ri, String(g.of)).is_empty():
 			_beside(fl, ri, g, pieces_cfg, put)
@@ -1809,7 +1810,7 @@ static func _front_worth(fl: Floor, ri: int, c: Dictionary) -> float:
 			return -INF
 	var s := 1.5 * mini(walls, 2)
 	for p: Dictionary in fl.rooms[ri].pieces:
-		s += 1.0 if _rect_dist(Rect2i(p.pos, p.size), r) == 1 else 0.0
+		s += 2.5 if _rect_dist(Rect2i(p.pos, p.size), r) == 1 and p.get("loose", false) else 0.0  # (in a row, as in the pictures)
 	return s
 
 
@@ -1906,7 +1907,20 @@ static func _focal_worth(fl: Floor, ri: int, c: Dictionary) -> float:
 	for d: Vector2i in room.resv:
 		if _dist(r, d) <= 1:
 			s -= 3.0
-	return s
+	return s - 3.0 * _behind(fl, ri, Rect2i(c.pos + DIRS[c.facing] * 3, c.size))  # (its table stands there)
+
+
+## How many cells of r the walls of the bedroom hide, which stands nearer to the viewer.
+static func _behind(fl: Floor, ri: int, r: Rect2i) -> int:
+	var n := 0
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			for k in [1, 2]:
+				var q := Vector2i(x + k, y + k)
+				if Rect2i(0, 0, fl.w, fl.h).has_point(q) and fl.room_of[q.y * fl.w + q.x] >= 0 and fl.room_of[q.y * fl.w + q.x] != ri:
+					n += 1
+					break
+	return n
 
 
 ## The table two cells before the light, in line with it.
@@ -1917,6 +1931,7 @@ static func _group_worth(fl: Floor, ri: int, c: Dictionary, focal: Dictionary) -
 		s += 0.5 if _open_cell(fl, c.pos.x + d.x * (c.size.x if d.x > 0 else 1), c.pos.y + d.y * (c.size.y if d.y > 0 else 1), ri) else 0.0
 	for d: Vector2i in fl.rooms[ri].resv:
 		s -= 1.5 if _dist(r, d) <= 1 else 0.0
+	s -= 1.5 * _behind(fl, ri, r)
 	if focal.is_empty():
 		return s
 	var fr := Rect2i(focal.pos, focal.size)
@@ -1961,6 +1976,7 @@ static func _isle_worth(fl: Floor, ri: int, c: Dictionary) -> float:
 	for p: Dictionary in fl.rooms[ri].pieces:  # (spread over the floor, not in a row)
 		if p.role == "counter" or p.tag == "work_table" or p.tag == "goods_table" or p.tag.begins_with("isle_"):
 			s += minf(_rect_dist(Rect2i(p.pos, p.size), r), 5.0) * 1.1
+	s -= 6.0 * _behind(fl, ri, r)
 	var R: Rect2i = fl.rooms[ri].rect
 	return s - 0.6 * (Vector2(r.position) + Vector2(r.size) * 0.5).distance_to(Vector2(R.position) + Vector2(R.size) * 0.58)
 

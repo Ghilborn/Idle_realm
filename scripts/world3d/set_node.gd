@@ -402,6 +402,8 @@ func _make_fx() -> void:
 		var p := Vector3(f.at[0], f.at[1], f.at[2])
 		var node := Fx3D.make(f.kind, basis * p, float(f.get("size", 1.0)))
 		holder.add_child(node)
+		var by := Vector2(minf(p.x, float(SetLibrary.info(id).size[0]) - p.x), minf(p.z, float(SetLibrary.info(id).size[1]) - p.z))
+		Fx3D.along(node, basis * (Vector3.BACK if by.x < by.y else Vector3.RIGHT))  # (a hearth lies along the wall that is nearest)
 		var group := {"flame": "A", "embers": "A", "sparks": "A", "candle": "B", "moths": "B"}
 		_fx.append([node, group.get(f.kind, ""), "closed" if f.kind == "chimney_smoke" else ("up_in" if p.y > storey else "in")])
 

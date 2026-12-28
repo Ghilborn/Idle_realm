@@ -14,12 +14,12 @@
 			"corners_vary": false,
 			"middle": ["goods_table", "goods_table", "goods_table"],
 			"isle_cells": 16,
-			"walls": ["shelf@W", "shelf@W", "shelf@N", "shelf@N"],
-			"walls_alone": ["stove@N", "desk@N", "cask_rack@N", "shelf@N"],
+			"walls": ["stove@N@far", "desk@N@far", "shelf@W", "shelf@N", "shelf@W"],
+			"walls_alone": ["cask_rack@W", "shelf@N"],
 			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
-			"front": ["grain_barrel", "grain_barrel", "grain_barrel", "grain_sacks", "low_crates", "baskets", "low_crates"],
+			"front": ["grain_barrel", "grain_barrel", "grain_barrel", "baskets", "grain_sacks", "low_crates", "baskets", "low_crates"],
 			"small": [],
-			"fill": 0.55
+			"fill": 0.66
 		},
 		"storeroom": {
 			"corners": ["cask_rack", "shelf"],
@@ -30,7 +30,7 @@
 			"then": [{"tag": "chair", "at": "front", "of": "desk"}],
 			"front": ["grain_barrel", "low_crates", "grain_sacks"],
 			"small": [],
-			"fill": 0.55
+			"fill": 0.66
 		},
 		"bedroom": {
 			"stations": ["bed"],

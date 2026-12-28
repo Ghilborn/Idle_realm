@@ -1,5 +1,5 @@
 extends RefCounted
-## World rebuild: the walls, towers and gates of cities in stone (WallLayer, S3-09), a sample behind --walls3d=1. Found by tests/run_tests.gd.
+## World rebuild: the walls, towers and gates of cities in stone (WallLayer, S3-09), on unless --walls3d=0. Found by tests/run_tests.gd.
 
 const SEEDS := [7, 3]
 
@@ -17,7 +17,7 @@ func _check(cond: bool, msg: String) -> void:
 func cases() -> Array:
 	return [["world3d: city walls join without gaps and every piece of wall has its parts", joined],
 		["world3d: towers and gates of city walls stand where the layout has them and leave the way through free", towers],
-		["world3d: city walls are off without their option", off]]
+		["world3d: city walls are on, and with --walls3d=0 nothing of them is there", off]]
 
 
 static func town_of(seed_value: int) -> SettlementTown:
@@ -122,7 +122,8 @@ static func straight(town: SettlementTown, g: Dictionary) -> bool:
 func off() -> void:
 	var was := WallLayer.on
 	WallLayer.on = -1
-	_check(not WallLayer.wanted(), "city walls are on without --walls3d=1")
+	_check(WallLayer.wanted(), "city walls are off")
+	WallLayer.on = 0
 	var layer := WallLayer.new()
 	_check(not layer.wants("wall"), "the layer takes the walls though it is off")
 	var g := WorldCache.shared(7, GameData.load_json("res://data/world_gen.json"))

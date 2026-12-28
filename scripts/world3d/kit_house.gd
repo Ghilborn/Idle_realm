@@ -59,6 +59,7 @@ const FLOOR := 0.006  # how high a floor lies over the ground of its storey
 const BOARDS := 5  # floor boards beside each other in one cell, as narrow as the old kit's
 const BOARD := 1.75  # how long one is
 const GAP := 0.007  # the joints of all floors
+const COALS: Array[String] = ["sn_forge_m", "sn_smelter_m"]  # models with painted coals or molten metal that glow
 const OAK := [28.5 / 64.0, 1.6, Color(0.47, 0.375, 0.315)]  # the sculpted faces of library_faces.json: the layer a vertex names, how many units its picture covers, the tint
 const FLAG := [26.5 / 64.0, 2.0, Color(0.47, 0.43, 0.365), Color(0.325, 0.30, 0.26)]  # the light stones and the dark ones
 const TILE := [27.5 / 64.0, 3.0, Color(0.50, 0.235, 0.135), Color(0.35, 0.135, 0.095)]
@@ -318,8 +319,20 @@ static func _book() -> Dictionary:
 		for cover: String in LININGS:
 			_numbers["lining" + cover] = _lining(LININGS[cover])
 		_glaze(_numbers.get("lantern", {}))
+		for n in COALS:
+			_kindle(_numbers.get(n, {}))
 	_lock.unlock()
 	return _numbers
+
+
+## Tells what holds painted coals from other models (their layers less a third), so that set_lit.gdshader can let the coals glow and flicker.
+static func _kindle(model: Dictionary) -> void:
+	if model.is_empty():
+		return
+	var c: PackedColorArray = model.arrays[Mesh.ARRAY_COLOR]
+	for i in c.size():
+		c[i].a = (floorf(c[i].a * 64.0) + 0.15) / 64.0
+	model.arrays[Mesh.ARRAY_COLOR] = c
 
 
 ## Tells the glass of a wall lantern from windows (its layer less a quarter) and says in red and green how high and how far across each
@@ -508,6 +521,8 @@ static func _refresh() -> void:
 			_stale[n] = false
 			if n == "lantern":
 				_glaze(_numbers[n])
+			elif n in COALS:
+				_kindle(_numbers[n])
 
 
 # --- asking for a house ------------------------------------------------------------------------------------------------------------
@@ -1593,7 +1608,7 @@ static func _hang_sides(out: Dictionary, m: Made, kinds: Dictionary, whose: Dict
 						need.append_array([c + along, c - along] as Array[Vector2i])
 					if need.any(func(q: Vector2i) -> bool: return full.has(q) or taken.has(q) or doors.has(q) or whose.get(q, -1) != whose[c] or not q in cells) \
 							or not whose.has(c + along) or not whose.has(c - along) \
-							or m.panes[level].any(func(t: Transform3D) -> bool: return Vector2(t.origin.x, t.origin.z).distance_to(a + way * 0.5) < wide * 0.5 + 0.35):
+							or m.panes[level].any(func(t: Transform3D) -> bool: return Vector2(t.origin.x, t.origin.z).distance_to(a + way * 0.5) < wide * 0.5 + 0.30):
 						continue
 					for q in need:
 						taken[q] = true
@@ -2461,7 +2476,9 @@ func _bring_rooms() -> void:
 		for l: Dictionary in _rooms.lights[level]:
 			var in_state := "in" if level == 0 else "up_in"
 			if l.by == "fire":
-				_effect("flame", l.at - _out(l) * 0.35, l.size, "A", in_state)
+				if not l.tag in ["forge", "smelter"]:  # (theirs is a bed of coals that glows by itself: _kindle)
+					_effect("flame", l.at - _out(l) * 0.35, l.size, "A", in_state)
+					Fx3D.along(_fx[-1][0], Vector3.UP.cross(_out(l)))
 				_effect("embers", l.at - _out(l) * 0.3 + Vector3(0.0, 0.1, 0.0), 1.0, "A", in_state)
 			elif l.by != "lantern":  # (a lantern's flame is drawn on its glass: set_lit.gdshader)
 				for c: Vector3 in [Vector3(-0.05, 0.13, 0.02), Vector3(0.06, 0.10, -0.03), Vector3(0.02, 0.07, 0.08)]:

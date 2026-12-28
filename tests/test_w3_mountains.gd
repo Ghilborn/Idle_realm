@@ -17,8 +17,8 @@ func _check(cond: bool, msg: String) -> void:
 func cases() -> Array:
 	return [
 		["world3d: every cave and mine opens in a mountainside", mouths],
-		["world3d: the mountains' rock hides no open ground (sample, off by default)", rocks_hide_nothing],
-		["world3d: the hand-set mountain (version 6) is off by default, its pieces exist and keep their triangle limits", section_pieces],
+		["world3d: the mountains' rock hides no open ground and stands on none", rocks_hide_nothing],
+		["world3d: the rocks of the mountains exist and keep their triangle limits", section_pieces],
 	]
 
 
@@ -58,7 +58,7 @@ func mouths() -> void:
 
 ## The crags, spurs and stones of Mountains3D stand on rock and never rise over the camera's line from the far edge of the mountain.
 func rocks_hide_nothing() -> void:
-	_check(not Mountains3D.wanted(), "the mountains of the 3D view are a sample: off without --mountains3d=1")
+	_check(Mountains3D.wanted(), "the mountains of the 3D view are off")
 	var gen: WorldGenerator = runner.call("_gen", SEEDS[0])
 	var places: Array[Vector2i] = []
 	var bounds := gen.world_bounds()
@@ -77,20 +77,26 @@ func rocks_hide_nothing() -> void:
 	var pieces := 0
 	var kinds := {}
 	for from in places:
-		for foot: bool in [false, true]:
-			var a := m._site_of(Vector2(from), foot)
+		for grid: int in 3:
+			var a := m._site_of(Vector2(from), grid)
 			for y in range(a.y - 12, a.y + 8):
 				for x in range(a.x - 8, a.x + 9):
-					var site := m._site(x, y, foot)
+					var site := m._site(x, y, grid)
 					for e: Array in site.get("list", []):
 						var id: String = (e[0] as String).trim_suffix(Mountains3D.MIRROR)
 						var t: Transform3D = e[1]
-						if not id.begins_with("mo_") or not m.is_rock(Vector2i((site.at as Vector2).floor())):
+						if not id.begins_with("mk_") or not m.is_rock(Vector2i((site.at as Vector2).floor())):
 							continue
 						pieces += 1
 						kinds[id] = true
-						for h: Array in Mountains3D.kit()[id].hides:
-							var q := t * Vector3(h[0], h[1], h[2])
+						_check(absf(wrapf(t.basis.get_euler().y - PI * 0.25, -PI, PI)) < 0.35, "%s is turned too far: its back is open" % id)
+						var flip := -1.0 if (e[0] as String).ends_with(Mountains3D.MIRROR) else 1.0
+						for f: Vector3 in Mountains3D.kit()[id].feet:  # (within its outline: a stone's own toes may touch the grass)
+							var on := t * Vector3(f.x * flip * 0.8, 0.0, f.z * 0.8)
+							var stands := Vector2i(floori(on.x), floori(on.z))
+							_check(m.is_rock(stands) or m._in_niche(stands), "%s at %s stands on open ground at %s" % [id, t.origin, stands])
+						for h: Vector3 in Mountains3D.kit()[id].hides:
+							var q := t * Vector3(h.x * flip, h.y, h.z)
 							var up: float = q.y - (m._ground(Vector2(t.origin.x, t.origin.z)) - m.rise(Vector2(t.origin.x, t.origin.z))) - 0.6  # (the land's own swell between two places)
 							if up <= 0.0:
 								continue
@@ -101,21 +107,11 @@ func rocks_hide_nothing() -> void:
 	world.free()
 
 
-## RockSection (--mountains3d=6): made of pieces that are there, none heavier than its limit, none turned so far that its open back shows.
+## The rocks are there, and none is heavier than its limit.
 func section_pieces() -> void:
-	_check(not RockSection.wanted(), "the hand-set mountain is a sample: off without --mountains3d=6")
-	var kit := RockSection.kit()
-	var seen := {}
-	for t: Dictionary in RockSection.cfg().things:
-		var id: String = t.piece
-		if id.begins_with(RockSection.FLOWER):
-			_check(int(id.trim_prefix(RockSection.FLOWER)) in range(ScatterLayer.FLOWERS.size()), "no such flower: " + id)
-			continue
-		_check(ResourceLoader.exists(Pieces3D.FILES % id), "a piece of the section is missing: " + id)
-		if kit.has(id):
-			_check(absf(t.turn) <= 20.0, "%s is turned by %s degrees: its back is open" % [id, t.turn])
-		seen[id] = true
-	_check(seen.size() > 6, "the section has only %d kinds of pieces" % seen.size())
+	var kit := Mountains3D.kit()
+	for k: Array in (Mountains3D.cfg().crags.pieces as Array) + (Mountains3D.cfg().foot.pieces as Array):
+		_check(ResourceLoader.exists(Pieces3D.FILES % k[0]), "a piece of the mountains is missing: " + k[0])
 	for id: String in kit:
 		var near := Mountains3D.mesh_of(id).get_faces().size() / 3
 		var far := Mountains3D.mesh_of(id, true).get_faces().size() / 3

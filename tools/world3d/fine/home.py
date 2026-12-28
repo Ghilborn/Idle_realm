@@ -502,7 +502,7 @@ def bin_(heap):
     X, Y = np.meshgrid(np.linspace(-w / 2 + .02, w / 2 - .02, n), np.linspace(-d / 2 + .02, d / 2 - .02, n - 2), indexing='ij')
     high = lambda x, y: h - .10 + .17 * np.clip(1 - (x / w * 1.9) ** 2, 0, 1) * np.clip(1 - (y / d * 1.9) ** 2, 0, 1)
     v = np.stack([X, Y, high(X, Y) + .018], -1).reshape(-1, 3)
-    low(v, [q for q in grid(n, n - 2)], True)
+    low(v, [q[::-1] for q in grid(n, n - 2)], True)
     for i in range(150):
         x, y = rnd(w / 2 - .05), rnd(d / 2 - .05)
         lump(x, y, high(x, y) - .014, .036 + abs(rnd(.022)), heap)

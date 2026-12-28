@@ -216,7 +216,7 @@ owns: `tools/world3d/pieces/fort.py`, `data/world3d/pieces/fort.json`, `assets/w
 size: L
 gate: -
 
-**Owner's answers, 27 December, evening:** "Wall looks good." Gate and tower were approved in the morning. The sample was merged on branch `w3-lights`, off without `--walls3d=1`. Left: the gates that stay open gaps, and the weight of the castle quarter.
+**Owner's answers, 27 December, evening:** "Wall looks good." Gate and tower were approved in the morning. The sample was merged on branch `w3-lights`, and on since the owner's yes of the same night (`--walls3d=0`: without). Left: the gates that stay open gaps, and the weight of the castle quarter.
 
 **Goal** City walls that look built, in one language with the castle and the forts.
 

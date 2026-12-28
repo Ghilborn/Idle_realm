@@ -68,7 +68,7 @@ static func dim(d: Dictionary, bog: float) -> Dictionary:
 	var l := life()
 	var sky := Vector3(l.sky[0], l.sky[1], l.sky[2])
 	var sun := Vector3(l.sun[0], l.sun[1], l.sun[2])
-	var night := clampf(1.0 - (d.sky as Vector3).y / 0.4, 0.0, 1.0) * 0.2  # (a little darker still by night)
+	var night := clampf(1.0 - (d.sky as Vector3).y / 0.4, 0.0, 1.0) * float(l.night)
 	d.sky = (d.sky as Vector3).lerp(sky * (1.0 - night), bog)
 	d.sun = (d.sun as Vector3).lerp(sun * (1.0 - night), bog)
 	d.lift = (d.lift as Vector3).lerp(Vector3(0.0, 0.006, 0.012), bog)

@@ -58,12 +58,16 @@ func big_enough() -> void:
 			seen[type] = true
 			var f := SettlementLayout.DIR_NAMES.find(String(b.facing))
 			var size := BuildingShape.local_size(b.rect, f)
+			var own := Vector2i.ZERO  # a finished building has a size of its own, and there are several of a type
+			if String(b.get("set", "")) != "":
+				own = BuildingShape.local_size(Rect2i(Vector2i.ZERO, SetCatalogue.rect_for(b.set, b.facing)), f) - Vector2i(sizes[0].x, sizes[1].x)
+				sizes = [sizes[0] + Vector2i.ONE * own.x, sizes[1] + Vector2i.ONE * own.y]
 			_check(size.x >= sizes[0].x and size.x <= sizes[0].y and size.y >= sizes[1].x, "%s: %s is %s, wants %s" % [tag, type, size, sizes])
 			if not b.has("lot"):
 				_check(type in ["farmhouse", "barn"], "%s: %s has no ground of its own" % [tag, type])  # (a farmstead by the road has the open country)
 				continue
 			var lot := BuildingShape.local_size(b.lot, f)
-			var least := lay.min_footprint(type)
+			var least := lay.min_footprint(type) + own
 			_check(lot.x >= least.x and lot.y >= least.y and (b.lot as Rect2i).encloses(b.rect), "%s: the lot of %s is %s, wants %s" % [tag, type, lot, least])
 			for other in lots:
 				_check(not other.intersects(b.lot), "%s: two lots share ground (%s)" % [tag, type])

@@ -25,7 +25,11 @@ static func choose(town: SettlementTown) -> void:
 	for l: Dictionary in town.layout.lights + town.layout.lamps:
 		lights[Vector2i(l.get("stand", l.cell)) + town.origin] = true
 	var hidden := LightPlan.hidden(town.layout)
-	var gone := {}  # cells of other yards and their rims
+	var gone := {}  # cells of other yards and their rims, and all of every building's place (a villa's own garden is open ground too)
+	for b: Dictionary in town.buildings:
+		for cy in range(b.rect.position.y, b.rect.end.y):
+			for cx in range(b.rect.position.x, b.rect.end.x):
+				gone[Vector2i(cx, cy)] = true
 	for b: Dictionary in town.buildings:
 		if not b.has("lot") or not b.has("door_front") or (cfg().no_yard as Array).has(String(b.type)):
 			continue

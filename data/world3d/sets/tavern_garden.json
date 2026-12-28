@@ -78,7 +78,6 @@
      {"tag": "stool", "cell": [10, 11], "size": [1, 1], "facing": "N", "role": "seat"}]}]
  },
  "since": 9,
- "waits": true,
  "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [

@@ -1,15 +1,15 @@
 class_name Mountains3D
 extends WorldLayer3D
-## The mountains of the 3D view (docs/plans/world_rebuild, S5-07), a SAMPLE behind --mountains3d=1. The game's own mountain (Tile.ROCK, the
-## depth and the height of scripts/world/mountains.gd) becomes one mass of upright grey rock: crags with uneven pointed tops stand in
-## staggered rows that climb with it, each row's feet behind the crests of the row before; spurs, low outcrops and boulders step down into
-## the meadow, with pines among them. Under and between them the ground climbs as bare rock (rise() goes into Ground3D's land).
-## Pieces: tools/world3d/pieces/mountain.py; the boulders are single stones of the owner's Rock Pile, and his whole piles lie at the foot.
+## The mountains of the 3D view (docs/plans/world_rebuild, S5-07), version 6, approved by the owner on 2026-12-27; --mountains3d=0: without them.
+## The game's own mountain (Tile.ROCK, the depth and the height of scripts/world/mountains.gd) becomes separate rocks with gaps between them:
+## boulders and rubble in the meadow at its foot, outcrops and spruces, then buttresses, and peaks behind. Under and between them the ground climbs
+## as bare rock (rise() goes into Ground3D's land). In the desert the same rocks have the hue of sandstone, and no moss and no trees.
+## Pieces: tools/world3d/pieces/rock_kit.py; their backs are open, so they are turned from the camera by 20 degrees at most.
 ## No rock covers ground where somebody can walk: a crest rises no higher than the camera's own line from the mountain's far edge (data,
-## "behind"). Numbers: data/world3d/mountains.json.
+## "behind"), and every foot stands on cells of rock. Numbers: data/world3d/mountains.json.
 
 const FILE := "res://data/world3d/mountains.json"
-const KIT := "res://assets/world3d/pieces/mo_kit.json"
+const KIT := "res://assets/world3d/pieces/mk_kit.json"
 const FAR_BACK := 34  # cells: so far behind a place its far edge is looked for
 const BLOCK := 16
 const NICHE := Vector2i(3, 2)  # cells to each side of a mouth, and behind it, where the mountain stands back for the mouth's own rocks
@@ -17,11 +17,15 @@ const FULL := 5.0  # cells: further in, the rock between the pieces is drawn in 
 const FAR_IN := 34  # cells inside the rock from which it climbs no more
 const MOVE := 1.0  # units the camera may go before it is chosen again what to draw
 const MARGIN := 0.4
-const FAR_VIEW := 32.0  # units high the picture is from which the far meshes do
+const FAR_VIEW := 24.0  # units high the picture is from which the far meshes do
 const DOWN := 1.2247449  # so many units further back on the ground, along x and along z, the camera sees past a point one unit up
 const ACROSS := Vector2(0.70710678, -0.70710678)
 const NEAR := Vector2(0.70710678, 0.70710678)  # towards the camera on the ground
 const MIRROR := "~"  # behind a piece's name: the same turned left to right
+const SPRUCE := "tr_spruce_a"
+const SHAPE := 0.25  # units: how finely a rock's shape in the picture is known
+const LOW := 0.9  # units: what is no higher throws no shadow (it would cost a draw for each kind)
+const TURN := 0.33  # the most a rock is turned (its back is open), 19 degrees
 const TILE := WorldGenerator.Tile
 
 static var on := -1
@@ -29,6 +33,8 @@ static var _cfg := {}
 static var _kit := {}
 static var _stuff: ShaderMaterial
 static var _plain: ShaderMaterial
+static var _dark: ShaderMaterial  # what throws the shadows
+static var _needles: ShaderMaterial
 static var _turned := {}  # name -> the mirrored mesh
 
 var _rock := {}  # cell -> bool
@@ -37,8 +43,7 @@ var _deep := {}  # half cell -> how far inside the rock (cells), pushed about by
 var _blocks := {}  # square of BLOCK cells -> how far each lies from open ground
 var _rise := {}  # half cell -> units
 var _sites := {}  # [which grid, x, y] -> what stands there ({} = nothing)
-var _stops := {}  # cell -> [plant, size]: the pines and bushes of the sites
-var _chunks := {}  # chunk -> Array of [piece, Transform3D, foot, dice, screen frame, on the plain?]
+var _chunks := {}  # chunk -> Array of [piece, Transform3D, foot, dice, screen frame, its height, how much of it is desert (eighths)]
 var _many := {}  # piece -> MultiMeshInstance3D
 var _throws := {}  # piece -> MultiMeshInstance3D: its shadow, thrown by the far mesh
 var _backs := {}  # chunk -> MeshInstance3D: the rock between the pieces
@@ -49,7 +54,7 @@ var _dirty := false
 
 static func wanted() -> bool:
 	if on < 0:
-		on = int("--mountains3d=1" in OS.get_cmdline_user_args())
+		on = int(not "--mountains3d=0" in OS.get_cmdline_user_args())
 	return on == 1
 
 
@@ -59,11 +64,43 @@ static func cfg() -> Dictionary:
 	return _cfg
 
 
-## Of each piece: how high, wide and deep it was made, and the points that reach furthest up in the picture.
+## Of each rock: its triangles near and far with their limits, and the box it fills. Reckoned from its mesh: `hides`, the points that reach furthest
+## up in the picture, and `feet`, the outline of what stands on the ground (a peak's hangs over it and is sunk by its `low`).
 static func kit() -> Dictionary:
 	if _kit.is_empty():
 		_kit = JSON.parse_string(FileAccess.get_file_as_string(KIT))
+		for id: String in _kit:
+			_measure(_kit[id], Pieces3D.mesh_of(id).surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+			_draw_shape(_kit[id], mesh_of(id, true).surface_get_arrays(0))
 	return _kit
+
+
+static func _measure(k: Dictionary, v: PackedVector3Array) -> void:
+	const N := 10
+	var wide := float(k.high[0]) - float(k.low[0])
+	var up: Array[Vector3] = []
+	var most: Array[float] = []
+	var feet: Array[Vector3] = []
+	var far: Array[float] = []
+	for i in N:
+		up.append(Vector3.ZERO)
+		most.append(-INF)
+		feet.append(Vector3.ZERO)
+		far.append(-1.0)
+	for p in v:
+		var i := clampi(int((p.x - float(k.low[0])) / wide * N), 0, N - 1)
+		var reach := p.y * 0.8660254 - p.z * 0.5
+		if reach > most[i]:
+			most[i] = reach
+			up[i] = p
+		if p.y < maxf(float(k.low[1]), 0.0) + 0.7:
+			var r := Vector2(p.x, p.z).length()
+			i = posmod(int(floor(atan2(p.x, p.z) / TAU * N)), N)
+			if r > far[i]:
+				far[i] = r
+				feet[i] = p
+	k["hides"] = up.filter(func(p: Vector3) -> bool: return p != Vector3.ZERO)
+	k["feet"] = feet.filter(func(p: Vector3) -> bool: return p != Vector3.ZERO)
 
 
 func setup(the_view: World3DView) -> void:
@@ -80,12 +117,22 @@ func ready_noise() -> void:
 static func stuff() -> ShaderMaterial:
 	if _stuff == null:
 		_stuff = Ground3D.make_material().duplicate()
-		_stuff.shader = preload("res://shaders/world3d/mountain3d.gdshader")
-		_stuff.set_shader_parameter("rock_a", load("res://assets/world3d/pieces/mo_rock_a.png"))
-		_stuff.set_shader_parameter("rock_b", load("res://assets/world3d/pieces/mo_rock_b.png"))
-		_stuff.set_shader_parameter("grain", load("res://assets/world3d/pieces/mo_grain.png"))
-		_plain = _stuff.duplicate()
+		_stuff.shader = preload("res://shaders/world3d/rock_kit.gdshader")
+		_stuff.set_shader_parameter("rock_n", load("res://assets/world3d/pieces/mk_rock_n.png"))
+		_stuff.set_shader_parameter("rock_c", load("res://assets/world3d/pieces/mk_rock_c.png"))
+		_stuff.set_shader_parameter("grain", load("res://assets/world3d/pieces/mk_grain.png"))
+		_stuff.set_shader_parameter("stone_hue", DesertCity.hue())
+		_dark = _stuff.duplicate()
+		_dark.set_shader_parameter("inward", float(cfg().shadow_inward))
+		_plain = Ground3D.make_material().duplicate()
+		_plain.shader = preload("res://shaders/world3d/mountain3d.gdshader")
+		_plain.set_shader_parameter("grain", load("res://assets/world3d/pieces/mo_grain.png"))
 		_plain.set_shader_parameter("plain", true)
+		_plain.set_shader_parameter("stone_hue", DesertCity.hue())
+		_needles = Conifer3D.material().duplicate()
+		var c: Array = cfg().spruce_tint
+		_needles.set_shader_parameter("dye", Vector3(c[0], c[1], c[2]))
+		_needles.set_shader_parameter("own", 1.0)
 	return _stuff
 
 
@@ -96,8 +143,10 @@ static func plain_stuff() -> ShaderMaterial:
 
 ## The mesh of a piece, also of a mirrored one.
 static func mesh_of(id: String, far := false) -> Mesh:
+	if id.begins_with("tr_"):
+		return Pieces3D.mesh_of(id, int(far))
 	var file := id.trim_suffix(MIRROR)
-	if (far or file.begins_with("st_")) and ResourceLoader.exists(Pieces3D.FILES % (file + "_lo")):
+	if far and ResourceLoader.exists(Pieces3D.FILES % (file + "_lo")):
 		file += "_lo"
 	if not id.ends_with(MIRROR):
 		return Pieces3D.mesh_of(file)
@@ -267,54 +316,49 @@ func is_steep(cell: Vector2i) -> bool:
 	return is_rock(cell) and not is_ledge(cell)
 
 
-## What grows on a cell of the mountain ([] = nothing): the pieces of the woods, by the sites round it.
-func plant_at(cell: Vector2i) -> Array:
-	if not is_rock(cell):
-		return []
-	for y in range(-1, 2):
-		for x in range(-1, 2):
-			for foot: bool in [true, false]:
-				var i := _site_of(Vector2(cell) + Vector2(x, y) * 1.4 + Vector2(0.5, 0.5), foot)
-				_site(i.x, i.y, foot)
-	return _stops.get(cell, [])
-
-
 # --- what stands where ---------------------------------------------------------------------------------------------
-# Two grids that lie as the picture does (across it, and away from the camera): the crags, and closer the small things of the foot.
+# Three grids that lie as the picture does (across it, and away from the camera): the crags, closer the small things of the foot, and closest
+# what fills the gaps: a rock wherever the bare slope would still be seen between the others.
+const CRAGS := 0
+const FOOT := 1
+const GAPS := 2
 
-func _step_of(foot: bool) -> Vector2:
-	var s: Array = cfg().foot.apart if foot else cfg().crags.apart
+func _step_of(grid: int) -> Vector2:
+	var s: Array = [cfg().crags, cfg().foot, cfg().gaps][grid].apart
 	return Vector2(s[0], s[1])
 
 
-func _site_of(at: Vector2, foot: bool) -> Vector2i:
-	var s := _step_of(foot)
+func _site_of(at: Vector2, grid: int) -> Vector2i:
+	var s := _step_of(grid)
 	var y := roundi(at.dot(NEAR) / s.y)
 	return Vector2i(roundi(at.dot(ACROSS) / s.x - (0.5 if y & 1 else 0.0)), y)
 
 
-## What stands at a site: {at, list: [[piece, transform, foot, dice, on the plain?]]}, or {}.
-func _site(x: int, y: int, foot: bool) -> Dictionary:
-	var key := Vector3i(x, y, int(foot))
+## What stands at a site: {at, list: [[piece, transform, foot, dice]]}, or {}.
+func _site(x: int, y: int, grid: int) -> Dictionary:
+	var key := Vector3i(x, y, grid)
+	var foot := grid == FOOT
 	if _sites.has(key):
 		return _sites[key]
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([x, y, foot, world.generator.world_seed])
-	var s := _step_of(foot)
-	var at := ACROSS * (x + (0.5 if y & 1 else 0.0) + rng.randf_range(-0.30, 0.30)) * s.x + NEAR * (y + rng.randf_range(-0.28, 0.28)) * s.y
+	rng.seed = hash([x, y, grid, world.generator.world_seed])
+	var s := _step_of(grid)
+	var at := ACROSS * (x + (0.5 if y & 1 else 0.0) + rng.randf_range(-0.30, 0.30) * (1.0 if foot else 0.6 if grid == CRAGS else 0.2)) * s.x + NEAR * (y + rng.randf_range(-0.28, 0.28) * (1.0 if grid != GAPS else 0.3)) * s.y
 	var out := {}
 	if is_rock(Vector2i(at.floor())):
 		var deep := _deep_at(at)
 		out = {"at": at, "list": []}
 		if foot:
 			_at_foot(at, deep, rng, out.list)
+		elif grid == GAPS:
+			_fill(at, Vector2i(x, y), rng, out.list)
 		else:
 			_crag(at, deep, rng, out.list)
-	elif foot and rng.randf() < float(cfg().strewn[0]) and is_rock(Vector2i((at - NEAR * float(cfg().strewn[1])).floor())) and world.generator.tile_at(Vector2i(at.floor())) in [TILE.GRASS, TILE.TALL_GRASS]:
+	elif foot and rng.randf() < float(cfg().strewn[0]) and is_rock(Vector2i((at - NEAR * float(cfg().strewn[1])).floor())) and world.generator.tile_at(Vector2i(at.floor())) in [TILE.GRASS, TILE.TALL_GRASS, TILE.SAND]:
 		out = {"at": at, "list": []}  # (a small stone that rolled out into the grass: nobody is stopped by it)
-		var id: String = ["mo_stone_a", "mo_stone_b", "mo_stone_c"][rng.randi() % 3]
-		var up := rng.randf_range(0.18, 0.42) / float(kit()[id].high)
-		out.list.append([id, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(up, up, up) * Vector3(1.0, 1.15, 1.0)), Vector3(at.x, _ground(at) - 0.06, at.y)), _ground(at), rng.randf(), true])
+		var id: String = ["mk_boulder_c", "mk_boulder_d", "mk_rubble_a"][rng.randi() % 3]
+		var basis := Basis(Vector3.UP, PI * 0.25 + rng.randf_range(-TURN, TURN)) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.40, 0.75))
+		out.list.append([id, Transform3D(basis, Vector3(at.x, _ground(at), at.y)), _ground(at), rng.randf()])
 	_sites[key] = out
 	return out
 
@@ -334,90 +378,201 @@ func _face(at: Vector2, rng: RandomNumberGenerator) -> float:
 	if out.length() > 0.2:
 		off = wrapf(atan2(out.x, out.y) - PI * 0.25, -PI, PI)
 		off = clampf(off, -1.6, 1.6) * clampf((PI - absf(off)) / 1.2, 0.0, 1.0)
-	return PI * 0.25 + clampf(off * 0.45, -0.62, 0.62) + rng.randf_range(-0.24, 0.24)
+	return PI * 0.25 + clampf(clampf(off * 0.25, -0.24, 0.24) + rng.randf_range(-0.16, 0.16), -TURN, TURN)
 
 
+## A buttress, a peak or an outcrop: the highest there is room for here, as deep as it lies in the mountain.
 func _crag(at: Vector2, deep: float, rng: RandomNumberGenerator, list: Array) -> void:
 	var c: Dictionary = cfg().crags
 	if deep < float(c.from):
 		return
-	var slow := clampf(0.5 + _wander.get_noise_2dv(at * 0.55 + Vector2(300, 0)) * 1.3, 0.0, 1.0)
-	var tall := lerpf(c.high[0], c.high[1], slow) * rng.randf_range(0.80, 1.18)
-	tall *= lerpf(float(c.first), 1.0, smoothstep(float(c.from), float(c.from) + 4.5, deep))
 	var turn := _face(at, rng)
-	var ids: Array = c.pieces if tall > float(c.spur_to) else c.spurs
-	var id: String = ids[rng.randi() % ids.size()]
-	if _stand(id, at, tall, float(c.sunk), turn, rng, list) and rng.randf() < float(cfg().grow.high):
-		var by := at + Vector2(sin(turn), cos(turn)) * rng.randf_range(1.9, 2.6) + ACROSS * rng.randf_range(-1.2, 1.2)
-		if is_rock(Vector2i(by.floor())):
-			_stops[Vector2i(by.floor())] = ["tr_pine_b", rng.randf_range(0.42, 0.62)]
-	if list.is_empty():  # (no room for so much: something low, so that the slope is nowhere bare)
-		_stand("mo_spur_b", at, minf(tall, 3.0), 0.5, turn, rng, list)
-	if list.is_empty():
-		_stand("mo_crop_a", at, 1.6, 0.3, turn, rng, list)
+	var room := allowed(at - NEAR * 1.0, 20.0)
+	for k: Array in c.pieces:  # [piece, so deep inside, so much room, share, least and most scale]
+		if deep >= float(k[1]) and room >= float(k[2]) and rng.randf() < float(k[3]) and _stand(k[0], at, rng.randf_range(k[4], k[5]), turn, rng, list):
+			break
+	if list.is_empty() and not _stand("mk_boulder_b", at, rng.randf_range(1.9, 2.5), turn, rng, list):  # (no room for so much: something low, so that the slope is nowhere bare)
+		_stand("mk_outcrop_a", at - NEAR * 1.2, 0.6, turn, rng, list)
+	if rng.randf() < float(cfg().grow.high) and not _dry(at):
+		_spruce(at + NEAR * rng.randf_range(2.0, 3.4) + ACROSS * rng.randf_range(-3.0, 3.0), rng, list)
 
 
 func _at_foot(at: Vector2, deep: float, rng: RandomNumberGenerator, list: Array) -> void:
 	var f: Dictionary = cfg().foot
 	var cell := Vector2i(at.floor())
 	if deep < 3.2 and (_in_niche(cell + Vector2i(1, 1)) or _in_niche(cell + Vector2i(2, 2)) or _in_niche(cell + Vector2i(2, 0)) or _in_niche(cell - Vector2i(2, 0))):
-		_stand("mo_crop_a" if rng.randf() < 0.45 else "mo_spur_b", at, rng.randf_range(2.0, 3.2), 0.3, _face(at, rng), rng, list)  # (the mountain closes round the rocks of a mouth)
+		_stand("mk_outcrop_a", at, rng.randf_range(0.5, 0.8), _face(at, rng), rng, list)  # (the mountain closes round the rocks of a mouth)
 		return
 	if deep > float(f.to):
 		return
+	if absf(deep - float(cfg().apron) - 0.5) < 1.0 and rng.randf() < float(f.edge[0]):  # (along the line where the bare rock begins)
+		if _stand("mk_outcrop_a", at, rng.randf_range(f.edge[1], f.edge[2]), _face(at, rng), rng, list):
+			return
 	var pick := rng.randf()
 	for k: Array in f.pieces:
 		pick -= float(k[1])
 		if pick >= 0.0:
 			continue
-		if (k[0] as String).begins_with("tr_"):
-			_stops[Vector2i(at.floor())] = [k[0], rng.randf_range(k[2], k[3])]
-		elif (k[0] as String).begins_with("st_"):
-			list.append([k[0], Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(k[2], k[3])), Vector3(at.x, _ground(at), at.y)), 0.0, rng.randf(), true])
+		if k[0] == SPRUCE:
+			if not _dry(at):
+				_spruce(at, rng, list)
 		else:
-			_stand(k[0], at, rng.randf_range(k[2], k[3]) * lerpf(0.75, 1.25, clampf(deep / float(f.to), 0.0, 1.0)), 0.12, PI * 0.25 + rng.randf_range(-0.75, 0.75) if k[0].contains("crop") else rng.randf() * TAU, rng, list)
+			_stand(k[0], at, rng.randf_range(k[2], k[3]), PI * 0.25 + rng.randf_range(-TURN, TURN), rng, list)
 		return
 
 
-## One piece at a place, `tall` units over the ground there and `sunk` in it. It is made smaller where it would hide open ground behind the
-## mountain, and moved back where it would stand on open ground before it. False: there is no room.
-func _stand(id: String, at: Vector2, tall: float, sunk: float, turn: float, rng: RandomNumberGenerator, list: Array) -> bool:
+## Does a rock hide this place? By its own shape and depth as the camera sees it: it may also lie under the slope itself.
+static func _covers(e: Array, place: Vector3) -> bool:
+	var t: Transform3D = e[1]
+	var k: Dictionary = kit()[(e[0] as String).trim_suffix(MIRROR)]
+	var d := ScreenSieve.on_screen(place - t.origin)
+	var p := Vector2(d.x / t.basis.x.length() * (-1.0 if (e[0] as String).ends_with(MIRROR) else 1.0), d.y / t.basis.y.length())
+	var c := Vector2i(((p - (k.shape_from as Vector2)) / SHAPE).floor())
+	var wide: int = k.shape_wide
+	if c.x < 0 or c.y < 0 or c.x >= wide or c.y * wide + c.x >= (k.shape as PackedFloat32Array).size():
+		return false
+	return (place - t.origin).dot(ScreenSieve.TO_CAMERA) < float(k.shape[c.y * wide + c.x]) * t.basis.y.length() - 0.15
+
+
+## The shape of a rock as the camera sees it when it faces it, in squares of SHAPE, without its outermost ones: how near to the camera each lies.
+static func _draw_shape(k: Dictionary, a: Array) -> void:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var q := PackedVector2Array()
+	q.resize(v.size())
+	var box := Rect2(v[0].x, v[0].y * 0.8660254 - v[0].z * 0.5, 0.0, 0.0)
+	for i in v.size():
+		q[i] = Vector2(v[i].x, v[i].y * 0.8660254 - v[i].z * 0.5)
+		box = box.expand(q[i])
+	var wide := ceili(box.size.x / SHAPE) + 1
+	var high := ceili(box.size.y / SHAPE) + 1
+	var full := PackedFloat32Array()
+	full.resize(wide * high)
+	full.fill(-INF)
+	for i in range(0, idx.size(), 3):
+		var tri := PackedVector2Array([(q[idx[i]] - box.position) / SHAPE, (q[idx[i + 1]] - box.position) / SHAPE, (q[idx[i + 2]] - box.position) / SHAPE])
+		var near := INF
+		for n in 3:
+			near = minf(near, v[idx[i + n]].y * 0.5 + v[idx[i + n]].z * 0.8660254)
+		var low := tri[0].min(tri[1]).min(tri[2])
+		var top := tri[0].max(tri[1]).max(tri[2])
+		for y in range(floori(low.y), ceili(top.y) + 1):
+			for x in range(floori(low.x), ceili(top.x) + 1):
+				if x < wide and y < high and full[y * wide + x] < near and Geometry2D.point_is_inside_triangle(Vector2(x + 0.5, y + 0.5), tri[0], tri[1], tri[2]):
+					full[y * wide + x] = near
+	var own := full.duplicate()
+	for y in high:
+		for x in wide:
+			if x == 0 or y == 0 or x == wide - 1 or y == high - 1 or minf(minf(full[y * wide + x - 1], full[y * wide + x + 1]), minf(full[(y - 1) * wide + x], full[(y + 1) * wide + x])) == -INF:
+				own[y * wide + x] = -INF
+	k["shape"] = own
+	k["shape_wide"] = wide
+	k["shape_from"] = box.position
+
+
+## A rock where the bare slope would be seen. Every third site looks first, then the others look at those too: so it matters to nobody which is asked first.
+func _fill(at: Vector2, site: Vector2i, rng: RandomNumberGenerator, list: Array) -> void:
+	if not is_steep(Vector2i(at.floor())) or not _is_bare(at, site):
+		return
+	var turn := _face(at, rng)
+	var place := Vector3(at.x, _ground(at), at.y)
+	var big := rng.randf() < 0.6
+	for k: Array in [["mk_outcrop_a", 0.95] if big else ["mk_boulder_b", 2.1], ["mk_outcrop_a", 0.7], ["mk_boulder_b", 1.6], ["mk_boulder_a", 1.2], ["mk_boulder_c", 1.1]]:
+		if _stand(k[0], at + NEAR * 0.4, float(k[1]) * rng.randf_range(0.9, 1.15), turn, rng, list, true):
+			if _covers(list[-1], place):
+				return
+			list.pop_back()
+
+
+## Would the bare slope be seen at a place: does no rock stand before it in the picture? `site`: the one of the gaps' grid that asks.
+func _is_bare(at: Vector2, site: Vector2i) -> bool:
+	var seen := Vector3(at.x, _ground(at), at.y)
+	var third := posmod(site.x + site.y, 3)
+	for grid: int in 3 if third > 0 else 2:
+		var i := _site_of(at, grid)
+		var down: int = [4, 4, 4][grid]
+		for y in range(i.y - 1, i.y + down):  # (towards the camera: a peak hides what lies 15 cells behind it)
+			for x in range(i.x - 2, i.x + 3):
+				if grid == GAPS and posmod(x + y, 3) >= third:
+					continue
+				for e: Array in _site(x, y, grid).get("list", []):
+					if e[0] != SPRUCE and _covers(e, seen):
+						return false
+	return true
+
+
+## How much of a place is desert, 0 to 1: at its border the rocks turn from grey to sandstone little by little.
+func _sand(at: Vector2) -> float:
+	var n := 0
+	for d: Vector2i in [Vector2i.ZERO, Vector2i(5, 0), Vector2i(-5, 0), Vector2i(0, 5), Vector2i(0, -5), Vector2i(3, 3), Vector2i(-3, -3), Vector2i(3, -3)]:
+		var c := Vector2i(at.floor()) + d
+		n += int(world.generator.biome_at(c) == WorldGenerator.Biome.DESERT)
+	return minf(n / 3.0, 1.0)
+
+
+func _dry(at: Vector2) -> bool:
+	return _sand(at) > 0.0
+
+
+func _spruce(at: Vector2, rng: RandomNumberGenerator, list: Array) -> void:
+	var size := rng.randf_range(cfg().grow.size[0], cfg().grow.size[1])
+	if not is_rock(Vector2i(at.floor())):
+		return
+	var high := mesh_of(SPRUCE).get_aabb().end.y * size
+	if rise(at) > 1.6 or allowed(at, high) < high * 0.9:
+		return
+	list.append([SPRUCE, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, _ground(at) - 0.05, at.y)), _ground(at), rng.randf()])
+
+
+## One rock at a place. It is made smaller where it would hide open ground behind the mountain, and moved back where it would stand on open
+## ground before it. False: there is no room.
+func _stand(id: String, at: Vector2, size: float, turn: float, rng: RandomNumberGenerator, list: Array, wedged := false) -> bool:  # wedged: it sits on the slope between others, not at its foot
 	var k: Dictionary = kit()[id]
-	var high := float(k.high)
-	var up := (tall + sunk) / high
-	var wide := clampf(up * rng.randf_range(0.90, 1.12), 0.74, 1.22) if high > 3.0 else up * rng.randf_range(0.90, 1.15)
-	wide = clampf(wide, up * 0.72, up * 1.55)
-	for _try in 5:
-		var basis := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(wide, up, wide))
-		var open := false
-		for p: Vector2 in [Vector2(0.0, 0.42), Vector2(-0.40, 0.18), Vector2(0.40, 0.18)]:
-			var q := basis * Vector3(p.x * float(k.wide), 0.0, p.y * float(k.deep))
-			var c := Vector2i((at + Vector2(q.x, q.z)).floor())
-			open = open or not (is_rock(c) or _in_niche(c) and _in_niche(c + Vector2i(0, 1)))
-		if open:
-			at -= NEAR * 0.55
+	var tall := size * rng.randf_range(0.88, 1.18)
+	var flip := -1.0 if rng.randf() < 0.5 else 1.0
+	for _try in 7:
+		var basis := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(size, tall, size))
+		var before := false  # does a foot stand on open ground before the mountain, or beside it?
+		var foot := INF
+		for p: Vector3 in k.feet:
+			var q := basis * Vector3(p.x * flip * 0.9, 0.0, p.z * 0.9)
+			var there := at + Vector2(q.x, q.z)
+			var c := Vector2i(there.floor())
+			if not is_rock(c) and not (_in_niche(c) and _in_niche(c + Vector2i(0, 1))):
+				before = true
+				break
+			if p.z > 0.0:
+				foot = minf(foot, _ground(there))
+		if before:
+			at -= NEAR * 0.6
+			size *= 0.95
+			tall *= 0.95
 			if not is_rock(Vector2i(at.floor())):
 				return false
 			continue
-		var ahead := basis * Vector3(0.0, 0.0, 0.40 * float(k.deep))
-		var foot := minf(_ground(at), _ground(at + Vector2(ahead.x, ahead.z)))
-		var land := foot - minf(rise(at), rise(at + Vector2(ahead.x, ahead.z)))
+		foot = minf(foot, _ground(at)) if not wedged else lerpf(minf(foot, _ground(at)), _ground(at), 0.7)
+		var land := _ground(at) - rise(at)
+		var sunk := maxf(float(k.low[1]), 0.0) * tall + (0.3 if tall * float(k.high[1]) > 3.0 else 0.0) + (0.3 * tall * float(k.high[1]) if rise(at) > 0.4 and float(k.high[1]) < 3.0 and not wedged else 0.0)  # (a boulder on the slope lies in it)
 		var pos := Vector3(at.x, foot - sunk, at.y)
 		var fits := 1.0
-		for h: Array in k.hides:
-			var q := pos + basis * Vector3(h[0], h[1], h[2])
-			var may := allowed(Vector2(q.x, q.z), q.y - land) + land
-			if q.y > may + 0.001:
-				fits = minf(fits, (may - pos.y) / maxf(q.y - pos.y, 0.01))
+		for h: Vector3 in k.hides:
+			var q := pos + basis * Vector3(h.x * flip, h.y, h.z)
+			var up := q.y - land
+			if up <= 0.0:
+				continue
+			var may := allowed(Vector2(q.x, q.z), up)
+			if up > may + 0.001:
+				fits = minf(fits, maxf(may + land - pos.y, 0.0) / maxf(q.y - pos.y, 0.01))
 		if fits >= 1.0:
-			if rng.randf() < 0.5 and not k.has("still"):
+			if flip < 0.0:
 				id += MIRROR
-			list.append([id, Transform3D(basis, pos), foot, rng.randf(), foot - land < 0.3])
+			list.append([id, Transform3D(basis, pos), foot, rng.randf()])
 			return true
-		if fits < 0.2 or up * fits * high < 0.7:
+		if fits < 0.35 or size < 0.45 and tall * float(k.high[1]) > 3.0:
 			return false
-		up *= fits * 0.97
-		wide = minf(wide, maxf(up * 1.5, wide * (0.5 + 0.5 * fits)))
+		tall *= maxf(fits, 0.8) * 0.97
+		size = maxf(size * lerpf(1.0, fits, 0.75), tall * 0.8)
+		size = minf(size, tall * 1.35)
 	return false
 
 
@@ -452,8 +607,8 @@ func load_chunk(chunk: Vector2i) -> bool:
 func _stand_all(chunk: Vector2i, share: int, of: int, list: Array) -> void:
 	var n := world.chunk_size
 	var box := Rect2(Vector2(chunk * n), Vector2(n, n))
-	for foot: bool in [false, true]:
-		var s := _step_of(foot)
+	for grid: int in 3:
+		var s := _step_of(grid)
 		var c := box.get_center()
 		var r := n * 0.70710678 + maxf(s.x, s.y)
 		var rows := range(floori((c.dot(NEAR) - r) / s.y), ceili((c.dot(NEAR) + r) / s.y) + 1)
@@ -461,10 +616,11 @@ func _stand_all(chunk: Vector2i, share: int, of: int, list: Array) -> void:
 			if posmod(y, of) != share:
 				continue
 			for x in range(floori((c.dot(ACROSS) - r) / s.x) - 1, ceili((c.dot(ACROSS) + r) / s.x) + 1):
-				var site := _site(x, y, foot)
+				var site := _site(x, y, grid)
 				if not site.is_empty() and box.has_point(site.at):
 					for e: Array in site.list:
-						list.append([e[0], e[1], e[2], e[3], ScreenSieve.frame((e[1] as Transform3D) * _box_of(e[0])), e[4]])
+						var box_ := (e[1] as Transform3D) * _box_of(e[0])
+						list.append([e[0], e[1], e[2], e[3], ScreenSieve.frame(box_), box_.end.y - float(e[2]), roundf(_sand(site.at) * 8.0)])
 
 
 func _box_of(id: String) -> AABB:
@@ -477,6 +633,7 @@ func _back(chunk: Vector2i) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var any := false
+	var sand := -1.0
 	var first := chunk * n * 2
 	var o := Vector2(chunk * n)
 	for y in n * 2:
@@ -493,9 +650,11 @@ func _back(chunk: Vector2i) -> void:
 			var most := 0.0
 			for q: Vector2i in at4:
 				most = maxf(most, rise_at(q))
-			if most <= 0.0:
+			if (most <= 0.0 or is_ledge(cell)) and _from_edge(cell) < float(cfg().apron) + 1.5:  # (further in it covers what lies level, too)
 				continue
 			any = true
+			if y & 1 == 0 and x & 1 == 0 or sand < 0.0:
+				sand = _sand(Vector2(cell))
 			var v: Array[Vector3] = []
 			for q: Vector2i in at4:
 				var at := Vector2(q) * 0.5
@@ -509,7 +668,7 @@ func _back(chunk: Vector2i) -> void:
 				var c := v[tri[2]]
 				st.set_normal((c - a).cross(b - a).normalized())
 				for corner: Vector3 in [a, b, c]:
-					st.set_uv(Vector2.ZERO)
+					st.set_uv(Vector2(sand, 0.0))
 					st.add_vertex(corner)
 	if not any:
 		return
@@ -545,7 +704,6 @@ func free_chunk(chunk: Vector2i) -> void:
 		_rock.clear()
 		_blocks.clear()
 		_sites.clear()
-		_stops.clear()
 
 
 func refresh(chunk: Vector2i, rect: Rect2i) -> void:
@@ -561,7 +719,6 @@ func refresh(chunk: Vector2i, rect: Rect2i) -> void:
 				_deep.clear()
 				_blocks.clear()
 				_sites.clear()
-				_stops.clear()
 				free_chunk(chunk)
 				while not load_chunk(chunk):
 					pass
@@ -587,7 +744,8 @@ func step(_delta: float) -> void:
 	var size := cam.get_viewport().get_visible_rect().size
 	var half := Vector2(cam.size * 0.5 * size.x / maxf(size.y, 1.0), cam.size * 0.5) + Vector2.ONE * (MARGIN + MOVE)
 	var o := Vector3(Iso3D.origin.x, 0.0, Iso3D.origin.y)
-	for m: ShaderMaterial in [stuff(), plain_stuff()]:
+	stuff()
+	for m: ShaderMaterial in [_stuff, _dark, _plain]:
 		m.set_shader_parameter("origin", Vector2(posmod(Iso3D.origin.x, Ground3D.PERIOD), posmod(Iso3D.origin.y, Ground3D.PERIOD)))
 	var mid := ScreenSieve.on_screen(cam.position + o)
 	var picture := Rect2(mid - half, half * 2.0)
@@ -603,8 +761,8 @@ func step(_delta: float) -> void:
 				if not lists.has(e[0]):
 					lists[e[0]] = []
 				lists[e[0]].append(e)
-			if fall != Vector2.INF and (e[0] as String).begins_with("mo_") and not (cam.size > FAR_VIEW and (e[0] as String).begins_with("mo_stone")):
-				var reach := float((e[1] as Transform3D).basis.y.y) * float(kit()[(e[0] as String).trim_suffix(MIRROR)].high) * 0.8  # (what is higher falls on rock anyway)
+			if fall != Vector2.INF and float(e[5]) > LOW:
+				var reach := float(e[5]) * 0.8  # (what is higher falls on rock anyway)
 				if picture.intersects(frame.merge(Rect2(frame.position + fall * reach, frame.size))):
 					if not dark.has(e[0]):
 						dark[e[0]] = []
@@ -632,24 +790,23 @@ func _show(lists: Dictionary, into: Dictionary, shadow: bool, far: bool, o: Vect
 			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 			mi.multimesh.use_custom_data = true
 			mi.multimesh.mesh = mesh_of(id, far)
-			mi.material_override = stuff() if id.begins_with("mo_") else PieceLayer.skin("models_out")
+			mi.material_override = _needles if id == SPRUCE else (_dark if shadow else stuff())
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else \
-				(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if id.begins_with("mo_") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if shadow:
 				mi.layers = FrontLayer.BOTH
 			add_child(mi)
 			into[id] = mi
 		var mm: MultiMesh = into[id].multimesh
-		if id.begins_with("mo_"):
-			var mesh := mesh_of(id, far)
-			if mm.mesh != mesh:
-				mm.mesh = mesh
+		var mesh := mesh_of(id, far)
+		if mm.mesh != mesh:
+			mm.mesh = mesh
 		var all: Array = lists[id]
 		mm.instance_count = all.size()
 		for i in all.size():
 			var t: Transform3D = all[i][1]
 			mm.set_instance_transform(i, Transform3D(t.basis, t.origin - o))
-			mm.set_instance_custom_data(i, Color(all[i][2], all[i][3], 1.0 if all[i][5] else 0.0, 1.0 if id.ends_with(MIRROR) else 0.0))
+			mm.set_instance_custom_data(i, Color(all[i][2], all[i][3], maxf(all[i][5], 0.2), float(id.ends_with(MIRROR)) + 2.0 * float(all[i][6])))
 
 
 ## Pieces and triangles that are drawn now, their shadows too.
@@ -665,4 +822,6 @@ func count() -> Vector2i:
 func finish() -> void:
 	_stuff = null
 	_plain = null
+	_dark = null
+	_needles = null
 	_turned.clear()

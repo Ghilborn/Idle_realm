@@ -67,6 +67,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-27 | **Desert mountains are the same rocks in sandstone colours. Mine and cave mouths turn grey and are built new.** Owner: "They need a full rebuild for new overhaul quality. Need to justify a $100 game" |
 | 2026-12-27 | **Caves, mines, crypts and graveyards stay apart** on `agent/underground`: "No. Other agent is still working" |
 | 2026-12-27 | **From `main` only the weapon tiers and the fix for the sliding feet come over.** No new trees, mushroom trees or plants |
+| 2026-12-27, late | **Approved:** the garden tavern version 6 and the counters in the shops. City and castle walls are switched on. The mountains are version 6 everywhere, in sandstone in the desert ("All mountains should be v6"), and on |
 | 2026-12-27 | **The coordinator makes all models.** Owner: "None. You do all". The order: walls first. A test build for the phone goes to GitHub "as private draft" |
 
 **What "the old system may not limit us" means in practice**

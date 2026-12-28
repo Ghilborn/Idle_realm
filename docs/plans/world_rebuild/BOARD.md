@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**56 of 149 done**, 2 claimed, 1 waiting for the owner, 4 blocked. About 84 hours of work left.
+**60 of 149 done**, 2 claimed, 0 waiting for the owner, 4 blocked. About 80 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (27 of 42 done)
+## Stage 2 (31 of 42 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -46,7 +46,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-02 | The new view beside the game | L | S2-01 | helper-view | done, commit 09d2504a: Commit 09d2504a. w3 test world3d on the merged world3d: 31 of 31. w3 test loading,telep |
 | [x] | S2-03 | Far places and upper floors | M | S2-02 | helper-view | done, commit 4bad0365: w3 test world3d: 43 of 43 (new: upstairs is above, 20 cells and two floors; moving the  |
 | [x] | S2-04 | The ground | L | S2-01 | helper-ground | done, commit ea4bf51: Commit ea4bf51. w3 test ground on the merged world3d: 13 of 13 (four new in tests/test_w |
-| [ ] | S2-05 | A street worth walking on | M | S2-04, S1-14, S2-37 | - | given back: Waits for the owner's yes to the corner (S2-37); the ground tiles are S2-38 |
+| [ ] | S2-05 | A street worth walking on **ready** | M | S2-04, S1-14, S2-37 | - | given back: Waits for the owner's yes to the corner (S2-37); the ground tiles are S2-38 |
 | [x] | S2-06 | Lamps and walls for the light grid | M | S2-02, S1-11 | helper-houses | done, commit 6f269fe: Commit 6f269fe. w3 test world3d on the merged branch: 46 of 47, the one failure was my n |
 | [x] | S2-07 | The catalogue: finished buildings first, the kit second | L | S1-18, S1-07, S1-08 | helper-catalogue | done, commit 3b6772b: w3 test world3d,interior on 3b6772b (after the merge with S2-14's first push): 20 passed |
 | [x] | S2-08 | The stations of smithy and store | M | S1-18, S1-23 | helper-tavern | done, commit 7d03ed9: 7d03ed9. w3 test world3d 47 passed, 2 failed, the two that also fail without it (walker  |
@@ -60,21 +60,21 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-29 | The trees made again (owner approves) | L | S2-14 | helper-hedges | approved by the owner: "Make solid, 1 more pass on all hedges to make leaves more separeted and realistic. The |
 | [x] | S2-30 | The doors | S | S1-18, S1-03 | helper-catalogue | done, commit fcfc4eb: fcfc4eb. Seven kinds (15 pieces, 336 KB), each leaf 224 to 288 triangles; 3 new tests pa |
 | [x] | S2-31 | The previous kit in real 3D: stairs, then one house (owner approves) | L | S2-09 | helper-kit | approved by the owner: "Stairs approved. / 3 fine relief" |
-| [ ] | S2-32 | The library made again (owner approves) **ready** | L | S1-18 | - | sent back: Owner, 27 Dec evening: 'Stone roof should be bricks not whatever that is'. Walls had no remark |
+| [x] | S2-32 | The library made again (owner approves) | L | S1-18 | coordinator | approved by the owner: "Flat roof of stone houses in bricks approved, 27 December; the walls had no remark" |
 | [x] | S2-33 | Daylight and night outdoors | M | S1-18 | helper-light | done, commit baf4e2c: Second round pushed: night calm and grey (light.json, MOON_GREY 0.62, grass greyed by mo |
-| [ ] | S2-34 | Houses with a shape | L | S2-39 | - |  |
-| [ ] | S2-35 | The doors, a second look (owner approves) **ready** | S | S2-30 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. All doors and windows of the six st |
-| [ ] | S2-36 | Green at the foot of walls | M | S2-29, S2-37 | - |  |
-| [ ] | S2-38 | The ground tiles, one by one (owner approves) **ready** | L | S2-04 | - | given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Settled since the last note: dark b |
+| [ ] | S2-34 | Houses with a shape **ready** | L | S2-39 | - |  |
+| [x] | S2-35 | The doors, a second look (owner approves) | S | S2-30 | coordinator | approved by the owner: "Doors look good; the steps at the timber door approved, 27 December" |
+| [ ] | S2-36 | Green at the foot of walls **ready** | M | S2-29, S2-37 | - |  |
+| [~] | S2-38 | The ground tiles, one by one (owner approves) | L | S2-04 | coordinator | 27 Dec: dirt paths Yes. Sand and swamp ground No, version 2 of both made the same night (dunes, moss, mud tile |
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
-| [?] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | ready for the owner, commit a7e76b91: Put to the owner's review by the coordinator, 2026-12-26: the corner's d |
-| [~] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | Owner, 27 Dec evening: castle houses without turret, roof all stone; the wall looks good. Adobe v5, castle v5  |
+| [x] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | approved by the owner: "Yes (phase 2 review page, 27 December 2026)" |
+| [x] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | approved by the owner: "All six styles: castle roof all stone, stone roofs in brick and the desert look approv |
 | [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | PAUSED by the owner. DONE and pushed (ad41bb35): one frame brake instead of two, the 'Find out (4 min)' test.  |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [x] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | done, commit c9ff0cf: Commit c9ff0cf. w3 test world3d on the pushed state: 53 passed, 0 failed, 4 of them new  |
 | [x] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | done, commit d6bc8bc: Commit d6bc8bc. Tests on the merged state (39fc36e + S2-42): world3d 69 of 69, and taver |
-| [ ] | S2-17 | Doors | M | S2-15, S2-35 | - |  |
+| [ ] | S2-17 | Doors **ready** | M | S2-15, S2-35 | - |  |
 | [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | - |  |
 | [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |
 | [ ] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | - |  |

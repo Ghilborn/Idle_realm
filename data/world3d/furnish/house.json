@@ -20,9 +20,9 @@
 			"corners_vary": false,
 			"walls": ["hutch@W", "grain_sacks@W", "shelf@W", "bookshelf@N", "chest@N"],
 			"then": [{"tag": "armchair", "at": "nook", "of": "bookshelf"}, {"tag": "nightstand", "at": "side", "of": "armchair", "from_cells": 26}, {"tag": "kitchen_table", "at": "before", "of": "hutch", "from_cells": 30}],
-			"front": ["grain_barrel", "baskets"],
+			"front": ["grain_barrel", "baskets", "grain_barrel", "low_crates"],
 			"small": [],
-			"fill": 0.5
+			"fill": 0.62
 		},
 		"kitchen": {
 			"group": [{"tag": "kitchen_table"}],

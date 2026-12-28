@@ -43,6 +43,8 @@ class Flame:
 	var dice := 0.0
 	var number := -1  # in the grid, -1 = out
 	var indoors := false
+	var tended := false  # a street lamp of the lamplighter's round
+	var sparse := false
 	var snuffed := false  # by day: a lamplighter looks after it
 
 
@@ -263,6 +265,8 @@ func _add(item: Dictionary, cell: Vector2i, at: Vector2, about: Array, pool := {
 			f.colour *= OPEN_POWER
 	f.dice = dice_of(cell)
 	f.snuffed = item.data.has("flame")
+	f.tended = String(item.data.get("kind", "")) == "lantern"
+	f.sparse = f.tended and is_sparse(cell, bool(item.data.get("weak", false)))
 	f.high = _height(String(item.data.get("kind", "")))
 	f.indoors = _houses.any(func(h: Dictionary) -> bool: return (h.data.rect as Rect2i).has_point(cell))
 	flames.append(f)
@@ -297,6 +301,8 @@ func step(_delta: float) -> void:
 	for f in flames:
 		var at := f.at - o
 		var lit := float(now.lamps) if not f.snuffed else smoothstep(SNUFFED, 0.5, float(now.lamps)) * float(now.lamps)
+		if f.tended:
+			lit *= tended(f.at, float(now.lamps), view.hour, f.sparse)
 		if f.indoors or lit <= DARK or at.distance_to(near) > NEAR + f.reach:
 			_out(f)
 			continue
@@ -321,6 +327,24 @@ static func dice_of(cell: Vector2i) -> float:
 ## How strongly a fire burns that is lit at dusk and put out in the morning.
 static func at_night(lamps: float) -> float:
 	return smoothstep(SNUFFED, 0.5, lamps)
+
+
+const ROUND := 0.025  # the lamplighter: from the first street lamp to the last the lamps of the day gain this much (ten minutes)
+const DUSK := 0.30  # he sets out then, a little after five
+const STREET := 64.0  # cells along x + y from the first lamp of a round to the last
+
+
+## 0..1: how far a street lamp at `at` (cells) is lit by the lamplighter, who goes along the street at dusk and again at dawn. `sparse`: one of
+## those that he puts out after midnight. halo.gdshader reckons the same for the glass.
+static func tended(at: Vector2, lamps: float, hour: float, sparse: bool) -> float:
+	var walk := absf(fposmod((at.x + at.y) / STREET, 2.0) - 1.0)
+	var lit := smoothstep(DUSK + ROUND * walk, DUSK + ROUND * walk + 0.008, lamps)
+	return lit * (1.0 - smoothstep(0.0, 0.03, hour - walk / 6.0)) if sparse and hour < 12.0 else lit
+
+
+## Of the street lamps of a town one in three stays lit all night, the strong ones always.
+static func is_sparse(cell: Vector2i, weak: bool) -> bool:
+	return weak and posmod(cell.x * 7 + cell.y * 13, 3) != 0
 
 
 ## The bright middle of a flame: a torch lights more ground than a candle.

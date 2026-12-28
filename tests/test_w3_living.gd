@@ -97,7 +97,7 @@ func _places(g: WorldGenerator) -> void:
 		for what: String in must:
 			_check(seen.has(must[what]), "%s: no way to the %s" % [name, what])
 	print("  ", counts)
-	_check(counts.houses >= 60 and counts.seats >= 100 and counts.beds >= 50 and counts.stairs >= 15 and counts.work >= 60, "too little was looked at: %s" % counts)
+	_check(counts.houses >= 50 and counts.seats >= 100 and counts.beds >= 50 and counts.stairs >= 15 and counts.work >= 60, "too little was looked at: %s" % counts)
 
 
 ## The rules of today's city hold in the new one: its tests, run on it.

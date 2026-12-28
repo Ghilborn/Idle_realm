@@ -1008,9 +1008,9 @@
   ]
  },
  "S2-32": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 04:35",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-27 22:24",
   "log": [
    [
     "2026-12-25 02:59",
@@ -1079,6 +1079,18 @@
    [
     "2026-12-27 17:04",
     "sent back: Owner, 27 Dec evening: 'Stone roof should be bricks not whatever that is'. Walls had no remark"
+   ],
+   [
+    "2026-12-27 22:24",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-27 22:24",
+    "ready for the owner, commit 5ce00246: kit house tests pass"
+   ],
+   [
+    "2026-12-27 22:24",
+    "approved by the owner: \"Flat roof of stone houses in bricks approved, 27 December; the walls had no remark\""
    ]
   ]
  },
@@ -1126,9 +1138,9 @@
   ]
  },
  "S2-35": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 04:35",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-27 22:24",
   "log": [
    [
     "2026-12-25 02:59",
@@ -1173,11 +1185,23 @@
    [
     "2026-12-26 22:41",
     "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. All doors and windows of the six styles are pushed (d8414c43); timber, fieldstone and log ones stand in approved houses. Sandstone, adobe and castle stone ones go to the owner with their sample houses (S2-39); then this can be closed."
+   ],
+   [
+    "2026-12-27 22:24",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-27 22:24",
+    "ready for the owner, commit 5ce00246: door tests pass"
+   ],
+   [
+    "2026-12-27 22:24",
+    "approved by the owner: \"Doors look good; the steps at the timber door approved, 27 December\""
    ]
   ]
  },
  "S2-37": {
-  "state": "review",
+  "state": "done",
   "by": "helper-houses",
   "since": "2026-12-25 22:45",
   "log": [
@@ -1228,13 +1252,17 @@
    [
     "2026-12-26 22:41",
     "ready for the owner, commit a7e76b91: Put to the owner's review by the coordinator, 2026-12-26: the corner's day and dusk pictures were made on 25 Dec, what was found since is in the notes. Whole suite on a7e76b9: 454 passed. No yes to the corner itself is written down; flower beds, lamps, street things and trees each have theirs."
+   ],
+   [
+    "2026-12-27 23:08",
+    "approved by the owner: \"Yes (phase 2 review page, 27 December 2026)\""
    ]
   ]
  },
  "S2-38": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-25 03:46",
+  "state": "claimed",
+  "by": "coordinator",
+  "since": "2026-12-27 23:08",
   "log": [
    [
     "2026-12-25 03:46",
@@ -1271,11 +1299,19 @@
    [
     "2026-12-26 22:41",
     "given back: Tidied by the coordinator, 2026-12-26, the old helper is gone. Settled since the last note: dark brown soil and standing long grass are in the game, beaches too. Left: look whether any ground kind of step 2 still lacks the owner's yes, then close."
+   ],
+   [
+    "2026-12-27 23:08",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-27 23:08",
+    "27 Dec: dirt paths Yes. Sand and swamp ground No, version 2 of both made the same night (dunes, moss, mud tiles); on the owner's review page, waiting."
    ]
   ]
  },
  "S2-39": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-sandstone",
   "since": "2026-12-26 23:36",
   "log": [
@@ -1358,6 +1394,14 @@
    [
     "2026-12-27 17:04",
     "Owner, 27 Dec evening: castle houses without turret, roof all stone; the wall looks good. Adobe v5, castle v5 and walls v3 are merged from the parked patch on branch w3-lights"
+   ],
+   [
+    "2026-12-27 22:24",
+    "ready for the owner, commit 5ce00246: houses tests pass"
+   ],
+   [
+    "2026-12-27 22:24",
+    "approved by the owner: \"All six styles: castle roof all stone, stone roofs in brick and the desert look approved, 27 December\""
    ]
   ]
  },

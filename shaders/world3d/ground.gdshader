@@ -34,6 +34,10 @@ const float SOIL = 3.0;  // the tile of brown soil: the cut edge of the turf sho
 const float HIGH = 0.12;  // units: how high 1 is in a tile of stones,
 const float HIGH_BLADES = 0.18;  // and in one of blades
 const float TAN = 1.2247449;  // how far the camera's line runs in x and z while it climbs one unit
+const float SAND = 4.0;  // the tile of sand,
+const float DUNES = 5.0;  // and the one of its backs: tools/world3d/ground_tiles.py dunes()
+const float DUNES_WIDE = 24.0;  // units across
+const float HIGH_DUNES = 0.60;
 const vec3 EARTH = vec3(0.070, 0.053, 0.038);
 
 varying vec3 world_pos;
@@ -122,6 +126,9 @@ vec2 stone_of(int k, vec2 c, out vec2 dice) {
 // The blades of kind `k` at a place, without a repeat to be seen: two copies, one shifted, in big ragged patches. `high` in units.
 void blades(int k, vec2 c, vec2 dx, vec2 dy, float slow, bool blocky, out vec3 alb, out vec4 nr, out float high) {
 	vec3 uv = vec3(c * look[k].z, look[k].x);
+	if (look[k].x == SAND) {  // the wind's ripples bend
+		uv.xy += textureLod(drifts, c / 96.0, 0.0).rg * 0.45;
+	}
 	dx *= look[k].z * 0.75;  // (a little sharper than the smallest copies would have it: single blades and crumbs)
 	dy *= look[k].z * 0.75;
 	if (blocky) {
@@ -136,7 +143,7 @@ void blades(int k, vec2 c, vec2 dx, vec2 dy, float slow, bool blocky, out vec3 a
 	alb = mix(textureGrad(tiles_albedo, uv, dx, dy).rgb, textureGrad(tiles_albedo, uv2, dx, dy).rgb, t) * tone[k].rgb;
 	if (edge[k].w < 0.6) {  // sand: its ripples are only just there, and fade where the wind did not reach
 		vec3 mean = textureLod(tiles_albedo, uv, 7.0).rgb * tone[k].rgb;
-		alb = mix(mean, alb, clamp(0.38 + slow * 2.4, 0.12, 0.75));
+		alb = mix(mean, alb, clamp(0.85 + slow * 2.4, 0.45, 1.0));
 	}
 	sh = mix(sh, sh2, t);
 	high = sh.b * HIGH_BLADES;
@@ -148,6 +155,13 @@ float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
 	p += dot(p, p.yx + 33.33);
 	return fract((p.x + p.y) * p.x);
+}
+
+// The backs of sand at a place: how they face (x, z), how high, how open. Two copies lie in slow patches, so none is seen twice.
+vec4 dunes_at(vec2 c, vec2 dx, vec2 dy, float t) {
+	vec4 a = textureGrad(tiles, vec3(c / DUNES_WIDE, DUNES), dx / DUNES_WIDE, dy / DUNES_WIDE);
+	vec4 b = textureGrad(tiles, vec3(c / DUNES_WIDE + vec2(0.41, 0.23), DUNES), dx / DUNES_WIDE, dy / DUNES_WIDE);
+	return mix(a, b, t);
 }
 
 bool leaf_is_loose(int k) {  // sand, pebbles, a bank
@@ -432,8 +446,9 @@ void fragment() {
 		if (worn < 0.5 && border && beside >= 0 && tone[beside].a > tone[leaf].a + 0.02) {
 			leaf_nr.a *= 1.0 - 0.45 * smoothstep(0.30, 0.0, lead);  // in the shade of the grass
 		}
-		leaf_alb *= 1.0 + slow.z * 0.60 + slow.y * 0.26;
-		leaf_alb *= mix(vec3(1.0), vec3(1.22, 1.0, 0.72), clamp(slow.x * 2.2, -0.6, 1.0));  // here drier, there greener
+		float even = look[leaf].x == SAND ? 0.25 : 1.0;  // (sand gets its light and dark from its backs)
+		leaf_alb *= 1.0 + (slow.z * 0.60 + slow.y * 0.26) * even;
+		leaf_alb *= mix(vec3(1.0), vec3(1.22, 1.0, 0.72), clamp(slow.x * 2.2, -0.6, 1.0) * even);  // here drier, there greener
 		alb = mix(alb, leaf_alb, t);
 		grassy = t;
 		nr = mix(nr, leaf_nr, t);
@@ -459,6 +474,28 @@ void fragment() {
 		float near = smoothstep(0.34, 0.10, abs(kerb.r - 0.5) * 3.643);
 		nr.a *= 1.0 - 0.45 * near;
 		alb *= 1.0 - 0.18 * near;
+	}
+	// Sand lies in backs with sharp crests: they lean the light, throw their shade, and the wind ripples only their long sides.
+	float back = 0.0;
+	float dune_t = 0.0;
+	float dune_high = 0.0;
+	vec2 dune_lean = vec2(0.0);
+	if (leaf >= 0 && look[leaf].x == SAND && !blocky) {
+		back = smoothstep(0.05, 0.9, border ? lead : 1.0) * smoothstep(0.15, 0.95, open) * (0.45 + 0.75 * smoothstep(-0.22, 0.22, slow.z));
+		back *= smoothstep(0.02, 0.60, at.y - water_up) * (1.0 - 0.85 * soft.y);
+		dune_t = smoothstep(-0.10, 0.10, drift.r + fine.r * 0.05);
+		vec4 d = dunes_at(c, dx, dy, dune_t);
+		vec3 what = mix(textureGrad(tiles_albedo, vec3(c / DUNES_WIDE, DUNES), dx / DUNES_WIDE, dy / DUNES_WIDE).rgb, textureGrad(tiles_albedo, vec3(c / DUNES_WIDE + vec2(0.41, 0.23), DUNES), dx / DUNES_WIDE, dy / DUNES_WIDE).rgb, dune_t);
+		vec2 way = d.rg * 2.0 - 1.0;
+		dune_lean = way / max(sqrt(max(1.0 - dot(way, way), 0.0)), 0.35) * back * 1.9;
+		dune_high = d.b;
+		vec3 mean = textureLod(tiles_albedo, vec3(0.5, 0.5, SAND), 7.0).rgb * tone[leaf].rgb;
+		float slip = clamp(what.g * back, 0.0, 1.0);  // the steep side is smooth: its sand has just slid down
+		alb = mix(alb, mean * 0.96, slip * 0.75);
+		nr.xy *= 1.0 - slip * 0.8;
+		alb *= mix(vec3(1.0), mix(vec3(0.74, 0.66, 0.56), vec3(1.18, 1.18, 1.14), smoothstep(0.02, 0.80, d.b)), back);
+		nr.a *= mix(1.0, 0.72 + 0.28 * d.a * smoothstep(-0.05, 0.35, d.b), back);
+		nr.xy += dune_lean;
 	}
 	// Rain: everything darkens, and water stands in the joints and the dips.
 	float pool = 0.0;
@@ -521,12 +558,23 @@ void fragment() {
 		}
 		sunny = mix(1.0, sunny, detail);
 	}
+	if (back > 0.01) {  // the shade of a crest on what lies behind it, seen from the sun
+		vec2 way = -w3_sun_dir.xz / max(length(w3_sun_dir.xz), 1e-3);
+		float climb = max(-w3_sun_dir.y, 0.12) / max(length(w3_sun_dir.xz), 1e-3) * 0.36 / HIGH_DUNES;  // (lower than it stands: long shadows make the land)
+		float dark = 0.0;
+		for (float s = 0.14; s < 2.6; s *= 1.8) {
+			dark = max(dark, dunes_at(c + way * s, dx, dy, dune_t).b - dune_high - climb * s);
+		}
+		dark = smoothstep(0.0, 0.10, dark * back);
+		sunny *= 1.0 - 0.85 * dark;
+		lit *= 1.0 - 0.22 * dark;
+	}
 	sunny *= shade;
 	ALBEDO = alb;
 	ROUGHNESS = nr.b * (1.0 - 0.5 * wet);
 	gloss = 0.05 + 0.22 * wet + (relief >= 0.0 ? 0.05 : 0.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
-	vec3 hill = hill_light(wn, w3_sun_dir);
+	vec3 hill = hill_light(normalize(wn + vec3(dune_lean.x, 0.0, dune_lean.y) * 0.8), w3_sun_dir);
 	ALBEDO = alb * hill;
 	EMISSION = alb * lit * hill + shine;
 }

@@ -66,6 +66,14 @@ static func make(kind: String, at: Vector3, size := 1.0) -> Node3D:
 	return gi
 
 
+## Lays an open fire along its hearth: `way` is the direction of the back wall on the ground (none: as round as a campfire).
+static func along(node: Node3D, way: Vector3) -> void:
+	if String(node.get_meta("kind", "")) == "flame" and way.length() > 0.1:
+		way = way.normalized()
+		var lie := Vector2(way.x - way.z, way.x + way.z) * 0.70710678  # across the picture, towards the camera
+		(node as GeometryInstance3D).set_instance_shader_parameter("lie", lie if lie.x >= 0.0 else -lie)
+
+
 ## The lowest quality step draws its smoke with half the looks into the picture.
 static func plain(on: bool) -> void:
 	_material("fx_plume", {}).set_shader_parameter("simple", on)

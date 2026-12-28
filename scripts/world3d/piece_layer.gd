@@ -33,6 +33,7 @@ static var _cfg := {}
 static var _street := {}
 static var _spot: ShaderMaterial
 static var _shine: ShaderMaterial
+static var _shine_street: Array[ShaderMaterial] = []  # of street lamps: those that burn all night, those that go out after midnight
 static var _shine_open: ShaderMaterial  # round an open fire: no glass that glows in its middle
 var _fires := {}  # flame of a brazier -> its number for FireLight
 static var _flat: PlaneMesh
@@ -241,6 +242,10 @@ func step(delta: float) -> void:
 	if _corner != null and _corner.set_up(view):
 		_corner = null
 	_shine.set_shader_parameter("power", float(view.clock.now.lamps))
+	for m in _shine_street:
+		m.set_shader_parameter("power", float(view.clock.now.lamps))
+		m.set_shader_parameter("hour", view.hour)
+		m.set_shader_parameter("zero", Vector2(Iso3D.origin))
 	_shine_open.set_shader_parameter("power", 0.45 * float(view.clock.now.lamps))
 	_burn()
 	if _drawn_for != Quality3D.step:  # (another step has more or fewer flowers)
@@ -276,16 +281,8 @@ func shift(by: Vector3) -> void:
 
 ## What grows on a cell goes into `into`. `at`: the cell in its chunk.
 func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
-	if RockSection.wanted() and RockSection.covers(cell, true):
-		return
-	if Mountains3D.wanted() and view.mountains.is_rock(cell):
-		var p := view.mountains.plant_at(cell)
-		if not p.is_empty():
-			var up_ := view.ground.height_at(Vector2(cell) + Vector2(0.5, 0.5))
-			if not into.has(p[0]):
-				into[p[0]] = []
-			into[p[0]].append(Transform3D(Basis(Vector3.UP, _turn(p[0], world.generator.cell_random(cell, 75))).scaled(Vector3.ONE * float(p[1])), Vector3(at.x, up_, at.y)))
-		return
+	if Mountains3D.wanted() and view.mountains != null and view.mountains.is_rock(cell):
+		return  # (its own spruces stand there)
 	var code := plant_of(world.generator, cell)
 	var desert := DesertCity.at(world.generator, cell)
 	if code == "":
@@ -355,6 +352,10 @@ static func _spots() -> void:
 	_spot.shader = preload("res://shaders/world3d/contact.gdshader")
 	_shine = ShaderMaterial.new()
 	_shine.shader = preload("res://shaders/world3d/halo.gdshader")
+	_shine_street = [_shine.duplicate(), _shine.duplicate()]
+	for i in 2:
+		_shine_street[i].set_shader_parameter("tended", 1.0)
+		_shine_street[i].set_shader_parameter("sparse", float(i))
 	_shine_open = _shine.duplicate()
 	_shine_open.set_shader_parameter("glass", 0.0)
 	_flat = PlaneMesh.new()
@@ -393,6 +394,9 @@ func add_item(item: Dictionary) -> Variant:
 		turn = float(posmod(hash([item.cell, "stone"]), 80) - 40)
 	_set_pieces(node, list, turn)
 	_set_on_fire(node, list, item.cell)
+	if kind == "lantern":
+		for shine: Node in node.find_children("Shine", "MeshInstance3D", true, false):
+			(shine as MeshInstance3D).material_override = _shine_street[int(LampKeeper.is_sparse(item.cell, bool(item.data.get("weak", false))))]
 	if cfg().sized.has(kind):
 		node.scale = Vector3.ONE * float(item.data.get("size", cfg().sized[kind])) / float(cfg().sized[kind])
 	if kind.begins_with("stall") or kind.begins_with("chest"):

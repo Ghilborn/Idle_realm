@@ -281,6 +281,8 @@ gate: -
 
 **Owner's answers, 27 December, evening:** Desert mountains are the same rocks in sandstone colours. The entrances of mines and caves turn grey and are built new: "They need a full rebuild for new overhaul quality. Need to justify a $100 game". One sample first.
 
+**Built ahead of its turn (27 December):** version 6 is approved ("All mountains should be v6, with mountains in desert being same but sandstone hue"), stands everywhere and is on; `--mountains3d=0` leaves it out. `Mountains3D` sets rocks in three grids: crags, foot, and gaps (a rock wherever the bare slope would be seen). Open: the grey entrances, and the weight beside the mine (seed 4242, cell 736,58: 263,511 triangles without any mountain).
+
 **Goal** Real massifs: cliffs, ledges, scree, snow, that open where the hero walks and mines.
 
 **Read first** `scripts/world/mountains.gd` (`height`, `zone`, `is_rock`, `nearest_rock`), `mountain_mesh.gd`. `reference_art/world/`.

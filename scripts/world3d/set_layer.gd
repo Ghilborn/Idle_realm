@@ -17,6 +17,7 @@ const EMBERS := 0.3  # the fires after midnight
 const BED := 0.6  # hours: so long there is still light in the bedroom when it is dark downstairs
 const EARLY := {"blacksmith": 1.6, "tavern": 1.4, "inn": 1.4, "provisioner": 1.1, "fishmonger": 1.8}  # hours before dawn that work begins there
 const LIT_EVERY := 12  # cells from door to door: never a longer dark stretch
+const UNSEEN_STEP := 0.3  # seconds: and one that is not in the picture
 const STILL_STEP := 0.066  # seconds: a house where nothing opens or shuts only flickers
 const NIGHT_LIFE := ["tavern", "inn", "brothel"]  # never dark
 const MAIN_USEC := 3000
@@ -178,6 +179,7 @@ func _free(h: Lot) -> void:
 		if _at[c] == h:
 			_at.erase(c)
 	if h.node != null:
+		_others_for += 1
 		h.node.queue_free()
 	elif h.kind == "kit":
 		KitHouse.problem_of(h.b)
@@ -258,6 +260,7 @@ func _put(h: Lot) -> void:
 	add_child(h.node)
 	h.node.join(view.grid)
 	made += 1
+	_others_for += 1
 	var top := 0.0
 	for mi: MeshInstance3D in h.node._parts.values():
 		if mi.mesh != null:
@@ -273,11 +276,10 @@ func _put(h: Lot) -> void:
 
 ## Which houses stand there. (Only those of the kit: a finished set can have an open yard.)
 func _know_covers() -> void:
-	var there := houses.filter(func(h: Lot) -> bool: return h.node != null and h.kind == "kit")
-	var key := hash([there.map(func(h: Lot) -> int: return h.node.get_instance_id()), _others_for])
-	if key == _covered:
+	if _covered == _others_for:
 		return
-	_covered = key
+	_covered = _others_for
+	var there := houses.filter(func(h: Lot) -> bool: return h.node != null and h.kind == "kit")
 	covers_for += 1
 	covers.clear()
 	for h: Lot in there:
@@ -343,7 +345,8 @@ func step(delta: float) -> void:
 			h.node.swing(open_)
 		_light(h, delta)
 		h.waited += delta
-		if moves or h == open_house or delta == 0.0 or h.waited > STILL_STEP or h.node.busy():
+		var seen_ := not (h.node is KitHouse) or (h.node as KitHouse).in_picture()
+		if moves or h == open_house or delta == 0.0 or h.waited > (STILL_STEP if seen_ else UNSEEN_STEP) or seen_ and h.node.busy():
 			h.node.lamps = float(view.clock.now.lamps)
 			h.node.step(h.waited)
 			h.waited = 0.0

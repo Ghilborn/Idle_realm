@@ -25,6 +25,8 @@ var _to_seat := {}  # Node3D -> its place in cells: put up before the ground und
 var _to_plant := {}  # chunk -> true: planted before its ground was as it stays
 var _again := {}  # chunk -> true: something changed there
 var _stalls := {}  # Node3D -> [item, what it shows now]
+var _to_choose := 0  # what is still to be chosen for the picture as it is now: 2 = the small things and the grass, 1 = the grass
+var _chosen_at := Vector2.INF  # the middle of the picture the plants were chosen for
 var _drawn_for := -1  # the quality step the flowers were planted for
 var _look_again := 0.0  # seconds until the hero's stall is looked at again
 var _corner := CornerLook.make()  # null: the town as the generator made it
@@ -130,30 +132,34 @@ func load_chunk(chunk: Vector2i) -> bool:
 			return false
 		if not FlowerBeds.go_on(view, job[2], job[0]):
 			return false
-		var at_walls: Array = WallGreen.houses(world.generator, Rect2i(chunk * n, Vector2i(n, n))) if WallGreen.wanted() else []
+		if job.size() < 4:
+			job.append(WallGreen.houses(world.generator, Rect2i(chunk * n, Vector2i(n, n))) if WallGreen.wanted() else [])
+		var at_walls: Array = job[3]
 		for h: Array in at_walls:
 			KitHouse.request(h[1])
 		if not at_walls.all(func(h: Array) -> bool: return KitHouse.ready(h[1])):
+			waiting = true
+			return false
+		if job.size() < 5:  # (what is left takes some milliseconds: a part a frame)
+			job.append(0)
+		job[4] += 1
+		if job[4] == 1:
+			_at_houses(chunk, job[0], at_walls)
+			return false
+		if job[4] == 2:
+			if Hedges3D.on():
+				_hedges(chunk, job[0])
+			_to_plant.erase(chunk)
+			if view != null and view.ground != null and not view.ground.is_settled(chunk * n) and (not job[0].is_empty() or String(world.generator.pois.poi_at(chunk * n + Vector2i(n, n) / 2).get("type", "")) == "village"):
+				_to_plant[chunk] = true
+			for list: Array in job[0].values():  # everything stands on the ground as it is drawn: beside a path that lies lower than the land does
+				for i in list.size():
+					var t: Transform3D = list[i]
+					t.origin.y = _foot(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5))
+					list[i] = t
 			return false
 		_half.erase(chunk)
 		_again.erase(chunk)
-		FlowerBeds.at_doors(world.generator, Rect2i(chunk * n, Vector2i(n, n)), job[0])
-		for h: Array in at_walls:
-			WallGreen.plant(world.generator, h[0], h[1], KitHouse.pieces_of(h[1]), Rect2i(chunk * n, Vector2i(n, n)), job[0])
-		if view.lamps != null:
-			for id: String in job[0]:
-				if id.contains("bed"):
-					job[0][id] = (job[0][id] as Array).filter(func(t: Transform3D) -> bool: return not view.lamps.by_lamp(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5), float(cfg().street_lamps.bare)))
-		if Hedges3D.on():
-			_hedges(chunk, job[0])
-		_to_plant.erase(chunk)
-		if view != null and view.ground != null and not view.ground.is_settled(chunk * n) and (not job[0].is_empty() or String(world.generator.pois.poi_at(chunk * n + Vector2i(n, n) / 2).get("type", "")) == "village"):
-			_to_plant[chunk] = true
-		for list: Array in job[0].values():  # everything stands on the ground as it is drawn: beside a path that lies lower than the land does
-			for i in list.size():
-				var t: Transform3D = list[i]
-				t.origin.y = _foot(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5))
-				list[i] = t
 		_plants.set_chunk(chunk, job[0], cfg().foot, LIFT)
 		_mark(chunk)
 		_soften(chunk, job[0])
@@ -163,6 +169,18 @@ func load_chunk(chunk: Vector2i) -> bool:
 			_plant(chunk * n + Vector2i(x, y), Vector2(x, y), job[0])
 	job[1] += ROWS
 	return false
+
+
+## What grows at the doors and up the walls of the houses, and none of the beds in the way of a street lamp.
+func _at_houses(chunk: Vector2i, into: Dictionary, at_walls: Array) -> void:
+	var n := world.chunk_size
+	FlowerBeds.at_doors(world.generator, Rect2i(chunk * n, Vector2i(n, n)), into)
+	for h: Array in at_walls:
+		WallGreen.plant(world.generator, h[0], h[1], KitHouse.pieces_of(h[1]), Rect2i(chunk * n, Vector2i(n, n)), into)
+	if view.lamps != null:
+		for id: String in into:
+			if id.contains("bed"):
+				into[id] = (into[id] as Array).filter(func(t: Transform3D) -> bool: return not view.lamps.by_lamp(Vector2(chunk * n) + Vector2(t.origin.x + 0.5, t.origin.z + 0.5), float(cfg().street_lamps.bare)))
 
 
 ## Hedges, bushes and clumps of flowers throw shadows from the lamps, as long as they are high: the tallest of each cell is enough.
@@ -278,10 +296,23 @@ func step(delta: float) -> void:
 		if again:
 			view.front.trees = _plants.front
 		var shown := _plants.picture()
-		if again or _still.is_new():
+		# (plants, small things and grass take some milliseconds each: while he walks they take turns, a frame each; after a jump, or when
+		# the plants were chosen again before the others had their turn, all at once)
+		var at_once: bool = delta == 0.0 or again and (_to_choose > 0 or (shown[0] as Vector2).distance_to(_chosen_at) > 2.0)
+		if again:
+			_chosen_at = shown[0]
+			_to_choose = 2
+			if not at_once:
+				return
+		if _still.is_new() or _to_choose == 2:
 			_still.look(shown[0], shown[1], sun_way, covers, covers_for)
-		if view.ground != null and (again or view.ground.grass.is_new()):
+			if _to_choose == 2:
+				_to_choose = 1
+				if not at_once:
+					return
+		if view.ground != null and (view.ground.grass.is_new() or _to_choose == 1):
 			view.ground.grass.show_only(Rect2(shown[0] - shown[1], shown[1] * 2.0), _plants, covers)
+			_to_choose = 0
 
 
 func shift(by: Vector3) -> void:
@@ -667,7 +698,7 @@ static func piece(id: String, at: Vector3, turn := 0.0, size := 1.0) -> MeshInst
 	var mi := MeshInstance3D.new()
 	mi.name = id
 	mi.mesh = Pieces3D.mesh_of(id)
-	mi.material_override = Pieces3D.leaf_material() if id.begins_with("tr_") else skin(String(_street[id].array), _basket(id))
+	mi.material_override = Pieces3D.leaves_of(id) if id.begins_with("tr_") else skin(String(_street[id].array), _basket(id))
 	mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * size), at)
 	return mi
 

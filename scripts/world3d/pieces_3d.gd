@@ -16,6 +16,7 @@ static var _about := {}
 static var _meshes := {}
 static var _dress := {}
 static var _leaf: ShaderMaterial
+static var _leaf_still: ShaderMaterial
 
 
 static func about() -> Dictionary:
@@ -50,6 +51,19 @@ static func leaf_material() -> ShaderMaterial:
 		for k: String in ["leaves", "sprigs", "sprigs_nrm", "strands", "strands_nrm", "bark", "bark_nrm", "cards", "cards_nrm"]:
 			_leaf.set_shader_parameter(k, load("res://assets/world3d/pieces/tr_%s.png" % k))
 	return _leaf
+
+
+## The same for what stands still in the wind: bushes, hedges, flowers and what climbs on houses (the owner, 2026-12-28: "I would rather have
+## them not move if they move all the time"). They move again when there is weather.
+static func still_material() -> ShaderMaterial:
+	if _leaf_still == null:
+		_leaf_still = leaf_material().duplicate()
+		_leaf_still.set_shader_parameter("blows", 0.0)
+	return _leaf_still
+
+
+static func leaves_of(id: String) -> ShaderMaterial:
+	return still_material() if id.contains("bush") or id.contains("hedge") or id.contains("bed") else leaf_material()
 
 
 func put(id: String, at: Vector3, turn := 0.0, scale_ := 1.0) -> void:
@@ -112,7 +126,7 @@ func build() -> void:
 		mi.name = id
 		mi.multimesh = mm
 		var leafy := String(about()[id].array) == "leaf"
-		mi.material_override = leaf_material() if leafy else SetLibrary.piece_material(String(about()[id].array))
+		mi.material_override = leaves_of(id) if leafy else SetLibrary.piece_material(String(about()[id].array))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if leafy else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		_many[id] = mi

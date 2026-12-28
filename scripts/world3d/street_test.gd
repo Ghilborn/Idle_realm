@@ -7,6 +7,7 @@ extends Node
 const SECONDS := 10.0  # at each place and hour
 const WARM := 2.5  # before the counting starts
 const HOURS: Array[float] = [12.0, 22.0]
+const STEP := 2  # Medium, whatever the player has chosen: the step the goal is set for (GUIDE.md 8.1)
 ## The places with the most triangles and draw calls of all that were counted (docs/plans/world_rebuild/handover/2026-12-27/coordinator_thread.md), by layout version.
 const PLACES := {
 	8: {"seed": 7, "at": {"market square": Vector2i(21, -13), "main street": Vector2i(-14, 16), "timber street": Vector2i(24, 30), "thick grove": Vector2i(-222, 252)}},
@@ -66,6 +67,7 @@ func _run() -> void:
 	var hero: Hero = main.hero
 	main.hud.visible = false
 	hero.set_dev_mode(true)
+	get_tree().call_group("quality_3d_actors", "apply_quality_tier", STEP)
 	var probe := PerfProbe.new()
 	add_child(probe)
 	var text := PackedStringArray(["%s, Android %s, %s" % [OS.get_model_name(), OS.get_version(), RenderingServer.get_video_adapter_name()],
@@ -78,6 +80,7 @@ func _run() -> void:
 			_way = Vector2.ZERO
 			while not main.world.finish_view(main.world.view_chunks(main._view_rect()), 12000):
 				await get_tree().process_frame
+			Quality3D.apply(STEP, get_viewport(), null, null)  # (sharp again: Quality3D.watch may have made the picture coarser)
 			await _walk(WARM)
 			probe.rows.clear()
 			await _walk(seconds)

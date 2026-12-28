@@ -131,3 +131,22 @@ Found on the way: whoever changed clothes lost the names of his parts, and with 
 All ten places of seed 7 hold the limits. **Still over:** the full tavern of seed 7 at night (206 / 129), the tavern corner (181), the tailor's (180.3), the crossroads while the houses round it are being made ready (128 calls).
 
 **Script time** (PC, `tools/prof_frames.gd -- --view3d=1 --layout=9 --seed=9 --cell=3,-45`; `Prof` now has a span for each layer): 9 ms a frame once far chunks are laid, 13 while they are (4 ms of that is the budget for it, `BUDGET_USEC`; the queue of 48 chunks takes over 40 seconds to run dry). The dearest layer is the people's, 3.2 ms. One horse that comes near for the first time costs a single frame of 55 ms (`ActorLayer._make`). Not changed: see what the phone says first.
+
+## The owner's Pixel 8, 28 December, "Test the new towns"
+
+First run, at **Ultra** (the owner's own setting, so it says nothing about the goal at Medium): 12.1 to 15.5 frames a second at all four places, script 35 to 48 ms, graphics 47 to 56 ms, 140 to 215 draws (most 243), 475,000 to 720,000 triangles (most 839,000), textures 1,005 to 1,062 MB, 95% of the frames under 145 to 273 ms. The owner: "It stuttered".
+
+Since then the test always runs at Medium, whatever is set, and says so in its figures.
+
+**What was cut from the script time** (PC, debug build, Medium, `--streets=9`; mean ms a frame before -> after, day and night of each place, while another program was drawing on the same card):
+
+| | South street | Garden street | Crossroads | Tavern corner |
+|---|---|---|---|---|
+| Noon | 32 -> 29 | 22 -> 20 | 26 -> 22 | 25 -> 22 |
+| Night | 24 -> 21 | 16 -> 16 | 29 -> 17 | 41 -> 23 |
+
+- Single frames of 100 to 700 ms: the game waited for the thread that plans a house (`BuildingKit.cfg`, `KitHouse.style_of`). Gone.
+- New bodies are made for at most 3 ms a frame (`ActorLayer.MAKE_USEC`); 40 people at once took 146 ms.
+- Plants, small things and grass are chosen in turn, not in one frame, and at every 0.8 units the camera goes instead of 0.5.
+- Houses, doors and people out of the picture are stepped a few times a second.
+- Left: one road search of about a second after a long jump (`Roads.prelink_step`, the 2D game has it too), first loads of a model.

@@ -29,6 +29,7 @@ uniform sampler2D bark : source_color, repeat_enable, filter_linear_mipmap_aniso
 uniform sampler2D bark_nrm : repeat_enable, filter_linear_mipmap_anisotropic;  // how it faces, how open it lies
 uniform sampler2D cards : source_color, repeat_disable, filter_linear_mipmap;
 uniform sampler2D cards_nrm : repeat_disable, filter_linear_mipmap;
+uniform float blows = 1.0;  // 0 = stands still (Pieces3D.still_material: bushes, hedges, beds and climbers, until there is weather)
 uniform float through = 0.30;  // how much of the sun a leaf lets through
 
 instance uniform float dissolve = 0.0;
@@ -83,6 +84,7 @@ void vertex() {
 		float sway = sin(TIME * 1.3 - dot(rest.xz, w3_wind.xy) * 0.9 + fract(UV2.y) * 2.5 - down * 1.4);
 		move = vec3(push.x, 0.0, push.y) + vec3(w3_wind.x, 0.12, w3_wind.y) * w3_wind.z * down * down * (0.16 + 0.20 * sway * gust) + bough * 0.3 * vec3(sin(TIME * 1.9 + rest.x), 0.0, sin(TIME * 1.7 + rest.z)) * down;
 	}
+	move *= blows;
 	at = rest + move;
 	foot_at = foot;
 	mass = COLOR.r;
@@ -90,7 +92,7 @@ void vertex() {
 	ax = CAMERA_RIGHT;
 	ay = CAMERA_UP;
 	if (tuft) {  // four corners in one point: spread them so that the picture looks at whoever looks (the camera, or the sun for its shadow)
-		float a = floor(UV2.y) / 64.0 * TAU + sin(beat) * 0.05 * (0.3 + w3_wind.z);
+		float a = floor(UV2.y) / 64.0 * TAU + sin(beat) * 0.05 * (0.3 + w3_wind.z) * blows;
 		vec3 right = eye > 0.5 ? CAMERA_RIGHT : INV_VIEW_MATRIX[0].xyz;
 		vec3 up = eye > 0.5 ? CAMERA_UP : INV_VIEW_MATRIX[1].xyz;
 		ax = cos(a) * right + sin(a) * up;
@@ -118,7 +120,7 @@ void vertex() {
 			right = CAMERA_RIGHT;
 			up = CAMERA_UP;
 		}
-		float a = floor(UV2.y) / 64.0 * TAU + (cell > 10.5 && cell < 13.5 ? 0.0 : sin(beat * 0.7) * 0.07 * (0.3 + w3_wind.z));
+		float a = floor(UV2.y) / 64.0 * TAU + (cell > 10.5 && cell < 13.5 ? 0.0 : sin(beat * 0.7) * 0.07 * (0.3 + w3_wind.z) * blows);
 		ax = cos(a) * right + sin(a) * up;
 		ay = cos(a) * up - sin(a) * right;
 		az = n;

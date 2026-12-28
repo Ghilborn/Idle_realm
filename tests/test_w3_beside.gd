@@ -140,8 +140,10 @@ func _settle(world: WorldMap, view: World3DView, chunks: Array[Vector2i]) -> voi
 
 ## The view shows what the game holds, no more and no less.
 func _same(world: WorldMap, city: SettlementStreamer, view: World3DView, when: String) -> void:
-	for i in 300:
+	var until := Time.get_ticks_msec() + 30000
+	while not (view._jobs.is_empty() and view._leaving.is_empty()) and Time.get_ticks_msec() < until:  # (some of it waits for houses that another thread plans)
 		view.work(100000)
+		OS.delay_usec(500)
 	_check(view._jobs.is_empty() and view._leaving.is_empty(), "%s: work is left over" % when)
 	var want := 0
 	for made: Dictionary in [world.made_3d, city.made_3d]:

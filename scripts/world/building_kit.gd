@@ -200,6 +200,8 @@ static func src_rect(m: Dictionary) -> Rect2:
 
 
 static func cfg() -> Dictionary:
+	if not _cfg.is_empty():
+		return _cfg  # (read once and never changed: the game asks every frame and must not wait for a thread that plans a house)
 	_lock.lock()
 	if _cfg.is_empty():
 		_cfg = GameData.load_json("res://data/building_kit.json")
@@ -1587,8 +1589,10 @@ static func _steep_plan_now(b: Dictionary, lk: Dictionary, parts: Array[Rect2i],
 	var key := hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), b["rect"], parts, lk["roof_set"], String(lk.get("k4", "")), String(lk.get("k4_cover", "")), planner.resource_path])
 	if _plans.has(key):
 		return _plans[key]
+	_lock.unlock()  # (this takes up to a tenth of a second and shares nothing: the game may look things up meanwhile)
 	var plan = planner.make(parts, String(b.get("type", "")), hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), "roof"]),
 		String(b.get("door_side", "+y")), rc)
+	_lock.lock()
 	# the roof set's own material (thatch for farm, wood shingle for slum): the same piece ids on their own sheets
 	if lk.has("k4"):
 		plan.sheet = K4 + String(plan.sheet) + ("_" + String(lk["k4_cover"]) if lk.has("k4_cover") else _k4_cover(String(lk["k4"]), String(plan.get_meta("cover_of", plan.sheet))))  # (kit v4: the style's covering)

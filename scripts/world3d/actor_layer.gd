@@ -5,7 +5,9 @@ extends WorldLayer3D
 ## only the body and its shadow are hidden: names, bars, badges, speech and whatever glows stay on top.
 
 const SIGHT := &"in_sight"
-const LOOK_EACH := 6  # frames
+const LOOK_EACH := 10  # frames
+const MAKE_USEC := 3000  # so long a frame new bodies are made while he plays; the others come in the next frames
+var _owed := {}  # who is out of the picture -> the seconds since they were last placed
 const HOUSE_WAIT := 0.3  # seconds until somebody who stands still asks again which house they are in
 
 var _thrown := {}  # Actor3D -> FlameShadow
@@ -54,6 +56,7 @@ func _went(n: Node) -> void:
 		return
 	if bodies[n] != null:
 		crowd.leave(bodies[n])
+		_owed.erase(bodies[n])
 		(bodies[n] as Node).queue_free()
 	bodies.erase(n)
 	_asked.erase(n)
@@ -94,17 +97,26 @@ func step(delta: float) -> void:
 		_hero_floor = _floor_of(hero, at) - view.settle(at, hero)
 	var near: Array = []  # [how far, who, their body]
 	var mid := view.place_of(hero) if hero != null else Vector3.ZERO
+	var making := 0
 	for n: Node2D in bodies:
-		if bodies[n] == null:
+		if bodies[n] == null and (making < MAKE_USEC or delta == 0.0 or n == hero):
+			var t := Time.get_ticks_usec()
 			_make(n)
+			making += Time.get_ticks_usec() - t
 		var a: Actor3D = bodies[n]
 		if a == null:
 			continue
 		a.visible = n.visible and _floor_shows(n)
 		if a.visible:
-			_follow(n, a, delta)
+			var looks: bool = n == hero or not a.has_meta(SIGHT) or (Engine.get_process_frames() + a.get_instance_id() % 997) % LOOK_EACH == 0
+			if not looks and not a.get_meta(SIGHT):
+				a.visible = false  # (nobody sees them: placed again when they are looked for again)
+				_owed[a] = float(_owed.get(a, 0.0)) + delta
+				continue
+			_follow(n, a, delta + float(_owed.get(a, 0.0)))
+			_owed.erase(a)
 			if n != hero:
-				if not a.has_meta(SIGHT) or (Engine.get_process_frames() + a.get_instance_id() % 997) % LOOK_EACH == 0:
+				if looks:
 					a.set_meta(SIGHT, in_sight(a))  # (asked now and then: a tenth of a millisecond for each of them)
 				a.visible = a.get_meta(SIGHT)
 			if not a.lying and a.visible:

@@ -810,14 +810,18 @@ func _raise(corner: Vector2i, row: int) -> void:
 	var low_cells := _low_cells(corner, y) if land_at.is_valid() else PackedFloat32Array()
 	var any_low := not low_cells.is_empty()
 	var built := _built_cells(corner, y) if land_at.is_valid() else PackedVector2Array()
+	var known := -1  # the column that `own` and `up` were asked for last: the next one's left and both
+	var own: Variant
+	var up: Variant
 	for x in CHUNK + 1:
 		var cell := Vector2i(corner.x + x, y)
 		if (row == CHUNK or x == CHUNK) and _chunks.has(_chunk_of(cell)):
 			continue
-		var own := _corners(cell)
-		var left := _corners(cell + Vector2i(-1, 0))
-		var up := _corners(cell + Vector2i(0, -1))
-		var both := _corners(cell + Vector2i(-1, -1))
+		var left: Variant = own if known == x - 1 and x > 0 else _corners(cell + Vector2i(-1, 0))
+		var both: Variant = up if known == x - 1 and x > 0 else _corners(cell + Vector2i(-1, -1))
+		own = _corners(cell)
+		up = _corners(cell + Vector2i(0, -1))
+		known = x
 		var h := (y & (N - 1)) * 2 * N * 2 + (cell.x & (N - 1)) * 2
 		_high[h] = (maxf(maxf(own[0], left[1]), maxf(up[3], both[2])))
 		_high[h + 1] = (maxf((own[0] + own[1]) * 0.5, (up[3] + up[2]) * 0.5))

@@ -130,6 +130,19 @@ func is_ghost() -> bool:
 	return _ghost
 
 
+const UNSEEN_EACH := 4  # frames
+var _owed := 0.0  # seconds
+
+
+## Whoever is off the screen takes every fourth frame, for all the time since the last one: a town has forty of them.
+func _process(delta: float) -> void:
+	_owed += delta
+	if use_view and not _on_screen() and (Engine.get_process_frames() + get_instance_id() % 997) % UNSEEN_EACH != 0:
+		return
+	super(_owed)
+	_owed = 0.0
+
+
 func step(delta: float) -> void:
 	if _ghost:
 		_step_ghost(delta)

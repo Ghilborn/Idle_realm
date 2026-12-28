@@ -16,6 +16,8 @@ static var _kept := {}
 static var _lock := Mutex.new()
 
 
+static var _all_open := OS.get_cmdline_user_args().has("--doors=open")  # developer option, for pictures
+
 ## {wall, leaf (models like KitHouse.read_model's), hinge (in the piece), angle (radians, into the house), made (the angle between the two
 ## files)}, or {} when the two do not fit together. The street lies at +z of the piece.
 static func of(names: String, shut: Dictionary, wide: Dictionary) -> Dictionary:
@@ -200,7 +202,7 @@ static func _middles(m: Dictionary, some: PackedInt32Array) -> PackedVector3Arra
 
 ## How far the street door of this building stands open, 0 to 1: the game's own DoorNode says it.
 static func share(b: Dictionary) -> float:
-	if OS.get_cmdline_user_args().has("--doors=open"):  # developer option, for pictures
+	if _all_open:
 		return 1.0
 	var holder: Variant = Building._holders.get(b.rect)
 	if not is_instance_valid(holder):

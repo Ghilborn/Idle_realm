@@ -13,6 +13,8 @@ var _chunks := {}  # chunk -> Array of items
 var _jobs := {}  # chunk -> {row, spots, open, at}
 
 static var _spots := {}  # corner point of the cells -> Array of spots there; ring -> its spots
+static var _shelf := {}  # a square of 8 x 8 cells -> the things of the town near it
+static var _shelf_of := []
 static var _of: WorldGenerator  # ... of this world
 
 
@@ -232,6 +234,28 @@ static func _spot(gen: WorldGenerator, p: Vector2, way: Vector2, wall: bool) -> 
 	return {"at": p, "out": way.normalized(), "cell": Vector2i(p.floor()), "wall": wall, "dice": dice}
 
 
+static func _shelf_at(cell: Vector2i) -> Vector2i:
+	return Vector2i(cell.x >> 3, cell.y >> 3)
+
+
+## The things of a town that lie near a cell. A town has hundreds of them, and every place for a lamp is asked about.
+static func _props_by(town: SettlementTown, cell: Vector2i) -> Array:
+	var key := [town.get_instance_id(), town.props.size()]
+	if key != _shelf_of:
+		_shelf_of = key
+		_shelf.clear()
+		for t: Dictionary in town.props:
+			var far := ceili(float(PieceLayer.cfg().sized.get(t.kind, 1)) * 0.5) + 3  # (as far as is_clear keeps off, and a cell more)
+			var from := _shelf_at(Vector2i(t.cell) - Vector2i.ONE * far)
+			var to := _shelf_at(Vector2i(t.cell) + Vector2i.ONE * far)
+			for y in range(from.y, to.y + 1):
+				for x in range(from.x, to.x + 1):
+					if not _shelf.has(Vector2i(x, y)):
+						_shelf[Vector2i(x, y)] = []
+					_shelf[Vector2i(x, y)].append(t)
+	return _shelf.get(_shelf_at(cell), [])
+
+
 ## No door, stall, tree or bush in the way of a post there, whose arm points along `way`.
 static func is_clear(gen: WorldGenerator, town: SettlementTown, p: Vector2, way: Vector2) -> bool:
 	var c := cfg()
@@ -261,7 +285,7 @@ static func is_clear(gen: WorldGenerator, town: SettlementTown, p: Vector2, way:
 				var out := (p - door).dot(to) - 0.5
 				if out > 0.0 and out < 3.0 and absf((p - door).dot(Vector2(to.y, to.x)) - out) < 0.6:
 					return false
-	for t: Dictionary in town.props:
+	for t: Dictionary in _props_by(town, cell):
 		var wide := float(PieceLayer.cfg().sized.get(t.kind, 1)) * 0.5
 		if Vector2(t.cell).distance_to(p - Vector2(0.5, 0.5)) < wide + (1.4 if String(t.kind) == "stall" else 1.7 if String(t.kind).begins_with("statue") else 0.9):
 			return false

@@ -1,8 +1,8 @@
 class_name AmbientLife
 extends WorldLayer3D
 ## What moves in a view when nobody walks there (docs/plans/world_rebuild, S2-19; GUIDE.md 6.1, rule 7): leaves that come down from the trees,
-## moths round the lamps at night, and by day a few sparrows that peck on the ground until the hero comes near. Only to look at: the game knows
-## nothing of it. Three draw calls at most, everything that moves is moved by its shader; numbers in data/world3d/ambient.json.
+## moths round the lamps at night, and by day a few pigeons that walk about and peck until the hero comes near. Only to look at: the game knows
+## nothing of it. Four draw calls at most, everything that moves is moved by its shader; numbers in data/world3d/ambient.json.
 
 const ABOUT := "res://data/world3d/ambient.json"
 const BARE: Array[int] = [GroundBlend.COBBLE, GroundBlend.ROAD, GroundBlend.DIRT, GroundBlend.PAVED, Ground3D.MAIN_STREET, Ground3D.SIDE_STREET, Ground3D.YARD, Ground3D.MARKET]
@@ -15,10 +15,13 @@ static var _bird: ArrayMesh
 var _leaves: MultiMeshInstance3D
 var _moths: MultiMeshInstance3D
 var _birds: MultiMeshInstance3D
+var _shades: MultiMeshInstance3D  # the dark under each bird
+var _clock := 0.0
 var _wait := 0.0
 var _rng := RandomNumberGenerator.new()
 var _plants: Plants3D
 var _keeper: LampKeeper
+var _houses: SetLayer
 var flock := ""  # what the birds do: "" nowhere, "come", "sit", "go"
 var _since := 0.0
 var _until := 3.0
@@ -37,6 +40,9 @@ func setup(the_view: World3DView) -> void:
 	_leaves = _swarm(int(cfg().leaves.trees) * int(cfg().leaves.each), _quad(), "fx_leaves", {})
 	_moths = _swarm(int(cfg().moths.lamps) * int(cfg().moths.each), _quad(), "fx_points", {"way": 3, "room": Vector3(0.34, 0.34, 0.34), "dot_size": 0.055, "tone": Color(0.95, 0.80, 0.55)})
 	_birds = _swarm(int(cfg().birds.most), bird(), "fx_birds", {})
+	_shades = _swarm(int(cfg().birds.most), _quad(), "fx_birds_shade", {})
+	for i in int(cfg().birds.most):  # (the same dice: they go where their birds go)
+		_shades.multimesh.set_instance_custom_data(i, _birds.multimesh.get_instance_custom_data(i))
 
 
 static func _quad() -> QuadMesh:
@@ -130,7 +136,7 @@ func _choose_moths(at: Vector3, on: bool) -> void:
 	_moths.visible = n > 0
 
 
-# --- sparrows --------------------------------------------------------------------------------------------------------------------
+# --- pigeons ---------------------------------------------------------------------------------------------------------------------
 
 func _step_birds(delta: float, at: Vector3, on: bool) -> void:
 	var c: Dictionary = cfg().birds
@@ -163,7 +169,11 @@ func _step_birds(delta: float, at: Vector3, on: bool) -> void:
 	_birds.visible = flock != "" and on
 	if _birds.visible:
 		_birds.position = Vector3(_spot.x - Iso3D.origin.x, 0.0, _spot.y - Iso3D.origin.y)
-		(_birds.material_override as ShaderMaterial).set_shader_parameter("gone", {"come": float(c.air) - _since, "go": _since}.get(flock, 0.0))
+		_shades.position = _birds.position
+		_clock = fmod(_clock + delta, 3600.0)
+		_tell("gone", {"come": float(c.air) - _since, "go": _since}.get(flock, 0.0))
+		_tell("time", _clock)
+	_shades.visible = _birds.visible
 
 
 func _say(what: String) -> void:
@@ -172,7 +182,12 @@ func _say(what: String) -> void:
 
 
 func _fly(way: Vector2) -> void:
-	(_birds.material_override as ShaderMaterial).set_shader_parameter("away", way if way.length() > 0.1 else Vector2.RIGHT)
+	_tell("away", way if way.length() > 0.1 else Vector2.RIGHT)
+
+
+func _tell(what: String, value: Variant) -> void:
+	for m in [_birds, _shades]:
+		(m.material_override as ShaderMaterial).set_shader_parameter(what, value)
 
 
 ## Looks for an open place in the picture, a few steps from the hero. False when this one was none: tried again soon.
@@ -184,59 +199,104 @@ func _settle(me: Vector2) -> bool:
 			var c_ := Vector2i(mid) + Vector2i(x, y)
 			if not is_open(world.generator, c_) or not view.ground.kind_drawn(c_) in BARE:
 				return false
+			if _hidden(mid + Vector2(0.5, 0.5) + Vector2(x, y) * 2.3):  # (further than they walk about: eaves reach out over the walls)
+				return false
+	for high: float in [0.0, 1.2, 2.4]:  # (nor behind a street lamp: so much nearer to the camera it stands)
+		if view.lamps != null and view.lamps.by_lamp(mid + Vector2(0.5, 0.5) + Vector2.ONE * high, 1.7):
+			return false
 	_spot = mid + Vector2(0.5, 0.5)
 	var many := _rng.randi_range(int(c.least), int(c.most))
 	var mm := _birds.multimesh
 	for i in many:
-		var p := Vector2.from_angle((i + _rng.randf() * 0.7) * TAU / many) * _rng.randf_range(0.25, 1.2)
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(c.size)), Vector3(p.x, view.foot_at(_spot + p) + 0.01, p.y)))
+		var p := Vector2.from_angle((i + _rng.randf() * 0.7) * TAU / many) * _rng.randf_range(0.25, 1.0)
+		var t := Transform3D(Basis.from_scale(Vector3.ONE * float(c.size)), Vector3(p.x, view.foot_at(_spot + p) + 0.02, p.y))
+		mm.set_instance_transform(i, t)
+		_shades.multimesh.set_instance_transform(i, t)
 	mm.visible_instance_count = many
+	_shades.multimesh.visible_instance_count = many
 	_fly(Vector2.from_angle(_rng.randf() * TAU))
 	return true
 
 
-## Ground that sparrows come down on: a street, a square, a path or a yard (BARE: in grass they would not be seen).
+## Does a house or a wall stand before this place?
+func _hidden(place: Vector2) -> bool:
+	if _houses == null:
+		for l in view.layers:
+			if l is SetLayer:
+				_houses = l
+	if _houses == null:
+		return false
+	var p := Vector3(place.x, view.foot_at(place) + 0.15, place.y)
+	return _houses.covers.any(func(c: ScreenSieve.Cover) -> bool: return c.hides(p))
+
+
+## Ground that pigeons come down on: a street, a square, a path or a yard (BARE: in grass they would not be seen).
 static func is_open(gen: WorldGenerator, cell: Vector2i) -> bool:
 	return gen.is_walkable(cell) and not gen.structures.has(cell) and String(cfg().birds.biomes).contains(WorldGenerator.Biome.keys()[gen.biome_at(cell)].to_lower())
 
 
-## A sparrow of 0.24 units, looking along z: a body of rings, a beak, a tail and two wings (fx_birds.gdshader says how its colours are read).
+## A pigeon of 0.34 units, looking along z: rings from the tail to the beak, two wings laid along its flanks, a tail and two legs
+## (fx_birds.gdshader says how its colours are read).
 static func bird() -> ArrayMesh:
 	if _bird != null:
 		return _bird
-	var back := Color(0.115, 0.085, 0.060)
-	var belly := Color(0.40, 0.36, 0.31)
-	var cap := Color(0.060, 0.045, 0.035)
-	var rings: Array = [[-0.085, 0.062, 0.012, 0.010, back], [-0.045, 0.058, 0.030, 0.028, back], [0.0, 0.058, 0.040, 0.040, back], [0.035, 0.070, 0.034, 0.034, back],
-		[0.055, 0.092, 0.026, 0.026, cap], [0.078, 0.098, 0.022, 0.021, cap], [0.094, 0.095, 0.008, 0.008, Color(0.10, 0.08, 0.05)], [0.112, 0.090, 0.001, 0.001, Color(0.10, 0.08, 0.05)]]
-	const AROUND := 7
+	var grey := Color(0.060, 0.072, 0.098)
+	var dark := Color(0.010, 0.012, 0.018)
+	var green := Color(0.014, 0.085, 0.050)
+	var violet := Color(0.090, 0.030, 0.090)
+	var bill := Color(0.10, 0.09, 0.09)
+	# how far forward, how high, how wide and how tall by half, its colour, neck and head
+	var rings: Array = [[-0.125, 0.090, 0.012, 0.008, Color(0.20, 0.21, 0.23), false], [-0.085, 0.090, 0.034, 0.026, Color(0.15, 0.16, 0.18), false], [-0.04, 0.090, 0.047, 0.042, grey, false],
+		[0.01, 0.094, 0.052, 0.050, grey, false], [0.05, 0.104, 0.047, 0.052, grey.lerp(violet, 0.6), false], [0.078, 0.122, 0.035, 0.042, violet, true], [0.095, 0.146, 0.025, 0.032, green, true],
+		[0.104, 0.168, 0.021, 0.023, green.lerp(dark, 0.6), true], [0.120, 0.180, 0.021, 0.021, dark * 1.5, true], [0.136, 0.178, 0.015, 0.016, dark * 1.5, true], [0.143, 0.175, 0.007, 0.007, Color(0.22, 0.21, 0.20), true],
+		[0.149, 0.173, 0.005, 0.005, bill, true], [0.166, 0.166, 0.001, 0.001, bill, true]]
+	const AROUND := 8
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var corner := func(ring: Array, i: int) -> void:
-		var a := TAU * i / AROUND
-		var way := Vector3(cos(a), sin(a), 0.0)
-		var low := smoothstep(0.15, -0.5, way.y)
-		var tone: Color = (ring[4] as Color).lerp(belly, low)
-		st.set_color(Color(tone, 1.0))
-		st.set_uv(Vector2.ZERO)
-		st.set_normal(way)
-		st.add_vertex(Vector3(way.x * ring[2], ring[1] + way.y * ring[3], ring[0]))
+	var put := func(at: Vector3, n: Vector3, tone: Color, what: float, uv := Vector2.ZERO, uv2 := Vector2.ZERO) -> void:
+		st.set_color(Color(tone, what))
+		st.set_uv(uv)
+		st.set_uv2(uv2)
+		st.set_normal(n)
+		st.add_vertex(at)
 	for k in rings.size() - 1:
 		for i in AROUND:
 			for q: Array in [[k, i], [k + 1, i], [k + 1, i + 1], [k, i], [k + 1, i + 1], [k, i + 1]]:
-				corner.call(rings[q[0]], q[1])
-	var tail: Array = [Vector3(-0.012, 0.066, -0.075), Vector3(0.012, 0.066, -0.075), Vector3(0.020, 0.078, -0.150), Vector3(-0.020, 0.078, -0.150)]
-	for i: int in [0, 1, 2, 0, 2, 3]:
-		st.set_color(Color(back * 0.7, 1.0))
-		st.set_normal(Vector3.UP)
-		st.add_vertex(tail[i])
-	for side in 2:  # (y of UV: which one; x: how far out)
-		var wing: Array = [[0.0, 0.034, false], [0.0, -0.040, false], [0.060, 0.026, false], [0.070, -0.052, true], [0.125, -0.030, true]]
-		for i: int in [0, 1, 3, 0, 3, 2, 2, 3, 4]:
-			var w: Array = wing[i]
-			st.set_color(Color((back * 0.6 if w[2] else back * 0.8), 0.5))
-			st.set_uv(Vector2(w[0], side))
-			st.set_normal(Vector3.UP)
-			st.add_vertex(Vector3(0.0, 0.078, w[1]))
+				var ring: Array = rings[q[0]]
+				var a := TAU * float(q[1]) / AROUND
+				put.call(Vector3(cos(a) * ring[2], ring[1] + sin(a) * ring[3], ring[0]), Vector3(cos(a), sin(a), 0.0), ring[4], 0.75 if ring[5] else 1.0)
+	for side: float in [-1.0, 1.0]:  # an eye: orange, on a dark head
+		var e := Vector3(side * 0.0205, 0.184, 0.122)
+		for t: Array in [[0.0, 0.006], [-0.005, -0.004], [0.005, -0.004]]:
+			put.call(e + Vector3(side * 0.001, t[1], t[0]), Vector3(side, 0.0, 0.0), Color(0.75, 0.25, 0.04), 0.75)
+	for i in 4:  # the tail: a fan with a dark end
+		for q: Array in [[i, 0], [i, 1], [i + 1, 1], [i, 0], [i + 1, 1], [i + 1, 0], [i, 1], [i, 2], [i + 1, 2], [i, 1], [i + 1, 2], [i + 1, 1]]:
+			var x: float = (q[0] - 2.0) / 2.0
+			var z: float = [-0.09, -0.155, -0.185][q[1]]
+			put.call(Vector3(x * [0.016, 0.029, 0.033][q[1]], 0.094 - absf(x) * 0.008 + (z + 0.09) * 0.12, z), Vector3.UP, dark if q[1] == 2 or i % 2 == 1 and q[1] == 1 else grey * 0.85, 1.0)
+	const OUT := 9
+	var pale := Color(0.098, 0.115, 0.145)
+	var bands: Array[Color] = [pale, pale, pale, pale, dark, pale, dark, pale * 0.8, dark, dark]
+	for side in 2:
+		var s := 1.0 if side == 1 else -1.0
+		for i in OUT:
+			for j in 2:
+				for q: Array in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]:
+					var u: float = float(q[0]) / OUT
+					var v: float = q[1] / 2.0
+					var tip := smoothstep(0.45, 1.0, u)
+					var a := lerpf(lerpf(1.25, -0.45, v), 0.85, tip)  # round the flank, from the back down; its tip lies on the tail
+					var z := 0.052 - u * 0.202 - (1.0 - tip) * (v - 0.4) * (v - 0.4) * 0.09
+					var fat := lerpf(1.0, 0.42, smoothstep(0.35, 1.0, u))
+					var at := Vector3(s * cos(a) * 0.060 * fat, lerpf(0.103, 0.094, smoothstep(0.0, 0.5, u)) + sin(a) * 0.060 * lerpf(1.0, 0.35, tip), z)
+					var chord := 0.105 * (1.0 - 0.75 * u * u)
+					put.call(at, Vector3(s * cos(a), sin(a) + 0.2, 0.0).normalized(), bands[i], 0.5, Vector2(u, side), Vector2(u * 0.25, 0.055 - smoothstep(0.5, 1.0, u) * 0.05 - v * chord))
+	var red := Color(0.42, 0.085, 0.05)
+	for s: float in [-1.0, 1.0]:
+		var x := s * 0.020
+		for t: Array in [[Vector3(-0.005, 0.06, 0.0), Vector3(0.005, 0.06, 0.0), Vector3(0.004, 0.004, 0.006)], [Vector3(-0.005, 0.06, 0.0), Vector3(0.004, 0.004, 0.006), Vector3(-0.004, 0.004, 0.006)],
+				[Vector3(-0.014, 0.004, 0.030), Vector3(0.0, 0.006, -0.012), Vector3(0.0, 0.004, 0.012)], [Vector3(0.014, 0.004, 0.030), Vector3(0.0, 0.004, 0.012), Vector3(0.0, 0.006, -0.012)], [Vector3(-0.004, 0.005, 0.0), Vector3(0.004, 0.005, 0.0), Vector3(0.0, 0.004, 0.036)]]:
+			for c: Vector3 in t:
+				put.call(c + Vector3(x, 0.0, 0.0), Vector3.UP, red, 0.25)
 	_bird = st.commit()
 	return _bird

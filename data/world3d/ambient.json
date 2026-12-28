@@ -1,7 +1,7 @@
 {
-	"about": "What moves in a view by itself (AmbientLife, S2-19). leaves: so many of the nearest trees shed so many each, no further than reach units from the hero. moths: so many round each of the nearest street lamps, once the lamps burn stronger than dark. birds: a flock of least to most sparrows between the hours from and to, near units from the hero, gone when he is closer than shy; size: against a sparrow of 0.24 units; it stays and stays away for so many seconds and flies for air seconds.",
+	"about": "What moves in a view by itself (AmbientLife, S2-19). leaves: so many of the nearest trees shed so many each, no further than reach units from the hero. moths: so many round each of the nearest street lamps, once the lamps burn stronger than dark. birds: a flock of least to most pigeons between the hours from and to, near units from the hero, gone when he is closer than shy; size: against a pigeon of 0.34 units; it stays and stays away for so many seconds and flies for air seconds.",
 	"on": true,
 	"leaves": {"trees": 5, "each": 6, "reach": 16.0},
 	"moths": {"lamps": 5, "each": 4, "reach": 14.0, "dark": 0.35},
-	"birds": {"least": 5, "most": 8, "size": 1.25, "from": 6.5, "to": 19.0, "near": [3.6, 6.5], "shy": 2.4, "air": 1.9, "stay": [18.0, 40.0], "away": [12.0, 30.0], "biomes": "meadow"}
+	"birds": {"least": 5, "most": 8, "size": 1.6, "from": 6.5, "to": 19.0, "near": [3.6, 6.5], "shy": 2.4, "air": 1.9, "stay": [18.0, 40.0], "away": [12.0, 30.0], "biomes": "meadow"}
 }

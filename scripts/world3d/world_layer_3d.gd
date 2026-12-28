@@ -19,6 +19,9 @@ func setup(the_view: World3DView) -> void:
 	hero = the_view.hero
 
 
+var waiting := false  # set by load_chunk with its false: only another thread can go on, so asking again in this frame is of no use
+
+
 ## A chunk is here. False = not done yet: called again, in the same frame if there is time left.
 func load_chunk(_chunk: Vector2i) -> bool:
 	return true

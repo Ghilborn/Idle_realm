@@ -211,7 +211,8 @@ func come_and_go() -> void:
 			(n as Monster).setup(world, foes[i / 2 % foes.size()], hero.cell + Vector2i(i % 5, i / 5), hero, i)
 		world.child_entered_tree.emit(n)  # (the test runner has no window yet: nothing is in the tree, nobody says it)
 		all.append(n)
-	layer.step(0.1)
+	for i in MANY:  # (new bodies come a few a frame: ActorLayer.MAKE_USEC)
+		layer.step(0.1)
 	_check(layer.bodies.size() == MANY + 1, "%d bodies for %d" % [layer.bodies.size(), MANY + 1])
 	for n in all:
 		var a: Actor3D = layer.bodies[n]

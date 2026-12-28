@@ -9,7 +9,7 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: leaves, moths and sparrows are light", light], ["world3d: sparrows sit where one can walk", open_ground],
+	return [["world3d: leaves, moths and pigeons are light", light], ["world3d: pigeons sit where one can walk", open_ground],
 		["world3d: one body throws the shadows of many clothes", shadow_body], ["world3d: feet and shadows of things are lumped together", lumps], ["world3d: the bare body is drawn as one", one_skin]]
 
 
@@ -17,10 +17,10 @@ func light() -> void:
 	var b := AmbientLife.bird()
 	var n := b.surface_get_array_len(0) / 3
 	var c := AmbientLife.cfg()
-	_t.call("_check", n <= 150, "a sparrow has %d triangles" % n)
-	_t.call("_check", b.get_aabb().size.z < 0.3 and b.get_aabb().position.y >= 0.0, "a sparrow is %s" % b.get_aabb())
+	_t.call("_check", n <= 320, "a pigeon has %d triangles" % n)
+	_t.call("_check", b.get_aabb().size.z < 0.4 and b.get_aabb().position.y >= 0.0, "a pigeon is %s" % b.get_aabb())
 	var all := n * int(c.birds.most) + 2 * (int(c.leaves.trees) * int(c.leaves.each) + int(c.moths.lamps) * int(c.moths.each))
-	_t.call("_check", all <= 2000, "all that moves has %d triangles" % all)
+	_t.call("_check", all <= 3000, "all that moves has %d triangles" % all)
 	_t.call("_check", float(c.birds.shy) < float(c.birds.near[0]) and float(c.birds.near[1]) < AmbientLife.LOST, "they fly off as soon as they come: %s" % c.birds)
 
 

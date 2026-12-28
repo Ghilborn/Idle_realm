@@ -7,7 +7,8 @@ extends Node3D
 ## outside the picture.
 
 const TILE := 1  # cells
-const MOVE := 0.5  # units the camera may go before it is chosen again what to draw
+const MOVE := 0.8  # units the camera may go before it is chosen again what to draw
+const ROUND := 1.1  # so much further than the picture reaches it is chosen (the small things and the grass follow a frame or two later)
 const AGAIN := 2.0  # seconds after which that is done anyhow: the sun goes round
 const WIDE := 0.35  # how far a flower or a bush reaches over the edge of its square
 const HIGH := 0.9  # and how high
@@ -205,7 +206,7 @@ func look(cam: Camera3D, wide: float, sun_way: Vector3, delta := 0.0, covers: Ar
 	_seen_from = from
 	_seen_size = half * 1.02
 	front = Rect2()
-	var lists := gather(from.affine_inverse(), _seen_size + Vector2.ONE * MOVE, sun_way, covers, covers_for)
+	var lists := gather(from.affine_inverse(), _seen_size + Vector2.ONE * ROUND, sun_way, covers, covers_for)
 	for key: String in _kinds:
 		if not lists.has(key):
 			_kinds[key].visible = false
@@ -230,7 +231,7 @@ func trees_near(at: Vector3, far: float) -> Array:
 ## The picture as it was chosen for, on the screen (ScreenSieve), of the world's cells: [middle, half its size].
 func picture() -> Array:
 	var at := _seen_from.origin + Vector3(_home.x * 16 + 0.5, 0.0, _home.y * 16 + 0.5)
-	return [ScreenSieve.on_screen(at), _seen_size + Vector2.ONE * MOVE]
+	return [ScreenSieve.on_screen(at), _seen_size + Vector2.ONE * ROUND]
 
 
 ## name of the drawn thing ("tr_oak_b 0": piece and mesh, "tr_oak_b sun" or "flat": its shadow) -> the packed places of all that is seen.
@@ -348,9 +349,9 @@ func _node(key: String) -> MultiMeshInstance3D:
 	else:
 		mm.mesh = Pieces3D.mesh_of(id, 0 if key.ends_with(" 0") else 2 if key.ends_with(" flat") else 1)
 	mi.multimesh = mm
-	mi.material_override = PieceLayer.spot() if id == FEET else solid_material(String(Pieces3D.about()[id].array)) if is_solid(id) else Pieces3D.leaf_material()
+	mi.material_override = PieceLayer.spot() if id == FEET else solid_material(String(Pieces3D.about()[id].array)) if is_solid(id) else Pieces3D.leaves_of(id)
 	if before:
-		mi.material_override = SeeThrough.inside(Pieces3D.leaf_material())
+		mi.material_override = SeeThrough.inside(Pieces3D.leaves_of(id))
 		mi.layers = FrontLayer.BIT
 	elif key.ends_with(" sun") or key.ends_with(" flat"):
 		mi.layers = FrontLayer.BOTH

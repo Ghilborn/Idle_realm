@@ -56,8 +56,16 @@ func is_street() -> bool:
 	return String(door.get("kind", "")) == "street"
 
 
+var _owed := 0.0  # seconds
+
+
+## A door out of the picture looks every eighth frame whether somebody passes (a town has a hundred).
 func _process(delta: float) -> void:
-	step(delta)
+	_owed += delta
+	if Npc.use_view and (Engine.get_process_frames() + get_instance_id() % 997) % 8 != 0 and not Npc.on_screen_at(holder.position + position):
+		return
+	step(_owed)
+	_owed = 0.0
 
 
 ## Opens for anyone passing, shuts behind them, locks at night (street doors of shops and homes).

@@ -10,6 +10,7 @@ extends Node3D
 ##                how far apart the two are
 
 const BUDGET_USEC := 4000
+const FAR_USEC := 1200  # for chunks that nobody sees yet
 ## [name, the file of the real layer]. Until that file exists a grey stand-in (Grey3D) is used. LightGrid stands after Ground3D.
 const LAYERS := [
 	["Mountains3D", "res://scripts/world3d/mountains_3d.gd"],  # (first: the ground asks it how high its ledges lie)
@@ -49,6 +50,8 @@ var spent_usec := 0  # script time of the last frame
 var max_job := {"usec": 0}  # the slowest single piece of work so far
 
 var _jobs := {}  # chunk -> Array of {what: "chunk" | "cells" | "item", ...}
+var _with_houses: Array[WorldLayer3D] = []
+var _asked_of := -1  # how many layers there were
 var _order: Array[Vector2i] = []  # the chunks of _jobs, the nearest last
 var _order_from := Vector2i.MAX
 var _leaving: Array = []  # [layer calls that take things away]
@@ -396,19 +399,40 @@ func work(budget := BUDGET_USEC) -> void:
 			var d := (Vector2(chunk) + Vector2(0.5, 0.5)) * world.chunk_size - Vector2(ground_of(hero.cell)) - Vector2(0.5, 0.5)
 			far[chunk] = off_screen(d, seen, world.chunk_size) + off_screen(d, seen) * 0.1  # (its nearest corner counts: the hero may stand at the rim of his own)
 		_order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return far[a] > far[b])
-	while not _order.is_empty():
-		var list: Array = _jobs.get(_order.back(), [])
+	var i := _order.size() - 1  # (the nearest last)
+	while i >= 0:
+		var chunk := _order[i]
+		if budget == BUDGET_USEC and Time.get_ticks_usec() - t0 >= FAR_USEC and _far_off(chunk):
+			return
+		var list: Array = _jobs.get(chunk, [])
+		var waits := false
 		while not list.is_empty():
 			var t := Time.get_ticks_usec()
 			var job: Dictionary = list[0]
-			if _do(_order.back(), job):
+			if _do(chunk, job):
 				list.pop_front()
+			elif job.what == "chunk" and layers[job.next].waiting:
+				layers[job.next].waiting = false
+				waits = true
 			var now := Time.get_ticks_usec()
 			if now - t > int(max_job.usec):
 				max_job = {"usec": now - t, "what": job.what, "kind": job.entry.item.kind if job.has("entry") else ""}
 			if now - t0 >= budget:
 				return
-		_jobs.erase(_order.pop_back())
+			if waits:
+				break
+		if not waits:
+			_jobs.erase(chunk)
+			_order.remove_at(i)
+		i -= 1
+
+
+## Is this chunk more than half a screen beyond the rim of the picture?
+func _far_off(chunk: Vector2i) -> bool:
+	if not camera.is_inside_tree():
+		return false
+	var d := (Vector2(chunk) + Vector2(0.5, 0.5)) * world.chunk_size - Vector2(ground_of(hero.cell)) - Vector2(0.5, 0.5)
+	return off_screen(d, camera.get_viewport().get_visible_rect().size / camera.zoom, world.chunk_size) > 2.0
 
 
 ## How far a place is from the middle of the screen, `d` cells from the hero: 1 = at its rim. (A phone's screen is tall: what lies three
@@ -576,7 +600,7 @@ func raised(cell: Vector2i) -> float:
 
 ## The cell of the map that a cell of an upper floor lies over; any other cell is its own.
 static func ground_of(cell: Vector2i) -> Vector2i:
-	return Upstairs.locate(cell)["world"]
+	return Upstairs.locate(cell)["world"] if Upstairs.is_upstairs(cell) else cell
 
 
 ## Is this chunk loaded, for the 3D view?
@@ -630,7 +654,10 @@ func _aim(at: Vector3, delta: float) -> void:
 
 ## The building a cell lies in, if it has stored light (WorldLayer3D.house_at).
 func house_at(cell: Vector2i) -> Node3D:
-	for layer in layers:
+	if _asked_of != layers.size():  # (asked hundreds of times a frame: only of those that have houses)
+		_asked_of = layers.size()
+		_with_houses = layers.filter(func(l: WorldLayer3D) -> bool: return l is SetLayer or not l.get_script().resource_path.begins_with("res://scripts/world3d/"))
+	for layer in _with_houses:
 		var h := layer.house_at(cell)
 		if h != null:
 			return h

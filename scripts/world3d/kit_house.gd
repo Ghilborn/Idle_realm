@@ -110,6 +110,7 @@ var _open_door := false
 var shadows: ShadowKeeper  # knows whose shadow is seen; null: all are drawn
 var _dark: Array[MeshInstance3D] = []  # throws the shadow of "whole"
 var _cast_for := -1
+var _sifted := -1  # sift: 0 = nothing of it is in the picture, 1 = some, 2 = all; + 10 on Ultra
 var _swung := 0.0
 
 static var _kit := {}
@@ -160,6 +161,7 @@ class Made:
 	var parts := {}  # name -> [[mesh, picture array]]
 	var triangles := {}  # name -> how many
 	var solids := {}  # part -> the plain copy that throws its shadow, in an opened house
+	var bound := Rect2()  # all of `frames`
 	var frames := {}  # block of "whole" -> what it takes up on the screen (ScreenSieve), from the node on
 	var shades: Array[ArrayMesh] = []  # what throws the shadow of "whole" (_shade), of each of its blocks (BLOCK_SUN)
 	var shade_corners := {}  # one of those meshes -> ShadowKeeper.outermost
@@ -245,10 +247,7 @@ static func find(sheet: String, id_: String) -> Dictionary:
 
 
 static func style_of(b_: Dictionary) -> String:
-	_plan_lock.lock()
-	var style := String(BuildingKit.look(b_).get("k4", ""))
-	_plan_lock.unlock()
-	return style
+	return String(BuildingKit.look(b_).get("k4", ""))  # (it has a lock of its own: with _plan_lock the game would wait until another house is planned)
 
 
 ## The 3D view begins: every castle building has the castle's flat stone roof, whatever its outline (owner, 2026-12-27).
@@ -2391,7 +2390,7 @@ func prepared() -> bool:
 
 static func _material(array: String, room: bool, desert := false) -> ShaderMaterial:
 	if array == "leaf":
-		return Pieces3D.leaf_material()
+		return Pieces3D.still_material()
 	var key := array + (" room" if room else "") + (" desert" if desert else "")
 	if not _mats.has(key):
 		var m := SetLibrary.set_material(array)
@@ -2442,6 +2441,7 @@ func _show(m: Made) -> void:
 				shadows.add(dark, m.shade_corners[dark.mesh])
 		add_child(mi)
 		_parts[part] = mi
+		_sifted = -1
 		if part == "whole":
 			_cast_for = -1
 			for shade: ArrayMesh in m.shades:
@@ -2464,11 +2464,23 @@ func _show(m: Made) -> void:
 ## by their boxes, whose empty corners reach much further than the house does.
 func sift(picture: Rect2) -> void:
 	if _skin == null or not _parts.has("whole"):
+		_sifted = -1
 		return
 	picture.position -= ScreenSieve.on_screen(position)
+	if not _skin.frames.is_empty() and _skin.bound == Rect2():
+		_skin.bound = _skin.frames.values().reduce(func(a: Rect2, f: Rect2) -> Rect2: return a.merge(f))
+	var how := (2 if picture.encloses(_skin.bound) else 1 if picture.intersects(_skin.bound) else 0) + (10 if Quality3D.step >= FULL_SHADE else 0)
+	if how == _sifted and how != 1:
+		return  # (wholly in it or wholly out of it, as it was)
+	_sifted = how
 	for part: String in _skin.frames:
 		if _parts.has(part):
 			_parts[part].layers = 1 if picture.intersects(_skin.frames[part]) or Quality3D.step >= FULL_SHADE else 0
+
+
+## (sift; true as long as nobody has looked)
+func in_picture() -> bool:
+	return _sifted % 10 != 0
 
 
 ## The stand-in throws the shadow at every quality step; on Ultra the beams that are seen throw theirs too. A house whose rooms are there

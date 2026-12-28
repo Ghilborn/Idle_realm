@@ -176,6 +176,8 @@ static func site_size_for(tier_name: String, data: Dictionary) -> Vector2i:
 	var s := int(t.get("site", 120))
 	if tier_name == "city" and BuildingShape.layout_version >= NEW_LOTS:
 		s = int(((data.get("city_v9", {}) as Dictionary).get("tier", {}) as Dictionary).get("site", s))
+	if tier_name == "village" and BuildingShape.layout_version >= NEW_LOTS:
+		s = int((data.get("village_v9", {}) as Dictionary).get("site", s))
 	return Vector2i(s, s)
 
 
@@ -4041,6 +4043,10 @@ func _run_village() -> void:
 	var extra: Array = tcfg.get("extra", [])
 	for type: String in extra:
 		plan.append(type)
+	if tcfg.has("houses"):  # (new villages: homes too, before the farmhouses)
+		var n := _vr("houses", [5, 8])
+		for k in rng.randi_range(n.x, n.y):
+			plan.append("house")
 	for k in homes:
 		plan.append("farmhouse")
 	var lots_rng := _rng("lots")

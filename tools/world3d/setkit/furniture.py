@@ -8,6 +8,7 @@ import numpy as np
 from .core import M, R, glow, lamp
 from .build import beam, box, lathe, obox, tube
 from .models import FACING, place
+from . import counter
 
 STEP = {'N': (0, -1), 'E': (1, 0), 'S': (0, 1), 'W': (-1, 0)}
 
@@ -26,39 +27,28 @@ def booth(S, cell, facing='S', h=0.0, floor=0, off=(0, 0), tint=None, scale=1.0)
     return x + off[0], z + off[1]
 
 
+BAR = 1.09  # how high the body of a bar is, under its top
+
+
+def _bar_wood():
+    return M.oak.tinted(.55, .42, .32), M.oak.tinted(.72, .50, .40), [M.table.tinted(*c) for c in ((1.0, .84, .7), (.95, .80, .67), (1.03, .87, .72))]
+
+
 def bar_counter(S, cell, length=5, facing='S', h=0.0, corner=None, floor=0, use=None, staff=None, back=None):
-    """Straight pieces side by side; corner 'E' or 'W' ends the bar with the corner block. back: the counter then turns there and
-    runs north to this z, so nobody walks round its end."""
-    from .models import size as model_size
-    w = model_size('bar_straight')[0]
+    """One counter in one piece (counter.py), its front to the south. corner 'E' or 'W' with back: it turns there and runs north to this z,
+    so nobody walks round its end."""
     x0, x1, z = cell[0] + .02, cell[0] + length - .02, cell[1] + .5
-    front = z + model_size('bar_straight')[2] / 2
-    top = [M.table.tinted(*t) for t in ((1.0, .84, .7), (.92, .78, .66), (1.06, .9, .74))]
-    if corner:
-        c = model_size('bar_corner')[0]
-        cx = x1 - c / 2 if corner == 'E' else x0 + c / 2
-        place('bar_corner', cx, h, front - c / 2, 0 if corner == 'E' else -90)
-        if back is not None:  # the return: panelled boards under the same worn top
-            side = cx + (c / 2 - .60 if corner == 'E' else -c / 2)
-            box(side + .06, h, back, side + .54, h + 1.08, front - c + .02, M.oak.tinted(.72, .56, .42))
-            for k in range(4):  # battens and two rails, like the counter's front
-                c_ = back + .06 + (front - c - back - .10) * k / 3
-                beam((side + .56, h + .08, c_), (side + .56, h + 1.04, c_), .035, .075, M.oak.tinted(.55, .42, .32), sag=0)
-            for y in (.12, .98):
-                beam((side + .555, h + y, back), (side + .555, h + y, front - c + .02), .035, .09, M.oak.tinted(.55, .42, .32), sag=0)
-            for i in range(2):
-                beam((side + .15 + i * .30, h + 1.125, back - .02), (side + .15 + i * .30, h + 1.125, front - 1.09), .294, .075, top[i], sag=0)
-        x0, x1 = (x0, x1 - c + .04) if corner == 'E' else (x0 + c - .04, x1)
-    n = max(1, math.ceil((x1 - x0) / (w * .985) - .15))
+    post, panel, top = _bar_wood()
+    if corner and back is not None:
+        counter.corner(x0, x1, z - .32, z + .34, back, BAR, post, panel, top, h, corner)
+    else:
+        counter.straight(x0, x1, z - .32, z + .34, BAR, post, panel, top, h)
+    a, b = x0 + .10, x1 - .10
+    beam((a, h + .16, z + .50), (b, h + .16, z + .50), .045, .045, M.brass, sag=0)
+    n = max(2, round(length / 1.5))
     for i in range(n):
-        place('bar_straight', x0 + (i + .5) * (x1 - x0) / n, h, z, FACING[facing])
-    a, b = cell[0] - .05, cell[0] + length + .02  # one worn top over all of them, bowed a little by the years
-    for i in range(4 if corner else 3):
-        beam((a + R.uniform(-.03, .03), h + 1.125, front + .12 - (i + .5) * .29), (b + R.uniform(-.02, .02) if i < 3 else a + 1.35, h + 1.125, front + .12 - (i + .5) * .29), .284, .075, top[i % 3], sag=.012 if i < 3 else 0, segs=5)
-    beam((a + .5, h + .16, z + .52), (b - .1, h + .16, z + .52), .045, .045, M.brass, sag=.01)
-    for i in range(max(2, round(length / 1.5))):
-        u = a + .6 + i * (b - a - .9) / max(1, round(length / 1.5) - 1)
-        beam((u, h + .16, z + .40), (u, h + .16, z + .52), .035, .035, M.brass, sag=0)
+        u = a + .15 + i * (b - a - .30) / (n - 1)
+        beam((u, h + .16, z + .34), (u, h + .16, z + .50), .035, .035, M.brass, sag=0)
     d = STEP[facing]
     S.piece('bar_counter', cell, (length, 1), facing, 'counter', use or (cell[0] + 1, cell[1] + d[1]), staff or (cell[0] + 1, cell[1] - d[1]), floor=floor)
     for i in range(3):
@@ -81,13 +71,13 @@ def plank_door(S, x, z0, z1, h=0.0, high=1.95, part_name='in_store_door'):
         tube([(x + .05, h + 1.05, z1 - .14), (x + .10, h + .99, z1 - .14), (x + .05, h + .93, z1 - .14)], .014, M.iron, 4)
 
 
-def bar_end(S, cell, h=0.0, floor=0):
-    """One more length of counter beyond the swinging door, up to a wall."""
-    x, z = _mid(cell, (1, 1))
-    place('bar_straight', x, h, z)
-    for i in range(3):
-        beam((x - .50, h + 1.125, z + .365 - i * .29), (x + .50, h + 1.125, z + .365 - i * .29), .284, .075, M.table.tinted(*((1.0, .84, .7), (.92, .78, .66), (1.06, .9, .74))[i]), sag=0)
-    S.piece('table', cell, (1, 1), floor=floor)
+def bar_end(S, cell, h=0.0, floor=0, x0=None, x1=None, plan=True):
+    """One more length of the same counter beyond the swinging door, up to a wall."""
+    z = cell[1] + .5
+    post, panel, top = _bar_wood()
+    counter.straight(cell[0] + .01 if x0 is None else x0, cell[0] + .99 if x1 is None else x1, z - .32, z + .34, BAR, post, panel, top, h, ends=(True, False))
+    if plan:
+        S.piece('table', cell, (1, 1), floor=floor)
 
 
 def bar_gate(S, x0, x1, z, h=0.0, part_name='in_bar_door', ajar=9):

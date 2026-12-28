@@ -37,7 +37,7 @@ const WAYS := {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "
 ## Furniture that kit.json has no row for yet, by the nearest thing there is. A row in kit.json wins. turn_add as there; "run": one for each
 ## cell, side by side; "tall": it may not be squeezed lower.
 const MORE := {
-	"table": {"mesh": "side_table", "one": "small_table"}, "bar_counter_return": {"mesh": "bar_m", "run": true},
+	"table": {"mesh": "side_table", "one": "small_table"}, "bar_counter_return": {"mesh": "sn_bar_1", "whole": {}},
 	"bed": {"mesh": "bed_m"}, "bunk": {"mesh": "bed_m"}, "straw_bed": {"mesh": "bed_m"}, "sickbed": {"mesh": "bed_m"}, "couch": {"mesh": "settle"},
 	"chest": {"mesh": "chest"}, "strongbox": {"mesh": "chest"}, "wardrobe": {"mesh": "bookshelf_m"},
 	"oven": {"mesh": "hearth"}, "hearth": {"mesh": "hearth"}, "smoker": {"mesh": "hearth"}, "cauldron": {"mesh": "yard_dye_vats"},
@@ -50,7 +50,6 @@ const MORE := {
 	"privy_seat": {"mesh": "chest"}, "banner": {"mesh": ""}, "ring": {"mesh": ""}, "candle_stand": {"mesh": "candles"},
 	"mirror": {"mesh": "chest"}, "armour_stand": {"mesh": "yard_tool_rack_out"}, "training_dummy": {"mesh": "yard_sawhorse"}, "target": {"mesh": "yard_hay_bales"},
 	"stall": {"mesh": "yard_hay_bales"}, "cell_bars": {"mesh": "room_wall"}, "cart": {"mesh": "yard_crates_3"}, "boat": {"mesh": "yard_log_pile"}}
-const RUNS := ["bar_counter"]  # these rows of kit.json stand once in each cell too
 const AS_IT_IS := ["booth", "round_table", "taproom_chair", "chair", "armchair", "stool", "candle_stand", "anvil", "keg", "barrel", "bellows"]  # never squeezed
 const HANDY := {"booth": 0.79, "keg": 0.0}  # tops that are not the top of the model
 const PULL := {"anvil": 0.18, "bellows": 0.25, "chair": 0.12, "taproom_chair": -0.02, "armchair": -0.05, "bench": 0.0}  # nearer to what it faces than the middle of its cell
@@ -1624,11 +1623,14 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 	var wide := big.x if f.facing in ["S", "N"] else big.y
 	var deep := big.y if f.facing in ["S", "N"] else big.x
 	var mesh: String = choice[dice] if wide > 1.0 or not k.has("one") else k.one
+	var whole := k.has("whole")  # (a counter: one piece for each length, never pieces side by side)
+	if whole:
+		mesh = String((k.whole as Dictionary).get(str(int(wide)), mesh))
 	var box: AABB = _numbers[mesh].box
 	var turn: float = float(k.get("turn_add", 0.0))
 	var along := box.size.z if posmod(roundi(turn), 180) == 90 else box.size.x
 	var across := box.size.x if posmod(roundi(turn), 180) == 90 else box.size.z
-	if along > wide + 0.3 and across <= wide + 0.1 and along <= deep + 0.3 and not k.get("run", false):  # (fits only turned a quarter: a table the other way round)
+	if along > wide + 0.3 and across <= wide + 0.1 and along <= deep + 0.3 and not k.get("run", false) and not whole:  # (fits only turned a quarter: a table the other way round)
 		turn += 90.0
 		var t := along
 		along = across
@@ -1640,9 +1642,10 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 	var place: String = "centre" if f.get("loose", false) else rule.get("place", "wall")
 	var many := 1
 	var s := Vector2.ONE  # along, across
-	if k.get("run", false) or RUNS.has(tag):
+	if whole:
+		many = maxi(1, roundi(wide / along))
+	elif k.get("run", false):
 		many = int(wide)
-		s.x = 1.09 if tag.begins_with("bar_") else 1.0
 	elif not AS_IT_IS.has(tag):
 		many = maxi(1, int((wide + 0.35) / maxf(along, 0.6))) if place == "wall" else 1
 		s = Vector2(clampf(wide / many * 1.04 / along, 0.45, 1.0), clampf(deep * 1.08 / across, 0.6, 1.0))
@@ -1674,7 +1677,7 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 	var own := part + ("_m" if mesh.ends_with("_m") else "")
 	for i in many:
 		var p := mid + side * ((i + 0.5) * wide / many - wide * 0.5)
-		_put(out, own, {"hue": k.get("hue", []), "mesh": mesh if i == 0 else String(choice[(dice + i) % choice.size()]), "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
+		_put(out, own, {"hue": k.get("hue", []), "mesh": mesh if i == 0 or whole else String(choice[(dice + i) % choice.size()]), "id": tag, "at": Transform3D(basis_, Vector3(p.x, y, p.y) - middle)})
 	var here: Transform3D = out[own][-1].at
 	if k.has("fire"):  # [out from its middle, height, size]
 		m.fires[[level, f.id]] = [here * Vector3(0.0, k.fire[1], k.fire[0]), k.fire[2]]

@@ -78,6 +78,7 @@ var size := Vector2i.ONE
 var state := "closed"  # closed, in, up_in
 var lamps := 1.0  # how far the lamps are lit now
 var strength := {"A": 1.0, "B": 1.0, "C": 1.0}
+var awake := Vector2.ONE  # how brightly the windows downstairs and upstairs are lit, seen from the street (SetLayer._evening)
 var fire := {"A": Vector3.ZERO, "B": Vector3.ZERO, "C": Vector3.ZERO}
 var by_itself := true
 var clock: SkyClock
@@ -2713,6 +2714,7 @@ func step(delta: float) -> void:
 			mi.set_instance_shader_parameter("hole", hole)
 			mi.set_instance_shader_parameter("fire_a", fire.A)
 			mi.set_instance_shader_parameter("fire_b", fire.B * (1.0 - veil / SetNode.VEILED))
+			mi.set_instance_shader_parameter("awake", Vector3(awake.x, awake.y, _storey))
 			if n.ends_with("in_walls"):
 				mi.set_instance_shader_parameter("fire_c", day * PANE)
 	_cast()
@@ -2733,6 +2735,8 @@ func step(delta: float) -> void:
 			var power: float = lamps if l[2] == "B" else maxf(lamps, SetNode.BY_DAY)
 			if l.size() > 4 and l[4]:
 				power *= lerpf(Door3D.SHUT, 1.0, _swung)
+			if l[2] == "B" and String(l[3]) == "":
+				power *= maxf(awake.x, awake.y * 0.3)  # (what falls on the street comes from downstairs)
 			_grid.tint(l[0], (l[1] as Color) * (power * (1.0 - open_[l[3]]) * float(strength[l[2]]) * burning(l[2])))
 			_grid.burn(l[0], clampf(burning(l[2]), 1.0 - FireLight.REACH, 1.0 + FireLight.REACH))
 

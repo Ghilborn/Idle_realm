@@ -14,6 +14,8 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
+	if OS.has_environment("W3_SAVES"):  # (a folder with copies of real saves)
+		return [["world3d: real saves wake in the new city", real_saves]]
 	return [
 		["world3d: an old save's land under the new city moves with house, goods and crops", land_moves],
 		["world3d: an old save's land away from the new city stays as it is", land_stays],
@@ -204,4 +206,39 @@ func heroes_wake() -> void:
 func _done() -> void:
 	_city().structures.clear()
 	_city().safe_rects.clear()
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)
+
+
+## Real characters (copies of their files) are the same people afterwards.
+func real_saves() -> void:
+	var dir := OS.get_environment("W3_SAVES")
+	for f in DirAccess.get_files_at(dir):
+		var data := SaveGame.migrate(FileAccess.open(dir.path_join(f), FileAccess.READ).get_var())  # (not SaveGame.read: it would write a backup beside the player's own saves)
+		WorldGenerator.biome_scale = int(data.get("biome_scale", 1))
+		WorldGenerator.continent_version = int(data.get("continent_version", 0))
+		WorldGenerator.world_size = int(data.get("world_size", 0))
+		var old: Dictionary = (data["hero"] as Dictionary).duplicate(true)
+		var from := int(data["layout_version"])
+		SaveGame.move_to_layout(data, SaveGame.NEW_CITY)
+		BuildingShape.set_layout_version(SaveGame.NEW_CITY)
+		var g := WorldGenerator.new(int(data["seed"]), runner.get("_world_cfg"))
+		var world: WorldMap = runner.call("_make_world", g)
+		SaveGame.restore_world(world, data["world"])
+		var hero := Hero.new()
+		world.add_child(hero)
+		hero.setup(world, old["cell"], (runner.get("_hero_cfg") as Dictionary).duplicate(true), int(data["seed"]))
+		SaveGame.restore_hero(hero, data["hero"])
+		for what: Array in [["gold", hero.gold, old["gold"]], ["bank gold", hero.bank_gold, old["bank_gold"]], ["bag", hero.bag.items, old["bag"]], ["bank", hero.bank.items, old["bank"]],
+				["gear", hero.equipment, old["equipment"]], ["crops", hero.farm.size(), (old.get("farm", []) as Array).size()],
+				["land", Land.rect_of(hero).size, SaveGame._land_rect(old).size], ["house", hero.house != null, old.has("house")],
+				["stored goods", hero.house.storage.items if hero.house != null else {}, (old.get("house", {}) as Dictionary).get("storage", {})]]:
+			_check(what[1] == what[2], "%s: %s is %s, was %s" % [f, what[0], what[1], what[2]])
+		_check(g.is_walkable(hero.cell), "%s: wakes in a wall" % f)
+		var bank := hero.service_building("bank")
+		_check(not bank.is_empty(), "%s: no bank" % f)
+		print("  %s: layout %d, seed %d, from %s to %s, land %s to %s, bank gold %d" % [f, from, int(data["seed"]), old["cell"], hero.cell, SaveGame._land_rect(old), Land.rect_of(hero), hero.bank_gold])
+		world.free()
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	WorldGenerator.continent_version = WorldGenerator.CONTINENT_VERSION_CURRENT
+	WorldGenerator.world_size = WorldGenerator.WORLD_SIZE_DEFAULT
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)

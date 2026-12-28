@@ -42,6 +42,7 @@ uniform float own_fire = 0.0;  // a brazier: how high over its foot its own flam
 instance uniform vec3 fire_a = vec3(0.0);  // hearth: colour x strength now (flicker, lit or out)
 instance uniform vec3 fire_b = vec3(0.0);  // lamps and candles
 instance uniform vec3 fire_c = vec3(0.0);  // anything else (forge, magic)
+instance uniform vec3 awake = vec3(1.0, 1.0, 100.0);  // how brightly the windows below and above are lit, and how high over the ground the upper floor begins
 instance uniform float dissolve = 0.0;     // 1 = gone (roof rows, front walls)
 #include "res://shaders/world3d/see_through.gdshaderinc"
 instance uniform float hole = 0.0;         // how far this house opens round the hero who stands behind it, 0 to 1
@@ -229,7 +230,7 @@ void fragment() {
 		lit += (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c)) * glow;
 	} else if (street && layer > 59.5 && layer < 63.5) {
 		vec3 fire = layer < 60.5 ? vec3(0.0) : (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c));
-		float burns = dot(fire, vec3(0.3333));
+		float burns = dot(fire, vec3(0.3333)) * sqrt(at.y - foot > awake.z ? awake.y : awake.x);
 		vec2 m = pane * (1.0 - pane) * 4.0;
 		float middle = m.x * m.y;  // the lamp stands behind the middle of the pane
 		vec3 amber = fire / max(max(fire.r, max(fire.g, fire.b)), 0.001);

@@ -21,6 +21,7 @@ func cases() -> Array:
 		["world3d: the houses of the town stand, open for the hero and shut behind him", in_and_out],
 		["world3d: a finished tavern stands a little higher and gives way before the smithy", finished_set],
 		["world3d: windows go dark house by house, but no street altogether", night],
+		["world3d: supper downstairs, a light in the bedroom, dark, and the smith is up early", evening],
 		["world3d: in a room the camera comes nearer, and the player's own zoom wins", framing],
 	]
 
@@ -228,6 +229,17 @@ func night() -> void:
 	_run(3.0)
 	_check(layer.houses.all(func(h: SetLayer.Lot) -> bool: return h.node.strength.B == 1.0), "a household still sleeps at noon")
 	_shut()
+
+
+func evening() -> void:
+	for dice: float in [0.0, 0.4, 0.99]:
+		var supper := SetLayer.evening("house", 2, dice, 0.1, 1.0)
+		_check(supper[0] and supper[1].x == 1.0, "no light downstairs at supper")
+		var bed := SetLayer.evening("house", 2, dice, 1.0 + SetLayer.BED * 0.5, 1.0)
+		_check(bed[0] and bed[1].x == 0.0 and bed[1].y > 0.5, "no light in the bedroom only")
+		_check(not SetLayer.evening("house", 2, dice, 5.0, 1.0)[0] and not SetLayer.evening("house", 2, dice, 9.0, 1.0)[0], "a house is lit at one or at five")
+		_check(not SetLayer.evening("blacksmith", 2, dice, 7.0, 1.0)[0] and SetLayer.evening("blacksmith", 2, dice, 9.0, 1.0)[0], "the smith sleeps till dawn, or not at all")
+	_check(SetLayer.evening("house", 1, 0.5, 1.2, 1.0)[1].x > 0.0, "a house of one floor has no light at bedtime")
 
 
 func framing() -> void:

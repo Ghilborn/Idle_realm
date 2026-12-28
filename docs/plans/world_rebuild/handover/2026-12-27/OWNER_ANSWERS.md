@@ -44,7 +44,7 @@ Kept up to date by whoever works on it.
 | Shadows of hero, townsfolk, enemies from fires | **Approved** (`FlameShadow`: the nearest eight throw their own outline, the others a soft one) |
 | Lights | Torches of castle doors, city walls and gates got a living flame and light their wall. The others were left as they are |
 | Desert plants | **Approved**: version 4, the tall Joshua tree's green leaves 1.45 times as long; all six stand in the game |
-| Counters in one piece | Shops, houses and the garden tavern done; tavern_hearth's front plan baked, its back plan and the coaching inn (with its version 6) to be baked; the villa's counter not begun |
+| Counters in one piece | Shops, houses and the garden tavern done; tavern_hearth done (both plans); the coaching inn gets its with version 6; the villa's counter not begun |
 | Garden tavern v6 | Baked, waits for the owner's yes. Its 44 seats can be reached by the floor plan; nobody has walked to them in a town yet |
 | Desert look in all desert cities | Done: on in the 3D view for every desert city (`--desertcity=0` leaves it out) |
 | Everything else in the table above | Not begun, unless a later line says so |

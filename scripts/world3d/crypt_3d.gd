@@ -1024,19 +1024,12 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		var q_r := wpos + rot * Vector3(1.46, 0.0, 0.05)
 		_add_inst(instances, "fieldstone_corner", q_l, pyaw, Vector3(2.4, WALL_Y_SCALE, 1.8))
 		_add_inst(instances, "fieldstone_corner", q_r, pyaw, Vector3(2.4, WALL_Y_SCALE, 1.8))
-		# Miniature weathered stone guardian figurines seated cleanly on the front newel pedestals!
-		var st_l := wpos + rot * Vector3(-0.90, 0.60, 1.21)
-		var st_r := wpos + rot * Vector3(0.90, 0.60, 1.21)
-		_add_inst(instances, "st_statue_scholar", st_l, pyaw + 0.18, Vector3(0.26, 0.26, 0.26))
-		_add_inst(instances, "st_statue_knight", st_r, pyaw - 0.18, Vector3(0.26, 0.26, 0.26))
-		# Flanking camera-facing mi_torch_wall sconces mounted flush on the 3.0m exit wall piers!
-		var tl := wpos + rot * Vector3(-1.14, 1.38, 0.07)
-		var tr := wpos + rot * Vector3(1.14, 1.38, 0.07)
-		_mount_pillar_torch.call(tl.x, tl.z, tl.y, pyaw, 0.72)
-		_mount_pillar_torch.call(tr.x, tr.z, tr.y, pyaw, 0.72)
-		# Warm flanking votive candle cluster beside the front-left pedestal
-		var cpos := wpos + rot * Vector3(-1.26, 0.0, 1.44)
-		_place_lit_candle.call(cpos.x, cpos.z, pyaw + 0.4, 0.94, true)
+		# Blazing flanking st_brazier fire bowls on both sides of the wall-embedded staircase (zero pedestal statues!)
+		for b_sgn: float in [-1.0, 1.0]:
+			var bpos := wpos + rot * Vector3(b_sgn * 1.42, 0.015, 0.68)
+			_add_inst(instances, "st_brazier", bpos, pyaw + b_sgn * 0.35, Vector3(0.84, 0.84, 0.84))
+			fx_flames.append({"pos": Vector3(bpos.x, 0.82, bpos.z), "power": 1.12, "brazier": true})
+			brazier_lights.append(Vector2(float(rect.position.x) + bpos.x, float(rect.position.y) + bpos.z))
 	if bool(snap.has_down):
 		var dc: Vector2i = snap.down
 		var dx_s := float(dc.x - rect.position.x) + 0.5

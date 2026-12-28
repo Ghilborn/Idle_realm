@@ -100,7 +100,7 @@ func crypt_builds_hall_and_boss() -> void:
 		var udata := Crypt3D.build_chunk_data(Crypt3D.snapshot_chunk(lay1, uch, 16))
 		var uinst: Dictionary = udata.get("instances", {})
 		_check(uinst.has("cr_d2_stairs_up"), "crypt level 1 builds wall-embedded D2R cr_d2_stairs_up exit")
-		_check(uinst.has("st_statue_scholar") and uinst.has("st_statue_knight"), "crypt Stairs Up has flanking pedestal sentinel statues")
+		_check(uinst.has("st_brazier"), "crypt Stairs Up is flanked on both sides by blazing st_brazier fire bowls")
 	if lay1.has("down"):
 		var dc: Vector2i = lay1["down"]
 		var dch := Vector2i(floori(float(dc.x) / 16.0), floori(float(dc.y) / 16.0))

@@ -551,7 +551,12 @@ func add_item(item: Dictionary) -> Variant:
 		if view != null and view.ground != null:
 			return view.ground.height_at(c)
 		return 0.0
-	var built := build_cemetery_node(data, origin_cell, elev_fn)
+	var road_fn := func(c: Vector2i) -> bool:
+		if world == null:
+			return false
+		var t := world.view_tile(c)
+		return t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH
+	var built := build_cemetery_node(data, origin_cell, elev_fn, road_fn)
 	if built.node == null:
 		return null
 	var root: Node3D = built.node
@@ -605,7 +610,7 @@ func step(delta: float) -> void:
 
 # --- Pure-data AAA Cathedral Cemetery Builder -------------------------------------------------------------------------
 
-static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn: Callable = Callable()) -> Dictionary:
+static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn: Callable = Callable(), road_fn: Callable = Callable()) -> Dictionary:
 	var kit: Dictionary = poi.get("cemetery_kit", {})
 	if kit.is_empty():
 		return {"node": null, "tris": 0, "draw_calls": 0, "lamps": [], "crows": [], "crypt_pit": Rect2()}
@@ -749,43 +754,56 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		total_tris += int(_piece_tris.get("gy_outer_stairs", 0))
 		draw_calls += 1
 
-	# 4. Outer Family Mausoleums (Owner's `st_mausoleum` in its proper supporting role as smaller 0.56-0.64x family vaults across the 4x necropolis!)
-	var family_maus_rects: Array[Rect2] = []
-	for fm: Dictionary in kit.get("mausoleums", []):
-		var fu := float(fm["u"]) - float(origin_cell.x) + 0.5
-		var fv := float(fm["v"]) - float(origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.grow(2.2).has_point(Vector2(fu, fv)):
-			continue
-		var fy := _elev(elev_fn, float(fm["u"]) + 0.5, float(fm["v"]) + 0.5)
-		var fkind := String(fm.get("kind", "mausoleum_small_L"))
-		var yaw := PI * 0.5 if fkind.ends_with("_R") else 0.0
-		_add_inst(instances, "st_mausoleum", Vector3(fu, fy, fv), yaw, Vector3(0.58, 0.58, 0.58))
-		family_maus_rects.append(Rect2(fu - 2.2, fv - 2.2, 4.4, 4.4))
+	# Build fast pathway lookup combining `poi["cells"]` ROAD/WATER tiles, `kit["paved_cells"]` & live `road_fn`!
+	var poi_cells: Dictionary = poi.get("cells", {})
+	var poi_road_set := {}
+	for k_v: Variant in poi_cells:
+		var tv := int(poi_cells[k_v])
+		if tv == WorldGenerator.Tile.ROAD or tv == WorldGenerator.Tile.WATER or tv == WorldGenerator.Tile.MARSH:
+			poi_road_set[k_v as Vector2i] = true
+	for pc_v: Variant in kit.get("paved_cells", []):
+		poi_road_set[pc_v as Vector2i] = true
 
-	# 7 Additional sprawling outer-tier family mausoleums positioned around ALL 4 sides of the cathedral (matching reference art!)
-	var outer_vaults := [
-		[Vector2(-12.5, -5.8), PI * 0.5, 0.60],   # Far-West mid tier (left of reference!)
-		[Vector2(-13.2, 4.6), 0.0, 0.62],         # South-West tier beside dead oak!
-		[Vector2(-9.6, -12.8), 0.0, 0.56],        # Far North-West hillside vault
-		[Vector2(1.4, -14.2), 0.0, 0.58],         # Distant North ridge behind cathedral!
-		[Vector2(11.8, -11.4), 0.0, 0.56],        # Far North-East vault
-		[Vector2(13.6, -2.2), -PI * 0.5, 0.60],   # Far East hillside vault
-		[Vector2(9.2, 11.4), -PI * 0.5, 0.58],    # South-East outer vault
+	var _cell_is_road := func(wc: Vector2i) -> bool:
+		if poi_road_set.has(wc):
+			return true
+		if road_fn.is_valid() and bool(road_fn.call(wc)):
+			return true
+		return false
+
+	# True if ANY road/water tile lies within `margin` meters of local point `pt` (guarantees ZERO assets on pathways!)
+	var _near_road := func(pt: Vector2, margin: float = 0.85) -> bool:
+		var wx := float(origin_cell.x) + pt.x
+		var wz := float(origin_cell.y) + pt.y
+		var x0 := int(floorf(wx - margin))
+		var x1 := int(floorf(wx + margin))
+		var z0 := int(floorf(wz - margin))
+		var z1 := int(floorf(wz + margin))
+		for cz in range(z0, z1 + 1):
+			for cx in range(x0, x1 + 1):
+				if _cell_is_road.call(Vector2i(cx, cz)):
+					var dx := clampf(wx, float(cx), float(cx + 1)) - wx
+					var dz := clampf(wz, float(cz), float(cz + 1)) - wz
+					if dx * dx + dz * dz <= margin * margin:
+						return true
+		return false
+
+	# Reserved stair aprons (front grand stairs, East/West cathedral side stairs, and all 6 outer retaining stairs!)
+	var stair_rects: Array[Rect2] = [
+		Rect2(hero_mu - 3.1, hero_mv + 4.9, 6.2, 3.0),   # Grand South front staircase + landing apron
+		Rect2(hero_mu + 4.4, hero_mv + 0.6, 2.8, 3.2),   # East side staircase + landing
+		Rect2(hero_mu - 7.2, hero_mv - 2.8, 2.8, 2.8),   # West side staircase + landing
 	]
-	for ov: Array in outer_vaults:
-		var ooff: Vector2 = ov[0]
-		var ou := hero_mu + ooff.x
-		var ov_z := hero_mv + ooff.y
-		var oy := _elev(elev_fn, float(origin_cell.x) + ou, float(origin_cell.y) + ov_z)
-		var osc := float(ov[2])
-		_add_inst(instances, "st_mausoleum", Vector3(ou, oy, ov_z), float(ov[1]), Vector3(osc, osc, osc))
-		family_maus_rects.append(Rect2(ou - 2.3, ov_z - 2.3, 4.6, 4.6))
+	for os_off: Vector2 in [
+		Vector2(-8.2, 3.2), Vector2(-7.4, -8.8), Vector2(9.0, 4.0),
+		Vector2(10.6, -5.2), Vector2(6.8, 9.2), Vector2(-11.2, 10.2),
+	]:
+		stair_rects.append(Rect2(hero_mu + os_off.x - 1.8, hero_mv + os_off.y - 1.6, 3.6, 3.2))
 
-	# 5. Inner & Outer Multi-Tiered Ruined Stone Walls, Crisp Wrought-Iron Fences & Open Iron Gates (matching reference!)
+	# 4. Inner & Outer Multi-Tiered Ruined Stone Walls, Crisp Wrought-Iron Fences & Open Road Archways!
 	var crow_spots: Array[Dictionary] = []
 	var wall_rects: Array[Rect2] = []
 
-	# Helper to lay a straight low mossy stone retaining wall + crisp `st_fence_iron` run with end stone piers & optional stair/gate opening!
 	var _lay_wall_run := func(a: Vector2, b: Vector2, with_iron: bool, open_gate_mid: bool = false, gap_center: Vector2 = Vector2(9999.0, 9999.0)) -> void:
 		var delta := b - a
 		var dist := delta.length()
@@ -794,20 +812,23 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		var steps := int(roundf(dist))
 		var along_x := absf(delta.x) >= absf(delta.y)
 		var yaw := 0.0 if along_x else PI * 0.5
-		wall_rects.append(Rect2(minf(a.x, b.x) - 0.85, minf(a.y, b.y) - 0.85, absf(delta.x) + 1.7, absf(delta.y) + 1.7))
+		wall_rects.append(Rect2(minf(a.x, b.x) - 0.90, minf(a.y, b.y) - 0.90, absf(delta.x) + 1.80, absf(delta.y) + 1.80))
 		for s in range(steps + 1):
 			var t := float(s) / float(steps)
 			var wp := a.lerp(b, t)
-			var wy := _elev(elev_fn, float(origin_cell.x) + wp.x, float(origin_cell.y) + wp.y)
-			# Clean opening for embedded outer stone stair flights (flanked by stone piers!)
-			if wp.distance_to(gap_center) < 1.15:
+			# Clean opening wherever a wall crosses a real dirt pathway (`Tile.ROAD`) or embedded outer staircase!
+			if _near_road.call(wp, 0.45) or wp.distance_to(gap_center) < 1.18:
 				continue
+			var wy := _elev(elev_fn, float(origin_cell.x) + wp.x, float(origin_cell.y) + wp.y)
 			if open_gate_mid and absf(t - 0.5) < (1.45 / maxf(dist, 3.0)):
 				if s == steps / 2:
 					_add_inst(instances, "st_fence_iron_open", Vector3(wp.x, wy, wp.y), yaw, Vector3(0.84, 0.88, 0.88))
 				continue
-			var near_gap := wp.distance_to(gap_center) < 1.85
-			if s == 0 or s == steps or near_gap or (steps >= 8 and s % 6 == 0):
+			# Place stone pier cleanly at ends, beside outer stairs, or flanking any road opening!
+			var prev_open: bool = s > 0 and bool(_near_road.call(a.lerp(b, float(s - 1) / float(steps)), 0.45))
+			var next_open: bool = s < steps and bool(_near_road.call(a.lerp(b, float(s + 1) / float(steps)), 0.45))
+			var near_gap := wp.distance_to(gap_center) < 1.90
+			if s == 0 or s == steps or near_gap or prev_open or next_open or (steps >= 8 and s % 6 == 0):
 				_add_inst(instances, "fieldstone_pier", Vector3(wp.x + 0.12, wy + 0.02, wp.y + 0.12), 0.0, Vector3(1.06, 1.48, 1.06))
 				if posmod(hash([seed_val, s, int(wp.x)]), 4) == 0:
 					crow_spots.append({"pos": Vector3(wp.x, wy + 1.38, wp.y), "yaw": float(s) * 0.7})
@@ -819,7 +840,7 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 				if s % 3 == 0:
 					grass_xfs[s % 3].append(Transform3D(Basis(Vector3.UP, float(s) * 1.1).scaled(Vector3(0.56, 0.46, 0.56)), Vector3(wp.x + 0.22, wy, wp.y + 0.24)))
 
-	# Multi-tiered inner broken retaining walls & iron-fenced foreground/mid-ground enclosures with embedded stone stairways (1:1 with reference!)
+	# Multi-tiered inner broken retaining walls & iron-fenced foreground/mid-ground enclosures with embedded stone stairways
 	_lay_wall_run.call(Vector2(hero_mu - 14.5, hero_mv + 10.2), Vector2(hero_mu - 2.8, hero_mv + 10.2), true, true, Vector2(hero_mu - 11.2, hero_mv + 10.2))
 	_lay_wall_run.call(Vector2(hero_mu + 4.4, hero_mv + 9.2), Vector2(hero_mu + 15.2, hero_mv + 9.2), true, false, Vector2(hero_mu + 6.8, hero_mv + 9.2))
 	_lay_wall_run.call(Vector2(hero_mu - 14.2, hero_mv - 2.6), Vector2(hero_mu - 6.8, hero_mv - 2.6), false, false)
@@ -835,31 +856,224 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 	_lay_wall_run.call(Vector2(hero_mu - or_f, hero_mv - or_f), Vector2(hero_mu - or_f, hero_mv + or_f), true, false)
 	_lay_wall_run.call(Vector2(hero_mu + or_f, hero_mv - or_f), Vector2(hero_mu + or_f, hero_mv + or_f), true, false)
 
-	# Helper: check if a point lies on the winding dirt tracks or reserved footprints so graves pack neatly into plots!
-	var _blocked_for_grave := func(pt: Vector2) -> bool:
-		if has_crypt_pit and terrace_clear.grow(1.15).has_point(pt):
-			return true
+	# 5. Outer Family Mausoleums (strictly clear of ALL dirt pathways, terrace, walls, stairs & each other!)
+	var family_maus_rects: Array[Rect2] = []
+	var _can_place_maus := func(pt: Vector2) -> bool:
+		if has_crypt_pit and terrace_clear.grow(2.6).has_point(pt):
+			return false
+		if _near_road.call(pt, 2.0):
+			return false
+		for sr: Rect2 in stair_rects:
+			if sr.grow(1.8).has_point(pt):
+				return false
+		for wr: Rect2 in wall_rects:
+			if wr.grow(1.3).has_point(pt):
+				return false
+		for mr: Rect2 in family_maus_rects:
+			if mr.grow(1.2).has_point(pt):
+				return false
+		return true
+
+	for fm: Dictionary in kit.get("mausoleums", []):
+		var fu := float(fm["u"]) - float(origin_cell.x) + 0.5
+		var fv := float(fm["v"]) - float(origin_cell.y) + 0.5
+		if not _can_place_maus.call(Vector2(fu, fv)):
+			continue
+		var fy := _elev(elev_fn, float(fm["u"]) + 0.5, float(fm["v"]) + 0.5)
+		var fkind := String(fm.get("kind", "mausoleum_small_L"))
+		var yaw := PI * 0.5 if fkind.ends_with("_R") else 0.0
+		_add_inst(instances, "st_mausoleum", Vector3(fu, fy, fv), yaw, Vector3(0.58, 0.58, 0.58))
+		family_maus_rects.append(Rect2(fu - 2.6, fv - 2.6, 5.2, 5.6))
+
+	var outer_vaults := [
+		[Vector2(-12.5, -5.8), PI * 0.5, 0.60],   # Far-West mid tier
+		[Vector2(-13.2, 4.6), 0.0, 0.62],         # South-West tier
+		[Vector2(-9.6, -12.8), 0.0, 0.56],        # Far North-West hillside vault
+		[Vector2(1.4, -14.2), 0.0, 0.58],         # Distant North ridge behind cathedral
+		[Vector2(11.8, -11.4), 0.0, 0.56],        # Far North-East vault
+		[Vector2(13.6, -2.2), -PI * 0.5, 0.60],   # Far East hillside vault
+		[Vector2(9.2, 11.4), -PI * 0.5, 0.58],    # South-East outer vault
+	]
+	for ov: Array in outer_vaults:
+		var ooff: Vector2 = ov[0]
+		var ou := hero_mu + ooff.x
+		var ov_z := hero_mv + ooff.y
+		if not _can_place_maus.call(Vector2(ou, ov_z)):
+			continue
+		var oy := _elev(elev_fn, float(origin_cell.x) + ou, float(origin_cell.y) + ov_z)
+		var osc := float(ov[2])
+		_add_inst(instances, "st_mausoleum", Vector3(ou, oy, ov_z), float(ov[1]), Vector3(osc, osc, osc))
+		family_maus_rects.append(Rect2(ou - 2.7, ov_z - 2.7, 5.4, 5.8))
+
+	# 6. Logical Architectural & Road-Verge Pole Lanterns (`st_street_light`, exact flame offset from things.json!)
+	#    Placed ONLY at unmistakable landmarks: symmetrical pair framing the grand front staircase foot,
+	#    beside the East/West cathedral side staircases, and cleanly on the grass verge facing OVER real dirt pathways!
+	const POLE_LAMP_OFFSET := Vector3(-0.01, 1.95, 0.36)
+	var lantern_pts: Array[Vector2] = []
+
+	var _try_place_lantern := func(pt: Vector2, yaw: float, reach: float, power: float, min_sep: float = 4.2) -> bool:
+		if _near_road.call(pt, 0.50):
+			return false
+		if has_crypt_pit and terrace_clear.grow(0.45).has_point(pt):
+			return false
 		for mr: Rect2 in family_maus_rects:
 			if mr.has_point(pt):
-				return true
+				return false
 		for wr: Rect2 in wall_rects:
 			if wr.has_point(pt):
+				return false
+		for lp_prev: Vector2 in lantern_pts:
+			if lp_prev.distance_to(pt) < min_sep:
+				return false
+		var ly := _elev(elev_fn, float(origin_cell.x) + pt.x, float(origin_cell.y) + pt.y)
+		_add_inst(instances, "st_street_light", Vector3(pt.x, ly, pt.y), yaw, Vector3.ONE)
+		flames.append({"kind": "flame", "pos": Vector3(pt.x, ly, pt.y) + Basis(Vector3.UP, yaw) * POLE_LAMP_OFFSET, "power": power})
+		lamps.append({"at": Vector2(float(origin_cell.x) + pt.x, float(origin_cell.y) + pt.y), "color": Color(2.7, 1.30, 0.34), "reach": reach, "flame": 1.02})
+		lantern_pts.append(pt)
+		return true
+
+	# 6a. Symmetrical pair framing the foot of the Grand Front Cathedral Staircase (nudged slightly if a road grazes a corner!)
+	for sgn_l: float in [-1.0, 1.0]:
+		var placed_f := false
+		for nudge: Vector2 in [Vector2(0.0, 0.0), Vector2(sgn_l * 0.7, 0.0), Vector2(sgn_l * 0.7, -0.6), Vector2(sgn_l * 1.2, 0.4)]:
+			var cand := Vector2(hero_mu + sgn_l * 2.85, hero_mv + 6.95) + nudge
+			var lyaw := atan2(-sgn_l * 0.85, -0.55)
+			if _try_place_lantern.call(cand, lyaw, 4.4, 0.14, 3.8):
+				placed_f = true
+				break
+		if not placed_f:
+			pass
+
+	# 6b. East & West Cathedral Side Staircase Landings (facing cleanly toward each side stair!)
+	_try_place_lantern.call(Vector2(hero_mu + 6.35, hero_mv + 0.65), -PI * 0.35, 4.0, 0.13, 4.2)
+	_try_place_lantern.call(Vector2(hero_mu - 6.35, hero_mv - 0.15), PI * 0.65, 4.0, 0.13, 4.2)
+
+	# 6c. Auto-placed grass-verge street lamps lining the ACTUAL winding dirt pathways (`Tile.ROAD`),
+	#     with each lantern arm curving cleanly out OVER the pathway edge!
+	var road_lamp_count := 0
+	for ry_l in range(-15, 16):
+		if road_lamp_count >= 4:
+			break
+		for rx_l in range(-15, 16):
+			if road_lamp_count >= 4:
+				break
+			var lp_cand := Vector2(hero_mu + float(rx_l) + 0.5, hero_mv + float(ry_l) + 0.5)
+			var d_center := lp_cand.distance_to(Vector2(hero_mu, hero_mv))
+			if d_center < 7.0 or d_center > 16.5:
+				continue
+			if _near_road.call(lp_cand, 0.35):
+				continue
+			# Find nearest road tile 1..2 cells away so the lantern stands right on the road verge!
+			var road_dir := Vector2.ZERO
+			var best_rd := 99.0
+			var wcx := origin_cell.x + int(floorf(lp_cand.x))
+			var wcz := origin_cell.y + int(floorf(lp_cand.y))
+			for dz in range(-2, 3):
+				for dx in range(-2, 3):
+					if _cell_is_road.call(Vector2i(wcx + dx, wcz + dz)):
+						var d2 := Vector2(float(dx), float(dz)).length()
+						if d2 >= 0.9 and d2 <= 2.2 and d2 < best_rd:
+							best_rd = d2
+							road_dir = Vector2(float(dx), float(dz)).normalized()
+			if best_rd < 3.0:
+				var lyaw := atan2(road_dir.x, road_dir.y)
+				if _try_place_lantern.call(lp_cand, lyaw, 4.3, 0.13, 7.5):
+					road_lamp_count += 1
+
+	# 7. Dramatic Gnarled Dark-Bark Dead Oaks (`SwampKit.dead_tree`) — PLACED BEFORE GRAVES WITH STRICT CLEARANCE!
+	#    Guaranteed ZERO clipping through mausoleums, walls, stairs, roads, or pole lanterns!
+	var tree_pts: Array[Vector2] = []
+	var _tree_clear := func(ep: Vector2) -> bool:
+		if has_crypt_pit and terrace_clear.grow(3.0).has_point(ep):
+			return false
+		if _near_road.call(ep, 2.0):
+			return false
+		for sr: Rect2 in stair_rects:
+			if sr.grow(1.6).has_point(ep):
+				return false
+		for mr: Rect2 in family_maus_rects:
+			if mr.grow(1.8).has_point(ep):
+				return false
+		for wr: Rect2 in wall_rects:
+			if wr.grow(1.2).has_point(ep):
+				return false
+		for lp_p: Vector2 in lantern_pts:
+			if lp_p.distance_to(ep) < 2.6:
+				return false
+		for tp_prev: Vector2 in tree_pts:
+			if tp_prev.distance_to(ep) < 6.0:
+				return false
+		return true
+
+	var tree_spots: Array[Vector2] = [
+		Vector2(hero_mu - 15.2, hero_mv + 6.2),   # Far-West meadow gnarled oak
+		Vector2(hero_mu - 15.0, hero_mv - 11.2),  # Far North-West hillside dead oak
+		Vector2(hero_mu - 6.8, hero_mv - 14.5),   # North-West ridge dead oak
+		Vector2(hero_mu + 8.6, hero_mv - 8.2),    # Right-rear gnarled dead oak beside cathedral
+		Vector2(hero_mu + 15.2, hero_mv - 11.5),  # Far North-East skyline dead oak
+		Vector2(hero_mu + 15.2, hero_mv + 6.8),   # Far East dead oak
+		Vector2(hero_mu + 5.2, hero_mv + 14.8),   # Distant South-East dead oak
+		Vector2(hero_mu - 13.5, hero_mv + 14.8),  # Far South-West dead oak
+		Vector2(hero_mu - 3.2, hero_mv + 14.5),   # South-center outer meadow oak
+		Vector2(hero_mu + 12.8, hero_mv + 1.2),   # East mid-tier meadow oak
+	]
+	for ti in tree_spots.size():
+		var base_ep: Vector2 = tree_spots[ti]
+		var chosen := Vector2(99999.0, 99999.0)
+		for ring_off: Vector2 in [
+			Vector2(0, 0), Vector2(-1.8, 0), Vector2(1.8, 0), Vector2(0, -1.8), Vector2(0, 1.8),
+			Vector2(-2.6, 2.2), Vector2(2.6, -2.2), Vector2(-2.8, -2.2), Vector2(2.8, 2.2),
+		]:
+			var ep := base_ep + ring_off
+			if absf(ep.x - hero_mu) > or_f - 2.2 or absf(ep.y - hero_mv) > or_f - 2.2:
+				continue
+			if _tree_clear.call(ep):
+				chosen = ep
+				break
+		if chosen.x > 90000.0:
+			continue
+		tree_pts.append(chosen)
+		var ey := _elev(elev_fn, float(origin_cell.x) + chosen.x, float(origin_cell.y) + chosen.y)
+		var sc := 0.90 + float(posmod(hash([seed_val, ti]), 22)) * 0.014
+		var yaw := float(ti) * 1.45 + 0.35
+		dead_tree_xfs[ti % 4].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), Vector3(chosen.x, ey - 0.05, chosen.y)))
+		grass_xfs[ti % 3].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(0.72, 0.58, 0.72)), Vector3(chosen.x + 0.36, ey, chosen.y + 0.28)))
+		_add_inst(instances, "cr_rubble", Vector3(chosen.x - 0.45, ey + 0.01, chosen.y + 0.34), yaw, Vector3(0.84, 0.84, 0.84))
+
+	# Master clearance check for ALL tombstones, statues, sarcophagi, braziers, rocks & clutter!
+	# Guarantees ZERO assets on any dirt pathway (`Tile.ROAD`), ZERO overlap with trees/trunks, lanterns, mausoleums, stairs or walls!
+	var _blocked_for_prop := func(pt: Vector2, pad_r: float = 0.0) -> bool:
+		if _near_road.call(pt, 0.95 + pad_r):
+			return true
+		if has_crypt_pit and terrace_clear.grow(1.25 + pad_r).has_point(pt):
+			return true
+		for sr: Rect2 in stair_rects:
+			if sr.grow(0.45 + pad_r).has_point(pt):
+				return true
+		for mr: Rect2 in family_maus_rects:
+			if mr.grow(pad_r).has_point(pt):
+				return true
+		for wr: Rect2 in wall_rects:
+			if wr.grow(pad_r).has_point(pt):
+				return true
+		for tp_p: Vector2 in tree_pts:
+			if tp_p.distance_to(pt) < 2.40 + pad_r:
+				return true
+		for lp_p: Vector2 in lantern_pts:
+			if lp_p.distance_to(pt) < 2.15 + pad_r:
 				return true
 		var rel := pt - Vector2(hero_mu, hero_mv)
-		var r_d := Vector2(rel.x * 0.92, rel.y * 0.86).length()
-		if absf(r_d - 6.85) < 1.15:
-			return true
-		if rel.y > 4.2 and absf(rel.x) < 1.35:
-			return true
+		if rel.y > 4.2 and absf(rel.x) < 2.45 + pad_r:
+			return true  # Keep grand front cathedral staircase approach wide open!
 		return false
 
-	# 6. Original Gameplay Graves + Sprawling 4x Necropolis Grave Plots (150+ weathered `st_tomb_round`, `st_tomb_cross` & iron-fenced `cr_sarcophagus` plots!)
+	# 8. Original Gameplay Graves + Sprawling 4x Necropolis Grave Plots (strictly OFF pathways & clear of trees/lanterns!)
 	var grave_pts: Array[Vector2] = []
 	for g: Dictionary in kit.get("graves", []):
 		var gc: Vector2i = g["cell"]
 		var gu := float(gc.x - origin_cell.x) + 0.5
 		var gv := float(gc.y - origin_cell.y) + 0.5
-		if _blocked_for_grave.call(Vector2(gu, gv)):
+		if _blocked_for_prop.call(Vector2(gu, gv), 0.15):
 			continue
 		grave_pts.append(Vector2(gu, gv))
 		var gy := _elev(elev_fn, float(gc.x) + 0.5, float(gc.y) + 0.5)
@@ -886,71 +1100,49 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 	# Dense Sprawling Outer Necropolis Burial Rows across the full 4x cemetery (`-outer_r+2 .. +outer_r-2`!)
 	for r_y in range(-outer_r + 2, outer_r - 1, 2):
 		for r_x in range(-outer_r + 2, outer_r - 1, 2):
-			var su := hero_mu + float(r_x) + 0.35
-			var sv := hero_mv + float(r_y) + 0.35
+			var sd := posmod(hash([seed_val, r_x, r_y, 719]), 100)
+			var jx := (float(sd % 9) / 9.0 - 0.5) * 0.55
+			var jz := (float((sd / 9) % 9) / 9.0 - 0.5) * 0.55
+			var su := hero_mu + float(r_x) + 0.35 + jx
+			var sv := hero_mv + float(r_y) + 0.35 + jz
 			var sp := Vector2(su, sv)
-			if _blocked_for_grave.call(sp):
+			if _blocked_for_prop.call(sp, 0.15):
 				continue
 			var too_close := false
 			for gp: Vector2 in grave_pts:
-				if gp.distance_squared_to(sp) < 2.1:
+				if gp.distance_squared_to(sp) < 2.25:
 					too_close = true
 					break
 			if too_close:
 				continue
-			var sd := posmod(hash([seed_val, r_x, r_y, 719]), 100)
 			var sy := _elev(elev_fn, float(origin_cell.x) + su, float(origin_cell.y) + sv)
-			var jx := (float(sd % 9) / 9.0 - 0.5) * 0.65
-			var jz := (float((sd / 9) % 9) / 9.0 - 0.5) * 0.65
-			if sd < 42:
-				# Weathered headstones & gothic crosses packed in natural clusters across all 4 quadrants!
+			if sd < 44:
 				var tid := "st_tomb_round" if sd % 3 != 0 else "st_tomb_cross"
 				var tsc := 0.66 + float(sd % 24) * 0.012
-				var tyaw := (float(sd % 13) / 13.0 - 0.5) * 0.46
-				_add_inst(instances, tid, Vector3(su + jx, sy, sv + jz), tyaw, Vector3(tsc, tsc * 1.05, tsc))
+				var tyaw := (float(sd % 13) / 13.0 - 0.5) * 0.44
+				_add_inst(instances, tid, Vector3(su, sy, sv), tyaw, Vector3(tsc, tsc * 1.05, tsc))
 				grave_pts.append(sp)
 				if sd % 2 == 0:
-					grass_xfs[sd % 3].append(Transform3D(Basis(Vector3.UP, float(sd) * 0.5).scaled(Vector3(0.52, 0.44, 0.52)), Vector3(su + jx + 0.24, sy, sv + jz + 0.22)))
-			elif sd >= 42 and sd < 45 and absf(float(r_x)) > 5.0 and absf(float(r_x)) < 14.0 and absf(float(r_y)) > 4.0 and absf(float(r_y)) < 13.0:
-				# Miniature wrought-iron fenced noble sarcophagus family plots in mid-ground tiers!
+					grass_xfs[sd % 3].append(Transform3D(Basis(Vector3.UP, float(sd) * 0.5).scaled(Vector3(0.52, 0.44, 0.52)), Vector3(su + 0.24, sy, sv + 0.22)))
+			elif sd >= 44 and sd < 47 and absf(float(r_x)) > 5.0 and absf(float(r_x)) < 14.0 and absf(float(r_y)) > 4.0 and absf(float(r_y)) < 13.0 and not _blocked_for_prop.call(sp, 0.65):
 				_add_inst(instances, "cr_sarcophagus", Vector3(su, sy, sv), 0.0, Vector3(0.78, 0.78, 0.78))
 				_add_inst(instances, "st_fence_iron", Vector3(su, sy, sv - 0.66), 0.0, Vector3(0.60, 0.38, 0.46))
 				_add_inst(instances, "st_fence_iron", Vector3(su, sy, sv + 0.66), 0.0, Vector3(0.60, 0.38, 0.46))
 				_add_inst(instances, "st_fence_iron", Vector3(su - 0.60, sy, sv), PI * 0.5, Vector3(0.64, 0.38, 0.46))
 				_add_inst(instances, "st_fence_iron", Vector3(su + 0.60, sy, sv), PI * 0.5, Vector3(0.64, 0.38, 0.46))
 				grave_pts.append(sp)
-			elif sd >= 47 and sd < 68:
+			elif sd >= 49 and sd < 68:
 				var gsc := 0.46 + float(sd % 22) * 0.012
-				grass_xfs[sd % 3].append(Transform3D(Basis(Vector3.UP, float(sd) * 0.4).scaled(Vector3(gsc, gsc * 0.80, gsc)), Vector3(su + jx, sy, sv + jz)))
-			elif sd >= 68 and sd < 74:
+				grass_xfs[sd % 3].append(Transform3D(Basis(Vector3.UP, float(sd) * 0.4).scaled(Vector3(gsc, gsc * 0.80, gsc)), Vector3(su, sy, sv)))
+			elif sd >= 68 and sd < 73:
 				_add_inst(instances, "cr_rubble", Vector3(su, sy + 0.01, sv), float(sd) * 0.5, Vector3(0.78, 0.78, 0.78))
 
-	# 7. Dramatic Gnarled Dark-Bark Dead Oaks (`SwampKit.dead_tree`) Framing Key Quadrants & Casting Skeletal Shadows (lean mobile tri count!)
-	var tree_spots: Array[Vector2] = [
-		Vector2(hero_mu - 13.8, hero_mv + 7.2),   # Foreground-left towering gnarled oak (1:1 with reference!)
-		Vector2(hero_mu - 10.2, hero_mv - 10.6),  # Back-left gnarled dead oak!
-		Vector2(hero_mu + 7.4, hero_mv - 6.4),    # Right-rear gnarled dead oak right beside the cathedral!
-		Vector2(hero_mu + 14.5, hero_mv - 11.2),  # Far North-East skyline dead oak!
-		Vector2(hero_mu + 14.8, hero_mv + 6.4),   # Far East dead oak
-		Vector2(hero_mu - 4.2, hero_mv - 15.2),   # Distant North ridge dead oak
-		Vector2(hero_mu + 4.8, hero_mv + 14.8),   # Distant South-East dead oak
-		Vector2(hero_mu - 9.8, hero_mv + 14.8),   # Far South-West dead oak
-	]
-	for ti in tree_spots.size():
-		var ep: Vector2 = tree_spots[ti]
-		if has_crypt_pit and terrace_clear.grow(2.3).has_point(ep):
-			continue
-		var ey := _elev(elev_fn, float(origin_cell.x) + ep.x, float(origin_cell.y) + ep.y)
-		var sc := 0.92 + float(posmod(hash([seed_val, ti]), 26)) * 0.015
-		var yaw := float(ti) * 1.45 + 0.35
-		dead_tree_xfs[ti % 4].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), Vector3(ep.x, ey - 0.05, ep.y)))
-		grass_xfs[ti % 3].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(0.72, 0.58, 0.72)), Vector3(ep.x + 0.36, ey, ep.y + 0.28)))
-		_add_inst(instances, "cr_rubble", Vector3(ep.x - 0.45, ey + 0.01, ep.y + 0.34), yaw, Vector3(0.84, 0.84, 0.84))
-
-	# Mossy rocky hillside outcrops framing the far North-West & North-East upper corners (matching reference!)
+	# Mossy rocky hillside outcrops framing the far corners (strictly off roads & clear of trees/mausoleums!)
 	for rock_off: Vector2 in [Vector2(-15.5, -14.8), Vector2(-12.2, -16.2), Vector2(14.8, -15.0), Vector2(16.5, -10.8), Vector2(-16.2, 13.5)]:
 		var ru := hero_mu + rock_off.x
 		var rv := hero_mv + rock_off.y
+		if _blocked_for_prop.call(Vector2(ru, rv), 0.7):
+			continue
 		var ry := _elev(elev_fn, float(origin_cell.x) + ru, float(origin_cell.y) + rv)
 		var rid := "st_rock_pile_a" if int(absf(rock_off.x)) % 2 == 0 else "st_rock_pile_b"
 		_add_inst(instances, rid, Vector3(ru, ry, rv), rock_off.x * 0.3, Vector3(1.15, 1.15, 1.15))
@@ -960,18 +1152,19 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		var sc_c: Vector2i = st["cell"]
 		var su := float(sc_c.x - origin_cell.x) + 0.5
 		var sv := float(sc_c.y - origin_cell.y) + 0.5
-		if _blocked_for_grave.call(Vector2(su, sv)):
+		if _blocked_for_prop.call(Vector2(su, sv), 0.35):
 			continue
 		var sy := _elev(elev_fn, float(sc_c.x) + 0.5, float(sc_c.y) + 0.5)
 		var sid := "st_statue_scholar" if st_i % 3 == 0 else ("st_statue_knight" if st_i % 3 == 1 else "st_tomb_cross")
 		var ssc := 0.68 if sid.begins_with("st_statue") else 0.86
 		_add_inst(instances, sid, Vector3(su, sy, sv), 0.0, Vector3(ssc, ssc, ssc))
+		grave_pts.append(Vector2(su, sv))
 
 	for s: Dictionary in kit.get("sarcophagi", []):
 		var sc_c: Vector2i = s["cell"]
 		var su := float(sc_c.x - origin_cell.x) + 0.5
 		var sv := float(sc_c.y - origin_cell.y) + 0.5
-		if _blocked_for_grave.call(Vector2(su, sv)):
+		if _blocked_for_prop.call(Vector2(su, sv), 0.55):
 			continue
 		var sy := _elev(elev_fn, float(sc_c.x) + 0.5, float(sc_c.y) + 0.5)
 		_add_inst(instances, "cr_sarcophagus", Vector3(su, sy, sv), 0.0, Vector3(0.84, 0.84, 0.84))
@@ -979,18 +1172,20 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		_add_inst(instances, "st_fence_iron", Vector3(su, sy, sv + 0.68), 0.0, Vector3(0.62, 0.40, 0.48))
 		_add_inst(instances, "st_fence_iron", Vector3(su - 0.62, sy, sv), PI * 0.5, Vector3(0.68, 0.40, 0.48))
 		_add_inst(instances, "st_fence_iron", Vector3(su + 0.62, sy, sv), PI * 0.5, Vector3(0.68, 0.40, 0.48))
+		grave_pts.append(Vector2(su, sv))
 
-	# Owner's weathered iron gibbet cage tucked in a quiet outer yard corner
+	# Owner's weathered iron gibbet cage tucked in a quiet outer yard corner (strictly off roads!)
 	var cage_u := hero_mu - float(outer_r) + 4.0
 	var cage_v := hero_mv + float(outer_r) - 4.0
-	_add_inst(instances, "st_cage", Vector3(cage_u, _elev(elev_fn, float(origin_cell.x) + cage_u, float(origin_cell.y) + cage_v), cage_v), 0.35, Vector3(0.74, 0.74, 0.74))
+	if not _blocked_for_prop.call(Vector2(cage_u, cage_v), 0.5):
+		_add_inst(instances, "st_cage", Vector3(cage_u, _elev(elev_fn, float(origin_cell.x) + cage_u, float(origin_cell.y) + cage_v), cage_v), 0.35, Vector3(0.74, 0.74, 0.74))
 
-	# 8. Subtle Outer Path Braziers & Crooked Cemetery Lantern Posts (ZERO braziers crowding the cathedral terrace so the fiery portal wins 100%!)
+	# 9. Subtle Outer Path Braziers (strictly off dirt roads & clear of terrace, trees & lanterns!)
 	for br: Dictionary in kit.get("braziers", []):
 		var bc: Vector2i = br["cell"]
 		var bu := float(bc.x - origin_cell.x) + 0.5
 		var bv := float(bc.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.grow(1.5).has_point(Vector2(bu, bv)):
+		if _blocked_for_prop.call(Vector2(bu, bv), 0.35):
 			continue
 		var by := _elev(elev_fn, float(bc.x) + 0.5, float(bc.y) + 0.5)
 		_add_inst(instances, "st_brazier", Vector3(bu, by, bv), 0.0, Vector3(0.84, 0.84, 0.84))
@@ -998,35 +1193,11 @@ static func build_cemetery_node(poi: Dictionary, origin_cell: Vector2i, elev_fn:
 		flames.append({"kind": "sparks", "pos": Vector3(bu, by + 0.82, bv), "power": 0.62})
 		lamps.append({"at": Vector2(bc) + Vector2(0.5, 0.5), "color": Color(2.4, 1.05, 0.24), "reach": 3.6, "flame": 1.05})
 
-	# Existing city forged-iron pole lanterns (`st_street_light`, exact flame offset `(-0.01, 1.95, 0.36)` from data/world3d/things.json!)
-	const POLE_LAMP_OFFSET := Vector3(-0.01, 1.95, 0.36)
-	for lp: Dictionary in kit.get("lanterns", []):
-		var lc: Vector2i = lp["cell"]
-		var lu := float(lc.x - origin_cell.x) + 0.5
-		var lv := float(lc.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.grow(1.2).has_point(Vector2(lu, lv)):
-			continue
-		var ly := _elev(elev_fn, float(lc.x) + 0.5, float(lc.y) + 0.5)
-		var lyaw := 0.25
-		_add_inst(instances, "st_street_light", Vector3(lu, ly, lv), lyaw, Vector3.ONE)
-		flames.append({"kind": "flame", "pos": Vector3(lu, ly, lv) + Basis(Vector3.UP, lyaw) * POLE_LAMP_OFFSET, "power": 0.14})
-		lamps.append({"at": Vector2(lc) + Vector2(0.5, 0.5), "color": Color(2.8, 1.35, 0.36), "reach": 4.2, "flame": 1.05})
-
-	# Extra existing `st_street_light` iron pole lanterns along the outer winding trails for dramatic night navigation pools
-	for l_off: Vector2 in [Vector2(-6.2, 8.6), Vector2(7.6, 7.4), Vector2(-8.6, -5.4), Vector2(8.8, -4.6)]:
-		var lu := hero_mu + l_off.x
-		var lv := hero_mv + l_off.y
-		var ly := _elev(elev_fn, float(origin_cell.x) + lu, float(origin_cell.y) + lv)
-		var lyaw := atan2(-l_off.x, -l_off.y)
-		_add_inst(instances, "st_street_light", Vector3(lu, ly, lv), lyaw, Vector3.ONE)
-		flames.append({"kind": "flame", "pos": Vector3(lu, ly, lv) + Basis(Vector3.UP, lyaw) * POLE_LAMP_OFFSET, "power": 0.13})
-		lamps.append({"at": Vector2(float(origin_cell.x) + lu, float(origin_cell.y) + lv), "color": Color(2.4, 1.15, 0.30), "reach": 4.0, "flame": 0.95})
-
 	for cl: Dictionary in kit.get("clutter", []):
 		var cc: Vector2i = cl["cell"]
 		var cu := float(cc.x - origin_cell.x) + 0.5
 		var cv := float(cc.y - origin_cell.y) + 0.5
-		if has_crypt_pit and terrace_clear.has_point(Vector2(cu, cv)):
+		if _blocked_for_prop.call(Vector2(cu, cv), 0.10):
 			continue
 		var ckind := String(cl["kind"])
 		var pid := "cr_bones" if ckind.begins_with("bones") else "cr_rubble"

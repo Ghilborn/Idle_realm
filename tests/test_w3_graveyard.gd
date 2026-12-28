@@ -17,6 +17,7 @@ func cases() -> Array:
 	return [
 		["world3d: graveyard.json loads cleanly and every gy_* GLB exists", graveyard_catalogue_valid],
 		["world3d: PoiLayer builds a full cemetery POI with crypt entrance, owner models, mist, and lights", graveyard_poi_builds],
+		["world3d: PoiLayer builds SW and SE flush-mountain cave & mine entrances", cave_and_mine_mouths_build],
 	]
 
 
@@ -62,3 +63,20 @@ func graveyard_poi_builds() -> void:
 	_check(root.find_child("GroundMist_0", false, false) != null, "drifting ground mist layer present")
 	_check(root.find_child("MoonShaft_0", false, false) != null, "angled night moon shaft present")
 	root.free()
+
+
+func cave_and_mine_mouths_build() -> void:
+	for facing: String in ["S", "E"]:
+		var cpoi := {"type": "cave", "center": Vector2i(10, 10), "id": Vector2i(1, 2), "facing": facing}
+		var cb := PoiLayer.build_cave_mouth_node(cpoi, Vector2i(10, 10), Callable(), WorldGenerator.Biome.MEADOW, facing)
+		_check(cb.node != null and int(cb.tris) > 1500, "cave mouth (%s) built mountain rocks (%d tris)" % [facing, int(cb.tris)])
+		_check((cb.lamps as Array).is_empty(), "natural cave mouth (%s) has no outdoor lamps" % facing)
+		if cb.node != null:
+			(cb.node as Node3D).free()
+
+		var mpoi := {"type": "mine", "center": Vector2i(20, 20), "id": Vector2i(3, 4), "facing": facing}
+		var mb := PoiLayer.build_mine_entrance_node(mpoi, Vector2i(20, 20), Callable(), WorldGenerator.Biome.MEADOW, facing)
+		_check(mb.node != null and int(mb.tris) > 3000, "mine entrance (%s) built portal, braziers, smelter & rails (%d tris)" % [facing, int(mb.tris)])
+		_check((mb.lamps as Array).size() == 3, "mine entrance (%s) registers 2 brazier + 1 smelter lamps (got %d)" % [facing, (mb.lamps as Array).size()])
+		if mb.node != null:
+			(mb.node as Node3D).free()

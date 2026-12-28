@@ -23,6 +23,7 @@ extends WorldLayer3D
 const PIECE_DIR := "res://assets/world3d/pieces/"
 const KIT_DIR := "res://assets/world3d/kit/"
 const GY_PBR_SHADER := preload("res://shaders/world3d/graveyard_pbr.gdshader")
+const ROCK_KIT_SHADER := preload("res://shaders/world3d/rock_kit.gdshader")
 
 const CR_FURNISH_PIECES := [
 	"cr_sarcophagus", "cr_candle_cluster",
@@ -446,6 +447,9 @@ void fragment() {
 """
 
 static var _pbr_mats: Dictionary = {}
+static var _mouth_mats: Dictionary = {}
+static var _mk_mouth_mats: Dictionary = {}
+static var _black_void_mat: StandardMaterial3D
 static var _kit_stone_mat: ShaderMaterial
 static var _yard_mat: ShaderMaterial
 static var _terrace_lawn_mat: ShaderMaterial
@@ -619,6 +623,132 @@ static func dry_grass_material() -> ShaderMaterial:
 	return _grass_mat
 
 
+static var _mouth_shadow_mat: ShaderMaterial = null
+static var _mouth_back_mat: ShaderMaterial = null
+
+const MOUTH_BACK_VOID_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+
+varying vec2 uv0;
+
+float h21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float n2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+	           mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	uv0 = UV;
+}
+
+void fragment() {
+	// Natural angled geological rock-fault silhouette matching owner's sketch:
+	// - Lower on the left, sloping steeply UPWARD from left to right (`/`) to a high pointed right apex
+	//   hugging the near-vertical right cliff wall (`|`), with crisp jagged fracture micro-detail!
+	float jag = (n2(vec2(uv0.x * 11.0, uv0.y * 8.0)) - 0.5) * 0.09
+	          + (n2(vec2(uv0.x * 23.0 + 3.1, uv0.y * 17.0)) - 0.5) * 0.04;
+	// Diagonal roof line rising smoothly from left (uv.x=0.22 -> y=0.44) up to high right peak (uv.x=0.72 -> y=0.92)!
+	float roof_y = mix(0.36, 0.95, clamp((uv0.x - 0.16) / 0.58, 0.0, 1.0));
+	// Steep drop on the far right past the peak so the top forms a crisp natural pointed rock-fault apex
+	float right_taper = mix(1.0, 0.45, smoothstep(0.74, 0.96, uv0.x));
+	float cap_y = roof_y * right_taper;
+	float top_mask = 1.0 - smoothstep(cap_y - 0.05, cap_y + 0.06, uv0.y + jag);
+	float side_fade = smoothstep(0.0, 0.12, uv0.x) * smoothstep(1.0, 0.88, uv0.x);
+	float a = clamp(top_mask * side_fade, 0.0, 1.0);
+	if (a < 0.01) {
+		discard;
+	}
+	ALBEDO = vec3(0.0, 0.0, 0.0);
+	ALPHA = a;
+}
+"""
+
+
+static func mouth_back_void_material() -> ShaderMaterial:
+	if _mouth_back_mat == null:
+		var sh := Shader.new()
+		sh.code = MOUTH_BACK_VOID_SHADER
+		_mouth_back_mat = ShaderMaterial.new()
+		_mouth_back_mat.shader = sh
+	return _mouth_back_mat
+
+const MOUTH_SHADOW_FLOOR_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+
+varying vec2 uv0;
+
+float h21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float n2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+	           mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	uv0 = UV;
+}
+
+void fragment() {
+	float jitter = (n2(uv0 * vec2(7.0, 5.0)) - 0.5) * 0.16;
+	float depth_in = smoothstep(0.02, 0.44, uv0.y + jitter * (1.0 - uv0.y));
+	float side_soft = smoothstep(0.0, 0.16, uv0.x) * smoothstep(1.0, 0.84, uv0.x);
+	float alpha = clamp(depth_in * side_soft, 0.0, 1.0);
+	if (alpha < 0.01) {
+		discard;
+	}
+	ALBEDO = vec3(0.0, 0.0, 0.0);
+	ALPHA = alpha;
+}
+"""
+
+
+static func mouth_shadow_floor_material() -> ShaderMaterial:
+	if _mouth_shadow_mat == null:
+		var sh := Shader.new()
+		sh.code = MOUTH_SHADOW_FLOOR_SHADER
+		_mouth_shadow_mat = ShaderMaterial.new()
+		_mouth_shadow_mat.shader = sh
+	return _mouth_shadow_mat
+
+
+static func mountain_rock_material(biome: int = WorldGenerator.Biome.MEADOW) -> ShaderMaterial:
+	if _mk_mouth_mats.has(biome):
+		return _mk_mouth_mats[biome] as ShaderMaterial
+	var m := Ground3D.make_material().duplicate()
+	m.shader = ROCK_KIT_SHADER
+	m.set_shader_parameter("rock_n", load("res://assets/world3d/pieces/mk_rock_n.png"))
+	m.set_shader_parameter("rock_c", load("res://assets/world3d/pieces/mk_rock_c.png"))
+	m.set_shader_parameter("grain", load("res://assets/world3d/pieces/mk_grain.png"))
+	m.set_shader_parameter("grey", 0.0)
+	m.set_shader_parameter("inward", 0.0)
+	_mk_mouth_mats[biome] = m
+	return m
+
+
+static func black_void_material() -> StandardMaterial3D:
+	if _black_void_mat == null:
+		_black_void_mat = StandardMaterial3D.new()
+		_black_void_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_black_void_mat.albedo_color = Color(0.0, 0.0, 0.0, 1.0)
+		_black_void_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _black_void_mat
+
+
 static func owner_material_for(pid: String) -> Material:
 	if pid in GY_CRYPT_PIECES:
 		return crypt_cathedral_material()
@@ -654,27 +784,47 @@ func wants(kind: String) -> bool:
 func add_item(item: Dictionary) -> Variant:
 	var data: Dictionary = item.get("data", {})
 	var ptype := String(data.get("type", ""))
-	if ptype != "cemetery":
+	if ptype != "cemetery" and ptype != "cave" and ptype != "cavern" and ptype != "mine":
 		return null
 	var origin_cell: Vector2i = data.get("center", item.get("cell", Vector2i.ZERO))
 	var elev_fn := func(c: Vector2) -> float:
 		if view != null and view.ground != null:
 			return view.ground.height_at(c)
 		return 0.0
-	var road_fn := func(c: Vector2i) -> bool:
-		if world == null:
-			return false
-		var t := world.view_tile(c)
-		return t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH
-	var path_fn := func(c: Vector2i) -> bool:
-		if world == null:
-			return false
-		return world.view_tile(c) == WorldGenerator.Tile.ROAD
-	var built := build_cemetery_node(data, origin_cell, elev_fn, road_fn, path_fn)
-	if built.node == null:
+	var built: Dictionary = {}
+	if ptype == "cemetery":
+		var road_fn := func(c: Vector2i) -> bool:
+			if world == null:
+				return false
+			var t := world.view_tile(c)
+			return t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH
+		var path_fn := func(c: Vector2i) -> bool:
+			if world == null:
+				return false
+			return world.view_tile(c) == WorldGenerator.Tile.ROAD
+		built = build_cemetery_node(data, origin_cell, elev_fn, road_fn, path_fn)
+	else:
+		var biome := WorldGenerator.Biome.MEADOW
+		if world != null and world.generator != null:
+			biome = world.generator.biome_at(origin_cell)
+		var facing := String(data.get("facing", "")).to_upper()
+		if facing == "SE":
+			facing = "E"
+		if facing != "E" and facing != "S":
+			facing = "S"
+			if world != null:
+				var rock_n := world.view_tile(origin_cell + Vector2i(0, -1)) == WorldGenerator.Tile.ROCK
+				var rock_w := world.view_tile(origin_cell + Vector2i(-1, 0)) == WorldGenerator.Tile.ROCK
+				if rock_w and not rock_n:
+					facing = "E"
+		if ptype == "cave" or ptype == "cavern":
+			built = build_cave_mouth_node(data, origin_cell, elev_fn, biome, facing)
+		else:
+			built = build_mine_entrance_node(data, origin_cell, elev_fn, biome, facing)
+	if built.is_empty() or built.node == null:
 		return null
 	var root: Node3D = built.node
-	root.name = "CemeteryPOI_%d_%d" % [origin_cell.x, origin_cell.y]
+	root.name = "%sPOI_%d_%d" % [ptype.capitalize(), origin_cell.x, origin_cell.y]
 	root.position = Iso3D.at(origin_cell, 0.0)
 	add_child(root)
 
@@ -685,7 +835,7 @@ func add_item(item: Dictionary) -> Variant:
 			lamp_ids.append(id)
 
 	var key := hash([origin_cell, ptype])
-	_entries[key] = {"node": root, "lamps": lamp_ids, "crows": built.crows}
+	_entries[key] = {"node": root, "lamps": lamp_ids, "crows": built.get("crows", [])}
 	return key
 
 
@@ -2424,3 +2574,570 @@ static func _add_inst(instances: Dictionary, pid: String, pos: Vector3, yaw: flo
 		instances[pid] = []
 	var b := Basis(Vector3.UP, yaw).scaled(scale_v)
 	(instances[pid] as Array).append(Transform3D(b, pos))
+
+
+# --- Flush Mountain Cave Crack & Traditional Timbered Mine Entrance Builders -------------------------------------------
+
+static func _add_mk_rock(parent: Node3D, id: String, pos: Vector3, yaw_deg: float, sc: Vector3, foot_y: float, dice: float, mirrored: bool, biome: int = WorldGenerator.Biome.MEADOW, casts_shadow: bool = true) -> int:
+	var key := id + (Mountains3D.MIRROR if mirrored else "")
+	var m := Mountains3D.mesh_of(key, false)
+	if m == null:
+		return 0
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = m
+	mm.instance_count = 1
+	var b := Basis(Vector3.UP, deg_to_rad(yaw_deg)).scaled(sc)
+	mm.set_instance_transform(0, Transform3D(b, pos))
+	var tall := maxf(0.5, m.get_aabb().size.y * sc.y)
+	mm.set_instance_custom_data(0, Color(foot_y, dice, tall, 1.0 if mirrored else 0.0))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "MK_" + id
+	mmi.multimesh = mm
+	mmi.material_override = mountain_rock_material(biome)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mmi)
+	return _count_tris(m)
+
+
+## Builds ONE recessed pure-black backing quad strictly BEHIND the flanking Mountains v6 cliff cheeks / timber frame,
+## so ZERO flat box edges can EVER poke out in front of the rocks — supports both `facing == "S"` (+Z, screen SW)
+## and `facing == "E"` (+X, screen SE)!
+static func _build_recessed_void_back(cx: float, foot_y: float, half_w: float, top_h: float, depth_back: float, facing: String = "S") -> ArrayMesh:
+	var y0 := foot_y - 0.16
+	var y1 := foot_y + top_h
+	var verts: PackedVector3Array
+	if facing == "E":
+		var z0 := cx - half_w
+		var z1 := cx + half_w
+		verts = PackedVector3Array([
+			Vector3(depth_back, y0, z0), Vector3(depth_back, y0, z1),
+			Vector3(depth_back, y1, z1), Vector3(depth_back, y1, z0),
+		])
+	else:
+		var x0 := cx - half_w
+		var x1 := cx + half_w
+		verts = PackedVector3Array([
+			Vector3(x0, y0, depth_back), Vector3(x1, y0, depth_back),
+			Vector3(x1, y1, depth_back), Vector3(x0, y1, depth_back),
+		])
+	var indices := PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
+
+## Builds a soft alpha-fading ground-shadow strip receding from the walkable threshold straight into pitch blackness
+## (supports both `facing == "S"` (+Z, screen SW) and `facing == "E"` (+X, screen SE)!).
+static func _build_threshold_shadow_floor(cx: float, foot_y: float, half_w: float, d_front: float, d_back: float, y_lift: float = 0.018, facing: String = "S") -> ArrayMesh:
+	var y := foot_y + y_lift
+	var verts: PackedVector3Array
+	if facing == "E":
+		var z0 := cx - half_w
+		var z1 := cx + half_w
+		verts = PackedVector3Array([
+			Vector3(d_front, y, z0), Vector3(d_front, y, z1),
+			Vector3(d_back,  y, z1), Vector3(d_back,  y, z0),
+		])
+	else:
+		var x0 := cx - half_w
+		var x1 := cx + half_w
+		verts = PackedVector3Array([
+			Vector3(x0, y, d_front), Vector3(x1, y, d_front),
+			Vector3(x1, y, d_back),  Vector3(x0, y, d_back),
+		])
+	var uvs := PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(1.0, 0.0),
+		Vector2(1.0, 1.0), Vector2(0.0, 1.0),
+	])
+	var indices := PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
+
+static func _load_kit_mesh(kid: String) -> Mesh:
+	if _piece_meshes.has(kid):
+		return _piece_meshes[kid] as Mesh
+	var kpath := KIT_DIR + kid + ".glb"
+	if not ResourceLoader.exists(kpath):
+		return null
+	var res := load(kpath)
+	if res is PackedScene:
+		var r := (res as PackedScene).instantiate()
+		var ms := r.find_children("*", "MeshInstance3D", true, false)
+		var km: Mesh = null
+		if not ms.is_empty():
+			km = (ms[0] as MeshInstance3D).mesh
+			_piece_meshes[kid] = km
+			_piece_tris[kid] = _count_tris(km)
+		r.free()
+		return km
+	return null
+
+
+## Places the interlocking Mountains v6 (`mk_*`) rock cliff surround strictly ON the mountainside (`z <= -0.24`
+## for `facing == "S"` / `x <= -0.24` for `facing == "E"` — screen South-East!).
+## For `facing == "E"`, reflects across the isometric camera diagonal `x = z` (`(lx, lz) -> (lz, lx)`,
+## `yaw -> 90 - yaw`, `mirrored -> not mirrored`) so EVERY `mk_*` rock keeps facing the camera with ZERO open backs!
+static func _build_mountain_cliff_surround(
+	root: Node3D, origin_cell: Vector2i, elev_fn: Callable, foot_y: float,
+	seed_val: int, is_mine: bool, biome: int, facing: String = "S"
+) -> Dictionary:
+	var total_tris := 0
+	var draw_calls := 0
+	var d0 := float(posmod(seed_val, 97)) * 0.01
+
+	# All mk_* pieces face camera (`45° ± 14°`, per rock_section.json — ZERO open backs!) and sit BACK on Tile.ROCK!
+	var rocks: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	if is_mine:
+		var brow_back := -0.62 if facing == "E" else 0.0
+		var brow_up := 0.24 if facing == "E" else 0.0
+		var mbase := [
+			# Massive rear mountain wall anchoring the grand +50% mine cut seamlessly into the mountainside
+			["mk_buttress_a", -5.20, -3.95, -0.35, 52.0, Vector3(0.92, 0.96, 0.84), false, true,  true],
+			["mk_buttress_b",  5.35, -4.05, -0.35, 38.0, Vector3(0.92, 0.96, 0.84), true,  true,  true],
+			["mk_buttress_a",  0.05, -5.25 + brow_back, -0.55, 45.0, Vector3(1.06, 1.02, 0.86), true,  true,  true],
+			# Main left & right granite cliff walls framing OUTSIDE the full 3.64m-wide timber cap beam (ZERO cut-off!)
+			["mk_outcrop_a",  -3.52, -1.92, -0.18, 52.0, Vector3(0.84, 1.05, 0.72), false, true,  false],
+			["mk_outcrop_a",   3.62, -1.92, -0.18, 38.0, Vector3(0.84, 1.05, 0.72), true,  true,  false],
+			["mk_boulder_b",  -2.52, -1.08, -0.18, 52.0, Vector3(0.86, 1.04, 0.74), false, true,  false],
+			["mk_boulder_a",   2.58, -1.08, -0.18, 38.0, Vector3(0.86, 1.04, 0.74), false, true,  false],
+			# Heavy granite mountain brow seated CLEANLY ABOVE & BEHIND the 2.98m lagging roof (full cap beam unobstructed!)
+			["mk_outcrop_a",   0.05, -2.85 + brow_back,  2.96 + brow_up, 46.0, Vector3(1.08, 0.78, 0.72), false, true,  false],
+			["mk_boulder_b",  -1.82, -2.38 + brow_back,  3.10 + brow_up, 50.0, Vector3(1.08, 0.78, 0.76), false, true,  false],
+			["mk_boulder_a",   1.88, -2.38 + brow_back,  3.08 + brow_up, 40.0, Vector3(1.08, 0.78, 0.76), true,  true,  false],
+			# Outer mountainside shoulders tapering smoothly into slope (strictly z <= -0.25)
+			["mk_boulder_c",  -4.95, -1.02, -0.15, 56.0, Vector3(1.10, 0.98, 0.92), false, false, true],
+			["mk_boulder_c",   5.05, -1.02, -0.15, 34.0, Vector3(1.10, 0.98, 0.92), true,  false, true],
+			["mk_rubble_a",   -2.55, -0.30, -0.06, 54.0, Vector3(0.68, 0.50, 0.56), false, false, true],
+			["mk_rubble_a",    2.60, -0.30, -0.06, 36.0, Vector3(0.68, 0.50, 0.56), true,  false, true],
+		]
+		for br: Array in mbase:
+			var vary_more := bool(br[8])
+			var jx := rng.randf_range(-0.22, 0.22) if vary_more else rng.randf_range(-0.06, 0.06)
+			var jz := rng.randf_range(-0.14, 0.08) if vary_more else rng.randf_range(-0.05, 0.03)
+			var jy := rng.randf_range(-4.5, 4.5)
+			var sc_m := Vector3(rng.randf_range(0.93, 1.07), rng.randf_range(0.93, 1.08), rng.randf_range(0.94, 1.06))
+			var sc := (br[5] as Vector3) * sc_m
+			var mir := bool(br[6])
+			if vary_more and rng.randf() < 0.45:
+				mir = not mir
+			rocks.append([br[0], float(br[1]) + jx, minf(-0.26, float(br[2]) + jz), float(br[3]), float(br[4]) + jy, sc, mir, br[7]])
+	else:
+		# ZERO elevated/floating rocks! Every single Mountains v6 rock is rooted solidly in the ground (`dy <= 0`),
+		# parted into a dramatic diagonal-fault natural cave cleft (`/` angled rock slope left -> sheer `|` right wall),
+		# with clean per-instance geological variation so no two caves are identical clones!
+		const S := 1.45
+		var left_cheek := "mk_boulder_b" if (posmod(seed_val, 2) == 0) else "mk_boulder_a"
+		var outer_l := "mk_boulder_c" if (posmod(seed_val / 3, 2) == 0) else "mk_boulder_b"
+		var outer_r := "mk_boulder_c" if (posmod(seed_val / 5, 2) == 0) else "mk_boulder_a"
+		var cave_rocks := [
+			# Massive ground-rooted rear mountain walls strictly BEHIND the void plane (zero forward poke-through!)
+			["mk_buttress_a", -3.72, -3.55, -0.45, 52.0, Vector3(0.96, 1.06, 0.85), false, true,  true],
+			["mk_buttress_b",  5.35, -3.75, -0.45, 38.0, Vector3(0.96, 1.06, 0.85), true,  true,  true],
+			["mk_buttress_a", -0.25, -7.85, -0.60, 45.0, Vector3(1.22, 1.24, 0.90), true,  true,  true],
+			# Tall continuous ground-to-summit cliff walls: clean steep right buttress framing the wide diagonal cleft!
+			["mk_outcrop_a",  -2.68, -1.68, -0.26, 54.0, Vector3(0.84, 1.04, 0.72), false, true,  false],
+			["mk_buttress_b",  4.25, -2.05, -0.32, 38.0, Vector3(0.76, 1.00, 0.66), false, true,  false],
+			# Ground-rooted left cheek crag framing the wide walkable mouth cleanly into bottomless darkness
+			[left_cheek,      -1.70, -0.92, -0.18, 54.0, Vector3(0.80, 1.12, 0.70), false, true,  false],
+			# Outer mountainside flanks & minimal scree at foot (strictly z <= -0.26, ZERO meadow protrusion!)
+			[outer_l,         -4.15, -0.96, -0.16, 56.0, Vector3(1.04, 0.92, 0.88), false, false, true],
+			[outer_r,          5.25, -1.04, -0.16, 34.0, Vector3(1.04, 0.92, 0.88), true,  false, true],
+			["mk_rubble_a",   -1.80, -0.28, -0.06, 54.0, Vector3(0.60, 0.46, 0.52), false, false, true],
+			["mk_rubble_a",    2.65, -0.32, -0.06, 36.0, Vector3(0.60, 0.46, 0.52), true,  false, true],
+		]
+		# Optional extra grounded cliff-toe scree chip on alternating caves for natural variety
+		if posmod(seed_val / 7, 2) == 1:
+			cave_rocks.append(["mk_rubble_a", -2.95, -0.36, -0.05, 48.0, Vector3(0.55, 0.42, 0.48), true, false, true])
+		if posmod(seed_val / 11, 2) == 1:
+			cave_rocks.append(["mk_rubble_a", 3.55, -0.40, -0.05, 40.0, Vector3(0.58, 0.44, 0.50), false, false, true])
+		for br: Array in cave_rocks:
+			var vary_more := bool(br[8])
+			var jx := rng.randf_range(-0.24, 0.24) if vary_more else rng.randf_range(-0.09, 0.09)
+			var jz := rng.randf_range(-0.16, 0.08) if vary_more else rng.randf_range(-0.06, 0.04)
+			var jy := rng.randf_range(-5.0, 5.0) if vary_more else rng.randf_range(-3.0, 3.0)
+			var dx := (float(br[1]) + jx) * S
+			var lz := minf(-0.26, -0.26 + (float(br[2]) + jz + 0.26) * 1.38)
+			var dy := float(br[3]) * 1.15
+			var sc_m := Vector3(rng.randf_range(0.92, 1.09), rng.randf_range(0.91, 1.11), rng.randf_range(0.93, 1.07))
+			var sc := (br[5] as Vector3) * S * sc_m
+			var mir := bool(br[6])
+			if vary_more and rng.randf() < 0.40:
+				mir = not mir
+			rocks.append([br[0], dx, lz, dy, float(br[4]) + jy, sc, mir, br[7]])
+
+	var is_east := (facing == "E")
+	for ri in rocks.size():
+		var r: Array = rocks[ri]
+		var lx_s := 0.5 + float(r[1])
+		var lz_s := float(r[2])
+		var lx := lz_s if is_east else lx_s
+		var lz := lx_s if is_east else lz_s
+		var yaw_d := (90.0 - float(r[4])) if is_east else float(r[4])
+		var mir := (not bool(r[6])) if is_east else bool(r[6])
+		var y_base := minf(foot_y, _elev(elev_fn, float(origin_cell.x) + lx, float(origin_cell.y) + lz))
+		var py := foot_y + float(r[3])
+		var dice := fposmod(d0 + float(ri) * 0.173, 1.0)
+		total_tris += _add_mk_rock(root, String(r[0]), Vector3(lx, py, lz), yaw_d, r[5] as Vector3, y_base, dice, mir, biome, bool(r[7]))
+		draw_calls += 1
+	return {"tris": total_tris, "draw_calls": draw_calls}
+
+
+## Builds a flush +50% larger natural mountain crack/fissure cave entrance using current Mountains v6 cliff rock
+## parting cleanly into a pure pitch-black recessed interior.
+## Supports `facing == "S"` (+Z, screen SW) and `facing == "E"` (+X, screen SE — backed into West mountain!).
+static func build_cave_mouth_node(_poi: Dictionary, origin_cell: Vector2i, elev_fn: Callable = Callable(), biome: int = WorldGenerator.Biome.MEADOW, facing: String = "S") -> Dictionary:
+	var dir := facing.to_upper()
+	if dir == "SE":
+		dir = "E"
+	var is_east := (dir == "E")
+	var root := Node3D.new()
+	var seed_val := hash([origin_cell.x, origin_cell.y, "cave_mouth_v5", dir])
+	var foot_y := _elev(elev_fn, float(origin_cell.x) + (0.45 if is_east else 0.5), float(origin_cell.y) + (0.5 if is_east else 0.45))
+
+	# 1. Interlocking Mountains v6 rock cliff surround parting into a grand natural vertical fissure (+50% larger!)
+	var cliff := _build_mountain_cliff_surround(root, origin_cell, elev_fn, foot_y, seed_val, false, biome, dir)
+	var total_tris: int = int(cliff.tris)
+	var draw_calls: int = int(cliff.draw_calls)
+
+	# 2. Recessed pure-black diagonal-fault fissure backing strictly BEHIND the front cliff cheeks!
+	var vmi := MeshInstance3D.new()
+	vmi.name = "CaveBlackBack"
+	var vy0 := foot_y - 0.16
+	var vy1 := foot_y + 4.35
+	var f_verts: PackedVector3Array
+	if is_east:
+		var z0 := 0.5 - 2.30
+		var z1 := 0.5 + 3.10
+		var vx := -2.06
+		f_verts = PackedVector3Array([
+			Vector3(vx, vy0, z0), Vector3(vx, vy0, z1),
+			Vector3(vx, vy1, z1), Vector3(vx, vy1, z0),
+		])
+	else:
+		var vx0 := 0.5 - 2.30
+		var vx1 := 0.5 + 3.10
+		var vz := -2.06
+		f_verts = PackedVector3Array([
+			Vector3(vx0, vy0, vz), Vector3(vx1, vy0, vz),
+			Vector3(vx1, vy1, vz), Vector3(vx0, vy1, vz),
+		])
+	var f_uvs := PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(1.0, 0.0),
+		Vector2(1.0, 1.0), Vector2(0.0, 1.0),
+	])
+	var f_idx := PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var f_arr := []
+	f_arr.resize(Mesh.ARRAY_MAX)
+	f_arr[Mesh.ARRAY_VERTEX] = f_verts
+	f_arr[Mesh.ARRAY_TEX_UV] = f_uvs
+	f_arr[Mesh.ARRAY_INDEX] = f_idx
+	var f_mesh := ArrayMesh.new()
+	f_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f_arr)
+	vmi.mesh = f_mesh
+	vmi.material_override = mouth_back_void_material()
+	vmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(vmi)
+	total_tris += 2
+	draw_calls += 1
+
+	# 3. Soft alpha-fading dark shadow threshold melting the walkable dirt cleanly into pure pitch blackness!
+	var fmi := MeshInstance3D.new()
+	fmi.name = "CaveShadowFloor"
+	fmi.mesh = _build_threshold_shadow_floor(0.5 + 0.25, foot_y, 2.65, -0.26, -3.22, 0.022, dir)
+	fmi.material_override = mouth_shadow_floor_material()
+	fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(fmi)
+	total_tris += 2
+	draw_calls += 1
+
+	return {
+		"node": root,
+		"tris": total_tris,
+		"draw_calls": draw_calls,
+		"lamps": [],
+		"crows": [],
+	}
+
+
+## Maps a South-facing local mine coordinate `(lx_s, lz_s)` (where `lx_s = 0.5 + u`, `lz_s = v`, `v < 0` into mountain)
+## to East/South-East-facing (`+X` out of West `-X` mountain!) via exact +90° CCW rotation around `+Y`!
+static func _mine_xy(lx_s: float, lz_s: float, is_east: bool) -> Vector2:
+	if not is_east:
+		return Vector2(lx_s, lz_s)
+	var u := lx_s - 0.5
+	return Vector2(lz_s, 0.5 - u)
+
+
+## Builds a flush +50% larger traditional timbered mountain mine entrance using current Mountains v6 rock cliffs,
+## full unobstructed 3.64m-wide perpendicular Cycles PBR oak portal (`mi_adit_frame.glb`), 2 blazing flanking braziers
+## (`st_brazier`), owner's 3D smelter (`sn_smelter_m`), seamless curved steel rails, parked loaded ore cart,
+## and authentic mining yard equipment!
+## Supports both `facing == "S"` (+Z, screen SW) and `facing == "E"` (+X, screen SE — backed into West mountain!).
+static func build_mine_entrance_node(_poi: Dictionary, origin_cell: Vector2i, elev_fn: Callable = Callable(), biome: int = WorldGenerator.Biome.MEADOW, facing: String = "S") -> Dictionary:
+	var dir := facing.to_upper()
+	if dir == "SE":
+		dir = "E"
+	var is_east := (dir == "E")
+	var yaw_add := 90.0 if is_east else 0.0
+	var root := Node3D.new()
+	var seed_val := hash([origin_cell.x, origin_cell.y, "mine_entrance_v5", dir])
+	var foot_y := _elev(elev_fn, float(origin_cell.x) + (0.45 if is_east else 0.5), float(origin_cell.y) + (0.5 if is_east else 0.45))
+	var lamps: Array[Dictionary] = []
+
+	# 1. Interlocking Mountains v6 granite cliff surround framing the full wide timber beam cleanly!
+	var cliff := _build_mountain_cliff_surround(root, origin_cell, elev_fn, foot_y, seed_val, true, biome, dir)
+	var total_tris: int = int(cliff.tris)
+	var draw_calls: int = int(cliff.draw_calls)
+
+	# 2. Recessed pure-black backing strictly BEHIND the 3rd inner timber bent -> ZERO protruding edges!
+	var vmi := MeshInstance3D.new()
+	vmi.name = "MineBlackBack"
+	vmi.mesh = _build_recessed_void_back(0.5, foot_y, 1.52, 2.92, -2.08, dir)
+	vmi.material_override = black_void_material()
+	vmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(vmi)
+	total_tris += 2
+	draw_calls += 1
+
+	# 3. Soft alpha-fading dark floor shadow inside the wide timbered drift (beneath the gleaming steel rails!)
+	var fmi := MeshInstance3D.new()
+	fmi.name = "MineShadowFloor"
+	fmi.mesh = _build_threshold_shadow_floor(0.5, foot_y, 1.46, -0.22 if is_east else -0.44, -2.14, 0.015, dir)
+	fmi.material_override = mouth_shadow_floor_material()
+	fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(fmi)
+	total_tris += 2
+	draw_calls += 1
+
+	# 4. Recessed Traditional Heavy Dark-Oak Mine Portal Frame (`mi_adit_frame.glb` + 1024px Cycles PBR wood grain & iron!)
+	var frame_m := Pieces3D.mesh_of("mi_adit_frame")
+	if frame_m != null:
+		var fr_mi := MeshInstance3D.new()
+		fr_mi.name = "MineAditFrame"
+		fr_mi.mesh = frame_m
+		fr_mi.material_override = _pbr_atlas_material("mi_adit_frame", 1.15, false)
+		var fp := _mine_xy(0.5, -0.58, is_east)
+		fr_mi.position = Vector3(fp.x, foot_y - 0.04, fp.y)
+		fr_mi.rotation.y = deg_to_rad(yaw_add)
+		fr_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(fr_mi)
+		total_tris += _count_tris(frame_m)
+		draw_calls += 1
+
+	# 5. Two Blazing Owner Wrought-Iron Braziers (`st_brazier`, `models_fine` + `own_fire`) flanking the mine entrance!
+	for bspec: Array in [
+		[-1.08, 0.24,  18.0],
+		[ 2.08, 0.24, -18.0],
+	]:
+		var bp := _mine_xy(float(bspec[0]), float(bspec[1]), is_east)
+		var bx := bp.x
+		var bz := bp.y
+		var by := _elev(elev_fn, float(origin_cell.x) + bx, float(origin_cell.y) + bz)
+		var bnode := PieceLayer.piece("st_brazier", Vector3(bx, by, bz), float(bspec[2]) + yaw_add, 0.94)
+		bnode.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(bnode)
+		if bnode.mesh != null:
+			total_tris += _count_tris(bnode.mesh)
+		draw_calls += 1
+
+		var fl_pos := Vector3(bx, by + 0.88, bz)
+		var fn := Fx3D.make("flame", fl_pos, 0.30)
+		Fx3D.shine(fn, 1.15)
+		root.add_child(fn)
+		var sp := Fx3D.make("sparks", fl_pos + Vector3(0.0, 0.10, 0.0), 0.42)
+		root.add_child(sp)
+		lamps.append({"at": Vector2(origin_cell) + Vector2(bx, bz), "color": Color(4.6, 1.85, 0.36), "reach": 6.4, "flame": 1.30})
+
+	# 6. Deterministic per-mine yard layout variant (`0..3`) so every mine site feels unique & handcrafted
+	#    while keeping the approved timber portal, 2 blazing front braziers, glowing smelter & seamless rails!
+	var variant := posmod(seed_val, 4)
+	var smelter_pos := Vector2(-2.35, 1.05)
+	var smelter_yaw := 28.0
+	var straights: Array = []
+	var turn_spec: Array = []  # [x, z, yaw_deg]
+	var yard_props: Array = []
+
+	if variant == 0:
+		# Classic East Rail Spur + West Smelter Pad (exact approved v7 layout!)
+		smelter_pos = Vector2(-2.35, 1.05)
+		smelter_yaw = 28.0
+		straights = [[0.5, -1.05, 0.0], [0.5, -0.05, 0.0], [0.5, 0.95, 0.0], [1.5, 1.95, 90.0], [2.5, 1.95, 90.0]]
+		turn_spec = [0.5, 1.95, 0.0]  # N <-> E
+		yard_props = [
+			["st_mine_cart",    2.25,  1.95,  90.0, 0.86],
+			["st_ore_heap",     3.15,  0.85,  20.0, 0.98],
+			["st_dirt_pile",    4.10,  1.45, -15.0, 0.94],
+			["st_barrow",       3.78,  2.90, -52.0, 0.92],
+			["st_bucket",       1.65,  0.98,  12.0, 0.88],
+			["st_ladder",       3.18,  0.18, -26.0, 0.92],
+			["st_log_stack",   -2.45,  2.65,  16.0, 0.92],
+			["st_rock_pile_b", -2.65, -0.35,  28.0, 0.88],
+			["st_barrel",      -1.15,  2.55,   0.0, 0.90],
+			["st_crate",       -1.95,  3.42,  18.0, 0.88],
+			["st_rope_bundle", -0.58,  2.15,  35.0, 0.92],
+			["st_sack",        -1.35,  3.25, -22.0, 0.90],
+		]
+	elif variant == 1:
+		# West-Curving Rail Spur + East Smelter Foundry (positioned cleanly clear of BOTH front braziers!)
+		smelter_pos = Vector2(4.05, 1.95)
+		smelter_yaw = -34.0
+		straights = [[0.5, -1.05, 0.0], [0.5, -0.05, 0.0], [0.5, 0.95, 0.0], [-0.5, 1.95, 90.0], [-1.5, 1.95, 90.0]]
+		turn_spec = [0.5, 1.95, 90.0]  # N <-> W
+		yard_props = [
+			["st_mine_cart",   -1.25,  1.95,  90.0, 0.86],
+			["st_ore_heap",    -2.25,  0.95, -24.0, 0.98],
+			["st_dirt_pile",   -3.25,  1.60,  18.0, 0.94],
+			["st_barrow",      -2.65,  2.95,  48.0, 0.92],
+			["st_bucket",      -0.65,  0.98, -14.0, 0.88],
+			["st_ladder",      -2.22,  0.18,  24.0, 0.92],
+			["st_log_stack",    2.55,  2.72, -16.0, 0.92],
+			["st_rock_pile_b",  3.75,  0.35, -32.0, 0.88],
+			["st_barrel",       1.62,  2.32,  15.0, 0.90],
+			["st_crate",        2.32,  3.52, -18.0, 0.88],
+			["st_rope_bundle",  1.15,  1.88, -30.0, 0.92],
+			["st_sack",         3.12,  3.35,  22.0, 0.90],
+		]
+	elif variant == 2:
+		# Extended Long East Spur + Wide West Foundry & Supply Camp!
+		smelter_pos = Vector2(-2.55, 1.25)
+		smelter_yaw = 36.0
+		straights = [[0.5, -1.05, 0.0], [0.5, -0.05, 0.0], [0.5, 0.95, 0.0], [0.5, 1.95, 0.0], [1.5, 2.95, 90.0], [2.5, 2.95, 90.0]]
+		turn_spec = [0.5, 2.95, 0.0]  # N <-> E
+		yard_props = [
+			["st_mine_cart",    2.28,  2.95,  90.0, 0.86],
+			["st_ore_heap",     2.65,  1.35,  32.0, 0.98],
+			["st_rock_pile_b",  3.65,  0.55, -18.0, 0.90],
+			["st_dirt_pile",    3.95,  1.90,  12.0, 0.94],
+			["st_barrow",       0.88,  4.08,  28.0, 0.92],
+			["st_bucket",      -0.95,  1.50,  18.0, 0.88],
+			["st_ladder",       3.22,  0.18, -24.0, 0.92],
+			["st_log_stack",   -1.65,  2.75, -12.0, 0.92],
+			["st_barrel",      -2.78,  2.85,  10.0, 0.90],
+			["st_crate",       -2.35,  3.62,  24.0, 0.88],
+			["st_rope_bundle", -0.92,  2.42,  42.0, 0.92],
+			["st_sack",        -1.72,  3.48, -16.0, 0.90],
+		]
+	else:
+		# Long West Spur + East-South Smelter (cleanly clear of BOTH front braziers!) & Twin Sorting Heaps!
+		smelter_pos = Vector2(4.08, 2.15)
+		smelter_yaw = -38.0
+		straights = [[0.5, -1.05, 0.0], [0.5, -0.05, 0.0], [0.5, 0.95, 0.0], [-0.5, 1.95, 90.0], [-1.5, 1.95, 90.0], [-2.5, 1.95, 90.0]]
+		turn_spec = [0.5, 1.95, 90.0]  # N <-> W
+		yard_props = [
+			["st_mine_cart",   -2.18,  1.95,  90.0, 0.86],
+			["st_ore_heap",    -1.95,  0.75,  16.0, 0.98],
+			["st_dirt_pile",   -3.45,  1.05, -22.0, 0.94],
+			["st_barrow",      -1.25,  3.35, -36.0, 0.92],
+			["st_bucket",       2.05,  1.52,  24.0, 0.88],
+			["st_ladder",       3.16,  0.18, -26.0, 0.92],
+			["st_log_stack",    2.58,  3.05,  12.0, 0.92],
+			["st_rock_pile_b",  3.82,  0.35, -26.0, 0.88],
+			["st_barrel",       1.72,  2.65, -12.0, 0.90],
+			["st_crate",        3.45,  3.52,  20.0, 0.88],
+			["st_rope_bundle",  1.28,  2.15,  32.0, 0.92],
+			["st_sack",         2.75,  3.75, -18.0, 0.90],
+		]
+
+	var smelter_m := _load_kit_mesh("sn_smelter_m")
+	if smelter_m != null:
+		var sm_p := _mine_xy(smelter_pos.x, smelter_pos.y, is_east)
+		# On South-East facing mines, nudge South-side smelter slightly forward-South so BOTH front braziers stay 100% clear!
+		if is_east and smelter_pos.x < 0.0:
+			sm_p += Vector2(0.85, 0.65)
+		var sx := sm_p.x
+		var sz := sm_p.y
+		var sy := _elev(elev_fn, float(origin_cell.x) + sx, float(origin_cell.y) + sz)
+		var sm_yaw := smelter_yaw + yaw_add
+		var sm_mi := MeshInstance3D.new()
+		sm_mi.name = "MineSmelter"
+		sm_mi.mesh = smelter_m
+		sm_mi.material_override = PieceLayer.skin("models_in", 0.95)
+		sm_mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(sm_yaw)).scaled(Vector3.ONE * 1.05), Vector3(sx, sy, sz))
+		sm_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(sm_mi)
+		total_tris += _count_tris(smelter_m)
+		draw_calls += 1
+
+		var sm_sp := Fx3D.make("sparks", Vector3(sx - 0.04, sy + 1.65, sz - 0.04), 0.58)
+		root.add_child(sm_sp)
+		var fl_off := Vector2(0.14 * signf(smelter_yaw), 0.36).rotated(deg_to_rad(-yaw_add))
+		var sm_fl := Fx3D.make("flame", Vector3(sx + fl_off.x, sy + 0.56, sz + fl_off.y), 0.22)
+		Fx3D.shine(sm_fl, 0.95)
+		root.add_child(sm_fl)
+		var lp_off := Vector2(0.25 * signf(smelter_yaw), 0.50).rotated(deg_to_rad(-yaw_add))
+		lamps.append({"at": Vector2(origin_cell) + Vector2(sx + lp_off.x, sz + lp_off.y), "color": Color(4.4, 1.50, 0.25), "reach": 5.4, "flame": 1.10})
+
+	# 7. Continuous Reworked Steel Mine Rails (`mi_rail_straight` & `mi_rail_turn`)
+	var rail_s := Pieces3D.mesh_of("mi_rail_straight")
+	var rail_t := Pieces3D.mesh_of("mi_rail_turn")
+	var rail_mat := _pbr_atlas_material("mi_rail_straight", 1.05, false)
+	if rail_s != null:
+		for rspec: Array in straights:
+			var rp := _mine_xy(float(rspec[0]), float(rspec[1]), is_east)
+			var rx := rp.x
+			var rz := rp.y
+			var ry := _elev(elev_fn, float(origin_cell.x) + rx, float(origin_cell.y) + rz)
+			var rmi := MeshInstance3D.new()
+			rmi.mesh = rail_s
+			rmi.material_override = rail_mat
+			rmi.position = Vector3(rx, ry + 0.025, rz)
+			rmi.rotation.y = deg_to_rad(float(rspec[2]) + yaw_add)
+			rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(rmi)
+			total_tris += _count_tris(rail_s)
+			draw_calls += 1
+	if rail_t != null and turn_spec.size() == 3:
+		var tp := _mine_xy(float(turn_spec[0]), float(turn_spec[1]), is_east)
+		var tx := tp.x
+		var tz := tp.y
+		var ty := _elev(elev_fn, float(origin_cell.x) + tx, float(origin_cell.y) + tz)
+		var tmi_r := MeshInstance3D.new()
+		tmi_r.mesh = rail_t
+		tmi_r.material_override = _pbr_atlas_material("mi_rail_turn", 1.05, false)
+		tmi_r.position = Vector3(tx, ty + 0.025, tz)
+		tmi_r.rotation.y = deg_to_rad(float(turn_spec[2]) + yaw_add)
+		tmi_r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(tmi_r)
+		total_tris += _count_tris(rail_t)
+		draw_calls += 1
+
+	# 8. Authentic Mining Equipment & Yard Assets (all owner `st_*` models, clean spacing around smelter & rails!)
+	for yp: Array in yard_props:
+		var pid := String(yp[0])
+		if not ResourceLoader.exists(PIECE_DIR + pid + ".glb"):
+			continue
+		var pp := _mine_xy(float(yp[1]), float(yp[2]), is_east)
+		var px := pp.x
+		var pz := pp.y
+		var py := _elev(elev_fn, float(origin_cell.x) + px, float(origin_cell.y) + pz)
+		var pnode := PieceLayer.piece(pid, Vector3(px, py, pz), float(yp[3]) + yaw_add, float(yp[4]))
+		if pid == "st_mine_cart":
+			pnode.position.y += 0.055  # Lock cart wheels cleanly atop steel rail heads!
+		pnode.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(pnode)
+		if pnode.mesh != null:
+			total_tris += _count_tris(pnode.mesh)
+		draw_calls += 1
+
+	return {
+		"node": root,
+		"tris": total_tris,
+		"draw_calls": draw_calls,
+		"lamps": lamps,
+		"crows": [],
+	}

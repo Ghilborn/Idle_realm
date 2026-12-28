@@ -518,11 +518,7 @@ def bar(S):
         f.bar_counter(S, (7, 5), 4, 'S', corner='W', use=(8, 6), staff=(8, 4), back=.34)
         S.piece('table', (7, 1), (1, 4))  # its return, up to the wall
         f.bar_gate(S, 11.02, 11.93, 5.72)
-        box(11.95, 0, 5.36, E - .30, 1.08, 5.84, OAK.tinted(.72, .56, .42))
-        for i in range(3):
-            beam((11.92, 1.125, 5.86 - i * .23), (E - .30, 1.125, 5.86 - i * .23), .225, .075, M.table.tinted(1.0, .84, .7), sag=0)
-        for y in (.12, .98):
-            beam((11.95, y, 5.855), (E - .30, y, 5.855), .035, .09, OAK.tinted(.55, .42, .32), sag=0)
+        f.bar_end(S, (12, 5), x0=11.95, x1=E - .30, plan=False)
         for i, x in enumerate((7, 8, 9, 10)):
             f.stool(S, (x, 6), off=(.10 + R.uniform(-.10, .10), -.08 + (.24 if i == 1 else 0)))
         place('shelf_bottles', 8.28, 1.42, F + .22, 'S', scale=1.12)

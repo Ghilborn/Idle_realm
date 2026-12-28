@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://hg0vn6w8hk1n"
-path="res://.godot/imported/sn_counter_goods.glb-69135a6de907b7e2278088c00b1eddc4.scn"
+uid="uid://bdfcpkwii7imf"
+path="res://.godot/imported/sn_goods_2.glb-93109fd9a0b4efab2615edc07192eae0.scn"
 
 [deps]
 
-source_file="res://assets/world3d/kit/sn_counter_goods.glb"
-dest_files=["res://.godot/imported/sn_counter_goods.glb-69135a6de907b7e2278088c00b1eddc4.scn"]
+source_file="res://assets/world3d/kit/sn_goods_2.glb"
+dest_files=["res://.godot/imported/sn_goods_2.glb-93109fd9a0b4efab2615edc07192eae0.scn"]
 
 [params]
 

@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from setkit.core import BUILD, M, PANE, PARTS, R, add, build, glow, part, solid, span_of
 from setkit.build import beam, box, flat, lathe, obox, rock, tube
 from setkit.models import place
+from setkit import core, counter as whole
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 
@@ -295,27 +296,40 @@ def horseshoes():
 
 # --- the store ---------------------------------------------------------------------------------------------------------------------
 
-def counter_body():
-    """One cell of the counter, the customers to the south: a panelled front as the old kit's, a thick worn top."""
-    box(-.5, 0, -.16, .5, .09, .19, DARK, 'x')
-    box(-.5, .09, -.16, .5, .86, .13, DEEP, 'h')
-    for x0, x1 in ((-.5, -.44), (-.03, .03), (.44, .5)):
-        box(x0, .09, .13, x1, .86, .17, WOOD, 'h')
-    for x0, x1 in ((-.44, -.03), (.03, .44)):
-        box(x0, .09, .13, x1, .17, .165, WOOD, 'x')
-        box(x0, .78, .13, x1, .86, .165, WOOD, 'x')
-        box(x0 + .05, .22, .13, x1 - .05, .73, .150, oak(.44), 'h')
-    box(-.5, .86, -.20, .5, .90, .24, DARK, 'x')
-    box(-.5, .90, -.27, .5, .97, .29, TOP, 'x')
+def counter_body(cells=1):
+    """A counter in one piece, however many cells long (setkit/counter.py), the customers to the south."""
+    whole.straight(-cells / 2 + .03, cells / 2 - .03, -.20, .20, .90, WOOD, DEEP, [TOP, oak(.80), oak(.87)], over=.07)
 
 
-def counter():
-    counter_body()
+def aside(make, x):
+    """What stands on one cell of it."""
+    own = PARTS[core._now[-1]]
+    n = len(own.v)
+    make()
+    for i in range(n, len(own.v)):
+        own.v[i] = own.v[i] + (x, 0, 0)
+
+
+def counter(cells=1, goods=None, scales=None):
+    counter_body(cells)
+    if goods is not None:
+        aside(counter_goods, goods)
+    if scales is not None:
+        aside(counter_scales, scales)
+
+
+def bar(cells):
+    """The bar of an inn from the kit, as those of the taverns' sets."""
+    a, b = -cells / 2 + .03, cells / 2 - .03
+    whole.straight(a, b, -.30, .30, 1.03, WOOD, DEEP, [TOP, oak(.80), oak(.87)])
+    beam((a + .06, .16, .44), (b - .06, .16, .44), .04, .04, M.brass, sag=0)
+    for i in range(cells + 1):
+        u = a + .12 + (b - a - .24) * i / cells
+        beam((u, .16, .30), (u, .16, .44), .03, .03, M.brass, sag=0)
 
 
 def counter_scales():
     """The cell with the brass scales, weights and the day's coins."""
-    counter_body()
     h = .97
     lathe([(.095, 0), (.085, .02), (.02, .035), (.014, .10), (.022, .14), (.012, .18), (.012, .40), (.024, .42), (.004, .455)], (0, h, 0), M.brass, 8)
     tilt = .025
@@ -341,7 +355,6 @@ def parcel(x, h, z, w, high, d, turn, col=(1.0, .82, .58)):
 
 def counter_goods():
     """The cell with the ledger, a jar of sweets and parcels tied up for somebody."""
-    counter_body()
     h = .97
     for s in (-1, 1):
         obox((-.18 + s * .088, h + .020, .03), (.172, .034, .235), paper(.95, .88, .70), 0, 0, -s * 5)
@@ -574,7 +587,7 @@ def lamp():
 
 GOODS = {'jars': shelf_jars, 'cloth': shelf_cloth, 'ropes': shelf_ropes}
 MADE = {'forge': forge, 'smelter': smelter, 'anvil': anvil, 'bellows': bellows, 'quench': quench, 'blades': blades, 'tongs': tongs, 'coal': coal, 'horseshoes': horseshoes,
-        'counter': counter, 'counter_scales': counter_scales, 'counter_goods': counter_goods, 'shelf_jars': shelf_jars, 'shelf_cloth': shelf_cloth, 'shelf_ropes': shelf_ropes,
+        'counter': counter, 'counter_2': lambda: counter(2, -.5, .5), 'goods_2': lambda: counter(2, -.5), **{'bar_%d' % n: (lambda n=n: bar(n)) for n in (1, 2, 3, 4)}, 'shelf_jars': shelf_jars, 'shelf_cloth': shelf_cloth, 'shelf_ropes': shelf_ropes,
         'seeds': seeds, 'ladder': ladder, 'ladder_rail': ladder_rail, 'lamp': lamp}
 OWNERS = ('forge', 'smelter')
 WALLS = ('blades', 'tongs', 'horseshoes', 'shelf_jars', 'shelf_cloth', 'shelf_ropes', 'seeds', 'coal')  # their back is on the wall behind the cell
@@ -583,7 +596,7 @@ MORE = {  # what the game adds
     'smelter': {'fx': [['sparks', -.05, 1.55, -.03, .6]], 'lamp': ['A', 0, 1.25, .7, 3.4]},
     'quench': {'fx': [['steam', -.2, .42, 0, .55]]},
     'lamp': {'lamp': ['B', 0, 1.70, 0, 6.5], 'hangs': True},
-    'counter': {'run': True}, 'counter_scales': {'run': True}, 'counter_goods': {'run': True}, 'ladder_rail': {'run': True},
+    'ladder_rail': {'run': True},
 }
 
 
@@ -608,7 +621,7 @@ def main():
         lo, hi = ([f(v[k] for v in o.bound_box) for k in (0, 2, 1)] for f in (min, max))
         tris = sum(len(q.vertices) - 2 for q in o.data.polygons)
         about[i] = {'mesh': mesh, 'size': [round(b - a, 2) for a, b in zip(lo, hi)], 'triangles': tris, 'array': 'models_in' if i in OWNERS else 'library', 'wall': i in WALLS, **MORE.get(i, {})}
-        limit = 1800 if i in OWNERS else 1500 if i.startswith('shelf') else 900
+        limit = 1800 if i in OWNERS else 1500 if i.startswith('shelf') else 2600 if i.startswith(('counter_', 'goods_', 'bar_')) else 900
         print('%-15s %5d of %4d  %s%s' % (i, tris, limit, about[i]['size'], '   TOO MANY' if tris > limit else ''), flush=True)
     with open(os.path.join(REPO, 'data', 'world3d', 'pieces', 'stations.json'), 'w', newline='\n') as f:
         f.write('{\n' + ',\n'.join('\t%s: %s' % (json.dumps(k), json.dumps(about[k])) for k in MADE if k in about) + '\n}\n')

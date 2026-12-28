@@ -12,12 +12,12 @@ import json
 import os
 import struct
 import sys
+import zlib
 
-import bpy  # noqa: F401  (mathutils comes with it)
+import bpy  # (mathutils comes with it)
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SUN = np.array([.4504, -.7707, .4504]) / np.linalg.norm([.4504, -.7707, .4504])  # the way its rays go: setkit/core.py, set_lit.gdshader BAKED_SUN
@@ -25,6 +25,25 @@ OFF = .045  # a ray starts this far above its surface: the joints between boards
 SOFT = .022  # half the width of a shadow's soft edge
 RAYS = 7
 JOBS = 4
+
+
+def picture(path):
+    """A PNG's bytes, the top row first, without any change of colour. (Blender reads it: its Python has no Pillow everywhere.)"""
+    im = bpy.data.images.load(path)
+    im.colorspace_settings.name, im.alpha_mode = 'Non-Color', 'NONE'
+    a = np.empty(im.size[0] * im.size[1] * im.channels, np.float32)
+    im.pixels.foreach_get(a)
+    a = (a.reshape(im.size[1], im.size[0], im.channels)[::-1, :, :3] * 255 + .5).astype(np.uint8)
+    bpy.data.images.remove(im)
+    return a
+
+
+def keep(path, a):
+    """Writes bytes, height x width x 3, as a PNG."""
+    chunk = lambda kind, d: struct.pack('>I', len(d)) + kind + d + struct.pack('>I', zlib.crc32(kind + d))
+    rows = np.concatenate([np.zeros((a.shape[0], 1), np.uint8), a.reshape(a.shape[0], -1)], 1).tobytes()
+    with open(path, 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', a.shape[1], a.shape[0], 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(rows, 9)) + chunk(b'IEND', b''))
 
 
 def models(path):
@@ -105,33 +124,36 @@ def one(folder, name):
     rooms = [np.concatenate(x) for x in zip(*(t for k, t in stands.items() if k.startswith(('in_', 'up_in_')) or k == 'stub'))]
     info = json.load(open(os.path.join(folder, name + '.json')))
     path = os.path.join(folder, name + '_b.png')
-    light = np.array(Image.open(path).convert('RGB'))
+    light = picture(path)
     size = light.shape[0]
     k, place, turn = pixels(rooms, size)
-    ends = []
-    for part in range(JOBS):
-        r, w = os.pipe()
-        if os.fork() == 0:
-            os.close(r)
-            with os.fdopen(w, 'wb') as f:
-                f.write(reach(tree, place[part::JOBS], turn[part::JOBS]).astype(np.float32).tobytes())
-            os._exit(0)
-        os.close(w)
-        ends.append(r)
     got = np.zeros(len(k))
-    for part, r in enumerate(ends):
-        with os.fdopen(r, 'rb') as f:
-            got[part::JOBS] = np.frombuffer(f.read(), np.float32)
-        os.wait()
+    if not hasattr(os, 'fork'):  # (Windows: one after the other)
+        got[:] = reach(tree, place, turn)
+    else:
+        ends = []
+        for part in range(JOBS):
+            r, w = os.pipe()
+            if os.fork() == 0:
+                os.close(r)
+                with os.fdopen(w, 'wb') as f:
+                    f.write(reach(tree, place[part::JOBS], turn[part::JOBS]).astype(np.float32).tobytes())
+                os._exit(0)
+            os.close(w)
+            ends.append(r)
+        for part, r in enumerate(ends):
+            with os.fdopen(r, 'rb') as f:
+                got[part::JOBS] = np.frombuffer(f.read(), np.float32)
+            os.wait()
     # stored like the rest: light that arrives, the root of it over its range. The shader divides by the angle again.
     old = info['range_b'][2] * (light[:, :, 2].ravel() / 255.0) ** 2
     old[k] = got * np.maximum(turn @ -SUN, .12)
     third = (np.sqrt(np.clip(old, 0, 1)) * 255 + .5).astype(np.uint8).reshape(size, size)
     for f, key in (('b', 'range_b'), ('m', 'range_m')):
         path = os.path.join(folder, '%s_%s.png' % (name, f))
-        a = np.array(Image.open(path).convert('RGB'))
+        a = picture(path)
         a[:, :, 2] = third
-        Image.fromarray(a).save(path)
+        keep(path, a)
         info[key][2] = 1.0
     json.dump(info, open(os.path.join(folder, name + '.json'), 'w'))
     print('%s: %d pixels of the rooms, %.0f%% of them in the sun' % (name, len(k), 100 * got.mean()), flush=True)

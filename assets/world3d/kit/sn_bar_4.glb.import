@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b70yv15obtdbv"
-path="res://.godot/imported/sn_counter_scales.glb-1872824de846036c743bf12906355580.scn"
+uid="uid://qxhwv5u1bhfa"
+path="res://.godot/imported/sn_bar_4.glb-728bcf5f9cbbc257d7c061a1ce05795b.scn"
 
 [deps]
 
-source_file="res://assets/world3d/kit/sn_counter_scales.glb"
-dest_files=["res://.godot/imported/sn_counter_scales.glb-1872824de846036c743bf12906355580.scn"]
+source_file="res://assets/world3d/kit/sn_bar_4.glb"
+dest_files=["res://.godot/imported/sn_bar_4.glb-728bcf5f9cbbc257d7c061a1ce05795b.scn"]
 
 [params]
 

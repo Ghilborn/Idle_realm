@@ -12,9 +12,9 @@ const ROOMS := {
 	"store": {"size": Vector2(7, 5), "floor": "floor_boards", "pieces": [
 		["shelf_jars", 0.6, 0.5, 0], ["shelf_cloth", 1.64, 0.5, 0], ["shelf_ropes", 2.68, 0.5, 0], ["shelf_jars", 3.72, 0.5, 0], ["seeds", 4.8, 0.5, 0], ["seeds", 5.86, 0.5, 0],
 		["ladder", 2.16, 0.55, 0], ["ladder_rail", 1.16, 0.55, 0], ["ladder_rail", 3.16, 0.55, 0],
-		["counter", 1.5, 2.6, 0], ["counter_goods", 2.5, 2.6, 0], ["counter", 3.5, 2.6, 0], ["counter_scales", 4.5, 2.6, 0], ["lamp", 3.0, 2.6, 0]]},
+		["goods_2", 2.0, 2.6, 0], ["counter_2", 4.0, 2.6, 0], ["lamp", 3.0, 2.6, 0]]},
 }
-const ORDER := ["forge", "smelter", "bellows", "quench", "anvil", "coal", "blades", "tongs", "horseshoes", "counter", "counter_scales", "counter_goods", "shelf_jars", "shelf_cloth", "shelf_ropes", "seeds", "ladder", "lamp"]
+const ORDER := ["forge", "smelter", "bellows", "quench", "anvil", "coal", "blades", "tongs", "horseshoes", "counter", "counter_2", "goods_2", "bar_1", "bar_2", "bar_3", "bar_4", "shelf_jars", "shelf_cloth", "shelf_ropes", "seeds", "ladder", "lamp"]
 
 const GAP := Vector2(1.35, 3.3)  # between two in a row, between the rows
 

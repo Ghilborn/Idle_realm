@@ -89,3 +89,20 @@ func crypt_builds_hall_and_boss() -> void:
 	_check(built.node != null and int(built.tris) > 1000, "built valid Crypt3D chunk node (%d tris, %d draw calls)" % [int(built.tris), int(built.draw_calls)])
 	if built.node != null:
 		(built.node as Node3D).free()
+
+	# Verify Level 1 D2R-style crypt exits (vaulted Stairs Up & sunken wrought-iron Stairs Down pit)
+	var lay1 := gen.dungeons.level(reg, 1)
+	if lay1.has("up"):
+		var uc: Vector2i = lay1["up"]
+		var uch := Vector2i(floori(float(uc.x) / 16.0), floori(float(uc.y) / 16.0))
+		var udata := Crypt3D.build_chunk_data(Crypt3D.snapshot_chunk(lay1, uch, 16))
+		var uinst: Dictionary = udata.get("instances", {})
+		_check(uinst.has("cr_d2_stairs_up"), "crypt level 1 builds vaulted D2R cr_d2_stairs_up exit")
+		_check(uinst.has("st_statue_scholar") and uinst.has("st_statue_knight"), "crypt Stairs Up has flanking pedestal sentinel statues")
+	if lay1.has("down"):
+		var dc: Vector2i = lay1["down"]
+		var dch := Vector2i(floori(float(dc.x) / 16.0), floori(float(dc.y) / 16.0))
+		var ddata := Crypt3D.build_chunk_data(Crypt3D.snapshot_chunk(lay1, dch, 16))
+		var dinst: Dictionary = ddata.get("instances", {})
+		_check(dinst.has("cr_d2_stairs_down"), "crypt level 1 builds sunken D2R cr_d2_stairs_down stairwell pit")
+		_check(dinst.has("st_fence_iron") and dinst.has("castlestone_pier"), "crypt Stairs Down uses wrought-iron st_fence_iron + castlestone_pier corner finials")

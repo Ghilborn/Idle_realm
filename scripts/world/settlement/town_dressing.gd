@@ -22,8 +22,8 @@ static func add(town: SettlementTown) -> void:
 	var many: Dictionary = cfg.village if town.is_village else cfg.town
 	var taken := {}
 	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
-		TownYards.add(town, taken)
 		_windmills(town, int(many.get("windmill", 0)), taken)
+		TownYards.add(town, taken)
 		_boards(town, int(many.get("notice_board", 0)), taken)
 	_signposts(town, int(many.signpost), taken)
 	_boats(town, int(many.boat), taken)
@@ -56,7 +56,10 @@ static func add(town: SettlementTown) -> void:
 static func _windmills(town: SettlementTown, many: int, taken: Dictionary) -> void:
 	var middle := Vector2(town.plaza.get_center())
 	var up: Array[Vector2] = []
-	for n in many:
+	for m in town.layout.mills:  # (a new village keeps their places free)
+		var r := Rect2i(m.position + town.origin, m.size)
+		_put(town, r, "windmill", 0.0 if _dice(town, r.position, 10) % 2 == 0 else -90.0, taken)
+	for n in many if town.layout.mills.is_empty() else 0:
 		var best := Rect2i()
 		var most := -INF
 		for y in range(7, town.layout.size.y - 7, 2):

@@ -1987,6 +1987,18 @@
    [
     "2026-12-28 18:00",
     "Wheat version 2 after the owner's no to version 1 (too low in quality, the edges too): tufts are pictures of modelled ears (tools/world3d/fine/wheat.py), wheat stands in grass, other fields have furrows (ground kinds 29, 30), long grass at every edge. Waits for the owner's word."
+   ],
+   [
+    "2026-12-28 19:15",
+    "Fields version 3 approved by the owner 2026-12-28 (raised beds); wish: fields may be bigger and more square"
+   ],
+   [
+    "2026-12-28 19:27",
+    "Owner 2026-12-28: villages almost wholly surrounded by fields, trails between them (plan approved), every village gets a windmill; the crops themselves are left as they are, the owner redoes them in a farming update"
+   ],
+   [
+    "2026-12-28 19:46",
+    "Windmills: one beside each road into a village, a wheat field next to it; villages are 124 cells and may lie over the edge of their region (Pois.spills). The corn view is still about 200,000 triangles, over the limit: for the farming update"
    ]
   ]
  },

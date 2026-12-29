@@ -1,8 +1,8 @@
-"""Ripe wheat as pictures of whole tufts, seen as the game's camera sees them (it never turns): Crops3D stands them on the fields.
+"""The crops of the fields as pictures of whole plants, seen as the game's camera sees them (it never turns): Crops3D stands them on the fields.
 
   blender -b --python tools/world3d/fine/wheat.py -- [--spp=48]
 
-Eight tiles of 256 x 512, four to a row: tufts of wheat (stalks, dry leaves, ears of single grains with their beards). Each shows 0.70 x 1.40 units of the picture's plane, its foot 0.12 over the lower edge.
+Sixteen tiles of 256 x 512, four to a row: eight tufts of wheat (stalks, dry leaves, ears of single grains with their beards), four plants of maize, four cabbages. Each shows 0.70 x 1.40 units of the picture's plane, its foot 0.12 over the lower edge.
 Writes assets/world3d/crops/wheat.png (colour x how open it lies, and what is there) and wheat_nrm.png (how it faces in the world, red = x, green = up, blue = z)."""
 import bpy, math, os, sys
 import numpy as np
@@ -129,6 +129,96 @@ def wheat(n):
             ribbon(foot + out * z ** 2 + (0, 0, z * (high - .17)) + w * L * q * .75 + np.array([0, 0, 1.]) * L * (q * 1.0 - 1.25 * q ** 2), .0085, STRAW * .9, PALE * .85)
 
 
+LEAF, FRESH, RIB, SILK, COB = (srgb(c) for c in ('#3f6b22', '#86ab3a', '#c3cf7c', '#a8683a', '#e8c65a'))
+HEAD, HEART, OUTER, VEIN = (srgb(c) for c in ('#9dbb72', '#d3dfa0', '#4f7f58', '#c5d6a6'))
+
+
+def patch(p, side, n, half, c0, c1, rib, wave=0., cup=0., seed=0.):
+    """A leaf along `p`: seven points wide, with a pale rib, its rims in waves and turned up."""
+    m = len(p)
+    v, c = [], []
+    for i in range(m):
+        t = i / (m - 1)
+        for j in range(7):
+            s = j / 3 - 1
+            h = cup * s * s + wave * abs(s) ** 2 * math.sin(t * 15 + seed + s * 2.2)
+            v.append(p[i] + side * s * half[i] + n[i] * h * (half.max() + .01))
+            k = c0 + (c1 - c0) * (t * .6 + .4 * abs(s))
+            c.append(k + (rib - k) * (max(0, 1 - abs(s) * 5) * .75 * (1 - .5 * t)) + (rib - k) * .22 * (.5 + .5 * math.sin(t * 34 - abs(s) * 7)) * (cup > .1))
+    add(np.array(v), [(i * 7 + j, i * 7 + j + 1, i * 7 + j + 8, i * 7 + j + 7) for i in range(m - 1) for j in range(6)], np.clip(np.array(c), 0, 1))
+
+
+def maize():
+    high, turn = G.uniform(1.04, 1.16), G.uniform(0, math.pi)
+    lean = np.array([*G.normal(0, .025, 2), 0])
+    t = np.linspace(0, 1, 14)[:, None]
+    p = lean * t ** 2 + np.array([0, 0, 1.]) * high * t
+    tube(p, np.linspace(.0165, .006, 14), LEAF * 1.1, FRESH, 8)
+    n = 11
+    for i in range(n):
+        z = .06 + .84 * i / (n - 1)
+        a = turn + i * math.pi + G.normal(0, .35)
+        w, L = np.array([math.cos(a), math.sin(a), 0]), G.uniform(.36, .46) * (.62 + .75 * math.sin(math.pi * min(1, z * .9 + .15))) * .92
+        q = np.linspace(0, 1, 15)
+        rise, drop = G.uniform(.75, 1.0), G.uniform(.95, 1.45)
+        line = (lean * z ** 2 + (0, 0, z * high))[None] + w[None] * (L * (q * .80 - .12 * q ** 3))[:, None] + np.array([0, 0, 1.])[None] * (L * (q * rise - drop * q ** 2.1))[:, None]
+        side = np.array([-w[1], w[0], 0])
+        d = np.gradient(line, axis=0)
+        up = np.array([unit(np.cross(side, k)) * -1 for k in d])
+        up *= np.sign(up[:, 2:3] + 1e-6)
+        half = .030 * np.minimum(1, (q * 6 + .45)) * (1 - q ** 2.6) + .0008
+        old = i < 2
+        patch(line, side, up, half, DEEP * 1.5 if old else LEAF * G.uniform(.85, 1.1), STRAW if old else FRESH * G.uniform(.8, 1.05), RIB, .22, .55, i * 1.7)
+    for k in range(G.integers(1, 3)):  # its cobs, in their husks, with silk
+        z, a = .40 + .13 * k, turn + k * math.pi + .5
+        w = np.array([math.cos(a), math.sin(a), 0])
+        d, at_ = unit(w * .38 + (0, 0, 1.)), w * .018 + (0, 0, z * high)
+        t = np.linspace(0, 1, 10)[:, None]
+        tube(at_ + d * .19 * t, .029 * np.sin(np.pi * np.clip(t[:, 0] * .86 + .12, 0, 1)) ** .7, FRESH * .8, RIB, 9)
+        tube(at_ + d * (.135 + .065 * t), .020 * np.sin(np.pi * np.clip(t[:, 0] * .8 + .2, 0, 1)) ** .6, COB, COB, 8)
+        for _ in range(12):
+            f = unit(d + G.normal(0, .5, 3))
+            tube(at_ + d * .19 + np.array([f * .05 * s + np.array([0, 0, -.06]) * s * s for s in (0, .4, .7, 1)]), .0022, SILK, SILK * .6, 3)
+    for k in range(9):  # the tassel
+        a, o = k * 2.4, 0 if k == 0 else G.uniform(.35, .75)
+        w = np.array([math.cos(a) * o, math.sin(a) * o, 1])
+        L, s = G.uniform(.13, .19), np.linspace(0, 1, 7)[:, None]
+        line = p[-1] + w * L * s + np.array([0, 0, -.06]) * o * s ** 2
+        tube(line, .0026, STRAW, PALE, 4)
+        for i in range(1, 7):
+            for e in (-1, 1):
+                grain(line[i], unit(w + np.array([-w[1], w[0], 0]) * e + G.normal(0, .3, 3)), .016, .0042, PALE * .9)
+
+
+def cabbage():
+    big, turn = G.uniform(.92, 1.08), G.uniform(0, 6)
+    for ring, (many, L, wide, tilt, c0, c1) in enumerate([(7, .200, .088, .28, OUTER * .72, OUTER), (6, .172, .086, .62, OUTER, HEAD * .82), (5, .145, .080, 1.02, HEAD * .8, HEAD)]):
+        for k in range(many):
+            a = turn + ring * .5 + k * math.tau / many + G.normal(0, .10)
+            w, side = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
+            q, tl = np.linspace(0, 1, 13), tilt + G.normal(0, .07)
+            ang = tl + (.55 - 1.15 * q) * (1.0 if ring < 2 else -.75)
+            line = np.cumsum(np.stack([np.cos(ang), np.sin(ang)], 1) * (L * big / 12), 0)
+            p = w[None] * (line[:, :1] + .012) + np.array([0, 0, 1.])[None] * (line[:, 1:] + .012)
+            n = -w[None] * np.sin(ang)[:, None] + np.array([0, 0, 1.])[None] * np.cos(ang)[:, None]
+            half = wide * big * np.sin(np.pi * np.clip(.10 + .84 * q ** .85, 0, 1)) ** .62
+            patch(p, side, n, half, c0 * G.uniform(.9, 1.1), c1 * G.uniform(.92, 1.1), VEIN, .17, .42, a * 3)
+    R, K = 14, 22  # the head: leaves closed over each other
+    v, f, c = [], [], []
+    for i in range(R + 1):
+        th = math.pi * .72 * i / R
+        for j in range(K):
+            ph = j * math.tau / K
+            seam = abs(math.sin(ph * 1.5 + turn + 1.1 * th + .5 * math.sin(th * 3)))
+            rr = .082 * big * (1 + .035 * seam ** .5 - .05 * (seam < .12))
+            v.append(np.array([math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th) * .86]) * rr + (0, 0, .092 * big))
+            vein = (.5 + .5 * math.sin(ph * 9 + 2 * math.sin(th * 5))) ** 6
+            c.append((HEAD + (HEART - HEAD) * (1 - i / R) ** 1.3) * (.72 + .28 * min(1, seam * 3)) + (VEIN - HEAD) * .35 * vein)
+            if i < R:
+                f.append((i * K + j, (i + 1) * K + j, (i + 1) * K + (j + 1) % K, i * K + (j + 1) % K))
+    add(np.array(v), f, np.clip(np.array(c), 0, 1))
+
+
 def matter(facing):
     m = bpy.data.materials.new('m')
     m.use_nodes = True
@@ -198,12 +288,13 @@ def spread(rgb, a):
     return out
 
 
-colour, normal = np.zeros((H * 2, W * 4, 4), np.float32), np.zeros((H * 2, W * 4, 4), np.float32)
-for i in range(int(O.get('tiles', 8))):
+ROWS = 4
+colour, normal = np.zeros((H * ROWS, W * 4, 4), np.float32), np.zeros((H * ROWS, W * 4, 4), np.float32)
+for i in range(ROWS * 4):
     G = np.random.default_rng(40 + i)
     V.clear(), F.clear(), C.clear()
     N[0] = 0
-    wheat(16)
+    wheat(16) if i < 8 else maize() if i < 12 else cabbage()
     me = bpy.data.meshes.new('t')
     me.from_pydata(np.concatenate(V).tolist(), [], F)
     k = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
@@ -213,7 +304,7 @@ for i in range(int(O.get('tiles', 8))):
     S.collection.objects.link(ob)
     a, b = picture('c%d' % i, 0, ob), picture('n%d' % i, 1, ob)
     bpy.data.objects.remove(ob)
-    y, x = (1 - i // 4) * H, i % 4 * W  # (rows are counted from below here)
+    y, x = (ROWS - 1 - i // 4) * H, i % 4 * W  # (rows are counted from below here)
     al = np.clip(a[..., 3], 0, 1)
     rgb = spread(a[..., :3] / np.maximum(al, 1e-4)[..., None], al)
     rgb = np.where(rgb <= .0031308, rgb * 12.92, 1.055 * np.maximum(rgb, 1e-9) ** (1 / 2.4) - .055)
@@ -224,7 +315,7 @@ for i in range(int(O.get('tiles', 8))):
     print('TUFT', i, len(F), 'faces', '%.0f%% covered' % (al.mean() * 100), flush=True)
 S.render.image_settings.file_format = 'PNG'
 for name, px in (('wheat', colour), ('wheat_nrm', normal)):
-    im = bpy.data.images.new(name, W * 4, H * 2, alpha=True, float_buffer=False)
+    im = bpy.data.images.new(name, W * 4, H * ROWS, alpha=True, float_buffer=False)
     im.alpha_mode = 'CHANNEL_PACKED'
     im.pixels.foreach_set(np.clip(px, 0, 1).astype(np.float32).ravel())
     im.filepath_raw, im.file_format = os.path.join(OUT, name + '.png'), 'PNG'

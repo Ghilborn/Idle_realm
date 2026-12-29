@@ -88,7 +88,7 @@ func debris() -> void:
 func village() -> void:
 	BuildingShape.set_layout_version(9)
 	var g := WorldGenerator.new(1, runner.get("_world_cfg"))
-	var p := g.pois.poi_at(Vector2i(144, 241))
+	var p := g.pois.poi_at(Vector2i(336, 144))
 	_check(p.get("type") == "village", "the village is gone")
 	if p.get("type") == "village":
 		var town: SettlementTown = p.town

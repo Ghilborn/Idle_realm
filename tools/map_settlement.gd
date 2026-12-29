@@ -257,6 +257,9 @@ func _render(tier: String, site_kind: String, seed_value: int) -> void:
 		img.fill_rect(Rect2i(r.position * s + Vector2i.ONE, r.size * s - Vector2i(2, 2)), col)
 		if lm.type == "gallows":
 			_outline(r, Color8(0, 0, 0))
+	for m in lay.mills:
+		img.fill_rect(Rect2i(m.position * s, m.size * s), Color8(200, 40, 40))
+		_text(Vector2i((m.position + m.size / 2) * s) - Vector2i(8, 5), "WM", Color8(255, 255, 255))
 	for d in lay.docks:
 		_outline(d.rect, Color8(70, 40, 20))
 	for p in lay.hitching_posts:

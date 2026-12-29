@@ -239,8 +239,7 @@ static func _in_place(gen: WorldGenerator, c: Vector2i) -> bool:
 		return true
 	if gen.pois == null:
 		return false
-	var p := gen.pois.poi_in_region(gen.pois.region_of(c))
-	return not p.is_empty() and (p["rect"] as Rect2i).has_point(c)
+	return not gen.pois.place_at(c).is_empty()
 
 
 ## Must the land round this node stay level: a town, a place, water, the desert (which has its dunes)?

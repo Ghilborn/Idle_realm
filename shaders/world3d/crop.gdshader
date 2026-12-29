@@ -1,7 +1,7 @@
 shader_type spatial;
 // Corn that stands (Crops3D). Tufts of it are pictures that face the camera, which never turns (tools/world3d/fine/wheat.py: 0.70 x 1.40 units of the
 // picture's plane, the foot 0.12 over its lower edge); below their ears lies the mass of the field, one bumpy sheet that keeps the ground from showing.
-// A tuft: UV: its place in the picture, v from below. INSTANCE_CUSTOM: size, dice, which picture (0 to 7), 1 = it stands at the rim and is seen down to its foot.
+// A tuft: UV: its place in the picture, v from below. INSTANCE_CUSTOM: size, dice, which picture (0 to 7 wheat, 8 to 11 maize, 12 to 15 cabbages), 1 = it stands at the rim and is seen down to its foot.
 // The mass has CUSTOM0.x = 9: VERTEX is its place, UV.y 0 at the foot of its side and 1 on top.
 render_mode ambient_light_disabled, cull_disabled;
 
@@ -81,7 +81,8 @@ void vertex() {
 		lean += vec2(sin(TIME * 2.9 + own.y * TAU), cos(TIME * 2.4 + own.y * 17.0)) * w3_wind.z * 0.022;
 		vec2 away = foot.xz - w3_hero.xz;
 		lean += away / max(length(away), 0.05) * push * 0.45;
-		p = foot + RIGHT * (UV.x - 0.5) * PICTURE.x * INSTANCE_CUSTOM.x + UP * y * (1.0 - (1.0 - PRESSED) * push) + TO_EYE * 0.10;
+		lean *= own.z < 7.5 ? 1.0 : (own.z < 11.5 ? 0.45 : 0.0);
+		p = foot + RIGHT * (UV.x - 0.5) * PICTURE.x * INSTANCE_CUSTOM.x + UP * y * (1.0 - (1.0 - PRESSED) * push) + TO_EYE * (own.z < 11.5 ? 0.10 : 0.26);  // (nearer to the eye: the same place in the picture, clear of the soil)
 		p.xz += lean * bend;
 		facing = vec3(0.0, 1.0, 0.0);
 	}
@@ -102,7 +103,7 @@ void fragment() {
 		alb = mix(deep, straw, smoothstep(0.40, 0.95, s) * 0.8);
 		shade = mix(0.30, 0.85, UV.y);
 	} else {
-		vec2 uv = vec2((mod(own.z, 4.0) + clamp(UV.x, 0.006, 0.994)) * 0.25, (floor(own.z / 4.0) + 1.0 - clamp(UV.y, 0.003, 0.997)) * 0.5);
+		vec2 uv = vec2((mod(own.z, 4.0) + clamp(UV.x, 0.006, 0.994)) * 0.25, (floor(own.z / 4.0) + 1.0 - clamp(UV.y, 0.003, 0.997)) * 0.25);
 		vec4 px = texture(tufts, uv, -0.6);
 		if (px.a < 0.38) {
 			discard;
@@ -110,8 +111,13 @@ void fragment() {
 		n = normalize(texture(tufts_nrm, uv).xyz * 2.0 - 1.0);
 		n = normalize(n + vec3(0.0, 0.30, 0.0));
 		alb = px.rgb;
+		if (own.z > 7.5) {  // green ones
+			alb *= mix(0.74, 1.12, clamp(drift * 0.7 + own.y * 0.4, 0.0, 1.0)) * (own.z < 11.5 ? vec3(0.62, 0.76, 0.56) : vec3(0.66, 0.80, 0.60));
+			shade = own.z < 11.5 ? mix(0.22, 1.12, smoothstep(0.10, 1.12, up)) * (1.0 + 0.10 * wave) : mix(0.70, 1.05, smoothstep(-0.05, 0.12, up));
+		} else {
 		alb *= mix(vec3(0.80, 0.66, 0.46), vec3(1.06, 0.95, 0.76), clamp(drift * 0.75 + own.y * 0.35, 0.0, 1.0)) * (0.94 + 0.16 * wave);
 		shade = mix(own.w > 0.5 ? 0.46 : 0.18, 1.06, smoothstep(own.w > 0.5 ? 0.05 : 0.45, 0.98, up));  // the deeper, the less sky
+		}
 	}
 	vec3 sky = mix(w3_sky, NIGHT * dot(w3_sky, vec3(0.30, 0.45, 0.25)), 0.85 * dim) * (1.0 + 0.6 * dim);
 	vec3 lit = sky * (0.72 + 0.28 * n.y);

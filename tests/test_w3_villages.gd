@@ -50,11 +50,28 @@ func all() -> void:
 			var town: SettlementTown = p.town
 			var tag := "%s of world %d at %s" % [p.name, s, p.center]
 			_check(p.type == "village" and town.layout.problems.is_empty(), "%s: %s" % [tag, town.layout.problems])
-			_check(town.layout.buildings.size() >= 7, "%s has only %d buildings" % [tag, town.layout.buildings.size()])
-			_check(Rect2i(v[0] * g.pois.region, Vector2i.ONE * g.pois.region).encloses(p.rect), "%s reaches out of its region: %s" % [tag, p.rect])
+			_check(town.layout.buildings.size() >= (6 if String(p.village_kind) == "mining" else 7),  # (rock takes its share)
+				 "%s has only %d buildings" % [tag, town.layout.buildings.size()])
+			for c: Vector2i in [p.rect.position, p.rect.end - Vector2i.ONE, Vector2i(p.rect.position.x, p.rect.end.y - 1), Vector2i(p.rect.end.x - 1, p.rect.position.y)]:
+				_check(g.pois.poi_at(c).get("id") == v[0], "%s is not found at its corner %s" % [tag, c])
+			_check(g.pois.pois_in_rect(p.rect).size() == 1, "%s shares its land with %s" % [tag, g.pois.pois_in_rect(p.rect).map(func(q: Dictionary) -> String: return q.type)])
 			for b: Dictionary in town.buildings:
 				for c: Vector2i in [b.rect.position, b.rect.end - Vector2i.ONE]:
 					_check(not g.natural_ground(c) in [WorldGenerator.Tile.WATER, WorldGenerator.Tile.ROCK], "%s: %s stands in water or rock" % [tag, b.get("type", b.get("name"))])
+			var mills := town.props.filter(func(q: Dictionary) -> bool: return q.kind == "windmill")
+			var wheat := town.layout.mills.filter(func(m: Rect2i) -> bool: return town.layout.fields.any(func(f: Dictionary) -> bool: return f.crop == "wheat" and Rect2i(f.rect).grow(4).intersects(m)))
+			_check(mills.size() >= maxi(1, town.layout.gates.size() - 1) and wheat.size() * 2 >= mills.size(), "%s: %d windmills, %d by wheat, on %d roads" % [tag, mills.size(), wheat.size(), town.layout.gates.size()])
+			print("    %s: %d roads, %d windmills, %d of them by wheat, %d fields" % [tag, town.layout.gates.size(), mills.size(), wheat.size(), town.layout.fields.size()])
+			_check(town.layout.fields.size() >= 8, "%s has only %d fields" % [tag, town.layout.fields.size()])
+			var lonely := 0
+			for f: Dictionary in town.layout.fields:
+				var ring := Rect2i(f.rect).grow(1)
+				var trail := false
+				for y in range(ring.position.y, ring.end.y):
+					for x in range(ring.position.x, ring.end.x):
+						trail = trail or town.layout.has(Vector2i(x, y)) and town.layout.kind[town.layout.idx(Vector2i(x, y))] == SettlementLayout.Kind.ALLEY
+				lonely += int(not trail)
+			_check(lonely <= 2, "%s: no trail leads to %d of %d fields" % [tag, lonely, town.layout.fields.size()])
 			var tavern := town.building_named("tavern")
 			var from := _open_edge(g, town)
 			_check(from.x != 1 << 30, "%s has no way in" % tag)

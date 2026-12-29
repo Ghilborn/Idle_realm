@@ -70,6 +70,7 @@ var castle_wall_polygon: Array[Vector2i] = []
 var motte := {}  # {rect, level, man_made}
 var hitching_posts: Array[Dictionary] = []  # {cell, reason}
 var shop_fronts: Dictionary = {}  # layout index of the cells at and beside a shop's door, where its open front and awning are
+var mills: Array[Rect2i] = []  # the places of a new village's windmills, kept free of fields (TownDressing sets them up)
 var fields: Array[Dictionary] = []  # {rect, crop}
 var landmarks: Array[Dictionary] = []  # props: {type: fountain|gallows|market_stall|well, rect}
 var plazas: Array[Dictionary] = []  # {type: market|town_square|square|green, rect}
@@ -3811,6 +3812,13 @@ func _road_farms(paths: Array, region_ok: Callable, count_r: Vector2i, farmstead
 				var length := rng.randi_range(lr.x, lr.y)
 				var depth := rng.randi_range(dr.x, dr.y)
 				var rows := rng.randi_range(rows_r.x, rows_r.y)
+				if BuildingShape.layout_version >= NEW_LOTS:  # (big and nearly square; owner, 28 December)
+					var got := _broad_field(p, u, side, length, roundi(length * rng.randf_range(0.8, 1.1)), region_ok)
+					if got.has_area() and fields.size() < want:
+						_sow(got, String(crops[crop_i % crops.size()]), ward, pi)
+						crop_i += 1
+						step = maxi(step, absi((got.size * u).x + (got.size * u).y))
+					continue
 				for row in rows:
 					var placed := false
 					for attempt in [[length, 0], [length, length / 3], [length, -length / 3], [length * 2 / 3, 0], [length / 2, length / 3], [length / 2, -length / 3]]:
@@ -3828,6 +3836,249 @@ func _road_farms(paths: Array, region_ok: Callable, count_r: Vector2i, farmstead
 					if not placed:
 						break
 			j += step + 2
+
+
+## A field of a new town at one end of its street: the largest square that fits, from 18 cells down to 9.
+func _town_field(end: int, side: int, v0: int, mw: int, along: int, vertical: bool, crop: String) -> void:
+	for wide in range(18, 8, -1):
+		for off in [1, 3, 5]:
+			var u1: int = off if end == 0 else along - off - wide
+			var vs: int = v0 + mw / 2 + 2 if side > 0 else v0 - mw / 2 - 1 - wide
+			var r := Rect2i(_uv(u1, vs, vertical), Vector2i(wide, wide))
+			if _field_ok(r, func(_i: int) -> bool: return true):
+				for y in range(r.position.y, r.end.y):
+					for x in range(r.position.x, r.end.x):
+						kind[idx(Vector2i(x, y))] = Kind.FIELD
+				fields.append({"rect": r, "crop": crop})
+				return
+
+
+## The largest nearly square field that fits beside the road at `p`: as wanted, else moved along the road, else smaller, down to 9 cells.
+func _broad_field(p: Vector2i, u: Vector2i, side: Vector2i, length: int, depth: int, region_ok: Callable) -> Rect2i:
+	for part: float in [1.0, 0.85, 0.7, 0.55]:
+		var l := roundi(length * part)
+		var d := roundi(depth * part)
+		if mini(l, d) < 9:
+			break
+		for shift: int in [0, l / 4, -l / 4, l / 2, -l / 2]:
+			var r := _strip(p, u, side, l, d, 0, shift)
+			if _field_ok(r, region_ok):
+				return r
+	return Rect2i()
+
+
+## A windmill beside each road into a new village (owner, 28 December), out where the fields are, with room for a wheat field next to it
+## (_ring_of_fields sows it first). A village whose roads leave no room for one has its windmill elsewhere.
+func _mill_places(gc: Vector2i) -> void:
+	for st in streets.slice(0, gates.size()):  # (the lanes in; a pier's comes after them)
+		for least: float in [5.0, 3.0]:
+			if _mill_by(st.path, gc, least):
+				break
+	if mills.is_empty():
+		var all: Array[Vector2i] = []
+		for y in range(3, size.y - 3, 3):
+			for x in range(3, size.x - 3, 3):
+				all.append(Vector2i(x, y))
+		for least: float in [5.0, 1.0]:
+			if mills.is_empty():
+				_mill_by(all, gc, least)
+
+
+func _mill_by(path: Array, gc: Vector2i, least: float) -> bool:
+	var found: Array[Dictionary] = []
+	var half := TownDressing.MILL / 2
+	for k in range(0, path.size(), 2):
+		for way in 8:  # (the second four for a road that runs aslant)
+			var d := DIRS[way % 4]
+			var r := Rect2i((path[k] as Vector2i) + d * (half.x + 4 + way / 4 * 4) - half, TownDressing.MILL)
+			var far := Vector2(r.get_center() - gc).length()
+			if far < 18.0 or not _open_rect(r.grow(1)) or mills.any(func(q: Rect2i) -> bool: return TownDressing._apart(q, r) < 14.0):
+				continue
+			var house := INF
+			for b in buildings:
+				house = minf(house, TownDressing._apart(r, b.rect))
+			if house >= least:
+				found.append({"rect": r, "score": absf(far - 34.0) + absf(minf(house, 8.0) - 8.0), "n": found.size()})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score < b.score or a.score == b.score and a.n < b.n)
+	for wide: int in [14, 10, 0]:  # (the wheat beside it)
+		for f in found:
+			if wide == 0 or _field_by(f.rect, wide).has_area():
+				mills.append(f.rect)
+				return true
+	return false
+
+
+## Open grass on one level inside the site?
+func _open_rect(r: Rect2i) -> bool:
+	if r.position.x < 1 or r.position.y < 1 or r.end.x >= size.x or r.end.y >= size.y or not _flat_rect(r, height[idx(r.position)]):
+		return false
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if kind[idx(Vector2i(x, y))] != Kind.GRASS:
+				return false
+	return true
+
+
+## A square field with sides of `wide` beside the windmill at `m`, clear of roads, houses, fields and the other mills; no area if none fits.
+func _field_by(m: Rect2i, wide: int) -> Rect2i:
+	for d in DIRS:
+		for slide: int in [0, -4, 4, -7, 7]:
+			var c := m.get_center() + d * (m.size.x / 2 + 3) + Vector2i(absi(d.y), absi(d.x)) * slide
+			var r := Rect2i(c - Vector2i(wide / 2, wide / 2) + d * (wide / 2), Vector2i(wide, wide))
+			if d.x < 0 or d.y < 0:
+				r.position += Vector2i(maxi(0, -d.x), maxi(0, -d.y)) * (1 - wide % 2)
+			if r.grow(2).intersects(m) or not _open_rect(r.grow(2)) or not _field_ok(r, func(_i: int) -> bool: return true):
+				continue
+			if mills.any(func(q: Rect2i) -> bool: return q != m and q.grow(2).intersects(r)) or buildings.any(func(b: Dictionary) -> bool: return Rect2i(b.rect).grow(3).intersects(r)):
+				continue
+			return r
+	return Rect2i()
+
+
+## A new village lies in the midst of its fields (owner, 28 December): nearly square ones side by side, wherever its
+## lanes, houses and yards leave room, with trodden trails in the strips of grass between them. The large ones first, those nearest to the green first.
+func _ring_of_fields(gc: Vector2i) -> void:
+	var rng := _rng("farms")
+	var crops: Array = cfg.get("crops", ["wheat", "corn", "vegetables"])
+	var from := float(tcfg.get("fields_from", 20))
+	var ward := districts.size()
+	districts.append({"id": ward + 1, "type": "farmland", "smelly": false, "inside": false, "cells": 0, "centroid": centre, "_cells": PackedInt32Array()})
+	for m in mills:  # (the wheat beside each windmill first)
+		for side: int in [18, 16, 14, 12, 10]:
+			var r := _field_by(m, side)
+			if r.has_area():
+				_sow(r, "wheat", ward, -1)
+				break
+	var shut := PackedByteArray()  # where none may lie
+	shut.resize(kind.size())
+	for i in kind.size():
+		var c := cell(i)
+		if c.x < 1 or c.y < 1 or c.x >= size.x - 1 or c.y >= size.y - 1:
+			shut[i] = 1
+		if kind[i] == Kind.GRASS:
+			continue
+		var by := 3 if kind[i] == Kind.BUILDING or kind[i] == Kind.FIELD else 1
+		for y in range(maxi(0, c.y - by), mini(size.y, c.y + by + 1)):
+			for x in range(maxi(0, c.x - by), mini(size.x, c.x + by + 1)):
+				shut[y * size.x + x] = 1
+	for m in mills:
+		for y in range(m.position.y - 2, m.end.y + 2):
+			for x in range(m.position.x - 2, m.end.x + 2):
+				shut[y * size.x + x] = 1
+	var anchors: Array[Vector2i] = []
+	for y in range(1, size.y - 1, 2):
+		for x in range(1, size.x - 1, 2):
+			anchors.append(Vector2i(x, y))
+	var crop := rng.randi() % crops.size()
+	for wide: Vector2i in [Vector2i(16, 20), Vector2i(12, 15), Vector2i(9, 11)]:
+		var many := 0
+		while many < 40:
+			many += 1
+			var want := Vector2i(rng.randi_range(wide.x, wide.y), rng.randi_range(wide.x, wide.y))
+			var sum := PackedInt32Array()  # shut cells left of and above each corner
+			sum.resize((size.x + 1) * (size.y + 1))
+			for y in size.y:
+				var row := 0
+				for x in size.x:
+					row += shut[y * size.x + x]
+					sum[(y + 1) * (size.x + 1) + x + 1] = sum[y * (size.x + 1) + x + 1] + row
+			var best := INF
+			var got := Rect2i()
+			for a in anchors:
+				var e := a + want
+				if e.x > size.x or e.y > size.y:
+					continue
+				if sum[e.y * (size.x + 1) + e.x] - sum[a.y * (size.x + 1) + e.x] - sum[e.y * (size.x + 1) + a.x] + sum[a.y * (size.x + 1) + a.x] > 0:
+					continue
+				var near := Vector2(gc.clamp(a, e - Vector2i.ONE) - gc).length()
+				if near >= from and near < best and _field_ok(Rect2i(a, want), func(_i: int) -> bool: return true):
+					best = near
+					got = Rect2i(a, want)
+			if best == INF:
+				if want == Vector2i(wide.x, wide.x):
+					break
+				if many % 3 != 0:
+					continue
+				break
+			var beside := {}
+			for f in fields:
+				if Rect2i(f.rect).grow(3).intersects(got):
+					beside[f.crop] = int(beside.get(f.crop, 0)) + 1
+			var least := crop
+			for k in crops.size():  # (not the same as next to it, where that can be)
+				if int(beside.get(String(crops[(crop + k) % crops.size()]), 0)) < int(beside.get(String(crops[least % crops.size()]), 0)):
+					least = crop + k
+			_sow(got, String(crops[least % crops.size()]), ward, -1)
+			crop += 1
+			var g := got.grow(3).intersection(Rect2i(Vector2i.ZERO, size))
+			for y in range(g.position.y, g.end.y):
+				for x in range(g.position.x, g.end.x):
+					shut[y * size.x + x] = 1
+
+
+## The trails on which the villagers walk out to their fields: from the lanes to each of them, one cell wide, in the middle of the strips between
+## the fields, and each goes on from those that are there already.
+func _field_trails(gc: Vector2i) -> void:
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(Vector2i.ZERO, size)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
+	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
+	grid.update()
+	var net: Array[Vector2i] = []
+	for i in kind.size():
+		var c := cell(i)
+		var k := kind[i]
+		if k == Kind.SIDE or k == Kind.PLAZA:
+			net.append(c)
+		elif k != Kind.GRASS or c.x < 1 or c.y < 1 or c.x >= size.x - 1 or c.y >= size.y - 1:
+			grid.set_point_solid(c)
+			continue
+		else:
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+				if has(c + d) and not kind[idx(c + d)] in [Kind.GRASS, Kind.SIDE, Kind.PLAZA]:
+					grid.set_point_weight_scale(c, 4.0)
+					break
+	var order: Array[Rect2i] = []
+	for f in fields:
+		order.append(f.rect)
+	for m in mills:
+		order.append(m)
+		grid.fill_solid_region(m)
+	order.sort_custom(func(a: Rect2i, b: Rect2i) -> bool: return a.get_center().distance_squared_to(gc) < b.get_center().distance_squared_to(gc))
+	for rect in order:
+		var mid := rect.get_center()
+		var ends: Array[Vector2i] = [Vector2i(mid.x, rect.position.y - 1), Vector2i(mid.x, rect.end.y), Vector2i(rect.position.x - 1, mid.y), Vector2i(rect.end.x, mid.y)]
+		var from := Vector2i.ZERO
+		var to := Vector2i.ZERO
+		var best := 1 << 30
+		for e in ends:
+			if not has(e) or grid.is_point_solid(e):
+				continue
+			for n in net:
+				var d := absi(n.x - e.x) + absi(n.y - e.y)
+				if d < best:
+					best = d
+					from = e
+					to = n
+		if best == 1 << 30:
+			continue
+		for c in grid.get_id_path(from, to):
+			if kind[idx(c)] != Kind.GRASS:
+				if kind[idx(c)] == Kind.ALLEY or kind[idx(c)] == Kind.SIDE or kind[idx(c)] == Kind.PLAZA:
+					break  # (it has met another)
+				continue
+			kind[idx(c)] = Kind.ALLEY
+			grid.set_point_weight_scale(c, 0.5)
+			net.append(c)
+
+
+func _sow(r: Rect2i, crop: String, ward: int, road: int) -> void:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			kind[idx(Vector2i(x, y))] = Kind.FIELD
+			district[idx(Vector2i(x, y))] = ward + 1
+	fields.append({"rect": r, "crop": crop, "road": road})
 
 
 ## The field beside the road at `p`: `length` along it (axis `u`), `depth` away from it on
@@ -4139,8 +4390,13 @@ func _run_village() -> void:
 	for st in streets:
 		paths.append(st.path)
 	var reach_out := radius - 2.0
-	_road_farms(paths, func(i: int) -> bool: return Vector2(cell(i)).distance_to(Vector2(gc)) >= reach_out,
-		_vr("fields", [4, 7]), Vector2i.ZERO)
+	if BuildingShape.layout_version >= NEW_LOTS:
+		_mill_places(gc)
+		_ring_of_fields(gc)
+		_field_trails(gc)
+	else:
+		_road_farms(paths, func(i: int) -> bool: return Vector2(cell(i)).distance_to(Vector2(gc)) >= reach_out,
+			_vr("fields", [4, 7]), Vector2i.ZERO)
 	_shape_buildings()
 	problems.append_array(validate())
 	_splitter = null
@@ -4576,6 +4832,9 @@ func _run_town() -> void:
 		for end in 2:
 			for side in [-1, 1]:
 				if frng.randf() > float(fc.get("chance", 0.85)):
+					continue
+				if BuildingShape.layout_version >= NEW_LOTS:
+					_town_field(end, side, v0, mw, along, vertical, String(crops[frng.randi_range(0, crops.size() - 1)]))
 					continue
 				var u1 := 1 if end == 0 else along - 1 - flen
 				var vs: int = v0 + side * (mw / 2 + 2) if side > 0 else v0 - (mw / 2 + 2) - fdep + 1

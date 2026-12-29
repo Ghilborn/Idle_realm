@@ -12,7 +12,9 @@ const INSET := 0.36  # units from the border of the field to the first stalks
 const INNER := 7  # tufts on a cell
 const RIM := 4  # tufts more along each side of a cell where the field ends
 const LOW := 0.42  # where the picture of a tuft inside the field begins
-const PICTURES := 8
+const PICTURES := 8  # of wheat; four of maize follow, and four of cabbages
+const CORN := 3
+const RIDGES := 0.17  # units: how high the plants stand that grow on the ridges (as earth.gdshader has them: every half cell)
 const BANK := 0.13  # units from the border of a field's cells to the foot of its bank (earth.gdshader has these three too)
 const SLOPE := 0.20
 const RISE := 0.15  # units: how high one stands on it, between its ridges and its furrows
@@ -70,6 +72,12 @@ static func lay(gen: WorldGenerator, area: Rect2i, foot: Callable) -> Node3D:
 	var node := Node3D.new()
 	node.name = "Crops"
 	_bed(node, on, cells, bare, area, foot)
+	var rows := {true: PackedFloat32Array(), false: PackedFloat32Array()}  # maize, cabbages
+	for c: Vector2i in bare:
+		_row(rows[int(on[c][0]) == CORN], on, c, Vector2(c - area.position) - Vector2(0.5, 0.5), foot.call(Vector2(c) + Vector2(0.5, 0.5)) + RIDGES)
+	for tall: bool in rows:
+		if not (rows[tall] as PackedFloat32Array).is_empty():
+			node.add_child(_many(rows[tall], card(0.0, 0.92 if tall else 0.40), area.size))
 	for list: PackedFloat32Array in [inner, rim]:
 		if not list.is_empty():
 			node.add_child(_many(list, card(0.0 if list == rim else LOW), area.size))
@@ -93,6 +101,21 @@ static func lay(gen: WorldGenerator, area: Rect2i, foot: Callable) -> Node3D:
 	mi.material_override = stuff()
 	node.add_child(mi)
 	return node
+
+
+## The plants of one cell, in rows on its ridges, clear of the bank.
+static func _row(list: PackedFloat32Array, on: Dictionary, c: Vector2i, o: Vector2, up: float) -> void:
+	var tall := int(on[c][0]) == CORN
+	var many := 3 if tall and _around(on, c) != 0 else 2  # (inside a field of maize leaf stands to leaf)
+	for r in 2:
+		for k in many:
+			var dice := fposmod(float(hash(c * 7 + Vector2i(r, k)) & 0xFFFFFF) * 0.000321, 1.0)
+			var s := (k + 0.5 + (dice - 0.5) * 0.30) / many
+			var a := r * 0.5 + 0.03 * sin(dice * 40.0)
+			var q := Vector2(a, s) if bool(on[c][1]) else Vector2(s, a)
+			if _inside(on, Vector2(c) + q.clampf(0.0, 0.999)) < BANK + SLOPE + 0.06:
+				continue
+			_add(list, o + q, up, dice, 1.0 if tall else 1.28, (8 if tall else 12) + int(dice * 613.0) % 4, 1.0)
 
 
 ## What is a field in the town a cell lies in.
@@ -157,6 +180,7 @@ static func _bed(node: Node3D, on: Dictionary, wheat: Array[Vector2i], bare: Arr
 	var edge := PackedFloat32Array()
 	var across := PackedFloat32Array()  # cells inside, with ridges along x
 	var along := PackedFloat32Array()  # and along y
+	var rough := PackedFloat32Array()  # under maize, where hardly any is seen
 	var clods := PackedFloat32Array()
 	var all := []
 	all.append_array(wheat)
@@ -169,7 +193,7 @@ static func _bed(node: Node3D, on: Dictionary, wheat: Array[Vector2i], bare: Arr
 		var up: float = foot.call(Vector2(c) + Vector2(0.5, 0.5))
 		var o := Vector2(c - area.position) - Vector2(0.5, 0.5)
 		var down := float(bool(on[c][1]))
-		(edge if gone != 0 else (along if down > 0.5 else across)).append_array([1.0, 0.0, 0.0, o.x, 0.0, 1.0, 0.0, up, 0.0, 0.0, 1.0, o.y, float(gone), down, 0.0, 0.0])
+		(edge if gone != 0 else rough if int(on[c][0]) == CORN else (along if down > 0.5 else across)).append_array([1.0, 0.0, 0.0, o.x, 0.0, 1.0, 0.0, up, 0.0, 0.0, 1.0, o.y, float(gone), down, 0.0, 0.0])
 		var dice := hash(c + Vector2i(31, 7))
 		var first := Vector2(float(dice & 0xFFFF), float((dice >> 16) & 0xFFFF)) / 65536.0
 		var places: Array[Vector2] = []
@@ -190,7 +214,7 @@ static func _bed(node: Node3D, on: Dictionary, wheat: Array[Vector2i], bare: Arr
 			var b := Basis(Vector3.UP, die * 40.0) * Basis(Vector3.RIGHT, die * 17.0)
 			clods.append_array([b.x.x, b.y.x, b.z.x, o.x + q.x, b.x.y, b.y.y, b.z.y, up, b.x.z, b.y.z, b.z.z, o.y + q.y,
 				float(gone), down, lerpf(0.026, 0.066, die * die), fposmod(die * 31.0, 1.0)])
-	for one: Array in [[edge, _cell_mesh(FINE, FINE)], [across, _cell_mesh(ALONG, FINE)], [along, _cell_mesh(FINE, ALONG)], [clods, _clod_mesh()]]:
+	for one: Array in [[edge, _cell_mesh(FINE, FINE)], [across, _cell_mesh(ALONG, FINE)], [along, _cell_mesh(FINE, ALONG)], [rough, _cell_mesh(4, 4)], [clods, _clod_mesh()]]:
 		if not (one[0] as PackedFloat32Array).is_empty():
 			var mi := _many(one[0], one[1], area.size)
 			mi.material_override = earth()
@@ -340,17 +364,18 @@ static func _many(list: PackedFloat32Array, mesh: ArrayMesh, size: Vector2i) -> 
 
 
 ## A picture of a tuft from `low` (share of its height) up: bands that can bend.
-static func card(low: float) -> ArrayMesh:
-	if _cards.has(low):
-		return _cards[low]
-	var bands := 2 if low > 0.0 else 3
+static func card(low: float, top := 0.92) -> ArrayMesh:
+	var what := Vector2(low, top)
+	if _cards.has(what):
+		return _cards[what]
+	var bands := 1 if top < 0.5 else 2
 	var at := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
 	for i in bands + 1:
 		for x in 2:
 			at.append(Vector3(x - 0.5, i, 0.0))
-			uv.append(Vector2(x, lerpf(low, 0.92, float(i) / bands)))  # (nothing reaches the top of the picture)
+			uv.append(Vector2(x, lerpf(low, top, float(i) / bands)))  # (nothing reaches the top of the picture)
 		if i < bands:
 			var k := i * 2
 			idx.append_array([k, k + 1, k + 3, k, k + 3, k + 2])
@@ -364,5 +389,5 @@ static func card(low: float) -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	_cards[low] = m
+	_cards[what] = m
 	return m

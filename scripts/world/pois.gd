@@ -62,8 +62,42 @@ func poi_at(cell: Vector2i) -> Dictionary:
 		var tp := g.sites.town_plan_at(cell)
 		if not tp.is_empty():
 			return town_poi(tp)
-	var p := poi_in_region(region_of(cell))
+	return place_at(cell)
+
+
+## The location of a region that covers `cell`, or {}: no town or city. A new village reaches over the edge of its own region.
+func place_at(cell: Vector2i) -> Dictionary:
+	var r := region_of(cell)
+	for v: Array in spills(r):
+		if (v[1] as Rect2i).has_point(cell):
+			var q := poi_in_region(v[0])
+			if not q.is_empty() and (q["rect"] as Rect2i).has_point(cell):
+				return q
+	var p := poi_in_region(r)
 	return p if not p.is_empty() and (p["rect"] as Rect2i).has_point(cell) else {}
+
+
+var _spills: Dictionary = {}  # region -> spills()
+
+
+## The villages of the regions round `r` whose land reaches into it: [region, land]. From the dice alone, nothing is laid out.
+func spills(r: Vector2i) -> Array:
+	if BuildingShape.layout_version < SettlementLayout.NEW_LOTS or r.x * region >= Dungeons.BASE_X or _g().sites == null:
+		return []
+	if not _spills.has(r):
+		var out := []
+		var here := Rect2i(r * region, Vector2i(region, region))
+		var size := SettlementLayout.site_size_for("village", GameData.load_json(Settlement.LAYOUT_DATA_PATH))
+		for y in range(-1, 2):
+			for x in range(-1, 2):
+				var q := r + Vector2i(x, y)
+				if q == r or not bool(_extra_roll(q)["ok"]) or _near_city(q):
+					continue
+				var v := _extra_village_site(q)
+				if not v.is_empty() and Rect2i((v["center"] as Vector2i) - size / 2, size).intersects(here):
+					out.append([q, Rect2i((v["center"] as Vector2i) - size / 2, size)])
+		_spills[r] = out
+	return _spills[r]
 
 
 func region_of(cell: Vector2i) -> Vector2i:
@@ -204,6 +238,11 @@ func pois_in_rect(area: Rect2i) -> Array[Dictionary]:
 			var p := poi_in_region(Vector2i(rx, ry))
 			if not p.is_empty() and (p["rect"] as Rect2i).intersects(area):
 				out.append(p)
+			for v: Array in spills(Vector2i(rx, ry)):
+				if (v[1] as Rect2i).intersects(area) and not Rect2i(r0, r1 - r0 + Vector2i.ONE).has_point(v[0]):
+					var q := poi_in_region(v[0])
+					if not q.is_empty() and (q["rect"] as Rect2i).intersects(area) and not out.has(q):
+						out.append(q)
 	if _g().sites != null and not Dungeons.is_dungeon(area.position):
 		for cp in _g().sites.city_plans_in(area):
 			out.append(city_poi(cp))
@@ -220,6 +259,10 @@ func cached_pois_in_rect(area: Rect2i) -> Array[Dictionary]:
 	for ry in range(r0.y, r1.y + 1):
 		for rx in range(r0.x, r1.x + 1):
 			var r := Vector2i(rx, ry)
+			for v: Array in spills(r):
+				var q: Dictionary = _cache.get(v[0], {})
+				if not q.is_empty() and (q["rect"] as Rect2i).intersects(area) and not Rect2i(r0, r1 - r0 + Vector2i.ONE).has_point(v[0]) and not out.has(q):
+					out.append(q)
 			if not _cache.has(r):
 				continue
 			var p: Dictionary = _cache[r]
@@ -235,7 +278,7 @@ func settlement_candidates(area: Rect2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var r0 := region_of(area.position)
 	var r1 := region_of(area.end)
-	var vreach := 70.0
+	var vreach := 70.0 if BuildingShape.layout_version < SettlementLayout.NEW_LOTS else 90.0
 	for ry in range(r0.y, r1.y + 1):
 		for rx in range(r0.x, r1.x + 1):
 			var r := Vector2i(rx, ry)
@@ -432,6 +475,8 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 			return {}
 	elif not _has_room(rect, center):
 		return {}
+	if type != "village" and spills(r).any(func(v: Array) -> bool: return (v[1] as Rect2i).intersects(rect)):
+		return {}  # (a village's land)
 	return p
 
 

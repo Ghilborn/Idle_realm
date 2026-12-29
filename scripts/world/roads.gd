@@ -1332,6 +1332,8 @@ func _hazard(c: Vector2i) -> bool:
 		var poi := gen.pois.poi_in_region(r)
 		if not poi.is_empty():
 			list.append((poi["rect"] as Rect2i).grow(8))
+		for v: Array in gen.pois.spills(r):
+			list.append((v[1] as Rect2i).grow(8))
 		_hazards[r] = list
 	for rect: Rect2i in _hazards[r]:
 		if rect.has_point(c):

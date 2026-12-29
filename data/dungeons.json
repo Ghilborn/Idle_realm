@@ -20,7 +20,7 @@
 			"danger": 0, "mineable": true, "miners": [4, 8]
 		},
 		"bog_cave": {
-			"label": "Sunken Grotto", "style": "swamp_cave", "level_size": 36, "levels": [3, 3], "rooms": [6, 8], "room_size": [5, 9], "corridor": 3,
+			"label": "Sunken Grotto", "style": "swamp_cave", "level_size": 72, "levels": [3, 3], "rooms": [7, 10], "room_size": [6, 10], "corridor": 2,
 			"monsters": { "cannibal": 2, "giant_serpent": 2, "lich": 1, "bog_ghoul": 2 }, "boss": "bog_witch",
 			"danger": 6, "mineable": false
 		},

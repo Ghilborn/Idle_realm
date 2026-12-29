@@ -1,230 +1,170 @@
 shader_type spatial;
-// AAA Diablo 4 / Path of Exile 2 Realistic Sustained Ground-Upward Flamestrike (CombatFx, S5-22, v6).
-// Drives 48 sculpted vertex-displaced 3D roaring flame tongues cycling continuously upward from cracked
-// cobblestones across the full 2.15s burn: jagged tearing upward flame licks, physical blackbody fire
-// palette (incandescent ground fissures -> saturated orange/crimson tongues -> curling backlit soot tips).
+// AAA Diablo 4 / Path of Exile 2 True 3D Volumetric Raymarched Flamestrike Vortex (CombatFx, S5-22, v7.2).
+// Single 12-triangle bounding volume raymarched in 48 jittered steps through our full-range 64x64x64
+// Perlin-Worley + Curl 3D fluid noise texture: tall roaring helical flame tongues climbing 2.1m upward
+// off cracked cobblestones into a curling backlit charcoal smoke crown (ZERO stacked spheres, ZERO banding!).
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 
 global uniform vec3 w3_sky;
 
-uniform vec3 core_color : source_color = vec3(1.0, 0.95, 0.78);
-uniform vec3 mid_color : source_color = vec3(1.0, 0.42, 0.04);
-uniform vec3 edge_color : source_color = vec3(0.76, 0.08, 0.015);
-uniform vec3 smoke_color : source_color = vec3(0.036, 0.028, 0.032);
+uniform sampler3D vol_noise : filter_linear, repeat_enable;
+uniform vec3 core_color : source_color = vec3(1.0, 0.96, 0.80);
+uniform vec3 mid_color : source_color = vec3(1.0, 0.36, 0.03);
+uniform vec3 edge_color : source_color = vec3(0.68, 0.06, 0.01);
+uniform vec3 smoke_color : source_color = vec3(0.038, 0.030, 0.034);
 
 instance uniform float power = 1.0;
 instance uniform float life_u = 0.0;
 instance uniform float age = 0.0;
-instance uniform float duration = 2.15;
-instance uniform float radius = 0.78;
-instance uniform float height = 2.65;
 instance uniform float phase = 0.0;
 
 varying vec3 v_obj;
-varying vec3 v_wpos;
-varying vec3 v_wnrm;
-varying vec3 v_to_axis;
-varying float v_u;
-varying float v_h;
-varying float v_seed;
-varying float v_disp;
-varying float v_env;
+varying vec3 v_cam_obj;
 
-float hash31(vec3 p) {
-	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-	p += dot(p, p.yxz + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-
-float vnoise3(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float n000 = hash31(i);
-	float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
-	float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
-	float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
-	float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
-	float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
-	float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
-	float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
-	return mix(
-		mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-		mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
-		f.z
-	);
-}
-
-float fbm3(vec3 p) {
-	float v = vnoise3(p) * 0.52;
-	v += vnoise3(p * 2.13 + vec3(5.2, -3.7, 8.1)) * 0.30;
-	v += vnoise3(p * 4.41 + vec3(-7.4, 9.3, -4.6)) * 0.18;
-	return v;
+float ign(vec2 p) {
+	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
 }
 
 void vertex() {
-	// INSTANCE_CUSTOM: x = azimuth [0..1], y = stagger [0..1], z = reach/speed [0..1], w = seed [0..1]
-	vec4 r = INSTANCE_CUSTOM;
-	float dur = max(duration, 0.6);
+	v_obj = VERTEX;
+	v_cam_obj = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+}
 
-	// Continuous multi-wave flame cycles erupting from the cracked cobblestones!
-	// Each flame tongue launches from y = 0, shoots skyward over ~0.58s, curls into backlit smoke,
-	// and hands off seamlessly to fresh ground tongues until the spell naturally dies down!
-	float cyc_dur = mix(0.48, 0.72, r.z);
-	float first_birth = r.y * 0.50;
-	float t_rel = age - first_birth;
-	float cyc_idx = max(floor(t_rel / cyc_dur), 0.0);
-	float birth_t = first_birth + cyc_idx * cyc_dur;
-	float u_raw = (age - birth_t) / cyc_dur;
-
-	// Stop spawning brand-new tongues near the end so active flames rise & burn out organically!
-	float cutoff_t = dur * (0.64 + 0.10 * r.w);
-	float active = (t_rel >= 0.0 && birth_t <= cutoff_t && u_raw >= 0.0 && u_raw < 1.0) ? 1.0 : 0.0;
-
-	v_seed = fract(r.w * 11.37 + cyc_idx * 0.317 + phase);
-	v_u = active > 0.5 ? clamp(u_raw, 0.0, 1.0) : 0.0;
-	v_env = smoothstep(0.0, 0.06, life_u) * (1.0 - smoothstep(0.84, 1.0, life_u));
-
-	if (active < 0.5) {
-		VERTEX = vec3(0.0);
-		v_obj = vec3(0.0);
-		v_wpos = vec3(0.0);
-		v_wnrm = vec3(0.0, 1.0, 0.0);
-		v_to_axis = vec3(0.0, 1.0, 0.0);
-		v_h = 0.0;
-		v_disp = 0.5;
-	} else {
-		// Lower base tongues hug the hot cobblestone vent; tall spire tongues shoot 2.7m upward!
-		float is_base = r.z < 0.30 ? 1.0 : 0.0;
-		float climb = pow(max(v_u, 0.0001), 0.78);
-		float max_reach = is_base > 0.5 ? mix(0.22, 0.48, r.w) : mix(0.62, 1.16, r.z);
-		// Slight overall height taper during the final dying ember phase
-		float spell_h_scale = mix(1.0, 0.58, smoothstep(0.55, 0.92, life_u));
-		float h_rank = clamp(climb * max_reach * spell_h_scale, 0.0, 1.18);
-		v_h = clamp(h_rank, 0.0, 1.0);
-
-		// Organic turbulent swirling thermal updraft (varied per cycle so it never repeats!)
-		float ang = r.x * 6.2831853 + cyc_idx * 2.17 + phase * 6.2831853 + h_rank * 3.8 - age * 4.2;
-
-		// Cracked vent footprint at bottom -> sculpted twisting flame pillar -> slender pointed licks at top!
-		float rad_env = mix(1.04, 0.14, pow(clamp(h_rank, 0.0, 1.0), 0.68));
-		float dist = radius * rad_env * (0.16 + 0.84 * sqrt(r.w)) * (1.0 - exp(-v_u * 9.0));
-		// Subtle wind-flicker lateral sway high up in the flame spire!
-		float sway = sin(age * 7.5 + h_rank * 4.0 + v_seed * 6.28) * 0.18 * h_rank * h_rank;
-		float y_pos = height * h_rank;
-		vec3 ctr = vec3(cos(ang) * dist + sway, y_pos, sin(ang) * dist + sway * 0.6);
-
-		// Sculpt sphere into a sharp, tearing, upward-licking flame tongue!
-		vec3 n_dir = normalize(NORMAL);
-		vec3 np = vec3(n_dir.x * 2.6, n_dir.y * 1.4 - age * 7.2, n_dir.z * 2.6) + vec3(v_seed * 19.3, v_seed * 7.1, v_seed * 13.7);
-		float b1 = vnoise3(np);
-		float b2 = vnoise3(np * 2.35 + vec3(b1 * 1.6, -age * 4.5, b1 * 1.3));
-		float crest = b1 * 0.56 + b2 * 0.44;
-		v_disp = crest;
-
-		// Taper top of each individual flame lobe into a sharp pointed flame tip (0.5 -> +1.0 in VERTEX.y)!
-		float y01 = clamp(VERTEX.y * 0.5 + 0.5, 0.0, 1.0);
-		float flame_taper = mix(1.18, 0.12, pow(y01, 1.15));
-		float tall_mul = is_base > 0.5 ? mix(1.65, 1.15, v_u) : mix(2.75, 1.75, v_u);
-		float tip_shrink = mix(1.0, 0.42, smoothstep(0.35, 1.0, h_rank));
-
-		vec3 shaped = vec3(
-			VERTEX.x * flame_taper * tip_shrink,
-			(y01 * 2.0 - 0.55) * tall_mul * mix(1.0, 0.72, h_rank),
-			VERTEX.z * flame_taper * tip_shrink
-		);
-		// Flame tip curls gently with the vortex tangent & thermal sway!
-		vec3 tang = vec3(-sin(ang), 0.0, cos(ang));
-		shaped += tang * (y01 * 0.42 * (0.4 + 0.6 * crest));
-		shaped.x += (b1 - 0.5) * 0.55 * y01;
-		shaped.z += (b2 - 0.5) * 0.55 * y01;
-
-		float base_r = radius * mix(0.22, 0.42, r.w) * mix(0.32, 1.05, pow(max(v_u, 0.0001), 0.30));
-		float disp_amt = mix(0.45, 0.85, v_u) * (crest - 0.40);
-		vec3 local_p = ctr + shaped * (base_r * (1.0 + disp_amt));
-		local_p.y = max(local_p.y, 0.015);
-
-		v_obj = vec3(n_dir.x * 1.15, y01 * 1.35, n_dir.z * 1.15) + vec3(0.0, h_rank * 0.6, 0.0);
-		vec4 w4 = MODEL_MATRIX * vec4(local_p, 1.0);
-		v_wpos = w4.xyz;
-		vec3 pert_n = normalize(n_dir + vec3(b1 - 0.5, b2 - 0.5, crest - 0.5) * 0.68);
-		v_wnrm = normalize((MODEL_MATRIX * vec4(pert_n, 0.0)).xyz);
-		vec3 axis_pt = (MODEL_MATRIX * vec4(0.0, y_pos, 0.0, 1.0)).xyz;
-		v_to_axis = normalize(axis_pt - v_wpos + vec3(0.0001));
-		VERTEX = local_p;
+vec3 eval_flame(vec3 p, float top_h, float bot_cut, float env) {
+	float y01 = clamp(p.y + 0.5, 0.0, 1.0);
+	if (y01 <= 0.002 || y01 >= min(top_h + 0.16, 0.998)) {
+		return vec3(0.0);
 	}
+
+	// Bold helical updraft twisting fluidly upward from cracked cobblestones!
+	float twist = y01 * 5.2 - age * 3.4 + phase * 6.2831853;
+	float ct = cos(twist);
+	float st = sin(twist);
+	vec2 rp = vec2(p.x * ct - p.z * st, p.x * st + p.z * ct);
+
+	// 1. Strong 3D Curl fluid displacement
+	vec3 w_uvw = vec3(rp.x * 1.10, y01 * 0.85 - age * 1.05, rp.y * 1.10) + vec3(phase * 3.7, 0.0, phase * 5.1);
+	vec4 w = texture(vol_noise, w_uvw);
+	vec3 curl = (vec3(w.b, w.r, w.a) - 0.5) * mix(0.24, 0.64, pow(y01, 0.72));
+
+	// 2. Two-octave full-range Perlin-Worley fluid billows & tearing flame tongues!
+	vec3 n_uvw = vec3(rp.x * 1.40, y01 * 1.10 - age * 1.75, rp.y * 1.40) + curl * 0.46 + vec3(phase * 1.9);
+	vec4 n1 = texture(vol_noise, n_uvw);
+	vec4 n2 = texture(vol_noise, n_uvw * 2.05 + vec3(0.31, -age * 1.25, 0.67) - curl * 0.24);
+	float billow = n1.r * 0.62 + n1.g * 0.24 + n2.g * 0.14;
+	float sharp_lick = pow(clamp(n1.g * 0.58 + n2.g * 0.42, 0.0, 1.0), 1.25);
+
+	// Tall dynamic flame silhouette: wide glowing base -> twisting 3-rib vortex spire -> dancing tapered flame tips!
+	vec2 wp = p.xz + curl.xz * mix(0.20, 0.48, pow(y01, 0.82));
+	float r = length(wp);
+	float ang = atan(wp.y, wp.x);
+	float ribs = 0.78 + 0.30 * sin(ang * 3.0 + twist * 1.35) + 0.16 * sin(ang * 5.0 - twist * 2.0);
+	float base_flare = 0.11 * exp(-y01 * 9.5);
+	float col_r = (mix(0.29, 0.085, pow(y01, 0.74)) + base_flare) * ribs;
+
+	float sdf_fire = (col_r - r) / max(col_r, 0.04) + (billow - 0.50) * 1.30 + (sharp_lick - 0.44) * 0.48;
+
+	float top_mask = 1.0 - smoothstep(top_h * 0.72, top_h + 0.06, y01);
+	float base_in = smoothstep(0.0, 0.03, y01);
+	float fuel_cut = smoothstep(bot_cut * 0.72, bot_cut * 0.72 + 0.26, y01 + (billow - 0.5) * 0.24);
+	float fire_life = mix(1.0, fuel_cut, smoothstep(0.0, 0.15, bot_cut));
+
+	// Flames climb high (~2.0m+) cleanly before tapering into curling smoke tips!
+	float fire_th = 0.14 + pow(y01, 1.35) * 0.38 + (1.0 - fire_life) * 0.50;
+	float d_fire = smoothstep(fire_th, fire_th + 0.20, sdf_fire) * top_mask * base_in * env;
+
+	// Wispy backlit dark charcoal smoke rises gracefully from the upper third & intensifies during burnout!
+	float sm_r = col_r * mix(1.18, 1.72, y01) + 0.05 * y01;
+	float sdf_smoke = (sm_r - r) / max(sm_r, 0.05) + (billow - 0.48) * 1.22;
+	float sm_h = smoothstep(0.38, 0.72, y01 + bot_cut * 0.48) * (1.0 - smoothstep(0.84, 1.0, y01));
+	float sm_th = 0.30 - bot_cut * 0.16;
+	float d_smoke = smoothstep(sm_th, sm_th + 0.22, sdf_smoke) * sm_h * env * mix(0.75, 1.0, bot_cut);
+
+	// High-contrast physical blackbody temperature: rich molten orange-gold spire -> deep crimson tips!
+	float inner = clamp(1.0 - r / max(col_r * 0.96, 0.04), 0.0, 1.0);
+	float h_cool = 1.0 - smoothstep(0.08, 0.92, y01);
+	float end_cool = mix(1.0, 0.50, bot_cut);
+	float ridge = pow(max(1.0 - abs(n1.r * 2.0 - 1.0), 0.0001), 2.1);
+	float temp = clamp(
+		(inner * 0.46 + h_cool * 0.38 + ridge * 0.42 + sharp_lick * 0.24 - 0.22) * end_cool,
+		0.0, 1.15
+	);
+	return vec3(d_fire, d_smoke, temp);
 }
 
 void fragment() {
-	if (v_u <= 0.004 || v_u >= 0.996 || v_env <= 0.004) {
+	if (life_u <= 0.002 || life_u >= 0.998) {
 		discard;
 	}
-	vec3 wn = normalize(v_wnrm);
-	vec3 vw = normalize(CAMERA_POSITION_WORLD - v_wpos);
-	float ndv = clamp(dot(wn, vw), 0.0, 1.0);
-	float fres = pow(1.0 - ndv, 2.0);
+	vec3 ro = v_cam_obj;
+	vec3 rd = normalize(v_obj - ro);
 
-	// Upward-advected 3D domain-warped turbulent flame detail (creates realistic tearing fiery ribbons!)
-	vec3 np = vec3(v_obj.x * 3.8, v_obj.y * 2.1 - age * 8.2, v_obj.z * 3.8) + vec3(v_seed * 23.1, v_seed * 11.7, v_seed * 17.3);
-	vec3 warp = vec3(
-		vnoise3(np + vec3(2.3, 5.1, 1.7)),
-		vnoise3(np + vec3(7.9, -age * 3.5, 4.3)),
-		vnoise3(np + vec3(4.1, 8.2, 9.5))
-	) - 0.5;
-	float n = fbm3(np + warp * 1.95);
-	float fine = vnoise3(np * 3.2 - warp * 1.45 + vec3(3.1, -age * 5.8, 5.4));
-	// Sharp glowing internal fire filaments & licking tongues!
-	float filament = pow(max(1.0 - abs(n * 2.0 - 1.0), 0.0001), 3.4);
-
-	// Aggressive crisp flame erosion + grazing-rim silhouette breakup (ZERO smooth sphere/egg outlines!)
-	float rim_erode = (1.0 - smoothstep(0.0, 0.52, ndv)) * 0.34;
-	float erode_th = mix(0.32 + v_h * 0.18, 0.88, smoothstep(0.18, 0.98, v_u)) + rim_erode;
-	float mask_v = n * 0.56 + fine * 0.28 + v_disp * 0.24 + ndv * 0.14;
-	float shape = smoothstep(erode_th, erode_th + 0.09, mask_v);
-	if (shape < 0.02) {
+	vec3 inv_rd = 1.0 / (rd + sign(rd) * 1e-6);
+	vec3 t0s = (-0.5 - ro) * inv_rd;
+	vec3 t1s = ( 0.5 - ro) * inv_rd;
+	vec3 tmin_v = min(t0s, t1s);
+	vec3 tmax_v = max(t0s, t1s);
+	float t_enter = max(max(tmin_v.x, tmin_v.y), max(tmin_v.z, 0.0));
+	float t_exit = min(min(tmax_v.x, tmax_v.y), tmax_v.z);
+	if (t_exit <= t_enter + 0.0005) {
 		discard;
 	}
 
-	float fade = smoothstep(0.0, 0.06, v_u) * (1.0 - smoothstep(0.68, 1.0, v_u)) * v_env;
-	float soft_edge = smoothstep(0.12, 0.44, ndv + (n - 0.5) * 0.36);
-	float face_in = clamp(dot(wn, normalize(v_to_axis)) * 0.65 + 0.35, 0.0, 1.0);
+	float top_h = clamp(pow(life_u / 0.14, 0.72), 0.0, 1.0);
+	float bot_cut = smoothstep(0.68, 0.98, life_u);
+	float env = smoothstep(0.0, 0.035, life_u) * (1.0 - smoothstep(0.84, 1.0, life_u));
 
-	// Authentic blackbody fire temperature profile (cools naturally into deep orange/crimson as spell winds down!)
-	float end_cool = mix(1.0, 0.56, smoothstep(0.56, 0.96, life_u));
-	float cool = (1.0 - smoothstep(0.08, 0.86, v_u)) * end_cool;
-	float h_heat = 1.0 - smoothstep(0.06, 0.90, v_h);
-	float heat = clamp(
-		cool * (0.28 + 0.44 * h_heat)
-		+ filament * (0.64 * cool + 0.20 * h_heat * end_cool)
-		+ face_in * 0.18 * cool
-		- fres * 0.85
-		+ (fine - 0.5) * 0.26,
-		0.0, 1.12
-	);
+	const int STEPS = 48;
+	float dt = (t_exit - t_enter) / float(STEPS);
+	float jit = ign(FRAGCOORD.xy + vec2(fract(age * 17.3) * 64.0));
 
-	// Rich AgX-balanced realistic fire colors (saturated orange/crimson tongues, restrained gold core!)
-	vec3 deep_red = edge_color * 1.10;
-	vec3 hot_orange = mid_color * 1.52;
-	vec3 bright_gold = mix(mid_color, core_color, 0.65) * 1.68;
-	vec3 fire_rgb = mix(deep_red, hot_orange, smoothstep(0.18, 0.56, heat));
-	fire_rgb = mix(fire_rgb, bright_gold, smoothstep(0.72, 0.98, heat));
-	fire_rgb = mix(fire_rgb, core_color * 1.82, smoothstep(0.98, 1.12, heat));
+	vec3 accum = vec3(0.0);
+	float trans = 1.0;
 
-	// Billowing dark charcoal soot wrapping outer curls & rising tips, warmly backlit from below!
-	float sky_l = clamp(dot(wn, normalize(vec3(-0.35, 0.85, 0.40))) * 0.55 + 0.45, 0.0, 1.0);
-	vec3 soot_rgb = smoke_color * (0.22 + 0.72 * sky_l) + w3_sky * (0.05 + 0.14 * sky_l);
-	float backlit = face_in * (0.25 + 0.75 * h_heat) * (0.28 + 0.72 * filament);
-	soot_rgb += mix(edge_color * 1.35, mid_color * 1.75, clamp(backlit, 0.0, 1.0)) * backlit * 0.82;
+	for (int i = 0; i < STEPS; i++) {
+		float t = t_enter + (float(i) + jit) * dt;
+		vec3 p = ro + rd * t;
+		vec3 f = eval_flame(p, top_h, bot_cut, env);
+		float d_fire = f.x;
+		float d_smoke = f.y;
+		float temp = f.z;
 
-	float fire_w = smoothstep(0.24, 0.58, heat);
-	float a_fire = clamp(shape * fire_w * fade * 0.92, 0.0, 0.92);
-	// Smoke concentrates more on upper & aging tongues so the base reads as razor-crisp pure fire!
-	float soot_presence = smoothstep(0.22, 0.78, v_u * 0.70 + v_h * 0.55);
-	float a_soot = clamp(shape * soft_edge * fade * soot_presence * 0.76, 0.0, 0.78);
+		if (d_fire + d_smoke > 0.006) {
+			vec3 fire_col = mix(edge_color * 1.20, mid_color * 1.85, smoothstep(0.16, 0.50, temp));
+			fire_col = mix(fire_col, mix(mid_color, core_color, 0.70) * 2.15, smoothstep(0.64, 0.90, temp));
+			fire_col = mix(fire_col, core_color * 2.45, smoothstep(0.92, 1.14, temp));
 
-	vec3 premul = fire_rgb * a_fire + (1.0 - a_fire * 0.86) * (soot_rgb * a_soot);
-	float alpha = a_fire + (1.0 - a_fire) * a_soot;
-	ALBEDO = premul * power;
-	ALPHA = clamp(alpha * min(power, 1.0), 0.0, 0.95);
+			vec3 smoke_col = smoke_color * 0.35 + w3_sky * 0.09;
+			if (d_smoke > 0.02) {
+				vec3 to_core = normalize(vec3(-p.x, -0.26, -p.z) + vec3(1e-4));
+				vec3 f_in = eval_flame(p + to_core * 0.075, top_h, bot_cut, env);
+				float occ_in = exp(-f_in.y * 3.4);
+				float fire_scatter = clamp(f_in.x * 1.5, 0.0, 1.0) * occ_in;
+				vec3 f_sky = eval_flame(p + vec3(-0.04, 0.08, 0.04), top_h, bot_cut, env);
+				float sky_vis = exp(-f_sky.y * 2.4);
+				smoke_col = smoke_color * (0.28 + 0.85 * sky_vis) + w3_sky * (0.05 + 0.14 * sky_vis);
+				smoke_col += mix(edge_color * 1.35, mid_color * 1.90, f_in.z) * fire_scatter * 1.20;
+			}
+
+			float sigma_f = d_fire * 18.5;
+			float sigma_s = d_smoke * 22.0;
+			float sigma = sigma_f + sigma_s;
+			float step_a = 1.0 - exp(-sigma * dt);
+			vec3 emit = (fire_col * sigma_f + smoke_col * sigma_s) / max(sigma, 0.0001);
+
+			accum += trans * emit * step_a;
+			trans *= (1.0 - step_a);
+			if (trans < 0.015) {
+				break;
+			}
+		}
+	}
+
+	float alpha = clamp(1.0 - trans, 0.0, 0.96);
+	if (alpha < 0.01) {
+		discard;
+	}
+	ALBEDO = accum * power;
+	ALPHA = alpha;
 	PREMUL_ALPHA_FACTOR = 1.0;
 }

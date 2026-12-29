@@ -1,187 +1,172 @@
 shader_type spatial;
-// AAA Diablo 4 / Path of Exile 2 Catastrophic Single-Meteor 3D Pyroclastic Impact Explosion (CombatFx, S5-22, v6).
-// Drives 28 sculpted vertex-displaced 3D volcanic blast billows erupting at exact meteor touchdown (u = 0.34):
-//   - Role 0 (12 billows): violent radial ground-hugging ring of rolling fire & blast ash surging 2.2m outward!
-//   - Role 1 (10 billows): towering central mushrooming volcanic fireball column erupting 2.9m into the night sky!
-//   - Role 2 (6 billows): heavy backlit dark volcanic ash & smoke cap curling high above the crater!
+// AAA Diablo 4 / Path of Exile 2 Compact True 3D Volumetric Pyroclastic Meteor Impact (CombatFx, S5-22, v7.2).
+// ZERO geometric torus/donut rings & ZERO stacked spheres! Single 12-triangle bounding box raymarched in
+// 48 jittered steps through our full-range 64x64x64 Perlin-Worley + Curl 3D fluid noise:
+//   - Organic billowing cauliflower fireball erupting directly out of the crushed cobblestone crater
+//   - 4 asymmetric tumbling pyroclastic base lobes rolling outward along the stones (no circular donut!)
+//   - Dense velvety 3D-lit dark charcoal volcanic smoke wrapping glowing molten magma crevices!
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 
 global uniform vec3 w3_sky;
 
-uniform vec3 core_color : source_color = vec3(1.0, 0.95, 0.78);
-uniform vec3 mid_color : source_color = vec3(1.0, 0.42, 0.04);
-uniform vec3 edge_color : source_color = vec3(0.74, 0.09, 0.015);
-uniform vec3 smoke_color : source_color = vec3(0.040, 0.032, 0.036);
+uniform sampler3D vol_noise : filter_linear, repeat_enable;
+uniform vec3 core_color : source_color = vec3(1.0, 0.96, 0.82);
+uniform vec3 mid_color : source_color = vec3(1.0, 0.38, 0.03);
+uniform vec3 edge_color : source_color = vec3(0.68, 0.06, 0.01);
+uniform vec3 smoke_color : source_color = vec3(0.038, 0.030, 0.034);
 
 instance uniform float power = 1.0;
 instance uniform float life_u = 0.0;
-instance uniform float radius = 2.25;
+instance uniform float age = 0.0;
 instance uniform float phase = 0.0;
 
 varying vec3 v_obj;
-varying vec3 v_wpos;
-varying vec3 v_wnrm;
-varying vec3 v_to_axis;
-varying float v_u;
-varying float v_seed;
-varying float v_disp;
-varying float v_role;
+varying vec3 v_cam_obj;
 
-float hash31(vec3 p) {
-	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-	p += dot(p, p.yxz + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-
-float vnoise3(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float n000 = hash31(i);
-	float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
-	float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
-	float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
-	float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
-	float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
-	float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
-	float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
-	return mix(
-		mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-		mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
-		f.z
-	);
-}
-
-float fbm3(vec3 p) {
-	float v = vnoise3(p) * 0.54;
-	v += vnoise3(p * 2.18 + vec3(4.2, -3.7, 6.8)) * 0.30;
-	v += vnoise3(p * 4.42 + vec3(-5.9, 7.4, -4.3)) * 0.16;
-	return v;
+float ign(vec2 p) {
+	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
 }
 
 void vertex() {
-	// INSTANCE_CUSTOM: x = azimuth [0..1], y = role (0.0=ground surge, 0.5=fireball column, 1.0=ash cap), z = speed/reach, w = seed
-	vec4 r = INSTANCE_CUSTOM;
-	float impact_u = 0.34;
-	v_role = r.y;
-	v_seed = fract(r.x * 13.7 + r.w * 19.1 + phase);
+	v_obj = VERTEX;
+	v_cam_obj = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+}
 
-	float delay = r.y * 0.06 + r.w * 0.025;
-	float blast_dur = mix(0.46, 0.62, r.y);
-	float bu = (life_u - (impact_u + delay)) / blast_dur;
-	v_u = clamp(bu, 0.0, 1.0);
-
-	if (bu <= 0.0 || bu >= 1.0) {
-		VERTEX = vec3(0.0);
-		v_obj = vec3(0.0);
-		v_wpos = vec3(0.0);
-		v_wnrm = vec3(0.0, 1.0, 0.0);
-		v_to_axis = vec3(0.0, 1.0, 0.0);
-		v_disp = 0.5;
-	} else {
-		float ang = r.x * 6.2831853 + phase * 6.2831853;
-		float snap = 1.0 - exp(-v_u * 6.2);
-		float rise_p = pow(v_u, 0.62);
-
-		vec3 ctr = vec3(0.0);
-		float rad = 0.5;
-		vec3 aspect = vec3(1.0);
-		if (r.y < 0.25) {
-			// Ground-hugging radial pyroclastic fire surge rolling across the cobblestones!
-			float dist = radius * (0.28 + 0.68 * r.z) * snap;
-			float y_h = 0.22 + 0.52 * rise_p * r.z;
-			ctr = vec3(cos(ang) * dist, y_h, sin(ang) * dist);
-			rad = radius * (0.26 + 0.14 * r.w) * mix(0.35, 1.18, pow(v_u, 0.36));
-			aspect = vec3(1.18, 0.78, 1.18);
-		} else if (r.y < 0.75) {
-			// Towering central volcanic fireball erupting skyward out of the crushed impact crater!
-			float dist = radius * 0.34 * r.z * snap;
-			float y_h = 0.30 + (1.35 + 1.55 * r.z) * rise_p;
-			ctr = vec3(cos(ang) * dist, y_h, sin(ang) * dist);
-			rad = radius * (0.30 + 0.16 * r.w) * mix(0.32, 1.24, pow(v_u, 0.38));
-			aspect = vec3(0.95, 1.28, 0.95);
-		} else {
-			// Heavy volcanic mushroom ash cap curling wide above the explosion!
-			float dist = radius * (0.32 + 0.42 * r.z) * pow(v_u, 0.55);
-			float y_h = 1.10 + (1.45 + 1.15 * r.z) * rise_p;
-			ctr = vec3(cos(ang) * dist, y_h, sin(ang) * dist);
-			rad = radius * (0.36 + 0.16 * r.w) * mix(0.45, 1.48, pow(v_u, 0.45));
-			aspect = vec3(1.22, 0.88, 1.22);
-		}
-
-		vec3 n_dir = normalize(NORMAL);
-		vec3 np = n_dir * 2.5 + vec3(v_seed * 19.0, -v_u * 5.2, v_seed * 9.0);
-		float b1 = vnoise3(np);
-		float b2 = vnoise3(np * 2.25 + vec3(b1 * 1.5, -v_u * 3.4, v_seed * 5.0));
-		float crest = b1 * 0.60 + b2 * 0.40;
-		v_disp = crest;
-
-		vec3 p = ctr + (VERTEX * aspect) * (rad * (0.72 + 0.64 * crest));
-		p.y = max(p.y, 0.03);
-
-		VERTEX = p;
-		v_obj = n_dir;
-		v_wpos = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
-		vec3 pert_n = normalize(n_dir + vec3(b1 - 0.5, b2 - 0.5, crest - 0.5) * 0.62);
-		v_wnrm = normalize((MODEL_MATRIX * vec4(pert_n, 0.0)).xyz);
-		vec3 axis_pt = (MODEL_MATRIX * vec4(0.0, ctr.y * 0.5, 0.0, 1.0)).xyz;
-		v_to_axis = normalize(axis_pt - v_wpos + vec3(0.0001));
+vec3 eval_blast(vec3 p, float bu) {
+	float y01 = clamp(p.y + 0.5, 0.0, 1.0);
+	if (y01 <= 0.004 || y01 >= 0.995) {
+		return vec3(0.0);
 	}
+
+	float snap = 1.0 - exp(-bu * 7.2);
+	float rise = pow(bu, 0.60);
+
+	// 1. BOLD outward-rolling 3D Curl displacement (completely shatters any geometric symmetry!)
+	vec3 rad_dir = normalize(vec3(p.x, y01 * 0.55, p.z) + vec3(1e-4));
+	vec3 w_uvw = p * 1.40 - rad_dir * (snap * 0.58) - vec3(0.0, rise * 0.78, 0.0) + vec3(phase * 5.3);
+	vec4 w = texture(vol_noise, w_uvw);
+	vec3 curl = (vec3(w.b, w.r, w.a) - 0.5) * mix(0.32, 0.62, bu);
+
+	// 2. Two-octave full-range Perlin-Worley cauliflower volcanic billows!
+	vec3 n_uvw = p * 1.90 - rad_dir * (snap * 0.80) - vec3(0.0, rise * 0.98, 0.0) + curl * 0.48 + vec3(phase * 2.7);
+	vec4 n1 = texture(vol_noise, n_uvw);
+	vec4 n2 = texture(vol_noise, n_uvw * 2.15 + vec3(0.37, -bu * 0.85, 0.53) - curl * 0.26);
+	float billow = n1.r * 0.60 + n1.g * 0.26 + n2.g * 0.14;
+	float crevice = 1.0 - smoothstep(0.20, 0.66, n1.g);
+
+	vec3 wp = p + curl * 0.42;
+
+	// Organic asymmetric volcanic eruption hull (ZERO smooth circular donut ring!):
+	// A. Main towering cauliflower fireball rising directly from the crushed cobblestone crater!
+	float cap_y = 0.18 + 0.46 * rise;
+	float cap_r = mix(0.18, 0.34, pow(bu, 0.40));
+	float d_cap = length(vec3(wp.x, (y01 - cap_y) * 0.96, wp.z));
+	float sdf_cap = (cap_r - d_cap) / max(cap_r, 0.04);
+
+	// B. Asymmetric ground-level volcanic flare lobes boiling outward across the cobblestones
+	float ang = atan(wp.z, wp.x) + phase * 6.2831853;
+	float lobe_mod = 0.68 + 0.32 * sin(ang * 3.0 + 0.7) + 0.22 * cos(ang * 5.0 - 1.3);
+	float base_r = mix(0.18, 0.38, snap) * lobe_mod;
+	float base_h = mix(0.22, 0.30, rise);
+	float d_base = length(vec3(wp.x / max(base_r, 0.05), (y01 - 0.12) / max(base_h, 0.05), wp.z / max(base_r, 0.05)));
+	float sdf_base = 1.0 - d_base;
+
+	float base_sdf = max(sdf_cap, sdf_base * 0.92);
+	float sculpted = base_sdf + (billow - 0.48) * 1.55 + (n2.g - 0.5) * 0.42;
+
+	float fade = smoothstep(0.0, 0.035, bu) * (1.0 - smoothstep(0.68, 1.0, bu));
+	float erode_th = mix(0.14, 0.84, smoothstep(0.22, 1.0, bu));
+	float d_cloud = smoothstep(erode_th, erode_th + 0.18, sculpted) * smoothstep(0.0, 0.03, y01) * fade;
+
+	// Authentic Diablo 4 pyroclastic fireball temperature:
+	// Blinding hot core & deep glowing magma crevices surrounded by thick dark velvety volcanic smoke!
+	float blast_cool = exp(-bu * 3.6) * (1.0 - smoothstep(0.46, 0.82, bu));
+	float inner = clamp(sdf_cap * 0.80 + 0.38, 0.0, 1.0);
+	float temp = clamp(
+		blast_cool * (0.46 + 0.64 * inner)
+		+ crevice * (0.88 * blast_cool + 0.28 * exp(-bu * 2.4))
+		+ (n2.g - 0.5) * 0.22 - 0.24,
+		0.0, 1.22
+	);
+
+	float fire_frac = smoothstep(0.28, 0.64, temp);
+	float d_fire = d_cloud * fire_frac;
+	float d_smoke = d_cloud * (1.0 - fire_frac * 0.72) * smoothstep(0.02, 0.16, bu + (1.0 - inner) * 0.45);
+	return vec3(d_fire, d_smoke, temp);
 }
 
 void fragment() {
-	if (v_u <= 0.005 || v_u >= 0.995) {
+	float impact_u = 0.34;
+	float bu = (life_u - impact_u) / max(1.0 - impact_u, 0.05);
+	if (bu <= 0.002 || bu >= 0.998) {
 		discard;
 	}
-	vec3 wn = normalize(v_wnrm);
-	vec3 vw = normalize(CAMERA_POSITION_WORLD - v_wpos);
-	float ndv = clamp(dot(wn, vw), 0.0, 1.0);
-	float fres = pow(1.0 - ndv, 2.0);
+	vec3 ro = v_cam_obj;
+	vec3 rd = normalize(v_obj - ro);
 
-	vec3 np = v_obj * 3.2 + vec3(v_seed * 17.0, -v_u * 4.8, v_seed * 11.0);
-	vec3 warp = vec3(
-		vnoise3(np + vec3(2.3, 4.1, 1.7)),
-		vnoise3(np + vec3(7.1, -v_u * 2.8, 3.9)),
-		vnoise3(np + vec3(4.5, 8.2, 6.3))
-	) - 0.5;
-	float n = fbm3(np + warp * 1.65);
-	float fine = vnoise3(np * 3.1 - warp * 1.2 + vec3(3.3, -v_u * 4.0, 5.1));
-	float crack = pow(max(1.0 - abs(n * 2.0 - 1.0), 0.0001), 3.1);
-
-	float erode = mix(0.16, 0.86, smoothstep(0.24, 1.0, v_u));
-	float shape = smoothstep(erode, erode + 0.14, n * 0.58 + fine * 0.22 + v_disp * 0.26 + ndv * 0.18);
-	if (shape < 0.015) {
+	vec3 inv_rd = 1.0 / (rd + sign(rd) * 1e-6);
+	vec3 t0s = (-0.5 - ro) * inv_rd;
+	vec3 t1s = ( 0.5 - ro) * inv_rd;
+	vec3 tmin_v = min(t0s, t1s);
+	vec3 tmax_v = max(t0s, t1s);
+	float t_enter = max(max(tmin_v.x, tmin_v.y), max(tmin_v.z, 0.0));
+	float t_exit = min(min(tmax_v.x, tmax_v.y), tmax_v.z);
+	if (t_exit <= t_enter + 0.0005) {
 		discard;
 	}
 
-	float face_in = clamp(dot(wn, normalize(v_to_axis)) * 0.65 + 0.35, 0.0, 1.0);
-	float ash_bias = smoothstep(0.65, 1.0, v_role);
-	float cool = exp(-v_u * mix(3.4, 5.6, ash_bias)) * (1.0 - smoothstep(0.46, 0.84, v_u));
-	float heat = clamp(
-		cool * (0.78 - 0.42 * ash_bias)
-		+ crack * (0.86 * cool + 0.24 * exp(-v_u * 2.4) * (1.0 - ash_bias * 0.6))
-		+ face_in * 0.28 * cool
-		- fres * 0.76
-		+ (fine - 0.5) * 0.24,
-		0.0, 1.24
-	);
+	const int STEPS = 48;
+	float dt = (t_exit - t_enter) / float(STEPS);
+	float jit = ign(FRAGCOORD.xy + vec2(fract(age * 19.1) * 64.0));
 
-	vec3 fire_rgb = mix(edge_color * 1.45, mid_color * 1.98, smoothstep(0.18, 0.56, heat));
-	fire_rgb = mix(fire_rgb, core_color * 2.35, smoothstep(0.84, 1.18, heat));
+	vec3 accum = vec3(0.0);
+	float trans = 1.0;
 
-	float sky_l = clamp(dot(wn, normalize(vec3(-0.35, 0.85, 0.40))) * 0.55 + 0.45, 0.0, 1.0);
-	vec3 soot_rgb = smoke_color * (0.26 + 0.78 * sky_l) + w3_sky * (0.07 + 0.18 * sky_l);
-	float backlit = face_in * exp(-v_u * 2.6) * (0.32 + 0.68 * crack);
-	soot_rgb += mix(edge_color * 1.45, mid_color * 1.90, clamp(backlit * 1.2, 0.0, 1.0)) * backlit * 1.02;
+	for (int i = 0; i < STEPS; i++) {
+		float t = t_enter + (float(i) + jit) * dt;
+		vec3 p = ro + rd * t;
+		vec3 f = eval_blast(p, bu);
+		float d_fire = f.x;
+		float d_smoke = f.y;
+		float temp = f.z;
 
-	float fade = smoothstep(0.0, 0.05, v_u) * (1.0 - smoothstep(0.60, 1.0, v_u));
-	float fire_w = smoothstep(0.26, 0.62, heat);
-	float a_fire = clamp(shape * fire_w * fade * 0.94, 0.0, 0.94);
-	float a_soot = clamp(shape * smoothstep(0.08, 0.38, ndv) * fade * (0.84 + 0.10 * ash_bias), 0.0, 0.90);
+		if (d_fire + d_smoke > 0.006) {
+			vec3 fire_col = mix(edge_color * 1.25, mid_color * 1.90, smoothstep(0.16, 0.52, temp));
+			fire_col = mix(fire_col, mix(mid_color, core_color, 0.72) * 2.25, smoothstep(0.64, 0.90, temp));
+			fire_col = mix(fire_col, core_color * 2.60, smoothstep(0.92, 1.16, temp));
 
-	vec3 premul = fire_rgb * a_fire + (1.0 - a_fire * 0.84) * (soot_rgb * a_soot);
-	float alpha = a_fire + (1.0 - a_fire) * a_soot;
-	ALBEDO = premul * power;
-	ALPHA = clamp(alpha * min(power, 1.0), 0.0, 0.95);
+			vec3 smoke_col = smoke_color * 0.36 + w3_sky * 0.08;
+			if (d_smoke > 0.02) {
+				vec3 core_pt = vec3(0.0, -0.32 + 0.38 * pow(bu, 0.60), 0.0);
+				vec3 to_core = normalize(core_pt - p + vec3(1e-4));
+				vec3 f_in = eval_blast(p + to_core * 0.075, bu);
+				float occ_in = exp(-f_in.y * 3.8);
+				float inner_l = clamp(f_in.x * 1.65, 0.0, 1.0) * occ_in;
+				vec3 f_sky = eval_blast(p + vec3(-0.04, 0.08, 0.04), bu);
+				float sky_vis = exp(-f_sky.y * 2.8);
+				smoke_col = smoke_color * (0.28 + 0.95 * sky_vis) + w3_sky * (0.05 + 0.16 * sky_vis);
+				smoke_col += mix(edge_color * 1.35, mid_color * 1.90, f_in.z) * inner_l * 1.28;
+			}
+
+			float sigma_f = d_fire * 22.0;
+			float sigma_s = d_smoke * 32.0;
+			float sigma = sigma_f + sigma_s;
+			float step_a = 1.0 - exp(-sigma * dt);
+			vec3 emit = (fire_col * sigma_f + smoke_col * sigma_s) / max(sigma, 0.0001);
+
+			accum += trans * emit * step_a;
+			trans *= (1.0 - step_a);
+			if (trans < 0.015) {
+				break;
+			}
+		}
+	}
+
+	float alpha = clamp(1.0 - trans, 0.0, 0.96);
+	if (alpha < 0.01) {
+		discard;
+	}
+	ALBEDO = accum * power;
+	ALPHA = alpha;
 	PREMUL_ALPHA_FACTOR = 1.0;
 }

@@ -1,211 +1,173 @@
 shader_type spatial;
-// AAA Diablo 4 / Path of Exile 2 True 3D Volumetric Meteor Reentry Trail (CombatFx, S5-22, v6).
-// ZERO smooth translucent traffic-cone geometry! Drives 64 sculpted vertex-displaced 3D turbulent
-// fire-and-smoke wake clouds shed continuously along the single plunging meteor's diagonal sky path:
-//   - Immediately behind the asteroid: violent, tearing white-gold -> blazing orange plasma eddies
-//   - Mid-wake: roaring crimson-orange flame curls braided inside billowing dark charcoal smoke
-//   - Upper sky wake: thick expanding atmospheric charcoal smoke streak lingering after impact!
+// AAA Diablo 4 / Path of Exile 2 True 3D Volumetric Raymarched Meteor Comet Tail (CombatFx, S5-22, v7.1).
+// Single 12-triangle oriented box aligned dead-on along the compact asteroid's plunging flight path,
+// raymarched in 40 jittered steps through our full-range 64x64x64 Perlin-Worley + Curl 3D fluid noise
+// with HIGH optical density, roaring swirling wake flames & 3D-lit billowing charcoal reentry smoke!
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 
 global uniform vec3 w3_sky;
 
-uniform vec3 core_color : source_color = vec3(1.0, 0.95, 0.78);
-uniform vec3 mid_color : source_color = vec3(1.0, 0.42, 0.04);
-uniform vec3 edge_color : source_color = vec3(0.74, 0.09, 0.015);
-uniform vec3 smoke_color : source_color = vec3(0.040, 0.032, 0.036);
+uniform sampler3D vol_noise : filter_linear, repeat_enable;
+uniform vec3 core_color : source_color = vec3(1.0, 0.96, 0.82);
+uniform vec3 mid_color : source_color = vec3(1.0, 0.38, 0.03);
+uniform vec3 edge_color : source_color = vec3(0.68, 0.06, 0.01);
+uniform vec3 smoke_color : source_color = vec3(0.040, 0.034, 0.038);
 
 instance uniform float power = 1.0;
 instance uniform float life_u = 0.0;
 instance uniform float age = 0.0;
+instance uniform float ground_y = 0.0;
 instance uniform float phase = 0.0;
 
 varying vec3 v_obj;
-varying vec3 v_wpos;
-varying vec3 v_wnrm;
-varying vec3 v_to_axis;
-varying float v_wu;
-varying float v_s;
-varying float v_seed;
-varying float v_disp;
-varying float v_layer;
+varying vec3 v_cam_obj;
 
-float hash31(vec3 p) {
-	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-	p += dot(p, p.yxz + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-
-float vnoise3(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float n000 = hash31(i);
-	float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
-	float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
-	float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
-	float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
-	float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
-	float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
-	float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
-	return mix(
-		mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-		mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
-		f.z
-	);
-}
-
-float fbm3(vec3 p) {
-	float v = vnoise3(p) * 0.54;
-	v += vnoise3(p * 2.15 + vec3(4.7, -3.9, 7.3)) * 0.30;
-	v += vnoise3(p * 4.45 + vec3(-6.2, 8.1, -5.4)) * 0.16;
-	return v;
-}
-
-vec3 up_fallback(vec3 z) {
-	return abs(z.y) > 0.92 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+float ign(vec2 p) {
+	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
 }
 
 void vertex() {
-	// INSTANCE_CUSTOM: x = path frac s [0..1], y = radial swirl angle [0..1], z = layer (0=core flame, 1=outer smoke), w = seed [0..1]
-	vec4 r = INSTANCE_CUSTOM;
-	float impact_u = 0.34;
-	float s = r.x;
-	v_s = s;
-	v_layer = r.z;
-	v_seed = fract(r.w * 17.3 + r.x * 11.1 + phase);
+	v_obj = VERTEX;
+	v_cam_obj = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+}
 
-	// Exact moment the single plunging asteroid blasts through path fraction s!
-	// Matches spell_meteor_rock.gdshader: ctr = mix(landing + sky_off, landing, pow(fc, 1.32))
-	float pass_u = pow(max(s, 0.0001), 1.0 / 1.32) * impact_u;
-
-	// Outer smoke lingers dramatically in the night sky after impact; inner fire core cools fast behind the rock!
-	float wake_dur = mix(0.24, 0.52, r.z) * (0.85 + 0.30 * r.w);
-	float wu = (life_u - pass_u) / wake_dur;
-	v_wu = clamp(wu, 0.0, 1.0);
-
-	if (wu <= 0.0 || wu >= 1.0) {
-		VERTEX = vec3(0.0);
-		v_obj = vec3(0.0);
-		v_wpos = vec3(0.0);
-		v_wnrm = vec3(0.0, 1.0, 0.0);
-		v_to_axis = vec3(0.0, 1.0, 0.0);
-		v_disp = 0.5;
-	} else {
-		vec3 sky_off = vec3(-4.2, 10.6, -2.6);
-		vec3 landing = vec3(0.0, 0.24, 0.0);
-		vec3 back_z = normalize(sky_off);
-		vec3 right_x = normalize(cross(up_fallback(back_z), back_z));
-		vec3 up_y = normalize(cross(back_z, right_x));
-
-		// Base position along exact asteroid flight path, tucked cleanly behind the plunging boulder's flanks!
-		vec3 axis_p = mix(landing + sky_off, landing, s) + back_z * (0.34 + 0.24 * r.z);
-
-		// Tight aerodynamic wake right behind the asteroid -> expanding chaotic vortex clouds further back!
-		float ang = r.y * 6.2831853 + phase * 6.2831853 + v_wu * 2.8 * (r.w > 0.5 ? 1.0 : -1.0);
-		float wake_spread = mix(0.03, 0.10, r.z) + pow(v_wu, 0.72) * mix(0.24, 0.68, r.z);
-		// Gentle thermal buoyancy & wind drift as the atmospheric smoke trail hangs in the night air!
-		vec3 drift = vec3(
-			sin(s * 9.0 + v_seed * 6.28) * 0.28 * v_wu,
-			0.62 * pow(v_wu, 1.15) * (0.45 + 0.55 * r.z),
-			cos(s * 7.5 + v_seed * 6.28) * 0.24 * v_wu
-		);
-		vec3 ctr = axis_p + (right_x * cos(ang) + up_y * sin(ang)) * wake_spread + drift;
-
-		// Sculpt sphere into violent, jagged, tearing fire-and-smoke cloud puff!
-		vec3 n_dir = normalize(NORMAL);
-		vec3 np = n_dir * 2.7 + vec3(v_seed * 19.0, -age * 4.5 + v_seed * 11.0, v_seed * 7.0);
-		float b1 = vnoise3(np);
-		float b2 = vnoise3(np * 2.35 + vec3(b1 * 1.6, -age * 3.0, b1 * 1.3));
-		float crest = b1 * 0.56 + b2 * 0.44;
-		v_disp = crest;
-
-		// Natural tapered flame-wake -> expanding billowing smoke clouds (ZERO smooth egg stretching!)
-		float shear_z = mix(1.38, 1.04, smoothstep(0.0, 0.45, v_wu));
-		float rad = mix(0.30, 0.54, r.z) * mix(0.50, 1.56, pow(v_wu, 0.52)) * (0.76 + 0.44 * r.w);
-		float disp_amt = mix(0.52, 0.84, v_wu) * (crest - 0.40);
-
-		vec3 local_s = vec3(VERTEX.x, VERTEX.y, VERTEX.z * shear_z) * (rad * (1.0 + disp_amt));
-		vec3 world_off = right_x * local_s.x + up_y * local_s.y + back_z * local_s.z;
-		vec3 p = ctr + world_off;
-		p.y = max(p.y, 0.04);
-
-		vec3 pert_n = normalize(n_dir + vec3(b1 - 0.5, b2 - 0.5, crest - 0.5) * 0.65);
-		vec3 world_n = normalize(right_x * pert_n.x + up_y * pert_n.y + back_z * pert_n.z);
-
-		VERTEX = p;
-		v_obj = n_dir * (1.0 + disp_amt * 0.8);
-		v_wpos = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
-		v_wnrm = normalize((MODEL_MATRIX * vec4(world_n, 0.0)).xyz);
-		vec3 axis_w = (MODEL_MATRIX * vec4(axis_p, 1.0)).xyz;
-		v_to_axis = normalize(axis_w - v_wpos + vec3(0.0001));
+// Local +Z = trailing back up into the night sky (z01 = 0 at asteroid nose -> 1 at 5.5m rear wake!)
+vec3 eval_tail(vec3 p, float post_u, float fade_env) {
+	float z01 = clamp(p.z + 0.5, 0.0, 1.0);
+	if (z01 <= 0.018 || z01 >= 0.994) {
+		return vec3(0.0);
 	}
+
+	float flow_t = age * mix(2.8, 0.55, smoothstep(0.0, 0.25, post_u));
+	float twist = z01 * 6.4 - flow_t * 1.6 + phase * 6.2831853;
+	float ct = cos(twist);
+	float st = sin(twist);
+	vec2 rp = vec2(p.x * ct - p.y * st, p.x * st + p.y * ct);
+
+	// 1. BOLD 3D Curl displacement widening from tight aerodynamic collar -> roaring turbulent vortex wake!
+	vec3 w_uvw = vec3(rp.x * 1.25, rp.y * 1.25, z01 * 1.85 - flow_t * 0.72) + vec3(phase * 4.3);
+	vec4 w = texture(vol_noise, w_uvw);
+	vec3 curl = (vec3(w.b, w.a, w.r) - 0.5) * mix(0.14, 0.58, pow(z01, 0.68));
+
+	// 2. Two-octave full-range Perlin-Worley fiery eddies & billowing reentry smoke!
+	vec3 n_uvw = vec3(rp.x * 1.75, rp.y * 1.75, z01 * 2.45 - flow_t * 1.15) + curl * 0.45 + vec3(phase * 2.1);
+	vec4 n1 = texture(vol_noise, n_uvw);
+	vec4 n2 = texture(vol_noise, n_uvw * 2.15 + vec3(0.29, 0.61, -flow_t * 0.95) - curl * 0.25);
+	float billow = n1.r * 0.60 + n1.g * 0.26 + n2.g * 0.14;
+
+	vec2 wxy = p.xy + curl.xy * mix(0.16, 0.46, z01);
+	float r = length(wxy);
+	float expand = 1.0 + post_u * 0.62;
+	float r_fire = mix(0.16, 0.27, pow(z01, 0.62)) * mix(1.0, 0.55, smoothstep(0.45, 0.85, z01));
+	float r_smoke = mix(0.19, 0.44, pow(z01, 0.60)) * expand;
+
+	float nose_in = smoothstep(0.02, 0.08, z01);
+	float tail_out = 1.0 - smoothstep(0.76, 0.99, z01);
+
+	// Roaring supersonic flame wake (carved crisp by Perlin-Worley billows, cools smoothly after touchdown!)
+	float fire_cool = 1.0 - smoothstep(0.0, 0.24, post_u);
+	float fire_z = (1.0 - smoothstep(0.20, 0.64, z01 + (billow - 0.5) * 0.30)) * fire_cool;
+	float sdf_f = (r_fire - r) / max(r_fire, 0.04) + (billow - 0.50) * 1.35;
+	float d_fire = smoothstep(0.16 + z01 * 0.26, 0.32 + z01 * 0.26, sdf_f) * nose_in * fire_z * fade_env;
+
+	// Sculpted 3D billowing charcoal smoke wake curling behind the fire and lingering in the night sky!
+	float sm_in = smoothstep(0.10, 0.28, z01 + post_u * 0.42);
+	float sdf_s = (r_smoke - r) / max(r_smoke, 0.05) + (billow - 0.48) * 1.32;
+	float s_th = mix(0.18, 0.66, smoothstep(0.25, 1.0, post_u));
+	float d_smoke = smoothstep(s_th, s_th + 0.18, sdf_s) * sm_in * tail_out * fade_env * (1.0 - smoothstep(0.72, 1.0, post_u));
+
+	// High-contrast temperature: blinding plasma bow-shock -> rich molten orange -> crimson wisps
+	float inner = clamp(1.0 - r / max(r_fire * 0.95, 0.04), 0.0, 1.0);
+	float z_heat = 1.0 - smoothstep(0.04, 0.54, z01);
+	float ridge = pow(max(1.0 - abs(n1.r * 2.0 - 1.0), 0.0001), 2.2);
+	float temp = clamp(
+		(inner * 0.42 + z_heat * 0.42 + ridge * 0.42 + n2.g * 0.22 - 0.22) * fire_cool,
+		0.0, 1.15
+	);
+	return vec3(d_fire, d_smoke, temp);
 }
 
 void fragment() {
-	if (v_wu <= 0.004 || v_wu >= 0.996) {
+	if (life_u <= 0.002 || life_u >= 0.96) {
 		discard;
 	}
-	vec3 wn = normalize(v_wnrm);
-	vec3 vw = normalize(CAMERA_POSITION_WORLD - v_wpos);
-	float ndv = clamp(dot(wn, vw), 0.0, 1.0);
-	float fres = pow(1.0 - ndv, 2.0);
+	vec3 ro = v_cam_obj;
+	vec3 rd = normalize(v_obj - ro);
 
-	// 3D domain-warped billowing smoke & tearing supersonic flame streaks!
-	vec3 np = v_obj * 3.1 + vec3(v_seed * 21.3, -age * 4.6 + v_seed * 13.7, v_seed * 9.1);
-	vec3 warp = vec3(
-		vnoise3(np + vec3(2.1, 4.7, 1.9)),
-		vnoise3(np + vec3(8.3, -age * 2.2, 3.7)),
-		vnoise3(np + vec3(3.9, 7.5, 9.1))
-	) - 0.5;
-	float n = fbm3(np + warp * 1.75);
-	float fine = vnoise3(np * 3.0 - warp * 1.3 + vec3(2.7, -age * 3.4, 5.1));
-	float crack = pow(max(1.0 - abs(n * 2.0 - 1.0), 0.0001), 3.1);
-
-	// Aggressive grazing-rim silhouette breakup so ZERO smooth sphere/egg outlines EVER appear!
-	float rim_erode = (1.0 - smoothstep(0.0, 0.58, ndv)) * 0.44;
-	float erode_th = mix(0.30, 0.86, smoothstep(0.16, 0.98, v_wu)) + rim_erode;
-	float mask_v = n * 0.58 + fine * 0.26 + v_disp * 0.24 + ndv * 0.14;
-	float shape = smoothstep(erode_th, erode_th + 0.11, mask_v);
-	if (shape < 0.018) {
+	vec3 inv_rd = 1.0 / (rd + sign(rd) * 1e-6);
+	vec3 t0s = (-0.5 - ro) * inv_rd;
+	vec3 t1s = ( 0.5 - ro) * inv_rd;
+	vec3 tmin_v = min(t0s, t1s);
+	vec3 tmax_v = max(t0s, t1s);
+	float t_enter = max(max(tmin_v.x, tmin_v.y), max(tmin_v.z, 0.0));
+	float t_exit = min(min(tmax_v.x, tmax_v.y), tmax_v.z);
+	if (t_exit <= t_enter + 0.0005) {
 		discard;
 	}
 
-	float fade = smoothstep(0.0, 0.06, v_wu) * (1.0 - smoothstep(0.56, 1.0, v_wu));
-	float soft_edge = smoothstep(0.16, 0.54, ndv + (n - 0.5) * 0.40);
-	float face_in = clamp(dot(wn, normalize(v_to_axis)) * 0.65 + 0.35, 0.0, 1.0);
+	float impact_u = 0.34;
+	float post_u = clamp((life_u - impact_u) / 0.58, 0.0, 1.0);
+	float fade_env = smoothstep(0.0, 0.04, life_u) * (1.0 - smoothstep(0.84, 0.96, life_u));
 
-	// Authentic physical reentry wake cooling:
-	// - Inner layer (v_layer = 0) right behind asteroid (v_wu < 0.26): roaring white-gold -> blazing orange fire!
-	// - Mid wake (v_wu 0.22..0.50): ember filaments glowing inside thick dark charcoal smoke!
-	// - Outer/late wake (v_wu > 0.48): dark volumetric atmospheric smoke cloud softly lit by night sky & impact!
-	float core_bias = 1.0 - v_layer * 0.62;
-	float cool = exp(-v_wu * mix(4.6, 7.2, v_layer)) * (1.0 - smoothstep(0.36, 0.72, v_wu));
-	float heat = clamp(
-		cool * (0.62 + 0.48 * core_bias)
-		+ crack * (0.86 * cool + 0.20 * exp(-v_wu * 3.0) * core_bias)
-		+ face_in * 0.26 * cool
-		- fres * 0.78
-		+ (fine - 0.5) * 0.24,
-		0.0, 1.24
-	);
+	const int STEPS = 48;
+	float dt = (t_exit - t_enter) / float(STEPS);
+	float jit = ign(FRAGCOORD.xy + vec2(fract(age * 21.7) * 64.0));
 
-	vec3 fire_rgb = mix(edge_color * 1.40, mid_color * 1.95, smoothstep(0.18, 0.56, heat));
-	fire_rgb = mix(fire_rgb, core_color * 2.35, smoothstep(0.84, 1.18, heat));
+	vec3 accum = vec3(0.0);
+	float trans = 1.0;
 
-	// Thick volumetric charcoal smoke backlit fiery orange from the core & asteroid below!
-	float sky_l = clamp(dot(wn, normalize(vec3(-0.35, 0.85, 0.40))) * 0.55 + 0.45, 0.0, 1.0);
-	vec3 soot_rgb = smoke_color * (0.28 + 0.82 * sky_l) + w3_sky * (0.08 + 0.20 * sky_l);
-	float backlit = face_in * exp(-v_wu * 2.8) * (0.30 + 0.70 * crack);
-	soot_rgb += mix(edge_color * 1.45, mid_color * 1.85, clamp(backlit * 1.2, 0.0, 1.0)) * backlit * 0.92;
+	for (int i = 0; i < STEPS; i++) {
+		float t = t_enter + (float(i) + jit) * dt;
+		vec3 p = ro + rd * t;
 
-	float fire_w = smoothstep(0.26, 0.62, heat);
-	float a_fire = clamp(shape * fire_w * fade * 0.92, 0.0, 0.92);
-	float smoke_str = mix(0.68, 0.88, v_layer) * smoothstep(0.05, 0.22, v_wu);
-	float a_soot = clamp(shape * soft_edge * fade * smoke_str, 0.0, 0.86);
+		float wy = (MODEL_MATRIX * vec4(p, 1.0)).y;
+		if (wy < ground_y + 0.04) {
+			continue;
+		}
 
-	vec3 premul = fire_rgb * a_fire + (1.0 - a_fire * 0.85) * (soot_rgb * a_soot);
-	float alpha = a_fire + (1.0 - a_fire) * a_soot;
-	ALBEDO = premul * power;
-	ALPHA = clamp(alpha * min(power, 1.0), 0.0, 0.94);
+		vec3 f = eval_tail(p, post_u, fade_env);
+		float d_fire = f.x;
+		float d_smoke = f.y;
+		float temp = f.z;
+
+		if (d_fire + d_smoke > 0.008) {
+			vec3 fire_col = mix(edge_color * 1.15, mid_color * 1.85, smoothstep(0.16, 0.52, temp));
+			fire_col = mix(fire_col, mix(mid_color, core_color, 0.72) * 2.20, smoothstep(0.64, 0.90, temp));
+			fire_col = mix(fire_col, core_color * 2.65, smoothstep(0.92, 1.14, temp));
+
+			// True 3D sculpted smoke shading: firelight glow from meteor axis + cool moonlit billow rims!
+			vec3 smoke_col = smoke_color * 0.45 + w3_sky * 0.10;
+			if (d_smoke > 0.02) {
+				vec3 to_hot = normalize(vec3(-p.x, -p.y, -0.45) + vec3(1e-4));
+				vec3 f_in = eval_tail(p + to_hot * 0.075, post_u, fade_env);
+				float occ_in = exp(-f_in.y * 3.2);
+				float glow = clamp(f_in.x * 1.45, 0.0, 1.0) * occ_in;
+				// Secondary moonlit-sky directional shadow tap so dark smoke has crisp 3D volume!
+				vec3 f_sky = eval_tail(p + vec3(-0.04, 0.07, 0.03), post_u, fade_env);
+				float sky_vis = exp(-f_sky.y * 2.4);
+				smoke_col = smoke_color * (0.35 + 1.05 * sky_vis) + w3_sky * (0.06 + 0.18 * sky_vis);
+				smoke_col += mix(edge_color * 1.35, mid_color * 1.85, f_in.z) * glow * 1.15;
+			}
+
+			float sigma_f = d_fire * 22.0;
+			float sigma_s = d_smoke * 22.0;
+			float sigma = sigma_f + sigma_s;
+			float step_a = 1.0 - exp(-sigma * dt);
+			vec3 emit = (fire_col * sigma_f + smoke_col * sigma_s) / max(sigma, 0.0001);
+
+			accum += trans * emit * step_a;
+			trans *= (1.0 - step_a);
+			if (trans < 0.015) {
+				break;
+			}
+		}
+	}
+
+	float alpha = clamp(1.0 - trans, 0.0, 0.96);
+	if (alpha < 0.01) {
+		discard;
+	}
+	ALBEDO = accum * power;
+	ALPHA = alpha;
 	PREMUL_ALPHA_FACTOR = 1.0;
 }

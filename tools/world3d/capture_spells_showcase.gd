@@ -145,9 +145,9 @@ func _run() -> void:
 				fx.step(dt)
 		)
 
-	# --- 6. SINGLE HERO METEOR (Volumetric 3D Fire-Smoke Reentry Wake + Catastrophic Impact & Bouncing Rubble!) ---
+	# --- 6. COMPACT SINGLE HERO METEOR (True 3D Volumetric Comet Tail + Volumetric Pyroclastic Impact!) ---
 	if only.is_empty() or "rain" in only:
-		stats["rain"] = await _capture_seq(fx, base, "rain", 52, 16, 24, Rect2i(60, 140, 680, 920), func(f: int) -> void:
+		stats["rain"] = await _capture_seq(fx, base, "rain", 50, 14, 22, Rect2i(80, 180, 640, 880), func(f: int) -> void:
 			if f == 2:
 				fx.spawn_spell("meteor_rain", cast_hand, target_mid)
 			elif f > 2:

@@ -17,6 +17,7 @@ global uniform vec4 w3_grid_rect;  // light grid: world x, z of its corner, 1 / 
 global uniform float w3_voxel;      // voxel look: size of a voxel in units (0.04 to 0.08), 0 = off
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 global uniform vec4 w3_hero;       // the hero's feet (world x, y, z), w > 0 when there is one
+global uniform float w3_rain;      // weather wetness outdoors (0 = dry, 1 = soaked)
 
 uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray lib_nrm : repeat_enable, filter_linear_mipmap_anisotropic;  // normal x, y, roughness, cavity
@@ -252,6 +253,22 @@ void fragment() {
 	ALBEDO = alb;
 	ROUGHNESS = nr.b;
 	SPECULAR = 0.35;
+	if (street && w3_rain > 0.001) {  // rain-soaked roofs, eaves and damp stonework catch moonlit sky & warm lamp sheen
+		float up_wet = smoothstep(0.14, 0.74, wn.y);
+		float damp = w3_rain * (0.28 + 0.72 * up_wet);
+		float patch_w = 0.68 + 0.32 * sin(at.x * 1.35 + at.z * 0.95) * cos(at.z * 1.15 - at.y * 1.6);
+		float wet_k = clamp(damp * patch_w, 0.0, 1.0);
+		alb *= mix(1.0, 0.76, wet_k * (0.45 + 0.55 * up_wet));
+		ROUGHNESS = mix(ROUGHNESS, 0.14, wet_k * up_wet * 0.85);
+		SPECULAR = mix(SPECULAR, 0.68, wet_k * up_wet);
+		vec3 bn_w = normalize(wn + vec3(nr.r - 0.5, 0.0, nr.g - 0.5) * 0.36);
+		float fres = pow(1.0 - max(dot(bn_w, TO_CAMERA), 0.0), 2.6);
+		// Rain-slicked slate/tile roof glints: cool silver-blue sky reflection + warm golden lamp catch
+		vec3 sky_sheen = (w3_sky * 1.55 + vec3(0.025, 0.042, 0.072)) * vec3(0.84, 0.94, 1.14) * (0.18 + 0.82 * fres) * up_wet;
+		vec3 lamp_sheen = lamp * vec3(1.15, 0.88, 0.58) * (0.24 + 0.62 * fres) * (0.35 + 0.65 * up_wet);
+		shine += (sky_sheen * 0.62 + lamp_sheen * 0.38) * wet_k * nr.a;
+		ALBEDO = alb;
+	}
 	if (w3_voxel > 0.0) {
 		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wn + tilt), 0.0)).xyz);
 		lit *= 1.0 + dot(tilt, vec3(-0.35, 0.8, -0.35));

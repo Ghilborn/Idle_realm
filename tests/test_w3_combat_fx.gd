@@ -46,9 +46,10 @@ func _bolt_lifecycle_and_lights() -> void:
 	var mid_lamp: Dictionary = grid.lamps()[0]
 	_t.call("_check", (mid_lamp.at as Vector2).distance_to(Vector2(e.pos.x, e.pos.z)) < 0.05, "light did not track bolt")
 
-	# Step past impact: bolt impacts, light flares briefly then is removed cleanly.
+	# Step past impact: bolt impacts with no ground explosion mark, light flares briefly then is removed cleanly.
 	fx.step(e.fly_time * 0.6)
 	_t.call("_check", e.impacted, "bolt should have impacted")
+	_t.call("_check", not e.impact_ground_mark, "fire bolt explosion should not leave ground effect")
 	_t.call("_check", e.light_id >= 0 and grid.lamps().size() == 1, "impact flare light should still be glowing right after hit")
 
 	# Step past total life: effect finishes and LightGrid has ZERO leaked lights.

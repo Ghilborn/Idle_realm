@@ -39,6 +39,7 @@ static var _shine: ShaderMaterial
 static var _shine_street: Array[ShaderMaterial] = []  # of street lamps: those that burn all night, those that go out after midnight
 static var _shine_open: ShaderMaterial  # round an open fire: no glass that glows in its middle
 var _tracks := {}  # chunk -> its MeshInstance3D
+var _crops := {}  # chunk -> what stands on its fields
 var _sails := {}  # Node3D -> seconds for one turn
 var _fires := {}  # flame of a brazier -> its number for FireLight
 static var _flat: PlaneMesh
@@ -250,9 +251,10 @@ func free_chunk(chunk: Vector2i) -> void:
 	_again.erase(chunk)
 	_to_plant.erase(chunk)
 	_plants.drop(chunk)
-	if _tracks.has(chunk):
-		(_tracks[chunk] as Node).queue_free()
-		_tracks.erase(chunk)
+	for of: Dictionary in [_tracks, _crops]:
+		if of.has(chunk):
+			(of[chunk] as Node).queue_free()
+			of.erase(chunk)
 	if view != null and view.grid != null:
 		view.grid.clear_walls("plants %s" % chunk)
 
@@ -278,6 +280,7 @@ func step(delta: float) -> void:
 	_shine_open.set_shader_parameter("power", 0.45 * float(view.clock.now.lamps))
 	_burn()
 	_blow()
+	Crops3D.stuff().set_shader_parameter("origin", Vector2(posmod(Iso3D.origin.x, 1024), posmod(Iso3D.origin.y, 1024)))
 	if _drawn_for != Quality3D.step:  # (another step has more or fewer flowers)
 		if _drawn_for >= 0:
 			for chunk: Vector2i in _plants.chunks():
@@ -417,6 +420,14 @@ func _mark(chunk: Vector2i) -> void:
 		made.position = Iso3D.place(chunk * n, 0.0) - Vector3(0.5, 0.0, 0.5)
 		add_child(made)
 		_tracks[chunk] = made
+	if _crops.has(chunk):
+		(_crops[chunk] as Node).queue_free()
+		_crops.erase(chunk)
+	var grown := Crops3D.lay(world.generator, Rect2i(chunk * n, Vector2i(n, n)), _foot)
+	if grown != null:
+		grown.position = Iso3D.place(chunk * n, 0.0)
+		add_child(grown)
+		_crops[chunk] = grown
 
 
 # --- props --------------------------------------------------------------------------------------------------------------

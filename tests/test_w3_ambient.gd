@@ -31,6 +31,13 @@ func open_ground() -> void:
 	for i in 400:
 		var p := c + Vector2i(i % 20 - 10, i / 20 - 10)
 		_t.call("_check", gen.is_walkable(p) or not AmbientLife.is_open(gen, p), "in a wall at %s" % p)
+	var fields: Dictionary = gen.town.field_cells
+	_t.call("_check", not fields.is_empty(), "no fields to keep them out of")
+	for f: Vector2i in fields:
+		if not (AmbientLife.by_crops(gen, f, {}) and AmbientLife.by_crops(gen, f + Vector2i(AmbientLife.WALKS, 0), {})):
+			_t.call("_check", false, "in the field at %s" % f)
+			break
+	_t.call("_check", not AmbientLife.by_crops(gen, c, {}) and AmbientLife.by_crops(gen, c, {c + Vector2i(1, 2): true}), "the hero's own crops at %s" % c)
 
 
 const WORN := {"legs": "common_pants"}

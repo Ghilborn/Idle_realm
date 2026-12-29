@@ -105,6 +105,8 @@ func _cell(c: Vector2i, from: Vector2i, sets: Dictionary) -> void:
 			_debris(c, from, sets)
 		return
 	if tile == WorldGenerator.Tile.SAND:
+		if TerrainArt.field_tile(gen, c) != TerrainArt.NONE:  # (a ploughed field is kept clean)
+			return
 		if gen.biome_at(c) != WorldGenerator.Biome.MEADOW:
 			return
 		var square := gen.cell_random(Vector2i((Vector2(c) / 5.0).floor()), 107)

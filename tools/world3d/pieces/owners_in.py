@@ -27,7 +27,10 @@ def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     names = {}
+    only = next((a[7:].split(',') for a in sys.argv if a.startswith('--only=')), None)  # (these alone)
     for i in list(ROOM) + list(FINE) + list(OUT):
+        if only and i not in only:
+            continue
         R.seed(i)
         v, array = models._load(i)[1], models._load(i)[5]
         lo, hi = v.min(0), v.max(0)

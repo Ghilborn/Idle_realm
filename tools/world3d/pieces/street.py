@@ -37,6 +37,9 @@ LIGHT = {'mine_cart': .42, 'dirt_pile': .34, 'rock_pile_a': .45, 'rock_pile_b': 
 SINK = {'dirt_pile': -.05, 'net_pile': -.02}  # (their ragged rims go under the ground)
 
 
+REMADE = ('hay_bale', 'trough_feed', 'trough_water', 'wood_pile', 'net_pile', 'rope_bundle')  # (his, made anew in tools/world3d/fine/farm.py)
+
+
 NAME = {'chest_shut': 'chest', 'row_boat': 'boat', 'one_sack': 'sack', 'cave_rock': 'cave'}  # (the piece is called otherwise)
 
 
@@ -304,7 +307,7 @@ def main():
         array = {'_m': 'models_in', '_o': 'models_out', '_b': 'models_big', '_f': 'models_fine'}.get(name[-2:]) if name[6:-2] in MODELS else None
         i = name[3:-2] if array else name[3:]
         i = 'st_' + NAME.get(i[3:], i[3:])
-        if array and array != 'models_fine' and both_sides(p) > .04:  # (ours are the right way round)
+        if array and array != 'models_fine' and i[3:] not in REMADE and both_sides(p) > .04:  # (ours are the right way round)
             print('TWO SKINS', i, flush=True)
         o = build(p)
         o.users_collection[0].name = 'piece_' + i

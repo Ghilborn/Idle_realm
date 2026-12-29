@@ -1979,6 +1979,10 @@
    [
     "2026-12-28 17:01",
     "LEFT: fields with crops, scarecrow, hay (one sample first), a lantern at the lane's mouth, pictures judged. Windmill, square and tracks are approved."
+   ],
+   [
+    "2026-12-28 17:41",
+    "Wheat field sample (crops_3d.gd, crop.gdshader) and the owner's six outdoor models made new (tools/world3d/fine/farm.py) shown 2026-12-28, wait for the owner's word; no birds in planted fields (owner). Left: vegetables, corn, fields for villages, scarecrow, lantern at the lane's mouth."
    ]
   ]
  },

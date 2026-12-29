@@ -337,10 +337,10 @@ def corn(name='corn'):
     return p.done(colour, .62, p.m('MULTIPLY', k, -1.0), 1.0, .009)
 
 
-def straw(name='straw'):
+def straw(name='straw', tones=('#7d6a3c', '#ab9459', '#cfbd84'), dark=1.0):
     p = Paint(name)
-    colour = p.ramp(p.m('ADD', p.m('MULTIPLY', p.part(0), .5), p.noise(p.grain, 30, 2)), (.2, '#7d6a3c'), (.5, '#ab9459'), (.8, '#cfbd84'))
-    return p.done(p.mix(p.sat(p.m('ADD', p.m('MULTIPLY', p.hollow(.02), .8), p.m('MULTIPLY', p.hollow(.006), .5))), colour, '#3a2a12'), .8, 0.0)
+    colour = p.ramp(p.m('ADD', p.m('MULTIPLY', p.part(0), .5), p.noise(p.grain, 30, 2)), *zip((.2, .5, .8), tones))
+    return p.done(p.mix(p.sat(p.m('ADD', p.m('MULTIPLY', p.hollow(.02), .8 * dark), p.m('MULTIPLY', p.hollow(.006), .5 * dark))), colour, '#3a2a12'), .8, 0.0)
 
 
 def apple(name='apple'):

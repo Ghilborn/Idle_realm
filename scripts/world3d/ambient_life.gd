@@ -190,10 +190,15 @@ func _tell(what: String, value: Variant) -> void:
 		(m.material_override as ShaderMaterial).set_shader_parameter(what, value)
 
 
+const WALKS := 3  # cells: how far from the middle of their flock they get on foot, and a little more
+
+
 ## Looks for an open place in the picture, a few steps from the hero. False when this one was none: tried again soon.
 func _settle(me: Vector2) -> bool:
 	var c: Dictionary = cfg().birds
 	var mid := (me + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(c.near[0], c.near[1])).floor()
+	if by_crops(world.generator, Vector2i(mid), Farming.taken(hero)):
+		return false
 	for y in range(-1, 2):
 		for x in range(-1, 2):
 			var c_ := Vector2i(mid) + Vector2i(x, y)
@@ -228,6 +233,17 @@ func _hidden(place: Vector2) -> bool:
 		return false
 	var p := Vector3(place.x, view.foot_at(place) + 0.15, place.y)
 	return _houses.covers.any(func(c: ScreenSieve.Cover) -> bool: return c.hides(p))
+
+
+## Does something planted grow here, or so near that they would walk into it: a town's field, or what the hero has sown (owner 2026-12-28:
+## no birds in a planted field)?
+static func by_crops(gen: WorldGenerator, cell: Vector2i, sown: Dictionary) -> bool:
+	for y in range(-WALKS, WALKS + 1):
+		for x in range(-WALKS, WALKS + 1):
+			var c := cell + Vector2i(x, y)
+			if sown.has(c) or TerrainArt.field_tile(gen, c) != TerrainArt.NONE:
+				return true
+	return false
 
 
 ## Ground that pigeons come down on: a street, a square, a path or a yard (BARE: in grass they would not be seen).

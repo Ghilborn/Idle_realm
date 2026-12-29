@@ -341,3 +341,5 @@ for _i, _more in (('dirt_pile', {'src': 'Mine/Dirt Pile.glb', 'long': 1.8, 'skin
     THINGS[_i] = {'build': owned.build, 'name': _i, 'tile': 1024, 'seed': 1, 'paint': {}, 'cage': .015, 'reach': .045, 'angle': 60, 'smooth': 50, 'shade': .10, **_more}
 import home
 THINGS.update(home.THINGS)  # furniture and trade things for the rooms (home.py)
+import farm
+THINGS.update(farm.THINGS)  # the owner's six outdoor models made anew (farm.py)

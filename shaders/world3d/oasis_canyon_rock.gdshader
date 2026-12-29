@@ -2,7 +2,7 @@ shader_type spatial;
 // AAA Stratified Terracotta Sandstone Canyon Cliff & Boulder Shader (S5-14, BogOasis3D, v9).
 // Pure sedimentary horizontal sandstone strata + isotropic mineral grain (ZERO brick seams, ZERO black ink cracks!)
 // + dusty ochre sand on upward ledges + soft wrapped Lambertian sunlight & warm canyon bounce GI!
-render_mode ambient_light_disabled, cull_back;
+render_mode ambient_light_disabled, cull_disabled;
 
 global uniform vec4 w3_grid_rect;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
@@ -10,12 +10,12 @@ global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 uniform sampler2D rock_n : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap_anisotropic;
 
-uniform vec3 strata_light : source_color = vec3(0.60, 0.34, 0.20);
-uniform vec3 strata_mid : source_color = vec3(0.46, 0.235, 0.138);
-uniform vec3 strata_dark : source_color = vec3(0.33, 0.160, 0.098);
-uniform vec3 dust_top : source_color = vec3(0.66, 0.41, 0.24);
-uniform vec3 shadow_ambient = vec3(0.17, 0.086, 0.058);
-uniform float sun_boost = 0.96;
+uniform vec3 strata_light : source_color = vec3(0.47, 0.300, 0.202);
+uniform vec3 strata_mid : source_color = vec3(0.37, 0.222, 0.148);
+uniform vec3 strata_dark : source_color = vec3(0.28, 0.165, 0.112);
+uniform vec3 dust_top : source_color = vec3(0.56, 0.380, 0.255);
+uniform vec3 shadow_ambient = vec3(0.188, 0.120, 0.086);
+uniform float sun_boost = 0.92;
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 RIGHT_ = vec3(0.70710678, 0.0, -0.70710678);
@@ -64,8 +64,8 @@ void fragment() {
 	float high = at.y - foot;
 	float ao = mix(0.68, 1.0, smoothstep(0.08, 0.80, a.w)) * mix(0.76, 1.0, smoothstep(-0.08, 0.30, high / tall));
 
-	vec3 stone = mix(strata_dark, strata_mid, smoothstep(0.15, 0.85, band_a));
-	stone = mix(stone, strata_light, smoothstep(0.42, 0.90, band_b * 0.68 + g.z * 0.35));
+	vec3 stone = mix(strata_dark, strata_mid, smoothstep(0.18, 0.84, band_a * 0.56 + g2.z * 0.44));
+	stone = mix(stone, strata_light, smoothstep(0.40, 0.88, band_b * 0.46 + g.z * 0.54));
 	stone *= (0.80 + 0.38 * g.z) * (0.88 + 0.24 * g2.z);
 	stone *= 0.92 + 0.16 * fract(dice * 5.7);
 
@@ -79,8 +79,10 @@ void fragment() {
 	vec3 l0 = texture(w3_grid, clamp(g_uv, vec2(0.01), vec2(0.99))).rgb * w3_grid_rect.w * in_g;
 	vec3 grid_lit = (l0 * (0.45 + 0.55 * clamp(dot(bn, TO_CAMERA), 0.15, 1.0))) / (1.0 + dot(l0, LUMA) * 0.78);
 
+	// Warm sunlit-canyon bounce GI (both sky-fill from above AND warm sand-bounce from below on overhang undersides!).
 	float sky_dir = clamp(dot(bn, normalize(vec3(-0.30, 0.82, -0.35))) * 0.55 + 0.52, 0.30, 1.15);
-	vec3 amb = shadow_ambient * sky_dir * (0.68 + 0.32 * ao);
+	float sand_bounce = clamp(-bn.y * 0.75 + 0.25, 0.0, 1.0) * (1.0 - smoothstep(0.1, 3.4, high)) * 0.55;
+	vec3 amb = (shadow_ambient * sky_dir + vec3(0.135, 0.068, 0.042) * sand_bounce) * (0.68 + 0.32 * ao);
 
 	ALBEDO = alb;
 	ROUGHNESS = 0.92;

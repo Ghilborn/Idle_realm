@@ -4,9 +4,9 @@ shader_type spatial;
 render_mode ambient_light_disabled, cull_back;
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform vec3 bone_ivory : source_color = vec3(0.72, 0.63, 0.49);
-uniform vec3 bone_dust : source_color = vec3(0.46, 0.29, 0.18);
-uniform vec3 shadow_ambient = vec3(0.18, 0.10, 0.072);
+uniform vec3 bone_ivory : source_color = vec3(0.62, 0.54, 0.43);
+uniform vec3 bone_dust : source_color = vec3(0.36, 0.23, 0.15);
+uniform vec3 shadow_ambient = vec3(0.16, 0.095, 0.070);
 
 varying vec3 world_pos;
 varying vec3 world_nrm;

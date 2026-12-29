@@ -159,6 +159,12 @@
 					"most": 2
 				},
 				{
+					"op": "one",
+					"tag": "map_table",
+					"at": [0.85, 0.15],
+					"from_cells": 50
+				},
+				{
 					"op": "line",
 					"side": "N",
 					"tags": ["row_bunk", "chest"],

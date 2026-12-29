@@ -537,6 +537,8 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		if landing_in != stair.landing:
 			f1.state[stair.landing.y * W + stair.landing.x] = RESV  # (the landing in a back wall's border row)
 		if _layout_floor(f1, inner, upper, landing_in, [_bbox(stair.cells + [landing_in])], rng, cfg, out, ctx):
+			if not sc.is_empty() and tdef.has("composed"):
+				_upper_wings(f1, sc, tdef.get("shut", []), rng, cfg, out, ctx)
 			floors.append(f1)
 		else:
 			out.problems.append("upper floor could not be laid out")
@@ -571,6 +573,8 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 				_compose_room(fl, ri, tdef.composed[rt], pieces_cfg, rng, ctx, craft_service, out)
 				continue
 			_furnish_room(fl, ri, tags, pieces_cfg, cfg, rng, ctx, craft_service, out)
+			if (tdef.get("after", {}) as Dictionary).has(rt):
+				RoomSets.compose(fl, ri, tdef.after[rt], pieces_cfg, ctx)
 	for rt: Variant in out.dropped_rooms:
 		if back_rooms.has(String(rt)):
 			ctx.missing += 1  # (a room left out with its required station, the tailor's loom room: other dice)
@@ -580,6 +584,26 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		score += 500  # (no stairs: one floor only when every try with stairs fails)
 	return {"floors": floors, "stair": stair, "missing": ctx.missing, "moved": int(ctx.get("moved", 0)), "flaws": int(ctx.get("flaws", 0)), "failed": failed, "score": score,
 		"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
+
+
+## The upper floor over the wings of a shaped building: a room each, of the kind of the largest open room of the main part, joined as below.
+static func _upper_wings(f1: Floor, sc: Dictionary, shut: Array, rng: RandomNumberGenerator, cfg: Dictionary, out: Dictionary, ctx: Dictionary) -> void:
+	var type := "loft"
+	var most := 0
+	for r: Dictionary in f1.rooms:
+		var n: int = r.cells.size() + (0 if r.type in shut else 1000)
+		if n > most:
+			most = n
+			type = r.type
+	for pi in sc.parts.size():
+		if pi == sc.main:
+			continue
+		var pf := Floor.new(1, f1.w, f1.h)
+		var clear: Array = sc.clear.get(pi, [])
+		pf.keep_clear = clear.duplicate()
+		if _layout_floor(pf, sc.parts[pi], [{"type": type, "weight": 4.0, "optional": false}], sc.entries[pi], clear.map(func(c: Vector2i) -> Rect2i: return Rect2i(c, Vector2i.ONE)), rng, cfg, out, ctx):
+			_merge_floor(f1, pf, sc.parts[pi])
+	_join_parts(f1, sc, ctx)
 
 
 # --- Shaped buildings (L, T, U, court: roadmap 14.12 B1) -----------------------------------------
@@ -1667,6 +1691,9 @@ static func _planned(tdef: Dictionary, plan: Dictionary, building: Dictionary) -
 		out["rooms"] = (plan.layout as Array).filter(func(r: Dictionary) -> bool: return cells >= int(r.get("from_cells", 0)) and cells < int(r.get("to_cells", 1 << 20)) \
 				and (not r.has("shaped") or BuildingShape.is_shaped(building) == bool(r.shaped)) and (not r.has("stories") or mini(int(building.get("stories", 1)), 2) == int(r.stories)))
 	out["own_pieces"] = plan.pieces
+	if plan.has("after"):  # (its rooms are laid out as ever; then their walls are lined)
+		out["after"] = plan.after
+		return out
 	out["composed"] = plan.rooms
 	for part: String in ["wing_room", "extras", "max_room_cells", "move_all", "instead", "once", "upstairs", "biggest", "merge"]:
 		if plan.has(part):

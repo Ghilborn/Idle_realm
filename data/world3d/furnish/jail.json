@@ -67,11 +67,29 @@
 					"op": "one",
 					"tag": "study_table",
 					"at": [0.55, 0.65],
-					"from_cells": 16
+					"from_cells": 16,
+					"to_cells": 45
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 1,
+					"most": 3,
+					"each": 30,
+					"from_cells": 46
+				},
+				{
+					"op": "grid",
+					"tag": "book_row",
+					"gap": 1,
+					"most": 4,
+					"from_cells": 70
 				},
 				{
 					"op": "edge",
-					"tags": ["potted_tree", "", "chest_low", "low_crates"]
+					"tags": ["potted_tree", "reading_chair", "floor_light", "chest_low", "", "low_crates"],
+					"again": true
 				}
 			],
 			"small": [],
@@ -118,6 +136,12 @@
 			"corners_on": "N",
 			"front_tight": true,
 			"sets": [
+				{
+					"op": "one",
+					"tag": "map_table",
+					"at": [0.85, 0.15],
+					"from_cells": 50
+				},
 				{
 					"op": "line",
 					"side": "N",
@@ -259,6 +283,19 @@
 		"floor_light": {
 			"sizes": [
 				[1, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"book_row": {
+			"sizes": [
+				[2, 1]
 			],
 			"place": "centre"
 		},

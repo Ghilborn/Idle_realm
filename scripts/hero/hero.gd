@@ -1068,13 +1068,7 @@ func _begin_work() -> void:
 		work(float(Gathering.data().get("session_cap_seconds", 45)) * Gathering.swing_mult(gk), "stance" if gk == "fishing" or gk == "foraging" else "swing", plan["node"])
 		if gk == "fishing":
 			_drop_line()
-			var out: Vector2i = plan["node"]
-			for i in 2:  # (well out: two cells further, where that is water too)
-				var next: Vector2i = out + (Vector2i(plan["node"]) - cell).sign()
-				if _world.tile_cached(next) != WorldGenerator.Tile.WATER:
-					break
-				out = next
-			_make_line(_world.map_to_local(out) - _world.map_to_local(cell))
+			_make_line(_world.map_to_local(_open_water(plan["node"])) - _world.map_to_local(cell))
 			_cast_pause = 0.0
 			_start_cast()
 			_fishing_fx_step(0.0)
@@ -3932,6 +3926,27 @@ func _drop_line() -> void:
 	_strike_left = 0.0
 	_fish_cast = null
 	_cast_pause = 0.0
+
+
+## Where the float lands: two or three cells out before him, in the most open water there; the cell he fishes when there is none.
+func _open_water(node: Vector2i) -> Vector2i:
+	var ahead := Vector2(node - cell).normalized()
+	var best := node
+	var most := 0.0
+	for dy in range(-3, 4):
+		for dx in range(-3, 4):
+			var by := Vector2(dx, dy)
+			var turned := by.normalized().dot(ahead)
+			if by.length() < 1.9 or by.length() > 3.2 or turned < 0.7:
+				continue
+			var score := by.length() * 0.5 + turned * 4.0
+			for ny in range(-1, 2):
+				for nx in range(-1, 2):
+					score += 1.0 if _world.tile_cached(cell + Vector2i(dx + nx, dy + ny)) == WorldGenerator.Tile.WATER else -3.0
+			if score > most:
+				most = score
+				best = cell + Vector2i(dx, dy)
+	return best
 
 
 ## A bite or catch at the end of a swing: the bobber dips and the hero strikes.

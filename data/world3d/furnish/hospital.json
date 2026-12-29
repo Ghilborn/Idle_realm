@@ -60,11 +60,29 @@
 					"op": "one",
 					"tag": "study_table",
 					"at": [0.55, 0.65],
-					"from_cells": 16
+					"from_cells": 16,
+					"to_cells": 45
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 1,
+					"most": 3,
+					"each": 30,
+					"from_cells": 46
+				},
+				{
+					"op": "grid",
+					"tag": "book_row",
+					"gap": 1,
+					"most": 4,
+					"from_cells": 70
 				},
 				{
 					"op": "edge",
-					"tags": ["potted_tree", "", "chest_low", "low_crates"]
+					"tags": ["potted_tree", "reading_chair", "floor_light", "chest_low", "", "low_crates"],
+					"again": true
 				}
 			],
 			"small": [],
@@ -78,22 +96,60 @@
 				{
 					"op": "line",
 					"side": "N",
-					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"],
+					"to_cells": 60
 				},
 				{
 					"op": "line",
 					"side": "W",
-					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"],
+					"to_cells": 60
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["ward_bed", "nightstand", "ward_bed", "folding_screen"],
+					"again": true,
+					"from_cells": 61
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["ward_bed", "washstand", "ward_bed", "jar_shelf"],
+					"again": true,
+					"from_cells": 61
+				},
+				{
+					"op": "grid",
+					"tag": "mid_bunk",
+					"gap": 1,
+					"most": 3,
+					"from_cells": 61
+				},
+				{
+					"op": "grid",
+					"tag": "herb_table",
+					"gap": 1,
+					"most": 3,
+					"from_cells": 61
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "arena_bench", "", "tub", "baskets", ""],
+					"again": true,
+					"from_cells": 61
 				},
 				{
 					"op": "one",
 					"tag": "reading_table",
 					"at": [0.6, 0.75],
-					"from_cells": 30
+					"from_cells": 30,
+					"to_cells": 60
 				},
 				{
 					"op": "edge",
-					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"],
+					"to_cells": 60
 				}
 			],
 			"small": [],
@@ -331,6 +387,12 @@
 			"place": "wall",
 			"role": "bed",
 			"required": true
+		},
+		"book_row": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
 		},
 		"mid_bunk": {
 			"sizes": [

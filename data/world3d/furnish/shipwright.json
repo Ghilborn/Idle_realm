@@ -18,7 +18,7 @@
 				{
 					"op": "one",
 					"tag": "hull",
-					"at": [0.5, 0.45]
+					"at": [0.5, 0.42]
 				},
 				{
 					"op": "line",
@@ -34,9 +34,17 @@
 				},
 				{
 					"op": "grid",
+					"tag": "timber_heap",
+					"gap": 1,
+					"most": 3,
+					"way": "x",
+					"in": [0.0, 0.55, 1.0, 0.8]
+				},
+				{
+					"op": "grid",
 					"tag": "workbench",
 					"gap": 1,
-					"most": 6
+					"most": 3
 				},
 				{
 					"op": "edge",
@@ -252,10 +260,11 @@
 		},
 		"hull": {
 			"sizes": [
+				[5, 3],
+				[3, 5],
 				[3, 1]
 			],
-			"place": "centre",
-			"unique": true
+			"place": "centre"
 		},
 		"workbench": {
 			"sizes": [
@@ -331,6 +340,12 @@
 		"potted_tree": {
 			"sizes": [
 				[1, 1]
+			],
+			"place": "centre"
+		},
+		"timber_heap": {
+			"sizes": [
+				[2, 1]
 			],
 			"place": "centre"
 		},

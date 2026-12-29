@@ -1908,6 +1908,10 @@ func _demo_house(kind: String) -> void:
 	h.storage.add("iron_ore", 12)
 	h.storage.add("silver_ore", 3)
 	hero.teleport(h.inside() if _user_arg("inside") != "" else h.door_front() + Vector2i(1, 2))  # --inside=1: start indoors
+	if int(_user_arg("floor")) > 0:  # (--floor=1: upstairs)
+		var up := generator.upstairs.building_at(h.inside())
+		if Upstairs.floors(up) > int(_user_arg("floor")):
+			hero.teleport(Upstairs.room_spot(up, int(_user_arg("floor"))))
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
 	if not _user_arg("inside") in ["", "2"]:  # (2: stays up, just inside the door)
 		var rest := hero.brain._home_plan(["a quiet day in"])

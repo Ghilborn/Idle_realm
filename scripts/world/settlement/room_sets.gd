@@ -4,7 +4,7 @@ extends RefCounted
 ## stands in a line: a wall lined from end to end, tables one behind the other with their benches, a counter that is closed all round, low things
 ## along the front. InteriorLayout._compose_room calls it after the light and the stations, with what the plan of the room says:
 ##   {"op": "line", "side": "N" | "W", "tags": [...], "from": "far", "again": true, "most": n}   "" in the tags leaves a cell free
-##   {"op": "grid", "tag", "bench" or "chair", "gap", "most", "way": "x" | "z", "side_by": n}      tables in straight rows
+##   {"op": "grid", "tag", "bench" or "chair", "gap", "most", "way": "x" | "z"}      tables in straight rows; "in": [x0, y0, x1, y1] (0..1) keeps them to a part of the room
 ##   {"op": "counter"}                                             the counter's open end gets a turn and a gate
 ##   {"op": "edge", "tags": [...]}                                 along the two walls toward the viewer
 ##   {"op": "one", "tag", "at": [0..1, 0..1]}                      one thing at a place of the room
@@ -14,6 +14,7 @@ const WALLS := {"N": 2, "W": 1}  # side -> the way its things look
 
 
 static func compose(fl: InteriorLayout.Floor, ri: int, sets: Array, pieces_cfg: Dictionary, ctx: Dictionary) -> void:
+	_bay_walls(fl, ri)
 	for s: Dictionary in sets:
 		var n: int = fl.rooms[ri].cells.size()
 		if n < int(s.get("from_cells", 0)) or n > int(s.get("to_cells", 9999)):
@@ -32,6 +33,24 @@ static func compose(fl: InteriorLayout.Floor, ri: int, sets: Array, pieces_cfg: 
 			"counter": _close_counter(fl, ri, ctx)
 			"edge": _edge(fl, ri, s, pieces_cfg, ctx)
 			"one": _one(fl, ri, s, pieces_cfg, ctx)
+
+
+## The back rows of the far walls that are not on the edge of the room's rectangle (a bay beside the main part), as InteriorLayout._mark_wall_rows
+## marks the others.
+static func _bay_walls(fl: InteriorLayout.Floor, ri: int) -> void:
+	for cell: Vector2i in fl.rooms[ri].cells:
+		for into: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:
+			var c := cell - into
+			if c.x < 0 or c.y < 0 or cell == fl.entry:
+				continue
+			var i := c.y * fl.w + c.x
+			if fl.room_of[i] != -1 or fl.wall_row[i] != -1 or fl.state[i] != InteriorLayout.FREE or fl.state[cell.y * fl.w + cell.x] == InteriorLayout.HOLE:
+				continue
+			var beside := false
+			for q: Vector2i in [c + Vector2i(into.y, into.x), c - Vector2i(into.y, into.x), c - into]:
+				beside = beside or q.x >= 0 and q.y >= 0 and q.x < fl.w and q.y < fl.h and fl.room_of[q.y * fl.w + q.x] >= 0
+			if not beside:
+				fl.wall_row[i] = ri
 
 
 ## Sets one piece down on exactly these cells. The back row of a thing at a wall may be the row nobody walks. {} when it cannot stand there.
@@ -118,6 +137,10 @@ static func _grid(fl: InteriorLayout.Floor, ri: int, s: Dictionary, pieces_cfg: 
 	var side := 1 if bench != "" or chair != "" else 0
 	var gap := int(s.get("gap", 1))
 	var R: Rect2i = fl.rooms[ri].rect
+	if s.has("in"):
+		var a := Vector2(R.size) * Vector2(float(s["in"][0]), float(s["in"][1]))
+		var b := Vector2(R.size) * Vector2(float(s["in"][2]), float(s["in"][3]))
+		R = Rect2i(R.position + Vector2i(a.round()), Vector2i((b - a).round()))
 	var best: Array[Vector2i] = []
 	var best_size := Vector2i.ONE
 	var top := 0.0
@@ -135,7 +158,7 @@ static func _grid(fl: InteriorLayout.Floor, ri: int, s: Dictionary, pieces_cfg: 
 					for y in range(R.position.y + oy, R.end.y, step.y):
 						for x in range(R.position.x + ox, R.end.x, step.x):
 							var r := Rect2i(x, y, big.x + over.x * 2, big.y + over.y * 2)
-							if _clear(fl, ri, r):
+							if R.encloses(r) and _clear(fl, ri, r):
 								all.append(Vector2i(x, y) + over)
 								mid += Vector2(r.position) + Vector2(r.size) * 0.5
 					if all.is_empty():
@@ -188,6 +211,8 @@ static func _clear(fl: InteriorLayout.Floor, ri: int, r: Rect2i) -> bool:
 ## The end of the counter that is open: the counter turns there toward the wall, and a gate closes the way in behind it.
 static func _close_counter(fl: InteriorLayout.Floor, ri: int, ctx: Dictionary) -> void:
 	var p := InteriorLayout._piece_of(fl, ri, "counter")
+	if p.is_empty():
+		p = InteriorLayout._piece_of(fl, ri, "bar_counter")
 	if p.is_empty() or (p.gap as Array).is_empty():
 		return
 	var on := Vector2i(1, 0) if p.facing % 2 == 0 else Vector2i(0, 1)
@@ -195,23 +220,32 @@ static func _close_counter(fl: InteriorLayout.Floor, ri: int, ctx: Dictionary) -
 	var ends := [[p.pos - on, -1], [p.pos + (p.size as Vector2i) * on, 1]]
 	for e: Array in ends:
 		var c: Vector2i = e[0]
-		if not InteriorLayout._in_room(fl, ri, c):
+		var home := _open_room(fl, ri, c)
+		if home < 0:
 			continue  # (it runs up to the wall here)
 		var k := (c + back).y * fl.w + (c + back).x
-		if not InteriorLayout._in_room(fl, ri, c + back) or fl.state[k] == InteriorLayout.BLOCK or fl.state[k] == InteriorLayout.HOLE:
+		if _open_room(fl, ri, c + back) != home or fl.state[k] == InteriorLayout.BLOCK or fl.state[k] == InteriorLayout.HOLE:
 			continue
-		var turn := stamp(fl, ri, "counter_turn", Rect2i(c, Vector2i.ONE), p.facing, {}, ctx)
+		var turn := stamp(fl, home, "counter_turn", Rect2i(c, Vector2i.ONE), p.facing, {}, ctx)
 		if turn.is_empty():
 			continue
 		turn.flip = int(e[1]) < 0
 		var was := fl.state[k]
 		fl.state[k] = InteriorLayout.FREE
-		var gate := stamp(fl, ri, "counter_gate", Rect2i(c + back, Vector2i.ONE), p.facing, {"counter_gate": {"blocks": false}}, ctx)
+		var gate := stamp(fl, home, "counter_gate", Rect2i(c + back, Vector2i.ONE), p.facing, {"counter_gate": {"blocks": false}}, ctx)
 		if gate.is_empty():
 			fl.state[k] = was
 		else:
 			gate.flip = int(e[1]) < 0
 			gate.loose = true
+
+
+## The room of a cell that the floor of room ri runs on into without a wall between; -1 where there is a wall.
+static func _open_room(fl: InteriorLayout.Floor, ri: int, c: Vector2i) -> int:
+	if c.x < 0 or c.y < 0 or c.x >= fl.w or c.y >= fl.h:
+		return -1
+	var other: int = fl.room_of[c.y * fl.w + c.x]
+	return other if other == ri or other >= 0 and fl.rooms[ri].get("outer_only", false) and fl.rooms[other].get("outer_only", false) else -1
 
 
 static func _edge(fl: InteriorLayout.Floor, ri: int, s: Dictionary, pieces_cfg: Dictionary, ctx: Dictionary) -> void:

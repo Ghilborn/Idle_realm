@@ -417,8 +417,8 @@ def tomb_open():
     S.light()
 
     def bare(q):
-        hole = block(q, (0, 0, .50), (.545, .245, .36), .03) + .006 * noise(q * 10)
-        broken = ell(q, (.52, -.30, .62), (.20, .16, .13)) + .05 * noise(q * 14)
+        hole = block(q, (0, 0, .52), (.485, .190, .38), .03) + .006 * noise(q * 10)
+        broken = ell(q, (.52, -.30, .63), (.17, .15, .09)) + .035 * noise(q * 14)
         return np.maximum(np.maximum(chest(q), -hole), -broken)
     with at((0, 0, .068)):
         sculpt(bare, (-.68, -.40, -.01), (.68, .40, .63), 'carved', plain(-.05), 640, .0065)
@@ -439,7 +439,7 @@ def tomb_open():
             return d
         sculpt(dead, (-.30, -.21, .15), (.55, .22, .32), 'bone', OLD_BONE, 620, .0050)
         sculpt(skull(O + V(-.355, .01, .085), 1.0, rot('z', -78) @ rot('x', -62)), O + V(-.49, -.13, -.03), O + V(-.24, .14, .20), 'bone', OLD_BONE, 130, .0048)
-        rags = lambda q: np.maximum(np.maximum(np.abs(q[:, 0]) - .52, np.abs(q[:, 1]) - .225), np.abs(q[:, 2] - .165 - .012 * np.sin(q[:, 0] * 18 + 3 * noise(q * 5)) - .010 * np.sin(q[:, 1] * 31)) - .010)
+        rags = lambda q: np.maximum(np.maximum(np.abs(q[:, 0]) - .475, np.abs(q[:, 1]) - .182), np.abs(q[:, 2] - .165 - .012 * np.sin(q[:, 0] * 18 + 3 * noise(q * 5)) - .010 * np.sin(q[:, 1] * 31)) - .010)
         sculpt(rags, (-.54, -.24, .12), (.54, .24, .21), 'towel', (0, 0, 0, .5), 90, .009)
     # the lid in two, on edge against the side that looks at us
     for x0, x1, lean, dx, cut_ in ((-.72, .06, 62, -.02, 1), (.06, .72, 52, .10, -1)):
@@ -486,7 +486,7 @@ def pots():
     jar(.01, -.145, .235, .100, 9, ((.13, .066, .036, .7), (.34, .19, .11, .7)), True)
     top = lambda q: np.minimum(ell(q, (-.135, .03, .452), (.082, .082, .020)), ell(q, (-.135, .03, .482), (.020, .020, .024)))
     sculpt(top, (-.23, -.07, .42), (-.04, .13, .52), 'paper', (.19, .095, .055, .7), 40, .006)
-    ash_ = lambda q: ell(q, (-.02, -.245, .0), (.125, .085, .026)) + .010 * noise(q * 18)
+    ash_ = lambda q: np.maximum(ell(q, (-.02, -.245, -.02), (.130, .090, .050)) + .008 * noise(q * 18), -q[:, 2])
     sculpt(ash_, (-.17, -.35, -.02), (.13, -.14, .05), 'paper', (.24, .225, .21, .95), 40, .007)
 
 
@@ -497,8 +497,8 @@ def candles():
     for i, (x, y, r, h) in enumerate(((0, 0, .030, .245), (-.070, .025, .026, .175), (.068, .030, .027, .200), (.030, -.062, .025, .120), (-.045, -.055, .024, .085), (.100, -.040, .022, .070), (-.015, .078, .024, .145))):
         with at((x, y, .008), np.eye(3) * .25):
             small.waxen(0, 0, 0, r * 4, h * 4, 60 + i, 60)
-    pool = lambda q: ell(q, (.01, 0, .0), (.165, .140, .020)) + .022 * noise(q * 13)
-    sculpt(pool, (-.19, -.17, -.01), (.21, .17, .035), 'wax', (.60, .48, .28, 1), 60, .006)
+    pool = lambda q: np.maximum(ell(q, (.01, 0, -.02), (.175, .150, .048)) + .012 * noise(q * 13), -q[:, 2])
+    sculpt(pool, (-.19, -.17, -.01), (.21, .17, .035), 'wax', (.60, .48, .28, 1), 70, .006)
 
 
 def ring_down():
@@ -544,7 +544,7 @@ def grate():
     sculpt(lambda q: np.maximum(S.far(q), -q[:, 2] - .004), (-.53, -.53, -.01), (.53, .53, .07), 'slate', S.par, 0, .010)
     S.light()
     v = np.array([(-.38, -.38, .003), (.38, -.38, .003), (.38, .38, .003), (-.38, .38, .003)], float)
-    sculpt(lambda q: np.maximum(np.maximum(np.abs(q[:, 0]), np.abs(q[:, 1])) - .385, np.abs(q[:, 2]) - .004), (-.40, -.40, -.01), (.40, .40, .012), 'paper', (.004, .004, .005, .95), 2, .010)
+    sculpt(lambda q: np.maximum(np.maximum(np.abs(q[:, 0]), np.abs(q[:, 1])) - .385, np.abs(q[:, 2]) - .004), (-.40, -.40, -.01), (.40, .40, .012), 'paper', (.004, .004, .005, .95), 12, .010)
     for i in range(6):
         x = (i - 2.5) * .132
         for flip in (0, 1):
@@ -563,7 +563,7 @@ def rubble():
     chips = [(g.normal(0, .19), g.normal(0, .18), g.uniform(.010, .021)) for _ in range(34)]
 
     def dust(q):
-        d = ell(q, (0, .02, -.004), (.36, .32, .026)) + .035 * noise(q * 8)
+        d = np.maximum(ell(q, (0, .02, -.04), (.37, .33, .080)) + .018 * noise(q * 8), -q[:, 2])
         for x, y, r in chips:
             d = np.minimum(d, block(q, (x, y, r * .7), (r, r * .8, r * .7), .004, rot('z', x * 900)))
         return d

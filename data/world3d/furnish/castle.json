@@ -189,8 +189,17 @@
 				},
 				{
 					"op": "grid",
+					"tag": "long_board",
+					"bench": "dining_bench",
+					"gap": 1,
+					"most": 2,
+					"from_cells": 60
+				},
+				{
+					"op": "grid",
 					"tag": "kitchen_isle",
-					"most": 3
+					"most": 3,
+					"each": 22
 				},
 				{
 					"op": "edge",
@@ -294,25 +303,46 @@
 				},
 				{
 					"op": "grid",
-					"tag": "long_board",
-					"chair": "chair",
-					"gap": 2,
-					"most": 1,
-					"each": 999
-				},
-				{
-					"op": "grid",
-					"tag": "map_table",
-					"gap": 2,
-					"most": 1
+					"tag": "book_row",
+					"gap": 1,
+					"most": 6,
+					"way": "x",
+					"in": [0.0, 0.56, 0.52, 1.0]
 				},
 				{
 					"op": "grid",
 					"tag": "reading_table",
 					"chair": "couch",
-					"gap": 3,
-					"most": 1,
-					"each": 999
+					"gap": 2,
+					"most": 2,
+					"in": [0.0, 0.22, 0.42, 0.56]
+				},
+				{
+					"op": "one",
+					"tag": "altar",
+					"at": [0.78, 0.56]
+				},
+				{
+					"op": "grid",
+					"tag": "pew_free",
+					"gap": 1,
+					"most": 4,
+					"way": "x",
+					"in": [0.56, 0.62, 1.0, 1.0]
+				},
+				{
+					"op": "grid",
+					"tag": "long_board",
+					"chair": "chair",
+					"gap": 1,
+					"most": 2,
+					"in": [0.42, 0.16, 1.0, 0.54]
+				},
+				{
+					"op": "grid",
+					"tag": "map_table",
+					"gap": 1,
+					"most": 1
 				},
 				{
 					"op": "edge",
@@ -542,6 +572,15 @@
 			"place": "centre",
 			"role": "seat"
 		},
+		"altar": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true,
+			"gap_behind": true,
+			"back_wall_only": true
+		},
 		"throne": {
 			"sizes": [
 				[1, 1]
@@ -614,6 +653,19 @@
 			"place": "wall",
 			"role": "bed",
 			"required": true
+		},
+		"book_row": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"pew_free": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
 		},
 		"sideboard": {
 			"sizes": [

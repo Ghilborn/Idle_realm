@@ -95,22 +95,55 @@
 				{
 					"op": "line",
 					"side": "N",
-					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"],
+					"to_cells": 60
 				},
 				{
 					"op": "line",
 					"side": "W",
-					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"],
+					"to_cells": 60
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["row_bunk", "nightstand", "row_bunk", "bookshelf"],
+					"again": true,
+					"from_cells": 61
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "bookshelf", "lectern", "wardrobe", "bookshelf", "sideboard"],
+					"again": true,
+					"from_cells": 61
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 2,
+					"most": 6,
+					"each": 40,
+					"from_cells": 61
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "floor_light", ""],
+					"again": true,
+					"from_cells": 61
 				},
 				{
 					"op": "one",
 					"tag": "reading_table",
 					"at": [0.6, 0.75],
-					"from_cells": 30
+					"from_cells": 30,
+					"to_cells": 60
 				},
 				{
 					"op": "edge",
-					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"],
+					"to_cells": 60
 				}
 			],
 			"small": [],

@@ -27,7 +27,7 @@ const CHUNK := 16
 ## matching cr_wall_niche_bones / cr_wall_grille (1.69m * 1.30 = 2.197m) to the millimeter!
 const WALL_Y_SCALE := 0.898
 const WALL_Y_SCALE_CASTLE := 0.917
-const NICHE_Y_SCALE := 1.30
+const NICHE_Y_SCALE := 1.18
 const PILLAR_Y_SCALE := 1.34
 
 ## Library vertex-alpha layer indices (mapped by SetLibrary.outside skin[64] -> face_stone=64, face_castle=79!)
@@ -63,18 +63,28 @@ const ATLAS_FURNISH := [
 	"cr_urns", "cr_cobweb", "cr_iron_rail", "cr_chandelier_fallen",
 ]
 const ATLAS_MONUMENTS := [
-	"cr_stairs_up", "cr_stairs_down", "cr_altar", "cr_throne", "cr_angel_statue",
+	"cr_angel_statue", "cr_cage",
 ]
 const COLAB_PBR_PIECES := [
 	"mi_torch_wall", "cr_floor_light", "cr_shackles", "cr_lantern_wall",
 ]
 const WORLD3D_FINE_PIECES := [
-	"st_brazier", "st_chest", "st_statue_knight", "st_statue_scholar",
+	"st_brazier", "st_chest", "st_statue_knight",
 ]
 const WORLD3D_OUT_PIECES := [
-	"st_cage", "st_tomb_cross", "st_tomb_round", "st_fence_iron",
+	"st_tomb_cross", "st_tomb_round", "st_fence_iron",
 ]
 
+## The sculpted ones (tools/world3d/fine/tomb.py, pieces/crypt_fine_in.py): piece -> its picture.
+const FINE := {
+	"cr_sarcophagus": "cr_fine_a", "cr_angel_statue": "cr_fine_a", "cr_wall_alcove": "cr_fine_a",
+	"cr_wall_niche_bones": "cr_fine_b", "cr_wall_grille": "cr_fine_b", "cr_sarcophagus_open": "cr_fine_b", "cr_urns": "cr_fine_b",
+	"cr_candle_cluster": "cr_fine_b", "cr_chandelier_fallen": "cr_fine_b", "cr_floor_grate": "cr_fine_b", "cr_rubble": "cr_fine_b", "cr_bones": "cr_fine_b", "cr_cage": "cr_fine_b",
+}
+## From the houses and castles: the altar and the throne the owner approved.
+const HOME_PIECES := ["home_altar", "home_throne"]
+
+static var _home_mat: ShaderMaterial
 static var _floor_mat: ShaderMaterial
 static var _medallion_mat: ShaderMaterial
 static var _kit_wall_mat: ShaderMaterial
@@ -127,7 +137,7 @@ static func _mesh_for(pid: String) -> Mesh:
 	if _piece_meshes.has(pid):
 		return _piece_meshes[pid] as Mesh
 	var m: Mesh = null
-	var is_kit := (pid in KIT_WALL_PIECES) or (pid in KIT_STUB_PIECES)
+	var is_kit := (pid in KIT_WALL_PIECES) or (pid in KIT_STUB_PIECES) or (pid in HOME_PIECES)
 	if is_kit:
 		var kpath := KIT_DIR + pid + ".glb"
 		if ResourceLoader.exists(kpath):
@@ -167,7 +177,7 @@ static func _mesh_for(pid: String) -> Mesh:
 
 
 static func ensure_piece_meshes() -> Dictionary:
-	for arr: Array in [KIT_WALL_PIECES, KIT_STUB_PIECES, ATLAS_WALLS, ATLAS_STUBS, ATLAS_FURNISH, ATLAS_MONUMENTS, COLAB_PBR_PIECES, WORLD3D_FINE_PIECES, WORLD3D_OUT_PIECES]:
+	for arr: Array in [KIT_WALL_PIECES, KIT_STUB_PIECES, ATLAS_WALLS, ATLAS_STUBS, ATLAS_FURNISH, ATLAS_MONUMENTS, COLAB_PBR_PIECES, HOME_PIECES, WORLD3D_FINE_PIECES, WORLD3D_OUT_PIECES]:
 		for id: String in arr:
 			_mesh_for(id)
 	return _piece_meshes
@@ -252,7 +262,7 @@ static func _pbr_atlas_material(key: String, spec_boost: float, ember_glow: floa
 		m.set_shader_parameter("col_tex", load(col_p))
 	if ResourceLoader.exists(nrm_p):
 		m.set_shader_parameter("nrm_tex", load(nrm_p))
-	m.set_shader_parameter("ambient_col", Vector3(0.115, 0.185, 0.390) if key == "cr_furnish" else Vector3(0.068, 0.115, 0.265))
+	m.set_shader_parameter("ambient_col", Vector3(0.115, 0.185, 0.390) if key == "cr_furnish" else Vector3(0.080, 0.110, 0.185) if key.begins_with("cr_fine") else Vector3(0.068, 0.115, 0.265))
 	m.set_shader_parameter("detail", 1.0)
 	m.set_shader_parameter("spec_boost", spec_boost)
 	m.set_shader_parameter("ember_glow", ember_glow)
@@ -316,7 +326,20 @@ static func owner_iron_material() -> ShaderMaterial:
 	return m
 
 
+static func home_material() -> ShaderMaterial:
+	if _home_mat == null:
+		_home_mat = SetLibrary.set_material("models_home")
+		_home_mat.set_shader_parameter("stored", false)
+		_home_mat.set_shader_parameter("painted", 0.0)
+		_home_mat.set_shader_parameter("room", Vector2(0.001, 0.0))
+	return _home_mat
+
+
 static func material_for_piece(pid: String) -> Material:
+	if FINE.has(pid):
+		return _pbr_atlas_material(FINE[pid], 0.45, 0.0, pid.begins_with("cr_wall_"))
+	if pid in HOME_PIECES:
+		return home_material()
 	if pid == "cr_d2_stairs_up":
 		return wall_exit_material()
 	if pid == "cr_d2_stairs_down" or pid.begins_with("cr_open_arch_"):
@@ -340,7 +363,7 @@ static func material_for_piece(pid: String) -> Material:
 	if pid in COLAB_PBR_PIECES:
 		var glow := 1.25 if pid in ["mi_torch_wall", "cr_floor_light", "cr_lantern_wall"] else 0.0
 		return _pbr_atlas_material(pid, 0.55, glow)
-	if pid in ["st_statue_knight", "st_statue_scholar"]:
+	if pid == "st_statue_knight":
 		return owner_statue_material()
 	if pid in WORLD3D_FINE_PIECES:
 		return owner_fine_material()
@@ -734,10 +757,10 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 
 			if can_accent and (kind in ["wall_alcove", "wall_alcove_lit"] or posmod(dice, 100) < 11):
 				# Recessed skull ossuary niche or wrought-iron portcullis grille — exact 2.20m height & flush depth with 3D brick walls!
-				var acc_id := "cr_wall_niche_bones" if posmod(dice / 3, 3) != 0 else "cr_wall_grille"
-				_add_inst(instances, acc_id, niche_pos, yaw, Vector3(1.02, NICHE_Y_SCALE, 0.56))
+				var acc_id: String = ["cr_wall_grille", "cr_wall_niche_bones", "cr_wall_alcove"][posmod(dice / 3, 3)]
+				_add_inst(instances, acc_id, niche_pos, yaw, Vector3(0.98, NICHE_Y_SCALE, 0.62))
 				accent_cells.append(c)
-				placed_accent = "niche" if acc_id == "cr_wall_niche_bones" else "grille"
+				placed_accent = "niche" if acc_id != "cr_wall_grille" else "grille"
 			else:
 				if use_castle_wall:
 					_add_inst(instances, cs_walls[posmod(dice, 4)], wall_pos, yaw, Vector3(1.0, WALL_Y_SCALE_CASTLE, 1.0))
@@ -932,21 +955,15 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			"sarcophagus_open":
 				_add_inst(instances, "cr_sarcophagus_open", Vector3(u, 0.015, v), yaw, Vector3(0.86, 0.88, 0.86))
 			"iron_rail":
-				var gx_r := (c.x - rect.position.x) + pad
-				var gz_r := (c.y - rect.position.y) + pad
-				var adj_wall := (gx_r > 0 and fg[gz_r * gw + (gx_r - 1)] == 0) or (gz_r > 0 and fg[(gz_r - 1) * gw + gx_r] == 0)
-				if adj_wall:
-					_add_inst(instances, "cr_rubble" if posmod(dice, 2) == 0 else "cr_urns", Vector3(u, 0.018, v), float(posmod(dice, 8)) * 0.65, Vector3(0.88, 0.88, 0.88))
-				else:
-					_add_inst(instances, "cr_iron_rail", Vector3(u, 0.015, v), yaw, Vector3.ONE)
+				_add_inst(instances, "cr_rubble" if posmod(dice, 2) == 0 else "cr_urns", Vector3(u, 0.018, v), float(posmod(dice, 8)) * 0.65, Vector3(0.88, 0.88, 0.88))  # (no iron fences indoors)
 			"cell_bars":
-				_add_inst(instances, "st_cage", Vector3(u, 0.015, v), yaw, Vector3(0.68, 0.72, 0.68))
+				_add_inst(instances, "cr_cage", Vector3(u, 0.015, v), yaw, Vector3(0.95, 0.95, 0.95))
 			"candle_stand":
 				_add_inst(instances, "cr_floor_light", Vector3(u, 0.015, v), 0.0, Vector3(0.76, 0.78, 0.76))
 				# Candelabra already gets a strong LampKeeper light right beside it; add subtle wick flame without double-lighting
 				_place_lit_candle.call(u + 0.26, v + 0.18, 0.4, 0.90, false)
 			"altar":
-				_add_inst(instances, "cr_altar", Vector3(u, 0.015, v), yaw, Vector3(0.88, 0.90, 0.88))
+				_add_inst(instances, "home_altar", Vector3(u, 0.015, v), yaw, Vector3.ONE * 0.9)
 			"rubble_1", "rubble_2", "rubble_3":
 				var rsc := 0.80 + float(posmod(dice, 30)) * 0.01
 				_add_inst(instances, "cr_rubble", Vector3(u, 0.016, v), float(posmod(dice, 12)) * 0.52, Vector3(rsc, rsc, rsc))
@@ -965,8 +982,8 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			"chandelier_fallen":
 				_add_inst(instances, "cr_chandelier_fallen", Vector3(u, 0.018, v), float(posmod(dice, 8)) * 0.78, Vector3.ONE)
 			"statue":
-				var spid := "st_statue_scholar" if posmod(dice, 2) == 0 else "st_statue_knight"
-				_add_inst(instances, spid, Vector3(u, 0.015, v), yaw, Vector3(0.58, 0.58, 0.58))
+				var spid := "cr_angel_statue" if posmod(dice, 2) == 0 else "st_statue_knight"
+				_add_inst(instances, spid, Vector3(u, 0.015, v), yaw, Vector3.ONE * (0.9 if spid == "cr_angel_statue" else 0.58))
 
 	# 5. D2R-style Wall-Embedded Vaulted Gothic Stairs Up & Sunken Iron-Fenced Stairs Down Pit + Untouched Treasure Chests!
 	if up_portal_valid and rect.has_point(up_portal["cell"] as Vector2i):
@@ -1130,7 +1147,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						occupied[st_c] = true
 						var st_u := float(st_c.x - rect.position.x) + 0.5
 						var st_v := float(st_c.y - rect.position.y) + 0.44
-						_add_inst(instances, "st_statue_scholar", Vector3(st_u, 0.018, st_v), 0.0, Vector3(0.58, 0.58, 0.58))
+						_add_inst(instances, "cr_angel_statue", Vector3(st_u, 0.018, st_v), 0.0, Vector3.ONE * 0.9)
 						_place_lit_candle.call(st_u + 0.42, st_v + 0.24, 0.5, 0.92, true)
 						break
 
@@ -1140,7 +1157,7 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				occupied[th_c] = true
 				var tu := float(th_c.x - rect.position.x) + 0.5
 				var tv := float(th_c.y - rect.position.y) + 0.25
-				_add_inst(instances, "cr_throne", Vector3(tu, 0.018, tv), 0.0, Vector3(0.94, 0.96, 0.94))
+				_add_inst(instances, "home_throne", Vector3(tu, 0.018, tv), 0.0, Vector3.ONE * 1.15)
 			# Place blazing boss braziers strictly ALONG the back north castlestone wall flanking the throne!
 			for b_side: int in [-2, 2]:
 				var bc := Vector2i(ctr.x + b_side, r.position.y)
@@ -1159,8 +1176,8 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 					var st_c := Vector2i(ctr.x + side, r.position.y + dy)
 					if rect.has_point(st_c) and r.has_point(st_c) and not occupied.has(st_c):
 						occupied[st_c] = true
-						var gpid := "st_statue_knight" if side < 0 else "st_statue_scholar"
-						_add_inst(instances, gpid, Vector3(float(st_c.x - rect.position.x) + 0.5, 0.018, float(st_c.y - rect.position.y) + 0.45), 0.0, Vector3(0.58, 0.58, 0.58))
+						var gpid := "st_statue_knight" if side < 0 else "cr_angel_statue"
+						_add_inst(instances, gpid, Vector3(float(st_c.x - rect.position.x) + 0.5, 0.018, float(st_c.y - rect.position.y) + 0.45), 0.0, Vector3.ONE * (0.9 if gpid == "cr_angel_statue" else 0.58))
 						break
 			for gr_off: Vector2i in [Vector2i(-2, 0), Vector2i(2, 0), Vector2i(0, 2)]:
 				var gc := ctr + gr_off

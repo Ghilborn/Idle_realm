@@ -1610,13 +1610,7 @@ static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionar
 				var a := Vector2(c - corner) + Vector2(0.5, 0.5) + Vector2(e[0]) * 0.5
 				if not gates.has([c, o]) and room_of.has(o):
 					m.inner[[level, o, "W" if (e[0] as Vector2i).x != 0 else "N"]] = true
-				if whose[c] in cages or whose[o] in cages:  # (a cell of a jail is shut by bars, its door stands ajar)
-					var swing := gates.has([c, o])
-					var on := Basis(Vector3.UP, deg_to_rad(e[1]))
-					var hinge := Vector3(a.x, y, a.y) + on * Vector3(-0.5, 0.0, 0.0)
-					var way := Basis(Vector3.UP, deg_to_rad(e[1] + (62.0 if swing else 0.0)))
-					_put(out, part, {"mesh": "out_cell_bars", "id": "room", "roof": false, "at": Transform3D(way, hinge + way * Vector3(0.5, 0.0, 0.0))})
-				elif stone and not gates.has([c, o]):  # (in a castle these are of stone too, both ways)
+				if (stone or whose[c] in cages or whose[o] in cages) and not gates.has([c, o]):  # (of stone too, both ways: in a castle, and round the cells of a jail: no iron fences indoors, the owner, 29 December)
 					for back: float in [0.0, 180.0]:
 						var s := {"mesh": "castlestone_in_wall", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1] + back)), Vector3(a.x, y, a.y))}
 						_put(out, part, s)

@@ -263,6 +263,10 @@ def main():
         s = json.dumps(plan, ensure_ascii=False, indent='\t')
         s = re.sub(r'\[[^\[\]{}]*\]', lambda m: re.sub(r'\s*\n\s*', ' ', m.group(0)).replace('[ ', '[').replace(' ]', ']'), s)
         open(os.path.join(ROOT, 'data/world3d/furnish', t + '.json'), 'w', encoding='utf-8', newline='\n').write(s + '\n')
+    for t, after in furnish_sets.AFTER.items():
+        used = json.dumps(after)
+        plan = {'about': 'Laid out as approved; the walls are lined afterwards.', 'after': after, 'rooms': {}, 'pieces': {k: v for k, v in PIECES.items() if '"%s"' % k in used}, 'clutter': {}}
+        open(os.path.join(ROOT, 'data/world3d/furnish', t + '.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(plan, ensure_ascii=False, indent='\t') + '\n')
     p = os.path.join(ROOT, 'data/world3d/kit.json')
     s = open(p, encoding='utf-8', newline='').read()
     house = json.loads(s)['new']['house']

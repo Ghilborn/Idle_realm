@@ -67,8 +67,17 @@
 				},
 				{
 					"op": "grid",
+					"tag": "long_board",
+					"bench": "dining_bench",
+					"gap": 1,
+					"most": 2,
+					"from_cells": 60
+				},
+				{
+					"op": "grid",
 					"tag": "kitchen_isle",
-					"most": 3
+					"most": 3,
+					"each": 22
 				},
 				{
 					"op": "edge",
@@ -175,6 +184,12 @@
 			],
 			"place": "centre"
 		},
+		"long_board": {
+			"sizes": [
+				[3, 1]
+			],
+			"place": "centre"
+		},
 		"wardrobe": {
 			"sizes": [
 				[1, 1]
@@ -219,6 +234,13 @@
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"dining_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
 		},
 		"grain_barrel": {
 			"sizes": [

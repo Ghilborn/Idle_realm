@@ -5,7 +5,7 @@ extends SceneTree
 
 const SHOTS := [["closed", 12.0, 0.0], ["closed", 22.0, 0.0], ["closed", 12.0, 0.0625], ["closed", 22.0, 0.0625],
 	["in", 12.0, 0.0], ["in", 22.0, 0.0], ["in", 12.0, 0.0625], ["in", 22.0, 0.0625]]
-const MOST := {"house": 40000, "hall": 80000}
+const MOST := {"house": 40000, "hall": 100000}  # (a castle is larger than the screen: about half of it is seen at once)
 const HALLS := ["tavern", "inn", "castle", "temple", "warriors_guild", "mages_guild", "rangers_guild", "barracks", "jail", "hospital", "fighting_pit", "bank", "manor"]
 const SMALL := 400  # pixels of a picture on the sheet
 

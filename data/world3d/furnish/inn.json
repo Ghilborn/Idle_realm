@@ -105,8 +105,17 @@
 				},
 				{
 					"op": "grid",
+					"tag": "long_board",
+					"bench": "dining_bench",
+					"gap": 1,
+					"most": 2,
+					"from_cells": 60
+				},
+				{
+					"op": "grid",
 					"tag": "kitchen_isle",
-					"most": 3
+					"most": 3,
+					"each": 22
 				},
 				{
 					"op": "edge",
@@ -231,6 +240,12 @@
 		"study_table": {
 			"sizes": [
 				[2, 1]
+			],
+			"place": "centre"
+		},
+		"long_board": {
+			"sizes": [
+				[3, 1]
 			],
 			"place": "centre"
 		},

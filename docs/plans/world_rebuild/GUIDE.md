@@ -72,6 +72,10 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-28 | **Underground is in `world3d`** ("Yes, bring it in"). Its fires keep the rules of the towns through `PlaceFires` (`scripts/world3d/place_fires.gd`): a lamp and its flame flicker together, solid things throw shadows, lanterns are out by day. No single pillars in crypts, no snow in the weather |
 | 2026-12-28 | **Phase 2 is closed, and the speed work moves to the end.** Owner: "Yes, close phase 2 and move speed to the end". No phone speed run holds a task up before S5-26, which does all of it (S2-40, S2-22 and the phone part of S3-33). Triangles and draws of every new piece are still counted when it is made |
 | 2026-12-28 | **No chapel in villages. Creatures (S4-12) are out of this plan.** Owner: "hold off on the creatures for phase 4. You can remove that. I'm going to be doing that as a separate project afterwards." Animals and enemies stay as they are until then. After that: finish phase 3 |
+| 2026-12-29 | **Melee attack animations are out of this plan** (S5-22, S5-24). Owner: "Remove the melee attack animations from plan" |
+| 2026-12-29 | **The corrupted oasis is set aside**, above ground and below (S5-14). Owner: "Let's stop work on the corrupted oasis. I am going to rethink that whole dungeon." The burnt version is parked on the local branch `w3-maw-parked` |
+| 2026-12-29 | **No iron fences inside.** Cells of a jail have stone walls and a door; no railings in the rooms of a crypt |
+| 2026-12-29 | **Every building is shown to the owner on its own**, every floor of it, before it spreads |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

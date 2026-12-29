@@ -6,7 +6,8 @@
 	"shut": ["bedroom", "vault"],
 	"merge": true,
 	"instead": {
-		"storeroom": "jewel_bench"
+		"storeroom": "jewel_bench",
+		"vault": "jewel_bench"
 	},
 	"move_all": ["jewel_bench"],
 	"rooms": {

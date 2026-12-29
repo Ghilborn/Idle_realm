@@ -25,6 +25,17 @@ func _run() -> void:
 	var hero: Hero = m.hero
 	await create_timer(float(_o.wait)).timeout
 	hero.set_process(false)  # (stays where it is; its clock stands too)
+	if _o.has("room"):  # (of the crypt he stands in: the middle of its rooms, "boss" or numbers)
+		var lay: Dictionary = {}
+		for l: Node in m.view3d.layers:
+			if l is Crypt3D:
+				lay = l._crypt_layout_for(Vector2i((Vector2(hero.cell) / Crypt3D.CHUNK).floor()))
+		var spots: PackedStringArray = []
+		for r in str(_o.room).split(","):
+			if r == "boss" or int(r) < (lay.get("rooms", []) as Array).size():
+				var c: Vector2i = (lay.boss_room if r == "boss" else lay.rooms[int(r)]).get_center()
+				spots.append("%d,%d" % [c.x, c.y])
+		_o.cell = "/".join(spots)
 	var hours: PackedStringArray = str(_o.hour).split(",")
 	var cells: PackedStringArray = str(_o.cell).split("/")
 	if str(_o.get("hole", _o.hero)) == "0":  # (the view sets it anew every frame)

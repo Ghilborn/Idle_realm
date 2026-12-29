@@ -1,0 +1,288 @@
+{
+	"about": "Laid out as approved; the walls are lined afterwards.",
+	"after": {
+		"taproom": [
+			{
+				"op": "counter"
+			},
+			{
+				"op": "line",
+				"side": "N",
+				"tags": [
+					"cask_rack",
+					"hutch",
+					"wine_rack",
+					"keg_stack"
+				],
+				"again": true
+			},
+			{
+				"op": "line",
+				"side": "W",
+				"tags": [
+					"wine_rack",
+					"cask_rack",
+					"hutch",
+					"sideboard"
+				],
+				"again": true
+			},
+			{
+				"op": "grid",
+				"tag": "gaming_table",
+				"chair": "chair",
+				"gap": 1,
+				"most": 6,
+				"each": 26
+			},
+			{
+				"op": "edge",
+				"tags": [
+					"grain_barrel",
+					"grain_barrel",
+					"",
+					"arena_bench",
+					"floor_light",
+					""
+				],
+				"again": true
+			}
+		],
+		"kitchen": [
+			{
+				"op": "line",
+				"side": "N",
+				"tags": [
+					"hutch",
+					"jar_shelf",
+					"cask_rack"
+				],
+				"again": true
+			},
+			{
+				"op": "line",
+				"side": "W",
+				"tags": [
+					"jar_shelf",
+					"grain_sacks",
+					"hutch"
+				],
+				"again": true
+			},
+			{
+				"op": "grid",
+				"tag": "kitchen_isle",
+				"most": 1
+			},
+			{
+				"op": "edge",
+				"tags": [
+					"baskets",
+					"grain_barrel",
+					""
+				],
+				"again": true
+			}
+		],
+		"guest_room": [
+			{
+				"op": "line",
+				"side": "N",
+				"tags": [
+					"nightstand",
+					"wardrobe"
+				]
+			},
+			{
+				"op": "line",
+				"side": "W",
+				"tags": [
+					"chest",
+					"washstand",
+					"wardrobe"
+				]
+			},
+			{
+				"op": "edge",
+				"tags": [
+					"potted_tree",
+					"chest_low",
+					""
+				]
+			}
+		]
+	},
+	"rooms": {},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall"
+		},
+		"hutch": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall"
+		},
+		"keg_stack": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall"
+		},
+		"baskets": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre"
+		},
+		"cask_rack": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall"
+		},
+		"chest_low": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre"
+		},
+		"arena_bench": {
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"floor_light": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre"
+		},
+		"gaming_table": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre",
+			"unique": true
+		},
+		"jar_shelf": {
+			"sizes": [
+				[
+					2,
+					1
+				],
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall"
+		},
+		"sideboard": {
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "wall"
+		},
+		"wine_rack": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "wall"
+		},
+		"potted_tree": {
+			"sizes": [
+				[
+					1,
+					1
+				]
+			],
+			"place": "centre"
+		},
+		"kitchen_isle": {
+			"sizes": [
+				[
+					2,
+					1
+				]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {}
+}

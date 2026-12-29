@@ -435,6 +435,8 @@ gate: -
 ---
 
 ### S5-14 The corrupted oasis below
+> **Set aside by the owner, 29 December: the whole dungeon is being rethought. Do not work on it.**
+
 needs: S5-10, S5-05
 owns: `tools/world3d/pieces/corrupted.py`, `assets/world3d/pieces/cx_*`, `data/world3d/pieces/corrupted.json`
 size: L
@@ -608,7 +610,7 @@ gate: -
 **Steps**
 1. List all spells and specials with their old look. Group them by kind (bolt, burst, ring on the ground, beam, shield, rain, summon, heal) and make 8 effects that take colour, size and timing from `spells3d.json`.
 2. Each has a bright core, a shape, a trail, a decal on the ground, and a lamp that flares and dies (this is what makes it look expensive).
-3. Weapon trails, hit sparks by material, small screen shake (can be switched off), slow motion of 0.08 s on a critical hit, dust when something falls.
+3. No melee attack animations and no weapon trails (taken out by the owner, 29 December). Hit sparks by material, small screen shake (can be switched off), slow motion of 0.08 s on a critical hit, dust when something falls.
 4. At most 3 full-size effects at once; more are drawn small.
 5. Damage numbers stay 2D.
 
@@ -648,7 +650,7 @@ gate: -
 **Read first** `Hero.piece_stand`, `_hold_hammer`, `_apply_sit_pose`, `sleep_figure.gd`, the clips in `assets/hero3d/anim_f.glb` and `anim_m.glb`.
 
 **Steps**
-1. List every activity of the hero and the townsfolk with its place, clip and tool. Missing clips go on a list for the owner (they make the animations) with the best stand-in meanwhile.
+1. List every activity of the hero and the townsfolk with its place, clip and tool, melee attacks left out (the owner took their animations out of the plan, 29 December). Missing clips go on a list for the owner (they make the animations) with the best stand-in meanwhile.
 2. `poses.json`: per station and seat the exact standing point, turn, height and hand target; small corrections with two-bone reach for hands on hammer, spindle, rod, reins.
 3. A test walk visits every station in one run and takes a close picture of each.
 

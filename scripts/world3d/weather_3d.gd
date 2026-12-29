@@ -16,6 +16,9 @@ const KINDS: Array[String] = ["clear", "cloudy", "mist", "rain", "storm"]
 const SHADER_RAIN := preload("res://shaders/world3d/fx_rain.gdshader")
 const SHADER_SPLASH := preload("res://shaders/world3d/fx_rain_splashes.gdshader")
 const SHADER_MIST := preload("res://shaders/world3d/fx_weather_mist.gdshader")
+const VOL_NOISE_PATH := "res://shaders/world3d/fx_vol_noise.png"
+
+static var _vol_noise_tex: ImageTexture
 
 static var _cfg_cache: Dictionary = {}
 
@@ -47,6 +50,8 @@ var _splash_node: MultiMeshInstance3D
 var _splash_mat: ShaderMaterial
 var _mist_nodes: Array[MeshInstance3D] = []
 var _mist_mats: Array[ShaderMaterial] = []
+var _max_streaks_step: int = 960
+var _max_splashes_step: int = 220
 
 
 static func cfg() -> Dictionary:
@@ -253,34 +258,24 @@ func step(delta: float) -> void:
 		focus = view.place_of(hero)
 		base_y = view.foot_at(Vector2(focus.x, focus.z) + Vector2(Iso3D.origin))
 
-	# 5. Lively raindrop rings on nearby Water3D surfaces when raining.
-	if rain > 0.08 and not underground and view != null:
-		_water_ring_cd -= delta
-		if _water_ring_cd <= 0.0:
-			_water_ring_cd = lerpf(0.14, 0.045, rain)
-			_drop_water_ring(focus)
-
+	# 5. Procedural GPU raindrop rings on water surfaces are driven directly by `w3_rain` in water.gdshader!
 	_apply_globals_and_materials(focus, base_y, indoors or underground)
 
 
-func _drop_water_ring(focus: Vector3) -> void:
-	for layer in view.layers:
-		if layer is Water3D:
-			var w := layer as Water3D
-			var rx := (_det_float(["wring_x", int(_time * 20.0), w._slot]) - 0.5) * 14.0
-			var rz := (_det_float(["wring_z", int(_time * 20.0), w._slot]) - 0.5) * 14.0
-			w._rings[w._slot] = Vector4(focus.x + rx, focus.z + rz, 0.0, 0.24 * rain)
-			w._slot = (w._slot + 1) % Water3D.RINGS
-			break
-
-
 func _apply_globals_and_materials(focus: Vector3, base_y: float, suppress_outside: bool = false) -> void:
-	RenderingServer.global_shader_parameter_set("w3_wind", Vector4(wind_dir.x, wind_dir.y, wind_strength, wind_gust))
+	# Long, rolling storm wind gusts (~3.6s surge swell) when storming; calm/daytime breeze untouched!
+	var eff_wind := wind_strength
+	if wind_gust > 0.65 and wind_strength > 0.72:
+		var storm_k := clampf((wind_strength - 0.72) / 0.45, 0.0, 1.0)
+		var surge := 0.5 + 0.5 * sin(_time * 1.85 - 0.6)
+		var swell := surge * surge  # linger longer in roaring gust crests, relax smoothly in lulls
+		eff_wind = wind_strength * lerpf(1.0, 0.58 + 1.22 * swell, storm_k)
+	RenderingServer.global_shader_parameter_set("w3_wind", Vector4(wind_dir.x, wind_dir.y, eff_wind, wind_gust))
 	var wet_out := 0.0 if (hero != null and hero.in_dungeon()) else wetness
 	RenderingServer.global_shader_parameter_set("w3_rain", wet_out)
 	if _live:
-		# Bushes, hedges and flower beds stay calm in clear weather and wake up to sway in real weather wind.
-		var bush_blow := smoothstep(0.32, 0.72, wind_strength)
+		# Bushes, hedges and flower beds stay calm in clear weather, sway gently in breeze, and bend heavily in storm surges.
+		var bush_blow := smoothstep(0.32, 0.72, eff_wind) * (1.0 + 0.85 * clampf(eff_wind - 0.85, 0.0, 1.2))
 		Pieces3D.still_material().set_shader_parameter("blows", bush_blow)
 	if view != null and view.ground != null and view.ground.material != null:
 		view.ground.material.set_shader_parameter("rain", wetness)
@@ -296,8 +291,10 @@ func _apply_globals_and_materials(focus: Vector3, base_y: float, suppress_outsid
 
 	var rain_vis := 0.0 if suppress_outside else rain
 	var splash_vis := 0.0 if suppress_outside else clampf(rain * (0.35 + 0.65 * wetness), 0.0, 1.0)
-	var mist_vis := 0.0 if suppress_outside or q_step < 2 else mist
+	var mist_vis := 0.0 if suppress_outside or q_step < 1 else mist
 
+	var streak_want := int(roundf(float(_max_streaks_step) * clampf(0.30 + 0.70 * rain_vis, 0.0, 1.0))) if rain_vis > 0.005 else 0
+	_rain_node.multimesh.visible_instance_count = mini(streak_want, _rain_node.multimesh.instance_count)
 	_rain_node.visible = rain_vis > 0.005 and _rain_node.multimesh.visible_instance_count > 0
 	if _rain_node.visible:
 		_rain_node.position = Vector3(focus.x, base_y, focus.z)
@@ -305,6 +302,8 @@ func _apply_globals_and_materials(focus: Vector3, base_y: float, suppress_outsid
 		_rain_mat.set_shader_parameter("intensity", rain_vis)
 		_rain_mat.set_shader_parameter("base_y", base_y)
 
+	var splash_want := int(roundf(float(_max_splashes_step) * clampf(0.35 + 0.65 * splash_vis, 0.0, 1.0))) if splash_vis > 0.005 else 0
+	_splash_node.multimesh.visible_instance_count = mini(splash_want, _splash_node.multimesh.instance_count)
 	_splash_node.visible = splash_vis > 0.005 and _splash_node.multimesh.visible_instance_count > 0
 	if _splash_node.visible:
 		_splash_node.position = Vector3(focus.x, base_y, focus.z)
@@ -315,14 +314,13 @@ func _apply_globals_and_materials(focus: Vector3, base_y: float, suppress_outsid
 		_splash_mat.set_shader_parameter("base_y", base_y)
 
 	var o_mist := Iso3D.origin
-	var mist_planes := _mist_nodes.size() if q_step >= 2 else (1 if q_step == 1 else 0)
 	for i in _mist_nodes.size():
 		var mn := _mist_nodes[i]
-		mn.visible = mist_vis > 0.005 and i < mist_planes
+		mn.visible = mist_vis > 0.005
 		if mn.visible:
-			mn.position = Vector3(roundf(focus.x), base_y, roundf(focus.z))
+			mn.position = Vector3(focus.x, base_y, focus.z)
 			_mist_mats[i].set_shader_parameter("origin", Vector2(posmod(o_mist.x, 256), posmod(o_mist.y, 256)))
-			_mist_mats[i].set_shader_parameter("thick", mist_vis * (0.38 if i == 0 else 0.22))
+			_mist_mats[i].set_shader_parameter("thick", mist_vis)
 			_mist_mats[i].set_shader_parameter("rain_haze", rain_vis)
 
 
@@ -397,32 +395,29 @@ func _build_visuals() -> void:
 	_splash_node.visible = false
 	add_child(_splash_node)
 
-	# 3. Terrain-hugging layered atmospheric mist & damp rain haze (2 subdivided sheets).
-	for i in 2:
-		var mi := MeshInstance3D.new()
-		mi.name = "WeatherMist%d" % i
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(40.0, 40.0)
-		pm.subdivide_width = 64
-		pm.subdivide_depth = 64
-		mi.mesh = pm
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visible = false
-		var m := ShaderMaterial.new()
-		m.shader = SHADER_MIST
-		m.render_priority = -3 + i  # before FrontLayer (1) so faded tree crowns never punch depth holes in ground mist
-		m.set_shader_parameter("far", float(i) * 0.43)
-		m.set_shader_parameter("lift_y", 0.42 if i == 0 else 1.05)
-		if view != null and view.ground != null and view.ground.material != null:
-			m.set_shader_parameter("noise", view.ground.material.get_shader_parameter("noise"))
-			m.set_shader_parameter("has_noise", true)
-			m.set_shader_parameter("heights", view.ground.material.get_shader_parameter("heights"))
-			m.set_shader_parameter("level_high", view.ground.material.get_shader_parameter("level_high"))
-			m.set_shader_parameter("has_heights", true)
-		mi.material_override = m
-		add_child(mi)
-		_mist_nodes.append(mi)
-		_mist_mats.append(m)
+	# 3. Fullscreen 3D world-space raymarched volumetric atmospheric mist & Mie lantern halos (1 draw call, 2 tris).
+	var mi := MeshInstance3D.new()
+	mi.name = "WeatherMistVolumetric"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(2.0, 2.0)
+	mi.mesh = qm
+	mi.extra_cull_margin = 16384.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	var m := ShaderMaterial.new()
+	m.shader = SHADER_MIST
+	m.render_priority = 2  # after FrontLayer (1) so foreground trees blend seamlessly into volumetric mist while opaque depth stays intact!
+	var vtex := _load_vol_noise()
+	if vtex != null:
+		m.set_shader_parameter("vol_noise", vtex)
+	if view != null and view.ground != null and view.ground.material != null:
+		m.set_shader_parameter("heights", view.ground.material.get_shader_parameter("heights"))
+		m.set_shader_parameter("level_high", view.ground.material.get_shader_parameter("level_high"))
+		m.set_shader_parameter("has_heights", true)
+	mi.material_override = m
+	add_child(mi)
+	_mist_nodes.append(mi)
+	_mist_mats.append(m)
 
 	var q_step := clampi(Quality3D.step if Quality3D.step >= 0 else 2, 0, 5)
 	_last_step = q_step
@@ -431,14 +426,22 @@ func _build_visuals() -> void:
 
 func _apply_quality_counts(q_step: int) -> void:
 	var data := cfg()
-	var s_arr: Array = data.get("rain_streaks_by_step", [0, 140, 320, 380, 440, 520])
-	var p_arr: Array = data.get("rain_splashes_by_step", [0, 48, 128, 160, 192, 224])
-	var sc := int(s_arr[clampi(q_step, 0, s_arr.size() - 1)])
-	var pc := int(p_arr[clampi(q_step, 0, p_arr.size() - 1)])
+	var s_arr: Array = data.get("rain_streaks_by_step", [0, 320, 960, 1150, 1350, 1600])
+	var p_arr: Array = data.get("rain_splashes_by_step", [0, 80, 220, 260, 300, 340])
+	_max_streaks_step = int(s_arr[clampi(q_step, 0, s_arr.size() - 1)])
+	_max_splashes_step = int(p_arr[clampi(q_step, 0, p_arr.size() - 1)])
 	if _rain_node != null and _rain_node.multimesh != null:
-		_rain_node.multimesh.visible_instance_count = mini(sc, _rain_node.multimesh.instance_count)
+		_rain_node.multimesh.visible_instance_count = mini(_max_streaks_step, _rain_node.multimesh.instance_count)
 	if _splash_node != null and _splash_node.multimesh != null:
-		_splash_node.multimesh.visible_instance_count = mini(pc, _splash_node.multimesh.instance_count)
+		_splash_node.multimesh.visible_instance_count = mini(_max_splashes_step, _splash_node.multimesh.instance_count)
+
+
+static func _load_vol_noise() -> ImageTexture:
+	if _vol_noise_tex == null:
+		var img := Image.load_from_file(ProjectSettings.globalize_path(VOL_NOISE_PATH))
+		if img != null and not img.is_empty():
+			_vol_noise_tex = ImageTexture.create_from_image(img)
+	return _vol_noise_tex
 
 
 static func _preset(k: String) -> Dictionary:

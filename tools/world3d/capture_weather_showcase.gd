@@ -87,14 +87,14 @@ func _run() -> void:
 		stats["clear"] = _perf()
 		print("WEATHER_SHOT clear ", JSON.stringify(stats["clear"]))
 
-	# --- STATE 2: CLOUDY (Daytime drifting cloud shadows, 13.5h, 36 frames) ---
+	# --- STATE 2: CLOUDY (Daytime sweeping cumulus cloud shadows, 13.5h, 44 frames) ---
 	if _want(only, "cloudy"):
 		weather.forced_kind = "cloudy"
 		weather.set_weather("cloudy", true)
 		view.hour = -1.0
 		view._set_hour()
-		stats["cloudy"] = await _capture_seq(view, weather, base, "cloudy", 36, 16, Rect2i(140, 420, 680, 760), func(_f: int) -> void:
-			weather.step(dt * 3.0)
+		stats["cloudy"] = await _capture_seq(view, weather, base, "cloudy", 44, 20, Rect2i(140, 420, 680, 760), func(_f: int) -> void:
+			weather.step(dt * 2.2)
 		)
 
 	# --- STATE 3: MIST (Dusk/Evening terrain-hugging atmospheric mist + lantern halos, 19.3h, 36 frames) ---
@@ -119,17 +119,17 @@ func _run() -> void:
 			weather.step(dt)
 		)
 
-	# --- STATE 5: STORM (Night fierce downpour + whipping bushes/hanging sign + lightning flash, 22.0h, 42 frames) ---
+	# --- STATE 5: STORM (Night fierce downpour + long rolling wind gusts + hanging sign + lightning flash, 22.0h, 54 frames) ---
 	if _want(only, "storm"):
 		await _set_hour_only(view, hero, 22.0)
 		weather.forced_kind = "storm"
 		weather.set_weather("storm", true)
 		view.hour = -1.0
 		view._set_hour()
-		stats["storm"] = await _capture_seq(view, weather, base, "storm", 42, 17, Rect2i(360, 560, 680, 760), func(f: int) -> void:
-			if f == 15:
+		stats["storm"] = await _capture_seq(view, weather, base, "storm", 54, 22, Rect2i(360, 560, 680, 760), func(f: int) -> void:
+			if f == 21:
 				weather.trigger_lightning()
-			weather.step(dt)
+			weather.step(dt * 1.25)
 			view._set_hour()
 		)
 

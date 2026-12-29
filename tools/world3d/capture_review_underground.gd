@@ -25,6 +25,7 @@ func _out_dir() -> String:
 func _run() -> void:
 	seed(7)
 	var base := _out_dir()
+	var stills_only := "--stills" in OS.get_cmdline_user_args()
 	var dir_swamp := base + "/frames_swamp_v1"
 	var dir_oasis := base + "/frames_oasis_v1"
 	for d: String in [base, dir_swamp, dir_oasis]:
@@ -85,30 +86,36 @@ func _run() -> void:
 
 	var bog := layer.build_swamp_cave_room(grid, 7)
 	var bog_center: Vector3 = bog.center
-	Iso3D.aim(rig.camera, bog_center + Vector3(0.0, 0.35, -0.1), 365.0)
+	Iso3D.aim(rig.camera, bog_center + Vector3(0.0, 0.25, 0.0), 535.0)
 	grid.step(0.1, Vector2(bog_center.x, bog_center.z))
 	for _w in 12:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
 		await process_frame
 
-	var swamp_imgs: Array[Image] = []
-	for f in 32:
-		layer.step(1.0 / 22.0)
-		grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
-		await process_frame
+	if stills_only:
 		await RenderingServer.frame_post_draw
-		swamp_imgs.append(root.get_texture().get_image())
-		if f == 12:
-			stats["swamp_v1"] = _perf()
-			stats["swamp_v1"]["missing_models"] = bog.missing_models
-	for f in swamp_imgs.size():
-		swamp_imgs[f].save_png("%s/f_%03d.png" % [dir_swamp, f])
-	swamp_imgs[12].save_png(base + "/swamp_cave_v1_phone.png")
-	swamp_imgs.clear()
+		root.get_texture().get_image().save_png(base + "/swamp_cave_v1_phone.png")
+		stats["swamp_v1"] = _perf()
+		stats["swamp_v1"]["missing_models"] = bog.missing_models
+	else:
+		var swamp_imgs: Array[Image] = []
+		for f in 32:
+			layer.step(1.0 / 22.0)
+			grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
+			await process_frame
+			await RenderingServer.frame_post_draw
+			swamp_imgs.append(root.get_texture().get_image())
+			if f == 12:
+				stats["swamp_v1"] = _perf()
+				stats["swamp_v1"]["missing_models"] = bog.missing_models
+		for f in swamp_imgs.size():
+			swamp_imgs[f].save_png("%s/f_%03d.png" % [dir_swamp, f])
+		swamp_imgs[12].save_png(base + "/swamp_cave_v1_phone.png")
+		swamp_imgs.clear()
 
-	# Close-up on Swamp Cave winding dirt path, Blair Witch hanging timber rack, boardwalk & bioluminescent alcove!
-	Iso3D.aim(rig.camera, Vector3(12.6, 0.45, 12.8), 265.0)
+	# Close-up on Swamp Cave winding dirt path, Blair Witch hanging timber rack, fallen mossy log & bioluminescent alcoves!
+	Iso3D.aim(rig.camera, Vector3(13.0, 0.35, 13.0), 340.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
@@ -120,42 +127,53 @@ func _run() -> void:
 	for _w in 6:
 		await process_frame
 
-	# --- SAMPLE 4: CORRUPTED OASIS ROOM v5 (S5-14) — Sun-Slashed Terracotta Canyon & Crimson Corruption (from reference!) ---
+	# --- SAMPLE 4: CORRUPTED OASIS ROOM v6 (S5-14) — Sun-Slashed Terracotta Canyon & Crimson Corruption (from reference!) ---
 	clock.live_sun = true
-	var day_sky := clock.at(16.1)  # rich warm golden desert sun slashing diagonally between deep shadowed canyon cliffs!
+	var day_sky := clock.at(16.1)
 	clock.apply(day_sky)
 	sun.visible = true
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 52.0
-	env_node.environment.background_color = Color(0.08, 0.045, 0.032)
+	sun.directional_shadow_max_distance = 56.0
+	# Rich golden late-afternoon sun pouring diagonally from upper-left with silky soft canyon penumbra!
+	sun.basis = Basis.looking_at(Vector3(0.46, -0.78, -0.42).normalized(), Vector3.UP)
+	sun.light_color = Color(1.0, 0.80, 0.54)
+	sun.light_energy = 1.84
+	sun.shadow_blur = 2.6
+	env_node.environment.background_color = Color(0.05, 0.025, 0.018)
 	env_node.environment.tonemap_exposure = 1.02
 
 	var oasis := layer.build_corrupted_oasis_room(grid, 7)
 	var oasis_center: Vector3 = oasis.center
-	Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.35, -0.25), 400.0)
+	Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.30, 0.0), 545.0)
 	grid.step(0.1, Vector2(oasis_center.x, oasis_center.z))
 	for _w in 12:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))
 		await process_frame
 
-	var oasis_imgs: Array[Image] = []
-	for f in 38:
-		layer.step(1.0 / 22.0)
-		grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))
-		await process_frame
+	if stills_only:
 		await RenderingServer.frame_post_draw
-		oasis_imgs.append(root.get_texture().get_image())
-		if f == 10:
-			stats["oasis_v1"] = _perf()
-			stats["oasis_v1"]["missing_models"] = oasis.missing_models
-	for f in oasis_imgs.size():
-		oasis_imgs[f].save_png("%s/f_%03d.png" % [dir_oasis, f])
-	oasis_imgs[10].save_png(base + "/corrupted_oasis_v1_phone.png")
-	oasis_imgs.clear()
+		root.get_texture().get_image().save_png(base + "/corrupted_oasis_v1_phone.png")
+		stats["oasis_v1"] = _perf()
+		stats["oasis_v1"]["missing_models"] = oasis.missing_models
+	else:
+		var oasis_imgs: Array[Image] = []
+		for f in 38:
+			layer.step(1.0 / 22.0)
+			grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))
+			await process_frame
+			await RenderingServer.frame_post_draw
+			oasis_imgs.append(root.get_texture().get_image())
+			if f == 10:
+				stats["oasis_v1"] = _perf()
+				stats["oasis_v1"]["missing_models"] = oasis.missing_models
+		for f in oasis_imgs.size():
+			oasis_imgs[f].save_png("%s/f_%03d.png" % [dir_oasis, f])
+		oasis_imgs[10].save_png(base + "/corrupted_oasis_v1_phone.png")
+		oasis_imgs.clear()
 
-	# Close-up on sunlit sand corridor, gnarled dead root-tree, dried-blood corruption stain, & crimson crystals!
-	Iso3D.aim(rig.camera, Vector3(12.5, 0.95, 12.2), 265.0)
+	# Close-up on sunlit canyon floor, gnarled dead root-tree, dried-blood corruption veins, & blood-ruby crystal beds!
+	Iso3D.aim(rig.camera, Vector3(12.9, 0.55, 12.9), 340.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))

@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**77 of 149 done**, 1 claimed, 0 waiting for the owner, 2 blocked. About 70 hours of work left.
+**77 of 148 done**, 2 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -98,7 +98,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - |  |
 | [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | Weight 28 Dec, 12 city views of seed 7 at noon, Medium: 94,000 to 205,000 triangles, 78 to 126 draws. Over the |
 | [x] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | coordinator | done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pi |
-| [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | Villages stand in the new worlds since 49b4aa23 (layout 9 only, off for players): 2 to 5 planned a world in se |
+| [~] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | coordinator | LEFT: fields with crops, scarecrow, hay (one sample first), a lantern at the lane's mouth, pictures judged. Wi |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes  |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
@@ -112,7 +112,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - |  |
-| [ ] | S3-29 | Temple and chapel **ready** | L | S1-23 | - |  |
+| [ ] | S3-29 | The temple **ready** | L | S1-23 | - |  |
 | [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - |  |
 | [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - |  |
 | [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
@@ -122,7 +122,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-34 | The art critic walks the world | L | S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09, S3-36 | - |  |
 | [ ] | S3-35 | The new world becomes the game (owner approves) | M | S3-34 | - |  |
 
-## Stage 4 (0 of 14 done)
+## Stage 4 (0 of 13 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -137,8 +137,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S4-09 | Weather | M | S4-04, S4-07 | - |  |
 | [ ] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | - |  |
 | [ ] | S4-11 | Things to gather | M | S4-04 | - |  |
-| [ ] | S4-12 | Creatures and the sockets | L | S3-35 | - |  |
-| [ ] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11, S4-12 | - |  |
+| [ ] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - |  |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
 ## Stage 5 (0 of 35 done)
@@ -172,8 +171,8 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-19 | Furniture you can buy | L | S1-23, S4-14 | - |  |
 | [ ] | S5-20 | The first three homes | L | S5-19, S5-18 | - |  |
 | [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
-| [ ] | S5-22 | Blows and spells | L | S4-14, S4-12 | - |  |
-| [ ] | S5-23 | The hero's own light and traces | M | S4-14, S4-12 | - |  |
+| [ ] | S5-22 | Blows and spells | L | S4-14 | - |  |
+| [ ] | S5-23 | The hero's own light and traces | M | S4-14 | - |  |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [ ] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | - |  |
 | [ ] | S5-26 | Older phones and the size of the game | L | S4-14 | - |  |

@@ -596,7 +596,7 @@ gate: -
 ---
 
 ### S5-22 Blows and spells
-needs: S4-14, S4-12
+needs: S4-14
 owns: `scripts/world3d/combat_fx.gd`, `shaders/world3d/spell_*.gdshader`, `assets/world3d/fx/sp_*`, `data/world3d/spells3d.json`
 size: L
 gate: -
@@ -618,7 +618,7 @@ gate: -
 ---
 
 ### S5-23 The hero's own light and traces
-needs: S4-14, S4-12
+needs: S4-14
 owns: `scripts/world3d/hero_fx.gd`, `scripts/world3d/actor_3d.gd`
 size: M
 gate: -

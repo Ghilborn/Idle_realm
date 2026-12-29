@@ -1,6 +1,6 @@
 # The building sets
 
-**Since 2026-12-25 the owner's mix holds (`GUIDE.md` 12).** Finished sets are only: the taverns and inns, `villa_*`, `castle`, the three guilds, `temple`, `chapel`, and in the desert `desert_tavern`, `desert_temple`, `desert_villa`. **Every other row below is a brief for the kit:** its size goes into the table of lots (S3-01), its focus and "what makes it special" into how the generator furnishes the type (S3-37). Its name is then only a name in this list, not a set.
+**Since 2026-12-25 the owner's mix holds (`GUIDE.md` 12).** Finished sets are only: the taverns and inns, `villa_*`, `castle`, the three guilds, `temple`, and in the desert `desert_tavern`, `desert_temple`, `desert_villa`. **Every other row below is a brief for the kit:** its size goes into the table of lots (S3-01), its focus and "what makes it special" into how the generator furnishes the type (S3-37). Its name is then only a name in this list, not a set.
 
 The furniture, stations and decoration come from the owner's models first (`MODELS.md`). Each building has one bright focal light. Read `GUIDE.md` sections 5.1, 6 and 7 before making one.
 
@@ -94,7 +94,6 @@ All of them, also the desert tavern: a small store room for casks and boxes, a b
 | `mages_guild` | 16 x 13 | 2 | Floating blue crystal (C) | Round library tower, laboratory, scribe and enchanter tables | Blue and gold light together, slowly turning rings | S3-28 |
 | `rangers_guild` | 17 x 13 | 1 and a loft | Fire pit under a smoke hole (A) | Log hall with an archery lane open to the yard | Furs, maps, a living tree through the roof | S3-28 |
 | `temple` | 13 x 18 | 1, very high | Altar candles (B) below a coloured round window (C) | Nave 11 x 10 with columns, choir, sacristy | Coloured light on the floor by day, a hundred candles by night | S3-29 |
-| `chapel` | 9 x 12 | 1 | Altar candles (B) | Village version with a bell gable | Simple benches, one flower bowl | S3-29 |
 | `fighting_pit` | 15 x 14 | 1 | Ring of torches over the pit (A) | Round pit 6 across, two steps lower, benches round it, betting desk, small bar | Everything outside the ring is dark | S3-36 |
 
 ### Farm
@@ -139,7 +138,7 @@ A material alone does not make a desert town: the shapes must change too. All of
 
 **Desert shells (S5-33).** `inn_coach`, `inn_corner`, the three guilds and `castle` keep their rooms and their light inside; only the outside is made again: roof, front walls, upper front (names in `GUIDE.md` 5.1, `shells`). All trades and homes stand from the kit in sandstone or adobe with desert add-ons (S5-30, S5-34).
 
-Not used in desert settlements: the timber, row and long houses, shacks, manors, the green villas, taverns with pitched roofs, chapel, barns and farmhouses. `desert_villa` stands for manor and villa, `desert_temple` for chapel, the desert houses for shacks, farmhouses and miners' homes. `shipwright` keeps its shape with the `sandstone` skin.
+Not used in desert settlements: the timber, row and long houses, shacks, manors, the green villas, taverns with pitched roofs, barns and farmhouses. `desert_villa` stands for manor and villa, `desert_temple` for chapel, the desert houses for shacks, farmhouses and miners' homes. `shipwright` keeps its shape with the `sandstone` skin.
 
 ## 3. Types without a row of their own
 

@@ -311,7 +311,7 @@ gate: -
 **Read first** `SettlementLayout._road_farms`, the village kinds in `data/world_sites.json`. `MODELS.md`: farm models.
 
 **Steps**
-1. Village plan for version 9: 8 to 14 sets loosely round a green with a pond, well or big tree as focal point; lanes of dirt; hedges and `fence_wood`; chapel; one inn.
+1. Village plan for version 9: 8 to 14 sets loosely round a green with a pond, well or big tree as focal point; lanes of dirt; hedges and `fence_wood`; one inn. No chapel (owner, 28 December).
 2. Fields: furrows in the ground shader, crops as `MultiMesh` rows in four growth stages (wheat, cabbage, flax, pumpkin), scarecrow, `hay_stack`, `hay_bale`, wagon.
 3. The windmill (`mill_tower` + `mill_blades`, turning slowly) as landmark of one farm in three, visible from the road.
 4. Barns and farmhouses from the kit, furnished in S3-30.
@@ -659,13 +659,13 @@ gate: -
 
 ---
 
-### S3-29 Temple and chapel
+### S3-29 The temple
 needs: S1-23
-owns: `tools/world3d/sets/temple.py`, `data/world3d/sets/temple.json`, `assets/world3d/sets/temple/*`, `tools/world3d/sets/chapel.py`, `data/world3d/sets/chapel.json`, `assets/world3d/sets/chapel/*`
+owns: `tools/world3d/sets/temple.py`, `data/world3d/sets/temple.json`, `assets/world3d/sets/temple/*`
 size: L
 gate: -
 
-**Goal** `temple` and `chapel` from `SETS.md`, finished and in the game.
+**Goal** `temple` from `SETS.md`, finished and in the game. Villages get no chapel (owner, 28 December).
 
 **Read first** `SETS.md` 1 and the rows of these sets. `GUIDE.md` 6 and 7. `MODELS.md`. The script of the finished set that is most like them. `reference_art/` folders that fit the trade.
 
@@ -673,11 +673,10 @@ gate: -
 1. For each set the whole recipe of `GUIDE.md` 7, one set after the other. Commit after each; if you have to stop, `release` with the names of the finished ones.
 2. Notes:
    - `temple`: the nave is 5.5 high; a round window over the altar throws coloured light on the floor by day (bake it into group C and drive C with the sun's height); a hundred small candles are one mesh.
-   - `chapel` is the temple of villages (same type, so it is a finished set too): simple benches, altar candles, one flower bowl, a bell gable.
 3. Look at all sets of this task on one sheet, closed and open, at night: each must have its own light and colour. Two that look alike: change the weaker one.
 
 **Checks**
-- `python tools/world3d/check_set.py temple chapel`: GATE PASS for each, smooth and blocky.
+- `python tools/world3d/check_set.py temple`: GATE PASS, smooth and blocky.
 - Night critic PASS and a fresh reviewer's PASS for each; the sheet in the proof.
 - `check.ps1 -Only "world3d"` passes.
 

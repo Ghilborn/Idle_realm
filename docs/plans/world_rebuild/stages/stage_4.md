@@ -4,7 +4,7 @@
 
 There is no biome called forest in the game: the meadow has woods in it (`TREE` cells, noise `forest`). This stage makes both.
 
-**Side by side:** trees (S4-01, S4-02), ground cover (S4-04, S4-05), water (S4-07) and creatures (S4-12) are independent.
+**Side by side:** trees (S4-01, S4-02), ground cover (S4-04, S4-05) and water (S4-07) are independent. Creatures (S4-12) are out of this plan: the owner makes them a project of their own afterwards (28 December).
 
 ---
 
@@ -248,33 +248,8 @@ gate: -
 
 ---
 
-### S4-12 Creatures and the sockets
-needs: S3-35
-owns: `scripts/world3d/actor_3d.gd`, `scripts/world3d/actor_model.gd`, `tools/world3d/add_actor.py`, `data/world3d/actors.json`, `docs/plans/world_rebuild/ADD_A_MODEL.md`
-size: L
-gate: -
-
-**Goal** The owner drops in a model of the horse or an enemy and it lives in the game within minutes.
-
-**Read first** `GUIDE.md` 5.6. `scripts/combat/monster.gd` (which animations it plays), `scripts/hero/horses.gd`, `scripts/actors/horse_mount.gd`, `scripts/actors/animal.gd`. Models that exist: `reference_art/enemies/beach/`, `reference_art/models/`.
-
-**Steps**
-1. `ActorModel`: loads a `.glb` from `actors.json`, scales it to `height`, plays clips by the map `anims` with 0.15 s blending, speed fitted to the walking speed so feet do not slide, attack timed so the hit falls on the game's hit frame, death stays on the last frame, hit flash, tint and size for breeds and elites, corrupted look (`shaders/corrupted_monster.gdshader` as the model).
-2. Held weapons: a socket bone and a second `.glb`.
-3. The horse: a socket for the rider, the hero's riding pose (if there is no clip for it, bend the sit pose), coat and mane tints as in `Horses.dress`, saddle as its own mesh; the mule the same.
-4. `add_actor.py <file.glb> --id=draugr --height=1.8 [--map=stance:Idle,...]`: checks the contract (feet at 0, facing, one skeleton, triangles, texture size, clips), makes the lighter copies, writes the entry and a contact picture. It says in plain words what is wrong with a file.
-5. `ADD_A_MODEL.md`: one page for the owner and the agents: what the file must be like, the one command, how to look at it (`--view3d=1 --monster=<id>`).
-6. Try it with one existing model (for example the draugr's `.glb` in `reference_art/enemies/beach/`, if it has a skeleton; else a townsperson).
-7. Shared for all, cards too: contact shadow, dust at feet, splash in water, eyes that shine at night for beasts (two tiny points).
-
-**Checks**
-- `add_actor.py` accepts the test model and refuses three broken ones with a clear sentence each.
-- Pictures: the model fighting the hero by day and by torchlight.
-
----
-
 ### S4-13 The meadow is judged
-needs: S4-05, S4-06, S4-08, S4-09, S4-10, S4-11, S4-12
+needs: S4-05, S4-06, S4-08, S4-09, S4-10, S4-11
 owns: `data/world3d/shots.json`, `docs/plans/world_rebuild/critic_meadow.md`, `data/world3d/scatter.json`
 size: L
 gate: -

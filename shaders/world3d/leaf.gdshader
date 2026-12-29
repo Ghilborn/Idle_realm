@@ -76,20 +76,22 @@ void vertex() {
 	vec2 w_dir = length(w3_wind.xy) > 0.001 ? normalize(w3_wind.xy) : vec2(0.8944, -0.4472);
 	// Rigid-crown elastic tree bend:
 	// - Daytime breeze stays calm & smooth (matching approved Daytime Tree Wind v2).
-	// - Storm gusts (`w3_wind.z > 0.72`) bend the whole tree over and HOLD the lean for long 3-5s gusts
-	//   while buffeting/shaking tightly around the held lean angle!
+	// - Storm (`w3_wind.z > 0.80`) runs a traveling 6.2s gust plateau that ramps up (~0.7s),
+	//   HOLDS the whole tree bent over and shaking tightly (~3.8s), then releases (~0.9s)!
 	// - Uses true 2D rotation around the cross-wind axis so windward branches lift & leeward branches dip
 	//   (ZERO horizontal shear or rubber-warping!).
-	float storm_k = smoothstep(0.72, 1.15, w3_wind.z);
+	float storm_k = smoothstep(0.75, 0.96, w3_wind.z) * smoothstep(0.70, 0.95, w3_wind.w);
 	float wave = TIME * 0.85 - dot(foot.xz, w_dir) * 0.20;
 	float breeze_gust = 0.50 + 0.50 * mix(sin(TIME * 0.72 + tree_seed * TAU), sin(wave) * 0.74 + sin(wave * 2.0 + 1.2) * 0.26, w3_wind.w);
 	float breeze_sway = sin(TIME * 1.38 + tree_seed * TAU) * 0.24 + sin(TIME * 0.64 + tree_seed * 4.7) * 0.14;
 	float breeze_ang = w3_wind.z * (0.48 * breeze_gust + breeze_sway * (0.45 + 0.55 * w3_wind.w)) * 0.105;
 
-	// Storm: `w3_wind.z` holds a 3-5s high plateau from Weather3D; add tight turbulent buffeting tremor while held bent!
-	float hold_k = clamp((w3_wind.z - 0.55) / 1.15, 0.0, 1.25);
+	// Traveling 6.2s storm gust wave across the town (ramps up, holds bent & shaking 3.8s, releases).
+	float gust_t = mod(TIME - dot(foot.xz, w_dir) * 0.045, 6.2);
+	float plateau = smoothstep(0.15, 0.85, gust_t) * (1.0 - smoothstep(4.55, 5.45, gust_t));
+	float hold_k = 0.22 + 0.95 * plateau;
 	float buffet = sin(TIME * 8.4 + tree_seed * 19.3) * 0.022 + sin(TIME * 13.6 + tree_seed * 7.1) * 0.014 + sin(TIME * 4.5 + tree_seed * 3.7) * 0.018;
-	float storm_ang = hold_k * 0.215 + buffet * (0.45 + 0.85 * hold_k);
+	float storm_ang = hold_k * 0.215 + buffet * (0.35 + 0.90 * plateau);
 
 	float base_ang = mix(breeze_ang, storm_ang, storm_k);
 	// Smooth elastic bend through lower trunk (0..1.75m), then rigid crown tilt above so foliage never shears or warps!
@@ -102,12 +104,12 @@ void vertex() {
 	float du = (u_along * ca + v_piv * sa) - u_along;
 	float dv = (-u_along * sa + v_piv * ca) - v_piv;
 	vec2 cross_w = vec2(-w_dir.y, w_dir.x);
-	float cross_shake = sin(TIME * mix(1.05, 5.4, storm_k) + tree_seed * 9.3) * mix(0.018, 0.032, storm_k) * hold_k * bend_t * v_piv;
+	float cross_shake = sin(TIME * mix(1.05, 5.4, storm_k) + tree_seed * 9.3) * mix(0.018, 0.032, storm_k) * mix(w3_wind.z, hold_k, storm_k) * bend_t * v_piv;
 	vec3 move = vec3(w_dir.x * du + cross_w.x * cross_shake, dv, w_dir.y * du + cross_w.y * cross_shake);
 
 	// Tight crisp micro-flutter strictly on leaf sprigs/tufts (capped small so leaves stay locked onto branches!).
-	float beat = TIME * (4.4 + 5.2 * min(w3_wind.z, 1.8)) + UV2.y * TAU;
-	float flutter_amp = (1.0 - far) * leafy * (tuft || twig ? min(UV2.x, 0.45) * 0.042 : min(UV2.x, 0.12) * 0.28) * (0.25 + 0.65 * min(w3_wind.z, 1.6));
+	float beat = TIME * (4.4 + 5.2 * (w3_wind.z + 0.65 * storm_k * plateau)) + UV2.y * TAU;
+	float flutter_amp = (1.0 - far) * leafy * (tuft || twig ? min(UV2.x, 0.45) * 0.042 : min(UV2.x, 0.12) * 0.28) * (0.25 + 0.65 * (w3_wind.z + 0.55 * storm_k * plateau));
 	move += flutter_amp * vec3(sin(beat + foot.x), cos(beat * 1.3 + foot.z) * 0.50, sin(beat * 0.9 + UV2.y * 12.0));
 	if (ribbon) {  // hanging willow strands swing cleanly below the bending crown
 		float down = floor(UV2.y) / 63.0;

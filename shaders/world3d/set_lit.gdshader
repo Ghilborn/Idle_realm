@@ -83,11 +83,13 @@ void vertex() {
 			vec3 piv = MODEL_MATRIX[3].xyz;
 			float seed = fract(sin(dot(piv.xz, vec2(12.9898, 78.233))) * 43758.5453);
 			// Holds blown-back angle during 3-5s storm gusts while chattering/buffeting tightly on its iron rings!
-			float storm_k = smoothstep(0.72, 1.15, w3_wind.z);
+			float storm_k = smoothstep(0.75, 0.96, w3_wind.z) * smoothstep(0.70, 0.95, w3_wind.w);
 			float breeze_a = sin(TIME * 2.6 + seed * 6.283) * (0.05 + 0.18 * w3_wind.z) + 0.10 * w3_wind.z;
-			float hold_k = clamp((w3_wind.z - 0.55) / 1.15, 0.0, 1.25);
+			float gust_t = mod(TIME - dot(piv.xz, w3_wind.xy) * 0.045, 6.2);
+			float plateau = smoothstep(0.15, 0.85, gust_t) * (1.0 - smoothstep(4.55, 5.45, gust_t));
+			float hold_k = 0.22 + 0.95 * plateau;
 			float chatter = sin(TIME * 8.5 + seed * 17.1) * 0.055 + sin(TIME * 13.2 + seed * 5.3) * 0.035;
-			float storm_a = hold_k * 0.52 + chatter * (0.4 + 0.7 * hold_k);
+			float storm_a = hold_k * 0.52 + chatter * (0.35 + 0.75 * plateau);
 			float ang = clamp(mix(breeze_a, storm_a, storm_k), -0.78, 0.78);
 			float sa = sin(ang);
 			float ca = cos(ang);

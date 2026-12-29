@@ -17,6 +17,7 @@ const LIGHT := 2  # up to this quality step every tuft has fewer and wider blade
 const UNDER := 0.2  # share of its tufts that a place wholly behind crowns keeps: what glints through between the leaves
 const CLEAR := 6.0  # units on the screen round the hero where nothing is left out: crowns open there
 const TALL_FROM := 1.0  # a tuft whose patch is longer stands high enough to show how its blades bend
+const BESIDE := 12  # tufts more on each side of a cell where a field ends
 const RAMP := 0.85  # cells over which a patch falls to what lies round it
 
 var ground: Ground3D
@@ -168,10 +169,28 @@ func _cell(job: Dictionary, corner: Vector2i, q: Vector2i) -> void:
 	var first := Vector2(float(seed_ & 0xFFFF), float((seed_ >> 16) & 0xFFFF)) / 65536.0
 	# how far each side is from lower grass: the 2D game lets long blades fall over a cell there
 	var low := [kinds[here - 1] < kind, kinds[here + 1] < kind, kinds[here - SIDE] < kind, kinds[here + SIDE] < kind]
+	var on_field := Crops3D.field_cells(ground.world.generator, cell) if kind == MEADOW and ground.world != null else {}
+	var field := on_field.has(cell)
+	if field:  # long grass leans against the bank of a field, here thick, there thin
+		for w in 4:
+			var way: Vector2i = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP][w]
+			if on_field.has(cell + way):
+				continue
+			for n in BESIDE:
+				var die := fposmod(first.x * 5.7 + n * 0.6180340 + w * 0.29, 1.0)
+				var s := (n + fposmod(first.y * 3.1 + n * 0.7548777, 1.0)) / BESIDE
+				var thick := 0.5 + 0.5 * sin((cell.x + cell.y + s) * 1.7 + 2.0 * sin(cell.x * 0.9 - cell.y * 0.7))
+				var p := Vector2(0.5, 0.5) + Vector2(way) * (0.5 - (Crops3D.BANK + 0.07) * die) + Vector2(way.y, way.x).abs() * (s - 0.5)
+				var list: PackedFloat32Array = job.lists[n & 3]
+				list.append_array([1.0, 0.0, 0.0, q.x + p.x, 0.0, 1.0, 0.0, Ground3D.TURF * 0.5, 0.0, 0.0, 1.0, q.y + p.y,
+					lerpf(0.13, 0.22, die) + 0.15 * thick * fposmod(die * 7.3, 1.0), fposmod(die * 13.7, 1.0), 0.0, 0.45])
+				job.lists[n & 3] = list
 	for n in many:
 		# (the R2 row: evenly strewn, without lines or lumps, begun elsewhere in every cell)
 		var x := fposmod(first.x + n * 0.7548777, 1.0)
 		var z := fposmod(first.y + n * 0.5698403, 1.0)
+		if field and Crops3D.in_earth(on_field, Vector2(cell) + Vector2(x, z)):
+			continue
 		var dice := fposmod(first.x * 7.3 + n * 0.6180340, 1.0)
 		var high := lerpf(about[1], about[2], dice * dice)
 		var patch: float = about[3]
@@ -463,4 +482,4 @@ static func world_length(world: WorldMap, cell: Vector2i) -> int:
 					return TALL
 				if n > -0.10 or TerrainArt._v4_is_long(gen, cell):
 					return MEADOW
-	return LAWN
+	return MEADOW if Crops3D.by_field(gen, cell) else LAWN  # (nobody mows along a field)

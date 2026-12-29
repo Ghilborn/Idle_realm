@@ -110,14 +110,8 @@ void fragment() {
 		n = normalize(texture(tufts_nrm, uv).xyz * 2.0 - 1.0);
 		n = normalize(n + vec3(0.0, 0.30, 0.0));
 		alb = px.rgb;
-		if (own.z < 5.5) {
-			alb *= mix(vec3(0.80, 0.66, 0.46), vec3(1.06, 0.95, 0.76), clamp(drift * 0.75 + own.y * 0.35, 0.0, 1.0)) * (0.94 + 0.16 * wave);
-			shade = mix(own.w > 0.5 ? 0.46 : 0.18, 1.06, smoothstep(own.w > 0.5 ? 0.05 : 0.45, 0.98, up));  // the deeper, the less sky
-		} else {
-			alb *= vec3(0.84, 0.98, 1.05);  // (the lawn's own green)
-			n = normalize(n + vec3(0.0, 1.2, 0.0));
-			shade = mix(0.72, 1.12, smoothstep(0.0, 0.25, up));
-		}
+		alb *= mix(vec3(0.80, 0.66, 0.46), vec3(1.06, 0.95, 0.76), clamp(drift * 0.75 + own.y * 0.35, 0.0, 1.0)) * (0.94 + 0.16 * wave);
+		shade = mix(own.w > 0.5 ? 0.46 : 0.18, 1.06, smoothstep(own.w > 0.5 ? 0.05 : 0.45, 0.98, up));  // the deeper, the less sky
 	}
 	vec3 sky = mix(w3_sky, NIGHT * dot(w3_sky, vec3(0.30, 0.45, 0.25)), 0.85 * dim) * (1.0 + 0.6 * dim);
 	vec3 lit = sky * (0.72 + 0.28 * n.y);
@@ -130,7 +124,7 @@ void fragment() {
 	ROUGHNESS = 0.75;
 	SPECULAR = 0.2;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	EMISSION = alb * (lit + lamp * 0.8) * shade;
+	EMISSION = alb * (lit + lamp * 0.55) * shade;
 }
 
 void light() {

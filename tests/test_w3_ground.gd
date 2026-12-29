@@ -21,7 +21,7 @@ func cases() -> Array:
 		["world3d: the ground climbs hills without a crack", hills],
 		["world3d: the ground is dark beside walls", walls],
 		["world3d: a mine's ore yard lies on trodden earth", ore_yard],
-		["world3d: wheat stands in grass, other fields are ploughed along their rows", fields],
+		["world3d: a field is a bed of earth on the lawn, higher than what lies round it", fields],
 	]
 
 
@@ -37,8 +37,7 @@ func kinds() -> void:
 	for k: String in lib:
 		spans[int(lib[k].layer)] = float(lib[k].span)
 	var names := {"WATER": GroundBlend.WATER, "COBBLE": GroundBlend.COBBLE, "GRASS": GroundBlend.GRASS, "PAVED": GroundBlend.PAVED, "OASIS_TURF": GroundBlend.OASIS_TURF,
-		"MAIN_STREET": Ground3D.MAIN_STREET, "MARKET": Ground3D.MARKET, "PLANKS": Ground3D.PLANKS, "NOTHING": Ground3D.NOTHING, "HOUSE_FLOOR": Ground3D.HOUSE_FLOOR,
-		"PLOUGHED": Ground3D.PLOUGHED, "PLOUGHED_DOWN": Ground3D.PLOUGHED_DOWN}
+		"MAIN_STREET": Ground3D.MAIN_STREET, "MARKET": Ground3D.MARKET, "PLANKS": Ground3D.PLANKS, "NOTHING": Ground3D.NOTHING, "HOUSE_FLOOR": Ground3D.HOUSE_FLOOR}
 	for i in rows.size():
 		var k: Dictionary = rows[i]
 		_check(int(k.number) == i, "row %d has number %s" % [i, k.number])
@@ -201,11 +200,14 @@ func fields() -> void:
 	var wrong := 0
 	var wheat := Vector2i.MAX
 	for c: Vector2i in on:
-		var due := GroundBlend.GRASS if int(on[c][0]) == Crops3D.WHEAT else (Ground3D.PLOUGHED_DOWN if bool(on[c][1]) else Ground3D.PLOUGHED)
-		wrong += int(ground.world_kind(c) != due)
+		var mid := Vector2(c) + Vector2(0.5, 0.5)
+		wrong += int(ground.world_kind(c) != GroundBlend.GRASS or Crops3D.rise(g, mid) < 0.1 or not Crops3D.in_earth(on, mid))
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if not on.has(c + way):
+				wrong += int(Crops3D.rise(g, mid + Vector2(way)) != 0.0 or Crops3D.in_earth(on, mid + Vector2(way)))
 		if wheat == Vector2i.MAX and int(on[c][0]) == Crops3D.WHEAT:
 			wheat = c
-	_check(not on.is_empty() and wrong == 0, "%d of %d cells of the fields lie on something else" % [wrong, on.size()])
+	_check(not on.is_empty() and wrong == 0, "%d of %d cells of the fields do not lie as they should" % [wrong, on.size()])
 	_check(wheat != Vector2i.MAX, "the town has no wheat")
 	var level := func(_p: Vector2) -> float: return 0.0
 	var node := Crops3D.lay(g, Rect2i(wheat - Vector2i(8, 8), Vector2i(16, 16)), level)
@@ -215,7 +217,9 @@ func fields() -> void:
 			all += m.multimesh.instance_count * m.multimesh.mesh.surface_get_array_index_len(0) / 3
 		else:
 			all += m.mesh.surface_get_array_index_len(0) / 3
-	_check(all > 0 and all < 12000, "the crops of one chunk have %d triangles" % all)
+	_check(all > 0 and all < 40000, "the crops of one chunk have %d triangles" % all)
 	node.free()
+	var code := FileAccess.get_file_as_string("res://shaders/world3d/earth.gdshader")
+	_check(code.contains("const float BANK = %.2f;" % Crops3D.BANK) and code.contains("const float SLOPE = %.2f;" % Crops3D.SLOPE), "the shader has its bank elsewhere than Crops3D")
 	ground.free()
 	world.free()

@@ -2,8 +2,7 @@
 
   blender -b --python tools/world3d/fine/wheat.py -- [--spp=48]
 
-Eight tiles of 256 x 512, four to a row: six tufts of wheat (stalks, dry leaves, ears of single grains with their beards), and two of what grows at
-the edge of a field (long grass, dry blades, a poppy or two). Each shows 0.70 x 1.40 units of the picture's plane, its foot 0.12 over the lower edge.
+Eight tiles of 256 x 512, four to a row: tufts of wheat (stalks, dry leaves, ears of single grains with their beards). Each shows 0.70 x 1.40 units of the picture's plane, its foot 0.12 over the lower edge.
 Writes assets/world3d/crops/wheat.png (colour x how open it lies, and what is there) and wheat_nrm.png (how it faces in the world, red = x, green = up, blue = z)."""
 import bpy, math, os, sys
 import numpy as np
@@ -24,7 +23,6 @@ def srgb(h):
 
 
 DEEP, STRAW, GOLD, PALE = (srgb(c) for c in ('#7a4f1c', '#b98a3c', '#c98724', '#f3cf78'))
-LEAF, FRESH, DRY, POPPY = (srgb(c) for c in ('#3f6a22', '#6f9a34', '#b7a45c', '#c8321c'))
 
 
 def add(v, f, c):
@@ -131,37 +129,6 @@ def wheat(n):
             ribbon(foot + out * z ** 2 + (0, 0, z * (high - .17)) + w * L * q * .75 + np.array([0, 0, 1.]) * L * (q * 1.0 - 1.25 * q ** 2), .0085, STRAW * .9, PALE * .85)
 
 
-def edge(n, poppies):
-    for k in range(n):
-        s = G.uniform(-1, 1)
-        foot = RIGHT * s * .24 + np.array([EYE[0], EYE[1], 0]) / .866 * G.uniform(-.08, .08)
-        a = G.uniform(0, math.tau)
-        w = np.array([math.cos(a), math.sin(a), 0]) * G.uniform(.03, .16)
-        L = (G.uniform(.10, .24) if k % 4 else G.uniform(.26, .44)) * (1 - .55 * abs(s) ** 2)
-        t = np.linspace(0, 1, 8)[:, None]
-        dry = G.random() < .14
-        c = DRY if dry else LEAF + (FRESH - LEAF) * G.random()
-        ribbon(foot + w * t ** 2 + np.array([0, 0, 1.]) * L * (t - .28 * t ** 3), G.uniform(.006, .0105), c * .70, c * 1.1)
-    for k in range(poppies):
-        foot = RIGHT * G.uniform(-.17, .17)
-        L = G.uniform(.30, .42)
-        t = np.linspace(0, 1, 6)[:, None]
-        top = foot + np.array([.03, -.02, 0]) + (0, 0, L)
-        tube(foot + np.array([.03, -.02, 0]) * t ** 2 + np.array([0, 0, L]) * t, .0032, LEAF, FRESH, 5)
-        for j in range(4):
-            q = j * math.pi / 2 + .4
-            e = unit(np.array([math.cos(q), math.sin(q), .55]))
-            a, b = frame(e)
-            v, c = [], []
-            for i in range(5):
-                for m in range(5):
-                    u, x = i / 4, (m - 2) / 2
-                    v.append(top + e * .044 * u * (1 - .15 * x * x) + a * x * .030 * math.sin(math.pi * (.18 + .55 * u)) + b * .010 * math.cos(x * 3) * u)
-                    c.append(POPPY * (.35 + .75 * u))
-            add(np.array(v), [(i * 5 + m, i * 5 + m + 1, i * 5 + m + 6, i * 5 + m + 5) for i in range(4) for m in range(4)], np.array(c))
-        grain(top - (0, 0, .002), np.array([0, 0, 1.]), .014, .008, LEAF * .3)
-
-
 def matter(facing):
     m = bpy.data.materials.new('m')
     m.use_nodes = True
@@ -236,7 +203,7 @@ for i in range(int(O.get('tiles', 8))):
     G = np.random.default_rng(40 + i)
     V.clear(), F.clear(), C.clear()
     N[0] = 0
-    wheat(16) if i < 6 else edge(64, 3 if i == 7 else 0)
+    wheat(16)
     me = bpy.data.meshes.new('t')
     me.from_pydata(np.concatenate(V).tolist(), [], F)
     k = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')

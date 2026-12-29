@@ -559,6 +559,11 @@ func place_of(walker: Walker, shift_px := Vector2.ZERO) -> Vector3:
 ## How high the foot of a thing or a plant stands: on the ground as it is drawn. `place`: in cells, where cell (x, y) reaches from x to x + 1.
 ## What stands on a pier or lies in the water keeps the height of the land.
 func foot_at(place: Vector2) -> float:
+	return land_at(place) + Crops3D.rise(world.generator, place)
+
+
+## The same without the earth of the fields.
+func land_at(place: Vector2) -> float:
 	var c := Vector2i(place.floor())
 	var kind := ground.kind_drawn(c) if ground != null else Ground3D.NOTHING
 	if kind in [Ground3D.NOTHING, Ground3D.PLANKS, GroundBlend.WATER, GroundBlend.SWAMP_WATER]:
@@ -568,13 +573,16 @@ func foot_at(place: Vector2) -> float:
 
 ## The ground as it is drawn dips at paths and shores and bends between the cells: how much higher or lower than reckoned a walker stands.
 func settle(p: Vector3, walker: Walker) -> float:
-	if ground == null or world.generator.hills == null or Upstairs.is_upstairs(walker.cell) or walker._deck_px() != 0.0:
+	if ground == null or Upstairs.is_upstairs(walker.cell) or walker._deck_px() != 0.0:
 		return 0.0
 	var place := Vector2(p.x, p.z) + Vector2(Iso3D.origin)
+	var bed := Crops3D.rise(world.generator, place)
+	if world.generator.hills == null:
+		return bed
 	if ground.kind_drawn(walker.cell) == Ground3D.NOTHING or house_at(walker.cell) != null:
 		return 0.0
 	var deck := swamp.deck_at(walker.cell) if swamp != null else -INF
-	return clampf(maxf(ground.height_at(place), deck) - Iso3D.up_of_px(walker.lift()), -1.0, 1.1)
+	return bed + clampf(maxf(ground.height_at(place), deck) - Iso3D.up_of_px(walker.lift()), -1.0, 1.1)
 
 
 ## Which way the ground under a walker faces.

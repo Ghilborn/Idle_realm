@@ -76,6 +76,7 @@ func heads() -> void:
 		world.child_entered_tree.emit(m)
 		others.append(m)
 	others[1].boat_lift = 30.0
+	actors.step(0.0)  # (no time passed: all bodies are made at once, not a few a frame)
 	for turn in 2:  # the hero outside, then in the house: he is always the one who stands right
 		if turn == 1:
 			hero.cell = high.rect.position

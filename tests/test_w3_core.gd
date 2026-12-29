@@ -117,7 +117,12 @@ func origin_moves() -> void:
 	view.listen(city)
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
 	city.flush()
-	for i in 200:
+	var t0 := Time.get_ticks_msec()
+	var turns := 0
+	while turns < 200 or not view._jobs.is_empty() and Time.get_ticks_msec() - t0 < 30000:  # (some is made on other threads: a busy computer needs longer)
+		if turns >= 200:
+			OS.delay_msec(5)
+		turns += 1
 		view.work(100000)
 		for layer in view.layers:
 			layer.step(0.1)

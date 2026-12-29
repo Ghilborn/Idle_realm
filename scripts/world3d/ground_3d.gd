@@ -43,8 +43,6 @@ const PLANKS := 22
 const NOTHING := 23
 const DESERT_STREETS: Array[int] = [25, 26, 27]  # main street, side street and market of a desert city (DesertCity)
 const DESERT_LANE := 28
-const PLOUGHED := 29  # a field with its furrows along x
-const PLOUGHED_DOWN := 30  # and along y
 const HOUSE_FLOOR := 24  # boards like PLANKS, but they end inside the walls: what lies round the house wins the border
 
 signal kerb_known(chunk: Vector2i)  ## the kerb of a chunk of a town can be laid (again)
@@ -1056,10 +1054,7 @@ func _street(gen: WorldGenerator, town: SettlementTown, cell: Vector2i) -> int:
 ## Tile.SAND: fields, quarries, beaches, the banks of lakes and rivers.
 func _bare(gen: WorldGenerator, cell: Vector2i, biome: int) -> int:
 	if TerrainArt.field_tile(gen, cell) != TerrainArt.NONE:
-		var on: Array = Crops3D.fields(gen, Rect2i(cell, Vector2i.ONE)).get(cell, [Crops3D.WHEAT + 1, false])
-		if int(on[0]) == Crops3D.WHEAT:
-			return GroundBlend.GRASS  # (between the stalks nobody sees the soil, and at the edge of the field grass grows up to them)
-		return PLOUGHED_DOWN if bool(on[1]) else PLOUGHED
+		return GroundBlend.GRASS  # (its earth lies on the lawn: Crops3D)
 	if gen.is_quarry(cell):
 		return GroundBlend.DIRT
 	if gen.is_finite_continent() and gen.continent.is_beach(cell):
@@ -1113,19 +1108,14 @@ func world_solid(cell: Vector2i) -> float:
 ## Beside a kerb the ground ends in a straight line.
 func world_ragged(cell: Vector2i) -> float:
 	var town := TerrainArt.town_at(world.generator, cell) if _town_near else null
-	var least := 1.0
-	if town != null and not town.field_cells.is_empty():  # a plough goes in straight lines
-		for d: Vector2i in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			if town.field_cells.has(cell + d):
-				least = 0.22
 	if town == null or town.street_kerbs.is_empty():
-		return least
+		return 1.0
 	for y in range(-1, 2):
 		for x in range(-1, 2):
 			var c := cell + Vector2i(x, y)
 			if town.street_kerbs.has(c) or town.island_pieces.has(c):
 				return 0.0
-	return least
+	return 1.0
 
 
 # --- Shared things ---------------------------------------------------------------------------------------------------

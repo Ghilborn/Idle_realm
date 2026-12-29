@@ -280,6 +280,7 @@ func step(delta: float) -> void:
 	_shine_open.set_shader_parameter("power", 0.45 * float(view.clock.now.lamps))
 	_burn()
 	_blow()
+	Crops3D.earth().set_shader_parameter("origin", Vector2(posmod(Iso3D.origin.x, 1024), posmod(Iso3D.origin.y, 1024)))
 	Crops3D.stuff().set_shader_parameter("origin", Vector2(posmod(Iso3D.origin.x, 1024), posmod(Iso3D.origin.y, 1024)))
 	if _drawn_for != Quality3D.step:  # (another step has more or fewer flowers)
 		if _drawn_for >= 0:
@@ -423,7 +424,7 @@ func _mark(chunk: Vector2i) -> void:
 	if _crops.has(chunk):
 		(_crops[chunk] as Node).queue_free()
 		_crops.erase(chunk)
-	var grown := Crops3D.lay(world.generator, Rect2i(chunk * n, Vector2i(n, n)), _foot)
+	var grown := Crops3D.lay(world.generator, Rect2i(chunk * n, Vector2i(n, n)), view.land_at if view != null else _foot)
 	if grown != null:
 		grown.position = Iso3D.place(chunk * n, 0.0)
 		add_child(grown)

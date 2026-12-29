@@ -167,7 +167,19 @@ func dungeon_walls() -> void:
 	_check(Dungeons.is_dungeon(hero.cell), "no mine in this world")
 	var walls := _compare(func(c: Vector2i) -> Variant: return not world.generator.is_walkable(c) if world.view_tile(c) != WorldGenerator.Tile.FLOOR else false)
 	_check(walls > 50, "only %d walls round the hero underground" % walls)
-	_check(not _keeper().flames.is_empty(), "no torch on the walls of the mine")
+	var cave: Cave3D  # (it hangs the torches of a mine and lights them)
+	for l in view.layers:
+		if l is Cave3D:
+			cave = l
+	var t0 := Time.get_ticks_msec()
+	while not cave._jobs.is_empty() and Time.get_ticks_msec() - t0 < 30000:  # (its rock is made on other threads)
+		OS.delay_msec(5)
+		cave.step(0.0)
+	var lamps := 0
+	for key: Variant in cave._fires._places:
+		lamps += (cave._fires._places[key].lamps as Array).size()
+	_check(lamps > 0, "no torch lights the mine")
+	_check(view.grid.lamps().size() >= lamps, "only %d of the mine's %d lamps shine" % [view.grid.lamps().size(), lamps])
 	_shut()
 
 

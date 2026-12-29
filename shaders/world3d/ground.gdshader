@@ -228,15 +228,16 @@ float _cl_noise(vec2 p) {
 }
 
 float _cloud_bank(vec2 c, vec2 drift) {
-	// Fewer, larger sweeping cumulus cloud silhouettes (~18-22 cells wide) with soft organic billowing edges.
-	vec2 p = c / 18.0 - drift;
+	// Fewer, large coherent cumulus banks (~18-24 cells wide) with smooth organic billowing edges (zero blockiness!).
+	vec2 p = c / 16.0 - drift;
 	vec2 warp = vec2(
-		_cl_noise(p * 0.95 + vec2(3.1, 7.4)) - 0.5,
-		_cl_noise(p * 0.95 + vec2(11.7, 2.3)) - 0.5
-	) * 0.55;
-	float base = _cl_noise(p + warp);
-	float lobe = _cl_noise((p + warp * 0.7) * 1.85 + vec2(5.2, 9.1));
-	return base * 0.80 + lobe * 0.20;
+		_cl_noise(p * 0.85 + vec2(3.1, 7.4)) - 0.5,
+		_cl_noise(p * 0.85 + vec2(11.7, 2.3)) - 0.5
+	) * 0.72;
+	vec2 q = p + warp;
+	float wave = 0.5 + 0.5 * sin(q.x * 2.15 - q.y * 1.35 + (_cl_noise(q * 0.9 + vec2(2.7, 5.1)) - 0.5) * 2.4);
+	float puff = _cl_noise(q * 1.55 + vec2(5.2, 9.1));
+	return wave * 0.72 + puff * 0.28;
 }
 
 // The backs of sand at a place: how they face (x, z), how high, how open. Two copies lie in slow patches, so none is seen twice.
@@ -699,11 +700,11 @@ void fragment() {
 	sunny = 1.0;
 	if (cloud_shadow > 0.01) {
 		// Smooth, sweeping cumulus cloud shadows (fewer, larger coherent clouds + wide golden sunbreaks, zero blockiness).
-		vec2 w_drift = w3_wind.xy * TIME * (0.075 + 0.045 * w3_wind.z);
+		vec2 w_drift = w3_wind.xy * TIME * (0.20 + 0.10 * w3_wind.z);
 		float cl = _cloud_bank(c, w_drift);
-		float cl_mask = smoothstep(0.42, 0.56, cl) * cloud_shadow * (1.0 - dim * 0.75);
-		sunny *= 1.0 - 0.95 * cl_mask;
-		lit *= mix(vec3(1.0), vec3(0.48, 0.58, 0.80), cl_mask * 0.74);
+		float cl_mask = smoothstep(0.42, 0.65, cl) * cloud_shadow * (1.0 - dim * 0.75);
+		sunny *= 1.0 - 0.94 * cl_mask;
+		lit *= mix(vec3(1.0), vec3(0.50, 0.60, 0.78), cl_mask * 0.72);
 	}
 	if (relief >= 0.0 && !blocky) {  // three steps along the pictures towards the sun
 		vec3 to_sun = -w3_sun_dir;

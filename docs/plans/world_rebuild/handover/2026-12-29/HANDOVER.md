@@ -84,3 +84,13 @@ Snow caps on mountains (S5-07), the six outdoor models, the low walls round open
 - What each room holds: `tools/world3d/furnish_sets.py` (laid over `furnish_types.py`; run `python tools/world3d/furnish_types.py`). `INSTEAD` turns small leftover rooms into the main room, `"merge"` joins rooms of one kind that touch (`InteriorLayout._merge_rooms`), `MORE` gives barns and stables an earth floor (`floor_earth`) and log walls (`finish: log`, only where the house is log).
 - Eleven new shared pieces: `tools/world3d/fine/rooms.py` (tiles `rooms_a`, `rooms_b` = layers 9 and 10 of `models_home`).
 - Still open: bank with two counters in two separate wings, hero's homes (chests, his weapons on the walls, figures in armour), horses in the stalls, every floor in pictures, tests for `RoomSets`.
+
+## Added on 29 Dec, late morning
+
+- Everything after commit `ea53375d` is local on `w3-lights`, not pushed: the owner approves first. The review page asks for 29 buildings one by one (every floor), the hero's homes, gate, grotto, crypt, square at night, fishing, food, berries, and whether more buildings should have an upstairs.
+- Owner, 29 Dec: no iron fences inside (jail cells have stone walls, crypt rooms rubble; the railing round the crypt's stair pit is still iron); melee attack animations are out of the plan (hit sparks, dust and shake stay); the corrupted oasis is stopped (`origin/agent/effects-weather` also carries oasis work: ask before merging).
+- Rooms: plans in `tools/world3d/furnish_sets.py` (run `furnish_types.py`), laid out by `room_sets.gd`; `InteriorLayout._upper_wings` fills the wings upstairs; the tavern's plan is laid over its old one (`"after"`). `check_house.gd` allows 100000 triangles for a hall (the castle's upper floor needs 94000).
+- Crypt pieces: `tools/world3d/fine/tomb.py`, then `tools/world3d/pieces/crypt_fine_in.py`. Rooms draw 154-207 calls (goal 120), the hero's homes about 145 and 195-210 thousand triangles (goal 180): to be brought down with the speed work at the end.
+- Fishing: `Hero._open_water` picks where the float lands.
+- Upstairs: 16 of 59 buildings in world 7 and 18 of 65 in world 12 have one. Which types get one, and why inns do not, was not looked into.
+- Tests: the room, crypt, kit, seat, bed, staff and waystone groups pass (23506 checks). The affected check and the full check have not been run on this work. Not looked at: rooms at night, staff walking behind the closed counters, the phone.

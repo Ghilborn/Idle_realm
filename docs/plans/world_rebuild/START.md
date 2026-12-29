@@ -19,6 +19,7 @@ Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings
 | `stages/stage_1.md` to `stage_5.md` | All tasks, step by step | Not needed when you have claimed a task: `board.py show S1-04` prints it. Read the top of a stage file when planning the stage |
 | `SETS.md` | Every building: size, main light, plan, what makes it special; lots; buildings that were dropped | When you make a building, place buildings or change lots |
 | `MODELS.md` | The owner's 91 finished models with size, settings and use; models still wanted | Before you model any furniture, station, prop or plant yourself |
+| `assets/INTERIOR.md` | **Every piece there is for inside a building**, with pictures (`sheet_*.jpg`), and which of two alike to use. `python tools/world3d/asset_list.py --find "bed"` searches it | Before you furnish anything or make any new piece (the owner's rule) |
 | `reference/` | Tested code for the hard parts | When a task says to copy from it. Do not rewrite it |
 | `index.html`, `tavern.py`, `render.py` | The proposal and its demo tavern | To see the look we want |
 

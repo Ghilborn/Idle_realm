@@ -1,5 +1,7 @@
 # Every indoor and decor model there is (27 Dec 2026)
 
+> **Replaced on 29 Dec 2026** by `docs/plans/world_rebuild/assets/INTERIOR.md`, which has the newer pieces and the crypts and mines.
+
 325 models from every branch, each drawn in the game's angle. One picture sheet a group (01 to 13), all numbers in `list.csv` (units, triangles, path, branch).
 
 **The owner's rule: use these before you make anything, and never a plain copy where a better one is here. Recolour and resize to fit the theme.**

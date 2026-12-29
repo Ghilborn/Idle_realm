@@ -46,6 +46,7 @@ Before you know the kind: run it with `plan`, then `w3 show S2-07`. A file you m
 ## Work
 
 - `w3` alone lists its commands. `w3 guide 6.1 8.1` prints only those sections of the guide, `w3 set NAME` a building's row, `w3 test world3d` runs tests, `w3 shot a --set=tavern_hearth --open=1 --hour=22` takes a picture (`/tmp/a.png`): look at your pictures yourself.
+- **Furnishing a building or making a piece: look in `docs/plans/world_rebuild/assets/INTERIOR.md` first** (`python3 tools/world3d/asset_list.py --find "bed"`). Take what is there, recoloured or resized. Only when nothing fits: name what you looked at, make one sample, and after the owner's yes give it a row in `assets/interior.csv`; the test `asset list` fails until it has one.
 - Change only the files under `owns:`. Another file that must change: a small change, named in your proof. A step that turns out wrong: do it the way that works and say so with `w3 note`.
 - `check.ps1 -Only "a,b"` in a task means `w3 test a,b`. `check_set.py`, `build_set.py` and the like: `python3 tools/world3d/...` after `eval "$(w3 env)"`.
 - New tests: a file `tests/test_w3_<area>.gd` with `func cases() -> Array` returning `["world3d: what it shows", function]` rows. They are found by themselves; leave `run_tests.gd` alone.

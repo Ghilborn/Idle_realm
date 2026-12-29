@@ -1,0 +1,301 @@
+kind,id,name,rooms,status,instead,note
+Beds,bed_m,Carved bed,"bedrooms, inns' rooms, any home",use,,Two tiles long; tint the blanket
+Beds,straw_bed_m,"""Straw bed""",,same,bed_m,Only a tinted copy: there is no real straw bed yet
+Beds,bunk_m,"""Bunk""",,same,bed_m,Only a tinted copy: there is no real bunk bed yet
+Beds,sick_bed_m,"""Sick bed""",,same,bed_m,Only a tinted copy: there is no real hospital cot yet
+Beds,home_four_poster,Four-poster frame and curtains,"best bedrooms, castle, manor",use,,Stands round bed_m
+Seats,chair_m,Wooden chair,any table,use,,
+Seats,stool_m,Bar stool,"bars, workbenches, cells",use,,
+Seats,home_armchair,Leather armchair,"living rooms, studies, best bedrooms",use,,
+Seats,fine_bench,Bench with a back,"halls, waiting rooms, chapels as a pew",use,,
+Seats,home_dining_bench,Long bench,"dining tables, taprooms, guard rooms",use,,
+Seats,booth_m,Booth: two benches and a table,taprooms,use,,
+Seats,home_throne,Royal throne,castle,use,,
+Seats,cr_throne,Stone throne,"crypts, warrior halls",use,,"Cold stone twin of the royal one, a different model"
+Seats,armchair,Plain armchair,,instead,home_armchair,
+Seats,settle,Plain settle,,instead,fine_bench,
+Seats,bench,Plain bench,,instead,home_dining_bench,
+Seats,yard_tavern_bench,Plain bench with a mug,,instead,home_dining_bench,
+Tables and desks,home_dining_table,Long dining table,"kitchens, halls, guard rooms, reading rooms",use,,Scales from 0.8 to 1.35
+Tables and desks,table_round_m,Round table,"taprooms, living rooms",use,,
+Tables and desks,table_gambling_m,Gambling table with cards and coins,"taprooms, guard rooms, fighting pit, brothel",use,,
+Tables and desks,home_desk,Writing desk with papers,"studies, offices, reception",use,,
+Tables and desks,home_nightstand,Nightstand,"bedrooms, wards",use,,
+Tables and desks,home_washstand,Washstand with mirror,"bedrooms, wards, brothel",use,,
+Tables and desks,home_sideboard,"Carved sideboard, dressed","dining rooms, halls, landings",use,,Dark: brighten in candlelight
+Tables and desks,home_map_table,War table with map and figures,"castle, barracks, guilds, shipwright's office",use,,
+Tables and desks,small_table,Plain small table,,plain,,No better small square table yet: keep it for small spots
+Tables and desks,side_table,Plain table,,instead,home_dining_table,
+Tables and desks,long_table,Plain long table,,instead,home_dining_table,Still the long board of the taverns outside
+Tables and desks,low_table,Plain low table,,plain,,No better low table yet
+Counters and bars,sn_bar_1,"Bar counter, one tile","taprooms, shops",use,,"One piece per length: sn_bar_2, sn_bar_3, sn_bar_4"
+Counters and bars,sn_bar_2,"Bar counter, two tiles","taprooms, shops",use,,
+Counters and bars,sn_bar_3,"Bar counter, three tiles","taprooms, shops",use,,
+Counters and bars,sn_bar_4,"Bar counter, four tiles","taprooms, shops",use,,
+Counters and bars,bar_corner_m,Bar corner,"taprooms, shops",use,,
+Counters and bars,bar_m,Bar counter block,,instead,sn_bar_1,Shows a joint at every tile; counters are one piece
+Counters and bars,sn_counter,Shop counter,"shops, bank, guild desks",use,,sn_counter_2 is two tiles
+Counters and bars,sn_counter_2,Shop counter with scales,"shops, bank",use,,
+Counters and bars,sn_goods_2,Shop counter with ledger,"shops, offices",use,,
+Counters and bars,dr_bar,Swinging counter door,every counter,use,,With dr_bar_frame
+Counters and bars,bar_gate,Plain counter gate,,instead,dr_bar,
+"Shelves, cupboards and chests",home_wardrobe,Wardrobe,"bedrooms, dressing rooms, barracks",use,,
+"Shelves, cupboards and chests",home_hutch,Kitchen dresser with plates,"kitchens, dining rooms",use,,
+"Shelves, cupboards and chests",home_wine_rack,Wine rack,"cellars, dining rooms, manor, brothel",use,,
+"Shelves, cupboards and chests",bookshelf_m,Bookcase,"studies, libraries, offices, any home",use,,
+"Shelves, cupboards and chests",sn_shelf_jars,Tall shelf with jars and sacks,"shops, pantries, alchemist",use,,
+"Shelves, cupboards and chests",sn_shelf_cloth,Tall shelf with cloth and boxes,"tailor, stores, linen rooms",use,,
+"Shelves, cupboards and chests",sn_shelf_ropes,Tall shelf with ropes and tools,"stores, shipwright, stables",use,,
+"Shelves, cupboards and chests",shelf_bottles_m,Wall shelf with bottles and books,"taprooms, kitchens, alchemist",use,,Hangs on a wall
+"Shelves, cupboards and chests",shelf_herbs_m,Wall shelf with herbs and keys,"kitchens, alchemist, hospital",use,,Hangs on a wall
+"Shelves, cupboards and chests",shelf_plain_m,Empty wall shelf,anywhere,use,,Put small things on it
+"Shelves, cupboards and chests",sn_seeds,Chest of small drawers,"shops, alchemist, scribe",use,,
+"Shelves, cupboards and chests",home_jewel_case,Case with jewels,"bank vault, manor, castle treasury",use,,
+"Shelves, cupboards and chests",chest_m,Iron-bound chest,"bedrooms, any home",use,,"Your treasure chest, the light one"
+"Shelves, cupboards and chests",fine_chest_shut,"Iron-bound chest, fine","treasuries, close views",use,,The same chest in more detail
+"Shelves, cupboards and chests",fine_chest_open,Open chest,"treasuries, stores",use,,
+"Shelves, cupboards and chests",chest,Plain chest,,instead,chest_m,
+"Shelves, cupboards and chests",shelf,Plain shelf,,instead,sn_shelf_jars,
+"Barrels, crates and sacks",home_cask_rack,Two big casks on a rack,"cellars, taprooms, stores",use,,
+"Barrels, crates and sacks",home_barrel_flour,Open barrel of flour,"kitchens, bakeries, stores",use,,
+"Barrels, crates and sacks",home_barrel_grain,Open barrel of grain,"kitchens, stables, stores",use,,
+"Barrels, crates and sacks",st_barrel,Closed barrel,"cellars, stores, docks, corners",use,,Set two or three together for a stack
+"Barrels, crates and sacks",keg,Small keg on its side,"bars, on shelves",use,,
+"Barrels, crates and sacks",cask,"Two casks, plain",,instead,home_cask_rack,
+"Barrels, crates and sacks",barrel,Plain barrel,,instead,st_barrel,
+"Barrels, crates and sacks",yard_barrels_1,Plain barrel,,instead,st_barrel,"Same shape as ""barrel"""
+"Barrels, crates and sacks",yard_barrels_2,Two plain barrels,,instead,st_barrel,
+"Barrels, crates and sacks",yard_barrels_3,Three plain barrels,,instead,st_barrel,"STILL USED in new workshops, castle and warehouse"
+"Barrels, crates and sacks",yard_keg_stack,Plain stacked kegs,,instead,home_cask_rack,
+"Barrels, crates and sacks",fine_crates,Stack of crates with fruit,"stores, shops, kitchens, warehouses",use,,
+"Barrels, crates and sacks",st_crate,Single crate,"stores, corners, warehouses",use,,
+"Barrels, crates and sacks",mi_ore_crate,Crate of ore,,instead,fine_ore_heap,"Plain colours, used nowhere"
+"Barrels, crates and sacks",crate,Plain crate with sack,,instead,st_crate,
+"Barrels, crates and sacks",yard_crates_1,Plain crate,,instead,st_crate,
+"Barrels, crates and sacks",yard_crates_2,Two plain crates,,instead,fine_crates,
+"Barrels, crates and sacks",yard_crates_3,Three plain crates,,instead,fine_crates,
+"Barrels, crates and sacks",fine_sacks,"Sacks, one open with grain","stores, kitchens, stables, barn",use,,
+"Barrels, crates and sacks",fine_one_sack,One tied sack,"corners, stores",use,,
+"Barrels, crates and sacks",sack,Small tied sack,on crates and shelves,use,,
+"Barrels, crates and sacks",st_sack,Tied sack,,instead,fine_one_sack,A second sack of the same kind
+"Barrels, crates and sacks",yard_sacks_1,Plain sack,,instead,fine_one_sack,
+"Barrels, crates and sacks",yard_sacks_2,Two plain sacks,,instead,fine_sacks,
+"Barrels, crates and sacks",yard_sacks_3,Three plain sacks,,instead,fine_sacks,
+"Barrels, crates and sacks",home_basket_fruit,Basket of apples,"kitchens, shops, dining rooms",use,,
+"Barrels, crates and sacks",home_basket_grain,Basket of grain,"kitchens, stores",use,,
+"Barrels, crates and sacks",home_basket_greens,Basket of greens,"kitchens, shops",use,,
+"Barrels, crates and sacks",home_basket_roots,Basket of roots,"kitchens, stores",use,,
+"Barrels, crates and sacks",home_parcels,Wrapped parcels,"shops, warehouse, scribe",use,,
+"Fire, cooking and washing",fireplace_m,Stone fireplace,"living rooms, halls, bedrooms, kitchens",use,,
+"Fire, cooking and washing",home_stove,Iron stove with pipe,"kitchens, workshops, wards, small rooms",use,,
+"Fire, cooking and washing",st_cooking_pot_m,Pot on a tripod over a fire,"kitchens, shacks, camps",use,,
+"Fire, cooking and washing",st_cauldron_m,Bubbling green cauldron,"alchemist, mages' guild",use,,
+"Fire, cooking and washing",home_kitchen_table,Kitchen table with food and pans,kitchens,use,,
+"Fire, cooking and washing",fine_tub,Wooden tub,"kitchens, bath corners, fishmonger, laundry",use,,
+"Fire, cooking and washing",fine_bucket,Bucket of water,"kitchens, stables, washrooms",use,,
+"Fire, cooking and washing",hearth,Plain hearth,,instead,fireplace_m,
+Light,lantern_wall_m,Wall lantern,every room,use,,
+Light,torch_wall_m,Wall torch,"cellars, castle, jail, dungeons, forts",use,,
+Light,floor_light_m,Standing candelabra,"halls, chapels, manor, castle",use,,
+Light,sn_lamp,Green hanging lamp,over counters and worktables,use,,
+Light,candle_stub,Candle on a dish,"every table, nightstands",use,,
+Light,candles_brass,Brass three-arm candlestick,"dining tables, altars, sideboards",use,,
+Light,fine_brazier,Standing brazier with coals,"halls, fighting pit, barracks, forts",use,,
+Light,cr_candle_cluster,Cluster of melted candles,"chapels, brothel, mages' guild, crypts",use,,
+Light,gy_candles,Three candles on stone,,instead,cr_candle_cluster,
+Light,mi_torch_wall,"Wall torch, second version",mines,instead,torch_wall_m,The mines' own; indoors use torch_wall_m
+Light,lantern,Plain lantern,,instead,lantern_wall_m,
+Light,candles,Plain candles,,instead,cr_candle_cluster,
+Light,mi_lantern_hook,Plain hanging lantern,,instead,lantern_wall_m,Used nowhere
+On the walls,portrait_man_m,Portrait of a nobleman,"living rooms, halls, offices, taverns",use,,
+On the walls,portrait_woman_m,Portrait of a noblewoman,"living rooms, halls, bedrooms, taverns",use,,
+On the walls,tapestry_m,Woven tapestry,"halls, castle, best bedrooms",use,,
+On the walls,clock_m,Wall clock,"living rooms, offices, taprooms, shops",use,,
+On the walls,skull_mounted_m,Mounted horned skull,"taprooms, rangers' guild, fighting pit",use,,
+On the walls,shield_swords_m,Shield with crossed swords,"barracks, warriors' guild, castle, fort",use,,
+On the walls,home_coat_hooks,Coats and hat on hooks,"entrances, guard rooms, any home",use,,
+On the walls,home_herb_rail,"Herbs, garlic and roots on a rail","kitchens, alchemist, hospital",use,,
+On the walls,home_key_board,Board of keys,"reception, jail, stables, bank",use,,
+On the walls,home_tool_wall,Rail of tools and horseshoes,"smithy, stables, workshops",use,,
+On the walls,sn_tongs,Board of tongs and hammers,smithy,use,,
+On the walls,sn_horseshoes,Horseshoes on a beam,"smithy, stables",use,,
+On the walls,yard_herbs_hanging,Plain hanging herbs,,instead,home_herb_rail,STILL USED in the kitchens of new homes
+"Rugs, curtains and screens",carpet,Red rug,"living rooms, bedrooms, halls",use,,Any size and tint
+"Rugs, curtains and screens",home_hide_rug,Animal hide,"rangers' guild, bedrooms, taverns, by a fire",use,,
+"Rugs, curtains and screens",home_folding_screen,Painted folding screen,"bedrooms, wards, tailor, brothel",use,,
+"Rugs, curtains and screens",home_mirror,Standing mirror,"bedrooms, tailor, brothel",use,,
+"Rugs, curtains and screens",home_potted_tree,Small tree in a blue pot,"halls, landings, shops, living rooms",use,,
+"Rugs, curtains and screens",dr_curtain,Red curtain,"bedrooms, stages, wards, alcoves",use,,dr_curtain_drawn is tied back
+"Rugs, curtains and screens",dr_curtain_drawn,"Red curtain, tied back","bedrooms, stages, wards",use,,
+"Rugs, curtains and screens",flower_box,Flower box,"windowsills, outside",use,,Plain
+Trade stations,sn_forge_m,Forge,smithy,use,,
+Trade stations,sn_smelter_m,Smelter,smithy,use,,
+Trade stations,sn_anvil,Anvil on a block,smithy,use,,
+Trade stations,sn_bellows,Bellows,smithy,use,,
+Trade stations,sn_quench,Quenching trough,smithy,use,,
+Trade stations,home_grindstone,Grindstone,"smithy, barracks, carpenter",use,,
+Trade stations,st_alchemist_m,Alchemist's bench,"alchemist, mages' guild, hospital",use,,
+Trade stations,st_enchanter_m,Enchanter's bench,mages' guild,use,,
+Trade stations,st_scribe_m,Scribe's bench,"scribe, bank, castle",use,,
+Trade stations,st_fletcher_m,Fletcher's bench,"bowyer, rangers' guild",use,,
+Trade stations,st_loom_m,Loom,"tailor, farmhouse",use,,
+Trade stations,st_spinning_m,Spinning wheel,"tailor, farmhouse, homes",use,,
+Trade stations,home_workbench,Workbench with tools,"carpenter, shipwright, any workshop",use,,
+Trade stations,home_wood_table,Table with carved wares,carpenter,use,,
+Trade stations,home_brew_table,Potions and scales table,"alchemist, hospital",use,,
+Trade stations,yard_anvil_out,Plain anvil on a stump,,instead,sn_anvil,
+Trade stations,yard_sawhorse,Plain sawhorse with a log,,plain,,No better sawhorse yet
+Trade stations,yard_dye_vats,Plain dye vats,,plain,,No better dye vats yet
+Trade stations,yard_quench_barrel,Plain water barrel,,instead,sn_quench,
+Trade stations,mi_smelter,Smelter,,same,sn_smelter_m,Used nowhere
+Goods on show,home_clothes_table,Table of folded clothes,"tailor, market rooms",use,,
+Goods on show,home_dress_form,Red dress on a stand,"tailor, brothel, castle dressing room",use,,
+Goods on show,home_produce_table,Table of baskets,"provisioner, general store, market hall",use,,
+Goods on show,home_fish_table,Table of fish on ice,fishmonger,use,,
+Goods on show,home_bow_table,Table of bows and arrows,bowyer,use,,
+Goods on show,yard_cloth_bolts,"Bolts of cloth on trestles, plain",tailor,use,,STILL USED; no better one yet
+Goods on show,yard_glow_bottles,Plain crate of bottles,,instead,shelf_bottles_m,
+Goods on show,home_plank_stack,Stack of planks,"carpenter, shipwright",use,,
+Goods on show,home_steel_bars,Stack of steel bars,"smithy, warehouse",use,,
+Weapons and armour,home_blade_wall,Row of swords on the wall,"armoury, smithy, warriors' guild",use,,
+Weapons and armour,home_axe_wall,Axes on the wall,"armoury, fighting pit, warriors' guild",use,,
+Weapons and armour,home_spear_wall,Spears on the wall,"barracks, armoury, fort",use,,
+Weapons and armour,home_bow_wall,Bows on the wall,"bowyer, rangers' guild",use,,
+Weapons and armour,home_shield_wall,Shield display,"castle, warriors' guild",use,,
+Weapons and armour,sn_blades,Standing sword rack,"smithy, armoury, barracks",use,,
+Weapons and armour,arms_swords,Table of blades on red cloth,"armoury, smithy, castle",use,,
+Weapons and armour,arms_armour,Table of armour on red cloth,"armoury, smithy",use,,
+Weapons and armour,arms_figure,Armour bust on a stand,"smithy, armoury",use,,
+Weapons and armour,home_suit_plate,Suit of plate armour,"castle, armoury, warriors' guild",use,,
+Weapons and armour,home_suit_steel,Suit of steel armour,"armoury, barracks",use,,
+Weapons and armour,home_suit_leather,Suit of leather armour,"rangers' guild, armoury",use,,
+Weapons and armour,fw_shield,Shield with crossed swords,,same,shield_swords_m,The forts' copy
+Weapons and armour,fw_tapestry,Woven tapestry,,same,tapestry_m,The forts' copy
+Training and the pit,training_dummy_m,Training dummy,"barracks, warriors' guild, fighting pit",use,,
+Training and the pit,archery_target_m,Archery target,"barracks, rangers' guild, bowyer",use,,
+Training and the pit,home_ring_rail,Wooden ring fence,"fighting pit, stables",use,,With home_ring_gate
+Training and the pit,home_ring_gate,Post for the ring's gate,"fighting pit, stables",use,,
+Training and the pit,home_gate,Wooden gate,"fighting pit, stables, barn",use,,
+Training and the pit,out_ring,Whole wooden ring,fighting pit,use,,
+Training and the pit,out_ring_side,One side of a wooden ring,"fighting pit, stables",use,,
+Training and the pit,mi_dummy,Training dummy,,same,training_dummy_m,
+Training and the pit,mi_target,Archery target,,same,archery_target_m,
+Jail and dungeon,home_cell_grille,Cell bars in a wooden frame,jail,use,,Bars of a cell; no iron fences indoors
+Jail and dungeon,home_cell_gate,Cell gate in a wooden frame,jail,use,,
+Jail and dungeon,home_chains,Wall chains,"jail, dungeons",use,,
+Jail and dungeon,shackles_m,Shackles with keys,"jail, dungeons",use,,
+Jail and dungeon,home_stocks,Stocks,"jail, town square",use,,
+Jail and dungeon,home_gibbet,Hanging cage on a post,"jail, dungeons, square",use,,
+Jail and dungeon,cr_cage,Hanging cage with a skull,"jail, dungeons, mages' guild",use,,
+Jail and dungeon,out_cell_bars,Iron fence,,instead,home_cell_grille,Never indoors (your rule)
+Chapel and great hall,home_altar,White altar with candles,"temple, castle chapel",use,,
+Chapel and great hall,home_lectern,Lectern with an open book,"temple, mages' guild, scribe",use,,
+Chapel and great hall,home_column,Stone column,"temple, castle",use,,
+Chapel and great hall,home_column_banner,Column with a red banner,"castle, warriors' guild",use,,
+Chapel and great hall,home_globe,Globe,"studies, mages' guild, castle, shipwright's office",use,,
+Chapel and great hall,home_stage,Stage with red curtains,"taverns, brothel",use,,
+Chapel and great hall,out_flag,Flag on a pole,"castle, barracks, fighting pit",use,,
+Chapel and great hall,cr_altar,Dark altar with red cloth,"crypts, mages' guild cellar",use,,
+Chapel and great hall,cr_angel_statue,Angel statue,"temple, crypts",use,,
+Chapel and great hall,st_statue_knight,Knight statue,"castle, warriors' guild, square",use,,"Made for outdoors, fits big halls"
+Chapel and great hall,st_statue_scholar,Scholar statue,"mages' guild, castle, square",use,,"Made for outdoors, fits big halls"
+Chapel and great hall,cr_floor_medallion,Round floor ornament,"temple, mages' guild, castle",use,,
+"Stable, barn and boat shed",out_stall,Horse stall with feed,"stables, barn",use,,
+"Stable, barn and boat shed",out_trough_feed,Feeding trough,"stables, barn",use,,
+"Stable, barn and boat shed",out_trough_water,Water trough,"stables, barn",use,,
+"Stable, barn and boat shed",out_hay_bale,Hay bale,"stables, barn",use,,
+"Stable, barn and boat shed",out_hay_stack,Heap of hay,"stables, barn, shack",use,,
+"Stable, barn and boat shed",home_saddle,Saddle on a stand,"stables, rangers' guild",use,,
+"Stable, barn and boat shed",fine_barrow,Wheelbarrow,"stables, barn, workshops",use,,
+"Stable, barn and boat shed",fine_boat,Small boat on props,shipwright,use,,
+"Stable, barn and boat shed",out_net_pile,Heap of nets,"fishmonger, shipwright, warehouse",use,,
+"Stable, barn and boat shed",st_net_rack,Net on a drying rack,"fishmonger, shipwright",use,,
+"Stable, barn and boat shed",out_rope_bundle,Coil of rope,"shipwright, warehouse, stables",use,,
+"Stable, barn and boat shed",yard_hay_bales,Plain hay bales,,instead,out_hay_bale,
+"Stable, barn and boat shed",yard_trough_out,Plain trough,,instead,out_trough_water,
+"Fuel, tools and housework",fine_log_stack,Rack of firewood,"by any fire, kitchens",use,,
+"Fuel, tools and housework",out_wood_pile,Low pile of firewood,"by any fire, sheds",use,,
+"Fuel, tools and housework",home_coal_bin,Bin of coal,"smithy, kitchens, cellars",use,,
+"Fuel, tools and housework",sn_coal,Coal box with shovel,smithy,use,,The smithy's own
+"Fuel, tools and housework",fine_ore_heap,Heap of ore,"smithy, warehouse, mines",use,,
+"Fuel, tools and housework",fine_broom,Broom,corners anywhere,use,,
+"Fuel, tools and housework",fine_ladder,Ladder,"barn, stores, workshops",use,,
+"Fuel, tools and housework",sn_ladder,Shop ladder on a rail,"shops, libraries",use,,With sn_ladder_rail
+"Fuel, tools and housework",fine_laundry,Washing on a line,"yards, wash houses",use,,
+"Fuel, tools and housework",yard_drying_hides,Plain drying hides,,plain,,No better one yet
+"Fuel, tools and housework",yard_chopping_block_out,Plain chopping block,,plain,,No better one yet
+"Fuel, tools and housework",yard_coal_heap,Plain heap of coal,,instead,home_coal_bin,STILL USED in new smithies
+"Fuel, tools and housework",yard_log_pile,Plain pile of logs,,instead,fine_log_stack,
+"Fuel, tools and housework",yard_tool_rack_out,Plain tool rack,,instead,home_tool_wall,
+"Fuel, tools and housework",mi_tools,Plain tools,,instead,home_tool_wall,Used nowhere
+Small things for tables and shelves,mug_full,Full mug,"tables, bars",use,,
+Small things for tables and shelves,mug_empty,Empty mug,"tables, bars, shelves",use,,
+Small things for tables and shelves,goblet,Gold goblet with wine,"castle, manor, altars",use,,
+Small things for tables and shelves,jug,Clay jug,"tables, washstands, kitchens",use,,
+Small things for tables and shelves,wine,Bottle of wine,"tables, bars, shelves",use,,
+Small things for tables and shelves,bottle_wicker,Bottle in wicker,"tables, bars, shelves",use,,
+Small things for tables and shelves,bowl,Empty bowl,"tables, kitchens",use,,
+Small things for tables and shelves,bowl_stew,Bowl of stew,tables,use,,
+Small things for tables and shelves,plate,Wooden plate,"tables, dressers",use,,
+Small things for tables and shelves,plate_chicken,Roast chicken,"tables, kitchens",use,,
+Small things for tables and shelves,plate_pork,Pork chops,"tables, kitchens",use,,
+Small things for tables and shelves,platter_pig,Roast pig on a platter,"feasts, castle, taverns",use,,
+Small things for tables and shelves,bread,Loaf of bread,"tables, kitchens, bakery",use,,
+Small things for tables and shelves,basket,Basket of rolls,"tables, kitchens, bakery",use,,
+Small things for tables and shelves,cheese,Cheese on a board,"tables, kitchens, provisioner",use,,
+Small things for tables and shelves,apples,Plate of apples,"tables, sideboards",use,,
+Small things for tables and shelves,flowers,Vase of flowers,"tables, sideboards, bedrooms",use,,
+Small things for tables and shelves,books,Pile of books,"desks, nightstands, shelves",use,,
+Small things for tables and shelves,map,Rolled map,"desks, war tables, shipwright",use,,
+Small things for tables and shelves,coins,Coins,"bank, gambling tables, desks",use,,
+Small things for tables and shelves,cards,Playing cards,"taprooms, guard rooms",use,,
+Small things for tables and shelves,dice,Dice and cup,"taprooms, guard rooms",use,,
+Small things for tables and shelves,rag,Folded cloth,"bars, wards, kitchens",use,,
+Small things for tables and shelves,cloak,Cloak on a hook,"walls, entrances",use,,
+Small things for tables and shelves,lute,Lute,"taprooms, living rooms, brothel",use,,
+Small things for tables and shelves,cat,Sleeping cat,"by any fire, living rooms, barn",use,,
+"From the crypts and mines, at home in cellars and ruins",cr_urns,"Clay urns, one broken","cellars, temple, crypts",use,,
+"From the crypts and mines, at home in cellars and ruins",cr_bones,Skull and bones,"jail, dungeons, crypts",use,,
+"From the crypts and mines, at home in cellars and ruins",cr_cobweb,Cobweb,"cellars, attics, shack, crypts",use,,
+"From the crypts and mines, at home in cellars and ruins",cr_rubble,Heap of broken stone,"cellars, ruins, crypts",use,,
+"From the crypts and mines, at home in cellars and ruins",cr_chandelier_fallen,Fallen iron chandelier,"ruins, crypts",use,,Hung up it could light a hall: not tried
+"From the crypts and mines, at home in cellars and ruins",cr_floor_grate,Iron floor grate,"cellars, jail, fighting pit",use,,
+"From the crypts and mines, at home in cellars and ruins",cr_wall_grille,Barred stone arch,"jail, crypts",use,,
+"From the crypts and mines, at home in cellars and ruins",cr_wall_alcove,Stone alcove with candles,"temple, crypts",use,,
+"From the crypts and mines, at home in cellars and ruins",cr_wall_niche_bones,Bone niche,crypts,use,,
+"From the crypts and mines, at home in cellars and ruins",cr_sarcophagus,Tomb with a stone figure,"temple crypt, crypts",use,,cr_sarcophagus_open is broken open
+"From the crypts and mines, at home in cellars and ruins",cr_sarcophagus_open,Broken tomb,crypts,use,,
+"From the crypts and mines, at home in cellars and ruins",cr_torch_wall,Wall torch,,same,torch_wall_m,The crypts' copy
+"From the crypts and mines, at home in cellars and ruins",cr_lantern_wall,Wall lantern,,same,lantern_wall_m,The crypts' own picture of the same lantern
+"From the crypts and mines, at home in cellars and ruins",cr_floor_light,Standing candelabra,,same,floor_light_m,The crypts' own picture of the same one
+"From the crypts and mines, at home in cellars and ruins",cr_skull_mounted,Mounted horned skull,,same,skull_mounted_m,The crypts' own picture of the same one
+"From the crypts and mines, at home in cellars and ruins",cr_shackles,Shackles with keys,,same,shackles_m,The crypts' own picture of the same ones
+"From the crypts and mines, at home in cellars and ruins",cr_chest,Iron-bound chest,,same,chest_m,Used nowhere
+"From the crypts and mines, at home in cellars and ruins",cr_iron_rail,Iron railing between stone posts,crypts,instead,home_cell_grille,Iron fence: never in houses (your rule)
+"From the crypts and mines, at home in cellars and ruins",mi_chest,Iron-bound chest,,same,chest_m,Used nowhere
+"From the crypts and mines, at home in cellars and ruins",mi_lantern_wall,Wall lantern,,same,lantern_wall_m,Used nowhere
+"From the crypts and mines, at home in cellars and ruins",mi_canary_cage,Plain bird cage,,plain,,"Plain colours, used nowhere"
+"From the crypts and mines, at home in cellars and ruins",mi_winch,Plain winch,,plain,,"Plain colours, used nowhere"
+"From the crypts and mines, at home in cellars and ruins",mi_pump,Plain pump,,plain,,"Plain colours, used nowhere"
+"From the crypts and mines, at home in cellars and ruins",st_mine_beam,Timber mine frame,"mines, cellars",use,,
+"From the crypts and mines, at home in cellars and ruins",st_mine_cart,Mine cart with ore,"mines, smelting yards",use,,
+"From the crypts and mines, at home in cellars and ruins",st_rock_pile_b,Pile of stones,"mines, ruins, cellars",use,,
+"Your hero's weapons and tools, for racks and walls",sword,Sword,"armoury, walls, racks",use,,About 650 triangles; the tier 1 to 4 looks are on main
+"Your hero's weapons and tools, for racks and walls",battle_axe,Battle axe,"armoury, walls",use,,
+"Your hero's weapons and tools, for racks and walls",bardiche,Bardiche,"armoury, barracks",use,,
+"Your hero's weapons and tools, for racks and walls",mace,Mace,"armoury, walls",use,,
+"Your hero's weapons and tools, for racks and walls",spear,Spear,"armoury, barracks",use,,
+"Your hero's weapons and tools, for racks and walls",dagger,Dagger,"tables, armoury",use,,
+"Your hero's weapons and tools, for racks and walls",bow,Bow,"bowyer, rangers' guild",use,,
+"Your hero's weapons and tools, for racks and walls",quiver,Quiver of arrows,"bowyer, rangers' guild",use,,
+"Your hero's weapons and tools, for racks and walls",quarterstaff,Quarterstaff,"guilds, corners",use,,
+"Your hero's weapons and tools, for racks and walls",magic_staff,Magic staff,mages' guild,use,,
+"Your hero's weapons and tools, for racks and walls",wand,Wand,"mages' guild, tables",use,,
+"Your hero's weapons and tools, for racks and walls",spellbook,Open spellbook,"mages' guild, lecterns",use,,
+"Your hero's weapons and tools, for racks and walls",spell_focus,Spell crystal,"mages' guild, tables",use,,
+"Your hero's weapons and tools, for racks and walls",plate_shield,Plate shield,"armoury, walls",use,,
+"Your hero's weapons and tools, for racks and walls",wooden_shield,Wooden shield,"barracks, walls",use,,
+"Your hero's weapons and tools, for racks and walls",smith_hammer,Smith's hammer,"smithy, workbenches",use,,
+"Your hero's weapons and tools, for racks and walls",pickaxe,Pickaxe,"smithy, stores, mines",use,,
+"Your hero's weapons and tools, for racks and walls",wood_axe,Wood axe,"by firewood, carpenter",use,,
+"Your hero's weapons and tools, for racks and walls",fishing_rod,Fishing rod,"fishmonger, corners",use,,

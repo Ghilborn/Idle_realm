@@ -86,12 +86,11 @@ void fragment() {
 		vec3 ember_col = mix(edge_color * 1.6, mid_color * 2.1, smoothstep(0.15, 0.55, heat));
 		ember_col = mix(ember_col, core_color * 2.5, smoothstep(0.62, 0.95, heat));
 
-		// Fast expanding heat shockwave ring in the first 0.28s of impact.
-		float ring_r = clamp(age * 3.2, 0.0, 1.1);
-		float ring = smoothstep(0.12, 0.0, abs(r - ring_r)) * (1.0 - smoothstep(0.0, 0.34, age));
-		vec3 ring_col = mix(mid_color, core_color, 0.55) * ring * 1.45;
+		// Subtle jagged ember pulse (no hard geometric circle hoop!)
+		float pulse_r = exp(-r * r * 5.2) * (1.0 - smoothstep(0.0, 0.34, age));
+		vec3 ring_col = mix(mid_color, core_color, 0.45) * pulse_r * crack_web * 0.95;
 
-		ALBEDO = soot_col * a_soot + (ember_col * heat * 1.35 + ring_col) * power;
+		ALBEDO = soot_col * a_soot + (ember_col * heat * 1.25 + ring_col) * power;
 		ALPHA = a_soot;
 		PREMUL_ALPHA_FACTOR = 1.0;
 	}

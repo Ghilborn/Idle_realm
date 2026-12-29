@@ -2,7 +2,9 @@ class_name CombatFx
 extends WorldLayer3D
 ## 3D spells and weapon blows (docs/plans/world_rebuild/stages/stage_5.md, task S5-22).
 ## Visuals only: changes no damage, cooldowns or game rules.
-## Every effect combines a bright sculpted core, a dynamic trail, a ground mark, sparks/embers,
+## Implements all 8 reusable spell kinds (bolt, burst, ground_ring, beam, shield, rain, summon, heal)
+## plus weapon slash trails, material-specific hit sparks, fall dust, and opt-in visual hit-stop/shake.
+## Every effect combines sculpted 3D geometry, dynamic energy/trails, ground marks, sparks/motes,
 ## and a live LightGrid light that flares and dies cleanly (always removed when finished).
 ## At most `max_full_effects` (3) full-size effects run concurrently; additional ones spawn compact.
 
@@ -17,13 +19,30 @@ const SHADER_GROUND := preload("res://shaders/world3d/spell_ground.gdshader")
 const SHADER_BURST := preload("res://shaders/world3d/spell_burst.gdshader")
 const SHADER_SMOKE := preload("res://shaders/world3d/spell_smoke.gdshader")
 const SHADER_RING := preload("res://shaders/world3d/spell_ring.gdshader")
+const SHADER_PILLAR := preload("res://shaders/world3d/spell_pillar.gdshader")
+const SHADER_GROUND_RING := preload("res://shaders/world3d/spell_ground_ring.gdshader")
+const SHADER_SHARDS := preload("res://shaders/world3d/spell_shards.gdshader")
+const SHADER_BEAM := preload("res://shaders/world3d/spell_beam.gdshader")
+const SHADER_SHIELD := preload("res://shaders/world3d/spell_shield.gdshader")
+const SHADER_SUMMON := preload("res://shaders/world3d/spell_summon.gdshader")
+const SHADER_HEAL := preload("res://shaders/world3d/spell_heal.gdshader")
+const SHADER_RAIN_STREAK := preload("res://shaders/world3d/spell_rain_streak.gdshader")
+const SHADER_SLASH := preload("res://shaders/world3d/spell_slash.gdshader")
+const SHADER_HIT_SPARKS := preload("res://shaders/world3d/spell_hit_sparks.gdshader")
 const TEX_FIREBALL_FLIPBOOK_PATH := "res://assets/world3d/fx/fireball_burst_8x8.png"
 
 static var _cfg_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
 static var _comet_mesh_cache: ArrayMesh
+static var _pillar_mesh_cache: ArrayMesh
+static var _cyl_mesh_cache: ArrayMesh
+static var _shield_mesh_cache: SphereMesh
+static var _slash_mesh_cache: ArrayMesh
 static var _burst_mm_cache: MultiMesh
 static var _smoke_mm_cache: MultiMesh
+static var _shard_mm_cache: MultiMesh
+static var _rain_mm_cache: MultiMesh
+static var _dust_mm_cache: MultiMesh
 static var _quad_mesh_cache: QuadMesh
 static var _ground_mesh_cache: PlaneMesh
 static var _spark_mm_cache: Dictionary = {}
@@ -31,11 +50,16 @@ static var _spark_mm_cache: Dictionary = {}
 var grid_override: LightGrid
 var ground_height_fn: Callable = Callable()
 var world_seed: int = 1
+var screen_shake_enabled: bool = true
 
 var _effects: Array[EffectEntry] = []
 var _next_seq: int = 1
 var _time: float = 0.0
 var _live: bool = DisplayServer.get_name() != "headless"
+var _shake_left: float = 0.0
+var _shake_dur: float = 0.16
+var _shake_amp: float = 0.0
+var _hit_stop_left: float = 0.0
 
 
 ## Headless-friendly record for one active 3D combat/spell effect.
@@ -44,12 +68,14 @@ class EffectEntry:
 	var id: int = 0
 	var spell_id: String = "fireball"
 	var kind: String = "bolt"
+	var material_id: String = ""
 	var full_size: bool = true
 	var scale: float = 1.0
 	var from: Vector3 = Vector3.ZERO
 	var to: Vector3 = Vector3.ZERO
 	var pos: Vector3 = Vector3.ZERO
 	var dir: Vector3 = Vector3.FORWARD
+	var yaw: float = 0.0
 	var ground_y: float = 0.0
 	var age: float = 0.0
 	var life: float = 0.78
@@ -68,6 +94,9 @@ class EffectEntry:
 	var light_power: float = 2.35
 	var impact_flare: float = 2.15
 	var impact_reach_mult: float = 1.48
+	var radius: float = 1.25
+	var pillar_height: float = 3.2
+	var beam_width: float = 0.28
 	var head_radius: float = 0.24
 	var head_length: float = 0.88
 	var trail_width: float = 0.34
@@ -77,14 +106,22 @@ class EffectEntry:
 	var burst_radius: float = 1.18
 	var ring_radius: float = 2.25
 	var burst_life: float = 0.88
+	var spark_speed: float = 3.6
 	var impact_ground_mark: bool = false
+	var beam_step_idx: int = -1
 	var trail_pts: PackedVector3Array = PackedVector3Array()
 	var root: Node3D
 	var head: MeshInstance3D
+	var pillar: MeshInstance3D
+	var dome: MeshInstance3D
+	var extra_mesh: MeshInstance3D
+	var extra_mesh2: MeshInstance3D
 	var burst: MultiMeshInstance3D
 	var smoke: MultiMeshInstance3D
+	var shards: MultiMeshInstance3D
 	var ring: MeshInstance3D
 	var glow: MeshInstance3D
+	var glow2: MeshInstance3D
 	var trail: MeshInstance3D
 	var trail_mesh: ArrayMesh
 	var sparks: MultiMeshInstance3D
@@ -148,6 +185,8 @@ func clear_effects() -> void:
 		if e.root != null and is_instance_valid(e.root):
 			e.root.queue_free()
 	_effects.clear()
+	_shake_left = 0.0
+	_hit_stop_left = 0.0
 
 
 func active_count() -> int:
@@ -157,10 +196,16 @@ func active_count() -> int:
 func full_size_count() -> int:
 	var n := 0
 	for e in _effects:
-		if e.full_size and not e.impacted:
-			n += 1
-		elif e.full_size and e.impact_age < 0.45:
-			n += 1
+		if not e.full_size:
+			continue
+		if e.kind in ["weapon_trail", "hit_sparks", "fall_dust"]:
+			continue
+		if e.kind == "bolt":
+			if not e.impacted or e.impact_age < 0.45:
+				n += 1
+		else:
+			if e.age < e.life * 0.85:
+				n += 1
 	return n
 
 
@@ -172,8 +217,35 @@ func active_light_count() -> int:
 	return n
 
 
+## Triggers a tiny visual-only camera shake (can be disabled via `screen_shake_enabled = false`).
+func trigger_shake(amplitude: float = 0.12, duration: float = 0.16) -> void:
+	if not screen_shake_enabled:
+		return
+	_shake_amp = maxf(_shake_amp, clampf(amplitude, 0.0, 0.45))
+	_shake_dur = maxf(duration, 0.04)
+	_shake_left = maxf(_shake_left, _shake_dur)
+
+
+## Returns the current subtle visual camera shake offset in pixels/world-XY units (0 when disabled).
+func shake_offset() -> Vector2:
+	if not screen_shake_enabled or _shake_left <= 0.0:
+		return Vector2.ZERO
+	var u := clampf(_shake_left / maxf(_shake_dur, 0.001), 0.0, 1.0)
+	var amp := _shake_amp * u * u
+	return Vector2(sin(_time * 97.0) * amp, cos(_time * 83.0) * amp)
+
+
+## Triggers a brief visual slow-motion window (0.08 s on a critical hit, looks only).
+func trigger_hit_stop(duration: float = 0.08) -> void:
+	_hit_stop_left = maxf(_hit_stop_left, clampf(duration, 0.0, 0.18))
+
+
+func visual_time_scale() -> float:
+	return 0.18 if _hit_stop_left > 0.0 else 1.0
+
+
 ## Spawns a 3D spell effect from `from_pos` to `to_pos` (world 3D coordinates relative to Iso3D.origin).
-## Returns the EffectEntry handle (usable in tests and sample captures).
+## Supports all 8 reusable kinds: bolt, burst, ground_ring, beam, shield, rain, summon, heal.
 func spawn_spell(spell_id: String, from_pos: Vector3, to_pos: Vector3, opts: Dictionary = {}) -> EffectEntry:
 	var spec := spec_for(spell_id, opts)
 	var data := cfg()
@@ -190,28 +262,19 @@ func spawn_spell(spell_id: String, from_pos: Vector3, to_pos: Vector3, opts: Dic
 	e.scale = (1.0 if e.full_size else compact_scale) * float(opts.get("scale", 1.0))
 	e.from = from_pos
 	e.to = to_pos
-	e.pos = from_pos
+	e.pos = from_pos if e.kind in ["bolt", "shield", "heal"] else to_pos
 	var flat_delta := Vector3(to_pos.x - from_pos.x, 0.0, to_pos.z - from_pos.z)
 	e.dir = flat_delta.normalized() if flat_delta.length_squared() > 0.0001 else Vector3(0.7071, 0.0, 0.7071)
-	e.ground_y = _ground_y(from_pos.x, from_pos.z)
+	e.yaw = atan2(e.dir.x, e.dir.z)
+	e.ground_y = _ground_y(e.pos.x, e.pos.z)
 
-	var dist := from_pos.distance_to(to_pos)
-	var speed := maxf(float(spec.get("speed", 11.5)), 0.5)
 	var base_life := float(spec.get("life", 0.78))
-	var fly_share := clampf(float(spec.get("fly_share", 0.62)), 0.15, 0.95)
-	e.fly_time = clampf(dist / speed, 0.18, maxf(base_life * fly_share, 0.25)) if dist > 0.1 else base_life * fly_share
-	if opts.has("fly_time"):
-		e.fly_time = maxf(float(opts["fly_time"]), 0.05)
-	e.life = maxf(base_life, e.fly_time + 0.30)
-	e.impact_ground_mark = bool(spec.get("impact_ground_mark", false))
-	e.burst_life = float(spec.get("burst_life", 0.88)) * (1.0 if e.full_size else 0.78)
-	e.scorch_life = float(spec.get("scorch_life", 0.0)) * (1.0 if e.full_size else 0.65)
-	var post_life := maxf(e.burst_life + 0.08, e.scorch_life if e.impact_ground_mark else 0.0)
-	e.total_life = e.fly_time + maxf(e.life - e.fly_time, post_life)
-	e.arc = float(spec.get("arc", 0.22))
+	e.is_fire = bool(spec.get("is_fire", e.kind in ["bolt", "burst", "rain"]))
 	e.dice = _det_float([world_seed, spell_id, e.id, int(round(from_pos.x * 10.0)), int(round(from_pos.z * 10.0))])
-	e.is_fire = bool(spec.get("is_fire", true))
 
+	e.radius = float(spec.get("radius", 1.25)) * e.scale
+	e.pillar_height = float(spec.get("pillar_height", 3.2)) * e.scale
+	e.beam_width = float(spec.get("width", 0.28)) * e.scale
 	e.head_radius = float(spec.get("head_radius", 0.24)) * e.scale
 	e.head_length = float(spec.get("head_length", 0.88)) * e.scale
 	e.trail_width = float(spec.get("trail_width", 0.34)) * e.scale
@@ -228,17 +291,162 @@ func spawn_spell(spell_id: String, from_pos: Vector3, to_pos: Vector3, opts: Dic
 	e.impact_flare = float(spec.get("impact_flare", 2.15))
 	e.impact_reach_mult = float(spec.get("impact_reach_mult", 1.48))
 
-	e.trail_pts.resize(TRAIL_POINTS)
-	for i in TRAIL_POINTS:
-		e.trail_pts[i] = from_pos
+	if e.kind == "bolt":
+		var dist := from_pos.distance_to(to_pos)
+		var speed := maxf(float(spec.get("speed", 11.5)), 0.5)
+		var fly_share := clampf(float(spec.get("fly_share", 0.62)), 0.15, 0.95)
+		e.fly_time = clampf(dist / speed, 0.18, maxf(base_life * fly_share, 0.25)) if dist > 0.1 else base_life * fly_share
+		if opts.has("fly_time"):
+			e.fly_time = maxf(float(opts["fly_time"]), 0.05)
+		e.life = maxf(base_life, e.fly_time + 0.30)
+		e.impact_ground_mark = bool(spec.get("impact_ground_mark", false))
+		e.burst_life = float(spec.get("burst_life", 0.88)) * (1.0 if e.full_size else 0.78)
+		e.scorch_life = float(spec.get("scorch_life", 0.0)) * (1.0 if e.full_size else 0.65)
+		var post_life := maxf(e.burst_life + 0.08, e.scorch_life if e.impact_ground_mark else 0.0)
+		e.total_life = e.fly_time + maxf(e.life - e.fly_time, post_life)
+		e.arc = float(spec.get("arc", 0.22))
+		e.trail_pts.resize(TRAIL_POINTS)
+		for i in TRAIL_POINTS:
+			e.trail_pts[i] = from_pos
+	else:
+		e.fly_time = 0.0
+		e.life = maxf(float(opts.get("life", base_life)), 0.15)
+		e.impact_ground_mark = bool(spec.get("impact_ground_mark", e.kind == "burst"))
+		e.scorch_life = float(spec.get("scorch_life", 0.0)) * (1.0 if e.full_size else 0.7)
+		e.total_life = maxf(e.life, e.scorch_life if e.impact_ground_mark else e.life)
+		e.burst_life = e.life
 
 	var g := _grid()
-	if g != null and active_light_count() < max_lights:
-		var high := clampf(from_pos.y - e.ground_y, 0.35, 2.2)
-		e.light_id = g.add(Vector2(from_pos.x, from_pos.z), e.light_color * e.light_power, e.light_reach, e.light_flame, high)
+	if g != null and active_light_count() < max_lights and e.light_power > 0.01:
+		var lpos := e.from.lerp(e.to, 0.65) if e.kind == "beam" else e.pos
+		var high := clampf(lpos.y - _ground_y(lpos.x, lpos.z), 0.35, 2.2)
+		e.light_id = g.add(Vector2(lpos.x, lpos.z), e.light_color * e.light_power, e.light_reach, e.light_flame, high)
 
 	if _live:
-		_build_bolt_visuals(e, spec)
+		_build_visuals(e, spec)
+
+	_effects.append(e)
+	_sync_effect(e, 0.0)
+	return e
+
+
+## Spawns a sweeping 3D crescent weapon slash ribbon around `origin` facing `yaw` (radians).
+func spawn_weapon_trail(origin: Vector3, yaw: float, opts: Dictionary = {}) -> EffectEntry:
+	var data := cfg()
+	var wt: Dictionary = (data.get("weapon_trail", {}) as Dictionary).duplicate(true)
+	for k: String in opts:
+		wt[k] = opts[k]
+
+	var e := EffectEntry.new()
+	e.id = _next_seq
+	_next_seq += 1
+	e.spell_id = String(opts.get("spell_id", "weapon_trail"))
+	e.kind = "weapon_trail"
+	e.full_size = true
+	e.scale = float(opts.get("scale", 1.0))
+	e.from = origin
+	e.to = origin
+	e.pos = origin
+	e.yaw = yaw
+	e.dir = Vector3(sin(yaw), 0.0, cos(yaw))
+	e.ground_y = _ground_y(origin.x, origin.z)
+	e.life = maxf(float(wt.get("life", 0.34)), 0.12)
+	e.total_life = e.life
+	e.radius = float(wt.get("radius", 1.18)) * e.scale
+	e.trail_width = float(wt.get("width", 0.62)) * e.scale
+	e.dice = _det_float([world_seed, "slash", e.id, int(round(origin.x * 10.0))])
+	e.is_fire = false
+	e.light_color = _color_from(wt.get("light_color", "b8d6ff"))
+	e.light_reach = float(wt.get("light_reach", 3.4)) * e.scale
+	e.light_flame = 0.8
+	e.light_power = float(wt.get("light_power", 1.25))
+
+	var g := _grid()
+	var max_lights := int(data.get("max_lights", 8))
+	if g != null and active_light_count() < max_lights and e.light_power > 0.01:
+		e.light_id = g.add(Vector2(origin.x, origin.z), e.light_color * e.light_power, e.light_reach, e.light_flame, 1.0)
+
+	if _live:
+		_build_weapon_trail_visuals(e, wt)
+
+	_effects.append(e)
+	_sync_effect(e, 0.0)
+	return e
+
+
+## Spawns material-specific impact sparks/splinters/droplets (`metal`, `stone`, `wood`, `flesh`, `bone`, `magic`).
+func spawn_hit_sparks(pos: Vector3, dir: Vector3, material_id: String = "metal", opts: Dictionary = {}) -> EffectEntry:
+	var data := cfg()
+	var mats: Dictionary = data.get("materials", {})
+	var mat_key := material_id if mats.has(material_id) else "metal"
+	var mspec: Dictionary = (mats.get(mat_key, {}) as Dictionary).duplicate(true)
+	for k: String in opts:
+		mspec[k] = opts[k]
+
+	var e := EffectEntry.new()
+	e.id = _next_seq
+	_next_seq += 1
+	e.spell_id = "hit_" + mat_key
+	e.kind = "hit_sparks"
+	e.material_id = mat_key
+	e.full_size = true
+	e.scale = float(opts.get("scale", 1.0))
+	e.from = pos
+	e.to = pos
+	e.pos = pos
+	e.dir = dir.normalized() if dir.length_squared() > 0.0001 else Vector3(0.0, 0.35, 1.0).normalized()
+	e.ground_y = _ground_y(pos.x, pos.z)
+	e.life = maxf(float(opts.get("life", 0.64)), 0.20)
+	e.total_life = e.life
+	e.spark_speed = float(mspec.get("speed", 3.6))
+	e.dice = _det_float([world_seed, "hit", mat_key, e.id])
+	e.is_fire = mat_key in ["metal", "stone"]
+	e.light_color = _color_from(mspec.get("color", "ffe8a0"))
+	e.light_reach = 3.8 * e.scale
+	e.light_flame = 0.85
+	e.light_power = float(mspec.get("light", 0.0))
+
+	var g := _grid()
+	var max_lights := int(data.get("max_lights", 8))
+	if g != null and active_light_count() < max_lights and e.light_power > 0.05:
+		e.light_id = g.add(Vector2(pos.x, pos.z), e.light_color * e.light_power, e.light_reach, e.light_flame, clampf(pos.y - e.ground_y, 0.35, 1.6))
+
+	if _live:
+		_build_hit_sparks_visuals(e, mspec)
+
+	_effects.append(e)
+	_sync_effect(e, 0.0)
+	return e
+
+
+## Spawns a volumetric 3D billowing dust cloud when a creature/hero falls or slams the ground.
+func spawn_fall_dust(pos: Vector3, radius_scale: float = 1.0, opts: Dictionary = {}) -> EffectEntry:
+	var data := cfg()
+	var dspec: Dictionary = (data.get("fall_dust", {}) as Dictionary).duplicate(true)
+	for k: String in opts:
+		dspec[k] = opts[k]
+
+	var e := EffectEntry.new()
+	e.id = _next_seq
+	_next_seq += 1
+	e.spell_id = "fall_dust"
+	e.kind = "fall_dust"
+	e.full_size = true
+	e.scale = maxf(radius_scale, 0.35)
+	e.ground_y = _ground_y(pos.x, pos.z)
+	var gp := Vector3(pos.x, e.ground_y + 0.02, pos.z)
+	e.from = gp
+	e.to = gp
+	e.pos = gp
+	e.dir = Vector3.UP
+	e.radius = float(dspec.get("radius", 0.92)) * e.scale
+	e.life = maxf(float(dspec.get("life", 0.82)), 0.30)
+	e.total_life = e.life
+	e.dice = _det_float([world_seed, "dust", e.id])
+	e.light_power = 0.0
+
+	if _live:
+		_build_fall_dust_visuals(e, dspec)
 
 	_effects.append(e)
 	_sync_effect(e, 0.0)
@@ -258,6 +466,12 @@ func shift(by: Vector3) -> void:
 
 func step(delta: float) -> void:
 	_time += delta
+	if _shake_left > 0.0:
+		_shake_left = maxf(0.0, _shake_left - delta)
+		if _shake_left <= 0.0:
+			_shake_amp = 0.0
+	if _hit_stop_left > 0.0:
+		_hit_stop_left = maxf(0.0, _hit_stop_left - delta)
 	var g := _grid()
 	var i := _effects.size() - 1
 	while i >= 0:
@@ -276,29 +490,54 @@ func step(delta: float) -> void:
 
 
 func _sync_effect(e: EffectEntry, _delta: float) -> void:
-	var u_fly := clampf(e.age / maxf(e.fly_time, 0.001), 0.0, 1.0)
-	var prev_pos := e.pos
-	if u_fly < 1.0:
-		# Smooth accelerating flight along a slight vertical arc for isometric depth readability.
-		var t_pos := pow(u_fly, 0.92)
-		var base := e.from.lerp(e.to, t_pos)
-		base.y += sin(PI * t_pos) * e.arc * e.scale
-		e.pos = base
-		if e.age > 0.0001 and (e.pos - prev_pos).length_squared() > 1e-6:
-			e.dir = (e.pos - prev_pos).normalized()
-		# Push current position into trail ring buffer (index 0 = head, last = far tail).
-		_advance_trail(e)
-	else:
-		if not e.impacted:
-			e.impacted = true
-			e.pos = e.to
+	if e.kind == "bolt":
+		var u_fly := clampf(e.age / maxf(e.fly_time, 0.001), 0.0, 1.0)
+		var prev_pos := e.pos
+		if u_fly < 1.0:
+			var t_pos := pow(u_fly, 0.92)
+			var base := e.from.lerp(e.to, t_pos)
+			base.y += sin(PI * t_pos) * e.arc * e.scale
+			e.pos = base
+			if e.age > 0.0001 and (e.pos - prev_pos).length_squared() > 1e-6:
+				e.dir = (e.pos - prev_pos).normalized()
 			_advance_trail(e)
-		e.impact_age = maxf(0.0, e.age - e.fly_time)
+		else:
+			if not e.impacted:
+				e.impacted = true
+				e.pos = e.to
+				_advance_trail(e)
+			e.impact_age = maxf(0.0, e.age - e.fly_time)
+		e.ground_y = _ground_y(e.pos.x, e.pos.z)
+		_update_bolt_light(e)
+		if e.root != null and is_instance_valid(e.root):
+			_update_bolt_visuals(e)
+		return
 
 	e.ground_y = _ground_y(e.pos.x, e.pos.z)
-	_update_light(e)
-	if e.root != null and is_instance_valid(e.root):
-		_update_bolt_visuals(e)
+	_update_kind_light(e)
+	if e.root == null or not is_instance_valid(e.root):
+		return
+	match e.kind:
+		"burst":
+			_update_burst_visuals(e)
+		"ground_ring":
+			_update_ground_ring_visuals(e)
+		"beam":
+			_update_beam_visuals(e)
+		"shield":
+			_update_shield_visuals(e)
+		"rain":
+			_update_rain_visuals(e)
+		"summon":
+			_update_summon_visuals(e)
+		"heal":
+			_update_heal_visuals(e)
+		"weapon_trail":
+			_update_weapon_trail_visuals(e)
+		"hit_sparks":
+			_update_hit_sparks_visuals(e)
+		"fall_dust":
+			_update_fall_dust_visuals(e)
 
 
 func _advance_trail(e: EffectEntry) -> void:
@@ -314,18 +553,16 @@ func _advance_trail(e: EffectEntry) -> void:
 	side = side.normalized() if side.length_squared() > 0.001 else Vector3.RIGHT
 	for idx in TRAIL_POINTS:
 		var f := float(idx) / float(TRAIL_POINTS - 1)
-		# Natural curved wake following the arc path + subtle hot turbulence curl rising upward.
 		var sample_u := clampf(e.age / maxf(e.fly_time, 0.001) - f * (actual_len / maxf(e.from.distance_to(e.to), 0.5)), 0.0, 1.0)
 		var pt := e.from.lerp(e.to, pow(sample_u, 0.92))
 		pt.y += sin(PI * pow(sample_u, 0.92)) * e.arc * e.scale
-		# Trailing smoke curls gently upward and sways slightly.
 		var curl := f * f
 		pt.y += curl * 0.24 * e.scale
 		pt += side * (sin(f * 5.2 - e.age * 11.0 + e.dice * TAU) * 0.065 * curl * e.scale)
 		e.trail_pts[idx] = pt
 
 
-func _update_light(e: EffectEntry) -> void:
+func _update_bolt_light(e: EffectEntry) -> void:
 	var g := _grid()
 	if g == null or e.light_id < 0:
 		return
@@ -340,7 +577,6 @@ func _update_light(e: EffectEntry) -> void:
 		g.tint(e.light_id, col)
 		g.burn(e.light_id, pool_sz, shake)
 	else:
-		# Dramatic impact light flare that expands, peaks blindingly, then dies smoothly over 0.65s.
 		var burn_dur := 0.68
 		if e.impact_age >= burn_dur:
 			g.remove(e.light_id)
@@ -355,21 +591,106 @@ func _update_light(e: EffectEntry) -> void:
 		g.burn(e.light_id, pool_sz * (1.0 + 0.12 * exp(-t * 5.0)), shake)
 
 
-# --- Visual construction & per-frame mesh/uniform sync ----------------------------------------------------------------
+func _update_kind_light(e: EffectEntry) -> void:
+	var g := _grid()
+	if g == null or e.light_id < 0:
+		return
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	if u >= 1.0:
+		g.remove(e.light_id)
+		e.light_id = -1
+		return
+	var flicker := FireLight.at(_time, e.dice, true) if e.is_fire else FireLight.calm(_time, e.dice, 0.10)
+	var pool_sz := FireLight.size(_time, e.dice) if e.is_fire else 1.0
+	var shake := FireLight.shake(_time, e.dice) if e.is_fire else Vector2.ZERO
+	var lpos := e.pos
+	var mult := 1.0
+	var reach := e.light_reach
+	match e.kind:
+		"burst":
+			var spike := exp(-u * 6.0) * 1.45 + (1.0 - smoothstep(0.25, 1.0, u)) * 0.95
+			mult = spike
+			reach = e.light_reach * lerpf(1.22, 0.55, u)
+		"ground_ring":
+			mult = (exp(-u * 5.2) * 1.25 + (1.0 - smoothstep(0.35, 1.0, u)) * 0.85)
+			reach = e.light_reach * lerpf(0.65, 1.32, pow(u, 0.42))
+		"beam":
+			var strobe := 0.72 + 0.48 * absf(sin(e.age * 74.0 + e.dice * 19.0))
+			mult = (1.0 - smoothstep(0.55, 1.0, u)) * 1.45 * strobe
+			lpos = e.from.lerp(e.to, 0.58)
+		"shield":
+			var env := smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.84, 1.0, u))
+			mult = env * (0.85 + 0.25 * sin(e.age * 5.5))
+		"rain":
+			var env := smoothstep(0.0, 0.10, u) * (1.0 - smoothstep(0.76, 1.0, u))
+			var meteor_pulse := 0.72 + 0.55 * absf(sin(e.age * 21.0 + e.dice * 13.0))
+			mult = env * meteor_pulse * 1.15
+		"summon":
+			var charge := smoothstep(0.0, 0.58, u) * (1.0 - smoothstep(0.75, 1.0, u))
+			var flash := exp(-pow((u - 0.58) * 9.0, 2.0)) * 1.85
+			mult = charge * 0.85 + flash
+			reach = e.light_reach * (0.75 + 0.55 * flash)
+		"heal":
+			var env := smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.72, 1.0, u))
+			mult = env * (0.90 + 0.15 * sin(e.age * 6.0))
+		"weapon_trail":
+			mult = (1.0 - smoothstep(0.15, 1.0, u)) * 1.15
+		"hit_sparks":
+			mult = exp(-u * 7.5) * 1.45
+	g.move(e.light_id, Vector2(lpos.x, lpos.z), reach)
+	g.tint(e.light_id, e.light_color * (e.light_power * mult * flicker))
+	g.burn(e.light_id, pool_sz, shake)
 
-func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
-	var root := Node3D.new()
-	root.name = "Spell_%s_%d" % [e.spell_id, e.id]
-	add_child(root)
-	e.root = root
 
+# --- Visual construction dispatch -------------------------------------------------------------------------------------
+
+func _build_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	match e.kind:
+		"bolt":
+			_build_bolt_visuals(e, spec)
+		"burst":
+			_build_burst_visuals(e, spec)
+		"ground_ring":
+			_build_ground_ring_visuals(e, spec)
+		"beam":
+			_build_beam_visuals(e, spec)
+		"shield":
+			_build_shield_visuals(e, spec)
+		"rain":
+			_build_rain_visuals(e, spec)
+		"summon":
+			_build_summon_visuals(e, spec)
+		"heal":
+			_build_heal_visuals(e, spec)
+		_:
+			_build_bolt_visuals(e, spec)
+
+
+static func _palette(spec: Dictionary) -> Dictionary:
 	var c_core := _color_from(spec.get("core_color", "fff6d6"))
 	var c_mid := _color_from(spec.get("mid_color", "ff8a18"))
 	var c_edge := _color_from(spec.get("edge_color", "d42606"))
 	var c_smoke := _color_from(spec.get("smoke_color", "160f10"))
-	var pal_key := "%s_%s_%s_%s" % [c_core.to_html(false), c_mid.to_html(false), c_edge.to_html(false), c_smoke.to_html(false)]
+	var key := "%s_%s_%s_%s" % [c_core.to_html(false), c_mid.to_html(false), c_edge.to_html(false), c_smoke.to_html(false)]
+	return {"core": c_core, "mid": c_mid, "edge": c_edge, "smoke": c_smoke, "key": key}
 
-	# 1. Sculpted 3-shell volumetric comet head (render_priority < 1 so it draws BEFORE FrontLayer's transparent trees/walls!).
+
+func _new_root(e: EffectEntry) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Spell_%s_%d" % [e.spell_id, e.id]
+	add_child(root)
+	e.root = root
+	return root
+
+
+# --- 1. APPROVED BOLT (Fire Bolt v12 — UNTOUCHED!) -------------------------------------------------------------------
+
+func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	var root := _new_root(e)
+	var pal := _palette(spec)
+	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge; var c_smoke: Color = pal.smoke
+	var pal_key: String = pal.key
+
 	var head := MeshInstance3D.new()
 	head.name = "Head"
 	head.mesh = _comet_mesh()
@@ -381,7 +702,6 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(head)
 	e.head = head
 
-	# 2. Atmospheric volumetric glow / heat halo billboard (1 draw call).
 	var glow := MeshInstance3D.new()
 	glow.name = "Glow"
 	glow.mesh = _quad_mesh()
@@ -393,7 +713,6 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(glow)
 	e.glow = glow
 
-	# 3. Crossed 3D dynamic fire-and-smoke ribbon wake (1 draw call).
 	var trail := MeshInstance3D.new()
 	trail.name = "Trail"
 	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -406,7 +725,6 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(trail)
 	e.trail = trail
 
-	# 4. Velocity-stretched embers & impact sparks MultiMesh (1 draw call).
 	var spark_n := int(spec.get("spark_count", 48))
 	if not e.full_size:
 		spark_n = maxi(16, spark_n / 2)
@@ -421,7 +739,6 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(sparks)
 	e.sparks = sparks
 
-	# 5. Ground under-glow during flight (hidden on impact when impact_ground_mark == false).
 	var mark := MeshInstance3D.new()
 	mark.name = "GroundMark"
 	mark.mesh = _ground_mesh()
@@ -433,7 +750,6 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(mark)
 	e.ground_mark = mark
 
-	# 6. Secondary 10-sphere 3D toroidal rising dark volcanic smoke ring (1 draw call).
 	var smoke := MultiMeshInstance3D.new()
 	smoke.name = "SmokePlume"
 	smoke.multimesh = _smoke_multimesh()
@@ -446,7 +762,6 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(smoke)
 	e.smoke = smoke
 
-	# 7. Primary 9-sphere 3D Diablo 4 / PoE 2 boiling pyroclastic magma & smoke explosion (1 draw call, before FrontLayer).
 	var burst := MultiMeshInstance3D.new()
 	burst.name = "Burst"
 	burst.multimesh = _burst_multimesh()
@@ -459,7 +774,6 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(burst)
 	e.burst = burst
 
-	# 8. Diablo 4 / PoE 2 screen-space heat-refraction shockwave & split-second kinetic flash (1 quad, 0.19s).
 	var ring := MeshInstance3D.new()
 	ring.name = "BlastShockwave"
 	ring.mesh = _quad_mesh()
@@ -519,9 +833,6 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 		e.smoke.visible = false
 		e.ring.visible = false
 	else:
-		# Impact phase (v11): Directional wall-impact & shooting-back rebound physics!
-		# `impact_basis` aligns local -Z into the impact wall, local +Z straight BACKWARD toward the caster,
-		# and local XY flat along the impact surface plane!
 		var impact_basis := basis_bolt
 		var head_u := clampf(e.impact_age / 0.06, 0.0, 1.0)
 		e.head.visible = head_u < 1.0
@@ -603,6 +914,976 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 			e.ground_mark.visible = false
 
 
+# --- 2. BURST (Flamestrike / Flame Wall / Poison / Hex) ---------------------------------------------------------------
+
+func _build_burst_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	var root := _new_root(e)
+	var pal := _palette(spec)
+	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge; var c_smoke: Color = pal.smoke
+	var pal_key: String = pal.key
+
+	# 1. Fractured magma scorch crater on cobblestones
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ground_mesh()
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark.material_override = _material("ground_" + pal_key, SHADER_GROUND, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -5)
+	mark.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(mark)
+	e.ground_mark = mark
+
+	# 2. Atmospheric core heat bloom
+	var glow := MeshInstance3D.new()
+	glow.mesh = _quad_mesh()
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.material_override = _material("glow_" + pal_key, SHADER_GLOW, {
+		"core_color": c_core, "halo_color": c_mid,
+	}, -4)
+	glow.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(glow)
+	e.glow = glow
+
+	# 3. Ground-erupting 18-sphere rising volcanic smoke plume (oriented +Z -> UP)
+	var smoke := MultiMeshInstance3D.new()
+	smoke.multimesh = _smoke_multimesh()
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.material_override = _material("smoke_" + pal_key, SHADER_SMOKE, {
+		"mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}, -3)
+	smoke.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(smoke)
+	e.smoke = smoke
+
+	# 4. Tight base pyroclastic magma eruption crown hugging the crater (zero sideways stray lobes!)
+	var burst := MultiMeshInstance3D.new()
+	burst.multimesh = _burst_multimesh()
+	burst.visible = false
+	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	burst.material_override = _material("burst_" + pal_key, SHADER_BURST, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}, -2)
+	burst.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(burst)
+	e.burst = burst
+
+	# 5. Tall 3-shell twisting helical Flamestrike vortex pillar!
+	var pillar := MeshInstance3D.new()
+	pillar.mesh = _pillar_mesh()
+	pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pillar.material_override = _material("pillar_" + pal_key, SHADER_PILLAR, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}, -2)
+	pillar.set_instance_shader_parameter("phase", e.dice)
+	pillar.set_instance_shader_parameter("mode", 0.0)
+	root.add_child(pillar)
+	e.pillar = pillar
+
+	# 6. Heat-refraction blast shockwave + fiery lances
+	var ring := MeshInstance3D.new()
+	ring.mesh = _quad_mesh()
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.material_override = _material("ring_" + pal_key, SHADER_RING, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	ring.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(ring)
+	e.ring = ring
+
+	# 7. Skyward-fountaining molten sparks & cinders
+	var spark_n := int(spec.get("spark_count", 96))
+	if not e.full_size:
+		spark_n = maxi(28, spark_n / 2)
+	var sparks := MultiMeshInstance3D.new()
+	sparks.multimesh = _spark_multimesh(spark_n)
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.material_override = _material("sparks_" + pal_key, SHADER_SPARKS, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	sparks.set_instance_shader_parameter("spread", e.scale * 0.92)
+	root.add_child(sparks)
+	e.sparks = sparks
+
+
+func _update_burst_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	var gp := Vector3(e.pos.x, e.ground_y, e.pos.z)
+	# Local +Z points straight UP (+Y) so wall-rebound burst, smoke & sparks erupt skyward off the ground!
+	var up_basis := Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
+
+	var sc_u := clampf(e.age / maxf(e.scorch_life, 0.1), 0.0, 1.0)
+	e.ground_mark.visible = sc_u < 1.0
+	if e.ground_mark.visible:
+		var grow := 0.45 + 0.55 * clampf(e.age / 0.14, 0.0, 1.0)
+		e.ground_mark.position = gp + Vector3(0.0, 0.035, 0.0)
+		e.ground_mark.rotation = Vector3(0.0, e.dice * TAU, 0.0)
+		e.ground_mark.scale = Vector3(e.scorch_radius * grow, 1.0, e.scorch_radius * grow)
+		e.ground_mark.set_instance_shader_parameter("mode", 1.0)
+		e.ground_mark.set_instance_shader_parameter("age", e.age)
+		e.ground_mark.set_instance_shader_parameter("power", 1.0 - smoothstep(0.62, 1.0, sc_u))
+
+	e.pillar.visible = u < 1.0
+	if e.pillar.visible:
+		var w_pulse := 1.0 + 0.12 * sin(e.age * 16.0)
+		var r_now := e.radius * 0.78 * lerpf(0.62, 1.15, smoothstep(0.0, 0.25, u)) * w_pulse
+		var h_now := e.pillar_height * lerpf(0.38, 1.12, pow(u, 0.34))
+		e.pillar.position = gp + Vector3(0.0, 0.02, 0.0)
+		e.pillar.scale = Vector3(r_now, h_now, r_now)
+		e.pillar.set_instance_shader_parameter("life_u", u)
+		e.pillar.set_instance_shader_parameter("age", e.age)
+		e.pillar.set_instance_shader_parameter("power", 1.18)
+
+	# Keep burst disabled on Flamestrike so the 3-shell inferno spire + smoke + magma crater stays razor-clean & symmetric!
+	e.burst.visible = false
+
+	var sm_u := clampf(e.age / maxf(e.life * 1.12, 0.1), 0.0, 1.0)
+	e.smoke.visible = sm_u < 1.0
+	if e.smoke.visible:
+		e.smoke.position = gp + Vector3(0.0, 0.18 * e.scale, 0.0)
+		e.smoke.basis = up_basis
+		e.smoke.set_instance_shader_parameter("burst_u", sm_u)
+		e.smoke.set_instance_shader_parameter("age", e.age)
+		e.smoke.set_instance_shader_parameter("spread", e.burst_radius * 1.05)
+		e.smoke.set_instance_shader_parameter("power", 0.95)
+
+	var r_u := clampf(e.age / 0.24, 0.0, 1.0)
+	e.ring.visible = r_u < 1.0
+	if e.ring.visible:
+		e.ring.position = gp + Vector3(0.0, 0.55 * e.scale, 0.0)
+		e.ring.scale = Vector3.ONE * (e.ring_radius * (0.65 + 0.72 * r_u))
+		e.ring.set_instance_shader_parameter("burst_u", r_u)
+		e.ring.set_instance_shader_parameter("age", e.age)
+		e.ring.set_instance_shader_parameter("power", 1.25)
+
+	var g_u := clampf(e.age / 0.55, 0.0, 1.0)
+	e.glow.visible = g_u < 1.0
+	if e.glow.visible:
+		e.glow.position = gp + Vector3(0.0, 1.05 * e.scale, 0.0)
+		e.glow.scale = Vector3.ONE * (e.glow_radius * (1.1 + 0.55 * g_u))
+		e.glow.set_instance_shader_parameter("age", e.age)
+		e.glow.set_instance_shader_parameter("power", exp(-g_u * 4.5) * 1.35 + (1.0 - g_u) * 0.45)
+
+	var sp_u := clampf(e.age / maxf(e.life, 0.1), 0.0, 1.0)
+	e.sparks.visible = sp_u < 1.0
+	if e.sparks.visible:
+		e.sparks.position = gp + Vector3(0.0, 0.22 * e.scale, 0.0)
+		e.sparks.basis = up_basis
+		e.sparks.set_instance_shader_parameter("mode", 1.0)
+		e.sparks.set_instance_shader_parameter("spread", e.scale * 0.92)
+		e.sparks.set_instance_shader_parameter("age", e.age)
+		e.sparks.set_instance_shader_parameter("burst_age", e.age)
+		e.sparks.set_instance_shader_parameter("power", 1.55)
+
+
+# --- 3. GROUND RING (Frost Nova / Knock Back) -------------------------------------------------------------------------
+
+func _build_ground_ring_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	var root := _new_root(e)
+	var pal := _palette(spec)
+	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge
+	var pal_key: String = pal.key
+
+	# 1. Expanding dendritic frost/arcane shockwave & etched runic mandala on cobblestones
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ground_mesh()
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark.material_override = _material("gring_" + pal_key, SHADER_GROUND_RING, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -5)
+	mark.set_instance_shader_parameter("phase", e.dice)
+	mark.set_instance_shader_parameter("mode", 0.0)
+	root.add_child(mark)
+	e.ground_mark = mark
+
+	# 2. Central glacial flash bloom
+	var glow := MeshInstance3D.new()
+	glow.mesh = _quad_mesh()
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.material_override = _material("glow_" + pal_key, SHADER_GLOW, {
+		"core_color": c_core, "halo_color": c_mid,
+	}, -4)
+	glow.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(glow)
+	e.glow = glow
+
+	# 3. 28 erupting faceted 3D glacier crystal shards bursting along the shockwave front!
+	var shards := MultiMeshInstance3D.new()
+	shards.multimesh = _shard_multimesh()
+	shards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shards.material_override = _material("shards_" + pal_key, SHADER_SHARDS, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -2)
+	shards.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(shards)
+	e.shards = shards
+
+	# 4. Glittering radial ice-diamond sparks
+	var spark_n := int(spec.get("spark_count", 76))
+	if not e.full_size:
+		spark_n = maxi(24, spark_n / 2)
+	var sparks := MultiMeshInstance3D.new()
+	sparks.multimesh = _spark_multimesh(spark_n)
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.material_override = _material("sparks_" + pal_key, SHADER_SPARKS, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	root.add_child(sparks)
+	e.sparks = sparks
+
+
+func _update_ground_ring_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	var gp := Vector3(e.pos.x, e.ground_y, e.pos.z)
+	var up_basis := Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
+
+	e.ground_mark.visible = u < 1.0
+	e.ground_mark.position = gp + Vector3(0.0, 0.038, 0.0)
+	e.ground_mark.rotation = Vector3(0.0, e.dice * TAU, 0.0)
+	e.ground_mark.scale = Vector3(e.radius, 1.0, e.radius)
+	e.ground_mark.set_instance_shader_parameter("life_u", u)
+	e.ground_mark.set_instance_shader_parameter("age", e.age)
+	e.ground_mark.set_instance_shader_parameter("power", 0.95)
+
+	e.shards.visible = u < 1.0
+	e.shards.position = gp + Vector3(0.0, 0.01, 0.0)
+	e.shards.set_instance_shader_parameter("life_u", u)
+	e.shards.set_instance_shader_parameter("radius", e.radius * 0.88)
+	e.shards.set_instance_shader_parameter("power", 1.02)
+
+	var g_u := clampf(e.age / 0.36, 0.0, 1.0)
+	e.glow.visible = g_u < 1.0
+	if e.glow.visible:
+		e.glow.position = gp + Vector3(0.0, 0.72 * e.scale, 0.0)
+		e.glow.scale = Vector3.ONE * (e.glow_radius * (0.9 + 1.15 * pow(g_u, 0.45)))
+		e.glow.set_instance_shader_parameter("age", e.age)
+		e.glow.set_instance_shader_parameter("power", exp(-g_u * 4.8) * 1.45)
+
+	e.sparks.visible = u < 1.0
+	e.sparks.position = gp + Vector3(0.0, 0.35 * e.scale, 0.0)
+	e.sparks.basis = up_basis
+	e.sparks.set_instance_shader_parameter("mode", 1.0)
+	e.sparks.set_instance_shader_parameter("spread", e.scale * 1.05)
+	e.sparks.set_instance_shader_parameter("age", e.age)
+	e.sparks.set_instance_shader_parameter("burst_age", e.age)
+	e.sparks.set_instance_shader_parameter("power", 1.45)
+
+
+# --- 4. BEAM (Lightning / Lightning Bolt / Chain Lightning) -----------------------------------------------------------
+
+func _build_beam_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	var root := _new_root(e)
+	var pal := _palette(spec)
+	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge
+	var pal_key: String = pal.key
+
+	# 1. Ground ozone scorch web beneath target impact
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ground_mesh()
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark.material_override = _material("ground_" + pal_key, SHADER_GROUND, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -5)
+	mark.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(mark)
+	e.ground_mark = mark
+
+	# 2. Caster muzzle plasma orb
+	var glow := MeshInstance3D.new()
+	glow.mesh = _quad_mesh()
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.material_override = _material("glow_" + pal_key, SHADER_GLOW, {
+		"core_color": c_core, "halo_color": c_mid,
+	}, -2)
+	glow.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(glow)
+	e.glow = glow
+
+	# 3. Target impact electric flare
+	var glow2 := MeshInstance3D.new()
+	glow2.mesh = _quad_mesh()
+	glow2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow2.material_override = _material("glow_" + pal_key, SHADER_GLOW, {
+		"core_color": c_core, "halo_color": c_mid,
+	}, -2)
+	glow2.set_instance_shader_parameter("phase", e.dice + 0.37)
+	root.add_child(glow2)
+	e.glow2 = glow2
+
+	# 4. Target impact starburst shockwave
+	var ring := MeshInstance3D.new()
+	ring.mesh = _quad_mesh()
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.material_override = _material("ring_" + pal_key, SHADER_RING, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	ring.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(ring)
+	e.ring = ring
+
+	# 5. Dynamic 3D jagged lightning trunk + 3 branching electric fork arcs!
+	var bolt := MeshInstance3D.new()
+	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	e.trail_mesh = ArrayMesh.new()
+	bolt.mesh = e.trail_mesh
+	bolt.material_override = _material("beam_" + pal_key, SHADER_BEAM, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	bolt.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(bolt)
+	e.trail = bolt
+
+	# 6. Sputtering electric impact sparks
+	var spark_n := int(spec.get("spark_count", 64))
+	if not e.full_size:
+		spark_n = maxi(20, spark_n / 2)
+	var sparks := MultiMeshInstance3D.new()
+	sparks.multimesh = _spark_multimesh(spark_n)
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.material_override = _material("sparks_" + pal_key, SHADER_SPARKS, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	root.add_child(sparks)
+	e.sparks = sparks
+
+
+func _update_beam_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	# Re-jitter the jagged fractal lightning path ~20 times/second for crisp kinetic crackle!
+	var step_idx := int(floor(e.age * 20.0))
+	if step_idx != e.beam_step_idx:
+		e.beam_step_idx = step_idx
+		_rebuild_beam_mesh(e, step_idx)
+
+	var fade := 1.0 - smoothstep(0.55, 1.0, u)
+	var strobe := 0.80 + 0.35 * absf(sin(e.age * 84.0 + e.dice * 17.0))
+
+	e.trail.visible = u < 1.0
+	e.trail.set_instance_shader_parameter("life_u", u)
+	e.trail.set_instance_shader_parameter("age", e.age)
+	e.trail.set_instance_shader_parameter("power", 1.55 * strobe)
+
+	e.glow.visible = u < 1.0
+	e.glow.position = e.from
+	e.glow.scale = Vector3.ONE * (e.glow_radius * 0.72 * (0.9 + 0.25 * strobe))
+	e.glow.set_instance_shader_parameter("age", e.age)
+	e.glow.set_instance_shader_parameter("power", 1.55 * fade * strobe)
+
+	e.glow2.visible = u < 1.0
+	e.glow2.position = e.to
+	e.glow2.scale = Vector3.ONE * (e.glow_radius * 1.15 * (0.9 + 0.32 * strobe))
+	e.glow2.set_instance_shader_parameter("age", e.age)
+	e.glow2.set_instance_shader_parameter("power", 1.95 * fade * strobe)
+
+	var r_u := clampf(e.age / 0.28, 0.0, 1.0)
+	e.ring.visible = r_u < 1.0
+	if e.ring.visible:
+		e.ring.position = e.to
+		e.ring.scale = Vector3.ONE * (e.ring_radius * (0.65 + 0.75 * r_u))
+		e.ring.set_instance_shader_parameter("burst_u", r_u)
+		e.ring.set_instance_shader_parameter("age", e.age)
+		e.ring.set_instance_shader_parameter("power", 1.35)
+
+	var gp := Vector3(e.to.x, _ground_y(e.to.x, e.to.z) + 0.036, e.to.z)
+	e.ground_mark.visible = u < 1.0
+	e.ground_mark.position = gp
+	e.ground_mark.rotation = Vector3(0.0, e.dice * TAU, 0.0)
+	e.ground_mark.scale = Vector3(e.scorch_radius, 1.0, e.scorch_radius)
+	e.ground_mark.set_instance_shader_parameter("mode", 1.0)
+	e.ground_mark.set_instance_shader_parameter("age", e.age)
+	e.ground_mark.set_instance_shader_parameter("power", fade * 1.15)
+
+	var fwd := (e.to - e.from).normalized() if e.from.distance_to(e.to) > 0.01 else Vector3.FORWARD
+	var b_imp := Basis.looking_at(fwd, Vector3.UP) if absf(fwd.y) < 0.98 else Basis.IDENTITY
+	e.sparks.visible = u < 1.0
+	e.sparks.position = e.to
+	e.sparks.basis = b_imp
+	e.sparks.set_instance_shader_parameter("mode", 1.0)
+	e.sparks.set_instance_shader_parameter("spread", e.scale * 0.85)
+	e.sparks.set_instance_shader_parameter("age", e.age)
+	e.sparks.set_instance_shader_parameter("burst_age", e.age)
+	e.sparks.set_instance_shader_parameter("power", 1.75)
+
+
+## Rebuilds jagged 3D lightning trunk + 3 crackling side-forks + 1 orbiting helical arc as crossed ribbons!
+func _rebuild_beam_mesh(e: EffectEntry, step_idx: int) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var delta := e.to - e.from
+	var dist := maxf(delta.length(), 0.2)
+	var fwd := delta / dist
+	var right := fwd.cross(Vector3.UP)
+	right = right.normalized() if right.length_squared() > 0.001 else Vector3.RIGHT
+	var up := right.cross(fwd).normalized()
+
+	# 1. Primary jagged main trunk (16 segments, sharp fractal lightning kinks!)
+	var segs := 16
+	var trunk_pts: Array[Vector3] = []
+	trunk_pts.resize(segs + 1)
+	for i in segs + 1:
+		var t := float(i) / float(segs)
+		var p := e.from.lerp(e.to, t)
+		if i > 0 and i < segs:
+			var env := sin(PI * t)
+			var jx := (_det_float(["bx", e.id, step_idx, i]) - 0.5) * 2.0 * 0.42 * e.scale * env
+			var jy := (_det_float(["by", e.id, step_idx, i]) - 0.5) * 2.0 * 0.34 * e.scale * env
+			p += right * jx + up * jy
+		trunk_pts[i] = p
+	_append_crossed_ribbon(st, trunk_pts, e.beam_width, Color(0.0, 0.0, 0.0, 1.0))
+
+	# 2. Secondary wild crackling arc weaving tightly around main trunk!
+	var arc_pts: Array[Vector3] = []
+	arc_pts.resize(segs + 1)
+	for i in segs + 1:
+		var t := float(i) / float(segs)
+		var env := sin(PI * t)
+		var ang := t * TAU * 2.2 + float(step_idx) * 1.9 + e.dice * TAU
+		var rad := (0.24 + 0.18 * _det_float(["ba", e.id, step_idx, i])) * e.scale * env
+		arc_pts[i] = trunk_pts[i] + (right * cos(ang) + up * sin(ang)) * rad
+	_append_crossed_ribbon(st, arc_pts, e.beam_width * 0.52, Color(1.0, 0.0, 0.0, 1.0))
+
+	# 3. Three sharp branching side-forks snapping outward from trunk joints!
+	for f_idx in 3:
+		var start_i := clampi(3 + f_idx * 4 + int(_det_float(["bfi", e.id, step_idx, f_idx]) * 2.0), 2, segs - 3)
+		var fork_pts: Array[Vector3] = [trunk_pts[start_i]]
+		var side_s := 1.0 if (f_idx % 2 == 0) else -1.0
+		var branch_dir := (fwd * 0.65 + right * (side_s * (0.45 + 0.35 * _det_float(["bfd", e.id, step_idx, f_idx]))) + up * ((_det_float(["bfu", e.id, step_idx, f_idx]) - 0.35) * 0.55)).normalized()
+		var flen := (0.85 + 0.65 * _det_float(["bfl", e.id, step_idx, f_idx])) * e.scale
+		var cur := trunk_pts[start_i]
+		for k in range(1, 6):
+			var kt := float(k) / 5.0
+			cur = cur + branch_dir * (flen * 0.22) + right * ((_det_float(["bkx", e.id, step_idx, f_idx, k]) - 0.5) * 0.28 * e.scale) + up * ((_det_float(["bky", e.id, step_idx, f_idx, k]) - 0.5) * 0.24 * e.scale)
+			fork_pts.append(cur)
+		_append_crossed_ribbon(st, fork_pts, e.beam_width * 0.42, Color(1.0, 0.0, 0.0, 1.0))
+
+	e.trail_mesh.clear_surfaces()
+	st.commit(e.trail_mesh)
+
+
+static func _append_crossed_ribbon(st: SurfaceTool, pts: Array[Vector3], width: float, col: Color) -> void:
+	var n := pts.size()
+	if n < 2:
+		return
+	for i in n - 1:
+		var u0 := float(i) / float(n - 1)
+		var u1 := float(i + 1) / float(n - 1)
+		var p0 := pts[i]
+		var p1 := pts[i + 1]
+		var tang := (p1 - p0)
+		tang = tang.normalized() if tang.length_squared() > 1e-6 else Vector3.FORWARD
+		var r := tang.cross(Vector3.UP)
+		r = r.normalized() if r.length_squared() > 1e-4 else Vector3.RIGHT
+		var up := r.cross(tang).normalized()
+		var w0 := width * (0.72 + 0.28 * sin(PI * u0))
+		var w1 := width * (0.72 + 0.28 * sin(PI * u1))
+		for axis: Vector3 in [r, up]:
+			var a := p0 - axis * w0
+			var b := p0 + axis * w0
+			var c := p1 + axis * w1
+			var d := p1 - axis * w1
+			for tri: Array in [[a, Vector2(u0, 0.0)], [b, Vector2(u0, 1.0)], [c, Vector2(u1, 1.0)],
+					[a, Vector2(u0, 0.0)], [c, Vector2(u1, 1.0)], [d, Vector2(u1, 0.0)]]:
+				st.set_color(col)
+				st.set_uv(tri[1])
+				st.add_vertex(tri[0])
+
+
+# --- 5. SHIELD (Mage Armour) ------------------------------------------------------------------------------------------
+
+func _build_shield_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	var root := _new_root(e)
+	var pal := _palette(spec)
+	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge
+	var pal_key: String = pal.key
+
+	# 1. Underfoot protective arcane rune ring
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ground_mesh()
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark.material_override = _material("summon_" + pal_key, SHADER_SUMMON, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -5)
+	mark.set_instance_shader_parameter("phase", e.dice)
+	mark.set_instance_shader_parameter("mode", 0.0)
+	root.add_child(mark)
+	e.ground_mark = mark
+
+	# 2. Translucent 3D hexagonal Fresnel arcane ward dome wrapping cleanly around Hero!
+	var dome := MeshInstance3D.new()
+	dome.mesh = _shield_mesh()
+	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dome.material_override = _material("shield_" + pal_key, SHADER_SHIELD, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -2)
+	dome.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(dome)
+	e.dome = dome
+
+	# 3. Delicate orbiting protective ribbon cylinder around Hero's waist/chest
+	var rib := MeshInstance3D.new()
+	rib.mesh = _cyl_mesh()
+	rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rib.material_override = _material("heal_rib_" + pal_key, SHADER_HEAL, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -2)
+	rib.set_instance_shader_parameter("phase", e.dice)
+	rib.set_instance_shader_parameter("mode", 0.0)
+	root.add_child(rib)
+	e.extra_mesh = rib
+
+	# 4. Gently rising arcane ward motes
+	var spark_n := int(spec.get("spark_count", 32))
+	var motes := MultiMeshInstance3D.new()
+	motes.multimesh = _spark_multimesh(spark_n)
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	motes.material_override = _material("heal_mote_" + pal_key, SHADER_HEAL, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	motes.set_instance_shader_parameter("mode", 1.0)
+	root.add_child(motes)
+	e.sparks = motes
+
+
+func _update_shield_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	var gp := Vector3(e.pos.x, e.ground_y, e.pos.z)
+
+	e.ground_mark.visible = u < 1.0
+	e.ground_mark.position = gp + Vector3(0.0, 0.036, 0.0)
+	e.ground_mark.scale = Vector3(e.radius * 1.18, 1.0, e.radius * 1.18)
+	e.ground_mark.set_instance_shader_parameter("life_u", u)
+	e.ground_mark.set_instance_shader_parameter("age", e.age)
+	e.ground_mark.set_instance_shader_parameter("power", 0.56)
+
+	e.dome.visible = u < 1.0
+	e.dome.position = gp + Vector3(0.0, 1.04 * e.scale, 0.0)
+	e.dome.scale = Vector3(e.radius, e.radius * 1.16, e.radius)
+	e.dome.set_instance_shader_parameter("life_u", u)
+	e.dome.set_instance_shader_parameter("age", e.age)
+	e.dome.set_instance_shader_parameter("power", 1.22)
+
+	e.extra_mesh.visible = u < 1.0
+	e.extra_mesh.position = gp + Vector3(0.0, 0.14 * e.scale, 0.0)
+	e.extra_mesh.rotation = Vector3(0.14 * sin(e.age * 1.8), e.age * 0.9, 0.14 * cos(e.age * 1.5))
+	e.extra_mesh.scale = Vector3(e.radius * 1.04, 1.85 * e.scale, e.radius * 1.04)
+	e.extra_mesh.set_instance_shader_parameter("life_u", u)
+	e.extra_mesh.set_instance_shader_parameter("age", e.age)
+	e.extra_mesh.set_instance_shader_parameter("power", 0.95)
+
+	e.sparks.visible = u < 1.0
+	e.sparks.position = gp
+	e.sparks.set_instance_shader_parameter("life_u", u)
+	e.sparks.set_instance_shader_parameter("age", e.age)
+	e.sparks.set_instance_shader_parameter("spread", e.scale * 1.05)
+	e.sparks.set_instance_shader_parameter("power", 0.85)
+
+
+# --- 6. RAIN (Meteor Rain / Blizzard) ---------------------------------------------------------------------------------
+
+func _build_rain_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	var root := _new_root(e)
+	var pal := _palette(spec)
+	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge
+	var pal_key: String = pal.key
+
+	# 1. Smoldering target hazard zone on cobblestones
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ground_mesh()
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark.material_override = _material("gring_" + pal_key, SHADER_GROUND_RING, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -5)
+	mark.set_instance_shader_parameter("phase", e.dice)
+	mark.set_instance_shader_parameter("mode", 1.0)
+	root.add_child(mark)
+	e.ground_mark = mark
+
+	# 2. Swirling dark volcanic storm cloud / fiery sky-rift overhead (NO geometric star!)
+	var sky_rift := MeshInstance3D.new()
+	sky_rift.mesh = _ground_mesh()
+	sky_rift.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky_rift.material_override = _material("gring_" + pal_key, SHADER_GROUND_RING, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -3)
+	sky_rift.set_instance_shader_parameter("phase", e.dice + 0.5)
+	sky_rift.set_instance_shader_parameter("mode", 2.0)
+	root.add_child(sky_rift)
+	e.extra_mesh = sky_rift
+
+	# 3. 16 plunging angled meteor streaks + 16 synchronized touchdown splash detonations (1 draw call!)
+	var streaks := MultiMeshInstance3D.new()
+	streaks.multimesh = _rain_multimesh()
+	streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	streaks.material_override = _material("rain_str_" + pal_key, SHADER_RAIN_STREAK, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	streaks.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(streaks)
+	e.shards = streaks
+
+	# 4. Swirling sparks & embers erupting across bombardment zone
+	var spark_n := int(spec.get("spark_count", 72))
+	if not e.full_size:
+		spark_n = maxi(24, spark_n / 2)
+	var sparks := MultiMeshInstance3D.new()
+	sparks.multimesh = _spark_multimesh(spark_n)
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.material_override = _material("sparks_" + pal_key, SHADER_SPARKS, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	root.add_child(sparks)
+	e.sparks = sparks
+
+
+func _update_rain_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	var gp := Vector3(e.pos.x, e.ground_y, e.pos.z)
+	var up_basis := Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
+
+	e.ground_mark.visible = u < 1.0
+	e.ground_mark.position = gp + Vector3(0.0, 0.036, 0.0)
+	e.ground_mark.scale = Vector3(e.radius, 1.0, e.radius)
+	e.ground_mark.set_instance_shader_parameter("life_u", u)
+	e.ground_mark.set_instance_shader_parameter("age", e.age)
+	e.ground_mark.set_instance_shader_parameter("power", 0.92)
+
+	e.extra_mesh.visible = u < 1.0
+	e.extra_mesh.position = gp + Vector3(-1.35 * e.scale, 4.35 * e.scale, -0.95 * e.scale)
+	e.extra_mesh.scale = Vector3(e.radius * 0.92, 1.0, e.radius * 0.92)
+	e.extra_mesh.set_instance_shader_parameter("life_u", u)
+	e.extra_mesh.set_instance_shader_parameter("age", e.age * 1.4)
+	e.extra_mesh.set_instance_shader_parameter("power", 1.10)
+
+	e.shards.visible = u < 1.0
+	e.shards.position = gp
+	e.shards.set_instance_shader_parameter("life_u", u)
+	e.shards.set_instance_shader_parameter("radius", e.radius)
+	e.shards.set_instance_shader_parameter("power", 1.55)
+
+	e.sparks.visible = u > 0.16 and u < 1.0
+	if e.sparks.visible:
+		e.sparks.position = gp + Vector3(0.0, 0.18 * e.scale, 0.0)
+		e.sparks.basis = up_basis
+		e.sparks.set_instance_shader_parameter("mode", 1.0)
+		e.sparks.set_instance_shader_parameter("spread", e.scale * 1.25)
+		e.sparks.set_instance_shader_parameter("age", e.age)
+		e.sparks.set_instance_shader_parameter("burst_age", maxf(0.0, e.age - e.life * 0.16))
+		e.sparks.set_instance_shader_parameter("power", 1.45)
+
+
+# --- 7. SUMMON (Summon Skeleton / Dark Conjure) -----------------------------------------------------------------------
+
+func _build_summon_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	var root := _new_root(e)
+	var pal := _palette(spec)
+	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge; var c_smoke: Color = pal.smoke
+	var pal_key: String = pal.key
+
+	# 1. Intricate rotating occult 6-point hexagram & rune circle on ground
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ground_mesh()
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark.material_override = _material("summon_" + pal_key, SHADER_SUMMON, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -5)
+	mark.set_instance_shader_parameter("phase", e.dice)
+	mark.set_instance_shader_parameter("mode", 0.0)
+	root.add_child(mark)
+	e.ground_mark = mark
+
+	# 2. Materialization core bloom
+	var glow := MeshInstance3D.new()
+	glow.mesh = _quad_mesh()
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.material_override = _material("glow_" + pal_key, SHADER_GLOW, {
+		"core_color": c_core, "halo_color": c_mid,
+	}, -4)
+	glow.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(glow)
+	e.glow = glow
+
+	# 3. Corkscrewing ethereal conjuration vortex column!
+	var pillar := MeshInstance3D.new()
+	pillar.mesh = _pillar_mesh()
+	pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pillar.material_override = _material("pillar_" + pal_key, SHADER_PILLAR, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}, -2)
+	pillar.set_instance_shader_parameter("phase", e.dice)
+	pillar.set_instance_shader_parameter("mode", 1.0)
+	root.add_child(pillar)
+	e.pillar = pillar
+
+	# 4. Crisp materialization flash burst ring at t = 0.56!
+	var ring := MeshInstance3D.new()
+	ring.mesh = _quad_mesh()
+	ring.visible = false
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.material_override = _material("ring_" + pal_key, SHADER_RING, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	ring.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(ring)
+	e.ring = ring
+
+	# 5. Rising spiraling ghostly runes/sparks
+	var spark_n := int(spec.get("spark_count", 64))
+	if not e.full_size:
+		spark_n = maxi(24, spark_n / 2)
+	var motes := MultiMeshInstance3D.new()
+	motes.multimesh = _spark_multimesh(spark_n)
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	motes.material_override = _material("heal_mote_" + pal_key, SHADER_HEAL, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	motes.set_instance_shader_parameter("mode", 1.0)
+	root.add_child(motes)
+	e.sparks = motes
+
+
+func _update_summon_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	var gp := Vector3(e.pos.x, e.ground_y, e.pos.z)
+
+	e.ground_mark.visible = u < 1.0
+	e.ground_mark.position = gp + Vector3(0.0, 0.036, 0.0)
+	e.ground_mark.scale = Vector3(e.radius, 1.0, e.radius)
+	e.ground_mark.set_instance_shader_parameter("life_u", u)
+	e.ground_mark.set_instance_shader_parameter("age", e.age)
+	e.ground_mark.set_instance_shader_parameter("power", 0.85)
+
+	e.pillar.visible = u < 1.0
+	var pinch := 1.0 - 0.30 * exp(-pow((u - 0.56) * 6.5, 2.0))
+	e.pillar.position = gp + Vector3(0.0, 0.02, 0.0)
+	e.pillar.scale = Vector3(e.radius * 0.56 * pinch, e.pillar_height, e.radius * 0.56 * pinch)
+	e.pillar.set_instance_shader_parameter("life_u", u)
+	e.pillar.set_instance_shader_parameter("age", e.age)
+	e.pillar.set_instance_shader_parameter("power", 1.05)
+
+	var flash := exp(-pow((u - 0.58) * 8.5, 2.0))
+	e.glow.visible = u < 1.0
+	e.glow.position = gp + Vector3(0.0, 1.12 * e.scale, 0.0)
+	e.glow.scale = Vector3.ONE * (e.glow_radius * (0.68 + 0.72 * flash))
+	e.glow.set_instance_shader_parameter("age", e.age)
+	e.glow.set_instance_shader_parameter("power", 0.40 * (1.0 - smoothstep(0.75, 1.0, u)) + flash * 0.92)
+
+	var ring_u := clampf((u - 0.54) / 0.24, 0.0, 1.0)
+	e.ring.visible = u >= 0.54 and ring_u < 1.0
+	if e.ring.visible:
+		e.ring.position = gp + Vector3(0.0, 1.08 * e.scale, 0.0)
+		e.ring.scale = Vector3.ONE * (e.ring_radius * (0.55 + 0.85 * ring_u))
+		e.ring.set_instance_shader_parameter("burst_u", ring_u)
+		e.ring.set_instance_shader_parameter("age", e.age)
+		e.ring.set_instance_shader_parameter("power", 1.45)
+
+	e.sparks.visible = u < 1.0
+	e.sparks.position = gp
+	e.sparks.set_instance_shader_parameter("life_u", u)
+	e.sparks.set_instance_shader_parameter("age", e.age)
+	e.sparks.set_instance_shader_parameter("spread", e.scale * 1.25)
+	e.sparks.set_instance_shader_parameter("power", 1.35)
+
+
+# --- 8. HEAL (Heal / Greater Heal / Cure) -----------------------------------------------------------------------------
+
+func _build_heal_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	var root := _new_root(e)
+	var pal := _palette(spec)
+	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge
+	var pal_key: String = pal.key
+
+	# 1. Radiant 8-petal sacred ground mandala underfoot
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ground_mesh()
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark.material_override = _material("summon_" + pal_key, SHADER_SUMMON, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -5)
+	mark.set_instance_shader_parameter("phase", e.dice)
+	mark.set_instance_shader_parameter("mode", 1.0)
+	root.add_child(mark)
+	e.ground_mark = mark
+
+	# 2. Soft golden-emerald/rose canopy bloom
+	var glow := MeshInstance3D.new()
+	glow.mesh = _quad_mesh()
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.material_override = _material("glow_" + pal_key, SHADER_GLOW, {
+		"core_color": c_core, "halo_color": c_mid,
+	}, -4)
+	glow.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(glow)
+	e.glow = glow
+
+	# 3. Twin upward-spiraling luminous restoration ribbons wrapping cleanly around Hero!
+	var rib := MeshInstance3D.new()
+	rib.mesh = _cyl_mesh()
+	rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rib.material_override = _material("heal_rib_" + pal_key, SHADER_HEAL, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -2)
+	rib.set_instance_shader_parameter("phase", e.dice)
+	rib.set_instance_shader_parameter("mode", 0.0)
+	root.add_child(rib)
+	e.extra_mesh = rib
+
+	# 4. Radiant rising 4-point sacred crosses & sparkling star motes!
+	var spark_n := int(spec.get("spark_count", 48))
+	if not e.full_size:
+		spark_n = maxi(20, spark_n / 2)
+	var motes := MultiMeshInstance3D.new()
+	motes.multimesh = _spark_multimesh(spark_n)
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	motes.material_override = _material("heal_mote_" + pal_key, SHADER_HEAL, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	motes.set_instance_shader_parameter("mode", 1.0)
+	root.add_child(motes)
+	e.sparks = motes
+
+
+func _update_heal_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	var gp := Vector3(e.pos.x, e.ground_y, e.pos.z)
+
+	e.ground_mark.visible = u < 1.0
+	e.ground_mark.position = gp + Vector3(0.0, 0.036, 0.0)
+	e.ground_mark.scale = Vector3(e.radius * 1.25, 1.0, e.radius * 1.25)
+	e.ground_mark.set_instance_shader_parameter("life_u", u)
+	e.ground_mark.set_instance_shader_parameter("age", e.age)
+	e.ground_mark.set_instance_shader_parameter("power", 1.35)
+
+	e.extra_mesh.visible = u < 1.0
+	e.extra_mesh.position = gp + Vector3(0.0, 0.06, 0.0)
+	e.extra_mesh.scale = Vector3(e.radius * 0.78, e.pillar_height, e.radius * 0.78)
+	e.extra_mesh.set_instance_shader_parameter("life_u", u)
+	e.extra_mesh.set_instance_shader_parameter("age", e.age)
+	e.extra_mesh.set_instance_shader_parameter("power", 1.95)
+
+	var env := smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.70, 1.0, u))
+	e.glow.visible = u < 1.0
+	e.glow.position = gp + Vector3(0.0, (0.75 + 0.95 * u) * e.scale, 0.0)
+	e.glow.scale = Vector3.ONE * (e.glow_radius * (0.85 + 0.35 * sin(PI * u)))
+	e.glow.set_instance_shader_parameter("age", e.age)
+	e.glow.set_instance_shader_parameter("power", env * 1.15)
+
+	e.sparks.visible = u < 1.0
+	e.sparks.position = gp
+	e.sparks.set_instance_shader_parameter("life_u", u)
+	e.sparks.set_instance_shader_parameter("age", e.age)
+	e.sparks.set_instance_shader_parameter("spread", e.scale * 1.05)
+	e.sparks.set_instance_shader_parameter("power", 1.48)
+
+
+# --- 9. MELEE BLOWS: WEAPON TRAIL, MATERIAL HIT SPARKS, FALL DUST ----------------------------------------------------
+
+func _build_weapon_trail_visuals(e: EffectEntry, spec: Dictionary) -> void:
+	var root := _new_root(e)
+	var pal := _palette(spec)
+	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge
+	var pal_key: String = pal.key
+
+	var slash := MeshInstance3D.new()
+	slash.mesh = _slash_mesh()
+	slash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	slash.material_override = _material("slash_" + pal_key, SHADER_SLASH, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	slash.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(slash)
+	e.extra_mesh = slash
+
+
+func _update_weapon_trail_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	e.extra_mesh.visible = u < 1.0
+	e.extra_mesh.position = e.pos
+	# Heroic diagonal swing tilt (~15 deg) aligned cleanly with Hero's facing yaw!
+	e.extra_mesh.rotation = Vector3(0.24, e.yaw, -0.18)
+	e.extra_mesh.scale = Vector3(e.radius * 1.24, e.scale, e.radius * 1.24)
+	e.extra_mesh.set_instance_shader_parameter("life_u", u)
+	e.extra_mesh.set_instance_shader_parameter("power", 1.85)
+
+
+func _build_hit_sparks_visuals(e: EffectEntry, mspec: Dictionary) -> void:
+	var root := _new_root(e)
+	var c_core := _color_from(mspec.get("color", "ffe8a0"))
+	var c_edge := _color_from(mspec.get("edge", "ff7e1a"))
+	var em := float(mspec.get("emissive", 2.4))
+	var cnt := maxi(8, int(mspec.get("count", 20)))
+	var mkey := "hit_%s_%s_%.1f" % [c_core.to_html(false), c_edge.to_html(false), em]
+
+	var sparks := MultiMeshInstance3D.new()
+	sparks.multimesh = _spark_multimesh(cnt)
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.material_override = _material(mkey, SHADER_HIT_SPARKS, {
+		"core_color": c_core, "edge_color": c_edge, "emissive_gain": em,
+	}, -1)
+	sparks.set_instance_shader_parameter("mode", 0.0)
+	sparks.set_instance_shader_parameter("speed", e.spark_speed)
+	sparks.set_instance_shader_parameter("spread", e.scale)
+	root.add_child(sparks)
+	e.sparks = sparks
+
+	if em > 1.0:
+		var glow := MeshInstance3D.new()
+		glow.mesh = _quad_mesh()
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glow.material_override = _material("glow_hit_" + mkey, SHADER_GLOW, {
+			"core_color": c_core, "halo_color": c_edge,
+		}, -2)
+		glow.set_instance_shader_parameter("phase", e.dice)
+		root.add_child(glow)
+		e.glow = glow
+
+
+func _update_hit_sparks_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	var fwd := e.dir.normalized() if e.dir.length_squared() > 0.001 else Vector3.FORWARD
+	var b := Basis.looking_at(-fwd, Vector3.UP) if absf(fwd.y) < 0.96 else Basis.IDENTITY
+	e.sparks.visible = u < 1.0
+	e.sparks.position = e.pos
+	e.sparks.basis = b
+	e.sparks.set_instance_shader_parameter("age", e.age)
+	e.sparks.set_instance_shader_parameter("power", 1.45)
+
+	if e.glow != null:
+		var g_u := clampf(e.age / 0.16, 0.0, 1.0)
+		e.glow.visible = g_u < 1.0
+		if e.glow.visible:
+			e.glow.position = e.pos
+			e.glow.scale = Vector3.ONE * (0.58 * e.scale * (0.7 + 0.8 * g_u))
+			e.glow.set_instance_shader_parameter("age", e.age)
+			e.glow.set_instance_shader_parameter("power", (1.0 - g_u) * 1.65)
+
+
+func _build_fall_dust_visuals(e: EffectEntry, dspec: Dictionary) -> void:
+	var root := _new_root(e)
+	var c_core := _color_from(dspec.get("color", "c4b49c"))
+	var c_edge := _color_from(dspec.get("edge", "6c5f4e"))
+	var dkey := "dust_%s_%s" % [c_core.to_html(false), c_edge.to_html(false)]
+
+	var dust := MultiMeshInstance3D.new()
+	dust.multimesh = _dust_multimesh()
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dust.material_override = _material(dkey, SHADER_HIT_SPARKS, {
+		"core_color": c_core, "edge_color": c_edge, "emissive_gain": 0.4,
+	}, -3)
+	dust.set_instance_shader_parameter("mode", 1.0)
+	dust.set_instance_shader_parameter("spread", e.radius)
+	root.add_child(dust)
+	e.smoke = dust
+
+
+func _update_fall_dust_visuals(e: EffectEntry) -> void:
+	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
+	e.smoke.visible = u < 1.0
+	e.smoke.position = Vector3(e.pos.x, e.ground_y + 0.02, e.pos.z)
+	e.smoke.set_instance_shader_parameter("age", e.age)
+	e.smoke.set_instance_shader_parameter("spread", e.radius)
+	e.smoke.set_instance_shader_parameter("power", 1.15)
+
+
 ## Rebuilds the crossed 2-plane 3D wake ribbon mesh along `e.trail_pts` (~104 tris, 1 draw call).
 func _rebuild_trail_mesh(e: EffectEntry) -> void:
 	var n := e.trail_pts.size()
@@ -623,15 +1904,12 @@ func _rebuild_trail_mesh(e: EffectEntry) -> void:
 		var right := tang.cross(Vector3.UP)
 		right = right.normalized() if right.length_squared() > 1e-4 else Vector3.RIGHT
 		var up := right.cross(tang).normalized()
-		# Ribbon widens organically into billowing smoke before tapering at far tail.
 		var w := e.trail_width * (0.58 + 0.72 * sin(PI * clampf(u * 1.1, 0.0, 1.0)))
 		var v_idx := i * 4
-		# Horizontal ribbon
 		verts[v_idx + 0] = p - right * w
 		verts[v_idx + 1] = p + right * w
 		uvs[v_idx + 0] = Vector2(u, 0.0)
 		uvs[v_idx + 1] = Vector2(u, 1.0)
-		# Vertical ribbon (catches the isometric 30-degree camera angle cleanly!)
 		verts[v_idx + 2] = p - up * (w * 0.92)
 		verts[v_idx + 3] = p + up * (w * 0.92)
 		uvs[v_idx + 2] = Vector2(u, 0.0)
@@ -641,10 +1919,8 @@ func _rebuild_trail_mesh(e: EffectEntry) -> void:
 	for i in n - 1:
 		var a := i * 4
 		var b := (i + 1) * 4
-		# Horizontal quad
 		indices[k + 0] = a + 0; indices[k + 1] = a + 1; indices[k + 2] = b + 1
 		indices[k + 3] = a + 0; indices[k + 4] = b + 1; indices[k + 5] = b + 0
-		# Vertical quad
 		indices[k + 6] = a + 2; indices[k + 7] = a + 3; indices[k + 8] = b + 3
 		indices[k + 9] = a + 2; indices[k + 10] = b + 3; indices[k + 11] = b + 2
 		k += 12
@@ -660,19 +1936,15 @@ func _rebuild_trail_mesh(e: EffectEntry) -> void:
 
 # --- Shared procedural geometry & cached materials --------------------------------------------------------------------
 
-## One sculpted 3-shell volumetric teardrop/comet mesh (nose at -Z, tail tapering along +Z).
-## Drawn outer-to-inner in premultiplied alpha so the white-hot plasma core always cuts cleanly
-## through the roaring mid mantle and wispy licking flame tongues (~420 triangles, 1 draw call).
 static func _comet_mesh() -> ArrayMesh:
 	if _comet_mesh_cache != null:
 		return _comet_mesh_cache
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# [shell_id (COLOR.r), radius_scale, length_scale, nose_offset, rings, segs]
 	var shells: Array = [
-		[1.0, 1.40, 1.36, 0.05, 8, 14],   # outer wispy licking flame tongues
-		[0.5, 1.00, 1.00, 0.00, 10, 16],  # mid roaring molten mantle
-		[0.0, 0.56, 0.58, -0.05, 10, 16], # inner silky white-hot plasma nucleus (no facets close-up)
+		[1.0, 1.40, 1.36, 0.05, 8, 14],
+		[0.5, 1.00, 1.00, 0.00, 10, 16],
+		[0.0, 0.56, 0.58, -0.05, 10, 16],
 	]
 	for sh: Array in shells:
 		var sid: float = sh[0]
@@ -707,7 +1979,6 @@ static func _comet_mesh() -> ArrayMesh:
 
 
 static func _comet_pt(u: float, v: float, r_mul: float, l_mul: float, z_off: float) -> Vector3:
-	# Teardrop profile: rounded blunt nose at v=0 (-Z), plump shoulder at v=0.22, long tapered flame tail to v=1 (+Z).
 	var rad := sin(pow(v, 0.62) * PI) * pow(1.0 - v * 0.72, 0.65) * r_mul
 	if v <= 0.001 or v >= 0.999:
 		rad = 0.0
@@ -721,6 +1992,226 @@ static func _comet_norm(u: float, v: float) -> Vector3:
 	var nz := lerpf(-0.92, 0.55, v)
 	var nr := sqrt(maxf(1.0 - nz * nz, 0.02))
 	return Vector3(cos(ang) * nr, sin(ang) * nr, nz).normalized()
+
+
+## 3-shell concentric tapered open vortex column (y = 0..1) for Flamestrike & Summon Vortex (1 draw call).
+static func _pillar_mesh() -> ArrayMesh:
+	if _pillar_mesh_cache != null:
+		return _pillar_mesh_cache
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# [shell_id, radius_scale, height_scale, segs, rings]
+	var shells: Array = [
+		[1.0, 1.18, 1.00, 20, 14],
+		[0.5, 0.80, 0.96, 18, 12],
+		[0.0, 0.44, 0.88, 14, 10],
+	]
+	for sh: Array in shells:
+		var sid: float = sh[0]
+		var r_mul: float = sh[1]
+		var h_mul: float = sh[2]
+		var segs: int = sh[3]
+		var rings: int = sh[4]
+		var col := Color(sid, 0.0, 0.0, 1.0)
+		for ir in rings:
+			var v0 := float(ir) / float(rings)
+			var v1 := float(ir + 1) / float(rings)
+			# Slight hourglass flare: wide flaring base -> sculpted waist -> rising flame crown
+			var rad0 := r_mul * (1.0 - 0.24 * sin(PI * v0) + 0.16 * v0)
+			var rad1 := r_mul * (1.0 - 0.24 * sin(PI * v1) + 0.16 * v1)
+			for iseg in segs:
+				var u0 := float(iseg) / float(segs)
+				var u1 := float(iseg + 1) / float(segs)
+				var a0 := u0 * TAU
+				var a1 := u1 * TAU
+				var n0 := Vector3(cos(a0), 0.0, sin(a0))
+				var n1 := Vector3(cos(a1), 0.0, sin(a1))
+				var p00 := Vector3(n0.x * rad0, v0 * h_mul, n0.z * rad0)
+				var p10 := Vector3(n1.x * rad0, v0 * h_mul, n1.z * rad0)
+				var p11 := Vector3(n1.x * rad1, v1 * h_mul, n1.z * rad1)
+				var p01 := Vector3(n0.x * rad1, v1 * h_mul, n0.z * rad1)
+				for tri: Array in [[p00, n0, Vector2(u0, v0)], [p10, n1, Vector2(u1, v0)], [p11, n1, Vector2(u1, v1)],
+						[p00, n0, Vector2(u0, v0)], [p11, n1, Vector2(u1, v1)], [p01, n0, Vector2(u0, v1)]]:
+					st.set_color(col)
+					st.set_normal(tri[1])
+					st.set_uv(tri[2])
+					st.add_vertex(tri[0])
+	_pillar_mesh_cache = st.commit()
+	return _pillar_mesh_cache
+
+
+## Smooth open unit cylinder (y = 0..1, r = 1) for twin-helix Heal & Shield ribbons.
+static func _cyl_mesh() -> ArrayMesh:
+	if _cyl_mesh_cache != null:
+		return _cyl_mesh_cache
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 28
+	var rings := 12
+	for ir in rings:
+		var v0 := float(ir) / float(rings)
+		var v1 := float(ir + 1) / float(rings)
+		var r0 := 1.0 - 0.12 * v0
+		var r1 := 1.0 - 0.12 * v1
+		for iseg in segs:
+			var u0 := float(iseg) / float(segs)
+			var u1 := float(iseg + 1) / float(segs)
+			var a0 := u0 * TAU
+			var a1 := u1 * TAU
+			var n0 := Vector3(cos(a0), 0.0, sin(a0))
+			var n1 := Vector3(cos(a1), 0.0, sin(a1))
+			var p00 := Vector3(n0.x * r0, v0, n0.z * r0)
+			var p10 := Vector3(n1.x * r0, v0, n1.z * r0)
+			var p11 := Vector3(n1.x * r1, v1, n1.z * r1)
+			var p01 := Vector3(n0.x * r1, v1, n0.z * r1)
+			for tri: Array in [[p00, n0, Vector2(u0, v0)], [p10, n1, Vector2(u1, v0)], [p11, n1, Vector2(u1, v1)],
+					[p00, n0, Vector2(u0, v0)], [p11, n1, Vector2(u1, v1)], [p01, n0, Vector2(u0, v1)]]:
+				st.set_normal(tri[1])
+				st.set_uv(tri[2])
+				st.add_vertex(tri[0])
+	_cyl_mesh_cache = st.commit()
+	return _cyl_mesh_cache
+
+
+static func _shield_mesh() -> SphereMesh:
+	if _shield_mesh_cache == null:
+		_shield_mesh_cache = SphereMesh.new()
+		_shield_mesh_cache.radius = 1.0
+		_shield_mesh_cache.height = 2.0
+		_shield_mesh_cache.radial_segments = 28
+		_shield_mesh_cache.rings = 18
+	return _shield_mesh_cache
+
+
+## Sweeping 175-degree 3D crescent weapon-slash ribbon mesh (r = 0.48..1.00, centered around +Z).
+static func _slash_mesh() -> ArrayMesh:
+	if _slash_mesh_cache != null:
+		return _slash_mesh_cache
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 28
+	var arc_rad := deg_to_rad(175.0)
+	var a_start := -arc_rad * 0.5
+	for i in segs:
+		var u0 := float(i) / float(segs)
+		var u1 := float(i + 1) / float(segs)
+		var a0 := a_start + u0 * arc_rad
+		var a1 := a_start + u1 * arc_rad
+		# Crescent tapers gracefully at start/end and flares wide at apex of swing!
+		var w0 := 0.48 * sin(PI * clampf(u0, 0.02, 0.98)) + 0.08
+		var w1 := 0.48 * sin(PI * clampf(u1, 0.02, 0.98)) + 0.08
+		var r_out0 := 1.0 + 0.08 * sin(PI * u0)
+		var r_out1 := 1.0 + 0.08 * sin(PI * u1)
+		var r_in0 := maxf(r_out0 - w0, 0.25)
+		var r_in1 := maxf(r_out1 - w1, 0.25)
+		var p00 := Vector3(sin(a0) * r_in0, 0.0, cos(a0) * r_in0)
+		var p01 := Vector3(sin(a0) * r_out0, 0.0, cos(a0) * r_out0)
+		var p11 := Vector3(sin(a1) * r_out1, 0.0, cos(a1) * r_out1)
+		var p10 := Vector3(sin(a1) * r_in1, 0.0, cos(a1) * r_in1)
+		for tri: Array in [[p00, Vector2(u0, 0.0)], [p01, Vector2(u0, 1.0)], [p11, Vector2(u1, 1.0)],
+				[p00, Vector2(u0, 0.0)], [p11, Vector2(u1, 1.0)], [p10, Vector2(u1, 0.0)]]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(tri[1])
+			st.add_vertex(tri[0])
+	_slash_mesh_cache = st.commit()
+	return _slash_mesh_cache
+
+
+## Cached 28-crystal faceted 3D glacier fang MultiMesh for Frost Nova / Knock Back (1 draw call).
+static func _shard_multimesh() -> MultiMesh:
+	if _shard_mm_cache != null:
+		return _shard_mm_cache
+	# Build one razor-faceted 5-sided crystalline spire from y = 0 to y = 1.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 5
+	var tip := Vector3(0.0, 1.0, 0.0)
+	var waist_y := 0.42
+	for i in sides:
+		var a0 := float(i) / float(sides) * TAU
+		var a1 := float(i + 1) / float(sides) * TAU
+		var b0 := Vector3(cos(a0) * 0.72, 0.0, sin(a0) * 0.72)
+		var b1 := Vector3(cos(a1) * 0.72, 0.0, sin(a1) * 0.72)
+		var w0 := Vector3(cos(a0) * 0.95, waist_y, sin(a0) * 0.95)
+		var w1 := Vector3(cos(a1) * 0.95, waist_y, sin(a1) * 0.95)
+		var n_low := ((b1 - b0).cross(w0 - b0)).normalized()
+		var n_hi := ((w1 - w0).cross(tip - w0)).normalized()
+		for tri: Array in [[b0, n_low], [b1, n_low], [w1, n_low], [b0, n_low], [w1, n_low], [w0, n_low]]:
+			st.set_normal(tri[1]); st.add_vertex(tri[0])
+		for tri: Array in [[w0, n_hi], [w1, n_hi], [tip, n_hi]]:
+			st.set_normal(tri[1]); st.add_vertex(tri[0])
+	var spire := st.commit()
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = spire
+	var n := 28
+	mm.instance_count = n
+	for i in n:
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
+		var az := fposmod(float(i) * 0.61803399 + 0.04 * _det_float(["sha", i]), 1.0)
+		var tier := float(i) / float(n)
+		var h_sc := 0.35 + 0.65 * _det_float(["shh", i])
+		var sd := _det_float(["shs", i])
+		mm.set_instance_custom_data(i, Color(az, tier, h_sc, sd))
+	mm.custom_aabb = AABB(Vector3(-4.0, -0.5, -4.0), Vector3(8.0, 3.5, 8.0))
+	_shard_mm_cache = mm
+	return mm
+
+
+## Cached 32-instance MultiMesh (16 plunging meteors + 16 synchronized touchdown splashes, 1 draw call).
+static func _rain_multimesh() -> MultiMesh:
+	if _rain_mm_cache != null:
+		return _rain_mm_cache
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2(1.0, 1.0)
+	mm.mesh = q
+	var meteors := 16
+	mm.instance_count = meteors * 2
+	for i in meteors:
+		var az := fposmod(float(i) * 0.61803399 + 0.08 * _det_float(["ra", i]), 1.0)
+		var rad := 0.08 + 0.88 * _det_float(["rr", i])
+		var delay := (float(i) + 0.35 * _det_float(["rd", i])) / float(meteors)
+		# Meteor falling streak (w = 0.0)
+		mm.set_instance_transform(i * 2, Transform3D.IDENTITY)
+		mm.set_instance_custom_data(i * 2, Color(az, rad, delay, 0.0))
+		# Paired touchdown ground impact splash (w = 1.0)
+		mm.set_instance_transform(i * 2 + 1, Transform3D.IDENTITY)
+		mm.set_instance_custom_data(i * 2 + 1, Color(az, rad, delay, 1.0))
+	mm.custom_aabb = AABB(Vector3(-6.0, -1.0, -6.0), Vector3(12.0, 9.0, 12.0))
+	_rain_mm_cache = mm
+	return mm
+
+
+## Cached 18-sphere volumetric 3D fall-dust ring MultiMesh (1 draw call).
+static func _dust_multimesh() -> MultiMesh:
+	if _dust_mm_cache != null:
+		return _dust_mm_cache
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var sp := SphereMesh.new()
+	sp.radius = 1.0
+	sp.height = 2.0
+	sp.radial_segments = 12
+	sp.rings = 8
+	mm.mesh = sp
+	var n := 18
+	mm.instance_count = n
+	for i in n:
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
+		var delay := _det_float(["dd", i])
+		var az := fposmod(float(i) / float(n) + 0.04 * _det_float(["da", i]), 1.0)
+		var spd := 0.45 + 0.55 * _det_float(["ds", i])
+		var sz := _det_float(["dw", i])
+		mm.set_instance_custom_data(i, Color(delay, az, spd, sz))
+	mm.custom_aabb = AABB(Vector3(-3.0, -0.5, -3.0), Vector3(6.0, 2.5, 6.0))
+	_dust_mm_cache = mm
+	return mm
 
 
 static func _quad_mesh() -> QuadMesh:
@@ -737,7 +2228,6 @@ static func _ground_mesh() -> PlaneMesh:
 	return _ground_mesh_cache
 
 
-## Cached 22-lobe organic asymmetric conical wall-rebound pyroclastic MultiMesh (v12, 1 draw call — ZERO T-bar or clover silhouette!).
 static func _burst_multimesh() -> MultiMesh:
 	if _burst_mm_cache != null:
 		return _burst_mm_cache
@@ -750,13 +2240,10 @@ static func _burst_multimesh() -> MultiMesh:
 	sp.radial_segments = 16
 	sp.rings = 10
 	mm.mesh = sp
-	# [azimuth [0..1], role (<0.14 molten heart, 0.14..0.58 swept parabolic splash crown, >=0.58 turbulent conical rebound plume), speed/reach, seed]
 	var layers: Array = [
-		# 3 offset overlapping molten impact-heart billows (no single round core ball!)
 		[0.08, 0.03, 1.00, 0.11],
 		[0.44, 0.08, 0.84, 0.37],
 		[0.79, 0.11, 0.78, 0.69],
-		# 11 asymmetric swept-bowl splash tongues (curve backward off wall — ZERO rigid 90-deg T-wall!)
 		[0.02, 0.18, 0.96, 0.15],
 		[0.11, 0.28, 0.74, 0.42],
 		[0.19, 0.22, 1.08, 0.83],
@@ -768,7 +2255,6 @@ static func _burst_multimesh() -> MultiMesh:
 		[0.76, 0.26, 0.88, 0.47],
 		[0.86, 0.52, 0.76, 0.77],
 		[0.94, 0.35, 0.94, 0.31],
-		# 8 seamless turbulent wide-cone back-rebound billows bridging crown -> curling plume (ZERO pinched sausage!)
 		[0.06, 0.60, 0.88, 0.23],
 		[0.22, 0.65, 0.96, 0.58],
 		[0.39, 0.70, 0.82, 0.14],
@@ -788,7 +2274,6 @@ static func _burst_multimesh() -> MultiMesh:
 	return mm
 
 
-## Cached 18-sphere continuous conical wall-rebound volcanic smoke MultiMesh (v12, 1 draw call).
 static func _smoke_multimesh() -> MultiMesh:
 	if _smoke_mm_cache != null:
 		return _smoke_mm_cache

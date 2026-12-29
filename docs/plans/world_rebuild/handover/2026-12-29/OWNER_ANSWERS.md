@@ -87,3 +87,5 @@
 **Next shape:** "Great, show me another shape, let's try a small l shape tavern." Made and shown the same day: `tools/world3d/sets/tavern_corner.py` (12 x 12, an L of 119 cells, two guest rooms upstairs). Waits for a yes; not baked, no back plan, not tried in the game.
 
 **tavern_corner approved (29 Dec):** "Yes, finish it". Back plans of tavern_gable and tavern_corner made; bakes, game look and tests follow.
+
+**Tests at the end (29 Dec):** "We will do tests at the end. What's the next building to work on." So: no town or game tests per building; they come together at the end. The castle's two layouts were sent; its reference picture is awaited. Tavern still to do: bakes with clean_bake.py, then the town tests at the end.

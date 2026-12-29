@@ -737,7 +737,7 @@ static func _ground_mesh() -> PlaneMesh:
 	return _ground_mesh_cache
 
 
-## Cached 11-lobe 3D wall-impact & back-shooting rebound pyroclastic sphere MultiMesh (1 draw call).
+## Cached 22-lobe organic asymmetric conical wall-rebound pyroclastic MultiMesh (v12, 1 draw call — ZERO T-bar or clover silhouette!).
 static func _burst_multimesh() -> MultiMesh:
 	if _burst_mm_cache != null:
 		return _burst_mm_cache
@@ -750,31 +750,45 @@ static func _burst_multimesh() -> MultiMesh:
 	sp.radial_segments = 16
 	sp.rings = 10
 	mm.mesh = sp
-	# [azimuth_on_wall_plane, role (<0.12 impact core, 0.12..0.55 wall-splash fan, >=0.55 back-shooting rebound jet!), speed/size, seed]
+	# [azimuth [0..1], role (<0.14 molten heart, 0.14..0.58 swept parabolic splash crown, >=0.58 turbulent conical rebound plume), speed/reach, seed]
 	var layers: Array = [
-		[0.00, 0.04, 1.00, 0.10],  # Squashed wall-impact plasma core (right at Z~0.1)
-		[0.04, 0.22, 0.88, 0.22],  # Wall-splash radial lobe right
-		[0.24, 0.30, 0.92, 0.45],  # Wall-splash radial lobe upper-right
-		[0.46, 0.36, 0.86, 0.68],  # Wall-splash radial lobe up
-		[0.68, 0.28, 0.90, 0.34],  # Wall-splash radial lobe left
-		[0.88, 0.24, 0.80, 0.82],  # Wall-splash radial lobe lower-left
-		[0.12, 0.62, 0.96, 0.16],  # Primary high-velocity BACK-SHOOTING rebound magma jet!
-		[0.38, 0.72, 0.90, 0.38],  # Secondary back-rebound fireball billow (upper-back)
-		[0.64, 0.68, 0.86, 0.54],  # Side-back rebound flare lobe left
-		[0.88, 0.78, 0.84, 0.74],  # Side-back rebound flare lobe right
-		[0.26, 0.92, 0.78, 0.88],  # Far back-rebound curling smoke-tipped plume!
+		# 3 offset overlapping molten impact-heart billows (no single round core ball!)
+		[0.08, 0.03, 1.00, 0.11],
+		[0.44, 0.08, 0.84, 0.37],
+		[0.79, 0.11, 0.78, 0.69],
+		# 11 asymmetric swept-bowl splash tongues (curve backward off wall — ZERO rigid 90-deg T-wall!)
+		[0.02, 0.18, 0.96, 0.15],
+		[0.11, 0.28, 0.74, 0.42],
+		[0.19, 0.22, 1.08, 0.83],
+		[0.29, 0.38, 0.86, 0.27],
+		[0.37, 0.24, 0.98, 0.54],
+		[0.48, 0.44, 0.72, 0.91],
+		[0.57, 0.31, 0.92, 0.19],
+		[0.67, 0.48, 0.82, 0.63],
+		[0.76, 0.26, 0.88, 0.47],
+		[0.86, 0.52, 0.76, 0.77],
+		[0.94, 0.35, 0.94, 0.31],
+		# 8 seamless turbulent wide-cone back-rebound billows bridging crown -> curling plume (ZERO pinched sausage!)
+		[0.06, 0.60, 0.88, 0.23],
+		[0.22, 0.65, 0.96, 0.58],
+		[0.39, 0.70, 0.82, 0.14],
+		[0.53, 0.74, 0.94, 0.72],
+		[0.69, 0.79, 0.86, 0.39],
+		[0.84, 0.84, 0.90, 0.85],
+		[0.17, 0.90, 0.80, 0.49],
+		[0.61, 0.96, 0.76, 0.93],
 	]
 	mm.instance_count = layers.size()
 	for i in layers.size():
 		var l: Array = layers[i]
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
 		mm.set_instance_custom_data(i, Color(float(l[0]), float(l[1]), float(l[2]), float(l[3])))
-	mm.custom_aabb = AABB(Vector3(-3.5, -2.0, -2.0), Vector3(7.0, 6.0, 8.0))
+	mm.custom_aabb = AABB(Vector3(-3.8, -2.2, -2.0), Vector3(7.6, 6.4, 8.5))
 	_burst_mm_cache = mm
 	return mm
 
 
-## Cached 12-sphere 3D directional wall-splash & back-rolling volcanic smoke MultiMesh (1 draw call).
+## Cached 18-sphere continuous conical wall-rebound volcanic smoke MultiMesh (v12, 1 draw call).
 static func _smoke_multimesh() -> MultiMesh:
 	if _smoke_mm_cache != null:
 		return _smoke_mm_cache
@@ -787,16 +801,16 @@ static func _smoke_multimesh() -> MultiMesh:
 	sp.radial_segments = 12
 	sp.rings = 8
 	mm.mesh = sp
-	var n := 12
+	var n := 18
 	mm.instance_count = n
 	for i in n:
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
-		var az := float(i) / float(n) + 0.04 * _det_float(["sa", i])
-		var role := float(i) / float(n)  # <0.5 wall-fan smoke, >=0.5 back-rebound rolling smoke!
-		var spd := 0.42 + 0.58 * _det_float(["ss", i])
+		var az := float(i) * 0.61803399 + 0.05 * _det_float(["sa", i])
+		var role := float(i) / float(n)
+		var spd := 0.38 + 0.62 * _det_float(["ss", i])
 		var sd := _det_float(["sw", i])
 		mm.set_instance_custom_data(i, Color(fposmod(az, 1.0), role, spd, sd))
-	mm.custom_aabb = AABB(Vector3(-4.0, -2.0, -2.0), Vector3(8.0, 7.0, 9.0))
+	mm.custom_aabb = AABB(Vector3(-4.2, -2.2, -2.0), Vector3(8.4, 7.2, 9.2))
 	_smoke_mm_cache = mm
 	return mm
 

@@ -48,68 +48,78 @@ float fbm3(vec3 p) {
 }
 
 void vertex() {
-	// INSTANCE_CUSTOM: x = wall-plane angle [0..1], y = role (<0.12 core, 0.12..0.55 wall-splash fan, >=0.55 back-rebound jet!), z = speed/size, w = seed
-	// Local frame (Basis.looking_at(bolt_dir, UP)): -Z is INTO wall, +Z is SHOOTING BACKWARD toward caster, XY is the impact wall plane!
+	// v12: Unified organic asymmetric parabolic-bowl + wide conical wall-rebound blast!
+	// ZERO rigid 90-degree T-bar, ZERO 3-ball clover silhouette!
+	// Local frame (Basis.looking_at(bolt_dir, UP)): -Z is INTO wall, +Z is SHOOTING BACKWARD toward caster, XY is impact plane!
 	vec4 r = INSTANCE_CUSTOM;
-	bool is_core = r.y < 0.12;
-	bool is_rebound = r.y >= 0.55;
+	bool is_core = r.y < 0.14;
+	bool is_rebound = r.y >= 0.58;
 	v_is_hero = is_core ? 1.0 : 0.0;
 	v_seed = fract(r.w * 7.13 + phase);
 
-	float delay = is_core ? 0.0 : (is_rebound ? (0.015 + (r.y - 0.55) * 0.09) : (r.w * 0.045));
-	float dur = is_core ? 0.90 : (0.84 + 0.24 * r.z);
+	float delay = is_core ? (r.w * 0.015) : (is_rebound ? (0.012 + (r.y - 0.58) * 0.085) : (r.w * 0.042));
+	float dur = is_core ? 0.88 : (0.76 + 0.28 * r.z);
 	float u = clamp((burst_u - delay) / max(dur, 0.1), 0.0, 1.0);
 	v_u = u;
 
 	float ang = r.x * 6.2831853 + phase * 6.2831853;
-	vec2 wall_rad = vec2(cos(ang), sin(ang) * 0.85 + 0.22);
-	float snap = 1.0 - exp(-u * 7.2);
+	// Organic asymmetry: blast vents hotter & wilder upward and slightly diagonally (natural flame buoyancy!).
+	float asym = 0.78 + 0.44 * sin(ang * 2.0 + 0.7) + 0.22 * cos(ang * 3.0 - 1.1);
+	vec2 rad_dir = vec2(cos(ang), sin(ang) * 0.86 + 0.24);
+	float snap = 1.0 - exp(-u * 7.6);
+	float swirl = sin(u * 4.5 + r.w * 6.28) * 0.12 * u;
 
 	vec3 lobe_ctr;
-	vec3 scale_axes = vec3(1.0);
+	vec3 vel_dir;
 	if (is_core) {
-		// Impact plasma core squashes flat against the wall plane (Z~0.10) and pulses slightly back (+Z)!
-		lobe_ctr = vec3(0.0, 0.12 * spread * u, spread * (0.08 + 0.22 * snap));
-		scale_axes = vec3(1.18, 1.12, 0.68);
+		// Molten impact heart pressed against the wall plane (Z~0.10..0.28), boiling slightly back (+Z).
+		float c_off = spread * (0.06 + 0.14 * r.y * 5.0) * snap;
+		lobe_ctr = vec3(rad_dir.x * c_off, rad_dir.y * c_off + 0.10 * spread * u, spread * (0.08 + 0.26 * snap + r.y * 0.8));
+		vel_dir = normalize(vec3(rad_dir.x * 0.3, rad_dir.y * 0.3 + 0.2, 1.0));
 	} else if (!is_rebound) {
-		// Wall-splash radial fan: blasts fast sideways & upward ALONG the impact wall plane (ZERO pass-through behind Z=0)!
-		float fan_d = spread * (0.34 + 0.62 * r.z) * snap;
-		float back_z = spread * (0.08 + 0.24 * r.y) * snap;
-		lobe_ctr = vec3(wall_rad.x * fan_d, wall_rad.y * fan_d + 0.28 * spread * u, back_z);
-		scale_axes = vec3(1.12, 1.08, 0.72);
+		// SWEPT PARABOLOID SPLASH CROWN: blasts radially outward AND curves continuously BACKWARD (+Z) like a liquid-fire splash off a wall!
+		float crown_t = (r.y - 0.14) / 0.44;  // 0 = near wall rim, 1 = curved mid-bowl bridging seamlessly into rebound cone!
+		float radial_d = spread * (0.28 + 0.56 * r.z * asym) * mix(1.0, 0.76, crown_t) * snap;
+		float bowl_z = spread * (0.14 + 0.76 * pow(crown_t, 0.92) + 0.22 * (radial_d / max(spread, 0.01))) * snap;
+		float rise = spread * (0.16 + 0.36 * u) * u;
+		lobe_ctr = vec3(rad_dir.x * radial_d + swirl * spread, rad_dir.y * radial_d + rise, bowl_z);
+		vel_dir = normalize(lobe_ctr + vec3(0.0, 0.08, 0.25));
 	} else {
-		// VIOLENT BACK-SHOOTING REBOUND JET: rockets straight backward along +Z toward the caster before curling up!
-		float jet_rank = (r.y - 0.55) / 0.45;  // 0..1
-		float back_dist = spread * (0.75 + 1.55 * jet_rank) * (1.0 - exp(-u * 6.2));
-		float cone_spread = spread * (0.14 + 0.42 * jet_rank) * pow(max(u, 0.0001), 0.65);
-		float rise = spread * (0.12 + 0.55 * jet_rank) * pow(max(u, 0.0001), 1.15);
-		lobe_ctr = vec3(wall_rad.x * cone_spread, wall_rad.y * cone_spread * 0.65 + rise, back_dist);
-		// Elongate along +Z during high-velocity rebound surge!
-		scale_axes = vec3(0.86, 0.88, mix(1.42, 1.05, u));
+		// WIDE TURBULENT CONICAL REBOUND PLUME: expands smoothly into a tearing fiery funnel shooting backward & curling upward!
+		float jet_rank = (r.y - 0.58) / 0.42;  // 0..1
+		float back_dist = spread * (0.48 + 1.18 * jet_rank * (0.82 + 0.34 * r.z)) * (1.0 - exp(-u * 6.4));
+		float cone_r = spread * (0.28 + 0.46 * (1.0 - jet_rank * 0.45) * asym) * pow(max(u, 0.0001), 0.58);
+		float rise = spread * (0.14 + 0.56 * jet_rank) * pow(max(u, 0.0001), 1.12);
+		lobe_ctr = vec3(rad_dir.x * cone_r + swirl * spread * 1.4, rad_dir.y * cone_r * 0.78 + rise, back_dist);
+		vel_dir = normalize(vec3(rad_dir.x * 0.45, rad_dir.y * 0.35 + 0.22, 1.0));
 	}
 
-	// 3D rolling vertex displacement: carves turbulent boiling cauliflower magma & smoke billows in real 3D!
+	// 3D rolling vertex displacement + early-ignition directional flame-tongue tearing (ZERO smooth spherical blobs!).
 	vec3 n_dir = normalize(NORMAL);
-	vec3 np = n_dir * 2.35 + vec3(v_seed * 13.7, -u * 3.4 + v_seed * 8.1, -u * 4.2 + v_seed * 5.3);
+	vec3 np = n_dir * 2.55 + vec3(v_seed * 13.7, -u * 3.8 + v_seed * 8.1, -u * 4.6 + v_seed * 5.3);
 	float b1 = billow3(np);
-	float b2 = billow3(np * 2.05 + vec3(b1 * 1.4, -u * 2.2, b1 * 1.1));
-	float crest = pow(max(b1 * 0.65 + b2 * 0.35, 0.0001), 1.25);
+	float b2 = billow3(np * 2.15 + vec3(b1 * 1.5, -u * 2.4, b1 * 1.2));
+	float crest = pow(max(b1 * 0.62 + b2 * 0.38, 0.0001), 1.32);
 	v_disp = crest;
 
-	float grow = mix(0.24, 1.14, pow(max(u, 0.0001), 0.36));
-	float rad = spread * (is_core ? 0.52 : (is_rebound ? (0.30 + 0.22 * r.z) : (0.28 + 0.20 * r.z))) * grow;
-	float disp_amt = mix(0.18, 0.44, u) * (crest - 0.35);
+	// Stretch each lobe slightly along its explosive velocity vector early on -> sharp jagged flame-tongues!
+	float streak = mix(0.58, 0.10, smoothstep(0.0, 0.55, u)) * (is_core ? 0.25 : 1.0);
+	vec3 stretched = VERTEX + vel_dir * (dot(VERTEX, vel_dir) * streak);
 
-	vec3 displaced = (VERTEX * scale_axes) * (rad * (1.0 + disp_amt));
+	float grow = mix(0.22, 1.04, pow(max(u, 0.0001), 0.38));
+	float rad = spread * (is_core ? 0.42 : (is_rebound ? (0.24 + 0.16 * r.z) : (0.22 + 0.17 * r.z))) * grow;
+	float disp_amt = mix(0.28, 0.54, u) * (crest - 0.34);
+
+	vec3 displaced = stretched * (rad * (1.0 + disp_amt));
 	vec3 local_pos = lobe_ctr + displaced;
 	// Clamp behind impact wall so no fire ever leaks through the far side of the wall!
-	local_pos.z = max(local_pos.z, -0.06 * spread);
+	local_pos.z = max(local_pos.z, -0.04 * spread);
 
-	v_obj = n_dir * (1.0 + disp_amt * 0.8);
+	v_obj = n_dir * (1.0 + disp_amt * 0.85);
 	v_wpos = (MODEL_MATRIX * vec4(local_pos, 1.0)).xyz;
-	vec3 pert_n = normalize(n_dir + vec3(sin(np.y * 2.5), cos(np.z * 2.5), sin(np.x * 2.5)) * 0.32);
+	vec3 pert_n = normalize(n_dir + vec3(sin(np.y * 2.8), cos(np.z * 2.8), sin(np.x * 2.8)) * 0.36);
 	v_wnrm = normalize((MODEL_MATRIX * vec4(pert_n, 0.0)).xyz);
-	vec3 blast_heart = (MODEL_MATRIX * vec4(0.0, 0.06 * spread, 0.18 * spread, 1.0)).xyz;
+	vec3 blast_heart = (MODEL_MATRIX * vec4(0.0, 0.06 * spread, 0.22 * spread, 1.0)).xyz;
 	v_to_core = normalize(blast_heart - v_wpos + vec3(0.0001));
 
 	VERTEX = local_pos;

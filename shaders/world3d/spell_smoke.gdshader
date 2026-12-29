@@ -33,41 +33,33 @@ float billow3(vec3 p) {
 }
 
 void vertex() {
-	// Local frame (Basis.looking_at(bolt_dir, UP)): +Z is shooting BACKWARD off the impact wall, XY is wall plane!
-	vec4 r = INSTANCE_CUSTOM;  // x: wall angle, y: role (<0.5 wall-splash fan, >=0.5 back-shooting rebound plume), z: speed, w: seed
-	bool is_rebound = r.y >= 0.5;
-	float delay = 0.04 + r.w * 0.09;
+	// v12: Continuous swept conical volcanic smoke rolling seamlessly off the impact crown & curling upward!
+	vec4 r = INSTANCE_CUSTOM;  // x: azimuth, y: continuous depth rank 0..1 (0 = wall bowl, 1 = back-rebound curl), z: speed, w: seed
+	float delay = 0.03 + r.w * 0.08;
 	float u = clamp((burst_u - delay) / max(1.0 - delay, 0.1), 0.0, 1.0);
 	v_u = u;
 	v_seed = fract(r.w * 9.17 + phase);
 
 	float ang = r.x * 6.2831853 + phase * 6.2831853;
-	float drag = 1.0 - exp(-u * 4.6);
-	vec3 ctr;
-	if (!is_rebound) {
-		// Wall-splash smoke rolling radially outward along the impact plane + rising!
-		float fan_d = spread * (0.48 + 0.68 * r.z) * drag;
-		ctr = vec3(cos(ang) * fan_d, (sin(ang) * 0.72 + 0.36) * fan_d + spread * 0.45 * u, spread * (0.12 + 0.36 * r.w) * drag);
-	} else {
-		// Back-rolling volcanic smoke billowing violently BACKWARD along +Z toward the caster before curling upward!
-		float jet_u = (r.y - 0.5) * 2.0;
-		float back_z = spread * (0.85 + 1.65 * r.z) * drag;
-		float cone_r = spread * (0.22 + 0.52 * jet_u) * pow(max(u, 0.0001), 0.68);
-		float rise = spread * (0.24 + 0.85 * jet_u) * pow(max(u, 0.0001), 1.05);
-		ctr = vec3(cos(ang) * cone_r, sin(ang) * cone_r * 0.65 + rise, back_z);
-	}
+	float asym = 0.80 + 0.36 * sin(ang * 2.0 + 0.9);
+	float drag = 1.0 - exp(-u * 4.8);
+	float depth_t = r.y;  // continuous 0..1 -> ZERO split between wall ring & back jet!
+	float back_z = spread * (0.14 + 1.55 * pow(depth_t, 1.08) * (0.75 + 0.45 * r.z)) * drag;
+	float cone_r = spread * (0.36 + 0.56 * sin(depth_t * 2.2 + 0.35) * asym) * (0.45 + 0.55 * drag);
+	float rise = spread * (0.20 + 0.78 * depth_t) * pow(max(u, 0.0001), 1.02);
+	vec3 ctr = vec3(cos(ang) * cone_r, (sin(ang) * 0.74 + 0.28) * cone_r + rise, back_z);
 
 	vec3 n_dir = normalize(NORMAL);
-	vec3 np = n_dir * 2.1 + vec3(v_seed * 11.3, -u * 2.2 + v_seed * 6.7, -u * 2.6 + v_seed * 4.1);
+	vec3 np = n_dir * 2.2 + vec3(v_seed * 11.3, -u * 2.4 + v_seed * 6.7, -u * 2.8 + v_seed * 4.1);
 	float b = billow3(np);
-	float rad = spread * (0.24 + 0.18 * r.w) * mix(0.45, 1.38, pow(max(u, 0.0001), 0.48));
-	vec3 local_pos = ctr + VERTEX * (rad * (0.85 + 0.38 * b));
+	float rad = spread * (0.22 + 0.16 * r.w) * mix(0.42, 1.32, pow(max(u, 0.0001), 0.46));
+	vec3 local_pos = ctr + VERTEX * (rad * (0.82 + 0.44 * b));
 	local_pos.z = max(local_pos.z, -0.04 * spread);
 
 	v_obj = n_dir;
 	v_wpos = (MODEL_MATRIX * vec4(local_pos, 1.0)).xyz;
 	v_wnrm = normalize((MODEL_MATRIX * vec4(n_dir, 0.0)).xyz);
-	vec3 heart = (MODEL_MATRIX * vec4(0.0, 0.05 * spread, 0.22 * spread, 1.0)).xyz;
+	vec3 heart = (MODEL_MATRIX * vec4(0.0, 0.06 * spread, 0.24 * spread, 1.0)).xyz;
 	v_to_core = normalize(heart - v_wpos + vec3(0.0001));
 	VERTEX = local_pos;
 }

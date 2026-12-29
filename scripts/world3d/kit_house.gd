@@ -1840,7 +1840,7 @@ static func k_is_new(type: String, tag: String) -> bool:
 	return (kit().new as Dictionary).keys().any(func(one: String) -> bool: return type.begins_with(one) and (kit().new[one] as Dictionary).has(tag))
 
 
-const FACES_US := ["target", "mirror", "own_mirror", "dress_form", "armour_stand", "armour_figure", "training_dummy"]
+const FACES_US := ["target", "mirror", "own_mirror", "dress_form", "armour_stand", "armour_figure", "training_dummy", "suit_plate", "suit_steel", "suit_leather"]
 
 
 ## One piece of the layout: turned, against its wall or in the middle of its cells, a little smaller where it is too big for them.

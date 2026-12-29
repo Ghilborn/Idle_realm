@@ -25,7 +25,7 @@ const OTHERS := {"study_table": 1, "nightstand": 5, "desk": 3, "kitchen_table": 
 const STICKS := ["floor_light"]
 const STACKS := ["crate_stack", "keg_stack", "barrel_stack", "isle_crates", "log_pile", "sack_pile"]  # and where there is nothing else
 const TALL := ["shelf", "bookshelf", "wardrobe", "weapon_rack", "tool_rack", "saddle_rack", "armour_stand", "forge", "bellows", "smelter", "oven", "cooking_pot", "hearth", "smoker",
-	"loom", "mirror", "hutch", "washstand", "stove", "keg", "bunk", "timber_stack", "fish_rack", "net_rack"]  # no lantern hangs behind these
+	"loom", "mirror", "hutch", "washstand", "stove", "keg", "bunk", "timber_stack", "fish_rack", "net_rack", "suit_plate", "suit_steel", "suit_leather"]  # no lantern hangs behind these
 const WAY := {"S": Vector2(0, 1), "E": Vector2(1, 0), "N": Vector2(0, -1), "W": Vector2(-1, 0)}
 
 

@@ -417,6 +417,22 @@
 			"signs": ["desk", "bookshelf"]
 		},
 		{
+			"way": "hero",
+			"often": 0,
+			"rooms": {},
+			"sides": {
+				"living_room": {
+					"N": ["home_shield_wall", "home_axe_wall", "home_bow_wall"],
+					"W": ["home_bow_wall", "home_shield_wall"],
+					"W_end": ["home_axe_wall", "home_bow_wall"]
+				},
+				"bedroom": {
+					"N": ["home_bow_wall", "home_shield_wall"],
+					"W": ["home_shield_wall", "home_axe_wall"]
+				}
+			}
+		},
+		{
 			"way": "sewing",
 			"often": 1,
 			"rooms": {

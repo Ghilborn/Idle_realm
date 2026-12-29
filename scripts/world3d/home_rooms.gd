@@ -5,6 +5,8 @@ extends RefCounted
 ## walls stands in the outer row, where nobody walks.
 
 const LIKE := "house"  # its furniture is that of an ordinary home (data/world3d/kit.json, "new")
+const WAY := "hero"  # and what hangs on its walls: that way of living in data/world3d/furnish/house.json (his own weapons)
+const SUITS := ["suit_plate", "suit_leather", "suit_steel"]  # his armour on figures
 const LONE := {"id": -1, "role_anchor": "", "craft": "", "blocks": true, "host_face": -1, "shift": Vector2.ZERO, "on_front": false, "staff_cell": Vector2i(-1, -1)}
 
 
@@ -21,7 +23,7 @@ static func layout_of(b: Dictionary) -> Dictionary:
 			for x in range(r.position.x + 1, r.end.x - 1):
 				cells.append(Vector2i(x, y))
 		var room := {"id": 0, "type": "bedroom" if level == 1 else "living_room", "cells": cells, "rect": r.grow(-1), "public": level == 0, "entry": b.inside}
-		var f := {"level": level, "rooms": [room], "doors": [], "stairs": [], "openings": [], "furniture": [], "way": ""}
+		var f := {"level": level, "rooms": [room], "doors": [], "stairs": [], "openings": [], "furniture": [], "way": WAY}
 		if level == 0:
 			f.doors = [{"id": 0, "cell": b.door, "to": b.inside, "dir": "N" if b.door_side == "+y" else "W", "between": [0, "street"], "kind": "street"}]
 		if tall:
@@ -33,7 +35,7 @@ static func layout_of(b: Dictionary) -> Dictionary:
 				f.openings = up.cells.duplicate()
 		f.furniture = _set_out(r, has, level, tall, b)
 		floors.append(f)
-	return {"id": int(b.sid), "type": b.type, "rect": r, "empty": false, "floors": floors, "seats": [], "beds": [], "workstations": [], "npc_anchors": [], "dropped_rooms": [], "problems": [], "ms": 0.0, "way": ""}
+	return {"id": int(b.sid), "type": b.type, "rect": r, "empty": false, "floors": floors, "seats": [], "beds": [], "workstations": [], "npc_anchors": [], "dropped_rooms": [], "problems": [], "ms": 0.0, "way": WAY}
 
 
 ## Where the hero's own bed stands: its first cell and the floor, or NO_BED.
@@ -79,6 +81,16 @@ static func _set_out(r: Rect2i, has: Dictionary, level: int, tall: bool, b: Dict
 		var mid := r.position.y + (r.size.y - wide) * from
 		ys.sort_custom(func(a: int, c: int) -> bool: return absf(a - mid) < absf(c - mid))
 		return ys.any(func(y: int) -> bool: return add.call(tag, Vector2i(r.position.x, y), Vector2i(1, wide), "E"))
+	var front := func(tags: Array) -> void:  # low storage along the two cut-away walls, the door left free
+		var free: Array[Vector2i] = []
+		for x in range(r.position.x + 1, r.end.x):
+			free.append(Vector2i(x, r.end.y - 1))
+		for y in range(r.end.y - 2, r.position.y + 2, -1):
+			free.append(Vector2i(r.end.x - 1, y))
+		var k := 0
+		for c in free:
+			if k < tags.size() and Vector2(c).distance_to(Vector2(b.inside)) > 1.3 and add.call(tags[k], c, Vector2i.ONE, "N" if c.y == r.end.y - 1 else "W"):
+				k += 1
 	var along := func(tag: String, wide := 1, from := 0.5) -> void:
 		if not north.call(tag, wide, 1, from):
 			west.call(tag, wide, from)
@@ -90,12 +102,25 @@ static func _set_out(r: Rect2i, has: Dictionary, level: int, tall: bool, b: Dict
 				along.call("nightstand", 1, 0.8)
 	if level == 1:
 		along.call("wardrobe", 1, 0.5)
-		for i in mini(int(has.get("storage_chest", 0)) - 1, 2):
+		along.call(SUITS[2], 1, 0.35)
+		for i in maxi(2, int(has.get("storage_chest", 0)) - 1):
 			west.call("chest", 1, 0.9)
+		along.call("bookshelf", 1, 0.6)
+		along.call("wardrobe", 1, 0.2)
+		if r.size.x > 7:
+			along.call(SUITS[1], 1, 0.7)
+			along.call("chest", 1, 0.5)
+		front.call(["chest_low", "crate", "chest_low", "chest_low"])
 		return out
 	if int(has.get("hearth", 0)) > 0:
 		if not north.call("hearth", 2, 1, 0.4):
 			west.call("hearth", 2)
+	if int(has.get("trophy_rack", 0)) > 0:
+		along.call(SUITS[0], 1, 1.0)
+		if r.size.x > 5:
+			along.call(SUITS[1], 1, 0.0 if not tall else 0.8)
+		if r.size.x > 7:
+			along.call(SUITS[2], 1, 0.9)
 	for own: Array in [["forge", "blacksmith"], ["workbench", "workbench"], ["loom", "loom"]]:
 		if int(has.get(own[0], 0)) > 0:
 			match own[0]:
@@ -109,10 +134,18 @@ static func _set_out(r: Rect2i, has: Dictionary, level: int, tall: bool, b: Dict
 					along.call("spinning_wheel", 1)
 	for i in int(has.get("bookshelf", 0)):
 		along.call("bookshelf", 1, 0.0 if not tall else 0.9)
-	if int(has.get("trophy_rack", 0)) > 0:
-		along.call("armour_stand", 1, 1.0)
-	for i in mini(int(has.get("storage_chest", 0)), 1 if tall else 4):
+	for i in maxi(1, mini(int(has.get("storage_chest", 0)), 2 if tall else 4)):
 		west.call("chest", 1, 0.9)
+	if r.size.x > 5:
+		along.call("sideboard", 2, 0.7)
+		along.call("hutch", 1, 0.6)
+	along.call("shelf", 1, 0.5)
+	along.call("chest", 1, 0.5)
+	if r.size.x > 7:  # two armchairs before the fire
+		for p: Dictionary in out.filter(func(q: Dictionary) -> bool: return q.tag == "hearth" and q.facing == "S"):
+			for k in 2:
+				add.call("reading_chair", p.cell + Vector2i(k, 2), Vector2i.ONE, "N")
+	front.call(["barrel", "chest_low", "crate", "chest_low", "grain_barrel", "chest_low"].slice(0, r.size.x))
 	if int(has.get("table_chairs", 0)) > 0:
 		_table(r, add, gone, b)
 	return out

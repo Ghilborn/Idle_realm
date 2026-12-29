@@ -1897,6 +1897,8 @@ func _demo_house(kind: String) -> void:
 			h.add_furniture(piece)
 		if _user_arg("garden") == "all":
 			for f: Dictionary in Housing.furniture_list():
+				if String(f.get("effect", "")) == "station" and Housing.furniture_list().filter(func(g: Dictionary) -> bool: return String(g.get("effect", "")) == "station" and h.furniture_count(String(g["id"])) > 0).size() >= mini(h.station_slots(), 2):
+					continue
 				if h.furniture_count(String(f["id"])) == 0:
 					h.add_furniture(String(f["id"]))
 		Housing.sync_props(hero)

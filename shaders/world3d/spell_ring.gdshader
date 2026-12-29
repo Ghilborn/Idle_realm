@@ -63,26 +63,23 @@ void fragment() {
 	float n = fbm(polar);
 	float streaks = fbm(vec2(cos(ang) * 7.5 - sin(ang) * 2.2, sin(ang) * 7.5 + r * 6.5 - age * 9.5 + phase * 4.1));
 
-	// Fast expanding sharp ring front (r_front 0.18 -> 0.94), thinning as it races outward.
-	float r_front = mix(0.18, 0.92, pow(u, 0.55));
-	float thickness = mix(0.24, 0.09, u);
-	float jitter = (n - 0.5) * 0.14 + (streaks - 0.5) * 0.07;
+	// Fast expanding razor-sharp shockwave front (r_front 0.16 -> 0.94), thinning rapidly as it snaps outward.
+	float r_front = mix(0.16, 0.94, pow(u, 0.50));
+	float thickness = mix(0.15, 0.055, u);
+	float jitter = (n - 0.5) * 0.10 + (streaks - 0.5) * 0.05;
 	float d = r - (r_front + jitter);
 
-	// Razor-sharp outer blast front + softer trailing turbulent flame wake inside the ring.
-	float outer_cut = 1.0 - smoothstep(0.0, thickness * 0.42, d);
-	float inner_tail = smoothstep(-thickness * 1.85, -thickness * 0.08, d);
+	float outer_cut = 1.0 - smoothstep(0.0, thickness * 0.36, d);
+	float inner_tail = smoothstep(-thickness * 1.45, -thickness * 0.06, d);
 	float ring_band = outer_cut * inner_tail;
 
-	// Radial plasma rays bursting from detonation center in the first half of the shockwave.
-	float rays = pow(max(streaks, 0.0), 1.8) * smoothstep(0.95, 0.12, r) * (1.0 - smoothstep(0.0, 0.65, u));
+	float rays = pow(max(streaks, 0.0), 2.1) * smoothstep(0.88, 0.12, r) * (1.0 - smoothstep(0.0, 0.50, u));
+	float edge_hot = exp(-pow(d / max(thickness * 0.28, 0.012), 2.0));
+	float fade = (1.0 - smoothstep(0.15, 1.0, u)) * smoothstep(1.0, 0.86, r);
 
-	float edge_hot = exp(-pow(d / max(thickness * 0.30, 0.015), 2.0));
-	float fade = (1.0 - smoothstep(0.20, 1.0, u)) * smoothstep(1.0, 0.84, r);
+	vec3 col = mix(edge_color * 1.55, mid_color * 2.10, smoothstep(0.12, 0.68, ring_band * (0.65 + 0.55 * n)));
+	col = mix(col, core_color * 2.75, clamp(edge_hot * (1.0 - u * 0.65) + rays * 0.38, 0.0, 1.0));
 
-	vec3 col = mix(edge_color * 1.65, mid_color * 2.35, smoothstep(0.12, 0.68, ring_band * (0.65 + 0.55 * n)));
-	col = mix(col, core_color * 3.45, clamp(edge_hot * (1.0 - u * 0.55) + rays * 0.45, 0.0, 1.0));
-
-	float intensity = (ring_band * (0.70 + 0.60 * streaks) + edge_hot * 0.95 + rays * 0.55) * fade * power;
+	float intensity = (ring_band * (0.62 + 0.52 * streaks) + edge_hot * 0.72 + rays * 0.42) * fade * power;
 	ALBEDO = col * intensity;
 }

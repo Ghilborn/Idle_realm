@@ -131,30 +131,31 @@ func _run() -> void:
 	for _i in 6:
 		await process_frame
 
-	# --- 2. RAIN AT NIGHT IN A TOWN STREET v6 (wet roofs + wind-swept rain + splashes) ---
+	# --- 2. RAIN AT NIGHT IN A TOWN STREET v6 (skip when --skip-rain is passed) ---
 	var weather := Weather3D.new()
 	weather.name = "Weather3D"
 	weather.setup(view)
 	view.add_child(weather)
-	weather.forced_kind = "rain"
-	weather.set_weather("rain", true)
-	view.clock.apply(weather.dim(view.clock.at(22.0)))
-	for _i in 12:
-		weather.step(1.0 / 22.0)
-		await process_frame
+	if not ("--skip-rain" in OS.get_cmdline_user_args()):
+		weather.forced_kind = "rain"
+		weather.set_weather("rain", true)
+		view.clock.apply(weather.dim(view.clock.at(22.0)))
+		for _i in 12:
+			weather.step(1.0 / 22.0)
+			await process_frame
 
-	var rain_imgs: Array[Image] = []
-	for f in 32:
-		weather.step(1.0 / 22.0)
-		await process_frame
-		await RenderingServer.frame_post_draw
-		rain_imgs.append(root.get_texture().get_image())
-		if f == 16:
-			stats["rain_on"] = _perf()
-	for f in rain_imgs.size():
-		rain_imgs[f].save_png("%s/f_%03d.png" % [dir_rain, f])
-	rain_imgs[16].save_png(base + "/rain_street_v6_on.png")
-	rain_imgs.clear()
+		var rain_imgs: Array[Image] = []
+		for f in 32:
+			weather.step(1.0 / 22.0)
+			await process_frame
+			await RenderingServer.frame_post_draw
+			rain_imgs.append(root.get_texture().get_image())
+			if f == 16:
+				stats["rain_on"] = _perf()
+		for f in rain_imgs.size():
+			rain_imgs[f].save_png("%s/f_%03d.png" % [dir_rain, f])
+		rain_imgs[16].save_png(base + "/rain_street_v6_on.png")
+		rain_imgs.clear()
 
 	# --- 3. DAYTIME TREE & BUSHES IN WIND (14:00 sunny breeze/gale, NO rain streaks!) ---
 	# Find a scenic daytime spot right beside a leafy town tree & hedges/bushes (seed 7).
@@ -189,17 +190,17 @@ func _run() -> void:
 		await process_frame
 
 	var wind_imgs: Array[Image] = []
-	for f in 36:
-		# Subtle natural wind gust surge across the 1.6s clip!
-		var gust_now := 0.72 + 0.28 * sin(float(f) * 0.24)
-		RenderingServer.global_shader_parameter_set("w3_wind", Vector4(0.84, -0.54, gust_now, 0.95))
-		Pieces3D.still_material().set_shader_parameter("blows", 0.92)
+	for f in 44:
+		# Smooth realistic breezy daytime wind gust surging across the trees & bushes!
+		var gust_now := 0.56 + 0.24 * sin(float(f) * 0.19)
+		RenderingServer.global_shader_parameter_set("w3_wind", Vector4(0.84, -0.54, gust_now, 0.85))
+		Pieces3D.still_material().set_shader_parameter("blows", 0.78)
 		await process_frame
 		await RenderingServer.frame_post_draw
 		wind_imgs.append(root.get_texture().get_image())
 	for f in wind_imgs.size():
 		wind_imgs[f].save_png("%s/f_%03d.png" % [dir_wind, f])
-	wind_imgs[12].save_png(base + "/tree_wind_day.png")
+	wind_imgs[14].save_png(base + "/tree_wind_day.png")
 	wind_imgs.clear()
 
 	weather.queue_free()

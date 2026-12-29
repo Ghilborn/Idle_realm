@@ -523,38 +523,39 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 			e.burst.set_instance_shader_parameter("age", e.impact_age)
 			e.burst.set_instance_shader_parameter("power", 1.15 * (1.0 - smoothstep(0.74, 1.0, burst_u)))
 
-		var ring_u := clampf(e.impact_age / 0.38, 0.0, 1.0)
+		var ring_u := clampf(e.impact_age / 0.28, 0.0, 1.0)
 		e.ring.visible = ring_u < 1.0
 		if e.ring.visible:
-			e.ring.position = e.to + Vector3(0.0, 0.06 * e.scale, 0.0)
-			e.ring.basis = Basis(Vector3.UP, e.dice * TAU + ring_u * 0.85).scaled_local(Vector3.ONE * e.ring_radius)
+			e.ring.position = e.to + Vector3(0.0, 0.05 * e.scale, 0.0)
+			e.ring.basis = Basis(Vector3.UP, e.dice * TAU + ring_u * 0.65).scaled_local(Vector3.ONE * e.ring_radius)
 			e.ring.set_instance_shader_parameter("burst_u", ring_u)
 			e.ring.set_instance_shader_parameter("age", e.impact_age)
-			e.ring.set_instance_shader_parameter("power", 1.05)
+			e.ring.set_instance_shader_parameter("power", 0.92)
 
-		var glow_u := clampf(e.impact_age / 0.44, 0.0, 1.0)
+		var glow_u := clampf(e.impact_age / 0.36, 0.0, 1.0)
 		e.glow.visible = glow_u < 1.0
 		if e.glow.visible:
-			e.glow.position = e.to + Vector3(0.0, burst_u * 0.18 * e.scale, 0.0)
-			e.glow.scale = Vector3.ONE * (e.glow_radius * (1.45 + 1.55 * pow(glow_u, 0.42)))
+			e.glow.position = e.to + Vector3(0.0, burst_u * 0.14 * e.scale, 0.0)
+			e.glow.scale = Vector3.ONE * (e.glow_radius * (1.20 + 1.10 * pow(glow_u, 0.45)))
 			e.glow.set_instance_shader_parameter("age", e.age)
-			e.glow.set_instance_shader_parameter("power", (exp(-glow_u * 5.2) * 1.15 + (1.0 - glow_u) * 0.55))
+			e.glow.set_instance_shader_parameter("power", (exp(-glow_u * 5.8) * 1.05 + (1.0 - glow_u) * 0.45))
 
-		var trail_u := clampf(e.impact_age / 0.28, 0.0, 1.0)
+		var trail_u := clampf(e.impact_age / 0.24, 0.0, 1.0)
 		e.trail.visible = trail_u < 1.0
 		if e.trail.visible:
 			e.trail.set_instance_shader_parameter("age", e.age)
 			e.trail.set_instance_shader_parameter("power", (1.0 - trail_u) * 0.90)
 
-		var spark_u := clampf(e.impact_age / 0.92, 0.0, 1.0)
+		var spark_u := clampf(e.impact_age / 0.78, 0.0, 1.0)
 		e.sparks.visible = spark_u < 1.0
 		if e.sparks.visible:
 			e.sparks.position = e.to
 			e.sparks.basis = Basis.IDENTITY
 			e.sparks.set_instance_shader_parameter("mode", 1.0)
+			e.sparks.set_instance_shader_parameter("spread", e.scale * 0.68)
 			e.sparks.set_instance_shader_parameter("age", e.age)
 			e.sparks.set_instance_shader_parameter("burst_age", e.impact_age)
-			e.sparks.set_instance_shader_parameter("power", 1.60)
+			e.sparks.set_instance_shader_parameter("power", 1.48)
 
 		if e.impact_ground_mark and e.scorch_life > 0.01:
 			var scorch_u := clampf(e.impact_age / e.scorch_life, 0.0, 1.0)
@@ -759,29 +760,25 @@ static func _burst_mesh() -> ArrayMesh:
 	return _burst_mesh_cache
 
 
-## Crossed 2-plane airborne shockwave disk (one horizontal + one camera-angled tilt, 4 tris, 1 draw call).
+## Single crisp airborne shockwave plane (2 tris, 1 draw call — tight & sharp, never a thick double saucer).
 static func _ring_mesh() -> ArrayMesh:
 	if _ring_mesh_cache != null:
 		return _ring_mesh_cache
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var planes: Array[Basis] = [
-		Basis.IDENTITY,
-		Basis(Vector3(1.0, 0.0, -1.0).normalized(), deg_to_rad(32.0)),
-	]
-	for b in planes:
-		var p0 := b * Vector3(-1.0, 0.0, -1.0)
-		var p1 := b * Vector3(1.0, 0.0, -1.0)
-		var p2 := b * Vector3(1.0, 0.0, 1.0)
-		var p3 := b * Vector3(-1.0, 0.0, 1.0)
-		var n := b * Vector3.UP
-		for tri: Array in [
-			[p0, Vector2(0.0, 0.0)], [p1, Vector2(1.0, 0.0)], [p2, Vector2(1.0, 1.0)],
-			[p0, Vector2(0.0, 0.0)], [p2, Vector2(1.0, 1.0)], [p3, Vector2(0.0, 1.0)],
-		]:
-			st.set_normal(n)
-			st.set_uv(tri[1])
-			st.add_vertex(tri[0])
+	var b := Basis(Vector3(1.0, 0.0, -1.0).normalized(), deg_to_rad(14.0))
+	var p0 := b * Vector3(-1.0, 0.0, -1.0)
+	var p1 := b * Vector3(1.0, 0.0, -1.0)
+	var p2 := b * Vector3(1.0, 0.0, 1.0)
+	var p3 := b * Vector3(-1.0, 0.0, 1.0)
+	var n := b * Vector3.UP
+	for tri: Array in [
+		[p0, Vector2(0.0, 0.0)], [p1, Vector2(1.0, 0.0)], [p2, Vector2(1.0, 1.0)],
+		[p0, Vector2(0.0, 0.0)], [p2, Vector2(1.0, 1.0)], [p3, Vector2(0.0, 1.0)],
+	]:
+		st.set_normal(n)
+		st.set_uv(tri[1])
+		st.add_vertex(tri[0])
 	_ring_mesh_cache = st.commit()
 	return _ring_mesh_cache
 

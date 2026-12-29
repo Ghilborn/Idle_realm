@@ -1700,7 +1700,8 @@ static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionar
 					for back: float in [0.0, 180.0]:
 						var s := {"mesh": "castlestone_in_wall", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1] + back)), Vector3(a.x, y, a.y))}
 						_put(out, part, s)
-						_dress_stone(out, part, s, posmod(hash([c, back]), 4))
+						if back == 0.0:  # (the other side looks away from the camera)
+							_dress_stone(out, part, s, posmod(hash([c, back]), 4))
 				else:
 					# (before a side room at the back an open frame, as in the approved tavern: the room behind stays in sight)
 					var kind := "room_frame" if side_rooms.has(whose[c]) and not side_rooms.has(whose[o]) else "room_full"

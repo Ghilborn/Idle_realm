@@ -168,11 +168,25 @@ ggggggyyyy
 ggggggzzzz
 ggggggzzzz
 ggggggzzzz''', '6 2 E, 6 5 E, 6 8 E', '''
-weapon_rack 1 0, desk 2 0, bookshelf 3 0, chest 4 0, tool_rack 6 0
+desk 3 0, bookshelf 4 0, weapon_rack 5 0, chest 6 0
 hearth 0 4, stocks 0 7, study_table 2 5 S, chair 2 6 N, chair 3 4 S, hanging_cage 1 9 S
 chains 8 0, straw_heap 10 1 S, bucket 7 1
 straw_heap 9 4 S, bucket 10 6
 straw_bed 7 7 S 1x1, tub 10 7, straw_heap 9 9 E
+'''), F({'g': 'guard_room', 'b': 'bunk_room', 'x': 'dungeon_cells', 'y': 'dungeon_cells'}, '''
+ggggggxxxx
+ggggggxxxx
+ggggggxxxx
+ggggggyyyy
+ggggggyyyy
+ggggggyyyy
+ggggggbbbb
+ggggggbbbb
+ggggggbbbb''', '6 2 E, 6 5 E, 6 8 E', '''
+desk 3 0, bookshelf 4 0, chest 5 0, axe_wall 0 4 2x1, weapon_rack 0 6, stocks 2 5 S, hanging_cage 1 9 S, table 5 8 S 1x1, chair 4 8 E, stool 5 9 N
+chains 8 0, straw_bed 10 0 S 1x1, bucket 7 1
+straw_heap 9 4 S, straw_bed 10 4 S 1x1
+row_bunk 8 7 S, nightstand 9 7 S, row_bunk 10 7 S
 '''), types=['jail'], floor='flagstone')
 
 BOOK['barracks_drawn'] = P((14, 11), 4, 5, F({'t': 'guard_room', 'd': 'barracks_room', 'e': 'barracks_room'}, '''
@@ -185,11 +199,25 @@ ttttttteeeee
 ttttttteeeee
 ttttttteeeee
 ttttttteeeee''', '7 4 E, 7 9 E', '''
-suit_steel 1 0, axe_wall 2 0, shield_wall 4 0, weapon_rack 6 0, suit_plate 7 0
-training_dummy 0 2, training_dummy 0 4, weapon_wall 0 5 2x1, hearth 0 7
+axe_wall 3 0, shield_wall 5 0, weapon_rack 6 0, suit_plate 7 0
+training_dummy 0 4, weapon_wall 0 5 2x1, hearth 0 7, training_dummy 1 9 N
 study_table 2 7 S, dining_bench 2 8 N, dining_bench 2 6 S, stand_flag 7 6 W
 row_bunk 8 0 S, chest 9 0, row_bunk 10 0 S, nightstand 11 0, row_bunk 12 0 S, low_crates 12 4 W
 row_bunk 9 6 S, nightstand 10 6 S, row_bunk 11 6 S, chest 12 6 S, desk 12 9 W
+'''), F({'o': 'barracks_room', 'c': 'office', 'd': 'barracks_room'}, '''
+oooooooccccc
+oooooooccccc
+oooooooccccc
+oooooooccccc
+oooooooccccc
+oooooooddddd
+oooooooddddd
+oooooooddddd
+oooooooddddd''', '7 4 E, 7 7 E', '''
+row_bunk 3 0 S, chest 4 0, row_bunk 5 0 S, nightstand 6 0, row_bunk 7 0 S
+axe_wall 0 4 2x1, row_bunk 0 6 E, nightstand 0 7, row_bunk 0 8 E, study_table 3 6 S, dining_bench 3 7 N, dining_bench 3 5 S
+desk 9 0, bookshelf 10 0, map_table 11 0, chest 12 3 W, reading_chair 9 2 N
+row_bunk 9 6 S, nightstand 10 6 S, row_bunk 11 6 S, chest 12 6 S, stand_flag 8 6 S
 '''), types=['barracks'], floor='flagstone')
 
 BOOK['hospital_drawn'] = P((14, 11), 5, 8, F({'w': 'sick_ward', 'a': 'apothecary', 'o': 'office', 'b': 'bedroom'}, '''
@@ -202,11 +230,25 @@ wwwwwwwwoooo
 wwwwwwwwbbbb
 wwwwwwwwbbbb
 wwwwwwwwbbbb''', '8 2 E, 8 5 E, 8 8 E', '''
-ward_bed 1 0 S, nightstand 2 0, ward_bed 3 0 S, folding_screen 4 0, ward_bed 5 0 S, washstand 6 0
+ward_bed 3 0 S, folding_screen 4 0, ward_bed 5 0 S, nightstand 6 0, ward_bed 7 0 S
 ward_bed 0 4 E, nightstand 0 5, ward_bed 0 6 E, hearth 0 7, potted_tree 1 9, arena_bench 8 6 W 1x1
 jar_shelf 9 0 2x1, cauldron 11 0, seed_drawers 12 0, herb_table 12 2 W
 desk 10 4 S, bookshelf 11 4 S, globe 12 4 S, reading_chair 12 6 W
 wardrobe 10 7 S, bed 11 7 S, chest 12 7 S
+'''), F({'w': 'sick_ward', 'a': 'sick_ward', 'b': 'bedroom'}, '''
+wwwwwwwwaaaa
+wwwwwwwwaaaa
+wwwwwwwwaaaa
+wwwwwwwwaaaa
+wwwwwwwwaaaa
+wwwwwwwwbbbb
+wwwwwwwwbbbb
+wwwwwwwwbbbb
+wwwwwwwwbbbb''', '8 4 E, 8 8 E', '''
+ward_bed 3 0 S, nightstand 4 0, ward_bed 5 0 S, folding_screen 6 0, ward_bed 7 0 S
+ward_bed 0 4 E, nightstand 0 5, ward_bed 0 6 E, hearth 0 7, potted_tree 1 9
+ward_bed 10 0 S, nightstand 11 0, ward_bed 12 0 S, washstand 12 4 W
+wardrobe 9 6 S, bed 10 6 S, nightstand 11 6 S, bed 12 6 S, desk 12 9 W
 '''), types=['hospital'])
 
 BOOK['brothel_drawn'] = P((13, 11), 4, 6, F({'p': 'parlour', 'a': 'boudoir', 'b': 'boudoir', 'c': 'boudoir'}, '''
@@ -275,12 +317,29 @@ lllllllllbbbbb
 lllllllllbbbbb
 lllllllllbbbbb
 lllllllllbbbbb''', '9 3 E, 9 6 E, 9 10 E', '''
-bookshelf 1 0, bookshelf 2 0, mirror 3 0, sideboard 4 0, bookshelf 6 0, bookshelf 7 0, stand_flag 9 0
-enchanter_table 0 2, globe 0 4, bookshelf 0 5, bookshelf 0 6, hearth 0 8, reading_chair 2 7 S, reading_chair 2 10 N
+bookshelf 3 0, bookshelf 4 0, sideboard 5 0, mirror 7 0, bookshelf 8 0, stand_flag 9 0
+enchanter_table 0 3, bookshelf 0 5, bookshelf 0 6, hearth 0 8, reading_chair 2 7 S, reading_chair 2 10 N
 lectern 5 3 S, reading_table 5 6 S, chair 5 7 N, chair 6 5 S, floor_light 9 8 W
 alchemist_table 10 0, cauldron 12 0, jar_shelf 13 0 2x1, herb_table 14 3 W
 scribe_table 11 5 S, bookshelf 13 5 S, desk 14 5 S
 bed 11 8 S 2x2, nightstand 13 8 S, wardrobe 14 8 S, chest 10 8 S, washstand 14 11 W
+'''), F({'l': 'laboratory', 'a': 'bedroom', 's': 'library', 'b': 'bedroom'}, '''
+lllllllllaaaaa
+lllllllllaaaaa
+lllllllllaaaaa
+lllllllllaaaaa
+lllllllllsssss
+lllllllllsssss
+lllllllllsssss
+lllllllllbbbbb
+lllllllllbbbbb
+lllllllllbbbbb
+lllllllllbbbbb''', '9 3 E, 9 6 E, 9 10 E', '''
+jar_shelf 3 0 2x1, seed_drawers 5 0, cauldron 6 0, alchemist_table 7 0, bookshelf 9 0
+enchanter_table 0 4, globe 0 6, mirror 0 7, hearth 0 9, reading_chair 2 8 S, herb_table 4 6 S, lectern 6 9 S, floor_light 9 8 W
+bed 11 0 S, nightstand 12 0, bed 13 0 S, wardrobe 14 0, chest 14 3 W
+bookshelf 11 5 S, bookshelf 12 5 S, desk 13 5 S, bookshelf 14 5 S
+bed 11 8 S, nightstand 12 8 S, bed 13 8 S, wardrobe 14 8 S, washstand 14 11 W
 '''), types=['mages_guild'])
 
 BOOK['rangers_guild_drawn'] = P((17, 13), 5, 9, F({'r': 'archery_range', 'w': 'workshop', 'o': 'office', 'b': 'bunk_room'}, '''
@@ -320,10 +379,32 @@ llllnnnnbbbb
 llllnnnnbbbb
 llllnnnnbbbb''', '4 13 E, 8 12 E, 8 15 E', '''
 altar 6 1 S, candle_stand 5 1 S, candle_stand 8 1 S, stand_flag 4 0, stand_flag 9 0, lectern 4 3 S
-pew_row 2 5 N, pew_row 4 5 N, pew_row 8 5 N, pew_row 10 5 N, pew_row 2 6 N, pew_row 4 6 N, pew_row 8 6 N, pew_row 10 6 N, pew_row 2 7 N, pew_row 4 7 N, pew_row 8 7 N, pew_row 10 7 N, pew_row 2 8 N, pew_row 4 8 N, pew_row 8 8 N, pew_row 10 8 N, pew_row 2 9 N, pew_row 4 9 N, pew_row 8 9 N, pew_row 10 9 N, candle_stand 0 3, sideboard 0 5, candle_stand 0 8, potted_tree 12 1 S, potted_tree 1 1 S
+pew_row 2 5 N, pew_row 4 5 N, pew_row 8 5 N, pew_row 10 5 N, pew_row 2 6 N, pew_row 4 6 N, pew_row 8 6 N, pew_row 10 6 N, pew_row 2 7 N, pew_row 4 7 N, pew_row 8 7 N, pew_row 10 7 N, pew_row 2 8 N, pew_row 4 8 N, pew_row 8 8 N, pew_row 10 8 N, pew_row 2 9 N, pew_row 4 9 N, pew_row 8 9 N, pew_row 10 9 N, sideboard 0 5, candle_stand 0 8, potted_tree 12 1 S
 bookshelf 1 11 S, bookshelf 2 11 S, study_table 2 14 S, chair 2 15 N, desk 3 11 S
 wardrobe 10 11 S, sideboard 11 11 S, chest 12 13 W
 bed 10 14 S, nightstand 11 14 S, chest 12 14 S
+'''), F({'n': 'scriptorium', 'a': 'bedroom', 'b': 'bedroom', 'l': 'library'}, '''
+nnnnnnnnaaaa
+nnnnnnnnaaaa
+nnnnnnnnaaaa
+nnnnnnnnaaaa
+nnnnnnnnaaaa
+nnnnnnnnbbbb
+nnnnnnnnbbbb
+nnnnnnnnbbbb
+nnnnnnnnbbbb
+nnnnnnnnbbbb
+nnnnnnnnllll
+nnnnnnnnllll
+nnnnnnnnllll
+nnnnnnnnllll
+nnnnnnnnllll
+nnnnnnnnllll''', '8 4 E, 8 9 E, 8 14 E', '''
+bookshelf 3 0, scribe_table 4 0, bookshelf 6 0, globe 7 0, stand_flag 8 0
+scribe_table 0 5, bookshelf 0 7, hearth 0 9, reading_chair 2 8 S, reading_chair 2 11 N, lectern 5 4 S, study_table 4 13 S, chair 4 12 S, chair 5 14 N, altar 0 14 E, candle_stand 0 13, candle_stand 0 16, potted_tree 1 16
+bed 10 0 S, nightstand 11 0, bed 12 0 S, chest 9 0, wardrobe 12 3 W
+bed 10 6 S, nightstand 11 6 S, bed 12 6 S, chest 12 9 W
+bookshelf 10 11 S, bookshelf 11 11 S, bookshelf 12 11 S, desk 12 14 W
 '''), types=['temple'], floor='flagstone')
 
 BOOK['stables_drawn'] = P((14, 11), 5, 9, F({'s': 'stalls', 't': 'tack_room', 'o': 'office'}, '''
@@ -364,10 +445,21 @@ llllllbbbb
 llllllbbbb
 llllllbbbb
 llllllbbbb''', '6 2 E, 6 6 E', '''
-cask_rack 1 0, hutch 2 0, jar_shelf 3 0 1x1, sideboard 4 0 1x1, grain_sacks 6 0
+hutch 3 0, jar_shelf 4 0 1x1, sideboard 5 0 1x1, grain_sacks 6 0
 hearth 0 3, own_wheel 0 6, chest 0 5, long_board 3 4 S, dining_bench 3 5 N, dining_bench 4 3 S, baskets 1 7
 bed 8 0 S, nightstand 9 0, wardrobe 10 0, chest_low 7 0
 wardrobe 7 4 S, bed 8 4 S 2x2, washstand 10 4 S, chest 10 7 W
+'''), F({'l': 'bedroom', 'a': 'bedroom'}, '''
+llllllaaaa
+llllllaaaa
+llllllaaaa
+llllllaaaa
+llllllaaaa
+llllllaaaa
+llllllaaaa''', '6 5 E', '''
+bed 3 0 S, nightstand 4 0, bed 5 0 S, wardrobe 6 0
+chest 0 4, own_wheel 0 6, reading_chair 3 5 N, baskets 1 7
+bed 8 0 S, nightstand 9 0, wardrobe 10 0, washstand 7 0, chest_low 10 5 W, grain_sacks 10 7 W
 '''), types=['farmhouse'])
 
 BOOK['villa_drawn'] = P((13, 11), 4, 6, F({'l': 'living_room', 'k': 'kitchen', 's': 'library', 'b': 'bedroom'}, '''
@@ -380,11 +472,25 @@ lllllllssss
 lllllllbbbb
 lllllllbbbb
 lllllllbbbb''', '7 2 E, 7 5 E, 7 8 E', '''
-sideboard 1 0, armour_figure 3 0, couch 4 0, globe 5 0, potted_tree 7 0
+sideboard 3 0, armour_figure 5 0, couch 6 0
 hearth 0 4, reading_chair 2 3 S, reading_chair 2 6 N, wine_rack 0 7, long_board 4 5 S, chair 4 4 S, chair 6 4 S, chair 4 6 N, chair 6 6 N, floor_light 1 9
 stove 8 0, hutch 9 0, jar_shelf 10 0 1x1, cask_rack 11 0, kitchen_isle 10 2 S
 bookshelf 8 4 S, bookshelf 9 4 S, desk 10 4 S, bookshelf 11 4 S, reading_chair 11 6 W
 mirror 8 7 S, bed 9 7 S 2x2, wardrobe 11 7 S, chest_low 11 9 W
+'''), F({'l': 'lounge', 'a': 'bedroom', 'b': 'bedroom'}, '''
+lllllllaaaa
+lllllllaaaa
+lllllllaaaa
+lllllllaaaa
+lllllllaaaa
+lllllllbbbb
+lllllllbbbb
+lllllllbbbb
+lllllllbbbb''', '7 4 E, 7 8 E', '''
+bookshelf 3 0, couch 4 0, sideboard 5 0, globe 7 0
+desk 0 4, bookshelf 0 6, potted_tree 1 9, gaming_table 4 6 S, chair 5 6 W, chair 4 5 S, own_wheel 0 8
+wardrobe 8 0, bed 9 0 S 2x2, mirror 11 0, chest_low 11 3 W
+wardrobe 8 6 S, bed 9 6 S, nightstand 10 6 S, bed 11 6 S, washstand 11 9 W
 '''), types=['villa'])
 
 BOOK['manor_drawn'] = P((17, 14), 6, 8, F({'l': 'living_room', 'k': 'kitchen', 's': 'library', 'b': 'bedroom', 'g': 'bedroom'}, '''
@@ -400,13 +506,31 @@ llllllllllbbbbb
 llllllllllggggg
 llllllllllggggg
 llllllllllggggg''', '10 2 E, 10 5 E, 10 8 E, 10 11 E', '''
-suit_plate 1 0, sideboard 2 0, stand_flag 4 0, couch 5 0, stand_flag 7 0, suit_steel 10 0
+suit_plate 3 0, sideboard 4 0, stand_flag 6 0, couch 7 0, suit_steel 10 0
 hearth 0 5, reading_chair 2 4 S, reading_chair 2 7 N, wine_rack 0 8, gaming_table 2 10 S, chair 3 10 W, chair 2 9 S, potted_tree 1 12
 long_board 5 5 S, long_board 5 7 S, dining_bench 5 4 S, dining_bench 6 8 N, floor_light 10 6 W, sideboard 10 9 W 1x1
 stove 11 0, hutch 12 0, jar_shelf 13 0 1x1, cask_rack 14 0, grain_sacks 15 0, kitchen_isle 13 2 S
 bookshelf 11 4 S, bookshelf 12 4 S, globe 13 4 S, desk 14 4 S, bookshelf 15 4 S, reading_chair 15 6 W
 nightstand 11 7 S, bed 12 7 S 2x2, mirror 14 7 S, wardrobe 15 7 S, chest_low 15 9 W
 bed 12 10 S, nightstand 13 10 S, washstand 14 10 S, chest 15 10 S
+'''), F({'l': 'lounge', 'a': 'bedroom', 'b': 'bedroom', 'c': 'bedroom'}, '''
+llllllllllaaaaa
+llllllllllaaaaa
+llllllllllaaaaa
+llllllllllaaaaa
+llllllllllbbbbb
+llllllllllbbbbb
+llllllllllbbbbb
+llllllllllbbbbb
+llllllllllccccc
+llllllllllccccc
+llllllllllccccc
+llllllllllccccc''', '10 3 E, 10 7 E, 10 11 E', '''
+bookshelf 3 0, sideboard 4 0, couch 6 0, globe 8 0, stand_flag 10 0
+hearth 0 5, reading_chair 2 4 S, reading_chair 2 7 N, bookshelf 0 8, potted_tree 1 12, gaming_table 5 6 S, chair 6 6 W, chair 5 5 S, own_wheel 0 10, map_table 6 10 S
+wardrobe 11 0, bed 12 0 S 2x2, nightstand 14 0, mirror 15 0, chest_low 15 3 W
+wardrobe 12 5 S, bed 13 5 S, nightstand 14 5 S, washstand 15 5 S, reading_chair 15 7 W
+bed 12 9 S, nightstand 13 9 S, bed 14 9 S, wardrobe 15 9 S, chest 15 11 W
 '''), types=['manor'])
 
 BOOK['shack_drawn'] = P((7, 7), 3, 2, F({'l': 'living_room'}, '''
@@ -460,13 +584,39 @@ ggggggghhhhhhhhhbbbbbbbb''', '7 4 E, 7 9 E, 7 15 E, 16 4 E, 16 8 E, 16 12 E, 16 
 throne 12 1 S, stand_flag 11 0, stand_flag 13 0, suit_plate 9 0, suit_plate 15 0, column 9 4, column 15 5, column 9 10, column 15 10, column 9 16, column 15 14
 long_board 10 6 E, long_board 14 6 E, arena_bench 8 6 E, arena_bench 16 9 W 2x1
 carpet 12 3 E 2x1, carpet 12 5 E, carpet 12 7 E, carpet 12 9 E, carpet 12 11 E, carpet 12 13 E
-stove 1 0, hutch 2 0, jar_shelf 3 0 2x1, cask_rack 5 0, grain_sacks 6 0, kitchen_isle 3 3 S, tub 0 4
+stove 3 0, hutch 4 0, jar_shelf 5 0 1x1, cask_rack 6 0, grain_sacks 7 0, kitchen_isle 3 3 S, tub 0 4
 crate_stack 1 7 S, barrel_stack 2 7 S, keg_stack 3 7 S, shelf 4 7 S, sack_pile 0 9, wine_rack 0 10, cask_rack 0 11
 weapon_rack 1 14 S, shield_wall 2 14 S, axe_wall 3 14 S, hearth 0 16, study_table 3 16 S, chair 3 17 N, chair 4 15 S
 sideboard 17 0, bed 19 0 S 2x2, nightstand 21 0, wardrobe 22 0, mirror 23 0, bookshelf 24 0, couch 24 3 W, reading_table 20 4 S
 strongbox 17 6 S, open_chest 18 6 S, strongbox 20 6 S, jewel_case 21 6 S, open_chest 24 6 S, strongbox 24 8 W
 suit_steel 18 10 S, weapon_wall 19 10 S 2x1, suit_leather 21 10 S, bow_wall 22 10 S, suit_plate 23 10 S, display_swords 20 12 S
 row_bunk 17 14 S, chest 18 14 S, row_bunk 19 14 S, nightstand 20 14 S, row_bunk 21 14 S, chest 22 14 S, row_bunk 23 14 S, study_table 20 17 S, dining_bench 20 18 N
+'''), F({'h': 'library', 'b': 'royal_chambers', 'c': 'bedroom', 'd': 'bedroom', 'e': 'armoury_hall', 'f': 'lounge', 'g': 'bedroom'}, '''
+hhhhhhhfffffffffbbbbbbbb
+hhhhhhhfffffffffbbbbbbbb
+hhhhhhhfffffffffbbbbbbbb
+hhhhhhhfffffffffbbbbbbbb
+hhhhhhhfffffffffbbbbbbbb
+hhhhhhhfffffffffcccccccc
+hhhhhhhfffffffffcccccccc
+hhhhhhhfffffffffcccccccc
+hhhhhhhfffffffffcccccccc
+gggggggfffffffffdddddddd
+gggggggfffffffffdddddddd
+gggggggfffffffffdddddddd
+gggggggfffffffffdddddddd
+gggggggfffffffffeeeeeeee
+gggggggfffffffffeeeeeeee
+gggggggfffffffffeeeeeeee
+gggggggfffffffffeeeeeeee
+gggggggfffffffffeeeeeeee''', '7 4 E, 16 4 E, 16 7 E, 16 11 E, 16 15 E, 7 11 E', '''
+bookshelf 3 0, bookshelf 4 0, globe 5 0, bookshelf 6 0, bookshelf 7 0, hearth 0 4, reading_chair 2 5 N, lectern 5 4 S, desk 0 7, study_table 3 7 S, chair 3 8 N
+stand_flag 9 0, couch 10 0, sideboard 12 0, couch 14 0, stand_flag 16 0, carpet 12 5 E, carpet 12 8 E, carpet 12 11 E, gaming_table 11 13 S, chair 12 13 W, chair 11 12 S, long_board 11 16 S, dining_bench 11 17 N, suit_plate 8 1 E, suit_steel 8 14 E, potted_tree 8 17 E, potted_tree 16 17 W
+sideboard 17 0, bed 19 0 S 2x2, nightstand 21 0, wardrobe 22 0, mirror 23 0, washstand 24 0, chest 24 4 W, reading_chair 21 4 N
+wardrobe 18 6 S, bed 19 6 S 2x2, nightstand 21 6 S, folding_screen 22 6 S, chest 23 6 S, reading_chair 24 8 W
+bed 19 10 S, nightstand 20 10 S, bed 21 10 S, wardrobe 22 10 S, chest 23 10 S
+suit_steel 18 14 S, weapon_wall 19 14 S 2x1, suit_leather 21 14 S, bow_wall 22 14 S, suit_plate 23 14 S, display_swords 20 17 S
+bed 2 10 S, nightstand 3 10 S, bed 4 10 S, wardrobe 5 10 S, washstand 6 10 S, chest 0 12, couch 0 14, own_wheel 0 16, chest_low 1 18 N
 '''), types=['castle'], floor='flagstone')
 
 BOOK['fighting_pit_drawn'] = P((15, 14), 7, 7, F({'a': 'arena', 'r': 'ring'}, '''

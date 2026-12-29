@@ -18,7 +18,7 @@ const DRAWN := {
 	"hall_low": [["fire", 1, 0, 2, 1, "S"], ["suit_plate", 0, 0, 1, 1, "S", "trophy_rack"], ["bookshelf", 3, 0, 1, 1, "S"], ["bench", 0, 1, 1, 2, "E"], ["table", 0, -2, 1, 1, "S", "table_chairs"],
 		["chair", 1, -2, 1, 1, "W", "table_chairs"], ["chair", 0, -3, 1, 1, "S", "table_chairs"], ["grain_barrel", 0, -1, 1, 1, "N"], ["chest_low", 1, -1, 1, 1, "N"]],
 	"sleep": [["bed", -2, 0, 1, 2, "S", "bed"], ["nightstand", -1, 0, 1, 1, "S"], ["wardrobe", -3, 0, 1, 1, "S"], ["chest", -1, 2, 1, 1, "W", "storage_chest"], ["chest_low", -1, -2, 1, 1, "W"], ["washstand", -2, -1, 1, 1, "N"]],
-	"hall": [["fire", 0, 3, 1, 2, "E"], ["bookshelf", 3, 0, 1, 1, "S"], ["suit_plate", 4, 0, 1, 1, "S", "trophy_rack"], ["shield_wall", 5, 0, 1, 1, "S"], ["reading_chair", 1, -2, 1, 1, "N"], ["chest", 0, -1, 1, 1, "N", "storage_chest"],
+	"hall": [["fire", 0, 3, 1, 2, "E"], ["bookshelf", 3, 0, 1, 1, "S"], ["suit_plate", 4, 0, 1, 1, "S", "trophy_rack"], ["shield_wall", 5, 0, 1, 1, "S"], ["reading_chair", 1, -2, 1, 1, "N", "big"], ["chest", 0, -1, 1, 1, "N", "storage_chest"],
 		["potted_tree", 0, 5, 1, 1, "E"], ["table", 3, 3, 1, 1, "S", "big"], ["chair", 2, 3, 1, 1, "E", "big"], ["chair", 3, 2, 1, 1, "S", "big"], ["chair", 3, 4, 1, 1, "N", "big"]],
 	"work": [["bench", -3, 0, 2, 1, "S"], ["bench", -2, 0, 2, 1, "S"], ["hutch", -3, 0, 1, 1, "S"], ["anvil", -1, 1, 1, 1, "W", "forge"], ["cask_rack", -1, 0, 1, 1, "S"], ["table", -1, 2, 1, 1, "S", "small"], ["chair", -2, 2, 1, 1, "E", "small"],
 		["grain_barrel", -1, 3, 1, 1, "W"], ["low_crates", -1, -1, 1, 1, "N", "small"]],
@@ -126,7 +126,7 @@ static func _set_out(b: Dictionary, sets: Array, size: Vector2i, wing: int, over
 					continue
 				else:
 					tag = trades[0]
-			var at := Vector2i(posmod(e[1], size.x), posmod(e[2], size.y))
+			var at := Vector2i(posmod(e[1], size.x), posmod(e[2], 4 if big and tall and kind in ["sleep", "work"] else size.y))  # (4: these end where the second room begins)
 			if int(e[1]) < 0 and wing > 0 and at.x < size.x - wing or int(e[1]) >= 0 and wing > 0 and at.x + big_.x > size.x - wing:
 				continue  # (not through the wall between two rooms)
 			var facing: String = e[5]

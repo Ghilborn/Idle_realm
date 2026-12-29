@@ -102,3 +102,13 @@ It is the finished set `tavern_hearth` (`assets/world3d/sets/`, script `tools/wo
 ## Hand-drawn plans (started 29 Dec midday, after the second round of answers)
 
 Idea: each refused building gets a drawn ground plan of a fixed size in `data/world3d/sets/<id>.json` like a finished set, but with `"kit": true`: `SetCatalogue.layout_of` answers for the rooms, `SetLayer` lets `KitHouse` draw it. One drawing is written as text and turned into the json by a tool (`tools/world3d/plans/`). North and west walls are the tall ones, so furniture stands along those; rooms at the front only get a low wall. The door on the other side ("back") uses the same drawing with the other door. The review pictures of 29 Dec morning showed taverns from the generator; in the towns of layout 9 the tavern is `tavern_hearth`.
+
+## Second round, 29 December midday (local commits, not pushed, waiting for the owner)
+
+- All rooms are drawn by hand in `tools/world3d/plans/book.py` (27 buildings, nine with a second floor; `draw.py` writes and checks them). See them: `check_house.gd -- --type=<id>_drawn --seeds=0`.
+- New pieces: `tools/world3d/fine/trades.py` (tile show_a, layer 14 of models_home): tables with bows, wooden arms, clothes; chains, stocks, cell bars and gate, stage, rail fence. Big barn doors in `pieces/home_in.py`.
+- `home_gate.glb` must not be rebuilt by `stead_in.py`: the waystone's gate has taken the name of its model file (git checkout it).
+- `KitHouse.ROOM_WALLS`: rooms with walls of their own (cells, ring). `open_air` in a plan: no house, a fence (the fighting pit). `barn_door`, `floor`, `style` per plan.
+- The hero's homes: `HomeRooms.DRAWN`; one fire each; walls between rooms are real (`Interiors.home_walls`).
+- Street lamps reach further (`LampKeeper.STREET_FURTHER/WIDER`). Swamp grotto: only two fires beside the way in, mud path (`Pois._layout_swamp_grotto`).
+- Castle opened: 94k triangles (limit of check_house 40k): for the speed work.

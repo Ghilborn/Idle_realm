@@ -127,14 +127,15 @@ def storey(plan, f, R, bad, front, level):
     return out
 
 
-def turn_stairs(x, y):
-    """The kit's turning flight in the back corner of a room: its foot on the west wall... see InteriorLayout._pick_stairs_turn."""
-    raise NotImplementedError
+# the kit's turning flight in the back corner: up along the west wall, round the corner, off onto the north wall (words of InteriorLayout._pick_stairs_turn)
+CORNER = {'cells': [[0, 1], [0, 0], [1, 0]], 'foot': [0, 2], 'foot_in': [1, 2], 'landing': [2, 0], 'landing_in': [2, 1], 'dir': 'N', 'turn': 'E'}
 
 
 def write(id_, plan, R):
     bad = []
     w, h = plan['size']
+    if len(plan['floors']) > 1:
+        plan['floors'][0]['stairs'], plan['floors'][1]['below'] = CORNER, CORNER
     out = {'types': plan.get('types', [id_]), 'kit': True, 'size': [w, h], 'stories': len(plan['floors']), 'since': 9, 'skins': {}, 'dress': ['common'],
            'solid': [''.join('.' if 0 < x < w - 1 and 0 < y < h - 1 and plan['floors'][0]['rooms'][y - 1][x - 1] != ' ' else '#' for x in range(w)) for y in range(h)]}
     for k in ('style', 'biomes', 'waits', 'barn_door', 'floor', 'open_air'):

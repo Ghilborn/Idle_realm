@@ -123,7 +123,7 @@ def own(path, scale, at, layer, turn=0, stand=None):
 
 MADE = {'out_stall': stall, 'out_ring_side': ring_side, 'out_cell_bars': cell_bars, 'out_ring': ring, 'out_flag': flag, 'out_hay_stack': lambda: place('hay_stack', 0, 0, 0, 0, None, .62), 'fine_boat': boat,
         'sick_bed_m': bed((.90, 1.0, 1.12)), 'straw_bed_m': bed((.60, .47, .35), .92), 'bunk_m': bed((.80, .72, .66), .96)}
-HALL = ('fish_table', 'plank_stack', 'mirror', 'dress_form', 'altar', 'throne')  # fine/hall.py, layer 5
+HALL = {**{n: 5 for n in ('fish_table', 'plank_stack', 'mirror', 'dress_form', 'altar', 'throne')}, 'column': 8, 'column_banner': 8}  # fine/hall.py and castle.py -> layer
 OWN = {'home_saddle': own('assets/hero3d/horse/saddles/trail.glb', .95, (0, .02, .46), 2, stand='home_dining_bench')}
 
 
@@ -140,9 +140,10 @@ def pictures():
         a = np.empty(old.size[0] * old.size[1] * 4, np.float32)
         old.pixels.foreach_get(a)
         a = a.reshape(old.size[1], old.size[0], 4)
-        out = np.zeros((2048, 4096, 4), np.float32)
+        rows = (len(from_) + 5) // 4
+        out = np.zeros((1024 * rows, 4096, 4), np.float32)
         out[..., 3] = 1
-        out[1024:, :2048] = a[-1024:, :2048]  # (the first row is the upper one)
+        out[-1024:, :2048] = a[-1024:, :2048]  # (the first row is the upper one)
         for k, (n, path) in enumerate(from_):
             im = read(os.path.join(ROOT, path % end))
             im.scale(1024, 1024)
@@ -152,18 +153,18 @@ def pictures():
             if end == 'nrm' and n == 'saddle':  # (a plain normal map: roughness and shade as leather has them)
                 b[..., 2], b[..., 3] = .62, 1
             l = k + 2
-            out[1024 - 1024 * (l // 4):2048 - 1024 * (l // 4), 1024 * (l % 4):1024 * (l % 4 + 1)] = b
-        im = bpy.data.images.new(end, 4096, 2048, alpha=end == 'nrm')
+            out[1024 * (rows - 1 - l // 4):1024 * (rows - l // 4), 1024 * (l % 4):1024 * (l % 4 + 1)] = b
+        im = bpy.data.images.new(end, 4096, 1024 * rows, alpha=end == 'nrm')
         im.colorspace_settings.name, im.alpha_mode = 'Non-Color', 'CHANNEL_PACKED'
         im.pixels.foreach_set(out.ravel())
         im.filepath_raw, im.file_format = os.path.abspath(lib + file), 'PNG'
         im.save()
         s = open(lib + file + '.import').read()
         import re
-        open(lib + file + '.import', 'w', newline='\n').write(re.sub(r'slices/vertical=\d+', 'slices/vertical=2', re.sub(r'slices/horizontal=\d+', 'slices/horizontal=4', s)))
+        open(lib + file + '.import', 'w', newline='\n').write(re.sub(r'slices/vertical=\d+', 'slices/vertical=%d' % rows, re.sub(r'slices/horizontal=\d+', 'slices/horizontal=4', s)))
 
 
-NEW = ('goods_a', 'goods_b', 'hall', 'wild', 'wreck')  # tiles of fine/ that become layers 3 to 7
+NEW = ('goods_a', 'goods_b', 'hall', 'wild', 'wreck', 'castle_a')  # tiles of fine/ that become layers 3 to 8
 
 
 def main():
@@ -191,7 +192,7 @@ def main():
                 b.objects = [n]
             o = b.objects[0]
             m = o.data.materials[0]
-            m['layer'], m['tint'], m['shade'] = 5, (1.0, 1.0, 1.0), .25
+            m['layer'], m['tint'], m['shade'] = HALL[n], (1.0, 1.0, 1.0), .25
             k = bpy.data.collections.new('piece_home_' + n)
             bpy.context.scene.collection.children.link(k)
             k.objects.link(o)

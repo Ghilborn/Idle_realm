@@ -1775,7 +1775,10 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 			if not low.is_empty():
 				low.facing = 2
 				low.loose = true
-	var aisle: Array[int] = _lay_aisle(fl, ri, want.aisle, focal, put) if want.has("aisle") and not focal.is_empty() else ([] as Array[int])
+	var aisle: Array[int] = []
+	if want.has("aisle") and not focal.is_empty():
+		for how: Dictionary in (want.aisle if want.aisle is Array else [want.aisle]):
+			aisle.append_array(_lay_aisle(fl, ri, how, focal, put))
 	_lay_rows(fl, ri, want.get("rows", []), pieces_cfg, put, int(want.get("row_gap", 1)))
 	if fl.rooms[ri].cells.size() >= int(want.get("row_twice", 9999)):  # (a great hall: a second line of tables)
 		_lay_rows(fl, ri, want.rows, pieces_cfg, put, int(want.get("row_gap", 1)))
@@ -1915,6 +1918,9 @@ static func _lay_rows(fl: Floor, ri: int, tags: Array, pieces_cfg: Dictionary, p
 								good -= 100.0
 						for r in all:
 							good -= 5.0 * _behind(fl, ri, r)
+							for q: Dictionary in room.pieces:  # (a second block goes on in the lines of the first)
+								if q.tag == tags[0] and (q.pos.y == r.position.y if along_x else q.pos.x == r.position.x) and (q.size.x > q.size.y) == along_x:
+									good += 8.0
 						for d: Vector2i in room.resv:
 							good -= 2.0 if _dist(whole, d) <= 1 else 0.0
 						good -= (Vector2(whole.position) + Vector2(whole.size) * 0.5).distance_to(aim)
@@ -1981,7 +1987,7 @@ static func _benches_round(fl: Floor, ri: int, how: Dictionary, put: Callable) -
 
 
 ## From what a hall is made for (the altar, the throne) a way runs straight down the room, with things in pairs on both sides of it:
-## {"tag", "first": cells before the first pair, "step", "pairs", "deep": how many beside each other}. The cells of the way, kept free till the room is done.
+## {"tag", "first": cells before the first pair, "step", "pairs", "deep": how many beside each other, "out": cells left free beside the way, "facing"}. The cells of the way, kept free till the room is done.
 static func _lay_aisle(fl: Floor, ri: int, how: Dictionary, focal: Dictionary, put: Callable) -> Array[int]:
 	var kept: Array[int] = []
 	var v := DIRS[focal.facing]
@@ -1989,6 +1995,7 @@ static func _lay_aisle(fl: Floor, ri: int, how: Dictionary, focal: Dictionary, p
 	a = Vector2i(a.y, a.x)
 	var r := Rect2i(focal.pos, focal.size)
 	var wide := r.size.x * a.x + r.size.y * a.y
+	var out := int(how.get("out", 0))
 	var front := r.position + (Vector2i(v.x * r.size.x, v.y * r.size.y) if v.x + v.y > 0 else v)
 	var length := 0
 	while length < 24 and range(wide).all(func(n: int) -> bool: return _in_room(fl, ri, front + v * length + a * n)):
@@ -2011,9 +2018,9 @@ static func _lay_aisle(fl: Floor, ri: int, how: Dictionary, focal: Dictionary, p
 					var x := rel.x * a.x + rel.y * a.y
 					if o.size.x * o.size.y != w or rel * v.abs() != v * on:
 						return -INF
-					return 1.0 if x == (wide + d * w if side > 0 else -w * (d + 1)) else -INF)
+					return 1.0 if x == (wide + d * w + out if side > 0 else -w * (d + 1) - out) else -INF)
 				if not one.is_empty():
-					one.facing = (int(focal.facing) + 2) % 4
+					one.facing = int(how.get("facing", (int(focal.facing) + 2) % 4))
 					one.loose = true
 	return kept
 

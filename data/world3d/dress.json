@@ -51,6 +51,10 @@
 			[2, [["books", 0.75, 30], ["map", 0.7, 190], ["goblet", 0.95, 110]]],
 			[2, [["candles_brass", 0.65, 70], ["plate_pork", 0.8, 190], ["goblet", 0.95, 290], ["wine", 0.75, 340]]],
 			[1, [["cards", 0.65, 20], ["coins", 0.7, 190], ["goblet", 0.95, 270], ["wine", 0.8, 110]]]],
+		"feast": [
+			[3, [["platter_pig", 0, 0]]],
+			[2, [["candles_brass", 0.3, 180], ["apples", 0.9, 0]]],
+			[2, [["wine", 0.5, 180], ["plate_chicken", 0.6, 0]]]],
 		"bar_top": [
 			[2, [["candles_brass", 0.5, 180], ["goblet", 0.7, 10]]],
 			[2, [["wine", 0.7, 185], ["wine", 0.35, 170], ["goblet", 0.6, 0]]],

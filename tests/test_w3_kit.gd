@@ -122,7 +122,7 @@ func focal_lights() -> void:
 			for p: Dictionary in f.furniture:
 				tops[p.id] = 0.8
 			var lamps := KitLight.plan(f, b.rect.position, b.inside, tops, {})
-			_check(lamps.size() <= KitLight.MOST, "%s: %d lamps" % [b.type, lamps.size()])
+			_check(lamps.size() <= KitLight.most_of(f), "%s: %d lamps" % [b.type, lamps.size()])
 			var many := {}
 			for l in lamps:
 				many[l.room] = int(many.get(l.room, 0)) + int(l.focal)

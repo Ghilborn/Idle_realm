@@ -10,6 +10,8 @@ extends RefCounted
 ## A place is in the house's own space: x and z in cells from the north-west corner of its rect, y up.
 
 const MOST := 6
+const MOST_HALL := 11  # in a hall of more than so many cells: a castle
+const HALL := 220
 const BLEACH := 2.2  # the most light on a table top, as a share of white: brighter ones lose their wood
 const CANDLE := Color(1.0, 0.769, 0.502)  # ffc480 and ffa255, as in tavern_hearth
 const WARM := Color(1.0, 0.635, 0.333)
@@ -81,7 +83,7 @@ static func plan(floor_: Dictionary, corner: Vector2i, from: Vector2i, tops: Dic
 				if l.room == r.id:
 					l.power *= BLEACH / most
 	for f: Dictionary in floor_.get("furniture", []):  # (a tall candlestick burns: the halls of new worlds)
-		if f.tag in STICKS and out.size() < MOST and out.all(func(l: Dictionary) -> bool: return Vector2(l.at.x, l.at.z).distance_to(_middle(f, corner)) > 3.2):
+		if f.tag in STICKS and out.size() < most_of(floor_) and out.all(func(l: Dictionary) -> bool: return Vector2(l.at.x, l.at.z).distance_to(_middle(f, corner)) > 3.2):
 			var p := _middle(f, corner)
 			var stick := {"by": "stick", "group": "B", "at": Vector3(p.x, 1.55, p.y), "power": 1.9, "flame": 2.2, "size": 1.0, "tag": f.tag, "turn": 0.0, "piece": f.id, "room": f.room, "main": false, "focal": false, "reach": 6.0}
 			var share := 1.0  # (as much of it as the tables near it bear)
@@ -94,6 +96,13 @@ static func plan(floor_: Dictionary, corner: Vector2i, from: Vector2i, tops: Dic
 				stick.power *= share
 				out.append(stick)
 	return out
+
+
+static func most_of(floor_: Dictionary) -> int:
+	var cells := 0
+	for r: Dictionary in floor_.get("rooms", []):
+		cells += (r.cells as Array).size()
+	return MOST_HALL if cells > HALL else MOST
 
 
 ## How gladly a thing carries the candle, 0 the most; -1: not at all.

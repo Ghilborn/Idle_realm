@@ -26,7 +26,7 @@ MIDDLE = {('alchemist', 'shop_floor'): ('goods_table', 16), ('alchemist', 'labor
           ('barracks', 'barracks_room'): ('table', 20), ('mages_guild', 'laboratory'): ('work_table', 24), ('castle', 'treasury'): ('chest_low', 6), ('jeweler', 'vault'): ('chest_low', 12), ('shipwright', 'workshop'): ('rope_coil', 7), ('mages_guild', 'library'): ('table', 14), ('rangers_guild', 'workshop'): ('workbench', 12), ('hospital', 'apothecary'): ('work_table', 12),
           ('warriors_guild', 'armoury_hall'): ('display_swords', 12), ('manor', 'storeroom'): ('low_crates', 8), ('farmhouse', 'living_room'): ('kitchen_table', 26)}
 PIECES = {
-    'long_board': free((3, 1), (2, 1)), 
+    'long_board': free((3, 1)), 'column': free(), 
     'wardrobe': {'sizes': [[1, 1]], 'place': 'wall', 'unique': True}, 'washstand': {'sizes': [[1, 1]], 'place': 'wall'}, 'nightstand': {'sizes': [[1, 1]], 'place': 'wall'},
     'desk': wall(**ONE), 'shelf': wall((2, 1), (1, 1)), 'bookshelf': wall(), 'hutch': wall(), 'dining_bench': free((2, 1), role='seat'), 'kitchen_table': free((2, 1), **ONE),
     'grain_barrel': free(), 'grain_sacks': wall(), 'crate_stack': wall(), 'keg_stack': wall(), 'low_crates': free(), 'baskets': free(), 'stove': wall(**ONE),
@@ -41,7 +41,7 @@ MODELS = {
     'stall': {'mesh': 'out_stall', 'top': 0}, 'ring': {'mesh': 'out_ring', 'scale': {'5': 1.66, '4': 1.3, '3': 1.0, '2': .66}, 'top': 0}, 'cell_bars': {'mesh': 'out_cell_bars', 'top': 0}, 'hay_heap': {'mesh': 'out_hay_stack', 'top': 0},
     'sickbed': {'mesh': 'sick_bed_m'}, 'ward_bed': {'mesh': 'sick_bed_m'}, 'arena_bench': {'mesh': 'fine_bench', 'top': 0}, 'straw_bed': {'mesh': 'straw_bed_m'}, 'bunk': {'mesh': 'bunk_m'}, 'stand_flag': {'mesh': 'out_flag', 'top': 0}, 'hull': {'mesh': 'fine_boat', 'top': 0},
     'pew_row': {'mesh': 'fine_bench', 'top': 0},
-    'long_board': {'mesh': 'home_dining_table', 'scale': {'3': 1.35, '2': 1.0}, 'top': .74}, 
+    'column': {'mesh': 'home_column_banner', 'top': 0}, 'long_board': {'mesh': 'home_dining_table', 'scale': {'3': 1.35, '2': 1.0}, 'top': .74}, 
     'alchemist_table': {'mesh': 'st_alchemist_m'}, 'scribe_table': {'mesh': 'st_scribe_m'}, 'enchanter_table': {'mesh': 'st_enchanter_m'}, 'fletching_bench': {'mesh': 'st_fletcher_m'},
     'own_wheel': {'mesh': 'st_spinning_m'}, 'own_tools': {'mesh': 'home_tool_wall', 'top': 0}, 'own_mirror': {'mesh': 'home_mirror', 'top': 0},  # (of homes: no workplaces)
     'loom': {'mesh': 'st_loom_m'}, 'spinning_wheel': {'mesh': 'st_spinning_m'}, 'cauldron': {'mesh': 'st_cauldron_m'}, 'cooking_pot': {'mesh': 'st_cooking_pot_m'},
@@ -193,8 +193,8 @@ T['inn'] = ('The coaching inn: the bar and the fire, tables for many, the rooms 
              'kitchen': T['brothel'][2]['kitchen'], 'cellar_store': STORE, 'guest_room': GUEST},
             dict(rug={'guest_room': 1.0, 'taproom': 1.0}, sides={'dining_room': {'N': ['portrait_man_m@1.1', 'tapestry_m@0.6'], 'W': ['skull_mounted_m@1.2']}, 'taproom': {'N': ['portrait_man_m@1.1', 'skull_mounted_m@1.2', 'clock_m@1.1'], 'W': ['tapestry_m@0.6', 'skull_mounted_m@1.2']}, 'kitchen': {'N': ['home_herb_rail'], 'W': ['shelf_herbs_m@1.15']}, 'cellar_store': STOREWALL, 'guest_room': BEDWALL}))
 T['castle'] = ('The castle: the long tables of the great hall, the throne at the end of its carpet, the guards, the great kitchen.', dict(floor='flagstone'),
-               {'great_hall': room(['hearth'], rows=['long_board'] * 5, row_gap=3, row_twice=90, row_bench='dining_bench', corners=['armour_figure', 'floor_light'], walls=['hutch@N', 'armour_figure@W', 'floor_light@N', 'cask_rack@W', 'armour_figure@N', 'floor_light@W'], front=['floor_light', 'floor_light', 'floor_light'], fill=.5),
-                'throne_room': room(['throne'], aisle={'tag': 'floor_light', 'first': 2, 'step': 3, 'pairs': 3}, corners=['stand_flag', 'stand_flag', 'armour_figure'], walls=['armour_figure@N', 'floor_light@N', 'armour_figure@W', 'floor_light@W'], front=['floor_light', 'floor_light'], fill=.4),
+               {'great_hall': room(['hearth'], rows=['long_board'] * 3, row_gap=3, row_twice=90, row_bench='dining_bench', corners=['armour_figure', 'floor_light'], walls=['hutch@N', 'armour_figure@W', 'floor_light@N', 'cask_rack@W', 'armour_figure@N', 'floor_light@W'], front=['floor_light', 'floor_light', 'floor_light'], fill=.5),
+                'throne_room': room(['throne'], aisle=[{'tag': 'column', 'first': 1, 'step': 4, 'pairs': 4, 'out': 1, 'facing': 2}, {'tag': 'floor_light', 'first': 3, 'step': 4, 'pairs': 3, 'out': 1}], corners=['stand_flag', 'stand_flag', 'armour_figure'], walls=['armour_figure@N', 'floor_light@N', 'armour_figure@W', 'floor_light@W'], front=['floor_light', 'floor_light'], fill=.4),
                 'gatehouse': T['barracks'][2]['guard_room'], 'armoury_hall': {**T['warriors_guild'][2]['armoury_hall'], 'may_move': False}, 'kitchen': T['manor'][2]['kitchen'], 'treasury': T['jeweler'][2]['vault'], 'storeroom': STORE, 'royal_chambers': BED},
                dict(dressing={'rich': 1}, rug={'royal_chambers': 1.0, 'throne_room': 2.0}, sides={'great_hall': {'N': ['tapestry_m@0.6', 'shield_swords_m@1.1', 'tapestry_m@0.6', 'skull_mounted_m@1.2'], 'W': ['tapestry_m@0.6', 'shield_swords_m@1.1', 'tapestry_m@0.6']},
                     'throne_room': {'N': ['tapestry_m@0.6', 'portrait_man_m@1.1', 'tapestry_m@0.6'], 'W': ['tapestry_m@0.6', 'portrait_woman_m@1.1', 'tapestry_m@0.6']}, 'gatehouse': {'N': ['shield_swords_m@1.1'], 'W': ['home_spear_wall']},

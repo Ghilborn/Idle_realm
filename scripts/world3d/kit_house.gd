@@ -1386,6 +1386,8 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 				s["pane"] = true
 				m.panes[storey_].append(s.at)
 			_put(out, ("stub" if storey_ == 0 else "up_in_stub") if low else pre + "in_walls", s)
+			if not low and String(s.mesh).begins_with("castlestone_in_") and not String(s.mesh).ends_with("door"):
+				_dress_stone(out, pre + "in_walls", s, posmod(hash([dice, p.u, p.v]), 4))
 			if storey_ == 0 and not low and round_hole.has(Vector2i(Vector2(p.u, p.v).floor())):  # (seen from upstairs, down the stairwell)
 				_put(out, "up_in_walls", s)
 	var plans: Array = j.layout.get("floors", [])
@@ -1393,6 +1395,16 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 		var f: Dictionary = plans[i] if i < plans.size() else {}
 		_rooms_of(out, m, j, f, i, shape)
 	return out
+
+
+## The halls of a castle show the stone it is built of: its outside wall and foot once more, before the plaster of an ordinary room.
+static func _dress_stone(out: Dictionary, part: String, s: Dictionary, luck: int) -> void:
+	var sort := "abcd"[luck]
+	for name_: String in ["castlestone_window_" if String(s.mesh).contains("window") else "castlestone_wall_", "castlestone_plinth_"]:
+		var stone := s.duplicate()
+		stone.mesh = name_ + sort
+		stone.erase("pane")
+		_put(out, part, stone)
 
 
 ## The logs of the outside cross at a corner and would lie in the room: seen from inside there stands a squared post (the owner, 28 December).
@@ -1486,7 +1498,7 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 		gates[[d.cell, d.to]] = true
 		gates[[d.to, d.cell]] = true
 	if full:
-		_put_walls(out, m, f, whose, room_of, gates, corner, pre + "walls", y, level)
+		_put_walls(out, m, f, whose, room_of, gates, corner, pre + "walls", y, level, style_of(j.b) == "castlestone")
 	for c: Vector2i in ({} if full else whose):
 		for e: Array in [[Vector2i(1, 0), 90.0], [Vector2i(0, 1), 0.0]]:
 			var o: Vector2i = c + e[0]
@@ -1568,7 +1580,7 @@ static func _burn_on_walls(out: Dictionary, lights: Array, f: Dictionary, corner
 ## The walls inside a furnished house of a new world: as high as a room round the bedroom in the corner toward the viewer, and none between rooms that are
 ## open to each other (InteriorLayout._open_rooms). Never a low one (the owner, 27 December). They run on through the outer row to the house's own
 ## walls, those toward the viewer too: no gap at their ends (the owner, 28 December).
-static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionary, room_of: Dictionary, gates: Dictionary, corner: Vector2i, part: String, y: float, level: int) -> void:
+static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionary, room_of: Dictionary, gates: Dictionary, corner: Vector2i, part: String, y: float, level: int, stone := false) -> void:
 	var shut := {}  # pairs of rooms with a wall between them
 	for c: Vector2i in room_of:
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
@@ -1582,7 +1594,13 @@ static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionar
 				var a := Vector2(c - corner) + Vector2(0.5, 0.5) + Vector2(e[0]) * 0.5
 				if not gates.has([c, o]) and room_of.has(o):
 					m.inner[[level, o, "W" if (e[0] as Vector2i).x != 0 else "N"]] = true
-				_put(out, part, {"mesh": "room_full_door" if gates.has([c, o]) else "room_full", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
+				if stone and not gates.has([c, o]):  # (in a castle these are of stone too, both ways)
+					for back: float in [0.0, 180.0]:
+						var s := {"mesh": "castlestone_in_wall", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1] + back)), Vector3(a.x, y, a.y))}
+						_put(out, part, s)
+						_dress_stone(out, part, s, posmod(hash([c, back]), 4))
+				else:
+					_put(out, part, {"mesh": "room_full_door" if gates.has([c, o]) else "room_full", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
 				var along := Vector2(e[0].y, e[0].x)
 				for s: float in [-1.0, 1.0]:
 					var n := a + along * 0.5 * s
@@ -1882,6 +1900,10 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 		return
 	var top: float = float(k.top) * tall if k.has("top") else HANDY.get(tag, box.end.y * tall)
 	tops[f.id] = top
+	if tag == "long_board":  # (a feast: a roast or a bowl in the middle, plates and cups to its ends)
+		var run := Vector2(1, 0) if big.x > big.y else Vector2(0, 1)
+		for on: float in [-1.0, 0.0, 1.0]:
+			m.tops[level].append({"at": Vector3(mid.x + run.x * on, y + top, mid.y + run.y * on), "slot": "feast" if on == 0.0 else "table_top", "room": 0.3, "turn": run.y > 0.0, "id": f.id, "tag": tag})
 	if KitLight.rank(tag) >= 0 and tag != "barrel" and top > 0.0 and not k.get("bare", false):
 		var counter: bool = tag.ends_with("counter")
 		m.tops[level].append({"at": Vector3(mid.x, y + top, mid.y), "slot": "bar_top" if tag == "bar_counter" else ("shelf" if counter or tag in ["chest", "strongbox"] else "table_top"),

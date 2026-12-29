@@ -16,7 +16,7 @@
 	"rooms": {
 		"great_hall": {
 			"focal": ["hearth"],
-			"rows": ["long_board", "long_board", "long_board", "long_board", "long_board"],
+			"rows": ["long_board", "long_board", "long_board"],
 			"corners": ["armour_figure", "floor_light"],
 			"corners_vary": false,
 			"corners_on": "N",
@@ -40,12 +40,23 @@
 			"front": ["floor_light", "floor_light"],
 			"small": [],
 			"fill": 0.4,
-			"aisle": {
-				"tag": "floor_light",
-				"first": 2,
-				"step": 3,
-				"pairs": 3
-			},
+			"aisle": [
+				{
+					"tag": "column",
+					"first": 1,
+					"step": 4,
+					"pairs": 4,
+					"out": 1,
+					"facing": 2
+				},
+				{
+					"tag": "floor_light",
+					"first": 3,
+					"step": 4,
+					"pairs": 3,
+					"out": 1
+				}
+			],
 			"may_move": true
 		},
 		"gatehouse": {
@@ -151,8 +162,13 @@
 	"pieces": {
 		"long_board": {
 			"sizes": [
-				[3, 1],
-				[2, 1]
+				[3, 1]
+			],
+			"place": "centre"
+		},
+		"column": {
+			"sizes": [
+				[1, 1]
 			],
 			"place": "centre"
 		},

@@ -342,6 +342,7 @@ for _i, _more in (('dirt_pile', {'src': 'Mine/Dirt Pile.glb', 'long': 1.8, 'skin
 import home
 import small
 import tomb
+import castle
 import hall
 import wild
 import wreck
@@ -349,6 +350,7 @@ THINGS['wreck'] = wreck.things_(THINGS['fishing_boat']['paint'])
 THINGS.update(wild.THINGS)
 THINGS.update(hall.THINGS)
 THINGS.update(tomb.THINGS)
+THINGS.update(castle.THINGS)
 THINGS.update(small.THINGS)  # the loose things on tables, bars, shelves and floors (small.py)
 THINGS.update(home.THINGS)  # furniture and trade things for the rooms (home.py)
 import farm

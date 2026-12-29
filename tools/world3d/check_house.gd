@@ -168,7 +168,7 @@ func _lamps(seed_: int) -> void:
 		for l: Dictionary in house.lights(level):
 			many[l.room] = int(many.get(l.room, 0)) + int(l.focal)
 			n += 1
-		if house.lights(level).size() > KitLight.MOST:
+		if house.lights(level).size() > KitLight.most_of(lay.floors[level]):
 			bad.append("%d lamps on floor %d" % [house.lights(level).size(), level])
 		for r: Dictionary in lay.floors[level].rooms:
 			if int(many.get(r.id, 0)) != 1 and (lay.floors[level].rooms as Array).size() <= KitLight.MOST:

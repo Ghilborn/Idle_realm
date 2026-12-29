@@ -38,6 +38,8 @@ Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not n
 | Mouth of the swamp grotto; desert cave mouths in sandstone; desert trails as sand | `poi_layer.gd`, `ground_3d.gd` | plank path is jumbled |
 | The Sunken Maw above ground | `maw_3d.gd` | lava like marbled liquid |
 | The hero's six homes furnished with what he has bought | `home_rooms.gd` | the hero walks through his table; tall houses show two floors only; forge, bench, loom and trophy rack placed by the test but not seen in a picture |
+| Castle inside in stone, columns with banners along the carpet, laid tables, up to 11 lamps in a hall | `fine/castle.py`, `kit_house.gd` (`_dress_stone`), `kit_light.gd` (`most_of`), layer 8 of `models_home` | the guards' side has open floor |
+| Fishing: the rod points over the water, the line hangs from its tip (also in the 2D game) | `actor_rig.gd` (`ROD_OUT`), `fishing_line.gd` | line and float are drawn flat |
 | Joints of floors and flat stone roofs without dots | `kit_house.gd`, `tools/world3d/kit/calm_bricks.py` | the patch runs once per bake |
 
 ## New words in a room plan
@@ -48,7 +50,7 @@ Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not n
 
 1. Read the owner's answers on the review page. A yes: push that piece. A no: the owner's words open the next version.
 2. After a yes to the crypt samples: the other 34 `cr_*` pieces the same way (`data/world3d/pieces/crypt.json`).
-3. Castle: columns or inner walls in the great hall. 
+3. More for the castle if the owner asks: the guards' side of the hall.
 4. The rest of phase 3 on the board: S3-09, 14, 15 (`inn_coach` version 5 waits, `inn_corner` not begun), 16, 17 (villa version 6 half done), then the closing tasks S3-33 to 35.
 5. Phases 4 and 5.
 6. Speed, then the phone app.
@@ -57,6 +59,8 @@ Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not n
 
 - Local commits after `ea53375d` on `w3-lights` hold all of this. `git log origin/world3d..HEAD` lists them.
 - The board refuses a claim, and so a note, while an earlier task is open. That is why S4-06, S4-11, S5-06, S5-13, S5-14, S5-16 and S5-19 to S5-21 look untouched there: samples of them are in the table above.
+- Roads cross no river near the city in worlds 4, 7, 9 and 12: a bridge can wait.
+- Pictures of him at work: `--do=mining|lumberjacking|fishing|drink`.
 - The rooms below the swamp grotto and the Sunken Maw, the spells and the weather belong to the agent of branch `agent/effects-weather`. Do not make them twice.
 - Never leave a script with `class_name` in `build/`: Godot takes it for the game's own. A new `class_name` script needs `--import` before the game knows it.
 - Land the hero buys is made level by `RollingHills.forget()`. Without it the hill stands over the floors of his house.

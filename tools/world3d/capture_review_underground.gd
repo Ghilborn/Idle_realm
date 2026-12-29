@@ -65,10 +65,10 @@ func _run() -> void:
 
 	var stats := {}
 
-	# --- SAMPLE 3: SWAMP CAVE ROOM v1 (S5-13) ---
+	# --- SAMPLE 3: SWAMP CAVE ROOM v2 (S5-13) — full-screen 1080x1920 cavern vista ---
 	var bog := layer.build_swamp_cave_room(grid, 7)
 	var bog_center: Vector3 = bog.center
-	Iso3D.aim(rig.camera, bog_center + Vector3(0.0, 0.45, 0.0), 490.0)
+	Iso3D.aim(rig.camera, bog_center + Vector3(0.0, 0.35, -0.1), 355.0)
 	grid.step(0.1, Vector2(bog_center.x, bog_center.z))
 	for _w in 12:
 		layer.step(1.0 / 22.0)
@@ -90,8 +90,8 @@ func _run() -> void:
 	swamp_imgs[12].save_png(base + "/swamp_cave_v1_phone.png")
 	swamp_imgs.clear()
 
-	# Close-up shot on witch's cauldron, black pool reflection, bones, and slime!
-	Iso3D.aim(rig.camera, Vector3(6.85, 0.45, 7.15), 290.0)
+	# Close-up shot on witch's cauldron, warm brazier, small dark bog puddle, and wet sculpted boulders!
+	Iso3D.aim(rig.camera, Vector3(13.0, 0.42, 13.4), 270.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
@@ -103,10 +103,10 @@ func _run() -> void:
 	for _w in 6:
 		await process_frame
 
-	# --- SAMPLE 4: CORRUPTED OASIS ROOM v1 (S5-14) ---
+	# --- SAMPLE 4: CORRUPTED OASIS ROOM v2 (S5-14) — full-screen cavernous sandy mountain valley ---
 	var oasis := layer.build_corrupted_oasis_room(grid, 7)
 	var oasis_center: Vector3 = oasis.center
-	Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.50, 0.0), 490.0)
+	Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.45, -0.35), 405.0)
 	grid.step(0.1, Vector2(oasis_center.x, oasis_center.z))
 	for _w in 12:
 		layer.step(1.0 / 22.0)
@@ -128,8 +128,8 @@ func _run() -> void:
 	oasis_imgs[10].save_png(base + "/corrupted_oasis_v1_phone.png")
 	oasis_imgs.clear()
 
-	# Close-up shot on central crimson-violet crystal-swallowed sandstone altar & hovering shards!
-	Iso3D.aim(rig.camera, Vector3(7.00, 0.55, 6.45), 290.0)
+	# Close-up shot on burned palm trees, burnt sand ember cracks, roaring fire, and black obsidian crystals!
+	Iso3D.aim(rig.camera, Vector3(13.0, 0.55, 12.6), 285.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))

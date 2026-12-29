@@ -1,39 +1,10 @@
 {
- "_note": "S5-14 Corrupted Oasis 3D dressing (scripts/world3d/bog_oasis_3d.gd). Reuses finished Cave3D + Crypt3D sandstone walls and existing approved models recoloured and resized — ZERO new detailed models.",
+ "_note": "S5-14 Corrupted Oasis 3D dressing (scripts/world3d/bog_oasis_3d.gd, v2). Reuses towering Mountains v6 sandstone canyon cliffs, sculpted desert sand & burnt scorched ground, owner's high-res desert palms/joshua/agave/cacti charred with smoldering embers, live burning fire/smoke/embers, and black obsidian crystal clusters — ZERO new detailed models.",
  "style_key": "corrupted_oasis",
- "sandstone_hue": [0.84, 0.64, 0.40, 0.90],
- "sandstone_ambient": [0.10, 0.045, 0.14],
- "lighting": {
-  "red_color": [1.0, 0.14, 0.24],
-  "red_power": 3.8,
-  "red_reach": 6.8,
-  "red_flame": 1.45,
-  "violet_color": [0.64, 0.18, 1.0],
-  "violet_power": 3.0,
-  "violet_reach": 5.8,
-  "violet_flame": 1.30,
-  "pulse_speed": 1.65
- },
- "prop_map": {
-  "obsidian_fin_cyan_a": { "piece": "mi_crystal_wall_a", "crystal": true, "scale": 1.35 },
-  "obsidian_fin_cyan_b": { "piece": "mi_crystal_wall_b", "crystal": true, "scale": 1.25 },
-  "obsidian_spire": { "piece": "mk_peak_a", "crystal": true, "scale": 0.42 },
-  "obsidian_shard_float": { "piece": "mi_rock_stalag_b", "crystal": true, "scale": 0.46 },
-  "cavern_pillar_a": { "piece": "cr_pillar_tall", "sandstone": true, "scale": 1.08 },
-  "cavern_pillar_b": { "piece": "cr_pillar_broken", "sandstone": true, "scale": 1.12 },
-  "sandstone_balustrade_x": { "piece": "sandstone_parapet_a", "kit": true, "sandstone": true, "scale": 0.95 },
-  "sandstone_balustrade_y": { "piece": "sandstone_parapet_b", "kit": true, "sandstone": true, "scale": 0.95 },
-  "ruin_arch_gate": { "piece": "cr_wall_arch", "sandstone": true, "scale": 1.15 },
-  "ruin_altar": { "piece": "cr_altar", "sandstone": true, "scale": 1.10 },
-  "purple_vines_a": { "piece": "cr_cobweb", "scale": 1.40, "tint": [0.56, 0.18, 0.88] },
-  "corrupted_brazier": { "piece": "st_brazier", "scale": 0.92, "tint": [0.44, 0.34, 0.50] },
-  "desert_rubble": { "piece": "cr_rubble", "sandstone": true, "scale": 1.15 },
-  "desert_urns": { "piece": "cr_urns", "sandstone": true, "scale": 1.10 }
- },
  "missing_models": [
-  "Jagged black obsidian crystal fin bursts swallowing walls (obsidian_fin_cyan_a/b; currently reusing black-crystal shaded mi_crystal_wall_a/b, mi_rock_stalag_a/b, and mk_peak_a)",
-  "Dedicated desert sandstone temple ruin arches & colonnades (ruin_arch_gate, ruin_colonnade; currently reusing sandstone-tinted cr_wall_arch, cr_pillar_tall/broken, and kit sandstone_wall/parapet)",
-  "Corrupted purple thorny vines (purple_vines_a/b/c; currently reusing violet-tinted cr_cobweb drapes)",
-  "Bleached desert shrubs & dead wood (shrub_twig, shrub_straw, desert_log; currently reusing dark-tinted de_agave & st_wood_pile)"
+  "Dedicated charred/burned leafless desert palm & scorched root variants (currently reusing owner's de_palm_a/b, de_joshua, de_agave, de_cactus_barrel/tall with charred_flora.gdshader)",
+  "Jagged black obsidian crystal fin clusters erupting from sandstone cliffs (obsidian_fin_cyan_a/b — currently reusing obsidian-shaded mi_crystal_wall_a/b)",
+  "Corrupted purple thorny desert vines (purple_vines_a/b/c)",
+  "Dedicated ruined desert sandstone colonnade & crumbling oasis arch pieces (ruin_arch_gate, ruin_colonnade — currently reusing sandstone-tinted cr_wall_arch & kit sandstone_parapet)"
  ]
 }

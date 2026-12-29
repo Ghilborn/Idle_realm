@@ -32,12 +32,13 @@ func _swamp_cave_room() -> void:
 	var layer := BogOasis3D.new()
 	var info := layer.build_swamp_cave_room(grid, 7)
 	_t.call("_check", String(info.style) == "swamp_cave", "wrong room style")
-	_t.call("_check", layer.room_count() == 1 and layer.active_light_count() == 4, "expected 4 bog lights, got %d" % layer.active_light_count())
-	_t.call("_check", grid.lamps().size() == 4, "LightGrid should hold 4 bog lights, got %d" % grid.lamps().size())
-	# Verify dominant green light hue in bog room.
-	var focal: Dictionary = grid.lamps()[0]
-	var col: Vector3 = focal.colour
-	_t.call("_check", col.y > col.x * 1.5 and col.y > col.z * 1.5, "swamp cave focal light should be green, got %s" % [col])
+	_t.call("_check", layer.room_count() == 1 and layer.active_light_count() == 5, "expected 5 bog lights, got %d" % layer.active_light_count())
+	_t.call("_check", grid.lamps().size() == 5, "LightGrid should hold 5 bog lights, got %d" % grid.lamps().size())
+	# Verify warm fire + emerald green witchfire light contrast in bog room.
+	var warm_l: Vector3 = (grid.lamps()[0] as Dictionary).colour
+	var green_l: Vector3 = (grid.lamps()[1] as Dictionary).colour
+	_t.call("_check", warm_l.x > warm_l.z * 2.0, "swamp cave brazier light should be warm amber, got %s" % [warm_l])
+	_t.call("_check", green_l.y > green_l.x * 1.5 and green_l.y > green_l.z * 1.5, "swamp cave cauldron light should be green, got %s" % [green_l])
 	layer.step(0.25)
 	layer.clear_rooms()
 	_t.call("_check", layer.active_light_count() == 0 and grid.lamps().is_empty(), "leaked swamp cave lights: %d" % grid.lamps().size())
@@ -50,11 +51,11 @@ func _corrupted_oasis_room() -> void:
 	var layer := BogOasis3D.new()
 	var info := layer.build_corrupted_oasis_room(grid, 7)
 	_t.call("_check", String(info.style) == "corrupted_oasis", "wrong room style")
-	_t.call("_check", layer.active_light_count() == 4 and grid.lamps().size() == 4, "expected 4 oasis lights")
+	_t.call("_check", layer.active_light_count() == 5 and grid.lamps().size() == 5, "expected 5 oasis lights, got %d" % layer.active_light_count())
 	var c0: Vector3 = (grid.lamps()[0] as Dictionary).colour
-	var c1: Vector3 = (grid.lamps()[1] as Dictionary).colour
+	var c1: Vector3 = (grid.lamps()[2] as Dictionary).colour
 	_t.call("_check", c0.x > c0.y * 2.0, "oasis focal light should be crimson/red, got %s" % [c0])
-	_t.call("_check", c1.z > c1.y * 2.0 and c1.x > c1.y * 1.5, "oasis accent light should be violet, got %s" % [c1])
+	_t.call("_check", c1.z > c1.y * 2.0 and c1.x > c1.y * 1.1, "oasis accent light should be indigo-violet, got %s" % [c1])
 	# Step time and verify pulsing modulation changes light brightness cleanly.
 	layer.step(0.1)
 	var v_a: Vector3 = (grid.lamps()[0] as Dictionary).colour

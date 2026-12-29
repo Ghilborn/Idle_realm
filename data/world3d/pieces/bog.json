@@ -1,37 +1,22 @@
 {
- "_note": "S5-13 Swamp Cave / Bog Grotto 3D dressing (scripts/world3d/bog_oasis_3d.gd). Reuses finished Cave3D walls and existing approved models recoloured and resized — ZERO new detailed models.",
+ "_note": "S5-13 Swamp Cave / Bog Grotto 3D dressing (scripts/world3d/bog_oasis_3d.gd, v2). Reuses finished Cave3D Mountains v6 rock walls & approved models recoloured/resized — ZERO new detailed models, ZERO low-poly stalagmites.",
  "style_key": "swamp_cave",
  "lighting": {
-  "focal_color": [0.22, 1.0, 0.38],
-  "focal_power": 3.4,
-  "focal_reach": 6.4,
-  "focal_flame": 1.35,
-  "brazier_color": [0.28, 0.96, 0.40],
-  "brazier_power": 2.4,
-  "brazier_reach": 4.8,
-  "brazier_flame": 1.15,
-  "accent_color": [0.58, 0.92, 0.24],
-  "accent_power": 1.25,
-  "accent_reach": 3.8,
-  "accent_flame": 0.95
- },
- "prop_map": {
-  "bog_iron_brazier": { "piece": "st_brazier", "scale": 0.88, "tint": [0.55, 0.66, 0.52] },
-  "bog_cauldron": { "piece": "st_cauldron_m", "kit": true, "scale": 0.95, "tint": [0.58, 0.72, 0.56] },
-  "bog_gibbet_post": { "piece": "st_cage", "scale": 0.78, "tint": [0.52, 0.58, 0.48] },
-  "bog_broken_cart": { "piece": "st_cart", "scale": 0.72, "tint": [0.56, 0.62, 0.48] },
-  "bog_stalagmite_tall": { "piece": "mi_rock_stalag_a", "scale": 1.05, "tint": [0.34, 0.50, 0.36] },
-  "bog_rot_fungi": { "piece": "mi_rock_stalag_b", "scale": 0.52, "tint": [0.32, 0.88, 0.38] },
-  "bog_skull_sludge": { "piece": "cr_bones", "scale": 1.05, "tint": [0.70, 0.78, 0.64] },
-  "bog_plank_walkway": { "piece": "st_fence_wood", "scale": 0.72, "flat": true, "tint": [0.46, 0.50, 0.40] },
-  "bog_root_wall": { "piece": "st_log_stack", "scale": 0.65, "tint": [0.36, 0.42, 0.28] },
-  "bog_slime_drape": { "piece": "cr_cobweb", "scale": 1.35, "tint": [0.34, 0.86, 0.36] }
+  "torch_color": [1.0, 0.52, 0.16],
+  "torch_power": 3.4,
+  "torch_reach": 6.8,
+  "cauldron_color": [0.22, 0.98, 0.36],
+  "cauldron_power": 2.4,
+  "cauldron_reach": 5.4,
+  "seep_color": [0.14, 0.52, 0.42],
+  "seep_power": 1.1,
+  "seep_reach": 4.8
  },
  "missing_models": [
-  "Gnarled swamp cave wall & hanging roots (currently reusing recoloured/angled st_log_stack & st_wood_pile driftwood logs)",
-  "Bioluminescent bog rot fungi / giant mushroom clusters (bog_rot_fungi; currently reusing green-tinted mi_rock_stalag_b clusters)",
-  "Hanging slime strands & wet cave moss curtains (currently reusing green-tinted cr_cobweb drapes + animated slime drip particles)",
-  "Rotting bog plank walkway strips (bog_plank_walkway; currently reusing laid-flat weathered st_fence_wood)",
-  "Submerged swamp skull-in-sludge cluster (bog_skull_sludge; currently reusing cr_bones + de_skull half-sunk in bog_pool shader)"
+  "Gnarled hanging & floor swamp cave roots (currently reusing angled weathered st_log_stack, st_wood_pile & st_mine_beam)",
+  "Bioluminescent bog rot fungi / giant mushroom clusters (bog_rot_fungi — no mushroom models in assets/world3d/pieces yet)",
+  "Hanging slime curtains & dripping bog moss drapes (currently using animated slime drip particles)",
+  "Rotting bog plank bridge / walkway pieces (bog_plank_walkway — currently reusing sunken st_log_stack)",
+  "Submerged swamp skull-in-sludge cluster (bog_skull_sludge — currently reusing cr_bones & de_skull beside dark puddles)"
  ]
 }

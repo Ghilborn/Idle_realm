@@ -44,55 +44,58 @@ void vertex() {
 		v_alpha = smoothstep(0.0, 0.08, life_u) * (1.0 - smoothstep(0.45, 1.0, life_u)) * twinkle;
 		v_heat = clamp(1.0 - life_u * 1.15 + r.w * 0.22, 0.0, 1.0);
 	} else {
-		bool fast_ray = r.w < 0.28;
-		bool cinder = r.w >= 0.28 && r.w < 0.60;
+		// Impact ricochet off wall plane: local +Z shoots BACKWARD toward caster, local XY splashes along wall!
+		bool fast_ray = r.w < 0.34;
+		bool cinder = r.w >= 0.34 && r.w < 0.60;
 		float t = burst_age;
 		if (fast_ray) {
-			float dur = 0.14 + 0.14 * r.x;
+			// Supersonic fiery spark needles ricocheting VIOLENTLY BACKWARD (+Z) & grazing along the wall plane!
+			float dur = 0.16 + 0.16 * r.x;
 			life_u = clamp(t / dur, 0.0, 1.0);
-			float elev = -0.15 + 0.95 * fract(r.w * 11.7 + r.x * 5.3);
-			vec3 dir = normalize(vec3(cos(ang), elev, sin(ang)));
-			float v0 = (4.2 + 4.4 * r.z) * spread;
-			pos = dir * (v0 * t * (1.0 - 0.42 * life_u)) + vec3(0.0, -1.2 * t * t, 0.0);
+			float back_bias = mix(0.28, 1.35, fract(r.w * 11.7 + r.x * 5.3));
+			vec3 dir = normalize(vec3(cos(ang), sin(ang) * 0.78 + 0.18, back_bias));
+			float v0 = (5.0 + 5.2 * r.z) * spread;
+			pos = dir * (v0 * t * (1.0 - 0.38 * life_u)) + vec3(0.0, -1.4 * t * t, 0.0);
 			vel = dir * v0;
-			sz *= 0.85;
-			stretch_cap = 11.0;
-			v_alpha = step(0.001, t) * (1.0 - smoothstep(0.20, 1.0, life_u));
-			v_heat = clamp(1.18 - life_u * 1.15, 0.0, 1.15);
+			sz *= 0.88;
+			stretch_cap = 13.0;
+			v_alpha = step(0.001, t) * (1.0 - smoothstep(0.22, 1.0, life_u));
+			v_heat = clamp(1.20 - life_u * 1.15, 0.0, 1.15);
 		} else if (cinder) {
-			// Glowing hot ash cinders spiraling gently upward inside the dark smoke plume!
-			float dur = 0.55 + 0.50 * r.x;
+			// Glowing hot ash cinders billowing backward off the impact & spiraling upward in the rebound smoke!
+			float dur = 0.55 + 0.52 * r.x;
 			life_u = clamp(t / dur, 0.0, 1.0);
 			float sw = ang + t * (2.6 + 2.4 * r.z) * (r.x > 0.5 ? 1.0 : -1.0);
-			float rad = spread * (0.18 + 0.95 * r.z) * (1.0 - exp(-t * 4.5));
-			float rise = spread * (0.35 + 1.55 * r.z) * pow(max(life_u, 0.0001), 0.78);
-			pos = vec3(cos(sw) * rad, rise, sin(sw) * rad);
-			vel = vec3(-sin(sw) * 0.5, 1.4, cos(sw) * 0.5);
-			sz *= 0.80 + 0.55 * fract(r.w * 9.3);
-			stretch_cap = 1.8;
+			float rad = spread * (0.18 + 0.85 * r.z) * (1.0 - exp(-t * 4.5));
+			float back_z = spread * (0.35 + 1.45 * fract(r.w * 7.3)) * (1.0 - exp(-t * 4.2));
+			float rise = spread * (0.32 + 1.45 * r.z) * pow(max(life_u, 0.0001), 0.78);
+			pos = vec3(cos(sw) * rad, rise, back_z + sin(sw) * rad * 0.45);
+			vel = vec3(-sin(sw) * 0.5, 1.35, 0.85);
+			sz *= 0.82 + 0.55 * fract(r.w * 9.3);
+			stretch_cap = 2.0;
 			float twinkle = 0.45 + 0.55 * sin(t * 22.0 + r.x * 62.8);
 			v_alpha = smoothstep(0.02, 0.12, life_u) * (1.0 - smoothstep(0.50, 1.0, life_u)) * twinkle;
 			v_heat = clamp(0.88 - life_u * 0.95 + 0.15 * twinkle, 0.0, 1.0);
 		} else {
-			// Heavy molten sparks arcing under gravity & bouncing cleanly off cobblestones!
-			float dur = 0.42 + 0.48 * r.x;
+			// Heavy molten sparks ricocheting BACKWARD off the impact surface (+Z) & bouncing across the cobblestones!
+			float dur = 0.46 + 0.48 * r.x;
 			life_u = clamp(t / dur, 0.0, 1.0);
-			float elev = 0.30 + 1.05 * fract(r.w * 7.13 + r.x * 3.1);
-			vec3 dir = normalize(vec3(cos(ang), elev, sin(ang)));
-			float v0 = (2.1 + 3.8 * r.z) * spread;
-			float g = 7.6;
+			float back_z = 0.45 + 1.35 * fract(r.w * 7.13 + r.x * 3.1);
+			vec3 dir = normalize(vec3(cos(ang) * 0.85, 0.28 + 0.72 * abs(sin(ang)), back_z));
+			float v0 = (2.8 + 4.4 * r.z) * spread;
+			float g = 8.2;
 			pos = dir * (v0 * t) + vec3(0.0, -0.5 * g * t * t, 0.0);
 			vel = dir * v0 + vec3(0.0, -g * t, 0.0);
 			float floor_y = -0.88;
 			if (pos.y < floor_y) {
-				pos.y = floor_y + (floor_y - pos.y) * 0.42;
-				vel.y = abs(vel.y) * 0.42;
+				pos.y = floor_y + (floor_y - pos.y) * 0.44;
+				vel.y = abs(vel.y) * 0.44;
 			}
-			sz *= 0.85 + 0.55 * (r.w - 0.60);
-			stretch_cap = 6.0;
+			sz *= 0.88 + 0.55 * (r.w - 0.60);
+			stretch_cap = 7.2;
 			float twinkle = 0.65 + 0.35 * sin(t * 36.0 + r.x * 62.8);
 			v_alpha = step(0.001, t) * (1.0 - smoothstep(0.45, 1.0, life_u)) * twinkle;
-			v_heat = clamp(1.02 - life_u * 1.12, 0.0, 1.0);
+			v_heat = clamp(1.04 - life_u * 1.12, 0.0, 1.0);
 		}
 	}
 

@@ -519,17 +519,16 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 		e.smoke.visible = false
 		e.ring.visible = false
 	else:
-		# Impact phase (v8): 4-layer AAA volumetric pyroclastic detonation (compact hero footprint, ZERO ground decal):
-		#  1. Split-second asymmetrical ignition flash (0..0.15s)
-		#  2. 16 directional stretched flame tongues & boiling core (0..0.56s)
-		#  3. 18 volumetric dark charcoal smoke billows internally backlit by dying fire (0..0.96s)
-		#  4. 96 3-tier spark needles, swirling rising ash cinders, and cobblestone-bouncing molten sparks!
+		# Impact phase (v11): Directional wall-impact & shooting-back rebound physics!
+		# `impact_basis` aligns local -Z into the impact wall, local +Z straight BACKWARD toward the caster,
+		# and local XY flat along the impact surface plane!
+		var impact_basis := basis_bolt
 		var head_u := clampf(e.impact_age / 0.06, 0.0, 1.0)
 		e.head.visible = head_u < 1.0
 		if e.head.visible:
 			var r_flash := e.head_radius * (1.05 + 0.95 * head_u)
 			e.head.position = e.to
-			e.head.basis = Basis(Vector3.UP, yaw).scaled_local(Vector3(r_flash, r_flash, r_flash))
+			e.head.basis = impact_basis.scaled_local(Vector3(r_flash * 1.35, r_flash * 1.35, r_flash * 0.55))
 			e.head.set_instance_shader_parameter("age", e.age)
 			e.head.set_instance_shader_parameter("power", (1.0 - head_u) * 1.9)
 			e.head.set_instance_shader_parameter("flare", 1.0)
@@ -537,27 +536,27 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 		var smoke_u := clampf(e.impact_age / maxf(e.burst_life * 1.24, 0.1), 0.0, 1.0)
 		e.smoke.visible = smoke_u < 1.0
 		if e.smoke.visible:
-			e.smoke.position = e.to + Vector3(0.0, 0.06 * e.scale, 0.0)
-			e.smoke.basis = Basis.IDENTITY
+			e.smoke.position = e.to + Vector3(0.0, 0.04 * e.scale, 0.0)
+			e.smoke.basis = impact_basis
 			e.smoke.set_instance_shader_parameter("burst_u", smoke_u)
 			e.smoke.set_instance_shader_parameter("age", e.impact_age)
-			e.smoke.set_instance_shader_parameter("spread", e.burst_radius * 1.05)
-			e.smoke.set_instance_shader_parameter("power", 0.95)
+			e.smoke.set_instance_shader_parameter("spread", e.burst_radius * 1.08)
+			e.smoke.set_instance_shader_parameter("power", 0.98)
 
 		var burst_u := clampf(e.impact_age / maxf(e.burst_life * 1.05, 0.1), 0.0, 1.0)
 		e.burst.visible = burst_u < 1.0
 		if e.burst.visible:
-			e.burst.position = e.to + Vector3(0.0, 0.05 * e.scale, 0.0)
-			e.burst.basis = Basis.IDENTITY
+			e.burst.position = e.to + Vector3(0.0, 0.04 * e.scale, 0.0)
+			e.burst.basis = impact_basis
 			e.burst.set_instance_shader_parameter("burst_u", burst_u)
 			e.burst.set_instance_shader_parameter("age", e.impact_age)
 			e.burst.set_instance_shader_parameter("spread", e.burst_radius)
-			e.burst.set_instance_shader_parameter("power", 1.22)
+			e.burst.set_instance_shader_parameter("power", 1.24)
 
 		var ring_u := clampf(e.impact_age / 0.19, 0.0, 1.0)
 		e.ring.visible = ring_u < 1.0
 		if e.ring.visible:
-			e.ring.position = e.to + Vector3(0.0, 0.05 * e.scale, 0.0)
+			e.ring.position = e.to + Vector3(0.0, 0.05 * e.scale, 0.0) + (-forward) * (0.22 * ring_u * e.scale)
 			e.ring.basis = Basis.IDENTITY.scaled(Vector3.ONE * (e.ring_radius * (0.72 + 0.68 * ring_u)))
 			e.ring.set_instance_shader_parameter("burst_u", ring_u)
 			e.ring.set_instance_shader_parameter("age", e.impact_age)
@@ -566,7 +565,7 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 		var glow_u := clampf(e.impact_age / 0.28, 0.0, 1.0)
 		e.glow.visible = glow_u < 1.0
 		if e.glow.visible:
-			e.glow.position = e.to + Vector3(0.0, burst_u * 0.12 * e.scale, 0.0)
+			e.glow.position = e.to + (-forward) * (0.28 * glow_u * e.scale) + Vector3(0.0, burst_u * 0.10 * e.scale, 0.0)
 			e.glow.scale = Vector3.ONE * (e.glow_radius * (1.15 + 0.95 * pow(glow_u, 0.45)))
 			e.glow.set_instance_shader_parameter("age", e.age)
 			e.glow.set_instance_shader_parameter("power", (exp(-glow_u * 6.5) * 0.95 + (1.0 - glow_u) * 0.32))
@@ -581,12 +580,12 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 		e.sparks.visible = spark_u < 1.0
 		if e.sparks.visible:
 			e.sparks.position = e.to
-			e.sparks.basis = Basis.IDENTITY
+			e.sparks.basis = impact_basis
 			e.sparks.set_instance_shader_parameter("mode", 1.0)
-			e.sparks.set_instance_shader_parameter("spread", e.scale * 0.72)
+			e.sparks.set_instance_shader_parameter("spread", e.scale * 0.78)
 			e.sparks.set_instance_shader_parameter("age", e.age)
 			e.sparks.set_instance_shader_parameter("burst_age", e.impact_age)
-			e.sparks.set_instance_shader_parameter("power", 1.52)
+			e.sparks.set_instance_shader_parameter("power", 1.58)
 
 		if e.impact_ground_mark and e.scorch_life > 0.01:
 			var scorch_u := clampf(e.impact_age / e.scorch_life, 0.0, 1.0)
@@ -738,7 +737,7 @@ static func _ground_mesh() -> PlaneMesh:
 	return _ground_mesh_cache
 
 
-## Cached 9-lobe 3D boiling pyroclastic magma & smoke sphere MultiMesh (1 draw call).
+## Cached 11-lobe 3D wall-impact & back-shooting rebound pyroclastic sphere MultiMesh (1 draw call).
 static func _burst_multimesh() -> MultiMesh:
 	if _burst_mm_cache != null:
 		return _burst_mm_cache
@@ -751,29 +750,31 @@ static func _burst_multimesh() -> MultiMesh:
 	sp.radial_segments = 16
 	sp.rings = 10
 	mm.mesh = sp
-	# [azimuth, tier (0=hero core), speed/size, seed/delay]
+	# [azimuth_on_wall_plane, role (<0.12 impact core, 0.12..0.55 wall-splash fan, >=0.55 back-shooting rebound jet!), speed/size, seed]
 	var layers: Array = [
-		[0.00, 0.04, 1.00, 0.10],  # Hero central boiling pyroclastic magma dome
-		[0.08, 0.30, 0.85, 0.22],  # Front-right explosive magma lobe
-		[0.29, 0.34, 0.90, 0.45],  # Back-right blast lobe
-		[0.50, 0.28, 0.82, 0.68],  # Back-left blast lobe
-		[0.72, 0.36, 0.88, 0.34],  # Front-left blast lobe
-		[0.91, 0.24, 0.78, 0.82],  # Low radial surge lobe
-		[0.18, 0.72, 0.76, 0.54],  # Upper rising mushroom billow A
-		[0.58, 0.78, 0.80, 0.76],  # Upper rising mushroom billow B
-		[0.84, 0.88, 0.72, 0.38],  # Top curling crown billow
+		[0.00, 0.04, 1.00, 0.10],  # Squashed wall-impact plasma core (right at Z~0.1)
+		[0.04, 0.22, 0.88, 0.22],  # Wall-splash radial lobe right
+		[0.24, 0.30, 0.92, 0.45],  # Wall-splash radial lobe upper-right
+		[0.46, 0.36, 0.86, 0.68],  # Wall-splash radial lobe up
+		[0.68, 0.28, 0.90, 0.34],  # Wall-splash radial lobe left
+		[0.88, 0.24, 0.80, 0.82],  # Wall-splash radial lobe lower-left
+		[0.12, 0.62, 0.96, 0.16],  # Primary high-velocity BACK-SHOOTING rebound magma jet!
+		[0.38, 0.72, 0.90, 0.38],  # Secondary back-rebound fireball billow (upper-back)
+		[0.64, 0.68, 0.86, 0.54],  # Side-back rebound flare lobe left
+		[0.88, 0.78, 0.84, 0.74],  # Side-back rebound flare lobe right
+		[0.26, 0.92, 0.78, 0.88],  # Far back-rebound curling smoke-tipped plume!
 	]
 	mm.instance_count = layers.size()
 	for i in layers.size():
 		var l: Array = layers[i]
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
 		mm.set_instance_custom_data(i, Color(float(l[0]), float(l[1]), float(l[2]), float(l[3])))
-	mm.custom_aabb = AABB(Vector3(-3.0, -2.0, -3.0), Vector3(6.0, 6.0, 6.0))
+	mm.custom_aabb = AABB(Vector3(-3.5, -2.0, -2.0), Vector3(7.0, 6.0, 8.0))
 	_burst_mm_cache = mm
 	return mm
 
 
-## Cached 10-sphere 3D toroidal rising dark volcanic smoke ring MultiMesh (1 draw call).
+## Cached 12-sphere 3D directional wall-splash & back-rolling volcanic smoke MultiMesh (1 draw call).
 static func _smoke_multimesh() -> MultiMesh:
 	if _smoke_mm_cache != null:
 		return _smoke_mm_cache
@@ -786,16 +787,16 @@ static func _smoke_multimesh() -> MultiMesh:
 	sp.radial_segments = 12
 	sp.rings = 8
 	mm.mesh = sp
-	var n := 10
+	var n := 12
 	mm.instance_count = n
 	for i in n:
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
 		var az := float(i) / float(n) + 0.04 * _det_float(["sa", i])
-		var elev := 0.16 + 0.72 * _det_float(["se", i])
-		var spd := 0.38 + 0.58 * _det_float(["ss", i])
+		var role := float(i) / float(n)  # <0.5 wall-fan smoke, >=0.5 back-rebound rolling smoke!
+		var spd := 0.42 + 0.58 * _det_float(["ss", i])
 		var sd := _det_float(["sw", i])
-		mm.set_instance_custom_data(i, Color(fposmod(az, 1.0), elev, spd, sd))
-	mm.custom_aabb = AABB(Vector3(-3.5, -2.0, -3.5), Vector3(7.0, 7.0, 7.0))
+		mm.set_instance_custom_data(i, Color(fposmod(az, 1.0), role, spd, sd))
+	mm.custom_aabb = AABB(Vector3(-4.0, -2.0, -2.0), Vector3(8.0, 7.0, 9.0))
 	_smoke_mm_cache = mm
 	return mm
 

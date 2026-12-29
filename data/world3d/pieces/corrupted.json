@@ -1,9 +1,10 @@
 {
- "_note": "S5-14 Corrupted Oasis 3D dressing (scripts/world3d/bog_oasis_3d.gd, v4). Reuses real approved Desert Sand Dunes (Ground3D DESERT_SAND) sloping into a crystal-clear sunlit underground oasis water basin (oasis_water.gdshader), bright overhead desert sunlight through a cavern opening with real shadows & golden sunbeams, towering sunlit terracotta-sandstone Mountains v6 cavern walls (rock_kit.gdshader sandy=1), cold dead scorched sand & ash around massive glossy jet-black obsidian crystal formations pulsing with crimson & arcane violet light — ZERO trees, ZERO cacti, ZERO active fires, ZERO new detailed models.",
+ "_note": "S5-14 Corrupted Oasis 3D dressing (scripts/world3d/bog_oasis_3d.gd, v5 — matched to reference art). Dry sun-slashed terracotta sandstone canyon corridor (Ground3D DESERT_SAND + Mountains v6 cinnamon-terracotta cliffs & boulders), diagonal golden desert sunlight carved by overhead shadow-casting canyon overhang rims + dusty golden sunbeams, dark dried-blood crimson corruption stains & creeping tendrils (zero burning/flames), translucent ruby-crimson crystal clusters tucked into shadowed rock alcoves, gnarled leafless dead root-tree gripping boulders, and weathered bleached bones/skull — ZERO new detailed models.",
  "style_key": "corrupted_oasis",
  "missing_models": [
-  "Jagged black obsidian crystal wall-burst spires swallowing sandstone cliffs (obsidian_fin_cyan_a/b — currently reusing obsidian-shaded mi_crystal_wall_a/b)",
-  "Crumbling desert sandstone temple arch & colonnade pieces (ruin_arch_gate, ruin_colonnade — currently reusing sunlit sandstone_parapet_a & sandstone_pier)",
-  "Sculpted sandstone cavern ceiling skylight overhang ring (currently framed by layered Mountains v6 canyon cliffs & directional sunlight)"
+  "Dedicated translucent jagged ruby-crimson crystal wall clusters (currently reusing blood-crimson shaded mi_crystal_wall_a/b)",
+  "Gnarled leafless desert dead-tree root cluster without hanging moss wisps (currently reusing dark-tinted SwampKit.dead_tree)",
+  "Giant weathered desert beast ribcage & scattered canyon bones (currently reusing cr_bones & de_skull)",
+  "Sculpted sandstone canyon ceiling overhang arch pieces (currently cast via overhead shadow-only canyon rim slabs)"
  ]
 }

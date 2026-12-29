@@ -1,9 +1,8 @@
 shader_type spatial;
-// Sunlit & Shadowed Volcanic Jet-Black Obsidian Crystal Shader (S5-14, BogOasis3D, v3.1).
-// Reuses existing mi_crystal_wall_a/b faceted crystal meshes:
-// - TRUE glossy jet-black volcanic obsidian glass (NEVER pastel pink/lavender in bright daylight!)
-// - Razor-crisp sunlit facet specular glints under DirectionalLight3D desert sun
-// - Deep molten crimson & arcane violet internal corruption veins pulsing ONLY in tight facet cracks!
+// Dark Blood-Crimson & Obsidian-Heart Crystal Shader (S5-14, BogOasis3D, v5 — matched to reference art).
+// Reuses mi_crystal_wall_a/b faceted crystal clusters nestled in shadowed sandstone canyon crevices:
+// dark obsidian-garnet crystal body, deep translucent ruby-crimson internal refraction, razor-sharp
+// specular glints, and subtle pulsing crimson & dark-violet inner heart light.
 render_mode ambient_light_disabled, cull_back;
 
 global uniform vec3 w3_sky;
@@ -11,9 +10,9 @@ global uniform vec4 w3_grid_rect;
 global uniform float w3_voxel;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 
-uniform vec3 obsidian_base : source_color = vec3(0.004, 0.004, 0.009);
-uniform vec3 vein_red : source_color = vec3(1.10, 0.07, 0.04);
-uniform vec3 vein_violet : source_color = vec3(0.38, 0.08, 0.98);
+uniform vec3 obsidian_base : source_color = vec3(0.035, 0.004, 0.008);
+uniform vec3 vein_red : source_color = vec3(0.95, 0.045, 0.055);
+uniform vec3 vein_violet : source_color = vec3(0.42, 0.05, 0.58);
 uniform float pulse_speed = 1.65;
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
@@ -39,31 +38,30 @@ void fragment() {
 		at = floor(at / w3_voxel) * w3_voxel + w3_voxel * 0.5;
 	}
 
-	float fres = pow(1.0 - max(dot(wn, TO_CAMERA), 0.0), 4.0);
-	float pulse = 0.54 + 0.46 * sin(TIME * pulse_speed + v_phase * 6.2831853);
-	vec3 vein_col = mix(vein_violet, vein_red, v_hue_mix);
+	float ndv = clamp(dot(wn, TO_CAMERA), 0.0, 1.0);
+	float fres = pow(1.0 - ndv, 2.8);
+	float pulse = 0.62 + 0.38 * sin(TIME * pulse_speed + v_phase * 6.2831853);
+	vec3 ruby = mix(vein_violet, vein_red, clamp(v_hue_mix * 0.85 + 0.15, 0.0, 1.0));
 
-	// Razor-thin world-space glowing corruption fissures (95%+ glossy jet-black obsidian glass, ZERO magenta blocks!).
-	float v1 = abs(sin(at.y * 8.5 + at.x * 6.2 - at.z * 5.4 - TIME * 0.7 + v_phase * 6.283));
-	float v2 = abs(cos(at.x * 11.0 - at.y * 7.0 + at.z * 9.0 + v_phase * 4.1));
-	float vein_crack = smoothstep(0.975, 0.998, v1) * smoothstep(0.25, 0.85, v2);
-	float base_heat = smoothstep(0.045, 0.0, local_pos.y) * 0.35;
+	// Translucent faceted ruby depth: dark obsidian core -> glowing ruby-crimson crystal ridges & tips!
+	float tip = smoothstep(0.02, 0.24, local_pos.y);
+	float facet_edge = smoothstep(0.35, 0.92, abs(sin(at.x * 9.0 + at.z * 7.5)) * 0.5 + fres * 0.75);
+	float inner_glow = (0.28 + 0.62 * tip + 0.35 * fres) * (0.55 + 0.45 * facet_edge);
 
-	vec3 rim_sheen = vec3(0.045, 0.048, 0.068) * fres;
-	vec3 internal = vein_col * (vein_crack * 1.45 + base_heat + fres * 0.05) * pulse;
+	vec3 alb = mix(obsidian_base, ruby * 0.32, tip * 0.55);
+	vec3 em = ruby * inner_glow * 0.82 * pulse + vec3(0.04, 0.008, 0.014) * fres;
 
-	ALBEDO = obsidian_base;
-	ROUGHNESS = 0.06;
+	ALBEDO = alb;
+	ROUGHNESS = 0.10;
 	SPECULAR = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
-	EMISSION = obsidian_base * 0.20 + rim_sheen + internal;
+	EMISSION = em;
 }
 
 void light() {
-	// Crisp razor-sharp white sunlit glassy specular glints on jet-black obsidian crystal facets!
 	vec3 c = LIGHT_COLOR * ATTENUATION / PI;
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c * 0.04;
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c * 0.16;
 	vec3 h = normalize(LIGHT + VIEW);
-	float s = pow(max(dot(NORMAL, h), 0.0001), 110.0);
-	SPECULAR_LIGHT += s * c * 3.8;
+	float s = pow(max(dot(NORMAL, h), 0.0001), 96.0);
+	SPECULAR_LIGHT += s * c * 2.6;
 }

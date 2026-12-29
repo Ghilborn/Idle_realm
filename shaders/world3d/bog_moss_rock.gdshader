@@ -14,10 +14,10 @@ uniform sampler2D rock_n : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D rock_c : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap_anisotropic;
 
-uniform vec3 rock_tint = vec3(0.22, 0.24, 0.25);
-uniform vec3 moss_tint = vec3(0.11, 0.23, 0.06);
-uniform vec3 moss_tip_tint = vec3(0.20, 0.36, 0.09);
-uniform vec3 ambient_col = vec3(0.022, 0.056, 0.098);
+uniform vec3 rock_tint = vec3(0.11, 0.13, 0.14);
+uniform vec3 moss_tint = vec3(0.038, 0.082, 0.034);
+uniform vec3 moss_tip_tint = vec3(0.075, 0.135, 0.052);
+uniform vec3 ambient_col = vec3(0.014, 0.028, 0.038);
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 RIGHT_ = vec3(0.70710678, 0.0, -0.70710678);

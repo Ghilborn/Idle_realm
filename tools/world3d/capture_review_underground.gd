@@ -107,8 +107,8 @@ func _run() -> void:
 	swamp_imgs[12].save_png(base + "/swamp_cave_v1_phone.png")
 	swamp_imgs.clear()
 
-	# Close-up on witch's cauldron, Blair Witch stick effigies, candles, small pool with green gas, bioluminescent flora!
-	Iso3D.aim(rig.camera, Vector3(12.6, 0.95, 13.0), 255.0)
+	# Close-up on Swamp Cave winding dirt path, Blair Witch hanging timber rack, boardwalk & bioluminescent alcove!
+	Iso3D.aim(rig.camera, Vector3(12.6, 0.45, 12.8), 265.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
@@ -120,18 +120,19 @@ func _run() -> void:
 	for _w in 6:
 		await process_frame
 
-	# --- SAMPLE 4: CORRUPTED OASIS ROOM v3.1 (S5-14) — Golden Desert Afternoon Sun pouring through Canyon Opening! ---
+	# --- SAMPLE 4: CORRUPTED OASIS ROOM v5 (S5-14) — Sun-Slashed Terracotta Canyon & Crimson Corruption (from reference!) ---
 	clock.live_sun = true
-	var day_sky := clock.at(16.4)  # dramatic golden desert sun casting crisp long canyon-cliff shadows across the sand dunes!
+	var day_sky := clock.at(16.1)  # rich warm golden desert sun slashing diagonally between deep shadowed canyon cliffs!
 	clock.apply(day_sky)
 	sun.visible = true
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 52.0
-	env_node.environment.background_color = Color(0.14, 0.10, 0.08)
+	env_node.environment.background_color = Color(0.08, 0.045, 0.032)
+	env_node.environment.tonemap_exposure = 1.02
 
 	var oasis := layer.build_corrupted_oasis_room(grid, 7)
 	var oasis_center: Vector3 = oasis.center
-	Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.45, -0.35), 425.0)
+	Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.35, -0.25), 400.0)
 	grid.step(0.1, Vector2(oasis_center.x, oasis_center.z))
 	for _w in 12:
 		layer.step(1.0 / 22.0)
@@ -153,8 +154,8 @@ func _run() -> void:
 	oasis_imgs[10].save_png(base + "/corrupted_oasis_v1_phone.png")
 	oasis_imgs.clear()
 
-	# Close-up on sunlit desert sand dunes, turquoise underground oasis pool, dead scorched sand, & glossy obsidian crystals!
-	Iso3D.aim(rig.camera, Vector3(12.8, 1.55, 12.8), 260.0)
+	# Close-up on sunlit sand corridor, gnarled dead root-tree, dried-blood corruption stain, & crimson crystals!
+	Iso3D.aim(rig.camera, Vector3(12.5, 0.95, 12.2), 265.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))

@@ -1,14 +1,17 @@
 shader_type spatial;
-// Realistic Charred Soot & Grey Ash Scorch Decal over Sunlit Desert Sand Dunes (S5-14, BogOasis3D, v3).
-// Blends organically onto real Ground3D desert sand dunes ONLY right beneath active brush/timber fires
-// and erupting obsidian crystal rifts: darkened charcoal soot + dusty ash ring + tiny pinpoint
-// smoldering embers at the hot fire heart (ZERO fake neon lava cracks!).
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+// Dark Dried-Blood Crimson Corruption Stain & Creeping Tendrils over Desert Sand (S5-14, BogOasis3D, v5).
+// Matched to reference art: deep matte wine-crimson / dried-blood corruption staining the sand
+// around shadowed rock alcoves, twisted dead roots, and crimson crystal clusters — ZERO burning or flames!
+render_mode ambient_light_disabled, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
-uniform vec3 soot_color : source_color = vec3(0.032, 0.028, 0.026);
-uniform vec3 ash_color : source_color = vec3(0.18, 0.16, 0.14);
-uniform vec3 ember_color : source_color = vec3(1.0, 0.36, 0.06);
-uniform float ember_strength = 0.0;
+global uniform vec3 w3_sky;
+global uniform vec3 w3_sun;
+global uniform vec4 w3_grid_rect;
+global uniform sampler2D w3_grid : filter_linear, repeat_disable;
+
+uniform vec3 stain_dark : source_color = vec3(0.15, 0.014, 0.022);
+uniform vec3 stain_mid : source_color = vec3(0.38, 0.042, 0.048);
+uniform vec3 vein_tint : source_color = vec3(0.52, 0.055, 0.065);
 
 varying vec3 world_pos;
 
@@ -35,25 +38,33 @@ void fragment() {
 		discard;
 	}
 
-	float n1 = snoise(world_pos.xz * 1.45 + vec2(2.7, 5.1));
-	float n2 = snoise(world_pos.xz * 4.2 - vec2(4.1, 1.9));
-	float n3 = snoise(world_pos.xz * 9.5 + vec2(1.3, 8.2));
+	float n1 = snoise(world_pos.xz * 1.35 + vec2(2.7, 5.1));
+	float n2 = snoise(world_pos.xz * 3.8 - vec2(4.1, 1.9));
+	float n3 = snoise(world_pos.xz * 8.6 + vec2(1.3, 8.2));
+	// Organic creeping root-vein filaments radiating outward through the desert sand!
+	float vein = pow(max(1.0 - abs(n2 * 2.0 - 1.0), 0.0001), 3.0);
 
-	float edge = r + (n1 - 0.5) * 0.42 + (n2 - 0.5) * 0.18;
-	float scorch = 1.0 - smoothstep(0.18, 0.94, edge);
-	if (scorch < 0.015) {
+	float edge = r + (n1 - 0.5) * 0.48 + (n2 - 0.5) * 0.22 - vein * 0.16;
+	float stain = 1.0 - smoothstep(0.14, 0.92, edge);
+	if (stain < 0.015) {
 		discard;
 	}
 
-	// Outer dusty grey ash rim -> deep charred charcoal soot center!
-	float char_core = smoothstep(0.28, 0.72, scorch);
-	vec3 col = mix(ash_color * (0.75 + 0.50 * n2), soot_color * (0.65 + 0.70 * n3), char_core);
+	float core = smoothstep(0.24, 0.78, stain);
+	vec3 alb = mix(stain_mid * (0.72 + 0.48 * n2), stain_dark * (0.68 + 0.60 * n3), core);
+	alb = mix(alb, vein_tint, vein * 0.42 * smoothstep(0.10, 0.65, stain));
 
-	// Tiny subtle glowing charcoal ember specks ONLY right in the hottest core beneath active flames!
-	float coal_hot = smoothstep(0.62, 0.92, scorch) * smoothstep(0.74, 0.94, n3) * smoothstep(0.45, 0.82, n2);
-	float pulse = 0.62 + 0.38 * sin(TIME * 2.8 + world_pos.x * 3.1 + world_pos.z * 2.7);
-	col += ember_color * coal_hot * pulse * ember_strength * 1.45;
+	// Grounded under desert canyon light + subtle crystal LightGrid bounce (rich dried-blood crimson, zero neon!).
+	vec2 g_uv = (world_pos.xz - w3_grid_rect.xy) * w3_grid_rect.z;
+	float in_g = step(0.0, g_uv.x) * step(g_uv.x, 1.0) * step(0.0, g_uv.y) * step(g_uv.y, 1.0);
+	vec3 lamp = texture(w3_grid, clamp(g_uv, vec2(0.0), vec2(1.0))).rgb * w3_grid_rect.w * in_g;
+	vec3 lit = vec3(0.48, 0.36, 0.32) + w3_sun * 0.55 + lamp * 0.16;
 
-	ALBEDO = col;
-	ALPHA = clamp(scorch * (0.86 + 0.14 * n2), 0.0, 0.94);
+	ALBEDO = vec3(0.0);
+	EMISSION = alb * lit;
+	ALPHA = clamp(stain * (0.86 + 0.14 * n2) + vein * stain * 0.24, 0.0, 0.94);
+	ROUGHNESS = 0.85;
+}
+
+void light() {
 }

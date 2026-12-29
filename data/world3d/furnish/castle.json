@@ -6,9 +6,10 @@
 	"shut": ["bedroom", "treasury"],
 	"floor": "flagstone",
 	"instead": {
-		"dungeon_cells": "storeroom",
-		"barracks_room": "armoury_hall",
-		"gatehouse": "armoury_hall",
+		"dungeon_cells": "kitchen",
+		"barracks_room": "great_hall",
+		"gatehouse": "great_hall",
+		"armoury_hall": "great_hall",
 		"storeroom": "kitchen"
 	},
 	"once": {
@@ -86,6 +87,12 @@
 			"corners_on": "N",
 			"front_tight": true,
 			"sets": [
+				{
+					"op": "one",
+					"tag": "map_table",
+					"at": [0.5, 0.5],
+					"from_cells": 14
+				},
 				{
 					"op": "line",
 					"side": "N",
@@ -381,10 +388,9 @@
 		},
 		"cask_rack": {
 			"sizes": [
-				[2, 1]
+				[1, 1]
 			],
-			"place": "wall",
-			"unique": true
+			"place": "wall"
 		},
 		"chest_low": {
 			"sizes": [
@@ -498,6 +504,12 @@
 			"place": "wall"
 		},
 		"kitchen_isle": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"map_table": {
 			"sizes": [
 				[2, 1]
 			],

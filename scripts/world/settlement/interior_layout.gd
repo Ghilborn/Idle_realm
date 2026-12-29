@@ -2129,15 +2129,14 @@ static func _room_in_front(fl: Floor, shut: Array, tdef: Dictionary, beds_above 
 
 ## Rooms of one kind beside each other with no wall between them are one room ("merge"): its things stand in one line and not in two halves.
 static func _merge_rooms(fl: Floor, shut: Array) -> void:
-	var k := 0
-	while k < fl.doors.size():
-		var a := int(fl.doors[k].ra)
-		var b := int(fl.doors[k].rb)
-		if a == b or fl.rooms[a].type != fl.rooms[b].type or String(fl.rooms[a].type) in shut:
-			k += 1
-			continue
-		var door: Dictionary = fl.doors[k]
-		fl.doors.remove_at(k)
+	while true:
+		var pair := _two_of_a_kind(fl, shut)
+		if pair == NONE:
+			return
+		var a := pair.x
+		var b := pair.y
+		var between: Array = fl.doors.filter(func(d: Dictionary) -> bool: return d.ra in [a, b] and d.rb in [a, b])
+		fl.doors = fl.doors.filter(func(d: Dictionary) -> bool: return not d in between)
 		if fl.room_of[fl.entry.y * fl.w + fl.entry.x] == b:  # (the one with the street door stays)
 			var t := a
 			a = b
@@ -2151,7 +2150,7 @@ static func _merge_rooms(fl: Floor, shut: Array) -> void:
 		for c: Vector2i in gone.resv:
 			if not c in one.resv:
 				one.resv.append(c)
-		for c: Vector2i in [door.a, door.b]:
+		for c: Vector2i in between.map(func(d: Dictionary) -> Vector2i: return d.a) + between.map(func(d: Dictionary) -> Vector2i: return d.b):
 			if c != fl.entry and not fl.doors.any(func(d: Dictionary) -> bool: return d.a == c or d.b == c):
 				one.resv.erase(c)
 				if fl.state[c.y * fl.w + c.x] == RESV:
@@ -2168,7 +2167,21 @@ static func _merge_rooms(fl: Floor, shut: Array) -> void:
 		for d: Dictionary in fl.doors:
 			d.ra = now.call(d.ra)
 			d.rb = now.call(d.rb)
-		k = 0
+
+
+## Two rooms of one kind that touch, or NONE.
+static func _two_of_a_kind(fl: Floor, shut: Array) -> Vector2i:
+	for y in fl.h:
+		for x in fl.w:
+			var a := fl.room_of[y * fl.w + x]
+			if a < 0 or String(fl.rooms[a].type) in shut:
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+				if x + d.x < fl.w and y + d.y < fl.h:
+					var b := fl.room_of[(y + d.y) * fl.w + x + d.x]
+					if b >= 0 and b != a and fl.rooms[a].type == fl.rooms[b].type:
+						return Vector2i(a, b)
+	return NONE
 
 
 ## Does the room lie at a far wall of the house, for some cells?

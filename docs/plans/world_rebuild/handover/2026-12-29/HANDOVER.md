@@ -77,3 +77,10 @@ Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not n
 ## Still unanswered by the owner
 
 Snow caps on mountains (S5-07), the six outdoor models, the low walls round opened buildings.
+
+## Rooms from sets (29 December, after the refusal; not yet approved, not pushed)
+
+- `scripts/world/settlement/room_sets.gd` (`RoomSets`): wall lines, straight rows of tables, counter closed by a turn and a gate, low things along the front. Called by `InteriorLayout._compose_room` when a room plan has `"sets"`.
+- What each room holds: `tools/world3d/furnish_sets.py` (laid over `furnish_types.py`; run `python tools/world3d/furnish_types.py`). `INSTEAD` turns small leftover rooms into the main room, `"merge"` joins rooms of one kind that touch (`InteriorLayout._merge_rooms`), `MORE` gives barns and stables an earth floor (`floor_earth`) and log walls (`finish: log`, only where the house is log).
+- Eleven new shared pieces: `tools/world3d/fine/rooms.py` (tiles `rooms_a`, `rooms_b` = layers 9 and 10 of `models_home`).
+- Still open: bank with two counters in two separate wings, hero's homes (chests, his weapons on the walls, figures in armour), horses in the stalls, every floor in pictures, tests for `RoomSets`.

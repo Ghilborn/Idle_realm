@@ -33,14 +33,9 @@
 				},
 				{
 					"op": "grid",
-					"tag": "display_swords",
-					"gap": 2,
-					"most": 0
-				},
-				{
-					"op": "one",
-					"tag": "study_table",
-					"at": [0.6, 0.7]
+					"tag": "jewel_case",
+					"gap": 1,
+					"most": 4
 				},
 				{
 					"op": "edge",
@@ -139,12 +134,6 @@
 		}
 	},
 	"pieces": {
-		"study_table": {
-			"sizes": [
-				[2, 1]
-			],
-			"place": "centre"
-		},
 		"wardrobe": {
 			"sizes": [
 				[1, 1]
@@ -186,12 +175,6 @@
 		"chest_low": {
 			"sizes": [
 				[1, 1]
-			],
-			"place": "centre"
-		},
-		"display_swords": {
-			"sizes": [
-				[2, 1]
 			],
 			"place": "centre"
 		},
@@ -238,6 +221,12 @@
 		"potted_tree": {
 			"sizes": [
 				[1, 1]
+			],
+			"place": "centre"
+		},
+		"jewel_case": {
+			"sizes": [
+				[2, 1]
 			],
 			"place": "centre"
 		}

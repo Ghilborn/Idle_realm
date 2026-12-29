@@ -233,8 +233,8 @@ def main():
             if r in rooms:
                 rooms[r] = {**rooms[r], 'may_move': True, 'needs': [n]}
         more = {**more, **{'mages_guild': {'instead': {'storeroom': 'library'}, 'once': {'laboratory': 'library'}}, 'provisioner': {'biggest': 'shop_floor'}, 'bowyer': {'once': {'workshop': 'shop_floor'}}, 'inn': {'upstairs': {'guest_room': 'dining_room'}, 'once': {'guest_room': 'dining_room'}}, 'temple': {'once': {'nave': 'sacristy'}},
-                           'castle': {'instead': {'dungeon_cells': 'storeroom', 'barracks_room': 'armoury_hall'}, 'once': {'throne_room': 'great_hall'}}, 'manor': {'once': {'bedroom': 'library'}}, 'villa': {'once': {'bedroom': 'library'}}, 'brothel': {'once': {'boudoir': 'parlour'}}}.get(t, {})}
-        more = {**more, 'merge': True}
+                           'castle': {'instead': {'dungeon_cells': 'kitchen', 'barracks_room': 'great_hall'}, 'once': {'throne_room': 'great_hall'}}, 'manor': {'once': {'bedroom': 'library'}}, 'villa': {'once': {'bedroom': 'library'}}, 'brothel': {'once': {'boudoir': 'parlour'}}}.get(t, {})}
+        more = {**more, 'merge': True, **furnish_sets.MORE.get(t, {})}
         if t in INSTEAD:
             more = {**more, 'instead': {**more.get('instead', {}), **INSTEAD[t]}}
         if first:

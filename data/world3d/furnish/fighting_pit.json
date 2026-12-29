@@ -83,6 +83,12 @@
 			"front_tight": true,
 			"sets": [
 				{
+					"op": "one",
+					"tag": "map_table",
+					"at": [0.5, 0.5],
+					"from_cells": 14
+				},
+				{
 					"op": "line",
 					"side": "N",
 					"tags": ["weapon_rack", "chest", "weapon_rack", "armour_figure", "cask_rack"],
@@ -202,10 +208,9 @@
 		},
 		"cask_rack": {
 			"sizes": [
-				[2, 1]
+				[1, 1]
 			],
-			"place": "wall",
-			"unique": true
+			"place": "wall"
 		},
 		"ring": {
 			"sizes": [
@@ -255,6 +260,12 @@
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"map_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
 		}
 	},
 	"clutter": {

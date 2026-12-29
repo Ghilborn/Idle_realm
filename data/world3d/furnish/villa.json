@@ -224,10 +224,9 @@
 		},
 		"cask_rack": {
 			"sizes": [
-				[2, 1]
+				[1, 1]
 			],
-			"place": "wall",
-			"unique": true
+			"place": "wall"
 		},
 		"chest_low": {
 			"sizes": [

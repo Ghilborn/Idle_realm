@@ -50,6 +50,12 @@
 			"front_tight": true,
 			"sets": [
 				{
+					"op": "one",
+					"tag": "map_table",
+					"at": [0.5, 0.5],
+					"from_cells": 20
+				},
+				{
 					"op": "line",
 					"side": "N",
 					"tags": ["weapon_wall", "armour_figure", "weapon_rack", "armour_figure"],
@@ -266,6 +272,12 @@
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"map_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
 		},
 		"couch": {
 			"sizes": [

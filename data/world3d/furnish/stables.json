@@ -4,8 +4,9 @@
 	"hall_full": true,
 	"wing_room": "tack_room",
 	"shut": ["bedroom", "office", "tack_room"],
-	"floor": "flagstone",
+	"floor": "earth",
 	"merge": true,
+	"finish": "log",
 	"rooms": {
 		"tack_room": {
 			"corners_vary": false,
@@ -129,6 +130,18 @@
 					"again": true
 				},
 				{
+					"op": "grid",
+					"tag": "feed_trough",
+					"gap": 1,
+					"most": 2
+				},
+				{
+					"op": "grid",
+					"tag": "hay_heap",
+					"gap": 2,
+					"most": 1
+				},
+				{
 					"op": "edge",
 					"tags": ["hay_low", "hay_low", "", "tub", "grain_barrel", ""],
 					"again": true
@@ -191,10 +204,9 @@
 		},
 		"cask_rack": {
 			"sizes": [
-				[2, 1]
+				[1, 1]
 			],
-			"place": "wall",
-			"unique": true
+			"place": "wall"
 		},
 		"chest_low": {
 			"sizes": [
@@ -204,7 +216,7 @@
 		},
 		"hay_heap": {
 			"sizes": [
-				[1, 1]
+				[2, 2]
 			],
 			"place": "centre"
 		},
@@ -223,6 +235,12 @@
 		"hay_low": {
 			"sizes": [
 				[1, 1]
+			],
+			"place": "centre"
+		},
+		"feed_trough": {
+			"sizes": [
+				[2, 1]
 			],
 			"place": "centre"
 		},

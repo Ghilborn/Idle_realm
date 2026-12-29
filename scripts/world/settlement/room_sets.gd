@@ -170,7 +170,7 @@ static func _grid(fl: InteriorLayout.Floor, ri: int, s: Dictionary, pieces_cfg: 
 	return made
 
 
-## Free floor of the room, and a way of one cell round it (a wall may be there, but no furniture).
+## Free floor of the room, and a way of one cell round it (of this room or an open one beside it).
 static func _clear(fl: InteriorLayout.Floor, ri: int, r: Rect2i) -> bool:
 	if not InteriorLayout._fits(fl, ri, r):
 		return false
@@ -178,7 +178,7 @@ static func _clear(fl: InteriorLayout.Floor, ri: int, r: Rect2i) -> bool:
 		if c.x < 0 or c.y < 0 or c.x >= fl.w or c.y >= fl.h:
 			return false
 		var i := c.y * fl.w + c.x
-		if fl.room_of[i] != ri or fl.state[i] == InteriorLayout.BLOCK or fl.state[i] == InteriorLayout.HOLE:
+		if fl.room_of[i] < 0 or fl.state[i] == InteriorLayout.BLOCK or fl.state[i] == InteriorLayout.HOLE:
 			return false
 	return true
 

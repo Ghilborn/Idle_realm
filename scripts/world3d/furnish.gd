@@ -67,6 +67,24 @@ static func _runner(out: Array[Dictionary], p: Dictionary, cells: Dictionary, co
 		out.append({"at": from + way * (0.3 + (k + 0.5) * (length - 0.6) / n), "big": Vector2((length - 0.6) / n * 1.1, 1.5) if way.y == 0.0 else Vector2(1.5, (length - 0.6) / n * 1.1), "turn": 0.0 if way.y == 0.0 else 90.0})
 
 
+static func _spread(out: Array[Dictionary], mid: Vector2, big: Vector2, long_x: bool, cells: Dictionary, corner: Vector2i) -> void:
+	var a := mid - big * 0.5
+	var z := mid + big * 0.5
+	for side: Array in [[Vector2(0, 1), 0], [Vector2(0, -1), 1], [Vector2(1, 0), 2], [Vector2(-1, 0), 3]]:  # (never through a wall)
+		while z.x - a.x > 0.9 and z.y - a.y > 0.9:
+			var p := (a + z) * 0.5 + (side[0] as Vector2) * (z - a) * 0.5 - (side[0] as Vector2) * 0.05
+			if cells.has(corner + Vector2i(p.floor())):
+				break
+			match side[1]:
+				0: z.y -= 0.1
+				1: a.y += 0.1
+				2: z.x -= 0.1
+				3: a.x += 0.1
+	var new := Rect2(a, z - a)
+	if new.size.x > 0.9 and new.size.y > 0.9 and not out.any(func(o: Dictionary) -> bool: return Rect2(o.at - o.big * 0.5, o.big).intersects(new)):
+		out.append({"at": (a + z) * 0.5, "big": z - a, "turn": 0.0 if long_x else 90.0})
+
+
 static func rugs(b: Dictionary, f: Dictionary, corner: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var share: Dictionary = clutter(String(b.get("type", ""))).get("rug", {})
@@ -90,6 +108,16 @@ static func rugs(b: Dictionary, f: Dictionary, corner: Vector2i) -> Array[Dictio
 				fire = p
 			elif p.tag in ["table", "round_table"] or on.is_empty() and p.tag == "bed":
 				on = p
+		if InteriorLayout.furnish_plan(String(b.get("type", ""))).get("rooms", {}).get(r.type, {}).has("sets"):  # (a runner under each row of tables, one before the fire)
+			for p: Dictionary in f.furniture:
+				if p.room != r.id or not p.tag in ["long_board", "study_table", "gaming_table", "map_table", "jewel_case", "hearth", "bed"]:
+					continue
+				var way: Vector2 = WAYS[p.facing]
+				var flat: bool = way.x == 0.0 if p.tag in ["hearth", "bed"] else p.size.x >= p.size.y
+				var span := Vector2(maxi(p.size.x, p.size.y) + 1.2, 2.9) if not p.tag in ["hearth", "bed"] else Vector2(2.6, 1.7)
+				var m := Vector2(p.cell - corner) + Vector2(p.size) * 0.5 + (way * (1.75 if p.tag == "hearth" else 0.75) if p.tag in ["hearth", "bed"] else Vector2.ZERO)
+				_spread(out, m, span if flat else Vector2(span.y, span.x), flat, cells, corner)
+			continue
 		if on.is_empty() and fire.is_empty():
 			continue
 		# Under the table, drawn toward the fire; beside the bed in a room that has none.

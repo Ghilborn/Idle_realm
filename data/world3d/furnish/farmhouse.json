@@ -42,6 +42,9 @@
 	"wing_room": "kitchen",
 	"shut": ["bedroom"],
 	"merge": true,
+	"instead": {
+		"storeroom": "kitchen"
+	},
 	"rooms": {
 		"living_room": {
 			"focal": ["hearth"],
@@ -52,29 +55,36 @@
 				{
 					"op": "line",
 					"side": "N",
-					"tags": ["hutch", "hutch", "own_wheel", "jar_shelf", "seed_drawers", "grain_sacks"],
+					"tags": ["hutch", "own_wheel", "jar_shelf", "sideboard", "seed_drawers", "grain_sacks"],
 					"again": true
 				},
 				{
 					"op": "line",
 					"side": "W",
-					"tags": ["log_pile", "hutch", "jar_shelf", "chest", "grain_sacks"],
+					"tags": ["log_pile", "hutch", "jar_shelf", "chest", "cask_rack", "grain_sacks"],
 					"again": true
 				},
 				{
 					"op": "grid",
 					"tag": "long_board",
 					"bench": "dining_bench",
-					"most": 1
+					"most": 2
+				},
+				{
+					"op": "grid",
+					"tag": "kitchen_isle",
+					"most": 2
 				},
 				{
 					"op": "edge",
-					"tags": ["baskets", "grain_barrel", "grain_barrel", "baskets", "", "tub", "low_crates"]
+					"tags": ["baskets", "grain_barrel", "grain_barrel", "baskets", "tub", "", "low_crates", "baskets", "grain_barrel", ""],
+					"again": true
 				}
 			],
 			"small": [],
 			"fill": 1.0,
 			"one_room": ["bed"],
+			"by_fire": ["reading_chair", "reading_chair"],
 			"may_move": true
 		},
 		"kitchen": {
@@ -215,10 +225,9 @@
 		},
 		"cask_rack": {
 			"sizes": [
-				[2, 1]
+				[1, 1]
 			],
-			"place": "wall",
-			"unique": true
+			"place": "wall"
 		},
 		"chest_low": {
 			"sizes": [

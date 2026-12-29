@@ -346,9 +346,11 @@ import castle
 import hall
 import wild
 import wreck
+import rooms
 THINGS['wreck'] = wreck.things_(THINGS['fishing_boat']['paint'])
 THINGS.update(wild.THINGS)
 THINGS.update(hall.THINGS)
+THINGS.update(rooms.THINGS)  # furniture many buildings share (rooms.py)
 THINGS.update(tomb.THINGS)
 THINGS.update(castle.THINGS)
 THINGS.update(small.THINGS)  # the loose things on tables, bars, shelves and floors (small.py)

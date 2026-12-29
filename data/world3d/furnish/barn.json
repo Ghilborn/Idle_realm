@@ -5,6 +5,12 @@
 	"wing_room": "threshing_floor",
 	"shut": ["bedroom"],
 	"merge": true,
+	"floor": "earth",
+	"finish": "log",
+	"instead": {
+		"animal_pens": "threshing_floor",
+		"storeroom": "threshing_floor"
+	},
 	"rooms": {
 		"threshing_floor": {
 			"corners_vary": false,
@@ -14,50 +20,54 @@
 				{
 					"op": "line",
 					"side": "N",
-					"tags": ["horse_stall", "horse_stall", "horse_stall", "horse_stall", "horse_stall", "horse_stall"]
+					"tags": ["horse_stall"],
+					"again": true
 				},
 				{
 					"op": "line",
 					"side": "W",
-					"tags": ["hay_bales", "hay_bales", "saddle_rack", "grain_sacks", "hay_bales"],
+					"tags": ["hay_bales", "saddle_rack", "hay_bales", "tool_rack", "grain_sacks", "hay_bales"],
 					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "hay_heap",
+					"gap": 2,
+					"most": 2
 				},
 				{
 					"op": "one",
 					"tag": "barrow",
-					"at": [0.4, 0.7]
+					"at": [0.5, 0.6]
+				},
+				{
+					"op": "one",
+					"tag": "workbench",
+					"at": [0.3, 0.7]
+				},
+				{
+					"op": "one",
+					"tag": "feed_trough",
+					"at": [0.7, 0.7]
 				},
 				{
 					"op": "edge",
-					"tags": ["hay_low", "hay_low", "grain_barrel", "grain_barrel", "", "", "hay_low", "low_crates"]
+					"tags": ["hay_low", "hay_low", "grain_barrel", "grain_barrel", "", "hay_low", "low_crates", "tub", ""],
+					"again": true
 				}
 			],
 			"small": [],
 			"fill": 1.0
 		},
 		"animal_pens": {
+			"corners": ["hay_bales"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"sets": [
-				{
-					"op": "line",
-					"side": "N",
-					"tags": ["horse_stall", "horse_stall", "horse_stall", "horse_stall"]
-				},
-				{
-					"op": "line",
-					"side": "W",
-					"tags": ["feed_trough", "hay_bales", "hay_bales"],
-					"again": true
-				},
-				{
-					"op": "edge",
-					"tags": ["hay_low", "tub", "hay_low", "", "grain_barrel"]
-				}
-			],
+			"walls": ["trough@W", "feed_trough@N", "hay_bales@W", "hay_bales@N"],
+			"front": ["hay_low", "hay_low", "tub"],
 			"small": [],
-			"fill": 1.0
+			"fill": 0.55
 		}
 	},
 	"pieces": {
@@ -79,6 +89,18 @@
 			],
 			"place": "centre"
 		},
+		"hay_heap": {
+			"sizes": [
+				[2, 2]
+			],
+			"place": "centre"
+		},
+		"workbench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"hay_bales": {
 			"sizes": [
 				[1, 1]
@@ -95,7 +117,7 @@
 			"sizes": [
 				[2, 1]
 			],
-			"place": "wall"
+			"place": "centre"
 		},
 		"barrow": {
 			"sizes": [

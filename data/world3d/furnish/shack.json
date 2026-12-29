@@ -12,6 +12,7 @@
 		}
 	],
 	"merge": true,
+	"finish": "log",
 	"rooms": {
 		"living_room": {
 			"focal": ["stove"],

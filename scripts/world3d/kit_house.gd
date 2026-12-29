@@ -63,6 +63,7 @@ const GAP := 0.007  # the joints of all floors
 const COALS: Array[String] = ["sn_forge_m", "sn_smelter_m"]  # models with painted coals or molten metal that glow
 const OAK := [28.5 / 64.0, 1.6, Color(0.47, 0.375, 0.315)]  # the sculpted faces of library_faces.json: the layer a vertex names, how many units its picture covers, the tint
 const FLAG := [26.5 / 64.0, 2.0, Color(0.47, 0.43, 0.365), Color(0.325, 0.30, 0.26)]  # the light stones and the dark ones
+const EARTH := [30.5 / 64.0, 3.0, Color(0.225, 0.185, 0.150)]
 const TILE := [27.5 / 64.0, 3.0, Color(0.50, 0.235, 0.135), Color(0.35, 0.135, 0.095)]
 const PANE := Vector3(1.6, 1.75, 1.75)  # how bright the sky stands in a window seen from inside
 const DAY_IN := 2.0  # and how much of it falls into the room
@@ -1305,7 +1306,7 @@ static func _low_walls(j: Job, dice: int) -> Array:
 	for c in BuildingShape.cells(BuildingShape.parts_of(j.b)):
 		cells[c] = true
 	var laid: String = (kit().floors.get(j.floor_kind, kit().floors["flagstone"]) as Dictionary).mesh[0]
-	out.append({"mesh": laid, "model": _boards(cells, {}, j.corner, 0.0) if laid == "floor_boards" else _slabs(cells, j.corner, 0.0, laid == "floor_flags"), "at": Transform3D.IDENTITY, "id": "floor", "roof": false,
+	out.append({"mesh": laid, "model": _laid(laid, cells, {}, j.corner, 0.0), "at": Transform3D.IDENTITY, "id": "floor", "roof": false,
 		"tone": 0.42})  # (an open floor in the sun would outshine the street)
 	return out
 
@@ -1357,6 +1358,7 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 	var corner := Vector2(j.corner)
 	var shape := BuildingShape.parts_of(j.b)
 	var round_hole := {}  # the cells of the stairwell and round it
+	var logs: bool = InteriorLayout.furnish_plan(String(j.b.get("type", ""))).get("finish", "") == "log" and style_of(j.b) == "log"
 	var above: Array = j.layout.get("floors", [])
 	for c: Vector2i in (above[1].openings if above.size() > 1 else []):
 		for d: Vector2i in [Vector2i.ZERO, Vector2i(-1, 0), Vector2i(0, -1)]:
@@ -1386,6 +1388,13 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 				s["pane"] = true
 				m.panes[storey_].append(s.at)
 			_put(out, ("stub" if storey_ == 0 else "up_in_stub") if low else pre + "in_walls", s)
+			if not low and logs and String(s.mesh).contains("window"):  # (no panes and no flower boxes in a barn)
+				s.mesh = String(s.mesh).replace("interior_window", "interior_plain").replace("in_window", "in_wall")
+				if m.panes[storey_].size() > 0 and s.has("pane"):
+					m.panes[storey_].pop_back()
+				s.erase("pane")
+			if not low and logs and not String(s.mesh).ends_with("door") and _in_wall(String(s.mesh)):
+				_dress_stone(out, pre + "in_walls", s, posmod(hash([dice, p.u, p.v]), 4), "log_")
 			if not low and String(s.mesh).begins_with("castlestone_in_") and not String(s.mesh).ends_with("door"):
 				_dress_stone(out, pre + "in_walls", s, posmod(hash([dice, p.u, p.v]), 4))
 			if storey_ == 0 and not low and round_hole.has(Vector2i(Vector2(p.u, p.v).floor())):  # (seen from upstairs, down the stairwell)
@@ -1398,13 +1407,20 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 
 
 ## The halls of a castle show the stone it is built of: its outside wall and foot once more, before the plaster of an ordinary room.
-static func _dress_stone(out: Dictionary, part: String, s: Dictionary, luck: int) -> void:
+## A barn or a stable shows its logs ("finish": "log").
+static func _dress_stone(out: Dictionary, part: String, s: Dictionary, luck: int, kind := "castlestone_") -> void:
 	var sort := "abcd"[luck]
-	for name_: String in ["castlestone_window_" if String(s.mesh).contains("window") else "castlestone_wall_", "castlestone_plinth_"]:
+	for name_: String in [kind + ("window_" if String(s.mesh).contains("window") else "wall_"), kind + "plinth_"]:
+		if not _numbers.has(name_ + sort):
+			sort = "ab"[luck % 2]
 		var stone := s.duplicate()
 		stone.mesh = name_ + sort
 		stone.erase("pane")
 		_put(out, part, stone)
+
+
+static func _in_wall(mesh: String) -> bool:
+	return mesh.contains("_in_w") or mesh.begins_with("interior_")
 
 
 ## The logs of the outside cross at a corner and would lie in the room: seen from inside there stands a squared post (the owner, 28 December).
@@ -1475,7 +1491,7 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 			for x in range(r.position.x, r.end.x):
 				var c := Vector2i(x, z)
 				var a := c - corner
-				if not hole.has(c) and sort.mesh[0] in ["floor_boards", "floor_flags", "floor_tiles"]:
+				if not hole.has(c) and sort.mesh[0] in ["floor_boards", "floor_flags", "floor_tiles", "floor_earth"]:
 					wood[c] = true
 				elif not hole.has(c):
 					var tile := {"mesh": tiles[posmod(a.x * 7 + a.y * 3 + (a.x * a.y) % 3, tiles.size())], "at": Transform3D(Basis.IDENTITY, Vector3(a.x + 0.5, y, a.y + 0.5)),
@@ -1491,7 +1507,7 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 				whose[c] = room_of[c + d]
 				break
 	if not wood.is_empty():
-		_put(out, pre + "floor", {"mesh": sort.mesh[0], "model": _boards(wood, whose, corner, y) if sort.mesh[0] == "floor_boards" else _slabs(wood, corner, y, sort.mesh[0] == "floor_flags"), "at": Transform3D.IDENTITY, "id": "floor", "roof": true})
+		_put(out, pre + "floor", {"mesh": sort.mesh[0], "model": _laid(sort.mesh[0], wood, whose, corner, y), "at": Transform3D.IDENTITY, "id": "floor", "roof": true})
 	var gates := {}
 	var full: bool = BuildingShape.layout_version >= InteriorLayout.FURNISH_FROM and InteriorLayout.furnish_plan(String(j.b.get("type", ""))).has("shut")
 	for d: Dictionary in f.get("doors", []):
@@ -1519,7 +1535,7 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 		_furnish(out, m, p, corner, pre + "furniture", y, tops, level, kinds.get(p.get("room", -1), ""))
 	for rug in Furnish.rugs(j.b, f, corner):  # (only the picture has them)
 		var wide: Vector2 = rug.big if rug.turn == 0.0 else Vector2(rug.big.y, rug.big.x)
-		_put(out, pre + "furniture", {"mesh": Furnish.RUG, "id": "rug", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(rug.turn)) * Basis.from_scale(Vector3(wide.x / Furnish.RUG_SIZE.x, 1.0, wide.y / Furnish.RUG_SIZE.y)), Vector3(rug.at.x, y + FLOOR, rug.at.y))})
+		_put(out, pre + "furniture", {"mesh": Furnish.RUG, "id": "rug", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(rug.turn)) * Basis.from_scale(Vector3(wide.x / Furnish.RUG_SIZE.x, 1.0, wide.y / Furnish.RUG_SIZE.y)), Vector3(rug.at.x, y + FLOOR + 0.012, rug.at.y))})
 	m.tops[level].append_array(Furnish.slots(j.b, f, corner, y))
 	_hang(out, m, f, kinds, j.b.get("type", ""), whose, [j.b.get("door", corner), j.b.get("inside", corner)], corner, pre + "furniture", y, level)
 	for s: Array in j.flight:
@@ -1695,6 +1711,33 @@ static func _slabs(cells: Dictionary, corner: Vector2i, y: float, stone: bool) -
 				q.lay(lie, y + FLOOR + 0.006, true, Rect2((at - which) / n / look[1] + (luck % 23) * 0.043, (luck % 31) * 0.032, lie.size.x / look[1], lie.size.y / look[1]), Color(base.r * tone, base.g * tone, base.b * tone, look[0]))
 				at = to
 	return q.model()
+
+
+## Trodden earth (barns, stables): one picture that runs on from cell to cell, darker and lighter by the way it is used, with straw trodden into it.
+static func _earth(cells: Dictionary, corner: Vector2i, y: float) -> Dictionary:
+	var q := Quads.new()
+	var tone := func(p: Vector2) -> Color:
+		var n := 0.82 + 0.10 * sin(p.x * 1.3 + 0.7 * sin(p.y * 0.9)) + 0.08 * sin(p.y * 1.7 + p.x * 0.6)
+		return Color(EARTH[2].r * n, EARTH[2].g * n, EARTH[2].b * n, EARTH[0])
+	for c: Vector2i in cells:
+		var a := Vector2(c - corner)
+		q.lay(Rect2(a, Vector2.ONE), y + FLOOR, true, Rect2(a.x / EARTH[1], 1.0 - posmod(c.y - corner.y, 3) / EARTH[1], 1.0 / EARTH[1], 1.0 / EARTH[1]), EARTH[2])
+		var k := q.c.size() - 4
+		for i in 4:
+			q.c[k + i] = tone.call(a + [Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)][i])
+		for i in 7:
+			var luck := posmod(hash([c - corner, i]), 100003)
+			var at := a + Vector2(0.04 + 0.80 * (luck % 97) / 97.0, 0.04 + 0.80 * (luck % 89) / 89.0)
+			var long := 0.07 + 0.10 * (luck % 13) / 13.0
+			var pale := 0.75 + 0.4 * (luck % 11) / 11.0
+			q.lay(Rect2(at, Vector2(long, 0.013) if luck % 2 == 0 else Vector2(0.013, long)), y + FLOOR + 0.004, luck % 2 == 0, Rect2(0.3, 0.3, 0.05, 0.01), Color(0.52 * pale, 0.40 * pale, 0.17 * pale, 19.5 / 64.0))
+	return q.model()
+
+
+static func _laid(mesh: String, cells: Dictionary, whose: Dictionary, corner: Vector2i, y: float) -> Dictionary:
+	if mesh == "floor_earth":
+		return _earth(cells, corner, y)
+	return _boards(cells, whose, corner, y) if mesh == "floor_boards" else _slabs(cells, corner, y, mesh == "floor_flags")
 
 
 static func _all_cells(parts: Array[Rect2i]) -> Array:

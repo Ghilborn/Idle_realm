@@ -509,32 +509,40 @@ func _smelter(cell: Vector2i) -> Node3D:
 	return it
 
 
-## The gate in the middle of a waystone's ring: an oval of turning light, and its shine on the ground.
+const GEMS: Array[Vector3] = [Vector3(0.0, 3.02, 0.12), Vector3(-1.04, 0.36, 0.20), Vector3(1.04, 0.36, 0.20)]  # the crystals of st_gate
+
+
+## The gate in the middle of a waystone's ring: a slim arch that two serpents climb, the light in it and the shine of its crystals.
 func _portal(cell: Vector2i) -> Node3D:
-	var node := Node3D.new()
-	node.position = Iso3D.place(cell, 0.0)
+	var node := piece("st_gate", Iso3D.place(cell, 0.0), 0.0, 1.0)
 	node.position.y = _foot(Vector2(cell) + Vector2(0.5, 0.5))
-	for lies: bool in [true, false]:
+	var put := func(mode: int, at: Vector3, size: Vector2, turn: float) -> void:
 		var it := MeshInstance3D.new()
-		it.mesh = _flat if lies else _card
-		it.material_override = portal(lies)
+		it.mesh = _card
+		it.material_override = portal(mode)
 		it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		it.position.y = LIFT * 1.5 if lies else 1.22
-		if lies:
-			it.scale = Vector3(4.2, 1.0, 4.2)
-		else:
-			it.basis = Basis.from_euler(Vector3(0.0, PI / 4.0, 0.0)).scaled_local(Vector3(1.55, 2.5, 1.0))
+		it.position = at
+		it.rotation.y = turn
+		it.scale = Vector3(size.x, size.y, 1.0)
 		node.add_child(it)
+	put.call(0, Vector3(0.0, 1.47, 0.0), GATE, 0.0)
+	for g in GEMS:
+		put.call(1, g + Vector3(0.12, 0.10, 0.12), Vector2.ONE * (1.25 if g.x == 0.0 else 0.8), PI / 4.0)
 	add_child(node)
 	return node
 
 
-static func portal(lies: bool) -> ShaderMaterial:
-	var key := "portal %s" % lies
+const GATE := Vector2(1.70, 2.95)  # the sheet of light: a little larger than the opening, its shape is the shader's
+
+
+## `mode`: 0 the light in the arch, 1 the halo of a crystal.
+static func portal(mode: int) -> ShaderMaterial:
+	var key := "portal %d" % mode
 	if not _skins.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/world3d/portal.gdshader")
-		m.set_shader_parameter("lies", lies)
+		m.set_shader_parameter("mode", mode)
+		m.set_shader_parameter("size", GATE)
 		m.set_shader_parameter("noise", load("res://assets/world3d/fx/smoke_noise.png"))
 		_skins[key] = m
 	return _skins[key]

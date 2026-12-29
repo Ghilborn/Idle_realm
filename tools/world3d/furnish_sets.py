@@ -122,7 +122,7 @@ SETS = {
         'dining_room': R(L('N', 'hutch', 'sideboard', 'couch', 'wine_rack'), L('W', 'couch', 'hutch', 'potted_tree'), G('study_table', bench='dining_bench', gap=1, most=4), E('potted_tree', 'grain_barrel', '', 'floor_light', '', again=True)),
         'kitchen': kitchen, 'cellar_store': store, 'guest_room': bed},
     'castle': {
-        'great_hall': R(L('N', 'sideboard', 'armour_figure', 'wine_rack', 'stand_flag', 'weapon_wall'), L('W', 'stand_flag', 'armour_figure', 'sideboard', 'weapon_wall', 'cask_rack'), G('long_board', bench='dining_bench', gap=1, most=8, each=40),
+        'great_hall': R(L('N', 'sideboard', 'armour_figure', 'weapon_wall', 'stand_flag', 'chest', 'bookshelf'), L('W', 'stand_flag', 'armour_figure', 'chest', 'weapon_wall'), G('long_board', bench='dining_bench', gap=1, most=6, each=999),
                         E('floor_light', 'grain_barrel', '', 'arena_bench', '', again=True), focal=['hearth']),
         'gatehouse': guard, 'armoury_hall': arms, 'kitchen': kitchen, 'treasury': vault, 'storeroom': store, 'royal_chambers': bed},
 }
@@ -135,8 +135,8 @@ SETS['hospital']['loft'] = R(L('N', 'ward_bed', 'nightstand', 'ward_bed', 'foldi
 SETS['jail']['loft'] = quarters
 SETS['fighting_pit']['loft'] = {**quarters, 'sets': [G('display_swords', gap=2, most=2)] + quarters['sets']}
 SETS['castle']['bedroom'] = R(L('N', 'row_bunk', 'chest', 'wardrobe', most=5), L('W', 'row_bunk', 'nightstand', 'chest', 'shelf', most=9), G('study_table', bench='dining_bench', gap=2, most=4, each=999), E('chest_low', 'grain_barrel', '', 'weapon_stand', '', 'low_crates', '', '', again=True))
-SETS['castle']['royal_chambers'] = R(once('N', 'nightstand', 'bed', 'nightstand', 'wardrobe', 'washstand', 'mirror'), L('N', 'sideboard', 'couch', 'bookshelf', 'armour_figure', 'potted_tree'), once('W', 'folding_screen', 'desk', 'wardrobe', 'wardrobe', 'chest'),
-                                        L('W', 'bookshelf', 'bookshelf', 'chest', 'couch', 'stand_flag'), G('long_board', chair='chair', gap=2, most=1, each=999), G('map_table', gap=2, most=1), G('reading_table', chair='couch', gap=3, most=3, each=999),
+SETS['castle']['royal_chambers'] = R(once('N', 'nightstand', 'bed', 'nightstand', 'wardrobe', 'washstand', 'mirror'), L('N', 'bookshelf', 'couch', 'stand_flag', 'armour_figure', 'chest'), once('W', 'folding_screen', 'desk', 'wardrobe', 'wardrobe', 'chest'),
+                                        L('W', 'bookshelf', 'bookshelf', 'chest', 'couch', 'stand_flag'), G('long_board', chair='chair', gap=2, most=1, each=999), G('map_table', gap=2, most=1), G('reading_table', chair='couch', gap=3, most=1, each=999),
                                         E('potted_tree', 'chest_low', '', 'reading_chair', 'floor_light', 'reading_chair', '', again=True))
 
 
@@ -178,5 +178,5 @@ MODELS = {'suit_plate': {'mesh': 'home_suit_plate', 'scale': .9, 'top': 0}, 'sui
 
 # rooms that keep their own middle (an aisle, a dais, the bar) and get their walls lined
 WALLS = {('temple', 'nave'): [L('N', 'floor_light', 'arena_bench', 'potted_tree', 'bookshelf'), L('W', 'bookshelf', 'lectern', 'floor_light', 'chest', 'potted_tree'), E('floor_light', '', 'arena_bench', '', '', again=True)],
-         ('castle', 'throne_room'): [L('N', 'armour_figure', 'stand_flag', 'couch', 'stand_flag'), L('W', 'stand_flag', 'armour_figure', 'sideboard', 'armour_figure', 'stand_flag'), E('floor_light', '', '', 'potted_tree', '', '', '', again=True)],
+         ('castle', 'throne_room'): [L('N', 'armour_figure', 'stand_flag', 'couch', 'stand_flag'), L('W', 'stand_flag', 'armour_figure', 'bookshelf', 'armour_figure', 'stand_flag'), E('floor_light', '', '', 'potted_tree', '', '', '', again=True)],
          ('inn', 'taproom'): [L('N', 'hutch', 'cask_rack', 'wine_rack'), L('W', 'cask_rack', 'hutch'), G('gaming_table', chair='chair', gap=1, most=4), E('grain_barrel', 'grain_barrel', '', 'low_crates', '', again=True)]}

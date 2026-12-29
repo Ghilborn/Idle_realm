@@ -348,9 +348,11 @@ import wild
 import wreck
 import rooms
 import arms
+import deep
 THINGS['wreck'] = wreck.things_(THINGS['fishing_boat']['paint'])
 THINGS.update(wild.THINGS)
 THINGS.update(hall.THINGS)
+THINGS.update(deep.THINGS)  # the gate, the gibbet, the burnt oasis (deep.py)
 THINGS.update(arms.THINGS)  # the hero's own weapons and suits on show (arms.py)
 THINGS.update(rooms.THINGS)  # furniture many buildings share (rooms.py)
 THINGS.update(tomb.THINGS)

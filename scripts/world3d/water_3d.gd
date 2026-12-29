@@ -6,6 +6,8 @@ extends WorldLayer3D
 const WIDE := 72.0
 const RINGS := 16
 
+static var foul := {}  # cell -> how far round it the water is black (the grotto of a swamp)
+
 var _sheets: Array[MeshInstance3D] = []  # clear water, the swamps' water
 var _rings: Array[Vector4] = []
 var _slot := 0
@@ -69,8 +71,14 @@ func step(delta: float) -> void:
 		_next = 0.26
 		_rings[_slot] = Vector4(at.x, at.z, 0.0, 1.0)
 		_slot = (_slot + 1) % RINGS
+	var worst := Vector4.ZERO  # the nearest foul place, in units of the view
+	for c: Vector2i in foul:
+		var q := Vector2(c) + Vector2(0.5, 0.5) - Vector2(o)
+		if q.distance_to(Vector2(at.x, at.z)) < 60.0 and (worst.z == 0.0 or q.distance_to(Vector2(at.x, at.z)) < Vector2(worst.x, worst.y).distance_to(Vector2(at.x, at.z))):
+			worst = Vector4(q.x, q.y, foul[c], 1.0)
 	for s in _sheets:
 		s.position = Vector3(roundf(at.x), _up, roundf(at.z))
 		var m := s.material_override as ShaderMaterial
+		m.set_shader_parameter("foul", worst)
 		m.set_shader_parameter("origin", Vector2(posmod(o.x, 256), posmod(o.y, 256)))
 		m.set_shader_parameter("rings", _rings)

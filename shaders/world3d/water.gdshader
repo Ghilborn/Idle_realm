@@ -23,6 +23,7 @@ uniform float lamps = 0.10;  // how much of the lamps' light it gives back
 uniform float glimmers = 0.0;  // broken pictures of lamps
 uniform float froth = 1.0;
 uniform float weed = 0.0;  // duckweed: the share of the face it covers
+uniform vec4 foul = vec4(0.0);  // a place round which the water is black: x, z, how far (0: none)
 uniform vec4 rings[16];  // world x, z, seconds since the step, how hard (0: none)
 varying vec3 at;
 
@@ -178,9 +179,14 @@ void fragment() {
 		foam = clamp(max(line1, line2 * 0.55), 0.0, 1.0);
 		col = mix(col, vec3(0.42, 0.48, 0.32) * light, foam * (0.55 + 0.35 * crumbs));
 	}
+	float black = 0.0;
+	if (foul.z > 0.0) {
+		black = smoothstep(foul.z, foul.z * 0.45, distance(at.xz, foul.xy) + ragged * 5.0);
+		col = mix(col, col * vec3(0.16, 0.20, 0.17) + w3_sky * pow(mirror, 1.5) * 0.12, black * 0.93);
+	}
 	ALBEDO = vec3(0.0);
 	EMISSION = col;
-	ALPHA = clamp(max(mix(0.10, open_water ? 0.97 : 0.84, thick), max(foam * 0.8, mat_)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
+	ALPHA = clamp(max(mix(0.10, open_water ? 0.97 : 0.84, thick), max(max(foam * 0.8, mat_), black * 0.90)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
 	ROUGHNESS = 1.0;
 }
 void light() {

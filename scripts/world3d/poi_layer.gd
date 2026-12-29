@@ -465,6 +465,7 @@ var _entries: Dictionary = {}
 const BLOCK := 16.0  # units
 const BLOCK_FROM := 6000  # triangles
 
+var _wide_in := 0.0  # seconds to the next look
 var _fires := PlaceFires.new()
 var _anim_t := 0.0
 
@@ -826,6 +827,9 @@ func add_item(item: Dictionary) -> Variant:
 					facing = "E"
 		if ptype != "mine":
 			built = build_cave_mouth_node(data, origin_cell, elev_fn, biome, facing)
+			if ptype == "swamp_grotto":
+				Grotto3D.light(built, origin_cell, facing)
+				Water3D.foul[origin_cell] = Grotto3D.BLACK
 		else:
 			built = build_mine_entrance_node(data, origin_cell, elev_fn, biome, facing)
 	if built.is_empty() or built.node == null:
@@ -842,6 +846,8 @@ func add_item(item: Dictionary) -> Variant:
 	if view != null and view.grid != null:
 		lamp_ids = _fires.add(key, view, root, built.lamps, built.get("instances", {}), origin_cell, func(id: String) -> Mesh: return ensure_piece_meshes().get(id) if ensure_piece_meshes().has(id) else Pieces3D.mesh_of(id, int(Pieces3D.lighter())))
 	_entries[key] = {"node": root, "lamps": lamp_ids, "crows": built.get("crows", [])}
+	if ptype == "corrupted_oasis" and view != null and view.ground != null:
+		_entries[key].wide = {"item": item, "land": _land_there(origin_cell)}
 	return key
 
 
@@ -855,9 +861,34 @@ func drop_item(_item: Dictionary, made: Variant) -> void:
 	_entries.erase(made)
 
 
+## How much of the land round a wide place is there to be stood on: a bit for each of 24 spots.
+func _land_there(middle: Vector2i) -> int:
+	var out := 0
+	for i in 24:
+		if view.ground.kind_drawn(middle + Vector2i(Vector2.from_angle(TAU * (i % 12) / 12.0) * (13.0 if i < 12 else 25.0))) != Ground3D.NOTHING:
+			out |= 1 << i
+	return out
+
+
+## The Maw is wider than what is loaded when it is first made: what stood where no land was yet is set again once the land is there.
+func _settle_wide() -> void:
+	for key: Variant in _entries.keys():
+		if not _entries[key].has("wide"):
+			continue
+		var wide: Dictionary = _entries[key].wide
+		var data: Dictionary = wide.item.get("data", {})
+		if _land_there(data.center) & ~int(wide.land) != 0:
+			drop_item(wide.item, key)
+			add_item(wide.item)
+
+
 func step(delta: float) -> void:
 	if _entries.is_empty():
 		return
+	_wide_in -= delta
+	if _wide_in <= 0.0:
+		_wide_in = 0.5
+		_settle_wide()
 	_anim_t += delta
 	if view != null and view.grid != null:
 		_fires.step(view, hero)

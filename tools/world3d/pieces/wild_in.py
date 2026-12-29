@@ -7,7 +7,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..', '..')
 BUILD = os.path.join(ROOT, 'build', 'world3d')
-SIZE = {'wild_berries': .90, 'chanterelle': .60, 'aloe': .84, 'wreck': 1.0}
+SIZE = {'wild_berries': .90, 'chanterelle': .60, 'aloe': .84, 'wreck': 1.0, 'gate': 1.0, **{n: 1.0 for n in ('gibbet', 'burnt_palm_a', 'burnt_palm_b', 'burnt_log', 'burnt_well', 'burnt_wall', 'maw_step')}}
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
 sizes = {}
@@ -16,10 +16,10 @@ for i, s in SIZE.items():
         b.objects = [i]
     o = b.objects[0]
     v = np.array([p.co for p in o.data.vertices]) * s
-    v[:, 2] -= .012
+    v[:, 2] -= 0 if i == 'maw_step' else .012
     o.data.vertices.foreach_set('co', v.astype(np.float32).ravel())
     m = o.data.materials[0]
-    i, layer = ('st_wreck', 7) if i == 'wreck' else ('pl_' + i, 6)
+    i, layer = ('pl_' + i, 6) if i in ('wild_berries', 'chanterelle', 'aloe') else ('st_' + i, {'wreck': 7, 'gate': 13}.get(i, 12))
     m.name = 'home_wild_%d' % layer
     m['layer'], m['tint'], m['shade'] = layer, (1.0, 1.0, 1.0), .30
     k = bpy.data.collections.new('piece_' + i)
@@ -31,7 +31,7 @@ for i, s in SIZE.items():
 path = os.path.join(ROOT, 'data', 'world3d', 'pieces', 'street.json')
 old = open(path, encoding='utf-8').read()
 lines = ''.join(',\n\t%s: %s' % (json.dumps(k), json.dumps(v)) for k, v in sizes.items())
-old = ''.join(l for l in old.splitlines(True) if '"pl_' not in l and '"st_wreck' not in l)
+old = ''.join(l for l in old.splitlines(True) if '"pl_' not in l and not any('"st_%s"' % n in l for n in SIZE))
 if lines:
     end = old.rstrip().rindex('}')
     open(path, 'w', encoding='utf-8', newline='\n').write(old[:end].rstrip().rstrip(',') + lines + '\n}\n')

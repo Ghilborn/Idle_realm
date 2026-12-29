@@ -27,13 +27,13 @@
 				{
 					"op": "line",
 					"side": "N",
-					"tags": ["sideboard", "armour_figure", "wine_rack", "stand_flag", "weapon_wall"],
+					"tags": ["sideboard", "armour_figure", "weapon_wall", "stand_flag", "chest", "bookshelf"],
 					"again": true
 				},
 				{
 					"op": "line",
 					"side": "W",
-					"tags": ["stand_flag", "armour_figure", "sideboard", "weapon_wall", "cask_rack"],
+					"tags": ["stand_flag", "armour_figure", "chest", "weapon_wall"],
 					"again": true
 				},
 				{
@@ -41,8 +41,8 @@
 					"tag": "long_board",
 					"bench": "dining_bench",
 					"gap": 1,
-					"most": 8,
-					"each": 40
+					"most": 6,
+					"each": 999
 				},
 				{
 					"op": "edge",
@@ -88,7 +88,7 @@
 				{
 					"op": "line",
 					"side": "W",
-					"tags": ["stand_flag", "armour_figure", "sideboard", "armour_figure", "stand_flag"],
+					"tags": ["stand_flag", "armour_figure", "bookshelf", "armour_figure", "stand_flag"],
 					"again": true
 				},
 				{
@@ -278,7 +278,7 @@
 				{
 					"op": "line",
 					"side": "N",
-					"tags": ["sideboard", "couch", "bookshelf", "armour_figure", "potted_tree"],
+					"tags": ["bookshelf", "couch", "stand_flag", "armour_figure", "chest"],
 					"again": true
 				},
 				{
@@ -311,7 +311,7 @@
 					"tag": "reading_table",
 					"chair": "couch",
 					"gap": 3,
-					"most": 3,
+					"most": 1,
 					"each": 999
 				},
 				{
@@ -618,12 +618,6 @@
 		"sideboard": {
 			"sizes": [
 				[2, 1]
-			],
-			"place": "wall"
-		},
-		"wine_rack": {
-			"sizes": [
-				[1, 1]
 			],
 			"place": "wall"
 		},

@@ -1,7 +1,10 @@
 extends SceneTree
-## Captures Job 3 first samples (1080x1920 phone portrait, close-up, and 22 FPS animated sequences):
-##   - Sample 3: Swamp Cave Room v1 (S5-13) — roots, slime, green light, black pools
-##   - Sample 4: Corrupted Oasis Room v1 (S5-14) — sandstone swallowed by black crystal, red & violet pulsing light
+## Captures Job 3 samples v3 (1080x1920 phone portrait, close-up, and 22 FPS animated sequences):
+##   - Sample 3: Swamp Cave Room v3 (S5-13) — real Ground3D swamp moss/mud ground, thick moss on walls,
+##     bioluminescent wall flora, 3 small pools giving off curling green swamp gas, Blair Witch ritual decor
+##   - Sample 4: Corrupted Oasis Room v3 (S5-14) — real Ground3D desert sand dunes, bright desert sunlight
+##     pouring through overhead canyon opening with real cast shadows, towering sandstone canyon walls,
+##     approved v5 desert flora, realistic soot/ash fire pits, and glossy black obsidian crystals
 ##
 ## Usage:
 ##   Godot --path . --audio-driver Dummy --resolution 1080x1920 --fixed-fps 22 \
@@ -16,7 +19,7 @@ func _out_dir() -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			return a.get_slice("=", 1)
-	return ProjectSettings.globalize_path("user://review_underground_v1")
+	return ProjectSettings.globalize_path("user://review_underground_v3")
 
 
 func _run() -> void:
@@ -31,9 +34,7 @@ func _run() -> void:
 	RenderingServer.global_shader_parameter_set("w3_voxel", 0.0)
 	RenderingServer.global_shader_parameter_set("w3_hero", Vector4.ZERO)
 	RenderingServer.global_shader_parameter_set("w3_rain", 0.0)
-	RenderingServer.global_shader_parameter_set("w3_live_sun", 0.0)
-	RenderingServer.global_shader_parameter_set("w3_sky", Vector3(0.02, 0.03, 0.04))
-	RenderingServer.global_shader_parameter_set("w3_sun", Vector3.ZERO)
+	RenderingServer.global_shader_parameter_set("w3_wind", Vector4(0.8, 0.6, 0.15, 0.15))
 
 	var scene_root := Node3D.new()
 	scene_root.name = "UndergroundReviewRoot"
@@ -45,6 +46,13 @@ func _run() -> void:
 	env_node.environment.background_color = Color(0.0, 0.0, 0.0)
 	env_node.environment.tonemap_exposure = 1.05
 	scene_root.add_child(env_node)
+
+	var sun := SkyClock.make_sun()
+	scene_root.add_child(sun)
+
+	var clock := SkyClock.new()
+	clock.sun = sun
+	clock.environment = env_node.environment
 
 	var rig := CameraRig3D.new()
 	rig.name = "CameraRig3D"
@@ -65,10 +73,19 @@ func _run() -> void:
 
 	var stats := {}
 
-	# --- SAMPLE 3: SWAMP CAVE ROOM v2 (S5-13) — full-screen 1080x1920 cavern vista ---
+	# --- SAMPLE 3: SWAMP CAVE ROOM v3 (S5-13) — Sealed damp mossy cavern with real Swamp Ground3D ---
+	clock.live_sun = false
+	sun.visible = false
+	RenderingServer.global_shader_parameter_set("w3_live_sun", 0.0)
+	RenderingServer.global_shader_parameter_set("w3_sky", Vector3(0.018, 0.046, 0.068))
+	RenderingServer.global_shader_parameter_set("w3_sun", Vector3.ZERO)
+	RenderingServer.global_shader_parameter_set("w3_sun_dir", Vector3(-0.4, -0.8, -0.4).normalized())
+	env_node.environment.background_color = Color(0.0, 0.0, 0.0)
+	env_node.environment.tonemap_exposure = 1.08
+
 	var bog := layer.build_swamp_cave_room(grid, 7)
 	var bog_center: Vector3 = bog.center
-	Iso3D.aim(rig.camera, bog_center + Vector3(0.0, 0.35, -0.1), 355.0)
+	Iso3D.aim(rig.camera, bog_center + Vector3(0.0, 0.35, -0.1), 365.0)
 	grid.step(0.1, Vector2(bog_center.x, bog_center.z))
 	for _w in 12:
 		layer.step(1.0 / 22.0)
@@ -90,8 +107,8 @@ func _run() -> void:
 	swamp_imgs[12].save_png(base + "/swamp_cave_v1_phone.png")
 	swamp_imgs.clear()
 
-	# Close-up shot on witch's cauldron, warm brazier, small dark bog puddle, and wet sculpted boulders!
-	Iso3D.aim(rig.camera, Vector3(13.0, 0.42, 13.4), 270.0)
+	# Close-up on witch's cauldron, Blair Witch stick effigies, candles, small pool with green gas, bioluminescent flora!
+	Iso3D.aim(rig.camera, Vector3(12.6, 0.45, 13.0), 255.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
@@ -103,10 +120,18 @@ func _run() -> void:
 	for _w in 6:
 		await process_frame
 
-	# --- SAMPLE 4: CORRUPTED OASIS ROOM v2 (S5-14) — full-screen cavernous sandy mountain valley ---
+	# --- SAMPLE 4: CORRUPTED OASIS ROOM v3.1 (S5-14) — Golden Desert Afternoon Sun pouring through Canyon Opening! ---
+	clock.live_sun = true
+	var day_sky := clock.at(16.4)  # dramatic golden desert sun casting crisp long canyon-cliff shadows across the sand dunes!
+	clock.apply(day_sky)
+	sun.visible = true
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 52.0
+	env_node.environment.background_color = Color(0.14, 0.10, 0.08)
+
 	var oasis := layer.build_corrupted_oasis_room(grid, 7)
 	var oasis_center: Vector3 = oasis.center
-	Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.45, -0.35), 405.0)
+	Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.45, -0.35), 425.0)
 	grid.step(0.1, Vector2(oasis_center.x, oasis_center.z))
 	for _w in 12:
 		layer.step(1.0 / 22.0)
@@ -128,8 +153,8 @@ func _run() -> void:
 	oasis_imgs[10].save_png(base + "/corrupted_oasis_v1_phone.png")
 	oasis_imgs.clear()
 
-	# Close-up shot on burned palm trees, burnt sand ember cracks, roaring fire, and black obsidian crystals!
-	Iso3D.aim(rig.camera, Vector3(13.0, 0.55, 12.6), 285.0)
+	# Close-up on sunlit desert sand dunes, approved v5 desert plants, scorched fire pit, smoke, & glossy obsidian crystals!
+	Iso3D.aim(rig.camera, Vector3(12.7, 0.55, 12.6), 260.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))

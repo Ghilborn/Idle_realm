@@ -1,22 +1,22 @@
 {
- "_note": "S5-13 Swamp Cave / Bog Grotto 3D dressing (scripts/world3d/bog_oasis_3d.gd, v2). Reuses finished Cave3D Mountains v6 rock walls & approved models recoloured/resized — ZERO new detailed models, ZERO low-poly stalagmites.",
+ "_note": "S5-13 Swamp Cave / Bog Grotto 3D dressing (scripts/world3d/bog_oasis_3d.gd, v3). Reuses real approved Swamp Ground3D (moss + wet mud), Mountains v6 cave walls coated in thick velvety moss, bioluminescent cyan-teal/emerald wall flora, 3 small dark water pools giving off green gas, and Blair Witch Project ritual decor — ZERO new detailed models.",
  "style_key": "swamp_cave",
  "lighting": {
-  "torch_color": [1.0, 0.52, 0.16],
-  "torch_power": 3.4,
-  "torch_reach": 6.8,
-  "cauldron_color": [0.22, 0.98, 0.36],
-  "cauldron_power": 2.4,
-  "cauldron_reach": 5.4,
-  "seep_color": [0.14, 0.52, 0.42],
-  "seep_power": 1.1,
-  "seep_reach": 4.8
+  "torch_color": [1.0, 0.54, 0.16],
+  "torch_power": 5.2,
+  "torch_reach": 8.6,
+  "cauldron_color": [0.18, 0.98, 0.44],
+  "cauldron_power": 3.2,
+  "cauldron_reach": 6.8,
+  "biolum_color": [0.10, 0.84, 0.92],
+  "biolum_power": 2.4,
+  "biolum_reach": 7.6
  },
  "missing_models": [
-  "Gnarled hanging & floor swamp cave roots (currently reusing angled weathered st_log_stack, st_wood_pile & st_mine_beam)",
-  "Bioluminescent bog rot fungi / giant mushroom clusters (bog_rot_fungi — no mushroom models in assets/world3d/pieces yet)",
-  "Hanging slime curtains & dripping bog moss drapes (currently using animated slime drip particles)",
-  "Rotting bog plank bridge / walkway pieces (bog_plank_walkway — currently reusing sunken st_log_stack)",
-  "Submerged swamp skull-in-sludge cluster (bog_skull_sludge — currently reusing cr_bones & de_skull beside dark puddles)"
+  "Dedicated Blair Witch hanging stick-effigy & bone-chime totem models (currently composed from simple primitive crossed twigs + gy_wood_cross_a/b, cr_skull_mounted, cr_candle_cluster, cr_cage, st_broom)",
+  "Giant bioluminescent swamp mushrooms & glowing cave fungi clusters (bog_rot_fungi — currently reusing glowing tr_bed_tall/white/rose, tr_bush_bloom & de_agave along mossy walls)",
+  "Gnarled hanging swamp cave roots & mossy vine curtains (currently using bog_moss_rock.gdshader vertical moss curtains & st_mine_beam)",
+  "Rotting bog plank walkway / marsh bridge pieces (bog_plank_walkway)",
+  "Submerged swamp skull-in-sludge cluster (bog_skull_sludge — currently reusing cr_bones & de_skull beside pools)"
  ]
 }

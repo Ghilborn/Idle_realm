@@ -1,10 +1,10 @@
 {
- "_note": "S5-14 Corrupted Oasis 3D dressing (scripts/world3d/bog_oasis_3d.gd, v2). Reuses towering Mountains v6 sandstone canyon cliffs, sculpted desert sand & burnt scorched ground, owner's high-res desert palms/joshua/agave/cacti charred with smoldering embers, live burning fire/smoke/embers, and black obsidian crystal clusters — ZERO new detailed models.",
+ "_note": "S5-14 Corrupted Oasis 3D dressing (scripts/world3d/bog_oasis_3d.gd, v3). Reuses real approved Desert Sand Dunes (Ground3D DESERT_SAND), bright overhead desert sunlight with real shadows, sunlit terracotta-sandstone Mountains v6 canyon walls (rock_kit.gdshader sandy=1), approved v5 high-detail desert flora (de_joshua, de_cactus_tall/barrel, de_agave, de_prickly_pear, de_skull), realistic soot/ash burn patches with live fires & dark smoke, and glossy volcanic black obsidian crystal clusters — ZERO new detailed models.",
  "style_key": "corrupted_oasis",
  "missing_models": [
-  "Dedicated charred/burned leafless desert palm & scorched root variants (currently reusing owner's de_palm_a/b, de_joshua, de_agave, de_cactus_barrel/tall with charred_flora.gdshader)",
-  "Jagged black obsidian crystal fin clusters erupting from sandstone cliffs (obsidian_fin_cyan_a/b — currently reusing obsidian-shaded mi_crystal_wall_a/b)",
+  "High-detail burned / charred leafless desert palm tree models (existing de_palm_a/b look too coarse compared to v5 desert plants; currently using approved v5 de_joshua, de_joshua_b, cacti, agaves & charred timber piles)",
+  "Jagged black obsidian crystal wall-burst spires swallowing sandstone cliffs (obsidian_fin_cyan_a/b — currently reusing obsidian-shaded mi_crystal_wall_a/b)",
   "Corrupted purple thorny desert vines (purple_vines_a/b/c)",
-  "Dedicated ruined desert sandstone colonnade & crumbling oasis arch pieces (ruin_arch_gate, ruin_colonnade — currently reusing sandstone-tinted cr_wall_arch & kit sandstone_parapet)"
+  "Crumbling desert sandstone temple arch & colonnade pieces (ruin_arch_gate, ruin_colonnade — currently reusing sunlit sandstone_parapet_a & sandstone_pier)"
  ]
 }

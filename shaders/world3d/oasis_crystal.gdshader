@@ -1,99 +1,68 @@
 shader_type spatial;
-// Black volcanic obsidian crystal shader with pulsing crimson & arcane violet veins (S5-14, BogOasis3D).
-// Applied directly onto existing sculpted crystal/stalagmite/peak meshes (mi_crystal_wall_a/b, mi_rock_stalag_a/b, mk_peak_a)
-// so sandstone halls appear swallowed by living dark glass — ZERO new detailed models needed.
+// Sunlit & Shadowed Volcanic Jet-Black Obsidian Crystal Shader (S5-14, BogOasis3D, v3.1).
+// Reuses existing mi_crystal_wall_a/b faceted crystal meshes:
+// - TRUE glossy jet-black volcanic obsidian glass (NEVER pastel pink/lavender in bright daylight!)
+// - Razor-crisp sunlit facet specular glints under DirectionalLight3D desert sun
+// - Deep molten crimson & arcane violet internal corruption veins pulsing ONLY in tight facet cracks!
 render_mode ambient_light_disabled, cull_back;
 
+global uniform vec3 w3_sky;
 global uniform vec4 w3_grid_rect;
 global uniform float w3_voxel;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 
-uniform vec3 glass_color : source_color = vec3(0.028, 0.020, 0.042);
-uniform vec3 vein_red : source_color = vec3(1.0, 0.12, 0.22);
-uniform vec3 vein_violet : source_color = vec3(0.62, 0.16, 1.0);
+uniform vec3 obsidian_base : source_color = vec3(0.008, 0.006, 0.014);
+uniform vec3 vein_red : source_color = vec3(1.15, 0.12, 0.08);
+uniform vec3 vein_violet : source_color = vec3(0.42, 0.10, 0.95);
 uniform float pulse_speed = 1.65;
-uniform float vein_power = 1.65;
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 
 varying vec3 world_pos;
 varying vec3 world_nrm;
-varying flat float seed_phase;
-varying flat float red_share;
-
-float h21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-
-float n2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
-		mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
-		f.y
-	);
-}
+varying vec3 local_pos;
+varying float v_phase;
+varying float v_hue_mix;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	seed_phase = INSTANCE_CUSTOM.x;
-	red_share = INSTANCE_CUSTOM.y;
+	local_pos = VERTEX;
+	v_phase = INSTANCE_CUSTOM.x;
+	v_hue_mix = INSTANCE_CUSTOM.y;
 }
 
 void fragment() {
-	vec3 at = world_pos;
 	vec3 wn = normalize(world_nrm);
+	vec3 at = world_pos;
 	if (w3_voxel > 0.0) {
 		at = floor(at / w3_voxel) * w3_voxel + w3_voxel * 0.5;
 	}
 
-	// Sharp faceted black volcanic glass micro-facets via triplanar ridge noise.
-	float f1 = n2(at.xz * 4.4 + at.y * 2.8);
-	float f2 = n2(at.xy * 8.5 - at.z * 6.2);
-	float crack = pow(clamp(1.0 - abs(f1 * 2.0 - 1.0), 0.0, 1.0), 8.5);
-	float crack2 = pow(clamp(1.0 - abs(f2 * 2.0 - 1.0), 0.0, 1.0), 7.5);
+	float fres = pow(1.0 - max(dot(wn, TO_CAMERA), 0.0), 3.4);
+	float pulse = 0.58 + 0.42 * sin(TIME * pulse_speed + v_phase * 6.2831853);
+	vec3 vein_col = mix(vein_violet, vein_red, v_hue_mix);
 
-	// Deep slow crimson/violet pulse travelling up the obsidian crystal spires.
-	float wave = 0.5 + 0.5 * sin(TIME * pulse_speed - at.y * 2.4 + seed_phase * 6.28318);
-	float sub_wave = 0.5 + 0.5 * sin(TIME * (pulse_speed * 1.73) + at.x * 1.4 - at.z * 1.1 + seed_phase * 11.1);
-	float pulse = 0.35 + 0.85 * pow(wave, 1.6) + 0.18 * sub_wave;
+	// Razor-thin internal corruption fissures (keep 90%+ of every facet unmistakably jet-black volcanic obsidian glass!).
+	float v1 = abs(sin(local_pos.y * 18.0 + local_pos.x * 13.0 - TIME * 0.9 + v_phase * 6.283));
+	float vein_crack = smoothstep(0.955, 0.996, v1);
+	float base_heat = smoothstep(0.18, 0.01, local_pos.y) * 0.16;
 
-	// LightGrid illumination (tone-mapped so black volcanic glass NEVER turns pastel white!).
-	vec2 g_uv = (at.xz + wn.xz * 0.22 - w3_grid_rect.xy) * w3_grid_rect.z;
-	float in_g = step(0.0, g_uv.x) * step(g_uv.x, 1.0) * step(0.0, g_uv.y) * step(g_uv.y, 1.0);
-	vec3 lamp_raw = texture(w3_grid, clamp(g_uv, vec2(0.0), vec2(1.0))).rgb * w3_grid_rect.w * in_g;
-	vec3 lamp = lamp_raw / (1.0 + dot(lamp_raw, vec3(0.30, 0.55, 0.15)) * 1.35);
+	vec3 rim_sheen = vec3(0.025, 0.022, 0.045) * fres;
+	vec3 internal = vein_col * (vein_crack * 1.15 + base_heat + fres * 0.06) * pulse;
 
-	// Razor-sharp Fresnel volcanic-glass edge reflection on pitch-black obsidian body.
-	float ndv = clamp(abs(dot(wn, TO_CAMERA)), 0.0, 1.0);
-	float fres = pow(1.0 - ndv, 3.6);
-	float facet_spec = pow(max(dot(wn, normalize(vec3(0.42, 0.82, 0.38))), 0.0), 42.0);
-
-	// Blend between deep crimson & arcane violet per crystal cluster + travelling heart glow.
-	vec3 vein_col = mix(vein_violet, vein_red, clamp(red_share + 0.22 * sin(at.y * 1.8 - TIME * 1.1), 0.0, 1.0));
-	float base_vein = (crack * 0.92 + crack2 * 0.55) * smoothstep(2.2, 0.1, at.y);
-	float edge_vein = fres * (0.24 + 0.45 * crack);
-
-	// TRUE BLACK OBSIDIAN: jet-black body (0.015), sharp glossy glass specular, thin pulsing crimson/violet fissures!
-	vec3 obs_body = vec3(0.014, 0.010, 0.022);
-	vec3 rim_shine = vein_col * edge_vein * (0.38 + 0.62 * pulse);
-	vec3 facet_glint = (lamp * 0.58 + vein_col * 0.18) * facet_spec;
-	vec3 internal_fire = vein_col * base_vein * pulse * 1.15;
-
-	// Soft top fade above 2.1m so crystal tips blend cleanly into cavern shadow if very tall.
-	float top_vis = 1.0 - smoothstep(2.15, 2.55, at.y);
-
-	ALBEDO = obs_body * top_vis;
+	ALBEDO = obsidian_base;
 	ROUGHNESS = 0.08;
-	SPECULAR = 0.92;
-	EMISSION = (obs_body * (vec3(0.22, 0.12, 0.32) + lamp * 0.45) + rim_shine + facet_glint + internal_fire) * top_vis;
+	SPECULAR = 1.0;
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	EMISSION = obsidian_base * 0.25 + rim_sheen + internal;
 }
 
 void light() {
-	// Sealed subterranean cavern; lit strictly via LightGrid + pulsing internal crystal energy.
+	// Crisp razor-sharp sunlit glassy specular glints on jet-black obsidian crystal facets!
+	vec3 c = LIGHT_COLOR * ATTENUATION / PI;
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c * 0.06;
+	vec3 h = normalize(LIGHT + VIEW);
+	float s = pow(max(dot(NORMAL, h), 0.0001), 140.0);
+	SPECULAR_LIGHT += s * c * 2.8;
 }

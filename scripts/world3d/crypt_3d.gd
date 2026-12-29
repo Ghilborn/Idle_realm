@@ -720,6 +720,10 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 
 	var boss_r_chk: Rect2i = snap.boss_room
 	var accent_cells: Array[Vector2i] = []
+	var stands := {}  # (cells with something against the wall: that wall stays plain there, owner 29 December)
+	for p: Dictionary in snap.props:
+		if bool(p.get("blocks", false)):
+			stands[p["cell"]] = true
 	for e: Dictionary in snap.edges:
 		var kind := String(e["kind"])
 		var d: Vector2i = e["dir"]
@@ -750,7 +754,9 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 			# Choose room-consistent wall kit (Boss vaults -> Castlestone; Grand Halls & Catacombs -> 191-tri Fieldstone + Castle pilasters!)
 			var use_castle_wall := is_boss_edge
 			var niche_pos := Vector3(u - in_v.x * 0.14, 0.0, v - in_v.y * 0.14)
-			var can_accent := (not too_close_accent) and (kind != "wall_torch")
+			var can_accent := (not too_close_accent) and (kind != "wall_torch") and not stands.has(c)
+			if stands.has(c + Vector2i(d.y, d.x)) or stands.has(c - Vector2i(d.y, d.x)):  # (a tomb is wider than its cell)
+				can_accent = false
 			var behind_throne_acc := is_boss_edge and absi(c.x - boss_r_chk.get_center().x) <= 1 and c.y <= boss_r_chk.position.y + 1
 			if behind_throne_acc:
 				can_accent = false
@@ -793,17 +799,17 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 		# Wall-mounted reworked 1024px PBR Google Colab torches, shackles & floor-foot bones!
 		# Strictly enforce (in_v.x + in_v.y) > 0.5 so NO torch is EVER mounted on a wall facing away from the screen!
 		var behind_throne := is_boss_edge and absi(c.x - boss_r_chk.get_center().x) <= 1 and c.y <= boss_r_chk.position.y + 1
-		if kind == "wall_torch" and is_tall and (in_v.x + in_v.y) > 0.5 and not behind_throne and not near_up_wall_cells.has(c):
+		if kind == "wall_torch" and is_tall and (in_v.x + in_v.y) > 0.5 and not behind_throne and not near_up_wall_cells.has(c) and not stands.has(c):
 			var tp := Vector2(u, v) + in_v * (0.04 if is_boss_edge else 0.07)
 			var tsc := 0.78
 			var tpos := Vector3(tp.x, 1.18, tp.y)
 			_add_inst(instances, "mi_torch_wall", tpos, yaw, Vector3(tsc, tsc, tsc))
 			var cup_world := tpos + Basis(Vector3.UP, yaw) * (Vector3(0.0, 0.3082, 0.2419) * tsc)
 			fx_flames.append({"pos": cup_world, "power": 1.08, "coal": false})
-		elif is_tall and placed_accent == "" and kind in ["wall_alcove", "wall_alcove_lit"] and posmod(dice / 5, 3) == 0:
+		elif is_tall and placed_accent == "" and kind in ["wall_alcove", "wall_alcove_lit"] and posmod(dice / 5, 3) == 0 and not stands.has(c):
 			var sp := Vector2(u, v) + in_v * 0.24
 			_add_inst(instances, "st_tomb_cross", Vector3(sp.x, 0.022, sp.y), yaw, Vector3(0.56, 0.56, 0.56))
-		elif is_tall and placed_accent == "":
+		elif is_tall and placed_accent == "" and not stands.has(c):
 			var dec := posmod(dice / 7, 100)
 			if dec < 7:
 				var sp := Vector2(u, v) + in_v * 0.07
@@ -1116,8 +1122,8 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 					break
 			if not has_room_brazier:
 				# Prefer open, unobstructed North back wall positions (never tucked behind West/South/East or archway walls!)
-				for wc: Vector2i in [Vector2i(ctr.x, r.position.y), Vector2i(r.position.x + 4, r.position.y), Vector2i(r.position.x + 6, r.position.y), Vector2i(r.position.x, ctr.y)]:
-					if rect.has_point(wc) and r.has_point(wc) and not occupied.has(wc):
+				for wc: Vector2i in [Vector2i(ctr.x, r.position.y), Vector2i(r.position.x + 4, r.position.y), Vector2i(r.position.x + 6, r.position.y), Vector2i(r.position.x, ctr.y), Vector2i(ctr.x + 1, r.position.y), Vector2i(ctr.x - 1, r.position.y), Vector2i(r.position.x, ctr.y + 1), Vector2i(r.position.x, ctr.y - 1)]:
+					if rect.has_point(wc) and r.has_point(wc) and not occupied.has(wc) and not accent_cells.has(wc):
 						var wdir: Vector2i = _wall_adj_dir.call(wc)
 						if wdir != Vector2i.ZERO:
 							occupied[wc] = true
@@ -1141,16 +1147,6 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 				if rect.has_point(ch_c) and ch_c != ctr and not occupied.has(ch_c):
 					occupied[ch_c] = true
 					_add_inst(instances, "cr_chandelier_fallen", Vector3(float(ch_c.x - rect.position.x) + 0.5, 0.020, float(ch_c.y - rect.position.y) + 0.5), 0.6, Vector3(0.88, 0.88, 0.88))
-			if r.size.x >= 8 and r.size.y >= 8:
-				for st_c: Vector2i in [Vector2i(r.position.x + 2, r.position.y), Vector2i(r.position.x + 1, r.position.y), Vector2i(r.position.x, r.position.y + 2)]:
-					if rect.has_point(st_c) and r.has_point(st_c) and not occupied.has(st_c):
-						occupied[st_c] = true
-						var st_u := float(st_c.x - rect.position.x) + 0.5
-						var st_v := float(st_c.y - rect.position.y) + 0.44
-						_add_inst(instances, "cr_angel_statue", Vector3(st_u, 0.018, st_v), 0.0, Vector3.ONE * 0.9)
-						_place_lit_candle.call(st_u + 0.42, st_v + 0.24, 0.5, 0.92, true)
-						break
-
 		if is_boss:
 			var th_c := Vector2i(ctr.x, r.position.y + 1)
 			if rect.has_point(th_c) and not occupied.has(th_c):
@@ -1171,14 +1167,6 @@ static func build_chunk_data(snap: Dictionary) -> Dictionary:
 						fx_flames.append({"pos": Vector3(bu, 0.855, bv), "power": 1.15, "brazier": true})
 						placed_wall_braziers.append(bc)
 						brazier_lights.append(Vector2(float(rect.position.x) + bu, float(rect.position.y) + bv))
-			for side: int in [-2, 2]:
-				for dy: int in [1, 2, 0]:
-					var st_c := Vector2i(ctr.x + side, r.position.y + dy)
-					if rect.has_point(st_c) and r.has_point(st_c) and not occupied.has(st_c):
-						occupied[st_c] = true
-						var gpid := "st_statue_knight" if side < 0 else "cr_angel_statue"
-						_add_inst(instances, gpid, Vector3(float(st_c.x - rect.position.x) + 0.5, 0.018, float(st_c.y - rect.position.y) + 0.45), 0.0, Vector3.ONE * (0.9 if gpid == "cr_angel_statue" else 0.58))
-						break
 			for gr_off: Vector2i in [Vector2i(-2, 0), Vector2i(2, 0), Vector2i(0, 2)]:
 				var gc := ctr + gr_off
 				if rect.has_point(gc) and r.has_point(gc) and not occupied.has(gc):

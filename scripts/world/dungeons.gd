@@ -1485,12 +1485,15 @@ static func _dress_boss_chamber(layout: Dictionary, room: Rect2i, doorways: Arra
 			break
 
 	# 1. Altar + sarcophagus framing the boss chest along the far back wall.
+	var west := Vector2i(room.position.x, room.get_center().y)
 	var altar_cands: Array[Vector2i] = [
+		west, west + Vector2i(0, -2), west + Vector2i(0, 2),
 		Vector2i(boss_chest.x - 2, room.position.y), Vector2i(boss_chest.x - 1, room.position.y),
 		Vector2i(room.position.x + 1, room.position.y), Vector2i(room.position.x, room.position.y),
 		Vector2i(room.position.x, room.position.y + 1),
 	]
 	var sarc_cands: Array[Vector2i] = [
+		west + Vector2i(0, -3), west + Vector2i(0, 3),
 		Vector2i(boss_chest.x + 2, room.position.y), Vector2i(boss_chest.x + 1, room.position.y),
 		Vector2i(room.end.x - 2, room.position.y), Vector2i(room.end.x - 1, room.position.y),
 		Vector2i(room.position.x, room.position.y + 2),
@@ -1506,7 +1509,7 @@ static func _dress_boss_chamber(layout: Dictionary, room: Rect2i, doorways: Arra
 
 	var altar_placed := false
 	for c in altar_cands:
-		if _try_place_blocking(layout, room, doorways, back_guard, blocking_cells, prop_cells, crypt_props, c, "altar", "S", false, true):
+		if _try_place_blocking(layout, room, doorways, back_guard, blocking_cells, prop_cells, crypt_props, c, "altar", "E" if c.x == room.position.x else "S", false, true):
 			altar_placed = true
 			break
 	if not altar_placed:
@@ -1516,7 +1519,7 @@ static func _dress_boss_chamber(layout: Dictionary, room: Rect2i, doorways: Arra
 
 	var sarc_placed := false
 	for c in sarc_cands:
-		if _try_place_blocking(layout, room, doorways, back_guard, blocking_cells, prop_cells, crypt_props, c, "sarcophagus", "S", false, true):
+		if _try_place_blocking(layout, room, doorways, back_guard, blocking_cells, prop_cells, crypt_props, c, "sarcophagus", "E" if c.x == room.position.x else "S", false, true):
 			sarc_placed = true
 			break
 	if not sarc_placed:
@@ -1526,29 +1529,10 @@ static func _dress_boss_chamber(layout: Dictionary, room: Rect2i, doorways: Arra
 
 	# 2. Flanking braziers near entrance (with interior corner fallbacks so Boss Chamber always glows).
 	var braziers := 0
-	var floor_cells: Dictionary = layout["floor_cells"]
-	if not doorways.is_empty():
-		var dc: Vector2i = doorways[0]
-		var in_d := Vector2i.ZERO
-		for d in _CARDINALS:
-			if floor_cells.has(dc - d) and not room.has_point(dc - d):
-				in_d = d
-				break
-		if in_d != Vector2i.ZERO:
-			var perp := Vector2i(absi(in_d.y), absi(in_d.x))
-			for side: int in [-2, 2]:
-				for step: int in [1, 2]:
-					var cand := dc + in_d * step + perp * side
-					if _try_place_blocking(layout, room, doorways, back_guard, blocking_cells, prop_cells, crypt_props, cand, "brazier", "", false, true):
-						braziers += 1
-						break
-	var corner_braziers: Array[Vector2i] = [
-		Vector2i(room.position.x + 1, room.end.y - 2),
-		Vector2i(room.end.x - 2, room.end.y - 2),
-		Vector2i(room.position.x + 1, room.position.y + 1),
-		Vector2i(room.end.x - 2, room.position.y + 1),
-		Vector2i(room.position.x, room.position.y),
-		Vector2i(room.end.x - 2, room.position.y),
+	var corner_braziers: Array[Vector2i] = [  # (north wall, either side of the throne, then the west wall: never loose on the floor)
+		Vector2i(room.get_center().x - 2, room.position.y), Vector2i(room.get_center().x + 2, room.position.y),
+		Vector2i(room.get_center().x - 3, room.position.y), Vector2i(room.get_center().x + 3, room.position.y),
+		Vector2i(room.end.x - 2, room.position.y), Vector2i(room.position.x, room.position.y + 1), Vector2i(room.position.x, room.end.y - 3),
 	]
 	for cb in corner_braziers:
 		if braziers >= 2:
@@ -1556,188 +1540,46 @@ static func _dress_boss_chamber(layout: Dictionary, room: Rect2i, doorways: Arra
 		if _try_place_blocking(layout, room, doorways, back_guard, blocking_cells, prop_cells, crypt_props, cb, "brazier", "", false, true):
 			braziers += 1
 
-	# 3. Perimeter pillar_tall colonnade, arena braziers, & iron_rail alcoves.
-	var is_grand := room.size.x >= 10 and room.size.y >= 10
-	if is_grand:
-		# Keep a generous open central arena (Chebyshev <= 2 around center) for the 3x Boss.
-		var arena_guard := hard_protected.duplicate()
-		_mark_chebyshev(arena_guard, room.get_center(), 2)
-		var ix := 2 if room.size.x <= 12 else 3
-		var iy := 2 if room.size.y <= 12 else 3
-		var x_left := room.position.x + ix
-		var x_right := room.end.x - 1 - ix
-		var y_top := room.position.y + iy
-		var y_bot := room.end.y - 1 - iy
-		# Symmetrical twin colonnade along the hall length.
-		var ys := _sym_steps(y_top, y_bot, 3)
-		for py in ys:
-			_try_place_blocking(layout, room, doorways, arena_guard, blocking_cells, prop_cells, crypt_props, Vector2i(x_left, py), "pillar_tall", "", true, true)
-			_try_place_blocking(layout, room, doorways, arena_guard, blocking_cells, prop_cells, crypt_props, Vector2i(x_right, py), "pillar_tall", "", true, true)
-		# Additional flanking braziers lighting the boss arena & dais.
-		var extra_braziers: Array[Vector2i] = [
-			Vector2i(x_left, room.get_center().y),
-			Vector2i(x_right, room.get_center().y),
-			Vector2i(room.position.x + 2, room.position.y + 2),
-			Vector2i(room.end.x - 3, room.position.y + 2),
-		]
-		var extra_b := 0
-		for eb in extra_braziers:
-			if extra_b >= 2:
-				break
-			if _try_place_blocking(layout, room, doorways, arena_guard, blocking_cells, prop_cells, crypt_props, eb, "brazier", "", false, true):
-				extra_b += 1
-		# Back dais flanking candle_stands + iron_rail alcoves & sarcophagus bay along back walls only
-		# (never on front cut-away stub edges x == end.x - 1 or y == end.y - 1).
-		_try_place_blocking(layout, room, doorways, back_guard, blocking_cells, prop_cells, crypt_props, Vector2i(boss_chest.x - 4, room.position.y), "candle_stand", "", false, true)
-		_try_place_blocking(layout, room, doorways, back_guard, blocking_cells, prop_cells, crypt_props, Vector2i(boss_chest.x + 4, room.position.y), "candle_stand", "", false, true)
-		var mid_y := room.get_center().y
-		var wx := room.position.x
-		_try_place_blocking(layout, room, doorways, hard_protected, blocking_cells, prop_cells, crypt_props, Vector2i(wx, mid_y), "sarcophagus", "E", false, true)
-		_try_place_blocking(layout, room, doorways, hard_protected, blocking_cells, prop_cells, crypt_props, Vector2i(wx, mid_y - 2), "iron_rail", "R", false, true)
-		_try_place_blocking(layout, room, doorways, hard_protected, blocking_cells, prop_cells, crypt_props, Vector2i(wx, mid_y + 2), "iron_rail", "R", false, true)
-		_try_place_blocking(layout, room, doorways, hard_protected, blocking_cells, prop_cells, crypt_props, Vector2i(room.position.x + 1, room.position.y), "iron_rail", "L", false, true)
-		_try_place_blocking(layout, room, doorways, hard_protected, blocking_cells, prop_cells, crypt_props, Vector2i(room.end.x - 2, room.position.y), "iron_rail", "L", false, true)
-	else:
-		var pillar_cands: Array[Vector2i] = [
-			Vector2i(room.position.x + 1, room.position.y + 1),
-			Vector2i(room.end.x - 2, room.position.y + 1),
-			Vector2i(room.position.x + 1, room.end.y - 2),
-			Vector2i(room.end.x - 2, room.end.y - 2),
-		]
-		for pc in pillar_cands:
-			_try_place_blocking(layout, room, doorways, hard_protected, blocking_cells, prop_cells, crypt_props, pc, "pillar_tall", "", true, true)
-		var rail_cands: Array = [
-			[Vector2i(room.position.x, room.get_center().y), "R"],
-			[Vector2i(room.position.x, room.position.y + 1), "R"],
-			[Vector2i(room.position.x + 1, room.position.y), "L"],
-			[Vector2i(room.end.x - 2, room.position.y), "L"],
-		]
-		var rails := 0
-		for rc: Array in rail_cands:
-			if rails >= 2:
-				break
-			if _try_place_blocking(layout, room, doorways, hard_protected, blocking_cells, prop_cells, crypt_props, rc[0], "iron_rail", String(rc[1]), false, true):
-				rails += 1
-		if room.size.x >= 7 and posmod(hash([seed_base, "boss_candle"]), 2) == 0:
-			_try_place_blocking(layout, room, doorways, hard_protected, blocking_cells, prop_cells, crypt_props, Vector2i(room.position.x, room.position.y + 2), "candle_stand", "", false, true)
+	# 3. The dead kings along the west wall, a pair of statues on the north wall wide of the throne.
+	for off: int in [-3, 3]:
+		_try_place_blocking(layout, room, doorways, hard_protected, blocking_cells, prop_cells, crypt_props, Vector2i(room.position.x, room.get_center().y + off), "sarcophagus", "E", false, true)
+	for off: int in [-4, 4]:
+		_try_place_blocking(layout, room, doorways, back_guard, blocking_cells, prop_cells, crypt_props, Vector2i(room.get_center().x + off, room.position.y), "statue", "S", true, true)
 
 
-## Symmetrical integer coordinates in `[lo, hi]` spaced by ~`step` (always includes `lo` and `hi` when `lo < hi`).
-static func _sym_steps(lo: int, hi: int, step: int) -> Array[int]:
-	var out: Array[int] = []
-	if hi < lo:
-		return out
-	if hi - lo < step:
-		out.append((lo + hi) / 2)
-		return out
-	var span := hi - lo
-	var n := maxi(2, roundi(float(span) / float(step)) + 1)
-	for i in n:
-		var v := lo + roundi(float(span) * float(i) / float(n - 1))
-		if out.is_empty() or out[out.size() - 1] != v:
-			out.append(v)
-	return out
-
-
-static func _dress_grand_hall(layout: Dictionary, room: Rect2i, ri: int, doorways: Array, protected: Dictionary,
-		blocking_cells: Dictionary, prop_cells: Dictionary, crypt_props: Array[Dictionary], seed_base: int) -> void:
-	# Monumental vaulted hall (width >= 10 and height >= 10): symmetrical twin colonnade of
-	# pillar_tall inset 2-3 tiles from walls, flanking braziers/candle_stands, sarcophagus bays
-	# along walls, and iron_rail accents — preserving wide walkable aisles & BFS connectivity.
-	var p0 := room.position
-	var p1 := room.end - Vector2i.ONE
-	var ix := 2 if room.size.x <= 12 else 3
-	var iy := 2 if room.size.y <= 12 else 3
-	var along_y := room.size.y >= room.size.x
-	var broken_pick := posmod(hash([seed_base, "grand_brk", ri]), 7)
-	var pidx := 0
-	if along_y:
-		var ys := _sym_steps(p0.y + iy, p1.y - iy, 3)
-		for py in ys:
-			for px: int in [p0.x + ix, p1.x - ix]:
-				var pk := "pillar_broken" if pidx == broken_pick else "pillar_tall"
-				_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(px, py), pk, "", pk == "pillar_tall", false)
-				pidx += 1
-	else:
-		var xs := _sym_steps(p0.x + ix, p1.x - ix, 3)
-		for px in xs:
-			for py: int in [p0.y + iy, p1.y - iy]:
-				var pk := "pillar_broken" if pidx == broken_pick else "pillar_tall"
-				_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(px, py), pk, "", pk == "pillar_tall", false)
-				pidx += 1
-
-	# Flanking braziers & candle_stands lighting the central nave and side galleries.
-	var ctr := room.get_center()
-	var brazier_cands: Array[Vector2i] = [
-		Vector2i(p0.x + ix, ctr.y), Vector2i(p1.x - ix, ctr.y),
-		Vector2i(ctr.x, p0.y + iy), Vector2i(ctr.x, p1.y - iy),
-	]
-	var placed_b := 0
-	for bc in brazier_cands:
-		if placed_b >= 2:
-			break
-		if _try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, bc, "brazier", "", false, false):
-			placed_b += 1
-	for cc: Vector2i in [Vector2i(p0.x + 1, p0.y + 1), Vector2i(p1.x - 1, p0.y + 1)]:
-		_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, cc, "candle_stand", "", false, false)
-
-	# Symmetrical sarcophagus bays along back walls only (never on front cut-away stub edges).
-	var open_idx := posmod(hash([seed_base, "grand_open", ri]), 5)
-	var back_xs := _sym_steps(p0.x + 2, p1.x - 2, 4)
-	for i in back_xs.size():
-		var sk := "sarcophagus_open" if i == open_idx else "sarcophagus"
-		_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(back_xs[i], p0.y), sk, "S", false, false)
-	var side_ys := _sym_steps(p0.y + 3, p1.y - 3, 4)
-	for sy in side_ys:
-		_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p0.x, sy), "sarcophagus", "E", false, false)
-
-	# Iron rail accents framing back-wall bays only (never clipping front cut-away stubs).
-	var rail_cands: Array = [
-		[Vector2i(p0.x, p0.y + 2), "R"], [Vector2i(p0.x, p1.y - 2), "R"],
-		[Vector2i(p0.x + 1, p0.y), "L"], [Vector2i(p1.x - 2, p0.y), "L"],
-	]
-	var rails := 0
-	for rc: Array in rail_cands:
-		if rails >= 4:
-			break
-		if _try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, rc[0], "iron_rail", String(rc[1]), false, false):
-			rails += 1
+## What a crypt room is for, and how it is laid out (owner, 29 December: a layout that makes sense, nothing in front of a wall piece). Each row is one
+## back wall: [steps from the middle of that wall, kind]. The long middle of the room stays clear.
+const CRYPT_ROOMS := {
+	"tomb": [[[0, "sarcophagus"], [-2, "statue"], [2, "statue"], [-4, "candle_stand"], [4, "candle_stand"]], [[0, "brazier"], [-3, "urn"], [3, "urn"]]],
+	"chapel": [[[0, "altar"], [-1, "candle_stand"], [1, "candle_stand"], [-3, "statue"], [3, "statue"]], [[-2, "sarcophagus"], [2, "sarcophagus"], [0, "brazier"]]],
+	"burial": [[[0, "sarcophagus"], [-3, "sarcophagus"], [3, "sarcophagus_open"]], [[0, "candle_stand"], [-3, "sarcophagus"], [3, "sarcophagus"]]],
+	"prison": [[[0, "cell_bars"], [-2, "cell_bars"], [2, "cell_bars"]], [[0, "brazier"], [2, "bones_1"], [-2, "bones_2"]]],
+	"bones": [[[0, "sarcophagus_open"], [-2, "urn"], [2, "urn"], [-3, "urn"], [3, "urn"]], [[0, "brazier"], [-2, "bones_1"], [2, "urn"]]],
+}
+const CRYPT_ORDER := ["tomb", "burial", "prison", "chapel", "bones"]
 
 
 static func _dress_large_room(layout: Dictionary, room: Rect2i, ri: int, doorways: Array, protected: Dictionary,
 		blocking_cells: Dictionary, prop_cells: Dictionary, crypt_props: Array[Dictionary], seed_base: int) -> void:
-	if room.size.x >= 10 and room.size.y >= 10:
-		_dress_grand_hall(layout, room, ri, doorways, protected, blocking_cells, prop_cells, crypt_props, seed_base)
-		return
-	var theme := posmod(hash([seed_base, "theme", ri]), 4)
-	var p0 := room.position
-	var p1 := room.end - Vector2i.ONE
-	var inset: Array[Vector2i] = [
-		Vector2i(p0.x + 1, p0.y + 1), Vector2i(p1.x - 1, p0.y + 1),
-		Vector2i(p0.x + 1, p1.y - 1), Vector2i(p1.x - 1, p1.y - 1),
-	]
-	match theme:
-		0:  # Crypt vault: pillars + sarcophagus + brazier
-			for i in inset.size():
-				var pkind := "pillar_broken" if (i == 2 and posmod(hash([seed_base, "brk", ri]), 2) == 0) else "pillar_tall"
-				_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, inset[i], pkind, "", pkind == "pillar_tall", false)
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(room.get_center().x, p0.y), "sarcophagus", "S", false, false)
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p0.x, room.get_center().y), "brazier", "", false, false)
-		1:  # Burial chamber: sarcophagi + candle_stand + iron_rail
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p0.x + 1, p0.y), "sarcophagus", "S", false, false)
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p1.x - 1, p0.y), "sarcophagus_open", "S", false, false)
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p0.x, p0.y + 2), "candle_stand", "", false, false)
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p0.x, room.get_center().y), "iron_rail", "R", false, false)
-		2:  # Holding / ossuary: cell_bars along back wall + brazier + broken pillar
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p0.x + 1, p0.y), "cell_bars", "S", true, false)
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p0.x + 2, p0.y), "cell_bars", "S", true, false)
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, inset[1], "brazier", "", false, false)
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, inset[3], "pillar_broken", "", false, false)
-		_:  # Pillared hall: symmetric pillars + candle_stand / brazier
-			for i in inset.size():
-				_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, inset[i], "pillar_tall", "", true, false)
-			var light_kind := "brazier" if posmod(ri, 2) == 0 else "candle_stand"
-			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p0.x, p0.y), light_kind, "", false, false)
+	var kind: String = CRYPT_ORDER[posmod(seed_base + ri, CRYPT_ORDER.size())]
+	var north := Vector2i(room.get_center().x, room.position.y)
+	var west := Vector2i(room.position.x, room.get_center().y)
+	# The main thing stands against the wall that has no doorway in its middle.
+	var swap := protected.has(north) and not protected.has(west)
+	for wall in 2:
+		var on_north := (wall == 0) != swap
+		for e: Array in CRYPT_ROOMS[kind][wall]:
+			var c := north + Vector2i(e[0], 0) if on_north else west + Vector2i(0, e[0])
+			if c == room.position:
+				continue  # (the corner belongs to both walls)
+			var what := String(e[1])
+			if what.begins_with("bones"):
+				if room.has_point(c) and not prop_cells.has(c) and not protected.has(c):
+					prop_cells[c] = true
+					crypt_props.append({"cell": c, "kind": what, "facing": "", "blocks": false, "tall": false, "boss": false,
+						"u": float(c.x), "v": float(c.y), "dir": Vector2i.ZERO})
+				continue
+			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, c, what, "S" if on_north else "E", what in ["statue", "cell_bars"], false)
 
 
 # --- Swamp Cave architecture (`style == "swamp_cave"`, wet floor variation + `bog_dungeon` props) ---

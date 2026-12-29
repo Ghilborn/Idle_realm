@@ -525,4 +525,4 @@ func own_home() -> void:
 					_check(h.rect.has_point(c) and not gone.has(c), "%s: %s stands free at %s" % [d.id, p.tag, c])
 					gone[c] = true
 			if f.level == 0:
-				_check(tags.has("hearth") and tags.has("table"), "%s: a fire and a table: %s" % [d.id, tags.keys()])
+				_check((tags.has("hearth") != tags.has("forge")) and tags.has("table"), "%s: one fire and a table: %s" % [d.id, tags.keys()])

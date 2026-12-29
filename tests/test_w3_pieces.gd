@@ -13,6 +13,7 @@ func _init(the_runner: Object) -> void:
 func cases() -> Array:
 	return [["world3d: things.json names pieces that there are", names], ["world3d: no pale ring round a thing: what stands solid fills its foot", feet], ["world3d: a fence runs from post to post round its corners and has one gate", fences], ["world3d: a planted island gets its trees and loses them", island],
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
+		["world3d: the market takes its wares in for the night, one stall after another", market],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
 		["world3d: nothing stands before a street door: no post of a porch, horse post or tub", doorways],
 		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
@@ -43,6 +44,18 @@ func feet() -> void:
 					if body.intersect_ray(Vector3(q.x, 0.03, q.y), Vector3(0.612, 0.5, 0.612).rotated(Vector3.UP, TAU * turn / 4.0)).is_empty():
 						bare += 1
 			_check(bare <= 28, "%s: %d%% of the edge of its foot at %s, %s is bare ground" % [id, bare * 100 / 128, p[0], p[1]])
+
+
+func market() -> void:
+	var early := 0
+	for i in 40:
+		var c := Vector2i(i * 3, i * 7)
+		_check(not PieceLayer.shut(12.0, c) and not PieceLayer.shut(20.0, c), "the stall at %s is shut by day" % c)
+		_check(PieceLayer.shut(22.0, c) and PieceLayer.shut(3.0, c), "the stall at %s sells at night" % c)
+		early += int(PieceLayer.shut(21.0, c))
+	_check(early > 5 and early < 35, "%d of 40 stalls are shut at nine: not one after another" % early)
+	for kind: String in ["stall_shut", "stall_open_shut"]:
+		_check(PieceLayer.cfg().props.has(kind), "nothing stands for " + kind)
 
 
 func names() -> void:

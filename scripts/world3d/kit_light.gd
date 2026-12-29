@@ -20,6 +20,7 @@ const STANDS := ["table", "round_table", "booth", "long_table", "side_table", "s
 	"enchanter_table", "fletching_bench", "chest", "strongbox", "barrel"]  # what may carry the room's candle, the best first
 const ISLES := ["goods_table", "work_table"]  # and in new worlds, after a counter (rank 9). Not in STANDS: its order is what the numbers below go by
 const OTHERS := {"nightstand": 5, "desk": 3, "kitchen_table": 4, "workbench": 9}  # and in the furnished houses of new worlds
+const STICKS := ["floor_light"]
 const STACKS := ["crate_stack", "keg_stack", "barrel_stack", "isle_crates", "log_pile", "sack_pile"]  # and where there is nothing else
 const TALL := ["shelf", "bookshelf", "wardrobe", "weapon_rack", "tool_rack", "saddle_rack", "armour_stand", "forge", "bellows", "smelter", "oven", "cooking_pot", "hearth", "smoker",
 	"loom", "mirror", "hutch", "washstand", "stove", "keg", "bunk", "timber_stack", "fish_rack", "net_rack"]  # no lantern hangs behind these
@@ -79,6 +80,19 @@ static func plan(floor_: Dictionary, corner: Vector2i, from: Vector2i, tops: Dic
 			for l in out:
 				if l.room == r.id:
 					l.power *= BLEACH / most
+	for f: Dictionary in floor_.get("furniture", []):  # (a tall candlestick burns: the halls of new worlds)
+		if f.tag in STICKS and out.size() < MOST and out.all(func(l: Dictionary) -> bool: return Vector2(l.at.x, l.at.z).distance_to(_middle(f, corner)) > 3.2):
+			var p := _middle(f, corner)
+			var stick := {"by": "stick", "group": "B", "at": Vector3(p.x, 1.55, p.y), "power": 1.9, "flame": 2.2, "size": 1.0, "tag": f.tag, "turn": 0.0, "piece": f.id, "room": f.room, "main": false, "focal": false, "reach": 6.0}
+			var share := 1.0  # (as much of it as the tables near it bear)
+			for t: Dictionary in floor_.get("furniture", []):
+				if t.room == f.room and rank(t.tag) >= 0:
+					var more := at_place(stick, _middle(t, corner))
+					if more > 0.0:
+						share = minf(share, (BLEACH - sum_at(out, f.room, _middle(t, corner))) / more)
+			if share > 0.25:
+				stick.power *= share
+				out.append(stick)
 	return out
 
 

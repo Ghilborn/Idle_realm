@@ -1,0 +1,175 @@
+{
+	"about": "The warriors' guild: a hall to train in, spears and shields in rows, the hall of arms.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "armoury_hall",
+	"shut": ["bedroom", "office", "bunk_room"],
+	"floor": "flagstone",
+	"rooms": {
+		"training_hall": {
+			"focal": ["hearth"],
+			"stations": ["training_dummy"],
+			"corners": ["armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["stand_flag@N", "weapon_rack@N", "armour_figure@W", "weapon_rack@W", "bench@N@far", "weapon_rack@N", "bench@W@far"],
+			"front": ["low_crates", "floor_light", "floor_light"],
+			"small": [],
+			"fill": 0.45,
+			"may_move": true
+		},
+		"armoury_hall": {
+			"rows": ["display_swords"],
+			"corners": ["armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "armour_figure@W", "steel_bars@N", "chest@W"],
+			"front": ["low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["display_swords", "display_swords", "display_swords", "display_swords"],
+			"isle_cells": 12,
+			"open": ["display_swords", "training_dummy", "display_swords"]
+		},
+		"office": {
+			"focal": ["desk"],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair"],
+			"isle_cells": 10,
+			"open": ["table", "reading_chair"]
+		},
+		"bunk_room": {
+			"stations": ["bunk", "bunk"],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["chest@N", "chest@W", "weapon_rack@N"],
+			"small": [],
+			"fill": 0.62
+		},
+		"storeroom": {
+			"rows": ["display_swords"],
+			"corners": ["armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "armour_figure@W", "steel_bars@N", "chest@W"],
+			"front": ["low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"stand_flag": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"steel_bars": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"armour_figure": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"display_swords": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"office": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"common": 1
+		},
+		"sides": {
+			"training_hall": {
+				"N": ["shield_swords_m@1.1", "skull_mounted_m@1.2", "shield_swords_m@1.1", "tapestry_m@0.6"],
+				"W": ["shield_swords_m@1.1", "tapestry_m@0.6", "skull_mounted_m@1.2"]
+			},
+			"armoury_hall": {
+				"N": ["home_blade_wall", "home_spear_wall"],
+				"W": ["home_blade_wall"]
+			},
+			"office": {
+				"N": ["portrait_man_m@1.1"],
+				"W": ["shield_swords_m@1.1"]
+			}
+		}
+	}
+}

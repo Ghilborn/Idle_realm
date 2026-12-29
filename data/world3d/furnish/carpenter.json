@@ -1,0 +1,242 @@
+{
+	"about": "The carpenter: two big benches in the middle, planks and logs along the back, a wall of tools.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "storeroom",
+	"shut": ["bedroom"],
+	"rooms": {
+		"workshop": {
+			"rows": ["workbench", "workbench"],
+			"corners": ["log_pile"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["timber_stack@N", "log_pile@W", "timber_stack@W", "crate_stack@N", "log_pile@N"],
+			"front": ["low_crates", "barrow", "low_crates", "rope_coil"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["workbench", "workbench", "workbench", "workbench"],
+			"isle_cells": 20,
+			"open": ["workbench", "work_table", "low_crates"]
+		},
+		"shop_floor": {
+			"focal": ["counter"],
+			"corners": ["shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["desk@N", "shelf@N", "crate_stack@W", "shelf@W"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.62,
+			"middle": ["work_table", "work_table", "work_table", "work_table"],
+			"isle_cells": 16,
+			"open": ["goods_table", "low_crates"]
+		},
+		"storeroom": {
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
+			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"with": [
+				{
+					"tag": "nightstand",
+					"at": "head",
+					"of": "bed"
+				},
+				{
+					"tag": "chest",
+					"at": "foot",
+					"of": "bed"
+				}
+			],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["washstand@W", "desk@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair", "chest_low"],
+			"isle_cells": 10,
+			"open": ["reading_chair", "chest_low", "floor_light"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"cask_rack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"goods_table": {
+			"sizes": [
+				[3, 1],
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"workbench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"barrow": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"unique": true
+		},
+		"log_pile": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"rope_coil": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"work_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"shop_floor": 1.0,
+			"bedroom": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"sides": {
+			"workshop": {
+				"N": ["home_tool_wall@0", "home_tool_wall@0", "home_tool_wall@0"],
+				"W": ["home_tool_wall@0", "home_tool_wall@0"]
+			},
+			"shop_floor": {
+				"N": ["clock_m@1.1", "shelf_plain_m@1.2"],
+				"W": ["shelf_plain_m@1.2"]
+			},
+			"storeroom": {
+				"N": ["home_herb_rail", "shelf_plain_m@1.2"],
+				"W": ["shelf_bottles_m@1.15"]
+			},
+			"bedroom": {
+				"W": ["", "portrait_man_m@1.1"],
+				"N": ["tapestry_m@0.6"]
+			}
+		}
+	}
+}

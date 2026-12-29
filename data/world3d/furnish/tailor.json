@@ -1,0 +1,226 @@
+{
+	"about": "The tailor: loom and spinning wheel at the back, bolts of cloth as blocks of colour, a cutting table, the mirror in the fitting corner.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "fitting_room",
+	"shut": ["bedroom"],
+	"move_all": ["loom_room"],
+	"rooms": {
+		"loom_room": {
+			"stations": ["loom", "spinning_wheel"],
+			"group": [
+				{
+					"tag": "work_table",
+					"from_cells": 12
+				}
+			],
+			"corners": ["cloth_shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["cloth_shelf@N", "cloth_bolts@W", "cloth_shelf@W", "cloth_bolts@N"],
+			"front": ["baskets", "low_crates", "baskets"],
+			"small": [],
+			"fill": 0.62,
+			"may_move": true,
+			"needs": ["loom"],
+			"middle": ["cloth_table", "cloth_table", "cloth_table", "cloth_table"],
+			"isle_cells": 16,
+			"open": ["cloth_table", "dress_form", "baskets"]
+		},
+		"fitting_room": {
+			"group": [
+				{
+					"tag": "reading_chair"
+				}
+			],
+			"corners": ["cloth_shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["mirror@N", "cloth_shelf@N", "cloth_bolts@W", "cloth_shelf@W"],
+			"front": ["dress_form", "baskets"],
+			"small": [],
+			"fill": 0.66,
+			"middle": ["dress_form", "dress_form", "dress_form", "dress_form"],
+			"isle_cells": 7,
+			"open": ["dress_form", "cloth_table", "dress_form"]
+		},
+		"shop_floor": {
+			"focal": ["counter"],
+			"corners": ["cloth_shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["cloth_shelf@N", "cloth_shelf@W", "cloth_bolts@N", "cloth_shelf@N"],
+			"front": ["dress_form", "baskets", "dress_form"],
+			"small": [],
+			"fill": 0.64,
+			"middle": ["cloth_table", "cloth_table", "cloth_table", "cloth_table"],
+			"isle_cells": 14,
+			"open": ["goods_table", "low_crates"]
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"with": [
+				{
+					"tag": "nightstand",
+					"at": "head",
+					"of": "bed"
+				},
+				{
+					"tag": "chest",
+					"at": "foot",
+					"of": "bed"
+				}
+			],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["washstand@W", "desk@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair", "chest_low"],
+			"isle_cells": 10,
+			"open": ["reading_chair", "chest_low", "floor_light"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"baskets": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"goods_table": {
+			"sizes": [
+				[3, 1],
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"cloth_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"dress_form": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"cloth_shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"cloth_bolts": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"work_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"fitting_room": 1.0,
+			"shop_floor": 1.0,
+			"bedroom": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"sides": {
+			"fitting_room": {
+				"N": ["tapestry_m@0.6", "portrait_woman_m@1.1"],
+				"W": ["tapestry_m@0.6"]
+			},
+			"loom_room": {
+				"N": ["home_coat_hooks", "tapestry_m@0.6"],
+				"W": ["home_coat_hooks"]
+			},
+			"shop_floor": {
+				"N": ["home_coat_hooks"],
+				"W": ["tapestry_m@0.6"]
+			},
+			"bedroom": {
+				"W": ["", "portrait_man_m@1.1"],
+				"N": ["tapestry_m@0.6"]
+			}
+		}
+	}
+}

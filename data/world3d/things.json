@@ -89,6 +89,8 @@
 		"crates": [["st_crates", 0.0, 0.0, 0.0, 1.0]],
 		"stall": [["st_stall", 0.0, 0.0, 0.0, 1.0], ["st_stall_goods", 0.0, 0.0, 0.0, 1.0], ["st_stall_stores", 0.0, 0.0, 0.0, 1.0]],
 		"stall_empty": [["st_stall", 0.0, 0.0, 0.0, 1.0]],
+		"stall_shut": [["st_stall", 0.0, 0.0, 0.0, 1.0]],
+		"stall_open_shut": [["st_stall_open", 0.0, 0.0, 0.0, 1.0]],
 		"stall_open": [["st_stall_open", 0.0, 0.0, 0.0, 1.0], ["st_stall_open_goods", 0.0, 0.0, 0.0, 1.0], ["st_stall_stores", 0.0, 0.0, 0.0, 1.0]],
 		"stall_hero": [["st_stall", 0.0, 0.0, 0.0, 1.0], ["st_stall_goods", 0.0, 0.0, 0.0, 1.0], ["st_stall_stores", 0.0, 0.0, 0.0, 1.0], ["st_stall_flags", 0.0, 0.0, 0.0, 1.0]],
 		"stall_hero_empty": [["st_stall", 0.0, 0.0, 0.0, 1.0], ["st_stall_flags", 0.0, 0.0, 0.0, 1.0]],

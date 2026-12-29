@@ -1,0 +1,294 @@
+{
+	"about": "A farmer's house: one great kitchen under one roof with the bedrooms, the fire on the back wall, a long table with bread, the farm at the door: seed drawers, tools, sacks and baskets.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"layout": [
+		{
+			"type": "living_room",
+			"min_cells": 14,
+			"count": 1
+		},
+		{
+			"type": "bedroom",
+			"min_cells": 6,
+			"count": 2,
+			"floor": "upper",
+			"stories": 2
+		},
+		{
+			"type": "bedroom",
+			"min_cells": 8,
+			"count": 1,
+			"floor": "ground",
+			"stories": 1,
+			"shaped": false,
+			"from_cells": 34,
+			"corner": [
+				[4, 4],
+				[4, 3],
+				[3, 4],
+				[3, 3]
+			]
+		},
+		{
+			"type": "bedroom",
+			"min_cells": 6,
+			"count": 1,
+			"floor": "ground",
+			"stories": 1,
+			"shaped": true
+		}
+	],
+	"wing_room": "kitchen",
+	"shut": ["bedroom"],
+	"rooms": {
+		"living_room": {
+			"focal": ["hearth"],
+			"beside": ["log_pile"],
+			"group": [
+				{
+					"tag": "table",
+					"seat": "chair",
+					"seats": 4,
+					"bench": "dining_bench"
+				}
+			],
+			"corners": ["hutch", "grain_sacks", "jar_shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["seed_drawers@W@far", "hutch@N", "grain_sacks@W@far", "jar_shelf@N", "grain_sacks@W", "crate_stack@N@far", "jar_shelf@W"],
+			"then": [
+				{
+					"tag": "kitchen_table",
+					"at": "before",
+					"of": "hutch",
+					"from_cells": 26
+				}
+			],
+			"front": ["baskets", "grain_barrel", "baskets", "low_crates", "grain_barrel", "baskets"],
+			"small": [],
+			"fill": 0.8,
+			"one_room": ["bed"],
+			"may_move": true,
+			"middle": ["kitchen_table", "kitchen_table", "kitchen_table", "kitchen_table"],
+			"isle_cells": 26,
+			"open": ["table", "reading_chair", "floor_light"]
+		},
+		"kitchen": {
+			"group": [
+				{
+					"tag": "kitchen_table",
+					"from_cells": 6
+				}
+			],
+			"corners": ["hutch", "jar_shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["jar_shelf@W", "hutch@N", "grain_sacks@N"],
+			"front": ["grain_barrel", "baskets", "baskets"],
+			"small": [],
+			"fill": 0.95,
+			"open": ["goods_table", "work_table", "low_crates", "goods_table"]
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"with": [
+				{
+					"tag": "nightstand",
+					"at": "head",
+					"of": "bed"
+				},
+				{
+					"tag": "chest",
+					"at": "foot",
+					"of": "bed"
+				}
+			],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["washstand@W", "desk@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair", "chest_low"],
+			"isle_cells": 10,
+			"open": ["reading_chair", "chest_low", "floor_light"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"hutch": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"dining_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"kitchen_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"unique": true
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"baskets": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"goods_table": {
+			"sizes": [
+				[3, 1],
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"log_pile": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"jar_shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"seed_drawers": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"work_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"bedroom": 1.0,
+			"living_room": 0.3
+		},
+		"floor": {
+			"living_room": 0.8
+		},
+		"walls": {},
+		"dressing": {
+			"poor": 3,
+			"common": 5
+		},
+		"sides": {
+			"living_room": {
+				"W": ["home_herb_rail", "home_tool_wall@0", "home_herb_rail"],
+				"W_end": ["home_coat_hooks"],
+				"N": ["home_herb_rail", "shelf_plain_m@1.25"],
+				"N_end": ["home_tool_wall@0"]
+			},
+			"kitchen": {
+				"W": ["home_herb_rail"],
+				"N": ["shelf_bottles_m@1.15", "home_herb_rail"]
+			},
+			"bedroom": {
+				"W": ["", "portrait_man_m@1.1"],
+				"N": ["tapestry_m@0.6"]
+			}
+		}
+	}
+}

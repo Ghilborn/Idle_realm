@@ -1,0 +1,371 @@
+{
+	"about": "The castle: the long tables of the great hall, the throne at the end of its carpet, the guards, the great kitchen.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "storeroom",
+	"shut": ["bedroom", "treasury"],
+	"floor": "flagstone",
+	"instead": {
+		"dungeon_cells": "storeroom",
+		"barracks_room": "armoury_hall"
+	},
+	"once": {
+		"throne_room": "great_hall"
+	},
+	"move_all": ["throne_room", "great_hall", "kitchen"],
+	"rooms": {
+		"great_hall": {
+			"focal": ["hearth"],
+			"rows": ["long_board", "long_board", "long_board", "long_board", "long_board"],
+			"corners": ["armour_figure", "floor_light"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["hutch@N", "armour_figure@W", "floor_light@N", "cask_rack@W", "armour_figure@N", "floor_light@W"],
+			"front": ["floor_light", "floor_light", "floor_light"],
+			"small": [],
+			"fill": 0.5,
+			"row_gap": 3,
+			"row_twice": 90,
+			"row_bench": "dining_bench",
+			"may_move": true
+		},
+		"throne_room": {
+			"focal": ["throne"],
+			"corners": ["stand_flag", "stand_flag", "armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["armour_figure@N", "floor_light@N", "armour_figure@W", "floor_light@W"],
+			"front": ["floor_light", "floor_light"],
+			"small": [],
+			"fill": 0.4,
+			"aisle": {
+				"tag": "floor_light",
+				"first": 2,
+				"step": 3,
+				"pairs": 3
+			},
+			"may_move": true
+		},
+		"gatehouse": {
+			"group": [
+				{
+					"tag": "gaming_table",
+					"seat": "chair",
+					"seats": 3
+				}
+			],
+			"corners": ["weapon_rack", "cask_rack"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "cask_rack@W", "desk@N"],
+			"front": ["grain_barrel", "low_crates"],
+			"small": [],
+			"fill": 0.62
+		},
+		"armoury_hall": {
+			"rows": ["display_swords"],
+			"corners": ["armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "armour_figure@W", "steel_bars@N", "chest@W"],
+			"front": ["low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"may_move": false,
+			"open": ["display_swords", "training_dummy", "display_swords"]
+		},
+		"kitchen": {
+			"focal": ["stove"],
+			"group": [
+				{
+					"tag": "kitchen_table"
+				}
+			],
+			"corners": ["hutch"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["hutch@N", "jar_shelf@W", "cask_rack@N", "grain_sacks@W"],
+			"front": ["grain_barrel", "baskets", "baskets"],
+			"small": [],
+			"fill": 0.7,
+			"may_move": true,
+			"open": ["goods_table", "work_table", "low_crates", "goods_table"]
+		},
+		"treasury": {
+			"corners": ["strongbox"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["open_chest@N", "strongbox@W", "strongbox@N", "open_chest@W"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["chest_low", "chest_low", "chest_low", "chest_low"],
+			"isle_cells": 6
+		},
+		"storeroom": {
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
+			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		},
+		"royal_chambers": {
+			"stations": ["bed"],
+			"with": [
+				{
+					"tag": "nightstand",
+					"at": "head",
+					"of": "bed"
+				},
+				{
+					"tag": "chest",
+					"at": "foot",
+					"of": "bed"
+				}
+			],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["washstand@W", "desk@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"small": [],
+			"fill": 0.6
+		}
+	},
+	"pieces": {
+		"long_board": {
+			"sizes": [
+				[3, 1],
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"hutch": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"dining_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"kitchen_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"unique": true
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"baskets": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"stove": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"cask_rack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"goods_table": {
+			"sizes": [
+				[3, 1],
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"throne": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"back_wall_only": true,
+			"unique": true
+		},
+		"stand_flag": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"steel_bars": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"armour_figure": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"display_swords": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"gaming_table": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"unique": true
+		},
+		"jar_shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"open_chest": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"work_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"royal_chambers": 1.0,
+			"throne_room": 2.0
+		},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"rich": 1
+		},
+		"sides": {
+			"great_hall": {
+				"N": ["tapestry_m@0.6", "shield_swords_m@1.1", "tapestry_m@0.6", "skull_mounted_m@1.2"],
+				"W": ["tapestry_m@0.6", "shield_swords_m@1.1", "tapestry_m@0.6"]
+			},
+			"throne_room": {
+				"N": ["tapestry_m@0.6", "portrait_man_m@1.1", "tapestry_m@0.6"],
+				"W": ["tapestry_m@0.6", "portrait_woman_m@1.1", "tapestry_m@0.6"]
+			},
+			"gatehouse": {
+				"N": ["shield_swords_m@1.1"],
+				"W": ["home_spear_wall"]
+			},
+			"armoury_hall": {
+				"N": ["shield_swords_m@1.1", "home_spear_wall"],
+				"W": ["shield_swords_m@1.1"]
+			},
+			"kitchen": {
+				"N": ["home_herb_rail", "shelf_herbs_m@1.15"],
+				"W": ["shelf_bottles_m@1.15"]
+			},
+			"storeroom": {
+				"N": ["home_herb_rail", "shelf_plain_m@1.2"],
+				"W": ["shelf_bottles_m@1.15"]
+			}
+		}
+	}
+}

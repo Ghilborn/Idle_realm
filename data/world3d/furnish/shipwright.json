@@ -1,0 +1,180 @@
+{
+	"about": "The shipwright: a long floor for planks and ribs, benches, tar and rope.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "storeroom",
+	"shut": ["bedroom"],
+	"rooms": {
+		"slipway": {
+			"group": [
+				{
+					"tag": "hull"
+				}
+			],
+			"rows": ["workbench", "workbench"],
+			"corners": ["timber_stack", "log_pile"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["timber_stack@N", "timber_stack@W", "log_pile@N", "crate_stack@W", "timber_stack@N"],
+			"front": ["rope_coil", "net_heap", "low_crates", "rope_coil", "tub"],
+			"small": [],
+			"fill": 0.5,
+			"middle": ["workbench", "workbench", "workbench", "workbench"],
+			"isle_cells": 44
+		},
+		"workshop": {
+			"focal": ["stove"],
+			"group": [
+				{
+					"tag": "work_table"
+				}
+			],
+			"corners": ["rope_shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["rope_shelf@N", "log_pile@W", "crate_stack@N"],
+			"front": ["rope_coil", "low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"may_move": true,
+			"middle": ["rope_coil", "rope_coil", "rope_coil", "rope_coil"],
+			"isle_cells": 7,
+			"open": ["workbench", "work_table", "low_crates"]
+		},
+		"storeroom": {
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
+			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"stove": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"cask_rack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"hull": {
+			"sizes": [
+				[3, 1]
+			],
+			"place": "centre",
+			"unique": true
+		},
+		"workbench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"log_pile": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"net_heap": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"rope_coil": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"tub": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"rope_shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"work_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {},
+		"floor": {},
+		"walls": {},
+		"sides": {
+			"slipway": {
+				"N": ["home_tool_wall@0", "home_tool_wall@0", "lantern_wall_m@1.3"],
+				"W": ["home_tool_wall@0", "lantern_wall_m@1.3"]
+			},
+			"workshop": {
+				"N": ["home_tool_wall@0"],
+				"W": ["home_tool_wall@0"]
+			},
+			"storeroom": {
+				"N": ["home_herb_rail", "shelf_plain_m@1.2"],
+				"W": ["shelf_bottles_m@1.15"]
+			}
+		}
+	}
+}

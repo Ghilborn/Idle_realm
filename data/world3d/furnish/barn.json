@@ -1,0 +1,117 @@
+{
+	"about": "A barn: the threshing floor with hay to the eaves along the back walls, tools and sacks, the barrow in the middle; the pens with their troughs behind a low wall.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "threshing_floor",
+	"shut": ["bedroom"],
+	"rooms": {
+		"threshing_floor": {
+			"group": [
+				{
+					"tag": "barrow"
+				}
+			],
+			"corners": ["hay_bales"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["hay_bales@N", "hay_bales@W", "hay_bales@N", "grain_sacks@W@far", "hay_bales@N", "grain_sacks@W@far", "hay_bales@W"],
+			"front": ["hay_low", "low_crates", "grain_barrel", "hay_low"],
+			"small": [],
+			"fill": 0.55,
+			"middle": ["hay_heap", "hay_heap", "hay_heap", "hay_heap"],
+			"isle_cells": 14
+		},
+		"animal_pens": {
+			"corners": ["hay_bales"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["trough@W", "feed_trough@N", "hay_bales@W", "hay_bales@N"],
+			"front": ["hay_low", "hay_low", "tub"],
+			"small": [],
+			"fill": 0.55
+		}
+	},
+	"pieces": {
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"hay_heap": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"hay_bales": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"hay_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"feed_trough": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall"
+		},
+		"barrow": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"unique": true
+		},
+		"tub": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {},
+		"floor": {
+			"threshing_floor": 0
+		},
+		"walls": {},
+		"sides": {
+			"threshing_floor": {
+				"N_end": ["home_tool_wall@0", "lantern_wall_m@1.3"],
+				"W_end": ["home_tool_wall@0"],
+				"W": ["", "lantern_wall_m@1.3"]
+			},
+			"animal_pens": {
+				"N_end": ["lantern_wall_m@1.3"],
+				"W_end": ["home_coat_hooks"]
+			}
+		}
+	}
+}

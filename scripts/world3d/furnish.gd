@@ -56,6 +56,17 @@ static func on_sides(type: String) -> Dictionary:
 
 
 ## Rugs of one floor: [{at: middle, big: Vector2, turn: degrees}]. One lies under the table before the light, as large as the room leaves it.
+static func _runner(out: Array[Dictionary], p: Dictionary, cells: Dictionary, corner: Vector2i) -> void:
+	var way: Vector2 = WAYS[p.facing]
+	var from := Vector2(p.cell - corner) + Vector2(p.size) * 0.5 + way * absf(Vector2(p.size).dot(way)) * 0.5
+	var length := 0
+	while length < 11 and cells.has(corner + Vector2i((from + way * (length + 0.5)).floor())):
+		length += 1
+	var n := roundi((length - 0.6) / 2.6)
+	for k in n:
+		out.append({"at": from + way * (0.3 + (k + 0.5) * (length - 0.6) / n), "big": Vector2((length - 0.6) / n * 1.1, 1.5) if way.y == 0.0 else Vector2(1.5, (length - 0.6) / n * 1.1), "turn": 0.0 if way.y == 0.0 else 90.0})
+
+
 static func rugs(b: Dictionary, f: Dictionary, corner: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var share: Dictionary = clutter(String(b.get("type", ""))).get("rug", {})
@@ -65,6 +76,11 @@ static func rugs(b: Dictionary, f: Dictionary, corner: Vector2i) -> Array[Dictio
 		var cells := {}
 		for c: Vector2i in r.cells:
 			cells[c] = true
+		for p: Dictionary in f.furniture:  # (a runner from the throne or the altar down the room)
+			if p.room == r.id and p.tag in ["throne", "altar"]:
+				_runner(out, p, cells, corner)
+		if not out.is_empty() and share.get(r.type, 0.0) >= 2.0:
+			continue
 		var on := {}
 		var fire := {}
 		for p: Dictionary in f.furniture:

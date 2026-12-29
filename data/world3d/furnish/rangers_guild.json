@@ -1,0 +1,201 @@
+{
+	"about": "The rangers' guild: a log hall with targets at its far end, bows, skulls and a fire.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "workshop",
+	"shut": ["bedroom", "office", "bunk_room"],
+	"rooms": {
+		"archery_range": {
+			"focal": ["hearth"],
+			"stations": ["target", "target"],
+			"corners": ["weapon_rack", "log_pile"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "bench@W", "log_pile@N", "weapon_rack@W", "bench@N@far"],
+			"front": ["baskets", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.36,
+			"may_move": true
+		},
+		"workshop": {
+			"group": [
+				{
+					"tag": "workbench"
+				}
+			],
+			"corners": ["rope_shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["log_pile@N", "rope_shelf@W", "rope_shelf@N"],
+			"front": ["rope_coil", "low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["workbench", "workbench", "workbench", "workbench"],
+			"isle_cells": 12,
+			"open": ["workbench", "work_table", "low_crates"]
+		},
+		"office": {
+			"focal": ["desk"],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair"],
+			"isle_cells": 10,
+			"open": ["table", "reading_chair"]
+		},
+		"bunk_room": {
+			"stations": ["bunk", "bunk"],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["chest@N", "chest@W"],
+			"small": [],
+			"fill": 0.62
+		},
+		"storeroom": {
+			"group": [
+				{
+					"tag": "workbench"
+				}
+			],
+			"corners": ["rope_shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["log_pile@N", "rope_shelf@W", "rope_shelf@N"],
+			"front": ["rope_coil", "low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"baskets": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"workbench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"log_pile": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"rope_coil": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"rope_shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"work_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"office": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"common": 1
+		},
+		"sides": {
+			"archery_range": {
+				"N": ["skull_mounted_m@1.2", "home_spear_wall", "skull_mounted_m@1.2", "home_herb_rail"],
+				"W": ["skull_mounted_m@1.2", "home_spear_wall"]
+			},
+			"workshop": {
+				"N": ["home_tool_wall@0"],
+				"W": ["home_spear_wall"]
+			},
+			"office": {
+				"N": ["skull_mounted_m@1.2"],
+				"W": ["tapestry_m@0.6"]
+			}
+		}
+	}
+}

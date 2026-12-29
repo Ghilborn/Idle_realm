@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**77 of 148 done**, 2 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
+**77 of 148 done**, 1 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -95,26 +95,26 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-07 | Old saves move in | M | S3-05, S3-06 | coordinator | done, commit 3846320c: tests/test_w3_save.gd: land under the new city moves with house, goods and crops; land  |
 | [x] | S3-08 | A town inspector | M | S3-05 | coordinator | done, commit 01fe0ba1: town_check on 30 settlements in 224 s: models, overlap, doors, repeats, light, yards, t |
 | [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - | given back: Not finished: one corner gate, and the weight of the castle quarter |
-| [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - |  |
+| [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - | given back: Left as noted |
 | [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | Weight 28 Dec, 12 city views of seed 7 at noon, Medium: 94,000 to 205,000 triangles, 78 to 126 draws. Over the |
 | [x] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | coordinator | done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pi |
-| [~] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | coordinator | Found, not fixed: the test 'the houses of the town stand' fails when it runs right after 'a name does not hang |
+| [ ] | S3-13 | Villages, farmland and lanes **ready** | L | S3-04, S2-14, S1-23 | - | given back: Left: a fresh critic's look and the budget |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes  |
-| [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; |
+| [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Waits for the owner, 29 Dec |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: work paused by the owner, see the note |
-| [ ] | S3-18 | The castle **ready** | XL | S1-23 | - |  |
-| [ ] | S3-19 | Smithies and stores **ready** | M | S3-37, S2-08 | - | given back: paused on the owner's word, handed over: handover/2026-12-27/rooms_and_decor.md |
-| [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - |  |
-| [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - |  |
-| [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - |  |
-| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - |  |
-| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - |  |
-| [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - |  |
-| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - |  |
-| [ ] | S3-29 | The temple **ready** | L | S1-23 | - |  |
-| [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - |  |
-| [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - |  |
+| [ ] | S3-18 | The castle **ready** | XL | S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-19 | Smithies and stores **ready** | M | S3-37, S2-08 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-29 | The temple **ready** | L | S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - | given back: Waits for the owner, 29 Dec |
 | [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
 | [x] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | coordinator | done, commit c6d5d6e5: tests/test_w3_places.gd in worlds 7 and 9: quests, trips, map and start places; all of  |
 | [x] | S3-32 | Stand-ins for what is not made yet | L | S2-04, S2-12, S3-08 | coordinator | done, commit e691af7f: Walk through all kinds of places, 18 pictures, nothing missing once the pier was made ( |

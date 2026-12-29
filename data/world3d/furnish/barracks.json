@@ -1,0 +1,182 @@
+{
+	"about": "The barracks: beds in rows with a chest at each foot, the guards at their dice, shields and spears in rows.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "barracks_room",
+	"shut": ["bedroom"],
+	"floor": "flagstone",
+	"rooms": {
+		"barracks_room": {
+			"focal": ["hearth"],
+			"stations": ["bed", "bed", "bed", "bed"],
+			"group": [
+				{
+					"tag": "table",
+					"seat": "chair",
+					"seats": 2,
+					"bench": "dining_bench"
+				}
+			],
+			"corners": ["armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "chest@W", "chest@N", "armour_figure@W"],
+			"front": ["low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.62,
+			"may_move": true,
+			"middle": ["table", "table", "table", "table"],
+			"isle_cells": 20,
+			"open": ["table", "floor_light"]
+		},
+		"guard_room": {
+			"group": [
+				{
+					"tag": "gaming_table",
+					"seat": "chair",
+					"seats": 3
+				}
+			],
+			"corners": ["weapon_rack", "cask_rack"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "cask_rack@W", "desk@N"],
+			"front": ["grain_barrel", "low_crates"],
+			"small": [],
+			"fill": 0.62
+		},
+		"armoury_hall": {
+			"rows": ["display_swords"],
+			"corners": ["armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "armour_figure@W", "steel_bars@N", "armour_figure@N"],
+			"front": ["training_dummy", "low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"open": ["display_swords", "training_dummy", "display_swords"]
+		},
+		"storeroom": {
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
+			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"dining_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"cask_rack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"steel_bars": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"armour_figure": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"display_swords": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"gaming_table": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"unique": true
+		}
+	},
+	"clutter": {
+		"rug": {},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"poor": 1,
+			"common": 2
+		},
+		"sides": {
+			"barracks_room": {
+				"N": ["shield_swords_m@1.1", "home_coat_hooks", "shield_swords_m@1.1"],
+				"W": ["shield_swords_m@1.1", "home_coat_hooks", "shield_swords_m@1.1"]
+			},
+			"guard_room": {
+				"N": ["shield_swords_m@1.1"],
+				"W": ["home_spear_wall"]
+			},
+			"armoury_hall": {
+				"N": ["home_blade_wall", "home_spear_wall"],
+				"W": ["shield_swords_m@1.1", "home_blade_wall"]
+			}
+		}
+	}
+}

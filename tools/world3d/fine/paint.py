@@ -423,3 +423,17 @@ def greens(name='greens', tones=('#2c3a17', '#55692b', '#8a9a4c')):
     colour = p.ramp(x, (.2, tones[0]), (.5, tones[1]), (.8, tones[2]))
     colour = p.mix(p.m('MULTIPLY', p.hollow(.03), .8), colour, '#12170a')
     return p.done(colour, .85, p.m('MULTIPLY', leaf, -1.0), 1.0, .012)
+
+
+def tinted(name='tinted', rough=.55, mottle=.35, grain=(26, 26, 26), bump=.0016, dark='#1d120a', rub=.25, soil=.80):
+    """A colour from par with life in it: food, fur, glaze, wax, bone, horn. mottle: how much lighter and darker it gets from place to place; grain: how fine, along
+    each way; rub: how much paler its edges have become."""
+    p = Paint(name)
+    g, q = p.grain, p.place.outputs['Position']
+    fine, wide = p.noise(p.scale(g, grain), 1.0, 4, .62), p.noise(g, 5.5, 4, .6)
+    x = p.m('ADD', p.m('MULTIPLY', fine, .55), p.m('MULTIPLY', wide, .45))
+    lit = p.ramp(x, (.28, '#%02x%02x%02x' % ((int(255 * (1 - .62 * mottle)),) * 3)), (.50, '#dcdcdc'), (.70, '#ffffff'))
+    colour = p.mix(1.0, p.par, lit, 'MULTIPLY')
+    colour = p.mix(p.m('MULTIPLY', p.edge(.505, .57), rub), colour, p.mix(.5, p.par, '#fff1d6'))
+    colour = p.mix(p.m('MULTIPLY', p.sat(p.m('ADD', p.m('MULTIPLY', p.hollow(.09), .6), p.m('MULTIPLY', p.hollow(.022), .5))), soil), colour, dark)
+    return p.done(colour, p.m('ADD', rough - .10, p.m('MULTIPLY', wide, .20)), fine, .7, bump)

@@ -1,0 +1,232 @@
+{
+	"about": "The bowyer: the long fletching bench by the fire, staves and bows along the walls, a target to try them on.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "shop_floor",
+	"shut": ["bedroom"],
+	"move_all": ["workshop"],
+	"once": {
+		"workshop": "shop_floor"
+	},
+	"rooms": {
+		"workshop": {
+			"focal": ["stove"],
+			"stations": ["fletching_bench"],
+			"group": [
+				{
+					"tag": "workbench",
+					"from_cells": 14
+				}
+			],
+			"corners": ["log_pile", "rope_shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["log_pile@N", "target@W@far", "rope_shelf@N", "log_pile@W", "grain_sacks@W"],
+			"front": ["low_crates", "baskets", "rope_coil"],
+			"small": [],
+			"fill": 0.6,
+			"may_move": true,
+			"needs": ["fletching_bench"],
+			"middle": ["workbench", "workbench", "workbench", "workbench"],
+			"isle_cells": 18,
+			"open": ["workbench", "work_table", "low_crates"]
+		},
+		"shop_floor": {
+			"focal": ["counter"],
+			"corners": ["weapon_rack"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "rope_shelf@W", "weapon_rack@W", "rope_shelf@N"],
+			"front": ["low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.62,
+			"middle": ["display_swords", "display_swords", "display_swords", "display_swords"],
+			"isle_cells": 16,
+			"open": ["goods_table", "low_crates"]
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"with": [
+				{
+					"tag": "nightstand",
+					"at": "head",
+					"of": "bed"
+				},
+				{
+					"tag": "chest",
+					"at": "foot",
+					"of": "bed"
+				}
+			],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["washstand@W", "desk@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair", "chest_low"],
+			"isle_cells": 10,
+			"open": ["reading_chair", "chest_low", "floor_light"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"baskets": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"stove": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"goods_table": {
+			"sizes": [
+				[3, 1],
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"workbench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"log_pile": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"display_swords": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"rope_coil": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"rope_shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"work_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"shop_floor": 1.0,
+			"bedroom": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"sides": {
+			"workshop": {
+				"N": ["home_spear_wall", "home_tool_wall@0"],
+				"W": ["home_spear_wall", "home_tool_wall@0"]
+			},
+			"shop_floor": {
+				"N": ["skull_mounted_m@1.2", "home_spear_wall"],
+				"W": ["skull_mounted_m@1.2"]
+			},
+			"bedroom": {
+				"W": ["", "portrait_man_m@1.1"],
+				"N": ["tapestry_m@0.6"]
+			}
+		}
+	}
+}

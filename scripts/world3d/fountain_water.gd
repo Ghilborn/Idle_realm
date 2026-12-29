@@ -22,6 +22,12 @@ static func node() -> MeshInstance3D:
 	return it
 
 
+## How strongly the lamps under the rims burn (PieceLayer.step).
+static func light(power: float) -> void:
+	if _paint != null:
+		_paint.set_shader_parameter("lit", power)
+
+
 static func mesh() -> ArrayMesh:
 	if _mesh != null:
 		return _mesh

@@ -137,7 +137,7 @@ func _overlap(lay: SettlementLayout) -> Array:
 
 
 ## Steps from the square along streets to every street cell.
-func _walked(lay: SettlementLayout) -> Dictionary:
+static func _walked(lay: SettlementLayout) -> Dictionary:
 	var next: Array[Vector2i] = []
 	var from: Rect2i = lay.plazas[0].rect if not lay.plazas.is_empty() else Rect2i(Vector2i(lay.centre), Vector2i.ONE).grow(6)
 	var seen := {}

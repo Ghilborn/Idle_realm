@@ -56,6 +56,8 @@ func all() -> void:
 			for b: Dictionary in farms:
 				_check(Vector2(Rect2i(b.rect).get_center() - Vector2i(town.layout.market_rect.get_center())).length() > 22.0, "%s: a farmhouse at the square" % tag)
 			var boards := town.props.filter(func(q: Dictionary) -> bool: return q.kind == "notice_board" and town.plaza.has_point(q.cell))
+			for e: Dictionary in town.exits:
+				_check(town.props.any(func(q: Dictionary) -> bool: return q.kind == "lantern" and Vector2(q.cell - e.cell).length() < 36.0), "%s: no lantern at the lane by %s" % [tag, e.cell])
 			_check(boards.size() == 1, "%s has %d notice boards in its square" % [tag, boards.size()])
 			print("    %s: %d farmhouses, %s" % [tag, farms.size(), rest.map(func(b: Dictionary) -> String: return b.type)])
 			for c: Vector2i in [p.rect.position, p.rect.end - Vector2i.ONE, Vector2i(p.rect.position.x, p.rect.end.y - 1), Vector2i(p.rect.end.x - 1, p.rect.position.y)]:

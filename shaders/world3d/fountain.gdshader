@@ -10,6 +10,8 @@ global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 uniform vec3 clear_water = vec3(0.036, 0.120, 0.105);
 uniform vec3 deep_water = vec3(0.006, 0.040, 0.042);
 uniform vec3 stone = vec3(0.30, 0.27, 0.22);
+uniform float lit = 0.0;  // the oil lamps under the rims, 0 by day
+uniform vec3 lamp_tone = vec3(1.0, 0.52, 0.19);
 varying vec3 at;
 varying vec3 lp;
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
@@ -71,7 +73,7 @@ void fragment() {
 		ALBEDO = vec3(0.0);
 		SPECULAR = 0.0;
 		ROUGHNESS = 1.0;
-		EMISSION = (w3_sky * 0.82 + w3_sun * (0.08 + 0.34 * bright)) * (0.30 + 0.66 * bright) * vec3(0.90, 0.97, 1.0) + lamps * 0.13;
+		EMISSION = (w3_sky * 0.82 + w3_sun * (0.08 + 0.34 * bright)) * (0.30 + 0.66 * bright) * vec3(0.90, 0.97, 1.0) + lamps * 0.13 + lamp_tone * lit * (0.10 + 0.34 * bright) * smoothstep(1.5, 0.45, lp.y);
 		ALPHA = clamp(a, 0.0, 0.92);
 	} else {
 		bool basin = COLOR.r < 0.1;
@@ -133,6 +135,11 @@ void fragment() {
 		}
 		froth += 0.16 * exp(-way * 9.0) * busy * smoothstep(0.45, 0.85, value(lp.xz * 26.0 + TIME * vec2(0.9, -0.7), 0.0));
 		froth += 0.30 * smoothstep(edge - 0.045, edge, r) * smoothstep(0.45, 0.75, value(vec2(turn * 22.0, TIME * 0.6), 0.0));
+		if (basin) {  // eight lamps under the rim shine into the water, and their light swims on it
+			float each = pow(0.5 + 0.5 * cos(turn * 8.0), 3.0);
+			float swim = 0.75 + 0.5 * value(lp.xz * 7.0 + TIME * vec2(0.8, -0.6), 0.0);
+			col += lamp_tone * lit * swim * (0.95 * each * smoothstep(edge - 0.75, edge, r) + 0.16 * smoothstep(0.2, edge, r));
+		}
 		froth = clamp(froth, 0.0, 0.9);
 		col = mix(col, w3_sky * 0.95 + w3_sun * 0.22 + lamps * 0.12, froth);
 		ALBEDO = vec3(0.0);

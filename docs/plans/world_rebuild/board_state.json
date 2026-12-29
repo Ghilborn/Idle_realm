@@ -1885,6 +1885,37 @@
    ]
   ]
  },
+ "S3-10": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:40",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "City squares of worlds 12, 7, 3 looked at day and dusk: fountain, islands, stalls, lanterns stand and look good (183k to 242k triangles at zoom 0.7). Left: lamps under the fountain's rim, stalls closed at night, musician's spot."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Left as noted"
+   ],
+   [
+    "2026-12-29 01:40",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:40",
+    "Lamps under the fountain's rim and stalls that take their wares in from half past eight (one after another), seen at 13 and 22 o'clock in world 12. Left: musician's spot, a cloth over closed stalls (a new model, one sample first), pictures at 8 and 19."
+   ],
+   [
+    "2026-12-29 01:40",
+    "given back: Left as noted"
+   ]
+  ]
+ },
  "S3-11": {
   "state": "blocked",
   "by": "gen-stage3",
@@ -1940,9 +1971,9 @@
   ]
  },
  "S3-13": {
-  "state": "claimed",
-  "by": "coordinator",
-  "since": "2026-12-28 17:01",
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:40",
   "log": [
    [
     "2026-12-27 10:13",
@@ -2023,6 +2054,30 @@
    [
     "2026-12-28 22:19",
     "Found, not fixed: the test 'the houses of the town stand' fails when it runs right after 'a name does not hang over the roof' (--pick=542,543), with or without scarecrows; alone and in the check it passes."
+   ],
+   [
+    "2026-12-29 01:03",
+    "Lantern at the lane's mouth done; three villages of world 12 looked at day and dusk (180k to 222k triangles, 119 to 157 draws at zoom 0.6: two of them over the budget). Not pushed. Left: a fresh critic's look, budget."
+   ],
+   [
+    "2026-12-29 01:04",
+    "Lantern at the lane's mouth done; three villages of world 12 looked at day and dusk (180k to 222k triangles, 119 to 157 draws at zoom 0.6: over the budget in one of three). Not pushed."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Built and looked at; left: a fresh critic's look and the budget"
+   ],
+   [
+    "2026-12-29 01:40",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:40",
+    "29 Dec: the lane lanterns had never stood: a stray copy of town_dressing.gd in build/ carried the class name. Copy removed, the villages test passes, one lantern seen beside a lane."
+   ],
+   [
+    "2026-12-29 01:40",
+    "given back: Left: a fresh critic's look and the budget"
    ]
   ]
  },
@@ -2052,7 +2107,7 @@
  "S3-15": {
   "state": "open",
   "by": "",
-  "since": "2026-12-27 07:50",
+  "since": "2026-12-29 01:04",
   "log": [
    [
     "2026-12-27 07:50",
@@ -2065,6 +2120,18 @@
    [
     "2026-12-27 18:15",
     "given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; --samples=1). He wants one more version: wagon big enough for a horse in the shafts, arch and yard to let both in, seats reachable, lighter, lit yard. Only measured so far; numbers and plan in handover/2026-12-27/mountains_and_inn.md. inn_corner not begun."
+   ],
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
    ]
   ]
  },
@@ -2087,10 +2154,29 @@
    ]
   ]
  },
+ "S3-18": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Castle's ground floor furnished by data/world3d/furnish (no separate set): dungeon_cells and barracks_room became storeroom and armoury_hall; no script uses the old names, quests must not count on them. Weak spot: one huge open hall, columns or inner walls next."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
  "S3-19": {
   "state": "open",
   "by": "",
-  "since": "2026-12-27 06:49",
+  "since": "2026-12-29 01:04",
   "log": [
    [
     "2026-12-27 06:49",
@@ -2115,6 +2201,189 @@
    [
     "2026-12-27 18:18",
     "given back: paused on the owner's word, handed over: handover/2026-12-27/rooms_and_decor.md"
+   ],
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
+ "S3-20": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
+ "S3-21": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
+ "S3-22": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
+ "S3-23": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
+ "S3-25": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
+ "S3-26": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
+ "S3-28": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
+ "S3-29": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
+   ]
+  ]
+ },
+ "S3-30": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
    ]
   ]
  },
@@ -2145,6 +2414,25 @@
    [
     "2026-12-28 04:39",
     "done, commit e691af7f: Walk through all kinds of places, 18 pictures, nothing missing once the pier was made (3dfc0d6c); --standins=1 lists what is a stand-in, tested. Boats the hero takes out are not drawn in 3D yet (S5-09)"
+   ]
+  ]
+ },
+ "S3-36": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:04",
+  "log": [
+   [
+    "2026-12-29 01:04",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:04",
+    "Rooms furnished by plan (tools/world3d/furnish_types.py -> data/world3d/furnish), checked in worlds 3, 7, 12 by check_house.gd (pieces, triangles, lights, reach) where the type stands. Saved on this PC, not pushed; on the owner's review page of 29 Dec."
+   ],
+   [
+    "2026-12-29 01:04",
+    "given back: Waits for the owner, 29 Dec"
    ]
   ]
  },

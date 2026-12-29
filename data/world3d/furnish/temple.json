@@ -1,0 +1,216 @@
+{
+	"about": "The temple: pews on both sides of the way, candles, books and hangings.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "sacristy",
+	"shut": ["bedroom", "sacristy"],
+	"floor": "flagstone",
+	"once": {
+		"nave": "sacristy"
+	},
+	"move_all": ["nave"],
+	"rooms": {
+		"nave": {
+			"focal": ["altar"],
+			"corners": ["stand_flag", "floor_light"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["floor_light@N", "bookshelf@W", "floor_light@W", "floor_light@N"],
+			"front": ["floor_light", "floor_light"],
+			"small": [],
+			"fill": 0.6,
+			"aisle": {
+				"tag": "pew_row",
+				"first": 3,
+				"step": 2,
+				"pairs": 5,
+				"deep": 2
+			},
+			"may_move": true
+		},
+		"sacristy": {
+			"corners": ["wardrobe", "bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["desk@N", "chest@W", "bookshelf@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["baskets"],
+			"small": [],
+			"fill": 0.6,
+			"open": ["table", "reading_chair"]
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"with": [
+				{
+					"tag": "nightstand",
+					"at": "head",
+					"of": "bed"
+				},
+				{
+					"tag": "chest",
+					"at": "foot",
+					"of": "bed"
+				}
+			],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["washstand@W", "desk@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair", "chest_low"],
+			"isle_cells": 10,
+			"open": ["reading_chair", "chest_low", "floor_light"]
+		},
+		"storeroom": {
+			"corners": ["wardrobe", "bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["desk@N", "chest@W", "bookshelf@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["baskets"],
+			"small": [],
+			"fill": 0.6,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"baskets": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"altar": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true,
+			"gap_behind": true,
+			"back_wall_only": true
+		},
+		"stand_flag": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"pew_row": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"sacristy": 1.0,
+			"nave": 2.0
+		},
+		"floor": {},
+		"walls": {},
+		"sides": {
+			"nave": {
+				"N": ["tapestry_m@0.6", "floor_light_m", "tapestry_m@0.6"],
+				"W": ["tapestry_m@0.6", "floor_light_m", "tapestry_m@0.6"]
+			},
+			"sacristy": {
+				"N": ["portrait_man_m@1.1"],
+				"W": ["shelf_bottles_m@1.15"]
+			},
+			"bedroom": {
+				"W": ["", "portrait_man_m@1.1"],
+				"N": ["tapestry_m@0.6"]
+			}
+		}
+	}
+}

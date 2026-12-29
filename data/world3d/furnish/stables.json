@@ -1,0 +1,165 @@
+{
+	"about": "The stables: stalls along the walls with hay and water, the tack room with its hooks, an office.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "tack_room",
+	"shut": ["bedroom", "office", "tack_room"],
+	"floor": "flagstone",
+	"rooms": {
+		"tack_room": {
+			"corners": ["saddle_rack", "chest"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["saddle_rack@N", "chest@W", "grain_sacks@N", "saddle_rack@W"],
+			"front": ["grain_barrel", "low_crates"],
+			"small": [],
+			"fill": 0.62
+		},
+		"office": {
+			"focal": ["desk"],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair"],
+			"isle_cells": 10,
+			"open": ["table", "reading_chair"]
+		},
+		"hayloft": {
+			"corners": ["hay_bales"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["hay_bales@N", "hay_bales@W", "hay_bales@N", "hay_bales@W"],
+			"front": ["hay_low"],
+			"small": [],
+			"fill": 0.5
+		},
+		"storeroom": {
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
+			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"cask_rack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"hay_bales": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"hay_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {},
+		"floor": {},
+		"walls": {},
+		"sides": {
+			"stalls": {
+				"N": ["lantern_wall_m@1.3", "", "home_coat_hooks"],
+				"W": ["lantern_wall_m@1.3", "", "home_tool_wall@0"]
+			},
+			"tack_room": {
+				"N": ["home_coat_hooks", "home_tool_wall@0"],
+				"W": ["home_coat_hooks"]
+			},
+			"office": {
+				"N": ["clock_m@1.1"],
+				"W": ["portrait_man_m@1.1"]
+			}
+		}
+	}
+}

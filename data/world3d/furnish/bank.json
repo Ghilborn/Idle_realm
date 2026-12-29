@@ -1,0 +1,198 @@
+{
+	"about": "The bank: the counting hall with its counters and the ledger desk under a tall lamp, the vault of chests behind.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "counting_room",
+	"shut": ["bedroom", "vault", "office", "guard_room"],
+	"floor": "flagstone",
+	"rooms": {
+		"counting_room": {
+			"focal": ["counter"],
+			"corners": ["bookshelf", "strongbox"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["desk@N", "bookshelf@N", "strongbox@W", "bookshelf@W", "bench@W@far"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["floor_light", "floor_light"],
+			"small": [],
+			"fill": 0.5
+		},
+		"vault": {
+			"corners": ["strongbox", "open_chest"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["open_chest@N", "strongbox@W", "strongbox@N", "open_chest@W", "strongbox@N"],
+			"small": [],
+			"fill": 0.62
+		},
+		"office": {
+			"focal": ["desk"],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair"],
+			"isle_cells": 10,
+			"open": ["table", "reading_chair"]
+		},
+		"guard_room": {
+			"group": [
+				{
+					"tag": "table",
+					"seat": "chair",
+					"seats": 2
+				}
+			],
+			"corners": ["weapon_rack", "armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "armour_figure@W"],
+			"small": [],
+			"fill": 0.6
+		},
+		"storeroom": {
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
+			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"cask_rack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"armour_figure": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"open_chest": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"counting_room": 1.0,
+			"office": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"rich": 1
+		},
+		"sides": {
+			"counting_room": {
+				"N": ["portrait_man_m@1.1", "clock_m@1.1", "portrait_man_m@1.1"],
+				"W": ["tapestry_m@0.6", "portrait_woman_m@1.1", "tapestry_m@0.6"]
+			},
+			"office": {
+				"N": ["portrait_man_m@1.1"],
+				"W": ["clock_m@1.1"]
+			},
+			"guard_room": {
+				"N": ["shield_swords_m@1.1"],
+				"W": ["shield_swords_m@1.1"]
+			},
+			"vault": {
+				"N": ["lantern_wall_m@1.3"],
+				"W": ["lantern_wall_m@1.3"]
+			}
+		}
+	}
+}

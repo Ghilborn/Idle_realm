@@ -12,6 +12,8 @@ const LIFT := 0.025  # the dark at a foot lies this high
 const ARRAYS: Array[String] = ["library", "models_out", "models_big", "models_fine"]
 const SUN_ON_BUSHES := 4  # from this quality step on a bush casts a shadow of its own
 const FULL_WARES := 3  # from this step on each fruit on a stall is round
+const SHUT_FROM := 20.5  # from then on the wares of the market are taken in, until
+const OPEN_FROM_HOUR := 5.5
 const SUN_ON_LOAD := 4  # and so do the wares on a stall
 const HEDGE_ROOM := 0.95  # cells between the middle of a hedge and the next bush or flower bed
 const ROWS := 4  # rows of cells in one go
@@ -278,6 +280,7 @@ func step(delta: float) -> void:
 		m.set_shader_parameter("hour", view.hour)
 		m.set_shader_parameter("zero", Vector2(Iso3D.origin))
 	_shine_open.set_shader_parameter("power", 0.45 * float(view.clock.now.lamps))
+	FountainWater.light(float(view.clock.now.lamps))
 	_burn()
 	_blow()
 	Crops3D.earth().set_shader_parameter("origin", Vector2(posmod(Iso3D.origin.x, 1024), posmod(Iso3D.origin.y, 1024)))
@@ -670,7 +673,16 @@ func _stall_now(cell: Vector2i) -> String:
 		var face := Vector2i(hero.stall.get("face", hero.stall["cell"]))
 		if absi(face.x - cell.x) <= 1 and absi(face.y - cell.y) <= 1:
 			return "stall_hero" if not (hero.stall.get("items", {}) as Dictionary).is_empty() else "stall_hero_empty"
-	return "stall_open" if posmod(hash([cell.x, cell.y]), 3) == 0 else "stall"
+	var bare := posmod(hash([cell.x, cell.y]), 3) == 0
+	if view != null and shut(view.hour, cell):
+		return "stall_open_shut" if bare else "stall_shut"
+	return "stall_open" if bare else "stall"
+
+
+## The merchants take their wares in one after another in the evening, and lay them out again in the morning.
+static func shut(hour: float, cell: Vector2i) -> bool:
+	var own := posmod(hash([cell, "shut"]), 60) / 60.0
+	return hour >= SHUT_FROM + own or hour < OPEN_FROM_HOUR + own
 
 
 func _now(kind: String, cell: Vector2i) -> String:

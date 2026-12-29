@@ -3506,7 +3506,7 @@ func door_front(b: Dictionary) -> Vector2i:
 ## The street cell where one turns in to a building's door: before the door itself, or before the front yard that lies between (layout version 9).
 func street_front(b: Dictionary) -> Vector2i:
 	var c := door_front(b)
-	for k in 6:
+	for k in 12:
 		if BuildingShape.layout_version < NEW_LOTS or not has(c) or kind[idx(c)] != Kind.PORCH:
 			break
 		c += FACINGS[b.facing]

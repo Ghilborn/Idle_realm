@@ -592,6 +592,9 @@ static func floor_of(b: Dictionary) -> String:
 	var fc: Dictionary = BuildingKit.k4_cfg().get("floors", {})
 	if fc.is_empty():
 		return ""
+	var own := String(InteriorLayout.furnish_plan(String(b.get("type", ""))).get("floor", ""))  # (stables, jails: new worlds of the 3D game)
+	if own != "":
+		return own
 	var lk := BuildingKit.look(b)
 	var want: Variant = fc.get(String(lk.get("k4", "kit3")), fc.get("kit3", ""))
 	for kind: String in (want if want is Array else [want]):  # (the first the sheet has)

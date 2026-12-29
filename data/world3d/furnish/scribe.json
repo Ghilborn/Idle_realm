@@ -1,0 +1,218 @@
+{
+	"about": "The scribe: a writing desk among walls of books, and a chair to read in.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "library",
+	"shut": ["bedroom"],
+	"rooms": {
+		"scriptorium": {
+			"stations": ["scribe_table"],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "bookshelf@W", "desk@N@far", "bookshelf@N", "bookshelf@W"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				},
+				{
+					"tag": "reading_chair",
+					"at": "nook",
+					"of": "bookshelf"
+				}
+			],
+			"front": ["low_crates", "floor_light", "baskets"],
+			"small": [],
+			"fill": 0.64,
+			"middle": ["work_table", "work_table", "work_table", "work_table"],
+			"isle_cells": 16
+		},
+		"library": {
+			"group": [
+				{
+					"tag": "table",
+					"seat": "chair",
+					"seats": 2
+				}
+			],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "bookshelf@W", "bookshelf@N", "bookshelf@W"],
+			"then": [
+				{
+					"tag": "reading_chair",
+					"at": "nook",
+					"of": "bookshelf"
+				}
+			],
+			"front": ["floor_light"],
+			"small": [],
+			"fill": 0.66,
+			"middle": ["table", "table", "table", "table"],
+			"isle_cells": 14,
+			"open": ["work_table", "reading_chair", "table", "floor_light"]
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"with": [
+				{
+					"tag": "nightstand",
+					"at": "head",
+					"of": "bed"
+				},
+				{
+					"tag": "chest",
+					"at": "foot",
+					"of": "bed"
+				}
+			],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["washstand@W", "desk@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair", "chest_low"],
+			"isle_cells": 10,
+			"open": ["reading_chair", "chest_low", "floor_light"]
+		},
+		"storeroom": {
+			"group": [
+				{
+					"tag": "table",
+					"seat": "chair",
+					"seats": 2
+				}
+			],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "bookshelf@W", "bookshelf@N", "bookshelf@W"],
+			"then": [
+				{
+					"tag": "reading_chair",
+					"at": "nook",
+					"of": "bookshelf"
+				}
+			],
+			"front": ["floor_light"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"baskets": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"work_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"scriptorium": 1.0,
+			"library": 1.0,
+			"bedroom": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"sides": {
+			"scriptorium": {
+				"N": ["clock_m@1.1", "portrait_man_m@1.1"],
+				"W": ["tapestry_m@0.6"]
+			},
+			"library": {
+				"N": ["portrait_man_m@1.1"],
+				"W": ["tapestry_m@0.6"]
+			},
+			"bedroom": {
+				"W": ["", "portrait_man_m@1.1"],
+				"N": ["tapestry_m@0.6"]
+			}
+		}
+	}
+}

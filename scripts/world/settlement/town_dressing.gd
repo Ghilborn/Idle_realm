@@ -12,6 +12,7 @@ const CIVIC := ["temple", "library", "mages_guild", "school", "town_hall", "cast
 const AT_WALL := {"ladder": [["carpenter", "farmhouse", "house", "barn", "general_store", "provisioner", "miners_hut"], 0.18], "broom": [["inn", "tavern", "house", "baker", "general_store", "provisioner", "brewer"], -0.06],
 	"sack": [["baker", "general_store", "provisioner", "brewer", "farmhouse", "granary", "mill", "warehouse"], -0.24], "bucket": [["inn", "tavern", "stables", "house", "dyer", "farmhouse"], -0.26]}
 const MILL := Vector2i(5, 5)  # cells
+const SIDES: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1)]
 const KINDS := ["signpost", "laundry", "outhouse", "boat", "flower_tub", "coop", "low_wall", "statue", "statue_scholar", "ladder", "broom", "sack", "bucket", "notice_board", "cart", "windmill", "scarecrow"]  # PoiManager shows them in towns
 
 
@@ -26,6 +27,8 @@ static func add(town: SettlementTown) -> void:
 		TownYards.add(town, taken)
 		_scarecrows(town)
 	_signposts(town, int(many.signpost), taken)
+	if town.is_village and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		_lane_lanterns(town, taken)
 	_boats(town, int(many.boat), taken)
 	var homes: Array = town.buildings.filter(func(b: Dictionary) -> bool: return b.has("door_front") and String(b.type) in HOMES)
 	homes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _dice(town, a.rect.position, 1) < _dice(town, b.rect.position, 1))
@@ -171,6 +174,22 @@ static func _scarecrows(town: SettlementTown) -> void:
 		if whole:
 			town.props.append({"cell": middle, "kind": "scarecrow", "turn": 20.0 + _dice(town, middle, 13) % 50})
 			town.block(middle)
+
+
+## One lantern beside each lane where it comes into a new village: the first light that a traveller sees at night.
+static func _lane_lanterns(town: SettlementTown, taken: Dictionary) -> void:
+	for st: Dictionary in town.layout.streets.slice(0, town.layout.gates.size()):  # (the lanes in; a pier's comes after them)
+		var path: Array = st.path
+		var from_out := town.exits.any(func(e: Dictionary) -> bool: return Vector2(e.cell - town.origin - path[0]).length() < 8.0)
+		var done := false
+		for k in range(6, mini(path.size(), 34)):
+			var c: Vector2i = town.origin + (path[k] if from_out else path[path.size() - 1 - k])
+			for n in 12:  # (the lane is three or four cells wide)
+				var at := c + SIDES[n % 4] * (2 + n / 4)
+				if done or taken.has(at) or not _open(town, at, true) or SIDES.any(func(d: Vector2i) -> bool: return _on_road(town, at + d)):
+					continue
+				_put(town, Rect2i(at, Vector2i.ONE), "lantern", 0.0, taken)
+				done = true
 
 
 static func _dice(town: SettlementTown, c: Vector2i, salt: int) -> int:

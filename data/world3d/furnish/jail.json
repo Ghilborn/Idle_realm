@@ -1,0 +1,166 @@
+{
+	"about": "The jail: the guard at his table by the torch, behind bars straw and chains.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "guard_room",
+	"shut": ["bedroom", "office"],
+	"floor": "flagstone",
+	"rooms": {
+		"guard_room": {
+			"group": [
+				{
+					"tag": "gaming_table",
+					"seat": "chair",
+					"seats": 2
+				}
+			],
+			"corners": ["weapon_rack", "armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "strongbox@W", "cask_rack@N"],
+			"front": ["grain_barrel"],
+			"small": [],
+			"fill": 0.6
+		},
+		"office": {
+			"focal": ["desk"],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair"],
+			"isle_cells": 10,
+			"open": ["table", "reading_chair"]
+		},
+		"storeroom": {
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
+			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"cask_rack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"armour_figure": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"gaming_table": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"unique": true
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"poor": 1
+		},
+		"sides": {
+			"guard_room": {
+				"N": ["torch_wall_m@1.2", "shield_swords_m@1.1"],
+				"W": ["torch_wall_m@1.2", "home_coat_hooks"]
+			},
+			"dungeon_cells": {
+				"N": ["shackles_m@1.0", "", "shackles_m@1.0"],
+				"W": ["shackles_m@1.0", "torch_wall_m@1.2"]
+			},
+			"office": {
+				"N": ["portrait_man_m@1.1"],
+				"W": ["clock_m@1.1"]
+			}
+		}
+	}
+}

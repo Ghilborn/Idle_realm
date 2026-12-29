@@ -340,6 +340,12 @@ for _i, _more in (('dirt_pile', {'src': 'Mine/Dirt Pile.glb', 'long': 1.8, 'skin
                   ('mine_beam', {'src': 'Mine/Wooden Mine Support Beam.glb', 'height': 2.6, 'skin': .012, 'tris': 1500, 'tile': 512, 'mend': 'close_beam', 'calm': .30, 'light': .85, 'paint': {'core': ('wood', {'fresh': ('#33251a', '#59432f', '#7d6245'), 'old': ('#3a332c', '#665b4e', '#8f8474'), 'moss': .1, 'mud': .4})}})):
     THINGS[_i] = {'build': owned.build, 'name': _i, 'tile': 1024, 'seed': 1, 'paint': {}, 'cage': .015, 'reach': .045, 'angle': 60, 'smooth': 50, 'shade': .10, **_more}
 import home
+import small
+import tomb
+import hall
+THINGS.update(hall.THINGS)
+THINGS.update(tomb.THINGS)
+THINGS.update(small.THINGS)  # the loose things on tables, bars, shelves and floors (small.py)
 THINGS.update(home.THINGS)  # furniture and trade things for the rooms (home.py)
 import farm
 THINGS.update(farm.THINGS)  # the owner's six outdoor models made anew (farm.py)

@@ -1,0 +1,191 @@
+{
+	"about": "The jeweller: one bright bench in a dark, rich room; the vault behind.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "jewel_bench",
+	"shut": ["bedroom", "vault"],
+	"rooms": {
+		"jewel_bench": {
+			"focal": ["counter"],
+			"group": [
+				{
+					"tag": "reading_chair"
+				}
+			],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["desk@N", "strongbox@W", "bookshelf@N", "strongbox@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["floor_light"],
+			"small": [],
+			"fill": 0.6
+		},
+		"vault": {
+			"corners": ["strongbox"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["open_chest@N", "strongbox@W", "strongbox@N", "open_chest@W"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["chest_low", "chest_low", "chest_low", "chest_low"],
+			"isle_cells": 12
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"with": [
+				{
+					"tag": "nightstand",
+					"at": "head",
+					"of": "bed"
+				},
+				{
+					"tag": "chest",
+					"at": "foot",
+					"of": "bed"
+				}
+			],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["washstand@W", "desk@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair", "chest_low"],
+			"isle_cells": 10,
+			"open": ["reading_chair", "chest_low", "floor_light"]
+		},
+		"storeroom": {
+			"focal": ["counter"],
+			"group": [
+				{
+					"tag": "reading_chair"
+				}
+			],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["desk@N", "strongbox@W", "bookshelf@N", "strongbox@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["floor_light"],
+			"small": [],
+			"fill": 0.6,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"open_chest": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"jewel_bench": 1.0,
+			"bedroom": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"rich": 1
+		},
+		"sides": {
+			"jewel_bench": {
+				"N": ["portrait_man_m@1.1", "clock_m@1.1", "portrait_woman_m@1.1"],
+				"W": ["tapestry_m@0.6", "portrait_woman_m@1.1"]
+			},
+			"bedroom": {
+				"W": ["", "portrait_man_m@1.1"],
+				"N": ["tapestry_m@0.6"]
+			}
+		}
+	}
+}

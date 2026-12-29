@@ -1,0 +1,218 @@
+{
+	"about": "The provisioner, the town's food shop: tables of fruit and roots, casks and sacks, herbs and strings hanging over the counter.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"layout": [
+		{
+			"type": "shop_floor",
+			"min_cells": 12,
+			"count": 1
+		},
+		{
+			"type": "bedroom",
+			"min_cells": 6,
+			"count": 1,
+			"floor": "upper",
+			"stories": 2
+		}
+	],
+	"wing_room": "storeroom",
+	"shut": ["bedroom"],
+	"biggest": "shop_floor",
+	"rooms": {
+		"shop_floor": {
+			"focal": ["counter"],
+			"rows": ["goods_table", "goods_table"],
+			"corners": ["jar_shelf", "cask_rack"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["cask_rack@W", "jar_shelf@N", "grain_sacks@N@far", "hutch@W", "grain_sacks@W@far", "jar_shelf@W"],
+			"front": ["baskets", "grain_barrel", "baskets", "baskets", "grain_barrel", "baskets"],
+			"small": [],
+			"fill": 0.72,
+			"middle": ["goods_table", "goods_table", "goods_table", "goods_table"],
+			"isle_cells": 14,
+			"open": ["goods_table", "low_crates"]
+		},
+		"storeroom": {
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
+			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		},
+		"bedroom": {
+			"stations": ["bed"],
+			"with": [
+				{
+					"tag": "nightstand",
+					"at": "head",
+					"of": "bed"
+				},
+				{
+					"tag": "chest",
+					"at": "foot",
+					"of": "bed"
+				}
+			],
+			"corners": ["wardrobe"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["washstand@W", "desk@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair", "chest_low"],
+			"isle_cells": 10,
+			"open": ["reading_chair", "chest_low", "floor_light"]
+		}
+	},
+	"pieces": {
+		"wardrobe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"washstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"hutch": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"baskets": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"cask_rack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"goods_table": {
+			"sizes": [
+				[3, 1],
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"jar_shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {},
+		"floor": {},
+		"walls": {},
+		"sides": {
+			"shop_floor": {
+				"N": ["home_herb_rail", "shelf_herbs_m@1.15", "home_herb_rail"],
+				"W": ["home_herb_rail", "shelf_bottles_m@1.15", "home_herb_rail"]
+			},
+			"storeroom": {
+				"N": ["home_herb_rail", "shelf_plain_m@1.2"],
+				"W": ["shelf_bottles_m@1.15"]
+			},
+			"bedroom": {
+				"W": ["", "portrait_man_m@1.1"],
+				"N": ["tapestry_m@0.6"]
+			}
+		}
+	}
+}

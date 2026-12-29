@@ -1,0 +1,175 @@
+{
+	"about": "The fighting pit: the ring in the middle of the arena with benches round it, a taproom beside it.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "taproom",
+	"shut": ["bedroom"],
+	"floor": "flagstone",
+	"rooms": {
+		"arena": {
+			"corners": ["armour_figure", "weapon_rack"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bench@N", "bench@W", "weapon_rack@N", "bench@N", "bench@W", "cask_rack@N@far"],
+			"front": ["grain_barrel", "low_crates", "bucket"],
+			"small": [],
+			"fill": 0.7,
+			"around": {
+				"of": "ring",
+				"tag": "arena_bench",
+				"gap": 1,
+				"corner": "floor_light"
+			}
+		},
+		"taproom": {
+			"focal": ["bar_counter"],
+			"group": [
+				{
+					"tag": "gaming_table",
+					"seat": "chair",
+					"seats": 3
+				}
+			],
+			"corners": ["cask_rack", "keg"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["keg@N", "shelf@W", "keg@W"],
+			"front": ["grain_barrel", "low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"may_move": true
+		},
+		"guard_room": {
+			"group": [
+				{
+					"tag": "gaming_table",
+					"seat": "chair",
+					"seats": 2
+				}
+			],
+			"corners": ["weapon_rack", "armour_figure"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["weapon_rack@N", "strongbox@W", "cask_rack@N"],
+			"front": ["grain_barrel"],
+			"small": [],
+			"fill": 0.6
+		},
+		"storeroom": {
+			"corners": ["cask_rack", "shelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
+			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"small": [],
+			"fill": 0.66,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"cask_rack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"ring": {
+			"sizes": [
+				[5, 5],
+				[4, 4],
+				[3, 3]
+			],
+			"place": "centre",
+			"blocks": false,
+			"unique": true
+		},
+		"arena_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"armour_figure": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"gaming_table": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"unique": true
+		}
+	},
+	"clutter": {
+		"rug": {},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"poor": 1
+		},
+		"sides": {
+			"arena": {
+				"N": ["torch_wall_m@1.2", "shield_swords_m@1.1", "skull_mounted_m@1.2", "torch_wall_m@1.2"],
+				"W": ["torch_wall_m@1.2", "shield_swords_m@1.1", "skull_mounted_m@1.2"]
+			},
+			"taproom": {
+				"N": ["skull_mounted_m@1.2"],
+				"W": ["shield_swords_m@1.1"]
+			},
+			"guard_room": {
+				"N": ["shield_swords_m@1.1"],
+				"W": ["home_coat_hooks"]
+			},
+			"storeroom": {
+				"N": ["home_herb_rail", "shelf_plain_m@1.2"],
+				"W": ["shelf_bottles_m@1.15"]
+			}
+		}
+	}
+}

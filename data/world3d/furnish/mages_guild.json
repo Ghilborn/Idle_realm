@@ -1,0 +1,197 @@
+{
+	"about": "The mages' guild: walls of books, the enchanter's and the scribe's table, a cauldron.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "library",
+	"shut": ["bedroom", "office"],
+	"instead": {
+		"storeroom": "library"
+	},
+	"once": {
+		"laboratory": "library"
+	},
+	"move_all": ["laboratory"],
+	"rooms": {
+		"library": {
+			"group": [
+				{
+					"tag": "table",
+					"seat": "chair",
+					"seats": 4
+				}
+			],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "bookshelf@W", "bookshelf@N", "bookshelf@W", "bookshelf@N", "bookshelf@W", "bookshelf@N"],
+			"then": [
+				{
+					"tag": "reading_chair",
+					"at": "nook",
+					"of": "bookshelf"
+				}
+			],
+			"front": ["floor_light", "floor_light", "floor_light"],
+			"small": [],
+			"fill": 0.5,
+			"middle": ["table", "table", "table", "table"],
+			"isle_cells": 14,
+			"open": ["work_table", "reading_chair", "table", "floor_light"]
+		},
+		"laboratory": {
+			"stations": ["cauldron", "enchanter_table", "scribe_table"],
+			"corners": ["jar_shelf", "bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["jar_shelf@N", "bookshelf@W", "jar_shelf@W"],
+			"front": ["floor_light", "low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"may_move": true,
+			"needs": ["enchanter_table"],
+			"middle": ["work_table", "work_table", "work_table", "work_table"],
+			"isle_cells": 24,
+			"open": ["floor_light", "low_crates"]
+		},
+		"scriptorium": {
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["desk@N", "bookshelf@N", "bookshelf@W", "bookshelf@N"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["floor_light"],
+			"small": [],
+			"fill": 0.6
+		},
+		"office": {
+			"focal": ["desk"],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
+			"then": [
+				{
+					"tag": "chair",
+					"at": "front",
+					"of": "desk"
+				}
+			],
+			"front": ["low_crates"],
+			"small": [],
+			"fill": 0.6,
+			"middle": ["reading_table", "reading_chair"],
+			"isle_cells": 10,
+			"open": ["table", "reading_chair"]
+		},
+		"storeroom": {
+			"group": [
+				{
+					"tag": "table",
+					"seat": "chair",
+					"seats": 4
+				}
+			],
+			"corners": ["bookshelf"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["bookshelf@N", "bookshelf@W", "bookshelf@N", "bookshelf@W", "bookshelf@N", "bookshelf@W", "bookshelf@N"],
+			"then": [
+				{
+					"tag": "reading_chair",
+					"at": "nook",
+					"of": "bookshelf"
+				}
+			],
+			"front": ["floor_light", "floor_light", "floor_light"],
+			"small": [],
+			"fill": 0.5,
+			"open": ["low_crates"]
+		}
+	},
+	"pieces": {
+		"desk": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"low_crates": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"jar_shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"work_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
+		"reading_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		}
+	},
+	"clutter": {
+		"rug": {
+			"library": 1.0,
+			"office": 1.0,
+			"scriptorium": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"rich": 1
+		},
+		"sides": {
+			"library": {
+				"N": ["tapestry_m@0.6", "portrait_man_m@1.1"],
+				"W": ["tapestry_m@0.6", "portrait_woman_m@1.1"]
+			},
+			"laboratory": {
+				"N": ["shelf_bottles_m@1.15", "shelf_herbs_m@1.15"],
+				"W": ["shelf_bottles_m@1.15"]
+			}
+		}
+	}
+}

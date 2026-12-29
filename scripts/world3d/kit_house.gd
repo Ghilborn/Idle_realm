@@ -1512,6 +1512,8 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 	if f.is_empty():
 		f = {"rooms": [{"id": 0, "cells": _all_cells(parts), "public": true}], "furniture": []}
 	m.lights[level] = KitLight.plan(f, corner, from, tops, rim)
+	if not InteriorLayout.furnish_plan(String(j.b.get("type", ""))).is_empty():
+		_burn_on_walls(out, m.lights[level], f, corner, y)
 	for l: Dictionary in m.lights[level]:
 		var burns: Array = m.fires.get([level, l.get("piece", -1)], [])
 		if l.by == "fire" and not burns.is_empty():  # (this fireplace burns further in than the kit's hearth)
@@ -1521,8 +1523,36 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 		l.at.y += y
 		if l.by == "candles":
 			_put(out, pre + "furniture", {"mesh": "candles", "id": "candles", "at": Transform3D(Basis.IDENTITY, l.at)})
-		elif l.by == "lantern":
+		elif l.by == "lantern" and not l.get("hung", false):
 			_put(out, pre + "furniture", {"mesh": "lantern", "id": "lantern", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(l.turn)), l.hook + Vector3(0.0, y, 0.0))})
+
+
+## The lanterns and torches that hang on the walls burn too, as many as a house may have, those furthest from the other lamps first.
+static func _burn_on_walls(out: Dictionary, lights: Array, f: Dictionary, corner: Vector2i, y: float) -> void:
+	var all: Array[Dictionary] = []
+	for part: String in out:
+		for p: Dictionary in out[part]:
+			if p.get("id", "") == "on_walls" and String(p.mesh) in ["lantern_wall_m", "torch_wall_m"] and absf((p.at as Transform3D).origin.y - y - 1.25) < 0.5:
+				var way: Vector3 = (p.at as Transform3D).basis.z
+				var at: Vector3 = (p.at as Transform3D).origin + Vector3(0.0, 0.42, 0.0) + way * 0.28
+				var c := corner + Vector2i(floori(at.x + way.x * 0.8), floori(at.z + way.z * 0.8))
+				for r: Dictionary in f.get("rooms", []):
+					if c in (r.cells as Array):
+						all.append({"by": "lantern", "group": "A" if p.mesh == "torch_wall_m" else "B", "at": at - Vector3(0.0, y, 0.0), "power": 1.9, "flame": 2.0, "size": 1.0, "tag": "", "turn": 0.0, "piece": -1,
+							"hung": true, "room": r.id, "main": false, "focal": false, "reach": 6.0})
+	while lights.size() < KitLight.MOST and not all.is_empty():
+		var best := 0
+		var most := -1.0
+		for i in all.size():
+			var near := 99.0
+			for l: Dictionary in lights:
+				near = minf(near, Vector2(l.at.x, l.at.z).distance_to(Vector2(all[i].at.x, all[i].at.z)))
+			if near > most:
+				most = near
+				best = i
+		if most < 3.0:
+			return
+		lights.append(all.pop_at(best))
 
 
 ## The walls inside a furnished house of a new world: as high as a room round the bedroom in the corner toward the viewer, and none between rooms that are
@@ -1583,7 +1613,7 @@ static func _boards(cells: Dictionary, whose: Dictionary, corner: Vector2i, y: f
 		var a := c - corner
 		var row := a.y if x_way else a.x
 		var step := float(a.x if x_way else a.y)
-		q.lay(Rect2(a, Vector2.ONE + Vector2(on * (many - 1))), y + FLOOR, true, Rect2(0, 0, 0.6, 0.6), Color(oak.r * 0.30, oak.g * 0.28, oak.b * 0.26, OAK[0]))
+		q.lay(Rect2(a, Vector2.ONE + Vector2(on * (many - 1))), y + FLOOR, true, Rect2(0, 0, 0.6, 0.6), Color(oak.r * 0.62, oak.g * 0.58, oak.b * 0.54, OAK[0]))
 		for i in BOARDS:
 			var from := row + i * wide + GAP * 0.5
 			var dice := posmod(hash([r, row, i]), 1009)
@@ -1615,7 +1645,7 @@ static func _slabs(cells: Dictionary, corner: Vector2i, y: float, stone: bool) -
 	for c: Vector2i in cells:
 		var a := c - corner
 		var ground: Color = look[3]
-		q.lay(Rect2(a, Vector2.ONE), y + FLOOR, true, Rect2(0, 0, 0.5, 0.5), Color(ground.r * 0.42, ground.g * 0.40, ground.b * 0.38, look[0]))
+		q.lay(Rect2(a, Vector2.ONE), y + FLOOR, true, Rect2(0, 0, 0.5, 0.5), Color(ground.r * 0.68, ground.g * 0.66, ground.b * 0.64, look[0]))
 		for i in n:
 			var row := a.y * n + i
 			var shift := 0.5 if stone and posmod(row, 2) == 1 else 0.0
@@ -1728,6 +1758,11 @@ static func _hang_sides(out: Dictionary, m: Made, kinds: Dictionary, whose: Dict
 					at = began
 
 
+## Has this type of house (or this room of it) a model of its own for the piece? Else the row "_all" of kit.json, "new", says what it is.
+static func k_is_new(type: String, tag: String) -> bool:
+	return (kit().new as Dictionary).keys().any(func(one: String) -> bool: return type.begins_with(one) and (kit().new[one] as Dictionary).has(tag))
+
+
 ## One piece of the layout: turned, against its wall or in the middle of its cells, a little smaller where it is too big for them.
 static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, part: String, y: float, tops: Dictionary, level: int, type: String) -> void:
 	var tag := String(f.tag)
@@ -1741,6 +1776,8 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 			if type.begins_with(one) and (kit().new[one] as Dictionary).has(tag):
 				k = kit().new[one][tag]
 				break
+		if not k_is_new(type, tag) and (kit().new._all as Dictionary).has(tag) and not InteriorLayout.furnish_plan(type.get_slice("/", 0)).is_empty():
+			k = kit().new._all[tag]
 	if k.is_empty():
 		k = MORE.get(tag, {"mesh": "crate"})
 		if tag != "bed":
@@ -2613,7 +2650,7 @@ func _bring_rooms() -> void:
 					_effect("flame", l.at - _out(l) * 0.35, l.size, "A", in_state)
 					Fx3D.along(_fx[-1][0], Vector3.UP.cross(_out(l)))
 				_effect("embers", l.at - _out(l) * 0.3 + Vector3(0.0, 0.1, 0.0), 1.0, "A", in_state)
-			elif l.by != "lantern":  # (a lantern's flame is drawn on its glass: set_lit.gdshader)
+			elif not l.by in ["lantern", "stick"]:  # (a lantern's flame is drawn on its glass: set_lit.gdshader)
 				for c: Vector3 in [Vector3(-0.05, 0.13, 0.02), Vector3(0.06, 0.10, -0.03), Vector3(0.02, 0.07, 0.08)]:
 					_effect("candle", l.at + c, 1.0, "B", in_state)
 	for q: Array in _rooms.steam:
@@ -2747,13 +2784,15 @@ func lights(level := 0) -> Array:
 
 
 func triangles() -> Dictionary:
-	return {"closed": _sum(_skin), "open": _sum(_rooms), "stand_ins": _rooms.stand_ins.keys() if _rooms != null else []}
+	return {"closed": _sum(_skin), "open": maxi(_sum(_rooms, "in"), _sum(_rooms, "up_in")), "stand_ins": _rooms.stand_ins.keys() if _rooms != null else []}
 
 
-func _sum(m: Made) -> int:
+## The faces of a made house; with a state only those drawn once it has come to rest in it (an opened house has no roof).
+func _sum(m: Made, in_state := "") -> int:
 	var n := 0
 	for part: String in (m.triangles if m != null else {}):
-		n += 0 if part == RIM else int(m.triangles[part])
+		if part != RIM and (in_state == "" or goal(part.get_slice(" ", 0), in_state) < 1.0):
+			n += int(m.triangles[part])
 	return n
 
 

@@ -660,7 +660,7 @@ def bricks(k, sides='', tone=None, name='face_castle'):
     span = LAYERS[name]['span']
     x0, x1, z0, z1 = (-.5 + EDGE * ('nx' in sides), .5 - EDGE * ('px' in sides), -.5 + EDGE * ('py' in sides), .5 - EDGE * ('ny' in sides))
     P = np.array([(-.5, -.030, -.5), (.5, -.030, -.5), (.5, -.030, .5), (-.5, -.030, .5)])
-    surface(P, [(0, 1, 2, 3)], P[:, [0, 2]] / span, mat(name), np.tile(tone(940) * .38, (4, 1)), np.tile((0, 1.0, 0), (4, 1)))
+    surface(P, [(0, 1, 2, 3)], P[:, [0, 2]] / span, mat(name), np.tile(tone(940) * .62, (4, 1)), np.tile((0, 1.0, 0), (4, 1)))  # (a dark joint thinner than a pixel is drawn as dots)
     for j, ends_ in enumerate(BOND):
         for i, (a, b) in enumerate(zip(ends_, ends_[1:])):
             c, d = -.5 + j * .25, -.25 + j * .25
@@ -673,7 +673,8 @@ def bricks(k, sides='', tone=None, name='face_castle'):
             lean = np.array(((hsh(*key, 5) - .5) * .09, 1, (hsh(*key, 6) - .5) * .09))
             y = .006 * (hsh(*key, 7) - .5)
             P = np.array([(a, y, c), (b, y, c), (b, y, d), (a, y, d)])
-            C = np.tile(tone(*key) * (.94 + .16 * hsh(*key, 4)), (4, 1))
+            own = mix(np.mean([tone(941, 0, n, n % 3) for n in range(9)], 0), tone(*key), .25) if across else tone(*key)  # (a brick that comes back in every cell must not stand out)
+            C = np.tile(own * (.94 + .16 * hsh(*key, 4)), (4, 1))
             for q, (x, _, z) in enumerate(P):  # damp and moss towards the parapet
                 far = min([9] + [w for n, w in (('nx', x - x0), ('px', x1 - x), ('py', z - z0), ('ny', z1 - z)) if n in sides])
                 C[q] = mix(C[q], tone(940) * MOSS * 1.5, .22 * float(1 - smooth(.0, .30, far)))

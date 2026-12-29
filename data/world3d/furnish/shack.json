@@ -1,0 +1,98 @@
+{
+	"about": "A poor man's one room: bed, fire, table.",
+	"max_room_cells": 400,
+	"hall_full": true,
+	"wing_room": "living_room",
+	"shut": ["bedroom"],
+	"layout": [
+		{
+			"type": "living_room",
+			"min_cells": 6,
+			"count": 1
+		}
+	],
+	"rooms": {
+		"living_room": {
+			"focal": ["stove"],
+			"group": [
+				{
+					"tag": "table",
+					"seat": "chair",
+					"seats": 1
+				}
+			],
+			"corners": ["shelf", "grain_sacks"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["shelf@N", "grain_sacks@W"],
+			"front": ["baskets", "grain_barrel"],
+			"small": [],
+			"fill": 0.7,
+			"one_room": ["straw_bed"],
+			"may_move": true,
+			"open": ["table", "reading_chair", "floor_light"]
+		}
+	},
+	"pieces": {
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_barrel": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"baskets": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"stove": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"unique": true
+		},
+		"floor_light": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"reading_chair": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		}
+	},
+	"clutter": {
+		"rug": {},
+		"floor": {},
+		"walls": {},
+		"dressing": {
+			"poor": 1
+		},
+		"sides": {
+			"living_room": {
+				"N": ["home_herb_rail", "home_coat_hooks"],
+				"W": ["shelf_plain_m@1.2"]
+			}
+		}
+	}
+}

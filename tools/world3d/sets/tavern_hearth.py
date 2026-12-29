@@ -5,9 +5,9 @@ The room follows the owner's own picture of 2026-12-24: seats by the fire, two l
 Front plan, 18 x 12, the street is below. Furniture along a wall stands in the wall's own row.
 
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7
-  0   B B . s s s s s s . d d v K o . B B     B booth in the corner  s back bar  K casks  d dresser  v stove
-  1   B B . b . . . . . . . . . . o . B B     b bar: it turns to the back wall
-  2   B B . b b b b b / b . t t o o . B B     / the barkeeper's swinging door in the counter   t worktop   o the store's sacks and crates
+  0   S S . s s s s s s . d d v K o . B B     S the stair   B booth in the corner  s back bar  K casks  d dresser  v stove
+  1   S . . b . . . . . . . . . . o . B B     b bar: it turns to the back wall
+  2   . . . b b b b b / b . t t o o . B B     / the barkeeper's swinging door in the counter   t worktop   o the store's sacks and crates
   3   n . . . o o . o o . # # # # # c . .     n bench   o stools   # the kitchen's low wall
   4   . . . a . . . . . . c t t c c T c .     a armchairs   e settle   l low table   c chairs   t the table on the kitchen's wall
   5   H H . . e m M m m M m c c . . c . .     H hearth   M long tables, m their benches   T round tables
@@ -30,9 +30,8 @@ HZ = 5.9                   # the hearth's middle
 RIDGE, EAVE = (9.1, 4.4), (3.30, 12.65)  # (h, z) of the big slope
 GX, GW, GZ = 8.5, 2.7, 12.38   # the gable over the door: middle, half its width, its face
 GE, GR = 4.7, 7.15             # its eaves and ridge
-# The owner, 2026-12-24: "Just go with the single story for now." The finished guest rooms in the roof and their stair stay here:
-# --rooms (or True below) brings them back, and nothing of them is made, baked or shipped without it.
-ROOMS = False or '--rooms' in sys.argv
+# The guest rooms in the roof and their stair. The owner, 2026-12-29: taverns serve as the inns, and "for taverns with an upstairs the
+# upstairs will be the bedrooms". (From 2026-12-24 to then it had one floor.)
 BACK = any(a == '--plan=back' for a in sys.argv)
 BX, BN = (4, 4) if BACK else (3, 5)  # the bar's first cell and its length: in the back plan it stands one bay east
 
@@ -75,9 +74,9 @@ def floor_and_hearth(S):
 
 def structure(S):
     with part('in_beams'):  # at the back only, so they never hide people
-        for z, a, b in ((.92, .3, 15.0),):
+        for z, a, b in ((.92, 2.7, 15.0),):  # (from the stair's end on)
             beam((a, 2.98, z), (b, 2.98, z), .24, .24, sag=.012)
-        for x in (1.5, 3.2, 4.9, 6.6, 8.3, 10.0, 11.7, 13.4, 15.1, 16.8):
+        for x in (3.2, 4.9, 6.6, 8.3, 10.0, 11.7, 13.4, 15.1, 16.8):
             beam((x, 3.12, .3), (x, 3.12, .95), .14, .16, sag=0)
         for z in (3.0, 4.2, 7.6, 8.9, 10.2):
             beam((.3, 3.1, z), (.85, 3.1, z), .14, .16, sag=0)
@@ -107,23 +106,61 @@ def structure(S):
         beam((10.13, 2.77, F), (10.13, 2.77, KZ), .18, .2)  # and the head beam back to the north wall
         for x, s in ((10.13, 1), (13, -1), (13, 1), (15.0, -1)):
             beam((x + s * .05, 2.25, KZ), (x + s * .5, 2.7, KZ), .1, .12)
-    if not ROOMS:
-        return
-    with part('in_stair'):  # one steep flight along the store's wall, open under its treads, so that the corner stays free for the booth
-        n, z0, z1 = 13, 3.92, .34
-        tread, side = M.oak.tinted(.85, .75, .65), M.beam
-        go, up = (z0 - z1) / n, H / n
-        for i in range(n):
-            box(15.13, up * (i + 1) - .055, z0 - go * (i + 1), 15.97, up * (i + 1), z0 - go * i + .03, tread, 'x')
-        for x in (15.11, 15.99):  # the strings that carry it
-            beam((x, .02, z0 + .02), (x, H - .10, z1 + .06), .07, .27, side, sag=0)
-        beam((15.99, 0, z0 + .03), (15.99, 1.12, z0 + .03), .11, .11, side, sag=0)
-        rail = lambda k: up + (H - up) * k + .92
-        for k in (.17, .34, .51):
-            z = z0 - (z0 - z1) * k
-            beam((15.99, H * k, z), (15.99, rail(k) - .04, z), .045, .045, M.oak, sag=0)
-        beam((15.99, 1.04, z0 + .05), (15.99, rail(.62), z0 - (z0 - z1) * .62), .07, .08, M.table, sag=0)
-        beam((15.99, 0, z0 - (z0 - z1) * .62), (15.99, rail(.62) + .05, z0 - (z0 - z1) * .62), .10, .10, side, sag=0)
+
+
+# The turning stair of the other houses (the owner, 2026-12-29: "Use the new stairs as well"): from beside the fire up the west wall, round the
+# back corner and out over the bar's end into the passage. Fifteen risers, closed below with boards.
+SX, SZ, GO, UP = 1.24, 1.24, .22, H / 15       # its inner corner, a tread's depth, a riser
+
+
+def steps(first=0):
+    tread, board = M.oak.tinted(.85, .75, .65), M.planks_old.tinted(.86, .70, .56)
+    for i in range(first, 15):
+        top = UP * (i + 1)
+        low = 0 if first == 0 else UP * first - .3
+        if i < 6:
+            z = SZ + GO * (6 - i)
+            box(F, low, z - GO, SX - .02, top - .05, z, board)
+            box(F, top - .05, z - GO, SX + .02, top, z + .035, tread, 'x')
+        elif i < 9:                               # three winders round the corner
+            def rim(a):
+                q, r_ = math.radians(a), SX - F
+                t = r_ / max(math.cos(q), math.sin(q))
+                return (SX - t * math.cos(q), SZ - t * math.sin(q))
+            a0, a1 = (i - 6) * 30, (i - 5) * 30
+            p, q = rim(a0), rim(a1)
+            ring = [(SX, SZ), q] + ([(F, F)] if i == 7 else []) + [p]
+            flat([(x, top, z) for x, z in ring], tread)
+            flat([(p[0], top - UP, p[1]), (SX, top - UP, SZ), (SX, top, SZ), (p[0], top, p[1])], board)
+            beam((p[0], top - .025, p[1]), (SX, top - .025, SZ), .05, .05, tread, sag=0)
+        else:
+            x = SX + GO * (i - 9)
+            hang = BACK and x + GO > 2.1           # (the back plan's street door stands under its end)
+            box(x, top - .4 if hang else low, F, x + GO, top - .05, SZ - .02, board)
+            box(x - .035, top - .05, F, x + GO, top, SZ + .02, tread, 'z')
+
+
+def stair(S):
+    side, wood = M.beam, M.table.tinted(.95, .8, .66)
+    with part('in_stair'):
+        steps()
+        end = SX + GO * 6
+        for (x, z), high in (((SX, SZ + GO * 6 + .02), UP + 1.0), ((SX, SZ), 9 * UP + .30), ((end, SZ), H - .1)):
+            if not (BACK and x == end):
+                beam((x, 0, z), (x, high, z), .13, .13, side, sag=0)
+        beam((SX + .02, .02, SZ + GO * 6), (SX + .02, UP * 6, SZ), .06, .22, side, sag=0)      # the strings
+        beam((SX, UP * 9 - .1, SZ + .02), (end, H - .12, SZ + .02), .06, .22, side, sag=0)
+        rail = ((SX, UP + .95, SZ + GO * 6), (SX, UP * 6 + 1.0, SZ))
+        beam(*rail, .08, .09, wood, sag=0)
+        for k in range(1, 6):
+            z = SZ + GO * (6 - k) + .1
+            beam((SX, UP * k, z), (SX, UP * k + .95, z), .04, .04, M.oak, sag=0)
+        if not BACK:                               # a cupboard under it
+            door_leaf(1.62, .05, SZ + .03, .74, 1.78, M.oak.tinted(.80, .62, .48))
+            for x in (1.57, 2.41):
+                beam((x, 0, SZ + .02), (x, 1.9, SZ + .02), .09, .08, side, sag=0)
+            beam((1.5, 1.9, SZ + .02), (2.48, 1.9, SZ + .02), .10, .10, side, sag=0)
+
 
 def bar(S):
     with part('in_furniture'):
@@ -153,12 +190,12 @@ def bar(S):
             c.lantern(S, x, 1.98, 2.1, 19, 1.1, hang=.50)
 
 
-BOOTHS = [((0, 0), 'E', (.20, -.03)), ((0, 9), 'E', (.20, .02)), ((16, 9), 'W', (-.20, .02)), ((16, 0), 'W', (-.06, -.03))]  # one tight into each corner
+BOOTHS = [((0, 9), 'E', (.20, .02)), ((16, 9), 'W', (-.20, .02)), ((16, 0), 'W', (-.06, -.03))]  # one tight into each corner; the stair has the fourth
 LONG = [((6, 5), (-.10, .06)), ((9, 5), (-.32, .06))]
 # every table's light: x, h, z, power, how many candles, radius of what stands on it, cups
-TOPS = [(1.20, .79, 1.47, 13, 2, .5, 4), (1.20, .79, 10.52, 15, 2, .5, 4), (16.80, .79, 10.52, 46, 2, .5, 4), (16.94, .79, 1.47, 44, 2, .5, 4)]
+TOPS = [(1.20, .79, 10.52, 15, 2, .5, 4), (16.80, .79, 10.52, 46, 2, .5, 4), (16.94, .79, 1.47, 44, 2, .5, 4)]
 TOPS += [(x + .5 + o_[0], .785, z + 2 + o_[1] + k, w, 2, .30, 3) for ((x, z), o_), w in zip(LONG, (15, 21)) for k in (-1.25, 0, 1.25)]
-PAIR = ((15.45, 6.25), (14.55, 8.38)) if ROOMS else ((15.42, 4.78), (15.45, 7.72))  # the small round and the small square table
+PAIR = ((15.42, 4.78), (15.45, 7.72))  # the small round and the small square table
 TOPS += [(11.70, .92, 9.25, 34, 3, .44, 4), (PAIR[0][0], .81, PAIR[0][1], 34, 2, .34, 3), (PAIR[1][0], .78, PAIR[1][1], 30, 2, .26, 3), (11.55, .785, 4.80, 15, 1, .26, 2), (12.45, .785, 4.80, 15, 1, .26, 2)]
 TOPS += [(3.32, .46, 6.30, 5, 1, .24, 2)]
 
@@ -172,7 +209,7 @@ def seats(S):
             f.long_table(S, cell, off=off)
         f.round_table(S, (11, 9), kind='table_gambling', off=(.20, -.25))
         near = lambda cell, at: (at[0] - cell[0] - .5, at[1] - cell[1] - .5)
-        a, b = ((15, 6), (14, 8)) if ROOMS else ((15, 4), (15, 7))
+        a, b = (15, 4), (15, 7)
         f.round_table(S, a, off=near(a, PAIR[0]), out=.84, scale=.80)
         f.small_table(S, b, 'NESW', mat=M.table.tinted(.86, .74, .64), turn=3, off=near(b, PAIR[1]), out=.80)
         f.table(S, (11, 4), (2, 1), off=(0, .30))  # on the kitchen's wall, so nobody sits on its far side
@@ -202,7 +239,7 @@ def seats(S):
             c.candle(S, x, 1.165, 2.38, 7)
         # iron lanterns on chains from the beams of both back walls, no two at the same height
         # (the owner chose them over string lights)
-        for x, top, z, hang, s in ((.74, 3.02, 4.2, .22, 1.0), (.74, 3.02, 8.9, .34, 1.05), (2.75, 2.86, .98, .16, .95), (5.45, 2.86, 1.02, .12, .9), (6.85, 2.86, 1.02, .24, .95),
+        for x, top, z, hang, s in ((.74, 3.02, 4.2, .22, 1.0), (.74, 3.02, 8.9, .34, 1.05), (3.05, 2.86, .98, .16, .95), (5.45, 2.86, 1.02, .12, .9), (6.85, 2.86, 1.02, .24, .95),
                                    (9.55, 2.86, 1.02, .18, .95), (11.45, 2.66, KZ + .02, .14, .95), (14.05, 2.66, KZ + .02, .24, 1.0)):
             c.lantern(S, x, top - hang - .37 * s, z, 7, s, hang=hang, note=False)
 
@@ -255,10 +292,9 @@ def clutter_(S):
         place('portrait_man', F + .06, 1.75, 2.35, 'E', scale=1.05)
         place('skull_mounted', .62, 2.35, HZ - 1.02, 'E', scale=.75)
         place('clock', F + .10, 1.70, 7.35, 'E')
-        place('tapestry', 1.35, 1.35, F + .07, 'S', scale=1.05)
         place('shelf_herbs', 11.0, 1.72, F + .26, 'S')
     with part('in_props'):
-        o.wall_lamp(S, 'z', F, 3.62 if BACK else 2.62, 1.55, 14)
+        o.wall_lamp(S, 'z', F, 3.62 if BACK else 2.95, 1.55, 14)
         o.wall_lamp(S, 'x', F, 10.7, 1.55, 14)
         o.wall_lamp(S, 'z', F, 13.95, 1.95, 16)
         c.lantern(S, 14.6, 2.0, 1.0, 12, .9, hang=.9)
@@ -419,153 +455,152 @@ def above(S):
 
 
 def upstairs(S):
-    """The guest rooms in the roof (the owner's choice, 2026-12-24): a passage along the north wall, where the stair comes up, and three
-    small rooms at the front, each behind a window one sees from outside: the west dormer, the door's gable, the east dormer.
-    Drawn as cut open: walls to breast height, the timbers above them show how the roof falls."""
+    """The guest rooms in the roof: a passage along the north wall, where the stair comes up, and three rooms at the front, each behind a window
+    one sees from outside: the west dormer, the door's gable (the best room), the east dormer (for two). Their walls go up to where the roof cuts them."""
     U = H
-    C = 2.75                                       # the collar beams: where the drawn walls and rafters end
+    HIGH = 2.32                                    # the rooms' walls
     K = (RIDGE[0] - EAVE[0]) / (EAVE[1] - RIDGE[1])
     under = lambda z: RIDGE[0] - (z - RIDGE[1]) * K - .22 - U      # headroom under the front slope
     at = lambda h: RIDGE[1] + (RIDGE[0] - .22 - U - h) / K          # and where it is this high
     N, A, B, E = 4.72, 5.5, 11.5, W - .28           # the rooms' north wall, the two walls between them, the east end
     END = 11.62                                    # the floor ends under the eaves
-    main_ = lambda z: RIDGE[0] - (z - RIDGE[1]) * K
-
-    def sash(x, h, z, w, high, n=2):
-        """A window's frame without its glass, as one sees it from both sides."""
-        for y in (0, high / 2, high):
-            beam((x - w / 2, h + y, z), (x + w / 2, h + y, z), .05 if y == high / 2 else .10, .05 if y == high / 2 else .08, M.table.tinted(.95, .80, .66), sag=0)
-        for i in range(n + 1):
-            k = .05 if 0 < i < n else .08
-            beam((x - w / 2 + w * i / n, h, z), (x - w / 2 + w * i / n, h + high, z), k, k, M.table.tinted(.95, .80, .66), sag=0)
-    hole = lambda x, z: 15.06 < x < 16.04 and z < 3.98
+    doors = (3.72, 6.12, 12.18)                    # west edge of each door
+    hole = lambda x, z: x < SX + GO * 6 and z < SZ or x < SX and z < SZ + GO * 5
     wood, dark, pale = M.oak.tinted(.80, .66, .54), M.beam, M.plaster
+    boards = M.planks_old.tinted(1.12, .90, .70)
     with part('up_in_room'):
-        planks(F, F, E, END, U + .02, M.planks_old.tinted(1.12, .90, .70), .36, under=False, skip=hole)
-        planks(A + .35, END, B - .35, GZ - .1, U + .02, M.planks_old.tinted(1.12, .90, .70), .36, under=False)
+        planks(F, F, E, END, U + .02, boards, .36, under=False, skip=hole)
+        planks(A + .35, END, B - .35, GZ - .1, U + .02, boards, .36, under=False)
         # north: a wall as high as a man, then the slope begins
         timber_wall('z', F - .02, 0, W, U, U + 1.98, posts=(.2, 3.0, 5.7, 8.5, 11.3, 14.2, 17.9))
         for x in (.36, 3.0, 5.7, 8.5, 11.3, 14.2, 17.6):
-            beam((x, U + 1.92, F + .02), (x, U + C + .05, F + .82), .12, .13, dark, sag=0)
+            beam((x, U + 1.92, F + .02), (x, U + HIGH + .05, F + .50), .12, .13, dark, sag=0)
         # west: the gable end, with the chimney going up through it
-        flat([(F - .02, U, END), (F - .02, U, .1), (F - .02, U + 1.98, .1), (F - .02, U + C, .95), (F - .02, U + C, at(C)), (F - .02, U + under(END), END)], pale)
-        beam((F, U + C + .06, .3), (F, U + C + .06, at(C) + .1), .26, .16, dark)
-        beam((F, U + C + .02, at(C)), (F, U + under(END) + .05, END), .26, .16, dark, sag=0)
-        for z in (N, 7.6, at(C)):
-            beam((F + .02, U, z), (F + .02, U + C, z), .15, .17, dark, sag=0)
-        beam((F + .02, U + .1, .4), (F + .02, U + .1, END), .13, .16, dark)
-        beam((F + .02, U + 1.2, 7.7), (F + .02, U + C - .1, 8.5), .11, .13, dark, sag=0)
-        stone_block(.1, U, HZ - .80, .82, U + C, HZ + .80, M.mortar.tinted(.80, .70, .60), (.42, .26), .04)
-        # the rooms' walls
-        cap = lambda p, q: beam(p, q, .24, .09, M.table.tinted(.85, .72, .60), sag=0)
-        doors = (3.72, 6.12, 12.18)                 # west edge of each door
-        x0 = F
-        for d in doors + (None,):
-            x1 = d if d else E
-            plaster('z', N, x0, x1, U, U + 1.16, pale, step=1.1)
-            cap((x0, U + 1.2, N - .06), (x1, U + 1.2, N - .06))
-            beam((x0, U + .09, N + .02), (x1, U + .09, N + .02), .06, .15, dark, sag=0)
-            x0 = d + .92 if d else 0
-        for x in (A, B):
-            plaster('x', x + .07, N - .1, 9.9, U, U + 1.16, pale, step=1.1)
-            flat([(x + .07, U, 11.0), (x + .07, U, 9.9), (x + .07, U + 1.16, 9.9), (x + .07, U + 1.16, 11.0)], pale)
-            flat([(x + .07, U, END), (x + .07, U, 11.0), (x + .07, U + 1.16, 11.0), (x + .07, U + under(END), END)], pale)
-            cap((x, U + 1.2, N - .1), (x, U + 1.2, 11.05))
-            for z in (N - .04, at(C)):
-                beam((x, U, z), (x, U + C, z), .16, .16, dark, sag=0)
-            beam((x, U + C + .04, N - .1), (x, U + C + .04, at(C) + .1), .15, .17, dark)                      # the collar
-            beam((x, U + C + .02, at(C)), (x, U + under(12.1) + .04, 12.1), .15, .17, dark, sag=0)         # the rafter
+        flat([(F - .02, U, END), (F - .02, U, .1), (F - .02, U + 1.98, .1), (F - .02, U + HIGH, .5), (F - .02, U + HIGH, at(HIGH)), (F - .02, U + under(END), END)], pale)
+        beam((F, U + HIGH + .06, .3), (F, U + HIGH + .06, at(HIGH) + .1), .26, .16, dark)
+        beam((F, U + HIGH + .02, at(HIGH)), (F, U + under(END) + .05, END), .26, .16, dark, sag=0)
+        for z in (2.9, N, 7.6, at(HIGH)):
+            beam((F + .02, U, z), (F + .02, U + HIGH, z), .15, .17, dark, sag=0)
+        beam((F + .02, U + .1, SZ + GO * 5), (F + .02, U + .1, END), .13, .16, dark)
+        beam((F + .02, U + 1.2, 7.7), (F + .02, U + HIGH - .1, 8.5), .11, .13, dark, sag=0)
+        stone_block(.1, U, HZ - .80, .82, U + HIGH, HZ + .80, M.mortar.tinted(.80, .70, .60), (.42, .26), .04)
+        # the wall between the passage and the rooms: plaster and posts like the house's own, a door in it for each
+        timber_wall('z', N, F, E, U, U + HIGH, posts=(1.9, A, 8.6, B, 15.1, E - .1), rail=(1.05 + U,), sill=False, holes=tuple((d, d + .92, U, U + 2.06) for d in doors))
+        beam((F, U + HIGH + .05, N - .05), (E, U + HIGH + .05, N - .05), .28, .14, dark, sag=.01)
+        for x0, x1 in zip((F,) + tuple(d + 1.0 for d in doors), tuple(d - .1 for d in doors) + (E,)):
+            beam((x0, U + .10, N + .03), (x1, U + .10, N + .03), .08, .18, dark, sag=0)
         for d in doors:
             for x in (d - .03, d + .95):
-                beam((x, U, N - .04), (x, U + 2.08, N - .04), .13, .15, wood, sag=0)
-            beam((d - .13, U + 2.1, N - .04), (d + 1.05, U + 2.1, N - .04), .17, .12, wood, sag=0)
-        # a purlin along the house where the roof is cut, and the dormers' own timbers with their windows
-        beam((F, U + C + .16, at(C)), (E, U + C + .16, at(C)), .14, .15, dark, sag=.02, segs=4)
-        for x in (3.2, 14.6):
-            e = main_(10.6) + 1.10 - U
-            for s in (-.86, .86):
-                beam((x + s, U + C + .04, at(C)), (x + s, U + under(12.1) + .04, 12.1), .11, .13, dark, sag=0)
-                beam((x + s, U + under(10.6), 10.6), (x + s, U + e, 10.6), .11, .11, dark, sag=0)
-                beam((x + s, U + e, 10.6), (x + s, U + C + .10, at(C)), .10, .11, dark, sag=0)
-                beam((x + s * 1.12, U + e - .12, 10.6), (x, U + e + .80, 10.6), .10, .13, dark, sag=0)
-            sash(x, U + e - .92, 10.6, 1.62, .84)
+                beam((x, U, N), (x, U + 2.08, N), .13, .19, wood, sag=0)
+            beam((d - .13, U + 2.12, N), (d + 1.05, U + 2.12, N), .21, .14, wood, sag=0)
+        # the two between the rooms: up to the slope and down with it
+        for x in (A, B):
+            face = x + .08
+            top = at(HIGH)
+            flat([(face, U, END), (face, U, N), (face, U + HIGH, N), (face, U + HIGH, top), (face, U + under(END), END)], pale)
+            beam((x, U + HIGH + .05, N - .1), (x, U + HIGH + .05, top + .05), .20, .16, dark)
+            beam((x, U + HIGH + .03, top), (x, U + under(END) + .04, END), .20, .16, dark, sag=0)
+            beam((x + .02, U + .10, N), (x + .02, U + .10, END), .16, .18, dark, sag=0)
+            beam((x + .02, U + 1.05, N), (x + .02, U + 1.05, END - .3), .13, .11, dark, sag=0)
+            for z in (N, 6.9, top):
+                beam((x + .01, U, z), (x + .01, U + HIGH, z), .17, .17, dark, sag=0)
+            beam((x, U, END), (x, U + under(END), END), .18, .16, dark, sag=0)
         beam((E, U + .12, .2), (E, U + .12, END), .24, .26, dark.tinted(.8, .74, .7), sag=0)
-        beam((E - .02, U + C + .02, at(C)), (E - .02, U + under(12.1) + .04, 12.1), .13, .15, dark, sag=0)
-        beam((E - .02, U, at(C)), (E - .02, U + C, at(C)), .14, .14, dark, sag=0)
         # the gable over the door from inside: a low front with the window's seat
-        stub = [(A + .33, U - .05, GZ), (B - .33, U - .05, GZ), (B - .33, U + .42, GZ), (A + .33, U + .42, GZ)]
-        flat(stub, pale)
+        flat([(A + .33, U - .05, GZ), (B - .33, U - .05, GZ), (B - .33, U + .42, GZ), (A + .33, U + .42, GZ)], pale)
         beam((A + .30, U + .44, GZ - .05), (B - .30, U + .44, GZ - .05), .22, .10, dark, sag=0)
-        sash(GX, U + .46, GZ - .04, 1.36, .92, 3)
-        # the stairhead: rails round the opening, the last treads
-        n, z0, z1 = 13, 3.92, .34
-        for q in ([(13.0, U - 1.6, 4.1), (16.1, U - 1.6, 4.1), (16.1, U - 1.6, .2), (13.0, U - 1.6, .2)], [(13.0, U - 1.6, .2), (16.1, U - 1.6, .2), (16.1, U - .06, .2), (13.0, U - .06, .2)]):
-            flat(q, M.planks_old.tinted(.34, .28, .24))  # the dark below
-        for i in range(5, n):
-            box(15.13, U * (i + 1) / n - .055, z0 - (z0 - z1) / n * (i + 1), 15.97, U * (i + 1) / n, z0 - (z0 - z1) / n * i + .03, M.oak.tinted(.85, .75, .65), 'x')
-        for a, b in (((15.03, 1.30), (15.03, 4.02)), ((15.03, 4.02), (16.08, 4.02)), ((16.08, 4.02), (16.08, .36))):
+        # the stairhead: the last treads over the dark below, rails round the opening
+        for q in ([(F, U - 2.2, 2.4), (2.56, U - 2.2, 2.4), (2.56, U - 2.2, F), (F, U - 2.2, F)], [(F, U - 2.2, F), (2.56, U - 2.2, F), (2.56, U - .02, F), (F, U - .02, F)],
+                  [(F, U - 2.2, 2.4), (F, U - 2.2, F), (F, U - .02, F), (F, U - .02, 2.4)]):
+            flat(q, M.planks_old.tinted(.34, .28, .24))
+        steps(6)
+        way = [(SX + GO * 6, SZ + .06), (SX + .06, SZ + .06), (SX + .06, SZ + GO * 5 + .06), (F + .05, SZ + GO * 5 + .06)]
+        for a, b in zip(way, way[1:]):
             beam((a[0], U + .98, a[1]), (b[0], U + .98, b[1]), .08, .08, M.table, sag=0)
             beam((a[0], U + .06, a[1]), (b[0], U + .06, b[1]), .10, .12, dark, sag=0)
-            m = max(2, round(math.dist(a, b) / .55))
+            m = max(2, round(math.dist(a, b) / .24))
             for i in range(m + 1):
                 x, z = a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m
-                beam((x, U + .05, z), (x, U + (1.10 if i in (0, m) else .96), z), *((.10, .10) if i in (0, m) else (.045, .045)), wood, sag=0)
+                beam((x, U + .05, z), (x, U + (1.10 if i in (0, m) else .96), z), *((.11, .11) if i in (0, m) else (.04, .04)), wood, sag=0)
     for x0, x1 in ((-.42, A + .28), (B - .28, W + .42)):   # the slates over the eaves stay in the picture
         slope(x0, x1, (EAVE[0] + .74, EAVE[1] - .74 / K), EAVE, 'up_in_room', rows=2, parts=1, seg=.8)
-    for d in (3.72, 6.12, 12.18):
+    for d in doors:
         with part('up_in_room'):
             door_leaf(d + .02, U + .04, N - .02, .88, 1.98, M.oak.tinted(1.0, .78, .58), open_=0 if d < 12 else 62)
 
     floor = U + .02
-    beds = ((1, 5, (1, .72, .62)), (8, 5, (.80, .95, 1.0)), (14, 5, (.85, 1.0, .75)))
+    LIGHTER = (1.5, 1.42, 1.34)                    # (dark walnut is black in a room lit by candles)
+
+    def own(i, x, z, way='S', cell=None, size=(1, 1), h=0.0, tag=None, scale=1.0, tint=None):
+        """A piece of the rooms of the other houses."""
+        place('home_' + i, x, floor + h, z, way, tint, scale)
+        if cell:
+            S.piece(tag or i, cell, size, way, floor=1, at=(x, z))
+
+    def bed(cell, size, x, z, tint, by):
+        place('bed', x, floor, z, 'S', tint, np.array(by))
+        S.piece('bed', cell, size, 'S', 'bed', floor=1, at=(x, z))
     with part('up_in_furniture'):
-        for (x, z, tint) in beds:
-            f.bed(S, (x, z), 'S', floor, 1, tint)
-        for cell, off, way in (((2, 5), (.05, -.10), 'S'), ((9, 5), (.05, -.05), 'S'), ((15, 5), (.10, -.08), 'S')):
-            f.chest(S, cell, way, floor, 1, off)
+        # west: a double bed by the warm chimney
+        bed((1, 5), (2, 2), 1.98, 5.92, (1, .72, .62), (1.32, 1.12, 1.36))
+        own('nightstand', 3.26, 5.10, 'S', (3, 5))
+        own('wardrobe', .78, 8.0, 'E', (0, 7), (1, 2), tint=LIGHTER)
+        own('washstand', .92, 9.45, 'E', (0, 9))
         f.small_table(S, (3, 9), 'W', floor, 1, off=(-.10, .35), out=.72)
-        f.small_table(S, (7, 9), 'E', floor, 1, off=(.0, .40), out=.72)
-        f.small_table(S, (14, 9), 'E', floor, 1, off=(.10, .35), out=.72)
-        for x, z, w, d, tint, edge in ((2.9, 7.7, 2.3, 1.5, (.95, .62, .50), (.40, .26, .14)), (8.6, 8.0, 2.6, 1.7, (.55, .70, .82), (.24, .26, .30)),
-                                       (13.9, 7.8, 2.4, 1.6, (.66, .74, .48), (.30, .28, .16)), (8.2, 2.35, 8.0, 1.2, (.80, .46, .38), (.34, .22, .13))):
+        # the middle, over the door: the four-poster, a mirror, a chair on a hide, the seat in the window
+        bed((7, 5), (2, 2), 8.22, 5.90, (.80, .95, 1.0), (1.20, 1.10, 1.28))
+        own('four_poster', 8.22, 5.88)
+        own('nightstand', 9.46, 5.10, 'S', (9, 5))
+        own('wardrobe', 6.10, 7.55, 'E', (5, 7), tint=LIGHTER)
+        own('washstand', 6.22, 8.85, 'E', (5, 8))
+        own('mirror', 6.32, 10.2, 'E', (5, 10))
+        own('armchair', 9.75, 10.35, 'W', (9, 10), tag='chair')
+        own('hide_rug', 8.0, 9.7, 'S', scale=1.25)
+        # east: two beds for those who share
+        bed((13, 5), (1, 2), 14.0, 5.86, (.85, 1.0, .75), (.90, 1.0, 1.26))
+        bed((16, 5), (1, 2), 16.72, 5.86, (.95, .80, .62), (.90, 1.0, 1.26))
+        own('nightstand', 15.36, 5.10, 'S', (15, 5))
+        own('wardrobe', 12.10, 7.55, 'E', (11, 7), tint=LIGHTER)
+        own('washstand', 12.22, 8.85, 'E', (11, 8))
+        f.small_table(S, (15, 9), 'E', floor, 1, off=(.0, .25), out=.72)
+        for cell, off, way in (((1, 7), (.50, -.12), 'S'), ((16, 7), (.25, -.05), 'S')):
+            f.chest(S, cell, way, floor, 1, off)
+        for x, z, w, d, tint, edge in ((2.9, 8.35, 2.3, 1.5, (.95, .62, .50), (.40, .26, .14)), (8.22, 7.35, 2.9, 1.3, (.55, .70, .82), (.24, .26, .30)),
+                                       (15.36, 7.5, 2.4, 1.5, (.66, .74, .48), (.30, .28, .16)), (8.6, 2.55, 9.4, 1.2, (.80, .46, .38), (.34, .22, .13))):
             c.rug(x, z, w, d, U + .035, tint, edge)
-        for cell, size in (((2, 7), (2, 1)), ((7, 7), (3, 1)), ((13, 7), (2, 1)), ((5, 2), (7, 1))):
+        for cell, size in (((2, 7), (2, 2)), ((7, 7), (2, 1)), ((14, 7), (2, 1)), ((4, 2), (9, 1))):
             S.piece('carpet', cell, size, floor=1)
-        # linen, trunks and what else ends up in a roof
+        # the passage: linen, a sideboard, a tree in its tub, what else ends up in a roof
         f.shelf(S, (6, 0), (2, 1), floor, 1, high=1.75, boards=3)
-        f.crate(S, (16, 1), at=(16.75, 1.0), h=floor, s=.66, floor=1, turn=5)
-        f.crate(S, at=(16.72, 1.0), h=floor + .62, s=.50, plan=False, turn=-9)
-        f.sack(S, (16, 2), at=(16.9, 2.2), h=floor, s=1.1, floor=1)
-        f.sack(S, at=(1.0, 10.75), h=floor, s=.95, plan=False)
-        f.crate(S, at=(5.0, 10.7), h=floor, s=.52, plan=False, turn=8)
-        f.crate(S, at=(12.2, 10.7), h=floor, s=.55, plan=False, turn=-6)
-        f.sack(S, at=(17.0, 10.7), h=floor, s=1.0, plan=False)
-        for x in (7.5, 9.5):                         # the seat in the gable's window
-            box(x - .98, U, 11.75, x + .98, U + .42, 12.25, wood, 'x')
-            obox((x, U + .47, 12.0), (1.80, .10, .46), M.cloth.tinted(.80, .62, .42))
-            for u, t in ((-.66, (.72, .30, .24)), (.62, (.40, .52, .56))):  # cushions
-                obox((x + u, U + .62, 12.08), (.38, .30, .13), M.cloth.tinted(*t), ry=R.uniform(-9, 9))
         for y in (.46, .98, 1.50):                    # folded linen
             for i in range(4):
                 obox((6.32 + i * .45, floor + y + .10, .62), (.34, .16 + .04 * (i % 2), .30), M.cloth.tinted(*((.95, .90, .80), (.70, .42, .34), (.85, .82, .74), (.45, .52, .56))[(i + int(y * 2)) % 4]), ry=R.uniform(-6, 6))
-        f.crate(S, (1, 1), at=(1.0, 1.05), h=floor, s=.70, floor=1, turn=4)
-        f.crate(S, at=(1.75, .95), h=floor, s=.52, plan=False, turn=-8)
-        f.sack(S, at=(1.0, 1.75), h=floor, s=1.0, plan=False)
-        c.picture('z', F, 10.0, U + .95, .8, .62, M.canvas.tinted(1.2, 1.05, .8))
-        c.coat(F + .06, U + 1.75, 9.0 - .9, (.30, .36, .42))
-        for x, z, h, power in ((2.55, 5.40, .60, 22), (9.55, 5.45, .60, 22), (15.6, 5.42, .60, 22), (3.4, 9.85, .775, 26), (7.5, 9.9, .775, 26), (14.6, 9.85, .775, 26)):
+        own('sideboard', 11.4, .84, 'S', (10, 0), (2, 1), tint=LIGHTER)
+        own('potted_tree', 13.1, .72, 'S', (13, 0))
+        f.crate(S, (16, 0), at=(16.75, .85), h=floor, s=.66, floor=1, turn=5)
+        f.crate(S, at=(16.72, .85), h=floor + .62, s=.50, plan=False, turn=-9)
+        f.sack(S, (16, 1), at=(16.9, 1.75), h=floor, s=1.1, floor=1)
+        place('tapestry', 4.35, U + .55, F + .07, 'S', scale=1.0)
+        place('portrait_man', 9.9, U + 1.15, F + .05, 'S', scale=.95)
+        place('portrait_woman', 15.6, U + 1.15, F + .05, 'S', scale=.95)
+        place('portrait_woman', 2.05, U + 1.52, N + .06, 'S', scale=.8)
+        place('skull_mounted', 11.05, U + 1.45, N + .28, 'S', scale=.8)
+        for x in (7.5, 9.5):                         # the seat in the gable's window
+            box(x - .98, U, 11.75, x + .98, U + .42, 12.25, wood, 'x')
+            obox((x, U + .47, 12.0), (1.80, .10, .46), M.cloth.tinted(.80, .62, .42))
+        c.picture('z', N + .06, 15.36, U + 1.45, .8, .62, M.canvas.tinted(1.2, 1.05, .8))
+        for x, z, h, power in ((3.26, 5.10, .60, 26), (9.46, 5.10, .60, 28), (15.36, 5.10, .60, 26), (3.4, 9.85, .775, 26), (15.5, 9.75, .775, 26), (11.4, .80, .98, 24)):
             c.candle(S, x, floor + h, z, power)
-        for x, z, h, power in ((A, 7.0, C - .55, 40), (B, 7.0, C - .55, 40), (3.2, at(C), 1.75, 36), (14.6, at(C), 1.75, 36), (9.6, at(C), 1.75, 36)):
-            c.lantern(S, x + (.22 if h == C - .55 else 0), U + h, z, power, 1.1, hang=.22)
-            beam((x + (.22 if h == C - .55 else 0), U + h + .36, z), (x + (.22 if h == C - .55 else 0), U + C + .1, z), .022, .022, M.iron, sag=0)
-        o.wall_lamp(S, 'z', F, 4.0, U + 1.35, 34)
-        o.wall_lamp(S, 'z', F, 12.8, U + 1.35, 30)
-        lamp('B', (16.6, U + 1.7, 3.2), 20, CANDLE, .2, note=False)
+        for x, y, power in ((3.0, N + .06, 34), (5.95, N + .06, 36), (13.32, N + .06, 34), (5.2, F, 34), (14.6, F, 34)):
+            o.wall_lamp(S, 'z', y, x, U + 1.50, power)
+        o.wall_lamp(S, 'x', A + .06, 9.52, U + 1.45, 40)
+        for x, power in ((2.9, 26), (8.6, 40), (14.6, 26)):  # what the pale walls throw back into each room
+            lamp('B', (x, U + 1.9, 8.7), power, CANDLE, .5, note=False)
     for cells in ((1, 5, 4, 10), (6, 5, 10, 10), (12, 5, 16, 10)):
         S.room('guest_room', cells, floor=1)
     for x in (4, 6, 12):
         S.room_door((x, 4), (x, 3), floor=1)
-    S.floors[1]['solid'] = ['#' * 18, '#..............#.#', '#..............#.#', '#..............#.#', '####.#.#####.#####'] + ['#....#.....#.....#'] * 5 + ['#' * 18] * 2
+    S.floors[1]['solid'] = ['#' * 18, '##...............#', '##...............#', '#................#', '####.#.#####.#####'] + ['#....#.....#.....#'] * 5 + ['#' * 18] * 2
 
 
 def preview_props(S):
@@ -592,7 +627,7 @@ def preview_smoke(S):
 
 
 def make(plan, preview):
-    S = Set('tavern_hearth', W, D, 2 if ROOMS else 1, seed=11, storey=H, height=9.3, types=['tavern'], plan=plan, res=1536)
+    S = Set('tavern_hearth', W, D, 2, seed=11, storey=H, height=9.3, types=['tavern'], plan=plan, res=1536)
     S.focal = [1.2, .8, HZ]
     S.view = [7.0, .8, 6.2]
     S.skins = {'plaster': {}, 'stone': {'0': 2, '1': 2}, 'log': {'0': 6, '1': 6}}
@@ -606,11 +641,11 @@ def make(plan, preview):
     S.room('storeroom', (13, 1, 14, 2))
     S.room_door((8, 2), (8, 1))
     S.room_door((12, 1), (13, 1))
-    if ROOMS:
-        S.stairs([(15, 3), (15, 2), (15, 1)], (15, 4), (14, 1), 'N', 'W')
+    S.stairs([(0, 1), (0, 0), (1, 0)], (0, 2), (2, 0), 'N', 'E')
+    S.floors[0]['stairs'].update({'foot_in': [1, 2], 'landing_in': [2, 1]})
     steps_ = os.environ.get('W3_UPTO', 'z')
-    steps = (floor_and_hearth, structure, bar, seats, clutter_, front, above) + ((upstairs,) if ROOMS else ())
-    for k, step in zip('abcdefgh', steps):
+    all_ = (floor_and_hearth, structure, bar, seats, clutter_, front, above, stair, upstairs)
+    for k, step in zip('abcdefghi', all_):
         if k <= steps_:
             step(S)
     if preview and steps_ > 'd':

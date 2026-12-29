@@ -57,7 +57,7 @@ func _booths(b: Dictionary) -> Array:
 	return out
 
 
-func four_to_a_booth() -> void:
+func four_to_a_booth() -> void:  # (three booths: the fourth corner is the turning stair's)
 	var ways := {}
 	for side in SIDES:
 		var made := _stand(side)
@@ -69,7 +69,7 @@ func four_to_a_booth() -> void:
 				all[c] = int(all.get(c, 0)) + 1
 		_check(all.values().max() == 1, "%s: two seats share a cell" % side)
 		var booths := _booths(b)
-		_check(booths.size() == 4, "%s: %d booths" % [side, booths.size()])
+		_check(booths.size() == 3, "%s: %d booths" % [side, booths.size()])
 		ways[side] = []
 		for bo: Dictionary in booths:
 			var r: Rect2i = bo["rect"]

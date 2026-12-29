@@ -5,11 +5,39 @@ from .core import BUILD, R, add, material
 from .build import turned
 
 FACING = {'S': 0, 'E': 90, 'N': 180, 'W': 270}
-TWIN = {'models_in': '_m', 'models_out': '_o', 'models_big': '_b', 'models_fine': '_f'}
+TWIN = {'models_in': '_m', 'models_out': '_o', 'models_big': '_b', 'models_fine': '_f', 'models_home': '_h'}
 _have = {}
 
 
+LESS = {'home_sideboard': .42, 'home_potted_tree': .48, 'home_mirror': .55, 'home_washstand': .72, 'home_key_board': .5, 'home_desk': .7}  # small things seen from far: this share of their triangles
+
+
+def _load_home(i):
+    """A finished piece of the rooms, assets/world3d/kit/home_<id>.glb: place('home_wardrobe', ...). Its layer is in its corners' colour."""
+    from .core import ROOT
+    old = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'assets', 'world3d', 'kit', i + '.glb'))
+    new = [o for o in bpy.data.objects if o not in old]
+    ob = next(o for o in new if o.type == 'MESH')
+    if i in LESS:
+        bpy.context.view_layer.objects.active = ob
+        ob.modifiers.new('less', 'DECIMATE').ratio = LESS[i]
+        bpy.ops.object.modifier_apply(modifier='less')
+    me = ob.data
+    v = np.array([ob.matrix_world @ q.co for q in me.vertices])
+    alpha = [q.color[3] for q in me.color_attributes[0].data]
+    layer = int(min(alpha) * 64)
+    assert layer == int(max(alpha) * 64), i + ' wears more than one picture'
+    uv = np.empty(len(me.loops) * 2, np.float32)
+    me.uv_layers[0].data.foreach_get('uv', uv)
+    _have[i] = (id(bpy.data), np.stack([v[:, 0], v[:, 2], -v[:, 1]], axis=1).astype(float), [list(p.vertices) for p in me.polygons], [tuple(q) for q in uv.reshape(-1, 2).tolist()], layer, 'models_home')
+    for o in new:
+        bpy.data.objects.remove(o)
+
+
 def _load(i):
+    if i.startswith('home_') and (i not in _have or _have[i][0] != id(bpy.data)):
+        _load_home(i)
     if i not in _have or _have[i][0] != id(bpy.data):
         path = os.path.join(BUILD, 'models', 'all.blend')
         if not os.path.exists(path):  # (nothing converted on this machine: the copy in git)
@@ -41,6 +69,6 @@ def place(i, x, h, z, turn=0, tint=None, scale=1.0, rx=0, rz=0):
     k = R.randrange(5)
     t = tint or (1.0,) * 3
     t = tuple(round(a * (1 - k * .03), 3) for a in t)
-    m = material('%s_%d_%s' % (array, layer, '%02x%02x%02x' % tuple(int(min(a, 2) * 127) for a in t)), layer, t, array, 4 if array in ('models_big', 'models_fine') else 8, .75)
+    m = material('%s_%d_%s' % (array, layer, '%02x%02x%02x' % tuple(int(min(a, 2) * 127) for a in t)), layer, t, array, 4 if array in ('models_big', 'models_fine', 'models_home') else 8, .75)
     v = v * scale @ turned(FACING.get(turn, turn), rx, rz).T + np.array((x, h, z))
     add(v, f, uv, m, True, TWIN[array])

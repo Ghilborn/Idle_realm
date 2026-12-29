@@ -7,7 +7,7 @@ extends RefCounted
 const DATA := "res://data/world3d/sets/%s.json"
 const FILES := "res://assets/world3d/sets/%s/%s"
 const LIBRARY := "res://assets/world3d/library/%s"
-const TWINS := {"_m": "models_in", "_o": "models_out", "_b": "models_big"}  # the end of a part's name -> its picture array
+const TWINS := {"_m": "models_in", "_o": "models_out", "_b": "models_big", "_h": "models_home"}  # the end of a part's name -> its picture array
 const KEEP := 12
 
 static var _info := {}  # id -> the json of data/world3d/sets

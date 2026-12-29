@@ -111,7 +111,8 @@ def check(sid):
         lost += ['seat %s at %s' % (e['tag'], e['cell']) for e in ground if e.get('role') == 'seat' and not any(
             c in seen or any((c[0] + a, c[1] + b) in seen for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) for c in cells(e))]
         lost += ['room %s' % r['type'] for r in plan['floors'][0]['rooms'] if r['cells'] != 'auto' and not any(tuple(c) in seen for c in r['cells'])]
-        foot = plan['floors'][0].get('stairs', {}).get('foot')
+        stair = plan['floors'][0].get('stairs', {})
+        foot = stair.get('foot_in', stair.get('foot'))  # (a stair flush on the wall stands in the wall's row: one steps on from the cell beside it)
         if foot and tuple(foot) not in seen:
             lost.append('foot of the stair at %s' % foot)
         rule(not lost, at + 'reach', 'every seat, use, staff cell, room and stair' if not lost else 'cannot be reached: ' + '; '.join(lost))
@@ -168,7 +169,7 @@ def check(sid):
         tris, outer = sum(parts.values()), {n: t for n, t in parts.items() if OUTSIDE.match(n)}
         up = sum(t for n, t in parts.items() if re.match('up[23]?_in_', n))  # never drawn together with the ground floor
         rule(tris - up <= most, at + 'triangles', '%d of %d' % (tris - up, most))
-        rule(up <= most // 4, at + 'triangles upstairs', '%d of %d' % (up, most // 4))
+        rule(up <= most // 3, at + 'triangles upstairs', '%d of %d' % (up, most // 3))  # (furnished rooms with full walls; the ground floor's are off while they show)
         rule(sum(outer.values()) <= most_out, at + 'triangles from outside', '%d of %d' % (sum(outer.values()), most_out))
         rule(len(outer) <= most_parts, at + 'parts from outside', '%d of %d' % (len(outer), most_parts))
 

@@ -1,26 +1,26 @@
-"""The garden tavern: an L of cream plaster under clay tiles, a vine terrace in its arm (S3-14; the recipe is GUIDE.md 7).
+"""The garden tavern: an L of cream plaster under clay tiles, a vine terrace in its arm, a guest room at its east end (S3-14; the recipe is GUIDE.md 7).
 
 One bright place: the domed bread oven at the end of the way in from the street door. Copper lamps over the bar and small
 iron lanterns on cords over the terrace stay weaker. Blue paint (shutters, dado, cloths) and green vines run through both.
-Front plan, 17 x 13, the street is below. Furniture along a wall stands in the wall's own row. Half the seats are outside.
+Front plan, 22 x 13, the street is below. Furniture along a wall stands in the wall's own row. More than half the seats are outside.
 
-      0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6
-  0   B B B V V p s s s s s . K K k o .     B booths tight into three corners   V bread oven, p the stew on its hearth (the stone reaches into that cell)
-  1   B B B V V p b . . . . / . . . o .     s back bar   b bar: it turns to the back wall   K casks, o the store's crates and sacks
-  2   . . . . . . b b b b b / o . . o .     / the barkeeper's swinging door, and behind the bar the door of the store
-  3   . . . . . . . o o o o # # # # B B     o stools   # the store's low wall under its frame (it stands on the line, not in a cell)
-  4   n n . . . . . . . . . . . . . B B     n two benches at a table under the window, their ends open to the room
-  5   t t . . . c . # # # # A A # # B B     A the arch to the terrace, two cells wide
-  6   n n . . c T c # . . . . . . c . #
-  7   . . . . . c . # . m M m . c T c #     T round tables, c their chairs (stools at the far one outside)
-  8   . . . . . c . # . m M m . . c . #     M the long table, m its benches with a free row on both long sides, h a stool at its head
-  9   . . . . c T c # . m M m . . . . #
- 10   B B . . . c . # . m M m . c T c #     no chair north of the near table: that row is the way round to the chairs by the vines
- 11   B B . . . . . # . . h . . . c . #
- 12   B B # D # # # # # # # # # # # # #     D street door; east of it the planted wall of the terrace (row 12, column 16)
+      0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+  0   B B B V V p s s s s s . K K k o . E E n e .     B booths tight into two corners   V bread oven, p the stew on its hearth (the stone reaches into that cell)
+  1   B B B V V p b . . . . / . . . . # E E . e .     s back bar   b bar: it turns to the back wall   K casks, o the store's crates
+  2   . . . . . . b b b b b / o . . . # w . . t .     / the barkeeper's swinging door, and behind the bar the door of the store
+  3   . . . . . . . o o o o # # # k . | . r r . .     o stools   # the store's low wall under its frame (it stands on the line, not in a cell)
+  4   n n . . . . . . . . . . . . . . D . . . c .     k the desk where one asks for a room, D the guest room's door, E e its beds, w wardrobe, t chest, r rug
+  5   t t . . . c . # # # # A A # # # # b # # # #     A the arch to the terrace, two cells wide   b washstand   n two benches at a table under the window
+  6   n n . . c T c # . . . . . . c . . . n n . #
+  7   . . . . . c . # . m M m . c T c . . . . . #     T round tables, c their chairs (stools at two of those outside), n a bench under the guest room's window
+  8   . . . . . c . # . m M m . . c . . . . c . #     M the long table, m its benches with a free row on both long sides, h a stool at its head
+  9   . . . . c T c # . m M m . . . . . . c T c #
+ 10   B B . . . c . # . m M m . c T c . . . c . #     no chair north of the near table: that row is the way round to the chairs by the vines
+ 11   B B . . . . . # . . h . . . c . . . . . . #
+ 12   B B # D # # # # # # # # # # # # # # # # # #     D street door; east of it the planted wall of the terrace
 
 Made with build_set.py tavern_garden --plan=front --bake --data, then this script with --clean (see clean() below), then Godot's import.
-Approved by the owner on 2026-12-27.
+Approved by the owner on 2026-12-27 at 17 x 13; the guest room and the longer terrace are of 2026-12-29 (the owner: taverns are the inns) and wait for a yes.
 """
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -29,7 +29,8 @@ import numpy as np
 from setkit import core as core_  # noqa: E402
 f, c, o = furniture, clutter, outside
 
-W, D, H = 17, 13, 3.2
+W, D, H = 22, 13, 3.2
+TX = 17                     # where the approved house ended: the guest room is east of it, and the terrace runs on before its window (the owner, 2026-12-29: taverns are the inns)
 
 
 def _three(self):
@@ -218,7 +219,7 @@ def small_tree(x, h, z, s=1.0, n=120, fruit=9):
 CLAYS = ((1, .84, .70), (.93, .74, .60), (.86, .66, .53), (1, .90, .76), (.78, .60, .49), (.96, .77, .60), (.88, .72, .60))
 
 
-def barrel_tiles(a0, a1, top, foot, name, axis='x', parts=3, row=.45, wide=.405, sag=.06, keep=None, stop=None, verge=False):
+def barrel_tiles(a0, a1, top, foot, name, axis='x', parts=3, row=.50, wide=.445, sag=.06, keep=None, stop=None, verge=False):
     """A slope of hollow clay tiles laid as on the sandstone houses (kit/sand_house.py, tiles()): pans side by side, a half-round cover over every
     joint, wider at its lower end, each row over the one below. Axis 'x' falls south, 'z' falls east.
     stop(a): how far down the slope the column at a goes (a valley); verge: covers laid down along the edge at a1."""
@@ -584,9 +585,10 @@ furniture.barrel = barrel  # (in this process only)
 def floors_and_walls(S):
     with part('in_floor'):
         clay = M.adobe.tinted(.80, .70, .62)
-        for q in ((F, F, 7.70, D - F), (7.70, F, 12.0, NZ - F), (12.0, 3.0, W - F, NZ - F)):
+        for q in ((F, F, 7.70, D - F), (7.70, F, 12.0, NZ - F), (12.0, 3.0, TX - F, NZ - F)):
             stones((q[0], -.02, q[3]), (1, 0, 0), (0, 0, -1), q[2] - q[0], q[3] - q[1], clay, (.52, .50), .022, .030, skew=.05, mortar=M.dirt.tinted(.42, .37, .33), tone=lambda u, v: at5(u, v, .84, 1.06))
-        planks(12.0, F, W - F, 3.0, 0, M.oak.tinted(.62, .54, .46), .26)
+        planks(12.0, F, TX - F, 3.0, 0, M.oak.tinted(.62, .54, .46), .26)
+        planks(TX - F, F, W - F, NZ - F, 0, M.oak.tinted(.86, .68, .52), .28)  # the guest room's
         for x0, x1, z0, z1 in ((3.0, 4.0, D - F, D), (11.0, 13.0, NZ - F, NZ)):  # thresholds, worn in the middle
             box(x0, -.05, z0, x1, .012, z1 + .02, LIME)
     with part('in_walls'):
@@ -603,7 +605,7 @@ def floors_and_walls(S):
         win('x', F, 8.55, 1.42, .80, 1.10, lit=None)
 
 
-def dado(ax, a, b, h=1.02):
+def dado(ax, a, b, h=1.02, F=F):
     """Blue boards to elbow height with a rail on them."""
     put = (lambda u, y, d: (u, y, F + d)) if ax == 'z' else (lambda u, y, d: (F + d, y, u))
     up = (0, 0, 1) if ax == 'z' else (1, 0, 0)
@@ -742,33 +744,28 @@ def store(S):
     wood = PALE.tinted(.60, .52, .46)
     with part('in_walls'):
         rubble((12.0, 0, 3.10), (1, 0, 0), (0, 1, 0), 4.70, .92, depth=.04)
-        beam((11.9, .97, 3.0), (W - F + .02, .97, 3.0), .34, .10, M.table.tinted(.85, .72, .60))
+        beam((11.9, .97, 3.0), (TX - F + .02, .97, 3.0), .34, .10, M.table.tinted(.85, .72, .60))
         rubble((12.10, 0, 3.0), (0, 0, -1), (0, 1, 0), 1.02, .92, depth=.03)
         beam((12.0, .97, 3.1), (12.0, .97, 1.98), .26, .09, M.table.tinted(.85, .72, .60))
-        for x, z in ((12.0, 3.0), (14.35, 3.0), (W - F - .06, 3.0)):
+        for x, z in ((12.0, 3.0), (14.35, 3.0), (TX - F - .06, 3.0)):
             beam((x, 1.0, z), (x, 2.76, z), .16, .16, wood, sag=0)
         for z in (1.96, 1.04):
             beam((12.0, 0, z), (12.0, 2.70, z), .13, .15, wood, sag=0)
-        beam((11.88, 2.80, 3.0), (W - F, 2.80, 3.0), .18, .19, wood)
+        beam((11.88, 2.80, 3.0), (TX - F, 2.80, 3.0), .18, .19, wood)
         beam((12.0, 2.78, F), (12.0, 2.78, 3.08), .17, .18, wood)
-        for x, s in ((12.0, 1), (14.35, -1), (14.35, 1), (W - F - .06, -1)):
+        for x, s in ((12.0, 1), (14.35, -1), (14.35, 1), (TX - F - .06, -1)):
             beam((x + s * .04, 2.28, 3.0), (x + s * .48, 2.74, 3.0), .10, .11, wood, sag=0)
         f.plank_door(S, 12.06, 1.10, 1.90)
     with part('in_props'):
         f.keg(S, (12, 0)), f.keg(S, (13, 0), two=False)
         f.barrel(S, (14, 0), at=(14.45, .72), s=1.0)
         f.barrel(S, at=(14.44, .72), h=.85, s=.62, plan=False)
-        bring('st_barrel', 16.22, 0, .72, 40, 1.24, tint=(1.75, 1.6, 1.45))
+        # (the guest room's wall hides what stands east of here: the third barrel, the sacks and the loaves are gone)
         goods, linen = dict(wear=M.oak, tint=(.86, .78, .70)), dict(wear=M.canvas, tint=(.86, .74, .58))
         bring('st_crates_lo', 15.42, 0, .92, 0, .96, least=.13, **goods)
-        for i in range(3):  # loaves for the market in the open crate
-            bring('bread', 15.78 + (i % 2) * .16, .20 + .03 * (i // 2), 1.17 + (i // 2) * .11, R.uniform(0, 180), 1.05)
-        bring('st_sacks_lo', 16.0, 0, 2.02, -28, 1.0, **linen)
-        bring('st_crate', 15.50, 0, 2.62, 6, 1.0, **goods)
-        bring('st_sack_lo', 15.50, .45, 2.60, 40, .86, **linen)
         bring('st_crate', 12.52, 0, 2.46, 5, 1.12, **goods)
         bring('st_sack_lo', 12.50, .50, 2.46, 200, .92, **linen)
-        S.piece('crate', (15, 0)), S.piece('sack', (15, 1)), S.piece('crate', (15, 2)), S.piece('crate', (12, 2))
+        S.piece('crate', (15, 0)), S.piece('crate', (12, 2))
         c.lantern(S, 14.35, 1.95, 1.75, 52, 1.1, hang=.60)
         beam((14.35, 2.72, F), (14.35, 2.72, 3.0), .12, .14, wood, sag=0)
         for i, x in enumerate((12.8, 13.35, 15.0, 15.6)):  # strings of garlic and onions
@@ -776,14 +773,14 @@ def store(S):
                 lathe([(0, -.035), (.042, 0), (0, .045)], (x + R.uniform(-.03, .03), 2.62 - j * .07, 3.12 + R.uniform(-.02, .03)), M.canvas.tinted(*((1, .95, .85) if i % 2 else (.80, .42, .16))), 5, cap=False)
 
 
-BOOTHS = [((0, 0), 'S', (-.02, .21)), ((0, 10), 'E', (.20, .02)), ((15, 3), 'W', (-.12, .06))]
+BOOTHS = [((0, 0), 'S', (-.02, .21)), ((0, 10), 'E', (.20, .02))]  # (the third stood where the guest room's door is now)
 ROUND_IN = [((5, 6), (-.02, .02)), ((5, 9), (.05, .02))]
-ROUND_OUT = [((14, 7), (.05, -.02), 'NESW'), ((14, 10), (-.06, .02), 'ESW')]
+ROUND_OUT = [((14, 7), (.05, -.02), 'NESW'), ((14, 10), (-.06, .02), 'ESW'), ((19, 9), (.04, .10), 'NESW')]
 # every table's light: x, h, z, power, candles, radius of what stands on it, cups
-TOPS = [(1.48, .79, 1.21, 20, 2, .5, 4), (1.20, .79, 11.52, 30, 2, .5, 4), (15.88, .79, 4.56, 36, 2, .5, 4)]
+TOPS = [(1.48, .79, 1.21, 20, 2, .5, 4), (1.20, .79, 11.52, 30, 2, .5, 4)]
 TOPS += [(cl[0] + .5 + q[0], .81, cl[1] + .5 + q[1], w, 2, .40, 4) for (cl, q), w in zip(ROUND_IN, (18, 32))]
 TOPS += [(.76, .785, 5.51, 9, 1, .16, 2), (1.62, .785, 5.51, 12, 1, .16, 2)]
-TOPS_OUT = [(cl[0] + .5 + q[0], .81, cl[1] + .5 + q[1], w, 2, .40, 4) for (cl, q, _), w in zip(ROUND_OUT, (16, 16))]
+TOPS_OUT = [(cl[0] + .5 + q[0], .81, cl[1] + .5 + q[1], w, 2, .40, 4) for (cl, q, _), w in zip(ROUND_OUT, (16, 16, 16))]
 TOPS_OUT += [(10.50, .785, z, 13, 1, .26, 3) for z in (7.65, 9.0, 10.35)]
 
 
@@ -848,40 +845,90 @@ def seats(S):
 
 
 # ---- the terrace ---------------------------------------------------------------------------------------------------------------
-POSTS = [(8.30, 12.76), (12.55, 12.76), (16.74, 12.76), (16.74, 9.45), (16.74, 6.26), (8.24, 6.24)]
+POSTS = [(8.2, 12.76), (12.7, 12.76), (17.2, 12.76), (21.74, 12.76), (21.74, 9.4), (21.74, 6.1), (8.2, 6.2)]
 TOP = 2.72
+
+
+def guest_room(S):
+    """The room for the night, east of the store: its door beside a desk where the keys hang. Two beds at the back wall, blue boards round it."""
+    wood, high = PALE.tinted(.60, .52, .46), 2.34
+    door = (4.02, 4.96)
+    LIGHTER = (1.5, 1.42, 1.34)
+    with part('in_walls'):
+        plaster('x', TX, F, NZ - F, 0, high, CREAM, .016, holes=((*door, 0, 2.08),))
+        for a, b_ in ((F, door[0] - .06), (door[1] + .06, NZ - F)):
+            dado('x', a, b_, F=TX)
+        dado('z', TX + .06, W - F)
+        beam((TX - .10, high + .05, F), (TX - .10, high + .05, NZ - .28), .34, .15, wood, sag=.004)
+        for z in (F + .1, 2.30, NZ - .36):
+            beam((TX + .02, 0, z), (TX + .02, high, z), .15, .13, wood, sag=0, up=(1, 0, 0))
+        for z in door:
+            beam((TX - .08, 0, z), (TX - .08, 2.10, z), .32, .12, wood, sag=0, up=(1, 0, 0))
+        beam((TX - .08, 2.14, door[0] - .1), (TX - .08, 2.14, door[1] + .1), .34, .14, wood, sag=0)
+        box(TX - .24, 0, NZ - F - .02, TX + .02, high, NZ - .02, CREAM)      # the wall's end at the front
+    f.plank_door(S, TX - .02, door[0] + .04, door[1] - .04, part_name='in_room_door')
+    with part('in_furniture'):
+        def own(i, x, z, way='S', cell=None, size=(1, 1), h=0.0, tag=None, scale=1.0, tint=None):
+            place('home_' + i, x, h, z, way, tint, scale)
+            if cell:
+                S.piece(tag or i, cell, size, way, at=(x, z))
+        for cell, size, x, tint, by in (((17, 0), (2, 2), 18.62, (.62, .84, 1.30), (1.30, 1.12, 1.34)), ((20, 0), (1, 2), 20.96, (.62, .84, 1.30), (.90, 1.0, 1.26))):
+            place('bed', x, 0, 1.42, 'S', tint, np.array(by))
+            S.piece('bed', cell, size, 'S', 'bed', at=(x, 1.42))
+        own('nightstand', 19.94, .66, 'S', (19, 0))
+        own('wardrobe', 17.42, 2.95, 'E', (17, 2), tint=LIGHTER)
+        own('washstand', 17.54, 5.36, 'E')
+        S.piece('washstand', (17, 5), (1, 1), 'E', at=(17.54, 5.36))
+        f.chest(S, (20, 2), 'S', 0, 0, (.42, .20))
+        own('armchair', 20.75, 4.70, 'W', (20, 4), tag='chair')
+        # where one asks for a room: a desk against the store's wall, the keys above it
+        own('desk', 14.55, 3.52, 'S', (14, 3))
+        place('home_key_board', 15.62, 0, 3.42, 'S')
+        place('tapestry', 19.95, 1.15, F + .07, 'S', scale=.95)
+        place('portrait_woman', TX + .06, 1.62, 1.72, 'E', scale=.8)
+    with part('in_props'):
+        rug_blue(18.95, 3.35, 2.5, 1.5)
+        S.piece('carpet', (18, 3), (2, 1))
+        c.candle(S, 19.94, .60, .66, 34)
+        c.candle(S, 14.25, .80, 3.50, 16)
+        o.wall_lamp(S, 'x', TX + .04, 3.72, 1.62, 30)
+        o.wall_lamp(S, 'z', F, 17.5, 1.75, 26)
 
 
 def terrace(S):
     lime = lambda k=1.0: shade(LIME, k * .86, k * 1.12)
     with part('base'):
-        planks(WX, NZ, 16.6, 12.6, 0, GREY, .30, 'x', differ=.12)
+        planks(WX, NZ, W - .4, 12.6, 0, GREY, .30, 'x', differ=.12)
         # the planted wall round it
-        for q in (((WX, -.1, 13.0), (1, 0, 0), 9.0), ((17.0, -.1, 13.0), (0, 0, -1), 7.0)):
+        for q in (((WX, -.1, 13.0), (1, 0, 0), W - WX), ((W, -.1, 13.0), (0, 0, -1), 7.0)):
             rubble(q[0], q[1], (0, 1, 0), q[2], .50, (.52, .26))
-        flat([(WX, .36, 13), (17, .36, 13), (17, .36, 12.55), (WX, .36, 12.55)], M.dirt.tinted(.26, .22, .20))
-        flat([(16.55, .36, 12.55), (17, .36, 12.55), (17, .36, 6), (16.55, .36, 6)], M.dirt.tinted(.26, .22, .20))
-        for ax, a, b in (('z', WX + .02, 17.0), ('x', NZ, 12.86)):
+        flat([(WX, .36, 13), (W, .36, 13), (W, .36, 12.55), (WX, .36, 12.55)], M.dirt.tinted(.26, .22, .20))
+        flat([(W - .45, .36, 12.55), (W, .36, 12.55), (W, .36, 6), (W - .45, .36, 6)], M.dirt.tinted(.26, .22, .20))
+        for ax, a, b in (('z', WX + .02, W), ('x', NZ, 12.86)):
             u = a
             while u < b - .05:
                 L = min(R.uniform(.42, .72), b - u)
-                for at in ((12.93, 12.60) if ax == 'z' else (16.93, 16.60)):
-                    if L > .2 and not (at < 12.9 and ax == 'z' and u > 16.5):
+                for at in ((12.93, 12.60) if ax == 'z' else (W - .07, W - .40)):
+                    if L > .2 and not (at < 12.9 and ax == 'z' and u > W - .5):
                         p, q = ((u + .008, .425, at), (u + L - .008, .425, at)) if ax == 'z' else ((at, .425, u + .008), (at, .425, u + L - .008))
                         obox(tuple((np.array(p) + q) / 2), (L - .016, .10, .17) if ax == 'z' else (.17, .10, L - .016), lime(1.05), R.uniform(-1.5, 1.5))
                 u += L
         plants(S)
         frame(S)
         # tables
-        for (cell, off, seats_), low in zip(ROUND_OUT, (True, False)):
+        for (cell, off, seats_), low in zip(ROUND_OUT, (True, False, True)):
             round_set(S, cell, off, seats_, tint=None if low else (.86, .94, 1.0), stools=low)
         long_table(S, 10.5, 7.0)
         runner(10.18, 6.98, 10.82, 11.0, .786)
         candles(S, TOPS_OUT, True)
-        for x, z in ((14.36, 7.30), (10.58, 8.10), (10.45, 9.60)):  # jugs with something from the garden
+        for x, z in ((14.36, 7.30), (19.40, 9.72), (10.58, 8.10), (10.45, 9.60)):  # jugs with something from the garden
             h = .81 if x > 12 else .787
             bring('flowers' if z == 8.1 else 'jug', x, h, z, R.uniform(0, 360), 1.05)
         small_tree(8.52, 0, 12.08, 1.0, 100, 6)
+        # under the guest room's window
+        bring('st_bench_lo', 19.4, 0, NZ + .36, 0, 1.12, M.oak, (.80, .72, .64))
+        S.piece('bench', (18, 6), (2, 1), 'S', 'seat', at=(19.4, NZ + .36))
+        pot(17.75, 0, NZ + .40, 1.05, 'lavender'), pot(21.0, 0, NZ + .42, 1.1, 'bush')
 
 
 def long_table(S, x, z0):
@@ -913,35 +960,36 @@ def frame(S):
     """Posts and rails that carry the vines, cords with lanterns across the terrace."""
     wood = GREY.tinted(.55, .54, .56)
     for i, (x, z) in enumerate(POSTS):
-        foot = .36 if i < 5 else 0
+        foot = .36 if i < 6 else 0
         beam((x, foot, z), (x + R.uniform(-.02, .02), TOP, z + R.uniform(-.02, .02)), .15, .15, wood, sag=0)
-    beam((8.1, TOP + .06, 12.76), (17.05, TOP + .06, 12.76), .13, .15, wood, sag=.012, segs=3)
-    beam((16.74, TOP + .06, 13.05), (16.74, TOP + .06, 6.05), .13, .15, wood, sag=.012, segs=3)
-    for (x, z), ways in ((POSTS[0], ((1, 0),)), (POSTS[1], ((-1, 0), (1, 0))), (POSTS[2], ((-1, 0),)), (POSTS[3], ((0, 1),)), (POSTS[4], ((0, 1),))):
+    beam((8.1, TOP + .06, 12.76), (W + .05, TOP + .06, 12.76), .13, .15, wood, sag=.012, segs=3)
+    beam((W - .26, TOP + .06, 13.05), (W - .26, TOP + .06, 6.05), .13, .15, wood, sag=.012, segs=3)
+    for (x, z), ways in ((POSTS[0], ((1, 0),)), (POSTS[1], ((-1, 0), (1, 0))), (POSTS[2], ((-1, 0), (1, 0))), (POSTS[3], ((-1, 0),)), (POSTS[4], ((0, 1),)), (POSTS[5], ((0, 1),))):
         for a, b in ways:
             beam((x + a * .05, TOP - .52, z + b * .05), (x + a * .52, TOP - .01, z + b * .52), .09, .10, wood, sag=0)
-    garland((8.2, TOP + .10, 12.76), (12.5, TOP + .10, 12.76), 81, 6, grapes_=2)
-    garland((12.5, TOP + .10, 12.76), (16.8, TOP + .10, 12.76), 79, 5, grapes_=2)
-    garland((16.74, TOP + .10, 12.8), (16.74, TOP + .10, 9.4), 64, 4, grapes_=2)
-    garland((16.74, TOP + .10, 9.4), (16.74, TOP + .10, 6.1), 59, 4, grapes_=1)
-    for i, (x, z) in enumerate(POSTS[:5]):  # each vine climbs its post from the earth
+    garland((8.2, TOP + .10, 12.76), (12.7, TOP + .10, 12.76), 74, 5, grapes_=2)
+    garland((12.7, TOP + .10, 12.76), (17.2, TOP + .10, 12.76), 70, 5, grapes_=1)
+    garland((17.2, TOP + .10, 12.76), (W - .2, TOP + .10, 12.76), 70, 5, grapes_=2)
+    garland((W - .26, TOP + .10, 12.8), (W - .26, TOP + .10, 9.4), 56, 4, grapes_=2)
+    garland((W - .26, TOP + .10, 9.4), (W - .26, TOP + .10, 6.1), 52, 4, grapes_=1)
+    for i, (x, z) in enumerate(POSTS[:6]):  # each vine climbs its post from the earth
         turn = R.uniform(0, 6)
         q = [(x + math.cos(turn + k * 1.0) * .11, .36 + k * (TOP - .3) / 8, z + math.sin(turn + k * 1.0) * .11) for k in range(9)]
         tube(q, [.045 - .002 * k for k in range(9)], M.bark.tinted(.80, .72, .62), 5)
-        for _ in range((16, 20, 24, 16, 12)[i]):
+        for _ in range((16, 18, 18, 24, 16, 12)[i]):
             k = R.random() ** .7
             p, _d = along(q, k)
             a = R.uniform(-1.9, .4)  # (the side one sees)
             out = np.array((math.cos(a + 1.5), 0, math.sin(a + 1.5)))
             leaf(p + out * R.uniform(.08, .20), np.array((0, -1, 0)) + out * .4 + np.array((R.uniform(-.5, .5), 0, R.uniform(-.5, .5))), out + np.array((0, .5, 0)), R.uniform(.18, .27))
-    for x, z, d in ((10.4, 12.76, .16), (14.7, 12.76, .22), (16.74, 11.1, .14), (16.74, 7.8, .20)):  # lanterns under the rails
+    for x, z, d in ((10.4, 12.76, .16), (15.0, 12.76, .22), (19.5, 12.76, .16), (W - .26, 11.1, .14), (W - .26, 7.8, .20)):  # lanterns under the rails
         lamp_iron(S, x, TOP - .42 - d, z, 20, 1.1, d)
-    for at in ((10.4, 3.5, 13.8), (14.8, 3.5, 14.0), (18.0, 3.6, 10.8), (18.0, 3.5, 7.8), (12.6, 4.2, 10.4)):  # what the lit terrace throws back into its leaves
+    for at in ((10.4, 3.5, 13.8), (14.8, 3.5, 14.0), (19.4, 3.5, 13.9), (W + 1, 3.6, 10.8), (W + 1, 3.5, 7.8), (12.6, 4.2, 10.4)):  # what the lit terrace throws back into its leaves
         lamp('B', at, 20 if at[1] < 4 else 10, CANDLE, .4, note=False)
     # cords
     top = lambda i: (POSTS[i][0], TOP - .05, POSTS[i][1])
-    for a, b, n, sag, first in ((5, 2, 5, .55, True), (0, 4, 5, .62, False)):
-        p, q = np.array(top(a)), np.array(top(b))
+    for a, b, n, sag, first in ((6, 2, 5, .55, True), (0, (16.3, TOP - .05, NZ + .06), 5, .62, False), (2, 5, 4, .45, False)):
+        p, q = np.array(top(a)), np.array(top(b) if isinstance(b, int) else b)
         k = 9
         line = [p + (q - p) * i / k - np.array((0, sag * 4 * (i / k) * (1 - i / k), 0)) for i in range(k + 1)]
         tube(line, .012, M.rope.tinted(.55, .46, .36), 3)
@@ -959,7 +1007,7 @@ def plants(S):
         while u < b:
             kind = R.choice([k for k in ('lavender', 'lavender', 'bush', 'white', 'red', 'low') if k != last])
             last, w = kind, R.uniform(.38, .75)
-            x, z = (u + w / 2, 12.77) if ax == 'z' else (16.77, u + w / 2)
+            x, z = (u + w / 2, 12.77) if ax == 'z' else (W - .23, u + w / 2)
             dx, dz = (w / 2, .13) if ax == 'z' else (.13, w / 2)
             spot = lambda: (x + R.uniform(-dx, dx), z + R.uniform(-dz, dz))
             if kind == 'lavender':
@@ -975,7 +1023,7 @@ def plants(S):
                         p = spot()
                         blossom(p[0], .40 + R.uniform(.12, .24), p[1], .080, (1, .97, .90) if kind == 'white' else R.choice([(1, .55, .62), (1, .70, .74)]))
             u += w + R.uniform(-.04, .10)
-    row('z', 8.55, 16.6)
+    row('z', 8.55, W - .4)
     row('x', 6.45, 12.5)
 
 
@@ -1025,7 +1073,8 @@ def front(S):
         win('z', NZ - .03, 9.55, 1.30, .80, 1.05, .9)
         win('z', NZ - .03, 14.85, 1.30, .85, 1.05, .8, .3)
         win('x', W - .03, 3.4, 1.35, .80, 1.0, .55, .4)
-        for at, k in (((1.35, 1.4, D + .55), 7), ((6.1, 1.4, D + .55), 9), ((WX + .55, 1.4, 7.75), 6), ((WX + .55, 1.4, 10.65), 7), ((9.55, 1.4, NZ + .55), 6), ((14.85, 1.4, NZ + .55), 6), ((W + .55, 1.4, 3.4), 5)):
+        win('z', NZ - .03, 19.4, 1.30, .85, 1.05, .8, .3, box=True)
+        for at, k in (((1.35, 1.4, D + .55), 7), ((6.1, 1.4, D + .55), 9), ((WX + .55, 1.4, 7.75), 6), ((WX + .55, 1.4, 10.65), 7), ((9.55, 1.4, NZ + .55), 6), ((14.85, 1.4, NZ + .55), 6), ((19.4, 1.4, NZ + .55), 6), ((W + .55, 1.4, 3.4), 5)):
             lamp('B', at, k, CANDLE, .35, note=False)
         # the arch to the terrace: glazed doors, shut only for the look of the closed house
         z, sp, ri = NZ, 1.92, .42
@@ -1140,8 +1189,8 @@ def above(S):
         flat([(W, H - .1, .02), (0, H - .1, .02), (0, 5.0, .02), (W, 5.0, .02)], CREAM)
         flat([(.02, H - .1, 0), (.02, H - .1, D), (.02, wing(0) - .1, D), (.02, wing(0) - .1, 2.6), (.02, 5.0, 0)], CREAM)
         # rafter ends under the eaves that look at the terrace
-        for i in range(9):
-            x = 9.0 + i * .92
+        for i in range(14):
+            x = 9.0 + i * .95
             beam((x, main(NZ + .22) - .13, NZ + .22), (x, main(6.56) - .13, 6.56), .10, .12, wood, sag=0)
         for i in range(7):
             z = 7.0 + i * .92
@@ -1239,26 +1288,30 @@ def make(plan, preview):
     S = Set('tavern_garden', W, D, 1, seed=23, storey=H, height=8.6, types=['tavern'], plan=plan, res=1536)
     S.info['since'] = 9  # a new set stays out of the towns of today until the owner has said yes to it (stage_3.md); written every time
     S.focal = [OX, 1.2, 2.0]
-    S.view = [8.2, .8, 6.6]
+    S.view = [10.2, .8, 6.6]
     S.skins = {'plaster': {}}
     for z in range(5, 13):
         S.solid[z][7] = '#'
-    for x in range(8, 16):
+    for x in range(8, W):
         S.solid[5][x] = '.' if x in (11, 12) else '#'
+    for z in (1, 2):
+        S.solid[z][16] = '#'
     S.set_door(3, 12, (3, 11))
     S.room('taproom', public=True)
     S.room('kitchen', [[x, 1] for x in range(7, 12)])  # behind the bar: patrons stay out
     S.room('storeroom', (12, 1, 15, 2))
     S.room_door((11, 2), (11, 1))
     S.room_door((11, 1), (12, 1))
+    S.room('guest_room', (17, 1, 20, 4))
+    S.room_door((16, 4), (17, 4))
     upto = os.environ.get('W3_UPTO', 'z')
-    for k, step in zip('abcdefghij', (floors_and_walls, oven, stew, bar, store, seats, terrace, front, outside_, above)):
+    for k, step in zip('abcdefghijk', (floors_and_walls, oven, stew, bar, store, seats, terrace, front, outside_, above, guest_room)):
         if k <= upto:
             step(S)
     if preview:
         preview_props(S)
     S.spill((3.5, .5, D + .2), 5.5)
-    for at in ((1.35, .9, D + .5), (6.1, .9, D + .5), (12.0, .8, NZ + 1.0), (14.4, .8, 10.6), (9.6, .8, 9.6)):
+    for at in ((1.35, .9, D + .5), (6.1, .9, D + .5), (12.0, .8, NZ + 1.0), (14.4, .8, 10.6), (19.4, .8, 9.6), (9.6, .8, 9.6)):
         S.spill(at, 4.5, power=1.0)
     sun()
     return S

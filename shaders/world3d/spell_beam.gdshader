@@ -1,13 +1,13 @@
 shader_type spatial;
-// AAA Diablo 4 / Path of Exile 2 Vertical Sky-to-Ground Lightning Strike Shader (CombatFx, S5-22, v3).
-// Authentic 3-stroke lightning photography timing: blinding primary return stroke -> split-second dip ->
-// crisp secondary restrike -> rapid ionized violet-blue plasma decay!
-// COLOR.r: 0.0 = main vertical sky trunk, 0.5 = mid-air branching forks, 1.0 = ground-crawling tendrils.
+// AAA Diablo 4 / Path of Exile 2 High-Resolution Sky Lightning Strike Shader (CombatFx, S5-22, v4).
+// Razor-crisp photographic plasma filament: pure white-hot core, electric-violet/cyan corona,
+// authentic 3-stroke restrike strobe, and hairline tapering on primary forks & recursive sub-branches!
+// COLOR.r: 0.0 = main angled sky trunk, 0.45 = primary mid-air forks, 0.80 = recursive sub-twigs, 1.0 = ground tendrils.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform vec3 core_color : source_color = vec3(1.0, 1.0, 1.0);
-uniform vec3 mid_color : source_color = vec3(0.56, 0.84, 1.0);
-uniform vec3 edge_color : source_color = vec3(0.26, 0.42, 1.0);
+uniform vec3 mid_color : source_color = vec3(0.54, 0.84, 1.0);
+uniform vec3 edge_color : source_color = vec3(0.28, 0.38, 1.0);
 
 instance uniform float power = 1.0;
 instance uniform float life_u = 0.0;
@@ -26,29 +26,29 @@ void fragment() {
 	float u = clamp(life_u, 0.0, 1.0);
 	float t = age + phase * 17.3;
 
-	// High-frequency crisp electric micro-jaggedness
-	float jitter = sin(along * 54.0 - t * 80.0) * 0.11 + cos(along * 112.0 + t * 95.0) * 0.06;
-	float d = abs(across + jitter * (0.35 + 0.65 * v_branch));
+	// Crisp electrical micro-crackle along filament
+	float jitter = sin(along * 68.0 - t * 92.0) * 0.09 + cos(along * 134.0 + t * 105.0) * 0.05;
+	float d = abs(across + jitter * (0.28 + 0.65 * v_branch));
 
-	// Razor pure-white plasma filament + ionized electric-violet/cyan corona!
-	float core_w = mix(0.20, 0.11, v_branch);
-	float core = exp(-pow(d / core_w, 2.0) * 4.5);
-	float corona = exp(-d * d * mix(5.8, 9.5, v_branch)) * (1.0 - smoothstep(0.68, 1.0, abs(across)));
+	// Razor-sharp pure-white electrical filament (thin & photographic, NOT a bloated neon tube!)
+	float core_w = mix(0.15, 0.08, v_branch);
+	float core = exp(-pow(d / core_w, 2.0) * 5.2);
+	float corona = exp(-d * d * mix(7.2, 11.5, v_branch)) * (1.0 - smoothstep(0.65, 1.0, abs(across)));
 
-	// Authentic 3-phase lightning strike envelope:
-	//   Primary blinding return stroke (u ~ 0.04..0.24) + crisp secondary restrike (u ~ 0.34..0.52) -> ionized fade!
-	float stroke1 = exp(-pow((u - 0.10) / 0.10, 2.0)) * 1.45;
-	float stroke2 = exp(-pow((u - 0.38) / 0.08, 2.0)) * 1.05;
-	float afterglow = exp(-u * 4.8) * 0.45 * (1.0 - smoothstep(0.65, 1.0, u));
+	// Authentic high-speed lightning restrike envelope:
+	//   Blinding primary return stroke (0.04..0.22) -> brief crisp dark dip -> snapping restrike (0.34..0.48) -> ionized decay!
+	float stroke1 = exp(-pow((u - 0.10) / 0.09, 2.0)) * 1.55;
+	float stroke2 = exp(-pow((u - 0.38) / 0.075, 2.0)) * 1.15;
+	float afterglow = exp(-u * 5.4) * 0.36 * (1.0 - smoothstep(0.62, 1.0, u));
 	float envelope = stroke1 + stroke2 + afterglow;
 
-	// Downward sky-to-ground slam wave in the very first 0.04s!
-	float slam = smoothstep(along - 0.12, along, clamp(u * 14.0, 0.0, 1.25));
-	float tip_fade = v_branch > 0.25 ? (1.0 - smoothstep(0.75, 1.0, along)) : 1.0;
+	// Downward sky-to-ground slam propagation in the first 0.035s
+	float slam = smoothstep(along - 0.10, along, clamp(u * 18.0, 0.0, 1.25));
+	float tip_fade = v_branch > 0.20 ? (1.0 - smoothstep(0.70, 1.0, along)) : 1.0;
 
-	vec3 col = mix(edge_color * 1.55, mid_color * 2.45, smoothstep(0.10, 0.62, corona));
-	col += core_color * (core * 4.8);
+	vec3 col = mix(edge_color * 1.65, mid_color * 2.45, smoothstep(0.12, 0.62, corona));
+	col += core_color * (core * 5.2);
 
-	float inten = (corona * 0.85 + core * 1.65) * envelope * slam * tip_fade * mix(1.0, 0.62, v_branch);
+	float inten = (corona * 0.78 + core * 1.75) * envelope * slam * tip_fade * mix(1.0, 0.56, v_branch);
 	ALBEDO = col * inten * power;
 }

@@ -72,11 +72,11 @@
    "is_fire": false
   },
   "beam": {
-   "life": 0.68,
-   "width": 0.24,
-   "glow_radius": 1.25,
-   "ring_radius": 1.55,
-   "scorch_radius": 1.15,
+   "life": 0.66,
+   "width": 0.14,
+   "glow_radius": 1.15,
+   "ring_radius": 1.45,
+   "scorch_radius": 1.10,
    "spark_count": 72,
    "light_reach": 8.6,
    "light_flame": 1.5,
@@ -103,8 +103,8 @@
    "is_fire": false
   },
   "rain": {
-   "life": 1.45,
-   "radius": 2.35,
+   "life": 1.50,
+   "radius": 2.40,
    "spark_count": 72,
    "light_reach": 6.5,
    "light_flame": 1.35,
@@ -115,23 +115,6 @@
    "smoke_color": "141012",
    "light_color": "ff8224",
    "is_fire": true
-  },
-  "summon": {
-   "life": 1.35,
-   "radius": 1.28,
-   "pillar_height": 2.45,
-   "glow_radius": 1.05,
-   "ring_radius": 1.45,
-   "spark_count": 56,
-   "light_reach": 5.6,
-   "light_flame": 1.2,
-   "light_power": 2.05,
-   "core_color": "f0dcff",
-   "mid_color": "943eff",
-   "edge_color": "3c1080",
-   "smoke_color": "10081a",
-   "light_color": "8e42f5",
-   "is_fire": false
   },
   "heal": {
    "life": 1.35,
@@ -218,8 +201,6 @@
   "cure": { "kind": "heal", "core_color": "fff2f8", "mid_color": "ff78b2", "edge_color": "b82258", "light_color": "ff78b0" },
   "meteor_rain": { "kind": "rain" },
   "blizzard": { "kind": "rain", "core_color": "ecfbff", "mid_color": "68c8ff", "edge_color": "1e56cc", "light_color": "6ac4ff", "is_fire": false },
-  "summon_skeleton": { "kind": "summon" },
-  "dark_conjure": { "kind": "summon", "core_color": "ffdce8", "mid_color": "d42862", "edge_color": "540a2a", "light_color": "d82c64" },
   "poison": { "kind": "burst", "core_color": "eeffc8", "mid_color": "64e034", "edge_color": "1c6812", "smoke_color": "0e1c0e", "light_color": "5cd834", "is_fire": false },
   "hex": { "kind": "burst", "core_color": "eed8ff", "mid_color": "8a38ff", "edge_color": "2e0c68", "smoke_color": "10081a", "light_color": "883aff", "is_fire": false }
  },

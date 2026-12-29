@@ -12,9 +12,9 @@ func _init(runner: SceneTree) -> void:
 
 func cases() -> Array:
 	return [
-		["world3d: CombatFx - spells3d.json lists 8 reusable kinds, fireball and 6 hit materials", _cfg_loads],
+		["world3d: CombatFx - spells3d.json lists 7 reusable kinds, fireball and 6 hit materials", _cfg_loads],
 		["world3d: CombatFx - fire bolt spawns light, flies, flares on impact and removes light", _bolt_lifecycle_and_lights],
-		["world3d: CombatFx - all 8 reusable spell kinds run full lifecycle with zero leaked lights", _all_eight_kinds_lifecycle],
+		["world3d: CombatFx - all 7 reusable spell kinds run full lifecycle with zero leaked lights", _all_seven_kinds_lifecycle],
 		["world3d: CombatFx - weapon trail, 6 hit spark materials and fall dust spawn and expire cleanly", _melee_blows_and_materials],
 		["world3d: CombatFx - at most 3 full-size combat effects run at once", _max_three_full_size],
 		["world3d: CombatFx - shift, shake toggle and hit-stop work cleanly", _shift_shake_and_clear],
@@ -26,8 +26,9 @@ func _cfg_loads() -> void:
 	var data := CombatFx.cfg()
 	_t.call("_check", not data.is_empty(), "spells3d.json did not load")
 	var kinds: Dictionary = data.get("kinds", {})
-	for k: String in ["bolt", "burst", "ground_ring", "beam", "shield", "rain", "summon", "heal"]:
+	for k: String in ["bolt", "burst", "ground_ring", "beam", "shield", "rain", "heal"]:
 		_t.call("_check", kinds.has(k), "missing reusable kind %s" % k)
+	_t.call("_check", not kinds.has("summon"), "summon should be removed per owner decision")
 	var mats: Dictionary = data.get("materials", {})
 	for m: String in ["metal", "stone", "wood", "flesh", "bone", "magic"]:
 		_t.call("_check", mats.has(m), "missing hit material %s" % m)
@@ -65,7 +66,7 @@ func _bolt_lifecycle_and_lights() -> void:
 	grid.free()
 
 
-func _all_eight_kinds_lifecycle() -> void:
+func _all_seven_kinds_lifecycle() -> void:
 	var grid := LightGrid.new()
 	var fx := CombatFx.new()
 	fx.setup_standalone(grid, func(_p: Vector2) -> float: return 0.0, 17)
@@ -77,7 +78,6 @@ func _all_eight_kinds_lifecycle() -> void:
 		["lightning_bolt", "beam"],
 		["mage_armour", "shield"],
 		["meteor_rain", "rain"],
-		["summon_skeleton", "summon"],
 		["heal", "heal"],
 	]
 	for pair: Array in samples:
@@ -139,7 +139,7 @@ func _max_three_full_size() -> void:
 
 	var e1 := fx.spawn_spell("flamestroke", Vector3(0, 1, 0), Vector3(3, 1, 0))
 	var e2 := fx.spawn_spell("frost_nova", Vector3(0, 1, 1), Vector3(3, 1, 1))
-	var e3 := fx.spawn_spell("summon_skeleton", Vector3(0, 1, 2), Vector3(3, 1, 2))
+	var e3 := fx.spawn_spell("meteor_rain", Vector3(0, 1, 2), Vector3(3, 1, 2))
 	var e4 := fx.spawn_spell("fireball", Vector3(0, 1, 3), Vector3(8, 1, 3))
 
 	_t.call("_check", e1.full_size and e2.full_size and e3.full_size, "first 3 effects must be full-size")

@@ -89,13 +89,12 @@ func _run() -> void:
 	var cast_hand := hpos + Vector3(-0.65, 1.18, 0.28)
 	var target_mid := hpos + Vector3(-2.45, 0.0, 1.25)
 
-	# Pre-warm ALL spell shaders so zero compile hitches happen during capture!
+	# Pre-warm ALL active spell shaders so zero compile hitches happen during capture!
 	fx.spawn_spell("flamestroke", cast_hand, target_mid)
 	fx.spawn_spell("frost_nova", hpos, hpos)
 	fx.spawn_spell("lightning_bolt", cast_hand, target_mid)
 	fx.spawn_spell("mage_armour", hpos, hpos, {"life": 60.0})
 	fx.spawn_spell("meteor_rain", cast_hand, target_mid)
-	fx.spawn_spell("summon_skeleton", cast_hand, target_mid)
 	fx.spawn_spell("heal", hpos, hpos)
 	for _w in 6:
 		fx.step(0.08)
@@ -124,11 +123,13 @@ func _run() -> void:
 				fx.step(dt)
 		)
 
-	# --- 4. LIGHTNING STRIKE (Vertical Sky-to-Ground Bolt with Restrike!) ---
+	# --- 4. LIGHTNING STRIKE (Angled 5-10 deg Sky-to-Ground Bolt — 2 strikes at different varied angles!) ---
 	if only.is_empty() or "beam" in only:
-		stats["beam"] = await _capture_seq(fx, base, "beam", 28, 5, 11, Rect2i(120, 360, 600, 720), func(f: int) -> void:
-			if f == 2 or f == 16:
+		stats["beam"] = await _capture_seq(fx, base, "beam", 34, 5, 20, Rect2i(100, 320, 640, 740), func(f: int) -> void:
+			if f == 2:
 				fx.spawn_spell("lightning_bolt", cast_hand, target_mid)
+			elif f == 17:
+				fx.spawn_spell("lightning_bolt", cast_hand, target_mid + Vector3(0.45, 0.0, -0.35))
 			elif f > 2:
 				fx.step(dt)
 		)
@@ -144,20 +145,11 @@ func _run() -> void:
 				fx.step(dt)
 		)
 
-	# --- 6. METEOR RAIN (Real 3D Tumbling Molten Boulders — ZERO Upper Sky Aura!) ---
+	# --- 6. METEOR RAIN (100% 3D Volumetric Varied-Size Molten Boulders, 3D Comet Cones & 3D Touchdown Blasts!) ---
 	if only.is_empty() or "rain" in only:
-		stats["rain"] = await _capture_seq(fx, base, "rain", 38, 17, 25, Rect2i(100, 400, 620, 700), func(f: int) -> void:
+		stats["rain"] = await _capture_seq(fx, base, "rain", 38, 17, 25, Rect2i(100, 380, 640, 720), func(f: int) -> void:
 			if f == 2:
 				fx.spawn_spell("meteor_rain", cast_hand, target_mid)
-			elif f > 2:
-				fx.step(dt)
-		)
-
-	# --- 7. SUMMON RITUAL (Dark Abyssal Void Rift & Obsidian Shadow-Smoke Vortex!) ---
-	if only.is_empty() or "summon" in only:
-		stats["summon"] = await _capture_seq(fx, base, "summon", 36, 18, 24, Rect2i(150, 440, 560, 580), func(f: int) -> void:
-			if f == 2:
-				fx.spawn_spell("summon_skeleton", cast_hand, target_mid)
 			elif f > 2:
 				fx.step(dt)
 		)

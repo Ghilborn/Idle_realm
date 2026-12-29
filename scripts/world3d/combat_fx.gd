@@ -15,13 +15,14 @@ const SHADER_GLOW := preload("res://shaders/world3d/spell_glow.gdshader")
 const SHADER_SPARKS := preload("res://shaders/world3d/spell_sparks.gdshader")
 const SHADER_GROUND := preload("res://shaders/world3d/spell_ground.gdshader")
 const SHADER_BURST := preload("res://shaders/world3d/spell_burst.gdshader")
+const SHADER_SMOKE := preload("res://shaders/world3d/spell_smoke.gdshader")
 const SHADER_RING := preload("res://shaders/world3d/spell_ring.gdshader")
 
 static var _cfg_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
 static var _comet_mesh_cache: ArrayMesh
-static var _burst_mesh_cache: ArrayMesh
-static var _ring_mesh_cache: ArrayMesh
+static var _burst_mm_cache: MultiMesh
+static var _smoke_mm_cache: MultiMesh
 static var _quad_mesh_cache: QuadMesh
 static var _ground_mesh_cache: PlaneMesh
 static var _spark_mm_cache: Dictionary = {}
@@ -79,7 +80,8 @@ class EffectEntry:
 	var trail_pts: PackedVector3Array = PackedVector3Array()
 	var root: Node3D
 	var head: MeshInstance3D
-	var burst: MeshInstance3D
+	var burst: MultiMeshInstance3D
+	var smoke: MultiMeshInstance3D
 	var ring: MeshInstance3D
 	var glow: MeshInstance3D
 	var trail: MeshInstance3D
@@ -430,10 +432,23 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(mark)
 	e.ground_mark = mark
 
-	# 6. Multi-lobe pyroclastic volumetric fireball & dark smoke plume on impact (1 draw call, before FrontLayer).
-	var burst := MeshInstance3D.new()
+	# 6. Layered volumetric rolling smoke plume (18 puffs, 1 draw call, internal-fire backlit).
+	var smoke := MultiMeshInstance3D.new()
+	smoke.name = "SmokePlume"
+	smoke.multimesh = _smoke_multimesh()
+	smoke.visible = false
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.material_override = _material("smoke_" + pal_key, SHADER_SMOKE, {
+		"mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}, -3)
+	smoke.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(smoke)
+	e.smoke = smoke
+
+	# 7. Layered directional flame tongues & boiling pyroclastic core (16 jets, 1 draw call, before FrontLayer).
+	var burst := MultiMeshInstance3D.new()
 	burst.name = "Burst"
-	burst.mesh = _burst_mesh()
+	burst.multimesh = _burst_multimesh()
 	burst.visible = false
 	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	burst.material_override = _material("burst_" + pal_key, SHADER_BURST, {
@@ -443,15 +458,15 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(burst)
 	e.burst = burst
 
-	# 7. Airborne 3D blast shockwave & tattered flame-whip ring at impact height (1 draw call, NOT on ground).
+	# 8. Split-second volumetric ignition flash & broken heat-wisp puff (1 quad, 0.15s only — NO neon hoop!).
 	var ring := MeshInstance3D.new()
-	ring.name = "BlastRing"
-	ring.mesh = _ring_mesh()
+	ring.name = "BlastFlash"
+	ring.mesh = _quad_mesh()
 	ring.visible = false
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.material_override = _material("ring_" + pal_key, SHADER_RING, {
 		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
-	}, -3)
+	}, -1)
 	ring.set_instance_shader_parameter("phase", e.dice)
 	root.add_child(ring)
 	e.ring = ring
@@ -500,62 +515,77 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 		e.ground_mark.set_instance_shader_parameter("age", e.age)
 		e.ground_mark.set_instance_shader_parameter("power", 1.10)
 		e.burst.visible = false
+		e.smoke.visible = false
 		e.ring.visible = false
 	else:
-		# Impact phase: violent multi-stage pyroclastic detonation (0.88s) + mid-air shockwave ring (0.36s)
-		# + supersonic plasma rays & bouncing molten embers (0.90s), with NO ground scorch decal on bolt impact.
-		var head_u := clampf(e.impact_age / 0.09, 0.0, 1.0)
+		# Impact phase (v8): 4-layer AAA volumetric pyroclastic detonation (compact hero footprint, ZERO ground decal):
+		#  1. Split-second asymmetrical ignition flash (0..0.15s)
+		#  2. 16 directional stretched flame tongues & boiling core (0..0.56s)
+		#  3. 18 volumetric dark charcoal smoke billows internally backlit by dying fire (0..0.96s)
+		#  4. 96 3-tier spark needles, swirling rising ash cinders, and cobblestone-bouncing molten sparks!
+		var head_u := clampf(e.impact_age / 0.06, 0.0, 1.0)
 		e.head.visible = head_u < 1.0
 		if e.head.visible:
-			var r_flash := e.head_radius * (1.1 + 1.35 * head_u)
+			var r_flash := e.head_radius * (1.05 + 0.95 * head_u)
 			e.head.position = e.to
 			e.head.basis = Basis(Vector3.UP, yaw).scaled_local(Vector3(r_flash, r_flash, r_flash))
 			e.head.set_instance_shader_parameter("age", e.age)
-			e.head.set_instance_shader_parameter("power", (1.0 - head_u) * 2.1)
+			e.head.set_instance_shader_parameter("power", (1.0 - head_u) * 1.9)
 			e.head.set_instance_shader_parameter("flare", 1.0)
 
-		var burst_u := clampf(e.impact_age / maxf(e.burst_life, 0.1), 0.0, 1.0)
+		var smoke_u := clampf(e.impact_age / maxf(e.burst_life * 1.18, 0.1), 0.0, 1.0)
+		e.smoke.visible = smoke_u < 1.0
+		if e.smoke.visible:
+			e.smoke.position = e.to + Vector3(0.0, 0.04 * e.scale, 0.0)
+			e.smoke.basis = Basis.IDENTITY
+			e.smoke.set_instance_shader_parameter("burst_u", smoke_u)
+			e.smoke.set_instance_shader_parameter("age", e.impact_age)
+			e.smoke.set_instance_shader_parameter("spread", e.burst_radius * 1.12)
+			e.smoke.set_instance_shader_parameter("power", 1.10)
+
+		var burst_u := clampf(e.impact_age / maxf(e.burst_life * 0.72, 0.1), 0.0, 1.0)
 		e.burst.visible = burst_u < 1.0
 		if e.burst.visible:
 			e.burst.position = e.to + Vector3(0.0, 0.04 * e.scale, 0.0)
-			e.burst.basis = Basis(Vector3.UP, e.dice * TAU + burst_u * 0.65).scaled_local(Vector3.ONE * e.burst_radius)
+			e.burst.basis = Basis.IDENTITY
 			e.burst.set_instance_shader_parameter("burst_u", burst_u)
 			e.burst.set_instance_shader_parameter("age", e.impact_age)
-			e.burst.set_instance_shader_parameter("power", 1.15 * (1.0 - smoothstep(0.74, 1.0, burst_u)))
+			e.burst.set_instance_shader_parameter("spread", e.burst_radius)
+			e.burst.set_instance_shader_parameter("power", 1.22 * (1.0 - smoothstep(0.70, 1.0, burst_u)))
 
-		var ring_u := clampf(e.impact_age / 0.28, 0.0, 1.0)
+		var ring_u := clampf(e.impact_age / 0.16, 0.0, 1.0)
 		e.ring.visible = ring_u < 1.0
 		if e.ring.visible:
 			e.ring.position = e.to + Vector3(0.0, 0.05 * e.scale, 0.0)
-			e.ring.basis = Basis(Vector3.UP, e.dice * TAU + ring_u * 0.65).scaled_local(Vector3.ONE * e.ring_radius)
+			e.ring.basis = Basis.IDENTITY.scaled(Vector3.ONE * (e.ring_radius * (0.68 + 0.52 * ring_u)))
 			e.ring.set_instance_shader_parameter("burst_u", ring_u)
 			e.ring.set_instance_shader_parameter("age", e.impact_age)
-			e.ring.set_instance_shader_parameter("power", 0.92)
+			e.ring.set_instance_shader_parameter("power", 1.15)
 
-		var glow_u := clampf(e.impact_age / 0.36, 0.0, 1.0)
+		var glow_u := clampf(e.impact_age / 0.28, 0.0, 1.0)
 		e.glow.visible = glow_u < 1.0
 		if e.glow.visible:
-			e.glow.position = e.to + Vector3(0.0, burst_u * 0.14 * e.scale, 0.0)
-			e.glow.scale = Vector3.ONE * (e.glow_radius * (1.20 + 1.10 * pow(glow_u, 0.45)))
+			e.glow.position = e.to + Vector3(0.0, burst_u * 0.12 * e.scale, 0.0)
+			e.glow.scale = Vector3.ONE * (e.glow_radius * (1.15 + 0.95 * pow(glow_u, 0.45)))
 			e.glow.set_instance_shader_parameter("age", e.age)
-			e.glow.set_instance_shader_parameter("power", (exp(-glow_u * 5.8) * 1.05 + (1.0 - glow_u) * 0.45))
+			e.glow.set_instance_shader_parameter("power", (exp(-glow_u * 6.5) * 0.95 + (1.0 - glow_u) * 0.32))
 
-		var trail_u := clampf(e.impact_age / 0.24, 0.0, 1.0)
+		var trail_u := clampf(e.impact_age / 0.20, 0.0, 1.0)
 		e.trail.visible = trail_u < 1.0
 		if e.trail.visible:
 			e.trail.set_instance_shader_parameter("age", e.age)
-			e.trail.set_instance_shader_parameter("power", (1.0 - trail_u) * 0.90)
+			e.trail.set_instance_shader_parameter("power", (1.0 - trail_u) * 0.88)
 
-		var spark_u := clampf(e.impact_age / 0.78, 0.0, 1.0)
+		var spark_u := clampf(e.impact_age / 0.92, 0.0, 1.0)
 		e.sparks.visible = spark_u < 1.0
 		if e.sparks.visible:
 			e.sparks.position = e.to
 			e.sparks.basis = Basis.IDENTITY
 			e.sparks.set_instance_shader_parameter("mode", 1.0)
-			e.sparks.set_instance_shader_parameter("spread", e.scale * 0.68)
+			e.sparks.set_instance_shader_parameter("spread", e.scale * 0.72)
 			e.sparks.set_instance_shader_parameter("age", e.age)
 			e.sparks.set_instance_shader_parameter("burst_age", e.impact_age)
-			e.sparks.set_instance_shader_parameter("power", 1.48)
+			e.sparks.set_instance_shader_parameter("power", 1.52)
 
 		if e.impact_ground_mark and e.scorch_life > 0.01:
 			var scorch_u := clampf(e.impact_age / e.scorch_life, 0.0, 1.0)
@@ -707,80 +737,54 @@ static func _ground_mesh() -> PlaneMesh:
 	return _ground_mesh_cache
 
 
-## Cached 7-lobe volumetric pyroclastic cluster (outer billowing lobes drawn before inner blazing core, ~560 tris, 1 draw call).
-## COLOR.r = lobe tier (0 = blazing core, 1 = billowing crown/flanks), COLOR.g = lobe phase, COLOR.b = thermal rise bias.
-static func _burst_mesh() -> ArrayMesh:
-	if _burst_mesh_cache != null:
-		return _burst_mesh_cache
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# [center: Vector3, radius: float, tier: float, lobe_phase: float, h_bias: float, rings: int, segs: int]
-	var lobes: Array = [
-		[Vector3(0.46, 0.16, 0.24), 0.52, 1.0, 0.13, 0.55, 6, 10],
-		[Vector3(-0.44, 0.20, 0.30), 0.50, 1.0, 0.31, 0.60, 6, 10],
-		[Vector3(0.22, 0.18, -0.46), 0.54, 1.0, 0.53, 0.50, 6, 10],
-		[Vector3(-0.34, 0.14, -0.36), 0.48, 1.0, 0.71, 0.45, 6, 10],
-		[Vector3(0.06, 0.58, -0.05), 0.56, 1.0, 0.89, 1.00, 6, 10],  # rising mushroom crown
-		[Vector3(0.0, 0.18, 0.0), 0.56, 0.35, 0.41, 0.35, 7, 12],    # mid turbulent magma mantle
-		[Vector3(0.0, 0.08, 0.0), 0.40, 0.0, 0.07, 0.15, 7, 12],     # incandescent white-hot detonation core
-	]
-	for lb: Array in lobes:
-		var ctr: Vector3 = lb[0]
-		var rad: float = lb[1]
-		var col := Color(float(lb[2]), float(lb[3]), float(lb[4]), 1.0)
-		var rings: int = lb[5]
-		var segs: int = lb[6]
-		for ir in rings:
-			var v0 := float(ir) / float(rings)
-			var v1 := float(ir + 1) / float(rings)
-			var th0 := v0 * PI
-			var th1 := v1 * PI
-			for iseg in segs:
-				var u0 := float(iseg) / float(segs)
-				var u1 := float(iseg + 1) / float(segs)
-				var ph0 := u0 * TAU
-				var ph1 := u1 * TAU
-				var n00 := Vector3(sin(th0) * cos(ph0), cos(th0), sin(th0) * sin(ph0))
-				var n10 := Vector3(sin(th0) * cos(ph1), cos(th0), sin(th0) * sin(ph1))
-				var n11 := Vector3(sin(th1) * cos(ph1), cos(th1), sin(th1) * sin(ph1))
-				var n01 := Vector3(sin(th1) * cos(ph0), cos(th1), sin(th1) * sin(ph0))
-				for tri: Array in [
-					[ctr + n00 * rad, n00, Vector2(u0, v0)],
-					[ctr + n10 * rad, n10, Vector2(u1, v0)],
-					[ctr + n11 * rad, n11, Vector2(u1, v1)],
-					[ctr + n00 * rad, n00, Vector2(u0, v0)],
-					[ctr + n11 * rad, n11, Vector2(u1, v1)],
-					[ctr + n01 * rad, n01, Vector2(u0, v1)],
-				]:
-					st.set_color(col)
-					st.set_normal(tri[1])
-					st.set_uv(tri[2])
-					st.add_vertex(tri[0])
-	_burst_mesh_cache = st.commit()
-	return _burst_mesh_cache
+## Cached 16-puff directional flame-tongue & boiling core MultiMesh (32 tris, 1 draw call).
+static func _burst_multimesh() -> MultiMesh:
+	if _burst_mm_cache != null:
+		return _burst_mm_cache
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2(2.0, 2.0)
+	mm.mesh = q
+	var n := 16
+	mm.instance_count = n
+	for i in n:
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
+		# First 4 = inner boiling core (y < 0.26), outer 12 = asymmetric radial flame jets (y >= 0.26)
+		var is_core := i < 4
+		var az := (float(i) / 4.0 + 0.11 * _det_float(["ba", i])) if is_core else (float(i - 4) / 12.0 + 0.05 * _det_float(["ba", i]))
+		var tier_elev := (float(i) * 0.06) if is_core else (0.28 + 0.70 * _det_float(["be", i]))
+		var spd := 0.35 + 0.65 * _det_float(["bs", i])
+		var sd := _det_float(["bw", i])
+		mm.set_instance_custom_data(i, Color(fposmod(az, 1.0), tier_elev, spd, sd))
+	mm.custom_aabb = AABB(Vector3(-3.0, -2.0, -3.0), Vector3(6.0, 6.0, 6.0))
+	_burst_mm_cache = mm
+	return mm
 
 
-## Single crisp airborne shockwave plane (2 tris, 1 draw call — tight & sharp, never a thick double saucer).
-static func _ring_mesh() -> ArrayMesh:
-	if _ring_mesh_cache != null:
-		return _ring_mesh_cache
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var b := Basis(Vector3(1.0, 0.0, -1.0).normalized(), deg_to_rad(14.0))
-	var p0 := b * Vector3(-1.0, 0.0, -1.0)
-	var p1 := b * Vector3(1.0, 0.0, -1.0)
-	var p2 := b * Vector3(1.0, 0.0, 1.0)
-	var p3 := b * Vector3(-1.0, 0.0, 1.0)
-	var n := b * Vector3.UP
-	for tri: Array in [
-		[p0, Vector2(0.0, 0.0)], [p1, Vector2(1.0, 0.0)], [p2, Vector2(1.0, 1.0)],
-		[p0, Vector2(0.0, 0.0)], [p2, Vector2(1.0, 1.0)], [p3, Vector2(0.0, 1.0)],
-	]:
-		st.set_normal(n)
-		st.set_uv(tri[1])
-		st.add_vertex(tri[0])
-	_ring_mesh_cache = st.commit()
-	return _ring_mesh_cache
+## Cached 18-puff volumetric rolling pyroclastic smoke MultiMesh (36 tris, 1 draw call).
+static func _smoke_multimesh() -> MultiMesh:
+	if _smoke_mm_cache != null:
+		return _smoke_mm_cache
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2(2.0, 2.0)
+	mm.mesh = q
+	var n := 18
+	mm.instance_count = n
+	for i in n:
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
+		var az := float(i) / float(n) + 0.04 * _det_float(["sa", i])
+		var elev := _det_float(["se", i])
+		var spd := 0.30 + 0.70 * _det_float(["ss", i])
+		var sd := _det_float(["sw", i])
+		mm.set_instance_custom_data(i, Color(fposmod(az, 1.0), elev, spd, sd))
+	mm.custom_aabb = AABB(Vector3(-3.5, -2.0, -3.5), Vector3(7.0, 7.0, 7.0))
+	_smoke_mm_cache = mm
+	return mm
 
 
 static func _spark_multimesh(count: int) -> MultiMesh:

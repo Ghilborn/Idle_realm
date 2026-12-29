@@ -1,139 +1,164 @@
 shader_type spatial;
-// AAA volumetric multi-lobe pyroclastic explosion & rising smoke plume (CombatFx, S5-22, v6).
-// Driven by a 7-lobe clustered sphere mesh: COLOR.r = lobe tier (0 = inner core, 1 = outer billowing crown),
-// COLOR.g = per-lobe random phase [0..1], COLOR.b = lobe height bias [0..1].
-// Premultiplied alpha allows blinding incandescent white-gold plasma fissures to burn right inside
-// rolling dark-charcoal soot clouds — the signature AgX contrast of AAA fireballs.
+// AAA volumetric directional flame tongues & boiling pyroclastic core (CombatFx, S5-22, v8).
+// 16 layered camera-facing fire puffs & velocity-stretched licking flame lances in one MultiMeshInstance3D:
+//   INSTANCE_CUSTOM = (azimuth [0..1], tier_elev [0..1], speed [0..1], seed/kind [0..1]).
+//   - Inner 4 puffs (r.y < 0.26): boiling incandescent blackbody core that fractures into molten veins.
+//   - Outer 12 jets (r.y >= 0.26): asymmetric stretched flame lances whipping outward & curling upward
+//     with ragged dark-soot flame tips and razor-crisp cellular fire erosion (ZERO round cartoon blobs!).
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
-global uniform vec3 w3_sky;
 global uniform float w3_voxel;
 
-uniform vec3 core_color : source_color = vec3(1.0, 0.96, 0.84);
+uniform vec3 core_color : source_color = vec3(1.0, 0.96, 0.82);
 uniform vec3 mid_color : source_color = vec3(1.0, 0.50, 0.08);
 uniform vec3 edge_color : source_color = vec3(0.84, 0.14, 0.02);
-uniform vec3 smoke_color : source_color = vec3(0.055, 0.042, 0.048);
+uniform vec3 smoke_color : source_color = vec3(0.055, 0.040, 0.044);
 
 instance uniform float power = 1.0;
-instance uniform float burst_u = 0.0;   // 0..1 normalized explosion lifetime (~0.88s)
+instance uniform float burst_u = 0.0;   // 0..1 fireball lifetime (~0.56s)
 instance uniform float age = 0.0;
+instance uniform float spread = 0.56;
 instance uniform float phase = 0.0;
 
-varying float v_tier;
-varying float v_lobe;
-varying float v_hbias;
-varying vec3 v_local;
-varying vec3 v_norm;
-varying vec3 v_view;
+varying vec2 v_p;
+varying float v_seed;
+varying float v_u;
+varying float v_is_core;
 
-uint stir(uint n) {
-	n = (n ^ 61u) ^ (n >> 16u);
-	n *= 9u;
-	n = n ^ (n >> 4u);
-	n *= 668265261u;
-	return n ^ (n >> 15u);
+const mat2 ROT = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
+
+float h21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
 }
 
-float cell(vec2 p) {
-	return float(stir(uint(int(floor(p.x)) + 100000) + stir(uint(int(floor(p.y)) + 100000))) & 65535u) / 65535.0;
-}
-
-float noise2(vec2 p) {
+float n2(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
+	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(
-		mix(cell(i), cell(i + vec2(1.0, 0.0)), f.x),
-		mix(cell(i + vec2(0.0, 1.0)), cell(i + vec2(1.0, 1.0)), f.x),
-		f.y
+		mix(h21(i), h21(i + vec2(1.0, 0.0)), u.x),
+		mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), u.x),
+		u.y
 	);
 }
 
 float fbm(vec2 p) {
-	float v = noise2(p) * 0.54;
-	v += noise2(p * 2.11 + vec2(7.3, 4.1)) * 0.30;
-	v += noise2(p * 4.37 + vec2(15.7, 11.9)) * 0.16;
+	float v = n2(p) * 0.54;
+	p = ROT * p * 2.11 + vec2(6.7, 3.9);
+	v += n2(p) * 0.29;
+	p = ROT * p * 2.07 + vec2(14.3, 10.1);
+	v += n2(p) * 0.17;
 	return v;
 }
 
 void vertex() {
-	v_tier = COLOR.r;
-	v_lobe = COLOR.g;
-	v_hbias = COLOR.b;
+	vec4 r = INSTANCE_CUSTOM;  // x: azimuth, y: tier/elev, z: speed, w: seed
+	bool is_core = r.y < 0.26;
+	v_is_core = is_core ? 1.0 : 0.0;
+	v_seed = fract(r.w * 5.71 + phase);
 
-	float u = clamp(burst_u, 0.0, 1.0);
-	float t = age * 2.6 + (phase + v_lobe) * 9.7;
+	float delay = is_core ? 0.0 : (r.w * 0.045);
+	float dur_scale = is_core ? 0.72 : (0.76 + 0.34 * r.z);
+	float u = clamp((burst_u - delay) / max(dur_scale, 0.1), 0.0, 1.0);
+	v_u = u;
 
-	// Fast violent initial snap, then buoyant decelerating billow.
-	float expand = mix(0.28, 1.24, pow(u, 0.42)) * mix(0.76, 1.18, v_tier);
-	// Outer billows roll outward and rise thermally as smoke forms.
-	vec3 pos = VERTEX * expand;
-	pos.y += (0.14 + 0.58 * v_hbias) * pow(u, 0.72);
+	float ang = r.x * 6.2831853 + phase * 6.2831853;
+	float elev = is_core ? mix(-0.1, 0.35, r.y / 0.26) : mix(-0.18, 0.96, (r.y - 0.26) / 0.74);
+	vec3 dir = normalize(vec3(cos(ang), elev, sin(ang)));
 
-	// Boiling cauliflower displacement along vertex normal (stronger as fire turns to churning smoke).
-	float ang1 = UV.x * 6.2831853 + v_lobe * 6.2831853;
-	float ang2 = UV.y * 6.2831853 - t * 1.4;
-	float boil = sin(ang1 * 3.0 + ang2 * 2.0) * 0.50 + cos(ang1 * 5.0 - ang2 * 3.0 + t) * 0.32 + sin(ang2 * 4.0 + t * 1.8) * 0.18;
-	float disp_amp = mix(0.08, 0.24, v_tier) * (0.45 + 0.85 * u);
-	pos += NORMAL * (boil * disp_amp);
+	float snap = 1.0 - exp(-u * 6.8);
+	float dist = spread * (is_core ? (0.10 * snap) : ((0.14 + 0.56 * r.z) * snap));
+	float rise = spread * (is_core ? 0.16 : (0.14 + 0.54 * r.y)) * pow(max(u, 0.0001), 0.80);
+	vec3 local_pos = dir * dist + vec3(0.0, rise, 0.0);
 
-	VERTEX = pos;
-	v_local = pos;
-	v_norm = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	v_view = normalize(-(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	// Velocity direction for turbulent billowing flame tongues rising & curling organically!
+	vec3 vel = dir * (1.0 - 0.60 * u) + vec3(0.0, 0.60 + 0.90 * u, 0.0);
+	vec4 view_pos = VIEW_MATRIX * MODEL_MATRIX * vec4(local_pos, 1.0);
+	vec3 view_vel = (VIEW_MATRIX * MODEL_MATRIX * vec4(vel, 0.0)).xyz;
+	vec2 vdir = length(view_vel.xy) > 0.001 ? normalize(view_vel.xy) : vec2(0.0, 1.0);
+	vec2 vperp = vec2(-vdir.y, vdir.x);
+
+	float w_sz = spread * (is_core ? (0.40 + 0.18 * r.w) : (0.28 + 0.18 * r.w)) * mix(0.55, 1.32, pow(max(u, 0.0001), 0.42));
+	float stretch = is_core ? 1.06 : mix(1.32, 1.06, u);
+
+	if (is_core) {
+		float spin = (r.w > 0.5 ? 1.0 : -1.0) * u * 1.2 + r.x * 6.2831853;
+		float cs = cos(spin);
+		float sn = sin(spin);
+		vec2 rq = vec2(VERTEX.x * cs - VERTEX.y * sn, VERTEX.x * sn + VERTEX.y * cs);
+		view_pos.xy += rq * w_sz;
+	} else {
+		// Stretch flame tongue outward along blast jet; shift slightly forward so root stays anchored in core.
+		view_pos.xy += vperp * (VERTEX.x * w_sz) + vdir * ((VERTEX.y + 0.20) * w_sz * stretch);
+	}
+	v_p = VERTEX.xy;
+
+	POSITION = PROJECTION_MATRIX * view_pos;
+	VERTEX = view_pos.xyz;
 }
 
 void fragment() {
-	vec2 uv = UV;
+	vec2 p = v_p;
 	if (w3_voxel > 0.0) {
-		float step_uv = clamp(w3_voxel * 1.3, 0.03, 0.11);
-		uv = floor(uv / step_uv) * step_uv + step_uv * 0.5;
+		float st = clamp(w3_voxel * 1.4, 0.04, 0.12);
+		p = floor(p / st) * st + st * 0.5;
 	}
-	float u = clamp(burst_u, 0.0, 1.0);
-	float t = age + (phase + v_lobe) * 5.3;
-	float ndv = abs(dot(normalize(v_norm), normalize(v_view)));
+	if (v_u <= 0.001 || v_u >= 0.999) {
+		discard;
+	}
 
-	// Seamless spherical-band domain-warped billowing noise (churns outward/upward).
-	float ang = uv.x * 6.2831853;
-	vec2 p = vec2(cos(ang) * 2.1 + v_lobe * 4.7, uv.y * 4.4 - t * 2.4 + sin(ang) * 2.1);
-	vec2 warp = vec2(fbm(p + vec2(2.1, 6.4)), fbm(p * 1.45 + vec2(11.3, -t * 1.5))) - 0.5;
-	float n = fbm(p + warp * 1.65);
-	float ridge = pow(clamp(1.0 - abs(n * 2.0 - 1.0), 0.0, 1.0), 1.85);
+	// Soft organic billowing taper (merges seamlessly into chaotic pyroclastic cloud, zero lotus petals!).
+	vec2 q = p;
+	if (v_is_core < 0.5) {
+		float taper = mix(0.94, 1.36, clamp(q.y * 0.5 + 0.5, 0.0, 1.0));
+		q.x *= taper;
+	}
+	float r = length(q);
+	if (r > 1.05) {
+		discard;
+	}
 
-	// Soft spherical feather so lobe edges dissolve into volumetric billows (zero hard sphere rims!).
-	float rim_soft = smoothstep(0.14 + u * 0.16, 0.66, ndv + (n - 0.5) * 0.36);
+	// Fast upward-advecting 3-octave domain-warped flame turbulence + cellular ridge fissures.
+	vec2 np = p * vec2(2.6, 2.2) + vec2(v_seed * 17.1, -v_u * 4.4 + v_seed * 9.3);
+	vec2 warp = vec2(fbm(np + vec2(2.4, 5.8)), fbm(np * 1.35 + vec2(8.9, -v_u * 2.5))) - 0.5;
+	float n = fbm(np + warp * 1.55);
+	float ridge = pow(max(1.0 - abs(n * 2.0 - 1.0), 0.0001), 2.0);
 
-	// --- Heat & Soot Evolution across burst_u (AgX-calibrated: ZERO clipped white marshmallow!) ---
-	// Inner core (v_tier=0) flashes bright gold-white briefly (u < 0.22), while outer billowing lobes (v_tier=1)
-	// immediately churn into dark volcanic charcoal smoke torn open by roaring molten orange-crimson fire cracks!
-	float is_core = 1.0 - smoothstep(0.0, 0.55, v_tier);
-	float core_bias = is_core * 0.52 + (1.0 - v_hbias) * 0.14;
-	float heat_decay = clamp(0.88 - u * 1.15 + core_bias + (n - 0.50) * 0.68 + ridge * 0.42 - (1.0 - ndv) * 0.38, 0.0, 1.15);
+	// Crisp ragged flame silhouette eroding into licking fire wisps (NOT soft foggy gradient!).
+	float radial = 1.0 - smoothstep(0.18, 0.94, r + (n - 0.5) * 0.62);
+	float erode = mix(0.10, 0.84, smoothstep(0.08, 0.96, v_u));
+	float flame_shape = smoothstep(erode, erode + 0.16, radial * (0.52 + 0.78 * n + 0.34 * ridge));
+	if (flame_shape < 0.01) {
+		discard;
+	}
 
-	// --- Layer 1: Dense Rolling Dark Charcoal Smoke (strongest on outer lobes right from ignition!) ---
-	float smoke_life = smoothstep(0.04, 0.16, u) * (1.0 - smoothstep(0.56, 1.0, u + (0.5 - n) * 0.30));
-	float smoke_cut = smoothstep(0.24 + u * 0.26, 0.52 + u * 0.20, n + rim_soft * 0.28);
-	float a_smoke = smoke_life * smoke_cut * rim_soft * mix(0.28, 0.90, v_tier);
-	// Warm crimson-amber under-lighting from the dying fireball core inside the dark soot billows!
-	float backlit = smoothstep(0.76, 0.10, u) * smoothstep(0.16, 0.80, ndv) * (0.35 + 0.65 * ridge);
-	vec3 smoke_rgb = smoke_color * (0.28 + w3_sky * 1.2) + edge_color * backlit * (0.55 + 0.45 * (1.0 - v_tier));
+	// Blackbody heat gradient: blinding white-gold center -> roaring orange -> deep ruby -> dark soot tip!
+	float heat = clamp(
+		(1.0 - v_u * 1.18) * (0.55 + 0.55 * v_is_core)
+		+ radial * 0.52
+		+ ridge * 0.42
+		+ (n - 0.5) * 0.36
+		- (1.0 - v_is_core) * max(p.y, 0.0) * 0.32,
+		0.0, 1.25
+	);
 
-	// --- Layer 2: Sculpted Molten Fire & Incandescent Fissures (carved tightly so dark soot contrasts!) ---
-	float fire_thresh = mix(0.28, 0.80, smoothstep(0.06, 0.68, u)) - core_bias * 0.34 + v_tier * 0.14;
-	float fire_mask = smoothstep(fire_thresh, fire_thresh + 0.14, n + ridge * 0.46 + (1.0 - u) * 0.22);
-	float fire_fade = (1.0 - smoothstep(0.36, 0.80, u)) * smoothstep(0.0, 0.025, u + 0.025);
-	float a_fire = clamp(fire_mask * fire_fade * smoothstep(0.18, 0.66, ndv + ridge * 0.20), 0.0, 0.94);
+	// Dark soot edge fringe right around the licking flame tips gives dramatic AAA studio contrast!
+	float soot_rim = smoothstep(0.10, 0.34, flame_shape) * (1.0 - smoothstep(0.24, 0.52, heat));
+	float fire_core = smoothstep(0.18, 0.56, heat) * flame_shape;
 
-	// Rich AgX-calibrated 4-stop blackbody ramp (deep ruby -> fiery orange -> molten gold -> hot core).
-	vec3 f1 = mix(edge_color * 1.25, mid_color * 1.72, smoothstep(0.16, 0.54, heat_decay));
-	vec3 fire_rgb = mix(f1, core_color * 2.15, smoothstep(0.68, 1.05, heat_decay) * (0.35 + 0.65 * is_core));
-	// Crisp brief ignition flash ONLY in first 0.09s (u < 0.10) on the inner core!
-	float flash_punch = exp(-u * 14.0) * (0.85 * is_core + 0.20);
-	fire_rgb *= (1.0 + flash_punch);
+	vec3 c1 = mix(edge_color * 1.25, mid_color * 1.65, smoothstep(0.18, 0.58, heat));
+	vec3 fire_rgb = mix(c1, core_color * 1.95, smoothstep(0.74, 1.12, heat) * (0.35 + 0.65 * v_is_core));
+	// Crisp ignition snap in the first 0.07s only (never clips whole fireball to white!).
+	fire_rgb *= (1.0 + exp(-v_u * 18.0) * (0.45 * v_is_core + 0.15));
 
-	// Composite fire glowing THROUGH dark smoke (premultiplied alpha).
-	vec3 premul = fire_rgb * a_fire + (1.0 - a_fire) * (smoke_rgb * a_smoke);
-	float alpha = a_fire + (1.0 - a_fire) * a_smoke;
+	float fade = smoothstep(0.0, 0.025, v_u) * (1.0 - smoothstep(0.62, 1.0, v_u));
+	float a_fire = clamp(fire_core * fade * 0.95, 0.0, 0.95);
+	float a_soot = clamp(soot_rim * fade * 0.72, 0.0, 0.75);
+
+	vec3 premul = fire_rgb * a_fire + (1.0 - a_fire) * (smoke_color * a_soot);
+	float alpha = a_fire + (1.0 - a_fire) * a_soot;
 
 	float vis = clamp(power, 0.0, 1.6);
 	ALBEDO = premul * vis;

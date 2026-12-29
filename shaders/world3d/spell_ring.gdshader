@@ -1,7 +1,7 @@
 shader_type spatial;
-// Airborne 3D pyroclastic blast shockwave & tattered flame-whip ring (CombatFx, S5-22, v6).
-// Sits at mid-air impact height (NOT on the ground!) and expands violently outward with
-// sharp turbulent fire arcs & white-hot leading pressure edge before dissipating cleanly.
+// Split-second volumetric ignition flash & wispy heat-pressure puff (CombatFx, S5-22, v8).
+// Replaces the flat neon ring with an asymmetric, razor-brief (0.14s) AAA detonation flash
+// + broken tattered heat-wisp collar that sells impact weight without looking like a cartoon hoop!
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 global uniform float w3_voxel;
@@ -11,38 +11,34 @@ uniform vec3 mid_color : source_color = vec3(1.0, 0.52, 0.08);
 uniform vec3 edge_color : source_color = vec3(0.84, 0.14, 0.02);
 
 instance uniform float power = 1.0;
-instance uniform float burst_u = 0.0;   // 0..1 shockwave lifetime (~0.36s)
+instance uniform float burst_u = 0.0;   // 0..1 fast flash lifetime (~0.15s)
 instance uniform float age = 0.0;
 instance uniform float phase = 0.0;
 
-uint stir(uint n) {
-	n = (n ^ 61u) ^ (n >> 16u);
-	n *= 9u;
-	n = n ^ (n >> 4u);
-	n *= 668265261u;
-	return n ^ (n >> 15u);
+void vertex() {
+	// Camera-facing billboard so the detonation flash never reads as a flat horizontal saucer!
+	vec4 view_pos = VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
+	float sc = length(MODEL_MATRIX[0].xyz);
+	view_pos.xy += VERTEX.xy * sc;
+	POSITION = PROJECTION_MATRIX * view_pos;
+	VERTEX = view_pos.xyz;
 }
 
-float cell(vec2 p) {
-	return float(stir(uint(int(floor(p.x)) + 100000) + stir(uint(int(floor(p.y)) + 100000))) & 65535u) / 65535.0;
+float h21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
 }
 
-float noise2(vec2 p) {
+float n2(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
+	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(
-		mix(cell(i), cell(i + vec2(1.0, 0.0)), f.x),
-		mix(cell(i + vec2(0.0, 1.0)), cell(i + vec2(1.0, 1.0)), f.x),
-		f.y
+		mix(h21(i), h21(i + vec2(1.0, 0.0)), u.x),
+		mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), u.x),
+		u.y
 	);
-}
-
-float fbm(vec2 p) {
-	float v = noise2(p) * 0.56;
-	v += noise2(p * 2.15 + vec2(4.7, 9.2)) * 0.29;
-	v += noise2(p * 4.41 + vec2(13.1, 2.8)) * 0.15;
-	return v;
 }
 
 void fragment() {
@@ -58,28 +54,20 @@ void fragment() {
 	float u = clamp(burst_u, 0.0, 1.0);
 	float ang = atan(p.y, p.x);
 
-	// Seamless angular turbulence for jagged supersonic flame-whip leading edge.
-	vec2 polar = vec2(cos(ang) * 3.1 + phase * 6.7, sin(ang) * 3.1 + r * 3.4 - age * 6.2);
-	float n = fbm(polar);
-	float streaks = fbm(vec2(cos(ang) * 7.5 - sin(ang) * 2.2, sin(ang) * 7.5 + r * 6.5 - age * 9.5 + phase * 4.1));
+	// Asymmetric star-burst flare + delicate tattered pressure wisp (NO uniform glowing hoop!).
+	float n = n2(vec2(cos(ang) * 3.8 + phase * 8.1, sin(ang) * 3.8 + r * 3.0 - u * 4.0));
+	float spikes = n2(vec2(cos(ang) * 9.5 + phase * 5.2, sin(ang) * 9.5 + r * 2.2));
+	float flash_core = exp(-r * r * mix(16.0, 8.0, u)) * exp(-u * 6.5);
+	float rays = pow(max(spikes, 0.0001), 3.4) * exp(-r * 3.6) * (1.0 - smoothstep(0.0, 0.65, u));
 
-	// Fast expanding razor-sharp shockwave front (r_front 0.16 -> 0.94), thinning rapidly as it snaps outward.
-	float r_front = mix(0.16, 0.94, pow(u, 0.50));
-	float thickness = mix(0.15, 0.055, u);
-	float jitter = (n - 0.5) * 0.10 + (streaks - 0.5) * 0.05;
-	float d = r - (r_front + jitter);
+	// Whisper-thin broken heat-wave wisp (very low intensity, breaks apart into wisps).
+	float r_front = mix(0.18, 0.92, pow(max(u, 0.0001), 0.55));
+	float d = abs(r - (r_front + (n - 0.5) * 0.14));
+	float wisp = exp(-d * d * 240.0) * smoothstep(0.35, 0.85, n) * (1.0 - u) * 0.28;
 
-	float outer_cut = 1.0 - smoothstep(0.0, thickness * 0.36, d);
-	float inner_tail = smoothstep(-thickness * 1.45, -thickness * 0.06, d);
-	float ring_band = outer_cut * inner_tail;
+	vec3 col = mix(edge_color * 1.4, mid_color * 1.9, smoothstep(0.0, 0.6, flash_core + rays));
+	col = mix(col, core_color * 2.6, clamp(flash_core * 1.2 + rays * 0.6, 0.0, 1.0));
 
-	float rays = pow(max(streaks, 0.0), 2.1) * smoothstep(0.88, 0.12, r) * (1.0 - smoothstep(0.0, 0.50, u));
-	float edge_hot = exp(-pow(d / max(thickness * 0.28, 0.012), 2.0));
-	float fade = (1.0 - smoothstep(0.15, 1.0, u)) * smoothstep(1.0, 0.86, r);
-
-	vec3 col = mix(edge_color * 1.55, mid_color * 2.10, smoothstep(0.12, 0.68, ring_band * (0.65 + 0.55 * n)));
-	col = mix(col, core_color * 2.75, clamp(edge_hot * (1.0 - u * 0.65) + rays * 0.38, 0.0, 1.0));
-
-	float intensity = (ring_band * (0.62 + 0.52 * streaks) + edge_hot * 0.72 + rays * 0.42) * fade * power;
-	ALBEDO = col * intensity;
+	float fade = (1.0 - smoothstep(0.15, 1.0, u)) * smoothstep(1.0, 0.78, r);
+	ALBEDO = col * (flash_core * 0.95 + rays * 0.65 + wisp) * fade * power;
 }

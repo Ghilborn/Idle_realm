@@ -105,9 +105,9 @@ func _run() -> void:
 
 	var dt := 1.0 / 22.0
 
-	# --- 2. BURST (Compact AAA Flamestrike) ---
+	# --- 2. BURST (Sustained Realistic Ground-Upward Flamestrike — 2.15s burn!) ---
 	if only.is_empty() or "burst" in only:
-		stats["burst"] = await _capture_seq(fx, base, "burst", 32, 8, 15, Rect2i(140, 480, 560, 560), func(f: int) -> void:
+		stats["burst"] = await _capture_seq(fx, base, "burst", 50, 16, 30, Rect2i(130, 440, 580, 620), func(f: int) -> void:
 			if f == 2:
 				fx.spawn_spell("flamestroke", cast_hand, target_mid)
 			elif f > 2:
@@ -145,9 +145,9 @@ func _run() -> void:
 				fx.step(dt)
 		)
 
-	# --- 6. METEOR RAIN (100% 3D Volumetric Varied-Size Molten Boulders, 3D Comet Cones & 3D Touchdown Blasts!) ---
+	# --- 6. SINGLE HERO METEOR (Volumetric 3D Fire-Smoke Reentry Wake + Catastrophic Impact & Bouncing Rubble!) ---
 	if only.is_empty() or "rain" in only:
-		stats["rain"] = await _capture_seq(fx, base, "rain", 38, 17, 25, Rect2i(100, 380, 640, 720), func(f: int) -> void:
+		stats["rain"] = await _capture_seq(fx, base, "rain", 52, 16, 24, Rect2i(60, 140, 680, 920), func(f: int) -> void:
 			if f == 2:
 				fx.spawn_spell("meteor_rain", cast_hand, target_mid)
 			elif f > 2:

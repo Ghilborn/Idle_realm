@@ -616,9 +616,12 @@ func _update_kind_light(e: EffectEntry) -> void:
 	var reach := e.light_reach
 	match e.kind:
 		"burst":
-			var spike := exp(-u * 6.2) * 1.40 + (1.0 - smoothstep(0.25, 1.0, u)) * 0.85
-			mult = spike
-			reach = e.light_reach * lerpf(1.18, 0.55, u)
+			# Sustained roaring firelight across the 2.15s burn, with hot initial ground-eruption flare!
+			var surge := exp(-u * 11.0) * 1.15
+			var sustain := smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.72, 1.0, u)) * 1.12
+			var simmer := 0.88 + 0.18 * sin(e.age * 19.0 + e.dice * 11.0)
+			mult = (surge + sustain) * simmer
+			reach = e.light_reach * lerpf(1.12, 0.62, smoothstep(0.55, 1.0, u))
 		"ground_ring":
 			mult = (exp(-u * 4.8) * 1.15 + (1.0 - smoothstep(0.38, 1.0, u)) * 0.75)
 			reach = e.light_reach * lerpf(0.65, 1.25, pow(u, 0.42))
@@ -635,9 +638,19 @@ func _update_kind_light(e: EffectEntry) -> void:
 			var end_f := 1.0 - smoothstep(0.95, 1.0, u)
 			mult = ramp * end_f * (0.88 + 0.12 * sin(e.age * 3.8))
 		"rain":
-			var env := smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.78, 1.0, u))
-			var pulse := 0.70 + 0.55 * absf(sin(e.age * 18.0 + e.dice * 13.0))
-			mult = env * pulse * 1.15
+			# Single Hero Meteor: warm light sweeps down along sky-path during descent (u < 0.34),
+			# spikes to blinding impact flash on touchdown (u = 0.34), then smolders down cleanly!
+			var imp_u := 0.34
+			if u < imp_u:
+				var fc := pow(clampf(u / imp_u, 0.0, 1.0), 1.32)
+				lpos = e.pos + Vector3(-4.2, 0.0, -2.6) * (1.0 - fc)
+				mult = lerpf(0.38, 1.22, fc)
+				reach = e.light_reach * lerpf(0.75, 1.05, fc)
+			else:
+				var post := clampf((u - imp_u) / (1.0 - imp_u), 0.0, 1.0)
+				var flash := exp(-post * 9.5) * 1.85 + (1.0 - smoothstep(0.18, 1.0, post)) * 0.92
+				mult = flash
+				reach = e.light_reach * lerpf(1.38, 0.58, smoothstep(0.0, 1.0, post))
 		"heal":
 			var env := smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.72, 1.0, u))
 			mult = env * (0.88 + 0.14 * sin(e.age * 5.5))
@@ -950,7 +963,7 @@ func _build_burst_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(glow)
 	e.glow = glow
 
-	# 3. 28 sculpted vertex-displaced 3D volcanic flame billows erupting STRICTLY UPWARD FROM THE GROUND!
+	# 3. 48 sculpted vertex-displaced 3D roaring flame tongues cycling continuously upward from the ground!
 	var col_mm := MultiMeshInstance3D.new()
 	col_mm.multimesh = _flamestrike_multimesh()
 	col_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -961,7 +974,18 @@ func _build_burst_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(col_mm)
 	e.burst = col_mm
 
-	# 4. Tight heat-refraction blast shockwave at ground ignition
+	# 4. Dedicated rising dark volumetric smoke plume backlit fiery orange from the ground inferno below!
+	var smoke := MultiMeshInstance3D.new()
+	smoke.multimesh = _smoke_multimesh()
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.material_override = _material("smoke_" + pal_key, SHADER_SMOKE, {
+		"mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}, -3)
+	smoke.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(smoke)
+	e.smoke = smoke
+
+	# 5. Tight heat-refraction blast shockwave at ground ignition
 	var ring := MeshInstance3D.new()
 	ring.mesh = _quad_mesh()
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -972,10 +996,10 @@ func _build_burst_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(ring)
 	e.ring = ring
 
-	# 5. Rising molten embers & floating hot cinders shooting up from ground crater
-	var spark_n := int(spec.get("spark_count", 96))
+	# 6. Rising molten embers & floating hot cinders shooting up from ground crater
+	var spark_n := int(spec.get("spark_count", 120))
 	if not e.full_size:
-		spark_n = maxi(28, spark_n / 2)
+		spark_n = maxi(32, spark_n / 2)
 	var sparks := MultiMeshInstance3D.new()
 	sparks.multimesh = _spark_multimesh(spark_n)
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -994,49 +1018,60 @@ func _update_burst_visuals(e: EffectEntry) -> void:
 	var sc_u := clampf(e.age / maxf(e.scorch_life, 0.1), 0.0, 1.0)
 	e.ground_mark.visible = sc_u < 1.0
 	if e.ground_mark.visible:
-		var grow := 0.45 + 0.55 * clampf(e.age / 0.12, 0.0, 1.0)
+		var grow := 0.45 + 0.55 * clampf(e.age / 0.14, 0.0, 1.0)
 		e.ground_mark.position = gp + Vector3(0.0, 0.035, 0.0)
 		e.ground_mark.rotation = Vector3(0.0, e.dice * TAU, 0.0)
 		e.ground_mark.scale = Vector3(e.scorch_radius * grow, 1.0, e.scorch_radius * grow)
 		e.ground_mark.set_instance_shader_parameter("mode", 1.0)
-		e.ground_mark.set_instance_shader_parameter("age", e.age)
-		e.ground_mark.set_instance_shader_parameter("power", 1.0 - smoothstep(0.62, 1.0, sc_u))
+		e.ground_mark.set_instance_shader_parameter("age", e.age * 0.42)
+		e.ground_mark.set_instance_shader_parameter("power", 1.0 - smoothstep(0.72, 1.0, sc_u))
 
 	e.burst.visible = u < 1.0
 	if e.burst.visible:
 		e.burst.position = gp
 		e.burst.set_instance_shader_parameter("life_u", u)
 		e.burst.set_instance_shader_parameter("age", e.age)
+		e.burst.set_instance_shader_parameter("duration", e.life)
 		e.burst.set_instance_shader_parameter("radius", e.radius)
 		e.burst.set_instance_shader_parameter("height", e.pillar_height)
-		e.burst.set_instance_shader_parameter("power", 1.04)
+		e.burst.set_instance_shader_parameter("power", 1.06)
 
-	var r_u := clampf(e.age / 0.22, 0.0, 1.0)
+	e.smoke.visible = u > 0.10 and u < 1.0
+	if e.smoke.visible:
+		e.smoke.position = gp + Vector3(0.0, 0.95 * e.scale, 0.0)
+		e.smoke.basis = up_basis
+		e.smoke.set_instance_shader_parameter("burst_u", clampf((u - 0.10) / 0.90, 0.0, 1.0))
+		e.smoke.set_instance_shader_parameter("age", e.age)
+		e.smoke.set_instance_shader_parameter("spread", 0.56 * e.scale)
+		e.smoke.set_instance_shader_parameter("power", 0.88)
+
+	var r_u := clampf(e.age / 0.24, 0.0, 1.0)
 	e.ring.visible = r_u < 1.0
 	if e.ring.visible:
 		e.ring.position = gp + Vector3(0.0, 0.24 * e.scale, 0.0)
-		e.ring.scale = Vector3.ONE * (e.ring_radius * (0.50 + 0.62 * r_u))
+		e.ring.scale = Vector3.ONE * (e.ring_radius * (0.48 + 0.65 * r_u))
 		e.ring.set_instance_shader_parameter("burst_u", r_u)
 		e.ring.set_instance_shader_parameter("age", e.age)
-		e.ring.set_instance_shader_parameter("power", 1.12)
+		e.ring.set_instance_shader_parameter("power", 0.96)
 
-	var g_u := clampf(e.age / 0.48, 0.0, 1.0)
+	# Restrained ground-ignition flash ONLY (so it never washes out the crisp sculpted 3D flames!)
+	var g_u := clampf(e.age / 0.26, 0.0, 1.0)
 	e.glow.visible = g_u < 1.0
 	if e.glow.visible:
-		e.glow.position = gp + Vector3(0.0, (0.28 + 0.62 * g_u) * e.scale, 0.0)
-		e.glow.scale = Vector3.ONE * (e.glow_radius * (0.85 + 0.45 * g_u))
+		e.glow.position = gp + Vector3(0.0, 0.18 * e.scale, 0.0)
+		e.glow.scale = Vector3.ONE * (e.glow_radius * (0.65 + 0.45 * g_u))
 		e.glow.set_instance_shader_parameter("age", e.age)
-		e.glow.set_instance_shader_parameter("power", exp(-g_u * 4.8) * 1.10 + (1.0 - g_u) * 0.28)
+		e.glow.set_instance_shader_parameter("power", exp(-g_u * 6.5) * 0.72)
 
 	e.sparks.visible = u < 1.0
 	if e.sparks.visible:
-		e.sparks.position = gp + Vector3(0.0, 0.18 * e.scale, 0.0)
+		e.sparks.position = gp + Vector3(0.0, 0.22 * e.scale, 0.0)
 		e.sparks.basis = up_basis
 		e.sparks.set_instance_shader_parameter("mode", 1.0)
-		e.sparks.set_instance_shader_parameter("spread", e.scale * 0.74)
+		e.sparks.set_instance_shader_parameter("spread", e.scale * 0.88)
 		e.sparks.set_instance_shader_parameter("age", e.age)
-		e.sparks.set_instance_shader_parameter("burst_age", e.age)
-		e.sparks.set_instance_shader_parameter("power", 1.48)
+		e.sparks.set_instance_shader_parameter("burst_age", fposmod(e.age, 1.15))
+		e.sparks.set_instance_shader_parameter("power", 1.42)
 
 
 # --- 3. GROUND RING (Frost Nova with Refractive Ice Shards & Gravity Shatter Crumble!) --------------------------------
@@ -1454,7 +1489,7 @@ func _update_shield_visuals(e: EffectEntry) -> void:
 	e.sparks.set_instance_shader_parameter("power", 0.62)
 
 
-# --- 6. RAIN (100% 3D Volumetric Varied-Size Meteor Boulders, 3D Comet Cones & 3D Touchdown Blasts!) ----------------
+# --- 6. RAIN -> SINGLE MASSIVE HERO METEOR (Volumetric 3D Fire-Smoke Wake + Catastrophic Impact & Bouncing Rubble!) ---
 
 func _build_rain_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	var root := _new_root(e)
@@ -1462,30 +1497,29 @@ func _build_rain_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	var c_core: Color = pal.core; var c_mid: Color = pal.mid; var c_edge: Color = pal.edge; var c_smoke: Color = pal.smoke
 	var pal_key: String = pal.key
 
-	# 1. Subtle smoldering ash & hairline ember target zone on cobblestones (ZERO overhead portal!)
+	# 1. Charred cracked magma impact crater bursting open on touchdown (ZERO overhead portal!)
 	var mark := MeshInstance3D.new()
 	mark.mesh = _ground_mesh()
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mark.material_override = _material("gring_" + pal_key, SHADER_GROUND_RING, {
+	mark.material_override = _material("ground_" + pal_key, SHADER_GROUND, {
 		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
 	}, -5)
 	mark.set_instance_shader_parameter("phase", e.dice)
-	mark.set_instance_shader_parameter("mode", 1.0)
 	root.add_child(mark)
 	e.ground_mark = mark
 
-	# 2. 12 sculpted 3D multi-shell comet fire-and-smoke plume cones wrapping every plunging boulder (ZERO flat 2D quads!)
-	var plumes := MultiMeshInstance3D.new()
-	plumes.multimesh = _rain_multimesh()
-	plumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	plumes.material_override = _material("rain_str_" + pal_key, SHADER_RAIN_STREAK, {
+	# 2. 64 sculpted 3D volumetric fire-and-charcoal-smoke wake clouds shed along the meteor's diagonal sky path!
+	var wake := MultiMeshInstance3D.new()
+	wake.multimesh = _rain_multimesh()
+	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wake.material_override = _material("rain_str_" + pal_key, SHADER_RAIN_STREAK, {
 		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
 	}, -2)
-	plumes.set_instance_shader_parameter("phase", e.dice)
-	root.add_child(plumes)
-	e.shards = plumes
+	wake.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(wake)
+	e.shards = wake
 
-	# 3. 12 REAL sculpted 3D tumbling charred basalt meteor boulders with dramatic 3.8x size variety!
+	# 3. 1 colossal sculpted craggy 3D basalt asteroid + 20 shattering bouncing meteorite rubble chunks!
 	var rocks := MultiMeshInstance3D.new()
 	rocks.multimesh = _meteor_rock_multimesh()
 	rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1496,7 +1530,7 @@ func _build_rain_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(rocks)
 	e.debris = rocks
 
-	# 4. 36 sculpted 3D boiling volcanic touchdown explosion billows (3 per meteor, scaled to each meteor's size!)
+	# 4. 28 sculpted 3D pyroclastic ground-surge, mushroom fireball & dark ash-cap billows on impact!
 	var impacts := MultiMeshInstance3D.new()
 	impacts.multimesh = _meteor_impact_multimesh()
 	impacts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1507,10 +1541,31 @@ func _build_rain_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(impacts)
 	e.burst = impacts
 
-	# 5. Molten sparks & hot cinders erupting across impact zone
-	var spark_n := int(spec.get("spark_count", 72))
+	# 5. Blinding impact shockwave ring & touchdown heat bloom
+	var ring := MeshInstance3D.new()
+	ring.mesh = _quad_mesh()
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.material_override = _material("ring_" + pal_key, SHADER_RING, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
+	}, -1)
+	ring.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(ring)
+	e.ring = ring
+
+	var glow := MeshInstance3D.new()
+	glow.mesh = _quad_mesh()
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.material_override = _material("glow_" + pal_key, SHADER_GLOW, {
+		"core_color": c_core, "halo_color": c_mid,
+	}, -3)
+	glow.set_instance_shader_parameter("phase", e.dice)
+	root.add_child(glow)
+	e.glow = glow
+
+	# 6. 120 blazing ablation sparks streaming off the meteor in descent -> blasting out on impact!
+	var spark_n := int(spec.get("spark_count", 120))
 	if not e.full_size:
-		spark_n = maxi(24, spark_n / 2)
+		spark_n = maxi(32, spark_n / 2)
 	var sparks := MultiMeshInstance3D.new()
 	sparks.multimesh = _spark_multimesh(spark_n)
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1525,41 +1580,87 @@ func _update_rain_visuals(e: EffectEntry) -> void:
 	var u := clampf(e.age / maxf(e.life, 0.001), 0.0, 1.0)
 	var gp := Vector3(e.pos.x, e.ground_y, e.pos.z)
 	var up_basis := Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
+	var imp_u := 0.34
+	var sky_off := Vector3(-4.2, 10.6, -2.6)
+	var landing := Vector3(0.0, 0.24, 0.0)
+	var fc := clampf(u / imp_u, 0.0, 1.0)
+	var meteor_pos := gp + (landing + sky_off).lerp(landing, pow(fc, 1.32))
+	var fall_dir := (-sky_off).normalized()
+	var fall_basis := Basis.looking_at(fall_dir, Vector3.UP)
 
-	e.ground_mark.visible = u < 1.0
-	e.ground_mark.position = gp + Vector3(0.0, 0.036, 0.0)
-	e.ground_mark.scale = Vector3(e.radius, 1.0, e.radius)
-	e.ground_mark.set_instance_shader_parameter("life_u", u)
-	e.ground_mark.set_instance_shader_parameter("age", e.age)
-	e.ground_mark.set_instance_shader_parameter("power", 0.85)
+	var post_u := clampf((u - imp_u) / maxf(1.0 - imp_u, 0.01), 0.0, 1.0)
+	e.ground_mark.visible = u >= imp_u * 0.96 and u < 1.0
+	if e.ground_mark.visible:
+		var grow := 0.45 + 0.55 * clampf(post_u / 0.10, 0.0, 1.0)
+		e.ground_mark.position = gp + Vector3(0.0, 0.036, 0.0)
+		e.ground_mark.rotation = Vector3(0.0, e.dice * TAU, 0.0)
+		e.ground_mark.scale = Vector3(e.scorch_radius * grow, 1.0, e.scorch_radius * grow)
+		e.ground_mark.set_instance_shader_parameter("mode", 1.0)
+		e.ground_mark.set_instance_shader_parameter("age", maxf(0.0, (e.age - e.life * imp_u) * 0.52))
+		e.ground_mark.set_instance_shader_parameter("power", 1.0 - smoothstep(0.68, 1.0, post_u))
 
 	e.shards.visible = u < 1.0
 	e.shards.position = gp
 	e.shards.set_instance_shader_parameter("life_u", u)
-	e.shards.set_instance_shader_parameter("radius", e.radius)
-	e.shards.set_instance_shader_parameter("power", 1.18)
+	e.shards.set_instance_shader_parameter("age", e.age)
+	e.shards.set_instance_shader_parameter("power", 1.15)
 
 	e.debris.visible = u < 1.0
 	e.debris.position = gp
 	e.debris.set_instance_shader_parameter("life_u", u)
 	e.debris.set_instance_shader_parameter("radius", e.radius)
-	e.debris.set_instance_shader_parameter("power", 1.15)
+	e.debris.set_instance_shader_parameter("power", 1.18)
 
-	e.burst.visible = u < 1.0
+	e.burst.visible = u >= imp_u and u < 1.0
 	e.burst.position = gp
 	e.burst.set_instance_shader_parameter("life_u", u)
 	e.burst.set_instance_shader_parameter("radius", e.radius)
-	e.burst.set_instance_shader_parameter("power", 1.22)
+	e.burst.set_instance_shader_parameter("power", 1.16)
 
-	e.sparks.visible = u > 0.16 and u < 1.0
+	var r_u := clampf((u - imp_u) / 0.16, 0.0, 1.0)
+	e.ring.visible = u >= imp_u and r_u < 1.0
+	if e.ring.visible:
+		e.ring.position = gp + Vector3(0.0, 0.32 * e.scale, 0.0)
+		e.ring.scale = Vector3.ONE * (e.ring_radius * (0.42 + 0.88 * pow(r_u, 0.58)))
+		e.ring.set_instance_shader_parameter("burst_u", r_u)
+		e.ring.set_instance_shader_parameter("age", e.age)
+		e.ring.set_instance_shader_parameter("power", 1.32)
+
+	var g_u := clampf((u - imp_u) / 0.22, 0.0, 1.0)
+	e.glow.visible = u < imp_u or g_u < 1.0
+	if u < imp_u:
+		# Subtle hot atmospheric glare right at the plunging meteor's blazing nose!
+		e.glow.position = meteor_pos + fall_dir * 0.25
+		e.glow.scale = Vector3.ONE * (0.85 * e.scale)
+		e.glow.set_instance_shader_parameter("age", e.age)
+		e.glow.set_instance_shader_parameter("power", 0.52 * smoothstep(0.0, 0.12, fc))
+	elif g_u < 1.0:
+		# Blinding impact flash flaring right at touchdown!
+		e.glow.position = gp + Vector3(0.0, (0.35 + 0.45 * g_u) * e.scale, 0.0)
+		e.glow.scale = Vector3.ONE * (e.glow_radius * (0.95 + 0.85 * pow(g_u, 0.42)))
+		e.glow.set_instance_shader_parameter("age", e.age)
+		e.glow.set_instance_shader_parameter("power", exp(-g_u * 6.5) * 1.45)
+
+	e.sparks.visible = u < 1.0
 	if e.sparks.visible:
-		e.sparks.position = gp + Vector3(0.0, 0.18 * e.scale, 0.0)
-		e.sparks.basis = up_basis
-		e.sparks.set_instance_shader_parameter("mode", 1.0)
-		e.sparks.set_instance_shader_parameter("spread", e.scale * 1.15)
-		e.sparks.set_instance_shader_parameter("age", e.age)
-		e.sparks.set_instance_shader_parameter("burst_age", maxf(0.0, e.age - e.life * 0.16))
-		e.sparks.set_instance_shader_parameter("power", 1.40)
+		if u < imp_u:
+			# Blazing molten ablation sparks peeling off the plunging meteor into its turbulent wake!
+			e.sparks.position = meteor_pos
+			e.sparks.basis = fall_basis
+			e.sparks.set_instance_shader_parameter("mode", 0.0)
+			e.sparks.set_instance_shader_parameter("spread", e.scale * 1.45)
+			e.sparks.set_instance_shader_parameter("age", e.age)
+			e.sparks.set_instance_shader_parameter("burst_age", 0.0)
+			e.sparks.set_instance_shader_parameter("power", 1.55)
+		else:
+			# Violent radial spark shower exploding outward from the crushed impact crater!
+			e.sparks.position = gp + Vector3(0.0, 0.24 * e.scale, 0.0)
+			e.sparks.basis = up_basis
+			e.sparks.set_instance_shader_parameter("mode", 1.0)
+			e.sparks.set_instance_shader_parameter("spread", e.scale * 1.38)
+			e.sparks.set_instance_shader_parameter("age", e.age)
+			e.sparks.set_instance_shader_parameter("burst_age", maxf(0.0, e.age - e.life * imp_u))
+			e.sparks.set_instance_shader_parameter("power", 1.65)
 
 
 # --- 7. HEAL (Sculpted 3D Braided Restoration Ribbons & Sacred Crosses — ZERO Ground Aura!) --------------------------
@@ -1918,7 +2019,7 @@ static func _slash_mesh() -> ArrayMesh:
 	return _slash_mesh_cache
 
 
-## 28 sculpted displaced 3D spheres erupting strictly upward from the ground for Flamestrike (1 draw call).
+## 48 sculpted displaced 3D roaring flame tongues cycling continuously upward from the ground (1 draw call).
 static func _flamestrike_multimesh() -> MultiMesh:
 	if _flamestrike_mm_cache != null:
 		return _flamestrike_mm_cache
@@ -1931,16 +2032,17 @@ static func _flamestrike_multimesh() -> MultiMesh:
 	sp.radial_segments = 14
 	sp.rings = 10
 	mm.mesh = sp
-	var n := 28
+	var n := 48
 	mm.instance_count = n
 	for i in n:
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
 		var az := fposmod(float(i) * 0.61803399 + 0.05 * _det_float(["fsa", i]), 1.0)
-		var wave := float(i) / float(n)
-		var spd := 0.35 + 0.65 * _det_float(["fss", i])
+		var stagger := float(i) / float(n)
+		# First 14 tongues hug the burning cobblestone base; remaining 34 shoot tall roaring spires!
+		var reach := (0.08 + 0.20 * _det_float(["fsb", i])) if i < 14 else (0.34 + 0.66 * _det_float(["fss", i]))
 		var sd := _det_float(["fsw", i])
-		mm.set_instance_custom_data(i, Color(az, wave, spd, sd))
-	mm.custom_aabb = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5.0, 5.5, 5.0))
+		mm.set_instance_custom_data(i, Color(az, stagger, reach, sd))
+	mm.custom_aabb = AABB(Vector3(-3.0, -0.5, -3.0), Vector3(6.0, 6.5, 6.0))
 	_flamestrike_mm_cache = mm
 	return mm
 
@@ -2050,19 +2152,7 @@ static func _ice_debris_multimesh() -> MultiMesh:
 	return mm
 
 
-## Deterministic meteor table so 3D rocks, 3D comet cones & 3D touchdown explosions share exact varied sizes!
-static func _meteor_params(i: int) -> Array:
-	var meteors := 12
-	var az := fposmod(float(i) * 0.61803399 + 0.08 * _det_float(["ra", i]), 1.0)
-	var rad := 0.08 + 0.88 * _det_float(["rr", i])
-	var delay := (float(i) + 0.35 * _det_float(["rd", i])) / float(meteors)
-	# Deliberate wide size spread: small rock fragments (0.05..0.28), medium rocks (0.45..0.68), massive hero meteors (0.85..0.99)!
-	var size_pattern: Array = [0.22, 0.88, 0.14, 0.56, 0.98, 0.30, 0.72, 0.08, 0.94, 0.44, 0.66, 0.18]
-	var sz: float = size_pattern[i % size_pattern.size()]
-	return [az, rad, delay, sz]
-
-
-## Cached 12-boulder 3D tumbling volcanic meteor rock MultiMesh (dramatic 3.8x size variety!).
+## Cached 1 colossal hero asteroid + 20 shattering bouncing meteorite rubble chunks (1 draw call).
 static func _meteor_rock_multimesh() -> MultiMesh:
 	if _meteor_rock_mm_cache != null:
 		return _meteor_rock_mm_cache
@@ -2072,40 +2162,58 @@ static func _meteor_rock_multimesh() -> MultiMesh:
 	var sp := SphereMesh.new()
 	sp.radius = 1.0
 	sp.height = 2.0
-	sp.radial_segments = 16
-	sp.rings = 10
+	sp.radial_segments = 24
+	sp.rings = 16
 	mm.mesh = sp
-	var meteors := 12
-	mm.instance_count = meteors
-	for i in meteors:
-		var p: Array = _meteor_params(i)
-		mm.set_instance_transform(i, Transform3D.IDENTITY)
-		mm.set_instance_custom_data(i, Color(p[0], p[1], p[2], p[3]))
-	mm.custom_aabb = AABB(Vector3(-8.0, -1.0, -8.0), Vector3(16.0, 12.0, 16.0))
+	var chunks := 20
+	mm.instance_count = 1 + chunks
+	# Instance 0: single colossal hero asteroid (w = 1.0)!
+	mm.set_instance_transform(0, Transform3D.IDENTITY)
+	mm.set_instance_custom_data(0, Color(0.0, 0.0, 0.0, 1.0))
+	# Instances 1..20: shattered glowing meteorite rubble chunks blasting out & bouncing on impact!
+	for i in chunks:
+		var idx := 1 + i
+		mm.set_instance_transform(idx, Transform3D.IDENTITY)
+		var az := fposmod(float(i) * 0.61803399 + 0.08 * _det_float(["mca", i]), 1.0)
+		var spd := 0.15 + 0.85 * _det_float(["mcs", i])
+		var sz := _det_float(["mcz", i])
+		var sd := _det_float(["mcw", i]) * 0.44
+		mm.set_instance_custom_data(idx, Color(az, spd, sz, sd))
+	mm.custom_aabb = AABB(Vector3(-9.0, -1.0, -9.0), Vector3(18.0, 14.0, 18.0))
 	_meteor_rock_mm_cache = mm
 	return mm
 
 
-## Cached 12-instance 3D multi-shell sculpted comet fire-and-smoke plume cones (ZERO flat 2D quads!).
+## Cached 64-billow 3D volumetric fire-and-charcoal-smoke meteor reentry trail MultiMesh (ZERO smooth cone!).
 static func _rain_multimesh() -> MultiMesh:
 	if _rain_mm_cache != null:
 		return _rain_mm_cache
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
-	mm.mesh = _comet_mesh()
-	var meteors := 12
-	mm.instance_count = meteors
-	for i in meteors:
-		var p: Array = _meteor_params(i)
+	var sp := SphereMesh.new()
+	sp.radius = 1.0
+	sp.height = 2.0
+	sp.radial_segments = 14
+	sp.rings = 10
+	mm.mesh = sp
+	var n := 64
+	mm.instance_count = n
+	for i in n:
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
-		mm.set_instance_custom_data(i, Color(p[0], p[1], p[2], p[3]))
-	mm.custom_aabb = AABB(Vector3(-8.0, -1.0, -8.0), Vector3(16.0, 12.0, 16.0))
+		# Half inner roaring fire core (layer 0), half outer billowing fire-to-smoke wake (layer 1)
+		var layer := float(i % 2)
+		var rank := float(i / 2) / float(n / 2)
+		var s := clampf(0.06 + rank * 0.92 + (_det_float(["rws", i]) - 0.5) * 0.025, 0.04, 0.98)
+		var swirl := fposmod(float(i) * 0.61803399 + 0.06 * _det_float(["rwa", i]), 1.0)
+		var sd := _det_float(["rww", i])
+		mm.set_instance_custom_data(i, Color(s, swirl, layer, sd))
+	mm.custom_aabb = AABB(Vector3(-9.0, -1.0, -9.0), Vector3(18.0, 15.0, 18.0))
 	_rain_mm_cache = mm
 	return mm
 
 
-## Cached 36-sphere 3D pyroclastic meteor touchdown explosion MultiMesh (3 3D billows per meteor, scaled to rock size!).
+## Cached 28-billow 3D pyroclastic single-meteor impact explosion MultiMesh (ground surge + mushroom fireball + ash cap!).
 static func _meteor_impact_multimesh() -> MultiMesh:
 	if _meteor_impact_mm_cache != null:
 		return _meteor_impact_mm_cache
@@ -2115,21 +2223,19 @@ static func _meteor_impact_multimesh() -> MultiMesh:
 	var sp := SphereMesh.new()
 	sp.radius = 1.0
 	sp.height = 2.0
-	sp.radial_segments = 12
-	sp.rings = 8
+	sp.radial_segments = 14
+	sp.rings = 10
 	mm.mesh = sp
-	var meteors := 12
-	mm.instance_count = meteors * 3
-	for i in meteors:
-		var p: Array = _meteor_params(i)
-		var spawn_u: float = float(p[2]) * 0.54
-		var fall_dur: float = lerpf(0.21, 0.27, float(p[3]))
-		var hit_u: float = spawn_u + fall_dur
-		for lobe in 3:
-			var idx := i * 3 + lobe
-			mm.set_instance_transform(idx, Transform3D.IDENTITY)
-			mm.set_instance_custom_data(idx, Color(p[0], p[1], hit_u, float(lobe) + clampf(float(p[3]), 0.01, 0.99)))
-	mm.custom_aabb = AABB(Vector3(-6.0, -0.5, -6.0), Vector3(12.0, 5.0, 12.0))
+	var n := 28
+	mm.instance_count = n
+	for i in n:
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
+		var role := 0.0 if i < 12 else (0.5 if i < 22 else 1.0)
+		var az := fposmod(float(i) * 0.61803399 + 0.06 * _det_float(["mia", i]), 1.0)
+		var spd := 0.25 + 0.75 * _det_float(["mis", i])
+		var sd := _det_float(["miw", i])
+		mm.set_instance_custom_data(i, Color(az, role, spd, sd))
+	mm.custom_aabb = AABB(Vector3(-6.0, -0.5, -6.0), Vector3(12.0, 6.5, 12.0))
 	_meteor_impact_mm_cache = mm
 	return mm
 

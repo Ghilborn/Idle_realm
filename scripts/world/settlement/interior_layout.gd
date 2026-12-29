@@ -557,7 +557,7 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 	if tdef.has("composed"):
 		_other_rooms(floors, tdef)
 		_room_for_the_light(floors[0], tdef, pieces_cfg, rng)
-		_room_in_front(floors[0], tdef.get("shut", []), tdef)
+		_room_in_front(floors[0], tdef.get("shut", []), tdef, floors.slice(1).any(func(f: Floor) -> bool: return f.rooms.any(func(r: Dictionary) -> bool: return r.type == "bedroom")))
 		if not (tdef.get("move_all", []) as Array).is_empty():
 			_room_for_the_light(floors[0], tdef, pieces_cfg, rng)  # (once more: a room with walls of its own may have changed places with one of them)
 	for fl: Floor in floors:
@@ -1779,7 +1779,8 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 	if want.has("aisle") and not focal.is_empty():
 		for how: Dictionary in (want.aisle if want.aisle is Array else [want.aisle]):
 			aisle.append_array(_lay_aisle(fl, ri, how, focal, put))
-	_lay_rows(fl, ri, want.get("rows", []), pieces_cfg, put, int(want.get("row_gap", 1)))
+	if room.cells.size() >= int(want.get("rows_from", 0)):  # (only in a big one)
+		_lay_rows(fl, ri, want.get("rows", []), pieces_cfg, put, int(want.get("row_gap", 1)))
 	if fl.rooms[ri].cells.size() >= int(want.get("row_twice", 9999)):  # (a great hall: a second line of tables)
 		_lay_rows(fl, ri, want.rows, pieces_cfg, put, int(want.get("row_gap", 1)))
 	if want.has("around"):
@@ -2084,7 +2085,7 @@ static func _open_rooms(out: Dictionary, shut: Array) -> void:
 
 ## Inner walls stand only behind a room, seen from the camera: a room that must have all of its walls ("shut": the bedroom) changes places with
 ## one that has none before it, best one that the street door does not lead into (the owner, 28 December: no half walled bedrooms).
-static func _room_in_front(fl: Floor, shut: Array, tdef: Dictionary) -> void:
+static func _room_in_front(fl: Floor, shut: Array, tdef: Dictionary, beds_above := false) -> void:
 	var before := {}  # room -> is there another one between it and the camera?
 	for y in fl.h:
 		for x in fl.w:
@@ -2108,8 +2109,26 @@ static func _room_in_front(fl: Floor, shut: Array, tdef: Dictionary) -> void:
 			var was := String(fl.rooms[best].type)
 			fl.rooms[best].type = fl.rooms[ri].type
 			fl.rooms[ri].type = was
+		elif beds_above and fl.rooms[ri].type == "bedroom":  # (it would lie open to the hall, and there are beds upstairs)
+			fl.rooms[ri].type = String((tdef.get("once", {}) as Dictionary).get("bedroom", tdef.get("wing_room", "storeroom")))
+		elif fl.rooms[ri].type == "bedroom" and not _at_back(fl, ri):  # (no walls to be had for it: then at least the bed stands at one of the house's own)
+			for k in fl.rooms.size():
+				var type := String(fl.rooms[k].type)
+				if k != ri and not type in shut and _at_back(fl, k) and (tdef.composed.get(type, {}) as Dictionary).get("focal", []).is_empty() and not (tdef.composed.get(type, {}) as Dictionary).has("needs"):
+					fl.rooms[k].type = "bedroom"
+					fl.rooms[ri].type = type
+					break
 	for ri in fl.rooms.size():  # (_open_rooms: all other inner walls are left out, so nothing may lean on them)
 		fl.rooms[ri]["outer_only"] = not (String(fl.rooms[ri].type) in shut and not before.has(ri))
+
+
+## Does the room lie at a far wall of the house, for some cells?
+static func _at_back(fl: Floor, ri: int) -> bool:
+	var n := 0
+	for c: Vector2i in fl.rooms[ri].cells:
+		for d: Vector2i in [Vector2i(-1, 0), Vector2i(0, -1)]:
+			n += 1 if not Rect2i(0, 0, fl.w, fl.h).has_point(c + d) or fl.room_of[(c.y + d.y) * fl.w + c.x + d.x] == -1 else 0
+	return n >= 3
 
 
 ## The plan of a type may ask for other rooms than the building's list: "instead" {kind: kind} everywhere, "upstairs" {kind: kind} on the ground floor

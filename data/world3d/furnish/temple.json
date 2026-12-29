@@ -20,13 +20,23 @@
 			"front": ["floor_light", "floor_light"],
 			"small": [],
 			"fill": 0.6,
-			"aisle": {
-				"tag": "pew_row",
-				"first": 3,
-				"step": 2,
-				"pairs": 5,
-				"deep": 2
-			},
+			"aisle": [
+				{
+					"tag": "pew_row",
+					"first": 3,
+					"step": 2,
+					"pairs": 5,
+					"deep": 2
+				},
+				{
+					"tag": "column",
+					"first": 3,
+					"step": 4,
+					"pairs": 3,
+					"out": 4,
+					"facing": 2
+				}
+			],
 			"may_move": true
 		},
 		"sacristy": {
@@ -99,6 +109,12 @@
 		}
 	},
 	"pieces": {
+		"column": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
 		"wardrobe": {
 			"sizes": [
 				[1, 1]

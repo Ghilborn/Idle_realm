@@ -3,7 +3,7 @@
 	"max_room_cells": 400,
 	"hall_full": true,
 	"wing_room": "guard_room",
-	"shut": ["bedroom", "office"],
+	"shut": ["bedroom", "dungeon_cells"],
 	"floor": "flagstone",
 	"rooms": {
 		"guard_room": {
@@ -43,6 +43,17 @@
 			"middle": ["reading_table", "reading_chair"],
 			"isle_cells": 10,
 			"open": ["table", "reading_chair"]
+		},
+		"dungeon_cells": {
+			"stations": ["straw_bed", "straw_bed", "barrel"],
+			"corners": ["straw_bed"],
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"walls": ["hay_bales@N"],
+			"front": ["tub", "hay_low"],
+			"small": [],
+			"fill": 0.45
 		},
 		"storeroom": {
 			"corners": ["cask_rack", "shelf"],
@@ -108,11 +119,29 @@
 			"place": "wall",
 			"unique": true
 		},
+		"hay_bales": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"hay_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
 		"armour_figure": {
 			"sizes": [
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"tub": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
 		},
 		"floor_light": {
 			"sizes": [

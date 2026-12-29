@@ -13,13 +13,7 @@
 	"move_all": ["laboratory"],
 	"rooms": {
 		"library": {
-			"group": [
-				{
-					"tag": "table",
-					"seat": "chair",
-					"seats": 4
-				}
-			],
+			"rows": ["study_table", "study_table", "study_table"],
 			"corners": ["bookshelf"],
 			"corners_vary": false,
 			"corners_on": "N",
@@ -35,8 +29,9 @@
 			"front": ["floor_light", "floor_light", "floor_light"],
 			"small": [],
 			"fill": 0.5,
-			"middle": ["table", "table", "table", "table"],
-			"isle_cells": 14,
+			"row_gap": 3,
+			"row_twice": 80,
+			"row_bench": "dining_bench",
 			"open": ["work_table", "reading_chair", "table", "floor_light"]
 		},
 		"laboratory": {
@@ -94,13 +89,7 @@
 			"open": ["table", "reading_chair"]
 		},
 		"storeroom": {
-			"group": [
-				{
-					"tag": "table",
-					"seat": "chair",
-					"seats": 4
-				}
-			],
+			"rows": ["study_table", "study_table", "study_table"],
 			"corners": ["bookshelf"],
 			"corners_vary": false,
 			"corners_on": "N",
@@ -116,10 +105,19 @@
 			"front": ["floor_light", "floor_light", "floor_light"],
 			"small": [],
 			"fill": 0.5,
+			"row_gap": 3,
+			"row_twice": 80,
+			"row_bench": "dining_bench",
 			"open": ["low_crates"]
 		}
 	},
 	"pieces": {
+		"study_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"desk": {
 			"sizes": [
 				[1, 1]
@@ -132,6 +130,13 @@
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"dining_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
 		},
 		"low_crates": {
 			"sizes": [

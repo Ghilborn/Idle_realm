@@ -22,7 +22,9 @@
 			],
 			"front": ["floor_light", "floor_light"],
 			"small": [],
-			"fill": 0.5
+			"fill": 0.5,
+			"middle": ["table", "table", "table", "table"],
+			"isle_cells": 34
 		},
 		"vault": {
 			"corners": ["strongbox", "open_chest"],

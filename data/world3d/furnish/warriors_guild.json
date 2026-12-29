@@ -17,6 +17,11 @@
 			"front": ["low_crates", "floor_light", "floor_light"],
 			"small": [],
 			"fill": 0.45,
+			"around": {
+				"of": "ring",
+				"tag": "arena_bench",
+				"gap": 1
+			},
 			"may_move": true
 		},
 		"armoury_hall": {
@@ -103,6 +108,23 @@
 				[1, 1]
 			],
 			"place": "centre"
+		},
+		"ring": {
+			"sizes": [
+				[5, 5],
+				[4, 4],
+				[3, 3]
+			],
+			"place": "centre",
+			"blocks": false,
+			"unique": true
+		},
+		"arena_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
 		},
 		"stand_flag": {
 			"sizes": [

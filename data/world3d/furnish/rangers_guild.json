@@ -8,6 +8,7 @@
 		"archery_range": {
 			"focal": ["hearth"],
 			"stations": ["target", "target"],
+			"rows": ["study_table", "study_table", "study_table"],
 			"corners": ["weapon_rack", "log_pile"],
 			"corners_vary": false,
 			"corners_on": "N",
@@ -15,7 +16,10 @@
 			"walls": ["weapon_rack@N", "bench@W", "log_pile@N", "weapon_rack@W", "bench@N@far"],
 			"front": ["baskets", "low_crates", "grain_barrel"],
 			"small": [],
-			"fill": 0.36,
+			"fill": 0.42,
+			"row_gap": 3,
+			"row_twice": 130,
+			"row_bench": "dining_bench",
 			"may_move": true
 		},
 		"workshop": {
@@ -85,6 +89,12 @@
 		}
 	},
 	"pieces": {
+		"study_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"wardrobe": {
 			"sizes": [
 				[1, 1]
@@ -104,6 +114,13 @@
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"dining_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
 		},
 		"grain_barrel": {
 			"sizes": [

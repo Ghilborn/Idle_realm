@@ -4,6 +4,9 @@
 	"hall_full": true,
 	"wing_room": "parlour",
 	"shut": ["bedroom", "boudoir"],
+	"once": {
+		"boudoir": "parlour"
+	},
 	"rooms": {
 		"parlour": {
 			"focal": ["hearth"],
@@ -23,7 +26,9 @@
 			"small": [],
 			"fill": 0.55,
 			"by_fire": ["reading_chair", "reading_chair"],
-			"may_move": true
+			"may_move": true,
+			"middle": ["table", "table", "table", "table"],
+			"isle_cells": 26
 		},
 		"kitchen": {
 			"focal": ["stove"],

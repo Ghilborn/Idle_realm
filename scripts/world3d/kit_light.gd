@@ -21,7 +21,7 @@ const FIRES := {"cooking_pot": [2.9, 0.55, 0.18, 0.5, 1.5], "stove": [1.9, 0.5, 
 const STANDS := ["table", "round_table", "booth", "long_table", "side_table", "small_table", "low_table", "counter", "bar_counter", "scribe_table", "alchemist_table",
 	"enchanter_table", "fletching_bench", "chest", "strongbox", "barrel"]  # what may carry the room's candle, the best first
 const ISLES := ["goods_table", "work_table"]  # and in new worlds, after a counter (rank 9). Not in STANDS: its order is what the numbers below go by
-const OTHERS := {"nightstand": 5, "desk": 3, "kitchen_table": 4, "workbench": 9}  # and in the furnished houses of new worlds
+const OTHERS := {"study_table": 1, "nightstand": 5, "desk": 3, "kitchen_table": 4, "workbench": 9}  # and in the furnished houses of new worlds
 const STICKS := ["floor_light"]
 const STACKS := ["crate_stack", "keg_stack", "barrel_stack", "isle_crates", "log_pile", "sack_pile"]  # and where there is nothing else
 const TALL := ["shelf", "bookshelf", "wardrobe", "weapon_rack", "tool_rack", "saddle_rack", "armour_stand", "forge", "bellows", "smelter", "oven", "cooking_pot", "hearth", "smoker",

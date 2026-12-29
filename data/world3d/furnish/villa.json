@@ -20,6 +20,7 @@
 					"bench": "dining_bench"
 				}
 			],
+			"rows": ["long_board", "long_board"],
 			"corners": ["bookshelf", "hutch"],
 			"corners_vary": false,
 			"corners_on": "N",
@@ -40,6 +41,9 @@
 			"front": ["floor_light", "floor_light"],
 			"small": [],
 			"fill": 0.55,
+			"rows_from": 95,
+			"row_gap": 3,
+			"row_bench": "dining_bench",
 			"by_fire": ["reading_chair"],
 			"may_move": true,
 			"open": ["table", "reading_chair", "floor_light"]
@@ -121,6 +125,12 @@
 		}
 	},
 	"pieces": {
+		"long_board": {
+			"sizes": [
+				[3, 1]
+			],
+			"place": "centre"
+		},
 		"wardrobe": {
 			"sizes": [
 				[1, 1]

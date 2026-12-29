@@ -1514,7 +1514,7 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 		gates[[d.cell, d.to]] = true
 		gates[[d.to, d.cell]] = true
 	if full:
-		_put_walls(out, m, f, whose, room_of, gates, corner, pre + "walls", y, level, style_of(j.b) == "castlestone", (f.get("rooms", []) as Array).filter(func(r: Dictionary) -> bool: return r.type == "dungeon_cells").map(func(r: Dictionary) -> int: return r.id))
+		_put_walls(out, m, f, whose, room_of, gates, corner, pre + "walls", y, level, style_of(j.b) == "castlestone", (f.get("rooms", []) as Array).filter(func(r: Dictionary) -> bool: return r.type == "dungeon_cells").map(func(r: Dictionary) -> int: return r.id), _side_rooms(j.b, f))
 	for c: Vector2i in ({} if full else whose):
 		for e: Array in [[Vector2i(1, 0), 90.0], [Vector2i(0, 1), 0.0]]:
 			var o: Vector2i = c + e[0]
@@ -1565,6 +1565,15 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 			_put(out, pre + "furniture", {"mesh": "lantern", "id": "lantern", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(l.turn)), l.hook + Vector3(0.0, y, 0.0))})
 
 
+## The rooms of a drawn plan but the first: id -> true.
+static func _side_rooms(b: Dictionary, f: Dictionary) -> Dictionary:
+	var out := {}
+	if SetCatalogue.from_kit(String(b.get("set", ""))):
+		for r: Dictionary in (f.get("rooms", []) as Array).slice(1):
+			out[r.id] = true
+	return out
+
+
 ## The lanterns and torches that hang on the walls burn too, as many as a house may have, those furthest from the other lamps first.
 static func _burn_on_walls(out: Dictionary, lights: Array, f: Dictionary, corner: Vector2i, y: float) -> void:
 	var all: Array[Dictionary] = []
@@ -1596,7 +1605,7 @@ static func _burn_on_walls(out: Dictionary, lights: Array, f: Dictionary, corner
 ## The walls inside a furnished house of a new world: as high as a room round the bedroom in the corner toward the viewer, and none between rooms that are
 ## open to each other (InteriorLayout._open_rooms). Never a low one (the owner, 27 December). They run on through the outer row to the house's own
 ## walls, those toward the viewer too: no gap at their ends (the owner, 28 December).
-static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionary, room_of: Dictionary, gates: Dictionary, corner: Vector2i, part: String, y: float, level: int, stone := false, cages: Array = []) -> void:
+static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionary, room_of: Dictionary, gates: Dictionary, corner: Vector2i, part: String, y: float, level: int, stone := false, cages: Array = [], side_rooms := {}) -> void:
 	var shut := {}  # pairs of rooms with a wall between them
 	for c: Vector2i in room_of:
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
@@ -1616,7 +1625,9 @@ static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionar
 						_put(out, part, s)
 						_dress_stone(out, part, s, posmod(hash([c, back]), 4))
 				else:
-					_put(out, part, {"mesh": "room_full_door" if gates.has([c, o]) else "room_full", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
+					# (before a side room at the back an open frame, as in the approved tavern: the room behind stays in sight)
+					var kind := "room_frame" if side_rooms.has(whose[c]) else "room_full"
+					_put(out, part, {"mesh": kind + "_door" if gates.has([c, o]) else kind, "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
 				var along := Vector2(e[0].y, e[0].x)
 				for s: float in [-1.0, 1.0]:
 					var n := a + along * 0.5 * s
@@ -1874,6 +1885,11 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 				break
 		if not k_is_new(type, tag) and (kit().new._all as Dictionary).has(tag) and not InteriorLayout.furnish_plan(type.get_slice("/", 0)).is_empty():
 			k = kit().new._all[tag]
+	if k.is_empty():  # (a drawn plan puts things of one trade into the house of another)
+		for one: String in kit().new:
+			if (kit().new[one] as Dictionary).has(tag):
+				k = kit().new[one][tag]
+				break
 	if k.is_empty():
 		k = MORE.get(tag, {"mesh": "crate"})
 		if tag != "bed":

@@ -96,6 +96,13 @@ static func _name(shot: Array) -> String:
 
 ## The building of this type in the home city of a world.
 func _find(seed_: int) -> Dictionary:
+	if SetCatalogue.from_kit(opt.type):  # a drawn plan by its name; the world's number turns it: 0 S, 1 E, 2 N, 3 W
+		var side: String = SetCatalogue.SIDES[seed_ % 4]
+		var b := SetCatalogue.building_dict(opt.type, side, Vector2i(900, 900), 1, "residential")
+		b["stories"] = int(SetCatalogue.info(opt.type).stories)
+		b["box_stories"] = b.stories
+		b["vseed"] = seed_
+		return b
 	var gen := WorldCache.shared(seed_, GameData.load_json("res://data/world_gen.json"))
 	var left := int(opt.nth)
 	for b: Dictionary in gen.town.buildings:

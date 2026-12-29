@@ -79,6 +79,29 @@ def room_full_door():
     obox((0, .012, 0), (.70, .024, .15), I.PLATE, grain='x')
 
 
+def room_frame():
+    """The wall before a side room at the back, as in the approved tavern: boards to the hip, open timber above, so that the room behind is seen."""
+    for back in (False, True):
+        z = -.045 if back else .045
+        for i in range(4):
+            I.lath(-.5 + i * .25, .09, -.25 + i * .25, .70, z, .016, I.BOARDS[(i + 2 * back) % 4], 'h', 'lr', .006, back)
+        I.lath(-.5, 0, .5, .10, z, .030, I.FRAME, 'x', 't', back=back)
+    obox((0, .735, 0), (1.0, .075, .20), I.PLATE, grain='x')
+    frame_top()
+
+
+def frame_top():
+    obox((0, H - .06, 0), (1.0, .13, .15), I.FRAME, grain='x')
+    post(-.5)
+
+
+def room_frame_door():
+    frame_top()
+    for x in (-.40, .40):
+        obox((x, (H - .12) / 2, 0), (.08, H - .12, .15), I.FRAME, grain='h')
+    obox((0, .012, 0), (.72, .024, .15), I.PLATE, grain='x')
+
+
 def room_post(h=H + .07, w=.215):
     """Where a wall inside ends, turns or meets another: a squared post on a foot, with a cap, that both walls run into."""
     obox((0, .07, 0), (w + .045, .14, w + .045), I.FRAME, grain='h')
@@ -98,7 +121,7 @@ def main():
     walls = '--walls' in sys.argv
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    for n, f in (('room_full', room_full), ('room_full_door', room_full_door), ('room_post', room_post), ('wall_post', wall_post)):
+    for n, f in (('room_full', room_full), ('room_full_door', room_full_door), ('room_frame', room_frame), ('room_frame_door', room_frame_door), ('room_post', room_post), ('wall_post', wall_post)):
         with part('in_' + n):
             f()
     for n, p in list(PARTS.items()):

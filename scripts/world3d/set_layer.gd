@@ -145,7 +145,7 @@ func add_item(item: Dictionary) -> Variant:
 	h.rect = b.rect
 	h.parts = BuildingShape.parts_of(b)
 	var id := String(b.get("set", ""))
-	if id != "" and not SetCatalogue.info(id).is_empty():
+	if id != "" and not SetCatalogue.info(id).is_empty() and not SetCatalogue.from_kit(id):
 		h.kind = "set"
 		SetLibrary.request(id, SetLibrary.plan_of(_side(b)))
 	elif b.has("door") and (b.get("placeholder", false) or b.get("kit_house", false)):

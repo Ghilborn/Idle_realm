@@ -69,6 +69,11 @@ static func ids_for(type: String) -> Array[String]:
 	return out
 
 
+## A drawn plan ("kit": true in its json, tools/world3d/plans): the rooms of a set, the house and its things from the kit (KitHouse).
+static func from_kit(id: String) -> bool:
+	return bool(info(id).get("kit", false))
+
+
 ## A set with "waits": true in its json is a sample that waits for the owner's yes: no town takes it. --samples=1 lets them stand.
 static func samples() -> bool:
 	return "--samples=1" in OS.get_cmdline_user_args()
@@ -230,7 +235,7 @@ static func choices(type: String, side: String, at: Vector2i, used: Array, roll:
 ## `places`: the names to try, in order. `rolls`: two dice from 0 to 1.
 static func dress_for(id: String, places: Array, rolls: Vector2) -> Dictionary:
 	var out := {}
-	if id == "":
+	if id == "" or from_kit(id):
 		var styles := _first(placement().styles, places)
 		if not styles.is_empty():
 			out["style"] = _drawn(styles, rolls.x)
@@ -605,6 +610,11 @@ static func _piece(fl: InteriorLayout.Floor, e: Dictionary, rules: Dictionary, s
 		"facing": InteriorLayout.DIR_NAMES.find(_way(String(e.get("facing", "S")), swap)), "role": role,
 		"craft": String(e.get("craft", rule.get("craft", "") if role == "workstation" else "")), "blocks": bool(rule.get("blocks", true)),
 		"seat_ends": bool(rule.get("seat_ends", false)), "gap": [], "shift": Vector2.ZERO, "use": InteriorLayout.NONE}
+	if e.has("blocks"):
+		p["blocks"] = bool(e["blocks"])
+	for k: String in ["flip", "loose"]:
+		if e.has(k):
+			p[k] = bool(e[k])
 	if e.get("at") is Array:  # it stands off the middle of its cells
 		var off := Vector2(e["at"][0], e["at"][1]) - Vector2(_v(e["cell"])) - Vector2(_v(e["size"])) * 0.5
 		p["shift"] = Vector2(off.y, off.x) if swap else off

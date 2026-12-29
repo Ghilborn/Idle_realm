@@ -15,3 +15,46 @@
 - The Sunken Maw (desert): "There shouldn't be lava, it just needs to have red lavaish light shining up out of the entrance. There should be stairs circling down into the hole. This whole scene needs to look more like a burned down oasis. So far very poor, $1 game not $100"
 - The town's waystone gate: "Gate does look flat. But to wide. Needs to look way cooler."
 - Wild plants to gather: "Berries should be a bit bigger."
+
+# Second round, 29 Dec midday (word for word)
+
+- Tavern: No - Didnt we already have an approved tavern? I liked the one we built before christmas.
+- Inn: No - The inn needs more rooms for guests, minimum of 2 but an inn this size should have 3.
+- Castle: No - Need more subrooms and the throne / approach should be in the middle.
+- Manor: No - Needs subrooms, bed should be in a bedroom.
+- Villa: No - Needs subrooms. Separate bedroom.
+- Farmhouse: No - Needs subrooms.
+- Barn: No - tables etc against wall. Close, needs a large barn door.
+- Stables: No - Should be similar to barn. big barn door. log or plank walls.
+- Alchemist: No - cauldron along walls. too many repeating assets.
+- Tailor: No - large display tables with clothes, spinning wheel.
+- Bowyer: No - target is facing towards wall, needs display tables with bows now melee weapons. subroom for bedrooms.
+- Carpenter: No - stations along wall, too many repeating assets. display table with wood weapons.
+- Provisioner: No - too many repeating assets, subroom for bedroom.
+- Fishmonger: No - too many repeating assets, subroom for bedroom.
+- Shipwright: No - too many repeating assets, subroom for bedroom. too much in middle of room and not against walls.
+- Jeweler: No - open chest facing wall. poor layout.
+- Scribe: No - too many repeating assets, subroom for bedroom.
+- Bank: No - too many repeating assets, subroom for chests like a vault. subroom accessed behind one large counter.
+- Barracks: No - Its just all beds, need training area, subrooms for bedrooms, more weapons on walls.
+- Jail: No - just looks like a barracks. where are cells, cages, chains etc.
+- Hospital: No - Also just looks like a barracks, need subrooms, less clutter in middle of room.
+- Brothel: No - should be similar to a tavern with a dancing stage and subrooms.
+- Warehouse: No - too many repeating assets, too much clutter in middle of room.
+- Warriors' guild: No - Too mich clitter in middle, fighting area not closed off, need training dummies and trainign area.
+- Mages' guild: No - too many repeating assets, subroom for bedroom.
+- Rangers' guild: No - too many repeating assets, chests opening toward wall. display tables with ranged weapons.
+- Temple: No - too many repeating assets, need subrooms.
+- Fighting pit: No - remove this, it should just be an open air fighting pit with fences.
+- Shack: No - needs seating, a chest.
+- Hero's cottage and stone house: No - doesnt need 2 chimneys, layout doesnt make sense
+- Hero's tower: No - needs subrooms. better layout
+- Hero's keep: No - needs subrooms. better layout
+- Waystone gate: Yes
+- Swamp grotto entrance: No - too much stuff right infront of entrance. unclear where entrance is.
+- Crypt pieces: No - statues infront of wall assets, decoration layout doesnt make much sense.
+- Square at night: No - lights should spread light further.
+- Fishing: Yes
+- Food and drink: Yes
+- Wild berries: Yes
+- Should more buildings have an upstairs?: Keep it - In general, too many assets repeating, lack of subrooms, lack of logical layout and decorations.

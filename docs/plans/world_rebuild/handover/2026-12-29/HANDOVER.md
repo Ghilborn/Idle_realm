@@ -94,3 +94,11 @@ Snow caps on mountains (S5-07), the six outdoor models, the low walls round open
 - Fishing: `Hero._open_water` picks where the float lands.
 - Upstairs: 16 of 59 buildings in world 7 and 18 of 65 in world 12 have one. Which types get one, and why inns do not, was not looked into.
 - Tests: the room, crypt, kit, seat, bed, staff and waystone groups pass (23506 checks). The affected check and the full check have not been run on this work. Not looked at: rooms at night, staff walking behind the closed counters, the phone.
+
+## The approved tavern
+
+It is the finished set `tavern_hearth` (`assets/world3d/sets/`, script `tools/world3d/sets/tavern_hearth.py`; picture `build/audit/img/set_tavern_hearth_in.png`). It is the bar for every room: side rooms behind timber frames and half walls, a clear way through, a group round the hearth on a rug, few pieces twice. The rooms refused on 29 Dec came from the generator (`furnish/*.json`). Other finished sets that wait as samples: `inn_coach`, `villa_terrace`, `tavern_garden`.
+
+## Hand-drawn plans (started 29 Dec midday, after the second round of answers)
+
+Idea: each refused building gets a drawn ground plan of a fixed size in `data/world3d/sets/<id>.json` like a finished set, but with `"kit": true`: `SetCatalogue.layout_of` answers for the rooms, `SetLayer` lets `KitHouse` draw it. One drawing is written as text and turned into the json by a tool (`tools/world3d/plans/`). North and west walls are the tall ones, so furniture stands along those; rooms at the front only get a low wall. The door on the other side ("back") uses the same drawing with the other door. The review pictures of 29 Dec morning showed taverns from the generator; in the towns of layout 9 the tavern is `tavern_hearth`.

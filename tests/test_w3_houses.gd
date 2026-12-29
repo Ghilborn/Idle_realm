@@ -38,6 +38,7 @@ func every_row_has_its_model() -> void:
 			for one: String in (m if m is Array else [m]):
 				names[one] = true
 	names.erase("")
+	names.erase("floor_earth")  # laid by KitHouse._earth, no file
 	_check(names.size() > 700, "only %d models" % names.size())
 	for n: String in names:
 		_check(ResourceLoader.exists(FILES % n), "no file for " + n)

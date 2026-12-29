@@ -79,7 +79,7 @@
 	"pl_chanterelle": {"size": [0.98, 0.38, 1.07], "array": "models_home"},
 	"pl_aloe": {"size": [0.8, 1.21, 0.74], "array": "models_home"},
 	"st_wreck": {"size": [6.47, 2.35, 3.82], "array": "models_home"},
-	"st_gate": {"size": [2.44, 3.28, 0.67], "array": "models_home"},
+	"st_gate": {"size": [2.47, 3.27, 0.67], "array": "models_home"},
 	"st_gibbet": {"size": [1.6, 3.2, 0.64], "array": "models_home"},
 	"st_burnt_palm_a": {"size": [1.43, 3.85, 1.55], "array": "models_home"},
 	"st_burnt_palm_b": {"size": [0.94, 1.98, 0.68], "array": "models_home"},

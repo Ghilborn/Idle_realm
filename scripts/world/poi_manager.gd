@@ -303,7 +303,10 @@ func _spawn_undrawn(p: Dictionary) -> Array[Node2D]:
 	if String(p.get("type", "")) in ["town", "village"] and town != null:
 		for pr: Dictionary in town.piers():
 			_give_3d(id, "pier", pr["start"], pr)
-	for w: Dictionary in p.get("walls", []):
+	var walls: Array = p.get("walls", [])
+	if p.has("fort_3d"):
+		walls = FortShape.of(world.generator, p).wall_pieces
+	for w: Dictionary in walls:
 		var wd: Dictionary = w.duplicate()
 		if town != null:
 			wd.merge(WallBlock.kit_info(town, wd))

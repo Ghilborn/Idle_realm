@@ -4,6 +4,7 @@ extends Node3D
 ## put() all of them, then build(). Indoors the light comes from the room's probes, read once per piece by light().
 
 const FILES := "res://assets/world3d/pieces/%s.glb"
+const KIT := "res://assets/world3d/kit/%s.glb"  # what stands in rooms and, here and there, outdoors: "kit/<name>" in street.json
 const LISTS := ["res://data/world3d/pieces/table_goods.json", "res://data/world3d/pieces/trees_town.json", "res://data/world3d/pieces/hedges_town.json", "res://data/world3d/pieces/desert.json"]
 const DRESS := "res://data/world3d/dress.json"
 
@@ -37,10 +38,14 @@ static func lighter() -> bool:
 	return Quality3D.step < 4
 
 
+static func file_of(id: String) -> String:
+	return KIT % id.trim_prefix("kit/") if id.begins_with("kit/") else FILES % id
+
+
 static func mesh_of(id: String, at_level := 0) -> Mesh:
 	id = id.replace("campfire_lit", "campfire_out")  # (the flames of the old model are solid: the logs alone, under a real fire)
 	if not _meshes.has(id):
-		var root := (load(FILES % id) as PackedScene).instantiate()
+		var root := (load(file_of(id)) as PackedScene).instantiate()
 		_meshes[id] = root.find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> Mesh: return (m as MeshInstance3D).mesh)
 		root.free()
 	if at_level > 0 and _meshes[id].size() == 1 and ResourceLoader.exists(FILES % (id + "_lo")):  # (the things of a street keep their second level in a file of its own)

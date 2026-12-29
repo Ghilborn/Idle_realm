@@ -15,6 +15,7 @@ func cases() -> Array:
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
 		["world3d: the market takes its wares in for the night, one stall after another", market],
 		["world3d: plants to gather stand in the open, a wreck has her chest beside her, the town's waystone is clear of houses", wild],
+		["world3d: a fort has walls, towers and a gate one can walk through to the barracks", fort],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
 		["world3d: nothing stands before a street door: no post of a porch, horse post or tub", doorways],
 		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
@@ -68,7 +69,7 @@ func names() -> void:
 	street.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/world3d/pieces/desert.json")))
 	for id: String in PieceLayer._ids():
 		_check(trees.has(id) or street.has(id), "nobody knows the piece " + id)
-		_check(ResourceLoader.exists(Pieces3D.FILES % id), "no file for " + id)
+		_check(ResourceLoader.exists(Pieces3D.file_of(id)), "no file for " + id)
 	for size: String in ["village", "town"]:  # what people leave outside is drawn, in the city and in the towns that PoiManager shows
 		for kind: String in (GameData.load_json("res://data/settlements.json") as Dictionary).dressing[size]:
 			_check(cfg.props.has(kind) and kind in PoiManager.TOWN_LANDMARKS, "nobody shows a %s in a town" % kind)
@@ -82,7 +83,7 @@ func names() -> void:
 		_check(street.has(id), "nobody knows the lamp " + id)
 	var corner: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CornerLook.FILE))
 	for t: Dictionary in corner.things:
-		var there: bool = ResourceLoader.exists(Pieces3D.FILES % String(t.piece)) if t.has("piece") else cfg.props.has(t.kind)
+		var there: bool = ResourceLoader.exists(Pieces3D.file_of(String(t.piece))) if t.has("piece") else cfg.props.has(t.kind)
 		_check(there, "the corner has a %s that nothing stands for" % t.get("piece", t.kind))
 	_check(CornerLook.make() == null and not CornerLook.leaves_out("crate"), "the corner shows without --corner=1")
 
@@ -448,4 +449,30 @@ func wild() -> void:
 		for chest: Dictionary in p["chests"]:
 			var free := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].filter(func(w: Vector2i) -> bool: return gen.is_walkable(chest["cell"] + w))
 			_check(free.size() >= 3, "the chest is easy to come to")
+	BuildingShape.set_layout_version(was)
+
+
+## A fort in the wild (FortShape): WallLayer gets its walls, and the way in is open.
+func fort() -> void:
+	var was := BuildingShape.layout_version
+	BuildingShape.set_layout_version(9)
+	var gen := WorldCache.shared(12, GameData.load_json("res://data/world_gen.json"))
+	for c: Vector2i in [Vector2i(233, -44), Vector2i(441, 28)]:
+		var p := gen.pois.poi_at(c)
+		_check(String(p.get("type", "")) == "fort" and p.has("fort_3d"), "a fort stands at %s" % c)
+		if not p.has("fort_3d"):
+			continue
+		var town := FortShape.of(gen, p)
+		var kinds := {}
+		for w: Dictionary in town.wall_pieces:
+			kinds[w.kind] = kinds.get(w.kind, 0) + 1
+			for i in (w.rect as Rect2i).get_area():
+				var cell: Vector2i = w.rect.position + Vector2i(i % w.rect.size.x, i / w.rect.size.x)
+				_check(not gen.is_walkable(cell), "nobody walks through the wall at %s" % cell)
+		_check(kinds.get("tower") == 4 and kinds.get("gatehouse") == 2, "four towers and two gatehouses: %s" % kinds)
+		_check(WallLayer.plan(town).gates.size() == 1, "one arch spans the gate")
+		_check(FortShape.at(gen, c + Vector2i(0, p["radius"])) == town, "a cell of the wall finds its fort")
+		var door: Vector2i = p["buildings"][0]["door_front"]
+		var out: Vector2i = p["center"] + Vector2i(0, int(p["radius"]) + 1)
+		_check(not GridPathfinder.find_path(gen, out, door, 24).is_empty(), "from the gate to the barracks' door")
 	BuildingShape.set_layout_version(was)

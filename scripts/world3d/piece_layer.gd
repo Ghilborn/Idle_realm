@@ -80,7 +80,7 @@ func setup(the_view: World3DView) -> void:
 	if DesertCity.wanted():
 		SetLibrary.ask(["models_desert", "models_desert2"] as Array[String])
 	for id: String in _ids():
-		ResourceLoader.load_threaded_request(Pieces3D.FILES % id)
+		ResourceLoader.load_threaded_request(Pieces3D.file_of(id))
 		_to_fetch.append(id)
 
 
@@ -108,7 +108,7 @@ static func _ids() -> Dictionary:
 ## Takes one piece out of the loader's hands: the first chunks wait for all of them, so that no prop loads in the middle of a frame.
 func _fetch() -> void:
 	var id: String = _to_fetch.pop_back()
-	ResourceLoader.load_threaded_get(Pieces3D.FILES % id)
+	ResourceLoader.load_threaded_get(Pieces3D.file_of(id))
 	if id.begins_with("tr_") and Plants3D.is_tree(id):
 		for every: int in Plants3D.WIDER:
 			Plants3D.light_mesh(id, every)

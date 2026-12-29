@@ -70,7 +70,7 @@ func setup(the_view: World3DView) -> void:
 	KitHouse.read_sheets()
 	SetLibrary.ask(ARRAYS)
 	for id: String in _loose():
-		ResourceLoader.load_threaded_request(Pieces3D.FILES % id)
+		ResourceLoader.load_threaded_request(Pieces3D.file_of(id))
 	_warm = WorkerThreadPool.add_task(KitHouse.warm, false, "KitHouse.warm")
 
 
@@ -115,7 +115,7 @@ func _warmed() -> void:
 			SetLibrary.piece_material(a)
 		SeeThrough.inside(Pieces3D.leaf_material())
 		for id: String in _loose():
-			var scene := ResourceLoader.load_threaded_get(Pieces3D.FILES % id)
+			var scene := ResourceLoader.load_threaded_get(Pieces3D.file_of(id))
 			if scene != null:
 				Pieces3D.mesh_of(id)
 		for kind: String in ["flame", "candle", "embers", "sparks", "dust", "moths", "hearth_smoke", "steam", "chimney_smoke", "shaft"]:

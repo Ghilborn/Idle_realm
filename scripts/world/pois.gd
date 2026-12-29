@@ -1264,6 +1264,14 @@ func _layout_fort(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	#    2x2 round corner towers (`absi(x) == r - 1` / `absi(y) == r - 1`) so walls plug flush into
 	#    the cylindrical tower masonry with zero visual gap.
 	var gate_cell := Vector2i(c.x, c.y + r)
+	var solid := BuildingShape.layout_version >= 9  # (the 3D view: a gate five cells wide between two gatehouses, FortShape)
+	if solid:
+		p["fort_3d"] = true
+		for i in 8:  # the gatehouses
+			var gc := Vector2i(c.x + (FortShape.GATE + 1 if i < 4 else -FortShape.GATE - 2) + i % 2, c.y + r - 1 + (i / 2) % 2)
+			tower_cells[gc] = true
+			occupied[gc] = true
+			_put(p, gc, WorldGenerator.Tile.WALL)
 	var kit_walls: Array[Dictionary] = []
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
@@ -1271,7 +1279,7 @@ func _layout_fort(p: Dictionary, rng: RandomNumberGenerator) -> void:
 			var on_x := absi(x) == r
 			var on_y := absi(y) == r
 			var is_extreme_corner := on_x and on_y
-			var is_gate := y == r and (x == 0 or x == 1)
+			var is_gate := y == r and (x == 0 or x == 1 or solid and absi(x) <= FortShape.GATE)
 			if (on_x or on_y) and not is_gate and not is_extreme_corner:
 				var wid := ""
 				if y == -r:
@@ -1404,8 +1412,8 @@ func _layout_fort(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	# 6. Flanking iron braziers (gate inner flanks + Barracks entrance flanks).
 	var kit_braziers: Array[Dictionary] = []
 	var brazier_spots: Array[Vector2i] = [
-		Vector2i(c.x - 1, c.y + r - 1),
-		Vector2i(c.x + 2, c.y + r - 1),
+		Vector2i(c.x - 3, c.y + r - 2) if solid else Vector2i(c.x - 1, c.y + r - 1),
+		Vector2i(c.x + 3, c.y + r - 2) if solid else Vector2i(c.x + 2, c.y + r - 1),
 		Vector2i(b_door_front.x - 2, b_door_front.y),
 		Vector2i(b_door_front.x + 2, b_door_front.y),
 	]
@@ -1554,6 +1562,8 @@ func _layout_fort(p: Dictionary, rng: RandomNumberGenerator) -> void:
 				and not rubble_used.has(cell) and int(p["cells"].get(cell, -1)) == WorldGenerator.Tile.ROAD:
 			weathered_clutter.append({"cell": cell, "sheet": String(cc[1]), "id": String(cc[2]), "floor": bool(cc[3])})
 
+	if solid:
+		_fort_things(p, kit_props, weathered_tents, weathered_clutter)
 	p["fort_kit"] = {
 		"walls": kit_walls,
 		"towers": kit_towers,
@@ -1564,6 +1574,26 @@ func _layout_fort(p: Dictionary, rng: RandomNumberGenerator) -> void:
 		"weathered_tents": weathered_tents,
 		"weathered_clutter": weathered_clutter,
 	}
+
+
+## The yard of a fort as the 3D view shows it: what the pictures of the kit named becomes props of its own.
+func _fort_things(p: Dictionary, kit: Array[Dictionary], tents: Array[Dictionary], camp: Array[Dictionary]) -> void:
+	var names := {"crates": "crates", "barrels": "barrels", "sacks": "sacks", "log_pile": "wood_pile", "training_dummy": "training_dummy", "target": "archery_target", "weapon_rack": "weapon_rack", "rubble": "rubble"}
+	var turns := {"_E": 90.0, "_W": -90.0, "_S": 0.0}
+	p["props"] = (p["props"] as Array).filter(func(q: Dictionary) -> bool: return q["kind"] != "crate")
+	for k: Dictionary in kit + camp:
+		var id := String(k["id"])
+		for n: String in names:
+			if n == "rubble" and posmod(hash([k["cell"], "few"]), 4) > 0:
+				continue
+			if id.begins_with(n):
+				var turn: float = turns.get(id.right(2), float(posmod(hash([k["cell"], id]), 360)) if n in ["crates", "barrels", "sacks", "rubble"] else 0.0)
+				if n == "weapon_rack":  # (its back to the wall of the barracks)
+					turn = 90.0 if k["cell"].x > p["center"].x else -90.0
+				p["props"].append({"cell": k["cell"], "kind": names[n], "turn": turn, "kit_handled": true})
+				break
+	for t: Dictionary in tents:
+		p["props"].append({"cell": (t["rect"] as Rect2i).end - Vector2i.ONE, "kind": "tent", "kit_handled": true})
 
 
 ## Compact worn dirt clearing with a central campfire, 1 tent (Small, 66%) or 2 angled tents

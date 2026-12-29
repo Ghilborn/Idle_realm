@@ -75,5 +75,8 @@
 	"pl_wild_berries": {"size": [1.57, 0.79, 1.5], "array": "models_home"},
 	"pl_chanterelle": {"size": [0.98, 0.38, 1.07], "array": "models_home"},
 	"pl_aloe": {"size": [0.8, 1.21, 0.74], "array": "models_home"},
-	"st_wreck": {"size": [6.47, 2.35, 3.82], "array": "models_home"}
+	"st_wreck": {"size": [6.47, 2.35, 3.82], "array": "models_home"},
+	"kit/training_dummy_m": {"size": [0.9, 1.6, 0.7], "array": "models_in"},
+	"kit/archery_target_m": {"size": [0.9, 1.6, 0.8], "array": "models_in"},
+	"kit/home_spear_wall": {"size": [0.95, 1.75, 0.2], "array": "models_home"}
 }

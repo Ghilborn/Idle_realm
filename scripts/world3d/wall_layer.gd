@@ -274,7 +274,7 @@ static func flames(gen: WorldGenerator, data: Dictionary) -> Array:
 	if not wanted():
 		return out
 	var cell: Vector2i = (data.rect as Rect2i).position
-	var town := TerrainArt.town_at(gen, cell)
+	var town := FortShape.at(gen, cell)
 	if town == null:
 		return out
 	if data.kind != "wall":
@@ -345,7 +345,7 @@ func add_item(item: Dictionary) -> Variant:
 	if kind == "wall":
 		made.append(_wall_piece(item, r.position))
 	else:
-		var town := TerrainArt.town_at(world.generator, r.position)
+		var town := FortShape.at(world.generator, r.position)
 		if town == null:
 			return _others().add_item(item)
 		made = _tower_pieces(item, r, town)
@@ -574,7 +574,7 @@ func _plane_of(p: Piece) -> Vector2:
 
 
 func _parts(p: Piece) -> Array:
-	var town := TerrainArt.town_at(world.generator, p.cell)
+	var town := FortShape.at(world.generator, p.cell)
 	var out: Array = []
 	if town == null:
 		return out
@@ -817,7 +817,7 @@ func triangles() -> Array[int]:
 # --- its shadow ----------------------------------------------------------------------------------------------------------------
 
 func _dark_of(p: Piece) -> PackedVector3Array:
-	var town := TerrainArt.town_at(world.generator, p.cell)
+	var town := FortShape.at(world.generator, p.cell)
 	if town == null:
 		return PackedVector3Array()
 	var corner := Vector3(p.cell.x - _home.x + BACK, _up(p.cell), p.cell.y - _home.y + BACK)

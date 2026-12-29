@@ -27,7 +27,7 @@ func _t_list() -> String:
 	for k: String in book:
 		var d: Dictionary = book[k]
 		for id: String in d.leaves + [d.frame] + ([d.drawn] if d.has("drawn") else []):
-			if not ResourceLoader.exists(Pieces3D.FILES % id):
+			if not ResourceLoader.exists(Pieces3D.file_of(id)):
 				return "%s: no file for %s" % [k, id]
 		if d.hinges.size() != d.leaves.size():
 			return k + ": every leaf needs its hinge"

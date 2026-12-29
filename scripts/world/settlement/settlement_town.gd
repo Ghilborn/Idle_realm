@@ -202,6 +202,8 @@ static func make_village(gen: WorldGenerator, centre: Vector2i, poi_id: Vector2i
 
 
 func _init(the_settlement: Settlement, the_name: String, village_tier: bool, people_seed: int, with_town_people: bool = false, known_relief := PackedByteArray()) -> void:
+	if the_settlement == null:
+		return  # (walls alone: FortShape)
 	town_people = with_town_people
 	settlement = the_settlement
 	layout = settlement.layout

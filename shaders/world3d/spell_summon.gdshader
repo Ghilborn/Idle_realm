@@ -1,20 +1,36 @@
 shader_type spatial;
-// AAA Diablo 4 / Path of Exile 2 Ornate Arcane Summoning Pentagram & Healing Mandala (CombatFx, S5-22).
-// mode = 0: Occult/Arcane Summoning Sigil (rotating counter-spinning rune rings, 6-point hexagram, pulsing center)
-// mode = 1: Radiant Healing / Cure Blessing Mandala (blooming botanical/sacred filigree lotus & golden halo)
+// AAA Diablo 4 / Path of Exile 2 Dark Abyssal Occult Summoning Rift & Fine Etched Sigil (CombatFx, S5-22, v3).
+// High-contrast ink-black swirling void pool carved with razor-fine eldritch amethyst & spectral-bone runes
+// (ZERO washed-out neon purple glow or white blowout!).
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
-uniform vec3 core_color : source_color = vec3(0.94, 0.86, 1.0);
-uniform vec3 mid_color : source_color = vec3(0.62, 0.30, 1.0);
-uniform vec3 edge_color : source_color = vec3(0.28, 0.08, 0.56);
+uniform vec3 core_color : source_color = vec3(0.90, 0.86, 1.0);
+uniform vec3 mid_color : source_color = vec3(0.56, 0.24, 0.96);
+uniform vec3 edge_color : source_color = vec3(0.24, 0.06, 0.52);
 
 instance uniform float power = 1.0;
 instance uniform float life_u = 0.0;
 instance uniform float age = 0.0;
 instance uniform float phase = 0.0;
-instance uniform float mode = 0.0; // 0 = arcane summon sigil, 1 = sacred healing mandala
+instance uniform float mode = 0.0;
 
-// Distance to regular triangle edges (used twice rotated 180 deg to form crisp 6-point arcane hexagram!)
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float vnoise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+		f.y
+	);
+}
+
 float tri_edges(vec2 p, float rad) {
 	float k = 1.7320508;
 	p.x = abs(p.x) - rad;
@@ -41,67 +57,43 @@ void fragment() {
 	float ang = atan(p.y, p.x);
 	float u = clamp(life_u, 0.0, 1.0);
 	float t = age + phase * 6.283;
-	float fade = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.76, 1.0, u));
+	float fade = smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.76, 1.0, u));
+	float charge = smoothstep(0.0, 0.58, u);
+	float flash = exp(-pow((u - 0.58) * 9.0, 2.0));
 
-	if (mode < 0.5) {
-		// --- Arcane Summoning Sigil ---
-		float charge = smoothstep(0.0, 0.58, u);
-		float flash = exp(-pow((u - 0.58) * 8.0, 2.0));
+	// Swirling ink-black abyssal void pit opening across the cobblestones!
+	float swirl_a = ang + r * 2.8 - t * 1.6;
+	float n_void = vnoise2(vec2(cos(swirl_a) * r * 3.8, sin(swirl_a) * r * 3.8) + vec2(t * 0.4, -t * 0.3));
+	float void_mask = (1.0 - smoothstep(0.32, 0.90, r + (n_void - 0.5) * 0.22)) * fade;
+	float a_void = clamp(void_mask * (0.72 + 0.18 * charge), 0.0, 0.86);
 
-		// Outer double geometric circle + rotating glyph ticks
-		float ring_out = exp(-pow(r - 0.90, 2.0) * 750.0);
-		float ring_mid = exp(-pow(r - 0.74, 2.0) * 850.0);
-		float ring_in = exp(-pow(r - 0.36, 2.0) * 720.0);
+	// Razor-thin precision-etched occult circles & counter-rotating hexagram!
+	float ring_out = exp(-pow(r - 0.88, 2.0) * 1850.0);
+	float ring_mid = exp(-pow(r - 0.74, 2.0) * 2100.0);
+	float ring_in = exp(-pow(r - 0.38, 2.0) * 1650.0);
 
-		float glyph_band = smoothstep(0.75, 0.78, r) * (1.0 - smoothstep(0.86, 0.89, r));
-		float g_ang = ang - t * 0.75;
-		float g_cell = fract((g_ang + 3.14159) / 6.28318 * 16.0);
-		float g_bars = step(0.18, g_cell) * step(g_cell, 0.82) * step(0.25, abs(sin(g_ang * 24.0 + r * 35.0)));
-		float glyphs = glyph_band * g_bars * 0.95;
+	float glyph_band = smoothstep(0.76, 0.78, r) * (1.0 - smoothstep(0.85, 0.87, r));
+	float g_ang = ang - t * 0.55;
+	float g_cell = fract((g_ang + 3.14159) / 6.28318 * 18.0);
+	float g_bars = step(0.22, g_cell) * step(g_cell, 0.78) * step(0.30, abs(sin(g_ang * 27.0 + r * 38.0)));
+	float glyphs = glyph_band * g_bars * 0.78;
 
-		// Counter-rotating crisp 6-pointed hexagram inside r = 0.74!
-		vec2 p_star = rot2(p, t * 0.45);
-		float d_tri1 = tri_edges(p_star, 0.62);
-		float d_tri2 = tri_edges(vec2(p_star.x, -p_star.y), 0.62);
-		float hexagram = (1.0 - smoothstep(0.008, 0.032, min(d_tri1, d_tri2))) * (1.0 - smoothstep(0.72, 0.76, r));
+	vec2 p_star = rot2(p, t * 0.38);
+	float d_tri1 = tri_edges(p_star, 0.61);
+	float d_tri2 = tri_edges(vec2(p_star.x, -p_star.y), 0.61);
+	float hexagram = (1.0 - smoothstep(0.005, 0.020, min(d_tri1, d_tri2))) * (1.0 - smoothstep(0.72, 0.75, r));
 
-		// 6 glowing ritual vertex orbs on the star points
-		float a6 = mod(ang - t * 0.45 + 3.14159 / 6.0, 6.2831853 / 6.0) - 3.14159 / 6.0;
-		vec2 node_p = vec2(cos(a6) * r - 0.72, sin(a6) * r);
-		float nodes = exp(-dot(node_p, node_p) * 280.0);
+	// Subtle eldritch cracks veining inward through the dark void pit
+	float void_vein = pow(max(1.0 - abs(n_void * 2.0 - 1.0), 0.0001), 4.2) * (1.0 - smoothstep(0.20, 0.72, r));
 
-		float core_well = exp(-r * r * 6.5) * (0.28 + 0.55 * charge + 1.35 * flash);
-		float dark_void = (1.0 - smoothstep(0.25, 0.76, r)) * 0.52 * fade * (0.65 + 0.35 * charge);
+	float line_e = (ring_out * 0.95 + ring_mid * 0.80 + ring_in * 0.68 + glyphs * 0.72 + hexagram * 0.92 + void_vein * 0.75)
+		* (0.65 + 0.45 * charge + 0.65 * flash) * fade;
 
-		float e = (ring_out * 1.15 + ring_mid * 0.95 + ring_in * 0.85 + glyphs * 0.92 + hexagram * 1.18 + nodes * 1.35 + core_well) * (0.72 + 0.55 * charge + 0.95 * flash) * fade;
-		vec3 col = mix(edge_color * 1.65, mid_color * 2.25, smoothstep(0.15, 0.62, e));
-		col = mix(col, core_color * 2.95, smoothstep(0.85, 1.65, e + flash * 0.6));
+	vec3 rune_col = mix(edge_color * 1.45, mid_color * 1.85, smoothstep(0.10, 0.62, line_e));
+	rune_col = mix(rune_col, core_color * 2.15, smoothstep(0.82, 1.45, line_e + flash * 0.45));
 
-		ALBEDO = vec3(0.035, 0.012, 0.065) * dark_void + col * e * power;
-		ALPHA = clamp(dark_void + clamp(e * 0.18, 0.0, 0.25), 0.0, 0.78);
-		PREMUL_ALPHA_FACTOR = 1.0;
-	} else {
-		// --- Sacred Healing / Cure Ground Mandala ---
-		float bloom = smoothstep(0.0, 0.22, u);
-		float rr = r / max(mix(0.45, 1.0, bloom), 0.1);
-		if (rr >= 1.0) {
-			discard;
-		}
-		float ring1 = exp(-pow(rr - 0.88, 2.0) * 520.0);
-		float ring2 = exp(-pow(rr - 0.54, 2.0) * 480.0);
-		// Delicate 8-petal glowing sacred lotus curves!
-		float pet_r = 0.56 + 0.24 * abs(sin(ang * 4.0 + t * 0.65));
-		float petals = exp(-pow(rr - pet_r, 2.0) * 420.0);
-		float rays = pow(max(0.5 + 0.5 * cos(ang * 8.0 - t * 1.1), 0.0001), 4.0) * (1.0 - smoothstep(0.35, 0.92, rr)) * smoothstep(0.12, 0.38, rr);
-		float center_glow = exp(-rr * rr * 5.0) * 0.65;
-
-		float pulse = 0.84 + 0.16 * sin(t * 6.0 - rr * 5.0);
-		float e = (ring1 * 1.05 + ring2 * 0.85 + petals * 1.15 + rays * 0.52 + center_glow) * pulse * fade;
-		vec3 col = mix(edge_color * 1.45, mid_color * 2.05, smoothstep(0.12, 0.55, e));
-		col = mix(col, core_color * 2.75, smoothstep(0.75, 1.35, e));
-
-		ALBEDO = col * e * power;
-		ALPHA = 0.0; // Pure luminous blessing light on cobblestones (never darkens floor!)
-		PREMUL_ALPHA_FACTOR = 1.0;
-	}
+	vec3 void_rgb = vec3(0.015, 0.006, 0.032) * a_void;
+	ALBEDO = void_rgb + rune_col * line_e * power;
+	ALPHA = clamp(a_void + clamp(line_e * 0.20, 0.0, 0.25), 0.0, 0.90);
+	PREMUL_ALPHA_FACTOR = 1.0;
 }

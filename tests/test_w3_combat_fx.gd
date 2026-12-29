@@ -83,7 +83,8 @@ func _all_eight_kinds_lifecycle() -> void:
 	for pair: Array in samples:
 		var sid: String = pair[0]
 		var expected_kind: String = pair[1]
-		var e := fx.spawn_spell(sid, Vector3(0.0, 1.05, 0.0), Vector3(4.0, 1.05, 1.5))
+		var opts := {"life": 1.6} if sid == "mage_armour" else {}
+		var e := fx.spawn_spell(sid, Vector3(0.0, 1.05, 0.0), Vector3(4.0, 1.05, 1.5), opts)
 		_t.call("_check", e.kind == expected_kind, "spell %s resolved to %s (want %s)" % [sid, e.kind, expected_kind])
 		_t.call("_check", e.light_id >= 0 and grid.lamps().size() == 1, "spell %s did not spawn LightGrid lamp" % sid)
 		fx.step(0.25)
@@ -92,6 +93,16 @@ func _all_eight_kinds_lifecycle() -> void:
 			fx.step(0.1)
 		_t.call("_check", fx.active_count() == 0, "spell %s did not expire cleanly" % sid)
 		_t.call("_check", grid.lamps().is_empty(), "spell %s leaked a LightGrid light!" % sid)
+
+	# Verify persistent Mage Armour stays on Hero for its full 60s duration and tracks follow_fn!
+	var hero_state := {"pos": Vector3(1.0, 0.0, 2.0)}
+	var sh := fx.spawn_spell("mage_armour", hero_state.pos, hero_state.pos, {"follow_fn": func() -> Vector3: return hero_state.pos})
+	_t.call("_check", sh.life >= 59.0, "mage_armour should persist for full duration, got %.1fs" % sh.life)
+	hero_state.pos = Vector3(5.5, 0.0, -2.0)
+	fx.step(0.5)
+	_t.call("_check", sh.pos.distance_to(hero_state.pos) < 0.01 and fx.active_count() == 1, "mage_armour did not follow hero")
+	fx.clear_effects()
+	_t.call("_check", grid.lamps().is_empty(), "mage_armour clear leaked light")
 
 	fx.free()
 	grid.free()

@@ -1,11 +1,12 @@
 extends SceneTree
-## Captures 22 FPS animated showcases + peak stills + cost deltas for ALL 7 new reusable
-## spell kinds (burst, ground_ring, beam, shield, rain, summon, heal) plus Melee Blows
-## (weapon trail, material hit sparks, fall dust) on the real Night Town Street with the 3D Hero!
+## Captures 22 FPS animated showcases + peak stills + 1:1 close-up crops + cost deltas
+## for the 7 spells under review (Flamestrike/Burst, Frost Nova/Ground Ring, Lightning Strike,
+## Mage Armour/Shield staying on Hero, Meteor Rain, Summon Ritual, Heal) on the Night Town Street!
+## (Melee blows excluded per owner instruction: "Remove melee effects, those come later".)
 ##
 ## Usage:
 ##   Godot --path . --audio-driver Dummy --resolution 1080x1920 --fixed-fps 22 \
-##     --script res://tools/world3d/capture_spells_showcase.gd -- --view3d=1 --seed=7 --nosave --out=<dir> [--only=burst,beam]
+##     --script res://tools/world3d/capture_spells_showcase.gd -- --view3d=1 --seed=7 --nosave --out=<dir> [--only=burst,rain]
 
 const READY_FRAMES := 10
 const GIVE_UP := 150.0
@@ -20,7 +21,7 @@ func _out_dir() -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			return a.get_slice("=", 1)
-	return ProjectSettings.globalize_path("user://spells_showcase_v1")
+	return ProjectSettings.globalize_path("user://spells_aaa_v2")
 
 
 func _only_list() -> Array[String]:
@@ -56,7 +57,6 @@ func _run() -> void:
 			layer.visible = false
 	m.hud.visible = false
 
-	# Real Night Town Street (22:00) with crisp streetlamp & Hero framing.
 	var cell := _walkable(m.generator, Vector2i(18, -10))
 	hero.teleport(cell)
 	hero.life.day_offset = World3DView.share_of(22.0) * float(Life.data()["day_seconds"]) - hero.clock
@@ -87,24 +87,18 @@ func _run() -> void:
 
 	var hpos := view.place_of(hero)
 	var cast_hand := hpos + Vector3(-0.65, 1.18, 0.28)
-	var target_mid := hpos + Vector3(-2.65, 0.0, 1.35)
-	var target_far := hpos + Vector3(-4.45, 1.05, 2.25)
+	var target_mid := hpos + Vector3(-2.45, 0.0, 1.25)
 
-	# Pre-warm ALL spell & blow shaders so every recorded frame has 0 shader-compile hitches!
+	# Pre-warm ALL spell shaders so zero compile hitches happen during capture!
 	fx.spawn_spell("flamestroke", cast_hand, target_mid)
 	fx.spawn_spell("frost_nova", hpos, hpos)
-	fx.spawn_spell("lightning_bolt", cast_hand, target_far)
-	fx.spawn_spell("mage_armour", hpos, hpos)
+	fx.spawn_spell("lightning_bolt", cast_hand, target_mid)
+	fx.spawn_spell("mage_armour", hpos, hpos, {"life": 60.0})
 	fx.spawn_spell("meteor_rain", cast_hand, target_mid)
 	fx.spawn_spell("summon_skeleton", cast_hand, target_mid)
 	fx.spawn_spell("heal", hpos, hpos)
-	fx.spawn_weapon_trail(hpos + Vector3(0.0, 1.05, 0.0), -1.1)
-	fx.spawn_hit_sparks(hpos + Vector3(-1.3, 1.05, 0.6), Vector3(1.0, 0.3, -0.5), "metal")
-	fx.spawn_hit_sparks(hpos + Vector3(-1.3, 1.05, 0.6), Vector3(1.0, 0.3, -0.5), "magic")
-	fx.spawn_hit_sparks(hpos + Vector3(-1.3, 1.05, 0.6), Vector3(1.0, 0.3, -0.5), "bone")
-	fx.spawn_fall_dust(target_mid, 1.0)
 	for _w in 6:
-		fx.step(0.06)
+		fx.step(0.08)
 		await process_frame
 	fx.clear_effects()
 	for _w in 4:
@@ -112,86 +106,68 @@ func _run() -> void:
 
 	var dt := 1.0 / 22.0
 
-	# --- 1. BURST (Flamestrike) ---
+	# --- 2. BURST (Compact AAA Flamestrike) ---
 	if only.is_empty() or "burst" in only:
-		stats["burst"] = await _capture_seq(fx, base, "burst", 34, 9, func(f: int) -> void:
+		stats["burst"] = await _capture_seq(fx, base, "burst", 32, 8, 15, Rect2i(140, 480, 560, 560), func(f: int) -> void:
 			if f == 2:
 				fx.spawn_spell("flamestroke", cast_hand, target_mid)
 			elif f > 2:
 				fx.step(dt)
 		)
 
-	# --- 2. GROUND RING (Frost Nova) ---
+	# --- 3. GROUND RING (Frost Nova with Refractive Ice Shards & Tumbling Crumble Shatter!) ---
 	if only.is_empty() or "ground_ring" in only:
-		stats["ground_ring"] = await _capture_seq(fx, base, "ground_ring", 34, 11, func(f: int) -> void:
+		stats["ground_ring"] = await _capture_seq(fx, base, "ground_ring", 40, 13, 24, Rect2i(250, 440, 580, 580), func(f: int) -> void:
 			if f == 2:
 				fx.spawn_spell("frost_nova", hpos, hpos)
 			elif f > 2:
 				fx.step(dt)
 		)
 
-	# --- 3. BEAM (Lightning Bolt) ---
+	# --- 4. LIGHTNING STRIKE (Vertical Sky-to-Ground Bolt with Restrike!) ---
 	if only.is_empty() or "beam" in only:
-		stats["beam"] = await _capture_seq(fx, base, "beam", 28, 7, func(f: int) -> void:
-			if f == 2 or f == 15:
-				fx.spawn_spell("lightning_bolt", cast_hand, target_far)
+		stats["beam"] = await _capture_seq(fx, base, "beam", 28, 5, 11, Rect2i(120, 360, 600, 720), func(f: int) -> void:
+			if f == 2 or f == 16:
+				fx.spawn_spell("lightning_bolt", cast_hand, target_mid)
 			elif f > 2:
 				fx.step(dt)
 		)
 
-	# --- 4. SHIELD (Mage Armour) ---
+	# --- 5. MAGE ARMOUR (Ultra-Transparent Persistent Glass Shield Staying Locked on Hero!) ---
 	if only.is_empty() or "shield" in only:
-		stats["shield"] = await _capture_seq(fx, base, "shield", 36, 15, func(f: int) -> void:
+		var follow_hero := func() -> Vector3:
+			return view.place_of(hero)
+		stats["shield"] = await _capture_seq(fx, base, "shield", 36, 16, 30, Rect2i(320, 440, 440, 480), func(f: int) -> void:
 			if f == 2:
-				fx.spawn_spell("mage_armour", hpos, hpos, {"life": 1.35})
+				fx.spawn_spell("mage_armour", view.place_of(hero), view.place_of(hero), {"life": 60.0, "follow_fn": follow_hero})
 			elif f > 2:
 				fx.step(dt)
 		)
 
-	# --- 5. RAIN (Meteor Rain) ---
+	# --- 6. METEOR RAIN (Real 3D Tumbling Molten Boulders — ZERO Upper Sky Aura!) ---
 	if only.is_empty() or "rain" in only:
-		stats["rain"] = await _capture_seq(fx, base, "rain", 36, 16, func(f: int) -> void:
+		stats["rain"] = await _capture_seq(fx, base, "rain", 38, 17, 25, Rect2i(100, 400, 620, 700), func(f: int) -> void:
 			if f == 2:
 				fx.spawn_spell("meteor_rain", cast_hand, target_mid)
 			elif f > 2:
 				fx.step(dt)
 		)
 
-	# --- 6. SUMMON (Summon Skeleton Ritual) ---
+	# --- 7. SUMMON RITUAL (Dark Abyssal Void Rift & Obsidian Shadow-Smoke Vortex!) ---
 	if only.is_empty() or "summon" in only:
-		stats["summon"] = await _capture_seq(fx, base, "summon", 36, 19, func(f: int) -> void:
+		stats["summon"] = await _capture_seq(fx, base, "summon", 36, 18, 24, Rect2i(150, 440, 560, 580), func(f: int) -> void:
 			if f == 2:
 				fx.spawn_spell("summon_skeleton", cast_hand, target_mid)
 			elif f > 2:
 				fx.step(dt)
 		)
 
-	# --- 7. HEAL (Heal) ---
+	# --- 8. HEAL (Sculpted 3D Braided Ribbons & Sacred Crosses — ZERO Ground Aura!) ---
 	if only.is_empty() or "heal" in only:
-		stats["heal"] = await _capture_seq(fx, base, "heal", 36, 15, func(f: int) -> void:
+		stats["heal"] = await _capture_seq(fx, base, "heal", 36, 14, 22, Rect2i(320, 440, 440, 500), func(f: int) -> void:
 			if f == 2:
 				fx.spawn_spell("heal", hpos, hpos)
 			elif f > 2:
-				fx.step(dt)
-		)
-
-	# --- 8. MELEE BLOWS (Weapon Slash + Material Hit Sparks + Fall Dust) ---
-	if only.is_empty() or "melee" in only:
-		var slash_pos := hpos + Vector3(0.0, 1.08, 0.0)
-		var hit_pos := hpos + Vector3(-1.35, 1.05, 0.65)
-		var blow_dir := Vector3(-1.0, 0.35, 0.5).normalized()
-		stats["melee"] = await _capture_seq(fx, base, "melee", 36, 7, func(f: int) -> void:
-			if f == 2:
-				fx.spawn_weapon_trail(slash_pos, -1.05, {"scale": 1.15})
-			elif f == 5:
-				fx.spawn_hit_sparks(hit_pos, blow_dir, "metal", {"scale": 1.2})
-			elif f == 13:
-				fx.spawn_weapon_trail(slash_pos, -1.25, {"scale": 1.15, "mid_color": "98d6ff", "edge_color": "3c78ff"})
-				fx.spawn_hit_sparks(hit_pos + Vector3(-0.3, 0.0, 0.2), blow_dir, "magic", {"scale": 1.2})
-			elif f == 20:
-				fx.spawn_hit_sparks(hit_pos + Vector3(-0.5, -0.1, 0.3), blow_dir, "bone", {"scale": 1.25})
-				fx.spawn_fall_dust(hpos + Vector3(-1.85, 0.0, 0.90), 1.18)
-			if f > 2:
 				fx.step(dt)
 		)
 
@@ -205,7 +181,7 @@ func _run() -> void:
 	quit()
 
 
-func _capture_seq(fx: CombatFx, base: String, tag: String, frames: int, peak_f: int, step_fn: Callable) -> Dictionary:
+func _capture_seq(fx: CombatFx, base: String, tag: String, frames: int, peak_f: int, late_f: int, crop: Rect2i, step_fn: Callable) -> Dictionary:
 	var dir := base + "/frames_" + tag
 	DirAccess.make_dir_recursive_absolute(dir)
 	var imgs: Array[Image] = []
@@ -219,9 +195,13 @@ func _capture_seq(fx: CombatFx, base: String, tag: String, frames: int, peak_f: 
 			cost = _perf()
 	for f in imgs.size():
 		imgs[f].save_png("%s/f_%03d.png" % [dir, f])
-	imgs[clampi(peak_f, 0, imgs.size() - 1)].save_png("%s/%s_peak.png" % [base, tag])
-	var late_f := clampi(peak_f + 16, 0, imgs.size() - 1)
-	imgs[late_f].save_png("%s/%s_late.png" % [base, tag])
+	var p_img := imgs[clampi(peak_f, 0, imgs.size() - 1)]
+	var l_img := imgs[clampi(late_f, 0, imgs.size() - 1)]
+	p_img.save_png("%s/%s_peak.png" % [base, tag])
+	l_img.save_png("%s/%s_late.png" % [base, tag])
+	# Save crisp 1:1 close-up crops so every facet, crack, and plume can be inspected at full pixel detail!
+	p_img.get_region(crop).save_png("%s/%s_closeup.png" % [base, tag])
+	l_img.get_region(crop).save_png("%s/%s_late_closeup.png" % [base, tag])
 	imgs.clear()
 	fx.clear_effects()
 	for _i in 3:

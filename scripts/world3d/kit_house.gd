@@ -1682,7 +1682,7 @@ static func _hang(out: Dictionary, m: Made, f: Dictionary, kinds: Dictionary, ty
 			var mid := Vector2(p.cell - corner) + Vector2(p.size) * 0.5
 			_put(out, part, {"mesh": over[kinds[p.room]].mesh, "id": "over_counter", "at": Transform3D(Basis.IDENTITY, Vector3(mid.x, y, mid.y))})
 	if BuildingShape.layout_version >= InteriorLayout.FURNISH_FROM and Furnish.on_sides(type).size() > 0:
-		_hang_sides(out, m, kinds, whose, doors, full, corner, part, y, level, Furnish.on_sides(type))
+		_hang_sides(out, m, kinds, whose, doors, full, corner, part, y, level, Furnish.on_sides(type, String(f.get("way", ""))))
 		return
 	var nth := {}
 	for c: Vector2i in whose:

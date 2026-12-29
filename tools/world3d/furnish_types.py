@@ -43,6 +43,7 @@ MODELS = {
     'pew_row': {'mesh': 'fine_bench', 'top': 0},
     'long_board': {'mesh': 'home_dining_table', 'scale': {'3': 1.35, '2': 1.0}, 'top': .74}, 
     'alchemist_table': {'mesh': 'st_alchemist_m'}, 'scribe_table': {'mesh': 'st_scribe_m'}, 'enchanter_table': {'mesh': 'st_enchanter_m'}, 'fletching_bench': {'mesh': 'st_fletcher_m'},
+    'own_wheel': {'mesh': 'st_spinning_m'}, 'own_tools': {'mesh': 'home_tool_wall', 'top': 0}, 'own_mirror': {'mesh': 'home_mirror', 'top': 0},  # (of homes: no workplaces)
     'loom': {'mesh': 'st_loom_m'}, 'spinning_wheel': {'mesh': 'st_spinning_m'}, 'cauldron': {'mesh': 'st_cauldron_m'}, 'cooking_pot': {'mesh': 'st_cooking_pot_m'},
     'oven': {'mesh': 'fireplace_m', 'fire': [.22, .2, .42], 'top': 0}, 'training_dummy': {'mesh': 'training_dummy_m'}, 'target': {'mesh': 'archery_target_m', 'scale': .85},
     'strongbox': {'mesh': 'fine_chest_shut'}, 'open_chest': {'mesh': 'fine_chest_open'}, 'barrel': {'mesh': ['home_barrel_grain', 'st_barrel_k', 'home_barrel_flour']}, 'crate': {'mesh': 'fine_crates_lt', 'scale': .62},

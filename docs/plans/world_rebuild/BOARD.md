@@ -101,7 +101,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-13 | Villages, farmland and lanes **ready** | L | S3-04, S2-14, S1-23 | - | given back: Left: a fresh critic's look and the budget |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes  |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Waits for the owner, 29 Dec |
-| [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
+| [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - | given back: Left as noted |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: work paused by the owner, see the note |
 | [ ] | S3-18 | The castle **ready** | XL | S1-23 | - | given back: Waits for the owner, 29 Dec |
 | [ ] | S3-19 | Smithies and stores **ready** | M | S3-37, S2-08 | - | given back: Waits for the owner, 29 Dec |

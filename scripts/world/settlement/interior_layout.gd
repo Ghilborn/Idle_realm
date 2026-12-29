@@ -124,7 +124,8 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	rules()
 	var type := String(building.get("type", ""))
 	var tdef: Dictionary = BuildingShape.versioned(_types.get(type, {}))
-	var plan := furnish_plan(type)
+	var way := way_of(type, seed_value, int(building.get("id", 0)))
+	var plan := furnish_plan(type, way)
 	var plain := tdef
 	if not plan.is_empty():
 		tdef = _planned(tdef, plan, building)
@@ -135,6 +136,8 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	var rect: Rect2i = building.rect
 	var out := {"id": building.get("id", 0), "type": type, "rect": rect, "empty": false, "floors": [], "seats": [],
 		"beds": [], "workstations": {}, "npc_anchors": [], "dropped_rooms": [], "problems": [], "ms": 0.0}
+	if way != "":
+		out["way"] = way  # (who lives here: Furnish hangs their things on the walls)
 	var stories := int(building.get("stories", 1))
 	var W := rect.size.x
 	var H := rect.size.y
@@ -265,6 +268,8 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 				stair_out["side_landing"] = true
 	for fl: Floor in floors:
 		out.floors.append(_floor_out(fl, off, stair_out, dc, facing))
+		if way != "":
+			out.floors[-1]["way"] = way
 	if plan.has("shut"):
 		_open_rooms(out, plan.shut)
 	_collect_roles(floors, out, off)
@@ -1596,7 +1601,39 @@ static func _furnish_room(fl: Floor, ri: int, tags: Array, pieces_cfg: Dictionar
 ##   "wing_room": what a wing is that gets none of these; "extras": in place of the type's own (_extras);
 ##   "rooms": {room type: {focal, group, by_fire, stations, corners, walls, small, fill}}, lists of furniture tags, see _compose_room;
 ##   "pieces": rules of its own for some tags, over furniture.json; "clutter": what only the picture shows (Furnish).
-static func furnish_plan(type: String) -> Dictionary:
+## Homes of one plan differ by who lives in them: "ways" of the plan ([{"way": name, "often": n, "rooms": ..., "sides": ...}]). They take turns
+## from house to house, so that neighbours live differently. "" where a type knows only one way.
+static func way_of(type: String, seed_value: int, id: int) -> String:
+	var ways: Array = furnish_plan(type).get("ways", [])
+	var turns: Array[String] = []
+	for w: Dictionary in ways:
+		for k in int(w.get("often", 1)):
+			turns.append(String(w.way))
+	return "" if turns.is_empty() else turns[posmod(id * 3 + hash(seed_value), turns.size())]
+
+
+static func furnish_plan(type: String, way := "") -> Dictionary:
+	if way != "":
+		var key := type + "#" + way
+		_furnish_lock.lock()
+		var known: Dictionary = _furnish.get(key, {})
+		_furnish_lock.unlock()
+		if not known.is_empty() or BuildingShape.layout_version < FURNISH_FROM:
+			return known if BuildingShape.layout_version >= FURNISH_FROM else {}
+		var own := furnish_plan(type).duplicate(true)
+		for w: Dictionary in own.get("ways", []):
+			if w.way == way:
+				for room: String in w.get("rooms", {}):
+					(own.rooms[room] as Dictionary).merge(w.rooms[room], true)
+				for room: String in own.rooms:
+					if w.has("signs"):
+						own.rooms[room]["signs"] = w.signs if room != "bedroom" else (w.signs as Array).filter(func(t: String) -> bool: return String(own.pieces.get(t, {}).get("place", "wall")) == "wall" or t == "dress_form")
+				for room: String in w.get("sides", {}):
+					(own.clutter.sides as Dictionary)[room] = w.sides[room]
+		_furnish_lock.lock()
+		_furnish[key] = own
+		_furnish_lock.unlock()
+		return own
 	if BuildingShape.layout_version < FURNISH_FROM or type.begins_with("_"):
 		return {}
 	_furnish_lock.lock()
@@ -1727,6 +1764,17 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 			for k in int(g.get("seats", 2)):
 				if not _place_one(fl, ri, seat, rule, rng, ctx, craft_service):
 					break
+	# What tells who lives here, before cupboards take the walls: the first two that find a place in the house.
+	for tag: String in want.get("signs", []):
+		if fl.pieces.filter(func(q: Dictionary) -> bool: return q.tag in want.signs).size() >= 2:
+			break
+		if String(pieces_cfg.get(tag, {}).get("place", "wall")) == "wall":
+			put.call(tag, func(c: Dictionary) -> float: return -INF if c.facing != 1 and c.facing != 2 else -0.3 * _rect_dist(Rect2i(c.pos, c.size), fire))
+		else:
+			var low: Dictionary = put.call(tag, func(c: Dictionary) -> float: return _front_worth(fl, ri, c))
+			if not low.is_empty():
+				low.facing = 2
+				low.loose = true
 	var aisle: Array[int] = _lay_aisle(fl, ri, want.aisle, focal, put) if want.has("aisle") and not focal.is_empty() else ([] as Array[int])
 	_lay_rows(fl, ri, want.get("rows", []), pieces_cfg, put, int(want.get("row_gap", 1)))
 	if fl.rooms[ri].cells.size() >= int(want.get("row_twice", 9999)):  # (a great hall: a second line of tables)

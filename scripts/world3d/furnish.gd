@@ -13,8 +13,8 @@ const MANTEL := 1.77  # the height of the board over the hearth
 const WAYS := {"S": Vector2(0, 1), "E": Vector2(1, 0), "N": Vector2(0, -1), "W": Vector2(-1, 0)}
 
 
-static func clutter(type: String) -> Dictionary:
-	return InteriorLayout.furnish_plan(type).get("clutter", {})
+static func clutter(type: String, way := "") -> Dictionary:
+	return InteriorLayout.furnish_plan(type, way).get("clutter", {})
 
 
 static func _dice(b: Dictionary, what: String) -> float:
@@ -47,9 +47,9 @@ static func walls(type: String) -> Dictionary:
 
 
 ## The same wall by wall: kind of room -> {"N": [...], "W": [...]} (KitHouse._hang_sides).
-static func on_sides(type: String) -> Dictionary:
+static func on_sides(type: String, way := "") -> Dictionary:
 	var out := {}
-	var all: Dictionary = clutter(type).get("sides", {})
+	var all: Dictionary = clutter(type, way).get("sides", {})
 	for room: String in all:
 		out["%s/%s" % [type, room]] = all[room]
 	return out

@@ -18,7 +18,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: older worlds keep their rooms", unchanged], ["world3d: a composed room has its light, its corners and its ways", composed], ["world3d: clutter is only seen", clutter], ["world3d: an opened house leaves out what nobody sees", unseen], ["world3d: older worlds keep their lamps", lamps], ["world3d: a new smithy of any shape has its three stations", smithies]]
+	return [["world3d: homes show who lives in them, and neighbours differ", ways], ["world3d: older worlds keep their rooms", unchanged], ["world3d: a composed room has its light, its corners and its ways", composed], ["world3d: clutter is only seen", clutter], ["world3d: an opened house leaves out what nobody sees", unseen], ["world3d: older worlds keep their lamps", lamps], ["world3d: a new smithy of any shape has its three stations", smithies]]
 
 
 func _at(version: int, what: Callable) -> void:
@@ -38,6 +38,27 @@ func unchanged() -> void:
 				l.erase("ms")
 				out.append(hash(var_to_str(l)))
 		_check(hash(out) == BEFORE[s], "the rooms of world %d changed: %d" % [s, hash(out)]))
+
+
+func ways() -> void:
+	_at(9, func(s: int, all: Array) -> void:
+		var told := 0
+		var asked := 0
+		var kinds := {}
+		for b: Dictionary in all.filter(func(q: Dictionary) -> bool: return q.type == "house" and not q.get("plot", false) and Interiors.handles(q)):
+			var lay := Interiors.layout_of(b)
+			var way := String(lay.get("way", ""))
+			kinds[way] = true
+			var signs: Array = []
+			for w: Dictionary in InteriorLayout.furnish_plan("house").ways:
+				if w.way == way:
+					signs = w.get("signs", [])
+			if signs.is_empty():
+				continue
+			asked += 1
+			told += int((lay.floors as Array).any(func(f: Dictionary) -> bool: return (f.furniture as Array).any(func(q: Dictionary) -> bool: return q.tag in signs)))
+		_check(kinds.size() >= 6, "world %d has only these households: %s" % [s, kinds.keys()])
+		_check(told * 10 >= asked * 8, "world %d: only %d of %d homes show who lives there" % [s, told, asked]))
 
 
 func composed() -> void:

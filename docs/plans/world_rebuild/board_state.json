@@ -2135,6 +2135,25 @@
    ]
   ]
  },
+ "S3-16": {
+  "state": "open",
+  "by": "",
+  "since": "2026-12-29 01:56",
+  "log": [
+   [
+    "2026-12-29 01:56",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 01:56",
+    "Homes: eight ways of living (cook, clerk, sewing, mender, fisher, hunter, brewer, laundry), 'ways' in data/world3d/furnish/house.json, InteriorLayout.way_of; seen in worlds 7 and 12, test 'homes show who lives in them'. Built from approved pieces only; a baking of its own waits for the owner's yes. Left: ways for shacks and manors, mining towns' things."
+   ],
+   [
+    "2026-12-29 01:56",
+    "given back: Left as noted"
+   ]
+  ]
+ },
  "S3-17": {
   "state": "open",
   "by": "",

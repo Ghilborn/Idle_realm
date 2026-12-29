@@ -58,6 +58,9 @@ const ITEM_ROTATIONS := {
 	"quiver": Vector3(0.0, 180.0, 25.0),
 }
 
+## The rod in the fishing poses, whose wrist lies the other way than standing or walking: out over the water. By body, m and f.
+const ROD_OUT := [Vector3(-19.6, -144.4, -21.5), Vector3(-29.5, -138.1, -0.7)]
+
 ## Shader settings of bare skin and of hair (shaders/hero3d_lit.gdshader); clothes and items keep the shader's own.
 const SKIN := {"is_skin": true, "exposure": 0.20, "shadow_lift": 0.08, "rough_min": 0.62, "metal_amount": 0.0, "specular_amount": 0.3}
 const HAIR := {"exposure": 0.45, "rough_min": 0.55, "metal_amount": 0.0, "specular_amount": 0.4}
@@ -370,7 +373,17 @@ func apply_look(
 func off_hand_end() -> Vector3:
 	if _mounted_offhand.is_empty() or not is_instance_valid(_mounted_offhand[0]) or not _mounted_offhand[0].is_visible_in_tree():
 		return Vector3.INF
-	var held: Node3D = _mounted_offhand[0]
+	return _tip_of(_mounted_offhand[0])
+
+
+## Where the rod in the hand ends, in the 3D world (INF: he holds none).
+func rod_end() -> Vector3:
+	if _mounted_weapon.is_empty() or not is_instance_valid(_mounted_weapon[0]) or not _mounted_weapon[0].has_meta("rod") or not _mounted_weapon[0].is_visible_in_tree():
+		return Vector3.INF
+	return _tip_of(_mounted_weapon[0])
+
+
+func _tip_of(held: Node3D) -> Vector3:
 	if _end_of != held:
 		_end_of = held
 		_end = Vector3.ZERO
@@ -445,6 +458,9 @@ func _mount_item(item_name: String, socket: BoneAttachment3D, is_main_weapon: bo
 		return out
 	var inst := sc.instantiate() as Node3D
 	inst.rotation_degrees = Vector3(ITEM_ROTATIONS.get(item_name, Vector3(-140.0, 0.0, -90.0)))
+	if item_name == "fishing_rod":
+		inst.set_meta("rod", true)
+		_turn_rod(inst)
 	socket.add_child(inst)
 	out.append(inst)
 	for node in _walk_tree(inst):
@@ -540,9 +556,18 @@ func set_weapon_tint(color: Color, mix_amount: float = 0.90, gain: float = 1.95)
 	_tint_meshes(_weapon_meshes, color, mix_amount, gain)
 
 
+func _turn_rod(rod: Node3D) -> void:
+	rod.rotation_degrees = ROD_OUT[int(_female)] if _current_kind.begins_with("fish") else ITEM_ROTATIONS["fishing_rod"]
+
+
 func play_anim(kind: String) -> void:
 	if _anim_player == null:
 		return
+	if kind.begins_with("fish") != _current_kind.begins_with("fish"):
+		(func() -> void:
+			for n: Node3D in _mounted_weapon:
+				if is_instance_valid(n) and n.has_meta("rod"):
+					_turn_rod(n)).call_deferred()
 	if kind == "sit":
 		if _current_kind == "sit":
 			return

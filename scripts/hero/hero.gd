@@ -3948,7 +3948,12 @@ func _make_line(water_offset: Vector2) -> void:
 	_fishing_line.set_state("carried")
 
 
+var rod_at := Vector2.INF  # where the rod ends in the 3D view, from his feet (ActorLayer); INF: the 2D view asks its own picture
+
+
 func _rod_tip() -> Vector2:
+	if rod_at != Vector2.INF:
+		return rod_at
 	var live := _hero3d.held_point(true, true) if _hero3d != null else FishingShow.rod_tip_of(_sprite, female)
 	if live != Vector2.INF:
 		return live

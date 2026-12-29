@@ -150,19 +150,26 @@ func _draw() -> void:
 			var phase := fposmod(_t * (0.45 if state != "fighting" else 1.6) + k / 3.0, 1.0)
 			var r := 4.0 + phase * 20.0 + _dip * 4.0
 			draw_set_transform(spots, 0.0, Vector2(1.0, 0.5))
-			draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(0.9, 0.97, 1.0, (1.0 - phase) * 0.55), 1.3)
+			draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(0.9, 0.97, 1.0, (1.0 - phase) * 0.4), 0.8)
 		draw_set_transform(Vector2.ZERO)
 	var pts := line_points()
 	if pts.size() > 1:
-		draw_polyline(pts, Color(0.95, 0.93, 0.84, 0.85), 1.1)
+		draw_polyline(pts, Color(0.95, 0.93, 0.84, 0.7), 0.6, true)
 	# The bobber: white above, red below the waterline (under, with a splash, when fighting).
 	var below := 1.5 + _dip * 2.5
 	if state == "fighting":
 		below = 6.0
 	if state == "carried":
 		below = 0.0
-	draw_circle(bob + Vector2(0, below), 3.2, Color(0.8, 0.15, 0.12))
-	draw_circle(bob + Vector2(0, below - 2.6), 2.6, Color(0.96, 0.96, 0.94))
+	if floating:  # its shade on the water, and what of it is under
+		draw_set_transform(bob + Vector2(0.6, below + 1.2), 0.0, Vector2(1.0, 0.45))
+		draw_circle(Vector2.ZERO, 3.0, Color(0.05, 0.12, 0.16, 0.35))
+		draw_set_transform(Vector2.ZERO)
+	draw_line(bob + Vector2(0, below - 5.2), bob + Vector2(0, below - 1.0), Color(0.25, 0.17, 0.1), 0.6, true)
+	for ring: Array in [[2.1, Color(0.42, 0.06, 0.05), Vector2.ZERO], [1.8, Color(0.72, 0.12, 0.09), Vector2(-0.2, -0.2)], [0.7, Color(0.95, 0.5, 0.42), Vector2(-0.7, -0.6)]]:
+		draw_circle(bob + Vector2(0, below) + ring[2], ring[0], ring[1], true, -1.0, true)
+	for ring: Array in [[1.5, Color(0.62, 0.6, 0.55), Vector2.ZERO], [1.25, Color(0.93, 0.92, 0.88), Vector2(-0.15, -0.15)]]:
+		draw_circle(bob + Vector2(0, below - 1.7) + ring[2], ring[0], ring[1], true, -1.0, true)
 	if _splash > 0.0 or state == "fighting":
 		var amt := maxf(_splash, 0.6 if state == "fighting" else 0.0)
 		var s := fposmod(_t * (2.2 if state == "fighting" else 0.9), 1.0) if state == "fighting" else 1.0 - _splash
@@ -170,4 +177,4 @@ func _draw() -> void:
 		for i in 7:
 			var a := -PI * (0.12 + 0.76 * i / 6.0)
 			var p := base + Vector2(cos(a), sin(a)) * (4.0 + s * 18.0) + Vector2(0, s * s * 14.0)
-			draw_circle(p, 1.6 * amt + 0.4, Color(0.88, 0.96, 1.0, amt * (1.0 - s * 0.5)))
+			draw_circle(p, 0.9 * amt + 0.2, Color(0.88, 0.96, 1.0, amt * (1.0 - s * 0.5)))

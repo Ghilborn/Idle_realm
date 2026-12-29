@@ -430,6 +430,8 @@ func _ready() -> void:
 		hero.life.day_offset = (World3DView.share_of(float(_user_arg("hour"))) if _in_3d else float(_user_arg("hour")) / 24.0) * float(Life.data()["day_seconds"]) - hero.clock
 	if _user_arg("use") != "":
 		_demo_use(_user_arg("use"))  # dev: --start=<building> --use=<station piece> works that piece (screenshots)
+	if _user_arg("do") != "":
+		_demo_do.call_deferred(_user_arg("do"))  # dev: --do=mining|lumberjacking|fishing|drink: at work at the nearest place for it (screenshots)
 	if _user_arg("still") != "":
 		hero.set_process(false)  # dev: --still=1 keeps the hero where it starts (screenshots)
 	if _user_arg("horse") != "":
@@ -1099,6 +1101,43 @@ func _settle_into_city() -> void:
 ## Developer option `--use=<tag>` (with `--start=<building>`): the hero works the station piece `tag` of that
 ## building the way the game has him work stations: standing at its front (seated at the loom and spinning wheel,
 ## on the chair set before it), bare hands, a hammer at the forge and anvil. For station screenshots.
+func _demo_do(what: String) -> void:
+	for id: String in ["pickaxe", "hatchet", "fishing_rod"]:
+		hero.bag.add(id)
+	if what == "drink":
+		for b: Dictionary in hero.brain._taverns():
+			for s: Dictionary in b["seats"]:
+				hero.teleport(s.get("from", s["cell"]))
+				hero.life.needs["social"] = 0.0
+				hero.life.needs["fun"] = 0.0
+				var plans: Array[Dictionary] = []
+				hero.life.last_tavern = -1000.0
+				hero.brain._add_tavern(plans)
+				if not plans.is_empty():
+					hero._start(plans[0])
+				return
+		return
+	for r in range(1, 260):
+		for c: Vector2i in _ring(hero.cell, r):
+			if Gathering.kind_at(generator, c) != what:
+				continue
+			for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:  # (the camera's side)
+				if generator.is_walkable(c + d):
+					hero.teleport(c + d)
+					world.on_hero_moved(hero.cell, hero.reveal_radius())
+					var act: int = {"mining": Brain.Act.MINE, "lumberjacking": Brain.Act.CHOP, "fishing": Brain.Act.FISH}[what]
+					hero._start(hero.brain._plan(act, c + d, c, 1.0, what, [], 60.0, "swing"))
+					print("Idle Realm: %s at %s from %s" % [what, c, c + d])
+					return
+
+
+static func _ring(mid: Vector2i, r: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for i in range(-r, r + 1):
+		out.append_array([mid + Vector2i(i, -r), mid + Vector2i(i, r), mid + Vector2i(-r, i), mid + Vector2i(r, i)])
+	return out
+
+
 func _demo_use(tag: String) -> void:
 	var b := _start_building(_user_arg("start"))
 	if b.is_empty():

@@ -220,6 +220,10 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 	a.place = p
 	a.house = _house(n, a, delta)
 	a.step(delta)
+	if n == hero and a.body != null:  # (his line hangs from the end of this rod: FishingLine)
+		var end := a.body.rod_end() if a.horse == null else Vector3.INF
+		var off := end - a.global_position
+		hero.rod_at = Vector2((off.x - off.z) * 32.0, (off.x + off.z) * 16.0 - off.y * Iso3D.PX_UP) if end != Vector3.INF else Vector2.INF
 	if n is Walker and a.card == null and a.horse == null and a._shadow != null:
 		a.lie_on(view.lean_at(n as Walker, p))
 	if n is Walker and a.body != null and a.horse == null:

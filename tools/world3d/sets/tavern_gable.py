@@ -260,7 +260,7 @@ def above(S):
     with part('roof_0'):
         ridge((MX, TOP + .05, -.4), (MX, TOP + .05, GZ + .48))
         flat([(MX, TOP, -.35), (MX, TOP, GZ + .4), (MX - HALF, FOOT, GZ + .4), (MX - HALF, FOOT, -.35)][::-1], M.slate)
-        flat([(MX, TOP - .16, .1), (MX, TOP - .16, GZ), (MX + HALF - .3, FOOT + .1, GZ), (MX + HALF - .3, FOOT + .1, .1)][::-1], M.beam)
+        flat([(MX, TOP - .16, .1), (MX, TOP - .16, GZ), (MX + HALF - .3, FOOT + .1, GZ), (MX + HALF - .3, FOOT + .1, .1)], M.beam)
         stone_block(-.02, 3.4, HZ - .62, .92, 7.5, HZ + .62, M.fieldstone.tinted(.95, .9, .85), (.36, .22), .05)
         o.chimney(-.02, HZ - .62, .92, HZ + .62, 7.4, 7.65)
     with part('roof_1'):

@@ -83,3 +83,5 @@
 **tavern_gable approved, inside and out (29 Dec):** "That one's approved." Left to do: bake, back plan, game test.
 
 **Log walls on taverns:** "Can the tavern walls be swapped easily? I would like ones along trade roads and in villages to have log walls", then: "You don't need to set any rules for what type of walls show up where yet. Jsut want to confirm it's possible". Nothing built and no rules set. How: not with the `log` skin (it only draws the log picture on the flat plaster between the timbers), but with real round logs as in the approved kit walls (`Log` in `tools/world3d/kit/houses.py`), chosen in `timber_wall` of `tools/world3d/setkit/build.py`, which every tavern script calls; each log version needs its own bake (about 13 min a plan, 7 to 18 MB a plan before compression).
+
+**Next shape:** "Great, show me another shape, let's try a small l shape tavern." Made and shown the same day: `tools/world3d/sets/tavern_corner.py` (12 x 12, an L of 119 cells, two guest rooms upstairs). Waits for a yes; not baked, no back plan, not tried in the game.

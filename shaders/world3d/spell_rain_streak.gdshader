@@ -70,11 +70,11 @@ vec3 eval_tail(vec3 p, float post_u, float fade_env) {
 	float sdf_f = (r_fire - r) / max(r_fire, 0.04) + (billow - 0.50) * 1.35;
 	float d_fire = smoothstep(0.16 + z01 * 0.26, 0.32 + z01 * 0.26, sdf_f) * nose_in * fire_z * fade_env;
 
-	// Sculpted 3D billowing charcoal smoke wake curling behind the fire and lingering in the night sky!
-	float sm_in = smoothstep(0.10, 0.28, z01 + post_u * 0.42);
-	float sdf_s = (r_smoke - r) / max(r_smoke, 0.05) + (billow - 0.48) * 1.32;
-	float s_th = mix(0.18, 0.66, smoothstep(0.25, 1.0, post_u));
-	float d_smoke = smoothstep(s_th, s_th + 0.18, sdf_s) * sm_in * tail_out * fade_env * (1.0 - smoothstep(0.72, 1.0, post_u));
+	// Sleek translucent backlit vapor & ember trail nested INSIDE the 4 sculpted 3D plasma slipstream ribbons!
+	float sm_in = smoothstep(0.14, 0.34, z01 + post_u * 0.42);
+	float sdf_s = (r_smoke - r) / max(r_smoke, 0.05) + (billow - 0.50) * 1.25;
+	float s_th = mix(0.28, 0.72, smoothstep(0.25, 1.0, post_u));
+	float d_smoke = smoothstep(s_th, s_th + 0.22, sdf_s) * sm_in * tail_out * fade_env * (1.0 - smoothstep(0.72, 1.0, post_u));
 
 	// High-contrast temperature: blinding plasma bow-shock -> rich molten orange -> crimson wisps
 	float inner = clamp(1.0 - r / max(r_fire * 0.95, 0.04), 0.0, 1.0);
@@ -149,8 +149,8 @@ void fragment() {
 				smoke_col += mix(edge_color * 1.35, mid_color * 1.85, f_in.z) * glow * 1.15;
 			}
 
-			float sigma_f = d_fire * 22.0;
-			float sigma_s = d_smoke * 22.0;
+			float sigma_f = d_fire * 18.0;
+			float sigma_s = d_smoke * 12.5;
 			float sigma = sigma_f + sigma_s;
 			float step_a = 1.0 - exp(-sigma * dt);
 			vec3 emit = (fire_col * sigma_f + smoke_col * sigma_s) / max(sigma, 0.0001);

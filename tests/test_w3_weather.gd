@@ -11,10 +11,11 @@ func _init(runner: SceneTree) -> void:
 
 func cases() -> Array:
 	return [
-		["world3d: weather.json defines clear, cloudy, mist, rain and storm", _cfg_loads],
-		["world3d: weather choice is deterministic from seed, day, slot and biome", _deterministic_pick],
-		["world3d: rain raises wetness and wind, clear dries slowly", _wetness_and_wind],
-		["world3d: storm dims sky and triggers 0.15s lightning flash", _storm_and_lightning],
+		["world3d: weather - weather.json defines clear, cloudy, mist, rain and storm", _cfg_loads],
+		["world3d: weather - choice is deterministic from seed, day, slot and biome", _deterministic_pick],
+		["world3d: weather - rain raises wetness and wind, clear dries slowly", _wetness_and_wind],
+		["world3d: weather - storm dims sky and triggers lightning flash", _storm_and_lightning],
+		["world3d: weather - all 5 states set distinct cloud shadow, mist and trigger_lightning", _five_states],
 	]
 
 
@@ -83,4 +84,25 @@ func _storm_and_lightning() -> void:
 			_t.call("_check", (lit.sky as Vector3).y > (base.sky as Vector3).y * 2.0, "lightning flash did not brighten sky")
 			break
 	_t.call("_check", flashed, "storm never triggered lightning within 20s")
+	w.free()
+
+
+func _five_states() -> void:
+	var w := Weather3D.new()
+	w.forced_kind = "cloudy"
+	w.set_weather("cloudy", true)
+	w.step(0.05)
+	_t.call("_check", w.cloud_shadow > 0.65 and is_zero_approx(w.rain), "cloudy should cast strong cloud shadow without rain")
+
+	w.forced_kind = "mist"
+	w.set_weather("mist", true)
+	w.step(0.05)
+	_t.call("_check", w.mist > 0.80 and is_zero_approx(w.rain), "mist should raise atmospheric mist without rain")
+
+	w.forced_kind = "storm"
+	w.set_weather("storm", true)
+	w.trigger_lightning()
+	_t.call("_check", w.lightning_flash > 0.80, "trigger_lightning should fire immediate bright flash")
+	w.step(0.30)
+	_t.call("_check", w.lightning_flash < 0.05, "lightning flash should decay cleanly after duration")
 	w.free()

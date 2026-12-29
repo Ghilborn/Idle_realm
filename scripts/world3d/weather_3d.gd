@@ -134,6 +134,13 @@ func set_weather(target: String, instant: bool = false) -> void:
 		blend = 0.0
 
 
+## Triggers a single crisp double-peak storm lightning flash immediately (used by storm schedule & visual verification).
+func trigger_lightning() -> void:
+	var data := cfg()
+	_lightning_left = maxf(float(data.get("lightning_duration", 0.24)), 0.08)
+	lightning_flash = 0.95
+
+
 func setup(the_view: World3DView) -> void:
 	super.setup(the_view)
 	for a in OS.get_cmdline_user_args():
@@ -246,11 +253,11 @@ func step(delta: float) -> void:
 		focus = view.place_of(hero)
 		base_y = view.foot_at(Vector2(focus.x, focus.z) + Vector2(Iso3D.origin))
 
-	# 5. Subtle rain rings on nearby Water3D when raining.
+	# 5. Lively raindrop rings on nearby Water3D surfaces when raining.
 	if rain > 0.08 and not underground and view != null:
 		_water_ring_cd -= delta
 		if _water_ring_cd <= 0.0:
-			_water_ring_cd = lerpf(0.24, 0.09, rain)
+			_water_ring_cd = lerpf(0.14, 0.045, rain)
 			_drop_water_ring(focus)
 
 	_apply_globals_and_materials(focus, base_y, indoors or underground)
@@ -262,7 +269,7 @@ func _drop_water_ring(focus: Vector3) -> void:
 			var w := layer as Water3D
 			var rx := (_det_float(["wring_x", int(_time * 20.0), w._slot]) - 0.5) * 14.0
 			var rz := (_det_float(["wring_z", int(_time * 20.0), w._slot]) - 0.5) * 14.0
-			w._rings[w._slot] = Vector4(focus.x + rx, focus.z + rz, 0.0, 0.55 * rain)
+			w._rings[w._slot] = Vector4(focus.x + rx, focus.z + rz, 0.0, 0.24 * rain)
 			w._slot = (w._slot + 1) % Water3D.RINGS
 			break
 
@@ -308,14 +315,14 @@ func _apply_globals_and_materials(focus: Vector3, base_y: float, suppress_outsid
 		_splash_mat.set_shader_parameter("base_y", base_y)
 
 	var o_mist := Iso3D.origin
-	var mist_planes := 1 if q_step <= 2 else _mist_nodes.size()
+	var mist_planes := _mist_nodes.size() if q_step >= 2 else (1 if q_step == 1 else 0)
 	for i in _mist_nodes.size():
 		var mn := _mist_nodes[i]
 		mn.visible = mist_vis > 0.005 and i < mist_planes
 		if mn.visible:
-			mn.position = Vector3(roundf(focus.x), base_y + (0.48 if i == 0 else 1.45), roundf(focus.z))
+			mn.position = Vector3(roundf(focus.x), base_y, roundf(focus.z))
 			_mist_mats[i].set_shader_parameter("origin", Vector2(posmod(o_mist.x, 256), posmod(o_mist.y, 256)))
-			_mist_mats[i].set_shader_parameter("thick", mist_vis * (0.34 if i == 0 else 0.20))
+			_mist_mats[i].set_shader_parameter("thick", mist_vis * (0.38 if i == 0 else 0.22))
 			_mist_mats[i].set_shader_parameter("rain_haze", rain_vis)
 
 
@@ -390,22 +397,28 @@ func _build_visuals() -> void:
 	_splash_node.visible = false
 	add_child(_splash_node)
 
-	# 3. Low atmospheric mist & damp rain haze (2 soft planes).
+	# 3. Terrain-hugging layered atmospheric mist & damp rain haze (2 subdivided sheets).
 	for i in 2:
 		var mi := MeshInstance3D.new()
 		mi.name = "WeatherMist%d" % i
 		var pm := PlaneMesh.new()
-		pm.size = Vector2(44.0, 44.0)
+		pm.size = Vector2(40.0, 40.0)
+		pm.subdivide_width = 64
+		pm.subdivide_depth = 64
 		mi.mesh = pm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = false
 		var m := ShaderMaterial.new()
 		m.shader = SHADER_MIST
-		m.render_priority = 6 + i
+		m.render_priority = -3 + i  # before FrontLayer (1) so faded tree crowns never punch depth holes in ground mist
 		m.set_shader_parameter("far", float(i) * 0.43)
+		m.set_shader_parameter("lift_y", 0.42 if i == 0 else 1.05)
 		if view != null and view.ground != null and view.ground.material != null:
 			m.set_shader_parameter("noise", view.ground.material.get_shader_parameter("noise"))
 			m.set_shader_parameter("has_noise", true)
+			m.set_shader_parameter("heights", view.ground.material.get_shader_parameter("heights"))
+			m.set_shader_parameter("level_high", view.ground.material.get_shader_parameter("level_high"))
+			m.set_shader_parameter("has_heights", true)
 		mi.material_override = m
 		add_child(mi)
 		_mist_nodes.append(mi)

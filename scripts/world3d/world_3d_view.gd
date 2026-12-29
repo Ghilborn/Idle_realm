@@ -30,6 +30,7 @@ const LAYERS := [
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
 	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],
 	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],
+	["Weather3D", "res://scripts/world3d/weather_3d.gd"],
 ]
 ## The game's day starts at dawn: share of the day -> hour on the clock (evening ends at 20, the short night runs to dawn).
 const DAWN := 5.5
@@ -71,7 +72,11 @@ var ground: Ground3D
 var mountains: Mountains3D
 var swamp: SwampLayer
 var lamps: StreetLamps
+var weather: Weather3D
 var _bog := 0.0  # the light was set for this much swamp
+var _w_blend := -1.0
+var _w_flash := -1.0
+var _w_kind := ""
 
 
 static var _wanted := -1
@@ -164,6 +169,8 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 			swamp = layer
 		elif layer is StreetLamps:
 			lamps = layer
+		elif layer is Weather3D:
+			weather = layer
 		layer.setup(self)
 		layers.append(layer)
 		add_child(layer)
@@ -671,8 +678,17 @@ func _set_hour() -> void:
 	var day := float(Life.data()["day_seconds"])
 	var now := 1.0 if hero.in_dungeon() else hour_of((hero.clock + hero.life.day_offset) / day)  # (underground it is always deep night)
 	var bog := swamp.here if swamp != null else 0.0
-	if hour >= 0.0 and absf(now - hour) < HOUR_STEP and absf(bog - _bog) < 0.01:
+	var wb := weather.blend if weather != null else 1.0
+	var wf := weather.lightning_flash if weather != null else 0.0
+	var wk := weather.kind if weather != null else ""
+	if hour >= 0.0 and absf(now - hour) < HOUR_STEP and absf(bog - _bog) < 0.01 and absf(wb - _w_blend) < 0.01 and absf(wf - _w_flash) < 0.01 and wk == _w_kind:
 		return
 	hour = now
 	_bog = bog
-	clock.apply(SwampLayer.dim(clock.at(hour), bog))
+	_w_blend = wb
+	_w_flash = wf
+	_w_kind = wk
+	var lit := SwampLayer.dim(clock.at(hour), bog)
+	if weather != null and not hero.in_dungeon():
+		lit = weather.dim(lit)
+	clock.apply(lit)

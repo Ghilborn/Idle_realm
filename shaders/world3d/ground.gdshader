@@ -583,7 +583,7 @@ void fragment() {
 	if (rain > 0.0) {
 		float low_ = stone >= 0 ? 0.14 * (1.0 - nr.a) : 0.0;
 		float basin = slow.y * 0.42 + (ragged.r - 0.5) * 0.36;
-		pool = smoothstep(0.0, 0.11, rain * 0.27 - 0.34 + basin + fine.r * 0.08 + low_) * step(0.001, edge[first].x);
+		pool = smoothstep(0.0, 0.11, rain * 0.27 - 0.34 + basin + fine.r * 0.08 + low_) * step(0.001, edge[first].x) * smoothstep(0.28, 0.55, rain);
 		if (pool > 0.04 && !blocky) {
 			// Subtle organic raindrop ripples inside puddles (varied scales, soft crests).
 			for (int ri = 0; ri < 2; ri++) {
@@ -674,10 +674,14 @@ void fragment() {
 	pale = dim;
 	sunny = 1.0;
 	if (cloud_shadow > 0.01) {
-		float cl = texture(drifts, c / 48.0 - w3_wind.xy * TIME * 0.0045).r;
-		float cl_mask = smoothstep(-0.08, 0.24, cl) * cloud_shadow * (1.0 - dim * 0.75);
-		sunny *= 1.0 - 0.62 * cl_mask;
-		lit *= 1.0 - 0.24 * cl_mask;
+		// Two drifting cloud-bank octaves sized to dapple a town plaza (warm sunlit breaks vs cool slate cloud shade).
+		vec2 w_drift = w3_wind.xy * TIME * (0.022 + 0.024 * w3_wind.z);
+		float cl1 = texture(drifts, c / 14.0 - w_drift).r;
+		float cl2 = texture(drifts, c / 7.2 - w_drift * 1.45 + vec2(0.37, 0.61)).g;
+		float cl = cl1 * 0.68 + cl2 * 0.32;
+		float cl_mask = smoothstep(-0.04, 0.055, cl) * cloud_shadow * (1.0 - dim * 0.75);
+		sunny *= 1.0 - 0.92 * cl_mask;
+		lit *= mix(vec3(1.0), vec3(0.54, 0.63, 0.84), cl_mask * 0.68);
 	}
 	if (relief >= 0.0 && !blocky) {  // three steps along the pictures towards the sun
 		vec3 to_sun = -w3_sun_dir;

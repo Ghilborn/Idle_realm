@@ -18,6 +18,9 @@ global uniform float w3_voxel;      // voxel look: size of a voxel in units (0.0
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 global uniform vec4 w3_hero;       // the hero's feet (world x, y, z), w > 0 when there is one
 global uniform float w3_rain;      // weather wetness outdoors (0 = dry, 1 = soaked)
+global uniform vec4 w3_wind;       // wind direction, strength, gustiness (Weather3D)
+
+uniform float sign_sway = 0.0;     // 1.0 on hanging shop signs so they swing rigidly from their top bar in w3_wind
 
 uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray lib_nrm : repeat_enable, filter_linear_mipmap_anisotropic;  // normal x, y, roughness, cavity
@@ -73,7 +76,22 @@ varying flat vec2 plane;  // the upright plane through the middle of a piece: ac
 void vertex() {
 	int corner = VERTEX_ID & 3;
 	pane = vec2(float(corner == 1 || corner == 2), float(corner > 1));
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 v_loc = VERTEX;
+	if (sign_sway > 0.5) {
+		float hang = max(-v_loc.y - 0.08, 0.0);
+		if (hang > 0.0) {
+			vec3 piv = MODEL_MATRIX[3].xyz;
+			float seed = fract(sin(dot(piv.xz, vec2(12.9898, 78.233))) * 43758.5453);
+			float gust = 0.55 + 0.45 * sin(TIME * 1.05 - dot(piv.xz, w3_wind.xy) * 0.25 + seed * 6.283);
+			float ang = (sin(TIME * (2.8 + 1.8 * w3_wind.z) + seed * 6.283) * (0.05 + 0.34 * w3_wind.z) + 0.18 * w3_wind.z) * gust;
+			float sa = sin(ang);
+			float ca = cos(ang);
+			vec3 w_dir_loc = normalize((inverse(MODEL_MATRIX) * vec4(w3_wind.x, 0.0, w3_wind.y, 0.0)).xyz + vec3(1e-4, 0.0, 0.0));
+			v_loc += vec3(w_dir_loc.x * sa * hang, (1.0 - ca) * hang, w_dir_loc.z * sa * hang);
+			VERTEX = v_loc;
+		}
+	}
+	world_pos = (MODEL_MATRIX * vec4(v_loc, 1.0)).xyz;
 	air = INSTANCE_CUSTOM;
 	foot = probed ? 0.0 : MODEL_MATRIX[3].y;
 	foot_at = MODEL_MATRIX[3].xyz;

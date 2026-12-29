@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**71 of 149 done**, 1 claimed, 0 waiting for the owner, 3 blocked. About 73 hours of work left.
+**77 of 148 done**, 2 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -35,7 +35,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S1-17 | On the owner's phone | M | S1-15, S1-16, S1-22 | cloud-a | done, commit ef51d43: Owner's Pixel 8: six steps, both taverns, 12 and 22 h, in measurements.md; heat run, scr |
 | [x] | S1-18 | The owner decides (owner approves) | S | S1-17 | cloud-a | approved by the owner: "A mix / 3 / Make it a slider / After making those listed fixes then, phase 2 is approv |
 
-## Stage 2 (36 of 42 done)
+## Stage 2 (42 of 42 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -69,18 +69,18 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-42 | A smithy and a store with everything in its place | M | S2-08, S2-15 | helper-tavern | done, commit 450664f5: Tests: tests/test_w3_stations.gd (old rooms of versions 5 and 8 the same for seeds 7 an |
 | [x] | S2-37 | One corner of the world (owner approves) | S | S2-31 | helper-houses | approved by the owner: "Yes (phase 2 review page, 27 December 2026)" |
 | [x] | S2-39 | The kit in the approved look: timber whole, then the other styles (owner approves) | XL | S2-31 | helper-sandstone | approved by the owner: "All six styles: castle roof all stone, stone roofs in brick and the desert look approv |
-| [!] | S2-40 | Room for a street on the phone | L | S2-25 | helper-view | 28 Dec, all in e33144df, held up only by this task: S2-18 = the real town of seed 9 (owner: 'Yes, use a real s |
+| [x] | S2-40 | Room for a street on the phone | L | S2-25 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). NOT reached: 17 to |
 | [x] | S2-41 | A curb along the town roads (owner approves) | M | S2-04 | helper-light-b | approved by the owner: "2 yes (Curb: use it along all town roads?), 2026-12-25" |
 | [x] | S2-27 | Any house from the kit | L | S2-07, S2-09 | helper-houses | done, commit 20bc093: Commit 20bc093. check_house.py house blacksmith general_store --seeds=5: HOUSE PASS (15  |
 | [x] | S2-15 | Houses in the running game | L | S2-02, S2-06, S2-07, S2-27 | helper-houses | done, commit c9ff0cf: Commit c9ff0cf. w3 test world3d on the pushed state: 53 passed, 0 failed, 4 of them new  |
 | [x] | S2-16 | Things drawn over the world | M | S2-12, S2-15 | helper-houses | done, commit d6bc8bc: Commit d6bc8bc. Tests on the merged state (39fc36e + S2-42): world3d 69 of 69, and taver |
 | [x] | S2-17 | Doors | M | S2-15, S2-35 | coordinator | done, commit 01fe0ba1: Owner's review page, 27 Dec, 22:29: 'Mark everything now indicated no in this document  |
-| [ ] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | - |  |
-| [ ] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | - |  |
-| [ ] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | - |  |
+| [x] | S2-18 | The test street | M | S1-18, S2-07, S2-08, S2-25, S2-27, S2-32, S2-34, S2-37, S2-39, S2-40, S2-42 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). No separate test s |
+| [x] | S2-19 | Life in the street | M | S1-18, S2-18, S2-11, S2-29, S2-36 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). Leaves, moths, spa |
+| [x] | S2-20 | Pictures of places, and the day limits | M | S1-18, S2-18 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). tools/world3d/shot |
 | [x] | S2-21 | Quality steps in the game | M | S2-04, S2-15, S1-15 | helper-houses | done, commit 410f0ae: Pushed as the commit named S2-21 above this one. Tests: world3d 73 of 73, and setting, h |
-| [ ] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | - |  |
-| [ ] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | - |  |
+| [x] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). Measured on the ph |
+| [x] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | coordinator | approved by the owner: "Yes, close phase 2 and move speed to the end" |
 
 ## Stage 3 (12 of 35 done)
 
@@ -98,7 +98,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - |  |
 | [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | Weight 28 Dec, 12 city views of seed 7 at noon, Medium: 94,000 to 205,000 triangles, 78 to 126 draws. Over the |
 | [x] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | coordinator | done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pi |
-| [!] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | gen-stage3 | Villages stand in the new worlds since 49b4aa23 (layout 9 only, off for players): 2 to 5 planned a world in se |
+| [~] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | coordinator | LEFT: fields with crops, scarecrow, hay (one sample first), a lantern at the lane's mouth, pictures judged. Wi |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes  |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Paused by the owner. inn_coach stands at version 5, whole set in the repository, off (waits: true; |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - |  |
@@ -112,7 +112,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - |  |
 | [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - |  |
-| [ ] | S3-29 | Temple and chapel **ready** | L | S1-23 | - |  |
+| [ ] | S3-29 | The temple **ready** | L | S1-23 | - |  |
 | [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - |  |
 | [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - |  |
 | [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
@@ -122,7 +122,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-34 | The art critic walks the world | L | S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09, S3-36 | - |  |
 | [ ] | S3-35 | The new world becomes the game (owner approves) | M | S3-34 | - |  |
 
-## Stage 4 (0 of 14 done)
+## Stage 4 (0 of 13 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -137,8 +137,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S4-09 | Weather | M | S4-04, S4-07 | - |  |
 | [ ] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | - |  |
 | [ ] | S4-11 | Things to gather | M | S4-04 | - |  |
-| [ ] | S4-12 | Creatures and the sockets | L | S3-35 | - |  |
-| [ ] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11, S4-12 | - |  |
+| [ ] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - |  |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
 ## Stage 5 (0 of 35 done)
@@ -172,8 +171,8 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-19 | Furniture you can buy | L | S1-23, S4-14 | - |  |
 | [ ] | S5-20 | The first three homes | L | S5-19, S5-18 | - |  |
 | [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
-| [ ] | S5-22 | Blows and spells | L | S4-14, S4-12 | - |  |
-| [ ] | S5-23 | The hero's own light and traces | M | S4-14, S4-12 | - |  |
+| [ ] | S5-22 | Blows and spells | L | S4-14 | - |  |
+| [ ] | S5-23 | The hero's own light and traces | M | S4-14 | - |  |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [ ] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | - |  |
 | [ ] | S5-26 | Older phones and the size of the game | L | S4-14 | - |  |

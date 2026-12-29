@@ -1,0 +1,385 @@
+{
+  "cr_altar": {
+    "atlas": "cr_monuments",
+    "size": [
+      1.36,
+      1.011,
+      0.875
+    ],
+    "source": "crypt_aaa:cr_monuments",
+    "tris": 748
+  },
+  "cr_angel_statue": {
+    "atlas": "cr_monuments",
+    "size": [
+      0.76,
+      1.613,
+      0.76
+    ],
+    "source": "crypt_aaa:cr_monuments",
+    "tris": 956
+  },
+  "cr_bones": {
+    "atlas": "cr_stubs",
+    "size": [
+      0.498,
+      0.159,
+      0.383
+    ],
+    "source": "crypt_aaa:cr_stubs",
+    "tris": 390
+  },
+  "cr_cage": {
+    "array": "models_out",
+    "layer": 7,
+    "size": [
+      1.386,
+      1.963,
+      1.367
+    ],
+    "source": "owner:cage",
+    "tris": 2700
+  },
+  "cr_candle_cluster": {
+    "atlas": "cr_furnish",
+    "size": [
+      0.27,
+      0.314,
+      0.27
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 776
+  },
+  "cr_chandelier_fallen": {
+    "atlas": "cr_furnish",
+    "size": [
+      0.914,
+      0.317,
+      0.894
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 744
+  },
+  "cr_chest": {
+    "array": "models_in",
+    "layer": 23,
+    "size": [
+      0.949,
+      0.61,
+      0.672
+    ],
+    "source": "owner:chest",
+    "tris": 700
+  },
+  "cr_cobweb": {
+    "atlas": "cr_furnish",
+    "size": [
+      0.426,
+      0.547,
+      0.369
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 204
+  },
+  "cr_corner_stub": {
+    "atlas": "cr_stubs",
+    "size": [
+      0.54,
+      0.47,
+      0.54
+    ],
+    "source": "crypt_aaa:cr_stubs",
+    "tris": 48
+  },
+  "cr_corner_tall": {
+    "atlas": "cr_walls",
+    "size": [
+      0.58,
+      1.61,
+      0.58
+    ],
+    "source": "crypt_aaa:cr_walls",
+    "tris": 356
+  },
+  "cr_floor_grate": {
+    "atlas": "cr_furnish",
+    "size": [
+      1.022,
+      0.055,
+      1.023
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 372
+  },
+  "cr_floor_light": {
+    "atlas": "cr_floor_light",
+    "size": [
+      0.466,
+      1.653,
+      0.465
+    ],
+    "source": "colab_rework:cr_floor_light",
+    "tris": 1796
+  },
+  "cr_floor_medallion": {
+    "atlas": "cr_furnish",
+    "size": [
+      1.807,
+      0.026,
+      1.807
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 728
+  },
+  "cr_iron_rail": {
+    "atlas": "cr_furnish",
+    "size": [
+      1.11,
+      0.85,
+      0.19
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 456
+  },
+  "cr_lantern_wall": {
+    "atlas": "cr_lantern_wall",
+    "size": [
+      0.235,
+      0.579,
+      0.206
+    ],
+    "source": "colab_rework:cr_lantern_wall",
+    "tris": 1200
+  },
+  "cr_pillar_broken": {
+    "atlas": "cr_furnish",
+    "size": [
+      0.808,
+      1.002,
+      0.693
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 424
+  },
+  "cr_pillar_tall": {
+    "atlas": "cr_furnish",
+    "size": [
+      0.62,
+      1.59,
+      0.62
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 388
+  },
+  "cr_rubble": {
+    "atlas": "cr_stubs",
+    "size": [
+      0.61,
+      0.196,
+      0.693
+    ],
+    "source": "crypt_aaa:cr_stubs",
+    "tris": 510
+  },
+  "cr_sarcophagus": {
+    "atlas": "cr_furnish",
+    "size": [
+      1.38,
+      0.81,
+      0.815
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 1772
+  },
+  "cr_sarcophagus_open": {
+    "atlas": "cr_furnish",
+    "size": [
+      1.503,
+      0.748,
+      1.09
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 1482
+  },
+  "cr_shackles": {
+    "atlas": "cr_shackles",
+    "size": [
+      0.182,
+      0.563,
+      0.114
+    ],
+    "source": "colab_rework:cr_shackles",
+    "tris": 900
+  },
+  "cr_skull_mounted": {
+    "atlas": "cr_skull_mounted",
+    "size": [
+      0.44,
+      0.622,
+      0.214
+    ],
+    "source": "colab_rework:cr_skull_mounted",
+    "tris": 1100
+  },
+  "cr_stairs_down": {
+    "atlas": "cr_monuments",
+    "size": [
+      1.18,
+      0.559,
+      1.095
+    ],
+    "source": "crypt_aaa:cr_monuments",
+    "tris": 552
+  },
+  "cr_stairs_up": {
+    "atlas": "cr_monuments",
+    "size": [
+      1.21,
+      1.136,
+      1.097
+    ],
+    "source": "crypt_aaa:cr_monuments",
+    "tris": 840
+  },
+  "cr_stub_1": {
+    "atlas": "cr_stubs",
+    "size": [
+      1.032,
+      0.497,
+      0.426
+    ],
+    "source": "crypt_aaa:cr_stubs",
+    "tris": 480
+  },
+  "cr_stub_2": {
+    "atlas": "cr_stubs",
+    "size": [
+      1.032,
+      0.524,
+      0.416
+    ],
+    "source": "crypt_aaa:cr_stubs",
+    "tris": 360
+  },
+  "cr_stub_rubble": {
+    "atlas": "cr_stubs",
+    "size": [
+      1.032,
+      0.419,
+      0.643
+    ],
+    "source": "crypt_aaa:cr_stubs",
+    "tris": 750
+  },
+  "cr_throne": {
+    "atlas": "cr_monuments",
+    "size": [
+      1.74,
+      2.253,
+      1.563
+    ],
+    "source": "crypt_aaa:cr_monuments",
+    "tris": 2084
+  },
+  "cr_torch_wall": {
+    "array": "models_in",
+    "layer": 28,
+    "size": [
+      0.153,
+      0.7,
+      0.159
+    ],
+    "source": "owner:torch_wall",
+    "tris": 299
+  },
+  "cr_urns": {
+    "atlas": "cr_furnish",
+    "size": [
+      0.52,
+      0.46,
+      0.376
+    ],
+    "source": "crypt_aaa:cr_furnish",
+    "tris": 560
+  },
+  "cr_wall_alcove": {
+    "atlas": "cr_walls",
+    "size": [
+      1.08,
+      1.695,
+      0.543
+    ],
+    "source": "crypt_aaa:cr_walls",
+    "tris": 2256
+  },
+  "cr_wall_arch": {
+    "atlas": "cr_walls",
+    "size": [
+      1.08,
+      1.694,
+      0.543
+    ],
+    "source": "crypt_aaa:cr_walls",
+    "tris": 1860
+  },
+  "cr_wall_broken": {
+    "atlas": "cr_walls",
+    "size": [
+      1.032,
+      1.404,
+      0.478
+    ],
+    "source": "crypt_aaa:cr_walls",
+    "tris": 1140
+  },
+  "cr_wall_grille": {
+    "atlas": "cr_walls",
+    "size": [
+      1.08,
+      1.692,
+      0.537
+    ],
+    "source": "crypt_aaa:cr_walls",
+    "tris": 2096
+  },
+  "cr_wall_niche_bones": {
+    "atlas": "cr_walls",
+    "size": [
+      1.08,
+      1.694,
+      0.541
+    ],
+    "source": "crypt_aaa:cr_walls",
+    "tris": 3350
+  },
+  "cr_wall_plain_1": {
+    "atlas": "cr_walls",
+    "size": [
+      1.032,
+      1.694,
+      0.463
+    ],
+    "source": "crypt_aaa:cr_walls",
+    "tris": 1380
+  },
+  "cr_wall_plain_2": {
+    "atlas": "cr_walls",
+    "size": [
+      1.032,
+      1.679,
+      0.487
+    ],
+    "source": "crypt_aaa:cr_walls",
+    "tris": 1440
+  },
+  "cr_wall_plain_3": {
+    "atlas": "cr_walls",
+    "size": [
+      1.032,
+      1.699,
+      0.481
+    ],
+    "source": "crypt_aaa:cr_walls",
+    "tris": 1440
+  }
+}

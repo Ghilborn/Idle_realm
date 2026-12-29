@@ -37,6 +37,11 @@ func townsfolk() -> void:
 	_check(seen.size() > 20, "residents look different (%d of 30)" % seen.size())
 	var miner := HeroSprites.build_cached([String(PeopleLook.townsperson("miner", false, 1)["outfit"])] as Array[String], "")
 	_check(miner.has_animation("swing_se") and miner.get_frame_count("swing_se") > 6, "miners swing their pick")
+	var clips := HeroSprites.clips_of(String(PeopleLook.townsperson("miner", false, 1)["outfit"]), false)  # (the 3D view keeps only the time of them)
+	_check(clips.get_animation_names().size() == miner.get_animation_names().size(), "the clear clips are as many as the drawn ones")
+	for anim in miner.get_animation_names():
+		_check(clips.has_animation(anim) and clips.get_frame_count(anim) == miner.get_frame_count(anim) and is_equal_approx(clips.get_animation_speed(anim), miner.get_animation_speed(anim))
+				and clips.get_animation_loop(anim) == miner.get_animation_loop(anim), "clear clip %s as long as the drawn one" % anim)
 
 
 ## The hero's own hair and outfits offered at creation, and their hair and skin kept.

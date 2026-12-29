@@ -1,0 +1,65 @@
+{
+  "mi_rail_straight": {
+    "albedo": "mi_rail_straight_col.png",
+    "nrm": "mi_rail_straight_nrm.png",
+    "size": [
+      0.609,
+      0.088,
+      1.004
+    ],
+    "source": "colab_rework:mi_rail_straight",
+    "tris": 1799
+  },
+  "mi_rail_turn": {
+    "albedo": "mi_rail_turn_col.png",
+    "nrm": "mi_rail_turn_nrm.png",
+    "size": [
+      0.865,
+      0.088,
+      0.876
+    ],
+    "source": "colab_rework:mi_rail_turn",
+    "tris": 2400
+  },
+  "mi_torch_wall": {
+    "albedo": "mi_torch_wall_col.png",
+    "flame_local_godot": [
+      0.0,
+      0.3082,
+      0.2419
+    ],
+    "nrm": "mi_torch_wall_nrm.png",
+    "size": [
+      0.201,
+      0.736,
+      0.424
+    ],
+    "source": "colab_rework:mi_torch_wall",
+    "tris": 1600
+  },
+  "st_dirt_pile": {
+    "array": "models_fine",
+    "source": "owner_world3d:st_dirt_pile",
+    "untouched": true
+  },
+  "st_mine_beam": {
+    "array": "models_out",
+    "source": "owner_world3d:st_mine_beam",
+    "untouched": true
+  },
+  "st_mine_cart": {
+    "array": "models_fine",
+    "source": "owner_world3d:st_mine_cart",
+    "untouched": true
+  },
+  "st_rock_pile_a": {
+    "array": "models_out",
+    "source": "owner_world3d:st_rock_pile_a",
+    "untouched": true
+  },
+  "st_rock_pile_b": {
+    "array": "models_out",
+    "source": "owner_world3d:st_rock_pile_b",
+    "untouched": true
+  }
+}

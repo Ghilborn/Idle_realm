@@ -69,6 +69,9 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-27 | **From `main` only the weapon tiers and the fix for the sliding feet come over.** No new trees, mushroom trees or plants |
 | 2026-12-27, late | **Approved:** the garden tavern version 6 and the counters in the shops. City and castle walls are switched on. The mountains are version 6 everywhere, in sandstone in the desert ("All mountains should be v6"), and on |
 | 2026-12-27 | **The coordinator makes all models.** Owner: "None. You do all". The order: walls first. A test build for the phone goes to GitHub "as private draft" |
+| 2026-12-28 | **Underground is in `world3d`** ("Yes, bring it in"). Its fires keep the rules of the towns through `PlaceFires` (`scripts/world3d/place_fires.gd`): a lamp and its flame flicker together, solid things throw shadows, lanterns are out by day. No single pillars in crypts, no snow in the weather |
+| 2026-12-28 | **Phase 2 is closed, and the speed work moves to the end.** Owner: "Yes, close phase 2 and move speed to the end". No phone speed run holds a task up before S5-26, which does all of it (S2-40, S2-22 and the phone part of S3-33). Triangles and draws of every new piece are still counted when it is made |
+| 2026-12-28 | **No chapel in villages. Creatures (S4-12) are out of this plan.** Owner: "hold off on the creatures for phase 4. You can remove that. I'm going to be doing that as a separate project afterwards." Animals and enemies stay as they are until then. After that: finish phase 3 |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.
@@ -522,7 +525,7 @@ Measured by `PerfProbe` (S1-15) on the owner's phone, after two minutes of play 
 
 | Part | MB in the APK |
 |---|---|
-| 14 finished sets: 4 taverns, 2 inns, 3 villas, 3 guilds, temple with chapel, castle (two plans; the tavern measured 14 MB, the castle counted twice) | 220 |
+| 14 finished sets: 4 taverns, 2 inns, 3 villas, 3 guilds, temple, castle (two plans; the tavern measured 14 MB, the castle counted twice) | 220 |
 | 3 desert sets (tavern, temple, villa) and 6 desert shells | 60 |
 | Kit pieces in six styles with desert add-ons (63 pieces measured 0.8 MB; about 1,100 models) | 35 |
 | Texture library and the three model arrays | 135 |
@@ -606,7 +609,7 @@ The owner chose a mix on 2026-12-25 (section 1). `SetCatalogue` is asked first, 
 
 | Finished sets | From the kit |
 |---|---|
-| taverns, inns, villas, castle, the three guilds, temple (chapel in villages) | homes, shacks, manors, all trades, bank, barracks, jail, hospital, fighting pit, stables, warehouses, farm buildings, the hero's homes except the villa |
+| taverns, inns, villas, castle, the three guilds, temple | homes, shacks, manors, all trades, bank, barracks, jail, hospital, fighting pit, stables, warehouses, farm buildings, the hero's homes except the villa |
 | desert: tavern, temple, villa; a desert shell for inns, guilds, castle | desert: everything else, with the add-ons of S5-30 |
 
 The owner named taverns, inns, guilds, temple, castle and villa as finished, homes and shops as kit. Buildings that fit neither word (manor, bank, barracks, jail, hospital, fighting pit, farm) were put with the kit by us, the cheaper way; any of them can be made a finished set if the owner wishes.

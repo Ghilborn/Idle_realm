@@ -7284,17 +7284,9 @@ func _test_dungeon_crypt_kit() -> void:
 				_check(int(b_kinds.get("brazier", 0)) >= 2, "%s boss chamber needs flanking braziers (got %d)" % [dtype, int(b_kinds.get("brazier", 0))])
 				_check(int(b_kinds.get("altar", 0)) >= 1, "%s boss chamber needs altar framing boss chest" % dtype)
 				_check(int(b_kinds.get("sarcophagus", 0)) >= 1, "%s boss chamber needs sarcophagus framing boss chest" % dtype)
-				_check(int(b_kinds.get("pillar_tall", 0)) >= 2, "%s grand boss chamber needs colonnade pillar_tall accents (got %d)" % [dtype, int(b_kinds.get("pillar_tall", 0))])
 				_check(boss_lit >= 2, "%s boss chamber needs extra back-wall torches/lit alcoves (got %d)" % [dtype, boss_lit])
 
-			# Grand regular hall colonnade verification.
-			var grand_pillars := 0
-			for pr: Dictionary in props:
-				if bool(pr["blocks"]) and not bool(pr.get("boss", false)) and String(pr["kind"]) == "pillar_tall":
-					var pr_r: Rect2i = room_cells[pr["cell"]]
-					if pr_r.size.x >= 10 and pr_r.size.y >= 10:
-						grand_pillars += 1
-			_check(grand_pillars >= 2, "%s L%d grand regular halls should have symmetrical pillar_tall colonnades (got %d)" % [dtype, lvl, grand_pillars])
+			_check(not props.any(func(pr: Dictionary) -> bool: return String(pr["kind"]).begins_with("pillar_")), "%s L%d has a pillar standing alone (owner, 2026-12-28: none)" % [dtype, lvl])
 
 	# Multi-seed placement reliability sweep across 30 seeds (meadow_crypt, crypt, tomb) â€”
 	# guarantees grand halls, grand boss rooms, bounds safety, and 100% walkability without truncation.

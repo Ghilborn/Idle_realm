@@ -15,6 +15,8 @@ const FAR_USEC := 1200  # for chunks that nobody sees yet
 const LAYERS := [
 	["Mountains3D", "res://scripts/world3d/mountains_3d.gd"],  # (first: the ground asks it how high its ledges lie)
 	["Ground3D", "res://scripts/world3d/ground_3d.gd"],
+	["Cave3D", "res://scripts/world3d/cave_3d.gd"],
+	["Crypt3D", "res://scripts/world3d/crypt_3d.gd"],
 	["Water3D", "res://scripts/world3d/water_3d.gd"],
 	["RockLayer", "res://scripts/world3d/rock_layer.gd"],
 	["ScatterLayer", "res://scripts/world3d/scatter_layer.gd"],
@@ -23,6 +25,7 @@ const LAYERS := [
 	["StreetLamps", "res://scripts/world3d/street_lamps.gd"],
 	["SetLayer", "res://scripts/world3d/set_layer.gd"],
 	["WallLayer", "res://scripts/world3d/wall_layer.gd"],  # (before PieceLayer, whose blocks stand for walls without it)
+	["PoiLayer", "res://scripts/world3d/poi_layer.gd"],
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
 	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],

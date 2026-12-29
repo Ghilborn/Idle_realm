@@ -347,7 +347,7 @@ owns: `scripts/world3d/cave_3d.gd`, `shaders/world3d/cave.gdshader`, `data/world
 size: XL
 gate: -
 
-**Owner's answers, 27 December, evening:** The other agent is still working on it (`agent/underground`). Don't merge. The entrances outside are S5-07.
+**Owner's answers, 27 December, evening:** **28 December:** the finished work of `agent/underground` (6651683d) is in `world3d` on the owner's word; what was approved is in `handover/underground/HANDOVER.md`. The board can't close it before S4-14. The entrances outside are S5-07.
 
 **Goal** Tunnels and caverns with organic walls, made for any generated layout.
 
@@ -373,7 +373,7 @@ owns: `tools/world3d/pieces/mine.py`, `assets/world3d/pieces/mi_*`, `data/world3
 size: L
 gate: owner
 
-**Owner's answers, 27 December, evening:** The other agent is still working on it (`agent/underground`). Don't merge.
+**Owner's answers, 27 December, evening:** **28 December:** the finished work of `agent/underground` (6651683d) is in `world3d` on the owner's word; what was approved is in `handover/underground/HANDOVER.md`. The board can't close it before S4-14.
 
 **Goal** Lantern light on wet rock, rails, ore that glints: the mine of the proposal.
 
@@ -397,7 +397,7 @@ owns: `scripts/world3d/crypt_3d.gd`, `tools/world3d/pieces/crypt.py`, `assets/wo
 size: L
 gate: -
 
-**Owner's answers, 27 December, evening:** The other agent is still working on it (`agent/underground`). Don't merge.
+**Owner's answers, 27 December, evening:** **28 December:** the finished work of `agent/underground` (6651683d) is in `world3d` on the owner's word; what was approved is in `handover/underground/HANDOVER.md`. The board can't close it before S4-14.
 
 **Goal** Built underground halls: old stone, candles, dust.
 
@@ -459,7 +459,7 @@ owns: `tools/world3d/pieces/graveyard.py`, `assets/world3d/pieces/gy_*`, `data/w
 size: L
 gate: -
 
-**Owner's answers, 27 December, evening:** The other agent is still working on it (`agent/underground`). Don't merge.
+**Owner's answers, 27 December, evening:** **28 December:** the finished work of `agent/underground` (6651683d) is in `world3d` on the owner's word; what was approved is in `handover/underground/HANDOVER.md`. The board can't close it before S4-14.
 
 **Goal** A graveyard at midnight that makes you slow down.
 
@@ -596,7 +596,7 @@ gate: -
 ---
 
 ### S5-22 Blows and spells
-needs: S4-14, S4-12
+needs: S4-14
 owns: `scripts/world3d/combat_fx.gd`, `shaders/world3d/spell_*.gdshader`, `assets/world3d/fx/sp_*`, `data/world3d/spells3d.json`
 size: L
 gate: -
@@ -618,7 +618,7 @@ gate: -
 ---
 
 ### S5-23 The hero's own light and traces
-needs: S4-14, S4-12
+needs: S4-14
 owns: `scripts/world3d/hero_fx.gd`, `scripts/world3d/actor_3d.gd`
 size: M
 gate: -
@@ -683,6 +683,8 @@ needs: S4-14
 owns: `data/world3d/quality.json`, `scripts/world3d/quality_3d.gd`, `export_presets.cfg`, `docs/plans/world_rebuild/measurements.md`
 size: L
 gate: -
+
+**Owner, 28 December:** "close phase 2 and move speed to the end". This task now also holds what S2-40 (room on the phone), S2-22 (the street on the phone) and S3-33 (the town on the phone) left open. Start from the last Pixel 8 run at Medium in `measurements.md`: 17 to 21 frames a second, the goal is 30 steady; the app's speed test (`StreetTest`) lists what each part costs. Known to be too heavy besides: the graveyard (685,000 to 744,000 triangles), rails in mines, streets at dusk.
 
 **Goal** Low and Medium are a good game too, and the download is as small as it can be.
 

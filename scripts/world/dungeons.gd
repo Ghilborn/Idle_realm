@@ -500,19 +500,143 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 			chain.append(left.pop_front())
 
 	var floor_cells := {}
-	for r in chain:
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				floor_cells[Vector2i(x, y)] = true
-	for i in range(1, chain.size()):
-		_corridor(floor_cells, chain[i - 1].get_center(), chain[i].get_center(), corridor, rng)
-	# A loop or two so it isn't a single line.
-	for _l in rng.randi_range(0, 2):
-		if chain.size() > 3:
-			var a := rng.randi_range(0, chain.size() - 1)
-			var b := rng.randi_range(0, chain.size() - 1)
-			if absi(a - b) > 1:
-				_corridor(floor_cells, chain[a].get_center(), chain[b].get_center(), 1, rng)
+	var crypt_dead_ends: Array[Rect2i] = []
+	if style == "crypt" and chain.size() >= 3:
+		# Branching catacomb layout: a compact main spine (arrival -> halls -> down/boss),
+		# side-wing rooms off intermediate halls, and dedicated dead-end treasure vaults!
+		var spine_max := clampi(chain.size() - 1, 4, 6)
+		var spine: Array[Rect2i] = [chain[0]]
+		var extra_pool: Array[Rect2i] = []
+		var middle: Array[Rect2i] = []
+		for i in range(1, chain.size() - 1):
+			middle.append(chain[i])
+		var keep_mid := mini(middle.size(), spine_max - 2)
+		# Prefer grand halls along the main spine so players traverse dramatic vaulted rooms
+		var grand_mid: Array[Rect2i] = []
+		var small_mid: Array[Rect2i] = []
+		for mr: Rect2i in middle:
+			if mr.size.x >= grand_min and mr.size.y >= grand_min:
+				grand_mid.append(mr)
+			else:
+				small_mid.append(mr)
+		var chosen_mid: Array[Rect2i] = []
+		for gr: Rect2i in grand_mid:
+			if chosen_mid.size() < keep_mid:
+				chosen_mid.append(gr)
+			else:
+				extra_pool.append(gr)
+		for sr: Rect2i in small_mid:
+			if chosen_mid.size() < keep_mid:
+				chosen_mid.append(sr)
+			else:
+				extra_pool.append(sr)
+		# Re-order chosen spine middle rooms nearest-neighbour from arrival to exit/boss
+		var rem_mid := chosen_mid.duplicate()
+		while not rem_mid.is_empty():
+			var prev_c := spine[spine.size() - 1].get_center()
+			rem_mid.sort_custom(func(a: Rect2i, b: Rect2i) -> bool: return Vector2(a.get_center() - prev_c).length() < Vector2(b.get_center() - prev_c).length())
+			spine.append(rem_mid.pop_front())
+		var end_room: Rect2i = chain[chain.size() - 1]
+		spine.append(end_room)
+
+		var all_rooms: Array[Rect2i] = spine.duplicate()
+		var side_rooms: Array[Rect2i] = []
+		for r: Rect2i in all_rooms:
+			_fill_room(floor_cells, r)
+		for i in range(1, spine.size()):
+			_corridor(floor_cells, spine[i - 1].get_center(), spine[i].get_center(), corridor, rng)
+
+		# Attach any non-spine initial rooms as branching side wings off intermediate spine rooms
+		for er: Rect2i in extra_pool:
+			var best_pi := 1
+			var best_d := 1e9
+			for pi in range(1, maxi(2, spine.size() - 1)):
+				var dd := Vector2(er.get_center() - spine[pi].get_center()).length()
+				if dd < best_d:
+					best_d = dd
+					best_pi = pi
+			_fill_room(floor_cells, er)
+			_corridor(floor_cells, spine[best_pi].get_center(), er.get_center(), corridor, rng)
+			all_rooms.append(er)
+			side_rooms.append(er)
+
+		# Sprout 2-3 new branching side chambers (6x6..9x9) off multiple sides of spine halls
+		var side_want := rng.randi_range(2, 3)
+		var anchors: Array[Rect2i] = []
+		for pi in range(1, spine.size() - 1):
+			anchors.append(spine[pi])
+		if anchors.is_empty():
+			anchors.append(spine[0])
+		for si in side_want:
+			var anc: Rect2i = anchors[(si + rng.randi_range(0, anchors.size() - 1)) % anchors.size()]
+			var placed := _try_place_crypt_branch(floor_cells, all_rooms, anc, o, size, 6, 9, corridor, rng)
+			if placed.has_area():
+				all_rooms.append(placed)
+				side_rooms.append(placed)
+
+		# One optional shortcut loop between nearby spine/side rooms (placed BEFORE dead-end vaults so
+		# dead-end treasure vaults can NEVER be intersected or turned into pass-through rooms!)
+		var loop_pool: Array[Rect2i] = []
+		for pi in range(1, spine.size() - 1):
+			loop_pool.append(spine[pi])
+		for sr: Rect2i in side_rooms:
+			loop_pool.append(sr)
+		if loop_pool.size() >= 3 and rng.randf() < 0.70:
+			var best_a := -1
+			var best_b := -1
+			var best_ld := 28.0
+			for a in loop_pool.size():
+				for b in range(a + 2, loop_pool.size()):
+					var dd := Vector2(loop_pool[a].get_center() - loop_pool[b].get_center()).length()
+					if dd < best_ld and dd >= 10.0:
+						best_ld = dd
+						best_a = a
+						best_b = b
+			if best_a >= 0:
+				_corridor(floor_cells, loop_pool[best_a].get_center(), loop_pool[best_b].get_center(), corridor, rng)
+
+		# Sprout 3-4 dedicated dead-end treasure vaults (6x6..7x7) off side rooms and spine halls!
+		# Prefer extending off side_rooms first (creating multi-room side wings ending in treasure!),
+		# plus direct alcoves off spine halls. Because they're placed last with clean corridor collision checks,
+		# every single treasure vault is guaranteed to be a true single-entry dead-end!
+		var vault_want := rng.randi_range(3, 4)
+		var vault_anchors: Array[Rect2i] = []
+		for sr: Rect2i in side_rooms:
+			vault_anchors.append(sr)
+		for pi in range(1, spine.size() - 1):
+			vault_anchors.append(spine[pi])
+		vault_anchors.append(spine[0])
+		for vi in vault_want:
+			var got := Rect2i()
+			for ai in vault_anchors.size():
+				var anc: Rect2i = vault_anchors[(vi + ai) % vault_anchors.size()]
+				got = _try_place_crypt_branch(floor_cells, all_rooms, anc, o, size, 6, 7, corridor, rng)
+				if got.has_area():
+					all_rooms.append(got)
+					crypt_dead_ends.append(got)
+					break
+
+		# Rebuild `chain` with arrival room FIRST (index 0) and down/boss room LAST (index -1)
+		chain = [spine[0]]
+		for pi in range(1, spine.size() - 1):
+			chain.append(spine[pi])
+		for sr: Rect2i in side_rooms:
+			chain.append(sr)
+		for vr: Rect2i in crypt_dead_ends:
+			chain.append(vr)
+		chain.append(end_room)
+	else:
+		for r in chain:
+			_fill_room(floor_cells, r)
+		for i in range(1, chain.size()):
+			_corridor(floor_cells, chain[i - 1].get_center(), chain[i].get_center(), corridor, rng)
+		# A loop or two so it isn't a single line.
+		for _l in rng.randi_range(0, 2):
+			if chain.size() > 3:
+				var a := rng.randi_range(0, chain.size() - 1)
+				var b := rng.randi_range(0, chain.size() - 1)
+				if absi(a - b) > 1:
+					_corridor(floor_cells, chain[a].get_center(), chain[b].get_center(), 1, rng)
 
 	# Cave-style dungeons (mines, caves, swamp_cave): no built walls, just ragged cave ground grown
 	# out round the rooms and tunnels. Mine stalagmites stay strictly `mineable`.
@@ -574,11 +698,15 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 	elif String(spec.get("boss", "")) != "":
 		layout["boss_room"] = last_room
 
-	# Chests in random rooms (never the arrival room), plus the boss's chest.
+	# Chests: in crypts, reward players for exploring dead-end treasure vaults (1 chest per vault);
+	# otherwise place in random rooms (never the arrival room), plus the boss's chest.
 	var cs: Dictionary = data().get("chests", {})
 	var per: Array = cs.get("per_level", [1, 3])
 	var locked_chance := float(cs.get("locked_chance", 0.3)) + float(cs.get("locked_per_level", 0.15)) * (lvl - 1)
-	if chain.size() > 1:
+	if style == "crypt" and not crypt_dead_ends.is_empty():
+		for vr: Rect2i in crypt_dead_ends:
+			_add_chest(layout, vr, rng.randf() < locked_chance, false, rng)
+	elif chain.size() > 1:
 		for i in rng.randi_range(int(per[0]), int(per[1])):
 			var room := chain[rng.randi_range(1, chain.size() - 1)]
 			_add_chest(layout, room, rng.randf() < locked_chance, false, rng)
@@ -911,6 +1039,91 @@ func _add_chest(layout: Dictionary, room: Rect2i, locked: bool, boss: bool, rng:
 		return
 
 
+static func _fill_room(floor_cells: Dictionary, r: Rect2i) -> void:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			floor_cells[Vector2i(x, y)] = true
+
+
+## Places a branching side chamber or dead-end treasure vault off one cardinal side of `anchor`,
+## connected by a clean straight 2-wide corridor that never cuts through another room or existing corridor!
+static func _try_place_crypt_branch(floor_cells: Dictionary, all_rooms: Array[Rect2i], anchor: Rect2i,
+		o: Vector2i, size: int, min_dim: int, max_dim: int, corridor: int, rng: RandomNumberGenerator) -> Rect2i:
+	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for i in range(dirs.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp := dirs[i]
+		dirs[i] = dirs[j]
+		dirs[j] = tmp
+	var bounds := Rect2i(o + Vector2i(3, 3), Vector2i(size - 6, size - 6))
+	for _attempt in 18:
+		var d: Vector2i = dirs[_attempt % dirs.size()]
+		var w := rng.randi_range(min_dim, max_dim)
+		var h := rng.randi_range(min_dim, max_dim)
+		var gap := rng.randi_range(4, 10)
+		var ac := anchor.get_center()
+		var pos := Vector2i.ZERO
+		if d.x > 0:
+			pos = Vector2i(anchor.end.x + gap, ac.y - h / 2 + rng.randi_range(-2, 2))
+		elif d.x < 0:
+			pos = Vector2i(anchor.position.x - gap - w, ac.y - h / 2 + rng.randi_range(-2, 2))
+		elif d.y > 0:
+			pos = Vector2i(ac.x - w / 2 + rng.randi_range(-2, 2), anchor.end.y + gap)
+		else:
+			pos = Vector2i(ac.x - w / 2 + rng.randi_range(-2, 2), anchor.position.y - gap - h)
+		var cand := Rect2i(pos, Vector2i(w, h))
+		if not bounds.encloses(cand):
+			continue
+		if all_rooms.any(func(x: Rect2i) -> bool: return x.grow(2).intersects(cand)):
+			continue
+		# Ensure a clean straight corridor strictly between `anchor` and `cand` does not touch existing corridors/rooms
+		var overlap_x0 := maxi(anchor.position.x + 1, cand.position.x + 1)
+		var overlap_x1 := mini(anchor.end.x - 2, cand.end.x - 2)
+		var overlap_y0 := maxi(anchor.position.y + 1, cand.position.y + 1)
+		var overlap_y1 := mini(anchor.end.y - 2, cand.end.y - 2)
+		var seg_a := Vector2i.ZERO
+		var seg_b := Vector2i.ZERO
+		if d.x != 0:
+			if overlap_y1 - overlap_y0 < corridor:
+				continue
+			var cy := clampi(ac.y, overlap_y0, overlap_y1 - corridor + 1)
+			seg_a = Vector2i(anchor.end.x if d.x > 0 else anchor.position.x - 1, cy)
+			seg_b = Vector2i(cand.position.x - 1 if d.x > 0 else cand.end.x, cy)
+		else:
+			if overlap_x1 - overlap_x0 < corridor:
+				continue
+			var cx := clampi(ac.x, overlap_x0, overlap_x1 - corridor + 1)
+			seg_a = Vector2i(cx, anchor.end.y if d.y > 0 else anchor.position.y - 1)
+			seg_b = Vector2i(cx, cand.position.y - 1 if d.y > 0 else cand.end.y)
+		# Verify the corridor strip + 1-tile side buffer doesn't hit any existing floor cell (keeps dead-ends clean!)
+		var step := Vector2i(signi(seg_b.x - seg_a.x), signi(seg_b.y - seg_a.y))
+		var perp := Vector2i(0, 1) if d.x != 0 else Vector2i(1, 0)
+		var blocked := false
+		var cur := seg_a
+		while true:
+			for wi in range(-1, corridor + 1):
+				var probe := cur + perp * wi
+				if floor_cells.has(probe):
+					blocked = true
+					break
+			if blocked or cur == seg_b:
+				break
+			cur += step
+		if blocked:
+			continue
+		# Commit room + straight connecting corridor!
+		_fill_room(floor_cells, cand)
+		cur = seg_a
+		while true:
+			for wi in corridor:
+				floor_cells[cur + perp * wi] = true
+			if cur == seg_b:
+				break
+			cur += step
+		return cand
+	return Rect2i()
+
+
 static func _corridor(floor_cells: Dictionary, a: Vector2i, b: Vector2i, width: int, rng: RandomNumberGenerator) -> void:
 	var corner := Vector2i(b.x, a.y) if rng.randf() < 0.5 else Vector2i(a.x, b.y)
 	for seg: Array in [[a, corner], [corner, b]]:
@@ -1127,6 +1340,10 @@ static func _build_crypt_layout(layout: Dictionary) -> void:
 
 	layout["wall_edges"] = wall_edges
 	layout["wall_corners"] = wall_corners
+	for i in range(crypt_props.size() - 1, -1, -1):  # no pillars that stand alone (owner, 2026-12-28); the rest was placed round them and stays where it is
+		if String(crypt_props[i].kind).begins_with("pillar_"):
+			blocking_cells.erase(crypt_props[i].cell)
+			crypt_props.remove_at(i)
 	layout["crypt_props"] = crypt_props
 	layout["blocking_cells"] = blocking_cells
 

@@ -32,6 +32,11 @@ static func dress_book() -> Dictionary:
 	return _dress
 
 
+## Whether things that stand in great numbers use their light mesh (<name>_lo): below High.
+static func lighter() -> bool:
+	return Quality3D.step < 4
+
+
 static func mesh_of(id: String, at_level := 0) -> Mesh:
 	id = id.replace("campfire_lit", "campfire_out")  # (the flames of the old model are solid: the logs alone, under a real fire)
 	if not _meshes.has(id):

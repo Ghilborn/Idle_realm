@@ -87,14 +87,14 @@ func _run() -> void:
 		stats["clear"] = _perf()
 		print("WEATHER_SHOT clear ", JSON.stringify(stats["clear"]))
 
-	# --- STATE 2: CLOUDY (Daytime sweeping cumulus cloud shadows, 13.5h, 44 frames) ---
+	# --- STATE 2: CLOUDY (Daytime sweeping cumulus cloud shadows, 13.5h, 72 frames showing full cloud crossing plaza!) ---
 	if _want(only, "cloudy"):
 		weather.forced_kind = "cloudy"
 		weather.set_weather("cloudy", true)
 		view.hour = -1.0
 		view._set_hour()
-		stats["cloudy"] = await _capture_seq(view, weather, base, "cloudy", 44, 20, Rect2i(140, 420, 680, 760), func(_f: int) -> void:
-			weather.step(dt * 2.2)
+		stats["cloudy"] = await _capture_seq(view, weather, base, "cloudy", 72, 32, Rect2i(140, 420, 680, 760), func(_f: int) -> void:
+			weather.step(dt)
 		)
 
 	# --- STATE 3: MIST (Dusk/Evening terrain-hugging atmospheric mist + lantern halos, 19.3h, 36 frames) ---
@@ -119,17 +119,18 @@ func _run() -> void:
 			weather.step(dt)
 		)
 
-	# --- STATE 5: STORM (Night fierce downpour + long rolling wind gusts + hanging sign + lightning flash, 22.0h, 54 frames) ---
+	# --- STATE 5: STORM (Night fierce downpour + full 4-second held wind gust + lightning flash, 22.0h, 110 frames = 5.0s!) ---
 	if _want(only, "storm"):
 		await _set_hour_only(view, hero, 22.0)
 		weather.forced_kind = "storm"
 		weather.set_weather("storm", true)
+		weather._time = 0.0  # start right at gust onset so GIF shows ramp -> 3.8s held bent & shaking -> release!
 		view.hour = -1.0
 		view._set_hour()
-		stats["storm"] = await _capture_seq(view, weather, base, "storm", 54, 22, Rect2i(360, 560, 680, 760), func(f: int) -> void:
-			if f == 21:
+		stats["storm"] = await _capture_seq(view, weather, base, "storm", 110, 42, Rect2i(260, 560, 720, 820), func(f: int) -> void:
+			if f == 41:
 				weather.trigger_lightning()
-			weather.step(dt * 1.25)
+			weather.step(dt)
 			view._set_hour()
 		)
 

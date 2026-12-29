@@ -1983,6 +1983,10 @@
    [
     "2026-12-28 17:41",
     "Wheat field sample (crops_3d.gd, crop.gdshader) and the owner's six outdoor models made new (tools/world3d/fine/farm.py) shown 2026-12-28, wait for the owner's word; no birds in planted fields (owner). Left: vegetables, corn, fields for villages, scarecrow, lantern at the lane's mouth."
+   ],
+   [
+    "2026-12-28 18:00",
+    "Wheat version 2 after the owner's no to version 1 (too low in quality, the edges too): tufts are pictures of modelled ears (tools/world3d/fine/wheat.py), wheat stands in grass, other fields have furrows (ground kinds 29, 30), long grass at every edge. Waits for the owner's word."
    ]
   ]
  },

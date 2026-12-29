@@ -519,14 +519,22 @@ void fragment() {
 		wet = mix(wet, edge[leaf].x, t);
 		relief = t > 0.5 ? -1.0 : relief;
 	}
+	if (leaf == 29 || leaf == 30) {  // a ploughed field: its earth lies in backs, two on a cell, crumbling and never quite straight
+		float x = ((leaf == 29 ? c.y : c.x) + fine.g * 0.16 + (ragged.g - 0.5) * 0.10) * 2.0 * 6.2831853;
+		float back_ = 0.5 + 0.5 * cos(x);
+		float deep_ = 0.75 + 0.5 * fine.r;
+		nr.xy += (leaf == 29 ? vec2(0.0, 1.0) : vec2(1.0, 0.0)) * sin(x) * 0.62 * deep_;
+		alb *= mix(vec3(0.62, 0.60, 0.60), vec3(1.16, 1.12, 1.06), back_);
+		nr.a *= mix(0.55, 1.0, smoothstep(0.0, 0.6, back_));
+	}
 	if (cut >= 0.0) {  // the edge of the turf: dark earth with roots, crumbling at its foot
 		vec3 uv = vec3(c * 0.16, SOIL);
 		vec3 clods = textureGrad(tiles_albedo, uv, dx * 0.16, dy * 0.16).rgb;
 		vec4 sh = textureGrad(tiles, uv, dx * 0.16, dy * 0.16);
 		// the soil of the place, darker and cooler; roots hang out of it
 		alb = clods * tone[3].rgb * mix(vec3(1.0), vec3(0.72, 0.72, 0.74), smoothstep(0.1, 0.95, cut));
-		float root = texture(noise, vec2(dot(c, vec2(out_.y, -out_.x)) * 1.7, cut * 0.05 + 0.2)).r;
-		alb = mix(alb, vec3(0.135, 0.105, 0.070), smoothstep(0.60, 0.66, root + cut * 0.05) * smoothstep(0.15, 0.5, cut) * 0.7);
+		float root = texture(noise, vec2(dot(c, vec2(0.7071, -0.7071)) * 1.7, cut * 0.05 + 0.2)).r;
+		alb = mix(alb, vec3(0.135, 0.105, 0.070), smoothstep(0.60, 0.66, root + cut * 0.05) * smoothstep(0.15, 0.5, cut) * 0.30);
 		nr = vec4(out_ * 0.4 + (sh.rg * 2.0 - 1.0) * 1.0, 0.95, mix(0.95, 0.80, cut) * sh.a);
 		wet = 0.0;
 		relief = -1.0;

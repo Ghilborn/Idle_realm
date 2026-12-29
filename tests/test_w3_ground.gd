@@ -21,6 +21,7 @@ func cases() -> Array:
 		["world3d: the ground climbs hills without a crack", hills],
 		["world3d: the ground is dark beside walls", walls],
 		["world3d: a mine's ore yard lies on trodden earth", ore_yard],
+		["world3d: wheat stands in grass, other fields are ploughed along their rows", fields],
 	]
 
 
@@ -36,7 +37,8 @@ func kinds() -> void:
 	for k: String in lib:
 		spans[int(lib[k].layer)] = float(lib[k].span)
 	var names := {"WATER": GroundBlend.WATER, "COBBLE": GroundBlend.COBBLE, "GRASS": GroundBlend.GRASS, "PAVED": GroundBlend.PAVED, "OASIS_TURF": GroundBlend.OASIS_TURF,
-		"MAIN_STREET": Ground3D.MAIN_STREET, "MARKET": Ground3D.MARKET, "PLANKS": Ground3D.PLANKS, "NOTHING": Ground3D.NOTHING, "HOUSE_FLOOR": Ground3D.HOUSE_FLOOR}
+		"MAIN_STREET": Ground3D.MAIN_STREET, "MARKET": Ground3D.MARKET, "PLANKS": Ground3D.PLANKS, "NOTHING": Ground3D.NOTHING, "HOUSE_FLOOR": Ground3D.HOUSE_FLOOR,
+		"PLOUGHED": Ground3D.PLOUGHED, "PLOUGHED_DOWN": Ground3D.PLOUGHED_DOWN}
 	for i in rows.size():
 		var k: Dictionary = rows[i]
 		_check(int(k.number) == i, "row %d has number %s" % [i, k.number])
@@ -184,5 +186,36 @@ func ore_yard() -> void:
 			_check(other.is_empty(), "%d of %d cells are something else (roughly done: %s)" % [other.size(), town.mud_props.size(), rough])
 			var bare := town.mud_props.keys().filter(func(c: Vector2i) -> bool: return g.biome_at(c) == WorldGenerator.Biome.DESERT)
 			_check(not bare.is_empty(), "the town does not lie in the desert any more")
+	ground.free()
+	world.free()
+
+
+func fields() -> void:
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var world := WorldMap.new()
+	world.draws = false
+	world.setup(g, runner.get("_world_cfg"))
+	var ground := Ground3D.new()
+	ground.world = world
+	var on: Dictionary = g.town.field_cells
+	var wrong := 0
+	var wheat := Vector2i.MAX
+	for c: Vector2i in on:
+		var due := GroundBlend.GRASS if int(on[c][0]) == Crops3D.WHEAT else (Ground3D.PLOUGHED_DOWN if bool(on[c][1]) else Ground3D.PLOUGHED)
+		wrong += int(ground.world_kind(c) != due)
+		if wheat == Vector2i.MAX and int(on[c][0]) == Crops3D.WHEAT:
+			wheat = c
+	_check(not on.is_empty() and wrong == 0, "%d of %d cells of the fields lie on something else" % [wrong, on.size()])
+	_check(wheat != Vector2i.MAX, "the town has no wheat")
+	var level := func(_p: Vector2) -> float: return 0.0
+	var node := Crops3D.lay(g, Rect2i(wheat - Vector2i(8, 8), Vector2i(16, 16)), level)
+	var all := 0
+	for m in node.get_children():
+		if m is MultiMeshInstance3D:
+			all += m.multimesh.instance_count * m.multimesh.mesh.surface_get_array_index_len(0) / 3
+		else:
+			all += m.mesh.surface_get_array_index_len(0) / 3
+	_check(all > 0 and all < 12000, "the crops of one chunk have %d triangles" % all)
+	node.free()
 	ground.free()
 	world.free()

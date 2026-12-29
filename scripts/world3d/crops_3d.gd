@@ -1,18 +1,20 @@
 class_name Crops3D
 extends RefCounted
 ## What stands on the fields (docs/plans/world_rebuild, S3-13; the owner's two pictures of a farm): ripe wheat, waist high and so close that
-## no ground shows. Per chunk two pictures: the stalks (one MultiMesh of tufts) and the mass below their ears (one sheet with sides).
+## no ground shows. Per chunk: tufts, which are pictures of modelled ears (tools/world3d/fine/wheat.py), whole ones at the rim of the field with long
+## grass at their feet, and the mass below their ears (one sheet with sides).
 ## Which cell is a field, and of what, the town knows (SettlementTown.field_cells); the look is made by shaders/world3d/crop.gdshader.
 
 const WHEAT := 0  # as SettlementTown._make_fields numbers them
-const HIGH := 0.92  # units, to the ears
-const MASS := 0.60  # units: the sheet below them
+const MASS := 0.50  # units: the sheet below them
 const INSET := 0.20  # units from the border of the field to the first stalks
-const INNER := 8  # tufts on a cell
-const RIM := 7  # tufts more along each side of a cell where the field ends
-const EARS := 5  # stalks of a tuft
+const INNER := 7  # tufts on a cell
+const RIM := 4  # tufts more along each side of a cell where the field ends
+const WEEDS := 3  # and of long grass before them
+const LOW := 0.42  # where the picture of a tuft inside the field begins
+const PICTURES := 6  # of wheat; two of grass follow, the second with poppies
 
-static var _tufts: Array[ArrayMesh] = []
+static var _cards := {}  # low -> mesh
 static var _stuff: ShaderMaterial
 
 
@@ -32,7 +34,8 @@ static func lay(gen: WorldGenerator, area: Rect2i, foot: Callable) -> Node3D:
 		for x in range(area.position.x, area.end.x):
 			if _is(on, Vector2i(x, y)):
 				cells.append(Vector2i(x, y))
-	if cells.is_empty():
+	var bare := on.keys().filter(func(c: Vector2i) -> bool: return area.has_point(c) and not _is(on, c))
+	if cells.is_empty() and bare.is_empty():
 		return null
 	var share := lerpf(0.35, 1.0, float(Quality3D.now.get("grass", 1.0)))
 	var inner := PackedFloat32Array()
@@ -46,22 +49,43 @@ static func lay(gen: WorldGenerator, area: Rect2i, foot: Callable) -> Node3D:
 		for k in ceili(INNER * share):
 			var q := Vector2(fposmod(first.x + k * 0.7548777, 1.0), fposmod(first.y + k * 0.5698403, 1.0))
 			if _free(on, c, q):
-				_add(inner, o + q, up, fposmod(first.x * 7.3 + k * 0.618034, 1.0), 1.0)
+				_add(inner, o + q, up, fposmod(first.x * 7.3 + k * 0.618034, 1.0), 1.0, -1, 0.0)
 		for way: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
 			if _is(on, c + way):
 				continue
-			var seen := way.x + way.y > 0
-			for k in ceili(RIM * share * (1.0 if seen else 0.5)):
-				var s := (k + fposmod(first.x * 3.1 + k * 0.618034, 1.0)) / (RIM * share * (1.0 if seen else 0.5))
-				var q := Vector2(0.5, 0.5) + Vector2(way) * (0.5 - INSET + 0.05 * sin(k * 2.7 + first.y * 9.0)) + Vector2(way.y, way.x).abs() * (s - 0.5)
-				if _free(on, c, q, 0.10):
-					_add(rim, o + q, up, fposmod(first.y * 5.1 + k * 0.618034, 1.0), 0.90)
+			var seen := way.x + way.y > 0  # (the far sides show their ears alone)
+			var many := ceili(RIM * share) if seen else 2
+			for k in many:
+				var s := (k + fposmod(first.x * 3.1 + k * 0.618034, 1.0)) / many
+				var q := Vector2(0.5, 0.5) + Vector2(way) * (0.5 - INSET + 0.09 * sin(k * 2.7 + first.y * 9.0)) + Vector2(way.y, way.x).abs() * (s - 0.5)
+				if _free(on, c, q, 0.08):
+					_add(rim, o + q, up, fposmod(first.y * 5.1 + k * 0.618034, 1.0), 0.95, -1, 1.0)
+			for k in WEEDS if seen else 1:
+				var s := (k + fposmod(first.y * 4.7 + k * 0.754878, 1.0)) / (WEEDS if seen else 1)
+				var die := fposmod(first.x * 9.7 + k * 0.618034, 1.0)
+				var q := Vector2(0.5, 0.5) + Vector2(way) * (0.5 - INSET + 0.10 + 0.16 * die) + Vector2(way.y, way.x).abs() * (s - 0.5)
+				if die < 0.25:
+					continue
+				_add(rim, o + q, up, die, 0.55 + 0.75 * fposmod(die * 7.0, 1.0), PICTURES + int(fposmod(die * 5.0 + first.y, 1.0) > 0.86), 1.0)
 		_sheet(sheet, on, c, o, up)
+	for c: Vector2i in bare:  # what is ploughed has long grass along its edge too
+		for way: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+			if on.has(c + way):
+				continue
+			var up: float = foot.call(Vector2(c) + Vector2(0.5, 0.5))
+			for k in 2:
+				var die := fposmod(float(hash(c * 3 + way) & 0xFFFF) / 65536.0 + k * 0.618034, 1.0)
+				if die < 0.30:  # (no hedge: it stands in bunches)
+					continue
+				var q := Vector2(way) * (0.50 + 0.26 * fposmod(die * 3.7, 1.0)) + Vector2(way.y, way.x).abs() * ((k + fposmod(die * 11.0, 1.0)) / 2.0 - 0.5)
+				_add(rim, Vector2(c - area.position) + q, up, die, 0.50 + 0.70 * fposmod(die * 7.0, 1.0), PICTURES + int(die > 0.95), 1.0)
 	var node := Node3D.new()
 	node.name = "Crops"
 	for list: PackedFloat32Array in [inner, rim]:
 		if not list.is_empty():
-			node.add_child(_many(list, tuft(int(list == rim)), area.size))
+			node.add_child(_many(list, card(0.0 if list == rim else LOW), area.size))
+	if cells.is_empty():
+		return node
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = sheet.at
@@ -86,6 +110,8 @@ static func stuff() -> ShaderMaterial:
 	if _stuff == null:
 		_stuff = ShaderMaterial.new()
 		_stuff.shader = preload("res://shaders/world3d/crop.gdshader")
+		_stuff.set_shader_parameter("tufts", load("res://assets/world3d/crops/wheat.png"))
+		_stuff.set_shader_parameter("tufts_nrm", load("res://assets/world3d/crops/wheat_nrm.png"))
 	return _stuff
 
 
@@ -104,8 +130,9 @@ static func _free(on: Dictionary, c: Vector2i, q: Vector2, least := INSET) -> bo
 	return true
 
 
-static func _add(list: PackedFloat32Array, q: Vector2, up: float, dice: float, high: float) -> void:
-	list.append_array([1.0, 0.0, 0.0, q.x, 0.0, 1.0, 0.0, up, 0.0, 0.0, 1.0, q.y, HIGH * high * (0.94 + 0.12 * dice), dice, 1.0, 0.0])
+static func _add(list: PackedFloat32Array, q: Vector2, up: float, dice: float, size: float, picture: int, rim: float) -> void:
+	list.append_array([1.0, 0.0, 0.0, q.x, 0.0, 1.0, 0.0, up, 0.0, 0.0, 1.0, q.y, size * (0.92 + 0.16 * dice), dice,
+		float(picture if picture >= 0 else int(dice * 997.0) % PICTURES), rim])
 
 
 ## The sheet of one cell: four squares on top, and a side down to the ground where the field ends.
@@ -162,48 +189,30 @@ static func _many(list: PackedFloat32Array, mesh: ArrayMesh, size: Vector2i) -> 
 	return node
 
 
-## 0: a tuft inside the field, its stalks begin in the mass; 1: one at its rim, with whole stalks and leaves.
-static func tuft(what: int) -> ArrayMesh:
-	if _tufts.is_empty():
-		_tufts = [_made(false), _made(true)]
-	return _tufts[what]
-
-
-static func _made(whole: bool) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
+## A picture of a tuft from `low` (share of its height) up: bands that can bend.
+static func card(low: float) -> ArrayMesh:
+	if _cards.has(low):
+		return _cards[low]
+	var bands := 2 if low > 0.0 else 3
 	var at := PackedVector3Array()
 	var uv := PackedVector2Array()
-	var uv2 := PackedVector2Array()
-	var more := PackedFloat32Array()
 	var idx := PackedInt32Array()
-	for i in EARS:
-		var foot := Vector2.from_angle(i * 2.39996) * (0.20 if not whole else 0.13) * sqrt((i + 0.5) / EARS)
-		var own := Vector2(rng.randf(), rng.randf())
-		var parts := [[1.0, 0.0, [[0, 0], [-1, 0.42], [1, 0.42], [0, 1]], [0, 1, 2, 1, 3, 2]],
-			[0.0, 0.0 if whole else 0.5, [[-1, 0], [1, 0], [0, 1]], [0, 1, 2]]]
-		if not whole and i % 2 == 1:
-			parts.pop_back()
-		if i % 3 == 0:
-			parts.append([3.0, -0.6 + 0.6 * i, [[-1, 0], [1, 0], [0, 1]], [0, 1, 2]])
-		if whole:
-			parts.append([2.0, 0.0, [[-1, 0], [1, 0], [0, 1]], [0, 1, 2]])
-		for p: Array in parts:
-			var first := at.size()
-			for q: Array in p[2]:
-				at.append(Vector3(foot.x, 0.0, foot.y))
-				uv.append(Vector2(q[0], q[1]))
-				uv2.append(own)
-				more.append_array([p[0], p[1], 0.0, 0.0])
-			for k: int in p[3]:
-				idx.append(first + k)
+	for i in bands + 1:
+		for x in 2:
+			at.append(Vector3(x - 0.5, i, 0.0))
+			uv.append(Vector2(x, lerpf(low, 0.92, float(i) / bands)))  # (nothing reaches the top of the picture)
+		if i < bands:
+			var k := i * 2
+			idx.append_array([k, k + 1, k + 3, k, k + 3, k + 2])
+	var none := PackedFloat32Array()
+	none.resize(at.size() * 4)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = at
 	arrays[Mesh.ARRAY_TEX_UV] = uv
-	arrays[Mesh.ARRAY_TEX_UV2] = uv2
-	arrays[Mesh.ARRAY_CUSTOM0] = more
+	arrays[Mesh.ARRAY_CUSTOM0] = none
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	_cards[low] = m
 	return m

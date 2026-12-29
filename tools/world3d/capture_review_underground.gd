@@ -108,7 +108,7 @@ func _run() -> void:
 	swamp_imgs.clear()
 
 	# Close-up on witch's cauldron, Blair Witch stick effigies, candles, small pool with green gas, bioluminescent flora!
-	Iso3D.aim(rig.camera, Vector3(12.6, 0.45, 13.0), 255.0)
+	Iso3D.aim(rig.camera, Vector3(12.6, 0.95, 13.0), 255.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
@@ -153,8 +153,8 @@ func _run() -> void:
 	oasis_imgs[10].save_png(base + "/corrupted_oasis_v1_phone.png")
 	oasis_imgs.clear()
 
-	# Close-up on sunlit desert sand dunes, approved v5 desert plants, scorched fire pit, smoke, & glossy obsidian crystals!
-	Iso3D.aim(rig.camera, Vector3(12.7, 0.55, 12.6), 260.0)
+	# Close-up on sunlit desert sand dunes, turquoise underground oasis pool, dead scorched sand, & glossy obsidian crystals!
+	Iso3D.aim(rig.camera, Vector3(12.8, 1.55, 12.8), 260.0)
 	for _w in 6:
 		layer.step(1.0 / 22.0)
 		grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))

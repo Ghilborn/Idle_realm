@@ -11,9 +11,9 @@ global uniform vec4 w3_grid_rect;
 global uniform float w3_voxel;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 
-uniform vec3 obsidian_base : source_color = vec3(0.008, 0.006, 0.014);
-uniform vec3 vein_red : source_color = vec3(1.15, 0.12, 0.08);
-uniform vec3 vein_violet : source_color = vec3(0.42, 0.10, 0.95);
+uniform vec3 obsidian_base : source_color = vec3(0.004, 0.004, 0.009);
+uniform vec3 vein_red : source_color = vec3(1.10, 0.07, 0.04);
+uniform vec3 vein_violet : source_color = vec3(0.38, 0.08, 0.98);
 uniform float pulse_speed = 1.65;
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
@@ -39,30 +39,31 @@ void fragment() {
 		at = floor(at / w3_voxel) * w3_voxel + w3_voxel * 0.5;
 	}
 
-	float fres = pow(1.0 - max(dot(wn, TO_CAMERA), 0.0), 3.4);
-	float pulse = 0.58 + 0.42 * sin(TIME * pulse_speed + v_phase * 6.2831853);
+	float fres = pow(1.0 - max(dot(wn, TO_CAMERA), 0.0), 4.0);
+	float pulse = 0.54 + 0.46 * sin(TIME * pulse_speed + v_phase * 6.2831853);
 	vec3 vein_col = mix(vein_violet, vein_red, v_hue_mix);
 
-	// Razor-thin internal corruption fissures (keep 90%+ of every facet unmistakably jet-black volcanic obsidian glass!).
-	float v1 = abs(sin(local_pos.y * 18.0 + local_pos.x * 13.0 - TIME * 0.9 + v_phase * 6.283));
-	float vein_crack = smoothstep(0.955, 0.996, v1);
-	float base_heat = smoothstep(0.18, 0.01, local_pos.y) * 0.16;
+	// Razor-thin world-space glowing corruption fissures (95%+ glossy jet-black obsidian glass, ZERO magenta blocks!).
+	float v1 = abs(sin(at.y * 8.5 + at.x * 6.2 - at.z * 5.4 - TIME * 0.7 + v_phase * 6.283));
+	float v2 = abs(cos(at.x * 11.0 - at.y * 7.0 + at.z * 9.0 + v_phase * 4.1));
+	float vein_crack = smoothstep(0.975, 0.998, v1) * smoothstep(0.25, 0.85, v2);
+	float base_heat = smoothstep(0.045, 0.0, local_pos.y) * 0.35;
 
-	vec3 rim_sheen = vec3(0.025, 0.022, 0.045) * fres;
-	vec3 internal = vein_col * (vein_crack * 1.15 + base_heat + fres * 0.06) * pulse;
+	vec3 rim_sheen = vec3(0.045, 0.048, 0.068) * fres;
+	vec3 internal = vein_col * (vein_crack * 1.45 + base_heat + fres * 0.05) * pulse;
 
 	ALBEDO = obsidian_base;
-	ROUGHNESS = 0.08;
+	ROUGHNESS = 0.06;
 	SPECULAR = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
-	EMISSION = obsidian_base * 0.25 + rim_sheen + internal;
+	EMISSION = obsidian_base * 0.20 + rim_sheen + internal;
 }
 
 void light() {
-	// Crisp razor-sharp sunlit glassy specular glints on jet-black obsidian crystal facets!
+	// Crisp razor-sharp white sunlit glassy specular glints on jet-black obsidian crystal facets!
 	vec3 c = LIGHT_COLOR * ATTENUATION / PI;
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c * 0.06;
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c * 0.04;
 	vec3 h = normalize(LIGHT + VIEW);
-	float s = pow(max(dot(NORMAL, h), 0.0001), 140.0);
-	SPECULAR_LIGHT += s * c * 2.8;
+	float s = pow(max(dot(NORMAL, h), 0.0001), 110.0);
+	SPECULAR_LIGHT += s * c * 3.8;
 }

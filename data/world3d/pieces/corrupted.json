@@ -1,10 +1,9 @@
 {
- "_note": "S5-14 Corrupted Oasis 3D dressing (scripts/world3d/bog_oasis_3d.gd, v3). Reuses real approved Desert Sand Dunes (Ground3D DESERT_SAND), bright overhead desert sunlight with real shadows, sunlit terracotta-sandstone Mountains v6 canyon walls (rock_kit.gdshader sandy=1), approved v5 high-detail desert flora (de_joshua, de_cactus_tall/barrel, de_agave, de_prickly_pear, de_skull), realistic soot/ash burn patches with live fires & dark smoke, and glossy volcanic black obsidian crystal clusters — ZERO new detailed models.",
+ "_note": "S5-14 Corrupted Oasis 3D dressing (scripts/world3d/bog_oasis_3d.gd, v4). Reuses real approved Desert Sand Dunes (Ground3D DESERT_SAND) sloping into a crystal-clear sunlit underground oasis water basin (oasis_water.gdshader), bright overhead desert sunlight through a cavern opening with real shadows & golden sunbeams, towering sunlit terracotta-sandstone Mountains v6 cavern walls (rock_kit.gdshader sandy=1), cold dead scorched sand & ash around massive glossy jet-black obsidian crystal formations pulsing with crimson & arcane violet light — ZERO trees, ZERO cacti, ZERO active fires, ZERO new detailed models.",
  "style_key": "corrupted_oasis",
  "missing_models": [
-  "High-detail burned / charred leafless desert palm tree models (existing de_palm_a/b look too coarse compared to v5 desert plants; currently using approved v5 de_joshua, de_joshua_b, cacti, agaves & charred timber piles)",
   "Jagged black obsidian crystal wall-burst spires swallowing sandstone cliffs (obsidian_fin_cyan_a/b — currently reusing obsidian-shaded mi_crystal_wall_a/b)",
-  "Corrupted purple thorny desert vines (purple_vines_a/b/c)",
-  "Crumbling desert sandstone temple arch & colonnade pieces (ruin_arch_gate, ruin_colonnade — currently reusing sunlit sandstone_parapet_a & sandstone_pier)"
+  "Crumbling desert sandstone temple arch & colonnade pieces (ruin_arch_gate, ruin_colonnade — currently reusing sunlit sandstone_parapet_a & sandstone_pier)",
+  "Sculpted sandstone cavern ceiling skylight overhang ring (currently framed by layered Mountains v6 canyon cliffs & directional sunlight)"
  ]
 }

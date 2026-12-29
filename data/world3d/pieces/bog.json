@@ -1,22 +1,21 @@
 {
- "_note": "S5-13 Swamp Cave / Bog Grotto 3D dressing (scripts/world3d/bog_oasis_3d.gd, v3). Reuses real approved Swamp Ground3D (moss + wet mud), Mountains v6 cave walls coated in thick velvety moss, bioluminescent cyan-teal/emerald wall flora, 3 small dark water pools giving off green gas, and Blair Witch Project ritual decor — ZERO new detailed models.",
+ "_note": "S5-13 Swamp Cave / Bog Grotto 3D dressing (scripts/world3d/bog_oasis_3d.gd, v4). Reuses real approved Swamp Ground3D (wet mossy swamp ground), Mountains v6 cave walls coated in thick velvety moss, the owner's approved SwampKit bioluminescent mushrooms/glowplants/ferns/reeds/lily pads & gnarled mossy dead branches along the walls, 3 small dark pools giving off green swamp gas, and one cohesive Blair Witch Project ritual clearing — ZERO new detailed models.",
  "style_key": "swamp_cave",
  "lighting": {
-  "torch_color": [1.0, 0.54, 0.16],
-  "torch_power": 5.2,
-  "torch_reach": 8.6,
-  "cauldron_color": [0.18, 0.98, 0.44],
-  "cauldron_power": 3.2,
-  "cauldron_reach": 6.8,
-  "biolum_color": [0.10, 0.84, 0.92],
-  "biolum_power": 2.4,
+  "torch_color": [1.0, 0.48, 0.12],
+  "torch_power": 4.4,
+  "torch_reach": 6.8,
+  "cauldron_color": [0.14, 0.96, 0.42],
+  "cauldron_power": 2.8,
+  "cauldron_reach": 5.8,
+  "biolum_color": [0.06, 0.68, 0.96],
+  "biolum_power": 2.8,
   "biolum_reach": 7.6
  },
  "missing_models": [
-  "Dedicated Blair Witch hanging stick-effigy & bone-chime totem models (currently composed from simple primitive crossed twigs + gy_wood_cross_a/b, cr_skull_mounted, cr_candle_cluster, cr_cage, st_broom)",
-  "Giant bioluminescent swamp mushrooms & glowing cave fungi clusters (bog_rot_fungi — currently reusing glowing tr_bed_tall/white/rose, tr_bush_bloom & de_agave along mossy walls)",
-  "Gnarled hanging swamp cave roots & mossy vine curtains (currently using bog_moss_rock.gdshader vertical moss curtains & st_mine_beam)",
+  "Dedicated Blair Witch hanging stick-effigy & bone-chime totem models (currently composed from simple lashed twig primitives hanging from SwampKit.dead_tree branches + st_rock_pile_a/b cairns, cr_candle_cluster, st_cauldron_m & st_broom)",
+  "Dedicated hanging swamp cave wall-root curtains & moss tendrils (currently reusing SwampKit.dead_tree arches & bog_moss_rock.gdshader vertical moss curtains)",
   "Rotting bog plank walkway / marsh bridge pieces (bog_plank_walkway)",
-  "Submerged swamp skull-in-sludge cluster (bog_skull_sludge — currently reusing cr_bones & de_skull beside pools)"
+  "Submerged swamp skull-in-sludge cluster (bog_skull_sludge — currently reusing cr_bones & de_skull beside cairns)"
  ]
 }

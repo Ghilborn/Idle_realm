@@ -5,10 +5,10 @@ shader_type spatial;
 // smoldering embers at the hot fire heart (ZERO fake neon lava cracks!).
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
-uniform vec3 soot_color : source_color = vec3(0.032, 0.026, 0.024);
-uniform vec3 ash_color : source_color = vec3(0.16, 0.14, 0.13);
+uniform vec3 soot_color : source_color = vec3(0.032, 0.028, 0.026);
+uniform vec3 ash_color : source_color = vec3(0.18, 0.16, 0.14);
 uniform vec3 ember_color : source_color = vec3(1.0, 0.36, 0.06);
-uniform float ember_strength = 0.85;
+uniform float ember_strength = 0.0;
 
 varying vec3 world_pos;
 
@@ -55,5 +55,5 @@ void fragment() {
 	col += ember_color * coal_hot * pulse * ember_strength * 1.45;
 
 	ALBEDO = col;
-	ALPHA = clamp(scorch * (0.74 + 0.22 * n2), 0.0, 0.88);
+	ALPHA = clamp(scorch * (0.86 + 0.14 * n2), 0.0, 0.94);
 }

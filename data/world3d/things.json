@@ -116,6 +116,7 @@
 		"archery_target": [["kit/archery_target_m", 0.0, 0.0, 0.0, 1.0]],
 		"weapon_rack": [["kit/home_spear_wall", 0.0, 0.0, 0.0, 1.0]],
 		"rubble": [["st_rock_pile_b", 0.0, 0.0, 0.0, 0.55]],
+		"cage": [["st_cage", 0.0, 0.0, 0.0, 1.0]],
 		"boat_wreck": [["st_wreck", 0.0, 0.0, 0.0, 1.0]],
 		"standing_stone": [["st_standing_stone", 0.0, 0.0, 0.0, 1.0]],
 		"grave": [["st_tomb_round", 0.0, -0.2, 0.0, 0.9]],

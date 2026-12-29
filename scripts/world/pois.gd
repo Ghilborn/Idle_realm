@@ -1761,6 +1761,11 @@ func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
 			var d := Vector2(x, y).length()
 			if d > r + 0.5:
 				continue
+			if BuildingShape.layout_version >= 9:  # (trodden mud before the mouth alone, the bog all round)
+				var a := Vector2(x, y - 1).angle()
+				var mud := Vector2(x, y - 1).length() <= 2.7 + 0.7 * sin(a * 3.0 + c.x) + 0.5 * cos(a * 5.0 - c.y)
+				_put(p, cell, WorldGenerator.Tile.ROAD if mud else WorldGenerator.Tile.MARSH)
+				continue
 			_put(p, cell, WorldGenerator.Tile.ROAD if d <= r - 1.5 else WorldGenerator.Tile.GRASS)
 
 	# 4x4 `bog_cave_entrance` footprint immediately behind threshold `c` (facing +y / Blender -Y).
@@ -1816,6 +1821,11 @@ func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
 		if not occupied.has(sc) and sc != c and p["cells"].has(sc) and rng.randf() < 0.7:
 			kit_props.append({"cell": sc, "kind": "bog_skull_sludge", "blocks": false, "tall": false, "flat": true})
 
+	if BuildingShape.layout_version >= 9:
+		for k: Dictionary in kit_props:
+			var kind: String = {"bog_iron_brazier": "brazier", "bog_gibbet_post": "cage"}.get(k["kind"], "")
+			if kind != "":
+				p["props"].append({"cell": k["cell"], "kind": kind, "turn": 25.0 if kind == "cage" else 0.0})
 	p["swamp_grotto_kit"] = {
 		"entrance": {
 			"rect": entrance_rect,

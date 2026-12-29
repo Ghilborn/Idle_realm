@@ -740,6 +740,7 @@ static func mountain_rock_material(biome: int = WorldGenerator.Biome.MEADOW) -> 
 	m.set_shader_parameter("grain", load("res://assets/world3d/pieces/mk_grain.png"))
 	m.set_shader_parameter("grey", 0.0)
 	m.set_shader_parameter("inward", 0.0)
+	m.set_shader_parameter("stone_hue", DesertCity.hue())
 	_mk_mouth_mats[biome] = m
 	return m
 
@@ -788,7 +789,7 @@ func wants(kind: String) -> bool:
 func add_item(item: Dictionary) -> Variant:
 	var data: Dictionary = item.get("data", {})
 	var ptype := String(data.get("type", ""))
-	if ptype != "cemetery" and ptype != "cave" and ptype != "cavern" and ptype != "mine":
+	if ptype != "cemetery" and ptype != "cave" and ptype != "cavern" and ptype != "mine" and ptype != "swamp_grotto":
 		return null
 	var origin_cell: Vector2i = data.get("center", item.get("cell", Vector2i.ZERO))
 	var elev_fn := func(c: Vector2) -> float:
@@ -821,7 +822,7 @@ func add_item(item: Dictionary) -> Variant:
 				var rock_w := world.view_tile(origin_cell + Vector2i(-1, 0)) == WorldGenerator.Tile.ROCK
 				if rock_w and not rock_n:
 					facing = "E"
-		if ptype == "cave" or ptype == "cavern":
+		if ptype != "mine":
 			built = build_cave_mouth_node(data, origin_cell, elev_fn, biome, facing)
 		else:
 			built = build_mine_entrance_node(data, origin_cell, elev_fn, biome, facing)
@@ -2616,7 +2617,7 @@ static func _add_mk_rock(parent: Node3D, id: String, pos: Vector3, yaw_deg: floa
 	var b := Basis(Vector3.UP, deg_to_rad(yaw_deg)).scaled(sc)
 	mm.set_instance_transform(0, Transform3D(b, pos))
 	var tall := maxf(0.5, m.get_aabb().size.y * sc.y)
-	mm.set_instance_custom_data(0, Color(foot_y, dice, tall, 1.0 if mirrored else 0.0))
+	mm.set_instance_custom_data(0, Color(foot_y, dice, tall, float(mirrored) + (16.0 if biome == WorldGenerator.Biome.DESERT else 0.0)))  # (in the desert sandstone, as Mountains3D has it)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "MK_" + id
 	mmi.multimesh = mm

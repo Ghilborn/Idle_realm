@@ -1035,6 +1035,8 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 
 
 func _street(gen: WorldGenerator, town: SettlementTown, cell: Vector2i) -> int:
+	if town == null and not Dungeons.is_dungeon(cell) and gen.biome_at(cell) == WorldGenerator.Biome.DESERT and TerrainArt.road_style(gen, cell) != TerrainArt.ROAD_TRADE:
+		return GroundBlend.SAND  # (trodden sand; the dark earth of the green country lay on the dunes like tar)
 	match TerrainArt.road_style(gen, cell):
 		TerrainArt.ROAD_TRADE:
 			return GroundBlend.COBBLE

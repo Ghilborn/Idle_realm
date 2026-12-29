@@ -358,7 +358,7 @@ func _path(c: Vector2i, at: Vector2, job: Dictionary) -> void:
 			var sunk := 0.05 * gen.cell_random(c, 84 + i)
 			var lean := Basis.from_euler(Vector3((dice - 0.6) * 0.10, (0.0 if along_x else PI * 0.5) + (dice - 0.6) * 0.16, 0.0))
 			_put(job, ["board", int(dice * 997.0) % 4], Transform3D(lean, Vector3(at.x + (s if along_x else 0.0), up - sunk, at.y + (0.0 if along_x else s))))
-	if gen.cell_random(c, 78) < float(life().lantern):
+	if gen.cell_random(c, 78) < float(life().lantern) and gen.pois.poi_at(c).get("type", "") != "swamp_grotto":  # (braziers burn there)
 		for d: Vector2i in Ground3D.AROUND:
 			var t := world.view_tile(c + d)
 			if t == WorldGenerator.Tile.GRASS or t == WorldGenerator.Tile.TALL_GRASS or t == WorldGenerator.Tile.MARSH:

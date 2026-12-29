@@ -206,7 +206,9 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 		a.card.follow(n.modulate)
 	elif n == hero:
 		if a.lying:  # on the back in the middle of the bed
-			p = view.floor_place(hero.bed_cell()) + Vector3.UP * (up - Iso3D.up_of_px(Hero.BED_MIDDLE.y)) + Vector3.BACK * Iso3D.up_of_px(Hero.BODY_HALF)
+			var own: Vector3i = HomeRooms.bed_of(hero.house.node.info) if hero.house != null and is_instance_valid(hero.house.node) else HomeRooms.NO_BED
+			var where := view.floor_place(hero.bed_cell()) if own.z < 0 else view.floor_place(Upstairs.on_floor(Vector2i(own.x, own.y), own.z)) + Vector3(0.0, 0.0, 0.5)
+			p = where + Vector3.UP * (up - Iso3D.up_of_px(Hero.BED_MIDDLE.y)) + Vector3.BACK * Iso3D.up_of_px(Hero.BODY_HALF)
 	elif n is Npc:
 		var s := (n as Npc)._sprite
 		a.facing = (n as Npc)._facing

@@ -52,6 +52,11 @@ func add_house(info: Dictionary) -> void:
 	_cache.clear()
 
 
+## The ground plan of the hero's house (no area: none).
+func hero_house() -> Rect2i:
+	return Rect2i() if _houses.is_empty() else _houses[0].rect
+
+
 ## The building with interior whose footprint holds world cell `w`, or {}.
 func building_at(w: Vector2i) -> Dictionary:
 	if _cache.has(w):

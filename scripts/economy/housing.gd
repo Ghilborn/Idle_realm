@@ -720,6 +720,8 @@ static func sync_props(hero: Hero) -> void:
 		if is_instance_valid(pr):
 			pr.queue_free()
 	h.props.clear()
+	if h.node != null and is_instance_valid(h.node):
+		h.node.info["home"] = h.furniture.duplicate()
 	var world := hero.world()
 	var gen := world.generator
 	gen.hero_doorstep = h.door_front()

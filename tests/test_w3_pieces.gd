@@ -16,6 +16,7 @@ func cases() -> Array:
 		["world3d: the market takes its wares in for the night, one stall after another", market],
 		["world3d: plants to gather stand in the open, a wreck has her chest beside her, the town's waystone is clear of houses", wild],
 		["world3d: a fort has walls, towers and a gate one can walk through to the barracks", fort],
+		["world3d: the hero's own house holds what he bought, clear of the door and the stairs", own_home],
 		["world3d: the Sunken Maw stands in the desert, and the way in lies outside its mouth", maw],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
 		["world3d: nothing stands before a street door: no post of a porch, horse post or tub", doorways],
@@ -498,3 +499,30 @@ func maw() -> void:
 		plants += l[1].size()
 	_check(plants > 30, "a grove stands round it: %d plants" % plants)
 	(made.node as Node3D).free()
+
+
+## Every deed with all its furniture: each piece in the house, none in another, the door cell and the stairs free, a bed to lie in.
+func own_home() -> void:
+	for d: Dictionary in Housing.deeds():
+		var h := House.new(String(d.id), Rect2i(Vector2i(10, 20), Housing.size_of(String(d.id))))
+		for f: Dictionary in Housing.furniture_list():
+			for i in int(f.get("max", 1)):
+				h.add_furniture(String(f.id))
+		var b := h.building_info("Nobody")
+		var lay := HomeRooms.layout_of(b)
+		_check(lay.floors.size() == (2 if h.stories() >= 2 else 1), "%s: its floors" % d.id)
+		_check(HomeRooms.bed_of(b) != HomeRooms.NO_BED, "%s: a bed" % d.id)
+		for f: Dictionary in lay.floors:
+			var gone := {b.inside: true}
+			for st: Dictionary in lay.floors[0].stairs:
+				for c: Vector2i in st.cells + [st.foot_in, st.landing_in]:
+					gone[c] = true
+			var tags := {}
+			for p: Dictionary in f.furniture:
+				tags[p.tag] = true
+				for i in p.size.x * p.size.y:
+					var c: Vector2i = p.cell + Vector2i(i % p.size.x, i / p.size.x)
+					_check(h.rect.has_point(c) and not gone.has(c), "%s: %s stands free at %s" % [d.id, p.tag, c])
+					gone[c] = true
+			if f.level == 0:
+				_check(tags.has("hearth") and tags.has("table"), "%s: a fire and a table: %s" % [d.id, tags.keys()])

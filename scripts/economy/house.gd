@@ -169,4 +169,5 @@ func building_info(owner_name: String) -> Dictionary:
 		"sid": hash([rect, "home"]) & 0x7fffffff,
 		"vseed": 0,
 		"box_stories": int(d.get("stories", 1)),
+		"home": furniture.duplicate(),  # (what the 3D view sets out in it: HomeRooms)
 	}

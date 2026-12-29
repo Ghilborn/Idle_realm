@@ -330,7 +330,11 @@ static func lay_fence(hero: Hero) -> void:
 	var world := hero.world()
 	var gen := world.generator
 	# Only short grass on the hero's land (owner 2026-12-20): long grass is cut, and the carpet there drawn short.
-	gen.hero_lot = r
+	if gen.hero_lot != r:
+		gen.hero_lot = r
+		if gen.hills != null:
+			gen.hills.forget()
+			world.cells_changed.emit(r.grow(24))
 	var cut: Array[Vector2i] = []
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):

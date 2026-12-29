@@ -416,6 +416,7 @@ var _loose := {}  # cell -> how much lower it lies than the grass, in levels
 var _sandy := {}  # cells of beach sand
 var _dune_at := {}
 var _built := {}  # cell -> does a building stand there?
+var _built_for := Rect2i()  # the hero's house when they were looked up
 var _dune_noise: FastNoiseLite
 var _is_desert := Callable()  # (cell) -> bool
 var _dips := PackedFloat32Array()  # kind -> the same
@@ -466,6 +467,10 @@ func _built_cells(corner: Vector2i, y: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if not built_at.is_valid():
 		return out
+	var own := world.generator.upstairs.hero_house() if world != null else Rect2i()
+	if own != _built_for:  # (he has built a house, or a bigger one)
+		_built_for = own
+		_built.clear()
 	for cy in range(y - 2, y + 3):
 		for cx in range(corner.x - 2, corner.x + CHUNK + 3):
 			var c := Vector2i(cx, cy)
@@ -963,6 +968,8 @@ func world_built(cell: Vector2i) -> bool:
 	var town := TerrainArt.town_at(gen, cell)
 	if town != null:
 		return not town.building_at(cell).is_empty()
+	if gen.upstairs.hero_house().has_point(cell):
+		return true
 	for b: Dictionary in gen.pois.poi_at(cell).get("buildings", []):
 		if (b.get("rect", Rect2i()) as Rect2i).has_point(cell):
 			return true
@@ -1003,9 +1010,9 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		WorldGenerator.Tile.FLOOR:
 			if town != null and town.kind_at(cell) == SettlementTown.Kind.DOCK:
 				return PLANKS
-			return HOUSE_FLOOR if town != null and not town.building_at(cell).is_empty() else YARD
+			return HOUSE_FLOOR if (not town.building_at(cell).is_empty() if town != null else gen.upstairs.hero_house().has_point(cell)) else YARD
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
-			if town != null and not town.building_at(cell).is_empty():
+			if not town.building_at(cell).is_empty() if town != null else gen.upstairs.hero_house().has_point(cell):
 				return HOUSE_FLOOR  # seen where it is cut open before the hero (set_lit.gdshader)
 			if look_round and not _at_rim:  # a well, a stall, a fence, a town wall: what lies round it goes on under it
 				for far in range(1, 5):

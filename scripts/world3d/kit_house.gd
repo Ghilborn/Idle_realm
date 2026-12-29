@@ -530,7 +530,7 @@ static func _refresh() -> void:
 # --- asking for a house ------------------------------------------------------------------------------------------------------------
 
 static func _house_key(b_: Dictionary, inside_: bool) -> int:
-	return hash([int(b_.get("sid", 0)), b_.rect, b_.get("type", ""), b_.get("door", 0), b_.get("parts", []), b_.get("vseed", 0), b_.get("box_stories", 1), inside_, b_.get("shapes")])
+	return hash([int(b_.get("sid", 0)), b_.rect, b_.get("type", ""), b_.get("door", 0), b_.get("parts", []), b_.get("vseed", 0), b_.get("box_stories", 1), inside_, b_.get("shapes"), b_.get("home") if inside_ else null])
 
 
 ## Starts making the house, or its rooms, on another thread.
@@ -574,14 +574,17 @@ static func _plan(j: Job) -> void:
 		j.floor_kind = InteriorView.floor_of(j.b)
 		return
 	j.room = BuildingKit.assemble(j.b, {"mode": "inside"})
-	j.layout = Interiors.layout_of(j.b)
+	j.layout = HomeRooms.layout_of(j.b)
 	j.floor_kind = InteriorView.floor_of(j.b)
 	if (j.layout.get("floors", []) as Array).size() > 1:
 		var above := j.b.duplicate()
 		above["door"] = Vector2i(-999999, -999999)
 		above["door_front"] = above["door"]
 		j.upper = BuildingKit.assemble(above, {"mode": "inside"})
-		j.flight = InteriorView.flight_pieces(j.b, Interiors.flight_of(j.b))
+		j.flight = InteriorView.flight_pieces(j.b, Interiors.flight_of(j.b) if not j.b.has("home") else j.layout.floors[0].stairs[0])
+	if j.b.has("home"):  # (its walls are those of its own kind, its furniture that of an ordinary home)
+		j.b = j.b.duplicate()
+		j.b["type"] = HomeRooms.LIKE
 
 
 static func ready(b_: Dictionary, inside_ := false) -> bool:
@@ -1353,6 +1356,11 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 	var out := {}
 	var corner := Vector2(j.corner)
 	var shape := BuildingShape.parts_of(j.b)
+	var round_hole := {}  # the cells of the stairwell and round it
+	var above: Array = j.layout.get("floors", [])
+	for c: Vector2i in (above[1].openings if above.size() > 1 else []):
+		for d: Vector2i in [Vector2i.ZERO, Vector2i(-1, 0), Vector2i(0, -1)]:
+			round_hole[c + d] = true
 	for storey_ in 2:
 		var pre := "" if storey_ == 0 else "up_"
 		var seen := {}
@@ -1378,6 +1386,8 @@ static func _inside(j: Job, dice: int, m: Made) -> Dictionary:
 				s["pane"] = true
 				m.panes[storey_].append(s.at)
 			_put(out, ("stub" if storey_ == 0 else "up_in_stub") if low else pre + "in_walls", s)
+			if storey_ == 0 and not low and round_hole.has(Vector2i(Vector2(p.u, p.v).floor())):  # (seen from upstairs, down the stairwell)
+				_put(out, "up_in_walls", s)
 	var plans: Array = j.layout.get("floors", [])
 	for i in maxi(1, plans.size()):
 		var f: Dictionary = plans[i] if i < plans.size() else {}
@@ -2664,7 +2674,7 @@ func _bring_rooms() -> void:
 
 
 func _out(l: Dictionary) -> Vector3:
-	for f: Dictionary in Interiors.layout_of(b).floors[0].furniture:
+	for f: Dictionary in HomeRooms.layout_of(b).floors[0].furniture:
 		if f.id == l.piece:
 			return Vector3(WAYS[f.facing].x, 0.0, WAYS[f.facing].y)
 	return Vector3.ZERO
@@ -2754,7 +2764,7 @@ func outside() -> Vector2i:
 ## See SetNode.floors.
 func floors() -> Array:
 	var out: Array = []
-	var lay := Interiors.layout_of(b)
+	var lay := HomeRooms.layout_of(b)
 	for f: Dictionary in lay.get("floors", []):
 		var one := {"solid": [], "furniture": [], "stairs": []}
 		var free := {}
@@ -2960,7 +2970,7 @@ func walls() -> Array[Rect2]:
 			continue
 		_run(runs, e.cell, e.dir, 0.15)
 	if state != "closed":
-		var plans: Array = Interiors.layout_of(b).get("floors", [])
+		var plans: Array = HomeRooms.layout_of(b).get("floors", [])
 		var level := 1 if state == "up_in" else 0
 		if level < plans.size():
 			var room_of := {}

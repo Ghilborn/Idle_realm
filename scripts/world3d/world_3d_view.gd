@@ -353,9 +353,9 @@ func _look_at_own(delta: float) -> void:
 	var house: Variant = hero.house
 	if house != null and is_instance_valid(house.node):
 		var info: Dictionary = house.node.info
-		now.append([house.node, "building", (info.rect as Rect2i).end - Vector2i.ONE, info])
+		now.append([house.node, "building", (info.rect as Rect2i).end - Vector2i.ONE, info.duplicate()])
 	for p: Variant in (house.props if house != null else []) + hero.land_props:
-		if is_instance_valid(p) and p is PropArt:
+		if is_instance_valid(p) and p is PropArt and not (house != null and p in house.props and (house.rect as Rect2i).has_point(p.cell)):  # (what stands in the house: HomeRooms)
 			var data := {"cell": p.cell, "kind": p.kind, "size": int(p.get_meta("size", 1))}
 			if p.has_meta("pieces"):
 				data["pieces"] = p.get_meta("pieces")
@@ -363,7 +363,7 @@ func _look_at_own(delta: float) -> void:
 	if now.size() == _own.size():
 		var same := true
 		for i in now.size():
-			same = same and is_same(now[i][0], _own[i][0])
+			same = same and is_same(now[i][0], _own[i][0]) and now[i][3].get("home") == _own[i][1].data.get("home")
 		if same:
 			return
 	for o: Array in _own:

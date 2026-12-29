@@ -233,6 +233,13 @@ func _most_at(node: Vector2i) -> float:
 	return h
 
 
+## The hero has bought land: it and what lies round it is measured anew, level now (_level_at).
+func forget() -> void:
+	_level.clear()
+	_most.clear()
+	_ledges.clear()
+
+
 ## Does a town, a village or another place lie here? By the plans alone: asking PoiManager.poi_at would lay out a whole far city.
 static func _in_place(gen: WorldGenerator, c: Vector2i) -> bool:
 	if gen.sites != null and not (gen.sites.city_plan_at(c).is_empty() and gen.sites.town_plan_at(c).is_empty()):

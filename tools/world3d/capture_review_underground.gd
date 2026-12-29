@@ -1,10 +1,7 @@
 extends SceneTree
-## Captures Job 3 samples v3 (1080x1920 phone portrait, close-up, and 22 FPS animated sequences):
-##   - Sample 3: Swamp Cave Room v3 (S5-13) — real Ground3D swamp moss/mud ground, thick moss on walls,
-##     bioluminescent wall flora, 3 small pools giving off curling green swamp gas, Blair Witch ritual decor
-##   - Sample 4: Corrupted Oasis Room v3 (S5-14) — real Ground3D desert sand dunes, bright desert sunlight
-##     pouring through overhead canyon opening with real cast shadows, towering sandstone canyon walls,
-##     approved v5 desert flora, realistic soot/ash fire pits, and glossy black obsidian crystals
+## Captures Job 3 samples (1080x1920 phone portrait, close-up, and 22 FPS animated sequences) with the real 3D Hero for scale:
+##   - Sample 3: Swamp Cave Room (S5-13) — wide playable mossy cavern hallway with real 3D Hero standing inside
+##   - Sample 4: Corrupted Oasis Room (S5-14) — wide open sun-drenched dusty sandstone canyon arena with real 3D Hero
 ##
 ## Usage:
 ##   Godot --path . --audio-driver Dummy --resolution 1080x1920 --fixed-fps 22 \
@@ -19,7 +16,24 @@ func _out_dir() -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			return a.get_slice("=", 1)
-	return ProjectSettings.globalize_path("user://review_underground_v3")
+	return ProjectSettings.globalize_path("user://review_underground_v21")
+
+
+func _make_hero(scene_root: Node3D, clock: SkyClock) -> Actor3D:
+	var h := Actor3D.new("hero")
+	h.name = "ReviewHero3D"
+	h.clock = clock
+	scene_root.add_child(h)
+	h.dress(false, {
+		"weapon": "sword:iron_ore",
+		"chest": "outfit_leather_chest:leather",
+		"legs": "outfit_leather_legs:leather",
+		"feet": "outfit_leather_feet:leather",
+	}, "", "e5c4a1", "4a3120", "")
+	h.facing = 6
+	if h.body != null:
+		h.play("stance")
+	return h
 
 
 func _run() -> void:
@@ -27,6 +41,7 @@ func _run() -> void:
 	var base := _out_dir()
 	var stills_only := "--stills" in OS.get_cmdline_user_args()
 	var only_oasis := "--only=oasis" in OS.get_cmdline_user_args()
+	var only_swamp := "--only=swamp" in OS.get_cmdline_user_args()
 	var dir_swamp := base + "/frames_swamp_v1"
 	var dir_oasis := base + "/frames_oasis_v1"
 	for d: String in [base, dir_swamp, dir_oasis]:
@@ -70,18 +85,22 @@ func _run() -> void:
 	layer.name = "BogOasis3D"
 	scene_root.add_child(layer)
 
+	var hero_3d := _make_hero(scene_root, clock)
+
 	Quality3D.step = 2
 	root.scaling_3d_scale = 1.0
 	root.msaa_3d = Viewport.MSAA_4X
 
 	var stats := {}
 
-	# --- SAMPLE 3: SWAMP CAVE ROOM v3 (S5-13) — Sealed damp mossy cavern with real Swamp Ground3D ---
+	# --- SAMPLE 3: SWAMP CAVE ROOM (S5-13) — Wide playable mossy hallway + real 3D Hero ---
 	if not only_oasis:
+		var night_sky := clock.at(23.5)
+		clock.apply(night_sky)
 		clock.live_sun = false
 		sun.visible = false
 		RenderingServer.global_shader_parameter_set("w3_live_sun", 0.0)
-		RenderingServer.global_shader_parameter_set("w3_sky", Vector3(0.018, 0.046, 0.068))
+		RenderingServer.global_shader_parameter_set("w3_sky", Vector3(0.075, 0.135, 0.155))
 		RenderingServer.global_shader_parameter_set("w3_sun", Vector3.ZERO)
 		RenderingServer.global_shader_parameter_set("w3_sun_dir", Vector3(-0.4, -0.8, -0.4).normalized())
 		env_node.environment.background_color = Color(0.0, 0.0, 0.0)
@@ -89,11 +108,17 @@ func _run() -> void:
 
 		var bog := layer.build_swamp_cave_room(grid, 7)
 		var bog_center: Vector3 = bog.center
-		Iso3D.aim(rig.camera, bog_center + Vector3(0.0, 0.25, 0.0), 535.0)
+		var hero_bog_2d := BogOasis3D._scr(0.18, 0.95)
+		hero_3d.visible = true
+		hero_3d.throw_shadow(false)
+		hero_3d.facing = 5
+		hero_3d.place = Vector3(hero_bog_2d.x, BogOasis3D._swamp_y(0.18, 0.95), hero_bog_2d.y)
+		Iso3D.aim(rig.camera, bog_center + Vector3(0.0, 0.35, 0.0), 720.0)
 		grid.step(0.1, Vector2(bog_center.x, bog_center.z))
 		for _w in 12:
 			layer.step(1.0 / 22.0)
 			grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
+			hero_3d.step(1.0 / 22.0)
 			await process_frame
 
 		if stills_only:
@@ -106,6 +131,7 @@ func _run() -> void:
 			for f in 32:
 				layer.step(1.0 / 22.0)
 				grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
+				hero_3d.step(1.0 / 22.0)
 				await process_frame
 				await RenderingServer.frame_post_draw
 				swamp_imgs.append(root.get_texture().get_image())
@@ -117,11 +143,12 @@ func _run() -> void:
 			swamp_imgs[12].save_png(base + "/swamp_cave_v1_phone.png")
 			swamp_imgs.clear()
 
-		# Close-up on Swamp Cave winding dirt path, Blair Witch hanging timber rack, fallen mossy log & bioluminescent alcoves!
-		Iso3D.aim(rig.camera, Vector3(13.0, 0.35, 13.0), 340.0)
+		# Close-up on the Hero standing inside the wide Swamp Cave hallway with rack, candle shrine, log & mushrooms!
+		Iso3D.aim(rig.camera, hero_3d.place + Vector3(0.0, 0.65, 0.0), 420.0)
 		for _w in 6:
 			layer.step(1.0 / 22.0)
 			grid.step(1.0 / 22.0, Vector2(bog_center.x, bog_center.z))
+			hero_3d.step(1.0 / 22.0)
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(base + "/swamp_cave_v1_closeup.png")
@@ -130,63 +157,75 @@ func _run() -> void:
 		for _w in 6:
 			await process_frame
 
-	# --- SAMPLE 4: CORRUPTED OASIS ROOM (S5-14) — Sun-Slashed Dusty Terracotta Canyon (4K Shadows!) ---
-	clock.live_sun = true
-	var day_sky := clock.at(15.6)
-	clock.apply(day_sky)
-	sun.visible = true
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 32.0
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
-	sun.shadow_blur = 1.45
-	# Steep warm golden desert skylight pouring cleanly diagonally from upper-left canyon opening (ZERO sawtooth cliff fingers!).
-	sun.basis = Basis.looking_at(Vector3(0.46, -0.88, 0.04).normalized(), Vector3.UP)
-	sun.light_color = Color(1.0, 0.84, 0.64)
-	sun.light_energy = 1.98
-	env_node.environment.background_color = Color(0.04, 0.024, 0.018)
-	env_node.environment.tonemap_exposure = 1.02
+	# --- SAMPLE 4: CORRUPTED OASIS ROOM (S5-14) — Wide Open Sun-Drenched Dusty Sandstone Canyon Arena ---
+	if not only_swamp:
+		clock.live_sun = true
+		var day_sky := clock.at(14.8)
+		clock.apply(day_sky)
+		sun.visible = true
+		sun.shadow_enabled = true
+		sun.directional_shadow_max_distance = 44.0
+		sun.shadow_bias = 0.04
+		sun.shadow_normal_bias = 1.2
+		sun.shadow_blur = 1.65
+		# Warm golden desert sun pouring diagonally from upper-left across the wide open sandstone canyon!
+		sun.basis = Basis.looking_at(Vector3(0.45, -0.84, 0.30).normalized(), Vector3.UP)
+		sun.light_color = Color(1.0, 0.86, 0.68)
+		sun.light_energy = 1.82
+		RenderingServer.global_shader_parameter_set("w3_sky", Vector3(0.26, 0.17, 0.12))
+		RenderingServer.global_shader_parameter_set("w3_sun", Vector3(0.98, 0.80, 0.56))
+		env_node.environment.background_color = Color(0.14, 0.085, 0.058)
+		env_node.environment.tonemap_exposure = 1.04
 
-	var oasis := layer.build_corrupted_oasis_room(grid, 7)
-	var oasis_center: Vector3 = oasis.center
-	Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.30, 0.0), 545.0)
-	grid.step(0.1, Vector2(oasis_center.x, oasis_center.z))
-	for _w in 12:
-		layer.step(1.0 / 22.0)
-		grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))
-		await process_frame
-
-	if stills_only:
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(base + "/corrupted_oasis_v1_phone.png")
-		stats["oasis_v1"] = _perf()
-		stats["oasis_v1"]["missing_models"] = oasis.missing_models
-	else:
-		var oasis_imgs: Array[Image] = []
-		for f in 38:
+		var oasis := layer.build_corrupted_oasis_room(grid, 7)
+		var oasis_center: Vector3 = oasis.center
+		var hero_oasis_2d := BogOasis3D._scr(-0.25, 1.45)
+		hero_3d.visible = true
+		hero_3d.throw_shadow(true)
+		hero_3d.facing = 7
+		hero_3d.place = Vector3(hero_oasis_2d.x, BogOasis3D._oasis_y(-0.25, 1.45), hero_oasis_2d.y)
+		Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.35, 0.0), 760.0)
+		grid.step(0.1, Vector2(oasis_center.x, oasis_center.z))
+		for _w in 24:
 			layer.step(1.0 / 22.0)
 			grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))
+			hero_3d.step(1.0 / 22.0)
 			await process_frame
+
+		if stills_only:
 			await RenderingServer.frame_post_draw
-			oasis_imgs.append(root.get_texture().get_image())
-			if f == 10:
-				stats["oasis_v1"] = _perf()
-				stats["oasis_v1"]["missing_models"] = oasis.missing_models
-		for f in oasis_imgs.size():
-			oasis_imgs[f].save_png("%s/f_%03d.png" % [dir_oasis, f])
-		oasis_imgs[10].save_png(base + "/corrupted_oasis_v1_phone.png")
-		oasis_imgs.clear()
+			root.get_texture().get_image().save_png(base + "/corrupted_oasis_v1_phone.png")
+			stats["oasis_v1"] = _perf()
+			stats["oasis_v1"]["missing_models"] = oasis.missing_models
+		else:
+			var oasis_imgs: Array[Image] = []
+			for f in 38:
+				layer.step(1.0 / 22.0)
+				grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))
+				hero_3d.step(1.0 / 22.0)
+				await process_frame
+				await RenderingServer.frame_post_draw
+				oasis_imgs.append(root.get_texture().get_image())
+				if f == 10:
+					stats["oasis_v1"] = _perf()
+					stats["oasis_v1"]["missing_models"] = oasis.missing_models
+			for f in oasis_imgs.size():
+				oasis_imgs[f].save_png("%s/f_%03d.png" % [dir_oasis, f])
+			oasis_imgs[10].save_png(base + "/corrupted_oasis_v1_phone.png")
+			oasis_imgs.clear()
 
-	# Close-up on sunlit canyon floor, gnarled dead root-tree, dried-blood corruption veins, & blood-ruby crystal beds!
-	Iso3D.aim(rig.camera, Vector3(12.9, 0.55, 12.9), 340.0)
-	for _w in 6:
-		layer.step(1.0 / 22.0)
-		grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))
-		await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(base + "/corrupted_oasis_v1_closeup.png")
+		# Close-up on the wide sunlit canyon arena, gnarled bonsai dead-tree, dusty burgundy corruption & Hero!
+		Iso3D.aim(rig.camera, oasis_center + Vector3(-0.35, 0.45, -0.35), 470.0)
+		for _w in 6:
+			layer.step(1.0 / 22.0)
+			grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))
+			hero_3d.step(1.0 / 22.0)
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(base + "/corrupted_oasis_v1_closeup.png")
 
-	layer.clear_rooms()
+		layer.clear_rooms()
+
 	var fjson := FileAccess.open(base + "/underground_stats.json", FileAccess.WRITE)
 	fjson.store_string(JSON.stringify(stats, "  "))
 	fjson.close()

@@ -164,9 +164,9 @@ void fragment() {
 	deep_water = mix(deep_water, vec3(0.055, 0.130, 0.068) * (0.50 + direct * 0.50), scum * 0.68);
 
 	vec3 final_col = mix(lit_mud, deep_water, water_mask);
-	// Fade far upper floor seamlessly into deep dark cavern-mouth shadow (eliminates bright teal floor-edge line!).
+	// Fade far upper floor seamlessly into deep dark cavern-mouth shadow (scaled for wider v21 hallway!).
 	float far_sy = ((at.x - 13.0) + (at.z - 13.0)) * 0.70710678;
-	float tunnel_fade = 1.0 - smoothstep(-8.4, -4.6, far_sy);
+	float tunnel_fade = 1.0 - smoothstep(-10.2, -5.8, far_sy);
 	final_col = mix(final_col, vec3(0.004, 0.011, 0.014), tunnel_fade * 0.96);
 
 	ALBEDO = vec3(0.0);

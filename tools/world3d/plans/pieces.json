@@ -1,3 +1,4 @@
 {"display_bows": {"sizes": [[2, 1]]}, "display_wood": {"sizes": [[2, 1]]}, "display_clothes": {"sizes": [[2, 1]]}, "chains": {"sizes": [[2, 1]]}, "stocks": {"sizes": [[2, 1]]},
  "brazier": {"sizes": [[1, 1]]}, "stage": {"sizes": [[3, 2]]}, "hanging_cage": {"sizes": [[1, 1]]}, "bow_wall": {"sizes": [[1, 1]]}, "axe_wall": {"sizes": [[2, 1]]}, "shield_wall": {"sizes": [[1, 1]]},
- "suit_plate": {"sizes": [[1, 1]]}, "suit_steel": {"sizes": [[1, 1]]}, "suit_leather": {"sizes": [[1, 1]]}, "bed": {"sizes": [[1, 2]], "role": "bed"}}
+ "suit_plate": {"sizes": [[1, 1]]}, "suit_steel": {"sizes": [[1, 1]]}, "suit_leather": {"sizes": [[1, 1]]}, "bed": {"sizes": [[1, 2]], "role": "bed"},
+ "four_poster": {"sizes": [[2, 2]], "blocks": false}, "key_board": {"sizes": [[1, 1]], "blocks": false}, "hide_rug": {"sizes": [[2, 2]], "blocks": false}}

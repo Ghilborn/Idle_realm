@@ -125,7 +125,7 @@ MADE = {'out_stall': stall, 'out_ring_side': ring_side, 'out_cell_bars': cell_ba
         'sick_bed_m': bed((.90, 1.0, 1.12)), 'straw_bed_m': bed((.60, .47, .35), .92), 'bunk_m': bed((.80, .72, .66), .96)}
 HALL = {**{n: 5 for n in ('fish_table', 'plank_stack', 'mirror', 'dress_form', 'altar', 'throne')}, 'column': 8, 'column_banner': 8, **{n: 9 for n in ('sideboard', 'wine_rack', 'folding_screen', 'potted_tree', 'globe', 'lectern')},
         **{n: 10 for n in ('brew_table', 'kitchen_table', 'jewel_case', 'map_table')},
-        **{n: 11 for n in ('shield_wall', 'axe_wall', 'bow_wall', 'suit_plate', 'suit_steel', 'suit_leather')}, 'gibbet': 12, **{n: 14 for n in ('bow_table', 'wood_table', 'clothes_table', 'chains', 'stocks', 'cell_grille', 'cell_gate', 'stage', 'ring_rail', 'ring_gate')}}  # fine/hall.py, castle.py and rooms.py -> layer
+        **{n: 11 for n in ('shield_wall', 'axe_wall', 'bow_wall', 'suit_plate', 'suit_steel', 'suit_leather')}, 'gibbet': 12, **{n: 14 for n in ('bow_table', 'wood_table', 'clothes_table', 'chains', 'stocks', 'cell_grille', 'cell_gate', 'stage', 'ring_rail', 'ring_gate')}, **{n: 15 for n in ('four_poster', 'hide_rug', 'key_board')}}  # fine/hall.py, castle.py and rooms.py -> layer
 OWN = {'home_saddle': own('assets/hero3d/horse/saddles/trail.glb', .95, (0, .02, .46), 2, stand='home_dining_bench')}
 
 
@@ -166,7 +166,7 @@ def pictures():
         open(lib + file + '.import', 'w', newline='\n').write(re.sub(r'slices/vertical=\d+', 'slices/vertical=%d' % rows, re.sub(r'slices/horizontal=\d+', 'slices/horizontal=4', s)))
 
 
-NEW = ('goods_a', 'goods_b', 'hall', 'wild', 'wreck', 'castle_a', 'rooms_a', 'rooms_b', 'arms_a', 'deep_a', 'gate_a', 'show_a')  # tiles of fine/ that become layers 3 to 14
+NEW = ('goods_a', 'goods_b', 'hall', 'wild', 'wreck', 'castle_a', 'rooms_a', 'rooms_b', 'arms_a', 'deep_a', 'gate_a', 'show_a', 'lodge_a')  # tiles of fine/ that become layers 3 to 15
 
 
 def main():

@@ -250,7 +250,7 @@
 	"_village_v9": "houses: homes of their own besides the farmhouses (homes). fields_from: so many cells from the middle of the green the fields begin that lie all round it (owner, 28 December): a tavern and one or two houses at a small square with the notice board, and two or three farmhouses (homes) out among the fields, farms_out cells from the square.",
 	"village_v9": {"site": 124, "green": [12, 9], "home_radius": 52, "entries": [3, 3], "houses": [1, 2], "homes": [2, 3], "farms_out": [32, 50], "fields_from": 15},
 	"_not_placed_v9": "Types that layout version 9 no longer places (SETS.md 3): SettlementLayout._leave_out.",
-	"not_placed_v9": ["smelter", "armoury", "baker", "butcher", "smokehouse", "weaver", "dyer", "tanner", "mason", "cooper", "miners_hut", "boat_shed", "potter"],
+	"not_placed_v9": ["smelter", "armoury", "baker", "butcher", "smokehouse", "weaver", "dyer", "tanner", "mason", "cooper", "miners_hut", "boat_shed", "potter", "inn", "jeweler"],
 	"yards_v9": {
 		"trade": {"front": [0, 1], "between": [1, 1], "behind": 2},
 		"home": {"front": [1, 2], "between": [1, 2], "behind": 3, "types": ["house", "shack", "villa", "manor"]},

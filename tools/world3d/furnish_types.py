@@ -265,7 +265,8 @@ def main():
         open(os.path.join(ROOT, 'data/world3d/furnish', t + '.json'), 'w', encoding='utf-8', newline='\n').write(s + '\n')
     for t, after in furnish_sets.AFTER.items():
         used = json.dumps(after)
-        plan = {'about': 'Laid out as approved; the walls are lined afterwards.', 'after': after, 'rooms': {}, 'pieces': {k: v for k, v in PIECES.items() if '"%s"' % k in used}, 'clutter': {}}
+        plan = {'about': 'Laid out as approved; the walls are lined afterwards.', 'after': after, 'rooms': {}, 'shut': ['guest_room', 'kitchen', 'bedroom'], 'pieces': {k: v for k, v in PIECES.items() if '"%s"' % k in used},
+                'clutter': {'rug': {'guest_room': 1.0, 'taproom': 1.0}, 'floor': {}, 'walls': {}, 'sides': {r: {w: [n for n in l if n == '' or n.split('@')[0] in have] for w, l in s.items()} for r, s in furnish_sets.NIGHT.items()}}}
         open(os.path.join(ROOT, 'data/world3d/furnish', t + '.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(plan, ensure_ascii=False, indent='\t') + '\n')
     p = os.path.join(ROOT, 'data/world3d/kit.json')
     s = open(p, encoding='utf-8', newline='').read()

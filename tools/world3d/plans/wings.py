@@ -21,7 +21,6 @@ WINGS = {
     'provisioner': [('E', 1, 4, 4, [('kitchen', 4, KITCHEN)])],
     'fishmonger': [('E', 3, 7, 3, [('storeroom', 3, STORE + ', grain_barrel 3 5')])],
     'shipwright': [('E', 4, 8, 4, [('storeroom', 6, STORE + ', rope_coil 4 5')])],
-    'jeweler': [('E', 3, 7, 4, [('kitchen', 3, KITCHEN)])],
     'scribe': [('E', 1, 4, 4, [('library', 2, BOOKS + ', globe 4 0, reading_chair 4 3 W')])],
     'bank': [('E', 1, 4, 4, [('library', 4, BOOKS + ', reading_chair 4 3 W')])],
     'jail': [('N', 3, 6, 4, [('office', 5, 'bookshelf 1 0, desk 2 0, weapon_rack 3 0, chest 4 0'), ('bunk_room', 5, BUNKS)])],
@@ -38,7 +37,6 @@ WINGS = {
     'farmhouse': [('W', 5, 7, 4, [('kitchen', 6, 'stove 1 0, hutch 2 0, jar_shelf 3 0 1x1'), ('bedroom', 6, BED)])],
     'villa': [('W', 7, 9, 4, [('library', 8, BOOKS), ('bedroom', 8, WASH)])],
     'manor': [('W', 8, 12, 5, [('lounge', 9, SIT + ', reading_chair 4 4 W'), ('bedroom', 9, BED + ', chest 4 0')])],
-    'inn': [('W', 7, 10, 4, [('guest_room', 9, BED)])],
     'castle': [('E', 13, 18, 5, [('kitchen', 16, KITCHEN), ('bedroom', 16, BED + ', chest 4 0')]), ('W', 13, 18, 5, [('chapel', 16, CHAPEL), ('bedroom', 16, BED + ', chest 4 0')])],
     'shack': [('E', 3, 5, 3, [('storeroom', 3, 'crate_stack 1 0, sack_pile 2 0')])],
 }

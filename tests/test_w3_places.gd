@@ -2,7 +2,7 @@ extends RefCounted
 ## World rebuild S3-31: trips, quests and the map in the new city (layout version 9). The runner finds cases() by itself.
 
 const VERSION := 9
-const STARTS: Array[String] = ["castle", "barn", "farmhouse", "house", "villa", "barracks", "jail", "jeweler", "alchemist", "inn", "warehouse"]
+const STARTS: Array[String] = ["castle", "barn", "farmhouse", "house", "villa", "barracks", "jail", "alchemist", "warehouse"]
 
 var runner: Object
 

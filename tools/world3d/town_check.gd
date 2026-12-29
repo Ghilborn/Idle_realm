@@ -6,7 +6,7 @@ extends SceneTree
 
 const SITES := {"city": ["river", "coast", "plain"], "town": ["plain"], "village": ["plain"]}
 const SHAPES: Array[String] = ["trader", "crossroads", "tjunction", "yjunction", "lakefront", "mining"]
-const SERVICES := {"city": ["bank", "tavern", "inn", "blacksmith", "hospital", "stables", "general_store"], "town": ["tavern", "blacksmith"], "village": ["tavern"]}
+const SERVICES := {"city": ["bank", "tavern", "blacksmith", "hospital", "stables", "general_store"], "town": ["tavern", "blacksmith"], "village": ["tavern"]}
 const PACE := 2.6  # cells a second: the hero's walk
 const LONGEST := 60.0  # seconds from the square to a service
 const SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]

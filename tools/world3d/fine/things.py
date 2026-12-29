@@ -348,9 +348,10 @@ import wild
 import wreck
 import rooms
 import arms
-import deep, trades
+import deep, trades, lodging
 THINGS['wreck'] = wreck.things_(THINGS['fishing_boat']['paint'])
 THINGS.update(wild.THINGS)
+THINGS.update(lodging.THINGS)
 THINGS.update(hall.THINGS)
 THINGS.update(deep.THINGS)  # the gate, the gibbet, the burnt oasis (deep.py)
 THINGS.update(trades.THINGS)  # display tables, cells, stage (trades.py)

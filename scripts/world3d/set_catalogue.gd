@@ -235,7 +235,7 @@ static func choices(type: String, side: String, at: Vector2i, used: Array, roll:
 ## `places`: the names to try, in order. `rolls`: two dice from 0 to 1.
 static func dress_for(id: String, places: Array, rolls: Vector2) -> Dictionary:
 	var out := {}
-	if from_kit(id) and info(id).has("style"):  # (a barn is of logs everywhere)
+	if from_kit(id) and info(id).has("style") and not (info(id).style == "timber" and places.has("desert")):  # (a barn is of logs everywhere, but no timber frames in the desert)
 		out["style"] = info(id).style
 		return out
 	if id == "" or from_kit(id):

@@ -113,6 +113,11 @@
 		]
 	},
 	"rooms": {},
+	"shut": [
+		"guest_room",
+		"kitchen",
+		"bedroom"
+	],
 	"pieces": {
 		"wardrobe": {
 			"sizes": [
@@ -284,5 +289,50 @@
 			"place": "centre"
 		}
 	},
-	"clutter": {}
+	"clutter": {
+		"rug": {
+			"guest_room": 1.0,
+			"taproom": 1.0
+		},
+		"floor": {},
+		"walls": {},
+		"sides": {
+			"taproom": {
+				"N": [
+					"portrait_man_m@1.1",
+					"skull_mounted_m@1.2",
+					"clock_m@1.1"
+				],
+				"W": [
+					"tapestry_m@0.6",
+					"skull_mounted_m@1.2"
+				]
+			},
+			"kitchen": {
+				"N": [
+					"home_herb_rail"
+				],
+				"W": [
+					"shelf_herbs_m@1.15"
+				]
+			},
+			"guest_room": {
+				"W": [
+					"",
+					"portrait_man_m@1.1"
+				],
+				"N": [
+					"tapestry_m@0.6"
+				]
+			},
+			"corridor": {
+				"N": [
+					"portrait_man_m@1.1"
+				],
+				"W": [
+					"tapestry_m@0.6"
+				]
+			}
+		}
+	}
 }

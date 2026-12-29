@@ -58,3 +58,16 @@
 - Food and drink: Yes
 - Wild berries: Yes
 - Should more buildings have an upstairs?: Keep it - In general, too many assets repeating, lack of subrooms, lack of logical layout and decorations.
+
+## Third round, 29 December, about 13:05 (typed in the chat)
+
+"For all the rooms that I marked no, let's go 1 at a time and follow this approach: you provide me with the current layout options, as well as a 1 sentence description of the building purpose. I will provide you with a reference image to try and match for styles."
+
+- Yes: Barn, Stables, Fighting pit, Swamp grotto entrance, Crypt rooms, Square at night.
+- Jail: "Approved but keep jails as just the one floor."
+- Temple: "Approved but make these always just 1 floor."
+- Jeweler: "Remove jeweler from game."
+- No, one at a time with a reference picture each: Castle, Manor, Villa, Farmhouse, Alchemist, Tailor, Bowyer, Carpenter, Provisioner, Fishmonger, Shipwright, Scribe, Bank, Barracks, Hospital, Brothel, Warehouse, Warriors' guild, Mages' guild, Rangers' guild, Shack, Hero's cottage and stone house, Hero's tower, Hero's keep.
+- Inn: a reference picture was given (kept out of git), then, a few minutes later: "I have changed my mind actually. Let's remove inns from the game and taverns will serve as the inn as well. Taverns should generally have 1-2 bedrooms as part of the layout and for taverns with an upstairs the upstairs will be the bedrooms."
+
+**One building at a time (29 December, after the tavern pictures):** "Stop, just send 1 at a time. We will work on 1, get approval and then move to the next." So: send one building only, wait for the yes, and only then send the next one's layouts. The tavern is first; the castle's pictures went out too early and wait until the tavern is approved.

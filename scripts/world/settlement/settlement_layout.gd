@@ -2228,18 +2228,18 @@ func _apply_new_lots() -> void:
 
 
 ## Types that are no longer built (the owner, 2026-12-23; SETS.md 3) go from every list. What a place needs of them another does: every smithy has
-## its smelter, and miners live in houses.
+## its smelter, miners live in houses, and the tavern has the beds of the inn (the owner, 2026-12-29).
 func _leave_out(gone: Array) -> void:
-	const INSTEAD := {"smelter": "blacksmith", "miners_hut": "house"}
+	const INSTEAD := {"smelter": "blacksmith", "miners_hut": "house", "inn": "tavern"}
 	var in_list := func(list: Array) -> Array:
 		var out: Array = []
 		for e: Variant in list:
 			var type := String(e[0] if e is Array else e)
 			if gone.has(type):
 				type = String(INSTEAD.get(type, ""))
-				if type == "" or (type == "blacksmith" and list.any(func(o: Variant) -> bool: return String(o[0] if o is Array else o) == type)):
+				if type == "" or (type in ["blacksmith", "tavern"] and list.any(func(o: Variant) -> bool: return String(o[0] if o is Array else o) == type)):
 					continue
-				if type == "blacksmith" and out.any(func(o: Variant) -> bool: return String(o[0] if o is Array else o) == type):
+				if type in ["blacksmith", "tavern"] and out.any(func(o: Variant) -> bool: return String(o[0] if o is Array else o) == type):
 					continue
 				e = [type, e[1]] if e is Array else type
 			out.append(e)

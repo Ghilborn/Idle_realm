@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cdy3m844sltb3"
-path="res://.godot/imported/inn_coach_back.glb-f2a02c302764e1e58e6502bc848a3a84.scn"
+uid="uid://b33v6otwh1nx0"
+path="res://.godot/imported/home_key_board.glb-ba89dd5a500e580d98ebabc995224d6f.scn"
 
 [deps]
 
-source_file="res://assets/world3d/sets/inn_coach/inn_coach_back.glb"
-dest_files=["res://.godot/imported/inn_coach_back.glb-f2a02c302764e1e58e6502bc848a3a84.scn"]
+source_file="res://assets/world3d/kit/home_key_board.glb"
+dest_files=["res://.godot/imported/home_key_board.glb-ba89dd5a500e580d98ebabc995224d6f.scn"]
 
 [params]
 

@@ -113,20 +113,6 @@ grindstone 0 7, crate_stack 0 8, net_heap 0 9, rope_coil 1 10, log_pile 13 5 W
 wardrobe 10 7 S, bed 11 7 S, nightstand 12 7 S, chest_low 13 7 S, reading_chair 13 10 W
 '''), types=['shipwright'], floor='earth')
 
-BOOK['jeweler_drawn'] = P((10, 9), 3, 2, F({'j': 'jewel_bench', 'b': 'bedroom', 'v': 'vault'}, '''
-jjjjjbbb
-jjjjjbbb
-jjjjjjjj
-jjjjjjjj
-jjjjjvvv
-jjjjjvvv
-jjjjjvvv''', '5 2 E, 7 4 S', '''
-workbench 3 0, bookshelf 1 0, strongbox 5 0, bar_gate 1 4 S, counter 2 4 S 4x1
-wardrobe 6 0, bed 7 0 S, nightstand 8 0, chest 8 2 W
-jewel_case 0 5, reading_chair 5 7 W, potted_tree 1 7
-strongbox 6 5 S, open_chest 8 5 S, strongbox 6 7 E
-'''), types=['jeweler'])
-
 BOOK['scribe_drawn'] = P((10, 9), 3, 6, F({'s': 'scriptorium', 'b': 'bedroom'}, '''
 ssssssss
 ssssssss
@@ -167,25 +153,11 @@ ggggggyyyy
 ggggggzzzz
 ggggggzzzz
 ggggggzzzz''', '6 2 E, 6 5 E, 6 8 E', '''
-desk 3 0, bookshelf 4 0, weapon_rack 5 0, chest 6 0
+suit_steel 1 0, shield_wall 2 0, desk 3 0, bookshelf 4 0, weapon_rack 5 0, chest 6 0
 hearth 0 4, stocks 0 7, study_table 2 5 S, chair 2 6 N, chair 3 4 S, hanging_cage 1 9 S
 chains 8 0, straw_heap 10 1 S, bucket 7 1
 straw_heap 9 4 S, bucket 10 6
 straw_bed 7 7 S 1x1, tub 10 7, straw_heap 9 9 E
-'''), F({'g': 'guard_room', 'b': 'bunk_room', 'x': 'dungeon_cells', 'y': 'dungeon_cells'}, '''
-ggggggxxxx
-ggggggxxxx
-ggggggxxxx
-ggggggyyyy
-ggggggyyyy
-ggggggyyyy
-ggggggbbbb
-ggggggbbbb
-ggggggbbbb''', '6 2 E, 6 5 E, 6 8 E', '''
-desk 3 0, bookshelf 4 0, chest 5 0, axe_wall 0 4 2x1, weapon_rack 0 6, stocks 2 5 S, hanging_cage 1 9 S, table 5 8 S 1x1, chair 4 8 E, stool 5 9 N
-chains 8 0, straw_bed 10 0 S 1x1, bucket 7 1
-straw_heap 9 4 S, straw_bed 10 4 S 1x1
-row_bunk 8 7 S, nightstand 9 7 S, row_bunk 10 7 S
 '''), types=['jail'], floor='flagstone', style='castlestone')
 
 BOOK['barracks_drawn'] = P((14, 11), 4, 5, F({'t': 'guard_room', 'd': 'barracks_room', 'e': 'barracks_room'}, '''
@@ -377,33 +349,11 @@ llllnnnnssss
 llllnnnnbbbb
 llllnnnnbbbb
 llllnnnnbbbb''', '4 13 E, 8 12 E, 8 15 E', '''
-altar 6 1 S, candle_stand 5 1 S, candle_stand 8 1 S, stand_flag 4 0, stand_flag 9 0, lectern 4 3 S
+bookshelf 1 0, candle_stand 2 0, altar 6 1 S, candle_stand 5 1 S, candle_stand 8 1 S, stand_flag 4 0, stand_flag 9 0, lectern 4 3 S
 pew_row 2 5 N, pew_row 4 5 N, pew_row 8 5 N, pew_row 10 5 N, pew_row 2 6 N, pew_row 4 6 N, pew_row 8 6 N, pew_row 10 6 N, pew_row 2 7 N, pew_row 4 7 N, pew_row 8 7 N, pew_row 10 7 N, pew_row 2 8 N, pew_row 4 8 N, pew_row 8 8 N, pew_row 10 8 N, pew_row 2 9 N, pew_row 4 9 N, pew_row 8 9 N, pew_row 10 9 N, sideboard 0 5, candle_stand 0 8, potted_tree 12 1 S
 bookshelf 1 11 S, bookshelf 2 11 S, study_table 2 14 S, chair 2 15 N, desk 3 11 S
 wardrobe 10 11 S, sideboard 11 11 S, chest 12 13 W
 bed 10 14 S, nightstand 11 14 S, chest 12 14 S
-'''), F({'n': 'scriptorium', 'a': 'bedroom', 'b': 'bedroom', 'l': 'library'}, '''
-nnnnnnnnaaaa
-nnnnnnnnaaaa
-nnnnnnnnaaaa
-nnnnnnnnaaaa
-nnnnnnnnaaaa
-nnnnnnnnbbbb
-nnnnnnnnbbbb
-nnnnnnnnbbbb
-nnnnnnnnbbbb
-nnnnnnnnbbbb
-nnnnnnnnllll
-nnnnnnnnllll
-nnnnnnnnllll
-nnnnnnnnllll
-nnnnnnnnllll
-nnnnnnnnllll''', '8 4 E, 8 9 E, 8 14 E', '''
-bookshelf 3 0, scribe_table 4 0, bookshelf 6 0, globe 7 0, stand_flag 8 0
-scribe_table 0 5, bookshelf 0 7, hearth 0 9, reading_chair 2 8 S, reading_chair 2 11 N, lectern 5 4 S, study_table 4 13 S, chair 4 12 S, chair 5 14 N, altar 0 14 E, candle_stand 0 13, candle_stand 0 16, potted_tree 1 16
-bed 10 0 S, nightstand 11 0, bed 12 0 S, chest 9 0, wardrobe 12 3 W
-bed 10 6 S, nightstand 11 6 S, bed 12 6 S, chest 12 9 W
-bookshelf 10 11 S, bookshelf 11 11 S, bookshelf 12 11 S, desk 12 14 W
 '''), types=['temple'], floor='flagstone', style='sandstone')
 
 BOOK['stables_drawn'] = P((14, 11), 5, 9, F({'s': 'stalls', 't': 'tack_room', 'o': 'office'}, '''
@@ -541,26 +491,6 @@ lllll''', '', '''
 stove 1 0, shelf 3 0 1x1, straw_bed 5 0 S, table 0 3 1x1, chair 1 3 W, stool 0 4, chest 5 4 W, grain_sacks 1 5
 '''), types=['shack'])
 
-BOOK['inn_drawn'] = P((17, 12), 5, 8, F({'t': 'taproom', 'k': 'kitchen', 'a': 'guest_room', 'b': 'guest_room', 'c': 'guest_room'}, '''
-ttttttkkkkaaaaa
-ttttttkkkkaaaaa
-ttttttttttaaaaa
-ttttttttttbbbbb
-ttttttttttbbbbb
-ttttttttttbbbbb
-ttttttttttccccc
-ttttttttttccccc
-ttttttttttccccc
-ttttttttttccccc''', '6 1 E, 10 3 E, 10 5 E, 10 8 E', '''
-wine_rack 1 0, cask_rack 2 0, sideboard 3 0, bar_counter 1 2 S 4x1, counter_turn 5 2 S, counter_gate 5 1 S, stool 1 3 N, stool 3 3 N, stool 4 3 N
-stove 8 0, hutch 9 0, jar_shelf 10 0 1x1, kitchen_isle 9 2 S, booth 7 9 S 3x2
-hearth 0 6, reading_chair 2 5 S, reading_chair 2 8 N, long_board 4 7 S, dining_bench 4 6 S, dining_bench 5 8 N
-round_table 8 5 S, taproom_chair 7 5 E, taproom_chair 8 6 N, taproom_chair 8 4 S, floor_light 10 7 W, potted_tree 1 10
-wardrobe 11 0, bed 12 0 S, nightstand 13 0, washstand 14 0, chest 15 0
-desk 11 4 S, bed 13 4 S 2x2, mirror 12 4 S, chest_low 15 4 S, reading_chair 15 6 W
-bed 12 7 S, nightstand 13 7 S, bed 14 7 S, chest 15 7 S, wardrobe 11 7 S, reading_chair 15 10 W
-'''), types=['inn'])
-
 BOOK['castle_drawn'] = P((26, 20), 12, 16, F({'h': 'great_hall', 'k': 'kitchen', 's': 'storeroom', 'g': 'gatehouse', 't': 'treasury', 'a': 'armoury_hall', 'r': 'royal_chambers', 'b': 'barracks_room'}, '''
 kkkkkkkhhhhhhhhhrrrrrrrr
 kkkkkkkhhhhhhhhhrrrrrrrr
@@ -637,3 +567,61 @@ arena_bench 13 4 W, arena_bench 13 8 W, keg_stack 13 11 W, low_crates 12 12 N
 brazier 2 2, brazier 12 2, brazier 2 11, brazier 12 11, training_dummy 13 6 W, grain_barrel 1 12 N, sack_pile 2 12 N
 '''), types=['fighting_pit'], floor='earth', open_air=True)
 
+
+# The tavern is the inn too (the owner, 29 December 2026: "Taverns should generally have 1-2 bedrooms ... for taverns with an upstairs the upstairs will be
+# the bedrooms"), after his picture: bar with the kitchen behind it, the fire with its two chairs, long tables in the middle, a desk by the door.
+BOOK['tavern_lodge_drawn'] = P((18, 12), 7, 11, F({'t': 'taproom', 'k': 'kitchen', 'a': 'guest_room', 'b': 'guest_room'}, '''
+kkkkkktttttaaaaa
+kkkkkktttttaaaaa
+kkkkkktttttaaaaa
+tttttttttttaaaaa
+tttttttttttaaaaa
+tttttttttttbbbbb
+tttttttttttbbbbb
+tttttttttttbbbbb
+tttttttttttbbbbb
+tttttttttttbbbbb''', '4 3 S, 11 3 E, 11 8 E', '''
+stove 1 0, hutch 2 0, jar_shelf 3 0 2x1, baskets 5 0, grain_sacks 6 0, kitchen_isle 2 2 S
+cask_rack 1 4 S, cask_rack 2 4 S, key_board 3 4 S, wine_rack 5 4 S, bar_counter 1 6 S 4x1, counter_turn 5 6 S, counter_gate 5 5 S
+stool 3 7 N, stool 4 7 N, stool 5 7 N, hearth 0 8, reading_chair 2 7 S, reading_chair 2 10 N, hide_rug 2 8 E, potted_tree 1 10
+round_table 5 9 S, taproom_chair 4 9 E, taproom_chair 6 9 W, taproom_chair 5 10 N
+long_board 8 2 S, dining_bench 8 1 S, dining_bench 9 3 N, long_board 8 5 S, dining_bench 9 4 S, dining_bench 8 6 N
+booth 8 9 S 3x2
+wardrobe 12 0, nightstand 13 0, bed 14 0 S 2x2, four_poster 14 0 S, washstand 16 0, chest 16 3 W, reading_chair 15 5 N
+wardrobe 12 6 S, bed 13 6 S, nightstand 14 6 S, bed 15 6 S, chest 16 6 S, washstand 16 8 W, tub 13 10 W, reading_chair 16 10 W
+'''), types=['tavern'], waits=True, style='timber')
+
+BOOK['tavern_upstairs_drawn'] = P((15, 12), 5, 3, F({'t': 'taproom', 'k': 'kitchen', 'b': 'bedroom'}, '''
+ttttttttkkkkk
+ttttttttkkkkk
+ttttttttkkkkk
+ttttttttbbbbb
+ttttttttbbbbb
+ttttttttbbbbb
+ttttttttttttt
+ttttttttttttt
+ttttttttttttt
+ttttttttttttt''', '8 1 E, 8 5 E', '''
+cask_rack 5 0, cask_rack 6 0, wine_rack 7 0, key_board 8 0, bar_counter 5 2 S 4x1, counter_turn 4 2 S flip=true, counter_gate 4 1 S flip=true
+stool 5 3 N, stool 6 3 N, stool 7 3 N
+stove 9 0, hutch 10 0, jar_shelf 11 0 2x1, grain_sacks 13 0, kitchen_isle 11 2 S
+wardrobe 10 4 S, bed 11 4 S, nightstand 12 4 S, chest 13 4 S
+hearth 0 5, reading_chair 2 4 S, reading_chair 2 7 N, long_board 4 6 S, dining_bench 4 5 S, dining_bench 5 7 N, hide_rug 1 5 E, potted_tree 13 7 W
+round_table 9 8 S, taproom_chair 8 8 E, taproom_chair 10 8 W, taproom_chair 9 9 N, booth 11 9 S 3x2, booth 1 9 S 3x2, sideboard 0 8 E 1x1
+'''), F({'h': 'corridor', 'a': 'guest_room', 'b': 'guest_room', 'c': 'guest_room', 'd': 'guest_room'}, '''
+hhhaaaaabbbbb
+hhhaaaaabbbbb
+hhhaaaaabbbbb
+hhhaaaaabbbbb
+hhhhhhhhhhhhh
+ccccccddddddd
+ccccccddddddd
+ccccccddddddd
+ccccccddddddd
+ccccccddddddd''', '6 5 N, 11 5 N, 3 5 S, 10 5 S', '''
+sideboard 0 4 1x1, potted_tree 13 5 W
+wardrobe 4 0, nightstand 5 0, bed 6 0 S 2x2, four_poster 6 0 S, washstand 8 0, chest 8 3 W
+wardrobe 9 0, bed 10 0 S, nightstand 11 0, bed 12 0 S, chest 13 0
+bed 1 6 S, nightstand 2 6 S, washstand 4 6 S, wardrobe 5 6 S, chest 6 6 S, desk 0 8, reading_chair 1 9 N, tub 4 9 W
+row_bunk 7 6 S, nightstand 8 6 S, row_bunk 9 6 S, wardrobe 11 6 S, row_bunk 12 6 S, chest 13 6 S, washstand 13 9 W, study_table 9 9 S, stool 9 10 N, stool 10 8 S
+'''), types=['tavern'], waits=True, style='timber')

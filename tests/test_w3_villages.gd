@@ -71,6 +71,13 @@ func all() -> void:
 			_check(mills.size() >= maxi(1, town.layout.gates.size() - 1) and wheat.size() * 2 >= mills.size(), "%s: %d windmills, %d by wheat, on %d roads" % [tag, mills.size(), wheat.size(), town.layout.gates.size()])
 			print("    %s: %d roads, %d windmills, %d of them by wheat, %d fields" % [tag, town.layout.gates.size(), mills.size(), wheat.size(), town.layout.fields.size()])
 			_check(town.layout.fields.size() >= 8, "%s has only %d fields" % [tag, town.layout.fields.size()])
+			var scares := town.props.filter(func(q: Dictionary) -> bool: return q.kind == "scarecrow")
+			_check(scares.size() * 2 >= town.layout.fields.size(), "%s: %d scarecrows for %d fields" % [tag, scares.size(), town.layout.fields.size()])
+			for q: Dictionary in scares:
+				_check(town.field_cells.has(q.cell) and not g.is_walkable(q.cell), "%s: the scarecrow at %s stands outside the crops, or one walks through it" % [tag, q.cell])
+			for f: Dictionary in town.layout.fields:
+				_check(scares.filter(func(q: Dictionary) -> bool: return Rect2i(f.rect).has_point(q.cell - town.origin)).size() <= 1, "%s: two scarecrows in the field at %s" % [tag, f.rect])
+			print("    %s: %d scarecrows in %d fields" % [tag, scares.size(), town.layout.fields.size()])
 			var lonely := 0
 			for f: Dictionary in town.layout.fields:
 				var ring := Rect2i(f.rect).grow(1)

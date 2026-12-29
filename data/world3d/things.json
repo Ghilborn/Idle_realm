@@ -97,6 +97,7 @@
 		"wagon": [["st_wagon_full", 0.0, 0.0, 0.0, 1.0]],
 		"notice_board": [["st_message_board", 0.0, 0.0, 0.0, 1.0]],
 		"windmill": [["st_mill_tower", 0.0, 0.0, -90.0, 1.2], ["st_sacks", -1.85, 1.95, 25.0, 1.0], ["st_barrel", 2.0, -1.85, 0.0, 1.0]],
+		"scarecrow": [["st_scarecrow", 0.0, 0.0, 0.0, 1.0]],
 		"hitching_post": [["st_hitching_post", 0.0, 0.0, 0.0, 1.0]],
 		"fountain": [["st_fountain", -0.5, -0.5, 0.0, 0.98]],
 		"gallows": [["st_gallows", -0.5, -0.5, 0.0, 1.0], ["st_rope_bundle", -1.08, 0.02, 20.0, 0.62, 0.79]],

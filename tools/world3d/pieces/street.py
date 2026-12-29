@@ -28,17 +28,17 @@ MODELS = {'street_light': 0, 'message_board': 0, 'flag_market': 0, 'stall_c_full
           'hitching_post': 0, 'signpost': 0, 'laundry': 0, 'barrow': 0, 'gallows': 0, 'fishing_boat': 0, 'row_boat': 0,
           'brazier': 0, 'standing_stone': 0, 'net_rack': 0, 'ore_heap': 0, 'tub': 0, 'outhouse': 0,
           'one_sack': 0, 'bucket': 0, 'broom': 0, 'wall_low': 0, 'ladder': 0, 'coop': 0, 'statue_knight': 0, 'statue_scholar': 0, 'cave_rock': 0, 'mine_beam': 0, 'rail_straight': 0,
-          'mill_tower': 90, 'mill_blades': 0,  # (tools/world3d/fine/mill.py)
+          'mill_tower': 90, 'mill_blades': 0, 'scarecrow': 0,  # (tools/world3d/fine/mill.py, scarecrow.py)
           'fence_wood_gate': 0, 'fence_iron_open': 0}  # (cut from his fences: gates())
 
 
-LIGHT = {'mine_cart': .42, 'dirt_pile': .34, 'rock_pile_a': .45, 'rock_pile_b': .40, 'mine_beam': .45, 'mill_tower': .5, 'mill_blades': .5}  # what the second level keeps of a mesh
+LIGHT = {'mine_cart': .42, 'dirt_pile': .34, 'rock_pile_a': .45, 'rock_pile_b': .40, 'mine_beam': .45, 'mill_tower': .5, 'mill_blades': .5, 'scarecrow': .35}  # what the second level keeps of a mesh
 
 
 SINK = {'dirt_pile': -.05, 'net_pile': -.02}  # (their ragged rims go under the ground)
 
 
-REMADE = ('hay_bale', 'trough_feed', 'trough_water', 'wood_pile', 'net_pile', 'rope_bundle', 'mill_tower', 'mill_blades')  # (his, made anew in tools/world3d/fine/farm.py)
+REMADE = ('hay_bale', 'trough_feed', 'trough_water', 'wood_pile', 'net_pile', 'rope_bundle', 'mill_tower', 'mill_blades', 'scarecrow')  # (his, made anew in tools/world3d/fine/farm.py)
 
 
 NAME = {'chest_shut': 'chest', 'row_boat': 'boat', 'one_sack': 'sack', 'cave_rock': 'cave'}  # (the piece is called otherwise)

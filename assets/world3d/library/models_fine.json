@@ -64,5 +64,6 @@
 	"statue_scholar": {"layer": 14, "uv": [0.0, 0.0, 1.0]},
 	"cave_rock": {"layer": 15, "uv": [0.0, 0.0, 1.0]},
 	"dirt_pile": {"layer": 16, "uv": [0.0, 0.0, 1.0]},
-	"mine_cart": {"layer": 17, "uv": [0.0, 0.0, 1.0]}
+	"mine_cart": {"layer": 17, "uv": [0.0, 0.0, 1.0]},
+	"scarecrow": {"layer": 18, "uv": [0.0, 0.0, 0.5]}
 }

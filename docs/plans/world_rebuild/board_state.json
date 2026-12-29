@@ -2015,6 +2015,14 @@
    [
     "2026-12-28 21:32",
     "Scarecrow version 2 approved by the owner 28 Dec; to be placed one per field (crops themselves untouched)."
+   ],
+   [
+    "2026-12-28 21:41",
+    "Scarecrow in the game: one per field (TownDressing._scarecrows, layout 9 on), tested on worlds 12 and 1. Left: lantern at the lane's mouth, critic's look at three villages day and dusk, town_check on ten seeds."
+   ],
+   [
+    "2026-12-28 22:19",
+    "Found, not fixed: the test 'the houses of the town stand' fails when it runs right after 'a name does not hang over the roof' (--pick=542,543), with or without scarecrows; alone and in the check it passes."
    ]
   ]
  },

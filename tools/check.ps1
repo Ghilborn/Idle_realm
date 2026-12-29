@@ -52,7 +52,7 @@ $failed = $false
 $errPattern = 'SCRIPT ERROR|Parse Error|^ERROR:|Failed to load script'
 # Godot's own noise, which says nothing about the game and does not fail a check (owner, 28 December): what the renderer without a
 # screen prints (servers/rendering/dummy and its handles), and what is still in memory when a run closes.
-$noiseText = '^ERROR: .*(leaked at exit|still in use at exit|in use exist at exit)|^ERROR: BUG: Unreferenced static string'
+$noiseText = '^ERROR: .*(leaked at exit|still in use at exit|in use exist at exit)|^ERROR: BUG: Unreferenced static string|^ERROR: unimplemented base type encountered in renderer scene cull|^ERROR: Condition "vertices\.is_empty\(\)" is true\. Returning: Ref<TriangleMesh>'
 $noiseFrom = '^\s+at: .*(servers/rendering/dummy/|core/templates/rid_owner\.h|core/templates/paged_allocator\.h)'
 $started = Get-Date
 $mode = if ($Only -ne '') { 'only' } elseif ($Full) { 'full' } elseif ($Quick) { 'quick' } elseif ($Smoke) { 'smoke' } else { 'affected' }

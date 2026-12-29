@@ -2802,7 +2802,7 @@ func _assign_routines() -> void:
 				var home: Vector2i = spec["home"]
 				var near: Array = []
 				for fc: Vector2i in field_cells:
-					if posmod(fc.x + fc.y, 3) == 0 and Vector2(fc - home).length() < 24.0:
+					if posmod(fc.x + fc.y, 3) == 0 and Vector2(fc - home).length() < 24.0 and _kind(fc) == Kind.FIELD:
 						near.append(fc)
 				near.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a - home).length() < Vector2(b - home).length())
 				r = {"fields": near.slice(0, 10), "inside": spec.get("inside", home)}

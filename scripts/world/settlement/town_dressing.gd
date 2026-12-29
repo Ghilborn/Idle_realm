@@ -12,7 +12,7 @@ const CIVIC := ["temple", "library", "mages_guild", "school", "town_hall", "cast
 const AT_WALL := {"ladder": [["carpenter", "farmhouse", "house", "barn", "general_store", "provisioner", "miners_hut"], 0.18], "broom": [["inn", "tavern", "house", "baker", "general_store", "provisioner", "brewer"], -0.06],
 	"sack": [["baker", "general_store", "provisioner", "brewer", "farmhouse", "granary", "mill", "warehouse"], -0.24], "bucket": [["inn", "tavern", "stables", "house", "dyer", "farmhouse"], -0.26]}
 const MILL := Vector2i(5, 5)  # cells
-const KINDS := ["signpost", "laundry", "outhouse", "boat", "flower_tub", "coop", "low_wall", "statue", "statue_scholar", "ladder", "broom", "sack", "bucket", "notice_board", "cart", "windmill"]  # PoiManager shows them in towns
+const KINDS := ["signpost", "laundry", "outhouse", "boat", "flower_tub", "coop", "low_wall", "statue", "statue_scholar", "ladder", "broom", "sack", "bucket", "notice_board", "cart", "windmill", "scarecrow"]  # PoiManager shows them in towns
 
 
 static func add(town: SettlementTown) -> void:
@@ -24,6 +24,7 @@ static func add(town: SettlementTown) -> void:
 	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
 		_windmills(town, int(many.get("windmill", 0)), taken)
 		TownYards.add(town, taken)
+		_scarecrows(town)
 	_signposts(town, int(many.signpost), taken)
 	_boats(town, int(many.boat), taken)
 	var homes: Array = town.buildings.filter(func(b: Dictionary) -> bool: return b.has("door_front") and String(b.type) in HOMES)
@@ -154,6 +155,22 @@ static func _at_walls(town: SettlementTown, many: Dictionary) -> void:
 		var out: float = AT_WALL[want[0]][1]
 		town.props.append({"cell": s[0], "kind": want[0], "turn": 90.0 if s[1].x != 0 else 0.0, "x": s[1].x * out, "z": s[1].y * out})
 		left[want[0]] -= 1
+
+
+## One in each field, near its middle, looking more or less towards the watcher (the owner's yes, 28 December). A field too small for one has none.
+static func _scarecrows(town: SettlementTown) -> void:
+	for f: Dictionary in town.layout.fields:
+		var r := Rect2i(Rect2i(f.rect).position + town.origin, Rect2i(f.rect).size)
+		if mini(r.size.x, r.size.y) < 4:
+			continue
+		var middle := r.position + r.size / 2 - Vector2i(_dice(town, r.position, 11) % 2, _dice(town, r.position, 12) % 2)
+		var whole := true  # (crops all round it: where a trail or a house bites into the field there is none)
+		for y in range(-1, 2):
+			for x in range(-1, 2):
+				whole = whole and town.kind_at(middle + Vector2i(x, y)) == SettlementTown.Kind.FIELD
+		if whole:
+			town.props.append({"cell": middle, "kind": "scarecrow", "turn": 20.0 + _dice(town, middle, 13) % 50})
+			town.block(middle)
 
 
 static func _dice(town: SettlementTown, c: Vector2i, salt: int) -> int:

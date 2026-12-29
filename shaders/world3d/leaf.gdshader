@@ -74,21 +74,27 @@ void vertex() {
 	float tree_seed = fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	// Coherent per-tree wind gust (evaluated at `foot.xz`, NEVER per-vertex `rest.xz`, so the trunk and crown
 	// bend smoothly as one solid wooden cantilever instead of rubber-warping!).
-	float wave = TIME * 0.92 - dot(foot.xz, w3_wind.xy) * 0.22;
-	float gust = 0.50 + 0.50 * mix(sin(TIME * 0.72 + tree_seed * TAU), sin(wave) * 0.72 + sin(wave * 2.05 + 1.3) * 0.28, w3_wind.w);
-	float sway_osc = sin(TIME * 1.38 + tree_seed * TAU) * 0.24 + sin(TIME * 0.64 + tree_seed * 4.7) * 0.14;
-	float lean = w3_wind.z * (0.48 * gust + sway_osc * (0.45 + 0.55 * w3_wind.w));
+	// Calm & daytime breeze match approved Daytime Tree Wind v2; storm surges (`w3_wind.z > 0.75`) unlock
+	// larger, longer rolling gust waves sweeping across the town!
+	float storm_k = smoothstep(0.72, 1.20, w3_wind.z);
+	float wave_spd = mix(0.92, 0.62, storm_k);
+	float wave = TIME * wave_spd - dot(foot.xz, w3_wind.xy) * mix(0.22, 0.12, storm_k);
+	float gust = 0.50 + 0.50 * mix(sin(TIME * 0.72 + tree_seed * TAU), sin(wave) * 0.78 + sin(wave * 1.85 + 1.1) * 0.22, w3_wind.w);
+	float sway_osc = sin(TIME * mix(1.38, 1.15, storm_k) + tree_seed * TAU) * 0.24 + sin(TIME * 0.64 + tree_seed * 4.7) * 0.14;
+	float lean = w3_wind.z * (mix(0.48, 0.85, storm_k) * (0.28 + 0.72 * gust) + sway_osc * (0.45 + 0.55 * w3_wind.w));
 	float h_norm = clamp(high / 4.2, 0.0, 1.35);
 	// Arc-length-preserving cantilever bend: trunk stays rock-solid at the root, curves gracefully with height.
-	float angle = clamp(lean * 0.115 * pow(h_norm, 1.35), -0.24, 0.24);
+	// Daytime calm wind stays identical to approved Daytime Tree Wind v2; storm surges bend dramatically up to ~24 deg!
+	float max_ang = mix(0.24, 0.44, storm_k);
+	float angle = clamp(lean * mix(0.115, 0.30, storm_k) * pow(h_norm, 1.28), -max_ang, max_ang);
 	vec2 push = w3_wind.xy * (sin(angle) * high);
 	float drop_y = -(1.0 - cos(angle)) * high;
 	vec2 cross_w = vec2(-w3_wind.y, w3_wind.x);
-	vec2 cross_sway = cross_w * (sin(TIME * 1.05 + tree_seed * 9.3) * w3_wind.z * 0.022 * h_norm * h_norm * high);
+	vec2 cross_sway = cross_w * (sin(TIME * 1.05 + tree_seed * 9.3) * w3_wind.z * 0.025 * h_norm * h_norm * high);
 	vec3 move = vec3(push.x + cross_sway.x, drop_y, push.y + cross_sway.y);
 	// Crisp micro-flutter strictly on leaf sprigs/tufts (ZERO bark/trunk wobble!).
-	float beat = TIME * (4.2 + 3.0 * w3_wind.z) + UV2.y * TAU;
-	float leaf_flutter = (1.0 - far) * leafy * (tuft || twig ? UV2.x * 0.055 : UV2.x * 0.52) * (0.20 + 0.85 * w3_wind.z) * gust;
+	float beat = TIME * (4.2 + 3.2 * min(w3_wind.z, 1.8)) + UV2.y * TAU;
+	float leaf_flutter = (1.0 - far) * leafy * (tuft || twig ? UV2.x * 0.055 : UV2.x * 0.52) * (0.20 + 0.90 * w3_wind.z) * gust;
 	move += leaf_flutter * vec3(sin(beat + foot.x), cos(beat * 1.25 + foot.z) * 0.55, sin(beat * 0.85 + UV2.y * 12.0));
 	if (ribbon) {  // hanging willow strands swing cleanly below the bending crown
 		float down = floor(UV2.y) / 63.0;

@@ -215,6 +215,30 @@ float hash(vec2 p) {
 	return fract((p.x + p.y) * p.x);
 }
 
+// Smooth C2 quintic value noise & large domain-warped cumulus cloud shadow field (zero texel blockiness!).
+float _cl_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	float a = hash(i);
+	float b = hash(i + vec2(1.0, 0.0));
+	float c0 = hash(i + vec2(0.0, 1.0));
+	float d = hash(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, u.x), mix(c0, d, u.x), u.y);
+}
+
+float _cloud_bank(vec2 c, vec2 drift) {
+	// Fewer, larger sweeping cumulus cloud silhouettes (~18-22 cells wide) with soft organic billowing edges.
+	vec2 p = c / 18.0 - drift;
+	vec2 warp = vec2(
+		_cl_noise(p * 0.95 + vec2(3.1, 7.4)) - 0.5,
+		_cl_noise(p * 0.95 + vec2(11.7, 2.3)) - 0.5
+	) * 0.55;
+	float base = _cl_noise(p + warp);
+	float lobe = _cl_noise((p + warp * 0.7) * 1.85 + vec2(5.2, 9.1));
+	return base * 0.80 + lobe * 0.20;
+}
+
 // The backs of sand at a place: how they face (x, z), how high, how open. Two copies lie in slow patches, so none is seen twice.
 vec4 dunes_at(vec2 c, vec2 dx, vec2 dy, float t) {
 	vec4 a = textureGrad(tiles, vec3(c / DUNES_WIDE, DUNES), dx / DUNES_WIDE, dy / DUNES_WIDE);
@@ -674,14 +698,12 @@ void fragment() {
 	pale = dim;
 	sunny = 1.0;
 	if (cloud_shadow > 0.01) {
-		// Two drifting cloud-bank octaves sized to dapple a town plaza (warm sunlit breaks vs cool slate cloud shade).
-		vec2 w_drift = w3_wind.xy * TIME * (0.022 + 0.024 * w3_wind.z);
-		float cl1 = texture(drifts, c / 14.0 - w_drift).r;
-		float cl2 = texture(drifts, c / 7.2 - w_drift * 1.45 + vec2(0.37, 0.61)).g;
-		float cl = cl1 * 0.68 + cl2 * 0.32;
-		float cl_mask = smoothstep(-0.04, 0.055, cl) * cloud_shadow * (1.0 - dim * 0.75);
-		sunny *= 1.0 - 0.92 * cl_mask;
-		lit *= mix(vec3(1.0), vec3(0.54, 0.63, 0.84), cl_mask * 0.68);
+		// Smooth, sweeping cumulus cloud shadows (fewer, larger coherent clouds + wide golden sunbreaks, zero blockiness).
+		vec2 w_drift = w3_wind.xy * TIME * (0.075 + 0.045 * w3_wind.z);
+		float cl = _cloud_bank(c, w_drift);
+		float cl_mask = smoothstep(0.42, 0.56, cl) * cloud_shadow * (1.0 - dim * 0.75);
+		sunny *= 1.0 - 0.95 * cl_mask;
+		lit *= mix(vec3(1.0), vec3(0.48, 0.58, 0.80), cl_mask * 0.74);
 	}
 	if (relief >= 0.0 && !blocky) {  // three steps along the pictures towards the sun
 		vec3 to_sun = -w3_sun_dir;

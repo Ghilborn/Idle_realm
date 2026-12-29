@@ -82,8 +82,11 @@ void vertex() {
 		if (hang > 0.0) {
 			vec3 piv = MODEL_MATRIX[3].xyz;
 			float seed = fract(sin(dot(piv.xz, vec2(12.9898, 78.233))) * 43758.5453);
-			float gust = 0.55 + 0.45 * sin(TIME * 1.05 - dot(piv.xz, w3_wind.xy) * 0.25 + seed * 6.283);
-			float ang = (sin(TIME * (2.8 + 1.8 * w3_wind.z) + seed * 6.283) * (0.05 + 0.34 * w3_wind.z) + 0.18 * w3_wind.z) * gust;
+			// Long rolling storm gusts push the hanging sign back strongly before releasing into a heavy pendulum swing.
+			float storm_k = smoothstep(0.72, 1.25, w3_wind.z);
+			float gust = 0.52 + 0.48 * sin(TIME * mix(1.05, 0.68, storm_k) - dot(piv.xz, w3_wind.xy) * 0.16 + seed * 6.283);
+			float raw_ang = (sin(TIME * (2.6 + 1.4 * min(w3_wind.z, 1.7)) + seed * 6.283) * (0.05 + 0.28 * w3_wind.z) + 0.26 * w3_wind.z) * gust;
+			float ang = clamp(raw_ang, -0.78, 0.78);
 			float sa = sin(ang);
 			float ca = cos(ang);
 			vec3 w_dir_loc = normalize((inverse(MODEL_MATRIX) * vec4(w3_wind.x, 0.0, w3_wind.y, 0.0)).xyz + vec3(1e-4, 0.0, 0.0));

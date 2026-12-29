@@ -1,105 +1,94 @@
 shader_type spatial;
-// Secondary rising wispy volcanic smoke plume sampling the Navier-Stokes fluid flipbook (CombatFx, S5-22, v9).
-// Uses late frames (18..63) of fireball_burst_8x8.png so trailing rising smoke matches the exact fluid
-// turbulence of the main detonation (ZERO cotton-ball procedural circles!).
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+// Secondary 3D toroidal rising dark volcanic smoke ring (CombatFx, S5-22, v10).
+// 10 sculpted 3D displaced smoke spheres rolling outward & curling upward around the blast base,
+// brightly lit molten orange on their undersides facing the detonation while outer crests stay dark soot!
+render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 
 global uniform vec3 w3_sky;
 global uniform float w3_voxel;
 
-uniform sampler2D flipbook : filter_linear_mipmap, repeat_disable;
-uniform vec3 mid_color : source_color = vec3(1.0, 0.44, 0.05);
-uniform vec3 edge_color : source_color = vec3(0.78, 0.10, 0.015);
-uniform vec3 smoke_color : source_color = vec3(0.045, 0.036, 0.040);
+uniform vec3 mid_color : source_color = vec3(1.0, 0.42, 0.04);
+uniform vec3 edge_color : source_color = vec3(0.76, 0.08, 0.012);
+uniform vec3 smoke_color : source_color = vec3(0.052, 0.040, 0.044);
 
 instance uniform float power = 1.0;
-instance uniform float burst_u = 0.0;   // 0..1 trailing plume lifetime (~1.05s)
+instance uniform float burst_u = 0.0;   // 0..1 smoke lifetime (~1.05s)
 instance uniform float age = 0.0;
-instance uniform float spread = 0.65;
+instance uniform float spread = 0.78;
 instance uniform float phase = 0.0;
 
-varying vec2 v_uv;
+varying vec3 v_obj;
+varying vec3 v_wpos;
+varying vec3 v_wnrm;
+varying vec3 v_to_core;
 varying float v_u;
 varying float v_seed;
 
-vec4 sample_frame(vec2 cell_uv, float frame_idx) {
-	float fi = clamp(frame_idx, 0.0, 63.0);
-	float col = mod(fi, 8.0);
-	float row = floor(fi / 8.0);
-	vec2 inset = clamp(cell_uv, vec2(0.004), vec2(0.996));
-	return texture(flipbook, (vec2(col, row) + inset) / 8.0);
-}
-
-vec4 sample_smoke_fluid(vec2 cell_uv, float u) {
-	float f_cont = mix(18.0, 62.0, clamp(u, 0.0, 1.0));
-	float f0 = floor(f_cont);
-	float f1 = min(f0 + 1.0, 63.0);
-	return mix(sample_frame(cell_uv, f0), sample_frame(cell_uv, f1), fract(f_cont));
+float billow3(vec3 p) {
+	float v = sin(p.x * 1.6 + cos(p.y * 1.8 + p.z * 1.4)) * 0.44;
+	v += cos(p.y * 2.2 - sin(p.z * 1.9 - p.x * 1.5)) * 0.34;
+	vec3 q = p * 2.05 + vec3(2.9, -3.1, 4.7);
+	v += sin(q.z * 1.8 + cos(q.x * 2.1 - q.y * 1.7)) * 0.22;
+	return v * 0.5 + 0.5;
 }
 
 void vertex() {
 	vec4 r = INSTANCE_CUSTOM;  // x: azimuth, y: elev, z: speed, w: seed
-	float ang = r.x * 6.2831853 + phase * 6.2831853;
-	float elev = mix(0.15, 0.90, r.y);
-	vec3 dir = normalize(vec3(cos(ang), elev, sin(ang)));
-
-	float delay = 0.06 + r.w * 0.10;
+	float delay = 0.05 + r.w * 0.09;
 	float u = clamp((burst_u - delay) / max(1.0 - delay, 0.1), 0.0, 1.0);
 	v_u = u;
-	v_seed = r.w;
+	v_seed = fract(r.w * 9.17 + phase);
 
-	float drag = 1.0 - exp(-u * 3.8);
-	float dist = spread * (0.18 + 0.42 * r.z) * drag;
-	float rise = spread * (0.28 + 0.78 * r.y) * pow(max(u, 0.0001), 0.85);
-	vec3 local_pos = dir * dist + vec3(0.0, rise, 0.0);
+	float ang = r.x * 6.2831853 + phase * 6.2831853;
+	float elev = mix(-0.08, 0.72, r.y);
+	vec3 dir = normalize(vec3(cos(ang), elev, sin(ang)));
 
-	float sz = spread * (0.72 + 0.36 * r.w) * mix(0.65, 1.32, pow(max(u, 0.0001), 0.50));
-	float spin = (r.w > 0.5 ? 1.0 : -1.0) * (0.35 + 0.45 * r.z) * u + (r.x - 0.5) * 1.4;
-	float cs = cos(spin);
-	float sn = sin(spin);
-	vec2 q = VERTEX.xy;
-	vec2 rq = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+	float drag = 1.0 - exp(-u * 4.4);
+	float dist = spread * (0.34 + 0.62 * r.z) * drag;
+	float rise = spread * (0.18 + 0.92 * r.y) * pow(max(u, 0.0001), 0.88);
+	vec3 ctr = dir * dist + vec3(0.0, rise, 0.0);
 
-	vec4 view_pos = VIEW_MATRIX * MODEL_MATRIX * vec4(local_pos, 1.0);
-	view_pos.z -= 0.14;
-	view_pos.xy += rq * sz;
+	vec3 n_dir = normalize(NORMAL);
+	vec3 np = n_dir * 2.1 + vec3(v_seed * 11.3, -u * 2.2 + v_seed * 6.7, v_seed * 4.1);
+	float b = billow3(np);
+	float rad = spread * (0.24 + 0.18 * r.w) * mix(0.45, 1.38, pow(max(u, 0.0001), 0.48));
+	vec3 local_pos = ctr + VERTEX * (rad * (0.85 + 0.38 * b));
 
-	float flip_x = r.w > 0.5 ? -1.0 : 1.0;
-	v_uv = vec2(q.x * 0.5 * flip_x + 0.5, 0.5 - q.y * 0.5);
-	POSITION = PROJECTION_MATRIX * view_pos;
-	VERTEX = view_pos.xyz;
+	v_obj = n_dir;
+	v_wpos = (MODEL_MATRIX * vec4(local_pos, 1.0)).xyz;
+	v_wnrm = normalize((MODEL_MATRIX * vec4(n_dir, 0.0)).xyz);
+	vec3 heart = (MODEL_MATRIX * vec4(0.0, 0.05 * spread, 0.0, 1.0)).xyz;
+	v_to_core = normalize(heart - v_wpos + vec3(0.0001));
+	VERTEX = local_pos;
 }
 
 void fragment() {
 	if (v_u <= 0.001 || v_u >= 0.999) {
 		discard;
 	}
-	vec2 uv = v_uv;
-	if (w3_voxel > 0.0) {
-		float st = clamp(w3_voxel * 0.65, 0.015, 0.045);
-		uv = floor(uv / st) * st + st * 0.5;
-	}
-	vec4 s = sample_smoke_fluid(uv, v_u);
-	float soot = s.b * s.a;
-	if (soot < 0.015) {
+	vec3 wn = normalize(v_wnrm);
+	vec3 view_w = normalize(CAMERA_POSITION_WORLD - v_wpos);
+	float ndv = clamp(dot(wn, view_w), 0.0, 1.0);
+
+	vec3 np = v_obj * 2.4 + vec3(v_seed * 17.1, -v_u * 2.4, v_seed * 8.3);
+	float n1 = billow3(np);
+	float n2 = billow3(np * 2.1 + vec3(n1 * 1.2, -v_u * 1.5, n1 * 0.9));
+	float n = n1 * 0.62 + n2 * 0.38;
+
+	float erode = smoothstep(0.28, 0.98, v_u) * 0.72;
+	float puff = smoothstep(erode, erode + 0.24, n * 0.72 + ndv * 0.46);
+	if (puff < 0.015) {
 		discard;
 	}
 
-	float eps = 0.016;
-	float sR = sample_smoke_fluid(uv + vec2(eps, 0.0), v_u).b;
-	float sL = sample_smoke_fluid(uv - vec2(eps, 0.0), v_u).b;
-	float sD = sample_smoke_fluid(uv + vec2(0.0, eps), v_u).b;
-	float sU = sample_smoke_fluid(uv - vec2(0.0, eps), v_u).b;
-	vec3 nrm = normalize(vec3((sL - sR) * 4.5, (sD - sU) * 4.5, 0.55));
+	float sky_l = clamp(dot(wn, normalize(vec3(-0.32, 0.85, 0.42))) * 0.55 + 0.45, 0.0, 1.0);
+	float face_c = clamp(dot(wn, normalize(v_to_core)) * 0.65 + 0.35, 0.0, 1.0);
+	float fire_life = exp(-v_u * 4.0) * (1.0 - smoothstep(0.38, 0.76, v_u));
 
-	float sky_l = clamp(dot(nrm, normalize(vec3(-0.3, 0.85, 0.4))) * 0.55 + 0.45, 0.0, 1.0);
-	float under_fire = clamp(dot(nrm, vec3(0.0, -0.85, 0.35)) * 0.7 + 0.25, 0.0, 1.0);
-	float fire_life = exp(-v_u * 4.2);
+	vec3 col = smoke_color * (0.30 + 0.78 * sky_l) + w3_sky * (0.12 + 0.22 * sky_l);
+	col += mix(edge_color * 1.4, mid_color * 2.0, fire_life) * face_c * fire_life * (0.35 + 0.65 * n2) * 1.25;
 
-	vec3 col = smoke_color * (0.30 + 0.75 * sky_l) + w3_sky * (0.12 + 0.20 * sky_l);
-	col += mix(edge_color, mid_color * 1.4, fire_life) * under_fire * fire_life * (0.4 + 0.6 * s.g) * 0.85;
-
-	float fade = smoothstep(0.0, 0.14, v_u) * (1.0 - smoothstep(0.60, 1.0, v_u));
+	float fade = smoothstep(0.0, 0.12, v_u) * (1.0 - smoothstep(0.58, 1.0, v_u));
 	ALBEDO = col;
-	ALPHA = clamp(soot * fade * 0.78 * min(power, 1.0), 0.0, 0.86);
+	ALPHA = clamp(puff * smoothstep(0.08, 0.48, ndv) * fade * 0.76 * min(power, 1.0), 0.0, 0.84);
 }

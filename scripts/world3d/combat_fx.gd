@@ -433,35 +433,28 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(mark)
 	e.ground_mark = mark
 
-	# 6. Secondary rising wispy fluid-sim smoke plume (4 staggered flipbook layers, 1 draw call).
-	var flipbook_tex: Texture2D = load(TEX_FIREBALL_FLIPBOOK_PATH) if ResourceLoader.exists(TEX_FIREBALL_FLIPBOOK_PATH) else null
-	var smoke_params := {
-		"mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
-	}
-	if flipbook_tex != null:
-		smoke_params["flipbook"] = flipbook_tex
+	# 6. Secondary 10-sphere 3D toroidal rising dark volcanic smoke ring (1 draw call).
 	var smoke := MultiMeshInstance3D.new()
 	smoke.name = "SmokePlume"
 	smoke.multimesh = _smoke_multimesh()
 	smoke.visible = false
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	smoke.material_override = _material("smoke_" + pal_key, SHADER_SMOKE, smoke_params, -3)
+	smoke.material_override = _material("smoke_" + pal_key, SHADER_SMOKE, {
+		"mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}, -3)
 	smoke.set_instance_shader_parameter("phase", e.dice)
 	root.add_child(smoke)
 	e.smoke = smoke
 
-	# 7. Primary 7-layer 3D Navier-Stokes fluid-sim pyroclastic explosion (14 tris, 1 draw call, before FrontLayer).
-	var burst_params := {
-		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
-	}
-	if flipbook_tex != null:
-		burst_params["flipbook"] = flipbook_tex
+	# 7. Primary 9-sphere 3D Diablo 4 / PoE 2 boiling pyroclastic magma & smoke explosion (1 draw call, before FrontLayer).
 	var burst := MultiMeshInstance3D.new()
 	burst.name = "Burst"
 	burst.multimesh = _burst_multimesh()
 	burst.visible = false
 	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	burst.material_override = _material("burst_" + pal_key, SHADER_BURST, burst_params, -2)
+	burst.material_override = _material("burst_" + pal_key, SHADER_BURST, {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}, -2)
 	burst.set_instance_shader_parameter("phase", e.dice)
 	root.add_child(burst)
 	e.burst = burst
@@ -745,25 +738,30 @@ static func _ground_mesh() -> PlaneMesh:
 	return _ground_mesh_cache
 
 
-## Cached 7-layer 3D Navier-Stokes fluid-sim pyroclastic explosion MultiMesh (14 tris, 1 draw call).
+## Cached 9-lobe 3D boiling pyroclastic magma & smoke sphere MultiMesh (1 draw call).
 static func _burst_multimesh() -> MultiMesh:
 	if _burst_mm_cache != null:
 		return _burst_mm_cache
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
-	var q := QuadMesh.new()
-	q.size = Vector2(2.0, 2.0)
-	mm.mesh = q
-	# [azimuth, tier (0=hero), scale_mult, seed/delay]
+	var sp := SphereMesh.new()
+	sp.radius = 1.0
+	sp.height = 2.0
+	sp.radial_segments = 16
+	sp.rings = 10
+	mm.mesh = sp
+	# [azimuth, tier (0=hero core), speed/size, seed/delay]
 	var layers: Array = [
-		[0.00, 0.04, 1.00, 0.12],  # Main centered fluid-sim pyroclastic core & mushroom plume
-		[0.14, 0.34, 0.78, 0.68],  # Right-flaring blast lobe (mirrored)
-		[0.52, 0.38, 0.76, 0.24],  # Left-flaring blast lobe
-		[0.78, 0.56, 0.72, 0.82],  # Upper-right rising billow (mirrored)
-		[0.32, 0.64, 0.70, 0.38],  # Upper-left curling crown
-		[0.90, 0.28, 0.66, 0.56],  # Lower front fiery splash lobe (mirrored)
-		[0.64, 0.82, 0.64, 0.18],  # High rising dark smoke-tipped turret
+		[0.00, 0.04, 1.00, 0.10],  # Hero central boiling pyroclastic magma dome
+		[0.08, 0.30, 0.85, 0.22],  # Front-right explosive magma lobe
+		[0.29, 0.34, 0.90, 0.45],  # Back-right blast lobe
+		[0.50, 0.28, 0.82, 0.68],  # Back-left blast lobe
+		[0.72, 0.36, 0.88, 0.34],  # Front-left blast lobe
+		[0.91, 0.24, 0.78, 0.82],  # Low radial surge lobe
+		[0.18, 0.72, 0.76, 0.54],  # Upper rising mushroom billow A
+		[0.58, 0.78, 0.80, 0.76],  # Upper rising mushroom billow B
+		[0.84, 0.88, 0.72, 0.38],  # Top curling crown billow
 	]
 	mm.instance_count = layers.size()
 	for i in layers.size():
@@ -775,23 +773,26 @@ static func _burst_multimesh() -> MultiMesh:
 	return mm
 
 
-## Cached 4-layer rising wispy fluid-sim smoke plume MultiMesh (8 tris, 1 draw call).
+## Cached 10-sphere 3D toroidal rising dark volcanic smoke ring MultiMesh (1 draw call).
 static func _smoke_multimesh() -> MultiMesh:
 	if _smoke_mm_cache != null:
 		return _smoke_mm_cache
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
-	var q := QuadMesh.new()
-	q.size = Vector2(2.0, 2.0)
-	mm.mesh = q
-	var n := 4
+	var sp := SphereMesh.new()
+	sp.radius = 1.0
+	sp.height = 2.0
+	sp.radial_segments = 12
+	sp.rings = 8
+	mm.mesh = sp
+	var n := 10
 	mm.instance_count = n
 	for i in n:
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
-		var az := float(i) / float(n) + 0.08 * _det_float(["sa", i])
-		var elev := 0.32 + 0.58 * _det_float(["se", i])
-		var spd := 0.38 + 0.55 * _det_float(["ss", i])
+		var az := float(i) / float(n) + 0.04 * _det_float(["sa", i])
+		var elev := 0.16 + 0.72 * _det_float(["se", i])
+		var spd := 0.38 + 0.58 * _det_float(["ss", i])
 		var sd := _det_float(["sw", i])
 		mm.set_instance_custom_data(i, Color(fposmod(az, 1.0), elev, spd, sd))
 	mm.custom_aabb = AABB(Vector3(-3.5, -2.0, -3.5), Vector3(7.0, 7.0, 7.0))

@@ -1,158 +1,169 @@
 shader_type spatial;
-// AAA Diablo 4 / Path of Exile 2 fluid-simulated pyroclastic explosion shader (CombatFx, S5-22, v9).
-// Samples our 2048x2048 (8x8) GPU Navier-Stokes + Vorticity Confinement fluid flipbook:
-//   R = incandescent blackbody temperature, G = vorticity flame-front ridges,
-//   B = volcanic charcoal soot density, A = crisp fluid optical mask.
-// Computes per-pixel 3D billowing cloud normals via 4-tap finite differences on the fluid density
-// so dying internal firelight sculpts blazing molten highlights across rolling dark charcoal smoke!
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+// AAA Diablo 4 / Path of Exile 2 3D Boiling Pyroclastic Explosion Shader (CombatFx, S5-22, v10).
+// Drives 9 clustered 3D vertex-displaced spheres (1 draw call) that erupt into sculpted rolling
+// cauliflower magma lobes: blinding white-gold fissures -> rich molten orange -> dark charred
+// volcanic charcoal soot crust on grazing 3D Fresnel rims, then cool into billowing dark 3D smoke
+// backlit by dying internal firelight before eroding cleanly into ragged wisps!
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 
 global uniform vec3 w3_sky;
 global uniform float w3_voxel;
 
-uniform sampler2D flipbook : filter_linear_mipmap, repeat_disable;
-uniform vec3 core_color : source_color = vec3(1.0, 0.96, 0.82);
-uniform vec3 mid_color : source_color = vec3(1.0, 0.44, 0.05);
-uniform vec3 edge_color : source_color = vec3(0.78, 0.10, 0.015);
-uniform vec3 smoke_color : source_color = vec3(0.042, 0.032, 0.036);
+uniform vec3 core_color : source_color = vec3(1.0, 0.96, 0.80);
+uniform vec3 mid_color : source_color = vec3(1.0, 0.42, 0.04);
+uniform vec3 edge_color : source_color = vec3(0.76, 0.08, 0.012);
+uniform vec3 smoke_color : source_color = vec3(0.048, 0.036, 0.040);
 
 instance uniform float power = 1.0;
 instance uniform float burst_u = 0.0;   // 0..1 explosion lifetime (~0.88s)
 instance uniform float age = 0.0;
-instance uniform float spread = 0.62;
+instance uniform float spread = 0.72;
 instance uniform float phase = 0.0;
 
-varying vec2 v_uv;
+varying vec3 v_obj;
+varying vec3 v_wpos;
+varying vec3 v_wnrm;
+varying vec3 v_to_core;
 varying float v_u;
-varying float v_layer;
 varying float v_seed;
-varying float v_flip_x;
+varying float v_is_hero;
+varying float v_disp;
 
-vec4 sample_frame(vec2 cell_uv, float frame_idx) {
-	float fi = clamp(frame_idx, 0.0, 63.0);
-	float col = mod(fi, 8.0);
-	float row = floor(fi / 8.0);
-	// Keep 1px inset inside each 256x256 tile so bilinear filtering never bleeds across frames.
-	vec2 inset = clamp(cell_uv, vec2(0.004), vec2(0.996));
-	vec2 atlas_uv = (vec2(col, row) + inset) / 8.0;
-	return texture(flipbook, atlas_uv);
+// Smooth C-infinity 3D organic billow noise (zero grid artifacts, razor-crisp at any close-up!)
+float billow3(vec3 p) {
+	float v = sin(p.x * 1.7 + cos(p.y * 1.9 + p.z * 1.3)) * 0.42;
+	v += cos(p.y * 2.3 - sin(p.z * 2.1 - p.x * 1.6)) * 0.34;
+	vec3 q = p * 2.08 + vec3(3.1, -2.4, 5.7);
+	v += sin(q.z * 1.9 + cos(q.x * 2.2 - q.y * 1.8)) * 0.24;
+	return v * 0.5 + 0.5;
 }
 
-vec4 sample_fluid(vec2 cell_uv, float u) {
-	// Nonlinear Diablo 4 micro-timing: explosive fast frames 0..18, lingering curling smoke frames 18..63!
-	float f_cont = pow(clamp(u, 0.0, 1.0), 0.78) * 62.0;
-	float f0 = floor(f_cont);
-	float f1 = min(f0 + 1.0, 63.0);
-	float frac = fract(f_cont);
-	return mix(sample_frame(cell_uv, f0), sample_frame(cell_uv, f1), frac);
+float fbm3(vec3 p) {
+	float v = billow3(p) * 0.56;
+	vec3 q = p * 2.15 + vec3(4.3, -1.9, 2.7);
+	v += billow3(q) * 0.29;
+	vec3 r = q * 2.09 + vec3(-3.7, 5.1, -4.2);
+	v += billow3(r) * 0.15;
+	return v;
 }
 
 void vertex() {
-	// INSTANCE_CUSTOM: x = azimuth [0..1], y = layer/tier [0..1], z = scale_mult [0.5..1.2], w = seed/delay [0..1]
+	// INSTANCE_CUSTOM: x = azimuth [0..1], y = tier/elev [0..1], z = speed/size [0..1], w = seed/delay [0..1]
 	vec4 r = INSTANCE_CUSTOM;
-	bool is_hero = r.y < 0.15;
-	v_layer = r.y;
+	bool is_hero = r.y < 0.12;
+	v_is_hero = is_hero ? 1.0 : 0.0;
 	v_seed = fract(r.w * 7.13 + phase);
-	v_flip_x = (r.w > 0.5 && !is_hero) ? -1.0 : 1.0;
 
-	float delay = is_hero ? 0.0 : (r.w * 0.055);
-	float dur = is_hero ? 1.0 : (0.84 + 0.22 * r.z);
+	float delay = is_hero ? 0.0 : (r.w * 0.065);
+	float dur = is_hero ? 0.96 : (0.82 + 0.24 * r.z);
 	float u = clamp((burst_u - delay) / max(dur, 0.1), 0.0, 1.0);
 	v_u = u;
 
 	float ang = r.x * 6.2831853 + phase * 6.2831853;
-	float elev = mix(-0.08, 0.72, r.y);
+	float elev = is_hero ? 0.12 : mix(-0.18, 0.88, r.y);
 	vec3 dir = normalize(vec3(cos(ang), elev, sin(ang)));
 
-	float snap = 1.0 - exp(-u * 6.2);
-	float dist = spread * (is_hero ? 0.0 : ((0.14 + 0.34 * r.y) * snap));
-	float rise = spread * (is_hero ? 0.20 : (0.14 + 0.36 * r.y)) * pow(max(u, 0.0001), 0.85);
-	vec3 local_pos = dir * dist + vec3(0.0, rise, 0.0);
+	// Explosive outward expansion with rapid aerodynamic deceleration + upward thermal mushroom roll!
+	float snap = 1.0 - exp(-u * 6.8);
+	float dist = spread * (is_hero ? 0.0 : ((0.22 + 0.54 * r.z) * snap));
+	float rise = spread * (is_hero ? 0.22 : (0.16 + 0.62 * r.y)) * pow(max(u, 0.0001), 0.82);
+	vec3 lobe_ctr = dir * dist + vec3(0.0, rise, 0.0);
 
-	// Compact hero footprint expanding quickly on detonation then swelling gently as smoke curls upward.
-	float grow = mix(0.62, 1.38, pow(max(u, 0.0001), 0.36));
-	float sz = spread * (is_hero ? 1.32 : (0.82 + 0.38 * r.z)) * grow;
+	// 3D rolling vertex displacement: carves turbulent boiling cauliflower magma & smoke billows in real 3D!
+	vec3 n_dir = normalize(NORMAL);
+	vec3 np = n_dir * 2.35 + vec3(v_seed * 13.7, -u * 3.4 + v_seed * 8.1, v_seed * 5.3);
+	float b1 = billow3(np);
+	float b2 = billow3(np * 2.05 + vec3(b1 * 1.4, -u * 2.2, b1 * 1.1));
+	float crest = pow(max(b1 * 0.65 + b2 * 0.35, 0.0001), 1.25);
+	v_disp = crest;
 
-	// Slight organic tilt per side lobe so the multi-layer explosion reads truly 3D from isometric camera!
-	float tilt = is_hero ? ((phase - 0.5) * 0.22) : ((r.x - 0.5) * 1.15);
-	float cs = cos(tilt);
-	float sn = sin(tilt);
-	vec2 q = VERTEX.xy;
-	vec2 rq = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+	// Compact hero footprint expanding violently in frames 0..6, then swelling gently into rising mushroom smoke.
+	float grow = mix(0.26, 1.18, pow(max(u, 0.0001), 0.36));
+	float rad = spread * (is_hero ? 0.56 : (0.30 + 0.22 * r.z)) * grow;
+	float disp_amt = mix(0.18, 0.42, u) * (crest - 0.35);
 
-	vec4 view_pos = VIEW_MATRIX * MODEL_MATRIX * vec4(local_pos, 1.0);
-	// Pull hero layer slightly toward camera so blazing core cuts crisply through backing billows.
-	view_pos.z += is_hero ? 0.10 : ((r.y - 0.5) * 0.16);
-	view_pos.xy += rq * sz;
+	// Gently twist lobe upward as heat rises (Kelvin-Helmholtz smoke roll!).
+	vec3 displaced = VERTEX * (rad * (1.0 + disp_amt));
+	displaced.y *= mix(1.02, 1.18, u);
+	vec3 local_pos = lobe_ctr + displaced;
 
-	v_uv = vec2(q.x * 0.5 * v_flip_x + 0.5, 0.5 - q.y * 0.5);
-	POSITION = PROJECTION_MATRIX * view_pos;
-	VERTEX = view_pos.xyz;
+	v_obj = n_dir * (1.0 + disp_amt * 0.8);
+	v_wpos = (MODEL_MATRIX * vec4(local_pos, 1.0)).xyz;
+	// Perturb normal slightly by displacement slope for crisp 3D internal-fire crevice shading!
+	vec3 pert_n = normalize(n_dir + vec3(sin(np.y * 2.5), cos(np.z * 2.5), sin(np.x * 2.5)) * 0.32);
+	v_wnrm = normalize((MODEL_MATRIX * vec4(pert_n, 0.0)).xyz);
+	vec3 blast_heart = (MODEL_MATRIX * vec4(0.0, 0.08 * spread, 0.0, 1.0)).xyz;
+	v_to_core = normalize(blast_heart - v_wpos + vec3(0.0001));
+
+	VERTEX = local_pos;
 }
 
 void fragment() {
 	if (v_u <= 0.001 || v_u >= 0.999) {
 		discard;
 	}
-	vec2 uv = v_uv;
-	if (w3_voxel > 0.0) {
-		float st = clamp(w3_voxel * 0.65, 0.015, 0.045);
-		uv = floor(uv / st) * st + st * 0.5;
-	}
+	vec3 wn = normalize(v_wnrm);
+	vec3 view_w = normalize(CAMERA_POSITION_WORLD - v_wpos);
+	float ndv = clamp(dot(wn, view_w), 0.0, 1.0);
+	float fres = pow(1.0 - ndv, 2.2);
 
-	vec4 s = sample_fluid(uv, v_u);
-	if (s.a < 0.012) {
+	// High-detail 3D domain-warped fire & smoke erosion noise (scrolls upward as billows roll!).
+	vec3 np = v_obj * 2.65 + vec3(v_seed * 19.3, -v_u * 4.2 + v_seed * 11.7, v_seed * 7.9);
+	vec3 warp = vec3(
+		billow3(np + vec3(2.3, 5.1, 1.7)),
+		billow3(np + vec3(7.9, -v_u * 2.0, 4.3)),
+		billow3(np + vec3(4.1, 8.2, 9.5))
+	) - 0.5;
+	float n = fbm3(np + warp * 1.45);
+	float detail = billow3(np * 2.4 - warp * 1.1 + vec3(1.9, -v_u * 3.1, 6.4));
+	// Sharp glowing molten fracture cracks inside rolling dark soot crust!
+	float crack = pow(max(1.0 - abs(n * 2.0 - 1.0), 0.0001), 2.4);
+
+	// Progressive 3D erosion: solid violent fireball -> tearing flame shreds -> wispy dissipating smoke curls!
+	float erode_th = mix(0.04, 0.82, smoothstep(0.16, 0.98, v_u));
+	float mask_val = n * 0.62 + detail * 0.24 + v_disp * 0.30 + ndv * 0.20;
+	float shape = smoothstep(erode_th, erode_th + 0.16, mask_val);
+	if (shape < 0.01) {
 		discard;
 	}
 
-	float temp = s.r;
-	float ridge = s.g;
-	float soot = s.b;
-	float dens = s.a;
+	// 1. Diablo 4 / PoE 2 Temperature Field:
+	//    - Blazing hot in early ignition & deep cracks/recesses (`1.0 - v_disp`, `crack`, core-facing side)
+	//    - Cools rapidly on raised outer smoke crests & grazing 3D Fresnel edges into dramatic dark volcanic soot!
+	float face_core = clamp(dot(wn, normalize(v_to_core)) * 0.65 + 0.35, 0.0, 1.0);
+	float cool_env = exp(-v_u * 4.6) * (1.0 - smoothstep(0.42, 0.80, v_u));
+	float recess = 1.0 - smoothstep(0.28, 0.86, v_disp);
+	float heat = clamp(
+		cool_env * (0.68 + 0.42 * v_is_hero)
+		+ crack * (0.72 * cool_env + 0.26 * exp(-v_u * 2.4))
+		+ recess * 0.46 * cool_env
+		+ face_core * 0.26 * cool_env
+		- fres * 0.72
+		+ (detail - 0.5) * 0.26,
+		0.0, 1.38
+	);
 
-	// 4-tap finite-difference 3D normal on the simulated fluid smoke/density topography!
-	// This is how Diablo 4 & Houdini Pyro flipbooks get sculpted 3D cauliflower clouds lit from within!
-	float eps = 0.014;
-	float sR = sample_fluid(uv + vec2(eps, 0.0), v_u).b;
-	float sL = sample_fluid(uv - vec2(eps, 0.0), v_u).b;
-	float sD = sample_fluid(uv + vec2(0.0, eps), v_u).b;
-	float sU = sample_fluid(uv - vec2(0.0, eps), v_u).b;
-	vec3 nrm = normalize(vec3((sL - sR) * 5.2, (sD - sU) * 5.2, 0.52));
+	// AgX-friendly blackbody ramp: deep volcanic ruby -> searing Diablo orange -> crisp white-gold plasma fissures!
+	vec3 fire_rgb = mix(edge_color * 1.65, mid_color * 2.35, smoothstep(0.16, 0.56, heat));
+	fire_rgb = mix(fire_rgb, core_color * 2.45, smoothstep(0.84, 1.24, heat));
+	// Brief 1-2 frame ignition flash strictly on frame 0..1 (immediately reveals dark-crust/molten-vein structure!).
+	fire_rgb += core_color * exp(-v_u * 34.0) * (0.35 + 0.45 * ndv);
 
-	// Vector from this pixel toward the blazing detonation heart (0.50, 0.58) in flipbook space.
-	vec2 to_heart = vec2(0.50, 0.58) - uv;
-	float dist_heart = length(to_heart);
-	vec3 heart_dir = normalize(vec3(to_heart.x, -to_heart.y, 0.32));
+	// 2. Sculpted 3D Dark Volcanic Charcoal Soot Smoke (backlit bright orange on inner blast-facing folds!).
+	float sky_l = clamp(dot(wn, normalize(vec3(-0.35, 0.85, 0.40))) * 0.55 + 0.45, 0.0, 1.0);
+	vec3 soot_rgb = smoke_color * (0.28 + 0.85 * sky_l) + w3_sky * (0.10 + 0.24 * sky_l);
+	float ember_backlit = face_core * exp(-v_u * 3.4) * (0.40 + 0.75 * crack + 0.45 * recess);
+	soot_rgb += mix(edge_color * 1.6, mid_color * 2.3, clamp(ember_backlit * 1.5, 0.0, 1.0)) * ember_backlit * 1.45;
 
-	// 1. Sculpted dark volcanic charcoal soot with cool night sky top-rim & blazing internal-fire backlighting!
-	float sky_l = clamp(dot(nrm, normalize(vec3(-0.32, 0.85, 0.42))) * 0.55 + 0.45, 0.0, 1.0);
-	float face_fire = clamp(dot(nrm, heart_dir) * 0.65 + 0.35, 0.0, 1.0);
-	float ember_decay = exp(-v_u * 3.8) * (1.0 - smoothstep(0.42, 0.82, v_u));
-	float backlit_mask = face_fire * exp(-dist_heart * 3.2) * (0.35 + 0.85 * ridge) * ember_decay;
+	// High-contrast blend: blazing fire fissures cut sharply through thick dark rolling 3D volcanic smoke!
+	float fire_w = smoothstep(0.24, 0.62, heat);
+	float fade = smoothstep(0.0, 0.025, v_u) * (1.0 - smoothstep(0.68, 1.0, v_u));
+	float soft_edge = smoothstep(0.05, 0.34, ndv + (n - 0.5) * 0.30);
 
-	vec3 soot_rgb = smoke_color * (0.28 + 0.82 * sky_l) + w3_sky * (0.10 + 0.22 * sky_l);
-	// Blazing molten orange-crimson firelight scattering through the undersides & crevices of the dark smoke!
-	vec3 internal_glow = mix(edge_color * 1.65, mid_color * 2.45, clamp(backlit_mask * 1.75, 0.0, 1.0)) * backlit_mask * 1.95;
-	soot_rgb += internal_glow;
+	float a_fire = clamp(shape * fire_w * fade * 0.96, 0.0, 0.96);
+	float a_soot = clamp(shape * soft_edge * fade * (0.86 - 0.22 * v_u), 0.0, 0.88);
 
-	// 2. Physically-inspired AgX blackbody fire ramp (rich Diablo 4 fiery tangerine-orange wrapping a crisp white-gold core!).
-	float heat = clamp(temp * 1.18 + ridge * 0.44 * smoothstep(0.06, 0.45, temp), 0.0, 1.50);
-	vec3 fire_rgb = mix(edge_color * 1.55, mid_color * 2.15, smoothstep(0.12, 0.60, heat));
-	fire_rgb = mix(fire_rgb, core_color * 2.35, smoothstep(0.84, 1.32, heat));
-	// Crisp single-beat ignition punch in the very first 0.05s (Diablo 4 kinetic snap without washing out peak flame!).
-	float ignite_snap = exp(-v_u * 30.0) * smoothstep(0.45, 0.98, heat);
-	fire_rgb += core_color * ignite_snap * 1.15;
-
-	// High-contrast blend: blazing fire cuts crisply through thick dark charcoal smoke!
-	float fire_w = smoothstep(0.14, 0.62, heat) * (1.0 - smoothstep(0.56, 0.92, v_u));
-	float soot_w = clamp(smoothstep(0.05, 0.42, soot) * dens * 0.92, 0.0, 0.92);
-	float fade = smoothstep(0.0, 0.02, v_u) * (1.0 - smoothstep(0.76, 1.0, v_u));
-
-	float a_fire = clamp(fire_w * dens * fade * 0.96, 0.0, 0.96);
-	float a_soot = clamp(soot_w * fade * (v_layer < 0.15 ? 0.90 : 0.72), 0.0, 0.90);
-
-	// Premultiplied alpha: fire glows brightly while dark soot physically occludes night cobblestones behind!
-	vec3 premul = fire_rgb * a_fire + (1.0 - a_fire * 0.88) * (soot_rgb * a_soot);
+	vec3 premul = fire_rgb * a_fire + (1.0 - a_fire * 0.86) * (soot_rgb * a_soot);
 	float alpha = a_fire + (1.0 - a_fire) * a_soot;
 
 	float vis = clamp(power, 0.0, 1.5);

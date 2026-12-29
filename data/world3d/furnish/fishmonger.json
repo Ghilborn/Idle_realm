@@ -5,31 +5,80 @@
 	"wing_room": "storeroom",
 	"shut": ["bedroom"],
 	"floor": "flagstone",
+	"merge": true,
+	"instead": {
+		"storeroom": "fish_stall"
+	},
+	"move_all": ["fish_stall"],
 	"rooms": {
 		"fish_stall": {
 			"focal": ["counter"],
-			"rows": ["fish_table"],
-			"corners": ["rope_shelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["cask_rack@N", "grain_sacks@W", "rope_shelf@W", "crate_stack@N"],
-			"front": ["tub", "net_heap", "tub", "rope_coil", "grain_barrel"],
+			"sets": [
+				{
+					"op": "counter"
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["rope_shelf", "cask_rack", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["cask_rack", "grain_sacks", "rope_shelf"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "fish_table",
+					"gap": 1,
+					"most": 4
+				},
+				{
+					"op": "edge",
+					"tags": ["tub", "tub", "net_heap", "", "grain_barrel", "rope_coil", ""]
+				}
+			],
 			"small": [],
-			"fill": 0.66,
-			"middle": ["fish_table", "fish_table", "fish_table", "fish_table"],
-			"isle_cells": 8
+			"fill": 1.0,
+			"may_move": true,
+			"needs": ["counter"]
 		},
 		"storeroom": {
-			"corners": ["cask_rack", "shelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
-			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["cask_rack", "shelf", "shelf", "grain_sacks", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["crate_stack", "grain_sacks", "shelf", "cask_rack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "isle_crates",
+					"from_cells": 30,
+					"most": 4
+				},
+				{
+					"op": "edge",
+					"tags": ["grain_barrel", "grain_barrel", "low_crates", "", ""],
+					"again": true
+				}
+			],
 			"small": [],
-			"fill": 0.66,
-			"open": ["low_crates"]
+			"fill": 1.0
 		}
 	},
 	"pieces": {

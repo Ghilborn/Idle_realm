@@ -4,7 +4,13 @@
 	"hall_full": true,
 	"wing_room": "fitting_room",
 	"shut": ["bedroom"],
-	"move_all": ["loom_room"],
+	"merge": true,
+	"instead": {
+		"loom_room": "shop_floor",
+		"fitting_room": "shop_floor",
+		"storeroom": "shop_floor"
+	},
+	"move_all": ["shop_floor"],
 	"rooms": {
 		"loom_room": {
 			"stations": ["loom", "spinning_wheel"],
@@ -48,49 +54,75 @@
 		},
 		"shop_floor": {
 			"focal": ["counter"],
-			"corners": ["cloth_shelf"],
+			"stations": ["loom", "spinning_wheel"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["cloth_shelf@N", "cloth_shelf@W", "cloth_bolts@N", "cloth_shelf@N"],
-			"front": ["dress_form", "baskets", "dress_form"],
-			"small": [],
-			"fill": 0.64,
-			"middle": ["cloth_table", "cloth_table", "cloth_table", "cloth_table"],
-			"isle_cells": 14,
-			"open": ["goods_table", "low_crates"]
-		},
-		"bedroom": {
-			"stations": ["bed"],
-			"with": [
+			"sets": [
 				{
-					"tag": "nightstand",
-					"at": "head",
-					"of": "bed"
+					"op": "counter"
 				},
 				{
-					"tag": "chest",
-					"at": "foot",
-					"of": "bed"
-				}
-			],
-			"corners": ["wardrobe"],
-			"corners_vary": false,
-			"corners_on": "N",
-			"front_tight": true,
-			"walls": ["washstand@W", "desk@N"],
-			"then": [
+					"op": "line",
+					"side": "N",
+					"tags": ["cloth_shelf", "mirror", "folding_screen"]
+				},
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "line",
+					"side": "N",
+					"tags": ["cloth_shelf", "cloth_shelf", "cloth_bolts"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["cloth_shelf", "cloth_bolts", "wardrobe", "cloth_shelf"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "cloth_table",
+					"gap": 1,
+					"most": 4
+				},
+				{
+					"op": "edge",
+					"tags": ["dress_form", "dress_form", "", "arena_bench", "", "baskets", "dress_form", ""]
 				}
 			],
 			"small": [],
-			"fill": 0.6,
-			"middle": ["reading_table", "reading_chair", "chest_low"],
-			"isle_cells": 10,
-			"open": ["reading_chair", "chest_low", "floor_light"]
+			"fill": 1.0,
+			"may_move": true,
+			"needs": ["counter"]
+		},
+		"bedroom": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "reading_table",
+					"at": [0.6, 0.75],
+					"from_cells": 30
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		}
 	},
 	"pieces": {
@@ -120,6 +152,12 @@
 			"place": "wall",
 			"unique": true
 		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
 		"low_crates": {
 			"sizes": [
 				[1, 1]
@@ -129,13 +167,6 @@
 		"baskets": {
 			"sizes": [
 				[1, 1]
-			],
-			"place": "centre"
-		},
-		"goods_table": {
-			"sizes": [
-				[3, 1],
-				[2, 1]
 			],
 			"place": "centre"
 		},
@@ -156,6 +187,13 @@
 				[1, 1]
 			],
 			"place": "centre"
+		},
+		"arena_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
 		},
 		"floor_light": {
 			"sizes": [
@@ -194,6 +232,33 @@
 				[2, 1]
 			],
 			"place": "centre"
+		},
+		"bed": {
+			"sizes": [
+				[2, 2],
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed",
+			"required": true
+		},
+		"sideboard": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall"
+		},
+		"potted_tree": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"folding_screen": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
 		}
 	},
 	"clutter": {

@@ -210,6 +210,16 @@ T['manor'][3]['sides'].setdefault('library', {'N': ['portrait_man_m@1.1'], 'W': 
 T['trader_yard'], T['storehouse'] = T['warehouse'], ('A storehouse.', {}, {'storeroom': STORE}, {'sides': {'storeroom': STOREWALL}})
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import furnish_sets
+for _t, _rooms in furnish_sets.SETS.items():
+    T[_t][2].update(_rooms)
+INSTEAD = furnish_sets.INSTEAD
+PIECES.update(furnish_sets.PIECES)
+for _k, _v in furnish_sets.MODELS.items():
+    MODELS[_k] = _v
+
+
 def main():
     have = {f[:-4] for f in os.listdir(os.path.join(ROOT, 'assets/world3d/kit')) if f.endswith('.glb')}
     ask = sys.argv[1:] or list(T)
@@ -218,24 +228,30 @@ def main():
         if t in OPEN:
             more = {'wing_room': OPEN[t][0], 'shut': ['bedroom'] + OPEN[t][1], **more}
         rooms = {r: {**w, 'may_move': True} if set(w['focal'] if 'focal' in w else []) & {'hearth', 'stove', 'bar_counter', 'altar', 'throne'} else w for r, w in rooms.items()}
-        first = {'castle': ['throne_room', 'great_hall', 'kitchen'], 'temple': ['nave'], 'manor': ['living_room', 'kitchen'], 'villa': ['living_room', 'kitchen'], 'inn': ['taproom', 'kitchen'], 'mages_guild': ['laboratory'], 'alchemist': ['laboratory'], 'tailor': ['loom_room']}.get(t)
+        first = {'castle': ['throne_room', 'great_hall', 'kitchen'], 'temple': ['nave'], 'manor': ['living_room', 'kitchen'], 'villa': ['living_room', 'kitchen'], 'inn': ['taproom', 'kitchen'], 'mages_guild': ['laboratory'], 'alchemist': ['shop_floor'], 'tailor': ['shop_floor'], 'bank': ['counting_room'], 'jeweler': ['jewel_bench'], 'bowyer': ['shop_floor'], 'carpenter': ['shop_floor'], 'fishmonger': ['fish_stall'], 'provisioner': ['shop_floor']}.get(t)
         for r, n in (('laboratory', {'mages_guild': 'enchanter_table'}.get(t, 'alchemist_table')), ('loom_room', 'loom')) + ((('workshop', 'fletching_bench'),) if t == 'bowyer' else ()):
             if r in rooms:
                 rooms[r] = {**rooms[r], 'may_move': True, 'needs': [n]}
-        more = {**more, **{'mages_guild': {'instead': {'storeroom': 'library'}, 'once': {'laboratory': 'library'}}, 'provisioner': {'biggest': 'shop_floor'}, 'bowyer': {'move_all': ['workshop'], 'once': {'workshop': 'shop_floor'}}, 'inn': {'upstairs': {'guest_room': 'dining_room'}, 'once': {'guest_room': 'dining_room'}}, 'temple': {'once': {'nave': 'sacristy'}},
+        more = {**more, **{'mages_guild': {'instead': {'storeroom': 'library'}, 'once': {'laboratory': 'library'}}, 'provisioner': {'biggest': 'shop_floor'}, 'bowyer': {'once': {'workshop': 'shop_floor'}}, 'inn': {'upstairs': {'guest_room': 'dining_room'}, 'once': {'guest_room': 'dining_room'}}, 'temple': {'once': {'nave': 'sacristy'}},
                            'castle': {'instead': {'dungeon_cells': 'storeroom', 'barracks_room': 'armoury_hall'}, 'once': {'throne_room': 'great_hall'}}, 'manor': {'once': {'bedroom': 'library'}}, 'villa': {'once': {'bedroom': 'library'}}, 'brothel': {'once': {'boudoir': 'parlour'}}}.get(t, {})}
+        more = {**more, 'merge': True}
+        if t in INSTEAD:
+            more = {**more, 'instead': {**more.get('instead', {}), **INSTEAD[t]}}
         if first:
             more = {**more, 'move_all': first}
+        for r in rooms:
+            if 'counter' in rooms[r].get('focal', []) and 'sets' in rooms[r]:  # (it stands before a far wall)
+                rooms[r] = {**rooms[r], 'may_move': True, 'needs': ['counter']}
         for (a, r), (tag, n) in MIDDLE.items():
-            if a == t:
+            if a == t and 'sets' not in rooms.get(r, {'sets': 1}):
                 rooms = {**rooms, r: {**rooms[r], 'middle': [tag] * 4, 'isle_cells': n}}
         for r, tags in (('bedroom', ['reading_table', 'reading_chair', 'chest_low']), ('guest_room', ['reading_table', 'chest_low']), ('office', ['reading_table', 'reading_chair'])):
-            if r in rooms and 'middle' not in rooms[r]:  # (a big one is not left bare)
+            if r in rooms and 'middle' not in rooms[r] and 'sets' not in rooms[r]:  # (a big one is not left bare)
                 rooms[r] = {**rooms[r], 'middle': tags, 'isle_cells': 10}
         for r in rooms:  # (what stands free in a wing that has no wall of its own)
             o = {'kitchen': ['goods_table', 'work_table', 'low_crates', 'goods_table'], 'living_room': ['table', 'reading_chair', 'floor_light'], 'library': ['work_table', 'reading_chair', 'table', 'floor_light'], 'storeroom': ['isle_crates', 'isle_sacks', 'isle_crates', 'low_crates'],
                  'workshop': ['workbench', 'work_table', 'low_crates'], 'cellar_store': ['isle_crates', 'isle_sacks', 'low_crates'], 'sacristy': ['table', 'reading_chair'], 'laboratory': ['floor_light', 'low_crates'], 'loom_room': ['cloth_table', 'dress_form', 'baskets'], 'fitting_room': ['dress_form', 'cloth_table', 'dress_form'], 'shop_floor': ['goods_table', 'low_crates'], 'office': ['table', 'reading_chair'], 'bedroom': ['reading_chair', 'chest_low', 'floor_light'], 'guest_room': ['chest_low', 'reading_chair', 'floor_light'], 'armoury_hall': ['display_swords', 'training_dummy', 'display_swords']}.get(r)
-            if o:
+            if o and 'sets' not in rooms[r]:
                 rooms[r] = {**rooms[r], 'open': [q for q in o if q in PIECES or q in ('table', 'training_dummy')]}
         for r, s in clutter.get('sides', {}).items():  # (what is not modelled is left out)
             clutter['sides'][r] = {w: [n for n in l if n == '' or n.split('@')[0] in have] for w, l in s.items()}

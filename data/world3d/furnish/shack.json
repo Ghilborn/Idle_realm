@@ -11,27 +11,40 @@
 			"count": 1
 		}
 	],
+	"merge": true,
 	"rooms": {
 		"living_room": {
 			"focal": ["stove"],
-			"group": [
-				{
-					"tag": "table",
-					"seat": "chair",
-					"seats": 1
-				}
-			],
-			"corners": ["shelf", "grain_sacks"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["shelf@N", "grain_sacks@W"],
-			"front": ["baskets", "grain_barrel"],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["shelf", "grain_sacks", "chest"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["log_pile", "shelf"],
+					"again": true
+				},
+				{
+					"op": "one",
+					"tag": "table",
+					"at": [0.6, 0.6]
+				},
+				{
+					"op": "edge",
+					"tags": ["baskets", "grain_barrel", "", "tub"]
+				}
+			],
 			"small": [],
-			"fill": 0.7,
+			"fill": 1.0,
 			"one_room": ["straw_bed"],
-			"may_move": true,
-			"open": ["table", "reading_chair", "floor_light"]
+			"may_move": true
 		}
 	},
 	"pieces": {
@@ -67,18 +80,30 @@
 			"place": "wall",
 			"unique": true
 		},
+		"log_pile": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall"
+		},
+		"tub": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
 		"floor_light": {
 			"sizes": [
 				[1, 1]
 			],
 			"place": "centre"
 		},
-		"reading_chair": {
+		"straw_bed": {
 			"sizes": [
-				[1, 1]
+				[1, 2]
 			],
-			"place": "centre",
-			"role": "seat"
+			"place": "wall",
+			"role": "bed"
 		}
 	},
 	"clutter": {

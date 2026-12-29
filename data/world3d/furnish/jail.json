@@ -5,55 +5,96 @@
 	"wing_room": "guard_room",
 	"shut": ["bedroom", "dungeon_cells"],
 	"floor": "flagstone",
+	"merge": true,
+	"instead": {
+		"storeroom": "guard_room"
+	},
 	"rooms": {
 		"guard_room": {
-			"group": [
-				{
-					"tag": "gaming_table",
-					"seat": "chair",
-					"seats": 2
-				}
-			],
-			"corners": ["weapon_rack", "armour_figure"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["weapon_rack@N", "strongbox@W", "cask_rack@N"],
-			"front": ["grain_barrel"],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["weapon_rack", "chest", "weapon_rack", "armour_figure", "cask_rack"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["armour_figure", "weapon_rack", "desk", "chest"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"bench": "dining_bench",
+					"most": 2
+				},
+				{
+					"op": "edge",
+					"tags": ["grain_barrel", "low_crates", "", ""],
+					"again": true
+				}
+			],
 			"small": [],
-			"fill": 0.6
+			"fill": 1.0
 		},
 		"office": {
-			"focal": ["desk"],
-			"corners": ["bookshelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
-			"then": [
+			"sets": [
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "line",
+					"side": "N",
+					"tags": ["bookshelf", "desk", "bookshelf", "strongbox", "globe", "bookshelf", "bookshelf"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "bookshelf", "strongbox", "couch", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "study_table",
+					"at": [0.55, 0.65],
+					"from_cells": 16
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "", "chest_low", "low_crates"]
 				}
 			],
-			"front": ["low_crates"],
 			"small": [],
-			"fill": 0.6,
-			"middle": ["reading_table", "reading_chair"],
-			"isle_cells": 10,
-			"open": ["table", "reading_chair"]
+			"fill": 1.0
 		},
 		"dungeon_cells": {
-			"stations": ["straw_bed", "straw_bed", "barrel"],
-			"corners": ["straw_bed"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["hay_bales@N"],
-			"front": ["tub", "hay_low"],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["straw_heap", "", "straw_bed", ""],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["straw_bed", "", "straw_heap", ""],
+					"again": true
+				},
+				{
+					"op": "edge",
+					"tags": ["tub", "", "hay_low", "", ""]
+				}
+			],
 			"small": [],
-			"fill": 0.45
+			"fill": 1.0
 		},
 		"storeroom": {
 			"corners": ["cask_rack", "shelf"],
@@ -68,6 +109,12 @@
 		}
 	},
 	"pieces": {
+		"study_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"desk": {
 			"sizes": [
 				[1, 1]
@@ -87,6 +134,13 @@
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"dining_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
 		},
 		"grain_barrel": {
 			"sizes": [
@@ -119,11 +173,11 @@
 			"place": "wall",
 			"unique": true
 		},
-		"hay_bales": {
+		"chest_low": {
 			"sizes": [
 				[1, 1]
 			],
-			"place": "wall"
+			"place": "centre"
 		},
 		"hay_low": {
 			"sizes": [
@@ -149,25 +203,37 @@
 			],
 			"place": "centre"
 		},
-		"gaming_table": {
+		"straw_bed": {
+			"sizes": [
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed"
+		},
+		"straw_heap": {
+			"sizes": [
+				[1, 2]
+			],
+			"place": "wall"
+		},
+		"potted_tree": {
 			"sizes": [
 				[1, 1]
-			],
-			"place": "centre",
-			"unique": true
-		},
-		"reading_chair": {
-			"sizes": [
-				[1, 1]
-			],
-			"place": "centre",
-			"role": "seat"
-		},
-		"reading_table": {
-			"sizes": [
-				[2, 1]
 			],
 			"place": "centre"
+		},
+		"globe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"couch": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"role": "seat"
 		}
 	},
 	"clutter": {

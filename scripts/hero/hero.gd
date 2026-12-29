@@ -1068,7 +1068,13 @@ func _begin_work() -> void:
 		work(float(Gathering.data().get("session_cap_seconds", 45)) * Gathering.swing_mult(gk), "stance" if gk == "fishing" or gk == "foraging" else "swing", plan["node"])
 		if gk == "fishing":
 			_drop_line()
-			_make_line(_world.map_to_local(plan["node"]) - _world.map_to_local(cell))
+			var out: Vector2i = plan["node"]
+			for i in 2:  # (well out: two cells further, where that is water too)
+				var next: Vector2i = out + (Vector2i(plan["node"]) - cell).sign()
+				if _world.tile_cached(next) != WorldGenerator.Tile.WATER:
+					break
+				out = next
+			_make_line(_world.map_to_local(out) - _world.map_to_local(cell))
 			_cast_pause = 0.0
 			_start_cast()
 			_fishing_fx_step(0.0)

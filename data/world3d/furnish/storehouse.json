@@ -4,17 +4,39 @@
 	"hall_full": true,
 	"wing_room": "storeroom",
 	"shut": ["bedroom"],
+	"merge": true,
 	"rooms": {
 		"storeroom": {
-			"corners": ["cask_rack", "shelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
-			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["cask_rack", "shelf", "shelf", "grain_sacks", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["crate_stack", "grain_sacks", "shelf", "cask_rack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "isle_crates",
+					"from_cells": 30,
+					"most": 4
+				},
+				{
+					"op": "edge",
+					"tags": ["grain_barrel", "grain_barrel", "low_crates", "", ""],
+					"again": true
+				}
+			],
 			"small": [],
-			"fill": 0.66,
-			"open": ["low_crates"]
+			"fill": 1.0
 		}
 	},
 	"pieces": {

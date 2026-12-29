@@ -16,6 +16,8 @@ var bodies := {}  # Walker or Animal -> Actor3D (null: not set up by the game ye
 var crowd := Crowd.new()  # the townsfolk among them
 
 var houses: SetLayer
+const STEP_BACK := 0.62  # cells between where he fishes and the middle of his cell
+var _ashore := Vector2.ZERO  # that step, in screen pixels
 var _hero_floor := 0.0
 var _dressed: Array = []  # what the hero wears in 3D
 var _asked := {}  # -> [cell, seconds since]
@@ -191,12 +193,24 @@ func _shadows(near: Array, delta: float) -> Array[Vector4]:
 	return out
 
 
+## He fishes from the sand and not from the wet edge: a step back from the water he casts into (screen pixels). Not on a pier or a boat.
+func _from_water() -> Vector2:
+	if hero.state != Walker.State.WORKING or hero._held_tool != "fishing_rod" or not hero.plan.has("node") or view.world.tile_cached(hero.cell) == WorldGenerator.Tile.FLOOR:
+		return Vector2.ZERO
+	var d := Vector2((hero.plan.node as Vector2i) - hero.cell)
+	if d == Vector2.ZERO or d.length() > 3.0:
+		return Vector2.ZERO
+	d = d.normalized() * STEP_BACK
+	return -Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0)
+
+
 func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 	var up := Iso3D.up_of_px(-(n as Walker).visual.position.y - (n as Walker).over) if n is Walker else 0.0  # (raised ground, a pier, a boat; sunk while wading)
 	var nudge := Vector2.ZERO
 	if n == hero and a.body != null:
 		_dress_hero(a)
-		nudge = hero._work_nudge
+		_ashore = _ashore.move_toward(_from_water(), delta * 60.0)
+		nudge = hero._work_nudge + _ashore
 	var p := Iso3D.from_px(n.position, view.zero)
 	if n is Walker:
 		p = view.place_of(n, nudge)
@@ -222,7 +236,7 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 	a.step(delta)
 	if n == hero and a.body != null:  # (his line hangs from the end of this rod: FishingLine)
 		var end := a.body.rod_end() if a.horse == null else Vector3.INF
-		var off := end - a.global_position
+		var off := end - a.global_position + Iso3D.across(_ashore)
 		hero.rod_at = Vector2((off.x - off.z) * 32.0, (off.x + off.z) * 16.0 - off.y * Iso3D.PX_UP) if end != Vector3.INF else Vector2.INF
 	if n is Walker and a.card == null and a.horse == null and a._shadow != null:
 		a.lie_on(view.lean_at(n as Walker, p))

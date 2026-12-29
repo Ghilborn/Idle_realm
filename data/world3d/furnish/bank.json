@@ -5,72 +5,144 @@
 	"wing_room": "counting_room",
 	"shut": ["bedroom", "vault", "office", "guard_room"],
 	"floor": "flagstone",
+	"merge": true,
+	"instead": {
+		"guard_room": "counting_room",
+		"storeroom": "counting_room"
+	},
+	"move_all": ["counting_room"],
 	"rooms": {
 		"counting_room": {
 			"focal": ["counter"],
-			"corners": ["bookshelf", "strongbox"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["desk@N", "bookshelf@N", "strongbox@W", "bookshelf@W", "bench@W@far"],
-			"then": [
+			"sets": [
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "counter"
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["strongbox", "bookshelf", "bookshelf", "sideboard"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["couch", "bookshelf", "potted_tree", "couch", "strongbox"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 2,
+					"most": 6
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "arena_bench", "floor_light", "", ""],
+					"again": true
 				}
 			],
-			"front": ["floor_light", "floor_light"],
 			"small": [],
-			"fill": 0.5,
-			"middle": ["table", "table", "table", "table"],
-			"isle_cells": 34
+			"fill": 1.0,
+			"may_move": true,
+			"needs": ["counter"]
 		},
 		"vault": {
-			"corners": ["strongbox", "open_chest"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["open_chest@N", "strongbox@W", "strongbox@N", "open_chest@W", "strongbox@N"],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["strongbox", "open_chest", "strongbox", "strongbox", "open_chest"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["strongbox", "strongbox", "open_chest"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "chest_low",
+					"gap": 2,
+					"from_cells": 20,
+					"most": 6
+				},
+				{
+					"op": "edge",
+					"tags": ["low_crates", "", "chest_low", ""]
+				}
+			],
 			"small": [],
-			"fill": 0.62
+			"fill": 1.0
 		},
 		"office": {
-			"focal": ["desk"],
-			"corners": ["bookshelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
-			"then": [
+			"sets": [
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "line",
+					"side": "N",
+					"tags": ["bookshelf", "desk", "bookshelf", "strongbox", "globe", "bookshelf", "bookshelf"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "bookshelf", "strongbox", "couch", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "study_table",
+					"at": [0.55, 0.65],
+					"from_cells": 16
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "", "chest_low", "low_crates"]
 				}
 			],
-			"front": ["low_crates"],
 			"small": [],
-			"fill": 0.6,
-			"middle": ["reading_table", "reading_chair"],
-			"isle_cells": 10,
-			"open": ["table", "reading_chair"]
+			"fill": 1.0
 		},
 		"guard_room": {
-			"group": [
-				{
-					"tag": "table",
-					"seat": "chair",
-					"seats": 2
-				}
-			],
-			"corners": ["weapon_rack", "armour_figure"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["weapon_rack@N", "armour_figure@W"],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["weapon_rack", "chest", "weapon_rack", "armour_figure", "cask_rack"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["armour_figure", "weapon_rack", "desk", "chest"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"bench": "dining_bench",
+					"most": 2
+				},
+				{
+					"op": "edge",
+					"tags": ["grain_barrel", "low_crates", "", ""],
+					"again": true
+				}
+			],
 			"small": [],
-			"fill": 0.6
+			"fill": 1.0
 		},
 		"storeroom": {
 			"corners": ["cask_rack", "shelf"],
@@ -85,6 +157,12 @@
 		}
 	},
 	"pieces": {
+		"study_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"desk": {
 			"sizes": [
 				[1, 1]
@@ -104,6 +182,13 @@
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"dining_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
 		},
 		"grain_barrel": {
 			"sizes": [
@@ -136,6 +221,19 @@
 			"place": "wall",
 			"unique": true
 		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"arena_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
 		"armour_figure": {
 			"sizes": [
 				[1, 1]
@@ -154,18 +252,30 @@
 			],
 			"place": "wall"
 		},
-		"reading_chair": {
-			"sizes": [
-				[1, 1]
-			],
-			"place": "centre",
-			"role": "seat"
-		},
-		"reading_table": {
+		"sideboard": {
 			"sizes": [
 				[2, 1]
 			],
+			"place": "wall"
+		},
+		"potted_tree": {
+			"sizes": [
+				[1, 1]
+			],
 			"place": "centre"
+		},
+		"globe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"couch": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"role": "seat"
 		}
 	},
 	"clutter": {

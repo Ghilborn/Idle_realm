@@ -4,6 +4,12 @@
 	"hall_full": true,
 	"wing_room": "storeroom",
 	"shut": ["bedroom"],
+	"merge": true,
+	"instead": {
+		"storeroom": "shop_floor",
+		"workshop": "shop_floor"
+	},
+	"move_all": ["shop_floor"],
 	"rooms": {
 		"workshop": {
 			"rows": ["workbench", "workbench"],
@@ -21,24 +27,40 @@
 		},
 		"shop_floor": {
 			"focal": ["counter"],
-			"corners": ["shelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["desk@N", "shelf@N", "crate_stack@W", "shelf@W"],
-			"then": [
+			"sets": [
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "counter"
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["timber_stack", "tool_rack", "shelf", "log_pile"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["timber_stack", "log_pile", "tool_rack", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "workbench",
+					"gap": 1,
+					"most": 6
+				},
+				{
+					"op": "edge",
+					"tags": ["low_crates", "rope_coil", "", "grindstone", "", "low_crates", "grain_barrel", "", "barrow"]
 				}
 			],
-			"front": ["low_crates", "grain_barrel"],
 			"small": [],
-			"fill": 0.62,
-			"middle": ["work_table", "work_table", "work_table", "work_table"],
-			"isle_cells": 16,
-			"open": ["goods_table", "low_crates"]
+			"fill": 1.0,
+			"may_move": true,
+			"needs": ["counter"]
 		},
 		"storeroom": {
 			"corners": ["cask_rack", "shelf"],
@@ -52,36 +74,33 @@
 			"open": ["low_crates"]
 		},
 		"bedroom": {
-			"stations": ["bed"],
-			"with": [
-				{
-					"tag": "nightstand",
-					"at": "head",
-					"of": "bed"
-				},
-				{
-					"tag": "chest",
-					"at": "foot",
-					"of": "bed"
-				}
-			],
-			"corners": ["wardrobe"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["washstand@W", "desk@N"],
-			"then": [
+			"sets": [
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "line",
+					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "reading_table",
+					"at": [0.6, 0.75],
+					"from_cells": 30
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
 				}
 			],
 			"small": [],
-			"fill": 0.6,
-			"middle": ["reading_table", "reading_chair", "chest_low"],
-			"isle_cells": 10,
-			"open": ["reading_chair", "chest_low", "floor_light"]
+			"fill": 1.0
 		}
 	},
 	"pieces": {
@@ -118,6 +137,12 @@
 			],
 			"place": "wall"
 		},
+		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
 		"grain_barrel": {
 			"sizes": [
 				[1, 1]
@@ -149,13 +174,6 @@
 			"place": "wall",
 			"unique": true
 		},
-		"goods_table": {
-			"sizes": [
-				[3, 1],
-				[2, 1]
-			],
-			"place": "centre"
-		},
 		"chest_low": {
 			"sizes": [
 				[1, 1]
@@ -177,9 +195,16 @@
 		},
 		"log_pile": {
 			"sizes": [
-				[1, 1]
+				[2, 1]
 			],
 			"place": "wall"
+		},
+		"grindstone": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"unique": true
 		},
 		"rope_coil": {
 			"sizes": [
@@ -211,6 +236,33 @@
 				[2, 1]
 			],
 			"place": "centre"
+		},
+		"bed": {
+			"sizes": [
+				[2, 2],
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed",
+			"required": true
+		},
+		"sideboard": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall"
+		},
+		"potted_tree": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"timber_stack": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall"
 		}
 	},
 	"clutter": {

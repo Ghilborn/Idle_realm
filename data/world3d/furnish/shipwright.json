@@ -4,55 +4,113 @@
 	"hall_full": true,
 	"wing_room": "storeroom",
 	"shut": ["bedroom"],
+	"merge": true,
+	"instead": {
+		"storeroom": "slipway",
+		"workshop": "slipway"
+	},
 	"rooms": {
 		"slipway": {
-			"group": [
-				{
-					"tag": "hull"
-				}
-			],
-			"rows": ["workbench", "workbench"],
-			"corners": ["timber_stack", "log_pile"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["timber_stack@N", "timber_stack@W", "log_pile@N", "crate_stack@W", "timber_stack@N"],
-			"front": ["rope_coil", "net_heap", "low_crates", "rope_coil", "tub"],
+			"sets": [
+				{
+					"op": "one",
+					"tag": "hull",
+					"at": [0.5, 0.45]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["timber_stack", "tool_rack", "timber_stack", "log_pile"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["timber_stack", "rope_shelf", "tool_rack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "workbench",
+					"gap": 1,
+					"most": 6
+				},
+				{
+					"op": "edge",
+					"tags": ["rope_coil", "tub", "net_heap", "", "low_crates", "low_crates", "", "grain_barrel", ""],
+					"again": true
+				}
+			],
 			"small": [],
-			"fill": 0.5,
-			"middle": ["workbench", "workbench", "workbench", "workbench"],
-			"isle_cells": 44
+			"fill": 1.0
 		},
 		"workshop": {
 			"focal": ["stove"],
-			"group": [
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
 				{
-					"tag": "work_table"
+					"op": "line",
+					"side": "N",
+					"tags": ["rope_shelf", "tool_rack", "log_pile"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["rope_shelf", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "workbench",
+					"gap": 1,
+					"most": 2
+				},
+				{
+					"op": "edge",
+					"tags": ["rope_coil", "low_crates", ""]
 				}
 			],
-			"corners": ["rope_shelf"],
-			"corners_vary": false,
-			"corners_on": "N",
-			"front_tight": true,
-			"walls": ["rope_shelf@N", "log_pile@W", "crate_stack@N"],
-			"front": ["rope_coil", "low_crates"],
 			"small": [],
-			"fill": 0.6,
-			"may_move": true,
-			"middle": ["rope_coil", "rope_coil", "rope_coil", "rope_coil"],
-			"isle_cells": 7,
-			"open": ["workbench", "work_table", "low_crates"]
+			"fill": 1.0,
+			"may_move": true
 		},
 		"storeroom": {
-			"corners": ["cask_rack", "shelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
-			"front": ["grain_barrel", "low_crates", "grain_barrel"],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["cask_rack", "shelf", "shelf", "grain_sacks", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["crate_stack", "grain_sacks", "shelf", "cask_rack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "isle_crates",
+					"from_cells": 30,
+					"most": 4
+				},
+				{
+					"op": "edge",
+					"tags": ["grain_barrel", "grain_barrel", "low_crates", "", ""],
+					"again": true
+				}
+			],
 			"small": [],
-			"fill": 0.66,
-			"open": ["low_crates"]
+			"fill": 1.0
 		}
 	},
 	"pieces": {
@@ -116,7 +174,7 @@
 		},
 		"log_pile": {
 			"sizes": [
-				[1, 1]
+				[2, 1]
 			],
 			"place": "wall"
 		},
@@ -151,11 +209,11 @@
 			],
 			"place": "wall"
 		},
-		"work_table": {
+		"timber_stack": {
 			"sizes": [
 				[2, 1]
 			],
-			"place": "centre"
+			"place": "wall"
 		}
 	},
 	"clutter": {

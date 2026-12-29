@@ -1801,8 +1801,30 @@ const FACES_US := ["target", "mirror", "own_mirror", "dress_form", "armour_stand
 
 
 ## One piece of the layout: turned, against its wall or in the middle of its cells, a little smaller where it is too big for them.
+## The counter's end: it runs on to the corner and turns there toward the wall behind it, made of the counter's own piece twice.
+static func _turn_counter(out: Dictionary, f: Dictionary, corner: Vector2i, part: String, y: float, type: String) -> void:
+	var k: Dictionary = kit().new._all.get("counter", kit().furniture.counter)
+	var mesh: String = k.mesh[0] if k.mesh is Array else k.mesh
+	var box: AABB = _numbers[mesh].box
+	var way := Vector2(WAYS[f.facing])
+	var on := Vector2(absf(way.y), absf(way.x)) * (-1.0 if f.get("flip", false) else 1.0)  # (toward the open end)
+	var mid := Vector2(f.cell - corner) + Vector2(0.5, 0.5) - way * (0.5 - BACK - box.size.z * 0.5)
+	var half := box.size.z * 0.5
+	var own := part + ("_m" if mesh.ends_with("_m") else "")
+	for side in 2:
+		var look := way if side == 0 else on
+		var long := 0.52 + half if side == 0 else 0.5 + (0.5 - BACK - box.size.z * 0.5) * -1.0 + half + 0.02
+		var at := mid + on * (half - long * 0.5) if side == 0 else mid + way * (half - long * 0.5)
+		var turn := deg_to_rad(TURN[f.facing]) if side == 0 else atan2(look.x, look.y)
+		var basis_ := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(long / box.size.x, 1.0 + 0.004 * side, 1.0))
+		_put(out, own, {"hue": k.get("hue", []), "mesh": mesh, "id": "counter", "at": Transform3D(basis_, Vector3(at.x, y, at.y) - basis_ * Vector3(box.get_center().x, 0.0, box.get_center().z))})
+
+
 static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, part: String, y: float, tops: Dictionary, level: int, type: String) -> void:
 	var tag := String(f.tag)
+	if tag == "counter_turn":
+		_turn_counter(out, f, corner, part, y, type)
+		return
 	var k: Dictionary = kit().furniture.get(tag, {})
 	for one: String in k.get("in", {}):  # what stands there in this type of house, or in this room of it: "general_store/shop_floor"
 		if type.begins_with(one):
@@ -1856,13 +1878,13 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 	elif not AS_IT_IS.has(tag):
 		many = maxi(1, int((wide + 0.35) / maxf(along, 0.6))) if place == "wall" else 1
 		s = Vector2(clampf(wide / many * 1.04 / along, 0.45, 1.0), clampf(deep * 1.08 / across, 0.6, 1.0))
-		if tag in ["bed", "bunk", "straw_bed", "sickbed"]:
-			s = Vector2(minf(1.05 / along, 1.0) * wide, clampf(deep * 0.92 / across, 0.75, 1.25))
+		if tag in ["bed", "bunk", "straw_bed", "sickbed", "row_bunk", "ward_bed", "mid_bunk"]:
+			s = Vector2(minf(1.05 / along, 1.0) * wide, clampf(deep * 0.98 / across, 0.75, 1.45))
 	if k.has("scale"):
 		s = Vector2.ONE * float((k.scale as Dictionary).get(str(int(wide)), 1.0) if k.scale is Dictionary else k.scale)  # (by its length in cells, or always the same)
 		many = 1
 	s.y *= float(k.get("deep", 1.0))  # (a cabinet slimmer than its model)
-	var tall := clampf((s.x + s.y) * 0.5, 0.82, 1.0) if not k.has("scale") else s.x
+	var tall := clampf((s.x + s.y) * 0.5, 0.82, 1.18 if String(rule.get("role", "")) == "bed" else 1.0) if not k.has("scale") else s.x
 	var start := Vector2(f.cell - corner)
 	var mid := start + big * 0.5
 	var side := Vector2(absf(way.y), absf(way.x))

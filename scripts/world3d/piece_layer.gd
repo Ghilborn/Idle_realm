@@ -280,7 +280,6 @@ func step(delta: float) -> void:
 		m.set_shader_parameter("hour", view.hour)
 		m.set_shader_parameter("zero", Vector2(Iso3D.origin))
 	_shine_open.set_shader_parameter("power", 0.45 * float(view.clock.now.lamps))
-	FountainWater.light(float(view.clock.now.lamps))
 	_burn()
 	_blow()
 	Crops3D.earth().set_shader_parameter("origin", Vector2(posmod(Iso3D.origin.x, 1024), posmod(Iso3D.origin.y, 1024)))

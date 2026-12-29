@@ -4,72 +4,114 @@
 	"hall_full": true,
 	"wing_room": "jewel_bench",
 	"shut": ["bedroom", "vault"],
+	"merge": true,
+	"instead": {
+		"storeroom": "jewel_bench"
+	},
+	"move_all": ["jewel_bench"],
 	"rooms": {
 		"jewel_bench": {
 			"focal": ["counter"],
-			"group": [
-				{
-					"tag": "reading_chair"
-				}
-			],
-			"corners": ["bookshelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["desk@N", "strongbox@W", "bookshelf@N", "strongbox@N"],
-			"then": [
+			"sets": [
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
-				}
-			],
-			"front": ["floor_light"],
-			"small": [],
-			"fill": 0.6
-		},
-		"vault": {
-			"corners": ["strongbox"],
-			"corners_vary": false,
-			"corners_on": "N",
-			"front_tight": true,
-			"walls": ["open_chest@N", "strongbox@W", "strongbox@N", "open_chest@W"],
-			"small": [],
-			"fill": 0.6,
-			"middle": ["chest_low", "chest_low", "chest_low", "chest_low"],
-			"isle_cells": 12
-		},
-		"bedroom": {
-			"stations": ["bed"],
-			"with": [
-				{
-					"tag": "nightstand",
-					"at": "head",
-					"of": "bed"
+					"op": "counter"
 				},
 				{
-					"tag": "chest",
-					"at": "foot",
-					"of": "bed"
-				}
-			],
-			"corners": ["wardrobe"],
-			"corners_vary": false,
-			"corners_on": "N",
-			"front_tight": true,
-			"walls": ["washstand@W", "desk@N"],
-			"then": [
+					"op": "line",
+					"side": "N",
+					"tags": ["strongbox", "bookshelf", "mirror", "sideboard"],
+					"again": true
+				},
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "strongbox", "sideboard"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "display_swords",
+					"gap": 2,
+					"most": 0
+				},
+				{
+					"op": "one",
+					"tag": "study_table",
+					"at": [0.6, 0.7]
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "", "reading_chair", "floor_light", "", "potted_tree"]
 				}
 			],
 			"small": [],
-			"fill": 0.6,
-			"middle": ["reading_table", "reading_chair", "chest_low"],
-			"isle_cells": 10,
-			"open": ["reading_chair", "chest_low", "floor_light"]
+			"fill": 1.0,
+			"may_move": true,
+			"needs": ["counter"]
+		},
+		"vault": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["strongbox", "open_chest", "strongbox", "strongbox", "open_chest"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["strongbox", "strongbox", "open_chest"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "chest_low",
+					"gap": 2,
+					"from_cells": 20,
+					"most": 6
+				},
+				{
+					"op": "edge",
+					"tags": ["low_crates", "", "chest_low", ""]
+				}
+			],
+			"small": [],
+			"fill": 1.0
+		},
+		"bedroom": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "reading_table",
+					"at": [0.6, 0.75],
+					"from_cells": 30
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		},
 		"storeroom": {
 			"focal": ["counter"],
@@ -97,6 +139,12 @@
 		}
 	},
 	"pieces": {
+		"study_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"wardrobe": {
 			"sizes": [
 				[1, 1]
@@ -141,6 +189,12 @@
 			],
 			"place": "centre"
 		},
+		"display_swords": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"floor_light": {
 			"sizes": [
 				[1, 1]
@@ -163,6 +217,27 @@
 		"reading_table": {
 			"sizes": [
 				[2, 1]
+			],
+			"place": "centre"
+		},
+		"bed": {
+			"sizes": [
+				[2, 2],
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed",
+			"required": true
+		},
+		"sideboard": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall"
+		},
+		"potted_tree": {
+			"sizes": [
+				[1, 1]
 			],
 			"place": "centre"
 		}

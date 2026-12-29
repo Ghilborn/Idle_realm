@@ -560,6 +560,9 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		_room_in_front(floors[0], tdef.get("shut", []), tdef, floors.slice(1).any(func(f: Floor) -> bool: return f.rooms.any(func(r: Dictionary) -> bool: return r.type == "bedroom")))
 		if not (tdef.get("move_all", []) as Array).is_empty():
 			_room_for_the_light(floors[0], tdef, pieces_cfg, rng)  # (once more: a room with walls of its own may have changed places with one of them)
+		if tdef.get("merge", false):
+			for fl: Floor in floors:
+				_merge_rooms(fl, tdef.get("shut", []))
 	for fl: Floor in floors:
 		for ri in fl.rooms.size():
 			var rt := String(fl.rooms[ri].type)
@@ -1665,7 +1668,7 @@ static func _planned(tdef: Dictionary, plan: Dictionary, building: Dictionary) -
 				and (not r.has("shaped") or BuildingShape.is_shaped(building) == bool(r.shaped)) and (not r.has("stories") or mini(int(building.get("stories", 1)), 2) == int(r.stories)))
 	out["own_pieces"] = plan.pieces
 	out["composed"] = plan.rooms
-	for part: String in ["wing_room", "extras", "max_room_cells", "move_all", "instead", "once", "upstairs", "biggest"]:
+	for part: String in ["wing_room", "extras", "max_room_cells", "move_all", "instead", "once", "upstairs", "biggest", "merge"]:
 		if plan.has(part):
 			out[part] = plan[part]
 	return out
@@ -1764,6 +1767,8 @@ static func _compose_room(fl: Floor, ri: int, want: Dictionary, pieces_cfg: Dict
 			for k in int(g.get("seats", 2)):
 				if not _place_one(fl, ri, seat, rule, rng, ctx, craft_service):
 					break
+	if want.has("sets"):
+		RoomSets.compose(fl, ri, want.sets, pieces_cfg, ctx)
 	# What tells who lives here, before cupboards take the walls: the first two that find a place in the house.
 	for tag: String in want.get("signs", []):
 		if fl.pieces.filter(func(q: Dictionary) -> bool: return q.tag in want.signs).size() >= 2:
@@ -2120,6 +2125,50 @@ static func _room_in_front(fl: Floor, shut: Array, tdef: Dictionary, beds_above 
 					break
 	for ri in fl.rooms.size():  # (_open_rooms: all other inner walls are left out, so nothing may lean on them)
 		fl.rooms[ri]["outer_only"] = not (String(fl.rooms[ri].type) in shut and not before.has(ri))
+
+
+## Rooms of one kind beside each other with no wall between them are one room ("merge"): its things stand in one line and not in two halves.
+static func _merge_rooms(fl: Floor, shut: Array) -> void:
+	var k := 0
+	while k < fl.doors.size():
+		var a := int(fl.doors[k].ra)
+		var b := int(fl.doors[k].rb)
+		if a == b or fl.rooms[a].type != fl.rooms[b].type or String(fl.rooms[a].type) in shut:
+			k += 1
+			continue
+		var door: Dictionary = fl.doors[k]
+		fl.doors.remove_at(k)
+		if fl.room_of[fl.entry.y * fl.w + fl.entry.x] == b:  # (the one with the street door stays)
+			var t := a
+			a = b
+			b = t
+		var one: Dictionary = fl.rooms[a]
+		var gone: Dictionary = fl.rooms[b]
+		one.cells.append_array(gone.cells)
+		one.rect = (one.rect as Rect2i).merge(gone.rect)
+		one.walk += gone.walk
+		one.public = one.public or gone.public
+		for c: Vector2i in gone.resv:
+			if not c in one.resv:
+				one.resv.append(c)
+		for c: Vector2i in [door.a, door.b]:
+			if c != fl.entry and not fl.doors.any(func(d: Dictionary) -> bool: return d.a == c or d.b == c):
+				one.resv.erase(c)
+				if fl.state[c.y * fl.w + c.x] == RESV:
+					fl.state[c.y * fl.w + c.x] = FREE
+		for p: Dictionary in gone.pieces:
+			one.pieces.append(p)
+		fl.rooms.remove_at(b)
+		var now := func(i: int) -> int: return -1 if i < 0 else (a if i == b else i) - int((a if i == b else i) > b)
+		for i in fl.room_of.size():
+			fl.room_of[i] = now.call(fl.room_of[i])
+			fl.wall_row[i] = now.call(fl.wall_row[i])
+		for p: Dictionary in fl.pieces:
+			p.room = now.call(p.room)
+		for d: Dictionary in fl.doors:
+			d.ra = now.call(d.ra)
+			d.rb = now.call(d.rb)
+		k = 0
 
 
 ## Does the room lie at a far wall of the house, for some cells?

@@ -19,64 +19,109 @@
 	"wing_room": "storeroom",
 	"shut": ["bedroom"],
 	"biggest": "shop_floor",
+	"merge": true,
+	"instead": {
+		"storeroom": "shop_floor"
+	},
+	"move_all": ["shop_floor"],
 	"rooms": {
 		"shop_floor": {
 			"focal": ["counter"],
-			"rows": ["goods_table", "goods_table"],
-			"corners": ["jar_shelf", "cask_rack"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["cask_rack@W", "jar_shelf@N", "grain_sacks@N@far", "hutch@W", "grain_sacks@W@far", "jar_shelf@W"],
-			"front": ["baskets", "grain_barrel", "baskets", "baskets", "grain_barrel", "baskets"],
-			"small": [],
-			"fill": 0.72,
-			"middle": ["goods_table", "goods_table", "goods_table", "goods_table"],
-			"isle_cells": 14,
-			"open": ["goods_table", "low_crates"]
-		},
-		"storeroom": {
-			"corners": ["cask_rack", "shelf"],
-			"corners_vary": false,
-			"corners_on": "N",
-			"front_tight": true,
-			"walls": ["shelf@N", "crate_stack@W", "grain_sacks@W", "shelf@W", "grain_sacks@N"],
-			"front": ["grain_barrel", "low_crates", "grain_barrel"],
-			"small": [],
-			"fill": 0.66,
-			"open": ["low_crates"]
-		},
-		"bedroom": {
-			"stations": ["bed"],
-			"with": [
+			"sets": [
 				{
-					"tag": "nightstand",
-					"at": "head",
-					"of": "bed"
+					"op": "counter"
 				},
 				{
-					"tag": "chest",
-					"at": "foot",
-					"of": "bed"
-				}
-			],
-			"corners": ["wardrobe"],
-			"corners_vary": false,
-			"corners_on": "N",
-			"front_tight": true,
-			"walls": ["washstand@W", "desk@N"],
-			"then": [
+					"op": "line",
+					"side": "N",
+					"tags": ["jar_shelf", "cask_rack", "jar_shelf", "hutch"],
+					"again": true
+				},
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "line",
+					"side": "W",
+					"tags": ["cask_rack", "jar_shelf", "grain_sacks"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "goods_table",
+					"gap": 1,
+					"most": 4
+				},
+				{
+					"op": "edge",
+					"tags": ["baskets", "baskets", "grain_barrel", "grain_barrel", "", "baskets", "baskets", ""]
 				}
 			],
 			"small": [],
-			"fill": 0.6,
-			"middle": ["reading_table", "reading_chair", "chest_low"],
-			"isle_cells": 10,
-			"open": ["reading_chair", "chest_low", "floor_light"]
+			"fill": 1.0,
+			"may_move": true,
+			"needs": ["counter"]
+		},
+		"storeroom": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["cask_rack", "shelf", "shelf", "grain_sacks", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["crate_stack", "grain_sacks", "shelf", "cask_rack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "isle_crates",
+					"from_cells": 30,
+					"most": 4
+				},
+				{
+					"op": "edge",
+					"tags": ["grain_barrel", "grain_barrel", "low_crates", "", ""],
+					"again": true
+				}
+			],
+			"small": [],
+			"fill": 1.0
+		},
+		"bedroom": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "reading_table",
+					"at": [0.6, 0.75],
+					"from_cells": 30
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		}
 	},
 	"pieces": {
@@ -109,6 +154,12 @@
 		"shelf": {
 			"sizes": [
 				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"bookshelf": {
+			"sizes": [
 				[1, 1]
 			],
 			"place": "wall"
@@ -192,6 +243,27 @@
 		"reading_table": {
 			"sizes": [
 				[2, 1]
+			],
+			"place": "centre"
+		},
+		"bed": {
+			"sizes": [
+				[2, 2],
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed",
+			"required": true
+		},
+		"sideboard": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall"
+		},
+		"potted_tree": {
+			"sizes": [
+				[1, 1]
 			],
 			"place": "centre"
 		}

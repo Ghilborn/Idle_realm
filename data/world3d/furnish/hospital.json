@@ -4,85 +4,132 @@
 	"hall_full": true,
 	"wing_room": "sick_ward",
 	"shut": ["bedroom", "office"],
+	"merge": true,
+	"instead": {
+		"storeroom": "apothecary"
+	},
 	"rooms": {
 		"apothecary": {
 			"stations": ["cauldron"],
-			"corners": ["jar_shelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["jar_shelf@N", "jar_shelf@W", "jar_shelf@N"],
-			"front": ["baskets", "baskets"],
-			"small": [],
-			"fill": 0.62,
-			"middle": ["work_table", "work_table", "work_table", "work_table"],
-			"isle_cells": 12
-		},
-		"office": {
-			"focal": ["desk"],
-			"corners": ["bookshelf"],
-			"corners_vary": false,
-			"corners_on": "N",
-			"front_tight": true,
-			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
-			"then": [
+			"sets": [
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
-				}
-			],
-			"front": ["low_crates"],
-			"small": [],
-			"fill": 0.6,
-			"middle": ["reading_table", "reading_chair"],
-			"isle_cells": 10,
-			"open": ["table", "reading_chair"]
-		},
-		"bedroom": {
-			"stations": ["bed"],
-			"with": [
-				{
-					"tag": "nightstand",
-					"at": "head",
-					"of": "bed"
+					"op": "line",
+					"side": "N",
+					"tags": ["jar_shelf"],
+					"again": true
 				},
 				{
-					"tag": "chest",
-					"at": "foot",
-					"of": "bed"
-				}
-			],
-			"corners": ["wardrobe"],
-			"corners_vary": false,
-			"corners_on": "N",
-			"front_tight": true,
-			"walls": ["washstand@W", "desk@N"],
-			"then": [
+					"op": "line",
+					"side": "W",
+					"tags": ["jar_shelf", "seed_drawers"],
+					"again": true
+				},
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "grid",
+					"tag": "herb_table",
+					"most": 2,
+					"from_cells": 16
+				},
+				{
+					"op": "edge",
+					"tags": ["baskets", "potted_tree", "", "tub"]
 				}
 			],
 			"small": [],
-			"fill": 0.6,
-			"middle": ["reading_table", "reading_chair", "chest_low"],
-			"isle_cells": 10,
-			"open": ["reading_chair", "chest_low", "floor_light"]
+			"fill": 1.0
+		},
+		"office": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["bookshelf", "desk", "bookshelf", "strongbox", "globe", "bookshelf", "bookshelf"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "bookshelf", "strongbox", "couch", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "study_table",
+					"at": [0.55, 0.65],
+					"from_cells": 16
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "", "chest_low", "low_crates"]
+				}
+			],
+			"small": [],
+			"fill": 1.0
+		},
+		"bedroom": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "reading_table",
+					"at": [0.6, 0.75],
+					"from_cells": 30
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		},
 		"sick_ward": {
 			"focal": ["hearth"],
-			"stations": ["sickbed", "sickbed", "sickbed", "sickbed"],
-			"rows": ["ward_bed", "ward_bed", "ward_bed", "ward_bed"],
-			"corners": ["jar_shelf"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["washstand@N", "washstand@W", "jar_shelf@N", "nightstand@W", "nightstand@N"],
-			"front": ["baskets", "tub"],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["ward_bed", "nightstand", "ward_bed", "folding_screen"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["ward_bed", "washstand", "ward_bed", "folding_screen"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "herb_table",
+					"gap": 2,
+					"most": 2
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "arena_bench", "", "tub", "baskets", ""]
+				}
+			],
 			"small": [],
-			"fill": 0.6,
+			"fill": 1.0,
 			"may_move": true
 		},
 		"storeroom": {
@@ -98,6 +145,12 @@
 		}
 	},
 	"pieces": {
+		"study_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"wardrobe": {
 			"sizes": [
 				[1, 1]
@@ -182,11 +235,17 @@
 		},
 		"ward_bed": {
 			"sizes": [
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed"
+		},
+		"arena_bench": {
+			"sizes": [
 				[2, 1]
 			],
 			"place": "centre",
-			"role": "bed",
-			"lengthwise": true
+			"role": "seat"
 		},
 		"tub": {
 			"sizes": [
@@ -207,11 +266,12 @@
 			],
 			"place": "wall"
 		},
-		"work_table": {
+		"seed_drawers": {
 			"sizes": [
-				[2, 1]
+				[1, 1]
 			],
-			"place": "centre"
+			"place": "wall",
+			"unique": true
 		},
 		"reading_chair": {
 			"sizes": [
@@ -225,6 +285,52 @@
 				[2, 1]
 			],
 			"place": "centre"
+		},
+		"bed": {
+			"sizes": [
+				[2, 2],
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed",
+			"required": true
+		},
+		"sideboard": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "wall"
+		},
+		"potted_tree": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
+		"folding_screen": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"globe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"herb_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
+		"couch": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"role": "seat"
 		}
 	},
 	"clutter": {

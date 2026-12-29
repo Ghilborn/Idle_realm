@@ -60,7 +60,7 @@ def berry(p, r, ripe):
     s = np.sqrt(1 - z * z)
     c = np.stack([s * np.cos(a), s * np.sin(a), z * 1.12], 1) * r * .74
     col = [(.52, .020, .018, 1), (.085, .006, .030, 1), (.55, .10, .040, 1)][ripe]
-    sculpt(lambda q: np.min(np.linalg.norm((q - V(*p))[:, None] - c[None], axis=2), axis=1) - r * .36, V(*p) - r * 1.35, V(*p) + r * 1.35, 'drop', col, 20, r * .085)
+    sculpt(lambda q: np.min(np.linalg.norm((q - V(*p))[:, None] - c[None], axis=2), axis=1) - r * .36, V(*p) - r * 1.35, V(*p) + r * 1.35, 'drop', col, 34, r * .085)
 
 
 def wild_berries():
@@ -91,8 +91,8 @@ def wild_berries():
         if tt == .90 or (tt == .64 and i % 2):
             for k in range(3):
                 c = rnd(math.pi)
-                b = p + e * (.07 + .02 * k) + V(math.cos(c) * .055, math.sin(c) * .055, .075 + .020 * k)
-                berry(b, .047 + rnd(.006), (0, 1, 0, 1, 1, 2)[g.integers(6)])
+                b = p + e * (.07 + .02 * k) + V(math.cos(c) * .076, math.sin(c) * .076, .085 + .034 * k)
+                berry(b, .068 + rnd(.008), (0, 1, 0, 1, 1, 2)[g.integers(6)])
     for i in range(7):
         a = i * TAU / 7 + .4
         leaf(V(.30 * math.cos(a), .30 * math.sin(a), .020), V(math.cos(a), math.sin(a), .04), .22, .17, tone=.55 + rnd(.15), droop=.02, turn=rnd(.2))

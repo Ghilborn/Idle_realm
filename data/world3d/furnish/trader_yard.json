@@ -5,42 +5,77 @@
 	"wing_room": "warehouse_floor",
 	"shut": ["bedroom", "office"],
 	"floor": "flagstone",
+	"merge": true,
 	"rooms": {
 		"warehouse_floor": {
-			"rows": ["isle_crates", "isle_sacks", "isle_crates", "isle_crates"],
-			"corners": ["crate_stack"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["crate_stack@N", "cask_rack@W", "grain_sacks@N", "crate_stack@W", "crate_stack@N", "grain_sacks@W", "crate_stack@N", "crate_stack@W"],
-			"front": ["low_crates", "grain_barrel", "rope_coil", "low_crates", "grain_barrel", "barrow"],
-			"small": [],
-			"fill": 0.6,
-			"middle": ["isle_crates", "isle_sacks", "isle_crates", "isle_crates"]
-		},
-		"office": {
-			"focal": ["desk"],
-			"corners": ["bookshelf"],
-			"corners_vary": false,
-			"corners_on": "N",
-			"front_tight": true,
-			"walls": ["bookshelf@N", "strongbox@W", "bookshelf@W"],
-			"then": [
+			"sets": [
 				{
-					"tag": "chair",
-					"at": "front",
-					"of": "desk"
+					"op": "line",
+					"side": "N",
+					"tags": ["crate_stack", "crate_stack", "cask_rack", "grain_sacks"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["cask_rack", "crate_stack", "grain_sacks", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "isle_crates",
+					"gap": 1,
+					"most": 8
+				},
+				{
+					"op": "edge",
+					"tags": ["grain_barrel", "grain_barrel", "low_crates", "", "", "rope_coil", "low_crates", ""],
+					"again": true
 				}
 			],
-			"front": ["low_crates"],
 			"small": [],
-			"fill": 0.6,
-			"middle": ["reading_table", "reading_chair"],
-			"isle_cells": 10,
-			"open": ["table", "reading_chair"]
+			"fill": 1.0
+		},
+		"office": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["bookshelf", "desk", "bookshelf", "strongbox", "globe", "bookshelf", "bookshelf"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "bookshelf", "strongbox", "couch", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "study_table",
+					"at": [0.55, 0.65],
+					"from_cells": 16
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "", "chest_low", "low_crates"]
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		}
 	},
 	"pieces": {
+		"study_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"desk": {
 			"sizes": [
 				[1, 1]
@@ -85,12 +120,11 @@
 			"place": "wall",
 			"unique": true
 		},
-		"barrow": {
+		"chest_low": {
 			"sizes": [
-				[2, 1]
+				[1, 1]
 			],
-			"place": "centre",
-			"unique": true
+			"place": "centre"
 		},
 		"rope_coil": {
 			"sizes": [
@@ -104,18 +138,24 @@
 			],
 			"place": "centre"
 		},
-		"reading_chair": {
+		"potted_tree": {
 			"sizes": [
 				[1, 1]
 			],
-			"place": "centre",
-			"role": "seat"
-		},
-		"reading_table": {
-			"sizes": [
-				[2, 1]
-			],
 			"place": "centre"
+		},
+		"globe": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"couch": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"role": "seat"
 		}
 	},
 	"clutter": {

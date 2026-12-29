@@ -142,15 +142,22 @@ def tankard(full):
     h = np.concatenate([[(.24, 0, .53)], curl((.33, .32), (.20, .21), 85, -80), [(.27, 0, .10)]])
     sweep(h, .040, 'oak', sides=5, dense=14, flat=1.35, low_every=3, par=(.1, .1, 0, .7), rough=.004)
     if full:
-        bub = np.random.default_rng(5).uniform(-1, 1, (26, 3))
+        g = np.random.default_rng(5)  # a round head that stands over the rim, of bubbles big and small, and runs over in two places
+        k = np.arange(70) + .5
+        r, a = .235 * np.sqrt(k / 70), k * 2.39996
+        big = .026 + .030 * g.random(70) ** 2
+        bub = np.stack([r * np.cos(a), r * np.sin(a), .640 + .125 * np.sqrt(np.clip(1 - (r / .262) ** 2, 0, 1)) - big * .35], 1)
+
+        def head(q):
+            d = ell(q, (0, 0, .635), (.258, .258, .125))
+            for x, y, wide, low_ in ((.205, -.165, .062, .50), (-.10, -.250, .075, .43), (-.262, .04, .055, .53)):
+                d = blend(d, pill(q, (x, y, .645), (x * 1.045, y * 1.045, low_), wide * .72, wide * .60), k=.045)
+            return d
 
         def foam(q):
-            d = ell(q, (0, 0, .59), (.225, .225, .115))
-            for b in bub:
-                a, r = b[0] * math.pi, .20 * math.sqrt(abs(b[1]))
-                d = blend(d, ell(q, (r * math.cos(a), r * math.sin(a), .640 + .03 * b[2] - r * .12), (.055 + .02 * b[2],) * 3), k=.022)
-            return blend(d, pill(q, (.21, -.10, .62), (.262, -.125, .50), .040, .028), pill(q, (-.02, -.235, .62), (-.03, -.30, .42), .045, .026), k=.05)
-        sculpt(foam, (-.34, -.38, .36), (.36, .34, .78), 'wax', (.80, .72, .55, 1), 170, .008)
+            b = np.min(np.linalg.norm(q[:, None] - bub[None], axis=2) - big[None], axis=1)
+            return blend(head(q), b, k=.012) + .0025 * noise(q * 60)
+        sculpt(foam, (-.36, -.36, .34), (.34, .34, .82), 'wax', lambda v: mixc(soft(head(v), .0, .020), (.62, .47, .26, 1), (.90, .84, .70, 1)), 300, .006)
 
 
 mug_empty, mug_full = lambda: tankard(False), lambda: tankard(True)
@@ -261,22 +268,23 @@ def feast():
         for i in range(25):
             d = np.minimum(d, pill(q, tail[i], tail[i + 1], .020))
         x, y = q[:, 0] * .8 + q[:, 1] * .9, q[:, 0] * .8 - q[:, 1] * .9
-        line = np.minimum(np.abs((x / .125) % 1 - .5), np.abs((y / .125) % 1 - .5)) * .125
+        line = np.abs((q[:, 0] + .10 * noise(q * 3)) / .150 % 1 - .5) * .150  # (cut across the back, once every hand's breadth)
         top_ = soft(q[:, 2], .30, .42) * soft(-q[:, 0], -.46, -.30)
-        return d + .020 * np.clip(1 - line / .013, 0, 1) * top_ - .007 * np.clip(line / .06, 0, 1) * top_ + .004 * noise(q * 13)
+        return d + .010 * np.exp(-(line / .012) ** 2) * top_ + .006 * noise(q * 5) + .003 * noise(q * 17)
 
     def col(v):
-        c = crisp(v * V(.8, 1, .75))
+        c = crisp(v * V(.8, 1, .75)) * V(.86, .66, .52, 1)
+        c = mixc(soft(noise(v * 4) + .5 * noise(v * 11), .05, .7) * .6, c, (.20, .050, .014, 1))  # (browner where the fire was hotter)
         x, y = v[:, 0] * .8 + v[:, 1] * .9, v[:, 0] * .8 - v[:, 1] * .9
-        line = np.minimum(np.abs((x / .125) % 1 - .5), np.abs((y / .125) % 1 - .5)) * .125
-        return mixc(np.clip(1 - line / .012, 0, 1) * soft(v[:, 2], .30, .42) * soft(-v[:, 0], -.46, -.30) * .75, c, (.72, .44, .20, 1))
-    with at((-.08, 0, .015)):
+        line = np.abs((v[:, 0] + .10 * noise(v * 3)) / .150 % 1 - .5) * .150
+        return mixc(np.exp(-(line / .013) ** 2) * soft(v[:, 2], .30, .42) * soft(-v[:, 0], -.46, -.30) * .75, c, (.72, .44, .20, 1))
+    with at((-.09, 0, -.03), np.diag((1.24, 1.42, 1.36))):
         sculpt(pig, (-1.02, -.45, .03), (1.16, .45, .74), 'crust', col, 620, .011)
         sculpt(lambda q: ell(q, (1.10, 0, .235), (.085, .092, .080)) + .02 * np.exp(-((q[:, 1] ** 2 + (q[:, 0] - 1.16) ** 2) / .0006)), (.98, -.12, .13), (1.21, .12, .34), 'glaze', (.36, .020, .012, 1), 40, .008)
-    for p in ((-1.12, .28, .13), (-1.16, 0, .13), (-1.10, -.27, .13), (-1.05, .10, .22)):
+    for p in ((-1.02, .50, .13), (-.84, .56, .13), (.98, .47, .13), (.92, -.50, .13)):
         k = .10
         sculpt(lambda q: ell(q, p, (k, k, k * .9)) + .03 * np.exp(-(((q - V(*p))[:, :2] ** 2).sum(1)) / .0009) * (q[:, 2] > p[2]), V(*p) - .14, V(*p) + .14, 'glaze', lambda v: mixc(soft(noise(v * 6), -.2, .4), (.38, .030, .015, 1), (.42, .25, .035, 1)), 34, .009)
-    for p in ((.0, .55, .13), (.18, .52, .13), (-.24, -.56, .13), (.42, -.50, .13), (.24, -.55, .13)):
+    for p in ((.05, .60, .12), (.24, .58, .12), (-.30, -.61, .12), (.40, -.58, .12), (.20, -.61, .12), (-1.0, -.50, .12), (-1.16, -.34, .12)):
         potato(p, .095)
 
 

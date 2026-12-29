@@ -22,7 +22,7 @@ const WORLD_SCRIPTS: Array[String] = ["world_generator", "continent_layout", "mo
 	"roads", "pois", "dungeons", "settlement/settlement_town", "heights", "desert_oases", "desert_dunes", "settlement/settlement",
 	"settlement/settlement_layout", "settlement/settlement_site", "settlement/light_plan", "settlement/site_sampler", "settlement/lot_splitter",
 	"settlement/fortifications", "settlement/waterfront", "settlement/street_network", "settlement/building_shape",
-	"settlement/island_shape", "settlement/island_curve", "settlement/interior_layout",
+	"settlement/island_shape", "settlement/island_curve", "settlement/interior_layout", "settlement/room_sets",
 	"roof_plan", "../world3d/set_catalogue", "../world3d/house_shapes"]
 const MAGIC := "IRWC"
 const EXT := ".world"

@@ -1,0 +1,148 @@
+"""The rooms of the trades, farms and halls as sets (RoomSets; the owner, 29 December: things stand along the walls and in straight rows, nothing is lost in the
+middle, a counter is closed all round). furnish_types.py lays these over its own rooms. What each room is made of follows what such a room had: a barn its
+bays, threshing floor and stalls; a farmer's hall its fire, long board, dresser and spinning wheel; a great hall its dais, long tables and buttery."""
+
+
+def L(side, *tags, **k):
+    return {'op': 'line', 'side': side, 'tags': list(tags), 'again': True, **k}
+
+
+def once(side, *tags, **k):
+    return {'op': 'line', 'side': side, 'tags': list(tags), **k}
+
+
+def G(tag, **k):
+    return {'op': 'grid', 'tag': tag, **k}
+
+
+def E(*tags, **k):
+    return {'op': 'edge', 'tags': list(tags), **k}
+
+
+def O(tag, x=.5, y=.5, **k):
+    return {'op': 'one', 'tag': tag, 'at': [x, y], **k}
+
+
+C = {'op': 'counter'}
+
+
+def R(*sets, focal=(), stations=(), **k):
+    out = {'focal': list(focal), 'stations': list(stations), 'corners_vary': False, 'corners_on': 'N', 'front_tight': True, 'sets': list(sets), 'small': [], 'fill': 1.0, **k}
+    return {a: b for a, b in out.items() if b != [] or a == 'small'}
+
+
+bed = R(once('N', 'nightstand', 'bed', 'nightstand', 'wardrobe', 'washstand', 'sideboard', 'mirror'), once('W', 'chest', 'desk', 'wardrobe', 'chest', 'bookshelf', 'potted_tree'),
+        O('reading_table', .6, .75, from_cells=30), E('potted_tree', 'chest_low', '', 'reading_chair', '', 'chest_low'))
+store = R(L('N', 'cask_rack', 'shelf', 'shelf', 'grain_sacks', 'crate_stack'), L('W', 'crate_stack', 'grain_sacks', 'shelf', 'cask_rack'), G('isle_crates', from_cells=30, most=4),
+          E('grain_barrel', 'grain_barrel', 'low_crates', '', '', again=True))
+office = R(once('N', 'bookshelf', 'desk', 'bookshelf', 'strongbox', 'globe', 'bookshelf', 'bookshelf'), once('W', 'bookshelf', 'bookshelf', 'strongbox', 'couch', 'potted_tree'),
+           O('study_table', .55, .65, from_cells=16), E('potted_tree', '', 'chest_low', 'low_crates'))
+kitchen = R(L('N', 'hutch', 'jar_shelf', 'cask_rack', 'hutch', 'grain_sacks'), L('W', 'grain_sacks', 'jar_shelf', 'hutch', 'cask_rack'), G('kitchen_isle', most=3),
+            E('grain_barrel', 'baskets', 'baskets', '', 'tub', 'baskets'), focal=['stove'])
+guard = R(L('N', 'weapon_rack', 'chest', 'weapon_rack', 'armour_figure', 'cask_rack'), L('W', 'armour_figure', 'weapon_rack', 'desk', 'chest'), G('study_table', bench='dining_bench', most=2),
+          E('grain_barrel', 'low_crates', '', '', again=True))
+library = R(L('N', 'bookshelf', 'bookshelf', 'bookshelf', 'bookshelf', 'globe'), L('W', 'bookshelf', 'bookshelf', 'bookshelf', 'lectern'), G('study_table', chair='chair', gap=1, most=4),
+            E('reading_chair', 'floor_light', '', 'potted_tree', '', ''))
+vault = R(L('N', 'strongbox', 'open_chest', 'strongbox', 'strongbox', 'open_chest'), L('W', 'strongbox', 'strongbox', 'open_chest'), G('chest_low', gap=2, from_cells=20, most=6), E('low_crates', '', 'chest_low', ''))
+arms = R(L('N', 'weapon_wall', 'armour_figure', 'weapon_rack', 'armour_figure'), L('W', 'armour_figure', 'weapon_wall', 'weapon_rack'), G('display_swords', gap=2, most=4), E('low_crates', 'chest_low', '', '', again=True))
+bunks = R(L('N', 'row_bunk', 'nightstand'), L('W', 'row_bunk', 'chest'), O('study_table', .6, .6, from_cells=30), E('chest_low', '', 'grain_barrel', '', again=True))
+
+SETS = {
+    'farmhouse': {
+        'living_room': R(L('N', 'hutch', 'hutch', 'own_wheel', 'jar_shelf', 'seed_drawers', 'grain_sacks'), L('W', 'log_pile', 'hutch', 'jar_shelf', 'chest', 'grain_sacks'), G('long_board', bench='dining_bench', most=1),
+                         E('baskets', 'grain_barrel', 'grain_barrel', 'baskets', '', 'tub', 'low_crates'), focal=['hearth'], one_room=['bed'], may_move=True),
+        'kitchen': R(L('N', 'hutch', 'jar_shelf', 'grain_sacks'), L('W', 'jar_shelf', 'cask_rack', 'hutch'), G('kitchen_isle', most=2), E('grain_barrel', 'baskets', 'baskets', '', 'tub')), 'bedroom': bed},
+    'barn': {
+        'threshing_floor': R(once('N', 'horse_stall', 'horse_stall', 'horse_stall', 'horse_stall', 'horse_stall', 'horse_stall'), L('W', 'hay_bales', 'hay_bales', 'saddle_rack', 'grain_sacks', 'hay_bales'), O('barrow', .4, .7),
+                             E('hay_low', 'hay_low', 'grain_barrel', 'grain_barrel', '', '', 'hay_low', 'low_crates')),
+        'animal_pens': R(once('N', 'horse_stall', 'horse_stall', 'horse_stall', 'horse_stall'), L('W', 'feed_trough', 'hay_bales', 'hay_bales'), E('hay_low', 'tub', 'hay_low', '', 'grain_barrel'))},
+    'stables': {
+        'stalls': R(L('N', 'horse_stall'), L('W', 'horse_stall'), E('hay_low', 'hay_low', '', 'tub', 'grain_barrel', '', again=True)),
+        'tack_room': R(L('N', 'saddle_rack', 'saddle_rack', 'chest', 'shelf'), L('W', 'saddle_rack', 'grain_sacks', 'chest'), O('workbench', .55, .6, from_cells=12), E('grain_barrel', 'grain_barrel', 'low_crates', '')),
+        'office': office, 'hayloft': R(L('N', 'hay_bales'), L('W', 'hay_bales'), G('hay_heap', gap=2, from_cells=24, most=4), E('hay_low', 'hay_low', '', again=True))},
+    'alchemist': {  # one open shop: the brewing corner at the back, herbs to pick on tables before the counter
+        'shop_floor': R(C, L('N', 'jar_shelf', 'jar_shelf', 'bookshelf'), L('W', 'jar_shelf', 'bookshelf', 'jar_shelf', 'seed_drawers'), G('herb_table', gap=1, most=4), E('potted_tree', 'baskets', 'tub', '', 'arena_bench', '', 'low_crates', 'potted_tree', ''),
+                        focal=['counter'], stations=['alchemist_table', 'cauldron']), 'bedroom': bed},
+    'tailor': {  # looms at the back wall, bolts of cloth on tables, the mirror behind its screen
+        'shop_floor': R(C, once('N', 'cloth_shelf', 'mirror', 'folding_screen'), L('N', 'cloth_shelf', 'cloth_shelf', 'cloth_bolts'), L('W', 'cloth_shelf', 'cloth_bolts', 'wardrobe', 'cloth_shelf'), G('cloth_table', gap=1, most=4),
+                        E('dress_form', 'dress_form', '', 'arena_bench', '', 'baskets', 'dress_form', ''), focal=['counter'], stations=['loom', 'spinning_wheel']), 'bedroom': bed},
+    'bowyer': {
+        'shop_floor': R(C, L('N', 'weapon_rack', 'weapon_wall', 'rope_shelf'), L('W', 'log_pile', 'rope_shelf', 'weapon_rack'), G('workbench', gap=1, most=4), E('low_crates', 'rope_coil', '', 'arena_bench', '', 'grain_barrel', 'baskets', ''),
+                        focal=['counter'], stations=['fletching_bench', 'target']), 'bedroom': bed},
+    'carpenter': {
+        'shop_floor': R(C, L('N', 'timber_stack', 'tool_rack', 'shelf', 'log_pile'), L('W', 'timber_stack', 'log_pile', 'tool_rack', 'crate_stack'), G('workbench', gap=1, most=6), E('low_crates', 'rope_coil', '', 'grindstone', '', 'low_crates', 'grain_barrel', '', 'barrow'), focal=['counter']), 'bedroom': bed},
+    'provisioner': {
+        'shop_floor': R(C, L('N', 'jar_shelf', 'cask_rack', 'jar_shelf', 'hutch'), L('W', 'cask_rack', 'jar_shelf', 'grain_sacks'), G('goods_table', gap=1, most=4), E('baskets', 'baskets', 'grain_barrel', 'grain_barrel', '', 'baskets', 'baskets', ''), focal=['counter']),
+        'storeroom': store, 'bedroom': bed},
+    'fishmonger': {
+        'fish_stall': R(C, L('N', 'rope_shelf', 'cask_rack', 'crate_stack'), L('W', 'cask_rack', 'grain_sacks', 'rope_shelf'), G('fish_table', gap=1, most=4), E('tub', 'tub', 'net_heap', '', 'grain_barrel', 'rope_coil', ''), focal=['counter']), 'storeroom': store},
+    'shipwright': {
+        'slipway': R(O('hull', .5, .45), L('N', 'timber_stack', 'tool_rack', 'timber_stack', 'log_pile'), L('W', 'timber_stack', 'rope_shelf', 'tool_rack'), G('workbench', gap=1, most=6), E('rope_coil', 'tub', 'net_heap', '', 'low_crates', 'low_crates', '', 'grain_barrel', '', again=True)),
+        'workshop': R(L('N', 'rope_shelf', 'tool_rack', 'log_pile'), L('W', 'rope_shelf', 'crate_stack'), G('workbench', gap=1, most=2), E('rope_coil', 'low_crates', ''), focal=['stove']), 'storeroom': store},
+    'jeweler': {
+        'jewel_bench': R(C, L('N', 'strongbox', 'bookshelf', 'mirror', 'sideboard'), L('W', 'bookshelf', 'strongbox', 'sideboard'), G('display_swords', gap=2, most=0), O('study_table', .6, .7), E('potted_tree', '', 'reading_chair', 'floor_light', '', 'potted_tree'), focal=['counter']),
+        'vault': vault, 'bedroom': bed},
+    'scribe': {'scriptorium': R(L('N', 'bookshelf', 'bookshelf', 'lectern'), L('W', 'bookshelf', 'bookshelf', 'desk'), G('study_table', chair='chair', gap=1, most=4), E('reading_chair', 'floor_light', '', 'potted_tree', ''), stations=['scribe_table']), 'library': library, 'bedroom': bed},
+    'bank': {
+        'counting_room': R(C, L('N', 'strongbox', 'bookshelf', 'bookshelf', 'sideboard'), L('W', 'couch', 'bookshelf', 'potted_tree', 'couch', 'strongbox'), G('study_table', chair='chair', gap=2, most=6), E('potted_tree', 'arena_bench', 'floor_light', '', '', again=True), focal=['counter']),
+        'vault': vault, 'office': office, 'guard_room': guard},
+    'barracks': {
+        'barracks_room': R(L('N', 'row_bunk', 'chest'), L('W', 'row_bunk', 'nightstand'), G('mid_bunk', gap=1, most=4), G('study_table', bench='dining_bench', gap=1, most=3), E('grain_barrel', 'chest_low', '', 'weapon_stand', '', again=True), focal=['hearth']), 'guard_room': guard, 'armoury_hall': arms},
+    'jail': {
+        'guard_room': guard, 'office': office,
+        'dungeon_cells': R(L('N', 'straw_heap', '', 'straw_bed', ''), L('W', 'straw_bed', '', 'straw_heap', ''), E('tub', '', 'hay_low', '', ''))},
+    'hospital': {
+        'apothecary': R(L('N', 'jar_shelf'), L('W', 'jar_shelf', 'seed_drawers'), G('herb_table', most=2, from_cells=16), E('baskets', 'potted_tree', '', 'tub'), stations=['cauldron']), 'office': office, 'bedroom': bed,
+        'sick_ward': R(L('N', 'ward_bed', 'nightstand', 'ward_bed', 'folding_screen'), L('W', 'ward_bed', 'washstand', 'ward_bed', 'folding_screen'), G('herb_table', gap=2, most=2), E('potted_tree', 'arena_bench', '', 'tub', 'baskets', ''), focal=['hearth'])},
+    'brothel': {
+        'parlour': R(L('N', 'couch', 'sideboard', 'couch', 'wine_rack', 'potted_tree'), L('W', 'wine_rack', 'couch', 'folding_screen', 'couch'), G('gaming_table', chair='chair', gap=1, most=3), E('potted_tree', 'reading_chair', 'floor_light', 'reading_chair', '', again=True), focal=['hearth']),
+        'kitchen': kitchen, 'boudoir': bed},
+    'warehouse': {
+        'warehouse_floor': R(L('N', 'crate_stack', 'crate_stack', 'cask_rack', 'grain_sacks'), L('W', 'cask_rack', 'crate_stack', 'grain_sacks', 'crate_stack'), G('isle_crates', gap=1, most=8), E('grain_barrel', 'grain_barrel', 'low_crates', '', '', 'rope_coil', 'low_crates', '', again=True)), 'office': office},
+    'shack': {'living_room': R(L('N', 'shelf', 'grain_sacks', 'chest'), L('W', 'log_pile', 'shelf'), O('table', .6, .6), E('baskets', 'grain_barrel', '', 'tub'), focal=['stove'], one_room=['straw_bed'])},
+    'warriors_guild': {
+        'training_hall': R(L('N', 'weapon_wall', 'armour_figure', 'weapon_rack', 'stand_flag'), L('W', 'armour_figure', 'weapon_rack', 'weapon_wall', 'stand_flag'), E('training_dummy', 'arena_bench', 'training_dummy', 'arena_bench', '', again=True, most=6), focal=['hearth'],
+                          around={'of': 'ring', 'tag': 'arena_bench', 'gap': 1}),
+        'armoury_hall': arms, 'office': office, 'bunk_room': bunks},
+    'mages_guild': {
+        'library': library,
+        'laboratory': R(L('N', 'jar_shelf', 'bookshelf', 'jar_shelf', 'globe'), L('W', 'bookshelf', 'jar_shelf', 'lectern'), G('herb_table', gap=1, most=2), E('potted_tree', 'low_crates', 'floor_light', ''), stations=['cauldron', 'enchanter_table', 'scribe_table'], may_move=True, needs=['enchanter_table']),
+        'scriptorium': library, 'office': office},
+    'rangers_guild': {
+        'archery_range': R(once('N', 'target', '', 'target', '', 'target'), L('N', 'weapon_rack', 'weapon_wall', 'log_pile'), L('W', 'weapon_rack', 'log_pile', 'weapon_wall', 'stand_flag'), G('long_board', bench='dining_bench', gap=1, most=2), E('grain_barrel', 'baskets', '', 'arena_bench', '', 'low_crates', '', again=True), focal=['hearth']),
+        'workshop': R(L('N', 'log_pile', 'rope_shelf', 'weapon_rack'), L('W', 'rope_shelf', 'tool_rack'), G('workbench', gap=1, most=4), E('rope_coil', 'low_crates', '', 'grain_barrel')), 'office': office, 'bunk_room': bunks},
+    'manor': {
+        'living_room': R(L('N', 'sideboard', 'bookshelf', 'couch', 'bookshelf', 'armour_figure', 'potted_tree'), L('W', 'armour_figure', 'sideboard', 'couch', 'bookshelf', 'wine_rack'), G('long_board', bench='dining_bench', gap=1, most=2), E('potted_tree', 'reading_chair', 'floor_light', 'reading_chair', '', '', again=True), focal=['hearth']),
+        'kitchen': kitchen, 'storeroom': store, 'bedroom': bed, 'library': library},
+    'temple': {
+        'sacristy': R(L('N', 'wardrobe', 'bookshelf', 'chest', 'sideboard'), L('W', 'bookshelf', 'desk', 'wardrobe', 'chest'), G('study_table', chair='chair', most=2), E('chest_low', 'potted_tree', '', 'floor_light')), 'bedroom': bed},
+    'fighting_pit': {
+        'arena': R(L('N', 'arena_bench', 'arena_bench', 'weapon_wall', 'armour_figure'), L('W', 'arena_bench', 'arena_bench', 'cask_rack', 'weapon_rack'), E('arena_bench', 'grain_barrel', 'arena_bench', 'floor_light', '', again=True), around={'of': 'ring', 'tag': 'arena_bench', 'gap': 1, 'corner': 'floor_light'}),
+        'taproom': R(L('N', 'cask_rack', 'wine_rack', 'hutch'), L('W', 'cask_rack', 'hutch'), G('gaming_table', chair='chair', gap=1, most=3), E('grain_barrel', 'grain_barrel', '', 'low_crates', ''), focal=['bar_counter']), 'guard_room': guard, 'storeroom': store},
+    'inn': {
+        'dining_room': R(L('N', 'hutch', 'sideboard', 'couch', 'wine_rack'), L('W', 'couch', 'hutch', 'potted_tree'), G('study_table', bench='dining_bench', gap=1, most=4), E('potted_tree', 'grain_barrel', '', 'floor_light', '', again=True)),
+        'kitchen': kitchen, 'cellar_store': store, 'guest_room': bed},
+    'castle': {
+        'great_hall': R(L('N', 'sideboard', 'armour_figure', 'wine_rack', 'stand_flag', 'weapon_wall'), L('W', 'stand_flag', 'armour_figure', 'sideboard', 'weapon_wall', 'cask_rack'), G('long_board', bench='dining_bench', gap=1, most=8),
+                        E('floor_light', 'grain_barrel', '', 'arena_bench', '', again=True), focal=['hearth']),
+        'gatehouse': guard, 'armoury_hall': arms, 'kitchen': kitchen, 'treasury': vault, 'storeroom': store, 'royal_chambers': bed},
+}
+SETS['trader_yard'] = SETS['warehouse']
+SETS['storehouse'] = {'storeroom': store}
+SETS['villa'] = {k: v for k, v in SETS['manor'].items() if k != 'storeroom'}
+
+# rooms of the open floor that would be a few cells of something else: they belong to the main room
+INSTEAD = {'tailor': {'loom_room': 'shop_floor', 'fitting_room': 'shop_floor', 'storeroom': 'shop_floor'}, 'bowyer': {'workshop': 'shop_floor', 'storeroom': 'shop_floor'}, 'bank': {'guard_room': 'counting_room', 'storeroom': 'counting_room'}, 'barracks': {'guard_room': 'barracks_room', 'storeroom': 'armoury_hall'}, 'alchemist': {'storeroom': 'shop_floor', 'laboratory': 'shop_floor'}, 'carpenter': {'storeroom': 'shop_floor', 'workshop': 'shop_floor'},
+           'fishmonger': {'storeroom': 'fish_stall'}, 'shipwright': {'storeroom': 'slipway', 'workshop': 'slipway'}, 'provisioner': {'storeroom': 'shop_floor'}, 'mages_guild': {'scriptorium': 'library'}, 'manor': {'storeroom': 'kitchen'},
+           'castle': {'gatehouse': 'armoury_hall', 'storeroom': 'kitchen'}, 'inn': {'cellar_store': 'kitchen'}, 'fighting_pit': {'storeroom': 'taproom', 'guard_room': 'taproom'}, 'scribe': {'storeroom': 'library'}, 'hospital': {'storeroom': 'apothecary'},
+           'warriors_guild': {'storeroom': 'armoury_hall'}, 'rangers_guild': {'storeroom': 'workshop'}, 'jail': {'storeroom': 'guard_room'}, 'jeweler': {'storeroom': 'jewel_bench'}, 'brothel': {'storeroom': 'parlour'}}
+
+wall = lambda *s, **k: {'sizes': [list(x) for x in s] or [[1, 1]], 'place': 'wall', **k}
+free = lambda *s, **k: {'sizes': [list(x) for x in s] or [[1, 1]], 'place': 'centre', **k}
+PIECES = {'bed': {**wall((2, 2), (1, 2), role='bed'), 'required': True}, 'row_bunk': wall((1, 2), role='bed'), 'ward_bed': wall((1, 2), role='bed'), 'mid_bunk': free((2, 1), role='bed', lengthwise=True), 'straw_bed': wall((1, 2), role='bed'), 'straw_heap': wall((1, 2)),
+          'sideboard': wall((2, 1)), 'wine_rack': wall(), 'potted_tree': free(), 'folding_screen': wall(), 'globe': wall(), 'lectern': wall(), 'weapon_wall': wall((2, 1), (1, 1)), 'weapon_stand': free(),
+          'horse_stall': wall((2, 3)), 'kitchen_isle': free((2, 1)), 'herb_table': free((2, 1)), 'goods_chairs': free(), 'counter_gate': free(blocks=False), 'timber_stack': wall((2, 1)), 'log_pile': wall((2, 1)), 'couch': wall(role='seat')}
+MODELS = {'mid_bunk': {'mesh': 'bunk_m'}, 'row_bunk': {'mesh': 'bunk_m'}, 'ward_bed': {'mesh': 'sick_bed_m'}, 'straw_heap': {'mesh': 'out_hay_stack', 'scale': .55, 'top': 0}, 'kitchen_isle': {'mesh': 'home_produce_table', 'scale': 1.1, 'bare': True, 'top': .72},
+          'herb_table': {'mesh': 'home_workbench', 'top': .84}, 'goods_chairs': {'mesh': 'chair_m'},
+          'sideboard': {'mesh': 'home_hutch'}, 'wine_rack': {'mesh': 'home_cask_rack', 'scale': .9, 'top': 0}, 'potted_tree': {'mesh': 'home_basket_greens'}, 'folding_screen': {'mesh': 'home_mirror', 'top': 0}, 'globe': {'mesh': 'home_nightstand'}, 'lectern': {'mesh': 'home_nightstand'},
+          'weapon_wall': {'mesh': 'sn_blades', 'top': 0}, 'weapon_stand': {'mesh': 'sn_blades', 'top': 0}, 'horse_stall': {'mesh': 'out_stall', 'top': 0}, 'counter_gate': {'mesh': 'bar_gate', 'turn_add': 90, 'top': 0}}

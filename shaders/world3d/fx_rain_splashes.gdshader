@@ -87,13 +87,14 @@ void vertex() {
 			float in_grid = step(0.0, g_uv.x) * step(g_uv.x, 1.0) * step(0.0, g_uv.y) * step(g_uv.y, 1.0);
 			vec3 lamp = texture(w3_grid, clamp(g_uv, vec2(0.0), vec2(1.0))).rgb * w3_grid_rect.w * in_grid;
 
-			vec3 sky_tint = (w3_sky * 1.6 + w3_sun * 0.25 + vec3(0.025, 0.040, 0.062)) * vec3(0.78, 0.90, 1.08);
-			v_col = sky_tint * 0.55 + lamp * 1.45;
-			v_alpha = intensity * edge_fade * (1.0 - v_age) * (0.42 + 0.38 * r.w);
+			vec3 sky_tint = (w3_sky * 1.75 + w3_sun * 0.25 + vec3(0.030, 0.048, 0.074)) * vec3(0.78, 0.91, 1.12);
+			v_col = sky_tint * 0.58 + lamp * vec3(1.15, 0.96, 0.72) * 1.85;
+			v_alpha = intensity * edge_fade * (1.0 - v_age) * (0.50 + 0.42 * r.w);
 
-			// Delicate realistic puddle-splash radius (5.5 to 12.5 cm).
-			float rad = (0.055 + 0.075 * r.w) * (0.25 + 0.75 * pow(v_age, 0.65));
-			vec3 world_v = vec3(wxz.x + VERTEX.x * rad, wy, wxz.y + VERTEX.z * rad);
+			// Delicate realistic puddle-splash radius (6 to 14 cm) with subtle initial crown lift.
+			float rad = (0.060 + 0.082 * r.w) * (0.24 + 0.76 * pow(v_age, 0.62));
+			float crown_lift = sin(clamp(v_age / 0.26, 0.0, 1.0) * 3.14159) * 0.025 * (1.0 - length(VERTEX.xz));
+			vec3 world_v = vec3(wxz.x + VERTEX.x * rad, wy + max(crown_lift, 0.0), wxz.y + VERTEX.z * rad);
 			POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world_v, 1.0);
 			VERTEX = (VIEW_MATRIX * vec4(world_v, 1.0)).xyz;
 		}
@@ -106,8 +107,10 @@ void fragment() {
 	if (r > 1.0) {
 		discard;
 	}
-	float ring1 = smoothstep(0.10, 0.0, abs(r - (0.16 + 0.76 * v_age)));
-	float bead = exp(-r * r * 36.0) * smoothstep(0.26, 0.0, v_age) * 1.45;
-	float shape = ring1 * 0.85 + bead;
+	// Dual expanding puddle ripple + bright crisp impact crown bead.
+	float ring1 = smoothstep(0.095, 0.0, abs(r - (0.14 + 0.78 * v_age)));
+	float ring2 = smoothstep(0.08, 0.0, abs(r - max(0.02, 0.72 * v_age - 0.14))) * smoothstep(0.18, 0.36, v_age) * 0.45;
+	float bead = exp(-r * r * 32.0) * smoothstep(0.28, 0.0, v_age) * 1.85;
+	float shape = ring1 * 0.90 + ring2 + bead;
 	ALBEDO = v_col * shape * v_alpha;
 }

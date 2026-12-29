@@ -59,11 +59,16 @@ void vertex() {
 		float lamp_h = smoothstep(6.2, 1.5, world_p.y - base_y);
 		lamp *= lamp_h;
 
-		float glint = 0.68 + 0.32 * sin(TIME * 24.0 + r.x * 53.0 + r.z * 37.0);
-		vec3 sky_col = (w3_sky * 2.15 + w3_sun * 0.42 + vec3(0.048, 0.072, 0.112)) * vec3(0.76, 0.89, 1.12);
-		float tier_bright = mix(0.55, 1.05, r.w) * (1.0 - 0.18 * is_fg);
-		v_col = (sky_col * (0.48 + 0.30 * r.w) + lamp * (1.95 + 1.05 * r.w)) * glint * tier_bright;
-		v_alpha = intensity * h_fade * edge_fade * mix(0.28, 0.56, r.w) * (1.0 - 0.20 * is_bg);
+		float glint = 0.66 + 0.34 * sin(TIME * 26.0 + r.x * 53.0 + r.z * 37.0);
+		// Sweeping wind-driven rain sheets drifting across the street.
+		float sheet_wave = 0.76 + 0.24 * sin(dot(world_p.xz, w3_wind.xy) * 0.42 - TIME * 2.4 + r.w * 2.0);
+		vec3 sky_col = (w3_sky * 2.25 + w3_sun * 0.42 + vec3(0.052, 0.078, 0.122)) * vec3(0.76, 0.90, 1.15);
+		float tier_bright = mix(0.56, 1.10, r.w) * (1.0 - 0.16 * is_fg);
+		// Lantern cones ignite falling rain into warm spun-gold curtains.
+		float lamp_luma = dot(lamp, vec3(0.30, 0.55, 0.15));
+		vec3 warm_cone = lamp * vec3(1.12, 0.96, 0.76) * (2.55 + 1.35 * r.w) * (1.0 + 0.35 * smoothstep(0.08, 0.45, lamp_luma));
+		v_col = (sky_col * (0.48 + 0.30 * r.w) + warm_cone) * glint * tier_bright * sheet_wave;
+		v_alpha = intensity * h_fade * edge_fade * mix(0.30, 0.60, r.w) * (1.0 - 0.18 * is_bg);
 
 		vec4 vp = VIEW_MATRIX * vec4(world_p, 1.0);
 		vec3 vv = (VIEW_MATRIX * vec4(normalize(vel), 0.0)).xyz;

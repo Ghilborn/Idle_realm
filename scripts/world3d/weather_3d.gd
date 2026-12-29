@@ -148,6 +148,9 @@ func setup(the_view: World3DView) -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("w3_wind", Vector4(0.9, -0.44, 0.35, 0.6))
+	RenderingServer.global_shader_parameter_set("w3_rain", 0.0)
+	if _live:
+		Pieces3D.still_material().set_shader_parameter("blows", 0.0)
 	if view != null and view.ground != null and view.ground.material != null:
 		view.ground.material.set_shader_parameter("rain", 0.0)
 		view.ground.material.set_shader_parameter("cloud_shadow", 0.0)
@@ -266,6 +269,12 @@ func _drop_water_ring(focus: Vector3) -> void:
 
 func _apply_globals_and_materials(focus: Vector3, base_y: float, suppress_outside: bool = false) -> void:
 	RenderingServer.global_shader_parameter_set("w3_wind", Vector4(wind_dir.x, wind_dir.y, wind_strength, wind_gust))
+	var wet_out := 0.0 if (hero != null and hero.in_dungeon()) else wetness
+	RenderingServer.global_shader_parameter_set("w3_rain", wet_out)
+	if _live:
+		# Bushes, hedges and flower beds stay calm in clear weather and wake up to sway in real weather wind.
+		var bush_blow := smoothstep(0.32, 0.72, wind_strength)
+		Pieces3D.still_material().set_shader_parameter("blows", bush_blow)
 	if view != null and view.ground != null and view.ground.material != null:
 		view.ground.material.set_shader_parameter("rain", wetness)
 		view.ground.material.set_shader_parameter("cloud_shadow", cloud_shadow)

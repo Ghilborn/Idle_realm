@@ -13,12 +13,9 @@
 	"rooms": {
 		"nave": {
 			"focal": ["altar"],
-			"corners": ["stand_flag", "floor_light"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["floor_light@N", "bookshelf@W", "floor_light@W", "floor_light@N"],
-			"front": ["floor_light", "floor_light"],
 			"small": [],
 			"fill": 0.6,
 			"aisle": [
@@ -36,6 +33,25 @@
 					"pairs": 3,
 					"out": 4,
 					"facing": 2
+				}
+			],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["floor_light", "arena_bench", "potted_tree", "bookshelf"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "lectern", "floor_light", "chest", "potted_tree"],
+					"again": true
+				},
+				{
+					"op": "edge",
+					"tags": ["floor_light", "", "arena_bench", "", ""],
+					"again": true
 				}
 			],
 			"may_move": true
@@ -117,6 +133,40 @@
 			"small": [],
 			"fill": 0.6,
 			"open": ["low_crates"]
+		},
+		"loft": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["row_bunk", "nightstand", "row_bunk", "bookshelf"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "bookshelf", "lectern", "wardrobe", "bookshelf", "sideboard"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 2,
+					"most": 6,
+					"each": 40
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "floor_light", ""],
+					"again": true
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		}
 	},
 	"pieces": {
@@ -125,6 +175,13 @@
 				[2, 1]
 			],
 			"place": "centre"
+		},
+		"row_bunk": {
+			"sizes": [
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed"
 		},
 		"column": {
 			"sizes": [
@@ -182,6 +239,13 @@
 			],
 			"place": "centre"
 		},
+		"arena_bench": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "seat"
+		},
 		"altar": {
 			"sizes": [
 				[2, 1]
@@ -190,12 +254,6 @@
 			"unique": true,
 			"gap_behind": true,
 			"back_wall_only": true
-		},
-		"stand_flag": {
-			"sizes": [
-				[1, 1]
-			],
-			"place": "centre"
 		},
 		"pew_row": {
 			"sizes": [
@@ -243,6 +301,12 @@
 				[1, 1]
 			],
 			"place": "centre"
+		},
+		"lectern": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
 		}
 	},
 	"clutter": {

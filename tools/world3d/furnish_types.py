@@ -214,6 +214,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furnish_sets
 for _t, _rooms in furnish_sets.SETS.items():
     T[_t][2].update(_rooms)
+for (_t, _r), _sets in furnish_sets.WALLS.items():
+    T[_t][2][_r] = {**{a: b for a, b in T[_t][2][_r].items() if a not in ('walls', 'corners', 'front', 'group')}, 'sets': _sets, 'small': []}
 INSTEAD = furnish_sets.INSTEAD
 PIECES.update(furnish_sets.PIECES)
 for _k, _v in furnish_sets.MODELS.items():

@@ -146,11 +146,15 @@ func _one(seed_: int) -> void:
 	if house.floors().size() > 1:
 		if opt.only == "" or "upstairs_night" in String(opt.only).split(","):
 			await _shot(seed_, "upstairs_night", "up_in", 22.0, 0.0)
+		if "upstairs_day" in String(opt.only).split(","):
+			await _shot(seed_, "upstairs_day", "up_in", 13.0, 0.0)
 	house.open("in")
 	var tri := house.triangles()
 	var most: int = MOST["hall" if opt.type in HALLS else "house"]
 	_say(maxi(tri.closed, tri.open) <= most, seed_, "triangles", "closed %d, open %d, most %d" % [tri.closed, tri.open, most])
 	print("NOTE %s %d time: %s, rooms %.0f ms, main thread %.1f ms; stand-ins: %s" % [opt.type, seed_, t, house.make_ms, house.main_ms, ", ".join(tri.stand_ins) if not tri.stand_ins.is_empty() else "none"])
+	for f: Dictionary in Interiors.layout_of(b).floors:
+		print("ROOMS %s %d floor %d: %s" % [opt.type, seed_, f.level, ", ".join((f.rooms as Array).map(func(r: Dictionary) -> String: return "%s %d%s" % [r.type, r.cells.size(), "" if (InteriorLayout.furnish_plan(opt.type).get("rooms", {}) as Dictionary).get(r.type, {}).has("sets") else " (no sets)"]))])
 	_lamps(seed_)
 	_reach(seed_, b)
 	house.queue_free()

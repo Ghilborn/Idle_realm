@@ -67,6 +67,38 @@
 			],
 			"small": [],
 			"fill": 1.0
+		},
+		"loft": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["cask_rack", "shelf", "shelf", "grain_sacks", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["crate_stack", "grain_sacks", "shelf", "cask_rack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "isle_crates",
+					"from_cells": 30,
+					"most": 4
+				},
+				{
+					"op": "edge",
+					"tags": ["grain_barrel", "grain_barrel", "low_crates", "", ""],
+					"again": true
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		}
 	},
 	"pieces": {
@@ -82,6 +114,13 @@
 			],
 			"place": "wall",
 			"unique": true
+		},
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
 		},
 		"bookshelf": {
 			"sizes": [

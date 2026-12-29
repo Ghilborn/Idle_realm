@@ -6,7 +6,8 @@
 	"shut": ["bedroom"],
 	"merge": true,
 	"instead": {
-		"storeroom": "library"
+		"storeroom": "scriptorium",
+		"library": "scriptorium"
 	},
 	"rooms": {
 		"scriptorium": {
@@ -82,22 +83,38 @@
 				{
 					"op": "line",
 					"side": "N",
-					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard"]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["bookshelf", "bookshelf", "lectern"],
+					"again": true
 				},
 				{
 					"op": "line",
 					"side": "W",
-					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+					"tags": ["chest", "desk", "wardrobe", "chest"]
 				},
 				{
-					"op": "one",
-					"tag": "reading_table",
-					"at": [0.6, 0.75],
-					"from_cells": 30
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "bookshelf", "desk"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 1,
+					"most": 4,
+					"from_cells": 34,
+					"each": 18
 				},
 				{
 					"op": "edge",
-					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", ""],
+					"again": true
 				}
 			],
 			"small": [],
@@ -127,6 +144,54 @@
 			"small": [],
 			"fill": 0.66,
 			"open": ["low_crates"]
+		},
+		"loft": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["chest", "wardrobe", "bookshelf"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["grain_sacks", "shelf", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 1,
+					"most": 2
+				},
+				{
+					"op": "one",
+					"tag": "reading_table",
+					"at": [0.6, 0.75],
+					"from_cells": 30
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		}
 	},
 	"pieces": {
@@ -162,7 +227,26 @@
 			"place": "wall",
 			"unique": true
 		},
+		"shelf": {
+			"sizes": [
+				[2, 1],
+				[1, 1]
+			],
+			"place": "wall"
+		},
 		"bookshelf": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"grain_sacks": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
+		"crate_stack": {
 			"sizes": [
 				[1, 1]
 			],

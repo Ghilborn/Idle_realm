@@ -146,6 +146,53 @@
 			],
 			"small": [],
 			"fill": 1.0
+		},
+		"loft": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "grid",
+					"tag": "display_swords",
+					"gap": 2,
+					"most": 2
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["row_bunk", "chest"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["row_bunk", "nightstand"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "mid_bunk",
+					"gap": 1,
+					"most": 4,
+					"each": 30
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"bench": "dining_bench",
+					"gap": 1,
+					"most": 3,
+					"each": 60
+				},
+				{
+					"op": "edge",
+					"tags": ["chest_low", "grain_barrel", "", "weapon_stand", "", "low_crates", ""],
+					"again": true
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		}
 	},
 	"pieces": {
@@ -154,6 +201,19 @@
 				[2, 1]
 			],
 			"place": "centre"
+		},
+		"row_bunk": {
+			"sizes": [
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed"
+		},
+		"nightstand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
 		},
 		"desk": {
 			"sizes": [
@@ -212,6 +272,12 @@
 			],
 			"place": "wall"
 		},
+		"chest_low": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
+		},
 		"ring": {
 			"sizes": [
 				[5, 5],
@@ -235,6 +301,12 @@
 			],
 			"place": "wall"
 		},
+		"display_swords": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"floor_light": {
 			"sizes": [
 				[1, 1]
@@ -248,6 +320,14 @@
 			"place": "centre",
 			"unique": true
 		},
+		"mid_bunk": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "bed",
+			"lengthwise": true
+		},
 		"wine_rack": {
 			"sizes": [
 				[1, 1]
@@ -260,6 +340,12 @@
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"weapon_stand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
 		},
 		"map_table": {
 			"sizes": [

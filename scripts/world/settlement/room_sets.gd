@@ -22,6 +22,8 @@ static func compose(fl: InteriorLayout.Floor, ri: int, sets: Array, pieces_cfg: 
 			"line": _line(fl, ri, s, pieces_cfg, ctx)
 			"grid":
 				var left := int(s.get("most", 99))
+				if s.has("bench") or s.has("chair") or s.has("each"):  # (a large room holds more tables: one to so many cells)
+					left = maxi(left, mini(n / int(s.get("each", 18)), 12))
 				for k in 4:  # (a room round a corner has a block of them on each side)
 					var n_ := _grid(fl, ri, s, pieces_cfg, ctx, left)
 					left -= n_

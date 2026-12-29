@@ -41,7 +41,8 @@
 					"tag": "long_board",
 					"bench": "dining_bench",
 					"gap": 1,
-					"most": 8
+					"most": 8,
+					"each": 40
 				},
 				{
 					"op": "edge",
@@ -55,12 +56,9 @@
 		},
 		"throne_room": {
 			"focal": ["throne"],
-			"corners": ["stand_flag", "stand_flag", "armour_figure"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["armour_figure@N", "floor_light@N", "armour_figure@W", "floor_light@W"],
-			"front": ["floor_light", "floor_light"],
 			"small": [],
 			"fill": 0.4,
 			"aisle": [
@@ -78,6 +76,25 @@
 					"step": 4,
 					"pairs": 3,
 					"out": 1
+				}
+			],
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["armour_figure", "stand_flag", "couch", "stand_flag"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["stand_flag", "armour_figure", "sideboard", "armour_figure", "stand_flag"],
+					"again": true
+				},
+				{
+					"op": "edge",
+					"tags": ["floor_light", "", "", "potted_tree", "", "", ""],
+					"again": true
 				}
 			],
 			"may_move": true
@@ -256,12 +273,125 @@
 				{
 					"op": "line",
 					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "mirror"]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["sideboard", "couch", "bookshelf", "armour_figure", "potted_tree"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["folding_screen", "desk", "wardrobe", "wardrobe", "chest"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["bookshelf", "bookshelf", "chest", "couch", "stand_flag"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "long_board",
+					"chair": "chair",
+					"gap": 2,
+					"most": 1,
+					"each": 999
+				},
+				{
+					"op": "grid",
+					"tag": "map_table",
+					"gap": 2,
+					"most": 1
+				},
+				{
+					"op": "grid",
+					"tag": "reading_table",
+					"chair": "couch",
+					"gap": 3,
+					"most": 3,
+					"each": 999
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "floor_light", "reading_chair", ""],
+					"again": true
+				}
+			],
+			"small": [],
+			"fill": 1.0
+		},
+		"bedroom": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["row_bunk", "chest", "wardrobe"],
+					"again": true,
+					"most": 5
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["row_bunk", "nightstand", "chest", "shelf"],
+					"again": true,
+					"most": 9
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"bench": "dining_bench",
+					"gap": 2,
+					"most": 4,
+					"each": 999
+				},
+				{
+					"op": "edge",
+					"tags": ["chest_low", "grain_barrel", "", "weapon_stand", "", "low_crates", "", ""],
+					"again": true
+				}
+			],
+			"small": [],
+			"fill": 1.0
+		},
+		"loft": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
 					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
 				},
 				{
 					"op": "line",
 					"side": "W",
 					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["chest", "wardrobe", "bookshelf"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["grain_sacks", "shelf", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 1,
+					"most": 2
 				},
 				{
 					"op": "one",
@@ -284,6 +414,13 @@
 				[2, 1]
 			],
 			"place": "centre"
+		},
+		"row_bunk": {
+			"sizes": [
+				[1, 2]
+			],
+			"place": "wall",
+			"role": "bed"
 		},
 		"long_board": {
 			"sizes": [
@@ -496,12 +633,24 @@
 			],
 			"place": "centre"
 		},
+		"folding_screen": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall"
+		},
 		"weapon_wall": {
 			"sizes": [
 				[2, 1],
 				[1, 1]
 			],
 			"place": "wall"
+		},
+		"weapon_stand": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre"
 		},
 		"kitchen_isle": {
 			"sizes": [
@@ -514,6 +663,13 @@
 				[2, 1]
 			],
 			"place": "centre"
+		},
+		"couch": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "wall",
+			"role": "seat"
 		}
 	},
 	"clutter": {

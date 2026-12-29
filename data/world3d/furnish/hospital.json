@@ -142,6 +142,44 @@
 			"small": [],
 			"fill": 0.66,
 			"open": ["low_crates"]
+		},
+		"loft": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["ward_bed", "nightstand", "ward_bed", "folding_screen"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["ward_bed", "washstand", "ward_bed", "jar_shelf"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "mid_bunk",
+					"gap": 1,
+					"most": 3
+				},
+				{
+					"op": "grid",
+					"tag": "herb_table",
+					"gap": 1,
+					"most": 3
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "arena_bench", "", "tub", "baskets", ""],
+					"again": true
+				}
+			],
+			"small": [],
+			"fill": 1.0
 		}
 	},
 	"pieces": {
@@ -293,6 +331,14 @@
 			"place": "wall",
 			"role": "bed",
 			"required": true
+		},
+		"mid_bunk": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre",
+			"role": "bed",
+			"lengthwise": true
 		},
 		"sideboard": {
 			"sizes": [

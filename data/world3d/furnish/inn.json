@@ -19,27 +19,37 @@
 		"taproom": {
 			"focal": ["bar_counter"],
 			"beside": ["hearth"],
-			"group": [
-				{
-					"tag": "round_table",
-					"seat": "chair",
-					"seats": 3
-				},
-				{
-					"tag": "table",
-					"seat": "chair",
-					"seats": 3,
-					"bench": "dining_bench"
-				}
-			],
-			"corners": ["cask_rack", "hutch"],
 			"corners_vary": false,
 			"corners_on": "N",
 			"front_tight": true,
-			"walls": ["hearth@N", "cask_rack@N", "hutch@W", "hutch@N"],
-			"front": ["grain_barrel", "grain_barrel", "low_crates"],
 			"small": [],
 			"fill": 0.6,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["hutch", "cask_rack", "wine_rack"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["cask_rack", "hutch"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "gaming_table",
+					"chair": "chair",
+					"gap": 1,
+					"most": 4
+				},
+				{
+					"op": "edge",
+					"tags": ["grain_barrel", "grain_barrel", "", "low_crates", ""],
+					"again": true
+				}
+			],
 			"may_move": true
 		},
 		"dining_room": {
@@ -153,6 +163,54 @@
 					"op": "line",
 					"side": "W",
 					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "one",
+					"tag": "reading_table",
+					"at": [0.6, 0.75],
+					"from_cells": 30
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", "", "chest_low"]
+				}
+			],
+			"small": [],
+			"fill": 1.0
+		},
+		"loft": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["chest", "wardrobe", "bookshelf"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["grain_sacks", "shelf", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 1,
+					"most": 2
 				},
 				{
 					"op": "one",
@@ -288,6 +346,13 @@
 				[1, 1]
 			],
 			"place": "centre"
+		},
+		"gaming_table": {
+			"sizes": [
+				[1, 1]
+			],
+			"place": "centre",
+			"unique": true
 		},
 		"jar_shelf": {
 			"sizes": [

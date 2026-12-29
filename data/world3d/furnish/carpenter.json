@@ -81,12 +81,75 @@
 				{
 					"op": "line",
 					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard"]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["timber_stack", "tool_rack", "shelf", "log_pile"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["chest", "desk", "wardrobe", "chest"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["timber_stack", "log_pile", "tool_rack", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "workbench",
+					"gap": 1,
+					"most": 6,
+					"from_cells": 34,
+					"each": 18
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", ""],
+					"again": true
+				}
+			],
+			"small": [],
+			"fill": 1.0
+		},
+		"loft": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
 					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
 				},
 				{
 					"op": "line",
 					"side": "W",
 					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["chest", "wardrobe", "bookshelf"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["grain_sacks", "shelf", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 1,
+					"most": 2
 				},
 				{
 					"op": "one",
@@ -104,6 +167,12 @@
 		}
 	},
 	"pieces": {
+		"study_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"wardrobe": {
 			"sizes": [
 				[1, 1]

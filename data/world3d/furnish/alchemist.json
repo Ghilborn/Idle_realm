@@ -53,7 +53,8 @@
 					"op": "grid",
 					"tag": "herb_table",
 					"gap": 1,
-					"most": 4
+					"most": 4,
+					"each": 16
 				},
 				{
 					"op": "edge",
@@ -84,12 +85,75 @@
 				{
 					"op": "line",
 					"side": "N",
+					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard"]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["jar_shelf", "jar_shelf", "bookshelf"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["chest", "desk", "wardrobe", "chest"]
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["jar_shelf", "bookshelf", "jar_shelf", "seed_drawers"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "herb_table",
+					"gap": 1,
+					"most": 4,
+					"each": 18,
+					"from_cells": 34
+				},
+				{
+					"op": "edge",
+					"tags": ["potted_tree", "chest_low", "", "reading_chair", ""],
+					"again": true
+				}
+			],
+			"small": [],
+			"fill": 1.0
+		},
+		"loft": {
+			"corners_vary": false,
+			"corners_on": "N",
+			"front_tight": true,
+			"sets": [
+				{
+					"op": "line",
+					"side": "N",
 					"tags": ["nightstand", "bed", "nightstand", "wardrobe", "washstand", "sideboard", "mirror"]
 				},
 				{
 					"op": "line",
 					"side": "W",
 					"tags": ["chest", "desk", "wardrobe", "chest", "bookshelf", "potted_tree"]
+				},
+				{
+					"op": "line",
+					"side": "N",
+					"tags": ["chest", "wardrobe", "bookshelf"],
+					"again": true
+				},
+				{
+					"op": "line",
+					"side": "W",
+					"tags": ["grain_sacks", "shelf", "crate_stack"],
+					"again": true
+				},
+				{
+					"op": "grid",
+					"tag": "study_table",
+					"chair": "chair",
+					"gap": 1,
+					"most": 2
 				},
 				{
 					"op": "one",
@@ -107,6 +171,12 @@
 		}
 	},
 	"pieces": {
+		"study_table": {
+			"sizes": [
+				[2, 1]
+			],
+			"place": "centre"
+		},
 		"wardrobe": {
 			"sizes": [
 				[1, 1]

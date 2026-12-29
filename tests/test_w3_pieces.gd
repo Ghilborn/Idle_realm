@@ -16,6 +16,7 @@ func cases() -> Array:
 		["world3d: the market takes its wares in for the night, one stall after another", market],
 		["world3d: plants to gather stand in the open, a wreck has her chest beside her, the town's waystone is clear of houses", wild],
 		["world3d: a fort has walls, towers and a gate one can walk through to the barracks", fort],
+		["world3d: the Sunken Maw stands in the desert, and the way in lies outside its mouth", maw],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
 		["world3d: nothing stands before a street door: no post of a porch, horse post or tub", doorways],
 		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
@@ -476,3 +477,24 @@ func fort() -> void:
 		var out: Vector2i = p["center"] + Vector2i(0, int(p["radius"]) + 1)
 		_check(not GridPathfinder.find_path(gen, out, door, 24).is_empty(), "from the gate to the barracks' door")
 	BuildingShape.set_layout_version(was)
+
+
+## The sinkhole into the Corrupted Oasis (Maw3D).
+func maw() -> void:
+	var gen := WorldCache.shared(12, GameData.load_json("res://data/world_gen.json"))
+	var c := Vector2i(-156, -418)
+	var p := gen.pois.poi_at(c)
+	_check(p.has("corrupted_oasis_kit"), "a Corrupted Oasis lies at %s" % c)
+	if not p.has("corrupted_oasis_kit"):
+		return
+	var rect: Rect2i = p.corrupted_oasis_kit.crater.rect
+	var off := Vector2(c) + Vector2(0.5, 0.5) - Vector2(rect.position) - Vector2(rect.size) * 0.5
+	for dice in 6:
+		_check(off.length() > Maw3D.mouth_at(off.angle(), dice) + 0.2, "the way in lies on firm ground")
+	var made := Maw3D.build(p, c, func(_q: Vector2) -> float: return 0.0)
+	_check((made.node as Node3D).get_child_count() > 8 and made.lamps.size() == 5, "rocks, floor, roots, plants and red light")
+	var plants := 0
+	for l: Array in made.loose:
+		plants += l[1].size()
+	_check(plants > 30, "a grove stands round it: %d plants" % plants)
+	(made.node as Node3D).free()

@@ -789,7 +789,7 @@ func wants(kind: String) -> bool:
 func add_item(item: Dictionary) -> Variant:
 	var data: Dictionary = item.get("data", {})
 	var ptype := String(data.get("type", ""))
-	if ptype != "cemetery" and ptype != "cave" and ptype != "cavern" and ptype != "mine" and ptype != "swamp_grotto":
+	if ptype != "cemetery" and ptype != "cave" and ptype != "cavern" and ptype != "mine" and ptype != "swamp_grotto" and ptype != "corrupted_oasis":
 		return null
 	var origin_cell: Vector2i = data.get("center", item.get("cell", Vector2i.ZERO))
 	var elev_fn := func(c: Vector2) -> float:
@@ -808,6 +808,8 @@ func add_item(item: Dictionary) -> Variant:
 				return false
 			return world.view_tile(c) == WorldGenerator.Tile.ROAD
 		built = build_cemetery_node(data, origin_cell, elev_fn, road_fn, path_fn)
+	elif ptype == "corrupted_oasis":
+		built = Maw3D.build(data, origin_cell, elev_fn)
 	else:
 		var biome := WorldGenerator.Biome.MEADOW
 		if world != null and world.generator != null:
@@ -832,6 +834,8 @@ func add_item(item: Dictionary) -> Variant:
 	root.name = "%sPOI_%d_%d" % [ptype.capitalize(), origin_cell.x, origin_cell.y]
 	root.position = Iso3D.at(origin_cell, 0.0)
 	add_child(root)
+	for l: Array in built.get("loose", []):
+		view.front.add(l[0], l[1])
 
 	var key := hash([origin_cell, ptype])
 	var lamp_ids: Array[int] = []

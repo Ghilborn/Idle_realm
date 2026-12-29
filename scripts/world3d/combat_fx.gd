@@ -17,6 +17,7 @@ const SHADER_GROUND := preload("res://shaders/world3d/spell_ground.gdshader")
 const SHADER_BURST := preload("res://shaders/world3d/spell_burst.gdshader")
 const SHADER_SMOKE := preload("res://shaders/world3d/spell_smoke.gdshader")
 const SHADER_RING := preload("res://shaders/world3d/spell_ring.gdshader")
+const TEX_FIREBALL_FLIPBOOK_PATH := "res://assets/world3d/fx/fireball_burst_8x8.png"
 
 static var _cfg_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
@@ -432,35 +433,42 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	root.add_child(mark)
 	e.ground_mark = mark
 
-	# 6. Layered volumetric rolling smoke plume (18 puffs, 1 draw call, internal-fire backlit).
+	# 6. Secondary rising wispy fluid-sim smoke plume (4 staggered flipbook layers, 1 draw call).
+	var flipbook_tex: Texture2D = load(TEX_FIREBALL_FLIPBOOK_PATH) if ResourceLoader.exists(TEX_FIREBALL_FLIPBOOK_PATH) else null
+	var smoke_params := {
+		"mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}
+	if flipbook_tex != null:
+		smoke_params["flipbook"] = flipbook_tex
 	var smoke := MultiMeshInstance3D.new()
 	smoke.name = "SmokePlume"
 	smoke.multimesh = _smoke_multimesh()
 	smoke.visible = false
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	smoke.material_override = _material("smoke_" + pal_key, SHADER_SMOKE, {
-		"mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
-	}, -3)
+	smoke.material_override = _material("smoke_" + pal_key, SHADER_SMOKE, smoke_params, -3)
 	smoke.set_instance_shader_parameter("phase", e.dice)
 	root.add_child(smoke)
 	e.smoke = smoke
 
-	# 7. Layered directional flame tongues & boiling pyroclastic core (16 jets, 1 draw call, before FrontLayer).
+	# 7. Primary 7-layer 3D Navier-Stokes fluid-sim pyroclastic explosion (14 tris, 1 draw call, before FrontLayer).
+	var burst_params := {
+		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
+	}
+	if flipbook_tex != null:
+		burst_params["flipbook"] = flipbook_tex
 	var burst := MultiMeshInstance3D.new()
 	burst.name = "Burst"
 	burst.multimesh = _burst_multimesh()
 	burst.visible = false
 	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	burst.material_override = _material("burst_" + pal_key, SHADER_BURST, {
-		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
-	}, -2)
+	burst.material_override = _material("burst_" + pal_key, SHADER_BURST, burst_params, -2)
 	burst.set_instance_shader_parameter("phase", e.dice)
 	root.add_child(burst)
 	e.burst = burst
 
-	# 8. Split-second volumetric ignition flash & broken heat-wisp puff (1 quad, 0.15s only — NO neon hoop!).
+	# 8. Diablo 4 / PoE 2 screen-space heat-refraction shockwave & split-second kinetic flash (1 quad, 0.19s).
 	var ring := MeshInstance3D.new()
-	ring.name = "BlastFlash"
+	ring.name = "BlastShockwave"
 	ring.mesh = _quad_mesh()
 	ring.visible = false
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -533,31 +541,31 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 			e.head.set_instance_shader_parameter("power", (1.0 - head_u) * 1.9)
 			e.head.set_instance_shader_parameter("flare", 1.0)
 
-		var smoke_u := clampf(e.impact_age / maxf(e.burst_life * 1.18, 0.1), 0.0, 1.0)
+		var smoke_u := clampf(e.impact_age / maxf(e.burst_life * 1.24, 0.1), 0.0, 1.0)
 		e.smoke.visible = smoke_u < 1.0
 		if e.smoke.visible:
-			e.smoke.position = e.to + Vector3(0.0, 0.04 * e.scale, 0.0)
+			e.smoke.position = e.to + Vector3(0.0, 0.06 * e.scale, 0.0)
 			e.smoke.basis = Basis.IDENTITY
 			e.smoke.set_instance_shader_parameter("burst_u", smoke_u)
 			e.smoke.set_instance_shader_parameter("age", e.impact_age)
-			e.smoke.set_instance_shader_parameter("spread", e.burst_radius * 1.12)
-			e.smoke.set_instance_shader_parameter("power", 1.10)
+			e.smoke.set_instance_shader_parameter("spread", e.burst_radius * 1.05)
+			e.smoke.set_instance_shader_parameter("power", 0.95)
 
-		var burst_u := clampf(e.impact_age / maxf(e.burst_life * 0.72, 0.1), 0.0, 1.0)
+		var burst_u := clampf(e.impact_age / maxf(e.burst_life * 1.05, 0.1), 0.0, 1.0)
 		e.burst.visible = burst_u < 1.0
 		if e.burst.visible:
-			e.burst.position = e.to + Vector3(0.0, 0.04 * e.scale, 0.0)
+			e.burst.position = e.to + Vector3(0.0, 0.05 * e.scale, 0.0)
 			e.burst.basis = Basis.IDENTITY
 			e.burst.set_instance_shader_parameter("burst_u", burst_u)
 			e.burst.set_instance_shader_parameter("age", e.impact_age)
 			e.burst.set_instance_shader_parameter("spread", e.burst_radius)
-			e.burst.set_instance_shader_parameter("power", 1.22 * (1.0 - smoothstep(0.70, 1.0, burst_u)))
+			e.burst.set_instance_shader_parameter("power", 1.22)
 
-		var ring_u := clampf(e.impact_age / 0.16, 0.0, 1.0)
+		var ring_u := clampf(e.impact_age / 0.19, 0.0, 1.0)
 		e.ring.visible = ring_u < 1.0
 		if e.ring.visible:
 			e.ring.position = e.to + Vector3(0.0, 0.05 * e.scale, 0.0)
-			e.ring.basis = Basis.IDENTITY.scaled(Vector3.ONE * (e.ring_radius * (0.68 + 0.52 * ring_u)))
+			e.ring.basis = Basis.IDENTITY.scaled(Vector3.ONE * (e.ring_radius * (0.72 + 0.68 * ring_u)))
 			e.ring.set_instance_shader_parameter("burst_u", ring_u)
 			e.ring.set_instance_shader_parameter("age", e.impact_age)
 			e.ring.set_instance_shader_parameter("power", 1.15)
@@ -737,7 +745,7 @@ static func _ground_mesh() -> PlaneMesh:
 	return _ground_mesh_cache
 
 
-## Cached 16-puff directional flame-tongue & boiling core MultiMesh (32 tris, 1 draw call).
+## Cached 7-layer 3D Navier-Stokes fluid-sim pyroclastic explosion MultiMesh (14 tris, 1 draw call).
 static func _burst_multimesh() -> MultiMesh:
 	if _burst_mm_cache != null:
 		return _burst_mm_cache
@@ -747,23 +755,27 @@ static func _burst_multimesh() -> MultiMesh:
 	var q := QuadMesh.new()
 	q.size = Vector2(2.0, 2.0)
 	mm.mesh = q
-	var n := 16
-	mm.instance_count = n
-	for i in n:
+	# [azimuth, tier (0=hero), scale_mult, seed/delay]
+	var layers: Array = [
+		[0.00, 0.04, 1.00, 0.12],  # Main centered fluid-sim pyroclastic core & mushroom plume
+		[0.14, 0.34, 0.78, 0.68],  # Right-flaring blast lobe (mirrored)
+		[0.52, 0.38, 0.76, 0.24],  # Left-flaring blast lobe
+		[0.78, 0.56, 0.72, 0.82],  # Upper-right rising billow (mirrored)
+		[0.32, 0.64, 0.70, 0.38],  # Upper-left curling crown
+		[0.90, 0.28, 0.66, 0.56],  # Lower front fiery splash lobe (mirrored)
+		[0.64, 0.82, 0.64, 0.18],  # High rising dark smoke-tipped turret
+	]
+	mm.instance_count = layers.size()
+	for i in layers.size():
+		var l: Array = layers[i]
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
-		# First 4 = inner boiling core (y < 0.26), outer 12 = asymmetric radial flame jets (y >= 0.26)
-		var is_core := i < 4
-		var az := (float(i) / 4.0 + 0.11 * _det_float(["ba", i])) if is_core else (float(i - 4) / 12.0 + 0.05 * _det_float(["ba", i]))
-		var tier_elev := (float(i) * 0.06) if is_core else (0.28 + 0.70 * _det_float(["be", i]))
-		var spd := 0.35 + 0.65 * _det_float(["bs", i])
-		var sd := _det_float(["bw", i])
-		mm.set_instance_custom_data(i, Color(fposmod(az, 1.0), tier_elev, spd, sd))
+		mm.set_instance_custom_data(i, Color(float(l[0]), float(l[1]), float(l[2]), float(l[3])))
 	mm.custom_aabb = AABB(Vector3(-3.0, -2.0, -3.0), Vector3(6.0, 6.0, 6.0))
 	_burst_mm_cache = mm
 	return mm
 
 
-## Cached 18-puff volumetric rolling pyroclastic smoke MultiMesh (36 tris, 1 draw call).
+## Cached 4-layer rising wispy fluid-sim smoke plume MultiMesh (8 tris, 1 draw call).
 static func _smoke_multimesh() -> MultiMesh:
 	if _smoke_mm_cache != null:
 		return _smoke_mm_cache
@@ -773,13 +785,13 @@ static func _smoke_multimesh() -> MultiMesh:
 	var q := QuadMesh.new()
 	q.size = Vector2(2.0, 2.0)
 	mm.mesh = q
-	var n := 18
+	var n := 4
 	mm.instance_count = n
 	for i in n:
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
-		var az := float(i) / float(n) + 0.04 * _det_float(["sa", i])
-		var elev := _det_float(["se", i])
-		var spd := 0.30 + 0.70 * _det_float(["ss", i])
+		var az := float(i) / float(n) + 0.08 * _det_float(["sa", i])
+		var elev := 0.32 + 0.58 * _det_float(["se", i])
+		var spd := 0.38 + 0.55 * _det_float(["ss", i])
 		var sd := _det_float(["sw", i])
 		mm.set_instance_custom_data(i, Color(fposmod(az, 1.0), elev, spd, sd))
 	mm.custom_aabb = AABB(Vector3(-3.5, -2.0, -3.5), Vector3(7.0, 7.0, 7.0))

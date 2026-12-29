@@ -1856,6 +1856,10 @@ func _demo_house(kind: String) -> void:
 	if _user_arg("garden") != "":  # a furnished, decorated house (for screenshots)
 		for piece in ["rug", "table_chairs", "hearth", "bookshelf", "painting", "flowerbed", "flowerbed", "veg_patch", "garden_bench", "lantern_post", "woodpile", "birdbath", "scarecrow"]:
 			h.add_furniture(piece)
+		if _user_arg("garden") == "all":
+			for f: Dictionary in Housing.furniture_list():
+				if h.furniture_count(String(f["id"])) == 0:
+					h.add_furniture(String(f["id"]))
 		Housing.sync_props(hero)
 	if _user_arg("farm") != "":  # --farm=1: every plant of the land's biome planted at mixed stages (screenshots)
 		_demo_farm()

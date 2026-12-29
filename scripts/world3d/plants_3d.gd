@@ -120,6 +120,8 @@ static func light_mesh(id: String, every: int) -> ArrayMesh:
 		_light[key] = _light_bed(id)
 		return _light[key]
 	var a := (Pieces3D.mesh_of(id, 1) as ArrayMesh).surface_get_arrays(0)
+	if a.size() <= Mesh.ARRAY_COLOR or a[Mesh.ARRAY_COLOR] == null:  # (seen once, without a screen: then the whole mesh)
+		return Pieces3D.mesh_of(id, 1) as ArrayMesh
 	var layers: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var faces: PackedVector3Array = a[Mesh.ARRAY_NORMAL]

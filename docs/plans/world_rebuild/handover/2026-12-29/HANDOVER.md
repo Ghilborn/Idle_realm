@@ -30,6 +30,14 @@ Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not n
 | Altar, throne, mirror, dress, fish table, planks | `tools/world3d/fine/hall.py` | the dress is plain |
 | Four crypt samples: tomb, angel, pillar, alcove | `tools/world3d/fine/tomb.py` (not in the game) | |
 | Lanterns at the mouth of village lanes | `town_dressing.gd` | |
+| Eight ways of living in ordinary homes | plan key `ways` in `furnish/house.json`, `InteriorLayout.way_of` | two plainer ones have bare floor |
+| Fountain lit at night, stalls take their wares in one after another | `piece_layer.gd`, test "the market takes its wares in" | dark between the lamps |
+| Three of twelve plants to gather | `forage_layer.gd`, `fine/wild.py` | berry leaves dark; picking one not seen in a picture |
+| Beach wreck, gate of light in the waystone's ring | `fine/wreck.py`, `shaders/world3d/portal.gdshader`, `waystones.gd` | the gate is flat from the side |
+| Forts with the approved wall, towers and gate | `fort_shape.gd`, `Pois._layout_fort` | up to 335,000 triangles, 227 draws |
+| Mouth of the swamp grotto; desert cave mouths in sandstone; desert trails as sand | `poi_layer.gd`, `ground_3d.gd` | plank path is jumbled |
+| The Sunken Maw above ground | `maw_3d.gd` | lava like marbled liquid |
+| The hero's six homes furnished with what he has bought | `home_rooms.gd` | the hero walks through his table; tall houses show two floors only; forge, bench, loom and trophy rack placed by the test but not seen in a picture |
 | Joints of floors and flat stone roofs without dots | `kit_house.gd`, `tools/world3d/kit/calm_bricks.py` | the patch runs once per bake |
 
 ## New words in a room plan
@@ -40,10 +48,19 @@ Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not n
 
 1. Read the owner's answers on the review page. A yes: push that piece. A no: the owner's words open the next version.
 2. After a yes to the crypt samples: the other 34 `cr_*` pieces the same way (`data/world3d/pieces/crypt.json`).
-3. Castle: columns or inner walls in the great hall. City square: lamps under the fountain's rim, stalls closed at night.
+3. Castle: columns or inner walls in the great hall. 
 4. The rest of phase 3 on the board: S3-09, 14, 15 (`inn_coach` version 5 waits, `inn_corner` not begun), 16, 17 (villa version 6 half done), then the closing tasks S3-33 to 35.
 5. Phases 4 and 5.
 6. Speed, then the phone app.
+
+## Good to know
+
+- Local commits after `ea53375d` on `w3-lights` hold all of this. `git log origin/world3d..HEAD` lists them.
+- The board refuses a claim, and so a note, while an earlier task is open. That is why S4-06, S4-11, S5-06, S5-13, S5-14, S5-16 and S5-19 to S5-21 look untouched there: samples of them are in the table above.
+- The rooms below the swamp grotto and the Sunken Maw, the spells and the weather belong to the agent of branch `agent/effects-weather`. Do not make them twice.
+- Never leave a script with `class_name` in `build/`: Godot takes it for the game's own. A new `class_name` script needs `--import` before the game knows it.
+- Land the hero buys is made level by `RollingHills.forget()`. Without it the hill stands over the floors of his house.
+- Pictures of his house: `shot_game.gd` with `--house=<kind> --garden=1 --inside=1`; `--inside=2` keeps him downstairs (short `--wait`).
 
 ## Known faults, not fixed
 

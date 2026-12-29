@@ -220,7 +220,7 @@ func saw_item(item: Dictionary) -> void:
 				_send_thing(item)
 				return
 			var way: Vector2i = (d.get("meta", {}) as Dictionary).get("face", Vector2i.ZERO)
-			if d.kind == "campfire":  # as strong as the braziers of a town, or what stands round it throws no shadow that is seen
+			if d.kind == "campfire" or d.kind == "waystone_portal":  # as strong as the braziers of a town, or what stands round it throws no shadow that is seen
 				d = d.merged({"power": float(LightPlan.cfg().strong), "wide": LightPlan.cfg().wide, "farther": LightPlan.cfg().farther})
 			_add(item, item.cell, d.get("flame", Vector2(item.cell) + Vector2(0.5, 0.5) + Vector2(way) * 0.3), [about[0], about[1], about[2], float(about[4]) * float(d.get("power", 1.0))], d)
 		"pier":

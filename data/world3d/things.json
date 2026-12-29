@@ -82,6 +82,7 @@
 		"7": [["tr_oak_a", 1.0, 0.85, 1.00]],
 		"wild": [["tr_oak_a", 0.08, 0.80, 0.95], ["tr_oak_b", 0.27, 0.85, 1.10], ["tr_birch_a", 0.12, 0.85, 1.0], ["tr_birch_b", 0.16, 0.85, 1.1], ["tr_pine_a", 0.10, 0.85, 1.0], ["tr_pine_b", 0.17, 0.9, 1.1], ["tr_willow_b", 0.05, 0.95, 1.15], ["tr_willow_a", 0.05, 0.85, 1.00]]
 	},
+	"forage": {"_comment": "ForageLayer: plant of data/foraging.json -> [piece, size]", "wild_berries": ["pl_wild_berries", 1.0], "chanterelle": ["pl_chanterelle", 1.0], "aloe": ["pl_aloe", 1.0]},
 	"props": {
 		"well": [["st_well", 0.0, 0.0, 0.0, 1.0]],
 		"barrel": [["st_barrel", 0.0, 0.0, 0.0, 1.0]],
@@ -110,6 +111,7 @@
 		"campfire": [["st_campfire_lit", 0.0, 0.0, 0.0, 1.0]],
 		"tent": [["st_tent", -0.5, -0.5, 0.0, 1.0]],
 		"brazier": [["st_brazier", 0.0, 0.0, 0.0, 1.0]],
+		"boat_wreck": [["st_wreck", 0.0, 0.0, 0.0, 1.0]],
 		"standing_stone": [["st_standing_stone", 0.0, 0.0, 0.0, 1.0]],
 		"grave": [["st_tomb_round", 0.0, -0.2, 0.0, 0.9]],
 		"bench": [["st_bench", 0.0, 0.0, 0.0, 1.0]],

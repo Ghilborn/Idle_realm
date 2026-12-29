@@ -163,7 +163,7 @@ def pictures():
         open(lib + file + '.import', 'w', newline='\n').write(re.sub(r'slices/vertical=\d+', 'slices/vertical=2', re.sub(r'slices/horizontal=\d+', 'slices/horizontal=4', s)))
 
 
-NEW = ('goods_a', 'goods_b', 'hall')  # tiles of fine/ that become layers 3 to 7
+NEW = ('goods_a', 'goods_b', 'hall', 'wild', 'wreck')  # tiles of fine/ that become layers 3 to 7
 
 
 def main():

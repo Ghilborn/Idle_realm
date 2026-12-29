@@ -43,6 +43,8 @@ func at_grid(gp: Vector2i) -> Dictionary:
 			if gen.is_finite_continent() and (not gen.world_bounds().has_point(at) or not gen.is_mainland(at)):
 				continue
 			var d := Vector2(at - out).length()
+			if d < best and BuildingShape.layout_version >= 9:
+				at = _clear_of_town(town, e, at)
 			if d < best:
 				best = d
 				c = at
@@ -77,6 +79,32 @@ func at_grid(gp: Vector2i) -> Dictionary:
 		"cells": cells, "props": props, "safe": true, "monsters": {}, "buildings": [], "npc_specs": [], "dungeon": {}}
 	_cache[gp] = w
 	return w
+
+
+## The first place along a way out of town where the ring stands on nobody's house, field or water (from layout 9 on); `at` if there is none.
+func _clear_of_town(town: SettlementTown, e: Dictionary, at: Vector2i) -> Vector2i:
+	var dir: Vector2i = e["dir"]
+	var side := Vector2i(dir.y, dir.x)
+	for more in range(0, 40, 2):  # (as near to the road's end as there is room)
+		for off in range(0, more + 1, 2):
+			for way: int in [1, -1]:
+				var c: Vector2i = (e["cell"] as Vector2i) + dir * (RADIUS + 4 + more - off) + side * way * (RADIUS + 2 + off)
+				if _is_clear(town, c):
+					return c
+	return at
+
+
+func _is_clear(town: SettlementTown, c: Vector2i) -> bool:
+	var ring := Rect2i(c - Vector2i(RADIUS, RADIUS), Vector2i.ONE * (RADIUS * 2 + 1)).grow(1)
+	if town.buildings.any(func(b: Dictionary) -> bool: return (b["rect"] as Rect2i).intersects(ring)):
+		return false
+	if _g().is_finite_continent() and not _g().is_mainland(c):
+		return false
+	for y in range(ring.position.y, ring.end.y):
+		for x in range(ring.position.x, ring.end.x):
+			if _g().is_ocean(Vector2i(x, y)):
+				return false
+	return true
 
 
 ## The waystone whose clearing holds `cell`, or {}.

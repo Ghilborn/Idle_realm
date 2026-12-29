@@ -457,6 +457,8 @@ func add_item(item: Dictionary) -> Variant:
 		return Node3D.new()
 	if list == null and kind == "forge":
 		return _smelter(item.cell)
+	if list == null and kind == "waystone_portal":
+		return _portal(item.cell)
 	if list == null:
 		var block: Variant = _plain.add_item(item)
 		if block is MeshInstance3D and view != null and (block as MeshInstance3D).mesh.get_surface_count() > 0:
@@ -506,6 +508,37 @@ func _smelter(cell: Vector2i) -> Node3D:
 	it.position.y = _foot(Vector2(cell) + Vector2(0.5, 0.5))
 	add_child(it)
 	return it
+
+
+## The gate in the middle of a waystone's ring: an oval of turning light, and its shine on the ground.
+func _portal(cell: Vector2i) -> Node3D:
+	var node := Node3D.new()
+	node.position = Iso3D.place(cell, 0.0)
+	node.position.y = _foot(Vector2(cell) + Vector2(0.5, 0.5))
+	for lies: bool in [true, false]:
+		var it := MeshInstance3D.new()
+		it.mesh = _flat if lies else _card
+		it.material_override = portal(lies)
+		it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		it.position.y = LIFT * 1.5 if lies else 1.22
+		if lies:
+			it.scale = Vector3(4.2, 1.0, 4.2)
+		else:
+			it.basis = Basis.from_euler(Vector3(0.0, PI / 4.0, 0.0)).scaled_local(Vector3(1.55, 2.5, 1.0))
+		node.add_child(it)
+	add_child(node)
+	return node
+
+
+static func portal(lies: bool) -> ShaderMaterial:
+	var key := "portal %s" % lies
+	if not _skins.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/world3d/portal.gdshader")
+		m.set_shader_parameter("lies", lies)
+		m.set_shader_parameter("noise", load("res://assets/world3d/fx/smoke_noise.png"))
+		_skins[key] = m
+	return _skins[key]
 
 
 ## Cave3D and Crypt3D draw these with their rock and walls: no block for them here.

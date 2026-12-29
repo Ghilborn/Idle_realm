@@ -2077,7 +2077,14 @@ func _layout_shipwreck(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	# Place 1 weathered treasure chest beside the wreck on sandy ground.
 	var g := _g()
 	var chest_cell := c + Vector2i(2, 0)
-	for off: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(2, 1)]:
+	var beside: Array[Vector2i] = [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(2, 1)]
+	if BuildingShape.layout_version >= 9:  # (a wreck as long as a boat, drawn by the 3D view: nobody walks through her hull)
+		chest_cell = c + Vector2i(-1, 3)
+		beside = [Vector2i(-1, 3), Vector2i(2, 3), Vector2i(-2, 3), Vector2i(4, 1), Vector2i(-4, 1), Vector2i(-1, -3)]
+		p["props"].append({"cell": c, "kind": "boat_wreck"})
+		for cell: Vector2i in [Vector2i(-2, 0), Vector2i(-1, 0), Vector2i(0, 0), Vector2i(-2, -1), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(2, 1)]:
+			_put(p, c + cell, WorldGenerator.Tile.BUILDING)
+	for off in beside:
 		var cand := c + off
 		if g.continent != null and g.continent.is_beach(cand):
 			chest_cell = cand

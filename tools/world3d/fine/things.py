@@ -343,6 +343,10 @@ import home
 import small
 import tomb
 import hall
+import wild
+import wreck
+THINGS['wreck'] = wreck.things_(THINGS['fishing_boat']['paint'])
+THINGS.update(wild.THINGS)
 THINGS.update(hall.THINGS)
 THINGS.update(tomb.THINGS)
 THINGS.update(small.THINGS)  # the loose things on tables, bars, shelves and floors (small.py)

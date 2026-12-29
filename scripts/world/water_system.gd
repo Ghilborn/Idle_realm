@@ -57,7 +57,8 @@ var _lakes: Dictionary = {}   # cell key -> Array of kept lakes
 var _rivers: Dictionary = {}  # lake id -> Array of PackedFloat32Array polylines (x, y, width per point)
 var _river_boxes: Dictionary = {}  # lake id -> Rect2
 var _blocks: Dictionary = {}  # block key -> [key, blobs, segs, empty]
-var _last: Array = []
+var _last: Array = []  # of the main thread alone: two threads that set and read it at once crash the game
+var _main := OS.get_main_thread_id()
 
 
 func _init(gen: WorldGenerator, seed_value: int, cfg: Dictionary) -> void:
@@ -105,6 +106,20 @@ func _init(gen: WorldGenerator, seed_value: int, cfg: Dictionary) -> void:
 
 # --- Lookup (hot path) ----------------------------------------------------------------------------
 
+## The lakes and river pieces near a cell: [key, blobs, segments, none of them].
+func _block(key: int, x: int, y: int) -> Array:
+	_lock.lock()
+	var v: Variant = _blocks.get(key)
+	if v == null:
+		var d := _build_block(x >> 7, y >> 7)
+		v = [key, d["blobs"], d["segs"], d["blobs"].is_empty() and (d["segs"] as PackedFloat32Array).is_empty()]
+		if _blocks.size() > BLOCKS_MAX:
+			_blocks.clear()
+		_blocks[key] = v
+	_lock.unlock()
+	return v
+
+
 ## Signed depth into big water at a cell: > 0 is lake or river (tiles in from the shore), <= 0 is
 ## outside (the nearer the shore, the closer to 0), NONE when no water is near. `h` is the cell's
 ## height noise (-1..1), which roughens the shore.
@@ -113,19 +128,12 @@ func depth(x: int, y: int, h: float) -> float:
 	if g != null and g.continent != null and g.is_ocean(Vector2i(x, y)):
 		return 0.0
 	var key := (y >> 7) * 65536 + (x >> 7)
-	var blk: Array = _last  # (the block of the last call: neighbouring cells are asked one after another; never changed once made)
+	var main := OS.get_thread_caller_id() == _main
+	var blk: Array = _last if main else []  # (the block of the last call: neighbouring cells are asked one after another; never changed once made)
 	if blk.is_empty() or blk[0] != key:
-		_lock.lock()
-		var v: Variant = _blocks.get(key)
-		if v == null:
-			var d := _build_block(x >> 7, y >> 7)
-			v = [key, d["blobs"], d["segs"], d["blobs"].is_empty() and (d["segs"] as PackedFloat32Array).is_empty()]
-			if _blocks.size() > BLOCKS_MAX:
-				_blocks.clear()
-			_blocks[key] = v
-		_lock.unlock()
-		blk = v
-		_last = blk
+		blk = _block(key, x, y)
+		if main:
+			_last = blk
 	if blk[3]:
 		return NONE
 	var blobs: Array = blk[1]
@@ -177,10 +185,12 @@ func in_lake(x: int, y: int) -> bool:
 	if g != null and g.continent != null and g.is_ocean(Vector2i(x, y)):
 		return false
 	var key := (y >> 7) * 65536 + (x >> 7)
-	var blk: Array = _last
+	var main := OS.get_thread_caller_id() == _main
+	var blk: Array = _last if main else []
 	if blk.is_empty() or blk[0] != key:
-		depth(x, y, 0.0)  # (builds and remembers the block)
-		blk = _last
+		blk = _block(key, x, y)
+		if main:
+			_last = blk
 	if blk.is_empty() or blk[3]:
 		return false
 	var fx := float(x)

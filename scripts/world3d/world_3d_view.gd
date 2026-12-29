@@ -27,6 +27,7 @@ const LAYERS := [
 	["WallLayer", "res://scripts/world3d/wall_layer.gd"],  # (before PieceLayer, whose blocks stand for walls without it)
 	["PoiLayer", "res://scripts/world3d/poi_layer.gd"],
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
+	["ForageLayer", "res://scripts/world3d/forage_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
 	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],
 	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],

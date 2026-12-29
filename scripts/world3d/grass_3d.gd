@@ -471,6 +471,8 @@ static func world_length(world: WorldMap, cell: Vector2i) -> int:
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
 			return NONE
 		WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TREE:
+			if TerrainArt._kept_short(gen, cell):  # (a clearing round a plant to gather, or nobody sees it)
+				return NONE if Foraging.plant_at(gen, cell) != "" else LAWN
 			if gen.biome_at(cell) == WorldGenerator.Biome.MEADOW and TerrainArt.town_at(gen, cell) == null:
 				if _wild == null:
 					_wild = FastNoiseLite.new()

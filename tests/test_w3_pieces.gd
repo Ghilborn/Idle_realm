@@ -14,6 +14,7 @@ func cases() -> Array:
 	return [["world3d: things.json names pieces that there are", names], ["world3d: no pale ring round a thing: what stands solid fills its foot", feet], ["world3d: a fence runs from post to post round its corners and has one gate", fences], ["world3d: a planted island gets its trees and loses them", island],
 		["world3d: the hero's stall flies its flags and shows whether it has wares", stalls],
 		["world3d: the market takes its wares in for the night, one stall after another", market],
+		["world3d: plants to gather stand in the open, a wreck has her chest beside her, the town's waystone is clear of houses", wild],
 		["world3d: a trade's sign hangs clear of a long porch", sign],
 		["world3d: nothing stands before a street door: no post of a porch, horse post or tub", doorways],
 		["world3d: what the camera never sees is not drawn, nor a shadow that falls outside", front_only],
@@ -427,3 +428,24 @@ class FakeNode:
 
 	func busy() -> bool:
 		return false
+
+
+## Wild plants (ForageLayer), the shipwreck and the waystone by the town, as layout 9 has them.
+func wild() -> void:
+	var list: Dictionary = PieceLayer.cfg().forage
+	for id: String in list:
+		_check(id == "_comment" or (PieceLayer.knows(list[id][0]) and not Foraging.plant_def(id).is_empty()), "the plant %s has a piece" % id)
+	var was := BuildingShape.layout_version
+	BuildingShape.set_layout_version(9)
+	var gen := WorldCache.shared(12, GameData.load_json("res://data/world_gen.json"))
+	var ring: Dictionary = gen.waystones.at_grid(Vector2i.ZERO)
+	_check(not gen.town.buildings.any(func(b: Dictionary) -> bool: return (b["rect"] as Rect2i).intersects(ring["rect"])), "no house stands in the town's ring of stones")
+	var p := gen.pois.poi_at(Vector2i(208, -496))
+	_check(String(p.get("type", "")) == "shipwreck", "a wreck lies at 208, -496 of world 12")
+	if not p.is_empty():
+		var kinds: Array = p["props"].map(func(q: Dictionary) -> String: return q["kind"])
+		_check("boat_wreck" in kinds and "chest" in kinds, "she has her hull and her chest: %s" % [kinds])
+		for chest: Dictionary in p["chests"]:
+			var free := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].filter(func(w: Vector2i) -> bool: return gen.is_walkable(chest["cell"] + w))
+			_check(free.size() >= 3, "the chest is easy to come to")
+	BuildingShape.set_layout_version(was)

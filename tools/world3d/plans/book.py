@@ -566,3 +566,145 @@ arena_bench 0 3, arena_bench 0 6, weapon_rack 0 9, barrel_stack 0 11
 arena_bench 13 4 W, arena_bench 13 8 W, keg_stack 13 11 W, low_crates 12 12 N
 brazier 2 2, brazier 12 2, brazier 2 11, brazier 12 11, training_dummy 13 6 W, grain_barrel 1 12 N, sack_pile 2 12 N
 '''), types=['fighting_pit'], floor='earth', open_air=True)
+
+# More shapes for taverns (the owner, 29 December 2026: "I don't want every single tavern in the game to be only those 2 exact shapes"). Drawings to choose from;
+# the chosen ones are built as finished sets like tavern_hearth and tavern_garden. "waits": they stand in no town.
+def tavern(size, door, *floors, **k):
+    """A drawing with free corners: a blank in the rows is no floor; what is more than one cell from any floor lies outside."""
+    w, h = size
+    floor = {(x + 1, y + 1) for y, r in enumerate(floors[0]['rooms']) for x, c in enumerate(r) if c != ' '}
+    out = {(x, y) for y in range(h) for x in range(w) if not any((x + a, y + b) in floor for a in (-1, 0, 1) for b in (-1, 0, 1))}
+    return P(size, door, None, *floors, out=out, types=['tavern'], waits=True, style='timber', **k)
+
+
+BOOK['tavern_t_drawn'] = tavern((21, 16), 9, F({'t': 'taproom', 'k': 'kitchen', 'a': 'guest_room', 'b': 'guest_room'}, '''
+kkkktttttttttaaaaaa
+kkkktttttttttaaaaaa
+kkkktttttttttaaaaaa
+kkkktttttttttbbbbbb
+kkkktttttttttbbbbbb
+kkkktttttttttbbbbbb
+    ttttttttt      
+    ttttttttt      
+    ttttttttt      
+    ttttttttt      
+    ttttttttt      
+    ttttttttt      
+    ttttttttt      
+    ttttttttt      ''', '4 1 E, 13 2 E, 13 5 E', '''
+stove 1 0, hutch 2 0, jar_shelf 3 0 1x1, kitchen_isle 2 3 S, baskets 0 5, grain_sacks 0 6
+cask_rack 5 0, wine_rack 6 0, cask_rack 7 0, jar_shelf 8 0 1x1, sideboard 11 0 1x1, key_board 12 0
+bar_counter 5 2 S 4x1, counter_turn 9 2 S, counter_gate 9 1 S, stool 5 3 N, stool 6 3 N, stool 7 3 N, stool 8 3 N
+round_table 7 6 S, taproom_chair 6 6 E, taproom_chair 8 6 W, taproom_chair 7 5 S
+hearth 4 8 E, reading_chair 6 8 W, reading_chair 5 10 N, hide_rug 5 8 E
+long_board 9 8 S, dining_bench 9 7 S, dining_bench 9 9 N
+round_table 13 9 S, taproom_chair 12 9 E, taproom_chair 13 8 S, taproom_chair 13 10 N
+booth 5 13 S 3x2, booth 11 13 S 3x2, sideboard 4 11 E 1x1, potted_tree 13 11 W
+wardrobe 14 0, bed 15 0 S, nightstand 16 0, washstand 17 0, chest 18 0, reading_chair 19 2 W
+bed 15 4 S, nightstand 16 4 S, bed 17 4 S, wardrobe 18 4 S, washstand 19 4 S, chest 19 6 W
+'''))
+
+BOOK['tavern_court_drawn'] = tavern((21, 15), 3, F({'t': 'taproom', 'k': 'kitchen', 'a': 'guest_room', 'b': 'guest_room'}, '''
+ttttttttttkkkkaaaaa
+ttttttttttkkkkaaaaa
+ttttttttttkkkkaaaaa
+ttttttttttttttaaaaa
+ttttttttttttttaaaaa
+ttttttttttttttaaaaa
+ttttttttttttttbbbbb
+ttttt         bbbbb
+ttttt         bbbbb
+ttttt         bbbbb
+ttttt         bbbbb
+ttttt         bbbbb
+ttttt         bbbbb''', '10 1 E, 14 5 E, 14 7 E', '''
+stove 11 0, hutch 12 0, jar_shelf 13 0 2x1, kitchen_isle 12 3 S, baskets 11 3 S, key_board 13 4 S, sideboard 14 4 S 1x1
+cask_rack 7 0, wine_rack 8 0, cask_rack 9 0, bar_counter 7 2 S 4x1, counter_turn 6 2 S flip=true, counter_gate 6 1 S flip=true
+stool 7 3 N, stool 8 3 N, stool 9 3 N, stool 10 3 N, bookshelf 5 0, booth 1 1 S 3x2
+hearth 0 5, reading_chair 2 4 S, reading_chair 2 7 N, hide_rug 1 5 E
+round_table 6 6 S, taproom_chair 5 6 E, taproom_chair 7 6 W, taproom_chair 6 5 S, long_board 10 6 S, dining_bench 10 5 S, dining_bench 10 7 N
+long_board 3 9 S, dining_bench 3 8 S, dining_bench 3 10 N, booth 3 11 S 3x2, sideboard 0 9 E 1x1, potted_tree 5 13 W
+wardrobe 15 0, nightstand 16 0, bed 17 0 S 2x2, four_poster 17 0 S, washstand 19 0, chest 19 4 W, hide_rug 17 3 S, reading_chair 19 6 W
+bed 16 7 S, nightstand 17 7 S, bed 18 7 S, wardrobe 19 7 S, washstand 14 9 E, chest 19 9 W, tub 19 12 W, round_table 17 11 S, taproom_chair 16 11 E, taproom_chair 18 11 W
+'''))
+
+BOOK['tavern_tall_drawn'] = tavern((11, 15), 5, F({'t': 'taproom', 'k': 'kitchen'}, '''
+ttttkkkkk
+ttttkkkkk
+ttttkkkkk
+ttttttttt
+ttttttttt
+ttttttttt
+ttttttttt
+ttttttttt
+ttttttttt
+ttttttttt
+ttttttttt
+ttttttttt
+ttttttttt''', '6 3 S', '''
+key_board 3 0, sideboard 4 0 1x1, stove 5 0, hutch 6 0, jar_shelf 7 0 2x1, grain_sacks 9 0, kitchen_isle 7 2 S
+cask_rack 7 4 S, wine_rack 8 4 S, cask_rack 9 4 S, bar_counter 6 6 S 4x1, counter_turn 5 6 S flip=true, counter_gate 5 5 S flip=true
+stool 6 7 N, stool 7 7 N, stool 8 7 N, stool 9 7 N
+hearth 0 5, reading_chair 2 4 S, reading_chair 2 7 N, hide_rug 1 5 E, cask_rack 0 9
+long_board 2 10 S, dining_bench 2 9 S, dining_bench 2 11 N
+round_table 8 10 S, taproom_chair 7 10 E, taproom_chair 9 10 W, taproom_chair 8 9 S, booth 1 12 S 3x2, booth 7 12 S 3x2
+'''), F({'h': 'corridor', 'a': 'guest_room', 'b': 'guest_room', 'c': 'guest_room'}, '''
+hhaaaaaaa
+hhaaaaaaa
+hhaaaaaaa
+hhaaaaaaa
+hhbbbbbbb
+hhbbbbbbb
+hhbbbbbbb
+hhbbbbbbb
+hhccccccc
+hhccccccc
+hhccccccc
+hhccccccc
+hhccccccc''', '2 3 E, 2 7 E, 2 11 E', '''
+sideboard 0 5 E 1x1, bookshelf 0 9 E, potted_tree 1 13
+wardrobe 3 0, nightstand 4 0, bed 5 0 S 2x2, four_poster 5 0 S, washstand 8 0, chest 9 0, reading_chair 9 3 W, hide_rug 5 2 S
+bed 4 5 S, nightstand 5 5 S, bed 6 5 S, wardrobe 7 5 S, chest 8 5 S, washstand 9 5 S, round_table 7 7 S, taproom_chair 8 7 W
+bed 4 9 S, nightstand 5 9 S, wardrobe 6 9 S, chest 7 9 S, washstand 9 9 S, folding_screen 8 11 S, tub 9 12 W, reading_chair 5 12 N
+'''))
+
+BOOK['tavern_cross_drawn'] = tavern((17, 15), 8, F({'t': 'taproom', 'k': 'kitchen'}, '''
+    ttttttt    
+    ttttttt    
+    ttttttt    
+    ttttttt    
+tttttttttttkkkk
+tttttttttttkkkk
+tttttttttttkkkk
+tttttttttttkkkk
+tttttttttttkkkk
+    ttttttt    
+    ttttttt    
+    ttttttt    
+    ttttttt    ''', '11 6 E', '''
+cask_rack 5 0, wine_rack 6 0, cask_rack 7 0, jar_shelf 8 0 1x1, key_board 10 0, sideboard 11 0 1x1
+bar_counter 5 2 S 4x1, counter_turn 9 2 S, counter_gate 9 1 S, stool 5 3 N, stool 6 3 N, stool 7 3 N, stool 8 3 N
+stove 12 4 S, hutch 13 4 S, jar_shelf 14 4 S 2x1, kitchen_isle 13 7 S, grain_sacks 15 9 W, baskets 15 8 W
+hearth 0 7, reading_chair 3 7 W, reading_chair 2 9 N, hide_rug 1 7 E
+long_board 7 6 S, dining_bench 7 5 S, dining_bench 7 7 N
+round_table 10 9 S, taproom_chair 9 9 E, taproom_chair 11 9 W, taproom_chair 10 8 S
+round_table 6 10 S, taproom_chair 5 10 E, taproom_chair 6 9 S, booth 5 12 S 3x2, booth 9 12 S 3x2
+'''), F({'h': 'corridor', 'a': 'guest_room', 'b': 'guest_room', 'c': 'guest_room'}, '''
+    aaaaaaa    
+    aaaaaaa    
+    aaaaaaa    
+    aaaaaaa    
+hhhhaaaaaaabbbb
+hhhhhhhhhhhbbbb
+hhhhhhhhhhhbbbb
+hhhhcccccccbbbb
+hhhhcccccccbbbb
+    ccccccc    
+    ccccccc    
+    ccccccc    
+    ccccccc    ''', '4 5 E, 11 7 E, 7 7 S', '''
+bookshelf 0 8 E, sideboard 8 6 S 1x1, potted_tree 11 6 S, reading_chair 2 9 N
+wardrobe 5 0, nightstand 6 0, bed 7 0 S 2x2, four_poster 7 0 S, washstand 10 0, chest 11 0, reading_chair 11 3 W, hide_rug 7 2 S
+bed 13 4 S, nightstand 14 4 S, wardrobe 15 4 S, washstand 15 7 W, chest 15 9 W
+wardrobe 5 8 S, bed 8 8 S, nightstand 9 8 S, bed 10 8 S, washstand 11 8 S, chest 4 11 E, folding_screen 9 11 S, tub 10 12 S, reading_chair 6 12 N
+'''), move=(0, 4))

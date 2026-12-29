@@ -112,3 +112,7 @@ Idea: each refused building gets a drawn ground plan of a fixed size in `data/wo
 - The hero's homes: `HomeRooms.DRAWN`; one fire each; walls between rooms are real (`Interiors.home_walls`).
 - Street lamps reach further (`LampKeeper.STREET_FURTHER/WIDER`). Swamp grotto: only two fires beside the way in, mud path (`Pois._layout_swamp_grotto`).
 - Castle opened: 94k triangles (limit of check_house 40k): for the speed work.
+- Shapes: `tools/world3d/plans/wings.py` makes a second shape (`<type>_wing_drawn`: L, T, cross) of 27 plans; `SetCatalogue.choices` lets towns pick. Bodies deeper than 12 cells need `castlestone` (flat roof).
+- Crypt rooms: `Dungeons.CRYPT_ROOMS` (tomb, chapel, burial, prison, bones); wall niches only where nothing stands before them.
+- Review page, round three (ids v3-...): created 29 December 12:46, 34 entries. Approved in round two and free to go on: waystone gate, fishing, food and drink, berries (so the other nine wild plants may be made).
+- Affected check started 12:43: `build/audit/check_v3.log`. A real town with the new shapes has not been looked at yet.

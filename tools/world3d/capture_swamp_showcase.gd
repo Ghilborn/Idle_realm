@@ -164,20 +164,20 @@ func _run() -> void:
 	for _w in 4:
 		await process_frame
 
-	# --- 4. REAL GENERATED MULTI-ROOM `bog_cave` LAYOUTS (Level 1, Level 2, Level 3 Boss Chamber!) ---
+	# --- 4. DOUBLE-SIZE 72x72 REAL GENERATED MULTI-ROOM `bog_cave` LAYOUTS (Tunnels, Siderooms, Dead-End Treasure Chests!) ---
 	var gen := WorldGenerator.new(42, GameData.load_json("res://data/world_gen.json"))
 	var dng := gen.dungeons
 	var bog_spec := {"type": "bog_cave", "levels": 3, "name": "Sunken Grotto"}
 
 	for l_spec: Array in [
-		[1, Vector2i(3, 5), "swamp_layout_l1.png", 1720.0, false],
-		[2, Vector2i(3, 5), "swamp_layout_l2.png", 1720.0, false],
-		[3, Vector2i(3, 5), "swamp_layout_l3_boss.png", 1560.0, true],
+		[1, Vector2i(3, 5), "swamp_layout_l1.png", 3450.0, false, true],
+		[2, Vector2i(3, 5), "swamp_layout_l2.png", 3450.0, false, false],
+		[3, Vector2i(3, 5), "swamp_layout_l3_boss.png", 3250.0, true, false],
 	]:
 		var lvl_n: int = int(l_spec[0])
 		var lay: Dictionary = dng._generate(l_spec[1] as Vector2i, lvl_n, bog_spec)
 		var info := layer.build_swamp_cave_layout(grid, lay, 42 + lvl_n * 7)
-		var focus_p: Vector3 = info.boss_world if bool(l_spec[4]) else info.center
+		var focus_p: Vector3 = info.center
 		hero_3d.visible = true
 		hero_3d.place = info.up_world if not bool(l_spec[4]) else (info.boss_world + Vector3(0.5, 0.0, 0.5))
 		Iso3D.aim(rig.camera, focus_p + Vector3(0.0, 0.4, 0.0), float(l_spec[3]))
@@ -191,7 +191,27 @@ func _run() -> void:
 		root.get_texture().get_image().save_png(base + "/" + String(l_spec[2]))
 		stats["layout_l%d" % lvl_n] = _perf()
 		stats["layout_l%d" % lvl_n]["rooms"] = (lay.get("rooms", []) as Array).size()
+		stats["layout_l%d" % lvl_n]["side_rooms"] = (lay.get("side_rooms", []) as Array).size()
+		stats["layout_l%d" % lvl_n]["dead_ends"] = (lay.get("dead_ends", []) as Array).size()
+		stats["layout_l%d" % lvl_n]["chests"] = (lay.get("chests", []) as Array).size()
 		stats["layout_l%d" % lvl_n]["floor_cells"] = (lay.get("floor_cells", {}) as Dictionary).size()
+
+		# Also capture a playable Hero close-up inside a real Dead-End Treasure Chest alcove on Level 1!
+		if bool(l_spec[5]):
+			var ch_w: Vector3 = info.chest_world
+			hero_3d.facing = 6
+			hero_3d.place = ch_w + Vector3(1.18, 0.0, 0.62)
+			Iso3D.aim(rig.camera, ch_w + Vector3(0.35, 0.42, 0.25), 680.0)
+			grid.step(0.1, Vector2(ch_w.x, ch_w.z))
+			for _w in 10:
+				layer.step(1.0 / 22.0)
+				grid.step(1.0 / 22.0, Vector2(ch_w.x, ch_w.z))
+				hero_3d.step(1.0 / 22.0)
+				await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(base + "/swamp_deadend_chest.png")
+			stats["deadend_chest"] = _perf()
+
 		layer.clear_rooms()
 		for _w in 4:
 			await process_frame

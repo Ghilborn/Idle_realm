@@ -845,22 +845,22 @@ static func _make_swamp_portal_steps_mesh(kind: String) -> ArrayMesh:
 		for sgn: float in [-1.0, 1.0]:
 			var sx := sgn * (hw * 0.86) + jx
 			_append_curved_tube(st, [Vector3(sx, yc - 0.22, zc + 0.08), Vector3(sx + sgn * 0.04, yc + 0.16, zc + 0.10)], [0.048, 0.036], 5, 1.8, 0.18)
-	# Organic intertwined gnarled cavern tree-roots draping gracefully over the rocky cleft arch (smooth 16-pt curve!)
-	for arch_i in 4:
-		var z_a := -1.25 - float(arch_i) * 0.55
-		var span := 2.45 + float(arch_i) * 0.20
-		var peak := (2.68 if kind == "entrance" else 2.38) + rng.randf_range(-0.16, 0.22)
+		# Organic intertwined gnarled cavern tree-roots draping smoothly over the rocky cleft arch (continuous 18-pt sweep!)
+	for arch_i in 3:
+		var z_a := -1.45 - float(arch_i) * 0.58
+		var span := 2.45 + float(arch_i) * 0.18
+		var peak := (2.62 if kind == "entrance" else 2.34) + float(arch_i) * 0.10
 		var rpts: Array[Vector3] = []
 		var rrads: Array[float] = []
-		for s in 17:
-			var t := float(s) / 16.0
-			var a := lerpf(-0.08, PI + 0.08, t)
+		for s in 19:
+			var t := float(s) / 18.0
+			var a := lerpf(-0.06, PI + 0.06, t)
 			var ax := -cos(a) * span
-			var ay := sin(a) * peak + sin(t * PI * 3.0 + float(arch_i) * 1.4) * 0.11
-			var az := z_a + cos(t * PI * 2.0 + float(arch_i)) * 0.18
+			var ay := sin(a) * peak + sin(t * PI * 2.0 + float(arch_i)) * 0.05
+			var az := z_a
 			rpts.append(Vector3(ax, ay, az))
-			rrads.append(lerpf(0.22, 0.10, sin(clampf(a, 0.0, PI))) * (1.0 - 0.08 * float(arch_i)))
-		_append_curved_tube(st, rpts, rrads, 7, 1.5, 0.24, Vector3.FORWARD)
+			rrads.append(lerpf(0.22, 0.13, sin(clampf(a, 0.0, PI))) * (1.0 - 0.08 * float(arch_i)))
+		_append_curved_tube(st, rpts, rrads, 7, 1.5, 0.16, Vector3.FORWARD)
 	# Dangling twisted curtain roots & vines hanging gracefully from the root canopy!
 	for d_i in 9:
 		var dx := lerpf(-1.75, 1.75, float(d_i) / 8.0)
@@ -1349,9 +1349,10 @@ func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7
 			sum_c += to_world.call(r.get_center()) as Vector2
 		center_w = sum_c / float(rooms.size())
 
+	var first_chest_w := Vector3(center_w.x, 0.26, center_w.y)
 	if _live:
-		# 1. Smooth Watertight Multi-Room Sculpted Terrain (0.5-cell grid) with mud, moss, sunken bog pools & pitch-black outer cutaway void!
-		var step_sz := 0.5
+		# 1. Smooth Watertight Multi-Room Sculpted Terrain (0.75-cell grid on 72x72 sprawling dungeons — crisp & fast!)
+		var step_sz := 0.75 if maxi(gw, gh) > 48 else 0.5
 		var nx := int(round(float(gw) / step_sz))
 		var nz := int(round(float(gh) / step_sz))
 		var pts := PackedVector3Array()
@@ -1393,6 +1394,9 @@ func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7
 								moss_w += wt
 				var f_frac := floor_w / maxf(w_sum, 0.001)
 				var w_frac := clampf(water_w / maxf(w_sum, 0.001), 0.0, 1.0)
+				# Keep narrow tunnels dry mud so winding passages read crisply between rooms!
+				if f_frac < 0.72:
+					w_frac *= 0.25
 				var m_frac := clampf(moss_w / maxf(w_sum, 0.001), 0.0, 1.0)
 				var bank := clampf(1.0 - smoothstep(0.18, 0.84, f_frac), 0.0, 1.0)
 				var roll := 0.04 * sin(wx * 1.1 + wz * 0.8) + 0.02 * cos(wx * 1.8 - wz * 1.3)
@@ -1483,8 +1487,12 @@ func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7
 						var sc := rng.randf_range(0.48, 0.68)
 						rock_specs.append([bpid, false, Vector3(p2.x + rng.randf_range(-0.15, 0.15), -0.04, p2.y + rng.randf_range(-0.15, 0.15)), Vector3(0, yaw_d, 0), Vector3(sc, sc * 0.56, sc), moss_rock_mat, 2.0])
 
-		# 3. Map Real `bog_props` (braziers, gibbets, boardwalks, stalagmites, rot fungi) + glowing mushroom bouquets!
+		# 3. Map Real `bog_props` (braziers, gibbets, boardwalks, stalagmites, rot fungi), 3D Treasure Chests & glowing mushrooms!
 		var bog_candles_mat := _atlas_tinted_mat("cr_furnish", Color(0.98, 0.86, 0.64), 0.14, Vector3(0.08, 0.07, 0.05), Vector3(0.45, 0.24, 0.07))
+		var chest_mat := SetLibrary.set_material("models_out")
+		chest_mat.set_shader_parameter("stored", false)
+		chest_mat.set_shader_parameter("painted", 0.0)
+		chest_mat.set_shader_parameter("room", Vector2(0.001, 0.0))
 		var plank_wood_mat := _bog_wood_material(Color(0.42, 0.36, 0.29), 0.48, Vector3(0.28, 0.30, 0.28), false, Color(0.09, 0.19, 0.065))
 		var rack_wood_mat := _bog_wood_material(Color(0.50, 0.41, 0.31), 0.38, Vector3(0.30, 0.32, 0.30), false)
 		var sk_em_3 := SwampKit.glowing("shroom_3", Vector3(0.08, 1.24, 0.84), Vector3(0.07, 0.52, 0.40), 1.48, 0.16)
@@ -1572,6 +1580,37 @@ func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7
 					var lc := Color(0.60, 0.16, 1.0) * 2.6 if is_purp else Color(0.08, 0.96, 0.68) * 2.9
 					light_candidates.append([ap2, lc, 5.4 if is_boss else 4.8, 0.98, "pulse"])
 
+		# Place owner's real 3D Treasure Chests (`st_chest`) inside dead-end treasure alcoves & Boss Chamber!
+		var has_chest_w := false
+		for ch: Dictionary in lay.get("chests", []):
+			var cc: Vector2i = ch.cell
+			var cp2: Vector2 = to_world.call(cc)
+			var is_boss_ch := bool(ch.get("boss", false))
+			var cpos := Vector3(cp2.x, 0.24, cp2.y)
+			if not has_chest_w and not is_boss_ch:
+				first_chest_w = cpos
+				has_chest_w = true
+			var sc_ch := 1.48 if is_boss_ch else 1.24
+			rock_specs.append(["st_chest", false, cpos, Vector3(0, 45.0, 0), Vector3.ONE * sc_ch, chest_mat, 0.0])
+			# Flanking wax candle + subtle warm golden treasure aura so dead-end chests read clearly in close-up & overview!
+			var cand_pos := cpos + Vector3(-0.78, 0.0, 0.42)
+			rock_specs.append(["cr_candle_cluster", false, cand_pos, Vector3(0, 28, 0), Vector3.ONE * 1.12, bog_candles_mat, 0.0])
+			var cfl := Fx3D.make("flame", cand_pos + Vector3(0.0, 0.28, 0.0), 0.16)
+			root.add_child(cfl)
+			flames.append({"node": cfl, "power": 1.05, "dice": rng.randf()})
+			draws += 1
+			var ch_halo := MeshInstance3D.new()
+			var ch_q := QuadMesh.new()
+			ch_q.size = Vector2(2.35 if is_boss_ch else 1.85, 2.35 if is_boss_ch else 1.85)
+			ch_halo.mesh = ch_q
+			ch_halo.position = cpos + Vector3(0.0, 0.82, 0.0)
+			ch_halo.material_override = SwampKit.air(Vector3(0.72, 0.46, 0.12))
+			ch_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(ch_halo)
+			tris += 2
+			draws += 1
+			light_candidates.push_front([cp2, Color(1.0, 0.68, 0.18) * 3.6, 5.4, 1.05, "fire"])
+
 		# Floating lily pads on shallow bog water cells
 		for c: Vector2i in fc:
 			if String(floor_kind.get(c, "")) == "water" and posmod(hash([c.x, c.y, seed_val]), 3) == 0:
@@ -1602,19 +1641,19 @@ func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7
 			var u_snap: Dictionary = snap_back_wall.call(up_cell)
 			var up_p2: Vector2 = to_world.call(u_snap.cell as Vector2i)
 			var up_kind := "entrance" if lvl == 1 else "up"
-			var pfx_u := _place_swamp_portal_fx(root, Vector3(up_p2.x, 0.25, up_p2.y), float(u_snap.yaw), up_kind, 0.68)
+			var pfx_u := _place_swamp_portal_fx(root, Vector3(up_p2.x, 0.25, up_p2.y), float(u_snap.yaw), up_kind, 0.92)
 			tris += int(pfx_u.tris)
 			draws += int(pfx_u.draws)
-			var u_col := Color(1.0, 0.96, 0.72) * 4.4 if lvl == 1 else Color(1.0, 0.76, 0.42) * 3.4
-			light_candidates.push_front([up_p2, u_col, 6.2 if lvl == 1 else 5.2, 1.15, "pulse"])
+			var u_col := Color(1.0, 0.96, 0.72) * 4.8 if lvl == 1 else Color(1.0, 0.76, 0.42) * 3.8
+			light_candidates.push_front([up_p2, u_col, 6.8 if lvl == 1 else 5.8, 1.20, "pulse"])
 
 		if down_cell.x > -900000:
 			var d_snap: Dictionary = snap_back_wall.call(down_cell)
 			var dn_p2: Vector2 = to_world.call(d_snap.cell as Vector2i)
-			var pfx_d := _place_swamp_portal_fx(root, Vector3(dn_p2.x, 0.25, dn_p2.y), float(d_snap.yaw), "down", 0.68)
+			var pfx_d := _place_swamp_portal_fx(root, Vector3(dn_p2.x, 0.25, dn_p2.y), float(d_snap.yaw), "down", 0.92)
 			tris += int(pfx_d.tris)
 			draws += int(pfx_d.draws)
-			light_candidates.push_front([dn_p2, Color(0.06, 0.90, 0.80) * 3.2, 5.4, 1.10, "pulse"])
+			light_candidates.push_front([dn_p2, Color(0.06, 0.94, 0.84) * 3.8, 6.0, 1.15, "pulse"])
 
 		var rp_added := _place_props(root, rock_specs)
 		tris += int(rp_added.tris)
@@ -1642,6 +1681,7 @@ func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7
 		"up_world": Vector3((to_world.call(up_cell) as Vector2).x, 0.26, (to_world.call(up_cell) as Vector2).y) if up_cell.x > -900000 else Vector3(center_w.x, 0.26, center_w.y),
 		"down_world": Vector3((to_world.call(down_cell) as Vector2).x, 0.26, (to_world.call(down_cell) as Vector2).y) if down_cell.x > -900000 else Vector3(center_w.x, 0.26, center_w.y),
 		"boss_world": Vector3((to_world.call(boss_room.get_center()) as Vector2).x, 0.26, (to_world.call(boss_room.get_center()) as Vector2).y) if boss_room.has_area() else Vector3(center_w.x, 0.26, center_w.y),
+		"chest_world": first_chest_w,
 		"missing_models": missing_models_for("swamp_cave"),
 	}
 	_rooms.append(entry)

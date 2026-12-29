@@ -14,6 +14,7 @@ func cases() -> Array:
 	return [
 		["world3d: bog.json and corrupted.json load with missing model lists", _configs_load],
 		["world3d: Swamp Cave room builds green lights and cleans up LightGrid", _swamp_cave_room],
+		["world3d: Swamp Cave portals and multi-room layouts build and clean up LightGrid", _swamp_cave_portals_and_layout],
 		["world3d: Corrupted Oasis room builds pulsing red/violet lights and cleans up", _corrupted_oasis_room],
 	]
 
@@ -42,6 +43,25 @@ func _swamp_cave_room() -> void:
 	layer.step(0.25)
 	layer.clear_rooms()
 	_t.call("_check", layer.active_light_count() == 0 and grid.lamps().is_empty(), "leaked swamp cave lights: %d" % grid.lamps().size())
+	layer.free()
+	grid.free()
+
+
+func _swamp_cave_portals_and_layout() -> void:
+	var grid := LightGrid.new()
+	var layer := BogOasis3D.new()
+	for kind: String in ["entrance", "down", "up"]:
+		var pinfo := layer.build_swamp_cave_portal(grid, kind, 7)
+		_t.call("_check", String(pinfo.get("portal_kind", "")) == kind, "wrong portal_kind %s" % kind)
+		_t.call("_check", layer.active_light_count() == 5 and grid.lamps().size() == 5, "portal %s expected 5 lights, got %d" % [kind, grid.lamps().size()])
+		layer.step(0.15)
+		layer.clear_rooms()
+		_t.call("_check", layer.active_light_count() == 0 and grid.lamps().is_empty(), "leaked portal %s lights" % kind)
+	var sample_lay := BogOasis3D.make_sample_layout("swamp_cave", 7)
+	var linfo := layer.build_swamp_cave_layout(grid, sample_lay, 7)
+	_t.call("_check", String(linfo.style) == "swamp_cave" and layer.room_count() == 1, "layout build failed")
+	layer.clear_rooms()
+	_t.call("_check", layer.active_light_count() == 0 and grid.lamps().is_empty(), "leaked layout lights")
 	layer.free()
 	grid.free()
 

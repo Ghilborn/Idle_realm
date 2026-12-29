@@ -8,6 +8,7 @@ global uniform vec4 w3_grid_rect;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 
 uniform sampler2D grain_tex : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float use_tunnel_fade = 1.0;
 
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 const vec3 LUMA = vec3(0.30, 0.59, 0.11);
@@ -164,16 +165,17 @@ void fragment() {
 	deep_water = mix(deep_water, vec3(0.055, 0.130, 0.068) * (0.50 + direct * 0.50), scum * 0.68);
 
 	vec3 final_col = mix(lit_mud, deep_water, water_mask);
-	// Fade far upper floor seamlessly into deep dark cavern-mouth shadow (scaled for wider v21 hallway!).
+	// Fade far upper floor seamlessly into deep dark cavern-mouth shadow (strictly for single-corridor showcase; off for sunlit entrance & multi-room layouts!).
 	float far_sy = ((at.x - 13.0) + (at.z - 13.0)) * 0.70710678;
-	float tunnel_fade = 1.0 - smoothstep(-10.2, -5.8, far_sy);
+	float tunnel_fade = (1.0 - smoothstep(-10.2, -5.8, far_sy)) * use_tunnel_fade;
 	final_col = mix(final_col, vec3(0.004, 0.011, 0.014), tunnel_fade * 0.96);
+	float void_vis = smoothstep(0.02, 0.18, v_col.a);
 
 	ALBEDO = vec3(0.0);
 	ROUGHNESS = mix(0.82, 0.10, max(puddle * 0.65, water_mask));
 	SPECULAR = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
-	EMISSION = final_col;
+	EMISSION = final_col * void_vis;
 }
 
 void light() {

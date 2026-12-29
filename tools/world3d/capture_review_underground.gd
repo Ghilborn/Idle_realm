@@ -166,27 +166,27 @@ func _run() -> void:
 		sun.shadow_enabled = true
 		sun.directional_shadow_max_distance = 44.0
 		sun.shadow_bias = 0.04
-		sun.shadow_normal_bias = 1.2
-		sun.shadow_blur = 1.65
-		# Warm golden desert sun pouring diagonally from upper-left across the wide open sandstone canyon!
-		sun.basis = Basis.looking_at(Vector3(0.45, -0.84, 0.30).normalized(), Vector3.UP)
-		sun.light_color = Color(1.0, 0.86, 0.68)
-		sun.light_energy = 1.82
-		RenderingServer.global_shader_parameter_set("w3_sky", Vector3(0.26, 0.17, 0.12))
-		RenderingServer.global_shader_parameter_set("w3_sun", Vector3(0.98, 0.80, 0.56))
-		env_node.environment.background_color = Color(0.14, 0.085, 0.058)
+		sun.shadow_normal_bias = 1.05
+		sun.shadow_blur = 2.65
+		# Dramatic late-afternoon golden desert sun pouring diagonally from upper-left across the Desert Mountain cliffs!
+		sun.basis = Basis.looking_at(Vector3(0.64, -0.58, 0.36).normalized(), Vector3.UP)
+		sun.light_color = Color(1.0, 0.85, 0.65)
+		sun.light_energy = 1.98
+		RenderingServer.global_shader_parameter_set("w3_sky", Vector3(0.28, 0.19, 0.13))
+		RenderingServer.global_shader_parameter_set("w3_sun", Vector3(1.00, 0.82, 0.58))
+		env_node.environment.background_color = Color(0.14, 0.088, 0.060)
 		env_node.environment.tonemap_exposure = 1.04
 
 		var oasis := layer.build_corrupted_oasis_room(grid, 7)
 		var oasis_center: Vector3 = oasis.center
-		var hero_oasis_2d := BogOasis3D._scr(-0.25, 1.45)
+		var hero_oasis_2d := BogOasis3D._scr(-0.20, 1.40)
 		hero_3d.visible = true
 		hero_3d.throw_shadow(true)
-		hero_3d.facing = 7
-		hero_3d.place = Vector3(hero_oasis_2d.x, BogOasis3D._oasis_y(-0.25, 1.45), hero_oasis_2d.y)
+		hero_3d.facing = 5
+		hero_3d.place = Vector3(hero_oasis_2d.x, BogOasis3D._oasis_y(-0.20, 1.40), hero_oasis_2d.y)
 		Iso3D.aim(rig.camera, oasis_center + Vector3(0.0, 0.35, 0.0), 760.0)
 		grid.step(0.1, Vector2(oasis_center.x, oasis_center.z))
-		for _w in 24:
+		for _w in 12:
 			layer.step(1.0 / 22.0)
 			grid.step(1.0 / 22.0, Vector2(oasis_center.x, oasis_center.z))
 			hero_3d.step(1.0 / 22.0)

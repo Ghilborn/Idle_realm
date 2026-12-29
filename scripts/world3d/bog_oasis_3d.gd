@@ -14,6 +14,7 @@ const SHADER_BOG_WOOD := preload("res://shaders/world3d/bog_wood.gdshader")
 const SHADER_OASIS_FLOOR := preload("res://shaders/world3d/oasis_canyon_floor.gdshader")
 const SHADER_OASIS_ROCK := preload("res://shaders/world3d/oasis_canyon_rock.gdshader")
 const SHADER_OASIS_BONE := preload("res://shaders/world3d/oasis_bone.gdshader")
+const SHADER_OASIS_TREE := preload("res://shaders/world3d/oasis_dead_tree.gdshader")
 const SHADER_OASIS_TENDRILS := preload("res://shaders/world3d/oasis_tendrils.gdshader")
 const SHADER_CRYSTAL := preload("res://shaders/world3d/oasis_crystal.gdshader")
 const SHADER_OASIS_SUNBEAM := preload("res://shaders/world3d/oasis_sunbeam.gdshader")
@@ -192,37 +193,38 @@ static func _oasis_path_cx(sy: float) -> float:
 
 
 static func _oasis_corrupt_weight(sx: float, sy: float) -> float:
-	# Dusty, organic wine-burgundy corruption pools spreading beneath the gnarled dead tree, rocky alcoves & wall bases
-	# while keeping the wide sunlit central sandy arena clean golden-apricot desert sand!
+	# Organic dried-blood & wine-burgundy corruption pools fanning around the gnarled dead tree boulder mound (Top-Left ref!)
+	# and cradling every shadowed Desert Mountain crystal alcove — leaving the wide sunlit central arena golden sand!
 	var cx := _oasis_path_cx(sy)
 	var dist := absf(sx - cx)
-	var wall_wob := 0.52 * sin(sy * 0.62 + sx * 0.80) + 0.32 * cos(sy * 1.32 - sx * 0.95)
-	var wall_creep := clampf(smoothstep(2.95, 4.75, dist + wall_wob), 0.0, 1.0) * (0.50 + 0.50 * sin(sy * 0.45 + (0.5 if sx > 0.0 else 2.1)))
 	var pockets: Array = [
-		[Vector2(-1.65, -2.25), 3.15, 3.25, 1.14],  # Iconic broad dusty wine-blood pool fanning out around the gnarled dead tree (Top-Left ref!)
-		[Vector2(2.85, -2.75), 2.35, 2.75, 0.98],   # Beneath massive upper-right sandstone overhang ledge
-		[Vector2(3.15, 2.25), 2.30, 2.75, 0.96],    # Mid-right rocky canyon alcove
-		[Vector2(-3.05, 3.85), 2.25, 2.65, 0.96],   # Mid-left beast ribcage & dark crystal hollow
-		[Vector2(2.25, -7.25), 2.15, 2.55, 0.92],   # Far upper-right canyon pass stain
+		[Vector2(-2.15, -2.15), 3.35, 3.25, 1.18],  # Signature broad dried-blood stain fanning from the gnarled dead tree (Top-Left ref!)
+		[Vector2(3.65, -2.65), 2.35, 2.55, 1.06],   # Deep crimson corruption under upper-right Desert Mountain overhang & crystals
+		[Vector2(3.85, 2.35), 2.25, 2.45, 1.04],    # Mid-right Desert Mountain stalagmite & crystal hollow
+		[Vector2(-3.45, 3.95), 2.35, 2.55, 1.04],   # Mid-left beast ribcage & dark ruby crystal hollow
+		[Vector2(2.85, -7.25), 2.15, 2.35, 0.98],   # Far upper-right canyon alcove
+		[Vector2(-3.85, 8.25), 2.15, 2.25, 0.94],   # Lower-left foreground ruby alcove
+		[Vector2(3.45, 7.65), 2.05, 2.20, 0.94],    # Lower-right foreground ruby alcove
 	]
-	var w := wall_creep * 0.64
+	var w := 0.0
 	for pk: Array in pockets:
 		var c: Vector2 = pk[0]
 		var d := Vector2((sx - c.x) / float(pk[1]), (sy - c.y) / float(pk[2])).length()
-		var wob := 0.24 * sin(sx * 1.55 + sy * 1.25) + 0.16 * cos(sx * 2.8 - sy * 1.9)
-		w = maxf(w, clampf(1.0 - smoothstep(0.18, 1.05, d + wob), 0.0, 1.0) * float(pk[3]))
-	var arena_clear := smoothstep(0.75, 1.85, dist + 0.28 * sin(sy * 0.72 + 0.6))
-	return clampf(w * lerpf(0.18, 1.0, arena_clear), 0.0, 1.0)
+		var wob := 0.34 * sin(sx * 1.55 + sy * 1.35) + 0.24 * cos(sx * 2.8 - sy * 2.0)
+		w = maxf(w, clampf(1.0 - smoothstep(0.14, 0.98, d + wob), 0.0, 1.0) * float(pk[3]))
+	var arena_clear := smoothstep(0.65, 1.85, dist + 0.32 * sin(sy * 0.78 + 0.6))
+	return clampf(w * lerpf(0.16, 1.0, arena_clear), 0.0, 1.0)
 
 
 static func _oasis_surface(sx: float, sy: float) -> Dictionary:
 	var cx := _oasis_path_cx(sy)
 	var dist := absf(sx - cx)
 	var wob := 0.34 * sin(sy * 0.62 + 0.8) + 0.20 * cos(sy * 1.25 + sx * 0.6)
-	# HUGE wide-open flat desert canyon floor (~7.2 units wide walkable arena — 3x wider than v20!)
-	var bank := clampf(smoothstep(3.55, 5.95, dist + wob), 0.0, 1.0)
-	var dune := 0.065 * sin(sx * 0.85 - sy * 0.48 + sin(sy * 0.35) * 0.8) + 0.032 * cos(sx * 1.6 + sy * 0.8)
-	var tree_mound := 0.22 * clampf(1.0 - Vector2((sx + 2.05) / 1.85, (sy + 2.55) / 1.95).length(), 0.0, 1.0)
+	# WIDE OPEN BOWED DESERT OASIS BASIN (~8.8 units wide in center, tapering gracefully at far upper canyon pass!)
+	var basin_bow := 1.15 * exp(-pow((sy - 1.0) / 7.5, 2.0))
+	var bank := clampf(smoothstep(3.85 + basin_bow, 6.45 + basin_bow, dist + wob), 0.0, 1.0)
+	var dune := 0.072 * sin(sx * 0.82 - sy * 0.45 + sin(sy * 0.35) * 0.8) + 0.036 * cos(sx * 1.55 + sy * 0.75)
+	var tree_mound := 0.26 * clampf(1.0 - Vector2((sx + 2.35) / 2.15, (sy + 2.45) / 2.15).length(), 0.0, 1.0)
 	var h := 0.32 + dune + bank * bank * 0.96 + tree_mound
 	var corrupt := _oasis_corrupt_weight(sx, sy)
 	return {"h": h, "bank": bank, "corrupt": corrupt}
@@ -675,6 +677,977 @@ func build_swamp_cave_room(grid: LightGrid, seed_val: int = 7) -> Dictionary:
 	return entry
 
 
+# --- SWAMP CAVE ENTRANCE, UP/DOWN PORTALS & REAL MULTI-ROOM LAYOUTS (S5-13) ------------------------------------------
+
+const SWAMP_PORTAL_FLOOR_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+
+uniform int mode = 10;
+varying vec2 uv0;
+
+float h21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float n2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+	           mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	uv0 = UV;
+}
+
+void fragment() {
+	if (mode == 10) {
+		// Sunlit dappled mossy-swamp exterior ground extending smoothly out of the Level 1 cave mouth!
+		float t_out = 1.0 - uv0.y;
+		float n_big = n2(uv0 * vec2(7.0, 9.0));
+		float n_fine = n2(uv0 * vec2(26.0, 32.0));
+		float side_w = mix(0.36, 0.48, smoothstep(0.08, 0.62, t_out));
+		float dx = abs(uv0.x - 0.5) / max(side_w, 0.01);
+		float side_m = 1.0 - smoothstep(0.48, 1.0, dx + (n_big - 0.5) * 0.24);
+		float in_m = smoothstep(0.02, 0.34, t_out + (n_big - 0.5) * 0.14);
+		float far_fade = 1.0 - smoothstep(0.68, 0.99, t_out + (n_big - 0.5) * 0.12);
+		float a = clamp(side_m * in_m * far_fade, 0.0, 1.0);
+		if (a < 0.015) {
+			discard;
+		}
+		vec3 mud_sun = vec3(0.68, 0.58, 0.38) * (0.80 + 0.34 * n_fine);
+		vec3 moss_sun = vec3(0.30, 0.52, 0.18) * (0.76 + 0.38 * n_fine);
+		float moss_zone = smoothstep(0.24, 0.72, t_out + dx * 0.36 + (n_big - 0.5) * 0.30);
+		vec3 ground = mix(mud_sun, moss_sun, moss_zone * 0.82);
+		float sun_lit = (0.78 + 0.76 * smoothstep(0.10, 0.55, t_out)) * (0.86 + 0.14 * n_fine);
+		vec3 col = ground * vec3(1.12, 1.14, 0.92) * sun_lit * (1.0 - smoothstep(0.66, 1.0, t_out));
+		ALBEDO = col;
+		ALPHA = a;
+	} else {
+		// mode 5: Smooth pitch-black descending subterranean abyss fade (with faint emerald depth hint on down!)
+		float jitter = (n2(uv0 * vec2(7.0, 5.0)) - 0.5) * 0.14;
+		float depth_in = smoothstep(0.06, 0.68, uv0.y + jitter * (1.0 - uv0.y));
+		float side_soft = smoothstep(0.0, 0.20, uv0.x) * (1.0 - smoothstep(0.80, 1.0, uv0.x));
+		float a = clamp(depth_in * side_soft, 0.0, 1.0);
+		if (a < 0.01) {
+			discard;
+		}
+		float glow_c = exp(-pow((uv0.x - 0.5) * 3.2, 2.0) - pow((uv0.y - 0.62) * 3.4, 2.0));
+		vec3 col = (mode == 6) ? (vec3(0.02, 0.16, 0.14) * glow_c) : vec3(0.0);
+		ALBEDO = col;
+		ALPHA = a;
+	}
+}
+"""
+
+const SWAMP_PORTAL_BEAM_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+
+uniform int mode = 11;
+varying vec2 uv0;
+
+float h21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float n2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+	           mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	uv0 = UV;
+}
+
+void fragment() {
+	float t_down = clamp(uv0.y, 0.0, 1.0);
+	float half_w = mix(0.28, 0.48, t_down);
+	float dx = abs(uv0.x - 0.5) / max(half_w, 0.01);
+	float edge_x = pow(max(1.0 - smoothstep(0.06, 1.0, dx), 0.0), 2.1);
+	float fade_top = smoothstep(0.0, 0.48, t_down);
+	float fade_bot = 1.0 - smoothstep(0.26, 0.90, t_down);
+	float ray_x = uv0.x * 10.5 - t_down * 1.3;
+	float streaks = 0.56 + 0.44 * (0.6 * n2(vec2(ray_x, t_down * 2.1 + TIME * 0.08)) + 0.4 * n2(vec2(ray_x * 2.2 + 3.7, t_down * 3.0 - TIME * 0.06)));
+	float k = (mode == 11) ? 0.22 : ((mode == 14) ? 0.16 : 0.15);
+	float intensity = edge_x * fade_top * fade_bot * streaks * k;
+	if (intensity < 0.004) {
+		discard;
+	}
+	vec3 col = mix(vec3(1.42, 1.48, 1.05), vec3(0.86, 1.06, 0.72), t_down);
+	if (mode == 12) {
+		col = mix(vec3(1.18, 0.96, 0.62), vec3(0.48, 0.54, 0.46), t_down);
+	} else if (mode == 14) {
+		col = mix(vec3(0.08, 0.92, 0.76), vec3(0.16, 0.52, 0.96), 1.0 - t_down);
+	}
+	ALBEDO = col * intensity;
+	ALPHA = 1.0;
+}
+"""
+
+
+static func _swamp_portal_mat(mode: int) -> ShaderMaterial:
+	var key := "swamp_portal_%d" % mode
+	if _mat_cache.has(key):
+		return _mat_cache[key] as ShaderMaterial
+	var sh := Shader.new()
+	var is_beam := mode >= 11
+	sh.code = SWAMP_PORTAL_BEAM_SHADER if is_beam else SWAMP_PORTAL_FLOOR_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("mode", mode)
+	_mat_cache[key] = m
+	return m
+
+
+static func _swamp_floor_layout_material() -> ShaderMaterial:
+	if _mat_cache.has("swamp_floor_layout_v1"):
+		return _mat_cache["swamp_floor_layout_v1"]
+	var m := _swamp_floor_material().duplicate() as ShaderMaterial
+	m.set_shader_parameter("use_tunnel_fade", 0.0)
+	_mat_cache["swamp_floor_layout_v1"] = m
+	return m
+
+
+## Places natural mossy Mountains v6 rock-cleft portal visuals (carved 3D steps/ramp + floor fade + volumetric shafts + arch)
+## oriented along `yaw_rad` (local +Z = outward into chamber, local -Z = deeper into portal cleft).
+static func _make_swamp_portal_steps_mesh(kind: String) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 811 if kind == "entrance" else (823 if kind == "down" else 839)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Crooked organic weathered log-riser trail steps pinned by gnarled stakes (ZERO straight concrete bars!).
+	var dir_y := -1.0 if kind == "down" else 1.0
+	var step_h := 0.20 if kind == "down" else (0.19 if kind == "up" else 0.08)
+	var n_steps := 5 if kind != "entrance" else 4
+	for i in n_steps:
+		var zc := -0.35 - float(i) * 0.68
+		var yc := float(i) * step_h * dir_y + (0.14 if kind == "entrance" else (0.06 if kind != "down" else -0.08))
+		var hw := lerpf(1.26, 0.96, float(i) / float(n_steps)) + rng.randf_range(-0.10, 0.10)
+		var jx := rng.randf_range(-0.14, 0.14)
+		var bow := rng.randf_range(-0.12, 0.12)
+		var lpts: Array[Vector3] = [
+			Vector3(-hw + jx, yc - 0.04, zc + rng.randf_range(-0.08, 0.08)),
+			Vector3(-hw * 0.35 + jx, yc + 0.02, zc + bow),
+			Vector3( hw * 0.35 + jx, yc + 0.01, zc + bow * 0.7),
+			Vector3( hw + jx, yc - 0.04, zc + rng.randf_range(-0.08, 0.08)),
+		]
+		var r0 := rng.randf_range(0.085, 0.115)
+		_append_curved_tube(st, lpts, [r0 * 0.85, r0, r0 * 0.96, r0 * 0.80], 7, 1.5, 0.22)
+		# Pair of short weathered timber holding-stakes driven into the mud at each end!
+		for sgn: float in [-1.0, 1.0]:
+			var sx := sgn * (hw * 0.86) + jx
+			_append_curved_tube(st, [Vector3(sx, yc - 0.22, zc + 0.08), Vector3(sx + sgn * 0.04, yc + 0.16, zc + 0.10)], [0.048, 0.036], 5, 1.8, 0.18)
+	# Organic intertwined gnarled cavern tree-roots draping gracefully over the rocky cleft arch (smooth 16-pt curve!)
+	for arch_i in 4:
+		var z_a := -1.25 - float(arch_i) * 0.55
+		var span := 2.45 + float(arch_i) * 0.20
+		var peak := (2.68 if kind == "entrance" else 2.38) + rng.randf_range(-0.16, 0.22)
+		var rpts: Array[Vector3] = []
+		var rrads: Array[float] = []
+		for s in 17:
+			var t := float(s) / 16.0
+			var a := lerpf(-0.08, PI + 0.08, t)
+			var ax := -cos(a) * span
+			var ay := sin(a) * peak + sin(t * PI * 3.0 + float(arch_i) * 1.4) * 0.11
+			var az := z_a + cos(t * PI * 2.0 + float(arch_i)) * 0.18
+			rpts.append(Vector3(ax, ay, az))
+			rrads.append(lerpf(0.22, 0.10, sin(clampf(a, 0.0, PI))) * (1.0 - 0.08 * float(arch_i)))
+		_append_curved_tube(st, rpts, rrads, 7, 1.5, 0.24, Vector3.FORWARD)
+	# Dangling twisted curtain roots & vines hanging gracefully from the root canopy!
+	for d_i in 9:
+		var dx := lerpf(-1.75, 1.75, float(d_i) / 8.0)
+		var norm_x := clampf(dx / 2.45, -0.92, 0.92)
+		var top_y := (2.60 if kind == "entrance" else 2.30) * sqrt(maxf(1.0 - norm_x * norm_x, 0.05))
+		var drop := rng.randf_range(0.45, 1.05)
+		_append_curved_tube(st, [
+			Vector3(dx, top_y, -1.45 + rng.randf_range(-0.35, 0.35)),
+			Vector3(dx + rng.randf_range(-0.12, 0.12), top_y - drop * 0.52, -1.40),
+			Vector3(dx + rng.randf_range(-0.18, 0.18), top_y - drop, -1.35),
+		], [0.048, 0.026, 0.008], 5, 1.8, 0.20)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _place_swamp_portal_fx(root: Node3D, pos: Vector3, yaw_rad: float, kind: String, width_scale: float = 1.0) -> Dictionary:
+	var tris := 0
+	var draws := 0
+	var basis_p := Basis(Vector3.UP, yaw_rad)
+
+	# 1. Carved 3D natural mossy stone steps + gnarled overhanging cavern root-arch!
+	var step_mat := _bog_wood_material(Color(0.30, 0.28, 0.24), 0.72, Vector3(0.24, 0.28, 0.24) if kind == "entrance" else Vector3(0.18, 0.22, 0.20), false, Color(0.09, 0.22, 0.065))
+	var smi := MeshInstance3D.new()
+	smi.name = "SwampPortalArchSteps_" + kind
+	smi.mesh = _make_swamp_portal_steps_mesh(kind)
+	smi.material_override = step_mat
+	smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smi.transform = Transform3D(basis_p.scaled_local(Vector3.ONE * width_scale), pos)
+	root.add_child(smi)
+	tris += _mesh_tris(smi.mesh)
+	draws += 1
+
+	# 2. Contoured floor transition strip (sunlit swamp ground on "entrance", deep black descent fade on "down"/"up" — zero hard edge!)
+	var floor_mode := 10 if kind == "entrance" else 5
+	var f_w := (3.95 if kind == "entrance" else 3.45) * width_scale
+	var segs := 10
+	var f_z_back := -4.45 if kind == "entrance" else -4.25
+	var f_z_front := 1.15 if kind == "entrance" else -0.55
+	var fl_verts := PackedVector3Array()
+	var fl_uvs := PackedVector2Array()
+	var fl_idx := PackedInt32Array()
+	for si in segs + 1:
+		var frac := float(si) / float(segs)
+		var lz := lerpf(f_z_back, f_z_front, frac)
+		var ly := 0.032 if kind == "entrance" else 0.04
+		if kind == "down" and lz < -0.25:
+			ly -= clampf((-0.25 - lz) / 3.6, 0.0, 1.0) * 1.05
+		elif kind == "up" and lz < -0.25:
+			ly += clampf((-0.25 - lz) / 3.6, 0.0, 1.0) * 0.92
+		elif kind == "entrance" and lz < 0.25:
+			ly += clampf((0.25 - lz) / 4.2, 0.0, 1.0) * 0.30
+		var v_uv := frac if floor_mode == 10 else (1.0 - frac)
+		fl_verts.append(Vector3(-f_w * 0.5, ly, lz))
+		fl_verts.append(Vector3( f_w * 0.5, ly, lz))
+		fl_uvs.append(Vector2(0.0, v_uv))
+		fl_uvs.append(Vector2(1.0, v_uv))
+		if si < segs:
+			var b0 := si * 2
+			fl_idx.append_array([b0, b0 + 1, b0 + 3, b0, b0 + 3, b0 + 2])
+	var fl_arr := []
+	fl_arr.resize(Mesh.ARRAY_MAX)
+	fl_arr[Mesh.ARRAY_VERTEX] = fl_verts
+	fl_arr[Mesh.ARRAY_TEX_UV] = fl_uvs
+	fl_arr[Mesh.ARRAY_INDEX] = fl_idx
+	var fl_mesh := ArrayMesh.new()
+	fl_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fl_arr)
+	var fmi := MeshInstance3D.new()
+	fmi.name = "SwampPortalFloor_" + kind
+	fmi.mesh = fl_mesh
+	fmi.material_override = _swamp_portal_mat(floor_mode)
+	fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fmi.transform = Transform3D(basis_p, pos)
+	root.add_child(fmi)
+	tris += segs * 2
+	draws += 1
+
+	# 3. Delicate wide volumetric daylight shafts (entrance), upper-cavern shaft (up), or eerie rising emerald wisps (down)!
+	var beam_mode := 11 if kind == "entrance" else (14 if kind == "down" else 12)
+	var beam_mat := _swamp_portal_mat(beam_mode)
+	var ray_specs: Array = []
+	if kind == "entrance":
+		ray_specs = [
+			[Vector3(-0.78, 1.48, -1.55), Vector2(2.85, 5.20), -0.78, -0.22],
+			[Vector3( 0.62, 1.56, -1.78), Vector2(2.95, 5.40), -0.86,  0.20],
+			[Vector3(-0.08, 1.25, -0.95), Vector2(3.15, 4.45), -0.94,  0.05],
+		]
+	elif kind == "up":
+		ray_specs = [
+			[Vector3(-0.42, 1.42, -0.65), Vector2(2.15, 4.25), -0.82, -0.18],
+			[Vector3( 0.42, 1.48, -0.85), Vector2(2.25, 4.35), -0.88,  0.18],
+		]
+	else:
+		# Subtle rising emerald subterranean mist wisps curling gently out of the dark descending pit!
+		ray_specs = [
+			[Vector3(-0.35, 0.85, -1.55), Vector2(1.75, 2.55), -0.52, -0.22],
+			[Vector3( 0.38, 0.92, -1.75), Vector2(1.65, 2.65), -0.58,  0.22],
+		]
+	for ri in ray_specs.size():
+		var rs: Array = ray_specs[ri]
+		var rq := QuadMesh.new()
+		rq.size = (rs[1] as Vector2) * width_scale
+		var rmi := MeshInstance3D.new()
+		rmi.name = "SwampPortalBeam_%s_%d" % [kind, ri]
+		rmi.mesh = rq
+		rmi.material_override = beam_mat
+		rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var rb := basis_p * Basis(Vector3.UP, float(rs[3])) * Basis(Vector3.RIGHT, float(rs[2]))
+		rmi.transform = Transform3D(rb, pos + basis_p * ((rs[0] as Vector3) * width_scale))
+		root.add_child(rmi)
+		tris += 2
+		draws += 1
+
+	return {"tris": tris, "draws": draws}
+
+
+## Builds a playable Hero-scale Swamp Cave Portal Showcase ("entrance" = L1 Up to Surface, "down" = L1->L2 Descent, "up" = L2->L1 Ascent).
+func build_swamp_cave_portal(grid: LightGrid, kind: String = "entrance", seed_val: int = 7) -> Dictionary:
+	var root := Node3D.new()
+	root.name = "SwampCavePortal_" + kind
+	add_child(root)
+
+	var lights: Array[Dictionary] = []
+	var flames: Array[Dictionary] = []
+	var swayers: Array[Dictionary] = []
+	var tris := 0
+	var draws := 0
+
+	var portal_2d := _scr(0.0, -4.85)
+	var shrine_2d := _scr(-2.85, 1.25) if kind != "up" else _scr(-2.35, -3.15)
+	var shroom_l_2d := _scr(-2.95, -3.45)
+	var shroom_r_2d := _scr(3.05, -3.65)
+	var shroom_p_2d := _scr(3.15, 2.35)
+
+	if _live:
+		# 1. Sculpted wide playable cavern terrain sloping cleanly into the portal mouth at sy = -4.85!
+		var floor_mi := _build_sculpted_terrain(96, 11.2, 18.5, func(sx: float, sy: float) -> Dictionary:
+			var s := _swamp_surface(sx, sy)
+			var h := float(s.h)
+			var bank := float(s.bank)
+			var water := float(s.water)
+			if sy < -4.2 and absf(sx) < 3.4:
+				var pt := clampf((-4.2 - sy) / 4.8, 0.0, 1.0)
+				if kind == "down":
+					h -= pt * 1.15
+				elif kind == "up":
+					h += pt * 0.85
+				else:
+					h += pt * 0.42
+				bank *= lerpf(1.0, 0.30, pt)
+			var ao := _swamp_contact_ao(sx, sy)
+			if kind == "down" and sy < -6.2 and absf(sx) < 2.8:
+				ao *= 1.0 - smoothstep(-6.2, -9.2, sy) * 0.88
+			elif sy < -10.5:
+				ao *= 1.0 - smoothstep(-10.5, -13.5, sy)
+			return {"h": h, "col": Color(bank, water, float(s.damp), ao)}
+		)
+		floor_mi.name = "SwampPortalFloorMesh"
+		floor_mi.material_override = _swamp_floor_layout_material()
+		floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(floor_mi)
+		tris += _mesh_tris(floor_mi.mesh)
+		draws += 1
+
+		var moss_rock_mat := _bog_moss_rock_material()
+		var bog_candles_mat := _atlas_tinted_mat("cr_furnish", Color(0.98, 0.86, 0.64), 0.14, Vector3(0.08, 0.07, 0.05), Vector3(0.45, 0.24, 0.07))
+		var rock_specs: Array = []
+
+		# 2. Towering Mossy Mountains v6 Cleft Jaws nested seamlessly into the cavern walls (ZERO protruding bright flaps!).
+		for jaw: Array in [
+			["mk_outcrop_a", -4.45, -6.55, -0.45, 36, Vector3(0.98, 1.18, 0.90)],
+			["mk_buttress_b~", 4.35, -6.75, -0.55, 54, Vector3(0.62, 0.66, 0.56)],
+			["mk_outcrop_a~", -5.25, -9.65, -0.45, 42, Vector3(1.12, 1.26, 0.98)],
+			["mk_outcrop_a", 5.20, -9.85, -0.45, 48, Vector3(1.12, 1.24, 0.98)],
+			["mk_boulder_a", -2.75, -7.25, -0.18, 38, Vector3(0.96, 1.05, 0.88)],
+			["mk_boulder_b~", 2.78, -7.35, -0.18, 52, Vector3(0.94, 1.02, 0.88)],
+			["mk_boulder_c", -2.55, -4.95, -0.14, 40, Vector3(0.74, 0.60, 0.70)],
+			["mk_boulder_c~", 2.58, -5.05, -0.14, 50, Vector3(0.72, 0.58, 0.68)],
+		]:
+			var p2 := _scr(float(jaw[1]), float(jaw[2]))
+			rock_specs.append([jaw[0], false, Vector3(p2.x, _swamp_y(float(jaw[1]), float(jaw[2])) + float(jaw[3]), p2.y), Vector3(0, float(jaw[4]), 0), jaw[5], moss_rock_mat])
+
+		# Outer Left & Right Dark Mossy Cavern Flanks (seamless dark mossy walls matching approved Swamp Cave v21!)
+		for lf: Array in [
+			["mk_outcrop_a", -6.00, -3.2, -0.48, 36, Vector3(1.02, 1.12, 0.92)],
+			["mk_outcrop_a", -6.10, 1.2, -0.50, 32, Vector3(1.02, 1.10, 0.92)],
+			["mk_outcrop_a", -5.85, 5.8, -0.48, 38, Vector3(1.02, 1.06, 0.92)],
+			["mk_outcrop_a", -5.25, 10.6, -0.50, 44, Vector3(1.00, 0.94, 0.90)],
+		]:
+			var p2 := _scr(float(lf[1]), float(lf[2]))
+			rock_specs.append([lf[0], false, Vector3(p2.x, _swamp_y(float(lf[1]), float(lf[2])) + float(lf[3]), p2.y), Vector3(0, float(lf[4]), 0), lf[5], moss_rock_mat])
+
+		for rf: Array in [
+			["mk_outcrop_a~", 6.05, -3.0, -0.48, 54, Vector3(1.04, 1.12, 0.94)],
+			["mk_outcrop_a~", 6.15, 1.4, -0.50, 56, Vector3(1.02, 1.08, 0.92)],
+			["mk_outcrop_a~", 5.95, 6.2, -0.48, 52, Vector3(1.04, 1.02, 0.94)],
+			["mk_outcrop_a~", 5.05, 10.8, -0.52, 46, Vector3(1.00, 0.90, 0.90)],
+		]:
+			var p2 := _scr(float(rf[1]), float(rf[2]))
+			rock_specs.append([rf[0], false, Vector3(p2.x, _swamp_y(float(rf[1]), float(rf[2])) + float(rf[3]), p2.y), Vector3(0, float(rf[4]), 0), rf[5], moss_rock_mat])
+
+		# Bank boulders grounding the hallway & portal threshold
+		for bd: Array in [
+			["mk_boulder_a", -4.15, -3.4, -0.14, 34, Vector3(0.80, 0.64, 0.80)],
+			["mk_boulder_b", -4.05, 0.4, -0.12, 48, Vector3(0.76, 0.60, 0.76)],
+			["mk_boulder_c", -4.15, 4.4, -0.14, 42, Vector3(0.80, 0.64, 0.78)],
+			["mk_boulder_b", -3.65, 8.6, -0.14, 52, Vector3(0.86, 0.66, 0.84)],
+			["mk_boulder_c~", 4.25, -3.6, -0.14, 54, Vector3(0.82, 0.64, 0.82)],
+			["mk_boulder_a~", 4.30, 0.2, -0.12, 40, Vector3(0.78, 0.62, 0.78)],
+			["mk_boulder_b~", 4.35, 6.2, -0.14, 46, Vector3(0.82, 0.64, 0.80)],
+			["mk_boulder_a~", 3.75, 9.6, -0.14, 50, Vector3(0.88, 0.66, 0.86)],
+		]:
+			var p2 := _scr(float(bd[1]), float(bd[2]))
+			rock_specs.append([bd[0], false, Vector3(p2.x, _swamp_y(float(bd[1]), float(bd[2])) + float(bd[3]), p2.y), Vector3(0, float(bd[4]), 0), bd[5], moss_rock_mat])
+
+		# Wax candle witch shrine marking the passage!
+		var sh_sx := -2.85 if kind != "up" else -2.35
+		var sh_sy := 1.25 if kind != "up" else -3.15
+		var shrine_pos := Vector3(shrine_2d.x, _swamp_y(sh_sx, sh_sy) + 0.02, shrine_2d.y)
+		rock_specs.append(["cr_candle_cluster", false, shrine_pos, Vector3(0, 26, 0), Vector3.ONE * 1.28, bog_candles_mat])
+
+		var rp_added := _place_props(root, rock_specs)
+		tris += int(rp_added.tris)
+		draws += int(rp_added.draws)
+
+		# 3. Portal Carved Steps, Gnarled Root-Arch, Floor Transition & Volumetric Shafts!
+		var portal_pos := Vector3(portal_2d.x, _swamp_y(0.0, -4.85), portal_2d.y)
+		var pfx := _place_swamp_portal_fx(root, portal_pos, deg_to_rad(45.0), kind, 1.12)
+		tris += int(pfx.tris)
+		draws += int(pfx.draws)
+
+		# 4. Gnarled Roots + Lush 3D Hanging Wall-Moss Curtains + Distinct Portal-Specific Storytelling Props!
+		var root_wood_mat := _bog_wood_material(Color(0.28, 0.23, 0.18), 0.78, Vector3(0.18, 0.20, 0.19), false)
+		var log_wood_mat := _bog_wood_material(Color(0.58, 0.48, 0.36), 0.72, Vector3(0.38, 0.44, 0.38), false, Color(0.13, 0.27, 0.085))
+		var plank_wood_mat := _bog_wood_material(Color(0.42, 0.36, 0.29), 0.48, Vector3(0.28, 0.30, 0.28), false, Color(0.09, 0.19, 0.065))
+		var rack_wood_mat := _bog_wood_material(Color(0.50, 0.41, 0.31), 0.38, Vector3(0.30, 0.32, 0.30), false)
+		var hang_charm_mat := _bog_wood_material(Color(0.62, 0.52, 0.36), 0.15, Vector3(0.28, 0.34, 0.32), false)
+
+		for m_pair: Array in [
+			["SwampPortalRoots", _make_swamp_roots_mesh(), root_wood_mat],
+		]:
+			var mi := MeshInstance3D.new()
+			mi.name = m_pair[0]
+			mi.mesh = m_pair[1]
+			mi.material_override = m_pair[2]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mi)
+			tris += _mesh_tris(mi.mesh)
+			draws += 1
+
+		# Crooked weathered boardwalk over lower-right bog cove
+		var bw_2d := _scr(2.25, 5.85)
+		var bw_mi := MeshInstance3D.new()
+		bw_mi.mesh = _make_bog_boardwalk_mesh()
+		bw_mi.position = Vector3(bw_2d.x, 0.29, bw_2d.y)
+		bw_mi.rotation = Vector3(0.0, deg_to_rad(-34.0), 0.0)
+		bw_mi.material_override = plank_wood_mat
+		bw_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(bw_mi)
+		tris += _mesh_tris(bw_mi.mesh)
+		draws += 1
+
+		# Distinct signature silhouette per portal kind!
+		if kind == "entrance":
+			var log_2d := _scr(-2.35, 3.95)
+			var log_mi := MeshInstance3D.new()
+			log_mi.mesh = _make_fallen_mossy_log_mesh()
+			log_mi.position = Vector3(log_2d.x, _swamp_y(-2.35, 3.95) + 0.05, log_2d.y)
+			log_mi.rotation = Vector3(0.0, deg_to_rad(32.0), 0.0)
+			log_mi.material_override = log_wood_mat
+			log_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(log_mi)
+			tris += _mesh_tris(log_mi.mesh)
+			draws += 1
+		elif kind == "down":
+			var rack_2d := _scr(-2.65, -1.35)
+			var r_res := _place_blair_witch_rack(root, Vector3(rack_2d.x, _swamp_y(-2.65, -1.35) - 0.02, rack_2d.y), deg_to_rad(56.0), rack_wood_mat)
+			tris += int(r_res.tris)
+			draws += int(r_res.draws)
+			swayers.append_array(r_res.swayers)
+		else:
+			var rack_2d := _scr(2.65, -1.15)
+			var r_res := _place_blair_witch_rack(root, Vector3(rack_2d.x, _swamp_y(2.65, -1.15) - 0.02, rack_2d.y), deg_to_rad(-42.0), rack_wood_mat)
+			tris += int(r_res.tris)
+			draws += int(r_res.draws)
+			swayers.append_array(r_res.swayers)
+
+		# Hanging Blair Witch totems right beneath the gnarled portal arch!
+		for hc: Array in [
+			[_scr(-1.35, -5.25), 2.18, _make_twig_star_mesh(), 0.60, 0.35],
+			[_scr(1.42, -5.45), 2.22, _make_twig_wheel_mesh(), 0.56, -0.42],
+			[_scr(0.05, -4.65), 2.32, _make_twig_effigy_mesh(), 0.50, 0.16],
+		]:
+			var hp: Vector2 = hc[0]
+			var hmi := MeshInstance3D.new()
+			hmi.mesh = hc[2] as Mesh
+			hmi.position = Vector3(hp.x, float(hc[1]), hp.y)
+			hmi.scale = Vector3.ONE * float(hc[3])
+			hmi.rotation = Vector3(0.0, float(hc[4]), 0.0)
+			hmi.material_override = hang_charm_mat
+			hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(hmi)
+			tris += _mesh_tris(hc[2] as Mesh)
+			draws += 1
+			swayers.append({"node": hmi, "base_ry": float(hc[4]), "base_rz": 0.0, "phase": float(hc[1]) * 3.1})
+
+		# 5. Glowing Bioluminescent Mushroom Bouquets + Lush Swamp Ferns, Reeds & Lily Pads!
+		var sk_em_3 := SwampKit.glowing("shroom_3", Vector3(0.08, 1.24, 0.84), Vector3(0.07, 0.52, 0.40), 1.48, 0.16)
+		var sk_cyan_1 := SwampKit.glowing("shroom_1", Vector3(0.06, 1.18, 1.28), Vector3(0.06, 0.48, 0.56), 1.48, 0.18)
+		var sk_cyan_3 := SwampKit.glowing("shroom_3", Vector3(0.06, 1.20, 1.32), Vector3(0.06, 0.50, 0.58), 1.48, 0.16)
+		var sk_purp_1 := SwampKit.glowing("shroom_1", Vector3(0.78, 0.16, 1.44), Vector3(0.36, 0.10, 0.64), 1.48, 0.18)
+		var sk_purp_3 := SwampKit.glowing("shroom_3", Vector3(0.72, 0.14, 1.38), Vector3(0.32, 0.09, 0.60), 1.48, 0.18)
+		var sk_fern := _bog_wood_material(Color(0.14, 0.28, 0.095) if kind == "entrance" else Color(0.085, 0.165, 0.072), 0.42, Vector3(0.24, 0.34, 0.18) if kind == "entrance" else Vector3(0.14, 0.20, 0.14), false)
+		var sk_reeds := SwampKit.glowing("reeds", Vector3.ZERO, Vector3(0.18, 0.26, 0.12), 0.0, 0.0, 0.35)
+		var sk_lily := _bog_wood_material(Color(0.20, 0.42, 0.14), 0.0, Vector3(0.24, 0.34, 0.22), false)
+
+		var flora: Array = []
+		var m_s1 := SwampKit.model("shroom_1_small")
+		var m_s3 := SwampKit.model("shroom_3_small")
+		var m_fern := SwampKit.model("fern")
+		for bq: Array in [
+			[-2.95, -3.45, [[m_s3, sk_em_3, 0.0, 0.0, 0.94, 18], [m_s1, sk_cyan_1, 0.34, -0.32, 0.70, -42], [m_s3, sk_cyan_3, -0.26, 0.32, 0.54, 65], [m_s1, sk_em_3, 0.44, 0.26, 0.40, -15]]],
+			[3.05, -3.65, [[m_s3, sk_cyan_3, 0.0, 0.0, 0.92, -24], [m_s1, sk_em_3, -0.32, 0.28, 0.68, 48], [m_s3, sk_cyan_1, 0.26, 0.36, 0.52, -66], [m_s1, sk_cyan_3, -0.24, -0.34, 0.38, 22]]],
+			[3.15, 2.35, [[m_s3, sk_purp_3, 0.0, 0.0, 0.84, -32], [m_s1, sk_purp_1, -0.28, 0.36, 0.64, 54], [m_s3, sk_purp_1, 0.24, -0.32, 0.50, -78]]],
+			[-2.95, 5.25, [[m_s3, sk_purp_3, 0.0, 0.0, 0.80, 36], [m_s1, sk_purp_1, 0.34, 0.24, 0.58, -44], [m_s3, sk_cyan_3, 0.54, -0.62, 0.38, 48]]],
+		]:
+			var bx := float(bq[0])
+			var by := float(bq[1])
+			for item: Array in bq[2]:
+				var ix := bx + float(item[2])
+				var iy := by + float(item[3])
+				var p2 := _scr(ix, iy)
+				flora.append([item[0], item[1], Vector3(p2.x, _swamp_y(ix, iy) - 0.03, p2.y), Vector3(0, float(item[5]), 0), Vector3.ONE * float(item[4])])
+
+		# Lush exterior/portal-mouth swamp ferns & reeds
+		var fern_spots: Array = [
+			[-2.15, -5.65, 1.10, 24], [2.22, -5.75, 1.06, -48], [-1.75, -7.45, 1.24, 52], [1.78, -7.55, 1.18, -32],
+			[-0.95, -8.35, 1.15, 18], [1.02, -8.25, 1.12, -64],
+			[-3.15, -1.85, 0.90, 64], [3.25, -1.95, 0.90, -56], [-3.05, 3.65, 0.92, 38], [3.25, 7.65, 0.94, -22],
+		]
+		for fn_sp: Array in fern_spots:
+			var p2 := _scr(float(fn_sp[0]), float(fn_sp[1]))
+			flora.append([m_fern, sk_fern, Vector3(p2.x, _swamp_y(float(fn_sp[0]), float(fn_sp[1])) - 0.02, p2.y), Vector3(0, float(fn_sp[3]), 0), Vector3.ONE * float(fn_sp[2])])
+		for rd_sp: Array in [
+			[1.75, 2.55, 0.86, 0, 18], [1.65, 3.95, 0.90, 1, -48], [3.78, 2.45, 0.92, 1, -26],
+			[-1.75, -6.95, 1.02, 2, 34], [1.82, -7.05, 0.98, 0, -44],
+		]:
+			var p2 := _scr(float(rd_sp[0]), float(rd_sp[1]))
+			flora.append([SwampKit.growth("reeds", int(rd_sp[3])), sk_reeds, Vector3(p2.x, _swamp_y(float(rd_sp[0]), float(rd_sp[1])) - 0.02, p2.y), Vector3(0, float(rd_sp[4]), 0), Vector3.ONE * float(rd_sp[2])])
+		for ly_sp: Array in [[2.85, 3.05, 1.12, 0, 24], [3.22, 4.05, 1.02, 1, -56], [2.55, 4.65, 0.92, 2, 82]]:
+			var p2 := _scr(float(ly_sp[0]), float(ly_sp[1]))
+			flora.append([SwampKit.growth("lily", int(ly_sp[3])), sk_lily, Vector3(p2.x, 0.115, p2.y), Vector3(0, float(ly_sp[4]), 0), Vector3.ONE * float(ly_sp[2])])
+
+		var sf_added := _place_mesh_specs(root, flora)
+		tris += int(sf_added.tris)
+		draws += int(sf_added.draws)
+
+		# Atmospheric halos around mushroom clusters & subtle portal aura (toned down on Down so pit reads DEEP & DARK!)
+		var p_halo_col := Vector3(0.42, 0.48, 0.24) if kind == "entrance" else (Vector3(0.03, 0.26, 0.24) if kind == "down" else Vector3(0.42, 0.30, 0.14))
+		for halo: Array in [
+			[-2.95, -3.45, 0.72, 1.60, Vector3(0.08, 0.54, 0.50)],
+			[3.05, -3.65, 0.72, 1.60, Vector3(0.06, 0.50, 0.62)],
+			[3.15, 2.35, 0.62, 1.40, Vector3(0.42, 0.14, 0.64)],
+			[0.0, -6.65, 1.85, 4.40, p_halo_col],
+		]:
+			var hp2 := _scr(float(halo[0]), float(halo[1]))
+			var hmi := MeshInstance3D.new()
+			var hq := QuadMesh.new()
+			hq.size = Vector2(float(halo[3]), float(halo[3]))
+			hmi.mesh = hq
+			hmi.position = Vector3(hp2.x, _swamp_y(float(halo[0]), float(halo[1])) + float(halo[2]), hp2.y)
+			hmi.material_override = SwampKit.air(halo[4] as Vector3)
+			hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(hmi)
+			tris += 2
+			draws += 1
+
+		var fl := Fx3D.make("flame", shrine_pos + Vector3(0.0, 0.30, 0.0), 0.16)
+		root.add_child(fl)
+		flames.append({"node": fl, "power": 0.96, "dice": 0.23})
+		draws += 1
+
+		var parts := _make_underground_particles(0.0, Color(0.14, 0.96, 0.86), Color(0.68, 0.24, 1.0), Vector3(15.0, 2.8, 15.0), 48, seed_val + 9)
+		parts.position = Vector3(13.0, 0.35, 13.0)
+		root.add_child(parts)
+		tris += 96
+		draws += 1
+
+	# Portal-specific focal LightGrid pool (clean balanced brightness — zero blown-out wet mud glare!)
+	var portal_light_col := Color(1.0, 0.96, 0.72) * 3.8 if kind == "entrance" else (Color(0.06, 0.88, 0.76) * 2.4 if kind == "down" else Color(1.0, 0.74, 0.38) * 3.1)
+	var portal_light_reach := 6.6 if kind == "entrance" else 5.4
+	var lspecs: Array = [
+		[shrine_2d, Color(1.0, 0.50, 0.14) * 3.1, 4.8, 0.94, "fire"],
+		[portal_2d, portal_light_col, portal_light_reach, 1.15, "pulse"],
+		[shroom_l_2d, Color(0.08, 0.96, 0.46) * 2.8, 4.8, 1.02, "pulse"],
+		[shroom_r_2d, Color(0.06, 0.88, 0.98) * 2.8, 4.8, 1.02, "pulse"],
+		[shroom_p_2d, Color(0.60, 0.16, 1.0) * 2.6, 4.6, 0.98, "pulse"],
+	]
+	for ls: Array in lspecs:
+		var lid := -1
+		if grid != null:
+			lid = grid.add(ls[0], ls[1], float(ls[2]), float(ls[3]), 0.92)
+		lights.append({
+			"id": lid, "base_color": ls[1], "mode": ls[4], "speed": 1.15,
+			"dice": _det_float(["bog_pl", kind, (ls[0] as Vector2).x, (ls[0] as Vector2).y]),
+		})
+
+	var entry := {
+		"style": "swamp_cave", "portal_kind": kind, "node": root, "grid": grid, "lights": lights,
+		"flames": flames, "swayers": swayers, "tris": tris, "draws": draws,
+		"center": Vector3(13.0, 0.35, 13.0),
+		"missing_models": missing_models_for("swamp_cave"),
+	}
+	_rooms.append(entry)
+	return entry
+
+
+## Builds a COMPLETE 3D multi-room Swamp Cave level directly from any real `Dungeons` `bog_cave` layout!
+## Renders interconnected rooms, wide mud corridors, bog pools, crooked boardwalks, cutaway mossy `mk_*` walls,
+## mossy stalagmites, glowing emerald/cyan/violet mushroom clusters, Blair Witch racks, braziers, L1 Entrance, and Up/Down portals.
+func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7) -> Dictionary:
+	var root := Node3D.new()
+	var lvl := int(lay.get("level", 1))
+	root.name = "SwampCaveLayout_L%d" % lvl
+	add_child(root)
+
+	var lights: Array[Dictionary] = []
+	var flames: Array[Dictionary] = []
+	var swayers: Array[Dictionary] = []
+	var tris := 0
+	var draws := 0
+
+	var fc: Dictionary = lay.get("floor_cells", {})
+	if fc.is_empty():
+		return {"style": "swamp_cave", "node": root, "grid": grid, "lights": lights, "tris": 0, "draws": 0, "center": Vector3.ZERO, "missing_models": missing_models_for("swamp_cave")}
+
+	# Compute local bounding box so all coordinates sit near (0,0) in local world units
+	var min_x := 1 << 30
+	var min_y := 1 << 30
+	var max_x := -(1 << 30)
+	var max_y := -(1 << 30)
+	for c: Vector2i in fc:
+		min_x = mini(min_x, c.x)
+		min_y = mini(min_y, c.y)
+		max_x = maxi(max_x, c.x)
+		max_y = maxi(max_y, c.y)
+	var base := Vector2i(min_x - 3, min_y - 3)
+	var gw := (max_x - min_x) + 7
+	var gh := (max_y - min_y) + 7
+	var floor_kind: Dictionary = lay.get("floor_kind", {})
+	var up_cell: Vector2i = lay.get("up", Vector2i(-999999, -999999))
+	var down_cell: Vector2i = lay.get("down", Vector2i(-999999, -999999))
+	var boss_room: Rect2i = lay.get("boss_room", Rect2i())
+	var rooms: Array = lay.get("rooms", [])
+
+	var to_world := func(c: Vector2i) -> Vector2:
+		return Vector2(float(c.x - base.x) + 0.5, float(c.y - base.y) + 0.5)
+
+	# Classify cutaway states just like Cave3D: F = floor, L = low foreground rim (hides floor behind it), T = tall back wall
+	var hide_offs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(-2, -1), Vector2i(-1, -2)]
+	var wall_state := {}
+	var wall_dist := {}
+	for gy in gh:
+		for gx in gw:
+			var c := base + Vector2i(gx, gy)
+			if fc.has(c):
+				wall_state[c] = 0 # Floor
+				wall_dist[c] = 0.0
+			else:
+				var min_d := 9.0
+				for dy in range(-2, 3):
+					for dx in range(-2, 3):
+						if fc.has(c + Vector2i(dx, dy)):
+							min_d = minf(min_d, Vector2(dx, dy).length())
+				wall_dist[c] = min_d
+				var low := false
+				for o in hide_offs:
+					if fc.has(c + o):
+						low = true
+						break
+				wall_state[c] = 1 if low else 2 # 1 = Low Rim, 2 = Tall Back Wall
+
+	var center_w := Vector2(float(gw) * 0.5, float(gh) * 0.5)
+	if not rooms.is_empty():
+		var sum_c := Vector2.ZERO
+		for r: Rect2i in rooms:
+			sum_c += to_world.call(r.get_center()) as Vector2
+		center_w = sum_c / float(rooms.size())
+
+	if _live:
+		# 1. Smooth Watertight Multi-Room Sculpted Terrain (0.5-cell grid) with mud, moss, sunken bog pools & pitch-black outer cutaway void!
+		var step_sz := 0.5
+		var nx := int(round(float(gw) / step_sz))
+		var nz := int(round(float(gh) / step_sz))
+		var pts := PackedVector3Array()
+		var cols := PackedColorArray()
+		var uvs := PackedVector2Array()
+		var nrms := PackedVector3Array()
+		pts.resize((nx + 1) * (nz + 1))
+		cols.resize((nx + 1) * (nz + 1))
+		uvs.resize((nx + 1) * (nz + 1))
+		nrms.resize((nx + 1) * (nz + 1))
+
+		for iz in nz + 1:
+			var wz := float(iz) * step_sz
+			for ix in nx + 1:
+				var wx := float(ix) * step_sz
+				var c := base + Vector2i(int(floor(wx)), int(floor(wz)))
+				# Smooth 3x3 neighborhood weights for crisp organic shore & bank transitions
+				var floor_w := 0.0
+				var water_w := 0.0
+				var moss_w := 0.0
+				var w_sum := 0.0
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						var nc := c + Vector2i(dx, dy)
+						var n_mid := Vector2(float(nc.x - base.x) + 0.5, float(nc.y - base.y) + 0.5)
+						var d := Vector2(wx - n_mid.x, wz - n_mid.y).length()
+						var wt := maxf(0.0, 1.35 - d)
+						if wt <= 0.0:
+							continue
+						w_sum += wt
+						if fc.has(nc):
+							floor_w += wt
+							var fk := String(floor_kind.get(nc, "mud"))
+							if fk == "water":
+								water_w += wt * 1.10
+							elif fk == "sludge":
+								water_w += wt * 0.16
+							elif fk == "moss":
+								moss_w += wt
+				var f_frac := floor_w / maxf(w_sum, 0.001)
+				var w_frac := clampf(water_w / maxf(w_sum, 0.001), 0.0, 1.0)
+				var m_frac := clampf(moss_w / maxf(w_sum, 0.001), 0.0, 1.0)
+				var bank := clampf(1.0 - smoothstep(0.18, 0.84, f_frac), 0.0, 1.0)
+				var roll := 0.04 * sin(wx * 1.1 + wz * 0.8) + 0.02 * cos(wx * 1.8 - wz * 1.3)
+				var h := 0.24 + roll + bank * bank * 0.55 - w_frac * 0.16
+				var wd := float(wall_dist.get(c, 5.0))
+				var vis_ao := 1.0 - smoothstep(0.55, 1.75, wd)
+				vis_ao *= lerpf(0.68, 1.0, f_frac)
+				var idx := iz * (nx + 1) + ix
+				pts[idx] = Vector3(wx, h, wz)
+				cols[idx] = Color(clampf(bank + m_frac * 0.35, 0.0, 1.0), w_frac * (1.0 - bank), 0.55, vis_ao)
+				uvs[idx] = Vector2(float(ix) / float(nx), float(iz) / float(nz))
+
+		for iz in nz + 1:
+			var izm := maxi(iz - 1, 0)
+			var izp := mini(iz + 1, nz)
+			for ix in nx + 1:
+				var ixm := maxi(ix - 1, 0)
+				var ixp := mini(ix + 1, nx)
+				var tx := pts[iz * (nx + 1) + ixp] - pts[iz * (nx + 1) + ixm]
+				var tz := pts[izp * (nx + 1) + ix] - pts[izm * (nx + 1) + ix]
+				var nm := tz.cross(tx).normalized()
+				if nm.y < 0.0:
+					nm = -nm
+				nrms[iz * (nx + 1) + ix] = nm
+
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for iz in nz:
+			for ix in nx:
+				var i00 := iz * (nx + 1) + ix
+				var i10 := iz * (nx + 1) + (ix + 1)
+				var i11 := (iz + 1) * (nx + 1) + (ix + 1)
+				var i01 := (iz + 1) * (nx + 1) + ix
+				if cols[i00].a < 0.01 and cols[i10].a < 0.01 and cols[i11].a < 0.01 and cols[i01].a < 0.01:
+					continue
+				for k: int in [i00, i10, i11, i00, i11, i01]:
+					st.set_normal(nrms[k])
+					st.set_color(cols[k])
+					st.set_uv(uvs[k])
+					st.add_vertex(pts[k])
+		var floor_mi := MeshInstance3D.new()
+		floor_mi.name = "SwampLayoutTerrain"
+		floor_mi.mesh = st.commit()
+		floor_mi.material_override = _swamp_floor_layout_material()
+		floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(floor_mi)
+		tris += _mesh_tris(floor_mi.mesh)
+		draws += 1
+
+		# 2. Cutaway Mossy Mountains v6 Walls (yaw locked to camera-facing +45 +- 20 deg + mirrored ~!) + Mossy Stalagmites!
+		var moss_rock_mat := _bog_moss_rock_material()
+		var rock_specs: Array = []
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_val * 193 + lvl * 37
+
+		var portal_clear := {}
+		for pc: Vector2i in [up_cell, down_cell]:
+			if pc.x > -900000:
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						portal_clear[pc + Vector2i(dx, dy)] = true
+
+		for gy in gh:
+			for gx in gw:
+				var c := base + Vector2i(gx, gy)
+				var ws := int(wall_state.get(c, 2))
+				if ws == 0:
+					continue
+				var wd := float(wall_dist.get(c, 9.0))
+				if wd > 1.55:
+					continue
+				var p2: Vector2 = to_world.call(c)
+				if ws == 2:
+					# Tall mossy back wall (strictly on -X / -Z sides of floor — cutaway flags = 2.0 so crests never block rooms!)
+					if (gx + gy) % 2 == 0 or wd <= 1.05:
+						var mir := rng.randf() < 0.5
+						var pid := ("mk_outcrop_a" if rng.randf() < 0.65 else "mk_boulder_a") + (Mountains3D.MIRROR if mir else "")
+						var yaw_d := 45.0 + rng.randf_range(-18.0, 18.0)
+						var sc := rng.randf_range(0.42, 0.56) if pid.begins_with("mk_outcrop") else rng.randf_range(0.88, 1.18)
+						var h_sc := sc * (rng.randf_range(0.82, 1.02) if pid.begins_with("mk_outcrop") else rng.randf_range(1.15, 1.45))
+						rock_specs.append([pid, false, Vector3(p2.x + rng.randf_range(-0.18, 0.18), -0.06, p2.y + rng.randf_range(-0.18, 0.18)), Vector3(0, yaw_d, 0), Vector3(sc, h_sc, sc), moss_rock_mat, 2.0])
+				else:
+					# Low broken mossy foreground rim (hides ZERO floor tiles!)
+					if wd <= 1.15 and ((gx * 3 + gy * 5) % 2 == 0):
+						var mir := rng.randf() < 0.5
+						var bpid: String = ["mk_boulder_c", "mk_boulder_d", "mk_rubble_a"][(gx + gy) % 3] + (Mountains3D.MIRROR if mir else "")
+						var yaw_d := 45.0 + rng.randf_range(-18.0, 18.0)
+						var sc := rng.randf_range(0.48, 0.68)
+						rock_specs.append([bpid, false, Vector3(p2.x + rng.randf_range(-0.15, 0.15), -0.04, p2.y + rng.randf_range(-0.15, 0.15)), Vector3(0, yaw_d, 0), Vector3(sc, sc * 0.56, sc), moss_rock_mat, 2.0])
+
+		# 3. Map Real `bog_props` (braziers, gibbets, boardwalks, stalagmites, rot fungi) + glowing mushroom bouquets!
+		var bog_candles_mat := _atlas_tinted_mat("cr_furnish", Color(0.98, 0.86, 0.64), 0.14, Vector3(0.08, 0.07, 0.05), Vector3(0.45, 0.24, 0.07))
+		var plank_wood_mat := _bog_wood_material(Color(0.42, 0.36, 0.29), 0.48, Vector3(0.28, 0.30, 0.28), false, Color(0.09, 0.19, 0.065))
+		var rack_wood_mat := _bog_wood_material(Color(0.50, 0.41, 0.31), 0.38, Vector3(0.30, 0.32, 0.30), false)
+		var sk_em_3 := SwampKit.glowing("shroom_3", Vector3(0.08, 1.24, 0.84), Vector3(0.07, 0.52, 0.40), 1.48, 0.16)
+		var sk_cyan_1 := SwampKit.glowing("shroom_1", Vector3(0.06, 1.18, 1.28), Vector3(0.06, 0.48, 0.56), 1.48, 0.18)
+		var sk_purp_3 := SwampKit.glowing("shroom_3", Vector3(0.72, 0.14, 1.38), Vector3(0.32, 0.09, 0.60), 1.48, 0.18)
+		var sk_fern := _bog_wood_material(Color(0.085, 0.165, 0.072), 0.42, Vector3(0.14, 0.20, 0.14), false)
+		var sk_lily := _bog_wood_material(Color(0.20, 0.42, 0.14), 0.0, Vector3(0.24, 0.34, 0.22), false)
+		var m_s1 := SwampKit.model("shroom_1_small")
+		var m_s3 := SwampKit.model("shroom_3_small")
+		var m_fern := SwampKit.model("fern")
+		var flora: Array = []
+		var light_candidates: Array = []
+
+		for bp: Dictionary in lay.get("bog_props", []):
+			var c: Vector2i = bp.cell
+			var p2: Vector2 = to_world.call(c)
+			var kind := String(bp.kind)
+			if kind == "bog_stalagmite_tall":
+				var spid := "mi_rock_stalag_a" if rng.randf() < 0.5 else "mi_rock_stalag_b"
+				rock_specs.append([spid, false, Vector3(p2.x, 0.18, p2.y), Vector3(0, rng.randf_range(0, 360), 0), Vector3.ONE * rng.randf_range(0.75, 1.08), moss_rock_mat, 6.0])
+			elif kind == "bog_iron_brazier":
+				var bpos := Vector3(p2.x, 0.26, p2.y)
+				rock_specs.append(["cr_candle_cluster", false, bpos, Vector3(0, rng.randf_range(0, 360), 0), Vector3.ONE * 1.18, bog_candles_mat, 0.0])
+				var fl := Fx3D.make("flame", bpos + Vector3(0.0, 0.30, 0.0), 0.16)
+				root.add_child(fl)
+				flames.append({"node": fl, "power": 0.96, "dice": rng.randf()})
+				draws += 1
+				light_candidates.append([p2, Color(1.0, 0.50, 0.14) * 3.0, 5.2, 0.95, "fire"])
+			elif kind == "bog_gibbet_post":
+				var r_res := _place_blair_witch_rack(root, Vector3(p2.x, 0.22, p2.y), deg_to_rad(45.0 + rng.randf_range(-25, 25)), rack_wood_mat)
+				tris += int(r_res.tris)
+				draws += int(r_res.draws)
+				swayers.append_array(r_res.swayers)
+			elif kind == "bog_plank_walkway":
+				var bmi := MeshInstance3D.new()
+				bmi.mesh = _make_bog_boardwalk_mesh()
+				bmi.position = Vector3(p2.x, 0.14, p2.y)
+				bmi.scale = Vector3(0.45, 0.65, 0.42)
+				bmi.rotation = Vector3(0, deg_to_rad(0.0 if (c.x + c.y) % 2 == 0 else 90.0), 0)
+				bmi.material_override = plank_wood_mat
+				bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				root.add_child(bmi)
+				tris += _mesh_tris(bmi.mesh)
+				draws += 1
+			elif kind == "bog_rot_fungi":
+				var is_purp := rng.randf() < 0.42
+				var smat := sk_purp_3 if is_purp else sk_em_3
+				flora.append([m_s3, smat, Vector3(p2.x, 0.22, p2.y), Vector3(0, rng.randf_range(0, 360), 0), Vector3.ONE * rng.randf_range(0.65, 0.92)])
+				flora.append([m_s1, sk_cyan_1 if not is_purp else sk_purp_3, Vector3(p2.x + 0.30, 0.21, p2.y - 0.22), Vector3(0, rng.randf_range(0, 360), 0), Vector3.ONE * 0.48])
+				var lc := Color(0.60, 0.16, 1.0) * 2.6 if is_purp else Color(0.08, 0.96, 0.56) * 2.8
+				light_candidates.append([p2, lc, 4.8, 0.96, "pulse"])
+
+		# Guaranteed glowing mushroom bouquet & ferns around EVERY room perimeter so every chamber glows like Swamp Cave v21!
+		for ri in rooms.size():
+			var r: Rect2i = rooms[ri]
+			var is_boss := boss_room.has_area() and r == boss_room
+			var anchors: Array[Vector2i] = [
+				Vector2i(r.position.x, r.position.y),
+				Vector2i(r.end.x - 1, r.position.y),
+				Vector2i(r.position.x, r.end.y - 1),
+			]
+			if is_boss:
+				anchors.append(Vector2i(r.end.x - 1, r.end.y - 1))
+			for ai in anchors.size():
+				var ac: Vector2i = anchors[ai]
+				if not fc.has(ac) or portal_clear.has(ac):
+					continue
+				var ap2: Vector2 = to_world.call(ac)
+				var is_purp := ((ri + ai) % 2 == 1)
+				var smat := sk_purp_3 if is_purp else (sk_em_3 if ai == 0 else sk_cyan_1)
+				flora.append([m_s3, smat, Vector3(ap2.x, 0.22, ap2.y), Vector3(0, rng.randf_range(0, 360), 0), Vector3.ONE * rng.randf_range(0.72, 0.96)])
+				flora.append([m_s1, sk_cyan_1 if not is_purp else sk_purp_3, Vector3(ap2.x + 0.34, 0.21, ap2.y + 0.22), Vector3(0, rng.randf_range(0, 360), 0), Vector3.ONE * 0.54])
+				flora.append([m_fern, sk_fern, Vector3(ap2.x - 0.35, 0.20, ap2.y + 0.28), Vector3(0, rng.randf_range(0, 360), 0), Vector3.ONE * 0.82])
+				var hmi := MeshInstance3D.new()
+				var hq := QuadMesh.new()
+				hq.size = Vector2(1.45, 1.45)
+				hmi.mesh = hq
+				hmi.position = Vector3(ap2.x, 0.85, ap2.y)
+				hmi.material_override = SwampKit.air(Vector3(0.42, 0.14, 0.64) if is_purp else Vector3(0.08, 0.54, 0.52))
+				hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				root.add_child(hmi)
+				tris += 2
+				draws += 1
+				if ai == 0 or is_boss:
+					var lc := Color(0.60, 0.16, 1.0) * 2.6 if is_purp else Color(0.08, 0.96, 0.68) * 2.9
+					light_candidates.append([ap2, lc, 5.4 if is_boss else 4.8, 0.98, "pulse"])
+
+		# Floating lily pads on shallow bog water cells
+		for c: Vector2i in fc:
+			if String(floor_kind.get(c, "")) == "water" and posmod(hash([c.x, c.y, seed_val]), 3) == 0:
+				var wp2: Vector2 = to_world.call(c)
+				flora.append([SwampKit.growth("lily", posmod(c.x + c.y, 3)), sk_lily, Vector3(wp2.x, 0.11, wp2.y), Vector3(0, rng.randf_range(0, 360), 0), Vector3.ONE * 0.95])
+
+		# 4. Real Level Portals snapped cleanly against each portal room's camera-visible back cavern wall (-X or -Z)!
+		var snap_back_wall := func(start_c: Vector2i) -> Dictionary:
+			var best_c := start_c
+			var best_yaw := 0.0
+			var best_d := 999
+			for dy in range(-5, 3):
+				for dx in range(-5, 3):
+					var c := start_c + Vector2i(dx, dy)
+					if not fc.has(c):
+						continue
+					var wall_z := (not fc.has(c + Vector2i(0, -1))) and fc.has(c + Vector2i(0, 1))
+					var wall_x := (not fc.has(c + Vector2i(-1, 0))) and fc.has(c + Vector2i(1, 0))
+					if wall_z or wall_x:
+						var d := dx * dx + dy * dy
+						if d < best_d:
+							best_d = d
+							best_c = c
+							best_yaw = 0.0 if wall_z else PI * 0.5
+			return {"cell": best_c, "yaw": best_yaw}
+
+		if up_cell.x > -900000:
+			var u_snap: Dictionary = snap_back_wall.call(up_cell)
+			var up_p2: Vector2 = to_world.call(u_snap.cell as Vector2i)
+			var up_kind := "entrance" if lvl == 1 else "up"
+			var pfx_u := _place_swamp_portal_fx(root, Vector3(up_p2.x, 0.25, up_p2.y), float(u_snap.yaw), up_kind, 0.68)
+			tris += int(pfx_u.tris)
+			draws += int(pfx_u.draws)
+			var u_col := Color(1.0, 0.96, 0.72) * 4.4 if lvl == 1 else Color(1.0, 0.76, 0.42) * 3.4
+			light_candidates.push_front([up_p2, u_col, 6.2 if lvl == 1 else 5.2, 1.15, "pulse"])
+
+		if down_cell.x > -900000:
+			var d_snap: Dictionary = snap_back_wall.call(down_cell)
+			var dn_p2: Vector2 = to_world.call(d_snap.cell as Vector2i)
+			var pfx_d := _place_swamp_portal_fx(root, Vector3(dn_p2.x, 0.25, dn_p2.y), float(d_snap.yaw), "down", 0.68)
+			tris += int(pfx_d.tris)
+			draws += int(pfx_d.draws)
+			light_candidates.push_front([dn_p2, Color(0.06, 0.90, 0.80) * 3.2, 5.4, 1.10, "pulse"])
+
+		var rp_added := _place_props(root, rock_specs)
+		tris += int(rp_added.tris)
+		draws += int(rp_added.draws)
+		var sf_added := _place_mesh_specs(root, flora)
+		tris += int(sf_added.tris)
+		draws += int(sf_added.draws)
+
+		# Register up to 24 LightGrid pools cleanly (respecting 32-light cap!)
+		var max_lights := mini(light_candidates.size(), 24)
+		for li in max_lights:
+			var ls: Array = light_candidates[li]
+			var lid := -1
+			if grid != null:
+				lid = grid.add(ls[0], ls[1], float(ls[2]), float(ls[3]), 0.92)
+			lights.append({
+				"id": lid, "base_color": ls[1], "mode": ls[4], "speed": 1.2,
+				"dice": _det_float(["bog_ly", lvl, li]),
+			})
+
+	var entry := {
+		"style": "swamp_cave", "level": lvl, "node": root, "grid": grid, "lights": lights,
+		"flames": flames, "swayers": swayers, "tris": tris, "draws": draws,
+		"center": Vector3(center_w.x, 0.30, center_w.y),
+		"up_world": Vector3((to_world.call(up_cell) as Vector2).x, 0.26, (to_world.call(up_cell) as Vector2).y) if up_cell.x > -900000 else Vector3(center_w.x, 0.26, center_w.y),
+		"down_world": Vector3((to_world.call(down_cell) as Vector2).x, 0.26, (to_world.call(down_cell) as Vector2).y) if down_cell.x > -900000 else Vector3(center_w.x, 0.26, center_w.y),
+		"boss_world": Vector3((to_world.call(boss_room.get_center()) as Vector2).x, 0.26, (to_world.call(boss_room.get_center()) as Vector2).y) if boss_room.has_area() else Vector3(center_w.x, 0.26, center_w.y),
+		"missing_models": missing_models_for("swamp_cave"),
+	}
+	_rooms.append(entry)
+	return entry
+
+
 # --- SAMPLE ROOM 2: CORRUPTED OASIS v21 (S5-14 — Ground-Up Wide Open Desert Canyon Arena matching Reference Art!) ---
 
 func build_corrupted_oasis_room(grid: LightGrid, seed_val: int = 7) -> Dictionary:
@@ -687,15 +1660,15 @@ func build_corrupted_oasis_room(grid: LightGrid, seed_val: int = 7) -> Dictionar
 	var tris := 0
 	var draws := 0
 
-	var cry_ur_2d := _scr(2.85, -2.75)
-	var cry_mr_2d := _scr(3.15, 2.25)
-	var cry_back_2d := _scr(2.25, -7.25)
-	var cry_ul_2d := _scr(-2.45, -1.55)
-	var cry_ll_2d := _scr(-3.45, 4.75)
+	var cry_ur_2d := _scr(2.65, -2.55)
+	var cry_mr_2d := _scr(3.05, 2.35)
+	var cry_back_2d := _scr(2.15, -6.95)
+	var cry_ul_2d := _scr(-2.75, -1.35)
+	var cry_ll_2d := _scr(-3.05, 4.65)
 
 	if _live:
-		# 1. Bespoke 96x96 HUGE Wide-Open Sun-Baked Sandstone Canyon Arena (~7.2 units wide flat walkable sand floor!).
-		var floor_mi := _build_sculpted_terrain(96, 12.5, 19.5, func(sx: float, sy: float) -> Dictionary:
+		# 1. Bespoke 96x96 Wide-Open Sun-Drenched Desert Canyon Arena (~7.6 units wide walkable golden sand floor!).
+		var floor_mi := _build_sculpted_terrain(96, 13.0, 20.0, func(sx: float, sy: float) -> Dictionary:
 			var s := _oasis_surface(sx, sy)
 			var ao := _oasis_contact_ao(sx, sy)
 			return {"h": float(s.h), "col": Color(float(s.bank), float(s.corrupt), 0.0, ao)}
@@ -707,135 +1680,171 @@ func build_corrupted_oasis_room(grid: LightGrid, seed_val: int = 7) -> Dictionar
 		tris += _mesh_tris(floor_mi.mesh)
 		draws += 1
 
-		# 2. Smooth Broad Diagonal Canyon-Rim Shadow Casters (ONE wide sweeping sunlit desert shaft — ZERO cramped slit!).
-		var ov_mi := _make_canyon_overhang_shadows()
-		ov_mi.name = "CanyonSkylightOverhangShadow"
-		root.add_child(ov_mi)
-
-		# 3. Massive Stepped Flat-Topped Sandstone Mesa Rim Cliffs (pulled WIDE BACK to sx = +-6.0..7.2 so dungeon feels HUGE!)
-		#    + Signature Broad Upper-Right Overhang Plateau + Open-Arena Sunlit Boulder Islands!
+		# 2. Authentic Desert Mountain Canyon Walls (100% camera-facing Mountains v6 mk_* + mirrored ~ pieces, yaw 28..62 deg,
+		#    ZERO open backs, ZERO artificial floating shadow bands!) + Real Fluted Desert Sandstone Stalagmites (`mi_rock_stalag_a/b`)!
 		var rock_mat := _oasis_canyon_rock_material()
 		var bone_mat := _oasis_bone_material()
 
 		var props: Array = []
-		# Distant Upper Canyon Pass Flanking Cliffs (solid monolithic sandstone canyon walls — ZERO sky gaps!).
+		# Distant Upper Canyon Bend Desert Mountain Cliffs (curves naturally into sunlit golden desert haze — ZERO flat runway!)
 		for bk: Array in [
-			["mk_buttress_b", -5.8, -11.4, -0.75, 24, Vector3(0.84, 0.78, 0.76)],
-			["mk_outcrop_a", -3.9, -13.4, -0.65, 42, Vector3(1.20, 1.15, 1.08)],
-			["mk_buttress_b", 4.4, -11.6, -0.75, -48, Vector3(0.92, 0.82, 0.84)],
-			["mk_outcrop_a", 6.2, -9.8, -0.65, -62, Vector3(1.28, 1.20, 1.16)],
-			["mk_outcrop_a", 5.2, -7.8, -0.65, -28, Vector3(1.24, 1.12, 1.12)],
-			["mk_boulder_a", 4.8, -9.2, 0.15, -36, Vector3(1.65, 1.15, 1.55)],
+			["mk_buttress_b", -5.8, -11.8, -0.70, 36, Vector3(0.92, 0.90, 0.82)],
+			["mk_outcrop_a", -3.4, -14.2, -0.58, 42, Vector3(1.28, 1.24, 1.14)],
+			["mk_buttress_b~", 4.6, -11.8, -0.70, 54, Vector3(0.96, 0.92, 0.86)],
+			["mk_outcrop_a~", 6.0, -9.6, -0.60, 48, Vector3(1.26, 1.22, 1.14)],
+			["mk_outcrop_a~", 5.2, -7.2, -0.60, 52, Vector3(1.20, 1.12, 1.08)],
+			# Curving distant right-shoulder canyon wall turning the far pass gracefully!
+			["mk_outcrop_a~", 2.4, -14.8, -0.56, 50, Vector3(1.32, 1.22, 1.18)],
+			["mk_boulder_a~", 0.2, -13.6, -0.22, 46, Vector3(1.25, 0.86, 1.18)],
+			["mk_boulder_b", -1.4, -11.4, -0.18, 38, Vector3(0.98, 0.66, 0.92)],
 		]:
 			var p2 := _scr(float(bk[1]), float(bk[2]))
 			props.append([bk[0], false, Vector3(p2.x, _oasis_y(float(bk[1]), float(bk[2])) + float(bk[3]), p2.y), Vector3(0, float(bk[4]), 0), bk[5], rock_mat])
 
-		# Outer Left Stepped Sandstone Mesa Wall (pulled wide back to sx = -6.2..-7.0 — wide open breathing room!).
+		# Outer Left Monumental Desert Mountain Rim (bowed WIDE OUT in mid-arena for a truly open desert oasis cavern!)
 		for lf: Array in [
-			["mk_outcrop_a", -6.45, -7.8, -0.65, 34, Vector3(1.10, 1.05, 0.98)],
-			["mk_buttress_b", -6.75, -3.4, -0.75, 52, Vector3(0.66, 0.62, 0.58)],
-			["mk_outcrop_a", -6.55, 1.2, -0.65, 28, Vector3(1.08, 1.00, 0.96)],
-			["mk_buttress_a", -6.65, 5.8, -0.70, 62, Vector3(0.66, 0.58, 0.58)],
-			["mk_outcrop_a", -6.05, 10.4, -0.60, 40, Vector3(1.12, 0.96, 1.00)],
-			["mk_boulder_a", -4.65, 13.4, -0.35, 24, Vector3(1.35, 0.88, 1.30)],
-			# Stepped flat-topped foreground lower-left mesa shelf (exact bottom-left & bottom-right ref framing!)
-			["mk_boulder_a", -4.85, 8.85, -0.18, 18, Vector3(1.32, 0.78, 1.22)],
-			["mk_boulder_b", -4.75, 5.45, -0.22, -32, Vector3(1.16, 0.72, 1.08)],
+			["mk_outcrop_a", -6.65, -8.4, -0.62, 34, Vector3(1.18, 1.32, 1.06)],
+			["mk_buttress_b", -7.55, -3.4, -0.72, 42, Vector3(0.76, 0.82, 0.68)],
+			["mk_outcrop_a", -7.35, 1.6, -0.62, 38, Vector3(1.18, 1.26, 1.06)],
+			["mk_buttress_a", -7.35, 6.4, -0.68, 46, Vector3(0.74, 0.72, 0.66)],
+			["mk_outcrop_a", -6.35, 11.0, -0.58, 40, Vector3(1.18, 1.08, 1.04)],
+			["mk_boulder_a", -4.95, 13.8, -0.30, 38, Vector3(1.42, 0.92, 1.34)],
+			# Stepped flat-topped foreground lower-left sandstone mesa shelf
+			["mk_boulder_a", -5.25, 9.15, -0.16, 42, Vector3(1.36, 0.82, 1.26)],
+			["mk_boulder_b", -5.35, 5.55, -0.20, 48, Vector3(1.22, 0.78, 1.14)],
 		]:
 			var p2 := _scr(float(lf[1]), float(lf[2]))
 			props.append([lf[0], false, Vector3(p2.x, _oasis_y(float(lf[1]), float(lf[2])) + float(lf[3]), p2.y), Vector3(0, float(lf[4]), 0), lf[5], rock_mat])
 
-		# Outer Right Canyon Rim + SIGNATURE MASSIVE FLAT-TOPPED UPPER-RIGHT SANDSTONE OVERHANG PLATEAU (exact Top-Left ref!).
+		# Outer Right Monumental Desert Mountain Rim (bowed wide out + mirrored ~ pieces, yaw 44..60 deg — ZERO open backs!)
+		# + SIGNATURE MASSIVE UPPER-RIGHT SANDSTONE OVERHANG PLATEAU (exact Top-Left & Top-Right ref panels!)
 		for rf: Array in [
-			["mk_outcrop_a", 6.35, -7.2, -0.65, -42, Vector3(1.12, 1.06, 1.00)],
-			["mk_buttress_b", 6.45, -2.4, -0.75, -56, Vector3(0.70, 0.64, 0.60)],
-			["mk_outcrop_a", 6.65, 2.6, -0.65, -34, Vector3(1.10, 0.98, 0.98)],
-			["mk_buttress_a", 6.60, 7.2, -0.70, -64, Vector3(0.68, 0.58, 0.58)],
-			["mk_outcrop_a", 5.85, 11.4, -0.60, -36, Vector3(1.12, 0.92, 1.00)],
-			["mk_boulder_a", 4.55, 13.8, -0.35, -42, Vector3(1.32, 0.84, 1.28)],
-			# SIGNATURE BROAD FLAT-TOPPED UPPER-RIGHT OVERHANG SHELF (jutting cleanly over the ruby alcove!)
-			["mk_boulder_a", 4.55, -3.55, 0.72, -24, Vector3(1.75, 0.88, 1.55)],
-			["mk_boulder_b", 4.75, -1.05, 0.68, 32, Vector3(1.65, 0.82, 1.48)],
-			["mk_boulder_c", 4.35, -5.25, 0.55, -48, Vector3(1.45, 0.76, 1.38)],
-			# Stepped lower-right canyon rim shelf
-			["mk_boulder_a", 4.95, 5.25, -0.16, -28, Vector3(1.28, 0.76, 1.18)],
-			["mk_boulder_c", 4.65, 8.95, -0.18, 44, Vector3(1.24, 0.72, 1.15)],
+			["mk_outcrop_a~", 6.65, -7.2, -0.62, 54, Vector3(1.20, 1.28, 1.08)],
+			["mk_buttress_b~", 7.35, -2.0, -0.72, 48, Vector3(0.78, 0.80, 0.68)],
+			["mk_outcrop_a~", 7.35, 3.0, -0.62, 52, Vector3(1.18, 1.18, 1.06)],
+			["mk_buttress_a~", 7.15, 7.8, -0.68, 46, Vector3(0.74, 0.70, 0.64)],
+			["mk_outcrop_a~", 6.15, 11.8, -0.58, 50, Vector3(1.18, 1.02, 1.04)],
+			["mk_boulder_a~", 4.75, 13.8, -0.30, 52, Vector3(1.38, 0.88, 1.30)],
+			# SIGNATURE BROAD FLAT-TOPPED UPPER-RIGHT DESERT MOUNTAIN OVERHANG SHELF (jutting cleanly over ruby alcove!)
+			["mk_outcrop_a~", 5.35, -3.45, 0.42, 48, Vector3(1.08, 0.72, 1.04)],
+			["mk_boulder_a~", 4.65, -3.65, 0.68, 52, Vector3(1.88, 0.90, 1.64)],
+			["mk_boulder_b~", 4.85, -1.05, 0.62, 44, Vector3(1.72, 0.84, 1.54)],
+			["mk_boulder_c~", 4.55, -5.35, 0.50, 56, Vector3(1.52, 0.78, 1.42)],
+			# Stepped lower-right desert canyon rim shelf
+			["mk_boulder_a~", 5.35, 5.45, -0.14, 48, Vector3(1.30, 0.80, 1.22)],
+			["mk_boulder_c~", 5.05, 9.15, -0.16, 42, Vector3(1.26, 0.76, 1.18)],
 		]:
 			var p2 := _scr(float(rf[1]), float(rf[2]))
 			props.append([rf[0], false, Vector3(p2.x, _oasis_y(float(rf[1]), float(rf[2])) + float(rf[3]), p2.y), Vector3(0, float(rf[4]), 0), rf[5], rock_mat])
 
-		# Sculptural Multi-Boulder Clusters: Dense 8-Boulder Dead-Tree Mound + Chunky Open-Arena Rock Formations!
+		# SCULPTED DESERT MOUNTAIN STALAGMITES & HOODOO SPIRES (100% real Desert Mountain mk_outcrop_a / mk_buttress_b / mk_boulder
+		# narrowed into jagged fractured sandstone spires — ZERO smooth low-poly traffic cones!)
+		for stg: Array in [
+			# Upper-left shadowed canyon alcove & torch niche Desert Mountain stalagmite spires!
+			["mk_buttress_b", -4.45, -6.45, -0.25, 38, Vector3(0.24, 0.36, 0.24)],
+			["mk_outcrop_a", -5.05, -5.25, -0.20, 44, Vector3(0.36, 0.72, 0.36)],
+			["mk_outcrop_a~", -3.75, -7.85, -0.20, 50, Vector3(0.32, 0.64, 0.32)],
+			# Framing the gnarled dead-tree boulder mound & mid-left wall skirt!
+			["mk_outcrop_a", -4.35, -2.25, -0.20, 40, Vector3(0.38, 0.68, 0.38)],
+			["mk_buttress_b", -4.85, 1.75, -0.24, 36, Vector3(0.24, 0.34, 0.24)],
+			["mk_outcrop_a~", -4.65, 6.75, -0.20, 48, Vector3(0.36, 0.64, 0.36)],
+			# Upper-right overhang & ruby crystal alcove Desert Mountain stalagmite spires!
+			["mk_buttress_b~", 4.25, -5.95, -0.24, 52, Vector3(0.25, 0.36, 0.25)],
+			["mk_outcrop_a~", 3.95, -3.15, -0.20, 46, Vector3(0.34, 0.62, 0.34)],
+			["mk_buttress_b~", 4.65, -0.35, -0.24, 50, Vector3(0.24, 0.34, 0.24)],
+			["mk_outcrop_a", 4.35, 2.05, -0.20, 42, Vector3(0.34, 0.64, 0.34)],
+			["mk_outcrop_a~", 4.65, 3.95, -0.20, 54, Vector3(0.36, 0.66, 0.36)],
+			["mk_outcrop_a~", 4.25, 7.25, -0.20, 48, Vector3(0.32, 0.58, 0.32)],
+			# Distant sunlit upper canyon pass Desert Mountain hoodoo pillars + compact open-arena rock spires!
+			["mk_outcrop_a~", 2.05, -10.95, -0.22, 50, Vector3(0.38, 0.72, 0.38)],
+			["mk_outcrop_a", -1.95, -10.35, -0.22, 38, Vector3(0.34, 0.66, 0.34)],
+			["mk_boulder_b", 2.15, 4.35, -0.14, 44, Vector3(0.46, 0.88, 0.46)],
+			["mk_boulder_a~", -0.82, 7.25, -0.14, 48, Vector3(0.42, 0.82, 0.42)],
+		]:
+			var p2 := _scr(float(stg[1]), float(stg[2]))
+			props.append([stg[0], false, Vector3(p2.x, _oasis_y(float(stg[1]), float(stg[2])) + float(stg[3]), p2.y), Vector3(0, float(stg[4]), 0), stg[5], rock_mat])
+
+		# Grounded Desert Rock Piles anchoring crystal crevices & stalagmite feet!
+		for rp_i: Array in [
+			["st_rock_pile_a", 3.45, -2.55, -0.08, 32, Vector3(1.08, 0.94, 1.08)],
+			["st_rock_pile_b", -3.55, 4.45, -0.08, -42, Vector3(1.08, 0.94, 1.08)],
+			["st_rock_pile_a", 3.65, 2.55, -0.08, 114, Vector3(1.05, 0.90, 1.05)],
+			["st_rock_pile_b", -2.85, -3.55, -0.08, 64, Vector3(1.05, 0.90, 1.05)],
+		]:
+			var p2 := _scr(float(rp_i[1]), float(rp_i[2]))
+			props.append([rp_i[0], false, Vector3(p2.x, _oasis_y(float(rp_i[1]), float(rp_i[2])) + float(rp_i[3]), p2.y), Vector3(0, float(rp_i[4]), 0), rp_i[5], rock_mat, 4.0])
+
+		# Sculptural Multi-Boulder Clusters (camera-facing mk_boulder_a..d & ~ + mk_rubble_a scree aprons!):
 		for bd: Array in [
-			# Dense overlapping 8-boulder sandstone mound cradling the gnarled upright desert tree roots (exact Top-Left ref!)
-			["mk_boulder_a", -3.10, -2.75, -0.16, 18, Vector3(1.04, 0.78, 1.00)],
-			["mk_boulder_b", -2.35, -3.75, -0.14, -42, Vector3(0.84, 0.60, 0.80)],
-			["mk_boulder_c", -1.35, -3.35, -0.14, 64, Vector3(0.64, 0.44, 0.62)],
-			["mk_boulder_d", -2.75, -1.75, -0.14, -28, Vector3(0.68, 0.46, 0.66)],
-			["mk_boulder_c", -1.25, -2.15, -0.14, 42, Vector3(0.54, 0.36, 0.54)],
-			["mk_boulder_d", -3.25, -1.05, -0.12, 28, Vector3(0.64, 0.44, 0.62)],
-			["mk_boulder_b", -2.05, -2.65, -0.18, 84, Vector3(0.72, 0.48, 0.70)],
-			["mk_boulder_d", -1.65, -1.65, -0.12, -52, Vector3(0.46, 0.32, 0.44)],
+			# Dense overlapping Desert Mountain boulder ring cradling the gnarled dead-tree root crown (exact Top-Left ref!)
+			["mk_boulder_a", -3.25, -2.65, -0.16, 36, Vector3(1.12, 0.84, 1.08)],
+			["mk_boulder_b~", -2.45, -3.65, -0.14, 52, Vector3(0.88, 0.64, 0.84)],
+			["mk_boulder_c", -1.45, -3.15, -0.14, 44, Vector3(0.68, 0.46, 0.66)],
+			["mk_boulder_d~", -2.85, -1.75, -0.14, 38, Vector3(0.72, 0.48, 0.68)],
+			["mk_boulder_c", -1.55, -1.95, -0.12, 50, Vector3(0.58, 0.38, 0.56)],
+			["mk_boulder_d", -2.25, -1.55, -0.10, 42, Vector3(0.52, 0.34, 0.50)],
+			["mk_rubble_a", -1.95, -1.45, -0.06, 46, Vector3(1.05, 0.92, 1.05)],
 			# Chunky Multi-Stone Open-Arena Formation #1 (mid-lower-right, matches Top-Left & Top-Right ref boulder clusters!)
-			["mk_boulder_a", 1.65, 4.15, -0.16, 26, Vector3(0.86, 0.58, 0.82)],
-			["mk_boulder_b", 2.35, 4.65, -0.14, 62, Vector3(0.62, 0.44, 0.60)],
-			["mk_boulder_d", 1.02, 4.55, -0.12, -48, Vector3(0.50, 0.36, 0.48)],
-			["mk_boulder_c", 1.85, 3.45, -0.12, -18, Vector3(0.44, 0.30, 0.44)],
+			["mk_boulder_a~", 1.65, 4.15, -0.16, 48, Vector3(0.86, 0.58, 0.82)],
+			["mk_boulder_b", 2.35, 4.65, -0.14, 38, Vector3(0.62, 0.44, 0.60)],
+			["mk_boulder_d", 1.02, 4.55, -0.12, 54, Vector3(0.50, 0.36, 0.48)],
+			["mk_rubble_a", 1.55, 4.85, -0.06, 42, Vector3(0.85, 0.78, 0.85)],
 			# Chunky Multi-Stone Open-Arena Formation #2 (lower-center-left rocky mound with dry scrub!)
-			["mk_boulder_b", -0.45, 7.15, -0.16, -24, Vector3(0.88, 0.60, 0.84)],
-			["mk_boulder_c", -1.18, 7.55, -0.14, -58, Vector3(0.64, 0.44, 0.62)],
-			["mk_boulder_d", 0.28, 7.65, -0.12, 44, Vector3(0.52, 0.36, 0.50)],
-			["mk_boulder_d", -0.68, 6.45, -0.12, 112, Vector3(0.42, 0.28, 0.40)],
+			["mk_boulder_b", -0.45, 7.15, -0.16, 40, Vector3(0.86, 0.58, 0.82)],
+			["mk_boulder_c~", -1.18, 7.55, -0.14, 52, Vector3(0.64, 0.44, 0.62)],
+			["mk_boulder_d", 0.28, 7.65, -0.12, 46, Vector3(0.52, 0.36, 0.50)],
+			["mk_rubble_a~", -0.42, 7.85, -0.06, 48, Vector3(0.82, 0.75, 0.82)],
 			# Chunky Multi-Stone Formation #3 (mid-right beside the crystal alcove)
-			["mk_boulder_c", 2.55, 0.75, -0.14, 52, Vector3(0.76, 0.52, 0.74)],
-			["mk_boulder_d", 2.08, 1.35, -0.12, -34, Vector3(0.48, 0.34, 0.48)],
-			["mk_boulder_b", 3.15, 0.25, -0.16, -68, Vector3(0.72, 0.52, 0.70)],
-			# Grounding boulders framing the upper-right overhang & mid-right crystal alcoves
-			["mk_boulder_b", 3.65, -4.35, -0.16, -36, Vector3(0.96, 0.72, 0.94)],
-			["mk_boulder_c", 3.55, -1.65, -0.14, 48, Vector3(0.84, 0.60, 0.82)],
-			["mk_boulder_d", 2.25, -4.85, -0.14, -22, Vector3(0.62, 0.46, 0.60)],
-			["mk_boulder_a", 3.85, 2.35, -0.16, -44, Vector3(0.90, 0.68, 0.88)],
-			["mk_boulder_b", 3.65, 3.85, -0.14, 34, Vector3(0.82, 0.60, 0.80)],
-			# Grounding boulders along left rim & framing the ancient beast ribcage
-			["mk_boulder_c", -3.95, 0.85, -0.16, 42, Vector3(0.90, 0.66, 0.88)],
-			["mk_boulder_b", -3.85, 2.55, -0.16, -28, Vector3(0.88, 0.64, 0.86)],
-			["mk_boulder_a", -4.15, 5.15, -0.16, 58, Vector3(0.94, 0.70, 0.92)],
-			["mk_boulder_d", -2.35, 5.25, -0.14, -44, Vector3(0.60, 0.44, 0.58)],
-			["mk_boulder_d", -2.05, 0.45, -0.12, 32, Vector3(0.58, 0.40, 0.56)],
-			# Lower-right & distant upper canyon pass grounding boulders
-			["mk_boulder_b", 1.85, 8.75, -0.14, -38, Vector3(0.82, 0.56, 0.80)],
-			["mk_boulder_d", 1.25, 9.25, -0.12, 52, Vector3(0.48, 0.34, 0.46)],
-			["mk_boulder_c", -2.45, 9.65, -0.16, 26, Vector3(0.88, 0.62, 0.86)],
-			["mk_boulder_a", 2.85, 10.65, -0.16, -48, Vector3(0.92, 0.64, 0.90)],
-			["mk_boulder_d", -2.75, -6.85, -0.16, 34, Vector3(0.88, 0.66, 0.86)],
-			["mk_boulder_b", 3.15, -7.45, -0.16, -46, Vector3(0.92, 0.68, 0.90)],
-			["mk_boulder_c", 1.45, -8.85, -0.14, 24, Vector3(0.74, 0.52, 0.72)],
-			["mk_boulder_d", -1.45, -8.45, -0.14, -52, Vector3(0.70, 0.50, 0.68)],
-			# Extra natural rocky boulder clusters breaking up the distant upper pass & foreground bottom arena!
-			["mk_boulder_b", -0.35, -7.65, -0.14, 38, Vector3(0.68, 0.44, 0.64)],
-			["mk_boulder_d", 0.35, -7.25, -0.12, -26, Vector3(0.42, 0.28, 0.40)],
-			["mk_boulder_c", 0.85, 10.35, -0.14, 64, Vector3(0.72, 0.48, 0.68)],
-			["mk_boulder_d", 0.15, 10.75, -0.12, -44, Vector3(0.44, 0.30, 0.42)],
+			["mk_boulder_c~", 2.55, 0.75, -0.14, 52, Vector3(0.76, 0.52, 0.74)],
+			["mk_boulder_d", 2.08, 1.35, -0.12, 40, Vector3(0.48, 0.34, 0.48)],
+			["mk_boulder_b~", 3.15, 0.25, -0.16, 46, Vector3(0.72, 0.52, 0.70)],
+			# Grounding boulders & rubble aprons framing overhang, alcoves & left ribcage
+			["mk_boulder_b~", 3.65, -4.35, -0.16, 52, Vector3(0.96, 0.72, 0.94)],
+			["mk_boulder_c", 3.55, -1.65, -0.14, 44, Vector3(0.84, 0.60, 0.82)],
+			["mk_boulder_d~", 2.25, -4.85, -0.14, 48, Vector3(0.62, 0.46, 0.60)],
+			["mk_boulder_a~", 3.85, 2.35, -0.16, 50, Vector3(0.90, 0.68, 0.88)],
+			["mk_boulder_b", 3.65, 3.85, -0.14, 42, Vector3(0.82, 0.60, 0.80)],
+			["mk_boulder_c", -3.95, 0.85, -0.16, 38, Vector3(0.90, 0.66, 0.88)],
+			["mk_boulder_b", -3.85, 2.55, -0.16, 46, Vector3(0.88, 0.64, 0.86)],
+			["mk_boulder_a", -4.15, 5.15, -0.16, 42, Vector3(0.94, 0.70, 0.92)],
+			["mk_boulder_d", -2.35, 5.25, -0.14, 52, Vector3(0.60, 0.44, 0.58)],
+			["mk_boulder_d", -2.05, 0.45, -0.12, 38, Vector3(0.58, 0.40, 0.56)],
+			["mk_boulder_b~", 1.85, 8.75, -0.14, 48, Vector3(0.82, 0.56, 0.80)],
+			["mk_boulder_c", -2.45, 9.65, -0.16, 40, Vector3(0.88, 0.62, 0.86)],
+			["mk_boulder_a~", 2.85, 10.65, -0.16, 52, Vector3(0.92, 0.64, 0.90)],
+			# Foreground lower canyon framing boulder islands & rubble aprons (zero bare bottom strip!)
+			["mk_boulder_b", -1.95, 11.35, -0.15, 42, Vector3(0.76, 0.50, 0.72)],
+			["mk_boulder_d~", -1.18, 11.75, -0.12, 50, Vector3(0.46, 0.32, 0.44)],
+			["mk_rubble_a", -1.65, 11.85, -0.06, 44, Vector3(0.85, 0.76, 0.85)],
+			["mk_boulder_c~", 1.75, 11.85, -0.14, 48, Vector3(0.68, 0.46, 0.66)],
+			["mk_rubble_a~", 1.25, 12.15, -0.06, 46, Vector3(0.78, 0.72, 0.78)],
+			["mk_boulder_d", -2.75, -6.85, -0.16, 42, Vector3(0.88, 0.66, 0.86)],
+			["mk_boulder_b~", 3.15, -7.45, -0.16, 48, Vector3(0.92, 0.68, 0.90)],
+			["mk_rubble_a", -3.45, -4.55, -0.06, 44, Vector3(1.05, 0.90, 1.05)],
+			["mk_rubble_a~", 3.35, -3.55, -0.06, 48, Vector3(1.05, 0.90, 1.05)],
+			["mk_rubble_a", -3.55, 2.85, -0.06, 42, Vector3(1.00, 0.88, 1.00)],
+			["mk_rubble_a~", 3.45, 3.15, -0.06, 50, Vector3(1.00, 0.88, 1.00)],
 		]:
 			var p2 := _scr(float(bd[1]), float(bd[2]))
 			props.append([bd[0], false, Vector3(p2.x, _oasis_y(float(bd[1]), float(bd[2])) + float(bd[3]), p2.y), Vector3(0, float(bd[4]), 0), bd[5], rock_mat])
 
-		# 140 Solidly-Embedded Small & Medium Dusty Angular Sandstone Pebbles & Scree Fans across the huge open arena!
+		# 120 Solidly-Embedded Small & Medium Dusty Angular Sandstone Pebbles & Scree Fans across the wide canyon floor!
 		var r_rng := RandomNumberGenerator.new()
 		r_rng.seed = seed_val * 71 + 43
-		for i in 140:
+		for i in 120:
 			var side_s := -1.0 if (i % 2 == 0) else 1.0
-			var sy := lerpf(-10.5, 12.2, float(i) / 139.0) + r_rng.randf_range(-0.55, 0.55)
+			var sy := lerpf(-10.5, 12.2, float(i) / 119.0) + r_rng.randf_range(-0.55, 0.55)
 			var is_in_arena := (i % 4 == 0)
-			var dist_r := r_rng.randf_range(0.55, 2.35) if is_in_arena else r_rng.randf_range(2.25, 4.45)
+			var dist_r := r_rng.randf_range(0.65, 2.45) if is_in_arena else r_rng.randf_range(2.25, 4.45)
 			var sx := _oasis_path_cx(sy) + side_s * dist_r
-			# Keep Hero center & ancient beast ribcage cleanly readable!
-			if Vector2(sx + 0.25, sy - 1.45).length() < 1.10 or Vector2(sx + 3.10, sy - 3.35).length() < 1.15:
+			if Vector2(sx + 0.25, sy - 1.45).length() < 1.15 or Vector2(sx + 3.10, sy - 3.35).length() < 1.15:
 				continue
 			var p2 := _scr(sx, sy)
-			var pid: String = ["mk_boulder_d", "mk_boulder_a", "mk_boulder_c", "mk_boulder_b"][i % 4]
-			var s_sc := r_rng.randf_range(0.10, 0.23) if is_in_arena else r_rng.randf_range(0.16, 0.38)
-			var y_flat := r_rng.randf_range(0.55, 0.82)
-			props.append([pid, false, Vector3(p2.x, _oasis_y(sx, sy) - 0.12, p2.y), Vector3(r_rng.randf_range(-3, 3), r_rng.randf_range(0, 360), r_rng.randf_range(-3, 3)), Vector3(s_sc, s_sc * y_flat, s_sc * r_rng.randf_range(0.84, 1.22)), rock_mat])
+			var use_scree := (i % 3 == 0)
+			var pid: String = ("mi_rock_scree_a" if i % 6 == 0 else "mi_rock_scree_b") if use_scree else (["mk_boulder_d", "mk_boulder_c", "mk_boulder_d~"][i % 3])
+			var s_sc := r_rng.randf_range(0.14, 0.28) if is_in_arena else r_rng.randf_range(0.20, 0.42)
+			var yaw_p := r_rng.randf_range(0, 360) if use_scree else (45.0 + r_rng.randf_range(-18.0, 18.0))
+			props.append([pid, false, Vector3(p2.x, _oasis_y(sx, sy) - 0.10, p2.y), Vector3(0, yaw_p, 0), Vector3(s_sc, s_sc * 0.68, s_sc), rock_mat, 4.0 if use_scree else 0.0])
 
 		# Matte weathered desert horned skull & scattered bones framing the collapsed beast ribcage (mid-left alcove!).
 		var sk_2d := _scr(-2.55, 3.85)
@@ -847,12 +1856,12 @@ func build_corrupted_oasis_room(grid: LightGrid, seed_val: int = 7) -> Dictionar
 		tris += int(p_added.tris)
 		draws += int(p_added.draws)
 
-		# 4. Low, Wide, Horizontally-Sprawling Bonsai Desert Dead-Tree perched atop the sandstone boulder mound (Top-Left ref!)
-		#    + Matte Dusty Burgundy Desiccated Root-Tendrils creeping across the dusty stain!
-		var tree_mat := _bog_wood_material(Color(0.46, 0.36, 0.27), 0.0, Vector3(0.28, 0.185, 0.135), true)
+		# 4. Real tr_bark-textured Gnarled Ancient Desert Bonsai Dead-Tree gripping the Desert Mountain boulder ring (Top-Left ref!)
+		#    + Sculptural 3D Dried-Crimson Corruption Briars & Tendrils bursting from every corruption pocket!
+		var tree_mat := _oasis_dead_tree_material()
 		var tree_mi := MeshInstance3D.new()
 		tree_mi.name = "OasisGnarledDeadTree"
-		tree_mi.mesh = _make_desert_dead_tree_world_mesh(-2.05, -2.55)
+		tree_mi.mesh = _make_desert_dead_tree_world_mesh(-2.35, -2.45)
 		tree_mi.material_override = tree_mat
 		tree_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(tree_mi)
@@ -891,6 +1900,8 @@ func build_corrupted_oasis_room(grid: LightGrid, seed_val: int = 7) -> Dictionar
 			[-2.45, 5.15, 0.94, 74], [2.75, -1.55, 0.88, 18], [1.65, 8.55, 1.00, -14],
 			[-2.15, 9.35, 0.96, 112], [3.15, 3.45, 0.92, -78], [-2.55, -4.25, 0.90, 34],
 			[-1.25, -3.55, 0.84, -64], [2.45, -4.55, 0.86, 88], [0.85, 9.65, 0.90, -32],
+			[-1.65, 11.05, 1.02, 28], [1.45, 11.55, 0.96, -54], [-2.55, 7.65, 0.94, 44],
+			[2.55, 6.85, 0.92, -38], [2.35, -2.05, 0.90, 62], [-2.85, 4.35, 0.88, -22],
 		]:
 			var p2 := _scr(float(sc_sp[0]), float(sc_sp[1]))
 			scrub_specs.append([scrub_mesh, scrub_mat, Vector3(p2.x, _oasis_y(float(sc_sp[0]), float(sc_sp[1])) - 0.04, p2.y), Vector3(0, float(sc_sp[3]), 0), Vector3.ONE * float(sc_sp[2])])
@@ -898,23 +1909,26 @@ func build_corrupted_oasis_room(grid: LightGrid, seed_val: int = 7) -> Dictionar
 		tris += int(sc_added.tris)
 		draws += int(sc_added.draws)
 
-		# 7. Five Rich Jagged Jewel-Garnet Crystal Clusters tucked organically into rocky alcoves & dead-tree base!
+		# 7. Seven Bold, Unobstructed Jagged Obsidian-Garnet Crystal Clusters bursting from dark Desert Mountain crevices!
 		var crystal_specs: Array = []
-		_append_crystal_bed(crystal_specs, 2.85, -2.75, 14, 0.98, 0.08, seed_val + 1)
-		_append_crystal_bed(crystal_specs, 3.15, 2.25, 14, 0.96, 0.34, seed_val + 2)
-		_append_crystal_bed(crystal_specs, 2.25, -7.25, 11, 0.74, 0.56, seed_val + 3)
-		_append_crystal_bed(crystal_specs, -2.45, -1.55, 13, 0.96, 0.72, seed_val + 4)
-		_append_crystal_bed(crystal_specs, -3.45, 4.75, 13, 0.94, 0.88, seed_val + 5)
+		_append_crystal_bed(crystal_specs, 2.65, -2.55, 18, 0.96, 0.08, seed_val + 1)
+		_append_crystal_bed(crystal_specs, 3.05, 2.35, 18, 0.94, 0.34, seed_val + 2)
+		_append_crystal_bed(crystal_specs, 2.15, -6.95, 15, 0.62, 0.56, seed_val + 3)
+		_append_crystal_bed(crystal_specs, -2.75, -1.35, 16, 0.96, 0.72, seed_val + 4)
+		_append_crystal_bed(crystal_specs, -3.05, 4.65, 17, 0.86, 0.88, seed_val + 5)
+		_append_crystal_bed(crystal_specs, -3.45, 8.15, 15, 0.92, 0.22, seed_val + 6)
+		_append_crystal_bed(crystal_specs, 2.85, 7.35, 15, 0.78, 0.64, seed_val + 7)
 		var c_added := _place_crystals(root, crystal_specs, true)
 		tris += int(c_added.tris)
 		draws += int(c_added.draws)
 
-		# 8. Soft Warm Golden-Dust Sunbeam Shafts pouring gently from the wide upper-left canyon pass (Top-Left & Top-Right ref!).
+		# 8. Soft Warm Golden-Dust Sunbeam Shafts pouring diagonally down from the upper desert canyon sky!
 		var sb_mat := _oasis_sunbeam_material()
-		sb_mat.set_shader_parameter("intensity", 0.068)
+		sb_mat.set_shader_parameter("intensity", 0.095)
 		for sb: Array in [
-			[_scr(-1.35, -7.4), 5.6, Vector3(4.2, 8.2, 1.0), Vector3(-16, 45, 24)],
-			[_scr(0.35, -5.2), 5.4, Vector3(3.2, 7.2, 1.0), Vector3(-16, 45, 24)],
+			[_scr(-1.35, -7.2), 5.4, Vector3(4.8, 9.2, 1.0), Vector3(-16, 45, 28)],
+			[_scr(0.45, -4.6), 5.2, Vector3(3.8, 8.2, 1.0), Vector3(-16, 45, 28)],
+			[_scr(-0.45, -10.8), 5.8, Vector3(5.2, 9.6, 1.0), Vector3(-16, 45, 26)],
 		]:
 			var s2: Vector2 = sb[0]
 			var mi := MeshInstance3D.new()
@@ -932,18 +1946,18 @@ func build_corrupted_oasis_room(grid: LightGrid, seed_val: int = 7) -> Dictionar
 			tris += 2
 			draws += 1
 
-		# Distant warm amber canyon brazier/torch glint tucked deep in the upper-left shadowed rock cleft (Top-Right & Bottom-Left ref!).
-		var torch_2d := _scr(-3.55, -6.35)
-		var torch_pos := Vector3(torch_2d.x, _oasis_y(-3.55, -6.35) + 0.56, torch_2d.y)
-		var t_fl := Fx3D.make("flame", torch_pos, 0.24)
+		# Distant warm amber canyon brazier/torch glint tucked clearly inside the upper-left shadowed rock cleft (Top-Right & Bottom-Left ref!).
+		var torch_2d := _scr(-3.25, -5.85)
+		var torch_pos := Vector3(torch_2d.x, _oasis_y(-3.25, -5.85) + 0.62, torch_2d.y)
+		var t_fl := Fx3D.make("flame", torch_pos, 0.28)
 		root.add_child(t_fl)
-		flames.append({"node": t_fl, "power": 1.05, "dice": 0.61})
+		flames.append({"node": t_fl, "power": 1.12, "dice": 0.61})
 		var th_mi := MeshInstance3D.new()
 		var th_q := QuadMesh.new()
-		th_q.size = Vector2(1.65, 1.65)
+		th_q.size = Vector2(1.95, 1.95)
 		th_mi.mesh = th_q
 		th_mi.position = torch_pos + Vector3(0.0, 0.08, 0.0)
-		th_mi.material_override = SwampKit.air(Vector3(0.75, 0.36, 0.08))
+		th_mi.material_override = SwampKit.air(Vector3(0.82, 0.40, 0.09))
 		th_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(th_mi)
 		tris += 2
@@ -957,13 +1971,13 @@ func build_corrupted_oasis_room(grid: LightGrid, seed_val: int = 7) -> Dictionar
 		tris += 92
 		draws += 1
 
-	# 9. Localized pulsing deep-ruby & deep-violet LightGrid pools (keeps the wide arena warm golden desert sand!).
+	# 9. Localized pulsing deep-ruby & deep-violet LightGrid pools glowing softly on dark stalagmite alcoves!
 	var lspecs: Array = [
-		[cry_ur_2d, Color(1.0, 0.08, 0.08) * 1.9, 3.2, 0.96, "pulse", 1.75, 0.00],
-		[cry_mr_2d, Color(1.0, 0.09, 0.09) * 1.8, 3.2, 0.96, "pulse", 1.55, 0.26],
-		[cry_back_2d, Color(0.56, 0.14, 0.96) * 1.7, 3.4, 0.94, "pulse", 1.65, 0.48],
-		[cry_ul_2d, Color(1.0, 0.08, 0.08) * 1.8, 3.0, 0.94, "pulse", 1.50, 0.74],
-		[cry_ll_2d, Color(0.58, 0.14, 0.92) * 1.7, 3.0, 0.92, "pulse", 1.42, 0.36],
+		[cry_ur_2d, Color(1.0, 0.08, 0.08) * 2.5, 3.8, 0.98, "pulse", 1.75, 0.00],
+		[cry_mr_2d, Color(1.0, 0.09, 0.09) * 2.4, 3.8, 0.98, "pulse", 1.55, 0.26],
+		[cry_back_2d, Color(0.56, 0.14, 0.96) * 2.2, 4.0, 0.96, "pulse", 1.65, 0.48],
+		[cry_ul_2d, Color(1.0, 0.08, 0.08) * 2.4, 3.6, 0.96, "pulse", 1.50, 0.74],
+		[cry_ll_2d, Color(0.66, 0.12, 0.88) * 1.85, 3.0, 0.94, "pulse", 1.42, 0.36],
 	]
 	for ls: Array in lspecs:
 		var lid := -1
@@ -1053,15 +2067,15 @@ static func _append_crystal_bed(out: Array, sx: float, sy: float, count: int, hu
 		var p2 := _scr(ix, iy)
 		var pid := "mi_crystal_wall_a" if (i % 2 == 0) else "mi_crystal_wall_b"
 		# Compact, jewel-dark jagged blood-garnet crystal shards matching the subtle scale in the Corrupted Oasis reference!
-		var xz_s := rng.randf_range(0.56, 0.78) if is_hero else (rng.randf_range(0.22, 0.38) if is_splinter else rng.randf_range(0.36, 0.56))
-		var y_s := rng.randf_range(1.22, 1.78) if is_hero else (rng.randf_range(0.48, 0.88) if is_splinter else rng.randf_range(0.80, 1.28))
+		var xz_s := rng.randf_range(0.66, 0.92) if is_hero else (rng.randf_range(0.24, 0.42) if is_splinter else rng.randf_range(0.42, 0.66))
+		var y_s := rng.randf_range(1.65, 2.45) if is_hero else (rng.randf_range(0.58, 1.05) if is_splinter else rng.randf_range(0.98, 1.62))
 		var tilt_x := rng.randf_range(-28.0, 28.0) if not is_hero else rng.randf_range(-16.0, 16.0)
 		var tilt_z := rng.randf_range(-28.0, 28.0) if not is_hero else rng.randf_range(-16.0, 16.0)
 		var yaw := rng.randf_range(0.0, 360.0)
 		out.append([pid, Vector3(p2.x, _oasis_y(ix, iy) - 0.05, p2.y), Vector3(tilt_x, yaw, tilt_z), Vector3(xz_s, y_s, xz_s), fposmod(base_phase + float(i) * 0.09, 1.0), hue_mix])
 
 
-static func _append_curved_tube(st: SurfaceTool, pts: Array[Vector3], rads: Array[float], sides: int = 7, uv_tile: float = 1.6, gnarl_amp: float = 0.14) -> void:
+static func _append_curved_tube(st: SurfaceTool, pts: Array[Vector3], rads: Array[float], sides: int = 7, uv_tile: float = 1.6, gnarl_amp: float = 0.14, fixed_ref: Vector3 = Vector3.ZERO) -> void:
 	if pts.size() < 2:
 		return
 	var rings: Array = []
@@ -1072,7 +2086,7 @@ static func _append_curved_tube(st: SurfaceTool, pts: Array[Vector3], rads: Arra
 		var tangent := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
 		if tangent.length_squared() < 1e-6:
 			tangent = Vector3.UP
-		var ref := Vector3.UP if absf(tangent.y) < 0.88 else Vector3.RIGHT
+		var ref := fixed_ref if (fixed_ref.length_squared() > 0.1 and absf(tangent.dot(fixed_ref)) < 0.94) else (Vector3.UP if absf(tangent.y) < 0.88 else Vector3.RIGHT)
 		var side := tangent.cross(ref).normalized()
 		var up := side.cross(tangent).normalized()
 		var ring: Array[Vector3] = []
@@ -1500,91 +2514,91 @@ static func _make_twig_effigy_mesh() -> ArrayMesh:
 ## and 7 crooked wind-sculpted main boughs fanning UP AND OUTWARD in all 360° directions!
 static func _make_desert_dead_tree_world_mesh(base_sx: float, base_sy: float) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 517
+	rng.seed = 619
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var o2 := _scr(base_sx, base_sy)
 	var oy := _oasis_y(base_sx, base_sy)
-	var origin := Vector3(o2.x, oy - 0.04, o2.y)
+	var origin := Vector3(o2.x, oy - 0.02, o2.y)
 
-	# Majestic upright twisting S-curved desert oak trunk (~2.15 tall, gentle natural 16-deg lean!).
+	# Low, gnarled, twisting bonsai-oak ancient desert trunk (~1.55m tall with crooked S-twist — exact Top-Left ref!).
 	var trunk_pts: Array[Vector3] = []
 	var trunk_rads: Array[float] = []
 	for i in 14:
 		var t := float(i) / 13.0
-		var swirl_x := sin(t * PI * 1.55) * 0.28 + pow(t, 1.2) * 0.24
-		var swirl_z := cos(t * PI * 1.30) * 0.20 - 0.16 - t * 0.18
-		trunk_pts.append(origin + Vector3(swirl_x, lerpf(-0.08, 2.08, t), swirl_z))
-		trunk_rads.append(lerpf(0.42, 0.085, pow(t, 0.68)))
-	_append_curved_tube(st, trunk_pts, trunk_rads, 12, 1.5, 0.26)
+		var swirl_x := sin(t * PI * 1.85) * 0.34 + pow(t, 1.15) * 0.28
+		var swirl_z := cos(t * PI * 1.45) * 0.26 - 0.20 - t * 0.14
+		trunk_pts.append(origin + Vector3(swirl_x, lerpf(-0.08, 1.58, t), swirl_z))
+		trunk_rads.append(lerpf(0.38, 0.115, pow(t, 0.62)))
+	_append_curved_tube(st, trunk_pts, trunk_rads, 12, 1.6, 0.34)
 
-	# Twin thick braided bark ribs spiraling up the lower trunk!
-	for rib_i in 2:
+	# 3 heavy braided bark-flute ribs spiraling up the knotted lower trunk!
+	for rib_i in 3:
 		var rpts: Array[Vector3] = []
 		var rrads: Array[float] = []
-		var ph := float(rib_i) * PI
-		for i in 10:
-			var t := float(i) / 9.0
+		var ph := float(rib_i) * TAU / 3.0
+		for i in 11:
+			var t := float(i) / 10.0
 			var base_p: Vector3 = trunk_pts[mini(i, 12)]
-			var a := t * PI * 2.0 + ph
-			var off_r := lerpf(0.24, 0.07, t)
+			var a := t * PI * 2.2 + ph
+			var off_r := lerpf(0.24, 0.06, t)
 			rpts.append(base_p + Vector3(cos(a) * off_r, 0.0, sin(a) * off_r))
-			rrads.append(lerpf(0.14, 0.035, t))
-		_append_curved_tube(st, rpts, rrads, 7, 1.7, 0.22)
+			rrads.append(lerpf(0.13, 0.032, t))
+		_append_curved_tube(st, rpts, rrads, 6, 1.8, 0.28)
 
-	# 14 tight, knotted boulder-hugging surface roots (clinging CLOSE to rocks & sand — ZERO arching spider legs!)
-	for i in 14:
-		var a := TAU * float(i) / 14.0 + rng.randf_range(-0.22, 0.22)
-		var len_r := rng.randf_range(0.80, 1.65) if (i % 3 != 0) else rng.randf_range(1.25, 1.95)
-		var r0 := rng.randf_range(0.085, 0.155)
+	# 18 thick, gnarled, boulder-gripping surface roots crawling tightly over the rocks & crimson soil!
+	for i in 18:
+		var a := TAU * float(i) / 18.0 + rng.randf_range(-0.20, 0.20)
+		var len_r := rng.randf_range(0.95, 1.85) if (i % 3 != 0) else rng.randf_range(1.45, 2.25)
+		var r0 := rng.randf_range(0.085, 0.150)
 		var rpts: Array[Vector3] = []
 		var rrads: Array[float] = []
-		var curl := rng.randf_range(0.32, 0.72) * (1.0 if i % 2 == 0 else -1.0)
+		var curl := rng.randf_range(0.38, 0.85) * (1.0 if i % 2 == 0 else -1.0)
 		var fork_pt := Vector3.ZERO
 		var fork_sx := base_sx
 		var fork_sy := base_sy
 		var fork_ang := a
 		for k in 10:
 			var t := float(k) / 9.0
-			var cur_a := a + curl * pow(t, 1.2) + sin(t * PI * 2.2 + float(i)) * 0.20
-			var dist := 0.16 + t * len_r
+			var cur_a := a + curl * pow(t, 1.15) + sin(t * PI * 2.4 + float(i)) * 0.24
+			var dist := 0.14 + t * len_r
 			var sx := base_sx + cos(cur_a) * dist
 			var sy := base_sy + sin(cur_a) * dist
 			var p2 := _scr(sx, sy)
 			var gy := _oasis_y(sx, sy)
-			# Hug tightly down onto the rock mound & ground!
-			var lift := lerpf(0.24, -0.05, pow(t, 0.42)) + sin(t * PI) * 0.04
+			var lift := lerpf(0.28, -0.05, pow(t, 0.46)) + sin(t * PI * 2.0) * 0.06
 			var wp := Vector3(p2.x, gy + lift, p2.y)
 			rpts.append(wp)
-			rrads.append(r0 * lerpf(1.0, 0.12, pow(t, 0.75)))
+			rrads.append(r0 * lerpf(1.0, 0.11, pow(t, 0.72)))
 			if k == 4:
 				fork_pt = wp
 				fork_sx = sx
 				fork_sy = sy
-				fork_ang = cur_a + (0.58 if i % 2 == 0 else -0.58)
-		_append_curved_tube(st, rpts, rrads, 6, 1.6, 0.22)
-		if i < 10:
+				fork_ang = cur_a + (0.62 if i % 2 == 0 else -0.62)
+		_append_curved_tube(st, rpts, rrads, 6, 1.6, 0.26)
+		if i < 12:
 			var fpts: Array[Vector3] = [fork_pt]
 			var frads: Array[float] = [r0 * 0.42]
 			for k in range(1, 6):
 				var t := float(k) / 5.0
-				var ca := fork_ang + sin(t * PI * 1.2) * 0.45
-				var sx := fork_sx + cos(ca) * t * 0.68
-				var sy := fork_sy + sin(ca) * t * 0.68
+				var ca := fork_ang + sin(t * PI * 1.4) * 0.52
+				var sx := fork_sx + cos(ca) * t * 0.78
+				var sy := fork_sy + sin(ca) * t * 0.78
 				var p2 := _scr(sx, sy)
-				fpts.append(Vector3(p2.x, _oasis_y(sx, sy) + lerpf(0.05, -0.05, t), p2.y))
-				frads.append(r0 * lerpf(0.38, 0.06, t))
-			_append_curved_tube(st, fpts, frads, 5, 1.8, 0.18)
+				fpts.append(Vector3(p2.x, _oasis_y(sx, sy) + lerpf(0.06, -0.05, t), p2.y))
+				frads.append(r0 * lerpf(0.38, 0.05, t))
+			_append_curved_tube(st, fpts, frads, 5, 1.8, 0.22)
 
-	# 7 balanced, gnarled, sculptural ancient oak boughs reaching UP AND OUTWARD in all 360 degrees (exact Top-Left ref!)
+	# 8 WIDE, CROOKED, HORIZONTALLY-SPRAWLING BONSAI-OAK BOUGHS with dramatic gnarled elbows & claw-twigs (exact Top-Left ref!)
 	var limb_specs: Array = [
-		[6, Vector3(0.95, 0.72, 0.42), 1.65, 0.125],
-		[7, Vector3(-0.92, 0.76, 0.36), 1.55, 0.118],
-		[8, Vector3(-0.48, 0.84, -0.96), 1.58, 0.110],
-		[9, Vector3(0.86, 0.82, -0.72), 1.52, 0.102],
-		[10, Vector3(0.35, 0.92, 0.88), 1.38, 0.092],
-		[11, Vector3(-0.78, 0.95, -0.25), 1.26, 0.082],
-		[13, Vector3(0.16, 1.15, -0.18), 1.15, 0.072],
+		[7,  Vector3( 1.05, 0.42,  0.32), 1.95, 0.125],
+		[8,  Vector3(-1.02, 0.46,  0.28), 1.88, 0.118],
+		[9,  Vector3(-0.55, 0.52, -0.96), 1.82, 0.110],
+		[9,  Vector3( 0.92, 0.48, -0.78), 1.78, 0.104],
+		[10, Vector3( 0.42, 0.58,  0.96), 1.65, 0.095],
+		[11, Vector3(-0.88, 0.62, -0.35), 1.56, 0.088],
+		[12, Vector3( 0.68, 0.72,  0.22), 1.42, 0.078],
+		[13, Vector3(-0.28, 0.84, -0.26), 1.28, 0.070],
 	]
 	for li in limb_specs.size():
 		var lb: Array = limb_specs[li]
@@ -1596,28 +2610,31 @@ static func _make_desert_dead_tree_world_mesh(base_sx: float, base_sy: float) ->
 		var lrads: Array[float] = []
 		var cur := start_p
 		var d := dir
-		for s in 9:
-			var t := float(s) / 8.0
+		for s in 10:
+			var t := float(s) / 9.0
 			lpts.append(cur)
-			lrads.append(r0 * lerpf(1.0, 0.10, pow(t, 0.76)))
+			lrads.append(r0 * lerpf(1.0, 0.09, pow(t, 0.72)))
+			# Dramatic crooked gnarled elbow bends + wide curling sub-branches!
 			if s == 3 or s == 5 or s == 7:
 				for sub_k in 2:
 					if s == 7 and sub_k == 1:
 						continue
-					var td := (d + Vector3(rng.randf_range(-0.90, 0.90), rng.randf_range(0.12, 0.65), rng.randf_range(-0.90, 0.90))).normalized()
+					var td := (d + Vector3(rng.randf_range(-1.15, 1.15), rng.randf_range(-0.12, 0.55), rng.randf_range(-1.15, 1.15))).normalized()
 					var tpts: Array[Vector3] = [cur]
 					var r_sub := r0 * lerpf(0.56, 0.24, t)
 					var trads: Array[float] = [r_sub]
 					var tp := cur
-					for ts in range(1, 5):
-						td = (td + Vector3(rng.randf_range(-0.50, 0.50), rng.randf_range(0.06, 0.36), rng.randf_range(-0.50, 0.50))).normalized()
-						tp += td * (length * 0.13 * (0.95 if sub_k == 0 else 0.70))
+					for ts in range(1, 6):
+						td = (td + Vector3(rng.randf_range(-0.72, 0.72), rng.randf_range(-0.10, 0.42), rng.randf_range(-0.72, 0.72))).normalized()
+						tp += td * (length * 0.12 * (0.95 if sub_k == 0 else 0.72))
 						tpts.append(tp)
-						trads.append(r_sub * lerpf(1.0, 0.09, float(ts) / 4.0))
-					_append_curved_tube(st, tpts, trads, 4, 2.0, 0.16)
-			d = (d + Vector3(rng.randf_range(-0.42, 0.42), rng.randf_range(0.02, 0.28), rng.randf_range(-0.42, 0.42))).normalized()
-			cur += d * (length / 8.0)
-		_append_curved_tube(st, lpts, lrads, 6, 1.8, 0.20)
+						trads.append(r_sub * lerpf(1.0, 0.08, float(ts) / 5.0))
+					_append_curved_tube(st, tpts, trads, 4, 2.0, 0.22)
+			# Twist horizontally and curl tips subtly upward like wind-scoured ancient desert oak!
+			var bend_y := -0.18 if s == 4 else (0.34 if s >= 6 else 0.08)
+			d = (d + Vector3(rng.randf_range(-0.62, 0.62), bend_y, rng.randf_range(-0.62, 0.62))).normalized()
+			cur += d * (length / 9.0)
+		_append_curved_tube(st, lpts, lrads, 6, 1.8, 0.26)
 
 	st.generate_normals()
 	return st.commit()
@@ -1630,11 +2647,13 @@ static func _make_oasis_corruption_tendrils_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var hubs: Array = [
-		[Vector2(-2.05, -2.55), 10, 1.35],
-		[Vector2(2.85, -2.75), 6, 0.95],
-		[Vector2(3.15, 2.25), 6, 0.95],
-		[Vector2(-3.10, 3.65), 6, 0.90],
-		[Vector2(2.25, -7.25), 5, 0.85],
+		[Vector2(-2.35, -2.35), 14, 1.85],
+		[Vector2(2.65, -2.55), 10, 1.45],
+		[Vector2(3.05, 2.35), 10, 1.45],
+		[Vector2(-3.35, 4.45), 9, 1.35],
+		[Vector2(2.15, -6.95), 8, 1.25],
+		[Vector2(-3.45, 8.15), 8, 1.25],
+		[Vector2(2.85, 7.35), 8, 1.25],
 	]
 	for hb: Array in hubs:
 		var c: Vector2 = hb[0]
@@ -1642,9 +2661,9 @@ static func _make_oasis_corruption_tendrils_mesh() -> ArrayMesh:
 		var max_l: float = float(hb[2])
 		for i in cnt:
 			var a := TAU * float(i) / float(cnt) + rng.randf_range(-0.35, 0.35)
-			var len_v := rng.randf_range(0.32, max_l * 0.78)
-			var r0 := rng.randf_range(0.022, 0.042)
-			var curl := rng.randf_range(-0.85, 0.85)
+			var len_v := rng.randf_range(0.45, max_l * 0.88)
+			var r0 := rng.randf_range(0.032, 0.062)
+			var curl := rng.randf_range(-0.92, 0.92)
 			var pts: Array[Vector3] = []
 			var rads: Array[float] = []
 			for k in 8:
@@ -1653,10 +2672,10 @@ static func _make_oasis_corruption_tendrils_mesh() -> ArrayMesh:
 				var sx := c.x + cos(ca) * (0.08 + t * len_v)
 				var sy := c.y + sin(ca) * (0.08 + t * len_v)
 				var p2 := _scr(sx, sy)
-				var lift := lerpf(0.008, -0.025, t)
+				var lift := lerpf(0.024, -0.025, t) + sin(t * PI * 2.0) * 0.018
 				pts.append(Vector3(p2.x, _oasis_y(sx, sy) + lift, p2.y))
 				rads.append(r0 * lerpf(1.0, 0.14, pow(t, 0.72)))
-			_append_curved_tube(st, pts, rads, 5, 2.0, 0.18)
+			_append_curved_tube(st, pts, rads, 5, 2.0, 0.22)
 	st.generate_normals()
 	return st.commit()
 
@@ -1860,19 +2879,22 @@ static func _load_piece_mesh(pid: String, is_kit: bool) -> Mesh:
 	var key := ("kit:" if is_kit else "piece_hi:") + pid
 	if _mesh_cache.has(key):
 		return _mesh_cache[key] as Mesh
-	var path := (KIT_DIR if is_kit else PIECE_DIR) + pid + ".glb"
 	var m: Mesh = null
-	if not is_kit:
-		# Always load LOD 0 full-resolution sculpted rock/piece GLB meshes (5x higher cliff & boulder geometry!)
-		m = Pieces3D.mesh_of(pid, 0)
-	if m == null and ResourceLoader.exists(path):
-		var res := load(path)
-		if res is PackedScene:
-			var inst := (res as PackedScene).instantiate()
-			var ms := inst.find_children("*", "MeshInstance3D", true, false)
-			if not ms.is_empty():
-				m = (ms[0] as MeshInstance3D).mesh
-			inst.free()
+	if not is_kit and pid.ends_with(Mountains3D.MIRROR):
+		m = Mountains3D.mesh_of(pid, false)
+	else:
+		var path := (KIT_DIR if is_kit else PIECE_DIR) + pid + ".glb"
+		if not is_kit:
+			# Always load LOD 0 full-resolution sculpted rock/piece GLB meshes (5x higher cliff & boulder geometry!)
+			m = Pieces3D.mesh_of(pid, 0)
+		if m == null and ResourceLoader.exists(path):
+			var res := load(path)
+			if res is PackedScene:
+				var inst := (res as PackedScene).instantiate()
+				var ms := inst.find_children("*", "MeshInstance3D", true, false)
+				if not ms.is_empty():
+					m = (ms[0] as MeshInstance3D).mesh
+				inst.free()
 	if m != null:
 		_mesh_cache[key] = m
 	return m
@@ -1892,7 +2914,7 @@ static func _mesh_tris(m: Mesh) -> int:
 	return tc
 
 
-static func _place_props(root: Node3D, specs: Array, cast_shadows: bool = false) -> Dictionary:
+static func _place_props(root: Node3D, specs: Array, cast_shadows: bool = false, flags_base: float = 0.0) -> Dictionary:
 	var groups := {}
 	for sp: Array in specs:
 		var pid: String = sp[0]
@@ -1901,13 +2923,17 @@ static func _place_props(root: Node3D, specs: Array, cast_shadows: bool = false)
 		var rot_deg: Vector3 = sp[3]
 		var sc: Vector3 = sp[4]
 		var mat: Material = sp[5]
+		var extra_flags := float(sp[6]) if sp.size() > 6 else flags_base
 		var gkey := "%s|%d|%d" % [pid, 1 if is_kit else 0, mat.get_instance_id()]
 		if not groups.has(gkey):
 			groups[gkey] = {"pid": pid, "is_kit": is_kit, "mat": mat, "xforms": [], "customs": []}
 		var b := Basis.from_euler(Vector3(deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), deg_to_rad(rot_deg.z))).scaled_local(sc)
 		(groups[gkey].xforms as Array).append(Transform3D(b, pos))
 		var dice := _det_float(["mk_d", pid, pos.x, pos.z])
-		(groups[gkey].customs as Array).append(Color(pos.y, dice, maxf(sc.y * 2.2, 0.5), 0.0))
+		var mir_flag := 1.0 if pid.ends_with(Mountains3D.MIRROR) else 0.0
+		var is_stalag := pid.begins_with("mi_rock_") or pid.begins_with("st_rock_")
+		var f_val := mir_flag + extra_flags + (4.0 if (is_stalag and extra_flags < 3.5) else 0.0)
+		(groups[gkey].customs as Array).append(Color(pos.y, dice, maxf(sc.y * 2.2, 0.5), f_val))
 
 	var tris := 0
 	var draws := 0
@@ -1919,7 +2945,7 @@ static func _place_props(root: Node3D, specs: Array, cast_shadows: bool = false)
 			continue
 		var xforms: Array = g.xforms
 		var customs: Array = g.customs
-		var use_cd := pid.begins_with("mk_") or pid.begins_with("tr_")
+		var use_cd := pid.begins_with("mk_") or pid.begins_with("tr_") or pid.begins_with("mi_rock_") or pid.begins_with("st_rock_")
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		if use_cd:
@@ -1931,7 +2957,7 @@ static func _place_props(root: Node3D, specs: Array, cast_shadows: bool = false)
 			if use_cd:
 				mm.set_instance_custom_data(i, customs[i])
 		var mmi := MultiMeshInstance3D.new()
-		mmi.name = pid
+		mmi.name = pid.replace(Mountains3D.MIRROR, "_m")
 		mmi.multimesh = mm
 		mmi.material_override = g.mat
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2110,28 +3136,45 @@ static func _bog_wood_material(tint: Color, moss_amt: float, amb: Vector3, sunli
 
 
 static func _oasis_floor_material() -> ShaderMaterial:
-	if _mat_cache.has("oasis_floor_v9"):
-		return _mat_cache["oasis_floor_v9"]
+	if _mat_cache.has("oasis_floor_v22"):
+		return _mat_cache["oasis_floor_v22"]
 	var m := ShaderMaterial.new()
 	m.shader = SHADER_OASIS_FLOOR
+	if ResourceLoader.exists(LIB_DIR + "kit_sand_albedo.png"):
+		m.set_shader_parameter("sand_tex", load(LIB_DIR + "kit_sand_albedo.png"))
 	if ResourceLoader.exists(PIECE_DIR + "mk_grain.png"):
 		m.set_shader_parameter("grain_tex", load(PIECE_DIR + "mk_grain.png"))
-	_mat_cache["oasis_floor_v9"] = m
+	_mat_cache["oasis_floor_v22"] = m
 	return m
 
 
 static func _oasis_canyon_rock_material() -> ShaderMaterial:
-	if _mat_cache.has("oasis_rock_v9"):
-		return _mat_cache["oasis_rock_v9"]
+	if _mat_cache.has("oasis_rock_v22"):
+		return _mat_cache["oasis_rock_v22"]
 	var m := ShaderMaterial.new()
 	m.shader = SHADER_OASIS_ROCK
 	for pair: Array in [
 		["rock_n", PIECE_DIR + "mk_rock_n.png"],
+		["rock_c", PIECE_DIR + "mk_rock_c.png"],
 		["grain", PIECE_DIR + "mk_grain.png"],
 	]:
 		if ResourceLoader.exists(pair[1]):
 			m.set_shader_parameter(pair[0], load(pair[1]))
-	_mat_cache["oasis_rock_v9"] = m
+	m.set_shader_parameter("stone_hue", DesertCity.hue())
+	_mat_cache["oasis_rock_v22"] = m
+	return m
+
+
+static func _oasis_dead_tree_material() -> ShaderMaterial:
+	if _mat_cache.has("oasis_dead_tree_v22"):
+		return _mat_cache["oasis_dead_tree_v22"]
+	var m := ShaderMaterial.new()
+	m.shader = SHADER_OASIS_TREE
+	if ResourceLoader.exists(PIECE_DIR + "tr_bark.png"):
+		m.set_shader_parameter("bark_col", load(PIECE_DIR + "tr_bark.png"))
+	if ResourceLoader.exists(PIECE_DIR + "tr_bark_nrm.png"):
+		m.set_shader_parameter("bark_nrm", load(PIECE_DIR + "tr_bark_nrm.png"))
+	_mat_cache["oasis_dead_tree_v22"] = m
 	return m
 
 

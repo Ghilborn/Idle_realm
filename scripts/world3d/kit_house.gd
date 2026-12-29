@@ -1620,11 +1620,14 @@ static func _barn_doors(view: Array) -> Array:
 	var at := Vector2.INF
 	var way := Vector2i.ZERO
 	for p: Dictionary in view:
-		if String(p.id).contains("_door_") and p.role in ["wall", "stub", "interior"] and float(p.z) < 1.0 and p.get("dir") is Vector2i:
+		if String(p.id).contains("_door_") and p.role in ["wall", "door", "stub", "interior"] and float(p.z) < 1.0 and p.get("dir") is Vector2i:
 			at = _at(p)
 			way = p.dir
 	for p: Dictionary in view:
 		var id_ := String(p.id)
+		if id_.begins_with("wall_window_") and String(p.sheet) == "kit4/walls4_log":  # (no curtains and flower boxes on a barn)
+			p = p.duplicate()
+			p.id = id_.replace("window", "plain")
 		if at != Vector2.INF and not p.role in ["plinth", "roof"] and float(p.z) < 1.0 and p.get("dir") == way:
 			var d: Vector2 = (_at(p) - at).abs()
 			if id_.begins_with("door_hood"):
@@ -1965,7 +1968,7 @@ static func _furnish(out: Dictionary, m: Made, f: Dictionary, corner: Vector2i, 
 				break
 		if not k_is_new(type, tag) and (kit().new._all as Dictionary).has(tag) and not InteriorLayout.furnish_plan(type.get_slice("/", 0)).is_empty():
 			k = kit().new._all[tag]
-	if k.is_empty():  # (a drawn plan puts things of one trade into the house of another)
+	if k.is_empty() and BuildingShape.layout_version >= InteriorLayout.FURNISH_FROM:  # (a drawn plan puts things of one trade into the house of another)
 		for one: String in kit().new:
 			if (kit().new[one] as Dictionary).has(tag):
 				k = kit().new[one][tag]

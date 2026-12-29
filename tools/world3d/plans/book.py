@@ -20,9 +20,8 @@ sssssbbbb
 sssssbbbb
 sssssbbbb''', '6 2 E, 5 7 E', '''
 bow_wall 1 0, rope_shelf 2 0 1x1, bow_wall 3 0, counter 1 2 S 3x1, counter_turn 4 2 S, counter_gate 4 1 S
-target 6 0
 fletching_bench 7 0, tool_rack 9 0, log_pile 9 2 W
-display_bows 0 4, couch 0 6, display_bows 2 5 S
+display_bows 0 4, target 0 7, display_bows 2 5 S
 bed 6 5 S, nightstand 7 5 S, wardrobe 8 5 S, chest 9 5 S, reading_chair 9 7 W
 '''), types=['bowyer'])
 
@@ -108,9 +107,9 @@ yyyyyyyyybbbb
 yyyyyyyyybbbb
 yyyyyyyyybbbb
 yyyyyyyyybbbb''', '9 2 E, 9 9 E', '''
-timber_stack 1 0, tool_rack 3 0, workbench 4 0, rope_shelf 6 0, hull 3 4 S
+timber_stack 1 0, tool_rack 3 0, workbench 4 0, rope_shelf 6 0, hull 0 2 E
 desk 11 0, bookshelf 12 0, map_table 11 2 S, chest 13 0
-timber_stack 0 2, grindstone 0 5, crate_stack 0 7, net_heap 0 8, rope_coil 1 10, log_pile 13 5 W
+grindstone 0 7, crate_stack 0 8, net_heap 0 9, rope_coil 1 10, log_pile 13 5 W
 wardrobe 10 7 S, bed 11 7 S, nightstand 12 7 S, chest_low 13 7 S, reading_chair 13 10 W
 '''), types=['shipwright'], floor='earth')
 
@@ -187,7 +186,7 @@ desk 3 0, bookshelf 4 0, chest 5 0, axe_wall 0 4 2x1, weapon_rack 0 6, stocks 2 
 chains 8 0, straw_bed 10 0 S 1x1, bucket 7 1
 straw_heap 9 4 S, straw_bed 10 4 S 1x1
 row_bunk 8 7 S, nightstand 9 7 S, row_bunk 10 7 S
-'''), types=['jail'], floor='flagstone')
+'''), types=['jail'], floor='flagstone', style='castlestone')
 
 BOOK['barracks_drawn'] = P((14, 11), 4, 5, F({'t': 'guard_room', 'd': 'barracks_room', 'e': 'barracks_room'}, '''
 tttttttddddd
@@ -218,7 +217,7 @@ row_bunk 3 0 S, chest 4 0, row_bunk 5 0 S, nightstand 6 0, row_bunk 7 0 S
 axe_wall 0 4 2x1, row_bunk 0 6 E, nightstand 0 7, row_bunk 0 8 E, study_table 3 6 S, dining_bench 3 7 N, dining_bench 3 5 S
 desk 9 0, bookshelf 10 0, map_table 11 0, chest 12 3 W, reading_chair 9 2 N
 row_bunk 9 6 S, nightstand 10 6 S, row_bunk 11 6 S, chest 12 6 S, stand_flag 8 6 S
-'''), types=['barracks'], floor='flagstone')
+'''), types=['barracks'], floor='flagstone', style='castlestone')
 
 BOOK['hospital_drawn'] = P((14, 11), 5, 8, F({'w': 'sick_ward', 'a': 'apothecary', 'o': 'office', 'b': 'bedroom'}, '''
 wwwwwwwwaaaa
@@ -405,7 +404,7 @@ scribe_table 0 5, bookshelf 0 7, hearth 0 9, reading_chair 2 8 S, reading_chair 
 bed 10 0 S, nightstand 11 0, bed 12 0 S, chest 9 0, wardrobe 12 3 W
 bed 10 6 S, nightstand 11 6 S, bed 12 6 S, chest 12 9 W
 bookshelf 10 11 S, bookshelf 11 11 S, bookshelf 12 11 S, desk 12 14 W
-'''), types=['temple'], floor='flagstone')
+'''), types=['temple'], floor='flagstone', style='sandstone')
 
 BOOK['stables_drawn'] = P((14, 11), 5, 9, F({'s': 'stalls', 't': 'tack_room', 'o': 'office'}, '''
 sssssssssttt

@@ -56,6 +56,18 @@ def piece(line, R, bad):
     return p
 
 
+def ground(plan, rows):
+    """'.' floor, '#' building but no floor, ' ' outside (beside a wing)."""
+    w, h = plan['size']
+    out = plan.get('out', set())
+    return [''.join(' ' if (x, y) in out else '.' if 0 < x < w - 1 and 0 < y < h - 1 and rows[y - 1][x - 1] != ' ' else '#' for x in range(w)) for y in range(h)]
+
+
+def moved(stairs, plan):
+    dx, dy = plan.get('move', (0, 0))
+    return {k: [[a + dx, b + dy] for a, b in v] if k == 'cells' else [v[0] + dx, v[1] + dy] if isinstance(v, list) else v for k, v in stairs.items()}
+
+
 def storey(plan, f, R, bad, front, level):
     w, h = plan['size']
     rows = f['rooms']
@@ -87,7 +99,7 @@ def storey(plan, f, R, bad, front, level):
                 bad.append(line + ': in the way of the door')
             continue
         for q in c:
-            if q not in at and not (q[0] == 0 and 0 <= q[1] < h - 1 or q[1] == 0 and 0 <= q[0] < w - 1):
+            if q not in at and (q in plan.get('out', set()) or not ((q[0] + 1, q[1]) in at or (q[0], q[1] + 1) in at or q[0] == 0 and 0 <= q[1] < h - 1 or q[1] == 0 and 0 <= q[0] < w - 1)):
                 bad.append('%s: %s is no floor' % (line, q))
             if p.get('blocks', True):
                 if q in full:
@@ -123,7 +135,7 @@ def storey(plan, f, R, bad, front, level):
     if f.get('stairs'):
         out['stairs'] = f['stairs']
     if level > 0:
-        out['solid'] = ['#' * w] + ['#' + ''.join('.' if c != ' ' else '#' for c in r) + '#' for r in rows] + ['#' * w]
+        out['solid'] = ground(plan, rows)
     return out
 
 
@@ -135,14 +147,16 @@ def write(id_, plan, R):
     bad = []
     w, h = plan['size']
     if len(plan['floors']) > 1:
-        plan['floors'][0]['stairs'], plan['floors'][1]['below'] = CORNER, CORNER
+        plan['floors'][0]['stairs'], plan['floors'][1]['below'] = moved(CORNER, plan), moved(CORNER, plan)
     out = {'types': plan.get('types', [id_]), 'kit': True, 'size': [w, h], 'stories': len(plan['floors']), 'since': 9, 'skins': {}, 'dress': ['common'],
-           'solid': [''.join('.' if 0 < x < w - 1 and 0 < y < h - 1 and plan['floors'][0]['rooms'][y - 1][x - 1] != ' ' else '#' for x in range(w)) for y in range(h)]}
+           'solid': ground(plan, plan['floors'][0]['rooms'])}
     for k in ('style', 'biomes', 'waits', 'barn_door', 'floor', 'open_air'):
         if k in plan:
             out[k] = plan[k]
     out.setdefault('floor', 'planks')
     for name, front in (('front', True), ('back', False)):
+        if not front and plan['back'] is None:
+            continue
         b = []
         d = plan['door'] if front else plan['back']
         solid = [list(r) for r in out['solid']]
@@ -160,6 +174,8 @@ def write(id_, plan, R):
 if __name__ == '__main__':
     sys.path.insert(0, HERE)
     from book import BOOK
+    from wings import winged
+    BOOK.update(winged(BOOK))
     R = rules()
     want = sys.argv[1:] or list(BOOK)
     sys.exit(0 if all([write(i, BOOK[i], R) for i in want]) else 1)

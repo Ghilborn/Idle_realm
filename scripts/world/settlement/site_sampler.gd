@@ -66,6 +66,10 @@ static func sample(gen: WorldGenerator, origin: Vector2i, size: Vector2i, ground
 			site.rock[i] = 1 if ground == WorldGenerator.Tile.ROCK else 0
 			if ground == WorldGenerator.Tile.GRASS and (x % 3 == 0 and y % 3 == 0):
 				land.append(h)
+	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		for body: Array in loose_water(site.water, size):
+			for i: int in body:
+				site.water[i] = 0
 	if land.is_empty():
 		land.append(0.0)
 	land.sort()
@@ -90,6 +94,39 @@ static func sample(gen: WorldGenerator, origin: Vector2i, size: Vector2i, ground
 	# Which way rivers run: none on the world (smelly trades go to the edge instead).
 	site.flow = Vector2.ZERO
 	return site
+
+
+## The bodies of water under LEAST_WATER cells that lie wholly inside the site: puddles, or scraps of a lake left by
+## reading the land in steps (the owner, 28 December: a lake of one tile should not be possible).
+const LEAST_WATER := 60
+
+
+static func loose_water(wet: PackedByteArray, size: Vector2i) -> Array:
+	var out := []
+	var seen := PackedByteArray()
+	seen.resize(wet.size())
+	for start in wet.size():
+		if wet[start] != 1 or seen[start] == 1:
+			continue
+		var body: Array[int] = [start]
+		seen[start] = 1
+		var rim := false
+		var head := 0
+		while head < body.size():
+			var c := Vector2i(body[head] % size.x, body[head] / size.x)
+			head += 1
+			rim = rim or c.x == 0 or c.y == 0 or c.x == size.x - 1 or c.y == size.y - 1
+			for d: Vector2i in SettlementLayout.DIRS:
+				var q := c + d
+				if q.x < 0 or q.y < 0 or q.x >= size.x or q.y >= size.y:
+					continue
+				var i := q.y * size.x + q.x
+				if wet[i] == 1 and seen[i] == 0:
+					seen[i] = 1
+					body.append(i)
+		if body.size() < LEAST_WATER and not rim:
+			out.append(body)
+	return out
 
 
 ## Lowers every patch of cells at or above a level that has fewer than `min_cells` cells

@@ -6,7 +6,7 @@ extends RefCounted
 const WIDE := 2.0  # units: a strip, its two ruts and the hoof prints between them
 const STEP := 0.5  # units along
 const LIFT := 0.018  # over the ground, under the dark at a thing's foot (PieceLayer.LIFT)
-const ROUND_WELL := Vector2(5.0, 3.6)  # cells: half the turning circle in the square
+const ROUND_WELL := Vector2(5.0, 3.6)  # cells: half the turning circle in the square, at most
 
 static var _stuff: ShaderMaterial
 static var _of := {}  # SettlementTown -> its lines (the last few towns)
@@ -85,6 +85,7 @@ static func lines(town: SettlementTown) -> Array:
 		return known
 	var out := []
 	var well := Vector2(town.plaza.get_center())
+	var ring := ROUND_WELL.min(Vector2(town.plaza.size) * 0.36)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([town.layout.seed_value, "tracks"])
 	for st: Dictionary in town.layout.streets:
@@ -98,16 +99,16 @@ static func lines(town: SettlementTown) -> Array:
 				var p := Vector2(path[i] + town.origin) + Vector2(0.5, 0.5)
 				var way := (Vector2(path[mini(i + 3, path.size() - 1)]) - Vector2(path[maxi(i - 3, 0)])).normalized()
 				p += Vector2(-way.y, way.x) * (off + rng.randf_range(-0.22, 0.22))
-				if ((p - well) / ROUND_WELL).length() < 1.25:
+				if ((p - well) / ring).length() < 1.25:
 					break
 				pts.append(p)
 			if pts.size() < 3:
 				continue
-			var from := ((pts[-1] - well) / ROUND_WELL).angle()
+			var from := ((pts[-1] - well) / ring).angle()
 			var most := 9 if turn != 0 else 2
 			for k in range(1, most):  # round the well
 				var share := 1.0 + (0.10 if turn == 0 else 0.0) + rng.randf_range(-0.04, 0.04)
-				pts.append(well + Vector2.from_angle(from + (turn if turn != 0 else 1) * k * 0.42) * ROUND_WELL * share)
+				pts.append(well + Vector2.from_angle(from + (turn if turn != 0 else 1) * k * 0.42) * ring * share)
 			for k in 2:
 				pts = _rounder(pts)
 			out.append({"points": _even(pts), "deep": rng.randf_range(0.75, 1.0) if turn != 0 else 0.5, "salt": rng.randf_range(0.0, 50.0)})

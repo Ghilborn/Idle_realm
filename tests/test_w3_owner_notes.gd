@@ -15,7 +15,30 @@ func _check(cond: bool, msg: String) -> void:
 
 func cases() -> Array:
 	return [["world3d: nothing leans on a wall that is not there", walls], ["world3d: a village has a bare square, a board and windmills outside", village],
-		["world3d: skulls and stones lie only between the dunes", debris]]
+		["world3d: skulls and stones lie only between the dunes", debris],
+		["world3d: a house that opens round the hero keeps low walls all round", low_walls]]
+
+
+func low_walls() -> void:
+	var was := BuildingShape.layout_version
+	BuildingShape.set_layout_version(9)
+	var styles := {}
+	for b: Dictionary in WorldCache.shared(7, GameData.load_json("res://data/world_gen.json")).town.buildings:
+		var style := KitHouse.style_of(b)
+		if styles.has(style) or not KitHouse.has_style(style) or not Interiors.handles(b) or b.get("plot", false) or not KitHouse.rim_ready(b):
+			continue
+		styles[style] = true
+		var parts: Dictionary = KitHouse.rim_made(b).parts
+		_check(parts.has(KitHouse.RIM), "%s in %s has no low walls" % [b.type, style])
+		if not parts.has(KitHouse.RIM):
+			continue
+		var box: AABB = (parts[KitHouse.RIM][0] as Mesh).get_aabb()
+		var size := Vector2((b.rect as Rect2i).size)
+		_check(box.end.y > 0.4 and box.end.y < 0.8, "%s in %s: its low walls are %.2f high" % [b.type, style, box.end.y])
+		_check(absf(box.size.x - size.x) < 0.9 and absf(box.size.z - size.y) < 0.9,
+			"%s in %s: low walls %s round a house of %s" % [b.type, style, box.size, size])
+	_check(styles.size() >= 3, "only the styles %s were looked at" % [styles.keys()])
+	BuildingShape.set_layout_version(was)
 
 
 func walls() -> void:

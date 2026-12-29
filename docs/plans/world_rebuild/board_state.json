@@ -1999,6 +1999,22 @@
    [
     "2026-12-28 19:46",
     "Windmills: one beside each road into a village, a wheat field next to it; villages are 124 cells and may lie over the edge of their region (Pois.spills). The corn view is still about 200,000 triangles, over the limit: for the farming update"
+   ],
+   [
+    "2026-12-28 21:02",
+    "Small square, tavern + 1-2 buildings, 2-3 farmhouses by the fields, one board, no puddles; windmill remade (tools/world3d/fine/mill.py), waits for the owner's yes; low walls where a house opens round the hero."
+   ],
+   [
+    "2026-12-28 21:04",
+    "Windmill approved by the owner for every village (2026-12-28)."
+   ],
+   [
+    "2026-12-28 21:25",
+    "Scarecrow: version 1 refused by the owner (need work), version 2 modelled new (tools/world3d/fine/scarecrow.py, 5,480 triangles), shown 28 Dec, waits for the owner's yes; not installed in the game."
+   ],
+   [
+    "2026-12-28 21:32",
+    "Scarecrow version 2 approved by the owner 28 Dec; to be placed one per field (crops themselves untouched)."
    ]
   ]
  },

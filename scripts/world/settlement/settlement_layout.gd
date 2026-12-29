@@ -3867,6 +3867,12 @@ func _broad_field(p: Vector2i, u: Vector2i, side: Vector2i, length: int, depth: 
 	return Rect2i()
 
 
+## May a farmhouse stand here: `out` cells from the green, and far from the other farms?
+func _far_out(c: Vector2i, gc: Vector2i, out: Vector2i) -> bool:
+	var d := Vector2(c - gc).length()
+	return d >= out.x and d <= out.y and not buildings.any(func(b: Dictionary) -> bool: return b.type == "farmhouse" and Vector2(Rect2i(b.rect).get_center() - c).length() < 30.0)
+
+
 ## A windmill beside each road into a new village (owner, 28 December), out where the fields are, with room for a wheat field next to it
 ## (_ring_of_fields sows it first). A village whose roads leave no room for one has its windmill elsewhere.
 func _mill_places(gc: Vector2i) -> void:
@@ -4295,14 +4301,15 @@ func _run_village() -> void:
 	for type: String in extra:
 		plan.append(type)
 	if tcfg.has("houses"):  # (new villages: homes too, before the farmhouses)
-		var n := _vr("houses", [5, 8])
-		for k in rng.randi_range(n.x, n.y):
+		var n := _vr("houses", [1, 2])  # (with the kind's own buildings: beside the tavern a village has no more)
+		for k in rng.randi_range(n.x, n.y) - extra.size():
 			plan.append("house")
 	for k in homes:
 		plan.append("farmhouse")
 	var lots_rng := _rng("lots")
 	var xrng := _rng("kind")
 	var gap := int(vcfg.get("gap", [3, 3])[0])
+	var out := _vr("farms_out", [0, 0])  # how far from the green the farmhouses of a new village stand, among the fields
 	for pi in plan.size():
 		var type := plan[pi]
 		var r := xrng if pi >= 1 and pi <= extra.size() else lots_rng
@@ -4312,6 +4319,8 @@ func _run_village() -> void:
 		for key in keys:
 			var f := key & 3
 			var i := (key >> 2) & 1048575
+			if type == "farmhouse" and out.x > 0 and not _far_out(cell(i), gc, out):
+				continue
 			var placed := _splitter.try_place(cell(i), f, wr, dr, r.randi_range(wr.x, wr.y), r.randi_range(dr.x, dr.y), gap) if BuildingShape.layout_version < NEW_LOTS else _place_new_lot(cell(i), f, type, r)
 			if not placed.is_empty():
 				_add_building(placed, 0, type, _pick_stories(vcfg.get("stories", [1]), r), false)

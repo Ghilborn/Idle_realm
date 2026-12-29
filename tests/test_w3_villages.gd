@@ -50,14 +50,22 @@ func all() -> void:
 			var town: SettlementTown = p.town
 			var tag := "%s of world %d at %s" % [p.name, s, p.center]
 			_check(p.type == "village" and town.layout.problems.is_empty(), "%s: %s" % [tag, town.layout.problems])
-			_check(town.layout.buildings.size() >= (6 if String(p.village_kind) == "mining" else 7),  # (rock takes its share)
-				 "%s has only %d buildings" % [tag, town.layout.buildings.size()])
+			var farms := town.layout.buildings.filter(func(b: Dictionary) -> bool: return b.type == "farmhouse")
+			var rest := town.layout.buildings.filter(func(b: Dictionary) -> bool: return not b.type in ["farmhouse", "barn"])
+			_check(rest.size() >= 2 and rest.size() <= 3 and farms.size() >= 1 and farms.size() <= 3, "%s: %s" % [tag, town.layout.buildings.map(func(b: Dictionary) -> String: return b.type)])
+			for b: Dictionary in farms:
+				_check(Vector2(Rect2i(b.rect).get_center() - Vector2i(town.layout.market_rect.get_center())).length() > 22.0, "%s: a farmhouse at the square" % tag)
+			var boards := town.props.filter(func(q: Dictionary) -> bool: return q.kind == "notice_board" and town.plaza.has_point(q.cell))
+			_check(boards.size() == 1, "%s has %d notice boards in its square" % [tag, boards.size()])
+			print("    %s: %d farmhouses, %s" % [tag, farms.size(), rest.map(func(b: Dictionary) -> String: return b.type)])
 			for c: Vector2i in [p.rect.position, p.rect.end - Vector2i.ONE, Vector2i(p.rect.position.x, p.rect.end.y - 1), Vector2i(p.rect.end.x - 1, p.rect.position.y)]:
 				_check(g.pois.poi_at(c).get("id") == v[0], "%s is not found at its corner %s" % [tag, c])
 			_check(g.pois.pois_in_rect(p.rect).size() == 1, "%s shares its land with %s" % [tag, g.pois.pois_in_rect(p.rect).map(func(q: Dictionary) -> String: return q.type)])
 			for b: Dictionary in town.buildings:
 				for c: Vector2i in [b.rect.position, b.rect.end - Vector2i.ONE]:
 					_check(not g.natural_ground(c) in [WorldGenerator.Tile.WATER, WorldGenerator.Tile.ROCK], "%s: %s stands in water or rock" % [tag, b.get("type", b.get("name"))])
+			var wet := PackedByteArray(Array(town.layout.kind).map(func(k: int) -> int: return int(k == SettlementLayout.Kind.WATER)))  # (the owner: a lake of one tile should not be possible)
+			_check(SiteSampler.loose_water(wet, town.layout.size).is_empty(), "%s has a puddle" % tag)
 			var mills := town.props.filter(func(q: Dictionary) -> bool: return q.kind == "windmill")
 			var wheat := town.layout.mills.filter(func(m: Rect2i) -> bool: return town.layout.fields.any(func(f: Dictionary) -> bool: return f.crop == "wheat" and Rect2i(f.rect).grow(4).intersects(m)))
 			_check(mills.size() >= maxi(1, town.layout.gates.size() - 1) and wheat.size() * 2 >= mills.size(), "%s: %d windmills, %d by wheat, on %d roads" % [tag, mills.size(), wheat.size(), town.layout.gates.size()])

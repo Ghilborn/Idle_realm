@@ -1321,8 +1321,9 @@ func _make_green() -> void:
 		for c: Vector2i in st.path:
 			if r.grow(4).has_point(c + origin) and Vector2(c + origin).distance_to(Vector2(r.get_center())) > 4.0:
 				lanes.append(Vector2(c + origin))
-	_set_down(_clear_of(lanes, r, r.position + Vector2i(6, 1), Vector2i(3, 1), 3), "notice_board", 0.0)
-	_set_down(_clear_of(lanes, r, Vector2i(r.end.x - 5, r.position.y + 1), Vector2i(2, 1), 3), "cart", 12.0)
+	_set_down(_clear_of(lanes, r, r.position + Vector2i(1 if r.size.x < 14 else 6, 0 if r.size.x < 14 else 1), Vector2i(3, 1), 3), "notice_board", 0.0)
+	if r.size.x >= 14:  # (a small square has no room for a cart)
+		_set_down(_clear_of(lanes, r, Vector2i(r.end.x - 5, r.position.y + 1), Vector2i(2, 1), 3), "cart", 12.0)
 	for corner: Vector2i in [r.position, Vector2i(r.end.x - 1, r.position.y), Vector2i(r.position.x, r.end.y - 1), r.end - Vector2i.ONE]:
 		_set_down(_clear_of(lanes, r, corner + (r.get_center() - corner).sign(), Vector2i.ONE, 4), "lantern", 0.0)
 
@@ -1331,10 +1332,11 @@ func _make_green() -> void:
 func _clear_of(lanes: Array[Vector2], r: Rect2i, want: Vector2i, size: Vector2i, reach: int) -> Rect2i:
 	var best := Rect2i(want, size)
 	var most := -INF
+	var mid := Vector2i(10, 8).min(Vector2i(Vector2(r.size) * 0.55))  # (where the wheels turn round the well)
 	for y in range(-reach, reach + 1):
 		for x in range(-reach, reach + 1):
 			var one := Rect2i(want + Vector2i(x, y), size)
-			var free := r.encloses(one) and not one.intersects(Rect2i(r.get_center() - Vector2i(5, 4), Vector2i(10, 8)))
+			var free := r.encloses(one) and not one.intersects(Rect2i(r.get_center() - mid / 2, mid))
 			for cy in range(one.position.y - 1, one.end.y + 1):  # (nor beside another thing)
 				for cx in range(one.position.x - 1, one.end.x + 1):
 					free = free and _kind(Vector2i(cx, cy)) != Kind.PROP and (_kind(Vector2i(cx, cy)) == Kind.PLAZA or not one.has_point(Vector2i(cx, cy)))

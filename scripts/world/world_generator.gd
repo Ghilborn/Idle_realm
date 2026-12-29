@@ -1231,7 +1231,8 @@ func raw_wet(cell: Vector2i) -> bool:
 
 
 ## What the land is at a cell, as far as building on it goes: Tile.WATER, Tile.ROCK or
-## Tile.GRASS (anything else). The same water rule as natural_tile, without the trees.
+## Tile.GRASS (anything else). The same water rule as natural_tile, without the trees; in new worlds
+## (layout 9) also without the ponds too small to stay, so no settlement holds a lake of a tile or two.
 func natural_ground(cell: Vector2i) -> int:
 	if continent != null and not _is_offmap_space(cell) and continent.is_ocean(cell):
 		return Tile.WATER  # ocean precedes city_dry so Home City gets its harbor sea share (18..34%)
@@ -1251,6 +1252,8 @@ func natural_ground(cell: Vector2i) -> int:
 		h = lerpf(h, maxf(h, 0.05), w)
 	if h < sl and mountains.near_range(cell):
 		h = maxf(h, 0.05)
+	if h < wl and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS and not _pond_kept(cell):
+		return Tile.GRASS
 	return Tile.WATER if h < wl else Tile.GRASS
 
 

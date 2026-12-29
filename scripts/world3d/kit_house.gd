@@ -28,6 +28,7 @@ const EAVES := 2.41  # the height of the eave line over a one-storey house
 const SAG := 0.010  # how far a ridge hangs in its middle, for each unit of its length
 const EAVE_OUT := 0.92  # how far a roof's eave lies from the middle of its lowest cell
 const STUB := 0.58  # the top of a low wall in the opened view: the near corner posts end there (the pieces with "clip")
+const RIM := "rim"  # _low_walls
 const WAVE := 0.022  # how uneven a slope is
 const JOINED := ["sandstone"]  # no small roof by itself beside the main one: JoinedRoof plans these
 const TURNED_ROOF := preload("res://scripts/world3d/turned_roof.gd")
@@ -141,6 +142,7 @@ class Job:
 	var shops: Array = []
 	var boards := {}  # type of house -> its shop sign, for the trades the 2D kit has none for
 	var room: Array = []
+	var rim: Array = []  # low walls all round (RIM)
 	var upper: Array = []
 	var flight: Array = []
 	var layout := {}
@@ -568,6 +570,8 @@ static func _plan(j: Job) -> void:
 	elif j.full.any(func(p: Dictionary) -> bool: return p.has("turned")):
 		j.before = BuildingKit.assemble(j.b, {"mode": "full"})
 	if not j.inside:
+		j.rim = BuildingKit.assemble(j.b, {"mode": "occluded"})
+		j.floor_kind = InteriorView.floor_of(j.b)
 		return
 	j.room = BuildingKit.assemble(j.b, {"mode": "inside"})
 	j.layout = Interiors.layout_of(j.b)
@@ -705,6 +709,7 @@ static func _work(j: Job) -> void:
 			_add(m, block[0], block[1], how, true)
 		for block: Array in _blocks(life, j.b, BLOCK_SUN):
 			_add(m, String(block[0]) + "_life", block[1], how, true)
+		_add(m, RIM, _low_walls(j, dice), how, true)
 		for block: Array in _blocks(whole + life, j.b, BLOCK_SUN):
 			m.shades.append(_shade(block[1], how, m))
 	m.ms = (Time.get_ticks_usec() - t0) / 1000.0
@@ -1277,6 +1282,70 @@ static func steps(view: Array) -> Array:
 					break
 		out.append(p)
 	return out
+
+
+## What stays of a house where it opens round the hero behind it (the owner, 28 December: "a 1/2 tile wall shown around the edges"): the low
+## walls of the opened view, on all sides. They stand within the full ones and are drawn only while there is a hole.
+static func _low_walls(j: Job, dice: int) -> Array:
+	var out: Array = []
+	var seen := {}
+	for p: Dictionary in j.rim:
+		var way: Vector2i = p.get("dir", Vector2i.ZERO)
+		var s := {} if p.role == "plinth" else spot(p, Vector2(j.corner), dice, seen)
+		if not s.is_empty():
+			if p.role != "stub":
+				s.cut = STUB
+			elif way.x < 0 or way.y < 0:  # (a far wall: its finished side to the camera, its back on the edge)
+				s.at.origin -= Vector3(way.x, 0.0, way.y) * BACK
+			out.append(s)
+	var cells := {}
+	for c in BuildingShape.cells(BuildingShape.parts_of(j.b)):
+		cells[c] = true
+	var laid: String = (kit().floors.get(j.floor_kind, kit().floors["flagstone"]) as Dictionary).mesh[0]
+	out.append({"mesh": laid, "model": _boards(cells, {}, j.corner, 0.0) if laid == "floor_boards" else _slabs(cells, j.corner, 0.0, laid == "floor_flags"), "at": Transform3D.IDENTITY, "id": "floor", "roof": false,
+		"tone": 0.42})  # (an open floor in the sun would outshine the street)
+	return out
+
+
+## The same for a finished set, whose own mesh has none. May run on another thread, after rim_ready() here.
+static func rim_made(b_: Dictionary) -> Made:
+	var j := Job.new()
+	j.b = b_
+	j.corner = (b_.rect as Rect2i).position
+	_plan_lock.lock()
+	j.rim = BuildingKit.assemble(b_, {"mode": "occluded"})
+	_plan_lock.unlock()
+	j.floor_kind = InteriorView.floor_of(b_)
+	var m := Made.new()
+	var worn := Lie.new()
+	worn.dice = 0
+	worn.much = 0.09
+	_add(m, RIM, _low_walls(j, 0), worn, true)
+	return m
+
+
+static func rim_ready(b_: Dictionary) -> bool:
+	if not has_style(style_of(b_)):
+		return false
+	if _numbers.is_empty() or not _stale.is_empty():
+		_book()
+		_refresh()
+	return true
+
+
+## Its node, for its place in the world; null where the kit has no such walls.
+static func rim_node(b_: Dictionary, m: Made) -> MeshInstance3D:
+	if not m.parts.has(RIM):
+		return null
+	var mi := MeshInstance3D.new()
+	mi.name = "Rim"
+	mi.mesh = m.parts[RIM][0]
+	for i in (m.parts[RIM][1] as Array).size():
+		mi.set_surface_override_material(i, _material(m.parts[RIM][1][i], false))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	mi.position = Iso3D.at((b_.rect as Rect2i).position, Iso3D.up_of_px(int(b_.get("level", 0)) * Heights.level_px())) - Vector3(0.5, 0.0, 0.5)
+	return mi
 
 
 ## The opened house: far walls, low near walls, floors, furniture and lamps of both storeys.
@@ -2426,7 +2495,7 @@ func _show(m: Made) -> void:
 		for i in (m.parts[part][1] as Array).size():
 			mi.set_surface_override_material(i, _material(m.parts[part][1][i], room, desert and not room))
 		# (the generator plans no back walls and no far slopes: the sun would come in there)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part.ends_with("floor") else (
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part.ends_with("floor") or part == RIM else (
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if room else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
 		mi.position.y = float(m.lifted.get(part, 0.0))
 		if m.solids.has(part):
@@ -2684,7 +2753,7 @@ func triangles() -> Dictionary:
 func _sum(m: Made) -> int:
 	var n := 0
 	for part: String in (m.triangles if m != null else {}):
-		n += int(m.triangles[part])
+		n += 0 if part == RIM else int(m.triangles[part])
 	return n
 
 
@@ -2761,7 +2830,7 @@ func step(delta: float) -> void:
 	fire.A = _mean_one(KitLight.WARM) * (maxf(lamps, SetNode.BY_DAY) * float(strength.A) * burning("A")) if _has_fire() else Vector3.ZERO
 	fire.B = _mean_one(KitLight.CANDLE) * lamps * float(strength.B) * burning("B")
 	var day := _day()
-	var hidden := {"front_door": _open_door, "front_door_open": not _open_door, "front_shop": not trades(), "front_shop_shut": trades()}
+	var hidden := {"front_door": _open_door, "front_door_open": not _open_door, "front_shop": not trades(), "front_shop_shut": trades(), RIM: hole < 0.01 or state != "closed"}
 	for n: String in _parts:
 		var to := goal(n, state)
 		if _gone[n] != to:
@@ -2774,7 +2843,7 @@ func step(delta: float) -> void:
 			mi.set_instance_shader_parameter("dissolve", maxf(_gone[n], maxf(veil, hole if n.ends_with("_green") else 0.0)))  # (leaves know no hole: they go)
 			if n.ends_with("_green"):
 				continue
-			mi.set_instance_shader_parameter("hole", hole)
+			mi.set_instance_shader_parameter("hole", 0.0 if n == RIM else hole)
 			mi.set_instance_shader_parameter("fire_a", fire.A)
 			mi.set_instance_shader_parameter("fire_b", fire.B * (1.0 - veil / SetNode.VEILED))
 			mi.set_instance_shader_parameter("awake", Vector3(awake.x, awake.y, _storey))

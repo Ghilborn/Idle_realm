@@ -343,3 +343,7 @@ import home
 THINGS.update(home.THINGS)  # furniture and trade things for the rooms (home.py)
 import farm
 THINGS.update(farm.THINGS)  # the owner's six outdoor models made anew (farm.py)
+import mill
+THINGS.update(mill.THINGS)  # the windmill made anew (mill.py)
+import scarecrow
+THINGS.update(scarecrow.THINGS)

@@ -140,10 +140,11 @@ def outline(w, h, r, n):
     return np.array(pts), np.array(cor)
 
 
-def plank(p, q, w, h, up=(0, 0, 1), bend=None, tone=0.0, age=.5, wear=.5, chips=.5, kind='wood', r=None, segs=3, cuts=(0, 0), taper=1.0, ends=(True, True), make_low=True, curve=None, soft=0.0, split=.5, shape=None, rows=(), carve=None):
+def plank(p, q, w, h, up=(0, 0, 1), bend=None, tone=0.0, age=.5, wear=.5, chips=.5, kind='wood', r=None, segs=3, cuts=(0, 0), taper=1.0, ends=(True, True), make_low=True, curve=None, soft=0.0, split=.5, shape=None, rows=(), carve=None, plain=False):
     """A board from p to q, w wide (across `up`) and h thick. bend: how far its middle leaves the straight line (across, up). cuts: how askew its ends
     are sawn. curve(t) -> an offset (n, 3) in the world, for bent work. ends: is there an end to see. soft: rounder, as a limb is.
-    shape(t): its width along the way, of 1; rows: more places t where the light mesh needs a ring. carve(s, a) -> 0..1: cut into its upper face."""
+    shape(t): its width along the way, of 1; rows: more places t where the light mesh needs a ring. carve(s, a) -> 0..1: cut into its upper face. plain: four sides are
+    enough for the light one."""
     p, q = np.asarray(p, float), np.asarray(q, float)
     L = float(np.linalg.norm(q - p))
     F = frame(p, q, up)
@@ -214,7 +215,7 @@ def plank(p, q, w, h, up=(0, 0, 1), bend=None, tone=0.0, age=.5, wear=.5, chips=
     if not make_low:
         return
     # light: eight sides (four when small), ends drawn in like the worn ones
-    small = min(w, h) < .035
+    small = plain or min(w, h) < .035
     lo = np.array([(w / 2, h / 2), (-w / 2, h / 2), (-w / 2, -h / 2), (w / 2, -h / 2)]) * .985 if small else outline(w, h, r * .75, 0)[0]
     m = len(lo)
     eb = min(.4 / max(segs, 1), r * .8 / L)

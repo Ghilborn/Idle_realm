@@ -28,6 +28,8 @@ var veil := 0.0  # VEILED: it stands before the hero's room and is nearly gone
 var hero := Vector3.INF  # where he stands, while there is a hole
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 
+var _rim: MeshInstance3D  # low walls and a floor that stay where the hole is (KitHouse.rim_made)
+var _rim_job := []  # [the building, the task that makes them, what it made]
 var _parts := {}  # name -> MeshInstance3D
 var _shade := {}  # name -> the coarse copy that throws its shadow while the house is closed
 var _gone := {}  # name -> how far dissolved, 0 to 1
@@ -246,6 +248,8 @@ func _on_steps(place: Vector2) -> float:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and not _rim_job.is_empty():
+		WorkerThreadPool.wait_for_task_completion(_rim_job[1])
 	if what == NOTIFICATION_PREDELETE:
 		for c: Vector2i in _steps.keys():
 			if _steps[c] == self:
@@ -358,8 +362,33 @@ func _process(delta: float) -> void:
 		step(delta)
 
 
+## `b`: the building this set stands for.
+func want_rim(b: Dictionary) -> void:
+	if not KitHouse.rim_ready(b):
+		return
+	SetLibrary.ask(KitHouse.own_arrays(b))
+	var job := [b, -1, null]
+	job[1] = WorkerThreadPool.add_task(func() -> void: job[2] = KitHouse.rim_made(b))
+	_rim_job = job
+
+
+func _take_rim() -> void:
+	if _rim_job.is_empty() or not WorkerThreadPool.is_task_completed(_rim_job[1]) or not SetLibrary.came(KitHouse.own_arrays(_rim_job[0])):
+		return
+	WorkerThreadPool.wait_for_task_completion(_rim_job[1])
+	SetLibrary.hold(KitHouse.own_arrays(_rim_job[0]))
+	_rim = KitHouse.rim_node(_rim_job[0], _rim_job[2])
+	_rim_job = []
+	if _rim != null:
+		_rim.transform = transform.affine_inverse() * _rim.transform
+		add_child(_rim)
+
+
 func step(delta: float) -> void:
 	_clock += delta
+	_take_rim()
+	if _rim != null:
+		_rim.visible = hole > 0.01 and state == "closed"
 	for g: String in fire:
 		var by_hour := maxf(lamps, BY_DAY) if _always.get(g, false) else lamps
 		fire[g] = _tone.get(g, Vector3.ZERO) * by_hour * float(strength[g]) * burning(g)

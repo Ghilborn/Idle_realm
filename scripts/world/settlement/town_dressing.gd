@@ -24,7 +24,6 @@ static func add(town: SettlementTown) -> void:
 	if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
 		_windmills(town, int(many.get("windmill", 0)), taken)
 		TownYards.add(town, taken)
-		_boards(town, int(many.get("notice_board", 0)), taken)
 	_signposts(town, int(many.signpost), taken)
 	_boats(town, int(many.boat), taken)
 	var homes: Array = town.buildings.filter(func(b: Dictionary) -> bool: return b.has("door_front") and String(b.type) in HOMES)
@@ -51,14 +50,14 @@ static func add(town: SettlementTown) -> void:
 			tubs += _tubs(town, b)
 
 
-## Outside the ring of houses, on open grass that a lane can be seen from, far from each other (the owner, 28 December). Its sails face
-## the lower right of the picture, or the lower left where a house or the edge is nearer that way.
+## Outside the ring of houses, on open grass that a lane can be seen from, far from each other (the owner, 28 December). Their sails
+## all look to the lower left of the picture.
 static func _windmills(town: SettlementTown, many: int, taken: Dictionary) -> void:
 	var middle := Vector2(town.plaza.get_center())
 	var up: Array[Vector2] = []
 	for m in town.layout.mills:  # (a new village keeps their places free)
 		var r := Rect2i(m.position + town.origin, m.size)
-		_put(town, r, "windmill", 0.0 if _dice(town, r.position, 10) % 2 == 0 else -90.0, taken)
+		_put(town, r, "windmill", 0.0, taken)  # (all look into the wind, to the lower left of the picture)
 	for n in many if town.layout.mills.is_empty() else 0:
 		var best := Rect2i()
 		var most := -INF
@@ -78,29 +77,11 @@ static func _windmills(town: SettlementTown, many: int, taken: Dictionary) -> vo
 		if most == -INF:
 			return
 		up.append(Vector2(best.get_center()))
-		_put(town, best, "windmill", 0.0 if _dice(town, best.position, 10) % 2 == 0 else -90.0, taken)
+		_put(town, best, "windmill", 0.0, taken)
 
 
 static func _apart(a: Rect2i, b: Rect2i) -> float:
 	return Vector2(maxi(0, maxi(b.position.x - a.end.x, a.position.x - b.end.x)), maxi(0, maxi(b.position.y - a.end.y, a.position.y - b.end.y))).length()
-
-
-## A notice board beside the road where it comes in.
-static func _boards(town: SettlementTown, many: int, taken: Dictionary) -> void:
-	var n := 0
-	for e: Dictionary in town.layout.gates:
-		if n >= many:
-			return
-		var path: Array = []
-		for st: Dictionary in town.layout.streets:
-			if not (st.path as Array).is_empty() and Vector2(st.path[0]).distance_to(Vector2(e.cell)) < 4.0:
-				path = st.path
-		for k in range(path.size() / 3, path.size() * 3 / 4):
-			var c: Vector2i = path[k] + town.origin + Vector2i(0, -3)
-			if _fits(town, Rect2i(c - Vector2i(1, 0), Vector2i(3, 1)), taken):
-				_put(town, Rect2i(c - Vector2i(1, 0), Vector2i(3, 1)), "notice_board", 0.0, taken)
-				n += 1
-				break
 
 
 ## On the lawns of the streets' islands, the nearest to a civic house that has no tree within a step; each house has one of them.
@@ -260,7 +241,7 @@ static func _boats(town: SettlementTown, many: int, taken: Dictionary) -> void:
 		if n >= many:
 			return
 		var c := p + town.origin
-		if (c - last).length() < 14:
+		if (c - last).length() < 14 or (BuildingShape.layout_version >= SettlementLayout.NEW_LOTS and _water_round(town, p) < 30):  # (a puddle has no boat)
 			continue
 		for d: Vector2i in SettlementLayout.DIRS:  # inland
 			if town.kind_at(c - d) != SettlementTown.Kind.WATER:
@@ -271,6 +252,14 @@ static func _boats(town: SettlementTown, many: int, taken: Dictionary) -> void:
 				last = c
 				n += 1
 				break
+
+
+static func _water_round(town: SettlementTown, p: Vector2i) -> int:
+	var n := 0
+	for y in range(p.y - 5, p.y + 6):
+		for x in range(p.x - 5, p.x + 6):
+			n += int(town.layout.has(Vector2i(x, y)) and int(town.layout.kind[town.layout.idx(Vector2i(x, y))]) == SettlementLayout.Kind.WATER)
+	return n
 
 
 ## Beside or behind a house, on the side the camera sees when there is room, and never before its door.

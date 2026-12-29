@@ -442,12 +442,12 @@
 		},
 		"sides": {
 			"archery_range": {
-				"N": ["skull_mounted_m@1.2", "home_spear_wall", "skull_mounted_m@1.2", "home_herb_rail"],
-				"W": ["skull_mounted_m@1.2", "home_spear_wall"]
+				"N": ["skull_mounted_m@1.2", "home_bow_wall", "skull_mounted_m@1.2", "home_herb_rail"],
+				"W": ["skull_mounted_m@1.2", "home_bow_wall"]
 			},
 			"workshop": {
 				"N": ["home_tool_wall@0"],
-				"W": ["home_spear_wall"]
+				"W": ["home_bow_wall"]
 			},
 			"office": {
 				"N": ["skull_mounted_m@1.2"],

@@ -592,6 +592,9 @@ static func floor_of(b: Dictionary) -> String:
 	var fc: Dictionary = BuildingKit.k4_cfg().get("floors", {})
 	if fc.is_empty():
 		return ""
+	var drawn := String(SetCatalogue.info(String(b.get("set", ""))).get("floor", ""))
+	if drawn != "":
+		return drawn
 	var own := String(InteriorLayout.furnish_plan(String(b.get("type", ""))).get("floor", ""))  # (stables, jails: new worlds of the 3D game)
 	if own != "":
 		return own

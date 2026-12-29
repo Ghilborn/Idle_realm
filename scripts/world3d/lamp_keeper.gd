@@ -23,6 +23,8 @@ const HEDGE := 0.88  # how high a hedge is to the lamps: the same all along, or 
 const AIRY: Array[String] = ["iron", "gate", "washing", "laundry", "fence_wood", "cage", "ladder", "net_rack", "gallows", "signpost", "hitching", "mine_beam", "rail", "broom", "flag"]  # light goes through these
 const SOLID := {"st_stall_stores": 0.6, "st_stall": 0.95, "st_well": 0.85, "st_fountain": 0.7, "st_fishing_boat": 1.0, "st_wagon": 1.3}  # as high as they are closed: over it only posts, a roof or a mast
 const FURTHER := 1.9  # an open fire is still seen this much further out, weaker and weaker (owner, 2026-12-27)
+const STREET_FURTHER := 1.6
+const STREET_WIDER := 1.9
 const ROWS := 4  # rows of cells in one go
 const NEAR := 16.0  # units from the hero; what is farther is not reckoned
 const CRYPT := {"wall_torch": [115.0, Color(1.0, 0.65, 0.30), 0.13, 0.75],
@@ -272,6 +274,9 @@ func _add(item: Dictionary, cell: Vector2i, at: Vector2, about: Array, pool := {
 	f.dice = dice_of(cell)
 	f.snuffed = item.data.has("flame")
 	f.tended = String(item.data.get("kind", "")) == "lantern"
+	if f.tended:  # (the lamps of a town light the street from one to the next: the owner, 29 December, "lights should spread light further")
+		f.reach *= STREET_FURTHER
+		f.wide *= STREET_WIDER
 	f.sparse = f.tended and is_sparse(cell, bool(item.data.get("weak", false)))
 	f.high = _height(String(item.data.get("kind", "")))
 	f.indoors = _houses.any(func(h: Dictionary) -> bool: return (h.data.rect as Rect2i).has_point(cell))

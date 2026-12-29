@@ -137,9 +137,10 @@ def write(id_, plan, R):
     w, h = plan['size']
     out = {'types': plan.get('types', [id_]), 'kit': True, 'size': [w, h], 'stories': len(plan['floors']), 'since': 9, 'skins': {}, 'dress': ['common'],
            'solid': [''.join('.' if 0 < x < w - 1 and 0 < y < h - 1 and plan['floors'][0]['rooms'][y - 1][x - 1] != ' ' else '#' for x in range(w)) for y in range(h)]}
-    for k in ('style', 'biomes', 'waits', 'barn_door'):
+    for k in ('style', 'biomes', 'waits', 'barn_door', 'floor', 'open_air'):
         if k in plan:
             out[k] = plan[k]
+    out.setdefault('floor', 'planks')
     for name, front in (('front', True), ('back', False)):
         b = []
         d = plan['door'] if front else plan['back']

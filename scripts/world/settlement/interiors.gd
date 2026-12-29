@@ -44,6 +44,7 @@ var ignore_locks := false
 var _tile: Dictionary = {}  # cell -> WorldGenerator.Tile
 var _walls: Dictionary = {}  # cell -> closed-exit mask (always)
 var _locks: Dictionary = {}  # cell (a door_front) -> closed-exit mask (at night)
+var _home_edges: Array = []  # [[a, b]]: closed steps in the hero's own house
 var _lift: Dictionary = {}  # cell -> levels a stair step is raised
 var _room: Dictionary = {}  # cell -> room id (ground floor)
 var _active: Dictionary = {}  # building rect -> {b, layout, doors, flight, soft} ({} = no usable layout)
@@ -331,6 +332,18 @@ func _close(a: Vector2i, b: Vector2i) -> void:
 	var i := DIRS.find(b - a)
 	_walls[a] = int(_walls.get(a, 0)) | (1 << i)
 	_walls[b] = int(_walls.get(b, 0)) | (1 << (i ^ 1))
+
+
+## The walls between the rooms of the hero's own house (HomeRooms), in place of those of the house before it. Only in the 3D view: the flat one draws none.
+func home_walls(info: Dictionary) -> void:
+	for e: Array in _home_edges:
+		_open(e[0], e[1])
+	_home_edges = []
+	if SetCatalogue.in_towns() and info.has("home"):
+		_home_edges = HomeRooms.closed_steps(info)
+	for e: Array in _home_edges:
+		_close(e[0], e[1])
+		_mark(_edge_blocks, Rect2i(e[0], Vector2i.ONE))
 
 
 func _open(a: Vector2i, b: Vector2i) -> void:

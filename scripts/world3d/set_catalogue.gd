@@ -235,6 +235,9 @@ static func choices(type: String, side: String, at: Vector2i, used: Array, roll:
 ## `places`: the names to try, in order. `rolls`: two dice from 0 to 1.
 static func dress_for(id: String, places: Array, rolls: Vector2) -> Dictionary:
 	var out := {}
+	if from_kit(id) and info(id).has("style"):  # (a barn is of logs everywhere)
+		out["style"] = info(id).style
+		return out
 	if id == "" or from_kit(id):
 		var styles := _first(placement().styles, places)
 		if not styles.is_empty():
@@ -411,6 +414,8 @@ static func building_dict(id: String, side: String, at: Vector2i, sid: int, dist
 		"district": district, "landmark": false, "open_at_night": _open_late.has(type), "level": 0, "placeholder": true,
 		"set": id, "side": s, "vseed": 0,
 	}
+	if from_kit(id) and d.has("style"):
+		b["style"] = d.style
 	# An outline with notches or a yard: the parts that are building, and the rest.
 	var rows: Array = _of_plan(id, s, "solid")
 	var built: Array[Vector2i] = []

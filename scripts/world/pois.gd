@@ -1763,7 +1763,7 @@ func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
 				continue
 			if BuildingShape.layout_version >= 9:  # (trodden mud before the mouth alone, the bog all round)
 				var a := Vector2(x, y - 1).angle()
-				var mud := Vector2(x, y - 1).length() <= 2.7 + 0.7 * sin(a * 3.0 + c.x) + 0.5 * cos(a * 5.0 - c.y)
+				var mud := Vector2(x, y - 1).length() <= 2.7 + 0.7 * sin(a * 3.0 + c.x) + 0.5 * cos(a * 5.0 - c.y) or y > 0 and absf(x + 0.6 * sin(y * 0.9)) <= 1.4  # (and the way that leads to it)
 				_put(p, cell, WorldGenerator.Tile.ROAD if mud else WorldGenerator.Tile.MARSH)
 				continue
 			_put(p, cell, WorldGenerator.Tile.ROAD if d <= r - 1.5 else WorldGenerator.Tile.GRASS)
@@ -1807,6 +1807,8 @@ func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	]
 	if rng.randf() < 0.55:
 		fixtures.append([Vector2i(-3, 3), "bog_stalagmite_tall", true])
+	if BuildingShape.layout_version >= 9:  # (the owner, 29 December: "too much stuff right in front of entrance, unclear where entrance is": a fire on each side of the way in, nothing else)
+		fixtures = [[Vector2i(-2, 1), "bog_iron_brazier", false], [Vector2i(2, 1), "bog_iron_brazier", false]]
 	for f in fixtures:
 		var fc := c + (f[0] as Vector2i)
 		if occupied.has(fc) or throat.has(fc) or not p["cells"].has(fc):
@@ -1818,7 +1820,7 @@ func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	# Non-blocking skull sludge accents around the damp clearing rim.
 	for off: Vector2i in [Vector2i(-2, 0), Vector2i(2, 0), Vector2i(-2, 1), Vector2i(1, 2)]:
 		var sc := c + off
-		if not occupied.has(sc) and sc != c and p["cells"].has(sc) and rng.randf() < 0.7:
+		if not occupied.has(sc) and sc != c and p["cells"].has(sc) and rng.randf() < 0.7 and BuildingShape.layout_version < 9:
 			kit_props.append({"cell": sc, "kind": "bog_skull_sludge", "blocks": false, "tall": false, "flat": true})
 
 	if BuildingShape.layout_version >= 9:

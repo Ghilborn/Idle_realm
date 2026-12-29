@@ -660,7 +660,15 @@ static func _work(j: Job) -> void:
 	var dice := _dice(j.full if j.before.is_empty() else j.before, j.corner)
 	j.view = HouseShapes.dress(put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards), j.b)
 	j.room = steps(j.room)
+	if SetCatalogue.info(String(j.b.get("set", ""))).get("barn_door", false):
+		j.view = _barn_doors(j.view)
+		j.room = _barn_doors(j.room)
 	j.upper = steps(j.upper)
+	if open_air(j.b):  # (nothing of a house: a floor, a fence and what stands on it)
+		j.view = []
+		j.room = []
+		j.rim = []
+		j.upper = []
 	_lacking(j.full, none)
 	_lacking(j.view, none)
 	_lacking(j.room, none)
@@ -756,11 +764,11 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 	for p: Dictionary in j.view:
 		var s := spot(p, corner, dice, seen)
 		HouseShapes.move(s, p)
-		if String(p.id).begins_with("wall_door_closed"):  # the leaf shut and wide open
+		if String(p.id).begins_with("wall_door_closed") or String(p.id).begins_with("wall_door_barn_closed"):  # the leaf shut and wide open
 			var q := p.duplicate()
 			q.id = String(p.id).replace("closed", "open")
 			var o := spot(q, corner, dice, {})
-			var swings := {} if o.is_empty() or s.is_empty() else Door3D.of(s.mesh + " " + o.mesh, _numbers[s.mesh], _numbers[o.mesh])
+			var swings := {} if o.is_empty() or s.is_empty() or q.id.contains("barn") else Door3D.of(s.mesh + " " + o.mesh, _numbers[s.mesh], _numbers[o.mesh])
 			if not swings.is_empty():
 				swings = HouseShapes.stepped(p, swings, _numbers)
 				m.leaf = {"hinge": s.at * swings.hinge, "angle": swings.angle}
@@ -1514,7 +1522,7 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 		gates[[d.cell, d.to]] = true
 		gates[[d.to, d.cell]] = true
 	if full:
-		_put_walls(out, m, f, whose, room_of, gates, corner, pre + "walls", y, level, style_of(j.b) == "castlestone", (f.get("rooms", []) as Array).filter(func(r: Dictionary) -> bool: return r.type == "dungeon_cells").map(func(r: Dictionary) -> int: return r.id), _side_rooms(j.b, f))
+		_put_walls(out, m, f, whose, room_of, gates, corner, pre + "walls", y, level, style_of(j.b) == "castlestone", (f.get("rooms", []) as Array).filter(func(r: Dictionary) -> bool: return r.type == "dungeon_cells" or r.type == "vault" and String(j.b.get("set", "")) != "").map(func(r: Dictionary) -> int: return r.id), _side_rooms(j.b, f))
 	for c: Vector2i in ({} if full else whose):
 		for e: Array in [[Vector2i(1, 0), 90.0], [Vector2i(0, 1), 0.0]]:
 			var o: Vector2i = c + e[0]
@@ -1537,7 +1545,8 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 		var wide: Vector2 = rug.big if rug.turn == 0.0 else Vector2(rug.big.y, rug.big.x)
 		_put(out, pre + "furniture", {"mesh": Furnish.RUG, "id": "rug", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(rug.turn)) * Basis.from_scale(Vector3(wide.x / Furnish.RUG_SIZE.x, 1.0, wide.y / Furnish.RUG_SIZE.y)), Vector3(rug.at.x, y + FLOOR + 0.012, rug.at.y))})
 	m.tops[level].append_array(Furnish.slots(j.b, f, corner, y))
-	_hang(out, m, f, kinds, j.b.get("type", ""), whose, [j.b.get("door", corner), j.b.get("inside", corner)], corner, pre + "furniture", y, level)
+	if not open_air(j.b):
+		_hang(out, m, f, kinds, j.b.get("type", ""), whose, [j.b.get("door", corner), j.b.get("inside", corner)], corner, pre + "furniture", y, level)
 	for s: Array in j.flight:
 		var k := find(s[2], s[1])
 		if not k.is_empty():
@@ -1550,7 +1559,15 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 	if f.is_empty():
 		f = {"rooms": [{"id": 0, "cells": _all_cells(parts), "public": true}], "furniture": []}
 	m.lights[level] = KitLight.plan(f, corner, from, tops, rim)
-	if not InteriorLayout.furnish_plan(String(j.b.get("type", ""))).is_empty():
+	if open_air(j.b):
+		_fence_round(out, j.b, corner)
+		m.lights[level] = []  # (only the open fires)
+		for p: Dictionary in f.furniture:
+			if p.tag == "brazier":
+				var c := Vector2(p.cell - corner) + Vector2(0.5, 0.5)
+				var fire_ := {"by": "fire", "group": "A", "at": Vector3(c.x, 0.86, c.y + 0.35), "power": 2.2, "flame": 2.4, "size": 0.85, "tag": p.tag, "turn": 0.0, "piece": p.id, "room": p.room, "main": (m.lights[level] as Array).is_empty(), "focal": true, "reach": 9.0}
+				m.lights[level].append(fire_)
+	elif not InteriorLayout.furnish_plan(String(j.b.get("type", ""))).is_empty():
 		_burn_on_walls(out, m.lights[level], f, corner, y)
 	for l: Dictionary in m.lights[level]:
 		var burns: Array = m.fires.get([level, l.get("piece", -1)], [])
@@ -1565,10 +1582,66 @@ static func _rooms_of(out: Dictionary, m: Made, j: Job, f: Dictionary, level: in
 			_put(out, pre + "furniture", {"mesh": "lantern", "id": "lantern", "at": Transform3D(Basis(Vector3.UP, deg_to_rad(l.turn)), l.hook + Vector3(0.0, y, 0.0))})
 
 
+## Is this a place under the open sky (the fighting pit), with a fence round it for walls?
+static func open_air(b_: Dictionary) -> bool:
+	return bool(SetCatalogue.info(String(b_.get("set", ""))).get("open_air", false))
+
+
+## The fence of such a place: along its outer edge, a gap with a post on both sides at the door.
+static func _fence_round(out: Dictionary, b_: Dictionary, corner: Vector2i) -> void:
+	var r: Rect2i = b_.rect
+	for y in r.size.y:
+		for x in r.size.x:
+			var c := Vector2i(x, y)
+			for e: Array in [[Vector2i(1, 0), 90.0], [Vector2i(-1, 0), 90.0], [Vector2i(0, 1), 0.0], [Vector2i(0, -1), 0.0]]:
+				if r.has_point(r.position + c + e[0]):
+					continue
+				var way := Vector2(e[0])
+				var at := Vector2(c + r.position - corner) + Vector2(0.5, 0.5) + way * 0.42
+				var turn := Basis(Vector3.UP, deg_to_rad(e[1]))
+				_put(out, "furniture", {"mesh": "home_ring_gate" if r.position + c == b_.door else "home_ring_rail", "id": "room", "roof": false, "at": Transform3D(turn, Vector3(at.x, 0.0, at.y))})
+				if r.position + c == b_.door:
+					_put(out, "furniture", {"mesh": "home_ring_gate", "id": "room", "roof": false, "at": Transform3D(turn, Vector3(at.x, 0.0, at.y) + turn.x)})
+
+
+const ROOM_WALLS := {"dungeon_cells": ["home_cell_grille", "home_cell_gate"], "ring": ["home_ring_rail", "home_ring_gate"]}  # [wall, gate] of rooms that have their own
+
+
+static func _kind_of(f: Dictionary, room: int) -> String:
+	for r: Dictionary in f.get("rooms", []):
+		if r.id == room:
+			return r.type
+	return ""
+
+
+## The street door of a barn is two leaves, three cells wide: the pieces of the wall on both sides of the door go.
+static func _barn_doors(view: Array) -> Array:
+	var out: Array = []
+	var at := Vector2.INF
+	var way := Vector2i.ZERO
+	for p: Dictionary in view:
+		if String(p.id).contains("_door_") and p.role in ["wall", "stub", "interior"] and float(p.z) < 1.0 and p.get("dir") is Vector2i:
+			at = _at(p)
+			way = p.dir
+	for p: Dictionary in view:
+		var id_ := String(p.id)
+		if at != Vector2.INF and not p.role in ["plinth", "roof"] and float(p.z) < 1.0 and p.get("dir") == way:
+			var d: Vector2 = (_at(p) - at).abs()
+			if id_.begins_with("door_hood"):
+				continue
+			if d.x + d.y < 0.1 and id_.contains("_door_"):
+				p = p.duplicate()
+				p.merge({"sheet": "kit4/walls4_log", "id": id_.replace("wall_door", "wall_door_barn").replace("stub_door", "stub_barn").replace("interior_door", "interior_barn")}, true)
+			elif d.x + d.y < 1.6 and minf(d.x, d.y) < 0.1:
+				continue
+		out.append(p)
+	return out
+
+
 ## The rooms of a drawn plan but the first: id -> true.
 static func _side_rooms(b: Dictionary, f: Dictionary) -> Dictionary:
 	var out := {}
-	if SetCatalogue.from_kit(String(b.get("set", ""))):
+	if SetCatalogue.from_kit(String(b.get("set", ""))) or b.has("home"):
 		for r: Dictionary in (f.get("rooms", []) as Array).slice(1):
 			out[r.id] = true
 	return out
@@ -1617,17 +1690,23 @@ static func _put_walls(out: Dictionary, m: Made, f: Dictionary, whose: Dictionar
 			var o: Vector2i = c + e[0]
 			if whose.has(o) and shut.has([whose[c], whose[o]]):
 				var a := Vector2(c - corner) + Vector2(0.5, 0.5) + Vector2(e[0]) * 0.5
-				if not gates.has([c, o]) and room_of.has(o):
+				var own: Array = ROOM_WALLS.get(_kind_of(f, whose[c]), ROOM_WALLS.get(_kind_of(f, whose[o]), [])) if not side_rooms.is_empty() else []
+				if not gates.has([c, o]) and room_of.has(o) and own.is_empty():  # (nothing hangs on bars or rails)
 					m.inner[[level, o, "W" if (e[0] as Vector2i).x != 0 else "N"]] = true
-				if (stone or whose[c] in cages or whose[o] in cages) and not gates.has([c, o]):  # (of stone too, both ways: in a castle, and round the cells of a jail: no iron fences indoors, the owner, 29 December)
+				if not own.is_empty():  # (the bars of a cell, the fence of a ring)
+					var gap: bool = gates.has([c, o])
+					_put(out, part, {"mesh": own[int(gap)], "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
+				elif (stone or whose[c] in cages or whose[o] in cages) and not gates.has([c, o]):  # (of stone too, both ways: in a castle, and round the cells of a jail: no iron fences indoors, the owner, 29 December)
 					for back: float in [0.0, 180.0]:
 						var s := {"mesh": "castlestone_in_wall", "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1] + back)), Vector3(a.x, y, a.y))}
 						_put(out, part, s)
 						_dress_stone(out, part, s, posmod(hash([c, back]), 4))
 				else:
 					# (before a side room at the back an open frame, as in the approved tavern: the room behind stays in sight)
-					var kind := "room_frame" if side_rooms.has(whose[c]) else "room_full"
+					var kind := "room_frame" if side_rooms.has(whose[c]) and not side_rooms.has(whose[o]) else "room_full"
 					_put(out, part, {"mesh": kind + "_door" if gates.has([c, o]) else kind, "id": "room", "roof": false, "at": Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])), Vector3(a.x, y, a.y))})
+				if own == ROOM_WALLS.ring:
+					continue
 				var along := Vector2(e[0].y, e[0].x)
 				for s: float in [-1.0, 1.0]:
 					var n := a + along * 0.5 * s
@@ -2593,6 +2672,10 @@ func setup(building: Dictionary) -> bool:
 		_effect("flame", at, float(RoofLife.book().castlestone.door_torch.size), "B", "closed")
 	make_ms = _skin.ms
 	main_ms = j.main_ms + (Time.get_ticks_usec() - t0) / 1000.0
+	if open_air(b):  # (always open: there is nothing to look behind)
+		open("in")
+		for n: String in _parts:
+			_gone[n] = goal(n, state)
 	step(0.0)
 	return true
 
@@ -2766,7 +2849,8 @@ func _bring_rooms() -> void:
 			if l.by == "fire":
 				if not l.tag in ["forge", "smelter"]:  # (theirs is a bed of coals that glows by itself: _kindle)
 					_effect("flame", l.at - _out(l) * 0.35, l.size, "A", in_state)
-					Fx3D.along(_fx[-1][0], Vector3.UP.cross(_out(l)))
+					if l.tag != "brazier":
+						Fx3D.along(_fx[-1][0], Vector3.UP.cross(_out(l)))
 				_effect("embers", l.at - _out(l) * 0.3 + Vector3(0.0, 0.1, 0.0), 1.0, "A", in_state)
 			elif not l.by in ["lantern", "stick"]:  # (a lantern's flame is drawn on its glass: set_lit.gdshader)
 				for c: Vector3 in [Vector3(-0.05, 0.13, 0.02), Vector3(0.06, 0.10, -0.03), Vector3(0.02, 0.07, 0.08)]:
@@ -2919,7 +3003,7 @@ static func goal(part: String, in_state: String) -> float:
 
 
 func open(to: String) -> void:
-	if to == state or problem != "":
+	if to == state or problem != "" or state == "in" and open_air(b):
 		return
 	if to != "closed":
 		_bring_rooms()

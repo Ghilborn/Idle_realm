@@ -352,11 +352,11 @@
 		"walls": {},
 		"sides": {
 			"workshop": {
-				"N": ["home_spear_wall", "home_tool_wall@0"],
-				"W": ["home_spear_wall", "home_tool_wall@0"]
+				"N": ["home_bow_wall", "home_tool_wall@0"],
+				"W": ["home_bow_wall", "home_tool_wall@0"]
 			},
 			"shop_floor": {
-				"N": ["skull_mounted_m@1.2", "home_spear_wall"],
+				"N": ["skull_mounted_m@1.2", "home_bow_wall"],
 				"W": ["skull_mounted_m@1.2"]
 			},
 			"bedroom": {

@@ -7,7 +7,7 @@
 
 Names: home_<id> wears models_home (layer 0: home, 1: trade; kit.json "own"); room_full, room_full_door the library. --walls: only the walls and their posts.
 """
-import bpy, json, os, sys
+import bpy, json, math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'fine'), os.path.join(HERE, '..')]
@@ -117,11 +117,76 @@ def wall_post():
     room_post(2.44, .25)
 
 
+DARK, WOOD = I.M.face_timber.tinted(.36, .27, .20), [I.M.face_timber.tinted(.80 * k, .56 * k, .38 * k) for k in (1.0, .86, 1.12, .93, 1.05)]
+
+
+def leaf(x0, x1, z, hinge):
+    """One leaf of a barn door from x0 to x1: seven boards, three ledges, two braces, iron straps from the hinge's side, a ring."""
+    n, w = 7, (x1 - x0) / 7
+    for i in range(n):
+        obox((x0 + (i + .5) * w, 1.04 + .006 * (i % 3), z), (w - .012, 1.98 + .012 * (i % 2), .050 + .006 * (i * 3 % 4)), WOOD[(i * 2) % 5], grain='h')
+    m = (x0 + x1) / 2
+    for h in (.22, 1.04, 1.86):
+        obox((m, h, z + .045), (x1 - x0 - .03, .135, .045), DARK, grain='x')
+    for x in (x0 + .065, x1 - .065):
+        obox((x, 1.04, z + .043), (.12, 1.86, .042), DARK, grain='h')
+    for lo, hi in ((.29, .97), (1.11, 1.79)):  # the braces: from the hinge up
+        a, b = (x0 + .14, x1 - .14) if hinge < 0 else (x1 - .14, x0 + .14)
+        d = math.hypot(b - a, hi - lo)
+        k = 9
+        ux, uy = (b - a) / d, (hi - lo) / d
+        nx, ny = -uy * .055, ux * .055
+        q = [(a - nx, lo - ny), (b - nx, hi - ny), (b + nx, hi + ny), (a + nx, lo + ny)]
+        if (q[1][0] - q[0][0]) * (q[2][1] - q[1][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[1][0]) < 0:
+            q = q[::-1]
+        I.quad([(x, y, z + .062) for x, y in q], DARK)
+        for i in range(4):
+            (xa, ya), (xb, yb) = q[i], q[(i + 1) % 4]
+            I.quad([(xa, ya, z + .02), (xb, yb, z + .02), (xb, yb, z + .062), (xa, ya, z + .062)], DARK)
+    s = x0 if hinge < 0 else x1
+    for h in (.22, 1.86):
+        obox((s - hinge * .36, h, z + .072), (.74, .055, .012), I.IRON, grain='x')
+        obox((s, h, z + .060), (.06, .13, .06), I.IRON)
+    f = x1 if hinge < 0 else x0
+    obox((f + hinge * .10, 1.04, z + .078), (.05, .22, .025), I.IRON)
+
+
+def barn_frame(top=2.45):
+    for x in (-1.39, 1.39):
+        obox((x, top / 2, .03), (.22, top, .30), DARK, grain='h')
+    obox((0, 2.15, .04), (3.0, .20, .32), DARK, grain='x')
+    for i in range(12):
+        obox((-1.375 + i * .25, 2.35, .04), (.24, .22, .13 + .012 * (i % 2)), WOOD[(i * 3) % 5], grain='h')
+    obox((0, .03, .04), (2.6, .06, .30), DARK, grain='x')
+
+
+def barn_doors():
+    barn_frame()
+    leaf(-1.28, -.006, .20, -1), leaf(.006, 1.28, .20, 1)
+
+
+def barn_doors_open():
+    """The leaves folded right back against the wall on both sides."""
+    barn_frame()
+    leaf(-2.62, -1.40, .23, 1), leaf(1.40, 2.62, .23, -1)
+
+
+def barn_doors_in():
+    barn_frame()
+
+
+def barn_doors_low():
+    for x in (-1.39, 1.39):
+        obox((x, .20, 0), (.22, .40, .28), DARK, grain='h')
+        obox((x, .41, 0), (.25, .03, .31), I.PLATE)
+    obox((0, .03, .0), (2.6, .06, .28), DARK, grain='x')
+
+
 def main():
     walls = '--walls' in sys.argv
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    for n, f in (('room_full', room_full), ('room_full_door', room_full_door), ('room_frame', room_frame), ('room_frame_door', room_frame_door), ('room_post', room_post), ('wall_post', wall_post)):
+    for n, f in (('room_full', room_full), ('room_full_door', room_full_door), ('room_frame', room_frame), ('room_frame_door', room_frame_door), ('room_post', room_post), ('wall_post', wall_post), ('barn_doors', barn_doors), ('barn_doors_open', barn_doors_open), ('barn_doors_in', barn_doors_in), ('barn_doors_low', barn_doors_low)):
         with part('in_' + n):
             f()
     for n, p in list(PARTS.items()):

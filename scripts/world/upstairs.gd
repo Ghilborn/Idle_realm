@@ -50,6 +50,8 @@ static func locate(cell: Vector2i) -> Dictionary:
 func add_house(info: Dictionary) -> void:
 	_houses = [info]
 	_cache.clear()
+	if _g() != null and _g().interiors != null:
+		_g().interiors.home_walls(info)
 
 
 ## The ground plan of the hero's house (no area: none).

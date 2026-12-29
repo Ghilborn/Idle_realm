@@ -263,20 +263,15 @@ func step(delta: float) -> void:
 
 
 func _apply_globals_and_materials(focus: Vector3, base_y: float, suppress_outside: bool = false) -> void:
-	# Long 3-5s storm gust plateau: ramps up sharply (~0.7s), HOLDS bent over & buffeting (~3.8s), then releases (~0.9s) into a brief lull!
-	var eff_wind := wind_strength
-	if wind_gust > 0.65 and wind_strength > 0.72:
-		var storm_k := clampf((wind_strength - 0.72) / 0.45, 0.0, 1.0)
-		var cyc := fmod(_time, 6.2)
-		var plateau := smoothstep(0.15, 0.85, cyc) * (1.0 - smoothstep(4.55, 5.45, cyc))
-		var ripple := 0.08 * sin(_time * 4.7) + 0.05 * sin(_time * 9.3)
-		eff_wind = wind_strength * lerpf(1.0, 0.50 + 1.05 * plateau + ripple * plateau, storm_k)
-	RenderingServer.global_shader_parameter_set("w3_wind", Vector4(wind_dir.x, wind_dir.y, eff_wind, wind_gust))
+	# Keep w3_wind.z steady at the weather's base wind_strength (0..1) so chimney smoke streams continuously
+	# downwind without ever snapping backwards; trees, bushes, hanging signs and rain run their own traveling
+	# 3-5s storm gust waves in shader space!
+	RenderingServer.global_shader_parameter_set("w3_wind", Vector4(wind_dir.x, wind_dir.y, wind_strength, wind_gust))
 	var wet_out := 0.0 if (hero != null and hero.in_dungeon()) else wetness
 	RenderingServer.global_shader_parameter_set("w3_rain", wet_out)
 	if _live:
-		# Bushes, hedges and flower beds stay calm in clear weather, sway gently in breeze, and hold bent in storm gusts.
-		var bush_blow := smoothstep(0.32, 0.72, eff_wind) * (1.0 + 0.45 * clampf(eff_wind - 0.85, 0.0, 1.0))
+		# Bushes, hedges and flower beds stay calm in clear weather, sway gently in breeze, and bend heavily in storm gusts.
+		var bush_blow := smoothstep(0.32, 0.72, wind_strength)
 		Pieces3D.still_material().set_shader_parameter("blows", bush_blow)
 	if view != null and view.ground != null and view.ground.material != null:
 		view.ground.material.set_shader_parameter("rain", wetness)

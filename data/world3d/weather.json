@@ -75,7 +75,7 @@
    "wet_target": 1.0,
    "mist": 0.48,
    "cloud_shadow": 0.92,
-   "wind_strength": 1.15,
+   "wind_strength": 1.0,
    "wind_gust": 1.0,
    "wind_dir": [0.76, -0.65],
    "sky_mult": [0.60, 0.68, 0.90],

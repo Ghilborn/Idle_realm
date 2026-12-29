@@ -37,10 +37,14 @@ void vertex() {
 		float is_fg = step(0.84, r.w);
 		v_soft = is_fg;
 
-		float speed = fall_speed * mix(0.80, 1.32, r.w) * (0.90 + 0.22 * clamp(w3_wind.z, 0.0, 2.0));
+		float storm_k = smoothstep(0.75, 0.96, w3_wind.z) * smoothstep(0.70, 0.95, w3_wind.w);
+		float gust_t = mod(TIME, 6.2);
+		float plateau = smoothstep(0.15, 0.85, gust_t) * (1.0 - smoothstep(4.55, 5.45, gust_t));
+		float eff_w = w3_wind.z + storm_k * 0.65 * plateau;
+		float speed = fall_speed * mix(0.80, 1.32, r.w) * (0.90 + 0.22 * eff_w);
 		// Sweeping long-period wind gust slant synchronized with trees, bushes, and hanging shop signs!
 		vec2 gust_jit = vec2(sin(r.x * 91.3 + TIME * 1.4), cos(r.z * 73.7 + TIME * 1.1)) * (0.40 + 0.55 * w3_wind.w);
-		vec2 wind_v = w3_wind.xy * (1.8 + 4.8 * w3_wind.z) + gust_jit;
+		vec2 wind_v = w3_wind.xy * (1.8 + 4.8 * eff_w) + gust_jit;
 		vec3 vel = vec3(wind_v.x, -speed, wind_v.y);
 
 		vec3 span = volume_size;

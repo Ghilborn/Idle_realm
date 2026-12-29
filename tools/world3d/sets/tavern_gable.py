@@ -463,8 +463,7 @@ def upstairs(S):
 
 def make(plan, preview):
     S = Set('tavern_gable', W, D, 2, seed=11, storey=H, height=8.6, types=['tavern'], plan=plan, res=1536)
-    S.info['since'] = 9
-    S.info['waits'] = True      # no town takes it before the owner's yes
+    S.info['since'] = 9       # (towns of older worlds keep the taverns they have)
     S.focal = [1.2, .8, HZ]
     S.view = [7.4, .8, 6.0]
     S.skins = {'plaster': {}, 'stone': {'0': 2, '1': 2}, 'log': {'0': 6, '1': 6}}

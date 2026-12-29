@@ -129,7 +129,8 @@ func build() -> void:
 		if side == "E":
 			return clampf(1.6 - absf(x - (s.x + 2.4 + 0.4 * sin(z * 0.35))) * 0.62, 0.0, 1.0) if x > s.x else 0.0
 		return clampf(1.4 - absf(Vector2(x, z).distance_to(Vector2(street) + Vector2(0.5, 0.5))) * 0.5, 0.0, 1.0)
-	_ground = GroundPatch.make(Rect2(-22, -22, s.x + 44, s.y + 44), Rect2(0.5, 0.5, s.x - 1.0, s.y - 1.0), road, 5)
+	var notched := str(SetLibrary.info(set_id).get("solid", [])).contains(" #") or str(SetLibrary.info(set_id).get("solid", [])).contains("# ")
+	_ground = GroundPatch.make(Rect2(-22, -22, s.x + 44, s.y + 44), Rect2() if notched else Rect2(0.5, 0.5, s.x - 1.0, s.y - 1.0), road, 5)
 	add_child(_ground)
 
 

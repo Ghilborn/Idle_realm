@@ -49,13 +49,28 @@ def hearth_tavern():
 
 
 T = hearth_tavern()
+BACK = T.BACK
 hall = lambda x: TOP - abs(x - MX) * (TOP - FOOT) / HALF
 BACK_EAVE = 5.15            # the wing's roof comes down less at the back: the stair and the landing need the height
 wing = lambda z: WING[0][0] - abs(z - WING[0][1]) * (WING[0][0] - (WING[1][0] if z > WING[0][1] else BACK_EAVE)) / (WING[1][1] - WING[0][1])
 OAK = M.oak.tinted(.6, .52, .46)
 
 
+def back_door():
+    """The street is behind the house: its door is in the north wall, where the stair ends, and that wall stays when the house is opened."""
+    with part('in_floor'):
+        planks(2.2, -.02, 3.15, F + .02, .01, under=False)
+    with part('in_street_door'):
+        door_leaf(2.2, .03, .20, .95, 2.28, M.oak.tinted(.75, .6, .5))
+    with part('in_walls'):
+        for x in (2.14, 3.21):
+            beam((x, 0, F - .02), (x, 2.4, F - .02), .16, .16, sag=0)
+        beam((2.02, 2.42, F), (3.33, 2.42, F), .24, .2)
+
+
 def floor_and_hearth(S):
+    if BACK:
+        back_door()
     with part('in_floor'):
         stone = lambda x, z: x < 2.75 + .22 * math.sin(z * 5) and abs(z - HZ) < 1.5 + .15 * math.sin(x * 7)
         kitchen = lambda x, z: 10 < x < 15 and z < 3.5
@@ -65,11 +80,12 @@ def floor_and_hearth(S):
         flags(F, HZ - 1.45, 2.75, HZ + 1.45, .012, M.mortar.tinted(.62, .54, .46), (.62, .5))
         planks(13, F, 15, 3.5, 0, M.planks_old.tinted(1.0, .92, .80), .24)
         flags(10, F, 13, 3.5, 0, M.terracotta.tinted(.75, .72, .7), (.42, .42), .012)
-        planks(8, D - F - .02, 9, D + .02, .01, under=False)
+        if not BACK:
+            planks(8, D - F - .02, 9, D + .02, .01, under=False)
     with part('in_walls'):
         timber_wall('x', F - .02, 0, ZB, 0, H, posts=(.1, 3.75, 6.9), rail=(1.05,), braces=((2.6, 1.2, 3.6, 2.7),))
         timber_wall('x', XA + F - .02, ZB, D, 0, H, posts=(7.1, 8.9, 11.9), rail=(1.05,), braces=((8.8, 1.2, 7.3, 2.8), (9.1, 2.8, 10.2, 1.3)))
-        timber_wall('z', F - .02, 0, W, 0, H, posts=(.2, 2.55, 9.0, 11.2, 14.1, 16.9), braces=((1.4, 1.2, 2.5, 2.7), (12.4, 2.8, 11.3, 1.4), (15.6, 1.6, 16.8, 2.9)))
+        timber_wall('z', F - .02, 0, W, 0, H, posts=(.2, 4.45, 11.2, 14.1, 16.9) if BACK else (.2, 2.55, 9.0, 11.2, 14.1, 16.9), holes=((2.2, 3.15, 0, 2.3),) if BACK else (), braces=((1.4, 1.2, 2.5, 2.7), (12.4, 2.8, 11.3, 1.4), (15.6, 1.6, 16.8, 2.9)))
         beam((XA + F, H - .12, ZB), (XB - .3, H - .12, ZB), .20, .22, M.beam, sag=.03)      # where the hall joins the wing: a beam on one post
         beam((XA + F, 0, ZB), (XA + F, H - .1, ZB), .24, .24, M.beam, sag=0)
         beam((XA + F + .1, 2.35, ZB), (XA + 1.05, H - .2, ZB), .13, .14, M.beam)
@@ -146,7 +162,7 @@ def walls_and_corners(S):
         S.prop_slot('mantel', (1.37, 1.77, HZ), .6)
         S.prop_slot('floor', (9.6, 0, 11.1))
         S.prop_slot('shelf', (12.2, 1.72, .5))
-        o.wall_lamp(S, 'z', F, 2.95, 1.55, 14)
+        o.wall_lamp(S, 'z', F, 3.62 if BACK else 2.95, 1.55, 14)
         o.wall_lamp(S, 'x', XA + F, 9.35, 1.75, 16)
         o.wall_lamp(S, 'z', F, 13.95, 1.95, 16)
         o.wall_lamp(S, 'z', F, 15.6, 1.95, 16)
@@ -160,7 +176,7 @@ def walls_and_corners(S):
 
 def front(S):
     stone, sill = M.fieldstone.tinted(.95, .92, .88), M.oak.tinted(.42, .36, .32)
-    runs = [('z', D, XA, 8), ('z', D, 9, XB), ('z', ZB, 0, XA), ('z', ZB, XB, W), ('x', XB, ZB, D), ('x', W, 0, ZB)]
+    runs = ([('z', D, XA, XB)] if BACK else [('z', D, XA, 8), ('z', D, 9, XB)]) + [ ('z', ZB, 0, XA), ('z', ZB, XB, W), ('x', XB, ZB, D), ('x', W, 0, ZB)]
     with part('stub'):
         for ax, at, a, b in runs:
             if ax == 'z':
@@ -173,13 +189,13 @@ def front(S):
         for ax, at, a, b in runs:
             a, b = (a, b - .1 if b == 8 else b) if a != 9 else (9.1, b)
             stones((a, .42, at - .02) if ax == 'z' else (at - .02, .42, b), (1, 0, 0) if ax == 'z' else (0, 0, -1), (0, 1, 0), b - a, .6, stone, (.42, .22), .05)
-        timber_wall('z', D - .06, XA, XB, 1.02, H, posts=(4.1, 5.0, 6.6, 7.8, 9.2, 10.4, 12.0, 12.9), wall=M.plaster, holes=((7.9, 9.1, 0, 2.35),),
+        timber_wall('z', D - .06, XA, XB, 1.02, H, posts=(4.1, 5.0, 6.6, 7.8, 9.2, 10.4, 12.0, 12.9), wall=M.plaster, holes=() if BACK else ((7.9, 9.1, 0, 2.35),),
                     braces=((4.2, 2.9, 4.9, 1.3), (6.7, 1.3, 7.7, 2.9), (9.3, 2.9, 10.3, 1.3), (12.1, 1.3, 12.8, 2.9)))
         timber_wall('z', ZB - .06, 0, XA, 1.02, H, posts=(.1, 1.2, 2.8, 3.9), wall=M.plaster, braces=((.2, 2.9, 1.1, 1.3),))
         timber_wall('z', ZB - .06, XB, W, 1.02, H, posts=(13.1, 14.2, 15.8, 16.9), wall=M.plaster, braces=((15.9, 1.3, 16.8, 2.9),))
         timber_wall('x', XB - .06, ZB, D, 1.02, H, posts=(7.1, 8.7, 10.3, 11.9), wall=M.plaster, braces=((11.8, 1.3, 10.4, 2.9), (7.2, 2.9, 8.6, 1.3)))
         timber_wall('x', W - .06, 0, ZB, 1.02, H, posts=(.1, 2.7, 4.3, 6.9), wall=M.plaster, braces=((.2, 1.3, 2.6, 2.9), (6.8, 1.3, 4.4, 2.9)))
-        for x, z, lv, cu, sh in ((5.8, D, .85, .25, True), (11.2, D, 1.0, .0, True), (2.0, ZB, .6, .3, True), (15.0, ZB, .8, .2, True)):
+        for x, z, lv, cu, sh in ((5.8, D, .85, .25, True), (11.2, D, 1.0, .0, True), (2.0, ZB, .6, .3, True), (15.0, ZB, .8, .2, True)) + (((8.5, D, .9, .15, False),) if BACK else ()):
             window('z', z - .02, x, 1.2, 1.0, 1.05, shutters=sh, level=lv, curtain=cu)
             lamp('B', (x, 1.45, z + .55), 7, CANDLE, .35, note=False)
         for x, z, lv in ((XB, 9.5, .9), (W, 3.5, .6)):
@@ -187,8 +203,12 @@ def front(S):
             lamp('B', (x + .55, 1.45, z), 5, CANDLE, .35, note=False)
         for x in (XA + .2, 7.4, 9.6, XB - .2):
             beam((x, 2.55, D), (x, 3.12, GZ), .14, .15)
-    T.street_door(S)
+    if not BACK:
+        T.street_door(S)
     with part('base'):
+        if BACK:                                   # herbs for the kitchen where the other plan has its door
+            for i in range(5):
+                o.foliage(7.1 + i * .7, -.05, D + .5, .34, 40, R.choice([M.leaves, M.leaves.tinted(.85, .8, .55)]))
         f.bench(S, (5, 12), (2, 1), plan=False)
         o.tub(7.0, D + .42, -.09)
         o.tub(3.55, ZB + .45, -.09)
@@ -452,10 +472,14 @@ def make(plan, preview):
         for x in range(W):
             if z >= ZB - 1 and not XA < x < XB - 1:
                 S.solid[z][x] = '#' if z <= ZB - 1 or XA <= x <= XB - 1 else ' '
-    S.set_door(8, 11, (8, 10))
+    if BACK:
+        S.set_door(2, 0, (2, 1))
+        S.piece('carpet', (2, 2), (1, 1))
+    else:
+        S.set_door(8, 11, (8, 10))
     S.room('taproom', public=True)
     S.wall(10, 3, 14, 3)
-    S.room('kitchen', [[x, 1] for x in range(3, 10)] + [[x, z] for z in (1, 2) for x in range(10, 13)])
+    S.room('kitchen', [[x, 1] for x in range(T.BX, 10)] + [[x, z] for z in (1, 2) for x in range(10, 13)])
     S.room('storeroom', (13, 1, 14, 2))
     S.room_door((8, 2), (8, 1))
     S.room_door((12, 1), (13, 1))
@@ -468,7 +492,7 @@ def make(plan, preview):
         T.preview_props(S)
         with part('roof_preview'):
             c.painted_smoke(.5, 8.1, HZ, 5.0)
-    S.spill((8.5, .5, 11.5), 6.0)
+    S.spill((2.7, .5, .5) if BACK else (8.5, .5, 11.5), 6.0)
     for x, z in ((5.8, D), (11.2, D), (2.0, ZB), (15.0, ZB)):
         S.spill((x, .9, z + .45), 4.5, power=1.1)
     sun()

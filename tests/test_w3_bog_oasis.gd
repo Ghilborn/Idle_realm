@@ -1,0 +1,69 @@
+extends RefCounted
+## Headless unit tests for BogOasis3D (tasks S5-13 Swamp Cave & S5-14 Corrupted Oasis):
+## config loading, missing-model inventory, room layout building, pulsing LightGrid lifecycle,
+## and guaranteed zero leaked lights on cleanup.
+
+var _t: SceneTree
+
+
+func _init(runner: SceneTree) -> void:
+	_t = runner
+
+
+func cases() -> Array:
+	return [
+		["world3d: bog.json and corrupted.json load with missing model lists", _configs_load],
+		["world3d: Swamp Cave room builds green lights and cleans up LightGrid", _swamp_cave_room],
+		["world3d: Corrupted Oasis room builds pulsing red/violet lights and cleans up", _corrupted_oasis_room],
+	]
+
+
+func _configs_load() -> void:
+	var bog := BogOasis3D.bog_cfg()
+	var oasis := BogOasis3D.oasis_cfg()
+	_t.call("_check", not bog.is_empty() and String(bog.get("style_key", "")) == "swamp_cave", "bog.json did not load")
+	_t.call("_check", not oasis.is_empty() and String(oasis.get("style_key", "")) == "corrupted_oasis", "corrupted.json did not load")
+	_t.call("_check", not BogOasis3D.missing_models_for("swamp_cave").is_empty(), "swamp_cave missing_models list empty")
+	_t.call("_check", not BogOasis3D.missing_models_for("corrupted_oasis").is_empty(), "corrupted_oasis missing_models list empty")
+
+
+func _swamp_cave_room() -> void:
+	var grid := LightGrid.new()
+	var layer := BogOasis3D.new()
+	var info := layer.build_swamp_cave_room(grid, 7)
+	_t.call("_check", String(info.style) == "swamp_cave", "wrong room style")
+	_t.call("_check", layer.room_count() == 1 and layer.active_light_count() == 4, "expected 4 bog lights, got %d" % layer.active_light_count())
+	_t.call("_check", grid.lamps().size() == 4, "LightGrid should hold 4 bog lights, got %d" % grid.lamps().size())
+	# Verify dominant green light hue in bog room.
+	var focal: Dictionary = grid.lamps()[0]
+	var col: Vector3 = focal.colour
+	_t.call("_check", col.y > col.x * 1.5 and col.y > col.z * 1.5, "swamp cave focal light should be green, got %s" % [col])
+	layer.step(0.25)
+	layer.clear_rooms()
+	_t.call("_check", layer.active_light_count() == 0 and grid.lamps().is_empty(), "leaked swamp cave lights: %d" % grid.lamps().size())
+	layer.free()
+	grid.free()
+
+
+func _corrupted_oasis_room() -> void:
+	var grid := LightGrid.new()
+	var layer := BogOasis3D.new()
+	var info := layer.build_corrupted_oasis_room(grid, 7)
+	_t.call("_check", String(info.style) == "corrupted_oasis", "wrong room style")
+	_t.call("_check", layer.active_light_count() == 4 and grid.lamps().size() == 4, "expected 4 oasis lights")
+	var c0: Vector3 = (grid.lamps()[0] as Dictionary).colour
+	var c1: Vector3 = (grid.lamps()[1] as Dictionary).colour
+	_t.call("_check", c0.x > c0.y * 2.0, "oasis focal light should be crimson/red, got %s" % [c0])
+	_t.call("_check", c1.z > c1.y * 2.0 and c1.x > c1.y * 1.5, "oasis accent light should be violet, got %s" % [c1])
+	# Step time and verify pulsing modulation changes light brightness cleanly.
+	layer.step(0.1)
+	var v_a: Vector3 = (grid.lamps()[0] as Dictionary).colour
+	var lum_a: float = v_a.x * 0.30 + v_a.y * 0.55 + v_a.z * 0.15
+	layer.step(1.8)
+	var v_b: Vector3 = (grid.lamps()[0] as Dictionary).colour
+	var lum_b: float = v_b.x * 0.30 + v_b.y * 0.55 + v_b.z * 0.15
+	_t.call("_check", absf(lum_a - lum_b) > 0.05, "oasis pulsing light did not modulate: %.3f vs %.3f" % [lum_a, lum_b])
+	layer.clear_rooms()
+	_t.call("_check", layer.active_light_count() == 0 and grid.lamps().is_empty(), "leaked oasis lights: %d" % grid.lamps().size())
+	layer.free()
+	grid.free()

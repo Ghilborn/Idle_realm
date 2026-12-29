@@ -361,6 +361,7 @@ def window(ax, at, mid, low, w=.8, h=.9, lit='B', wood=None, bars=(2, 3), shutte
 def slope(x0, x1, top, foot, name, rows=None, parts=8, mat=None, sag=.08, thick=.065, step=.36, seg=.54, cut=None, axis='x', first=0):
     """A roof slope that looks at the street, in overlapping rows; axis 'x': the ridge runs along x and the slope falls south.
     top, foot: (h, z) of ridge and eave. axis 'z': the ridge runs along z, falls east, and top, foot are (h, x); x0, x1 are z.
+    A foot north of its ridge (axis 'x') makes the slope at the back.
     name: part names get numbers from the eave up (roof_0 ...). cut(a, t) -> True leaves a spot open (dormers)."""
     from .core import part
     mat = mat or M.slate
@@ -369,6 +370,9 @@ def slope(x0, x1, top, foot, name, rows=None, parts=8, mat=None, sag=.08, thick=
     rows = rows or max(3, round(L / step))
     n = max(2, round((x1 - x0) / seg))
     nrm = np.array((abs(foot[1] - top[1]), top[0] - foot[0])) / L  # up and outwards
+    back = axis == 'x' and foot[1] < top[1]
+    if back:
+        nrm[1] = -nrm[1]
     sp = span_of(mat)
     mid, half = (x0 + x1) / 2, (x1 - x0) / 2
     for r in range(rows):  # 0 = ridge
@@ -397,6 +401,8 @@ def slope(x0, x1, top, foot, name, rows=None, parts=8, mat=None, sag=.08, thick=
                     t = [(s0, -va * L / sp), (s1, -va * L / sp), (s1, -vb * L / sp), (s0, -vb * L / sp)]
                     if axis == 'z':
                         q, t = q[::-1], [(-g, e) for g, e in t][::-1]
+                    elif back:
+                        q, t = q[::-1], t[::-1]
                     f.append(q), uv.extend(t)
                 add(v, f, uv, m)
             for i in range(len(xs) - 1):  # single slates that have slipped or lifted
@@ -409,7 +415,7 @@ def slope(x0, x1, top, foot, name, rows=None, parts=8, mat=None, sag=.08, thick=
                     q3 = [(u, e[0] - dip, e[1]) if axis == 'x' else (e[1], e[0] - dip, u) for u, e in q + [(x - wd + tw, c), (x + wd + tw, c)]]
                     fs = [[0, 1, 2, 3], [4, 5, 1, 0]]
                     ts = [(0, 0), (.13, 0), (.13, .2), (0, .2), (0, 0), (.13, 0), (.13, .03), (0, .03)]
-                    if axis == 'z':
+                    if axis == 'z' or back:
                         fs, ts = [g[::-1] for g in fs], ts[3::-1] + ts[7:3:-1]
                     o1, o2 = R.random(), R.random()
                     add(q3, fs, [(p + o1, g + o2) for p, g in ts], solid(R.choice(shades)))

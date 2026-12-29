@@ -13,7 +13,7 @@ LESS = {'home_sideboard': .42, 'home_potted_tree': .48, 'home_mirror': .55, 'hom
 
 
 def _load_home(i):
-    """A finished piece of the rooms, assets/world3d/kit/home_<id>.glb: place('home_wardrobe', ...). Its layer is in its corners' colour."""
+    """A finished piece of the rooms, assets/world3d/kit/home_<id>.glb or fine_<id>.glb: place('home_wardrobe', ...). Its layer is in its corners' colour."""
     from .core import ROOT
     old = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'assets', 'world3d', 'kit', i + '.glb'))
@@ -30,13 +30,13 @@ def _load_home(i):
     assert layer == int(max(alpha) * 64), i + ' wears more than one picture'
     uv = np.empty(len(me.loops) * 2, np.float32)
     me.uv_layers[0].data.foreach_get('uv', uv)
-    _have[i] = (id(bpy.data), np.stack([v[:, 0], v[:, 2], -v[:, 1]], axis=1).astype(float), [list(p.vertices) for p in me.polygons], [tuple(q) for q in uv.reshape(-1, 2).tolist()], layer, 'models_home')
+    _have[i] = (id(bpy.data), np.stack([v[:, 0], v[:, 2], -v[:, 1]], axis=1).astype(float), [list(p.vertices) for p in me.polygons], [tuple(q) for q in uv.reshape(-1, 2).tolist()], layer, 'models_fine' if i.startswith('fine_') else 'models_home')
     for o in new:
         bpy.data.objects.remove(o)
 
 
 def _load(i):
-    if i.startswith('home_') and (i not in _have or _have[i][0] != id(bpy.data)):
+    if i.startswith(('home_', 'fine_')) and (i not in _have or _have[i][0] != id(bpy.data)):
         _load_home(i)
     if i not in _have or _have[i][0] != id(bpy.data):
         path = os.path.join(BUILD, 'models', 'all.blend')

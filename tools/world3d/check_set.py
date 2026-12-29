@@ -127,8 +127,9 @@ def check(sid):
                 taken[c] = e['tag']
         rule(not out and not twice, at + 'furniture', '%d pieces, none outside, none in another' % len(ground) if not out and not twice else '; '.join(['outside: ' + o for o in out] + ['in each other: ' + t for t in twice]))
         # nothing in the front row, but for a bench tight in a front corner (the owner, 2026-12-24)
+        front_ = [x for x, c in enumerate(solid[h - 1]) if c != ' '] or [0, w - 1]   # (a wing may stop short of the plan's corners)
         row = [e for e in ground if e['tag'] not in WALK_OVER and any(c[1] == h - 1 for c in cells(e))
-               and not (e.get('role') == 'seat' and any(c[0] in (0, w - 1) for c in cells(e)))]
+               and not (e.get('role') == 'seat' and any(c[0] in (front_[0], front_[-1]) for c in cells(e)))]
         rule(not row, at + 'front row', 'free' if not row else ', '.join('%s at %s' % (e['tag'], e['cell']) for e in row))
 
         # what the type needs
@@ -142,7 +143,8 @@ def check(sid):
             if t is None:
                 continue
             there = lambda r: r.get('floor') != 'cellar' and not (r.get('floor') == 'upper' and len(plan['floors']) == 1)  # one storey: no guest rooms
-            gone = ['room ' + r['type'] for r in t['rooms'] if rooms.count(r['type']) < (r.get('count', 1) if isinstance(r.get('count', 1), int) else r['count'][0]) and there(r)]
+            # (a tavern has one or two bedrooms, the owner 2026-12-29; the drawn houses of old towns still ask for three)
+            gone = ['room ' + r['type'] for r in t['rooms'] if rooms.count(r['type']) < (1 if (kind, r['type']) == ('tavern', 'guest_room') else r.get('count', 1) if isinstance(r.get('count', 1), int) else r['count'][0]) and there(r)]
             gone += sorted({q for r in t['rooms'] if there(r) for q in t['furniture'].get(r['type'], []) if not tags.get(q)})
             if kind == 'tavern':  # the owner's rules, GUIDE.md 6.4
                 gone += ['%d of %s' % (n, q) for q, n in (('booth', 3), ('round_table', 2), ('taproom_chair', 8), ('stool', 4)) if tags.get(q, 0) < n]

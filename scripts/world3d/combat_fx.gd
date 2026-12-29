@@ -351,14 +351,14 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	var c_smoke := _color_from(spec.get("smoke_color", "160f10"))
 	var pal_key := "%s_%s_%s_%s" % [c_core.to_html(false), c_mid.to_html(false), c_edge.to_html(false), c_smoke.to_html(false)]
 
-	# 1. Sculpted 3-shell volumetric comet head (1 draw call).
+	# 1. Sculpted 3-shell volumetric comet head (render_priority < 1 so it draws BEFORE FrontLayer's transparent trees/walls!).
 	var head := MeshInstance3D.new()
 	head.name = "Head"
 	head.mesh = _comet_mesh()
 	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.material_override = _material("bolt_" + pal_key, SHADER_BOLT, {
 		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
-	}, 12)
+	}, -2)
 	head.set_instance_shader_parameter("phase", e.dice)
 	root.add_child(head)
 	e.head = head
@@ -370,7 +370,7 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glow.material_override = _material("glow_" + pal_key, SHADER_GLOW, {
 		"core_color": c_core, "halo_color": c_mid,
-	}, 10)
+	}, -4)
 	glow.set_instance_shader_parameter("phase", e.dice)
 	root.add_child(glow)
 	e.glow = glow
@@ -383,7 +383,7 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	trail.mesh = e.trail_mesh
 	trail.material_override = _material("trail_" + pal_key, SHADER_TRAIL, {
 		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge, "smoke_color": c_smoke,
-	}, 11)
+	}, -3)
 	trail.set_instance_shader_parameter("phase", e.dice)
 	root.add_child(trail)
 	e.trail = trail
@@ -398,7 +398,7 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sparks.material_override = _material("sparks_" + pal_key, SHADER_SPARKS, {
 		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
-	}, 13)
+	}, -1)
 	sparks.set_instance_shader_parameter("spread", e.scale)
 	root.add_child(sparks)
 	e.sparks = sparks
@@ -410,7 +410,7 @@ func _build_bolt_visuals(e: EffectEntry, spec: Dictionary) -> void:
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mark.material_override = _material("ground_" + pal_key, SHADER_GROUND, {
 		"core_color": c_core, "mid_color": c_mid, "edge_color": c_edge,
-	}, 9)
+	}, -5)
 	mark.set_instance_shader_parameter("phase", e.dice)
 	root.add_child(mark)
 	e.ground_mark = mark

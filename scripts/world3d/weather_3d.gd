@@ -365,7 +365,7 @@ func _build_visuals() -> void:
 
 	_splash_mat = ShaderMaterial.new()
 	_splash_mat.shader = SHADER_SPLASH
-	_splash_mat.render_priority = 8
+	_splash_mat.render_priority = -4  # before FrontLayer (1) so splashes show through transparent trees/walls
 	_splash_mat.set_shader_parameter("area_size", splash_area)
 	if view != null and view.ground != null and view.ground.material != null:
 		_splash_mat.set_shader_parameter("heights", view.ground.material.get_shader_parameter("heights"))

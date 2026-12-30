@@ -10,7 +10,7 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: a pier has boards, a rail, boats and lanterns", all], ["world3d: the list of stand-ins names what is round the hero", stand_ins]]
+	return [["world3d: a pier has boards, a rail, boats and lanterns", all], ["world3d: the harbour's pieces cover the whole pier", harbour], ["world3d: the list of stand-ins names what is round the hero", stand_ins]]
 
 
 func stand_ins() -> void:
@@ -35,6 +35,29 @@ func stand_ins() -> void:
 
 func _check(cond: bool, msg: String) -> void:
 	runner.call("_check", cond, msg)
+
+
+## S5-08: a deck under every cell, posts that reach the water, a rope, rail or ladder along every open side.
+func harbour() -> void:
+	Pier3D._harbour = 1
+	var g: WorldGenerator = WorldCache.shared(7, runner.get("_world_cfg"))
+	var world: WorldMap = runner.call("_make_world", g)
+	for p: Dictionary in g.town.piers():
+		var pier := Pier3D.new()
+		pier.make(world, p)
+		var count := func(id: String) -> int:
+			var it := pier.get_node_or_null(id) as MultiMeshInstance3D
+			return it.multimesh.instance_count if it != null else 0
+		var cells := Pier3D.cells_of(p)
+		_check(count.call("ha_deck_a") + count.call("ha_deck_b") + count.call("ha_pier_ramp") == cells.size(), "decks for %d cells" % cells.size())
+		var spans: int = count.call("ha_pier_beam")
+		_check(spans > 0 and count.call("ha_pier_rail") + count.call("ha_pier_rope") + count.call("ha_pier_ladder") >= spans, "%d spans are not all closed" % spans)
+		_check(count.call("ha_pier_post") >= spans / 2, "too few posts for %d spans" % spans)
+		var foot := pier.top(g, p.cells[0]) + Pieces3D.mesh_of("ha_pier_post").get_aabb().position.y
+		_check(foot < Pier3D.water() - 0.3, "the posts end at %.2f, over the water" % foot)
+		pier.free()
+	world.free()
+	Pier3D._harbour = -1
 
 
 func all() -> void:

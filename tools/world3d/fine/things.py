@@ -351,8 +351,24 @@ import arms
 import deep, trades, lodging
 THINGS['wreck'] = wreck.things_(THINGS['fishing_boat']['paint'])
 THINGS.update(wild.THINGS)
+import woods
+THINGS.update(woods.THINGS)  # what lies on the floor of a wood (woods.py)
 import wayside
 THINGS.update(wayside.THINGS)  # what stands beside the roads (wayside.py)
+import strand
+THINGS.update(strand.THINGS)  # what lies at the water (strand.py)
+import caravan
+THINGS.update(caravan.THINGS)  # a camp at an oasis (caravan.py)
+import ruins
+THINGS.update(ruins.THINGS)  # what the desert has half swallowed (ruins.py)
+import docks
+THINGS.update(docks.things_(THINGS["fishing_boat"]["paint"]))  # the harbour (docks.py)
+import boats
+THINGS.update(boats.things_(THINGS["fishing_boat"]["paint"]))  # its boats (boats.py)
+import quay
+THINGS.update(quay.things_(THINGS["dock"]["paint"]))  # where it meets the land (quay.py)
+for _i, _src in (('shell_a', 'Shell'), ('shell_b', 'Shell2'), ('starfish', 'Starfish')):  # the owner's own, one unit long
+    THINGS[_i] = {'build': owned.build, 'name': _i, 'tile': 512, 'seed': 1, 'paint': {}, 'cage': .06, 'reach': .16, 'angle': 60, 'smooth': 50, 'shade': .10, 'src': 'Beach/%s.glb' % _src, 'long': 1.0, 'skin': .010, 'tris': 380, 'crumb': .04, 'thick': 1.2}  # (their spikes: rays from further off)
 THINGS.update(lodging.THINGS)
 THINGS.update(hall.THINGS)
 THINGS.update(deep.THINGS)  # the gate, the gibbet, the burnt oasis (deep.py)

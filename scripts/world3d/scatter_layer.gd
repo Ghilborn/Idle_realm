@@ -101,6 +101,8 @@ func _cell(c: Vector2i, from: Vector2i, sets: Dictionary) -> void:
 	var place := Vector2(c) + off
 	var at := Vector3(place.x - from.x, _ground(c, place), place.y - from.y)
 	if gen.biome_at(c) == WorldGenerator.Biome.DESERT:
+		if OasisLayer.wanted() and (OasisLayer.is_green(gen, c) or OasisLayer.in_camp(gen, c) or OasisLayer.lies(gen, c) != ""):
+			return
 		if (tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.SAND) and debris_at(gen, c):  # (bare desert is GRASS to the game)
 			_debris(c, from, sets)
 		return
@@ -117,7 +119,7 @@ func _cell(c: Vector2i, from: Vector2i, sets: Dictionary) -> void:
 				var s := lerpf(0.10, 0.62, pow(gen.cell_random(c, 108 + i), 2.2))
 				var p := place + Vector2(gen.cell_random(c, 111 + i) - 0.5, gen.cell_random(c, 114 + i) - 0.5) * 1.1
 				_put(sets, ["stone", (i + int(r * 9999.0)) % RockLayer.LOOSE], Transform3D(turn.rotated(Vector3.UP, i).scaled(Vector3(s, s * 0.8, s)), Vector3(p.x - from.x, _ground(c, p) + s * 0.05, p.y - from.y)))
-		elif r < 0.014:
+		elif r < 0.014 and not Water3D.surf():  # (else StrandLayer lays bleached trunks)
 			_put(sets, ["drift", int(size * 9.0) % 2], Transform3D(turn, at))
 		elif r > 0.135:
 			_put(sets, ["shell", 0], Transform3D(turn.scaled(Vector3.ONE * lerpf(0.7, 1.3, size)), at))
@@ -154,7 +156,7 @@ func _debris(c: Vector2i, from: Vector2i, sets: Dictionary) -> void:
 	elif r < 0.36:
 		_put(sets, ["drift", int(size * 9.0) % 2], Transform3D(turn.scaled(Vector3.ONE * lerpf(0.6, 0.95, size)), at))
 	else:
-		_put(sets, ["dune", int(size * 99.0) % 3], Transform3D(turn.scaled(Vector3.ONE * lerpf(0.35, 0.65, size)), at - Vector3(0, 0.03, 0)))
+		_put(sets, ["dry" if OasisLayer.wanted() else "dune", int(size * 99.0) % 3], Transform3D(turn.scaled(Vector3.ONE * lerpf(0.35, 0.65, size)), at - Vector3(0, 0.03, 0)))
 
 
 ## Does something lie on this cell of the desert?
@@ -193,14 +195,14 @@ static func beach(what: String, dice: int) -> Mesh:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 50 + dice
 		var st := SwampKit.start()
-		if what == "dune":
-			for i in 80:
+		if what == "dune" or what == "dry":  # (dry: small tufts out in the desert, with blades broad enough to be seen at that size)
+			for i in 80 if what == "dune" else 44:
 				var a := rng.randf() * TAU
 				var way := Vector3(cos(a), 0.0, sin(a))
 				var foot := way * 0.30 * sqrt(rng.randf())
 				var high := rng.randf_range(0.45, 1.0)
 				var out := way * rng.randf_range(0.10, 0.55) * high + Vector3(0.10, 0, 0.06)
-				var side := Vector3(0.7071, 0, -0.7071) * 0.013
+				var side := Vector3(0.7071, 0, -0.7071) * 0.013 if what == "dune" else Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * 0.034  # (some stand across the picture however the tuft is turned)
 				var mid := foot + out * 0.32 + Vector3(0, high * 0.60, 0)
 				var c := Color(0.50, 0.52, 0.27).lerp(Color(0.72, 0.64, 0.38), rng.randf())
 				SwampKit._leaf(st, [foot - side, foot + side, mid + side, mid - side], [c * 0.5, c * 0.5, c, c], out)
@@ -293,7 +295,7 @@ func _show(chunk: Vector2i, sets: Dictionary) -> void:
 			continue
 		var stony: bool = what[0] in ["stone", "drift", "ribs", "bones"]
 		var mesh: Mesh = flowers(what[1]) if what[0] == "flower" else (RockLayer.stones()[RockLayer.BLOCKS + what[1]] if what[0] == "stone" else beach(what[0], what[1]))
-		_drawn.add(chunk, chunk * world.chunk_size, what[0], mesh, RockLayer.stuff() if stony else stuff(), stony or what[0] == "dune", sets[what])
+		_drawn.add(chunk, chunk * world.chunk_size, what[0], mesh, RockLayer.stuff() if stony else stuff(), stony or what[0] == "dune" or what[0] == "dry", sets[what])
 
 
 func free_chunk(chunk: Vector2i) -> void:

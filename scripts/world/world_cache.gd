@@ -54,6 +54,10 @@ static func key_for(seed_value: int, gen: WorldGenerator = null) -> Dictionary:
 		key["desert_shapes"] = 1
 	if Pois.camps_wanted():
 		key["camps"] = 1
+	if WoodLayer.wanted():
+		key["woods"] = 1  # (fewer trees in a dense wood)
+	if OasisLayer.wanted():
+		key["oases"] = 1  # (more palms, and camps that are solid)
 	return key
 
 

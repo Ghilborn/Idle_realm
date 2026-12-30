@@ -3,5 +3,6 @@
 	"on": true,
 	"leaves": {"trees": 5, "each": 6, "reach": 16.0},
 	"moths": {"lamps": 5, "each": 4, "reach": 14.0, "dark": 0.35},
-	"birds": {"least": 5, "most": 8, "size": 1.6, "from": 6.5, "to": 19.0, "near": [3.6, 6.5], "shy": 2.4, "air": 1.9, "stay": [18.0, 40.0], "away": [12.0, 30.0], "biomes": "meadow"}
+	"birds": {"least": 5, "most": 8, "size": 1.6, "from": 6.5, "to": 19.0, "near": [3.6, 6.5], "shy": 2.4, "air": 1.9, "stay": [18.0, 40.0], "away": [12.0, 30.0], "biomes": "meadow"},
+	"wild_night": {"about": "WildNight (S4-10): sky and moon of a clear night out in the country (linear); most: fireflies drawn at once, within reach cells; lights: how many of them throw a faint light, its colour and how wide it is", "sky": [0.070, 0.102, 0.158], "moon": [0.21, 0.295, 0.455], "most": 170, "lights": 8, "reach": 17, "glow": [0.075, 0.095, 0.022], "wide": 3.0}
 }

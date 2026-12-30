@@ -128,14 +128,14 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 |---|---|---|---|---|---|---|
 | [ ] | S4-01 | The tree maker grows up | L | S3-35 | - |  |
 | [ ] | S4-02 | The trees of the realm | L | S4-01 | - |  |
-| [ ] | S4-03 | Woods by the thousand | L | S4-02 | - |  |
+| [ ] | S4-03 | Woods by the thousand | L | S4-02 | - | dense woods are in and approved by the owner 2026-12-30: a giant oak, birch rims, fewer trees (WoodLayer, `--wood3d=0` = off): 130,000 to 174,000 triangles at Medium; not tried on a phone |
 | [ ] | S4-04 | Grass you wade through | L | S3-35 | - |  |
-| [ ] | S4-05 | The forest floor | M | S4-03 | - |  |
+| [ ] | S4-05 | The forest floor | M | S4-03 | - | fallen leaves, trunk, boughs, stumps, brambles: in and approved by the owner 2026-12-30 (WoodLayer) |
 | [ ] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | what stands beside the roads (shrine, milestone, signpost, stone) is in and approved by the owner 2026-12-30 (WaysideLayer, `--only=beside`); bridges and waystones are open |
-| [ ] | S4-07 | Water | L | S3-35 | - |  |
+| [ ] | S4-07 | Water | L | S3-35 | - | ponds: the code is in, switched off (`--ponds=1 --shore3d=1`); the look of their water waits for the owner |
 | [ ] | S4-08 | Heights in the country | L | S4-05 | - |  |
 | [ ] | S4-09 | Weather | M | S4-04, S4-07 | - |  |
-| [ ] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | - |  |
+| [ ] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | - | moonlit nights with fireflies outside the towns: in and approved by the owner 2026-12-30 (WildNight, `--wildnight=0` = off) |
 | [ ] | S4-11 | Things to gather | M | S4-04 | - |  |
 | [ ] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - |  |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
@@ -148,16 +148,16 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-02 | What grows in the swamp | L | S5-01, S4-02 | - |  |
 | [ ] | S5-03 | The swamp as a signature place (owner approves) | M | S5-02 | - |  |
 | [ ] | S5-04 | Desert: dunes and wind | L | S4-14 | - |  |
-| [ ] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | - |  |
+| [ ] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | - | oases with camps, desert plants and the gate ruin: in and approved by the owner 2026-12-30 (OasisLayer, `--only=oasis`; `--oasis3d=0` = off); 169,000 to 181,000 triangles at Medium; the other four ruins follow in the same style |
 | [ ] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | - | in and approved by the owner 2026-12-30 (DesertShapes, `--only=desert`; `--desertshapes=0` = off); no stairs outside (their word); not tried on a phone |
 | [ ] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - |  |
 | [ ] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | - |  |
 | [ ] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - |  |
 | [ ] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | - | the trades are in and approved by the owner 2026-12-30 (types in data/world3d/desert_shapes.json); not tried on a phone |
 | [ ] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-31, S5-32, S5-33, S5-34 | - |  |
-| [ ] | S5-06 | Beach and surf | L | S4-14 | - |  |
+| [ ] | S5-06 | Beach and surf | L | S4-14 | - | the code is in, switched off (`--surf3d=1`); its pictures wait for the owner |
 | [ ] | S5-07 | Mountains | XL | S4-14, S4-08 | - |  |
-| [ ] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | - |  |
+| [ ] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | - | piers with boats, a ramp, a gate and a quay: in and approved by the owner 2026-12-30 (Pier3D, `--only=pier`; `--docks3d=0` = the old one); not tried on a phone |
 | [ ] | S5-09 | Sailing and fishing | M | S5-08 | - |  |
 | [ ] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | - |  |
 | [ ] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-23 | - |  |

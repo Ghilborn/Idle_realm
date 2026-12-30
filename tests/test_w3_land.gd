@@ -161,7 +161,10 @@ func ledges() -> void:
 			many += 1
 			var step := g.hills.height(l.at + l.up * 0.9) - g.hills.height(l.at - l.up * 0.9)
 			_check(step > 0.6 and step < 2.6, "the ledge at %s is a step of %.2f levels" % [l.at, step])
-			var c := Vector2i(l.at.round())
+			var c := Vector2i(l.at.floor())  # of the four cells round its middle the one nearest to its edge
+			for d: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+				var q := Vector2i(l.at.floor()) + d
+				c = q if absf(l.side(q).y) < absf(l.side(c).y) else c
 			if g.natural_tile(c) in [WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE] and g.tile_at(c) != WorldGenerator.Tile.ROAD:
 				_check(not g.is_walkable(c), "one can walk through the ledge at %s" % c)
 				shut += 1

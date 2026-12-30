@@ -1628,6 +1628,7 @@ desert plant,de_palm_a,4.37,3.79,5.42,2909,assets/world3d/pieces/de_palm_a.glb,w
 desert plant,de_palm_b,4.33,3.82,5.4,2862,assets/world3d/pieces/de_palm_b.glb,world3d,2
 desert plant,de_prickly_pear,0.96,0.94,1.55,2867,assets/world3d/pieces/de_prickly_pear.glb,world3d,2
 desert plant,de_prickly_pear_lo,0.97,0.96,1.55,1237,assets/world3d/pieces/de_prickly_pear_lo.glb,world3d,0
+desert plant,de_ruin_gate,5.33,4.17,3.22,5477,assets/world3d/pieces/de_ruin_gate.glb,world3d,1
 desert plant,de_skull,0.91,0.81,0.6,796,assets/world3d/pieces/de_skull.glb,world3d,3
 door and window,dr_adobe_frame_f,0.96,0.61,2.08,90,assets/world3d/pieces/dr_adobe_frame_f.glb,world3d,0
 door and window,dr_adobe_frame_f_lo,0.96,0.61,2.08,40,assets/world3d/pieces/dr_adobe_frame_f_lo.glb,world3d,0
@@ -2111,8 +2112,36 @@ mountain,mo_stone_b,1.95,1.81,1.22,214,assets/world3d/pieces/mo_stone_b.glb,worl
 mountain,mo_stone_b_lo,1.96,1.81,1.23,84,assets/world3d/pieces/mo_stone_b_lo.glb,world3d,0
 mountain,mo_stone_c,1.86,1.82,0.96,222,assets/world3d/pieces/mo_stone_c.glb,world3d,0
 mountain,mo_stone_c_lo,1.86,1.78,0.98,88,assets/world3d/pieces/mo_stone_c_lo.glb,world3d,0
+other,ca_nomad_tent,6.74,4.62,3.14,2566,assets/world3d/pieces/ca_nomad_tent.glb,world3d,1
+other,ca_packs,1.51,0.99,0.6,1050,assets/world3d/pieces/ca_packs.glb,world3d,1
+other,ca_palm_lantern,0.2,0.19,0.45,228,assets/world3d/pieces/ca_palm_lantern.glb,world3d,1
+other,ca_tea_rug,2.14,1.4,0.25,1222,assets/world3d/pieces/ca_tea_rug.glb,world3d,1
+other,co_cattails,1.81,1.62,1.98,818,assets/world3d/pieces/co_cattails.glb,world3d,1
+other,ha_deck_a,0.99,1.07,0.07,304,assets/world3d/pieces/ha_deck_a.glb,world3d,1
+other,ha_deck_b,0.99,1.05,0.07,304,assets/world3d/pieces/ha_deck_b.glb,world3d,1
+other,ha_pier_beam,2.0,0.55,0.29,272,assets/world3d/pieces/ha_pier_beam.glb,world3d,1
+other,ha_pier_ladder,0.47,0.08,1.64,512,assets/world3d/pieces/ha_pier_ladder.glb,world3d,1
+other,ha_pier_post,0.25,0.25,2.55,430,assets/world3d/pieces/ha_pier_post.glb,world3d,1
+other,ha_pier_rail,2.04,0.1,0.42,360,assets/world3d/pieces/ha_pier_rail.glb,world3d,1
+other,ha_pier_rope,1.82,0.05,0.28,106,assets/world3d/pieces/ha_pier_rope.glb,world3d,1
+other,wo_bough,2.38,1.9,0.48,1226,assets/world3d/pieces/wo_bough.glb,world3d,1
+other,wo_bramble,2.43,2.26,0.89,2848,assets/world3d/pieces/wo_bramble.glb,world3d,1
+other,wo_cut_stump,1.14,1.22,0.49,549,assets/world3d/pieces/wo_cut_stump.glb,world3d,1
+other,wo_fallen_log,3.31,1.88,1.35,2010,assets/world3d/pieces/wo_fallen_log.glb,world3d,1
 other,wo_milestone,0.83,0.76,1.16,670,assets/world3d/pieces/wo_milestone.glb,world3d,1
+other,wo_old_stump,1.59,1.61,0.76,1145,assets/world3d/pieces/wo_old_stump.glb,world3d,1
 other,wo_shrine,1.27,1.22,2.0,2298,assets/world3d/pieces/wo_shrine.glb,world3d,1
+other,ca_cook_fire,1.12,1.04,1.49,426,assets/world3d/pieces/ca_cook_fire.glb,world3d,1
+other,ca_seats,1.34,0.73,0.23,220,assets/world3d/pieces/ca_seats.glb,world3d,1
+other,ha_cog,7.84,3.29,6.17,6408,assets/world3d/pieces/ha_cog.glb,world3d,1
+other,ha_gate_beam,0.19,4.1,0.23,124,assets/world3d/pieces/ha_gate_beam.glb,world3d,1
+other,ha_gate_post,0.3,0.78,3.82,502,assets/world3d/pieces/ha_gate_post.glb,world3d,1
+other,ha_gate_sign,0.1,1.31,0.82,652,assets/world3d/pieces/ha_gate_sign.glb,world3d,1
+other,ha_pier_ramp,1.8,1.05,0.49,864,assets/world3d/pieces/ha_pier_ramp.glb,world3d,1
+other,ha_quay_a,1.01,0.4,0.8,244,assets/world3d/pieces/ha_quay_a.glb,world3d,1
+other,ha_quay_b,1.01,0.47,0.8,338,assets/world3d/pieces/ha_quay_b.glb,world3d,1
+other,ha_quay_corner,0.46,0.45,0.78,90,assets/world3d/pieces/ha_quay_corner.glb,world3d,1
+other,ha_rowboat,3.01,1.07,0.75,2802,assets/world3d/pieces/ha_rowboat.glb,world3d,1
 shop sign,sign_alchemist,0.11,0.91,0.8,664,assets/world3d/kit/sign_alchemist.glb,world3d,1
 shop sign,sign_armoury,0.14,0.91,0.82,618,assets/world3d/kit/sign_armoury.glb,world3d,1
 shop sign,sign_baker,0.14,0.91,0.79,712,assets/world3d/kit/sign_baker.glb,world3d,1
@@ -2309,11 +2338,22 @@ tree and bush,tr_hedge_corner,2.06,2.07,2.1,952,assets/world3d/pieces/tr_hedge_c
 tree and bush,tr_hedge_end,2.0,1.78,1.97,820,assets/world3d/pieces/tr_hedge_end.glb,world3d,0
 tree and bush,tr_oak_a,8.98,8.49,10.12,29912,assets/world3d/pieces/tr_oak_a.glb,world3d,2
 tree and bush,tr_oak_b,5.72,5.8,7.26,21220,assets/world3d/pieces/tr_oak_b.glb,world3d,4
+tree and bush,tr_oak_giant,11.14,11.27,12.06,45044,assets/world3d/pieces/tr_oak_giant.glb,world3d,1
 tree and bush,tr_pine_a,5.46,6.06,8.84,27574,assets/world3d/pieces/tr_pine_a.glb,world3d,1
 tree and bush,tr_pine_b,4.16,4.22,6.35,18362,assets/world3d/pieces/tr_pine_b.glb,world3d,1
 tree and bush,tr_spruce_a,4.27,4.26,7.58,3058,assets/world3d/pieces/tr_spruce_a.glb,world3d,2
 tree and bush,tr_willow_a,7.01,6.6,8.44,33880,assets/world3d/pieces/tr_willow_a.glb,world3d,2
 tree and bush,tr_willow_b,4.87,4.92,5.69,25100,assets/world3d/pieces/tr_willow_b.glb,world3d,1
+tree and bush,tr_palm_a,5.03,5.1,6.6,7084,assets/world3d/pieces/tr_palm_a.glb,world3d,1
+tree and bush,tr_palm_b,4.49,4.5,5.04,6124,assets/world3d/pieces/tr_palm_b.glb,world3d,1
 wild plant,pl_aloe,0.8,0.74,1.21,1008,assets/world3d/pieces/pl_aloe.glb,world3d,1
+wild plant,pl_blood_moss,0.86,0.91,0.4,1636,assets/world3d/pieces/pl_blood_moss.glb,world3d,1
+wild plant,pl_cattail,1.39,1.33,1.27,1518,assets/world3d/pieces/pl_cattail.glb,world3d,1
 wild plant,pl_chanterelle,0.98,1.07,0.38,752,assets/world3d/pieces/pl_chanterelle.glb,world3d,1
+wild plant,pl_desert_truffle,1.01,1.05,0.42,1900,assets/world3d/pieces/pl_desert_truffle.glb,world3d,1
+wild plant,pl_ginseng,1.06,1.04,0.94,2153,assets/world3d/pieces/pl_ginseng.glb,world3d,1
+wild plant,pl_morel,1.02,1.0,0.53,1643,assets/world3d/pieces/pl_morel.glb,world3d,1
+wild plant,pl_nightshade,1.33,1.22,0.78,2852,assets/world3d/pieces/pl_nightshade.glb,world3d,1
+wild plant,pl_silk_cocoon,0.89,0.47,1.02,1326,assets/world3d/pieces/pl_silk_cocoon.glb,world3d,1
+wild plant,pl_skunk_cabbage,1.27,1.14,0.68,1230,assets/world3d/pieces/pl_skunk_cabbage.glb,world3d,1
 wild plant,pl_wild_berries,1.57,1.5,0.85,3038,assets/world3d/pieces/pl_wild_berries.glb,world3d,1

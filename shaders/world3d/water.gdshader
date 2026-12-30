@@ -13,6 +13,12 @@ uniform sampler2D noise : filter_linear, repeat_enable;
 uniform sampler2D map : filter_nearest, repeat_enable;  // Ground3D: the kind of ground of every cell
 uniform sampler2D shoal : filter_linear_mipmap, repeat_enable;  // Ground3D: how much of the land about is water
 uniform bool open_water = false;  // seas and lakes: wide shallows, surf, a swell
+uniform float surf = 0.0;  // 1 = breakers roll in over the shallows (S5-06)
+uniform float sea = 0.0;  // 1 = the open sea out of sea_waves.png and sea_foam.png (S5-06)
+uniform sampler2D sea_waves : filter_linear_mipmap_anisotropic, repeat_enable;  // how steep, how high, where the crests fold over
+uniform sampler2D sea_foam : filter_linear_mipmap_anisotropic, repeat_enable;  // lace, bubbles, clouds, strips
+uniform float still = 0.0;  // 1 = the open water here is a pond or a lake among trees: hardly a wave, no surf, clear down to its bed by the bank, green and calm in the middle (S4-07)
+uniform float spring = 0.0;  // 1 = an oasis: clear and turquoise (S5-05)
 uniform int only = 0;  // 0: wherever the ground is lower, 1: at clear water, 2: at bog water
 uniform vec2 origin;
 uniform float level_high = 0.8165;
@@ -62,7 +68,7 @@ void fragment() {
 	float wash = 0.0;
 	if (open_water) {
 		off = smoothstep(0.42, 0.98, share(c) + ragged * 0.10);
-		wash = sin(TIME * 0.75 + ragged * 14.0) * 0.035 * smoothstep(0.35, 0.6, share(c));  // it runs up the beach and back
+		wash = sin(TIME * 0.75 + ragged * 14.0) * 0.035 * (1.0 - still * 0.85) * smoothstep(0.35, 0.6, share(c));  // it runs up the beach and back
 	}
 	float deep = at.y + wash - bed(c);
 	if (only == 2) {  // the bog's edge wanders in and out of the moss
@@ -144,25 +150,63 @@ void fragment() {
 				+ WAY3 * cos(dot(q, WAY3) * 5.3 - TIME * 1.95 + ragged * 8.0) * 0.060
 				+ WAY4 * cos(dot(q, WAY4) * 9.1 + TIME * 2.60) * 0.040;
 		swell *= big * (0.55 + 0.9 * texture(noise, c * 0.021 + flow * TIME * 0.01).g);
-		lean = lean * 0.30 + swell * 1.5;
+		lean = lean * mix(0.30, 0.42, still) + swell * mix(1.5, 0.22, still);
+		n = normalize(vec3(lean.x, 1.0, lean.y));
+	}
+	float out_ = 0.0;  // how far out: 0 at the shore, 1 where nothing but water is about
+	float high = 0.0;
+	float caps = 0.0;
+	if (sea > 0.5) {
+		const mat2 ASIDE = mat2(vec2(0.848, 0.530), vec2(-0.530, 0.848));
+		const vec2 WIND = vec2(0.80, 0.60);
+		vec2 q = c + vec2(sin(c.y * 0.31 + TIME * 0.10) + 0.6 * sin(c.x * 0.19 - 1.3), sin(c.x * 0.27 - TIME * 0.08) + 0.6 * sin(c.y * 0.17 + 0.7)) * 0.55;  // (no wave comes twice in one picture)
+		vec4 one = texture(sea_waves, q / 13.0 - WIND * TIME * 0.026);
+		vec4 two = texture(sea_waves, ASIDE * q / 5.7 - WIND * TIME * 0.041);
+		vec4 few = texture(sea_waves, q.yx / 2.1 - WIND * TIME * 0.075);
+		out_ = smoothstep(0.46, 0.97, textureLod(shoal, c / 256.0, 4.0).r + ragged * 0.05);
+		float blow = mix(0.30, 1.0, max(out_, off * 0.6)) * (0.72 + 0.56 * texture(noise, c * 0.013 + flow * TIME * 0.006).g);  // the wind lies in patches on it
+		vec2 steep = (one.rg - 0.5) * 1.25 + ((two.rg - 0.5) * ASIDE) * 0.80 + (few.gr - 0.5) * 0.42;
+		high = ((one.b - 0.5) * 1.5 + (two.b - 0.5) * 0.6) * blow;
+		caps = clamp(one.a * 1.1 + two.a * 0.35 - 0.62, 0.0, 1.0) * blow * smoothstep(0.35, 0.9, max(out_, off * 0.7));
+		lean = lean * 0.16 - steep * blow;
 		n = normalize(vec3(lean.x, 1.0, lean.y));
 	}
 	float thick = 1.0 - exp(-deep * murk);
 	if (open_water) {
-		thick = 1.0 - exp(-(deep * 1.1 + off * off * 3.4));
+		thick = 1.0 - exp(-(deep * mix(1.1, mix(1.9, 2.6, spring), still) + off * off * mix(3.4, mix(1.7, 2.2, spring), still)));
 	}
-	vec3 body = mix(shallow, deeper, smoothstep(0.0, 1.0, thick));
+	vec3 body = mix(mix(shallow, mix(vec3(0.052, 0.150, 0.098), vec3(0.070, 0.235, 0.165), spring), still), mix(deeper, mix(vec3(0.007, 0.056, 0.060), vec3(0.006, 0.070, 0.072), spring), still), smoothstep(0.0, 1.0, thick));
+	if (sea > 0.5) {  // clear green over the sand, then blue-green, then the deep
+		thick = 1.0 - exp(-(deep * 1.5 + off * off * 0.95 + out_ * out_ * 3.2));
+		body = mix(vec3(0.052, 0.300, 0.262), vec3(0.014, 0.148, 0.182), smoothstep(0.10, 0.62, thick));
+		body = mix(body, vec3(0.0045, 0.054, 0.090), smoothstep(0.52, 0.97, thick));
+		body *= 1.0 + 0.75 * high;
+		body += vec3(0.006, 0.075, 0.062) * pow(clamp(high * 1.7, 0.0, 1.0), 2.0) * (0.35 + 0.65 * thick);  // light comes through a crest
+	}
 	vec3 col = body * (w3_sky * 1.3 + w3_sun * 0.42);
 	float mirror = 0.02 + 0.42 * pow(1.0 - clamp(dot(n, TO_CAMERA), 0.0, 1.0), 2.6);
 	vec3 back = reflect(-TO_CAMERA, n);
-	col += w3_sky * mirror * (0.55 + 1.1 * smoothstep(0.2, 0.9, back.y));
-	if (open_water) {  // the sky in the waves: their backs lighter, their fronts dark; far out patches of wind
+	col += w3_sky * mirror * (1.0 - 0.45 * still) * (0.55 + 1.1 * smoothstep(0.2, 0.9, back.y));
+	if (sea > 0.5) {  // the sky in it: hardly any where one looks down into a wave, much on its far side
+		float over = clamp(dot(n, TO_CAMERA), 0.0, 1.0);
+		col -= w3_sky * mirror * (0.55 + 1.1 * smoothstep(0.2, 0.9, back.y));
+		col += w3_sky * (0.022 + 0.46 * pow(1.0 - over, 3.2)) * mix(vec3(0.80, 0.98, 1.10), vec3(1.25, 1.18, 1.08), smoothstep(0.75, 0.30, back.y));
+		col *= 0.90 + 0.20 * texture(noise, c * 0.017 - flow * TIME * 0.004).r;
+	} else if (open_water) {  // the sky in the waves: their backs lighter, their fronts dark; far out patches of wind
 		float side = dot(lean, vec2(0.7071));
 		col *= 1.0 + clamp(side * 1.5, -0.32, 0.55);
 		float peak = smoothstep(0.13, 0.30, side + (texture(noise, c * 1.1 + flow * TIME * 0.3).r - 0.5) * 0.22);
-		col += (w3_sky * 0.45 + w3_sun * 0.12) * peak * 0.17 * off;
+		col += (w3_sky * 0.45 + w3_sun * 0.12) * peak * 0.17 * off * (1.0 - still);
+		if (still > 0.0) {  // calm: only broad soft patches where a breath of wind has ruffled it
+			float breath = smoothstep(0.35, 0.65, textureLod(noise, c * 0.028 + flow * TIME * 0.012, 2.0).r);
+			col += (w3_sky * vec3(0.007, 0.014, 0.015) + w3_sun * vec3(0.002, 0.005, 0.005)) * breath * thick * still * (1.0 - 0.6 * spring);
+			col *= 1.0 - still * 0.45 * smoothstep(0.07, 0.0, deep);  // the wet rim under the bank
+		}
 	}
 	float glint = pow(max(dot(back, -w3_sun_dir), 0.0), 220.0) + 0.25 * pow(max(dot(back, -w3_sun_dir), 0.0), 40.0);
+	if (sea > 0.5) {
+		glint = smoothstep(0.86, 0.985, dot(back, normalize(-w3_sun_dir + vec3(0.0, 0.25, 0.0)))) * smoothstep(0.52, 0.72, texture(sea_foam, c / 1.9 + flow * TIME * 0.09).b * 0.55 + texture(sea_waves, c / 0.9 - flow * TIME * 0.12).b * 0.45) * 0.55;
+	}
 	col += w3_sun * glint * 0.8;
 	col += texture(w3_grid, (at.xz + lean * 1.5 - w3_grid_rect.xy) * w3_grid_rect.z).rgb * w3_grid_rect.w * lamps * (open_water ? 0.10 + 0.45 * exp(-thick * 3.0) : 1.0);  // (deep water is no floor: a lamp shows on the bed near the shore, farther out only as broken pictures)
 	if (glimmers > 0.0) {  // broken pictures of the lights on the far side, on the crests that lean to them
@@ -181,10 +225,53 @@ void fragment() {
 		float lace = texture(noise, c * 0.55 + lean * 0.10).r * 0.6 + texture(noise, c.yx * 1.3 - flow * TIME * 0.1).g * 0.4;
 		float run = off * 3.2 + ragged * 1.1 + TIME * 0.075;  // lines of surf that come in and break up
 		float line = fract(run);
-		float surf = smoothstep(0.80, 0.97, line) * smoothstep(1.0, 0.985, line) + 0.45 * smoothstep(0.45, 0.90, line) * smoothstep(0.52, 0.62, lace);
-		surf *= smoothstep(0.62, 0.10, off) * smoothstep(0.02, 0.10, share(c) - 0.42) * smoothstep(0.30, 0.52, lace);
-		float edge_ = smoothstep(0.075, 0.015, deep) * smoothstep(0.34, 0.50, lace + 0.12);
-		foam = clamp(max(surf * 0.85, edge_ * 0.80) + crest * 0.75, 0.0, 1.0);
+		float surf_ = 0.0;
+		float foam_run = 0.0;
+		float lines = smoothstep(0.80, 0.97, line) * smoothstep(1.0, 0.985, line) + 0.45 * smoothstep(0.45, 0.90, line) * smoothstep(0.52, 0.62, lace);
+		lines *= smoothstep(0.62, 0.10, off) * smoothstep(0.02, 0.10, share(c) - 0.42) * smoothstep(0.30, 0.52, lace);
+		if (surf > 0.5) {  // breakers: each a bright broken front, clear green water standing up behind it, foam it drags along
+			float roll = 0.0;
+			float glass = 0.0;
+			for (float k = 0.0; k < 1.5; k += 1.0) {
+				float beat = TIME * 0.078 + texture(noise, c * 0.021).r * 1.3 + k * 0.5;
+				float age = fract(beat);
+				float d = off - mix(0.60, 0.015, age) + (texture(noise, c * 0.16 + floor(beat) * 0.31).r - 0.5) * 0.10;
+				float up = smoothstep(0.02, 0.30, age) * smoothstep(1.0, 0.90, age);
+				float torn = smoothstep(0.30, 0.50, lace + 0.10);
+				roll = max(roll, up * smoothstep(-0.010, 0.002, d) * (exp(-max(d, 0.0) * 75.0) + 0.55 * exp(-max(d, 0.0) * 14.0) * smoothstep(0.46, 0.58, lace)) * torn);
+				glass = max(glass, up * exp(-pow((d - 0.045) * 26.0, 2.0)));
+			}
+			surf_ = roll * smoothstep(0.02, 0.10, share(c) - 0.40);
+			col += vec3(0.020, 0.115, 0.095) * (w3_sky + w3_sun * 0.5) * glass * (1.0 - surf_);
+			foam_run = max(foam_run, surf_);
+		}
+		float edge_ = smoothstep(0.075, 0.015, deep) * smoothstep(0.34, 0.50, lace + 0.12) * (1.0 - 0.75 * surf);  // (with breakers the sheet runs on up the sand: Ground3D draws its rim)
+		foam = clamp(max(max(lines * 0.85, foam_run), edge_ * 0.80) * (1.0 - still * 0.90) + crest * 0.75, 0.0, 1.0);
+		if (sea > 0.5) {  // breakers that run in along the shore: a bright front, behind it the foam comes apart into lace and is gone before the next
+			vec4 web = texture(sea_foam, c / 6.2 + lean * 0.03 + flow * TIME * 0.004);
+			vec4 fizz = texture(sea_foam, c.yx / 2.7 + lean * 0.05 - flow * TIME * 0.008);
+			float lace_ = web.r * 0.72 + fizz.r * 0.30 + fizz.g * 0.16;
+			float much = 0.0;
+			float glass = 0.0;
+			float bend = (texture(noise, c * 0.075).r - 0.5) * 0.20 + (texture(noise, c * 0.23 + 0.4).g - 0.5) * 0.045;
+			for (float k = 0.0; k < 2.5; k += 1.0) {
+				float beat = TIME * 0.055 + texture(noise, c * 0.013).g * 1.1 + k / 3.0;
+				float age = fract(beat);
+				float d = off - mix(0.74, 0.0, pow(age, 0.85)) + bend * (0.5 + 0.5 * age) + (texture(noise, c * 0.05 + floor(beat) * 0.37).r - 0.5) * 0.12;
+				float up = smoothstep(0.05, 0.34, age) * smoothstep(1.0, 0.93, age);
+				float gap = smoothstep(0.30, 0.52, texture(noise, c * 0.034 + floor(beat) * 0.61 + k * 0.3).g);  // (no front is whole from end to end)
+				float front = smoothstep(-0.012, 0.003, d) * exp(-max(d, 0.0) * mix(46.0, 24.0, age));
+				float tail = smoothstep(-0.004, 0.02, d) * exp(-max(d, 0.0) * 6.5) * (0.30 + 0.55 * age);
+				much = max(much, up * max(front * (0.45 + 0.75 * gap), tail * (0.35 + 0.65 * gap)));
+				glass = max(glass, up * gap * exp(-pow((d + 0.022) * 34.0, 2.0)));  // the clear wall of water before it breaks
+			}
+			much *= smoothstep(0.01, 0.08, share(c) - 0.38);
+			much = max(much, smoothstep(0.10, 0.02, deep) * 0.46);
+			float torn = smoothstep(1.02 - much, 1.22 - much * 0.75, lace_ + 0.34 * much);
+			float white_ = smoothstep(0.62, 0.95, caps * 0.95 + lace_ * 0.42) * smoothstep(0.05, 0.25, caps) + 0.40 * smoothstep(0.04, 0.5, caps) * smoothstep(0.42, 0.75, lace_);
+			foam = clamp(max(torn, white_ * 0.85) + crest * 0.6, 0.0, 1.0);
+			col += vec3(0.012, 0.130, 0.105) * (w3_sky + w3_sun * 0.5) * glass * (1.0 - foam);
+		}
 		float c1 = texture(noise, c * 0.62 + flow * TIME * 0.16).r - 0.5;  // the sun through the waves, on the bed
 		float c2 = texture(noise, c.yx * 0.57 - flow * TIME * 0.13).r - 0.5;
 		float net = pow(max(1.0 - abs(c1 + c2) * 5.0, 0.0), 3.0);
@@ -192,10 +279,11 @@ void fragment() {
 	}
 	col = mix(col, vec3(0.62, 0.68, 0.68) * (w3_sky + w3_sun * 0.55), foam);
 	float mat_ = 0.0;
-	if (weed > 0.0) {  // rafts of small leaves; a step pushes them apart
+	float weeds = weed + still * (0.42 - 0.10 * spring) * smoothstep(0.42, 0.14, off) * float(open_water);
+	if (weeds > 0.0) {  // rafts of small leaves; a step pushes them apart
 		float raft = texture(noise, c * 0.045 + flow * TIME * 0.004).r * 0.65 + texture(noise, c.yx * 0.17).r * 0.35 - crest * 0.35;
 		float leafs = texture(noise, c * 2.6).r;
-		mat_ = smoothstep(0.0, 0.05, raft - (1.0 - weed) + (leafs - 0.5) * 0.28);
+		mat_ = smoothstep(0.0, 0.05, raft - (1.0 - weeds) + (leafs - 0.5) * 0.28);
 		vec3 lamp = texture(w3_grid, (at.xz - w3_grid_rect.xy) * w3_grid_rect.z).rgb * w3_grid_rect.w;
 		col = mix(col, vec3(0.050, 0.085, 0.022) * (0.5 + 1.1 * leafs) * (w3_sky + w3_sun * 0.4 + lamp), mat_);
 	}
@@ -218,7 +306,7 @@ void fragment() {
 	}
 	ALBEDO = vec3(0.0);
 	EMISSION = col;
-	ALPHA = clamp(max(mix(0.10, open_water ? 0.97 : 0.84, thick), max(max(foam * 0.8, mat_), black * 0.90)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
+	ALPHA = clamp(max(mix(mix(0.10, mix(0.16, 0.34, spring), still * float(open_water)), open_water ? 0.97 : 0.84, thick), max(max(foam * 0.8, mat_), black * 0.90)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
 	ROUGHNESS = 1.0;
 }
 void light() {

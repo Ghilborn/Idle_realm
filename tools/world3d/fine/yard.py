@@ -404,12 +404,12 @@ def gallows():
 
 
 # ---- the boats -----------------------------------------------------------------------------------------------------------------
-def boat(K=1.0, deck=0.0):
+def boat(K=1.0, deck=0.0, m=5, rise=.17, seats=True, sheer='sheer', along=False):
     """A clinker hull 2.9 K long, bow to +x: lapped strakes with their rivets, frames, a worn rail, thwarts. -> its shape (point, width)"""
     X = 1.45 * K
     half = lambda u: .52 * np.where(u > 0, np.clip(1 - np.abs(u) ** 2.1, 0, 1) ** .72, 1 - .42 * np.abs(u) ** 2.2)
     keel = lambda u: .06 + .30 * np.clip(u - .35, 0, 1) ** 1.6 + .10 * np.clip(-u - .55, 0, 1) ** 1.5
-    top = lambda u: .50 + .17 * np.abs(u) ** 2.4
+    top = lambda u: .50 + rise * np.abs(u) ** 2.4
     th = .020 + .006 * K
 
     def pos(u, t, off=0.0, s=1):
@@ -426,7 +426,6 @@ def boat(K=1.0, deck=0.0):
         t = np.linspace(.02, 1, 60)
         q = pos(np.full(60, x / X), t, -th)
         return float(np.interp(h, q[:, 2], q[:, 1]))
-    m = 5
     us = np.sin(np.linspace(-.9, math.pi / 2, max(80, int(2 * X / .013))))
     us = (us - us[0]) / (1 - us[0]) * 2 - 1
     n = len(us)
@@ -449,7 +448,7 @@ def boat(K=1.0, deck=0.0):
             joint = rnd(-.6, .5)  # each strake is of two lengths
             tone = np.where(U > joint, rnd(.5), rnd(.5)) + .10
             seam = np.exp(-((U - joint) * X / .004) ** 2)
-            put('hull' if j < m - 1 else 'sheer', P, f, g, np.stack([tone - .8 * seam, np.full(len(U), .15 if j == m - 1 else .5), 0 * U, np.full(len(U), .7)], 1))
+            put('hull' if j < m - 1 else sheer, P, f, g, np.stack([tone - .8 * seam, np.full(len(U), .15 if j == m - 1 else .5), 0 * U, np.full(len(U), .7)], 1))
             for u in np.arange(-.96, .90, .085 / K ** .5):  # rivets along the lap
                 q = pos(u, t0 + (t1 - t0) * .10, lap * .92, s)
                 e = pos(u, t0 + (t1 - t0) * .10, lap * .92 + .01, s)
@@ -482,17 +481,32 @@ def boat(K=1.0, deck=0.0):
     z = pos(np.full(40, -1.0), r)[:, 2]
     for off, fl in ((-.026 * K ** .5, True), (.006, False)):
         q = np.array([(-X + off - .004 * np.exp(-(((zz / (.115 * K)) % 1 - .5) / .03) ** 2) * (1 if off > 0 else -1), y * ww * 1.01, zz) for ww, zz in zip(w, z) for y in a])
-        put('sheer', q, grid(40, 60, flip=fl), q[:, [1, 2, 0]] + 7, (.05, .5, 0, .6))
+        put(sheer, q, grid(40, 60, flip=fl), q[:, [1, 2, 0]] + 7, (.05, .5, 0, .6))
         i = np.linspace(0, 39, 6).astype(int)
         o = [(-X + off, -w[j] * 1.01, z[j]) for j in i[::-1]] + [(-X + off, w[j] * 1.01, z[j]) for j in i[1:]]
         low(np.array(o), [list(range(len(o)))[::1 if off > 0 else -1]])
     plank((-X - .012, -w[-1] * 1.02, z[-1] + .004), (-X - .012, w[-1] * 1.02, z[-1] + .004), .070 * K ** .6, .034, up=(0, 0, 1), tone=.1, age=.5, wear=1.0, chips=.3, segs=2, split=.4, kind='wood_dark')
-    if deck:  # boards across, on the frames
+    if deck:  # boards across, on the frames (or along the boat)
         xs = np.linspace(-X + .02, X * .90, int(2 * X / .19))
-        for p, q in zip(xs, xs[1:]):
-            y = min(wide(p, deck), wide(q, deck)) - .004
-            if y > .05:
-                plank(((p + q) / 2, -y, deck - .012), ((p + q) / 2, y, deck - .012), q - p - .008, .024, tone=rnd(.4) - .1, age=.8, wear=.7, chips=.1, segs=1, split=.4, make_low=False, bend=(0, 0))
+        if along:
+            e = np.array([wide(x, deck) for x in np.linspace(-X + .02, X * .96, 160)])
+            b = float(e.max()) / 7
+            for i in range(-7, 7):
+                y = (i + .5) * b
+                on = np.linspace(-X + .02, X * .96, 160)[e > abs(y) + b * .25]
+                if len(on) < 6:
+                    continue
+                cut = on[0] + (on[-1] - on[0]) * (.34 + .32 * ((i * .618) % 1))
+                for p, q in ((on[0], cut - .003), (cut + .003, on[-1])):
+                    plank((p, y, deck - .012 + rnd(.003)), (q, y, deck - .012 + rnd(.003)), b - .010, .024, tone=rnd(.45), age=.55, wear=.8, chips=.15, segs=1, split=.6, make_low=False, bend=(0, 0), kind='deck')
+                    for x in np.arange(p + .05, q, .78):
+                        for k in (-1, 1):
+                            nail((x, y + k * b * .25, deck + .001), (0, 0, 1), .012, 'nail')
+        else:
+            for p, q in zip(xs, xs[1:]):
+                y = min(wide(p, deck), wide(q, deck)) - .004
+                if y > .05:
+                    plank(((p + q) / 2, -y, deck - .012), ((p + q) / 2, y, deck - .012), q - p - .008, .024, tone=rnd(.4) - .1, age=.8, wear=.7, chips=.1, segs=1, split=.4, make_low=False, bend=(0, 0))
         xl = np.linspace(xs[0], xs[-1], 8)
         e = [(x, wide(x, deck) - .003, deck) for x in xl]
         low(np.array([(x, -y, z) for x, y, z in e] + e), [[i, i + 1, i + 9, i + 8] for i in range(7)])
@@ -501,7 +515,7 @@ def boat(K=1.0, deck=0.0):
             y = (i - 2) * .118 * K
             e = (.56, .78, .86, .78, .56)[i]
             plank((-X * e, y, (.172 if i in (0, 4) else .132) * K), (X * e * .72, y * .74, (.176 if i in (0, 4) else .142) * K), .110 * K, .020, tone=.25 + rnd(.3), age=.9, wear=.8, chips=.2, segs=3, split=.4)
-    for x, h, k in ((-.66, .355, 1), (.06, .35, 1), (.72, .385, 1)):  # thwarts, each on its knees
+    for x, h, k in ((-.66, .355, 1), (.06, .35, 1), (.72, .385, 1)) if seats else ():  # thwarts, each on its knees
         y = min(wide((x - .09) * K, h * K), wide((x + .09) * K, h * K))
         for d in (-1, 1):
             plank((x * K + d * .052 * K, -y, h * K), (x * K + d * .052 * K, y, h * K + rnd(.004)), .098 * K, .032 * K ** .6, tone=rnd(.35) + .1, age=.6, wear=1.0, chips=.25, segs=2, split=.5, bend=(0, -.004))

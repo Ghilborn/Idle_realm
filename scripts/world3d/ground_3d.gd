@@ -23,7 +23,7 @@ const MAX_KINDS := 32
 ## game with real stones or blades (tools/world3d/ground_tiles.py; the kind names it as "tile").
 const COPIES := ["turned", "combed", "whole", "stones", "blades"]
 const TILE := "res://assets/world3d/ground/tiles_%s.png"
-const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0], "moss": [6, 8.0], "mud": [7, 8.0]}  # layer, units across: as ground_tiles.py has them
+const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0], "moss": [6, 8.0], "mud": [7, 8.0], "litter": [8, 4.0]}  # layer, units across: as ground_tiles.py has them
 ## The colours of the stones of a paving with their shares, as the old tiles had them (tools/blender/roads4_setts.py).
 const STONES := {
 	"town": {"b4b7bd": 4, "aeb2ba": 3, "babbbd": 2, "b1b4bb": 2, "b8b5af": 2, "a8abb3": 2, "92949b": 1},
@@ -43,6 +43,7 @@ const PLANKS := 22
 const NOTHING := 23
 const DESERT_STREETS: Array[int] = [25, 26, 27]  # main street, side street and market of a desert city (DesertCity)
 const DESERT_LANE := 28
+const WOOD_FLOOR := 29  # leaves and needles under trees that stand close (WoodLayer)
 const HOUSE_FLOOR := 24  # boards like PLANKS, but they end inside the walls: what lies round the house wins the border
 
 signal kerb_known(chunk: Vector2i)  ## the kerb of a chunk of a town can be laid (again)
@@ -125,6 +126,7 @@ func _init() -> void:
 	_wet_texture = ImageTexture.create_from_image(_wet_image())
 	material.set_shader_parameter("shoal", _wet_texture)
 	material.set_shader_parameter("water_up", -float(RollingHills.data().water) * _level_high)
+	material.set_shader_parameter("surf", 1.0 if Water3D.surf() else 0.0)
 	_side.resize(N * N * 8)
 	_side_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RG8, _side)
 	_side_texture = ImageTexture.create_from_image(_side_image)
@@ -1009,6 +1011,10 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 			return _street(gen, town, cell)
 		WorldGenerator.Tile.FLOOR:
 			if town != null and town.kind_at(cell) == SettlementTown.Kind.DOCK:
+				if Pier3D.harbour():  # the street or the grass goes on under the ramp
+					for d in AROUND:
+						if world.view_tile(cell + d) == WorldGenerator.Tile.ROAD:
+							return _kind(cell + d, WorldGenerator.Tile.ROAD, false)
 				return PLANKS
 			return HOUSE_FLOOR if (not town.building_at(cell).is_empty() if town != null else gen.upstairs.hero_house().has_point(cell)) else YARD
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
@@ -1037,8 +1043,16 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		WorldGenerator.Biome.SWAMP:
 			return GroundBlend.WET
 		WorldGenerator.Biome.DESERT:
-			return GroundBlend.OASIS_TURF if gen.desert_oases != null and gen.desert_oases.is_oasis_turf(cell) else GroundBlend.DESERT_SAND
+			return GroundBlend.OASIS_TURF if _is_oasis_green(gen, cell) else GroundBlend.DESERT_SAND
+	if WoodLayer.wanted() and town == null and WoodLayer.is_floor(gen, cell):
+		return WOOD_FLOOR
 	return GroundBlend.MEADOW if tile == WorldGenerator.Tile.TALL_GRASS else GroundBlend.BLOOM
+
+
+static func _is_oasis_green(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if OasisLayer.wanted():
+		return OasisLayer.is_green(gen, cell)
+	return gen.desert_oases != null and gen.desert_oases.is_oasis_turf(cell)
 
 
 func _street(gen: WorldGenerator, town: SettlementTown, cell: Vector2i) -> int:
@@ -1070,7 +1084,7 @@ func _bare(gen: WorldGenerator, cell: Vector2i, biome: int) -> int:
 		return GroundBlend.SAND
 	match biome:
 		WorldGenerator.Biome.DESERT:
-			return GroundBlend.OASIS_TURF if gen.desert_oases != null and gen.desert_oases.is_oasis_turf(cell) else GroundBlend.DESERT_SAND
+			return GroundBlend.OASIS_TURF if _is_oasis_green(gen, cell) else GroundBlend.DESERT_SAND
 		WorldGenerator.Biome.SWAMP:
 			return GroundBlend.SWAMP_BANK
 	return GroundBlend.PEBBLE if gen.region_value(cell, 9) > 0.55 else GroundBlend.BANK

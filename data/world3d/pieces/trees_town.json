@@ -11,5 +11,8 @@
 	"tr_hedge_corner": {"size": [1.42, 1.46, 1.49], "array": "leaf", "lod": [708, 236, 8], "kind": "hedge"},
 	"tr_hedge_end": {"size": [1.53, 1.43, 1.11], "array": "leaf", "lod": [610, 202, 8], "kind": "hedge"},
 	"tr_bush_hazel": {"size": [1.84, 1.46, 1.81], "array": "leaf", "lod": [1092, 268, 8], "kind": "bush"},
-	"tr_bush_rose": {"size": [1.8, 1.28, 1.73], "array": "leaf", "lod": [1092, 268, 8], "kind": "bush"}
+	"tr_bush_rose": {"size": [1.8, 1.28, 1.73], "array": "leaf", "lod": [1092, 268, 8], "kind": "bush"},
+	"tr_oak_giant": {"size": [11.14, 12.06, 11.27], "array": "leaf", "lod": [45044, 5128, 8], "kind": "giant", "trunk": 0.98, "crown": [3.0, 5.0]},
+	"tr_palm_a": {"size": [5.03, 6.6, 5.1], "array": "leaf", "lod": [7084, 1607, 8], "kind": "palm", "trunk": 0.185, "crown": [4.7, 2.35]},
+	"tr_palm_b": {"size": [4.49, 5.04, 4.5], "array": "leaf", "lod": [6124, 1379, 8], "kind": "palm", "trunk": 0.17, "crown": [3.5, 2.15]}
 }

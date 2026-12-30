@@ -439,10 +439,10 @@ def mud(name):
     return h, col
 
 
-def moss_on(rng, h, col, seed, n, size, where=None):
+def moss_on(rng, h, col, seed, n, size, where=None, round_=0.62):
     """Cushions of moss: round backs, rough with little shoots, darker at their foot."""
     flat = h.copy()
-    splat(rng, h, col, n, size, 0.62, MOSS, 0.12, where)
+    splat(rng, h, col, n, size, round_, MOSS, 0.12, where)
     on = np.clip((h - flat) / 0.02, 0, 1)
     d, e = pnoise(120, seed + 31), pnoise(230, seed + 32)
     shoots = np.clip((0.55 * d + 0.45 * e - 0.40) * 3.0, 0, 1)
@@ -469,6 +469,98 @@ def moss(name):
     return h, col
 
 
+# --- Wood -------------------------------------------------------------------------------------------------------------------
+
+# [outline, palette, share, length]: fallen leaves of the realm's own trees
+FALLEN = [("oak", ["#6b4322", "#80532a", "#94683a", "#5a3a20", "#a07a48"], 0.62, (0.115, 0.175)),
+          ("birch", ["#a8842f", "#bd9a42", "#8c6d2c", "#7a5c2a"], 0.23, (0.075, 0.110)),
+          ("willow", ["#8b8440", "#77713a", "#a0934c"], 0.15, (0.10, 0.15))]
+HUMUS = ["#17110b", "#231a11", "#322518", "#43321f"]
+
+
+def fallen(rng, h, c, n, layer, where=None):
+    """n leaves dropped one by one on the height field: each lobed or toothed after its kind, curled, with its midrib and veins."""
+    x, z = rng.uniform(0, SPAN, n), rng.uniform(0, SPAN, n)
+    if where is not None:
+        keep = where[(z * UNIT).astype(int) % SIZE, (x * UNIT).astype(int) % SIZE] > rng.uniform(0, 1, n)
+        x, z, n = x[keep], z[keep], int(keep.sum())
+    kinds = rng.choice(len(FALLEN), n, p=[f[2] for f in FALLEN])
+    for i in range(n):
+        name, colors, _, long = FALLEN[kinds[i]]
+        L = rng.uniform(*long)
+        turn, tilt, roll, curl, cup = rng.uniform(0, 6.283), rng.normal(0, 0.16), rng.normal(0, 0.20), rng.uniform(-0.9, 1.5), rng.uniform(-0.5, 1.6)
+        m = int(np.ceil(L * 0.62 * UNIT)) + 1
+        cx, cz = x[i] * UNIT, z[i] * UNIT
+        gx, gz = np.meshgrid(np.arange(-m, m + 1), np.arange(-m, m + 1))
+        ix, iz = (int(cx) + gx) % SIZE, (int(cz) + gz) % SIZE
+        u, v = (gx + int(cx) - cx) / UNIT / L, (gz + int(cz) - cz) / UNIT / L
+        a, b = u * np.cos(turn) + v * np.sin(turn), v * np.cos(turn) - u * np.sin(turn)
+        b = b + 0.10 * np.sin(turn * 7) * (a * a - 0.08)
+        t = np.clip(a + 0.5, 0, 1)
+        if name == "oak":
+            half = 0.30 * np.sin(np.pi * t ** 0.80) ** 0.75 * (0.76 + 0.24 * np.cos(t * 6.283 * 4.2 + 0.6))
+            veins = 4.2
+        elif name == "birch":
+            half = 0.36 * np.clip(np.sin(np.pi * np.clip(t, 0, 1) ** 0.62), 0, 1) ** 0.9 * (1 + 0.07 * np.sign(np.sin(t * 60)))
+            veins = 6.0
+        else:
+            half = 0.085 * np.sin(np.pi * t ** 0.8) ** 0.7
+            veins = 9.0
+        w = np.abs(b) / np.maximum(half, 1e-4)
+        stalk = (np.abs(b) < 0.016) & (a > -0.60) & (a < -0.40)
+        on = ((w < 1) & (a > -0.5) & (a < 0.5)) | stalk
+        if not on.any():
+            continue
+        base = np.quantile(h[iz[on], ix[on]], 0.72)
+        top = base + layer + L * (tilt * a + roll * b + 0.30 * curl * a * a + 0.62 * cup * b * b) + 0.004
+        rib = np.exp(-(b / 0.018) ** 2)
+        vein = np.exp(-(((t * veins - w * 0.55) % 1 - 0.5) / 0.13) ** 2) * (w < 0.92)
+        top = top - 0.0035 * rib + 0.0016 * vein
+        on &= top > h[iz, ix]
+        tone = pal([colors[rng.integers(0, len(colors))]])[0] * rng.uniform(0.62, 1.12)
+        shade = (1.0 - 0.22 * rib + 0.10 * vein) * (0.82 + 0.20 * (1 - np.clip(w, 0, 1)) + 0.10 * np.sin(a * 21 + turn * 9) * np.sin(b * 26))
+        spot = np.clip(1 - np.hypot(a - 0.2 * np.sin(turn * 5), b - 0.1 * np.cos(turn * 3)) / 0.10, 0, 1) * (rng.uniform() < 0.35)
+        h[iz[on], ix[on]] = top[on]
+        c[iz[on], ix[on]] = tone * (shade * (1 - 0.5 * spot))[on][:, None]
+
+
+def litter(name):
+    """The floor of a wood: dark earth under leaves of oak, birch and willow, needles in drifts, twigs, acorns, moss where it stays damp."""
+    seed = 211
+    rng = np.random.default_rng(seed)
+    a, b, c, d, e = [pnoise(w, seed + i) for i, w in enumerate((2, 5, 15, 43, 84))]
+    h = (0.070 * a + 0.040 * b + 0.016 * c + 0.010 * d + 0.006 * e).astype(np.float32)
+    ramp = pal(HUMUS)
+    t = np.clip((0.35 * a + 0.30 * b + 0.25 * c + 0.25 * d + 0.2 * e - 0.38) * 2.0, 0, 1) * (len(ramp) - 1)
+    i = np.minimum(t.astype(int), len(ramp) - 2)
+    col = (ramp[i] + (ramp[i + 1] - ramp[i]) * (t - i)[..., None]).astype(np.float32)
+    area = SPAN * SPAN
+    splat(rng, h, col, int(120 * area), (0.008, 0.024), 0.85, HUMUS[1:], 0.35)
+    damp = np.clip((0.55 * pnoise(3, seed + 11) + 0.45 * pnoise(7, seed + 12) - 0.62) * 7, 0, 1)  # moss
+    dry = np.clip((0.6 * pnoise(2, seed + 13) + 0.4 * pnoise(6, seed + 14) - 0.30) * 4.0, 0.10, 1) * (1 - 0.93 * damp)  # leaves lie thick here, thin there
+    strands(rng, h, col, int(0.35 * area), (0.7, 1.9), (0.018, 0.040), WOOD, 0.42, 0.25)
+    old = col.copy()
+    fallen(rng, h, col, int(150 * area), -0.004, dry)
+    col[:] = col * 0.45 + 0.10 * old  # last year's, nearly earth again
+    moss_on(rng, h, col, seed, int(60 * area), (0.05, 0.15), damp, 0.42)
+    moss_on(rng, h, col, seed + 5, int(90 * area), (0.02, 0.06), damp, 0.42)
+    fallen(rng, h, col, int(95 * area), 0.0, dry)
+    pine = np.clip((pnoise(3, seed + 15) - 0.52) * 5, 0, 1)
+    strands(rng, h, col, int(46 * area), (0.07, 0.13), (0.0042, 0.0058), ["#7d5a2c", "#94703a", "#64461f"], 0.05, 0.9, pine)
+    strands(rng, h, col, int(1.7 * area), (0.16, 0.62), (0.008, 0.017), WOOD, 0.22, 0.85)
+    fallen(rng, h, col, int(17 * area), 0.006, np.clip(dry + 0.12, 0, 1))
+    splat(rng, h, col, int(1.5 * area), (0.018, 0.026), 0.9, ["#7c5a2a", "#8f6d34", "#5e4420"], 0.1, dry)  # acorns
+    splat(rng, h, col, int(0.7 * area), (0.035, 0.085), 0.7, MUD["stones"], 0.35)
+    near = col.copy()  # quieter: each leaf closer in colour to those about it, so that what stands on the floor stands out
+    for k in (9, 17, 31):
+        for ax in (0, 1):
+            m = np.cumsum(np.concatenate([near.take(range(-k, 0), ax), near, near.take(range(0, k), ax)], ax), ax)
+            near = (np.take(m, range(2 * k, 2 * k + near.shape[ax]), ax) - np.take(m, range(0, near.shape[ax]), ax)) / (2 * k)
+    col[:] = 0.52 * col + 0.48 * near * np.array([0.94, 0.98, 1.02], np.float32)
+    print("%s: heights %.3f to %.3f, mean colour %s" % (name, h.min(), h.max(), srgb(col.mean((0, 1))).round(3)))
+    return h, col
+
+
 # --- As the camera sees it -------------------------------------------------------------------------------------------------
 
 def shrink(a, k):
@@ -491,7 +583,7 @@ def trace(h, level, *more):
     return out
 
 
-LOOSE = {"earth": earth, "sand": sand, "dunes": dunes, "mud": mud, "moss": moss}
+LOOSE = {"earth": earth, "sand": sand, "dunes": dunes, "mud": mud, "moss": moss, "litter": litter}
 
 
 def bake(name):
@@ -559,7 +651,7 @@ slices/vertical=%d
 
 # name: how it is made, units across, how many times finer it is worked out
 TILES = {"town": ("setts", 6, 3), "lawn": ("grass", 8, 2), "path": ("earth", 8, 2), "soil": ("earth", 8, 2),
-         "sand": ("sand", 8, 2), "dunes": ("dunes", 24, 1), "moss": ("moss", 8, 2), "mud": ("mud", 8, 2)}
+         "sand": ("sand", 8, 2), "dunes": ("dunes", 24, 1), "moss": ("moss", 8, 2), "mud": ("mud", 8, 2), "litter": ("litter", 8, 2)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

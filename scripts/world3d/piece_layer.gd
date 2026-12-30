@@ -333,7 +333,21 @@ func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
 	if Mountains3D.wanted() and view.mountains != null and view.mountains.is_rock(cell):
 		return  # (its own spruces stand there)
 	var code := plant_of(world.generator, cell)
+	if code == "wild" and WoodLayer.wanted():
+		var other: Variant = WoodLayer.instead(world.generator, cell)
+		if other != null:
+			if not other.is_empty():
+				into[other[0]] = into.get(other[0], [])
+				into[other[0]].append(Transform3D(Basis.from_scale(Vector3.ONE * float(other[1])), Vector3(at.x + other[2].x, Iso3D.up_of_px((world.generator.height_at(cell) + world.generator.land_level(Vector2(cell) + other[2])) * Heights.level_px()), at.y + other[2].y)))
+			return
 	var desert := DesertCity.at(world.generator, cell)
+	if desert and OasisLayer.wanted():
+		var own := OasisLayer.plant(world.generator, cell)
+		if not own.is_empty():
+			var near := Vector2(world.generator.cell_random(cell, 73) - 0.5, world.generator.cell_random(cell, 74) - 0.5) * 0.5
+			into[own[0]] = into.get(own[0], [])
+			into[own[0]].append(Transform3D(Basis(Vector3.UP, world.generator.cell_random(cell, 75) * TAU).scaled(Vector3.ONE * float(own[1]) * lerpf(0.88, 1.12, world.generator.cell_random(cell, 72))), Vector3(at.x + near.x, Iso3D.up_of_px(world.generator.surface_level(cell) * Heights.level_px()) - 0.04, at.y + near.y)))
+			return
 	if code == "":
 		if not desert and TerrainArt.plant_at(world.generator, cell) == SettlementPlanting.FLOWERS and not TerrainArt.town_at(world.generator, cell).is_island(cell):
 			FlowerBeds.lawn(world.generator, cell, at, into)
@@ -785,7 +799,7 @@ static func piece(id: String, at: Vector3, turn := 0.0, size := 1.0) -> MeshInst
 	var mi := MeshInstance3D.new()
 	mi.name = id
 	mi.mesh = Pieces3D.mesh_of(id)
-	mi.material_override = Pieces3D.leaves_of(id) if id.begins_with("tr_") else skin(String(_street[id].array), _basket(id))
+	mi.material_override = Pieces3D.leaves_of(id) if id.begins_with("tr_") else skin(String((_street[id] if _street.has(id) else Pieces3D.about()[id]).array), _basket(id))
 	mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * size), at)
 	return mi
 

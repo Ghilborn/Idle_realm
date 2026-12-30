@@ -29,6 +29,7 @@
   {"number": 25, "name": "DESERT_MAIN_STREET", "layer": 24, "second": 24, "patch": 0.0, "tint": [0.56, 0.47, 0.35], "second_tint": [0.7, 0.7, 0.7], "rank": 0.06, "wet": 0.1, "soft": 0.08, "bumps": 0.8, "copies": "stones", "tile": "town_sand", "grass": 0.0},
   {"number": 26, "name": "DESERT_SIDE_STREET", "layer": 24, "second": 24, "patch": 0.0, "tint": [0.56, 0.47, 0.35], "second_tint": [0.7, 0.7, 0.7], "rank": 0.06, "wet": 0.1, "soft": 0.09, "bumps": 0.8, "copies": "stones", "tile": "town_sand", "grass": 0.0},
   {"number": 27, "name": "DESERT_MARKET", "layer": 24, "second": 24, "patch": 0.0, "tint": [0.56, 0.47, 0.35], "second_tint": [0.7, 0.7, 0.7], "rank": 0.06, "wet": 0.1, "soft": 0.08, "bumps": 0.8, "copies": "stones", "tile": "town_sand", "grass": 0.0},
-  {"number": 28, "name": "DESERT_LANE", "layer": 30, "second": 26, "patch": 0.25, "tint": [0.36, 0.3, 0.235], "second_tint": [0.34, 0.29, 0.22], "rank": 0.02, "wet": 0.05, "soft": 0.24, "bumps": 1.0, "copies": "blades", "tile": "path", "grass": 0.0}
+  {"number": 28, "name": "DESERT_LANE", "layer": 30, "second": 26, "patch": 0.25, "tint": [0.36, 0.3, 0.235], "second_tint": [0.34, 0.29, 0.22], "rank": 0.02, "wet": 0.05, "soft": 0.24, "bumps": 1.0, "copies": "blades", "tile": "path", "grass": 0.0},
+  {"number": 29, "name": "WOOD_FLOOR", "layer": 30, "second": 28, "patch": 0.2, "tint": [0.44, 0.54, 0.84], "second_tint": [0.42, 0.35, 0.4], "rank": 0.05, "wet": 0.06, "soft": 0.7, "bumps": 1.0, "copies": "blades", "tile": "litter", "grass": 0.0}
  ]
 }

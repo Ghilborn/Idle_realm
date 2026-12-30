@@ -3,12 +3,12 @@
 The owner about the refused one: too much in the middle of the room and not against the walls. So the boat lies along the slip, everything else on the walls.
 
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4
-  0   # p p p r . # j s . t # c k . #    p planks on a rack  r ropes  j s shelves  t tools   the store: c casks of pitch, k crates
-  1   # . . . . . # . . . . # . . . #
-  2   a . B B . . # . . . . # . . . #    B the boat on the slip  a anchors, blocks
-  3   o . B B . . # w . . . . . . n #    o oars on the wall  w workbench  n nets
-  4   o . B B . . . . . . . # . . . #
-  5   . . B B . . # . d d . # b . . #    d the drawing table: her lines, clear of the door
+  0   # p p p r . # j s . t . c k . #    p planks on a rack  r ropes  j s shelves  t tools   c casks of pitch, k crates
+  1   # . . . . . # . . . . . . . . #    (one large room: the owner had the wall to the store taken out)
+  2   a . B B . . # . . o . . . . . #    B the boat on the slip  a anchors, blocks  o stools
+  3   o . B B . . # . . d d o . . n #    o oars on the wall   d the drawing table: her lines   n nets
+  4   o . B B . . . . . . . . . . . #
+  5   . . B B . . # x . . . . . b . #    x a chest
   6   . . . . . . # # # # # # # # # #
   7   s . | | . y #      the yard: ribs of a ship, tree trunks, the steam box
  ...
@@ -88,15 +88,15 @@ def slip(S, g):
 def rooms(S, g):
     with part('in_furniture'):
         own(S, 'sn_shelf_jars', 7.35, .80, wear=OAK), own(S, 'sn_seeds', 8.42, .80, wear=OAK, tag='shelf'), own(S, 'home_workbench', 9.70, .82, 'S', scale=(.80, .98, .98))
-        own(S, 'home_map_table', 8.95, 5.02, 'S', scale=.88)
-        f.stool(S, (8, 3), 0, 0, (.45, .52)), f.chest(S, (7, 2), 'E', 0, 0, (-.25, .0))
+        own(S, 'home_map_table', 10.35, 3.55, 'S', scale=1.0)
+        f.stool(S, (10, 2), 0, 0, (-.1, .1)), f.stool(S, (11, 3), 0, 0, (.35, .2)), f.chest(S, (7, 2), 'E', 0, 0, (-.25, .0))
         f.barrel(S, (11, 0), at=(11.55, .82)), f.barrel(S, at=(12.28, .80), s=.95, plan=False), f.barrel(S, at=(11.92, .82), h=.84, s=.85, plan=False), own(S, 'sn_shelf_ropes', 13.55, .80, wear=OAK.tinted(.8, .62, .46), tag='shelf')
-        own(S, 'fine_crates', 13.85, 2.65, 'W', scale=.95), own(S, 'fine_chest_shut', 11.45, 4.98, 'E', scale=.95)
+        own(S, 'fine_crates', 13.85, 2.65, 'W', scale=.95), own(S, 'fine_chest_shut', 7.35, 5.75, 'E', scale=.95)
         f.barrel(S, (13, 4), at=(13.80, 4.85)), f.barrel(S, at=(13.78, 5.55), s=.94, plan=False)
     with part('in_props'):
         place('home_tool_wall', 9.70, .45, F + .52, 'S', scale=.92), bring('out_rope_bundle', 12.4, 0, 5.75, 30, .8)
-        o.wall_lamp(S, 'z', F, 8.95, 2.15, 28), o.wall_lamp(S, 'x', 6.72, 2.2, 1.9, 28), o.wall_lamp(S, 'x', 10.72, 1.7, 1.9, 28)
-        c.rug(8.25, 5.10, 2.5, 1.8, tint=(.36, .48, .62), edge=(.24, .24, .26))
+        o.wall_lamp(S, 'z', F, 8.95, 2.15, 28), o.wall_lamp(S, 'x', 6.72, 2.2, 1.9, 28), o.wall_lamp(S, 'z', F, 11.05, 2.15, 28)
+        c.rug(10.35, 3.6, 3.3, 2.4, tint=(.36, .48, .62), edge=(.24, .24, .26))
 
 
 def yard(S, g):
@@ -123,8 +123,8 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.05, 1.9, 4.6], [6.6, .8, 5.6]
     g = House(S, W, D, ZB=7, wing=(0, 7), H=2.8, roof='tile', tint=(.92, .80, .74), wall='board', wood=TAR, gable='boards', pitch=.98, door=(3.5, 'wing'), shutter=(.86, .82, .70))
-    g.wall('x', 6, 0, 6, 4, look='panel', tint=(1.02, .96, .84)), g.wall('x', 10, 0, 6, 3, tint=(1.0, .94, .82))
-    S.room('workshop', (7, 1, 9, 5)), S.room('storeroom', (11, 1, 13, 5)), S.room('slipway', (1, 1, 5, 10), public=True)
+    g.wall('x', 6, 0, 6, 4, look='panel', tint=(1.02, .96, .84))
+    S.room('workshop', (7, 1, 13, 5)), S.room('slipway', (1, 1, 5, 10), public=True)
     g.floor('boards', F, F, 6.46, D - F, (.78, .62, .48)), g.floor('planks', 6.72, F, W - F, 6.72, (.80, .62, .46))
     g.inside(tint=(1.0, .94, .82), looks=(('x', 0, 12, 'panel', (1.02, .96, .84)), ('z', 0, 6.4, 'panel', (1.02, .96, .84))))
     slip(S, g), rooms(S, g)

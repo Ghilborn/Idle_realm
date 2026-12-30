@@ -3,7 +3,7 @@
  "size": [16, 13],
  "stories": 2,
  "storey": 2.6,
- "height": 9.0,
+ "height": 9.1,
  "res": 1536,
  "solid": [
   "################",
@@ -66,9 +66,9 @@
      {"tag": "table", "cell": [5, 8], "size": [1, 2], "facing": "E", "at": [5.05, 9.0]},
      {"tag": "chair", "cell": [5, 9], "size": [1, 1], "facing": "W", "role": "seat", "at": [6.0, 9.0]},
      {"tag": "round_table", "cell": [8, 9], "size": [1, 1], "facing": "S"},
-     {"tag": "taproom_chair", "cell": [9, 9], "size": [1, 1], "facing": "W", "role": "seat", "at": [9.39, 9.54]},
-     {"tag": "taproom_chair", "cell": [7, 9], "size": [1, 1], "facing": "E", "role": "seat", "at": [7.53, 9.55]},
-     {"tag": "taproom_chair", "cell": [8, 8], "size": [1, 1], "facing": "S", "role": "seat", "at": [8.51, 8.64]},
+     {"tag": "taproom_chair", "cell": [9, 9], "size": [1, 1], "facing": "W", "role": "seat", "at": [9.44, 9.48]},
+     {"tag": "taproom_chair", "cell": [7, 9], "size": [1, 1], "facing": "E", "role": "seat"},
+     {"tag": "taproom_chair", "cell": [8, 8], "size": [1, 1], "facing": "S", "role": "seat"},
      {"tag": "shelf", "cell": [3, 0], "size": [1, 1], "facing": "S"},
      {"tag": "desk", "cell": [5, 0], "size": [2, 1], "facing": "S", "at": [5.8, 0.82]},
      {"tag": "stool", "cell": [5, 1], "size": [1, 1], "facing": "N", "role": "seat"},
@@ -169,7 +169,7 @@
  ],
  "fx": [
   {"kind": "candle", "at": [5.55, 1.12, 3.2]},
-  {"kind": "chimney_smoke", "at": [12.5, 7.45, 1.05]},
+  {"kind": "chimney_smoke", "at": [12.5, 9.35, 1.05]},
   {"kind": "candle", "at": [12.75, 3.34, 0.64]},
   {"kind": "candle", "at": [5.05, 3.54, 9.35]},
   {"kind": "candle", "at": [6.2, 3.54, 0.8]},
@@ -180,5 +180,5 @@
  ],
  "sign": [11.2, 2.45, 13.55],
  "focal": [8.25, 1.6, 8.75],
- "head": 2.17
+ "head": 4.12
 }

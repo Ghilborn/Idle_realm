@@ -5,7 +5,7 @@
 
 OPEN: two rooms that the plan keeps apart run into each other between the drawn walls. DOOR: something stands in a doorway or right before it.
 STAIR: something stands on the stair or where one steps on or off. WALL: something sticks in a wall. CLASH: two things on the floor stand in each other.
-AIR: a broom, a ladder, a tool that leans, and no wall there. HANG: something high up with no wall behind it and nothing under it, or above the walls' top. PET: cats and dogs are not wanted (the owner, 30 December). Exit code 1 for any of them."""
+ROOF: a wall or a thing upstairs reaches through the roof. AIR: a broom, a ladder, a tool that leans, and no wall there. HANG: something high up with no wall behind it and nothing under it, or above the walls' top. PET: cats and dogs are not wanted (the owner, 30 December). Exit code 1 for any of them."""
 import json, math, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -65,6 +65,17 @@ def main():
         if slabs:
             same = lambda a, b: any(len({a, b} & {rooms.get(tuple(c)) for c in q['cells']}) == 2 for q in fl['rooms'] if q['cells'] != 'auto')     # one named room with a fenced ring in it
             bad += ['OPEN floor %d: %s and %s' % (n, name(a), name(b)) for a, b in hits if not same(a, b)]
+        # ROOF: every quarter of a unit the underside of the roof, against the tops of the walls upstairs
+        roof, worst = fit.get('roof') if n else None, (0, '')
+        if roof:
+            under = lambda x, z: roof[min(len(roof) - 1, max(0, round(z * 4)))][min(len(roof[0]) - 1, max(0, round(x * 4)))]
+            for _, ax, at, a, b, t, top, _ in slabs:
+                for i in range(int((b - a) * 4) + 1):
+                    u = a + i / 4
+                    x, z = (u, at - t / 2) if ax == 'z' else (at - t / 2, u)
+                    worst = max(worst, (h0 + top + .12 - under(x, z), '%s wall at %.1f, %.1f' % (ax, x, z)))
+            if worst[0] > .03:
+                bad.append('ROOF: the walls upstairs stand up to %.2f through the roof (%s)' % worst)
         # the things of this floor
         T = []
         for part, fn, what, src, line, lo, hi in fit['things']:
@@ -72,6 +83,8 @@ def main():
                 continue
             if hi[1] < h0 + .10 or lo[1] > h0 + 1.9:
                 continue
+            if n and fit.get('roof') and hi[1] > min(under(x, z) for x in (lo[0], hi[0]) for z in (lo[2], hi[2])) + .05 and part.startswith('up_in'):
+                bad.append('ROOF: %s (%s:%d) stands through the roof' % (what or fn, src, line))
             T.append(((what or fn), src + ':%d' % line, lo, hi, fn in RAW and not what))
         over = lambda lo, hi, b: min(min(hi[0], b[2]) - max(lo[0], b[0]), min(hi[2], b[3]) - max(lo[2], b[1]))
         # DOOR

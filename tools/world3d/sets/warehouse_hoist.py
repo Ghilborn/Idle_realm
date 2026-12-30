@@ -134,24 +134,27 @@ def north_and_west(S):
         c.coat(F + .06, 1.92, 1.82, (.40, .34, .26), ax='x')
 
 
+def scales(S, x, z):
+    """The great scales: a sack against iron weights."""
+    wood = M.oak.tinted(.72, .55, .42)
+    obox((x, .06, z), (.62, .12, .86), wood), beam((x, .1, z), (x, 1.72, z), .12, .12, wood, sag=0, up=(1, 0, 0))
+    beam((x, 1.66, z - .62), (x, 1.72, z + .62), .06, .08, M.iron.tinted(1.2, 1.1, 1.0), sag=0)
+    for s, y in ((-1, .74), (1, .86)):
+        e = z + s * .60
+        for a in range(3):
+            q = math.tau * a / 3
+            tube([(x, 1.66 + s * .03, e), (x + .24 * math.cos(q), y, e + .24 * math.sin(q))], .010, M.iron, 3)
+        lathe([(0, 0), (.18, .01), (.27, .06), (.25, .06), (.16, .03), (0, .03)], (x, y - .04, e), M.brass.tinted(.9, .8, .6), 12)
+    f.sack(S, at=(x, z - .60), h=.72, s=.70, plan=False)
+    for a, r_ in ((-.08, .085), (.10, .07)):
+        lathe([(r_, 0), (r_, .13), (r_ * .5, .15), (r_ * .5, .19), (0, .19)], (x + a, .84, z + .60), M.iron.tinted(1.1, 1.0, .95), 8)
+    S.piece('scales', (round(x), int(z)), (1, 1), 'E')
+
+
 def bay(S):
     """The loading bay: the scales, parcels with the clerk's marks, chests from over the sea, a barrow ready to go."""
-    wood, x = M.oak.tinted(.72, .55, .42), 2.98
     with part('in_furniture'):
-        # the great scales
-        z = 7.75
-        obox((x, .06, z), (.62, .12, .86), wood), beam((x, .1, z), (x, 1.72, z), .12, .12, wood, sag=0, up=(1, 0, 0))
-        beam((x, 1.66, z - .62), (x, 1.72, z + .62), .06, .08, M.iron.tinted(1.2, 1.1, 1.0), sag=0)
-        for s, y in ((-1, .74), (1, .86)):
-            e = z + s * .60
-            for a in range(3):
-                q = math.tau * a / 3
-                tube([(x, 1.66 + s * .03, e), (x + .24 * math.cos(q), y, e + .24 * math.sin(q))], .010, M.iron, 3)
-            lathe([(0, 0), (.18, .01), (.27, .06), (.25, .06), (.16, .03), (0, .03)], (x, y - .04, e), M.brass.tinted(.9, .8, .6), 12)
-        f.sack(S, at=(x, z - .60), h=.72, s=.70, plan=False)
-        for a, r_ in ((-.08, .085), (.10, .07)):
-            lathe([(r_, 0), (r_, .13), (r_ * .5, .15), (r_ * .5, .19), (0, .19)], (x + a, .84, z + .60), M.iron.tinted(1.1, 1.0, .95), 8)
-        S.piece('scales', (3, 7), (1, 1), 'E')
+        scales(S, 2.98, 7.75)
         own(S, 'home_parcels', 2.95, 8.98, 'E', scale=1.15), own(S, 'home_parcels', 2.84, 9.82, 90 + 15, h=.57, scale=.88, plan=False)
         f.crate(S, at=(2.80, 9.84), s=.62, turn=8, plan=False), S.piece('crate', (3, 9), (1, 1), 'E')
         own(S, 'fine_chest_shut', 8.20, 8.42, 'W', scale=1.06, tint=(1.15, .95, .8)), own(S, 'fine_chest_open', 8.10, 9.52, 'W', scale=.92)

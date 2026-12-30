@@ -3,7 +3,7 @@
  "size": [13, 9],
  "stories": 2,
  "storey": 2.6,
- "height": 7.9,
+ "height": 9.7,
  "res": 1536,
  "solid": [
   "#############",
@@ -51,7 +51,7 @@
      {"tag": "potted_tree", "cell": [7, 7], "size": [1, 1], "facing": "S", "at": [7.25, 7.9]},
      {"tag": "chest", "cell": [11, 3], "size": [1, 1], "facing": "W"},
      {"tag": "table", "cell": [9, 5], "size": [1, 1], "facing": "S"},
-     {"tag": "chair", "cell": [8, 5], "size": [1, 1], "facing": "E", "role": "seat", "at": [9.05, 5.77]},
+     {"tag": "chair", "cell": [8, 5], "size": [1, 1], "facing": "E", "role": "seat", "at": [9.01, 5.8]},
      {"tag": "chair", "cell": [10, 5], "size": [1, 1], "facing": "E", "role": "seat", "at": [10.95, 5.75]},
      {"tag": "bed", "cell": [0, 5], "size": [1, 2], "facing": "S", "role": "bed", "at": [0.95, 6.15]},
      {"tag": "bed", "cell": [4, 5], "size": [1, 2], "facing": "S", "role": "bed", "at": [4.95, 6.15]},
@@ -111,7 +111,7 @@
  },
  "since": 9,
  "waits": true,
- "head": 2.07,
+ "head": 4.09,
  "skins": {},
  "dress": ["poor", "common", "rich"],
  "lamps": [
@@ -133,7 +133,7 @@
   {"at": [7.5, 0.5, 8.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
  ],
  "fx": [
-  {"kind": "chimney_smoke", "at": [6.05, 7.93, 1.65]},
+  {"kind": "chimney_smoke", "at": [6.05, 9.77, 1.65]},
   {"kind": "candle", "at": [7.72, 3.34, 0.62]},
   {"kind": "candle", "at": [5.25, 3.54, 0.8]}
  ],

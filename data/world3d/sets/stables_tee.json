@@ -12,21 +12,21 @@
   "#...#..........#",
   "#..............#",
   "#...#..........#",
-  "######....######",
-  "     #....#     ",
-  "     #....#     ",
-  "     #....#     ",
-  "     ###.##     "
+  "#####.....######",
+  "    #.....#     ",
+  "    #.....#     ",
+  "    #.....#     ",
+  "    ###.###     "
  ],
  "front": {
-  "door": [8, 10],
-  "inside": [8, 9],
+  "door": [7, 10],
+  "inside": [7, 9],
   "floors": [
    {"rooms": [
      {"type": "tack_room", "cells": [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4], [3, 4], [1, 5], [2, 5], [3, 5]]},
      {"type": "office", "cells": [[8, 7], [9, 7], [8, 8], [9, 8], [8, 9], [9, 9]]},
      {"type": "stalls", "cells": "auto", "public": true}], "doors": [{"cell": [4, 4], "to": [5, 4]}], "furniture": [
-     {"tag": "stall", "cell": [5, 0], "size": [2, 4], "facing": "S"},
+     {"tag": "stall", "cell": [4, 0], "size": [2, 4], "facing": "S"},
      {"tag": "stall", "cell": [7, 0], "size": [2, 4], "facing": "S"},
      {"tag": "stall", "cell": [9, 0], "size": [2, 4], "facing": "S"},
      {"tag": "stall", "cell": [11, 0], "size": [2, 4], "facing": "S"},
@@ -43,7 +43,34 @@
      {"tag": "table", "cell": [9, 7], "size": [1, 2], "facing": "W", "at": [9.85, 8.05]},
      {"tag": "chair", "cell": [8, 8], "size": [1, 1], "facing": "E", "role": "seat", "at": [9.05, 8.55]},
      {"tag": "barrel", "cell": [9, 9], "size": [1, 1], "facing": "S"},
-     {"tag": "hay", "cell": [6, 7], "size": [1, 2], "facing": "E"}]}]
+     {"tag": "hay", "cell": [4, 7], "size": [1, 2], "facing": "E"}]}]
+ },
+ "back": {
+  "door": [7, 10],
+  "inside": [7, 9],
+  "floors": [
+   {"rooms": [
+     {"type": "tack_room", "cells": [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4], [3, 4], [1, 5], [2, 5], [3, 5]]},
+     {"type": "office", "cells": [[8, 7], [9, 7], [8, 8], [9, 8], [8, 9], [9, 9]]},
+     {"type": "stalls", "cells": "auto", "public": true}], "doors": [{"cell": [4, 4], "to": [5, 4]}], "furniture": [
+     {"tag": "stall", "cell": [4, 0], "size": [2, 4], "facing": "S"},
+     {"tag": "stall", "cell": [7, 0], "size": [2, 4], "facing": "S"},
+     {"tag": "stall", "cell": [9, 0], "size": [2, 4], "facing": "S"},
+     {"tag": "stall", "cell": [11, 0], "size": [2, 4], "facing": "S"},
+     {"tag": "stall", "cell": [13, 0], "size": [2, 4], "facing": "S"},
+     {"tag": "wardrobe", "cell": [0, 1], "size": [1, 1], "facing": "E", "at": [0.7, 1.35]},
+     {"tag": "saddle_rack", "cell": [1, 0], "size": [3, 1], "facing": "S"},
+     {"tag": "table", "cell": [0, 2], "size": [1, 2], "facing": "E", "at": [0.85, 2.95]},
+     {"tag": "stool", "cell": [1, 3], "size": [1, 1], "facing": "N", "role": "seat"},
+     {"tag": "chest", "cell": [3, 3], "size": [1, 1], "facing": "W"},
+     {"tag": "shelf", "cell": [0, 5], "size": [1, 1], "facing": "E", "at": [0.82, 5.0]},
+     {"tag": "trough", "cell": [13, 5], "size": [2, 1], "facing": "N"},
+     {"tag": "sack", "cell": [11, 5], "size": [1, 1], "facing": "N", "at": [11.75, 5.55]},
+     {"tag": "barrel", "cell": [12, 5], "size": [1, 1], "facing": "S"},
+     {"tag": "table", "cell": [9, 7], "size": [1, 2], "facing": "W", "at": [9.85, 8.05]},
+     {"tag": "chair", "cell": [8, 8], "size": [1, 1], "facing": "E", "role": "seat", "at": [9.05, 8.55]},
+     {"tag": "barrel", "cell": [9, 9], "size": [1, 1], "facing": "S"},
+     {"tag": "hay", "cell": [4, 7], "size": [1, 2], "facing": "E"}]}]
  },
  "since": 9,
  "waits": true,
@@ -55,15 +82,15 @@
   {"group": "B", "at": [0.65, 2.07, 1.55], "colour": "ffc480", "power": 0.38, "flicker": 0.05},
   {"group": "B", "at": [0.65, 2.07, 4.55], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
   {"group": "B", "at": [9.83, 1.08, 8.36], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
-  {"group": "A", "at": [5.66, 1.72, 4.35], "colour": "ffc480", "power": 3.0, "flicker": 0.16},
+  {"group": "A", "at": [5.24, 1.72, 4.35], "colour": "ffc480", "power": 3.0, "flicker": 0.16},
   {"group": "B", "at": [7.12, 2.22, 0.69], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
   {"group": "B", "at": [9.26, 2.22, 0.69], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
   {"group": "B", "at": [13.54, 2.22, 0.69], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
-  {"group": "B", "at": [5.65, 2.07, 9.0], "colour": "ffc480", "power": 0.3, "flicker": 0.05},
-  {"group": "B", "at": [5.9, 1.83, 11.34], "colour": "ffc480", "power": 0.78, "flicker": 0.05}
+  {"group": "B", "at": [4.65, 2.07, 9.0], "colour": "ffc480", "power": 0.3, "flicker": 0.05},
+  {"group": "B", "at": [5.4, 1.83, 11.34], "colour": "ffc480", "power": 0.78, "flicker": 0.05}
  ],
  "spills": [
-  {"at": [8.0, 0.5, 10.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
+  {"at": [7.5, 0.5, 10.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
  ],
  "fx": [
   {"kind": "candle", "at": [0.9, 1.04, 2.65]},
@@ -71,5 +98,5 @@
  ],
  "props": [],
  "sign": null,
- "focal": [5.66, 1.84, 4.35]
+ "focal": [5.24, 1.84, 4.35]
 }

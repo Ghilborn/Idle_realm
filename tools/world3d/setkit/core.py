@@ -438,7 +438,8 @@ class Set:
         out = {n: sum(len(f) - 2 for f in p.f) for n, p in PARTS.items()}
         outside = sum(v for n, v in out.items() if n.startswith(('base', 'stub', 'front', 'roof', 'up_front', 'up_base')))
         os.makedirs(os.path.join(BUILD, self.id), exist_ok=True)
-        json.dump({'things': [t[:5] + [np.round(t[5], 3).tolist(), np.round(t[6], 3).tolist()] for t in THINGS], 'slabs': SLABS}, open(os.path.join(BUILD, self.id, 'fit_%s.json' % self.plan), 'w'))
+        roof = [[round(self.roof_at(x / 4, z / 4), 2) for x in range(self.w * 4 + 1)] for z in range(self.d * 4 + 1)] if getattr(self, 'roof_at', None) else []
+        json.dump({'roof': roof, 'things': [t[:5] + [np.round(t[5], 3).tolist(), np.round(t[6], 3).tolist()] for t in THINGS], 'slabs': SLABS}, open(os.path.join(BUILD, self.id, 'fit_%s.json' % self.plan), 'w'))
         print('COUNT %d triangles, %d from outside, %d parts from outside; %s' % (
             sum(out.values()), outside, sum(n.startswith(('base', 'stub', 'front', 'roof', 'up_front', 'up_base')) for n in out), out), flush=True)
         return out

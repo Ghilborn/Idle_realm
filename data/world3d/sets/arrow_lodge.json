@@ -3,7 +3,7 @@
  "size": [17, 13],
  "stories": 2,
  "storey": 2.6,
- "height": 8.8,
+ "height": 8.9,
  "res": 1536,
  "solid": [
   "#################",
@@ -63,9 +63,9 @@
      {"tag": "chest", "cell": [1, 8], "size": [1, 1], "facing": "S"},
      {"tag": "chest", "cell": [3, 8], "size": [1, 1], "facing": "S"},
      {"tag": "round_table", "cell": [5, 9], "size": [1, 1], "facing": "S"},
-     {"tag": "taproom_chair", "cell": [6, 9], "size": [1, 1], "facing": "W", "role": "seat", "at": [6.44, 9.48]},
-     {"tag": "taproom_chair", "cell": [4, 9], "size": [1, 1], "facing": "E", "role": "seat", "at": [4.44, 9.49]},
-     {"tag": "taproom_chair", "cell": [5, 10], "size": [1, 1], "facing": "N", "role": "seat"},
+     {"tag": "taproom_chair", "cell": [6, 9], "size": [1, 1], "facing": "W", "role": "seat"},
+     {"tag": "taproom_chair", "cell": [4, 9], "size": [1, 1], "facing": "E", "role": "seat"},
+     {"tag": "taproom_chair", "cell": [5, 10], "size": [1, 1], "facing": "N", "role": "seat", "at": [5.47, 10.42]},
      {"tag": "weapon_rack", "cell": [9, 6], "size": [2, 1], "facing": "S", "at": [9.85, 6.42]},
      {"tag": "washstand", "cell": [0, 9], "size": [1, 1], "facing": "E", "at": [0.85, 9.3]},
      {"tag": "stove", "cell": [6, 6], "size": [2, 1], "facing": "S", "at": [6.95, 6.55]},
@@ -179,7 +179,7 @@
  ],
  "fx": [
   {"kind": "candle", "at": [15.4, 0.92, 2.5]},
-  {"kind": "chimney_smoke", "at": [13.7, 7.33, 1.05]},
+  {"kind": "chimney_smoke", "at": [13.7, 9.29, 1.05]},
   {"kind": "candle", "at": [6.5, 3.69, 2.55]},
   {"kind": "candle", "at": [13.75, 3.34, 0.64]},
   {"kind": "candle", "at": [5.5, 3.56, 9.5]}
@@ -189,5 +189,5 @@
  ],
  "sign": [8.1, 2.45, 13.55],
  "focal": [5.2, 2.0, 9.4],
- "head": 2.07
+ "head": 4.09
 }

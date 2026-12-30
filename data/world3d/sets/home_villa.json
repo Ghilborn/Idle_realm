@@ -3,7 +3,7 @@
  "size": [15, 12],
  "stories": 2,
  "storey": 2.7,
- "height": 8.4,
+ "height": 9.0,
  "res": 1536,
  "solid": [
   "###############",
@@ -108,7 +108,7 @@
   {"kind": "flame", "at": [5.0, 0.21, 1.07], "size": 0.49},
   {"kind": "embers", "at": [5.0, 0.31, 1.07]},
   {"kind": "candle", "at": [5.35, 1.09, 9.0]},
-  {"kind": "chimney_smoke", "at": [5.0, 7.41, 1.0]},
+  {"kind": "chimney_smoke", "at": [5.0, 9.36, 1.0]},
   {"kind": "candle", "at": [3.85, 3.44, 6.42]},
   {"kind": "candle", "at": [6.85, 3.64, 0.8]}
  ],
@@ -117,5 +117,5 @@
  ],
  "sign": null,
  "focal": [5.0, 1.0, 1.5],
- "head": 2.19
+ "head": 4.2
 }

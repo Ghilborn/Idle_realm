@@ -3,7 +3,7 @@
  "size": [11, 10],
  "stories": 2,
  "storey": 2.6,
- "height": 8.0,
+ "height": 9.3,
  "res": 1536,
  "solid": [
   "###########",
@@ -134,12 +134,12 @@
   {"at": [1.7, 0.5, 9.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
  ],
  "fx": [
-  {"kind": "chimney_smoke", "at": [7.0, 7.28, 0.8]},
+  {"kind": "chimney_smoke", "at": [7.0, 9.18, 0.8]},
   {"kind": "candle", "at": [2.92, 3.34, 6.42]},
   {"kind": "candle", "at": [3.7, 3.54, 0.8]}
  ],
  "props": [],
  "sign": [3.9, 2.45, 10.55],
  "focal": [8.0, 1.9, 4.2],
- "head": 2.48
+ "head": 4.35
 }

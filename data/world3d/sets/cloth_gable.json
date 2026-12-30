@@ -3,7 +3,7 @@
  "size": [11, 9],
  "stories": 2,
  "storey": 2.6,
- "height": 7.3,
+ "height": 8.8,
  "res": 1536,
  "solid": [
   "###########",
@@ -52,7 +52,7 @@
      {"tag": "nightstand", "cell": [9, 0], "size": [1, 1], "facing": "S", "at": [9.6, 0.62]},
      {"tag": "dress_form", "cell": [9, 2], "size": [1, 1], "facing": "W", "at": [9.75, 2.35]},
      {"tag": "table", "cell": [9, 3], "size": [1, 1], "facing": "S"},
-     {"tag": "chair", "cell": [8, 3], "size": [1, 1], "facing": "E", "role": "seat", "at": [8.79, 3.63]},
+     {"tag": "chair", "cell": [8, 3], "size": [1, 1], "facing": "E", "role": "seat", "at": [8.75, 3.56]},
      {"tag": "chest", "cell": [7, 0], "size": [1, 1], "facing": "S", "at": [7.45, 0.82]},
      {"tag": "table", "cell": [4, 0], "size": [1, 1], "facing": "S", "at": [4.72, 0.82]},
      {"tag": "chair", "cell": [4, 1], "size": [1, 1], "facing": "N", "role": "seat", "at": [4.6, 1.65]},
@@ -86,7 +86,7 @@
   {"at": [3.5, 0.5, 8.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
  ],
  "fx": [
-  {"kind": "chimney_smoke", "at": [9.35, 7.89, 1.35]},
+  {"kind": "chimney_smoke", "at": [9.35, 9.34, 1.35]},
   {"kind": "candle", "at": [3.12, 3.34, 5.42]},
   {"kind": "candle", "at": [9.6, 3.34, 0.62]},
   {"kind": "candle", "at": [5.0, 3.54, 0.8]},
@@ -97,5 +97,5 @@
  ],
  "sign": [6.62, 2.45, 9.55],
  "focal": [3.6, 1.9, 6.4],
- "head": 2.24
+ "head": 4.16
 }

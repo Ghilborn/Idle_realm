@@ -1,6 +1,6 @@
 # What there is to furnish a building
 
-245 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2262 models: `all.csv`. Pictures: `sheet_*.jpg`.
+249 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2311 models: `all.csv`. Pictures: `sheet_*.jpg`.
 
 **The owner's rule (2026-12-29): a new building takes its pieces from this list first. Make a new model only when nothing here fits; recolour and resize before you make.**
 
@@ -17,6 +17,7 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 |---|---|---|---|---|---|---|
 | `bed_m` | Carved bed | bedrooms, inns' rooms, any home | 1.3 x 1.4 x 1.1 | 1399 | `place('bed')` | Two tiles long; tint the blanket |
 | `home_four_poster` | Four-poster frame and curtains | best bedrooms, castle, manor | 1.8 x 1.9 x 2.2 | 1364 | `place('home_four_poster')` | Stands round bed_m |
+| `fa_cradle` | Cradle with a quilt | bedrooms, farmhouse | 0.7 x 0.9 x 0.9 | 960 | `bring('fa_cradle')` | Arched slats on rockers |
 
 ## Seats
 
@@ -154,6 +155,7 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | `dr_curtain` | Red curtain | bedrooms, stages, wards, alcoves | 1.3 x 0.3 x 2.4 | 690 | `bring('dr_curtain')` | dr_curtain_drawn is tied back |
 | `dr_curtain_drawn` | Red curtain, tied back | bedrooms, stages, wards | 0.5 x 0.3 x 2.4 | 672 | `bring('dr_curtain_drawn')` |  |
 | `flower_box` | Flower box | windowsills, outside | 0.7 x 0.4 x 0.4 | 90 | `kit only` | Plain |
+| `fa_straw_mat` | Mat of plaited straw | farmhouse, shacks, kitchens | 1.2 x 1.9 x 0.0 | 152 | `bring('fa_straw_mat')` | Flat: walked over |
 
 ## Trade stations
 
@@ -176,6 +178,7 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | `home_brew_table` | Potions and scales table | alchemist, hospital | 1.8 x 0.8 x 1.3 | 3248 | `place('home_brew_table')` |  |
 | `yard_sawhorse` | Plain sawhorse with a log | - | 0.9 x 0.8 x 0.8 | 128 | `kit only` | Plain, nothing better yet. No better sawhorse yet |
 | `yard_dye_vats` | Plain dye vats | - | 1.0 x 0.7 x 0.4 | 176 | `kit only` | Plain, nothing better yet. No better dye vats yet |
+| `fa_churn` | Butter churn | kitchens, farmhouse | 0.4 x 0.4 x 1.2 | 166 | `bring('fa_churn')` |  |
 
 ## Goods on show
 
@@ -314,6 +317,7 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | `cloak` | Cloak on a hook | walls, entrances | 0.5 x 0.1 x 0.9 | 870 | `bring('cloak')` |  |
 | `lute` | Lute | taprooms, living rooms, brothel | 0.6 x 0.2 x 0.1 | 394 | `bring('lute')` |  |
 | `cat` | Sleeping cat | by any fire, living rooms, barn | 0.3 x 0.4 x 0.2 | 459 | `bring('cat')` |  |
+| `fa_ham` | Ham in its net | kitchens, larders, butcher | 0.2 x 0.2 x 0.5 | 86 | `bring('fa_ham')` | Hangs: its top is where the hook is |
 
 ## From the crypts and mines, at home in cellars and ruins
 
@@ -341,20 +345,20 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 
 | Id | What it is | Rooms | Width x depth x height | Triangles (light copy) | In a set script | Note |
 |---|---|---|---|---|---|---|
-| `sword` | Sword | armoury, walls, racks | 0.3 x 0.1 x 0.9 | 650 | `kit only` | About 650 triangles; the tier 1 to 4 looks are on main |
-| `battle_axe` | Battle axe | armoury, walls | 0.2 x 0.1 x 0.8 | 650 | `kit only` |  |
-| `bardiche` | Bardiche | armoury, barracks | 0.4 x 0.1 x 1.7 | 649 | `kit only` |  |
-| `mace` | Mace | armoury, walls | 0.2 x 0.1 x 0.7 | 650 | `kit only` |  |
-| `spear` | Spear | armoury, barracks | 0.1 x 0.1 x 2.6 | 650 | `kit only` |  |
-| `dagger` | Dagger | tables, armoury | 0.1 x 0.0 x 0.3 | 650 | `kit only` |  |
-| `bow` | Bow | bowyer, rangers' guild | 0.4 x 0.1 x 1.4 | 650 | `kit only` |  |
-| `quiver` | Quiver of arrows | bowyer, rangers' guild | 0.3 x 0.1 x 0.6 | 650 | `kit only` |  |
-| `quarterstaff` | Quarterstaff | guilds, corners | 0.1 x 0.1 x 2.2 | 650 | `kit only` |  |
-| `magic_staff` | Magic staff | mages' guild | 0.2 x 0.1 x 2.0 | 649 | `kit only` |  |
-| `wand` | Wand | mages' guild, tables | 0.0 x 0.0 x 0.3 | 649 | `kit only` |  |
-| `spellbook` | Open spellbook | mages' guild, lecterns | 0.3 x 0.2 x 0.2 | 650 | `kit only` |  |
-| `spell_focus` | Spell crystal | mages' guild, tables | 0.2 x 0.1 x 0.2 | 650 | `kit only` |  |
-| `plate_shield` | Plate shield | armoury, walls | 0.6 x 0.3 x 1.0 | 644 | `kit only` |  |
+| `sword_t1` | Sword | armoury, walls, racks | 0.3 x 0.1 x 0.9 | 6264 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `battle_axe_t1` | Battle axe | armoury, walls | 0.3 x 0.1 x 0.8 | 1768 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `bardiche_t1` | Bardiche | armoury, barracks | 0.2 x 0.1 x 1.7 | 4080 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `mace_t1` | Mace | armoury, walls | 0.2 x 0.2 x 0.7 | 2232 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `spear_t1` | Spear | armoury, barracks | 0.1 x 0.1 x 2.6 | 3860 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `dagger_t1` | Dagger | tables, armoury | 0.1 x 0.0 x 0.3 | 3936 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `bow_t1` | Bow | bowyer, rangers' guild | 0.3 x 0.1 x 1.4 | 2970 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `quiver_t1` | Quiver of arrows | bowyer, rangers' guild | 0.2 x 0.1 x 0.6 | 1598 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `quarterstaff_t1` | Quarterstaff | guilds, corners | 0.1 x 0.0 x 2.2 | 748 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `magic_staff_t1` | Magic staff | mages' guild | 0.1 x 0.1 x 2.0 | 4952 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `wand_t1` | Wand | mages' guild, tables | 0.1 x 0.0 x 0.3 | 2220 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `spellbook_t1` | Open spellbook | mages' guild, lecterns | 0.4 x 0.3 x 0.2 | 444 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `spell_focus_t1` | Spell crystal | mages' guild, tables | 0.1 x 0.1 x 0.1 | 164 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
+| `plate_shield_t1` | Plate shield | armoury, walls | 0.6 x 0.1 x 0.9 | 5436 | `kit only` | Four looks, _t1 (crude) to _t4 (divine) |
 | `wooden_shield` | Wooden shield | barracks, walls | 0.6 x 0.3 x 0.6 | 644 | `kit only` |  |
 | `smith_hammer` | Smith's hammer | smithy, workbenches | 0.2 x 0.1 x 0.4 | 650 | `kit only` |  |
 | `pickaxe` | Pickaxe | smithy, stores, mines | 0.5 x 0.1 x 0.8 | 650 | `kit only` |  |

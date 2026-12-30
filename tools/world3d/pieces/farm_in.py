@@ -12,7 +12,8 @@ MAKE = {'fa_churn': lambda: k.churn(0, 0, 0), 'fa_cradle': lambda: k.cradle(None
         'fa_hay_rack': lambda: k.hay_rack(-.72, .72, 0), 'fa_stall_side': lambda: k.stall_side(0, 3.5, 0)}
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
-for i, make in MAKE.items():
+ONLY = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else list(MAKE)  # (names after -- : only these)
+for i, make in ((i, MAKE[i]) for i in ONLY):
     with part('in_' + i):
         make()
     o = build(PARTS['in_' + i])

@@ -4,6 +4,7 @@ Beds,straw_bed_m,"""Straw bed""",,same,bed_m,Only a tinted copy: there is no rea
 Beds,bunk_m,"""Bunk""",,same,bed_m,Only a tinted copy: there is no real bunk bed yet
 Beds,sick_bed_m,"""Sick bed""",,same,bed_m,Only a tinted copy: there is no real hospital cot yet
 Beds,home_four_poster,Four-poster frame and curtains,"best bedrooms, castle, manor",use,,Stands round bed_m
+Beds,fa_cradle,Cradle with a quilt,"bedrooms, farmhouse",use,,Arched slats on rockers
 Seats,chair_m,Wooden chair,any table,use,,
 Seats,stool_m,Bar stool,"bars, workbenches, cells",use,,
 Seats,home_armchair,Leather armchair,"living rooms, studies, best bedrooms",use,,
@@ -128,6 +129,7 @@ On the walls,yard_herbs_hanging,Plain hanging herbs,,instead,home_herb_rail,STIL
 "Rugs, curtains and screens",dr_curtain,Red curtain,"bedrooms, stages, wards, alcoves",use,,dr_curtain_drawn is tied back
 "Rugs, curtains and screens",dr_curtain_drawn,"Red curtain, tied back","bedrooms, stages, wards",use,,
 "Rugs, curtains and screens",flower_box,Flower box,"windowsills, outside",use,,Plain
+"Rugs, curtains and screens",fa_straw_mat,Mat of plaited straw,"farmhouse, shacks, kitchens",use,,Flat: walked over
 Trade stations,sn_forge_m,Forge,smithy,use,,
 Trade stations,sn_smelter_m,Smelter,smithy,use,,
 Trade stations,sn_anvil,Anvil on a block,smithy,use,,
@@ -148,6 +150,7 @@ Trade stations,yard_sawhorse,Plain sawhorse with a log,,plain,,No better sawhors
 Trade stations,yard_dye_vats,Plain dye vats,,plain,,No better dye vats yet
 Trade stations,yard_quench_barrel,Plain water barrel,,instead,sn_quench,
 Trade stations,mi_smelter,Smelter,,same,sn_smelter_m,Used nowhere
+Trade stations,fa_churn,Butter churn,"kitchens, farmhouse",use,,
 Goods on show,home_clothes_table,Table of folded clothes,"tailor, market rooms",use,,
 Goods on show,home_dress_form,Red dress on a stand,"tailor, brothel, castle dressing room",use,,
 Goods on show,home_produce_table,Table of baskets,"provisioner, general store, market hall",use,,
@@ -258,6 +261,7 @@ Small things for tables and shelves,rag,Folded cloth,"bars, wards, kitchens",use
 Small things for tables and shelves,cloak,Cloak on a hook,"walls, entrances",use,,
 Small things for tables and shelves,lute,Lute,"taprooms, living rooms, brothel",use,,
 Small things for tables and shelves,cat,Sleeping cat,"by any fire, living rooms, barn",use,,
+Small things for tables and shelves,fa_ham,Ham in its net,"kitchens, larders, butcher",use,,Hangs: its top is where the hook is
 "From the crypts and mines, at home in cellars and ruins",cr_urns,"Clay urns, one broken","cellars, temple, crypts",use,,
 "From the crypts and mines, at home in cellars and ruins",cr_bones,Skull and bones,"jail, dungeons, crypts",use,,
 "From the crypts and mines, at home in cellars and ruins",cr_cobweb,Cobweb,"cellars, attics, shack, crypts",use,,
@@ -284,20 +288,20 @@ Small things for tables and shelves,cat,Sleeping cat,"by any fire, living rooms,
 "From the crypts and mines, at home in cellars and ruins",st_mine_beam,Timber mine frame,"mines, cellars",use,,
 "From the crypts and mines, at home in cellars and ruins",st_mine_cart,Mine cart with ore,"mines, smelting yards",use,,
 "From the crypts and mines, at home in cellars and ruins",st_rock_pile_b,Pile of stones,"mines, ruins, cellars",use,,
-"Your hero's weapons and tools, for racks and walls",sword,Sword,"armoury, walls, racks",use,,About 650 triangles; the tier 1 to 4 looks are on main
-"Your hero's weapons and tools, for racks and walls",battle_axe,Battle axe,"armoury, walls",use,,
-"Your hero's weapons and tools, for racks and walls",bardiche,Bardiche,"armoury, barracks",use,,
-"Your hero's weapons and tools, for racks and walls",mace,Mace,"armoury, walls",use,,
-"Your hero's weapons and tools, for racks and walls",spear,Spear,"armoury, barracks",use,,
-"Your hero's weapons and tools, for racks and walls",dagger,Dagger,"tables, armoury",use,,
-"Your hero's weapons and tools, for racks and walls",bow,Bow,"bowyer, rangers' guild",use,,
-"Your hero's weapons and tools, for racks and walls",quiver,Quiver of arrows,"bowyer, rangers' guild",use,,
-"Your hero's weapons and tools, for racks and walls",quarterstaff,Quarterstaff,"guilds, corners",use,,
-"Your hero's weapons and tools, for racks and walls",magic_staff,Magic staff,mages' guild,use,,
-"Your hero's weapons and tools, for racks and walls",wand,Wand,"mages' guild, tables",use,,
-"Your hero's weapons and tools, for racks and walls",spellbook,Open spellbook,"mages' guild, lecterns",use,,
-"Your hero's weapons and tools, for racks and walls",spell_focus,Spell crystal,"mages' guild, tables",use,,
-"Your hero's weapons and tools, for racks and walls",plate_shield,Plate shield,"armoury, walls",use,,
+"Your hero's weapons and tools, for racks and walls",sword_t1,Sword,"armoury, walls, racks",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",battle_axe_t1,Battle axe,"armoury, walls",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",bardiche_t1,Bardiche,"armoury, barracks",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",mace_t1,Mace,"armoury, walls",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",spear_t1,Spear,"armoury, barracks",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",dagger_t1,Dagger,"tables, armoury",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",bow_t1,Bow,"bowyer, rangers' guild",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",quiver_t1,Quiver of arrows,"bowyer, rangers' guild",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",quarterstaff_t1,Quarterstaff,"guilds, corners",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",magic_staff_t1,Magic staff,mages' guild,use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",wand_t1,Wand,"mages' guild, tables",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",spellbook_t1,Open spellbook,"mages' guild, lecterns",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",spell_focus_t1,Spell crystal,"mages' guild, tables",use,,"Four looks, _t1 (crude) to _t4 (divine)"
+"Your hero's weapons and tools, for racks and walls",plate_shield_t1,Plate shield,"armoury, walls",use,,"Four looks, _t1 (crude) to _t4 (divine)"
 "Your hero's weapons and tools, for racks and walls",wooden_shield,Wooden shield,"barracks, walls",use,,
 "Your hero's weapons and tools, for racks and walls",smith_hammer,Smith's hammer,"smithy, workbenches",use,,
 "Your hero's weapons and tools, for racks and walls",pickaxe,Pickaxe,"smithy, stores, mines",use,,

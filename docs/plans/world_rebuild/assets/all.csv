@@ -319,7 +319,7 @@ building part,castlestone_window_c,1.0,0.38,2.13,229,assets/world3d/kit/castlest
 building part,castlestone_window_c_r,1.0,0.38,2.13,231,assets/world3d/kit/castlestone_window_c_r.glb,world3d,1
 building part,castlestone_window_d,1.0,0.38,2.13,229,assets/world3d/kit/castlestone_window_d.glb,world3d,1
 building part,castlestone_window_d_r,1.0,0.38,2.13,217,assets/world3d/kit/castlestone_window_d_r.glb,world3d,1
-building part,chimney,0.49,0.42,1.94,640,assets/world3d/kit/chimney.glb,world3d,20
+building part,chimney,0.49,0.42,1.94,640,assets/world3d/kit/chimney.glb,world3d,24
 building part,chimney2,0.55,0.47,2.36,854,assets/world3d/kit/chimney2.glb,world3d,1
 building part,chimney3,0.45,0.39,1.72,394,assets/world3d/kit/chimney3.glb,world3d,1
 building part,chimney_rough,0.9,0.83,2.34,272,assets/world3d/kit/chimney_rough.glb,world3d,2
@@ -571,7 +571,7 @@ building part,interior_plain,1.08,0.18,2.41,156,assets/world3d/kit/interior_plai
 building part,interior_window,1.08,0.21,2.41,294,assets/world3d/kit/interior_window.glb,world3d,2
 building part,jetty,1.0,0.32,0.26,40,assets/world3d/kit/jetty.glb,world3d,12
 building part,jetty_corner,0.34,0.32,0.2,24,assets/world3d/kit/jetty_corner.glb,world3d,3
-building part,joists,0.74,0.14,0.07,42,assets/world3d/kit/joists.glb,world3d,5
+building part,joists,0.74,0.14,0.07,42,assets/world3d/kit/joists.glb,world3d,6
 building part,lean_1,1.09,1.1,2.21,388,assets/world3d/kit/lean_1.glb,world3d,1
 building part,lean_2,2.09,1.1,2.21,1080,assets/world3d/kit/lean_2.glb,world3d,1
 building part,lean_3,3.09,1.1,2.21,1372,assets/world3d/kit/lean_3.glb,world3d,1
@@ -880,7 +880,7 @@ building part,roof_cap,1.02,0.23,0.23,48,assets/world3d/kit/roof_cap.glb,world3d
 building part,roof_eave,1.0,1.43,1.47,148,assets/world3d/kit/roof_eave.glb,world3d,1
 building part,roof_mid,1.0,1.05,0.98,56,assets/world3d/kit/roof_mid.glb,world3d,1
 building part,roof_mid2,1.0,1.05,0.97,80,assets/world3d/kit/roof_mid2.glb,world3d,1
-building part,room_door,1.12,0.12,2.04,142,assets/world3d/kit/room_door.glb,world3d,8
+building part,room_door,1.12,0.12,2.04,142,assets/world3d/kit/room_door.glb,world3d,11
 building part,room_frame,1.06,0.2,2.15,104,assets/world3d/kit/room_frame.glb,world3d,1
 building part,room_frame_door,1.06,0.19,2.15,72,assets/world3d/kit/room_frame_door.glb,world3d,0
 building part,room_full,1.06,0.19,2.15,106,assets/world3d/kit/room_full.glb,world3d,1
@@ -1130,7 +1130,7 @@ building part,shape_timber_rafters_l,0.75,0.36,0.24,24,assets/world3d/kit/shape_
 building part,shape_timber_rafters_r,0.75,0.36,0.24,24,assets/world3d/kit/shape_timber_rafters_r.glb,world3d,1
 building part,shape_timber_wall_door,1.0,1.1,2.45,653,assets/world3d/kit/shape_timber_wall_door.glb,world3d,1
 building part,shape_timber_wall_door_r,1.0,1.1,2.45,661,assets/world3d/kit/shape_timber_wall_door_r.glb,world3d,1
-building part,sign,0.09,0.84,0.74,136,assets/world3d/kit/sign.glb,world3d,30
+building part,sign,0.09,0.84,0.74,136,assets/world3d/kit/sign.glb,world3d,34
 building part,slate_cap_a,1.04,0.3,0.24,176,assets/world3d/kit/slate_cap_a.glb,world3d,1
 building part,slate_cap_b,1.04,0.3,0.24,176,assets/world3d/kit/slate_cap_b.glb,world3d,1
 building part,slate_cap_end,1.4,0.3,0.38,240,assets/world3d/kit/slate_cap_end.glb,world3d,1
@@ -1221,7 +1221,7 @@ building part,stair_wood_l_turn,0.94,0.9,2.58,102,assets/world3d/kit/stair_wood_
 building part,stair_wood_r_foot,1.0,0.91,1.65,126,assets/world3d/kit/stair_wood_r_foot.glb,world3d,1
 building part,stair_wood_r_head,0.92,1.02,3.38,154,assets/world3d/kit/stair_wood_r_head.glb,world3d,1
 building part,stair_wood_r_turn,0.94,0.9,2.58,102,assets/world3d/kit/stair_wood_r_turn.glb,world3d,1
-building part,stairs,2.0,2.01,3.32,256,assets/world3d/kit/stairs.glb,world3d,70
+building part,stairs,2.0,2.01,3.32,256,assets/world3d/kit/stairs.glb,world3d,74
 building part,stub_door,1.04,0.42,0.36,26,assets/world3d/kit/stub_door.glb,world3d,2
 building part,stub_plain,1.0,0.24,0.36,94,assets/world3d/kit/stub_plain.glb,world3d,2
 building part,thatch_cap_a,1.0,0.73,0.6,92,assets/world3d/kit/thatch_cap_a.glb,world3d,1
@@ -1582,7 +1582,7 @@ desert plant,de_palm_a,4.37,3.79,5.42,2909,assets/world3d/pieces/de_palm_a.glb,w
 desert plant,de_palm_b,4.33,3.82,5.4,2862,assets/world3d/pieces/de_palm_b.glb,world3d,2
 desert plant,de_prickly_pear,0.96,0.94,1.55,2867,assets/world3d/pieces/de_prickly_pear.glb,world3d,2
 desert plant,de_prickly_pear_lo,0.97,0.96,1.55,1237,assets/world3d/pieces/de_prickly_pear_lo.glb,world3d,0
-desert plant,de_skull,0.91,0.81,0.6,796,assets/world3d/pieces/de_skull.glb,world3d,3
+desert plant,de_skull,0.91,0.81,0.6,796,assets/world3d/pieces/de_skull.glb,world3d,4
 door and window,dr_adobe_frame_f,0.96,0.61,2.08,90,assets/world3d/pieces/dr_adobe_frame_f.glb,world3d,0
 door and window,dr_adobe_frame_f_lo,0.96,0.61,2.08,40,assets/world3d/pieces/dr_adobe_frame_f_lo.glb,world3d,0
 door and window,dr_adobe_window_f,0.66,0.2,0.92,200,assets/world3d/pieces/dr_adobe_window_f.glb,world3d,0
@@ -1649,6 +1649,9 @@ door and window,dr_sandstone_frame_f,0.96,0.57,2.08,90,assets/world3d/pieces/dr_
 door and window,dr_sandstone_frame_f_lo,0.96,0.57,2.08,40,assets/world3d/pieces/dr_sandstone_frame_f_lo.glb,world3d,0
 door and window,dr_sandstone_window_f,0.66,0.2,0.94,200,assets/world3d/pieces/dr_sandstone_window_f.glb,world3d,0
 door and window,dr_sandstone_window_f_lo,0.66,0.2,0.94,76,assets/world3d/pieces/dr_sandstone_window_f_lo.glb,world3d,0
+finished building,castle_court_front,22.2,18.88,9.59,89303,assets/world3d/sets/castle_court/castle_court_front.glb,world3d,0
+finished building,castle_stepped_front,26.82,19.2,8.43,122040,assets/world3d/sets/castle_stepped/castle_stepped_front.glb,world3d,0
+finished building,castle_towers_front,27.27,19.19,9.39,124818,assets/world3d/sets/castle_towers/castle_towers_front.glb,world3d,0
 finished building,tavern_corner_back,13.26,13.44,8.78,53129,assets/world3d/sets/tavern_corner/tavern_corner_back.glb,world3d,0
 finished building,tavern_corner_front,13.24,17.01,8.67,53989,assets/world3d/sets/tavern_corner/tavern_corner_front.glb,world3d,0
 finished building,tavern_gable_back,18.13,13.53,8.79,68562,assets/world3d/sets/tavern_gable/tavern_gable_back.glb,world3d,0
@@ -1666,26 +1669,68 @@ graveyard,gy_open_grave,1.74,1.9,0.97,572,assets/world3d/pieces/gy_open_grave.gl
 graveyard,gy_stone_pier,0.7,0.69,1.76,220,assets/world3d/pieces/gy_stone_pier.glb,world3d,0
 graveyard,gy_wood_cross_a,0.66,0.97,1.16,484,assets/world3d/pieces/gy_wood_cross_a.glb,world3d,0
 graveyard,gy_wood_cross_b,0.68,0.99,1.16,484,assets/world3d/pieces/gy_wood_cross_b.glb,world3d,0
-hero: weapons and tools,torch,0.08,0.07,0.71,650,assets/hero3d/items/torch.glb,world3d,30
-"inside: Barrels, crates and sacks",barrel,0.68,0.68,0.84,216,assets/world3d/kit/barrel.glb,world3d,31
+hero: weapons and tools,bardiche_t2,0.22,0.08,1.7,2676,assets/hero3d/items/bardiche_t2.glb,world3d,0
+hero: weapons and tools,bardiche_t3,0.22,0.08,1.7,3204,assets/hero3d/items/bardiche_t3.glb,world3d,0
+hero: weapons and tools,bardiche_t4,0.22,0.08,1.7,3596,assets/hero3d/items/bardiche_t4.glb,world3d,0
+hero: weapons and tools,battle_axe_t2,0.23,0.07,0.75,1324,assets/hero3d/items/battle_axe_t2.glb,world3d,0
+hero: weapons and tools,battle_axe_t3,0.29,0.07,0.76,1884,assets/hero3d/items/battle_axe_t3.glb,world3d,0
+hero: weapons and tools,battle_axe_t4,0.29,0.06,0.76,1508,assets/hero3d/items/battle_axe_t4.glb,world3d,0
+hero: weapons and tools,bow_t2,0.39,0.07,1.39,2810,assets/hero3d/items/bow_t2.glb,world3d,0
+hero: weapons and tools,bow_t3,0.38,0.07,1.39,3210,assets/hero3d/items/bow_t3.glb,world3d,0
+hero: weapons and tools,bow_t4,0.37,0.07,1.4,5578,assets/hero3d/items/bow_t4.glb,world3d,0
+hero: weapons and tools,dagger_t2,0.12,0.02,0.35,3364,assets/hero3d/items/dagger_t2.glb,world3d,0
+hero: weapons and tools,dagger_t3,0.13,0.03,0.35,3880,assets/hero3d/items/dagger_t3.glb,world3d,0
+hero: weapons and tools,dagger_t4,0.13,0.03,0.35,4664,assets/hero3d/items/dagger_t4.glb,world3d,0
+hero: weapons and tools,mace_t2,0.17,0.17,0.7,2028,assets/hero3d/items/mace_t2.glb,world3d,0
+hero: weapons and tools,mace_t3,0.15,0.15,0.7,2756,assets/hero3d/items/mace_t3.glb,world3d,0
+hero: weapons and tools,mace_t4,0.2,0.2,0.7,2484,assets/hero3d/items/mace_t4.glb,world3d,0
+hero: weapons and tools,magic_staff_t2,0.2,0.09,2.02,5728,assets/hero3d/items/magic_staff_t2.glb,world3d,0
+hero: weapons and tools,magic_staff_t3,0.21,0.08,2.03,3248,assets/hero3d/items/magic_staff_t3.glb,world3d,0
+hero: weapons and tools,magic_staff_t4,0.27,0.08,2.03,7152,assets/hero3d/items/magic_staff_t4.glb,world3d,0
+hero: weapons and tools,plate_shield_t2,0.63,0.12,0.95,3888,assets/hero3d/items/plate_shield_t2.glb,world3d,0
+hero: weapons and tools,plate_shield_t3,0.63,0.12,0.95,3352,assets/hero3d/items/plate_shield_t3.glb,world3d,0
+hero: weapons and tools,plate_shield_t4,0.63,0.12,0.95,3352,assets/hero3d/items/plate_shield_t4.glb,world3d,0
+hero: weapons and tools,quarterstaff_t2,0.08,0.08,2.16,1484,assets/hero3d/items/quarterstaff_t2.glb,world3d,0
+hero: weapons and tools,quarterstaff_t3,0.11,0.11,2.16,4328,assets/hero3d/items/quarterstaff_t3.glb,world3d,0
+hero: weapons and tools,quarterstaff_t4,0.17,0.06,2.18,6160,assets/hero3d/items/quarterstaff_t4.glb,world3d,0
+hero: weapons and tools,quiver_t2,0.24,0.12,0.6,3534,assets/hero3d/items/quiver_t2.glb,world3d,0
+hero: weapons and tools,quiver_t3,0.24,0.12,0.6,2774,assets/hero3d/items/quiver_t3.glb,world3d,0
+hero: weapons and tools,quiver_t4,0.25,0.13,0.61,5526,assets/hero3d/items/quiver_t4.glb,world3d,0
+hero: weapons and tools,spear_t2,0.15,0.1,2.62,6028,assets/hero3d/items/spear_t2.glb,world3d,0
+hero: weapons and tools,spear_t3,0.15,0.09,2.62,6200,assets/hero3d/items/spear_t3.glb,world3d,0
+hero: weapons and tools,spear_t4,0.15,0.07,2.62,6260,assets/hero3d/items/spear_t4.glb,world3d,0
+hero: weapons and tools,spell_focus_t2,0.12,0.06,0.19,212,assets/hero3d/items/spell_focus_t2.glb,world3d,0
+hero: weapons and tools,spell_focus_t3,0.15,0.14,0.19,1244,assets/hero3d/items/spell_focus_t3.glb,world3d,0
+hero: weapons and tools,spell_focus_t4,0.15,0.14,0.19,1532,assets/hero3d/items/spell_focus_t4.glb,world3d,0
+hero: weapons and tools,spellbook_t2,0.41,0.29,0.25,716,assets/hero3d/items/spellbook_t2.glb,world3d,0
+hero: weapons and tools,spellbook_t3,0.41,0.29,0.25,840,assets/hero3d/items/spellbook_t3.glb,world3d,0
+hero: weapons and tools,spellbook_t4,0.41,0.29,0.25,840,assets/hero3d/items/spellbook_t4.glb,world3d,0
+hero: weapons and tools,sword_t2,0.27,0.05,0.95,4352,assets/hero3d/items/sword_t2.glb,world3d,0
+hero: weapons and tools,sword_t3,0.27,0.05,0.96,3712,assets/hero3d/items/sword_t3.glb,world3d,0
+hero: weapons and tools,sword_t4,0.28,0.05,0.96,3828,assets/hero3d/items/sword_t4.glb,world3d,0
+hero: weapons and tools,torch,0.08,0.07,0.71,650,assets/hero3d/items/torch.glb,world3d,31
+hero: weapons and tools,wand_t2,0.03,0.02,0.3,1836,assets/hero3d/items/wand_t2.glb,world3d,0
+hero: weapons and tools,wand_t3,0.03,0.03,0.3,2420,assets/hero3d/items/wand_t3.glb,world3d,0
+hero: weapons and tools,wand_t4,0.04,0.04,0.3,2396,assets/hero3d/items/wand_t4.glb,world3d,0
+"inside: Barrels, crates and sacks",barrel,0.68,0.68,0.84,216,assets/world3d/kit/barrel.glb,world3d,37
 "inside: Barrels, crates and sacks",cask,0.72,0.8,1.29,568,assets/world3d/kit/cask.glb,world3d,4
-"inside: Barrels, crates and sacks",crate,0.69,0.75,1.09,193,assets/world3d/kit/crate.glb,world3d,24
+"inside: Barrels, crates and sacks",crate,0.69,0.75,1.09,193,assets/world3d/kit/crate.glb,world3d,25
 "inside: Barrels, crates and sacks",fine_crates,1.46,1.03,1.18,7774,assets/world3d/kit/fine_crates.glb,world3d,0
 "inside: Barrels, crates and sacks",fine_crates_lt,1.46,1.03,1.18,2643,assets/world3d/kit/fine_crates_lt.glb,world3d,1
 "inside: Barrels, crates and sacks",fine_crates_min,1.46,1.03,1.18,1166,assets/world3d/kit/fine_crates_min.glb,world3d,1
-"inside: Barrels, crates and sacks",fine_one_sack,0.5,0.39,0.67,1582,assets/world3d/kit/fine_one_sack.glb,world3d,1
-"inside: Barrels, crates and sacks",fine_sacks,1.07,0.86,0.71,5684,assets/world3d/kit/fine_sacks.glb,world3d,0
+"inside: Barrels, crates and sacks",fine_one_sack,0.5,0.39,0.67,1582,assets/world3d/kit/fine_one_sack.glb,world3d,2
+"inside: Barrels, crates and sacks",fine_sacks,1.07,0.86,0.71,5684,assets/world3d/kit/fine_sacks.glb,world3d,2
 "inside: Barrels, crates and sacks",fine_sacks_lt,1.07,0.87,0.72,2159,assets/world3d/kit/fine_sacks_lt.glb,world3d,1
 "inside: Barrels, crates and sacks",fine_sacks_min,1.07,0.87,0.72,1023,assets/world3d/kit/fine_sacks_min.glb,world3d,1
-"inside: Barrels, crates and sacks",home_barrel_flour,0.57,0.57,0.73,288,assets/world3d/kit/home_barrel_flour.glb,world3d,2
-"inside: Barrels, crates and sacks",home_barrel_grain,0.57,0.57,0.73,288,assets/world3d/kit/home_barrel_grain.glb,world3d,2
-"inside: Barrels, crates and sacks",home_basket_fruit,0.49,0.46,0.28,87,assets/world3d/kit/home_basket_fruit.glb,world3d,2
-"inside: Barrels, crates and sacks",home_basket_grain,0.49,0.46,0.25,108,assets/world3d/kit/home_basket_grain.glb,world3d,1
-"inside: Barrels, crates and sacks",home_basket_greens,0.49,0.46,0.28,87,assets/world3d/kit/home_basket_greens.glb,world3d,1
-"inside: Barrels, crates and sacks",home_basket_roots,0.49,0.46,0.26,87,assets/world3d/kit/home_basket_roots.glb,world3d,2
+"inside: Barrels, crates and sacks",home_barrel_flour,0.57,0.57,0.73,288,assets/world3d/kit/home_barrel_flour.glb,world3d,3
+"inside: Barrels, crates and sacks",home_barrel_grain,0.57,0.57,0.73,288,assets/world3d/kit/home_barrel_grain.glb,world3d,3
+"inside: Barrels, crates and sacks",home_basket_fruit,0.49,0.46,0.28,87,assets/world3d/kit/home_basket_fruit.glb,world3d,3
+"inside: Barrels, crates and sacks",home_basket_grain,0.49,0.46,0.25,108,assets/world3d/kit/home_basket_grain.glb,world3d,3
+"inside: Barrels, crates and sacks",home_basket_greens,0.49,0.46,0.28,87,assets/world3d/kit/home_basket_greens.glb,world3d,2
+"inside: Barrels, crates and sacks",home_basket_roots,0.49,0.46,0.26,87,assets/world3d/kit/home_basket_roots.glb,world3d,4
 "inside: Barrels, crates and sacks",home_cask_rack,1.4,0.92,0.97,1386,assets/world3d/kit/home_cask_rack.glb,world3d,2
 "inside: Barrels, crates and sacks",home_cask_rack_min,1.4,0.92,0.97,762,assets/world3d/kit/home_cask_rack_min.glb,world3d,1
-"inside: Barrels, crates and sacks",home_parcels,0.74,0.56,0.43,240,assets/world3d/kit/home_parcels.glb,world3d,0
+"inside: Barrels, crates and sacks",home_parcels,0.74,0.56,0.43,240,assets/world3d/kit/home_parcels.glb,world3d,1
 "inside: Barrels, crates and sacks",yard_barrels_1,0.63,0.63,0.77,216,assets/world3d/kit/yard_barrels_1.glb,world3d,1
 "inside: Barrels, crates and sacks",yard_barrels_2,1.06,0.88,0.77,432,assets/world3d/kit/yard_barrels_2.glb,world3d,1
 "inside: Barrels, crates and sacks",yard_barrels_3,1.06,0.99,0.77,648,assets/world3d/kit/yard_barrels_3.glb,world3d,1
@@ -1696,9 +1741,9 @@ hero: weapons and tools,torch,0.08,0.07,0.71,650,assets/hero3d/items/torch.glb,w
 "inside: Barrels, crates and sacks",yard_sacks_1,0.44,0.41,0.56,97,assets/world3d/kit/yard_sacks_1.glb,world3d,2
 "inside: Barrels, crates and sacks",yard_sacks_2,0.8,0.57,0.56,194,assets/world3d/kit/yard_sacks_2.glb,world3d,1
 "inside: Barrels, crates and sacks",yard_sacks_3,0.8,0.76,0.56,291,assets/world3d/kit/yard_sacks_3.glb,world3d,1
-"inside: Barrels, crates and sacks",keg,0.23,0.32,0.25,468,assets/world3d/pieces/keg.glb,world3d,17
+"inside: Barrels, crates and sacks",keg,0.23,0.32,0.25,468,assets/world3d/pieces/keg.glb,world3d,19
 "inside: Barrels, crates and sacks",mi_ore_crate,0.59,0.49,0.54,2968,assets/world3d/pieces/mi_ore_crate.glb,world3d,0
-"inside: Barrels, crates and sacks",sack,0.39,0.32,0.49,420,assets/world3d/pieces/sack.glb,world3d,19
+"inside: Barrels, crates and sacks",sack,0.39,0.32,0.49,420,assets/world3d/pieces/sack.glb,world3d,23
 "inside: Barrels, crates and sacks",st_barrel,0.5,0.51,0.62,575,assets/world3d/pieces/st_barrel.glb,world3d,5
 "inside: Barrels, crates and sacks",st_barrel_lo,0.47,0.47,0.62,175,assets/world3d/pieces/st_barrel_lo.glb,world3d,2
 "inside: Barrels, crates and sacks",st_crate,0.5,0.5,0.45,272,assets/world3d/pieces/st_crate.glb,world3d,5
@@ -1707,14 +1752,15 @@ hero: weapons and tools,torch,0.08,0.07,0.71,650,assets/hero3d/items/torch.glb,w
 "inside: Barrels, crates and sacks",st_sack_lo,0.42,0.4,0.7,362,assets/world3d/pieces/st_sack_lo.glb,world3d,2
 inside: Beds,bed_m,1.26,1.41,1.06,1399,assets/world3d/kit/bed_m.glb,world3d,2
 inside: Beds,bunk_m,1.31,1.47,1.1,1399,assets/world3d/kit/bunk_m.glb,world3d,1
-inside: Beds,home_four_poster,1.81,1.93,2.17,1364,assets/world3d/kit/home_four_poster.glb,world3d,2
+inside: Beds,home_four_poster,1.81,1.93,2.17,1364,assets/world3d/kit/home_four_poster.glb,world3d,3
 inside: Beds,sick_bed_m,1.36,1.53,1.15,1399,assets/world3d/kit/sick_bed_m.glb,world3d,1
 inside: Beds,straw_bed_m,1.26,1.41,1.06,1399,assets/world3d/kit/straw_bed_m.glb,world3d,1
-inside: Chapel and great hall,home_altar,1.86,0.82,1.29,1453,assets/world3d/kit/home_altar.glb,world3d,3
+inside: Beds,fa_cradle,0.71,0.88,0.91,960,assets/world3d/pieces/fa_cradle.glb,world3d,0
+inside: Chapel and great hall,home_altar,1.86,0.82,1.29,1453,assets/world3d/kit/home_altar.glb,world3d,4
 inside: Chapel and great hall,home_column,0.62,0.62,2.11,1570,assets/world3d/kit/home_column.glb,world3d,0
 inside: Chapel and great hall,home_column_banner,0.62,0.62,2.11,2050,assets/world3d/kit/home_column_banner.glb,world3d,2
-inside: Chapel and great hall,home_globe,0.62,0.61,1.14,752,assets/world3d/kit/home_globe.glb,world3d,2
-inside: Chapel and great hall,home_lectern,0.68,0.49,1.18,464,assets/world3d/kit/home_lectern.glb,world3d,2
+inside: Chapel and great hall,home_globe,0.62,0.61,1.14,752,assets/world3d/kit/home_globe.glb,world3d,3
+inside: Chapel and great hall,home_lectern,0.68,0.49,1.18,464,assets/world3d/kit/home_lectern.glb,world3d,3
 inside: Chapel and great hall,home_stage,2.1,1.56,1.54,1752,assets/world3d/kit/home_stage.glb,world3d,1
 inside: Chapel and great hall,out_flag,1.26,0.66,2.11,398,assets/world3d/kit/out_flag.glb,world3d,1
 inside: Chapel and great hall,ca_banner,1.28,0.12,2.09,197,assets/world3d/pieces/ca_banner.glb,world3d,0
@@ -1739,15 +1785,15 @@ inside: Counters and bars,sn_counter,1.02,0.51,0.97,704,assets/world3d/kit/sn_co
 inside: Counters and bars,sn_counter_2,2.02,0.51,1.43,1842,assets/world3d/kit/sn_counter_2.glb,world3d,1
 inside: Counters and bars,sn_goods_2,2.02,0.51,1.21,1209,assets/world3d/kit/sn_goods_2.glb,world3d,1
 inside: Counters and bars,dr_bar,0.74,0.34,1.1,680,assets/world3d/pieces/dr_bar.glb,world3d,0
-"inside: Fire, cooking and washing",fine_bucket,0.36,0.34,0.49,684,assets/world3d/kit/fine_bucket.glb,world3d,2
-"inside: Fire, cooking and washing",fine_tub,0.68,0.6,0.35,1120,assets/world3d/kit/fine_tub.glb,world3d,3
+"inside: Fire, cooking and washing",fine_bucket,0.36,0.34,0.49,684,assets/world3d/kit/fine_bucket.glb,world3d,4
+"inside: Fire, cooking and washing",fine_tub,0.68,0.6,0.35,1120,assets/world3d/kit/fine_tub.glb,world3d,4
 "inside: Fire, cooking and washing",fireplace_m,1.67,0.97,2.29,1797,assets/world3d/kit/fireplace_m.glb,world3d,1
-"inside: Fire, cooking and washing",hearth,2.16,1.36,2.39,1878,assets/world3d/kit/hearth.glb,world3d,60
-"inside: Fire, cooking and washing",home_kitchen_table,1.79,0.8,1.09,2262,assets/world3d/kit/home_kitchen_table.glb,world3d,2
-"inside: Fire, cooking and washing",home_stove,1.04,0.98,1.9,826,assets/world3d/kit/home_stove.glb,world3d,2
+"inside: Fire, cooking and washing",hearth,2.16,1.36,2.39,1878,assets/world3d/kit/hearth.glb,world3d,59
+"inside: Fire, cooking and washing",home_kitchen_table,1.79,0.8,1.09,2262,assets/world3d/kit/home_kitchen_table.glb,world3d,3
+"inside: Fire, cooking and washing",home_stove,1.04,0.98,1.9,826,assets/world3d/kit/home_stove.glb,world3d,4
 "inside: Fire, cooking and washing",st_cauldron_m,0.97,1.58,1.49,1594,assets/world3d/kit/st_cauldron_m.glb,world3d,1
 "inside: Fire, cooking and washing",st_cooking_pot_m,1.15,1.27,1.31,1198,assets/world3d/kit/st_cooking_pot_m.glb,world3d,1
-"inside: From the crypts and mines, at home in cellars and ruins",cr_bones,0.47,0.4,0.19,569,assets/world3d/pieces/cr_bones.glb,world3d,2
+"inside: From the crypts and mines, at home in cellars and ruins",cr_bones,0.47,0.4,0.19,569,assets/world3d/pieces/cr_bones.glb,world3d,3
 "inside: From the crypts and mines, at home in cellars and ruins",cr_chandelier_fallen,0.94,0.84,0.29,1348,assets/world3d/pieces/cr_chandelier_fallen.glb,world3d,1
 "inside: From the crypts and mines, at home in cellars and ruins",cr_chest,0.95,0.67,0.61,700,assets/world3d/pieces/cr_chest.glb,world3d,0
 "inside: From the crypts and mines, at home in cellars and ruins",cr_cobweb,0.43,0.37,0.55,204,assets/world3d/pieces/cr_cobweb.glb,world3d,1
@@ -1774,9 +1820,9 @@ inside: Counters and bars,dr_bar,0.74,0.34,1.1,680,assets/world3d/pieces/dr_bar.
 "inside: From the crypts and mines, at home in cellars and ruins",st_mine_beam_lo,2.56,0.74,2.58,673,assets/world3d/pieces/st_mine_beam_lo.glb,world3d,0
 "inside: From the crypts and mines, at home in cellars and ruins",st_mine_cart,1.5,0.76,1.01,5000,assets/world3d/pieces/st_mine_cart.glb,world3d,3
 "inside: From the crypts and mines, at home in cellars and ruins",st_mine_cart_lo,1.48,0.74,1.02,2099,assets/world3d/pieces/st_mine_cart_lo.glb,world3d,0
-"inside: From the crypts and mines, at home in cellars and ruins",st_rock_pile_b,1.39,1.6,0.45,4800,assets/world3d/pieces/st_rock_pile_b.glb,world3d,3
+"inside: From the crypts and mines, at home in cellars and ruins",st_rock_pile_b,1.39,1.6,0.45,4800,assets/world3d/pieces/st_rock_pile_b.glb,world3d,4
 "inside: From the crypts and mines, at home in cellars and ruins",st_rock_pile_b_lo,1.37,1.6,0.45,1915,assets/world3d/pieces/st_rock_pile_b_lo.glb,world3d,0
-"inside: Fuel, tools and housework",fine_broom,0.36,0.5,1.45,366,assets/world3d/kit/fine_broom.glb,world3d,0
+"inside: Fuel, tools and housework",fine_broom,0.36,0.5,1.45,366,assets/world3d/kit/fine_broom.glb,world3d,1
 "inside: Fuel, tools and housework",fine_ladder,0.53,0.7,2.38,1684,assets/world3d/kit/fine_ladder.glb,world3d,0
 "inside: Fuel, tools and housework",fine_laundry,2.69,0.91,2.0,3202,assets/world3d/kit/fine_laundry.glb,world3d,0
 "inside: Fuel, tools and housework",fine_log_stack,1.53,0.91,0.85,2428,assets/world3d/kit/fine_log_stack.glb,world3d,1
@@ -1793,11 +1839,11 @@ inside: Counters and bars,dr_bar,0.74,0.34,1.1,680,assets/world3d/pieces/dr_bar.
 "inside: Fuel, tools and housework",yard_tool_rack_out,0.88,0.09,1.42,120,assets/world3d/kit/yard_tool_rack_out.glb,world3d,2
 "inside: Fuel, tools and housework",mi_tools,0.49,0.55,0.97,632,assets/world3d/pieces/mi_tools.glb,world3d,0
 inside: Goods on show,home_bow_table,1.56,0.8,0.92,1908,assets/world3d/kit/home_bow_table.glb,world3d,1
-inside: Goods on show,home_clothes_table,1.7,0.76,1.0,1564,assets/world3d/kit/home_clothes_table.glb,world3d,2
-inside: Goods on show,home_dress_form,0.75,0.63,1.59,1028,assets/world3d/kit/home_dress_form.glb,world3d,2
+inside: Goods on show,home_clothes_table,1.7,0.76,1.0,1564,assets/world3d/kit/home_clothes_table.glb,world3d,3
+inside: Goods on show,home_dress_form,0.75,0.63,1.59,1028,assets/world3d/kit/home_dress_form.glb,world3d,3
 inside: Goods on show,home_fish_table,1.88,0.88,0.92,1718,assets/world3d/kit/home_fish_table.glb,world3d,1
-inside: Goods on show,home_plank_stack,1.89,0.73,0.41,1134,assets/world3d/kit/home_plank_stack.glb,world3d,1
-inside: Goods on show,home_produce_table,1.72,0.82,0.86,1335,assets/world3d/kit/home_produce_table.glb,world3d,1
+inside: Goods on show,home_plank_stack,1.89,0.73,0.41,1134,assets/world3d/kit/home_plank_stack.glb,world3d,2
+inside: Goods on show,home_produce_table,1.72,0.82,0.86,1335,assets/world3d/kit/home_produce_table.glb,world3d,2
 inside: Goods on show,home_steel_bars,0.97,0.48,0.19,372,assets/world3d/kit/home_steel_bars.glb,world3d,1
 inside: Goods on show,yard_cloth_bolts,0.86,0.46,0.5,124,assets/world3d/kit/yard_cloth_bolts.glb,world3d,2
 inside: Goods on show,yard_glow_bottles,0.59,0.65,0.74,237,assets/world3d/kit/yard_glow_bottles.glb,world3d,1
@@ -1812,62 +1858,63 @@ inside: Jail and dungeon,cr_cage,0.78,0.78,1.5,1176,assets/world3d/pieces/cr_cag
 inside: Light,candles,0.16,0.16,0.23,174,assets/world3d/kit/candles.glb,world3d,12
 inside: Light,fine_brazier,0.71,0.74,1.0,1760,assets/world3d/kit/fine_brazier.glb,world3d,1
 inside: Light,floor_light_m,0.5,0.51,1.81,893,assets/world3d/kit/floor_light_m.glb,world3d,2
-inside: Light,lantern,0.17,0.35,0.46,120,assets/world3d/kit/lantern.glb,world3d,36
+inside: Light,lantern,0.17,0.35,0.46,120,assets/world3d/kit/lantern.glb,world3d,39
 inside: Light,lantern_wall_m,0.24,0.21,0.61,893,assets/world3d/kit/lantern_wall_m.glb,world3d,7
 inside: Light,sn_lamp,0.5,0.49,0.74,432,assets/world3d/kit/sn_lamp.glb,world3d,1
 inside: Light,torch_wall_m,0.15,0.16,0.7,299,assets/world3d/kit/torch_wall_m.glb,world3d,3
 inside: Light,candle_stub,0.19,0.18,0.19,364,assets/world3d/pieces/candle_stub.glb,world3d,2
 inside: Light,candles_brass,0.34,0.17,0.46,684,assets/world3d/pieces/candles_brass.glb,world3d,3
-inside: Light,cr_candle_cluster,0.29,0.29,0.26,586,assets/world3d/pieces/cr_candle_cluster.glb,world3d,2
+inside: Light,cr_candle_cluster,0.29,0.29,0.26,586,assets/world3d/pieces/cr_candle_cluster.glb,world3d,3
 inside: Light,gy_candles,0.3,0.3,0.29,188,assets/world3d/pieces/gy_candles.glb,world3d,1
 inside: Light,mi_lantern_hook,0.22,0.46,0.5,588,assets/world3d/pieces/mi_lantern_hook.glb,world3d,0
 inside: Light,mi_torch_wall,0.2,0.42,0.74,1600,assets/world3d/pieces/mi_torch_wall.glb,world3d,2
 inside: On the walls,clock_m,0.23,0.18,0.78,400,assets/world3d/kit/clock_m.glb,world3d,14
-inside: On the walls,home_coat_hooks,0.96,0.19,0.96,312,assets/world3d/kit/home_coat_hooks.glb,world3d,11
-inside: On the walls,home_herb_rail,1.36,0.19,0.46,920,assets/world3d/kit/home_herb_rail.glb,world3d,20
+inside: On the walls,home_coat_hooks,0.96,0.19,0.96,312,assets/world3d/kit/home_coat_hooks.glb,world3d,12
+inside: On the walls,home_herb_rail,1.36,0.19,0.46,920,assets/world3d/kit/home_herb_rail.glb,world3d,21
 inside: On the walls,home_key_board,1.08,0.19,0.82,932,assets/world3d/kit/home_key_board.glb,world3d,2
-inside: On the walls,home_tool_wall,1.44,0.09,0.78,904,assets/world3d/kit/home_tool_wall.glb,world3d,12
+inside: On the walls,home_tool_wall,1.44,0.09,0.78,904,assets/world3d/kit/home_tool_wall.glb,world3d,14
 inside: On the walls,portrait_man_m,0.81,0.09,0.8,200,assets/world3d/kit/portrait_man_m.glb,world3d,24
 inside: On the walls,portrait_woman_m,0.79,0.02,0.8,200,assets/world3d/kit/portrait_woman_m.glb,world3d,10
 inside: On the walls,shield_swords_m,0.52,0.12,1.0,500,assets/world3d/kit/shield_swords_m.glb,world3d,8
 inside: On the walls,skull_mounted_m,0.5,0.23,0.7,500,assets/world3d/kit/skull_mounted_m.glb,world3d,8
-inside: On the walls,sn_horseshoes,0.78,0.18,0.29,160,assets/world3d/kit/sn_horseshoes.glb,world3d,1
+inside: On the walls,sn_horseshoes,0.78,0.18,0.29,160,assets/world3d/kit/sn_horseshoes.glb,world3d,2
 inside: On the walls,sn_tongs,0.78,0.22,0.9,272,assets/world3d/kit/sn_tongs.glb,world3d,1
 inside: On the walls,tapestry_m,1.1,0.06,1.41,400,assets/world3d/kit/tapestry_m.glb,world3d,23
 inside: On the walls,yard_herbs_hanging,0.84,0.19,0.41,136,assets/world3d/kit/yard_herbs_hanging.glb,world3d,3
-"inside: Rugs, curtains and screens",carpet,2.78,1.9,0.02,224,assets/world3d/kit/carpet.glb,world3d,33
+"inside: Rugs, curtains and screens",carpet,2.78,1.9,0.02,224,assets/world3d/kit/carpet.glb,world3d,37
 "inside: Rugs, curtains and screens",flower_box,0.72,0.37,0.36,90,assets/world3d/kit/flower_box.glb,world3d,3
 "inside: Rugs, curtains and screens",home_folding_screen,0.99,0.18,1.58,258,assets/world3d/kit/home_folding_screen.glb,world3d,2
-"inside: Rugs, curtains and screens",home_hide_rug,2.03,1.32,0.07,190,assets/world3d/kit/home_hide_rug.glb,world3d,4
+"inside: Rugs, curtains and screens",home_hide_rug,2.03,1.32,0.07,190,assets/world3d/kit/home_hide_rug.glb,world3d,5
 "inside: Rugs, curtains and screens",home_mirror,0.76,0.53,1.56,963,assets/world3d/kit/home_mirror.glb,world3d,2
-"inside: Rugs, curtains and screens",home_potted_tree,0.52,0.53,1.31,1332,assets/world3d/kit/home_potted_tree.glb,world3d,2
+"inside: Rugs, curtains and screens",home_potted_tree,0.52,0.53,1.31,1332,assets/world3d/kit/home_potted_tree.glb,world3d,4
 "inside: Rugs, curtains and screens",dr_curtain,1.28,0.28,2.36,690,assets/world3d/pieces/dr_curtain.glb,world3d,0
 "inside: Rugs, curtains and screens",dr_curtain_drawn,0.45,0.27,2.35,672,assets/world3d/pieces/dr_curtain_drawn.glb,world3d,0
-inside: Seats,armchair,0.74,0.75,1.22,356,assets/world3d/kit/armchair.glb,world3d,11
-inside: Seats,bench,1.72,0.35,0.48,80,assets/world3d/kit/bench.glb,world3d,52
+"inside: Rugs, curtains and screens",fa_straw_mat,1.24,1.94,0.04,152,assets/world3d/pieces/fa_straw_mat.glb,world3d,0
+inside: Seats,armchair,0.74,0.75,1.22,356,assets/world3d/kit/armchair.glb,world3d,15
+inside: Seats,bench,1.72,0.35,0.48,80,assets/world3d/kit/bench.glb,world3d,57
 inside: Seats,booth_m,1.76,2.31,1.1,1400,assets/world3d/kit/booth_m.glb,world3d,1
 inside: Seats,chair_m,0.49,0.53,0.95,600,assets/world3d/kit/chair_m.glb,world3d,1
-inside: Seats,fine_bench,1.5,0.56,0.95,1396,assets/world3d/kit/fine_bench.glb,world3d,1
+inside: Seats,fine_bench,1.5,0.56,0.95,1396,assets/world3d/kit/fine_bench.glb,world3d,3
 inside: Seats,fine_bench_min,1.5,0.57,0.95,628,assets/world3d/kit/fine_bench_min.glb,world3d,1
-inside: Seats,home_armchair,0.66,0.6,1.03,812,assets/world3d/kit/home_armchair.glb,world3d,2
+inside: Seats,home_armchair,0.66,0.6,1.03,812,assets/world3d/kit/home_armchair.glb,world3d,3
 inside: Seats,home_dining_bench,1.46,0.3,0.47,316,assets/world3d/kit/home_dining_bench.glb,world3d,1
 inside: Seats,home_throne,1.2,0.97,1.81,2274,assets/world3d/kit/home_throne.glb,world3d,3
-inside: Seats,settle,1.82,0.74,1.13,440,assets/world3d/kit/settle.glb,world3d,20
+inside: Seats,settle,1.82,0.74,1.13,440,assets/world3d/kit/settle.glb,world3d,21
 inside: Seats,stool_m,0.43,0.44,0.75,400,assets/world3d/kit/stool_m.glb,world3d,1
 inside: Seats,yard_tavern_bench,0.9,0.32,0.6,74,assets/world3d/kit/yard_tavern_bench.glb,world3d,1
 inside: Seats,cr_throne,1.74,1.56,2.25,2084,assets/world3d/pieces/cr_throne.glb,world3d,0
 "inside: Shelves, cupboards and chests",bookshelf_m,1.63,0.74,1.89,1197,assets/world3d/kit/bookshelf_m.glb,world3d,2
-"inside: Shelves, cupboards and chests",chest,0.8,0.5,0.56,60,assets/world3d/kit/chest.glb,world3d,124
+"inside: Shelves, cupboards and chests",chest,0.8,0.5,0.56,60,assets/world3d/kit/chest.glb,world3d,127
 "inside: Shelves, cupboards and chests",chest_m,0.95,0.67,0.61,700,assets/world3d/kit/chest_m.glb,world3d,1
 "inside: Shelves, cupboards and chests",fine_chest_open,0.95,0.9,1.0,3595,assets/world3d/kit/fine_chest_open.glb,world3d,1
 "inside: Shelves, cupboards and chests",fine_chest_open_min,0.97,0.91,0.99,1438,assets/world3d/kit/fine_chest_open_min.glb,world3d,1
 "inside: Shelves, cupboards and chests",fine_chest_shut,0.95,0.67,0.61,3099,assets/world3d/kit/fine_chest_shut.glb,world3d,1
 "inside: Shelves, cupboards and chests",fine_chest_shut_min,0.96,0.68,0.61,1238,assets/world3d/kit/fine_chest_shut_min.glb,world3d,1
-"inside: Shelves, cupboards and chests",home_hutch,1.04,0.54,1.84,1020,assets/world3d/kit/home_hutch.glb,world3d,2
+"inside: Shelves, cupboards and chests",home_hutch,1.04,0.54,1.84,1020,assets/world3d/kit/home_hutch.glb,world3d,4
 "inside: Shelves, cupboards and chests",home_jewel_case,1.5,0.72,1.1,1674,assets/world3d/kit/home_jewel_case.glb,world3d,2
-"inside: Shelves, cupboards and chests",home_wardrobe,1.09,0.62,1.83,496,assets/world3d/kit/home_wardrobe.glb,world3d,2
-"inside: Shelves, cupboards and chests",home_wine_rack,1.0,0.51,2.03,2414,assets/world3d/kit/home_wine_rack.glb,world3d,2
-"inside: Shelves, cupboards and chests",shelf,2.2,0.32,2.06,1682,assets/world3d/kit/shelf.glb,world3d,73
+"inside: Shelves, cupboards and chests",home_wardrobe,1.09,0.62,1.83,496,assets/world3d/kit/home_wardrobe.glb,world3d,3
+"inside: Shelves, cupboards and chests",home_wine_rack,1.0,0.51,2.03,2414,assets/world3d/kit/home_wine_rack.glb,world3d,3
+"inside: Shelves, cupboards and chests",shelf,2.2,0.32,2.06,1682,assets/world3d/kit/shelf.glb,world3d,76
 "inside: Shelves, cupboards and chests",shelf_bottles_m,0.95,0.45,0.88,1498,assets/world3d/kit/shelf_bottles_m.glb,world3d,17
 "inside: Shelves, cupboards and chests",shelf_herbs_m,0.98,0.38,0.9,1493,assets/world3d/kit/shelf_herbs_m.glb,world3d,12
 "inside: Shelves, cupboards and chests",shelf_plain_m,1.03,0.42,0.7,493,assets/world3d/kit/shelf_plain_m.glb,world3d,17
@@ -1877,67 +1924,68 @@ inside: Seats,cr_throne,1.74,1.56,2.25,2084,assets/world3d/pieces/cr_throne.glb,
 "inside: Shelves, cupboards and chests",sn_shelf_jars_min,1.04,0.4,2.24,708,assets/world3d/kit/sn_shelf_jars_min.glb,world3d,1
 "inside: Shelves, cupboards and chests",sn_shelf_ropes,1.04,0.4,2.24,1300,assets/world3d/kit/sn_shelf_ropes.glb,world3d,1
 "inside: Shelves, cupboards and chests",sn_shelf_ropes_min,1.04,0.4,2.24,715,assets/world3d/kit/sn_shelf_ropes_min.glb,world3d,1
-inside: Small things for tables and shelves,apples,0.31,0.31,0.16,594,assets/world3d/pieces/apples.glb,world3d,3
-inside: Small things for tables and shelves,basket,0.32,0.32,0.22,430,assets/world3d/pieces/basket.glb,world3d,6
-inside: Small things for tables and shelves,books,0.26,0.21,0.1,431,assets/world3d/pieces/books.glb,world3d,11
+inside: Small things for tables and shelves,apples,0.31,0.31,0.16,594,assets/world3d/pieces/apples.glb,world3d,4
+inside: Small things for tables and shelves,basket,0.32,0.32,0.22,430,assets/world3d/pieces/basket.glb,world3d,8
+inside: Small things for tables and shelves,books,0.26,0.21,0.1,431,assets/world3d/pieces/books.glb,world3d,12
 inside: Small things for tables and shelves,bottle_wicker,0.25,0.25,0.39,244,assets/world3d/pieces/bottle_wicker.glb,world3d,3
 inside: Small things for tables and shelves,bowl,0.25,0.24,0.08,168,assets/world3d/pieces/bowl.glb,world3d,7
-inside: Small things for tables and shelves,bowl_stew,0.3,0.23,0.12,384,assets/world3d/pieces/bowl_stew.glb,world3d,2
-inside: Small things for tables and shelves,bread,0.26,0.14,0.09,230,assets/world3d/pieces/bread.glb,world3d,11
+inside: Small things for tables and shelves,bowl_stew,0.3,0.23,0.12,384,assets/world3d/pieces/bowl_stew.glb,world3d,3
+inside: Small things for tables and shelves,bread,0.26,0.14,0.09,230,assets/world3d/pieces/bread.glb,world3d,12
 inside: Small things for tables and shelves,cards,0.32,0.22,0.03,36,assets/world3d/pieces/cards.glb,world3d,3
-inside: Small things for tables and shelves,cat,0.35,0.39,0.16,459,assets/world3d/pieces/cat.glb,world3d,7
-inside: Small things for tables and shelves,cheese,0.31,0.31,0.08,259,assets/world3d/pieces/cheese.glb,world3d,5
+inside: Small things for tables and shelves,cat,0.35,0.39,0.16,459,assets/world3d/pieces/cat.glb,world3d,8
+inside: Small things for tables and shelves,cheese,0.31,0.31,0.08,259,assets/world3d/pieces/cheese.glb,world3d,6
 inside: Small things for tables and shelves,cloak,0.51,0.15,0.93,870,assets/world3d/pieces/cloak.glb,world3d,4
 inside: Small things for tables and shelves,coins,0.16,0.15,0.04,450,assets/world3d/pieces/coins.glb,world3d,9
-inside: Small things for tables and shelves,dice,0.18,0.15,0.08,198,assets/world3d/pieces/dice.glb,world3d,53
-inside: Small things for tables and shelves,flowers,0.29,0.22,0.35,490,assets/world3d/pieces/flowers.glb,world3d,16
-inside: Small things for tables and shelves,goblet,0.11,0.1,0.15,352,assets/world3d/pieces/goblet.glb,world3d,3
-inside: Small things for tables and shelves,jug,0.2,0.26,0.25,300,assets/world3d/pieces/jug.glb,world3d,4
-inside: Small things for tables and shelves,lute,0.63,0.24,0.11,394,assets/world3d/pieces/lute.glb,world3d,1
-inside: Small things for tables and shelves,map,0.51,0.32,0.04,128,assets/world3d/pieces/map.glb,world3d,65
-inside: Small things for tables and shelves,mug_empty,0.2,0.14,0.15,144,assets/world3d/pieces/mug_empty.glb,world3d,4
-inside: Small things for tables and shelves,mug_full,0.21,0.15,0.19,444,assets/world3d/pieces/mug_full.glb,world3d,4
-inside: Small things for tables and shelves,plate,0.35,0.35,0.02,160,assets/world3d/pieces/plate.glb,world3d,12
-inside: Small things for tables and shelves,plate_chicken,0.44,0.44,0.14,612,assets/world3d/pieces/plate_chicken.glb,world3d,5
+inside: Small things for tables and shelves,dice,0.18,0.15,0.08,198,assets/world3d/pieces/dice.glb,world3d,56
+inside: Small things for tables and shelves,fa_ham,0.2,0.2,0.52,86,assets/world3d/pieces/fa_ham.glb,world3d,0
+inside: Small things for tables and shelves,flowers,0.29,0.22,0.35,490,assets/world3d/pieces/flowers.glb,world3d,17
+inside: Small things for tables and shelves,goblet,0.11,0.1,0.15,352,assets/world3d/pieces/goblet.glb,world3d,4
+inside: Small things for tables and shelves,jug,0.2,0.26,0.25,300,assets/world3d/pieces/jug.glb,world3d,5
+inside: Small things for tables and shelves,lute,0.63,0.24,0.11,394,assets/world3d/pieces/lute.glb,world3d,2
+inside: Small things for tables and shelves,map,0.51,0.32,0.04,128,assets/world3d/pieces/map.glb,world3d,66
+inside: Small things for tables and shelves,mug_empty,0.2,0.14,0.15,144,assets/world3d/pieces/mug_empty.glb,world3d,5
+inside: Small things for tables and shelves,mug_full,0.21,0.15,0.19,444,assets/world3d/pieces/mug_full.glb,world3d,6
+inside: Small things for tables and shelves,plate,0.35,0.35,0.02,160,assets/world3d/pieces/plate.glb,world3d,13
+inside: Small things for tables and shelves,plate_chicken,0.44,0.44,0.14,612,assets/world3d/pieces/plate_chicken.glb,world3d,6
 inside: Small things for tables and shelves,plate_pork,0.38,0.38,0.1,452,assets/world3d/pieces/plate_pork.glb,world3d,3
-inside: Small things for tables and shelves,platter_pig,0.7,0.38,0.23,1070,assets/world3d/pieces/platter_pig.glb,world3d,3
+inside: Small things for tables and shelves,platter_pig,0.7,0.38,0.23,1070,assets/world3d/pieces/platter_pig.glb,world3d,4
 inside: Small things for tables and shelves,rag,0.22,0.19,0.03,100,assets/world3d/pieces/rag.glb,world3d,5
-inside: Small things for tables and shelves,wine,0.1,0.1,0.31,154,assets/world3d/pieces/wine.glb,world3d,4
-"inside: Stable, barn and boat shed",fine_barrow,1.86,0.67,0.86,2730,assets/world3d/kit/fine_barrow.glb,world3d,0
+inside: Small things for tables and shelves,wine,0.1,0.1,0.31,154,assets/world3d/pieces/wine.glb,world3d,6
+"inside: Stable, barn and boat shed",fine_barrow,1.86,0.67,0.86,2730,assets/world3d/kit/fine_barrow.glb,world3d,1
 "inside: Stable, barn and boat shed",fine_barrow_min,1.86,0.67,0.86,1228,assets/world3d/kit/fine_barrow_min.glb,world3d,1
 "inside: Stable, barn and boat shed",fine_boat,2.92,1.35,0.76,4606,assets/world3d/kit/fine_boat.glb,world3d,1
-"inside: Stable, barn and boat shed",home_saddle,0.76,0.83,1.38,1815,assets/world3d/kit/home_saddle.glb,world3d,1
-"inside: Stable, barn and boat shed",out_hay_bale,0.82,1.07,0.55,1250,assets/world3d/kit/out_hay_bale.glb,world3d,0
+"inside: Stable, barn and boat shed",home_saddle,0.76,0.83,1.38,1815,assets/world3d/kit/home_saddle.glb,world3d,2
+"inside: Stable, barn and boat shed",out_hay_bale,0.82,1.07,0.55,1250,assets/world3d/kit/out_hay_bale.glb,world3d,1
 "inside: Stable, barn and boat shed",out_hay_bale_min,0.82,1.07,0.54,561,assets/world3d/kit/out_hay_bale_min.glb,world3d,1
-"inside: Stable, barn and boat shed",out_hay_stack,1.25,1.19,1.37,1195,assets/world3d/kit/out_hay_stack.glb,world3d,1
+"inside: Stable, barn and boat shed",out_hay_stack,1.25,1.19,1.37,1195,assets/world3d/kit/out_hay_stack.glb,world3d,2
 "inside: Stable, barn and boat shed",out_net_pile,1.28,1.15,0.3,1696,assets/world3d/kit/out_net_pile.glb,world3d,0
 "inside: Stable, barn and boat shed",out_net_pile_min,1.28,1.15,0.34,848,assets/world3d/kit/out_net_pile_min.glb,world3d,1
 "inside: Stable, barn and boat shed",out_rope_bundle,0.74,0.78,0.26,1704,assets/world3d/kit/out_rope_bundle.glb,world3d,0
 "inside: Stable, barn and boat shed",out_rope_bundle_min,0.75,0.79,0.26,681,assets/world3d/kit/out_rope_bundle_min.glb,world3d,1
 "inside: Stable, barn and boat shed",out_stall,0.98,1.87,1.28,4233,assets/world3d/kit/out_stall.glb,world3d,0
 "inside: Stable, barn and boat shed",out_stall_min,0.98,1.87,1.28,2328,assets/world3d/kit/out_stall_min.glb,world3d,1
-"inside: Stable, barn and boat shed",out_trough_feed,0.72,1.5,0.78,1388,assets/world3d/kit/out_trough_feed.glb,world3d,1
-"inside: Stable, barn and boat shed",out_trough_water,1.45,0.75,0.51,1378,assets/world3d/kit/out_trough_water.glb,world3d,1
+"inside: Stable, barn and boat shed",out_trough_feed,0.72,1.5,0.78,1388,assets/world3d/kit/out_trough_feed.glb,world3d,2
+"inside: Stable, barn and boat shed",out_trough_water,1.45,0.75,0.51,1378,assets/world3d/kit/out_trough_water.glb,world3d,2
 "inside: Stable, barn and boat shed",yard_hay_bales,0.97,0.87,0.77,108,assets/world3d/kit/yard_hay_bales.glb,world3d,2
 "inside: Stable, barn and boat shed",yard_trough_out,0.97,0.51,0.44,86,assets/world3d/kit/yard_trough_out.glb,world3d,2
 "inside: Stable, barn and boat shed",st_net_rack,2.04,0.91,1.65,3158,assets/world3d/pieces/st_net_rack.glb,world3d,2
 "inside: Stable, barn and boat shed",st_net_rack_lo,2.05,0.93,1.67,701,assets/world3d/pieces/st_net_rack_lo.glb,world3d,0
-inside: Tables and desks,home_desk,1.12,0.58,1.03,696,assets/world3d/kit/home_desk.glb,world3d,2
-inside: Tables and desks,home_dining_table,1.77,0.84,0.77,828,assets/world3d/kit/home_dining_table.glb,world3d,2
+inside: Tables and desks,home_desk,1.12,0.58,1.03,696,assets/world3d/kit/home_desk.glb,world3d,3
+inside: Tables and desks,home_dining_table,1.77,0.84,0.77,828,assets/world3d/kit/home_dining_table.glb,world3d,3
 inside: Tables and desks,home_map_table,1.91,1.06,1.11,1712,assets/world3d/kit/home_map_table.glb,world3d,2
-inside: Tables and desks,home_nightstand,0.5,0.47,0.58,488,assets/world3d/kit/home_nightstand.glb,world3d,2
-inside: Tables and desks,home_sideboard,1.9,0.58,1.32,2406,assets/world3d/kit/home_sideboard.glb,world3d,2
+inside: Tables and desks,home_nightstand,0.5,0.47,0.58,488,assets/world3d/kit/home_nightstand.glb,world3d,3
+inside: Tables and desks,home_sideboard,1.9,0.58,1.32,2406,assets/world3d/kit/home_sideboard.glb,world3d,4
 inside: Tables and desks,home_washstand,0.7,0.72,1.71,618,assets/world3d/kit/home_washstand.glb,world3d,2
-inside: Tables and desks,long_table,0.83,3.88,0.81,376,assets/world3d/kit/long_table.glb,world3d,6
-inside: Tables and desks,low_table,0.61,1.11,0.46,172,assets/world3d/kit/low_table.glb,world3d,6
+inside: Tables and desks,long_table,0.83,3.88,0.81,376,assets/world3d/kit/long_table.glb,world3d,7
+inside: Tables and desks,low_table,0.61,1.11,0.46,172,assets/world3d/kit/low_table.glb,world3d,7
 inside: Tables and desks,side_table,1.8,0.81,0.77,172,assets/world3d/kit/side_table.glb,world3d,3
-inside: Tables and desks,small_table,0.88,0.87,0.77,184,assets/world3d/kit/small_table.glb,world3d,7
+inside: Tables and desks,small_table,0.88,0.87,0.77,184,assets/world3d/kit/small_table.glb,world3d,8
 inside: Tables and desks,table_gambling_m,1.45,1.44,1.02,1600,assets/world3d/kit/table_gambling_m.glb,world3d,1
 inside: Tables and desks,table_round_m,1.49,1.5,0.79,900,assets/world3d/kit/table_round_m.glb,world3d,1
 inside: Trade stations,home_brew_table,1.8,0.78,1.32,3248,assets/world3d/kit/home_brew_table.glb,world3d,1
-inside: Trade stations,home_grindstone,0.74,0.53,0.98,582,assets/world3d/kit/home_grindstone.glb,world3d,1
+inside: Trade stations,home_grindstone,0.74,0.53,0.98,582,assets/world3d/kit/home_grindstone.glb,world3d,2
 inside: Trade stations,home_wood_table,1.99,0.69,1.0,2236,assets/world3d/kit/home_wood_table.glb,world3d,1
-inside: Trade stations,home_workbench,1.75,0.81,0.95,1196,assets/world3d/kit/home_workbench.glb,world3d,1
+inside: Trade stations,home_workbench,1.75,0.81,0.95,1196,assets/world3d/kit/home_workbench.glb,world3d,2
 inside: Trade stations,home_workbench_min,1.76,0.81,0.95,717,assets/world3d/kit/home_workbench_min.glb,world3d,1
 inside: Trade stations,sn_anvil,0.77,0.6,0.84,316,assets/world3d/kit/sn_anvil.glb,world3d,1
 inside: Trade stations,sn_bellows,1.19,0.84,1.53,566,assets/world3d/kit/sn_bellows.glb,world3d,1
@@ -1954,6 +2002,7 @@ inside: Trade stations,yard_anvil_out,0.66,0.46,0.78,120,assets/world3d/kit/yard
 inside: Trade stations,yard_dye_vats,0.97,0.66,0.4,176,assets/world3d/kit/yard_dye_vats.glb,world3d,2
 inside: Trade stations,yard_quench_barrel,0.58,0.58,0.97,166,assets/world3d/kit/yard_quench_barrel.glb,world3d,2
 inside: Trade stations,yard_sawhorse,0.92,0.75,0.81,128,assets/world3d/kit/yard_sawhorse.glb,world3d,2
+inside: Trade stations,fa_churn,0.37,0.38,1.22,166,assets/world3d/pieces/fa_churn.glb,world3d,0
 inside: Trade stations,mi_smelter,1.88,1.77,1.71,1800,assets/world3d/pieces/mi_smelter.glb,world3d,0
 inside: Training and the pit,archery_target_m,1.54,1.3,1.61,887,assets/world3d/kit/archery_target_m.glb,world3d,2
 inside: Training and the pit,home_gate,1.02,0.29,1.04,610,assets/world3d/kit/home_gate.glb,world3d,1
@@ -1976,28 +2025,28 @@ inside: Weapons and armour,home_spear_wall,0.92,0.09,1.95,368,assets/world3d/kit
 inside: Weapons and armour,home_suit_leather,0.99,0.61,2.04,3140,assets/world3d/kit/home_suit_leather.glb,world3d,2
 inside: Weapons and armour,home_suit_plate,0.99,0.64,2.03,3142,assets/world3d/kit/home_suit_plate.glb,world3d,2
 inside: Weapons and armour,home_suit_steel,0.99,0.61,2.01,3142,assets/world3d/kit/home_suit_steel.glb,world3d,2
-inside: Weapons and armour,sn_blades,0.97,0.36,1.29,432,assets/world3d/kit/sn_blades.glb,world3d,2
+inside: Weapons and armour,sn_blades,0.97,0.36,1.29,432,assets/world3d/kit/sn_blades.glb,world3d,3
 inside: Weapons and armour,fw_shield,0.52,0.12,1.0,500,assets/world3d/pieces/fw_shield.glb,world3d,0
 inside: Weapons and armour,fw_shield_lo,0.49,0.12,0.92,150,assets/world3d/pieces/fw_shield_lo.glb,world3d,0
 inside: Weapons and armour,fw_tapestry,1.1,0.06,1.41,400,assets/world3d/pieces/fw_tapestry.glb,world3d,0
 inside: Weapons and armour,fw_tapestry_lo,0.94,0.06,1.41,362,assets/world3d/pieces/fw_tapestry_lo.glb,world3d,0
-"inside: Your hero's weapons and tools, for racks and walls",bardiche,0.36,0.08,1.7,649,assets/hero3d/items/bardiche.glb,world3d,12
-"inside: Your hero's weapons and tools, for racks and walls",battle_axe,0.23,0.06,0.75,650,assets/hero3d/items/battle_axe.glb,world3d,15
-"inside: Your hero's weapons and tools, for racks and walls",bow,0.37,0.09,1.39,650,assets/hero3d/items/bow.glb,world3d,25
-"inside: Your hero's weapons and tools, for racks and walls",dagger,0.12,0.02,0.35,650,assets/hero3d/items/dagger.glb,world3d,16
+"inside: Your hero's weapons and tools, for racks and walls",bardiche_t1,0.24,0.05,1.7,4080,assets/hero3d/items/bardiche_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",battle_axe_t1,0.29,0.06,0.75,1768,assets/hero3d/items/battle_axe_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",bow_t1,0.33,0.05,1.39,2970,assets/hero3d/items/bow_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",dagger_t1,0.11,0.02,0.33,3936,assets/hero3d/items/dagger_t1.glb,world3d,0
 "inside: Your hero's weapons and tools, for racks and walls",fishing_rod,0.18,0.05,2.0,650,assets/hero3d/items/fishing_rod.glb,world3d,16
-"inside: Your hero's weapons and tools, for racks and walls",mace,0.17,0.11,0.7,650,assets/hero3d/items/mace.glb,world3d,15
-"inside: Your hero's weapons and tools, for racks and walls",magic_staff,0.18,0.09,2.03,649,assets/hero3d/items/magic_staff.glb,world3d,3
+"inside: Your hero's weapons and tools, for racks and walls",mace_t1,0.19,0.19,0.7,2232,assets/hero3d/items/mace_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",magic_staff_t1,0.15,0.08,2.03,4952,assets/hero3d/items/magic_staff_t1.glb,world3d,0
 "inside: Your hero's weapons and tools, for racks and walls",pickaxe,0.46,0.08,0.84,650,assets/hero3d/items/pickaxe.glb,world3d,20
-"inside: Your hero's weapons and tools, for racks and walls",plate_shield,0.58,0.26,0.96,644,assets/hero3d/items/plate_shield.glb,world3d,2
-"inside: Your hero's weapons and tools, for racks and walls",quarterstaff,0.08,0.06,2.17,650,assets/hero3d/items/quarterstaff.glb,world3d,11
-"inside: Your hero's weapons and tools, for racks and walls",quiver,0.26,0.11,0.6,650,assets/hero3d/items/quiver.glb,world3d,14
+"inside: Your hero's weapons and tools, for racks and walls",plate_shield_t1,0.63,0.12,0.95,5436,assets/hero3d/items/plate_shield_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",quarterstaff_t1,0.06,0.04,2.17,748,assets/hero3d/items/quarterstaff_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",quiver_t1,0.23,0.12,0.61,1598,assets/hero3d/items/quiver_t1.glb,world3d,0
 "inside: Your hero's weapons and tools, for racks and walls",smith_hammer,0.16,0.08,0.4,650,assets/hero3d/items/smith_hammer.glb,world3d,9
-"inside: Your hero's weapons and tools, for racks and walls",spear,0.12,0.06,2.62,650,assets/hero3d/items/spear.glb,world3d,11
-"inside: Your hero's weapons and tools, for racks and walls",spell_focus,0.17,0.15,0.18,650,assets/hero3d/items/spell_focus.glb,world3d,10
-"inside: Your hero's weapons and tools, for racks and walls",spellbook,0.35,0.16,0.25,650,assets/hero3d/items/spellbook.glb,world3d,12
-"inside: Your hero's weapons and tools, for racks and walls",sword,0.28,0.05,0.95,650,assets/hero3d/items/sword.glb,world3d,24
-"inside: Your hero's weapons and tools, for racks and walls",wand,0.03,0.02,0.3,649,assets/hero3d/items/wand.glb,world3d,5
+"inside: Your hero's weapons and tools, for racks and walls",spear_t1,0.13,0.05,2.64,3860,assets/hero3d/items/spear_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",spell_focus_t1,0.09,0.07,0.15,164,assets/hero3d/items/spell_focus_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",spellbook_t1,0.4,0.28,0.24,444,assets/hero3d/items/spellbook_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",sword_t1,0.28,0.06,0.91,6264,assets/hero3d/items/sword_t1.glb,world3d,0
+"inside: Your hero's weapons and tools, for racks and walls",wand_t1,0.05,0.01,0.3,2220,assets/hero3d/items/wand_t1.glb,world3d,0
 "inside: Your hero's weapons and tools, for racks and walls",wood_axe,0.24,0.11,0.7,650,assets/hero3d/items/wood_axe.glb,world3d,3
 "inside: Your hero's weapons and tools, for racks and walls",wooden_shield,0.61,0.29,0.64,644,assets/hero3d/items/wooden_shield.glb,world3d,2
 mine and cave,mi_adit_frame,3.64,1.73,3.06,3460,assets/world3d/pieces/mi_adit_frame.glb,world3d,2
@@ -2005,8 +2054,8 @@ mine and cave,mi_bat,0.71,0.16,0.11,324,assets/world3d/pieces/mi_bat.glb,world3d
 mine and cave,mi_crack_1,0.62,0.04,0.61,96,assets/world3d/pieces/mi_crack_1.glb,world3d,1
 mine and cave,mi_crack_2,0.82,0.04,0.68,180,assets/world3d/pieces/mi_crack_2.glb,world3d,1
 mine and cave,mi_crack_3,1.02,0.05,0.97,240,assets/world3d/pieces/mi_crack_3.glb,world3d,1
-mine and cave,mi_crystal_wall_a,0.55,0.54,0.44,110,assets/world3d/pieces/mi_crystal_wall_a.glb,world3d,0
-mine and cave,mi_crystal_wall_b,0.55,0.54,0.44,110,assets/world3d/pieces/mi_crystal_wall_b.glb,world3d,0
+mine and cave,mi_crystal_wall_a,0.55,0.54,0.44,110,assets/world3d/pieces/mi_crystal_wall_a.glb,world3d,1
+mine and cave,mi_crystal_wall_b,0.55,0.54,0.44,110,assets/world3d/pieces/mi_crystal_wall_b.glb,world3d,1
 mine and cave,mi_decline,1.32,1.56,1.72,2696,assets/world3d/pieces/mi_decline.glb,world3d,0
 mine and cave,mi_mine_beam,2.58,0.94,2.59,898,assets/world3d/pieces/mi_mine_beam.glb,world3d,0
 mine and cave,mi_mine_cart,1.46,0.74,0.99,1498,assets/world3d/pieces/mi_mine_cart.glb,world3d,0
@@ -2022,28 +2071,28 @@ mine and cave,mi_rock_debris,1.58,1.6,1.11,2399,assets/world3d/pieces/mi_rock_de
 mine and cave,mi_rock_rim_a,1.51,0.65,0.92,400,assets/world3d/pieces/mi_rock_rim_a.glb,world3d,1
 mine and cave,mi_rock_rim_b,1.56,0.62,0.79,400,assets/world3d/pieces/mi_rock_rim_b.glb,world3d,1
 mine and cave,mi_rock_rim_c,1.42,0.61,0.87,405,assets/world3d/pieces/mi_rock_rim_c.glb,world3d,1
-mine and cave,mi_rock_scree_a,0.73,1.05,0.14,159,assets/world3d/pieces/mi_rock_scree_a.glb,world3d,1
-mine and cave,mi_rock_scree_b,1.07,0.96,0.11,153,assets/world3d/pieces/mi_rock_scree_b.glb,world3d,1
-mine and cave,mi_rock_stalag_a,0.67,0.57,1.08,406,assets/world3d/pieces/mi_rock_stalag_a.glb,world3d,1
-mine and cave,mi_rock_stalag_b,0.63,0.58,0.92,408,assets/world3d/pieces/mi_rock_stalag_b.glb,world3d,1
+mine and cave,mi_rock_scree_a,0.73,1.05,0.14,159,assets/world3d/pieces/mi_rock_scree_a.glb,world3d,2
+mine and cave,mi_rock_scree_b,1.07,0.96,0.11,153,assets/world3d/pieces/mi_rock_scree_b.glb,world3d,2
+mine and cave,mi_rock_stalag_a,0.67,0.57,1.08,406,assets/world3d/pieces/mi_rock_stalag_a.glb,world3d,2
+mine and cave,mi_rock_stalag_b,0.63,0.58,0.92,408,assets/world3d/pieces/mi_rock_stalag_b.glb,world3d,2
 mine and cave,mi_tunnel_mouth,1.44,1.32,1.67,2276,assets/world3d/pieces/mi_tunnel_mouth.glb,world3d,0
-mountain,mk_boulder_a,2.14,1.51,1.39,285,assets/world3d/pieces/mk_boulder_a.glb,world3d,6
+mountain,mk_boulder_a,2.14,1.51,1.39,285,assets/world3d/pieces/mk_boulder_a.glb,world3d,7
 mountain,mk_boulder_a_lo,2.08,1.45,1.42,46,assets/world3d/pieces/mk_boulder_a_lo.glb,world3d,0
-mountain,mk_boulder_b,2.1,1.17,1.45,285,assets/world3d/pieces/mk_boulder_b.glb,world3d,6
+mountain,mk_boulder_b,2.1,1.17,1.45,285,assets/world3d/pieces/mk_boulder_b.glb,world3d,7
 mountain,mk_boulder_b_lo,2.08,1.07,1.54,47,assets/world3d/pieces/mk_boulder_b_lo.glb,world3d,0
-mountain,mk_boulder_c,1.0,0.83,1.01,227,assets/world3d/pieces/mk_boulder_c.glb,world3d,6
+mountain,mk_boulder_c,1.0,0.83,1.01,227,assets/world3d/pieces/mk_boulder_c.glb,world3d,7
 mountain,mk_boulder_c_lo,0.86,0.8,1.06,38,assets/world3d/pieces/mk_boulder_c_lo.glb,world3d,0
-mountain,mk_boulder_d,0.74,0.51,0.73,189,assets/world3d/pieces/mk_boulder_d.glb,world3d,5
+mountain,mk_boulder_d,0.74,0.51,0.73,189,assets/world3d/pieces/mk_boulder_d.glb,world3d,6
 mountain,mk_boulder_d_lo,0.69,0.46,0.72,31,assets/world3d/pieces/mk_boulder_d_lo.glb,world3d,0
-mountain,mk_buttress_a,9.09,10.47,10.08,2106,assets/world3d/pieces/mk_buttress_a.glb,world3d,3
+mountain,mk_buttress_a,9.09,10.47,10.08,2106,assets/world3d/pieces/mk_buttress_a.glb,world3d,4
 mountain,mk_buttress_a_lo,8.81,10.37,9.97,413,assets/world3d/pieces/mk_buttress_a_lo.glb,world3d,0
-mountain,mk_buttress_b,8.99,9.72,12.21,2101,assets/world3d/pieces/mk_buttress_b.glb,world3d,3
+mountain,mk_buttress_b,8.99,9.72,12.21,2101,assets/world3d/pieces/mk_buttress_b.glb,world3d,4
 mountain,mk_buttress_b_lo,8.64,9.47,12.09,436,assets/world3d/pieces/mk_buttress_b_lo.glb,world3d,0
-mountain,mk_outcrop_a,5.68,5.43,4.5,1440,assets/world3d/pieces/mk_outcrop_a.glb,world3d,5
+mountain,mk_outcrop_a,5.68,5.43,4.5,1440,assets/world3d/pieces/mk_outcrop_a.glb,world3d,6
 mountain,mk_outcrop_a_lo,5.46,5.48,4.47,296,assets/world3d/pieces/mk_outcrop_a_lo.glb,world3d,0
 mountain,mk_peak_a,12.27,10.72,14.3,2343,assets/world3d/pieces/mk_peak_a.glb,world3d,1
 mountain,mk_peak_a_lo,11.99,10.76,14.56,552,assets/world3d/pieces/mk_peak_a_lo.glb,world3d,0
-mountain,mk_rubble_a,2.0,0.72,0.43,261,assets/world3d/pieces/mk_rubble_a.glb,world3d,5
+mountain,mk_rubble_a,2.0,0.72,0.43,261,assets/world3d/pieces/mk_rubble_a.glb,world3d,6
 mountain,mk_rubble_a_lo,1.96,0.72,0.45,45,assets/world3d/pieces/mk_rubble_a_lo.glb,world3d,0
 mountain,mo_crag_a,6.11,2.74,9.84,1205,assets/world3d/pieces/mo_crag_a.glb,world3d,0
 mountain,mo_crag_a_lo,6.02,2.67,9.96,431,assets/world3d/pieces/mo_crag_a_lo.glb,world3d,0
@@ -2127,15 +2176,15 @@ source file,Market Stall 2 - Empty,0.88,0.99,0.5,256034,assets/models/market/Mar
 "street, yard and wild",st_campfire_out,1.22,1.16,0.18,1792,assets/world3d/pieces/st_campfire_out.glb,world3d,1
 "street, yard and wild",st_campfire_out_lo,1.08,1.01,0.18,683,assets/world3d/pieces/st_campfire_out_lo.glb,world3d,0
 "street, yard and wild",st_cart,2.03,1.24,0.84,5214,assets/world3d/pieces/st_cart.glb,world3d,2
-"street, yard and wild",st_cart_lo,2.04,1.24,0.85,1160,assets/world3d/pieces/st_cart_lo.glb,world3d,0
+"street, yard and wild",st_cart_lo,2.04,1.24,0.85,1160,assets/world3d/pieces/st_cart_lo.glb,world3d,1
 "street, yard and wild",st_cave,5.82,3.36,3.36,3151,assets/world3d/pieces/st_cave.glb,world3d,1
 "street, yard and wild",st_cave_lo,5.82,3.33,3.37,721,assets/world3d/pieces/st_cave_lo.glb,world3d,0
-"street, yard and wild",st_chest,0.95,0.67,0.61,3099,assets/world3d/pieces/st_chest.glb,world3d,2
+"street, yard and wild",st_chest,0.95,0.67,0.61,3099,assets/world3d/pieces/st_chest.glb,world3d,3
 "street, yard and wild",st_chest_lo,0.95,0.66,0.6,711,assets/world3d/pieces/st_chest_lo.glb,world3d,0
 "street, yard and wild",st_chest_open,0.95,0.9,1.0,3595,assets/world3d/pieces/st_chest_open.glb,world3d,1
 "street, yard and wild",st_chest_open_lo,0.95,0.9,0.98,771,assets/world3d/pieces/st_chest_open_lo.glb,world3d,0
 "street, yard and wild",st_coop,1.34,1.5,1.46,2076,assets/world3d/pieces/st_coop.glb,world3d,3
-"street, yard and wild",st_coop_lo,1.34,1.49,1.46,388,assets/world3d/pieces/st_coop_lo.glb,world3d,0
+"street, yard and wild",st_coop_lo,1.34,1.49,1.46,388,assets/world3d/pieces/st_coop_lo.glb,world3d,1
 "street, yard and wild",st_crates,1.46,1.03,1.18,7774,assets/world3d/pieces/st_crates.glb,world3d,2
 "street, yard and wild",st_crates_lo,1.45,1.02,1.18,1702,assets/world3d/pieces/st_crates_lo.glb,world3d,1
 "street, yard and wild",st_dirt_pile,1.79,1.8,0.68,2535,assets/world3d/pieces/st_dirt_pile.glb,world3d,3
@@ -2189,7 +2238,7 @@ source file,Market Stall 2 - Empty,0.88,0.99,0.5,256034,assets/models/market/Mar
 "street, yard and wild",st_outhouse_lo,1.38,1.66,2.3,854,assets/world3d/pieces/st_outhouse_lo.glb,world3d,0
 "street, yard and wild",st_rail_straight,0.61,1.0,0.09,499,assets/world3d/pieces/st_rail_straight.glb,world3d,0
 "street, yard and wild",st_rail_straight_lo,0.56,1.0,0.08,113,assets/world3d/pieces/st_rail_straight_lo.glb,world3d,0
-"street, yard and wild",st_rock_pile_a,1.61,1.2,0.22,4400,assets/world3d/pieces/st_rock_pile_a.glb,world3d,3
+"street, yard and wild",st_rock_pile_a,1.61,1.2,0.22,4400,assets/world3d/pieces/st_rock_pile_a.glb,world3d,4
 "street, yard and wild",st_rock_pile_a_lo,1.61,1.19,0.22,1978,assets/world3d/pieces/st_rock_pile_a_lo.glb,world3d,0
 "street, yard and wild",st_rope_bundle,0.74,0.78,0.26,1704,assets/world3d/pieces/st_rope_bundle.glb,world3d,3
 "street, yard and wild",st_rope_bundle_lo,0.77,0.75,0.25,409,assets/world3d/pieces/st_rope_bundle_lo.glb,world3d,0

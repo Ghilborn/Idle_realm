@@ -28,10 +28,10 @@ def rooms(S, preview):
     hearth(S, 5.36, 2.05, 'E', .95, preview)
     with part('in_furniture'):
         own(S, 'home_stove', .92, 3.35, 'E', scale=.92, tag='stove'), own(S, 'home_hutch', F + .32, 4.62, 'E', scale=(.95, 1, 1), tag='shelf'), own(S, 'home_kitchen_table', 2.85, 4.45, 'S', scale=.86, tag='table'), f.barrel(S, (3, 0), at=(3.65, .75)), own(S, 'home_basket_greens', 3.7, 1.55, scale=1.0, plan=False)
-        own(S, 'home_sideboard', 7.05, .72, 'S', tag='shelf'), f.chest(S, (9, 0), 'S', 0, 0, (.1, .15)), f.round_table(S, (7, 2), chairs='WES', out=.90)
+        own(S, 'home_sideboard', 7.05, .72, 'S', tag='shelf'), f.chest(S, (9, 0), 'S', 0, 0, (.1, .15)), f.round_table(S, (7, 3), chairs='WES', out=.90)
         own(S, 'home_armchair', 5.95, 6.5, 'E', tint=(1.1, .80, .62)), f.low_table(S, (5, 7), off=(.35, .1), size=(.60, .75)), own(S, 'fine_bench', 10.35, 7.0, 'W', tint=(1.1, .8, .7)), own(S, 'home_potted_tree', 10.05, 8.8, scale=.9)
     with part('in_props'):
-        c.rug(8.0, 7.2, 2.2, 1.7, tint=(.62, .34, .26), edge=(.34, .26, .16)), S.piece('carpet', (7, 7), (2, 1)), place('bowl', 7.8, .82, 2.85), place('bread', 8.2, .82, 3.1), c.candle(S, 8.0, .82, 3.25, 28), place('books', 5.85, .46, 7.5, 20), c.candle(S, 5.85, .46, 7.75, 22)
+        c.rug(8.0, 7.2, 2.2, 1.7, tint=(.62, .34, .26), edge=(.34, .26, .16)), S.piece('carpet', (7, 7), (2, 1)), place('bowl', 7.8, .82, 3.85), place('bread', 8.2, .82, 4.1), c.candle(S, 8.0, .82, 4.25, 28), place('books', 5.85, .46, 7.5, 20), c.candle(S, 5.85, .46, 7.75, 22)
         hung('home_herb_rail', 'E', F, 2.6 - .1, -.1), o.wall_lamp(S, 'x', F, 4.0, 1.95, 28), o.wall_lamp(S, 'z', F, 2.6, 1.95, 26), o.wall_lamp(S, 'z', F, 8.6, 1.95, 28), o.wall_lamp(S, 'x', XA + F, 8.4, 1.95, 28), fa.mat(7.5, 9.0, 1.3, .9)
         c.picture('x', XA + F + .02, 6.5, 1.62, .75, .55, M.canvas.tinted(1.2, 1.05, .8))
 

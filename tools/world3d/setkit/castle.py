@@ -342,13 +342,18 @@ def moved(S, dx, dz):
     """Whatever is built inside stands dx, dz cells further east and south: a finished room in another place of another castle."""
     import bpy
     import numpy as np
-    from .core import LAMPS, PARTS, P
-    was = {n: len(p.v) for n, p in PARTS.items()}
+    from .core import LAMPS, PARTS, P, SLABS, THINGS
+    was, told = {n: len(p.v) for n, p in PARTS.items()}, (len(THINGS), len(SLABS))
     lights, count = set(bpy.data.objects), (len(LAMPS), len(S.fxs), len(S.props), [len(q['furniture']) for q in S.floors])
     yield
     for n, p in PARTS.items():
         for j in range(was.get(n, 0), len(p.v)):
             p.v[j] = p.v[j] + np.array((dx, 0, dz))
+    for t in THINGS[told[0]:]:                                       # (what set_fit.py reads)
+        t[5], t[6] = np.asarray(t[5]) + (dx, 0, dz), np.asarray(t[6]) + (dx, 0, dz)
+    for q in SLABS[told[1]:]:
+        a, b = (dz, dx) if q[1] == 'z' else (dx, dz)
+        q[2], q[3], q[4], q[7] = q[2] + a, q[3] + b, q[4] + b, [[u + b, v + b, *w] for u, v, *w in q[7]]
     for ob in set(bpy.data.objects) - lights:
         if ob.type == 'LIGHT':
             ob.location = ob.location + __import__('mathutils').Vector(P(dx, 0, dz))

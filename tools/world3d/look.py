@@ -58,6 +58,13 @@ cam.rotation_euler = (math.radians(60), 0, math.radians(45))
 back = Vector((.6124, -.6124, .5))
 S.render.resolution_x, S.render.resolution_y = (int(v) for v in O.get('size', '540x960').split('x'))
 S.render.engine = 'CYCLES'
+if 'gpu' in O:                                       # on the graphics card: two pictures on the processor and one here go side by side
+    pr = bpy.context.preferences.addons['cycles'].preferences
+    pr.compute_device_type = 'CUDA'
+    pr.get_devices()
+    for q in pr.devices:
+        q.use = q.type == 'CUDA'
+    S.cycles.device = 'GPU'
 S.cycles.samples, S.cycles.use_denoising = int(O.get('spp', 16)), True
 S.cycles.max_bounces, S.cycles.diffuse_bounces, S.cycles.glossy_bounces = 5, 4, 1
 S.cycles.sample_clamp_indirect = 4

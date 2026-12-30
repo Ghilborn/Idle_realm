@@ -299,6 +299,7 @@ Approved as they are, drawn by the older kit: barn, stables, fighting pit, jail 
 | A sliver of orange light at an outer corner | A gap between two outside faces | Let one run 0.3 further |
 | Orange light through the roof | Boards facing down were dropped | Put a closed face under the slates |
 | Orange specks on the roof at night | Room light in the margins of the stored light | `--clean` |
+| "MAX_MESH_SURFACES" at the import, stones missing | A part with more than 256 tints | `one_surface.py` (part of `build_set.py --bake` since 29 December) |
 | A model hangs through a wall | Scale over 1.1 in a corner | Make it smaller, look from outside too |
 | "wears more than one picture" | It uses the library's surfaces | `bring()` in place of `place()` |
 | A room nobody reaches | Furniture or a bench in front of the doorway, on either side | `set_reach.py`, then move it |

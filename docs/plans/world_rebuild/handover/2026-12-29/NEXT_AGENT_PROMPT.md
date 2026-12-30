@@ -26,5 +26,13 @@ Rules:
 - Show me one building at a time, as one 1080x1920 picture (street, ground floor, upstairs), in the finished look of my approved taverns; go on only after my yes. Never a PDF or a text file. Give an honest score, the biggest weakness, and say plainly what you have not tested.
 - Check my usage as you go and tell me when it runs short. Keep slow commands short.
 
-The three castles are approved: finish them first (BUILDINGS.md part 10; the hand-over says how far they are). New pieces come from the asset list first; anything new goes into it. Tests come at the very end. Then ask me which building is next.
+Usage: work until my weekly usage is at 98%, then stop and update the project plan, the task board, the hand-over and this prompt for the next agent.
+
+Where it stands: the taverns and the three castles are approved, with their final light, and new cities pick one of the three castles. Spells, weather and the swamp cave are in the game. The corrupted oasis is on hold: don't work on it. All of it is on this PC only. The commits that are not pushed also hold rooms I have not approved, so ask me before you push.
+
+Start like this:
+1. Tell me in a few lines what you found and whether it matches the hand-over.
+2. Work through "Left on the castles" in the hand-over. The look I approved must not change.
+3. Ask me which building is next (BUILDINGS.md part 11 lists them with my words). Take its pieces from the catalogue first: docs/plans/world_rebuild/assets/INTERIOR.md. Every new asset made for a building is added to it.
+The town, game and phone tests come together at the very end.
 ```

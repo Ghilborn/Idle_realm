@@ -135,6 +135,6 @@ Idea: each refused building gets a drawn ground plan of a fixed size in `data/wo
 ## Evening of 29 December: the farmhouse
 
 - Only taverns and castles are approved (the owner's newest word). Everything else is made again, one at a time.
-- `farmhouse_yard` (`tools/world3d/sets/farmhouse_yard.py`, new kit file `setkit/farm.py`): version 1 shown, waits for the yes; `waits` is true, no town takes it. REACH PASS, gate PASS without light and critic. Not made yet: back plan, final light, pictures in the engine.
+- `farmhouse_yard` (`tools/world3d/sets/farmhouse_yard.py`, new kit file `setkit/farm.py`): version 1 approved ("Yes approved"); `waits` stays true until part 10 of `BUILDINGS.md` is done. REACH PASS, gate PASS without light and critic. Not made yet: back plan, final light, pictures in the engine.
 - New pieces `fa_churn`, `fa_cradle`, `fa_ham`, `fa_straw_mat`: `tools/world3d/pieces/farm_in.py` is written; bake them, add their rows to `interior.csv` and write the list again when no other bake runs.
 - Castles: new final light for all three (less empty space in the light map; `castle_towers` has thinner furniture upstairs). Compare with the pictures from before, then commit; when a castle looks different, keep the old light.

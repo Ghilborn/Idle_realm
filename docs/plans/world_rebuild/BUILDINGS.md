@@ -271,7 +271,7 @@ State of 29 December 2026. The words are the owner's.
 |---|---|
 | Manor | Needs subrooms, bed should be in a bedroom |
 | Villa | Needs subrooms. Separate bedroom |
-| Farmhouse (`farmhouse_yard.py`, version 1 shown 29 December, waits for the yes) | Needs subrooms; a really bad layout and decorations |
+| Farmhouse (`farmhouse_yard.py`, version 1 approved 29 December; still to finish, part 10) | Needs subrooms; a really bad layout and decorations |
 | Alchemist | Cauldron along walls. Too many repeating assets |
 | Tailor | Large display tables with clothes, spinning wheel |
 | Bowyer | Target is facing towards wall, needs display tables with bows, no melee weapons. Subroom for bedrooms |
@@ -295,7 +295,7 @@ State of 29 December 2026. The words are the owner's.
 | Fighting pit | An open air pit with fences, no house |
 | Smithy, general store | Made again in the finished look; words of 28 December in `handover/2026-12-27/OWNER_ANSWERS.md` |
 
-**Only the taverns and castles are approved** (the owner, 29 December, evening: "Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time."). An older yes to one of the others no longer counts. The owner picks which comes next: ask.
+**Only the taverns, the castles and the farmhouse are approved** (the owner, 29 December, evening: "Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time."). An older yes to one of the others no longer counts. The owner picks which comes next: ask.
 
 ## 12. Mistakes already made
 

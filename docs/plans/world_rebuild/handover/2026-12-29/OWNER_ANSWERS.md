@@ -107,3 +107,5 @@
 **What the third round approved (29 Dec, evening, confirmed):** "S3-26 stables, S3-30 barns, S3-21 jail (one floor), S3-29 temple (one floor), S3-36 fighting pit: I approved these on 29 December, third round. The other buildings in S3-21, S3-26 and S3-30 are still to be made." "S3-15, inns: removed from the game, taverns are the inns. No more work on them." "S3-25, jeweler: removed from the game. Scribe, hospital and parlour house are still to be made."
 
 **Only taverns and castles are approved (29 Dec, evening, the newest word; it holds over the third round and the entry above):** "Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time." "Don't wait for bakes to finish, continue working while those happen. What's next". Begun: the farmhouse.
+
+**Farmhouse (29 Dec, evening, version 1, `farmhouse_yard`):** "Yes approved. Is baking necessary? What does it do"

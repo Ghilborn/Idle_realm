@@ -77,7 +77,7 @@ def store(S, g):
         S.piece('hatch', (8, 4), (1, 1), 'S')
     with part('in_props'):
         o.wall_lamp(S, 'z', F, 8.55, 2.2 - .1, 28), o.wall_lamp(S, 'x', 6.72, 2.2, 1.85, 24)
-        place('fine_ladder', 10.45, 0, 1.05, 'W')
+        place('fine_ladder', 10.38, 0, .72, 'S')
 
 
 def outside_(S, g):

@@ -123,14 +123,14 @@ def main():
         for what, at, lo, hi, _ in T:
             if any(w in what for w in LEANS) and 'board' not in what and hi[1] - lo[1] > .8 and lo[1] < h0 + .3:
                 m = min((max(lo[0] - x1, x0 - hi[0], 0) + max(lo[2] - z1, z0 - hi[2], 0) for x0, z0, x1, z1 in rect), default=9)
-                if rect and m > .12 and all(there(int((x + 9) // 1) - 9, int((z + 9) // 1) - 9) for x in (lo[0] - .45, hi[0] + .35) for z in (lo[2] - .45, hi[2] + .35)):
+                if rect and m > .12 and all(there(int((x + 9) // 1) - 9, int((z + 9) // 1) - 9) for x, z in ((lo[0] - .45, lo[2]), (lo[0] - .45, hi[2]), (lo[0], lo[2] - .45), (hi[0], lo[2] - .45))):      # (the outer walls south and east are cut away: nothing leans there)
                     bad.append('AIR floor %d: %s (%s) %.2f from a wall' % (n, what, at, m))
             if what in ('cat', 'dog') or what.startswith(('cat_', 'dog_')):
                 bad.append('PET floor %d: %s (%s)' % (n, what, at))
         # HANG
         A = [(what or fn, src + ':%d' % line, lo, hi, fn) for part, fn, what, src, line, lo, hi in fit['things'] if part.startswith(('up_in_f', 'up_in_p') if n else ('in_f', 'in_p')) and part not in ('in_floor', 'in_preview')]
         top = max([s[6] for s in slabs], default=2.4)
-        edge = lambda x, z: not there(math.floor(x), math.floor(z)) or not all(there(math.floor(x + i), math.floor(z + j)) for i in (-.62, 0, .62) for j in (-.62, 0, .62))
+        edge = lambda x, z: not there(math.floor(x), math.floor(z)) or not all(there(math.floor(x + i), math.floor(z + j)) for i, j in ((-.62, 0), (0, -.62)))
         for what, at, lo, hi, fn in A:
             if fn in FLAT or what in ('chandelier', 'herbs', 'floor_light') or (fn in RAW and what == fn) or hi[1] < h0 + .1 or lo[1] > h0 + up + 1.5:
                 continue

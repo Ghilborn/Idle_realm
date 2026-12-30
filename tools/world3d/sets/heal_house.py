@@ -45,7 +45,7 @@ def ward(S, g):
         for x in (4.62, 6.62):
             place('home_folding_screen', x, 0, 1.30, 'E', WHITE, scale=1.0)
         sickbed(S, (0, 4), (2, 1), 1.30, 4.62, 'E')
-        linen(S, (2, 0), 2.55, .58), own(S, 'home_washstand', 8.65, .85, scale=.80), own(S, 'home_folding_screen', 1.4, 3.55, 'S', scale=1.0, tint=WHITE, plan=False)
+        own(S, 'home_washstand', 8.65, .85, scale=.80), own(S, 'home_folding_screen', 1.4, 3.55, 'S', scale=1.0, tint=WHITE, plan=False)
         own(S, 'home_dining_table', 7.95, 5.62, 'S', scale=1.0), own(S, 'fine_brazier', .85, 5.55, scale=.9)
     with part('in_props'):
         bandages(7.4, .84, 5.6), place('jug', 8.2, .84, 5.5), place('bowl', 7.95, .84, 5.75), place('bottle_wicker', 8.55, .84, 5.6)
@@ -92,7 +92,7 @@ def upstairs(S, g):
         f.chest(S, (8, 9), 'W', fl, 1, (.1, -.1)), own(S, 'home_desk', 4.95, 8.35, 'E', h=fl, floor=1, scale=.95), f.stool(S, (6, 8), fl, 1, (-.2, -.1))
         # a quiet room for the very ill at the east, the linen landing
         sickbed(S, (11, 0), (1, 2), 11.62, 1.30, fl=fl, floor=1), own(S, 'home_nightstand', 12.75, .62, h=fl, floor=1), f.armchair(S, (12, 3), 'W', fl, 1, off=(.0, .0), turn=-10), own(S, 'home_washstand', 10.35, .85, h=fl, floor=1, scale=.76), f.chest(S, (12, 5), 'W', fl, 1, (.1, .05))
-        linen(S, (3, 0), 3.32, .58, fl, 1), linen(S, (4, 0), 4.42, .58, fl, 1), f.bookshelf(S, (7, 0), 'S', fl, 1, along=.1), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.1)), f.low_table(S, (2, 4), fl, 1, off=(-.3, .3)), own(S, 'home_potted_tree', 8.55, 1.05, h=fl, floor=1, scale=.9)
+        linen(S, (3, 0), 3.32, .58, fl, 1), linen(S, (5, 0), 5.42, .58, fl, 1), f.bookshelf(S, (7, 0), 'S', fl, 1, along=.1), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.1)), f.low_table(S, (2, 4), fl, 1, off=(-.3, .3)), own(S, 'home_potted_tree', 8.55, 1.05, h=fl, floor=1, scale=.9)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((6.5, 8.75, 2.4, 1.3, (.40, .56, .52), (.26, .28, .24)), (5.0, 3.0, 3.2, 1.3, (.76, .56, .36), (.30, .22, .13)), (11.4, 3.6, 1.8, 1.2, (.46, .52, .66), (.24, .24, .28))):
             c.rug(x, z, w, d, fl + .015, tint, edge)

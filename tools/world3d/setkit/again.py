@@ -7,7 +7,7 @@ The plan: the main house lies along the back, x 0 to W, z 0 to ZB, its ridge run
 XA = 0: the wing at the west (an L); XB = W: at the east; between: a T. No wing: wing=None, ZB = D. Only a gable to the street: ZB = 0 and wing=(0, W)."""
 import math
 import numpy as np
-from . import castle as k, clutter as c, farm as fa, furniture as f, outside as o
+from . import castle as k, clutter as c, core, farm as fa, furniture as f, outside as o
 from .bring import bring, building, own
 from .build import beam, box, door_leaf, flags, flat, lathe, obox, planks, ridge, rock, slope, stone_block, stones, timber_wall, tube, window
 from .core import CANDLE, M, R, lamp, part
@@ -34,7 +34,7 @@ for _n, _m in (('slate', M.slate), ('tile', M.clay_tile), ('shingle', M.shingle)
 
 class House:
     def __init__(g, S, W, D, ZB=None, wing=None, H=2.6, roof='slate', tint=None, wall='stone', stone=None, lime=None, wood=None, gable='boards', pitch=1.10, wpitch=None, back=None, door=(2.5, 'wing'), upper=False, shutter=(.50, .60, .60)):
-        """back: how high the eaves stand at the back (an attic over the stair needs 1.7 above H). door: its middle and where: 'wing' or 'main' (the wall that looks south)."""
+        """back: no longer used (the rooms upstairs are drawn with level walls, the roof is even on both sides). door: its middle and where: 'wing' or 'main' (the wall that looks south)."""
         g.S, g.W, g.D, g.H = S, W, D, H
         g.ZB = D if ZB is None else ZB
         g.XA, g.XB = wing or (0, 0)
@@ -45,7 +45,7 @@ class House:
         g.thatched = roof == 'thatch'
         g.FOOT, g.RZ = H + .12, g.ZB / 2
         g.TOP = g.FOOT + pitch * (g.RZ + .48)
-        g.BE = back if back is not None else g.FOOT                     # the eaves at the back
+        g.BE = g.FOOT                                                   # the eaves at the back: as low as in front, or the gable looks lopsided (the owner, 30 December)
         g.RX, g.HALF, g.GZ = (g.XA + g.XB) / 2, (g.XB - g.XA) / 2 + .48, D + .02
         g.WTOP = g.FOOT + (wpitch or pitch) * g.HALF
         if g.main_ and g.wing_:
@@ -73,18 +73,60 @@ class House:
 
     def cell(g, x, z):
         inside = (lambda x, z: 0 < x < g.W - 1 and 0 < z < g.ZB - 1 or g.wing_ and g.XA < x < g.XB - 1 and (0 if not g.main_ else g.ZB - 2) < z < g.D - 1)
-        there = z < g.ZB or g.wing_ and g.XA <= x < g.XB
+        there = z < g.ZB or g.wing_ and z < g.D and g.XA <= x < g.XB
         return '.' if inside(x, z) else '#' if there else ' '
 
     # --- inside: floors and walls ---------------------------------------------------------------------------------------
-    def wall(g, ax, line, a, b, door=None, look='plaster', tint=(1.05, .95, .80), high=2.42, wood=None, to=None):
+    def wall(g, ax, line, a, b, door=None, look='plaster', tint=(1.05, .95, .80), high=None, wood=None, to=None):
         """An inner wall in a row ('z') or a column ('x') of cells, from cell a to cell b; door: the cell of its doorway. Marks the plan, too."""
-        g.partitions.append((ax, line, a, b, door, look, tint, high, wood or FRAME))
+        g.partitions.append((ax, line, a, b, door, look, tint, high or g.H, wood or FRAME))       # as high as the outer walls
         for u in range(a, b + 1):
             z, x = (line, u) if ax == 'z' else (u, line)
             g.S.solid[z][x] = '#' if u != door else '.'
         if door is not None:
             g.S.room_door((door, line) if ax == 'z' else (line, door), to or ((door, line + 1) if ax == 'z' else (line + 1, door)))
+
+    def _span(g, walls, i, off):
+        """From where to where the inner wall walls[i] is drawn, so that every room is shut: up to the wall it meets, or over the cut front wall.
+        Gives (u0, u1, post at u0, post at u1, fillers); fillers: (ax, at, from, to) the pieces missing at the inner corners of an L or a T."""
+        ax, line, a, b = walls[i][:4]
+        cell = lambda u: g.cell(line, u) if ax == 'x' else g.cell(u, line)
+        cross = [w[1] for w in walls if w[0] != ax and w[2] - 1 <= line <= w[3] + 1]
+        fill, p0, p1 = [], False, False
+        if a == 0:
+            u0 = F
+        elif any(L in (a - 1, a) for L in cross):
+            u0 = next(L for L in cross if L in (a - 1, a)) + off - .12
+        elif ax == 'z' and a in (g.XA, g.XA + 1) and g.XA > 0:
+            u0 = g.XA + (F if line >= g.ZB - 1 else .02)
+        else:
+            u0, p0 = a + .46, True
+        if ax == 'z' and a in (g.XA, g.XA + 1) and g.XA > 0 and line < g.ZB - 1:      # as far as the wing's west wall, which comes up to it
+            u0, p0 = g.XA + .02, False
+        n = b + 1
+        if any(L in (b, n) for L in cross):
+            u1 = next(L for L in cross if L in (b, n)) + off
+        elif cell(n) == ' ':                                   # over the front wall that is cut away
+            u1, p1 = n - .02, True
+        elif ax == 'x' and g.wing_ and g.main_ and line == g.XA and n == g.ZB:      # on into the wing's west wall, which stands a little further west
+            u1, p1 = g.ZB - .26, True
+            fill.append(('z', u1, g.XA + F - .04, g.XA + off))
+        elif ax == 'x' and g.wing_ and g.main_ and g.XA < line < g.XB - 1 and a < g.ZB - 1 and n in (g.ZB, g.ZB + 1) and g.XB < g.W:
+            u1 = g.ZB - .28
+            fill.append(('z', u1, line + off - .10, g.XB - .02))
+        elif cell(n) == '#':
+            u1, p1 = (n + 1 if cell(n + 1) == ' ' else n) - .02, True
+        else:
+            u1, p1 = b + .72, True
+        return u0, u1, p0, p1, fill
+
+    def _west(g, walls, off):
+        """Where the wing's west wall begins: at the inner wall that stands before it, or at the main house's front."""
+        lines = [w[1] + off for w in walls if w[0] == 'z' and w[2] in (g.XA, g.XA + 1) and w[1] < g.ZB - 1]
+        return min(lines + [g.ZB - .28])
+
+    def end(g, x, z, high, stone=None, wide=.33):
+        wall_end(x, z, high, stone if stone is not None else g.dress in ('stone', 'castle'), wide)
 
     def inside(g, looks=(), look='plaster', tint=(1.05, .95, .80), posts=True, wood=None):
         """The outer walls as the room sees them. looks: (ax, from, to, look, tint) for stretches of their own, ax 'z' the north wall, 'x' the west wall, 'w' the wing's west wall."""
@@ -92,7 +134,7 @@ class House:
         with part('in_walls'):
             lines = ([('z', F, 0, g.W), ('x', F, 0, g.ZB if g.XA > 0 or not g.wing_ else g.D - .02)]) if g.main_ else [('z', F, 0, g.W), ('x', F, 0, g.D - .02)]
             if g.main_ and g.XA > 0:
-                lines.append(('w', g.XA + F, g.ZB - .28, g.D - .02))
+                lines.append(('w', g.XA + F, g._west(g.partitions, .72), g.D - .02))
             for ax, at, a, b in lines:
                 own_ = sorted(q for q in looks if q[0] == ax)
                 cuts, u = [], a
@@ -116,21 +158,23 @@ class House:
                     for i in range(1, n):
                         u = a + (b - a) * i / n
                         beam(*(((u, 0, at + .05), (u, H, at + .05)) if ax == 'z' else ((at + .05, 0, u), (at + .05, H, u))), .19, .17, M.beam, sag=0)
-            for ax, line, a, b, door, look_, tint_, high, wd in g.partitions:
+            for ax, _, _, b in lines:                                  # the outer walls end in the open view, too
+                m = F - .16
+                g.end(*((b - .17, m) if ax == 'z' else ((g.XA if ax == 'w' else 0) + m, b - .15)), H)
+            for i, (ax, line, a, b, door, look_, tint_, high, wd) in enumerate(g.partitions):
                 at = line + .72
-                u0, u1 = F if a == 0 else a + .46, b + .72
-                if ax == 'z' and b == g.W - 1:
-                    u1 = g.W - .02
+                u0, u1, p0, p1, fill = g._span(g.partitions, i, .72)
                 gaps = ((door + .05, door + .95, 2.04),) if door is not None else ()
-                if look_ == 'fieldstone':
-                    k.wall(ax, at, u0, u1, 0, high, gaps=gaps, mat=M.fieldstone.tinted(*tint_))
-                else:
-                    k.wall(ax, at, u0, u1, 0, high, gaps=gaps, look=look_, tint=tint_)
+                for q, t, v0, v1, gp in [(ax, at, u0, u1, gaps)] + [(*w, ()) for w in fill]:
+                    if look_ == 'fieldstone':
+                        k.wall(q, t, v0, v1, 0, high, gaps=gp, mat=M.fieldstone.tinted(*tint_))
+                    else:
+                        k.wall(q, t, v0, v1, 0, high, gaps=gp, look=look_, tint=tint_)
                 if door is not None:
                     k.doorway(ax, at, door + .05, door + .95, 2.04, 0, wd)
-                if b not in (g.W - 1, g.D - 1, g.ZB - 1):              # a free end gets a post, so that no wall just stops
-                    p = (u1 - .05, at - .12) if ax == 'z' else (at - .12, u1 - .05)
-                    beam((p[0], 0, p[1]), (p[0], high + .10, p[1]), .30, .30, M.beam, sag=0)
+                for yes, u in ((p0, u0 + .13), (p1, u1 - .15)):
+                    if yes:
+                        g.end(*((u, at - .13) if ax == 'z' else (at - .13, u)), high, look_ in ('stone', 'fieldstone'), .32)
 
     def floor(g, kind, x0, z0, x1, z1, tint=None, h=0.0):
         """'planks', 'boards' (north to south), 'flags', 'tiles', 'bricks', 'earth'. Between faces: g.whole() gives the outer ones."""
@@ -376,12 +420,12 @@ class House:
         g.T.stair(S)
 
     def attic(g, walls=(), looks=(), tint=(1.08, .96, .80), boards=(1.12, .92, .72), high=2.30, eaves=True):
-        """The rooms under the roof, as in the farmhouse: walls as high as the roof lets them be. walls: like wall(): (ax, line, from, to, door, tint).
+        """The rooms under the roof, as in the farmhouse, every wall as high as the next. walls: like wall(): (ax, line, from, to, door, tint).
         looks: (ax, from, to, tint) for stretches of the outer walls. Gives back the floor's height."""
         S, T, U, W, D, ZB = g.S, g.T, g.H, g.W, g.D, g.ZB
         E = W - .28
         ends = lambda z: (F, E) if z < ZB - .25 else (g.XA + (F if g.XA > 0 or True else 0), (g.XB if g.XB < W else W) - .28)
-        reach = lambda x, z: max(.36, min(high, max(g.main(z) if g.main_ else 0, g.over(x) if g.wing_ and g.XA - .1 < x < g.XB + .1 and z > g.RZ - .6 else 0) - .24 - U))
+        reach = lambda x, z: high                        # level all round: a wall that sinks with the roof leaves the bedrooms open (the owner, 30 December)
         dark, wood = M.beam, M.oak.tinted(.80, .66, .54)
         mat = M.planks_old.tinted(*boards)
         x9, z9 = T.SX + T.GO * 6, T.SZ + T.GO * 5
@@ -393,6 +437,7 @@ class House:
 
         def run_(ax, at, a, b, lime, gap=None, step=.5):
             put = k.spots(ax, at)
+            core.SLABS.append([1, ax, at + .08, a, b, .16, high, [[*gap, 1.98]] if gap else []])
             top = (lambda u: reach(at, u)) if ax == 'x' else (lambda u: reach(u, at))
             n = max(1, round((b - a) / step))
             us = [a + (b - a) * i / n for i in range(n + 1)]
@@ -429,7 +474,7 @@ class House:
                 flat([(q[0], U - .06, q[3]), (q[2], U - .06, q[3]), (q[2], U - .06, q[1]), (q[0], U - .06, q[1])], under)
             outer = [('z', F - .10, 0, W), ('x', F - .10, .1, ZB - .1 if g.main_ and (g.XA > 0 or not g.wing_) else D - .1)]
             if g.main_ and g.XA > 0:
-                outer.append(('w', g.XA + F - .10, ZB - .3, D - .1))
+                outer.append(('w', g.XA + F - .10, g._west(walls, .62), D - .1))
             for ax, at, a, b in outer:
                 u = a
                 for _, p, q, tn in sorted(q for q in looks if q[0] == ax):
@@ -439,10 +484,12 @@ class House:
                     u = min(q, b)
                 if u < b - .05:
                     run_('x' if ax == 'w' else ax, at, u, b, M.plaster.tinted(*tint))
-            for ax, line, a, b, door, tn in walls:
+            for i, (ax, line, a, b, door, tn) in enumerate(walls):
                 at = line + .62
-                u1 = b + 1 if ax == 'x' and b < (D if line >= g.XA and line < g.XB or not g.wing_ else ZB) - 1 or ax == 'z' and b < W - 1 else b + .72
-                run_(ax, at, F if a == 0 else a + .55, min(u1, b + .72), M.plaster.tinted(*tn), (door + .04, door + .94) if door is not None else None)
+                u0, u1, _, p1, fill = g._span(walls, i, .62)
+                run_(ax, at, u0, u1 - (.02 if p1 else 0), M.plaster.tinted(*tn), (door + .04, door + .94) if door is not None else None)
+                for q, t, v0, v1 in fill:
+                    run_(q, t, v0, v1 - .08, M.plaster.tinted(*tn))
                 for u in range(a, b + 1):
                     z, x = (line, u) if ax == 'z' else (u, line)
                     solid[z][x] = '.' if u == door else '#'
@@ -556,9 +603,28 @@ def bed(S, cell, size, x, z, way='S', tint=(1.0, .74, .60), by=(.95, .95, 1.16),
     S.piece('bed', cell, size, way, 'bed', floor=floor, at=(x, z))
 
 
+def wall_end(x, z, high, stone=False, wide=.33):
+    """The finished end of a wall that stops in the open view: a post, or dressed stones where the house is of stone. x, z: its middle."""
+    if stone:
+        n = max(1, round(high / .29))
+        for i in range(n):
+            w = wide / 2 + (.0, .03)[i % 2]
+            stone_block(x - w, high * i / n, z - w, x + w, high * (i + 1) / n - .012, z + w, k.PALE, (.5, .3), .012)
+        stone_block(x - wide / 2 - .05, high, z - wide / 2 - .05, x + wide / 2 + .05, high + .09, z + wide / 2 + .05, k.PALE, (.6, .6), .012)
+    else:
+        beam((x, 0, z), (x, high + .08, z), wide, wide, M.beam, sag=0)
+
+
+def books(S, cell, x, way='S', fl=0.0, floor=0, wide=.66):
+    """A narrower bookcase beside a full one. x: its middle along the wall."""
+    a, b = (x, cell[1] + .70) if way == 'S' else (cell[0] + .70, x)
+    place('bookshelf', a, fl, b, way, scale=(wide, 1, 1)), S.piece('bookshelf', cell, (1, 1), way, floor=floor)
+
+
 def linen(S, cell, x, z, fl=0.0, floor=0, rows=(.46, .96, 1.46), n=2, high=1.70):
     """A shelf with folded linen, as on the farmhouse's landing."""
     f.shelf(S, cell, (max(1, n // 2), 1), fl, floor, high=high, boards=3)
+    x = cell[0] + max(1, n // 2) / 2 - .20 * (n - 1)                                        # in the middle of its boards
     for y in rows:
         for i in range(n):
             obox((x + i * .40, fl + y + .10, z), (.32, .15 + .04 * (i % 2), .30), M.cloth.tinted(*((.95, .90, .80), (.70, .42, .34), (.85, .82, .74), (.45, .52, .56))[(i + int(y * 2)) % 4]), ry=R.uniform(-6, 6))

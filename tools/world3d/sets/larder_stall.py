@@ -32,7 +32,7 @@ def shop(S, g):
     with part('in_furniture'):
         counter_l(S, 1.32, 2.52, 2, 0)
         S.floors[0]['furniture'][-1]['staff'] = [2, 1]
-        own(S, 'home_wine_rack', .92, .66), own(S, 'sn_shelf_jars', 1.98, .80, wear=OAK), own(S, 'home_hutch', 3.02, .66)
+        own(S, 'home_wine_rack', .92, .82), own(S, 'sn_shelf_jars', 1.98, .80, wear=OAK), own(S, 'home_hutch', 3.02, .66)
         f.shelf(S, (4, 0), (2, 1), high=1.95, boards=4)                       # bread, cheese and pies to the ceiling
         for y in (.46, .98, 1.50):
             loaves(4.32, y + .04, .62, 5, .32, ('bread', 'cheese', 'bread', 'basket', 'cheese') if y != .98 else ('cheese', 'bread', 'bread', 'cheese', 'bread'))
@@ -64,7 +64,7 @@ def store(S, g):
         own(S, 'fine_chest_shut', 7.22, 1.92, 'E', scale=.9)
         own(S, 'home_cask_rack', 10.02, 2.35, 'W', scale=1.0)
         # the cellar's hatch, one leaf up
-        x0, z0 = 7.32, 4.02
+        x0, z0 = 8.28, 4.42
         flat([(x0, .012, z0 + .98), (x0 + 1.12, .012, z0 + .98), (x0 + 1.12, .012, z0), (x0, .012, z0)], M.beam.tinted(.12, .10, .09))
         for a, b in (((x0 - .05, z0 - .05), (x0 + 1.17, z0 - .05)), ((x0 - .05, z0 + 1.03), (x0 + 1.17, z0 + 1.03)), ((x0 - .05, z0 - .05), (x0 - .05, z0 + 1.03)), ((x0 + 1.17, z0 - .05), (x0 + 1.17, z0 + 1.03))):
             beam((a[0], .03, a[1]), (b[0], .03, b[1]), .10, .09, M.oak.tinted(.7, .54, .42), sag=0)
@@ -74,7 +74,7 @@ def store(S, g):
         beam((x0 + .06, .72, z0 - .13), (x0 + .58, .72, z0 - .13), .05, .10, OAK, sag=0)
         for i in range(3):
             obox((x0 + .84, .045, z0 + .17 + i * .32), (.54, .05, .30), OAK, grain='x')
-        S.piece('hatch', (7, 4), (1, 1), 'S')
+        S.piece('hatch', (8, 4), (1, 1), 'S')
     with part('in_props'):
         o.wall_lamp(S, 'z', F, 8.55, 2.2 - .1, 28), o.wall_lamp(S, 'x', 6.72, 2.2, 1.85, 24)
         place('fine_ladder', 10.45, 0, 1.05, 'W')

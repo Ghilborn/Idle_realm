@@ -58,7 +58,7 @@
      {"tag": "weapon_rack", "cell": [10, 0], "size": [1, 1], "facing": "S", "at": [10.45, 0.72]},
      {"tag": "chest", "cell": [10, 2], "size": [1, 1], "facing": "W"},
      {"tag": "chest", "cell": [10, 4], "size": [1, 1], "facing": "W"},
-     {"tag": "table", "cell": [8, 4], "size": [2, 1], "facing": "N", "at": [9.4, 4.85]},
+     {"tag": "table", "cell": [9, 4], "size": [1, 1], "facing": "N", "at": [9.4, 4.85]},
      {"tag": "shelf", "cell": [3, 0], "size": [1, 1], "facing": "S"},
      {"tag": "table", "cell": [5, 0], "size": [1, 1], "facing": "S", "at": [5.4, 0.82]},
      {"tag": "stool", "cell": [5, 1], "size": [1, 1], "facing": "N", "role": "seat"},
@@ -88,7 +88,7 @@
   {"kind": "flame", "at": [5.0, 0.21, 1.06], "size": 0.47},
   {"kind": "embers", "at": [5.0, 0.31, 1.06]},
   {"kind": "candle", "at": [3.05, 0.93, 6.6]},
-  {"kind": "chimney_smoke", "at": [5.0, 8.11, 1.0]},
+  {"kind": "chimney_smoke", "at": [5.0, 7.34, 1.0]},
   {"kind": "candle", "at": [3.15, 3.34, 6.4]},
   {"kind": "candle", "at": [5.75, 3.54, 0.8]}
  ],

@@ -64,7 +64,7 @@ def hall(S, g):
 
 def kitchen(S, g):
     with part('in_furniture'):
-        own(S, 'home_stove', 8.45, .92, 'S', tag='stove'), own(S, 'home_kitchen_table', 10.15, .82, 'S', tag='table'), own(S, 'home_wine_rack', 11.85, .66, 'S', tag='shelf')
+        own(S, 'home_stove', 8.45, .92, 'S', tag='stove'), own(S, 'home_kitchen_table', 10.15, .82, 'S', tag='table'), own(S, 'home_wine_rack', 11.85, .82, 'S', tag='shelf')
         own(S, 'home_cask_rack', 8.65, 5.45, 'N', scale=.95, tag='barrel'), f.barrel(S, (11, 4), at=(12.1, 4.35)), f.barrel(S, (11, 5), at=(12.05, 5.35), s=.95), f.crate(S, (10, 5), at=(11.2, 5.5), s=.62, turn=8)
     with part('in_props'):
         hung('home_herb_rail', 'E', 7.72, 2.6), o.wall_lamp(S, 'z', F, 11.15, 2.05, 28), o.wall_lamp(S, 'x', 7.72, 1.35, 2.0, 26), place('basket', 9.7, .85, .85), place('bread', 10.6, .85, .9), lamp('A', (8.45, 1.1, 1.65), 60, WARM, .12, note=False)
@@ -100,7 +100,7 @@ def upstairs(S, g):
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((3.6, 8.4, 2.6, 1.5, ROSE, GOLD), (4.4, 3.1, 3.2, 1.3, (.42, .24, .36), GOLD), (9.3, 2.5, 1.7, .8, (.30, .36, .56), GOLD), (9.6, 5.6, 1.2, .8, (.62, .44, .24), (.30, .22, .14))):
             c.rug(x, z, w, d, fl + .015, tint, edge)
-        c.candle(S, 3.12, fl + .6, 6.42, 28), c.candle(S, .75, fl + 1.12, 4.0, 24), place('flowers', .75, fl + 1.12, 3.6), place('tapestry', 3.9, fl + .85, 5.76, 'S', (1.1, .85, .85), .85), place('portrait_woman', 9.2, fl + 1.15, 3.76, 'S')
+        c.candle(S, 3.12, fl + .6, 6.42, 28), c.candle(S, .75, fl + 1.12, 4.0, 24), place('flowers', .75, fl + 1.12, 3.6), place('tapestry', 2.3, fl + .85, 5.76, 'S', (1.1, .85, .85), .85), place('portrait_woman', 9.2, fl + 1.15, 3.76, 'S')
         o.wall_lamp(S, 'z', F, 4.35, fl + 1.65, 28), o.wall_lamp(S, 'z', F, 10.35, fl + 1.65, 28), o.wall_lamp(S, 'z', 3.72, 11.45, fl + 1.5, 28), o.wall_lamp(S, 'z', 5.72, 2.75, fl + 1.5, 26)
         for x, z, power in ((3.6, 8.2, 115), (4.4, 2.9, 95), (9.8, 2.2, 80), (10.0, 5.2, 85)):
             lamp('B', (x, fl + 1.9, z), power, CANDLE, .8, note=False)

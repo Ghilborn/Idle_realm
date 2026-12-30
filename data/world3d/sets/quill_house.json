@@ -84,7 +84,7 @@
   {"at": [3.5, 0.5, 8.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
  ],
  "fx": [
-  {"kind": "chimney_smoke", "at": [8.75, 8.96, 1.35]},
+  {"kind": "chimney_smoke", "at": [8.75, 7.67, 1.35]},
   {"kind": "candle", "at": [8.6, 3.54, 0.8]},
   {"kind": "candle", "at": [7.65, 3.19, 5.8]}
  ],

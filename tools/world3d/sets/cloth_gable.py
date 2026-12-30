@@ -49,7 +49,7 @@ def shop(S, g):
         own(S, 'home_mirror', .86, 3.42, 'E', scale=1.06), f.chair(S, (1, 4), 'E', 0, 0, off=(-.5, .12)), own(S, 'home_folding_screen', .82, 5.52, 'E', scale=1.08)
         own(S, 'home_clothes_table', 2.25, 6.62, 'S', scale=1.10, tint=(1.7, 1.45, 1.4)), own(S, 'home_clothes_table', 4.95, 6.62, 'S', scale=1.10, tint=(1.5, 1.7, 2.0))
         own(S, 'home_dress_form', .80, 7.80, 'E', scale=1.05), own(S, 'home_dress_form', 6.0, 7.62, 'S', scale=1.05, tint=(.75, 1.5, 3.2))
-        own(S, 'fine_chest_shut', 5.55, 5.02, 'W', scale=.9)
+        own(S, 'fine_chest_shut', 6.12, 5.58, 'W', scale=.9)
     with part('in_props'):
         c.coat(F + .06, 1.75, 6.55, (.30, .44, .60)), c.coat(F + .06, 1.75, 7.0, (.62, .26, .24)), beam((F + .05, 1.86, 6.2), (F + .05, 1.86, 7.4), .05, .07, OAK, sag=0)
         bolt(4.62, 1.02, 3.48, 0, 12), bolt(5.5, 1.02, 3.52, 1, -8, .5)

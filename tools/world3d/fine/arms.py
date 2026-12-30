@@ -1,6 +1,6 @@
 """The hero's own things on show in his home (the owner, 29 December 2026: "More weapons hanging on walls (using actual existing weapon models), display mannequins with armor (existing armor
 models)"): his weapons of the third tier on boards at the wall, and suits he can wear on wooden figures. Nothing of them is modelled anew: his shape and paint, on a light mesh. Tile 'arms_a'."""
-import math, os, subprocess, tempfile
+import math, os
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -12,12 +12,10 @@ from small import sculpt, ell, pill, turned_
 import small, hall
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-TIERS = '02de5166'  # (the commit on main with the weapons in four tiers)
-PLACE = tempfile.mkdtemp()
 HIS = []
 
 
-def fetch(path):
+def fetch(path, only=None):
     """All meshes of one of his files as one, in the pose it is given, its metal as paint."""
     was = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
@@ -35,7 +33,7 @@ def fetch(path):
     deps = bpy.context.evaluated_depsgraph_get()
     made = []
     for o in new:
-        if o.type == 'MESH' and not o.name.startswith('Icosphere'):
+        if o.type == 'MESH' and not o.name.startswith('Icosphere') and (not only or any('_%s_' % q in o.name for q in only)):
             me = bpy.data.meshes.new_from_object(o.evaluated_get(deps), depsgraph=deps)
             me.transform(o.matrix_world)
             q = bpy.data.objects.new('his', me)
@@ -60,10 +58,10 @@ def fetch(path):
     return bpy.context.view_layer.objects.active
 
 
-def his(path, tris, move=None, skin=.0):
+def his(path, tris, move=None, skin=.0, only=None):
     """One of his models here: dense as it is, light with so many triangles."""
-    o = fetch(path)
-    if skin:  # the wooden figure that wears it, a little thinner than the hero
+    o = fetch(path, only)
+    if skin and not only:  # the wooden figure that wears it, a little thinner than the hero
         b = fetch(os.path.join(REPO, 'assets', 'hero3d', 'body_m.glb'))
         n = np.array([q.normal for q in b.data.vertices])
         w = np.array([q.co for q in b.data.vertices]) - n * .012
@@ -109,13 +107,13 @@ def his(path, tris, move=None, skin=.0):
     bpy.data.objects.remove(l)
 
 
-def weapon(name, x, z, turn, y=.40, s=1.0, tris=320, flip=False, up=0):
+def item(name, tier=3):
+    return os.path.join(REPO, 'assets', 'hero3d', 'items', '%s_t%d.glb' % (name, tier))
+
+
+def weapon(name, x, z, turn, y=.40, s=1.0, tris=320, flip=False, up=0, tier=3):
     """One of his weapons flat on the wall, its middle at x, z; turn: from upright."""
-    path = os.path.join(PLACE, name + '_t3.glb')
-    if not os.path.exists(path):  # (the model and its three pictures)
-        for end in ('_col.webp', '_nrm.webp', '_orm.webp', '.glb'):
-            with open(path[:-4] + end, 'wb') as f:
-                subprocess.run(['git', '-C', REPO, 'show', '%s:assets/hero3d/items/%s_t3%s' % (TIERS, name, end)], stdout=f, check=True)
+    path = item(name, tier)
 
     def move(v):
         c = (v.min(0) + v.max(0)) / 2

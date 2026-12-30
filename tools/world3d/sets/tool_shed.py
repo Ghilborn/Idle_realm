@@ -30,8 +30,8 @@ def room(S, g):
         obox((2.77, .16, .95), (.22, .30, .04), M.iron), obox((2.15, .14, .95), (.26, .05, .05), M.iron)
         for q in (-.10, 0, .10):
             beam((2.15 + q, .0, .97), (2.15 + q, .16, .95), .025, .025, M.iron, sag=0)
-        hung('home_axe_wall', 'S', F, 4.35, .25), hammer(4.1, .84, .75, 25), hung('home_coat_hooks', 'E', F, 3.2), o.wall_lamp(S, 'x', F, 1.75, 1.85, 28)
-        c.lantern(S, 2.9, 1.95, 2.9, 300, 1.15, group='A', hang=.35), fa.litter(2.8, 3.2, 1.4, 1.1, n=20), place('barrow', 2.6, 0, 3.6, 120, scale=.8)
+        hung('home_tool_wall', 'S', F, 4.35, .35), hammer(4.1, .84, .75, 25), hung('home_coat_hooks', 'E', F, 3.2), o.wall_lamp(S, 'x', F, 1.75, 1.85, 28)
+        c.lantern(S, 2.9, 1.95, 2.9, 300, 1.15, group='A', hang=.35), fa.litter(2.8, 3.2, 1.4, 1.1, n=20), place('barrow', 3.70, 0, 2.55, 120, scale=.8)
 
 
 def make(plan, preview):

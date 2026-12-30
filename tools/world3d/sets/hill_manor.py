@@ -45,7 +45,7 @@ def couch(S, x, z, way, tint, fl=0.0, floor=0):
 def great_hall(S, g):
     with part('in_furniture'):
         couch(S, 5.05, 8.05, 'E', WINE), f.low_table(S, (6, 8), off=(-.1, .0)), own(S, 'home_armchair', 6.6, 6.98, 'S', tint=(1.1, .72, .70)), own(S, 'home_armchair', 6.6, 9.35, 'N', tint=(1.1, .72, .70))
-        own(S, 'home_sideboard', 11.6, 7.02, 'S', tag='shelf'), own(S, 'home_suit_plate', 5.0, 10.35, 'E', scale=.95, tint=(1.9, 1.85, 1.8)), own(S, 'home_globe', 12.85, 8.6)
+        own(S, 'home_sideboard', 11.6, 7.24, 'S', tag='shelf'), own(S, 'home_t2_suit_plate', 5.0, 10.35, 'E', scale=.95), own(S, 'home_globe', 12.85, 8.6)
         own(S, 'home_potted_tree', 4.95, 12.6, scale=1.15), own(S, 'home_potted_tree', 12.95, 12.6, scale=1.15), couch(S, 12.95, 10.55, 'W', BLUE)
     with part('in_props'):
         c.rug(6.35, 8.15, 3.0, 2.5, tint=WINE, edge=GOLD), S.piece('carpet', (6, 7), (2, 1)), c.rug(8.6, 10.6, 1.35, 4.6, tint=WINE, edge=GOLD), S.piece('carpet', (8, 9), (1, 4))
@@ -57,7 +57,7 @@ def great_hall(S, g):
 def dining(S, g, preview):
     hearth(S, 7.0, .82, 'S', 1.05, preview, power=380, group='B')
     with part('in_furniture'):
-        own(S, 'home_sideboard', 4.55, .72, 'S', tag='shelf'), f.bookshelf(S, (9, 0), 'S', 0, 0, along=.1), own(S, 'home_wine_rack', 11.35, .62, 'S'), own(S, 'home_cask_rack', 12.35, .90, 'S', scale=.75, plan=False), f.crate(S, (12, 5), at=(12.7, 5.45), s=.62, turn=7), f.crate(S, (12, 5), at=(12.7, 5.45), s=.45, h=.62, turn=-12, plan=False), f.barrel(S, (11, 5), at=(11.35, 5.4))
+        own(S, 'home_sideboard', 4.55, .72, 'S', tag='shelf'), f.bookshelf(S, (9, 0), 'S', 0, 0, along=.1), own(S, 'home_wine_rack', 11.35, .82, 'S'), own(S, 'home_cask_rack', 12.35, .90, 'S', scale=.75, plan=False), f.crate(S, (12, 5), at=(12.7, 5.45), s=.62, turn=7), f.crate(S, (12, 5), at=(12.7, 5.45), s=.45, h=.62, turn=-12, plan=False), f.barrel(S, (11, 5), at=(11.35, 5.4))
         for x in (6.05, 7.95):
             place('home_dining_table', x, 0, 3.5, 'S', scale=1.10)
         S.piece('table', (5, 3), (4, 1), 'S')
@@ -110,7 +110,7 @@ def upstairs(S, g):
         # the third, over the kitchen
         bed(S, (15, 0), (2, 2), 16.05, 1.32, tint=(.62, .95, .60), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 14.72, .64, h=fl, floor=1), own(S, 'home_washstand', 16.75, 3.2, 'W', h=fl, floor=1, scale=.78), f.chest(S, (16, 4), 'W', fl, 1, (.1, .1)), f.armchair(S, (14, 5), 'N', fl, 1, off=(.1, -.2), turn=-10)
         # the gallery
-        f.bookshelf(S, (3, 0), 'S', fl, 1, along=.1), own(S, 'home_sideboard', 6.3, .72, 'S', h=fl, floor=1), couch(S, 9.1, .85, 'S', WINE, fl, 1), linen(S, (11, 0), 11.6, .58, fl, 1), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.3)), own(S, 'home_potted_tree', 12.45, 1.0, h=fl, floor=1)
+        f.bookshelf(S, (3, 0), 'S', fl, 1, along=.26), own(S, 'home_sideboard', 6.3, .72, 'S', h=fl, floor=1), couch(S, 9.1, .85, 'S', WINE, fl, 1), linen(S, (11, 0), 11.6, .58, fl, 1), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.3)), own(S, 'home_potted_tree', 12.45, 1.0, h=fl, floor=1)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((7.4, 9.0, 1.5, 2.6, BLUE, GOLD), (11.1, 8.7, .9, 1.7, WINE, GOLD), (15.6, 3.4, 1.9, 1.2, (.34, .44, .32), GOLD), (7.2, 3.0, 6.0, 1.3, WINE, GOLD)):
             c.rug(x, z, w, d, fl + .015, tint, edge)

@@ -1,6 +1,7 @@
 """What a castle is made of: hewn walls that stay whole inside, arches, battlements, and the ruler's own things (canopy, banner, great chandelier, dais).
 The four things of its own are pieces of the asset list too: ca_canopy, ca_banner, ca_chandelier, ca_dais (pieces/castle_in.py)."""
 import math
+from . import core
 from .core import CANDLE, M, R, WARM, add, glow, lamp
 from .build import V3, beam, box, flat, lathe, obox, stones, tube, unit
 from .clutter import candle
@@ -32,6 +33,7 @@ def wall(ax, at, a, b, y0, y1, gaps=(), look='stone', thick=.26, cap=True, mat=N
     look: 'stone', 'plaster' (a stone foot under lime), 'panel' (oak boards under lime)."""
     put = spots(ax, at)
     gaps = sorted(gaps)
+    core.SLABS.append([0, ax, at, a, b, thick, y1 - y0, [list(q) for q in gaps]])
     runs, u = [], a
     for g in gaps:
         runs.append((u, g[0]))

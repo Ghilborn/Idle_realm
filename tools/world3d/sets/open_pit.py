@@ -131,7 +131,7 @@ def tap(S):
         place('table_gambling', 12.6, -.05, 6.45, 0), S.piece('table', (12, 6), (1, 1), 'S'), f.stool(S, (11, 6), 0, 0, (.15, .0)), f.stool(S, (13, 6), 0, 0, (.05, .05)), f.stool(S, (12, 5), 0, 0, (.05, .1))
         f.round_table(S, (12, 9), chairs='NWE', out=.88), place('mug_full', 12.3, .80, 9.4), place('mug_empty', 12.75, .80, 9.7)
         f.barrel(S, (13, 12), at=(13.95, 12.95)), f.barrel(S, (12, 12), at=(13.25, 13.0), s=.9), f.crate(S, (11, 12), at=(12.4, 12.9), s=.7, turn=9)
-        own(S, 'training_dummy', 2.0, 12.4, 'E', tag='training_dummy', scale=.95), own(S, 'sn_blades', 1.75, 1.05, 'S', tag='weapon_rack', wear=OAK), f.crate(S, (3, 1), at=(3.1, .95), s=.62, turn=-8), f.chair(S, (1, 2), 'E', 0, 0, off=(-.1, .15))
+        own(S, 'training_dummy', 2.0, 12.4, 'E', tag='training_dummy', scale=.95), own(S, 'home_t2_weapon_rack', 1.75, 1.05, 'S', tag='weapon_rack'), f.crate(S, (3, 1), at=(3.1, .95), s=.62, turn=-8), f.chair(S, (1, 2), 'E', 0, 0, off=(-.1, .15))
         for x, z in ((3.6, 12.6), (9.6, 12.6)):
             place('fine_brazier', x, -.05, z, 0, scale=1.1), S.piece('brazier', (int(x), int(z)), (1, 1), 'S')
         lamp('A', (7.5, 2.6, 7.2), 420, CANDLE, .4)

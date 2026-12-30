@@ -56,7 +56,7 @@ def hall(S, g):
                 if not 3 <= i <= 5:
                     tube([(x0 + i * .21, 1.05, 4.55), (x0 + i * .21, 1.94, 4.55)], .013, GOLD, 5)
         f.bookshelf(S, (3, 0), 'S', 0, 0, along=.15), own(S, 'home_desk', 5.55, .82, 'S', scale=1.0), f.chair(S, (5, 1), 'N', 0, 0, off=(.05, .15)), own(S, 'cr_chest', 7.35, .85, 'S', tag='strongbox')
-        own(S, 'home_suit_plate', .85, 6.35, 'E', scale=.98, tint=(1.9, 1.85, 1.8)), own(S, 'home_sideboard', .72, 7.85, 'E', scale=1.0)
+        own(S, 'home_t2_suit_plate', .85, 6.35, 'E', scale=.98), own(S, 'home_sideboard', .72, 7.85, 'E', scale=1.0)
         own(S, 'home_potted_tree', .85, 9.75, scale=1.1), own(S, 'home_potted_tree', 7.75, 9.75, scale=1.1), own(S, 'fine_bench', 7.85, 8.35, 'W', scale=.98, tint=(.8, .72, .68))
     with part('in_props'):
         heap(3.1, 1.06, 4.7, .09, 12), place('coins', 5.6, 1.06, 4.75), place('books', 1.7, 1.06, 4.75, 10), place('books', 5.35, .80, .80, 10), c.candle(S, 5.9, .80, .8, 26), c.candle(S, 6.35, 1.06, 4.75, 20)
@@ -96,7 +96,7 @@ def upstairs(S, g):
         own(S, 'home_map_table', 2.95, 8.0, 'S', h=fl, floor=1, scale=1.0, tag='table'), own(S, 'home_armchair', 2.95, 6.85, 'S', h=fl, floor=1), f.bookshelf(S, (1, 6), 'S', fl, 1, along=.1), own(S, 'home_sideboard', 6.95, 6.42, 'S', h=fl, floor=1, tag='shelf'), own(S, 'home_globe', 6.95, 8.75, h=fl, floor=1)
         f.chair(S, (4, 8), 'W', fl, 1, off=(-.1, -.1)), own(S, 'home_potted_tree', 5.2, 9.6, h=fl, floor=1)
         bed(S, (9, 0), (1, 2), 9.62, 1.30, tint=(.62, .60, .78), by=(.90, .95, 1.16), fl=fl, floor=1), bed(S, (11, 0), (1, 2), 11.62, 1.30, tint=(.62, .60, .78), by=(.90, .95, 1.16), fl=fl, floor=1), own(S, 'home_nightstand', 10.62, .62, h=fl, floor=1)
-        f.small_table(S, (10, 4), 'EW', fl, 1, off=(0, .1), out=.76), own(S, 'sn_blades', 12.0, 3.2, 'W', h=fl, floor=1, tag='weapon_rack', wear=OAK, scale=.9)
+        f.small_table(S, (10, 4), 'EW', fl, 1, off=(0, .1), out=.76), own(S, 'home_t2_weapon_rack', 12.0, 3.2, 'W', h=fl, floor=1, tag='weapon_rack', scale=.9)
         linen(S, (3, 0), 3.32, .58, fl, 1), own(S, 'home_desk', 5.35, .82, h=fl, floor=1), f.stool(S, (5, 1), fl, 1), own(S, 'cr_chest', 7.05, .85, 'S', h=fl, floor=1, tag='strongbox')
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((3.1, 7.9, 3.4, 2.2, (.50, .22, .20), (.36, .27, .14)), (4.6, 3.0, 3.2, 1.3, (.40, .46, .38), (.28, .24, .16)), (10.6, 4.3, 2.6, 1.4, (.36, .36, .52), (.24, .24, .28))):

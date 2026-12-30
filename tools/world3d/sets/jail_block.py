@@ -48,7 +48,7 @@ def cells(S, g):
         for i in (0, 3, 6):
             S.piece('straw_bed', (i, 0), (1, 1), 'S')
         own(S, 'fine_bucket', 1.95, .72, plan=False), S.piece('bucket', (4, 0), (1, 1), 'S'), place('fine_bucket', 4.35, 0, .75, 30), place('stool', 5.35, 0, 1.85, 0)
-        place('cage', 6.38, 0, 5.30, 20, scale=1.0), S.piece('cage', (6, 5), (1, 1), 'S'), own(S, 'home_stocks', 4.35, 5.42, 'S', scale=.98)
+        place('cage', 6.02, 0, 5.48, 20, scale=.85), S.piece('cage', (6, 5), (1, 1), 'S'), own(S, 'home_stocks', 4.68, 5.42, 'S', scale=.98)
     with part('in_props'):
         hung('home_chains', 'S', F, 1.75, tint=(1.5, 1.4, 1.3)), hung('home_chains', 'S', F, 3.95, tint=(1.5, 1.4, 1.3)), place('shackles', F + .10, 1.1, 2.2, 'E')
         for i in range(5):                                                                 # what was left of supper
@@ -63,7 +63,7 @@ def cells(S, g):
 
 def warden(S, g):
     with part('in_furniture'):
-        own(S, 'sn_shelf_ropes', 8.35, .80, wear=OAK), f.bookshelf(S, (9, 0), 'S', 0, 0, along=.05), own(S, 'home_wardrobe', 10.95, .66, tint=(1.4, 1.3, 1.2), scale=.9)
+        own(S, 'sn_shelf_ropes', 8.27, .80, wear=OAK), f.bookshelf(S, (9, 0), 'S', 0, 0, along=.12), own(S, 'home_wardrobe', 10.95, .66, tint=(1.4, 1.3, 1.2), scale=.9)
         own(S, 'home_desk', 9.55, 2.55, 'S', scale=1.05), f.chair(S, (9, 3), 'N', 0, 0, off=(.05, -.05)), own(S, 'cr_chest', 11.05, 4.25, 'W', tag='strongbox'), f.barrel(S, (8, 5), at=(8.35, 5.45)), own(S, 'fine_chest_open', 10.1, 5.25, 'N', scale=.80)
     with part('in_props'):
         c.rug(9.55, 3.55, 2.4, 1.6, tint=(.42, .22, .20), edge=(.28, .22, .16)), S.piece('carpet', (8, 3), (2, 1))
@@ -72,11 +72,11 @@ def warden(S, g):
 
 def guards(S, g):
     with part('in_furniture'):
-        f.small_table(S, (2, 8), 'NE', 0, 0, off=(.10, -.05), out=.72), own(S, 'sn_blades', .72, 8.45, 'E', tag='weapon_rack', wear=OAK), own(S, 'fine_brazier', 4.72, 7.35, 'S', scale=1.0)
-        own(S, 'fine_bench', 4.95, 9.05, 'W', scale=.95), f.chest(S, (0, 9), 'E', 0, 0, (.25, .1)), own(S, 'home_suit_steel', 1.0, 7.25, 'E', scale=.92, tint=(1.9, 1.85, 1.8))
+        f.small_table(S, (1, 8), 'NE', 0, 0, off=(.0, .05), out=.60), own(S, 'home_t2_weapon_rack', .72, 8.45, 'E', tag='weapon_rack'), own(S, 'fine_brazier', 4.72, 7.35, 'S', scale=1.0)
+        own(S, 'fine_bench', 4.95, 9.05, 'W', scale=.95), f.chest(S, (0, 9), 'E', 0, 0, (.25, .1)), own(S, 'home_t2_suit_plate', 1.0, 7.25, 'E', scale=.92)
     with part('in_props'):
-        hung('home_key_board', 'S', 6.72, 1.95, tint=(1.4, 1.3, 1.2)), hung('home_shield_wall', 'S', 6.72, 4.75, .2)
-        hung('home_axe_wall', 'E', F, 8.45, .35), place('mug_full', 2.45, .78, 8.35, 0), place('cards', 2.75, .78, 8.55, 20), c.candle(S, 2.85, .78, 8.25, 28)
+        hung('home_key_board', 'S', 6.72, 1.95, tint=(1.4, 1.3, 1.2)), hung('home_t2_shield_wall', 'S', 6.72, 4.75, .2)
+        hung('home_t2_axe_wall', 'E', F, 8.45, .35), place('mug_full', 1.35, .78, 8.28, 0), place('cards', 1.63, .78, 8.48, 20), c.candle(S, 1.73, .78, 8.20, 28)
         c.painted_fire(4.72, .92, 7.35, .5) if S.preview_ else None
         lamp('A', (4.72, 1.35, 7.4), 90, WARM, .15, note=False), o.wall_lamp(S, 'x', F, 9.65, 1.95, 28), o.wall_lamp(S, 'z', 6.72, 3.0 + 1.15, 2.05, 24)
 

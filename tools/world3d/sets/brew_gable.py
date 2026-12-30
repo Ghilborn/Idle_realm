@@ -37,7 +37,7 @@ def flask(x, h, z, i, s=1.0):
 def laboratory(S, g):
     with part('in_furniture'):
         own(S, 'sn_shelf_jars', 5.45, .80, wear=OAK), own(S, 'st_cauldron', 7.05, 1.18, 'S', use=(7, 2), scale=1.08), own(S, 'st_alchemist', 9.25, .86, 'S', scale=.96)
-        own(S, 'home_brew_table', 5.15, 3.20, 'E', scale=1.0), own(S, 'sn_seeds', 10.12, 3.0, 'W', wear=OAK)
+        own(S, 'home_brew_table', 5.15, 2.50, 'E', scale=1.0), own(S, 'sn_seeds', 10.12, 3.0, 'W', wear=OAK)
         own(S, 'home_lectern', 9.75, 5.12, 'W', scale=1.05), f.barrel(S, (6, 5), at=(6.45, 6.0), s=.92), f.crate(S, (7, 5), at=(7.15, 6.02), s=.58, turn=8), f.stool(S, (8, 2), 0, 0, (.2, -.2))
     with part('in_props'):
         hung('home_herb_rail', 'E', 4.72, 1.85), place('shelf_bottles', 9.3, 1.62, F + .22, 'S', scale=1.05)
@@ -96,7 +96,7 @@ def upstairs(S, g):
         bed(S, (1, 6), (2, 2), 1.85, 7.05, tint=(.72, .52, 1.0), by=(1.10, 1.05, 1.24), fl=fl, floor=1)
         own(S, 'home_nightstand', 2.92, 6.42, h=fl, floor=1), own(S, 'home_wardrobe', 4.55, 6.42, h=fl, floor=1, tint=(1.4, 1.3, 1.34), scale=.86)
         f.chest(S, (1, 8), 'E', fl, 1, (-.1, .1)), own(S, 'home_washstand', 4.55, 8.0, 'W', h=fl, floor=1, scale=.72)
-        own(S, 'home_desk', 3.45, .82, h=fl, floor=1), f.chair(S, (3, 1), 'N', fl, 1, off=(-.1, .15)), f.bookshelf(S, (0, 4), 'E', fl, 1), own(S, 'home_globe', 4.45, 1.05, h=fl, floor=1, scale=.95), f.armchair(S, (3, 4), 'W', fl, 1, off=(.3, .0), turn=-15)
+        own(S, 'home_desk', 3.45, .82, h=fl, floor=1), f.chair(S, (3, 1), 'N', fl, 1, off=(-.1, .15)), f.bookshelf(S, (0, 4), 'E', fl, 1), own(S, 'home_globe', 4.45, 1.05, h=fl, floor=1, scale=.95), f.armchair(S, (4, 4), 'W', fl, 1, off=(.12, .12), turn=-15)
         own(S, 'home_workbench', 7.0, .82, 'S', h=fl, floor=1, scale=.95), own(S, 'fine_sacks', 9.75, .95, h=fl, floor=1, scale=.85), f.barrel(S, (6, 5), at=(6.35, 5.35), h=fl, floor=1), own(S, 'home_basket_greens', 7.35, 5.45, h=fl, floor=1, scale=1.2), f.crate(S, (9, 5), at=(9.85, 5.45), h=fl, s=.62, floor=1, turn=6)
         own(S, 'home_basket_roots', 8.25, 5.45, h=fl, floor=1, scale=1.2)
         for j, z in enumerate((2.55, 4.5)):                                               # herbs on lines
@@ -125,7 +125,7 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [8.0, 1.9, 4.2], [5.6, .8, 4.6]
     g = House(S, W, D, ZB=7, wing=(0, 6), roof='slate', tint=(.98, .80, 1.10), wall='stone', stone=M.fieldstone.tinted(1.10, 1.10, .98), lime=M.plaster.tinted(.92, .90, .84), gable='framed', pitch=1.16, wpitch=1.45, back=4.75, door=(1.7, 'wing'), shutter=(.44, .34, .58))
-    g.wall('z', 3, 0, 5, 3, tint=(.96, .96, .84)), g.wall('x', 4, 0, 3, None, tint=(.94, .96, .84)), g.wall('x', 5, 5, 6, None, tint=(.94, .96, .84))
+    g.wall('z', 3, 0, 5, 3, tint=(.96, .96, .84)), g.wall('x', 4, 0, 3, None, tint=(.94, .96, .84)), g.wall('x', 5, 4, 6, 4, tint=(.94, .96, .84))
     g.stair()
     S.room('storeroom', (1, 1, 3, 2)), S.room('laboratory', (6, 1, 9, 5)), S.room('shop_floor', (1, 4, 4, 8), public=True)
     g.floor('flags', 4.72, F, W - F, 6.72, (.70, .66, .66)), g.floor('planks', F, 3.72, 5.0, 6.72, (.76, .58, .46)), g.floor('planks', F, 6.82, 5.72, D - F, (.76, .58, .46)), g.floor('planks', F, F, 4.5, 3.6, (.70, .54, .42))

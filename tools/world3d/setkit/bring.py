@@ -134,7 +134,10 @@ def own(S, i, x, z, way='S', tag=None, h=0.0, floor=0, scale=1.0, tint=None, wea
     turn = FACING.get(way, way)
     big = np.array(scale if isinstance(scale, (tuple, list)) else (scale,) * 3, float)
     if wear is None and not i.startswith(('sn_', 'out_', 'cr_', 'fw_', 'mi_', 'dr_', 'fa_', 'ca_')):
-        place(i, x, h, z, turn, tint, big)
+        q = np.zeros(3)
+        if i in ('fine_chest_open', 'fine_chest_shut'):          # these two models do not stand on their own middle
+            q = np.array((-1.26, 0, 0)) * big @ turned(turn).T
+        place(i, x - q[0], h, z - q[2], turn, tint, big)
         d = size(i) * big
     else:
         bring(i, x, h, z, turn, scale, wear=wear, tint=tint or (1, 1, 1))

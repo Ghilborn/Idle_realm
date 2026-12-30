@@ -96,12 +96,12 @@ def frame(S):
             beam(*(((F, H, a), (F, H, b)) if ax == 'x' else ((a, H, F), (b, H, F))), .30, .24, M.beam)
         # the tack room's walls, as high as a man reaches
         for ax, at, a, b, gaps in (('x', XW, F, 5.46, ()), ('z', 5.72, F, XW, ((2.02, 2.98, 0, 2.06),))):
-            log_wall(ax, at, a, b, 0, 2.36, fa.LOG.tinted(.96, .72, .52), gaps=gaps, crossed=False)
+            log_wall(ax, at, a, b, 0, H - .06, fa.LOG.tinted(.96, .72, .52), gaps=gaps, crossed=False)
             put = k.spots(ax, at)
-            beam(put(a, 2.42, -.10), put(b, 2.42, -.10), .36, .14, M.beam, sag=0)
-        ring = [(XW - .26, 0, F), (XW - .26, 0, 5.46), (XW - .26, 2.36, 5.46), (XW - .26, 2.36, F)]
+            beam(put(a, H, -.10), put(b, H, -.10), .36, .14, M.beam, sag=0)
+        ring = [(XW - .26, 0, F), (XW - .26, 0, 5.46), (XW - .26, H - .06, 5.46), (XW - .26, H - .06, F)]
         flat(ring, M.beam.tinted(.45, .40, .36))
-        beam((XW - .12, 0, 5.60), (XW - .12, 2.52, 5.60), .34, .34, M.beam, sag=0)
+        beam((XW - .12, 0, 5.60), (XW - .12, H + .10, 5.60), .34, .34, M.beam, sag=0)
         k.doorway('z', 5.72, 2.02, 2.98, 2.06, 0, M.oak.tinted(.62, .5, .4))
 
 
@@ -172,7 +172,6 @@ def tack(S):
         place('home_basket_grain', 3.55, 0, 2.20, 0), place('fine_bucket', 3.62, 0, 1.55, 40)
         c.rug(2.25, 2.55, 1.3, 1.5, tint=(.46, .40, .34), edge=(.30, .22, .15))
         c.candle(S, F + .60, .92, 4.0, 30), o.wall_lamp(S, 'x', F, 3.35, 1.72, 40), o.wall_lamp(S, 'z', F, 3.62, 1.72, 40)
-        c.dog(2.55, 0, 7.35, 60)
 
 
 def aisle(S):

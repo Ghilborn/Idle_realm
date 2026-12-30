@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
 from setkit.bring import bring, building, own  # noqa: E402
+from setkit.again import wall_end  # noqa: E402
 f, c, o = furniture, clutter, outside
 
 W, D = 15, 13
@@ -87,9 +88,10 @@ def walls_(S):
             beam((u, 0, F + .05), (u, H, F + .05), .20, .18, M.beam, sag=0)
         for u in (4.6, 8.6):
             beam((F + .05, 0, u), (F + .05, H, u), .20, .18, M.beam, sag=0)
-        k.room_walls([dict(cells=(11, 1, 13, 3), look='panel', tint=(1.10, .84, .66), west=1)], 0, H, 2.42, W, wood=M.oak.tinted(.62, .5, .4))
-        k.wall('z', 4.72, XO - .26, W, 0, 2.42, look='plaster', tint=(1.14, .92, .68))
-        beam((XO - .12, 0, 4.60), (XO - .12, 2.54, 4.60), .32, .32, M.beam, sag=0)
+        k.room_walls([dict(cells=(11, 1, 13, 3), look='panel', tint=(1.10, .84, .66), west=1)], 0, H, H - .001, W, wood=M.oak.tinted(.62, .5, .4))
+        k.wall('z', 4.72, XO - .26, W, 0, H, look='plaster', tint=(1.14, .92, .68))
+        beam((XO - .12, 0, 4.60), (XO - .12, H + .08, 4.60), .32, .32, M.beam, sag=0)
+        wall_end(W - .17, 4.59, H, wide=.32), wall_end(W - .17, .14, H), wall_end(.14, D - .17, H)
 
 
 def store(S):
@@ -185,7 +187,7 @@ def wing(S):
         own(S, 'home_barrel_grain', 4.28, 11.55, 'W', scale=1.1), own(S, 'home_parcels', .82, 11.62, 'E', scale=1.05)
         jar(4.35, 7.55, 1.0, (.62, .80, .88)), jar(4.30, 8.25, .78, (1.25, .92, .72)), S.piece('jars', (4, 7), (1, 1), 'W')
     with part('in_props'):
-        bring('out_rope_bundle', 1.62, 0, 11.0, 30, .8), c.dog(3.35, 0, 8.7, 20)
+        bring('out_rope_bundle', 1.62, 0, 11.35, 30, .74)
         o.wall_lamp(S, 'x', F, 8.62 + .5, 1.95, 32), c.coat(F + .06, 1.92, 9.9, (.62, .34, .22), ax='x')
         for x, z, power in ((2.6, 3.4, 170), (6.9, 4.0, 150), (12.4, 2.4, 140), (2.5, 9.6, 165), (12.2, 5.7, 70)):
             lamp('B', (x, 2.25, z), power, CANDLE, .9, note=False)
@@ -207,7 +209,7 @@ def yard(S):
             o.foliage(x, .12, z, .36, 36, R.choice([M.leaves, M.leaves.tinted(.85, .8, .55)]))
     awning(5.55, 8.15, ZB + .02, ZB + 1.75, 2.72, 2.12, (.82, .26, .20)), awning(11.75, 14.35, ZB + .02, ZB + 1.75, 2.72, 2.12, (.26, .42, .62))
     with part('front_wall'):
-        place('wagon_full', 10.15, -.08, 10.30, 172, scale=.86)
+        place('wagon_full', 10.15, -.08, 10.75, 4, scale=1.45)                       # its shafts just take the game's horse (.60 wide)
         for i, (x, t) in enumerate(((5.98, (.80, .28, .22)), (6.38, (.86, .62, .28)), (6.78, (.30, .42, .66)))):   # carpets that lean on the wall
             roll((x, -.06, ZB + .52), (x + .05, 1.45 - .12 * i, ZB + .16), .13, t)
         for x, z, s, t in ((7.42, 7.52, 1.0, (1.25, .92, .72)), (7.92, 7.85, .74, (.70, .86, .92)), (14.2, 7.55, .95, (1.05, .74, .52))):

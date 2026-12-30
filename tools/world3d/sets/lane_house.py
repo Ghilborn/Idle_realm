@@ -30,7 +30,7 @@ def living(S, g, preview):
         own(S, 'home_sideboard', .72, 4.75, 'E', scale=.92, tag='shelf'), f.chest(S, (0, 7), 'E', 0, 0, (.05, -.1)), own(S, 'fine_bench', 5.45, 5.85, 'W', scale=.9), own(S, 'home_potted_tree', 5.45, 7.55, scale=.95)
     with part('in_props'):
         c.rug(3.9, 2.75, 2.2, 1.4, tint=(.40, .50, .62), edge=(.56, .44, .24)), S.piece('carpet', (3, 3), (2, 1)), place('bowl', 2.3, .82, 5.35), place('bread', 2.7, .82, 5.6), c.candle(S, 2.5, .82, 5.75, 28), place('flowers', .72, 1.12, 4.4)
-        place('portrait_woman', F + .06, 1.45, 4.75, 'E'), o.wall_lamp(S, 'x', F, 3.55, 1.95, 28), o.wall_lamp(S, 'x', F, 6.35, 1.95, 28), c.dog(4.9, 0, 2.5, 200)
+        place('portrait_woman', F + .06, 1.45, 4.75, 'E'), o.wall_lamp(S, 'x', F, 3.55, 1.95, 28), o.wall_lamp(S, 'x', F, 6.35, 1.95, 28)
 
 
 def kitchen(S, g):

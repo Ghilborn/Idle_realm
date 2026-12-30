@@ -32,8 +32,8 @@
      {"tag": "barrel", "cell": [2, 4], "size": [1, 1], "facing": "S"},
      {"tag": "quivers", "cell": [9, 3], "size": [1, 1], "facing": "W"},
      {"tag": "wood", "cell": [9, 4], "size": [1, 1], "facing": "N"},
-     {"tag": "table", "cell": [3, 6], "size": [1, 2], "facing": "E"},
-     {"tag": "table", "cell": [5, 6], "size": [1, 2], "facing": "E"},
+     {"tag": "table", "cell": [3, 6], "size": [1, 2], "facing": "E", "at": [3.75, 6.95]},
+     {"tag": "table", "cell": [5, 6], "size": [1, 2], "facing": "E", "at": [5.45, 6.75]},
      {"tag": "quivers", "cell": [7, 6], "size": [1, 2], "facing": "W"}], "stairs": {"cells": [[0, 1], [0, 0], [1, 0]], "foot": [0, 2], "landing": [2, 0], "dir": "N", "turn": "E", "foot_in": [1, 2], "landing_in": [2, 1]}},
    {"rooms": [
      {"type": "bedroom", "cells": [[3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6], [3, 7], [4, 7], [5, 7], [6, 7], [7, 7]]},
@@ -81,7 +81,7 @@
   {"at": [6.5, 0.5, 8.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
  ],
  "fx": [
-  {"kind": "chimney_smoke", "at": [8.65, 8.08, 1.35]},
+  {"kind": "chimney_smoke", "at": [8.65, 7.96, 1.35]},
   {"kind": "candle", "at": [2.92, 3.34, 5.42]},
   {"kind": "candle", "at": [9.55, 3.34, 0.62]},
   {"kind": "candle", "at": [5.4, 3.54, 0.8]}

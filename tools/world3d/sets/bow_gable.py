@@ -18,7 +18,7 @@ import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
-from setkit.again import House, bed, counter_l, bow, greens, linen, sign, staff  # noqa: E402
+from setkit.again import House, bed, counter_l, greens, hung, linen, sign, staff  # noqa: E402
 from setkit.bring import bring, building, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
@@ -37,17 +37,6 @@ def arrows(x, h, z, n=9, r=.075, tall=.66):
         obox((e[0], e[1] - .05, e[2]), (.045, .10, .006), M.cloth.tinted(*((.95, .92, .85), (.80, .25, .20), (.30, .50, .35))[i % 3]), 40 * i)
 
 
-def bow_table(S, cell, x, z, n=4, cloth=(.30, .46, .34)):
-    """A long table under a cloth, bows side by side and a sheaf of arrows on it."""
-    place('home_dining_table', x, 0, z, 'E', scale=(1.12, 1.0, 1.12)), S.piece('table', cell, (1, 2), 'E')
-    flat([(x - .44, .845, z + .98), (x + .44, .845, z + .98), (x + .44, .845, z - .98), (x - .44, .845, z - .98)], M.cloth.tinted(*cloth))
-    for e in (-1, 1):
-        flat([(x - .44, .62, z + e * .985), (x + .44, .62, z + e * .985), (x + .44, .85, z + e * .985), (x - .44, .85, z + e * .985)][::e], M.cloth.tinted(*cloth))
-    for i in range(n):
-        u = x - .34 + i * .19
-        bow((u, .88, z - .86 + .05 * i), (u, .88, z + .70 + .05 * i), (.15, 0, 0), M.oak.tinted(*((.72, .46, .30), (1.05, .66, .40), (.46, .32, .24), (.92, .74, .50))[i % 4]))
-
-
 def workshop(S, g):
     with part('in_furniture'):
         own(S, 'sn_shelf_ropes', 2.95, .80, wear=OAK, tag='tool_rack')
@@ -61,13 +50,12 @@ def workshop(S, g):
             a = math.tau * i / 8
             staff((2.45 + .13 * math.cos(a), .45, 5.02 + .13 * math.sin(a)), (2.45 + .22 * math.cos(a), 1.72 + .12 * (i % 3), 5.02 + .22 * math.sin(a)), .02, YEW)
         for i in range(3):
-            arrows(10.35, 0, 3.25 + i * .30, tall=.70)
+            place('home_t2_quiver', 10.42, 0, 3.25 + i * .32, 'W')
         S.piece('quivers', (9, 3), (1, 1), 'W')
         c.logs_pile(9.55, .02, 4.92, 1.05, .55, .5, 'x', .06), S.piece('wood', (9, 4), (1, 1), 'N')
     with part('in_props'):
-        place('home_bow_wall', F + .52, .25, 3.55, 'E', scale=.95)
-        for i, x in enumerate((6.95, 7.40)):
-            bow((x, 1.12, F + .10), (x, 2.42, F + .10), (.17, 0, 0), YEW if i else OAK)
+        hung('home_t2_bow_wall', 'E', F, 3.45, .1)
+        hung('home_t2_bow_wall', 'S', F, 7.18, .1, .95)
         for i in range(4):                                                                  # arrows that hit
             staff((8.95 + (-.18, .05, .20, -.02)[i], .98 + (.12, .02, .20, -.16)[i], 1.35), (8.95 + (-.20, .05, .24, -.03)[i], 1.02 + (.12, .02, .20, -.16)[i], 1.92), .010, OAK)
         o.wall_lamp(S, 'z', F, 3.62, 2.0, 30), o.wall_lamp(S, 'z', F, 7.85, 2.0, 32), o.wall_lamp(S, 'x', F, 4.6, 1.9, 28)
@@ -78,13 +66,12 @@ def workshop(S, g):
 
 def shop(S, g):
     with part('in_furniture'):
-        bow_table(S, (3, 6), 3.75, 6.95), bow_table(S, (5, 6), 5.55, 6.95, 4, (.52, .28, .22))
+        own(S, 'home_t2_bow_table', 3.75, 6.95, 'E', tag='table', scale=1.12), own(S, 'home_t2_bow_table', 5.45, 6.75, 'E', tag='table', scale=1.0)
         for i in range(3):
-            arrows(7.98, 0, 6.72 + i * .32, tall=.72)
+            place('home_t2_quiver', 8.10, 0, 6.72 + i * .32, 'W')
         S.piece('quivers', (7, 6), (1, 2), 'W')
     with part('in_props'):
-        for i, z in enumerate((5.95, 6.45, 6.95, 7.45, 7.95)):                                # bows on pegs down the west wall
-            bow((2.30 + .10, .82 + .05 * (i % 2), z), (2.40, 2.24 + .05 * (i % 2), z), (0, 0, .17), M.oak.tinted(*((.72, .46, .30), (1.05, .66, .40), (.46, .32, .24), (.92, .74, .50), (.62, .40, .26))[i]))
+        hung('home_t2_bow_wall', 'E', 2.30, 6.05, .1), hung('home_t2_bow_wall', 'E', 2.30, 7.55, .1)
         o.wall_lamp(S, 'x', 2.30, 8.45, 1.95, 28), o.wall_lamp(S, 'x', 2.30, 6.2, 2.3, 24)
         c.rug(6.55, 7.95, 1.4, 1.0, tint=(.42, .54, .40), edge=(.28, .22, .14))
 
@@ -96,7 +83,8 @@ def outside_(S, g):
     with part('front_wall'):
         place('archery_target', 10.05, -.08, 6.85, 'S', scale=.92)
         f.barrel(S, at=(.55, 6.5), plan=False, h=-.06), c.logs_pile(1.25, -.08, 6.42, 1.2, .70, .42, 'x', .075)
-        f.bench(S, (7, D), (1, 1), plan=False), f.crate(S, at=(3.1, D + .42), s=.62, turn=5, plan=False, h=-.06), arrows(3.75, -.06, D + .35)
+        f.bench(S, (7, D), (1, 1), plan=False), f.crate(S, at=(3.1, D + .42), s=.62, turn=5, plan=False, h=-.06)
+        place('home_t2_quiver', 3.75, -.06, D + .35)
     greens((W + .28, 1.4), (W + .28, 4.9), (1.8, 8.6), (9.3, 8.4))
     sign(S, 'bowyer', 8.55, D, .35)
 
@@ -118,8 +106,6 @@ def upstairs(S, g):
             S.piece('carpet', cell, (2, 1), floor=1)
         c.candle(S, 2.92, fl + .6, 5.42, 24), c.candle(S, 9.55, fl + .6, .62, 26), c.candle(S, 5.4, fl + .80, .80, 28), place('books', 4.9, fl + .80, .80, 20)
         o.wall_lamp(S, 'z', F, 4.35, fl + 1.6, 26), o.wall_lamp(S, 'z', 4.72, 5.95, fl + 1.5, 30), o.wall_lamp(S, 'z', F, 10.2, fl + 1.6, 28), o.wall_lamp(S, 'x', F, 3.4, fl + 1.3, 24)
-        for x in (3.45, 4.45):
-            bow((x, fl + 1.32, 4.82), (x, fl + 2.12, 4.82), (.12, 0, 0), YEW)
         for x, z, power in ((5.0, 7.2, 100), (4.0, 2.8, 85), (9.2, 2.6, 85)):
             lamp('B', (x, fl + 1.9, z), power, CANDLE, .8, note=False)
     S.room('bedroom', (3, 5, 7, 7), floor=1), S.room('bedroom', (8, 1, 9, 4), floor=1)

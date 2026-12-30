@@ -30,12 +30,12 @@ def living(S, g, preview):
         f.round_table(S, (2, 4), chairs='EWS', out=.88), own(S, 'home_sideboard', .72, 3.95, 'E', scale=.80, tag='shelf'), f.chest(S, (0, 6), 'E', 0, 0, (.05, -.35)), own(S, 'home_potted_tree', 4.25, 6.55, scale=.95)
     with part('in_props'):
         c.rug(3.0, 2.35, 2.2, 1.2, tint=(.60, .30, .24), edge=(.52, .40, .22)), S.piece('carpet', (2, 2), (2, 1)), place('bread', 2.4, .82, 4.4), place('mug_full', 2.75, .82, 4.65), c.candle(S, 2.5, .82, 4.75, 28), place('flowers', .72, 1.0, 3.65)
-        hung('home_shield_wall', 'E', F, 5.0, .2), hung('home_blade_wall', 'E', F, 2.5, .2), hung('home_coat_hooks', 'E', F, 6.35), o.wall_lamp(S, 'x', F, 3.3, 1.95, 28), o.wall_lamp(S, 'x', F, 5.75, 1.95, 28), c.dog(3.9, 0, 2.95, 200)
+        hung('home_t2_shield_wall', 'E', F, 5.0, .2), hung('home_t2_blade_wall', 'E', F, 2.5, .2), hung('home_coat_hooks', 'E', F, 6.35), o.wall_lamp(S, 'x', F, 3.3, 1.95, 28), o.wall_lamp(S, 'x', F, 5.75, 1.95, 28)
 
 
 def chamber(S, g):
     with part('in_furniture'):
-        bed(S, (6, 0), (2, 2), 7.15, 1.30, tint=(.52, .72, 1.05), by=(1.14, 1.05, 1.24)), f.chest(S, (6, 3), 'E', 0, 0, (.0, .1)), own(S, 'home_washstand', 7.95, 3.2, 'W', scale=.76), own(S, 'home_nightstand', 8.15, .64, plan=False, scale=.8)
+        bed(S, (6, 0), (2, 2), 7.28, 1.30, tint=(.52, .72, 1.05), by=(1.14, 1.05, 1.24)), f.chest(S, (6, 3), 'E', 0, 0, (.0, .1)), own(S, 'home_washstand', 7.95, 3.2, 'W', scale=.76), own(S, 'home_nightstand', 8.34, .64, plan=False, scale=.8)
     with part('in_props'):
         o.wall_lamp(S, 'x', 5.72, 1.4, 1.95, 28), c.rug(7.0, 2.65, 1.5, .8, tint=(.40, .50, .62), edge=(.52, .42, .24)), place('flowers', 7.95, .8, 3.2)
 

@@ -119,3 +119,20 @@
 **The catalogue (29 Dec, night):** "Is the furniture list separate from the catalogue?" (No: `assets/INTERIOR.md` is the one list. Always call it the catalogue when talking to the owner.)
 
 **Review page (30 Dec, morning):** "Can you put each building into a editable artifact with approved/no and text box for no." (Made: a private page "Building approvals" with all 35 waiting buildings; the buildings agent reads the answers from it.)
+
+**The first ten answers on the page "Building approvals" (30 Dec), word for word:**
+
+- Stables `stables_yard`: Approved (no note).
+- Warehouse `warehouse_hoist`: No. "Broom leaning against air."
+- Trader yard `trader_yard`: No. "The wagon keeps showing up in decorations. It is meant to be pulled behind the in game horse but these always look to small. Resize it to fit the horse." "Remove dog and cat (goes for all buildings)"
+- General store `store_wares`: No. "The roof running bottom right to top left looks lopsided. Interior wall has a gap. Barrels half in walls. Chest and barrels clipping. Upper room isn't closed off."
+- Provisioner `larder_stall`: No. "Stuff in bedroom door way."
+- Fishmonger `fish_hatch`: No. "Needs a fish cleaning station with fish guts, water puddles."
+- Smithy `smithy_hatch`: No. "Smithies should have fieldstone buildings generally. Chest blocking the doorway. Decorations blocking stairs. Upper bedroom not closed off."
+- Carpenter `timber_yard`: No. "Decorations blocking door ways."
+- Bowyer `bow_gable`: No. "Bedrooms not closed off. Add finished bows to decoration table (tier 2 bows)"
+- Shipwright `ship_slip`: No. "Fix your noted. Interior walls different height as exterior" (what was noted there: the drawing table half hidden behind a wall)
+
+**The faults that come back, for all 35 (30 Dec, in the chat, with a picture of the thin raw end of an inner wall at the cut outer wall in the trader's yard):** "I have completed first 10. There are mnay reoccuring issues I want you to look at for all 35. The big ones are bedrooms and sunrooms being actually being closed off. Walls are just open sometimes. Gaps in interior walls. Chests and other decorations in doorways. I also attached an image of the exterior wall ends that don't look complete. Seems to be in timber frame." (By "sunrooms" subrooms are meant.)
+
+**Weapons and armour on show (30 Dec):** "All weapons and armors on display should pull from the tier 2. Occasionally they can pull from tier 3"

@@ -21,7 +21,7 @@ import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
-from setkit.again import linen, House, bed, greens, hung, sign  # noqa: E402
+from setkit.again import linen, House, bed, greens, hung, sign, books  # noqa: E402
 from setkit.bring import building, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
@@ -63,10 +63,10 @@ def telescope(x, h, z, turn=40, s=1.0):
 
 def library(S, g):
     with part('in_furniture'):
-        f.bookshelf(S, (3, 0), 'S', 0, 0, along=.1), f.bookshelf(S, (4, 0), 'S', 0, 0, along=.25), own(S, 'sn_shelf_jars', 6.45, .80, wear=OAK, tag='shelf'), S.piece('globe', (8, 0), (1, 1), 'S'), own(S, 'home_sideboard', 9.35, .72, 'S', scale=.85)
+        f.bookshelf(S, (3, 0), 'S', 0, 0, along=.1), books(S, (4, 0), 5.0), own(S, 'sn_shelf_jars', 6.45, .80, wear=OAK, tag='shelf'), S.piece('globe', (8, 0), (1, 1), 'S'), own(S, 'home_sideboard', 9.35, .72, 'S', scale=.85)
         own(S, 'home_map_table', 5.05, 3.35, 'S', tag='table', scale=1.0), f.chair(S, (5, 2), 'S', 0, 0, off=(-.1, .15)), f.stool(S, (6, 4), 0, 0, (-.4, .1))
         own(S, 'home_armchair', .85, 4.35, 'E', tint=(.72, .72, 1.2)), own(S, 'home_armchair', .85, 5.75, 'E', tint=(.95, .72, 1.1))
-        f.bookshelf(S, (4, 7), 'E', 0, 0, along=.1), own(S, 'home_globe', 4.85, 8.85, scale=1.1), f.bookshelf(S, (4, 9), 'E', 0, 0, along=.2), own(S, 'home_lectern', 4.95, 10.75, 'E', scale=1.05)
+        f.bookshelf(S, (4, 7), 'E', 0, 0, along=.1), own(S, 'home_globe', 4.85, 8.85, scale=1.1), books(S, (4, 9), 9.78, 'E'), own(S, 'home_lectern', 4.95, 10.75, 'E', scale=1.05)
         own(S, 'home_potted_tree', 4.85, 11.75, scale=1.0), own(S, 'home_potted_tree', 11.1, 11.75, scale=1.0), own(S, 'home_armchair', 11.05, 9.65, 'W', tint=(.72, .72, 1.2))
     with part('in_props'):
         telescope(8.45, 0, .95, 60), runes(8.25, 8.75, 1.45), S.piece('carpet', (7, 7), (3, 3))

@@ -45,7 +45,7 @@ def living(S, g, preview):
 
 def kitchen(S, g):
     with part('in_furniture'):
-        own(S, 'home_stove', 9.35, .90, 'S', tag='stove'), own(S, 'home_hutch', 10.75, .62, 'S', tag='shelf'), own(S, 'home_wine_rack', 12.1, .62, 'S'), own(S, 'home_kitchen_table', 12.0, 3.6, 'S', tag='table', scale=1.0)
+        own(S, 'home_stove', 9.35, .90, 'S', tag='stove'), own(S, 'home_hutch', 10.75, .62, 'S', tag='shelf'), own(S, 'home_wine_rack', 12.1, .82, 'S'), own(S, 'home_kitchen_table', 12.0, 3.6, 'S', tag='table', scale=1.0)
         f.barrel(S, (9, 5), at=(9.35, 5.35)), f.barrel(S, (9, 5), at=(9.95, 5.55), s=.85, plan=False), own(S, 'fine_sacks', 12.65, 5.35, 'W', scale=.85), f.stool(S, (11, 5), 0, 0, (-.1, -.3))
     with part('in_props'):
         hung('home_herb_rail', 'E', 8.72, 1.75), hung('home_herb_rail', 'E', 8.72, 4.9), o.wall_lamp(S, 'z', F, 11.45, 2.0, 30), place('basket', 10.9, 0, 5.4)

@@ -35,15 +35,15 @@ def shop(S, g):
         own(S, 'home_produce_table', 6.55, 5.35, 'E', scale=(1.18, 1.04, 1.22)), own(S, 'home_clothes_table', 8.55, 5.35, 'E', scale=(1.18, 1.04, 1.22)), own(S, 'home_wood_table', 10.55, 5.35, 'E', scale=(1.06, 1.04, 1.22))
         # along the walls
         own(S, 'fine_chest_shut', 5.35, 1.02, 'E'), own(S, 'home_barrel_flour', 5.12, 2.10, 'E', scale=1.05, plan=False), own(S, 'home_barrel_grain', 5.12, 2.75, 'E', scale=1.05)
-        f.barrel(S, (4, 5), at=(4.72, 5.35)), f.barrel(S, at=(4.70, 5.98), s=.9, plan=False)
-        own(S, 'fine_crates', 5.12, 7.75, 'N', scale=.95)
+        f.barrel(S, (4, 6), at=(4.72, 6.30)), f.barrel(S, at=(4.70, 6.95), s=.9, plan=False)
+        own(S, 'fine_crates', 5.12, 8.02, 'N', scale=.95)
         own(S, 'fine_sacks', 9.62, 8.02, 'N', scale=.95), own(S, 'home_basket_fruit', 10.52, 8.22, 20, plan=False, scale=1.1), own(S, 'home_basket_greens', 11.02, 8.05, 60, plan=False, scale=1.1), own(S, 'home_basket_roots', 11.12, 7.42, 0, plan=False, scale=1.05)
         S.piece('basket', (10, 7), (1, 1), 'N')
     with part('in_props'):
         o.wall_lamp(S, 'z', F, 7.0, 1.95, 30), o.wall_lamp(S, 'x', 4.72, 3.98 - .1, 1.85, 28), o.wall_lamp(S, 'x', 4.30, 7.05, 1.9, 28)
         c.lantern(S, 8.72, 2.05, 2.55, 300, 1.2, group='A', hang=.55)
         place('home_herb_rail', 6.0, .42, F + .52, 'S')
-        place('coins', 8.2, 1.02, 2.62, 0), place('cat', 10.9, 1.02, 2.5, 200)
+        place('coins', 8.2, 1.02, 2.62, 0)
         c.rug(7.6, 7.05, 1.5, 1.3, tint=(.50, .58, .46), edge=(.30, .24, .15))
 
 
@@ -52,7 +52,7 @@ def store(S, g):
     with part('in_furniture'):
         own(S, 'sn_shelf_jars', 3.02, .80, wear=OAK.tinted(.8, .62, .46))
         own(S, 'fine_crates', 1.35, 4.98, 'N', scale=.92)
-        f.barrel(S, (2, 4), at=(2.62, 5.05)), f.barrel(S, at=(3.28, 5.08), s=.92, plan=False)
+        f.barrel(S, (2, 4), at=(2.42, 5.05)), f.barrel(S, at=(3.05, 5.12), s=.92, plan=False)
         f.sack(S, at=(.72, 3.75), s=1.05, plan=False), f.sack(S, at=(.70, 4.22), s=.9, plan=False), S.piece('sack', (0, 3), (1, 1), 'E')
         f.chest(S, (3, 4), 'W', 0, 0, (.28, -.05))
     with part('in_props'):
@@ -88,8 +88,8 @@ def upstairs(S, g):
         own(S, 'home_nightstand', 9.18, .62, h=fl, floor=1)
         f.low_table(S, (9, 2), fl, 1, off=(-.1, .1), size=(.60, .85)), f.stool(S, (8, 2), fl, 1, (.05, .1))
         # the landing: the shop's books
-        own(S, 'home_desk', 4.72, .82, h=fl, floor=1), f.chair(S, (4, 1), 'N', fl, 1, off=(.22, .15))
-        linen(S, (2, 0), 3.02, .58, fl, 1)
+        own(S, 'home_desk', 4.86, .82, h=fl, floor=1), f.chair(S, (4, 1), 'N', fl, 1, off=(.22, .15))
+        linen(S, (3, 0), 3.5, .58, fl, 1)
         own(S, 'home_parcels', 5.92, 1.02, 'W', h=fl, floor=1), f.bookshelf(S, (0, 4), 'E', fl, 1)
         f.crate(S, (2, 4), at=(2.62, 4.72), h=fl, s=.62, floor=1), own(S, 'home_basket_grain', 3.42, 4.85, h=fl, floor=1, plan=False)
     with part('up_in_props'):

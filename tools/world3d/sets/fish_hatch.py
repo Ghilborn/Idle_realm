@@ -51,6 +51,59 @@ def tub(S, cell, x, z, n=5):
             fish(x + R.uniform(-.16, .16), .325, z + R.uniform(-.14, .14), .30, R.uniform(0, 360))
 
 
+GUTS, BLOOD, WET = M.cloth.tinted(1.15, .42, .40), M.glass.tinted(.62, .16, .14), M.glass.tinted(.40, .62, .70)
+
+
+def splash(x, z, r, mat=WET, h=.022, seed=0):
+    """A puddle: a flat blot with an uneven edge."""
+    n = 14
+    q = [r * (1 + .22 * math.sin(3 * math.tau * i / n + seed) + .13 * math.sin(5 * math.tau * i / n + 2 * seed)) for i in range(n)]
+    flat([(x + q[i] * math.cos(math.tau * i / n), h, z - .72 * q[i] * math.sin(math.tau * i / n)) for i in range(n)], mat)
+
+
+def guts(x, h, z, s=1.0, turn=0):
+    """What comes out of a fish: a few coils in a wet blot."""
+    a0 = math.radians(turn)
+    splash(x, z, .13 * s, BLOOD, h + .004, turn)
+    for j, (r, m) in enumerate(((.075, GUTS), (.045, GUTS.tinted(.85, .75, 1.1)), (.06, GUTS.tinted(1.05, 1.35, 1.1)))):
+        tube([(x + s * (r * math.cos(a0 + i * 1.1 + j) + .02 * j - .03), h + s * (.018 + .012 * j), z + s * (r * .8 * math.sin(a0 + i * 1.1 + j))) for i in range(7)], .015 * s, m, 5)
+
+
+def cleaning(S):
+    """Where the fish is gutted: a wet board with a splash back, knives, guts, a bucket of waste, water all over the floor."""
+    x0, x1, z0, z1, top = 4.80, 5.62, 1.42, 2.84, .86
+    wood, wet = M.oak.tinted(.80, .66, .52), M.oak.tinted(.58, .50, .44)
+    for x in (x0 + .07, x1 - .07):
+        for z in (z0 + .08, z1 - .08):
+            beam((x, 0, z), (x, top - .06, z), .11, .11, wood, sag=0)
+    for z in (z0 + .08, z1 - .08):
+        beam((x0 + .07, .24, z), (x1 - .07, .24, z), .08, .07, wood, sag=0)
+    for i in range(4):                                                                    # boards along the table, dark with water
+        u = x0 + (x1 - x0) * (i + .5) / 4
+        beam((u, top - .03, z0), (u, top - .03, z1), (x1 - x0) / 4 - .012, .07, wet.tinted(*((1, 1, 1), (1.12, 1.08, 1.0), (.92, .95, 1.0), (1.05, 1.0, .95))[i]), sag=0, up=(0, 1, 0))
+    for i in range(2):                                                                    # the splash back
+        beam((x0 + .03, top + .10 + i * .19, z0), (x0 + .03, top + .10 + i * .19, z1), .05, .18, wood.tinted(1.0 - .1 * i, 1.0 - .1 * i, 1.0 - .1 * i), sag=0)
+    beam((x1 - .02, top + .025, z0), (x1 - .02, top + .025, z1), .04, .05, wood, sag=0)       # a lip in front
+    S.piece('table', (5, 1), (1, 2), 'E')
+    b = top + .012
+    obox((5.20, b + .02, 2.12), (.46, .04, .62), M.oak.tinted(1.35, 1.12, .84), 3)          # the cutting board
+    splash(5.22, 2.14, .19, BLOOD, b + .046, 1.3), splash(5.30, 1.62, .13, BLOOD, b, 2.4), splash(5.12, 2.66, .12, WET, b, .4)
+    fish(5.18, b + .10, 2.02, .56, 82), guts(5.36, b + .045, 2.24, 1.0, 40)                 # one is open, its inside beside it
+    fish(4.99, b + .06, 1.62, .44, 70), fish(5.11, b + .06, 1.60, .42, 96, tint=(.92, .98, 1.05)), fish(5.05, b + .13, 1.64, .40, 84)
+    guts(5.44, b, 1.86, .8, 160)
+    for z, a in ((2.58, 10), (2.70, 60), (2.62, 120)):                                      # heads and tails, cut off
+        q = math.radians(a)
+        lathe([(0, 0), (.045, .01), (.052, .045), (.03, .085), (0, .10)], (5.36 + .07 * math.cos(q), b + .01, z), M.iron.tinted(1.9, 2.0, 2.1), 7, squash=.7)
+    for z, l in ((2.40, .30), (1.74, .22)):                                                # two knives
+        obox((5.42, b + .018, z), (l * .62, .010, .045), M.iron.tinted(2.2, 2.2, 2.3), 12), obox((5.42 + l * .48, b + .022, z - .02 * l), (l * .42, .028, .034), M.oak.tinted(.5, .36, .28), 12)
+    own(S, 'fine_bucket', 5.90, 1.62, plan=False), own(S, 'fine_bucket', 5.98, 2.62, plan=False)
+    lathe([(0, 0), (.125, 0)], (5.90, .40, 1.62), BLOOD, 10), guts(5.90, .40, 1.62, .85, 20), guts(5.93, .43, 1.58, .6, 200)       # the waste
+    lathe([(0, 0), (.125, 0)], (5.98, .40, 2.62), WET, 10)                                # water to rinse with
+    for x, z, r, m, s in ((6.05, 2.12, .40, WET, .3), (6.55, 2.55, .24, WET, 1.7), (5.86, 3.10, .22, WET, 2.9), (6.42, 1.72, .17, WET, 4.1), (5.86, 2.05, .13, BLOOD, 5.0), (6.75, 3.20, .13, WET, .9), (7.95, 6.45, .30, WET, 2.2), (9.55, 5.95, .26, WET, 3.3)):
+        splash(x, z, r, m, .020 + (.004 if m is BLOOD else 0), s)
+    guts(6.12, .024, 1.86, .7, 75)
+
+
 def shop(S, g):
     with part('in_furniture'):
         tub(S, (5, 0), 5.35, .95), tub(S, (6, 0), 6.42, .92)
@@ -60,17 +113,15 @@ def shop(S, g):
         own(S, 'home_fish_table', 8.55, 7.35, 'S', scale=(1.35, 1.0, 1.10))
         f.barrel(S, (4, 6), at=(4.72, 6.30)), f.barrel(S, at=(4.70, 6.98), s=.95, plan=False), f.barrel(S, at=(4.72, 6.62), h=.84, s=.82, plan=False)
         tub(S, (9, 6), 10.25, 6.45), f.barrel(S, at=(10.32, 7.35), s=.98, plan=False)
-        own(S, 'fine_bucket', 5.15, 7.65, plan=False), f.crate(S, (9, 2), at=(10.32, 2.62), s=.68, turn=5), f.crate(S, at=(10.35, 3.35), s=.6, turn=-9, plan=False)
-        own(S, 'home_workbench', 5.15, 2.05, 'E', scale=.8)
+        f.crate(S, (9, 2), at=(10.32, 2.62), s=.68, turn=5), f.crate(S, at=(10.35, 3.35), s=.6, turn=-9, plan=False)
+        cleaning(S)
     with part('in_props'):
-        for x, z, a in ((5.12, 1.72, 80), (5.22, 2.05, 95), (5.10, 2.38, 70)):
-            fish(x, .92, z, .46, a)
         beam((6.92, 2.12, F + .14), (10.35, 2.12, F + .14), .05, .06, M.iron, sag=0)
         for i in range(15):
             fish(7.02 + i * .235, 2.09, F + .16, R.uniform(.38, .52), hang=True, tint=R.choice(((1.0, .72, .42), (.92, .98, 1.05), (1.05, .82, .52))))
         o.wall_lamp(S, 'z', F, 5.95, 2.0, 30), o.wall_lamp(S, 'x', 4.30, 7.6, 1.95, 28), o.wall_lamp(S, 'x', 4.72, 1.2, 1.95, 26)
         c.lantern(S, 7.6, 2.05, 4.4, 300, 1.2, group='A', hang=.55)
-        place('coins', 6.9, 1.02, 4.4, 0), place('cat', 9.9, .02, 5.6, 140)
+        place('coins', 6.9, 1.02, 4.4, 0)
 
 
 def store(S, g):

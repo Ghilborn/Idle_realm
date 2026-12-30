@@ -59,24 +59,24 @@ def hall(S, g):
     with part('in_furniture'):
         for z in (4.95, 7.95):
             own(S, 'training_dummy', 1.02, z, 'E', scale=.95, tag='training_dummy')
-        own(S, 'sn_blades', 3.55, .72, 'S', tag='weapon_rack', wear=OAK), own(S, 'fine_bench', 5.95, .74, 'S', scale=1.05, tag='bench'), own(S, 'sn_blades', 8.55, .72, 'S', tag='weapon_rack', wear=OAK)
+        own(S, 'home_t2_weapon_rack', 3.55, .72, 'S', tag='weapon_rack'), own(S, 'fine_bench', 5.95, .74, 'S', scale=1.05, tag='bench'), own(S, 'home_t2_weapon_rack', 8.55, .72, 'S', tag='weapon_rack')
         place('statue_knight', 1.0, 0, 10.85, 'S', scale=.80), S.piece('statue', (0, 10), (1, 1), 'S'), own(S, 'fine_bench', 9.25, 10.55, 'W', tag='bench')
     with part('in_props'):
-        hung('home_shield_wall', 'E', F, 3.65, .25), hung('home_axe_wall', 'E', F, 6.35, .2), hung('home_spear_wall', 'E', F, 9.35, .1), hung('home_blade_wall', 'S', F, 5.95, .35)
+        hung('home_t2_shield_wall', 'E', F, 3.65, .25), hung('home_t2_axe_wall', 'E', F, 6.35, .2), hung('home_t2_spear_wall', 'E', F, 9.35, .1), hung('home_t2_blade_wall', 'S', F, 5.95, .35)
         o.wall_lamp(S, 'z', F, 4.65, 2.05, 30), o.wall_lamp(S, 'z', F, 7.45, 2.05, 30), o.wall_lamp(S, 'x', F, 5.2, 2.1, 28), o.wall_lamp(S, 'x', F, 8.0, 2.1, 28)
         k.chandelier(S, 6.0, 2.60, 7.0, r=.75, power=120, chain=.4), lamp('A', (6.0, 2.35, 7.0), 340, CANDLE, .3)
 
 
 def armoury(S, g):
     with part('in_furniture'):
-        for i, x in (('home_suit_plate', 11.4), ('home_suit_steel', 12.45), ('home_suit_leather', 13.5)):
+        for i, x in (('home_t2_suit_plate', 11.4), ('home_t2_suit_plate', 12.45), ('home_t2_suit_leather', 13.5)):
             own(S, i, x, .74, 'S', scale=.95, tint=STEEL, tag='armour_stand')
-        own(S, 'sn_blades', 14.85, .72, 'S', tag='weapon_rack', wear=OAK), own(S, 'arms_swords', 12.95, 3.55, 'S', scale=1.05), own(S, 'cr_chest', 14.95, 4.65, 'W', tag='chest'), own(S, 'fine_chest_open', 14.95, 3.25, 'W', scale=.9), f.barrel(S, (11, 5), at=(11.35, 5.35))
+        own(S, 'home_t2_weapon_rack', 14.85, .72, 'S', tag='weapon_rack'), own(S, 'home_t2_sword_table', 12.95, 3.55, 'S', scale=1.05), own(S, 'cr_chest', 14.95, 4.65, 'W', tag='chest'), own(S, 'fine_chest_open', 14.95, 3.25, 'W', scale=.9), f.barrel(S, (11, 5), at=(11.35, 5.35))
     with part('in_props'):
         for i in range(5):
             a = math.tau * i / 5
             staff((11.35 + .1 * math.cos(a), .4, 5.35 + .1 * math.sin(a)), (11.35 + .24 * math.cos(a), 1.75 + .1 * (i % 2), 5.35 + .24 * math.sin(a)), .02)
-        hung('home_axe_wall', 'E', 10.72, 1.85, .1), hung('home_blade_wall', 'E', 10.72, 4.75, .2), hung('home_shield_wall', 'S', F, 12.95, .75)
+        hung('home_t2_axe_wall', 'E', 10.72, 1.85, .1), hung('home_t2_blade_wall', 'E', 10.72, 4.75, .2), hung('home_t2_shield_wall', 'S', F, 12.95, .75)
         o.wall_lamp(S, 'z', F, 14.2, 2.1, 30), o.wall_lamp(S, 'x', 10.72, 5.55, 2.0, 28), c.rug(12.9, 3.6, 2.7, 1.9, tint=(.46, .20, .18), edge=(.28, .22, .14))
 
 
@@ -90,7 +90,7 @@ def outside_(S, g):
             place('home_ring_rail', 11.75 + i * 1.12, -.08, D - .9, 'S', (.95, .72, .58), scale=(1.02, .82, 1))
         for z in (8.4, 9.5, 10.6):
             place('home_ring_rail', W - .1, -.08, z, 'E', (.95, .72, .58), scale=(1.0, .82, 1))
-        place('shield_swords', g.DX, 2.12, D + .12, 'S', scale=1.05)
+        hung('home_t2_shield_wall', 'S', D + .02, g.DX, 1.15, 1.1)
         for x in (g.DX - 1.15, g.DX + 1.15):
             c.lantern(S, x, 1.75, D + .30, 60, 1.2, hang=.35)
     with part('up_front'):
@@ -112,17 +112,17 @@ def upstairs(S, g):
             for i in range(5):
                 beam((x, fl, F + .22 + i * .38), (x, fl + 1.50, F + .22 + i * .38), .05, .36, OAK, sag=0, up=(0, 0, 1))
             beam((x, fl + 1.52, F), (x, fl + 1.52, 2.15), .10, .08, OAK.tinted(.8, .8, .8), sag=0)
-        f.chest(S, (11, 0), 'S', fl, 1, (-.05, .30)), f.chest(S, (13, 0), 'S', fl, 1, (-.05, .30)), f.small_table(S, (12, 4), 'EW', fl, 1, off=(.1, .1), out=.76), own(S, 'home_washstand', 14.85, 3.8, 'W', h=fl, floor=1, scale=.76)
+        f.chest(S, (10, 2), 'S', fl, 1, (.12, .15)), f.chest(S, (12, 2), 'S', fl, 1, (.10, .15)), f.small_table(S, (12, 4), 'EW', fl, 1, off=(.1, .1), out=.76), own(S, 'home_washstand', 14.85, 3.8, 'W', h=fl, floor=1, scale=.76)
         # the guild master's room in the gable
-        bed(S, (1, 6), (2, 2), 2.05, 7.05, tint=(.86, .30, .28), by=(1.16, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_wardrobe', 3.75, 6.42, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), own(S, 'home_suit_plate', 7.55, 6.42, 'S', h=fl, floor=1, scale=.92, tint=STEEL, tag='armour_stand'), f.bookshelf(S, (8, 6), 'S', fl, 1, along=.1)
+        bed(S, (1, 6), (2, 2), 2.05, 7.05, tint=(.86, .30, .28), by=(1.16, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_wardrobe', 3.75, 6.42, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), own(S, 'home_t2_suit_plate', 7.10, 6.42, 'S', h=fl, floor=1, scale=.92, tag='armour_stand'), f.bookshelf(S, (8, 6), 'S', fl, 1, along=.1)
         own(S, 'home_map_table', 6.6, 9.25, 'S', h=fl, floor=1, scale=.95, tag='table'), f.chair(S, (6, 8), 'S', fl, 1, off=(.1, .1)), f.chair(S, (5, 9), 'E', fl, 1, off=(.15, .1)), f.chest(S, (1, 9), 'E', fl, 1, (-.1, .1))
-        linen(S, (3, 0), 3.32, .58, fl, 1), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.4)), own(S, 'home_sideboard', 6.55, .72, 'S', h=fl, floor=1, tag='shelf'), own(S, 'arms_swords', 5.6, 3.1, 'S', h=fl, floor=1, scale=.95), own(S, 'home_potted_tree', 8.45, .95, h=fl, floor=1, scale=.9)
+        linen(S, (3, 0), 3.32, .58, fl, 1), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.4)), own(S, 'home_sideboard', 6.55, .72, 'S', h=fl, floor=1, tag='shelf'), own(S, 'home_t2_sword_table', 5.6, 3.1, 'S', h=fl, floor=1, scale=.95), own(S, 'home_potted_tree', 8.45, .95, h=fl, floor=1, scale=.9)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((6.4, 9.3, 3.4, 2.2, (.52, .20, .18), (.40, .30, .16)), (2.3, 8.85, 1.9, 1.0, (.42, .34, .26), (.26, .20, .14)), (5.4, 3.1, 3.4, 1.4, (.44, .38, .28), (.28, .22, .16))):
             c.rug(x, z, w, d, fl + .015, tint, edge)
         c.candle(S, 6.1, fl + 1.0, 9.15, 28), place('mug_full', 12.6, fl + .78, 4.6), c.candle(S, 12.9, fl + .78, 4.75, 24), c.candle(S, 6.2, fl + 1.24, .72, 22)
         place('skull_mounted', 6.35, fl + 1.65, 5.80, 'S', scale=.9)
-        hung('home_blade_wall', 'S', F, 6.55, fl + .2), hung('home_axe_wall', 'E', 9.62, 1.6, fl)
+        hung('home_t2_blade_wall', 'S', F, 6.55, fl + .2), hung('home_axe_wall', 'E', 9.62, 1.6, fl)
         o.wall_lamp(S, 'z', F, 4.65, fl + 1.65, 28), o.wall_lamp(S, 'z', F, 12.6, fl + 1.65, 28), o.wall_lamp(S, 'z', 5.72, 4.65, fl + 1.5, 28), o.wall_lamp(S, 'x', 9.62, 5.0, fl + 1.5, 26)
         for x, z, power in ((6.0, 8.6, 130), (2.4, 8.4, 80), (5.4, 2.8, 110), (12.8, 3.0, 120)):
             lamp('B', (x, fl + 1.9, z), power, CANDLE, .8, note=False)

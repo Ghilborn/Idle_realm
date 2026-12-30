@@ -50,8 +50,8 @@
      {"tag": "trough_water", "cell": [0, 7], "size": [1, 2], "facing": "E", "at": [0.92, 7.85]},
      {"tag": "sack", "cell": [0, 9], "size": [2, 1], "facing": "E", "at": [0.92, 9.25]},
      {"tag": "barrel", "cell": [0, 10], "size": [1, 1], "facing": "S"},
-     {"tag": "bench", "cell": [4, 9], "size": [1, 2], "facing": "W", "role": "seat", "at": [4.12, 9.85]},
-     {"tag": "barrel", "cell": [4, 11], "size": [1, 1], "facing": "W", "at": [4.28, 11.55]},
+     {"tag": "bench", "cell": [3, 9], "size": [1, 2], "facing": "W", "role": "seat", "at": [4.12, 9.85]},
+     {"tag": "barrel", "cell": [3, 11], "size": [1, 1], "facing": "W", "at": [4.28, 11.55]},
      {"tag": "parcels", "cell": [0, 11], "size": [1, 1], "facing": "E", "at": [0.82, 11.62]},
      {"tag": "jars", "cell": [4, 7], "size": [1, 1], "facing": "W"}]}]
  },

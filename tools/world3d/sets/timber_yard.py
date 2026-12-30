@@ -76,11 +76,11 @@ def workshop(S, g):
         own(S, 'home_grindstone', 6.48, 5.30, 'W')
         f.crate(S, (6, 1), at=(6.38, 1.62), s=.72, turn=4), f.crate(S, at=(6.40, 1.60), h=.72, s=.5, turn=-14, plan=False)
     with part('in_props'):
-        place('home_tool_wall', F + .52, .42, 4.95, 'E', scale=1.12), bring('sn_tongs', F + .16, .10, 6.32, 90, 1.0)
+        place('home_tool_wall', F + .52, .42, 4.95, 'E', scale=1.12), bring('sn_tongs', F + .51, .10, 6.32, 90, 1.0)
         for x, z, r in ((2.1, 5.6, .5), (3.7, 5.9, .6), (1.75, 7.2, .5)):                       # shavings
             fa.litter(x, z, r * 1.6, r, n=16, mat=PINE)
         o.wall_lamp(S, 'x', F, 3.72, 1.95, 30), o.wall_lamp(S, 'x', F, 7.35, 1.95, 30), o.wall_lamp(S, 'z', F, 6.52, 2.12, 28)
-        c.lantern(S, 3.58, 2.05, 4.3, 330, 1.2, group='A', hang=.55), place('fine_broom', 6.35, 0, 1.05, 0), c.dog(4.95, .02, 6.35, 60)
+        c.lantern(S, 3.58, 2.05, 4.3, 330, 1.2, group='A', hang=.55), place('fine_broom', 6.90, 0, .60, 0)
 
 
 def shop(S, g):

@@ -18,7 +18,7 @@ import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
-from setkit.again import House, bed, counter_l, greens, linen, sign  # noqa: E402
+from setkit.again import House, bed, counter_l, greens, linen, sign, books  # noqa: E402
 from setkit.bring import bring, building, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
@@ -53,12 +53,12 @@ def writing(S, g):
         scroll(2.65, 1.02, 6.58, 8, .4, open_=True), ink(3.0, 1.02, 6.5), scroll(.72, .80, 3.95, 85, .34, open_=True), ink(.60, .80, 4.4)
         c.picture('x', F + .02, 2.95, 1.62, .66, .50, M.canvas.tinted(1.1, 1.0, .75))
         o.wall_lamp(S, 'x', F, 3.52, 1.95, 28), o.wall_lamp(S, 'x', F, 6.75, 1.95, 30), o.wall_lamp(S, 'z', F, 4.05, 2.05, 26)
-        c.lantern(S, 3.0, 2.05, 4.2, 320, 1.2, group='A', hang=.55), c.rug(3.1, 4.15, 2.3, 1.7, tint=(.30, .38, .56), edge=(.28, .24, .22)), S.piece('carpet', (2, 3), (2, 2)), place('cat', 1.55, 0, 7.6, 40)
+        c.lantern(S, 3.0, 2.05, 4.2, 320, 1.2, group='A', hang=.55), c.rug(3.1, 4.15, 2.3, 1.7, tint=(.30, .38, .56), edge=(.28, .24, .22)), S.piece('carpet', (2, 3), (2, 2))
 
 
 def library(S, g):
     with part('in_furniture'):
-        f.bookshelf(S, (6, 0), 'S', 0, 0, along=.18), f.bookshelf(S, (7, 0), 'S', 0, 0, along=.30), own(S, 'home_globe', 8.95, .95, scale=1.05)
+        f.bookshelf(S, (6, 0), 'S', 0, 0, along=.10), books(S, (7, 0), 7.99), own(S, 'home_globe', 8.95, .95, scale=1.05)
         own(S, 'home_armchair', 6.40, 2.55, 'E', scale=1.05), own(S, 'home_map_table', 8.35, 3.52, 'S', scale=.86), own(S, 'home_lectern', 6.35, 5.75, 'E', scale=1.05)
         own(S, 'home_jewel_case', 8.65, 6.90, 'S', scale=.85, tag='case'), f.chest(S, (6, 7), 'E', 0, 0, (-.1, .15))
     with part('in_props'):

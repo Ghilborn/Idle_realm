@@ -19,7 +19,7 @@ import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
-from setkit.again import House, bed, counter_l, greens, hammer, linen, sign  # noqa: E402
+from setkit.again import House, bed, counter_l, greens, hammer, hung, linen, sign  # noqa: E402
 from setkit.bring import bring, building, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
@@ -38,8 +38,8 @@ def forge(S, g):
     with part('in_props'):
         c.hearth_fire(S, 6.75, .92, 1.02, .26, 620, (0, 0, 1))
         lamp('A', (9.98, .75, 2.15), 150, WARM, .25, note=False)
-        place('home_tool_wall', 5.22, .50, 2.62, 'E', scale=.8)
-        bring('sn_tongs', 5.42, .10, F + .16, 0, 1.0), bring('sn_horseshoes', 8.2, .0, F + .16, 0, 1.0)
+        place('home_tool_wall', 5.22, .50, 2.20, 'E', scale=.8)
+        bring('sn_tongs', 5.42, .10, F + .51, 0, 1.0), bring('sn_horseshoes', 8.2, .0, F + .49, 0, 1.0)
         o.wall_lamp(S, 'x', 4.72, 1.25, 1.95, 28), hammer(7.78, .92, 2.40, 40)
         place('fine_bucket', 8.75, 0, 2.05, 30)
 
@@ -48,8 +48,8 @@ def shop(S, g):
     with part('in_furniture'):
         own(S, 'sn_counter_2', 8.55, 4.55, tint=(.9, .84, .8)), own(S, 'sn_goods_2', 10.55, 4.55, tint=(.9, .84, .8))
         S.floors[0]['furniture'][-1]['staff'] = [9, 3]
-        own(S, 'arms_swords', 6.55, 7.35, 'S', scale=1.02), own(S, 'arms_armour', 10.35, 7.35, 'S', scale=1.02)
-        own(S, 'home_suit_plate', 4.92, 6.25, 'E', scale=.96, tint=(1.9, 1.85, 1.8)), own(S, 'home_suit_steel', 4.92, 7.25, 'E', scale=.96, tint=(1.9, 1.85, 1.8)), own(S, 'home_suit_leather', 4.92, 8.25, 'E', scale=.96, tint=(1.7, 1.6, 1.5))
+        own(S, 'home_t2_sword_table', 6.55, 7.35, 'S', scale=1.02), own(S, 'home_t2_armour_table', 10.35, 7.35, 'S', scale=1.02)
+        own(S, 'home_t2_suit_plate', 4.92, 6.25, 'E', scale=.96), own(S, 'home_suit_plate', 4.92, 7.25, 'E', scale=.96), own(S, 'home_t2_suit_leather', 4.92, 8.25, 'E', scale=.96)
         own(S, 'fine_chest_shut', 6.62, 9.12, 'N', scale=.95)
     with part('in_props'):
         o.wall_lamp(S, 'x', 4.30, 6.75, 2.12, 30), o.wall_lamp(S, 'x', 4.30, 8.75, 2.0, 28)
@@ -88,12 +88,12 @@ def upstairs(S, g):
     fl = g.attic(walls=(('x', 6, 0, 3, 2, (.98, .92, .82)), ('z', 4, 4, 11, 5, (1.02, .88, .74))), looks=(('z', 6.6, 12, (.98, .92, .82)), ('w', 5, 10, (1.02, .88, .74))), tint=(1.0, .92, .80))
     with part('up_in_furniture'):
         bed(S, (7, 5), (2, 2), 8.05, 6.05, tint=(1.1, .55, .42), by=(1.20, 1.05, 1.24), fl=fl, floor=1)
-        for i, x, z, w, kw in (('home_nightstand', 6.86, 5.42, 'S', {}), ('home_wardrobe', 9.75, 5.42, 'S', dict(tint=(1.5, 1.42, 1.34), scale=.92)), ('home_washstand', 4.95, 7.35, 'E', dict(scale=.76)), ('home_suit_leather', 9.95, 8.55, 'W', dict(scale=.92))):
+        for i, x, z, w, kw in (('home_nightstand', 6.86, 5.42, 'S', {}), ('home_wardrobe', 9.75, 5.42, 'S', dict(tint=(1.5, 1.42, 1.34), scale=.92)), ('home_washstand', 4.95, 7.35, 'E', dict(scale=.76)), ('home_t2_suit_leather', 9.95, 8.55, 'W', dict(scale=.92))):
             own(S, i, x, z, w, h=fl, floor=1, **kw)
         f.chest(S, (10, 6), 'W', fl, 1, (.25, .1)), f.small_table(S, (6, 8), 'E', fl, 1, off=(-.1, .15), out=.72)
         bed(S, (7, 0), (1, 2), 7.62, 1.30, tint=(.70, .72, .78), by=(.90, .95, 1.16), fl=fl, floor=1), bed(S, (10, 0), (1, 2), 10.75, 1.30, tint=(.78, .66, .50), by=(.90, .95, 1.16), fl=fl, floor=1)
         f.chest(S, (8, 0), 'S', fl, 1, (.6, .30)), f.stool(S, (8, 2), fl, 1, (.05, .1))
-        own(S, 'home_desk', 4.72, .82, h=fl, floor=1), f.chair(S, (4, 1), 'N', fl, 1, off=(.22, .15)), linen(S, (2, 0), 3.02, .58, fl, 1)
+        own(S, 'home_desk', 4.86, .82, h=fl, floor=1), f.chair(S, (4, 1), 'N', fl, 1, off=(.22, .15)), linen(S, (3, 0), 3.5, .58, fl, 1)
         f.bookshelf(S, (0, 4), 'E', fl, 1), own(S, 'fine_crates', 2.75, 5.02, 'N', h=fl, floor=1, scale=.72)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((7.6, 7.45, 3.0, 1.6, (.70, .34, .26), (.30, .22, .15)), (3.3, 2.75, 2.6, 1.3, (.52, .50, .46), (.26, .22, .18)), (9.2, 2.95, 2.2, 1.1, (.62, .50, .34), (.28, .22, .15))):
@@ -101,7 +101,7 @@ def upstairs(S, g):
         for cell in ((7, 7), (3, 2), (8, 3)):
             S.piece('carpet', cell, (2, 1), floor=1)
         c.candle(S, 6.86, fl + .6, 5.42, 26), c.candle(S, 5.0, fl + .80, .80, 28), place('books', 4.45, fl + .80, .80, 20), c.candle(S, 6.4, fl + .78, 8.6, 24)
-        place('shield_swords', 8.05, fl + 1.42, 4.80, 'S', scale=.9)
+        hung('home_t2_shield_wall', 'S', 4.70, 8.05, fl + .45, .9)
         o.wall_lamp(S, 'z', F, 5.55, fl + 1.6, 26), o.wall_lamp(S, 'z', 4.72, 10.75, fl + 1.5, 30), o.wall_lamp(S, 'z', F, 9.20, fl + 1.6, 28), o.wall_lamp(S, 'x', 4.3, 6.3, fl + 1.2, 24)
         for x, z, power in ((7.6, 7.4, 110), (3.4, 2.8, 80), (9.0, 2.4, 85)):
             lamp('B', (x, fl + 1.9, z), power, CANDLE, .8, note=False)
@@ -112,7 +112,7 @@ def make(plan, preview):
     S = Set('smithy_hatch', W, D, 2, seed=61, storey=2.6, height=7.8, types=['blacksmith'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.75, 1.0, 1.2], [7.6, .8, 4.0]
-    g = House(S, W, D, ZB=6, wing=(4, 12), roof='slate', tint=(.80, .78, .80), wall='stone', stone=M.fieldstone.tinted(1.16, 1.05, .92), lime=M.plaster.tinted(.96, .90, .78), gable='framed', pitch=1.16, back=4.75, door=(8.5, 'wing'), shutter=(.52, .24, .20))
+    g = House(S, W, D, ZB=6, wing=(4, 12), roof='slate', tint=(.80, .78, .80), wall='stone', stone=M.fieldstone.tinted(1.16, 1.05, .92), lime=M.plaster.tinted(.96, .90, .78), gable='stone', pitch=1.16, back=4.75, door=(8.5, 'wing'), shutter=(.52, .24, .20))
     g.wall('x', 4, 0, 5, 3, look='fieldstone', tint=(1.28, 1.12, .92))
     g.stair()
     S.room('storeroom', (1, 1, 3, 4)), S.room('forge', (5, 1, 10, 4)), S.room('shop_floor', (5, 5, 10, 8), public=True)

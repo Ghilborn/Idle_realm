@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
 from setkit.bring import bring, building, own  # noqa: E402
+from setkit.again import wall_end  # noqa: E402
 from setkit.farm import stone_wall  # noqa: E402
 f, c, o = furniture, clutter, outside
 
@@ -61,10 +62,11 @@ def walls_(S):
             k.wall(ax, F, a, b, 0, H, thick=.28, mat=warm)
         for u in (3.2, 6.6):
             beam((u, 0, F + .06), (u, H, F + .06), .24, .22, M.beam, sag=0)
-        k.room_walls([dict(cells=(10, 1, 11, 3), look='plaster', tint=(1.02, .94, .80), west=2)], 0, H, 2.42, W, wood=M.oak.tinted(.62, .5, .4))
+        k.room_walls([dict(cells=(10, 1, 11, 3), look='plaster', tint=(1.02, .94, .80), west=2)], 0, H, H - .001, W, wood=M.oak.tinted(.62, .5, .4))
         k.wall('x', PX + F, ZB - .28, D - .02, 0, H, thick=.28, mat=warm)
-        k.wall('z', 4.72, XO - .26, W, 0, 2.42, look='plaster', tint=(1.02, .94, .80))
-        beam((XO - .12, 0, 4.60), (XO - .12, 2.54, 4.60), .32, .32, M.beam, sag=0)
+        k.wall('z', 4.72, XO - .26, W, 0, H, look='plaster', tint=(1.02, .94, .80))
+        beam((XO - .12, 0, 4.60), (XO - .12, H + .08, 4.60), .32, .32, M.beam, sag=0)
+        wall_end(W - .17, 4.59, H, wide=.32), wall_end(W - .17, .14, H, True), wall_end(.14, ZB - .15, H, True), wall_end(PX + .14, D - .17, H, True)
 
 
 def bale(x, h, z, size_, tint, turn=0):
@@ -121,7 +123,7 @@ def north_and_west(S):
             lathe([(.10, 0), (.20, .08), (.27, .34), (.24, .60), (.11, .78), (.10, .90), (.15, .95)], (x, 0, z), k_, 12)
     with part('in_props'):
         o.wall_lamp(S, 'z', F, 7.40, 2.25, 32), o.wall_lamp(S, 'x', F, 3.62, 2.15, 32), o.wall_lamp(S, 'z', 4.72, 10.9, 1.72, 34)
-        bring('out_rope_bundle', 2.62, 0, .95, 20, .85), place('fine_broom', 8.92, 0, 5.02, 0)
+        bring('out_rope_bundle', 2.62, 0, .95, 20, .85), place('fine_broom', 9.14, 0, 3.72, 'W')
         c.coat(F + .06, 1.92, 1.82, (.40, .34, .26), ax='x')
 
 
@@ -143,10 +145,10 @@ def bay(S):
         for a, r_ in ((-.08, .085), (.10, .07)):
             lathe([(r_, 0), (r_, .13), (r_ * .5, .15), (r_ * .5, .19), (0, .19)], (x + a, .84, z + .60), M.iron.tinted(1.1, 1.0, .95), 8)
         S.piece('scales', (3, 7), (1, 1), 'E')
-        own(S, 'home_parcels', 2.95, 8.98, 'E', scale=1.15), own(S, 'home_parcels', 2.92, 9.70, 90 + 30, scale=.92, plan=False)
-        f.crate(S, at=(2.80, 9.62), s=.62, turn=8, plan=False), S.piece('crate', (3, 9), (1, 1), 'E')
+        own(S, 'home_parcels', 2.95, 8.98, 'E', scale=1.15), own(S, 'home_parcels', 2.84, 9.82, 90 + 15, h=.57, scale=.88, plan=False)
+        f.crate(S, at=(2.80, 9.84), s=.62, turn=8, plan=False), S.piece('crate', (3, 9), (1, 1), 'E')
         own(S, 'fine_chest_shut', 8.20, 8.42, 'W', scale=1.06, tint=(1.15, .95, .8)), own(S, 'fine_chest_open', 8.10, 9.52, 'W', scale=.92)
-        place('fine_barrow', 6.90, 0, 9.55, 80), S.piece('barrow', (6, 9), (1, 1), 'W')
+        place('fine_barrow', 7.85, 0, 4.42, 4), S.piece('barrow', (7, 4), (2, 1), 'S')
         bring('st_cart_lo', 2.62, 0, 5.02, 92, .86, wear=M.oak.tinted(.90, .70, .52)), S.piece('cart', (2, 4), (1, 2), 'E')
         f.sack(S, at=(2.55, 4.90), h=.44, s=.9, plan=False), f.sack(S, at=(2.72, 5.28), h=.44, s=.8, plan=False)
         own(S, 'fine_crates', 7.35, 5.77, 'N', scale=.92)
@@ -168,7 +170,7 @@ def clerk(S):
     with part('in_furniture'):
         own(S, 'home_desk', 10.72, .88, 'S', scale=1.05)
         f.chair(S, (10, 1), 'N', off=(.25, .15))
-        f.bookshelf(S, (11, 0), 'S', along=.10)
+        own(S, 'sn_shelf_jars', 12.0, .80, wear=M.oak.tinted(.90, .70, .52))
         own(S, 'fine_chest_shut', 12.15, 3.05, 'W', scale=.95)
         place('home_key_board', XO + .52, .32, 1.32, 'E', scale=.9)
     with part('in_props'):

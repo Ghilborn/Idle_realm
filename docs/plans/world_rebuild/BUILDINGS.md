@@ -44,14 +44,20 @@ Never show a plain sketch of a new shape. The owner judges only the finished loo
 - Bedrooms are rooms of their own. Shops and trades have one for their keeper.
 - Counters stand against walls or close a corner, never open at both ends in the middle of a floor; one continuous piece, with a swinging gate.
 - Every seat, bed and station can be reached. Chests, targets and shelves face the room, never the wall.
-- Inside walls are whole, about 2.4 high, never low ones.
+- Every bedroom and side room is shut (30 December): its walls run on until they meet the next wall, without a gap, and are as high as the outer walls. Never low ones, upstairs too.
+- Nothing stands in a doorway, before a door or on a stair. Nothing sticks in a wall. What leans has a wall behind it.
+- Where the outer wall is cut away, its end and the ends of the inner walls are finished: a post (timber) or dressed stones. `House.inside()` does it; `again.wall_end()` for walls drawn by hand.
+- No cats and no dogs, in any building.
 - No iron fences inside. Cell bars only in the jail.
-- Beds are big (`bed_m`, two cells long). Weapons and armour are the hero's own models.
+- Beds are big (`bed_m`, two cells long). Weapons and armour are the hero's own models, of tier 2; now and then one of tier 3, never tier 1 (30 December): the pieces `home_t2_...`.
 - Workstations face south-east or south-west on a back wall, one of each per building; every smithy has its own smelter.
 - Where there is an upstairs, show it. It holds bedrooms and private rooms, reached by the turning corner stair.
 
 **Outside**
 - No moss, no green on roofs. One dominant ridge; no second ridge beside it.
+- Both sides of a roof are even: the eaves hang over equally far.
+- The wagon fits the game's horse: `wagon_full` at scale 1.45. It is not a decoration for every yard: one at the trader's, one at the barn.
+- Smithies are of fieldstone, gables too.
 - Castles: all stone, roofs too, the same stone as the city walls, no round turrets, only chimneys on the roof. The throne, its carpet and the door in one line in the middle.
 - Every roof edge has its finish all the way round, the far ones too ("Missing top part wall on back").
 - Taverns can have log walls one day; no rule is set yet. Don't build it unasked.
@@ -236,6 +242,7 @@ Then check it against part 2 and part 11 once more.
 ```
 python tools/world3d/build_set.py <id> --data --plan=front     writes data/world3d/sets/<id>.json
 python tools/world3d/set_reach.py <id>                         REACH PASS: every seat, bed and room, both floors
+python tools/world3d/set_fit.py <id>                           FIT PASS: rooms shut, doorways and stairs free, nothing in walls or in each other, brooms have a wall, no pets
 GODOT=<godot console> python tools/world3d/check_set.py <id> --no-bake --no-critic
 ```
 `check_set.py` also names rooms and stations the type must have (`data/settlement/building_types.json`), things standing in each other and things in the front row.
@@ -332,6 +339,7 @@ The hero's tower and keep have two floors to walk in; the old plan said four and
 | "wears more than one picture" | It uses the library's surfaces | `bring()` in place of `place()` |
 | A tool rail or coat hooks float outside the house | `home_tool_wall`, `home_herb_rail`, `home_key_board` and `home_coat_hooks` carry their own height, and their back lies 0.5 behind their middle | Place them at the wall's face + 0.5, h about 0.3 |
 | A room nobody reaches | Furniture or a bench in front of the doorway, on either side | `set_reach.py`, then move it |
+| Two bedrooms run into each other upstairs, or a chest stands half a metre off its place | `set_reach.py` looks at the plan, not at the drawn walls; the chests' models stood beside their own middle | `set_fit.py` looks at what is drawn (30 December) |
 | A black hole in a corner cut out of the house | Those cells are not marked as open ground | A space in the rows |
 | An empty front in the open view | The wall of the front stands in `in_` | Put it into `front` |
 | A change to one building changes another | They share its rooms or the kit | Render the others again before you commit |

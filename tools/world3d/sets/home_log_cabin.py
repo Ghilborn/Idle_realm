@@ -28,10 +28,10 @@ def living(S, g, preview):
     hearth(S, 5.05, .82, 'S', 1.0, preview)
     with part('in_furniture'):
         own(S, 'home_armchair', 3.75, 2.45, 'E', tint=(1.0, .80, .62)), own(S, 'home_armchair', 6.35, 2.45, 'W', tint=(1.0, .80, .62)), f.round_table(S, (3, 5), chairs='EWN', out=.90)
-        own(S, 'sn_blades', .72, 3.95, 'E', tag='weapon_rack', wear=OAK), own(S, 'home_suit_leather', .78, 5.15, 'E', scale=.92, tint=(1.4, 1.3, 1.2), tag='armour_stand'), f.chest(S, (0, 6), 'E', 0, 0, (.05, .1)), f.chest(S, (0, 7), 'E', 0, 0, (.05, .2)), own(S, 'home_potted_tree', 6.45, 7.55, scale=.95), own(S, 'fine_log_stack', 3.15, .72, 'S', scale=.7, plan=False)
+        own(S, 'home_t2_weapon_rack', .72, 3.95, 'E', tag='weapon_rack'), own(S, 'home_t2_suit_leather', .78, 5.15, 'E', scale=.92, tag='armour_stand'), f.chest(S, (0, 6), 'E', 0, 0, (.05, .1)), f.chest(S, (0, 7), 'E', 0, 0, (.05, .2)), own(S, 'home_potted_tree', 6.45, 7.55, scale=.95), own(S, 'fine_log_stack', 3.15, .72, 'S', scale=.7, plan=False)
     with part('in_props'):
-        place('home_hide_rug', 5.05, .01, 2.35, 10, scale=1.15), S.piece('carpet', (4, 2), (2, 1)), AL.antlers(3.15, 1.75, F + .06, s=.9), AL.antlers(6.55, 1.75, F + .06, s=.75), hung('home_spear_wall', 'E', F, 6.3, .2), hung('home_shield_wall', 'E', F, 7.55, .3)
-        place('mug_full', 3.3, .82, 5.35), place('plate_chicken', 3.65, .82, 5.65), c.candle(S, 3.5, .82, 5.35, 28), o.wall_lamp(S, 'x', F, 3.35, 2.0, 28), o.wall_lamp(S, 'x', F, 5.6, 2.0, 28), c.dog(6.0, 0, 3.6, 150)
+        place('home_hide_rug', 5.05, .01, 2.35, 10, scale=1.15), S.piece('carpet', (4, 2), (2, 1)), AL.antlers(3.15, 1.75, F + .06, s=.9), AL.antlers(6.55, 1.75, F + .06, s=.75), hung('home_t2_spear_wall', 'E', F, 6.3, .2), hung('home_t2_shield_wall', 'E', F, 7.55, .3)
+        place('mug_full', 3.3, .82, 5.35), place('plate_chicken', 3.65, .82, 5.65), c.candle(S, 3.5, .82, 5.35, 28), o.wall_lamp(S, 'x', F, 3.35, 2.0, 28), o.wall_lamp(S, 'x', F, 5.6, 2.0, 28)
 
 
 def kitchen(S, g):
@@ -59,11 +59,11 @@ def upstairs(S, g):
     with part('up_in_furniture'):
         bed(S, (1, 5), (2, 2), 2.05, 6.05, tint=(1.0, .55, .38), by=(1.10, .98, 1.0), fl=fl, floor=1), own(S, 'home_nightstand', 3.15, 5.40, h=fl, floor=1), own(S, 'home_wardrobe', 4.25, 5.42, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), f.chest(S, (6, 7), 'W', fl, 1, (.0, .1)), f.armchair(S, (4, 7), 'W', fl, 1, off=(.0, -.1), turn=10), own(S, 'home_washstand', .85, 7.35, 'E', h=fl, floor=1, scale=.76)
         # the store: chests, crates, a rack
-        f.chest(S, (8, 1), 'E', fl, 1, (.0, .2)), f.chest(S, (9, 0), 'S', fl, 1, (.35, .3)), own(S, 'sn_shelf_ropes', 8.55, .58, 'S', h=fl, floor=1, wear=OAK, tag='shelf'), f.crate(S, (9, 4), at=(9.85, 4.3), h=fl, floor=1, s=.6, turn=8), f.barrel(S, (8, 4), at=(8.35, 4.35), h=fl, floor=1)
+        f.chest(S, (8, 1), 'E', fl, 1, (.0, .2)), f.chest(S, (9, 0), 'S', fl, 1, (.35, .3)), own(S, 'sn_shelf_ropes', 8.55, .80, 'S', h=fl, floor=1, wear=OAK, tag='shelf'), f.crate(S, (9, 4), at=(9.85, 4.3), h=fl, floor=1, s=.6, turn=8), f.barrel(S, (8, 4), at=(8.35, 4.35), h=fl, floor=1)
         linen(S, (3, 0), 3.32, .58, fl, 1), own(S, 'home_wood_table', 5.6, .80, 'S', h=fl, floor=1, tag='table'), f.stool(S, (5, 1), fl, 1, (0, .1))
     with part('up_in_props'):
         place('home_hide_rug', 4.3, fl + .01, 6.5, 100, scale=1.0), c.rug(5.2, 2.7, 2.8, 1.1, fl + .015, (.44, .36, .24), (.28, .22, .14))
-        c.candle(S, 3.15, fl + .6, 5.4, 26), hung('home_blade_wall', 'S', F, 5.6, fl + .25), hung('home_axe_wall', 'E', 7.62, 1.6, fl), place('books', .85, fl + .8, 7.3, 20)
+        c.candle(S, 3.15, fl + .6, 5.4, 26), hung('home_t2_blade_wall', 'S', F, 5.6, fl + .25), hung('home_t2_axe_wall', 'E', 7.62, 1.6, fl), place('books', .85, fl + .8, 7.3, 20)
         o.wall_lamp(S, 'z', F, 4.45, fl + 1.65, 28), o.wall_lamp(S, 'z', F, 9.0, fl + 1.65, 28), o.wall_lamp(S, 'z', 4.72, 3.4, fl + 1.5, 28)
         for x, z, power in ((3.8, 6.6, 110), (4.8, 2.5, 95), (9.0, 2.8, 95)):
             lamp('B', (x, fl + 1.9, z), power, CANDLE, .8, note=False)

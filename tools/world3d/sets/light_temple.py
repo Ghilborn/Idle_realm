@@ -142,7 +142,7 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.5, 2.2, 1.9], [6.3, .8, 8.0]
     g = House(S, W, D, ZB=6, wing=(3, 10), H=3.1, roof='slate', tint=(.80, .88, 1.04), wall='stone', stone=STONE, gable='stone', pitch=1.10, wpitch=1.12, door=(6.5, 'wing'), shutter=None)
-    g.wall('x', 3, 0, 5, 3, look='stone', tint=(1.5, 1.42, 1.28), high=2.2), g.wall('x', 9, 0, 5, 3, look='stone', tint=(1.5, 1.42, 1.28))
+    g.wall('x', 3, 0, 5, 3, look='stone', tint=(1.5, 1.42, 1.28)), g.wall('x', 9, 0, 5, 3, look='stone', tint=(1.5, 1.42, 1.28))
     S.room('bedroom', (1, 1, 2, 4)), S.room('sacristy', (10, 1, 11, 4)), S.room('nave', (4, 1, 8, 16), public=True)
     g.floor('planks', F, F, 3.46, 5.72, (.80, .62, .48)), g.floor('marble', 3.72, F, 9.46, 5.72, (.95, .88, .76)), g.floor('marble', 3.30, 5.82, 9.72, D - F, (.95, .88, .76)), g.floor('planks', 9.72, F, W - F, 5.72, (.80, .62, .48))
     g.inside(look='stone', tint=(1.5, 1.42, 1.28), looks=(('x', 0, 6, 'plaster', (1.0, .96, .88)), ('z', 0, 3.4, 'plaster', (1.0, .96, .88)), ('z', 9.7, 13, 'plaster', (1.0, .96, .88))), posts=False)

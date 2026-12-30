@@ -38,8 +38,8 @@
      {"tag": "straw_bed", "cell": [6, 0], "size": [1, 1], "facing": "S"},
      {"tag": "bucket", "cell": [4, 0], "size": [1, 1], "facing": "S"},
      {"tag": "cage", "cell": [6, 5], "size": [1, 1], "facing": "S"},
-     {"tag": "stocks", "cell": [4, 5], "size": [1, 1], "facing": "S", "at": [4.35, 5.42]},
-     {"tag": "shelf", "cell": [8, 0], "size": [1, 1], "facing": "S", "at": [8.35, 0.8]},
+     {"tag": "stocks", "cell": [4, 5], "size": [2, 1], "facing": "S", "at": [4.68, 5.42]},
+     {"tag": "shelf", "cell": [8, 0], "size": [1, 1], "facing": "S", "at": [8.27, 0.8]},
      {"tag": "bookshelf", "cell": [9, 0], "size": [1, 1], "facing": "S"},
      {"tag": "wardrobe", "cell": [10, 0], "size": [2, 1], "facing": "S", "at": [10.95, 0.66]},
      {"tag": "table", "cell": [9, 2], "size": [1, 1], "facing": "S", "at": [9.55, 2.55]},
@@ -48,14 +48,13 @@
      {"tag": "barrel", "cell": [8, 5], "size": [1, 1], "facing": "S"},
      {"tag": "chest", "cell": [10, 5], "size": [1, 1], "facing": "N", "at": [10.1, 5.25]},
      {"tag": "carpet", "cell": [8, 3], "size": [2, 1], "facing": "S"},
-     {"tag": "table", "cell": [2, 8], "size": [1, 1], "facing": "S"},
-     {"tag": "chair", "cell": [2, 7], "size": [1, 1], "facing": "S", "role": "seat", "at": [2.63, 7.67]},
-     {"tag": "chair", "cell": [3, 8], "size": [1, 1], "facing": "W", "role": "seat", "at": [3.38, 8.45]},
+     {"tag": "table", "cell": [1, 8], "size": [1, 1], "facing": "S"},
+     {"tag": "chair", "cell": [1, 7], "size": [1, 1], "facing": "S", "role": "seat", "at": [1.48, 7.87]},
+     {"tag": "chair", "cell": [2, 8], "size": [1, 1], "facing": "W", "role": "seat", "at": [2.13, 8.54]},
      {"tag": "weapon_rack", "cell": [0, 8], "size": [1, 1], "facing": "E", "at": [0.72, 8.45]},
      {"tag": "brazier", "cell": [4, 7], "size": [1, 1], "facing": "S", "at": [4.72, 7.35]},
      {"tag": "pew", "cell": [4, 8], "size": [1, 2], "facing": "W", "role": "seat", "at": [4.95, 9.05]},
-     {"tag": "chest", "cell": [0, 9], "size": [1, 1], "facing": "E"},
-     {"tag": "armour_stand", "cell": [1, 7], "size": [1, 1], "facing": "E", "at": [1.0, 7.25]}]}]
+     {"tag": "chest", "cell": [0, 9], "size": [1, 1], "facing": "E"}]}]
  },
  "since": 9,
  "waits": true,
@@ -69,7 +68,7 @@
   {"group": "B", "at": [8.01, 2.07, 3.3], "colour": "ffc480", "power": 0.3, "flicker": 0.05},
   {"group": "B", "at": [10.25, 2.24, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
   {"group": "B", "at": [9.85, 1.08, 2.5], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
-  {"group": "B", "at": [2.85, 1.06, 8.25], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
+  {"group": "B", "at": [1.73, 1.06, 8.2], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [0.59, 2.07, 9.65], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [4.15, 2.17, 7.01], "colour": "ffc480", "power": 0.24, "flicker": 0.05},
   {"group": "B", "at": [3.48, 1.5, 11.34], "colour": "ffc480", "power": 0.7, "flicker": 0.05}
@@ -79,11 +78,11 @@
  ],
  "fx": [
   {"kind": "candle", "at": [9.85, 0.92, 2.5]},
-  {"kind": "candle", "at": [2.85, 0.9, 8.25]},
+  {"kind": "candle", "at": [1.73, 0.9, 8.2]},
   {"kind": "chimney_smoke", "at": [9.9, 4.95, 0.95]}
  ],
  "props": [
-  {"slot": "table_top", "at": [2.6, 0.775, 8.45], "room": 0.27}
+  {"slot": "table_top", "at": [1.5, 0.775, 8.55], "room": 0.27}
  ],
  "sign": [1.35, 2.3, 11.55],
  "focal": [2.4, 1.9, 4.9]

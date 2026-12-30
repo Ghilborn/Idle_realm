@@ -7,7 +7,7 @@ import shapes
 import home, hall, arms
 from home import V, at, rot, P, lay, poses
 from small import sculpt, block, mixc, soft, turned_
-from arms import his, PLACE, REPO, TIERS
+from arms import his, item, REPO
 
 TAU = math.tau
 RUST = dict(kind='iron', sides=5, dense=9, par=(-.5, .10, 0, .2), rough=.003)
@@ -27,16 +27,9 @@ def show_table(w=1.56, d=.70, h=.80, kind='oak', cloth=None):
     return h + .012
 
 
-def lay_down(name, x, y, z, turn, s=1.0, tris=360, roll=0):
+def lay_down(name, x, y, z, turn, s=1.0, tris=360, roll=0, tier=3):
     """One of his weapons flat on a table: its length across x, turned by so much."""
-    import subprocess
-    path = os.path.join(PLACE, name + '_t3.glb')
-    if name == 'wooden_shield':  # (it has one look only)
-        path = os.path.join(REPO, 'assets', 'hero3d', 'items', name + '.glb')
-    elif not os.path.exists(path):
-        for end in ('_col.webp', '_nrm.webp', '_orm.webp', '.glb'):
-            with open(path[:-4] + end, 'wb') as f:
-                subprocess.run(['git', '-C', REPO, 'show', '%s:assets/hero3d/items/%s_t3%s' % (TIERS, name, end)], stdout=f, check=True)
+    path = os.path.join(REPO, 'assets', 'hero3d', 'items', name + '.glb') if name == 'wooden_shield' else item(name, tier)  # (the shield has one look only)
 
     def move(v):
         v = (v - (v.min(0) + v.max(0)) / 2) * s

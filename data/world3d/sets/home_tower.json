@@ -41,11 +41,10 @@
      {"tag": "table", "cell": [7, 5], "size": [2, 1], "facing": "N", "at": [7.95, 5.05]},
      {"tag": "stove", "cell": [0, 7], "size": [2, 1], "facing": "S", "at": [0.95, 7.36]},
      {"tag": "shelf", "cell": [2, 7], "size": [1, 1], "facing": "S", "at": [2.15, 7.04]},
-     {"tag": "round_table", "cell": [2, 8], "size": [1, 1], "facing": "S"},
-     {"tag": "taproom_chair", "cell": [3, 8], "size": [1, 1], "facing": "W", "role": "seat", "at": [3.42, 8.53]},
-     {"tag": "taproom_chair", "cell": [1, 8], "size": [1, 1], "facing": "E", "role": "seat", "at": [1.58, 8.49]},
-     {"tag": "taproom_chair", "cell": [2, 9], "size": [1, 1], "facing": "N", "role": "seat"},
-     {"tag": "armour_stand", "cell": [0, 9], "size": [1, 1], "facing": "E", "at": [0.8, 9.55]},
+     {"tag": "round_table", "cell": [1, 8], "size": [1, 1], "facing": "S"},
+     {"tag": "taproom_chair", "cell": [2, 8], "size": [1, 1], "facing": "W", "role": "seat", "at": [2.44, 8.52]},
+     {"tag": "taproom_chair", "cell": [1, 9], "size": [1, 1], "facing": "N", "role": "seat", "at": [1.5, 9.41]},
+     {"tag": "armour_stand", "cell": [3, 7], "size": [1, 1], "facing": "S", "at": [3.35, 7.12]},
      {"tag": "chest", "cell": [5, 8], "size": [1, 1], "facing": "W"},
      {"tag": "potted_tree", "cell": [5, 9], "size": [1, 1], "facing": "S", "at": [5.4, 9.55]}], "stairs": {"cells": [[0, 1], [0, 0], [1, 0]], "foot": [0, 2], "landing": [2, 0], "dir": "N", "turn": "E", "foot_in": [1, 2], "landing_in": [2, 1]}},
    {"rooms": [
@@ -64,7 +63,7 @@
      {"tag": "barrel", "cell": [9, 5], "size": [1, 1], "facing": "S"},
      {"tag": "armour_stand", "cell": [7, 5], "size": [1, 1], "facing": "E", "at": [7.35, 5.2]},
      {"tag": "bookshelf", "cell": [3, 0], "size": [1, 1], "facing": "S"},
-     {"tag": "table", "cell": [4, 0], "size": [2, 1], "facing": "S", "at": [5.0, 0.82]},
+     {"tag": "table", "cell": [5, 0], "size": [1, 1], "facing": "S", "at": [5.25, 0.82]},
      {"tag": "stool", "cell": [4, 1], "size": [1, 1], "facing": "N", "role": "seat"},
      {"tag": "globe", "cell": [0, 5], "size": [1, 1], "facing": "S", "at": [0.8, 5.35]},
      {"tag": "chair", "cell": [3, 4], "size": [1, 1], "facing": "N", "role": "seat", "at": [3.3, 4.7]}], "solid": ["###########", "##....#...#", "#.....#...#", "#.........#", "#.....#...#", "#.....#...#", "####.######", "#.....#    ", "#.....#    ", "#.....#    ", "#######    "]}]
@@ -104,7 +103,7 @@
   {"kind": "candle", "at": [5.3, 3.54, 0.8]}
  ],
  "props": [
-  {"slot": "table_top", "at": [2.5, 0.81, 8.5], "room": 0.5}
+  {"slot": "table_top", "at": [1.5, 0.81, 8.5], "room": 0.5}
  ],
  "sign": null,
  "focal": [4.05, 1.0, 1.5]

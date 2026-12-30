@@ -87,16 +87,16 @@ def slip(S, g):
 
 def rooms(S, g):
     with part('in_furniture'):
-        own(S, 'sn_shelf_jars', 7.35, .80, wear=OAK), own(S, 'sn_seeds', 8.42, .80, wear=OAK, tag='shelf'), own(S, 'home_workbench', 9.95, .82, 'S', scale=.98)
-        own(S, 'home_map_table', 8.95, 4.55, 'S', scale=.95)
-        f.stool(S, (8, 5), 0, 0, (-.1, .05)), f.chest(S, (7, 2), 'E', 0, 0, (-.1, .0))
+        own(S, 'sn_shelf_jars', 7.35, .80, wear=OAK), own(S, 'sn_seeds', 8.42, .80, wear=OAK, tag='shelf'), own(S, 'home_workbench', 9.70, .82, 'S', scale=(.80, .98, .98))
+        own(S, 'home_map_table', 8.55, 2.95, 'S', scale=.95)
+        f.stool(S, (8, 3), 0, 0, (.05, .42)), f.chest(S, (8, 5), 'N', 0, 0, (.2, .05))
         f.barrel(S, (11, 0), at=(11.55, .82)), f.barrel(S, at=(12.28, .80), s=.95, plan=False), f.barrel(S, at=(11.92, .82), h=.84, s=.85, plan=False), own(S, 'sn_shelf_ropes', 13.55, .80, wear=OAK.tinted(.8, .62, .46), tag='shelf')
         own(S, 'fine_crates', 13.85, 2.65, 'W', scale=.95), own(S, 'fine_chest_shut', 11.45, 4.98, 'E', scale=.95)
         bring('out_net_pile', 13.55, 0, 5.05, 70, .95), S.piece('nets', (13, 4), (1, 1), 'W')
     with part('in_props'):
-        place('home_tool_wall', 9.95, .45, F + .52, 'S', scale=1.0), bring('out_rope_bundle', 12.4, 0, 5.75, 30, .8)
+        place('home_tool_wall', 9.70, .45, F + .52, 'S', scale=.92), bring('out_rope_bundle', 12.4, 0, 5.75, 30, .8)
         o.wall_lamp(S, 'z', F, 8.95, 2.15, 28), o.wall_lamp(S, 'x', 6.72, 2.2, 1.9, 28), o.wall_lamp(S, 'x', 10.72, 1.7, 1.9, 28)
-        c.rug(8.95, 4.75, 2.6, 1.7, tint=(.36, .48, .62), edge=(.24, .24, .26))
+        c.rug(8.55, 3.25, 2.6, 1.7, tint=(.36, .48, .62), edge=(.24, .24, .26))
 
 
 def yard(S, g):

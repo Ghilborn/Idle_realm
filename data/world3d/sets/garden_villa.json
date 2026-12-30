@@ -44,7 +44,7 @@
      {"tag": "carpet", "cell": [4, 2], "size": [2, 1], "facing": "S"},
      {"tag": "stove", "cell": [9, 0], "size": [1, 2], "facing": "S", "at": [9.35, 0.9]},
      {"tag": "shelf", "cell": [10, 0], "size": [1, 1], "facing": "S", "at": [10.75, 0.62]},
-     {"tag": "shelf", "cell": [11, 0], "size": [2, 1], "facing": "S", "at": [12.1, 0.62]},
+     {"tag": "shelf", "cell": [11, 0], "size": [2, 1], "facing": "S", "at": [12.1, 0.82]},
      {"tag": "table", "cell": [11, 3], "size": [2, 1], "facing": "S", "at": [12.0, 3.6]},
      {"tag": "barrel", "cell": [9, 5], "size": [1, 1], "facing": "S"},
      {"tag": "sack", "cell": [12, 5], "size": [1, 1], "facing": "W", "at": [12.65, 5.35]},
@@ -100,7 +100,7 @@
   {"kind": "flame", "at": [5.0, 0.21, 1.06], "size": 0.47},
   {"kind": "embers", "at": [5.0, 0.31, 1.06]},
   {"kind": "candle", "at": [3.0, 1.06, 7.75]},
-  {"kind": "chimney_smoke", "at": [5.0, 8.21, 1.0]},
+  {"kind": "chimney_smoke", "at": [5.0, 7.44, 1.0]},
   {"kind": "candle", "at": [3.35, 3.44, 6.42]},
   {"kind": "candle", "at": [12.25, 3.44, 0.64]},
   {"kind": "candle", "at": [7.2, 3.64, 0.8]}

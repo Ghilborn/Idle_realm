@@ -47,7 +47,7 @@ def archery(S, g):
         for z in (7.95, 9.45, 10.95):
             place('archery_target', 1.05, 0, z, 'E', scale=.92)
             S.piece('target', (0, int(z)), (1, 1), 'E')
-        own(S, 'sn_blades', 8.55, 7.42, 'S', tag='weapon_rack', wear=OAK), own(S, 'fine_bench', 11.25, 9.75, 'W', tag='bench', scale=1.05), own(S, 'home_potted_tree', 11.3, 7.55, scale=1.0), own(S, 'fine_bench', 5.55, 7.42, 'S', tag='bench'), f.barrel(S, (7, 7), at=(7.25, 7.35)), f.barrel(S, (3, 7), at=(3.15, 7.35), s=.9)
+        own(S, 'home_t2_weapon_rack', 8.55, 7.42, 'S', tag='weapon_rack'), own(S, 'fine_bench', 11.25, 9.75, 'W', tag='bench', scale=1.05), own(S, 'home_potted_tree', 11.3, 7.55, scale=1.0), own(S, 'fine_bench', 5.55, 7.42, 'S', tag='bench'), f.barrel(S, (7, 7), at=(7.25, 7.35)), f.barrel(S, (3, 7), at=(3.15, 7.35), s=.9)
         own(S, 'out_hay_bale', 2.1, 11.5, 'E', scale=.75)
         for z in (8.55, 10.45):                                                         # a post with a quiver at each stand
             beam((8.1, 0, z), (8.1, .72, z), .11, .11, OAK, sag=0), beam((7.85, .74, z), (8.35, .74, z), .34, .05, OAK, sag=0)
@@ -58,7 +58,7 @@ def archery(S, g):
         BG.arrows(7.25, .42, 7.35, 11, .10, .62), BG.arrows(3.15, .36, 7.35, 9, .09, .60)
         place('home_hide_rug', 9.9, .01, 9.4, 80, scale=1.05)
         for z in (8.55, 10.45):
-            BG.arrows(8.1, .0, z + .26, 8), bow((7.98, .80, z - .35), (7.98, .80, z + .35), (-.16, 0, 0))
+            place('home_t2_quiver', 8.1, .0, z + .30, 'W')
         for z in (8.7, 10.2):                                                           # two lanes and the line to shoot from, in lime on the boards
             beam((1.9, .012, z), (7.4, .012, z), .05, .008, M.canvas.tinted(1.0, .95, .85), sag=0)
         beam((7.4, .014, 7.1), (7.4, .014, 11.6), .08, .008, M.canvas.tinted(1.0, .95, .85), sag=0)
@@ -68,15 +68,14 @@ def archery(S, g):
 
 def workshop(S, g):
     with part('in_furniture'):
-        own(S, 'home_bow_table', 4.0, .84, 'S', tag='tool_rack'), own(S, 'home_wood_table', 6.9, .82, 'S', tag='table'), own(S, 'sn_shelf_ropes', 9.35, .80, wear=OAK, tag='shelf'), own(S, 'fine_crates', 10.85, .95, 'S', scale=.85)
-        BG.bow_table(S, (4, 2), 4.9, 3.0, 4, (.62, .20, .16)), BG.bow_table(S, (8, 2), 8.55, 3.0, 4, GREEN)
+        own(S, 'home_workbench', 4.0, .84, 'S', tag='tool_rack'), own(S, 'home_wood_table', 6.9, .82, 'S', tag='table'), own(S, 'sn_shelf_ropes', 9.35, .80, wear=OAK, tag='shelf'), own(S, 'fine_crates', 10.85, .95, 'S', scale=.85)
+        own(S, 'home_t2_bow_table', 4.9, 3.0, 'S', tag='table', scale=1.1), own(S, 'home_t2_bow_table', 8.55, 3.0, 'S', tag='table', scale=1.1)
         f.chest(S, (1, 5), 'E', 0, 0, (-.4, -.2))
     with part('in_props'):
-        for i, u in enumerate((5.35, 8.2, 11.7)):
-            bow((u, 1.15, F + .06), (u, 2.35, F + .06), (.22 if i % 2 else -.22, 0, 0))
+        hung('home_t2_bow_wall', 'S', F, 5.40, .25), hung('home_t2_bow_wall', 'S', F, 8.25, .45)
         for x in (10.35, 10.75):
             BG.arrows(x, .64, .95, 7, .06, .5)
-        antlers(6.9, 1.75, F + .05), o.wall_lamp(S, 'z', F, 5.9, 2.05, 30), o.wall_lamp(S, 'z', F, 10.05, 2.05, 30), hung('home_spear_wall', 'E', F, 4.6, .1), o.wall_lamp(S, 'x', F, 5.75, 2.0, 26)
+        antlers(6.9, 1.75, F + .05), o.wall_lamp(S, 'z', F, 5.9, 2.05, 30), o.wall_lamp(S, 'z', F, 10.05, 2.05, 30), hung('home_t2_spear_wall', 'E', F, 4.6, .1), o.wall_lamp(S, 'x', F, 5.75, 2.0, 26)
         c.rug(6.75, 3.1, 1.7, 1.9, tint=(.36, .42, .28), edge=(.26, .22, .14))
 
 
@@ -115,7 +114,7 @@ def upstairs(S, g):
             for i in range(5):
                 beam((x, fl, 5.95 + i * .38), (x, fl + 1.35, 5.95 + i * .38), .05, .36, OAK, sag=0, up=(0, 0, 1))
             beam((x, fl + 1.37, 5.74), (x, fl + 1.37, 7.85), .10, .08, OAK.tinted(.8, .8, .8), sag=0)
-        f.chest(S, (2, 6), 'S', fl, 1, (.02, .30)), f.chest(S, (4, 6), 'S', fl, 1, (.02, .30)), f.round_table(S, (5, 9), chairs='EWS', out=.92, h=fl, floor=1), own(S, 'sn_blades', 9.85, 6.42, 'S', h=fl, floor=1, tag='weapon_rack', wear=OAK), own(S, 'home_washstand', .85, 9.3, 'E', h=fl, floor=1, scale=.76), own(S, 'home_stove', 6.95, 6.55, 'S', h=fl, floor=1), own(S, 'home_bow_table', 11.55, 8.6, 'W', h=fl, floor=1, tag='table'), f.settle(S, (8, 9), (1, 2), 'W', fl, 1, off=(.1, .0)), own(S, 'fine_crates', 1.35, 11.1, 'E', h=fl, floor=1, scale=.8)
+        f.chest(S, (1, 8), 'S', fl, 1, (.12, -.20)), f.chest(S, (3, 8), 'S', fl, 1, (.10, -.20)), f.round_table(S, (5, 9), chairs='EWS', out=.92, h=fl, floor=1), own(S, 'home_t2_weapon_rack', 9.85, 6.42, 'S', h=fl, floor=1, tag='weapon_rack'), own(S, 'home_washstand', .85, 9.3, 'E', h=fl, floor=1, scale=.76), own(S, 'home_stove', 6.95, 6.55, 'S', h=fl, floor=1), own(S, 'home_t2_bow_table', 11.55, 8.6, 'W', h=fl, floor=1, tag='table'), f.settle(S, (8, 9), (1, 2), 'W', fl, 1, off=(.1, .0)), own(S, 'fine_crates', 1.35, 11.1, 'E', h=fl, floor=1, scale=.8)
         # the captain's room
         bed(S, (14, 0), (2, 2), 15.05, 1.32, tint=(.42, .66, .42), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 13.75, .64, h=fl, floor=1), own(S, 'home_wardrobe', 12.65, .66, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), f.chest(S, (15, 4), 'W', fl, 1, (.1, .1)), f.armchair(S, (13, 5), 'N', fl, 1, off=(.1, -.2), turn=-12)
         linen(S, (3, 0), 3.32, .58, fl, 1), own(S, 'home_map_table', 7.0, 2.65, 'S', h=fl, floor=1, scale=.92, tag='table'), f.stool(S, (7, 1), fl, 1), f.settle(S, (0, 4), (1, 1), 'E', fl, 1, off=(.25, -.3)), f.bookshelf(S, (9, 0), 'S', fl, 1, along=.1)
@@ -134,7 +133,7 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.2, 2.0, 9.4], [7.8, .8, 5.8]
     g = House(S, W, D, ZB=7, wing=(0, 13), roof='shingle', tint=(.66, .86, .62), wall='log', gable='boards', pitch=1.0, back=4.75, door=(10.5, 'wing'), shutter=(.30, .44, .28))
-    g.wall('x', 12, 0, 6, 3, tint=(1.0, .92, .78)), g.wall('z', 6, 0, 12, 9, look='panel', tint=(1.0, .82, .64), high=1.2)
+    g.wall('x', 12, 0, 6, 3, tint=(1.0, .92, .78)), g.wall('z', 6, 0, 12, 9, look='panel', tint=(1.0, .82, .64))
     g.stair()
     S.room('office', (13, 1, 15, 5)), S.room('workshop', (1, 1, 11, 5)), S.room('archery_range', (1, 7, 11, 11), public=True)
     g.floor('planks', F, F, W - F, 6.72, (.90, .70, .52)), g.floor('planks', F, 6.72, 13 - F, D - F, (.90, .70, .52))

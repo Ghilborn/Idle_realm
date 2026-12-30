@@ -2253,8 +2253,8 @@
   ]
  },
  "S3-19": {
-  "state": "claimed",
-  "by": "buildings",
+  "state": "open",
+  "by": "",
   "since": "2026-12-30 15:56",
   "log": [
    [
@@ -2320,13 +2320,17 @@
    [
     "2026-12-30 15:56",
     "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },
  "S3-20": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 11:31",
+  "since": "2026-12-30 15:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2359,13 +2363,25 @@
    [
     "2026-12-30 11:31",
     "given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 15:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 15:57",
+    "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },
  "S3-21": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 11:31",
+  "since": "2026-12-30 15:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2422,13 +2438,25 @@
    [
     "2026-12-30 11:31",
     "given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 15:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 15:57",
+    "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },
  "S3-22": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 11:31",
+  "since": "2026-12-30 15:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2461,13 +2489,25 @@
    [
     "2026-12-30 11:31",
     "given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 15:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 15:57",
+    "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },
  "S3-23": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 11:31",
+  "since": "2026-12-30 15:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2500,13 +2540,25 @@
    [
     "2026-12-30 11:31",
     "given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 15:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 15:57",
+    "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },
  "S3-25": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 11:31",
+  "since": "2026-12-30 15:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2551,13 +2603,25 @@
    [
     "2026-12-30 11:31",
     "given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 15:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 15:57",
+    "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },
  "S3-26": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 11:31",
+  "since": "2026-12-30 15:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2614,13 +2678,25 @@
    [
     "2026-12-30 11:31",
     "given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 15:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 15:57",
+    "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },
  "S3-28": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 11:31",
+  "since": "2026-12-30 15:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2653,13 +2729,25 @@
    [
     "2026-12-30 11:31",
     "given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 15:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 15:57",
+    "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },
  "S3-29": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 11:31",
+  "since": "2026-12-30 15:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2716,13 +2804,25 @@
    [
     "2026-12-30 11:31",
     "given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 15:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 15:57",
+    "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },
  "S3-30": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 11:31",
+  "since": "2026-12-30 15:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2803,6 +2903,18 @@
    [
     "2026-12-30 11:31",
     "given back: Farmhouse and barn finished; shed version 2 waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 15:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 15:57",
+    "30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner); two new shapes per approved type drawn, checks pass, wait for the owner's yes on the review page; final light for the approved ones runs tonight. State: BUILDINGS.md part 11."
+   ],
+   [
+    "2026-12-30 15:57",
+    "given back: state noted; final light runs, some shapes wait for the owner"
    ]
   ]
  },

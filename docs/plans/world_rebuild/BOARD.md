@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**77 of 148 done**, 2 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
+**77 of 148 done**, 1 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -104,16 +104,16 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - | given back: Version 1 waits for the owner's yes |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: Version 1 waits for the owner's yes |
 | [ ] | S3-18 | The castle **ready** | XL | S1-23 | - | given back: Approved and pushed; stays open for the end tests |
-| [~] | S3-19 | Smithies and stores | M | S3-37, S2-08 | buildings | 30 Dec, evening: first buildings approved except shipwright and warriors' guild (version 4 waits for the owner |
-| [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
-| [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
-| [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
-| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
-| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
-| [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
-| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
-| [ ] | S3-29 | The temple **ready** | L | S1-23 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
-| [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - | given back: Farmhouse and barn finished; shed version 2 waits for the owner's yes |
+| [ ] | S3-19 | Smithies and stores **ready** | M | S3-37, S2-08 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-29 | The temple **ready** | L | S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
 | [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
 | [x] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | coordinator | done, commit c6d5d6e5: tests/test_w3_places.gd in worlds 7 and 9: quests, trips, map and start places; all of  |

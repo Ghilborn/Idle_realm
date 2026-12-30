@@ -109,6 +109,17 @@ func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 	print("%s: everything stands after %.0f s" % [path.get_file(), (Time.get_ticks_msec() - t0) / 1000.0])
 	if _o.has("walk"):
 		_walk(hero, view)
+	if _o.has("watched"):  # (watch mode as it stands after so many seconds; =1: after a minute. Needs --watch=1000)
+		var w: WatchMode = m.watch
+		m.hud.visible = true
+		if not w.on:
+			w.start()
+		if _o.has("does"):  # --does=rest | work
+			hero.state = Walker.State.RESTING if _o.does == "rest" else Walker.State.WORKING
+			w.scene = str(_o.does)
+		for i in int(maxf(float(_o.watched), 60.0) * 10.0):
+			w.step(0.1)
+		print("watched: %s, zoom %.2f, moved %s, towards %s, on %s" % [w.scene, m.camera.zoom.x, w.shift, w.toward(), w.on])
 	var calls := 0
 	var triangles := 0
 	for sharp: bool in ([false, true] if _o.sharp == "1" else [false]):

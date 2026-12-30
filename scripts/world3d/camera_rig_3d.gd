@@ -11,6 +11,7 @@ const FURTHEST := 1.0
 const RIM := Vector2(48.0, 130.0)  # 2D pixels round the floor of a room: its walls stand over it
 
 var camera := Camera3D.new()
+var aside := Vector2.ZERO  # 2D pixels the picture looks past him (WatchMode)
 var room := Rect2i()  # the house the hero is in, in cells of the ground; none = outdoors
 
 var _in := 0.0  # 0 outdoors, 1 in the room
@@ -65,7 +66,7 @@ func frame(cam: Camera2D, at: Vector3, seen: Vector2, delta: float) -> void:
 	if not _own:
 		zoom = _players * pow((_from if _from > 0.0 else _fit(seen)) / _players, s)
 	cam.zoom = Vector2(zoom, zoom)
-	cam.offset = Vector2(0.0, _down / zoom) + lean
+	cam.offset = Vector2(0.0, _down / zoom) + lean + aside
 	_zoom = cam.zoom.x
 	_offset = cam.offset
 

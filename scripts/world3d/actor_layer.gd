@@ -7,6 +7,7 @@ extends WorldLayer3D
 const SIGHT := &"in_sight"
 const LOOK_EACH := 10  # frames
 const MAKE_USEC := 3000  # so long a frame new bodies are made while he plays; the others come in the next frames
+static var names := 1.0  # how much of the names over the heads shows (WatchMode lets them go)
 var _owed := {}  # who is out of the picture -> the seconds since they were last placed
 const HOUSE_WAIT := 0.3  # seconds until somebody who stands still asks again which house they are in
 
@@ -317,7 +318,7 @@ func _house(n: Node2D, a: Actor3D, delta: float) -> Node3D:
 		return a.house if is_instance_valid(a.house) else null
 	_asked[n] = [cell, 0.0]
 	if n is Walker and n != hero and houses != null:  # no name in the air over the roof that hides them
-		n.self_modulate.a = 0.0 if n.visible and houses.hidden(a.place) else 1.0
+		n.self_modulate.a = 0.0 if n.visible and houses.hidden(a.place) else names
 	return view.house_at(cell)
 
 

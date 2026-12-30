@@ -1,0 +1,14 @@
+{
+	"about": "Watch mode (S5-25; scripts/world3d/watch_mode.gd). after: seconds without a touch. third: how far from the middle of the picture he stands (0.5 = at its rim). down: how much of that at most when it looks to what lies below him (on a phone held upright that is mostly ground), move: units a second the camera may glide, settle: seconds a new scene must last before the camera follows it, near: units within which a flame draws the picture to it, dark: share of night from which it does. fps, grid: pictures and light grids a second. fade, back: seconds for the buttons to go and for the picture to come back.",
+	"after": 40,
+	"third": 0.1667,
+	"down": 0.15,
+	"move": 0.6,
+	"settle": 2.5,
+	"near": 9.0,
+	"dark": 0.35,
+	"fps": 30,
+	"grid": 20,
+	"fade": 1.6,
+	"back": 0.35
+}

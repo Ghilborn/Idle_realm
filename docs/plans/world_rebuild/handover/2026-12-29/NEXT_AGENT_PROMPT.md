@@ -28,7 +28,7 @@ Rules:
 
 Usage: work until my weekly usage is at 98%, then stop and update the project plan, the task board, the hand-over and this prompt for the next agent.
 
-Where it stands: the taverns and the three castles are approved, with their final light, and new cities pick one of the three castles. Spells, weather and the swamp cave are in the game. The corrupted oasis is on hold: don't work on it. All of it is on this PC only. The commits that are not pushed also hold rooms I have not approved, so ask me before you push.
+Where it stands: two tavern shapes (gable and corner) and the three castles are approved, with their final light. The hearth and garden taverns are in use at my word, but I still owe a yes or no on their last pictures: send me the garden one, then ask. New cities pick one of the three castles. Spells, weather and the swamp cave are in the game. The corrupted oasis is on hold: don't work on it. All of it is on this PC only. The commits that are not pushed also hold rooms I have not approved, so ask me before you push.
 
 Start like this:
 1. Tell me in a few lines what you found and whether it matches the hand-over.

@@ -2174,9 +2174,9 @@
   ]
  },
  "S3-18": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-29 01:04",
+  "state": "claimed",
+  "by": "coordinator",
+  "since": "2026-12-29 19:32",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2189,6 +2189,14 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-29 19:32",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-29 19:32",
+    "29 Dec: approved by the owner and in the game on this PC, not pushed. Left: handover/2026-12-29/HANDOVER.md, Newest state; town, full and phone tests at the end"
    ]
   ]
  },

@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**77 of 148 done**, 1 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
+**77 of 148 done**, 2 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -103,7 +103,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Waits for the owner, 29 Dec |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - | given back: Left as noted |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: work paused by the owner, see the note |
-| [ ] | S3-18 | The castle **ready** | XL | S1-23 | - | given back: Waits for the owner, 29 Dec |
+| [~] | S3-18 | The castle | XL | S1-23 | coordinator | 29 Dec: approved by the owner and in the game on this PC, not pushed. Left: handover/2026-12-29/HANDOVER.md, N |
 | [ ] | S3-19 | Smithies and stores **ready** | M | S3-37, S2-08 | - | given back: Waits for the owner, 29 Dec |
 | [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - | given back: Waits for the owner, 29 Dec |
 | [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - | given back: Waits for the owner, 29 Dec |

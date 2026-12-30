@@ -113,7 +113,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - | given back: Not approved, still to be made in the finished look |
 | [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - | given back: Waits for the owner, 29 Dec |
 | [ ] | S3-29 | The temple **ready** | L | S1-23 | - | given back: Not approved, still to be made in the finished look |
-| [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - | given back: Not approved, still to be made in the finished look |
+| [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - | given back: stays open for the end tests; the barn waits for the owner's yes |
 | [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - | given back: Not approved, still to be made in the finished look |
 | [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
 | [x] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | coordinator | done, commit c6d5d6e5: tests/test_w3_places.gd in worlds 7 and 9: quests, trips, map and start places; all of  |

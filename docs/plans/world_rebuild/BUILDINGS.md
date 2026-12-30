@@ -167,7 +167,7 @@ S.focal = [x, h, z]                                 # the brightest spot, beside
 - `bring.py`: `bring('dr_curtain', x, h, z, turn, scale)` for pieces that wear the library's own surfaces. If `place` says "wears more than one picture", use this one.
 - `furniture.py`, `clutter.py`, `outside.py`: booths, tables, benches, shelves; candles, rugs, jars, herbs, pictures, coats, hearth fire, lanterns; wall lamps, chimneys, steps, tubs, leaves.
 - `castle.py`: `wall()` and `room_walls()` (whole inner walls in `stone`, `plaster` or `panel`), `doorway`, `arch`, `battlements`, `lancet`, `slit`, `buttress`, `gate_bay`, `shell()` (the whole outside from a list of runs), `flat_roof`, `canopy`, `banner`, `chandelier`, `dais`. The walls serve any building, not only castles.
-- `farm.py`: `thatch` (a soft coat of straw, not rows; let two roofs run into each other), `thatch_ridge`, `verge`, `boards` (a gable of real boards), `churn`, `cradle`, `ham`, `mat`, `cabbage`.
+- `farm.py`: `thatch` (a soft coat of straw, not rows; let two roofs run into each other), `thatch_ridge`, `verge`, `boards` (a gable of real boards), `churn`, `cradle`, `ham`, `mat`, `cabbage`; for barns and stables `board_wall`, `great_door`, `stall_side`, `hay_rack`, `hurdle`, `rail_fence`, `litter`, `plough`, `hay_fork`, `scythe`. Hay from the catalogue (`out_hay_bale`, `out_hay_stack`) comes out grey by `bring` unless it is given `wear=M.hay...`.
 
 **More shapes of a finished building.** Keep every room in a function of its own (`kitchen(S)`, `up_bath(S)`). Then a new shape is short: load the rooms with `rooms_of('castle_stepped')`, put them where you want with `with k.moved(S, dx, dz): kitchen(S)`, write new rows, walls, floors and outside. `castle_towers.py` and `castle_court.py` were made that way. Change more than the outline: another order of rooms, one or two new rooms, another roofline.
 
@@ -255,7 +255,7 @@ The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A s
 1. Note the owner's words and take what they criticise first.
 2. Bring it under the limits above. Compare the picture before and after: the look must not change.
 3. **Back plan**: the same house with its door in the north wall (`plan == 'back'`; see `BACK` in `tavern_corner.py`). Castles have none: cities always turn their gate to the south.
-4. **Final light**, about 13 minutes per plan, in the background, one at a time:
+4. **Final light**, about 13 minutes per plan (25 for a castle), in the background, one at a time:
    `python tools/world3d/build_set.py <id> --bake --clean --data`. `--clean` takes specks of firelight off the outside; leave it out when a fire burns outside.
 5. The whole gate: `check_set.py <id>` without the two `--no-`.
 6. In the real engine, day and night, all three views, both plans:
@@ -289,7 +289,7 @@ State of 29 December 2026. The words are the owner's.
 | Shack | Needs seating, a chest |
 | Hero's cottage, stone house | Doesn't need 2 chimneys, layout doesn't make sense |
 | Hero's tower, hero's keep | Needs subrooms, better layout; more chests and storage, weapons on walls, mannequins with armour |
-| Barn, stables | Large barn door, log or plank walls, horse stalls, dirt ground, tables against the wall |
+| Barn, stables | Large barn door, log or plank walls, horse stalls, dirt ground, tables against the wall. "Make sure stalls are big enough for the horse model": it stands 2.6 long, 2.7 walking, .6 wide, 2.0 high (largest breed), so a stall is 3.5 deep and 2.2 wide, and no beam over it |
 | Jail | One floor. Cells, cages, chains |
 | Temple | One floor. Too many repeating assets, needs subrooms |
 | Fighting pit | An open air pit with fences, no house |

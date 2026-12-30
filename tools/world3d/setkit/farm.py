@@ -151,3 +151,172 @@ def ham(x, h, z):
 def cabbage(x, h, z, s=1.0, red=False):
     leaf = M.leaves.tinted(.95, .62, .95) if red else M.leaves.tinted(1.0, 1.15, .72)
     foliage(x, h + .07 * s, z, .17 * s, 15, leaf, .62, .115)
+
+
+# --- the barn (sets/barn_porch.py) -----------------------------------------------------------------------
+
+def board_wall(ax, at, a, b, y0, y1, wood=None, wide=.27, rails=(), posts=(), gaps=(), back=True):
+    """A wall of upright boards, no two quite in line, on a frame: rails at heights, posts at places. gaps: (from, to, low, high) openings."""
+    wood, put, out = wood or BOARD, spots(ax, at), (0, 0, 1) if ax == 'z' else (1, 0, 0)
+    n = max(1, round((b - a) / wide))
+    w = (b - a) / n
+    if back:
+        ring = [put(a, y0, -.05), put(b, y0, -.05), put(b, y1, -.05), put(a, y1, -.05)]
+        flat(ring if ax == 'z' else ring[::-1], M.beam.tinted(.42, .38, .34))
+    for i in range(n):
+        u, runs = a + w * (i + .5), [(y0, y1)]
+        for p, q, lo, hi in gaps:
+            if p < u < q:
+                runs = [(y0, lo), (hi, y1)]
+        t = R.choice((.80, .90, 1.0, 1.10))
+        for lo, hi in runs:
+            if hi - lo > .06:
+                e = R.uniform(-.014, .014)
+                beam(put(u, lo, e), put(u, hi - R.uniform(0, .02), e + R.uniform(-.008, .008)), w - .02, .05, wood.tinted(*[v * t for v in wood.tint]), sag=0, up=out, segs=1)
+    for y in rails:
+        beam(put(a, y, .07), put(b, y, .07), .12, .15, M.beam, sag=0)
+    for u in posts:
+        beam(put(u, y0, .05), put(u, y1, .05), .20, .18, M.beam, sag=0, up=out)
+
+
+def great_door(x0, x1, z, high, wood=None):
+    """The two leaves of a barn door in a wall that looks south: boards in a frame with a cross, long iron hinges, a bar."""
+    wood = wood or M.oak.tinted(.96, .70, .50)
+    dark, mid = wood.tinted(*[v * .66 for v in wood.tint]), (x0 + x1) / 2
+    for a, b, s in ((x0, mid - .015, 1), (mid + .015, x1, -1)):
+        n = max(4, round((b - a) / .24))
+        for i in range(n):
+            t, u = R.choice((.84, .93, 1.0, 1.07)), a + (b - a) * (i + .5) / n
+            beam((u, .04, z), (u, high - .01, z), (b - a) / n - .014, .06, wood.tinted(*[v * t for v in wood.tint]), sag=0, up=(0, 0, 1), segs=1)
+        f = z + .06
+        for y in (.18, high * .5, high - .14):
+            beam((a + .02, y, f), (b - .02, y, f), .07, .17, dark, sag=0)
+        for u in (a + .09, b - .09):
+            beam((u, .05, f), (u, high - .03, f), .16, .07, dark, sag=0, up=(0, 0, 1))
+        lo, hi = high * .5 + .06, high - .22
+        for p, q in (((a + .15, .26), (b - .15, high * .5 - .06)), ((a + .15, hi), (b - .15, lo))):
+            p, q = (p, q) if s > 0 else ((a + b - p[0], p[1]), (a + b - q[0], q[1]))
+            beam((p[0], p[1], f + .004), (q[0], q[1], f + .004), .06, .13, dark, sag=0)
+        hinge = a if s > 0 else b
+        for y in (.18, high - .14):
+            obox((hinge + s * .46, y, f + .045), (.92, .055, .018), M.iron)
+            lathe([(0, 0), (.05, 0), (.05, .02), (0, .02)], (hinge + s * .92, y, f + .035), M.iron, 7, rx=90)
+        tube([(mid + (-s) * .16, high * .42, f + .05), (mid + (-s) * .16, high * .42 + .05, f + .12), (mid + (-s) * .16, high * .42 + .25, f + .12), (mid + (-s) * .16, high * .42 + .30, f + .05)], .017, M.iron, 4)
+
+
+def litter(x, z, w, d, h=.015, n=26, mat=None):
+    """Loose straw on the floor: a ragged patch and single stalks that stick out of it."""
+    mat, m = mat or M.straw.tinted(1.0, .84, .56), 22
+    ring = [(x + math.cos(6.283 * i / m) * w / 2 * R.uniform(.70, 1.12), h + R.uniform(0, .012), z - math.sin(6.283 * i / m) * d / 2 * R.uniform(.80, 1.08)) for i in range(m)]
+    for i in range(m):
+        flat([(x, h + .05, z), ring[i], ring[(i + 1) % m]], mat)
+    for _ in range(n):
+        a, r, t = R.uniform(0, 6.283), R.uniform(.55, 1.12), R.uniform(0, 3.14)
+        p = (x + math.cos(a) * w / 2 * r, h + .025, z + math.sin(a) * d / 2 * r)
+        s = R.uniform(.09, .20)
+        beam((p[0] - math.cos(t) * s, p[1], p[2] - math.sin(t) * s), (p[0] + math.cos(t) * s, p[1] + R.uniform(0, .05), p[2] + math.sin(t) * s), .018, .012, mat.tinted(*[v * R.uniform(.85, 1.15) for v in mat.tint]), sag=0, segs=1, ends=False)
+
+
+def stall_side(x0, x1, z, high=1.42, low=1.12):
+    """The side of a horse's stall: boards that sink from the wall to a round post, a worn rail on top."""
+    n, wood = 4, M.oak.tinted(.84, .66, .50)
+    beam((x0 + .06, 0, z), (x0 + .06, high + .12, z), .14, .14, M.beam, sag=0)
+    lathe([(.095, 0), (.085, low + .16), (.105, low + .20), (.085, low + .28), (0, low + .31)], (x1, 0, z), M.oak.tinted(.70, .54, .42), 9)
+    for i in range(n):
+        y = .16 + i * .27
+        beam((x0 + .1, y * high / low, z), (x1 - .06, y, z), .05, .235, wood.tinted(*[v * R.uniform(.86, 1.10) for v in wood.tint]), sag=0, segs=1)
+    beam((x0 + .05, high + .04, z), (x1 - .02, low + .06, z), .13, .09, M.oak.tinted(.62, .48, .38), sag=.02)
+
+
+def hay_rack(z0, z1, x, h=1.05):
+    """A rack of poles on a west wall, full of hay. x: the wall's face."""
+    wood = M.oak.tinted(.72, .56, .44)
+    for y, d in ((h, .08), (h + .52, .40)):
+        beam((x + d, y, z0), (x + d, y, z1), .06, .06, wood, sag=0)
+    n = max(4, round((z1 - z0) / .17))
+    for i in range(n + 1):
+        z = z0 + (z1 - z0) * i / n
+        beam((x + .08, h, z), (x + .40, h + .52, z), .03, .03, wood, sag=0, segs=1)
+    hay = M.hay.tinted(1.05, .92, .66)
+    m, L = 8, z1 - z0
+    for i in range(m):
+        a, b = z0 + L * i / m, z0 + L * (i + 1) / m
+        ha, hb = (h + .58 + .16 * math.sin(3.14 * (.08 + .84 * j / m)) for j in (i, i + 1))
+        flat([(x + .09, h + .04, b), (x + .09, h + .04, a), (x + .37, h + .50, a), (x + .37, h + .50, b)][::-1], hay.tinted(*[v * .85 for v in hay.tint]))
+        flat([(x + .38, h + .50, b), (x + .38, h + .50, a), (x + .22, ha, a), (x + .22, hb, b)], hay)
+        flat([(x + .22, hb, b), (x + .22, ha, a), (x + .02, ha - .05, a), (x + .02, hb - .05, b)], hay)
+
+
+def rail_fence(points, h=0.0, high=.92):
+    """Posts and two split rails along the points (x, z)."""
+    wood = M.bark.tinted(1.25, .98, .78)
+    for a, b in zip(points, points[1:]):
+        for y in (.42, .80):
+            beam((a[0], h + y + R.uniform(-.03, .03), a[1]), (b[0], h + y + R.uniform(-.03, .03), b[1]), .06, .10, wood, sag=.02)
+    for x, z in points:
+        beam((x, h - .1, z), (x + R.uniform(-.02, .02), h + high, z), .12, .12, wood.tinted(.85, .82, .8), sag=0)
+
+
+def plough(x, z, turn=0):
+    """A wooden plough with an iron share: beam, two handles, mould board, coulter, a small wheel. It lies along x, the share to the east."""
+    wood, dark, iron = M.oak.tinted(.98, .74, .54), M.oak.tinted(.70, .54, .42), M.iron
+    a, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    p = lambda u, y, v: (x + u * a + v * s, y, z - u * s + v * a)
+    beam(p(-.35, .40, 0), p(1.10, .52, 0), .10, .11, wood, sag=-.02)                         # the beam
+    beam(p(-.42, .06, 0), p(.42, .06, 0), .11, .10, dark, sag=0)                              # the sole
+    beam(p(-.10, .08, 0), p(.02, .44, 0), .08, .09, dark, sag=0)
+    for v in (-1, 1):
+        tube([p(-.30, .10, v * .04), p(-.55, .48, v * .16), p(-.86, .86, v * .25), p(-1.06, .92, v * .26)], .032, wood, 6)
+    beam(p(-.62, .56, -.20), p(-.62, .56, .20), .04, .04, dark, sag=0)
+    tip, heel, top = p(.74, .02, 0), p(.30, .02, .22), p(.22, .36, .06)                       # share and mould board
+    back = p(-.12, .34, .30)
+    low = p(-.10, .06, .26)
+    flat([tip, heel, top][::-1], iron), flat([tip, heel, top], iron), flat([heel, low, back, top], dark), flat([heel, low, back, top][::-1], dark)
+    flat([tip, p(.30, .02, -.05), top], iron), flat([tip, p(.30, .02, -.05), top][::-1], iron)
+    beam(p(.52, .54, 0), p(.60, .06, 0), .025, .06, iron, sag=0)                              # the coulter
+    r, n = .20, 10
+    hub = p(1.04, r, .09)
+    rim = [p(1.04 + r * math.cos(6.283 * i / n), r + r * .95 * math.sin(6.283 * i / n), .09) for i in range(n + 1)]
+    tube(rim, .024, dark, 4), beam(p(1.04, r, -.04), p(1.04, r, .16), .05, .05, iron, sag=0), beam(p(1.04, r, .02), p(1.04, .52, .02), .05, .05, dark, sag=0)
+    for i in range(0, n, 2):
+        beam(hub, rim[i], .025, .025, dark, sag=0, segs=1, ends=False)
+
+
+def hay_fork(foot, head):
+    """A fork of ash wood with two iron tines, from its foot to its head."""
+    v = [h - q for q, h in zip(foot, head)]
+    L = math.sqrt(sum(q * q for q in v))
+    d = [q / L for q in v]
+    side = (d[1], -d[0], 0) if abs(d[2]) < .9 else (1, 0, 0)
+    n = math.sqrt(sum(q * q for q in side))
+    side = [q / n for q in side]
+    at = lambda t, w: tuple(foot[i] + d[i] * t + side[i] * w for i in range(3))
+    tube([at(0, 0), at(L - .34, 0)], .021, M.oak.tinted(1.15, .88, .62), 5)
+    for w in (-1, 1):
+        tube([at(L - .36, 0), at(L - .28, w * .075), at(L - .12, w * .085), at(L, w * .07)], .011, M.iron, 4)
+
+
+def scythe(x, z, y=1.0):
+    """A scythe hung on a wall that looks south: the bent pole, two grips, the long blade above."""
+    pole = M.oak.tinted(1.10, .84, .60)
+    tube([(x - .06, y - .60, z), (x + .02, y - .15, z), (x - .02, y + .35, z), (x + .08, y + .86, z)], .021, pole, 5)
+    for q in (-.18, .22):
+        tube([(x, y + q, z), (x + .02, y + q + .02, z + .13)], .017, pole, 4)
+    m, top, bot = 6, [], []
+    for i in range(m + 1):
+        t = i / m
+        top.append((x + .08 - .72 * t, y + .88 - .20 * t * t, z + .02)), bot.append((x + .08 - .72 * t, y + .88 - .20 * t * t - .085 * (1 - t) ** .6, z + .02))
+    for i in range(m):
+        flat([bot[i + 1], bot[i], top[i], top[i + 1]], M.iron.tinted(1.5, 1.5, 1.5))
+
+
+def hurdle(a, b, high=.92):
+    """A hurdle of woven hazel."""
+    wood, n = M.bark.tinted(1.35, 1.02, .74), 5
+    pts = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
+    for x, z in pts:
+        beam((x, 0, z), (x, high + R.uniform(-.03, .06), z), .042, .042, wood, sag=0, segs=1)
+    along_x = abs(b[0] - a[0]) > abs(b[1] - a[1])
+    for j in range(9):
+        y, t = .10 + j * (high - .16) / 8, R.uniform(.82, 1.08)
+        tube([(x + (0 if along_x else (.032 if (i + j) % 2 else -.032)), y + R.uniform(-.008, .008), z + ((.032 if (i + j) % 2 else -.032) if along_x else 0)) for i, (x, z) in enumerate(pts)], .034, wood.tinted(*[v * t for v in wood.tint]), 4)

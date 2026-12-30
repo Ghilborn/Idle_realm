@@ -65,7 +65,7 @@ def bring(name, x, h, z, turn=0, scale=1.0, wear=None, tint=(1, 1, 1), tones=(.7
         ok = ~gone[F[:, 0]]
         F, T, layer, col, whose = F[ok], T[ok], layer[ok], col[ok], whose[ok]
     p = v * scale @ turned(turn, rx).T + np.array((x, h, z))
-    mats, uv, made = [], [], {}
+    mats, uv, made, size = [], [], {}, float(np.mean(scale))
     for k in np.unique(whose):
         i = np.unique(F[whose == k])
         q = v[i] - v[i].mean(0)
@@ -76,7 +76,7 @@ def bring(name, x, h, z, turn=0, scale=1.0, wear=None, tint=(1, 1, 1), tones=(.7
             s = wear.tinted(*[a * b * tone for a, b in zip(wear.tint, tint)])
             n = np.cross(v[f_[1]] - v[f_[0]], v[f_[2]] - v[f_[0]])
             side = axes[:, 1] if abs(n @ axes[:, 2]) >= abs(n @ axes[:, 1]) else axes[:, 2]
-            uv += [(v[j] @ axes[:, 0] * scale / s.span + ou, v[j] @ side * scale / s.span + ov) for j in f_]
+            uv += [(v[j] @ axes[:, 0] * size / s.span + ou, v[j] @ side * size / s.span + ov) for j in f_]
         else:
             name_, up = OF_THE_STREET.get(l, (None, 1))
             g = [round(min(1.6, a * b * up) * 12) / 12 for a, b in zip(c_, tint)]

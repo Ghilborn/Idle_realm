@@ -2510,7 +2510,7 @@
  "S3-30": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:28",
+  "since": "2026-12-29 22:25",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2547,6 +2547,18 @@
    [
     "2026-12-29 21:28",
     "given back: Not approved, still to be made in the finished look"
+   ],
+   [
+    "2026-12-29 22:25",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 22:25",
+    "Farmhouse (farmhouse_yard) approved by the owner 29 Dec evening, front plan; back plan and final light to do. Barn (barn_porch) version 1 made: plank walls, great doors, two horse stalls 3.5 x 2.2 for the horse model; it waits for the owner's yes."
+   ],
+   [
+    "2026-12-29 22:25",
+    "given back: stays open for the end tests; the barn waits for the owner's yes"
    ]
   ]
  },

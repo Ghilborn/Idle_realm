@@ -109,3 +109,5 @@
 **Only taverns and castles are approved (29 Dec, evening, the newest word; it holds over the third round and the entry above):** "Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time." "Don't wait for bakes to finish, continue working while those happen. What's next". Begun: the farmhouse.
 
 **Farmhouse (29 Dec, evening, version 1, `farmhouse_yard`):** "Yes approved. Is baking necessary? What does it do"
+
+**Barn (29 Dec, evening):** "Yes, make the barn next". While it was made: "Make sure stalls are big enough for the horse model" (the model stands 2.6 m long, 2.7 m walking, .6 wide and 2.0 high at the largest breed; the stalls are 3.5 deep and 2.2 wide).

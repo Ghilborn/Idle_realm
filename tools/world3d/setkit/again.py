@@ -617,3 +617,14 @@ def hung(name, way, at, u, h=0.0, scale=1.0, tint=None):
     way: 'S' on a north wall (u along x), 'E' on a west wall (u along z)."""
     q = at + .50 * scale + .02
     place(name, *((u, h, q) if way == 'S' else (q, h, u)), way, tint, scale)
+
+
+def hearth(S, x, z, way='S', scale=1.0, preview=False, power=480, group='A'):
+    """The stone fireplace of the farmhouse with its fire. x, z: the model's middle, half a metre from its wall."""
+    dx, dz = {'S': (0, 1), 'E': (1, 0)}[way]
+    with part('in_furniture'):
+        own(S, 'fireplace', x, z, way, scale=scale, tag='fireplace')
+        c.hearth_fire(S, x + dx * .24 * scale, .11, z + dz * .24 * scale, .26 * scale, power, (dx, 0, dz), group)
+    if preview:
+        with part('in_preview'):
+            c.painted_fire(x + dx * .26 * scale, .12, z + dz * .26 * scale, .62 * scale)

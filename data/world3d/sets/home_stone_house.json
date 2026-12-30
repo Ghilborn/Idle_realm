@@ -43,7 +43,7 @@
      {"tag": "table", "cell": [10, 2], "size": [1, 2], "facing": "W", "at": [10.9, 2.75]},
      {"tag": "barrel", "cell": [8, 5], "size": [1, 1], "facing": "S"},
      {"tag": "workbench", "cell": [9, 5], "size": [2, 1], "facing": "N", "at": [10.45, 5.3]},
-     {"tag": "stool", "cell": [9, 3], "size": [1, 1], "facing": "N", "role": "seat"}], "stairs": {"cells": [[0, 1], [0, 0], [1, 0]], "foot": [0, 2], "landing": [2, 0], "dir": "N", "turn": "E", "foot_in": [1, 2], "landing_in": [2, 1]}},
+     {"tag": "stool", "cell": [9, 3], "size": [1, 1], "facing": "N", "role": "seat"}], "stairs": {"cells": [[1, 0], [0, 0], [0, 1]], "foot": [2, 0], "landing": [0, 2], "dir": "W", "turn": "S", "foot_in": [2, 1], "landing_in": [1, 2]}},
    {"rooms": [
      {"type": "bedroom", "cells": [[1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 8]]},
      {"type": "storeroom", "cells": [[8, 1], [9, 1], [10, 1], [8, 2], [9, 2], [10, 2], [8, 3], [9, 3], [10, 3], [8, 4], [9, 4], [10, 4], [8, 5], [9, 5], [10, 5]]}], "doors": [{"cell": [7, 3], "to": [8, 3]}, {"cell": [5, 5], "to": [5, 6]}], "furniture": [
@@ -94,5 +94,6 @@
  ],
  "props": [],
  "sign": null,
- "focal": [5.0, 1.0, 1.5]
+ "focal": [5.0, 1.0, 1.5],
+ "head": 2.12
 }

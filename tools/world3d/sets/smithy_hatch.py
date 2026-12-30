@@ -59,7 +59,7 @@ def shop(S, g):
 
 def store(S, g):
     with part('in_furniture'):
-        own(S, 'sn_shelf_ropes', 3.02, .80, wear=OAK), own(S, 'fine_crates', 1.25, 4.98, 'N', scale=.90)
+        own(S, 'sn_shelf_ropes', 3.74, .80, scale=(.72, 1, 1), wear=OAK), own(S, 'fine_crates', 1.25, 4.98, 'N', scale=.90)
         f.barrel(S, (2, 4), at=(2.62, 5.05)), f.barrel(S, at=(3.30, 5.08), s=.92, plan=False)
         place('ore_heap', 3.65, 0, 2.05, 0, scale=.62), S.piece('ore_bin', (3, 1), (1, 1), 'W'), f.chest(S, (0, 3), 'E', 0, 0, (.25, .2))
     with part('in_props'):

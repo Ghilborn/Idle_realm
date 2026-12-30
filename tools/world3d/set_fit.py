@@ -88,6 +88,8 @@ def main():
             spots += [('STAIR', tuple(c), (c[0] + .1, c[1] + .1, c[0] + .9, c[1] + .9)) for c in cs]
             if n == 0:
                 spots += [('STAIR', tuple(c), (c[0] + .3, c[1] + .3, c[0] + .8, c[1] + .8)) for c in stair['cells']]
+        if n == 0 and d.get('head', 9) < 1.85:             # (House.stair() measures it; a hero is 1.75 high)
+            bad.append('HEAD: only %.2f between the stair and the roof' % d['head'])
         for kind, c, b in spots:
             for what, at, lo, hi, _ in T:
                 if over(lo, hi, b) > .05 and not (what == 'home_cell_gate' and kind == 'DOOR'):

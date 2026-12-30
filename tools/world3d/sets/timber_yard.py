@@ -52,7 +52,7 @@ def wheel(x, h, z, r=.42):
 def workshop(S, g):
     with part('in_furniture'):
         own(S, 'home_workbench', .78, 4.95, 'E', scale=1.05), own(S, 'st_fletcher', .86, 7.30, 'E', tag='table', scale=.95)
-        own(S, 'sn_shelf_ropes', 3.15, .80, wear=OAK, tag='tool_rack')
+        own(S, 'sn_shelf_ropes', .80, 3.38, 'E', scale=(.66, 1, 1), wear=OAK, tag='tool_rack')
         for y in (.42, .98, 1.54):                                                            # planks sorted on a rack along the north wall
             for x in (4.0, 6.05):
                 beam((x, y, F + .05), (x, y, F + .72), .07, .07, OAK.tinted(.7, .52, .4), sag=0)
@@ -79,7 +79,7 @@ def workshop(S, g):
         place('home_tool_wall', F + .52, .42, 4.95, 'E', scale=1.12), bring('sn_tongs', F + .51, .10, 6.32, 90, 1.0)
         for x, z, r in ((2.1, 5.6, .5), (3.7, 5.9, .6), (1.75, 7.2, .5)):                       # shavings
             fa.litter(x, z, r * 1.6, r, n=16, mat=PINE)
-        o.wall_lamp(S, 'x', F, 3.72, 1.95, 30), o.wall_lamp(S, 'x', F, 7.35, 1.95, 30), o.wall_lamp(S, 'z', F, 6.52, 2.12, 28)
+        o.wall_lamp(S, 'x', F, 6.02, 2.25, 30), o.wall_lamp(S, 'x', F, 8.35, 1.95, 30), o.wall_lamp(S, 'z', F, 6.52, 2.12, 28)
         c.lantern(S, 3.58, 2.05, 4.3, 330, 1.2, group='A', hang=.55), place('fine_broom', 6.90, 0, .60, 0)
 
 
@@ -87,17 +87,16 @@ def shop(S, g):
     with part('in_furniture'):
         own(S, 'sn_counter_2', 8.72, 2.42), S.floors[0]['furniture'][-1].update(staff=[8, 1])
         own(S, 'sn_seeds', 8.32, .80, wear=OAK), own(S, 'home_hutch', 9.42, .66)
-        own(S, 'home_wood_table', 12.05, 2.05, 'W', scale=1.0)
         # the table of wooden weapons: practice swords, staves, bows, a shield
-        x, z = 8.95, 4.32
-        place('home_dining_table', x, 0, z, 'S', scale=(1.12, 1.0, 1.0)), S.piece('table', (8, 4), (2, 1), 'S')
-        flat([(x - .92, .845, z + .40), (x + .92, .845, z + .40), (x + .92, .845, z - .40), (x - .92, .845, z - .40)], M.cloth.tinted(.34, .50, .36))
+        # it stands along the east side: before the inner door or the street door it hid them (the owner, 30 December)
+        x, z = 11.72, 2.45
+        place('home_dining_table', x, 0, z, 'W', scale=(1.12, 1.0, 1.0)), S.piece('table', (11, 1), (1, 2), 'W')
+        flat([(x - .40, .845, z + .92), (x + .40, .845, z + .92), (x + .40, .845, z - .92), (x - .40, .845, z - .92)], M.cloth.tinted(.34, .50, .36))
         for i in range(4):
-            wooden_sword(x - .62 + i * .30, .875, z + .02, 82 + R.uniform(-5, 5))
+            wooden_sword(x + .02, .875, z - .62 + i * .30, R.uniform(-5, 5))
         for i in range(3):
-            staff(x + .42 + i * .13, .88, z - .55, x + .46 + i * .13, z + .55)
-        round_shield(x + .04, .86, z - .10, .24)
-        own(S, 'fine_chest_shut', 10.55, 4.98, 'N', scale=.9)
+            staff(x - .55, .88, z + .42 + i * .13, x + .55, z + .46 + i * .13)
+        round_shield(x - .10, .86, z + .04, .24)
     with part('in_props'):
         for i in range(6):                                                                      # staves and spear shafts in a stand by the wall
             tube([(11.0 + i * .13, .02, F + .42), (11.02 + i * .135, 2.05 - .1 * (i % 3), F + .12)], .022, R.choice((PINE, OAK)), 5)
@@ -121,7 +120,7 @@ def yard(S, g):
         for x in (8.4, 10.05):
             for z in (8.22, 9.82):
                 beam((x, -.08, z), (x, .95, z), .09, .09, OAK, sag=0)
-        place('home_plank_stack', 9.35, -.08, 6.72, 'S', scale=1.05), place('wood_pile', 12.35, -.08, 8.95, 80, scale=.85)
+        place('home_plank_stack', 9.35, -.08, 6.72, 'S', scale=1.05)
         f.barrel(S, at=(8.45, 6.5), plan=False, h=-.06)
         f.bench(S, (1, D), (2, 1), plan=False), f.crate(S, at=(6.9, D + .45), s=.62, turn=5, plan=False, h=-.06)
     greens((W + .28, 1.4), (W + .28, 4.9), (12.8, 9.9), (-.2, 10.2))

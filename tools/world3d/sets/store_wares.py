@@ -50,7 +50,7 @@ def shop(S, g):
 def store(S, g):
     """Behind the shop: the store room, with the stair to the rooms above."""
     with part('in_furniture'):
-        own(S, 'sn_shelf_jars', 3.02, .80, wear=OAK.tinted(.8, .62, .46))
+        own(S, 'sn_shelf_jars', 3.74, .80, scale=(.72, 1, 1), wear=OAK.tinted(.8, .62, .46))
         own(S, 'fine_crates', 1.35, 4.98, 'N', scale=.92)
         f.barrel(S, (2, 4), at=(2.42, 5.05)), f.barrel(S, at=(3.05, 5.12), s=.92, plan=False)
         f.sack(S, at=(.72, 3.75), s=1.05, plan=False), f.sack(S, at=(.70, 4.22), s=.9, plan=False), S.piece('sack', (0, 3), (1, 1), 'E')

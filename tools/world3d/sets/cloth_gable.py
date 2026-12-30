@@ -37,7 +37,6 @@ def bolt(x, h, z, i, turn=0, long=.62, r=.075):
 
 def shop(S, g):
     with part('in_furniture'):
-        own(S, 'sn_shelf_cloth', 3.02, .80, wear=OAK)
         for y in (.30, .86, 1.42):                                                        # bolts of cloth on a long rack
             box(3.72, y - .05, F + .02, 5.72, y, .86, OAK)
             for i in range(9):

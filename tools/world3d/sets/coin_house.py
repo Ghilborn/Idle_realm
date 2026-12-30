@@ -55,7 +55,7 @@ def hall(S, g):
             for i in range(1, 9):
                 if not 3 <= i <= 5:
                     tube([(x0 + i * .21, 1.05, 4.55), (x0 + i * .21, 1.94, 4.55)], .013, GOLD, 5)
-        f.bookshelf(S, (3, 0), 'S', 0, 0, along=.15), own(S, 'home_desk', 5.55, .82, 'S', scale=1.0), f.chair(S, (5, 1), 'N', 0, 0, off=(.05, .15)), own(S, 'cr_chest', 7.35, .85, 'S', tag='strongbox')
+        f.bookshelf(S, (3, 0), 'S', 0, 0, along=.38), own(S, 'home_desk', 5.55, .82, 'S', scale=1.0), f.chair(S, (5, 1), 'N', 0, 0, off=(.05, .15)), own(S, 'cr_chest', 7.35, .85, 'S', tag='strongbox')
         own(S, 'home_t2_suit_plate', .85, 6.35, 'E', scale=.98), own(S, 'home_sideboard', .72, 7.85, 'E', scale=1.0)
         own(S, 'home_potted_tree', .85, 9.75, scale=1.1), own(S, 'home_potted_tree', 7.75, 9.75, scale=1.1), own(S, 'fine_bench', 7.85, 8.35, 'W', scale=.98, tint=(.8, .72, .68))
     with part('in_props'):

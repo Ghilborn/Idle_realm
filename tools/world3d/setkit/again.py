@@ -7,8 +7,8 @@ The plan: the main house lies along the back, x 0 to W, z 0 to ZB, its ridge run
 XA = 0: the wing at the west (an L); XB = W: at the east; between: a T. No wing: wing=None, ZB = D. Only a gable to the street: ZB = 0 and wing=(0, W)."""
 import math
 import numpy as np
-from . import castle as k, clutter as c, core, farm as fa, furniture as f, outside as o
-from .bring import bring, building, own
+from . import castle as k, clutter as c, core, farm as fa, furniture as f, outside as o, stalls
+from .bring import bring, building, mirrored, own
 from .build import beam, box, door_leaf, flags, flat, lathe, obox, planks, ridge, rock, slope, stone_block, stones, timber_wall, tube, window
 from .core import CANDLE, M, R, lamp, part
 from .models import place
@@ -33,9 +33,9 @@ for _n, _m in (('slate', M.slate), ('tile', M.clay_tile), ('shingle', M.shingle)
 
 
 class House:
-    def __init__(g, S, W, D, ZB=None, wing=None, H=2.6, roof='slate', tint=None, wall='stone', stone=None, lime=None, wood=None, gable='boards', pitch=1.10, wpitch=None, back=None, door=(2.5, 'wing'), upper=False, shutter=(.50, .60, .60)):
+    def __init__(g, S, W, D, ZB=None, wing=None, H=2.6, roof='slate', tint=None, wall='stone', stone=None, lime=None, wood=None, gable='boards', pitch=1.10, wpitch=None, back=None, door=(2.5, 'wing'), upper=False, shutter=(.50, .60, .60), door_h=2.20):
         """back: no longer used (the rooms upstairs are drawn with level walls, the roof is even on both sides). door: its middle and where: 'wing' or 'main' (the wall that looks south)."""
-        g.S, g.W, g.D, g.H = S, W, D, H
+        g.S, g.W, g.D, g.H, g.DH = S, W, D, H, door_h
         g.ZB = D if ZB is None else ZB
         g.XA, g.XB = wing or (0, 0)
         g.wing_, g.main_ = bool(wing), g.ZB > 0
@@ -132,7 +132,7 @@ class House:
         """The outer walls as the room sees them. looks: (ax, from, to, look, tint) for stretches of their own, ax 'z' the north wall, 'x' the west wall, 'w' the wing's west wall."""
         H, wood = g.H, wood or FRAME
         with part('in_walls'):
-            lines = ([('z', F, 0, g.W), ('x', F, 0, g.ZB if g.XA > 0 or not g.wing_ else g.D - .02)]) if g.main_ else [('z', F, 0, g.W), ('x', F, 0, g.D - .02)]
+            lines = ([('z', F, 0, g.W), ('x', F, 0, g.ZB if g.XA > 0 or not g.wing_ else g.D - .02)]) if g.main_ else [('z', F, 0, g.XB), ('x', F, 0, g.D - .02)]
             if g.main_ and g.XA > 0:
                 lines.append(('w', g.XA + F, g._west(g.partitions, .72), g.D - .02))
             for ax, at, a, b in lines:
@@ -147,7 +147,9 @@ class House:
                 if u < b - .02:
                     cuts.append((u, b, look, tint))
                 for p, q, lk, tn in cuts:
-                    if lk == 'log':
+                    if lk in stalls.WALLS:
+                        stalls.outer('x' if ax == 'w' else ax, at, p, q, H, lk)
+                    elif lk == 'log':
                         fa.log_wall('x' if ax == 'w' else ax, at, p, q, 0, H, crossed=False)
                     elif lk == 'fieldstone':
                         k.wall('x' if ax == 'w' else ax, at, p, q, 0, H, thick=.28, mat=M.fieldstone.tinted(*tn))
@@ -166,7 +168,9 @@ class House:
                 u0, u1, p0, p1, fill = g._span(g.partitions, i, .72)
                 gaps = ((door + .05, door + .95, 2.04),) if door is not None else ()
                 for q, t, v0, v1, gp in [(ax, at, u0, u1, gaps)] + [(*w, ()) for w in fill]:
-                    if look_ == 'fieldstone':
+                    if look_ in stalls.WALLS:
+                        stalls.inner(q, t, v0, v1, high, gp, look_)
+                    elif look_ == 'fieldstone':
                         k.wall(q, t, v0, v1, 0, high, gaps=gp, mat=M.fieldstone.tinted(*tint_))
                     else:
                         k.wall(q, t, v0, v1, 0, high, gaps=gp, look=look_, tint=tint_)
@@ -287,18 +291,18 @@ class House:
                     for i in range(int((H - .02) / .285)):
                         w = (.40, .26)[i % 2]
                         stone_block(x - w, .0 + i * .285, z - (.26, .40)[i % 2], x + .06, .275 + i * .285, z + .06, M.mortar.tinted(1.0, .93, .82), (.5, .3), .012)
-                stones((d0, 2.24, g.DZ), (1, 0, 0), (0, 1, 0), door_w, H - 2.24, g.stone, (.4, .2), .05)
+                stones((d0, g.DH + .04, g.DZ), (1, 0, 0), (0, 1, 0), door_w, H - g.DH - .04, g.stone, (.4, .2), .05)
             else:
-                fa.lime_wall('z', g.DZ - .04, d0, d1, 2.24, H, wall=g.lime, timbers=False) if g.dress == 'lime' else fa.board_wall('z', g.DZ - .02, d0, d1, 2.24, H, wood=g.wood)
+                fa.lime_wall('z', g.DZ - .04, d0, d1, g.DH + .04, H, wall=g.lime, timbers=False) if g.dress == 'lime' else fa.board_wall('z', g.DZ - .02, d0, d1, g.DH + .04, H, wood=g.wood)
                 for u in (d0 - .02, d1 + .02):
-                    beam((u, -.05, g.DZ), (u, 2.28, g.DZ), .17, .19, BEAM, sag=0)
-            beam((d0 - .16, 2.26, g.DZ + .02), (d1 + .16, 2.26, g.DZ + .02), .18, .18, BEAM, sag=0)
+                    beam((u, -.05, g.DZ), (u, g.DH + .08, g.DZ), .17, .19, BEAM, sag=0)
+            beam((d0 - .16, g.DH + .06, g.DZ + .02), (d1 + .16, g.DH + .06, g.DZ + .02), .18, .18, BEAM, sag=0)
             g.nook(-.1, H, *((M.mortar.tinted(.5, .47, .42), .12) if g.dress == 'stone' else (M.beam, .07)))
             for ax, at, m, w, lv, cu, q in full:
                 g.hole(ax, at, m, w, lv, cu, **q)
         with part('front_door'):
             if door_w > 1.4:
-                fa.great_door(d0, d1, g.DZ + .02, 2.20)
+                fa.great_door(d0, d1, g.DZ + .02, g.DH)
             else:
                 door_leaf(d0, .03, g.DZ, door_w, 2.16, M.oak.tinted(*door_wood))
         with part('base'):
@@ -423,12 +427,20 @@ class House:
 
     # --- the stair and the attic --------------------------------------------------------------------------------------------
     def stair(g):
-        """The corner stair of the taverns, lowered as in the farmhouse, in the north-west corner."""
+        """The corner stair of the taverns, lowered as in the farmhouse, in the north-west corner. Under a sloping roof it begins at the north wall and climbs along the west
+        wall towards the ridge: the other way round it came out under the eaves, and it and the hero stood through the roof (the owner, 30 December). HEAD: the least room over a head."""
         S = g.S
-        g.T = building('farmhouse_yard').T
-        S.stairs([(0, 1), (0, 0), (1, 0)], (0, 2), (2, 0), 'N', 'E')
-        S.floors[0]['stairs'].update({'foot_in': [1, 2], 'landing_in': [2, 1]})
-        g.T.stair(S)
+        g.T = T = building('farmhouse_yard').T
+        if isinstance(g, Fort):
+            S.stairs([(0, 1), (0, 0), (1, 0)], (0, 2), (2, 0), 'N', 'E')
+            S.floors[0]['stairs'].update({'foot_in': [1, 2], 'landing_in': [2, 1]})
+            return T.stair(S)
+        S.stairs([(1, 0), (0, 0), (0, 1)], (2, 0), (0, 2), 'W', 'S')
+        S.floors[0]['stairs'].update({'foot_in': [2, 1], 'landing_in': [1, 2]})
+        mirrored(lambda: T.stair(S))
+        roof = lambda x, z: max(g.main(z), g.over(x)) - .30                              # its underside
+        way = [(F + .45, i * T.UP, F + .45) for i in (7, 9)] + [(F + .45, i * T.UP, T.SX + T.GO * (i - 9)) for i in range(10, 16)] + [(F + .45, 15 * T.UP, 2.7)]
+        S.info['head'] = round(min(roof(x, z) - h for x, h, z in way), 2)
 
     def attic(g, walls=(), looks=(), tint=(1.08, .96, .80), boards=(1.12, .92, .72), high=2.30, eaves=True):
         """The rooms under the roof, as in the farmhouse, every wall as high as the next. walls: like wall(): (ax, line, from, to, door, tint).
@@ -440,11 +452,13 @@ class House:
         dark, wood = M.beam, M.oak.tinted(.80, .66, .54)
         mat = M.planks_old.tinted(*boards)
         x9, z9 = T.SX + T.GO * 6, T.SZ + T.GO * 5
+        turned = not isinstance(g, Fort)                 # (see stair())
+        if turned:
+            x9, z9 = z9, x9
         hole = lambda x, z: x < x9 and z < T.SZ or x < T.SX and z < z9
         solid = [[g.cell(x, z) for x in range(W)] for z in range(D)]
-        for z, x1 in ((0, 1), (1, 1), (2, 1)):
-            for x in range(0, 2 if z < 2 else 1):
-                solid[z][x] = '#'
+        for x, z in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0) if turned else (0, 2)):
+            solid[z][x] = '#'
 
         def run_(ax, at, a, b, lime, gap=None, step=.5):
             put = k.spots(ax, at)
@@ -515,8 +529,8 @@ class House:
             y0 = U - 2.0                                  # the stairhead
             for q in ([(F, y0, z9), (x9, y0, z9), (x9, y0, F), (F, y0, F)], [(F, y0, F), (x9, y0, F), (x9, U - .02, F), (F, U - .02, F)], [(F, y0, z9), (F, y0, F), (F, U - .02, F), (F, U - .02, z9)]):
                 flat(q, M.planks_old.tinted(.34, .28, .24))
-            T.steps(6)
-            way = [(x9, T.SZ + .06), (T.SX + .06, T.SZ + .06), (T.SX + .06, z9 + .06), (F + .05, z9 + .06)]
+            mirrored(lambda: T.steps(6)) if turned else T.steps(6)
+            way = [(T.SX + .06, z9), (T.SX + .06, T.SZ + .06), (x9 + .06, T.SZ + .06), (x9 + .06, F + .05)] if turned else [(x9, T.SZ + .06), (T.SX + .06, T.SZ + .06), (T.SX + .06, z9 + .06), (F + .05, z9 + .06)]
             for a, b in zip(way, way[1:]):
                 beam((a[0], U + .98, a[1]), (b[0], U + .98, b[1]), .08, .08, M.table, sag=0)
                 beam((a[0], U + .06, a[1]), (b[0], U + .06, b[1]), .10, .12, dark, sag=0)

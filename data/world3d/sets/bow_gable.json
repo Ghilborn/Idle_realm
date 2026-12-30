@@ -34,7 +34,7 @@
      {"tag": "wood", "cell": [9, 4], "size": [1, 1], "facing": "N"},
      {"tag": "table", "cell": [3, 6], "size": [1, 2], "facing": "E", "at": [3.75, 6.95]},
      {"tag": "table", "cell": [5, 6], "size": [1, 2], "facing": "E", "at": [5.45, 6.75]},
-     {"tag": "quivers", "cell": [7, 6], "size": [1, 2], "facing": "W"}], "stairs": {"cells": [[0, 1], [0, 0], [1, 0]], "foot": [0, 2], "landing": [2, 0], "dir": "N", "turn": "E", "foot_in": [1, 2], "landing_in": [2, 1]}},
+     {"tag": "quivers", "cell": [7, 6], "size": [1, 2], "facing": "W"}], "stairs": {"cells": [[1, 0], [0, 0], [0, 1]], "foot": [2, 0], "landing": [0, 2], "dir": "W", "turn": "S", "foot_in": [2, 1], "landing_in": [1, 2]}},
    {"rooms": [
      {"type": "bedroom", "cells": [[3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6], [3, 7], [4, 7], [5, 7], [6, 7], [7, 7]]},
      {"type": "bedroom", "cells": [[8, 1], [9, 1], [8, 2], [9, 2], [8, 3], [9, 3], [8, 4], [9, 4]]}], "doors": [{"cell": [7, 2], "to": [8, 2]}, {"cell": [5, 4], "to": [5, 5]}], "furniture": [
@@ -88,5 +88,6 @@
  ],
  "props": [],
  "sign": [8.55, 2.65, 9.55],
- "focal": [5.6, 1.9, 3.55]
+ "focal": [5.6, 1.9, 3.55],
+ "head": 2.29
 }

@@ -63,7 +63,7 @@ def telescope(x, h, z, turn=40, s=1.0):
 
 def library(S, g):
     with part('in_furniture'):
-        f.bookshelf(S, (3, 0), 'S', 0, 0, along=.1), books(S, (4, 0), 5.0), own(S, 'sn_shelf_jars', 6.45, .80, wear=OAK, tag='shelf'), S.piece('globe', (8, 0), (1, 1), 'S'), own(S, 'home_sideboard', 9.35, .72, 'S', scale=.85)
+        f.bookshelf(S, (3, 0), 'S', 0, 0, along=.36), books(S, (4, 0), 5.12), own(S, 'sn_shelf_jars', 6.45, .80, wear=OAK, tag='shelf'), S.piece('globe', (8, 0), (1, 1), 'S'), own(S, 'home_sideboard', 9.35, .72, 'S', scale=.85)
         own(S, 'home_map_table', 5.05, 3.35, 'S', tag='table', scale=1.0), f.chair(S, (5, 2), 'S', 0, 0, off=(-.1, .15)), f.stool(S, (6, 4), 0, 0, (-.4, .1))
         own(S, 'home_armchair', .85, 4.35, 'E', tint=(.72, .72, 1.2)), own(S, 'home_armchair', .85, 5.75, 'E', tint=(.95, .72, 1.1))
         f.bookshelf(S, (4, 7), 'E', 0, 0, along=.1), own(S, 'home_globe', 4.85, 8.85, scale=1.1), books(S, (4, 9), 9.78, 'E'), own(S, 'home_lectern', 4.95, 10.75, 'E', scale=1.05)

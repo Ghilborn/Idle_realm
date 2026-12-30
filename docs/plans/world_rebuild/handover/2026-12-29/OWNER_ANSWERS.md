@@ -136,3 +136,25 @@
 **The faults that come back, for all 35 (30 Dec, in the chat, with a picture of the thin raw end of an inner wall at the cut outer wall in the trader's yard):** "I have completed first 10. There are mnay reoccuring issues I want you to look at for all 35. The big ones are bedrooms and sunrooms being actually being closed off. Walls are just open sometimes. Gaps in interior walls. Chests and other decorations in doorways. I also attached an image of the exterior wall ends that don't look complete. Seems to be in timber frame." (By "sunrooms" subrooms are meant.)
 
 **Weapons and armour on show (30 Dec):** "All weapons and armors on display should pull from the tier 2. Occasionally they can pull from tier 3"
+
+**Two new shapes per building (30 Dec, midday, in the chat):** asked whether the older drawn shapes of stables should leave the game and two new shapes be made from the approved one: "Yes take out old and build 2 variations with different shapes. Do this for each building file once approved."
+
+**The page "Building approvals", version 2 of all 35 (30 Dec, midday).** With it in the chat: "Building approvals doc completed. For anything marked no with just '2nd floor stairs would show through roof.' consider it approved once that is fixes for all buildings,, I assume it's a code fix that covers all." and "For the heros buildings, don't bother with variations and only do a light bake. I want to revisit this system later."
+
+- **Approved:** stables `stables_yard`, warehouse `warehouse_hoist`, provisioner `larder_stall`, barracks `barrack_yard`, temple `light_temple`, fighting pit `open_pit`, shack `board_shack`, hero's cottage `home_cottage`, storehouse `sack_store`, shed `tool_shed`.
+- **Approved once the stairs are put right** (their only note: "2nd floor stairs would show through roof."): `arrow_lodge`, `brew_gable`, `garden_villa`, `hill_manor`, `home_log_cabin`, `home_stone_house`, `home_villa`, `lane_house`, `star_library`, `store_wares`.
+- **No, word for word** (those with a star also have "2nd floor stairs would show through roof."):
+  - Fishmonger `fish_hatch`: "Puddles look like carpet. Should be wet, and reflect light."
+  - Trader yard `trader_yard`: "Can you replace clothing on table with actual clothing outdit pieces (lying flat)."
+  - Shipwright `ship_slip`: "Drawing table still in way of door."
+  - Jail `jail_block`: "Gap in main floor walls."
+  - Hospital `heal_house` *: "Screen blocking stairs."
+  - Smithy `smithy_hatch` *: "Armor on display table should lie flat."
+  - Carpenter `timber_yard` *: "Still looks like decorations are at least visually blocking front door and door into main room."
+  - Bowyer `bow_gable` *: "Main floor feels empty. Counter less in middle of room."
+  - Tailor `cloth_gable` *: "Also use actual clothing models for display table here."
+  - Scribe `quill_house` *: "2nd floor walls would cut through roof. Add more papers, scrolls etc near workstation."
+  - Bank `coin_house` *: "Main floor door to vault is in wall."
+  - Brothel `dance_hall`: "Doesn't feel like a brothel. Should be a shady, criminal establishment with exotic dancers (don't need to show dancers now). Gambling tables as well. Smoking paraphernalia. Bar area."
+  - Warriors' guild `sword_hall` *: "Close off fighting ring."
+  - Hero's tower `home_tower` and hero's keep `home_keep`: "3rd floor not accessible." (To be left as they are: the hero's homes get their light only, see above.)

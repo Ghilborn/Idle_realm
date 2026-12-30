@@ -115,6 +115,25 @@ def swung(make, how):
             p.v[q] = np.stack(how(v[..., 0], v[..., 1], v[..., 2]), axis=-1)
 
 
+def mirrored(make):
+    """What make() draws, mirrored over the diagonal of the back corner: what ran along the north wall runs along the west wall, and the other way round.
+    The faces are turned as well, or one would look through them."""
+    was = {n: (len(p.v), len(p.f), len(p.uv)) for n, p in core_.PARTS.items()}
+    make()
+    for n, p in core_.PARTS.items():
+        v0, f0, u0 = was.get(n, (0, 0, 0))
+        for q in range(v0, len(p.v)):
+            p.v[q] = np.asarray(p.v[q], float)[..., [2, 1, 0]]
+            if q in p.nor:
+                p.nor[q] = np.asarray(p.nor[q], float)[..., [2, 1, 0]]
+        at = u0
+        for i in range(f0, len(p.f)):
+            m = len(p.f[i])
+            p.f[i] = p.f[i][::-1]
+            p.uv[at:at + m] = p.uv[at:at + m][::-1]
+            at += m
+
+
 # what the game calls a piece (data/settlement/furniture.json)
 TAGS = {'home_hutch': 'shelf', 'sn_shelf_jars': 'shelf', 'sn_shelf_cloth': 'shelf', 'sn_shelf_ropes': 'shelf', 'sn_seeds': 'shelf', 'home_wine_rack': 'shelf', 'fine_chest_shut': 'chest', 'fine_chest_open': 'chest',
         'home_jewel_case': 'strongbox', 'home_cask_rack': 'keg', 'home_barrel_flour': 'barrel', 'home_barrel_grain': 'barrel', 'fine_crates': 'crate', 'fine_sacks': 'sack', 'fine_one_sack': 'sack',

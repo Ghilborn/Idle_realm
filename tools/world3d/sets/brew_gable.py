@@ -71,7 +71,7 @@ def shop(S, g):
 
 def store(S, g):
     with part('in_furniture'):
-        own(S, 'fine_crates', 2.85, .92, scale=.72), f.barrel(S, at=(4.05, .78), s=.95, plan=False), f.barrel(S, at=(4.08, 1.42), s=.8, plan=False)
+        own(S, 'fine_crates', 1.55, 2.92, 'N', scale=.72), f.barrel(S, at=(4.05, .78), s=.95, plan=False), f.barrel(S, at=(4.08, 1.42), s=.8, plan=False)
     with part('in_props'):
         o.wall_lamp(S, 'z', F, 3.42, 1.95, 26)
 

@@ -28,9 +28,9 @@ def living(S, g, preview):
     hearth(S, 5.05, .82, 'S', 1.0, preview)
     with part('in_furniture'):
         own(S, 'home_armchair', 3.75, 2.45, 'E', tint=(1.0, .80, .62)), own(S, 'home_armchair', 6.35, 2.45, 'W', tint=(1.0, .80, .62)), f.round_table(S, (3, 5), chairs='EWN', out=.90)
-        own(S, 'home_t2_weapon_rack', .72, 3.95, 'E', tag='weapon_rack'), own(S, 'home_t2_suit_leather', .78, 5.15, 'E', scale=.92, tag='armour_stand'), f.chest(S, (0, 6), 'E', 0, 0, (.05, .1)), f.chest(S, (0, 7), 'E', 0, 0, (.05, .2)), own(S, 'home_potted_tree', 6.45, 7.55, scale=.95), own(S, 'fine_log_stack', 3.15, .72, 'S', scale=.7, plan=False)
+        own(S, 'home_t2_weapon_rack', .72, 3.95, 'E', tag='weapon_rack'), own(S, 'home_t2_suit_leather', .78, 5.15, 'E', scale=.92, tag='armour_stand'), f.chest(S, (0, 6), 'E', 0, 0, (.05, .1)), f.chest(S, (0, 7), 'E', 0, 0, (.05, .2)), own(S, 'home_potted_tree', 6.45, 7.55, scale=.95), own(S, 'fine_log_stack', 6.85, .72, 'S', scale=.6, plan=False)
     with part('in_props'):
-        place('home_hide_rug', 5.05, .01, 2.35, 10, scale=1.15), S.piece('carpet', (4, 2), (2, 1)), AL.antlers(3.15, 1.75, F + .06, s=.9), AL.antlers(6.55, 1.75, F + .06, s=.75), hung('home_t2_spear_wall', 'E', F, 6.3, .2), hung('home_t2_shield_wall', 'E', F, 7.55, .3)
+        place('home_hide_rug', 5.05, .01, 2.35, 10, scale=1.15), S.piece('carpet', (4, 2), (2, 1)), AL.antlers(3.62, 1.95, F + .06, s=.75), AL.antlers(6.55, 1.75, F + .06, s=.75), hung('home_t2_spear_wall', 'E', F, 6.3, .2), hung('home_t2_shield_wall', 'E', F, 7.55, .3)
         place('mug_full', 3.3, .82, 5.35), place('plate_chicken', 3.65, .82, 5.65), c.candle(S, 3.5, .82, 5.35, 28), o.wall_lamp(S, 'x', F, 3.35, 2.0, 28), o.wall_lamp(S, 'x', F, 5.6, 2.0, 28)
 
 

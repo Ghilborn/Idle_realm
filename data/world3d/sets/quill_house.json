@@ -40,7 +40,7 @@
      {"tag": "lectern", "cell": [6, 5], "size": [1, 1], "facing": "E", "at": [6.35, 5.75]},
      {"tag": "case", "cell": [8, 6], "size": [1, 1], "facing": "S", "at": [8.65, 6.9]},
      {"tag": "chest", "cell": [6, 7], "size": [1, 1], "facing": "E"},
-     {"tag": "carpet", "cell": [7, 5], "size": [2, 1], "facing": "S"}], "stairs": {"cells": [[0, 1], [0, 0], [1, 0]], "foot": [0, 2], "landing": [2, 0], "dir": "N", "turn": "E", "foot_in": [1, 2], "landing_in": [2, 1]}},
+     {"tag": "carpet", "cell": [7, 5], "size": [2, 1], "facing": "S"}], "stairs": {"cells": [[1, 0], [0, 0], [0, 1]], "foot": [2, 0], "landing": [0, 2], "dir": "W", "turn": "S", "foot_in": [2, 1], "landing_in": [1, 2]}},
    {"rooms": [
      {"type": "bedroom", "cells": [[1, 5], [2, 5], [3, 5], [4, 5], [1, 6], [2, 6], [3, 6], [4, 6], [1, 7], [2, 7], [3, 7], [4, 7]]}], "doors": [{"cell": [3, 4], "to": [3, 5]}, {"cell": [5, 3], "to": [6, 3]}], "furniture": [
      {"tag": "bed", "cell": [1, 5], "size": [2, 2], "facing": "S", "role": "bed", "at": [1.92, 6.05]},
@@ -92,5 +92,6 @@
   {"slot": "table_top", "at": [7.65, 3.08, 5.85], "room": 0.28}
  ],
  "sign": [4.6, 2.45, 9.55],
- "focal": [3.0, 1.9, 4.2]
+ "focal": [3.0, 1.9, 4.2],
+ "head": 2.09
 }

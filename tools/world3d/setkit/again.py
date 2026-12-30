@@ -107,6 +107,19 @@ class House:
             g.S.room_door((door, line) if ax == 'z' else (line, door), to or ((door, line + 1) if ax == 'z' else (line + 1, door)))
 
     def _span(g, walls, i, off):
+        """_reach() for the inner wall walls[i], cut where another wall goes on in the same line: two walls in one place are drawn black."""
+        ax, line, a, b, door = walls[i][:5]
+        u0, u1, p0, p1, fill = g._reach(walls, i, off)
+        cut = lambda p, q: g._reach(walls, p, off)[1] if walls[p][4] is not None and walls[p][4] + 1 > g._reach(walls, q, off)[0] else g._reach(walls, q, off)[0]
+        for j, w in enumerate(walls):
+            if j != i and w[0] == ax and w[1] == line:
+                if w[2] in (b, b + 1) and w[3] > b:
+                    u1, p1, fill = cut(i, j), False, []
+                elif w[3] in (a, a - 1) and w[2] < a:
+                    u0, p0 = cut(j, i), False
+        return u0, u1, p0, p1, fill
+
+    def _reach(g, walls, i, off):
         """From where to where the inner wall walls[i] is drawn, so that every room is shut: up to the wall it meets, or over the cut front wall.
         Gives (u0, u1, post at u0, post at u1, fillers); fillers: (ax, at, from, to) the pieces missing at the inner corners of an L or a T."""
         ax, line, a, b = walls[i][:4]

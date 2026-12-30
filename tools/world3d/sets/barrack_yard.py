@@ -76,6 +76,7 @@ def yard(S, g):
         for z in (8.1, 9.2, 10.2):
             place('home_ring_rail', .16, -.08, z, 'E', scale=(1.0, .82, 1))
         f.bench(S, (0, 7), (1, 1), plan=False)
+    with part('up_front'):
         k.banner(9.05, 4.75, D + .05, .80, 1.8), k.banner(12.9, 4.75, D + .05, .80, 1.8)
     sign(S, 'barracks', 12.45, D, .15)
     greens((W + .4, 2.4), (W + .4, 7.6))

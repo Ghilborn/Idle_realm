@@ -93,7 +93,7 @@ def yard(S):
 
 def make(plan, preview):
     S = Set('stables_long', W, D, 1, seed=211, storey=H, height=9.0, types=['stables'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['logs'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['logs'], S.info['front_only'] = 9, True, True, True
     S.focal, S.view = [6.10, 1.84, 5.66], [5.6, .8, 6.6]
     g = House(S, W, D, north=4.5, ZB=0, wing=(0, XB), H=H, roof='shingle', tint=st.SHINGLE, wall='log', wood=st.LOGS, stone=st.STONE, gable='boards', pitch=.90, door=(5.5, 'wing'), door_h=3.02, shutter=None)
     g.wall('z', 4, 0, 4, 4, look='stable'), g.wall('z', 4, 5, 8, 7, look='stable'), g.wall('x', 5, 0, 3, look='stable')

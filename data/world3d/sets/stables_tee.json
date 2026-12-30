@@ -45,36 +45,9 @@
      {"tag": "barrel", "cell": [9, 9], "size": [1, 1], "facing": "S"},
      {"tag": "hay", "cell": [4, 7], "size": [1, 2], "facing": "E"}]}]
  },
- "back": {
-  "door": [5, 0],
-  "inside": [5, 1],
-  "floors": [
-   {"rooms": [
-     {"type": "tack_room", "cells": [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4], [3, 4], [1, 5], [2, 5], [3, 5]]},
-     {"type": "office", "cells": [[8, 7], [9, 7], [8, 8], [9, 8], [8, 9], [9, 9]]},
-     {"type": "stalls", "cells": "auto", "public": true}], "doors": [{"cell": [4, 4], "to": [5, 4]}], "furniture": [
-     {"tag": "stall", "cell": [7, 0], "size": [2, 4], "facing": "S"},
-     {"tag": "stall", "cell": [9, 0], "size": [2, 4], "facing": "S"},
-     {"tag": "stall", "cell": [11, 0], "size": [2, 4], "facing": "S"},
-     {"tag": "stall", "cell": [13, 0], "size": [2, 4], "facing": "S"},
-     {"tag": "wardrobe", "cell": [0, 1], "size": [1, 1], "facing": "E", "at": [0.7, 1.35]},
-     {"tag": "saddle_rack", "cell": [1, 0], "size": [3, 1], "facing": "S"},
-     {"tag": "table", "cell": [0, 2], "size": [1, 2], "facing": "E", "at": [0.85, 2.95]},
-     {"tag": "stool", "cell": [1, 3], "size": [1, 1], "facing": "N", "role": "seat"},
-     {"tag": "chest", "cell": [3, 3], "size": [1, 1], "facing": "W"},
-     {"tag": "shelf", "cell": [0, 5], "size": [1, 1], "facing": "E", "at": [0.82, 5.0]},
-     {"tag": "trough", "cell": [13, 5], "size": [2, 1], "facing": "N"},
-     {"tag": "sack", "cell": [11, 5], "size": [1, 1], "facing": "N", "at": [11.75, 5.55]},
-     {"tag": "barrel", "cell": [12, 5], "size": [1, 1], "facing": "S"},
-     {"tag": "table", "cell": [9, 7], "size": [1, 2], "facing": "W", "at": [9.85, 8.05]},
-     {"tag": "chair", "cell": [8, 8], "size": [1, 1], "facing": "E", "role": "seat", "at": [9.05, 8.55]},
-     {"tag": "barrel", "cell": [9, 9], "size": [1, 1], "facing": "S"},
-     {"tag": "hay", "cell": [4, 7], "size": [1, 2], "facing": "E"}]}],
-  "solid": ["#####.##########", "#...#..........#", "#...#..........#", "#...#..........#", "#..............#", "#...#..........#", "#####.....######", "    #.....#     ", "    #.....#     ", "    #.....#     ", "    #######     "],
-  "spills": [{"at": [5.7, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
- },
  "since": 9,
  "waits": true,
+ "front_only": true,
  "logs": true,
  "skins": {},
  "dress": ["poor", "common", "rich"],

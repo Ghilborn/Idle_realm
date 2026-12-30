@@ -465,6 +465,8 @@ class Set:
         else:  # the back plan keeps only what differs
             plan.update({k: d[k] for k in shared if d[k] != was.get(k)})
         out[self.plan] = plan
+        if out.get('front_only'):  # (the owner, 30 December 2026: the further shapes of a type have their door on the south and east side only)
+            out.pop('back', None)
         first = [k for k in ('types', 'size', 'stories', 'storey', 'height', 'res', 'solid', 'front', 'back') if k in out]
         lines = []
         for k in first + [k for k in out if k not in first]:

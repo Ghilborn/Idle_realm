@@ -26,7 +26,7 @@ WHITE = M.planks_old.tinted(1.25, 1.22, 1.12)
 
 def make(plan, preview):
     S = Set('fish_corner', W, D, 1, seed=449, storey=2.6, height=7.0, types=['fishmonger'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [3.6, 1.9, 4.4], [6.0, .8, 4.6]
     g = House(S, W, D, north=9.0, ZB=ZB, wing=(0, 7), roof='slate', tint=(.70, .82, .94), wall='board', wood=WHITE, gable='boards', pitch=1.02, door=(1.5, 'wing'), shutter=(.30, .48, .62))
     g.wall('x', 6, 0, 5, 3, look='panel', tint=(.94, 1.0, 1.0))

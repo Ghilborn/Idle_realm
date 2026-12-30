@@ -29,7 +29,7 @@ UP = building('bow_corner', (("('z', 3, 6, 13, None, A), ('z', 5, 7, 13, 9, B_)"
 
 def make(plan, preview):
     S = Set('timber_corner', W, D, 2, seed=487, storey=2.6, height=8.2, types=['carpenter', 'workshop'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [10.58, 1.9, 4.3], [8.0, .8, 4.6]
     g = House(S, W, D, north=2.5, ZB=ZB, wing=(XA, W), roof='slate', tint=(.78, .74, .70), wall='log', gable='boards', pitch=1.14, wpitch=1.04, door=(3.5, 'main'), shutter=(.80, .56, .30))
     g.wall('x', XA, 0, 5, 4, tint=(1.06, .98, .82), flush=True)

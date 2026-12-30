@@ -34,7 +34,7 @@ def rooms(S):
 
 def make(plan, preview):
     S = Set('shack_corner', W, D, 1, seed=257, storey=2.3, height=5.4, types=['shack'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [6.2, 1.9, 3.0], [4.6, .7, 3.6]
     g = House(S, W, D, north=6.5, ZB=ZB, wing=(XA, W), H=2.3, roof='shingle', tint=(.80, .78, .76), wall='board', wood=M.planks_old.tinted(1.10, .96, .82), gable='boards', pitch=.90, door=(6.5, 'wing'), shutter=(.40, .52, .58))
     g.wall('x', XA, 0, 4, 2, look='panel', tint=(.92, .80, .68), flush=True)

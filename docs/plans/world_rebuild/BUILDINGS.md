@@ -272,7 +272,7 @@ The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A s
 
 1. Note the owner's words and take what they criticise first.
 2. Bring it under the limits above. Compare the picture before and after: the look must not change.
-3. **Back plan**: the same house with its door in the north wall (`plan == 'back'`; see `BACK` in `tavern_corner.py`). Castles have none: cities always turn their gate to the south.
+3. **Back plan, only for the first building of a type** (the owner, 30 December: "Yes, front version only for the new shapes."): further shapes say `S.info['front_only'] = True` in the script; `build_set.py` then makes no back plan and towns use them with the door to the south or east only. The first building of a type always needs one: the same house with its door in the north wall (`plan == 'back'`; see `BACK` in `tavern_corner.py`). Castles have none: cities always turn their gate to the south.
 4. **Final light**, about 13 minutes per plan (25 for a castle), in the background, one at a time:
    `python tools/world3d/build_set.py <id> --bake --clean --data`. `--clean` takes specks of firelight off the outside; leave it out when a fire burns outside.
 5. The whole gate: `check_set.py <id>` without the two `--no-`.
@@ -293,7 +293,7 @@ The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A s
 - **The light is worked out at 1536 and kept at 1024** (`shrink()` in `build_set.py`): no difference in the engine's pictures of the stables. A finished building then takes 8 MB in the game and 16 MB in the repository, before 13 and 31.
 - Two inner walls in one line (`('x', 7, 0, 2, ..), ('x', 7, 2, 6, ..)`) are cut where they meet (`House._span`); overlapping they were drawn black.
 - `with k.moved()`: put the moved room down before other pieces that stand where it was in its old place, or its cells count as taken.
-- FIT, REACH and GATE pass for all of these, from both sides. All have a back plan in the script; nobody has looked at pictures of the back.
+- FIT, REACH and GATE pass for all of these, from both sides. The first building of each type has a back plan; nobody has looked at pictures of the back.
 - **No third storey outside** (the owner): `setkit/again.py` gives every house its knee wall of .35 and a roof that starts there, `setkit/eaves.py` moves or lowers what stands under the slope. Never pass `upper=` to a `House`. With the gable to the street over the whole width (`ZB=0`) the stair climbs along the north wall.
 - `k.moved()` takes the rooms along with the furniture: a finished building's rooms can be set down in another shell, whole cells only.
 - Buildings already approved and baked still show pets, the small wagon and old weapons until they are baked again: farmhouse_yard, barn_porch, tavern_corner, tavern_gable, castle_stepped, castle_towers, villa_terrace.

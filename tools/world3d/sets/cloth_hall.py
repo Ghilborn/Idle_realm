@@ -24,7 +24,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('cloth_hall', W, D, 2, seed=541, storey=2.6, height=8.6, types=['tailor'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [3.6, 1.9, 6.4], [5.2, .8, 4.4]
     g = House(S, W, D, north=2.5, roof='thatch', wall='lime', lime=M.plaster.tinted(2.0, 1.62, 1.30), gable='framed', pitch=.98, door=(3.5, 'main'), shutter=(.40, .54, .46))
     g.wall('x', 6, 0, 8, 4, look='panel', tint=(1.06, .92, .82)), g.wall('z', 5, 6, 10, 8, tint=(1.06, .94, .82))

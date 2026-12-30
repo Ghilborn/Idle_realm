@@ -39,7 +39,7 @@ def shop(S, g):
 
 def make(plan, preview):
     S = Set('smithy_west', W, D, 2, seed=467, storey=2.6, height=8.0, types=['blacksmith'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [6.75, 1.0, 1.2], [6.4, .8, 4.4]
     g = House(S, W, D, north=2.5, ZB=ZB, wing=(0, 8), roof='slate', tint=(.62, .66, .72), wall='stone', stone=M.fieldstone.tinted(1.30, 1.24, 1.16), gable='framed', lime=M.plaster.tinted(1.7, 1.5, 1.2), pitch=1.12, door=(3.5, 'wing'), shutter=(.30, .34, .40))
     g.wall('x', 4, 0, 4, 3, look='fieldstone', tint=TINT), g.wall('z', 4, 0, 4, None, look='fieldstone', tint=TINT)

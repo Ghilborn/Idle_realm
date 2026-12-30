@@ -34,7 +34,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('coin_hall', W, D, 2, seed=571, storey=2.6, height=8.9, types=['bank'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [4.5, 2.4, 7.3], [6.4, .8, 5.0]
     g = House(S, W, D, north=2.5, roof='tile', tint=(.86, .74, .62), wall='stone', stone=STONE, gable='stone', pitch=.92, door=(4.5, 'main'), shutter=None)
     g.wall('x', 8, 0, 6, 2, look='stone', tint=(1.3, 1.22, 1.1)), g.wall('z', 6, 8, 12, None, look='stone', tint=(1.3, 1.22, 1.1)), g.wall('x', 8, 6, 10, 8, look='panel', tint=(1.0, .94, .82))

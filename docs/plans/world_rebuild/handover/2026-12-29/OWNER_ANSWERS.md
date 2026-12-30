@@ -173,3 +173,7 @@
 **After the first pictures with a real upper storey (30 Dec, 14:00):** "I don't like those updated ones where there is a 3rd floor from the outside. I liked the tavern style where the walls were sloped on the 2nd floor to accomodate the roof"
 
 - Done in the shared code for every house of two floors: the straight upper storey is gone again, the walls upstairs slope with the roof as in the taverns, and the check stays.
+
+**About the size of the game (30 Dec, evening).** Asked whether the game may grow to about 1.8 GB for now, the owner asked: "What would be the way to cut down on the 1.8 gigabytes?" Put to them: the old 2D art leaves (about 200 MB, planned), the new shapes get only the front version (about 240 MB), tighter outfit pictures (about 100 MB, the coordinator), one new shape per type instead of two (about 220 MB, last resort). Answer: "Yes, front version only for the new shapes."
+
+- Done: 58 new shapes marked `front_only`; houses with the door to the north or west take the first building of their type. The growth of the game itself (about 1.25 GB after all steps) has no separate yes.

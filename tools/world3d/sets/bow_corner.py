@@ -56,7 +56,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('bow_corner', W, D, 2, seed=439, storey=2.6, height=8.0, types=['bowyer'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [5.6, 1.9, 3.05], [7.2, .8, 4.6]
     g = House(S, W, D, north=2.5, ZB=ZB, wing=(XA, W), roof='slate', tint=(.74, .84, .70), wall='stone', gable='framed', lime=M.plaster.tinted(1.7, 1.7, 1.3), pitch=1.14, wpitch=1.10, door=(10.5, 'wing'), shutter=(.36, .54, .34))
     g.wall('z', 5, XA, 13, 9, tint=(1.04, .98, .82))

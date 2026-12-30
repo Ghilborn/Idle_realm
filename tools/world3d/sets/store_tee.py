@@ -39,7 +39,7 @@ def store(S):
 
 def make(plan, preview):
     S = Set('store_tee', W, D, 1, seed=269, storey=2.7, height=7.4, types=['storehouse'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [5.5, 2.1, 3.4], [5.8, .8, 3.9]
     g = House(S, W, D, north=5.5, ZB=ZB, wing=(XA, XB), H=2.7, roof='slate', tint=(.80, .82, .88), wall='board', wood=M.oak.tinted(.66, .50, .40), gable='boards', pitch=1.0, door=(5.5, 'wing'), shutter=(.50, .34, .28))
     S.room('storeroom', (1, 1, 10, 7), public=True)

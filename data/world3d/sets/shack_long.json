@@ -30,27 +30,9 @@
      {"tag": "bed", "cell": [6, 0], "size": [2, 2], "facing": "S", "role": "bed", "at": [7.4, 1.32]},
      {"tag": "chest", "cell": [7, 4], "size": [1, 1], "facing": "W"}]}]
  },
- "back": {
-  "door": [2, 0],
-  "inside": [2, 1],
-  "floors": [
-   {"rooms": [
-     {"type": "living_room", "cells": [[1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [4, 3], [1, 4], [2, 4], [3, 4], [4, 4]], "public": true},
-     {"type": "bedroom", "cells": [[6, 2], [7, 2], [6, 3], [7, 3], [6, 4], [7, 4]]}], "doors": [{"cell": [5, 3], "to": [6, 3]}], "furniture": [
-     {"tag": "stove", "cell": [0, 0], "size": [2, 2], "facing": "S", "at": [1.05, 0.9]},
-     {"tag": "shelf", "cell": [4, 0], "size": [1, 1], "facing": "S", "at": [4.55, 0.78]},
-     {"tag": "barrel", "cell": [0, 2], "size": [1, 1], "facing": "S"},
-     {"tag": "crate", "cell": [0, 4], "size": [1, 1], "facing": "E", "at": [0.98, 4.45]},
-     {"tag": "table", "cell": [3, 2], "size": [1, 1], "facing": "S"},
-     {"tag": "chair", "cell": [2, 2], "size": [1, 1], "facing": "E", "role": "seat", "at": [2.84, 2.68]},
-     {"tag": "stool", "cell": [4, 2], "size": [1, 1], "facing": "N", "role": "seat"},
-     {"tag": "bed", "cell": [6, 0], "size": [2, 2], "facing": "S", "role": "bed", "at": [7.4, 1.32]},
-     {"tag": "chest", "cell": [7, 4], "size": [1, 1], "facing": "W"}]}],
-  "solid": ["##.######", "#....#..#", "#....#..#", "#.......#", "#....#..#", "#########"],
-  "spills": [{"at": [2.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
- },
  "since": 9,
  "waits": true,
+ "front_only": true,
  "skins": {},
  "dress": ["poor", "common", "rich"],
  "lamps": [

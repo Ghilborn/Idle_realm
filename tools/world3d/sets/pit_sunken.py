@@ -109,7 +109,7 @@ def corner(S):
 
 def make(plan, preview):
     S = Set('pit_sunken', W, D, 1, seed=373, storey=2.6, height=4.2, types=['fighting_pit'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [CX, 2.2, CZ], [8.4, .6, 5.8]
     S.solid = [list('#' * W)] + [list('#' + '.' * (W - 2) + '#') for _ in range(D - 2)] + [list('#' * W)]
     for z in range(4, 9):                                # nobody walks through the ring's wall; its gate is south

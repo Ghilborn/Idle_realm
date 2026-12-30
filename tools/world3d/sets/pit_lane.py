@@ -86,7 +86,7 @@ def corner(S):
 
 def make(plan, preview):
     S = Set('pit_lane', W, D, 1, seed=587, storey=2.6, height=4.2, types=['fighting_pit'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [8.5, 2.2, 6.5], [9.4, .6, 5.8]
     S.solid = [list('#' * W)] + [list('#' + '.' * (W - 2) + '#') for _ in range(D - 2)] + [list('#' * W)]
     for x in range(3, 14):                               # nobody walks through the lane's fence; its gate is south

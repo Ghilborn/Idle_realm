@@ -32,7 +32,7 @@ def room(S):
 
 def make(plan, preview):
     S = Set('shed_corner', W, D, 1, seed=277, storey=2.3, height=5.0, types=['shed'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [4.3, 1.95, 2.6], [4.0, .7, 3.2]
     g = House(S, W, D, north=5.35, ZB=ZB, wing=(XA, W), H=2.3, roof='shingle', tint=(.86, .84, .82), wall='board', wood=M.oak.tinted(.70, .54, .44), gable='boards', pitch=.90, door=(5.5, 'wing'), shutter=(.44, .52, .40))
     S.room('shed_floor', (1, 1, 6, 5), public=True)

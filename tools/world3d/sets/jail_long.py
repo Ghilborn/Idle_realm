@@ -23,7 +23,7 @@ JB = building('jail_block', (("hung('home_key_board', 'S', 6.72, 1.95", "hung('h
 
 def make(plan, preview):
     S = Set('jail_long', W, D, 1, seed=457, storey=2.6, height=4.6, types=['jail'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.preview_ = preview
     S.focal, S.view = [2.4, 1.9, 4.9], [9.0, .8, 3.6]
     g = Fort(S, W, D, JB.ASH, north=16.5, tops=(3.35, 3.35), ZB=D, wing=None, door=(11.5, 'main'))

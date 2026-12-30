@@ -30,7 +30,7 @@ TY = building('trader_yard', (("'fine_chest_open', 11.20, 5.82, 'N'", "'fine_che
 
 def make(plan, preview):
     S = Set('trader_corner', W, D, 1, seed=563, storey=3.0, height=8.4, types=['trader_yard'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [7.35, 1.45, 2.35], [7.6, .8, 6.0]
     g = House(S, W, D, north=9.5, ZB=ZB, wing=(XA, W), H=3.0, roof='slate', tint=(1.0, .78, .62), wall='stone', stone=M.sandstone.tinted(1.40, 1.16, .84), gable='framed', lime=M.plaster.tinted(1.95, 1.50, .95), pitch=.96, wpitch=1.04, door=(DX, 'wing'), shutter=(.24, .42, .52))
     g.wall('x', 10, 0, 4, 1, look='panel', tint=(1.10, .84, .66)), g.wall('z', 4, 11, 14, None, tint=(1.14, .92, .68))

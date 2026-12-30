@@ -45,38 +45,9 @@
      {"tag": "barrel", "cell": [12, 2], "size": [1, 1], "facing": "S"},
      {"tag": "sack", "cell": [12, 6], "size": [1, 1], "facing": "N"}]}]
  },
- "back": {
-  "door": [10, 0],
-  "inside": [10, 1],
-  "floors": [
-   {"rooms": [
-     {"type": "granary", "cells": [[12, 1], [13, 1], [14, 1], [12, 2], [13, 2], [14, 2], [12, 3], [13, 3], [14, 3], [12, 4], [13, 4], [14, 4], [12, 5], [13, 5], [14, 5], [12, 6], [13, 6], [14, 6], [12, 7], [13, 7], [14, 7]]},
-     {"type": "animal_pens", "cells": [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4], [3, 4], [1, 5], [2, 5], [3, 5], [1, 6], [2, 6], [3, 6]]},
-     {"type": "threshing_floor", "cells": "auto", "public": true}], "doors": [{"cell": [11, 5], "to": [12, 5]}], "furniture": [
-     {"tag": "trough", "cell": [0, 0], "size": [4, 2], "facing": "E"},
-     {"tag": "stall", "cell": [0, 2], "size": [4, 2], "facing": "E"},
-     {"tag": "ladder", "cell": [7, 0], "size": [1, 1], "facing": "S"},
-     {"tag": "pen", "cell": [0, 5], "size": [4, 3], "facing": "E"},
-     {"tag": "hay", "cell": [4, 0], "size": [2, 1], "facing": "S"},
-     {"tag": "barrel", "cell": [6, 0], "size": [1, 1], "facing": "S", "at": [6.92, 0.74]},
-     {"tag": "table", "cell": [8, 0], "size": [2, 1], "facing": "S"},
-     {"tag": "plough", "cell": [7, 5], "size": [2, 1], "facing": "S"},
-     {"tag": "cart", "cell": [4, 7], "size": [2, 1], "facing": "N"},
-     {"tag": "hay", "cell": [10, 6], "size": [1, 2], "facing": "W"},
-     {"tag": "grain", "cell": [6, 4], "size": [1, 1], "facing": "E"},
-     {"tag": "barrel", "cell": [12, 0], "size": [1, 1], "facing": "S", "at": [12.35, 0.74]},
-     {"tag": "barrel", "cell": [13, 0], "size": [1, 1], "facing": "S", "at": [13.15, 0.72]},
-     {"tag": "shelf", "cell": [14, 0], "size": [1, 1], "facing": "S", "at": [14.25, 0.78]},
-     {"tag": "sack", "cell": [14, 2], "size": [1, 1], "facing": "W", "at": [14.55, 2.35]},
-     {"tag": "crate", "cell": [14, 3], "size": [1, 2], "facing": "W", "at": [14.55, 4.25]},
-     {"tag": "barrel", "cell": [14, 6], "size": [1, 1], "facing": "S", "at": [14.62, 6.05]},
-     {"tag": "barrel", "cell": [12, 2], "size": [1, 1], "facing": "S"},
-     {"tag": "sack", "cell": [12, 6], "size": [1, 1], "facing": "N"}]}],
-  "solid": ["##########.#####", "#..........#...#", "#..........#...#", "#..........#...#", "#..........#...#", "#..............#", "#..........#...#", "#..........#...#", "################"],
-  "spills": [{"at": [10.45, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
- },
  "since": 9,
  "waits": true,
+ "front_only": true,
  "skins": {},
  "dress": ["poor", "common", "rich"],
  "lamps": [

@@ -81,7 +81,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('farmhouse_corner', W, D, 2, seed=241, storey=2.6, height=8.0, types=['farmhouse'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [6.6, 1.0, 2.1], [6.6, .8, 5.2]
     g = House(S, W, D, north=4.5, ZB=ZB, wing=(XA, W), roof='thatch', wall='stone', gable='boards', pitch=1.06, door=(9.5, 'wing'), shutter=(.62, .42, .32))
     g.wall('x', XA, 0, 6, 4, tint=h.WARM, flush=True)

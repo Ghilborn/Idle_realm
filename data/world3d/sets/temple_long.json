@@ -44,40 +44,9 @@
      {"tag": "wardrobe", "cell": [2, 4], "size": [1, 1], "facing": "S", "at": [2.55, 4.42]},
      {"tag": "chest", "cell": [0, 6], "size": [1, 1], "facing": "E", "at": [0.85, 6.55]}]}]
  },
- "back": {
-  "door": [13, 0],
-  "inside": [13, 1],
-  "floors": [
-   {"rooms": [
-     {"type": "bedroom", "cells": [[1, 1], [2, 1], [1, 2], [2, 2]]},
-     {"type": "sacristy", "cells": [[1, 4], [2, 4], [1, 5], [2, 5], [1, 6], [2, 6]]},
-     {"type": "nave", "cells": [[4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [12, 1], [13, 1], [14, 1], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2], [11, 2], [12, 2], [13, 2], [14, 2], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [10, 3], [11, 3], [12, 3], [13, 3], [14, 3], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [9, 4], [10, 4], [11, 4], [12, 4], [13, 4], [14, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5], [11, 5], [12, 5], [13, 5], [14, 5], [4, 6], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [10, 6], [11, 6], [12, 6], [13, 6], [14, 6]], "public": true}], "doors": [{"cell": [3, 1], "to": [4, 1]}, {"cell": [3, 6], "to": [4, 6]}], "furniture": [
-     {"tag": "altar", "cell": [4, 3], "size": [1, 2], "facing": "E"},
-     {"tag": "pew", "cell": [7, 1], "size": [1, 2], "facing": "W", "role": "seat", "at": [7.1, 1.85]},
-     {"tag": "pew", "cell": [7, 5], "size": [1, 2], "facing": "W", "role": "seat", "at": [7.1, 6.0]},
-     {"tag": "pew", "cell": [9, 1], "size": [1, 2], "facing": "W", "role": "seat", "at": [9.1, 1.85]},
-     {"tag": "pew", "cell": [9, 5], "size": [1, 2], "facing": "W", "role": "seat", "at": [9.1, 6.0]},
-     {"tag": "pew", "cell": [11, 1], "size": [1, 2], "facing": "W", "role": "seat", "at": [11.1, 1.85]},
-     {"tag": "pew", "cell": [11, 5], "size": [1, 2], "facing": "W", "role": "seat", "at": [11.1, 6.0]},
-     {"tag": "lectern", "cell": [6, 5], "size": [1, 1], "facing": "E", "at": [6.0, 5.55]},
-     {"tag": "statue", "cell": [14, 2], "size": [1, 1], "facing": "W"},
-     {"tag": "candle_stand", "cell": [5, 0], "size": [2, 1], "facing": "S"},
-     {"tag": "font", "cell": [14, 6], "size": [1, 1], "facing": "W"},
-     {"tag": "potted_tree", "cell": [13, 0], "size": [1, 1], "facing": "S", "at": [14.9, 0.85]},
-     {"tag": "table", "cell": [8, 0], "size": [2, 1], "facing": "S", "at": [9.1, 0.72]},
-     {"tag": "carpet", "cell": [6, 3], "size": [8, 1], "facing": "S"},
-     {"tag": "bed", "cell": [0, 0], "size": [2, 2], "facing": "S", "role": "bed", "at": [1.1, 1.32]},
-     {"tag": "nightstand", "cell": [2, 0], "size": [1, 1], "facing": "S", "at": [2.32, 0.64]},
-     {"tag": "washstand", "cell": [0, 2], "size": [1, 1], "facing": "E", "at": [0.78, 2.72]},
-     {"tag": "shelf", "cell": [0, 4], "size": [1, 2], "facing": "E", "at": [0.8, 5.0]},
-     {"tag": "wardrobe", "cell": [2, 4], "size": [1, 1], "facing": "S", "at": [2.55, 4.42]},
-     {"tag": "chest", "cell": [0, 6], "size": [1, 1], "facing": "E", "at": [0.85, 6.55]}]}],
-  "solid": ["#############.##", "#..............#", "#..#...........#", "####...........#", "#..#...........#", "#..#...........#", "#..............#", "################"],
-  "lamps": [{"group": "B", "at": [5.84, 0.6, 1.06], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [6.0, 0.84, 0.78], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [6.16, 1.08, 0.5], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [4.32, 1.7, 3.52], "colour": "ffc480", "power": 0.4, "flicker": 0.05}, {"group": "B", "at": [4.32, 1.7, 4.32], "colour": "ffc480", "power": 0.4, "flicker": 0.05}, {"group": "B", "at": [7.6, 2.67, 3.92], "colour": "ffc480", "power": 1.0, "flicker": 0.05}, {"group": "B", "at": [12.4, 2.67, 3.92], "colour": "ffc480", "power": 1.0, "flicker": 0.05}, {"group": "A", "at": [5.12, 2.2, 3.92], "colour": "ffc480", "power": 3.4, "flicker": 0.16}, {"group": "B", "at": [6.4, 2.17, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [11.2, 2.17, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [2.32, 0.88, 0.64], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 2.35], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 5.95], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [11.1, 1.53, 8.32], "colour": "ffc480", "power": 0.7, "flicker": 0.05}, {"group": "B", "at": [13.9, 1.53, 8.32], "colour": "ffc480", "power": 0.7, "flicker": 0.05}],
-  "spills": [{"at": [13.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
- },
  "since": 9,
  "waits": true,
+ "front_only": true,
  "skins": {},
  "dress": ["poor", "common", "rich"],
  "lamps": [

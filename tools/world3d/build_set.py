@@ -72,7 +72,10 @@ def main():
     sid = IDS[0]
     script = os.path.join(HERE, 'sets', sid + '.py')
     work = os.path.join(ROOT, 'build', 'world3d', sid)
-    has_back = re.search(r"plan\s*==\s*'back'|\bnorth=\d", open(script, encoding='utf-8').read())
+    text = open(script, encoding='utf-8').read()
+    has_back = 'front_only' not in text and re.search(r"plan\s*==\s*'back'|\bnorth=\d", text)
+    if OPT.get('plan') == 'back' and 'front_only' in text:
+        sys.exit(print('FRONT ONLY', sid))
     plans = [OPT['plan']] if 'plan' in OPT else ['front', 'back'] if has_back and 'quick' not in OPT else ['front']
     ok = True
     for plan in plans:

@@ -24,22 +24,9 @@
      {"tag": "barrel", "cell": [0, 2], "size": [1, 1], "facing": "S"},
      {"tag": "crate", "cell": [6, 3], "size": [1, 1], "facing": "S"}]}]
  },
- "back": {
-  "door": [2, 0],
-  "inside": [2, 1],
-  "floors": [
-   {"rooms": [
-     {"type": "shed_floor", "cells": [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3]], "public": true}], "doors": [], "furniture": [
-     {"tag": "tool_rack", "cell": [0, 0], "size": [2, 1], "facing": "S", "at": [1.05, 0.78]},
-     {"tag": "workbench", "cell": [3, 0], "size": [2, 1], "facing": "S", "at": [4.05, 0.78]},
-     {"tag": "sack", "cell": [6, 0], "size": [1, 1], "facing": "S", "at": [6.75, 0.95]},
-     {"tag": "barrel", "cell": [0, 2], "size": [1, 1], "facing": "S"},
-     {"tag": "crate", "cell": [6, 3], "size": [1, 1], "facing": "S"}]}],
-  "solid": ["##.#####", "#......#", "#......#", "#......#", "########"],
-  "spills": [{"at": [2.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
- },
  "since": 9,
  "waits": true,
+ "front_only": true,
  "skins": {},
  "dress": ["poor", "common", "rich"],
  "lamps": [

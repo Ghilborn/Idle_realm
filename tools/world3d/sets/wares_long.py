@@ -67,7 +67,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('wares_long', W, D, 2, seed=317, storey=2.6, height=7.9, types=['general_store', 'shop'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [6.4, 1.9, 2.55], [6.6, .8, 4.4]
     g = House(S, W, D, north=9.6, roof='slate', tint=(.82, .82, .84), wall='stone', gable='framed', lime=M.plaster.tinted(1.9, 1.75, 1.45), pitch=1.0, door=(7.5, 'main'), shutter=(.34, .52, .38))
     g.wall('x', 4, 0, 7, 3, tint=(.98, .98, .86))

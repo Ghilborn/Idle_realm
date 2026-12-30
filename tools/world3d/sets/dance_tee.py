@@ -24,7 +24,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('dance_tee', W, D, 2, seed=509, storey=2.6, height=8.4, types=['brothel'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [6.45, 2.0, 4.95], [8.4, .8, 4.8]
     g = House(S, W, D, north=2.5, ZB=7, wing=(4, 12), roof='tile', tint=(.82, .52, .50), wall='stone', gable='framed', lime=M.plaster.tinted(1.80, 1.05, .98), pitch=1.04, shutter=(.52, .20, .24), door=(7.5, 'wing'))
     g.wall('x', 13, 0, 6, 4, look='panel', tint=(.74, .46, .46)), g.wall('x', 4, 0, 6, 2, look='panel', tint=(.74, .46, .46), flush=True)

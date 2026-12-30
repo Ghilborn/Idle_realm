@@ -30,7 +30,7 @@ def room(S):
 
 def make(plan, preview):
     S = Set('shed_long', W, D, 1, seed=271, storey=2.3, height=5.2, types=['shed'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [3.6, 1.95, 2.4], [3.9, .7, 2.4]
     g = House(S, W, D, north=2.5, H=2.3, roof='thatch', tint=M.thatch.tinted(.90, .78, .60), wall='log', gable='boards', pitch=.90, door=(2.5, 'main'), shutter=(.44, .52, .40))
     S.room('shed_floor', (1, 1, 6, 3), public=True)

@@ -24,7 +24,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('cloth_tee', W, D, 2, seed=521, storey=2.6, height=8.4, types=['tailor'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [7.6, 1.9, 6.4], [7.4, .8, 4.2]
     g = House(S, W, D, north=2.5, ZB=6, wing=(4, 11), roof='slate', tint=(.98, .74, .80), wall='stone', stone=M.fieldstone.tinted(1.36, 1.26, 1.18), gable='framed', lime=M.plaster.tinted(2.0, 1.30, 1.22), pitch=1.14, shutter=(.62, .34, .42), door=(7.5, 'wing'))
     g.wall('x', 10, 0, 5, 4, look='panel', tint=(1.06, .92, .82)), g.wall('x', 4, 0, 5, 2, look='panel', tint=(1.06, .92, .82), flush=True)

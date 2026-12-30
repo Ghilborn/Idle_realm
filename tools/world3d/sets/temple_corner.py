@@ -68,7 +68,7 @@ def facade(S, g):
 
 def make(plan, preview):
     S = Set('temple_corner', W, D, 1, seed=313, storey=3.1, height=10.6, types=['temple'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
     S.focal, S.view = [9.5, 2.2, 1.9], [7.4, .8, 8.0]
     g = House(S, W, D, north=7.5, ZB=ZB, wing=(XA, W), H=3.1, roof='tile', tint=(.96, .82, .72), wall='stone', stone=STONE, gable='stone', pitch=1.10, wpitch=1.12, door=(9.5, 'wing'), shutter=None)
     pale = (1.5, 1.42, 1.28)

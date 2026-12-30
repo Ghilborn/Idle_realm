@@ -501,9 +501,14 @@ class House:
         wall towards the ridge: the other way round it came out under the eaves, and it and the hero stood through the roof (the owner, 30 December). HEAD: the least room over a head."""
         S = g.S
         g.T = T = building('farmhouse_yard').T
-        if isinstance(g, Fort):
+        g.turned = not isinstance(g, Fort) and g.ZB > 0     # (a gable to the street: the roof rises from the west wall, the stair climbs east along the north wall)
+        if not g.turned:
             S.stairs([(0, 1), (0, 0), (1, 0)], (0, 2), (2, 0), 'N', 'E')
             S.floors[0]['stairs'].update({'foot_in': [1, 2], 'landing_in': [2, 1]})
+            if not isinstance(g, Fort):
+                roof = lambda x, z: max(g.main(z), g.over(x)) - .30
+                way = [(i * T.UP, F + .45) for i in (7, 9)] + [(i * T.UP, T.SX + T.GO * (i - 9)) for i in range(10, 16)] + [(15 * T.UP, 2.7)]
+                S.info['head'] = round(min(roof(x, F + .45) - h for h, x in way), 2)
             return T.stair(S)
         S.stairs([(1, 0), (0, 0), (0, 1)], (2, 0), (0, 2), 'W', 'S')
         S.floors[0]['stairs'].update({'foot_in': [2, 1], 'landing_in': [1, 2]})
@@ -523,7 +528,7 @@ class House:
         dark, wood = M.beam, M.oak.tinted(.80, .66, .54)
         mat = M.planks_old.tinted(*boards)
         x9, z9 = T.SX + T.GO * 6, T.SZ + T.GO * 5
-        turned = not isinstance(g, Fort)                 # (see stair())
+        turned = g.turned                                # (see stair())
         if turned:
             x9, z9 = z9, x9
         hole = lambda x, z: x < x9 and z < T.SZ or x < T.SX and z < z9

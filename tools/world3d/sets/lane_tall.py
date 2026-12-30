@@ -1,4 +1,4 @@
-"""The tall town house: its gable to the street, two full storeys of white lime and timbers under dark slates. Kitchen behind, living room in front. After the approved town house (lane_house.py).
+"""The tall town house: its gable to the street, white lime and timbers under steep dark slates. Kitchen behind, living room in front. After the approved town house (lane_house.py).
 
       0 1 2 3 4 5 6 7
   0   S S . . h k . #     S stair  h stove  k dresser
@@ -20,7 +20,7 @@ from setkit.again import House, bed, counter_l, greens, hearth, hung, linen, sig
 from setkit.bring import bring, building, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
-W, D, UP = 8, 10, 2.28
+W, D = 8, 10
 A, B_ = (1.0, .98, .90), (1.04, .92, .78)
 
 
@@ -36,7 +36,7 @@ def rooms(S, preview):
 
 
 def upstairs(S, g):
-    fl = g.attic(walls=(('x', 4, 0, 3, 2, B_), ('z', 4, 0, 7, 3, A)), looks=(('z', 4.6, 8, B_), ('x', 4.6, 10, A)), tint=(1.04, .98, .88), eaves=False)
+    fl = g.attic(walls=(('x', 4, 0, 3, 2, B_), ('z', 4, 0, 7, 3, A)), looks=(('z', 4.6, 8, B_), ('x', 4.6, 10, A)), tint=(1.04, .98, .88))
     with part('up_in_furniture'):
         bed(S, (5, 0), (2, 2), 6.55, 1.30, tint=(1.0, .66, .52), by=(1.0, 1.0, 1.2), fl=fl, floor=1), own(S, 'home_nightstand', 5.35, .62, h=fl, floor=1), f.chest(S, (6, 3), 'W', fl, 1, (.1, .0))
         bed(S, (0, 5), (2, 2), 1.45, 6.10, tint=(.50, .66, 1.0), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 2.55, 5.42, h=fl, floor=1), own(S, 'home_wardrobe', 5.35, 5.42, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.86), f.chest(S, (6, 7), 'W', fl, 1, (.1, .0)), f.chair(S, (5, 8), 'W', fl, 1, off=(.1, -.1)), own(S, 'home_washstand', .85, 8.25, 'E', h=fl, floor=1, scale=.76)
@@ -55,7 +55,7 @@ def make(plan, preview):
     S = Set('lane_tall', W, D, 2, seed=281, storey=2.6, height=8.9, types=['house'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [1.4, 1.0, 6.95], [3.9, .8, 5.0]
-    g = House(S, W, D, north=3.5, ZB=0, wing=(0, W), roof='slate', tint=(.76, .78, .86), wall='lime', lime=M.plaster.tinted(2.1, 2.0, 1.8), gable='framed', pitch=.80, door=(3.5, 'wing'), upper=UP, shutter=(.56, .30, .26))
+    g = House(S, W, D, north=3.5, ZB=0, wing=(0, W), roof='slate', tint=(.76, .78, .86), wall='lime', lime=M.plaster.tinted(2.1, 2.0, 1.8), gable='framed', pitch=1.12, door=(3.5, 'wing'), shutter=(.56, .30, .26))
     g.wall('z', 4, 0, 6, 3, tint=(1.04, .98, .88))
     g.stair()
     S.room('kitchen', (1, 1, 6, 3)), S.room('living_room', (1, 5, 6, 8), public=True)
@@ -67,7 +67,7 @@ def make(plan, preview):
     with part('front_wall'):
         f.bench(S, (5, D), (2, 1), plan=False), o.tub(1.1, D + .42, -.08, 1.0), f.barrel(S, None, at=(W + .42, 9.3), h=-.08, plan=False)
     greens((W + .28, 1.6), (W + .28, 5.2), (7.6, D + .3))
-    g.roofs(chimneys=((.45, 6.45, 1.35, 7.40),), win=(1.1, .9), up_windows=(('z', D, 1.7, 1.0, 1.0), ('z', D, 4.0, 1.0, 1.0), ('z', D, 6.3, 1.0, 1.0), ('x', W, 1.9, 1.0, 1.0), ('x', W, 5.4, 1.0, 1.0), ('x', W, 8.2, 1.0, 1.0)))
+    g.roofs(chimneys=((.45, 6.45, 1.35, 7.40),), win=(1.3, 1.1))
     upstairs(S, g)
     if preview:
         g.preview()

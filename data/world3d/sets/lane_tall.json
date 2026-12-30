@@ -3,7 +3,7 @@
  "size": [8, 10],
  "stories": 2,
  "storey": 2.6,
- "height": 8.9,
+ "height": 8.8,
  "res": 1536,
  "solid": [
   "########",
@@ -36,7 +36,7 @@
      {"tag": "taproom_chair", "cell": [5, 7], "size": [1, 1], "facing": "N", "role": "seat", "at": [5.48, 7.44]},
      {"tag": "shelf", "cell": [0, 4], "size": [1, 2], "facing": "E", "at": [0.72, 5.42]},
      {"tag": "chest", "cell": [6, 5], "size": [1, 1], "facing": "S"},
-     {"tag": "potted_tree", "cell": [6, 8], "size": [1, 1], "facing": "S", "at": [7.15, 8.95]}], "stairs": {"cells": [[1, 0], [0, 0], [0, 1]], "foot": [2, 0], "landing": [0, 2], "dir": "W", "turn": "S", "foot_in": [2, 1], "landing_in": [1, 2]}},
+     {"tag": "potted_tree", "cell": [6, 8], "size": [1, 1], "facing": "S", "at": [7.15, 8.95]}], "stairs": {"cells": [[0, 1], [0, 0], [1, 0]], "foot": [0, 2], "landing": [2, 0], "dir": "N", "turn": "E", "foot_in": [1, 2], "landing_in": [2, 1]}},
    {"rooms": [
      {"type": "bedroom", "cells": [[5, 1], [6, 1], [5, 2], [6, 2], [5, 3], [6, 3]]},
      {"type": "bedroom", "cells": [[1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 8]]}], "doors": [{"cell": [4, 2], "to": [5, 2]}, {"cell": [3, 4], "to": [3, 5]}], "furniture": [
@@ -70,7 +70,7 @@
      {"tag": "taproom_chair", "cell": [5, 7], "size": [1, 1], "facing": "N", "role": "seat", "at": [5.54, 7.36]},
      {"tag": "shelf", "cell": [0, 4], "size": [1, 2], "facing": "E", "at": [0.72, 5.42]},
      {"tag": "chest", "cell": [6, 5], "size": [1, 1], "facing": "S"},
-     {"tag": "potted_tree", "cell": [6, 8], "size": [1, 1], "facing": "S", "at": [7.15, 8.95]}], "stairs": {"cells": [[1, 0], [0, 0], [0, 1]], "foot": [2, 0], "landing": [0, 2], "dir": "W", "turn": "S", "foot_in": [2, 1], "landing_in": [1, 2]}},
+     {"tag": "potted_tree", "cell": [6, 8], "size": [1, 1], "facing": "S", "at": [7.15, 8.95]}], "stairs": {"cells": [[0, 1], [0, 0], [1, 0]], "foot": [0, 2], "landing": [2, 0], "dir": "N", "turn": "E", "foot_in": [1, 2], "landing_in": [2, 1]}},
    {"rooms": [
      {"type": "bedroom", "cells": [[5, 1], [6, 1], [5, 2], [6, 2], [5, 3], [6, 3]]},
      {"type": "bedroom", "cells": [[1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 8]]}], "doors": [{"cell": [4, 2], "to": [5, 2]}, {"cell": [3, 4], "to": [3, 5]}], "furniture": [
@@ -90,7 +90,7 @@
  },
  "since": 9,
  "waits": true,
- "head": 3.08,
+ "head": 2.59,
  "skins": {},
  "dress": ["poor", "common", "rich"],
  "lamps": [
@@ -114,7 +114,7 @@
   {"kind": "flame", "at": [1.13, 0.21, 6.95], "size": 0.44},
   {"kind": "embers", "at": [1.13, 0.31, 6.95]},
   {"kind": "candle", "at": [6.0, 0.94, 7.2]},
-  {"kind": "chimney_smoke", "at": [0.9, 9.2, 6.93]},
+  {"kind": "chimney_smoke", "at": [0.9, 7.72, 6.93]},
   {"kind": "candle", "at": [5.35, 3.34, 0.62]},
   {"kind": "candle", "at": [2.55, 3.34, 5.42]}
  ],

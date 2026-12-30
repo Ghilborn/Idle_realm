@@ -63,7 +63,7 @@ def cells(S, g):
 
 def warden(S, g):
     with part('in_furniture'):
-        own(S, 'sn_shelf_ropes', 8.27, .80, wear=OAK), S.north is not None or f.bookshelf(S, (9, 0), 'S', 0, 0, along=.12), own(S, 'home_wardrobe', 10.95, .66, tint=(1.4, 1.3, 1.2), scale=.9)
+        own(S, 'sn_shelf_ropes', 8.27, .80, wear=OAK, tag='shelf'), S.north is not None or f.bookshelf(S, (9, 0), 'S', 0, 0, along=.12), own(S, 'home_wardrobe', 10.95, .66, tint=(1.4, 1.3, 1.2), scale=.9)
         own(S, 'home_desk', 9.55, 2.55, 'S', scale=1.05), f.chair(S, (9, 3), 'N', 0, 0, off=(.05, -.05)), own(S, 'cr_chest', 11.05, 4.25, 'W', tag='strongbox'), f.barrel(S, (8, 5), at=(8.35, 5.45)), own(S, 'fine_chest_open', 10.1, 5.25, 'N', scale=.80)
     with part('in_props'):
         c.rug(9.55, 3.55, 2.4, 1.6, tint=(.42, .22, .20), edge=(.28, .22, .16)), S.piece('carpet', (8, 3), (2, 1))

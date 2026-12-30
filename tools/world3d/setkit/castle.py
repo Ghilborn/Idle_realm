@@ -345,6 +345,7 @@ def moved(S, dx, dz):
     from .core import LAMPS, PARTS, P, SLABS, THINGS
     was, told = {n: len(p.v) for n, p in PARTS.items()}, (len(THINGS), len(SLABS))
     lights, count = set(bpy.data.objects), (len(LAMPS), len(S.fxs), len(S.props), [len(q['furniture']) for q in S.floors])
+    rooms = [len(q['rooms']) for q in S.floors]
     yield
     for n, p in PARTS.items():
         for j in range(was.get(n, 0), len(p.v)):
@@ -359,6 +360,9 @@ def moved(S, dx, dz):
             ob.location = ob.location + __import__('mathutils').Vector(P(dx, 0, dz))
     for e in LAMPS[count[0]:] + S.fxs[count[1]:] + S.props[count[2]:]:
         e['at'] = [round(e['at'][0] + dx, 3), e['at'][1], round(e['at'][2] + dz, 3)]
+    for q, n in zip(S.floors, rooms):
+        for r in q['rooms'][n:]:
+            r['cells'] = r['cells'] if r['cells'] == 'auto' else [[x + dx, z + dz] for x, z in r['cells']]
     for q, n in zip(S.floors, count[3]):
         for e in q['furniture'][n:]:
             for key in ('cell', 'use', 'staff', 'at'):

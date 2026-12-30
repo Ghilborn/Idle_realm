@@ -35,12 +35,12 @@ def make(plan, preview):
     S.room('dungeon_cells', (6, 1, 11, 5)), S.room('office', (1, 1, 4, 5)), S.room('guard_room', (8, 7, 11, 9), public=True)
     g.floor('planks', F, F, 5.04, 6.72, (.66, .50, .40)), g.floor('flags', 5.30, F, W - F, 6.46, (.62, .57, .52)), g.floor('flags', 7 + F, 6.72, W - F, D - F, (.74, .66, .58))
     g.inside(look='stone', tint=(1.25, 1.18, 1.08), looks=(('z', 0, 5, 'panel', (1.0, .92, .80)), ('x', 0, 7, 'panel', (1.0, .92, .80))), posts=False)
+    with k.moved(S, -7, 0):
+        JB.warden(S, g)
     with k.moved(S, 5, 0):
         JB.cells(S, g)
     with part('in_furniture'):
         place('home_cell_grille', 12.32, 0, 3.32, 'S', (1.5, 1.4, 1.3), scale=(.70, 1.0, 1.0))
-    with k.moved(S, -7, 0):
-        JB.warden(S, g)
     with k.moved(S, 7, 0):
         JB.guards(S, g)
     g.light((6.3, 1.7, 75), (8.6, 1.7, 85), (11.0, 1.7, 75), (8.4, 4.6, 110), (2.6, 3.2, 130), (9.9, 8.2, 120))

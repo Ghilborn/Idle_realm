@@ -257,7 +257,8 @@ def yard(S):
 
 def make(plan, preview):
     S = Set('stables_yard', W, D, 1, seed=37, storey=H, height=9.0, types=['stables'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
+    S.info['logs'] = True                          # (walls of long logs: check_set.py allows their straight lines)
     S.focal = [5.0, 1.6, 6.2]
     S.view = [6.2, .8, 5.0]
     rows = ['##############'] + ['#...#........#'] * 4 + ['##.##........#', '#............#', '#....#########'.replace('#########', '#        ')] + ['#....#        '] * 2 + ['######        ']

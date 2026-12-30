@@ -14,6 +14,11 @@ D = {'N': (0, -1), 'E': (1, 0), 'S': (0, 1), 'W': (-1, 0)}
 NEW = {'counter_turn': {'sizes': [[1, 1]]}, 'counter_gate': {'sizes': [[1, 1]], 'blocks': False}, 'bar_gate': {'sizes': [[1, 1]], 'blocks': False}, 'booth': {'sizes': [[3, 2]], 'role': 'seat'}}
 
 
+# The owner has approved the finished building for these (30 December: "take out old and build 2 variations with different shapes. Do this for each building file once approved"):
+# no town takes the drawn plan any more. Add the type here, run draw.py for its two ids.
+RETIRED = ('stables', 'farmhouse', 'barn')
+
+
 def rules():
     out = {}
     for f in sorted(glob.glob(os.path.join(DATA, 'furnish', '*.json'))):
@@ -176,6 +181,9 @@ if __name__ == '__main__':
     from book import BOOK
     from wings import winged
     BOOK.update(winged(BOOK))
+    for t in RETIRED:
+        for i in (t + '_drawn', t + '_wing_drawn'):
+            BOOK[i] = dict(BOOK[i], waits=True)
     R = rules()
     want = sys.argv[1:] or list(BOOK)
     sys.exit(0 if all([write(i, BOOK[i], R) for i in want]) else 1)

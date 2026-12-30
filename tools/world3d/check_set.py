@@ -198,7 +198,7 @@ def check(sid):
     elif 'no-critic' not in OPT:
         pic = os.path.join(ROOT, 'build', 'world3d', sid, 'open_night.png')
         if rule(os.path.isfile(pic), 'night picture', os.path.relpath(pic, ROOT)):
-            r = subprocess.run([GODOT, '--headless', '--path', ROOT, '--script', 'res://tools/world3d/critic.gd', '--', '--kind=night', pic], capture_output=True, text=True, encoding='utf-8', errors='replace')
+            r = subprocess.run([GODOT, '--headless', '--path', ROOT, '--script', 'res://tools/world3d/critic.gd', '--', '--kind=night'] + (['--logs'] if d.get('logs') else []) + [pic], capture_output=True, text=True, encoding='utf-8', errors='replace')
             line = re.findall(r'^(?:PASS|FAIL) .*$', r.stdout, re.M)
             rule(bool(line) and line[-1].startswith('PASS'), 'critic', re.sub(r'\s+', ' ', line[-1][5:]) if line else 'no answer')
     return bad

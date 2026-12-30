@@ -38,7 +38,7 @@ func _init() -> void:
 		if m.focus < lim[1]: why.append("no focal point: one light must win")
 		if m.split < lim[2]: why.append("no warm against cool")
 		if m.empty > lim[3]: why.append("empty areas: dress them or crop them into shadow")
-		if m.repeat > lim[4] + (0.05 if "--blocky" in OS.get_cmdline_user_args() else 0.0): why.append("a pattern repeats: vary the ground")
+		if m.repeat > lim[4] + (0.05 if "--blocky" in OS.get_cmdline_user_args() else 0.0) + (0.10 if "--logs" in OS.get_cmdline_user_args() else 0.0): why.append("a pattern repeats: vary the ground")  # (--logs: walls of long straight logs match themselves along their own length; the stables the owner approved have 0.25)
 		print("%s  %-34s contrast %.2f  focus %.2f  split %.2f  empty %.2f  repeat %.2f  %s" % ["PASS" if why.is_empty() else "FAIL",
 			a.get_file().left(34), m.contrast, m.focus, m.split, m.empty, m.repeat, "; ".join(why)])
 		bad += 0 if why.is_empty() else 1

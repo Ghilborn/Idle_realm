@@ -118,7 +118,8 @@ class House:
         if a == 0:
             u0 = F
         elif any(L in (a - 1, a) for L in cross):
-            u0 = next(L for L in cross if L in (a - 1, a)) + off - .12
+            L = next(L for L in cross if L in (a - 1, a))
+            u0 = L + (F if ax == 'z' and L in g.flush else off) - .12
         elif ax == 'z' and a in (g.XA, g.XA + 1) and g.XA > 0:
             u0 = g.XA + (F if line >= g.ZB - 1 else .02)
         else:
@@ -127,7 +128,8 @@ class House:
             u0, p0 = g.XA + .02, False
         n = b + 1
         if any(L in (b, n) for L in cross):
-            u1 = next(L for L in cross if L in (b, n)) + off
+            L = next(L for L in cross if L in (b, n))
+            u1 = L + (F if ax == 'z' and L in g.flush else off)
         elif cell(n) == ' ':                                   # over the front wall that is cut away
             u1, p1 = n - .02, True
         elif ax == 'x' and line in g.flush and n == g.ZB:

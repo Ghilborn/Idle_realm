@@ -27,16 +27,16 @@ A, B_ = (.96, 1.0, .92), (1.08, .92, .80)
 
 def shop(S):
     with part('in_furniture'):
-        counter_l(S, 5.74, 2.52, 2, 0)
+        counter_l(S, 6.32, 2.52, 2, 0)
         S.floors[0]['furniture'][-1]['staff'] = [6, 1]
-        own(S, 'sn_shelf_jars', 5.40, .80, wear=OAK), own(S, 'sn_shelf_cloth', 6.46, .80, wear=OAK), own(S, 'sn_shelf_ropes', 7.52, .80, wear=OAK), own(S, 'sn_seeds', 8.52, .82, wear=OAK)
+        own(S, 'sn_shelf_jars', 5.98, .80, wear=OAK), own(S, 'sn_shelf_cloth', 7.04, .80, wear=OAK), own(S, 'sn_shelf_ropes', 8.10, .80, wear=OAK), own(S, 'sn_seeds', 9.10, .82, wear=OAK)
         own(S, 'home_produce_table', 7.05, 6.0, 'E', scale=(1.12, 1.04, 1.18)), own(S, 'home_clothes_table', 9.05, 6.0, 'E', scale=(1.12, 1.04, 1.18)), own(S, 'home_wood_table', 11.05, 6.0, 'E', scale=(1.02, 1.04, 1.18))
         own(S, 'home_barrel_grain', 11.05, .75, scale=1.08), own(S, 'home_barrel_flour', 11.95, .78, scale=1.08), own(S, 'fine_crates', 12.0, 3.35, 'W', scale=.86)
         f.chest(S, (5, 7), 'E', 0, 0, (.35, .1)), f.barrel(S, (5, 8), at=(5.75, 8.75)), f.barrel(S, at=(6.45, 9.0), s=.9, plan=False)
         own(S, 'home_basket_fruit', 10.55, 8.95, 20, plan=False, scale=1.1), own(S, 'home_basket_greens', 11.25, 9.05, 60, plan=False, scale=1.1), own(S, 'home_basket_roots', 11.95, 8.85, 0, plan=False, scale=1.05), S.piece('basket', (11, 8), (1, 1), 'N')
     with part('in_props'):
-        o.wall_lamp(S, 'z', F, 10.1 if S.north is None else 10.4, 1.95, 30), o.wall_lamp(S, 'x', 4.72, 4.6, 1.95, 28), o.wall_lamp(S, 'x', XA + F, 6.6, 1.95, 28), c.lantern(S, 6.4, 2.05, 2.55, 300, 1.2, group='A', hang=.55)
-        place('coins', 6.6, 1.02, 2.62, 0), c.rug(8.5, 8.75, 1.7, 1.2, tint=(.50, .58, .46), edge=(.30, .24, .15)), c.coat(XA + F + .06, 1.85, 8.3, (.40, .46, .36))
+        o.wall_lamp(S, 'z', F, 10.1 if S.north is None else 11.5, 1.95, 30), o.wall_lamp(S, 'x', XA + F, 4.6, 1.95, 28), o.wall_lamp(S, 'x', XA + F, 6.6, 1.95, 28), c.lantern(S, 7.0, 2.05, 2.55, 300, 1.2, group='A', hang=.55)
+        place('coins', 7.18, 1.02, 2.62, 0), c.rug(8.5, 8.75, 1.7, 1.2, tint=(.50, .58, .46), edge=(.30, .24, .15)), c.coat(XA + F + .06, 1.85, 8.3, (.40, .46, .36))
 
 
 def store(S):
@@ -67,11 +67,11 @@ def make(plan, preview):
     S = Set('wares_corner', W, D, 2, seed=331, storey=2.6, height=7.8, types=['general_store', 'shop'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.4, 1.9, 2.55], [6.6, .8, 4.6]
-    g = House(S, W, D, north=9.6, ZB=ZB, wing=(XA, W), roof='tile', tint=(1.0, .86, .76), wall='lime', lime=M.plaster.tinted(2.0, 1.9, 1.65), gable='framed', pitch=1.12, wpitch=1.02, door=(8.5, 'wing'), shutter=(.34, .44, .60))
-    g.wall('x', 4, 0, 5, 3, tint=(.98, .98, .86))
+    g = House(S, W, D, north=10.14, ZB=ZB, wing=(XA, W), roof='tile', tint=(1.0, .86, .76), wall='lime', lime=M.plaster.tinted(2.0, 1.9, 1.65), gable='framed', pitch=1.12, wpitch=1.02, door=(8.5, 'wing'), shutter=(.34, .44, .60))
+    g.wall('x', XA, 0, 5, 3, tint=(.98, .98, .86), flush=True)
     g.stair()
-    S.room('storeroom', (1, 1, 3, 4)), S.room('shop_floor', (5, 1, 11, 8), public=True)
-    g.floor('flags', F, F, 4.46, ZB - F), g.floor('planks', 4.72, F, W - F, ZB - F, (.78, .60, .46)), g.floor('planks', XA + F, ZB - F, W - F, D - F, (.78, .60, .46))
+    S.room('storeroom', (1, 1, 4, 4)), S.room('shop_floor', (6, 1, 11, 8), public=True)
+    g.floor('flags', F, F, XA + .04, ZB - F), g.floor('planks', XA + F, F, W - F, ZB - F, (.78, .60, .46)), g.floor('planks', XA + F, ZB - F, W - F, D - F, (.78, .60, .46))
     g.inside(looks=(('z', 0, 4.5, 'plaster', (.96, .90, .78)), ('x', 0, 6, 'plaster', (.96, .90, .78))), tint=(.98, .98, .86))
     shop(S), store(S)
     g.light((2.4, 3.4, 110), (7.4, 4.0, 100), (10.4, 3.6, 110), (8.8, 8.4, 130))

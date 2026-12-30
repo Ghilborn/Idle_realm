@@ -37,9 +37,9 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.2, 1.9, 3.0], [4.6, .7, 3.6]
     g = House(S, W, D, north=6.5, ZB=ZB, wing=(XA, W), H=2.3, roof='shingle', tint=(.80, .78, .76), wall='board', wood=M.planks_old.tinted(1.10, .96, .82), gable='boards', pitch=.90, door=(6.5, 'wing'), shutter=(.40, .52, .58))
-    g.wall('x', 3, 0, 4, 2, look='panel', tint=(.92, .80, .68))
-    S.room('bedroom', (1, 1, 2, 3)), S.room('living_room', (4, 1, 7, 6), public=True)
-    g.floor('planks', F, F, 3.46, ZB - F, (.86, .74, .62)), g.floor('planks', 3.72, F, W - F, ZB - F, (.86, .74, .62)), g.floor('planks', XA + F, ZB - F, W - F, D - F, (.86, .74, .62))
+    g.wall('x', XA, 0, 4, 2, look='panel', tint=(.92, .80, .68), flush=True)
+    S.room('bedroom', (1, 1, 3, 3)), S.room('living_room', (5, 1, 7, 6), public=True)
+    g.floor('planks', F, F, XA + .04, ZB - F, (.86, .74, .62)), g.floor('planks', XA + F, F, W - F, ZB - F, (.86, .74, .62)), g.floor('planks', XA + F, ZB - F, W - F, D - F, (.86, .74, .62))
     g.inside(look='panel', tint=(.92, .80, .68))
     rooms(S)
     g.light((1.8, 2.8, 90), (6.4, 5.2, 100))

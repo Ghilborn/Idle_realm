@@ -27,9 +27,9 @@ LS = building('larder_stall')
 
 def shop(S):
     with part('in_furniture'):
-        counter_l(S, 5.74, 2.52, 2, 0)
+        counter_l(S, 6.32, 2.52, 2, 0)
         S.floors[0]['furniture'][-1]['staff'] = [6, 1]
-        own(S, 'home_wine_rack', 5.34, .82), own(S, 'sn_shelf_jars', 6.40, .80, wear=OAK), own(S, 'home_hutch', 7.46, .66), f.shelf(S, (9, 0), (2, 1), high=1.95, boards=4)
+        own(S, 'home_wine_rack', 5.92, .82), own(S, 'sn_shelf_jars', 6.94, .80, wear=OAK), S.north is not None or own(S, 'home_hutch', 7.96, .66), f.shelf(S, (9, 0), (2, 1), high=1.95, boards=4)
         for y in (.46, .98, 1.50):
             LS.loaves(9.32, y + .04, .62, 5, .32, ('bread', 'cheese', 'bread', 'basket', 'cheese') if y != .98 else ('cheese', 'bread', 'bread', 'cheese', 'bread'))
         own(S, 'home_produce_table', 7.5, 5.95, 'E', scale=(1.05, 1.04, 1.1)), own(S, 'home_dining_table', 9.75, 5.95, 'E', scale=(1.0, 1.04, 1.1))
@@ -44,7 +44,7 @@ def shop(S):
                 tube([(XA + F + .16, 2.2, z - .1), (XA + F + .18, 1.82, z), (XA + F + .16, 2.2, z + .1)], .032, M.leather.tinted(1.5, .62, .42), 6)
             else:
                 fa.ham(XA + F + .20, 2.20, z)
-        o.wall_lamp(S, 'z', F, 8.4 if S.north is None else 7.5, 2.2, 30), o.wall_lamp(S, 'x', 4.72, 4.55, 1.95, 28), c.lantern(S, 6.4, 2.05, 2.55, 300, 1.2, group='A', hang=.55), place('coins', 6.6, 1.02, 2.6, 0), c.candle(S, 9.75, .84, 4.95, 24), fa.mat(7.5, 9.1, 1.4, .9)
+        o.wall_lamp(S, 'z', F, 8.4 if S.north is None else 7.5, 2.2, 30), o.wall_lamp(S, 'x', XA + F, 4.55, 1.95, 28), c.lantern(S, 7.0, 2.05, 2.55, 300, 1.2, group='A', hang=.55), place('coins', 7.18, 1.02, 2.6, 0), c.candle(S, 9.75, .84, 4.95, 24), fa.mat(7.5, 9.1, 1.4, .9)
 
 
 def store(S):
@@ -60,9 +60,9 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.4, 1.9, 2.55], [6.0, .8, 4.6]
     g = House(S, W, D, north=8.5, ZB=ZB, wing=(XA, W), roof='shingle', tint=(.92, .78, .66), wall='stone', gable='boards', pitch=1.0, door=(7.5, 'wing'), shutter=(.62, .44, .24))
-    g.wall('x', 4, 0, 5, 3, tint=(1.04, .96, .80))
-    S.room('storeroom', (1, 1, 3, 4)), S.room('shop_floor', (5, 1, 10, 8), public=True)
-    g.floor('planks', F, F, 4.46, ZB - F, (.70, .54, .42)), g.floor('tiles', 4.72, F, W - F, ZB - F, (1.0, .80, .66)), g.floor('tiles', XA + F, ZB - F, W - F, D - F, (1.0, .80, .66))
+    g.wall('x', XA, 0, 5, 3, tint=(1.04, .96, .80), flush=True)
+    S.room('storeroom', (1, 1, 4, 4)), S.room('shop_floor', (6, 1, 10, 8), public=True)
+    g.floor('planks', F, F, XA + .04, ZB - F, (.70, .54, .42)), g.floor('tiles', XA + F, F, W - F, ZB - F, (1.0, .80, .66)), g.floor('tiles', XA + F, ZB - F, W - F, D - F, (1.0, .80, .66))
     g.inside(tint=(1.06, .98, .82))
     shop(S), store(S)
     g.light((2.4, 3.2, 110), (8.6, 3.4, 110), (8.4, 7.8, 130))

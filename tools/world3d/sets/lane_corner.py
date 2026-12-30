@@ -25,7 +25,7 @@ A, B_ = (1.10, .92, .72), (.98, .98, .92)
 
 
 def rooms(S, preview):
-    hearth(S, 5.36, 2.05, 'E', .95, preview)
+    hearth(S, 5.94, 2.05, 'E', .95, preview)
     with part('in_furniture'):
         own(S, 'home_stove', .92, 3.35, 'E', scale=.92, tag='stove'), own(S, 'home_hutch', F + .32, 4.62, 'E', scale=(.95, 1, 1), tag='shelf'), own(S, 'home_kitchen_table', 2.85, 4.45, 'S', scale=.86, tag='table'), f.barrel(S, (3, 0), at=(3.65, .75)), own(S, 'home_basket_greens', 3.7, 1.55, scale=1.0, plan=False)
         own(S, 'home_sideboard', 7.05, .72, 'S', tag='shelf'), f.chest(S, (9, 0), 'S', 0, 0, (.1, .15)), f.round_table(S, (7, 3), chairs='WES', out=.90)
@@ -66,16 +66,16 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.9, 1.0, 2.05], [5.6, .8, 4.6]
     g = House(S, W, D, north=8.6, ZB=ZB, wing=(XA, W), roof='tile', tint=(1.0, .88, .78), wall='lime', lime=M.plaster.tinted(1.9, 1.55, 1.10), gable='framed', pitch=1.12, door=(7.5, 'wing'), shutter=(.36, .52, .44))
-    g.wall('x', 4, 0, 5, 3, tint=(1.04, .98, .88))
+    g.wall('x', XA, 0, 5, 3, tint=(1.04, .98, .88), flush=True)
     g.stair()
-    S.room('kitchen', (1, 2, 3, 4)), S.room('living_room', (5, 1, 9, 8), public=True)
-    g.floor('tiles', F, F, 4.46, ZB - F, (.96, .84, .72)), g.floor('planks', 4.72, F, W - F, ZB - F, (1.0, .80, .60)), g.floor('planks', XA + F, ZB - F, W - F, D - F, (1.0, .80, .60))
+    S.room('kitchen', (1, 2, 4, 4)), S.room('living_room', (6, 1, 9, 8), public=True)
+    g.floor('tiles', F, F, XA + .04, ZB - F, (.96, .84, .72)), g.floor('planks', XA + F, F, W - F, ZB - F, (1.0, .80, .60)), g.floor('planks', XA + F, ZB - F, W - F, D - F, (1.0, .80, .60))
     g.inside(tint=(1.04, .98, .88))
     rooms(S, preview)
     g.light((2.3, 3.2, 110), (8.0, 4.4, 110), (7.6, 7.6, 110))
     g.front(windows=(('z', ZB, 2.4, 1.1, .9, .2), ('z', D, 9.5, 1.0, 1.0, .1), ('x', W, 2.4, 1.0, .9, .3), ('x', W, 5.2, 1.0, .9, .3), ('x', W, 8.0, 1.0, .9, .1)), door_wood=(.42, .56, .46))
     yard(S)
-    g.roofs(dormers=((2.4, 'main', 4.8),), chimneys=((4.55, 1.55, 5.45, 2.55),), win=(1.2, 1.1), side=(1.0, .9))
+    g.roofs(dormers=((2.4, 'main', 4.8),), chimneys=((5.13, 1.55, 6.03, 2.55),), win=(1.2, 1.1), side=(1.0, .9))
     upstairs(S, g)
     if preview:
         g.preview()

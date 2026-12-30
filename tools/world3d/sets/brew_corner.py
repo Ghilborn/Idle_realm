@@ -22,7 +22,7 @@ from setkit.bring import bring, building, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
 W, D, ZB, XA = 13, 11, 7, 7
-BR = building('brew_gable')
+BR = building('brew_gable', (("own(S, 'sn_shelf_jars', 5.45, .80", "own(S, 'sn_shelf_jars', 5.88, .80"), ("'home_brew_table', 5.15, 2.50", "'home_brew_table', 5.74, 2.50"), ("hung('home_herb_rail', 'E', 4.72, 1.85)", "hung('home_herb_rail', 'E', 5.30, 1.85)")))
 OAK, GREEN, flask = BR.OAK, BR.GREEN, BR.flask
 A, B_ = (.92, .94, .86), (1.0, .92, .86)
 
@@ -93,10 +93,10 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [10.0, 1.9, 4.2], [6.6, .8, 5.0]
     g = House(S, W, D, north=3.5, ZB=ZB, wing=(XA, W), roof='shingle', tint=(.86, .72, .60), wall='lime', lime=M.plaster.tinted(1.9, 1.55, 1.0), gable='framed', pitch=1.10, wpitch=1.28, door=(9.5, 'wing'), shutter=(.40, .32, .54))
-    g.wall('x', 6, 0, 5, 4, tint=(.94, .96, .84)), g.wall('z', 6, 7, 12, 10, tint=(.96, .96, .84))
+    g.wall('x', XA, 0, 5, 4, tint=(.94, .96, .84), flush=True), g.wall('z', 6, 7, 12, 10, tint=(.96, .96, .84))
     g.stair()
-    S.room('storeroom', (1, 1, 5, 5)), S.room('laboratory', (7, 1, 11, 5)), S.room('shop_floor', (8, 7, 11, 9), public=True)
-    g.floor('flags', 6.72, F, W - F, 6.72, (.70, .66, .66)), g.floor('planks', XA + F, 6.72, W - F, D - F, (.76, .58, .46)), g.floor('planks', F, F, 6.46, ZB - F, (.70, .54, .42))
+    S.room('storeroom', (1, 1, 6, 5)), S.room('laboratory', (8, 1, 11, 5)), S.room('shop_floor', (8, 7, 11, 9), public=True)
+    g.floor('flags', XA + F, F, W - F, 6.72, (.70, .66, .66)), g.floor('planks', XA + F, 6.72, W - F, D - F, (.76, .58, .46)), g.floor('planks', F, F, XA + .04, ZB - F, (.70, .54, .42))
     g.inside(tint=(.96, .96, .84))
     with k.moved(S, 2, 0):
         BR.laboratory(S, g)

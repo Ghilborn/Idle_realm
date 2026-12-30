@@ -35,19 +35,19 @@ def kitchen(S):
 
 
 def hall(S, preview):
-    hearth(S, 6.36, 2.10, 'E', 1.06, preview, power=540)
+    hearth(S, 6.94, 2.10, 'E', 1.06, preview, power=540)
     with part('in_furniture'):
         f.long_table(S, (9, 2), (1, 3), off=(.10, .05))
         own(S, 'home_sideboard', 8.15, .70, 'S', tag='shelf'), own(S, 'st_spinning', 10.95, .98, 'S', scale=.96), f.stool(S, (10, 1), off=(-.05, .35)), f.chest(S, (11, 3), 'W', 0, 0, (.35, .1))
         f.armchair(S, (6, 7), 'E', off=(.25, .15), turn=12), own(S, 'home_produce_table', 12.05, 8.15, 'W', tag='table'), f.low_table(S, (6, 8), off=(.25, .25), size=(.60, .75))
         own(S, 'fine_crates', 11.95, 9.95, 'N', scale=.72)
     with part('in_props'):
-        f.cooking_pot(S, None, h=.62, at=(6.54, 2.10), plan=False), c.logs_pile(6.02, .02, 3.55, .44, .50, .40, 'z'), fa.cradle(S, 7.65, .02, 6.35, 38)
+        f.cooking_pot(S, None, h=.62, at=(7.12, 2.10), plan=False), c.logs_pile(6.60, .02, 3.55, .44, .50, .40, 'z'), fa.cradle(S, 7.65, .02, 6.35, 38)
         c.rug(9.6, 3.5, 2.9, 3.6, tint=(.62, .40, .30), edge=(.30, .24, .15)), S.piece('carpet', (8, 2), (3, 3)), fa.mat(9.5, 9.55, 1.5, 1.0), h.boots(7.75, 10.25), c.rug(7.6, 7.75, 1.7, 1.5, tint=(.66, .74, .48), edge=(.30, .28, .16))
         for z in (2.6, 4.3):
             c.candle(S, 9.6, .79, z, 28)
         place('home_tool_wall', XA + F + .56, .28, 9.45, 'E', scale=.92), c.candle(S, 6.75, .46, 8.75, 24), place('books', 6.75, .46, 8.5, 20)
-        c.picture('z', F + .02, 9.65, 1.62, .62, .5, M.canvas.tinted(1.3, 1.15, .85)), o.wall_lamp(S, 'z', F, 6.85, 1.85, 26), o.wall_lamp(S, 'z', F, 12.15, 1.85, 28), o.wall_lamp(S, 'x', XA + F, 7.45, 1.95, 30), o.wall_lamp(S, 'x', 5.72, 5.75, 1.95, 28)
+        c.picture('z', F + .02, 9.65, 1.62, .62, .5, M.canvas.tinted(1.3, 1.15, .85)), o.wall_lamp(S, 'z', F, 6.85, 1.85, 26), o.wall_lamp(S, 'z', F, 12.15, 1.85, 28), o.wall_lamp(S, 'x', XA + F, 7.45, 1.95, 30), o.wall_lamp(S, 'x', XA + F, 5.75, 1.95, 28)
         place('fine_one_sack', 6.85, 0, 10.35, 40), f.sack(S, at=(12.25, 6.85), s=.95, plan=False), place('home_basket_fruit', 11.75, 0, 6.55, 20, scale=1.1)
 
 
@@ -84,16 +84,16 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.6, 1.0, 2.1], [6.6, .8, 5.2]
     g = House(S, W, D, north=4.5, ZB=ZB, wing=(XA, W), roof='thatch', wall='stone', gable='boards', pitch=1.06, door=(9.5, 'wing'), shutter=(.62, .42, .32))
-    g.wall('x', 5, 0, 6, 4, tint=h.WARM)
+    g.wall('x', XA, 0, 6, 4, tint=h.WARM, flush=True)
     g.stair()
-    S.room('kitchen', (1, 2, 4, 5)), S.room('living_room', (6, 1, 11, 9), public=True)
-    g.floor('tiles', F, F, 5.46, ZB - F, (.96, .84, .72)), g.floor('planks', 5.72, F, W - F, ZB - F, (.90, .70, .52)), g.floor('planks', XA + F, ZB - F, W - F, D - F, (.90, .70, .52))
+    S.room('kitchen', (1, 2, 5, 5)), S.room('living_room', (7, 1, 11, 9), public=True)
+    g.floor('tiles', F, F, XA + .04, ZB - F, (.96, .84, .72)), g.floor('planks', XA + F, F, W - F, ZB - F, (.90, .70, .52)), g.floor('planks', XA + F, ZB - F, W - F, D - F, (.90, .70, .52))
     g.inside(tint=h.WARM, looks=(('x', 0, 7, 'plaster', h.LIME), ('z', 0, 5.7, 'plaster', h.LIME)))
     kitchen(S), hall(S, preview)
     g.light((2.5, 4.7, 160), (10.2, 5.8, 170), (8.6, 8.4, 130), (8.0, 1.4, 80))
     g.front(windows=(('z', ZB, 3.2, 1.1, 1.0, .1), ('z', D, 7.45, 1.0, 1.0, .1), ('z', D, 11.7, 1.1, 1.0, .1), ('x', W, 2.3, 1.0, .9, .3), ('x', W, 5.4, 1.0, .9, .3), ('x', W, 8.7, 1.0, .9, .3)), door_wood=(.70, .46, .36))
     yard(S)
-    g.roofs(dormers=((2.9, 'main', 5.7),), chimneys=((5.75, 1.55, 6.85, 2.55),), win=(1.3, 1.1), side=(1.0, .9))
+    g.roofs(dormers=((2.9, 'main', 5.7),), chimneys=((6.33, 1.55, 7.43, 2.55),), win=(1.3, 1.1), side=(1.0, .9))
     upstairs(S, g)
     if preview:
         g.preview()

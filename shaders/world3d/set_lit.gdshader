@@ -40,6 +40,7 @@ const float LIT_MIDDLE = 14.0;
 const float LIT_STAINED = 4.5;  // (less, or its colours burn out)
 const float MOON_GREY = 0.62;
 uniform float painted = 0.0;  // 1 = the owner's models outdoors: their pictures hold light and shade of their own, so the game's sun and stored openness add less (SetLibrary.painted)
+uniform float leafy = 0.0;  // 1 = a plant (ForageLayer): the sun shines through its leaves, and rain gives them small glints instead of the sheen of a wet roof
 uniform vec4 stone_hue = vec4(0.0);  // rgb = a hue as bright as grey, a = how much of its own the grey stone gives up for it: fieldstone and castles in a desert city (DesertCity)
 uniform float moonlit = 0.0;  // a flat roof of pale clay gives so much more of the night sky back (DesertShapes): the film would turn it black
 uniform bool all_stone = false;  // every layer is grey stone (kerbs)
@@ -232,6 +233,7 @@ void fragment() {
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + wn.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;  // (walls read the grid a little in front of themselves)
 	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - foot - 1.2, 0.0));
+	lamp *= mix(1.0, (0.24 + 0.86 * max(dot(wn, vec3(-0.40, 0.78, 0.48)), 0.0)) * (0.35 + 0.75 * nr.a), 0.9 * leafy);  // (small things need form: the grid lights all their sides alike)
 	if (own_fire > 0.0) {  // what holds a fire is lit by it only where it faces the flame: outside the iron stays black, and only its coals glow
 		float burns_ = dot(lamp, vec3(0.30, 0.55, 0.15));
 		float coal = smoothstep(0.10, 0.30, alb.r - alb.b * 1.6) * smoothstep(0.70, 0.80, at.y - foot);
@@ -297,6 +299,7 @@ void fragment() {
 		// Rain-slicked slate/tile roof glints: cool silver-blue sky reflection + warm golden lamp catch
 		vec3 sky_sheen = (w3_sky * 1.55 + vec3(0.025, 0.042, 0.072)) * vec3(0.84, 0.94, 1.14) * (0.18 + 0.82 * fres) * up_wet;
 		vec3 lamp_sheen = lamp * vec3(1.15, 0.88, 0.58) * (0.24 + 0.62 * fres) * (0.35 + 0.65 * up_wet);
+		sky_sheen *= 1.0 - leafy * (1.0 - 0.45 * smoothstep(0.55, 0.95, fres + 0.6 * (nr.r + nr.g - 1.0)));
 		shine += (sky_sheen * 0.62 + lamp_sheen * 0.38) * wet_k * nr.a;
 		ALBEDO = alb;
 	}
@@ -339,8 +342,9 @@ void fragment() {
 void light() {
 	// only the live sun or moon reaches this, and only outdoors; the stored light is in EMISSION
 	vec3 c = ATTENUATION * LIGHT_COLOR / PI * (1.0 - step(0.5, indoors)) * (1.0 - 0.42 * painted);
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c;
+	float face = dot(NORMAL, LIGHT);
+	DIFFUSE_LIGHT += (max(face, 0.0) + leafy * 0.38 * max(-face, 0.0) * vec3(1.10, 1.08, 0.72)) * c;
 	vec3 h = normalize(LIGHT + VIEW);
-	float s = pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS));
+	float s = pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS)) * (1.0 - 0.6 * leafy);
 	SPECULAR_LIGHT += s * (1.0 - ROUGHNESS) * SPECULAR_AMOUNT * c;
 }

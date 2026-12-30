@@ -82,7 +82,9 @@
 		"7": [["tr_oak_a", 1.0, 0.85, 1.00]],
 		"wild": [["tr_oak_a", 0.08, 0.80, 0.95], ["tr_oak_b", 0.27, 0.85, 1.10], ["tr_birch_a", 0.12, 0.85, 1.0], ["tr_birch_b", 0.16, 0.85, 1.1], ["tr_pine_a", 0.10, 0.85, 1.0], ["tr_pine_b", 0.17, 0.9, 1.1], ["tr_willow_b", 0.05, 0.95, 1.15], ["tr_willow_a", 0.05, 0.85, 1.00]]
 	},
-	"forage": {"_comment": "ForageLayer: plant of data/foraging.json -> [piece, size]", "wild_berries": ["pl_wild_berries", 1.0], "chanterelle": ["pl_chanterelle", 1.0], "aloe": ["pl_aloe", 1.0]},
+	"forage": {"_comment": "ForageLayer: plant of data/foraging.json -> [piece, size, how many degrees it may turn away from the viewer (none: all round)]", "wild_berries": ["pl_wild_berries", 1.0], "chanterelle": ["pl_chanterelle", 1.0], "aloe": ["pl_aloe", 1.0],
+		"nightshade": ["pl_nightshade", 1.35], "cattail_root": ["pl_cattail", 1.0], "morel": ["pl_morel", 1.5], "skunk_cabbage": ["pl_skunk_cabbage", 1.35, 80], "prickly_pear": ["de_prickly_pear", 0.72], "desert_truffle": ["pl_desert_truffle", 1.3],
+		"ginseng": ["pl_ginseng", 1.0], "blood_moss": ["pl_blood_moss", 1.0], "silk_cocoon": ["pl_silk_cocoon", 1.0]},
 	"props": {
 		"well": [["st_well", 0.0, 0.0, 0.0, 1.0]],
 		"barrel": [["st_barrel", 0.0, 0.0, 0.0, 1.0]],

@@ -7,6 +7,10 @@ const WIDE := 72.0
 const RINGS := 16
 const SEA := "res://assets/world3d/fx/sea_%s.png"  # tools/world3d/sea_textures.py
 
+## The water of a pond (the owner chose the blue one, 30 December). near, far: its colour where it is thin and where it is deep; how: how fast it hides the bed with
+## its depth and towards the middle, how much at the least, duckweed; light: ruffled patches, the sky in it, the sun's net on the bed, waves.
+const POND := {"near": Vector3(0.050, 0.250, 0.235), "far": Vector3(0.0040, 0.052, 0.098), "how": Vector4(1.15, 1.85, 0.10, 0.0), "light": Vector4(0.0, 0.55, 1.5, 0.9)}
+
 static var foul := {}  # cell -> how far round it the water is black (the grotto of a swamp)
 
 var _sheets: Array[MeshInstance3D] = []  # clear water, the swamps' water
@@ -49,6 +53,11 @@ func setup(the_view: World3DView) -> void:
 				m.set_shader_parameter("sea_foam", load(SEA % "foam"))
 				if ground != null:
 					ground.material.set_shader_parameter("sea_foam", load(SEA % "foam"))
+			for k: String in POND:
+				m.set_shader_parameter("pond_" + k, POND[k])
+			if ShoreLayer.wanted():
+				m.set_shader_parameter("sea_waves", load(SEA % "waves"))
+				m.set_shader_parameter("sea_foam", load(SEA % "foam"))
 			m.set_shader_parameter("glimmers", 0.30)
 			m.set_shader_parameter("shallow", Vector3(0.050, 0.230, 0.200))
 			m.set_shader_parameter("deeper", Vector3(0.006, 0.058, 0.078))

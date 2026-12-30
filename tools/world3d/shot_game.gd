@@ -58,7 +58,7 @@ func _run() -> void:
 		RenderingServer.frame_pre_draw.disconnect(_no_hole)
 	if str(_o.get("sheet", "0")) == "1":
 		_sheet(cells)
-	if WorldCache.test_dir != "":  # (the next pictures of this world start in seconds)
+	if WorldCache.test_dir != "" and str(_o.get("save", "1")) == "1":  # (the next pictures of this world start in seconds)
 		WorldCache.save_shared(m.generator)
 	quit()
 
@@ -97,6 +97,7 @@ func _walkable(gen: WorldGenerator, spec: String) -> Vector2i:
 
 func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 	m.hud.visible = _o.hud == "1"
+	hero.call("_update_lift")  # (its own steps stand still)
 	hero.visible = _o.hero != "0"
 	(m.camera as Camera2D).reset_smoothing()
 	var view: World3DView = m.view3d
@@ -106,6 +107,12 @@ func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 	while not ready and Time.get_ticks_msec() < until:
 		await process_frame
 		ready = m.world.finish_view(m.world.view_chunks(m._view_rect()), 400000)
+	_put(view, hero)
+	if view.ground != null and view.ground.kind_drawn(hero.cell) != Ground3D.NOTHING:
+		var foot := view.place_of(hero)
+		var under := view.ground.height_at(Vector2(foot.x, foot.z) + Vector2(Iso3D.origin))
+		if absf(foot.y - under) > 0.25:
+			print("SHOT FEET %.2f over the ground at %.2f; lift %.2f, land %.2f, tile %d" % [foot.y - under, under, Iso3D.up_of_px(hero.lift()), m.generator.land_level(Vector2(hero.cell)), m.generator.tile_at(hero.cell)])
 	print("%s: everything stands after %.0f s" % [path.get_file(), (Time.get_ticks_msec() - t0) / 1000.0])
 	if _o.has("walk"):
 		_walk(hero, view)
@@ -224,6 +231,20 @@ func _out_of_marsh(gen: WorldGenerator, hero: Hero) -> Array[Vector2i]:
 							hero.teleport(c)
 							return path
 	return []
+
+
+## --put=pl_morel:1,2;pl_ginseng:0,3,45,1.2   pieces set down for the picture: so many cells right and down on the screen from the hero, how far turned, how large.
+func _put(view: World3DView, hero: Hero) -> void:
+	for n in get_nodes_in_group("put"):
+		n.free()
+	for one in str(_o.get("put", "")).split(";", false):
+		var q := one.get_slice(":", 1).split_floats(",")
+		var c := Vector2(hero.cell) + Vector2(0.5, 0.5) + Vector2(1, -1) * q[0] * 0.7071 + Vector2(1, 1) * q[1] * 0.7071
+		var it := PieceLayer.piece(one.get_slice(":", 0), Vector3(c.x - 0.5 - Iso3D.origin.x, 0.012 if Dungeons.is_dungeon(hero.cell) else view.foot_at(c), c.y - 0.5 - Iso3D.origin.y), q[2] if q.size() > 2 else 0.0, q[3] if q.size() > 3 else 1.0)
+		if it.name.begins_with("pl_") or it.name.begins_with("de_"):
+			preload("res://scripts/world3d/forage_layer.gd").dress_up(it)
+		it.add_to_group("put")
+		view.add_child(it)
 
 
 ## The models that cost most in the picture, by their file's name or their node's: what lies in the camera's view, shadows not counted.

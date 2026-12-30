@@ -3,7 +3,7 @@ extends RefCounted
 ## The ponds of the green country (S4-07). They are laid last, when towns, roads, places and mountains have their ground: each only where nothing but
 ## grass and trees stands, with a ring of open grass round it, so nothing else in the world moves and every way stays open. A pure function of the seed.
 ## Worlds of an older layout have none.
-## A sample until the owner has said yes: only with --ponds=1.
+## Only in the 3D world; --ponds=0 switches them off.
 
 const SQUARE := 52  # cells: at most one pond in each square of this size
 const CHANCE := 0.8  # of a square having one, if there is room
@@ -44,7 +44,7 @@ var _lock := Mutex.new()
 
 static func wanted() -> bool:
 	if on < 0:
-		on = int("--ponds=1" in OS.get_cmdline_user_args())
+		on = int(World3DView.wanted() and not "--ponds=0" in OS.get_cmdline_user_args())
 	return on == 1 and BuildingShape.layout_version >= BuildingShape.CURRENT
 
 

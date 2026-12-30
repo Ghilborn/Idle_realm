@@ -132,11 +132,11 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S4-04 | Grass you wade through | L | S3-35 | - |  |
 | [ ] | S4-05 | The forest floor | M | S4-03 | - | fallen leaves, trunk, boughs, stumps, brambles: in and approved by the owner 2026-12-30 (WoodLayer) |
 | [ ] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | what stands beside the roads (shrine, milestone, signpost, stone) is in and approved by the owner 2026-12-30 (WaysideLayer, `--only=beside`); bridges and waystones are open |
-| [ ] | S4-07 | Water | L | S3-35 | - | ponds: the code is in, switched off (`--ponds=1 --shore3d=1`); the look of their water waits for the owner |
+| [ ] | S4-07 | Water | L | S3-35 | - | ponds with blue water, stones on the bed and plants at the edge are in (owner yes, 30 December); left: the open sea and the slope of the beach wait for the owner, lakes and rivers |
 | [ ] | S4-08 | Heights in the country | L | S4-05 | - |  |
 | [ ] | S4-09 | Weather | M | S4-04, S4-07 | - |  |
 | [ ] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | - | moonlit nights with fireflies outside the towns: in and approved by the owner 2026-12-30 (WildNight, `--wildnight=0` = off) |
-| [ ] | S4-11 | Things to gather | M | S4-04 | - |  |
+| [ ] | S4-11 | Things to gather | M | S4-04 | - | all twelve wild plants stand in the world (owner yes, 30 December); left: look at them once more when the meadow is judged |
 | [ ] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - |  |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 

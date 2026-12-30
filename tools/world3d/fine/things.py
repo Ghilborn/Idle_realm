@@ -351,6 +351,8 @@ import arms
 import deep, trades, lodging
 THINGS['wreck'] = wreck.things_(THINGS['fishing_boat']['paint'])
 THINGS.update(wild.THINGS)
+import forage
+THINGS.update(forage.THINGS)  # the other wild plants to gather (forage.py)
 import woods
 THINGS.update(woods.THINGS)  # what lies on the floor of a wood (woods.py)
 import wayside

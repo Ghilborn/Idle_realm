@@ -437,7 +437,9 @@ class FakeNode:
 func wild() -> void:
 	var list: Dictionary = PieceLayer.cfg().forage
 	for id: String in list:
-		_check(id == "_comment" or (PieceLayer.knows(list[id][0]) and not Foraging.plant_def(id).is_empty()), "the plant %s has a piece" % id)
+		_check(id == "_comment" or ((PieceLayer.knows(list[id][0]) or Pieces3D.about().has(list[id][0])) and ResourceLoader.exists(Pieces3D.file_of(list[id][0])) and not Foraging.plant_def(id).is_empty()), "the plant %s has a piece" % id)
+	for def: Dictionary in Foraging.all_plants():
+		_check(list.has(def["id"]), "%s is to be seen in the 3D world" % def["id"])
 	var was := BuildingShape.layout_version
 	BuildingShape.set_layout_version(9)
 	var gen := WorldCache.shared(12, GameData.load_json("res://data/world_gen.json"))

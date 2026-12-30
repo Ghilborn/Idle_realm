@@ -2347,13 +2347,13 @@ tree and bush,tr_willow_b,4.87,4.92,5.69,25100,assets/world3d/pieces/tr_willow_b
 tree and bush,tr_palm_a,5.03,5.1,6.6,7084,assets/world3d/pieces/tr_palm_a.glb,world3d,1
 tree and bush,tr_palm_b,4.49,4.5,5.04,6124,assets/world3d/pieces/tr_palm_b.glb,world3d,1
 wild plant,pl_aloe,0.8,0.74,1.21,1008,assets/world3d/pieces/pl_aloe.glb,world3d,1
-wild plant,pl_blood_moss,0.86,0.91,0.4,1636,assets/world3d/pieces/pl_blood_moss.glb,world3d,1
-wild plant,pl_cattail,1.39,1.33,1.27,1518,assets/world3d/pieces/pl_cattail.glb,world3d,1
+wild plant,pl_blood_moss,0.97,1.02,0.59,2670,assets/world3d/pieces/pl_blood_moss.glb,world3d,1
+wild plant,pl_cattail,1.7,1.46,1.61,1701,assets/world3d/pieces/pl_cattail.glb,world3d,1
 wild plant,pl_chanterelle,0.98,1.07,0.38,752,assets/world3d/pieces/pl_chanterelle.glb,world3d,1
-wild plant,pl_desert_truffle,1.01,1.05,0.42,1900,assets/world3d/pieces/pl_desert_truffle.glb,world3d,1
-wild plant,pl_ginseng,1.06,1.04,0.94,2153,assets/world3d/pieces/pl_ginseng.glb,world3d,1
-wild plant,pl_morel,1.02,1.0,0.53,1643,assets/world3d/pieces/pl_morel.glb,world3d,1
-wild plant,pl_nightshade,1.33,1.22,0.78,2852,assets/world3d/pieces/pl_nightshade.glb,world3d,1
-wild plant,pl_silk_cocoon,0.89,0.47,1.02,1326,assets/world3d/pieces/pl_silk_cocoon.glb,world3d,1
-wild plant,pl_skunk_cabbage,1.27,1.14,0.68,1230,assets/world3d/pieces/pl_skunk_cabbage.glb,world3d,1
+wild plant,pl_desert_truffle,0.98,1.0,0.62,3005,assets/world3d/pieces/pl_desert_truffle.glb,world3d,1
+wild plant,pl_ginseng,1.1,1.33,1.21,2352,assets/world3d/pieces/pl_ginseng.glb,world3d,1
+wild plant,pl_morel,0.82,0.79,0.66,2098,assets/world3d/pieces/pl_morel.glb,world3d,1
+wild plant,pl_nightshade,1.33,1.22,0.8,2880,assets/world3d/pieces/pl_nightshade.glb,world3d,1
+wild plant,pl_silk_cocoon,0.9,0.47,1.02,1886,assets/world3d/pieces/pl_silk_cocoon.glb,world3d,1
+wild plant,pl_skunk_cabbage,1.29,1.29,0.86,2974,assets/world3d/pieces/pl_skunk_cabbage.glb,world3d,1
 wild plant,pl_wild_berries,1.57,1.5,0.85,3038,assets/world3d/pieces/pl_wild_berries.glb,world3d,1

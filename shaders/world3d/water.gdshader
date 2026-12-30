@@ -18,6 +18,10 @@ uniform float sea = 0.0;  // 1 = the open sea out of sea_waves.png and sea_foam.
 uniform sampler2D sea_waves : filter_linear_mipmap_anisotropic, repeat_enable;  // how steep, how high, where the crests fold over
 uniform sampler2D sea_foam : filter_linear_mipmap_anisotropic, repeat_enable;  // lace, bubbles, clouds, strips
 uniform float still = 0.0;  // 1 = the open water here is a pond or a lake among trees: hardly a wave, no surf, clear down to its bed by the bank, green and calm in the middle (S4-07)
+uniform vec3 pond_near = vec3(0.052, 0.150, 0.098);  // the still water's own look (Water3D.POND): its colour where it is thin, where it is deep,
+uniform vec3 pond_far = vec3(0.007, 0.056, 0.060);
+uniform vec4 pond_how = vec4(1.9, 1.7, 0.16, 0.42);  // how fast it hides its bed as it gets deeper, and towards the middle; how much it hides at the least; duckweed
+uniform vec4 pond_light = vec4(1.0, 1.0, 1.0, 1.0);  // ruffled patches, the sky in it, the sun's net on the bed, waves
 uniform float spring = 0.0;  // 1 = an oasis: clear and turquoise (S5-05)
 uniform int only = 0;  // 0: wherever the ground is lower, 1: at clear water, 2: at bog water
 uniform vec2 origin;
@@ -151,6 +155,10 @@ void fragment() {
 				+ WAY4 * cos(dot(q, WAY4) * 9.1 + TIME * 2.60) * 0.040;
 		swell *= big * (0.55 + 0.9 * texture(noise, c * 0.021 + flow * TIME * 0.01).g);
 		lean = lean * mix(0.30, 0.42, still) + swell * mix(1.5, 0.22, still);
+		lean *= mix(1.0, mix(pond_light.w, 1.0, spring), still);
+		if (still * (1.0 - spring) > 0.01) {  // a pond: a breath of wind, no more
+			lean += (texture(sea_waves, c / 5.6 - vec2(0.80, 0.60) * TIME * 0.010).rg - 0.5 + (texture(sea_waves, c.yx / 2.3 + TIME * 0.012).gr - 0.5) * 0.5) * 0.42 * pond_light.w * still * (1.0 - spring);
+		}
 		n = normalize(vec3(lean.x, 1.0, lean.y));
 	}
 	float out_ = 0.0;  // how far out: 0 at the shore, 1 where nothing but water is about
@@ -173,9 +181,9 @@ void fragment() {
 	}
 	float thick = 1.0 - exp(-deep * murk);
 	if (open_water) {
-		thick = 1.0 - exp(-(deep * mix(1.1, mix(1.9, 2.6, spring), still) + off * off * mix(3.4, mix(1.7, 2.2, spring), still)));
+		thick = 1.0 - exp(-(deep * mix(1.1, mix(pond_how.x, 2.6, spring), still) + off * off * mix(3.4, mix(pond_how.y, 2.2, spring), still)));
 	}
-	vec3 body = mix(mix(shallow, mix(vec3(0.052, 0.150, 0.098), vec3(0.070, 0.235, 0.165), spring), still), mix(deeper, mix(vec3(0.007, 0.056, 0.060), vec3(0.006, 0.070, 0.072), spring), still), smoothstep(0.0, 1.0, thick));
+	vec3 body = mix(mix(shallow, mix(pond_near, vec3(0.070, 0.235, 0.165), spring), still), mix(deeper, mix(pond_far, vec3(0.006, 0.070, 0.072), spring), still), smoothstep(0.0, 1.0, thick));
 	if (sea > 0.5) {  // clear green over the sand, then blue-green, then the deep
 		thick = 1.0 - exp(-(deep * 1.5 + off * off * 0.95 + out_ * out_ * 3.2));
 		body = mix(vec3(0.052, 0.300, 0.262), vec3(0.014, 0.148, 0.182), smoothstep(0.10, 0.62, thick));
@@ -186,7 +194,7 @@ void fragment() {
 	vec3 col = body * (w3_sky * 1.3 + w3_sun * 0.42);
 	float mirror = 0.02 + 0.42 * pow(1.0 - clamp(dot(n, TO_CAMERA), 0.0, 1.0), 2.6);
 	vec3 back = reflect(-TO_CAMERA, n);
-	col += w3_sky * mirror * (1.0 - 0.45 * still) * (0.55 + 1.1 * smoothstep(0.2, 0.9, back.y));
+	col += w3_sky * mirror * (1.0 - 0.45 * still) * mix(1.0, mix(pond_light.y, 1.0, spring), still) * (0.55 + 1.1 * smoothstep(0.2, 0.9, back.y));
 	if (sea > 0.5) {  // the sky in it: hardly any where one looks down into a wave, much on its far side
 		float over = clamp(dot(n, TO_CAMERA), 0.0, 1.0);
 		col -= w3_sky * mirror * (0.55 + 1.1 * smoothstep(0.2, 0.9, back.y));
@@ -199,7 +207,7 @@ void fragment() {
 		col += (w3_sky * 0.45 + w3_sun * 0.12) * peak * 0.17 * off * (1.0 - still);
 		if (still > 0.0) {  // calm: only broad soft patches where a breath of wind has ruffled it
 			float breath = smoothstep(0.35, 0.65, textureLod(noise, c * 0.028 + flow * TIME * 0.012, 2.0).r);
-			col += (w3_sky * vec3(0.007, 0.014, 0.015) + w3_sun * vec3(0.002, 0.005, 0.005)) * breath * thick * still * (1.0 - 0.6 * spring);
+			col += (w3_sky * vec3(0.007, 0.014, 0.015) + w3_sun * vec3(0.002, 0.005, 0.005)) * breath * thick * still * mix(pond_light.x, 0.4, spring);
 			col *= 1.0 - still * 0.45 * smoothstep(0.07, 0.0, deep);  // the wet rim under the bank
 		}
 	}
@@ -207,7 +215,7 @@ void fragment() {
 	if (sea > 0.5) {
 		glint = smoothstep(0.86, 0.985, dot(back, normalize(-w3_sun_dir + vec3(0.0, 0.25, 0.0)))) * smoothstep(0.52, 0.72, texture(sea_foam, c / 1.9 + flow * TIME * 0.09).b * 0.55 + texture(sea_waves, c / 0.9 - flow * TIME * 0.12).b * 0.45) * 0.55;
 	}
-	col += w3_sun * glint * 0.8;
+	col += w3_sun * glint * 0.8 * mix(1.0, mix(pond_light.y, 1.0, spring), still);
 	col += texture(w3_grid, (at.xz + lean * 1.5 - w3_grid_rect.xy) * w3_grid_rect.z).rgb * w3_grid_rect.w * lamps * (open_water ? 0.10 + 0.45 * exp(-thick * 3.0) : 1.0);  // (deep water is no floor: a lamp shows on the bed near the shore, farther out only as broken pictures)
 	if (glimmers > 0.0) {  // broken pictures of the lights on the far side, on the crests that lean to them
 		vec2 m = at.xz - vec2(0.7071) * 1.5 + lean * 2.0;
@@ -275,11 +283,15 @@ void fragment() {
 		float c1 = texture(noise, c * 0.62 + flow * TIME * 0.16).r - 0.5;  // the sun through the waves, on the bed
 		float c2 = texture(noise, c.yx * 0.57 - flow * TIME * 0.13).r - 0.5;
 		float net = pow(max(1.0 - abs(c1 + c2) * 5.0, 0.0), 3.0);
-		col += w3_sun * vec3(0.10, 0.13, 0.10) * net * exp(-thick * 3.2) * smoothstep(0.02, 0.15, deep);
+		if (still * (1.0 - spring) > 0.01) {
+			vec2 q = c + vec2(sin(c.y * 1.1 + TIME * 0.5), sin(c.x * 1.3 - TIME * 0.4)) * 0.10;
+			net = mix(net, 0.75 * texture(sea_foam, q / 7.0 + TIME * 0.004).r + 0.45 * texture(sea_foam, q.yx / 4.6 - TIME * 0.005).r, still * (1.0 - spring));
+		}
+		col += w3_sun * vec3(0.10, 0.13, 0.10) * net * exp(-thick * mix(3.2, 2.7, still * (1.0 - spring))) * smoothstep(0.02, 0.15, deep) * mix(1.0, mix(pond_light.z, 1.0, spring), still);
 	}
 	col = mix(col, vec3(0.62, 0.68, 0.68) * (w3_sky + w3_sun * 0.55), foam);
 	float mat_ = 0.0;
-	float weeds = weed + still * (0.42 - 0.10 * spring) * smoothstep(0.42, 0.14, off) * float(open_water);
+	float weeds = weed + still * mix(pond_how.w, 0.32, spring) * smoothstep(0.42, 0.14, off) * float(open_water);
 	if (weeds > 0.0) {  // rafts of small leaves; a step pushes them apart
 		float raft = texture(noise, c * 0.045 + flow * TIME * 0.004).r * 0.65 + texture(noise, c.yx * 0.17).r * 0.35 - crest * 0.35;
 		float leafs = texture(noise, c * 2.6).r;
@@ -306,7 +318,7 @@ void fragment() {
 	}
 	ALBEDO = vec3(0.0);
 	EMISSION = col;
-	ALPHA = clamp(max(mix(mix(0.10, mix(0.16, 0.34, spring), still * float(open_water)), open_water ? 0.97 : 0.84, thick), max(max(foam * 0.8, mat_), black * 0.90)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
+	ALPHA = clamp(max(mix(mix(0.10, mix(pond_how.z, 0.34, spring), still * float(open_water)), open_water ? 0.97 : 0.84, thick), max(max(foam * 0.8, mat_), black * 0.90)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
 	ROUGHNESS = 1.0;
 }
 void light() {

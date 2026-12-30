@@ -88,5 +88,13 @@
 	"st_burnt_wall": {"size": [1.94, 1.43, 1.65], "array": "models_home"},
 	"st_maw_step": {"size": [1.72, 0.35, 0.81], "array": "models_home"},
 	"wo_shrine": {"size": [1.27, 2.0, 1.22], "array": "models_wayside"},
-	"wo_milestone": {"size": [0.83, 1.16, 0.76], "array": "models_wayside"}
+	"wo_milestone": {"size": [0.83, 1.16, 0.76], "array": "models_wayside"},
+	"cp_palisade": {"size": [2.15, 2.18, 0.29], "array": "library"},
+	"cp_barrier": {"size": [1.9, 1.18, 1.09], "array": "library"},
+	"cp_lookout": {"size": [2.71, 5.4, 2.89], "array": "library"},
+	"cp_pot": {"size": [1.42, 1.83, 1.23], "array": "library"},
+	"cp_log_seat": {"size": [1.5, 0.31, 0.36], "array": "library"},
+	"cp_bedroll": {"size": [1.87, 0.29, 1.0], "array": "library"},
+	"cp_banner": {"size": [1.54, 3.25, 0.26], "array": "library"},
+	"cp_skull_pole": {"size": [0.82, 2.22, 0.23], "array": "library"}
 }

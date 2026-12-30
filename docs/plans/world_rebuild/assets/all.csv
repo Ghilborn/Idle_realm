@@ -2151,6 +2151,14 @@ shop sign,sign_weaver,0.12,0.91,0.8,736,assets/world3d/kit/sign_weaver.glb,world
 source file,Market Stall - Empty,0.96,0.88,0.78,73738,assets/models/market/Market Stall - Empty.glb,world3d,0
 source file,Market Stall - Items,1.0,0.97,0.28,10024,assets/models/market/Market Stall - Items.glb,world3d,0
 source file,Market Stall 2 - Empty,0.88,0.99,0.5,256034,assets/models/market/Market Stall 2 - Empty.glb,world3d,0
+"street, yard and wild",cp_banner,1.06,0.25,3.1,560,assets/world3d/pieces/cp_banner.glb,world3d,1
+"street, yard and wild",cp_barrier,1.9,1.09,1.18,1019,assets/world3d/pieces/cp_barrier.glb,world3d,1
+"street, yard and wild",cp_bedroll,1.87,1,0.29,456,assets/world3d/pieces/cp_bedroll.glb,world3d,1
+"street, yard and wild",cp_log_seat,1.5,0.36,0.31,392,assets/world3d/pieces/cp_log_seat.glb,world3d,1
+"street, yard and wild",cp_lookout,2.18,2.65,4.37,2331,assets/world3d/pieces/cp_lookout.glb,world3d,1
+"street, yard and wild",cp_palisade,2.15,0.29,2.18,1052,assets/world3d/pieces/cp_palisade.glb,world3d,1
+"street, yard and wild",cp_pot,1.42,1.23,1.83,936,assets/world3d/pieces/cp_pot.glb,world3d,1
+"street, yard and wild",cp_skull_pole,0.82,0.23,2.22,527,assets/world3d/pieces/cp_skull_pole.glb,world3d,1
 "street, yard and wild",st_barrow,1.86,0.67,0.86,2730,assets/world3d/pieces/st_barrow.glb,world3d,3
 "street, yard and wild",st_barrow_lo,1.86,0.68,0.85,598,assets/world3d/pieces/st_barrow_lo.glb,world3d,0
 "street, yard and wild",st_bench,1.5,0.56,0.95,1396,assets/world3d/pieces/st_bench.glb,world3d,2

@@ -48,8 +48,7 @@
      {"tag": "chest", "cell": [10, 5], "size": [1, 1], "facing": "N", "at": [10.1, 5.25]},
      {"tag": "carpet", "cell": [8, 3], "size": [2, 1], "facing": "S"},
      {"tag": "table", "cell": [1, 8], "size": [1, 1], "facing": "S"},
-     {"tag": "chair", "cell": [1, 7], "size": [1, 1], "facing": "S", "role": "seat", "at": [1.48, 7.87]},
-     {"tag": "chair", "cell": [2, 8], "size": [1, 1], "facing": "W", "role": "seat", "at": [2.13, 8.54]},
+     {"tag": "chair", "cell": [1, 7], "size": [1, 1], "facing": "S", "role": "seat", "at": [1.42, 7.92]},
      {"tag": "weapon_rack", "cell": [0, 8], "size": [1, 1], "facing": "E", "at": [0.72, 8.45]},
      {"tag": "brazier", "cell": [4, 7], "size": [1, 1], "facing": "S", "at": [4.72, 7.35]},
      {"tag": "pew", "cell": [4, 8], "size": [1, 2], "facing": "W", "role": "seat", "at": [4.95, 9.05]},
@@ -81,7 +80,7 @@
   {"kind": "chimney_smoke", "at": [9.9, 4.95, 0.95]}
  ],
  "props": [
-  {"slot": "table_top", "at": [1.5, 0.775, 8.55], "room": 0.27}
+  {"slot": "table_top", "at": [1.4, 0.775, 8.6], "room": 0.27}
  ],
  "sign": [1.35, 2.3, 11.55],
  "focal": [2.4, 1.9, 4.9]

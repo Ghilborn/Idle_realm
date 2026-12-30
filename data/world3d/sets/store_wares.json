@@ -38,7 +38,7 @@
      {"tag": "crate", "cell": [4, 7], "size": [2, 1], "facing": "N", "at": [5.12, 8.02]},
      {"tag": "sack", "cell": [9, 7], "size": [1, 1], "facing": "N", "at": [9.62, 8.02]},
      {"tag": "basket", "cell": [10, 7], "size": [1, 1], "facing": "N"},
-     {"tag": "shelf", "cell": [2, 0], "size": [2, 1], "facing": "S", "at": [3.02, 0.8]},
+     {"tag": "shelf", "cell": [3, 0], "size": [1, 1], "facing": "S", "at": [3.74, 0.8]},
      {"tag": "crate", "cell": [1, 4], "size": [1, 1], "facing": "N", "at": [1.35, 4.98]},
      {"tag": "barrel", "cell": [2, 4], "size": [1, 1], "facing": "S"},
      {"tag": "sack", "cell": [0, 3], "size": [1, 1], "facing": "E"},

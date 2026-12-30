@@ -126,7 +126,7 @@ def store(S):
         bale(4.92, 0, 6.02, (.98, .60, .72), (.95, .80, .58), 3), bale(5.92, 0, 6.05, (.84, .52, .70), (.74, .84, .86), -5), bale(5.36, .60, 6.02, (.86, .44, .64), (1.06, .70, .52), 6)
         S.piece('crate', (4, 5), (3, 1), 'N')
         # the table of wares: brass, silk, a carpet over it
-        own(S, 'home_clothes_table', 8.35, 5.72, 'N', scale=.98)
+        own(S, 'home_wear_coat_table', 8.35, 5.72, 'N', scale=.96, tag='table')
         own(S, 'fine_chest_open', 11.20, 5.82, 'N', scale=.98), own(S, 'home_jewel_case', 12.62, 5.86, 'N', scale=.90)
         bring('home_saddle', 13.92, 0, 5.62, -60, 1.0, wear=M.leather.tinted(1.10, .60, .42)), S.piece('saddle', (13, 5), (1, 1), 'W')
     with part('in_props'):

@@ -45,7 +45,7 @@ def ward(S, g):
         for x in (4.62, 6.62):
             place('home_folding_screen', x, 0, 1.30, 'E', WHITE, scale=1.0)
         sickbed(S, (0, 4), (2, 1), 1.30, 4.62, 'E')
-        own(S, 'home_washstand', 8.65, .85, scale=.80), own(S, 'home_folding_screen', 1.4, 3.55, 'S', scale=1.0, tint=WHITE, plan=False)
+        own(S, 'home_washstand', 8.65, .85, scale=.80)
         own(S, 'home_dining_table', 7.95, 5.62, 'S', scale=1.0), own(S, 'fine_brazier', .85, 5.55, scale=.9)
     with part('in_props'):
         bandages(7.4, .84, 5.6), place('jug', 8.2, .84, 5.5), place('bowl', 7.95, .84, 5.75), place('bottle_wicker', 8.55, .84, 5.6)

@@ -10,7 +10,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 D, LIB = os.path.join(ROOT, 'build', 'world3d', 'models'), os.path.join(ROOT, 'assets', 'world3d', 'library', 'models_home')
 LAYERS = {'arms_b': (16, ('suit_plate', 'suit_leather', 'armour_table', 'shield_wall', 'axe_wall', 'bow_wall')),
-          'arms_c': (17, ('blade_wall', 'spear_wall', 'weapon_rack', 'sword_table', 'bow_table', 'quiver'))}
+          'arms_c': (17, ('blade_wall', 'spear_wall', 'weapon_rack', 'sword_table', 'bow_table', 'quiver')),
+          'clothes_a': (18, ('wear_gown_table', 'wear_coat_table', 'armour_flat'))}                                   # fine/clothes.py
+if '--' in sys.argv:                                               # only these:  ... arms_in.py -- clothes_a
+    LAYERS = {t: LAYERS[t] for t in sys.argv[sys.argv.index('--') + 1:]}
 
 
 def read(path):
@@ -47,7 +50,7 @@ for end, file in (('col', '_albedo.png'), ('nrm', '_nrm.png')):
     open(LIB + file + '.import', 'w', newline='\n').write(re.sub(r'slices/vertical=\d+', 'slices/vertical=5', s))
 for t, (l, names) in LAYERS.items():
     for n in names:
-        n = 't2_' + n
+        n = n if n.startswith('wear_') else 't2_' + n
         with bpy.data.libraries.load(os.path.join(D, n + '.blend')) as (_, b):
             b.objects = [n]
         o = b.objects[0]

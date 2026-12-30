@@ -75,7 +75,7 @@ def make(plan, preview):
     S.room('animal_pens', (1, 1, 4, 3)), S.room('threshing_floor', 'auto', public=True)
     st.earth((F, F, W - .28, ZB - .02), (XA + F, ZB - .02, W - .28, D))
     g.inside(look='barn')
-    st.row(S, 'S', (F, 2.48, 4.66), down=1, blanket=1, cloth=st.RED, ends=(False, False))
+    st.row(S, 'S', (F, 2.48, 4.66), down=1, blanket=1, cloth=st.RED, ends=(False, False), first='trough')
     with part('in_furniture'):
         swung(lambda: fa.stall_side(F + .02, 3.80, 0), lambda a, h, b: (4.66 - b, h, a))
     st.loft(S, 4.82, 7.75, 8.12), work(S)

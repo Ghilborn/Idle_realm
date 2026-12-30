@@ -51,15 +51,35 @@ def tub(S, cell, x, z, n=5):
             fish(x + R.uniform(-.16, .16), .325, z + R.uniform(-.14, .14), .30, R.uniform(0, 360))
 
 
-GUTS, BLOOD, WET = M.cloth.tinted(1.15, .42, .40), M.marble.tinted(.42, .10, .08), M.marble.tinted(.07, .095, .115)
+GUTS, BLOOD, WET = M.cloth.tinted(1.15, .42, .40), M.glass.tinted(.42, .08, .06), M.glass.tinted(.24, .165, .205)
 
 
 def splash(x, z, r, mat=WET, h=.022, seed=0):
-    """A puddle: a flat blot with a soft uneven edge; on the floor the stones round it are damp."""
-    n = 20
-    ring = lambda k, d: [(r * k + d) * (1 + .13 * math.sin(2 * math.tau * i / n + seed) + .07 * math.sin(3 * math.tau * i / n + 2 * seed)) for i in range(n)]
-    for q, m, y in (((ring(1.12, .05), M.marble.tinted(.19, .195, .20), h - .003),) if h < .05 and mat is WET else ()) + ((ring(1.0, 0), mat, h),):
-        flat([(x + q[i] * math.cos(math.tau * i / n), y, z - .72 * q[i] * math.sin(math.tau * i / n)) for i in range(n)], m)
+    """A puddle of standing water: dark and smooth as glass, three blots run into one, no rim round it (that looked like a rug, the owner, 30 December).
+    What makes it wet is what it mirrors: the lamp, as bars of warm light broken by ripples below one another, and the pale wall along its far side.
+    The game draws glass that lies flat as wet ground (set_lit.gdshader, puddle)."""
+    n = 40
+    lob = [(0, 0, 1.0)] + [(.72 * math.cos(seed * 2.1 + j * 2.5), .72 * math.sin(seed * 2.1 + j * 2.5), .60 - .12 * j) for j in range(2)]
+    def rim(a):                                                              # the outline in the direction a: as far as the farthest of the three blots
+        best = 0
+        for u, v, q in lob:
+            b = u * math.cos(a) + v * math.sin(a)
+            t = b * b - (u * u + v * v - q * q)
+            best = max(best, b + math.sqrt(t)) if t > 0 else best
+        return r * .82 * best * (1 + .04 * math.sin(5 * a + seed))
+    at = lambda a, k, y: (x + k * rim(a) * math.cos(a), y, z - k * rim(a) * math.sin(a))
+    flat([at(math.tau * i / n, 1.0, h) for i in range(n)], mat)
+    if r < .16 or mat is not WET or h > .3:
+        return
+    c, pale = math.sqrt(.5), M.glass.tinted(1.05, .72, .86)
+    def bar(u, v, half, thick, m):                                           # u to the right, v towards the viewer, as the picture shows them; pointed at both ends
+        p = [(u - half, v), (u - half * .4, v + thick), (u + half * .5, v + thick * .8), (u + half, v), (u + half * .4, v - thick), (u - half * .5, v - thick * .8)]
+        flat([(x + r * (a + b) * c, h + .004, z + r * (b - a) * c) for a, b in p], m)
+    for u, v, half in ((-.12, -.62, .34), (.10, -.50, .22), (.34, .42, .16), (-.36, .30, .13)):
+        bar(u, v, half, .028, pale)
+    if r > .3:
+        for i, half in enumerate((.09, .20, .25, .19, .11, .05)):
+            bar(.02 + .03 * (-1) ** i, -.34 + i * .125, half, .020, glow('B', level=.22, tint=(1.0, .82, .55)))
 
 
 def guts(x, h, z, s=1.0, turn=0):
@@ -100,7 +120,7 @@ def cleaning(S):
     own(S, 'fine_bucket', 8.35, 1.60, plan=False), own(S, 'fine_bucket', 9.38, 1.66, plan=False)
     lathe([(0, 0), (.125, 0)], (8.35, .40, 1.60), BLOOD, 10), guts(8.35, .40, 1.60, .85, 20), guts(8.38, .43, 1.56, .6, 200)       # the waste
     lathe([(0, 0), (.125, 0)], (9.38, .40, 1.66), WET, 10)                                # water to rinse with
-    for x, z, r, m, s in ((8.85, 1.95, .42, WET, .3), (9.45, 2.35, .24, WET, 1.7), (8.25, 2.42, .26, WET, 2.9), (9.95, 1.75, .17, WET, 4.1), (8.72, 1.66, .13, BLOOD, 5.0), (8.80, 2.95, .15, WET, .9), (7.95, 6.40, .30, WET, 2.2), (9.45, 5.95, .28, WET, 3.3), (6.6, 1.80, .24, WET, 4.4)):
+    for x, z, r, m, s in ((8.90, 2.10, .52, WET, .3), (7.35, 1.98, .40, WET, 2.9), (9.92, 2.62, .19, WET, 4.1), (8.72, 1.74, .15, BLOOD, 5.0), (8.02, 2.92, .17, WET, .9), (7.95, 6.30, .42, WET, 2.2), (6.05, 1.75, .18, WET, 4.4)):
         splash(x, z, r, m, .020 + (.004 if m is BLOOD else 0), s)
     guts(8.92, .026, 1.80, .8, 75), guts(8.02, .026, 1.95, .6, 10)
 

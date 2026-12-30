@@ -1,0 +1,71 @@
+{
+ "types": ["barn"],
+ "size": [16, 9],
+ "stories": 1,
+ "storey": 3.2,
+ "height": 9.0,
+ "res": 1536,
+ "solid": [
+  "################",
+  "#..........#...#",
+  "#..........#...#",
+  "#..........#...#",
+  "#..........#...#",
+  "#..............#",
+  "#..........#...#",
+  "#..........#...#",
+  "########.#######"
+ ],
+ "front": {
+  "door": [8, 8],
+  "inside": [8, 7],
+  "floors": [
+   {"rooms": [
+     {"type": "granary", "cells": [[12, 1], [13, 1], [14, 1], [12, 2], [13, 2], [14, 2], [12, 3], [13, 3], [14, 3], [12, 4], [13, 4], [14, 4], [12, 5], [13, 5], [14, 5], [12, 6], [13, 6], [14, 6], [12, 7], [13, 7], [14, 7]]},
+     {"type": "animal_pens", "cells": [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4], [3, 4], [1, 5], [2, 5], [3, 5], [1, 6], [2, 6], [3, 6]]},
+     {"type": "threshing_floor", "cells": "auto", "public": true}], "doors": [{"cell": [11, 5], "to": [12, 5]}], "furniture": [
+     {"tag": "trough", "cell": [0, 0], "size": [4, 2], "facing": "E"},
+     {"tag": "stall", "cell": [0, 2], "size": [4, 2], "facing": "E"},
+     {"tag": "ladder", "cell": [7, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "pen", "cell": [0, 5], "size": [4, 3], "facing": "E"},
+     {"tag": "hay", "cell": [4, 0], "size": [2, 1], "facing": "S"},
+     {"tag": "barrel", "cell": [6, 0], "size": [1, 1], "facing": "S", "at": [6.92, 0.74]},
+     {"tag": "table", "cell": [8, 0], "size": [2, 1], "facing": "S"},
+     {"tag": "grindstone", "cell": [10, 0], "size": [1, 1], "facing": "W"},
+     {"tag": "plough", "cell": [7, 5], "size": [2, 1], "facing": "S"},
+     {"tag": "cart", "cell": [4, 7], "size": [2, 1], "facing": "N"},
+     {"tag": "hay", "cell": [10, 6], "size": [1, 2], "facing": "W"},
+     {"tag": "grain", "cell": [6, 4], "size": [1, 1], "facing": "E"},
+     {"tag": "barrel", "cell": [12, 0], "size": [1, 1], "facing": "S", "at": [12.35, 0.74]},
+     {"tag": "barrel", "cell": [13, 0], "size": [1, 1], "facing": "S", "at": [13.15, 0.72]},
+     {"tag": "shelf", "cell": [14, 0], "size": [1, 1], "facing": "S", "at": [14.25, 0.78]},
+     {"tag": "sack", "cell": [14, 2], "size": [1, 1], "facing": "W", "at": [14.55, 2.35]},
+     {"tag": "crate", "cell": [14, 3], "size": [1, 2], "facing": "W", "at": [14.55, 4.25]},
+     {"tag": "barrel", "cell": [14, 6], "size": [1, 1], "facing": "S", "at": [14.62, 6.05]},
+     {"tag": "barrel", "cell": [12, 2], "size": [1, 1], "facing": "S"},
+     {"tag": "sack", "cell": [12, 6], "size": [1, 1], "facing": "N"}]}]
+ },
+ "since": 9,
+ "waits": true,
+ "skins": {},
+ "dress": ["poor", "common", "rich"],
+ "lamps": [
+  {"group": "A", "at": [7.55, 1.6, 2.02], "colour": "ffc480", "power": 3.0, "flicker": 0.16},
+  {"group": "B", "at": [9.65, 1.24, 0.62], "colour": "ffc480", "power": 0.18, "flicker": 0.05},
+  {"group": "B", "at": [7.75, 2.37, 0.59], "colour": "ffc480", "power": 0.34, "flicker": 0.05},
+  {"group": "B", "at": [0.69, 2.37, 4.74], "colour": "ffc480", "power": 0.34, "flicker": 0.05},
+  {"group": "B", "at": [11.1, 2.22, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
+  {"group": "B", "at": [13.7, 2.32, 0.59], "colour": "ffc480", "power": 0.36, "flicker": 0.05},
+  {"group": "B", "at": [12.03, 2.12, 4.25], "colour": "ffc480", "power": 0.3, "flicker": 0.05},
+  {"group": "B", "at": [5.9, 1.83, 9.34], "colour": "ffc480", "power": 0.78, "flicker": 0.05}
+ ],
+ "spills": [
+  {"at": [8.0, 0.5, 8.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
+ ],
+ "fx": [
+  {"kind": "candle", "at": [9.65, 1.08, 0.62]}
+ ],
+ "props": [],
+ "sign": null,
+ "focal": [7.55, 1.72, 2.02]
+}

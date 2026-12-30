@@ -46,7 +46,7 @@ def shop(S, g):
         S.piece('shelf', (4, 0), (2, 1), 'S')
         own(S, 'sn_counter_2', 5.02, 3.50), S.floors[0]['furniture'][-1].update(staff=[4, 2])
         own(S, 'home_mirror', .86, 3.42, 'E', scale=1.06), f.chair(S, (1, 4), 'E', 0, 0, off=(-.5, .12)), own(S, 'home_folding_screen', .82, 5.52, 'E', scale=1.08)
-        own(S, 'home_clothes_table', 2.25, 6.62, 'S', scale=1.10, tint=(1.7, 1.45, 1.4)), own(S, 'home_clothes_table', 4.95, 6.62, 'S', scale=1.10, tint=(1.5, 1.7, 2.0))
+        own(S, 'home_wear_gown_table', 2.02, 6.62, 'S', tag='table'), own(S, 'home_wear_coat_table', 4.95, 6.62, 'S', tag='table')
         own(S, 'home_dress_form', .80, 7.80, 'E', scale=1.05), own(S, 'home_dress_form', 6.0, 7.62, 'S', scale=1.05, tint=(.75, 1.5, 3.2))
         own(S, 'fine_chest_shut', 6.12, 5.58, 'W', scale=.9)
     with part('in_props'):

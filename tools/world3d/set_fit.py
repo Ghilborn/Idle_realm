@@ -63,7 +63,8 @@ def main():
                 todo += [(q[0] + a, q[1] + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
         name = lambda r: next((q['type'] for q in fl['rooms'] if q['cells'] != 'auto' and any(rooms.get(tuple(c)) == r for c in q['cells'])), 'room %d' % r)
         if slabs:
-            bad += ['OPEN floor %d: %s and %s' % (n, name(a), name(b)) for a, b in hits]
+            same = lambda a, b: any(len({a, b} & {rooms.get(tuple(c)) for c in q['cells']}) == 2 for q in fl['rooms'] if q['cells'] != 'auto')     # one named room with a fenced ring in it
+            bad += ['OPEN floor %d: %s and %s' % (n, name(a), name(b)) for a, b in hits if not same(a, b)]
         # the things of this floor
         T = []
         for part, fn, what, src, line, lo, hi in fit['things']:

@@ -6,7 +6,7 @@ three stalls stand along the west wall, tack room and feed room lie across the e
   1   b . . . . # . . . #         b bench to mend at
   2   . . . . . # . . a #         a sacks
   3   . . . . . # . . . #
-  4   # # # D # # # D # #
+  4   # # # # D # # D # #
   5   E E E E . . . . T #         E horse stalls   T trough
   6   E E E E . . . . . #
   7   E E E E . . . . b #         b barrels
@@ -68,14 +68,14 @@ def aisle(S):
     with part('in_furniture'):
         bring('out_hay_bale', 1.95, 0, 12.15, -5, .90, wear=st.HAY), bring('out_hay_bale', 1.35, .58, 12.16, 6, .88, wear=st.HAY)
     with part('in_props'):
-        fa.hay_fork((5.40, 0, 5.30), (5.62, 1.66, 4.92)), place('fine_broom', 4.55, 0, 4.95, 0)
-        place('fine_bucket', 4.35, 0, 6.62, 30), place('fine_bucket', 4.38, 0, 11.10, 80), f.sack(S, at=(8.35, 9.35), s=.95, plan=False), bring('out_rope_bundle', 6.45, 0, 5.15, 20, .72)
+        fa.hay_fork((5.55, 0, 5.30), (5.70, 1.66, 4.80)), place('fine_broom', 9.32, 0, 4.96, 0)
+        place('fine_bucket', 4.35, 0, 6.62, 30), place('fine_bucket', 4.38, 0, 11.10, 80), f.sack(S, at=(8.95, 10.55), s=.95, plan=False), bring('out_rope_bundle', 6.45, 0, 5.15, 20, .72)
         fa.litter(6.2, 9.2, 1.5, 1.2, n=22), fa.litter(5.6, 6.4, 1.1, .8, n=16)
         place('books', 8.72, .80, 8.38, 100), c.candle(S, 8.70, .80, 8.92, 26)
         # the lantern over the aisle, on an iron arm from the wall of the feed room
         beam((6.10, 2.42, 4.74), (6.10, 2.42, 5.72), .07, .08, M.iron, sag=0), beam((6.10, 1.98, 4.76), (6.10, 2.38, 5.30), .05, .05, M.iron, sag=0)
         c.lantern(S, 6.10, 1.84, 5.66, 300, 1.35, group='A', hang=.35)
-        bring('sn_horseshoes', 5.35, 1.45, 4.98, 0, 1.0)
+        bring('sn_horseshoes', 5.45, 1.45, 4.80, 0, .9)
         for z in (7.16, 9.34):
             o.wall_lamp(S, 'x', F + .10, z, 2.10, 32)
         o.wall_lamp(S, 'x', F + .10, 12.0, 1.95, 30)
@@ -96,8 +96,8 @@ def make(plan, preview):
     S.info['since'], S.info['waits'], S.info['logs'] = 9, True, True
     S.focal, S.view = [6.10, 1.84, 5.66], [5.6, .8, 6.6]
     g = House(S, W, D, ZB=0, wing=(0, XB), H=H, roof='shingle', tint=st.SHINGLE, wall='log', wood=st.LOGS, stone=st.STONE, gable='boards', pitch=.90, door=(5.5, 'wing'), door_h=3.02, shutter=None)
-    g.wall('z', 4, 0, 4, 3, look='stable'), g.wall('z', 4, 5, 8, 7, look='stable'), g.wall('x', 5, 0, 3, look='stable')
-    S.room('tack_room', (1, 1, 4, 3)), S.room('storeroom', (6, 1, 8, 3)), S.room('stalls', (1, 5, 8, 11), public=True)
+    g.wall('z', 4, 0, 4, 4, look='stable'), g.wall('z', 4, 5, 8, 7, look='stable'), g.wall('x', 5, 0, 3, look='stable')
+    S.room('tack_room', (1, 1, 4, 3)), S.room('storeroom', (6, 1, 8, 3)), S.room('office', (7, 8, 8, 9)), S.room('stalls', 'auto', public=True)
     st.earth((F, 4.96, XB - .28, D), (5.76, F, XB - .28, 4.96))
     with part('in_floor'):
         planks(F, F, 5.46, 4.46, .02, M.planks_old.tinted(1.02, .80, .60), .26)

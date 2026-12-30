@@ -5,7 +5,7 @@ from .core import BUILD, R, add, material
 from .build import turned
 
 FACING = {'S': 0, 'E': 90, 'N': 180, 'W': 270}
-LIFT = {'home_t2_suit_plate': (2.0, 1.95, 1.9), 'home_t2_suit_leather': (1.7, 1.6, 1.5), 'home_t2_armour_table': (2.0, 1.95, 1.9), 'home_t2_shield_wall': (1.35, 1.35, 1.35),
+LIFT = {'home_t2_suit_plate': (2.0, 1.95, 1.9), 'home_t2_suit_leather': (1.7, 1.6, 1.5), 'home_t2_armour_table': (2.0, 1.95, 1.9), 'home_t2_armour_flat': (2.0, 1.95, 1.9), 'home_wear_gown_table': (1.6, 1.55, 1.5), 'home_wear_coat_table': (1.45, 1.4, 1.35), 'home_t2_shield_wall': (1.35, 1.35, 1.35),
         'home_t2_bow_table': (1.75, 1.7, 1.6), 'home_t2_bow_wall': (1.7, 1.6, 1.5), 'home_t2_quiver': (1.6, 1.6, 1.6)}  # (dark plates and leather would be black in lamplight)
 TWIN = {'models_in': '_m', 'models_out': '_o', 'models_big': '_b', 'models_fine': '_f', 'models_home': '_h'}
 _have = {}

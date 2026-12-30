@@ -8,7 +8,7 @@ The owner about the refused one: too much in the middle of the room and not agai
   2   a . B B . . # . . . . # . . . #    B the boat on the slip  a anchors, blocks
   3   o . B B . . # w . . . . . . n #    o oars on the wall  w workbench  n nets
   4   o . B B . . . . . . . # . . . #
-  5   . . B B . . # . d d . # b . . #    d the drawing table: her lines
+  5   . . B B . . # . d d . # b . . #    d the drawing table: her lines, clear of the door
   6   . . . . . . # # # # # # # # # #
   7   s . | | . y #      the yard: ribs of a ship, tree trunks, the steam box
  ...
@@ -88,8 +88,8 @@ def slip(S, g):
 def rooms(S, g):
     with part('in_furniture'):
         own(S, 'sn_shelf_jars', 7.35, .80, wear=OAK), own(S, 'sn_seeds', 8.42, .80, wear=OAK, tag='shelf'), own(S, 'home_workbench', 9.70, .82, 'S', scale=(.80, .98, .98))
-        own(S, 'home_map_table', 8.08, 5.50, 'S', scale=.95)
-        f.stool(S, (8, 4), 0, 0, (-.20, -.02)), f.chest(S, (7, 2), 'E', 0, 0, (-.25, .0))
+        own(S, 'home_map_table', 8.95, 5.02, 'S', scale=.88)
+        f.stool(S, (8, 3), 0, 0, (.45, .52)), f.chest(S, (7, 2), 'E', 0, 0, (-.25, .0))
         f.barrel(S, (11, 0), at=(11.55, .82)), f.barrel(S, at=(12.28, .80), s=.95, plan=False), f.barrel(S, at=(11.92, .82), h=.84, s=.85, plan=False), own(S, 'sn_shelf_ropes', 13.55, .80, wear=OAK.tinted(.8, .62, .46), tag='shelf')
         own(S, 'fine_crates', 13.85, 2.65, 'W', scale=.95), own(S, 'fine_chest_shut', 11.45, 4.98, 'E', scale=.95)
         f.barrel(S, (13, 4), at=(13.80, 4.85)), f.barrel(S, at=(13.78, 5.55), s=.94, plan=False)

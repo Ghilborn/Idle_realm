@@ -71,7 +71,7 @@ def earth(*beds):
 
 
 # --- stalls: 2.2 wide and 3.5 deep, for a horse 2.6 long --------------------------------------------------------------------
-def row(S, way, lines, deep=3.80, down=1, blanket=None, cloth=BLUE, ends=(False, True)):
+def row(S, way, lines, deep=3.80, down=1, blanket=None, cloth=BLUE, ends=(False, True), first='stall'):
     """A row of stalls. way 'S': along the north wall, open to the south, lines = the x of their sides; 'E': along the west wall, open to the east, lines = the z.
     down: the stall whose bar is let down. blanket: the side a blanket hangs over. ends: is there a side at the first and at the last line, too, or a wall?
     Where the last stall has neither (the front wall is cut away), its bar rests on a post."""
@@ -96,12 +96,12 @@ def row(S, way, lines, deep=3.80, down=1, blanket=None, cloth=BLUE, ends=(False,
                 fa.litter(m, 2.2, 1.85, 2.9, n=24)
                 swung(lambda: fa.hay_rack(-.66, .66, 0), lambda p, h, q: (m - .30 - q * .72, h, F + .04 + p))
                 bring('out_trough_feed', m + .55, 0, .62, 90, (.62, .78, .72), wear=M.oak.tinted(.86, .68, .52))
-                S.piece('stall', (int(a + .2), 0), (2, 4), 'S')
+                S.piece(first if i == 0 else 'stall', (int(a + .2), 0), (2, 4), 'S')
             else:
                 fa.litter(2.2, m, 2.9, 1.85, n=24)
                 fa.hay_rack(m - .72, m + .72, F + .02)
                 bring('out_trough_feed', .62, 0, m, 0, (.70, .82, .92), wear=M.oak.tinted(.86, .68, .52))
-                S.piece('stall', (0, int(a + .2)), (4, 2), 'E')
+                S.piece(first if i == 0 else 'stall', (0, int(a + .2)), (4, 2), 'E')
             if i != down:
                 beam(put(a + .08, .98, deep - .04), put(b - .08, .98, deep - .04), .07, .09, wood, sag=.03)
             else:
@@ -176,7 +176,7 @@ def gate_dress(S, g, w=3.2, lamps=1.3):
         for s in (-1, 1):
             beam((x + s * (w / 2 + .10), -.05, z + .04), (x + s * (w / 2 + .10), h + .10, z + .04), .26, .26, M.beam, sag=0)
         beam((x - w / 2 - .40, h + .14, z + .07), (x + w / 2 + .40, h + .14, z + .07), .30, .28, M.beam)
-        bring('sn_horseshoes', x, h + .30, z + .22, 0, 1.15)
+        bring('sn_horseshoes', x, h - .06, z + .24, 0, 1.0)                     # on the beam: above it is only the eave
         for s in (-1, 1):
             c.lantern(S, x + s * (w / 2 + .50), 1.95, z + .34, 78, lamps, hang=.35, note=s < 0)
     with part('base'):                                                                    # two ruts of worn stone and earth

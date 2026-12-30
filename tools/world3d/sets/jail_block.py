@@ -72,8 +72,8 @@ def warden(S, g):
 
 def guards(S, g):
     with part('in_furniture'):
-        f.small_table(S, (1, 8), 'NE', 0, 0, off=(.0, .05), out=.60), own(S, 'home_t2_weapon_rack', .72, 8.45, 'E', tag='weapon_rack'), own(S, 'fine_brazier', 4.72, 7.35, 'S', scale=1.0)
-        own(S, 'fine_bench', 4.95, 9.05, 'W', scale=.95), f.chest(S, (0, 9), 'E', 0, 0, (.25, .1)), own(S, 'home_t2_suit_plate', 1.0, 7.25, 'E', scale=.92)
+        f.small_table(S, (1, 8), 'N', 0, 0, off=(-.10, .10), out=.60), own(S, 'home_t2_weapon_rack', .72, 8.45, 'E', tag='weapon_rack'), own(S, 'fine_brazier', 4.72, 7.35, 'S', scale=1.0)
+        own(S, 'fine_bench', 4.95, 9.05, 'W', scale=.95), f.chest(S, (0, 9), 'E', 0, 0, (.25, .1)), own(S, 'home_t2_suit_plate', 1.02, 7.18, 'E', scale=.80)
     with part('in_props'):
         hung('home_key_board', 'S', 6.72, 1.95, tint=(1.4, 1.3, 1.2)), hung('home_t2_shield_wall', 'S', 6.72, 4.75, .2)
         hung('home_t2_axe_wall', 'E', F, 8.45, .35), place('mug_full', 1.35, .78, 8.28, 0), place('cards', 1.63, .78, 8.48, 20), c.candle(S, 1.73, .78, 8.20, 28)
@@ -99,7 +99,7 @@ def make(plan, preview):
     S.preview_ = preview
     S.focal, S.view = [2.4, 1.9, 4.9], [5.2, .8, 4.8]
     g = Fort(S, W, D, ASH, tops=(3.35, 3.0), ZB=7, wing=(0, 6), door=(2.5, 'wing'))
-    g.wall('z', 6, 0, 5, 3, look='stone', tint=(1.25, 1.18, 1.08)), g.wall('x', 7, 0, 6, 4, look='stone', tint=(1.25, 1.18, 1.08))
+    g.wall('z', 6, 0, 6, 3, look='stone', tint=(1.25, 1.18, 1.08)), g.wall('x', 7, 0, 6, 4, look='stone', tint=(1.25, 1.18, 1.08))
     S.room('dungeon_cells', (1, 1, 6, 5)), S.room('office', (8, 1, 10, 5)), S.room('guard_room', (1, 7, 4, 9), public=True)
     g.floor('flags', F, F, 7.46, 6.46, (.62, .57, .52)), g.floor('planks', 7.72, F, W - F, 6.72, (.66, .50, .40)), g.floor('flags', F, 6.72, 5.72, D - F, (.74, .66, .58))
     g.inside(look='stone', tint=(1.25, 1.18, 1.08), looks=(('z', 7.7, 12, 'panel', (1.0, .92, .80)),), posts=False)

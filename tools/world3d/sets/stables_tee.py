@@ -31,19 +31,19 @@ LINES = (4.98, 7.12, 9.26, 11.40, 13.54, 15.62)
 def tack(S):
     leather = M.leather.tinted(.95, .66, .46)
     with part('in_furniture'):
-        own(S, 'home_wardrobe', .82, F + .40, 'S', scale=.86, tag='wardrobe')
-        for x, t, w in ((1.95, -8, M.leather.tinted(1.05, .82, .60)), (2.90, 8, leather), (3.85, 14, M.leather.tinted(.60, .42, .32))):
+        own(S, 'home_wardrobe', F + .40, 1.35, 'E', scale=.86, tag='wardrobe')
+        for x, t, w in ((1.75, -8, M.leather.tinted(1.05, .82, .60)), (2.90, 8, leather), (3.85, 14, M.leather.tinted(.60, .42, .32))):
             bring('home_saddle', x, 0, .92, t, .96, wear=w)
         S.piece('saddle_rack', (1, 0), (3, 1), 'S')
-        own(S, 'home_workbench', F + .55, 2.55, 'E', scale=.80, tag='table'), f.stool(S, (1, 2), off=(.15, .05))
-        f.chest(S, (3, 3), 'W', off=(.25, .0)), own(S, 'home_barrel_grain', .75, 5.0, scale=1.0)
+        own(S, 'home_workbench', F + .55, 2.95, 'E', scale=.80, tag='table'), f.stool(S, (1, 3), off=(.15, -.45))
+        f.chest(S, (3, 3), 'W', off=(.25, .0)), own(S, 'sn_shelf_ropes', F + .52, 5.0, 'E', scale=(.72, .92, 1), wear=OAK, tag='shelf')
         place('home_coat_hooks', F + .52, .35, 3.85, 'E', scale=.9), place('home_key_board', 2.4, .42, F + .52, 'S', scale=.95)
     with part('in_props'):
         for i, t in enumerate((.7, 1.0)):
             x = 3.45 + i * .36
             tube([(x, 2.12, F + .10), (x - .05, 1.62, F + .16), (x + .09, 1.40, F + .15), (x + .17, 1.68, F + .16), (x + .07, 2.12, F + .10)], .020, M.leather.tinted(t, t * .7, t * .5), 5)
         c.rug(2.55, 2.75, 1.5, 1.6, tint=(.46, .40, .34), edge=(.30, .22, .15)), place('fine_bucket', 1.55, 0, 5.05, 40)
-        c.candle(S, F + .60, .92, 2.25, 30), o.wall_lamp(S, 'x', F + .06, 1.55, 1.95, 38), o.wall_lamp(S, 'x', F + .06, 4.55, 1.95, 32)
+        c.candle(S, F + .60, .92, 2.65, 30), o.wall_lamp(S, 'x', F + .06, 1.55, 1.95, 38), o.wall_lamp(S, 'x', F + .06, 4.55, 1.95, 32)
 
 
 def aisle(S):
@@ -57,7 +57,7 @@ def aisle(S):
             bring('out_hay_bale', x, h, z, t, .92, wear=st.HAY)
     S.piece('hay', (6, 7), (1, 2), 'E')
     with part('in_props'):
-        fa.hay_fork((6.05, 0, 9.55), (5.42, 1.66, 9.70)), place('fine_broom', 5.62, 0, 6.35, 90)
+        fa.hay_fork((6.05, 0, 9.55), (5.42, 1.66, 9.70)), place('fine_broom', 4.38, 0, .62, 0)
         place('fine_bucket', 6.55, 0, 4.42, 30), place('fine_bucket', 11.10, 0, 4.45, 80), bring('out_rope_bundle', 14.62, 0, 4.80, 20, .72), f.sack(S, at=(10.05, 7.20), s=.92, plan=False)
         fa.litter(8.2, 5.2, 1.4, .7, n=24), fa.litter(12.9, 4.9, 1.3, .5, n=20), fa.litter(7.0, 8.4, .9, 1.2, n=20)
         place('books', 9.85, .80, 7.82, 100), c.candle(S, 9.83, .80, 8.36, 26)
@@ -92,7 +92,7 @@ def make(plan, preview):
     S.focal, S.view = [5.66, 1.84, 4.35], [8.0, .8, 5.0]
     g = House(S, W, D, ZB=ZB, wing=(XA, XB), H=H, roof='shingle', tint=st.SHINGLE, wall='log', wood=st.LOGS, stone=st.STONE, gable='boards', pitch=1.02, wpitch=1.06, door=(8.0, 'wing'), door_h=3.02, shutter=None)
     g.wall('x', 4, 0, 5, 4, look='stable')
-    S.room('tack_room', (1, 1, 3, 5)), S.room('stalls', 'auto', public=True)
+    S.room('tack_room', (1, 1, 3, 5)), S.room('office', (8, 7, 9, 9)), S.room('stalls', 'auto', public=True)
     st.earth((4.76, F, W - .28, ZB - .02), (XA + F, ZB - .02, XB - .28, D))
     with part('in_floor'):
         planks(F, F, 4.46, ZB - .28, .02, M.planks_old.tinted(1.02, .80, .60), .26)

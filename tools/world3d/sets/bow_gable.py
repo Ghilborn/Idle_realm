@@ -55,16 +55,16 @@ def workshop(S, g):
         own(S, 'sn_seeds', 7.02, .80, scale=(.85, 1, 1), wear=OAK, tag='shelf')
         place('archery_target', 9.35, 0, 1.02, 'S', scale=.98), S.piece('target', (8, 0), (2, 1), 'S')
         own(S, 'sn_counter_2', 1.36, 4.32), S.floors[0]['furniture'][-1].update(staff=[1, 3])     # closed at the west wall, the clerk behind it: the middle belongs to the bowyer
-        horse(4.95, 3.15), S.piece('sawhorse', (4, 2), (2, 1), 'S'), f.stool(S, (6, 2), 0, 0, (-.1, .15))
+        horse(4.95, 3.55), S.piece('sawhorse', (4, 3), (2, 1), 'S'), f.stool(S, (6, 3), 0, 0, (-.1, -.05))
         own(S, 'home_wood_table', 7.42, 4.42, 'N', tag='table', scale=(1.05, 1, .9))              # arrows, half made: shafts, heads, feathers
         for i in range(9):
             obox((7.05 + (i % 5) * .035, .84 + .02 * (i // 5), 4.42), (.016, .016, .74), OAK, ry=R.uniform(-3, 3))
         for i in range(7):
             obox((7.62 + R.uniform(-.18, .18), .835, 4.42 + R.uniform(-.2, .2)), (.05, .008, .17), M.cloth.tinted(*((.95, .92, .85), (.80, .25, .20), (.30, .50, .35))[i % 3]), ry=R.uniform(0, 180))
-        f.barrel(S, (3, 4), at=(3.30, 4.95), s=.9)
+        f.barrel(S, (0, 3), at=(.72, 3.28), s=.9)
         for i in range(8):                                                                  # staves of yew, waiting for the knife
             a = math.tau * i / 8
-            staff((3.30 + .13 * math.cos(a), .45, 4.95 + .13 * math.sin(a)), (3.30 + .22 * math.cos(a), 1.72 + .12 * (i % 3), 4.95 + .22 * math.sin(a)), .02, YEW)
+            staff((.72 + .13 * math.cos(a), .45, 3.28 + .13 * math.sin(a)), (.74 + .16 * math.cos(a), 1.72 + .12 * (i % 3), 3.28 + .22 * math.sin(a)), .02, YEW)
         for i in range(3):
             place('home_t2_quiver', 10.42, 0, 3.25 + i * .32, 'W')
         S.piece('quivers', (9, 3), (1, 1), 'W')
@@ -75,7 +75,7 @@ def workshop(S, g):
         for i in range(4):                                                                  # arrows that hit
             staff((9.35 + (-.18, .05, .20, -.02)[i], .98 + (.12, .02, .20, -.16)[i], 1.35), (9.35 + (-.20, .05, .24, -.03)[i], 1.02 + (.12, .02, .20, -.16)[i], 1.92), .010, OAK)
         o.wall_lamp(S, 'z', F, 3.62, 2.0, 30), o.wall_lamp(S, 'z', F, 7.85, 2.0, 32), o.wall_lamp(S, 'x', F, 4.6, 1.9, 28)
-        c.lantern(S, 5.6, 2.05, 3.05, 320, 1.2, group='A', hang=.55), place('coins', 1.2, 1.02, 4.32, 0), c.rug(5.3, 3.15, 2.6, 1.7, tint=(.46, .40, .30), edge=(.30, .24, .15))
+        c.lantern(S, 5.6, 2.05, 3.05, 320, 1.2, group='A', hang=.55), place('coins', 1.2, 1.02, 4.32, 0), c.rug(5.3, 3.55, 2.6, 1.5, tint=(.46, .40, .30), edge=(.30, .24, .15))
         fa.litter(4.9, 3.75, 1.7, .6, n=22, mat=YEW), fa.litter(5.6, 1.85, 1.3, .5, n=12, mat=YEW)
         beam((8.45, .012, 4.75), (10.1, .012, 4.75), .06, .012, M.cloth.tinted(.9, .85, .7), sag=0)    # the line one shoots from
 

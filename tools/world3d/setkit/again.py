@@ -36,6 +36,7 @@ class House:
     def __init__(g, S, W, D, ZB=None, wing=None, H=2.6, roof='slate', tint=None, wall='stone', stone=None, lime=None, wood=None, gable='boards', pitch=1.10, wpitch=None, back=None, door=(2.5, 'wing'), upper=False, shutter=(.50, .60, .60), door_h=2.20):
         """back: no longer used (the rooms upstairs are drawn with level walls, the roof is even on both sides). door: its middle and where: 'wing' or 'main' (the wall that looks south)."""
         g.S, g.W, g.D, g.H, g.DH = S, W, D, H, door_h
+        g.B = H + (upper or 0)                                          # where the roof and its gables begin. upper: the height of a real second storey under it (the scribe's, 30 December), else the rooms lie in the roof
         g.ZB = D if ZB is None else ZB
         g.XA, g.XB = wing or (0, 0)
         g.wing_, g.main_ = bool(wing), g.ZB > 0
@@ -43,7 +44,7 @@ class House:
         g.lay, g.cap, g.sheet = ROOFS[roof](tint)
         fa.BOARD = wood if wood and wall == 'board' else M.oak.tinted(.86, .74, .62)      # gables of the same boards
         g.thatched = roof == 'thatch'
-        g.FOOT, g.RZ = H + .12, g.ZB / 2
+        g.FOOT, g.RZ = g.B + .12, g.ZB / 2
         g.TOP = g.FOOT + pitch * (g.RZ + .48)
         g.BE = g.FOOT                                                   # the eaves at the back: as low as in front, or the gable looks lopsided (the owner, 30 December)
         g.RX, g.HALF, g.GZ = (g.XA + g.XB) / 2, (g.XB - g.XA) / 2 + .48, D + .02
@@ -324,30 +325,37 @@ class House:
 
     def _gable(g, ax, at, a, b, top, mid, tie=2.05, level=.85, win=(1.05, 1.0)):
         if g.gable == 'framed':
-            fa.framed(ax, at, a, b, g.H, top, mid, min(tie, top(mid) - g.H - .7), wall=g.lime)
+            fa.framed(ax, at, a, b, g.B, top, mid, min(tie, top(mid) - g.B - .7), wall=g.lime)
         elif g.gable == 'stone':
             put = k.spots(ax, at)
             n = max(4, round((b - a) / .4))
             us = [a + (b - a) * i / n for i in range(n + 1)]
-            y, rows = g.H, max(3, round((top(mid) - g.H) / .30))
-            step = (top(mid) - g.H) / rows
+            y, rows = g.B, max(3, round((top(mid) - g.B) / .30))
+            step = (top(mid) - g.B) / rows
             for i in range(rows):
-                lo, hi = g.H + i * step, g.H + (i + 1) * step
+                lo, hi = g.B + i * step, g.B + (i + 1) * step
                 in_ = [a + (b - a) * j / 80 for j in range(81) if top(a + (b - a) * j / 80) > (lo + hi) / 2]
                 if in_:
                     p, q = in_[0], in_[-1]
                     stones(put(p, lo) if ax == 'z' else put(q, lo), (1, 0, 0) if ax == 'z' else (0, 0, -1), (0, 1, 0), q - p, step, g.stone, (.46, step), .05, mortar=k.DARK)
-            ring = [put(a, g.H, -.04), put(b, g.H, -.04), put(b, top(b), -.04), put(mid, top(mid), -.04), put(a, top(a), -.04)]
+            ring = [put(a, g.B, -.04), put(b, g.B, -.04), put(b, top(b), -.04), put(mid, top(mid), -.04), put(a, top(a), -.04)]
             flat(ring if ax == 'z' else ring[::-1], EARTH)
         else:
-            fa.boards(ax, at, a, b, g.H, top, mid, min(tie, top(mid) - g.H - .7))
+            fa.boards(ax, at, a, b, g.B, top, mid, min(tie, top(mid) - g.B - .7))
         if win:
-            window(ax, at + .05, mid, g.H + (.82 if ax == 'z' else .70), *win, level=level, curtain=.25, wood=M.oak.tinted(.62, .52, .42))
+            window(ax, at + .05, mid, g.B + (.82 if ax == 'z' else .70), *win, level=level, curtain=.25, wood=M.oak.tinted(.62, .52, .42))
 
-    def roofs(g, dormers=(), chimneys=(), win=(1.05, 1.0), side=(.95, 1.0), smoke=0):
+    def roofs(g, dormers=(), chimneys=(), win=(1.05, 1.0), side=(.95, 1.0), smoke=0, up_windows=()):
         """dormers: (middle, 'main' or 'wing', how far down the slope: the wall it stands on). chimneys: (x0, z0, x1, z1)."""
         S, W, H, lay, cap = g.S, g.W, g.H, g.lay, g.cap
         BOARD = fa.BOARD if g.gable == 'boards' else g.lime
+        if g.B > g.H:                                                    # the upper storey's own walls. up_windows: (ax, at, middle, width, height)
+            with part('up_front'):
+                for ax, at, a, b in g.runs:
+                    fa.lime_wall(ax, at - .04, a, b, H, g.B + .05, wall=g.lime, gaps=tuple((m - w / 2 - .06, m + w / 2 + .06, H + .70, H + .80 + q) for x, t, m, w, q in up_windows if x == ax and t == at and a <= m <= b))
+                    beam(*(((a - .06, H + .02, at + .04), (b + .06, H + .02, at + .04)) if ax == 'z' else ((at + .04, H + .02, a - .06), (at + .04, H + .02, b + .06))), .20, .22, M.beam, sag=0)
+                for ax, at, m, w, q in up_windows:
+                    window(ax, at + .02, m, H + .75, w, q, level=.7, curtain=.25, wood=M.oak.tinted(.62, .52, .42))
         with part('up_front'):
             if g.wing_:
                 g._gable('z', g.GZ, g.XA - .02, g.XB + .02, lambda x: g.over(x) - .10, g.RX, win=win)
@@ -376,7 +384,7 @@ class House:
                 cap((RX, WTOP + .06, (RZ + .8) if g.main_ else -.42), (RX, WTOP + .06, g.GZ + .46), .19)
                 flat([(RX, WTOP, z0), (RX, WTOP, g.GZ + .4), (RX - HALF, FOOT, g.GZ + .4), (RX - HALF, FOOT, z0)][::-1], g.sheet)
                 low = .24 if g.thatched else .07                      # (the thatch sags: the boards under it lie deeper)
-                flat([(RX, WTOP - .1 - low * .5, z0), (RX, WTOP - .1 - low * .5, g.GZ), (RX + HALF - .03, FOOT - low, g.GZ), (RX + HALF - .03, FOOT - low, z0)], M.beam)
+                flat([(RX, WTOP - .1 - low * .5, z0), (RX, WTOP - .1 - low * .5, g.GZ), (RX + HALF - .03, FOOT - low, g.GZ), (RX + HALF - .03, FOOT - low, g.ZB + .40 if g.main_ and g.XB == W else z0)], M.beam)      # (a wing at the east end: its sheet begins in the valley, or it hangs out beside the gable)
                 for s in (-1, 1):
                     g._verge((RX + s * HALF, FOOT + .02, g.GZ + .36), (RX, WTOP + .02, g.GZ + .36))
         for u, on, v in dormers:

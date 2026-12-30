@@ -28,12 +28,12 @@ OAK = M.oak.tinted(.85, .66, .50)
 def work(S):
     with part('in_furniture'):
         # the pen for the small beasts, south of the stalls
-        for z in (5.05, 5.95):
+        for z in (5.05, 5.95, 6.85):
             fa.hurdle((3.76, z), (3.76, z + .86))
-        fa.hurdle((2.05, 6.95), (2.95, 6.95)), fa.hurdle((2.98, 6.95), (3.76, 6.95)), fa.hurdle((.42, 6.95), (1.28, 6.95)), fa.hurdle((1.24, 6.95), (2.08, 6.95))
-        fa.litter(2.0, 5.85, 2.9, 1.7, n=26)
-        bring('out_hay_stack', 1.0, 0, 5.75, 60, (.80, .60, .80), wear=st.HAY), place('fine_tub', 3.0, 0, 6.35, 20)
-        S.piece('pen', (0, 5), (4, 2), 'E')
+        fa.hurdle((2.05, 7.78), (2.95, 7.78)), fa.hurdle((2.98, 7.78), (3.76, 7.78)), fa.hurdle((.42, 7.78), (1.28, 7.78)), fa.hurdle((1.24, 7.78), (2.08, 7.78))
+        fa.litter(2.0, 6.2, 2.9, 2.3, n=34)
+        bring('out_hay_stack', 1.0, 0, 5.75, 60, (.80, .60, .80), wear=st.HAY), place('fine_tub', 3.0, 0, 6.95, 20)
+        S.piece('pen', (0, 5), (4, 3), 'E')
         # under the loft
         for x, t in ((4.98, 4), (5.92, -5)):
             bring('out_hay_bale', x, 0, .94, t + 90, .92, wear=st.HAY)
@@ -43,18 +43,17 @@ def work(S):
         place('home_grindstone', 10.62, 0, 1.02, 'W', scale=1.05), S.piece('grindstone', (10, 0), (1, 1), 'W')
         fa.plough(8.25, 5.45, 12), S.piece('plough', (7, 5), (2, 1), 'S')
         bring('st_cart_lo', 5.0, 0, 7.55, 2, .92, wear=M.oak.tinted(.90, .70, .52)), S.piece('cart', (4, 7), (2, 1), 'N')
-        place('home_plank_stack', 11.55, 0, 7.62, 'S', scale=.98), S.piece('planks', (11, 7), (2, 1), 'N')
         for x, h, z, t in ((10.55, 0, 6.35, 3), (10.58, 0, 7.30, -4)):
             bring('out_hay_bale', x - .35, h, z, t, .90, wear=st.HAY)
         S.piece('hay', (10, 6), (1, 2), 'W')
     with part('in_props'):
         for x, z, s in ((4.88, 7.42, 1.0), (5.28, 7.70, .9)):
             f.sack(S, at=(x, z), h=.46, s=s * .85, plan=False)
-        fa.scythe(10.10, F + .16, 1.32), fa.hay_fork((4.20, 0, 2.05), (4.42, 1.66, 1.70)), fa.hay_fork((7.05, .30, 4.40), (5.92, .22, 4.10))
+        fa.scythe(10.10, F + .16, 1.32), fa.hay_fork((4.28, 0, .98), (4.30, 1.66, .38)), fa.hay_fork((7.95, .05, 4.62), (6.80, .06, 4.40))
         gold = M.straw.tinted(1.25, .98, .52)                              # threshed corn, the shovel in it, the flail beside it
-        lathe([(.62, 0), (.50, .10), (.30, .24), (.10, .34), (0, .36)], (5.35, 0, 4.30), gold, 13, squash=.9), S.piece('grain', (4, 4), (2, 1), 'E')
+        lathe([(.62, 0), (.50, .10), (.30, .24), (.10, .34), (0, .36)], (6.35, 0, 4.45), gold, 13, squash=.9), S.piece('grain', (6, 4), (1, 1), 'E')
         tube([(5.75, .03, 5.25), (6.75, .03, 5.52)], .022, M.oak, 5), tube([(6.76, .03, 5.52), (6.86, .035, 5.46)], .010, M.rope, 3), tube([(6.87, .035, 5.46), (7.20, .035, 5.16)], .032, M.oak.tinted(.8, .7, .6), 5)
-        place('fine_bucket', 4.12, 0, 2.62, 30), place('fine_broom', 11.40, 0, 3.40, 90), place('home_basket_roots', 9.95, 0, 1.42, 10)
+        place('fine_bucket', 4.12, 0, 2.62, 30), place('fine_broom', 11.22, 0, 3.40, 90), place('home_basket_roots', 9.95, 0, 1.42, 10)
         fa.litter(6.2, 2.3, 1.3, .7, n=30), fa.litter(9.2, 3.2, 1.4, .9, n=26), fa.litter(8.2, 7.4, 1.2, .6, n=16)
         c.lantern(S, 7.55, 1.72, 2.02, 300, 1.35, group='A', hang=.50), beam((7.55, 2.30, 1.66), (7.55, 2.30, 2.10), .06, .07, M.iron, sag=0)
         c.candle(S, 9.65, .96, .62, 18), o.wall_lamp(S, 'z', F, 7.75, 2.25, 34), o.wall_lamp(S, 'x', F + .1, 4.74, 2.25, 34), o.wall_lamp(S, 'z', F, 11.1, 2.10, 26)
@@ -66,9 +65,9 @@ def granary(S):
         own(S, 'fine_sacks', 14.55, 2.35, 'W', scale=1.05), own(S, 'fine_crates', 14.55, 4.25, 'W', scale=.85), own(S, 'home_barrel_flour', 14.62, 6.05, scale=1.10)
         f.barrel(S, (12, 2), at=(12.22, 2.35), s=1.0), f.barrel(S, at=(12.22, 3.10), s=.92, plan=False)
     with part('in_props'):
-        for x, z in ((12.25, 6.80), (12.85, 7.05), (13.45, 6.85)):
+        for x, z in ((12.25, 6.80), (12.78, 7.0), (12.35, 6.25)):
             f.sack(S, at=(x, z), s=1.0, plan=False)
-        S.piece('sack', (12, 6), (2, 1), 'N')
+        S.piece('sack', (12, 6), (1, 1), 'N')
         place('home_basket_grain', 14.45, 0, 5.15, 40, scale=1.1), fa.litter(13.4, 4.2, 1.2, 1.4, n=22), o.wall_lamp(S, 'z', F, 13.70, 2.20, 36), o.wall_lamp(S, 'x', 11.74, 4.25, 2.0, 30)
 
 
@@ -99,7 +98,7 @@ def make(plan, preview):
     with part('in_floor'):
         planks(11.74, F, W - .28, D - .28, .02, M.planks_old.tinted(1.02, .82, .62), .27)
     g.inside(look='barn')
-    st.row(S, 'E', (F, 2.52, 4.74), deep=3.78, down=1, blanket=1, cloth=st.RED, ends=(False, False))
+    st.row(S, 'E', (F, 2.52, 4.74), deep=3.78, down=1, blanket=1, cloth=st.RED, ends=(False, False), first='trough')
     with part('in_furniture'):
         fa.stall_side(F + .02, 3.78, 4.74)
     st.loft(S, 4.25, 7.35, 7.72), work(S), granary(S)

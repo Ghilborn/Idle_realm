@@ -48,7 +48,7 @@ def shop(S, g):
     with part('in_furniture'):
         own(S, 'sn_counter_2', 8.55, 4.55, tint=(.9, .84, .8)), own(S, 'sn_goods_2', 10.55, 4.55, tint=(.9, .84, .8))
         S.floors[0]['furniture'][-1]['staff'] = [9, 3]
-        own(S, 'home_t2_sword_table', 6.55, 7.35, 'S', scale=1.02), own(S, 'home_t2_armour_table', 10.35, 7.35, 'S', scale=1.02)
+        own(S, 'home_t2_sword_table', 6.55, 7.35, 'S', scale=1.02), own(S, 'home_t2_armour_flat', 10.30, 7.30, 'S', scale=1.0)
         own(S, 'home_t2_suit_plate', 4.92, 6.25, 'E', scale=.96), own(S, 'home_suit_plate', 4.92, 7.25, 'E', scale=.96, tint=(1.9, 1.85, 1.8)), own(S, 'home_t2_suit_leather', 4.92, 8.25, 'E', scale=.96)
         own(S, 'fine_chest_shut', 6.62, 9.12, 'N', scale=.95)
     with part('in_props'):

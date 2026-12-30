@@ -38,19 +38,26 @@ def ring(S, x0, z0, x1, z1, gate):
     with part('in_furniture'):
         for i in range(x0, x1):
             place('home_ring_rail', i + 1.0, 0, z0 + .5, 'S', (.95, .72, .58), scale=(.95, .92, 1))
-            if i + 1 not in (gate, gate + 1):
-                place('home_ring_rail', i + 1.0, 0, z1 + .5, 'S', (.95, .72, .58), scale=(.95, .92, 1))
+            place('home_ring_rail', i + 1.0, 0, z1 + .5, 'S', (.95, .72, .58), scale=(.95, .92, 1))
         for i in range(z0, z1):
             for x in (x0, x1):
                 place('home_ring_rail', x + .5, 0, i + 1.0, 'E', (.95, .72, .58), scale=(.95, .92, 1))
         for x in (gate - .45, gate + 1.45):
             place('home_ring_gate', x, 0, z1 + .5, 'S', (.95, .72, .58), scale=1.2)
+        # the gate is shut: a leaf with a cross brace, hinges and a latch (the owner, 30 December: "Close off fighting ring")
+        a, b, z = gate - .38, gate + 1.38, z1 + .56
+        for y in (.30, .62, .94):
+            beam((a, y, z), (b, y, z), .06, .11, OAK.tinted(.86, .72, .60), sag=0)
+        beam((a + .06, .28, z + .04), (b - .06, .96, z + .04), .05, .10, OAK.tinted(.70, .56, .46), sag=0)
+        for y in (.30, .94):
+            beam((a - .04, y, z + .06), (a + .34, y, z + .06), .02, .06, M.iron, sag=0)
+        obox((b - .02, .66, z + .06), (.16, .07, .04), M.iron)
         for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
             lathe([(.11, 0), (.10, 1.30), (0, 1.38)], (x + .5, 0, z + .5), OAK, 7), lathe([(.125, .92), (.13, 1.16)], (x + .5, 0, z + .5), M.cloth.tinted(*RED), 7, cap=False)
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
             if x in (x0, x1) or z in (z0, z1):
-                S.solid[z][x] = '.' if (x, z) == (gate, z1) else '#'
+                S.solid[z][x] = '#'
     S.piece('ring', (x0 + 1, z0 + 1), (x1 - x0 - 1, z1 - z0 - 1), 'S')
 
 

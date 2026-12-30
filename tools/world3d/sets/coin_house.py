@@ -65,8 +65,8 @@ def hall(S, g):
 
 
 def vault(S, g):
+    vault_gate(8.60, 2.07, 2.93)
     with part('in_furniture'):
-        place('home_cell_gate', 8.62, 0, 2.95, 'E', (.7, .7, .75), scale=(1.0, 1.0, .8))
         own(S, 'cr_chest', 9.35, .80, 'S', tag='strongbox'), own(S, 'home_jewel_case', 10.95, .80, 'S', scale=.98, tag='case')
         own(S, 'fine_chest_open', 12.0, 2.35, 'W', scale=.95), own(S, 'cr_chest', 12.05, 3.55, 'W', tag='strongbox'), own(S, 'fine_chest_shut', 12.05, 4.75, 'W', scale=.95), own(S, 'fine_chest_open', 9.45, 5.35, 'E', scale=.9)
         box(9.05, 0, 4.0, 9.95, .10, 4.72, OAK), bars(9.5, .10, 4.36, 4, 2, 4), S.piece('gold', (9, 4), (1, 1), 'E')
@@ -108,6 +108,18 @@ def upstairs(S, g):
         for x, z, power in ((3.8, 7.6, 120), (5.0, 2.9, 95), (10.6, 3.0, 105)):
             lamp('B', (x, fl + 1.9, z), power, CANDLE, .8, note=False)
     S.room('office', (1, 6, 7, 9), floor=1), S.room('guard_room', (9, 1, 11, 5), floor=1)
+
+
+def vault_gate(x, z0, z1, high=1.98):
+    """The vault's gate, shut in its doorway: iron bars in a frame, two bands, a lock with a brass plate. A part of its own like every inner door, so that the game opens it."""
+    dark = M.iron.tinted(.9, .9, .95)
+    with part('in_store_door'):
+        for p, q in (((.04, z0 + .04), (high, z0 + .04)), ((.04, z1 - .04), (high, z1 - .04)), ((.07, z0 + .02), (.07, z1 - .02)), ((high - .03, z0 + .02), (high - .03, z1 - .02)), ((1.02, z0 + .02), (1.02, z1 - .02)), ((1.30, z0 + .02), (1.30, z1 - .02))):
+            beam((x, *p), (x, *q), .05, .06, dark, sag=0)
+        for i in range(1, 6):
+            u = z0 + (z1 - z0) * i / 6
+            tube([(x, .06, u), (x, high - .04, u)], .016, dark, 6)
+        obox((x + .02, 1.16, z1 - .17), (.07, .26, .20), dark), obox((x + .062, 1.16, z1 - .17), (.012, .14, .10), M.brass)
 
 
 def make(plan, preview):

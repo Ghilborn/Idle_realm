@@ -1,18 +1,20 @@
-"""The brothel: a tavern with a dancing stage, rose plaster under plum slates, red lanterns at the door. Stage, bar and sitting corners below, the kitchen behind its wall; three private rooms with doors upstairs.
+"""The brothel: a den where the law looks away. Rose plaster gone dark under plum slates, red lanterns at the door. A dancing stage behind red curtains, a long bar, card tables, a corner to smoke in;
+behind its wall the gang's counting room. Three private rooms with doors upstairs. No dancers are shown.
 
-The owner about the refused one: similar to a tavern with a dancing stage and rooms of its own.
+The owner about the first two: "Doesn't feel like a brothel. Should be a shady, criminal establishment with exotic dancers (don't need to show dancers now). Gambling tables as well. Smoking
+paraphernalia. Bar area."
 
       0 1 2 3 4 5 6 7 8 9 0 1 2
-  0   S S . . . . . # h t t w #     S stair   the kitchen: h stove t table w wine
-  1   S . . . . . . # . . . . #
-  2   S . . . B B . # . . . . #     B the bar
-  3   s s . . . . . # . . . . #     s the stage with red curtains, on the west wall where the street side sees it
-  4   s s . . . . . . . . . b #     T round tables with stools
-  5   s s . . T . . # k . b b #     k kegs  b barrels
-  6   s . . . . . . # # # # # #
-  7   . . T . . c c #               c couch, an armchair, a low table
-  8   d . . . . l a #               d sideboard
-  9   p . . . . . p #               p palm
+  0   S S . . k b b b b # w $ x #     S stair  b shelves of bottles, casks   the counting room: $ strongbox  x smuggled crates  w blades on the wall
+  1   S . . . . . . . . # . . . #
+  2   S . . . . B B B B # . t . #     B the bar, stools before it     t the desk with the takings
+  3   s s . . . o o o o # . . . #     s the stage with red curtains, on the west wall where the street side sees it
+  4   s s . . . . . . . . . . . #     the door to the counting room, a stool for the man who watches it
+  5   s s . . G G . . o # x . x #     G gambling tables
+  6   s . . . G G . . . # # # # #
+  7   c . . . . . . . #               c couch, cushions on the floor, water pipes on a low table
+  8   c l . . . G G . #
+  9   c . . . . G G . #
  10   # # # D # # # #
 """
 import math, os, sys
@@ -42,32 +44,82 @@ def couch(S, cell, size, x, z, way, tint=ROSE, fl=0.0, floor=0):
         cushion(x + a[0] * .42 * s, fl + .50, z + a[1] * .42 * s, t, 12 * s + (90 if a[1] else 0))
 
 
+def water_pipe(x, h, z, tint=(1.0, .22, .24), s=1.0, turn=0):
+    """A water pipe: a glass bowl, a brass stem with its dish of embers, a long hose with a mouthpiece."""
+    lathe([(0, 0), (.10, 0), (.125, .05), (.12, .12), (.05, .20), (.035, .24)], (x, h, z), M.glass.tinted(*tint), 12)
+    lathe([(.040, .22), (.045, .25), (.018, .28), (.018, .38), (.040, .41), (.018, .44), (.016, .56), (.070, .59), (.075, .61), (.030, .615), (.045, .66), (.050, .70), (0, .70)], (x, h, z), M.brass, 10)
+    lathe([(0, 0), (.036, .004), (0, .02)], (x, h + .70, z), glow('A', level=.5), 6)
+    a = math.radians(turn)
+    at = lambda u, y, v: (x + s * (u * math.cos(a) - v * math.sin(a)), h + y, z + s * (u * math.sin(a) + v * math.cos(a)))
+    hose = [at(.03, .27, 0), at(.16, .30, .03), at(.27, .12, .08), at(.30, .012, .18), at(.20, .012, .30), at(.04, .012, .30), at(-.06, .012, .22)]
+    tube(hose, .013, M.cloth.tinted(.75, .18, .20), 5), tube([hose[-1], at(-.15, .02, .17)], .017, M.brass, 5)
+
+
+def long_pipe(x, h, z, turn):
+    """A long clay pipe laid down."""
+    a = math.radians(turn)
+    p = lambda u: (x + u * math.cos(a), h + .012, z + u * math.sin(a))
+    tube([p(-.17), p(.13)], .008, M.oak.tinted(.6, .4, .3), 4), lathe([(0, 0), (.022, .004), (.026, .045), (.018, .047), (.016, .02)], (p(.14)[0], h, p(.14)[2]), M.clay.tinted(1.1, .9, .75), 7)
+
+
+def pillow(x, z, tint, turn=0, s=1.0):
+    """A cushion to sit on, on the floor."""
+    obox((x, .085, z), (.56 * s, .17, .56 * s), M.cloth.tinted(*tint), turn, taper=.84), lathe([(0, 0), (.03, .004), (0, .014)], (x, .168, z), M.brass, 6)
+
+
 def hall(S, g):
     with part('in_furniture'):
         own(S, 'home_stage', 1.42, 4.95, 'E', scale=1.32, tag='stage')
-        own(S, 'sn_bar_2', 5.0, 2.45, 'S', tag='bar_counter', tint=(.92, .74, .68)), S.floors[0]['furniture'][-1].update(staff=[4, 1], use=[4, 3])
-        f.round_table(S, (4, 5), chairs='ENS', out=.92), f.round_table(S, (2, 7), chairs='ESW', out=.92)
-        couch(S, None, None, 5.65, 7.25, 'S'), f.low_table(S, (5, 8), off=(.2, .35)), own(S, 'home_armchair', 6.65, 8.65, 'W', tint=(1.25, .75, .72))
-        own(S, 'home_potted_tree', 6.75, 9.75, scale=1.05), own(S, 'home_potted_tree', .85, 9.75, scale=1.05), own(S, 'home_sideboard', .72, 8.55, 'E', scale=.9)
+        own(S, 'sn_bar_4', 6.92, 2.42, 'S', tag='bar_counter', tint=(.72, .50, .48)), S.floors[0]['furniture'][-1].update(staff=[6, 1], use=[6, 3])
+        for x in (5.35, 6.25, 7.15, 8.05):
+            place('stool', x, 0, 3.22)
+        S.piece('stool', (5, 3), (1, 1), 'N'), S.piece('stool', (7, 3), (1, 1), 'N')
+        own(S, 'home_cask_rack', 7.95, .72, 'S', scale=.92, tag='barrel')
+        f.round_table(S, (4, 5), kind='table_gambling', chairs='ENS', out=.92), f.round_table(S, (5, 8), kind='table_gambling', chairs='ENW', out=.92, off=(.25, .1))
+        couch(S, None, None, .78, 8.35, 'E', tint=(.40, .12, .22)), f.low_table(S, (1, 8), off=(.28, -.15))
+        own(S, 'home_potted_tree', .85, 9.85, scale=1.0)
+        place('stool', 8.42, 0, 5.55), S.piece('stool', (8, 5), (1, 1), 'W')                 # the man at the back door sits here, his mace against the wall
     with part('in_props'):
-        place('shelf_bottles', 5.0, 1.25, F + .24, 'S', scale=1.05), place('mug_full', 4.6, 1.06, 2.45), place('mug_empty', 5.5, 1.06, 2.5), place('bottle_wicker', 5.65, .45, 8.75)
-        for i, x in enumerate((2.3, 3.6, 6.2)):                                           # red paper lanterns over the hall
-            z = (8.6, 3.4, 6.2)[i]
-            lathe([(0, 0), (.09, .02), (.17, .14), (.17, .26), (.09, .38), (0, .40)], (x, 1.98, z), M.cloth.tinted(1.0, .28, .22), 9), tube([(x, 2.38, z), (x, 2.75, z)], .008, M.iron, 3)
-            lamp('B', (x, 2.0, z), 60, (1.0, .42, .26), .16, note=False)
-        lamp('A', (2.45, 2.15, 4.95), 330, CANDLE, .3)
-        for z in (3.75, 6.15):
-            c.candle(S, 2.65, .02, z, 22, tall=.2)
-        c.rug(4.5, 5.35, 2.7, 2.3, tint=ROSE, edge=GOLD), c.rug(5.6, 8.4, 2.2, 1.7, tint=(.42, .24, .36), edge=GOLD), S.piece('carpet', (3, 4), (3, 1))
-        place('tapestry', F + .04, .95, 8.55, 'E', (1.1, .85, .85)), o.wall_lamp(S, 'x', F, 3.15, 2.0, 30), o.wall_lamp(S, 'x', F, 7.6, 2.0, 30), o.wall_lamp(S, 'z', F, 3.75, 2.05, 26), o.wall_lamp(S, 'z', F, 6.45, 2.05, 26), place('lute', 1.2, .45, 6.0, 30, rx=70)
+        for x in (4.95, 6.05):
+            place('shelf_bottles', x, 1.18, F + .24, 'S', scale=1.05)
+        place('keg', 6.9, 1.40, F + .2, 0), place('mug_full', 5.6, 1.11, 2.42), place('mug_empty', 6.5, 1.11, 2.5), place('wine', 6.05, 1.11, 2.35), place('mug_full', 7.4, 1.11, 2.5), place('coins', 5.25, 1.11, 2.5)
+        water_pipe(1.72, .47, 8.18, turn=20), long_pipe(1.98, .47, 8.55, 35), long_pipe(1.72, .47, 8.66, 8), water_pipe(2.75, 0, 9.15, (.25, .55, .85), 1.0, 200)
+        for x, z, tint, t in ((2.55, 7.62, (.62, .16, .22), 15), (2.72, 8.42, (.80, .56, .20), -10), (1.62, 9.45, (.34, .22, .50), 25)):
+            pillow(x, z, tint, t)
+        lathe([(0, 0), (.09, 0), (.10, .03), (.08, .03), (.07, .012), (0, .012)], (1.45, .47, 8.52), M.brass, 9)                                    # the ash bowl
+        place('mug_full', 4.2, .80, 5.85)
+        for i, x in enumerate((2.6, 3.5, 5.6, 7.2)):                                         # red paper lanterns, low over the tables
+            z = (8.6, 3.2, 6.9, 4.6)[i]
+            lathe([(0, 0), (.09, .02), (.17, .14), (.17, .26), (.09, .38), (0, .40)], (x, 1.98, z), M.cloth.tinted(1.0, .20, .16), 9), tube([(x, 2.38, z), (x, 2.75, z)], .008, M.iron, 3)
+            lamp('B', (x, 1.9, z), 75, (1.0, .26, .16), .16, note=False)
+        lamp('A', (2.45, 2.15, 4.95), 260, (1.0, .44, .28), .3)
+        for z in (3.95, 4.6, 5.3, 5.95):                                                      # the footlights
+            c.candle(S, 2.70, .02, z, 14, tall=.12)
+        c.rug(4.5, 5.5, 2.8, 2.4, tint=(.34, .10, .16), edge=GOLD), c.rug(5.75, 8.6, 2.6, 2.3, tint=(.24, .16, .30), edge=GOLD), c.rug(1.9, 8.5, 2.6, 2.4, tint=(.46, .14, .20), edge=GOLD), S.piece('carpet', (3, 7), (2, 1))
+        for z in (7.35, 9.25):                                                                # red hangings round the smokers' corner
+            for i in range(7):
+                tube([(F + .10 + i * .115, .04, z + .03 * (-1) ** i), (F + .10 + i * .108, 1.2, z + .02 * (-1) ** i), (F + .10 + i * .105, 2.18, z)], .062, M.cloth.tinted(*((.52, .10, .14), (.42, .08, .12))[i % 2]), 6)
+            tube([(F, 2.18, z), (F + .95, 2.18, z)], .022, M.brass, 6)
+        hung('home_t2_blade_wall', 'S', F, 3.42, .05, .72)
+        o.wall_lamp(S, 'x', F, 3.15, 1.9, 22), o.wall_lamp(S, 'x', F, 8.35, 2.0, 22), o.wall_lamp(S, 'z', F, 5.5, 2.12, 24), o.wall_lamp(S, 'z', F, 7.45, 2.05, 22), place('lute', 1.2, .45, 6.0, 30, rx=70)
+        with_mace = [(8.80, .03, 5.98), (8.86, .92, 5.94)]
+        tube(with_mace, .022, OAK, 5), lathe([(0, -.08), (.07, -.05), (.085, 0), (.07, .05), (0, .08)], with_mace[1], M.iron, 7)
 
 
-def kitchen(S, g):
+def den(S, g):
+    """The counting room: the takings on the desk, the strongbox, goods that never saw a customs house."""
     with part('in_furniture'):
-        own(S, 'home_stove', 8.45, .92, 'S', tag='stove'), own(S, 'home_kitchen_table', 10.15, .82, 'S', tag='table'), own(S, 'home_wine_rack', 11.85, .82, 'S', tag='shelf')
-        own(S, 'home_cask_rack', 8.65, 5.45, 'N', scale=.95, tag='barrel'), f.barrel(S, (11, 4), at=(12.1, 4.35)), f.barrel(S, (11, 5), at=(12.05, 5.35), s=.95), f.crate(S, (10, 5), at=(11.2, 5.5), s=.62, turn=8)
+        own(S, 'home_desk', 11.35, 2.55, 'S', scale=1.05, tint=(.75, .60, .55)), f.chair(S, (11, 1), 'S', 0, 0, off=(-.1, .2))
+        own(S, 'cr_chest', 11.25, .80, 'S', tag='strongbox'), own(S, 'home_wine_rack', 12.2, .78, 'S', tag='shelf', scale=.85), own(S, 'home_t2_weapon_rack', 10.28, .68, 'S', tag='weapon_rack', scale=.85)
+        own(S, 'fine_crates', 12.05, 5.35, 'N', scale=.95), f.barrel(S, (9, 5), at=(10.05, 5.55)), own(S, 'fine_chest_open', 12.1, 3.95, 'W', scale=.95)
+        for i in range(2):                                                                    # bales sewn up in sackcloth
+            obox((10.85 + .02 * i, .17 + .285 * i, 5.62), (.62, .28, .42), M.canvas.tinted(.86, .68, .46), 6 * i, taper=.94)
     with part('in_props'):
-        hung('home_herb_rail', 'E', 7.72, 2.6), o.wall_lamp(S, 'z', F, 11.15, 2.05, 28), o.wall_lamp(S, 'x', 7.72, 1.35, 2.0, 26), place('basket', 9.7, .85, .85), place('bread', 10.6, .85, .9), lamp('A', (8.45, 1.1, 1.65), 60, WARM, .12, note=False)
+        for dx, dz, n in ((-.32, .02, 5), (-.22, .10, 8), (-.36, .13, 3), (.30, .04, 6)):          # towers of coins
+            lathe([(0, 0), (.030, 0), (.030, .012 * n), (0, .012 * n)], (11.35 + dx, .82, 2.55 + dz), M.brass.tinted(1.5, 1.2, .62), 8)
+        place('coins', 11.45, .82, 2.62), c.candle(S, 11.78, .82, 2.45, 30), place('books', 11.1, .82, 2.42, 12), place('coins', 12.0, .42, 3.95)
+        o.wall_lamp(S, 'z', F, 11.6, 2.05, 28), o.wall_lamp(S, 'x', 9.72, 2.3, 2.0, 26)
+        c.rug(11.2, 3.1, 2.0, 1.5, tint=(.30, .16, .16), edge=(.26, .20, .14))
 
 
 def outside_(S, g):
@@ -112,13 +164,13 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [2.45, 2.0, 4.95], [6.0, .8, 4.8]
     g = House(S, W, D, ZB=7, wing=(0, 8), roof='slate', tint=(1.10, .74, .86), wall='lime', lime=M.plaster.tinted(1.95, 1.12, 1.02), gable='framed', pitch=1.04, back=4.75, door=(3.5, 'wing'), shutter=(.52, .20, .24))
-    g.wall('x', 7, 0, 6, 4, look='panel', tint=(1.10, .82, .74))
+    g.wall('x', 9, 0, 6, 4, look='panel', tint=(.74, .46, .46))
     g.stair()
-    S.room('kitchen', (8, 1, 11, 5)), S.room('parlour', (1, 1, 6, 9), public=True)
-    g.floor('planks', F, F, 7.46, 6.72, (.80, .56, .44)), g.floor('planks', F, 6.82, 7.72, D - F, (.80, .56, .44)), g.floor('tiles', 7.72, F, W - F, 6.72, (.86, .74, .64))
-    g.inside(tint=(1.10, .82, .74), looks=(('x', 3.0, 11, 'panel', (1.10, .82, .74)), ('z', 7.7, 13, 'plaster', (1.05, .96, .82))))
-    hall(S, g), kitchen(S, g)
-    g.light((2.2, 2.6, 90), (3.0, 8.2, 110), (6.0, 6.4, 80), (10.2, 3.2, 140))
+    S.room('counting_room', (10, 1, 11, 5)), S.room('parlour', (1, 1, 6, 9), public=True)
+    g.floor('planks', F, F, 9.46, 6.72, (.62, .42, .35)), g.floor('planks', F, 6.82, 7.72, D - F, (.62, .42, .35)), g.floor('planks', 9.72, F, W - F, 6.72, (.58, .46, .38))
+    g.inside(tint=(.56, .30, .40), looks=(('x', 3.0, 11, 'panel', (.74, .46, .46)), ('z', 9.7, 13, 'plaster', (.86, .74, .62))))
+    hall(S, g), den(S, g)
+    g.light((3.4, 2.6, 70), (3.4, 8.4, 75), (6.6, 6.6, 60), (11.2, 3.2, 100))
     g.front(windows=(('z', D, 1.35, 1.1, 1.0, .2), ('z', D, 6.2, 1.5, 1.0, .2), ('x', 8, 9.0, 1.0, .9, .2), ('z', 7, 10.4, 1.3, .9, .2), ('x', W, 2.2, 1.0, .8, .3), ('x', W, 4.9, 1.0, .8, .3)), door_wood=(.56, .22, .22))
     outside_(S, g)
     g.roofs(dormers=((10.6, 'main', 5.7),), chimneys=((7.95, .6, 8.95, 1.5),), win=(1.3, 1.1))

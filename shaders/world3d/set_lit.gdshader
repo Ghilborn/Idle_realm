@@ -278,9 +278,10 @@ void fragment() {
 	ALBEDO = alb;
 	ROUGHNESS = nr.b;
 	SPECULAR = 0.35;
-	if (street && w3_rain > 0.001) {  // rain-soaked roofs, eaves and damp stonework catch moonlit sky & warm lamp sheen
+	float puddle = layer > 52.5 && layer < 53.5 && wn.y > 0.9 ? 1.0 : 0.0;  // glass that lies flat is standing water (the fishmonger's floor): always wet
+	if (puddle > 0.5 || (street && w3_rain > 0.001)) {  // rain-soaked roofs, eaves and damp stonework catch moonlit sky & warm lamp sheen
 		float up_wet = smoothstep(0.14, 0.74, wn.y);
-		float damp = w3_rain * (0.28 + 0.72 * up_wet);
+		float damp = max(w3_rain * (0.28 + 0.72 * up_wet), puddle * 1.4);
 		float patch_w = 0.68 + 0.32 * sin(at.x * 1.35 + at.z * 0.95) * cos(at.z * 1.15 - at.y * 1.6);
 		float wet_k = clamp(damp * patch_w, 0.0, 1.0);
 		alb *= mix(1.0, 0.76, wet_k * (0.45 + 0.55 * up_wet));

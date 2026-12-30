@@ -4,7 +4,7 @@ Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not n
 
 ## Newest state (29 December, evening): read this first
 
-The owner now approves **one building at a time**, from one picture, in the finished look of the approved taverns. How it is done: `../../BUILDINGS.md`. The three castles are approved; the owner picks the next building. Tests come together at the very end. All of this is committed locally, not pushed.
+The owner now approves **one building at a time**, from one picture, in the finished look of the approved taverns. How it is done: `../../BUILDINGS.md`. The three castles are approved; the owner picks the next building. Tests come together at the very end. All of it was pushed to `world3d` on 29 December at the owner's word ("push all", "skip the check"): the project check has not run on it, and it holds rooms the owner has not approved yet. The newest four commits of `main` (weapon tiers, palms and mushroom trees, the hero's gait) are not in `world3d`; merging them conflicts in the weapons' import files.
 
 - **Finished and approved:** taverns `tavern_gable` (T) and `tavern_corner` (small L): both plans, final light, allowed in towns. `tavern_garden` has its longer terrace. `tavern_hearth`: in use at the owner's word. Inns are gone, taverns are the inns.
 - **Castles** `castle_stepped`, `castle_towers`, `castle_court`: approved, thinned to the limits (`castle.LARGER`, `LESS`), final light. Cities of layout version 9 pick one by dice and always turn its gate to the south, so there is no back plan (`SettlementLayout._paint_anchors`; test "a finished castle"). The two old drawn castles are gone.

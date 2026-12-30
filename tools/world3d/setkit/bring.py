@@ -159,4 +159,16 @@ def own(S, i, x, z, way='S', tag=None, h=0.0, floor=0, scale=1.0, tint=None, wea
         a, b = {'S': (0, 1), 'N': (0, -1), 'E': (1, 0), 'W': (-1, 0)}[side]
         use = use or ((x0 + x1) // 2 if not a else x1 + 1 if a > 0 else x0 - 1, (z0 + z1) // 2 if not b else z1 + 1 if b > 0 else z0 - 1)
     role = role or {'bed': 'bed', 'chair': 'seat', 'bench': 'seat', 'pew': 'seat', 'stool': 'seat', 'couch': 'seat'}.get(tag, '')
+    # two pieces never share a cell: the later one keeps what is free beside the first, or stands there without a cell of its own
+    held = {(e['cell'][0] + p, e['cell'][1] + q) for e in S.floors[floor]['furniture'] if e['tag'] not in core_.WALK_OVER for p in range(e['size'][0]) for q in range(e['size'][1])}
+    held |= {tuple(q) for q in S.floors[floor].get('stairs', {}).get('cells', [])}
+    free = [(p, q) for p in range(x0, x1 + 1) for q in range(z0, z1 + 1) if (p, q) not in held]
+    if tag not in core_.WALK_OVER and len(free) < (x1 - x0 + 1) * (z1 - z0 + 1):
+        if not free:
+            return
+        xs, zs = [p for p, _ in free], [q for _, q in free]
+        if len(free) != (max(xs) - min(xs) + 1) * (max(zs) - min(zs) + 1):
+            free = free[:1]
+            xs, zs = [free[0][0]], [free[0][1]]
+        x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
     S.piece(tag, (x0, z0), (x1 - x0 + 1, z1 - z0 + 1), side, role, use, None, craft, floor, (x, z))

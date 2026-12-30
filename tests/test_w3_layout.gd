@@ -13,7 +13,7 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough], ["world3d: what stands where in the new towns", who_stands], ["world3d: the new city holds all it needs", all_there], ["world3d: new and old worlds are cached apart", cached_apart], ["world3d: the castle of a new city has its gate in a straight stretch of wall", castle_gate_is_straight], ["world3d: a new city gets a finished castle with its gate to the south", castle_is_finished]]
+	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough], ["world3d: what stands where in the new towns", who_stands], ["world3d: the new city holds all it needs", all_there], ["world3d: new and old worlds are cached apart", cached_apart], ["world3d: the castle of a new city has its gate in a straight stretch of wall", castle_gate_is_straight], ["world3d: an arch spans every gate of a new city", every_gate_has_an_arch], ["world3d: a new city gets a finished castle with its gate to the south", castle_is_finished]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -162,6 +162,28 @@ func castle_gate_is_straight() -> void:
 			r = r.merge(Rect2i(lay.cell(int(j)), Vector2i.ONE))
 		_check(mini(r.size.x, r.size.y) == 1 and maxi(r.size.x, r.size.y) in range(5, 10), "a castle gate of %s cells" % r.size)
 	_check(lay.problems.is_empty(), "problems: %s" % [lay.problems])
+
+
+## By the shore a road broke through a corner of the town's wall that has no tower (coast 4), and a street that swings past the castle's gate left no
+## room for one of its two towers (coast 3 and 18). Every gate lies straight, wide enough for a street, with a tower at both ends: then WallLayer.plan spans it.
+func every_gate_has_an_arch() -> void:
+	for want: Array in [["city", "coast", 4], ["city", "coast", 3], ["city", "coast", 18]]:
+		BuildingShape.set_layout_version(SettlementLayout.NEW_LOTS)
+		var lay := _made(want[0], want[1], want[2])
+		BuildingShape.set_layout_version(BuildingShape.CURRENT)
+		var at := "%s %s %d" % want
+		var towers: Array = lay.towers.map(func(t: Dictionary) -> Rect2i: return t.rect)
+		var gates: Array = lay.gates.filter(func(g: Dictionary) -> bool: return g.type in ["gate", "castle_gate"])
+		_check(gates.size() >= 3 and gates.filter(func(g: Dictionary) -> bool: return g.type == "castle_gate").size() == 1, "%s: %d gates" % [at, gates.size()])
+		for g: Dictionary in gates:
+			var r := Rect2i(lay.cell(int(g.members[0])), Vector2i.ONE)
+			for j in g.members:
+				r = r.merge(Rect2i(lay.cell(int(j)), Vector2i.ONE))
+			var way := Vector2i(1, 0) if r.size.x > r.size.y else Vector2i(0, 1)
+			_check(mini(r.size.x, r.size.y) == 1 and maxi(r.size.x, r.size.y) in range(5, 10), "%s: a %s of %s cells" % [at, g.type, r.size])
+			for end: Vector2i in [r.position - way, r.end - Vector2i.ONE + way]:
+				_check(towers.any(func(t: Rect2i) -> bool: return t.has_point(end)), "%s: no tower at %s beside the %s" % [at, end, g.type])
+		_check(lay.problems.is_empty() and lay.castle_reachable_by_main_street() and lay.validate().is_empty(), "%s: %s %s" % [at, lay.problems, lay.validate()])
 
 
 func castle_is_finished() -> void:

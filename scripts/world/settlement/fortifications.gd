@@ -327,4 +327,14 @@ func _beside_arch(e: Vector2i, away: Vector2i, perp: Vector2i, owner: int) -> bo
 				continue
 			if _tower(r, "gatehouse", owner, on_street):
 				return true
+	# A street that swings close past this end: a small tower that takes no cell of its middle line, on the side of the wall where no street is
+	# (in the castle's yard) if it can be.
+	for keep_street: bool in [true, false]:
+		for r: Rect2i in spots.slice(1):
+			var free := true
+			for k in 4:
+				var c := r.position + Vector2i(k % 2, k >> 1)
+				free = free and lay.has(c) and not (keep_street and lay.kind[lay.idx(c)] == K.MAIN) and not lay.streets.any(func(st: Dictionary) -> bool: return (st.path as Array).has(c))
+			if free and _tower(r, "gatehouse", owner, true):
+				return true
 	return false

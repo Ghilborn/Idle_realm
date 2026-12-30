@@ -20,6 +20,12 @@ CASTLE = {'out': 28000, 'parts': 10, 'up': 36000}
 NAME = re.compile(r'^(base|stub|front|roof_\d|in_|up_front|up_base|up_in_|up[23]_(in_|front|base))[a-z0-9_]*$')  # GUIDE.md 3.5
 OUTSIDE = re.compile(r'^(base|stub|front|roof_|up_front|up_base|up[23]_(front|base))')
 WALK_OVER = ('carpet', 'banner', 'ring')
+# what a finished castle holds: the three the owner approved on 2026-12-29 (building_types.json still describes the drawn castle of old towns, with a
+# great hall, a storeroom and bunks). Every castle has the first rooms; the second ones are the owner's choice, but not empty where they are. Banners hang on walls: no cells.
+CASTLE_ROOMS = {'throne_room': ('throne', 'carpet', 'column', 'brazier'), 'entrance': (), 'kitchen': ('cooking_pot', 'kitchen_table', 'shelf'), 'barracks_room': ('bed', 'round_table', 'stove'),
+                'meeting_room': ('map_table', 'armchair'), 'library': ('bookshelf',), 'dining_room': ('table', 'chair', 'fireplace'), 'study': ('desk',), 'bedroom': ('bed', 'wardrobe'),
+                'royal_chambers': ('bed', 'wardrobe', 'chest', 'fireplace')}
+CASTLE_MORE = {'gatehouse': ('statue', 'bench'), 'armoury': ('weapon_rack', 'armour_stand'), 'treasury': ('strongbox', 'open_chest'), 'chapel': ('altar', 'bench')}
 STATIONS = ('forge', 'anvil', 'smelter', 'oven', 'loom', 'spinning_wheel', 'cooking_pot', 'cauldron')
 
 
@@ -151,6 +157,9 @@ def check(sid):
             # (a tavern has one or two bedrooms, the owner 2026-12-29; the drawn houses of old towns still ask for three)
             gone = ['room ' + r['type'] for r in t['rooms'] if rooms.count(r['type']) < (1 if (kind, r['type']) == ('tavern', 'guest_room') else r.get('count', 1) if isinstance(r.get('count', 1), int) else r['count'][0]) and there(r)]
             gone += sorted({q for r in t['rooms'] if there(r) for q in t['furniture'].get(r['type'], []) if not tags.get(q)})
+            if kind == 'castle':
+                gone = ['room ' + r for r in CASTLE_ROOMS if r not in rooms]
+                gone += sorted({q for r, of in {**CASTLE_ROOMS, **CASTLE_MORE}.items() if r in rooms for q in of if not tags.get(q)})
             if kind == 'tavern':  # the owner's rules, GUIDE.md 6.4
                 gone += ['%d of %s' % (n, q) for q, n in (('booth', 3), ('round_table', 2), ('taproom_chair', 8), ('stool', 4)) if tags.get(q, 0) < n]
                 gone += [] if 'storeroom' in rooms else ['room storeroom']

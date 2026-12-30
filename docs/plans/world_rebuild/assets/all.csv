@@ -1972,6 +1972,12 @@ inside: Small things for tables and shelves,wine,0.1,0.1,0.31,154,assets/world3d
 "inside: Stable, barn and boat shed",out_trough_water,1.45,0.75,0.51,1378,assets/world3d/kit/out_trough_water.glb,world3d,4
 "inside: Stable, barn and boat shed",yard_hay_bales,0.97,0.87,0.77,108,assets/world3d/kit/yard_hay_bales.glb,world3d,2
 "inside: Stable, barn and boat shed",yard_trough_out,0.97,0.51,0.44,86,assets/world3d/kit/yard_trough_out.glb,world3d,2
+"inside: Stable, barn and boat shed",fa_hay_fork,0.35,0.04,1.67,58,assets/world3d/pieces/fa_hay_fork.glb,world3d,0
+"inside: Stable, barn and boat shed",fa_hay_rack,0.41,1.47,0.77,180,assets/world3d/pieces/fa_hay_rack.glb,world3d,0
+"inside: Stable, barn and boat shed",fa_hurdle,0.94,0.13,0.98,432,assets/world3d/pieces/fa_hurdle.glb,world3d,0
+"inside: Stable, barn and boat shed",fa_plough,2.33,0.59,0.95,316,assets/world3d/pieces/fa_plough.glb,world3d,0
+"inside: Stable, barn and boat shed",fa_scythe,0.74,0.15,1.48,58,assets/world3d/pieces/fa_scythe.glb,world3d,0
+"inside: Stable, barn and boat shed",fa_stall_side,3.62,0.21,1.54,208,assets/world3d/pieces/fa_stall_side.glb,world3d,0
 "inside: Stable, barn and boat shed",st_net_rack,2.04,0.91,1.65,3158,assets/world3d/pieces/st_net_rack.glb,world3d,2
 "inside: Stable, barn and boat shed",st_net_rack_lo,2.05,0.93,1.67,701,assets/world3d/pieces/st_net_rack_lo.glb,world3d,0
 inside: Tables and desks,home_desk,1.12,0.58,1.03,696,assets/world3d/kit/home_desk.glb,world3d,28
@@ -2007,12 +2013,6 @@ inside: Trade stations,yard_dye_vats,0.97,0.66,0.4,176,assets/world3d/kit/yard_d
 inside: Trade stations,yard_quench_barrel,0.58,0.58,0.97,166,assets/world3d/kit/yard_quench_barrel.glb,world3d,2
 inside: Trade stations,yard_sawhorse,0.92,0.75,0.81,128,assets/world3d/kit/yard_sawhorse.glb,world3d,2
 inside: Trade stations,fa_churn,0.37,0.38,1.22,166,assets/world3d/pieces/fa_churn.glb,world3d,0
-inside: Trade stations,fa_hay_fork,0.35,0.04,1.67,58,assets/world3d/pieces/fa_hay_fork.glb,world3d,0
-inside: Trade stations,fa_hay_rack,0.41,1.47,0.77,180,assets/world3d/pieces/fa_hay_rack.glb,world3d,0
-inside: Trade stations,fa_hurdle,0.94,0.13,0.98,432,assets/world3d/pieces/fa_hurdle.glb,world3d,0
-inside: Trade stations,fa_plough,2.33,0.59,0.95,316,assets/world3d/pieces/fa_plough.glb,world3d,0
-inside: Trade stations,fa_scythe,0.74,0.15,1.48,58,assets/world3d/pieces/fa_scythe.glb,world3d,0
-inside: Trade stations,fa_stall_side,3.62,0.21,1.54,208,assets/world3d/pieces/fa_stall_side.glb,world3d,0
 inside: Trade stations,mi_smelter,1.88,1.77,1.71,1800,assets/world3d/pieces/mi_smelter.glb,world3d,0
 inside: Training and the pit,archery_target_m,1.54,1.3,1.61,887,assets/world3d/kit/archery_target_m.glb,world3d,2
 inside: Training and the pit,home_gate,1.02,0.29,1.04,610,assets/world3d/kit/home_gate.glb,world3d,1

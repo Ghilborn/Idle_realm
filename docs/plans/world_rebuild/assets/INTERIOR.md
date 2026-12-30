@@ -365,7 +365,7 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | `wood_axe` | Wood axe | by firewood, carpenter | 0.2 x 0.1 x 0.7 | 650 | `kit only` |  |
 | `fishing_rod` | Fishing rod | fishmonger, corners | 0.2 x 0.1 x 2.0 | 650 | `kit only` |  |
 
-## Trade stations
+## Stable, barn and boat shed
 
 | Id | What it is | Rooms | Width x depth x height | Triangles (light copy) | In a set script | Note |
 |---|---|---|---|---|---|---|

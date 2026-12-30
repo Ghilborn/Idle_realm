@@ -11,6 +11,7 @@ global uniform float w3_live_sun;
 global uniform vec4 w3_grid_rect;
 global uniform float w3_voxel;
 global uniform vec4 w3_hero;       // the hero's feet, and how far round him what stands before him is clear (set_lit.gdshader)
+global uniform vec4 w3_wind;       // wind direction, strength, gustiness (Weather3D)
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 
 uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -28,6 +29,7 @@ uniform vec4 spots[32];  // per kind: tint of the patches, how much of them
 uniform sampler2D shoal : filter_linear_mipmap, repeat_enable;  // how much of the land about is water
 uniform float water_up = -10.0;  // units: how high clear water stands
 uniform float rain = 0.0;  // the weather's wetness, 0 to 1
+uniform float cloud_shadow = 0.0;  // drifting cloud shadow strength, 0 to 1 (Weather3D)
 uniform float detail = 1.0;  // how strongly bumps shape the light
 
 const float WHOLE = 1.5;  // edge.z: below it two copies lie in patches,
@@ -211,6 +213,31 @@ float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
 	p += dot(p, p.yx + 33.33);
 	return fract((p.x + p.y) * p.x);
+}
+
+// Smooth C2 quintic value noise & large domain-warped cumulus cloud shadow field (zero texel blockiness!).
+float _cl_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	float a = hash(i);
+	float b = hash(i + vec2(1.0, 0.0));
+	float c0 = hash(i + vec2(0.0, 1.0));
+	float d = hash(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, u.x), mix(c0, d, u.x), u.y);
+}
+
+float _cloud_bank(vec2 c, vec2 drift) {
+	// Fewer, large coherent cumulus banks (~18-24 cells wide) with smooth organic billowing edges (zero blockiness!).
+	vec2 p = c / 16.0 - drift;
+	vec2 warp = vec2(
+		_cl_noise(p * 0.85 + vec2(3.1, 7.4)) - 0.5,
+		_cl_noise(p * 0.85 + vec2(11.7, 2.3)) - 0.5
+	) * 0.72;
+	vec2 q = p + warp;
+	float wave = 0.5 + 0.5 * sin(q.x * 2.15 - q.y * 1.35 + (_cl_noise(q * 0.9 + vec2(2.7, 5.1)) - 0.5) * 2.4);
+	float puff = _cl_noise(q * 1.55 + vec2(5.2, 9.1));
+	return wave * 0.72 + puff * 0.28;
 }
 
 // The backs of sand at a place: how they face (x, z), how high, how open. Two copies lie in slow patches, so none is seen twice.
@@ -575,11 +602,31 @@ void fragment() {
 			nr.a = mix(nr.a, 1.0, big * (1.0 - patch_) * 0.6);
 		}
 	}
-	// Rain: everything darkens, and water stands in the joints and the dips.
+	// Rain: everything darkens, and water stands selectively in low dips and mortar joints (18-30% puddles).
 	float pool = 0.0;
+	vec2 puddle_rip = vec2(0.0);
 	if (rain > 0.0) {
-		float low_ = stone >= 0 ? 0.12 * (1.0 - nr.a) : 0.0;
-		pool = smoothstep(0.0, 0.05, rain * 0.30 - 0.32 + slow.y * 0.6 + fine.r * 0.10 + low_) * step(0.001, edge[first].x);
+		float low_ = stone >= 0 ? 0.14 * (1.0 - nr.a) : 0.0;
+		float basin = slow.y * 0.42 + (ragged.r - 0.5) * 0.36;
+		pool = smoothstep(0.0, 0.11, rain * 0.27 - 0.34 + basin + fine.r * 0.08 + low_) * step(0.001, edge[first].x) * smoothstep(0.28, 0.55, rain);
+		if (pool > 0.04 && !blocky) {
+			// Subtle organic raindrop ripples inside puddles (varied scales, soft crests).
+			for (int ri = 0; ri < 2; ri++) {
+				vec2 rp = c * (2.2 + float(ri) * 1.7) + vec2(float(ri) * 17.3, float(ri) * 9.1);
+				vec2 rc = floor(rp);
+				vec2 rf = fract(rp) - 0.5;
+				float rh = hash(rc + vec2(float(ri) * 31.7, 5.3));
+				float rt = fract(TIME * (1.25 + 0.55 * float(ri)) + rh);
+				// Only ~55% of puddle cells carry an active ripple at a given instant so they look natural, not tiled.
+				float active = step(0.45, hash(rc + vec2(floor(TIME * (1.25 + 0.55 * float(ri)) + rh) * 7.1, 13.7)));
+				vec2 roff = rf - (vec2(hash(rc + 11.3), hash(rc + 29.7)) - 0.5) * 0.42;
+				float rd = length(roff);
+				float front = rt * 0.44;
+				float wave = (rd - front) * 38.0;
+				float amp = exp(-wave * wave * 0.22) * (1.0 - rt) * smoothstep(0.02, 0.10, rt) * rain * pool * active;
+				puddle_rip += normalize(roff + vec2(1e-4)) * cos(wave) * amp * 0.18;
+			}
+		}
 	}
 	float above = at.y - water_up;
 	if (above < 0.75 && leaf_is_loose(first)) {  // the beach: dark and firm where the last waves ran
@@ -596,10 +643,10 @@ void fragment() {
 		alb = mix(alb, vec3(0.040, 0.030, 0.021) * (0.7 + 0.6 * nr.a), strip * 0.88);
 		wet = max(wet, strip * 0.9);
 	}
-	wet = clamp(max(wet, rain * 0.75), 0.0, 1.0);
-	alb *= (1.0 - 0.35 * wet) * mix(1.0, 0.55, pool) * block;
-	nr.xy *= 1.0 - pool * 0.95;
-	nr.b = mix(nr.b, 0.05, pool);
+	wet = clamp(max(wet, rain * 0.84), 0.0, 1.0);
+	alb *= (1.0 - 0.44 * wet) * mix(1.0, 0.30, pool) * block;
+	nr.xy = nr.xy * (1.0 - pool * 0.94) + puddle_rip;
+	nr.b = mix(nr.b, 0.03, pool);
 	wet = max(wet, pool);
 
 	vec2 lean = nr.xy * detail;
@@ -627,12 +674,38 @@ void fragment() {
 	}
 	vec3 shine = vec3(0.0);
 	if (wet > 0.01) {  // a lamp mirrored in wet ground: seen on the camera's side of it, drawn out along the view, broken by the bumps
-		vec2 m = (at.xz - vec2(0.7071) * (1.1 + ragged.r) + lean * 2.2 - w3_grid_rect.xy) * w3_grid_rect.z;
-		vec3 far = texture(w3_grid, m).rgb * w3_grid_rect.w;
-		shine = (far * 0.30 + sky * (0.025 + 0.10 * pool) * open) * wet * max(pool, smoothstep(0.35, 0.75, ragged.g * 0.5 + nr.a * 0.45)) * (1.1 - nr.b);
+		if (rain > 0.01) {
+			// Concentrated dark-mirror liquid-gold reflections: bright lamp cores cast warm broken streaks,
+			// while unlit puddle water stays deep, glossy night-indigo (never milky white!).
+			vec2 pert = lean * 1.65 + puddle_rip * 3.0;
+			vec2 m1 = (at.xz - vec2(0.7071) * (0.75 + ragged.r * 0.45) + pert - w3_grid_rect.xy) * w3_grid_rect.z;
+			vec2 m2 = (at.xz - vec2(0.7071) * (1.75 + ragged.r * 0.70) + pert * 1.30 - w3_grid_rect.xy) * w3_grid_rect.z;
+			vec2 m3 = (at.xz - vec2(0.7071) * (2.95 + ragged.g * 0.85) + pert * 1.65 - w3_grid_rect.xy) * w3_grid_rect.z;
+			vec3 raw_far = (texture(w3_grid, m1).rgb * 0.46 + texture(w3_grid, m2).rgb * 0.35 + texture(w3_grid, m3).rgb * 0.19) * w3_grid_rect.w;
+			// Non-linear specular curve preserves deep warm gold saturation under AgX without blowing out to beige.
+			vec3 spec_lamp = pow(max(raw_far, vec3(0.0)), vec3(1.45)) * vec3(1.12, 0.96, 0.78);
+			// Wet stone bevels catch crisp glancing glints on tops facing the light; puddles mirror smoothly.
+			float stone_glint = smoothstep(0.28, 0.74, ragged.g * 0.35 + nr.a * 0.55 + max(dot(lean, vec2(-0.7071)), 0.0) * 0.55);
+			float mirror_mask = mix(stone_glint * 0.56, 0.94, pool);
+			float rip_glint = 1.0 + clamp(dot(puddle_rip, vec2(-0.7071)) * 4.8, -0.34, 0.72);
+			vec3 sky_mirror = sky * mix(0.045, 0.24, pool) * open * vec3(0.82, 0.94, 1.18) * rip_glint;
+			shine = (spec_lamp * mix(0.32, 0.52, pool) * rip_glint + sky_mirror) * wet * mirror_mask * (1.06 - nr.b * 0.85);
+		} else {
+			vec2 m = (at.xz - vec2(0.7071) * (1.1 + ragged.r) + lean * 2.2 - w3_grid_rect.xy) * w3_grid_rect.z;
+			vec3 far = texture(w3_grid, m).rgb * w3_grid_rect.w;
+			shine = (far * 0.30 + sky * (0.025 + 0.10 * pool) * open) * wet * max(pool, smoothstep(0.35, 0.75, ragged.g * 0.5 + nr.a * 0.45)) * (1.1 - nr.b);
+		}
 	}
 	pale = dim;
 	sunny = 1.0;
+	if (cloud_shadow > 0.01) {
+		// Smooth, sweeping cumulus cloud shadows (fewer, larger coherent clouds + wide golden sunbreaks, zero blockiness).
+		vec2 w_drift = w3_wind.xy * TIME * (0.20 + 0.10 * w3_wind.z);
+		float cl = _cloud_bank(c, w_drift);
+		float cl_mask = smoothstep(0.42, 0.65, cl) * cloud_shadow * (1.0 - dim * 0.75);
+		sunny *= 1.0 - 0.94 * cl_mask;
+		lit *= mix(vec3(1.0), vec3(0.50, 0.60, 0.78), cl_mask * 0.72);
+	}
 	if (relief >= 0.0 && !blocky) {  // three steps along the pictures towards the sun
 		vec3 to_sun = -w3_sun_dir;
 		vec2 way = to_sun.xz / max(length(to_sun.xz), 1e-3);

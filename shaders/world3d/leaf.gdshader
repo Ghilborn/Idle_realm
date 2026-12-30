@@ -70,19 +70,51 @@ void vertex() {
 	bool ribbon = layer > 54.5 && layer < 55.5;
 	leafy = (layer > 59.5 && far < 0.5 || ribbon) && UV2.x > 0.0 ? 1.0 : 0.0;
 	tone = 0.92 + 0.16 * fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
-	float high = max(rest.y - foot.y, 0.0);
-	float wave = TIME * 1.15 - dot(rest.xz, w3_wind.xy) * 0.30;  // gusts run over the town with the wind
-	float gust = 0.55 + 0.45 * mix(sin(TIME * 0.8 + foot.x), sin(wave) * 0.7 + sin(wave * 2.7 + 1.3) * 0.3, w3_wind.w);
-	vec2 push = w3_wind.xy * w3_wind.z * 0.0075 * high * high * gust;  // the trunk leans with its height
-	float bough = w3_wind.z * 0.07 * min(high * 0.3, 1.0);
-	vec3 move = vec3(push.x, 0.0, push.y);
-	move += bough * vec3(sin(TIME * 1.9 + rest.x * 0.9 + rest.z * 0.6), sin(TIME * 2.3 + rest.z * 1.1 - rest.x * 0.7) * 0.6, sin(TIME * 1.7 + rest.z * 0.8 - foot.x));
-	float beat = TIME * (4.0 + 3.0 * w3_wind.z) + UV2.y * TAU;
-	move += (1.0 - far) * (tuft || twig ? UV2.x * 0.08 : UV2.x) * (0.25 + w3_wind.z) * gust * vec3(sin(beat + rest.y * 5.0), cos(beat * 1.3 + rest.x * 6.0), sin(beat * 0.9 + rest.z * 6.0));
-	if (ribbon) {  // the lower end swings most, one twig after the other
+	vec3 rel = rest - foot;
+	float high = max(rel.y, 0.0);
+	float tree_seed = fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	vec2 w_dir = length(w3_wind.xy) > 0.001 ? normalize(w3_wind.xy) : vec2(0.8944, -0.4472);
+	// Rigid-crown elastic tree bend:
+	// - Daytime breeze stays calm & smooth (matching approved Daytime Tree Wind v2).
+	// - Storm (`w3_wind.z > 0.80`) runs a traveling 6.2s gust plateau that ramps up (~0.7s),
+	//   HOLDS the whole tree bent over and shaking tightly (~3.8s), then releases (~0.9s)!
+	// - Uses true 2D rotation around the cross-wind axis so windward branches lift & leeward branches dip
+	//   (ZERO horizontal shear or rubber-warping!).
+	float storm_k = smoothstep(0.75, 0.96, w3_wind.z) * smoothstep(0.70, 0.95, w3_wind.w);
+	float wave = TIME * 0.85 - dot(foot.xz, w_dir) * 0.20;
+	float breeze_gust = 0.50 + 0.50 * mix(sin(TIME * 0.72 + tree_seed * TAU), sin(wave) * 0.74 + sin(wave * 2.0 + 1.2) * 0.26, w3_wind.w);
+	float breeze_sway = sin(TIME * 1.38 + tree_seed * TAU) * 0.24 + sin(TIME * 0.64 + tree_seed * 4.7) * 0.14;
+	float breeze_ang = w3_wind.z * (0.48 * breeze_gust + breeze_sway * (0.45 + 0.55 * w3_wind.w)) * 0.105;
+
+	// Traveling 6.2s storm gust wave across the town (ramps up, holds bent & shaking 3.8s, releases).
+	float gust_t = mod(TIME - dot(foot.xz, w_dir) * 0.045, 6.2);
+	float plateau = smoothstep(0.15, 0.85, gust_t) * (1.0 - smoothstep(4.55, 5.45, gust_t));
+	float hold_k = 0.22 + 0.95 * plateau;
+	float buffet = sin(TIME * 8.4 + tree_seed * 19.3) * 0.022 + sin(TIME * 13.6 + tree_seed * 7.1) * 0.014 + sin(TIME * 4.5 + tree_seed * 3.7) * 0.018;
+	float storm_ang = hold_k * 0.215 + buffet * (0.35 + 0.90 * plateau);
+
+	float base_ang = mix(breeze_ang, storm_ang, storm_k);
+	// Smooth elastic bend through lower trunk (0..1.75m), then rigid crown tilt above so foliage never shears or warps!
+	float bend_t = smoothstep(0.0, 1.75, high);
+	float angle = clamp(base_ang * bend_t, -0.28, 0.28);
+	float ca = cos(angle);
+	float sa = sin(angle);
+	float u_along = dot(rel.xz, w_dir);
+	float v_piv = max(high - 0.12, 0.0);
+	float du = (u_along * ca + v_piv * sa) - u_along;
+	float dv = (-u_along * sa + v_piv * ca) - v_piv;
+	vec2 cross_w = vec2(-w_dir.y, w_dir.x);
+	float cross_shake = sin(TIME * mix(1.05, 5.4, storm_k) + tree_seed * 9.3) * mix(0.018, 0.032, storm_k) * mix(w3_wind.z, hold_k, storm_k) * bend_t * v_piv;
+	vec3 move = vec3(w_dir.x * du + cross_w.x * cross_shake, dv, w_dir.y * du + cross_w.y * cross_shake);
+
+	// Tight crisp micro-flutter strictly on leaf sprigs/tufts (capped small so leaves stay locked onto branches!).
+	float beat = TIME * (4.4 + 5.2 * (w3_wind.z + 0.65 * storm_k * plateau)) + UV2.y * TAU;
+	float flutter_amp = (1.0 - far) * leafy * (tuft || twig ? min(UV2.x, 0.45) * 0.042 : min(UV2.x, 0.12) * 0.28) * (0.25 + 0.65 * (w3_wind.z + 0.55 * storm_k * plateau));
+	move += flutter_amp * vec3(sin(beat + foot.x), cos(beat * 1.3 + foot.z) * 0.50, sin(beat * 0.9 + UV2.y * 12.0));
+	if (ribbon) {  // hanging willow strands swing cleanly below the bending crown
 		float down = floor(UV2.y) / 63.0;
-		float sway = sin(TIME * 1.3 - dot(rest.xz, w3_wind.xy) * 0.9 + fract(UV2.y) * 2.5 - down * 1.4);
-		move = vec3(push.x, 0.0, push.y) + vec3(w3_wind.x, 0.12, w3_wind.y) * w3_wind.z * down * down * (0.16 + 0.20 * sway * gust) + bough * 0.3 * vec3(sin(TIME * 1.9 + rest.x), 0.0, sin(TIME * 1.7 + rest.z)) * down;
+		float sway = sin(TIME * 1.45 - dot(foot.xz, w_dir) * 0.45 + fract(UV2.y) * 2.5 - down * 1.4);
+		move = vec3(w_dir.x * du, dv, w_dir.y * du) + vec3(w_dir.x, 0.10, w_dir.y) * w3_wind.z * down * down * (0.14 + 0.16 * sway);
 	}
 	move *= blows;
 	at = rest + move;

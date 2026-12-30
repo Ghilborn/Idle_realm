@@ -24,12 +24,16 @@ varying float across;          // how many billows wide half of it is
 varying vec2 to_sun;           // the sun's side, across and along the plume
 
 vec3 middle(float h) {
-	float t = TIME * 0.8 + phase * 40.0;
-	float gust = 0.8 + 0.3 * sin(t * 0.6 - h * 2.2) * w3_wind.w;
-	vec2 blow = w3_wind.xy * drift * (0.25 + w3_wind.z) * pow(h, 1.35) * gust;
-	float loose = smoothstep(0.02, 0.6, h);  // (it swings like a rope that is held at the pot)
-	vec2 sway = vec2(sin(t * 1.25 - h * 4.4) + 0.25 * sin(t * 2.1 - h * 9.0), cos(t * 1.05 - h * 4.4 + phase * 9.0)) * 0.30 * loose;
-	return vec3(blow.x + sway.x, h * rise * (1.0 - 0.12 * h), blow.y + sway.y);
+	// Smoke streams steadily downwind with gentle outward-traveling eddies (never snapping backwards upwind!).
+	float w_str = clamp(w3_wind.z, 0.0, 1.0);
+	float t = TIME * (0.85 + 0.85 * w_str) + phase * 40.0;
+	float eddy = 0.94 + 0.08 * sin(t * 1.15 - h * 3.8) * w3_wind.w;
+	vec2 blow = w3_wind.xy * drift * (0.25 + w_str * 0.95) * pow(h, 1.32) * eddy;
+	float loose = smoothstep(0.05, 0.65, h);
+	vec2 cross_w = vec2(-w3_wind.y, w3_wind.x);
+	float drift_sway = (sin(t * 1.25 - h * 4.6) + 0.25 * sin(t * 2.1 - h * 9.0)) * mix(0.24, 0.14, w_str) * loose;
+	float lift = rise * (1.0 - 0.26 * w_str);
+	return vec3(blow.x + cross_w.x * drift_sway, h * lift * (1.0 - 0.12 * h), blow.y + cross_w.y * drift_sway);
 }
 
 // How big a billow is at that height: bigger than the plume at the pot, so that they do not race where it is wide.
@@ -73,18 +77,19 @@ float body(vec2 p, vec2 bend, float blur) {
 void fragment() {
 	float x = (UV.x * 2.0 - 1.0) * 1.25;
 	float h = UV.y;
-	float climb = TIME * speed * 0.42;
+	float w_str = clamp(w3_wind.z, 0.0, 1.0);
+	float climb = TIME * speed * (0.42 + 0.45 * w_str);
 	vec2 p = vec2(x * across * 0.17 + phase * 7.3, run * 0.17 - climb * 0.41);
 	vec2 bend = (vec2(texture(noise, p * 0.7 + vec2(0.0, -climb * 0.35), 3.0).g, simple ? 0.5 : texture(noise, p.yx * 0.6 + vec2(0.5, climb * 0.2), 3.0).g) - 0.5) * mix(0.03, 0.17, smoothstep(0.0, 0.8, h));
 	float blur = mix(3.2, 0.8, smoothstep(0.0, 0.4, h));  // (small billows would comb the narrow foot)
 	float b = body(p, bend, blur);
 	// a round body whose rim the billows eat into, deeper the higher it is, until only wisps are left
 	float round_ = 1.0 - x * x;
-	float eaten = mix(0.25, 1.25, smoothstep(0.02, 0.9, h));
+	float eaten = mix(0.25, 1.25 + 0.35 * w_str, smoothstep(0.02, 0.9, h));
 	b = mix(b, 0.55, 0.40 * h);
-	float d = round_ * 1.1 - (1.0 - b) * eaten - h * 0.12;
+	float d = round_ * 1.1 - (1.0 - b) * eaten - h * (0.12 + 0.14 * w_str);
 	float a = smoothstep(0.0, mix(0.95, 1.25, h), d);
-	a *= thick * (1.0 + 0.45 * (1.0 - smoothstep(0.0, 0.35, h))) * pow(1.0 - smoothstep(0.15, 1.0, h), 1.1) * smoothstep(0.0, 0.015, h);
+	a *= thick * (1.0 - 0.28 * w_str * smoothstep(0.15, 0.85, h)) * (1.0 + 0.45 * (1.0 - smoothstep(0.0, 0.35, h))) * pow(1.0 - smoothstep(0.15, 1.0, h), 1.1) * smoothstep(0.0, 0.015, h);
 	// light: a bright and a shaded side of the whole and of each billow
 	float lee = simple ? b : texture(noise, p + bend + to_sun * vec2(across, 1.0) * 0.06, blur).r * 0.58 + b - texture(noise, p + bend, blur).r * 0.58;
 	float lit = clamp(0.42 + (b - lee) * 1.6 + x * to_sun.x * 0.80 + (b - 0.5) * 0.35, 0.0, 1.0);

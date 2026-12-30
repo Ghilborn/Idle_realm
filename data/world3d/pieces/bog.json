@@ -1,0 +1,23 @@
+{
+ "_note": "S5-13 Swamp Cave / Bog Grotto 3D dressing (scripts/world3d/bog_oasis_3d.gd, v5 — matched to reference art). Damp trodden earthen dirt path & wet dark mud banks (Ground3D), dark wet charcoal-slate Mountains v6 cavern walls with gnarled roots, two-tone cyan-teal & royal-purple SwampKit bioluminescent mushroom clusters in dark alcoves, dark mossy bog pool with lily pads & crooked wooden plank boardwalk, and left-wall Blair Witch timber rack with dangling stick charms, tattered dark-crimson cloth strips & quiet candle niche — ZERO new detailed models.",
+ "style_key": "swamp_cave",
+ "lighting": {
+  "torch_color": [1.0, 0.50, 0.12],
+  "torch_power": 3.0,
+  "torch_reach": 4.8,
+  "green_color": [0.08, 0.96, 0.44],
+  "green_power": 3.4,
+  "green_reach": 6.2,
+  "teal_color": [0.08, 0.86, 0.96],
+  "teal_power": 3.2,
+  "teal_reach": 6.4,
+  "purple_color": [0.58, 0.16, 1.0],
+  "purple_power": 3.2,
+  "purple_reach": 5.8
+ },
+ "missing_models": [
+  "Dedicated Blair Witch hanging stick-effigy, bone-chime & tattered-banner rack models (currently composed from simple lashed twig/plank primitives & tattered cloth strips)",
+  "Rotting bog plank walkway / marsh bridge piece (bog_plank_walkway — currently composed from simple crooked plank primitives)",
+  "Dedicated hanging swamp cave wall-root curtains & fallen hollow mossy logs (currently reusing SwampKit.dead_tree arches & tilted trunks)"
+ ]
+}

@@ -1,0 +1,217 @@
+extends SceneTree
+## Captures 22 FPS animated showcases + peak stills + 1:1 close-up crops + cost deltas
+## for the 7 spells under review (Flamestrike/Burst, Frost Nova/Ground Ring, Lightning Strike,
+## Mage Armour/Shield staying on Hero, Meteor Rain, Summon Ritual, Heal) on the Night Town Street!
+## (Melee blows excluded per owner instruction: "Remove melee effects, those come later".)
+##
+## Usage:
+##   Godot --path . --audio-driver Dummy --resolution 1080x1920 --fixed-fps 22 \
+##     --script res://tools/world3d/capture_spells_showcase.gd -- --view3d=1 --seed=7 --nosave --out=<dir> [--only=burst,rain]
+
+const READY_FRAMES := 10
+const GIVE_UP := 150.0
+
+
+func _initialize() -> void:
+	Settings._load().set_value("game", "graphics_quality", 2)
+	_run.call_deferred()
+
+
+func _out_dir() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			return a.get_slice("=", 1)
+	return ProjectSettings.globalize_path("user://spells_aaa_v2")
+
+
+func _only_list() -> Array[String]:
+	var out: Array[String] = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			for tok in a.get_slice("=", 1).split(",", false):
+				out.append(tok.strip_edges())
+	return out
+
+
+func _run() -> void:
+	seed(7)
+	var base := _out_dir()
+	var only := _only_list()
+	DirAccess.make_dir_recursive_absolute(base)
+
+	change_scene_to_file("res://scenes/main.tscn")
+	while current_scene == null or current_scene.get("view3d") == null or current_scene.get("hud") == null:
+		await process_frame
+
+	var m := current_scene
+	var hero: Hero = m.hero
+	var view: World3DView = m.view3d
+	await create_timer(1.5).timeout
+	hero.set_process(false)
+	for child in m.world.get_children():
+		if child is Walker or child is Animal:
+			child.set_process(false)
+	for layer in view.layers:
+		if layer is AmbientLife:
+			layer.set_process(false)
+			layer.visible = false
+	m.hud.visible = false
+
+	var cell := _walkable(m.generator, Vector2i(18, -10))
+	hero.teleport(cell)
+	hero.life.day_offset = World3DView.share_of(22.0) * float(Life.data()["day_seconds"]) - hero.clock
+	(m.camera as Camera2D).reset_smoothing()
+
+	var until := Time.get_ticks_msec() + int(GIVE_UP * 1000.0)
+	var ready := false
+	while not ready and Time.get_ticks_msec() < until:
+		await process_frame
+		ready = m.world.finish_view(m.world.view_chunks(m._view_rect()), 400000)
+
+	view.ground.grass.work(Vector2(hero.cell), 0)
+	Quality3D.apply(2, root, view.clock, view.grid)
+	root.scaling_3d_scale = 1.0
+	root.msaa_3d = Viewport.MSAA_4X
+	for _i in READY_FRAMES:
+		await process_frame
+
+	var stats := {}
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(base + "/baseline_off.png")
+	stats["off"] = _perf()
+
+	var fx := CombatFx.new()
+	fx.name = "CombatFx"
+	fx.setup(view)
+	view.add_child(fx)
+
+	var hpos := view.place_of(hero)
+	var cast_hand := hpos + Vector3(-0.65, 1.18, 0.28)
+	var target_mid := hpos + Vector3(-2.45, 0.0, 1.25)
+
+	# Pre-warm ALL active spell shaders so zero compile hitches happen during capture!
+	fx.spawn_spell("flamestroke", cast_hand, target_mid)
+	fx.spawn_spell("frost_nova", hpos, hpos)
+	fx.spawn_spell("lightning_bolt", cast_hand, target_mid)
+	fx.spawn_spell("mage_armour", hpos, hpos, {"life": 60.0})
+	fx.spawn_spell("meteor_rain", cast_hand, target_mid)
+	fx.spawn_spell("heal", hpos, hpos)
+	for _w in 6:
+		fx.step(0.08)
+		await process_frame
+	fx.clear_effects()
+	for _w in 4:
+		await process_frame
+
+	var dt := 1.0 / 22.0
+
+	# --- 2. BURST (Sustained Realistic Ground-Upward Flamestrike — 2.15s burn!) ---
+	if only.is_empty() or "burst" in only:
+		stats["burst"] = await _capture_seq(fx, base, "burst", 50, 16, 30, Rect2i(130, 440, 580, 620), func(f: int) -> void:
+			if f == 2:
+				fx.spawn_spell("flamestroke", cast_hand, target_mid)
+			elif f > 2:
+				fx.step(dt)
+		)
+
+	# --- 3. GROUND RING (Frost Nova with Refractive Ice Shards & Tumbling Crumble Shatter!) ---
+	if only.is_empty() or "ground_ring" in only:
+		stats["ground_ring"] = await _capture_seq(fx, base, "ground_ring", 40, 13, 24, Rect2i(250, 440, 580, 580), func(f: int) -> void:
+			if f == 2:
+				fx.spawn_spell("frost_nova", hpos, hpos)
+			elif f > 2:
+				fx.step(dt)
+		)
+
+	# --- 4. LIGHTNING STRIKE (Angled 5-10 deg Sky-to-Ground Bolt — 2 strikes at different varied angles!) ---
+	if only.is_empty() or "beam" in only:
+		stats["beam"] = await _capture_seq(fx, base, "beam", 34, 5, 20, Rect2i(100, 320, 640, 740), func(f: int) -> void:
+			if f == 2:
+				fx.spawn_spell("lightning_bolt", cast_hand, target_mid)
+			elif f == 17:
+				fx.spawn_spell("lightning_bolt", cast_hand, target_mid + Vector3(0.45, 0.0, -0.35))
+			elif f > 2:
+				fx.step(dt)
+		)
+
+	# --- 5. MAGE ARMOUR (Ultra-Transparent Persistent Glass Shield Staying Locked on Hero!) ---
+	if only.is_empty() or "shield" in only:
+		var follow_hero := func() -> Vector3:
+			return view.place_of(hero)
+		stats["shield"] = await _capture_seq(fx, base, "shield", 36, 16, 30, Rect2i(320, 440, 440, 480), func(f: int) -> void:
+			if f == 2:
+				fx.spawn_spell("mage_armour", view.place_of(hero), view.place_of(hero), {"life": 60.0, "follow_fn": follow_hero})
+			elif f > 2:
+				fx.step(dt)
+		)
+
+	# --- 6. COMPACT SINGLE HERO METEOR (True 3D Volumetric Comet Tail + Volumetric Pyroclastic Impact!) ---
+	if only.is_empty() or "rain" in only:
+		stats["rain"] = await _capture_seq(fx, base, "rain", 50, 14, 22, Rect2i(80, 180, 640, 880), func(f: int) -> void:
+			if f == 2:
+				fx.spawn_spell("meteor_rain", cast_hand, target_mid)
+			elif f > 2:
+				fx.step(dt)
+		)
+
+	# --- 8. HEAL (Sculpted 3D Braided Ribbons & Sacred Crosses — ZERO Ground Aura!) ---
+	if only.is_empty() or "heal" in only:
+		stats["heal"] = await _capture_seq(fx, base, "heal", 36, 14, 22, Rect2i(320, 440, 440, 500), func(f: int) -> void:
+			if f == 2:
+				fx.spawn_spell("heal", hpos, hpos)
+			elif f > 2:
+				fx.step(dt)
+		)
+
+	fx.clear_effects()
+	fx.queue_free()
+
+	var fjson := FileAccess.open(base + "/spells_stats.json", FileAccess.WRITE)
+	fjson.store_string(JSON.stringify(stats, "  "))
+	fjson.close()
+	print("SPELLS_SHOWCASE_DONE ", JSON.stringify(stats))
+	quit()
+
+
+func _capture_seq(fx: CombatFx, base: String, tag: String, frames: int, peak_f: int, late_f: int, crop: Rect2i, step_fn: Callable) -> Dictionary:
+	var dir := base + "/frames_" + tag
+	DirAccess.make_dir_recursive_absolute(dir)
+	var imgs: Array[Image] = []
+	var cost := {}
+	for f in frames:
+		step_fn.call(f)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		imgs.append(root.get_texture().get_image())
+		if f == peak_f:
+			cost = _perf()
+	for f in imgs.size():
+		imgs[f].save_png("%s/f_%03d.png" % [dir, f])
+	var p_img := imgs[clampi(peak_f, 0, imgs.size() - 1)]
+	var l_img := imgs[clampi(late_f, 0, imgs.size() - 1)]
+	p_img.save_png("%s/%s_peak.png" % [base, tag])
+	l_img.save_png("%s/%s_late.png" % [base, tag])
+	# Save crisp 1:1 close-up crops so every facet, crack, and plume can be inspected at full pixel detail!
+	p_img.get_region(crop).save_png("%s/%s_closeup.png" % [base, tag])
+	l_img.get_region(crop).save_png("%s/%s_late_closeup.png" % [base, tag])
+	imgs.clear()
+	fx.clear_effects()
+	for _i in 3:
+		await process_frame
+	return cost
+
+
+func _perf() -> Dictionary:
+	return {
+		"tris": int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)),
+		"draws": int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
+	}
+
+
+func _walkable(gen: WorldGenerator, at: Vector2i) -> Vector2i:
+	for r in 12:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) == r and gen.is_walkable(at + Vector2i(dx, dy)):
+					return at + Vector2i(dx, dy)
+	return at

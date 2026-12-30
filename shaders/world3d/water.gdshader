@@ -5,6 +5,7 @@ render_mode ambient_light_disabled, blend_mix, depth_draw_never, cull_disabled;
 global uniform vec3 w3_sky;
 global uniform vec3 w3_sun;
 global uniform vec3 w3_sun_dir;
+global uniform float w3_rain;
 global uniform vec4 w3_grid_rect;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 uniform sampler2D heights : filter_nearest, repeat_enable;
@@ -100,6 +101,37 @@ void fragment() {
 		float amp = r.w * exp(-wave * wave * 0.05) * exp(-r.z * 1.35);
 		lean += d / max(far, 0.05) * cos(wave) * amp * 0.75;
 		crest += max(sin(wave), 0.0) * amp;
+	}
+	if (w3_rain > 0.05) {
+		// Delicate raindrop-sized concentric rings (15..30 cm radius) pattering organically across all open water!
+		for (int ri = 0; ri < 3; ri++) {
+			float scale = (ri == 0) ? 1.25 : ((ri == 1) ? 1.80 : 2.45);
+			vec2 rp = c * scale + vec2(float(ri) * 19.7, float(ri) * 11.3);
+			vec2 rc = floor(rp);
+			vec2 rf = fract(rp) - 0.5;
+			float h1 = fract(sin(dot(rc + vec2(float(ri) * 17.3, 4.1), vec2(127.1, 311.7))) * 43758.5453);
+			float rate = 1.15 + 0.35 * float(ri) + 0.25 * h1;
+			float cyc = floor(TIME * rate + h1 * 13.0);
+			float age = fract(TIME * rate + h1 * 13.0);
+			float act_h = fract(sin(dot(rc + vec2(cyc * 7.3, float(ri) * 29.1), vec2(269.5, 183.3))) * 43758.5453);
+			float active = step(1.0 - (0.34 + 0.34 * w3_rain), act_h);
+			vec2 jit = vec2(
+				fract(sin(dot(rc + vec2(cyc * 3.1, 1.7), vec2(12.9898, 78.233))) * 43758.5453),
+				fract(sin(dot(rc + vec2(cyc * 5.7, 9.3), vec2(39.346, 11.135))) * 43758.5453)
+			) - 0.5;
+			vec2 rd_v = rf - jit * 0.42;
+			float rd = length(rd_v);
+			float front = 0.03 + age * 0.34;
+			float w1 = (rd - front) * 44.0;
+			float w2 = (rd - max(0.01, front - 0.095)) * 44.0;
+			float env = active * w3_rain * (1.0 - age) * (1.0 - age) * smoothstep(0.01, 0.07, age);
+			float r1 = exp(-w1 * w1 * 0.24);
+			float r2 = exp(-w2 * w2 * 0.28) * 0.48 * smoothstep(0.14, 0.30, age);
+			float bead = exp(-rd * rd * 220.0) * smoothstep(0.18, 0.0, age) * 0.90;
+			vec2 rdir = rd_v / max(rd, 0.004);
+			lean += rdir * (cos(w1) * r1 + cos(w2) * r2 * 0.6) * env * 0.34;
+			crest += (max(sin(w1), 0.0) * r1 * 0.48 + r2 * 0.26 + bead * 0.55) * env;
+		}
 	}
 	vec3 n = normalize(vec3(lean.x, 1.0, lean.y));
 	const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);

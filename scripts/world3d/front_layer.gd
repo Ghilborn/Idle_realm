@@ -97,7 +97,7 @@ func shift(by: Vector3) -> void:
 ## `r` with a thing of this size in it.
 static func with(r: Rect2, foot: Vector3, side: float, high: float) -> Rect2:
 	var at := ScreenSieve.on_screen(foot)
-	var own := Rect2(at - Vector2(side, side * 0.5), Vector2(side * 2.0, side + high * 0.866)).grow(0.5)
+	var own := Rect2(at - Vector2(side, side * 0.5), Vector2(side * 2.0, side + high * 0.866)).grow(1.6)
 	return r.merge(own) if r.has_area() else own
 
 

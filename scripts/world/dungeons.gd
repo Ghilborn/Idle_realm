@@ -401,22 +401,24 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 				continue
 			rooms.append(r)
 	elif style == "swamp_cave" or style == "corrupted_oasis":
-		var margin := 2 if style == "swamp_cave" else 3
+		var margin := 4 if style == "swamp_cave" else 3
 		if is_swamp_boss:
 			# Reserve a spacious Boss Chamber first so floor-3 bosses (Bog Witch AoEs /
 			# Crimson Wendigo dancer strafes & lunges) always have dramatic arena space.
-			var min_boss_dim := 11 if style == "corrupted_oasis" else 8
-			var blo := clampi(maxi(min_boss_dim, rmax - 2), rmin, rmax)
-			var bw := rng.randi_range(blo, rmax)
-			var bh := rng.randi_range(blo, rmax)
+			var min_boss_dim := 11 if style == "corrupted_oasis" else 10
+			var blo := clampi(maxi(min_boss_dim, rmax - 1), rmin, rmax + 2)
+			var bw := rng.randi_range(blo, rmax + (2 if style == "swamp_cave" else 0))
+			var bh := rng.randi_range(blo, rmax + (2 if style == "swamp_cave" else 0))
 			var br := Rect2i(o + Vector2i(rng.randi_range(margin, size - bw - margin - 1), rng.randi_range(margin, size - bh - margin - 1)), Vector2i(bw, bh))
 			rooms.append(br)
 			swamp_boss_idx = 0
-		for pass_pad: int in [2, 1]:
-			for _try in 350:
+		var pad_passes: Array = [5, 3] if style == "swamp_cave" else [2, 1]
+		for pass_pad_v in pad_passes:
+			var pass_pad: int = int(pass_pad_v)
+			for _try in 420:
 				if rooms.size() >= want:
 					break
-				var hi := mini(rmax, 7 if style == "swamp_cave" else 10) if pass_pad == 1 else rmax
+				var hi := mini(rmax, 8 if style == "swamp_cave" else 10) if pass_pad <= 3 else rmax
 				var w := rng.randi_range(rmin, hi)
 				var h := rng.randi_range(rmin, hi)
 				var r := Rect2i(o + Vector2i(rng.randi_range(margin, size - w - margin - 1), rng.randi_range(margin, size - h - margin - 1)), Vector2i(w, h))
@@ -501,6 +503,8 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 
 	var floor_cells := {}
 	var crypt_dead_ends: Array[Rect2i] = []
+	var swamp_dead_ends: Array[Rect2i] = []
+	var swamp_side_rooms: Array[Rect2i] = []
 	if style == "crypt" and chain.size() >= 3:
 		# Branching catacomb layout: a compact main spine (arrival -> halls -> down/boss),
 		# side-wing rooms off intermediate halls, and dedicated dead-end treasure vaults!
@@ -625,6 +629,83 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 		for vr: Rect2i in crypt_dead_ends:
 			chain.append(vr)
 		chain.append(end_room)
+	elif style == "swamp_cave" and chain.size() >= 3:
+		# Double-sized exploratory Swamp Cave: winding tunnel spine (arrival -> main grotto chambers -> down/boss),
+		# branching side-rooms off tunnels/halls, and dedicated dead-end alcoves that sometimes hold treasure chests!
+		var spine_max := clampi(chain.size() - 2, 4, 6)
+		var spine: Array[Rect2i] = [chain[0]]
+		var extra_pool: Array[Rect2i] = []
+		var end_room: Rect2i = chain[chain.size() - 1]
+		for i in range(1, chain.size() - 1):
+			if spine.size() < spine_max - 1:
+				spine.append(chain[i])
+			else:
+				extra_pool.append(chain[i])
+		spine.append(end_room)
+
+		var all_rooms: Array[Rect2i] = spine.duplicate()
+		for r: Rect2i in all_rooms:
+			_fill_room(floor_cells, r)
+		for i in range(1, spine.size()):
+			_corridor(floor_cells, spine[i - 1].get_center(), spine[i].get_center(), corridor, rng)
+
+		# Connect leftover chambers as branching side-rooms via winding tunnels off nearest spine chamber
+		for er: Rect2i in extra_pool:
+			var best_pi := 1
+			var best_d := 1e9
+			for pi in range(1, maxi(2, spine.size() - 1)):
+				var dd := Vector2(er.get_center() - spine[pi].get_center()).length()
+				if dd < best_d:
+					best_d = dd
+					best_pi = pi
+			_fill_room(floor_cells, er)
+			_corridor(floor_cells, spine[best_pi].get_center(), er.get_center(), corridor, rng)
+			all_rooms.append(er)
+			swamp_side_rooms.append(er)
+
+		# Sprout 3-4 branching side-rooms (6x6..8x8) off distinct sides of spine chambers via clean rock tunnels!
+		var side_want := rng.randi_range(3, 4)
+		var side_anchors: Array[Rect2i] = []
+		for pi in range(1, spine.size() - 1):
+			side_anchors.append(spine[pi])
+		if side_anchors.is_empty():
+			side_anchors.append(spine[0])
+		for si in side_want:
+			for ai in side_anchors.size():
+				var anc: Rect2i = side_anchors[(si + ai) % side_anchors.size()]
+				var placed := _try_place_crypt_branch(floor_cells, all_rooms, anc, o, size, 6, 8, corridor, rng)
+				if placed.has_area():
+					all_rooms.append(placed)
+					swamp_side_rooms.append(placed)
+					break
+
+		# Sprout 4-6 true single-entry dead-end alcoves & blind tunnels (4x4..6x6) off side-rooms & spine halls!
+		# Placed LAST so dead-ends are guaranteed to be genuine dead-end branches that sometimes hold treasure chests.
+		var dead_want := rng.randi_range(4, 6)
+		var dead_anchors: Array[Rect2i] = []
+		for sr: Rect2i in swamp_side_rooms:
+			dead_anchors.append(sr)
+		for pi in range(1, spine.size() - 1):
+			dead_anchors.append(spine[pi])
+		dead_anchors.append(spine[0])
+		for di in dead_want:
+			for ai in dead_anchors.size():
+				var anc: Rect2i = dead_anchors[(di + ai) % dead_anchors.size()]
+				var got := _try_place_crypt_branch(floor_cells, all_rooms, anc, o, size, 4, 6, corridor, rng)
+				if got.has_area():
+					all_rooms.append(got)
+					swamp_dead_ends.append(got)
+					break
+
+		# Rebuild `chain` keeping arrival room FIRST (index 0) and down/boss room LAST (index -1)
+		chain = [spine[0]]
+		for pi in range(1, spine.size() - 1):
+			chain.append(spine[pi])
+		for sr: Rect2i in swamp_side_rooms:
+			chain.append(sr)
+		for vr: Rect2i in swamp_dead_ends:
+			chain.append(vr)
+		chain.append(end_room)
 	else:
 		for r in chain:
 			_fill_room(floor_cells, r)
@@ -644,20 +725,32 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 	var core := {}
 	if is_cave_style(style):
 		core = floor_cells.duplicate()
-		for pass_i in 2:
+		var grow_passes := 1 if style == "swamp_cave" else 2
+		for pass_i in grow_passes:
 			var grow: Array[Vector2i] = []
 			for c: Vector2i in floor_cells.keys():
 				for dd: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
 					var n := c + dd
-					if floor_cells.has(n) or n.x < o.x + 1 or n.y < o.y + 1 or n.x > o.x + size - 2 or n.y > o.y + size - 2:
+					if floor_cells.has(n) or n.x < o.x + 2 or n.y < o.y + 2 or n.x > o.x + size - 3 or n.y > o.y + size - 3:
 						continue
-					if posmod(hash([n.x, n.y, pass_i, rng.seed]), 100) < (55 if pass_i == 0 else 30):
+					if style == "swamp_cave":
+						# Keep tunnels & side-rooms crisply separated by solid rock walls: never grow a cell that bridges opposite floors!
+						var adj_n := int(floor_cells.has(n + Vector2i(0, -1)))
+						var adj_s := int(floor_cells.has(n + Vector2i(0, 1)))
+						var adj_w := int(floor_cells.has(n + Vector2i(-1, 0)))
+						var adj_e := int(floor_cells.has(n + Vector2i(1, 0)))
+						if (adj_n + adj_s == 2) or (adj_w + adj_e == 2):
+							continue
+						if posmod(hash([n.x, n.y, pass_i, rng.seed]), 100) < 34:
+							grow.append(n)
+					elif posmod(hash([n.x, n.y, pass_i, rng.seed]), 100) < (55 if pass_i == 0 else 30):
 						grow.append(n)
 			for n in grow:
 				floor_cells[n] = true
 		# Smooth the ragged growth: fill pockets (a missing cell with floor on three sides), so the
 		# chamber is open, not a maze of pillars.
-		for _fill in 3:
+		var fill_passes := 1 if style == "swamp_cave" else 3
+		for _fill in fill_passes:
 			var pockets: Array[Vector2i] = []
 			for c: Vector2i in floor_cells.keys():
 				for dd: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -692,6 +785,10 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 		"chests": [], "chest_cells": {}, "npc_specs": [],
 		"decor": decor, "mineable": bool(spec.get("mineable", false)),
 	}
+	if not swamp_dead_ends.is_empty():
+		layout["dead_ends"] = swamp_dead_ends
+	if not swamp_side_rooms.is_empty():
+		layout["side_rooms"] = swamp_side_rooms
 	var last_room := chain[chain.size() - 1]
 	if lvl < int(d["levels"]):
 		layout["down"] = last_room.get_center()
@@ -699,6 +796,7 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 		layout["boss_room"] = last_room
 
 	# Chests: in crypts, reward players for exploring dead-end treasure vaults (1 chest per vault);
+	# in swamp caves, dead-end alcoves SOMETIMES hold treasure chests (~60% chance, with empty decoys too!);
 	# otherwise place in random rooms (never the arrival room), plus the boss's chest.
 	var cs: Dictionary = data().get("chests", {})
 	var per: Array = cs.get("per_level", [1, 3])
@@ -706,6 +804,22 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 	if style == "crypt" and not crypt_dead_ends.is_empty():
 		for vr: Rect2i in crypt_dead_ends:
 			_add_chest(layout, vr, rng.randf() < locked_chance, false, rng)
+	elif style == "swamp_cave" and not swamp_dead_ends.is_empty():
+		var placed_dead := 0
+		var empty_dead := 0
+		for di in swamp_dead_ends.size():
+			var vr: Rect2i = swamp_dead_ends[di]
+			var rem := swamp_dead_ends.size() - di
+			var want_chest := rng.randf() < 0.62
+			if placed_dead < 2 and rem <= (2 - placed_dead):
+				want_chest = true
+			elif empty_dead == 0 and rem == 1 and swamp_dead_ends.size() >= 3:
+				want_chest = false
+			if want_chest:
+				_add_chest(layout, vr, rng.randf() < locked_chance, false, rng)
+				placed_dead += 1
+			else:
+				empty_dead += 1
 	elif chain.size() > 1:
 		for i in rng.randi_range(int(per[0]), int(per[1])):
 			var room := chain[rng.randi_range(1, chain.size() - 1)]

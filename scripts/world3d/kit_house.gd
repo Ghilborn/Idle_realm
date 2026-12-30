@@ -2362,13 +2362,19 @@ static func _add(m: Made, part: String, list: Array, how: Lie, front := false) -
 	var own_ := ""
 	var hung := {}  # picture array -> what is painted in it: shop signs, the things on a roof
 	var plain: Array = []
+	var signs: Array = []
 	for s: Dictionary in list:
+		if String(s.id).begins_with("sign") and not m.inside:
+			signs.append(s)
+			continue
 		var from := apart(s)
 		if from == "":
 			own_ = String((s.model if s.has("model") else _numbers[s.mesh]).get("own", own_))
 			plain.append(s)
 		else:
 			hung.get_or_add(from, []).append(s)
+	if not signs.is_empty():
+		_hang_signs(m, part, signs, how, front)
 	if hung.has("leaf"):
 		_grow(m, part, hung.leaf, front)
 		hung.erase("leaf")
@@ -2405,6 +2411,47 @@ static func _frame(all: PackedVector3Array) -> Rect2:
 		low = low.min(s)
 		high = high.max(s)
 	return Rect2(low, high - low)
+
+
+## Hanging shop signs are separated into their own lifted part so set_lit.gdshader swings them rigidly on their top iron bar in w3_wind.
+static func _hang_signs(m: Made, part: String, list: Array, how: Lie, front: bool) -> void:
+	var groups := {}
+	for s: Dictionary in list:
+		var from := apart(s)
+		if from == "":
+			from = "library"
+		groups.get_or_add(from, []).append(s)
+	var mesh := ArrayMesh.new()
+	var mats: Array = []
+	var seen := PackedVector3Array()
+	var top_y := -INF
+	var built: Array = []
+	for from: String in groups:
+		var a := melt(groups[from], how, front, m.inside)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for p in v:
+			top_y = maxf(top_y, p.y)
+		built.append([from, a])
+	if top_y == -INF:
+		return
+	var tris := 0
+	for pair: Array in built:
+		var from: String = pair[0]
+		var a: Array = pair[1]
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for i in v.size():
+			v[i].y -= top_y
+		a[Mesh.ARRAY_VERTEX] = v
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		mats.append(from + "_sign")
+		tris += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		seen.append_array(v)
+	var sp := part + "_sign"
+	m.parts[sp] = [mesh, mats]
+	m.lifted[sp] = top_y
+	m.triangles[sp] = tris
+	if front and not seen.is_empty():
+		m.frames[sp] = _frame(Transform3D(Basis.IDENTITY, Vector3(0.0, top_y, 0.0)) * seen)
 
 
 ## The plants of a roof are a part of their own: another shader, which bends them by their height over the part's own ground.
@@ -2702,21 +2749,25 @@ func prepared() -> bool:
 static func _material(array: String, room: bool, desert := false) -> ShaderMaterial:
 	if array == "leaf":
 		return Pieces3D.still_material()
+	var is_sign := array.ends_with("_sign")
+	var base_arr := array.trim_suffix("_sign") if is_sign else array
 	var key := array + (" room" if room else "") + (" desert" if desert else "")
 	if not _mats.has(key):
-		var m := SetLibrary.set_material(array)
-		if array == "library":
+		var m := SetLibrary.set_material(base_arr)
+		if base_arr == "library":
 			SetLibrary.outside(m)
-		elif array.begins_with("kit_"):
+		elif base_arr.begins_with("kit_"):
 			var skin := PackedInt32Array(range(64))
 			for i in 8:
 				skin[OWN + i] = i
 			skin[OWN + 5] = 2  # (the roof once more, for a roof whose picture does not run on)
 			m.set_shader_parameter("use_skin", true)
 			m.set_shader_parameter("skin", skin)
-		elif array.begins_with("models_") and (array != "models_in" or not room):
+		elif base_arr.begins_with("models_") and (base_arr != "models_in" or not room):
 			SetLibrary.painted(m)
 		m.set_shader_parameter("stored", false)
+		if is_sign:
+			m.set_shader_parameter("sign_sway", 1.0)
 		if room:
 			m.set_shader_parameter("room", EVEN)
 		if desert:

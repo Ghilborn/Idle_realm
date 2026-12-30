@@ -304,7 +304,7 @@ def roofs(S):
 
 def make(plan, preview):
     S = Set('barn_porch', W, D, 1, seed=31, storey=H, height=9.2, types=['barn'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal = [DX, 1.6, 2.2]
     S.view = [6.5, .8, 5.0]
     S.solid = [list(r) for r in ('#############',) + ('#...........#',) * 5 + ('####.....####', '    #...#    ', '    #...#    ', '    #####    ')]

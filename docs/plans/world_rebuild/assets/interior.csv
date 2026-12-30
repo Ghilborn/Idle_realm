@@ -307,3 +307,9 @@ Small things for tables and shelves,fa_ham,Ham in its net,"kitchens, larders, bu
 "Your hero's weapons and tools, for racks and walls",pickaxe,Pickaxe,"smithy, stores, mines",use,,
 "Your hero's weapons and tools, for racks and walls",wood_axe,Wood axe,"by firewood, carpenter",use,,
 "Your hero's weapons and tools, for racks and walls",fishing_rod,Fishing rod,"fishmonger, corners",use,,
+Trade stations,fa_plough,Plough,"barn, farm yards",use,,Rests on the ground
+Trade stations,fa_hay_fork,Hay fork,"barn, stables, shed",use,,Leans: put it against a wall
+Trade stations,fa_scythe,Scythe,"barn, shed",use,,"Hangs on a wall, blade down"
+Trade stations,fa_hurdle,Hurdle of woven twigs,"barn, stables, folds",use,,"Side of a pen, .9 long"
+Trade stations,fa_hay_rack,Hay rack for a wall,"barn, stables",use,,Hangs on the west wall
+Trade stations,fa_stall_side,Side of a horse's stall,"barn, stables",use,,3.5 long with its post; stalls 2.2 wide

@@ -1,6 +1,6 @@
 # What there is to furnish a building
 
-249 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2311 models: `all.csv`. Pictures: `sheet_*.jpg`.
+255 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2321 models: `all.csv`. Pictures: `sheet_*.jpg`.
 
 **The owner's rule (2026-12-29): a new building takes its pieces from this list first. Make a new model only when nothing here fits; recolour and resize before you make.**
 
@@ -364,6 +364,17 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | `pickaxe` | Pickaxe | smithy, stores, mines | 0.5 x 0.1 x 0.8 | 650 | `kit only` |  |
 | `wood_axe` | Wood axe | by firewood, carpenter | 0.2 x 0.1 x 0.7 | 650 | `kit only` |  |
 | `fishing_rod` | Fishing rod | fishmonger, corners | 0.2 x 0.1 x 2.0 | 650 | `kit only` |  |
+
+## Trade stations
+
+| Id | What it is | Rooms | Width x depth x height | Triangles (light copy) | In a set script | Note |
+|---|---|---|---|---|---|---|
+| `fa_plough` | Plough | barn, farm yards | 2.3 x 0.6 x 0.9 | 316 | `bring('fa_plough')` | Rests on the ground |
+| `fa_hay_fork` | Hay fork | barn, stables, shed | 0.3 x 0.0 x 1.7 | 58 | `bring('fa_hay_fork')` | Leans: put it against a wall |
+| `fa_scythe` | Scythe | barn, shed | 0.7 x 0.1 x 1.5 | 58 | `bring('fa_scythe')` | Hangs on a wall, blade down |
+| `fa_hurdle` | Hurdle of woven twigs | barn, stables, folds | 0.9 x 0.1 x 1.0 | 432 | `bring('fa_hurdle')` | Side of a pen, .9 long |
+| `fa_hay_rack` | Hay rack for a wall | barn, stables | 0.4 x 1.5 x 0.8 | 180 | `bring('fa_hay_rack')` | Hangs on the west wall |
+| `fa_stall_side` | Side of a horse's stall | barn, stables | 3.6 x 0.2 x 1.5 | 208 | `bring('fa_stall_side')` | 3.5 long with its post; stalls 2.2 wide |
 
 ## Do not use: the same model again, or a plain one that has a better
 

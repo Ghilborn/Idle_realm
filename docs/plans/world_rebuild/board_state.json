@@ -2642,7 +2642,7 @@
  "S3-30": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 01:58",
+  "since": "2026-12-30 03:00",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2703,6 +2703,18 @@
    [
     "2026-12-30 01:58",
     "given back: Farmhouse and barn approved, being finished; shed waits for the owner"
+   ],
+   [
+    "2026-12-30 03:00",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 03:00",
+    "30 Dec: farmhouse_yard and barn_porch finished (final light, both plans, gate, engine day and night). tool_shed waits for a yes."
+   ],
+   [
+    "2026-12-30 03:00",
+    "given back: Farmhouse and barn finished; shed waits for the owner; stays open for the end tests"
    ]
   ]
  },

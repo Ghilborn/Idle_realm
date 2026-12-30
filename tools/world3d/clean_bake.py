@@ -88,6 +88,9 @@ def specks(sid, plan='front'):
                 continue
             near = seen & (np.linalg.norm(middle - middle[i], axis=1) < 1.0)
             near[i] = False
+            if near.sum() < 5:  # a long edge of a roof: its neighbours' middles lie further off
+                near = seen & (np.linalg.norm(middle - middle[i], axis=1) < 2.5)
+                near[i] = False
             if near.sum() < 5:
                 continue
             usual = np.median(light[near], axis=0)

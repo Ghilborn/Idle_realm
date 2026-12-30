@@ -5,6 +5,8 @@ from .core import BUILD, R, add, material
 from .build import turned
 
 FACING = {'S': 0, 'E': 90, 'N': 180, 'W': 270}
+LIFT = {'home_t2_suit_plate': (2.0, 1.95, 1.9), 'home_t2_suit_leather': (1.7, 1.6, 1.5), 'home_t2_armour_table': (2.0, 1.95, 1.9), 'home_t2_shield_wall': (1.35, 1.35, 1.35),
+        'home_t2_bow_table': (1.75, 1.7, 1.6), 'home_t2_bow_wall': (1.7, 1.6, 1.5), 'home_t2_quiver': (1.6, 1.6, 1.6)}  # (dark plates and leather would be black in lamplight)
 TWIN = {'models_in': '_m', 'models_out': '_o', 'models_big': '_b', 'models_fine': '_f', 'models_home': '_h'}
 _have = {}
 
@@ -85,7 +87,7 @@ def place(i, x, h, z, turn=0, tint=None, scale=1.0, rx=0, rz=0):
     """turn: degrees from above, anticlockwise; 0 = the front to the street (south), or 'S', 'E', 'N', 'W'."""
     _, v, f, uv, layer, array = _load(i)
     k = R.randrange(5)
-    t = tint or (1.0,) * 3
+    t = tint or LIFT.get(i, (1.0,) * 3)
     t = tuple(round(a * (1 - k * .03), 3) for a in t)
     m = material('%s_%d_%s' % (array, layer, '%02x%02x%02x' % tuple(int(min(a, 2) * 127) for a in t)), layer, t, array, 4 if array in ('models_big', 'models_fine', 'models_home') else 8, .75)
     v = v * scale @ turned(FACING.get(turn, turn), rx, rz).T + np.array((x, h, z))

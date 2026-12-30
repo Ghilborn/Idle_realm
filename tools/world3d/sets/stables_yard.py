@@ -61,6 +61,7 @@ STONE, HAY = B.STONE, B.HAY
 XW = 4.72                                   # the wall between tack room and stalls
 LINES = (4.98, 7.16, 9.34, 11.52, 13.68)    # the sides of the four stalls
 DEEP = 3.80
+BACK, BX = '--plan=back' in sys.argv, 5.62    # the street is to the north: one stall less, there one comes in; the great gate leads to the fields
 
 
 def earth(S):
@@ -91,8 +92,15 @@ def fa_bed(x0, z0, x1, z1, mat, step=.55):
 def frame(S):
     with part('in_walls'):
         for ax, a, b, posts in (('x', 0, D - .02, (.16, 5.4, 10.8)), ('z', 0, W, (.2, 7.16, 9.34, 11.52, 13.85))):
-            k.face(ax, F, a, b, 0, .40, STONE.tinted(1.05, .92, .76), (.44, .24), .04)
-            log_wall(ax, F, a, b, .38, H - .05, fa.LOG.tinted(1.0, .74, .52), posts=posts, crossed=False)
+            door = BACK and ax == 'z'
+            for p, q in ((a, BX - .50), (BX + .50, b)) if door else ((a, b),):
+                k.face(ax, F, p, q, 0, .40, STONE.tinted(1.05, .92, .76), (.44, .24), .04)
+            log_wall(ax, F, a, b, .38, H - .05, fa.LOG.tinted(1.0, .74, .52), posts=posts, crossed=False, gaps=((BX - .50, BX + .50, 0, 2.12),) if door else ())
+            if door:
+                for u in (BX - .53, BX + .53):
+                    beam((u, 0, F), (u, 2.12, F), .16, .24, M.beam, sag=0)
+                beam((BX - .70, 2.16, F), (BX + .70, 2.16, F), .26, .17, M.beam, sag=0)
+                flat([(BX - .5, .005, F + .1), (BX + .5, .005, F + .1), (BX + .5, .005, -.05), (BX - .5, .005, -.05)], M.dirt.tinted(.8, .7, .6))
             beam(*(((F, H, a), (F, H, b)) if ax == 'x' else ((a, H, F), (b, H, F))), .30, .24, M.beam)
         # the tack room's walls, as high as a man reaches
         for ax, at, a, b, gaps in (('x', XW, F, 5.46, ()), ('z', 5.72, F, XW, ((2.02, 2.98, 0, 2.06),))):
@@ -106,6 +114,9 @@ def frame(S):
 
 
 def stalls(S):
+    if BACK:
+        with part('in_street_door'):                    # (the game opens it)
+            B.door_leaf(BX - .47, .03, F - .10, .94, 2.06, B.OLD)
     with part('in_furniture'):
         for x in LINES[1:-1]:                         # (turned by a quarter: from the back wall to the aisle)
             swung(lambda: stall_side(F + .02, DEEP, 0), lambda a, h, b: (x - b, h, a))
@@ -132,6 +143,8 @@ def swung(make, how):
 def in_stalls(S):
     with part('in_furniture'):
         for i, (a, b) in enumerate(zip(LINES, LINES[1:])):
+            if BACK and i == 0:
+                continue
             x = (a + b) / 2
             litter(x, 2.2, 1.85, 2.9, n=24)
             rack_(x)
@@ -246,13 +259,13 @@ def make(plan, preview):
     S.view = [6.2, .8, 5.0]
     rows = ['##############'] + ['#...#........#'] * 4 + ['##.##........#', '#............#', '#....#########'.replace('#########', '#        ')] + ['#....#        '] * 2 + ['######        ']
     S.solid = [list(r) for r in rows]
-    S.set_door(3, 10, (3, 9))
+    S.set_door(5, 0, (5, 1)) if BACK else S.set_door(3, 10, (3, 9))
     S.room('tack_room', (1, 1, 3, 4)), S.room_door((2, 5), (2, 4))
     S.room('office', (4, 7, 4, 9))
     S.room('stalls', 'auto', public=True)
     for step in (earth, frame, stalls, in_stalls, tack, aisle, B.front, yard, B.roofs):
         step(S)
-    S.spill((DX, .6, 10.6), 5.5)
+    S.spill((BX, .6, .5) if BACK else (DX, .6, 10.6), 5.5)
     sun()
     return S
 

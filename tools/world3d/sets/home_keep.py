@@ -118,7 +118,7 @@ def upstairs(S, g):
         # the gallery with the hero's treasure
         for x in (3, 4, 5):
             f.chest(S, (x, 0), 'S', fl, 1, (.1 * (x - 3), .3))
-        own(S, 'home_sideboard', 7.7, .72, 'S', h=fl, floor=1), own(S, 'home_t2_suit_plate', 9.6, .74, 'S', h=fl, floor=1, scale=.93, tag='armour_stand'), own(S, 'home_suit_plate', 11.9, .74, 'S', h=fl, floor=1, scale=.93, tag='armour_stand'), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.1))
+        own(S, 'home_sideboard', 7.7, .72, 'S', h=fl, floor=1), own(S, 'home_t2_suit_plate', 9.6, .74, 'S', h=fl, floor=1, scale=.93, tag='armour_stand'), own(S, 'home_suit_plate', 11.9, .74, 'S', h=fl, floor=1, scale=.93, tag='armour_stand', tint=(1.9, 1.85, 1.8)), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.1))
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((7.6, 10.4, 1.5, 2.6, BLUE, GOLD), (11.7, 9.6, .9, 2.4, WINE, GOLD), (15.4, 3.4, 1.9, 1.2, WINE, GOLD), (7.4, 3.4, 7.0, 1.4, WINE, GOLD)):
             c.rug(x, z, w, d, fl + .015, tint, edge)

@@ -74,7 +74,7 @@ def make(plan, preview):
     S = Set('home_log_cabin', W, D, 2, seed=173, storey=2.6, height=7.8, types=['home_log_cabin'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.05, 1.0, 1.5], [5.2, .8, 3.8]
-    g = House(S, W, D, ZB=6, wing=(0, 8), roof='shingle', tint=(.70, .76, .58), wall='log', gable='boards', pitch=1.06, back=4.75, door=(4.5, 'wing'), shutter=(.50, .24, .18))
+    g = House(S, W, D, ZB=6, wing=(0, 8), roof='shingle', tint=(.88, .77, .62), wall='log', gable='boards', pitch=1.06, back=4.75, door=(4.5, 'wing'), shutter=(.50, .24, .18))
     g.wall('x', 7, 0, 5, 3, look='panel', tint=(1.0, .82, .64))
     g.stair()
     S.room('kitchen', (8, 1, 9, 4)), S.room('living_room', (1, 1, 6, 7), public=True)

@@ -132,7 +132,7 @@ def make(plan, preview):
     S = Set('arrow_lodge', W, D, 2, seed=137, storey=2.6, height=8.8, types=['rangers_guild'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.2, 2.0, 9.4], [7.8, .8, 5.8]
-    g = House(S, W, D, ZB=7, wing=(0, 13), roof='shingle', tint=(.66, .86, .62), wall='log', gable='boards', pitch=1.0, back=4.75, door=(10.5, 'wing'), shutter=(.30, .44, .28))
+    g = House(S, W, D, ZB=7, wing=(0, 13), roof='shingle', tint=(.96, .84, .66), wall='log', gable='boards', pitch=1.0, back=4.75, door=(10.5, 'wing'), shutter=(.30, .44, .28))
     g.wall('x', 12, 0, 6, 3, tint=(1.0, .92, .78)), g.wall('z', 6, 0, 12, 9, look='panel', tint=(1.0, .82, .64))
     g.stair()
     S.room('office', (13, 1, 15, 5)), S.room('workshop', (1, 1, 11, 5)), S.room('archery_range', (1, 7, 11, 11), public=True)

@@ -40,14 +40,14 @@
      {"tag": "shelf", "cell": [7, 0], "size": [1, 1], "facing": "S", "at": [7.35, 0.8]},
      {"tag": "shelf", "cell": [8, 0], "size": [1, 1], "facing": "S", "at": [8.42, 0.8]},
      {"tag": "table", "cell": [9, 0], "size": [2, 1], "facing": "S", "at": [9.7, 0.82]},
-     {"tag": "table", "cell": [7, 2], "size": [2, 2], "facing": "S", "at": [8.22, 2.95]},
+     {"tag": "table", "cell": [8, 4], "size": [2, 2], "facing": "S", "at": [8.72, 5.1]},
      {"tag": "stool", "cell": [8, 4], "size": [1, 1], "facing": "N", "role": "seat"},
-     {"tag": "chest", "cell": [8, 5], "size": [1, 1], "facing": "N"},
+     {"tag": "chest", "cell": [7, 2], "size": [1, 1], "facing": "E"},
      {"tag": "barrel", "cell": [11, 0], "size": [1, 1], "facing": "S"},
      {"tag": "shelf", "cell": [13, 0], "size": [1, 1], "facing": "S", "at": [13.55, 0.8]},
      {"tag": "crate", "cell": [13, 2], "size": [1, 2], "facing": "W", "at": [13.85, 2.65]},
      {"tag": "chest", "cell": [11, 4], "size": [1, 2], "facing": "E", "at": [11.45, 4.98]},
-     {"tag": "nets", "cell": [13, 4], "size": [1, 1], "facing": "W"}]}]
+     {"tag": "barrel", "cell": [13, 4], "size": [1, 1], "facing": "S"}]}]
  },
  "since": 9,
  "waits": true,

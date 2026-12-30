@@ -53,7 +53,7 @@
      {"tag": "nightstand", "cell": [6, 5], "size": [1, 1], "facing": "S", "at": [6.86, 5.42]},
      {"tag": "wardrobe", "cell": [9, 5], "size": [1, 1], "facing": "S", "at": [9.75, 5.42]},
      {"tag": "washstand", "cell": [4, 7], "size": [1, 1], "facing": "E", "at": [4.95, 7.35]},
-     {"tag": "t2_suit_leather", "cell": [9, 8], "size": [1, 1], "facing": "W", "at": [9.95, 8.55]},
+     {"tag": "t2_suit_leather", "cell": [4, 9], "size": [1, 1], "facing": "E", "at": [4.98, 9.15]},
      {"tag": "chest", "cell": [10, 6], "size": [1, 1], "facing": "W"},
      {"tag": "table", "cell": [6, 8], "size": [1, 1], "facing": "S"},
      {"tag": "chair", "cell": [7, 8], "size": [1, 1], "facing": "W", "role": "seat", "at": [7.23, 8.67]},

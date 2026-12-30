@@ -50,6 +50,10 @@ static func key_for(seed_value: int, gen: WorldGenerator = null) -> Dictionary:
 		key["shapes"] = 1  # (bays and chimneys outside are solid)
 	if WaysideLayer.wanted():
 		key["wayside"] = 1  # (what stands by the roads is solid)
+	if DesertShapes.wanted():
+		key["desert_shapes"] = 1
+	if Pois.camps_wanted():
+		key["camps"] = 1
 	return key
 
 

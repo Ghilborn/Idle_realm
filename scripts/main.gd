@@ -101,6 +101,7 @@ func _ready() -> void:
 		generator = WorldCache.shared(world_seed, world_cfg)  # (made anew, unless a picture run keeps its worlds: IDLEREALM_TEST_CACHE)
 	if _in_3d:
 		generator.hills = RollingHills.new(generator)
+		DesertCity.begin(generator)  # (a city round the hero is made before the 3D view opens: its houses must know their land)
 	_prof("generator")
 	Dungeons.async_prewarm = true  # cave and mine levels are made on worker threads ahead of the hero (joined in _exit_tree)
 	if _user_arg("demo") == "heights":

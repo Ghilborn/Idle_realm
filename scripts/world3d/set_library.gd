@@ -68,7 +68,7 @@ static func request(id: String, plan: String) -> void:
 			push_error("cannot load " + f)
 	_wanted[key] = files
 	var book: Array = []
-	_books[key] = [WorkerThreadPool.add_task(_read.bind(files[0].replace(".glb", ".json"), book), false, "SetLibrary"), book]
+	_books[key] = [WorkerThreadPool.add_task(_read.bind(files[0].replace(".glb", ".json"), book), true, "SetLibrary"), book]  # (high priority: _take() waits for it, see KitHouse.request)
 
 
 static func _pictures(array: String) -> Array[String]:

@@ -37,9 +37,11 @@ uniform float glow = 5.0;
 uniform float kindled = 0.0;  // 1: all of this model holds painted coals (a smelter that stands alone)
 const float LIT_EDGE = 5.0;    // how bright a lit window is at its rim and in its middle
 const float LIT_MIDDLE = 14.0;
+const float LIT_STAINED = 4.5;  // (less, or its colours burn out)
 const float MOON_GREY = 0.62;
 uniform float painted = 0.0;  // 1 = the owner's models outdoors: their pictures hold light and shade of their own, so the game's sun and stored openness add less (SetLibrary.painted)
 uniform vec4 stone_hue = vec4(0.0);  // rgb = a hue as bright as grey, a = how much of its own the grey stone gives up for it: fieldstone and castles in a desert city (DesertCity)
+uniform float moonlit = 0.0;  // a flat roof of pale clay gives so much more of the night sky back (DesertShapes): the film would turn it black
 uniform bool all_stone = false;  // every layer is grey stone (kerbs)
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
@@ -252,17 +254,21 @@ void fragment() {
 			lit += dot(w3_sky, GREY) * vec3(1.04, 1.0, 0.94) * SLATE.y * low * (1.0 - 0.7 * smoothstep(0.05, 0.10, COLOR.r)) * max(wn.y, 0.0) * nr.a;
 		}
 	}
+	if (moonlit > 0.0 && street) {
+		lit += dot(w3_sky, vec3(0.30, 0.55, 0.15)) * vec3(0.94, 1.0, 1.10) * moonlit * (1.0 - smoothstep(0.05, 0.21, w3_sky.g)) * max(smoothstep(0.86, 0.97, wn.y), 0.7 * smoothstep(0.30, 0.60, wn.y)) * smoothstep(1.6, 2.2, at.y - foot) * nr.a;  // (roofs of tiles and domes a little less)
+	}
 	lit += lamp;
 	if (!street && layer > 60.5 && layer < 63.5) {  // (also in the rooms of kit houses and on loose things)
 		lit += (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c)) * glow;
 	} else if (street && layer > 59.5 && layer < 63.5) {
 		vec3 fire = layer < 60.5 ? vec3(0.0) : (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c));
+		bool stained = layer > 61.5 && layer < 62.5 && fract(COLOR.a * 64.0) > 0.7;  // coloured glass before a lamp that burns all night, whoever sleeps (KitHouse.STAINED)
 		float burns = dot(fire, vec3(0.3333)) * sqrt(at.y - foot > awake.z ? awake.y : awake.x);
 		vec2 m = pane * (1.0 - pane) * 4.0;
 		float middle = m.x * m.y;  // the lamp stands behind the middle of the pane
 		vec3 amber = fire / max(max(fire.r, max(fire.g, fire.b)), 0.001);
 		amber = amber * amber;  // (deeper than its light: a bright colour is washed out by the film)
-		shine = alb * amber * burns * burns * mix(LIT_EDGE, LIT_MIDDLE, middle);
+		shine = stained ? COLOR.rgb * mix(0.12, LIT_STAINED, 1.0 - smoothstep(0.17, 0.36, w3_sky.g)) : alb * amber * burns * burns * mix(LIT_EDGE, LIT_MIDDLE, middle);
 		vec3 up = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, normalize(NORMAL)), 0.0)).xyz;
 		float cloud = 0.5 + 0.5 * sin(at.x * 1.7 + at.y * 2.3 - at.z * 1.3) * sin(at.y * 1.1 + (at.x + at.z) * 0.6);
 		alb = vec3(0.031, 0.037, 0.058) * (layer < 60.5 ? 0.6 + 1.6 * alb.b : 1.0);

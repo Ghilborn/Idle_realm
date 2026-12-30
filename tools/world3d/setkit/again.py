@@ -1,0 +1,513 @@
+"""The approved farmhouse, barn and corner tavern again, in other sizes and materials: their walls, roofs, gables, windows, stair and attic with the measures as arguments.
+
+g = House(S, W, D, ...) holds the measures and marks the plan; g.floor(), g.inside(), g.front(), g.roofs(), g.attic() draw. Nothing here has a shape of its own: it comes
+from sets/farmhouse_yard.py, sets/barn_porch.py, sets/tavern_corner.py and the inner walls of setkit/castle.py.
+
+The plan: the main house lies along the back, x 0 to W, z 0 to ZB, its ridge runs west and east. A wing comes forward from it, x XA to XB, z ZB to D, its gable to the street.
+XA = 0: the wing at the west (an L); XB = W: at the east; between: a T. No wing: wing=None, ZB = D. Only a gable to the street: ZB = 0 and wing=(0, W)."""
+import math
+import numpy as np
+from . import castle as k, clutter as c, farm as fa, furniture as f, outside as o
+from .bring import bring, building, own
+from .build import beam, box, door_leaf, flags, flat, lathe, obox, planks, ridge, rock, slope, stone_block, stones, timber_wall, tube, window
+from .core import CANDLE, M, R, lamp, part
+from .models import place
+
+F = .30
+STONE, BEAM, FRAME = M.fieldstone.tinted(1.42, 1.27, 1.06), M.oak.tinted(.6, .52, .46), M.oak.tinted(.7, .56, .44)
+EARTH = M.mortar.tinted(.5, .45, .4)
+
+
+def _sheets(mat, step=.42):
+    """slope() with the arguments of thatch(): what lies to the north or the west is one flat sheet, nobody sees it."""
+    def lay(x0, x1, top, foot, name, axis='x', hidden=None, sag=.08, seg=None, **_):
+        if axis == 'x' and foot[1] < top[1]:
+            return
+        slope(x0, x1, top, foot, name, parts=1, axis=axis, cut=hidden, sag=sag, mat=mat, step=step)
+    return lay
+
+
+ROOFS = {'thatch': lambda t: (lambda *a, **b: fa.thatch(*a, mat=t or fa.STRAW, **b), lambda p, q, r=.19: fa.thatch_ridge(p, q, r), t or fa.STRAW)}
+for _n, _m in (('slate', M.slate), ('tile', M.clay_tile), ('shingle', M.shingle)):
+    ROOFS[_n] = (lambda m: lambda t: (_sheets(m.tinted(*t) if t else m), lambda p, q, r=.13: ridge(p, q, mat=(m.tinted(*[v * .86 for v in t]) if t else m), r=min(r, .13)), m.tinted(*t) if t else m))(_m)
+
+
+class House:
+    def __init__(g, S, W, D, ZB=None, wing=None, H=2.6, roof='slate', tint=None, wall='stone', stone=None, lime=None, wood=None, gable='boards', pitch=1.10, wpitch=None, back=None, door=(2.5, 'wing'), upper=False, shutter=(.50, .60, .60)):
+        """back: how high the eaves stand at the back (an attic over the stair needs 1.7 above H). door: its middle and where: 'wing' or 'main' (the wall that looks south)."""
+        g.S, g.W, g.D, g.H = S, W, D, H
+        g.ZB = D if ZB is None else ZB
+        g.XA, g.XB = wing or (0, 0)
+        g.wing_, g.main_ = bool(wing), g.ZB > 0
+        g.stone, g.lime, g.wood, g.dress, g.gable, g.shutter = stone or STONE, lime or M.plaster, wood, wall, gable, shutter
+        g.lay, g.cap, g.sheet = ROOFS[roof](tint)
+        fa.BOARD = wood if wood and wall == 'board' else M.oak.tinted(.86, .74, .62)      # gables of the same boards
+        g.thatched = roof == 'thatch'
+        g.FOOT, g.RZ = H + .12, g.ZB / 2
+        g.TOP = g.FOOT + pitch * (g.RZ + .48)
+        g.BE = back if back is not None else g.FOOT                     # the eaves at the back
+        g.RX, g.HALF, g.GZ = (g.XA + g.XB) / 2, (g.XB - g.XA) / 2 + .48, D + .02
+        g.WTOP = g.FOOT + (wpitch or pitch) * g.HALF
+        if g.main_ and g.wing_:
+            g.WTOP = min(g.WTOP, g.TOP - .02)
+        g.main = (lambda z: g.TOP - (z - g.RZ) * (g.TOP - g.FOOT) / (g.RZ + .48) if z > g.RZ else g.TOP - (g.RZ - z) * (g.TOP - g.BE) / (g.RZ + .45)) if g.main_ else lambda z: -9
+        g.over = (lambda x: g.WTOP - abs(x - g.RX) * (g.WTOP - g.FOOT) / g.HALF) if g.wing_ else lambda x: -9
+        g.DX, g.DZ = door[0], D if door[1] == 'wing' or not g.wing_ else g.ZB
+        g.holes, g.doorways, g.levels = [], [], {}
+        # the runs of the outer wall that the viewer sees, west to east and north to south
+        r = []
+        if g.wing_:
+            r.append(['z', D, g.XA, g.XB])
+            if g.main_ and g.XA > 0:
+                r.append(['z', g.ZB, 0, g.XA])
+            if g.main_ and g.XB < W:
+                r.append(['z', g.ZB, g.XB, W])
+            r += [['x', W, 0, D]] if g.XB == W else [['x', g.XB, g.ZB, D]] + ([['x', W, 0, g.ZB]] if g.main_ else [])
+        else:
+            r += [['z', D, 0, W], ['x', W, 0, D]]
+        g.runs = [tuple(q) for q in r]
+        S.solid = [[g.cell(x, z) for x in range(W)] for z in range(D)]
+        dx, dz = int(g.DX), int(g.DZ) - 1
+        S.set_door(dx, dz, (dx, dz - 1))
+        g.partitions = []
+
+    def cell(g, x, z):
+        inside = (lambda x, z: 0 < x < g.W - 1 and 0 < z < g.ZB - 1 or g.wing_ and g.XA < x < g.XB - 1 and (0 if not g.main_ else g.ZB - 2) < z < g.D - 1)
+        there = z < g.ZB or g.wing_ and g.XA <= x < g.XB
+        return '.' if inside(x, z) else '#' if there else ' '
+
+    # --- inside: floors and walls ---------------------------------------------------------------------------------------
+    def wall(g, ax, line, a, b, door=None, look='plaster', tint=(1.05, .95, .80), high=2.42, wood=None, to=None):
+        """An inner wall in a row ('z') or a column ('x') of cells, from cell a to cell b; door: the cell of its doorway. Marks the plan, too."""
+        g.partitions.append((ax, line, a, b, door, look, tint, high, wood or FRAME))
+        for u in range(a, b + 1):
+            z, x = (line, u) if ax == 'z' else (u, line)
+            g.S.solid[z][x] = '#' if u != door else '.'
+        if door is not None:
+            g.S.room_door((door, line) if ax == 'z' else (line, door), to or ((door, line + 1) if ax == 'z' else (line + 1, door)))
+
+    def inside(g, looks=(), look='plaster', tint=(1.05, .95, .80), posts=True, wood=None):
+        """The outer walls as the room sees them. looks: (ax, from, to, look, tint) for stretches of their own, ax 'z' the north wall, 'x' the west wall, 'w' the wing's west wall."""
+        H, wood = g.H, wood or FRAME
+        with part('in_walls'):
+            lines = ([('z', F, 0, g.W), ('x', F, 0, g.ZB if g.XA > 0 or not g.wing_ else g.D - .02)]) if g.main_ else [('z', F, 0, g.W), ('x', F, 0, g.D - .02)]
+            if g.main_ and g.XA > 0:
+                lines.append(('w', g.XA + F, g.ZB - .28, g.D - .02))
+            for ax, at, a, b in lines:
+                own_ = sorted(q for q in looks if q[0] == ax)
+                cuts, u = [], a
+                for _, p, q, lk, tn in own_:
+                    p, q = max(p, a), min(q, b)
+                    if p > u + .02:
+                        cuts.append((u, p, look, tint))
+                    cuts.append((p, q, lk, tn))
+                    u = q
+                if u < b - .02:
+                    cuts.append((u, b, look, tint))
+                for p, q, lk, tn in cuts:
+                    if lk == 'log':
+                        fa.log_wall('x' if ax == 'w' else ax, at, p, q, 0, H, crossed=False)
+                    elif lk == 'fieldstone':
+                        k.wall('x' if ax == 'w' else ax, at, p, q, 0, H, thick=.28, mat=M.fieldstone.tinted(*tn))
+                    else:
+                        k.wall('x' if ax == 'w' else ax, at, p, q, 0, H, look=lk, thick=.28, tint=tn)
+                if posts:
+                    n = max(1, round((b - a) / 3.4))
+                    for i in range(1, n):
+                        u = a + (b - a) * i / n
+                        beam(*(((u, 0, at + .05), (u, H, at + .05)) if ax == 'z' else ((at + .05, 0, u), (at + .05, H, u))), .19, .17, M.beam, sag=0)
+            for ax, line, a, b, door, look_, tint_, high, wd in g.partitions:
+                at = line + .72
+                u0, u1 = F if a == 0 else a + .46, b + .72
+                if ax == 'z' and b == g.W - 1:
+                    u1 = g.W - .02
+                gaps = ((door + .05, door + .95, 2.04),) if door is not None else ()
+                if look_ == 'fieldstone':
+                    k.wall(ax, at, u0, u1, 0, high, gaps=gaps, mat=M.fieldstone.tinted(*tint_))
+                else:
+                    k.wall(ax, at, u0, u1, 0, high, gaps=gaps, look=look_, tint=tint_)
+                if door is not None:
+                    k.doorway(ax, at, door + .05, door + .95, 2.04, 0, wd)
+                if b not in (g.W - 1, g.D - 1, g.ZB - 1):              # a free end gets a post, so that no wall just stops
+                    p = (u1 - .05, at - .12) if ax == 'z' else (at - .12, u1 - .05)
+                    beam((p[0], 0, p[1]), (p[0], high + .10, p[1]), .30, .30, M.beam, sag=0)
+
+    def floor(g, kind, x0, z0, x1, z1, tint=None, h=0.0):
+        """'planks', 'boards' (north to south), 'flags', 'tiles', 'bricks', 'earth'. Between faces: g.whole() gives the outer ones."""
+        x0, z0 = x0 - (.24 if x0 < 1 else .10), z0 - (.24 if z0 < 1 else .10)       # under the walls' foot, so that no day comes in there
+        with part('in_floor'):
+            if kind in ('planks', 'boards'):
+                planks(x0, z0, x1, z1, h, M.oak.tinted(*(tint or (.74, .58, .45))), .27, along='x' if kind == 'planks' else 'z')
+            elif kind == 'earth':
+                flat([(x0, h, z1), (x1, h, z1), (x1, h, z0), (x0, h, z0)], M.dirt.tinted(*(tint or (1, .9, .8))))
+            else:
+                flags(x0, z0, x1, z1, h, {'flags': M.mortar.tinted(*(tint or (.80, .69, .56))), 'tiles': M.terracotta.tinted(*(tint or (1.02, .86, .74))), 'bricks': M.brick_paving.tinted(*(tint or (1, .9, .8)))}[kind],
+                      {'flags': (.68, .56), 'tiles': (.60, .60), 'bricks': (.42, .30)}[kind])
+
+    def light(g, *spots):
+        """(x, z, power): what the walls throw back."""
+        with part('in_props'):
+            for x, z, power in spots:
+                lamp('B', (x, 2.2, z), power, CANDLE, .9, note=False)
+
+    # --- outside ----------------------------------------------------------------------------------------------------------
+    def hole(g, ax, at, mid, w=1.0, level=.9, curtain=.2, low=1.02, high=.98, shutters=True, bars=(2, 3)):
+        """A window: set into stone with a timber over it and painted shutters, or between the timbers."""
+        window(ax, at + .055, mid, low, w, high, level=level, curtain=curtain, wood=M.oak.tinted(.62, .52, .42), bars=bars)
+        put = k.spots(ax, at)
+        if g.dress == 'stone':
+            beam(put(mid - w / 2 - .26, low + high + .13, .03), put(mid + w / 2 + .26, low + high + .13, .03), .16, .17, M.beam, sag=0)
+            beam(put(mid - w / 2 - .12, low - .07, .07), put(mid + w / 2 + .12, low - .07, .07), .18, .10, M.mortar.tinted(1.0, .93, .82), sag=0)
+        if shutters and g.shutter:
+            col = M.oak.tinted(*g.shutter)
+            for s in (-1, 1):
+                for i in range(2):
+                    u, q = mid + s * (w / 2 + .17 + i * .155), (.148, high - .02, .035)
+                    obox(put(u, low + high / 2, .085), q if ax == 'z' else (q[2], q[1], q[0]), col, grain='h')
+                for y in (low + .2, low + high - .2):
+                    beam(put(mid + s * (w / 2 + .10), y, .11), put(mid + s * (w / 2 + .40), y, .11), .03, .07, M.oak.tinted(*[v * .8 for v in g.shutter]), sag=0)
+        lamp('B', put(mid, 1.45, .6), 6, CANDLE, .35, note=False)
+
+    def front(g, windows=(), door_wood=(.72, .60, .50), hood=True, corners=True, door_w=1.0, open_=()):
+        """The outer walls. windows: (ax, at, middle, width, level, curtain, {more}). open_: (ax, at, from, to, low, high) places without a wall (a shop's hatch, an open workshop)."""
+        S, H, D, SILL = g.S, g.H, g.D, M.oak.tinted(.42, .36, .32)
+        d0, d1 = g.DX - door_w / 2, g.DX + door_w / 2
+        runs = []
+        for ax, at, a, b in g.runs:
+            if ax == 'z' and at == g.DZ and a < g.DX < b:
+                runs += [(ax, at, a, d0), (ax, at, d1, b)]
+            else:
+                runs.append((ax, at, a, b))
+        wall = lambda ax, at, a, b, y, high, size=(.46, .25), depth=.055: stones((a, y, at) if ax == 'z' else (at, y, b), (1, 0, 0) if ax == 'z' else (0, 0, -1), (0, 1, 0), b - a, high, g.stone, size, depth)
+        gaps_of = lambda ax, at, a, b: tuple((m - w / 2 - .06, m + w / 2 + .06, q.get('low', 1.02) - .05, q.get('low', 1.02) + q.get('high', .98) + .05) for x, t, m, w, _, _, q in full if x == ax and t == at and a <= m <= b)
+        full = [(*q[:6], q[6] if len(q) > 6 else {}) for q in windows]
+        with part('stub'):
+            for ax, at, a, b in runs:
+                wall(ax, at, a, b, -.1, .40)
+                beam(*(((a, .35, at - .15), (b, .35, at - .15)) if ax == 'z' else ((at - .15, .35, a), (at - .15, .35, b))), .34, .1, SILL)
+        with part('front_wall'):
+            for ax, at, a, b in runs:
+                bare = [q for q in open_ if q[0] == ax and q[1] == at and a <= q[2] and q[3] <= b + .01]
+                spans, u = [], a
+                for q in sorted(bare, key=lambda q: q[2]):
+                    spans.append((u, q[2], H))
+                    if q[4] > .5:
+                        spans.append((q[2], q[3], q[4]))
+                    u = q[3]
+                spans.append((u, b, H))
+                for p, q, top in spans:
+                    if q - p < .08:
+                        continue
+                    if g.dress == 'stone':
+                        wall(ax, at, p, q, .38, top - .36)
+                        ring = [(p, 0, at - .05), (q, 0, at - .05), (q, top, at - .05), (p, top, at - .05)] if ax == 'z' else [(at - .05, 0, q), (at - .05, 0, p), (at - .05, top, p), (at - .05, top, q)]
+                        flat(ring, EARTH)
+                    elif g.dress == 'lime':
+                        if top < H:
+                            wall(ax, at - .02, p, q, .38, top - .38)
+                            continue
+                        wall(ax, at - .02, p, q, .38, .64)
+                        fa.lime_wall(ax, at - .04, p, q, 1.02, H, wall=g.lime, gaps=gaps_of(ax, at, p, q))
+                    elif g.dress == 'log':
+                        fa.log_wall(ax, at - .04, p, q, .40, top, **({'wood': g.wood} if g.wood else {}), gaps=gaps_of(ax, at, p, q))
+                    else:
+                        fa.board_wall(ax, at - .02, p, q, .38, top, wood=g.wood, gaps=gaps_of(ax, at, p, q), rails=(H - .1,) if top == H else ())
+                for q in bare:
+                    p0, p1, lo, hi = q[2:]
+                    if hi < H - .05:
+                        fa.lime_wall(ax, at - .04, p0, p1, hi, H, wall=g.lime, timbers=False)
+                        beam(*(((p0 - .1, hi + .06, at), (p1 + .1, hi + .06, at)) if ax == 'z' else ((at, hi + .06, p0 - .1), (at, hi + .06, p1 + .1))), .22, .20, M.beam, sag=.01)
+            if g.dress == 'stone':
+                for x, z in {(g.XB, g.D) if g.wing_ else (g.W, g.D), (g.W, g.ZB if g.XB != g.W else g.D)}:
+                    for i in range(int((H - .02) / .285)):
+                        w = (.40, .26)[i % 2]
+                        stone_block(x - w, .0 + i * .285, z - (.26, .40)[i % 2], x + .06, .275 + i * .285, z + .06, M.mortar.tinted(1.0, .93, .82), (.5, .3), .012)
+                stones((d0, 2.24, g.DZ), (1, 0, 0), (0, 1, 0), door_w, H - 2.24, g.stone, (.4, .2), .05)
+            else:
+                fa.lime_wall('z', g.DZ - .04, d0, d1, 2.24, H, wall=g.lime, timbers=False) if g.dress == 'lime' else fa.board_wall('z', g.DZ - .02, d0, d1, 2.24, H, wood=g.wood)
+                for u in (d0 - .02, d1 + .02):
+                    beam((u, -.05, g.DZ), (u, 2.28, g.DZ), .17, .19, BEAM, sag=0)
+            beam((d0 - .16, 2.26, g.DZ + .02), (d1 + .16, 2.26, g.DZ + .02), .18, .18, BEAM, sag=0)
+            for ax, at, m, w, lv, cu, q in full:
+                g.hole(ax, at, m, w, lv, cu, **q)
+        with part('front_door'):
+            if door_w > 1.4:
+                fa.great_door(d0, d1, g.DZ + .02, 2.20)
+            else:
+                door_leaf(d0, .03, g.DZ, door_w, 2.16, M.oak.tinted(*door_wood))
+        with part('base'):
+            o.steps(d0 - .22, d1 + .22, g.DZ, .05, 1, .55)
+            for i in range(max(0, round((D + 4 - g.DZ) / .42))):
+                rock((g.DX + math.sin(i * 1.3) * .30, -.10, g.DZ + .85 + i * .42), (R.uniform(.45, .7), .10, R.uniform(.38, .5)), M.mortar.tinted(.8, .74, .66))
+        if hood:
+            DX, z = g.DX, g.DZ
+            with part('front_wall'):
+                for q in (-1, 1):
+                    beam((DX + q * .86, 2.27, z), (DX + q * .86, 2.27, z + .92), .12, .13, M.beam, sag=0)
+                    beam((DX + q * .86, 1.55, z + .06), (DX + q * .86, 2.22, z + .76), .10, .11, M.beam)
+                beam((DX - 1.0, 2.30, z + .88), (DX + 1.0, 2.30, z + .88), .12, .12, M.beam, sag=0)
+                flat([(DX - 1.08, 2.80, z), (DX + 1.08, 2.80, z), (DX + 1.08, 2.28, z + 1.0), (DX - 1.08, 2.28, z + 1.0)], M.beam)
+                flat([(DX + 1.02, 2.3, z), (DX + 1.02, 2.3, z + 1.0), (DX + 1.02, 2.88, z)], fa.BOARD)
+                c.lantern(S, DX + .92, 1.55, z + .30, 70, 1.2, hang=.35)
+            g.lay(DX - 1.12, DX + 1.12, (2.94, z - .02), (2.36, z + 1.10), 'front_wall', sag=0)
+        S.spill((g.DX, .5, g.DZ - .5), 5.5)
+
+    def _gable(g, ax, at, a, b, top, mid, tie=2.05, level=.85, win=(1.05, 1.0)):
+        if g.gable == 'framed':
+            fa.framed(ax, at, a, b, g.H, top, mid, min(tie, top(mid) - g.H - .7), wall=g.lime)
+        elif g.gable == 'stone':
+            put = k.spots(ax, at)
+            n = max(4, round((b - a) / .4))
+            us = [a + (b - a) * i / n for i in range(n + 1)]
+            y, rows = g.H, max(3, round((top(mid) - g.H) / .30))
+            step = (top(mid) - g.H) / rows
+            for i in range(rows):
+                lo, hi = g.H + i * step, g.H + (i + 1) * step
+                in_ = [a + (b - a) * j / 80 for j in range(81) if top(a + (b - a) * j / 80) > (lo + hi) / 2]
+                if in_:
+                    p, q = in_[0], in_[-1]
+                    stones(put(p, lo) if ax == 'z' else put(q, lo), (1, 0, 0) if ax == 'z' else (0, 0, -1), (0, 1, 0), q - p, step, g.stone, (.46, step), .05, mortar=k.DARK)
+            ring = [put(a, g.H, -.04), put(b, g.H, -.04), put(b, top(b), -.04), put(mid, top(mid), -.04), put(a, top(a), -.04)]
+            flat(ring if ax == 'z' else ring[::-1], EARTH)
+        else:
+            fa.boards(ax, at, a, b, g.H, top, mid, min(tie, top(mid) - g.H - .7))
+        if win:
+            window(ax, at + .05, mid, g.H + (.82 if ax == 'z' else .70), *win, level=level, curtain=.25, wood=M.oak.tinted(.62, .52, .42))
+
+    def roofs(g, dormers=(), chimneys=(), win=(1.05, 1.0), side=(.95, 1.0), smoke=0):
+        """dormers: (middle, 'main' or 'wing', how far down the slope: the wall it stands on). chimneys: (x0, z0, x1, z1)."""
+        S, W, H, lay, cap = g.S, g.W, g.H, g.lay, g.cap
+        BOARD = fa.BOARD if g.gable == 'boards' else g.lime
+        with part('up_front'):
+            if g.wing_:
+                g._gable('z', g.GZ, g.XA - .02, g.XB + .02, lambda x: g.over(x) - .10, g.RX, win=win)
+                flat([(g.XB, H - .05, g.GZ), (g.XB, H - .05, g.ZB), (g.XB, g.over(g.XB) - .05, g.ZB), (g.XB, g.over(g.XB) - .05, g.GZ)], BOARD)
+                flat([(g.XA + .02, H - .1, g.ZB), (g.XA + .02, H - .1, g.D), (g.XA + .02, g.over(g.XA) - .05, g.D), (g.XA + .02, g.over(g.XA) - .05, g.ZB)], BOARD)
+                if not g.main_:
+                    flat([(g.XB, H - .1, .02), (g.XA, H - .1, .02), (g.RX, g.WTOP - .12, .02)], BOARD)
+            if g.main_:
+                g._gable('x', W, 0, g.ZB + .02, lambda z: g.main(z) - .10, g.RZ, tie=2.10, level=.6, win=side)
+                flat([(W, H - .1, .02), (0, H - .1, .02), (0, g.main(0), .02), (W, g.main(0), .02)], BOARD)
+                flat([(.02, H - .1, 0), (.02, H - .1, g.ZB), (.02, g.main(g.ZB) - .1, g.ZB), (.02, g.TOP - .12, g.RZ), (.02, g.main(0) - .1, 0)], BOARD)
+        TOP, FOOT, WTOP, RX, RZ, HALF = g.TOP, g.FOOT, g.WTOP, g.RX, g.RZ, g.HALF
+        if g.main_:
+            lay(-.40, W + .38, (TOP, RZ), (FOOT, g.ZB + .48), 'roof_1', hidden=lambda x, t: g.wing_ and abs(x - RX) < HALF and g.over(x) > TOP + (FOOT - TOP) * t + .10)
+            lay(-.40, W + .38, (TOP, RZ), (g.BE, -.45), 'roof_1', seg=1.2)
+            with part('roof_1'):
+                cap((-.45, TOP + .06, RZ), (W + .42, TOP + .06, RZ), .20)
+                flat([(-.4, TOP - .05, RZ), (W + .35, TOP - .05, RZ), (W + .35, g.BE - .05, -.45), (-.4, g.BE - .05, -.45)], g.sheet)
+                flat([(-.3, TOP - .18, RZ), (W + .25, TOP - .18, RZ), (W + .25, FOOT + .02, g.ZB + .2), (-.3, FOOT + .02, g.ZB + .2)][::-1], M.beam)
+                for z, h in ((g.ZB + .48, FOOT), (-.45, g.BE)):
+                    g._verge((W + .34, h + .02, z), (W + .34, TOP + .02, RZ))
+        if g.wing_:
+            z0 = RZ - .1 if g.main_ else -.40
+            lay(z0, g.GZ + .42, (WTOP, RX), (FOOT, RX + HALF), 'roof_0', axis='z', sag=.04, hidden=lambda z, t: g.main(z) > WTOP + (FOOT - WTOP) * t + .10)
+            with part('roof_0'):
+                cap((RX, WTOP + .06, (RZ + .8) if g.main_ else -.42), (RX, WTOP + .06, g.GZ + .46), .19)
+                flat([(RX, WTOP, z0), (RX, WTOP, g.GZ + .4), (RX - HALF, FOOT, g.GZ + .4), (RX - HALF, FOOT, z0)][::-1], g.sheet)
+                flat([(RX, WTOP - .1, z0), (RX, WTOP - .1, g.GZ), (RX + HALF - .03, FOOT - .07, g.GZ), (RX + HALF - .03, FOOT - .07, z0)], M.beam)
+                for s in (-1, 1):
+                    g._verge((RX + s * HALF, FOOT + .02, g.GZ + .36), (RX, WTOP + .02, g.GZ + .36))
+        for u, on, v in dormers:
+            g._dormer(u, on, v)
+        with part('roof_0' if g.wing_ else 'roof_1'):
+            for x0, z0, x1, z1 in chimneys:
+                mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+                y = max(g.main(mz) if g.main_ else 0, g.over(mx) if g.wing_ and mz > g.RZ else 0)
+                top = max(y + 1.25, min((TOP if g.main_ else WTOP) + .55, y + 2.4))
+                stone_block(x0, H, z0, x1, top, z1, g.stone, (.36, .22), .05)
+                o.chimney(x0, z0, x1, z1, top - .1, top + .15)
+        if chimneys:
+            x0, z0, x1, z1 = chimneys[smoke]
+            S.fx('chimney_smoke', ((x0 + x1) / 2, top + .7, (z0 + z1) / 2))
+            g.smoke = ((x0 + x1) / 2, top + .6, (z0 + z1) / 2)
+
+    def _verge(g, p, q):
+        fa.verge(p, q, .13) if g.thatched else beam((p[0], p[1] - .02, p[2]), q, .09, .27, BEAM, sag=.02)
+
+    def _dormer(g, u, on, v, w=.82):
+        BOARD, wood = fa.BOARD if g.gable == 'boards' else g.lime, M.oak.tinted(.62, .52, .42)
+        with part('up_front'):
+            if on == 'main':
+                y = g.main(v)
+                flat([(u - w, y, v), (u + w, y, v), (u + w, y + .92, v), (u, y + 1.55, v), (u - w, y + .92, v)], BOARD)
+                window('z', v, u, y + .22, .85, .72, bars=(2, 2), level=.6, curtain=.3, wood=wood)
+                flat([(u + w, y, v), (u + w, y + .92, v - .95), (u + w, y + .92, v)], BOARD)
+            else:
+                y = g.over(v)
+                flat([(v, y, u + w), (v, y, u - w), (v, y + .92, u - w), (v, y + 1.55, u), (v, y + .92, u + w)], BOARD)
+                window('x', v, u, y + .22, .85, .72, bars=(2, 2), level=.6, curtain=.3, wood=wood)
+                flat([(v - .95, y + .92, u + w), (v, y, u + w), (v, y + .92, u + w)], BOARD)
+        name = 'roof_1' if on == 'main' or not g.wing_ else 'roof_0'
+        if on == 'main':
+            g.lay(v - 1.7, v + .30, (y + 1.72, u), (y + .72, u + 1.08), name, axis='z', sag=0, thick=.14, seg=.5)
+            with part(name):
+                g.cap((u, y + 1.76, v - 1.7), (u, y + 1.76, v + .32), .12)
+                flat([(u, y + 1.70, v - 1.7), (u, y + 1.70, v + .24), (u - 1.08, y + .70, v + .24), (u - 1.08, y + .70, v - 1.7)][::-1], g.sheet)
+                for s in (-1, 1):
+                    fa.verge((u + s * 1.05, y + .76, v + .24), (u, y + 1.74, v + .24), .08) if g.thatched else beam((u + s * 1.05, y + .74, v + .24), (u, y + 1.74, v + .24), .08, .18, BEAM, sag=0)
+        else:
+            g.lay(v - 1.7, v + .30, (y + 1.72, u), (y + .72, u + 1.08), name, sag=0, thick=.14, seg=.5)
+            with part(name):
+                g.cap((v - 1.7, y + 1.76, u), (v + .32, y + 1.76, u), .12)
+                flat([(v - 1.7, y + 1.70, u), (v + .24, y + 1.70, u), (v + .24, y + .70, u - 1.08), (v - 1.7, y + .70, u - 1.08)], g.sheet)
+                for s in (-1, 1):
+                    beam((v + .24, y + .74, u + s * 1.05), (v + .24, y + 1.74, u), .08, .18, BEAM, sag=0)
+
+    # --- the stair and the attic --------------------------------------------------------------------------------------------
+    def stair(g):
+        """The corner stair of the taverns, lowered as in the farmhouse, in the north-west corner."""
+        S = g.S
+        g.T = building('farmhouse_yard').T
+        S.stairs([(0, 1), (0, 0), (1, 0)], (0, 2), (2, 0), 'N', 'E')
+        S.floors[0]['stairs'].update({'foot_in': [1, 2], 'landing_in': [2, 1]})
+        g.T.stair(S)
+
+    def attic(g, walls=(), looks=(), tint=(1.08, .96, .80), boards=(1.12, .92, .72), high=2.30, eaves=True):
+        """The rooms under the roof, as in the farmhouse: walls as high as the roof lets them be. walls: like wall(): (ax, line, from, to, door, tint).
+        looks: (ax, from, to, tint) for stretches of the outer walls. Gives back the floor's height."""
+        S, T, U, W, D, ZB = g.S, g.T, g.H, g.W, g.D, g.ZB
+        E = W - .28
+        ends = lambda z: (F, E) if z < ZB - .25 else (g.XA + (F if g.XA > 0 or True else 0), (g.XB if g.XB < W else W) - .28)
+        reach = lambda x, z: max(.36, min(high, max(g.main(z) if g.main_ else 0, g.over(x) if g.wing_ and g.XA - .1 < x < g.XB + .1 and z > g.RZ - .6 else 0) - .24 - U))
+        dark, wood = M.beam, M.oak.tinted(.80, .66, .54)
+        mat = M.planks_old.tinted(*boards)
+        x9, z9 = T.SX + T.GO * 6, T.SZ + T.GO * 5
+        hole = lambda x, z: x < x9 and z < T.SZ or x < T.SX and z < z9
+        solid = [[g.cell(x, z) for x in range(W)] for z in range(D)]
+        for z, x1 in ((0, 1), (1, 1), (2, 1)):
+            for x in range(0, 2 if z < 2 else 1):
+                solid[z][x] = '#'
+
+        def run_(ax, at, a, b, lime, gap=None, step=.5):
+            put = k.spots(ax, at)
+            top = (lambda u: reach(at, u)) if ax == 'x' else (lambda u: reach(u, at))
+            n = max(1, round((b - a) / step))
+            us = [a + (b - a) * i / n for i in range(n + 1)]
+            if gap:
+                us = sorted([u for u in us if not gap[0] - .05 < u < gap[1] + .05] + list(gap))
+            for p, q in zip(us, us[1:]):
+                low = U + 1.98 if gap and p >= gap[0] - .01 and q <= gap[1] + .01 else U
+                if low < U + min(top(p), top(q)):
+                    ring = [put(p, low, .08), put(q, low, .08), put(q, U + top(q), .08), put(p, U + top(p), .08)]
+                    flat(ring if ax == 'z' else ring[::-1], lime)
+                beam(put(p, U + top(p) + .04), put(q, U + top(q) + .04), .20, .15, dark, sag=0)
+            for p, q in (((a, gap[0]), (gap[1], b)) if gap else ((a, b),)):
+                beam(put(p, U + .09, .02), put(q, U + .09, .02), .16, .17, dark, sag=0)
+            m = max(1, round((b - a) / 1.7))
+            for i in range(m + 1):
+                u = a + (b - a) * i / m
+                if not (gap and gap[0] - .15 < u < gap[1] + .15):
+                    beam(put(u, U, .02), put(u, U + top(u), .02), .15, .15, dark, sag=0)
+            if gap:
+                for u in (gap[0] - .03, gap[1] + .03):
+                    beam(put(u, U), put(u, U + 2.0), .16, .16, wood, sag=0)
+                beam(put(gap[0] - .13, U + 2.04), put(gap[1] + .13, U + 2.04), .21, .14, wood, sag=0)
+        with part('up_in_room'):
+            blocks = []
+            if g.main_:
+                blocks.append((F, F, E, ZB - .25 if g.wing_ else D - .1))
+            if g.wing_:
+                blocks.append((g.XA + F, (ZB - .25) if g.main_ else F, g.XB - .28, D - .1))
+            under = M.planks_old.tinted(.30, .25, .20)
+            for i, (x0, z0, x1, z1) in enumerate(blocks):
+                planks(x0, z0, x1, z1, U + .02, mat, .34, under=False, skip=hole if i == 0 else None)
+            x0, z0, x1, z1 = blocks[0]
+            for q in ((x9, F, x1, T.SZ), (T.SX, T.SZ, x1, z9), (F, z9, x1, z1)) + tuple(blocks[1:]):
+                flat([(q[0], U - .06, q[3]), (q[2], U - .06, q[3]), (q[2], U - .06, q[1]), (q[0], U - .06, q[1])], under)
+            outer = [('z', F - .10, 0, W), ('x', F - .10, .1, ZB - .1 if g.main_ and (g.XA > 0 or not g.wing_) else D - .1)]
+            if g.main_ and g.XA > 0:
+                outer.append(('w', g.XA + F - .10, ZB - .3, D - .1))
+            for ax, at, a, b in outer:
+                u = a
+                for _, p, q, tn in sorted(q for q in looks if q[0] == ax):
+                    if p > u + .05:
+                        run_('x' if ax == 'w' else ax, at, u, p, M.plaster.tinted(*tint))
+                    run_('x' if ax == 'w' else ax, at, max(p, a), min(q, b), M.plaster.tinted(*tn))
+                    u = min(q, b)
+                if u < b - .05:
+                    run_('x' if ax == 'w' else ax, at, u, b, M.plaster.tinted(*tint))
+            for ax, line, a, b, door, tn in walls:
+                at = line + .62
+                u1 = b + 1 if ax == 'x' and b < (D if line >= g.XA and line < g.XB or not g.wing_ else ZB) - 1 or ax == 'z' and b < W - 1 else b + .72
+                run_(ax, at, F if a == 0 else a + .55, min(u1, b + .72), M.plaster.tinted(*tn), (door + .04, door + .94) if door is not None else None)
+                for u in range(a, b + 1):
+                    z, x = (line, u) if ax == 'z' else (u, line)
+                    solid[z][x] = '.' if u == door else '#'
+                if door is not None:
+                    S.room_door((door, line) if ax == 'z' else (line, door), (door, line + 1) if ax == 'z' else (line + 1, door), floor=1)
+            # the cut outer wall
+            BOARD = fa.BOARD
+            for ax, at, a, b in g.runs:
+                p, q = ((a, at - .10), (b, at - .10)) if ax == 'z' else ((at - .12, b), (at - .12, a))
+                beam((p[0], U + .10, p[1]), (q[0], U + .10, q[1]), .24, .34, BOARD, sag=0)
+                beam((p[0], U + .30, p[1]), (q[0], U + .30, q[1]), .28, .09, dark, sag=0)
+            y0 = U - 2.0                                  # the stairhead
+            for q in ([(F, y0, z9), (x9, y0, z9), (x9, y0, F), (F, y0, F)], [(F, y0, F), (x9, y0, F), (x9, U - .02, F), (F, U - .02, F)], [(F, y0, z9), (F, y0, F), (F, U - .02, F), (F, U - .02, z9)]):
+                flat(q, M.planks_old.tinted(.34, .28, .24))
+            T.steps(6)
+            way = [(x9, T.SZ + .06), (T.SX + .06, T.SZ + .06), (T.SX + .06, z9 + .06), (F + .05, z9 + .06)]
+            for a, b in zip(way, way[1:]):
+                beam((a[0], U + .98, a[1]), (b[0], U + .98, b[1]), .08, .08, M.table, sag=0)
+                beam((a[0], U + .06, a[1]), (b[0], U + .06, b[1]), .10, .12, dark, sag=0)
+                m = max(2, round(math.dist(a, b) / .24))
+                for i in range(m + 1):
+                    x, z = a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m
+                    beam((x, U + .05, z), (x, U + (1.10 if i in (0, m) else .96), z), *((.11, .11) if i in (0, m) else (.04, .04)), wood, sag=0)
+        if eaves:                                         # the roof over the eaves stays in the picture
+            e1, e2 = (g.TOP - g.FOOT) / (g.RZ + .48) if g.main_ else 1, (g.WTOP - g.FOOT) / g.HALF if g.wing_ else 1
+            if g.main_:
+                for a, b in ([(-.4, g.XA - .45)] if g.wing_ and g.XA > 0 else []) + ([(g.XB + .45, W + .38)] if g.wing_ and g.XB < W else []) + ([(-.4, W + .38)] if not g.wing_ else []):
+                    g.lay(a, b, (g.FOOT + .52, ZB + .48 - .52 / e1), (g.FOOT, ZB + .48), 'up_in_room', sag=.03)
+            if g.wing_:
+                g.lay((ZB + .35) if g.main_ else -.4, g.GZ + .42, (g.FOOT + .52, g.RX + g.HALF - .52 / e2), (g.FOOT, g.RX + g.HALF), 'up_in_room', axis='z', sag=.02)
+        S.floors[1]['solid'] = [''.join(r) for r in solid]
+        g.reach = reach
+        return U + .02
+
+    def preview(g, props=()):
+        """What the game adds, for pictures only: (model, x, h, z) on the tables, smoke."""
+        with part('in_props'):
+            for i, x, h, z in props:
+                place(i, x, h, z, R.uniform(0, 360))
+        if hasattr(g, 'smoke'):
+            with part('roof_preview'):
+                c.painted_smoke(*g.smoke, 4.5)
+
+
+# --- small things that many of them use ------------------------------------------------------------------------------------
+
+def bed(S, cell, size, x, z, way='S', tint=(1.0, .74, .60), by=(.95, .95, 1.16), fl=0.0, floor=0):
+    place('bed', x, fl, z, way, tint, np.array(by))
+    S.piece('bed', cell, size, way, 'bed', floor=floor, at=(x, z))
+
+
+def linen(S, cell, x, z, fl=0.0, floor=0, rows=(.46, .96, 1.46), n=2, high=1.70):
+    """A shelf with folded linen, as on the farmhouse's landing."""
+    f.shelf(S, cell, (max(1, n // 2), 1), fl, floor, high=high, boards=3)
+    for y in rows:
+        for i in range(n):
+            obox((x + i * .40, fl + y + .10, z), (.32, .15 + .04 * (i % 2), .30), M.cloth.tinted(*((.95, .90, .80), (.70, .42, .34), (.85, .82, .74), (.45, .52, .56))[(i + int(y * 2)) % 4]), ry=R.uniform(-6, 6))
+
+
+def sign(S, trade, u, at, high=0.0, bracket=True):
+    """The game's own hanging sign of a trade (sign_tailor, sign_bank ...) on a wall that looks south."""
+    with part('front_wall'):
+        place('sign_' + trade, u, -.35 + high, at + .02, 0, scale=1.45)
+    S.sign((u, 2.3 + high, at + .55))
+
+
+def greens(*spots):
+    """Weeds at the foot of the walls: (x, z)."""
+    with part('base'):
+        for x, z in spots:
+            o.foliage(x, .12, z, .36, 38, R.choice([M.leaves, M.leaves.tinted(.85, .8, .55)]))
+
+
+def counter_l(S, x, z, n=2, m=1, way='S', ends='W', tint=None):
+    """The shop's counter with a return: n double pieces along, m single ones back to the wall at the side `ends`, so that only one end is open."""
+    for i in range(n):
+        own(S, 'sn_counter_2' if i % 2 == 0 else 'sn_goods_2', x + i * 2.0, z, way, tint=tint)
+    e = x - 1.0 + .26 if ends == 'W' else x + (n - 1) * 2.0 + 1.0 - .26
+    for j in range(m):
+        own(S, 'sn_counter', e, z - .76 - j * 1.0, 'E' if ends == 'E' else 'W', tint=tint)

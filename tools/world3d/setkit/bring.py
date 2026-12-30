@@ -133,17 +133,25 @@ def own(S, i, x, z, way='S', tag=None, h=0.0, floor=0, scale=1.0, tint=None, wea
     from .models import FACING, place, size
     turn = FACING.get(way, way)
     big = np.array(scale if isinstance(scale, (tuple, list)) else (scale,) * 3, float)
-    if wear is None:
+    if wear is None and not i.startswith(('sn_', 'out_', 'cr_', 'fw_', 'mi_', 'dr_', 'fa_', 'ca_')):
         place(i, x, h, z, turn, tint, big)
         d = size(i) * big
     else:
-        bring(i, x, h, z, turn, scale, wear=wear)
+        bring(i, x, h, z, turn, scale, wear=wear, tint=tint or (1, 1, 1))
         d = np.ptp(_read(i)[0], axis=0) * big
     if not plan:
         return
     w, e = (d[0], d[2]) if round(turn / 90) % 2 == 0 else (d[2], d[0])
     span = lambda m, s: (int(np.floor(m - s / 2 + .34)), int(np.floor(m + s / 2 - .34))) if s > .9 else (int(np.floor(m)),) * 2
     (x0, x1), (z0, z1) = span(x, w), span(z, e)
+    if floor == 0:                                          # nothing stands in the row of a front wall: what leans on it takes the row before
+        shut = lambda cs: all(not (0 <= b < S.d and 0 <= a < S.w) or S.solid[b][a] != '.' for a, b in cs)
+        if z1 > 0 and shut([(a, z1) for a in range(x0, x1 + 1)]):
+            z0, z1 = (z0, z1 - 1) if z1 > z0 else (z0 - 1, z1 - 1)
+        if x1 > 0 and shut([(x1, b) for b in range(z0, z1 + 1)]):
+            x0, x1 = (x0, x1 - 1) if x1 > x0 else (x0 - 1, x1 - 1)
+        z0, x0 = max(z0, 0), max(x0, 0)
+        z1, x1 = max(z1, z0), max(x1, x0)
     tag = tag or TAGS.get(i) or ('table' if 'table' in i or i in ('home_desk', 'home_workbench', 'home_sideboard', 'arms_swords', 'arms_armour') else i.split('_', 1)[-1] if i.split('_')[0] in ('home', 'fine', 'sn', 'st', 'out', 'arms', 'fa', 'cr') else i)
     side = 'SENW'[int((turn + 45) // 90) % 4]
     if tag in CRAFT:

@@ -92,7 +92,7 @@ func _index_buildings() -> void:
 			for c: Vector2i in b.yard:
 				yard.append(c + origin)
 			wb["yard"] = yard
-		if b.has("set") and SetCatalogue.in_towns():  # a finished building stands there (SetCatalogue.place_in)
+		if b.has("set") and (SetCatalogue.in_towns() or _door_in_court(b)):  # a finished building stands there (SetCatalogue.place_in)
 			wb["set"] = b.set
 		for k: String in ["style", "skin", "dress", "yard_kind"]:  # (layout version 9)
 			if b.has(k):
@@ -103,6 +103,12 @@ func _index_buildings() -> void:
 		_add_to(_by_type, type, id)
 		for s in services:
 			_add_to(_by_service, String(s), id)
+
+
+## Does its door lie back from the edge of its ground, as at castle_court, behind its court? Then no rooms can be made up for it
+## (InteriorLayout wants a street door in an outer wall): it has those of its set, whatever view is on.
+static func _door_in_court(b: Dictionary) -> bool:
+	return (b.rect as Rect2i).has_point((b.door as Vector2i) + SettlementLayout.DIRS[SettlementLayout.DIR_NAMES.find(String(b.facing))])
 
 
 static func _add_to(index: Dictionary, key: String, id: int) -> void:

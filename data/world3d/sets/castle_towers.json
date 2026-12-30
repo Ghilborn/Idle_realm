@@ -177,7 +177,7 @@
      {"tag": "wardrobe", "cell": [16, 7], "size": [1, 1], "facing": "S", "at": [16.75, 7.14]},
      {"tag": "mirror", "cell": [17, 7], "size": [1, 1], "facing": "S", "at": [17.95, 7.35]},
      {"tag": "washstand", "cell": [19, 7], "size": [1, 1], "facing": "S", "at": [19.15, 7.25]},
-     {"tag": "folding_screen", "cell": [15, 9], "size": [1, 1], "facing": 60, "at": [15.45, 10.0]},
+     {"tag": "folding_screen", "cell": [15, 9], "size": [1, 1], "facing": "E", "at": [15.45, 10.0]},
      {"tag": "chest", "cell": [19, 10], "size": [1, 1], "facing": "W"},
      {"tag": "fireplace", "cell": [22, 7], "size": [2, 1], "facing": "S"},
      {"tag": "armchair", "cell": [22, 9], "size": [1, 1], "facing": "N", "role": "seat", "at": [22.45, 9.3]},

@@ -5,6 +5,9 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic;
 
+uniform sampler2D glow_tex : source_color, hint_default_black, filter_linear_mipmap_anisotropic;  // parts that shine by themselves (runes, magic stones)
+
+uniform bool use_glow = false;
 uniform bool use_albedo_tex = true;
 uniform bool use_normal_map = true;
 uniform bool use_orm_map = true;
@@ -15,6 +18,7 @@ uniform float tint_mix : hint_range(0.0, 1.0) = 0.0;
 uniform float tint_gain : hint_range(0.5, 6.0) = 1.65;
 uniform float tint_contrast : hint_range(0.2, 1.5) = 1.0;  // below 1 evens out light and dark parts before dyeing (a white horse has no black legs)
 uniform bool selective_metal = true;
+uniform bool bare_metal_only = false;  // dye only grey metal: wood, leather, gold, stones and paint keep their colours
 
 // Skin and hair (Hero3DSprite.SKIN / HAIR). The lamps are set for dark cloth and metal: bare skin under them burnt
 // out to white, so it takes less light and shines less.
@@ -60,6 +64,9 @@ void fragment() {
 			float is_metal = smoothstep(0.15, 0.65, metal);
 			mask = clamp(max(is_neutral, is_metal * 0.9), 0.0, 1.0);
 		}
+		if (bare_metal_only) {
+			mask = (1.0 - smoothstep(0.16, 0.38, sat)) * smoothstep(0.15, 0.45, orm.b);
+		}
 		if (is_skin) {
 			mask = smoothstep(0.20, 0.45, sat);
 		}
@@ -75,6 +82,9 @@ void fragment() {
 	ALBEDO = col * exposure;
 	SPECULAR = specular_amount;
 	EMISSION = col * shadow_lift;
+	if (use_glow) {
+		EMISSION += texture(glow_tex, UV).rgb;
+	}
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.65;
 	ROUGHNESS = rough;

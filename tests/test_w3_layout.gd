@@ -176,4 +176,8 @@ func castle_is_finished() -> void:
 		_check(b.type == "castle" and String(b.get("set", "")).begins_with("castle_") and b.facing == "S", "%s: %s %s facing %s" % [at, b.type, b.get("set", "no set"), b.facing])
 		_check(b.has("set") and SetCatalogue.rect_for(b.set, "S") == (b.rect as Rect2i).size and SetCatalogue.door_at(b.set, "S", b.rect) == b.door, at + ": the castle does not fill its ground")
 		_check(lay.castle_reachable_by_main_street() and lay.validate().is_empty(), "%s: %s" % [at, lay.validate()])
+	for set_id: String in ["castle_stepped", "castle_towers", "castle_court"]:  # (one wrong entry stops the whole view)
+		for f: Dictionary in GameData.load_json("res://data/world3d/sets/%s.json" % set_id)["front"]["floors"]:
+			for e: Dictionary in f["furniture"]:
+				_check(e["facing"] is String and String(e["facing"]) in InteriorLayout.DIR_NAMES, "%s: %s faces %s" % [set_id, e["tag"], e["facing"]])
 	_check(seen.size() > 1, "every city has the same castle: %s" % [seen.keys()])

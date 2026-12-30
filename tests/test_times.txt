@@ -567,3 +567,4 @@
 1.7	world3d: city walls are on, and with --walls3d=0 nothing of them is there
 51.9	world3d: a yard shuts no door and no ground in
 7.0	world3d: only the new towns have yards
+0.0	hero gait: walk and run steps cover the ground walked

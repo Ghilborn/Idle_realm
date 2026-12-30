@@ -189,6 +189,7 @@ func _initialize() -> void:
 	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 	_run("horse turning: head into the turn, lean, a tail that trails and settles", preload("res://tests/test_horse_motion.gd").new(self).all)
+	_run("hero gait: walk and run steps cover the ground walked", preload("res://tests/test_hero_gait.gd").new(self).all)
 	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
 	_run("retreats keep clear of monsters", _test_retreat_guards)
 	_run("unique loadouts: the bank first for gear that suits the job", _test_unique_loadouts)
@@ -1120,7 +1121,7 @@ func _test_art_builds() -> void:
 		_check(img.get_pixel(at.x * TerrainArt.cell_px() + TerrainArt.cell_px() / 2, at.y * TerrainArt.cell_px() + TerrainArt.cell_px() * 3 / 4).a > 0.9, "ground tile %s has no diamond centre" % at)
 
 	# The hero's own sprite only keeps the time of the clips (Hero3DSprite is what is seen); a townsperson's sheet is drawn.
-	_check(HeroSprites.hero_clips(false).get_animation_names().size() == HeroSprites.ANIMS.size() * 8, "wrong number of hero animations")
+	_check(HeroSprites.hero_clips(false).get_animation_names().size() == (HeroSprites.ANIMS.size() + 1) * 8, "wrong number of hero animations")
 	_check(HeroSprites.hero_clips(true).has_animation("fish_wait_s"), "the angler's clips come with the rod")
 	var frames := HeroSprites.build(["folk_m_common"] as Array[String], "", HeroSprites.WALK_ONLY_COLUMNS)
 	var voxel := frames.has_meta("voxel")  # trimmed voxel frames (assets/rendered/layers)

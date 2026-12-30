@@ -533,8 +533,8 @@ static func _storey(id: String, side: String, level: int, up: Dictionary, below:
 			_set_state(fl, c, InteriorLayout.HOLE)
 	var cells_of: Array = []
 	var rooms: Array = f["rooms"]
-	if level > 0 and not rooms.any(func(r: Dictionary) -> bool: return not r["cells"] is Array):
-		rooms = rooms + [{"type": "landing", "cells": "auto"}]  # (what lies between the bedrooms is a room too: their doors open onto it)
+	if not rooms.any(func(r: Dictionary) -> bool: return not r["cells"] is Array):
+		rooms = rooms + [{"type": "landing" if level > 0 else "passage", "cells": "auto"}]  # (what lies between the rooms is one too: their doors open onto it)
 	for r: Dictionary in rooms:
 		var cells: Array = []
 		if r["cells"] is Array:

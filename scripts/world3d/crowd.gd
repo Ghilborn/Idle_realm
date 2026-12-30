@@ -107,7 +107,7 @@ static func dress(rig: ActorRig, id: String, skin: String, hair: String) -> Mesh
 		rig._mounted_weapon.append_array(rig._mount_item(rig._resolve_item_name(held.weapon, ""), rig._right_hand_socket, true))
 		var ore := Hero.ore_colors(held.weapon)
 		if ore[0].a > 0.0:
-			rig._tint_meshes(rig._weapon_meshes, ore[0], 0.85, 1.75)
+			rig._dye_item(rig._weapon_meshes, rig._resolve_item_name(held.weapon, ""), held.weapon, ore[0], 0.85, 1.75)
 	var was := rig._current_kind if rig._current_kind != "" else "stance"
 	rig._current_kind = ""
 	rig.play_anim(was)

@@ -291,8 +291,9 @@ func apply_look(
 	_rig_pivot.apply_look(is_female, equipment, hair_style, skin_color, hair_color, held_tool)
 
 
-func play_anim(kind: String) -> void:
-	_rig_pivot.play_anim(kind)
+## `speed`: the ground covered, in tiles a second (a walk or run is paced to it).
+func play_anim(kind: String, speed: float = 0.0) -> void:
+	_rig_pivot.play_anim(kind, speed)
 
 
 func set_armor_tint(color: Color, mix_amount: float = 0.88, gain: float = 1.75) -> void:
@@ -388,6 +389,8 @@ static func _vec(v: Array) -> Vector3:
 
 
 func _process(delta: float) -> void:
+	if _rig_pivot._gait != null:
+		_rig_pivot._gait.step(delta)
 	if _horse != null:
 		_horse.step(delta)
 		_seat_rider()

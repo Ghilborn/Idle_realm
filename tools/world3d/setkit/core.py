@@ -386,6 +386,8 @@ class Set:
 
     def piece(self, tag, cell, size=(1, 1), facing='S', role='', use=None, staff=None, craft=None, floor=0, at=None):
         """at: where it really stands (x, z), when that is not the middle of its cells."""
+        if not isinstance(facing, str):  # (set down at an angle: the game knows four sides only)
+            facing = 'SENW'[int((facing + 45) // 90) % 4]
         e = {'tag': tag, 'cell': list(cell), 'size': list(size), 'facing': facing}
         for k, v in (('role', role), ('use', use), ('staff', staff), ('craft', craft)):
             if v:

@@ -382,6 +382,12 @@ static func meshy_of(id: String, female: bool) -> String:
 	return String(def.get(own, def.get("meshy", "")))
 
 
+## Which of its four looks (1-4) a held model shows (gear.json "weapon_tiers"); 0 = it has only one.
+static func weapon_tier_shown(item: String) -> int:
+	var tiers: Dictionary = data().get("weapon_tiers", {})
+	return int(tiers.get("shown", 1)) if (tiers.get("items", []) as Array).has(item) else 0
+
+
 ## The definition of a gear id or a bare tool id ({} for neither).
 static func def_of(id: String) -> Dictionary:
 	var g := parse(id)

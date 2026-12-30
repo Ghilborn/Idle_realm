@@ -53,7 +53,7 @@ const ITEM_ROTATIONS := {
 	"bow": Vector3(0.0, 90.0, 90.0),
 	"torch": Vector3(-90.0, 0.0, 0.0),
 	"spellbook": Vector3(0.0, 0.0, 0.0),
-	"plate_shield": Vector3(0.0, 90.0, 90.0),
+	"plate_shield": Vector3(0.0, -90.0, -90.0),  # its face away from the arm
 	"wooden_shield": Vector3(0.0, 90.0, 90.0),
 	"quiver": Vector3(0.0, 180.0, 25.0),
 }
@@ -61,10 +61,16 @@ const ITEM_ROTATIONS := {
 ## The rod in the fishing poses, whose wrist lies the other way than standing or walking: out over the water. By body, m and f.
 const ROD_OUT := [Vector3(-19.6, -144.4, -21.5), Vector3(-29.5, -138.1, -0.7)]
 
+## Where an item sits off its socket (metres, in the bone's own directions).
+const ITEM_OFFSETS := {
+	"quiver": Vector3(0.0, 0.0, -0.19),  # on the back, not inside it
+}
+
 ## Shader settings of bare skin and of hair (shaders/hero3d_lit.gdshader); clothes and items keep the shader's own.
 const SKIN := {"is_skin": true, "exposure": 0.20, "shadow_lift": 0.08, "rough_min": 0.62, "metal_amount": 0.0, "specular_amount": 0.3}
 const HAIR := {"exposure": 0.45, "rough_min": 0.55, "metal_amount": 0.0, "specular_amount": 0.4}
 const ARMOR := {"metal_amount": 0.7, "metal_lift": 0.72}  # worn pieces: their dark-painted steel is drawn as steel, not black
+const TIERED := {"shadow_lift": 0.45, "bare_metal_only": true}  # the tiered weapons: steel in the shade stays steel, and an ore dyes only their bare metal
 const SKIN_DYE := [0.85, 3.2]  # how much of the chosen skin colour is taken, and the gain that brings the painted skin (mean brightness 0.31) up to it
 const HAIR_DYE := [1.0, 1.82]  # the hair has no picture, only a flat 0.55 grey: all of it is dyed
 
@@ -77,6 +83,7 @@ var lit_shader: Shader = preload("res://shaders/hero3d_lit.gdshader")
 
 var _anim_root: Node3D
 var _anim_player: AnimationPlayer
+var _gait: HeroGait  # fits the steps to the ground covered (the flat picture only: the 3D view paces its people itself, ActorLayer._step_by_pace)
 var _skeleton: Skeleton3D
 
 var _right_hand_socket: BoneAttachment3D
@@ -144,6 +151,7 @@ func _load_rig(is_female: bool) -> void:
 	_anim_player = null
 	_skeleton = null
 	_rider_pose = null
+	_gait = null
 	_right_hand_socket = null
 	_left_hand_socket = null
 	_back_socket = null
@@ -339,7 +347,7 @@ func apply_look(
 		elif held_tool == "" and weapon_id != "":
 			var wore := Hero.ore_colors(weapon_id)
 			if wore[0].a > 0.0:
-				_tint_meshes(_weapon_meshes, wore[0], 0.85, 1.75)
+				_dye_item(_weapon_meshes, weapon_item, weapon_id, wore[0], 0.85, 1.75)
 
 	# 6. Mount off-hand (shield, torch, spellbook, quiver, offhand dagger)
 	var off_id := String(equipment.get("offhand", ""))
@@ -359,7 +367,7 @@ func apply_look(
 					for c in _walk_tree(nd):
 						if c is MeshInstance3D:
 							o_meshes.append(c as MeshInstance3D)
-				_tint_meshes(o_meshes, oore[0], 0.65, 1.10)
+				_dye_item(o_meshes, off_item, off_id, oore[0], 0.65, 1.10)
 
 	_stow()
 
@@ -452,12 +460,14 @@ func _mount_item(item_name: String, socket: BoneAttachment3D, is_main_weapon: bo
 	var out: Array[Node3D] = []
 	if socket == null:
 		return out
-	var path := "%sitems/%s.glb" % [ROOT_DIR, item_name]
+	var tier := Gear.weapon_tier_shown(item_name)
+	var path := "%sitems/%s%s.glb" % [ROOT_DIR, item_name, "_t%d" % tier if tier > 0 else ""]
 	var sc := _cached_scene(path)
 	if sc == null:
 		return out
 	var inst := sc.instantiate() as Node3D
 	inst.rotation_degrees = Vector3(ITEM_ROTATIONS.get(item_name, Vector3(-140.0, 0.0, -90.0)))
+	inst.position += Vector3(ITEM_OFFSETS.get(item_name, Vector3.ZERO))
 	if item_name == "fishing_rod":
 		inst.set_meta("rod", true)
 		_turn_rod(inst)
@@ -467,9 +477,22 @@ func _mount_item(item_name: String, socket: BoneAttachment3D, is_main_weapon: bo
 		if node is MeshInstance3D:
 			var mi := node as MeshInstance3D
 			_apply_lit_material(mi, mi, false)
+			if tier > 0:
+				_set_params([mi], TIERED)
 			if is_main_weapon:
 				_weapon_meshes.append(mi)
 	return out
+
+
+## Colours a held item after its ore. The tiered weapons are pictures of finished pieces: plain iron leaves them as they
+## are, another metal dyes their bare metal, and leather or cloth nothing.
+func _dye_item(meshes: Array[MeshInstance3D], item_name: String, id: String, color: Color, mix_amount: float, gain: float) -> void:
+	if Gear.weapon_tier_shown(item_name) == 0:
+		_tint_meshes(meshes, color, mix_amount, gain)
+		return
+	var material := String(Gear.parse(id).get("material", ""))
+	if material != "iron_ore" and String(Gear.material_def(material).get("family", "")) == "metal":
+		_tint_meshes(meshes, color, 0.75, _ore_gain(id, color))
 
 
 func _apply_lit_material(dst: MeshInstance3D, src: MeshInstance3D, selective_metal: bool) -> void:
@@ -498,6 +521,9 @@ func _apply_lit_material(dst: MeshInstance3D, src: MeshInstance3D, selective_met
 				smat.set_shader_parameter("use_orm_map", true)
 			else:
 				smat.set_shader_parameter("use_orm_map", false)
+			if bm.emission_enabled and bm.emission_texture != null:
+				smat.set_shader_parameter("glow_tex", bm.emission_texture)
+				smat.set_shader_parameter("use_glow", true)
 		dst.set_surface_override_material(surf, smat)
 
 
@@ -560,9 +586,19 @@ func _turn_rod(rod: Node3D) -> void:
 	rod.rotation_degrees = ROD_OUT[int(_female)] if _current_kind.begins_with("fish") else ITEM_ROTATIONS["fishing_rod"]
 
 
-func play_anim(kind: String) -> void:
+## `speed`: the ground covered, in tiles a second; the walk or run is paced to it. Below 0 the clip's pace is left to the caller.
+func play_anim(kind: String, speed: float = -1.0) -> void:
 	if _anim_player == null:
 		return
+	if speed >= 0.0:
+		var pace := HeroGait.pace(kind, _female, speed, RIG_HEIGHT_SCALE_F if _female else RIG_HEIGHT_SCALE_M)
+		_anim_player.speed_scale = pace.x
+		if _gait == null and pace.y < 1.0 and _skeleton != null:
+			_gait = HeroGait.new()
+			_gait.active = false
+			_skeleton.add_child(_gait)
+		if _gait != null:
+			_gait.stride = pace.y
 	if kind.begins_with("fish") != _current_kind.begins_with("fish"):
 		(func() -> void:
 			for n: Node3D in _mounted_weapon:

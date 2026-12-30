@@ -227,7 +227,12 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 		var s := (n as Npc)._sprite
 		a.facing = (n as Npc)._facing
 		a.seen = Npc.on_screen_at(n.position)
-		a.play("sit" if (n as Npc)._seat != Npc.NO_CELL and n.state == Walker.State.RESTING else Crowd.clip_of(s.animation))
+		var sits: bool = (n as Npc)._seat != Npc.NO_CELL and n.state == Walker.State.RESTING
+		var clip := "sit" if sits else Crowd.clip_of(s.animation)
+		if clip == "sit" and a.body != null and not (n as Npc).sched.at_table.is_empty():
+			clip = "dine"
+			a.body.at_table = _place_at((n as Npc).sched)
+		a.play(clip)
 	elif n is Animal:
 		a.facing = (n as Animal)._dir
 		a.horse.play("walk" if (n as Animal).going else "stand")
@@ -242,6 +247,13 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 		a.lie_on(view.lean_at(n as Walker, p))
 	if n is Walker and a.body != null and a.horse == null:
 		_step_by_pace(a, p, (n as Walker).state == Walker.State.WALKING, delta)
+
+
+## How a guest sits: the heights of their seat and table (actors.json "seats" and "tables").
+static func _place_at(s: TownsfolkSchedule) -> Dictionary:
+	var book := Actor3D._table
+	var table: Array = book.tables.get(s.at_table[1], book.tables._)
+	return {"seat": float(book.seats.get(s.at_table[0], book.seats._)), "top": float(table[0]), "ahead": float(table[1]), "dice": posmod(hash(s.npc_name), 97) / 97.0}
 
 
 func _gait(a: Actor3D, clip: String) -> String:

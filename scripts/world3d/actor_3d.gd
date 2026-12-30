@@ -230,6 +230,8 @@ func _find_lit() -> void:
 
 func play(clip: String) -> void:
 	body.play_anim(clip)
+	if clip == "dine" and body._diner != null and body._diner.air.is_empty() and not _cube.is_empty():
+		body._diner.light(_cube)
 
 
 func step(delta: float) -> void:
@@ -339,6 +341,8 @@ static func light_at(p: Vector3, in_house: Node3D, tones: Array[Vector3], sun_di
 
 
 func _put() -> void:
+	if body != null and body._diner != null:
+		body._diner.light(_cube)
 	for gi in _lit:
 		if is_instance_valid(gi):
 			SetProbes.put(gi, _cube)

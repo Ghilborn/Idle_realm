@@ -35,6 +35,7 @@ var mode := Mode.REST
 var rest_left := 0.0
 var face := NO_CELL  # what they face while they stay (NO_CELL: keep facing as they are)
 var seat := NO_CELL  # the tavern seat they sit on
+var at_table: Array = []  # ... with a table before it: [what they sit on, what they sit at]
 var seat_from := NO_CELL  # and the cell they walked to for it, where `cell` stays: the seat, or the floor beside a booth
 var next: Dictionary = {}  # the plan of the trip under way: {to, kind, dwell, face, margin[, seat]}
 var trip_from: Vector2i
@@ -66,6 +67,19 @@ func _init(spec: Dictionary, default_area: Rect2i, rng_seed: int) -> void:
 	if not (routine.get("work", []) as Array).is_empty() and routine["work"][0] == home:
 		anchor = home  # (staff start on their work spot: free to stroll round it at once)
 	rest_left = rng.randf_range(0.0, rest_time_max)  # don't all start walking at once
+
+
+## When the town comes into being, a guest of a tavern sits at a table: they do not walk there from the door first.
+func settle() -> void:
+	var seats: Array = routine.get("seats", []) if not routine.has("shift") else []
+	if seats.is_empty():
+		return
+	var p := _seat_plan(seats)
+	if p.is_empty():
+		return
+	cell = p["seat_from"]
+	arrive(p)
+	rest_left *= rng.randf_range(0.3, 1.0)
 
 
 static func data() -> Dictionary:
@@ -105,7 +119,7 @@ func plan(gen: WorldGenerator) -> Dictionary:
 	var seats: Array = routine.get("seats", [])
 	if seats.is_empty() and (evening or (night and rng.randf() < 0.3)):
 		seats = routine.get("evening_seats", [])
-	if not seats.is_empty() and rng.randf() < 0.85:
+	if not seats.is_empty() and rng.randf() < _seat_chance(seats):
 		var sp := _seat_plan(seats)
 		if not sp.is_empty():
 			return sp
@@ -179,15 +193,53 @@ func _idle_plan(phase: String) -> Dictionary:
 	return {}
 
 
+## How often a guest with these seats to choose from sits down rather than strolls about.
+func _seat_chance(seats: Array) -> float:
+	return float(SettlementTown.roles_data().get("table_chance", 0.85)) if seats[0].has("table") else 0.85
+
+
 ## A free seat of `seats` ({cell, face[, from]}), reserved, as a plan; {} when all are taken.
 func _seat_plan(seats: Array) -> Dictionary:
 	var free: Array = seats.filter(func(s: Dictionary) -> bool: return not Npc.seat_taken.has(s["cell"]) or Npc.seat_taken[s["cell"]] == self)
 	if free.is_empty():
 		return {}
-	var s: Dictionary = free[rng.randi_range(0, free.size() - 1)]
+	var s := _by_company(seats, free) if seats[0].has("table") else free[rng.randi_range(0, free.size() - 1)] as Dictionary
 	Npc.seat_taken[s["cell"]] = self
-	return {"to": s.get("from", s["cell"]), "kind": "sit", "dwell": rng.randf_range(35.0, 90.0), "face": s["face"],
-		"seat": s["cell"], "seat_from": s.get("from", s["cell"]), "margin": 24}
+	var stay: Array = SettlementTown.roles_data().get("table_dwell", [35.0, 90.0]) if int(s.get("table", -1)) >= 0 else [35.0, 90.0]
+	return {"to": s.get("from", s["cell"]), "kind": "sit", "dwell": rng.randf_range(float(stay[0]), float(stay[1])), "face": s["face"],
+		"seat": s["cell"], "seat_from": s.get("from", s["cell"]), "margin": 24, "at_table": s.get("at", [])}
+
+
+## Guests sit together (the owner, 30 December): rather at a table where one to three others sit, beside or across from them, than at an empty one, and
+## where there is no table only when every table is full.
+func _by_company(seats: Array, free: Array) -> Dictionary:
+	var there := {}  # table -> the places taken at it
+	for s: Dictionary in seats:
+		if int(s["table"]) >= 0 and Npc.seat_taken.has(s["cell"]) and Npc.seat_taken[s["cell"]] != self:
+			if not there.has(s["table"]):
+				there[s["table"]] = []
+			there[s["table"]].append(s["cell"])
+	var weights: Array[float] = []
+	var all := 0.0
+	var tables := free.any(func(o: Dictionary) -> bool: return int(o["table"]) >= 0)
+	for s: Dictionary in free:
+		var others: Array = there.get(s["table"], [])
+		var w := (0.0 if tables else 1.0) if int(s["table"]) < 0 else 0.1 if others.is_empty() else 0.5 if others.size() > 3 else 6.0
+		var near := INF
+		for o: Vector2i in others:
+			near = minf(near, Vector2(o - s["cell"]).length())
+		if near < INF:
+			w /= maxf(1.0, near * 0.5)
+		if (s.get("at", ["", ""]) as Array)[1] == "bar_counter":
+			w *= 0.15  # (at the bar one sits in a row)
+		weights.append(w)
+		all += w
+	var roll := rng.randf() * all
+	for i in free.size():
+		roll -= weights[i]
+		if roll <= 0.0:
+			return free[i]
+	return free[-1]
 
 
 ## A worker's day (roadmap 14.9, docs/plans/14_9_roles.md). On duty: walk the beat (guards with a
@@ -221,7 +273,7 @@ func _plan_shift() -> Dictionary:
 		var faces: Array = routine.get("work_face", [])
 		var f: Vector2i = Vector2i(faces[i]) if i < faces.size() else NO_CELL  # (stored as Vector2)
 		anchor = spot
-		var dw: Array = cfg.get("dwell", [20.0, 60.0])
+		var dw: Array = cfg.get("serve_dwell", [6.0, 16.0]) if routine.has("serves") else cfg.get("dwell", [20.0, 60.0])
 		return _go(spot, "work", rng.randf_range(float(dw[0]), float(dw[1])), f)
 	anchor = NO_CELL
 	var sleep: Vector2i = routine.get("sleep", home)
@@ -230,7 +282,7 @@ func _plan_shift() -> Dictionary:
 		return _go(sleep, "home", rng.randf_range(40.0, 90.0), sleep)
 	if not night_shift:  # (Evening, off duty)
 		var seats: Array = routine.get("evening_seats", [])
-		if not seats.is_empty() and rng.randf() < 0.85:
+		if not seats.is_empty() and rng.randf() < _seat_chance(seats):
 			var sp := _seat_plan(seats)
 			if not sp.is_empty():
 				return sp
@@ -299,6 +351,7 @@ func arrive(p: Dictionary) -> void:
 			return
 		seat = p["seat"]
 		seat_from = cell
+		at_table = p.get("at_table", [])
 	face = p["face"]
 	rest_left = float(p["dwell"])
 

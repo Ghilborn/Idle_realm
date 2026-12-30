@@ -108,6 +108,8 @@ var _current_kind := ""
 var _current_facing := 6
 var _normal_maps_enabled := true
 var _rider_pose: RiderPose
+var _diner: DinerPose  # a guest at a table
+var at_table := {}  # ... {seat: how high they sit, top: how high the table is, ahead, dice}, set before play_anim("dine")
 var _override_armor_tint := Color(0, 0, 0, 0)
 var _override_weapon_tint := Color(0, 0, 0, 0)
 
@@ -151,6 +153,7 @@ func _load_rig(is_female: bool) -> void:
 	_anim_player = null
 	_skeleton = null
 	_rider_pose = null
+	_diner = null
 	_gait = null
 	_right_hand_socket = null
 	_left_hand_socket = null
@@ -604,6 +607,10 @@ func play_anim(kind: String, speed: float = -1.0) -> void:
 			for n: Node3D in _mounted_weapon:
 				if is_instance_valid(n) and n.has_meta("rod"):
 					_turn_rod(n)).call_deferred()
+	if (kind == "dine") != (_diner != null):
+		_dine(kind == "dine")
+	if kind == "dine":
+		kind = "stance"  # (the clip under it)
 	if kind == "sit":
 		if _current_kind == "sit":
 			return
@@ -633,6 +640,22 @@ func _find_bone(bone_name: String) -> int:
 	if idx < 0:
 		idx = _skeleton.find_bone(bone_name.replace("_", ":"))
 	return idx
+
+
+## Sits down at a table, or gets up.
+func _dine(on: bool) -> void:
+	if _skeleton == null:
+		return
+	if on:
+		_diner = DinerPose.new()
+		_diner.size = (global_transform.basis if is_inside_tree() else transform.basis).get_scale().x * _skeleton_place().basis.get_scale().x
+		for k: String in at_table:
+			_diner.set(k, at_table[k])
+		_skeleton.add_child(_diner)
+	else:
+		_diner.queue_free()
+		_diner = null
+		_skeleton.reset_bone_poses()
 
 
 func _apply_sit_pose() -> void:

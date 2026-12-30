@@ -88,6 +88,7 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 	sched = schedule
 	if sched == null:
 		sched = TownsfolkSchedule.new(spec, spec.get("area", world.generator.town.bounds), rng_seed)
+		sched.settle()
 	npc_name = sched.npc_name
 	role = sched.role
 	home = sched.home

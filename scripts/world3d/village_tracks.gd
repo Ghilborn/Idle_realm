@@ -7,6 +7,7 @@ const WIDE := 2.0  # units: a strip, its two ruts and the hoof prints between th
 const STEP := 0.5  # units along
 const LIFT := 0.018  # over the ground, under the dark at a thing's foot (PieceLayer.LIFT)
 const ROUND_WELL := Vector2(5.0, 3.6)  # cells: half the turning circle in the square, at most
+const SHARE := 0.36  # of a small square
 
 static var _stuff: ShaderMaterial
 static var _of := {}  # SettlementTown -> its lines (the last few towns)
@@ -85,7 +86,7 @@ static func lines(town: SettlementTown) -> Array:
 		return known
 	var out := []
 	var well := Vector2(town.plaza.get_center())
-	var ring := ROUND_WELL.min(Vector2(town.plaza.size) * 0.36)
+	var ring := ROUND_WELL.min(Vector2(town.plaza.size) * SHARE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([town.layout.seed_value, "tracks"])
 	for st: Dictionary in town.layout.streets:

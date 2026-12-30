@@ -1122,6 +1122,9 @@ func _furnish_from_layout(b: Dictionary) -> bool:
 				continue
 			var f := maxi(0, InteriorLayout.DIR_NAMES.find(String(st["facing"])))
 			var seat := {"cell": st["cell"], "face": (st["cell"] as Vector2i) + InteriorLayout.DIRS[f]}
+			seat["table"] = _table_of(f0["furniture"], seat)
+			if seat["table"] >= 0:
+				seat["at"] = [String(st["tag"]), String(f0["furniture"][seat["table"]].get("tag", f0["furniture"][seat["table"]].get("id", "")))]
 			if st.has("from"):
 				seat["from"] = st["from"]  # (a bench in the wall row: walked to here, then slid onto)
 			any.append(seat)
@@ -1223,6 +1226,17 @@ func _furnish(b: Dictionary) -> void:
 		_add_prop(spots[i], String(list[i]), true)
 
 
+## The number of the table (booth, bar) in a storey's furniture that one sits at on `seat`, or -1: guests of one table sit together (TownsfolkSchedule).
+static func _table_of(furniture: Array, seat: Dictionary) -> int:
+	for i in furniture.size():
+		var p: Dictionary = furniture[i]
+		var tag := String(p.get("tag", p.get("id", "")))
+		var r := Rect2i(p["cell"], p["size"])
+		if tag == "booth" and r.has_point(seat["cell"]) or (tag.ends_with("table") or tag == "bar_counter") and r.has_point(seat["face"]):
+			return i
+	return -1
+
+
 ## The tavern floor: a bar with stools along the back wall (a keg and the hearth at its ends),
 ## round tables with chairs, booths along the side walls, the front row and the way in clear.
 ## Seats go in b["seats"] as {cell, face} for patrons (and the hero).
@@ -1314,8 +1328,9 @@ func _add_landmarks() -> void:
 		_make_green()
 
 
-## A new village's square is bare earth (the owner, 28 December; the wheels that crossed it: VillageTracks), with a lantern near each corner,
-## the notice board at its back, where the camera sees its face, and a cart that somebody left.
+## A new village's square is bare earth (the owner, 28 December; the wheels that crossed it: VillageTracks). What stands there stands beside it, on the grass at its rim, never
+## where people walk and ride (the owner, 30 December): the notice board with its face to the square and to the camera, a lantern near each corner. On a large square
+## somebody has left a cart.
 func _make_green() -> void:
 	var r := Rect2i(layout.market_rect.position + origin, layout.market_rect.size)
 	var lanes: Array[Vector2] = []
@@ -1323,30 +1338,93 @@ func _make_green() -> void:
 		for c: Vector2i in st.path:
 			if r.grow(4).has_point(c + origin) and Vector2(c + origin).distance_to(Vector2(r.get_center())) > 4.0:
 				lanes.append(Vector2(c + origin))
-	_set_down(_clear_of(lanes, r, r.position + Vector2i(1 if r.size.x < 14 else 6, 0 if r.size.x < 14 else 1), Vector2i(3, 1), 3), "notice_board", 0.0)
+	var ways := {}  # (nobody walks round the notice board to get in at the tavern)
+	for b in buildings:
+		if b.has("door_front") and r.grow(6).has_point(b["door_front"]):
+			for c in SettlementLayout.way_to_door(b["door_front"], b["door_front"] - b["door"]):
+				ways[c] = true
+	var ruts := PackedVector2Array()
+	for l: Dictionary in VillageTracks.lines(self):
+		for p: Vector2 in l.points:
+			if r.grow(9).has_point(Vector2i(p)):
+				ruts.append(p)
+	var board := _beside_green(r, ruts, ways, Vector2(r.get_center()) + Vector2(-2.0, -2.0), Vector2i(3, 1), 6.0)
+	var side := _beside_green(r, ruts, ways, Vector2(r.get_center()) + Vector2(-2.0, -2.0), Vector2i(1, 3), 6.0)  # (with its back to the west)
+	if board.size.x > 0:
+		_set_down(board, "notice_board", 0.0, true)
+	elif side.size.x > 0:
+		_set_down(side, "notice_board", 90.0, true)
+	else:
+		_set_down(_clear_of(lanes, ways, r, r.position + Vector2i(1 if r.size.x < 14 else 6, 0 if r.size.x < 14 else 1), Vector2i(3, 1), 3), "notice_board", 0.0)
 	if r.size.x >= 14:  # (a small square has no room for a cart)
-		_set_down(_clear_of(lanes, r, Vector2i(r.end.x - 5, r.position.y + 1), Vector2i(2, 1), 3), "cart", 12.0)
+		_set_down(_clear_of(lanes, ways, r, Vector2i(r.end.x - 5, r.position.y + 1), Vector2i(2, 1), 3), "cart", 12.0)
 	for corner: Vector2i in [r.position, Vector2i(r.end.x - 1, r.position.y), Vector2i(r.position.x, r.end.y - 1), r.end - Vector2i.ONE]:
-		_set_down(_clear_of(lanes, r, corner + (r.get_center() - corner).sign(), Vector2i.ONE, 4), "lantern", 0.0)
+		var at := _beside_green(r, ruts, ways, Vector2(corner) + Vector2(0.5, 0.5), Vector2i.ONE, 5.0)
+		if at.size.x > 0 and not props.any(func(p: Dictionary) -> bool: return p.kind == "lantern" and Vector2(p.cell - at.position).length() < 5.0):
+			_set_down(at, "lantern", 0.0, true)
+
+
+## The place for something of `size` on the grass at the rim of the green nearest to `want`: a cell off all trodden ground, clear of the ruts and of the ways to the doors, and
+## not hidden behind a house. What is long looks along its short side (y or x), and the green or a lane lies before it. Without room: a rect of no size.
+func _beside_green(r: Rect2i, ruts: PackedVector2Array, ways: Dictionary, want: Vector2, size: Vector2i, reach: float) -> Rect2i:
+	const SOFT := [Kind.NONE, Kind.YARD, Kind.CLEARING, Kind.PASTURE]
+	const TROD := [Kind.ROAD, Kind.PLAZA, Kind.ALLEY]
+	var best := Rect2i(Vector2i.ZERO, Vector2i.ZERO)
+	var least := INF
+	var from := r.grow(ceili(reach))
+	for y in range(from.position.y, from.end.y):
+		for x in range(from.position.x, from.end.x):
+			var one := Rect2i(Vector2i(x, y), size)
+			var s := (Vector2(one.position) + Vector2(size) * 0.5).distance_to(want)
+			if s >= least:
+				continue
+			var ok := true
+			for cy in range(y - 1, one.end.y + 1):
+				for cx in range(x - 1, one.end.x + 1):
+					var c := Vector2i(cx, cy)
+					var k := _kind(c)
+					ok = ok and not ways.has(c) and (k in SOFT if one.has_point(c) else not k in [Kind.PROP, Kind.BUILDING, Kind.WALL, Kind.GARDEN, Kind.WATER, Kind.ROCK, Kind.FIELD])
+			if not ok:
+				continue
+			var ahead := Vector2i(0, 1) if size.x > size.y else Vector2i(1, 0)
+			var edge := 99  # (how far it is to the trodden ground before it, or on any side of a single post)
+			for k in range(1, 5):
+				var seen: Array = [one.end - Vector2i.ONE - size / 2 + ahead * k] if size != Vector2i.ONE else [Vector2i(x + k, y), Vector2i(x - k, y), Vector2i(x, y + k), Vector2i(x, y - k)]
+				if seen.any(func(c: Vector2i) -> bool: return _kind(c) in TROD):
+					edge = k
+					break
+			if edge > 3:
+				continue
+			if range(1, 9).any(func(k: int) -> bool: return _kind(one.end - Vector2i.ONE + Vector2i(k, k)) in [Kind.BUILDING, Kind.FLOOR]):
+				continue  # (a house stands before it)
+			var middle := Rect2(one).grow(0.9)
+			for p in ruts:
+				ok = ok and not middle.has_point(p)
+			if ok:
+				least = s
+				best = one
+	return best
 
 
 ## The place for something of `size` within `reach` cells of `want` that wheels keep farthest from (3 cells are enough), on the square's free ground.
-func _clear_of(lanes: Array[Vector2], r: Rect2i, want: Vector2i, size: Vector2i, reach: int) -> Rect2i:
+func _clear_of(lanes: Array[Vector2], ways: Dictionary, r: Rect2i, want: Vector2i, size: Vector2i, reach: int) -> Rect2i:
 	var best := Rect2i(want, size)
 	var most := -INF
 	var mid := Vector2i(10, 8).min(Vector2i(Vector2(r.size) * 0.55))  # (where the wheels turn round the well)
+	var loop := VillageTracks.ROUND_WELL.min(Vector2(r.size) * VillageTracks.SHARE)
 	for y in range(-reach, reach + 1):
 		for x in range(-reach, reach + 1):
 			var one := Rect2i(want + Vector2i(x, y), size)
 			var free := r.encloses(one) and not one.intersects(Rect2i(r.get_center() - mid / 2, mid))
 			for cy in range(one.position.y - 1, one.end.y + 1):  # (nor beside another thing)
 				for cx in range(one.position.x - 1, one.end.x + 1):
-					free = free and _kind(Vector2i(cx, cy)) != Kind.PROP and (_kind(Vector2i(cx, cy)) == Kind.PLAZA or not one.has_point(Vector2i(cx, cy)))
+					free = free and _kind(Vector2i(cx, cy)) != Kind.PROP and not ways.has(Vector2i(cx, cy)) and (_kind(Vector2i(cx, cy)) == Kind.PLAZA or not one.has_point(Vector2i(cx, cy)))
 			if not free:
 				continue
 			var near := 3.0
 			for l in lanes:
 				near = minf(near, l.distance_to(Vector2(one.position) + Vector2(one.size - Vector2i.ONE) * 0.5))
+			near = minf(near, absf(((Vector2(one.position) + Vector2(one.size) * 0.5 - Vector2(r.get_center())) / loop).length() - 1.0) * minf(loop.x, loop.y))
 			var s := near * 2.0 - Vector2(x, y).length() * 0.4
 			if s > most:
 				most = s
@@ -1354,16 +1432,18 @@ func _clear_of(lanes: Array[Vector2], r: Rect2i, want: Vector2i, size: Vector2i,
 	return best
 
 
-func _set_down(r: Rect2i, kind: String, turn: float) -> void:
+## `grass`: beside the paving (_beside_green has looked), and its ground stays as it is.
+func _set_down(r: Rect2i, kind: String, turn: float, grass := false) -> void:
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
-			if _kind(Vector2i(x, y)) != Kind.PLAZA:
+			if _kind(Vector2i(x, y)) != Kind.PLAZA and not grass:
 				return
 	props.append({"cell": r.position + r.size / 2, "kind": kind, "turn": turn})
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			_set_kind(Vector2i(x, y), Kind.PROP)
-			paved_props[Vector2i(x, y)] = true
+			if not grass:
+				paved_props[Vector2i(x, y)] = true
 
 
 ## Fields: one crop to a field (wheat, cabbage, greens, sprouts as TerrainArt draws them).
@@ -1891,6 +1971,8 @@ func _make_people() -> void:
 				tnpcs = vcfg["tavern_npcs_v7"]  # (big taverns, layout 7: a full house)
 			for role: String in tnpcs:
 				_add_npc(role, tv, roles, names, names_f)
+				if BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+					_give_post(npc_specs[-1], tv)
 		var rr: Array = vcfg.get("residents", [1, 2])
 		var homes := buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) == "farmhouse" and b.has("inside"))
 		for i in _rng.randi_range(int(rr[0]), int(rr[1])):
@@ -1913,6 +1995,43 @@ func _make_people() -> void:
 	_assign_routines()
 	if is_village:
 		_protect_villager_spots()
+
+
+## Who works in a new village's tavern has a place there instead of strolling about at the door: the innkeeper behind the bar, the cook at the pot, the barmaid from table to table.
+func _give_post(spec: Dictionary, b: Dictionary) -> void:
+	var role := String(spec["role"])
+	var at := _counter_spot(b) if role == "innkeeper" else _work_spot(b, role, 0, {}) if role in ["cook", "barmaid"] else {}
+	if at.is_empty():
+		return
+	_spot_used[at["cell"]] = true
+	spec["home"] = at["cell"]
+	var routine := {"shift": "all", "work": [at["cell"]], "work_face": [Vector2(at["face"])], "sleep": at["cell"], "still": true}
+	spec["routine"] = routine
+	if role == "barmaid":
+		_wait_at_tables(routine, b)
+
+
+## The barmaid's rounds: a place to stand at each table.
+func _wait_at_tables(routine: Dictionary, b: Dictionary) -> void:
+	var at := {}
+	var kept := {}
+	for s: Dictionary in b.get("seats", []):
+		kept[s["cell"]] = true
+		kept[s.get("from", s["cell"])] = true
+	var blocked := _layout_blocked(b)
+	for s: Dictionary in b.get("seats", []):
+		var t := int(s.get("table", -1))
+		if t < 0 or at.has(t):
+			continue
+		for d in SettlementLayout.DIRS:
+			var c: Vector2i = s["face"] + d * (1 if d.x + d.y < 0 else 2)
+			for q: Vector2i in [c, (s["cell"] as Vector2i) + d]:
+				if not at.has(t) and _kind(q) == Kind.FLOOR and not blocked.has(q) and not kept.has(q) and not _spot_used.has(q):
+					at[t] = q
+					routine["work"].append(q)
+					routine["work_face"].append(Vector2(s["face"]))
+	routine["serves"] = true
+	routine["still"] = true  # (no strolls between)
 
 
 ## No kit dressing (B4) on a villager's spots (home, inside, work, sleep...) or the cells round them
@@ -2121,6 +2240,8 @@ func _add_staff(job: Dictionary, rc: Dictionary, roles: Dictionary, names: Array
 	var routine := {"shift": shift, "work": [spot], "work_face": [Vector2(at["face"])]}
 	if keeper_post:
 		routine["still"] = true
+	elif role == "barmaid" and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		_wait_at_tables(routine, b)
 	else:
 		for more: Dictionary in _more_spots(b, spot, int(rc.get("extra_spots", 2))):
 			(routine["work"] as Array).append(more["cell"])

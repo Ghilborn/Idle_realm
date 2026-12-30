@@ -35,18 +35,16 @@ for _n, _m in (('slate', M.slate), ('tile', M.clay_tile), ('shingle', M.shingle)
 BACK = '--plan=back' in sys.argv      # the street lies to the north: House(north=x) has its door there, and a plain wall in front
 
 
-UPSTAIRS = 2.20                                 # how high the walls of the upper floor stand, all of them
+KNEE = .35                                      # a house of two floors: so much higher than the floor upstairs its outer walls go, as in the taverns; from there the roof slopes over the rooms
 
 
 class House:
     def __init__(g, S, W, D, ZB=None, wing=None, H=2.6, roof='slate', tint=None, wall='stone', stone=None, lime=None, wood=None, gable='boards', pitch=1.10, wpitch=None, back=None, door=(2.5, 'wing'), upper=False, shutter=(.50, .60, .60), door_h=2.20, north=None):
         """north: the middle of the door in the north wall, for the back plan (keep the cell inside it free; a .5 number: the middle of a cell). back: no longer used (the rooms upstairs are drawn with level walls, the roof is even on both sides). door: its middle and where: 'wing' or 'main' (the wall that looks south)."""
         g.S, g.W, g.D, g.H, g.DH = S, W, D, H, door_h
-        g.raised = False
-        if upper is False and S.info['stories'] == 2 and not isinstance(g, Fort):      # two floors: a real second storey with its own walls, the eaves as high as the walls upstairs need, the roof a little flatter
-            pitch, wpitch = pitch * .80, wpitch and wpitch * .80                       # (the owner, 30 December: "I am still noticing walls through roofs")
-            upper = round(UPSTAIRS + (.67 if roof == 'thatch' else .50) - .55 * min(pitch, wpitch or pitch), 2)
-            g.raised = True
+        g.knee = upper is False and S.info['stories'] == 2 and not isinstance(g, Fort)      # rooms under the roof (the owner, 30 December: no third floor to be seen from outside, the walls upstairs slope with the roof)
+        if g.knee:
+            upper = KNEE + (.10 if roof == 'thatch' else 0)
         g.B = H + (upper or 0)                                          # where the roof and its gables begin. upper: the height of a real second storey under it (the scribe's, 30 December), else the rooms lie in the roof
         g.ZB = D if ZB is None else ZB
         g.XA, g.XB = wing or (0, 0)
@@ -62,7 +60,7 @@ class House:
         g.WTOP = g.FOOT + (wpitch or pitch) * g.HALF
         if g.main_ and g.wing_:
             g.WTOP = min(g.WTOP, g.TOP - .02)
-        if g.raised:
+        if g.knee:
             S.info['height'] = round(max(g.TOP if g.main_ else 0, g.WTOP if g.wing_ else 0) + .7, 1)
         g.main = (lambda z: g.TOP - (z - g.RZ) * (g.TOP - g.FOOT) / (g.RZ + .48) if z > g.RZ else g.TOP - (g.RZ - z) * (g.TOP - g.BE) / (g.RZ + .45)) if g.main_ else lambda z: -9
         g.over = (lambda x: g.WTOP - abs(x - g.RX) * (g.WTOP - g.FOOT) / g.HALF) if g.wing_ else lambda x: -9
@@ -394,29 +392,30 @@ class House:
         if win:
             window(ax, at + .05, mid, g.B + (.82 if ax == 'z' else .70), *win, level=level, curtain=.25, wood=M.oak.tinted(.62, .52, .42))
 
+    def band(g, up_windows=()):
+        """The outer walls from the floor upstairs to the eaves."""
+        for ax, at, a, b in g.runs:
+            gaps = tuple((m - w / 2 - .06, m + w / 2 + .06, g.H + .70, g.H + .80 + q) for x, t, m, w, q in up_windows if x == ax and t == at and a <= m <= b)
+            if g.knee and g.dress == 'log':
+                fa.log_wall(ax, at - .04, a, b, g.H, g.B + .05, **({'wood': g.wood} if g.wood else {}), gaps=gaps)
+            elif g.knee and g.gable == 'stone':
+                stones((a, g.H, at) if ax == 'z' else (at, g.H, b), (1, 0, 0) if ax == 'z' else (0, 0, -1), (0, 1, 0), b - a, g.B - g.H + .05, g.stone, (.46, .28), .055)
+                put = k.spots(ax, at)
+                ring = [put(a, g.H, -.05), put(b, g.H, -.05), put(b, g.B + .05, -.05), put(a, g.B + .05, -.05)]
+                flat(ring if ax == 'z' else ring[::-1], EARTH)
+            elif g.knee and g.gable == 'boards':
+                fa.board_wall(ax, at - .02, a, b, g.H, g.B + .05, wood=g.wood, gaps=gaps)
+            else:
+                fa.lime_wall(ax, at - .04, a, b, g.H, g.B + .05, wall=g.lime, gaps=gaps)
+            beam(*(((a - .06, g.H + .02, at + .04), (b + .06, g.H + .02, at + .04)) if ax == 'z' else ((at + .04, g.H + .02, a - .06), (at + .04, g.H + .02, b + .06))), .20, .22, M.beam, sag=0)
+
     def roofs(g, dormers=(), chimneys=(), win=(1.05, 1.0), side=(.95, 1.0), smoke=0, up_windows=()):
         """dormers: (middle, 'main' or 'wing', how far down the slope: the wall it stands on). chimneys: (x0, z0, x1, z1)."""
         S, W, H, lay, cap = g.S, g.W, g.H, g.lay, g.cap
         BOARD = fa.BOARD if g.gable == 'boards' else g.lime
-        if g.raised:                                                     # a window over every one below; the gables are only the loft
-            up_windows, dormers = up_windows or tuple((*q, 1.0) for q in g.below), ()
-            win, side = win and (.80, .75), side and (.75, .75)
-        if g.B > g.H:                                                    # the upper storey's own walls. up_windows: (ax, at, middle, width, height)
+        if g.B > g.H:                                                    # the outer walls above the floor. up_windows: (ax, at, middle, width, height)
             with part('up_front'):
-                for ax, at, a, b in g.runs:
-                    gaps = tuple((m - w / 2 - .06, m + w / 2 + .06, H + .70, H + .80 + q) for x, t, m, w, q in up_windows if x == ax and t == at and a <= m <= b)
-                    if g.raised and g.dress == 'log':
-                        fa.log_wall(ax, at - .04, a, b, H, g.B + .05, **({'wood': g.wood} if g.wood else {}), gaps=gaps)
-                    elif g.raised and g.gable == 'stone':
-                        stones((a, H, at) if ax == 'z' else (at, H, b), (1, 0, 0) if ax == 'z' else (0, 0, -1), (0, 1, 0), b - a, g.B - H + .05, g.stone, (.46, .28), .055)
-                        put = k.spots(ax, at)
-                        ring = [put(a, H, -.05), put(b, H, -.05), put(b, g.B + .05, -.05), put(a, g.B + .05, -.05)]
-                        flat(ring if ax == 'z' else ring[::-1], EARTH)
-                    elif g.raised and g.gable == 'boards':
-                        fa.board_wall(ax, at - .02, a, b, H, g.B + .05, wood=g.wood, gaps=gaps)
-                    else:
-                        fa.lime_wall(ax, at - .04, a, b, H, g.B + .05, wall=g.lime, gaps=gaps)
-                    beam(*(((a - .06, H + .02, at + .04), (b + .06, H + .02, at + .04)) if ax == 'z' else ((at + .04, H + .02, a - .06), (at + .04, H + .02, b + .06))), .20, .22, M.beam, sag=0)
+                g.band(up_windows)
                 for ax, at, m, w, q in up_windows:
                     window(ax, at + .02, m, H + .75, w, q, level=.7, curtain=.25, wood=M.oak.tinted(.62, .52, .42))
         with part('up_front'):
@@ -514,13 +513,13 @@ class House:
         S.info['head'] = round(min(roof(x, z) - h for x, h, z in way), 2)
 
     def attic(g, walls=(), looks=(), tint=(1.08, .96, .80), boards=(1.12, .92, .72), high=None, eaves=True):
-        """The rooms under the roof, as in the farmhouse, every wall as high as the next. walls: like wall(): (ax, line, from, to, door, tint).
+        """The rooms under the roof, as in the farmhouse, the walls come down with the slope, as in the taverns. walls: like wall(): (ax, line, from, to, door, tint).
         looks: (ax, from, to, tint) for stretches of the outer walls. Gives back the floor's height."""
         S, T, U, W, D, ZB = g.S, g.T, g.H, g.W, g.D, g.ZB
-        high, eaves = high or (UPSTAIRS if g.raised else 2.30), eaves and not g.raised
+        high = high or 2.30
         E = W - .28
         ends = lambda z: (F, E) if z < ZB - .25 else (g.XA + (F if g.XA > 0 or True else 0), (g.XB if g.XB < W else W) - .28)
-        reach = lambda x, z: high                        # level all round: a wall that sinks with the roof leaves the bedrooms open (the owner, 30 December)
+        reach = lambda x, z: high if isinstance(g, Fort) or g.B - g.H > 1.5 else max(.34, min(high, S.roof_at(x, z) - U - .15))      # as high as the roof lets it be; the slates over the eaves close the rest
         dark, wood = M.beam, M.oak.tinted(.80, .66, .54)
         mat = M.planks_old.tinted(*boards)
         x9, z9 = T.SX + T.GO * 6, T.SZ + T.GO * 5
@@ -532,10 +531,10 @@ class House:
         for x, z in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0) if turned else (0, 2)):
             solid[z][x] = '#'
 
-        def run_(ax, at, a, b, lime, gap=None, step=.5):
+        def run_(ax, at, a, b, lime, gap=None, step=.3):
             put = k.spots(ax, at)
-            core.SLABS.append([1, ax, at + .08, a, b, .16, high, [[*gap, 1.98]] if gap else []])
             top = (lambda u: reach(at, u)) if ax == 'x' else (lambda u: reach(u, at))
+            core.SLABS.append([1, ax, at + .08, a, b, .16, high, [[*gap, 1.98]] if gap else [], [round(top(a + (b - a) * i / 40), 2) for i in range(41)]])
             n = max(1, round((b - a) / step))
             us = [a + (b - a) * i / n for i in range(n + 1)]
             if gap:
@@ -596,8 +595,10 @@ class House:
             BOARD = fa.BOARD
             for ax, at, a, b in g.runs if not isinstance(g, Fort) else ():
                 p, q = ((a, at - .10), (b, at - .10)) if ax == 'z' else ((at - .12, b), (at - .12, a))
-                beam((p[0], U + .10, p[1]), (q[0], U + .10, q[1]), .24, .34, BOARD, sag=0)
-                beam((p[0], U + .30, p[1]), (q[0], U + .30, q[1]), .28, .09, dark, sag=0)
+                y = g.B - U if g.knee else .20
+                g.knee or beam((p[0], U + .10, p[1]), (q[0], U + .10, q[1]), .24, .34, BOARD, sag=0)
+                beam((p[0], U + y + .10, p[1]), (q[0], U + y + .10, q[1]), .28, .09, dark, sag=0)
+            g.knee and g.band()
             y0 = U - 2.0                                  # the stairhead
             for q in ([(F, y0, z9), (x9, y0, z9), (x9, y0, F), (F, y0, F)], [(F, y0, F), (x9, y0, F), (x9, U - .02, F), (F, U - .02, F)], [(F, y0, z9), (F, y0, F), (F, U - .02, F), (F, U - .02, z9)]):
                 flat(q, M.planks_old.tinted(.34, .28, .24))

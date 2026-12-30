@@ -136,11 +136,11 @@ def outside_(S, g):
 
 
 def upstairs(S, g):
-    fl = g.attic(walls=(('z', 4, 0, 5, 3, (1.02, .98, .86)), ('x', 5, 0, 8, 3, (.90, .96, 1.0))), looks=(('z', 5.6, 10, (.90, .96, 1.0)), ('x', 4.6, 9, (1.02, .98, .86))), tint=(1.04, .98, .86), eaves=False)
+    fl = g.attic(walls=(('z', 4, 0, 5, 3, (1.02, .98, .86)), ('x', 5, 0, 8, 3, (.90, .96, 1.0))), looks=(('z', 5.6, 10, (.90, .96, 1.0)), ('x', 4.6, 9, (1.02, .98, .86))), tint=(1.04, .98, .86))
     with part('up_in_furniture'):
         bed(S, (1, 5), (2, 2), 1.92, 6.05, tint=(.55, .68, 1.0), by=(1.14, 1.05, 1.24), fl=fl, floor=1)
         own(S, 'home_wardrobe', 4.45, 5.42, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), f.chest(S, (3, 7), 'N', fl, 1, (.3, -.1)), f.chair(S, (4, 6), 'W', fl, 1, off=(.1, .2))
-        linen(S, (3, 0), 3.02, .58, fl, 1), own(S, 'home_washstand', 4.45, .85, h=fl, floor=1, scale=.76), own(S, 'home_potted_tree', 4.5, 2.5, h=fl, floor=1, scale=.85)
+        linen(S, (3, 0), 3.02, .58, fl, 1), own(S, 'home_washstand', 4.45, .85, h=fl, floor=1, scale=.76), own(S, 'home_potted_tree', 6.45, 7.35, h=fl, floor=1, scale=.85)
         f.bookshelf(S, (6, 0), 'S', fl, 1, along=.2), own(S, 'home_desk', 8.35, .82, h=fl, floor=1), f.stool(S, (8, 1), fl, 1, (-.1, .1)), f.settle(S, (6, 5), (1, 2), 'E', fl, 1, off=(-.05, .0)), f.low_table(S, (7, 5), fl, 1, off=(.15, .35)), f.armchair(S, (8, 5), 'W', fl, 1, off=(.2, .4), turn=-12)
         own(S, 'fine_crates', 8.7, 3.2, 'W', h=fl, floor=1, scale=.72)
     with part('up_in_props'):
@@ -160,7 +160,7 @@ def make(plan, preview):
     S = Set('quill_house', W, D, 2, seed=89, storey=2.6, height=9.3, types=['scribe'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [3.0, 1.9, 4.2], [4.8, .8, 4.4]
-    g = House(S, W, D, north=2.5, roof='slate', tint=(.86, .92, 1.0), wall='lime', lime=M.plaster.tinted(1.95, 2.05, 2.20), gable='framed', pitch=.72, upper=2.28, back=4.75, door=(3.5, 'main'), shutter=(.28, .38, .52))
+    g = House(S, W, D, north=2.5, roof='slate', tint=(.86, .92, 1.0), wall='lime', lime=M.plaster.tinted(1.95, 2.05, 2.20), gable='framed', pitch=.98, door=(3.5, 'main'), shutter=(.28, .38, .52))
     g.wall('x', 5, 0, 8, 4, look='panel', tint=(1.0, .98, .88))
     g.stair()
     S.room('scriptorium', (1, 1, 4, 7), public=True), S.room('library', (6, 1, 8, 7), public=True)
@@ -170,7 +170,7 @@ def make(plan, preview):
     g.light((2.6, 7.2, 95), (3.2, 2.2, 85), (7.6, 2.9, 110), (7.6, 6.4, 110))
     g.front(windows=(('z', D, 1.7, 1.4, 1.0, .1), ('z', D, 7.6, 1.5, 1.0, .1), ('x', W, 2.6, 1.1, .8, .2), ('x', W, 6.2, 1.1, .8, .2)), door_wood=(.36, .46, .60))
     outside_(S, g)
-    g.roofs(chimneys=((8.3, .9, 9.2, 1.8),), side=(.8, .8), up_windows=(('z', D, 1.7, 1.2, 1.0), ('z', D, 4.6, 1.0, 1.0), ('z', D, 7.6, 1.3, 1.0), ('x', W, 2.6, 1.0, 1.0), ('x', W, 6.2, 1.0, 1.0)))
+    g.roofs(chimneys=((8.3, .9, 9.2, 1.8),), dormers=((2.4, 'main', 7.6), (6.6, 'main', 7.6)), side=(1.05, 1.0))
     upstairs(S, g)
     if preview:
         g.preview()

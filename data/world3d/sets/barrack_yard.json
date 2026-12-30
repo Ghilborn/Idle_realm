@@ -60,7 +60,7 @@
      {"tag": "chest", "cell": [11, 0], "size": [1, 1], "facing": "S"},
      {"tag": "chest", "cell": [0, 3], "size": [1, 1], "facing": "E"},
      {"tag": "table", "cell": [4, 5], "size": [1, 1], "facing": "S"},
-     {"tag": "chair", "cell": [3, 5], "size": [1, 1], "facing": "E", "role": "seat", "at": [3.67, 5.37]},
+     {"tag": "chair", "cell": [3, 5], "size": [1, 1], "facing": "E", "role": "seat", "at": [3.66, 5.36]},
      {"tag": "weapon_rack", "cell": [6, 5], "size": [1, 1], "facing": "W"},
      {"tag": "washstand", "cell": [12, 3], "size": [1, 1], "facing": "W", "at": [12.75, 3.4]},
      {"tag": "stool", "cell": [9, 4], "size": [1, 1], "facing": "N", "role": "seat"},

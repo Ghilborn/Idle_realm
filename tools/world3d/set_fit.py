@@ -20,12 +20,14 @@ def main():
     d = json.load(open(os.path.join(ROOT, 'data', 'world3d', 'sets', sid + '.json'), encoding='utf-8'))
     p, fit = d[plan], json.load(open(os.path.join(ROOT, 'build', 'world3d', sid, 'fit_%s.json' % plan)))
     up, bad = d.get('storey', 2.6), []
+    between = lambda r, i: r[int(max(0, min(len(r) - 1, i)))] * (1 - max(0, min(len(r) - 1, i)) % 1) + r[min(len(r) - 1, int(max(0, i)) + 1)] * (max(0, min(len(r) - 1, i)) % 1)
+    tops = lambda s, u: s[6] if len(s) < 9 else between(s[8], (u - s[3]) / (s[4] - s[3]) * (len(s[8]) - 1))      # a wall that slopes with the roof
     stair = p['floors'][0].get('stairs')
     for n, fl in enumerate(p['floors']):
         rows = fl.get('solid') or p.get('solid', d.get('solid'))
         W, D, h0 = len(rows[0]), len(rows), n * up
         slabs = [s for s in fit['slabs'] if s[0] == n and s[6] > .9]
-        rect = [((a, at - t, b, at) if ax == 'z' else (at - t, a, at, b)) for _, ax, at, a, b, t, _, _ in slabs]
+        rect = [((a, at - t, b, at) if ax == 'z' else (at - t, a, at, b)) for _, ax, at, a, b, t, *_ in slabs]
         doors = [tuple(q['cell']) for q in fl['doors']]
         # OPEN: a flood on a grid of tenths; doorways count as shut
         S = 10
@@ -68,22 +70,26 @@ def main():
         # ROOF: every quarter of a unit the underside of the roof, against the tops of the walls upstairs
         roof, worst = fit.get('roof') if n else None, (0, '')
         if roof:
-            under = lambda x, z: roof[min(len(roof) - 1, max(0, round(z * 4)))][min(len(roof[0]) - 1, max(0, round(x * 4)))]
-            for _, ax, at, a, b, t, top, _ in slabs:
+            under = lambda x, z: between([between(r, x * 4) for r in roof[max(0, int(z * 4)):][:2]], max(0, z * 4) % 1)
+            for q in slabs:
+                ax, at, a, b, t = q[1:6]
+                for g in q[7]:
+                    if min(tops(q, u) for u in g[:2]) < 1.93:
+                        bad.append('ROOF: the door upstairs at %s %.1f, %.1f is only %.2f high under the slope' % (ax, at, g[0], min(tops(q, u) for u in g[:2])))
                 for i in range(int((b - a) * 4) + 1):
-                    u = a + i / 4
+                    u, top = a + i / 4, tops(q, a + i / 4)
                     x, z = (u, at - t / 2) if ax == 'z' else (at - t / 2, u)
                     worst = max(worst, (h0 + top + .12 - under(x, z), '%s wall at %.1f, %.1f' % (ax, x, z)))
             if worst[0] > .03:
                 bad.append('ROOF: the walls upstairs stand up to %.2f through the roof (%s)' % worst)
         # the things of this floor
         T = []
-        for part, fn, what, src, line, lo, hi in fit['things']:
+        for part, fn, what, src, line, lo, hi, through in fit['things']:
             if not part.startswith(('up_in_f', 'up_in_p') if n else ('in_f', 'in_p')) or part in ('in_floor', 'in_preview') or fn in FLAT or 'rug' in what or 'mat' == what[-3:]:
                 continue
             if hi[1] < h0 + .10 or lo[1] > h0 + 1.9:
                 continue
-            if n and fit.get('roof') and hi[1] > min(under(x, z) for x in (lo[0], hi[0]) for z in (lo[2], hi[2])) + .05 and part.startswith('up_in'):
+            if n and fit.get('roof') and through > .06 and part.startswith('up_in'):
                 bad.append('ROOF: %s (%s:%d) stands through the roof' % (what or fn, src, line))
             T.append(((what or fn), src + ':%d' % line, lo, hi, fn in RAW and not what))
         over = lambda lo, hi, b: min(min(hi[0], b[2]) - max(lo[0], b[0]), min(hi[2], b[3]) - max(lo[2], b[1]))
@@ -144,7 +150,7 @@ def main():
             if what in ('cat', 'dog') or what.startswith(('cat_', 'dog_')):
                 bad.append('PET floor %d: %s (%s)' % (n, what, at))
         # HANG
-        A = [(what or fn, src + ':%d' % line, lo, hi, fn) for part, fn, what, src, line, lo, hi in fit['things'] if part.startswith(('up_in_f', 'up_in_p') if n else ('in_f', 'in_p')) and part not in ('in_floor', 'in_preview')]
+        A = [(what or fn, src + ':%d' % line, lo, hi, fn) for part, fn, what, src, line, lo, hi, _ in fit['things'] if part.startswith(('up_in_f', 'up_in_p') if n else ('in_f', 'in_p')) and part not in ('in_floor', 'in_preview')]
         top = max([s[6] for s in slabs], default=2.4)
         edge = lambda x, z: not there(math.floor(x), math.floor(z)) or not all(there(math.floor(x + i), math.floor(z + j)) for i, j in ((-.62, 0), (0, -.62)))
         for what, at, lo, hi, fn in A:

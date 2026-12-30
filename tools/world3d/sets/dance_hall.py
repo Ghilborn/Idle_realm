@@ -140,7 +140,7 @@ def outside_(S, g):
 
 def upstairs(S, g):
     a, b = (1.12, .80, .74), (.84, .88, 1.0)
-    fl = g.attic(walls=(('x', 7, 0, 2, 1, b), ('x', 7, 2, 6, 4, a), ('z', 3, 7, 12, None, a), ('z', 5, 0, 7, 4, a)), looks=(('z', 7.6, 13, b), ('x', 5.6, 11, a)), tint=(1.04, .92, .80))
+    fl = g.attic(walls=(('x', 7, 0, 2, 2, b), ('x', 7, 2, 6, 4, a), ('z', 3, 7, 12, None, a), ('z', 5, 0, 7, 4, a)), looks=(('z', 7.6, 13, b), ('x', 5.6, 11, a)), tint=(1.04, .92, .80))
 
     def room(cell, x, z, tint):
         bed(S, cell, (2, 2), x, z, tint=tint, by=(1.18, 1.05, 1.24), fl=fl, floor=1)
@@ -148,7 +148,7 @@ def upstairs(S, g):
         room((1, 6), 2.02, 7.05, (1.15, .40, .45)), own(S, 'home_nightstand', 3.12, 6.42, h=fl, floor=1), own(S, 'home_mirror', 6.35, 6.55, 'S', h=fl, floor=1), f.chest(S, (2, 9), 'N', fl, 1, (.2, -.1)), own(S, 'home_armchair', 5.4, 8.7, 'W', h=fl, floor=1, tint=(1.25, .75, .72)), own(S, 'home_folding_screen', .95, 8.75, 'E', h=fl, floor=1, plan=False)
         bed(S, (10, 1), (2, 1), 11.4, 1.22, 'W', tint=(.55, .62, 1.0), by=(1.0, 1.0, 1.2), fl=fl, floor=1), own(S, 'home_mirror', 8.65, .72, 'S', h=fl, floor=1, scale=.95), f.chest(S, (9, 0), 'S', fl, 1, (.15, .3))
         bed(S, (10, 5), (2, 1), 11.4, 5.05, 'W', tint=(.95, .72, .35), by=(1.0, 1.0, 1.2), fl=fl, floor=1), own(S, 'home_mirror', 10.35, 4.42, 'S', h=fl, floor=1, scale=.95), f.chest(S, (8, 5), 'E', fl, 1, (-.1, .2))
-        linen(S, (3, 0), 3.32, .58, fl, 1), couch(S, None, None, 5.35, .85, 'S', fl=fl, floor=1), own(S, 'home_potted_tree', 6.65, 2.6, h=fl, floor=1, scale=.9), own(S, 'home_sideboard', .75, 4.0, 'E', h=fl, floor=1, scale=.85)
+        linen(S, (3, 0), 3.32, .58, fl, 1), couch(S, None, None, 5.35, .85, 'S', fl=fl, floor=1), own(S, 'home_potted_tree', 6.6, 3.5, h=fl, floor=1, scale=.9), own(S, 'home_sideboard', .75, 4.0, 'E', h=fl, floor=1, scale=.85)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((3.6, 8.4, 2.6, 1.5, ROSE, GOLD), (4.4, 3.1, 3.2, 1.3, (.42, .24, .36), GOLD), (9.3, 2.5, 1.7, .8, (.30, .36, .56), GOLD), (9.6, 5.6, 1.2, .8, (.62, .44, .24), (.30, .22, .14))):
             c.rug(x, z, w, d, fl + .015, tint, edge)

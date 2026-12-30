@@ -56,10 +56,10 @@ def part(name):
         _now.pop()
 
 
-THINGS, SLABS, _last = [], [], [None]
+THINGS, WHERE, SLABS, _last = [], [], [], [None]     # WHERE: for each thing, the pieces it is made of: (part, number in its v)
 
 
-def _note(verts):
+def _note(verts, name, count):
     """Which call of the set's script made this, and how large it is: set_fit.py looks for things in doorways, in walls and in each other."""
     f, below = sys._getframe(2), None
     while f is not None and '/sets/' not in f.f_code.co_filename.replace(os.sep, '/'):
@@ -74,8 +74,10 @@ def _note(verts):
         q = below.f_locals
         what = next((q[a] for a in ('i', 'name', 'model') if isinstance(q.get(a), str)), '')
         THINGS.append([_now[-1], below.f_code.co_name, what, os.path.basename(f.f_code.co_filename)[:-3], f.f_lineno, v.min(0), v.max(0)])
+        WHERE.append([])
     t = THINGS[-1]
     t[5], t[6] = np.minimum(t[5], v.min(0)), np.maximum(t[6], v.max(0))
+    WHERE[-1].append((name, count))
 
 
 def add(verts, faces, uvs, mat, smooth=False, twin=''):
@@ -83,7 +85,7 @@ def add(verts, faces, uvs, mat, smooth=False, twin=''):
     if not _now[-1]:
         raise ValueError('nothing may be made outside a part()')
     p = _part(_now[-1] + twin)
-    _note(verts)
+    _note(verts, p.name, len(p.v))
     p.v.append(np.asarray(verts, float))
     many = isinstance(mat, (list, np.ndarray))
     for k, f in enumerate(faces):
@@ -439,7 +441,7 @@ class Set:
         outside = sum(v for n, v in out.items() if n.startswith(('base', 'stub', 'front', 'roof', 'up_front', 'up_base')))
         os.makedirs(os.path.join(BUILD, self.id), exist_ok=True)
         roof = [[round(self.roof_at(x / 4, z / 4), 2) for x in range(self.w * 4 + 1)] for z in range(self.d * 4 + 1)] if getattr(self, 'roof_at', None) else []
-        json.dump({'roof': roof, 'things': [t[:5] + [np.round(t[5], 3).tolist(), np.round(t[6], 3).tolist()] for t in THINGS], 'slabs': SLABS}, open(os.path.join(BUILD, self.id, 'fit_%s.json' % self.plan), 'w'))
+        json.dump({'roof': roof, 'things': [t[:5] + [np.round(t[5], 3).tolist(), np.round(t[6], 3).tolist(), getattr(self, 'through', {}).get(i, 0)] for i, t in enumerate(THINGS)], 'slabs': SLABS}, open(os.path.join(BUILD, self.id, 'fit_%s.json' % self.plan), 'w'))
         print('COUNT %d triangles, %d from outside, %d parts from outside; %s' % (
             sum(out.values()), outside, sum(n.startswith(('base', 'stub', 'front', 'roof', 'up_front', 'up_base')) for n in out), out), flush=True)
         return out

@@ -46,10 +46,10 @@ def yard(S):
 
 
 def upstairs(S, g):
-    fl = g.attic(walls=(('x', 4, 0, 3, 2, A), ('z', 3, 4, 10, None, A), ('z', 5, 5, 10, 9, B_)), looks=(('z', 4.6, 11, A), ('w', 5.6, 10, B_)), tint=(1.04, .98, .88))
+    fl = g.attic(walls=(('x', 4, 0, 3, 2, A), ('z', 3, 4, 10, None, A), ('z', 5, 5, 10, 8, B_)), looks=(('z', 4.6, 11, A), ('w', 5.6, 10, B_)), tint=(1.04, .98, .88))
     with part('up_in_furniture'):
         bed(S, (7, 0), (2, 2), 8.15, 1.22, tint=(1.0, .74, .60), by=(1.10, 1.05, 1.22), fl=fl, floor=1), own(S, 'home_nightstand', 6.85, .62, h=fl, floor=1), own(S, 'home_wardrobe', 5.55, .64, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), own(S, 'home_washstand', 9.95, .64, h=fl, floor=1, scale=.74)
-        bed(S, (6, 6), (2, 2), 7.0, 7.10, tint=(.50, .66, 1.0), by=(1.0, 1.0, 1.2), fl=fl, floor=1), own(S, 'home_nightstand', 8.05, 6.42, h=fl, floor=1), f.chest(S, (8, 8), 'N', fl, 1, (.3, .1))
+        bed(S, (6, 6), (2, 2), 7.2, 7.10, tint=(.50, .66, 1.0), by=(1.0, 1.0, 1.2), fl=fl, floor=1), own(S, 'home_nightstand', 6.3, 6.42, h=fl, floor=1, scale=.8), f.chest(S, (8, 8), 'N', fl, 1, (.3, .1))
         linen(S, (3, 0), 3.35, .58, fl, 1), own(S, 'home_desk', .78, 4.55, 'E', h=fl, floor=1), f.stool(S, (1, 4), fl, 1, (.25, .1))
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((8.1, 2.65, 2.4, .8, (.80, .46, .38), (.34, .22, .13)), (8.6, 7.6, 1.4, 1.3, (.40, .50, .62), (.56, .44, .24)), (2.6, 3.6, 1.6, 1.3, (.62, .34, .26), (.34, .26, .16))):

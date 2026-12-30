@@ -3,7 +3,7 @@
  "size": [12, 10],
  "stories": 2,
  "storey": 2.6,
- "height": 9.0,
+ "height": 7.9,
  "res": 1536,
  "solid": [
   "############",
@@ -111,7 +111,7 @@
      {"tag": "stool", "cell": [5, 1], "size": [1, 1], "facing": "N", "role": "seat"},
      {"tag": "bench", "cell": [0, 3], "size": [1, 1], "facing": "E", "role": "seat", "at": [0.75, 3.7]}], "solid": ["############", "##.....#...#", "#......#...#", "#..........#", "#......#...#", "#####.##...#", "#......#####", "#......#    ", "#......#    ", "########    "]}],
   "solid": ["##.#########", "#......#...#", "#......#...#", "#..........#", "#......#...#", "#......#...#", "#......#####", "#......#    ", "#......#    ", "########    "],
-  "lamps": [{"group": "A", "at": [5.0, 0.56, 1.36], "colour": "ffa255", "power": 1.25, "flicker": 0.16, "always": true}, {"group": "B", "at": [3.05, 1.09, 6.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.17, 3.45], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.17, 7.55], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [10.5, 2.17, 0.59], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [3.15, 3.5, 6.4], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [5.75, 3.7, 0.8], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [4.35, 4.39, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.8, 4.49, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [3.5, 4.24, 6.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}],
+  "lamps": [{"group": "A", "at": [5.0, 0.56, 1.36], "colour": "ffa255", "power": 1.25, "flicker": 0.16, "always": true}, {"group": "B", "at": [3.05, 1.09, 6.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.17, 3.45], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.17, 7.55], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [10.5, 2.17, 0.59], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [3.15, 3.5, 6.4], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [5.75, 3.7, 0.8], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [4.35, 4.39, 0.99], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.8, 4.49, 1.19], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [3.5, 4.24, 6.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}],
   "spills": [{"at": [2.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
  },
  "since": 9,
@@ -127,8 +127,8 @@
   {"group": "B", "at": [5.42, 1.43, 10.3], "colour": "ffc480", "power": 0.7, "flicker": 0.05},
   {"group": "B", "at": [3.15, 3.5, 6.4], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
   {"group": "B", "at": [5.75, 3.7, 0.8], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
-  {"group": "B", "at": [4.35, 4.39, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
-  {"group": "B", "at": [8.8, 4.49, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
+  {"group": "B", "at": [4.35, 4.39, 0.99], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
+  {"group": "B", "at": [8.8, 4.49, 1.19], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [3.5, 4.24, 6.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}
  ],
  "spills": [
@@ -138,12 +138,12 @@
   {"kind": "flame", "at": [5.0, 0.21, 1.06], "size": 0.47},
   {"kind": "embers", "at": [5.0, 0.31, 1.06]},
   {"kind": "candle", "at": [3.05, 0.93, 6.6]},
-  {"kind": "chimney_smoke", "at": [5.0, 9.28, 1.0]},
+  {"kind": "chimney_smoke", "at": [5.0, 7.69, 1.0]},
   {"kind": "candle", "at": [3.15, 3.34, 6.4]},
   {"kind": "candle", "at": [5.75, 3.54, 0.8]}
  ],
  "props": [],
  "sign": null,
  "focal": [5.0, 1.0, 1.5],
- "head": 4.11
+ "head": 2.47
 }

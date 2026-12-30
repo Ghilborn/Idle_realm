@@ -29,7 +29,7 @@ STONE, WINE, GOLD = V.STONE, V.WINE, V.GOLD
 
 def upstairs(S, g):
     a, b, e = (1.04, .92, .80), (1.0, .96, .84), (.92, .96, 1.0)
-    fl = g.attic(walls=(('x', 6, 0, 4, 1, a), ('z', 4, 6, 13, None, a), ('z', 6, 6, 13, 8, b)), looks=(('z', 6.6, 14, a), ('w', 6.6, 12, b)), tint=(1.04, .98, .84))
+    fl = g.attic(walls=(('x', 6, 0, 4, 2, a), ('z', 4, 6, 13, None, a), ('z', 6, 6, 13, 8, b)), looks=(('z', 6.6, 14, a), ('w', 6.6, 12, b)), tint=(1.04, .98, .84))
     with part('up_in_furniture'):
         # the great room, over the street
         place('home_four_poster', 10.9, fl, 8.02, 'S', (1.1, .85, .80)), bed(S, (10, 7), (2, 2), 10.9, 8.05, tint=(.95, .42, .44), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 12.45, 7.42, h=fl, floor=1), own(S, 'home_wardrobe', 7.35, 9.0, 'E', h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), f.chest(S, (12, 9), 'W', fl, 1, (.0, .1)), own(S, 'home_mirror', 7.15, 10.6, 'E', h=fl, floor=1), f.armchair(S, (9, 10), 'N', fl, 1, off=(.1, -.1), turn=12)

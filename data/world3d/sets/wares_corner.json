@@ -3,7 +3,7 @@
  "size": [13, 10],
  "stories": 2,
  "storey": 2.6,
- "height": 8.8,
+ "height": 7.7,
  "res": 1536,
  "solid": [
   "#############",
@@ -103,12 +103,12 @@
      {"tag": "stool", "cell": [1, 4], "size": [1, 1], "facing": "N", "role": "seat"},
      {"tag": "parcels", "cell": [3, 5], "size": [1, 1], "facing": "N", "at": [3.3, 5.0]}], "solid": ["#############", "##..#.......#", "#...........#", "#...#########", "#...........#", "########.####", "     #......#", "     #......#", "     #......#", "     ########"]}],
   "solid": ["##########.##", "#....#......#", "#....#......#", "#...........#", "#....#......#", "######......#", "     #......#", "     #......#", "     #......#", "     ########"],
-  "lamps": [{"group": "B", "at": [11.5, 2.07, 0.59], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [5.59, 2.07, 4.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [5.59, 2.07, 6.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "A", "at": [7.0, 1.93, 2.55], "colour": "ffc480", "power": 3.0, "flicker": 0.16}, {"group": "B", "at": [0.59, 2.07, 4.4], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [6.95, 3.5, 0.62], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [0.78, 3.7, 5.05], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.65, 3.36, 8.5], "colour": "ffc480", "power": 0.22, "flicker": 0.05}, {"group": "B", "at": [9.75, 4.39, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [10.2, 4.24, 6.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 4.34, 3.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.4, 4.24, 4.01], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [10.4, 4.24, 4.01], "colour": "ffc480", "power": 0.26, "flicker": 0.05}],
+  "lamps": [{"group": "B", "at": [11.5, 2.07, 0.59], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [5.59, 2.07, 4.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [5.59, 2.07, 6.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "A", "at": [7.0, 1.93, 2.55], "colour": "ffc480", "power": 3.0, "flicker": 0.16}, {"group": "B", "at": [0.59, 2.07, 4.4], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [6.95, 3.5, 0.62], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [0.78, 3.7, 5.05], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.65, 3.36, 8.5], "colour": "ffc480", "power": 0.22, "flicker": 0.05}, {"group": "B", "at": [10.2, 4.24, 6.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 4.34, 3.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.4, 4.24, 4.01], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [10.4, 4.24, 4.01], "colour": "ffc480", "power": 0.26, "flicker": 0.05}],
   "spills": [{"at": [10.14, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
  },
  "since": 9,
  "waits": true,
- "head": 4.19,
+ "head": 2.57,
  "skins": {},
  "dress": ["poor", "common", "rich"],
  "lamps": [
@@ -121,7 +121,6 @@
   {"group": "B", "at": [6.95, 3.5, 0.62], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
   {"group": "B", "at": [0.78, 3.7, 5.05], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [8.65, 3.36, 8.5], "colour": "ffc480", "power": 0.22, "flicker": 0.05},
-  {"group": "B", "at": [9.75, 4.39, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [10.2, 4.24, 6.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [0.59, 4.34, 3.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [6.4, 4.24, 4.01], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
@@ -131,7 +130,7 @@
   {"at": [8.5, 0.5, 9.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
  ],
  "fx": [
-  {"kind": "chimney_smoke", "at": [4.65, 9.34, 1.65]},
+  {"kind": "chimney_smoke", "at": [4.65, 8.22, 1.65]},
   {"kind": "candle", "at": [6.95, 3.34, 0.62]},
   {"kind": "candle", "at": [0.78, 3.54, 5.05]},
   {"kind": "candle", "at": [8.65, 3.2, 8.5]}

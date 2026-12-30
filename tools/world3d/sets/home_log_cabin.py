@@ -59,7 +59,7 @@ def upstairs(S, g):
     with part('up_in_furniture'):
         bed(S, (1, 5), (2, 2), 2.05, 6.05, tint=(1.0, .55, .38), by=(1.10, .98, 1.0), fl=fl, floor=1), own(S, 'home_nightstand', 3.15, 5.40, h=fl, floor=1), own(S, 'home_wardrobe', 4.25, 5.42, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), f.chest(S, (6, 7), 'W', fl, 1, (.0, .1)), f.armchair(S, (4, 7), 'W', fl, 1, off=(.0, -.1), turn=10), own(S, 'home_washstand', .85, 7.35, 'E', h=fl, floor=1, scale=.76)
         # the store: chests, crates, a rack
-        f.chest(S, (8, 1), 'E', fl, 1, (.0, .2)), f.chest(S, (9, 0), 'S', fl, 1, (.35, .3)), own(S, 'sn_shelf_ropes', 8.55, .80, 'S', h=fl, floor=1, wear=OAK, tag='shelf'), f.crate(S, (9, 4), at=(9.85, 4.3), h=fl, floor=1, s=.6, turn=8), f.barrel(S, (8, 4), at=(8.35, 4.35), h=fl, floor=1)
+        f.chest(S, (8, 2), 'E', fl, 1, (.0, .2)), f.chest(S, (9, 2), 'W', fl, 1, (.35, .3)), own(S, 'sn_shelf_ropes', 8.55, .80, 'S', h=fl, floor=1, wear=OAK, tag='shelf'), f.crate(S, (9, 4), at=(9.85, 4.3), h=fl, floor=1, s=.6, turn=8), f.barrel(S, (8, 4), at=(8.35, 4.35), h=fl, floor=1)
         linen(S, (3, 0), 3.32, .58, fl, 1), own(S, 'home_wood_table', 5.6, .80, 'S', h=fl, floor=1, tag='table'), f.stool(S, (5, 1), fl, 1, (0, .1))
     with part('up_in_props'):
         place('home_hide_rug', 4.3, fl + .01, 6.5, 100, scale=1.0), c.rug(5.2, 2.7, 2.8, 1.1, fl + .015, (.44, .36, .24), (.28, .22, .14))

@@ -3,7 +3,7 @@
  "size": [13, 11],
  "stories": 2,
  "storey": 2.6,
- "height": 9.2,
+ "height": 8.1,
  "res": 1536,
  "solid": [
   "#############",
@@ -49,12 +49,12 @@
      {"tag": "carpet", "cell": [8, 2], "size": [3, 3], "facing": "S"}], "stairs": {"cells": [[1, 0], [0, 0], [0, 1]], "foot": [2, 0], "landing": [0, 2], "dir": "W", "turn": "S", "foot_in": [2, 1], "landing_in": [1, 2]}},
    {"rooms": [
      {"type": "bedroom", "cells": [[6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2], [11, 2]]},
-     {"type": "bedroom", "cells": [[7, 7], [8, 7], [9, 7], [10, 7], [11, 7], [7, 8], [8, 8], [9, 8], [10, 8], [11, 8], [7, 9], [8, 9], [9, 9], [10, 9], [11, 9]]}], "doors": [{"cell": [5, 1], "to": [6, 1]}, {"cell": [8, 6], "to": [8, 7]}], "furniture": [
+     {"type": "bedroom", "cells": [[7, 7], [8, 7], [9, 7], [10, 7], [11, 7], [7, 8], [8, 8], [9, 8], [10, 8], [11, 8], [7, 9], [8, 9], [9, 9], [10, 9], [11, 9]]}], "doors": [{"cell": [5, 2], "to": [6, 2]}, {"cell": [8, 6], "to": [8, 7]}], "furniture": [
      {"tag": "bed", "cell": [9, 0], "size": [2, 2], "facing": "S", "role": "bed", "at": [10.15, 1.22]},
      {"tag": "nightstand", "cell": [8, 0], "size": [1, 1], "facing": "S", "at": [8.75, 0.62]},
      {"tag": "wardrobe", "cell": [7, 0], "size": [1, 1], "facing": "S", "at": [7.45, 0.64]},
      {"tag": "washstand", "cell": [11, 0], "size": [1, 1], "facing": "S", "at": [11.75, 0.64]},
-     {"tag": "chest", "cell": [6, 2], "size": [1, 1], "facing": "N"},
+     {"tag": "chest", "cell": [6, 0], "size": [1, 1], "facing": "S"},
      {"tag": "bed", "cell": [6, 7], "size": [1, 2], "facing": "S", "role": "bed", "at": [7.05, 8.15]},
      {"tag": "bed", "cell": [10, 7], "size": [2, 1], "facing": "W", "role": "bed", "at": [11.55, 7.72]},
      {"tag": "chest", "cell": [11, 9], "size": [1, 1], "facing": "W"},
@@ -64,7 +64,7 @@
      {"tag": "loom", "cell": [1, 4], "size": [1, 3], "facing": "E", "role": "workstation", "use": [2, 5], "craft": "tailoring", "at": [1.55, 5.55]},
      {"tag": "stool", "cell": [2, 5], "size": [1, 1], "facing": "N", "role": "seat"},
      {"tag": "basket_grain", "cell": [0, 4], "size": [1, 1], "facing": "S", "at": [0.75, 4.1]},
-     {"tag": "potted_tree", "cell": [12, 4], "size": [1, 1], "facing": "S", "at": [12.3, 4.4]}], "solid": ["#############", "##..........#", "#....#......#", "#....########", "#...........#", "#...........#", "########.####", "      #.....#", "      #.....#", "      #.....#", "      #######"]}]
+     {"tag": "potted_tree", "cell": [12, 4], "size": [1, 1], "facing": "S", "at": [12.3, 4.4]}], "solid": ["#############", "##...#......#", "#...........#", "#....########", "#...........#", "#...........#", "########.####", "      #.....#", "      #.....#", "      #.....#", "      #######"]}]
  },
  "back": {
   "door": [4, 0],
@@ -97,12 +97,12 @@
      {"tag": "carpet", "cell": [8, 2], "size": [3, 3], "facing": "S"}], "stairs": {"cells": [[1, 0], [0, 0], [0, 1]], "foot": [2, 0], "landing": [0, 2], "dir": "W", "turn": "S", "foot_in": [2, 1], "landing_in": [1, 2]}},
    {"rooms": [
      {"type": "bedroom", "cells": [[6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2], [11, 2]]},
-     {"type": "bedroom", "cells": [[7, 7], [8, 7], [9, 7], [10, 7], [11, 7], [7, 8], [8, 8], [9, 8], [10, 8], [11, 8], [7, 9], [8, 9], [9, 9], [10, 9], [11, 9]]}], "doors": [{"cell": [5, 1], "to": [6, 1]}, {"cell": [8, 6], "to": [8, 7]}], "furniture": [
+     {"type": "bedroom", "cells": [[7, 7], [8, 7], [9, 7], [10, 7], [11, 7], [7, 8], [8, 8], [9, 8], [10, 8], [11, 8], [7, 9], [8, 9], [9, 9], [10, 9], [11, 9]]}], "doors": [{"cell": [5, 2], "to": [6, 2]}, {"cell": [8, 6], "to": [8, 7]}], "furniture": [
      {"tag": "bed", "cell": [9, 0], "size": [2, 2], "facing": "S", "role": "bed", "at": [10.15, 1.22]},
      {"tag": "nightstand", "cell": [8, 0], "size": [1, 1], "facing": "S", "at": [8.75, 0.62]},
      {"tag": "wardrobe", "cell": [7, 0], "size": [1, 1], "facing": "S", "at": [7.45, 0.64]},
      {"tag": "washstand", "cell": [11, 0], "size": [1, 1], "facing": "S", "at": [11.75, 0.64]},
-     {"tag": "chest", "cell": [6, 2], "size": [1, 1], "facing": "N"},
+     {"tag": "chest", "cell": [6, 0], "size": [1, 1], "facing": "S"},
      {"tag": "bed", "cell": [6, 7], "size": [1, 2], "facing": "S", "role": "bed", "at": [7.05, 8.15]},
      {"tag": "bed", "cell": [10, 7], "size": [2, 1], "facing": "W", "role": "bed", "at": [11.55, 7.72]},
      {"tag": "chest", "cell": [11, 9], "size": [1, 1], "facing": "W"},
@@ -112,14 +112,14 @@
      {"tag": "loom", "cell": [1, 4], "size": [1, 3], "facing": "E", "role": "workstation", "use": [2, 5], "craft": "tailoring", "at": [1.55, 5.55]},
      {"tag": "stool", "cell": [2, 5], "size": [1, 1], "facing": "N", "role": "seat"},
      {"tag": "basket_grain", "cell": [0, 4], "size": [1, 1], "facing": "S", "at": [0.75, 4.1]},
-     {"tag": "potted_tree", "cell": [12, 4], "size": [1, 1], "facing": "S", "at": [12.3, 4.4]}], "solid": ["#############", "##..........#", "#....#......#", "#....########", "#...........#", "#...........#", "########.####", "      #.....#", "      #.....#", "      #.....#", "      #######"]}],
+     {"tag": "potted_tree", "cell": [12, 4], "size": [1, 1], "facing": "S", "at": [12.3, 4.4]}], "solid": ["#############", "##...#......#", "#...........#", "#....########", "#...........#", "#...........#", "########.####", "      #.....#", "      #.....#", "      #.....#", "      #######"]}],
   "solid": ["####.########", "#.....#.....#", "#.....#.....#", "#.....#.....#", "#...........#", "#.....#.....#", "#######.....#", "      #.....#", "      #.....#", "      #.....#", "      #######"],
-  "lamps": [{"group": "B", "at": [2.68, 1.18, 3.95], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 3.9], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 5.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [4.05, 2.07, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "A", "at": [7.49, 0.56, 2.1], "colour": "ffa255", "power": 1.4, "flicker": 0.16, "always": true}, {"group": "B", "at": [9.6, 1.07, 2.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [9.6, 1.07, 4.3], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.75, 0.74, 8.75], "colour": "ffc480", "power": 0.24, "flicker": 0.05}, {"group": "B", "at": [6.85, 1.97, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [12.15, 1.97, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.59, 2.07, 7.45], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [6.59, 2.07, 5.75], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.75, 3.5, 0.62], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [9.4, 3.36, 9.4], "colour": "ffc480", "power": 0.24, "flicker": 0.05}, {"group": "B", "at": [6.55, 4.34, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [9.45, 4.39, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [7.2, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [10.8, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [9.8, 4.24, 7.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 4.24, 4.0], "colour": "ffc480", "power": 0.26, "flicker": 0.05}],
+  "lamps": [{"group": "B", "at": [2.68, 1.18, 3.95], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 3.9], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 5.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [4.05, 2.07, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "A", "at": [7.49, 0.56, 2.1], "colour": "ffa255", "power": 1.4, "flicker": 0.16, "always": true}, {"group": "B", "at": [9.6, 1.07, 2.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [9.6, 1.07, 4.3], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.75, 0.74, 8.75], "colour": "ffc480", "power": 0.24, "flicker": 0.05}, {"group": "B", "at": [6.85, 1.97, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [12.15, 1.97, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.59, 2.07, 7.45], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [6.59, 2.07, 5.75], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.75, 3.5, 0.62], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [9.4, 3.36, 9.4], "colour": "ffc480", "power": 0.24, "flicker": 0.05}, {"group": "B", "at": [7.2, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [10.8, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [9.8, 4.24, 7.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 4.24, 4.0], "colour": "ffc480", "power": 0.26, "flicker": 0.05}],
   "spills": [{"at": [4.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
  },
  "since": 9,
  "waits": true,
- "head": 4.29,
+ "head": 2.59,
  "skins": {},
  "dress": ["poor", "common", "rich"],
  "lamps": [
@@ -138,8 +138,6 @@
   {"group": "B", "at": [10.42, 1.43, 11.3], "colour": "ffc480", "power": 0.7, "flicker": 0.05},
   {"group": "B", "at": [8.75, 3.5, 0.62], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
   {"group": "B", "at": [9.4, 3.36, 9.4], "colour": "ffc480", "power": 0.24, "flicker": 0.05},
-  {"group": "B", "at": [6.55, 4.34, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
-  {"group": "B", "at": [9.45, 4.39, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [7.2, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [10.8, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [9.8, 4.24, 7.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
@@ -155,7 +153,7 @@
   {"kind": "candle", "at": [9.6, 0.91, 2.6]},
   {"kind": "candle", "at": [9.6, 0.91, 4.3]},
   {"kind": "candle", "at": [6.75, 0.58, 8.75]},
-  {"kind": "chimney_smoke", "at": [6.88, 9.75, 2.05]},
+  {"kind": "chimney_smoke", "at": [6.88, 8.64, 2.05]},
   {"kind": "candle", "at": [8.75, 3.34, 0.62]},
   {"kind": "candle", "at": [9.4, 3.2, 9.4]}
  ],

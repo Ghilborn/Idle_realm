@@ -61,9 +61,9 @@ def yard(S):
 
 
 def upstairs(S, g):
-    fl = g.attic(walls=(('x', 5, 0, 3, 1, h.WARM), ('z', 3, 5, 12, None, h.WARM), ('z', 6, 6, 12, 8, h.BLUE)), looks=(('z', 5.6, 13, h.WARM), ('w', 6.6, 11, h.BLUE)), tint=h.LIME)
+    fl = g.attic(walls=(('x', 5, 0, 3, 2, h.WARM), ('z', 3, 5, 12, None, h.WARM), ('z', 6, 6, 12, 8, h.BLUE)), looks=(('z', 5.6, 13, h.WARM), ('w', 6.6, 11, h.BLUE)), tint=h.LIME)
     with part('up_in_furniture'):
-        bed(S, (9, 0), (2, 2), 10.15, 1.22, tint=(1.0, .74, .60), by=(1.16, 1.05, 1.26), fl=fl, floor=1), own(S, 'home_nightstand', 8.75, .62, h=fl, floor=1), own(S, 'home_wardrobe', 7.45, .64, h=fl, floor=1, tint=h.QUIET, scale=.90), own(S, 'home_washstand', 11.75, .64, h=fl, floor=1, scale=.76), f.chest(S, (6, 2), 'N', fl, 1, (.1, .0))
+        bed(S, (9, 0), (2, 2), 10.15, 1.22, tint=(1.0, .74, .60), by=(1.16, 1.05, 1.26), fl=fl, floor=1), own(S, 'home_nightstand', 8.75, .62, h=fl, floor=1), own(S, 'home_wardrobe', 7.45, .64, h=fl, floor=1, tint=h.QUIET, scale=.90), own(S, 'home_washstand', 11.75, .64, h=fl, floor=1, scale=.76), f.chest(S, (6, 0), 'S', fl, 1, (.0, .1))
         bed(S, (6, 7), (1, 2), 7.05, 8.15, tint=(.55, .62, 1.7), by=(.92, .95, 1.16), fl=fl, floor=1), bed(S, (10, 7), (2, 1), 11.55, 7.72, 'W', tint=(1.0, .92, .55), by=(.92, .92, 1.16), fl=fl, floor=1), f.chest(S, (11, 9), 'W', fl, 1, (.2, .0)), f.low_table(S, (9, 9), fl, 1, off=(-.1, -.1), size=(.60, .85)), f.stool(S, (8, 9), fl, 1, (.1, .1))
         linen(S, (3, 0), 3.42, .58, fl, 1), own(S, 'st_loom', 1.55, 5.55, 'E', h=fl, floor=1, scale=.88), f.stool(S, (2, 5), fl, 1, (.35, .1)), own(S, 'home_basket_grain', .75, 4.1, h=fl, floor=1), own(S, 'home_potted_tree', 12.3, 4.4, h=fl, floor=1, scale=.85)
     with part('up_in_props'):

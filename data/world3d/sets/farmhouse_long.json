@@ -3,7 +3,7 @@
  "size": [16, 8],
  "stories": 2,
  "storey": 2.6,
- "height": 9.5,
+ "height": 8.4,
  "res": 1536,
  "solid": [
   "################",
@@ -121,12 +121,12 @@
      {"tag": "crate", "cell": [14, 0], "size": [1, 2], "facing": "W", "at": [14.7, 0.95]},
      {"tag": "potted_tree", "cell": [12, 0], "size": [1, 1], "facing": "S", "at": [12.2, 0.75]}], "solid": ["################", "##.............#", "#..............#", "###.####.####.##", "#....#....#....#", "#....#....#....#", "#....#....#....#", "################"]}],
   "solid": ["####.###########", "#....#.....#...#", "#....#.....#...#", "#....#.....#...#", "#....#.....#...#", "#....#.........#", "#..........#...#", "################"],
-  "lamps": [{"group": "B", "at": [2.45, 1.18, 4.95], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [0.59, 1.97, 4.0], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 5.95], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [4.05, 2.07, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "A", "at": [6.91, 0.56, 2.95], "colour": "ffa255", "power": 1.4, "flicker": 0.16, "always": true}, {"group": "B", "at": [8.6, 1.07, 2.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.6, 1.07, 4.3], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.55, 1.87, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.01, 1.97, 5.05], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [10.55, 1.87, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [13.05, 0.88, 0.62], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [15.25, 2.07, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [12.01, 2.07, 3.7], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [1.98, 3.45, 4.42], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [9.35, 3.85, 0.66], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [2.35, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.0, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [11.6, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [7.9, 4.34, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [13.4, 4.34, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}],
+  "lamps": [{"group": "B", "at": [2.45, 1.18, 4.95], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [0.59, 1.97, 4.0], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 5.95], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [4.05, 2.07, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "A", "at": [6.91, 0.56, 2.95], "colour": "ffa255", "power": 1.4, "flicker": 0.16, "always": true}, {"group": "B", "at": [8.6, 1.07, 2.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.6, 1.07, 4.3], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.55, 1.87, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.01, 1.97, 5.05], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [10.55, 1.87, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [13.05, 0.88, 0.62], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [15.25, 2.07, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [12.01, 2.07, 3.7], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [1.98, 3.45, 4.42], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [9.35, 3.85, 0.81], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [2.35, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [6.0, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [11.6, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}],
   "spills": [{"at": [4.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
  },
  "since": 9,
  "waits": true,
- "head": 4.27,
+ "head": 2.54,
  "skins": {},
  "dress": ["poor", "common", "rich"],
  "lamps": [
@@ -145,12 +145,10 @@
   {"group": "B", "at": [12.01, 2.07, 3.7], "colour": "ffc480", "power": 0.3, "flicker": 0.05},
   {"group": "B", "at": [9.42, 1.43, 8.3], "colour": "ffc480", "power": 0.7, "flicker": 0.05},
   {"group": "B", "at": [1.98, 3.45, 4.42], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
-  {"group": "B", "at": [9.35, 3.85, 0.66], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
+  {"group": "B", "at": [9.35, 3.85, 0.81], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
   {"group": "B", "at": [2.35, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [6.0, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
-  {"group": "B", "at": [11.6, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
-  {"group": "B", "at": [7.9, 4.34, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
-  {"group": "B", "at": [13.4, 4.34, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}
+  {"group": "B", "at": [11.6, 4.24, 4.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}
  ],
  "spills": [
   {"at": [8.5, 0.5, 7.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
@@ -162,7 +160,7 @@
   {"kind": "candle", "at": [8.6, 0.91, 2.6]},
   {"kind": "candle", "at": [8.6, 0.91, 4.3]},
   {"kind": "candle", "at": [13.05, 0.72, 0.62]},
-  {"kind": "chimney_smoke", "at": [6.3, 10.05, 2.9]},
+  {"kind": "chimney_smoke", "at": [6.3, 8.99, 2.9]},
   {"kind": "candle", "at": [1.98, 3.29, 4.42]},
   {"kind": "candle", "at": [9.35, 3.69, 0.66]}
  ],

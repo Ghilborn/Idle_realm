@@ -40,7 +40,7 @@ def make(plan, preview):
     with part('in_furniture'):
         S.north is None and own(S, 'home_barrel_flour', 11.15, .80, scale=1.05), f.sack(S, (10, 2), at=(11.2, 2.2), s=1.0)
     g.light((3.6, 6.6, 150), (3.4, 1.6, 110), (9.2, 2.8, 130))
-    g.front(windows=(('x', 7, 7.4, 1.0, .9, .1), ('x', W, 3.0, 1.1, .8, .1), ('z', ZB, 9.4, 1.3, .8, .2)), door_wood=(.40, .56, .70), open_=(('z', D, 2.8, 6.4, .96, 2.24),))
+    g.front(windows=(('x', 7, 7.4, 1.0, .9, .1), ('x', W, 3.0, 1.1, .8, .1), ('z', ZB, 9.4, 1.3, .8, .2)), door_wood=(.40, .56, .70), hood=False, open_=(('z', D, 2.8, 6.4, .96, 2.24),))
     TR = building('trader_yard')
     TR.awning(2.85, 6.35, D + .02, D + 1.35, 2.62, 2.12, (.36, .46, .72))
     with part('base'):

@@ -61,7 +61,6 @@
      {"tag": "chest", "cell": [10, 4], "size": [1, 1], "facing": "W"},
      {"tag": "sack", "cell": [10, 2], "size": [1, 1], "facing": "S"}]}],
   "solid": ["#########.##", "#.....#....#", "#.....#....#", "#..........#", "#.....#....#", "#.....######", "#.....#     ", "#.....#     ", "#######     "],
-  "lamps": [{"group": "B", "at": [1.95, 2.12, 0.59], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 7.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 2.6], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "A", "at": [3.6, 1.93, 4.4], "colour": "ffc480", "power": 3.0, "flicker": 0.16}, {"group": "B", "at": [7.01, 2.07, 4.55], "colour": "ffc480", "power": 0.28, "flicker": 0.05}],
   "spills": [{"at": [9.0, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
  },
  "since": 9,
@@ -73,8 +72,7 @@
   {"group": "B", "at": [0.59, 2.07, 7.6], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
   {"group": "B", "at": [0.59, 2.07, 2.6], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
   {"group": "A", "at": [3.6, 1.93, 4.4], "colour": "ffc480", "power": 3.0, "flicker": 0.16},
-  {"group": "B", "at": [7.01, 2.07, 4.55], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
-  {"group": "B", "at": [2.42, 1.43, 9.3], "colour": "ffc480", "power": 0.7, "flicker": 0.05}
+  {"group": "B", "at": [7.01, 2.07, 4.55], "colour": "ffc480", "power": 0.28, "flicker": 0.05}
  ],
  "spills": [
   {"at": [1.5, 0.5, 8.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}

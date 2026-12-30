@@ -274,6 +274,8 @@ The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A s
 
 ## 11. What is still to be made
 
+**State, 30 December, midday:** all 35 waiting buildings are at version 2 on the owner's review page (their answers are in the page's `answers`, ids `<set>-v2`). FIT, REACH and GATE pass for all 35 (front plan). Not done for them: final light, back plans (only the stables have one, not looked at yet), engine pictures, catalogue rows of their new pieces. Buildings already approved and baked still show pets, the small wagon and old weapons until they are baked again: tavern_corner, tavern_gable, farmhouse_yard, barn_porch, castle_stepped, castle_towers, villa_terrace.
+
 State of 29 December 2026. The words are the owner's.
 
 | Building | Said about the refused one |

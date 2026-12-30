@@ -54,6 +54,8 @@ Never show a plain sketch of a new shape. The owner judges only the finished loo
 - Workstations face south-east or south-west on a back wall, one of each per building; every smithy has its own smelter.
 - Where there is an upstairs, show it. It holds bedrooms and private rooms, reached by the turning corner stair.
 - The stair climbs along the west wall **towards the ridge** (30 December: "2nd floor stairs would show through roof"). `House.stair()` does it and writes the headroom (`head`); `set_fit.py` refuses less than 1.85.
+- **A house of two floors has a real upper storey** (30 December: "I am still noticing walls through roofs"). Its outer walls are straight and 2.20 high with a window over each window below, and the roof sits on top. `House` does it by itself. `set_fit.py` (ROOF) refuses a wall, a cupboard or anything else upstairs that reaches through the roof.
+- An inner wall that meets an outer corner runs on in one line with it (`flush=True`; 30 December: "Interior walls don't line up with exterior").
 - Clothes and armour on show are the hero's own outfit pieces, lying flat (30 December): `home_wear_gown_table`, `home_wear_coat_table`, `home_t2_armour_flat`.
 - Water on a floor is `M.glass` lying flat: the game draws it wet. No rim round it ("Puddles look like carpet").
 - A ring or a vault is shut: its gate stands closed in its doorway.

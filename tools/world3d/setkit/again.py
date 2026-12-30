@@ -708,6 +708,18 @@ def bed(S, cell, size, x, z, way='S', tint=(1.0, .74, .60), by=(.95, .95, 1.16),
     S.piece('bed', cell, size, way, 'bed', floor=floor, at=(x, z))
 
 
+def bunk_row(S, fl, spots, screens, tag='bunk', wood=None):
+    """Beds side by side along the north wall upstairs, a locker at the foot, board walls between them. spots: (cell x, middle, tint); screens: the board walls' x."""
+    wood = wood or M.oak.tinted(.78, .58, .44)
+    for cx, x, tint in spots:
+        bed(S, (cx, 0), (1, 2), x, 1.30, tint=tint, by=(.88, .95, 1.16), fl=fl, floor=1)
+        S.floors[1]['furniture'][-1]['tag'] = tag
+    for x in screens:
+        for i in range(5):
+            beam((x, fl, F + .22 + i * .38), (x, fl + 1.40, F + .22 + i * .38), .05, .36, wood, sag=0, up=(0, 0, 1))
+        beam((x, fl + 1.42, F), (x, fl + 1.42, 2.15), .10, .08, wood.tinted(.8, .8, .8), sag=0)
+
+
 def wall_end(x, z, high, stone=False, wide=.33):
     """The finished end of a wall that stops in the open view: a post, or dressed stones where the house is of stone. x, z: its middle."""
     if stone:

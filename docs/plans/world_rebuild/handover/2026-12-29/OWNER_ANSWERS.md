@@ -158,3 +158,14 @@
   - Brothel `dance_hall`: "Doesn't feel like a brothel. Should be a shady, criminal establishment with exotic dancers (don't need to show dancers now). Gambling tables as well. Smoking paraphernalia. Bar area."
   - Warriors' guild `sword_hall` *: "Close off fighting ring."
   - Hero's tower `home_tower` and hero's keep `home_keep`: "3rd floor not accessible." (To be left as they are: the hero's homes get their light only, see above.)
+
+**The page "Building approvals", version 3 and the first new shapes (30 Dec, afternoon).** With it in the chat: "All open are updated. I am still noticing walls through roofs"
+
+- **Approved:** `bow_gable`, `cloth_gable`, `coin_house`, `dance_hall`, `fish_hatch`, `heal_house`, `jail_block`, `quill_house`, `smithy_hatch`, `timber_yard`, `trader_yard`; new shapes `stables_long`, `barn_long`, `barn_corner`.
+- **No, word for word:**
+  - Warriors' guild `sword_hall`: "Upstairs walls will show through roof."
+  - Shipwright `ship_slip`: "Maybe remove the wall entirely that is blocking the drawing table and have those 2 rooms combined."
+  - Stables, T-shaped `stables_tee`: "Interior walls don't line up with exterior."
+  - Farmhouse, long `farmhouse_long`: "Walls will still show through roof..."
+  - Farmhouse, corner `farmhouse_corner`: "Again, walls through roof."
+- Done about the roofs, in the shared code for every house of two floors: a real upper storey with straight outer walls and its own windows, the roof on top of it, and a check (`set_fit.py`, ROOF) that refuses a wall or a thing upstairs that reaches through the roof.

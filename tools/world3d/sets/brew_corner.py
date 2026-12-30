@@ -30,7 +30,7 @@ A, B_ = (.92, .94, .86), (1.0, .92, .86)
 def shop(S):
     with part('in_furniture'):
         own(S, 'sn_counter_2', 11.0, 8.55, tint=(.86, .78, .80)), S.floors[0]['furniture'][-1].update(staff=[10, 7])
-        own(S, 'sn_shelf_jars', 8.15, 7.24, 'S', wear=OAK.tinted(1.1, 1, 1), tint=(.8, 1.05, .85)), own(S, 'home_hutch', 11.85, 7.18, 'S', tint=(.9, .85, .9)), own(S, 'fine_chest_shut', 12.15, 9.75, 'W', scale=.9), own(S, 'home_potted_tree', 7.85, 10.1, scale=.95)
+        own(S, 'sn_shelf_jars', 8.15, 7.24, 'S', wear=OAK.tinted(1.1, 1, 1), tint=(.8, 1.05, .85)), own(S, 'home_hutch', 11.85, 7.18, 'S', tint=(.9, .85, .9)), own(S, 'fine_chest_shut', 12.15, 9.75, 'W', scale=.9), own(S, 'home_potted_tree', 7.85, 9.35, scale=.95)
     with part('in_props'):
         for i in range(4):
             flask(10.5 + i * .17, 1.02, 8.52, i, 1.0)

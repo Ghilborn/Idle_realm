@@ -63,7 +63,7 @@ def _note(verts):
     """Which call of the set's script made this, and how large it is: set_fit.py looks for things in doorways, in walls and in each other."""
     f, below = sys._getframe(2), None
     while f is not None and '/sets/' not in f.f_code.co_filename.replace(os.sep, '/'):
-        if below is None or f.f_code.co_name not in ('row', 'swung', 'bales', 'paddock', 'mirrored', '<lambda>'):      # (a whole row of stalls is not one thing: what it is made of counts)
+        if below is None or f.f_code.co_name not in ('row', 'bunk_row', 'swung', 'bales', 'paddock', 'mirrored', '<lambda>'):      # (a whole row of stalls is not one thing: what it is made of counts)
             below = f
         f = f.f_back
     if f is None or below is None or not len(verts):

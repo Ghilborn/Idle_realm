@@ -138,6 +138,13 @@ class House:
         with part('in_floor'):
             if kind in ('planks', 'boards'):
                 planks(x0, z0, x1, z1, h, M.oak.tinted(*(tint or (.74, .58, .45))), .27, along='x' if kind == 'planks' else 'z')
+            elif kind == 'marble':                             # squares, pale and dark by turns
+                n, m = max(1, round((x1 - x0) / .78)), max(1, round((z1 - z0) / .78))
+                a, b = (x1 - x0) / n, (z1 - z0) / m
+                for i in range(n):
+                    for j in range(m):
+                        w = R.uniform(.93, 1.05)
+                        flat([(x0 + i * a, h, z0 + (j + 1) * b), (x0 + (i + 1) * a, h, z0 + (j + 1) * b), (x0 + (i + 1) * a, h, z0 + j * b), (x0 + i * a, h, z0 + j * b)], M.marble.tinted(*[v * w * (1 if (i + j) % 2 else .42) for v in (tint or (.85, .80, .72))]))
             elif kind == 'earth':
                 flat([(x0, h, z1), (x1, h, z1), (x1, h, z0), (x0, h, z0)], M.dirt.tinted(*(tint or (1, .9, .8))))
             else:

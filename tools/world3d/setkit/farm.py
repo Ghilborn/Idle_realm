@@ -385,9 +385,9 @@ def framed(ax, at, a, b, H, top, mid, tie, wall=None):
         if abs(u - mid) > .3 and min(top(u), y) > H + .3:
             beam(put(u, H, .03), put(u, min(top(u), y), .03), .16, .15, M.beam, sag=0, up=up)
     beam(put(mid, y, .03), put(mid, top(mid) - .1, .03), .16, .15, M.beam, sag=0, up=up)
-    w = (b - a) / n
+    w, one = (b - a) / n, 1 if n < 6 else 0                     # a narrow gable has its window in the middle bays: the brace goes one bay out
     for s in (-1, 1):
-        for p, q in (((mid + s * (n / 2 - 1) * w, H + .2), (mid + s * (n / 2 - 2) * w, y - .15)), ((mid + s * w * .95, y + .12), (mid + s * .12, y + (top(mid) - y) * .55))):
+        for p, q in (((mid + s * (n / 2 - 1 + one * .92) * w, H + .2), (mid + s * (n / 2 - 2 + one) * w, y - .15)), ((mid + s * w * .95, y + .12), (mid + s * .12, y + (top(mid) - y) * .55))):
             if min(top(p[0]), top(q[0])) > max(p[1], q[1]):
                 beam(put(p[0], p[1], .02), put(q[0], q[1], .02), .13, .13, M.beam)
 

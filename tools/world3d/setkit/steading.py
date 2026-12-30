@@ -52,3 +52,19 @@ def boots(x, z, turn=0):
     from .build import lathe, obox
     for d in (0, .17):
         lathe([(.055, 0), (.05, .22), (.06, .26)], (x + d, .02, z), M.leather.tinted(.62, .5, .4), 7, cap=False), obox((x + d, .05, z - .07), (.09, .08, .19), M.leather.tinted(.62, .5, .4), ry=turn)
+
+
+def split_logs(x, z, n=9, row=4, along='z', h=-.08):
+    """Split logs in a neat pile against a wall that looks south (along 'z') or east ('x')."""
+    for i in range(n):
+        y, q = divmod(i, row)
+        u, v = q * .28 + .13 * (y % 2), h + .15 + y * .23
+        a, b = ((x + u, v, z + .10), (x + u, v, z + .72)) if along == 'z' else ((x + .10, v, z + u), (x + .72, v, z + u))
+        beam(a, b, .25, .25, M.logs.tinted(*[R.uniform(.8, 1.05)] * 3), sag=0)
+
+
+def cabbages(x0, z0, nx=2, nz=4):
+    flat([(x0 - .45, -.09, z0 + nz * .68 + .1), (x0 + nx * .75, -.09, z0 + nz * .68 + .1), (x0 + nx * .75, -.09, z0 - .42), (x0 - .45, -.09, z0 - .42)], M.dirt.tinted(.95, .82, .66))
+    for j in range(nx):
+        for i in range(nz):
+            o.foliage(x0 + j * .75, .04, z0 + i * .68, .20, 12, M.leaves.tinted(.78, 1.05, .62))

@@ -214,6 +214,11 @@ class House:
                         fa.board_wall(ax, at - .02, p, q, .38, top, wood=g.wood, gaps=gaps_of(ax, at, p, q), rails=(H - .1,) if top == H else ())
                 for q in bare:
                     p0, p1, lo, hi = q[2:]
+                    put, dim = k.spots(ax, at), M.oak.tinted(.44, .32, .24)        # what one sees through it while the house is shut: a warm dim room, not the lawn behind
+                    for ring in ([put(p0, lo, -1.1), put(p1, lo, -1.1), put(p1, hi, -1.1), put(p0, hi, -1.1)], [put(p0, lo, 0), put(p1, lo, 0), put(p1, lo, -1.1), put(p0, lo, -1.1)],
+                                 [put(p0, lo, 0), put(p0, lo, -1.1), put(p0, hi, -1.1), put(p0, hi, 0)], [put(p1, lo, -1.1), put(p1, lo, 0), put(p1, hi, 0), put(p1, hi, -1.1)]):
+                        flat(ring if ax == 'z' else ring[::-1], dim)
+                    lamp('B', put((p0 + p1) / 2, (lo + hi) / 2 + .1, -.55), 38, CANDLE, .3, note=False)
                     if hi < H - .05:
                         fa.lime_wall(ax, at - .04, p0, p1, hi, H, wall=g.lime, timbers=False)
                         beam(*(((p0 - .1, hi + .06, at), (p1 + .1, hi + .06, at)) if ax == 'z' else ((at, hi + .06, p0 - .1), (at, hi + .06, p1 + .1))), .22, .20, M.beam, sag=.01)
@@ -511,3 +516,28 @@ def counter_l(S, x, z, n=2, m=1, way='S', ends='W', tint=None):
     e = x - 1.0 + .26 if ends == 'W' else x + (n - 1) * 2.0 + 1.0 - .26
     for j in range(m):
         own(S, 'sn_counter', e, z - .76 - j * 1.0, 'E' if ends == 'E' else 'W', tint=tint)
+
+
+def hammer(x, h, z, turn=0):
+    a = math.radians(turn)
+    q = lambda u: (x + u * math.cos(a), h, z - u * math.sin(a))
+    beam(q(-.20), q(.12), .035, .035, M.oak, sag=0), obox(q(.14), (.09, .10, .20), M.iron.tinted(1.2, 1.15, 1.1), turn)
+
+
+def round_shield(x, h, z, r=.30, lean=0, turn=0, mat=None):
+    """A round shield of boards with an iron rim and boss: flat (lean 0) or upright (lean 90, facing turn)."""
+    m = mat or M.oak.tinted(.80, .58, .42)
+    lathe([(0, 0), (r, 0), (r, .03), (0, .045)], (x, h, z), m, 12, rx=lean, ry=turn)
+    lathe([(r * .95, .0), (r * 1.03, .0), (r * 1.03, .05), (r * .95, .05)], (x, h, z), M.iron.tinted(1.1, 1.0, .95), 12, rx=lean, ry=turn, cap=False)
+    lathe([(r * .26, .04), (r * .2, .09), (0, .11)], (x, h, z), M.iron.tinted(1.3, 1.2, 1.1), 9, rx=lean, ry=turn)
+
+
+def staff(p, q, r=.022, mat=None):
+    tube([p, tuple((a + b) / 2 for a, b in zip(p, q)), q], r, mat or M.oak.tinted(.95, .74, .54), 6)
+
+
+def bow(p, q, bend, mat=None):
+    """A bow between its two tips; bend: how far its middle stands off, (x, h, z); its string runs straight."""
+    m = mat or M.oak.tinted(.72, .46, .30)
+    pts = [tuple(a + (b - a) * t + d * math.sin(math.pi * t) for a, b, d in zip(p, q, bend)) for t in (0, .15, .35, .5, .65, .85, 1)]
+    tube(pts, .017, m, 6), tube([p, q], .005, M.rope.tinted(1.3, 1.2, 1.1), 3)

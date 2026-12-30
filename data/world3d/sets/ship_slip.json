@@ -1,0 +1,74 @@
+{
+ "types": ["shipwright"],
+ "size": [15, 12],
+ "stories": 1,
+ "storey": 2.8,
+ "height": 8.0,
+ "res": 1536,
+ "solid": [
+  "###############",
+  "#.....#...#...#",
+  "#.....#...#...#",
+  "#.....#.......#",
+  "#.........#...#",
+  "#.....#...#...#",
+  "#.....#########",
+  "#.....#        ",
+  "#.....#        ",
+  "#.....#        ",
+  "#.....#        ",
+  "###.###        "
+ ],
+ "front": {
+  "door": [3, 11],
+  "inside": [3, 10],
+  "floors": [
+   {"rooms": [
+     {"type": "workshop", "cells": [[7, 1], [8, 1], [9, 1], [7, 2], [8, 2], [9, 2], [7, 3], [8, 3], [9, 3], [7, 4], [8, 4], [9, 4], [7, 5], [8, 5], [9, 5]]},
+     {"type": "storeroom", "cells": [[11, 1], [12, 1], [13, 1], [11, 2], [12, 2], [13, 2], [11, 3], [12, 3], [13, 3], [11, 4], [12, 4], [13, 4], [11, 5], [12, 5], [13, 5]]},
+     {"type": "slipway", "cells": [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [1, 9], [2, 9], [3, 9], [4, 9], [5, 9], [1, 10], [2, 10], [3, 10], [4, 10], [5, 10]], "public": true}], "doors": [{"cell": [6, 4], "to": [7, 4]}, {"cell": [10, 3], "to": [11, 3]}], "furniture": [
+     {"tag": "boat", "cell": [2, 1], "size": [2, 5], "facing": "S"},
+     {"tag": "timber_stack", "cell": [1, 0], "size": [2, 1], "facing": "S"},
+     {"tag": "tool_rack", "cell": [4, 0], "size": [1, 1], "facing": "S", "at": [4.45, 0.8]},
+     {"tag": "table", "cell": [0, 6], "size": [1, 2], "facing": "E", "at": [0.82, 7.35]},
+     {"tag": "barrel", "cell": [0, 5], "size": [1, 1], "facing": "S"},
+     {"tag": "steel_bars", "cell": [0, 9], "size": [1, 1], "facing": "N", "at": [0.82, 9.02]},
+     {"tag": "crate", "cell": [0, 10], "size": [1, 1], "facing": "S"},
+     {"tag": "rope", "cell": [5, 7], "size": [1, 1], "facing": "W"},
+     {"tag": "log_stack", "cell": [5, 8], "size": [1, 2], "facing": "W", "at": [6.42, 9.25]},
+     {"tag": "barrel", "cell": [5, 10], "size": [1, 1], "facing": "S"},
+     {"tag": "shelf", "cell": [7, 0], "size": [1, 1], "facing": "S", "at": [7.35, 0.8]},
+     {"tag": "shelf", "cell": [8, 0], "size": [1, 1], "facing": "S", "at": [8.42, 0.8]},
+     {"tag": "table", "cell": [9, 0], "size": [2, 1], "facing": "S", "at": [9.95, 0.82]},
+     {"tag": "table", "cell": [8, 4], "size": [2, 1], "facing": "S", "at": [8.95, 4.55]},
+     {"tag": "stool", "cell": [8, 5], "size": [1, 1], "facing": "N", "role": "seat"},
+     {"tag": "chest", "cell": [7, 2], "size": [1, 1], "facing": "E"},
+     {"tag": "barrel", "cell": [11, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "shelf", "cell": [13, 0], "size": [1, 1], "facing": "S", "at": [13.55, 0.8]},
+     {"tag": "crate", "cell": [13, 2], "size": [1, 2], "facing": "W", "at": [13.85, 2.65]},
+     {"tag": "chest", "cell": [11, 4], "size": [1, 2], "facing": "E", "at": [11.45, 4.98]},
+     {"tag": "nets", "cell": [13, 4], "size": [1, 1], "facing": "W"}]}]
+ },
+ "since": 9,
+ "waits": true,
+ "skins": {},
+ "dress": ["poor", "common", "rich"],
+ "lamps": [
+  {"group": "B", "at": [0.59, 2.07, 4.35], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
+  {"group": "B", "at": [0.59, 2.07, 9.0], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
+  {"group": "B", "at": [5.42, 2.12, 0.59], "colour": "ffc480", "power": 0.3, "flicker": 0.05},
+  {"group": "A", "at": [5.05, 1.93, 4.6], "colour": "ffc480", "power": 3.4, "flicker": 0.16},
+  {"group": "B", "at": [8.95, 2.27, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
+  {"group": "B", "at": [7.01, 2.02, 2.2], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
+  {"group": "B", "at": [11.01, 2.02, 1.7], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
+  {"group": "B", "at": [1.45, 1.63, 12.34], "colour": "ffc480", "power": 0.6, "flicker": 0.05},
+  {"group": "B", "at": [5.55, 1.63, 12.34], "colour": "ffc480", "power": 0.6, "flicker": 0.05}
+ ],
+ "spills": [
+  {"at": [3.5, 0.5, 11.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}
+ ],
+ "fx": [],
+ "props": [],
+ "sign": [6.55, 2.5, 12.55],
+ "focal": [5.05, 1.9, 4.6]
+}

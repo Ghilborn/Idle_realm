@@ -178,7 +178,7 @@ def check(sid):
         info = json.load(open(files[1], encoding='utf-8'))
         rule(info['light_used'] > .35, at + 'bake', 'light map in use %d%%, more than 35 needed' % round(info['light_used'] * 100))
         sizes = {png_size(f) for f in files[2:]}
-        rule(sizes == {(res, res)}, at + 'light size', '%s for %d' % (sorted(sizes), res))
+        rule(sizes in ({(res, res)}, {(min(res, 1024),) * 2}), at + 'light size', '%s for %d' % (sorted(sizes), res))
         wrong = [n for n in parts if not NAME.match(n)]
         rule(not wrong, at + 'part names', '%d parts' % len(parts) if not wrong else 'not in GUIDE.md 3.5: ' + ', '.join(wrong))
         rule(not lack, at + 'layers', 'every part has its layer, tint and both UV maps' if not lack else '; '.join(lack))

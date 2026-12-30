@@ -1,7 +1,7 @@
 """What a castle is made of: hewn walls that stay whole inside, arches, battlements, and the ruler's own things (canopy, banner, great chandelier, dais).
 The four things of its own are pieces of the asset list too: ca_canopy, ca_banner, ca_chandelier, ca_dais (pieces/castle_in.py)."""
 import math
-from .core import CANDLE, M, R, add, glow, lamp
+from .core import CANDLE, M, R, WARM, add, glow, lamp
 from .build import V3, beam, box, flat, lathe, obox, stones, tube, unit
 from .clutter import candle
 
@@ -290,3 +290,151 @@ def lancet(ax, at, mid, low, high=1.35, w=.62, lit='B', level=.8):
         beam(put(mid + s * w * .25, low + high * .3, .065), put(mid + s * w * .25, low + high * .31, .065), w * .5, .025, M.iron, sag=0, up=(0, 1, 0))
     beam(put(mid, low, .07), put(mid, low + high * .95, .07), .06, .05, PALE, sag=0)
     beam(put(mid - w / 2 - .2, low - .07, .07), put(mid + w / 2 + .2, low - .07, .07), .24, .15, PALE, sag=0)
+
+
+def gate_bay(MX, D, ash, big=(.78, .40), top=4.35):
+    """The front of a gate house, for part front_wall. MX: its middle, D: the face of the wall it stands in."""
+    from .models import place
+    # the gate bay stands out and up: a round arch of dressed stone, a boarded door with iron, two torches, two banners
+    G, P = 1.95, D + .30
+    for p, q in ((MX - G, MX - .70), (MX + .70, MX + G)):
+        face('z', P, p, q, -.1, 2.9, ash, big, .05)
+    face('z', P, MX - G, MX + G, 2.9, top, ash, big, .05)
+    face('x', MX + G, D - .1, P, -.1, top, ash, big, .05)
+    for s in (-1, 1):
+        for i in range(5):
+            obox((MX + s * .78, .19 + i * .36, P + .02), (.34 + .08 * (i % 2), .345, .30), PALE)
+        for i in range(int(top / .39)):
+            obox((MX + s * (G - .13), .1 + i * .39, P - .04), (.36 + .14 * (i % 2), .375, .26), PALE)
+        flat([(MX + s * .62, 0, D - .1), (MX + s * .62, 0, P), (MX + s * .62, 2.6, P), (MX + s * .62, 2.6, D - .1)][::s], PALE)
+    arch('z', P + .10, MX, 1.98, .62, n=9, w=.30, d=.30)
+    flat([(MX - .62, 1.95, P - .16), (MX + .62, 1.95, P - .16), (MX + .55, 2.45, P - .16), (MX, 2.75, P - .16), (MX - .55, 2.45, P - .16)], M.beam)
+    flat([(MX - .72, 2.0, P - .02), (MX - .5, 2.55, P - .02), (MX, 2.9, P - .02), (MX - .72, 2.9, P - .02)][::-1], PALE)
+    flat([(MX + .72, 2.0, P - .02), (MX + .5, 2.55, P - .02), (MX, 2.9, P - .02), (MX + .72, 2.9, P - .02)], PALE)
+    crown(lambda u, y, d: (u, y, P + .08 + d), MX, 3.35 if top > 4 else 3.02, .62 if top > 4 else .5)
+    for s in (-1, 1):
+        banner(MX + s * 2.62, 2.98, D + .06, .86, 1.85)
+        place('torch_wall', MX + s * 1.28, 1.45, P + .10, 'S', scale=1.15)
+        lamp('B', (MX + s * 1.28, 2.15, P + .42), 80, WARM, .12, note=s < 0)
+
+
+def gate_top(MX, D, GATE, ash, big=(.78, .40)):
+    """Its top over the gate house's roof at GATE, for part front_roof."""
+    battlements('z', D + .30, MX - 1.95, MX + 1.95, 4.35, ash)
+    battlements('x', MX + 1.95, D - .9, D + .30, 4.35, ash)
+    face('x', MX + 1.95, D - .9, D, GATE, 4.35, ash, big, .05)
+    flat([(MX - 1.95, 4.4, D + .3), (MX + 1.95, 4.4, D + .3), (MX + 1.95, 4.4, D - .9), (MX - 1.95, 4.4, D - .9)], M.mortar.tinted(.62, .60, .57))
+    flat([(MX + 1.95, GATE, D - .9), (MX - 1.95, GATE, D - .9), (MX - 1.95, 4.8, D - .9), (MX + 1.95, 4.8, D - .9)], DARK)
+
+
+# ---- a castle of any outline -----------------------------------------------------------------------------------------------------
+from contextlib import contextmanager
+
+
+@contextmanager
+def moved(S, dx, dz):
+    """Whatever is built inside stands dx, dz cells further east and south: a finished room in another place of another castle."""
+    import bpy
+    import numpy as np
+    from .core import LAMPS, PARTS, P
+    was = {n: len(p.v) for n, p in PARTS.items()}
+    lights, count = set(bpy.data.objects), (len(LAMPS), len(S.fxs), len(S.props), [len(q['furniture']) for q in S.floors])
+    yield
+    for n, p in PARTS.items():
+        for j in range(was.get(n, 0), len(p.v)):
+            p.v[j] = p.v[j] + np.array((dx, 0, dz))
+    for ob in set(bpy.data.objects) - lights:
+        if ob.type == 'LIGHT':
+            ob.location = ob.location + __import__('mathutils').Vector(P(dx, 0, dz))
+    for e in LAMPS[count[0]:] + S.fxs[count[1]:] + S.props[count[2]:]:
+        e['at'] = [round(e['at'][0] + dx, 3), e['at'][1], round(e['at'][2] + dz, 3)]
+    for q, n in zip(S.floors, count[3]):
+        for e in q['furniture'][n:]:
+            for key in ('cell', 'use', 'staff', 'at'):
+                if key in e:
+                    e[key] = [round(e[key][0] + dx, 2), round(e[key][1] + dz, 2)]
+
+
+def room_walls(rooms, y0, outer, inner, W, door=2.08, wood=None):
+    """The north and west walls of every room (the ones the viewer sees), its door frames too.
+    rooms: dicts with cells (x0, z0, x1, z1), look, tint, west / north: first cell of a doorway in that wall, south / east: False when nothing joins on there,
+    back: how far an outer wall comes in (.30), deep: thickness of a west wall that has the open air behind it."""
+    for r in rooms:
+        x0, z0, x1, z1 = r['cells']
+        dress = dict(look=r.get('look', 'stone'), tint=r.get('tint', (1, 1, 1)))
+        far_n, far_w = z0 == 1, x0 == 1
+        zf, xf = (r.get('back', .30) if far_n else z0 - r.get('north_at', .28)), (.30 if far_w else x0 - .28)
+        gap = ((r['north'], r['north'] + .95, door),) if 'north' in r else ()
+        wall('z', zf, 0 if far_w else xf, x1 + ((1.72 if far_n and outer != inner else 1.46) if r.get('east', True) else 2), y0, y0 + (outer if far_n else inner), gaps=gap, thick=zf - .02 if far_n else .26, **dress)
+        gap_w = ((r['west'], r['west'] + .96, door),) if 'west' in r else ()
+        wall('x', xf, zf if far_n else zf - .26, z1 + (1.46 if r.get('south', True) else 2), y0, y0 + (outer if far_w else inner), gaps=gap_w, thick=r.get('deep', .28 if far_w else .26), **dress)
+        frame = wood if dress['look'] != 'stone' else None
+        if gap:
+            doorway('z', zf, gap[0][0], gap[0][1], door, y0, frame)
+        if gap_w:
+            doorway('x', xf, gap_w[0][0], gap_w[0][1], door, y0, frame)
+
+
+def great_arch(at, MX, high=3.0):
+    """The arch between gate hall and throne hall, in a wall whose gap is MX - 1.35 to MX + 1.35."""
+    for s in (-1, 1):
+        for i in range(5):
+            y0, y1 = 1.72 * i / 5, 1.72 * (i + 1) / 5 - .012
+            obox((MX + s * 1.36, (y0 + y1) / 2, at - .11), (.36 + .07 * (i % 2), y1 - y0, .46), PALE)
+        obox((MX + s * 1.33, 1.79, at - .11), (.52, .12, .54), PALE)
+    arch('z', at, MX, 1.86, 1.12, n=11, w=.30, d=.46)
+
+
+def corner(x, z, y0, y1):
+    """Great dressed stones up a south-east corner."""
+    for i in range(int((y1 - y0) / .39)):
+        obox((x - .17, y0 + .19 + i * .39, z - .17), (.42 + .16 * (i % 2), .375, .42 + .16 * ((i + 1) % 2)), PALE)
+
+
+def shell(runs, H, ash, gate=None, big=(.80, .42)):
+    """The outside from its runs, each a dict: ax, at, a, b, top (None: one storey), slits, lancets, piers, low (.3 up to H; False: only above H).
+    gate: (its middle, the wall it stands in). Cut foot, closed front, upper front and the cut edge upstairs."""
+    from .core import part
+    for r in runs:
+        ax, at, a, b, top = r['ax'], r['at'], r['a'], r['b'], r.get('top')
+        put, here = spots(ax, at), gate and ax == 'z' and at == gate[1]
+
+        def edge(y, wide):
+            if ax == 'z':
+                stones((p, y, at + .05), (1, 0, 0), (0, 0, -1), q - p, wide, PALE, (.9, .5), .03, mortar=DARK)
+            else:
+                stones((at - wide + .05, y, q), (1, 0, 0), (0, 0, -1), wide, q - p, PALE, (.5, .9), .03, mortar=DARK)
+        if r.get('low', True):
+            with part('stub'):
+                for p, q in ((a, gate[0] - .55), (gate[0] + .55, b)) if here else ((a, b),):
+                    face(ax, at, p, q, -.1, .30, ash, big, .05)
+                    edge(.30, r.get('thick', .40))
+            with part('front_wall'):
+                for p, q in ((a, gate[0] - .75), (gate[0] + .75, b)) if here else ((a, b),):
+                    face(ax, at - .02, p, q, .30, H, ash, big, .05)
+                    face(ax, at + .05, p, q, .30, .62, ash, (.9, .34), .05)
+                for m in r.get('slits', ()):
+                    slit(ax, at, m, 1.15, level=.75)
+                for m in r.get('piers', ()):
+                    buttress(ax, at, m, 2.75, mat=ash)
+        if top:
+            with part('up_front'):
+                face(ax, at - .02, a, b, H - .02, top, ash, big, .05)
+                beam(put(a, H + .02, .02), put(b, H + .02, .02), .16, .14, PALE, sag=0)
+                for m in r.get('lancets', ()):
+                    lancet(ax, at, m, 3.95, 1.25, .60, level=.6)
+                for m in r.get('piers', ()):
+                    buttress(ax, at, m, top - 1.2, d=.24, mat=ash, low=H + .1)
+            with part('up_in_room'):
+                p, q = a, b
+                face(ax, at - .02, a, b, H - .05, H + .30, ash, (.78, .34), .04)
+                edge(H + .30, r.get('thick', .40))
+
+
+def flat_roof(x0, z0, x1, z1, y, ash, sides='nesw'):
+    """Flags behind battlements. sides: which edges carry them."""
+    from .build import flags
+    flags(x0, z0, x1, z1, y, M.mortar.tinted(.62, .60, .57), (1.5, 1.1))
+    for s, ax, at, a, b in (('s', 'z', z1, x0, x1), ('e', 'x', x1, z0, z1), ('n', 'z', z0 + .15, x0, x1), ('w', 'x', x0 + .15, z0, z1)):
+        if s in sides:
+            battlements(ax, at, a, b, y - .1, ash)

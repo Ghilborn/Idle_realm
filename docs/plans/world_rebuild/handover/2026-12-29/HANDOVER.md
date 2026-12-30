@@ -7,8 +7,12 @@ Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not n
 The owner now approves **one building at a time**, from one picture, in the finished look of the approved taverns. Only the castle is being worked on. Tests come together at the very end. All of this is committed locally, not pushed.
 
 - **Finished and approved:** taverns `tavern_gable` (T) and `tavern_corner` (small L): both plans, final light, allowed in towns. `tavern_garden` has its longer terrace. `tavern_hearth`: in use at the owner's word. Inns are gone, taverns are the inns.
-- **Castle `castle_stepped`** (`tools/world3d/sets/castle_stepped.py`, 26 x 18, throne hall in the middle, 8 rooms below, 7 above): first picture sent, waits for a yes. Every room and seat can be reached on both floors (`upreach.py`).
-  Still to do after the yes: 131,841 triangles, 90,000 allowed (upstairs 38,000 of 30,000; outside 25,458 of 22,000; 10 outside parts of 8), so thin out `LESS`, the floors and walls; back plan (`plan` is not used yet); `--bake --clean`; look at it in the lab; then take `waits` away.
+- **Castles**, all three with every room and seat within reach (`upreach.py`), none baked, no back plans, never seen in the game, all with `waits`:
+  - `castle_stepped` 26 x 18: "Otherwise it looks good", its two faults fixed. 133,022 triangles.
+  - `castle_towers` 26 x 18: two corner towers, gate house in the middle. 142,859 triangles. Waits for a yes.
+  - `castle_court` 21 x 18: L round a court, tall keep. 97,425 triangles. Waits for a yes.
+  After the yes: 90,000 triangles allowed each (upstairs a third, outside 22,000 and 8 parts; now up to 32,600 and 12), so thin out `LESS`, floors, roofs and walls; back plans; `--bake --clean`; the lab; then take `waits` away.
+- **More shapes are cheap now:** `castle_towers.py` and `castle_court.py` load the rooms of `castle_stepped.py` (`rooms_of`), put them elsewhere with `k.moved(S, dx, dz)`, and get walls and outside from `k.room_walls`, `k.shell`, `k.flat_roof`, `k.gate_bay`.
 - **New castle kit** `tools/world3d/setkit/castle.py` (walls, arches, battlements, lancets, buttresses, canopy, banner, chandelier, dais) and `setkit/bring.py`. Four new pieces in the asset list: `ca_canopy`, `ca_banner`, `ca_chandelier`, `ca_dais` (`pieces/castle_in.py`).
 - `setkit/models.py` can now also place `arms_*` and the small goods, and thins any model named in `LESS` (each set adds its own).
 - **At the end:** towns with the four taverns, the full check, speed on the phone, then push what is approved.

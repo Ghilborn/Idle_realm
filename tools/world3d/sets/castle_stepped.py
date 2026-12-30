@@ -30,6 +30,7 @@ MX = 10.5                                           # the middle: door, carpet, 
 TOP, TOWER, GATE = 6.05, 7.4, 3.42                  # the flat roofs
 RUNS = [('z', 18, 0, 15), ('x', 15, 12, 18), ('z', 12, 15, 21), ('x', 21, 7, 12), ('z', 7, 21, 26), ('x', 26, 0, 7)]
 WARMER = (1.35, 1.27, 1.18)
+CARPET, GUARD_DOOR = 17.3, False                   # (castle_court: the carpet ends at its door; its guard room opens to the north)
 from setkit import models as models_, core as core_  # noqa: E402
 models_.LESS.update(lantern_wall=.26, fine_bench=.45, chair=.6, bookshelf=.55, fine_chest_open=.32, fine_chest_shut=.26, bed=.6, goblet=.35, fireplace=.65, floor_light=.6, statue_knight=.6, statue_scholar=.6, shelf_bottles=.5,
                     home_wine_rack=.4, home_throne=.7, home_kitchen_table=.5, home_hutch=.7, st_scribe=.6, home_map_table=.6, table_gambling=.6, home_cask_rack=.5, home_four_poster=.8, home_armchair=.65, apples=.5, home_herb_rail=.6,
@@ -163,7 +164,7 @@ def throne_hall(S):
         S.piece('sideboard', (7, 9), (1, 1), 'E', at=(7.06, 9.3))
         S.piece('carpet', (10, 3), (1, 8))
     with part('in_props'):
-        for a, b in ((3.06, 17.3),):
+        for a, b in ((3.06, CARPET),):
             c.rug(MX, (a + b) / 2, 1.62, b - a, .030, (.90, .16, .12), (.95, .66, .26))
         for y, z0, z1 in ((.145, 2.36, 3.06), ):
             pass
@@ -273,8 +274,9 @@ def guard_room(S):
             S.piece('bed', cell, (1, 2), 'S', 'bed', at=(x, 13.1))
         put_(S, 'home_nightstand', 1.80, 12.12, 'S', (1, 12), scale=.92)
         put_(S, 'home_wardrobe', 3.92, 12.12, 'S', (3, 12), scale=.98)
-        bring('sn_blades', 5.12, 0, 12.18, 0, 1.0)
-        S.piece('weapon_rack', (5, 12))
+        if not GUARD_DOOR:
+            bring('sn_blades', 5.12, 0, 12.18, 0, 1.0)
+            S.piece('weapon_rack', (5, 12))
         f.round_table(S, (3, 15), kind='table_gambling', off=(.2, .1), out=.92, scale=.92)
         put_(S, 'home_stove', .95, 15.55, 'E', (0, 15), scale=.95)
         f.barrel(S, (1, 17) if False else None, at=(.85, 16.85), plan=False)
@@ -395,27 +397,7 @@ def outside_(S):
             for p, q in (((0, MX - .75), (MX + .75, 15)) if at == 18 else ((a, b),)):
                 k.face(ax, at - .02, p, q, .30, H, ash, big, .05)
                 k.face(ax, at + .05, p, q, .30, .62, ash, (.9, .34), .05)       # a footing
-        # the gate bay stands out and up: a round arch of dressed stone, a boarded door with iron, two torches, two banners
-        G, P = 1.95, D + .30
-        for p, q in ((MX - G, MX - .70), (MX + .70, MX + G)):
-            k.face('z', P, p, q, -.1, 2.9, ash, big, .05)
-        k.face('z', P, MX - G, MX + G, 2.9, 4.35, ash, big, .05)
-        k.face('x', MX + G, D - .1, P, -.1, 4.35, ash, big, .05)
-        for s in (-1, 1):
-            for i in range(5):
-                obox((MX + s * .78, .19 + i * .36, P + .02), (.34 + .08 * (i % 2), .345, .30), k.PALE)
-            for i in range(11):
-                obox((MX + s * (G - .13), .1 + i * .39, P - .04), (.36 + .14 * (i % 2), .375, .26), k.PALE)
-            flat([(MX + s * .62, 0, D - .1), (MX + s * .62, 0, P), (MX + s * .62, 2.6, P), (MX + s * .62, 2.6, D - .1)][::s], k.PALE)
-        k.arch('z', P + .10, MX, 1.98, .62, n=9, w=.30, d=.30)
-        flat([(MX - .62, 1.95, P - .16), (MX + .62, 1.95, P - .16), (MX + .55, 2.45, P - .16), (MX, 2.75, P - .16), (MX - .55, 2.45, P - .16)], M.beam)
-        flat([(MX - .72, 2.0, P - .02), (MX - .5, 2.55, P - .02), (MX, 2.9, P - .02), (MX - .72, 2.9, P - .02)][::-1], k.PALE)
-        flat([(MX + .72, 2.0, P - .02), (MX + .5, 2.55, P - .02), (MX, 2.9, P - .02), (MX + .72, 2.9, P - .02)], k.PALE)
-        k.crown(lambda u, y, d: (u, y, P + .08 + d), MX, 3.35, .62)
-        for s in (-1, 1):
-            k.banner(MX + s * 2.62, 2.98, D + .06, .86, 1.85)
-            place('torch_wall', MX + s * 1.28, 1.45, P + .10, 'S', scale=1.15)
-            lamp('B', (MX + s * 1.28, 2.15, P + .42), 80, WARM, .12, note=s < 0)
+        k.gate_bay(MX, D, ash)
         for m, y in ((.45, 2.75), (3.75, 2.75), (6.25, 2.75), (14.55, 2.75)):
             k.buttress('z', 18, m, y, mat=ash)
         for ax, at, ms in PIERS:
@@ -433,12 +415,9 @@ def outside_(S):
         flags(0, 12, 15, 18, GATE, M.mortar.tinted(.62, .60, .57), (1.5, 1.1))
         k.battlements('z', 18, 0, MX - 1.95, GATE - .1, ash)
         k.battlements('z', 18, MX + 1.95, 15, GATE - .1, ash)
-        k.battlements('z', D + .30, MX - 1.95, MX + 1.95, 4.35, ash)
-        k.battlements('x', MX + 1.95, 17.1, D + .30, 4.35, ash)
-        k.face('x', MX + 1.95, 17.1, D, GATE, 4.35, ash, big, .05)
-        flat([(MX - 1.95, 4.4, D + .3), (MX + 1.95, 4.4, D + .3), (MX + 1.95, 4.4, 17.1), (MX - 1.95, 4.4, 17.1)], M.mortar.tinted(.62, .60, .57))
-        flat([(MX + 1.95, GATE, 17.1), (MX - 1.95, GATE, 17.1), (MX - 1.95, 4.8, 17.1), (MX + 1.95, 4.8, 17.1)], k.DARK)
+        k.gate_top(MX, D, GATE, ash)
         k.battlements('x', 15, 12, 18, GATE - .1, ash)
+        k.battlements('x', .15, 12.3, 17.7, GATE - .1, ash)      # its west edge, seen from behind
     with part('base'):
         flags(15, 12, 21.6, 18.6, -.055, M.mortar.tinted(.80, .74, .66), (1.0, .8))        # paved corners
         flags(21, 7, 26.6, 12.6, -.055, M.mortar.tinted(.80, .74, .66), (1.0, .8))
@@ -489,6 +468,198 @@ def above(S):
 
 
 # ---- upstairs -----------------------------------------------------------------------------------------------------------------
+U, FL = H, H + .02
+
+
+def own(S, i, x, z, way='S', cell=None, size=(1, 1), tag=None, scale=1.0, tint=None, role=''):
+    put_(S, i, x, z, way, cell, size, tag, FL, 1, scale, tint, role)
+
+
+def bed(S, cell, size, x, z, tint, by):
+    place('bed', x, FL, z, 'S', tint, np.array(by))
+    S.piece('bed', cell, size, 'S', 'bed', floor=1, at=(x, z))
+
+
+def rug_up(S, x, z, w, d, tint, edge, cell, size):
+    c.rug(x, z, w, d, U + .038, tint, edge)
+    S.piece('carpet', cell, size, floor=1)
+
+
+def lamp_up(S, ax, at, u, power):
+    o.wall_lamp(S, ax, at, u, U + 1.55, power)
+
+
+def up_library(S):
+    with part('up_in_furniture'):
+        own(S, 'bookshelf', 3.25, .73, 'S', (3, 0))
+        own(S, 'bookshelf', 5.0, .73, 'S', (4, 0), (2, 1))
+        f.armchair(S, (1, 4), 'E', FL, 1, off=(-.05, .02), turn=-15)
+        f.low_table(S, (2, 4), FL, 1, off=(.10, .15))
+        own(S, 'home_lectern', 5.55, 1.75, 'W', (5, 1), scale=.95)
+        own(S, 'home_potted_tree', 5.95, 4.9, 'S', (5, 4), scale=.9)
+    with part('up_in_props'):
+        rug_up(S, 4.1, 3.0, 3.6, 1.9, (.30, .42, .30), (.72, .56, .28), (3, 2), (3, 2))
+        c.picture('x', F, 4.45, U + 1.42, .95, .62, M.canvas.tinted(1.3, 1.15, .85))
+        c.candle(S, 2.6, FL + .44, 4.65, 22)
+        lamp_up(S, 'z', F, 4.15, 26)
+        fill(3.9, U + 2.2, 3.0, 130)
+
+
+def up_dining(S):
+    """The family's hall: a long table before the fire."""
+    with part('up_in_furniture'):
+        place('fireplace', MX, FL, .92, 'S', scale=1.12)
+        S.piece('fireplace', (9, 0), (3, 1), floor=1)
+        for x in (9.55, 11.75):
+            own(S, 'home_dining_table', x, 3.45, 'S', None, scale=1.18)
+        S.piece('table', (8, 3), (5, 1), floor=1)
+        for x in (8.95, 9.95, 11.05, 12.05):
+            for way, z, cz in (('S', 2.70, 2), ('N', 4.28, 4)):
+                place('chair', x, FL, z, {'S': 0, 'N': 180}[way] + R.uniform(-9, 9), (1.05, .82, .66))
+                S.piece('chair', (int(x), cz), (1, 1), way, 'seat', floor=1, at=(x, z))
+        own(S, 'home_armchair', 8.10, 3.45, 'E', None, tint=(1.2, .55, .45), scale=1.05)
+        own(S, 'home_sideboard', 8.05, .80, 'S', (7, 0), (2, 1), tint=WARMER, scale=.92)
+        own(S, 'home_hutch', 12.75, .72, 'S', (12, 0), scale=1.0)
+        own(S, 'home_wine_rack', 13.85, .72, 'S', (13, 0), scale=.9)
+    with part('up_in_props'):
+        c.rug(MX, 3.45, 6.1, 3.0, U + .038, (.85, .20, .15), (.92, .66, .28))
+        k.banner(8.05, U + 2.30, F + .05, .72, .95)
+        k.banner(A1 + .06, U + 2.28, 1.75, .74, 1.2, turn='E')
+        for x, i in ((9.0, 'plate_chicken'), (9.75, 'candles'), (10.35, 'bread'), (10.75, 'platter_pig'), (11.35, 'candles'), (11.95, 'apples'), (12.45, 'cheese'), (8.75, 'goblet'), (12.6, 'jug')):
+            if i == 'candles':
+                c.candle(S, x, FL + .94, 3.45, 34)
+                for s in (-.14, .14):
+                    c.candle(None, x + s, FL + .94, 3.45, 0, .09)
+            else:
+                place(i, x, FL + .94, 3.45 + R.uniform(-.06, .06), R.uniform(0, 360))
+        for i, x in enumerate((8.95, 9.95, 11.05, 12.05)):
+            for z in (3.14, 3.78):
+                place('goblet', x + .22, FL + .94, z, i * 50)
+        place('flowers', 8.05, FL + 1.20, .82, 0)
+        c.hearth_fire(S, MX, FL + .10, 1.10, .26, 520, (0, 0, 1))
+        k.chandelier(S, MX, U + 2.62, 3.45, .75, 110, chain=.5)
+        fill(10.5, U + 2.2, 3.6, 110)
+
+
+def up_study(S):
+    with part('up_in_furniture'):
+        own(S, 'bookshelf', 15.62, .74, 'S', (15, 0))
+        own(S, 'bookshelf', 17.25, .74, 'S', (16, 0), (2, 1))
+        own(S, 'home_globe', 18.75, .95, 'S', (18, 0), scale=1.05)
+        own(S, 'home_desk', 17.55, 3.05, 'S', (17, 2), (2, 2), scale=1.22)
+        place('home_armchair', 17.6, FL, 2.10, 'S', (1.2, .55, .45))
+        own(S, 'home_potted_tree', 19.85, .85, 'S', (19, 0), scale=.95)
+        own(S, 'home_armchair', 15.55, 5.15, 'E', (15, 5), tint=(.75, .95, .7), role='seat')
+        own(S, 'home_lectern', 19.6, 5.1, 'W', (19, 5), scale=.9)
+        f.chest(S, (16, 5), 'S', FL, 1, (.2, .1))
+    with part('up_in_props'):
+        c.rug(17.5, 3.6, 3.6, 2.6, U + .038, (.22, .30, .50), (.80, .62, .30))
+        place('books', 17.95, FL + .92, 3.05, 25)
+        c.candle(S, 17.05, FL + .92, 2.95, 32)
+        lamp_up(S, 'x', A2 + .03, 4.75, 26)
+        lamp_up(S, 'z', F, 19.35, 24)
+        fill(17.5, U + 2.2, 3.4, 150)
+
+
+def up_chapel(S):
+    with part('up_in_furniture'):
+        own(S, 'home_altar', 23.45, .98, 'S', (22, 0), (3, 1), scale=1.10)
+        own(S, 'floor_light', 21.65, .95, 'S', (21, 0), tag='candelabra')
+        own(S, 'floor_light', 25.15, .95, 'S', None)
+        for z, cz in ((3.05, 3), (4.55, 4)):
+            for x, cx in ((22.25, 22), (24.65, 24)):
+                own(S, 'fine_bench', x, z, 'N', (cx, cz), (1, 1), 'bench', scale=.88)
+    with part('up_in_props'):
+        rug_up(S, 23.45, 3.35, 1.1, 4.2, (.85, .16, .12), (.92, .66, .28), (23, 3), (1, 3))
+        k.banner(23.45, U + 2.30, F + .06, .9, .85)
+        place('tapestry', A3 + .08, U + .92, 5.25, 'E', scale=.92)
+        lamp_up(S, 'x', A3 + .03, 2.15, 24)
+        for x in (21.65, 25.15):
+            lamp('B', (x, U + 1.95, 1.1), 26, CANDLE, .12, note=False)
+        fill(23.4, U + 2.2, 3.6, 170)
+
+
+def up_heir(S):
+    with part('up_in_furniture'):
+        bed(S, (1, 6), (2, 2), 1.95, 6.95, (.70, .85, 1.25), (1.08, 1.02, 1.22))
+        own(S, 'home_nightstand', .85, 6.12, 'S', (0, 6))
+        own(S, 'home_wardrobe', 3.20, 6.14, 'S', (3, 6), tint=WARMER, scale=.96)
+        own(S, 'home_desk', .80, 9.35, 'E', (0, 9), scale=1.0)
+        f.chair(S, (1, 9), 'W', FL, 1, off=(.10, -.1))
+        own(S, 'bookshelf', .74, 10.95, 'E', (0, 10), (1, 1), scale=.92)
+        f.chest(S, (2, 8), 'S', FL, 1, (-.45, .12))
+    with part('up_in_props'):
+        rug_up(S, 2.6, 9.1, 2.6, 2.0, (.30, .44, .66), (.86, .80, .66), (2, 9), (2, 1))
+        place('portrait_man', 2.0, U + 1.45, B1 + .05, 'S', scale=.70)
+        c.candle(S, .85, FL + .60, 6.12, 26)
+        c.candle(S, .80, FL + .78, 9.05, 24)
+        lamp_up(S, 'z', B1 + .03, 5.6, 24)
+        fill(3.4, U + 2.2, 8.8, 150)
+
+
+def up_ruler(S):
+    with part('up_in_furniture'):
+        own(S, 'home_four_poster', 9.72, 6.98, 'S', None, scale=1.14)
+        bed(S, (8, 6), (3, 2), 9.72, 6.98, (1.15, .35, .30), (1.36, 1.14, 1.42))
+        for x, cx in ((8.28, 7), (11.15, 11)):
+            own(S, 'home_nightstand', x, 6.12, 'S', (cx, 6))
+        f.chest(S, (9, 8), 'S', FL, 1, (.22, .20))
+        place('fireplace', A1 + .62, FL, 9.55, 'E', scale=.98)
+        S.piece('fireplace', (7, 9), (1, 1), 'E', floor=1)
+        own(S, 'home_armchair', 8.95, 10.45, 'N', (8, 10), tint=(1.2, .55, .45), role='seat')
+        own(S, 'home_wardrobe', 13.65, 6.16, 'S', (13, 6), tint=WARMER, scale=.98)
+        f.small_table(S, (12, 10), 'W', FL, 1, off=(.1, -.1), out=.72)
+    with part('up_in_props'):
+        rug_up(S, 10.2, 9.55, 3.6, 2.5, (.80, .16, .14), (.92, .66, .28), (10, 9), (2, 2))
+        place('tapestry', A1 + .08, U + .95, 7.15, 'E', scale=.95)
+        place('cat', 8.35, FL + .03, 9.1, 40)
+        c.hearth_fire(S, A1 + .80, FL + .09, 9.55, .24, 460, (1, 0, 0))
+        for x, z, y, power in ((8.28, 6.12, .60, 30), (11.15, 6.12, .60, 30), (12.6, 10.4, .775, 24)):
+            c.candle(S, x, FL + y, z, power)
+        lamp_up(S, 'z', B1 + .03, 11.55, 22)
+        fill(10.4, U + 2.2, 9.2, 160)
+
+
+def up_bath(S):
+    with part('up_in_furniture'):
+        place('fine_tub', 17.75, FL, 9.75, 'E', (2.6, 2.1, 1.7), np.array((2.3, 1.75, 2.0)))
+        lathe([(.0, .555), (.64, .555)], (17.75, FL, 9.75), M.cloth.tinted(.55, .78, .88), 16)
+        S.piece('tub', (17, 9), (2, 1), floor=1, at=(17.75, 9.75))
+        own(S, 'home_dress_form', 15.55, 7.28, 'S', (15, 7), scale=1.0)
+        own(S, 'home_wardrobe', 16.75, 7.14, 'S', (16, 7), tint=WARMER, scale=.96)
+        own(S, 'home_mirror', 17.95, 7.35, 'S', (17, 7), scale=1.0)
+        own(S, 'home_washstand', 19.15, 7.25, 'S', (19, 7), scale=.95)
+        own(S, 'home_folding_screen', 15.45, 10.0, 60, (15, 9), scale=1.0)
+        f.chest(S, (19, 10), 'W', FL, 1, (.1, 0))
+        own(S, 'home_potted_tree', 20.1, 9.0, 'S', None, scale=.9)
+        own(S, 'home_clothes_table', 15.6, 11.0, 'E', None, scale=.8)
+    with part('up_in_props'):
+        c.rug(17.8, 8.55, 2.6, 1.0, U + .038, (.70, .86, .80), (.92, .88, .76))
+        lamp_up(S, 'z', B2 + .03, 18.55, 30)
+        lamp_up(S, 'x', A2 + .03, 7.35, 24)
+        fill(17.8, U + 2.2, 9.3, 160)
+
+
+def stairhead(S):
+    """The hole of the stair upstairs, its last steps and its rail."""
+    x9, z9 = T.SX + T.GO * 6, T.SZ + T.GO * 5 + .06
+    dark, wood = M.oak.tinted(.60, .46, .35), M.oak.tinted(.74, .56, .42)
+    with part('up_in_room'):
+        # the stairhead
+        y0 = U - 2.2
+        for q in ([(F, y0, z9), (x9, y0, z9), (x9, y0, F), (F, y0, F)], [(F, y0, F), (x9, y0, F), (x9, U - .02, F), (F, U - .02, F)], [(F, y0, z9), (F, y0, F), (F, U - .02, F), (F, U - .02, z9)]):
+            flat(q, M.castle.tinted(.34, .30, .27))
+        T.steps(6)
+        way = [(x9, T.SZ + .06), (T.SX + .06, T.SZ + .06), (T.SX + .06, z9), (F + .05, z9)]
+        for a, b in zip(way, way[1:]):
+            beam((a[0], U + .98, a[1]), (b[0], U + .98, b[1]), .09, .08, M.table, sag=0)
+            beam((a[0], U + .06, a[1]), (b[0], U + .06, b[1]), .10, .12, dark, sag=0)
+            m = max(2, round(math.dist(a, b) / .24))
+            for i in range(m + 1):
+                x, z = a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m
+                beam((x, U + .05, z), (x, U + (1.10 if i in (0, m) else .96), z), *((.11, .11) if i in (0, m) else (.045, .045)), wood, sag=0)
+
+
 def upstairs(S):
     U = H
     fl, door = U + .02, 2.06
@@ -533,136 +704,9 @@ def upstairs(S):
                 stones((a, U + .30, at + .02), (1, 0, 0), (0, 0, -1), b - a, .34, k.PALE, (.7, .5), .03, mortar=k.DARK)
             else:
                 stones((at - .32, U + .30, b), (1, 0, 0), (0, 0, -1), .34, b - a, k.PALE, (.5, .7), .03, mortar=k.DARK)
-        # the stairhead
-        y0 = U - 2.2
-        for q in ([(F, y0, z9), (x9, y0, z9), (x9, y0, F), (F, y0, F)], [(F, y0, F), (x9, y0, F), (x9, U - .02, F), (F, U - .02, F)], [(F, y0, z9), (F, y0, F), (F, U - .02, F), (F, U - .02, z9)]):
-            flat(q, M.castle.tinted(.34, .30, .27))
-        T.steps(6)
-        way = [(x9, T.SZ + .06), (T.SX + .06, T.SZ + .06), (T.SX + .06, z9), (F + .05, z9)]
-        for a, b in zip(way, way[1:]):
-            beam((a[0], U + .98, a[1]), (b[0], U + .98, b[1]), .09, .08, M.table, sag=0)
-            beam((a[0], U + .06, a[1]), (b[0], U + .06, b[1]), .10, .12, dark, sag=0)
-            m = max(2, round(math.dist(a, b) / .24))
-            for i in range(m + 1):
-                x, z = a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m
-                beam((x, U + .05, z), (x, U + (1.10 if i in (0, m) else .96), z), *((.11, .11) if i in (0, m) else (.045, .045)), wood, sag=0)
-
-    def own(i, x, z, way='S', cell=None, size=(1, 1), tag=None, scale=1.0, tint=None, role=''):
-        put_(S, i, x, z, way, cell, size, tag, fl, 1, scale, tint, role)
-
-    def bed(cell, size, x, z, tint, by):
-        place('bed', x, fl, z, 'S', tint, np.array(by))
-        S.piece('bed', cell, size, 'S', 'bed', floor=1, at=(x, z))
-    with part('up_in_furniture'):
-        # the landing: the castle's library
-        for i in (3, 5):
-            own('bookshelf', i + .25 if i == 3 else 5.0, .73, 'S', (i, 0), (1, 1))
-        S.piece('bookshelf', (4, 0), floor=1)
-        f.armchair(S, (1, 4), 'E', fl, 1, off=(-.05, .02), turn=-15)
-        f.low_table(S, (2, 4), fl, 1, off=(.10, .15))
-        own('home_lectern', 5.55, 1.75, 'W', (5, 1), scale=.95)
-        own('home_potted_tree', 5.95, 4.9, 'S', (5, 4), scale=.9)
-        # the family's hall: a long table before the fire
-        place('fireplace', MX, fl, .92, 'S', scale=1.12)
-        S.piece('fireplace', (9, 0), (3, 1), floor=1)
-        for x in (9.55, 11.75):
-            own('home_dining_table', x, 3.45, 'S', None, scale=1.18)
-        S.piece('table', (8, 3), (5, 1), floor=1)
-        for i, x in enumerate((8.95, 9.95, 11.05, 12.05)):
-            for way, z, cz in (('S', 2.70, 2), ('N', 4.28, 4)):
-                place('chair', x, fl, z, {'S': 0, 'N': 180}[way] + R.uniform(-9, 9), (1.05, .82, .66))
-                S.piece('chair', (int(x), cz), (1, 1), way, 'seat', floor=1, at=(x, z))
-        own('home_armchair', 8.10, 3.45, 'E', (7, 3) if False else None, tint=(1.2, .55, .45), scale=1.05)
-        own('home_sideboard', 8.05, .80, 'S', (7, 0), (2, 1), tint=WARMER, scale=.92)
-        own('home_hutch', 12.75, .72, 'S', (12, 0), scale=1.0)
-        own('home_wine_rack', 13.85, .72, 'S', (13, 0), scale=.9)
-        # the study
-        own('bookshelf', 15.62, .74, 'S', (15, 0))
-        own('bookshelf', 17.25, .74, 'S', (16, 0), (2, 1))
-        own('home_globe', 18.75, .95, 'S', (18, 0), scale=1.05)
-        own('home_desk', 17.55, 3.05, 'S', (17, 2), (2, 2), scale=1.22)
-        place('home_armchair', 17.6, fl, 2.10, 'S', (1.2, .55, .45))
-        own('home_potted_tree', 19.85, .85, 'S', (19, 0), scale=.95)
-        own('home_armchair', 15.55, 5.15, 'E', (15, 5), tint=(.75, .95, .7), role='seat')
-        own('home_lectern', 19.6, 5.1, 'W', (19, 5), scale=.9)
-        f.chest(S, (16, 5), 'S', fl, 1, (.2, .1))
-        # the chapel in the tower
-        own('home_altar', 23.45, .98, 'S', (22, 0), (3, 1), scale=1.10)
-        own('floor_light', 21.65, .95, 'S', (21, 0), tag='candelabra')
-        own('floor_light', 25.15, .95, 'S', None)
-        for z, cz in ((3.05, 3), (4.55, 4)):
-            for x, cx in ((22.25, 22), (24.65, 24)):
-                own('fine_bench', x, z, 'N', (cx, cz), (1, 1), 'bench', scale=.88)
-        # the heir's room
-        bed((1, 6), (2, 2), 1.95, 6.95, (.70, .85, 1.25), (1.08, 1.02, 1.22))
-        own('home_nightstand', .85, 6.12, 'S', (0, 6))
-        own('home_wardrobe', 3.20, 6.14, 'S', (3, 6), tint=WARMER, scale=.96)
-        own('home_desk', .80, 9.35, 'E', (0, 9), scale=1.0)
-        f.chair(S, (1, 9), 'W', fl, 1, off=(.10, -.1))
-        own('bookshelf', .74, 10.95, 'E', (0, 10), (1, 1), scale=.92)
-        f.chest(S, (2, 8), 'S', fl, 1, (-.45, .12))
-        # the ruler's bedchamber
-        own('home_four_poster', 9.72, 6.98, 'S', None, scale=1.14)
-        bed((8, 6), (3, 2), 9.72, 6.98, (1.15, .35, .30), (1.36, 1.14, 1.42))
-        for x, cx in ((8.28, 7), (11.15, 11)):
-            own('home_nightstand', x, 6.12, 'S', (cx, 6))
-        f.chest(S, (9, 8), 'S', fl, 1, (.22, .20))
-        place('fireplace', A1 + .62, fl, 9.55, 'E', scale=.98)
-        S.piece('fireplace', (7, 9), (1, 1), 'E', floor=1)
-        own('home_armchair', 8.95, 10.45, 'N', (8, 10), tint=(1.2, .55, .45), role='seat')
-        own('home_wardrobe', 13.65, 6.16, 'S', (13, 6), tint=WARMER, scale=.98)
-        f.small_table(S, (12, 10), 'W', fl, 1, off=(.1, -.1), out=.72)
-        # the dressing room and the bath
-        place('fine_tub', 17.75, fl, 9.75, 'E', (2.6, 2.1, 1.7), np.array((2.3, 1.75, 2.0)))
-        lathe([(.0, .555), (.64, .555)], (17.75, fl, 9.75), M.cloth.tinted(.55, .78, .88), 16)
-        S.piece('tub', (17, 9), (2, 1), floor=1, at=(17.75, 9.75))
-        own('home_dress_form', 15.55, 7.28, 'S', (15, 7), scale=1.0)
-        own('home_wardrobe', 16.75, 7.14, 'S', (16, 7), tint=WARMER, scale=.96)
-        own('home_mirror', 17.95, 7.35, 'S', (17, 7), scale=1.0)
-        own('home_washstand', 19.15, 7.25, 'S', (19, 7), scale=.95)
-        own('home_folding_screen', 15.45, 10.0, 60, (15, 9), scale=1.0)
-        f.chest(S, (19, 10), 'W', fl, 1, (.1, 0))
-        own('home_potted_tree', 20.1, 9.0, 'S', None, scale=.9)
-        own('home_clothes_table', 15.6, 11.0, 'E', None, scale=.8)
-    with part('up_in_props'):
-        for x, z, w, d, tint, edge in ((4.1, 3.0, 3.6, 1.9, (.30, .42, .30), (.72, .56, .28)), (MX, 3.45, 6.1, 3.0, (.85, .20, .15), (.92, .66, .28)), (17.5, 3.6, 3.6, 2.6, (.22, .30, .50), (.80, .62, .30)),
-                                       (23.45, 3.35, 1.1, 4.2, (.85, .16, .12), (.92, .66, .28)), (2.6, 9.1, 2.6, 2.0, (.30, .44, .66), (.86, .80, .66)), (10.2, 9.55, 3.6, 2.5, (.80, .16, .14), (.92, .66, .28)), (17.8, 8.55, 2.6, 1.0, (.70, .86, .80), (.92, .88, .76))):
-            c.rug(x, z, w, d, U + .038, tint, edge)
-        for cell, size in (((3, 2), (3, 2)), ((23, 3), (1, 3)), ((2, 9), (2, 1)), ((10, 9), (2, 2))):
-            S.piece('carpet', cell, size, floor=1)
-        for x in (8.05, 12.85):
-            k.banner(x, U + 2.30, F + .05, .72, .95) if x < 9 else None
-        c.picture('x', F, 4.45, U + 1.42, .95, .62, M.canvas.tinted(1.3, 1.15, .85))
-        k.banner(A1 + .06, U + 2.28, 1.75, .74, 1.2, turn='E')
-        place('tapestry', A1 + .08, U + .95, 7.15, 'E', scale=.95)
-        place('portrait_man', 2.0, U + 1.45, B1 + .05, 'S', scale=.70)
-        k.banner(23.45, U + 2.30, F + .06, .9, .85)
-        place('tapestry', A3 + .08, U + .92, 5.25, 'E', scale=.92)
-        # what lies on the tables
-        for x, i in ((9.0, 'plate_chicken'), (9.75, 'candles'), (10.35, 'bread'), (10.75, 'platter_pig'), (11.35, 'candles'), (11.95, 'apples'), (12.45, 'cheese'), (8.75, 'goblet'), (12.6, 'jug')):
-            if i == 'candles':
-                c.candle(S, x, fl + .94, 3.45, 34)
-                for s in (-.14, .14):
-                    c.candle(None, x + s, fl + .94, 3.45, 0, .09)
-            else:
-                place(i, x, fl + .94, 3.45 + R.uniform(-.06, .06), R.uniform(0, 360))
-        for i, x in enumerate((8.95, 9.95, 11.05, 12.05)):
-            for z in (3.14, 3.78):
-                place('goblet', x + .22, fl + .94, z, i * 50)
-        place('books', 17.95, fl + .92, 3.05, 25)
-        place('flowers', 8.05, fl + 1.20, .82, 0)
-        place('cat', 8.35, fl + .03, 9.1, 40)
-        c.hearth_fire(S, MX, fl + .10, 1.10, .26, 520, (0, 0, 1))
-        c.hearth_fire(S, A1 + .80, fl + .09, 9.55, .24, 460, (1, 0, 0))
-        k.chandelier(S, MX, U + 2.62, 3.45, .75, 110, chain=.5)
-        for x, z, y, power in ((.85, 6.12, .60, 26), (8.28, 6.12, .60, 30), (11.15, 6.12, .60, 30), (2.6, 4.65, .44, 22), (17.05, 2.95, .92, 32), (.80, 9.05, .78, 24), (12.6, 10.4, .775, 24)):
-            c.candle(S, x, fl + y, z, power)
-        for ax, at, u, power in (('z', F, 4.15, 26), ('x', A2 + .03, 4.75, 26), ('z', F, 19.35, 24), ('z', B2 + .03, 18.55, 30), ('z', B1 + .03, 5.6, 24), ('x', A3 + .03, 2.15, 24), ('z', B1 + .03, 11.55, 22), ('x', A2 + .03, 7.35, 24)):
-            o.wall_lamp(S, ax, at, u, U + 1.55, power)
-        for x in (21.65, 25.15):
-            lamp('B', (x, U + 1.95, 1.1), 26, CANDLE, .12, note=False)
-        for x, z, power in ((3.9, 3.0, 130), (3.4, 8.8, 150), (10.4, 9.2, 160), (17.5, 3.4, 150), (17.8, 9.3, 160), (23.4, 3.6, 170), (10.5, 3.6, 110)):
-            fill(x, U + 2.2, z, power)
+    stairhead(S)
+    for room in (up_library, up_dining, up_study, up_chapel, up_heir, up_ruler, up_bath):
+        room(S)
     rooms = (('library', (1, 1, 5, 4)), ('dining_room', (7, 1, 13, 4)), ('study', (15, 1, 19, 5)), ('chapel', (21, 1, 24, 5)), ('bedroom', (1, 6, 5, 10)), ('royal_chambers', (7, 6, 13, 10)), ('bedroom', (15, 7, 19, 10)))
     for kind, cells in rooms:
         S.room(kind, cells, floor=1)

@@ -91,3 +91,9 @@
 **Tests at the end (29 Dec):** "We will do tests at the end. What's the next building to work on." So: no town or game tests per building; they come together at the end. The castle's two layouts were sent; its reference picture is awaited. Tavern still to do: bakes with clean_bake.py, then the town tests at the end.
 
 **Castle, new instruction (29 Dec):** "I want you to work only the castle shapes and interior decorations. Work towards a similar level of quality as my approved taverns and utilize the new interior decorations catalogue to make it look good. If you need to create assets, make sure they are added to the catalogue." So no reference picture is awaited. Built and shown the same day: `tools/world3d/sets/castle_stepped.py`. Waits for a yes.
+
+**castle_stepped (29 Dec):** "Missing top part wall on back. Gap on carpet. Otherwise it looks good. Show me more varieties." Both fixed. Two more shapes made the same day: `castle_towers` (two corner towers, gate house in the middle) and `castle_court` (small, L round a court, tall keep). They wait for a yes.
+
+**Handover (29 Dec):** "You can skip the 95% handover limit, do it at 98%".
+
+**Spells and weather (29 Dec):** that agent finished: branch `agent/effects-weather`, `docs/plans/world_rebuild/handover/effects_weather/HANDOVER.md` on it. Merges into this branch without conflicts (tried, not done). It also carries the paused oasis. Its note says the owner removed the `summon` spell: take it out of `stage_5.md` S5-22 when it is brought in.

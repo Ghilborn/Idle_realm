@@ -80,22 +80,29 @@ def specks(sid, plan='front'):
         light = pic[spots[..., 1], spots[..., 0]].astype(float).mean(1)  # (triangles, 3)
         middle, facing = at.mean(1), turn.mean(1)
         seen = facing @ np.array([.61, .5, .61]) > .05
-        for i in np.where(seen & (light.max(1) > 45))[0]:
+        for i in np.where(seen)[0]:
+            t = uv[i] * size - .5
+            lo, hi = np.floor(t.min(0) - 1).astype(int).clip(0), np.ceil(t.max(0) + 1).astype(int).clip(0, size - 1)
+            bright = pic[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1].max(-1) > 18
+            if not bright.any():
+                continue
             near = seen & (np.linalg.norm(middle - middle[i], axis=1) < 1.0)
             near[i] = False
             if near.sum() < 5:
                 continue
             usual = np.median(light[near], axis=0)
-            if usual.max() > 13:
+            whole = light[i].max() > 45 and usual.max() <= 13
+            if not whole and usual.max() > 5:
                 continue
-            t = uv[i] * size - .5
-            lo, hi = np.floor(t.min(0) - 1).astype(int).clip(0), np.ceil(t.max(0) + 1).astype(int).clip(0, size - 1)
             x, y = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
             e = np.roll(t, -1, 0) - t
             s = np.stack([e[k][0] * (y - t[k][1]) - e[k][1] * (x - t[k][0]) for k in range(3)]) / np.maximum(np.linalg.norm(e, axis=1), 1e-6)[:, None, None]
             inside = (s > -1.2).all(0) | (s < 1.2).all(0)
-            pic[y[inside], x[inside]] = usual
-            done += 1
+            if not whole:  # a quite dark wall: only the pixels that glow (the long edges of boards lie one pixel from a room's margin)
+                inside &= bright
+            if inside.any():
+                pic[y[inside], x[inside]] = usual
+                done += 1
     print(sid, plan, 'SPECKS %d' % done, flush=True)
     room_sun.keep(path, pic)
 

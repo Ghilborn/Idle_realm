@@ -14,6 +14,8 @@ Newer than `GUIDE.md` section 7 and `SETS.md`: where they differ, this page hold
 | Castle, stepped | `castle_stepped.py` | `buildings/castle_stepped.jpg` |
 | Castle, two corner towers | `castle_towers.py` | `buildings/castle_towers.jpg` |
 | Castle, small, round a court | `castle_court.py` | `buildings/castle_court.jpg` |
+| Farmhouse | `farmhouse_yard.py` | `buildings/farmhouse_yard.jpg` |
+| Barn | `barn_porch.py` | `buildings/barn_porch.jpg` |
 
 **Put your picture beside these before you show it.** If yours looks emptier, flatter, darker or more alike all over, it is not ready.
 
@@ -271,7 +273,7 @@ State of 29 December 2026. The words are the owner's.
 |---|---|
 | Manor | Needs subrooms, bed should be in a bedroom |
 | Villa | Needs subrooms. Separate bedroom |
-| Farmhouse (`farmhouse_yard.py`, version 1 approved 29 December; still to finish, part 10) | Needs subrooms; a really bad layout and decorations |
+| Farmhouse (`farmhouse_yard.py`, version 1 approved 29 December, finished 30 December) | Needs subrooms; a really bad layout and decorations |
 | Alchemist | Cauldron along walls. Too many repeating assets |
 | Tailor | Large display tables with clothes, spinning wheel |
 | Bowyer | Target is facing towards wall, needs display tables with bows, no melee weapons. Subroom for bedrooms |
@@ -324,7 +326,7 @@ The hero's tower and keep have two floors to walk in; the old plan said four and
 | Black patches where two walls or battlements cross | Two faces in the same plane | Move one by 0.014 |
 | A sliver of orange light at an outer corner | A gap between two outside faces | Let one run 0.3 further |
 | Orange light through the roof | Boards facing down were dropped | Put a closed face under the slates |
-| Orange specks on the roof at night | Room light in the margins of the stored light | `--clean` |
+| Orange specks on the roof at night | Room light in the margins of the stored light | `--clean` (since 30 December also the thin lines along the edges of boards on a dark gable) |
 | "MAX_MESH_SURFACES" at the import, stones missing | A part with more than 256 tints | `one_surface.py` (part of `build_set.py --bake` since 29 December) |
 | A model hangs through a wall | Scale over 1.1 in a corner | Make it smaller, look from outside too |
 | "wears more than one picture" | It uses the library's surfaces | `bring()` in place of `place()` |

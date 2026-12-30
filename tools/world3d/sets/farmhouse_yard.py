@@ -475,7 +475,7 @@ def upstairs(S):
 
 def make(plan, preview):
     S = Set('farmhouse_yard', W, D, 2, seed=23, storey=H, height=8.4, types=['farmhouse'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal = [XI + .9, .7, HZ]
     S.view = [6.0, .7, 4.0]
     S.solid = [list(r) for r in ('############', '#...#......#', '#...#......#', '#...#......#', '#...#......#', '#..........#', '#...########', '#...#       ', '#####       ')]

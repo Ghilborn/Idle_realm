@@ -113,3 +113,7 @@
 **Barn (29 Dec, evening):** "Yes, make the barn next". While it was made: "Make sure stalls are big enough for the horse model" (the model stands 2.6 m long, 2.7 m walking, .6 wide and 2.0 high at the largest breed; the stalls are 3.5 deep and 2.2 wide).
 
 **Barn approved, and all other buildings overnight (29 Dec, night, version 1, `barn_porch`):** "The barn is a yes. For the morning, keep working on all other building types. You are going good with the current building.md rules so keep that standard. I want to see a new version of every building type to review and approve for baking." (So for this night the wait for a yes between two buildings is lifted; each still needs its own yes before its final light.)
+
+**No new kit (29 Dec, night):** "Make sure you are using the existing 3d buildings, I don't think you need to rebuild all the kit". "But I already have a kit like that". "Please confirm you not building a new kit from scratch". (Confirmed to the owner: new buildings are made from the approved farmhouse, barn, tavern and castle parts through `setkit/again.py`; a new piece only when nothing fits.)
+
+**The catalogue (29 Dec, night):** "Is the furniture list separate from the catalogue?" (No: `assets/INTERIOR.md` is the one list. Always call it the catalogue when talking to the owner.)

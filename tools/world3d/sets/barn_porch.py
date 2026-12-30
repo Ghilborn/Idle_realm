@@ -32,6 +32,7 @@ RZ, TOP, FOOT = 3.5, 7.75, 3.16
 WTOP, HALF = 6.65, 2.98
 GZ = 10.02
 HAY = M.hay.tinted(1.12, .96, .66)
+BACK, BX = '--plan=back' in sys.argv, 9.42   # the street is to the north: a plank door beside the workbench; the great doors are the way to the fields
 STALL, Z1, Z2 = 3.78, 2.52, 4.74        # the stalls: 3.5 deep and 2.2 wide, for a horse 2.6 long (the destrier, walking 2.7)
 STONE = M.fieldstone.tinted(1.42, 1.27, 1.06)
 main = lambda z: TOP - abs(z - RZ) * (TOP - FOOT) / 3.98
@@ -68,15 +69,26 @@ def earth(S):
 def frame(S):
     with part('in_walls'):
         for ax, a, b, posts in (('x', 0, ZB, (.12, 2.42, 4.62, 6.85)), ('z', 0, W, (.2, 4.0, 9.0, 12.85))):
-            k.face(ax, F, a, b, 0, .52, STONE.tinted(1.05, .92, .76), (.44, .24), .04)
-            board_wall(ax, F - .02, a, b, .50, H - .05, INNER, posts=posts, rails=(.56, 1.95))
+            door = BACK and ax == 'z'
+            for p, q in ((a, BX - .50), (BX + .50, b)) if door else ((a, b),):
+                k.face(ax, F, p, q, 0, .52, STONE.tinted(1.05, .92, .76), (.44, .24), .04)
+                board_wall(ax, F - .02, p, q, .50, H - .05, INNER, posts=[u for u in posts if p < u < q and not (door and abs(u - BX) < .7)], rails=(.56, 1.95))
+            if door:
+                board_wall(ax, F - .02, BX - .50, BX + .50, 2.10, H - .05, INNER, posts=(), rails=())
+                for u in (BX - .53, BX + .53):
+                    beam((u, 0, F), (u, 2.12, F), .16, .22, M.beam, sag=0)
+                beam((BX - .70, 2.16, F), (BX + .70, 2.16, F), .24, .17, M.beam, sag=0)
+                flat([(BX - .5, .005, F + .1), (BX + .5, .005, F + .1), (BX + .5, .005, -.05), (BX - .5, .005, -.05)], M.dirt.tinted(.8, .7, .6))
             pts = (((F, H, a), (F, H, b)) if ax == 'x' else ((a, H, F), (b, H, F)))
             beam(*pts, .30, .24, M.beam)
         for z in (2.42, 4.62):
             beam((F + .1, 2.25, z), (F + .75, H - .1, z), .12, .13, M.beam)
         # light through the gaps between the boards
-        for u, y in ((10.02, 1.2), (11.42, 2.2), (12.35, 1.15)):
+        for u, y in ((10.12, 1.2), (11.42, 2.2), (12.35, 1.15)) if BACK else ((10.02, 1.2), (11.42, 2.2), (12.35, 1.15)):
             flat([(u, y, F + .05), (u + .035, y, F + .05), (u + .035, y + .62, F + .05), (u, y + .62, F + .05)], glow('B', level=.35, tint=(1.0, .86, .62)))
+    if BACK:
+        with part('in_street_door'):                    # (the game opens it)
+            door_leaf(BX - .47, .03, F - .10, .94, 2.06, OLD)
     with part('in_beams'):
         for x in (4.0, 9.0):                         # (whole beams over the floor would hide the horses and the ladder)
             beam((x, H - .06, F), (x, H - .06, F + 1.0), .20, .24, M.beam, sag=0), beam((x, 2.30, F + .12), (x, H - .16, F + .85), .13, .14, M.beam)
@@ -160,7 +172,7 @@ def work(S):
         S.piece('cart', (11, 5), (2, 1), 'W')
         plough(8.55, 3.95, 12)
         S.piece('plough', (7, 3), (2, 1), 'S')
-        place('home_grindstone', 9.30, 0, 1.30, 'E', scale=1.05)
+        place('home_grindstone', *((9.35, 0, 6.3) if BACK else (9.30, 0, 1.30)), 'E', scale=1.05)
         place('home_plank_stack', 9.95, 0, 5.92, 'S', scale=.98)
         S.piece('planks', (9, 5), (2, 1), 'N')
         f.barrel(S, at=(11.18, 6.36), plan=False)
@@ -179,9 +191,9 @@ def work(S):
         lathe([(.62, 0), (.50, .10), (.30, .24), (.10, .34), (0, .36)], (5.05, 0, 4.72), gold, 13, squash=.9)
         tube([(5.35, .03, 5.45), (6.35, .03, 5.72)], .022, M.oak, 5), tube([(6.36, .03, 5.72), (6.46, .035, 5.66)], .010, M.rope, 3), tube([(6.47, .035, 5.66), (6.80, .035, 5.36)], .032, M.oak.tinted(.8, .7, .6), 5)
         S.piece('grain', (4, 4), (2, 1), 'E')
-        place('fine_broom', 9.62, 0, .52, 0)
+        place('fine_broom', 8.62 if BACK else 9.62, 0, .52, 0)
         c.lantern(S, DX, 1.70, 2.02, 300, 1.35, group='A', hang=.50)
-        o.wall_lamp(S, 'z', F, 9.35, 1.95, 34), o.wall_lamp(S, 'x', F + .1, 4.62, 2.25, 34)
+        o.wall_lamp(S, 'z', F, 9.42 if BACK else 9.35, 2.42 if BACK else 1.95, 34), o.wall_lamp(S, 'x', F + .1, 4.62, 2.25, 34)
         c.lantern(S, QX, H - 1.0, 1.18, 40, 1.1, hang=.70), c.lantern(S, PX + .32, 1.52, 1.98, 40, 1.0, hang=.18, note=False)
         c.candle(S, 11.15, .96, .62, 18)
         for x, z, power in ((1.9, 3.4, 150), (6.4, 4.4, 170), (11.0, 3.6, 170), (6.6, 8.0, 110), (6.0, 1.9, 60)):
@@ -216,7 +228,7 @@ def front(S):
         beam((DX - 2.0, 3.16, GZ + .05), (DX + 2.0, 3.16, GZ + .05), .30, .28, M.beam)
         bring('sn_horseshoes', DX, 3.32, GZ + .20, 0, 1.15)
         c.lantern(S, DX - 2.10, 1.95, D + .32, 78, 1.3, hang=.35), c.lantern(S, DX + 2.10, 1.95, D + .32, 78, 1.3, hang=.35, note=False)
-    with part('front_door'):
+    with part('front_wall' if BACK else 'front_door'):
         great_door(DX - 1.58, DX + 1.58, GZ - .02, 3.02)
 
 
@@ -296,12 +308,15 @@ def make(plan, preview):
     S.focal = [DX, 1.6, 2.2]
     S.view = [6.5, .8, 5.0]
     S.solid = [list(r) for r in ('#############',) + ('#...........#',) * 5 + ('####.....####', '    #...#    ', '    #...#    ', '    #####    ')]
-    S.set_door(6, 9, (6, 8))
+    if BACK:
+        S.set_door(9, 0, (9, 1))
+    else:
+        S.set_door(6, 9, (6, 8))
     S.room('animal_pens', (1, 1, 4, 5))
     S.room('threshing_floor', 'auto', public=True)
     for step in (earth, frame, loft, animals, work, front, yard, roofs):
         step(S)
-    S.spill((DX, .6, 9.6), 5.5)
+    S.spill((BX, .6, .5) if BACK else (DX, .6, 9.6), 5.5)
     sun()
     return S
 

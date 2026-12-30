@@ -2150,7 +2150,7 @@
  "S3-16": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:56",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-29 01:56",
@@ -2163,13 +2163,25 @@
    [
     "2026-12-29 01:56",
     "given back: Left as noted"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of board_shack, lane_house, hill_manor. No final light, back plan or engine look yet."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-17": {
   "state": "open",
   "by": "",
-  "since": "2026-12-27 18:14",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-27 18:14",
@@ -2182,6 +2194,18 @@
    [
     "2026-12-27 18:14",
     "given back: work paused by the owner, see the note"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of garden_villa."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
@@ -2231,7 +2255,7 @@
  "S3-19": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-27 06:49",
@@ -2268,13 +2292,25 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of smithy_hatch, store_wares in the finished look."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-20": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2287,13 +2323,25 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of brew_gable, cloth_gable."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-21": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:28",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2330,13 +2378,25 @@
    [
     "2026-12-29 21:28",
     "given back: Not approved, still to be made in the finished look"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of coin_house, barrack_yard, jail_block."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-22": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2349,13 +2409,25 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of bow_gable, timber_yard."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-23": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2368,13 +2440,25 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of larder_stall, fish_hatch, ship_slip."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-25": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:19",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2399,13 +2483,25 @@
    [
     "2026-12-29 21:19",
     "given back: Jeweler removed; scribe, hospital and parlour house still to be made"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of quill_house, heal_house, dance_hall."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-26": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:28",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2442,13 +2538,25 @@
    [
     "2026-12-29 21:28",
     "given back: Not approved, still to be made in the finished look"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of stables_yard, warehouse_hoist, trader_yard, sack_store."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-28": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2461,13 +2569,25 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of sword_hall, star_library, arrow_lodge."
+   ],
+   [
+    "2026-12-30 01:57",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-29": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:28",
+  "since": "2026-12-30 01:57",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2504,13 +2624,25 @@
    [
     "2026-12-29 21:28",
     "given back: Not approved, still to be made in the finished look"
+   ],
+   [
+    "2026-12-30 01:57",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:57",
+    "Night of 29 Dec: version 1 of light_temple."
+   ],
+   [
+    "2026-12-30 01:58",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },
  "S3-30": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 22:25",
+  "since": "2026-12-30 01:58",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2559,6 +2691,18 @@
    [
     "2026-12-29 22:25",
     "given back: stays open for the end tests; the barn waits for the owner's yes"
+   ],
+   [
+    "2026-12-30 01:58",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:58",
+    "Farmhouse and barn approved by the owner (29 Dec); final light of the farmhouse running. Version 1 of tool_shed waits for a yes."
+   ],
+   [
+    "2026-12-30 01:58",
+    "given back: Farmhouse and barn approved, being finished; shed waits for the owner"
    ]
   ]
  },
@@ -2595,7 +2739,7 @@
  "S3-36": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:28",
+  "since": "2026-12-30 01:58",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2632,6 +2776,18 @@
    [
     "2026-12-29 21:28",
     "given back: Not approved, still to be made in the finished look"
+   ],
+   [
+    "2026-12-30 01:58",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 01:58",
+    "Night of 29 Dec: version 1 of open_pit."
+   ],
+   [
+    "2026-12-30 01:58",
+    "given back: Version 1 waits for the owner's yes"
    ]
   ]
  },

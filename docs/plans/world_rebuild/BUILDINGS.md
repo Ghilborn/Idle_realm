@@ -295,7 +295,27 @@ State of 29 December 2026. The words are the owner's.
 | Fighting pit | An open air pit with fences, no house |
 | Smithy, general store | Made again in the finished look; words of 28 December in `handover/2026-12-27/OWNER_ANSWERS.md` |
 
-**Only the taverns, the castles, the farmhouse and the barn (`barn_porch.py`) are approved** (the owner, 29 December, evening: "Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time."). An older yes to one of the others no longer counts. The owner picks which comes next: ask. (Night of 29 December: all other types are made one after the other, a picture of each waits for the morning; none gets its final light before its own yes.)
+**Only the taverns, the castles, the farmhouse and the barn (`barn_porch.py`) are approved** (the owner, 29 December, evening: "Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time."). An older yes to one of the others no longer counts. The owner picks which comes next: ask. (In the night of 29 December the owner lifted the wait between two buildings: every remaining type got a version 1. **All of these wait for their own yes**; none has its final light, a back plan, or was seen in the engine.)
+
+| Waits for the owner's yes | Script |
+|---|---|
+| Stables | `stables_yard` |
+| Warehouse, storehouse | `warehouse_hoist`, `sack_store` |
+| Trader yard | `trader_yard` |
+| General store, provisioner, fishmonger | `store_wares`, `larder_stall`, `fish_hatch` |
+| Smithy, carpenter, bowyer, shipwright | `smithy_hatch`, `timber_yard`, `bow_gable`, `ship_slip` |
+| Tailor, alchemist, scribe | `cloth_gable`, `brew_gable`, `quill_house` |
+| Jail, barracks | `jail_block`, `barrack_yard` |
+| Hospital, bank, temple | `heal_house`, `coin_house`, `light_temple` |
+| Brothel, fighting pit | `dance_hall`, `open_pit` |
+| Warriors', mages', rangers' guild | `sword_hall`, `star_library`, `arrow_lodge` |
+| Shack, town house, villa, manor | `board_shack`, `lane_house`, `garden_villa`, `hill_manor` |
+| Hero's cottage, log cabin, stone house, villa, tower, keep | `home_cottage`, `home_log_cabin`, `home_stone_house`, `home_villa`, `home_tower`, `home_keep` |
+| Shed | `tool_shed` |
+
+The hero's tower and keep have two floors to walk in; the old plan said four and three. The parts outside above them are only seen from the street.
+
+**No new kit** (the owner, 29 December: "I already have a kit like that"). `setkit/again.py` draws a new house from the approved farmhouse, barn, tavern and castle parts: `House` (walls, floors, stair, roofs, upper rooms, windows) and `Fort` (cut stone, battlements). Start from the set nearest to what you need and change its plan.
 
 ## 12. Mistakes already made
 

@@ -177,8 +177,48 @@ static func spec_for(spell_id: String, opts: Dictionary = {}) -> Dictionary:
 	return out
 
 
+## What the 2D game calls an effect (SpellFx) -> the spell of spells3d.json that shows it. What is missing here stays as it was drawn.
+const SHOWN := {
+	"bolt": "bolt", "lich_bolt": "lich_bolt", "venom_bolt": "venom_bolt", "corrupted_bolt": "corrupted_bolt",
+	"crimson_hex_bolt": "corrupted_bolt", "void_hex_bolt": "void_hex_bolt", "strike": "lightning_bolt", "chain": "chain_lightning",
+	"pillar": "flamestroke", "wave": "knock_back", "nova": "frost_nova", "bubble": "mage_armour", "wall": "flame_wall", "heal": "heal",
+	"cloud": "poison"}
+static var here: CombatFx  # the layer of the running 3D view, else null
+
+
+## A spell cast in the game: places in 2D pixels as SpellFx.spawn has them. False = not shown in 3D, draw it as before.
+static func cast(kind: String, from: Vector2, to: Array, color: Color) -> bool:
+	if not is_instance_valid(here) or here.view == null or not SHOWN.has(kind):
+		return false
+	here._cast(kind, from, to, color)
+	return true
+
+
+func _cast(kind: String, from: Vector2, to: Array, color: Color) -> void:
+	var id: String = SHOWN[kind]
+	if kind == "cloud" and color.g < color.b:
+		id = "hex"
+	if kind == "bubble":  # (a child of the hero: it goes where he goes, as long as the spell lasts)
+		spawn_spell(id, view.place_of(hero), view.place_of(hero), {"life": float(to[0]), "follow_fn": func() -> Vector3: return view.place_of(hero) if is_instance_valid(hero) else Vector3.ZERO})
+		return
+	var hand := _stand(from) + Vector3(0.0, 1.1, 0.0)
+	var spots := to.filter(func(p: Variant) -> bool: return p is Vector2)
+	if spots.is_empty():  # round the caster
+		spawn_spell(id, _stand(from), _stand(from), {"radius": float(to[0])} if kind == "nova" and not to.is_empty() else {})
+	for p: Vector2 in spots:
+		var target := _stand(p)
+		var more := {"life": float(to[-1]), "scorch_life": 0.0} if kind == "wall" else {}
+		spawn_spell(id, hand, target + Vector3(0.0, 0.8 if id.ends_with("bolt") and kind != "strike" else 0.0, 0.0), more)
+
+
+func _stand(px: Vector2) -> Vector3:
+	var p := Iso3D.from_px(px, view.zero)
+	return Vector3(p.x, _ground_y(p.x, p.z), p.z)
+
+
 func setup(the_view: World3DView) -> void:
 	super.setup(the_view)
+	here = self
 	if world != null and world.generator != null:
 		world_seed = int(world.generator.world_seed)
 
@@ -191,6 +231,8 @@ func setup_standalone(light_grid: LightGrid, height_fn: Callable = Callable(), s
 
 
 func _exit_tree() -> void:
+	if here == self:
+		here = null
 	clear_effects()
 
 

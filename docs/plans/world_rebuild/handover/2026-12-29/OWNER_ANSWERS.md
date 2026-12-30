@@ -97,3 +97,5 @@
 **Handover (29 Dec):** "You can skip the 95% handover limit, do it at 98%".
 
 **Spells and weather (29 Dec):** that agent finished: branch `agent/effects-weather`, `docs/plans/world_rebuild/handover/effects_weather/HANDOVER.md` on it. Merges into this branch without conflicts (tried, not done). It also carries the paused oasis. Its note says the owner removed the `summon` spell: take it out of `stage_5.md` S5-22 when it is brought in.
+
+**The three castles (29 Dec):** "Castle looks approved". **Spells, weather, swamp cave:** "yes bring in spells weather and swamp" (merged the same day; the oasis stays on hold). **Building guide:** "add a new .Md for building creation that outlines how to get new buildings and their interior to match the quality you are building them at. Make sure to note where the catalogue is and that all new assets created for buildings needs to be added to it. A new agent should be able to take over": `BUILDINGS.md`.

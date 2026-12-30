@@ -25,6 +25,8 @@ const ISO_CELL_RY := 22.627417
 static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: Color) -> SpellFx:
 	if parent == null or FloatingText.muted:
 		return null
+	if CombatFx.cast(kind, from, to, color):
+		return null
 	from.y -= Walker.lift_at(parent, from)
 	to = to.map(func(at: Variant) -> Variant: return (at as Vector2) - Vector2(0.0, Walker.lift_at(parent, at)) if at is Vector2 else at)
 	var f := SpellFx.new()

@@ -16,6 +16,7 @@ const LAYERS := [
 	["Mountains3D", "res://scripts/world3d/mountains_3d.gd"],  # (first: the ground asks it how high its ledges lie)
 	["Ground3D", "res://scripts/world3d/ground_3d.gd"],
 	["Cave3D", "res://scripts/world3d/cave_3d.gd"],
+	["SwampCave", "res://scripts/world3d/swamp_cave_layer.gd"],
 	["Crypt3D", "res://scripts/world3d/crypt_3d.gd"],
 	["Water3D", "res://scripts/world3d/water_3d.gd"],
 	["RockLayer", "res://scripts/world3d/rock_layer.gd"],
@@ -32,6 +33,7 @@ const LAYERS := [
 	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],
 	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],
 	["Weather3D", "res://scripts/world3d/weather_3d.gd"],
+	["CombatFx", "res://scripts/world3d/combat_fx.gd"],
 ]
 ## The game's day starts at dawn: share of the day -> hour on the clock (evening ends at 20, the short night runs to dawn).
 const DAWN := 5.5

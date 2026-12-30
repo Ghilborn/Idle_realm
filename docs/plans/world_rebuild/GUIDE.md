@@ -465,6 +465,8 @@ Even daylight on everything; rooms filled by placement rules; voxel ground under
 
 ## 7. The set recipe
 
+**Newer: `BUILDINGS.md`** (29 December 2026). It holds the owner's latest rules and the way the approved taverns and castles were made. Where the two differ, it wins.
+
 Follow this for every set in `SETS.md`. The worked example is `tools/world3d/sets/tavern_hearth.py` (task S1-05).
 
 1. **Read the brief** in `SETS.md` and the type's entry in `data/settlement/building_types.json` (rooms, furniture, stations, roles).

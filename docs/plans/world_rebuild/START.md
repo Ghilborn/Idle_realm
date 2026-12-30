@@ -17,6 +17,7 @@ Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings
 | `BOARD.md` | The board as a page to look at. Made by `board.py`; never edit it | To see where the project stands |
 | `GUIDE.md` | Rules, design, file formats, recipes, checks, fixes | By section, see part 3 below |
 | `stages/stage_1.md` to `stage_5.md` | All tasks, step by step | Not needed when you have claimed a task: `board.py show S1-04` prints it. Read the top of a stage file when planning the stage |
+| `BUILDINGS.md` | **How to make a building, outside and inside, at the approved quality**: the owner's rules, the catalogue, the steps, the checks, what is still to be made | Before you make or change any building |
 | `SETS.md` | Every building: size, main light, plan, what makes it special; lots; buildings that were dropped | When you make a building, place buildings or change lots |
 | `MODELS.md` | The owner's 91 finished models with size, settings and use; models still wanted | Before you model any furniture, station, prop or plant yourself |
 | `assets/INTERIOR.md` | **Every piece there is for inside a building**, with pictures (`sheet_*.jpg`), and which of two alike to use. `python tools/world3d/asset_list.py --find "bed"` searches it | Before you furnish anything or make any new piece (the owner's rule) |

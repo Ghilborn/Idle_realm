@@ -1,5 +1,7 @@
 # The building sets
 
+**How to make one: `BUILDINGS.md`**, which also lists what is approved and what is still to be made.
+
 **Since 2026-12-25 the owner's mix holds (`GUIDE.md` 12).** Finished sets are only: the taverns and inns, `villa_*`, `castle`, the three guilds, `temple`, and in the desert `desert_tavern`, `desert_temple`, `desert_villa`. **Every other row below is a brief for the kit:** its size goes into the table of lots (S3-01), its focus and "what makes it special" into how the generator furnishes the type (S3-37). Its name is then only a name in this list, not a set.
 
 The furniture, stations and decoration come from the owner's models first (`MODELS.md`). Each building has one bright focal light. Read `GUIDE.md` sections 5.1, 6 and 7 before making one.
@@ -59,6 +61,9 @@ All of them, also the desert tavern: a small store room for casks and boxes, a b
 | `villa_terrace` | 13 x 11 | 2 | Chandelier (B) | Raised terrace with balustrade at the street | Long table laid for guests | S3-17 |
 | `manor_hall` | 18 x 13 | 2 | Great fireplace (A) | Hall 10 x 10 in the middle, two wings | Portraits, antlers, a carpet running to the fire | S3-16 |
 | `manor_moat` | 17 x 14 | 2 | Chandelier (B) | Corner turrets, small bridge over a dry ditch | Armour on stands, tall windows with moon shafts | S3-16 |
+| `castle_stepped` | 26 x 18 (328 cells) | 2 | Throne (B), two fire bowls (A) | Approved 2026-12-29. Falls in steps from a tower at the back corner to a low gate house | 8 rooms below, 7 above | S3-18 |
+| `castle_towers` | 26 x 18 (T, 366 cells) | 2 | The same | Approved 2026-12-29. Two corner towers, the gate house stands out in the middle between two courts | 8 rooms below, 8 above | S3-18 |
+| `castle_court` | 21 x 18 (L, 246 cells) | 2 | The same | Approved 2026-12-29. The small one: a paved court to the street, a tall keep | 5 rooms below, 5 above | S3-18 |
 | `castle` | 26 x 20 | 2 | Throne between two fire bowls (A) | Gatehouse, great hall 12 x 10, throne room 10 x 10, treasury, kitchen, barracks room; royal chambers above; cells below; four round towers | Red carpet from the gate to the throne, light falls in shafts, banners move | S3-18 |
 
 ### Trades

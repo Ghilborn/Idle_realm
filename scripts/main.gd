@@ -357,6 +357,8 @@ func _ready() -> void:
 		call_deferred("_demo_boss")
 	elif _user_arg("demo") == "bog_witch":
 		call_deferred("_demo_bog_witch")
+	elif _user_arg("demo") == "spells":
+		_demo_spells()
 	elif _user_arg("demo") == "crimson_wendigo":
 		call_deferred("_demo_crimson_wendigo")
 	elif _user_arg("start") == "wendigo_boss":
@@ -655,6 +657,7 @@ func _loading_done() -> void:
 ##   --start=camp          ...or at a location: cemetery, fort, camp, swamp_grotto, corrupted_oasis
 ##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave[:level], mine[:level], bog_cave[:level], bog_boss, corrupted_cave[:level], wendigo_boss
 ##   --demo=boss           start a boss event at once (to see the banner)
+##   --demo=spells         every spell effect in turn round the hero, one in 1.5 s, as a cast in play makes them (after 3 s)
 ##   --demo=bog_witch      jump to bog_cave floor 3 and start the Bog Witch boss fight immediately
 ##   --demo=crimson_wendigo jump to corrupted_oasis floor 3 and start the Crimson Wendigo boss fight immediately
 ##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
@@ -1707,6 +1710,20 @@ func _place_monsters(kinds: PackedStringArray) -> void:
 			spawner.adopt(m, "dev_monster_%d" % n)
 			n += 1
 			break
+
+
+## Developer option --demo=spells.
+func _demo_spells() -> void:
+	await get_tree().create_timer(3.0).timeout
+	for kind: String in ["bolt", "strike", "pillar", "chain", "wave", "nova", "bubble", "wall", "heal", "cloud"]:
+		var foe := hero.position + Vector2(-150, 40)
+		var to: Array = {"bolt": [foe], "strike": [foe], "pillar": [foe], "chain": [foe, foe + Vector2(90, 60)], "wave": [3.0], "nova": [3.0], "bubble": [1.4],
+			"wall": [foe, foe + Vector2(32, 16), foe + Vector2(64, 32), 1.4], "cloud": [foe, 1.4]}.get(kind, [])
+		if kind == "bubble":
+			SpellFx.spawn(hero, kind, Vector2.ZERO, to, Color("7fb8ff"))
+		else:
+			SpellFx.spawn(world, kind, hero.position, to, Color("5fd04a"))
+		await get_tree().create_timer(1.5).timeout
 
 
 ## Developer option --demo=bog_witch: jumps to floor 3 of `bog_cave` and starts the Bog Witch boss

@@ -1280,10 +1280,12 @@ func build_swamp_cave_portal(grid: LightGrid, kind: String = "entrance", seed_va
 ## Builds a COMPLETE 3D multi-room Swamp Cave level directly from any real `Dungeons` `bog_cave` layout!
 ## Renders interconnected rooms, wide mud corridors, bog pools, crooked boardwalks, cutaway mossy `mk_*` walls,
 ## mossy stalagmites, glowing emerald/cyan/violet mushroom clusters, Blair Witch racks, braziers, L1 Entrance, and Up/Down portals.
-func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7) -> Dictionary:
+## `at` = where the level's own corner (its first floor cell less 3) lies in the 3D world, `chests` = false when the game draws its own.
+func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7, at := Vector2.ZERO, chests := true) -> Dictionary:
 	var root := Node3D.new()
 	var lvl := int(lay.get("level", 1))
 	root.name = "SwampCaveLayout_L%d" % lvl
+	root.position = Vector3(at.x, 0.0, at.y)
 	add_child(root)
 
 	var lights: Array[Dictionary] = []
@@ -1591,7 +1593,8 @@ func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7
 				first_chest_w = cpos
 				has_chest_w = true
 			var sc_ch := 1.48 if is_boss_ch else 1.24
-			rock_specs.append(["st_chest", false, cpos, Vector3(0, 45.0, 0), Vector3.ONE * sc_ch, chest_mat, 0.0])
+			if chests:
+				rock_specs.append(["st_chest", false, cpos, Vector3(0, 45.0, 0), Vector3.ONE * sc_ch, chest_mat, 0.0])
 			# Flanking wax candle + subtle warm golden treasure aura so dead-end chests read clearly in close-up & overview!
 			var cand_pos := cpos + Vector3(-0.78, 0.0, 0.42)
 			rock_specs.append(["cr_candle_cluster", false, cand_pos, Vector3(0, 28, 0), Vector3.ONE * 1.12, bog_candles_mat, 0.0])
@@ -1668,7 +1671,7 @@ func build_swamp_cave_layout(grid: LightGrid, lay: Dictionary, seed_val: int = 7
 			var ls: Array = light_candidates[li]
 			var lid := -1
 			if grid != null:
-				lid = grid.add(ls[0], ls[1], float(ls[2]), float(ls[3]), 0.92)
+				lid = grid.add((ls[0] as Vector2) + at, ls[1], float(ls[2]), float(ls[3]), 0.92)
 			lights.append({
 				"id": lid, "base_color": ls[1], "mode": ls[4], "speed": 1.2,
 				"dice": _det_float(["bog_ly", lvl, li]),

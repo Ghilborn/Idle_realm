@@ -477,7 +477,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 	if not Dungeons.is_dungeon(corner):
 		return true
 	var lay := _cave_layout_for(chunk)
-	if lay.is_empty():
+	if lay.is_empty() or SwampCaveLayer.is_here(lay):
 		return true
 	var style_key := style_key_for(lay)
 	var snap := snapshot_chunk(lay, chunk, world.chunk_size)

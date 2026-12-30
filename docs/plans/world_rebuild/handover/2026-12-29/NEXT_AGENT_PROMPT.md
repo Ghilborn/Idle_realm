@@ -8,8 +8,9 @@ Work in the worktree A:/IdleRealm_w3lights (branch w3-lights, pushed with: git p
 Read first, in this order:
 1. docs/plans/world_rebuild/handover/2026-12-29/HANDOVER.md ("Newest state" first) and OWNER_ANSWERS.md beside it
 2. docs/plans/world_rebuild/handover/2026-12-27/OWNER_ANSWERS.md
-3. docs/plans/world_rebuild/START.md, part 2, and docs/plans/world_rebuild/BOARD.md
-4. CLAUDE.md
+3. docs/plans/world_rebuild/BUILDINGS.md: how to make a building at the quality I approve, where the catalogue is, what is still to be made
+4. docs/plans/world_rebuild/START.md, part 2, and docs/plans/world_rebuild/BOARD.md
+5. CLAUDE.md
 
 Then check git status and git log against the hand-over before you change anything: some commits may be on this PC only, because I have not approved them yet.
 
@@ -25,5 +26,5 @@ Rules:
 - Show me one building at a time, as one 1080x1920 picture (street, ground floor, upstairs), in the finished look of my approved taverns; go on only after my yes. Never a PDF or a text file. Give an honest score, the biggest weakness, and say plainly what you have not tested.
 - Check my usage as you go and tell me when it runs short. Keep slow commands short.
 
-Work only on the castle until I approve it (castle_stepped). New pieces come from the asset list first; anything new goes into it. Tests come at the very end. After the castle, ask me which building is next.
+The three castles are approved: finish them first (BUILDINGS.md part 10; the hand-over says how far they are). New pieces come from the asset list first; anything new goes into it. Tests come at the very end. Then ask me which building is next.
 ```

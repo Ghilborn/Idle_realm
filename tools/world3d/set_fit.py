@@ -5,7 +5,7 @@
 
 OPEN: two rooms that the plan keeps apart run into each other between the drawn walls. DOOR: something stands in a doorway or right before it.
 STAIR: something stands on the stair or where one steps on or off. WALL: something sticks in a wall. CLASH: two things on the floor stand in each other.
-AIR: a broom, a ladder, a tool that leans, and no wall there. PET: cats and dogs are not wanted (the owner, 30 December). Exit code 1 for any of them."""
+AIR: a broom, a ladder, a tool that leans, and no wall there. HANG: something high up with no wall behind it and nothing under it, or above the walls' top. PET: cats and dogs are not wanted (the owner, 30 December). Exit code 1 for any of them."""
 import json, math, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -127,6 +127,20 @@ def main():
                     bad.append('AIR floor %d: %s (%s) %.2f from a wall' % (n, what, at, m))
             if what in ('cat', 'dog') or what.startswith(('cat_', 'dog_')):
                 bad.append('PET floor %d: %s (%s)' % (n, what, at))
+        # HANG
+        A = [(what or fn, src + ':%d' % line, lo, hi, fn) for part, fn, what, src, line, lo, hi in fit['things'] if part.startswith(('up_in_f', 'up_in_p') if n else ('in_f', 'in_p')) and part not in ('in_floor', 'in_preview')]
+        top = max([s[6] for s in slabs], default=2.4)
+        edge = lambda x, z: not there(math.floor(x), math.floor(z)) or not all(there(math.floor(x + i), math.floor(z + j)) for i in (-.62, 0, .62) for j in (-.62, 0, .62))
+        for what, at, lo, hi, fn in A:
+            if fn in FLAT or what in ('chandelier', 'herbs', 'floor_light') or (fn in RAW and what == fn) or hi[1] < h0 + .1 or lo[1] > h0 + up + 1.5:
+                continue
+            if hi[1] > h0 + max(top, 2.3) + .12 and lo[1] > h0 + 1.2:
+                bad.append('HANG floor %d: %s (%s) above the walls, %.2f' % (n, what, at, hi[1] - h0))
+            elif lo[1] > h0 + .25:
+                near = min((max(lo[0] - x1, x0 - hi[0], 0) + max(lo[2] - z1, z0 - hi[2], 0) for x0, z0, x1, z1 in rect), default=9) < .15 or any(edge(x, z) for x in (lo[0], hi[0]) for z in (lo[2], hi[2]))
+                on = any(l is not lo and l[1] < lo[1] - .005 and h[1] > lo[1] - .14 and over(lo, hi, (l[0], l[2], h[0], h[2])) > -.04 for _, _, l, h, _ in A)
+                if not near and not on:
+                    bad.append('HANG floor %d: %s (%s) %.2f up in the air' % (n, what, at, lo[1] - h0))
     print('\n'.join(sorted(set(bad))))
     print('FIT', 'FAIL %s: %d' % (sid, len(set(bad))) if bad else 'PASS ' + sid)
     sys.exit(bool(bad))

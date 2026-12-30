@@ -105,6 +105,7 @@ def frame(S):
         # the tack room's walls, as high as a man reaches
         for ax, at, a, b, gaps in (('x', XW, F, 5.46, ()), ('z', 5.72, F, XW, ((2.02, 2.98, 0, 2.06),))):
             log_wall(ax, at, a, b, 0, H - .06, fa.LOG.tinted(.96, .72, .52), gaps=gaps, crossed=False)
+            core.SLABS.append([0, ax, at, a, b, .24, H, [list(q) for q in gaps]])
             put = k.spots(ax, at)
             beam(put(a, H, -.10), put(b, H, -.10), .36, .14, M.beam, sag=0)
         ring = [(XW - .26, 0, F), (XW - .26, 0, 5.46), (XW - .26, H - .06, 5.46), (XW - .26, H - .06, F)]
@@ -120,6 +121,8 @@ def stalls(S):
     with part('in_furniture'):
         for x in LINES[1:-1]:                         # (turned by a quarter: from the back wall to the aisle)
             swung(lambda: stall_side(F + .02, DEEP, 0), lambda a, h, b: (x - b, h, a))
+        # the post at the open end, where the bar of the last stall rests
+        lathe([(.095, 0), (.085, 1.28), (.105, 1.32), (.085, 1.40), (0, 1.43)], (13.58, 0, DEEP - .04), M.oak.tinted(.70, .54, .42), 9)
     with part('in_props'):
         q = M.cloth.tinted(.28, .36, .56)
         x = LINES[2]
@@ -204,12 +207,12 @@ def aisle(S):
         S.piece('barrow', (6, 6), (2, 1), 'N')
         place('fine_sacks', 9.55, 0, 6.05, 180, scale=1.0)
         S.piece('sack', (9, 6), (1, 1), 'N')
-        bring('sn_shelf_ropes', F + .25, 0, 6.18, 90, (.95, .92, 1.0), wear=M.oak.tinted(.85, .64, .48))
+        bring('sn_shelf_ropes', F + .52, 0, 6.28, 90, (.70, .92, 1.0), wear=M.oak.tinted(.85, .64, .48))
         S.piece('shelf', (0, 6), (1, 1), 'E')
         f.barrel(S, (10, 6), s=.95)
     with part('in_props'):
         hay_fork((5.05, 0, 5.98), (4.92, 1.66, 5.66)), place('fine_broom', 3.55, 0, 5.95, 0)
-        bring('sn_horseshoes', 1.05, 1.62, 5.80, 0, 1.05)
+        bring('sn_horseshoes', 1.30, 0, 6.27, 0, 1.05)
         place('fine_bucket', 6.35, 0, 4.42, 30), place('fine_bucket', 11.35, 0, 4.45, 80), f.sack(S, at=(8.62, 6.25), s=.95, plan=False)
         bring('out_rope_bundle', 10.95, 0, 5.98, 20, .72)
         place('books', 5.12, .80, 8.32, 100)
@@ -220,7 +223,7 @@ def aisle(S):
         beam((4.62, 2.28, 5.78), (5.10, 2.28, 6.10), .07, .08, M.iron, sag=0)
         for x in (7.16, 11.52):
             o.wall_lamp(S, 'z', F + .1, x, 2.10, 32)
-        o.wall_lamp(S, 'x', F + .06, 6.72, 1.90, 34), o.wall_lamp(S, 'x', F + .06, 10.1, 1.80, 30)
+        o.wall_lamp(S, 'x', F + .06, 7.60, 1.90, 34), o.wall_lamp(S, 'x', F + .06, 10.1, 1.80, 30)
         for x, z, power in ((2.4, 2.6, 190), (7.2, 3.4, 135), (11.4, 3.4, 135), (3.0, 8.4, 165), (9.2, 5.6, 85)):
             lamp('B', (x, 2.3, z), power, CANDLE, .9, note=False)
 

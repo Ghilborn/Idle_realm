@@ -122,7 +122,7 @@
 
 **The first ten answers on the page "Building approvals" (30 Dec), word for word:**
 
-- Stables `stables_yard`: Approved (no note).
+- Stables `stables_yard`: Approved (no note). Then in chat, with two places circled in the picture: "For stables, floating decorations top left and post missing from stall bottom right". Version 2 has both put right.
 - Warehouse `warehouse_hoist`: No. "Broom leaning against air."
 - Trader yard `trader_yard`: No. "The wagon keeps showing up in decorations. It is meant to be pulled behind the in game horse but these always look to small. Resize it to fit the horse." "Remove dog and cat (goes for all buildings)"
 - General store `store_wares`: No. "The roof running bottom right to top left looks lopsided. Interior wall has a gap. Barrels half in walls. Chest and barrels clipping. Upper room isn't closed off."

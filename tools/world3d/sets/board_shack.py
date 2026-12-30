@@ -56,7 +56,7 @@ def make(plan, preview):
     S = Set('board_shack', W, D, 1, seed=149, storey=2.3, height=5.4, types=['shack'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [3.1, 1.9, 3.2], [3.4, .7, 3.4]
-    g = House(S, W, D, H=2.3, roof='thatch', tint=M.straw.tinted(.92, .82, .68), wall='board', wood=M.planks_old.tinted(1.05, .88, .72), gable='boards', pitch=.86, door=(2.5, 'wing'), shutter=(.60, .50, .40))
+    g = House(S, W, D, H=2.3, roof='thatch', tint=M.thatch.tinted(.88, .74, .57), wall='board', wood=M.planks_old.tinted(1.05, .88, .72), gable='boards', pitch=.86, door=(2.5, 'wing'), shutter=(.60, .50, .40))
     S.room('living_room', (1, 1, 5, 5), public=True)
     g.floor('planks', F, F, W - F, D - F, (.86, .74, .62))
     g.inside(look='panel', tint=(.92, .80, .68))

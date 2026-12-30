@@ -53,7 +53,7 @@
      {"tag": "nightstand", "cell": [9, 0], "size": [1, 1], "facing": "S", "at": [9.6, 0.62]},
      {"tag": "dress_form", "cell": [9, 2], "size": [1, 1], "facing": "W", "at": [9.75, 2.35]},
      {"tag": "table", "cell": [9, 3], "size": [1, 1], "facing": "S"},
-     {"tag": "chair", "cell": [8, 3], "size": [1, 1], "facing": "E", "role": "seat", "at": [8.79, 3.63]},
+     {"tag": "chair", "cell": [8, 3], "size": [1, 1], "facing": "E", "role": "seat", "at": [8.7, 3.62]},
      {"tag": "chest", "cell": [7, 0], "size": [1, 1], "facing": "S", "at": [7.45, 0.82]},
      {"tag": "table", "cell": [4, 0], "size": [1, 1], "facing": "S", "at": [4.72, 0.82]},
      {"tag": "chair", "cell": [4, 1], "size": [1, 1], "facing": "N", "role": "seat", "at": [4.6, 1.65]},

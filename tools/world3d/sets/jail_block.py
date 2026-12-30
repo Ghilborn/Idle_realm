@@ -48,7 +48,7 @@ def cells(S, g):
         for i in (0, 3, 6):
             S.piece('straw_bed', (i, 0), (1, 1), 'S')
         own(S, 'fine_bucket', 1.95, .72, plan=False), S.piece('bucket', (4, 0), (1, 1), 'S'), place('fine_bucket', 4.35, 0, .75, 30), place('stool', 5.35, 0, 1.85, 0)
-        place('cage', 6.02, 0, 5.48, 20, scale=.85), S.piece('cage', (6, 5), (1, 1), 'S'), own(S, 'home_stocks', 4.68, 5.42, 'S', scale=.98)
+        own(S, 'home_stocks', 4.68, 5.42, 'S', scale=.98)
     with part('in_props'):
         hung('home_chains', 'S', F, 1.75, tint=(1.5, 1.4, 1.3)), hung('home_chains', 'S', F, 3.95, tint=(1.5, 1.4, 1.3)), place('shackles', F + .10, 1.1, 2.2, 'E')
         for i in range(5):                                                                 # what was left of supper

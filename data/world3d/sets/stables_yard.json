@@ -89,7 +89,7 @@
   {"group": "A", "at": [5.05, 1.6, 6.05], "colour": "ffc480", "power": 2.9, "flicker": 0.16},
   {"group": "B", "at": [7.16, 2.22, 0.69], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
   {"group": "B", "at": [11.52, 2.22, 0.69], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
-  {"group": "B", "at": [0.65, 2.02, 6.72], "colour": "ffc480", "power": 0.34, "flicker": 0.05},
+  {"group": "B", "at": [0.65, 2.02, 7.6], "colour": "ffc480", "power": 0.34, "flicker": 0.05},
   {"group": "B", "at": [0.65, 1.92, 10.1], "colour": "ffc480", "power": 0.3, "flicker": 0.05},
   {"group": "B", "at": [0.9, 1.83, 11.32], "colour": "ffc480", "power": 0.78, "flicker": 0.05}
  ],

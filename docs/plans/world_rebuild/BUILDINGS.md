@@ -242,7 +242,7 @@ Then check it against part 2 and part 11 once more.
 ```
 python tools/world3d/build_set.py <id> --data --plan=front     writes data/world3d/sets/<id>.json
 python tools/world3d/set_reach.py <id>                         REACH PASS: every seat, bed and room, both floors
-python tools/world3d/set_fit.py <id>                           FIT PASS: rooms shut, doorways and stairs free, nothing in walls or in each other, brooms have a wall, no pets
+python tools/world3d/set_fit.py <id>                           FIT PASS: rooms shut, doorways and stairs free, nothing in walls or in each other, brooms have a wall, nothing hangs in the air or above the walls, no pets
 GODOT=<godot console> python tools/world3d/check_set.py <id> --no-bake --no-critic
 ```
 `check_set.py` also names rooms and stations the type must have (`data/settlement/building_types.json`), things standing in each other and things in the front row.
@@ -339,6 +339,8 @@ The hero's tower and keep have two floors to walk in; the old plan said four and
 | "wears more than one picture" | It uses the library's surfaces | `bring()` in place of `place()` |
 | A tool rail or coat hooks float outside the house | `home_tool_wall`, `home_herb_rail`, `home_key_board` and `home_coat_hooks` carry their own height, and their back lies 0.5 behind their middle | Place them at the wall's face + 0.5, h about 0.3 |
 | A room nobody reaches | Furniture or a bench in front of the doorway, on either side | `set_reach.py`, then move it |
+| A rail of horseshoes floats above a wall; the last stall has no post for its bar | A `bring()` piece keeps the height it was baked at: its h is added to that. The bar was drawn to the front wall that is cut away | `set_fit.py` HANG (30 December); draw a post at both ends of every bar |
+| A thin line of light in the inner corner of an L-shaped house or over a window | The two walls stop short of each other; the hole in the lime is larger than the frame | `House.nook` and the lintel in `House.hole` (30 December) |
 | Two bedrooms run into each other upstairs, or a chest stands half a metre off its place | `set_reach.py` looks at the plan, not at the drawn walls; the chests' models stood beside their own middle | `set_fit.py` looks at what is drawn (30 December) |
 | A black hole in a corner cut out of the house | Those cells are not marked as open ground | A space in the rows |
 | An empty front in the open view | The wall of the front stands in `in_` | Put it into `front` |

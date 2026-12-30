@@ -202,6 +202,13 @@ class House:
                 lamp('B', (x, 2.2, z), power, CANDLE, .9, note=False)
 
     # --- outside ----------------------------------------------------------------------------------------------------------
+    def nook(g, y0, y1, mat, back=.09, wide=.17):
+        """The inner corners of an L-shaped house: a post behind the joint of the two walls, or a slit of lamplight shows there."""
+        if g.wing_ and g.main_ and g.ZB < g.D:
+            for x, s in ((g.XB, -1), (g.XA, 1)):
+                if 0 < x < g.W:
+                    beam((x + s * back, y0, g.ZB - back), (x + s * back, y1, g.ZB - back), wide, wide, mat, sag=0)
+
     def hole(g, ax, at, mid, w=1.0, level=.9, curtain=.2, low=1.02, high=.98, shutters=True, bars=(2, 3)):
         """A window: set into stone with a timber over it and painted shutters, or between the timbers."""
         window(ax, at + .055, mid, low, w, high, level=level, curtain=curtain, wood=M.oak.tinted(.62, .52, .42), bars=bars)
@@ -209,6 +216,8 @@ class House:
         if g.dress == 'stone':
             beam(put(mid - w / 2 - .26, low + high + .13, .03), put(mid + w / 2 + .26, low + high + .13, .03), .16, .17, M.beam, sag=0)
             beam(put(mid - w / 2 - .12, low - .07, .07), put(mid + w / 2 + .12, low - .07, .07), .18, .10, M.mortar.tinted(1.0, .93, .82), sag=0)
+        if g.dress == 'lime':
+            beam(put(mid - w / 2 - .24, low + high + .16, -.03), put(mid + w / 2 + .24, low + high + .16, -.03), .15, .17, M.beam, sag=0)      # over the window: no slit of light above its head
         if shutters and g.shutter:
             col = M.oak.tinted(*g.shutter)
             for s in (-1, 1):
@@ -284,6 +293,7 @@ class House:
                 for u in (d0 - .02, d1 + .02):
                     beam((u, -.05, g.DZ), (u, 2.28, g.DZ), .17, .19, BEAM, sag=0)
             beam((d0 - .16, 2.26, g.DZ + .02), (d1 + .16, 2.26, g.DZ + .02), .18, .18, BEAM, sag=0)
+            g.nook(-.1, H, *((M.mortar.tinted(.5, .47, .42), .12) if g.dress == 'stone' else (M.beam, .07)))
             for ax, at, m, w, lv, cu, q in full:
                 g.hole(ax, at, m, w, lv, cu, **q)
         with part('front_door'):
@@ -361,7 +371,8 @@ class House:
             with part('roof_0'):
                 cap((RX, WTOP + .06, (RZ + .8) if g.main_ else -.42), (RX, WTOP + .06, g.GZ + .46), .19)
                 flat([(RX, WTOP, z0), (RX, WTOP, g.GZ + .4), (RX - HALF, FOOT, g.GZ + .4), (RX - HALF, FOOT, z0)][::-1], g.sheet)
-                flat([(RX, WTOP - .1, z0), (RX, WTOP - .1, g.GZ), (RX + HALF - .03, FOOT - .07, g.GZ), (RX + HALF - .03, FOOT - .07, z0)], M.beam)
+                low = .24 if g.thatched else .07                      # (the thatch sags: the boards under it lie deeper)
+                flat([(RX, WTOP - .1 - low * .5, z0), (RX, WTOP - .1 - low * .5, g.GZ), (RX + HALF - .03, FOOT - low, g.GZ), (RX + HALF - .03, FOOT - low, z0)], M.beam)
                 for s in (-1, 1):
                     g._verge((RX + s * HALF, FOOT + .02, g.GZ + .36), (RX, WTOP + .02, g.GZ + .36))
         for u, on, v in dormers:
@@ -566,6 +577,7 @@ class Fort(House):
                 for i in range(5):
                     obox((m + s * .66, .20 + i * .40, z + .02), (.34 + .07 * (i % 2), .385, .34), k.PALE)
             k.arch('z', z + .10, m, 1.92, .52, n=9, w=.28, d=.34)
+            g.nook(-.1, g.H, M.mortar.tinted(.42, .42, .42), .12)
             for x, zz in {(g.XB, g.D) if g.wing_ else (g.W, g.D), (g.W, g.ZB if g.XB != g.W else g.D)}:
                 k.corner(x + .05, zz + .05, 0, g.H)
             c.lantern(S, m + .98, 1.62, z + .34, 70, 1.2, hang=.35)

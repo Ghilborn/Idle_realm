@@ -320,3 +320,86 @@ def hurdle(a, b, high=.92):
     for j in range(9):
         y, t = .10 + j * (high - .16) / 8, R.uniform(.82, 1.08)
         tube([(x + (0 if along_x else (.032 if (i + j) % 2 else -.032)), y + R.uniform(-.008, .008), z + ((.032 if (i + j) % 2 else -.032) if along_x else 0)) for i, (x, z) in enumerate(pts)], .034, wood.tinted(*[v * t for v in wood.tint]), 4)
+
+
+LOG = M.oak.tinted(1.02, .76, .54)
+
+
+def log_wall(ax, at, a, b, y0, y1, wood=None, wide=.29, rails=(), posts=(), gaps=(), back=True, crossed=True):
+    """A wall of round logs laid tight, as in the approved kit's log houses: at its ends they cross in turn and show their sawn faces. Arguments as in board_wall."""
+    wood, put = wood or LOG, spots(ax, at)
+    n = max(1, round((y1 - y0) / wide))
+    r = (y1 - y0) / n * .53
+    if back:
+        marks = sorted({a, b} | {v for g in gaps for v in g[:2]})
+        for p, q in zip(marks, marks[1:]):
+            parts = [(y0, y1)]
+            for g in gaps:
+                if g[0] - .01 < p and q < g[1] + .01:
+                    parts = [(y0, g[2]), (g[3], y1)]
+            for lo, hi in parts:
+                if hi - lo > .02:
+                    ring = [put(p, lo, -.10), put(q, lo, -.10), put(q, hi, -.10), put(p, hi, -.10)]
+                    flat(ring if ax == 'z' else ring[::-1], M.mortar.tinted(.62, .52, .42))
+    for i in range(n):
+        y, s, e = y0 + (y1 - y0) * (i + .5) / n, R.uniform(.80, 1.08), (.17 if i % 2 else .03) if crossed else 0
+        runs = [(a - e, b + e)]
+        for p, q, lo, hi in gaps:
+            if lo - .08 < y < hi + .08:
+                runs = [w for u, v in runs for w in (((u, min(v, p)), (max(u, q), v)) if p < v and q > u else ((u, v),)) if w[1] - w[0] > .06]
+        for u, v in runs:
+            tube([put(u, y, -.06), put((u + v) / 2, y + R.uniform(-.012, .012), -.05), put(v, y, -.06)][::1 if ax == 'z' else -1], r, wood.tinted(*[t * s for t in wood.tint]), 7)
+            if crossed and v > b:
+                x, h, z = put(v + .004, y, -.06)
+                ring = [(x + (0 if ax == 'z' else r * math.cos(w)), h + r * math.sin(w), z - (r * math.cos(w) if ax == 'z' else 0)) for w in (math.tau * j / 7 for j in range(7))]
+                flat(ring if ax == 'z' else ring[::-1], M.oak.tinted(1.35, 1.08, .80))
+    for u in posts:
+        beam(put(u, y0, .06), put(u, y1, .06), .20, .18, M.beam, sag=0, up=(0, 0, 1) if ax == 'z' else (1, 0, 0))
+
+
+def stone_wall(ax, at, a, b, y0, y1, wood=None, wide=.27, rails=(), posts=(), gaps=(), back=True, size=(.46, .25)):
+    """A wall of field stones with the arguments of board_wall, so that a barn's walls can be laid in stone. wood: its stone."""
+    from .castle import DARK
+    from .build import stones
+    mat, put = wood or M.fieldstone.tinted(1.42, 1.27, 1.06), spots(ax, at)
+    way = (lambda u: a + u) if ax == 'z' else (lambda u: b - u)
+    hole = (lambda u, v: any(p < way(u) < q and lo < y0 + v < hi for p, q, lo, hi in gaps)) if gaps else None
+    stones(put(a, y0) if ax == 'z' else put(b, y0), (1, 0, 0) if ax == 'z' else (0, 0, -1), (0, 1, 0), b - a, y1 - y0, mat, size, .05, mortar=DARK, hole=hole)
+    for y in rails:
+        beam(put(a, y, .05), put(b, y, .05), .12, .15, M.beam, sag=0)
+
+
+def framed(ax, at, a, b, H, top, mid, tie, wall=None):
+    """A gable of timbers and lime, as on the taverns, with the arguments of boards(): so a roof's gables change their dress."""
+    put, up = spots(ax, at), (0, 0, 1) if ax == 'z' else (1, 0, 0)
+    us = sorted({a, b, mid})
+    ring = [put(a, H - .05), put(b, H - .05)] + [put(u, top(u)) for u in reversed(us)]
+    flat(ring if ax == 'z' else ring[::-1], wall or M.plaster)
+    beam(put(a - .06, H + .02, .04), put(b + .06, H + .02, .04), .26, .26, M.beam, sag=0)
+    y = H + tie
+    span = [u for u in (a + (b - a) * q / 60 for q in range(61)) if top(u) > y + .1]
+    beam(put(span[0], y, .04), put(span[-1], y, .04), .16, .18, M.beam, sag=0)
+    n = max(4, 2 * round((b - a) / 2.6))
+    for i in range(n + 1):
+        u = min(max(a + (b - a) * i / n, a + .1), b - .1)
+        if abs(u - mid) > .3 and min(top(u), y) > H + .3:
+            beam(put(u, H, .03), put(u, min(top(u), y), .03), .16, .15, M.beam, sag=0, up=up)
+    beam(put(mid, y, .03), put(mid, top(mid) - .1, .03), .16, .15, M.beam, sag=0, up=up)
+    w = (b - a) / n
+    for s in (-1, 1):
+        for p, q in (((mid + s * (n / 2 - 1) * w, H + .2), (mid + s * (n / 2 - 2) * w, y - .15)), ((mid + s * w * .95, y + .12), (mid + s * .12, y + (top(mid) - y) * .55))):
+            if min(top(p[0]), top(q[0])) > max(p[1], q[1]):
+                beam(put(p[0], p[1], .02), put(q[0], q[1], .02), .13, .13, M.beam)
+
+
+def lime_wall(ax, at, a, b, y0, y1, wood=None, wide=.27, rails=(), posts=(), gaps=(), back=True, wall=None, timbers=True):
+    """A wall of timbers and lime with the arguments of board_wall. gaps are windows: no post crosses them. wall: its lime."""
+    from .build import plaster, timber_wall
+    if not timbers:
+        return plaster(ax, at + .02, a, b, y0, y1, wall or M.plaster, holes=gaps)
+    n = max(1, round((b - a) / 1.3))
+    us = [min(max(a + (b - a) * i / n, a + .1), b - .1) for i in range(n + 1)]
+    free = lambda u: not any(p - .12 < u < q + .12 for p, q, _, _ in gaps)
+    us = sorted({u for u in us if free(u)} | {v for p, q, _, _ in gaps for v in (p - .16, q + .16) if a < v < b})
+    slant = [(p + .1, y0 + .25, q - .1, y1 - .28) if i % 2 else (p + .1, y1 - .28, q - .1, y0 + .25) for i, (p, q) in enumerate(zip(us, us[1:])) if q - p > .7 and free((p + q) / 2)]
+    timber_wall(ax, at - .02, a, b, y0, y1, posts=us, wall=wall or M.plaster, braces=slant, holes=gaps)

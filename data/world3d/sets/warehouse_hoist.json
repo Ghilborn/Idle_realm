@@ -1,0 +1,78 @@
+{
+ "types": ["warehouse"],
+ "size": [13, 11],
+ "stories": 1,
+ "storey": 3.2,
+ "height": 9.0,
+ "res": 1536,
+ "solid": [
+  "#############",
+  "#........#..#",
+  "#...........#",
+  "#........#..#",
+  "#........####",
+  "#...........#",
+  "###.....#####",
+  "  #.....#    ",
+  "  #.....#    ",
+  "  #.....#    ",
+  "  ###.###    "
+ ],
+ "front": {
+  "door": [5, 10],
+  "inside": [5, 9],
+  "floors": [
+   {"rooms": [
+     {"type": "office", "cells": [[10, 1], [11, 1], [10, 2], [11, 2], [10, 3], [11, 3]]},
+     {"type": "warehouse_floor", "cells": "auto", "public": true}], "doors": [{"cell": [9, 2], "to": [10, 2]}], "furniture": [
+     {"tag": "crate", "cell": [3, 0], "size": [2, 2], "facing": "S", "at": [4.12, 0.98]},
+     {"tag": "crate", "cell": [5, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "barrel", "cell": [6, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "keg", "cell": [0, 0], "size": [2, 2], "facing": "S", "at": [1.42, 0.82]},
+     {"tag": "shelf", "cell": [7, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "shelf", "cell": [8, 0], "size": [1, 1], "facing": "S", "at": [8.98, 0.82]},
+     {"tag": "barrel", "cell": [0, 2], "size": [1, 2], "facing": "E"},
+     {"tag": "sack", "cell": [0, 4], "size": [2, 1], "facing": "E", "at": [0.86, 4.3]},
+     {"tag": "barrel", "cell": [0, 5], "size": [1, 1], "facing": "E"},
+     {"tag": "sack", "cell": [0, 6], "size": [1, 1], "facing": "E"},
+     {"tag": "crate", "cell": [9, 5], "size": [3, 1], "facing": "S"},
+     {"tag": "timber_stack", "cell": [10, 6], "size": [2, 1], "facing": "N", "at": [11.35, 6.2]},
+     {"tag": "steel_bars", "cell": [9, 6], "size": [1, 1], "facing": "N", "at": [9.75, 6.28]},
+     {"tag": "scales", "cell": [3, 7], "size": [1, 1], "facing": "E"},
+     {"tag": "parcels", "cell": [2, 8], "size": [1, 1], "facing": "E", "at": [2.95, 8.98]},
+     {"tag": "crate", "cell": [3, 9], "size": [1, 1], "facing": "E"},
+     {"tag": "chest", "cell": [8, 8], "size": [1, 1], "facing": "W", "at": [8.2, 8.42]},
+     {"tag": "chest", "cell": [8, 9], "size": [1, 1], "facing": "W", "at": [8.1, 9.52]},
+     {"tag": "barrow", "cell": [6, 9], "size": [1, 1], "facing": "W"},
+     {"tag": "cart", "cell": [2, 4], "size": [1, 2], "facing": "E"},
+     {"tag": "crate", "cell": [7, 5], "size": [1, 1], "facing": "N", "at": [7.35, 5.77]},
+     {"tag": "barrel", "cell": [8, 7], "size": [1, 1], "facing": "W", "at": [8.45, 7.3]},
+     {"tag": "table", "cell": [10, 0], "size": [1, 1], "facing": "S", "at": [10.72, 0.88]},
+     {"tag": "chair", "cell": [10, 1], "size": [1, 1], "facing": "N", "role": "seat", "at": [10.75, 1.65]},
+     {"tag": "bookshelf", "cell": [11, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "chest", "cell": [12, 2], "size": [1, 2], "facing": "W", "at": [12.15, 3.05]}]}]
+ },
+ "since": 9,
+ "waits": true,
+ "skins": {},
+ "dress": ["poor", "common", "rich"],
+ "lamps": [
+  {"group": "B", "at": [7.4, 2.37, 0.59], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
+  {"group": "B", "at": [0.59, 2.27, 3.62], "colour": "ffc480", "power": 0.32, "flicker": 0.05},
+  {"group": "B", "at": [10.9, 1.84, 5.01], "colour": "ffc480", "power": 0.34, "flicker": 0.05},
+  {"group": "A", "at": [5.5, 1.93, 3.6], "colour": "ffc480", "power": 3.3, "flicker": 0.16},
+  {"group": "B", "at": [2.59, 2.17, 8.45], "colour": "ffc480", "power": 0.34, "flicker": 0.05},
+  {"group": "B", "at": [11.02, 1.08, 0.82], "colour": "ffc480", "power": 0.34, "flicker": 0.05},
+  {"group": "B", "at": [10.05, 1.87, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
+  {"group": "B", "at": [3.4, 1.83, 11.32], "colour": "ffc480", "power": 0.78, "flicker": 0.05}
+ ],
+ "spills": [
+  {"at": [5.5, 0.6, 10.6], "reach": 5.5, "colour": "ffc480", "power": 1.4}
+ ],
+ "fx": [
+  {"kind": "candle", "at": [11.02, 0.92, 0.82]}
+ ],
+ "props": [],
+ "sign": [9.66, 2.1, 10.45],
+ "focal": [5.5, 1.9, 3.6]
+}

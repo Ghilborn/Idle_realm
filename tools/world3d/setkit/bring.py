@@ -88,3 +88,67 @@ def bring(name, x, h, z, turn=0, scale=1.0, wear=None, tint=(1, 1, 1), tones=(.7
 
 def M_of(layer):
     return next(getattr(M, n) for n, v in core_.LAYERS.items() if v['layer'] == layer and 'drawn' not in v)
+
+
+def building(name, swaps=(), **new):
+    """A finished building (sets/<name>.py) as a module, without building it: its walls, roofs and rooms, to be used again in another size and dress.
+    swaps: (old, new) pieces of its text, its measures above all; each must stand there exactly once, or as often as a third number says. new: names given another meaning (thatch=shingles)."""
+    import types
+    m = types.ModuleType(name)
+    m.__file__ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sets', name + '.py')
+    s = open(m.__file__, encoding='utf-8').read()
+    for a, b, *n in (('\nrun(make)', '\n'),) + tuple(swaps):
+        assert s.count(a) == (n or [1])[0], (s.count(a), a)
+        s = s.replace(a, b)
+    exec(compile(s, m.__file__, 'exec'), m.__dict__)
+    m.__dict__.update(new)
+    return m
+
+
+def swung(make, how):
+    """What make() draws, its points moved by how(x, h, z): a piece of the kit that knows one wall only stands at another one. (A mirror turns faces round: swap two axes as well.)"""
+    was = {n: len(p.v) for n, p in core_.PARTS.items()}
+    make()
+    for n, p in core_.PARTS.items():
+        for q in range(was.get(n, 0), len(p.v)):
+            v = np.asarray(p.v[q], float)
+            p.v[q] = np.stack(how(v[..., 0], v[..., 1], v[..., 2]), axis=-1)
+
+
+# what the game calls a piece (data/settlement/furniture.json)
+TAGS = {'home_hutch': 'shelf', 'sn_shelf_jars': 'shelf', 'sn_shelf_cloth': 'shelf', 'sn_shelf_ropes': 'shelf', 'sn_seeds': 'shelf', 'home_wine_rack': 'shelf', 'fine_chest_shut': 'chest', 'fine_chest_open': 'chest',
+        'home_jewel_case': 'strongbox', 'home_cask_rack': 'keg', 'home_barrel_flour': 'barrel', 'home_barrel_grain': 'barrel', 'fine_crates': 'crate', 'fine_sacks': 'sack', 'fine_one_sack': 'sack',
+        'arms_figure': 'armour_stand', 'home_suit_plate': 'armour_stand', 'home_suit_steel': 'armour_stand', 'home_suit_leather': 'armour_stand', 'sn_blades': 'weapon_rack', 'archery_target': 'target',
+        'sn_quench': 'quench_trough', 'st_alchemist': 'alchemist_table', 'st_enchanter': 'enchanter_table', 'st_scribe': 'scribe_table', 'st_fletcher': 'fletching_bench', 'home_four_poster': 'bed_frame',
+        'home_dining_bench': 'bench', 'fine_bench': 'pew', 'home_armchair': 'chair', 'sn_counter_2': 'counter', 'sn_goods_2': 'counter', 'home_saddle': 'saddle_rack', 'home_coal_bin': 'ore_bin',
+        'home_cell_grille': 'cell_bars', 'home_cell_gate': 'cell_gate', 'floor_light': 'candle_stand', 'out_hay_bale': 'hay', 'out_hay_stack': 'hay', 'home_plank_stack': 'timber_stack', 'fine_boat': 'boat'}
+CRAFT = {'forge': 'smithing', 'anvil': 'smithing', 'smelter': 'smelting', 'loom': 'tailoring', 'spinning_wheel': 'tailoring', 'fletching_bench': 'bowcraft', 'alchemist_table': 'alchemy', 'scribe_table': 'inscription',
+         'enchanter_table': 'enchanting'}
+TAGS.update({'sn_forge': 'forge', 'sn_anvil': 'anvil', 'sn_smelter': 'smelter', 'st_loom': 'loom', 'st_spinning': 'spinning_wheel'})
+
+
+def own(S, i, x, z, way='S', tag=None, h=0.0, floor=0, scale=1.0, tint=None, wear=None, plan=True, role='', use=None, craft=None, seat=None):
+    """A piece of the catalogue at (x, z) AND its cells in the plan, which come from its size. wear: for a piece that must take a surface of the library.
+    Tables: tag 'table'. Stations get their craft and the cell in front of them."""
+    from .models import FACING, place, size
+    turn = FACING.get(way, way)
+    big = np.array(scale if isinstance(scale, (tuple, list)) else (scale,) * 3, float)
+    if wear is None:
+        place(i, x, h, z, turn, tint, big)
+        d = size(i) * big
+    else:
+        bring(i, x, h, z, turn, scale, wear=wear)
+        d = np.ptp(_read(i)[0], axis=0) * big
+    if not plan:
+        return
+    w, e = (d[0], d[2]) if round(turn / 90) % 2 == 0 else (d[2], d[0])
+    span = lambda m, s: (int(np.floor(m - s / 2 + .34)), int(np.floor(m + s / 2 - .34))) if s > .9 else (int(np.floor(m)),) * 2
+    (x0, x1), (z0, z1) = span(x, w), span(z, e)
+    tag = tag or TAGS.get(i) or ('table' if 'table' in i or i in ('home_desk', 'home_workbench', 'home_sideboard', 'arms_swords', 'arms_armour') else i.split('_', 1)[-1] if i.split('_')[0] in ('home', 'fine', 'sn', 'st', 'out', 'arms', 'fa', 'cr') else i)
+    side = 'SENW'[int((turn + 45) // 90) % 4]
+    if tag in CRAFT:
+        role, craft = role or 'workstation', craft or CRAFT[tag]
+        a, b = {'S': (0, 1), 'N': (0, -1), 'E': (1, 0), 'W': (-1, 0)}[side]
+        use = use or ((x0 + x1) // 2 if not a else x1 + 1 if a > 0 else x0 - 1, (z0 + z1) // 2 if not b else z1 + 1 if b > 0 else z0 - 1)
+    role = role or {'bed': 'bed', 'chair': 'seat', 'bench': 'seat', 'pew': 'seat', 'stool': 'seat', 'couch': 'seat'}.get(tag, '')
+    S.piece(tag, (x0, z0), (x1 - x0 + 1, z1 - z0 + 1), side, role, use, None, craft, floor, (x, z))

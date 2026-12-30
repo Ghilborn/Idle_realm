@@ -20,7 +20,7 @@ Front plan, 22 x 13, the street is below. Furniture along a wall stands in the w
  12   B B # D # # # # # # # # # # # # # # # # # #     D street door; east of it the planted wall of the terrace
 
 Made with build_set.py tavern_garden --plan=front --bake --data, then this script with --clean (see clean() below), then Godot's import.
-Approved by the owner on 2026-12-27 at 17 x 13; the guest room and the longer terrace are of 2026-12-29 (the owner: taverns are the inns) and wait for a yes.
+Approved by the owner on 2026-12-27 at 17 x 13; the guest room and the longer terrace are of 2026-12-29 (the owner: taverns are the inns; "Yes garden tavern with long terrace approved.").
 """
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

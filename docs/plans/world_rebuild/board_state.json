@@ -2107,7 +2107,7 @@
  "S3-15": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-29 21:19",
   "log": [
    [
     "2026-12-27 07:50",
@@ -2132,6 +2132,18 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-29 21:19",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:19",
+    "Inns are removed from the game by the owner on 29 Dec: \"Let's remove inns from the game and taverns will serve as the inn as well.\" No more work on inn_coach and inn_corner."
+   ],
+   [
+    "2026-12-29 21:19",
+    "given back: No more work: inns removed, taverns are the inns"
    ]
   ]
  },
@@ -2176,7 +2188,7 @@
  "S3-18": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 19:32",
+  "since": "2026-12-29 21:19",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2201,6 +2213,18 @@
    [
     "2026-12-29 19:32",
     "given back: approved and in the game on this PC; the end tests are left"
+   ],
+   [
+    "2026-12-29 21:19",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:19",
+    "Three castles approved by the owner on 29 Dec (\"Castle looks approved\"): castle_stepped, castle_towers, castle_court. Final light baked, pushed to world3d on 29 Dec. The older note \"on this PC, not pushed\" is out of date."
+   ],
+   [
+    "2026-12-29 21:19",
+    "given back: Approved and pushed; stays open for the end tests"
    ]
   ]
  },
@@ -2269,7 +2293,7 @@
  "S3-21": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-29 21:19",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2282,6 +2306,18 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-29 21:19",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:19",
+    "Jail approved by the owner on 29 Dec, third round: \"Approved but keep jails as just the one floor.\" Bank and barracks are still to be made."
+   ],
+   [
+    "2026-12-29 21:19",
+    "given back: Jail approved, bank and barracks still to be made; stays open for the end tests"
    ]
   ]
  },
@@ -2326,7 +2362,7 @@
  "S3-25": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-29 21:19",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2339,13 +2375,25 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-29 21:19",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:19",
+    "Jeweler removed from the game by the owner on 29 Dec, third round: \"Remove jeweler from game.\" Scribe, hospital and parlour house are still to be made."
+   ],
+   [
+    "2026-12-29 21:19",
+    "given back: Jeweler removed; scribe, hospital and parlour house still to be made"
    ]
   ]
  },
  "S3-26": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-29 21:19",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2358,6 +2406,18 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-29 21:19",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:19",
+    "Stables approved by the owner on 29 Dec, third round (yes). Warehouses and the trader's yard are still to be made."
+   ],
+   [
+    "2026-12-29 21:19",
+    "given back: Stables approved, the others still to be made; stays open for the end tests"
    ]
   ]
  },
@@ -2383,7 +2443,7 @@
  "S3-29": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-29 21:19",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2396,13 +2456,25 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-29 21:19",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:19",
+    "Temple approved by the owner on 29 Dec, third round: \"Approved but make these always just 1 floor.\""
+   ],
+   [
+    "2026-12-29 21:19",
+    "given back: Temple approved, one floor; stays open for the end tests"
    ]
   ]
  },
  "S3-30": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-29 21:19",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2415,6 +2487,18 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-29 21:19",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:19",
+    "Barns approved by the owner on 29 Dec, third round (yes). Farmhouses and the shed are still to be made."
+   ],
+   [
+    "2026-12-29 21:19",
+    "given back: Barns approved, the others still to be made; stays open for the end tests"
    ]
   ]
  },
@@ -2451,7 +2535,7 @@
  "S3-36": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 01:04",
+  "since": "2026-12-29 21:19",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2464,6 +2548,18 @@
    [
     "2026-12-29 01:04",
     "given back: Waits for the owner, 29 Dec"
+   ],
+   [
+    "2026-12-29 21:19",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:19",
+    "Fighting pit approved by the owner on 29 Dec, third round (yes)."
+   ],
+   [
+    "2026-12-29 21:19",
+    "given back: Fighting pit approved; stays open for the end tests"
    ]
   ]
  },

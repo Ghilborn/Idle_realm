@@ -10,7 +10,7 @@ Newer than `GUIDE.md` section 7 and `SETS.md`: where they differ, this page hold
 |---|---|---|
 | Tavern with a great gable, T-shaped | `tavern_gable.py` | `buildings/tavern_gable.jpg` |
 | Small L-shaped tavern | `tavern_corner.py` | `buildings/tavern_corner.jpg` |
-| Garden tavern, hearth tavern | `tavern_garden.py`, `tavern_hearth.py` | in the game |
+| Garden tavern (with its longer terrace, 29 December), hearth tavern | `tavern_garden.py`, `tavern_hearth.py` | in the game |
 | Castle, stepped | `castle_stepped.py` | `buildings/castle_stepped.jpg` |
 | Castle, two corner towers | `castle_towers.py` | `buildings/castle_towers.jpg` |
 | Castle, small, round a court | `castle_court.py` | `buildings/castle_court.jpg` |
@@ -289,7 +289,7 @@ State of 29 December 2026. The words are the owner's.
 | Hero's cottage, stone house | Doesn't need 2 chimneys, layout doesn't make sense |
 | Hero's tower, hero's keep | Needs subrooms, better layout; more chests and storage, weapons on walls, mannequins with armour |
 
-Approved as they are, drawn by the older kit: barn, stables, fighting pit, jail (one floor), temple (one floor), smithy, general store. The owner picks which comes next: ask.
+Approved as they are, drawn by the older kit: barn, stables, fighting pit, jail (one floor), temple (one floor; all five confirmed by the owner on 29 December, in the evening), smithy, general store (28 December). The owner picks which comes next: ask.
 
 ## 12. Mistakes already made
 

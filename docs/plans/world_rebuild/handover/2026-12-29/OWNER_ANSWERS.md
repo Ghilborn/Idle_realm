@@ -99,3 +99,9 @@
 **Spells and weather (29 Dec):** that agent finished: branch `agent/effects-weather`, `docs/plans/world_rebuild/handover/effects_weather/HANDOVER.md` on it. Merges into this branch without conflicts (tried, not done). It also carries the paused oasis. Its note says the owner removed the `summon` spell: take it out of `stage_5.md` S5-22 when it is brought in.
 
 **The three castles (29 Dec):** "Castle looks approved". **Spells, weather, swamp cave:** "yes bring in spells weather and swamp" (merged the same day; the oasis stays on hold). **Building guide:** "add a new .Md for building creation that outlines how to get new buildings and their interior to match the quality you are building them at. Make sure to note where the catalogue is and that all new assets created for buildings needs to be added to it. A new agent should be able to take over": `BUILDINGS.md`.
+
+**What is approved (29 Dec, evening):** "Show me all approved hearth tavern, garden tavern and castle layouts. No other building type had been approved yet". (See the next entry: the yes of the third round to stables, barns, jail, temple and fighting pit holds.)
+
+**Garden tavern (29 Dec, evening):** "Yes garden tavern with long terrace approved." (its picture showed the longer terrace and the guest room). "Let's start the next building."
+
+**What the third round approved (29 Dec, evening, confirmed):** "S3-26 stables, S3-30 barns, S3-21 jail (one floor), S3-29 temple (one floor), S3-36 fighting pit: I approved these on 29 December, third round. The other buildings in S3-21, S3-26 and S3-30 are still to be made." "S3-15, inns: removed from the game, taverns are the inns. No more work on them." "S3-25, jeweler: removed from the game. Scribe, hospital and parlour house are still to be made."

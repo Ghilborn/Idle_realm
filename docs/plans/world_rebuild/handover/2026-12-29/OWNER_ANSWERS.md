@@ -117,3 +117,5 @@
 **No new kit (29 Dec, night):** "Make sure you are using the existing 3d buildings, I don't think you need to rebuild all the kit". "But I already have a kit like that". "Please confirm you not building a new kit from scratch". (Confirmed to the owner: new buildings are made from the approved farmhouse, barn, tavern and castle parts through `setkit/again.py`; a new piece only when nothing fits.)
 
 **The catalogue (29 Dec, night):** "Is the furniture list separate from the catalogue?" (No: `assets/INTERIOR.md` is the one list. Always call it the catalogue when talking to the owner.)
+
+**Review page (30 Dec, morning):** "Can you put each building into a editable artifact with approved/no and text box for no." (Made: a private page "Building approvals" with all 35 waiting buildings; the buildings agent reads the answers from it.)

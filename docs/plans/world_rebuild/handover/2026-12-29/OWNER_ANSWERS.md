@@ -169,3 +169,7 @@
   - Farmhouse, long `farmhouse_long`: "Walls will still show through roof..."
   - Farmhouse, corner `farmhouse_corner`: "Again, walls through roof."
 - Done about the roofs, in the shared code for every house of two floors: a real upper storey with straight outer walls and its own windows, the roof on top of it, and a check (`set_fit.py`, ROOF) that refuses a wall or a thing upstairs that reaches through the roof.
+
+**After the first pictures with a real upper storey (30 Dec, 14:00):** "I don't like those updated ones where there is a 3rd floor from the outside. I liked the tavern style where the walls were sloped on the 2nd floor to accomodate the roof"
+
+- Done in the shared code for every house of two floors: the straight upper storey is gone again, the walls upstairs slope with the roof as in the taverns, and the check stays.

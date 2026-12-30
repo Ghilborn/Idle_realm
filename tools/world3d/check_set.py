@@ -15,6 +15,8 @@ OPT = dict((a[2:].split('=', 1) + ['1'])[:2] for a in sys.argv[1:] if a.startswi
 IDS = [a for a in sys.argv[1:] if not a.startswith('--')]
 # by the size of the stored light (GUIDE.md 6.3): most triangles, most from outside, most parts from outside, fire lamps
 BUDGET = {512: (14000, 6000, 4, (1, 3)), 768: (30000, 10000, 5, (3, 6)), 1536: (60000, 22000, 8, (8, 20)), 2048: (90000, 22000, 8, (8, 20))}
+# a castle stands once in a city and fills the screen by itself: more stones outside and more rooms upstairs (which show without the ground floor)
+CASTLE = {'out': 28000, 'parts': 10, 'up': 36000}
 NAME = re.compile(r'^(base|stub|front|roof_\d|in_|up_front|up_base|up_in_|up[23]_(in_|front|base))[a-z0-9_]*$')  # GUIDE.md 3.5
 OUTSIDE = re.compile(r'^(base|stub|front|roof_|up_front|up_base|up[23]_(front|base))')
 WALK_OVER = ('carpet', 'banner', 'ring')
@@ -91,6 +93,9 @@ def check(sid):
     w, h = d['size']
     res = d.get('res', 512)
     most, most_out, most_parts, lamps = BUDGET[res]
+    most_up = most // 3
+    if d['types'] == ['castle']:
+        most_out, most_parts, most_up = CASTLE['out'], CASTLE['parts'], CASTLE['up']
     if d['types'] == ['toy']:  # the test room shows every kind of part
         most_parts = 8
     plans = [p for p in ('front', 'back') if p in d]
@@ -171,7 +176,7 @@ def check(sid):
         tris, outer = sum(parts.values()), {n: t for n, t in parts.items() if OUTSIDE.match(n)}
         up = sum(t for n, t in parts.items() if re.match('up[23]?_in_', n))  # never drawn together with the ground floor
         rule(tris - up <= most, at + 'triangles', '%d of %d' % (tris - up, most))
-        rule(up <= most // 3, at + 'triangles upstairs', '%d of %d' % (up, most // 3))  # (furnished rooms with full walls; the ground floor's are off while they show)
+        rule(up <= most_up, at + 'triangles upstairs', '%d of %d' % (up, most_up))  # (furnished rooms with full walls; the ground floor's are off while they show)
         rule(sum(outer.values()) <= most_out, at + 'triangles from outside', '%d of %d' % (sum(outer.values()), most_out))
         rule(len(outer) <= most_parts, at + 'parts from outside', '%d of %d' % (len(outer), most_parts))
 

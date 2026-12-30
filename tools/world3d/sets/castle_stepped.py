@@ -32,11 +32,11 @@ RUNS = [('z', 18, 0, 15), ('x', 15, 12, 18), ('z', 12, 15, 21), ('x', 21, 7, 12)
 WARMER = (1.35, 1.27, 1.18)
 CARPET, GUARD_DOOR = 17.3, False                   # (castle_court: the carpet ends at its door; its guard room opens to the north)
 from setkit import models as models_, core as core_  # noqa: E402
-models_.LESS.update(lantern_wall=.26, fine_bench=.45, chair=.6, bookshelf=.55, fine_chest_open=.32, fine_chest_shut=.26, bed=.6, goblet=.35, fireplace=.65, floor_light=.6, statue_knight=.6, statue_scholar=.6, shelf_bottles=.5,
-                    home_wine_rack=.4, home_throne=.7, home_kitchen_table=.5, home_hutch=.7, st_scribe=.6, home_map_table=.6, table_gambling=.6, home_cask_rack=.5, home_four_poster=.8, home_armchair=.65, apples=.5, home_herb_rail=.6,
-                    plate_chicken=.5, platter_pig=.6, home_altar=.7, home_dress_form=.6, arms_figure=.6, brazier=.6, home_axe_wall=.4, home_globe=.7, home_column_banner=.4, tapestry=.6, fine_tub=.6, jug=.6,
-                    home_nightstand=.6, home_wardrobe=.7, home_desk=.5, home_sideboard=.32, home_suit_plate=.32, home_suit_steel=.32, home_suit_leather=.32, home_jewel_case=.42, home_dining_table=.6, home_stove=.6, chest=.6,
-                    home_potted_tree=.4, cat=.6, flowers=.6, coins=.5, bread=.6)
+models_.LESS.update(lantern_wall=.16, fine_bench=.36, chair=.45, bookshelf=.46, fine_chest_open=.32, fine_chest_shut=.26, bed=.6, goblet=.26, fireplace=.65, floor_light=.6, statue_knight=.6, statue_scholar=.6, shelf_bottles=.5,
+                    home_wine_rack=.4, home_throne=.7, home_kitchen_table=.5, home_hutch=.7, st_scribe=.6, home_map_table=.6, table_gambling=.6, home_cask_rack=.5, home_four_poster=.8, home_armchair=.5, apples=.5, home_herb_rail=.6,
+                    plate_chicken=.5, platter_pig=.6, home_altar=.7, home_dress_form=.6, arms_figure=.6, brazier=.6, home_axe_wall=.4, home_globe=.7, home_column_banner=.28, tapestry=.6, fine_tub=.6, jug=.6,
+                    home_nightstand=.6, home_wardrobe=.7, home_desk=.5, home_sideboard=.26, home_suit_plate=.32, home_suit_steel=.32, home_suit_leather=.32, home_jewel_case=.42, home_dining_table=.6, home_stove=.6, chest=.6,
+                    home_potted_tree=.32, cat=.6, flowers=.6, coins=.5, bread=.6)
 _wall_lamp, _chandelier = o.wall_lamp, k.chandelier
 o.wall_lamp = lambda S, ax, at, u, y, power=30, **q: _wall_lamp(S, ax, at, u, y, power * 1.7, **q)
 k.chandelier = lambda S, x, h, z, r=.85, power=90, **q: _chandelier(S, x, h, z, r, power * 2.1, **q)
@@ -409,10 +409,10 @@ def outside_(S):
         for x, z in ((0.05, 18), (14.95, 18), (20.95, 12), (25.95, 7)):       # great stones round the corners
             for i in range(8):
                 obox((x + (-.12 if x > 1 else .2), .18 + i * .39, z - .12), (.42 + .16 * (i % 2), .375, .42 + .16 * ((i + 1) % 2)), k.PALE)
-    with part('front_door'):
+    with part('front_wall'):
         door_leaf(MX - .60, .03, D + .12, 1.2, 1.98, M.oak.tinted(.86, .64, .48))
-    with part('front_roof'):                       # over the gate house: stone flags behind battlements
-        flags(0, 12, 15, 18, GATE, M.mortar.tinted(.62, .60, .57), (1.5, 1.1))
+    with part('front_wall'):                       # over the gate house: stone flags behind battlements
+        flags(0, 12, 15, 18, GATE, M.mortar.tinted(.62, .60, .57), (1.8, 1.3))
         k.battlements('z', 18, 0, MX - 1.95, GATE - .1, ash)
         k.battlements('z', 18, MX + 1.95, 15, GATE - .1, ash)
         k.gate_top(MX, D, GATE, ash)
@@ -448,7 +448,7 @@ def above(S):
             for i in range(int((y - H) / .39)):
                 obox((x - .12, H + .2 + i * .39, z - .12), (.42 + .16 * (i % 2), .375, .42 + .16 * ((i + 1) % 2)), k.PALE)
     with part('roof_0'):
-        flags(0, 0, 21, 12, TOP, M.mortar.tinted(.62, .60, .57), (1.5, 1.1))
+        flags(0, 0, 21, 12, TOP, M.mortar.tinted(.62, .60, .57), (1.8, 1.3))
         k.battlements('z', 12, 0, 21, TOP - .1, ash)
         k.battlements('x', 21, 7, 12, TOP - .1, ash)
         for z in (.15,):                           # the far edges, seen from behind over the roof
@@ -457,8 +457,8 @@ def above(S):
         stone_block(.2, TOP, HZ - .5, 1.0, TOP + 1.3, HZ + .5, ash, (.36, .24), .04)
         o.chimney(.2, HZ - .5, 1.0, HZ + .5, TOP + 1.2, TOP + 1.45)
         stone_block(9.9, TOP, .55, 11.1, TOP + 1.0, 1.25, ash, (.36, .24), .04)
-    with part('roof_1'):
-        flags(21, 0, 26, 7, TOWER, M.mortar.tinted(.62, .60, .57), (1.5, 1.1))
+    with part('roof_0'):
+        flags(21, 0, 26, 7, TOWER, M.mortar.tinted(.62, .60, .57), (1.8, 1.3))
         k.battlements('z', 7, 21, 26, TOWER - .1, ash)
         k.battlements('x', 26, 0, 7, TOWER - .1, ash)
         k.battlements('z', .15, 21, 26, TOWER - .1, ash)
@@ -724,7 +724,8 @@ def upstairs(S):
 def make(plan, preview):
     S = Set('castle_stepped', W, D, 2, seed=29, storey=H, height=8.0, types=['castle'], plan=plan, res=2048)
     S.info['since'] = 9
-    S.info['waits'] = True                          # until the owner says yes
+    S.info['waits'] = False                         # approved 2026-12-29
+    S.skins = {'castle': {}, 'stone': {}, 'plaster': {}, 'sandstone': {'2': 4, '3': 4}}  # the same stone everywhere, sandstone in the desert
     S.focal = [MX, 1.2, 1.4]
     S.view = [12.0, .8, 8.0]
     rows = (['#' * 26] + ['#.....#.......#.....#....#'] * 4 + ['#######.......#.....#....#', '#.....#.......############'] + ['#.....#.......#.....#     '] * 4

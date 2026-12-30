@@ -4,14 +4,11 @@ Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not n
 
 ## Newest state (29 December, evening): read this first
 
-The owner now approves **one building at a time**, from one picture, in the finished look of the approved taverns. Only the castle is being worked on. Tests come together at the very end. All of this is committed locally, not pushed.
+The owner now approves **one building at a time**, from one picture, in the finished look of the approved taverns. How it is done: `../../BUILDINGS.md`. The three castles are approved; the owner picks the next building. Tests come together at the very end. All of this is committed locally, not pushed.
 
 - **Finished and approved:** taverns `tavern_gable` (T) and `tavern_corner` (small L): both plans, final light, allowed in towns. `tavern_garden` has its longer terrace. `tavern_hearth`: in use at the owner's word. Inns are gone, taverns are the inns.
-- **Castles**, all three with every room and seat within reach (`upreach.py`), none baked, no back plans, never seen in the game, all with `waits`:
-  - `castle_stepped` 26 x 18: "Otherwise it looks good", its two faults fixed. 133,022 triangles.
-  - `castle_towers` 26 x 18: two corner towers, gate house in the middle. 142,859 triangles. Waits for a yes.
-  - `castle_court` 21 x 18: L round a court, tall keep. 97,425 triangles. Waits for a yes.
-  After the yes: 90,000 triangles allowed each (upstairs a third, outside 22,000 and 8 parts; now up to 32,600 and 12), so thin out `LESS`, floors, roofs and walls; back plans; `--bake --clean`; the lab; then take `waits` away.
+- **Castles** `castle_stepped`, `castle_towers`, `castle_court`: approved, thinned to the limits (`castle.LARGER`, `LESS`), final light. Cities of layout version 9 pick one by dice and always turn its gate to the south, so there is no back plan (`SettlementLayout._paint_anchors`; test "a finished castle"). The two old drawn castles are gone.
+- **Merged from `agent/effects-weather`** (owner: "yes bring in spells weather and swamp"): the weather runs in the game; spells of the game are now shown by `CombatFx` (`CombatFx.cast`, called by `SpellFx.spawn`; kinds not in `CombatFx.SHOWN` stay drawn as before: flashes, smoke, the boss's own blows); the swamp cave's levels are built by `SwampCaveLayer` in place of `Cave3D`. Look: `--demo=spells`, `--start=bog_cave`. Not measured on the phone. The knock-back spell wears the frost ring in blue, spikes and all: ask the owner. The oasis (`BogOasis3D.build_corrupted_oasis_room`) is on hold and used by nothing.
 - **More shapes are cheap now:** `castle_towers.py` and `castle_court.py` load the rooms of `castle_stepped.py` (`rooms_of`), put them elsewhere with `k.moved(S, dx, dz)`, and get walls and outside from `k.room_walls`, `k.shell`, `k.flat_roof`, `k.gate_bay`.
 - **New castle kit** `tools/world3d/setkit/castle.py` (walls, arches, battlements, lancets, buttresses, canopy, banner, chandelier, dais) and `setkit/bring.py`. Four new pieces in the asset list: `ca_canopy`, `ca_banner`, `ca_chandelier`, `ca_dais` (`pieces/castle_in.py`).
 - `setkit/models.py` can now also place `arms_*` and the small goods, and thins any model named in `LESS` (each set adds its own).

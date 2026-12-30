@@ -35,6 +35,8 @@ A = rooms_of('castle_stepped')
 W, D, H, F, HI, MX, U, FL = 26, 18, A.H, A.F, A.HI, A.MX, A.U, A.FL
 A1, A2, A3, B1, B2, B3 = A.A1, A.A2, A.A3, A.B1, A.B2, A.B3
 OUT, fill, put_, own = A.OUT, A.fill, A.put_, A.own
+k.LARGER = 1.2
+A.models_.LESS.update(lantern_wall=.13, bookshelf=.4, home_dining_table=.5, home_desk=.42, home_wardrobe=.55, bed=.5, chair=.4, home_potted_tree=.27, brazier=.5, home_armchair=.45, tapestry=.5, home_clothes_table=.7, home_four_poster=.65, home_stove=.5, fireplace=.55)  # (the widest: most rooms)
 SIDE, HALL, TOWER, GATE = 6.05, 6.75, 7.5, 3.42
 LIME = {'kitchen': (1.0, .92, .80), 'blue': (.80, .92, 1.0), 'warm': (1.0, .80, .66), 'green': (.86, .98, .92), 'rose': (1.0, .84, .82)}
 
@@ -128,8 +130,8 @@ def upper(S):
         planks(F, B1 - .2, 6.5, 12 - .12, fl, boards, .34, under=False)
         planks(A1 - .2, B1 - .2, 14.5, 12 - .12, fl, dark.tinted(.72, .50, .36), .26, under=False)
         planks(A2 - .2, F, 20.5, 6.5, fl, boards.tinted(.92, .74, .58), .28, under=False)
-        flags(A2 - .2, B2 - .2, 20.5, 12 - .12, fl + .015, M.mortar.tinted(.80, .76, .70), (.56, .56))
-        flags(A3 - .2, F, 26 - .12, 6.5, fl + .015, M.mortar.tinted(.74, .68, .60), (.70, .56))
+        flags(A2 - .2, B2 - .2, 20.5, 12 - .12, fl + .015, M.mortar.tinted(.80, .76, .70), (.70, .66))
+        flags(A3 - .2, F, 26 - .12, 6.5, fl + .015, M.mortar.tinted(.74, .68, .60), (.82, .66))
         planks(A3 - .2, B2 - .2, 26 - .12, 12 - .12, fl, dark.tinted(.72, .50, .36), .26, under=False)
         dirt = M.planks_old.tinted(.24, .20, .16)
         for x0, z0, x1, z1 in ((x9, F, 26, T.SZ), (T.SX, T.SZ, 26, z9), (F, z9, 26, 12)):
@@ -168,10 +170,10 @@ def outer(S):
     with part('front_wall'):
         k.gate_bay(MX, D, OUT)
         k.corner(15.05, 18.05, 0, H)
-    with part('front_door'):
+    with part('front_wall'):
         door_leaf(MX - .60, .03, D + .12, 1.2, 1.98, M.oak.tinted(.86, .64, .48))
-    with part('front_roof'):
-        flags(6, 12, 15, 18, GATE, M.mortar.tinted(.62, .60, .57), (1.5, 1.1))
+    with part('front_wall'):
+        flags(6, 12, 15, 18, GATE, M.mortar.tinted(.62, .60, .57), (1.8, 1.3))
         k.battlements('z', 18, 6, MX - 1.95, GATE - .1, OUT)
         k.battlements('z', 18, MX + 1.95, 15, GATE - .1, OUT)
         k.battlements('x', 15, 12.4, 18, GATE - .1, OUT)
@@ -191,7 +193,7 @@ def outer(S):
         k.face('x', 15, 0, 12, SIDE - .05, HALL, OUT, (.80, .42), .05)
         stone_block(9.9, HALL, .55, 11.1, HALL + 1.0, 1.25, OUT, (.36, .24), .04)
         o.chimney(9.9, .55, 11.1, 1.25, HALL + .9, HALL + 1.15)
-    with part('roof_1'):
+    with part('roof_0'):
         k.flat_roof(0, 6, 6, 12 + t, TOWER, OUT)
         k.face('x', 6, 6, 12 + t, SIDE - .05, TOWER, OUT, (.80, .42), .05)
         stone_block(.55, TOWER, A.HZ - .5, 1.3, TOWER + 1.2, A.HZ + .5, OUT, (.36, .24), .04)
@@ -217,7 +219,8 @@ def outer(S):
 def make(plan, preview):
     S = Set('castle_towers', W, D, 2, seed=31, storey=H, height=8.6, types=['castle'], plan=plan, res=2048)
     S.info['since'] = 9
-    S.info['waits'] = True                          # until the owner says yes
+    S.info['waits'] = False                         # approved 2026-12-29
+    S.skins = {'castle': {}, 'stone': {}, 'plaster': {}, 'sandstone': {'2': 4, '3': 4}}  # the same stone everywhere, sandstone in the desert
     S.focal, S.view = [MX, 1.2, 1.4], [12.5, .8, 8.0]
     row = '#.....#.......#.....#....#'
     S.solid = [list(r) for r in ['#' * 26] + [row] * 4 + ['#######.......' + row[14:], row[:14] + '#' * 12] + [row] * 4 + ['#' * 26] + [' ' * 6 + '#.......#' + ' ' * 11] * 5 + [' ' * 6 + '#' * 9 + ' ' * 11]]

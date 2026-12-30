@@ -608,7 +608,7 @@ gate: -
 **Read first** `scripts/magic/spell_fx.gd` and `data/spells.json`, `scripts/combat/specials.gd`, `move_fx.gd`, `data/spell_aura.json`.
 
 **Steps**
-1. List all spells and specials with their old look. Group them by kind (bolt, burst, ring on the ground, beam, shield, rain, summon, heal) and make 8 effects that take colour, size and timing from `spells3d.json`.
+1. List all spells and specials with their old look. Group them by kind (bolt, burst, ring on the ground, beam, shield, rain, heal; no summon, the owner took it out on 29 December) and make 7 effects that take colour, size and timing from `spells3d.json`.
 2. Each has a bright core, a shape, a trail, a decal on the ground, and a lamp that flares and dies (this is what makes it look expensive).
 3. No melee attack animations and no weapon trails (taken out by the owner, 29 December). Hit sparks by material, small screen shake (can be switched off), slow motion of 0.08 s on a critical hit, dust when something falls.
 4. At most 3 full-size effects at once; more are drawn small.

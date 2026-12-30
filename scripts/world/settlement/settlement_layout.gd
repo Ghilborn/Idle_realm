@@ -551,8 +551,28 @@ func _paint_anchors() -> void:
 		1: door = Vector2i(castle_rect.end.x - 1, cc.y)
 		2: door = Vector2i(cc.x, castle_rect.end.y - 1)
 		3: door = Vector2i(castle_rect.position.x, cc.y)
+	var placed := {"rect": castle_rect, "door": door, "facing": f}
+	if BuildingShape.layout_version >= NEW_LOTS:
+		var shapes := SetCatalogue.choices("castle", "S", cc, [], _rng("castle shape").randf(), "desert" if site.desert else "")
+		if not shapes.is_empty():  # a finished castle: its gate is always to the south, where one sees it
+			f = 2
+			var s := SetCatalogue.rect_for(shapes[0], "S").min(castle_rect.size)
+			if s == SetCatalogue.rect_for(shapes[0], "S"):  # (a small plateau may have shrunk its ground)
+				castle_rect = Rect2i(castle_rect.position + (castle_rect.size - s) / 2, s)
+				door = SetCatalogue.door_at(shapes[0], "S", castle_rect)
+				placed = {"rect": castle_rect, "door": door, "facing": f, "set": shapes[0]}
+			else:
+				f = placed.facing
 	castle_front = door + DIRS[f]
-	var b := _add_building({"rect": castle_rect, "door": door, "facing": f}, -1, "castle", 3, true)
+	var court: Array[Vector2i] = []  # the way through a castle's own court, from its door to where its ground ends
+	while placed.has("set") and castle_rect.has_point(castle_front):
+		court.append(castle_front)
+		castle_front += DIRS[f]
+	if not court.is_empty():
+		placed["porch"] = court
+	var b := _add_building(placed, -1, "castle", 3, true)
+	for c in court:
+		occupant[idx(c)] = 0
 	b["throne_room"] = true
 	var tr := Rect2i(castle_rect.position + castle_rect.size / 3, castle_rect.size / 3)
 	b["throne_rect"] = tr
@@ -2223,7 +2243,10 @@ func _apply_new_lots() -> void:
 		var more: Dictionary = cfg.get(tier + "_v9", {})
 		tcfg.merge(more, true)
 	if tcfg.has("castle"):
-		tcfg["castle"] = [_size_of("castle")[0].x, _size_of("castle")[1].x]
+		var most := Vector2i(_size_of("castle")[0].x, _size_of("castle")[1].x)
+		for id in SetCatalogue.choices("castle", "S", Vector2i.ZERO, [], 0.0):  # (the ground holds any of its shapes)
+			most = most.max(SetCatalogue.rect_for(id, "S"))
+		tcfg["castle"] = [most.x, most.y]
 		tcfg["castle_margin"] = maxi(int(tcfg.get("castle_margin", 5)), _vr("front", [4, 4], cfg["yards_v9"]["castle"]).x + 1)
 
 
@@ -3521,7 +3544,7 @@ func _drop_unreachable() -> void:
 		if b.type == "castle" or (has(f) and reach[idx(f)] == 1):
 			keep.append(b)
 			continue
-		if open_city:
+		if open_city and not (b.type == "house" and BuildingShape.layout_version >= NEW_LOTS):  # (one home fewer is no loss: there are more than the city needs)
 			problems.append("%s unreachable" % b.type)  # (open cities place exactly what they need: a drop is a problem)
 		var r: Rect2i = b.rect
 		for y in range(r.position.y, r.end.y):

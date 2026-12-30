@@ -532,7 +532,10 @@ static func _storey(id: String, side: String, level: int, up: Dictionary, below:
 			free.erase(c)
 			_set_state(fl, c, InteriorLayout.HOLE)
 	var cells_of: Array = []
-	for r: Dictionary in f["rooms"]:
+	var rooms: Array = f["rooms"]
+	if level > 0 and not rooms.any(func(r: Dictionary) -> bool: return not r["cells"] is Array):
+		rooms = rooms + [{"type": "landing", "cells": "auto"}]  # (what lies between the bedrooms is a room too: their doors open onto it)
+	for r: Dictionary in rooms:
 		var cells: Array = []
 		if r["cells"] is Array:
 			for c: Array in r["cells"]:
@@ -540,7 +543,7 @@ static func _storey(id: String, side: String, level: int, up: Dictionary, below:
 					cells.append(_turn(_v(c), swap))
 		cells_of.append(cells)
 	for i in cells_of.size():
-		var r: Dictionary = f["rooms"][i]
+		var r: Dictionary = rooms[i]
 		if not r["cells"] is Array:
 			cells_of[i] = free.keys()
 			free = {}

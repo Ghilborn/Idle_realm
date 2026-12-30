@@ -108,10 +108,10 @@ def outer(S):
     with part('front_wall'):
         k.gate_bay(MX, 12, OUT, top=3.5)
         k.corner(7.05, 18.05, 0, H)
-    with part('front_door'):
+    with part('front_wall'):
         door_leaf(MX - .60, .03, 12.12, 1.2, 1.98, M.oak.tinted(.86, .64, .48))
-    with part('front_roof'):
-        flags(0, 12, 7, 18, GATE, M.mortar.tinted(.62, .60, .57), (1.5, 1.1))
+    with part('front_wall'):
+        flags(0, 12, 7, 18, GATE, M.mortar.tinted(.62, .60, .57), (1.8, 1.3))
         for ax, at, a, b in (('z', 18, 0, 7), ('x', 7, 12.4, 18), ('x', .15, 12.4, 17.7)):
             k.battlements(ax, at, a, b, GATE - .1, OUT)
         # the gate bay ends in a sloped stone ledge: nothing stands before the rooms upstairs
@@ -133,7 +133,7 @@ def outer(S):
         o.chimney(.55, A.HZ - .5, 1.3, A.HZ + .5, SIDE + 1.1, SIDE + 1.35)
         stone_block(9.9, SIDE, .55, 11.1, SIDE + 1.0, 1.25, OUT, (.36, .24), .04)
         o.chimney(9.9, .55, 11.1, 1.25, SIDE + .9, SIDE + 1.15)
-    with part('roof_1'):
+    with part('roof_0'):
         k.flat_roof(15, 0, 21 + t, 7 + t, KEEP, OUT)
     S.fx('chimney_smoke', (.9, SIDE + 1.6, A.HZ))
     with part('base'):
@@ -155,7 +155,8 @@ def outer(S):
 def make(plan, preview):
     S = Set('castle_court', W, D, 2, seed=37, storey=H, height=9.6, types=['castle'], plan=plan, res=2048)
     S.info['since'] = 9
-    S.info['waits'] = True                          # until the owner says yes
+    S.info['waits'] = False                         # approved 2026-12-29
+    S.skins = {'castle': {}, 'stone': {}, 'plaster': {}, 'sandstone': {'2': 4, '3': 4}}  # the same stone everywhere, sandstone in the desert
     S.focal, S.view = [MX, 1.2, 1.4], [10, .8, 8.0]
     row = '#.....#.......#.....#'
     S.solid = [list(r) for r in ['#' * 21] + [row] * 4 + ['#######.......' + row[14:], row[:14] + '#' * 7] + [row[:15] + ' ' * 6] * 4 + ['#' * 15 + ' ' * 6] + ['#.....#' + ' ' * 14] * 5 + ['#' * 7 + ' ' * 14]]

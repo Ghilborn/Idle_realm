@@ -243,20 +243,23 @@ GODOT=<godot console> python tools/world3d/check_set.py <id> --no-bake --no-crit
 |---|---|---|---|---|
 | 1536 | 60,000 triangles | 20,000 | 22,000 | 8 |
 | 2048 | 90,000 | 30,000 | 22,000 | 8 |
+| castles (2048) | 90,000 | 36,000 | 28,000 | 10 |
 
-The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A stone made by `stones` costs about 10 triangles. To save: `LESS` for models seen small (0.3 to 0.6 is not seen), larger stones and flags, plaster or panels in place of stone, no hidden faces. A first picture may be over the limit; a finished building may not.
+A castle stands once in a city and fills the screen by itself, so it may have more outside and upstairs.
+
+The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A stone made by `stones` costs about 10 triangles. To save: `LESS` for models seen small (0.3 to 0.6 is not seen), larger stones and flags (`castle.LARGER` scales all castle stones), plaster or panels in place of stone, no hidden faces. A first picture may be over the limit; a finished building may not.
 
 ## 10. After the yes
 
 1. Note the owner's words and take what they criticise first.
 2. Bring it under the limits above. Compare the picture before and after: the look must not change.
-3. **Back plan**: the same house with its door in the north wall (`plan == 'back'`; see `BACK` in `tavern_corner.py`).
+3. **Back plan**: the same house with its door in the north wall (`plan == 'back'`; see `BACK` in `tavern_corner.py`). Castles have none: cities always turn their gate to the south.
 4. **Final light**, about 13 minutes per plan, in the background, one at a time:
    `python tools/world3d/build_set.py <id> --bake --clean --data`. `--clean` takes specks of firelight off the outside; leave it out when a fire burns outside.
 5. The whole gate: `check_set.py <id>` without the two `--no-`.
 6. In the real engine, day and night, all three views, both plans:
    `godot --path . --audio-driver Dummy --resolution 1000x860 res://scenes/world3d_lab.tscn -- --set=<id> --side=S --open=0 --hour=22 --shot=<absolute path>.png --seconds=1` (`--open=0|1|up`, `--side=S|N`; `--people=0` with `up`).
-7. Take `waits` out of the script, write the data again. Towns now pick among all finished sets of the type that fit, by dice. Add the row in `SETS.md` and the picture in `buildings/`.
+7. Set `waits` to False in the script and give `S.skins` (which wall materials it may wear), write the data again. Towns now pick among all finished sets of the type that fit, by dice. Add the row in `SETS.md` and the picture in `buildings/`.
 8. Commit. Push only approved work, only to `world3d`.
 
 ## 11. What is still to be made

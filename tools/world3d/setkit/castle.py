@@ -11,12 +11,16 @@ DARK = M.mortar.tinted(.52, .47, .41)
 RED, GOLD = M.cloth.tinted(.92, .13, .10), M.brass.tinted(1.25, .98, .55)
 
 
+LARGER = 1.12  # the stones of all walls against the sizes written below: a quarter fewer triangles, no change to the eye
+
+
 def spots(ax, at):
     """(along the wall, height, out of it) -> a place. ax 'z' runs west and east and looks south; 'x' runs north and south and looks east."""
     return (lambda u, y, d=0.0: (u, y, at + d)) if ax == 'z' else (lambda u, y, d=0.0: (at + d, y, u))
 
 
 def face(ax, at, a, b, y0, y1, mat=None, size=(.72, .40), depth=.035, **k):
+    size = tuple(v * LARGER for v in size)
     if ax == 'z':
         stones((a, y0, at), (1, 0, 0), (0, 1, 0), b - a, y1 - y0, mat or ASH, size, depth, mortar=DARK, **k)
     else:
@@ -124,11 +128,11 @@ def battlements(ax, at, a, b, y, mat=None, tall=.46, every=.92, wide=.52, thick=
         at, y, a, b = at + .014, y + .017, a + .02, b - .02                # no two faces in one plane where two of them cross
     put, m = spots(ax, at), mat or ASH
     beam(put(a - .08, y - .06, .04), put(b + .08, y - .06, .04), .22, .14, PALE, sag=0)
-    n = max(1, round((b - a) / .46))
+    n = max(1, round((b - a) / .56))
     for i in range(n):
         u = a + (b - a) * (i + .5) / n
         obox(put(u, y - .22, .05), (.13, .20, .16), PALE)
-    face(ax, at + .10, a - .1, b + .1, y, y + .42, m, (.6, .22), .03)
+    face(ax, at + .10, a - .1, b + .1, y, y + .42, m, (.72, .19), .03)
     lid = [put(a - .1, y + .42, .10), put(b + .1, y + .42, .10), put(b + .1, y + .42, .10 - thick), put(a - .1, y + .42, .10 - thick)]
     flat(lid if ax == 'z' else lid[::-1], PALE)
     for u in (a + .11, b - .11):                   # the corner stones under the end teeth

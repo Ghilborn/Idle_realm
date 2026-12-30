@@ -13,7 +13,7 @@ func _init(the_runner: Object) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough], ["world3d: what stands where in the new towns", who_stands], ["world3d: the new city holds all it needs", all_there], ["world3d: new and old worlds are cached apart", cached_apart], ["world3d: the castle of a new city has its gate in a straight stretch of wall", castle_gate_is_straight]]
+	return [["world3d: old layouts stay the same", old_ones_stay], ["world3d: lots are big enough", big_enough], ["world3d: what stands where in the new towns", who_stands], ["world3d: the new city holds all it needs", all_there], ["world3d: new and old worlds are cached apart", cached_apart], ["world3d: the castle of a new city has its gate in a straight stretch of wall", castle_gate_is_straight], ["world3d: a new city gets a finished castle with its gate to the south", castle_is_finished]]
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -162,3 +162,18 @@ func castle_gate_is_straight() -> void:
 			r = r.merge(Rect2i(lay.cell(int(j)), Vector2i.ONE))
 		_check(mini(r.size.x, r.size.y) == 1 and maxi(r.size.x, r.size.y) in range(5, 10), "a castle gate of %s cells" % r.size)
 	_check(lay.problems.is_empty(), "problems: %s" % [lay.problems])
+
+
+func castle_is_finished() -> void:
+	var seen := {}
+	for want: Array in [["city", "river", 1], ["city", "plain", 2], ["city", "coast", 7]]:
+		BuildingShape.set_layout_version(SettlementLayout.NEW_LOTS)
+		var lay := _made(want[0], want[1], want[2])
+		BuildingShape.set_layout_version(BuildingShape.CURRENT)
+		var b: Dictionary = lay.buildings[0]
+		var at := "%s %s %d" % want
+		seen[b.get("set", "")] = true
+		_check(b.type == "castle" and String(b.get("set", "")).begins_with("castle_") and b.facing == "S", "%s: %s %s facing %s" % [at, b.type, b.get("set", "no set"), b.facing])
+		_check(b.has("set") and SetCatalogue.rect_for(b.set, "S") == (b.rect as Rect2i).size and SetCatalogue.door_at(b.set, "S", b.rect) == b.door, at + ": the castle does not fill its ground")
+		_check(lay.castle_reachable_by_main_street() and lay.validate().is_empty(), "%s: %s" % [at, lay.validate()])
+	_check(seen.size() > 1, "every city has the same castle: %s" % [seen.keys()])

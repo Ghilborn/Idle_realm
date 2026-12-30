@@ -2,7 +2,7 @@
 from .core import (BUILD, CANDLE, LAMPS, M, PARTS, R, ROOT, WARM, P, Set, add, glow, hexcol, lamp, part, sun, trim_unseen)
 from .build import *
 from .models import place, size
-from . import furniture, clutter, outside
+from . import furniture, clutter, outside, craft
 
 
 def run(make):

@@ -170,7 +170,7 @@ def walls_and_corners(S):
         place('portrait_man', F + .06, 1.75, 2.35, 'E', scale=1.05)
         place('skull_mounted', .62, 2.35, HZ, 'E', scale=.85)
         place('clock', XA + F + .10, 1.95, 8.55, 'E')
-        place('shelf_herbs', 11.0, 1.72, F + .26, 'S')
+        place('shelf_herbs', 12.42, 1.72, F + .26, 'S')
         place('portrait_woman', 16.35, 1.80, F + .06, 'S')
 
 

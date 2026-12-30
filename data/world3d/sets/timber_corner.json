@@ -28,7 +28,7 @@
      {"tag": "shelf", "cell": [4, 0], "size": [1, 1], "facing": "S", "at": [4.42, 0.66]},
      {"tag": "table", "cell": [6, 1], "size": [1, 2], "facing": "W"},
      {"tag": "weapon_rack", "cell": [6, 0], "size": [1, 1], "facing": "S"},
-     {"tag": "table", "cell": [7, 5], "size": [1, 2], "facing": "E", "at": [7.78, 6.25]},
+     {"tag": "workbench", "cell": [7, 5], "size": [1, 2], "facing": "E", "at": [7.78, 6.25], "role": "workstation", "craft": "carpentry", "use": [8, 6]},
      {"tag": "table", "cell": [7, 7], "size": [1, 2], "facing": "E", "at": [7.86, 8.15]},
      {"tag": "tool_rack", "cell": [7, 2], "size": [1, 1], "facing": "E", "at": [7.8, 2.38]},
      {"tag": "timber_stack", "cell": [11, 0], "size": [2, 1], "facing": "S"},

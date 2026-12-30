@@ -43,7 +43,7 @@ def upstairs(S, g):
     with part('up_in_furniture'):
         bed(S, (9, 0), (2, 2), 10.35, 1.22, tint=(.62, .85, .52), by=(1.16, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 8.95, .62, h=fl, floor=1), own(S, 'home_wardrobe', 7.65, .64, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.88), own(S, 'home_washstand', 12.75, .64, h=fl, floor=1, scale=.76)
         bed(S, (10, 6), (2, 2), 12.05, 7.15, tint=(.90, .75, .45), by=(1.0, .95, 1.16), fl=fl, floor=1), own(S, 'home_nightstand', 11.0, 6.42, h=fl, floor=1), f.chest(S, (8, 8), 'N', fl, 1, (.1, -.1)), f.armchair(S, (8, 7), 'E', fl, 1, off=(-.1, -.2), turn=14)
-        linen(S, (3, 0), 3.3, .58, fl, 1), own(S, 'home_workbench', 1.6, 4.25, 'S', h=fl, floor=1, scale=.95), own(S, 'home_desk', 5.1, .95, h=fl, floor=1), f.stool(S, (5, 1), fl, 1, (-.2, .2)), own(S, 'home_potted_tree', 12.7, 4.35, h=fl, floor=1, scale=.85)
+        linen(S, (3, 0), 3.3, .58, fl, 1), own(S, 'home_produce_table', 1.6, 4.25, 'S', h=fl, floor=1, scale=.9, tag='table'), own(S, 'home_desk', 5.1, .95, h=fl, floor=1), f.stool(S, (5, 1), fl, 1, (-.2, .2)), own(S, 'home_potted_tree', 12.7, 4.35, h=fl, floor=1, scale=.85)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((10.3, 2.75, 2.4, .7, (.46, .56, .38), (.28, .24, .14)), (4.4, 3.2, 2.4, 1.4, (.76, .50, .32), (.30, .22, .13)), (10.0, 8.1, 1.6, 1.2, (.46, .56, .70), (.24, .24, .28))):
             c.rug(x, z, w, d, fl + .015, tint, edge)

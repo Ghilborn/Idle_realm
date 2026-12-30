@@ -3,12 +3,12 @@
 The owner about the refused one: too much clutter in the middle, the fighting area not closed off, needs training dummies and a training area.
 
       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
-  0   S S . r . b b . . r # a a a h h #   the armoury: a suits of armour  h racks
-  1   S . . . . . . . . . # . . . . . #
-  2   S . . . . . . . . . # . . . . . #
-  3   . . . . . . . . . . . . t t . . #   t a table of swords   a door from the hall
-  4   d . . f f f f f f . # . . . . c #   d dummies  f the ring's fence, c chest
-  5   d . . f . . . . f . # . . . . . #
+  0   S S . r . b b . . r # F F b M M #   the guild's smithy and armoury: F forge  b bellows  M smelter
+  1   S . . . . . . . . . # . . . M M #
+  2   S . . . . . . . . . # q A . . g #   q quenching trough  A anvil  g grindstone
+  3   . . . . . . . . . . . . . . . . #   a door from the hall
+  4   d . . f f f f f f . # a . . . o #   d dummies  f the ring's fence   a suits of armour  t a table of swords  o coal
+  5   d . . f . . . . f . # a t t . . #
   6   . . . f . . . . f . # # # # # # #
   7   d . . f . . . . f . #
   8   d . . f . . . . f . #
@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
 from setkit.again import House, bed, greens, hung, linen, sign, staff  # noqa: E402
-from setkit.bring import own  # noqa: E402
+from setkit.bring import bring, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
 W, D = 16, 13
@@ -76,15 +76,19 @@ def hall(S, g):
 
 def armoury(S, g):
     with part('in_furniture'):
-        for i, x in (('home_t2_suit_plate', 11.4), ('home_t2_suit_plate', 12.45), ('home_t2_suit_leather', 13.5)):
-            own(S, i, x, .74, 'S', scale=.95, tint=STEEL, tag='armour_stand')
-        own(S, 'home_t2_weapon_rack', 14.85, .72, 'S', tag='weapon_rack'), own(S, 'home_t2_sword_table', 12.95, 3.55, 'S', scale=1.05), own(S, 'cr_chest', 14.95, 4.65, 'W', tag='chest'), own(S, 'fine_chest_open', 14.95, 3.25, 'W', scale=.9), f.barrel(S, (11, 5), at=(11.35, 5.35))
+        # the guild's own smithy (the owner, 30 December: "blacksmithing stations can also go into the Warriors Guild"), as in smithy_hatch
+        place('st_forge', 11.75, 0, .86, 'S', scale=1.06), S.piece('forge', (11, 0), (2, 1), 'S', 'workstation', use=(11, 1), craft='smithing')
+        own(S, 'sn_bellows', 13.10, .80, 'S', tag='bellows', scale=.88)
+        place('st_smelter', 14.72, 0, 1.16, 'S', scale=.94), S.piece('smelter', (14, 0), (2, 2), 'S', 'workstation', use=(14, 2), craft='smelting')
+        own(S, 'sn_anvil', 12.70, 2.35, 'W', use=(11, 2), scale=1.05), own(S, 'sn_quench', 11.12, 2.05, 'E', scale=.92)
+        own(S, 'home_grindstone', 14.98, 2.95, 'W', scale=1.0), own(S, 'home_coal_bin', 15.05, 4.05, 'W', tag='ore_bin', scale=.95)
+        for i, z in (('home_t2_suit_plate', 4.62), ('home_t2_suit_leather', 5.72)):
+            own(S, i, 11.28, z, 'E', scale=.92, tint=STEEL, tag='armour_stand')
+        own(S, 'home_t2_sword_table', 13.05, 5.30, 'S', scale=1.0)
     with part('in_props'):
-        for i in range(5):
-            a = math.tau * i / 5
-            staff((11.35 + .1 * math.cos(a), .4, 5.35 + .1 * math.sin(a)), (11.35 + .24 * math.cos(a), 1.75 + .1 * (i % 2), 5.35 + .24 * math.sin(a)), .02)
-        hung('home_t2_axe_wall', 'E', 10.72, 1.85, .1), hung('home_t2_blade_wall', 'E', 10.72, 4.75, .2), hung('home_t2_shield_wall', 'S', F, 12.95, .75)
-        o.wall_lamp(S, 'z', F, 14.2, 2.1, 30), o.wall_lamp(S, 'x', 10.72, 5.55, 2.0, 28), c.rug(12.9, 3.6, 2.7, 1.9, tint=(.46, .20, .18), edge=(.28, .22, .14))
+        c.hearth_fire(S, 11.75, .87, 1.01, .25, 560, (0, 0, 1)), lamp('A', (14.72, .72, 2.10), 130, WARM, .25, note=False)
+        bring('sn_tongs', 13.62, .10, F + .51, 0, 1.0), hung('home_t2_blade_wall', 'E', 10.72, 5.20, .35)
+        o.wall_lamp(S, 'x', 10.72, 1.30, 2.05, 24), o.wall_lamp(S, 'x', 10.72, 6.25, 2.0, 28)
 
 
 def outside_(S, g):
@@ -143,7 +147,7 @@ def make(plan, preview):
     g = House(S, W, D, north=4.5, ZB=7, wing=(0, 11), roof='shingle', tint=(1.10, .60, .48), wall='stone', stone=STONE, gable='framed', lime=M.plaster.tinted(1.5, 1.30, 1.0), pitch=1.0, back=4.75, door=(5.5, 'wing'), shutter=(.52, .20, .18))
     g.wall('x', 10, 0, 6, 3, look='stone', tint=(1.35, 1.22, 1.05))
     g.stair()
-    S.room('armoury_hall', (11, 1, 14, 5)), S.room('training_hall', (1, 1, 9, 11), public=True)
+    S.room('forge', (11, 1, 14, 5)), S.room('training_hall', (1, 1, 9, 11), public=True)
     g.floor('planks', F, F, 10.46, 6.72, (.82, .62, .48)), g.floor('planks', F, 6.82, 11 - F, D - F, (.82, .62, .48)), g.floor('flags', 10.72, F, W - F, 6.72, (.86, .78, .68))
     g.inside(tint=(1.0, .92, .78), looks=(('x', 3.0, 13, 'panel', (1.0, .84, .68)), ('z', 10.7, 16, 'stone', (1.35, 1.22, 1.05))))
     hall(S, g), armoury(S, g)

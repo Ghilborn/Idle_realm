@@ -107,7 +107,7 @@ def hall(S):
         S.piece('table', (6, 0), (2, 1), 'S')
         place('st_spinning', 10.45, 0, .98, 'S', scale=.96)
         S.piece('spinning_wheel', (10, 0), (1, 1), 'S')
-        f.stool(S, (10, 1), off=(-.10, .28))
+        craft.seat(S, (10, 1), 'N', off=(-.05, .42)), craft.mark(S, 'tailoring', 'spinning_wheel')
     with part('in_props'):
         cradle(S, 6.72, .02, 4.92, 38)
         S.piece('cradle', (6, 4), (1, 1), 'E')
@@ -426,7 +426,7 @@ def upstairs(S):
         place('st_loom', 9.92, fl, F + .68, 'S', scale=.94)
         S.piece('loom', (9, 0), (2, 1), 'S', floor=1)
         place('home_basket_grain', 10.85, fl, 2.15, 30)
-        f.stool(S, (9, 1), fl, 1, (.45, .22))
+        craft.seat(S, (9, 1), 'N', fl, 1, (.42, .35)), craft.mark(S, 'tailoring', 'loom', use=(9, 1), floor=1)
         own('wardrobe', 5.04, 4.50, 'E', (5, 4), tint=LIGHT, scale=.92)
         f.small_table(S, (8, 5), 'WE', fl, 1, off=(.05, -.05), out=.72)
         f.bench(S, (6, 2), (2, 1), 'S', fl, 1, off=(.15, .12))

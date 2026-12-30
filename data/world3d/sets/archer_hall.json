@@ -56,7 +56,7 @@
      {"tag": "stool", "cell": [14, 3], "size": [1, 1], "facing": "N", "role": "seat"},
      {"tag": "carpet", "cell": [13, 3], "size": [2, 1], "facing": "S"},
      {"tag": "shelf", "cell": [14, 7], "size": [1, 1], "facing": "S", "at": [14.4, 7.24]},
-     {"tag": "table", "cell": [15, 7], "size": [1, 1], "facing": "S", "at": [15.9, 7.55]},
+     {"tag": "table", "cell": [15, 7], "size": [1, 1], "facing": "S", "at": [15.9, 7.5]},
      {"tag": "barrel", "cell": [15, 10], "size": [1, 1], "facing": "S"},
      {"tag": "barrel", "cell": [15, 11], "size": [1, 1], "facing": "S"},
      {"tag": "hay", "cell": [14, 11], "size": [1, 1], "facing": "S", "at": [14.4, 11.3]},

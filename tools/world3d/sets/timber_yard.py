@@ -51,7 +51,7 @@ def wheel(x, h, z, r=.42):
 
 def workshop(S, g):
     with part('in_furniture'):
-        own(S, 'home_workbench', .78, 4.95, 'E', scale=1.05), own(S, 'st_fletcher', .86, 7.30, 'E', tag='table', scale=.95)
+        own(S, 'home_workbench', .78, 4.95, 'E', scale=1.05), craft.mark(S, 'carpentry', 'table', 'workbench'), own(S, 'st_fletcher', .86, 7.30, 'E', tag='table', scale=.95)
         own(S, 'sn_shelf_ropes', .80, 3.38, 'E', scale=(.66, 1, 1), wear=OAK, tag='tool_rack')
         for y in (.42, .98, 1.54):                                                            # planks sorted on a rack along the north wall
             for x in (4.0, 6.05):
@@ -135,7 +135,7 @@ def upstairs(S, g):
             own(S, i, x, z, w, h=fl, floor=1, **kw)
         f.chest(S, (4, 8), 'N', fl, 1, (.1, .2)), f.armchair(S, (2, 8), 'E', fl, 1, off=(-.2, .1), turn=25)
         bed(S, (9, 0), (1, 2), 9.62, 1.30, tint=(.55, .70, .95), by=(.90, .95, 1.16), fl=fl, floor=1), own(S, 'home_nightstand', 10.62, .62, h=fl, floor=1)
-        own(S, 'home_workbench', 11.85, 2.65, 'W', h=fl, floor=1, scale=.85), f.stool(S, (10, 2), fl, 1, (.1, .1)), f.chest(S, (8, 4), 'E', fl, 1, (.0, .1))
+        own(S, 'home_desk', 11.95, 2.65, 'W', h=fl, floor=1, scale=1.05), f.stool(S, (10, 2), fl, 1, (.1, .1)), f.chest(S, (8, 4), 'E', fl, 1, (.0, .1))
         own(S, 'home_desk', 5.42, .82, h=fl, floor=1), f.chair(S, (5, 1), 'N', fl, 1, off=(-.1, .15)), linen(S, (3, 0), 3.62, .58, fl, 1)
         own(S, 'home_potted_tree', 6.35, 2.05, h=fl, floor=1, scale=.85)
     with part('up_in_props'):

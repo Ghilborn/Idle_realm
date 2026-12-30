@@ -20,7 +20,7 @@ f, c, o = furniture, clutter, outside
 F = .30
 W, D = 16, 8
 SM = building('smithy_hatch')
-UP = building('farmhouse_long', (("own(S, 'st_loom', 12.1, 4.95, 'S', h=fl, floor=1, scale=.92), f.stool(S, (11, 6), fl, 1, (.4, -.1))", "own(S, 'home_t2_suit_plate', 11.0, 5.2, 'E', h=fl, floor=1, scale=.92)"), ("S.room('weaving_room'", "S.room('storeroom'"),
+UP = building('farmhouse_long', (("own(S, 'st_loom', 12.1, 4.95, 'S', h=fl, floor=1, scale=.92), craft.seat(S, (11, 6), 'N', fl, 1, (.55, -.12))", "own(S, 'home_t2_suit_plate', 11.0, 5.2, 'E', h=fl, floor=1, scale=.92)"), ("S.room('weaving_room'", "S.room('storeroom'"),
                                  ("((11.1, 5.4, (.80, .30, .22)), (11.3, 5.75, (.92, .86, .70)), (13.4, 5.2, (.36, .44, .60)))", "()"), ("tint=(.75, .95, .62), by", "tint=(1.05, .52, .40), by")))
 TINT = (1.28, 1.12, .92)
 

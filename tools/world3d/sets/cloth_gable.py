@@ -3,11 +3,11 @@
 The owner about the refused one: large display tables with clothes, a spinning wheel.
 
       0 1 2 3 4 5 6 7 8 9 0
-  0   S S r r r . # l l l #     r shelves of cloth   l loom
-  1   S . . . . . # . . . #
-  2   S . . . . . # w . . #     w spinning wheel
-  3   m . . . C C # . . b #     m mirror  C counter, closed at the wall   b basket of wool
-  4   s . . . . . . . . . #     s chair
+  0   S S r r r . # l l w #     r shelves of cloth   l loom   w spinning wheel, each with its chair s
+  1   S . . . . . # . . s #
+  2   S . . . . . # . s . #
+  3   m . . . C C # h . t #     m mirror  C counter, closed at the wall   h the hide on its rack   t the cutting table
+  4   s . . . . . . . . t #     s chair
   5   f . . . . . # # # # #     f folding screen
   6   . T T . T T #             T the two tables of clothes
   7   d . . . . d #             d dresses on their stands
@@ -59,16 +59,17 @@ def shop(S, g):
 
 def loom(S, g):
     with part('in_furniture'):
-        own(S, 'st_loom', 8.45, 1.08, 'S', scale=.98), own(S, 'st_spinning', 7.35, 2.75, 'E', scale=1.0)
-        for i, (x, z) in enumerate(((10.2, 3.02), (10.35, 3.52), (9.85, 3.42))):          # baskets of wool
+        own(S, 'st_loom', 7.92, 1.08, 'S', scale=.98), craft.seat(S, (8, 2), 'N', off=(-.55, -.12))
+        own(S, 'st_spinning', 9.98, .86, 'S', scale=1.0), craft.seat(S, (9, 1), 'N', off=(.45, .28))
+    craft.station_tanning(S, 7.22, 3.02, 'E', scale=.92, cell=(7, 3), use=(8, 3)), craft.station_cutting(S, 9.98, 3.72, 'W', cell=(9, 3), size=(1, 2), use=(8, 4))
+    with part('in_furniture'):
+        for i, (x, z) in enumerate(((7.05, 5.05), (7.48, 5.30))):          # baskets of wool
             place('basket', x, 0, z, 30 * i, scale=1.35)
             for j in range(4):
                 lathe([(0, -.09), (.08, -.05), (.10, 0), (.08, .05), (0, .09)], (x + .08 * math.cos(j * 1.6), .23, z + .08 * math.sin(j * 1.6)), M.cloth.tinted(*WOOL[(i + j) % 6]), 8)
-        S.piece('basket', (9, 3), (1, 1), 'W')
-        own(S, 'sn_shelf_cloth', 10.22, .80, wear=OAK.tinted(.85, .8, .8), tint=(.85, .95, 1.1))
+        S.piece('basket', (7, 5), (1, 1), 'W')
     with part('in_props'):
-        o.wall_lamp(S, 'x', 6.72, 1.62, 1.95, 28), c.rug(8.85, 3.05, 1.8, 1.2, tint=(.40, .50, .62), edge=(.26, .24, .24))
-        c.picture('x', 6.74, 3.35, 1.60, .62, .50, M.cloth.tinted(.86, .66, .30))
+        o.wall_lamp(S, 'x', 6.72, 1.62, 1.95, 28), c.rug(8.45, 2.72, 1.5, 1.1, tint=(.40, .50, .62), edge=(.26, .24, .24))
 
 
 def outside_(S, g):

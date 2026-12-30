@@ -72,12 +72,20 @@ def dining(S, g, preview):
         o.wall_lamp(S, 'z', F, 5.65, 2.1, 28), o.wall_lamp(S, 'z', F, 8.4, 2.1, 28), o.wall_lamp(S, 'z', F, 11.95, 2.1, 28), o.wall_lamp(S, 'x', F, 5.05, 2.1, 28), place('portrait_woman', F + .06, 1.6, 3.95, 'E')
 
 
-def kitchen(S, g):
+def kitchen(S, g, preview=False):
     with part('in_furniture'):
-        own(S, 'home_stove', 14.35, .90, 'S', tag='stove'), own(S, 'home_hutch', 15.65, .62, 'S', tag='shelf'), own(S, 'home_kitchen_table', 16.35, 3.45, 'W', tag='table', scale=1.0)
-        f.barrel(S, (14, 5), at=(14.35, 5.35)), own(S, 'home_basket_roots', 16.6, 5.4, scale=1.2, plan=False), f.stool(S, (15, 4), 0, 0, (-.3, .1))
+        own(S, 'home_hutch', 14.02, 5.28, 'E', tag='shelf'), own(S, 'home_kitchen_table', 16.35, 3.45, 'W', tag='table', scale=1.0)
+        f.barrel(S, (15, 5), at=(15.25, 5.42)), own(S, 'home_basket_roots', 15.95, 5.55, scale=1.2, plan=False)
+        # the pot over its fire, on a hearth of stone (the owner, 30 December: ovens in the manors, "Add the cooking pot over a fire to the manor as well")
+        stone_block(15.86, 0, F, 17.42, .14, 1.62, M.fieldstone.tinted(1.18, 1.06, .94), (.42, .30), .03)
+        place('st_cooking_pot', 16.62, .13, .98, 'S', scale=.94), S.piece('cooking_pot', (16, 0), (1, 2), 'S', 'workstation', use=(16, 2), craft='cooking', at=(16.62, .98))
+        c.hearth_fire(S, 16.62, .15, 1.02, .17, 150, (0, 0, 1)), S.fx('steam', (16.62, 1.05, .98))
+    if preview:
+        with part('in_preview'):
+            c.painted_fire(16.62, .22, 1.06, .42)
+    craft.station_oven(S, 14.64, .95, 'S', scale=.90, flue=2.72, cell=(14, 0), size=(2, 2), use=(14, 2)), craft.station_quern(S, 16.72, 5.35, 'N')
     with part('in_props'):
-        hung('home_herb_rail', 'E', 13.72, 1.8), o.wall_lamp(S, 'z', F, 16.2, 2.05, 28), o.wall_lamp(S, 'x', 13.72, 4.75, 2.0, 28), place('basket', 15.1, 0, 5.55)
+        hung('home_herb_rail', 'S', F, 16.65, .35), o.wall_lamp(S, 'x', 13.72, 4.75, 2.0, 28)
 
 
 def porch(S, g):
@@ -158,7 +166,7 @@ def make(plan, preview):
     S.room('kitchen', (14, 1, 16, 5)), S.room('storeroom', (11, 1, 12, 5)), S.room('dining_room', (1, 1, 9, 5)), S.room('living_room', (5, 7, 12, 12), public=True)
     g.floor('planks', F, F, 13.46, 6.72, (.82, .60, .46)), g.floor('marble', 4.30, 6.82, 14 - F, D - F, (.95, .88, .76)), g.floor('tiles', 13.72, F, W - F, 6.72, (1.0, .86, .72))
     g.inside(tint=(1.04, .98, .86), looks=(('x', 3.0, 7, 'panel', (1.0, .84, .72)), ('z', 3.0, 13.5, 'panel', (1.0, .84, .72)), ('w', 6, 14, 'panel', (1.0, .84, .72))))
-    great_hall(S, g), dining(S, g, preview), kitchen(S, g)
+    great_hall(S, g), dining(S, g, preview), kitchen(S, g, preview)
     g.light((2.4, 3.6, 90), (12.0, 3.4, 70), (6.4, 11.4, 90), (11.6, 11.4, 90), (15.4, 3.0, 150))
     g.front(windows=(('z', D, 5.6, 1.2, 1.1, .1), ('z', D, 11.9, 1.2, 1.1, .1), ('x', 14, 8.8, 1.2, 1.0, .1), ('x', 14, 11.4, 1.2, 1.0, .1), ('z', 7, 2.1, 1.2, 1.0, .1), ('z', 7, 16.0, 1.2, 1.0, .2), ('x', W, 2.1, 1.0, .9, .3), ('x', W, 4.9, 1.0, .9, .3)), door_wood=(.34, .36, .52), hood=False, door_w=1.3)
     porch(S, g), forecourt(S, g)

@@ -75,7 +75,7 @@ def upstairs(S, g):
         bed(S, (10, 7), (2, 2), 11.35, 8.05, tint=(.72, .52, 1.0), by=(1.10, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_wardrobe', 8.05, 7.42, h=fl, floor=1, tint=(1.4, 1.3, 1.34), scale=.84), f.chest(S, (10, 9), 'N', fl, 1, (.6, .1)), own(S, 'home_washstand', 7.85, 9.7, 'E', h=fl, floor=1, scale=.72)
         # the pupil and the books
         bed(S, (10, 0), (1, 2), 11.1, 1.30, tint=(.55, .85, .62), by=(.90, .95, 1.16), fl=fl, floor=1), own(S, 'home_nightstand', 10.2, .62, h=fl, floor=1), own(S, 'home_desk', 7.95, .82, h=fl, floor=1), f.chair(S, (7, 1), 'N', fl, 1, off=(.35, .15)), own(S, 'home_potted_tree', 12.15, 4.3, h=fl, floor=1, scale=.9), f.settle(S, (10, 5), (2, 1), 'N', fl, 1)
-        own(S, 'home_workbench', 4.25, .82, 'S', h=fl, floor=1, scale=.95), own(S, 'home_globe', 5.75, .95, h=fl, floor=1, scale=.95), f.armchair(S, (4, 4), 'W', fl, 1, off=(.3, .12), turn=-15), f.bookshelf(S, (0, 4), 'E', fl, 1), f.barrel(S, (2, 5), at=(2.4, 5.7), h=fl, floor=1), own(S, 'home_basket_greens', 3.25, 5.7, h=fl, floor=1, scale=1.2)
+        own(S, 'home_desk', 4.25, .78, 'S', h=fl, floor=1, scale=1.1), own(S, 'home_globe', 5.75, .95, h=fl, floor=1, scale=.95), f.armchair(S, (4, 4), 'W', fl, 1, off=(.3, .12), turn=-15), f.bookshelf(S, (0, 4), 'E', fl, 1), f.barrel(S, (2, 5), at=(2.4, 5.7), h=fl, floor=1), own(S, 'home_basket_greens', 3.25, 5.7, h=fl, floor=1, scale=1.2)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((9.3, 9.2, 1.9, 1.2, (.46, .36, .60), (.26, .22, .28)), (9.0, 2.5, 2.2, 1.0, (.36, .50, .44), (.26, .24, .16)), (3.4, 3.1, 2.2, 1.3, (.44, .54, .42), (.26, .24, .16))):
             c.rug(x, z, w, d, fl + .015, tint, edge)

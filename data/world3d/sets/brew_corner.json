@@ -59,7 +59,7 @@
      {"tag": "chair", "cell": [7, 1], "size": [1, 1], "facing": "N", "role": "seat", "at": [7.85, 1.65]},
      {"tag": "potted_tree", "cell": [12, 4], "size": [1, 1], "facing": "S", "at": [12.15, 4.3]},
      {"tag": "bench", "cell": [10, 5], "size": [2, 1], "facing": "N", "role": "seat"},
-     {"tag": "table", "cell": [3, 0], "size": [2, 1], "facing": "S", "at": [4.25, 0.82]},
+     {"tag": "table", "cell": [3, 0], "size": [2, 1], "facing": "S", "at": [4.25, 0.78]},
      {"tag": "globe", "cell": [5, 0], "size": [1, 1], "facing": "S", "at": [5.75, 0.95]},
      {"tag": "chair", "cell": [4, 4], "size": [1, 1], "facing": "W", "role": "seat", "at": [4.8, 4.62]},
      {"tag": "bookshelf", "cell": [0, 4], "size": [1, 1], "facing": "E"},

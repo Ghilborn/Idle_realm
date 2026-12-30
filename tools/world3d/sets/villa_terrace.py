@@ -1168,6 +1168,8 @@ def kitchen(S):
         own('stool', 11.30, 0, 5.22, 30, (1.0, .84, .70), (1, .70, 1))
         S.piece('stool', (11, 5), (1, 1), 'N', 'seat', at=(11.30, 5.22))
         cupboard(S)
+        # (the owner, 30 December: an oven in the terrace villa)
+        craft.station_oven(S, 9.72, 3.42, 'E', scale=.84, stone=M.sandstone.tinted(1.30, 1.28, 1.20), cell=(9, 3), size=(1, 1), use=(10, 3), power=.5), craft.station_quern(S, 12.28, 2.62, 'W')
         # the iron kettle of the owner's cooking place, off the fire
         own('st_cooking_pot', 11.55, .05, 1.36, 20, None, .78, only=lambda p: .24 < p[1] < .78 and math.hypot(p[0] - .02, p[2]) < .36 and not (p[1] < .32 and math.hypot(p[0], p[2]) > .2), mid=(.02, .24, 0))
     with part('in_walls'):
@@ -1180,9 +1182,6 @@ def kitchen(S):
         S.fx('flame', (11.05, .18, .92), .40), S.fx('embers', (11.05, .25, .92))
         own('wood_pile', 12.28, 0, .74, 0, None, (.58, .86, .62))
         made('sack', 12.42, 0, 1.42, 0, 1.15, {47: (1.0, .86, .68)})
-        made('st_crate', 9.56, 0, 1.62, 5, 1.10)
-        S.piece('crate', (9, 1))
-        made('apples', 9.56, .50, 1.60, 0, 1.35)
         h, X, Z = KTOP, 11.32, 3.95
         made('bread', X - .12, h, Z + .60, 20, 1.15), made('bread', X + .16, h, Z + .46, 80, .95)
         obox((X + .02, h + .015, Z + .04), (.30, .03, .46), M.oak.tinted(1, .86, .70), 8)
@@ -1205,17 +1204,16 @@ def worktable(S, x, z):
 
 def cupboard(S):
     """Along the low wall: two of the owner's carved fronts with an oak top, china and copper on it."""
-    x, a, b = 9.12, 2.08, 3.98
-    for i in range(2):
-        panels(x, 0, a + (b - a) * (i + .5) / 2, (b - a) / 2 + .01, .93, .48, 90, (1.0, .80, .64))
+    x, a, b = 9.12, 1.34, 2.60
+    for i in range(1):
+        panels(x, 0, a + (b - a) * (i + .5) / 1, (b - a) / 1 + .01, .93, .48, 90, (1.0, .80, .64))
     top = .93
     china('jug', x + .20, top, a + .24, 200, 1.25), china('bowl', x + .26, top, a + .56, 0, 1.25)
     made('bowl', x + .26, top + .035, a + .56, 40, 1.05, {12: M.marble.tinted(.44, .62, 1)})
     for i in range(4):
         lathe([(.06, .004 + i * .018), (.135, .016 + i * .018), (.137, .022 + i * .018), (.08, .014 + i * .018)] + ([(0, .014 + i * .018)] if i == 3 else []), (x + .24, top, a + .96), PORCELAIN if i % 2 else M.marble.tinted(.50, .68, 1), 12, cap=False)
-    made('basket', x + .25, top, a + 1.36, 20, 1.0)
-    made('jug', x + .20, top, a + 1.72, 160, 1.1, {54: M.copper.tinted(1, .84, .70)})
-    S.piece('shelf', (9, 2), (1, 2), 'E')
+    made('jug', x + .20, top, a + 1.16, 160, 1.1, {54: M.copper.tinted(1, .84, .70)})
+    S.piece('shelf', (9, 1), (1, 2), 'E')
 
 
 def stone_flue():

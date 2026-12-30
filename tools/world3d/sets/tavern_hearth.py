@@ -82,7 +82,9 @@ def structure(S):
             beam((.3, 3.1, z), (.85, 3.1, z), .14, .16, sag=0)
         c.mug_row(BX + .9, 8.8, 2.86, 1.0, 13)
         for x in (10.4, 11.0, 11.5, 12.3, 13.0):
-            c.herbs(x, 2.86, 1.0, R.uniform(.8, 1.2))
+            s = R.uniform(.8, 1.2)
+            if not 10.3 < x < 11.8:  # (the oven's hood)
+                c.herbs(x, 2.86, 1.0, s)
     with part('in_walls'):  # the kitchen is a room of its own: low stone walls under a timber frame, from the north wall round to the stair
         stone, cap, post = M.fieldstone.tinted(.95, .9, .84), M.table.tinted(.8, .7, .6), M.beam
         stone_block(10, 0, KZ - .13, 15.06, .95, KZ + .13, stone, (.36, .2), .04, top=False)
@@ -246,19 +248,16 @@ def seats(S):
 
 def clutter_(S):
     with part('in_props'):
-        # kitchen: a worktop under the low wall, a dresser, the cook's stove (a brick block with its own small fire)
+        # kitchen: a worktop under the low wall, a dresser, the bread oven
         f.table(S, (11, 2), (2, 1), mat=M.table.tinted(.9, .8, .7))
         S.props.pop()  # (the worktop has its jars)
         c.jars(11.2, .775, 2.45, 1.5)
-        f.shelf(S, (10, 0), (2, 1), high=1.5, boards=3, fill=lambda x, h, z, w: c.jars(x, h, z, w))
+        f.shelf(S, (12, 0), (1, 1), high=1.5, boards=3, fill=lambda x, h, z, w: c.jars(x, h, z, w))
         S.prop_slot('shelf', (12.0, 1.06, KZ))
-        stone_block(12.0, 0, .32, 12.82, .82, 1.02, M.brick.tinted(.72, .62, .56), (.26, .13), .02)
-        rock((12.4, .36, 1.05), (.34, .24, .06), glow('B', level=.6), 0)
-        f.cooking_pot(S, None, h=.84, at=(12.4, .68), plan=False)
-        S.piece('crate', (12, 0))
-        lamp('B', (12.4, .75, 1.5), 20, WARM, .2, note=False)
+        # (the owner, 30 December: ovens in all taverns)
+        craft.station_oven(S, 11.04, .89, 'S', scale=.86, flue=2.74, cell=(10, 0), size=(2, 1), use=(11, 1), power=.55, group='B'), craft.station_quern(S, 10.68, 2.80, 'N')
         # the store room: casks on their racks, crates and sacks, all in one place
-        f.keg(S, (13, 0))
+        f.keg(S, (13, 0)), craft.mark(S, 'ageing', 'keg')
         f.barrel(S, (14, 0), at=(14.42, .70), s=1.0)
         f.barrel(S, at=(14.40, .70), h=.85, s=.62, plan=False)
         f.crate(S, (13, 2), at=(13.45, 2.36), s=.60, turn=3)
@@ -287,12 +286,12 @@ def clutter_(S):
         S.prop_slot('mantel', (1.37, 1.77, HZ), .6)
         S.prop_slot('floor', (2.7, 0, 10.4))
         S.prop_slot('floor', (17.3, 0, 8.4))
-        S.prop_slot('shelf', (12.2, 1.72, .5))
+        S.prop_slot('shelf', (12.5, 1.72, .5))
     with part('in_furniture'):
         place('portrait_man', F + .06, 1.75, 2.35, 'E', scale=1.05)
         place('skull_mounted', .62, 2.35, HZ - 1.02, 'E', scale=.75)
         place('clock', F + .10, 1.70, 7.35, 'E')
-        place('shelf_herbs', 11.0, 1.72, F + .26, 'S')
+        place('shelf_herbs', 12.42, 1.72, F + .26, 'S')
     with part('in_props'):
         o.wall_lamp(S, 'z', F, 3.62 if BACK else 2.95, 1.55, 14)
         o.wall_lamp(S, 'x', F, 10.7, 1.55, 14)

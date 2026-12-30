@@ -139,7 +139,7 @@ def archmage(S, fl, up=0):
 def scriptorium(S, fl):
     """The scriptorium in the gable: cells 5-10, 6-11."""
     with part('up_in_furniture'):
-        own(S, 'st_scribe', 5.95, 6.65, 'S', h=fl, floor=1, scale=.95), f.bookshelf(S, (9, 6), 'S', fl, 1, along=.2), own(S, 'home_desk', 5.05, 9.0, 'E', h=fl, floor=1), f.chair(S, (5, 9), 'W', fl, 1, off=(.5, -.5)), f.round_table(S, (8, 9), chairs='EWN', out=.92, h=fl, floor=1)
+        own(S, 'home_map_table', 6.05, 6.75, 'S', h=fl, floor=1, scale=.85), f.bookshelf(S, (9, 6), 'S', fl, 1, along=.2), own(S, 'home_desk', 5.05, 9.0, 'E', h=fl, floor=1), f.chair(S, (5, 9), 'W', fl, 1, off=(.5, -.5)), f.round_table(S, (8, 9), chairs='EWN', out=.92, h=fl, floor=1)
     with part('up_in_props'):
         telescope(9.6, fl, 11.4, -50), S.piece('globe', (9, 11), (1, 1), 'S', floor=1), c.rug(8.4, 9.6, 2.7, 2.2, fl + .015, BLUE, GOLD)
         c.candle(S, 5.05, fl + .80, 9.35, 28), c.candle(S, 8.5, fl + .82, 9.5, 28), place('books', 8.85, fl + .82, 9.8, 60), QH.scroll(5.05, fl + .80, 8.75, 80, open_=True), QH.ink(5.0, fl + .80, 9.1), o.wall_lamp(S, 'z', 5.72, 7.45, fl + 1.5, 28), lamp('B', (7.6, fl + 1.9, 9.0), 125, CANDLE, .8, note=False)

@@ -105,7 +105,9 @@ def structure(S):
             beam((x, 3.12, .3), (x, 3.12, .95), .14, .16, sag=0)
         c.mug_row(3.9, 7.8, 2.86, 1.0, 10)
         for x in (9.3, 10.0, 10.8):
-            c.herbs(x, 2.86, 1.0, R.uniform(.8, 1.2))
+            s = R.uniform(.8, 1.2)
+            if x < 10.5:  # (the oven's hood)
+                c.herbs(x, 2.86, 1.0, s)
     with part('in_walls'):                         # the store: low stone walls under a frame, a door behind the bar's end
         stone_block(8.96, 0, 3.37, W - .28, .95, 3.63, stone, (.36, .2), .04, top=False)
         stone_block(8.96, 0, 2.02, 9.16, .95, 3.5, stone, (.30, .2), .03, top=False)
@@ -158,16 +160,10 @@ def seats(S):
 def clutter_(S):
     with part('in_props'):
         f.shelf(S, (7, 0), (2, 1), high=1.5, boards=3, fill=lambda x, h, z, w: c.jars(x, h, z, w))
-        f.keg(S, (9, 0))
-        f.barrel(S, (10, 0), at=(10.55, .72), s=1.0)
-        f.barrel(S, at=(10.52, .72), h=.85, s=.62, plan=False)
-        f.barrel(S, (11, 0), at=(11.35, .72), s=.95)
-        f.crate(S, (11, 1), at=(11.36, 1.62), s=.60, turn=-5)
-        f.sack(S, at=(11.36, 1.60), h=.55, s=1.05, plan=False)
-        f.crate(S, (11, 2), at=(11.33, 2.62), s=.62, turn=4)
-        f.crate(S, at=(11.34, 2.62), h=.58, s=.50, plan=False, turn=-7)
-        f.sack(S, (10, 2), at=(10.5, 2.85), s=1.1)
-        f.sack(S, at=(9.75, 2.95), s=.95, plan=False)
+        f.keg(S, (9, 0)), craft.mark(S, 'ageing', 'keg', use=(9, 1))
+        # (the owner, 30 December: ovens in all taverns)
+        craft.station_oven(S, 10.88, .92, 'S', scale=.92, flue=H - .05, cell=(10, 0), size=(2, 1), use=(10, 1), power=.7), craft.station_quern(S, 11.32, 2.88, 'N', use=(10, 2))
+        f.sack(S, (9, 2), at=(9.72, 2.90), s=1.0)
         c.lantern(S, 10.3, 1.80, 1.75, 34, 1.1, hang=.80)
         c.logs_pile(.36, .02, 6.35, .44, .55, .40, 'z')
         for z in (3.36, 3.46):

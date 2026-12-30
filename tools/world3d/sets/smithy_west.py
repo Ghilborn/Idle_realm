@@ -22,7 +22,7 @@ f, c, o = furniture, clutter, outside
 F = .30
 W, D, ZB = 13, 10, 6
 SM = building('smithy_hatch', (("own(S, 'fine_crates', 1.25, 4.98, 'N', scale=.90)", "None"), ("f.barrel(S, (2, 4), at=(2.62, 5.05)), f.barrel(S, at=(3.30, 5.08), s=.92, plan=False)", "None"), ("o.wall_lamp(S, 'x', F, 3.42, 1.85, 30), c.coat(F + .06, 1.85, 4.75, (.40, .30, .22))", "o.wall_lamp(S, 'x', F, 3.0, 1.95, 30)")))
-UP = building('timber_yard', (("own(S, 'home_workbench', 11.85, 2.65, 'W', h=fl, floor=1, scale=.85)", "own(S, 'home_t2_suit_plate', 11.95, 2.65, 'W', h=fl, floor=1, scale=.92)"), ("tint=(.95, .78, .42), by", "tint=(1.05, .50, .40), by"), ("(3.3, 7.45, 2.8, 1.5, (.50, .60, .40)", "(3.3, 7.45, 2.8, 1.5, (.66, .32, .26)")))
+UP = building('timber_yard', (("own(S, 'home_desk', 11.95, 2.65, 'W', h=fl, floor=1, scale=1.05)", "own(S, 'home_t2_suit_plate', 11.95, 2.65, 'W', h=fl, floor=1, scale=.92)"), ("tint=(.95, .78, .42), by", "tint=(1.05, .50, .40), by"), ("(3.3, 7.45, 2.8, 1.5, (.50, .60, .40)", "(3.3, 7.45, 2.8, 1.5, (.66, .32, .26)")))
 TINT = (1.22, 1.14, 1.04)
 
 

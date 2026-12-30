@@ -63,7 +63,7 @@ def make(plan, preview):
     g.inside(tint=(1.04, .98, .86), looks=(('x', 3.0, 7, 'panel', (1.0, .84, .72)), ('z', 3.0, 13.5, 'panel', (1.0, .84, .72)), ('w', 6, 14, 'panel', (1.0, .84, .72))))
     with k.moved(S, 3, 0):
         HM.great_hall(S, g)
-    HM.dining(S, g, preview), HM.kitchen(S, g)
+    HM.dining(S, g, preview), HM.kitchen(S, g, preview)
     g.light((2.4, 3.6, 90), (12.0, 3.4, 70), (9.4, 11.4, 90), (15.6, 11.4, 90), (15.4, 3.0, 150))
     g.front(windows=(('z', D, 9.4, 1.2, 1.1, .1), ('z', D, 15.6, 1.2, 1.1, .1), ('z', 7, 2.1, 1.2, 1.0, .1), ('z', 7, 5.0, 1.2, 1.0, .1), ('x', W, 2.1, 1.0, .9, .3), ('x', W, 4.9, 1.0, .9, .3), ('x', W, 8.8, 1.2, 1.0, .1), ('x', W, 11.6, 1.2, 1.0, .1)), door_wood=(.46, .26, .26), hood=False, door_w=1.3)
     HM.porch(S, g), court(S)

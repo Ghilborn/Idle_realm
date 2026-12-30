@@ -15,7 +15,7 @@ AL = building('arrow_lodge', (("'home_t2_bow_table', 11.55, 8.6", "'home_t2_bow_
 def arrows(S, g):
     """The store: sheaves of arrows, staves, straw for the targets."""
     with part('in_furniture'):
-        own(S, 'sn_shelf_ropes', 14.4, 7.24, tag='shelf'), own(S, 'home_workbench', 15.9, 7.55, 'S', scale=.85), f.barrel(S, (15, 10), at=(16.2, 10.4)), f.barrel(S, (15, 11), at=(16.15, 11.2), s=.9)
+        own(S, 'sn_shelf_ropes', 14.4, 7.24, tag='shelf'), own(S, 'home_desk', 15.9, 7.50, 'S', scale=1.05), f.barrel(S, (15, 10), at=(16.2, 10.4)), f.barrel(S, (15, 11), at=(16.15, 11.2), s=.9)
         own(S, 'out_hay_bale', 14.4, 11.3, 'S', scale=.75), own(S, 'fine_crates', 16.1, 9.3, 'W', scale=.8)
     with part('in_props'):
         AL.BG.arrows(16.2, .42, 10.4, 11, .10, .62), AL.BG.arrows(16.15, .38, 11.2, 9, .09, .60), fa.litter(14.9, 9.8, 1.0, .8, n=16), o.wall_lamp(S, 'z', 6.72, 15.0, 2.05, 28), o.wall_lamp(S, 'x', 13.72, 11.2, 1.95, 26)

@@ -9,7 +9,7 @@ from setkit.bring import bring, building, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
 W, D = 16, 13
-SL = building('star_library', (("own(S, 'st_scribe', 5.95, 6.65", "own(S, 'st_scribe', 7.95, 6.65"),))
+SL = building('star_library', (("own(S, 'home_map_table', 6.05, 6.75", "own(S, 'home_map_table', 8.05, 6.75"),))
 
 
 def upstairs(S, g):

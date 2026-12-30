@@ -87,7 +87,7 @@ def slip(S, g):
 
 def rooms(S, g):
     with part('in_furniture'):
-        own(S, 'sn_shelf_jars', 7.35, .80, wear=OAK), own(S, 'sn_seeds', 8.42, .80, wear=OAK, tag='shelf'), own(S, 'home_workbench', 9.70, .82, 'S', scale=(.80, .98, .98))
+        own(S, 'sn_shelf_jars', 7.35, .80, wear=OAK), own(S, 'sn_seeds', 8.42, .80, wear=OAK, tag='shelf'), own(S, 'home_desk', 9.70, .78, 'S', scale=1.1)
         own(S, 'home_map_table', 10.35, 3.55, 'S', scale=1.0)
         f.stool(S, (10, 2), 0, 0, (-.1, .1)), f.stool(S, (11, 3), 0, 0, (.35, .2)), f.chest(S, (7, 2), 'E', 0, 0, (-.25, .0))
         f.barrel(S, (11, 0), at=(11.55, .82)), f.barrel(S, at=(12.28, .80), s=.95, plan=False), f.barrel(S, at=(11.92, .82), h=.84, s=.85, plan=False), own(S, 'sn_shelf_ropes', 13.55, .80, wear=OAK.tinted(.8, .62, .46), tag='shelf')

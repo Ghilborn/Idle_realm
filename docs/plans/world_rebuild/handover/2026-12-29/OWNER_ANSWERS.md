@@ -177,3 +177,16 @@
 **About the size of the game (30 Dec, evening).** Asked whether the game may grow to about 1.8 GB for now, the owner asked: "What would be the way to cut down on the 1.8 gigabytes?" Put to them: the old 2D art leaves (about 200 MB, planned), the new shapes get only the front version (about 240 MB), tighter outfit pictures (about 100 MB, the coordinator), one new shape per type instead of two (about 220 MB, last resort). Answer: "Yes, front version only for the new shapes."
 
 - Done: 58 new shapes marked `front_only`; houses with the door to the north or west take the first building of their type. The growth of the game itself (about 1.25 GB after all steps) has no separate yes.
+
+**The page "Building approvals", everything answered (30 Dec, 16:20).** With it in the chat: "I have finished my review of all open buildings. Before we start baking them all, I want to confirm what crafting stations are in the building types. Can you send me a list of every crafting station as well as its components, such as a forge, anvil, and smelter, and list what building types those go into?"
+
+- **Approved:** `ship_slip` v4, `sword_hall` v4, `stables_tee` v2, `farmhouse_long` v2, `farmhouse_corner` v2 and all 52 other new shapes (v1). Nothing is open.
+
+**About the stations (30 Dec, evening).** Given the list and what was missing against the crafting plan (tanning rack, tailor's table, quern, ovens, ageing barrel, benches and pots not marked), the owner wrote: "blacksmithing stations can also go into the Warriors Guild. Is the Fletcher building type the same as the Boer building type? If so, you can remove the Fletcher building type and add the fletching table into the bowyer buildings. all spinning wheels, and looms also have a chair in front of them for the hero or NPCs to sit at. should be in all taverns, as well as the castles, terrace villa, and manors. Add the cooking pot over a fire to the manor as well. Once you've made those changes, please provide me with an updated list of all the stations and the building types in which they are placed."
+
+- Read as: OVENS "should be in all taverns, as well as the castles, terrace villa, and manors" (a word is missing; told the owner so). There is no fletcher building type; the fletcher's table stands in every bowyer.
+- The lighting stays off until the owner has seen the new list.
+
+**One of each (30 Dec, 16:48).** With a picture of the test room, where two ovens stood side by side to compare them (no building), the owner wrote: "Make sure that no building has more than one of any of the crafting stations. This picture here has two."
+
+- Read as: every building, look-alikes and upstairs too. Second workbenches left the carpenters, `archer_hall`, `brew_corner`, `ship_slip`; the second scribe's table left the mages' guilds. `build/audit/once.py` counts them.

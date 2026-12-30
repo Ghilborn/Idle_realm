@@ -757,7 +757,7 @@ def store(S):
             beam((x + s * .04, 2.28, 3.0), (x + s * .48, 2.74, 3.0), .10, .11, wood, sag=0)
         f.plank_door(S, 12.06, 1.10, 1.90)
     with part('in_props'):
-        f.keg(S, (12, 0)), f.keg(S, (13, 0), two=False)
+        f.keg(S, (12, 0)), craft.mark(S, 'ageing', 'keg'), f.keg(S, (13, 0), two=False), craft.station_quern(S, 13.62, 2.50, 'N')
         f.barrel(S, (14, 0), at=(14.45, .72), s=1.0)
         f.barrel(S, at=(14.44, .72), h=.85, s=.62, plan=False)
         # (the guest room's wall hides what stands east of here: the third barrel, the sacks and the loaves are gone)

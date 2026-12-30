@@ -160,7 +160,7 @@ func language() -> void:
 	var house := InteriorLayout.generate({"id": 5, "type": "house", "rect": Rect2i(100, 100, 18, 12), "door": Vector2i(108, 111), "facing": "S", "stories": 2}, 77)
 	_check(not tavern["workstations"].is_empty() and not house["beds"].is_empty() and house["floors"][0]["doors"].size() > 1, "the generated ones to compare with are too bare")
 	# (keys only some entries have: an anchor at a piece; a stair that turns or ends in a wall row; which crafts there are)
-	var may_lack := ["piece", "from", "turn", "foot_in", "landing_in", "side_landing", "cooking"]
+	var may_lack := ["piece", "from", "turn", "foot_in", "landing_in", "side_landing", "cooking", "baking", "ageing"]
 	for side in SIDES:
 		var b := _building("tavern_hearth", side, Vector2i(10, 20))
 		var lay := Interiors.layout_of(b)

@@ -142,6 +142,10 @@ Trade stations,st_scribe_m,Scribe's bench,"scribe, bank, castle",use,,
 Trade stations,st_fletcher_m,Fletcher's bench,"bowyer, rangers' guild",use,,
 Trade stations,st_loom_m,Loom,"tailor, farmhouse",use,,
 Trade stations,st_spinning_m,Spinning wheel,"tailor, farmhouse, homes",use,,
+Trade stations,tr_oven,Bread oven with its wood and peel,"taverns, castles, manors, kitchens",use,,"New 30 December; in a set: craft.station_oven, with fire, light and hood"
+Trade stations,tr_quern,Hand mill on a stand,"kitchens, taverns, barns",use,,"New 30 December; craft.station_quern"
+Trade stations,tr_tanning_rack,Tanner's rack with a laced hide,"tailor, rangers' guild",use,,"New 30 December; craft.station_tanning"
+Trade stations,tr_cutting_table,Tailor's cutting table,tailor,use,,"New 30 December; craft.station_cutting(cloth=, pattern=)"
 Trade stations,home_workbench,Workbench with tools,"carpenter, shipwright, any workshop",use,,
 Trade stations,home_wood_table,Table with carved wares,carpenter,use,,
 Trade stations,home_brew_table,Potions and scales table,"alchemist, hospital",use,,

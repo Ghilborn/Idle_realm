@@ -35,10 +35,10 @@ def kitchen(S):
 
 
 def hall(S, preview):
-    hearth(S, 6.94, 2.10, 'E', 1.06, preview, power=540)
+    hearth(S, 6.94, 2.10, 'E', 1.06, preview, power=540), craft.mark(S, 'cooking', 'fireplace', 'cooking_pot')
     with part('in_furniture'):
         f.long_table(S, (9, 2), (1, 3), off=(.10, .05))
-        own(S, 'home_sideboard', 8.15, .70, 'S', tag='shelf'), own(S, 'st_spinning', 10.95, .98, 'S', scale=.96), f.stool(S, (10, 1), off=(-.05, .35)), f.chest(S, (11, 3), 'W', 0, 0, (.35, .1))
+        own(S, 'home_sideboard', 8.15, .70, 'S', tag='shelf'), own(S, 'st_spinning', 10.95, .98, 'S', scale=.96), craft.seat(S, (10, 1), 'N', off=(.42, .42)), f.chest(S, (11, 3), 'W', 0, 0, (.35, .1))
         f.armchair(S, (6, 7), 'E', off=(.25, .15), turn=12), own(S, 'home_produce_table', 12.05, 8.15, 'W', tag='table'), f.low_table(S, (6, 8), off=(.25, .25), size=(.60, .75))
         own(S, 'fine_crates', 11.95, 9.95, 'N', scale=.72)
     with part('in_props'):
@@ -65,7 +65,7 @@ def upstairs(S, g):
     with part('up_in_furniture'):
         bed(S, (9, 0), (2, 2), 10.15, 1.22, tint=(1.0, .74, .60), by=(1.16, 1.05, 1.26), fl=fl, floor=1), own(S, 'home_nightstand', 8.75, .62, h=fl, floor=1), own(S, 'home_wardrobe', 7.45, .64, h=fl, floor=1, tint=h.QUIET, scale=.90), own(S, 'home_washstand', 11.75, .64, h=fl, floor=1, scale=.76), f.chest(S, (6, 0), 'S', fl, 1, (.0, .1))
         bed(S, (6, 7), (1, 2), 7.05, 8.15, tint=(.55, .62, 1.7), by=(.92, .95, 1.16), fl=fl, floor=1), bed(S, (10, 7), (2, 1), 11.55, 7.72, 'W', tint=(1.0, .92, .55), by=(.92, .92, 1.16), fl=fl, floor=1), f.chest(S, (11, 9), 'W', fl, 1, (.2, .0)), f.low_table(S, (9, 9), fl, 1, off=(-.1, -.1), size=(.60, .85)), f.stool(S, (8, 9), fl, 1, (.1, .1))
-        linen(S, (3, 0), 3.42, .58, fl, 1), own(S, 'st_loom', 1.55, 5.55, 'E', h=fl, floor=1, scale=.88), f.stool(S, (2, 5), fl, 1, (.35, .1)), own(S, 'home_basket_grain', .75, 4.1, h=fl, floor=1), own(S, 'home_potted_tree', 12.3, 4.4, h=fl, floor=1, scale=.85)
+        linen(S, (3, 0), 3.42, .58, fl, 1), own(S, 'st_loom', 1.55, 5.55, 'E', h=fl, floor=1, scale=.88), craft.seat(S, (2, 5), 'W', fl, 1, (.32, .05)), own(S, 'home_basket_grain', .75, 4.1, h=fl, floor=1), own(S, 'home_potted_tree', 12.3, 4.4, h=fl, floor=1, scale=.85)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((8.6, 2.6, 2.6, 1.1, (.80, .46, .38), (.34, .22, .13)), (9.2, 8.9, 1.8, 1.4, (.62, .40, .30), (.30, .24, .15)), (8.4, 5.2, 4.8, 1.0, (.66, .74, .48), (.30, .28, .16)), (3.9, 3.0, 1.4, 1.6, (.40, .50, .62), (.56, .44, .24))):
             c.rug(x, z, w, d, fl + .015, tint, edge)

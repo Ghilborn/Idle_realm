@@ -1,6 +1,6 @@
 # What there is to furnish a building
 
-263 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2338 models: `all.csv`. Pictures: `sheet_*.jpg`.
+267 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2345 models: `all.csv`. Pictures: `sheet_*.jpg`.
 
 **The owner's rule (2026-12-29): a new building takes its pieces from this list first. Make a new model only when nothing here fits; recolour and resize before you make.**
 
@@ -173,6 +173,10 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | `st_fletcher_m` | Fletcher's bench | bowyer, rangers' guild | 1.9 x 1.0 x 1.1 | 1796 | `place('st_fletcher')` |  |
 | `st_loom_m` | Loom | tailor, farmhouse | 2.3 x 1.3 x 1.6 | 1788 | `place('st_loom')` |  |
 | `st_spinning_m` | Spinning wheel | tailor, farmhouse, homes | 1.1 x 0.7 x 1.3 | 1399 | `place('st_spinning')` |  |
+| `tr_oven` | Bread oven with its wood and peel | taverns, castles, manors, kitchens | 2.0 x 1.3 x 2.0 | 1391 | `bring('tr_oven')` | New 30 December; in a set: craft.station_oven, with fire, light and hood |
+| `tr_quern` | Hand mill on a stand | kitchens, taverns, barns | 0.7 x 0.6 x 1.0 | 524 | `bring('tr_quern')` | New 30 December; craft.station_quern |
+| `tr_tanning_rack` | Tanner's rack with a laced hide | tailor, rangers' guild | 1.5 x 1.1 x 1.8 | 762 | `bring('tr_tanning_rack')` | New 30 December; craft.station_tanning |
+| `tr_cutting_table` | Tailor's cutting table | tailor | 1.8 x 0.9 x 1.0 | 1451 | `bring('tr_cutting_table')` | New 30 December; craft.station_cutting(cloth=, pattern=) |
 | `home_workbench` | Workbench with tools | carpenter, shipwright, any workshop | 1.8 x 0.8 x 0.9 | 1196 (717) | `place('home_workbench')` |  |
 | `home_wood_table` | Table with carved wares | carpenter | 2.0 x 0.7 x 1.0 | 2236 | `place('home_wood_table')` |  |
 | `home_brew_table` | Potions and scales table | alchemist, hospital | 1.8 x 0.8 x 1.3 | 3248 | `place('home_brew_table')` |  |

@@ -34,10 +34,10 @@ def kitchen(S):
 
 
 def hall(S, preview):
-    hearth(S, 6.36, 2.95, 'E', 1.06, preview, power=540)
+    hearth(S, 6.36, 2.95, 'E', 1.06, preview, power=540), craft.mark(S, 'cooking', 'fireplace', 'cooking_pot')
     with part('in_furniture'):
         f.long_table(S, (8, 2), (1, 3), off=(.10, .05))
-        own(S, 'home_sideboard', 7.55, .72, 'S', tag='shelf'), own(S, 'st_spinning', 9.55, .98, 'S', scale=.96), f.stool(S, (9, 1), off=(-.1, .35))
+        own(S, 'home_sideboard', 7.55, .72, 'S', tag='shelf'), own(S, 'st_spinning', 9.55, .98, 'S', scale=.96), craft.seat(S, (9, 1), 'N', off=(.22, .30))
         f.armchair(S, (6, 5), 'N', off=(.15, -.35), turn=-20)
     with part('in_props'):
         f.cooking_pot(S, None, h=.62, at=(6.54, 2.95), plan=False), c.logs_pile(6.02, .02, 4.45, .44, .50, .40, 'z'), fa.cradle(S, 7.15, .02, 5.75, 38)
@@ -72,7 +72,7 @@ def upstairs(S, g):
         bed(S, (0, 4), (1, 2), .98, 5.12, tint=(.55, .62, 1.7), by=(.92, .95, 1.16), fl=fl, floor=1), bed(S, (4, 4), (1, 2), 4.55, 5.12, tint=(1.0, .92, .55), by=(.92, .95, 1.16), fl=fl, floor=1)          # the children
         f.chest(S, (2, 6), 'N', fl, 1, (.0, .2)), own(S, 'home_nightstand', 1.98, 4.42, h=fl, floor=1, scale=.9)
         bed(S, (6, 4), (2, 2), 7.05, 5.05, tint=(.75, .95, .62), by=(1.10, 1.02, 1.20), fl=fl, floor=1), own(S, 'home_wardrobe', 9.65, 4.42, h=fl, floor=1, tint=h.QUIET, scale=.84), f.chest(S, (9, 6), 'W', fl, 1, (.1, .1))       # the grandparents
-        own(S, 'st_loom', 12.1, 4.95, 'S', h=fl, floor=1, scale=.92), f.stool(S, (11, 6), fl, 1, (.4, -.1)), own(S, 'home_basket_grain', 14.9, 4.6, h=fl, floor=1), own(S, 'home_workbench', 15.0, 5.9, 'W', h=fl, floor=1, scale=.82, tag='table')
+        own(S, 'st_loom', 12.1, 4.95, 'S', h=fl, floor=1, scale=.92), craft.seat(S, (11, 6), 'N', fl, 1, (.55, -.12)), own(S, 'home_basket_grain', 14.9, 4.6, h=fl, floor=1), own(S, 'home_workbench', 15.0, 5.9, 'W', h=fl, floor=1, scale=.82, tag='table')
         linen(S, (3, 0), 3.42, .58, fl, 1), f.chest(S, (6, 0), 'S', fl, 1, (.0, .2)), own(S, 'home_sideboard', 9.35, .66, h=fl, floor=1, scale=.85, tag='shelf'), own(S, 'fine_crates', 14.7, .95, 'W', h=fl, floor=1, scale=.72), own(S, 'home_potted_tree', 12.2, .75, h=fl, floor=1, scale=.85)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((2.75, 6.0, 1.7, 1.3, (.62, .40, .30), (.30, .24, .15)), (8.4, 6.5, 2.0, 1.2, (.66, .74, .48), (.30, .28, .16)), (13.4, 6.4, 1.8, 1.2, (.40, .50, .62), (.56, .44, .24)), (8.2, 2.35, 4.6, 1.0, (.80, .46, .38), (.34, .22, .13))):

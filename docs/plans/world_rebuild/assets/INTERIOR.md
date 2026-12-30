@@ -1,6 +1,6 @@
 # What there is to furnish a building
 
-241 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2310 models: `all.csv`. Pictures: `sheet_*.jpg`.
+245 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2262 models: `all.csv`. Pictures: `sheet_*.jpg`.
 
 **The owner's rule (2026-12-29): a new building takes its pieces from this list first. Make a new model only when nothing here fits; recolour and resize before you make.**
 
@@ -236,6 +236,10 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | Id | What it is | Rooms | Width x depth x height | Triangles (light copy) | In a set script | Note |
 |---|---|---|---|---|---|---|
 | `home_altar` | White altar with candles | temple, castle chapel | 1.9 x 0.8 x 1.3 | 1453 | `place('home_altar')` |  |
+| `ca_canopy` | Red canopy with gold hem, for a throne | castle, great hall, best bed | 2.7 x 1.2 x 2.9 | 1049 | `bring('ca_canopy')` | Also setkit/castle.py canopy(), any size; stands against a wall |
+| `ca_banner` | Long red banner with a gold crown | castle, forts, guild halls, gates | 1.3 x 0.1 x 2.1 | 197 | `bring('ca_banner')` | Also setkit/castle.py banner(), any size and colour (blue in the council room) |
+| `ca_chandelier` | Great iron chandelier with twelve candles | castle, halls, temple, tavern | 1.8 x 1.7 x 1.6 | 1388 | `bring('ca_chandelier')` | Also setkit/castle.py chandelier() with its lamp |
+| `ca_dais` | Three wide stone steps | throne, altar, stage | 4.5 x 2.8 x 0.4 | 954 | `bring('ca_dais')` | Also setkit/castle.py dais(), any size |
 | `home_lectern` | Lectern with an open book | temple, mages' guild, scribe | 0.7 x 0.5 x 1.2 | 464 | `place('home_lectern')` |  |
 | `home_column` | Stone column | temple, castle | 0.6 x 0.6 x 2.1 | 1570 | `place('home_column')` |  |
 | `home_column_banner` | Column with a red banner | castle, warriors' guild | 0.6 x 0.6 x 2.1 | 2050 | `place('home_column_banner')` |  |

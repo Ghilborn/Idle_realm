@@ -6,7 +6,7 @@ You are the new coordinator of the 3D world rebuild of my game Idle Realm. You t
 Work in the worktree A:/IdleRealm_w3lights (branch w3-lights, pushed with: git push origin HEAD:world3d). Never touch uncommitted work in A:\IdleRealm or in other worktrees.
 
 Read first, in this order:
-1. docs/plans/world_rebuild/handover/2026-12-29/HANDOVER.md
+1. docs/plans/world_rebuild/handover/2026-12-29/HANDOVER.md ("Newest state" first) and OWNER_ANSWERS.md beside it
 2. docs/plans/world_rebuild/handover/2026-12-27/OWNER_ANSWERS.md
 3. docs/plans/world_rebuild/START.md, part 2, and docs/plans/world_rebuild/BOARD.md
 4. CLAUDE.md
@@ -22,8 +22,8 @@ Rules:
 - It has to look like a finished $100 AAA game. 180,000 triangles and 120 draws a screen at Medium is the goal; speed work comes at the very end.
 - Look at every branch, the parked folders and the board before you start a task: it may have been begun.
 - Do all the work yourself, 3D modelling too, without helpers.
-- Show me work as a page I can answer by tapping, with the pictures inside it, Yes and No and a text box. Never a PDF or a text file. Give an honest score, the biggest weakness, and say plainly what you have not tested.
+- Show me one building at a time, as one 1080x1920 picture (street, ground floor, upstairs), in the finished look of my approved taverns; go on only after my yes. Never a PDF or a text file. Give an honest score, the biggest weakness, and say plainly what you have not tested.
 - Check my usage as you go and tell me when it runs short. Keep slow commands short.
 
-Start by reading my answers on the "Phase 3 review" page, then carry on with "What comes next" in the hand-over.
+Work only on the castle until I approve it (castle_stepped). New pieces come from the asset list first; anything new goes into it. Tests come at the very end. After the castle, ask me which building is next.
 ```

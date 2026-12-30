@@ -89,3 +89,5 @@
 **tavern_corner approved (29 Dec):** "Yes, finish it". Back plans of tavern_gable and tavern_corner made; bakes, game look and tests follow.
 
 **Tests at the end (29 Dec):** "We will do tests at the end. What's the next building to work on." So: no town or game tests per building; they come together at the end. The castle's two layouts were sent; its reference picture is awaited. Tavern still to do: bakes with clean_bake.py, then the town tests at the end.
+
+**Castle, new instruction (29 Dec):** "I want you to work only the castle shapes and interior decorations. Work towards a similar level of quality as my approved taverns and utilize the new interior decorations catalogue to make it look good. If you need to create assets, make sure they are added to the catalogue." So no reference picture is awaited. Built and shown the same day: `tools/world3d/sets/castle_stepped.py`. Waits for a yes.

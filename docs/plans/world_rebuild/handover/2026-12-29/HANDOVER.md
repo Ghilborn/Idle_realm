@@ -2,6 +2,17 @@
 
 Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not named here. Branch `world3d`. Tasks: `../../BOARD.md`.
 
+## Newest state (29 December, evening): read this first
+
+The owner now approves **one building at a time**, from one picture, in the finished look of the approved taverns. Only the castle is being worked on. Tests come together at the very end. All of this is committed locally, not pushed.
+
+- **Finished and approved:** taverns `tavern_gable` (T) and `tavern_corner` (small L): both plans, final light, allowed in towns. `tavern_garden` has its longer terrace. `tavern_hearth`: in use at the owner's word. Inns are gone, taverns are the inns.
+- **Castle `castle_stepped`** (`tools/world3d/sets/castle_stepped.py`, 26 x 18, throne hall in the middle, 8 rooms below, 7 above): first picture sent, waits for a yes. Every room and seat can be reached on both floors (`upreach.py`).
+  Still to do after the yes: 131,841 triangles, 90,000 allowed (upstairs 38,000 of 30,000; outside 25,458 of 22,000; 10 outside parts of 8), so thin out `LESS`, the floors and walls; back plan (`plan` is not used yet); `--bake --clean`; look at it in the lab; then take `waits` away.
+- **New castle kit** `tools/world3d/setkit/castle.py` (walls, arches, battlements, lancets, buttresses, canopy, banner, chandelier, dais) and `setkit/bring.py`. Four new pieces in the asset list: `ca_canopy`, `ca_banner`, `ca_chandelier`, `ca_dais` (`pieces/castle_in.py`).
+- `setkit/models.py` can now also place `arms_*` and the small goods, and thins any model named in `LESS` (each set adds its own).
+- **At the end:** towns with the four taverns, the full check, speed on the phone, then push what is approved.
+
 ## Where it stands
 
 - **Phases 1 and 2 are closed** by the owner. Speed on phones (triangles, draws, the new app) was moved to the end of the whole work.

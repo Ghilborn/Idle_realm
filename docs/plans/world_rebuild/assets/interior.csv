@@ -189,6 +189,10 @@ Jail and dungeon,home_gibbet,Hanging cage on a post,"jail, dungeons, square",use
 Jail and dungeon,cr_cage,Hanging cage with a skull,"jail, dungeons, mages' guild",use,,
 Jail and dungeon,out_cell_bars,Iron fence,,instead,home_cell_grille,Never indoors (your rule)
 Chapel and great hall,home_altar,White altar with candles,"temple, castle chapel",use,,
+Chapel and great hall,ca_canopy,"Red canopy with gold hem, for a throne","castle, great hall, best bed",use,,"Also setkit/castle.py canopy(), any size; stands against a wall"
+Chapel and great hall,ca_banner,Long red banner with a gold crown,"castle, forts, guild halls, gates",use,,"Also setkit/castle.py banner(), any size and colour (blue in the council room)"
+Chapel and great hall,ca_chandelier,Great iron chandelier with twelve candles,"castle, halls, temple, tavern",use,,Also setkit/castle.py chandelier() with its lamp
+Chapel and great hall,ca_dais,Three wide stone steps,"throne, altar, stage",use,,"Also setkit/castle.py dais(), any size"
 Chapel and great hall,home_lectern,Lectern with an open book,"temple, mages' guild, scribe",use,,
 Chapel and great hall,home_column,Stone column,"temple, castle",use,,
 Chapel and great hall,home_column_banner,Column with a red banner,"castle, warriors' guild",use,,

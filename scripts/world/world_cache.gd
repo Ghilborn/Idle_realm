@@ -48,6 +48,8 @@ static func key_for(seed_value: int, gen: WorldGenerator = null) -> Dictionary:
 		key["sets"] = hash(SetCatalogue.ids())  # (finished buildings have other doors: the ways to the services differ)
 	if HouseShapes.on():
 		key["shapes"] = 1  # (bays and chimneys outside are solid)
+	if WaysideLayer.wanted():
+		key["wayside"] = 1  # (what stands by the roads is solid)
 	return key
 
 

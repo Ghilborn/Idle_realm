@@ -832,9 +832,14 @@ func _base_tile(cell: Vector2i) -> int:
 	var t := natural_tile(cell)
 	if hills != null and (t == Tile.GRASS or t == Tile.TALL_GRASS or t == Tile.TREE) and (hills.is_ledge(cell) or hills.is_hut(cell)):
 		return Tile.OUTCROP
+	if t == Tile.GRASS and WaysideLayer.wanted() and WaysideLayer.stands_on(self, cell):
+		return Tile.BUILDING  # a shrine or a milestone by the road
 	return t
 
 
+## A tile that was asked for before all was known that stands on it.
+func forget_tile(cell: Vector2i) -> void:
+	_base_cache.erase(cell)
 ## The tile of a cell on the land of a village, town or extra city, before a hedge is planted on it (`crossed`: roads run over its lawns).
 func town_ground(vt: SettlementTown, cell: Vector2i, crossed: bool) -> int:
 	var vk := vt.tile_kind(cell)  # (a village's are in its cells; a city's are asked here)

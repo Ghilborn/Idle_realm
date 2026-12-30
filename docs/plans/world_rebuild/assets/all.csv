@@ -2065,6 +2065,8 @@ mountain,mo_stone_b,1.95,1.81,1.22,214,assets/world3d/pieces/mo_stone_b.glb,worl
 mountain,mo_stone_b_lo,1.96,1.81,1.23,84,assets/world3d/pieces/mo_stone_b_lo.glb,world3d,0
 mountain,mo_stone_c,1.86,1.82,0.96,222,assets/world3d/pieces/mo_stone_c.glb,world3d,0
 mountain,mo_stone_c_lo,1.86,1.78,0.98,88,assets/world3d/pieces/mo_stone_c_lo.glb,world3d,0
+other,wo_milestone,0.83,0.76,1.16,670,assets/world3d/pieces/wo_milestone.glb,world3d,1
+other,wo_shrine,1.27,1.22,2.0,2298,assets/world3d/pieces/wo_shrine.glb,world3d,1
 shop sign,sign_alchemist,0.11,0.91,0.8,664,assets/world3d/kit/sign_alchemist.glb,world3d,1
 shop sign,sign_armoury,0.14,0.91,0.82,618,assets/world3d/kit/sign_armoury.glb,world3d,1
 shop sign,sign_baker,0.14,0.91,0.79,712,assets/world3d/kit/sign_baker.glb,world3d,1

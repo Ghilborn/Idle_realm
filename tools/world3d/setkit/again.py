@@ -5,7 +5,7 @@ from sets/farmhouse_yard.py, sets/barn_porch.py, sets/tavern_corner.py and the i
 
 The plan: the main house lies along the back, x 0 to W, z 0 to ZB, its ridge runs west and east. A wing comes forward from it, x XA to XB, z ZB to D, its gable to the street.
 XA = 0: the wing at the west (an L); XB = W: at the east; between: a T. No wing: wing=None, ZB = D. Only a gable to the street: ZB = 0 and wing=(0, W)."""
-import math
+import math, sys
 import numpy as np
 from . import castle as k, clutter as c, core, farm as fa, furniture as f, outside as o, stalls
 from .bring import bring, building, mirrored, own
@@ -32,9 +32,12 @@ for _n, _m in (('slate', M.slate), ('tile', M.clay_tile), ('shingle', M.shingle)
     ROOFS[_n] = (lambda m: lambda t: (_sheets(m.tinted(*t) if t else m), lambda p, q, r=.13: ridge(p, q, mat=(m.tinted(*[v * .86 for v in t]) if t else m), r=min(r, .13)), m.tinted(*t) if t else m))(_m)
 
 
+BACK = '--plan=back' in sys.argv      # the street lies to the north: House(north=x) has its door there, and a plain wall in front
+
+
 class House:
-    def __init__(g, S, W, D, ZB=None, wing=None, H=2.6, roof='slate', tint=None, wall='stone', stone=None, lime=None, wood=None, gable='boards', pitch=1.10, wpitch=None, back=None, door=(2.5, 'wing'), upper=False, shutter=(.50, .60, .60), door_h=2.20):
-        """back: no longer used (the rooms upstairs are drawn with level walls, the roof is even on both sides). door: its middle and where: 'wing' or 'main' (the wall that looks south)."""
+    def __init__(g, S, W, D, ZB=None, wing=None, H=2.6, roof='slate', tint=None, wall='stone', stone=None, lime=None, wood=None, gable='boards', pitch=1.10, wpitch=None, back=None, door=(2.5, 'wing'), upper=False, shutter=(.50, .60, .60), door_h=2.20, north=None):
+        """north: the middle of the door in the north wall, for the back plan (keep the cell inside it free; a .5 number: the middle of a cell). back: no longer used (the rooms upstairs are drawn with level walls, the roof is even on both sides). door: its middle and where: 'wing' or 'main' (the wall that looks south)."""
         g.S, g.W, g.D, g.H, g.DH = S, W, D, H, door_h
         g.B = H + (upper or 0)                                          # where the roof and its gables begin. upper: the height of a real second storey under it (the scribe's, 30 December), else the rooms lie in the roof
         g.ZB = D if ZB is None else ZB
@@ -69,7 +72,11 @@ class House:
         g.runs = [tuple(q) for q in r]
         S.solid = [[g.cell(x, z) for x in range(W)] for z in range(D)]
         dx, dz = int(g.DX), int(g.DZ) - 1
-        S.set_door(dx, dz, (dx, dz - 1))
+        g.north = S.north = north if BACK else None
+        if g.north is not None:
+            S.set_door(int(north), 0, (int(north), 1))
+        else:
+            S.set_door(dx, dz, (dx, dz - 1))
         g.partitions = []
 
     def cell(g, x, z):
@@ -148,19 +155,26 @@ class House:
                 if u < b - .02:
                     cuts.append((u, b, look, tint))
                 for p, q, lk, tn in cuts:
+                    n = g.north if ax == 'z' and g.north is not None and p < g.north < q else None
+                    gp = ((n - .48, n + .48, 2.08),) if n is not None else ()
                     if lk in stalls.WALLS:
-                        stalls.outer('x' if ax == 'w' else ax, at, p, q, H, lk)
+                        stalls.outer('x' if ax == 'w' else ax, at, p, q, H, lk, gp)
                     elif lk == 'log':
-                        fa.log_wall('x' if ax == 'w' else ax, at, p, q, 0, H, crossed=False)
+                        fa.log_wall('x' if ax == 'w' else ax, at, p, q, 0, H, crossed=False, gaps=tuple((u, v, 0, t) for u, v, t in gp))
                     elif lk == 'fieldstone':
-                        k.wall('x' if ax == 'w' else ax, at, p, q, 0, H, thick=.28, mat=M.fieldstone.tinted(*tn))
+                        k.wall('x' if ax == 'w' else ax, at, p, q, 0, H, gp, thick=.28, mat=M.fieldstone.tinted(*tn))
                     else:
-                        k.wall('x' if ax == 'w' else ax, at, p, q, 0, H, look=lk, thick=.28, tint=tn)
+                        k.wall('x' if ax == 'w' else ax, at, p, q, 0, H, gp, look=lk, thick=.28, tint=tn)
                 if posts:
                     n = max(1, round((b - a) / 3.4))
                     for i in range(1, n):
                         u = a + (b - a) * i / n
+                        if ax == 'z' and g.north is not None and abs(u - g.north) < .72:
+                            continue
                         beam(*(((u, 0, at + .05), (u, H, at + .05)) if ax == 'z' else ((at + .05, 0, u), (at + .05, H, u))), .19, .17, M.beam, sag=0)
+            if g.north is not None:
+                k.doorway('z', F, g.north - .48, g.north + .48, 2.08, 0, M.oak.tinted(.55, .42, .32))
+                flat([(g.north - .48, .006, F + .1), (g.north + .48, .006, F + .1), (g.north + .48, .006, -.05), (g.north - .48, .006, -.05)], M.mortar.tinted(.7, .62, .54))
             for ax, _, _, b in lines:                                  # the outer walls end in the open view, too
                 m = F - .16
                 g.end(*((b - .17, m) if ax == 'z' else ((g.XA if ax == 'w' else 0) + m, b - .15)), H)
@@ -177,9 +191,16 @@ class House:
                         k.wall(q, t, v0, v1, 0, high, gaps=gp, look=look_, tint=tint_)
                 if door is not None:
                     k.doorway(ax, at, door + .05, door + .95, 2.04, 0, wd)
+                    a0, a1, b0, b1 = door + .02, door + .98, at - .50, at + .30        # under the doorway, where the floors of two rooms may not meet (grass showed there)
+                    flat([(a0, -.004, b1), (a1, -.004, b1), (a1, -.004, b0), (a0, -.004, b0)] if ax == 'z' else [(b0, -.004, a1), (b1, -.004, a1), (b1, -.004, a0), (b0, -.004, a0)], M.mortar.tinted(.58, .48, .38))
                 for yes, u in ((p0, u0 + .13), (p1, u1 - .15)):
                     if yes:
                         g.end(*((u, at - .13) if ax == 'z' else (at - .13, u)), high, look_ in ('stone', 'fieldstone'), .32)
+
+    def north_door(g, wood=None):
+        with part('in_street_door'):                    # (the game opens it)
+            door_leaf(g.north - .47, .03, F - .10, .94, 2.04, wood or M.oak.tinted(.72, .60, .50))
+        g.S.spill((g.north, .6, .5), 5.5)
 
     def floor(g, kind, x0, z0, x1, z1, tint=None, h=0.0):
         """'planks', 'boards' (north to south), 'flags', 'tiles', 'bricks', 'earth'. Between faces: g.whole() gives the outer ones."""
@@ -237,9 +258,14 @@ class House:
         """The outer walls. windows: (ax, at, middle, width, level, curtain, {more}). open_: (ax, at, from, to, low, high) places without a wall (a shop's hatch, an open workshop)."""
         S, H, D, SILL = g.S, g.H, g.D, M.oak.tinted(.42, .36, .32)
         d0, d1 = g.DX - door_w / 2, g.DX + door_w / 2
+        if g.north is not None:                                         # no door here: the wall runs through, with a window in its place
+            g.north_door(M.oak.tinted(*door_wood))
+            d0 = d1 = -9
+            if g.S.info.get('front_window', True):
+                windows = tuple(windows) + (('z', g.DZ, g.DX, 1.0, 1.0, .1),)
         runs = []
         for ax, at, a, b in g.runs:
-            if ax == 'z' and at == g.DZ and a < g.DX < b:
+            if d0 > 0 and ax == 'z' and at == g.DZ and a < g.DX < b:
                 runs += [(ax, at, a, d0), (ax, at, d1, b)]
             else:
                 runs.append((ax, at, a, b))
@@ -292,15 +318,19 @@ class House:
                     for i in range(int((H - .02) / .285)):
                         w = (.40, .26)[i % 2]
                         stone_block(x - w, .0 + i * .285, z - (.26, .40)[i % 2], x + .06, .275 + i * .285, z + .06, M.mortar.tinted(1.0, .93, .82), (.5, .3), .012)
-                stones((d0, g.DH + .04, g.DZ), (1, 0, 0), (0, 1, 0), door_w, H - g.DH - .04, g.stone, (.4, .2), .05)
-            else:
+                if d0 > 0:
+                    stones((d0, g.DH + .04, g.DZ), (1, 0, 0), (0, 1, 0), door_w, H - g.DH - .04, g.stone, (.4, .2), .05)
+            elif d0 > 0:
                 fa.lime_wall('z', g.DZ - .04, d0, d1, g.DH + .04, H, wall=g.lime, timbers=False) if g.dress == 'lime' else fa.board_wall('z', g.DZ - .02, d0, d1, g.DH + .04, H, wood=g.wood)
                 for u in (d0 - .02, d1 + .02):
                     beam((u, -.05, g.DZ), (u, g.DH + .08, g.DZ), .17, .19, BEAM, sag=0)
-            beam((d0 - .16, g.DH + .06, g.DZ + .02), (d1 + .16, g.DH + .06, g.DZ + .02), .18, .18, BEAM, sag=0)
+            if d0 > 0:
+                beam((d0 - .16, g.DH + .06, g.DZ + .02), (d1 + .16, g.DH + .06, g.DZ + .02), .18, .18, BEAM, sag=0)
             g.nook(-.1, H, *((M.mortar.tinted(.5, .47, .42), .12) if g.dress == 'stone' else (M.beam, .07)))
             for ax, at, m, w, lv, cu, q in full:
                 g.hole(ax, at, m, w, lv, cu, **q)
+        if d0 < 0:
+            return
         with part('front_door'):
             if door_w > 1.4:
                 fa.great_door(d0, d1, g.DZ + .02, g.DH)
@@ -587,25 +617,34 @@ class Fort(House):
             if top > g.H + 1:
                 q['top'] = top
             runs.append(q)
-        k.shell(runs, g.H, ash, gate=(g.DX, g.DZ), big=big)
+        if g.north is not None:                                         # the street lies to the north: a slit where the gate would be
+            for q in runs:
+                if q['ax'] == 'z' and q['at'] == g.DZ and q['a'] < g.DX < q['b']:
+                    q['slits'] = tuple(q['slits']) + (g.DX,)
+        k.shell(runs, g.H, ash, gate=(g.DX, g.DZ) if g.north is None else None, big=big)
         z, m = g.DZ, g.DX
         with part('front_wall'):
             for ax, at, a, b in g.runs:
                 wing = g.wing_ and (ax == 'z' and at == g.D or ax == 'x' and a >= g.ZB)
                 if g.tops[1 if wing or not g.main_ else 0] <= g.H + 1:
                     k.face(ax, at - .02, a, b, g.H, g.tops[1 if wing or not g.main_ else 0] - .05, ash, big, .05)
-            k.face('z', z - .02, m - .76, m + .76, 2.42, g.H, ash, (.5, .3), .05)
-            for s in (-1, 1):
-                for i in range(5):
-                    obox((m + s * .66, .20 + i * .40, z + .02), (.34 + .07 * (i % 2), .385, .34), k.PALE)
-            k.arch('z', z + .10, m, 1.92, .52, n=9, w=.28, d=.34)
+            if g.north is None:
+                k.face('z', z - .02, m - .76, m + .76, 2.42, g.H, ash, (.5, .3), .05)
+                for s in (-1, 1):
+                    for i in range(5):
+                        obox((m + s * .66, .20 + i * .40, z + .02), (.34 + .07 * (i % 2), .385, .34), k.PALE)
+                k.arch('z', z + .10, m, 1.92, .52, n=9, w=.28, d=.34)
             g.nook(-.1, g.H, M.mortar.tinted(.42, .42, .42), .12)
             for x, zz in {(g.XB, g.D) if g.wing_ else (g.W, g.D), (g.W, g.ZB if g.XB != g.W else g.D)}:
                 k.corner(x + .05, zz + .05, 0, g.H)
             c.lantern(S, m + .98, 1.62, z + .34, 70, 1.2, hang=.35)
+        if g.north is not None:
+            g.north_door(M.oak.tinted(*door_wood))
         with part('up_front'):
             for ax, at, u in upper:
                 k.slit(ax, at, u, g.H + 1.15, 1.0, level=.75)
+        if g.north is not None:
+            return
         with part('front_door'):
             door_leaf(m - .50, .03, z + .02, 1.0, 2.05, M.oak.tinted(*door_wood))
         with part('base'):

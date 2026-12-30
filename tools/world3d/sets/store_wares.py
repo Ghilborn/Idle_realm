@@ -42,7 +42,7 @@ def shop(S, g):
     with part('in_props'):
         o.wall_lamp(S, 'z', F, 7.0, 1.95, 30), o.wall_lamp(S, 'x', 4.72, 3.98 - .1, 1.85, 28), o.wall_lamp(S, 'x', 4.30, 7.05, 1.9, 28)
         c.lantern(S, 8.72, 2.05, 2.55, 300, 1.2, group='A', hang=.55)
-        place('home_herb_rail', 6.0, .42, F + .52, 'S')
+        S.north is None and place('home_herb_rail', 6.0, .42, F + .52, 'S')
         place('coins', 8.2, 1.02, 2.62, 0)
         c.rug(7.6, 7.05, 1.5, 1.3, tint=(.50, .58, .46), edge=(.30, .24, .15))
 
@@ -112,7 +112,7 @@ def make(plan, preview):
     S = Set('store_wares', W, D, 2, seed=51, storey=2.6, height=7.4, types=['general_store', 'shop'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [8.72, 1.9, 2.55], [6.4, .8, 4.6]
-    g = House(S, W, D, ZB=6, wing=(4, 12), roof='shingle', tint=(1.05, .84, .66), wall='lime', lime=M.plaster.tinted(1.10, 1.04, .92), gable='framed', pitch=1.16, back=4.75, door=(7.5, 'wing'), shutter=(.34, .52, .38))
+    g = House(S, W, D, north=6.5, ZB=6, wing=(4, 12), roof='shingle', tint=(1.05, .84, .66), wall='lime', lime=M.plaster.tinted(1.10, 1.04, .92), gable='framed', pitch=1.16, back=4.75, door=(7.5, 'wing'), shutter=(.34, .52, .38))
     g.wall('x', 4, 0, 5, 3, tint=(.98, .98, .86))
     g.stair()
     S.room('storeroom', (1, 1, 3, 4)), S.room('shop_floor', (5, 1, 10, 7), public=True)

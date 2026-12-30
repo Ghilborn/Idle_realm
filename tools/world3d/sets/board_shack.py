@@ -26,11 +26,11 @@ OLD = M.planks_old.tinted(.95, .84, .70)
 def room(S, g):
     with part('in_furniture'):
         bed(S, (0, 0), (2, 2), 1.10, 1.32, tint=(.78, .50, .36), by=(.92, .82, .84))
-        own(S, 'home_stove', 3.15, .90, 'S'), own(S, 'sn_shelf_ropes', 5.25, .78, wear=OLD, tag='shelf')
+        own(S, 'home_stove', 3.15, .90, 'S'), own(S, 'sn_shelf_ropes', 5.25 if S.north is None else 6.02, .78, wear=OLD, tag='shelf')
         f.chest(S, (0, 3), 'E', 0, 0, (.05, .1)), f.small_table(S, (4, 3), 'W', 0, 0, off=(.1, .1), out=.80), f.stool(S, (4, 4), 0, 0, (.15, .15))
-        own(S, 'home_basket_roots', 4.25, .72, scale=1.2, plan=False), f.barrel(S, (0, 5), at=(.75, 5.65)), own(S, 'fine_bucket', 5.75, 2.0, plan=False), f.crate(S, (5, 5), at=(5.75, 5.75), s=.6, turn=8)
+        own(S, 'home_basket_roots', *((4.25, .72) if S.north is None else (6.2, 1.6)), scale=1.2, plan=False), f.barrel(S, (0, 5), at=(.75, 5.65)), own(S, 'fine_bucket', 5.75, 2.0, plan=False), f.crate(S, (5, 5), at=(5.75, 5.75), s=.6, turn=8)
     with part('in_props'):
-        fa.mat(2.45, 4.0, 1.5, 1.9), hung('home_herb_rail', 'S', F, 4.45, -.1), hung('home_coat_hooks', 'E', F, 4.6)
+        fa.mat(2.45, 4.0, 1.5, 1.9), S.north is None and hung('home_herb_rail', 'S', F, 4.45, -.1), hung('home_coat_hooks', 'E', F, 4.6)
         place('mug_full', 4.45, .78, 3.5), place('bread', 4.75, .78, 3.75), c.candle(S, 4.65, .78, 3.4, 30), c.lantern(S, 3.1, 1.95, 3.2, 300, 1.15, group='A', hang=.35), o.wall_lamp(S, 'x', F, 2.7, 1.85, 28)
         place('bottle_wicker', .75, .82, 5.6)
 
@@ -56,7 +56,7 @@ def make(plan, preview):
     S = Set('board_shack', W, D, 1, seed=149, storey=2.3, height=5.4, types=['shack'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [3.1, 1.9, 3.2], [3.4, .7, 3.4]
-    g = House(S, W, D, H=2.3, roof='thatch', tint=M.thatch.tinted(.88, .74, .57), wall='board', wood=M.planks_old.tinted(1.05, .88, .72), gable='boards', pitch=.86, door=(2.5, 'wing'), shutter=(.60, .50, .40))
+    g = House(S, W, D, north=4.5, H=2.3, roof='thatch', tint=M.thatch.tinted(.88, .74, .57), wall='board', wood=M.planks_old.tinted(1.05, .88, .72), gable='boards', pitch=.86, door=(2.5, 'wing'), shutter=(.60, .50, .40))
     S.room('living_room', (1, 1, 5, 5), public=True)
     g.floor('planks', F, F, W - F, D - F, (.86, .74, .62))
     g.inside(look='panel', tint=(.92, .80, .68))

@@ -19,14 +19,17 @@ WALLS = ('stable', 'barn')
 
 
 # --- walls (House.inside and House.wall ask for them by name) ----------------------------------------------------------
-def outer(ax, at, a, b, H, look):
+def outer(ax, at, a, b, H, look, gaps=()):
     """The outer wall as the animals see it: a foot of fieldstone, over it the logs of the stables or the boards of the barn."""
+    g4, foot = tuple((p, q, 0, h) for p, q, h in gaps), .40 if look == 'stable' else .52
+    u = a
+    for p, q, _ in tuple(gaps) + ((b, b, 0),):                       # (no foot of stone across a doorway)
+        k.face(ax, at, u, p, 0, foot, STONE.tinted(1.05, .92, .76), (.44, .24), .04)
+        u = q
     if look == 'stable':
-        k.face(ax, at, a, b, 0, .40, STONE.tinted(1.05, .92, .76), (.44, .24), .04)
-        fa.log_wall(ax, at, a, b, .38, H - .05, fa.LOG.tinted(1.0, .74, .52), crossed=False)
+        fa.log_wall(ax, at, a, b, .38, H - .05, fa.LOG.tinted(1.0, .74, .52), crossed=False, gaps=g4)
     else:
-        k.face(ax, at, a, b, 0, .52, STONE.tinted(1.05, .92, .76), (.44, .24), .04)
-        fa.board_wall(ax, at - .02, a, b, .50, H - .05, INNER, rails=(.56, 1.95))
+        fa.board_wall(ax, at - .02, a, b, .50, H - .05, INNER, rails=(.56, 1.95) if not gaps else (), gaps=g4)
     beam(*(((at, H, a), (at, H, b)) if ax == 'x' else ((a, H, at), (b, H, at))), .30, .24, M.beam)
 
 
@@ -176,7 +179,8 @@ def gate_dress(S, g, w=3.2, lamps=1.3):
         for s in (-1, 1):
             beam((x + s * (w / 2 + .10), -.05, z + .04), (x + s * (w / 2 + .10), h + .10, z + .04), .26, .26, M.beam, sag=0)
         beam((x - w / 2 - .40, h + .14, z + .07), (x + w / 2 + .40, h + .14, z + .07), .30, .28, M.beam)
-        bring('sn_horseshoes', x, h - .06, z + .24, 0, 1.0)                     # on the beam: above it is only the eave
+        if g.wing_ and z == g.D:                       # (under a gable; under an eave it stuck out of the roof)
+            bring('sn_horseshoes', x, h - .06, z + .24, 0, 1.0)                     # on the beam: above it is only the eave
         for s in (-1, 1):
             c.lantern(S, x + s * (w / 2 + .50), 1.95, z + .34, 78, lamps, hang=.35, note=s < 0)
     with part('base'):                                                                    # two ruts of worn stone and earth

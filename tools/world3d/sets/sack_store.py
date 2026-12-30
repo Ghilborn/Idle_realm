@@ -26,7 +26,7 @@ WH = building('warehouse_hoist')
 
 def store(S, g):
     with part('in_furniture'):
-        own(S, 'home_cask_rack', 1.15, .92, 'S', tag='barrel'), own(S, 'sn_shelf_jars', 3.05, .78, wear=OAK, tag='shelf'), own(S, 'sn_shelf_ropes', 4.35, .78, wear=OAK, tag='shelf'), own(S, 'sn_shelf_jars', 5.65, .78, wear=OAK, tag='shelf')
+        own(S, 'home_cask_rack', 1.15, .92, 'S', tag='barrel'), S.north is None and own(S, 'sn_shelf_jars', 3.05, .78, wear=OAK, tag='shelf'), own(S, 'sn_shelf_ropes', 4.35 if S.north is None else 4.62, .78, wear=OAK, tag='shelf'), own(S, 'sn_shelf_jars', 5.65, .78, wear=OAK, tag='shelf')
         for x, z, s in ((7.55, .85, 1.05), (8.3, .80, 1.0), (8.95, 1.0, .95), (8.0, 1.5, .9)):
             f.barrel(S, (int(x), int(z)), at=(x, z), s=s, plan=x != 8.95)
         own(S, 'fine_crates', 8.4, 4.55, 'W', scale=.95), own(S, 'fine_sacks', .95, 5.45, 'E', scale=1.05), own(S, 'home_barrel_grain', .78, 2.65, scale=1.1), own(S, 'home_barrel_flour', .78, 3.55, scale=1.1)
@@ -52,7 +52,7 @@ def make(plan, preview):
     S = Set('sack_store', W, D, 1, seed=191, storey=2.7, height=7.4, types=['storehouse'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [4.6, 2.1, 3.2], [4.8, .8, 3.9]
-    g = House(S, W, D, ZB=6, wing=(0, 6), H=2.7, roof='shingle', tint=(.72, .70, .72), wall='board', wood=M.oak.tinted(.92, .62, .44), gable='boards', pitch=1.0, door=(2.5, 'wing'), shutter=(.36, .42, .46))
+    g = House(S, W, D, north=3.5, ZB=6, wing=(0, 6), H=2.7, roof='shingle', tint=(.72, .70, .72), wall='board', wood=M.oak.tinted(.92, .62, .44), gable='boards', pitch=1.0, door=(2.5, 'wing'), shutter=(.36, .42, .46))
     S.room('storeroom', (1, 1, 8, 7), public=True)
     g.floor('flags', F, F, W - F, 5.72, (.84, .76, .66)), g.floor('flags', F, 5.72, 6 - F, D - F, (.84, .76, .66))
     g.inside(look='stone', tint=(1.30, 1.18, 1.0))

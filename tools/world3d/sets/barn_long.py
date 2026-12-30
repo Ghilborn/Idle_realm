@@ -49,7 +49,7 @@ def work(S):
     with part('in_props'):
         for x, z, s in ((4.88, 7.42, 1.0), (5.28, 7.70, .9)):
             f.sack(S, at=(x, z), h=.46, s=s * .85, plan=False)
-        fa.scythe(10.10, F + .16, 1.32), fa.hay_fork((4.28, 0, .98), (4.30, 1.66, .38)), fa.hay_fork((7.95, .05, 4.62), (6.80, .06, 4.40))
+        fa.scythe(10.10, F + .16, 1.32), fa.hay_fork((4.28, 0, .98), (4.30, 1.66, .38))
         gold = M.straw.tinted(1.25, .98, .52)                              # threshed corn, the shovel in it, the flail beside it
         lathe([(.62, 0), (.50, .10), (.30, .24), (.10, .34), (0, .36)], (6.35, 0, 4.45), gold, 13, squash=.9), S.piece('grain', (6, 4), (1, 1), 'E')
         tube([(5.75, .03, 5.25), (6.75, .03, 5.52)], .022, M.oak, 5), tube([(6.76, .03, 5.52), (6.86, .035, 5.46)], .010, M.rope, 3), tube([(6.87, .035, 5.46), (7.20, .035, 5.16)], .032, M.oak.tinted(.8, .7, .6), 5)

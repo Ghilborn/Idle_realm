@@ -35,12 +35,12 @@ def nave(S, g):
         k.dais(4.45, 8.55, F, 1.62, steps=2)
     with part('in_furniture'):
         place('home_altar', 6.5, .34, .98, 'S', scale=1.15), S.piece('altar', (5, 1), (3, 1), 'S')
-        for x in (4.55, 8.42):
+        for x in (4.55, 8.42)[S.north is not None:]:
             own(S, 'floor_light', x, 1.45, h=.34, tag='candle_stand', scale=1.0)
         for i, z in enumerate((8.6, 10.5, 12.4)):
             for x in (4.85, 7.95):
                 own(S, 'fine_bench', x, z, 'N', scale=(1.06, 1.0, 1.0), tag='pew', tint=(1.15, .95, .85))
-        own(S, 'home_lectern', 4.62, 2.62, 'E', scale=1.1), place('statue_scholar', 3.95, 0, 10.45, 'E', scale=.74), S.piece('statue', (3, 10), (1, 1), 'E')
+        own(S, 'home_lectern', *((4.62, 2.62, 'E') if S.north is None else (8.38, 2.62, 'W')), scale=1.1), place('statue_scholar', 3.95, 0, 10.45, 'E', scale=.74), S.piece('statue', (3, 10), (1, 1), 'E')
         # the shrine: three steps of candles under a blue hanging
         for i in range(3):
             box(3.32, 0, 6.62 - .25 + .12 * i, 4.28 - i * .28, .30 + i * .24, 7.58 - .12 * i, OAK)
@@ -55,7 +55,7 @@ def nave(S, g):
             for j in range(4 - i):
                 c.candle(S, 4.14 - i * .28, .30 + i * .24, 6.62 + .16 * i + j * .22, 26 if j == 1 else 0, tall=.10 + .04 * (j % 2))
         c.picture('x', 3.32, 7.05, 1.95, .95, 1.35, M.cloth.tinted(*BLUE))
-        for x in (4.55, 8.45):
+        for x in (4.55, 8.45)[S.north is not None:]:
             k.banner(x, 2.95, F + .06, .80, 1.9, BLUE, sign=False)
         for x in (6.1, 6.9):
             c.candle(S, x, 1.42, .95, 40, tall=.2)
@@ -141,7 +141,7 @@ def make(plan, preview):
     S = Set('light_temple', W, D, 1, seed=109, storey=3.1, height=10.2, types=['temple'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.5, 2.2, 1.9], [6.3, .8, 8.0]
-    g = House(S, W, D, ZB=6, wing=(3, 10), H=3.1, roof='slate', tint=(.80, .88, 1.04), wall='stone', stone=STONE, gable='stone', pitch=1.10, wpitch=1.12, door=(6.5, 'wing'), shutter=None)
+    g = House(S, W, D, north=4.5, ZB=6, wing=(3, 10), H=3.1, roof='slate', tint=(.80, .88, 1.04), wall='stone', stone=STONE, gable='stone', pitch=1.10, wpitch=1.12, door=(6.5, 'wing'), shutter=None)
     g.wall('x', 3, 0, 5, 3, look='stone', tint=(1.5, 1.42, 1.28)), g.wall('x', 9, 0, 5, 3, look='stone', tint=(1.5, 1.42, 1.28))
     S.room('bedroom', (1, 1, 2, 4)), S.room('sacristy', (10, 1, 11, 4)), S.room('nave', (4, 1, 8, 16), public=True)
     g.floor('planks', F, F, 3.46, 5.72, (.80, .62, .48)), g.floor('marble', 3.72, F, 9.46, 5.72, (.95, .88, .76)), g.floor('marble', 3.30, 5.82, 9.72, D - F, (.95, .88, .76)), g.floor('planks', 9.72, F, W - F, 5.72, (.80, .62, .48))

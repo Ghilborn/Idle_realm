@@ -151,29 +151,44 @@ Trade stations,yard_dye_vats,Plain dye vats,,plain,,No better dye vats yet
 Trade stations,yard_quench_barrel,Plain water barrel,,instead,sn_quench,
 Trade stations,mi_smelter,Smelter,,same,sn_smelter_m,Used nowhere
 Trade stations,fa_churn,Butter churn,"kitchens, farmhouse",use,,
-Goods on show,home_clothes_table,Table of folded clothes,"tailor, market rooms",use,,
+Goods on show,home_clothes_table,Table of folded clothes,"tailor, market rooms",use,,The owner wants real outfit pieces
+Goods on show,home_wear_gown_table,"Table with a gown laid out, blouse, hat, shoes","tailor, market rooms",use,,Outfit pieces of the game lying flat (30 December)
+Goods on show,home_wear_coat_table,"Table with doublet, breeches, tunic, boots","tailor, market rooms",use,,Outfit pieces of the game lying flat (30 December)
+Goods on show,home_t2_armour_flat,Plate armour laid out on red cloth,"smithy, armoury, guilds",use,,"Tier 2, all of it lying down (30 December)"
 Goods on show,home_dress_form,Red dress on a stand,"tailor, brothel, castle dressing room",use,,
 Goods on show,home_produce_table,Table of baskets,"provisioner, general store, market hall",use,,
 Goods on show,home_fish_table,Table of fish on ice,fishmonger,use,,
-Goods on show,home_bow_table,Table of bows and arrows,bowyer,use,,
+Goods on show,home_bow_table,Table of bows and arrows,bowyer,instead,home_t2_bow_table,
 Goods on show,yard_cloth_bolts,"Bolts of cloth on trestles, plain",tailor,use,,STILL USED; no better one yet
 Goods on show,yard_glow_bottles,Plain crate of bottles,,instead,shelf_bottles_m,
 Goods on show,home_plank_stack,Stack of planks,"carpenter, shipwright",use,,
 Goods on show,home_steel_bars,Stack of steel bars,"smithy, warehouse",use,,
 Weapons and armour,home_blade_wall,Row of swords on the wall,"armoury, smithy, warriors' guild",use,,
-Weapons and armour,home_axe_wall,Axes on the wall,"armoury, fighting pit, warriors' guild",use,,
+Weapons and armour,home_axe_wall,Axes on the wall,"armoury, fighting pit, warriors' guild",instead,home_t2_axe_wall,
 Weapons and armour,home_spear_wall,Spears on the wall,"barracks, armoury, fort",use,,
-Weapons and armour,home_bow_wall,Bows on the wall,"bowyer, rangers' guild",use,,
-Weapons and armour,home_shield_wall,Shield display,"castle, warriors' guild",use,,
+Weapons and armour,home_bow_wall,Bows on the wall,"bowyer, rangers' guild",instead,home_t2_bow_wall,
+Weapons and armour,home_shield_wall,Shield display,"castle, warriors' guild",instead,home_t2_shield_wall,
 Weapons and armour,sn_blades,Standing sword rack,"smithy, armoury, barracks",use,,
 Weapons and armour,arms_swords,Table of blades on red cloth,"armoury, smithy, castle",use,,
 Weapons and armour,arms_armour,Table of armour on red cloth,"armoury, smithy",use,,
 Weapons and armour,arms_figure,Armour bust on a stand,"smithy, armoury",use,,
-Weapons and armour,home_suit_plate,Suit of plate armour,"castle, armoury, warriors' guild",use,,
+Weapons and armour,home_suit_plate,Suit of plate armour,"castle, armoury, warriors' guild",instead,home_t2_suit_plate,
 Weapons and armour,home_suit_steel,Suit of steel armour,"armoury, barracks",use,,
-Weapons and armour,home_suit_leather,Suit of leather armour,"rangers' guild, armoury",use,,
+Weapons and armour,home_suit_leather,Suit of leather armour,"rangers' guild, armoury",instead,home_t2_suit_leather,
 Weapons and armour,fw_shield,Shield with crossed swords,,same,shield_swords_m,The forts' copy
 Weapons and armour,fw_tapestry,Woven tapestry,,same,tapestry_m,The forts' copy
+Weapons and armour,home_t2_suit_plate,"Suit of plate armour, tier 2","castle, armoury, guard rooms",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_suit_leather,"Suit of leather armour, tier 2","rangers' guild, homes, armoury",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_armour_table,"Armour on stands on red cloth, tier 2","nowhere",instead,home_t2_armour_flat,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_shield_wall,"Shield display, tier 2","castle, guilds, guard rooms",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_axe_wall,"Axes on the wall, tier 2","armoury, fighting pit, guilds",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_bow_wall,"Bows on the wall, tier 2","bowyer, rangers' guild",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_blade_wall,"Swords and daggers on the wall, tier 2","smithy, armoury, back rooms",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_spear_wall,"Spears and bardiches in a rail, tier 2","guard rooms, armoury",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_weapon_rack,"Weapon rack on the floor, tier 2","guard rooms, homes, armoury",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_sword_table,"Table of swords on red cloth, tier 2 and one of 3","smithy, armoury",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_bow_table,"Table of bows, tier 2","bowyer, rangers' guild",use,,"Weapons on show are of tier 2 (30 December)"
+Weapons and armour,home_t2_quiver,"Quiver, standing, tier 2","bowyer, rangers' guild",use,,"Weapons on show are of tier 2 (30 December)"
 Training and the pit,training_dummy_m,Training dummy,"barracks, warriors' guild, fighting pit",use,,
 Training and the pit,archery_target_m,Archery target,"barracks, rangers' guild, bowyer",use,,
 Training and the pit,home_ring_rail,Wooden ring fence,"fighting pit, stables",use,,With home_ring_gate

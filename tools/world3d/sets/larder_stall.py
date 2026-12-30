@@ -33,8 +33,9 @@ def shop(S, g):
         counter_l(S, 1.32, 2.52, 2, 0)
         S.floors[0]['furniture'][-1]['staff'] = [2, 1]
         own(S, 'home_wine_rack', .92, .82), own(S, 'sn_shelf_jars', 1.98, .80, wear=OAK), own(S, 'home_hutch', 3.02, .66)
-        f.shelf(S, (4, 0), (2, 1), high=1.95, boards=4)                       # bread, cheese and pies to the ceiling
-        for y in (.46, .98, 1.50):
+        if S.north is None:
+            f.shelf(S, (4, 0), (2, 1), high=1.95, boards=4)                       # bread, cheese and pies to the ceiling
+        for y in (.46, .98, 1.50) if S.north is None else ():
             loaves(4.32, y + .04, .62, 5, .32, ('bread', 'cheese', 'bread', 'basket', 'cheese') if y != .98 else ('cheese', 'bread', 'bread', 'cheese', 'bread'))
         own(S, 'home_produce_table', 2.5, 5.05, 'E', scale=(1.15, 1.04, 1.2)), own(S, 'home_dining_table', 4.5, 5.05, 'E', scale=(1.0, 1.04, 1.2))
         f.barrel(S, (0, 4), at=(.72, 4.42)), f.barrel(S, at=(.70, 5.10), s=.95, plan=False), f.barrel(S, at=(.70, 4.76), h=.84, s=.8, plan=False)
@@ -96,7 +97,7 @@ def make(plan, preview):
     S = Set('larder_stall', W, D, 1, seed=53, storey=2.6, height=7.0, types=['provisioner'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [1.9, 1.9, 2.55], [5.0, .8, 4.4]
-    g = House(S, W, D, ZB=6, wing=(0, 7), roof='tile', tint=(1.0, .90, .82), wall='stone', lime=M.plaster.tinted(1.12, 1.0, .82), gable='framed', pitch=1.0, door=(3.5, 'wing'), shutter=(.62, .30, .24))
+    g = House(S, W, D, north=5.5, ZB=6, wing=(0, 7), roof='tile', tint=(1.0, .90, .82), wall='stone', lime=M.plaster.tinted(1.12, 1.0, .82), gable='framed', pitch=1.0, door=(3.5, 'wing'), shutter=(.62, .30, .24))
     g.wall('x', 6, 0, 5, 3, tint=(1.04, .96, .80))
     S.room('storeroom', (7, 1, 9, 4)), S.room('shop_floor', (1, 1, 5, 7), public=True)
     g.floor('tiles', F, F, 6.46, D - F, (1.0, .80, .66)), g.floor('planks', 6.72, F, W - F, 5.72, (.70, .54, .42))

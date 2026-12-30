@@ -57,7 +57,7 @@ def great_hall(S, g):
 def dining(S, g, preview):
     hearth(S, 7.0, .82, 'S', 1.05, preview, power=380, group='B')
     with part('in_furniture'):
-        own(S, 'home_sideboard', 4.55, .72, 'S', tag='shelf'), f.bookshelf(S, (9, 0), 'S', 0, 0, along=.1), own(S, 'home_wine_rack', 11.35, .82, 'S'), own(S, 'home_cask_rack', 12.35, .90, 'S', scale=.75, plan=False), f.crate(S, (12, 5), at=(12.7, 5.45), s=.62, turn=7), f.crate(S, (12, 5), at=(12.7, 5.45), s=.45, h=.62, turn=-12, plan=False), f.barrel(S, (11, 5), at=(11.35, 5.4))
+        own(S, 'home_sideboard', 4.55, .72, 'S', tag='shelf'), f.bookshelf(S, (9, 0), 'S', 0, 0, along=.1 if S.north is None else .19), own(S, 'home_wine_rack', 11.35, .82, 'S'), own(S, 'home_cask_rack', 12.35, .90, 'S', scale=.75, plan=False), f.crate(S, (12, 5), at=(12.7, 5.45), s=.62, turn=7), f.crate(S, (12, 5), at=(12.7, 5.45), s=.45, h=.62, turn=-12, plan=False), f.barrel(S, (11, 5), at=(11.35, 5.4))
         for x in (6.05, 7.95):
             place('home_dining_table', x, 0, 3.5, 'S', scale=1.10)
         S.piece('table', (5, 3), (4, 1), 'S')
@@ -125,7 +125,7 @@ def make(plan, preview):
     S = Set('hill_manor', W, D, 2, seed=163, storey=2.8, height=9.2, types=['manor'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [8.6, 2.45, 9.6], [8.6, .8, 6.2]
-    g = House(S, W, D, ZB=7, wing=(4, 14), H=2.8, roof='slate', tint=(.72, .74, .82), wall='stone', stone=STONE, gable='stone', pitch=1.12, back=4.95, door=(8.5, 'wing'), shutter=(.30, .36, .52))
+    g = House(S, W, D, north=8.38, ZB=7, wing=(4, 14), H=2.8, roof='slate', tint=(.72, .74, .82), wall='stone', stone=STONE, gable='stone', pitch=1.12, back=4.95, door=(8.5, 'wing'), shutter=(.30, .36, .52))
     g.wall('x', 13, 0, 6, 3, tint=(1.04, .98, .86)), g.wall('x', 10, 0, 6, 3, look='panel', tint=(1.0, .84, .72)), g.wall('z', 6, 4, 13, 9, look='panel', tint=(1.0, .84, .72))
     g.stair()
     S.room('kitchen', (14, 1, 16, 5)), S.room('storeroom', (11, 1, 12, 5)), S.room('dining_room', (1, 1, 9, 5)), S.room('living_room', (5, 7, 12, 12), public=True)

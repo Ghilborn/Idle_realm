@@ -1,6 +1,6 @@
 # What there is to furnish a building
 
-255 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2321 models: `all.csv`. Pictures: `sheet_*.jpg`.
+263 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2338 models: `all.csv`. Pictures: `sheet_*.jpg`.
 
 **The owner's rule (2026-12-29): a new building takes its pieces from this list first. Make a new model only when nothing here fits; recolour and resize before you make.**
 
@@ -184,11 +184,13 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 
 | Id | What it is | Rooms | Width x depth x height | Triangles (light copy) | In a set script | Note |
 |---|---|---|---|---|---|---|
-| `home_clothes_table` | Table of folded clothes | tailor, market rooms | 1.7 x 0.8 x 1.0 | 1564 | `place('home_clothes_table')` |  |
+| `home_clothes_table` | Table of folded clothes | tailor, market rooms | 1.7 x 0.8 x 1.0 | 1564 | `place('home_clothes_table')` | The owner wants real outfit pieces |
+| `home_wear_gown_table` | Table with a gown laid out, blouse, hat, shoes | tailor, market rooms | 1.9 x 1.1 x 1.0 | 3736 | `place('home_wear_gown_table')` | Outfit pieces of the game lying flat (30 December) |
+| `home_wear_coat_table` | Table with doublet, breeches, tunic, boots | tailor, market rooms | 1.9 x 1.1 x 1.5 | 3894 | `place('home_wear_coat_table')` | Outfit pieces of the game lying flat (30 December) |
+| `home_t2_armour_flat` | Plate armour laid out on red cloth | smithy, armoury, guilds | 1.9 x 1.1 x 1.1 | 4111 | `place('home_t2_armour_flat')` | Tier 2, all of it lying down (30 December) |
 | `home_dress_form` | Red dress on a stand | tailor, brothel, castle dressing room | 0.8 x 0.6 x 1.6 | 1028 | `place('home_dress_form')` |  |
 | `home_produce_table` | Table of baskets | provisioner, general store, market hall | 1.7 x 0.8 x 0.9 | 1335 | `place('home_produce_table')` |  |
 | `home_fish_table` | Table of fish on ice | fishmonger | 1.9 x 0.9 x 0.9 | 1718 | `place('home_fish_table')` |  |
-| `home_bow_table` | Table of bows and arrows | bowyer | 1.6 x 0.8 x 0.9 | 1908 | `place('home_bow_table')` |  |
 | `yard_cloth_bolts` | Bolts of cloth on trestles, plain | tailor | 0.9 x 0.5 x 0.5 | 124 | `kit only` | STILL USED; no better one yet |
 | `home_plank_stack` | Stack of planks | carpenter, shipwright | 1.9 x 0.7 x 0.4 | 1134 | `place('home_plank_stack')` |  |
 | `home_steel_bars` | Stack of steel bars | smithy, warehouse | 1.0 x 0.5 x 0.2 | 372 | `place('home_steel_bars')` |  |
@@ -198,17 +200,23 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | Id | What it is | Rooms | Width x depth x height | Triangles (light copy) | In a set script | Note |
 |---|---|---|---|---|---|---|
 | `home_blade_wall` | Row of swords on the wall | armoury, smithy, warriors' guild | 0.9 x 0.1 x 0.7 | 232 | `place('home_blade_wall')` |  |
-| `home_axe_wall` | Axes on the wall | armoury, fighting pit, warriors' guild | 1.6 x 0.1 x 0.8 | 1568 | `place('home_axe_wall')` |  |
 | `home_spear_wall` | Spears on the wall | barracks, armoury, fort | 0.9 x 0.1 x 1.9 | 368 | `place('home_spear_wall')` |  |
-| `home_bow_wall` | Bows on the wall | bowyer, rangers' guild | 0.9 x 0.2 x 2.4 | 2612 | `place('home_bow_wall')` |  |
-| `home_shield_wall` | Shield display | castle, warriors' guild | 0.7 x 0.2 x 0.7 | 1272 | `place('home_shield_wall')` |  |
 | `sn_blades` | Standing sword rack | smithy, armoury, barracks | 1.0 x 0.4 x 1.3 | 432 | `kit only` |  |
 | `arms_swords` | Table of blades on red cloth | armoury, smithy, castle | 1.9 x 1.0 x 0.9 | 3650 (1460) | `kit only` |  |
 | `arms_armour` | Table of armour on red cloth | armoury, smithy | 1.9 x 1.0 x 1.4 | 2501 | `kit only` |  |
 | `arms_figure` | Armour bust on a stand | smithy, armoury | 0.8 x 0.8 x 1.9 | 1016 | `kit only` |  |
-| `home_suit_plate` | Suit of plate armour | castle, armoury, warriors' guild | 1.0 x 0.6 x 2.0 | 3142 | `place('home_suit_plate')` |  |
 | `home_suit_steel` | Suit of steel armour | armoury, barracks | 1.0 x 0.6 x 2.0 | 3142 | `place('home_suit_steel')` |  |
-| `home_suit_leather` | Suit of leather armour | rangers' guild, armoury | 1.0 x 0.6 x 2.0 | 3140 | `place('home_suit_leather')` |  |
+| `home_t2_suit_plate` | Suit of plate armour, tier 2 | castle, armoury, guard rooms | 1.0 x 0.6 x 2.0 | 3142 | `place('home_t2_suit_plate')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_suit_leather` | Suit of leather armour, tier 2 | rangers' guild, homes, armoury | 1.0 x 0.6 x 2.0 | 3144 | `place('home_t2_suit_leather')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_shield_wall` | Shield display, tier 2 | castle, guilds, guard rooms | 0.8 x 0.2 x 0.8 | 1412 | `place('home_t2_shield_wall')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_axe_wall` | Axes on the wall, tier 2 | armoury, fighting pit, guilds | 1.6 x 0.1 x 0.8 | 1848 | `place('home_t2_axe_wall')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_bow_wall` | Bows on the wall, tier 2 | bowyer, rangers' guild | 0.9 x 0.2 x 1.2 | 1916 | `place('home_t2_bow_wall')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_blade_wall` | Swords and daggers on the wall, tier 2 | smithy, armoury, back rooms | 1.0 x 0.1 x 0.9 | 1588 | `place('home_t2_blade_wall')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_spear_wall` | Spears and bardiches in a rail, tier 2 | guard rooms, armoury | 0.9 x 0.1 x 2.1 | 3080 | `place('home_t2_spear_wall')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_weapon_rack` | Weapon rack on the floor, tier 2 | guard rooms, homes, armoury | 1.0 x 0.3 x 1.8 | 2512 | `place('home_t2_weapon_rack')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_sword_table` | Table of swords on red cloth, tier 2 and one of 3 | smithy, armoury | 1.7 x 0.9 x 0.9 | 2916 | `place('home_t2_sword_table')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_bow_table` | Table of bows, tier 2 | bowyer, rangers' guild | 1.6 x 0.8 x 0.9 | 3180 | `place('home_t2_bow_table')` | Weapons on show are of tier 2 (30 December) |
+| `home_t2_quiver` | Quiver, standing, tier 2 | bowyer, rangers' guild | 0.2 x 0.1 x 0.6 | 460 | `place('home_t2_quiver')` | Weapons on show are of tier 2 (30 December) |
 
 ## Training and the pit
 
@@ -418,9 +426,16 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | `yard_anvil_out` | Plain anvil on a stump | `sn_anvil` | better or finer |  |
 | `yard_quench_barrel` | Plain water barrel | `sn_quench` | better or finer |  |
 | `mi_smelter` | Smelter | `sn_smelter_m` | the same model | Used nowhere |
+| `home_bow_table` | Table of bows and arrows | `home_t2_bow_table` | better or finer |  |
 | `yard_glow_bottles` | Plain crate of bottles | `shelf_bottles_m` | better or finer |  |
+| `home_axe_wall` | Axes on the wall | `home_t2_axe_wall` | better or finer |  |
+| `home_bow_wall` | Bows on the wall | `home_t2_bow_wall` | better or finer |  |
+| `home_shield_wall` | Shield display | `home_t2_shield_wall` | better or finer |  |
+| `home_suit_plate` | Suit of plate armour | `home_t2_suit_plate` | better or finer |  |
+| `home_suit_leather` | Suit of leather armour | `home_t2_suit_leather` | better or finer |  |
 | `fw_shield` | Shield with crossed swords | `shield_swords_m` | the same model | The forts' copy |
 | `fw_tapestry` | Woven tapestry | `tapestry_m` | the same model | The forts' copy |
+| `home_t2_armour_table` | Armour on stands on red cloth, tier 2 | `home_t2_armour_flat` | better or finer | Weapons on show are of tier 2 (30 December) |
 | `mi_dummy` | Training dummy | `training_dummy_m` | the same model |  |
 | `mi_target` | Archery target | `archery_target_m` | the same model |  |
 | `out_cell_bars` | Iron fence | `home_cell_grille` | better or finer | Never indoors (your rule) |

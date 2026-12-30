@@ -98,7 +98,7 @@ def make(plan, preview):
     g = House(S, W, D, ZB=0, wing=(0, XB), H=H, roof='shingle', tint=st.SHINGLE, wall='log', wood=st.LOGS, stone=st.STONE, gable='boards', pitch=.90, door=(5.5, 'wing'), door_h=3.02, shutter=None)
     g.wall('z', 4, 0, 4, 4, look='stable'), g.wall('z', 4, 5, 8, 7, look='stable'), g.wall('x', 5, 0, 3, look='stable')
     S.room('tack_room', (1, 1, 4, 3)), S.room('storeroom', (6, 1, 8, 3)), S.room('office', (7, 8, 8, 9)), S.room('stalls', 'auto', public=True)
-    st.earth((F, 4.96, XB - .28, D), (5.76, F, XB - .28, 4.96))
+    st.earth((F, 4.46, XB - .28, D), (5.76, F, XB - .28, 4.96))
     with part('in_floor'):
         planks(F, F, 5.46, 4.46, .02, M.planks_old.tinted(1.02, .80, .60), .26)
         flags(4.12, 5.0, 4.52, 11.4, .012, M.mortar.tinted(.62, .54, .47), (.46, .40))

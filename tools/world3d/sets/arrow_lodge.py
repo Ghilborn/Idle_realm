@@ -72,10 +72,10 @@ def workshop(S, g):
         own(S, 'home_t2_bow_table', 4.9, 3.0, 'S', tag='table', scale=1.1), own(S, 'home_t2_bow_table', 8.55, 3.0, 'S', tag='table', scale=1.1)
         f.chest(S, (1, 5), 'E', 0, 0, (-.4, -.2))
     with part('in_props'):
-        hung('home_t2_bow_wall', 'S', F, 5.40, .25), hung('home_t2_bow_wall', 'S', F, 8.25, .45)
+        S.north is None and hung('home_t2_bow_wall', 'S', F, 5.40, .25), hung('home_t2_bow_wall', 'S', F, 8.25, .45)
         for x in (10.35, 10.75):
             BG.arrows(x, .64, .95, 7, .06, .5)
-        antlers(6.9, 1.75, F + .05), o.wall_lamp(S, 'z', F, 5.9, 2.05, 30), o.wall_lamp(S, 'z', F, 10.05, 2.05, 30), hung('home_t2_spear_wall', 'E', F, 4.6, .1), o.wall_lamp(S, 'x', F, 5.75, 2.0, 26)
+        antlers(6.9, 1.75, F + .05), o.wall_lamp(S, 'z', F, 5.9 if S.north is None else 4.6, 2.05, 30), o.wall_lamp(S, 'z', F, 10.05, 2.05, 30), hung('home_t2_spear_wall', 'E', F, 4.6, .1), o.wall_lamp(S, 'x', F, 5.75, 2.0, 26)
         c.rug(6.75, 3.1, 1.7, 1.9, tint=(.36, .42, .28), edge=(.26, .22, .14))
 
 
@@ -132,7 +132,7 @@ def make(plan, preview):
     S = Set('arrow_lodge', W, D, 2, seed=137, storey=2.6, height=8.8, types=['rangers_guild'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.2, 2.0, 9.4], [7.8, .8, 5.8]
-    g = House(S, W, D, ZB=7, wing=(0, 13), roof='shingle', tint=(.96, .84, .66), wall='log', gable='boards', pitch=1.0, back=4.75, door=(10.5, 'wing'), shutter=(.30, .44, .28))
+    g = House(S, W, D, north=5.5, ZB=7, wing=(0, 13), roof='shingle', tint=(.96, .84, .66), wall='log', gable='boards', pitch=1.0, back=4.75, door=(10.5, 'wing'), shutter=(.30, .44, .28))
     g.wall('x', 12, 0, 6, 3, tint=(1.0, .92, .78)), g.wall('z', 6, 0, 12, 9, look='panel', tint=(1.0, .82, .64))
     g.stair()
     S.room('office', (13, 1, 15, 5)), S.room('workshop', (1, 1, 11, 5)), S.room('archery_range', (1, 7, 11, 11), public=True)

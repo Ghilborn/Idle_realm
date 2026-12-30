@@ -42,6 +42,7 @@ B = building('barn_porch', (("W, D, H, F = 13, 10, 3.2, .30", "W, D, H, F = 13, 
              boards=fa.framed,
              board_wall=stone_wall, thatch=slates, cap=lambda p, q, r=.13: ridge(p, q), verge=lambda p, q, d=.13: beam((p[0], p[1] - .02, p[2]), q, .09, .27, M.oak.tinted(.6, .52, .46), sag=.02),
              STRAW=M.slate, OLD=STONE, STONE=STONE)
+BACK, BX = B.BACK, 8.5                      # the street is to the north: a door there instead of the two shelves; the great doors lead to the yard
 H, F, ZB, PX, QX, DX = B.H, B.F, B.ZB, B.PX, B.QX, B.DX
 XO = 9.72                                   # the clerk's room: its wall
 
@@ -55,11 +56,17 @@ def floors_(S):
             planks(x - .17, 3.2, x + .17, D, .018, M.planks_old.tinted(.72, .60, .50), .34, along='z', under=False)
 
 
+def building_door(x):
+    B.door_leaf(x - .47, .03, F - .10, .94, 2.04, M.oak.tinted(.62, .50, .40))
+
+
 def walls_(S):
     warm = STONE.tinted(1.28, 1.14, .96)
     with part('in_walls'):
         for ax, a, b in (('x', 0, ZB), ('z', 0, XO - .20)):
-            k.wall(ax, F, a, b, 0, H, thick=.28, mat=warm)
+            k.wall(ax, F, a, b, 0, H, ((BX - .48, BX + .48, 2.08),) if BACK and ax == 'z' else (), thick=.28, mat=warm)
+        if BACK:
+            k.doorway('z', F, BX - .48, BX + .48, 2.08, 0, M.oak.tinted(.62, .5, .4))
         for u in (3.2, 6.6):
             beam((u, 0, F + .06), (u, H, F + .06), .24, .22, M.beam, sag=0)
         k.room_walls([dict(cells=(10, 1, 11, 3), look='plaster', tint=(1.02, .94, .80), west=2)], 0, H, H - .001, W, wood=M.oak.tinted(.62, .5, .4))
@@ -106,8 +113,8 @@ def loft(S):
 def north_and_west(S):
     with part('in_furniture'):
         own(S, 'home_cask_rack', 1.42, .82, 'S', scale=1.22)
-        bring('sn_shelf_ropes', 7.98, 0, .86, 0, (1.05, .96, 1.1), wear=M.oak.tinted(.80, .60, .44)), S.piece('shelf', (7, 0), (1, 1), 'S')
-        own(S, 'sn_shelf_jars', 8.98, .82, scale=(.86, .96, 1.0), wear=M.oak.tinted(.90, .70, .52))
+        BACK or (bring('sn_shelf_ropes', 7.98, 0, .86, 0, (1.05, .96, 1.1), wear=M.oak.tinted(.80, .60, .44)), S.piece('shelf', (7, 0), (1, 1), 'S'))
+        BACK or own(S, 'sn_shelf_jars', 8.98, .82, scale=(.86, .96, 1.0), wear=M.oak.tinted(.90, .70, .52))
         for x, z, h, s in ((.72, 2.45, 0, 1.0), (.74, 3.22, 0, 1.05), (.72, 2.84, .84, .95)):      # barrels: two standing, one across them
             f.barrel(S, at=(x, z), h=h, s=s, plan=False)
         S.piece('barrel', (0, 2), (1, 2), 'E')
@@ -212,12 +219,15 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [DX, 1.9, 3.6], [6.0, .8, 5.0]
     S.solid = [list(r) for r in ('#############', '#........#..#', '#...........#', '#........#..#', '#........####', '#...........#', '###.....#####', '  #.....#    ', '  #.....#    ', '  #.....#    ', '  #######    ')]
-    S.set_door(5, 10, (5, 9))
+    S.set_door(8, 0, (8, 1)) if BACK else S.set_door(5, 10, (5, 9))
     S.room('office', (10, 1, 11, 3)), S.room_door((9, 2), (10, 2))
     S.room('warehouse_floor', 'auto', public=True)
     for step in (floors_, walls_, loft, north_and_west, bay, clerk, light, B.front, yard, B.roofs):
         step(S)
-    S.spill((DX, .6, 10.6), 5.5)
+    if BACK:
+        with part('in_street_door'):                    # (the game opens it)
+            building_door(BX)
+    S.spill((BX, .6, .5) if BACK else (DX, .6, 10.6), 5.5)
     sun()
     return S
 

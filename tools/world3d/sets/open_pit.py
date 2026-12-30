@@ -69,13 +69,28 @@ def rail(ax, at, a, b, high=1.0):
         beam(p(u, .06), p(u, high * R.uniform(.90, 1.04)), .20, .035, OLD.tinted(*[R.uniform(.8, 1.05)] * 3), sag=0, up=(0, 0, 1) if ax == 'z' else (1, 0, 0))
 
 
+BACK = '--plan=back' in sys.argv            # the street lies to the north: the gate is in the palisade there, the low fence runs through
+
+
 def fences(S):
     with part('base'):
-        palisade((.18, D - .3), (.18, .18)), palisade((.18, .18), (W - .2, .18))
+        palisade((.18, D - .3), (.18, .18))
+        for a, b in ((.18, 3.0), (4.0, W - .2)) if BACK else ((.18, W - .2),):
+            palisade((a, .18), (b, .18))
+            for y in (.7, 1.6):
+                beam((a + .12, y, .36), (b - .1, y, .36), .12, .08, OAK, sag=0)
         for y in (.7, 1.6):
-            beam((.36, y, .3), (.36, y, D - .3), .08, .12, OAK, sag=0), beam((.3, y, .36), (W - .3, y, .36), .12, .08, OAK, sag=0)
+            beam((.36, y, .3), (.36, y, D - .3), .08, .12, OAK, sag=0)
+        if BACK:
+            for x in (2.95, 4.05):
+                lathe([(.17, -.1), (.15, 2.75), (0, 2.95)], (x, 0, .22), M.logs.tinted(.9, .78, .66), 8)
+            beam((2.6, 2.45, .22), (4.4, 2.45, .22), .20, .22, M.logs.tinted(.9, .78, .66), sag=0), place('skull_mounted', 3.5, 2.28, .36, 'S', scale=.9)
     with part('front_wall'):
-        rail('x', W - .2, .4, D - .5), rail('z', D - .2, .4, 4.55), rail('z', D - .2, 6.45, W - .2)
+        rail('x', W - .2, .4, D - .5)
+        if BACK:
+            rail('z', D - .2, .4, W - .2)
+            return
+        rail('z', D - .2, .4, 4.55), rail('z', D - .2, 6.45, W - .2)
         for x in (4.55, 6.45):                                                          # the gate: two trunks, a beam, a horned skull
             lathe([(.20, -.1), (.17, 2.95), (0, 3.15)], (x, 0, D - .2), M.logs.tinted(.9, .78, .66), 8)
         beam((4.1, 2.62, D - .2), (6.9, 2.62, D - .2), .22, .24, M.logs.tinted(.9, .78, .66), sag=0)
@@ -131,7 +146,7 @@ def tap(S):
         place('table_gambling', 12.6, -.05, 6.45, 0), S.piece('table', (12, 6), (1, 1), 'S'), f.stool(S, (11, 6), 0, 0, (.15, .0)), f.stool(S, (13, 6), 0, 0, (.05, .05)), f.stool(S, (12, 5), 0, 0, (.05, .1))
         f.round_table(S, (12, 9), chairs='NWE', out=.88), place('mug_full', 12.3, .80, 9.4), place('mug_empty', 12.75, .80, 9.7)
         f.barrel(S, (13, 12), at=(13.95, 12.95)), f.barrel(S, (12, 12), at=(13.25, 13.0), s=.9), f.crate(S, (11, 12), at=(12.4, 12.9), s=.7, turn=9)
-        own(S, 'training_dummy', 2.0, 12.4, 'E', tag='training_dummy', scale=.95), own(S, 'home_t2_weapon_rack', 1.75, 1.05, 'S', tag='weapon_rack'), f.crate(S, (3, 1), at=(3.1, .95), s=.62, turn=-8), f.chair(S, (1, 2), 'E', 0, 0, off=(-.1, .15))
+        own(S, 'training_dummy', 2.0, 12.4, 'E', tag='training_dummy', scale=.95), own(S, 'home_t2_weapon_rack', 1.75, 1.05, 'S', tag='weapon_rack'), BACK or f.crate(S, (3, 1), at=(3.1, .95), s=.62, turn=-8), f.chair(S, (1, 2), 'E', 0, 0, off=(-.1, .15))
         for x, z in ((3.6, 12.6), (9.6, 12.6)):
             place('fine_brazier', x, -.05, z, 0, scale=1.1), S.piece('brazier', (int(x), int(z)), (1, 1), 'S')
         lamp('A', (7.5, 2.6, 7.2), 420, CANDLE, .4)
@@ -149,7 +164,7 @@ def make(plan, preview):
     for i in range(4, 11):                              # nobody walks through the ring's fence; its gate is south
         for x, z in ((i, 4), (i, 10), (4, i), (10, i)):
             S.solid[z][x] = '.' if (x, z) == (7, 10) else '#'
-    S.set_door(5, 13, (5, 12))
+    S.set_door(3, 0, (3, 1)) if BACK else S.set_door(5, 13, (5, 12))
     S.room('taproom', (11, 1, 13, 10)), S.room('guard_room', (1, 1, 3, 3)), S.room('arena', 'auto', public=True)
     for a, b in [((10, 3), (11, 3))] + [((x, 11), (x, 10)) for x in (11, 12, 13)] + [((x, 4), (x, 3)) for x in (1, 2, 3)] + [((4, 3), (3, 3))]:
         S.room_door(a, b)                               # one open yard: the corners only have names

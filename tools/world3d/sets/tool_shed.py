@@ -25,10 +25,11 @@ def room(S, g):
         own(S, 'home_wood_table', 4.35, .78, 'S', scale=.95, tag='workbench'), own(S, 'sn_shelf_ropes', 1.05, .78, wear=OLD, tag='tool_rack'), f.barrel(S, (0, 2), at=(.75, 2.4)), own(S, 'fine_sacks', .92, 4.15, 'E', scale=.9)
         f.crate(S, (4, 3), at=(4.95, 3.5), s=.68, turn=6), f.crate(S, (4, 4), at=(4.9, 4.45), s=.75, turn=-7), f.crate(S, None, at=(4.92, 4.42), h=.76, s=.5, turn=16, plan=False)
     with part('in_props'):
-        for x, tall in ((2.15, 1.55), (2.45, 1.7), (2.75, 1.5)):                                 # a fork, a scythe's staff, a spade against the wall
+        for x, tall in ((2.15, 1.55), (2.45, 1.7), (2.75, 1.5)) if S.north is None else ():                                 # a fork, a scythe's staff, a spade against the wall
             staff((x, .02, .95), (x + .03, tall, F + .06), .022)
-        obox((2.77, .16, .95), (.22, .30, .04), M.iron), obox((2.15, .14, .95), (.26, .05, .05), M.iron)
-        for q in (-.10, 0, .10):
+        if S.north is None:
+            obox((2.77, .16, .95), (.22, .30, .04), M.iron), obox((2.15, .14, .95), (.26, .05, .05), M.iron)
+        for q in (-.10, 0, .10) if S.north is None else ():
             beam((2.15 + q, .0, .97), (2.15 + q, .16, .95), .025, .025, M.iron, sag=0)
         hung('home_tool_wall', 'S', F, 4.35, .35), hammer(4.1, .84, .75, 25), hung('home_coat_hooks', 'E', F, 3.2), o.wall_lamp(S, 'x', F, 1.75, 1.85, 28)
         c.lantern(S, 2.9, 1.95, 2.9, 300, 1.15, group='A', hang=.35), fa.litter(2.8, 3.2, 1.4, 1.1, n=20), place('barrow', 3.70, 0, 2.55, 120, scale=.8)
@@ -38,7 +39,7 @@ def make(plan, preview):
     S = Set('tool_shed', W, D, 1, seed=181, storey=2.3, height=5.0, types=['shed'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [2.9, 1.95, 2.9], [2.9, .7, 2.9]
-    g = House(S, W, D, H=2.3, roof='shingle', tint=(.92, .80, .68), wall='board', wood=M.oak.tinted(.86, .66, .50), gable='boards', pitch=.84, door=(2.5, 'wing'), shutter=(.44, .52, .40))
+    g = House(S, W, D, north=2.5, H=2.3, roof='shingle', tint=(.92, .80, .68), wall='board', wood=M.oak.tinted(.86, .66, .50), gable='boards', pitch=.84, door=(2.5, 'wing'), shutter=(.44, .52, .40))
     S.room('shed_floor', (1, 1, 4, 4), public=True)
     g.floor('planks', F, F, W - F, D - F, (.86, .72, .58))
     g.inside(look='panel', tint=(.96, .82, .66))

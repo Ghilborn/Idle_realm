@@ -30,7 +30,7 @@ OAK, STONE = M.oak.tinted(.78, .58, .44), (1.36, 1.24, 1.08)
 
 def drill(S, g):
     with part('in_furniture'):
-        place('training_dummy', 1.02, 0, 4.55, 'E', scale=.88), S.piece('training_dummy', (0, 4), (1, 1), 'E'), place('archery_target', 6.2, 0, .98, 'S', scale=.92), S.piece('target', (5, 0), (2, 1), 'S')
+        place('training_dummy', 1.02, 0, 4.55, 'E', scale=.88), S.piece('training_dummy', (0, 4), (1, 1), 'E'), S.north or (place('archery_target', 6.2, 0, .98, 'S', scale=.92), S.piece('target', (5, 0), (2, 1), 'S'))
         own(S, 'fine_bench', 3.35, .72, 'S', scale=1.0), own(S, 'home_t2_weapon_rack', 4.55, .72, tag='weapon_rack')
         place('training_dummy', 5.12, 0, 5.25, 'S', scale=.88), S.piece('training_dummy', (5, 5), (1, 1), 'N'), f.barrel(S, (6, 5), at=(6.38, 5.4), s=.9)
     with part('in_props'):
@@ -116,7 +116,7 @@ def make(plan, preview):
     S = Set('barrack_yard', W, D, 2, seed=101, storey=2.6, height=7.4, types=['barracks'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [3.6, 1.9, 3.6], [6.6, .8, 4.6]
-    g = Fort(S, W, D, ASH, tops=(6.0, 5.55), ZB=7, wing=(8, 14), door=(11.5, 'wing'))
+    g = Fort(S, W, D, ASH, north=6.5, tops=(6.0, 5.55), ZB=7, wing=(8, 14), door=(11.5, 'wing'))
     g.wall('x', 7, 0, 6, 3, look='stone', tint=STONE), g.wall('z', 6, 8, 13, 9, look='stone', tint=STONE)
     g.stair()
     S.room('training_hall', (1, 1, 6, 5)), S.room('armoury_hall', (8, 1, 12, 5)), S.room('guard_room', (9, 7, 12, 9), public=True)

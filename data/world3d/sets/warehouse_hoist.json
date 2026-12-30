@@ -50,6 +50,38 @@
      {"tag": "shelf", "cell": [11, 0], "size": [2, 1], "facing": "S", "at": [12.0, 0.8]},
      {"tag": "chest", "cell": [11, 2], "size": [1, 2], "facing": "W", "at": [12.15, 3.05]}]}]
  },
+ "back": {
+  "door": [8, 0],
+  "inside": [8, 1],
+  "floors": [
+   {"rooms": [
+     {"type": "office", "cells": [[10, 1], [11, 1], [10, 2], [11, 2], [10, 3], [11, 3]]},
+     {"type": "warehouse_floor", "cells": "auto", "public": true}], "doors": [{"cell": [9, 2], "to": [10, 2]}], "furniture": [
+     {"tag": "crate", "cell": [3, 0], "size": [2, 2], "facing": "S", "at": [4.12, 0.98]},
+     {"tag": "crate", "cell": [5, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "barrel", "cell": [6, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "keg", "cell": [0, 0], "size": [2, 2], "facing": "S", "at": [1.42, 0.82]},
+     {"tag": "barrel", "cell": [0, 2], "size": [1, 2], "facing": "E"},
+     {"tag": "sack", "cell": [0, 4], "size": [2, 1], "facing": "E", "at": [0.86, 4.3]},
+     {"tag": "barrel", "cell": [0, 5], "size": [1, 1], "facing": "E"},
+     {"tag": "sack", "cell": [0, 6], "size": [1, 1], "facing": "E"},
+     {"tag": "crate", "cell": [9, 5], "size": [3, 1], "facing": "S"},
+     {"tag": "scales", "cell": [3, 7], "size": [1, 1], "facing": "E"},
+     {"tag": "parcels", "cell": [2, 8], "size": [1, 1], "facing": "E", "at": [2.95, 8.98]},
+     {"tag": "crate", "cell": [3, 9], "size": [1, 1], "facing": "E"},
+     {"tag": "chest", "cell": [7, 8], "size": [1, 1], "facing": "W", "at": [8.2, 8.42]},
+     {"tag": "chest", "cell": [7, 9], "size": [1, 1], "facing": "W", "at": [8.1, 9.52]},
+     {"tag": "barrow", "cell": [7, 4], "size": [2, 1], "facing": "S"},
+     {"tag": "cart", "cell": [2, 4], "size": [1, 2], "facing": "E"},
+     {"tag": "crate", "cell": [7, 5], "size": [1, 1], "facing": "N", "at": [7.35, 5.77]},
+     {"tag": "barrel", "cell": [7, 7], "size": [1, 1], "facing": "W", "at": [8.45, 7.3]},
+     {"tag": "table", "cell": [10, 0], "size": [1, 1], "facing": "S", "at": [10.72, 0.88]},
+     {"tag": "chair", "cell": [10, 1], "size": [1, 1], "facing": "N", "role": "seat", "at": [10.75, 1.65]},
+     {"tag": "shelf", "cell": [11, 0], "size": [2, 1], "facing": "S", "at": [12.0, 0.8]},
+     {"tag": "chest", "cell": [11, 2], "size": [1, 2], "facing": "W", "at": [12.15, 3.05]}]}],
+  "solid": ["########.####", "#........#..#", "#...........#", "#........#..#", "#........####", "#...........#", "###.....#####", "  #.....#    ", "  #.....#    ", "  #.....#    ", "  #######    "],
+  "spills": [{"at": [8.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
+ },
  "since": 9,
  "waits": true,
  "skins": {},

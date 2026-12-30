@@ -109,6 +109,7 @@ All of them, also the desert tavern: a small store room for casks and boxes, a b
 |---|---|---|---|---|---|---|
 | `farmhouse_yard` | 12 x 9 (L, 94 cells) | 2 | Kitchen hearth in the hall (A), wall lamps (B) | Approved 2026-12-29. Thatch, field stone and boards; hall with hearth and long table, kitchen; upstairs the parents' room and the children's room | Vegetable bed, beans, cradle, spinning wheel | S3-30 |
 | `barn_porch` | 13 x 10 | 1, high | Lantern (A) | Approved 2026-12-29. Great doors in a gabled porch, two horse stalls, pen, hay loft, workbench | Light through the gaps between boards; wagon and paddock outside | S3-30 |
+| `stables_yard` | 14 x 11 | 1, high | Lantern (A) | Approved 2026-12-30. Log house with a gate wing: stalls for the game's horse, tack room, the stablemaster's corner, hay loft; paddock outside | Its log walls match themselves along their length, so the check allows a stronger repeat (`logs`) | S3-26 |
 | `farmhouse_stone` | 11 x 9 | 1 and a loft | Kitchen hearth (A) | Big kitchen, bedroom, cellar hatch, porch | Bread on the table, seed bags, hens at the door | S3-30 |
 | `farmhouse_log` | 12 x 8 | 1 | Hearth (A) | Long log house with a covered side | Village and forest version | S3-30 |
 | `barn_red` | 14 x 11 | 1, high | Lantern (B) | Threshing floor, pens on both sides, hay | Light through the gaps between boards | S3-30 |

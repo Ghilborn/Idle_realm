@@ -96,7 +96,7 @@ def make(plan, preview):
     S = Set('garden_villa', W, D, 2, seed=157, storey=2.7, height=8.2, types=['villa'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.0, 1.0, 1.5], [6.6, .8, 5.2]
-    g = House(S, W, D, ZB=7, wing=(0, 8), H=2.7, roof='tile', tint=(1.10, .84, .66), wall='stone', stone=STONE, gable='framed', lime=M.plaster.tinted(2.0, 1.75, 1.35), pitch=1.04, back=4.85, door=(3.5, 'wing'), shutter=(.36, .50, .40))
+    g = House(S, W, D, north=3.5, ZB=7, wing=(0, 8), H=2.7, roof='tile', tint=(1.10, .84, .66), wall='stone', stone=STONE, gable='framed', lime=M.plaster.tinted(2.0, 1.75, 1.35), pitch=1.04, back=4.85, door=(3.5, 'wing'), shutter=(.36, .50, .40))
     g.wall('x', 8, 0, 6, 3, tint=(1.04, .98, .84))
     g.stair()
     S.room('kitchen', (9, 1, 12, 5)), S.room('living_room', (1, 1, 7, 10), public=True)

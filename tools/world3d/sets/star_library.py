@@ -144,7 +144,7 @@ def make(plan, preview):
     S = Set('star_library', W, D, 2, seed=139, storey=2.6, height=9.0, types=['mages_guild'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [8.25, 1.6, 8.75], [7.8, .8, 5.6]
-    g = House(S, W, D, ZB=7, wing=(4, 12), roof='slate', tint=(.86, .78, 1.12), wall='stone', stone=STONE, gable='stone', pitch=1.08, wpitch=1.12, back=4.75, door=(8.5, 'wing'), shutter=None)
+    g = House(S, W, D, north=7.5, ZB=7, wing=(4, 12), roof='slate', tint=(.86, .78, 1.12), wall='stone', stone=STONE, gable='stone', pitch=1.08, wpitch=1.12, back=4.75, door=(8.5, 'wing'), shutter=None)
     g.wall('x', 11, 0, 6, 3, look='stone', tint=(1.40, 1.34, 1.30))
     g.stair()
     S.room('laboratory', (12, 1, 14, 5)), S.room('library', (1, 1, 10, 11), public=True)

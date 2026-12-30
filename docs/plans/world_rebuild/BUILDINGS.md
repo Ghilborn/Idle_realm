@@ -16,6 +16,7 @@ Newer than `GUIDE.md` section 7 and `SETS.md`: where they differ, this page hold
 | Castle, small, round a court | `castle_court.py` | `buildings/castle_court.jpg` |
 | Farmhouse | `farmhouse_yard.py` | `buildings/farmhouse_yard.jpg` |
 | Barn | `barn_porch.py` | `buildings/barn_porch.jpg` |
+| Stables | `stables_yard.py` | `buildings/stables_yard.jpg` |
 
 **Put your picture beside these before you show it.** If yours looks emptier, flatter, darker or more alike all over, it is not ready.
 
@@ -52,6 +53,10 @@ Never show a plain sketch of a new shape. The owner judges only the finished loo
 - Beds are big (`bed_m`, two cells long). Weapons and armour are the hero's own models, of tier 2; now and then one of tier 3, never tier 1 (30 December): the pieces `home_t2_...`.
 - Workstations face south-east or south-west on a back wall, one of each per building; every smithy has its own smelter.
 - Where there is an upstairs, show it. It holds bedrooms and private rooms, reached by the turning corner stair.
+- The stair climbs along the west wall **towards the ridge** (30 December: "2nd floor stairs would show through roof"). `House.stair()` does it and writes the headroom (`head`); `set_fit.py` refuses less than 1.85.
+- Clothes and armour on show are the hero's own outfit pieces, lying flat (30 December): `home_wear_gown_table`, `home_wear_coat_table`, `home_t2_armour_flat`.
+- Water on a floor is `M.glass` lying flat: the game draws it wet. No rim round it ("Puddles look like carpet").
+- A ring or a vault is shut: its gate stands closed in its doorway.
 
 **Outside**
 - No moss, no green on roofs. One dominant ridge; no second ridge beside it.
@@ -63,6 +68,8 @@ Never show a plain sketch of a new shape. The owner judges only the finished loo
 - Taverns can have log walls one day; no rule is set yet. Don't build it unasked.
 
 **Which buildings**
+- **Every approved type gets two more shapes, and its older drawn shapes leave the towns** (30 December: "Yes take out old and build 2 variations with different shapes. Do this for each building file once approved."). The two are shown and need their own yes. Old shapes: add the type to `RETIRED` in `plans/draw.py` and run `draw.py <type>_drawn <type>_wing_drawn`.
+- The hero's homes get no more shapes, only their final light; the owner will come back to them (tower and keep: "3rd floor not accessible" stays for then).
 - No inns (taverns are the inns, with 1 or 2 bedrooms), no jeweler, no village chapel. Jail and temple: one floor.
 - Tests in towns and on the phone come together at the very end (29 December 2026).
 
@@ -270,6 +277,7 @@ The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A s
 6. In the real engine, day and night, all three views, both plans:
    `godot --path . --audio-driver Dummy --resolution 1000x860 res://scenes/world3d_lab.tscn -- --set=<id> --side=S --open=0 --hour=22 --shot=<absolute path>.png --seconds=1` (`--open=0|1|up`, `--side=S|N`; `--people=0` with `up`).
 7. Set `waits` to False in the script and give `S.skins` (which wall materials it may wear), write the data again. Towns now pick among all finished sets of the type that fit, by dice. Add the row in `SETS.md` and the picture in `buildings/`.
+   Then take the type's older drawn shapes out and build two more shapes (part 2, Which buildings).
 8. Commit. Push only approved work, only to `world3d`.
 
 ## 11. What is still to be made

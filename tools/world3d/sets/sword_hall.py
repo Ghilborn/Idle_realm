@@ -140,7 +140,7 @@ def make(plan, preview):
     S = Set('sword_hall', W, D, 2, seed=131, storey=2.6, height=8.6, types=['warriors_guild'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.0, 2.35, 7.0], [7.4, .8, 5.6]
-    g = House(S, W, D, ZB=7, wing=(0, 11), roof='shingle', tint=(1.10, .60, .48), wall='stone', stone=STONE, gable='framed', lime=M.plaster.tinted(1.5, 1.30, 1.0), pitch=1.0, back=4.75, door=(5.5, 'wing'), shutter=(.52, .20, .18))
+    g = House(S, W, D, north=4.5, ZB=7, wing=(0, 11), roof='shingle', tint=(1.10, .60, .48), wall='stone', stone=STONE, gable='framed', lime=M.plaster.tinted(1.5, 1.30, 1.0), pitch=1.0, back=4.75, door=(5.5, 'wing'), shutter=(.52, .20, .18))
     g.wall('x', 10, 0, 6, 3, look='stone', tint=(1.35, 1.22, 1.05))
     g.stair()
     S.room('armoury_hall', (11, 1, 14, 5)), S.room('training_hall', (1, 1, 9, 11), public=True)

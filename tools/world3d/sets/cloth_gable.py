@@ -108,7 +108,7 @@ def make(plan, preview):
     S = Set('cloth_gable', W, D, 2, seed=79, storey=2.6, height=7.3, types=['tailor'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [3.6, 1.9, 6.4], [5.0, .8, 4.2]
-    g = House(S, W, D, ZB=6, wing=(0, 7), roof='tile', tint=(1.05, .86, .78), wall='lime', lime=M.plaster.tinted(2.0, 1.30, 1.22), gable='framed', pitch=1.14, back=4.75, door=(3.5, 'wing'), shutter=(.40, .50, .62))
+    g = House(S, W, D, north=2.5, ZB=6, wing=(0, 7), roof='tile', tint=(1.05, .86, .78), wall='lime', lime=M.plaster.tinted(2.0, 1.30, 1.22), gable='framed', pitch=1.14, back=4.75, door=(3.5, 'wing'), shutter=(.40, .50, .62))
     g.wall('x', 6, 0, 5, 4, look='panel', tint=(1.06, .92, .82))
     g.stair()
     S.room('loom_room', (7, 1, 9, 4)), S.room('fitting_room', (1, 3, 3, 5), public=True)

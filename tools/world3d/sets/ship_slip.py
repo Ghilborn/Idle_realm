@@ -122,7 +122,7 @@ def make(plan, preview):
     S = Set('ship_slip', W, D, 1, seed=73, storey=2.8, height=8.0, types=['shipwright'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.05, 1.9, 4.6], [6.6, .8, 5.6]
-    g = House(S, W, D, ZB=7, wing=(0, 7), H=2.8, roof='tile', tint=(.92, .80, .74), wall='board', wood=TAR, gable='boards', pitch=.98, door=(3.5, 'wing'), shutter=(.86, .82, .70))
+    g = House(S, W, D, north=5.5, ZB=7, wing=(0, 7), H=2.8, roof='tile', tint=(.92, .80, .74), wall='board', wood=TAR, gable='boards', pitch=.98, door=(3.5, 'wing'), shutter=(.86, .82, .70))
     g.wall('x', 6, 0, 6, 4, look='panel', tint=(1.02, .96, .84))
     S.room('workshop', (7, 1, 13, 5)), S.room('slipway', (1, 1, 5, 10), public=True)
     g.floor('boards', F, F, 6.46, D - F, (.78, .62, .48)), g.floor('planks', 6.72, F, W - F, 6.72, (.80, .62, .46))

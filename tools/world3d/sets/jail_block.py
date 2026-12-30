@@ -63,7 +63,7 @@ def cells(S, g):
 
 def warden(S, g):
     with part('in_furniture'):
-        own(S, 'sn_shelf_ropes', 8.27, .80, wear=OAK), f.bookshelf(S, (9, 0), 'S', 0, 0, along=.12), own(S, 'home_wardrobe', 10.95, .66, tint=(1.4, 1.3, 1.2), scale=.9)
+        own(S, 'sn_shelf_ropes', 8.27, .80, wear=OAK), S.north is not None or f.bookshelf(S, (9, 0), 'S', 0, 0, along=.12), own(S, 'home_wardrobe', 10.95, .66, tint=(1.4, 1.3, 1.2), scale=.9)
         own(S, 'home_desk', 9.55, 2.55, 'S', scale=1.05), f.chair(S, (9, 3), 'N', 0, 0, off=(.05, -.05)), own(S, 'cr_chest', 11.05, 4.25, 'W', tag='strongbox'), f.barrel(S, (8, 5), at=(8.35, 5.45)), own(S, 'fine_chest_open', 10.1, 5.25, 'N', scale=.80)
     with part('in_props'):
         c.rug(9.55, 3.55, 2.4, 1.6, tint=(.42, .22, .20), edge=(.28, .22, .16)), S.piece('carpet', (8, 3), (2, 1))
@@ -98,7 +98,7 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.preview_ = preview
     S.focal, S.view = [2.4, 1.9, 4.9], [5.2, .8, 4.8]
-    g = Fort(S, W, D, ASH, tops=(3.35, 3.0), ZB=7, wing=(0, 6), door=(2.5, 'wing'))
+    g = Fort(S, W, D, ASH, north=9.5, tops=(3.35, 3.0), ZB=7, wing=(0, 6), door=(2.5, 'wing'))
     g.wall('z', 6, 0, 6, 3, look='stone', tint=(1.25, 1.18, 1.08)), g.wall('x', 7, 0, 6, 4, look='stone', tint=(1.25, 1.18, 1.08))
     S.room('dungeon_cells', (1, 1, 6, 5)), S.room('office', (8, 1, 10, 5)), S.room('guard_room', (1, 7, 4, 9), public=True)
     g.floor('flags', F, F, 7.46, 6.46, (.62, .57, .52)), g.floor('planks', 7.72, F, W - F, 6.72, (.66, .50, .40)), g.floor('flags', F, 6.72, 5.72, D - F, (.74, .66, .58))

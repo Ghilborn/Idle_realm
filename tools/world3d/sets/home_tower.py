@@ -100,7 +100,7 @@ def make(plan, preview):
     S = Set('home_tower', W, D, 2, seed=197, storey=2.6, height=12.4, types=['home_tower'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [4.05, 1.0, 1.5], [5.2, .8, 4.6]
-    g = Fort(S, W, D, ASH, tops=(TOP, 5.55), ZB=7, wing=(0, 7), door=(3.5, 'wing'))
+    g = Fort(S, W, D, ASH, north=2.5, tops=(TOP, 5.55), ZB=7, wing=(0, 7), door=(3.5, 'wing'))
     g.wall('x', 6, 0, 6, 3, look='stone', tint=STONE), g.wall('z', 6, 0, 6, 4, look='stone', tint=STONE)
     g.stair()
     S.room('armoury_hall', (7, 1, 9, 5)), S.room('living_room', (1, 1, 5, 5)), S.room('kitchen', (1, 7, 5, 9), public=True)

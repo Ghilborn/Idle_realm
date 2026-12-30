@@ -147,7 +147,7 @@ def shop(S, g):
 
 def store(S, g):
     with part('in_furniture'):
-        f.barrel(S, (0, 0), at=(.75, .80)), f.barrel(S, at=(1.40, .78), s=.94, plan=False), f.barrel(S, at=(1.1, .80), h=.84, s=.85, plan=False)
+        f.barrel(S, (0, 0), at=(.75, .80)), S.north is not None or (f.barrel(S, at=(1.40, .78), s=.94, plan=False), f.barrel(S, at=(1.1, .80), h=.84, s=.85, plan=False))
         own(S, 'sn_shelf_ropes', 2.60, .80, wear=OAK), own(S, 'home_barrel_grain', 3.42, .72, scale=1.1)
         bring('out_net_pile', 1.02, 0, 2.55, 70, .92), S.piece('nets', (0, 2), (1, 1), 'E')
         own(S, 'fine_crates', 1.32, 4.95, 'N', scale=.95), f.chest(S, (3, 4), 'W', 0, 0, (.25, .0))
@@ -177,7 +177,7 @@ def make(plan, preview):
     S = Set('fish_hatch', W, D, 1, seed=57, storey=2.6, height=7.0, types=['fishmonger'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [7.6, 1.9, 4.4], [6.2, .8, 4.6]
-    g = House(S, W, D, ZB=6, wing=(4, 11), roof='shingle', tint=(.78, .80, .82), wall='board', wood=BLUE, gable='boards', pitch=.98, door=(5.5, 'wing'), shutter=(.90, .88, .80))
+    g = House(S, W, D, north=1.5, ZB=6, wing=(4, 11), roof='shingle', tint=(.78, .80, .82), wall='board', wood=BLUE, gable='boards', pitch=.98, door=(5.5, 'wing'), shutter=(.90, .88, .80))
     g.wall('x', 4, 0, 5, 3, look='panel', tint=(.94, 1.0, 1.0))
     S.room('storeroom', (1, 1, 3, 4)), S.room('fish_stall', (5, 1, 9, 7), public=True)
     g.floor('flags', F, F, W - F, 5.72, (.72, .74, .74)), g.floor('flags', 4.3, 5.72, W - F, D - F, (.72, .74, .74))

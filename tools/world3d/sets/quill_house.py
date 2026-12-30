@@ -160,7 +160,7 @@ def make(plan, preview):
     S = Set('quill_house', W, D, 2, seed=89, storey=2.6, height=9.3, types=['scribe'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [3.0, 1.9, 4.2], [4.8, .8, 4.4]
-    g = House(S, W, D, roof='slate', tint=(.86, .92, 1.0), wall='lime', lime=M.plaster.tinted(1.95, 2.05, 2.20), gable='framed', pitch=.72, upper=2.28, back=4.75, door=(3.5, 'main'), shutter=(.28, .38, .52))
+    g = House(S, W, D, north=2.5, roof='slate', tint=(.86, .92, 1.0), wall='lime', lime=M.plaster.tinted(1.95, 2.05, 2.20), gable='framed', pitch=.72, upper=2.28, back=4.75, door=(3.5, 'main'), shutter=(.28, .38, .52))
     g.wall('x', 5, 0, 8, 4, look='panel', tint=(1.0, .98, .88))
     g.stair()
     S.room('scriptorium', (1, 1, 4, 7), public=True), S.room('library', (6, 1, 8, 7), public=True)

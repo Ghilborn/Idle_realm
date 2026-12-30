@@ -126,7 +126,7 @@ def make(plan, preview):
     S = Set('coin_house', W, D, 2, seed=107, storey=2.6, height=8.2, types=['bank'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [4.5, 2.4, 7.3], [6.0, .8, 4.8]
-    g = House(S, W, D, ZB=7, wing=(0, 9), roof='slate', tint=(.74, .74, .80), wall='stone', stone=STONE, gable='stone', pitch=1.0, back=4.75, door=(4.5, 'wing'), shutter=None)
+    g = House(S, W, D, north=2.5, ZB=7, wing=(0, 9), roof='slate', tint=(.74, .74, .80), wall='stone', stone=STONE, gable='stone', pitch=1.0, back=4.75, door=(4.5, 'wing'), shutter=None)
     g.wall('x', 8, 0, 6, 2, look='stone', tint=(1.3, 1.22, 1.1))
     g.stair()
     S.room('vault', (9, 1, 11, 5)), S.room('counting_room', (1, 1, 7, 9), public=True)

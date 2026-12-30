@@ -80,44 +80,71 @@ def kitchen(S, g):
         hung('home_herb_rail', 'E', 13.72, 1.8), o.wall_lamp(S, 'z', F, 16.2, 2.05, 28), o.wall_lamp(S, 'x', 13.72, 4.75, 2.0, 28), place('basket', 15.1, 0, 5.55)
 
 
-def forecourt(S, g):
+def porch(S, g):
+    """Four columns and a flat stone roof before the door."""
     m = g.DX
     with part('base'):
-        flags(14.05, 7.05, W - .05, D - .6, -.085, M.mortar.tinted(1.0, .92, .80), (.86, .68)), flags(m - 2.1, D + .02, m + 2.1, D + 1.9, -.05, M.mortar.tinted(1.05, .97, .86), (.86, .62))
+        flags(m - 2.1, D + .02, m + 2.1, D + 1.9, -.05, M.mortar.tinted(1.05, .97, .86), (.86, .62))
     with part('front_wall'):
-        for s in (-1, 1):                                                                 # the porch: four columns, a flat stone roof
+        for s in (-1, 1):
             for q in (.85, 1.65):
                 place('home_column', m + s * q, -.05, D + 1.45, 'S', (1.6, 1.52, 1.4), scale=(.92, 1.16, .92))
         beam((m - 2.0, 2.52, D + 1.42), (m + 2.0, 2.52, D + 1.42), .60, .24, PALE, sag=0), beam((m - 1.95, 2.50, D + .55), (m + 1.95, 2.50, D + .55), 1.2, .20, PALE, sag=0)
         beam((m - 2.12, 2.70, D + .85), (m + 2.12, 2.70, D + .85), 1.95, .12, PALE.tinted(1.05, 1.05, 1.05), sag=0)
         for x in (m - 1.1, m + 1.1):
             c.lantern(S, x, 1.75, D + .30, 60, 1.2, hang=.35)
-        place('statue_scholar', 16.0, -.08, 10.3, 'S', scale=.98)
-        for x, z in ((14.6, 7.7), (17.3, 12.9), (m - 2.5, D + 1.5), (m + 2.5, D + 1.5)):
-            o.tub(x, z, -.08, 1.15)
+        o.tub(m - 2.5, D + 1.5, -.08, 1.15), o.tub(m + 2.5, D + 1.5, -.08, 1.15)
+
+
+def forecourt(S, g):
+    with part('base'):
+        flags(14.05, 7.05, W - .05, D - .6, -.085, M.mortar.tinted(1.0, .92, .80), (.86, .68))
+    with part('front_wall'):
+        place('statue_scholar', 16.0, -.08, 10.3, 'S', scale=.98), o.tub(14.6, 7.7, -.08, 1.15), o.tub(17.3, 12.9, -.08, 1.15)
         f.bench(S, (15, 7), (2, 1), plan=False)
     greens((W + .28, 1.6), (W + .28, 5.4), (4.4, D + .3), (13.4, D + .3))
+
+
+def up_master(S, fl):
+    """The master's room, west in the gable: cells 5-8, 6-12."""
+    with part('up_in_furniture'):
+        place('home_four_poster', 5.55, fl, 7.95, 'E', (.80, .92, 1.15)), bed(S, (4, 7), (2, 2), 5.52, 7.95, 'E', tint=(.48, .60, 1.05), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 4.95, 9.35, h=fl, floor=1), own(S, 'home_wardrobe', 5.45, 6.42, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), own(S, 'home_mirror', 4.95, 10.75, 'E', h=fl, floor=1), f.chest(S, (7, 11), 'N', fl, 1, (.1, .1)), f.armchair(S, (7, 10), 'W', fl, 1, off=(.3, -.3), turn=10)
+    with part('up_in_props'):
+        c.rug(7.4, 9.0, 1.5, 2.6, fl + .015, BLUE, GOLD), c.candle(S, 4.95, fl + .6, 9.35, 28), o.wall_lamp(S, 'z', 5.72, 6.3, fl + 1.6, 28)
+        lamp('B', (7.2, fl + 1.9, 8.8), 110, CANDLE, .8, note=False)
+
+
+def up_second(S, fl):
+    """The second room, east in the gable: cells 10-12, 6-12."""
+    with part('up_in_furniture'):
+        bed(S, (11, 7), (2, 2), 12.45, 8.15, 'W', tint=(1.0, .50, .50), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_wardrobe', 12.75, 6.42, 'S', h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), own(S, 'home_desk', 10.35, 11.05, 'E', h=fl, floor=1), f.stool(S, (11, 11), fl, 1, (-.1, -.4)), f.chest(S, (12, 11), 'W', fl, 1, (.0, .1)), own(S, 'home_nightstand', 12.95, 9.45, h=fl, floor=1)
+    with part('up_in_props'):
+        c.rug(11.1, 8.7, .9, 1.7, fl + .015, WINE, GOLD), c.candle(S, 12.95, fl + .6, 9.45, 26), c.candle(S, 10.35, fl + .8, 11.35, 28), place('books', 10.35, fl + .8, 10.7, 80), o.wall_lamp(S, 'x', 9.62, 9.2, fl + 1.5, 28)
+        lamp('B', (11.4, fl + 1.9, 9.0), 105, CANDLE, .8, note=False)
+
+
+def up_third(S, fl, up=0):
+    """The third, over the kitchen: cells 14-16, 1-5 (up=1: one row less)."""
+    with part('up_in_furniture'):
+        bed(S, (15, 0), (2, 2), 16.05, 1.32, tint=(.62, .95, .60), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 14.72, .64, h=fl, floor=1), own(S, 'home_washstand', 16.75, 3.2, 'W', h=fl, floor=1, scale=.78), f.chest(S, (16, 4), 'W', fl, 1, (.1, .1 - up * .3)), f.armchair(S, (14, 5 - up), 'N', fl, 1, off=(.1, -.2), turn=-10)
+    with part('up_in_props'):
+        c.rug(15.6, 3.4 - up * .4, 1.9, 1.2, fl + .015, (.34, .44, .32), GOLD), c.candle(S, 14.72, fl + .6, .64, 26), o.wall_lamp(S, 'z', F, 14.75, fl + 1.65, 28)
+        lamp('B', (15.2, fl + 1.9, 3.0), 110, CANDLE, .8, note=False)
+
+
+def up_gallery(S, fl):
+    """The gallery at the head of the stair."""
+    with part('up_in_furniture'):
+        f.bookshelf(S, (3, 0), 'S', fl, 1, along=.26), own(S, 'home_sideboard', 6.3, .72, 'S', h=fl, floor=1), couch(S, 9.1, .85, 'S', WINE, fl, 1), linen(S, (11, 0), 11.6, .58, fl, 1), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.3)), own(S, 'home_potted_tree', 12.45, 1.0, h=fl, floor=1)
+    with part('up_in_props'):
+        c.rug(7.2, 3.0, 6.0, 1.3, fl + .015, WINE, GOLD), c.candle(S, 5.8, fl + 1.24, .72, 24), place('flowers', 6.8, fl + 1.24, .72), place('portrait_man', 7.7, fl + 1.25, F + .07, 'S'), o.wall_lamp(S, 'z', F, 10.3, fl + 1.65, 28)
+        lamp('B', (7.4, fl + 1.9, 2.8), 120, CANDLE, .8, note=False)
 
 
 def upstairs(S, g):
     a, b, e = (1.04, .92, .80), (.90, .96, 1.0), (1.04, .88, .84)
     fl = g.attic(walls=(('x', 13, 0, 6, 3, a), ('z', 5, 4, 9, 7, b), ('z', 5, 9, 13, 11, e), ('x', 9, 5, 12, None, e)), looks=(('z', 13.6, 18, a), ('w', 5.6, 14, b)), tint=(1.04, .98, .86))
-    with part('up_in_furniture'):
-        # the master's room, west in the gable
-        place('home_four_poster', 5.55, fl, 7.95, 'E', (.80, .92, 1.15)), bed(S, (4, 7), (2, 2), 5.52, 7.95, 'E', tint=(.48, .60, 1.05), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 4.95, 9.35, h=fl, floor=1), own(S, 'home_wardrobe', 5.45, 6.42, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), own(S, 'home_mirror', 4.95, 10.75, 'E', h=fl, floor=1), f.chest(S, (7, 11), 'N', fl, 1, (.1, .1)), f.armchair(S, (7, 10), 'W', fl, 1, off=(.3, -.3), turn=10)
-        # the second room, east in the gable
-        bed(S, (11, 7), (2, 2), 12.45, 8.15, 'W', tint=(1.0, .50, .50), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_wardrobe', 12.75, 6.42, 'S', h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), own(S, 'home_desk', 10.35, 11.05, 'E', h=fl, floor=1), f.stool(S, (11, 11), fl, 1, (-.1, -.4)), f.chest(S, (12, 11), 'W', fl, 1, (.0, .1)), own(S, 'home_nightstand', 12.95, 9.45, h=fl, floor=1)
-        # the third, over the kitchen
-        bed(S, (15, 0), (2, 2), 16.05, 1.32, tint=(.62, .95, .60), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 14.72, .64, h=fl, floor=1), own(S, 'home_washstand', 16.75, 3.2, 'W', h=fl, floor=1, scale=.78), f.chest(S, (16, 4), 'W', fl, 1, (.1, .1)), f.armchair(S, (14, 5), 'N', fl, 1, off=(.1, -.2), turn=-10)
-        # the gallery
-        f.bookshelf(S, (3, 0), 'S', fl, 1, along=.26), own(S, 'home_sideboard', 6.3, .72, 'S', h=fl, floor=1), couch(S, 9.1, .85, 'S', WINE, fl, 1), linen(S, (11, 0), 11.6, .58, fl, 1), f.settle(S, (0, 4), (1, 2), 'E', fl, 1, off=(.25, -.3)), own(S, 'home_potted_tree', 12.45, 1.0, h=fl, floor=1)
-    with part('up_in_props'):
-        for x, z, w, d, tint, edge in ((7.4, 9.0, 1.5, 2.6, BLUE, GOLD), (11.1, 8.7, .9, 1.7, WINE, GOLD), (15.6, 3.4, 1.9, 1.2, (.34, .44, .32), GOLD), (7.2, 3.0, 6.0, 1.3, WINE, GOLD)):
-            c.rug(x, z, w, d, fl + .015, tint, edge)
-        c.candle(S, 4.95, fl + .6, 9.35, 28), c.candle(S, 12.95, fl + .6, 9.45, 26), c.candle(S, 14.72, fl + .6, .64, 26), c.candle(S, 10.35, fl + .8, 11.35, 28), c.candle(S, 5.8, fl + 1.24, .72, 24), place('flowers', 6.8, fl + 1.24, .72), place('portrait_man', 7.7, fl + 1.25, F + .07, 'S'), place('books', 10.35, fl + .8, 10.7, 80)
-        o.wall_lamp(S, 'z', F, 10.3, fl + 1.65, 28), o.wall_lamp(S, 'z', F, 14.75, fl + 1.65, 28), o.wall_lamp(S, 'z', 5.72, 6.3, fl + 1.6, 28), o.wall_lamp(S, 'x', 9.62, 9.2, fl + 1.5, 28)
-        for x, z, power in ((7.2, 8.8, 110), (11.4, 9.0, 105), (15.2, 3.0, 110), (7.4, 2.8, 120)):
-            lamp('B', (x, fl + 1.9, z), power, CANDLE, .8, note=False)
+    up_master(S, fl), up_second(S, fl), up_third(S, fl), up_gallery(S, fl)
     S.room('bedroom', (5, 6, 8, 12), floor=1), S.room('bedroom', (10, 6, 12, 12), floor=1), S.room('bedroom', (14, 1, 16, 5), floor=1)
 
 
@@ -134,7 +161,7 @@ def make(plan, preview):
     great_hall(S, g), dining(S, g, preview), kitchen(S, g)
     g.light((2.4, 3.6, 90), (12.0, 3.4, 70), (6.4, 11.4, 90), (11.6, 11.4, 90), (15.4, 3.0, 150))
     g.front(windows=(('z', D, 5.6, 1.2, 1.1, .1), ('z', D, 11.9, 1.2, 1.1, .1), ('x', 14, 8.8, 1.2, 1.0, .1), ('x', 14, 11.4, 1.2, 1.0, .1), ('z', 7, 2.1, 1.2, 1.0, .1), ('z', 7, 16.0, 1.2, 1.0, .2), ('x', W, 2.1, 1.0, .9, .3), ('x', W, 4.9, 1.0, .9, .3)), door_wood=(.34, .36, .52), hood=False, door_w=1.3)
-    forecourt(S, g)
+    porch(S, g), forecourt(S, g)
     g.roofs(dormers=((15.9, 'main', 5.7), (2.1, 'main', 5.7)), chimneys=((6.4, .55, 7.6, 1.5),), win=(1.4, 1.2))
     upstairs(S, g)
     if preview:

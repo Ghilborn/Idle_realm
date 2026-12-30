@@ -74,7 +74,7 @@ def make(plan, preview):
     pale = (1.5, 1.42, 1.28)
     g.wall('x', 3, 0, 5, 3, look='plaster', tint=(1.0, .96, .88)), g.wall('x', 6, 0, 5, 3, look='stone', tint=pale)
     S.room('bedroom', (1, 1, 2, 4)), S.room('sacristy', (4, 1, 5, 4)), S.room('nave', (7, 1, 11, 16), public=True)
-    g.floor('planks', F, F, 3.46, ZB - F, (.80, .62, .48)), g.floor('planks', 3.72, F, 6.46, ZB - F, (.80, .62, .48)), g.floor('marble', 6.72, F, W - F, ZB - F, (.95, .88, .76)), g.floor('marble', XA + F, ZB - F, W - F, D - F, (.95, .88, .76))
+    g.floor('planks', F, F, 3.46, ZB - F, (.80, .62, .48)), g.floor('planks', 3.72, F, 6.46, ZB - F, (.80, .62, .48)), g.floor('marble', 6.72, F, W - F, ZB - F, (.95, .88, .76)), g.floor('marble', XA + F, ZB - F + .10, W - F, D - F, (.95, .88, .76))
     g.inside(look='stone', tint=pale, looks=(('x', 0, 6, 'plaster', (1.0, .96, .88)), ('z', 0, 6.4, 'plaster', (1.0, .96, .88))), posts=False)
     with k.moved(S, 3, 0):
         LT.nave(S, g)

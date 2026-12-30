@@ -96,7 +96,7 @@
      {"tag": "potted_tree", "cell": [7, 7], "size": [1, 1], "facing": "S", "at": [7.25, 7.9]},
      {"tag": "chest", "cell": [11, 3], "size": [1, 1], "facing": "W"},
      {"tag": "table", "cell": [9, 5], "size": [1, 1], "facing": "S"},
-     {"tag": "chair", "cell": [8, 5], "size": [1, 1], "facing": "E", "role": "seat", "at": [8.97, 5.8]},
+     {"tag": "chair", "cell": [8, 5], "size": [1, 1], "facing": "E", "role": "seat", "at": [9.01, 5.79]},
      {"tag": "chair", "cell": [10, 5], "size": [1, 1], "facing": "E", "role": "seat", "at": [10.95, 5.75]},
      {"tag": "bed", "cell": [0, 5], "size": [1, 2], "facing": "S", "role": "bed", "at": [0.95, 6.15]},
      {"tag": "bed", "cell": [4, 5], "size": [1, 2], "facing": "S", "role": "bed", "at": [4.95, 6.15]},

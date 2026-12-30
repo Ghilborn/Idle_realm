@@ -90,7 +90,7 @@ def make(plan, preview):
     S = Set('stables_tee', W, D, 1, seed=223, storey=H, height=9.0, types=['stables'], plan=plan, res=1536)
     S.info['since'], S.info['waits'], S.info['logs'] = 9, True, True
     S.focal, S.view = [5.24, 1.84, 4.35], [8.0, .8, 5.0]
-    g = House(S, W, D, ZB=ZB, wing=(XA, XB), H=H, roof='shingle', tint=st.SHINGLE, wall='log', wood=st.LOGS, stone=st.STONE, gable='boards', pitch=1.02, wpitch=1.06, door=(7.5, 'wing'), door_h=3.02, shutter=None)
+    g = House(S, W, D, north=5.7, ZB=ZB, wing=(XA, XB), H=H, roof='shingle', tint=st.SHINGLE, wall='log', wood=st.LOGS, stone=st.STONE, gable='boards', pitch=1.02, wpitch=1.06, door=(7.5, 'wing'), door_h=3.02, shutter=None)
     g.wall('x', 4, 0, 6, 4, look='stable', flush=True)
     S.room('tack_room', (1, 1, 3, 5)), S.room('office', (8, 7, 9, 9)), S.room('stalls', 'auto', public=True)
     st.earth((4.32, F, W - .28, ZB - .02), (XA + F, ZB - .02, XB - .28, D))
@@ -98,7 +98,7 @@ def make(plan, preview):
         planks(F, F, 4.04, ZB - .28, .02, M.planks_old.tinted(1.02, .80, .60), .26)
         flags(4.52, 4.12, W - .3, 4.52, .012, M.mortar.tinted(.62, .54, .47), (.46, .40))
     g.inside(look='stable')
-    st.row(S, 'S', LINES, blanket=2, down=3, ends=(False, True)), tack(S), aisle(S)
+    st.row(S, 'S', LINES if S.north is None else LINES[1:], blanket=2, down=3, ends=(False, True)), tack(S), aisle(S)
     st.back_light((2.4, 2.8, 180), (6.8, 3.2, 120), (11.2, 3.4, 140), (14.4, 3.6, 120), (8.0, 8.6, 150))
     low = dict(low=1.30, high=.92, shutters=False, bars=(2, 2))
     spots = (('z', ZB, 2.4, .95), ('z', ZB, 13.4, .95), ('x', W, 1.9, .95), ('x', W, 5.1, .95), ('x', XB, 8.9, .95))

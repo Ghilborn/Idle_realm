@@ -78,7 +78,7 @@ def make(plan, preview):
     S = Set('home_stone_house', W, D, 2, seed=179, storey=2.6, height=8.0, types=['home_stone_house'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.0, 1.0, 1.5], [5.6, .8, 4.4]
-    g = House(S, W, D, ZB=7, wing=(0, 8), roof='slate', tint=(.82, .82, .86), wall='stone', stone=STONE, gable='framed', lime=M.plaster.tinted(1.9, 1.8, 1.6), pitch=1.04, back=4.75, door=(4.5, 'wing'), shutter=(.34, .44, .62))
+    g = House(S, W, D, north=2.5, ZB=7, wing=(0, 8), roof='slate', tint=(.82, .82, .86), wall='stone', stone=STONE, gable='framed', lime=M.plaster.tinted(1.9, 1.8, 1.6), pitch=1.04, back=4.75, door=(4.5, 'wing'), shutter=(.34, .44, .62))
     g.wall('x', 7, 0, 6, 3, tint=(1.02, .96, .86))
     g.stair()
     S.room('kitchen', (8, 1, 10, 5)), S.room('living_room', (1, 1, 6, 8), public=True)

@@ -112,7 +112,7 @@ def make(plan, preview):
     S = Set('smithy_hatch', W, D, 2, seed=61, storey=2.6, height=7.8, types=['blacksmith'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.75, 1.0, 1.2], [7.6, .8, 4.0]
-    g = House(S, W, D, ZB=6, wing=(4, 12), roof='slate', tint=(.80, .78, .80), wall='stone', stone=M.fieldstone.tinted(1.16, 1.05, .92), lime=M.plaster.tinted(.96, .90, .78), gable='stone', pitch=1.16, back=4.75, door=(8.5, 'wing'), shutter=(.52, .24, .20))
+    g = House(S, W, D, north=2.5, ZB=6, wing=(4, 12), roof='slate', tint=(.80, .78, .80), wall='stone', stone=M.fieldstone.tinted(1.16, 1.05, .92), lime=M.plaster.tinted(.96, .90, .78), gable='stone', pitch=1.16, back=4.75, door=(8.5, 'wing'), shutter=(.52, .24, .20))
     g.wall('x', 4, 0, 5, 3, look='fieldstone', tint=(1.28, 1.12, .92))
     g.stair()
     S.room('storeroom', (1, 1, 3, 4)), S.room('forge', (5, 1, 10, 4)), S.room('shop_floor', (5, 5, 10, 8), public=True)

@@ -26,7 +26,7 @@ W, D = 9, 8
 def living(S, g, preview):
     hearth(S, 3.1, .80, 'S', .92, preview)
     with part('in_furniture'):
-        own(S, 'home_hutch', 1.0, .62, 'S', tag='shelf'), own(S, 'sn_shelf_ropes', 4.75, .78, wear=M.oak.tinted(.8, .6, .45), tag='shelf'), own(S, 'home_armchair', 1.55, 2.35, 'E', tint=(1.05, .78, .62)), f.stool(S, (4, 2), 0, 0, (-.1, .2))
+        S.north is not None or own(S, 'home_hutch', 1.0, .62, 'S', tag='shelf'), own(S, 'sn_shelf_ropes', 4.75, .78, wear=M.oak.tinted(.8, .6, .45), tag='shelf'), own(S, 'home_armchair', 1.55, 2.35, 'E', tint=(1.05, .78, .62)), f.stool(S, (4, 2), 0, 0, (-.1, .2))
         f.round_table(S, (2, 4), chairs='EWS', out=.88), own(S, 'home_sideboard', .72, 3.95, 'E', scale=.80, tag='shelf'), f.chest(S, (0, 6), 'E', 0, 0, (.05, -.35)), own(S, 'home_potted_tree', 4.25, 6.55, scale=.95)
     with part('in_props'):
         c.rug(3.0, 2.35, 2.2, 1.2, tint=(.60, .30, .24), edge=(.52, .40, .22)), S.piece('carpet', (2, 2), (2, 1)), place('bread', 2.4, .82, 4.4), place('mug_full', 2.75, .82, 4.65), c.candle(S, 2.5, .82, 4.75, 28), place('flowers', .72, 1.0, 3.65)
@@ -56,7 +56,7 @@ def make(plan, preview):
     S = Set('home_cottage', W, D, 1, seed=167, storey=2.4, height=6.4, types=['home_cottage'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [3.1, 1.0, 1.4], [4.2, .7, 3.4]
-    g = House(S, W, D, ZB=5, wing=(0, 5), H=2.4, roof='thatch', wall='lime', lime=M.plaster.tinted(2.1, 2.0, 1.8), gable='framed', pitch=1.10, door=(2.5, 'wing'), shutter=(.62, .26, .24))
+    g = House(S, W, D, north=1.5, ZB=5, wing=(0, 5), H=2.4, roof='thatch', wall='lime', lime=M.plaster.tinted(2.1, 2.0, 1.8), gable='framed', pitch=1.10, door=(2.5, 'wing'), shutter=(.62, .26, .24))
     g.wall('x', 5, 0, 4, 2, tint=(1.05, .98, .88))
     S.room('bedroom', (6, 1, 7, 3)), S.room('living_room', (1, 1, 4, 6), public=True)
     g.floor('planks', F, F, W - F, 4.72, (1.0, .80, .60)), g.floor('planks', F, 4.72, 5 - F, D - F, (1.0, .80, .60))

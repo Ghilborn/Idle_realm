@@ -28,7 +28,7 @@ W, D, ZB, XA = 13, 11, 7, 6
 def kitchen(S):
     with part('in_furniture'):
         own(S, 'home_stove', .92, 3.25, 'E', scale=.98, tag='stove'), own(S, 'home_hutch', F + .32, 4.50, 'E', scale=(1.1, 1, 1), tag='shelf'), own(S, 'home_barrel_flour', .70, 5.55, 'E', scale=1.05)
-        own(S, 'home_kitchen_table', 2.95, 3.95, 'S', scale=.98, tag='table'), f.stool(S, (2, 5), off=(.1, -.25)), f.barrel(S, (3, 0), at=(3.62, .75)), f.barrel(S, at=(4.45, .78), s=.9, plan=False), own(S, 'fine_sacks', 4.75, 5.95, 'N', scale=.80)
+        own(S, 'home_kitchen_table', 2.95, 3.95, 'S', scale=.98, tag='table'), f.stool(S, (2, 5), off=(.1, -.25)), f.barrel(S, (3, 0), at=(3.62, .75)), S.north is not None or f.barrel(S, at=(4.45, .78), s=.9, plan=False), own(S, 'fine_sacks', 4.75, 5.95, 'N', scale=.80)
     with part('in_props'):
         h.hanging(F, 5.4, 3.85, n=5), fa.churn(1.45, 0, 5.98, 1.05), place('home_basket_greens', 2.15, 0, 6.15, 70), place('home_basket_roots', 2.75, 0, 6.25, 30), place('fine_bucket', 1.62, 0, 2.95, 60, scale=.9)
         c.candle(S, 2.68, .90, 3.95, 26), place('bread', 3.18, .90, 4.0, 20), o.wall_lamp(S, 'x', F, 3.9, 1.95, 28), o.wall_lamp(S, 'x', F, 5.6, 1.95, 28), o.wall_lamp(S, 'z', F, 4.05, 1.95, 26)
@@ -83,7 +83,7 @@ def make(plan, preview):
     S = Set('farmhouse_corner', W, D, 2, seed=241, storey=2.6, height=8.0, types=['farmhouse'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.6, 1.0, 2.1], [6.6, .8, 5.2]
-    g = House(S, W, D, ZB=ZB, wing=(XA, W), roof='thatch', wall='stone', gable='boards', pitch=1.06, door=(9.5, 'wing'), shutter=(.62, .42, .32))
+    g = House(S, W, D, north=4.5, ZB=ZB, wing=(XA, W), roof='thatch', wall='stone', gable='boards', pitch=1.06, door=(9.5, 'wing'), shutter=(.62, .42, .32))
     g.wall('x', 5, 0, 6, 4, tint=h.WARM)
     g.stair()
     S.room('kitchen', (1, 2, 4, 5)), S.room('living_room', (6, 1, 11, 9), public=True)

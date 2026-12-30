@@ -46,7 +46,7 @@ B = building('barn_porch', (("W, D, H, F = 13, 10, 3.2, .30", "W, D, H, F = 15, 
              board_wall=lambda *a, **b: fa.lime_wall(*a, wall=OCHRE, **b), boards=lambda *a: fa.framed(*a, wall=OCHRE), thatch=tiles, cap=lambda p, q, r=.13: ridge(p, q, mat=TILE.tinted(.86, .78, .72)),
              verge=lambda p, q, d=.13: beam((p[0], p[1] - .02, p[2]), q, .09, .27, M.oak.tinted(.6, .52, .46), sag=.02), STRAW=TILE)
 H, F, ZB, QX, DX = B.H, B.F, B.ZB, B.QX, B.DX
-XO = 10.72
+XO, NX = 10.72, 9.72
 JAR = [(.10, 0), (.20, .08), (.27, .34), (.24, .60), (.11, .78), (.10, .90), (.15, .95)]
 SPICE = ((.95, .42, .16), (1.05, .78, .18), (.62, .16, .12), (.42, .50, .20), (.92, .86, .66), (.40, .26, .18))
 
@@ -83,7 +83,10 @@ def floors_(S):
 
 def walls_(S):
     with part('in_walls'):
-        k.wall('x', F, 0, D - .02, 0, H, look='plaster', thick=.28, tint=(1.14, .92, .68)), k.wall('z', F, 0, XO - .20, 0, H, look='plaster', thick=.28, tint=(1.14, .92, .68))
+        k.wall('x', F, 0, D - .02, 0, H, look='plaster', thick=.28, tint=(1.14, .92, .68)), k.wall('z', F, 0, XO - .20, 0, H, ((NX - .48, NX + .48, 2.08),) if B.BACK else (), look='plaster', thick=.28, tint=(1.14, .92, .68))
+        if B.BACK:                                      # the street to the north: a plain door there, the great gate is the way to the yard
+            k.doorway('z', F, NX - .48, NX + .48, 2.08, 0, M.oak.tinted(.55, .42, .32))
+            flat([(NX - .48, .006, F + .1), (NX + .48, .006, F + .1), (NX + .48, .006, -.05), (NX - .48, .006, -.05)], M.mortar.tinted(.7, .62, .54))
         for u in (3.6, 7.2):
             beam((u, 0, F + .05), (u, H, F + .05), .20, .18, M.beam, sag=0)
         for u in (4.6, 8.6):
@@ -121,7 +124,7 @@ def store(S):
         own(S, 'sn_shelf_jars', .86, 2.72, 'E', scale=(1.1, .92, 1.0), wear=wood)
         own(S, 'fine_crates', .98, 4.72, 'E', scale=.98)
         S.piece('cushions', (0, 6), (2, 1), 'E')
-        jar(9.72, .82, 1.12, (.62, .80, .88)), S.piece('jars', (9, 0), (1, 1), 'S')
+        B.BACK or (jar(9.72, .82, 1.12, (.62, .80, .88)), S.piece('jars', (9, 0), (1, 1), 'S'))
         own(S, 'home_potted_tree', 1.02, 1.95, 'E', scale=.9, plan=False)
         bale(4.92, 0, 6.02, (.98, .60, .72), (.95, .80, .58), 3), bale(5.92, 0, 6.05, (.84, .52, .70), (.74, .84, .86), -5), bale(5.36, .60, 6.02, (.86, .44, .64), (1.06, .70, .52), 6)
         S.piece('crate', (4, 5), (3, 1), 'N')
@@ -233,12 +236,15 @@ def make(plan, preview):
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [7.35, 1.45, 2.35], [7.0, .8, 6.0]
     S.solid = [list(r) for r in ('###############', '#.............#', '#.........#...#', '#.........#...#', '#.........#####', '#.............#', '#...###########') + ('#...#          ',) * 5 + ('#####          ',)]
-    S.set_door(2, 12, (2, 11))
+    S.set_door(9, 0, (9, 1)) if B.BACK else S.set_door(2, 12, (2, 11))
+    if B.BACK:
+        with part('in_street_door'):                    # (the game opens it)
+            door_leaf(NX - .47, .03, F - .10, .94, 2.04, M.oak.tinted(.72, .60, .50))
     S.room('office', (11, 1, 13, 3)), S.room_door((10, 1), (11, 1))
     S.room('warehouse_floor', 'auto', public=True)
     for step in (floors_, walls_, store, lamps, trader, wing, B.front, yard, B.roofs):
         step(S)
-    S.spill((DX, .6, 12.6), 5.5)
+    S.spill((NX, .6, .5) if B.BACK else (DX, .6, 12.6), 5.5)
     sun()
     return S
 

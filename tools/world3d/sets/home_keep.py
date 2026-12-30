@@ -60,7 +60,7 @@ def hall(S, g, preview):
 
 def library(S, g):
     with part('in_furniture'):
-        f.bookshelf(S, (3, 0), 'S', 0, 0, along=.1), books(S, (4, 0), 4.99), own(S, 'home_globe', 6.3, .85), own(S, 'home_desk', .80, 4.5, 'E'), f.stool(S, (1, 4), 0, 0, (.1, .0)), own(S, 'home_armchair', 3.6, 4.35, 'N', tint=(1.1, .72, .68)), own(S, 'home_potted_tree', 7.35, 5.45, scale=1.05), own(S, 'home_sideboard', 7.35, 1.6, 'W', tag='shelf')
+        f.bookshelf(S, (3, 0), 'S', 0, 0, along=.1), S.north is not None or books(S, (4, 0), 4.99), own(S, 'home_globe', 6.3, .85), own(S, 'home_desk', .80, 4.5, 'E'), f.stool(S, (1, 4), 0, 0, (.1, .0)), own(S, 'home_armchair', 3.6, 4.35, 'N', tint=(1.1, .72, .68)), own(S, 'home_potted_tree', 7.35, 5.45, scale=1.05), own(S, 'home_sideboard', 7.35, 1.6, 'W', tag='shelf')
     with part('in_props'):
         c.rug(4.4, 3.2, 3.4, 1.9, tint=WINE, edge=GOLD), S.piece('carpet', (4, 2), (2, 2)), c.candle(S, .8, .80, 4.85, 28), place('books', .8, .80, 4.2, 80), place('map', .8, .80, 4.5, 90), hung('home_t2_blade_wall', 'E', F, 4.4, .3), place('portrait_man', 7.1, 1.7, F + .07, 'S')
         o.wall_lamp(S, 'z', F, 2.85, 2.15, 28), o.wall_lamp(S, 'z', F, 5.65, 2.1, 28), o.wall_lamp(S, 'x', F, 3.3, 2.1, 28)
@@ -133,7 +133,7 @@ def make(plan, preview):
     S = Set('home_keep', W, D, 2, seed=199, storey=2.8, height=10.0, types=['home_keep'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [9.05, 1.05, 7.95], [8.8, .8, 6.8]
-    g = Fort(S, W, D, ASH, tops=(TOP, 5.75), ZB=7, wing=(4, 14), H=2.8, back=4.95, door=(9.5, 'wing'))
+    g = Fort(S, W, D, ASH, north=5.5, tops=(TOP, 5.75), ZB=7, wing=(4, 14), H=2.8, back=4.95, door=(9.5, 'wing'))
     g.wall('x', 8, 0, 6, None, look='stone', tint=STONE), g.wall('x', 13, 0, 6, 3, look='stone', tint=STONE), g.wall('z', 6, 4, 9, 6, look='stone', tint=STONE), g.wall('z', 6, 9, 13, 11, look='stone', tint=STONE)
     g.stair()
     S.room('library', (1, 1, 7, 5)), S.room('kitchen', (9, 1, 12, 5)), S.room('storeroom', (14, 1, 16, 5)), S.room('living_room', (5, 7, 12, 13), public=True)

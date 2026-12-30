@@ -71,7 +71,7 @@ def make(plan, preview):
     S = Set('barn_corner', W, D, 1, seed=229, storey=H, height=9.0, types=['barn'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [7.95, 1.72, 2.02], [7.2, .8, 5.0]
-    g = House(S, W, D, ZB=ZB, wing=(XA, W), H=H, roof='thatch', wall='board', wood=st.OLD, stone=st.STONE, gable='boards', pitch=1.10, wpitch=1.02, door=(10.0, 'wing'), door_h=3.02, shutter=None)
+    g = House(S, W, D, north=7.5, ZB=ZB, wing=(XA, W), H=H, roof='thatch', wall='board', wood=st.OLD, stone=st.STONE, gable='boards', pitch=1.10, wpitch=1.02, door=(10.0, 'wing'), door_h=3.02, shutter=None)
     S.room('animal_pens', (1, 1, 4, 3)), S.room('threshing_floor', 'auto', public=True)
     st.earth((F, F, W - .28, ZB - .02), (XA + F, ZB - .02, W - .28, D))
     g.inside(look='barn')

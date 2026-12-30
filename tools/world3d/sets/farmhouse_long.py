@@ -26,7 +26,7 @@ def kitchen(S):
     with part('in_furniture'):
         own(S, 'home_stove', .92, 3.35, 'E', scale=.98, tag='stove'), own(S, 'home_hutch', F + .32, 4.62, 'E', scale=(1.1, 1, 1), tag='shelf'), own(S, 'home_barrel_flour', .70, 5.62, 'E', scale=1.05)
         own(S, 'home_kitchen_table', 2.72, 4.95, 'S', scale=.98, tag='table'), f.stool(S, (3, 5), off=(.1, .25)), own(S, 'fine_sacks', .84, 6.62, 'E', scale=.86)
-        f.barrel(S, (3, 0), at=(3.62, .75)), f.barrel(S, at=(4.45, .78), s=.9, plan=False)
+        f.barrel(S, (3, 0), at=(3.62, .75)), S.north is not None or f.barrel(S, at=(4.45, .78), s=.9, plan=False)
         place('home_tool_wall', F + .56, .28, 6.62, 'E', scale=1.0)
     with part('in_props'):
         h.hanging(F, 5.4, 3.95, n=5), fa.churn(1.15, 0, 5.78, 1.05), place('home_basket_greens', 2.05, 0, 6.75, 70), place('home_basket_roots', 2.62, 0, 6.82, 30), place('fine_bucket', 1.55, 0, 3.05, 60, scale=.9)
@@ -90,7 +90,7 @@ def make(plan, preview):
     S = Set('farmhouse_long', W, D, 2, seed=239, storey=2.6, height=8.0, types=['farmhouse'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [6.6, 1.0, 2.95], [7.8, .8, 4.0]
-    g = House(S, W, D, roof='thatch', wall='stone', gable='boards', pitch=1.02, door=(8.5, 'main'), shutter=(.50, .60, .42))
+    g = House(S, W, D, north=4.5, roof='thatch', wall='stone', gable='boards', pitch=1.02, door=(8.5, 'main'), shutter=(.50, .60, .42))
     g.wall('x', 5, 0, 7, 6, tint=h.WARM), g.wall('x', 11, 0, 7, 5, tint=h.LIME)
     g.stair()
     S.room('kitchen', (1, 2, 4, 6)), S.room('living_room', (6, 1, 10, 6), public=True), S.room('bedroom', (12, 1, 14, 6))

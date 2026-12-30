@@ -3,7 +3,7 @@
  "size": [10, 9],
  "stories": 2,
  "storey": 2.6,
- "height": 7.8,
+ "height": 8.7,
  "res": 1536,
  "solid": [
   "##########",
@@ -95,7 +95,8 @@
      {"tag": "stool", "cell": [4, 1], "size": [1, 1], "facing": "N", "role": "seat"}], "solid": ["##########", "##....#..#", "#.....#..#", "#........#", "####.##..#", "#.....####", "#.....#   ", "#.....#   ", "#######   "]}],
   "solid": ["##.#######", "#.....#..#", "#.....#..#", "#........#", "#.....#..#", "#.....####", "#.....#   ", "#.....#   ", "#######   "],
   "lamps": [{"group": "A", "at": [4.35, 0.56, 1.33], "colour": "ffa255", "power": 1.25, "flicker": 0.16, "always": true}, {"group": "B", "at": [2.5, 1.1, 5.75], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 3.55], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [0.59, 2.07, 6.35], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [8.1, 2.07, 0.59], "colour": "ffc480", "power": 0.3, "flicker": 0.05}, {"group": "B", "at": [3.12, 3.5, 5.4], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [8.55, 3.5, 0.62], "colour": "ffc480", "power": 0.26, "flicker": 0.05}, {"group": "B", "at": [5.3, 3.7, 0.8], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [4.15, 4.39, 0.59], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [3.7, 4.24, 5.01], "colour": "ffc480", "power": 0.28, "flicker": 0.05}, {"group": "B", "at": [9.2, 4.34, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05}],
-  "spills": [{"at": [2.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
+  "spills": [{"at": [2.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}],
+  "fx": [{"kind": "flame", "at": [4.35, 0.21, 1.03], "size": 0.44}, {"kind": "embers", "at": [4.35, 0.31, 1.03]}, {"kind": "candle", "at": [2.5, 0.94, 5.75]}, {"kind": "chimney_smoke", "at": [4.35, 9.3, 1.0]}, {"kind": "candle", "at": [3.12, 3.34, 5.4]}, {"kind": "candle", "at": [8.55, 3.34, 0.62]}, {"kind": "candle", "at": [5.3, 3.54, 0.8]}]
  },
  "since": 9,
  "waits": true,
@@ -132,5 +133,5 @@
  ],
  "sign": null,
  "focal": [4.35, 1.0, 1.4],
- "head": 2.22
+ "head": 4.15
 }

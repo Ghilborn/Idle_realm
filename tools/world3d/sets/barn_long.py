@@ -40,7 +40,7 @@ def work(S):
         S.piece('hay', (4, 0), (2, 1), 'S'), own(S, 'home_barrel_grain', 6.92, .74, scale=1.08)
         # the bench and what hangs over it
         place('home_workbench', 9.05, 0, .74, 'S'), S.piece('table', (8, 0), (2, 1), 'S'), place('home_tool_wall', 9.05, .42, F + .56, 'S', scale=1.12)
-        place('home_grindstone', 10.62, 0, 1.02, 'W', scale=1.05), S.piece('grindstone', (10, 0), (1, 1), 'W')
+        S.north is not None or (place('home_grindstone', 10.62, 0, 1.02, 'W', scale=1.05), S.piece('grindstone', (10, 0), (1, 1), 'W'))
         fa.plough(8.25, 5.45, 12), S.piece('plough', (7, 5), (2, 1), 'S')
         bring('st_cart_lo', 5.0, 0, 7.55, 2, .92, wear=M.oak.tinted(.90, .70, .52)), S.piece('cart', (4, 7), (2, 1), 'N')
         for x, h, z, t in ((10.55, 0, 6.35, 3), (10.58, 0, 7.30, -4)):
@@ -49,11 +49,11 @@ def work(S):
     with part('in_props'):
         for x, z, s in ((4.88, 7.42, 1.0), (5.28, 7.70, .9)):
             f.sack(S, at=(x, z), h=.46, s=s * .85, plan=False)
-        fa.scythe(10.10, F + .16, 1.32), fa.hay_fork((4.28, 0, .98), (4.30, 1.66, .38))
+        S.north is not None or fa.scythe(10.10, F + .16, 1.32), fa.hay_fork((4.28, 0, .98), (4.30, 1.66, .38))
         gold = M.straw.tinted(1.25, .98, .52)                              # threshed corn, the shovel in it, the flail beside it
         lathe([(.62, 0), (.50, .10), (.30, .24), (.10, .34), (0, .36)], (6.35, 0, 4.45), gold, 13, squash=.9), S.piece('grain', (6, 4), (1, 1), 'E')
         tube([(5.75, .03, 5.25), (6.75, .03, 5.52)], .022, M.oak, 5), tube([(6.76, .03, 5.52), (6.86, .035, 5.46)], .010, M.rope, 3), tube([(6.87, .035, 5.46), (7.20, .035, 5.16)], .032, M.oak.tinted(.8, .7, .6), 5)
-        place('fine_bucket', 4.12, 0, 2.62, 30), place('fine_broom', 11.22, 0, 3.40, 90), place('home_basket_roots', 9.95, 0, 1.42, 10)
+        place('fine_bucket', 4.12, 0, 2.62, 30), place('fine_broom', 11.22, 0, 3.40, 90), S.north is not None or place('home_basket_roots', 9.95, 0, 1.42, 10)
         fa.litter(6.2, 2.3, 1.3, .7, n=30), fa.litter(9.2, 3.2, 1.4, .9, n=26), fa.litter(8.2, 7.4, 1.2, .6, n=16)
         c.lantern(S, 7.55, 1.72, 2.02, 300, 1.35, group='A', hang=.50), beam((7.55, 2.30, 1.66), (7.55, 2.30, 2.10), .06, .07, M.iron, sag=0)
         c.candle(S, 9.65, .96, .62, 18), o.wall_lamp(S, 'z', F, 7.75, 2.25, 34), o.wall_lamp(S, 'x', F + .1, 4.74, 2.25, 34), o.wall_lamp(S, 'z', F, 11.1, 2.10, 26)
@@ -91,7 +91,7 @@ def make(plan, preview):
     S = Set('barn_long', W, D, 1, seed=227, storey=H, height=9.0, types=['barn'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [7.55, 1.72, 2.02], [8.0, .8, 4.5]
-    g = House(S, W, D, H=H, roof='thatch', wall='board', wood=st.OLD, stone=st.STONE, gable='boards', pitch=.98, door=(8.0, 'main'), door_h=3.02, shutter=None)
+    g = House(S, W, D, north=10.45, H=H, roof='thatch', wall='board', wood=st.OLD, stone=st.STONE, gable='boards', pitch=.98, door=(8.0, 'main'), door_h=3.02, shutter=None)
     g.wall('x', 11, 0, 7, 5, look='barn')
     S.room('granary', (12, 1, 14, 7)), S.room('animal_pens', (1, 1, 3, 6)), S.room('threshing_floor', 'auto', public=True)
     st.earth((F, F, 11.76, D))

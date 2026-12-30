@@ -131,7 +131,7 @@ def make(plan, preview):
     S = Set('bow_gable', W, D, 2, seed=71, storey=2.6, height=7.4, types=['bowyer'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [5.6, 1.9, 3.05], [5.4, .8, 4.4]
-    g = House(S, W, D, ZB=6, wing=(2, 9), roof='thatch', wall='lime', lime=M.plaster.tinted(1.08, 1.02, .84), gable='framed', pitch=1.18, back=4.75, door=(6.5, 'wing'), shutter=(.36, .54, .34))
+    g = House(S, W, D, north=2.5, ZB=6, wing=(2, 9), roof='thatch', wall='lime', lime=M.plaster.tinted(1.08, 1.02, .84), gable='framed', pitch=1.18, back=4.75, door=(6.5, 'wing'), shutter=(.36, .54, .34))
     g.stair()
     S.room('workshop', [[x, z] for z in range(1, 5) for x in range(1, 10)]), S.room('shop_floor', (3, 5, 7, 7), public=True)
     g.floor('planks', F, F, W - F, 5.72, (.84, .64, .46)), g.floor('planks', 2.3, 5.72, 8.72, D - F, (.84, .64, .46))

@@ -155,7 +155,7 @@ def make(plan, preview):
     S = Set('timber_yard', W, D, 2, seed=67, storey=2.6, height=7.6, types=['carpenter', 'workshop'], plan=plan, res=1536)
     S.info['since'], S.info['waits'] = 9, True
     S.focal, S.view = [3.58, 1.9, 4.3], [5.6, .8, 4.6]
-    g = House(S, W, D, ZB=6, wing=(0, 8), roof='shingle', tint=(1.12, .92, .72), wall='log', gable='boards', pitch=1.16, back=4.75, door=(11.5, 'main'), shutter=(.80, .56, .30))
+    g = House(S, W, D, north=10.5, ZB=6, wing=(0, 8), roof='shingle', tint=(1.12, .92, .72), wall='log', gable='boards', pitch=1.16, back=4.75, door=(11.5, 'main'), shutter=(.80, .56, .30))
     g.wall('x', 7, 0, 5, 3, tint=(1.06, .98, .82))
     g.stair()
     S.room('shop_floor', (8, 1, 11, 4), public=True), S.room('storeroom', (4, 1, 6, 2)), S.room('workshop', [[x, z] for z in range(1, 9) for x in range(1, 7) if not (x > 3 and z < 3)])

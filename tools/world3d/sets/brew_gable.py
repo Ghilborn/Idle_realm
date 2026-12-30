@@ -19,7 +19,7 @@ import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
-from setkit.again import House, bed, counter_l, greens, linen, sign  # noqa: E402
+from setkit.again import bed, counter_l, greens, House, hung, linen, sign  # noqa: E402
 from setkit.bring import bring, building, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
@@ -40,7 +40,7 @@ def laboratory(S, g):
         own(S, 'home_brew_table', 5.15, 3.20, 'E', scale=1.0), own(S, 'sn_seeds', 10.12, 3.0, 'W', wear=OAK)
         own(S, 'home_lectern', 9.75, 5.12, 'W', scale=1.05), f.barrel(S, (6, 5), at=(6.45, 6.0), s=.92), f.crate(S, (7, 5), at=(7.15, 6.02), s=.58, turn=8), f.stool(S, (8, 2), 0, 0, (.2, -.2))
     with part('in_props'):
-        place('home_herb_rail', 4.72 + .10, 1.62, 1.75, 'E', scale=1.0), place('shelf_bottles', 9.3, 1.62, F + .22, 'S', scale=1.05)
+        hung('home_herb_rail', 'E', 4.72, 1.85), place('shelf_bottles', 9.3, 1.62, F + .22, 'S', scale=1.05)
         for i, (x, z) in enumerate(((7.0, 6.0), (7.28, 6.1), (6.42, 5.95))):
             flask(x, .60 if i < 2 else .64, z, i, 1.2)
         lamp('A', (7.05, 1.55, 1.75), 130, GREEN, .25, note=False), lamp('A', (7.05, .22, 1.6), 60, WARM, .2, note=False)

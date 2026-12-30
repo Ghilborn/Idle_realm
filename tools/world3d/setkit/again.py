@@ -443,7 +443,7 @@ class House:
                     S.room_door((door, line) if ax == 'z' else (line, door), (door, line + 1) if ax == 'z' else (line + 1, door), floor=1)
             # the cut outer wall
             BOARD = fa.BOARD
-            for ax, at, a, b in g.runs:
+            for ax, at, a, b in g.runs if not isinstance(g, Fort) else ():
                 p, q = ((a, at - .10), (b, at - .10)) if ax == 'z' else ((at - .12, b), (at - .12, a))
                 beam((p[0], U + .10, p[1]), (q[0], U + .10, q[1]), .24, .34, BOARD, sag=0)
                 beam((p[0], U + .30, p[1]), (q[0], U + .30, q[1]), .28, .09, dark, sag=0)
@@ -478,6 +478,68 @@ class House:
         if hasattr(g, 'smoke'):
             with part('roof_preview'):
                 c.painted_smoke(*g.smoke, 4.5)
+
+
+class Fort(House):
+    """The approved castles' walls and flat roofs over the same plan: cut stone, slits, lancets, buttresses, battlements; nothing on the roof but chimneys (the owner, 27 December).
+    tops: how high the roof of the main house and of the wing lies (one storey: just above the ceiling)."""
+    def __init__(g, S, W, D, ash, tops=(3.0, 3.0), **kw):
+        super().__init__(S, W, D, wall='castle', stone=ash, roof='slate', **kw)
+        g.ash, g.tops = ash, tops
+        g.main, g.over = lambda z: 99, lambda x: 99
+        g.LOW = g.H + .25
+
+    def outside(g, slits=(), lancets=(), piers=(), upper=(), door_wood=(.62, .48, .38), big=(.80, .42)):
+        """slits, lancets, piers: (ax, at, middle), as in g.runs. upper: slits of the upper floor."""
+        S, ash, runs = g.S, g.ash, []
+        pick = lambda spots, ax, at, a, b: tuple(m for x, t, m in spots if x == ax and t == at and a <= m <= b)
+        for ax, at, a, b in g.runs:
+            wing = g.wing_ and (ax == 'z' and at == g.D or ax == 'x' and a >= g.ZB)
+            top = g.tops[1 if wing or not g.main_ else 0]
+            q = dict(ax=ax, at=at, a=a, b=b, slits=pick(slits, ax, at, a, b), piers=pick(piers, ax, at, a, b), lancets=pick(lancets, ax, at, a, b))
+            if top > g.H + 1:
+                q['top'] = top
+            runs.append(q)
+        k.shell(runs, g.H, ash, gate=(g.DX, g.DZ), big=big)
+        z, m = g.DZ, g.DX
+        with part('front_wall'):
+            for ax, at, a, b in g.runs:
+                wing = g.wing_ and (ax == 'z' and at == g.D or ax == 'x' and a >= g.ZB)
+                if g.tops[1 if wing or not g.main_ else 0] <= g.H + 1:
+                    k.face(ax, at - .02, a, b, g.H, g.tops[1 if wing or not g.main_ else 0] - .05, ash, big, .05)
+            k.face('z', z - .02, m - .76, m + .76, 2.42, g.H, ash, (.5, .3), .05)
+            for s in (-1, 1):
+                for i in range(5):
+                    obox((m + s * .66, .20 + i * .40, z + .02), (.34 + .07 * (i % 2), .385, .34), k.PALE)
+            k.arch('z', z + .10, m, 1.92, .52, n=9, w=.28, d=.34)
+            for x, zz in {(g.XB, g.D) if g.wing_ else (g.W, g.D), (g.W, g.ZB if g.XB != g.W else g.D)}:
+                k.corner(x + .05, zz + .05, 0, g.H)
+            c.lantern(S, m + .98, 1.62, z + .34, 70, 1.2, hang=.35)
+        with part('up_front'):
+            for ax, at, u in upper:
+                k.slit(ax, at, u, g.H + 1.15, 1.0, level=.75)
+        with part('front_door'):
+            door_leaf(m - .50, .03, z + .02, 1.0, 2.05, M.oak.tinted(*door_wood))
+        with part('base'):
+            o.steps(m - .80, m + .80, z, .05, 1, .55, k.PALE)
+        S.spill((m, .5, z - .5), 5.0)
+
+    def roofs(g, chimneys=()):
+        S, ash = g.S, g.ash
+        a, b = g.tops
+        with part('roof_1' if g.main_ else 'roof_0'):
+            if g.main_:
+                k.flat_roof(0, 0, g.W, g.ZB, a, ash, 'nsew')
+        if g.wing_:
+            with part('roof_0'):
+                k.flat_roof(g.XA, g.ZB if g.main_ else 0, g.XB, g.D, b, ash, 'sew' if g.main_ else 'nsew')
+        with part('roof_1' if g.main_ else 'roof_0'):
+            for x0, z0, x1, z1 in chimneys:
+                y = a if g.main_ and z1 <= g.ZB else b
+                stone_block(x0, y - .1, z0, x1, y + 1.15, z1, ash, (.36, .24), .04)
+                o.chimney(x0, z0, x1, z1, y + 1.05, y + 1.30)
+                S.fx('chimney_smoke', ((x0 + x1) / 2, y + 1.6, (z0 + z1) / 2))
+                g.smoke = ((x0 + x1) / 2, y + 1.5, (z0 + z1) / 2)
 
 
 # --- small things that many of them use ------------------------------------------------------------------------------------
@@ -541,3 +603,10 @@ def bow(p, q, bend, mat=None):
     m = mat or M.oak.tinted(.72, .46, .30)
     pts = [tuple(a + (b - a) * t + d * math.sin(math.pi * t) for a, b, d in zip(p, q, bend)) for t in (0, .15, .35, .5, .65, .85, 1)]
     tube(pts, .017, m, 6), tube([p, q], .005, M.rope.tinted(1.3, 1.2, 1.1), 3)
+
+
+def hung(name, way, at, u, h=0.0, scale=1.0, tint=None):
+    """A home_..._wall piece, rail or board on the wall at `at`: its own height is in the model (0.7 to 1.4), its back lies half a metre behind its middle.
+    way: 'S' on a north wall (u along x), 'E' on a west wall (u along z)."""
+    q = at + .50 * scale + .02
+    place(name, *((u, h, q) if way == 'S' else (q, h, u)), way, tint, scale)

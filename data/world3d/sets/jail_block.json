@@ -1,0 +1,90 @@
+{
+ "types": ["jail"],
+ "size": [12, 11],
+ "stories": 1,
+ "storey": 2.6,
+ "height": 4.6,
+ "res": 1536,
+ "solid": [
+  "############",
+  "#......#...#",
+  "#......#...#",
+  "#......#...#",
+  "#..........#",
+  "#......#...#",
+  "###.########",
+  "#....#      ",
+  "#....#      ",
+  "#....#      ",
+  "##.###      "
+ ],
+ "front": {
+  "door": [2, 10],
+  "inside": [2, 9],
+  "floors": [
+   {"rooms": [
+     {"type": "dungeon_cells", "cells": [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5]]},
+     {"type": "office", "cells": [[8, 1], [9, 1], [10, 1], [8, 2], [9, 2], [10, 2], [8, 3], [9, 3], [10, 3], [8, 4], [9, 4], [10, 4], [8, 5], [9, 5], [10, 5]]},
+     {"type": "guard_room", "cells": [[1, 7], [2, 7], [3, 7], [4, 7], [1, 8], [2, 8], [3, 8], [4, 8], [1, 9], [2, 9], [3, 9], [4, 9]], "public": true}], "doors": [{"cell": [3, 6], "to": [3, 7]}, {"cell": [7, 4], "to": [8, 4]}], "furniture": [
+     {"tag": "cell_bars", "cell": [2, 1], "size": [1, 1], "facing": "S"},
+     {"tag": "cell_bars", "cell": [2, 2], "size": [1, 1], "facing": "S"},
+     {"tag": "cell_bars", "cell": [2, 3], "size": [1, 1], "facing": "S"},
+     {"tag": "cell_bars", "cell": [3, 3], "size": [1, 1], "facing": "S"},
+     {"tag": "cell_bars", "cell": [5, 1], "size": [1, 1], "facing": "S"},
+     {"tag": "cell_bars", "cell": [5, 2], "size": [1, 1], "facing": "S"},
+     {"tag": "cell_bars", "cell": [5, 3], "size": [1, 1], "facing": "S"},
+     {"tag": "straw_bed", "cell": [0, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "straw_bed", "cell": [3, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "straw_bed", "cell": [6, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "bucket", "cell": [4, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "cage", "cell": [6, 5], "size": [1, 1], "facing": "S"},
+     {"tag": "stocks", "cell": [4, 5], "size": [1, 1], "facing": "S", "at": [4.35, 5.42]},
+     {"tag": "shelf", "cell": [8, 0], "size": [1, 1], "facing": "S", "at": [8.35, 0.8]},
+     {"tag": "bookshelf", "cell": [9, 0], "size": [1, 1], "facing": "S"},
+     {"tag": "wardrobe", "cell": [10, 0], "size": [2, 1], "facing": "S", "at": [10.95, 0.66]},
+     {"tag": "table", "cell": [9, 2], "size": [1, 1], "facing": "S", "at": [9.55, 2.55]},
+     {"tag": "chair", "cell": [9, 3], "size": [1, 1], "facing": "N", "role": "seat", "at": [9.55, 3.45]},
+     {"tag": "strongbox", "cell": [10, 4], "size": [1, 1], "facing": "W", "at": [11.05, 4.25]},
+     {"tag": "barrel", "cell": [8, 5], "size": [1, 1], "facing": "S"},
+     {"tag": "chest", "cell": [10, 5], "size": [1, 1], "facing": "N", "at": [10.1, 5.25]},
+     {"tag": "carpet", "cell": [8, 3], "size": [2, 1], "facing": "S"},
+     {"tag": "table", "cell": [2, 8], "size": [1, 1], "facing": "S"},
+     {"tag": "chair", "cell": [2, 7], "size": [1, 1], "facing": "S", "role": "seat", "at": [2.63, 7.67]},
+     {"tag": "chair", "cell": [3, 8], "size": [1, 1], "facing": "W", "role": "seat", "at": [3.38, 8.45]},
+     {"tag": "weapon_rack", "cell": [0, 8], "size": [1, 1], "facing": "E", "at": [0.72, 8.45]},
+     {"tag": "brazier", "cell": [4, 7], "size": [1, 1], "facing": "S", "at": [4.72, 7.35]},
+     {"tag": "pew", "cell": [4, 8], "size": [1, 2], "facing": "W", "role": "seat", "at": [4.95, 9.05]},
+     {"tag": "chest", "cell": [0, 9], "size": [1, 1], "facing": "E"},
+     {"tag": "armour_stand", "cell": [1, 7], "size": [1, 1], "facing": "E", "at": [1.0, 7.25]}]}]
+ },
+ "since": 9,
+ "waits": true,
+ "skins": {},
+ "dress": ["poor", "common", "rich"],
+ "lamps": [
+  {"group": "B", "at": [3.62, 2.14, 0.59], "colour": "ffc480", "power": 0.34, "flicker": 0.05},
+  {"group": "B", "at": [0.59, 2.07, 4.75], "colour": "ffc480", "power": 0.34, "flicker": 0.05},
+  {"group": "B", "at": [6.3, 2.14, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
+  {"group": "A", "at": [2.4, 1.93, 4.9], "colour": "ffc480", "power": 2.5, "flicker": 0.16},
+  {"group": "B", "at": [8.01, 2.07, 3.3], "colour": "ffc480", "power": 0.3, "flicker": 0.05},
+  {"group": "B", "at": [10.25, 2.24, 0.59], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
+  {"group": "B", "at": [9.85, 1.08, 2.5], "colour": "ffc480", "power": 0.26, "flicker": 0.05},
+  {"group": "B", "at": [2.85, 1.06, 8.25], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
+  {"group": "B", "at": [0.59, 2.07, 9.65], "colour": "ffc480", "power": 0.28, "flicker": 0.05},
+  {"group": "B", "at": [4.15, 2.17, 7.01], "colour": "ffc480", "power": 0.24, "flicker": 0.05},
+  {"group": "B", "at": [3.48, 1.5, 11.34], "colour": "ffc480", "power": 0.7, "flicker": 0.05}
+ ],
+ "spills": [
+  {"at": [2.5, 0.5, 10.5], "reach": 5.0, "colour": "ffc480", "power": 1.4}
+ ],
+ "fx": [
+  {"kind": "candle", "at": [9.85, 0.92, 2.5]},
+  {"kind": "candle", "at": [2.85, 0.9, 8.25]},
+  {"kind": "chimney_smoke", "at": [9.9, 4.95, 0.95]}
+ ],
+ "props": [
+  {"slot": "table_top", "at": [2.6, 0.775, 8.45], "room": 0.27}
+ ],
+ "sign": [1.35, 2.3, 11.55],
+ "focal": [2.4, 1.9, 4.9]
+}

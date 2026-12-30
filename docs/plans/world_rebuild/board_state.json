@@ -2293,7 +2293,7 @@
  "S3-21": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:19",
+  "since": "2026-12-29 21:28",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2318,6 +2318,18 @@
    [
     "2026-12-29 21:19",
     "given back: Jail approved, bank and barracks still to be made; stays open for the end tests"
+   ],
+   [
+    "2026-12-29 21:28",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:28",
+    "Jail: NOT approved. The owner on 29 Dec, evening, newest word: \"Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time.\" The note before this one no longer holds."
+   ],
+   [
+    "2026-12-29 21:28",
+    "given back: Not approved, still to be made in the finished look"
    ]
   ]
  },
@@ -2393,7 +2405,7 @@
  "S3-26": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:19",
+  "since": "2026-12-29 21:28",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2418,6 +2430,18 @@
    [
     "2026-12-29 21:19",
     "given back: Stables approved, the others still to be made; stays open for the end tests"
+   ],
+   [
+    "2026-12-29 21:28",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:28",
+    "Stables: NOT approved. The owner on 29 Dec, evening, newest word: \"Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time.\" The note before this one no longer holds."
+   ],
+   [
+    "2026-12-29 21:28",
+    "given back: Not approved, still to be made in the finished look"
    ]
   ]
  },
@@ -2443,7 +2467,7 @@
  "S3-29": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:19",
+  "since": "2026-12-29 21:28",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2468,13 +2492,25 @@
    [
     "2026-12-29 21:19",
     "given back: Temple approved, one floor; stays open for the end tests"
+   ],
+   [
+    "2026-12-29 21:28",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:28",
+    "Temple: NOT approved. The owner on 29 Dec, evening, newest word: \"Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time.\" The note before this one no longer holds."
+   ],
+   [
+    "2026-12-29 21:28",
+    "given back: Not approved, still to be made in the finished look"
    ]
   ]
  },
  "S3-30": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:19",
+  "since": "2026-12-29 21:28",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2499,6 +2535,18 @@
    [
     "2026-12-29 21:19",
     "given back: Barns approved, the others still to be made; stays open for the end tests"
+   ],
+   [
+    "2026-12-29 21:28",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:28",
+    "Barns: NOT approved. The owner on 29 Dec, evening, newest word: \"Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time.\" The note before this one no longer holds."
+   ],
+   [
+    "2026-12-29 21:28",
+    "given back: Not approved, still to be made in the finished look"
    ]
   ]
  },
@@ -2535,7 +2583,7 @@
  "S3-36": {
   "state": "open",
   "by": "",
-  "since": "2026-12-29 21:19",
+  "since": "2026-12-29 21:28",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2560,6 +2608,18 @@
    [
     "2026-12-29 21:19",
     "given back: Fighting pit approved; stays open for the end tests"
+   ],
+   [
+    "2026-12-29 21:28",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-29 21:28",
+    "Fighting pit: NOT approved. The owner on 29 Dec, evening, newest word: \"Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time.\" The note before this one no longer holds."
+   ],
+   [
+    "2026-12-29 21:28",
+    "given back: Not approved, still to be made in the finished look"
    ]
   ]
  },

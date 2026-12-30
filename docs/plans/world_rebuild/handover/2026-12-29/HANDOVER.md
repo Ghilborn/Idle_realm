@@ -131,3 +131,10 @@ Idea: each refused building gets a drawn ground plan of a fixed size in `data/wo
 - Crypt rooms: `Dungeons.CRYPT_ROOMS` (tomb, chapel, burial, prison, bones); wall niches only where nothing stands before them.
 - Review page, round three (ids v3-...): created 29 December 12:46, 34 entries. Approved in round two and free to go on: waystone gate, fishing, food and drink, berries (so the other nine wild plants may be made).
 - Affected check started 12:43: `build/audit/check_v3.log`. A real town with the new shapes has not been looked at yet.
+
+## Evening of 29 December: the farmhouse
+
+- Only taverns and castles are approved (the owner's newest word). Everything else is made again, one at a time.
+- `farmhouse_yard` (`tools/world3d/sets/farmhouse_yard.py`, new kit file `setkit/farm.py`): version 1 shown, waits for the yes; `waits` is true, no town takes it. REACH PASS, gate PASS without light and critic. Not made yet: back plan, final light, pictures in the engine.
+- New pieces `fa_churn`, `fa_cradle`, `fa_ham`, `fa_straw_mat`: `tools/world3d/pieces/farm_in.py` is written; bake them, add their rows to `interior.csv` and write the list again when no other bake runs.
+- Castles: new final light for all three (less empty space in the light map; `castle_towers` has thinner furniture upstairs). Compare with the pictures from before, then commit; when a castle looks different, keep the old light.

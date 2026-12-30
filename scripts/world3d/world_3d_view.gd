@@ -21,6 +21,7 @@ const LAYERS := [
 	["Water3D", "res://scripts/world3d/water_3d.gd"],
 	["RockLayer", "res://scripts/world3d/rock_layer.gd"],
 	["ScatterLayer", "res://scripts/world3d/scatter_layer.gd"],
+	["WaysideLayer", "res://scripts/world3d/wayside_layer.gd"],
 	["SwampLayer", "res://scripts/world3d/swamp_layer.gd"],
 	["Kerb3D", "res://scripts/world3d/kerb_3d.gd"],
 	["StreetLamps", "res://scripts/world3d/street_lamps.gd"],
@@ -30,6 +31,7 @@ const LAYERS := [
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ForageLayer", "res://scripts/world3d/forage_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
+	["HeroFx", "res://scripts/world3d/hero_fx.gd"],  # (after the bodies: it looks at his feet)
 	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],
 	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],
 	["Weather3D", "res://scripts/world3d/weather_3d.gd"],

@@ -1,0 +1,14 @@
+{
+	"about": "foot: a foot is down while it goes slower than `stands` times his own pace and `near` the ground (units), up again over `swings` times. The traces the hero leaves (S5-23; scripts/world3d/hero_fx.gd). grounds: numbers of ground.json -> what it does with a foot: deep = how strongly a print shows, life = seconds until it is gone, dust = how much a runner throws up (colour), soft = how blurred its rim is. stone: paving and planks take prints only from wet feet. wet: how many steps feet stay wet, how long such a print shows, how strongly. rain: more depth and no dust in it.",
+	"grounds": {
+		"sand": {"kinds": [10, 15], "deep": 1.0, "life": 55, "soft": 0.026, "dust": 1.0, "tone": [0.80, 0.62, 0.38]},
+		"earth": {"kinds": [2, 3, 19, 28], "deep": 0.75, "life": 70, "soft": 0.020, "dust": 0.75, "tone": [0.50, 0.38, 0.27]},
+		"mud": {"kinds": [5, 6, 14], "deep": 1.0, "life": 110, "soft": 0.012, "dust": 0.0, "tone": [0.30, 0.24, 0.17]}
+	},
+	"stone": [1, 4, 13, 17, 18, 20, 21, 22, 25, 26, 27],
+	"wet": {"steps": 16, "life": 14, "deep": 0.62},
+	"rain": {"deeper": 0.35, "no_dust_from": 0.08},
+	"foot": {"stands": 0.6, "swings": 1.15, "near": 0.2},
+	"hoof": {"stride": 0.52, "side": 0.17},
+	"dust": {"from": 1.6, "life": 1.1}
+}

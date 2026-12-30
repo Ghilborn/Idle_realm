@@ -10,6 +10,7 @@
 #   The standard pictures of all important places, judged: tools/world3d/shots3d.py
 #   --hud=1           with the HUD (adds about 65 draws; the limits are without)               --wait=2   seconds before the first picture
 #   --hero=0          without the hero and without the hole in houses and crowns that hide him  --hole=0   only without the hole
+#   --walk=8,3/0,5    he walks so many cells on, stretch by stretch, before the picture
 #   All other options go to the game (list: scripts/main.gd above _user_arg; --start=tavern, --voxel=0.0625, --mountains3d=0, --house=villa ...).
 # SIZE=1080x1920  LIMIT=400 (seconds)  LOG=OUT.png.log
 cd "$(dirname "$0")/../.." || exit 1; eval "$(tools/world3d/cloud/w3 env)"

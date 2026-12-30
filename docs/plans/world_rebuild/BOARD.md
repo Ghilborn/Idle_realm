@@ -131,7 +131,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S4-03 | Woods by the thousand | L | S4-02 | - |  |
 | [ ] | S4-04 | Grass you wade through | L | S3-35 | - |  |
 | [ ] | S4-05 | The forest floor | M | S4-03 | - |  |
-| [ ] | S4-06 | Roads, bridges and waystones | L | S3-35 | - |  |
+| [ ] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | what stands beside the roads (shrine, milestone, signpost, stone) is in and approved by the owner 2026-12-30 (WaysideLayer, `--only=beside`); bridges and waystones are open |
 | [ ] | S4-07 | Water | L | S3-35 | - |  |
 | [ ] | S4-08 | Heights in the country | L | S4-05 | - |  |
 | [ ] | S4-09 | Weather | M | S4-04, S4-07 | - |  |
@@ -172,7 +172,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-20 | The first three homes | L | S5-19, S5-18 | - |  |
 | [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
 | [ ] | S5-22 | Blows and spells | L | S4-14 | - |  |
-| [ ] | S5-23 | The hero's own light and traces | M | S4-14 | - |  |
+| [ ] | S5-23 | The hero's own light and traces | M | S4-14 | - | prints, hoof prints, dust and wet feet are in and approved by the owner 2026-12-30 (HeroFx, `--only=traces`); not tried on a phone |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [ ] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | - |  |
 | [ ] | S5-26 | Older phones and the size of the game | L | S4-14 | - |  |

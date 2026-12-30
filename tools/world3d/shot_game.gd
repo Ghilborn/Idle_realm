@@ -107,6 +107,8 @@ func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 		await process_frame
 		ready = m.world.finish_view(m.world.view_chunks(m._view_rect()), 400000)
 	print("%s: everything stands after %.0f s" % [path.get_file(), (Time.get_ticks_msec() - t0) / 1000.0])
+	if _o.has("walk"):
+		_walk(hero, view)
 	var calls := 0
 	var triangles := 0
 	for sharp: bool in ([false, true] if _o.sharp == "1" else [false]):
@@ -157,6 +159,60 @@ func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 			if l is ActorLayer:
 				print("SHOT PEOPLE %s [who, where on the picture]" % path.get_file(), (l as ActorLayer).bodies.values().filter(func(b: Actor3D) -> bool: return b != null and b.is_visible_in_tree()).map(func(b: Actor3D) -> Array: return [b.kind, Vector2i(root.get_camera_3d().unproject_position(b.global_position))]))
 	print("SHOT %s seed %d cell %d,%d hour %s step %s triangles %d draws %d (%.0f s)%s" % [path, m.world_seed, hero.cell.x, hero.cell.y, hour, Quality3D.now.name, triangles, calls, (Time.get_ticks_msec() - t0) / 1000.0, "" if ready else " NOT READY: things are missing"])
+
+
+## --walk=wade: out of the nearest marsh; --pace=2: twice as fast.
+## --walk=8,3/0,5: he goes so many cells on from there, stretch by stretch, before the picture is taken, in mid stride.
+func _walk(hero: Hero, view: World3DView) -> void:
+	if _o.has("offhand"):  # --offhand=torch:logs
+		hero.equipment["offhand"] = str(_o.offhand)
+		hero._update_lights()
+	var at := hero.cell
+	var path: Array[Vector2i] = []
+	for leg: String in ([] if _o.walk == "wade" else Array(str(_o.walk).split("/"))):
+		var to := at + Vector2i(int(leg.get_slice(",", 0)), int(leg.get_slice(",", 1)))
+		while at != to:
+			at += (to - at).sign()
+			path.append(at)
+	if _o.walk == "wade":  # out of the nearest marsh onto dry land
+		path = _out_of_marsh(view.world.generator, hero)
+	hero.follow(path)
+	view.set_process(false)
+	var body: Actor3D = null
+	for l: Node in view.layers:
+		if l is ActorLayer:
+			body = (l as ActorLayer).bodies[hero]
+	var frames := 0
+	while hero._path.size() > 1 and frames < 1800 or frames % 15 != 7:  # (a picture is never of the same moment of a step twice)
+		hero._walk(float(_o.get("pace", "1")) / 30.0)
+		view._step(1.0 / 30.0)
+		var player: AnimationPlayer = body.horse._player if body.horse != null and "_player" in body.horse else body.body._anim_player
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		player.advance(1.0 / 30.0)
+		frames += 1
+	view.set_process(true)
+	hero.process_mode = Node.PROCESS_MODE_DISABLED  # (he stays where his last step was drawn)
+	for l: Node in view.layers:
+		if l is HeroFx:
+			(l as HeroFx).prints = null  # (his dust stands still for the picture)
+	print("walked %d frames to %s" % [frames, hero.cell])
+
+
+func _out_of_marsh(gen: WorldGenerator, hero: Hero) -> Array[Vector2i]:
+	var marsh := func(c: Vector2i) -> bool: return gen.tile_at(c) == WorldGenerator.Tile.MARSH
+	for r in range(0, 14):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var c := hero.cell + Vector2i(dx, dy)
+				if maxi(absi(dx), absi(dy)) != r or not marsh.call(c) or not marsh.call(c + Vector2i.UP):
+					continue
+				for d: Vector2i in [Vector2i(4, 4), Vector2i(-4, 4), Vector2i(6, 0), Vector2i(0, 6)]:
+					if not marsh.call(c + d) and gen.is_walkable(c + d) and gen.is_walkable(c + d / 2 * 3):
+						var path := GridPathfinder.find_path(gen, c, c + d / 2 * 3, 10)
+						if path.size() > 6:
+							hero.teleport(c)
+							return path
+	return []
 
 
 ## The models that cost most in the picture, by their file's name or their node's: what lies in the camera's view, shadows not counted.

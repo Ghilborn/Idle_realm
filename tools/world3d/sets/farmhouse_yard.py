@@ -28,6 +28,8 @@ XB, ZB = 5, 7               # the kitchen wing is as wide as XB; the hall's fron
 XI = 4.72                   # the face of the wall between kitchen and hall
 HZ = 2.95                   # the hearth's middle
 DX = 2.5                    # the middle of the door
+BACK = '--plan=back' in sys.argv   # the street is to the north: the door is beside the stair
+BX = 3.5                    # its middle there
 RZ, TOP, FOOT, BACK_EAVE = 3.5, 7.15, 2.72, 4.75        # the hall's ridge, its eaves in front and behind
 RX, WTOP, HALF = 2.5, 6.35, 2.98                        # the wing's ridge, half its width
 GZ = 9.02
@@ -52,6 +54,17 @@ def stairs_():
 T = stairs_()
 
 
+def back_door():
+    """The street door in the kitchen's north wall, seen from the room: a frame and a leaf that is shut."""
+    with part('in_street_door'):                    # (the game opens it)
+        door_leaf(BX - .46, .03, F - .10, .92, 2.06, M.oak.tinted(.72, .60, .50))
+    with part('in_walls'):
+        for u in (BX - .52, BX + .52):
+            beam((u, 0, F), (u, 2.12, F), .15, .22, M.oak.tinted(.62, .5, .4), sag=0)
+        beam((BX - .68, 2.16, F), (BX + .68, 2.16, F), .24, .16, M.oak.tinted(.62, .5, .4), sag=0)
+        flat([(BX - .5, .005, F + .1), (BX + .5, .005, F + .1), (BX + .5, .005, -.05), (BX - .5, .005, -.05)], M.mortar.tinted(.8, .72, .62))
+
+
 # --- the ground floor --------------------------------------------------------------------------------
 
 def floors_(S):
@@ -62,14 +75,15 @@ def floors_(S):
         flags(F, F, XI - .24, ZB, .0, M.mortar.tinted(.80, .69, .56), (.66, .54))
         flags(F, ZB, XB - F, D - F, .0, M.mortar.tinted(.80, .69, .56), (.66, .54))
         flags(XI - .26, 5.1, XI + .04, 6.1, .006, M.mortar.tinted(.72, .62, .5), (.5, .3))
-        flags(DX - .5, D - F - .02, DX + .5, D + .02, .006, M.mortar.tinted(.8, .72, .62), (.5, .3))
+        if not BACK:
+            flags(DX - .5, D - F - .02, DX + .5, D + .02, .006, M.mortar.tinted(.8, .72, .62), (.5, .3))
 
 
 def walls_(S):
     lime = M.plaster.tinted(1.05, .99, .88)
     with part('in_walls'):
         timber_wall('x', F - .02, 0, D, 0, H, posts=(.1, 2.95, 5.95, 8.9), rail=(), wall=lime, braces=((3.1, 1.6, 3.9, 2.5),))
-        timber_wall('z', F - .02, 0, W, 0, H, posts=(.2, 2.7, 4.6, 8.05, 9.5, 11.9), wall=M.plaster.tinted(1.05, .95, .80), braces=((11.8, 1.3, 10.6, 2.5),))
+        timber_wall('z', F - .02, 0, W, 0, H, posts=(.2, 2.7, 4.6, 8.05, 9.5, 11.9), holes=((BX - .5, BX + .5, 0, 2.1),) if BACK else (), wall=M.plaster.tinted(1.05, .95, .80), braces=((11.8, 1.3, 10.6, 2.5),))
         window('z', F + .03, 8.78, 1.12, .95, .85, lit=None, curtain=.3)
         k.wall('x', XI, F, ZB - .28, 0, 2.42, gaps=((5.18, 6.12, 2.02),), look='plaster', tint=(1.05, .95, .80))
         k.doorway('x', XI, 5.18, 6.12, 2.02, 0, M.oak.tinted(.7, .56, .44))
@@ -137,13 +151,15 @@ def kitchen(S):
         S.piece('barrel', (0, 6), (1, 1), 'E')
         place('home_kitchen_table', 4.22, 0, 7.62, 'W', scale=.96)
         S.piece('table', (3, 7), (1, 1), 'W')
-        f.keg(S, (3, 0))
+        if not BACK:
+            f.keg(S, (3, 0))
         f.stool(S, (3, 6), off=(-.08, .12))
         S.piece('basket', (1, 7), (1, 1), 'N')
         place('home_tool_wall', F + .56, .28, 7.62, 'E', scale=1.05)
         place('fine_sacks', .82, 0, 7.72, 'E', scale=.86)
         S.piece('sack', (0, 7), (1, 1), 'E')
-        place('home_herb_rail', 3.62, .30, F + .52, 'S')
+        if not BACK:
+            place('home_herb_rail', 3.62, .30, F + .52, 'S')
         churn(.70, 0, 6.62, 1.12)
         c.coat(F + .06, 1.92, 6.62, (.36, .30, .24))
     with part('in_props'):
@@ -158,7 +174,7 @@ def kitchen(S):
         beam((F, 2.42, 6.35), (XI - .1, 2.42, 6.35), .16, .16, M.beam, sag=.01)
         for x in (1.5, 2.1, 2.7, 3.3):
             c.herbs(x, 2.34, 6.35, R.uniform(.8, 1.1)) if x != 2.7 else ham(x, 2.34, 6.35)
-        for x, z, a in ((3.55, 8.52, 4), (3.72, 8.50, -7)):                      # two pairs of boots by the door
+        for x, z, a in ((4.28, .62, 4), (4.44, .60, -7)) if BACK else ((3.55, 8.52, 4), (3.72, 8.50, -7)):                      # two pairs of boots by the door
             for u in (0,):
                 lathe([(.055, 0), (.05, .22), (.06, .26)], (x, .02, z), M.leather.tinted(.62, .5, .4), 7, cap=False)
                 obox((x, .05, z - .07), (.09, .08, .19), M.leather.tinted(.62, .5, .4), ry=a)
@@ -167,7 +183,7 @@ def kitchen(S):
 
 # --- the outside ---------------------------------------------------------------------------------------
 
-RUNS = [('z', D, 0, DX - .5), ('z', D, DX + .5, XB), ('x', XB, ZB, D), ('z', ZB, XB, W), ('x', W, 0, ZB)]
+RUNS = ([('z', D, 0, XB)] if BACK else [('z', D, 0, DX - .5), ('z', D, DX + .5, XB)]) + [('x', XB, ZB, D), ('z', ZB, XB, W), ('x', W, 0, ZB)]
 
 
 def front(S):
@@ -182,7 +198,8 @@ def front(S):
             # a dark back, so that no light comes through the joints
             q = [(a, 0, at - .05), (b, 0, at - .05), (b, H, at - .05), (a, H, at - .05)] if ax == 'z' else [(at - .05, 0, b), (at - .05, 0, a), (at - .05, H, a), (at - .05, H, b)]
             flat(q, M.mortar.tinted(.5, .45, .4))
-        stones((DX - .5, 2.24, D), (1, 0, 0), (0, 1, 0), 1.0, .30, STONE, (.4, .2), .05)
+        if not BACK:
+            stones((DX - .5, 2.24, D), (1, 0, 0), (0, 1, 0), 1.0, .30, STONE, (.4, .2), .05)
         for x, z in ((XB, D), (W, ZB)):                # dressed corners
             for i in range(9):
                 w = (.40, .26)[i % 2]
@@ -193,6 +210,8 @@ def front(S):
             hole(S, 'z', ZB, x, 1.05, lv, cu)
         hole(S, 'x', XB, 8.05, .85, .85, .2)
         hole(S, 'x', W, 3.5, 1.05, .8, .2)
+    if BACK:
+        return
     with part('front_door'):
         door_leaf(DX - .5, .03, D + .0, 1.0, 2.16, M.oak.tinted(.72, .60, .50))
         flat([(DX - .5, 1.12, D + .035), (DX + .5, 1.12, D + .035), (DX + .5, 1.17, D + .035), (DX - .5, 1.17, D + .035)], M.beam.tinted(.4, .36, .32))    # a door in two halves
@@ -220,8 +239,12 @@ def hole(S, ax, at, mid, w, level, curtain):
 def yard(S):
     """The kitchen garden, the hens and what lies about."""
     with part('base'):
-        o.steps(DX - .72, DX + .72, D, .05, 1, .55)
-        for i in range(9):
+        if BACK:                                       # herbs where the other plan has its door
+            for i in range(4):
+                o.foliage(2.05 + i * .42, -.02, D + .42, .30, 34, R.choice([M.leaves, M.leaves.tinted(.85, .8, .55)]))
+        else:
+            o.steps(DX - .72, DX + .72, D, .05, 1, .55)
+        for i in range(0 if BACK else 9):
             rock((DX + math.sin(i * 1.3) * .35, -.10, D + .85 + i * .42), (R.uniform(.45, .7), .10, R.uniform(.38, .5)), M.mortar.tinted(.8, .74, .66))
         flags(XB + .02, ZB + .02, 7.65, 9.0, -.085, M.mortar.tinted(.74, .67, .57), (.66, .54))
         # the bed: dark earth between boards, four rows
@@ -253,6 +276,8 @@ def yard(S):
     with part('front_wall'):
         f.barrel(S, at=(XB + .45, ZB + .50), plan=False, h=-.09)
         bring('st_coop_lo', 6.72, -.08, 7.98, 25, .95)
+        if BACK:
+            return
         c.lantern(S, DX + .92, 1.55, D + .30, 70, 1.2, hang=.35)
         # a small lean-to roof of thatch over the door, on two brackets
         for q in (-1, 1):
@@ -286,11 +311,12 @@ def roofs(S):
     thatch(-.40, W + .38, (TOP, RZ), (BACK_EAVE, -.45), 'roof_1', seg=1.2)
     thatch(RZ - .1, GZ + .42, (WTOP, RX), (FOOT, RX + HALF), 'roof_0', axis='z', sag=.04, hidden=lambda z, t: main(z) > WTOP + (FOOT - WTOP) * t + .10)
     thatch(v - 1.7, v + .30, (y + 1.72, u), (y + .72, u + 1.08), 'roof_1', axis='z', sag=0, thick=.14, seg=.5)
-    thatch(DX - 1.12, DX + 1.12, (3.02, D - .02), (2.36, D + 1.10), 'front_wall', sag=0, thick=.15, seg=.5)
-    with part('front_wall'):
-        flat([(DX - 1.08, 2.96, D), (DX + 1.08, 2.96, D), (DX + 1.08, 2.32, D + 1.06), (DX - 1.08, 2.32, D + 1.06)], BOARD)
-        verge((DX + 1.09, 3.0, D), (DX + 1.09, 2.37, D + 1.08), .065)
-        verge((DX - 1.09, 3.0, D), (DX - 1.09, 2.37, D + 1.08), .065)
+    if not BACK:
+        thatch(DX - 1.12, DX + 1.12, (3.02, D - .02), (2.36, D + 1.10), 'front_wall', sag=0, thick=.15, seg=.5)
+        with part('front_wall'):
+            flat([(DX - 1.08, 2.96, D), (DX + 1.08, 2.96, D), (DX + 1.08, 2.32, D + 1.06), (DX - 1.08, 2.32, D + 1.06)], BOARD)
+            verge((DX + 1.09, 3.0, D), (DX + 1.09, 2.37, D + 1.08), .065)
+            verge((DX - 1.09, 3.0, D), (DX - 1.09, 2.37, D + 1.08), .065)
     with part('roof_0'):
         cap((RX, WTOP + .06, RZ + .8), (RX, WTOP + .06, GZ + .46), .19)
         flat([(RX, WTOP, RZ), (RX, WTOP, GZ + .4), (RX - HALF, FOOT, GZ + .4), (RX - HALF, FOOT, RZ)][::-1], STRAW)
@@ -453,7 +479,11 @@ def make(plan, preview):
     S.focal = [XI + .9, .7, HZ]
     S.view = [6.0, .7, 4.0]
     S.solid = [list(r) for r in ('############', '#...#......#', '#...#......#', '#...#......#', '#...#......#', '#..........#', '#...########', '#...#       ', '#####       ')]
-    S.set_door(2, 8, (2, 7))
+    if BACK:
+        back_door()
+        S.set_door(3, 0, (3, 1))
+    else:
+        S.set_door(2, 8, (2, 7))
     S.room('living_room', (5, 1, 10, 5), public=True)
     S.room('kitchen', (1, 1, 3, 7))
     S.room_door((4, 5), (5, 5))
@@ -468,7 +498,7 @@ def make(plan, preview):
                 place(i, x, .80, z, R.uniform(0, 360))
         with part('roof_preview'):
             c.painted_smoke(4.7, 8.6, HZ, 4.5)
-    S.spill((DX, .5, 8.5), 5.5)
+    S.spill((BX, .5, .5) if BACK else (DX, .5, 8.5), 5.5)
     for x, z in ((6.65, ZB), (10.25, ZB), (4.05, D)):
         S.spill((x, .9, z + .45), 4.0, power=1.0)
     sun()

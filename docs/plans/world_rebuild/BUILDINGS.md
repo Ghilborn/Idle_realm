@@ -295,7 +295,7 @@ State of 29 December 2026. The words are the owner's.
 | Fighting pit | An open air pit with fences, no house |
 | Smithy, general store | Made again in the finished look; words of 28 December in `handover/2026-12-27/OWNER_ANSWERS.md` |
 
-**Only the taverns, the castles and the farmhouse are approved** (the owner, 29 December, evening: "Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time."). An older yes to one of the others no longer counts. The owner picks which comes next: ask.
+**Only the taverns, the castles, the farmhouse and the barn (`barn_porch.py`) are approved** (the owner, 29 December, evening: "Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time."). An older yes to one of the others no longer counts. The owner picks which comes next: ask. (Night of 29 December: all other types are made one after the other, a picture of each waits for the morning; none gets its final light before its own yes.)
 
 ## 12. Mistakes already made
 

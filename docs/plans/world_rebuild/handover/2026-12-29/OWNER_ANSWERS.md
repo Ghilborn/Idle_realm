@@ -111,3 +111,5 @@
 **Farmhouse (29 Dec, evening, version 1, `farmhouse_yard`):** "Yes approved. Is baking necessary? What does it do"
 
 **Barn (29 Dec, evening):** "Yes, make the barn next". While it was made: "Make sure stalls are big enough for the horse model" (the model stands 2.6 m long, 2.7 m walking, .6 wide and 2.0 high at the largest breed; the stalls are 3.5 deep and 2.2 wide).
+
+**Barn approved, and all other buildings overnight (29 Dec, night, version 1, `barn_porch`):** "The barn is a yes. For the morning, keep working on all other building types. You are going good with the current building.md rules so keep that standard. I want to see a new version of every building type to review and approve for baking." (So for this night the wait for a yes between two buildings is lifted; each still needs its own yes before its final light.)

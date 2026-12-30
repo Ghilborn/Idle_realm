@@ -146,10 +146,10 @@ def own(S, i, x, z, way='S', tag=None, h=0.0, floor=0, scale=1.0, tint=None, wea
     (x0, x1), (z0, z1) = span(x, w), span(z, e)
     if floor == 0:                                          # nothing stands in the row of a front wall: what leans on it takes the row before
         shut = lambda cs: all(not (0 <= b < S.d and 0 <= a < S.w) or S.solid[b][a] != '.' for a, b in cs)
-        if z1 > 0 and shut([(a, z1) for a in range(x0, x1 + 1)]):
-            z0, z1 = (z0, z1 - 1) if z1 > z0 else (z0 - 1, z1 - 1)
-        if x1 > 0 and shut([(x1, b) for b in range(z0, z1 + 1)]):
+        if x1 > 0 and shut([(x1, b) for b in range(z0, z1 + 1)]) and not shut([(x1 - 1, b) for b in range(z0, z1 + 1)]):
             x0, x1 = (x0, x1 - 1) if x1 > x0 else (x0 - 1, x1 - 1)
+        if z1 > 0 and shut([(a, z1) for a in range(x0, x1 + 1)]) and not shut([(a, z1 - 1) for a in range(x0, x1 + 1)]):
+            z0, z1 = (z0, z1 - 1) if z1 > z0 else (z0 - 1, z1 - 1)
         z0, x0 = max(z0, 0), max(x0, 0)
         z1, x1 = max(z1, z0), max(x1, x0)
     tag = tag or TAGS.get(i) or ('table' if 'table' in i or i in ('home_desk', 'home_workbench', 'home_sideboard', 'arms_swords', 'arms_armour') else i.split('_', 1)[-1] if i.split('_')[0] in ('home', 'fine', 'sn', 'st', 'out', 'arms', 'fa', 'cr') else i)

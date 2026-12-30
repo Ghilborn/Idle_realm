@@ -76,7 +76,7 @@
      {"tag": "table", "cell": [6, 5], "size": [2, 2], "facing": "E"},
      {"tag": "table", "cell": [9, 5], "size": [1, 2], "facing": "E", "at": [9.05, 6.0]},
      {"tag": "table", "cell": [11, 5], "size": [1, 2], "facing": "E", "at": [11.05, 6.0]},
-     {"tag": "barrel", "cell": [10, 0], "size": [1, 1], "facing": "S", "at": [11.05, 0.75]},
+     {"tag": "barrel", "cell": [10, 0], "size": [1, 1], "facing": "S", "at": [11.95, 0.78]},
      {"tag": "crate", "cell": [11, 3], "size": [1, 1], "facing": "W", "at": [12.0, 3.35]},
      {"tag": "chest", "cell": [5, 7], "size": [1, 1], "facing": "E"},
      {"tag": "barrel", "cell": [5, 8], "size": [1, 1], "facing": "S"},

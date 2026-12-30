@@ -101,9 +101,8 @@ def outside_(S, g):
     sign(S, 'rangers_guild', 8.1, D, .15)
 
 
-def upstairs(S, g):
-    a, b = (1.0, .92, .76), (.94, .96, .78)
-    fl = g.attic(walls=(('x', 11, 0, 6, 3, a), ('z', 5, 0, 11, 8, b)), looks=(('z', 11.6, 17, a), ('x', 5.6, 13, b)), tint=(1.0, .94, .80))
+def bunks(S, fl):
+    """Bunks for the rangers in the gable, board walls between: cells 1-10, 6-11."""
     green, brown = (.50, .82, .46), (.92, .66, .42)
     with part('up_in_furniture'):
         # bunks for the rangers in the gable, board walls between
@@ -115,16 +114,30 @@ def upstairs(S, g):
                 beam((x, fl, 5.95 + i * .38), (x, fl + 1.35, 5.95 + i * .38), .05, .36, OAK, sag=0, up=(0, 0, 1))
             beam((x, fl + 1.37, 5.74), (x, fl + 1.37, 7.85), .10, .08, OAK.tinted(.8, .8, .8), sag=0)
         f.chest(S, (1, 8), 'S', fl, 1, (.12, -.20)), f.chest(S, (3, 8), 'S', fl, 1, (.10, -.20)), f.round_table(S, (5, 9), chairs='EWS', out=.92, h=fl, floor=1), own(S, 'home_t2_weapon_rack', 9.85, 6.42, 'S', h=fl, floor=1, tag='weapon_rack'), own(S, 'home_washstand', .85, 9.3, 'E', h=fl, floor=1, scale=.76), own(S, 'home_stove', 6.95, 6.55, 'S', h=fl, floor=1), own(S, 'home_t2_bow_table', 11.55, 8.6, 'W', h=fl, floor=1, tag='table'), f.settle(S, (8, 9), (1, 2), 'W', fl, 1, off=(.1, .0)), own(S, 'fine_crates', 1.35, 11.1, 'E', h=fl, floor=1, scale=.8)
-        # the captain's room
-        bed(S, (14, 0), (2, 2), 15.05, 1.32, tint=(.42, .66, .42), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 13.75, .64, h=fl, floor=1), own(S, 'home_wardrobe', 12.65, .66, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), f.chest(S, (15, 4), 'W', fl, 1, (.1, .1)), f.armchair(S, (13, 5), 'N', fl, 1, off=(.1, -.2), turn=-12)
+    with part('up_in_props'):
+        c.rug(5.5, 9.6, 2.6, 2.0, fl + .015, (.34, .42, .28), (.26, .22, .14)), c.candle(S, 5.5, fl + .82, 9.5, 28), place('mug_full', 5.8, fl + .82, 9.7), antlers(3.62, fl + 1.75, 5.77, s=.7), o.wall_lamp(S, 'z', 5.72, 7.2, fl + 1.5, 28)
+        lamp('B', (5.4, fl + 1.9, 9.0), 125, CANDLE, .8, note=False), lamp('B', (9.4, fl + 1.9, 8.4), 70, CANDLE, .8, note=False)
+
+
+def captain(S, fl, up=0):
+    """The captain's room: cells 12-15, 1-5 (up=1: one row less)."""
+    with part('up_in_furniture'):
+        bed(S, (14, 0), (2, 2), 15.05, 1.32, tint=(.42, .66, .42), by=(1.14, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 13.75, .64, h=fl, floor=1), own(S, 'home_wardrobe', 12.65, .66, h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.84), f.chest(S, (15, 4), 'W', fl, 1, (.1, .1 - up * .2)), f.armchair(S, (13, 5 - up), 'N', fl, 1, off=(.1, -.2), turn=-12)
+    with part('up_in_props'):
+        c.rug(14.4, 3.4 - up * .3, 2.0, 1.2, fl + .015, (.36, .44, .32), (.26, .22, .14)), c.candle(S, 13.75, fl + .6, .64, 26), o.wall_lamp(S, 'z', F, 13.75, fl + 1.65, 28), lamp('B', (14.2, fl + 1.9, 3.0), 115, CANDLE, .8, note=False)
+
+
+def landing(S, fl):
+    with part('up_in_furniture'):
         linen(S, (3, 0), 3.32, .58, fl, 1), own(S, 'home_map_table', 7.0, 2.65, 'S', h=fl, floor=1, scale=.92, tag='table'), f.stool(S, (7, 1), fl, 1), f.settle(S, (0, 4), (1, 1), 'E', fl, 1, off=(.25, -.3)), f.bookshelf(S, (9, 0), 'S', fl, 1, along=.1)
     with part('up_in_props'):
-        for x, z, w, d, tint, edge in ((5.5, 9.6, 2.6, 2.0, (.34, .42, .28), (.26, .22, .14)), (7.0, 2.8, 3.2, 2.0, (.48, .34, .24), (.28, .22, .14)), (14.4, 3.4, 2.0, 1.2, (.36, .44, .32), (.26, .22, .14))):
-            c.rug(x, z, w, d, fl + .015, tint, edge)
-        c.candle(S, 6.5, fl + .95, 2.55, 28), c.candle(S, 13.75, fl + .6, .64, 26), c.candle(S, 5.5, fl + .82, 9.5, 28), place('mug_full', 5.8, fl + .82, 9.7), antlers(7.2, fl + 1.55, F + .05, s=.9), antlers(3.62, fl + 1.75, 5.77, s=.7)
-        o.wall_lamp(S, 'z', F, 5.6, fl + 1.65, 28), o.wall_lamp(S, 'z', F, 13.75, fl + 1.65, 28), o.wall_lamp(S, 'z', 5.72, 7.2, fl + 1.5, 28), o.wall_lamp(S, 'x', F, 3.3, fl + 1.5, 26)
-        for x, z, power in ((5.4, 9.0, 125), (9.4, 8.4, 70), (6.6, 2.9, 115), (14.2, 3.0, 115)):
-            lamp('B', (x, fl + 1.9, z), power, CANDLE, .8, note=False)
+        c.rug(7.0, 2.8, 3.2, 2.0, fl + .015, (.48, .34, .24), (.28, .22, .14)), c.candle(S, 6.5, fl + .95, 2.55, 28), antlers(7.2, fl + 1.55, F + .05, s=.9), o.wall_lamp(S, 'z', F, 5.6, fl + 1.65, 28), o.wall_lamp(S, 'x', F, 3.3, fl + 1.5, 26), lamp('B', (6.6, fl + 1.9, 2.9), 115, CANDLE, .8, note=False)
+
+
+def upstairs(S, g):
+    a, b = (1.0, .92, .76), (.94, .96, .78)
+    fl = g.attic(walls=(('x', 11, 0, 6, 3, a), ('z', 5, 0, 11, 8, b)), looks=(('z', 11.6, 17, a), ('x', 5.6, 13, b)), tint=(1.0, .94, .80))
+    bunks(S, fl), captain(S, fl), landing(S, fl)
     S.room('bunk_room', (1, 6, 10, 11), floor=1), S.room('bedroom', (12, 1, 15, 5), floor=1)
 
 

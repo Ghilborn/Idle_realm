@@ -31,7 +31,7 @@ def shop(S):
         S.floors[0]['furniture'][-1]['staff'] = [6, 1]
         own(S, 'sn_shelf_jars', 5.98, .80, wear=OAK), own(S, 'sn_shelf_cloth', 7.04, .80, wear=OAK), own(S, 'sn_shelf_ropes', 8.10, .80, wear=OAK), own(S, 'sn_seeds', 9.10, .82, wear=OAK)
         own(S, 'home_produce_table', 7.05, 6.0, 'E', scale=(1.12, 1.04, 1.18)), own(S, 'home_clothes_table', 9.05, 6.0, 'E', scale=(1.12, 1.04, 1.18)), own(S, 'home_wood_table', 11.05, 6.0, 'E', scale=(1.02, 1.04, 1.18))
-        own(S, 'home_barrel_grain', 11.05, .75, scale=1.08), own(S, 'home_barrel_flour', 11.95, .78, scale=1.08), own(S, 'fine_crates', 12.0, 3.35, 'W', scale=.86)
+        S.north is not None or own(S, 'home_barrel_grain', 11.05, .75, scale=1.08), own(S, 'home_barrel_flour', 11.95, .78, scale=1.08), own(S, 'fine_crates', 12.0, 3.35, 'W', scale=.86)
         f.chest(S, (5, 7), 'E', 0, 0, (.35, .1)), f.barrel(S, (5, 8), at=(5.75, 8.75)), f.barrel(S, at=(6.45, 9.0), s=.9, plan=False)
         own(S, 'home_basket_fruit', 10.55, 8.95, 20, plan=False, scale=1.1), own(S, 'home_basket_greens', 11.25, 9.05, 60, plan=False, scale=1.1), own(S, 'home_basket_roots', 11.95, 8.85, 0, plan=False, scale=1.05), S.piece('basket', (11, 8), (1, 1), 'N')
     with part('in_props'):

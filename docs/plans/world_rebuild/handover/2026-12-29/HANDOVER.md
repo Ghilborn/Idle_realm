@@ -93,7 +93,7 @@ The owner now approves **one building at a time**, from one picture, in the fini
 
 Snow caps on mountains (S5-07), the six outdoor models, the low walls round opened buildings.
 
-## Rooms from sets (29 December, after the refusal; not yet approved, not pushed)
+## Rooms from sets (29 December, after the refusal; not yet approved; pushed on 29 December)
 
 - `scripts/world/settlement/room_sets.gd` (`RoomSets`): wall lines, straight rows of tables, counter closed by a turn and a gate, low things along the front. Called by `InteriorLayout._compose_room` when a room plan has `"sets"`.
 - What each room holds: `tools/world3d/furnish_sets.py` (laid over `furnish_types.py`; run `python tools/world3d/furnish_types.py`). `INSTEAD` turns small leftover rooms into the main room, `"merge"` joins rooms of one kind that touch (`InteriorLayout._merge_rooms`), `MORE` gives barns and stables an earth floor (`floor_earth`) and log walls (`finish: log`, only where the house is log).
@@ -102,7 +102,7 @@ Snow caps on mountains (S5-07), the six outdoor models, the low walls round open
 
 ## Added on 29 Dec, late morning
 
-- Everything after commit `ea53375d` is local on `w3-lights`, not pushed: the owner approves first. The review page asks for 29 buildings one by one (every floor), the hero's homes, gate, grotto, crypt, square at night, fishing, food, berries, and whether more buildings should have an upstairs.
+- (Pushed since, on 29 December at the owner's word; still not approved.) The review page asks for 29 buildings one by one (every floor), the hero's homes, gate, grotto, crypt, square at night, fishing, food, berries, and whether more buildings should have an upstairs.
 - Owner, 29 Dec: no iron fences inside (jail cells have stone walls, crypt rooms rubble; the railing round the crypt's stair pit is still iron); melee attack animations are out of the plan (hit sparks, dust and shake stay); the corrupted oasis is stopped (`origin/agent/effects-weather` also carries oasis work: ask before merging).
 - Rooms: plans in `tools/world3d/furnish_sets.py` (run `furnish_types.py`), laid out by `room_sets.gd`; `InteriorLayout._upper_wings` fills the wings upstairs; the tavern's plan is laid over its old one (`"after"`). `check_house.gd` allows 100000 triangles for a hall (the castle's upper floor needs 94000).
 - Crypt pieces: `tools/world3d/fine/tomb.py`, then `tools/world3d/pieces/crypt_fine_in.py`. Rooms draw 154-207 calls (goal 120), the hero's homes about 145 and 195-210 thousand triangles (goal 180): to be brought down with the speed work at the end.
@@ -118,7 +118,7 @@ It is the finished set `tavern_hearth` (`assets/world3d/sets/`, script `tools/wo
 
 Idea: each refused building gets a drawn ground plan of a fixed size in `data/world3d/sets/<id>.json` like a finished set, but with `"kit": true`: `SetCatalogue.layout_of` answers for the rooms, `SetLayer` lets `KitHouse` draw it. One drawing is written as text and turned into the json by a tool (`tools/world3d/plans/`). North and west walls are the tall ones, so furniture stands along those; rooms at the front only get a low wall. The door on the other side ("back") uses the same drawing with the other door. The review pictures of 29 Dec morning showed taverns from the generator; in the towns of layout 9 the tavern is `tavern_hearth`.
 
-## Second round, 29 December midday (local commits, not pushed, waiting for the owner)
+## Second round, 29 December midday (pushed on 29 December, waiting for the owner)
 
 - All rooms are drawn by hand in `tools/world3d/plans/book.py` (27 buildings, nine with a second floor; `draw.py` writes and checks them). See them: `check_house.gd -- --type=<id>_drawn --seeds=0`.
 - New pieces: `tools/world3d/fine/trades.py` (tile show_a, layer 14 of models_home): tables with bows, wooden arms, clothes; chains, stocks, cell bars and gate, stage, rail fence. Big barn doors in `pieces/home_in.py`.

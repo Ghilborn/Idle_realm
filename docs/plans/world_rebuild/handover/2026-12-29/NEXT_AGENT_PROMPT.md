@@ -28,11 +28,11 @@ Rules:
 
 Usage: work until my weekly usage is at 98%, then stop and update the project plan, the task board, the hand-over and this prompt for the next agent.
 
-Where it stands: two tavern shapes (gable and corner) and the three castles are approved, with their final light. The hearth and garden taverns are in use at my word, but I still owe a yes or no on their last pictures: send me the garden one, then ask. New cities pick one of the three castles. Spells, weather and the swamp cave are in the game. The corrupted oasis is on hold: don't work on it. All of it was pushed to world3d on 29 December at my word, without the project check. It also holds rooms I have not approved: being on GitHub is not my yes. From now on ask me again before you push new art.
+Where it stands: two tavern shapes (gable and corner) and the three castles are approved, with their final light. The hearth and garden taverns are in use at my word, but I still owe a yes or no on their last pictures: send me the garden one, then ask. New cities pick one of the three castles. Spells, weather and the swamp cave are in the game. The corrupted oasis is on hold: don't work on it. All of it was pushed to world3d on 29 December at my word, and main is merged in (weapon tiers, the hero's walk and run, raw palm and mushroom models that nothing uses yet). The full project check has not run on it. It also holds rooms I have not approved: being on GitHub is not my yes. From now on ask me again before you push new art.
 
 Start like this:
 1. Tell me in a few lines what you found and whether it matches the hand-over.
-2. Work through "Left on the castles" in the hand-over. The look I approved must not change.
+2. Work through "Left on the castles" in the hand-over. The look I approved must not change. Look at castle_stepped and castle_towers standing in a running city: only castle_court has been seen there.
 3. Ask me which building is next (BUILDINGS.md part 11 lists them with my words). Take its pieces from the catalogue first: docs/plans/world_rebuild/assets/INTERIOR.md. Every new asset made for a building is added to it.
 The town, game and phone tests come together at the very end.
 ```

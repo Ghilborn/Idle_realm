@@ -98,7 +98,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - | given back: Left as noted |
 | [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | Weight 28 Dec, 12 city views of seed 7 at noon, Medium: 94,000 to 205,000 triangles, 78 to 126 draws. Over the |
 | [x] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | coordinator | done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pi |
-| [ ] | S3-13 | Villages, farmland and lanes **ready** | L | S3-04, S2-14, S1-23 | - | given back: Left: a fresh critic's look and the budget |
+| [ ] | S3-13 | Villages, farmland and lanes **ready** | L | S3-04, S2-14, S1-23 | - | tavern guests at tables (DinerPose), boards and lanterns off the road: in and approved by the owner 2026-12-30 (`--only=villages`). Left: the budget (a full tavern: 218,000 triangles, 168 draws at Medium) |
 | [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes  |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: Waits for the owner, 29 Dec |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - | given back: Left as noted |
@@ -149,11 +149,11 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-03 | The swamp as a signature place (owner approves) | M | S5-02 | - |  |
 | [ ] | S5-04 | Desert: dunes and wind | L | S4-14 | - |  |
 | [ ] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | - |  |
-| [ ] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | - |  |
+| [ ] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | - | in and approved by the owner 2026-12-30 (DesertShapes, `--only=desert`; `--desertshapes=0` = off); no stairs outside (their word); not tried on a phone |
 | [ ] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - |  |
 | [ ] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | - |  |
 | [ ] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - |  |
-| [ ] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | - |  |
+| [ ] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | - | the trades are in and approved by the owner 2026-12-30 (types in data/world3d/desert_shapes.json); not tried on a phone |
 | [ ] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-31, S5-32, S5-33, S5-34 | - |  |
 | [ ] | S5-06 | Beach and surf | L | S4-14 | - |  |
 | [ ] | S5-07 | Mountains | XL | S4-14, S4-08 | - |  |
@@ -165,7 +165,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-13 | Bog cave and swamp grotto | L | S5-10, S5-02 | - |  |
 | [ ] | S5-14 | The corrupted oasis below | L | S5-10, S5-05 | - |  |
 | [ ] | S5-15 | Graveyards | L | S4-14, S1-23 | - |  |
-| [ ] | S5-16 | Forts, camps and small places | L | S5-15, S3-09 | - |  |
+| [ ] | S5-16 | Forts, camps and small places | L | S5-15, S3-09 | - | bandit camps are in and approved by the owner 2026-12-30 (`--only=camp`; `--camps=0` = off); forts are over the budget, the small places are open |
 | [ ] | S5-17 | The hero's fields | M | S4-04, S4-14 | - |  |
 | [ ] | S5-18 | The hero's land | M | S5-17 | - |  |
 | [ ] | S5-19 | Furniture you can buy | L | S1-23, S4-14 | - |  |
@@ -174,7 +174,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-22 | Blows and spells | L | S4-14 | - |  |
 | [ ] | S5-23 | The hero's own light and traces | M | S4-14 | - | prints, hoof prints, dust and wet feet are in and approved by the owner 2026-12-30 (HeroFx, `--only=traces`); not tried on a phone |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
-| [ ] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | - |  |
+| [ ] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | - | in and approved by the owner 2026-12-30: no zoom, no photo button (their word), starts after 40 s (WatchMode, `--only=watch`); heat and battery of a phone not measured |
 | [ ] | S5-26 | Older phones and the size of the game | L | S4-14 | - |  |
 | [ ] | S5-27 | The old art leaves (owner approves) | L | S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24 | - |  |
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |

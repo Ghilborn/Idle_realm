@@ -284,7 +284,15 @@ The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A s
 
 ## 11. What is still to be made
 
-**State, 30 December, midday:** all 35 waiting buildings are at version 2 on the owner's review page (their answers are in the page's `answers`, ids `<set>-v2`). FIT, REACH and GATE pass for all 35 (front plan). Not done for them: final light, back plans (only the stables have one, not looked at yet), engine pictures, catalogue rows of their new pieces. Buildings already approved and baked still show pets, the small wagon and old weapons until they are baked again: tavern_corner, tavern_gable, farmhouse_yard, barn_porch, castle_stepped, castle_towers, villa_terrace.
+**State, 30 December, evening:** the owner answers on the review page (collection `answers`, ids `<set>-v<version>`).
+
+- **Approved, wait only for final light, engine pictures and the finishing of part 10:** stables_yard, stables_long, warehouse_hoist, larder_stall, barrack_yard, light_temple, open_pit, board_shack, sack_store, tool_shed, barn_long, barn_corner, trader_yard, fish_hatch, jail_block, arrow_lodge, brew_gable, garden_villa, hill_manor, lane_house, star_library, store_wares, bow_gable, cloth_gable, coin_house, dance_hall, heal_house, quill_house, smithy_hatch, timber_yard; the hero's homes (home_cottage, home_log_cabin, home_stone_house, home_villa, home_tower, home_keep: light only, no other shapes).
+- **Open again after a No:** ship_slip, sword_hall (version 4), stables_tee, farmhouse_long, farmhouse_corner (version 2).
+- **Two new shapes for every approved type**, version 1, each needs its own yes: `<type>_long`, `_corner`, `_tee`, `_hall`, `_west`, `_court` (49 of them). Still to make once their first building is approved: shipwright, warriors' guild.
+- FIT, REACH and GATE pass for all of these, from both sides. All have a back plan in the script; nobody has looked at pictures of the back.
+- **No third storey outside** (the owner): `setkit/again.py` gives every house its knee wall of .35 and a roof that starts there, `setkit/eaves.py` moves or lowers what stands under the slope. Never pass `upper=` to a `House`. With the gable to the street over the whole width (`ZB=0`) the stair climbs along the north wall.
+- `k.moved()` takes the rooms along with the furniture: a finished building's rooms can be set down in another shell, whole cells only.
+- Buildings already approved and baked still show pets, the small wagon and old weapons until they are baked again: farmhouse_yard, barn_porch, tavern_corner, tavern_gable, castle_stepped, castle_towers, villa_terrace.
 
 State of 29 December 2026. The words are the owner's.
 

@@ -2636,12 +2636,16 @@
    [
     "2026-12-31 06:26",
     "a part is approved and in, commit 313fde95: \"Soften and push\". LEFT: rivers that reach the sea (none does), lakes. In: rivers with waterfalls out of hills and mountains (--brooks=0 = off), ponds and the open sea"
+   ],
+   [
+    "2026-12-31 19:40",
+    "a part is approved and in, commit 3c187caf: \"Approved: 5. Mountain start 2, 6. Along the river 1\". LEFT: wide rivers that reach the sea (approved but for one mouth; crossed at shallows only), livelier ripples round the hero, lakes"
    ]
   ],
   "part": {
-   "commit": "313fde95",
-   "words": "Soften and push",
-   "left": "rivers that reach the sea (none does), lakes. In: rivers with waterfalls out of hills and mountains (--brooks=0 = off), ponds and the open sea"
+   "commit": "3c187caf",
+   "words": "Approved: 5. Mountain start 2, 6. Along the river 1",
+   "left": "wide rivers that reach the sea (approved but for one mouth; crossed at shallows only), livelier ripples round the hero, lakes"
   }
  },
  "S4-08": {

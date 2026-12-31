@@ -33,7 +33,7 @@ def rooms(S):
 
 def make(plan, preview):
     S = Set('shack_long', W, D, 1, seed=251, storey=2.3, height=5.8, types=['shack'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [2.6, 1.9, 2.6], [4.3, .7, 2.9]
     g = House(S, W, D, north=2.5, H=2.3, roof='thatch', tint=M.thatch.tinted(.80, .66, .52), wall='log', gable='boards', pitch=.88, door=(2.5, 'main'), shutter=(.42, .46, .40))
     g.wall('x', 5, 0, 4, 3, look='panel', tint=(.92, .80, .68))

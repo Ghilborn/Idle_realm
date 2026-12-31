@@ -35,7 +35,7 @@ Run the last three lines again in every new shell, or put them in front of each 
 
 **On a PC of your own:** a git worktree or clone of `world3d`, Blender 5.3, Godot 4.7.2, a Python with Pillow. Set `BLENDER` and `GODOT` if they are not where `bake.py` looks. Import the project once (`"$GODOT" --headless --path . --import`), then `setup`.
 
-**Not on the owner's PC:** the building agent bakes there already. One bake at a time on a machine; `bake.py` refuses a second one.
+**Not on the owner's PC:** the building agent bakes there already. One bake at a time on a machine; `bake.py` refuses a second one. Two helpers in one cloud session share its machine and gain nothing.
 
 ## 3. Claim and mark done: the board
 
@@ -76,7 +76,7 @@ Not allowed: looking at logs in between, `sleep 60` loops, a scheduled check eve
 `build/bake/<building>.jpg` shows the approved picture on the left, and on the right what was baked: outside by day, ground floor at night, upstairs at night, and Blender's own night picture. Look at every sheet. It is right when:
 
 - the house, its rooms and its furniture are the ones of the approved picture (the camera and the surroundings differ, that is fine);
-- by day the windows are dark and the walls lit by the sun; a fire may burn;
+- by day the windows are dark and the walls lit by the sun; a fire may burn (the approved picture shows lit windows by day: that was only its preview);
 - at night the lamps light their rooms warm; nothing glows without a lamp, no room is all black (a corner or a dark roof space may be);
 - no black or white patches, no stripes, no stains on walls and roof, no thin lines of light along the edges, no missing wall, roof or furniture;
 - outside at night the house is dark except windows, lanterns and what they light.
@@ -114,16 +114,17 @@ The batch stops at trouble and says what. After a repair: `python tools/world3d/
 | `stopped after 180 minutes`, or Blender vanished without a word | Out of memory, or something heavy ran beside it | Close other programs, bake again. 16 GB of memory is enough for one bake |
 | `Godot could not import it` | Godot stumbles at times, or a file from before is in the way | It was tried twice. Run `"$GODOT" --headless --path . --import` alone and read its errors; if they name another file, mend or restore that (`git checkout -- <file>`), then bake again |
 | `MAX_MESH_SURFACES` | A part with more than 256 tints | `one_surface.py` mends it inside the bake; if it still comes, `block` |
-| `NOT CLEANED` | The step that takes room light off the outside found nothing to work on | Bake again; twice the same: look at the sheet. Fine at night from outside: finish by hand is not possible, so `block` and say what you see |
+| `NOT CLEANED` | The step that takes room light off the outside found nothing to work on | Bake again; twice the same: look at the sheet. If it is dark at night from outside, `note` that, and `block` it: the building agent finishes it |
 | Orange specks or lines on roof or gable at night | The same step was skipped | Only the open pits (`open_pit`, `pit_lane`, `pit_sunken`) go without it: their fire burns outside |
 | `NO SUN IN THE ROOMS` | The step that gives rooms their daylight failed | Read `build/world3d/<building>/room_sun.log`, bake again |
 | Windows glow by day | A lamp of the windows' group is marked `always` | Mended for all buildings on 31 December (`setkit/core.py`). Seen again: `update`, bake again |
 | Black patches where two walls cross | Two faces in the same plane | Compare with the approved picture. There too: leave it. New: `block` |
+| One bright dot of a few pixels at an outer corner of the opened house | Floor light at the cut edge (`farmhouse_yard` has one) | Leave it, name it in `--looked` |
 | All black, or one flat colour | An `.import` file is missing or wrong, or Godot had not taken the picture in | Delete the building's `.import` files, bake again |
 | `the gate says: ...` in the batch's last lines | A rule the building has never broken before | Look at that spot in the sheet. Looks right: say so in `--looked`. `finish` asks the gate again without the bake; if it still refuses, `block` with the line |
 | Gate lines about barrels, booths, triangles of the garden tavern, shelf or throne light of the castles | The owner approved them like that | Nothing; `KNOWN` in `bake.py` names them |
 | `a picture from the game is missing` | No graphics driver, or the test scene was too slow | `build/bake/log/<building>_day.log`. In the cloud: `tools/world3d/cloud/setup.sh art` again |
-| `lacks ..._back.glb` | The building has two sides and only one was baked | Bake it again without `--plan` |
+| `lacks ..._back.glb` | The building has two sides and only one was baked | Bake it again: `bake.py batch --as NAME --task S6-...` bakes both |
 | `TESTS FAILED` | Your building, or something others pushed | The log names the test and the building. Not yours: `update`, `finish` again. Still there: `note` it and tell the coordinator; nothing was pushed |
 | `the kit's numbers are fresh` fails | Somebody changed pieces of the building kit | `update`. Still there: tell the coordinator |
 | `Somebody changed these on GitHub since you fetched` | The building's script was mended meanwhile | `update`, then bake it again: your light is of the old one |
@@ -140,7 +141,7 @@ A fault in a script that many buildings share (`tools/world3d/setkit/`, `bake_se
 
 - **Who.** One helper for each cloud machine, `art` kind, at most seven at once. A light model is enough: the work is five commands and looking at pictures. The building agent bakes on the owner's PC, as `buildings`, from the same list and by the same rules.
 - **How many.** `board.py list --stage 6 --state open`. Four cores: reckon with an hour for a building with one side until the first helper has measured it (their note on the board says the minutes).
-- **Start one helper first.** When its first `finish` has gone through, start the others. The first bake in the cloud is the real test: the building agent has tried the steps on the owner's PC only.
+- **Start one helper first.** When its first `finish` has gone through, start the others. The first bake in the cloud is the real test: the building agent has tried the steps on the owner's PC only. That a fresh copy of the branch holds every file a building needs was tried with four buildings (their data came out the same to the letter).
 - **No polling here either.** A helper reports at the end. Look at the board when one reports, not in between.
 - **Left behind:** `board.py stale --hours 8` shows claims without a word for that long; ask, then `release`.
 - **Faults:** blocked tasks go to the building agent through the owner. Don't change scripts of buildings.

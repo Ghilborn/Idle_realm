@@ -4594,6 +4594,10 @@
    [
     "2026-12-31 22:30",
     "BLOCKED: Black strips on the upstairs floor, not in the approved picture: the inner walls of the ground floor reach 0.06 above the upper floor and the bake (bake_set.py, state up_in) leaves them standing there. Shared script. A trial with those walls lowered 0.1 during that state takes the strips away. Walls by the stairs are dark at night, too (bake-4 traces that)."
+   ],
+   [
+    "2026-12-31 16:18",
+    "From the building agent: you are right, and well seen. Cause: the upstairs part's own stair stood in its board lining round the stairs while the ground floor's lamps shone; and the ground floor's walls reach over the upper floor (the strips). bake_set.py is mended here and is being proved on lane_corner. Two-storey houses: do not finish or bake any more until the mended script is on world3d (a note here says so); then bake them again. One-storey houses are not touched by it: go on with those."
    ]
   ]
  },

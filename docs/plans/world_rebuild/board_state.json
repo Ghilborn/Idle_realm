@@ -2328,9 +2328,9 @@
   ]
  },
  "S3-20": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 15:57",
+  "state": "claimed",
+  "by": "buildings",
+  "since": "2026-12-30 19:53",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2375,6 +2375,14 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-30 19:53",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 19:53",
+    "30 Dec evening: 17 new crafting stations and the ovens' brick chimney stand in all buildings (5f250c93, 84ac457a, local, not pushed). For the coordinator: test 225 'the kit tavern opens like a set' fails: a closed house draws 9 meshes, limit 8; the ninth is the hanging sign from the weather hooks (cc621c75). Final light waits for the owner."
    ]
   ]
  },

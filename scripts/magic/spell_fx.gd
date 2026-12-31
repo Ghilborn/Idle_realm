@@ -22,11 +22,19 @@ const GROUND_FX := ["void_telegraph", "cursed_mire", "crimson_slash_telegraph", 
 const ISO_CELL_RX := 45.254834
 const ISO_CELL_RY := 22.627417
 
+## These have pictures only in the 3D world (CombatFx.SHOWS); without it an old one stands for them.
+const FLAT := {"gas": "cloud", "cure": "heal"}
+
 static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: Color) -> SpellFx:
 	if parent == null or FloatingText.muted:
 		return null
 	if CombatFx.cast(kind, from, to, color):
 		return null
+	if FLAT.has(kind):
+		if kind == "gas":
+			from = to[0]
+			to = [to[-1]]
+		kind = FLAT[kind]
 	from.y -= Walker.lift_at(parent, from)
 	to = to.map(func(at: Variant) -> Variant: return (at as Vector2) - Vector2(0.0, Walker.lift_at(parent, at)) if at is Vector2 else at)
 	var f := SpellFx.new()

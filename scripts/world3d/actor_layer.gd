@@ -248,6 +248,7 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 	var up := Iso3D.up_of_px(-(n as Walker).visual.position.y - (n as Walker).over) if n is Walker else 0.0  # (raised ground, a pier, a boat; sunk while wading)
 	var nudge := Vector2.ZERO
 	if n == hero and a.body != null:
+		_spell_pose(a, delta)
 		_dress_hero(a)
 		_ashore = _ashore.move_toward(_from_water(), delta * 60.0)
 		nudge = hero._work_nudge + _ashore
@@ -339,6 +340,35 @@ func _floor_of(w: Walker, p: Vector3) -> float:
 	return p.y - Iso3D.up_of_px(w.lift())
 
 
+const DRAWN := 0.70  # in the clip of a cast: hands drawn back to the shoulder ...
+const THROWN := 0.97  # ... and flung out: the spell leaves here
+const AFTER := 0.45  # seconds the hands stay out
+const RISES := [2.55, 3.12, 1.5]  # then he gets up: this part of the clip, so much faster
+var _casts := false
+var _cast_at := -1.0  # where in the clip he is
+var _cast_out := 9.0  # seconds since a spell left
+
+
+## While he speaks a spell his hands draw back, wait, and fling it out in the moment it leaves, however long its words are.
+func _spell_pose(a: Actor3D, delta: float) -> void:
+	var left := hero.cast_left() if a.horse == null and not a.lying else -1.0
+	if left >= 0.0:
+		if _cast_at < 0.0:
+			_cast_at = 0.0
+		_cast_at = maxf(move_toward(_cast_at, DRAWN, delta * (1.0 if _cast_at < DRAWN else 1.8)), THROWN - left)
+		_cast_out = 0.0
+	elif _cast_at >= 0.0:
+		_cast_out += delta
+		_cast_at += delta
+		if _cast_out > AFTER:
+			_cast_at = RISES[0] + (_cast_out - AFTER) * RISES[2]
+		if _cast_at > RISES[1] or hero.state == Walker.State.WALKING:
+			_cast_at = -1.0
+	_casts = _cast_at >= 0.0
+	if _casts and a.body != null and a.body._current_kind == "cast":
+		a.body._anim_player.seek(_cast_at, true)
+
+
 func _dress_hero(a: Actor3D) -> void:
 	var look := [hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, hero._held_tool]
 	if look != _dressed:
@@ -350,7 +380,10 @@ func _dress_hero(a: Actor3D) -> void:
 	var walks := hero.state == Walker.State.WALKING
 	if a.horse != null:
 		a.horse.play("run" if walks else "stand")
-	a.play("stance" if a.horse != null or a.lying else (_gait(a, hero._walk_anim()) if walks else (hero._work_anim if hero.state == Walker.State.WORKING else "stance")))
+	if _casts:
+		a.play("cast")
+	else:
+		a.play("stance" if a.horse != null or a.lying else (_gait(a, hero._walk_anim()) if walks else (hero._work_anim if hero.state == Walker.State.WORKING else "stance")))
 	var flat := hero._hero3d  # the live picture of the 2D view: no longer drawn, but it still says where a torch or a rod ends (held_point)
 	if flat != null and flat._built and flat._sprite.visible:
 		flat._sprite.visible = false

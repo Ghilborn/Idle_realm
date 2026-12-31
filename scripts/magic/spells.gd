@@ -168,6 +168,11 @@ static func at_magery(id: String, key: String, magery: float) -> Variant:
 	return lerpf(float(base), float(top), t)
 
 
+## How long what is flung at a foe takes over `cells`, in seconds: the ball of gas takes hold when its picture arrives (poison_gas.gd flies as fast).
+static func flight(kind: String, cells: float) -> float:
+	return clampf(cells / 7.0, 0.25, 0.65) if kind == "gas" else 0.35
+
+
 ## What an attack spell is worth now (expected damage): instant hits, damage over time, a nova
 ## on `around` foes, a wall that burns the foe for a few seconds.
 static func expected_damage(id: String, magery: float, intelligence: float, around: int) -> float:

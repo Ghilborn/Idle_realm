@@ -3420,6 +3420,17 @@ var tp_used := 0
 var bookmarks: Array = []  # [{name, cell: [x, y]}]: places the hero can teleport to
 var _special_cd := 0.0
 var _casting: Dictionary = {}  # a spell being spoken: {id, target, left}
+
+
+## Seconds until the spell being spoken leaves his hands; -1: he speaks none, or one that he does not gather in his hands yet.
+func cast_left() -> float:
+	if not _casting.is_empty():
+		return maxf(float(_casting["left"]), 0.0) if CombatFx.gathers(String(_casting["id"])) else -1.0
+	if state == State.WORKING and bool(plan.get("cast_started", false)) and CombatFx.gathers(String(plan.get("spell", ""))):
+		return maxf(_work_left, 0.0)
+	return -1.0
+
+
 var _meditate_acc := 0.0
 var _pending: Array = []  # spells and special attacks in flight: {t, hits: [{m, dmg, stun}]}
 ## A wrestler's hold or takedown braces the hero: blows land at GUARD_DAMAGE for a few seconds.
@@ -3520,6 +3531,7 @@ func _begin_cast(id: String, target: Monster) -> void:
 	_mana = mana() - Spells.mana_cost(id, skills.value("magery")) * (1.0 - float(book["mana"])) * spend
 	var secs := Spells.cast_seconds(id, skills.value("arcane_lore")) * (1.0 - float(book["cast"]))
 	_casting = {"id": id, "target": target, "left": secs}
+	CombatFx.charge(id, secs)
 	skills.use("arcane_lore", secs, _rng)
 	Speech.say(self, String(s["words"]), Color(String(s["color"])).lightened(0.45), secs)
 
@@ -3535,6 +3547,7 @@ func _begin_heal_cast() -> void:
 	var spend := Spells.fizzle_mana_share() if _cast_fizzled else 1.0
 	_mana = mana() - Spells.mana_cost(id, skills.value("magery")) * spend
 	plan["cast_started"] = true
+	CombatFx.charge(id, float(plan.get("work", 1.2)))
 	Speech.say(self, String(Spells.spell(id).get("words", "")), Color("bfffc0"), float(plan.get("work", 1.2)))
 
 
@@ -3596,7 +3609,7 @@ func _cast(id: String, target: Monster) -> void:
 		spots.append(m.position)
 	var kind := String(s["fx"])
 	SpellFx.spawn(_world, kind, position, spots, Color(String(s["color"])))
-	var delay: float = {"bolt": 0.45, "strike": 0.25, "pillar": 0.3, "chain": 0.2}.get(kind, 0.2)
+	var delay: float = {"bolt": 0.45, "strike": 0.25, "pillar": 0.3, "chain": 0.12}.get(kind, 0.2)
 	_pending.append({"t": delay, "hits": hits})
 	FloatingText.spawn(_world, position, String(s["name"]), Color(String(s["color"])).lightened(0.3))
 	_stats_updated()
@@ -5679,7 +5692,7 @@ func _cast_special(id: String, target: Monster) -> void:
 			SpellFx.spawn(_world, "heal", position, [], color)
 			FloatingText.spawn(_world, position, "+%d" % roundi(hp - before), Color("7ee07a"))
 		"cure":
-			SpellFx.spawn(_world, "heal", position, [], color)
+			SpellFx.spawn(_world, "cure", position, [], color)
 		"armor":
 			_armor_dr = float(Spells.at_magery(id, "dr", magery))
 			var secs := float(Spells.at_magery(id, "seconds", magery))
@@ -5711,8 +5724,12 @@ func _cast_special(id: String, target: Monster) -> void:
 			else:
 				dps = float(Spells.at_magery(id, "dps", magery)) * boost * (1.0 + float(Spells.data()["damage_per_int"]) * intel)
 			var dot_kind := "hex" if Spells.kind_of(id) == "hex" else "poison"
-			_pending.append({"t": 0.35, "hits": [{"m": target, "dmg": 0, "dot": [dps, secs, dot_kind], "disarm": float(s.get("weaken", 0.0))}]})
-			SpellFx.spawn(_world, "cloud", target.position, [secs], color)
+			var fx := String(s.get("fx", "cloud"))
+			_pending.append({"t": Spells.flight(fx, Vector2(target.cell - cell).length()), "hits": [{"m": target, "dmg": 0, "dot": [dps, secs, dot_kind], "disarm": float(s.get("weaken", 0.0))}]})
+			if fx == "gas":
+				SpellFx.spawn(_world, "gas", position, [target.position, target, secs], color)
+			else:
+				SpellFx.spawn(_world, "cloud", target.position, [secs], color)
 		"nova":
 			var r := float(Spells.at_magery(id, "radius", magery))
 			var dr: Array = Spells.damage_range(id, magery, intel)

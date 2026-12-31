@@ -234,6 +234,9 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	HouseShapes.lay(self)
 	DesertShapes.lay(self)
 	spawn_cell = _clear_spawn(settlement.spawn_cell())
+	if not is_village and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
+		_make_stage()
+		TownMarket.lay(self)
 	_make_people()
 	piers()  # (made now: the drawing asks from worker threads)
 
@@ -1303,7 +1306,10 @@ func _furnish_tavern(b: Dictionary) -> void:
 ## Fountains, wells, gallows and market stalls (blocking every cell of their footprint), and
 ## hitching posts beside the main streets.
 func _add_landmarks() -> void:
+	var market_day := not is_village and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS  # (TownMarket sets the stalls)
 	for lm in layout.landmarks:
+		if market_day and lm.type == "market_stall":
+			continue
 		var r := Rect2i(Rect2i(lm.rect).position + origin, Rect2i(lm.rect).size)
 		var kind := String(lm.type)
 		if kind == "market_stall":
@@ -1327,6 +1333,107 @@ func _add_landmarks() -> void:
 		props.append({"cell": Vector2i(hp.cell) + origin, "kind": "hitching_post"})
 	if is_village and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:
 		_make_green()
+
+
+## Where the minstrel of a new city sits and plays: a crate on a rug in the market square, a stroll from the fountain, facing the camera, with bare paving before it for those
+## who stop to listen, nothing tall in the way, and out of the way of the streets. {} without room. Always under a light (the owner, 30 December): `lamp` is the kerb of a
+## flower bed at their side, where StreetLamps sets a lamppost for them; without such a bed one of the evening's fires is near.
+var stage := {}
+var market: Array[Dictionary] = []  # the stalls of a new city (TownMarket)
+
+const STAGE_AHEAD := [Vector2i(3, 0), Vector2i(0, 3), Vector2i(4, 2), Vector2i(2, 4)]  # where they stand and listen
+
+
+func _make_stage() -> void:
+	var r := Rect2i(layout.market_rect.position + origin, layout.market_rect.size)
+	var stalls: Array[Vector2i] = []
+	var well := r.get_center()
+	for p: Dictionary in props:
+		if r.has_point(p["cell"]):
+			stalls.append(p["cell"])
+			if String(p["kind"]) == "fountain":
+				well = p["cell"]
+	var lanes := {}
+	for st: Dictionary in layout.streets:
+		for c: Vector2i in st.get("path", []):
+			if r.grow(3).has_point(c + origin):
+				lanes[c + origin] = true
+	var fires: Array[Vector2i] = []  # (the strong lights of the evening, LightPlan)
+	for l: Dictionary in layout.lights:
+		if int(l.rank) == 2:
+			fires.append(Vector2i(l.get("stand", l.cell)) + origin)
+	var best := NO_CELL
+	var light := NO_CELL
+	var most := -INF
+	var inner := r.grow(-3)
+	for y in range(inner.position.y, inner.end.y):
+		for x in range(inner.position.x, inner.end.x):
+			var c := Vector2i(x, y)
+			if not _bare(Rect2i(c - Vector2i.ONE, Vector2i(4, 4))) or STAGE_AHEAD.any(func(d: Vector2i) -> bool: return not _bare(Rect2i(c + d, Vector2i.ONE))):
+				continue
+			if maxi(absi(c.x - spawn_cell.x), absi(c.y - spawn_cell.y)) < 4:
+				continue
+			var by: float = fires.reduce(func(least: float, f: Vector2i) -> float: return minf(least, Vector2(f - c).length()), INF)
+			if by < 2.0:
+				continue
+			var lamp := _kerb_beside(c)
+			var s := -absf(Vector2(c).distance_to(Vector2(well)) - 7.0) - (clampf(by - 2.5, 0.0, 6.0) * 4.0 + 2.0 if lamp == NO_CELL else 0.0)
+			for p in stalls:
+				var d := p - c
+				if d.x + d.y > 0 and d.x + d.y < 12 and absi(d.x - d.y) < 5:  # (it would stand before them)
+					s -= 6.0
+				elif Vector2(d).length() < 6.0:
+					s -= 4.0
+			for k in range(2, 14):  # a house between them and the camera
+				var row: Array = [-1, 0, 1, 2].filter(func(w: int) -> bool: return _kind(c + Vector2i(k + w, k - w)) in [Kind.BUILDING, Kind.FLOOR, Kind.WALL])
+				if not row.is_empty():
+					s -= float(15 - k) * 1.2
+					break
+			for y2 in range(-1, 3):
+				for x2 in range(-1, 3):
+					s -= float(lanes.has(c + Vector2i(x2, y2)))
+			for k in range(2, 5):  # trees or flowers behind them
+				s += 1.0 if is_island(c - Vector2i(k, k)) else 0.0
+			if s > most:
+				most = s
+				best = c
+				light = lamp
+	if best == NO_CELL:
+		return
+	stage = {"cell": best, "lamp": light, "from": best + Vector2i(0, -1), "face": Vector2(best + Vector2i.ONE)}  # (the face as Vector2: it is not a walkable cell)
+	props.append({"cell": best, "kind": "minstrel", "turn": 45.0})
+	for c: Vector2i in [best, best + Vector2i(1, 0), best + Vector2i(0, 1), best + Vector2i.ONE]:
+		_set_kind(c, Kind.PROP)
+		paved_props[c] = true
+
+
+## The cell of a flower bed's rim beside somebody who sits at `c` and looks to the camera: left or right of them or a little before them, two or three cells off.
+func _kerb_beside(c: Vector2i) -> Vector2i:
+	var best := NO_CELL
+	var most := 0.0
+	for y in range(-3, 5):
+		for x in range(-3, 5):
+			var d := Vector2(x, y) - Vector2(0.3, 0.3)
+			var before := (d.x + d.y) * 0.7071
+			if before < -0.6 or before > 2.0 or d.length() < 1.7 or d.length() > 3.3 or absf(d.x - d.y) * 0.7071 < 1.4 or not is_island(c + Vector2i(x, y)):
+				continue
+			if [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].all(func(o: Vector2i) -> bool: return is_island(c + Vector2i(x, y) + o)):
+				continue
+			var s := 9.0 - absf(before - 0.7) - d.length()
+			if s > most:
+				most = s
+				best = c + Vector2i(x, y)
+	return best
+
+
+## Is all of this level open paving, with nothing on it?
+func _bare(r: Rect2i) -> bool:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var c := Vector2i(x, y)
+			if _kind(c) != Kind.PLAZA or is_island(c) or layout.height[_li(c)] != layout.height[_li(r.position)]:
+				return false
+	return true
 
 
 ## A new village's square is bare earth (the owner, 28 December; the wheels that crossed it: VillageTracks). What stands there stands beside it, on the grass at its rim, never
@@ -1996,6 +2103,10 @@ func _make_people() -> void:
 	_assign_routines()
 	if is_village:
 		_protect_villager_spots()
+	else:
+		if not stage.is_empty():
+			_add_minstrel(names, names_f)
+		TownMarket.people(self)
 
 
 ## Who works in a new village's tavern has a place there instead of strolling about at the door: the innkeeper behind the bar, the cook at the pot, the barmaid from table to table.
@@ -2033,6 +2144,23 @@ func _wait_at_tables(routine: Dictionary, b: Dictionary) -> void:
 					routine["work_face"].append(Vector2(s["face"]))
 	routine["serves"] = true
 	routine["still"] = true  # (no strolls between)
+
+
+## They come last and roll no dice, so everybody else keeps their name, look and day.
+func _add_minstrel(names: Array, names_f: Array) -> void:
+	var h := hash([seed_for_looks(), "minstrel"])
+	var female := posmod(h, 2) == 1 and not names_f.is_empty()
+	var pool := names_f if female else names
+	var rc := roles_data()
+	var routine := {"shift": "hours", "hours": rc.get("minstrel_hours", [7.5, 22.5]), "stage": stage, "work": [stage["from"]], "still": true, "sleep": stage["from"]}
+	var house := _house_for(stage["cell"], int(rc.get("house_capacity", 2)))
+	if not house.is_empty():
+		routine["sleep"] = house["inside"]
+	var seats := _tavern_seats_near(stage["cell"])
+	if not seats.is_empty():
+		routine["evening_seats"] = seats
+	npc_specs.append({"role": "minstrel", "name": "%s the Minstrel" % (pool[posmod(h / 7, pool.size())] if not pool.is_empty() else "Robin"),
+		"look": PeopleLook.townsperson("minstrel", female, h), "wander": 0, "home": stage["from"], "inside": routine["sleep"], "area": bounds, "routine": routine})
 
 
 ## No kit dressing (B4) on a villager's spots (home, inside, work, sleep...) or the cells round them
@@ -2611,8 +2739,12 @@ func gather_spots() -> Array:
 	var gap := int(cfg.get("spot_gap", 3))
 	var benches: Array[Vector2i] = []  # (what they stand beside and face: stalls and the fountain)
 	for p: Dictionary in props:
-		if String(p["kind"]) in ["stall", "fountain"]:
+		if String(p["kind"]) == "fountain" or String(p["kind"]) == "stall" and market.is_empty():
 			benches.append(p["cell"])
+	var kept := {}  # at a counter stand customers, and behind it its merchant goes in
+	for m in market:
+		for c: Vector2i in m.at + [m.from]:
+			kept[c] = true
 	for pl: Dictionary in layout.plazas:
 		var t := String(pl["type"])
 		if t != "market":
@@ -2624,7 +2756,7 @@ func gather_spots() -> Array:
 		for y in range(inner.position.y, inner.end.y):
 			for x in range(inner.position.x, inner.end.x):
 				var c := Vector2i(x, y)
-				if _kind(c) != Kind.PLAZA or is_island(c) or Heights.kind_of(relief_at(c)) != Heights.Connector.NONE:
+				if _kind(c) != Kind.PLAZA or is_island(c) or Heights.kind_of(relief_at(c)) != Heights.Connector.NONE or kept.has(c):
 					continue
 				var clear := true
 				for d in WorldMap.NEIGHBOURS:
@@ -2634,9 +2766,13 @@ func gather_spots() -> Array:
 						break
 				if clear:
 					mine.append(c)
-		# Beside a bench first (face it), then the rest, a hashed order so squares look the same each run.
+		# Before the minstrel, beside a bench next (face it), then the rest, a hashed order so squares look the same each run.
 		var picked: Array[Vector2i] = []
 		var faces: Array[Vector2i] = []
+		if not stage.is_empty() and r.has_point(stage["cell"]):
+			for d: Vector2i in STAGE_AHEAD:
+				picked.append((stage["cell"] as Vector2i) + d)
+				faces.append(stage["cell"])
 		for bn in benches:
 			if not r.has_point(bn):
 				continue
@@ -2691,7 +2827,7 @@ func gather_spots() -> Array:
 			have[c] = true
 		var orth: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 		for p: Dictionary in props:
-			if String(p["kind"]) != "stall" or not r.has_point(p["cell"]):
+			if String(p["kind"]) != "stall" or not r.has_point(p["cell"]) or not market.is_empty():
 				continue
 			var body := {p["cell"]: true}  # the stall's footprint: connected prop cells
 			var todo: Array[Vector2i] = [p["cell"]]
@@ -2721,6 +2857,10 @@ func gather_spots() -> Array:
 				have[f["cell"]] = true
 				got += 1
 				_gather.append({"cell": f["cell"], "face": f["face"], "square": squares.size() - 1, "browse": true})
+		for m in market:
+			if r.has_point(m.cell):
+				for k in mini(per, m.at.size() - int(m.rent)):  # (the last place at their own is the hero's)
+					_gather.append({"cell": m.at[k], "face": m.cell, "square": squares.size() - 1, "browse": true, "rent": m.rent})
 	return _gather
 
 
@@ -2918,6 +3058,11 @@ func _assign_routines() -> void:
 					r["idle"] = gather.map(func(g: Dictionary) -> Vector2i: return g["cell"])
 					r["idle_face"] = gather.map(func(g: Dictionary) -> Vector2: return Vector2(g["face"]))
 					r["idle_browse"] = gather.map(func(g: Dictionary) -> bool: return bool(g.get("browse", false)))
+					r["idle_rent"] = gather.map(func(g: Dictionary) -> bool: return bool(g.get("rent", false)))
+					if not stage.is_empty():
+						r["listen"] = STAGE_AHEAD.map(func(d: Vector2i) -> Vector2i: return (stage["cell"] as Vector2i) + d)
+						r["listen_face"] = stage["face"] - Vector2.ONE
+						r["listen_until"] = float((roles_data().get("minstrel_hours", [7.5, 22.5]) as Array)[1]) - 0.5
 					var tv := _tavern_near(spec["home"])
 					if not tv.is_empty():
 						r["evening_seats"] = tv["seats"]

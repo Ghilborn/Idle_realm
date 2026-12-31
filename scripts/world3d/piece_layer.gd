@@ -12,8 +12,8 @@ const LIFT := 0.025  # the dark at a foot lies this high
 const ARRAYS: Array[String] = ["library", "models_out", "models_big", "models_fine"]
 const SUN_ON_BUSHES := 4  # from this quality step on a bush casts a shadow of its own
 const FULL_WARES := 3  # from this step on each fruit on a stall is round
-const SHUT_FROM := 20.5  # from then on the wares of the market are taken in, until
-const OPEN_FROM_HOUR := 5.5
+const SHUT_FROM := 19.5  # from then on the wares of the market are taken in, until
+const OPEN_FROM_HOUR := 6.5
 const SUN_ON_LOAD := 4  # and so do the wares on a stall
 const HEDGE_ROOM := 0.95  # cells between the middle of a hedge and the next bush or flower bed
 const ROWS := 4  # rows of cells in one go
@@ -114,7 +114,8 @@ func _fetch() -> void:
 			Plants3D.light_mesh(id, every)
 	if _street.has(id):
 		Pieces3D.mesh_of(id, 1)
-		FrontOnly.learn(Pieces3D.mesh_of(id), id.ends_with("_goods") or id.ends_with("_stores"))
+		var stall := id.begins_with("st_market_") or id == "st_stall_c_full"
+		FrontOnly.learn(Pieces3D.mesh_of(id), id.ends_with("_goods") or id.ends_with("_stores") or id in ["st_stall_c_full", "st_market_open", "st_market_wagon"], stall)  # (the others would lose their apples and loaves)
 		skin(String(_street[id].array))
 	if _to_fetch.is_empty():
 		SetLibrary.hold(ARRAYS)
@@ -272,6 +273,9 @@ func step(delta: float) -> void:
 	if StandIns.wanted() and view != null and is_instance_valid(view.hero):
 		StandIns.tell(view.hero.cell)
 	FrontOnly.step()
+	if _handed != FrontOnly.handed:
+		_handed = FrontOnly.handed
+		_still.changed()
 	if _corner != null and _corner.set_up(view):
 		_corner = null
 	_shine.set_shader_parameter("power", float(view.clock.now.lamps))
@@ -459,8 +463,8 @@ func add_item(item: Dictionary) -> Variant:
 	var kind := String(item.data.get("kind", ""))
 	if CornerLook.leaves_out(kind):
 		return Node3D.new()
-	if kind == "stall" or kind == "chest":
-		kind = _now(kind, item.cell)
+	if kind == "stall" or kind == "chest" or kind == "minstrel":
+		kind = _now(kind, item.cell, item.data)
 	var list: Variant = cfg().props.get(kind) if item.kind == "prop" else null
 	if item.data.has("pieces"):  # (a fence: Fences3D)
 		list = item.data.pieces
@@ -486,7 +490,7 @@ func add_item(item: Dictionary) -> Variant:
 	var turn := _turn_of(item.data)
 	if kind == "standing_stone" and not item.data.has("turn"):  # (no two look the same way)
 		turn = float(posmod(hash([item.cell, "stone"]), 80) - 40)
-	_set_pieces(node, list, turn)
+	_set_pieces(node, list, turn, item.data.get("dye"))
 	_set_on_fire(node, list, item.cell)
 	_set_sails(node, list, turn, item.cell)
 	if kind == "lantern":
@@ -494,7 +498,7 @@ func add_item(item: Dictionary) -> Variant:
 			(shine as MeshInstance3D).material_override = _shine_street[int(LampKeeper.is_sparse(item.cell, bool(item.data.get("weak", false))))]
 	if cfg().sized.has(kind):
 		node.scale = Vector3.ONE * float(item.data.get("size", cfg().sized[kind])) / float(cfg().sized[kind])
-	if kind.begins_with("stall") or kind.begins_with("chest"):
+	if kind.begins_with("stall") or kind.begins_with("chest") or kind.begins_with("minstrel"):
 		_stalls[node] = [item, kind]
 	add_child(node)
 	if item.data.get("low", false) and Quality3D.step < SUN_ON_LOAD:  # (a low thing in a yard has its dark at the foot and no shadow of the sun: TownYards)
@@ -692,7 +696,13 @@ func _burn() -> void:
 		Fx3D.shine(flame, lit * FireLight.at(t, _fires[flame]))
 
 
-func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
+## The colours of a market's cloth (market.json, "dyes").
+const DYES := {"blue": Color(0.10, 0.23, 0.60), "green": Color(0.13, 0.36, 0.13), "ochre": Color(0.80, 0.42, 0.07), "plum": Color(0.38, 0.09, 0.30), "teal": Color(0.05, 0.36, 0.36),
+	"": Color.TRANSPARENT}
+
+
+## `dye`: a market stall, and the colour of its cloth.
+func _set_pieces(node: Node3D, list: Array, turn: float, dye: Variant = null) -> void:
 	for p: Array in list:
 		# (a thing that lies along y is turned with everything round it; what lies off the middle of its cell stays there)
 		var at := Vector3(p[1], p[5] if p.size() > 5 else 0.0, p[2])
@@ -702,7 +712,12 @@ func _set_pieces(node: Node3D, list: Array, turn: float) -> void:
 		node.add_child(it)
 		if not _street.has(p[0]):  # (a bush in a tub)
 			continue
+		var stall: bool = dye != null and (String(p[0]).begins_with("st_market_") or p[0] == "st_stall_c_full")
+		if stall:
+			it.mesh = FrontOnly.coloured(it.mesh, DYES[dye])
 		FrontOnly.thin(it, it.basis, Quality3D.step < FULL_WARES)
+		if stall:
+			it.set_meta("lump", true)
 		it.cast_shadow = _sun_on(p == list[0])
 		var size: Array = _street[p[0]].size
 		if ContactShade.has(p[0]):
@@ -721,12 +736,17 @@ static func _sun_on(first: bool) -> GeometryInstance3D.ShadowCastingSetting:
 
 
 ## Which stall stands on a cell: the hero's own flies its flags and is empty until there are wares on it; every third merchant has no roof.
-func _stall_now(cell: Vector2i) -> String:
+func _stall_now(cell: Vector2i, rent := false, look := "") -> String:
 	var hero: Hero = world.hero if is_instance_valid(world.hero) else null
+	if rent:  # (it flies its flags also while nobody rents it)
+		var sells := hero != null and Stall.rented(hero) and not (hero.stall.get("items", {}) as Dictionary).is_empty() and not (view != null and shut(view.hour, cell))
+		return "stall_hero" if sells else "stall_hero_empty"
 	if hero != null and Stall.rented(hero):
 		var face := Vector2i(hero.stall.get("face", hero.stall["cell"]))
 		if absi(face.x - cell.x) <= 1 and absi(face.y - cell.y) <= 1:
 			return "stall_hero" if not (hero.stall.get("items", {}) as Dictionary).is_empty() else "stall_hero_empty"
+	if look != "":  # (a new market: TownMarket)
+		return look + "_shut" if view != null and shut(view.hour, cell) else look
 	var bare := posmod(hash([cell.x, cell.y]), 3) == 0
 	if view != null and shut(view.hour, cell):
 		return "stall_open_shut" if bare else "stall_shut"
@@ -735,13 +755,20 @@ func _stall_now(cell: Vector2i) -> String:
 
 ## The merchants take their wares in one after another in the evening, and lay them out again in the morning.
 static func shut(hour: float, cell: Vector2i) -> bool:
-	var own := posmod(hash([cell, "shut"]), 60) / 60.0
-	return hour >= SHUT_FROM + own or hour < OPEN_FROM_HOUR + own
+	return hour >= SHUT_FROM + own_hour(cell) or hour < OPEN_FROM_HOUR + own_hour(cell)
 
 
-func _now(kind: String, cell: Vector2i) -> String:
+## Not every stall opens and shuts at the same minute: this much of an hour later.
+static func own_hour(cell: Vector2i) -> float:
+	return posmod(hash([cell, "shut"]), 60) / 60.0
+
+
+func _now(kind: String, cell: Vector2i, data: Dictionary) -> String:
 	if kind.begins_with("stall"):
-		return _stall_now(cell)
+		return _stall_now(cell, bool(data.get("rent", false)), String(data.get("look", "")))
+	if kind.begins_with("minstrel"):
+		var there: Variant = Npc.seat_taken.get(cell)
+		return "minstrel" if there is TownsfolkSchedule and (there as TownsfolkSchedule).on_stage() else "minstrel_away"
 	return "chest_open" if world.generator.dungeons != null and world.generator.dungeons.opened.has(cell) else "chest"
 
 
@@ -750,6 +777,9 @@ static func _turn_of(data: Dictionary) -> float:
 
 
 ## The hero rents a stall, sets wares out or sells the last of them, or opens a chest: it changes where it stands.
+var _handed := 0
+
+
 func _look_at_stalls(delta: float) -> void:
 	_look_again -= delta
 	if _look_again > 0.0:
@@ -760,12 +790,12 @@ func _look_at_stalls(delta: float) -> void:
 			_stalls.erase(node)
 			continue
 		var was: Array = _stalls[node]
-		var now := _now(was[1], was[0].cell)
+		var now := _now(was[1], was[0].cell, was[0].data)
 		if now != was[1]:
 			was[1] = now
 			for old: Node in node.get_children():
 				old.queue_free()
-			_set_pieces(node, cfg().props[now], _turn_of(was[0].data))
+			_set_pieces(node, cfg().props[now], _turn_of(was[0].data), was[0].data.get("dye"))
 			_ask_for_shadow(node)
 			_draw_together(node)
 
@@ -822,6 +852,7 @@ static func skin(array: String, fire := 0.0) -> ShaderMaterial:
 		var m := SetLibrary.set_material(array)
 		m.set_shader_parameter("stored", false)
 		_skins[array] = SetLibrary.outside(m) if array == "library" else SetLibrary.painted(m)
+		_skins[array].set_shader_parameter("cloth_dye", float(array == "models_big"))
 	return _skins[array]
 
 

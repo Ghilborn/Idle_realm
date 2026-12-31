@@ -102,6 +102,8 @@
 	"wo_bramble": {"size": [2.43, 0.89, 2.26], "array": "models_woods"},
 	"wo_shrine": {"size": [1.27, 2.0, 1.22], "array": "models_wayside"},
 	"wo_milestone": {"size": [0.83, 1.16, 0.76], "array": "models_wayside"},
+	"st_music_rug": {"size": [1.9, 0.08, 1.24], "array": "library"},
+	"st_lute_case_open": {"size": [1.1, 0.65, 0.74], "array": "library"},
 	"cp_palisade": {"size": [2.15, 2.18, 0.29], "array": "library"},
 	"cp_barrier": {"size": [1.9, 1.18, 1.09], "array": "library"},
 	"cp_lookout": {"size": [2.71, 5.4, 2.89], "array": "library"},
@@ -144,5 +146,15 @@
 	"ha_gate_sign": {"size": [0.1, 0.82, 1.31], "array": "models_dock"},
 	"ha_quay_a": {"size": [1.01, 0.8, 0.4], "array": "models_dock"},
 	"ha_quay_b": {"size": [1.01, 0.8, 0.47], "array": "models_dock"},
-	"ha_quay_corner": {"size": [0.46, 0.78, 0.45], "array": "models_dock"}
+	"ha_quay_corner": {"size": [0.46, 0.78, 0.45], "array": "models_dock"},
+	"st_market_gable": {"size": [3.46, 2.5, 2.8], "array": "models_big"},
+	"st_market_gable_empty": {"size": [3.05, 2.5, 2.8], "array": "models_big"},
+	"st_market_open": {"size": [3.35, 1.33, 2.61], "array": "models_big"},
+	"st_market_open_empty": {"size": [2.3, 1.31, 2.6], "array": "models_big"},
+	"st_market_wagon": {"size": [5.8, 3.17, 3.12], "array": "models_big"},
+	"st_market_wagon_empty": {"size": [5.8, 3.27, 3.11], "array": "models_big"},
+	"st_market_round": {"size": [3.17, 3.3, 3.36], "array": "models_big"},
+	"st_market_round_empty": {"size": [3.17, 3.3, 3.17], "array": "models_big"},
+	"st_market_shade": {"size": [3.74, 2.55, 2.22], "array": "models_big"},
+	"st_market_shade_empty": {"size": [3.16, 2.55, 2.22], "array": "models_big"}
 }

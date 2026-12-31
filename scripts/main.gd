@@ -450,6 +450,8 @@ func _ready() -> void:
 		hero.buy_horse(_user_arg("horse"))  # developer option: start with a horse
 	if _user_arg("house") != "":
 		_demo_house(_user_arg("house"))
+	if _user_arg("stall") != "":
+		_demo_stall()
 	if _user_arg("forage") != "":
 		_demo_forage(_user_arg("forage"))
 	get_viewport().size_changed.connect(_frame_camera)
@@ -470,6 +472,7 @@ func _ready() -> void:
 	if view3d != null:
 		view3d.listen(pois)
 	_prof("pois.setup")
+	_tell_the_time()  # (a game that opens at night finds its people where they are at night)
 	city = SettlementStreamer.new()
 	city.name = "City"
 	add_child(city)
@@ -675,6 +678,7 @@ func _loading_done() -> void:
 ##   --demo=heights        a height-level test patch by the spawn (terrace, ramp, plateau, stairs,
 ##                         cliffs); the hero walks up and down it. --at=top|foot|terrace|ramp|stairs|behind
 ##                         stands the hero still at that spot instead (screenshots)
+##   --stall=1             the hero has rented the market stall and laid wares on it
 ##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
 ##   --forage=aloe         start by the nearest wild plant of that id (Foraging)
 ##   --farm=1              ...and every crop and fruit tree of its land planted at mixed stages (with --house)
@@ -1494,7 +1498,7 @@ func _process(delta: float) -> void:
 			darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 		Lighting.ambient = darkness.color
 		Lighting.night = 0.85 if hero.in_dungeon() else hero.life.night_amount()
-		Npc.phase = String(hero.life.phase()["name"])
+		_tell_the_time()
 	if hud and hero:
 		hud.set_task_progress(hero.task_progress())
 		hud.set_status(hero)
@@ -1901,6 +1905,19 @@ func _demo_boss() -> void:
 	boss.spawn_id = Vector3i(0, 0, 999)
 	world.reveal(spot, 2)
 	hero.start_boss_event(boss)
+
+
+## What the townsfolk go by.
+func _tell_the_time() -> void:
+	Npc.phase = String(hero.life.phase()["name"])
+	Npc.hour = World3DView.hour_of(hero.life.day_share())
+	Npc.hero_sells = Stall.rented(hero) and not Stall.items(hero).is_empty()
+
+
+func _demo_stall() -> void:
+	var at := Stall.site(hero)
+	if not at.is_empty():
+		hero.stall = {"cell": at.inside, "face": at.face, "paid_until": hero.clock + Stall.rent_seconds(), "items": {"sword:iron_ore": 3}, "last": hero.clock}
 
 
 ## Gives the hero a house of the named tier on a plot near the start, with some furniture

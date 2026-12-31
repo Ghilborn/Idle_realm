@@ -10,6 +10,8 @@ static var _made := {}  # look id -> {near: ArrayMesh, far: ArrayMesh, skin: Ski
 
 const NEAR := 8.0  # units from the hero: the finer body, moving with every frame, with a real shadow
 const FINE := 6  # at most so many
+const MANY := 9  # with more people than this in the picture (a market) ...
+const FINE_OF_MANY := 2  # ... only so many
 const EVERY := [2, 3]  # the others move with every 2nd frame, and every 3rd when they are further than
 const FAR := 14.0
 
@@ -38,9 +40,10 @@ func step(delta: float, eye: Vector3) -> void:
 	for a in _people:
 		if a.is_visible_in_tree() and a.position.distance_squared_to(eye) < NEAR * NEAR:
 			close.append(a)
-	if close.size() > FINE:
+	var most := FINE if _people.filter(func(a: Actor3D) -> bool: return a.seen and a.is_visible_in_tree()).size() <= MANY else FINE_OF_MANY
+	if close.size() > most:
 		close.sort_custom(func(a: Actor3D, b: Actor3D) -> bool: return a.position.distance_squared_to(eye) < b.position.distance_squared_to(eye))
-		close.resize(FINE)
+		close.resize(most)
 	for i in _people.size():
 		var a := _people[i]
 		if not a.is_visible_in_tree() or not a.seen:

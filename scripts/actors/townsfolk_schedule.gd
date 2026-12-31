@@ -69,14 +69,23 @@ func _init(spec: Dictionary, default_area: Rect2i, rng_seed: int) -> void:
 	rest_left = rng.randf_range(0.0, rest_time_max)  # don't all start walking at once
 
 
-## When the town comes into being, a guest of a tavern sits at a table: they do not walk there from the door first.
+## When the town comes into being, a guest of a tavern sits at a table and the minstrel plays: they do not walk there from their doors first.
 func settle() -> void:
-	var seats: Array = routine.get("seats", []) if not routine.has("shift") else []
+	var stage: Dictionary = routine.get("stage", routine.get("stall", {})) if on_duty() else {}
+	var seats: Array = [stage] if not stage.is_empty() else routine.get("seats", []) if not routine.has("shift") else []
 	if seats.is_empty():
+		if routine.has("idle") and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:  # (the market is full of people from the start)
+			var ip := _idle_plan(Npc.phase)
+			if not ip.is_empty():
+				cell = ip.get("seat_from", ip["to"])
+				arrive(ip)
+				rest_left *= rng.randf_range(0.3, 1.0)
 		return
 	var p := _seat_plan(seats)
 	if p.is_empty():
 		return
+	if not stage.is_empty():
+		p["face"] = Vector2i(stage["face"])
 	cell = p["seat_from"]
 	arrive(p)
 	rest_left *= rng.randf_range(0.3, 1.0)
@@ -98,6 +107,10 @@ func on_duty(phase: String = Npc.phase) -> bool:
 			return phase == "Morning" or phase == "Midday"
 		"night":
 			return phase == "Evening" or phase == "Night"
+		"hours":
+			if routine.has("hired") and not Npc.hero_sells:
+				return false
+			return Npc.hour >= float(routine["hours"][0]) and Npc.hour < float(routine["hours"][1])
 	return false
 
 
@@ -154,21 +167,22 @@ func plan(gen: WorldGenerator) -> Dictionary:
 ## tavern; {} otherwise (the usual errands and home). Spots are reserved in Npc.seat_taken.
 func _idle_plan(phase: String) -> Dictionary:
 	var cfg: Dictionary = SettlementTown.roles_data().get("squares", {})
-	if phase == "Morning" or phase == "Midday":
+	if phase == "Morning" or phase == "Midday" or (phase == "Evening" and Npc.hour < float(routine.get("shop_until", 0.0))):
 		if rng.randf() >= float(cfg.get("day_chance", 0.85)):
 			return {}
 		var spots: Array = routine["idle"]
 		var faces: Array = routine.get("idle_face", [])
 		var browse: Array = routine.get("idle_browse", [])
+		var rents: Array = routine.get("idle_rent", [])
 		# Browse a stall (or wander to a free spot) by the configured share; never the cell they just left.
-		var want_browse := rng.randf() < float(cfg.get("browse_share", 0.6))
+		var want_browse := rng.randf() < float(routine.get("browse_share", cfg.get("browse_share", 0.6)))
 		var start := rng.randi_range(0, spots.size() - 1)
 		for pass_i in 2:
 			for k in spots.size():
 				var i := (start + k) % spots.size()
 				var c: Vector2i = spots[i]
 				var is_b: bool = i < browse.size() and bool(browse[i])
-				if (is_b != want_browse and pass_i == 0) or c == cell:
+				if (is_b != want_browse and pass_i == 0) or c == cell or i < rents.size() and bool(rents[i]) and not Npc.hero_sells:  # (nobody looks at an empty stall)
 					continue
 				if Npc.seat_taken.has(c) and Npc.seat_taken[c] != self:
 					continue
@@ -177,6 +191,13 @@ func _idle_plan(phase: String) -> Dictionary:
 				var dw: Array = cfg.get("browse_dwell", [8.0, 25.0]) if is_b else cfg.get("dwell", [20.0, 60.0])
 				return _go(c, "idle", rng.randf_range(float(dw[0]), float(dw[1])), Vector2i(faces[i]) if i < faces.size() else NO_CELL)
 		return {}
+	if routine.has("listen") and Npc.hour > 17.0 and Npc.hour < float(routine["listen_until"]) and rng.randf() < float(cfg.get("listen_share", 0.5)):
+		for i in routine["listen"].size():  # a song first
+			var c: Vector2i = routine["listen"][i]
+			if c != cell and not Npc.seat_taken.has(c):
+				held = c
+				Npc.seat_taken[c] = self
+				return _go(c, "idle", minf(rng.randf_range(60.0, 180.0), (float(routine["listen_until"]) - Npc.hour) * 30.0), Vector2i(routine["listen_face"]))  # (at night an hour is 30 seconds)
 	if rng.randf() >= float(cfg.get("night_chance", 0.9)):
 		return {}
 	var sp := _seat_plan(routine.get("evening_seats", []))
@@ -203,6 +224,11 @@ func _seat_plan(seats: Array) -> Dictionary:
 	var free: Array = seats.filter(func(s: Dictionary) -> bool: return not Npc.seat_taken.has(s["cell"]) or Npc.seat_taken[s["cell"]] == self)
 	if free.is_empty():
 		return {}
+	if routine.has("stall") and free[0] == routine["stall"]:  # (a merchant goes home at closing time, not when the next customer leaves)
+		Npc.seat_taken[free[0]["cell"]] = self
+		var left := (float(routine["hours"][1]) - Npc.hour) * float(Life.data().get("day_seconds", 1800.0)) / 24.0
+		return {"to": free[0]["from"], "kind": "sit", "dwell": minf(rng.randf_range(35.0, 90.0), maxf(left, 1.0)), "face": Vector2i(free[0]["face"]), "seat": free[0]["cell"],
+			"seat_from": free[0]["from"], "margin": 24, "at_table": []}
 	var s := _by_company(seats, free) if seats[0].has("table") else free[rng.randi_range(0, free.size() - 1)] as Dictionary
 	Npc.seat_taken[s["cell"]] = self
 	var stay: Array = SettlementTown.roles_data().get("table_dwell", [35.0, 90.0]) if int(s.get("table", -1)) >= 0 else [35.0, 90.0]
@@ -261,6 +287,15 @@ func _plan_shift() -> Dictionary:
 			if not tp.is_empty():
 				tp["dwell"] = rng.randf_range(90.0, 150.0)
 				return tp
+		if routine.has("stage"):  # the minstrel: on the crate in the square
+			var mp := _seat_plan([routine["stage"]])
+			if not mp.is_empty():
+				mp["face"] = Vector2i(routine["stage"]["face"])
+				return mp
+		if routine.has("stall"):  # a merchant: behind the counter
+			var sp := _seat_plan([routine["stall"]])
+			if not sp.is_empty():
+				return sp
 		var work: Array = routine.get("work", [])
 		if work.is_empty():
 			return {}
@@ -292,6 +327,16 @@ func _plan_shift() -> Dictionary:
 		var to: Vector2i = errands[rng.randi_range(0, errands.size() - 1)]
 		return _go(to, "errand", rng.randf_range(10.0, 26.0), to + Vector2i(-1, -1))
 	return _go(sleep, "home", rng.randf_range(20.0, 45.0), sleep)
+
+
+## Stands a merchant behind the counter of their stall?
+func at_stall() -> bool:
+	return seat != NO_CELL and routine.has("stall") and routine["stall"]["cell"] == seat
+
+
+## Sits the minstrel where they play?
+func on_stage() -> bool:
+	return seat != NO_CELL and routine.has("stage") and routine["stage"]["cell"] == seat
 
 
 func _go(to: Vector2i, kind: String, dwell: float, face_cell: Vector2i) -> Dictionary:

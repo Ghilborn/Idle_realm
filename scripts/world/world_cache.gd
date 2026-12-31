@@ -19,7 +19,7 @@ const DATA_IGNORED: Array[String] = ["acts", "archetypes", "art", "city_plots", 
 	"skills", "specials", "spell_aura", "spells", "stats", "sway", "town", "trade", "traits", "water"]
 ## The scripts that make what is cached (under res://scripts/world/): a change to one makes old caches stale.
 const WORLD_SCRIPTS: Array[String] = ["world_generator", "continent_layout", "mountains", "water_system", "world_sites", "town_shapes",
-	"roads", "pois", "dungeons", "settlement/settlement_town", "heights", "desert_oases", "desert_dunes", "settlement/settlement",
+	"roads", "pois", "dungeons", "settlement/settlement_town", "settlement/town_market", "heights", "desert_oases", "desert_dunes", "settlement/settlement",
 	"settlement/settlement_layout", "settlement/settlement_site", "settlement/light_plan", "settlement/site_sampler", "settlement/lot_splitter",
 	"settlement/fortifications", "settlement/waterfront", "settlement/street_network", "settlement/building_shape",
 	"settlement/island_shape", "settlement/island_curve", "settlement/interior_layout", "settlement/room_sets",
@@ -76,6 +76,7 @@ static func _hash_of_data() -> int:
 		for f: String in files:
 			if f.ends_with(".json") and not DATA_IGNORED.has(f.get_basename()):
 				h = hash([h, f, FileAccess.get_file_as_string(dir + "/" + f).hash()])
+	h = hash([h, TownMarket.times("stall_wagon")])  # (a wagon of another size takes other room on the square)
 	for name: String in WORLD_SCRIPTS:
 		var path := ("res://scripts/world/%s.gd" % name).simplify_path()
 		if not FileAccess.file_exists(path):

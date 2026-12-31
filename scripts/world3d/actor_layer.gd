@@ -229,7 +229,7 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 		a.facing = (n as Npc)._facing
 		a.seen = Npc.on_screen_at(n.position)
 		var sits: bool = (n as Npc)._seat != Npc.NO_CELL and n.state == Walker.State.RESTING
-		var clip := "sit" if sits else Crowd.clip_of(s.animation)
+		var clip := "lute" if (n as Npc).plays() else "sit" if sits and not (n as Npc).sched.at_stall() else Crowd.clip_of(s.animation)
 		if clip == "sit" and a.body != null and not (n as Npc).sched.at_table.is_empty():
 			clip = "dine"
 			a.body.at_table = _place_at((n as Npc).sched)

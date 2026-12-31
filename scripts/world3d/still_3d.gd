@@ -6,6 +6,7 @@ extends Node3D
 ## one mesh for each LUMP of land. Each thing keeps its own node, unseen, which says where it stands and what it looks like now.
 
 const LUMP := 32  # cells; half as much for what throws shadows, which has more triangles
+const MARKET := 14.0  # cells: the stalls of a market, three to five to a lump
 const REST := 120  # milliseconds without a change until a lump is made anew
 
 var _all: Array = []  # [MeshInstance3D, its packed place, its box in cells of the world, that box on the screen, the houses that can hide it]
@@ -31,22 +32,37 @@ func add(mi: MeshInstance3D, under: Node3D) -> void:
 	t.origin += world - Vector3(_home.x, 0.0, _home.y)
 	mi.visible = false
 	var shade := mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	if mi.has_meta("lump") and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:  # (a market: every stall another shape, colour and angle, one picture)
+		_into("market %d %s" % [mi.material_override.get_instance_id(), Vector2i((Vector2(box.get_center().x, box.get_center().z) / MARKET).floor())], mi, t)
+		return
 	if shade or mi.name == &"Foot":
 		var key := "%s %s" % ["shade" if shade else str(mi.material_override.get_instance_id()), Vector2i((Vector2(box.get_center().x, box.get_center().z) / (LUMP / 2 if shade else LUMP)).floor())]
-		if not _lumps.has(key):
-			_lumps[key] = [[], 0, null, AABB()]
-		_lumps[key][0].append([mi, t])
-		_lumps[key][1] = Time.get_ticks_msec()
-		mi.tree_exiting.connect(func() -> void:
-			if _lumps.has(key):
-				_lumps[key][1] = Time.get_ticks_msec()
-			_new = true)
-		_new = true
+		_into(key, mi, t)
 		return
 	var place := {}
 	Plants3D.pack(place, "at", t)
 	_all.append([mi, place.at, box, ScreenSieve.frame(box), null])
 	mi.tree_exiting.connect(func() -> void: _new = true)
+	_new = true
+
+
+func _into(key: String, mi: MeshInstance3D, t: Transform3D) -> void:
+	if not _lumps.has(key):
+		_lumps[key] = [[], 0, null, AABB()]
+	_lumps[key][0].append([mi, t])
+	_lumps[key][1] = Time.get_ticks_msec()
+	mi.tree_exiting.connect(func() -> void:
+		if _lumps.has(key):
+			_lumps[key][1] = Time.get_ticks_msec()
+		_new = true)
+	_new = true
+
+
+## Some meshes were exchanged for thinner ones (FrontOnly).
+func changed() -> void:
+	for key: String in _lumps:
+		if key.begins_with("market"):
+			_lumps[key][1] = Time.get_ticks_msec()
 	_new = true
 
 

@@ -52,8 +52,8 @@
 		"market_guards": 1,
 		"night_gates": 2
 	},
-	"_squares": "Idle townsfolk (residents: no trade, no shift) in a city: by day (Morning, Midday) day_chance of the time they go and stand at a spot in one of the open squares (spots spread spot_gap cells apart, some beside a bench, the rest in chatting pairs) for dwell seconds; in the Evening and Night they take a seat in the nearest tavern, else one of up to tavern_stands standing spots inside, else go home (the tavern is full).",
-	"squares": {"day_chance": 0.85, "dwell": [20.0, 60.0], "browse_share": 0.6, "browse_dwell": [8.0, 25.0], "browse_per_stall": 2, "night_chance": 0.9, "night_dwell": [60.0, 150.0], "spot_gap": 3, "tavern_stands": 0},
+	"_squares": "Idle townsfolk (residents: no trade, no shift) in a city: by day (Morning, Midday) day_chance of the time they go and stand at a spot in one of the open squares (spots spread spot_gap cells apart, some beside a bench, the rest in chatting pairs) for dwell seconds; in the Evening and Night they take a seat in the nearest tavern, else one of up to tavern_stands standing spots inside (0: guests sit, the owner 2026-12-30), else go home (the tavern is full).",
+	"squares": {"day_chance": 0.85, "dwell": [20.0, 60.0], "browse_share": 0.6, "browse_dwell": [8.0, 25.0], "browse_per_stall": 2, "listen_share": 0.5, "night_chance": 0.9, "night_dwell": [60.0, 150.0], "spot_gap": 3, "tavern_stands": 0},
 	"_dwell": "seconds on duty at a work spot before choosing again; stroll_chance: of a short stroll round it instead",
 	"dwell": [12.0, 35.0],
 	"_table_dwell": "table_chance: how often a guest with a table to go to sits down there rather than strolling about; table_dwell: seconds a guest stays at a table of a tavern; serve_dwell: a barmaid at each table on her rounds",
@@ -61,6 +61,7 @@
 	"table_dwell": [120.0, 300.0],
 	"serve_dwell": [6.0, 16.0],
 	"stroll_chance": 0.45,
+	"minstrel_hours": [7.5, 22.5],
 	"stroll_radius": 2,
 	"_extra_spots": "more places to work besides the anchor: use cells of other furniture in the same room (shelves, crates, hearth), else floor cells round it",
 	"extra_spots": 2

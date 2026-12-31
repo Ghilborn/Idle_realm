@@ -20,6 +20,8 @@ func cases() -> Array:
 		["world3d: every seat, bed, bench and place of work in the new city can be walked to", in_new_city.bind(_places)],
 		["world3d: services, night locks and night shifts in the new city", in_new_city.bind(_old_rules)],
 		["world3d: a day in the new city", in_new_city.bind(_day)],
+		["world3d: the minstrel plays in the square while the market is awake, and goes home at night", in_new_city.bind(_minstrel)],
+		["world3d: the market of the new city: stalls that face all ways, their merchants, and one for the hero", in_new_city.bind(_market)],
 	]
 
 
@@ -53,6 +55,118 @@ static func _reach(g: WorldGenerator, b: Dictionary) -> Dictionary:
 				seen[n] = true
 				next.append(n)
 	return seen
+
+
+func _minstrel(g: WorldGenerator) -> void:
+	var town := g.town
+	var there := town.npc_specs.filter(func(s: Dictionary) -> bool: return s.role == "minstrel")
+	_check(there.size() == 1 and not town.stage.is_empty(), "%d minstrels in the city" % there.size())
+	if there.is_empty():
+		return
+	var seat: Vector2i = town.stage.cell
+	_check(town.plaza.has_point(seat) and not g.is_walkable(seat) and g.is_walkable(town.stage.from), "the crate at %s is not in the square, or nobody gets to it" % seat)
+	_check(maxi(absi(seat.x - town.spawn_cell.x), absi(seat.y - town.spawn_cell.y)) >= 4, "the crate stands where the hero wakes")
+	_check(town.gather_spots().filter(func(s: Dictionary) -> bool: return s.face == seat).size() >= 3, "nobody stops to listen")
+	_check(Vector2(town.stage.lamp - seat).length() <= 4.0, "the street light at %s is too far from the crate at %s" % [town.stage.lamp, seat])
+	for t: Array in [["Evening", 19.0, true], ["Night", 21.0, true], ["Night", 3.0, false]]:
+		Npc.phase = t[0]
+		Npc.hour = t[1]
+		var one := TownsfolkSchedule.new(there[0], town.bounds, 3)
+		one.settle()
+		_check(one.on_stage() == t[2], "when the game starts at %s the minstrel is %s" % [t[1], "not at the crate" if t[2] else "at the crate"])
+		one.stand_up()
+	var s := TownsfolkSchedule.new(there[0], town.bounds, 5)
+	for t: Array in [["Morning", 7.0, false], ["Morning", 8.0, true], ["Evening", 19.0, true], ["Night", 21.0, true], ["Night", 23.5, false], ["Night", 3.0, false]]:
+		Npc.phase = t[0]
+		Npc.hour = t[1]
+		var p := s.plan(g)
+		s.cell = p.to
+		s.arrive(p)
+		_check(s.on_stage() == t[2], "at %s the minstrel is %s" % [t[1], "not at the crate" if t[2] else "still at the crate"])
+		_check(t[2] == (Npc.seat_taken.get(seat) == s), "at %s the crate is %s" % [t[1], "free" if t[2] else "taken"])
+		s.stand_up()
+	var idle := town.npc_specs.filter(func(q: Dictionary) -> bool: return (q.get("routine", {}) as Dictionary).has("listen"))
+	_check(not idle.is_empty(), "nobody has time to listen")
+	for t: Array in [["Night", 20.2], ["Night", 23.0], ["Night", 2.0]]:
+		Npc.phase = t[0]
+		Npc.hour = t[1]
+		var heard := 0
+		for i in mini(idle.size(), 12):
+			var one := TownsfolkSchedule.new(idle[i], town.bounds, i)
+			var p := one.plan(g)
+			if String(p.get("kind", "")) == "idle" and p.face == seat:
+				heard += 1
+				_check(g.is_walkable(p.to), "%s cannot stand at %s" % [one.npc_name, p.to])
+			one.stand_up()
+		_check((heard > 0) == (t[1] == 20.2), "%d listen at %s" % [heard, t[1]])
+	Npc.hour = 14.0
+
+
+## The market of a new city (the owner, 30 December): more stalls than before, turned to all sides, room to walk between them, a merchant behind each by day and
+## nobody at night, and one under flags for the hero in the home city, which they reach.
+func _market(g: WorldGenerator) -> void:
+	var town := g.town
+	_check(town.market.size() >= 12, "only %d stalls" % town.market.size())
+	var well := town.plaza.get_center()
+	for p: Dictionary in town.props:
+		if p.kind == "fountain" and town.plaza.has_point(p.cell):
+			well = p.cell
+	var looks := {}
+	var dyes := {}
+	var slanting := 0
+	var taken := {}
+	for m in town.market:
+		looks[m.look] = true
+		dyes[m.dye] = true
+		slanting += int(absf(fposmod(m.turn + 45.0, 90.0) - 45.0) > 5.0)
+		var front := TownMarket.out(m.turn, Vector2(0.0, 1.0))
+		_check(front.dot(Vector2(well - m.cell).normalized()) > 0.9, "the stall at %s turns away from the fountain" % m.cell)
+		for q: Vector2i in m.body:
+			_check(not g.is_walkable(q) and not taken.has(q), "people walk through the stall at %s, or two stand in one place" % m.cell)
+			taken[q] = true
+		for q: Vector2i in m.at + [m.from]:
+			_check(g.is_walkable(q) and not GridPathfinder.find_path(g, town.spawn_cell, q).is_empty(), "nobody gets to %s at the stall at %s" % [q, m.cell])
+		_check(g.is_walkable(m.stand) == (m.stand == m.from), "the merchant of %s stands in a wall" % m.cell)
+	_check(looks.size() >= 5 and dyes.size() >= 4, "%d shapes in %d colours" % [looks.size(), dyes.size()])
+	var alike := {}
+	for m in town.market:
+		if not m.rent and not TownMarket.book().kinds[m.look].get("plain", false):
+			var one := "%s %s" % [m.look, m.dye]
+			_check(not alike.has(one), "two stalls are both " + one)
+			alike[one] = true
+	_check(slanting * 2 > town.market.size(), "only %d stalls stand aslant" % slanting)
+	var called := town.npc_specs.slice(-town.market.size() - int(TownMarket.book().shoppers)).map(func(s: Dictionary) -> String: return String(s.name).get_slice(" ", 0))
+	for one: String in called:
+		_check(called.count(one) == 1, "%s stands at two stalls" % one)
+	var sellers := town.npc_specs.filter(func(s: Dictionary) -> bool: return s.role == "stallkeeper")
+	_check(sellers.size() == town.market.size(), "%d merchants for %d stalls" % [sellers.size(), town.market.size()])
+	for t: Array in [["Morning", 8.0, true], ["Midday", 13.0, true], ["Evening", 19.0, true], ["Night", 21.0, false], ["Night", 3.0, false]]:
+		Npc.phase = t[0]
+		Npc.hour = t[1]
+		for q in sellers:
+			var s := TownsfolkSchedule.new(q, town.bounds, 3)
+			s.settle()
+			var hired: bool = q.routine.has("hired")
+			_check(s.at_stall() == (t[2] and not hired), "at %s %s is %s" % [t[1], q.name, "not at the stall" if t[2] else "still at the stall"])
+			var p := s.plan(g)
+			_check((p.get("seat", Vector2i.ZERO) == q.routine.stall.cell) == (t[2] and not hired), "at %s %s plans %s" % [t[1], q.name, p])
+			s.stand_up()
+			if p.has("seat"):
+				Npc.seat_taken.erase(p.seat)
+	Npc.phase = "Midday"
+	Npc.hour = 14.0
+	var own := TownMarket.to_rent(town)
+	_check(not own.is_empty() and town.market.filter(func(m: Dictionary) -> bool: return m.rent).size() == 1, "no stall for the hero, or two")
+	_check(town.props.filter(func(p: Dictionary) -> bool: return p.kind == "stall" and p.rent and p.cell == own.cell).size() == 1, "the hero's stall stands nowhere")
+	var spots := town.gather_spots()
+	_check(not spots.any(func(s: Dictionary) -> bool: return s.cell == own.at.back()), "townsfolk stand where the hero does")
+	_check(spots.filter(func(s: Dictionary) -> bool: return s.get("browse", false)).size() >= town.market.size() * 2 - 1, "few places for customers")
+	Npc.hero_sells = true
+	var hired := TownsfolkSchedule.new(sellers.filter(func(q: Dictionary) -> bool: return q.routine.has("hired"))[0], town.bounds, 3)
+	hired.settle()
+	_check(hired.at_stall(), "nobody sells the hero's wares")
+	hired.stand_up()
+	Npc.hero_sells = false
 
 
 func _places(g: WorldGenerator) -> void:

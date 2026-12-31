@@ -43,6 +43,7 @@ uniform float painted = 0.0;  // 1 = the owner's models outdoors: their pictures
 uniform float leafy = 0.0;  // 1 = a plant (ForageLayer): the sun shines through its leaves, and rain gives them small glints instead of the sheen of a wet roof
 uniform vec4 stone_hue = vec4(0.0);  // rgb = a hue as bright as grey, a = how much of its own the grey stone gives up for it: fieldstone and castles in a desert city (DesertCity)
 uniform float moonlit = 0.0;  // a flat roof of pale clay gives so much more of the night sky back (DesertShapes): the film would turn it black
+uniform float cloth_dye = 0.0;  // 1 = this skin has market stalls, whose painted red cloth takes the colour of its corners (FrontOnly.dyed)
 uniform bool all_stone = false;  // every layer is grey stone (kerbs)
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
@@ -194,6 +195,12 @@ void fragment() {
 	alb *= mix(COLOR.rgb, sqrt(COLOR.rgb), painted);
 	if (stone_hue.a > 0.0 && (all_stone || layer == 2.0 || layer == 3.0 || layer == 21.0 || layer == 64.0 || layer == 72.0 || layer == 73.0 || layer == 76.0 || layer == 79.0)) {
 		alb = mix(alb, dot(alb, vec3(0.30, 0.55, 0.15)) * stone_hue.rgb, stone_hue.a);
+	}
+	if (cloth_dye > 0.5 && layer > 14.5 && layer < 15.5 && fract(COLOR.a * 64.0) > 0.65) {  // our own cloth: its colour is in its corners, only the folds are in the picture
+		alb = COLOR.rgb * dot(paint, vec3(0.30, 0.55, 0.15)) * 3.4;
+	} else if (cloth_dye > 0.5 && layer < 14.5 && fract(COLOR.a * 64.0) > 0.65) {  // red stripes take the dye, yellow ones turn to plain linen
+		float red = 1.0 - smoothstep(0.18, 0.46, paint.g / (paint.r + 0.004));
+		alb = mix(vec3(0.95, 0.80, 0.56) * max(paint.r, paint.g) * 1.15, COLOR.rgb * paint.r * 2.6, red);
 	}
 	if (painted > 0.0) {  // calm the picture's own contrast round a middle grey, and bring it up to the film
 		alb += vec3(0.020, 0.014, 0.010) * painted;  // (what they paint black is a shady place, not a hole)

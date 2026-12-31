@@ -66,8 +66,9 @@ class Job:
 
 
 ## `light`: also a coarser one for older phones. Reads a mesh's corners, once and on the main thread (it waits for the graphics chip): behind a loading screen.
-static func learn(mesh: Mesh, light := false) -> void:
-	if _whole.has(mesh) or not mesh is ArrayMesh or mesh.get_surface_count() != 1 or (mesh as ArrayMesh).surface_get_array_index_len(0) / 3 < WORTH:
+## `any`: also a small one (what is to be dyed).
+static func learn(mesh: Mesh, light := false, any := false) -> void:
+	if _whole.has(mesh) or not mesh is ArrayMesh or mesh.get_surface_count() != 1 or not any and (mesh as ArrayMesh).surface_get_array_index_len(0) / 3 < WORTH:
 		return
 	var a := mesh.surface_get_arrays(0)
 	if not a.is_empty() and a[Mesh.ARRAY_INDEX] != null and a[Mesh.ARRAY_VERTEX] != null:
@@ -80,6 +81,54 @@ static func learn(mesh: Mesh, light := false) -> void:
 				var b := a.duplicate()
 				b[Mesh.ARRAY_INDEX] = im.get_surface_lod_indices(0, 0)  # (the next one loses whole crates)
 				_lighter[mesh] = b
+
+
+static var handed := 0  # how many meshes were finished: who has put some together does it again (Still3D)
+
+
+const RED := Color(0.40, 0.042, 0.035)  # our own cloth where nothing else is asked for
+
+static var _coloured := {}  # "mesh dye" -> mesh
+
+
+## A market stall with its cloth in another colour, at once (tools/world3d/pieces/stalls_more.py marks the cloth: a quarter more in its layer, COLOR.a). Our own
+## is white and takes the colour here, but for its plain stripes; that of the owner's stalls is painted red and yellow, there the shader puts the colour in
+## place of the red (set_lit.gdshader, "cloth_dye"), or, without a colour, leaves it as painted.
+static func coloured(mesh: Mesh, dye: Color) -> Mesh:
+	if not _whole.has(mesh):
+		return mesh
+	var key := "%d %s" % [mesh.get_instance_id(), dye]
+	if _coloured.has(key):
+		return _coloured[key]
+	var arrays: Array = _whole[mesh]
+	var c: PackedColorArray = (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+	var any := false
+	for i in c.size():
+		var layer := c[i].a * 64.0
+		if layer - floorf(layer) < 0.65 or layer > 59.0:
+			continue
+		any = true
+		var own := layer > 15.0 and layer < 16.0
+		if own and c[i].b < c[i].r * 0.8:
+			continue
+		if own or dye.a > 0.0:
+			c[i] = c[i] * Color(dye.r, dye.g, dye.b, 1.0) if dye.a > 0.0 else c[i] * Color(RED.r, RED.g, RED.b, 1.0)
+		else:
+			c[i].a = (floorf(layer) + 0.5) / 64.0
+	if not any:
+		_coloured[key] = mesh
+		return mesh
+	var out := arrays.duplicate()
+	out[Mesh.ARRAY_COLOR] = c
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	_whole[made] = out
+	if _lighter.has(mesh):
+		var light: Array = out.duplicate()
+		light[Mesh.ARRAY_INDEX] = _lighter[mesh][Mesh.ARRAY_INDEX]
+		_lighter[made] = light
+	_coloured[key] = made
+	return made
 
 
 ## Gives `mi` the mesh without its back as soon as there is one. It must stand as it will stay.
@@ -119,6 +168,7 @@ static func step() -> void:
 			if is_instance_valid(mi):
 				mi.mesh = j.mesh
 		j.wait.clear()
+		handed += 1
 		return
 
 
@@ -129,4 +179,5 @@ static func forget() -> void:
 			WorkerThreadPool.wait_for_task_completion(j.task)
 	_jobs.clear()
 	_whole.clear()
+	_coloured.clear()
 	_lighter.clear()

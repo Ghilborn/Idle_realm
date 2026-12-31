@@ -504,6 +504,14 @@
         "captain"
       ]
     },
+    "minstrel": {
+      "m": [
+        "fancy"
+      ],
+      "f": [
+        "fancy"
+      ]
+    },
     "dancer": {
       "m": [
         "fancy"
@@ -523,6 +531,8 @@
     }
   },
   "roles": {
+    "minstrel": "minstrel",
+    "stallkeeper": "trader",
     "innkeeper": "shop",
     "banker": "noble",
     "merchant": "trader",

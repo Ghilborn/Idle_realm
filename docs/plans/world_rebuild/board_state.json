@@ -4714,6 +4714,10 @@
    [
     "2026-12-31 21:59",
     "Baked by bake-4 in 16 min, light picture 39% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 22:24",
+    "Baked in the cloud, 18 minutes, not pushed: whole wall pieces get no lamp light (by the stairs, some walls upstairs). coin_house, arrow_lodge and brew_gable, finished earlier, have the same. Likely cause: bake_set.py leaves roof, front and upper floor in place while the lamps shine. The coordinator is asked whether it is mended first."
    ]
   ]
  },

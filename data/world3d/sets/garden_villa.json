@@ -129,8 +129,8 @@
   "spills": [{"at": [3.5, 0.6, 0.5], "reach": 5.5, "colour": "ffc480", "power": 1.4}]
  },
  "since": 9,
- "waits": true,
- "skins": {},
+ "waits": false,
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "A", "at": [5.0, 0.56, 1.36], "colour": "ffa255", "power": 1.25, "flicker": 0.16, "always": true},

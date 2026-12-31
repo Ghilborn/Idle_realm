@@ -146,7 +146,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('arrow_lodge', W, D, 2, seed=137, storey=2.6, height=8.8, types=['rangers_guild'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [5.2, 2.0, 9.4], [7.8, .8, 5.8]
     g = House(S, W, D, north=5.5, ZB=7, wing=(0, 13), roof='shingle', tint=(.96, .84, .66), wall='log', gable='boards', pitch=1.0, back=4.75, door=(10.5, 'wing'), shutter=(.30, .44, .28))
     g.wall('x', 12, 0, 6, 3, tint=(1.0, .92, .78)), g.wall('z', 6, 0, 12, 9, look='panel', tint=(1.0, .82, .64))

@@ -350,7 +350,7 @@ def lamp(group, at, power, colour=None, size=.08, kind='POINT', to=None, flicker
     bpy.context.scene.collection.objects.link(o)
     if note:
         LAMPS.append({'group': group, 'at': [round(v, 2) for v in at], 'colour': hexcol(colour), 'power': round(power / 100, 2),
-                      'flicker': flicker if flicker is not None else {'A': .16, 'B': .05, 'C': .08}[group], **({'always': True} if always else {})})
+                      'flicker': flicker if flicker is not None else {'A': .16, 'B': .05, 'C': .08}[group], **({'always': True} if always and group != 'B' else {})})  # (B holds the lamps and windows: a hearth in it would keep them lit at noon)
     return o
 
 

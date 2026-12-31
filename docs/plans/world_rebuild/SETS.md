@@ -235,3 +235,8 @@ Pictures: `buildings/<set>.jpg`.
 | `coin_house` | bank | 13 x 11 | 2 | One great counter with brass bars across the hall. The vault with chests and gold is reached only from behind it. Office and guards' room upstairs. |
 | `jail_block` | jail | 12 x 11 | 1 | Three cells with bars and gates, chains and stocks. A guard room, the warden's room, and gallows outside. |
 | `barrack_yard` | barracks | 14 x 11 | 2 | Fenced drill yard, indoor drill hall, armoury, weapons on the walls. Upstairs two dormitories with board walls between the beds, and a captain's room. |
+| `arrow_lodge` | rangers_guild | 17 x 13 | 2 | An archery range with three targets, then a workshop with two display tables of bows, and the captain's office. The chests open into the room. |
+| `hill_manor` | manor | 18 x 14 | 2 | Great hall, dining room with hearth, pantry, kitchen, and three bedrooms upstairs. |
+| `ship_slip` | shipwright | 15 x 12 | 1 | A boat on the slip, a ship in its ribs in the yard, a drawing room, and everything else on the walls. |
+| `sword_hall` | warriors_guild | 16 x 13 | 2 | The ring stands behind its own fence, with training dummies and weapons along the wall and an armoury in its own room. Upstairs the guild master's room and a bunk room. |
+| `garden_villa` | villa | 14 x 12 | 2 | Large living room and kitchen. Upstairs a library and two separate bedrooms. An arbour over the garden table. |

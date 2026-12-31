@@ -158,7 +158,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('hill_manor', W, D, 2, seed=163, storey=2.8, height=9.2, types=['manor'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [8.6, 2.45, 9.6], [8.6, .8, 6.2]
     g = House(S, W, D, north=8.38, ZB=7, wing=(4, 14), H=2.8, roof='slate', tint=(.72, .74, .82), wall='stone', stone=STONE, gable='stone', pitch=1.12, back=4.95, door=(8.5, 'wing'), shutter=(.30, .36, .52))
     g.wall('x', 13, 0, 6, 3, tint=(1.04, .98, .86)), g.wall('x', 10, 0, 6, 3, look='panel', tint=(1.0, .84, .72)), g.wall('z', 6, 4, 13, 9, look='panel', tint=(1.0, .84, .72))

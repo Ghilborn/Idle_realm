@@ -122,6 +122,7 @@ The batch stops at trouble and says what. After a repair: `python tools/world3d/
 | One bright dot of a few pixels at an outer corner of the opened house | Floor light at the cut edge (`farmhouse_yard` has one) | Leave it, name it in `--looked` |
 | All black, or one flat colour | An `.import` file is missing or wrong, or Godot had not taken the picture in | Delete the building's `.import` files, bake again |
 | `the gate says: ...` in the batch's last lines | A rule the building has never broken before | Look at that spot in the sheet. Looks right: say so in `--looked`. `finish` asks the gate again without the bake; if it still refuses, `block` with the line |
+| `FAIL critic ... no warm against cool` (or contrast, focus, empty, repeat) | A measure of taste on one night picture, not a fault of the light; `castle_stepped` has it | Compare with the approved picture. As approved: go on, `finish` does not ask for it |
 | Gate lines about barrels, booths, triangles of the garden tavern, shelf or throne light of the castles | The owner approved them like that | Nothing; `KNOWN` in `bake.py` names them |
 | `a picture from the game is missing` | No graphics driver, or the test scene was too slow | `build/bake/log/<building>_day.log`. In the cloud: `tools/world3d/cloud/setup.sh art` again |
 | `lacks ..._back.glb` | The building has two sides and only one was baked | Bake it again: `bake.py batch --as NAME --task S6-...` bakes both |

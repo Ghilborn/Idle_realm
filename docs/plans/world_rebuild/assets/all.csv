@@ -1,4 +1,11 @@
 group,id,width,depth,height,triangles,path,branch,files that name it
+beach,co_crab,0.39,0.33,0.1,898,assets/world3d/pieces/co_crab.glb,world3d,1
+beach,co_driftwood,2.82,1.03,0.73,656,assets/world3d/pieces/co_driftwood.glb,world3d,1
+beach,co_kelp,1.35,1.2,0.13,678,assets/world3d/pieces/co_kelp.glb,world3d,1
+beach,co_shell_a,0.22,0.26,0.19,380,assets/world3d/pieces/co_shell_a.glb,world3d,1
+beach,co_shell_b,0.24,0.22,0.09,378,assets/world3d/pieces/co_shell_b.glb,world3d,1
+beach,co_starfish,0.29,0.3,0.08,379,assets/world3d/pieces/co_starfish.glb,world3d,1
+beach,co_tide_rocks,2.05,1.68,0.84,1212,assets/world3d/pieces/co_tide_rocks.glb,world3d,1
 building part,adobe_awning_a,2.46,1.73,2.2,255,assets/world3d/kit/adobe_awning_a.glb,world3d,1
 building part,adobe_awning_b,2.46,1.73,2.2,255,assets/world3d/kit/adobe_awning_b.glb,world3d,1
 building part,adobe_awning_c,2.46,1.73,2.2,255,assets/world3d/kit/adobe_awning_c.glb,world3d,1
@@ -404,6 +411,52 @@ building part,clay_steep_valley_end_y,1.42,1.43,1.7,399,assets/world3d/kit/clay_
 building part,clay_steep_valley_tip,0.65,0.65,0.66,175,assets/world3d/kit/clay_steep_valley_tip.glb,world3d,1
 building part,corner_in,0.2,0.2,2.42,44,assets/world3d/kit/corner_in.glb,world3d,0
 building part,deck,1.0,1.0,0.05,10,assets/world3d/kit/deck.glb,world3d,15
+building part,ds_court,1.0,0.38,1.2,90,assets/world3d/kit/ds_court.glb,world3d,1
+building part,ds_court_end,0.5,0.37,1.2,60,assets/world3d/kit/ds_court_end.glb,world3d,1
+building part,ds_court_gate,2.0,0.96,2.42,330,assets/world3d/kit/ds_court_gate.glb,world3d,1
+building part,ds_court_pier,0.45,0.45,1.36,168,assets/world3d/kit/ds_court_pier.glb,world3d,1
+building part,ds_crest,1.24,0.3,0.87,269,assets/world3d/kit/ds_crest.glb,world3d,1
+building part,ds_dome,2.36,2.36,2.05,1980,assets/world3d/kit/ds_dome.glb,world3d,1
+building part,ds_horn,0.38,0.38,0.65,216,assets/world3d/kit/ds_horn.glb,world3d,1
+building part,ds_lamp,0.23,0.43,0.56,302,assets/world3d/kit/ds_lamp.glb,world3d,1
+building part,ds_lattice,1.09,0.47,1.43,642,assets/world3d/kit/ds_lattice.glb,world3d,1
+building part,ds_lean1,1.25,1.28,2.26,191,assets/world3d/kit/ds_lean1.glb,world3d,0
+building part,ds_lean2,2.25,1.28,2.26,318,assets/world3d/kit/ds_lean2.glb,world3d,0
+building part,ds_lean3,3.25,1.28,2.26,422,assets/world3d/kit/ds_lean3.glb,world3d,0
+building part,ds_niche,0.72,0.18,1.03,215,assets/world3d/kit/ds_niche.glb,world3d,1
+building part,ds_painted,1.4,0.03,2.02,100,assets/world3d/kit/ds_painted.glb,world3d,1
+building part,ds_porch2_a,2.27,0.78,0.35,157,assets/world3d/kit/ds_porch2_a.glb,world3d,0
+building part,ds_porch2_b,2.27,0.78,0.35,157,assets/world3d/kit/ds_porch2_b.glb,world3d,0
+building part,ds_porch2_c,2.27,0.78,0.35,157,assets/world3d/kit/ds_porch2_c.glb,world3d,0
+building part,ds_porch2_r,2.25,0.91,0.34,272,assets/world3d/kit/ds_porch2_r.glb,world3d,0
+building part,ds_porch3_a,3.27,0.78,0.35,201,assets/world3d/kit/ds_porch3_a.glb,world3d,0
+building part,ds_porch3_b,3.27,0.78,0.35,201,assets/world3d/kit/ds_porch3_b.glb,world3d,0
+building part,ds_porch3_c,3.27,0.78,0.35,201,assets/world3d/kit/ds_porch3_c.glb,world3d,0
+building part,ds_porch3_r,3.25,0.91,0.34,376,assets/world3d/kit/ds_porch3_r.glb,world3d,0
+building part,ds_porch4_a,4.27,0.78,0.35,245,assets/world3d/kit/ds_porch4_a.glb,world3d,0
+building part,ds_porch4_b,4.27,0.78,0.35,245,assets/world3d/kit/ds_porch4_b.glb,world3d,0
+building part,ds_porch4_c,4.27,0.78,0.35,245,assets/world3d/kit/ds_porch4_c.glb,world3d,0
+building part,ds_porch4_r,4.25,0.91,0.34,480,assets/world3d/kit/ds_porch4_r.glb,world3d,0
+building part,ds_reed,0.82,0.13,0.52,99,assets/world3d/kit/ds_reed.glb,world3d,1
+building part,ds_rug_a,0.96,0.14,1.39,170,assets/world3d/kit/ds_rug_a.glb,world3d,1
+building part,ds_rug_b,0.96,0.14,1.39,210,assets/world3d/kit/ds_rug_b.glb,world3d,1
+building part,ds_shade_a,2.22,1.1,1.09,353,assets/world3d/kit/ds_shade_a.glb,world3d,0
+building part,ds_shade_b,2.22,1.1,1.09,353,assets/world3d/kit/ds_shade_b.glb,world3d,0
+building part,ds_shade_c,2.22,1.1,1.09,353,assets/world3d/kit/ds_shade_c.glb,world3d,0
+building part,ds_vault,3.07,2.1,1.64,700,assets/world3d/kit/ds_vault.glb,world3d,1
+building part,ds_ware_brass,1.68,0.64,1.09,2444,assets/world3d/kit/ds_ware_brass.glb,world3d,1
+building part,ds_ware_bread,1.76,1.05,0.78,2324,assets/world3d/kit/ds_ware_bread.glb,world3d,1
+building part,ds_ware_cloth,1.96,0.98,1.44,817,assets/world3d/kit/ds_ware_cloth.glb,world3d,1
+building part,ds_ware_fish,1.96,1.07,1.48,1114,assets/world3d/kit/ds_ware_fish.glb,world3d,1
+building part,ds_ware_flasks,1.65,0.77,1.42,3333,assets/world3d/kit/ds_ware_flasks.glb,world3d,1
+building part,ds_ware_hides,1.81,1.07,1.51,716,assets/world3d/kit/ds_ware_hides.glb,world3d,1
+building part,ds_ware_meat,1.92,0.96,1.52,1889,assets/world3d/kit/ds_ware_meat.glb,world3d,1
+building part,ds_ware_pots,1.68,1.04,1.06,2748,assets/world3d/kit/ds_ware_pots.glb,world3d,1
+building part,ds_ware_scrolls,1.62,1.11,0.72,1302,assets/world3d/kit/ds_ware_scrolls.glb,world3d,1
+building part,ds_ware_spice,1.76,1.12,0.82,2256,assets/world3d/kit/ds_ware_spice.glb,world3d,1
+building part,ds_ware_stone,1.67,0.97,0.86,577,assets/world3d/kit/ds_ware_stone.glb,world3d,1
+building part,ds_ware_timber,1.65,0.97,1.54,339,assets/world3d/kit/ds_ware_timber.glb,world3d,1
+building part,ds_ware_vats,1.92,0.95,1.49,1218,assets/world3d/kit/ds_ware_vats.glb,world3d,1
 building part,fieldstone_buttress,1.0,0.27,2.13,191,assets/world3d/kit/fieldstone_buttress.glb,world3d,2
 building part,fieldstone_corner,0.09,0.09,2.13,64,assets/world3d/kit/fieldstone_corner.glb,world3d,2
 building part,fieldstone_corner_in,0.06,0.06,1.9,12,assets/world3d/kit/fieldstone_corner_in.glb,world3d,1
@@ -1582,7 +1635,12 @@ desert plant,de_palm_a,4.37,3.79,5.42,2909,assets/world3d/pieces/de_palm_a.glb,w
 desert plant,de_palm_b,4.33,3.82,5.4,2862,assets/world3d/pieces/de_palm_b.glb,world3d,2
 desert plant,de_prickly_pear,0.96,0.94,1.55,2867,assets/world3d/pieces/de_prickly_pear.glb,world3d,2
 desert plant,de_prickly_pear_lo,0.97,0.96,1.55,1237,assets/world3d/pieces/de_prickly_pear_lo.glb,world3d,0
+desert plant,de_ruin_gate,5.33,4.17,3.22,5477,assets/world3d/pieces/de_ruin_gate.glb,world3d,1
 desert plant,de_skull,0.91,0.81,0.6,796,assets/world3d/pieces/de_skull.glb,world3d,4
+desert ruin,de_ruin_colonnade,4.54,3.56,2.68,6892,assets/world3d/pieces/de_ruin_colonnade.glb,world3d,1
+desert ruin,de_ruin_fallen_shrine,4.84,3.65,2.26,4768,assets/world3d/pieces/de_ruin_fallen_shrine.glb,world3d,1
+desert ruin,de_ruin_pyramid,4.96,4.58,2.12,5528,assets/world3d/pieces/de_ruin_pyramid.glb,world3d,1
+desert ruin,de_ruin_tower,5.49,3.68,3.01,4836,assets/world3d/pieces/de_ruin_tower.glb,world3d,1
 door and window,dr_adobe_frame_f,0.96,0.61,2.08,90,assets/world3d/pieces/dr_adobe_frame_f.glb,world3d,0
 door and window,dr_adobe_frame_f_lo,0.96,0.61,2.08,40,assets/world3d/pieces/dr_adobe_frame_f_lo.glb,world3d,0
 door and window,dr_adobe_window_f,0.66,0.2,0.92,200,assets/world3d/pieces/dr_adobe_window_f.glb,world3d,0
@@ -2148,6 +2206,36 @@ mountain,mo_stone_b,1.95,1.81,1.22,214,assets/world3d/pieces/mo_stone_b.glb,worl
 mountain,mo_stone_b_lo,1.96,1.81,1.23,84,assets/world3d/pieces/mo_stone_b_lo.glb,world3d,0
 mountain,mo_stone_c,1.86,1.82,0.96,222,assets/world3d/pieces/mo_stone_c.glb,world3d,0
 mountain,mo_stone_c_lo,1.86,1.78,0.98,88,assets/world3d/pieces/mo_stone_c_lo.glb,world3d,0
+other,ca_cook_fire,1.12,1.04,1.49,426,assets/world3d/pieces/ca_cook_fire.glb,world3d,1
+other,ca_nomad_tent,6.74,4.62,3.14,2566,assets/world3d/pieces/ca_nomad_tent.glb,world3d,1
+other,ca_packs,1.51,0.99,0.6,1050,assets/world3d/pieces/ca_packs.glb,world3d,1
+other,ca_palm_lantern,0.2,0.19,0.45,228,assets/world3d/pieces/ca_palm_lantern.glb,world3d,1
+other,ca_seats,1.34,0.73,0.23,220,assets/world3d/pieces/ca_seats.glb,world3d,1
+other,ca_tea_rug,2.14,1.4,0.25,1222,assets/world3d/pieces/ca_tea_rug.glb,world3d,1
+other,co_cattails,1.81,1.62,1.98,818,assets/world3d/pieces/co_cattails.glb,world3d,1
+other,ha_cog,7.84,3.29,6.17,6408,assets/world3d/pieces/ha_cog.glb,world3d,1
+other,ha_deck_a,0.99,1.07,0.07,304,assets/world3d/pieces/ha_deck_a.glb,world3d,1
+other,ha_deck_b,0.99,1.05,0.07,304,assets/world3d/pieces/ha_deck_b.glb,world3d,1
+other,ha_gate_beam,0.19,4.1,0.23,124,assets/world3d/pieces/ha_gate_beam.glb,world3d,1
+other,ha_gate_post,0.3,0.78,3.82,502,assets/world3d/pieces/ha_gate_post.glb,world3d,1
+other,ha_gate_sign,0.1,1.31,0.82,652,assets/world3d/pieces/ha_gate_sign.glb,world3d,1
+other,ha_pier_beam,2.0,0.55,0.29,272,assets/world3d/pieces/ha_pier_beam.glb,world3d,1
+other,ha_pier_ladder,0.47,0.08,1.64,512,assets/world3d/pieces/ha_pier_ladder.glb,world3d,1
+other,ha_pier_post,0.25,0.25,2.55,430,assets/world3d/pieces/ha_pier_post.glb,world3d,1
+other,ha_pier_rail,2.04,0.1,0.42,360,assets/world3d/pieces/ha_pier_rail.glb,world3d,1
+other,ha_pier_ramp,1.8,1.05,0.49,864,assets/world3d/pieces/ha_pier_ramp.glb,world3d,1
+other,ha_pier_rope,1.82,0.05,0.28,106,assets/world3d/pieces/ha_pier_rope.glb,world3d,1
+other,ha_quay_a,1.01,0.4,0.8,244,assets/world3d/pieces/ha_quay_a.glb,world3d,1
+other,ha_quay_b,1.01,0.47,0.8,338,assets/world3d/pieces/ha_quay_b.glb,world3d,1
+other,ha_quay_corner,0.46,0.45,0.78,90,assets/world3d/pieces/ha_quay_corner.glb,world3d,1
+other,ha_rowboat,3.01,1.07,0.75,2802,assets/world3d/pieces/ha_rowboat.glb,world3d,1
+other,wo_bough,2.38,1.9,0.48,1226,assets/world3d/pieces/wo_bough.glb,world3d,1
+other,wo_bramble,2.43,2.26,0.89,2848,assets/world3d/pieces/wo_bramble.glb,world3d,1
+other,wo_cut_stump,1.14,1.22,0.49,549,assets/world3d/pieces/wo_cut_stump.glb,world3d,1
+other,wo_fallen_log,3.31,1.88,1.35,2010,assets/world3d/pieces/wo_fallen_log.glb,world3d,1
+other,wo_milestone,0.83,0.76,1.16,670,assets/world3d/pieces/wo_milestone.glb,world3d,1
+other,wo_old_stump,1.59,1.61,0.76,1145,assets/world3d/pieces/wo_old_stump.glb,world3d,1
+other,wo_shrine,1.27,1.22,2.0,2298,assets/world3d/pieces/wo_shrine.glb,world3d,1
 shop sign,sign_alchemist,0.11,0.91,0.8,664,assets/world3d/kit/sign_alchemist.glb,world3d,1
 shop sign,sign_armoury,0.14,0.91,0.82,618,assets/world3d/kit/sign_armoury.glb,world3d,1
 shop sign,sign_baker,0.14,0.91,0.79,712,assets/world3d/kit/sign_baker.glb,world3d,1
@@ -2186,6 +2274,14 @@ shop sign,sign_weaver,0.12,0.91,0.8,736,assets/world3d/kit/sign_weaver.glb,world
 source file,Market Stall - Empty,0.96,0.88,0.78,73738,assets/models/market/Market Stall - Empty.glb,world3d,0
 source file,Market Stall - Items,1.0,0.97,0.28,10024,assets/models/market/Market Stall - Items.glb,world3d,0
 source file,Market Stall 2 - Empty,0.88,0.99,0.5,256034,assets/models/market/Market Stall 2 - Empty.glb,world3d,0
+"street, yard and wild",cp_banner,1.06,0.25,3.1,560,assets/world3d/pieces/cp_banner.glb,world3d,1
+"street, yard and wild",cp_barrier,1.9,1.09,1.18,1019,assets/world3d/pieces/cp_barrier.glb,world3d,1
+"street, yard and wild",cp_bedroll,1.87,1,0.29,456,assets/world3d/pieces/cp_bedroll.glb,world3d,1
+"street, yard and wild",cp_log_seat,1.5,0.36,0.31,392,assets/world3d/pieces/cp_log_seat.glb,world3d,1
+"street, yard and wild",cp_lookout,2.18,2.65,4.37,2331,assets/world3d/pieces/cp_lookout.glb,world3d,1
+"street, yard and wild",cp_palisade,2.15,0.29,2.18,1052,assets/world3d/pieces/cp_palisade.glb,world3d,1
+"street, yard and wild",cp_pot,1.42,1.23,1.83,936,assets/world3d/pieces/cp_pot.glb,world3d,1
+"street, yard and wild",cp_skull_pole,0.82,0.23,2.22,527,assets/world3d/pieces/cp_skull_pole.glb,world3d,1
 "street, yard and wild",st_barrow,1.86,0.67,0.86,2730,assets/world3d/pieces/st_barrow.glb,world3d,3
 "street, yard and wild",st_barrow_lo,1.86,0.68,0.85,598,assets/world3d/pieces/st_barrow_lo.glb,world3d,0
 "street, yard and wild",st_bench,1.5,0.56,0.95,1396,assets/world3d/pieces/st_bench.glb,world3d,2
@@ -2255,6 +2351,27 @@ source file,Market Stall 2 - Empty,0.88,0.99,0.5,256034,assets/models/market/Mar
 "street, yard and wild",st_laundry_lo,2.68,0.89,2.0,722,assets/world3d/pieces/st_laundry_lo.glb,world3d,1
 "street, yard and wild",st_log_stack,1.53,0.91,0.85,2428,assets/world3d/pieces/st_log_stack.glb,world3d,4
 "street, yard and wild",st_log_stack_lo,1.53,0.89,0.85,545,assets/world3d/pieces/st_log_stack_lo.glb,world3d,0
+"street, yard and wild",st_lute_case_open,1.1,0.74,0.65,2286,assets/world3d/pieces/st_lute_case_open.glb,world3d,1
+"street, yard and wild",st_market_gable,3.46,2.8,2.5,8288,assets/world3d/pieces/st_market_gable.glb,world3d,1
+"street, yard and wild",st_market_gable_empty,3.05,2.8,2.5,5000,assets/world3d/pieces/st_market_gable_empty.glb,world3d,1
+"street, yard and wild",st_market_gable_empty_lo,3.05,2.79,2.49,2500,assets/world3d/pieces/st_market_gable_empty_lo.glb,world3d,1
+"street, yard and wild",st_market_gable_lo,3.05,2.79,2.49,3033,assets/world3d/pieces/st_market_gable_lo.glb,world3d,1
+"street, yard and wild",st_market_open,3.35,2.61,1.33,11424,assets/world3d/pieces/st_market_open.glb,world3d,1
+"street, yard and wild",st_market_open_empty,2.3,2.6,1.31,3399,assets/world3d/pieces/st_market_open_empty.glb,world3d,1
+"street, yard and wild",st_market_open_empty_lo,2.29,2.58,1.3,1599,assets/world3d/pieces/st_market_open_empty_lo.glb,world3d,1
+"street, yard and wild",st_market_open_lo,2.29,2.58,1.3,3095,assets/world3d/pieces/st_market_open_lo.glb,world3d,1
+"street, yard and wild",st_market_round,3.17,3.36,3.3,6786,assets/world3d/pieces/st_market_round.glb,world3d,1
+"street, yard and wild",st_market_round_empty,3.17,3.17,3.3,1618,assets/world3d/pieces/st_market_round_empty.glb,world3d,1
+"street, yard and wild",st_market_round_empty_lo,3.15,3.15,3.3,582,assets/world3d/pieces/st_market_round_empty_lo.glb,world3d,1
+"street, yard and wild",st_market_round_lo,3.15,3.15,3.3,582,assets/world3d/pieces/st_market_round_lo.glb,world3d,1
+"street, yard and wild",st_market_shade,3.74,2.22,2.55,12628,assets/world3d/pieces/st_market_shade.glb,world3d,1
+"street, yard and wild",st_market_shade_empty,3.16,2.22,2.55,648,assets/world3d/pieces/st_market_shade_empty.glb,world3d,1
+"street, yard and wild",st_market_shade_empty_lo,3.16,2.14,2.55,444,assets/world3d/pieces/st_market_shade_empty_lo.glb,world3d,1
+"street, yard and wild",st_market_shade_lo,3.16,2.14,2.55,1740,assets/world3d/pieces/st_market_shade_lo.glb,world3d,1
+"street, yard and wild",st_market_wagon,5.8,3.12,3.17,8800,assets/world3d/pieces/st_market_wagon.glb,world3d,1
+"street, yard and wild",st_market_wagon_empty,5.8,3.11,3.27,4920,assets/world3d/pieces/st_market_wagon_empty.glb,world3d,1
+"street, yard and wild",st_market_wagon_empty_lo,5.8,3.06,3.29,2160,assets/world3d/pieces/st_market_wagon_empty_lo.glb,world3d,1
+"street, yard and wild",st_market_wagon_lo,5.79,3.09,3.16,2328,assets/world3d/pieces/st_market_wagon_lo.glb,world3d,1
 "street, yard and wild",st_mausoleum,3.07,4.36,3.96,4487,assets/world3d/pieces/st_mausoleum.glb,world3d,1
 "street, yard and wild",st_mausoleum_lo,2.94,4.26,3.85,1255,assets/world3d/pieces/st_mausoleum_lo.glb,world3d,0
 "street, yard and wild",st_maw_step,1.72,0.81,0.35,150,assets/world3d/pieces/st_maw_step.glb,world3d,0
@@ -2264,6 +2381,7 @@ source file,Market Stall 2 - Empty,0.88,0.99,0.5,256034,assets/models/market/Mar
 "street, yard and wild",st_mill_blades_lo,6.48,0.54,6.48,637,assets/world3d/pieces/st_mill_blades_lo.glb,world3d,0
 "street, yard and wild",st_mill_tower,4.33,4.27,8.02,4285,assets/world3d/pieces/st_mill_tower.glb,world3d,1
 "street, yard and wild",st_mill_tower_lo,4.33,4.26,8.02,2014,assets/world3d/pieces/st_mill_tower_lo.glb,world3d,0
+"street, yard and wild",st_music_rug,1.9,1.24,0.08,1264,assets/world3d/pieces/st_music_rug.glb,world3d,1
 "street, yard and wild",st_net_pile,1.28,1.15,0.3,1696,assets/world3d/pieces/st_net_pile.glb,world3d,1
 "street, yard and wild",st_net_pile_lo,1.28,1.15,0.27,704,assets/world3d/pieces/st_net_pile_lo.glb,world3d,0
 "street, yard and wild",st_ore_heap,1.5,1.51,0.55,1768,assets/world3d/pieces/st_ore_heap.glb,world3d,3
@@ -2336,11 +2454,37 @@ tree and bush,tr_hedge_corner,2.06,2.07,2.1,952,assets/world3d/pieces/tr_hedge_c
 tree and bush,tr_hedge_end,2.0,1.78,1.97,820,assets/world3d/pieces/tr_hedge_end.glb,world3d,0
 tree and bush,tr_oak_a,8.98,8.49,10.12,29912,assets/world3d/pieces/tr_oak_a.glb,world3d,2
 tree and bush,tr_oak_b,5.72,5.8,7.26,21220,assets/world3d/pieces/tr_oak_b.glb,world3d,4
+tree and bush,tr_oak_giant,11.14,11.27,12.06,45044,assets/world3d/pieces/tr_oak_giant.glb,world3d,1
+tree and bush,tr_palm_a,5.03,5.1,6.6,7084,assets/world3d/pieces/tr_palm_a.glb,world3d,1
+tree and bush,tr_palm_b,4.49,4.5,5.04,6124,assets/world3d/pieces/tr_palm_b.glb,world3d,1
 tree and bush,tr_pine_a,5.46,6.06,8.84,27574,assets/world3d/pieces/tr_pine_a.glb,world3d,1
 tree and bush,tr_pine_b,4.16,4.22,6.35,18362,assets/world3d/pieces/tr_pine_b.glb,world3d,1
 tree and bush,tr_spruce_a,4.27,4.26,7.58,3058,assets/world3d/pieces/tr_spruce_a.glb,world3d,2
 tree and bush,tr_willow_a,7.01,6.6,8.44,33880,assets/world3d/pieces/tr_willow_a.glb,world3d,2
 tree and bush,tr_willow_b,4.87,4.92,5.69,25100,assets/world3d/pieces/tr_willow_b.glb,world3d,1
+waterfall,wf_broad,9.68,5.04,4.79,2991,assets/world3d/pieces/wf_broad.glb,world3d,1
+waterfall,wf_broad_pool,6.48,6.48,0,996,assets/world3d/pieces/wf_broad_pool.glb,world3d,1
+waterfall,wf_broad_water,8.46,6.11,3.28,1610,assets/world3d/pieces/wf_broad_water.glb,world3d,1
+waterfall,wf_low,8.67,4.13,2.88,2194,assets/world3d/pieces/wf_low.glb,world3d,1
+waterfall,wf_low_pool,6.48,5.94,0,884,assets/world3d/pieces/wf_low_pool.glb,world3d,1
+waterfall,wf_low_water,6.84,4.68,2.29,1096,assets/world3d/pieces/wf_low_water.glb,world3d,1
+waterfall,wf_spring,8.79,7.31,7.75,3792,assets/world3d/pieces/wf_spring.glb,world3d,1
+waterfall,wf_spring_pool,5.67,6.75,0,842,assets/world3d/pieces/wf_spring_pool.glb,world3d,1
+waterfall,wf_spring_water,6.3,7.08,5.13,1514,assets/world3d/pieces/wf_spring_water.glb,world3d,1
+waterfall,wf_steps,9.52,6.86,6.15,3594,assets/world3d/pieces/wf_steps.glb,world3d,1
+waterfall,wf_steps_pool,6.75,6.48,0,986,assets/world3d/pieces/wf_steps_pool.glb,world3d,1
+waterfall,wf_steps_water,8.46,7.92,4.87,2788,assets/world3d/pieces/wf_steps_water.glb,world3d,1
+waterfall,wf_tall,8.93,5.28,7.27,3594,assets/world3d/pieces/wf_tall.glb,world3d,1
+waterfall,wf_tall_pool,6.75,7.02,0,952,assets/world3d/pieces/wf_tall_pool.glb,world3d,1
+waterfall,wf_tall_water,8.28,6.61,5.78,2276,assets/world3d/pieces/wf_tall_water.glb,world3d,1
 wild plant,pl_aloe,0.8,0.74,1.21,1008,assets/world3d/pieces/pl_aloe.glb,world3d,1
+wild plant,pl_blood_moss,0.97,1.02,0.59,2670,assets/world3d/pieces/pl_blood_moss.glb,world3d,1
+wild plant,pl_cattail,1.7,1.46,1.61,1701,assets/world3d/pieces/pl_cattail.glb,world3d,1
 wild plant,pl_chanterelle,0.98,1.07,0.38,752,assets/world3d/pieces/pl_chanterelle.glb,world3d,1
+wild plant,pl_desert_truffle,0.98,1.0,0.62,3005,assets/world3d/pieces/pl_desert_truffle.glb,world3d,1
+wild plant,pl_ginseng,1.1,1.33,1.21,2352,assets/world3d/pieces/pl_ginseng.glb,world3d,1
+wild plant,pl_morel,0.82,0.79,0.66,2098,assets/world3d/pieces/pl_morel.glb,world3d,1
+wild plant,pl_nightshade,1.33,1.22,0.8,2880,assets/world3d/pieces/pl_nightshade.glb,world3d,1
+wild plant,pl_silk_cocoon,0.9,0.47,1.02,1886,assets/world3d/pieces/pl_silk_cocoon.glb,world3d,1
+wild plant,pl_skunk_cabbage,1.29,1.29,0.86,2974,assets/world3d/pieces/pl_skunk_cabbage.glb,world3d,1
 wild plant,pl_wild_berries,1.57,1.5,0.85,3038,assets/world3d/pieces/pl_wild_berries.glb,world3d,1

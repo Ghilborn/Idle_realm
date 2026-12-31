@@ -84,6 +84,8 @@ func step(delta: float) -> void:
 	var at := view.place_of(hero)
 	if _wait <= 0.0:
 		_wait = LOOK
+		for swarm: MultiMeshInstance3D in [_leaves, _moths, _birds, _shades]:  # (they are drawn round the hero, wherever the origin lies)
+			swarm.custom_aabb = AABB(at - swarm.position - Vector3(40.0, 10.0, 40.0), Vector3(80.0, 30.0, 80.0))
 		_choose_leaves(at, on)
 		_choose_moths(at, on)
 	_step_birds(delta, at, on)

@@ -220,7 +220,7 @@ def outer(S):
 def make(plan, preview):
     S = Set('castle_towers', W, D, 2, seed=31, storey=H, height=8.6, types=['castle'], plan=plan, res=2048)
     S.info['since'] = 9
-    S.info['waits'] = False                         # approved 2026-12-29
+    S.info['waits'], S.info['front_only'] = False, True  # approved 2026-12-29; one side only, there is no back to light
     S.skins = {'castle': {}, 'stone': {}, 'plaster': {}, 'sandstone': {'2': 4, '3': 4}}  # the same stone everywhere, sandstone in the desert
     S.focal, S.view = [MX, 1.2, 1.4], [12.5, .8, 8.0]
     row = '#.....#.......#.....#....#'

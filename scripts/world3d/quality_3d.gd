@@ -88,7 +88,7 @@ static func watch(delta: float, root: Viewport) -> void:
 	_pictures += 1
 	if _span < 1.0:
 		return
-	var share := _pictures / _span / float(now.fps)
+	var share := _pictures / _span / float(goal())
 	_slow = _slow + _span if share < SLOW else 0.0
 	_good = _good + _span if share >= GOOD else 0.0
 	_span = 0.0
@@ -106,6 +106,15 @@ static func watch(delta: float, root: Viewport) -> void:
 		if root.scaling_3d_scale < float(now.scale) - 0.001:
 			root.scaling_3d_scale = minf(root.scaling_3d_scale + NOTCH, float(now.scale))
 			_raised = true
+
+
+static var most := 0  # pictures a second at most, whatever the step (WatchMode); 0 = as the step has it
+
+
+## The pictures a second to be reached.
+static func goal() -> int:
+	var fps := int(now.get("fps", 30))
+	return mini(fps, most) if most > 0 else fps
 
 
 ## The engine's own brake for so many pictures a second: a little above them, so that only the screen (on Android with Swappy) keeps
@@ -126,7 +135,7 @@ static func apply(to: int, root: Viewport, clock: SkyClock, grid: LightGrid) -> 
 	root.scaling_3d_scale = now.scale
 	root.msaa_3d = int(now.msaa) as Viewport.MSAA
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if int(now.smooth) > 0 else Viewport.SCREEN_SPACE_AA_DISABLED
-	Engine.max_fps = pace(int(now.fps))
+	Engine.max_fps = pace(goal())
 	var map := int(now.sun_map)
 	if map > 0:
 		RenderingServer.directional_shadow_atlas_set_size(map, true)

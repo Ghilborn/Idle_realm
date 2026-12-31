@@ -45,6 +45,9 @@
 		"friend": ["There you are!", "I saved you a seat.", "Tell me everything.", "You're a sight for sore eyes."],
 		"tavern": ["A round for the house!", "What news from the road?", "Is that stew I smell?", "Room by the fire?", "The usual, please.", "Long day. Longer thirst."],
 		"tavern_talk": ["*clink*", "Another round!", "...and then the troll sat on it!", "Pass the bread.", "Ha! Good one.", "This stew's not bad.", "To absent friends!", "My round, my round.", "Did you hear about the miller?", "Barkeep!", "*hic*", "Shh, they'll hear you.", "Best ale in the land.", "Sing us one, then!"],
+		"stall_call": ["Fresh in this morning!", "Come and have a look!", "Best on the square!", "Fair prices, friend!", "Last of the week!", "*rearranges the wares*", "Good weather for trade.", "Have a taste!"],
+		"stall_serve": ["That one? Good eye.", "Two for the price of three. No, wait.", "I'll wrap it for you.", "Feel the weight of it.", "Made it myself.", "For you, a little less.", "Anything else?", "Mind your purse, friend.", "Come again!"],
+		"minstrel": ["*strums a slow tune*", "*plucks a quick jig*", "Any songs you'd like to hear?", "A copper for the next one?", "Thank you kindly!", "This one's about a road.", "*hums along*", "Clap if you know it!", "One more before dark.", "My strings hate the cold."],
 		"solo": ["*sips quietly*", "Just the one.", "Ahh.", "Long day.", "*stares into the fire*", "Another, please."]
 	},
 	"training": {

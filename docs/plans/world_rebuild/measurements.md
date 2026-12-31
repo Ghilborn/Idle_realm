@@ -156,3 +156,37 @@ Since then the test always runs at Medium, whatever is set, and says so in its f
 17.1 to 20.7 frames a second (goal 30), script 21 to 28 ms, graphics 26 to 40 ms, 97 to 131 draws (most 147), 119,000 to 225,000 triangles (most 253,000), 2,133 to 2,143 MB of textures. The worst place is the tavern corner at noon: 17.1 a second, script 27.8 ms, graphics 40.2 ms. The first app at Ultra held 1,005 to 1,062 MB: the textures doubled.
 
 Since then (28 December, PC, 720x1280, Medium): the 2D sheets of the townsfolk are no longer made when the 3D view draws them as models (`HeroSprites.clips_of`): 458 MB of textures in a 3D game instead of 768 MB. The speed test now lists what each part costs (`COST` and `TIME` lines). Not yet measured on the phone.
+
+## 2026-12-31: what every town shares, lighter (S3-33; PC, 720 x 1280, Medium; the phone has not run it)
+
+`bash tools/world3d/weigh.sh --seed=7 --at=market1@12@m1 [--parts=1] [--nodes=1] [--script=1] [--textures=1] [--pics=DIR]` weighs places of the running game in one start. Allowed: 180,000 triangles, 120 draws. Script: mean ms a frame while the hero walks to and fro.
+
+| Place (seed) | Triangles | Draws | Script |
+|---|---|---|---|
+| market, noon (9) | 232,000 -> 189,000 | 136 -> 124 | 22.6 -> 19.4 |
+| market from the north-west, noon (9) | 251,000 -> 194,000 | 128 -> 118 | |
+| market, night (9) | 223,000 -> 172,000 | 144 -> 123 | |
+| market, noon (7) | 217,000 -> 164,000 | 149 -> 128 | |
+| market by the castle, noon (7) | 265,000 -> 180,000 | 138 -> 133 | 19.3 -> 17.0 |
+| market by the store, noon (7) | 250,000 -> 193,000 | 142 -> 128 | 13.3 -> 10.3 |
+| crossroads (9) | 166,000 -> 144,000 | 106 -> 105 | |
+| tavern corner (9) | 162,000 -> 137,000 | 101 -> 99 | 10.5 -> 9.0 |
+| south street, dusk (9) | 171,000 -> 146,000 | 117 -> 113 | |
+| opened hospital (9) | 196,000 -> 196,000 | 120 -> 119 | |
+| village, night (12) | 234,000 -> 197,000 | 162 -> 150 | |
+
+Textures: towns 440 to 475 MB as before; the village 902 -> 708 MB.
+
+What won it:
+
+- **Townsfolk** threw the shadow of their whole fine body: now a plain one of 1,200 to 1,700 triangles, made ahead (`crowd/middle.res`, `tools/world3d/crowd_middle.gd`). Below High the nearest wear a body with two thirds of the triangles that keeps hands, caps and armour (the engine's own coarser forms drop them).
+- **Trees, beds, bushes:** the camera never turns, and trees hardly do: a third to a half of their twigs and leaves make up 97% of what is seen (`pieces/leaves_seen.res`, `tools/world3d/leaves_seen.gd`). The others are not drawn below High. Run both tools again after a body or a plant changed; the tests say so.
+- **Shadows** are drawn once more for FrontLayer's own picture only where they fall on a tree before the hero (`ShadowKeeper.seen_by_sun`): it was every house and stall, twice.
+- **Stalls** lose the triangles they always hide of themselves (`FrontOnly.unhidden`), a third to a half.
+- The dark under everybody's feet is one draw (`ActorLayer._feet`).
+- **Script:** townsfolk far out of the picture step every 12th frame, those who stand still keep their place and the lean of the ground, the strongest flame is asked for every 4th frame; `art.json` was read from the disk several times a frame, `market.json`, `street.json` and `looks.json` thousands of times for a town.
+- **Beasts and bandits:** a picture that a worker thread loads by itself is never let go by the engine (44 MB a kind, beside the 60 MB sheet made of it). The main thread asks for it now (`HeroSprites.bring`), and sheets that nobody needed for three minutes go. Likely a part of the 2.1 GB on the phone: its next run will say.
+
+Tried and given up: the engine's coarser forms for stalls (bottles and apples vanish) and townsfolk (hands vanish); whole blossoms instead of thinned ones (fuller roses: another look).
+
+**Still over, and only to be had in the buildings' files or at the cost of the look:** the shadows of an opened set (all its parts throw their own: 73,000 triangles in the hospital, `SetNode`), those of the houses (37,000 at the store's market, `KitHouse._shade`), the crops round a village (48,000, 27 draws). Kerbs and ground take 25 to 30 draws of every view.

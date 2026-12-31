@@ -106,7 +106,7 @@ Finished buildings also have pieces that Python draws. Call them, don't write th
 | `setkit/outside.py` | wall lantern with its light, chimney, tub, vine, steps |
 | `sets/tavern_garden.py` | domed bread oven, stew on a hearth, blue painted dresser and boards, copper bar lamps, blue rug, loaves, bread basket, climbing vines, grapes, flower pots, orange tree, arched glass doors |
 | `sets/tavern_hearth.py` | great hearth, L-shaped corner stair with a cupboard under it, bar with lit bottles, guest rooms with timber walls |
-| `sets/villa_terrace.py` | dining chairs, china, brass candlesticks, chandelier, curtains, panelled walls, carved sideboard, kitchen worktable and cupboard, stair with newel posts, urns, roses, garden table (waits for the owner's yes) |
+| `sets/villa_terrace.py` | dining chairs, china, brass candlesticks, chandelier, curtains, panelled walls, carved sideboard, kitchen worktable and cupboard, stair with newel posts, urns, roses, garden table |
 """
 
 

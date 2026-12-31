@@ -1867,9 +1867,9 @@
   ]
  },
  "S3-09": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-28 04:39",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
   "log": [
    [
     "2026-12-28 04:39",
@@ -1882,13 +1882,21 @@
    [
     "2026-12-28 04:39",
     "given back: Not finished: one corner gate, and the weight of the castle quarter"
+   ],
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit a2c8d233: Gates: 90 test cities, each gate has its arch and two towers, no road breaks through a corner of the wall. The weight of the castle quarter (up to 212,746 triangles) is on the list of S5-26"
    ]
   ]
  },
  "S3-10": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-29 01:40",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
   "log": [
    [
     "2026-12-29 01:04",
@@ -1913,13 +1921,25 @@
    [
     "2026-12-29 01:40",
     "given back: Left as noted"
+   ],
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-30 22:10",
+    "ready for the owner, commit 76158592: 604 of 611 tests pass, the 7 others failed before too. 12 to 15 stalls at any angle round the fountain, six shapes, six colours, a merchant at each, the hero's own under flags, empty at night, a minstrel under a lamp (--only=market, data/settlement/market.json). Paving in rings left out: the owner wants no other paving. Weight (229,000 to 273,000 triangles, 138 to 167 draws) is on the list of S5-26. The yards' wagon (st_wagon_empty) is still the small one: with the building agent"
+   ],
+   [
+    "2026-12-30 22:10",
+    "approved by the owner: \"Push the square\""
    ]
   ]
  },
  "S3-11": {
-  "state": "blocked",
-  "by": "gen-stage3",
-  "since": "2026-12-27 18:16",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
   "log": [
    [
     "2026-12-27 10:13",
@@ -1952,6 +1972,18 @@
    [
     "2026-12-28 03:01",
     "Weight 28 Dec, 12 city views of seed 7 at noon, Medium: 94,000 to 205,000 triangles, 78 to 126 draws. Over the limits: 3 views over 180,000 triangles (205,226 / 190,811 / 183,614), 4 over 120 draws (121 / 121 / 124 / 126). Night not weighed again"
+   ],
+   [
+    "2026-12-30 22:10",
+    "given back: The owner, 27 December: version 6 approved; only its weight was left, and speed moved to the end on 28 December"
+   ],
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 9cebf892: Yards version 6, 17 kinds, approved on the review page of 27 December. Weight (up to 256,010 triangles, 159 draws at night) is on the list of S5-26"
    ]
   ]
  },
@@ -1971,9 +2003,9 @@
   ]
  },
  "S3-13": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-29 01:40",
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
   "log": [
    [
     "2026-12-27 10:13",
@@ -2078,6 +2110,14 @@
    [
     "2026-12-29 01:40",
     "given back: Left: a fresh critic's look and the budget"
+   ],
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 5717b35d: Fields, trails, windmill and scarecrow approved 28 December, guests at tables, notice boards and lanterns off the road 30 December (--only=villages). No chapel, no pond needed (owner). The crops themselves: the owner's farming update. Weight (a full tavern: 218,000 triangles, 168 draws) is on the list of S5-26"
    ]
   ]
  },
@@ -3057,5 +3097,599 @@
     "done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: one light, 111 corners none bare, all seats reached; check_house house general_store --seeds=5 --layout=9 HOUSE PASS; sheet rooms_v4_before_after.jpg. Outside owns: kit.json rows, kit_house.gd (rugs, slots), interiors.gd (cache key knows the layout version). Not done: a fresh reviewer"
    ]
   ]
+ },
+ "S4-01": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit c17e179: \"Make solid, 1 more pass on all hedges [...] Then approved\". LEFT: far versions of a tree (levels 2 and 3; every tree has one level today: part of the speed work) and autumn colours. The tool is tools/world3d/pieces/trees_town.py, not tree_maker.py"
+   ]
+  ],
+  "part": {
+   "commit": "c17e179",
+   "words": "Make solid, 1 more pass on all hedges [...] Then approved",
+   "left": "far versions of a tree (levels 2 and 3; every tree has one level today: part of the speed work) and autumn colours. The tool is tools/world3d/pieces/trees_town.py, not tree_maker.py"
+  }
+ },
+ "S4-02": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 6cef2249: \"Approved: 1. Dense wood\". LEFT: a felled tree leaves no stump and does not tip over; young, old and autumn looks of each kind. In: oak, birch, pine, willow, the giant oak, ferns, brambles, hazels, stumps and trunks of the wood"
+   ]
+  ],
+  "part": {
+   "commit": "6cef2249",
+   "words": "Approved: 1. Dense wood",
+   "left": "a felled tree leaves no stump and does not tip over; young, old and autumn looks of each kind. In: oak, birch, pine, willow, the giant oak, ferns, brambles, hazels, stumps and trunks of the wood"
+  }
+ },
+ "S4-03": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Approved: 1. Dense wood\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 6cef2249: WoodLayer (--wood3d=0 = off): a giant oak, birch rims, 130,000 to 174,000 triangles at Medium (250,000 allowed here); 602 of 609 tests, the 7 others failed before too. Not on a phone (S5-26)"
+   ]
+  ]
+ },
+ "S4-04": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Yes, looks right\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers (owner). Approved with the hills on 25 December. Cost on the phone: S5-26"
+   ]
+  ]
+ },
+ "S4-05": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 6cef2249: \"Approved: 1. Dense wood\". LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles"
+   ]
+  ],
+  "part": {
+   "commit": "6cef2249",
+   "words": "Approved: 1. Dense wood",
+   "left": "boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles"
+  }
+ },
+ "S4-06": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 5dd2ff4: \"Approved: 16. Beside the roads\". LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes')"
+   ]
+  ],
+  "part": {
+   "commit": "5dd2ff4",
+   "words": "Approved: 16. Beside the roads",
+   "left": "bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes')"
+  }
+ },
+ "S4-07": {
+  "state": "claimed",
+  "by": "countryside",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 2cbc4260: \"Approved: 3. Pond (C, blue); Push both\". LEFT: rivers with waterfalls: version 2 has the owner's yes of 30 December ('Soften and push'), its two weak spots are being softened, not on GitHub yet. After that: rivers that reach the sea (none does), lakes. In: ponds (--ponds=0, --shore3d=0 = off) and the open sea"
+   ],
+   [
+    "2026-12-30 22:10",
+    "claimed by countryside, ahead of its turn; the owner: \"Does this work include running rivers? [...] water should travel downhill, potentially even having waterfalls.\""
+   ],
+   [
+    "2026-12-31 06:26",
+    "a part is approved and in, commit 313fde95: \"Soften and push\". LEFT: rivers that reach the sea (none does), lakes. In: rivers with waterfalls out of hills and mountains (--brooks=0 = off), ponds and the open sea"
+   ]
+  ],
+  "part": {
+   "commit": "313fde95",
+   "words": "Soften and push",
+   "left": "rivers that reach the sea (none does), lakes. In: rivers with waterfalls out of hills and mountains (--brooks=0 = off), ponds and the open sea"
+  }
+ },
+ "S4-08": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Yes, looks right\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 December); tests/test_w3_land.gd. Towns stay flat (owner)"
+   ]
+  ]
+ },
+ "S4-09": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"yes bring in spells weather and swamp\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_weather.gd 5 of 5. No snow (owner). Changes over many hours were tested without a picture only; not on a phone (S5-26)"
+   ]
+  ]
+ },
+ "S4-10": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 6cef2249: \"Approved: 2. Nights in the wild\". LEFT: by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off)"
+   ]
+  ],
+  "part": {
+   "commit": "6cef2249",
+   "words": "Approved: 2. Nights in the wild",
+   "left": "by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off)"
+  }
+ },
+ "S4-11": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit b1c8222b: \"Approved: 1. Nine wild plants\". LEFT: ore rocks above ground with a glint by kind that shrink as they are mined (as S4-05). In: all twelve plants (the first three: 'Wild berries: Yes'), fishing spots ('Fishing: Yes', 16410a7b)"
+   ]
+  ],
+  "part": {
+   "commit": "b1c8222b",
+   "words": "Approved: 1. Nine wild plants",
+   "left": "ore rocks above ground with a glint by kind that shrink as they are mined (as S4-05). In: all twelve plants (the first three: 'Wild berries: Yes'), fishing spots ('Fishing: Yes', 16410a7b)"
+  }
+ },
+ "S4-13": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-31 15:53",
+    "a part is approved and in, commit 8924f552: \"Approved: 1. Five countryside fixes\". LEFT: a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended"
+   ]
+  ],
+  "part": {
+   "commit": "8924f552",
+   "words": "Approved: 1. Five countryside fixes",
+   "left": "a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended"
+  }
+ },
+ "S5-01": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Approved (review page, 28 December: swamp ground, version 4)\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 96d32bea: Ground, water's edge, mist and dim light stand in the swamps of the 3D view; tests/test_w3_land.gd"
+   ]
+  ]
+ },
+ "S5-02": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 39fc36e: \"Yes, looks right\". LEFT: a check that every bog_ name of the generator has a piece was never recorded. In: the owner's mushroom trees, dead trees, reeds, lily pads, glowing plants, boardwalks, lanterns, bog huts (SwampLayer, SwampKit)"
+   ]
+  ],
+  "part": {
+   "commit": "39fc36e",
+   "words": "Yes, looks right",
+   "left": "a check that every bog_ name of the generator has a piece was never recorded. In: the owner's mushroom trees, dead trees, reeds, lily pads, glowing plants, boardwalks, lanterns, bog huts (SwampLayer, SwampKit)"
+  }
+ },
+ "S5-04": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 7bf09b9: \"Approved (review page, 28 December: sand and dunes, version 5)\". LEFT: moving sand, dust devils, sandstorm and heat shimmer: nothing of it was found in the code"
+   ]
+  ],
+  "part": {
+   "commit": "7bf09b9",
+   "words": "Approved (review page, 28 December: sand and dunes, version 5)",
+   "left": "moving sand, dust devils, sandstorm and heat shimmer: nothing of it was found in the code"
+  }
+ },
+ "S5-05": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Push both\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "ready for the owner, commit 2cbc4260: Oases with camps (6cef2249, OasisLayer, --only=oasis, --oasis3d=0 = off), desert plants v4, five ruins, each sunk at its own angle; 602 of 609 tests, the 7 others failed before too. The corrupted oasis above ground is set aside with S5-14. 169,000 to 181,000 triangles at Medium"
+   ],
+   [
+    "2026-12-30 22:10",
+    "approved by the owner: \"Push both\""
+   ]
+  ]
+ },
+ "S5-06": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Push both\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D, Ground3D._shore, StrandLayer; --surf3d=0 = off); the beach wreck approved 29 December (abab70b3). A chunk at the coast takes about twice as long to build: on the list of S5-26"
+   ]
+  ]
+ },
+ "S5-07": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 7e6a024b: \"All mountains should be v6, with mountains in desert being same but sandstone hue\". LEFT: the owner's word on snow caps; the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). In: the mountains everywhere, the new entrances of caves and mines ('FULLY APPROVED' in the underground hand-over, ea89dcb5). Springs out of mountains come with S4-07"
+   ]
+  ],
+  "part": {
+   "commit": "7e6a024b",
+   "words": "All mountains should be v6, with mountains in desert being same but sandstone hue",
+   "left": "the owner's word on snow caps; the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). In: the mountains everywhere, the new entrances of caves and mines ('FULLY APPROVED' in the underground hand-over, ea89dcb5). Springs out of mountains come with S4-07"
+  }
+ },
+ "S5-08": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-30 22:10",
+    "ready for the owner, commit 6cef2249: Pier3D (--only=pier, --docks3d=0 = the old one): ramp, gate, quay, cog and rowboats in the owner's earlier style; they stand in the new sea since 2cbc4260. Not on a phone"
+   ],
+   [
+    "2026-12-30 22:10",
+    "approved by the owner: \"Approved: 5. Docks\""
+   ]
+  ]
+ },
+ "S5-09": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 16410a7b: \"Fishing: Yes\". LEFT: the boat the hero takes out is not drawn in 3D; its wake, oars and lantern; line and float are drawn flat"
+   ]
+  ],
+  "part": {
+   "commit": "16410a7b",
+   "words": "Fishing: Yes",
+   "left": "the boat the hero takes out is not drawn in 3D; its wake, oars and lantern; line and float are drawn flat"
+  }
+ },
+ "S5-10": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Yes, bring it in\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground as merged); its log: handover/underground/HANDOVER.md. Approved by the owner: cave walls, exits and layouts; tests world3d: cave 4 of 4"
+   ]
+  ]
+ },
+ "S5-11": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-30 22:10",
+    "ready for the owner, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground as merged); its log: handover/underground/HANDOVER.md. Approved by the owner: mines, exits, entrances; tests world3d: mine 3 of 3. Rails without a light version: on the list of S5-26"
+   ],
+   [
+    "2026-12-30 22:10",
+    "approved by the owner: \"Yes, bring it in\""
+   ]
+  ]
+ },
+ "S5-12": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 8748330: \"Yes: Crypt rooms\". LEFT: UNCLEAR: 19 of the 38 pieces in crypt.json (walls, stubs, furniture, monuments) still come from the sheet the owner refused on 28 December; 13 were made again. The rooms got their yes on 29 December with both in. Ask the owner whether that yes covers the 19"
+   ]
+  ],
+  "part": {
+   "commit": "8748330",
+   "words": "Yes: Crypt rooms",
+   "left": "UNCLEAR: 19 of the 38 pieces in crypt.json (walls, stubs, furniture, monuments) still come from the sheet the owner refused on 28 December; 13 were made again. The rooms got their yes on 29 December with both in. Ask the owner whether that yes covers the 19"
+  }
+ },
+ "S5-13": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"yes bring in spells weather and swamp\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 98c949e8: Swamp cave approved (SwampCaveLayer, 72 x 72 cells, three levels); the grotto's entrance approved 29 December, third round (a082bf4b). Tests: test_w3_bog_oasis.gd. Some decoration is made of simple parts: list in handover/effects_weather/HANDOVER.md"
+   ]
+  ]
+ },
+ "S5-14": {
+  "state": "blocked",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "BLOCKED: Set aside by the owner, 29 December: 'Let's stop work on the corrupted oasis. I am going to rethink that whole dungeon.' The same for the Sunken Maw above ground"
+   ]
+  ]
+ },
+ "S5-15": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Approved. Push all to github.\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground as merged); its log: handover/underground/HANDOVER.md. Version 22. Weight (685,000 to 744,000 triangles): on the list of S5-26. The owner adds trees later"
+   ]
+  ]
+ },
+ "S5-16": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit e2fb800: Forts approved 29 December (3e6a2034), wreck, camps (--only=camp, --camps=0 = off); every type of data/pois.json has its 3D place but the corrupted oasis (S5-14). Forts are over the budget (up to 335,000 triangles, 227 draws): on the list of S5-26"
+   ]
+  ]
+ },
+ "S5-17": {
+  "state": "blocked",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "BLOCKED: The owner makes the crops again in a farming update of their own (28 December). In for villages: fields version 3 and scarecrow, approved. Start: branch claude/farming-plants-handover"
+   ]
+  ]
+ },
+ "S5-22": {
+  "state": "claimed",
+  "by": "spells",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 98c949e8: \"yes bring in spells weather and swamp\". LEFT: the owner's new list of 30 December: 12 spells, six with a new look, six more striking (whole specification in stage_5.md). In work, nothing of it on GitHub. In until then: 16 spells on seven approved effects"
+   ],
+   [
+    "2026-12-30 22:10",
+    "claimed by spells, ahead of its turn; the owner: \"Let's reduce spells to just these for now.\""
+   ]
+  ],
+  "part": {
+   "commit": "98c949e8",
+   "words": "yes bring in spells weather and swamp",
+   "left": "the owner's new list of 30 December: 12 spells, six with a new look, six more striking (whole specification in stage_5.md). In work, nothing of it on GitHub. In until then: 16 spells on seven approved effects"
+  }
+ },
+ "S5-23": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 780212f: \"Approved: 5. Hero's traces\". LEFT: leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off)"
+   ]
+  ],
+  "part": {
+   "commit": "780212f",
+   "words": "Approved: 5. Hero's traces",
+   "left": "leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off)"
+  }
+ },
+ "S5-25": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Approved: 11. Watch mode\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo button (owner). Not done: twenty judged pictures over ten minutes. Heat and battery on the phone: on the list of S5-26"
+   ]
+  ]
+ },
+ "S5-26": {
+  "state": "claimed",
+  "by": "town-speed",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by town-speed, ahead of its turn; the owner: \"Yes, start on 1 to 4\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "Under way since 30 December for what every town shares: 1 people and stalls far away, 2 shadows, 3 game logic, 4 textures. Savings nobody can see go up after full tests, anything that looks different is shown to the owner first. Buildings and the phone test come at the very end. Nothing on GitHub yet"
+   ]
+  ]
+ },
+ "S5-30": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator, ahead of its turn; the owner: \"Approved: 9. Desert homes\""
+   ],
+   [
+    "2026-12-30 22:10",
+    "ready for the owner, commit 2f08c99: DesertShapes (--only=desert, --desertshapes=0 = off): courts, domes and vaults with coloured glass, lattice, striped shades, painted doors; no stairs outside (owner). Not on a phone"
+   ],
+   [
+    "2026-12-30 22:10",
+    "approved by the owner: \"Approved: 9. Desert homes\""
+   ]
+  ]
+ },
+ "S5-31": {
+  "state": "blocked",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:14",
+    "BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says"
+   ]
+  ]
+ },
+ "S5-32": {
+  "state": "blocked",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:14",
+    "BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says"
+   ]
+  ]
+ },
+ "S5-33": {
+  "state": "blocked",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:14",
+    "BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says"
+   ]
+  ]
+ },
+ "S5-34": {
+  "state": "done",
+  "by": "coordinator",
+  "since": "2026-12-30 22:10",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "claimed by coordinator"
+   ],
+   [
+    "2026-12-30 22:10",
+    "done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City walls: the approved ones with the hue of sandstone (owner, 27 December)"
+   ]
+  ]
+ },
+ "S5-36": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-30 22:10",
+    "a part is approved and in, commit 2f08c99: \"Yes (27 December: the desert look for all desert cities)\". LEFT: the desert villa, tavern, temple, market and shells (S5-31 to S5-33), then the owner's yes to a whole desert city and village. In: sand, desert plants, sandstone hue, desert homes and trades in every desert city (--desertcity=0 = off)"
+   ]
+  ],
+  "part": {
+   "commit": "2f08c99",
+   "words": "Yes (27 December: the desert look for all desert cities)",
+   "left": "the desert villa, tavern, temple, market and shells (S5-31 to S5-33), then the owner's yes to a whole desert city and village. In: sand, desert plants, sandstone hue, desert homes and trades in every desert city (--desertcity=0 = off)"
+  }
  }
 }

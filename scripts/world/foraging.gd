@@ -125,6 +125,8 @@ static func plant_at(gen: WorldGenerator, cell: Vector2i) -> String:
 			continue
 		if p.has("near_water") and not _near_water(gen, cell, int(p["near_water"])):
 			continue
+		if p.has("near_tree") and not _near_tree(gen, cell, int(p["near_tree"])):
+			continue
 		fit.append(p)
 		total += float(p.get("share", 1.0))
 	if fit.is_empty():
@@ -135,6 +137,14 @@ static func plant_at(gen: WorldGenerator, cell: Vector2i) -> String:
 		if x < 0.0:
 			return String(p["id"])
 	return String(fit[fit.size() - 1]["id"])
+
+
+static func _near_tree(gen: WorldGenerator, cell: Vector2i, far: int) -> bool:
+	for y in range(-far, far + 1):
+		for x in range(-far, far + 1):
+			if gen.tile_at(cell + Vector2i(x, y)) == WorldGenerator.Tile.TREE:
+				return true
+	return false
 
 
 ## True where a wild plant can be seen (owner 2026-12-20): not on the hero's land, and no long grass on the cell or

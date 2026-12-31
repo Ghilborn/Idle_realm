@@ -1,5 +1,8 @@
 {
 	"about": "How each walker is drawn in the 3D world (docs/plans/world_rebuild/GUIDE.md 5.6, ActorLayer.kind_of). body: hero3d (the hero's models and outfits), horse (the live horse), card (the old sprite, upright: also for every kind that is not named here). shadow: how wide the soft spot under it is, in units. tall: how high it is (1.65 without it), for its shadow from a lamp; wide: how wide that shadow is (a creature: 0.6 of its picture, arms and weapons left out).",
+	"_seats": "how a guest of a tavern sits (DinerPose), in units: the height of each kind of seat; tables: how high it is and how far before the hips the hands lie on it",
+	"seats": {"_": 0.45, "chair": 0.45, "taproom_chair": 0.45, "bench": 0.48, "stool": 0.75, "booth": 0.52, "arena_bench": 0.45},
+	"tables": {"_": [0.78, 0.36], "round_table": [0.80, 0.36], "gaming_table": [0.80, 0.36], "table": [0.77, 0.40], "booth": [0.90, 0.40], "bar_counter": [1.10, 0.42]},
 	"hero": {"body": "hero3d", "height": 1.65},
 	"townsfolk": {"body": "hero3d", "height": 1.65},
 	"own_horse": {"body": "horse"},

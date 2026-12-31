@@ -3,6 +3,8 @@
 import sys, os, runpy
 a = sys.argv[1:]
 import bpy
+if hasattr(bpy.utils, 'expose_bundled_modules'):
+    bpy.utils.expose_bundled_modules()  # (openvdb, which fine/small.py sculpts with: the bpy module hides it)
 cut = a.index('--') if '--' in a else len(a)
 head, i, script = a[:cut], 0, None
 bpy.ops.wm.read_factory_settings(use_empty=False)

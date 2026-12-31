@@ -66,7 +66,7 @@ static func _data(s: Dictionary) -> Dictionary:
 	var c := cfg()
 	var middle: Vector2 = s.at + s.out * float(c.post)
 	var off := middle - Vector2(s.cell) - Vector2(0.5, 0.5)
-	return {"kind": "lantern", "cell": s.cell, "x": off.x, "z": off.y, "turn": rad_to_deg(atan2(s.out.x, s.out.y)), "power": float(s.get("power", c.power)), "weak": bool(s.get("weak", false)), "flame": s.at + s.out * float(c.arm)}
+	return {"kind": "lantern", "cell": s.cell, "x": off.x, "z": off.y, "turn": rad_to_deg(atan2(s.out.x, s.out.y)), "power": float(s.get("power", c.power)), "weak": bool(s.get("weak", false)), "flame": s.at + s.out * float(c.arm)}.merged(s.get("pool", {}))
 
 
 ## The strong lights of a town with a light plan (LightPlan, layout version 9): lampposts at the corners of houses, and
@@ -102,6 +102,9 @@ static func planned(gen: WorldGenerator, cell: Vector2i) -> SettlementTown:
 ## In a town with a light plan a lamppost stands only where the plan wants one: of all places near a planned lamp the nearest one.
 static func _as_planned(town: SettlementTown, rect: Rect2i, all: Array) -> Array:
 	var out: Array = []
+	var own := _of_stage(town, rect, all)
+	if not own.is_empty() and rect.has_point(own.cell):
+		out.append(own)
 	for l: Dictionary in town.layout.lamps:
 		var want := Vector2(Vector2i(l.cell) + town.origin) + Vector2(0.5, 0.5)
 		if not rect.grow(5).has_point(Vector2i(want)):
@@ -113,9 +116,27 @@ static func _as_planned(town: SettlementTown, rect: Rect2i, all: Array) -> Array
 			if d < least or d == least and not best.is_empty() and float(s.dice) < float(best.dice):
 				least = d
 				best = s
-		if not best.is_empty() and rect.has_point(best.cell) and not out.any(func(o: Dictionary) -> bool: return o.at == best.at):
+		if not best.is_empty() and rect.has_point(best.cell) and not out.any(func(o: Dictionary) -> bool: return o.at == best.at) and (own.is_empty() or (own.at as Vector2).distance_to(best.at) > 4.0):
 			out.append(best.merged({"weak": true, "power": float(LightPlan.cfg().lamp) * float(l.power) / float((LightPlan.cfg().weak as Array)[0])}))
 	return out
+
+
+## The lamppost over the minstrel in the square: a strong one, at the kerb beside them.
+static func _of_stage(town: SettlementTown, rect: Rect2i, all: Array) -> Dictionary:
+	var c: Vector2i = town.stage.get("lamp", SettlementTown.NO_CELL)
+	if c == SettlementTown.NO_CELL or not rect.grow(8).has_point(c):
+		return {}
+	var seat := Vector2(town.stage.cell) + Vector2(0.5, 0.5)
+	var best := {}
+	var least := 5.0
+	for s: Dictionary in all:
+		var d := (s.at as Vector2) - seat
+		var off := d.length() + maxf(0.0, -0.5 - (d.x + d.y) * 0.7071) * 2.0 + maxf(0.0, 1.2 - d.length()) * 4.0  # (not behind their back)
+		if off < least:
+			least = off
+			best = s
+	var t: Array = LightPlan.cfg().tint
+	return {} if best.is_empty() else best.merged({"power": float(LightPlan.cfg().strong) * float(cfg().stage), "pool": {"wide": float(LightPlan.cfg().wide), "farther": float(LightPlan.cfg().farther), "tint": Color(t[0], t[1], t[2])}})
 
 
 # --- the rule --------------------------------------------------------------------------------------------------------------

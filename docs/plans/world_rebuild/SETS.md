@@ -2,6 +2,8 @@
 
 **How to make one: `BUILDINGS.md`**, which also lists what is approved and what is still to be made.
 
+**No inns and no jeweler any more** (owner, 29 December 2026): `inn_coach`, `inn_corner` and `jeweler` below are not made, taverns have the beds. In the desert the style is settled (S5-30): courts, domes, lattice, striped shades, no stairs outside.
+
 **Since 2026-12-25 the owner's mix holds (`GUIDE.md` 12).** Finished sets are only: the taverns and inns, `villa_*`, `castle`, the three guilds, `temple`, and in the desert `desert_tavern`, `desert_temple`, `desert_villa`. **Every other row below is a brief for the kit:** its size goes into the table of lots (S3-01), its focus and "what makes it special" into how the generator furnishes the type (S3-37). Its name is then only a name in this list, not a set.
 
 The furniture, stations and decoration come from the owner's models first (`MODELS.md`). Each building has one bright focal light. Read `GUIDE.md` sections 5.1, 6 and 7 before making one.
@@ -241,3 +243,72 @@ Pictures: `buildings/<set>.jpg`.
 | `sword_hall` | warriors_guild | 16 x 13 | 2 | The ring stands behind its own fence, with training dummies and weapons along the wall and an armoury in its own room. Upstairs the guild master's room and a bunk room. |
 | `garden_villa` | villa | 14 x 12 | 2 | Large living room and kitchen. Upstairs a library and two separate bedrooms. An arbour over the garden table. |
 | `villa_terrace` | villa | 13 x 11 | 2 | Your approved terrace villa. The oven, in pale stone, stands against the kitchen's low wall. |
+
+### The further shapes (approved 30 and 31 December 2026)
+
+Towns take each one as soon as its final light is in: `stages/stage_6.md` and the board say which are done. Pictures: `buildings/<set>.jpg`.
+
+| Set | For | Size | Storeys | What it is |
+|---|---|---|---|---|
+| `archer_corner` | rangers_guild | 17 x 13 | 2 | the guild hall runs into the wing, the fletcher's room is closed off, targets stand in the angle. Beds upstairs. |
+| `archer_hall` | rangers_guild | 17 x 13 | 2 | range, arrow store, workshop and the captain's office under one great thatched roof. Bunks, the captain's room and a loft upstairs. |
+| `barn_corner` | barn | 13 x 11 | 1 | the doors in a wing at the end, the wagon in the angle. Pens, hay loft, a plough on the threshing floor and a workbench. |
+| `barn_long` | barn | 16 x 9 | 1 | broadside to the street with the great doors in the long wall. Stall, pen, hay loft with ladder, and a grain store. |
+| `barrack_corner` | barracks | 14 x 11 | 2 | the guard room in the wing, the fenced drill yard in the angle, the armoury closed off. Dormitories upstairs. |
+| `barrack_long` | barracks | 15 x 9 | 2 | drill hall with a ring on the floor, armoury and guard room in their own rooms. Dormitories with board walls between the beds upstairs. |
+| `bow_corner` | bowyer | 14 x 10 | 2 | the workshop in the wing, the shop behind it with the counter, a target in the angle. Bedrooms upstairs. |
+| `bow_long` | bowyer | 15 x 8 | 2 | shop and workshop side by side in one long house, bows on the walls and arrows in stands. Bedrooms upstairs. |
+| `brew_corner` | alchemist | 13 x 11 | 2 | the shop in the wing, the laboratory behind it, herb beds in the angle. Drying loft and bedroom upstairs. |
+| `brew_long` | alchemist | 13 x 7 | 2 | laboratory with cauldron and benches, a shop with a counter, and a store in its own room. Drying loft and bedroom upstairs. |
+| `cloth_hall` | tailor | 11 x 9 | 2 | shop, weaving room and a small laundry under one thatched roof. Bedrooms upstairs. |
+| `cloth_tee` | tailor | 15 x 9 | 2 | the shop in the middle with its tables of clothes, the weaving room and a cloth store in their own rooms. Bedrooms upstairs. |
+| `coin_hall` | bank | 13 x 11 | 2 | counter hall, vault behind its gate and a clerk's office under one roof. Offices and the guards' room upstairs. |
+| `coin_tee` | bank | 17 x 11 | 2 | the counter hall in the middle behind columns, the vault behind its gate, a guards' stair in its own room. Offices upstairs. |
+| `dance_long` | brothel | 13 x 11 | 2 | stage, bar and gambling tables on the left, counting room and doorman's room on the right, all with doors. Private rooms upstairs. |
+| `dance_tee` | brothel | 17 x 11 | 2 | stage, bar and gambling tables in the middle, the counting room closed off, the stairs behind a door. Private rooms upstairs. |
+| `farmhouse_corner` | farmhouse | 13 x 11 | 2 | the wing stands at the other end, the garden and the hens in the angle. One great living room, a kitchen, two closed bedrooms upstairs. |
+| `farmhouse_long` | farmhouse | 16 x 8 | 2 | a longhouse. Kitchen, living room with hearth and the parents' bedroom in a row, two bedrooms and a weaving room upstairs. |
+| `fish_corner` | fishmonger | 12 x 9 | 1 | the shop with its hatch in the wing, the store along the back, a boat in the angle. |
+| `fish_long` | fishmonger | 13 x 8 | 1 | a shop with a wide hatch to the street, fish on ice, a cleaning station, and a store with nets in its own room. |
+| `heal_corner` | hospital | 14 x 11 | 2 | the ward and the apothecary along the back, the healer's office in the wing, a large herb garden in the angle. Bedroom and quiet room upstairs. |
+| `heal_hall` | hospital | 14 x 11 | 2 | waiting room, ward, apothecary, a linen room and a bed for the night watch, all with their own doors. Bedroom and two quiet rooms upstairs. |
+| `jail_corner` | jail | 13 x 11 | 1 | three cells along the back, the guard room in the wing, the warden's room closed off, a yard in the angle. |
+| `jail_long` | jail | 19 x 7 | 1 | three cells in a row, the guard room in the middle, the warden's room at the end. |
+| `lane_corner` | house | 11 x 10 | 2 | the living room runs into the wing, the kitchen is a room of its own, a small garden in the angle. Two bedrooms upstairs. |
+| `lane_tall` | house | 8 x 10 | 2 | a narrow house with its gable to the street. Living room with hearth in front, kitchen behind, two bedrooms under a steep roof. |
+| `larder_corner` | provisioner | 12 x 10 | 1 | the shop runs into the wing, the store room is closed off, and a market stall stands in the angle. |
+| `larder_long` | provisioner | 13 x 7 | 1 | counter with bread and hams behind it, tables of food, casks, and a store room with a cellar hatch. |
+| `manor_corner` | manor | 18 x 14 | 2 | dining hall, pantry and kitchen in a row, a drawing room in the wing, a court in the angle. Three bedrooms and a gallery upstairs. |
+| `manor_court` | manor | 18 x 14 | 2 | the drawing room in a wing at the west end and a wide garden court beside it. Dining hall, pantry, kitchen, three bedrooms and a gallery upstairs. |
+| `pit_lane` | fighting_pit | 19 x 12 | 1 | a long ring for duels with a red corner and a blue one, plank stands along one side, a beer counter and a table of dice. |
+| `pit_sunken` | fighting_pit | 17 x 12 | 1 | a round ring of logs with curved stands behind a palisade, a beer counter and a table of dice. |
+| `quill_corner` | scribe | 14 x 11 | 2 | the writing room in the wing, a long library beside it, a statue in the angle. Two bedrooms upstairs. |
+| `quill_long` | scribe | 14 x 9 | 2 | stair hall, writing room and library side by side in one long house. Bedroom and reading room upstairs. |
+| `shack_corner` | shack | 9 x 8 | 1 | living room in the wing, a closed bedroom beside it, cabbages in the angle. |
+| `shack_long` | shack | 9 x 6 | 1 | living room with stove and table, and a small bedroom of its own. |
+| `shed_corner` | shed | 8 x 7 | 1 | a small board shed with a wing for the door. Workbench, garden tools, shelf and crates. |
+| `shed_long` | shed | 8 x 5 | 1 | a long log shed with a thatched roof. Workbench, tools on the wall, shelf and crates. |
+| `smithy_long` | blacksmith | 16 x 8 | 2 | the forge hall in the middle with a wide hatch to the street, a shop with swords and armour, and a store. Bedrooms upstairs. |
+| `smithy_west` | blacksmith | 13 x 10 | 2 | the shop in the wing, the forge along the back with a wide hatch to the yard. Bedrooms upstairs. |
+| `stables_long` | stables | 13 x 13 | 1 | one long log house with its gable to the street. Three stalls along the wall, a tack room and a feed store at the back, a paddock beside it. |
+| `stables_tee` | stables | 16 x 11 | 1 | the great doors in a wing in the middle, five stalls along the back wall, a tack room at the end, and a paddock in the corner. |
+| `star_corner` | mages_guild | 16 x 13 | 2 | library and rune circle in the wing, the laboratory closed off behind it. Study and bedrooms upstairs. |
+| `star_west` | mages_guild | 16 x 13 | 2 | the hall with the rune circle in a wing in the west, library and laboratory along the back. Study and bedrooms upstairs. |
+| `store_long` | storehouse | 12 x 7 | 1 | casks, jars, ropes, kegs and sacks along the walls, and a clerk's room. |
+| `store_tee` | storehouse | 12 x 9 | 1 | the door in a wing in the middle, goods on all walls, the clerk's desk by the door. |
+| `temple_corner` | temple | 13 x 18 | 1 | the altar in the wing, pews down the aisle, a garden in the angle. The priest's room and sacristy are closed off. |
+| `temple_long` | temple | 16 x 8 | 1 | one long church, broadside to the street, with a bell tower. Altar at the end, candle shrine, font, and the priest's rooms behind it. |
+| `timber_corner` | carpenter, workshop | 15 x 10 | 2 | the workshop in the wing, the shop beside it behind the timber yard. Bedrooms upstairs. |
+| `timber_hall` | carpenter, workshop | 13 x 10 | 2 | a large workshop, a shop and a store for planks and logs under one thatched roof. Bedrooms upstairs. |
+| `trader_corner` | trader_yard | 15 x 13 | 1 | the caravan drives in through the wing in the east. The yard with wagon, awnings and tea lies in the angle. |
+| `trader_long` | trader_yard | 15 x 8 | 1 | one long store with striped awnings, carpets, jars and spices. The trader's room is closed off. |
+| `villa_corner` | villa | 14 x 12 | 2 | the living and dining room runs into the wing, the kitchen is closed off, the arbour stands in the angle. |
+| `villa_long` | villa | 16 x 9 | 2 | one great living room with hearth, books and dining table, and a kitchen. Bedrooms and a library upstairs. |
+| `warehouse_corner` | warehouse | 14 x 11 | 1 | the great doors in the wing, the loft with bales in the main house, the clerk in a closed room. |
+| `warehouse_long` | warehouse | 15 x 9 | 1 | great doors in the long wall, goods along the walls, a small loft, scales, and a clerk's room. |
+| `wares_corner` | general_store, shop | 13 x 10 | 2 | the shop runs into the wing, with three tables in one row. The store room is closed off, an awning stands in the angle. |
+| `wares_long` | general_store, shop | 13 x 9 | 2 | one long house. Counter with shelves behind it, tables of produce, cloth and carved wares, a store room beside. Bedrooms upstairs. |
+| `ship_long` | shipwright | 16 x 14 | 1 | one deep hall with its gable and great doors to the water. The boat lies on the slip, the drawing corner stands open behind it, and the shipwright has a closed bedroom. A timber shed leans on the side wall, next to a ship in its ribs. |
+| `ship_tee` | shipwright | 17 x 13 | 1 | the ship is being built inside the middle hall. A bedroom is in the west wing, the drawing office in the east wing. The finished boat stands on trestles in the yard. |
+| `sword_long` | warriors_guild | 16 x 15 | 2 | the fenced ring in a deep hall, the stair hall and the guild's smithy behind it, and a fenced practice yard along the side. Upstairs a council room, the guild master's bedroom and a bunk room, all closed. |
+| `sword_tee` | warriors_guild | 17 x 13 | 2 | a broad house with a gabled entrance. The ring is in the great hall, the smithy and the armour room have rooms of their own. Upstairs a council table, the guild master's bedroom and a bunk room. |

@@ -21,6 +21,7 @@ var _heights_demo: Dictionary = {}  # --demo=heights: the stamped patch (HeightD
 var _heights_tour: Array[Vector2i] = []
 var _heights_tour_i := 0
 var darkness: CanvasModulate
+var watch: WatchMode  # the camera composes while nobody touches (--watch=1), else null
 var view3d: World3DView  # the 3D view (--view3d=1 or the setting), else null
 var _in_3d := false
 ## Started from the menus: the loading is spread over frames behind Session's loading screen,
@@ -101,6 +102,7 @@ func _ready() -> void:
 		generator = WorldCache.shared(world_seed, world_cfg)  # (made anew, unless a picture run keeps its worlds: IDLEREALM_TEST_CACHE)
 	if _in_3d:
 		generator.hills = RollingHills.new(generator)
+		DesertCity.begin(generator)  # (a city round the hero is made before the 3D view opens: its houses must know their land)
 	_prof("generator")
 	Dungeons.async_prewarm = true  # cave and mine levels are made on worker threads ahead of the hero (joined in _exit_tree)
 	if _user_arg("demo") == "heights":
@@ -338,6 +340,11 @@ func _ready() -> void:
 	if bool(Settings.get_value("dev_mode")):
 		hero.set_dev_mode(true)
 	hud.zoom_step.connect(_on_zoom_step)
+	if view3d != null and WatchMode.wanted() > 0.0:
+		watch = WatchMode.new()
+		watch.may = func() -> bool: return not hud.tabs_open and not hud.is_asking() and not hero.is_ghost and not hero.dev_mode and not _catching_up and not death_fade.is_busy() and not jump_warmer.is_channelling()
+		watch.setup(hero, hud, camera, view3d, _zoom_out_limit)
+		add_child(watch)
 	hud.set_zoom_limits(camera.zoom.x < _zoom_in_limit - 0.01, camera.zoom.x > _zoom_out_limit + 0.01)
 	hud.item_selected.connect(_refresh_panels)
 	hud.sell_toggled.connect(func(id: String) -> void:
@@ -443,6 +450,8 @@ func _ready() -> void:
 		hero.buy_horse(_user_arg("horse"))  # developer option: start with a horse
 	if _user_arg("house") != "":
 		_demo_house(_user_arg("house"))
+	if _user_arg("stall") != "":
+		_demo_stall()
 	if _user_arg("forage") != "":
 		_demo_forage(_user_arg("forage"))
 	get_viewport().size_changed.connect(_frame_camera)
@@ -463,6 +472,7 @@ func _ready() -> void:
 	if view3d != null:
 		view3d.listen(pois)
 	_prof("pois.setup")
+	_tell_the_time()  # (a game that opens at night finds its people where they are at night)
 	city = SettlementStreamer.new()
 	city.name = "City"
 	add_child(city)
@@ -649,6 +659,7 @@ func _loading_done() -> void:
 ##   --start=desert_dunes  start in deep open desert right beside a tall sweeping dune ridge
 ##   --start=desert_ruin   start the hero right beside a sunken sandstone ruin (--ruin-kind=ruin_fallen_shrine to filter kind)
 ##   --zoom=0.4            camera zoom (overview screenshots)
+##   --watch=1             watch mode after 40 s without a touch (--watch=5: after 5 s)
 ##   --view3d=1            the new 3D view (0: the 2D one), whatever the setting says; --grid3d=1 draws the cells in both
 ##   --hour=19.7           start at that hour of the day (dusk ~19.7, night 20+; for lighting screenshots)
 ##   --shot=C:/tmp/a.png@6 save a screenshot after 6 seconds, then quit
@@ -667,6 +678,7 @@ func _loading_done() -> void:
 ##   --demo=heights        a height-level test patch by the spawn (terrace, ramp, plateau, stairs,
 ##                         cliffs); the hero walks up and down it. --at=top|foot|terrace|ramp|stairs|behind
 ##                         stands the hero still at that spot instead (screenshots)
+##   --stall=1             the hero has rented the market stall and laid wares on it
 ##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
 ##   --forage=aloe         start by the nearest wild plant of that id (Foraging)
 ##   --farm=1              ...and every crop and fruit tree of its land planted at mixed stages (with --house)
@@ -1448,6 +1460,8 @@ func _process(delta: float) -> void:
 	_cache_tick()
 	if generator != null and generator.hills != null and hero != null and camera != null:
 		_climb_camera(delta)
+	if watch != null:
+		watch.step(delta)
 	_locator_tick()
 	_update_camera_bounds()
 	if _prof_t > 0 and _prof_frames < 3:
@@ -1484,7 +1498,7 @@ func _process(delta: float) -> void:
 			darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 		Lighting.ambient = darkness.color
 		Lighting.night = 0.85 if hero.in_dungeon() else hero.life.night_amount()
-		Npc.phase = String(hero.life.phase()["name"])
+		_tell_the_time()
 	if hud and hero:
 		hud.set_task_progress(hero.task_progress())
 		hud.set_status(hero)
@@ -1891,6 +1905,19 @@ func _demo_boss() -> void:
 	boss.spawn_id = Vector3i(0, 0, 999)
 	world.reveal(spot, 2)
 	hero.start_boss_event(boss)
+
+
+## What the townsfolk go by.
+func _tell_the_time() -> void:
+	Npc.phase = String(hero.life.phase()["name"])
+	Npc.hour = World3DView.hour_of(hero.life.day_share())
+	Npc.hero_sells = Stall.rented(hero) and not Stall.items(hero).is_empty()
+
+
+func _demo_stall() -> void:
+	var at := Stall.site(hero)
+	if not at.is_empty():
+		hero.stall = {"cell": at.inside, "face": at.face, "paid_until": hero.clock + Stall.rent_seconds(), "items": {"sword:iron_ore": 3}, "last": hero.clock}
 
 
 ## Gives the hero a house of the named tier on a plot near the start, with some furniture

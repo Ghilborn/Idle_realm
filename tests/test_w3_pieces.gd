@@ -54,10 +54,10 @@ func market() -> void:
 	var early := 0
 	for i in 40:
 		var c := Vector2i(i * 3, i * 7)
-		_check(not PieceLayer.shut(12.0, c) and not PieceLayer.shut(20.0, c), "the stall at %s is shut by day" % c)
-		_check(PieceLayer.shut(22.0, c) and PieceLayer.shut(3.0, c), "the stall at %s sells at night" % c)
-		early += int(PieceLayer.shut(21.0, c))
-	_check(early > 5 and early < 35, "%d of 40 stalls are shut at nine: not one after another" % early)
+		_check(not PieceLayer.shut(12.0, c) and not PieceLayer.shut(19.0, c), "the stall at %s is shut by day" % c)
+		_check(PieceLayer.shut(20.6, c) and PieceLayer.shut(3.0, c), "the stall at %s sells at night" % c)
+		early += int(PieceLayer.shut(20.0, c))
+	_check(early > 5 and early < 35, "%d of 40 stalls are shut at eight: not one after another" % early)
 	for kind: String in ["stall_shut", "stall_open_shut"]:
 		_check(PieceLayer.cfg().props.has(kind), "nothing stands for " + kind)
 
@@ -300,6 +300,18 @@ func stalls() -> void:
 	hero.stall["paid_until"] = hero.clock - 1.0
 	layer._look_at_stalls(2.0)
 	_check(not String(layer._stalls[node][1]).begins_with("stall_hero"), "the rent has run out")
+	_check(layer._stall_now(cell, true) == "stall_hero_empty", "the stall for hire flies no flags")
+	for look: String in TownMarket.book().kinds:
+		_check(PieceLayer.cfg().props.has(look) and (look == "stall_hero" or PieceLayer.cfg().props.has(look + "_shut")), "nothing stands for " + look)
+	var one := TownMarket.kind_of("stall_wagon", 1.0)
+	var big := TownMarket.kind_of("stall_wagon", 1.4)
+	_check(big.size[2] - big.size[0] >= 5.55 and big.size[3] == one.size[3] and big.size[1] < one.size[1] - 0.5, "a bigger wagon gets no more room: %s" % [big.size])
+	_check(big.stand[0] < one.stand[0] - 0.5 and big.stand[1] > big.size[3], "its merchant stands in it: %s" % [big.stand])
+	var long := 4.0 * TownMarket.times("stall_wagon")
+	var drawn: Array = GameData.load_json(TownMarket.PIECES).st_market_wagon.size
+	_check(absf(float(drawn[0]) - long) < 0.1, "the market's wagon is %s long and should be %s: run tools/world3d/pieces/stalls_more.py and bake it" % [drawn[0], long])
+	for dye: String in TownMarket.book().dyes:
+		_check(PieceLayer.DYES.has(dye), "no such colour: " + dye)
 	layer.free()
 
 
@@ -437,7 +449,9 @@ class FakeNode:
 func wild() -> void:
 	var list: Dictionary = PieceLayer.cfg().forage
 	for id: String in list:
-		_check(id == "_comment" or (PieceLayer.knows(list[id][0]) and not Foraging.plant_def(id).is_empty()), "the plant %s has a piece" % id)
+		_check(id == "_comment" or ((PieceLayer.knows(list[id][0]) or Pieces3D.about().has(list[id][0])) and ResourceLoader.exists(Pieces3D.file_of(list[id][0])) and not Foraging.plant_def(id).is_empty()), "the plant %s has a piece" % id)
+	for def: Dictionary in Foraging.all_plants():
+		_check(list.has(def["id"]), "%s is to be seen in the 3D world" % def["id"])
 	var was := BuildingShape.layout_version
 	BuildingShape.set_layout_version(9)
 	var gen := WorldCache.shared(12, GameData.load_json("res://data/world_gen.json"))

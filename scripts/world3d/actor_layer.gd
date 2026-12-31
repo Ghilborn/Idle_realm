@@ -7,6 +7,7 @@ extends WorldLayer3D
 const SIGHT := &"in_sight"
 const LOOK_EACH := 10  # frames
 const MAKE_USEC := 3000  # so long a frame new bodies are made while he plays; the others come in the next frames
+static var names := 1.0  # how much of the names over the heads shows (WatchMode lets them go)
 var _owed := {}  # who is out of the picture -> the seconds since they were last placed
 const HOUSE_WAIT := 0.3  # seconds until somebody who stands still asks again which house they are in
 
@@ -19,9 +20,14 @@ var houses: SetLayer
 const STEP_BACK := 0.62  # cells between where he fishes and the middle of his cell
 var _ashore := Vector2.ZERO  # that step, in screen pixels
 var _hero_floor := 0.0
+var _stands := {}  # Npc who stands still -> [2D place, how far it is raised, where that is in 3D, height of the floor, which way the ground faces, frames until it is asked again]
+const STAND_EACH := 20  # frames (the ground may still be loading)
+const FIRE_EACH := 4  # frames until somebody asks again which flame is the strongest near them
+var _fires := {}  # Actor3D -> [that flame, frames left]
 var _dressed: Array = []  # what the hero wears in 3D
 var _asked := {}  # -> [cell, seconds since]
 var _live := DisplayServer.get_name() != "headless"
+var _feet := MultiMeshInstance3D.new()  # the dark under everybody's feet, one draw call
 
 
 func setup(the_view: World3DView) -> void:
@@ -29,6 +35,14 @@ func setup(the_view: World3DView) -> void:
 	for l in view.layers:
 		if l is SetLayer:
 			houses = l
+	_feet.name = "Feet"
+	_feet.multimesh = MultiMesh.new()
+	_feet.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_feet.multimesh.use_custom_data = true
+	_feet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_feet.extra_cull_margin = 1000.0  # (it is set anew every frame: nobody need reckon its box)
+	_feet.custom_aabb = AABB(-Vector3.ONE, Vector3.ONE * 2.0)
+	add_child(_feet)
 	world.child_entered_tree.connect(_came)
 	world.child_exiting_tree.connect(_went)
 	for n in world.get_children():
@@ -61,6 +75,7 @@ func _went(n: Node) -> void:
 		_owed.erase(bodies[n])
 		(bodies[n] as Node).queue_free()
 	bodies.erase(n)
+	_stands.erase(n)
 	_asked.erase(n)
 	if n == hero:
 		_dressed = []
@@ -76,6 +91,7 @@ func _make(n: Node2D) -> void:
 	var a := Actor3D.new(kind)
 	a.clock = view.clock
 	add_child(a)
+	a.give_spot()
 	bodies[n] = a
 	var sprites := ActorCard.sprites_of(holder)
 	if a.card != null:
@@ -123,9 +139,23 @@ func step(delta: float) -> void:
 				a.visible = a.get_meta(SIGHT)
 			if not a.lying and a.visible:
 				near.append([0.0 if n == hero else 1.0 + a.position.distance_squared_to(mid), n, a])
+	_dark(near)
 	if view.grid != null and hero != null:
 		view.grid.people(_shadows(near, delta), Vector2(mid.x, mid.z))
 	crowd.step(delta, Iso3D.from_px(hero.position, view.zero) if hero != null else Vector3.ZERO)
+
+
+func _dark(near: Array) -> void:
+	var spots := PackedFloat32Array()
+	for one: Array in near:
+		if _feet.multimesh.mesh == null:
+			_feet.multimesh.mesh = (one[2] as Actor3D)._shadow.mesh
+			_feet.set_instance_shader_parameter("dark", 0.0)
+		(one[2] as Actor3D).spot(spots)
+	if spots.is_empty():
+		_feet.multimesh.visible_instance_count = 0
+	else:
+		Plants3D.fill(_feet.multimesh, spots, 16)
 
 
 ## Are they, or the shadow they throw, in the picture and not wholly behind a closed house? Their bodies move, so the engine draws them, three
@@ -182,7 +212,7 @@ func _shadows(near: Array, delta: float) -> Array[Vector4]:
 			if not _thrown.has(a):
 				_thrown[a] = FlameShadow.new(a)
 			kept[a] = true
-			if (_thrown[a] as FlameShadow).step(delta, FlameShadow.strongest(view.grid, at, sky), view.lean_at(n as Walker, a.position) if n is Walker else Vector3.UP):
+			if (_thrown[a] as FlameShadow).step(delta, _fire_near(a, at, sky), _stands[n][4] if _stands.has(n) else view.lean_at(n as Walker, a.position) if n is Walker else Vector3.UP):
 				continue
 		var size := a.bulk()
 		out.append(Vector4(at.x, at.y, size.x, size.y))
@@ -190,7 +220,17 @@ func _shadows(near: Array, delta: float) -> Array[Vector4]:
 		if not kept.has(a):
 			(_thrown[a] as FlameShadow).clear()
 			_thrown.erase(a)
+			_fires.erase(a)
 	return out
+
+
+func _fire_near(a: Actor3D, at: Vector2, sky: float) -> Dictionary:
+	var was: Array = _fires.get(a, [{}, 0])
+	if was[1] <= 0:
+		was = [FlameShadow.strongest(view.grid, at, sky), FIRE_EACH]
+	was[1] -= 1
+	_fires[a] = was
+	return was[0]
 
 
 ## He fishes from the sand and not from the wet edge: a step back from the water he casts into (screen pixels). Not on a pier or a boat.
@@ -208,14 +248,24 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 	var up := Iso3D.up_of_px(-(n as Walker).visual.position.y - (n as Walker).over) if n is Walker else 0.0  # (raised ground, a pier, a boat; sunk while wading)
 	var nudge := Vector2.ZERO
 	if n == hero and a.body != null:
+		_spell_pose(a, delta)
 		_dress_hero(a)
 		_ashore = _ashore.move_toward(_from_water(), delta * 60.0)
 		nudge = hero._work_nudge + _ashore
 	var p := Iso3D.from_px(n.position, view.zero)
-	if n is Walker:
+	var still: Array = _stands.get(n, []) if n is Npc and (n as Npc).state != Walker.State.WALKING else []
+	if not still.is_empty() and still[0] == n.position and still[1] == up and still[5] > 0:
+		p = still[2]
+		(n as Walker).over = Iso3D.px_of_up(still[3] - _hero_floor)
+		still[5] -= 1
+	elif n is Walker:
 		p = view.place_of(n, nudge)
-		(n as Walker).over = Iso3D.px_of_up(_floor_of(n, p) - _hero_floor)
+		var floor_ := _floor_of(n, p)
+		(n as Walker).over = Iso3D.px_of_up(floor_ - _hero_floor)
 		p += Vector3.UP * (up - Iso3D.up_of_px((n as Walker).lift()))
+		if n is Npc:
+			still = [n.position, up, p, floor_, view.lean_at(n as Walker, p), STAND_EACH]
+			_stands[n] = still
 	if a.card != null:
 		a.card.follow(n.modulate)
 	elif n == hero:
@@ -227,7 +277,12 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 		var s := (n as Npc)._sprite
 		a.facing = (n as Npc)._facing
 		a.seen = Npc.on_screen_at(n.position)
-		a.play("sit" if (n as Npc)._seat != Npc.NO_CELL and n.state == Walker.State.RESTING else Crowd.clip_of(s.animation))
+		var sits: bool = (n as Npc)._seat != Npc.NO_CELL and n.state == Walker.State.RESTING
+		var clip := "lute" if (n as Npc).plays() else "sit" if sits and not (n as Npc).sched.at_stall() else Crowd.clip_of(s.animation)
+		if clip == "sit" and a.body != null and not (n as Npc).sched.at_table.is_empty():
+			clip = "dine"
+			a.body.at_table = _place_at((n as Npc).sched)
+		a.play(clip)
 	elif n is Animal:
 		a.facing = (n as Animal)._dir
 		a.horse.play("walk" if (n as Animal).going else "stand")
@@ -239,9 +294,16 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 		var off := end - a.global_position + Iso3D.across(_ashore)
 		hero.rod_at = Vector2((off.x - off.z) * 32.0, (off.x + off.z) * 16.0 - off.y * Iso3D.PX_UP) if end != Vector3.INF else Vector2.INF
 	if n is Walker and a.card == null and a.horse == null and a._shadow != null:
-		a.lie_on(view.lean_at(n as Walker, p))
+		a.lie_on(still[4] if not still.is_empty() else view.lean_at(n as Walker, p))
 	if n is Walker and a.body != null and a.horse == null:
 		_step_by_pace(a, p, (n as Walker).state == Walker.State.WALKING, delta)
+
+
+## How a guest sits: the heights of their seat and table (actors.json "seats" and "tables").
+static func _place_at(s: TownsfolkSchedule) -> Dictionary:
+	var book := Actor3D._table
+	var table: Array = book.tables.get(s.at_table[1], book.tables._)
+	return {"seat": float(book.seats.get(s.at_table[0], book.seats._)), "top": float(table[0]), "ahead": float(table[1]), "dice": posmod(hash(s.npc_name), 97) / 97.0}
 
 
 func _gait(a: Actor3D, clip: String) -> String:
@@ -278,6 +340,35 @@ func _floor_of(w: Walker, p: Vector3) -> float:
 	return p.y - Iso3D.up_of_px(w.lift())
 
 
+const DRAWN := 0.70  # in the clip of a cast: hands drawn back to the shoulder ...
+const THROWN := 0.97  # ... and flung out: the spell leaves here
+const AFTER := 0.45  # seconds the hands stay out
+const RISES := [2.55, 3.12, 1.5]  # then he gets up: this part of the clip, so much faster
+var _casts := false
+var _cast_at := -1.0  # where in the clip he is
+var _cast_out := 9.0  # seconds since a spell left
+
+
+## While he speaks a spell his hands draw back, wait, and fling it out in the moment it leaves, however long its words are.
+func _spell_pose(a: Actor3D, delta: float) -> void:
+	var left := hero.cast_left() if a.horse == null and not a.lying else -1.0
+	if left >= 0.0:
+		if _cast_at < 0.0:
+			_cast_at = 0.0
+		_cast_at = maxf(move_toward(_cast_at, DRAWN, delta * (1.0 if _cast_at < DRAWN else 1.8)), THROWN - left)
+		_cast_out = 0.0
+	elif _cast_at >= 0.0:
+		_cast_out += delta
+		_cast_at += delta
+		if _cast_out > AFTER:
+			_cast_at = RISES[0] + (_cast_out - AFTER) * RISES[2]
+		if _cast_at > RISES[1] or hero.state == Walker.State.WALKING:
+			_cast_at = -1.0
+	_casts = _cast_at >= 0.0
+	if _casts and a.body != null and a.body._current_kind == "cast":
+		a.body._anim_player.seek(_cast_at, true)
+
+
 func _dress_hero(a: Actor3D) -> void:
 	var look := [hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, hero._held_tool]
 	if look != _dressed:
@@ -289,7 +380,10 @@ func _dress_hero(a: Actor3D) -> void:
 	var walks := hero.state == Walker.State.WALKING
 	if a.horse != null:
 		a.horse.play("run" if walks else "stand")
-	a.play("stance" if a.horse != null or a.lying else (_gait(a, hero._walk_anim()) if walks else (hero._work_anim if hero.state == Walker.State.WORKING else "stance")))
+	if _casts:
+		a.play("cast")
+	else:
+		a.play("stance" if a.horse != null or a.lying else (_gait(a, hero._walk_anim()) if walks else (hero._work_anim if hero.state == Walker.State.WORKING else "stance")))
 	var flat := hero._hero3d  # the live picture of the 2D view: no longer drawn, but it still says where a torch or a rod ends (held_point)
 	if flat != null and flat._built and flat._sprite.visible:
 		flat._sprite.visible = false
@@ -305,7 +399,7 @@ func _house(n: Node2D, a: Actor3D, delta: float) -> Node3D:
 		return a.house if is_instance_valid(a.house) else null
 	_asked[n] = [cell, 0.0]
 	if n is Walker and n != hero and houses != null:  # no name in the air over the roof that hides them
-		n.self_modulate.a = 0.0 if n.visible and houses.hidden(a.place) else 1.0
+		n.self_modulate.a = 0.0 if n.visible and houses.hidden(a.place) else names
 	return view.house_at(cell)
 
 
@@ -317,6 +411,8 @@ func _floor_shows(n: Node2D) -> bool:
 
 
 func shift(by: Vector3) -> void:
+	_stands.clear()
+	_fires.clear()
 	for n: Node2D in bodies:
 		if bodies[n] != null:
 			(bodies[n] as Actor3D).shift(by)

@@ -33,6 +33,7 @@ class Ledge:
 
 static var _data := {}
 
+var bare := false  # the land without the valleys of its rivers (LandBrooks asks)
 var _gen: WeakRef
 var _hill := FastNoiseLite.new()
 var _calm := FastNoiseLite.new()
@@ -99,6 +100,9 @@ func height(p: Vector2) -> float:
 
 ## Does a ledge stand on this cell? (WorldGenerator makes it Tile.OUTCROP there.)
 func is_ledge(cell: Vector2i) -> bool:
+	var gen: WorldGenerator = _gen.get_ref()
+	if gen.ponds != null and gen.ponds.brooks != null and gen.ponds.brooks.is_cliff(cell):
+		return true
 	for l in ledges_near(cell):
 		var s := l.side(cell)
 		if absf(s.y) < 0.62 and absf(s.x) < l.half * 0.92:
@@ -181,7 +185,7 @@ func ledge_of(square: Vector2i) -> Ledge:
 		var at := (Vector2(square) + Vector2(0.3 + 0.4 * gen.cell_random(square, 902), 0.3 + 0.4 * gen.cell_random(square, 903))) * SQUARE
 		var h := slope(at)
 		var rise := Vector2(slope(at + Vector2(1.5, 0)) - slope(at - Vector2(1.5, 0)), slope(at + Vector2(0, 1.5)) - slope(at - Vector2(0, 1.5))) / 3.0
-		if h > 0.8 and rise.length() > 0.07:
+		if h > 0.8 and rise.length() > 0.07 and not (gen.ponds != null and gen.ponds.is_near(Vector2i(at.round()), 9)):
 			l = Ledge.new()
 			l.at = at
 			l.up = rise.normalized()
@@ -198,6 +202,15 @@ func ledge_of(square: Vector2i) -> Ledge:
 
 ## The hills without their ledges.
 func slope(p: Vector2) -> float:
+	var h := _slope_at(p)
+	if not bare:
+		var gen: WorldGenerator = _gen.get_ref()
+		if gen.ponds != null and gen.ponds.brooks != null:
+			h = gen.ponds.brooks.carve(p, h)
+	return h
+
+
+func _slope_at(p: Vector2) -> float:
 	var q := p / GRID
 	var i := Vector2i(q.floor())
 	var f := q - q.floor()
@@ -262,7 +275,7 @@ func _level_at(gen: WorldGenerator, node: Vector2i) -> bool:
 		out = _in_place(gen, c)
 	if not out:
 		for o: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
-			if gen.raw_wet(c + o):
+			if gen.raw_wet(c + o) or gen.ponds != null and gen.ponds.pond_at(c + o) != null:
 				out = true
 				break
 	_level[node] = out

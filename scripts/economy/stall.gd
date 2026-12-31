@@ -34,6 +34,12 @@ static func rented(hero: Hero) -> bool:
 ## The stall's spot as a building-like dictionary (so a town run can stop at it), or {} when the
 ## hero has none yet and there is no stall in the home city to claim.
 static func site(hero: Hero) -> Dictionary:
+	var own := _kept_for_hire(hero)
+	if not own.is_empty():  # (a new city: always the one under the flags)
+		if hero.stall.has("cell"):
+			hero.stall["cell"] = own["cell"]
+			hero.stall["face"] = own["face"]
+		return _site_of(own["cell"], own["face"])
 	if not hero.stall.has("cell"):
 		var spot := _claim_spot(hero)
 		if spot.is_empty():
@@ -46,10 +52,21 @@ static func _site_of(stand: Vector2i, face: Vector2i) -> Dictionary:
 	return {"name": "Market stall", "type": "market_stall", "inside": stand, "door_front": stand, "face": face}
 
 
+## The stall that a new home city keeps for the hero (TownMarket): where they stand and what they look at, {} elsewhere.
+static func _kept_for_hire(hero: Hero) -> Dictionary:
+	if hero.world() == null or hero.world().generator.town == null:
+		return {}
+	var m := TownMarket.to_rent(hero.world().generator.town)
+	return {} if m.is_empty() else {"cell": m.at.back(), "face": m.cell}
+
+
 ## The nearest free spot in front of a market stall in the home city's square.
 static func _claim_spot(hero: Hero) -> Dictionary:
 	if hero.world() == null or hero.world().generator.town == null:
 		return {}
+	var own := _kept_for_hire(hero)
+	if not own.is_empty():
+		return own
 	var best := {}
 	var best_d := 1 << 62
 	for g: Dictionary in hero.world().generator.town.gather_spots():

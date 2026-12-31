@@ -181,6 +181,10 @@ The breadth of skills follows classic sandbox MMOs. For reference, see the Ultim
 
 Skills without a milestone (magic schools, fishing, herbalism, alchemy, cooking, scribing, camping, taming, music) need their own systems and will be scheduled later.
 
+### 5.2 Spells
+
+`data/spells.json` holds the numbers. **Owner, 2026-12-30: twelve spells for now:** Fireball, Lightning, Flamestrike, Frost Nova, Chain Lightning, Frost Wave (new), Poison, Heal, Cure, Mage Armour, Glow and Teleport. Lightning Bolt, Hex, Knock Back, Flame Wall and Greater Heal go out and may come back later. The rework is under way; until it is pushed the game has the sixteen older ones. What each spell looks like, in the owner's words: `docs/plans/world_rebuild/stages/stage_5.md`, S5-22.
+
 ## 6. World and combat
 
 ### 6.1 Procedural world

@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. Do not start from it.
+
 # World rebuild: handover of 27 December 2026
 
 **Newer than this page:** the owner answered a review page in the evening of 27 December. Read `OWNER_ANSWERS.md` beside this file first; it settles most of section 6. All helpers are gone; one session does the work.

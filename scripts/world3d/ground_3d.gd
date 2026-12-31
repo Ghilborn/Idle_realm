@@ -23,7 +23,7 @@ const MAX_KINDS := 32
 ## game with real stones or blades (tools/world3d/ground_tiles.py; the kind names it as "tile").
 const COPIES := ["turned", "combed", "whole", "stones", "blades"]
 const TILE := "res://assets/world3d/ground/tiles_%s.png"
-const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0], "moss": [6, 8.0], "mud": [7, 8.0]}  # layer, units across: as ground_tiles.py has them
+const TILES := {"town": [0, 6.0], "town_sand": [0, 6.0], "lawn": [1, 4.8], "path": [2, 8.0], "soil": [3, 8.0], "sand": [4, 8.0], "moss": [6, 8.0], "mud": [7, 8.0], "litter": [8, 4.0]}  # layer, units across: as ground_tiles.py has them
 ## The colours of the stones of a paving with their shares, as the old tiles had them (tools/blender/roads4_setts.py).
 const STONES := {
 	"town": {"b4b7bd": 4, "aeb2ba": 3, "babbbd": 2, "b1b4bb": 2, "b8b5af": 2, "a8abb3": 2, "92949b": 1},
@@ -43,6 +43,7 @@ const PLANKS := 22
 const NOTHING := 23
 const DESERT_STREETS: Array[int] = [25, 26, 27]  # main street, side street and market of a desert city (DesertCity)
 const DESERT_LANE := 28
+const WOOD_FLOOR := 29  # leaves and needles under trees that stand close (WoodLayer)
 const HOUSE_FLOOR := 24  # boards like PLANKS, but they end inside the walls: what lies round the house wins the border
 
 signal kerb_known(chunk: Vector2i)  ## the kerb of a chunk of a town can be laid (again)
@@ -125,6 +126,7 @@ func _init() -> void:
 	_wet_texture = ImageTexture.create_from_image(_wet_image())
 	material.set_shader_parameter("shoal", _wet_texture)
 	material.set_shader_parameter("water_up", -float(RollingHills.data().water) * _level_high)
+	material.set_shader_parameter("surf", 1.0 if Water3D.surf() else 0.0)
 	_side.resize(N * N * 8)
 	_side_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RG8, _side)
 	_side_texture = ImageTexture.create_from_image(_side_image)
@@ -295,7 +297,7 @@ static func _slot(chunk: Vector2i) -> Vector2i:
 func by_kerb(place: Vector2) -> bool:
 	var p := Vector2i((place * 2.0).round())
 	var i := ((p.y & (N * 2 - 1)) * N * 2 + (p.x & (N * 2 - 1))) * 2
-	return _side[i + 1] > 0 and absi(_side[i] - 128) < 56  # (0.4 and what the nearest corner point may be off)
+	return _side[i + 1] == 255 and absi(_side[i] - 128) < 56  # (0.4 and what the nearest corner point may be off)
 
 
 ## Eight rows of a chunk's part of the picture. False: it has no kerb.
@@ -314,6 +316,67 @@ func _sides(chunk: Vector2i, far: PackedFloat32Array, first: int) -> bool:
 			var there := v < KerbLines.FAR
 			_side[i] = clampi(roundi(127.5 + v * 70.0), 0, 255) if there else 128
 			_side[i + 1] = 255 if there else 0
+			i += 2
+	_side_slots[_slot(chunk)] = true
+	_side_new = true
+	return true
+
+
+const ROAD_BLUR := 1.1  # cells: enough to melt the staircase of a road that crosses the cells at a slant
+const ROAD_LINE := 100  # in the kerb picture's second channel: no kerb, but a smooth line where the paving of a country road ends (whose())
+static var _road_w: Array[PackedFloat32Array] = []  # [0: a corner of cells, 1: the middle of one]: the shares of the cells from 3 before it on
+
+
+## The paved roads of the country (owner, 1 December: they wind instead of stepping): how far inside one each half cell lies, 0.5 at its edge.
+## False: none runs here.
+func _road_sides(chunk: Vector2i) -> bool:
+	if world == null or world.generator.roads == null:
+		return false
+	const M := CHUNK * 2
+	const R := 4  # cells round the chunk
+	const W := CHUNK + R * 2
+	var roads := world.generator.roads
+	var from := chunk * CHUNK - Vector2i.ONE * R
+	var paved := PackedFloat32Array()
+	for c: Vector2i in roads.cells_in(Rect2i(from, Vector2i.ONE * W)):
+		if roads.kind_at(c) >= Roads.KIND_ROAD:
+			if paved.is_empty():
+				paved.resize(W * W)
+			paved[(c.y - from.y) * W + c.x - from.x] = 1.0
+	if paved.is_empty():
+		return false
+	if _road_w.is_empty():
+		for half in 2:
+			var row := PackedFloat32Array()
+			var sum := 0.0
+			for k in 7:
+				var d := k - 3 + 0.5 - half * 0.5
+				row.append(exp(-d * d / (2.0 * ROAD_BLUR * ROAD_BLUR)))
+				sum += row[k]
+			for k in 7:
+				row[k] /= sum
+			_road_w.append(row)
+	var across := PackedFloat32Array()  # first along x, then along y
+	across.resize(M * W)
+	for y in W:
+		for x in M:
+			var w := _road_w[x & 1]
+			var i := y * W + (x >> 1) + R - 3
+			var v := 0.0
+			for k in 7:
+				v += paved[i + k] * w[k]
+			across[y * M + x] = v
+	var to := _slot(chunk) * M
+	for y in M:
+		var w := _road_w[y & 1]
+		var i := ((to.y + y) * N * 2 + to.x) * 2
+		for x in M:
+			var j := ((y >> 1) + R - 3) * M + x
+			var v := 0.0
+			for k in 7:
+				v += across[j + k * M] * w[k]
+			_side[i] = roundi(v * 255.0)
+			_side[i + 1] = ROAD_LINE
 			i += 2
 	_side_slots[_slot(chunk)] = true
 	_side_new = true
@@ -398,6 +461,7 @@ func changed(rect: Rect2i) -> void:
 	_loose.clear()
 	_sandy.clear()
 	_dune_at.clear()
+	_beachy.clear()
 	_built.clear()
 	_ask_anew = true
 	var near := rect.grow(KerbLines.SMOOTH + 3 if kerb != null and kerb.forget(rect) else REACH)
@@ -421,6 +485,20 @@ var _dune_noise: FastNoiseLite
 var _is_desert := Callable()  # (cell) -> bool
 var _dips := PackedFloat32Array()  # kind -> the same
 var _dip_all := PackedFloat32Array()  # half -> the weight of all the cells round it
+
+
+func _in_brook(c: Vector2i) -> bool:
+	return world != null and world.generator.ponds != null and world.generator.ponds.brooks != null and world.generator.ponds.brooks.at(c) > 0
+
+
+## What lies at the foot of a waterfall's cliff: earth, washed bare here and there down to its pebbles. NOTHING: what lay there before.
+static func _by_fall(gen: WorldGenerator, c: Vector2i) -> int:
+	if gen.ponds == null or gen.ponds.brooks == null:
+		return NOTHING
+	var far := gen.ponds.brooks.skirt(c)
+	if far > 0.30 + 1.15 * gen.cell_random(c, 167):
+		return NOTHING
+	return GroundBlend.PEBBLE if gen.region_value(c * 3, 13) > 0.66 else GroundBlend.BANK
 
 
 ## How far the ground lies lower at a place: worn paths in a shallow hollow with soft shoulders, water in its bed. A street stays level.
@@ -516,7 +594,7 @@ func _low_cells(corner: Vector2i, y: int) -> PackedFloat32Array:
 				v = _loose[c]
 			else:
 				var kind := int(_kind_at.call(c))
-				v = _dips[kind]
+				v = _dips[kind] if kind == GroundBlend.WATER or not _in_brook(c) else 0.0  # (a brook cuts its own bed: LandBrooks.dip)
 				_loose[c] = v
 				if kind == GroundBlend.SAND:
 					_sandy[c] = true
@@ -660,7 +738,7 @@ func _work(chunk: Vector2i) -> bool:
 			return false
 		_kerb_chunk = NONE
 		kerb_known.emit(chunk)
-	elif _side_slots.has(_slot(chunk)):  # what an earlier chunk left in the window goes
+	elif not _road_sides(chunk) and _side_slots.has(_slot(chunk)):  # what an earlier chunk left in the window goes
 		_no_sides(chunk)
 	_todo.erase(chunk)
 	if _at_rim:
@@ -815,6 +893,10 @@ func _raise(corner: Vector2i, row: int) -> void:
 	var low_cells := _low_cells(corner, y) if land_at.is_valid() else PackedFloat32Array()
 	var any_low := not low_cells.is_empty()
 	var built := _built_cells(corner, y) if land_at.is_valid() else PackedVector2Array()
+	var ponds := world.generator.ponds if world != null else null
+	var brooks: Array[LandBrooks.Brook] = []
+	if ponds != null and ponds.brooks != null and absi(corner.x) < 45000:
+		brooks = ponds.brooks.round_(Rect2(corner.x - 1, y - 1, CHUNK + 2, 2))
 	var known := -1  # the column that `own` and `up` were asked for last: the next one's left and both
 	var own: Variant
 	var up: Variant
@@ -844,6 +926,7 @@ func _raise(corner: Vector2i, row: int) -> void:
 					_crest_new = true
 		if land_at.is_valid():
 			var dune: Array[float] = [0.0, 0.0, 0.0, 0.0]
+			var any_sea := world != null and Water3D.surf() and world.generator.continent != null and absi(cell.x) < 45000 and world.generator.continent.coast_sdf(cell.x, cell.y) < BEACH + 3.0
 			if _sandy.has(cell):
 				dune = [_dune(cell), _dune(cell + Vector2i(1, 0)), _dune(cell + Vector2i(0, 1)), _dune(cell + Vector2i(1, 1))]
 				dune = [dune[0], (dune[0] + dune[1]) * 0.5, (dune[0] + dune[2]) * 0.5, (dune[0] + dune[1] + dune[2] + dune[3]) * 0.25]
@@ -851,9 +934,76 @@ func _raise(corner: Vector2i, row: int) -> void:
 				var k := HALVES[i]
 				var place := Vector2(cell) + Vector2(k) * 0.5
 				var own_shape := dune[i] - (_dip(place, i, low_cells) if any_low else 0.0)
+				if not brooks.is_empty():
+					own_shape = minf(own_shape, dune[i] - ponds.brooks.dip(place - Vector2(0.5, 0.5), brooks))
+				if any_sea:
+					own_shape = _shore(place, dune[i], own_shape)
 				if own_shape != 0.0 and not built.is_empty():
 					own_shape *= _off_buildings(place, built)
 				_high[h + k.y * N * 2 + k.x] += float(land_at.call(place)) + own_shape
+
+
+## A beach goes down into the sea in one long, easy slope and on under the water (owner, 30 December: "a natural, beach slope"): its height in levels from how far the
+## coast is, wherever there is only sand and sea about; at a street, a lawn or a quay the ground keeps the shape it had.
+const BEACH := 10.0  # cells from the grass to the water's edge
+const SHELF := 9.0  # and from there until the sea is deep
+var _beachy := {}  # corner -> _beach_about()
+
+
+func _shore(place: Vector2, dune: float, was: float) -> float:
+	var gen := world.generator
+	var corner := Vector2i(place.floor())
+	var f := place - Vector2(corner)
+	var about := _beach_about(corner)
+	if f.x > 0.0:
+		about = (about + _beach_about(corner + Vector2i.RIGHT)) * 0.5
+	if f.y > 0.0:
+		var next := _beach_about(corner + Vector2i.DOWN)
+		about = (about + (next if f.x == 0.0 else (next + _beach_about(corner + Vector2i.ONE)) * 0.5)) * 0.5
+	if about.x <= 0.0:
+		return was
+	var far := 0.0  # (its small bays rounded: the middle of five places)
+	for o: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.4, -0.5), Vector2(-1.4, -0.5), Vector2(-0.5, 0.4), Vector2(-0.5, -1.4)]:
+		far += clampf(gen.continent.coast_sdf(place.x + o.x, place.y + o.y), -about.y, about.y) * 0.2
+	var level := float(RollingHills.data().water)
+	var h := 0.0
+	if far >= 0.0:
+		far += 0.35 * minf(far * 4.0, 1.0)  # (a narrow tongue of sand does not lie level with the sea)
+		var t := minf(far / BEACH, 1.0)
+		h = -level * pow(1.0 - t, 1.55) + dune * smoothstep(0.15, 0.9, t)
+	else:
+		var t := minf(-far / SHELF, 1.0)
+		h = -level - (1.35 - level) * (1.0 - pow(1.0 - t, 1.35))
+	return lerpf(was, h, smoothstep(0.0, 1.0, about.x))
+
+
+## Round a corner: how much of the ground is beach or sea (0 to 1), and how far off the other of the two is at most, in cells (the continent's own measure
+## of its coast leaps where an islet has been cut off).
+func _beach_about(corner: Vector2i) -> Vector2:
+	if _beachy.has(corner):
+		return _beachy[corner]
+	var gen := world.generator
+	var n := 0
+	for y in range(-2, 2):
+		for x in range(-2, 2):
+			var c := corner + Vector2i(x, y)
+			var kind := int(_kind_at.call(c))
+			n += int(kind == GroundBlend.SAND or kind == GroundBlend.WATER and gen.is_ocean(c))
+	var out := Vector2(clampf((n - 9) / 7.0, 0.0, 1.0), 10.0)
+	if out.x > 0.0:
+		var wet := gen.continent.coast_sdf(corner.x - 0.5, corner.y - 0.5) <= 0.0
+		for far: float in [1.0, 2.0, 4.0, 7.0]:
+			for i in 8:
+				var q := Vector2.from_angle(i * TAU / 8.0) * far
+				if (gen.continent.coast_sdf(corner.x - 0.5 + q.x, corner.y - 0.5 + q.y) <= 0.0) != wet:
+					out.y = far
+					break
+			if out.y < 10.0:
+				break
+	if _beachy.size() > 8192:
+		_beachy.clear()
+	_beachy[corner] = out
+	return out
 
 
 ## A beach has no dunes (owner, 28 December): only low, wide swells, in levels, flat towards the water and the grass. Only drawn: walkers
@@ -867,7 +1017,7 @@ func _dune(corner: Vector2i) -> float:
 			var c := corner + Vector2i(x, y)
 			if not _loose.has(c):
 				var kind := int(_kind_at.call(c))
-				_loose[c] = _dips[kind]
+				_loose[c] = _dips[kind] if kind == GroundBlend.WATER or not _in_brook(c) else 0.0
 				if kind == GroundBlend.SAND:
 					_sandy[c] = true
 			sand += int(_sandy.has(c))
@@ -1004,11 +1154,17 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		tile = WorldGenerator.Tile.GRASS
 	match tile:
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
+			if tile == WorldGenerator.Tile.MARSH and biome == WorldGenerator.Biome.MEADOW and _in_brook(cell):
+				return GroundBlend.PEBBLE  # (its water is RiverLayer's)
 			return GroundBlend.SWAMP_WATER if biome == WorldGenerator.Biome.SWAMP else GroundBlend.WATER
 		WorldGenerator.Tile.ROAD:
 			return _street(gen, town, cell)
 		WorldGenerator.Tile.FLOOR:
 			if town != null and town.kind_at(cell) == SettlementTown.Kind.DOCK:
+				if Pier3D.harbour():  # the street or the grass goes on under the ramp
+					for d in AROUND:
+						if world.view_tile(cell + d) == WorldGenerator.Tile.ROAD:
+							return _kind(cell + d, WorldGenerator.Tile.ROAD, false)
 				return PLANKS
 			return HOUSE_FLOOR if (not town.building_at(cell).is_empty() if town != null else gen.upstairs.hero_house().has_point(cell)) else YARD
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
@@ -1029,6 +1185,11 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 			if Mountains3D.wanted() and view != null and biome != WorldGenerator.Biome.DESERT and not view.mountains.is_steep(cell):
 				return GroundBlend.BLOOM
 			return GroundBlend.DESERT_SAND if biome == WorldGenerator.Biome.DESERT else GroundBlend.DIRT
+	var bare := _by_fall(gen, cell) if tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.TALL_GRASS else NOTHING
+	if bare != NOTHING:
+		return bare
+	if (tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.OUTCROP) and _in_brook(cell):
+		return GroundBlend.PEBBLE if tile == WorldGenerator.Tile.OUTCROP or gen.region_value(cell * 3, 13) > 0.52 else GroundBlend.BANK  # (heaps of pebbles, and bare earth between them)
 	if town != null and town.kind_at(cell) == SettlementTown.Kind.YARD and town.plant_at(cell) == 0:
 		return YARD
 	if town != null and town.feather(cell) > 0.5:
@@ -1037,8 +1198,16 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		WorldGenerator.Biome.SWAMP:
 			return GroundBlend.WET
 		WorldGenerator.Biome.DESERT:
-			return GroundBlend.OASIS_TURF if gen.desert_oases != null and gen.desert_oases.is_oasis_turf(cell) else GroundBlend.DESERT_SAND
+			return GroundBlend.OASIS_TURF if _is_oasis_green(gen, cell) else GroundBlend.DESERT_SAND
+	if WoodLayer.wanted() and town == null and WoodLayer.is_floor(gen, cell):
+		return WOOD_FLOOR
 	return GroundBlend.MEADOW if tile == WorldGenerator.Tile.TALL_GRASS else GroundBlend.BLOOM
+
+
+static func _is_oasis_green(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if OasisLayer.wanted():
+		return OasisLayer.is_green(gen, cell)
+	return gen.desert_oases != null and gen.desert_oases.is_oasis_turf(cell)
 
 
 func _street(gen: WorldGenerator, town: SettlementTown, cell: Vector2i) -> int:
@@ -1070,7 +1239,7 @@ func _bare(gen: WorldGenerator, cell: Vector2i, biome: int) -> int:
 		return GroundBlend.SAND
 	match biome:
 		WorldGenerator.Biome.DESERT:
-			return GroundBlend.OASIS_TURF if gen.desert_oases != null and gen.desert_oases.is_oasis_turf(cell) else GroundBlend.DESERT_SAND
+			return GroundBlend.OASIS_TURF if _is_oasis_green(gen, cell) else GroundBlend.DESERT_SAND
 		WorldGenerator.Biome.SWAMP:
 			return GroundBlend.SWAMP_BANK
 	return GroundBlend.PEBBLE if gen.region_value(cell, 9) > 0.55 else GroundBlend.BANK

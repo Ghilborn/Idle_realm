@@ -277,5 +277,6 @@
   {"slot": "table_top", "at": [12.6, 3.995, 10.4], "room": 0.27}
  ],
  "sign": null,
- "focal": [10.5, 1.2, 1.4]
+ "focal": [10.5, 1.2, 1.4],
+ "front_only": true
 }

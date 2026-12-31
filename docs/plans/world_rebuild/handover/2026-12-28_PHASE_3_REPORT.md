@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. Do not start from it.
+
 # Phase 3, where it stands (28 December 2026, morning)
 
 12 of 35 tasks are done; it was 6 the evening before. Done in the night: S3-05, S3-07, S3-08, S3-12, S3-31, S3-32.

@@ -77,6 +77,13 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-29 | **The corrupted oasis is set aside**, above ground and below (S5-14). Owner: "Let's stop work on the corrupted oasis. I am going to rethink that whole dungeon." The burnt version is parked on the local branch `w3-maw-parked` |
 | 2026-12-29 | **No iron fences inside.** Cells of a jail have stone walls and a door; no railings in the rooms of a crypt |
 | 2026-12-29 | **Every building is shown to the owner on its own**, every floor of it, before it spreads |
+| 2026-12-29 | **New art goes on GitHub only after the owner's yes to it.** Owner: "From now on ask me again before you push new art" |
+| 2026-12-29 | **Stages 4 and 5 may be worked on while stage 3 is open.** Owner: "Start a helper to work on phase 4 as well", "If you or the helper finish phase 3 & 4 tasks you can work on phase 5" |
+| 2026-12-30 | **The buildings are the owner's and the building agent's.** Owner, to the coordinator: "You can also stop reading out to the building agent. I am managing them" |
+| 2026-12-30 | **No polling while something renders.** Owner: "Make sure those helpers aren't polling during rendering, have them set zero token timers at 15 minute intervals for normal rendering and 30 minute for batch rendering. Usage is going too fast" (`HELPER.md`) |
+| 2026-12-30 | **Rivers run downhill, with waterfalls, also out of mountains** (S4-07) |
+| 2026-12-30 | **The speed work starts for what all towns share**, four parts of it (S5-26). Owner: "Yes, start on 1 to 4". The buildings' share and the phone test stay at the end |
+| 2026-12-30 | **Twelve spells for now**, each with its own striking look (the owner's list word for word: `stages/stage_5.md`, S5-22) |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.
@@ -120,6 +127,7 @@ python A:/IdleRealm/docs/plans/world_rebuild/board.py claim S1-04 --as opus-a
 python A:/IdleRealm/docs/plans/world_rebuild/board.py done S1-04 --commit abc1234 --proof "bake gate: BAKE OK 53%; check.ps1: 214 passed 0 failed"
 ```
 
+   A task that the owner asked for although one it needs is open: `claim S5-22 --as NAME --early "the owner's words"`. A part that is approved and on GitHub while the task has more to do: `part S4-07 --commit HASH --words "..." --left "what is still to do"`; the board shows it as `[+]`.
 7. Tasks marked `gate: owner` then wait in `review`. Send the owner the pictures the task names and ask for a yes or no. Only when the owner has answered: `approve S1-05 --words "looks great, go"`. Never approve with your own words.
 8. Write a `note` at least every hour of work and before any long render. If you stop, `release` or `block` with the reason and the exact next step.
 
@@ -167,7 +175,7 @@ Godot (console build) is `C:\Godot\Godot_v4.7.2-stable_win64_console.exe`, Blend
 
 ### 2.5 Usage
 
-The owner pays for the usage. Before starting a batch of agents, the coordinator checks the weekly figure: no new work past 96%, and the owner is asked before a stage starts. Give each agent one task, this guide and the task text; do not make it read the whole code base.
+The owner pays for the usage. Before starting a batch of agents, the coordinator checks the weekly figure: no new work past 98% (owner, 29 December), and the owner is asked before a stage starts. Give each agent one task, this guide and the task text; do not make it read the whole code base.
 
 ### 2.6 Roles
 
@@ -605,7 +613,7 @@ Low was 24 until the phone showed that a screen of 60 pictures a second turns 24
 | 4 | Meadow and forest at full quality with weather | the owner says yes |
 | 5 | Swamp, desert, coast, mountains, dungeons, locations, effects; old art removed; all phones | the owner says yes; release build |
 
-The game stays playable the whole time. A stage does not start before the owner has said yes to the one before it.
+The game stays playable the whole time. A stage does not start before the owner has said yes to the one before it; the owner lifted that for stages 3, 4 and 5 (section 1). The closing yes of each stage is still to come: S3-35, S4-14, S5-29.
 
 ## 11. Changing this guide
 

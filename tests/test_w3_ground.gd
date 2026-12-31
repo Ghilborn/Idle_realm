@@ -22,6 +22,7 @@ func cases() -> Array:
 		["world3d: the ground is dark beside walls", walls],
 		["world3d: a mine's ore yard lies on trodden earth", ore_yard],
 		["world3d: a field is a bed of earth on the lawn, higher than what lies round it", fields],
+		["world3d: a paved country road has a smooth edge, and no kerb", country_road],
 	]
 
 
@@ -221,5 +222,44 @@ func fields() -> void:
 	node.free()
 	var code := FileAccess.get_file_as_string("res://shaders/world3d/earth.gdshader")
 	_check(code.contains("const float BANK = %.2f;" % Crops3D.BANK) and code.contains("const float SLOPE = %.2f;" % Crops3D.SLOPE), "the shader has its bank elsewhere than Crops3D")
+	ground.free()
+	world.free()
+
+
+## Where a paved road runs through the wild its edge is one smooth line: inside it says so half by half, and nobody steps up as on a kerb.
+func country_road() -> void:
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var world := WorldMap.new()
+	world.draws = false
+	world.setup(g, runner.get("_world_cfg"))
+	var here := Vector2i(-206, -197)
+	g.roads.warm_around(here)
+	var ground := Ground3D.new()
+	ground.world = world
+	var chunk := Vector2i((Vector2(here) / Ground3D.CHUNK).floor())
+	ground._side.resize(Ground3D.N * Ground3D.N * 8)
+	_check(ground._road_sides(chunk), "no paved road at %s" % here)
+	var wrong := 0
+	var paved := 0
+	var jumps := 0
+	var is_paved := func(c: Vector2i) -> bool: return g.roads.kind_at(c) >= Roads.KIND_ROAD
+	var side := func(p: Vector2i) -> int:
+		return ground._side[(posmod(p.y, Ground3D.N * 2) * Ground3D.N * 2 + posmod(p.x, Ground3D.N * 2)) * 2]
+	for y in Ground3D.CHUNK * 2:
+		for x in Ground3D.CHUNK * 2:
+			var p := chunk * Ground3D.CHUNK * 2 + Vector2i(x, y)
+			if x > 0:
+				jumps += int(absi(side.call(p) - side.call(p - Vector2i(1, 0))) > 70)
+			if x & 1 == 0 or y & 1 == 0:
+				continue
+			var c := Vector2i(p.x >> 1, p.y >> 1)
+			var all := 0
+			for i in 25:
+				all += int(is_paved.call(c + Vector2i(i % 5 - 2, i / 5 - 2)))
+			paved += int(is_paved.call(c))
+			wrong += int(all == 25 and side.call(p) < 140 or all == 0 and side.call(p) > 100)
+	_check(paved > 8 and wrong == 0 and jumps == 0, "%d paved cells, %d lie on the wrong side, %d jumps" % [paved, wrong, jumps])
+	_check(not ground.by_kerb(Vector2(here)), "somebody steps up onto a country road's edge")
+	_check(not ground._road_sides(chunk + Vector2i(0, 9999)), "a road where there is none")
 	ground.free()
 	world.free()

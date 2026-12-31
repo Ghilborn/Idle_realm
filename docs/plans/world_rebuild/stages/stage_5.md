@@ -2,6 +2,8 @@
 
 **Result:** the whole world in the new look: swamp, desert, coast, mountains, docks, all dungeons and locations, the hero's own land and homes, fighting and magic; watch mode; old phones served; the old 2D art gone; a release build.
 
+**State, 30 December 2026.** Much was built ahead of its turn on the owner's word ("If you or the helper finish phase 3 & 4 tasks you can work on phase 5"); `BOARD.md` says what is done and what is left. The corrupted oasis (S5-14) and the Sunken Maw above it are set aside.
+
 **Order:** the groups are independent of each other. The owner chose which comes first in S4-14. Inside a group go by number. S5-35 was dropped with the owner's choice of a mix (2026-12-25): its six halls went into S5-33, the rest into S5-34.
 
 | Group | Tasks |
@@ -128,6 +130,8 @@ owns: `tools/world3d/setkit/desert.py`, `tools/world3d/kit/desert_kit.py`, `asse
 size: L
 gate: owner
 
+**Closed 30 December** ("Approved: 9. Desert homes"): courts, domes and vaults with coloured glass that burn all night, lattice, striped shades, painted doors. "Don't do outdoor stairs." As built: `DesertShapes`, `data/world3d/desert_shapes.json`, `tools/world3d/kit/desert_kit.py`.
+
 **Goal** The look of desert buildings, settled with the owner on two homes before all others follow it.
 
 **Read first** `SETS.md`, The desert. `GUIDE.md` 6. `reference_art/desert/` (land, ruins, no houses). The kit's sandstone and adobe walls (S2-10).
@@ -149,6 +153,8 @@ needs: S5-30
 owns: `tools/world3d/sets/desert_villa.py`, `data/world3d/sets/desert_villa.json`, `assets/world3d/sets/desert_villa/*`, `tools/world3d/kit/desert_homes.py`, `assets/world3d/kit/dh_*`
 size: L
 gate: -
+
+**Unclear, 30 December:** S5-31 to S5-33 are buildings, but the building agent's list (`BUILDINGS.md` part 11) does not name them. The owner says who makes them and when.
 
 **Goal** Two more shapes of desert home from the kit, and `desert_villa` as a finished set.
 
@@ -190,6 +196,8 @@ needs: S5-30
 owns: `tools/world3d/sets/shells/inn_coach_desert.py`, `data/world3d/sets/inn_coach.json`, `assets/world3d/sets/inn_coach/*_desert*`, `tools/world3d/sets/shells/inn_corner_desert.py`, `data/world3d/sets/inn_corner.json`, `assets/world3d/sets/inn_corner/*_desert*`, `tools/world3d/sets/shells/warriors_guild_desert.py`, `data/world3d/sets/warriors_guild.json`, `assets/world3d/sets/warriors_guild/*_desert*`, `tools/world3d/sets/shells/mages_guild_desert.py`, `data/world3d/sets/mages_guild.json`, `assets/world3d/sets/mages_guild/*_desert*`, `tools/world3d/sets/shells/rangers_guild_desert.py`, `data/world3d/sets/rangers_guild.json`, `assets/world3d/sets/rangers_guild/*_desert*`, `tools/world3d/sets/shells/castle_desert.py`, `data/world3d/sets/castle.json`, `assets/world3d/sets/castle/*_desert*`, `tools/world3d/bake_set.py`, `tools/world3d/build_set.py`, `scripts/world3d/set_node.gd`, `tests/test_w3_sets.gd`
 size: XL
 gate: -
+
+**No inns any more** (owner, 29 December): `inn_coach` and `inn_corner` get no shell; the taverns may get one instead, if the owner wants it. There are three castles now, not one.
 
 **Goal** An outside for the desert on buildings whose rooms stay as they are.
 
@@ -279,9 +287,9 @@ owns: `scripts/world3d/mountains_3d.gd`, `shaders/world3d/mountain3d.gdshader`, 
 size: XL
 gate: -
 
-**Owner's answers, 27 December, evening:** Desert mountains are the same rocks in sandstone colours. The entrances of mines and caves turn grey and are built new: "They need a full rebuild for new overhaul quality. Need to justify a $100 game". One sample first.
+**Owner's answers, 27 December, evening:** Desert mountains are the same rocks in sandstone colours. The entrances of mines and caves were built new in the rock of the mountains and approved (28 December, `handover/underground/HANDOVER.md`, S5-11).
 
-**Built ahead of its turn (27 December):** version 6 is approved ("All mountains should be v6, with mountains in desert being same but sandstone hue"), stands everywhere and is on; `--mountains3d=0` leaves it out. `Mountains3D` sets rocks in three grids: crags, foot, and gaps (a rock wherever the bare slope would be seen). Open: the grey entrances, and the weight beside the mine (seed 4242, cell 736,58: 263,511 triangles without any mountain).
+**Built ahead of its turn (27 December):** version 6 is approved ("All mountains should be v6, with mountains in desert being same but sandstone hue"), stands everywhere and is on; `--mountains3d=0` leaves it out. `Mountains3D` sets rocks in three grids: crags, foot, and gaps (a rock wherever the bare slope would be seen). Open: snow caps (the owner has not answered), the hollow a mined rock leaves, and the weight beside the mine (seed 4242, cell 736,58: 263,511 triangles without any mountain).
 
 **Goal** Real massifs: cliffs, ledges, scree, snow, that open where the hero walks and mines.
 
@@ -347,7 +355,7 @@ owns: `scripts/world3d/cave_3d.gd`, `shaders/world3d/cave.gdshader`, `data/world
 size: XL
 gate: -
 
-**Owner's answers, 27 December, evening:** **28 December:** the finished work of `agent/underground` (6651683d) is in `world3d` on the owner's word; what was approved is in `handover/underground/HANDOVER.md`. The board can't close it before S4-14. The entrances outside are S5-07.
+**Built ahead of its turn, approved, in `world3d` since 28 December** (ea89dcb5). What was approved: `handover/underground/HANDOVER.md`.
 
 **Goal** Tunnels and caverns with organic walls, made for any generated layout.
 
@@ -373,7 +381,7 @@ owns: `tools/world3d/pieces/mine.py`, `assets/world3d/pieces/mi_*`, `data/world3
 size: L
 gate: owner
 
-**Owner's answers, 27 December, evening:** **28 December:** the finished work of `agent/underground` (6651683d) is in `world3d` on the owner's word; what was approved is in `handover/underground/HANDOVER.md`. The board can't close it before S4-14.
+**Built ahead of its turn, approved, in `world3d` since 28 December** (ea89dcb5). What was approved: `handover/underground/HANDOVER.md`.
 
 **Goal** Lantern light on wet rock, rails, ore that glints: the mine of the proposal.
 
@@ -397,7 +405,7 @@ owns: `scripts/world3d/crypt_3d.gd`, `tools/world3d/pieces/crypt.py`, `assets/wo
 size: L
 gate: -
 
-**Owner's answers, 27 December, evening:** **28 December:** the finished work of `agent/underground` (6651683d) is in `world3d` on the owner's word; what was approved is in `handover/underground/HANDOVER.md`. The board can't close it before S4-14.
+**Built ahead of its turn, approved, in `world3d` since 28 December** (ea89dcb5). What was approved: `handover/underground/HANDOVER.md`.
 
 **Goal** Built underground halls: old stone, candles, dust.
 
@@ -461,7 +469,7 @@ owns: `tools/world3d/pieces/graveyard.py`, `assets/world3d/pieces/gy_*`, `data/w
 size: L
 gate: -
 
-**Owner's answers, 27 December, evening:** **28 December:** the finished work of `agent/underground` (6651683d) is in `world3d` on the owner's word; what was approved is in `handover/underground/HANDOVER.md`. The board can't close it before S4-14.
+**Built ahead of its turn, approved, in `world3d` since 28 December** (ea89dcb5). What was approved: `handover/underground/HANDOVER.md`.
 
 **Goal** A graveyard at midnight that makes you slow down.
 
@@ -502,6 +510,8 @@ needs: S4-04, S4-14
 owns: `scripts/world3d/farm_layer.gd`, `tools/world3d/pieces/crops.py`, `assets/world3d/pieces/cp_*`, `data/world3d/pieces/crops.json`
 size: M
 gate: -
+
+**Waits for the owner, 28 December:** the owner makes the crops again in a farming update. Look at branch `claude/farming-plants-handover` first. The villages' fields (version 3) and the scarecrow are approved and in.
 
 **Goal** You see your farm grow.
 
@@ -599,23 +609,64 @@ gate: -
 
 ### S5-22 Blows and spells
 needs: S4-14
-owns: `scripts/world3d/combat_fx.gd`, `shaders/world3d/spell_*.gdshader`, `assets/world3d/fx/sp_*`, `data/world3d/spells3d.json`
+owns: `scripts/world3d/combat_fx.gd`, `shaders/world3d/spell_*.gdshader`, `assets/world3d/fx/sp_*`, `data/world3d/spells3d.json`, `data/spells.json`
 size: L
-gate: -
+gate: owner
 
-**Goal** Fighting that lights up the world: every spell is a lamp in the grid.
+**The owner's specification, 30 December 2026, word for word.** It replaces the earlier steps of this task.
 
-**Read first** `scripts/magic/spell_fx.gd` and `data/spells.json`, `scripts/combat/specials.gd`, `move_fx.gd`, `data/spell_aura.json`.
+> Let's reduce spells to just these for now.
+>
+> Fireball: uses current fireball animation.
+> Lightning: uses the current lightning from sky animation.
+> Flamestrike: new - a fire whipping animation that attacks enemies in an horizontal arc.
+> Frost Nova: uses current ice ring animation.
+> Chain lightning: fires a single bolt of lightning from hands at enemies.
+> Frost wave: launches a blue icey wave towards enemies, freezing ground behind it.
+> Poison: launch green poison gas cloud at enemy.
+> Heal: uses current heal animation
+> Cure: an orange version of heal animation.
+> Mage armor: bubble
+> Glow: a floating blue orb that emits light
+> Teleport: create a new animation.
+>
+> For the spells that use an existing animation, improve the visual look of the animation. I want considerable effort going into making these look very visually striking.
+
+**Goal** Twelve spells, each with a look of its own, and every one a lamp in the grid.
+
+**What is on GitHub before the rework** (approved 29 December, merged as 98c949e8): 16 spells on seven effects of `CombatFx` (`SHOWN` says which game effect takes which look). A meteor and a blizzard are built too, but no spell uses them.
+
+| Spell (id) | Today | Now asked |
+|---|---|---|
+| Fireball (`fireball`) | fire bolt | same animation, far more striking |
+| Lightning (`lightning`) | bolt from the sky | same animation, far more striking |
+| Frost Nova (`frost_nova`) | ice ring | same animation, far more striking |
+| Heal (`heal`) | green and gold ribbons | same animation, far more striking |
+| Mage Armour (`mage_armour`) | bubble | same animation, far more striking |
+| Cure (`cure`) | the same green as Heal | the Heal animation in orange, far more striking |
+| Flamestrike (`flamestroke`) | fire column | **new:** a whip of fire that hits foes in a horizontal arc |
+| Chain Lightning (`chain_lightning`) | one strike from the sky per foe | **new:** one single bolt from the hands at the foes |
+| Frost Wave (no id yet) | not in the game | **new spell:** a blue wave of ice towards the foes that freezes the ground behind it |
+| Poison (`poison`) | fire column in green | **new:** a green cloud of gas thrown at the foe |
+| Glow (`glow`) | flat green orb of the 2D game | **new:** a floating blue orb that gives light |
+| Teleport (`teleport`) | flat flash of the 2D game | **new** animation |
+
+**Out for now, in a way that lets them come back:** Lightning Bolt (`lightning_bolt`), Hex (`hex`), Knock Back (`knock_back`), Flame Wall (`flame_wall`), Greater Heal (`greater_heal`).
+
+**Read first** `data/spells.json`, `scripts/magic/spells.gd`, `scripts/magic/spell_fx.gd`, `CombatFx`, `handover/effects_weather/HANDOVER.md` (how the seven effects are made).
 
 **Steps**
-1. List all spells and specials with their old look. Group them by kind (bolt, burst, ring on the ground, beam, shield, rain, heal; no summon, the owner took it out on 29 December) and make 7 effects that take colour, size and timing from `spells3d.json`.
-2. Each has a bright core, a shape, a trail, a decal on the ground, and a lamp that flares and dies (this is what makes it look expensive).
-3. No melee attack animations and no weapon trails (taken out by the owner, 29 December). Hit sparks by material, small screen shake (can be switched off), slow motion of 0.08 s on a critical hit, dust when something falls.
-4. At most 3 full-size effects at once; more are drawn small.
-5. Damage numbers stay 2D.
+1. Cut the list to the twelve. Look at everything that names a spell: scrolls that drop, spells a saved hero already knows, the hero's choice in a fight, the Spells tab, tests. A saved hero who knows a spell that is out must load without a fault.
+2. Frost Wave needs rules of its own (Magery, mana, damage, freezing): take them from the spells there are and show the owner the numbers. Flamestrike hits in an arc and Chain Lightning with one bolt: say what that changes in a fight.
+3. Make the six new looks, then the better look of the other six. Each has a bright core, a shape, a trail, a mark on the ground where it fits, and a lamp that flares and dies.
+4. At most three full-size effects at once; more are drawn small. Monsters' bolts (the fire bolt in other colours) keep working.
+5. Show the owner one 1080x1920 picture for each spell, six and six, with an honest score. Nothing goes on GitHub before the yes.
+6. After the yes: the full tests, the push, `docs/design.md` 5.2.
+
+**Still valid from before:** no summon, no melee attack animations and no weapon trails (owner, 29 December). Hit sparks, dust and a small screen shake are built in `CombatFx`; the owner said of the melee effects "those come later". Damage numbers stay 2D.
 
 **Checks**
-- Sheet with every spell at its brightest moment at night. A boss fight on the phone within budget.
+- Every spell at its brightest moment, by day and at night: the owner's yes. `tests/test_w3_combat_fx.gd` and the magic tests pass, no lamp is left behind. A boss fight on the phone within budget: S5-26.
 
 ---
 
@@ -665,6 +716,8 @@ owns: `scripts/world3d/watch_mode.gd`, `scripts/ui/hud.gd`, `data/world3d/watch.
 size: M
 gate: -
 
+**Closed 30 December** ("Approved: 11. Watch mode"). The owner's words change steps 1 and 3: "I don't want the zoom part and I don't want the camera icon". After 40 seconds, or from the eye button, buttons and names fade; the camera never zooms and no picture is saved.
+
 **Goal** An idle game you leave open because it is beautiful.
 
 **Read first** `index.html`, watch mode. `GUIDE.md` 6.1.
@@ -686,7 +739,24 @@ owns: `data/world3d/quality.json`, `scripts/world3d/quality_3d.gd`, `export_pres
 size: L
 gate: -
 
-**Owner, 28 December:** "close phase 2 and move speed to the end". This task now also holds what S2-40 (room on the phone), S2-22 (the street on the phone) and S3-33 (the town on the phone) left open. Start from the last Pixel 8 run at Medium in `measurements.md`: 17 to 21 frames a second, the goal is 30 steady; the app's speed test (`StreetTest`) lists what each part costs. Known to be too heavy besides: the graveyard (685,000 to 744,000 triangles), rails in mines, streets at dusk.
+**Owner, 28 December:** "close phase 2 and move speed to the end". This task now also holds what S2-40 (room on the phone), S2-22 (the street on the phone) and S3-33 (the town on the phone) left open. Start from the last Pixel 8 run at Medium in `measurements.md`: 17 to 21 frames a second, the goal is 30 steady; the app's speed test (`StreetTest`) lists what each part costs. 
+**Started ahead of the end, 30 December** ("Yes, start on 1 to 4"), for what every town shares: 1. simpler people and stalls far away, fewer parts to draw; 2. fewer and simpler shadows; 3. people out of view think and move less often; 4. smaller textures where nobody sees it. A saving nobody can see goes on GitHub after the full tests; anything that looks different is shown to the owner first. The buildings' share and 5., the phone test, come at the very end.
+
+**Known to be too heavy** (Medium; goal 180,000 triangles, 120 draws):
+
+| Place | Triangles | Draws |
+|---|---|---|
+| Graveyard | 685,000 to 744,000 | |
+| Forts | up to 335,000 | 227 |
+| Market square | 229,000 to 273,000 | 138 to 167 |
+| Mountain beside a mine (seed 4242, cell 736,58) | 263,511 | |
+| Yards at night | up to 256,010 | 159 |
+| A full tavern in a village | 218,000 | 168 |
+| Castle quarter, gate at night | 212,746 | |
+| Waterfalls (not on GitHub yet) | 167,000 to 203,000 | 98 to 125 |
+| Oases | 169,000 to 181,000 | |
+
+Also: opened castles (94,000 triangles inside), crypt rooms (154 to 207 draws), rails in mines without a light version, streets at dusk, parts of the four taverns with up to 158 surfaces (`tools/world3d/one_surface.py`), a chunk at the coast that takes about twice as long to build. Nothing made on 29 and 30 December has been on a phone. Watch mode: heat and battery.
 
 **Goal** Low and Medium are a good game too, and the download is as small as it can be.
 

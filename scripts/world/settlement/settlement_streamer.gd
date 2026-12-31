@@ -484,6 +484,7 @@ func _setup_npcs() -> void:
 	for spec in town.npc_specs:
 		var sd := hash([town.town_name, "npc", i])
 		_scheds.append(TownsfolkSchedule.new(spec, spec.get("area", town.bounds), sd))
+		_scheds[-1].settle()
 		_npc_seeds.append(sd)
 		i += 1
 

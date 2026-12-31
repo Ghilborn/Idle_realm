@@ -39,6 +39,8 @@ func _plan(g: WorldGenerator, town: SettlementTown, i: int, phase: String, seed_
 	var p := s.plan(g)
 	Npc.phase = was
 	s.stand_up()
+	if Npc.seat_taken.get(p.get("seat")) == s:  # (he never got there)
+		Npc.seat_taken.erase(p.seat)
 	return p
 
 

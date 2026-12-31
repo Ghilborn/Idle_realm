@@ -2,9 +2,11 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**77 of 148 done**, 1 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
+**How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are kept by the building agent on the owner's PC: their rows lag behind what is approved, see the newest hand-over, part 5. All open items in one list: the same hand-over, part 3.
 
-`[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
+**97 of 256 done.** Of the other 159, 16 have a part that the owner approved and that is on GitHub (`+`), and 143 have no such mark (a guess: 62 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 5.
+
+`[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
 
 ## Stage 1 (23 of 23 done)
@@ -82,7 +84,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). Measured on the ph |
 | [x] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | coordinator | approved by the owner: "Yes, close phase 2 and move speed to the end" |
 
-## Stage 3 (12 of 35 done)
+## Stage 3 (16 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -94,12 +96,12 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-06 | Light first | L | S3-04 | coordinator | done, commit 0016433b: Owner, 27 Dec evening, on where the lights stand at night, version 7: Yes. 356 picked t |
 | [x] | S3-07 | Old saves move in | M | S3-05, S3-06 | coordinator | done, commit 3846320c: tests/test_w3_save.gd: land under the new city moves with house, goods and crops; land  |
 | [x] | S3-08 | A town inspector | M | S3-05 | coordinator | done, commit 01fe0ba1: town_check on 30 settlements in 224 s: models, overlap, doors, repeats, light, yards, t |
-| [ ] | S3-09 | Walls, gates and towers **ready** | L | S2-11 | - | given back: Not finished: one corner gate, and the weight of the castle quarter |
-| [ ] | S3-10 | The square (owner approves) **ready** | L | S2-11, S3-06 | - | given back: Left as noted |
-| [!] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | gen-stage3 | Weight 28 Dec, 12 city views of seed 7 at noon, Medium: 94,000 to 205,000 triangles, 78 to 126 draws. Over the |
+| [x] | S3-09 | Walls, gates and towers | L | S2-11 | coordinator | done, commit a2c8d233: Gates: 90 test cities, each gate has its arch and two towers, no road breaks through a  |
+| [x] | S3-10 | The square (owner approves) | L | S2-11, S3-06 | coordinator | approved by the owner: "Push the square" |
+| [x] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | coordinator | done, commit 9cebf892: Yards version 6, 17 kinds, approved on the review page of 27 December. Weight (up to 25 |
 | [x] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | coordinator | done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pi |
-| [ ] | S3-13 | Villages, farmland and lanes **ready** | L | S3-04, S2-14, S1-23 | - | given back: Left: a fresh critic's look and the budget |
-| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes  |
+| [x] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | coordinator | done, commit 5717b35d: Fields, trails, windmill and scarecrow approved 28 December, guests at tables, notice b |
+| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes for all uses of counters'. No gate for the terrace |
 | [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: No more work: inns removed, taverns are the inns |
 | [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - | given back: Version 1 waits for the owner's yes |
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: Version 1 waits for the owner's yes |
@@ -108,74 +110,187 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - | given back: state noted; final light waits for the owner |
 | [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - | given back: final light runs; shipwright's two new shapes ship_long and ship_tee are built and wait for the ow |
+| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - | given back: final light runs; shipwright's two new shapes ship_long and ship_tee are built and wait for the owner's yes |
 | [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - | given back: final light runs; warriors' guild's two new shapes sword_long and sword_tee are built and wait for |
+| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - | given back: final light runs; warriors' guild's two new shapes sword_long and sword_tee are built and wait for the owner's yes |
 | [ ] | S3-29 | The temple **ready** | L | S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
 | [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
 | [x] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | coordinator | done, commit c6d5d6e5: tests/test_w3_places.gd in worlds 7 and 9: quests, trips, map and start places; all of  |
 | [x] | S3-32 | Stand-ins for what is not made yet | L | S2-04, S2-12, S3-08 | coordinator | done, commit e691af7f: Walk through all kinds of places, 18 pictures, nothing missing once the pier was made ( |
-| [ ] | S3-33 | A full town at full speed | L | S3-10, S3-11, S3-12, S3-13, S3-32 | - |  |
+| [ ] | S3-33 | A full town at full speed **ready** | L | S3-10, S3-11, S3-12, S3-13, S3-32 | - |  |
 | [ ] | S3-34 | The art critic walks the world | L | S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09, S3-36 | - |  |
 | [ ] | S3-35 | The new world becomes the game (owner approves) | M | S3-34 | - |  |
 
-## Stage 4 (0 of 13 done)
+## Stage 4 (4 of 13 done, 8 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
-| [ ] | S4-01 | The tree maker grows up | L | S3-35 | - |  |
-| [ ] | S4-02 | The trees of the realm | L | S4-01 | - |  |
-| [ ] | S4-03 | Woods by the thousand | L | S4-02 | - |  |
-| [ ] | S4-04 | Grass you wade through | L | S3-35 | - |  |
-| [ ] | S4-05 | The forest floor | M | S4-03 | - |  |
-| [ ] | S4-06 | Roads, bridges and waystones | L | S3-35 | - |  |
-| [ ] | S4-07 | Water | L | S3-35 | - |  |
-| [ ] | S4-08 | Heights in the country | L | S4-05 | - |  |
-| [ ] | S4-09 | Weather | M | S4-04, S4-07 | - |  |
-| [ ] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | - |  |
-| [ ] | S4-11 | Things to gather | M | S4-04 | - |  |
-| [ ] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - |  |
+| [+] | S4-01 | The tree maker grows up | L | S3-35 | - | LEFT: far versions of a tree (levels 2 and 3; every tree has one level today: part of the speed work) and autumn colours. The tool is tools/world3d/pieces/trees_town.py, not tree_maker.py |
+| [+] | S4-02 | The trees of the realm | L | S4-01 | - | LEFT: a felled tree leaves no stump and does not tip over; young, old and autumn looks of each kind. In: oak, birch, pine, willow, the giant oak, ferns, brambles, hazels, stumps and trunks of the wood |
+| [x] | S4-03 | Woods by the thousand | L | S4-02 | coordinator | done, commit 6cef2249: WoodLayer (--wood3d=0 = off): a giant oak, birch rims, 130,000 to 174,000 triangles at  |
+| [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
+| [+] | S4-05 | The forest floor **ready** | M | S4-03 | - | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
+| [+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes') |
+| [~+] | S4-07 | Water | L | S3-35 | countryside | LEFT: rivers that reach the sea (none does), lakes. In: rivers with waterfalls out of hills and mountains (--brooks=0 = off), ponds and the open sea |
+| [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
+| [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
+| [+] | S4-10 | Light and life in the wild **ready** | M | S4-03, S4-04 | - | LEFT: by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off) |
+| [+] | S4-11 | Things to gather **ready** | M | S4-04 | - | LEFT: ore rocks above ground with a glint by kind that shrink as they are mined (as S4-05). In: all twelve plants (the first three: 'Wild berries: Yes'), fishing spots ('Fishing: Yes', 16410a7b) |
+| [+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
-## Stage 5 (0 of 35 done)
+## Stage 5 (12 of 35 done, 8 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
-| [ ] | S5-01 | Swamp ground and black water | M | S4-14 | - |  |
-| [ ] | S5-02 | What grows in the swamp | L | S5-01, S4-02 | - |  |
+| [x] | S5-01 | Swamp ground and black water | M | S4-14 | coordinator | done, commit 96d32bea: Ground, water's edge, mist and dim light stand in the swamps of the 3D view; tests/test |
+| [+] | S5-02 | What grows in the swamp | L | S5-01, S4-02 | - | LEFT: a check that every bog_ name of the generator has a piece was never recorded. In: the owner's mushroom trees, dead trees, reeds, lily pads, glowing plants, boardwalks, lanterns, bog huts (SwampLayer, SwampKit) |
 | [ ] | S5-03 | The swamp as a signature place (owner approves) | M | S5-02 | - |  |
-| [ ] | S5-04 | Desert: dunes and wind | L | S4-14 | - |  |
-| [ ] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | - |  |
-| [ ] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | - |  |
-| [ ] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - |  |
-| [ ] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | - |  |
-| [ ] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - |  |
-| [ ] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | - |  |
-| [ ] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-31, S5-32, S5-33, S5-34 | - |  |
-| [ ] | S5-06 | Beach and surf | L | S4-14 | - |  |
-| [ ] | S5-07 | Mountains | XL | S4-14, S4-08 | - |  |
-| [ ] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | - |  |
-| [ ] | S5-09 | Sailing and fishing | M | S5-08 | - |  |
-| [ ] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | - |  |
-| [ ] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-23 | - |  |
-| [ ] | S5-12 | Crypts and tombs | L | S5-10 | - |  |
-| [ ] | S5-13 | Bog cave and swamp grotto | L | S5-10, S5-02 | - |  |
-| [ ] | S5-14 | The corrupted oasis below | L | S5-10, S5-05 | - |  |
-| [ ] | S5-15 | Graveyards | L | S4-14, S1-23 | - |  |
-| [ ] | S5-16 | Forts, camps and small places | L | S5-15, S3-09 | - |  |
-| [ ] | S5-17 | The hero's fields | M | S4-04, S4-14 | - |  |
+| [+] | S5-04 | Desert: dunes and wind | L | S4-14 | - | LEFT: moving sand, dust devils, sandstorm and heat shimmer: nothing of it was found in the code |
+| [x] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | coordinator | approved by the owner: "Push both" |
+| [x] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | coordinator | approved by the owner: "Approved: 9. Desert homes" |
+| [!] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says |
+| [!] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says |
+| [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says |
+| [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
+| [+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-31, S5-32, S5-33, S5-34 | - | LEFT: the desert villa, tavern, temple, market and shells (S5-31 to S5-33), then the owner's yes to a whole desert city and village. In: sand, desert plants, sandstone hue, desert homes and trades in every desert city (--desertcity=0 = off) |
+| [x] | S5-06 | Beach and surf | L | S4-14 | coordinator | done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D,  |
+| [+] | S5-07 | Mountains | XL | S4-14, S4-08 | - | LEFT: the owner's word on snow caps; the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). In: the mountains everywhere, the new entrances of caves and mines ('FULLY APPROVED' in the underground hand-over, ea89dcb5). Springs out of mountains come with S4-07 |
+| [x] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | coordinator | approved by the owner: "Approved: 5. Docks" |
+| [+] | S5-09 | Sailing and fishing **ready** | M | S5-08 | - | LEFT: the boat the hero takes out is not drawn in 3D; its wake, oars and lantern; line and float are drawn flat |
+| [x] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |
+| [x] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-23 | coordinator | approved by the owner: "Yes, bring it in" |
+| [+] | S5-12 | Crypts and tombs **ready** | L | S5-10 | - | LEFT: UNCLEAR: 19 of the 38 pieces in crypt.json (walls, stubs, furniture, monuments) still come from the sheet the owner refused on 28 December; 13 were made again. The rooms got their yes on 29 December with both in. Ask the owner whether that yes covers the 19 |
+| [x] | S5-13 | Bog cave and swamp grotto | L | S5-10, S5-02 | coordinator | done, commit 98c949e8: Swamp cave approved (SwampCaveLayer, 72 x 72 cells, three levels); the grotto's entranc |
+| [!] | S5-14 | The corrupted oasis below | L | S5-10, S5-05 | - | BLOCKED: Set aside by the owner, 29 December: 'Let's stop work on the corrupted oasis. I am going to rethink that whole dungeon.' The same for the Sunken Maw above ground |
+| [x] | S5-15 | Graveyards | L | S4-14, S1-23 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |
+| [x] | S5-16 | Forts, camps and small places | L | S5-15, S3-09 | coordinator | done, commit e2fb800: Forts approved 29 December (3e6a2034), wreck, camps (--only=camp, --camps=0 = off); ever |
+| [!] | S5-17 | The hero's fields | M | S4-04, S4-14 | - | BLOCKED: The owner makes the crops again in a farming update of their own (28 December). In for villages: fields version 3 and scarecrow, approved. Start: branch claude/farming-plants-handover |
 | [ ] | S5-18 | The hero's land | M | S5-17 | - |  |
 | [ ] | S5-19 | Furniture you can buy | L | S1-23, S4-14 | - |  |
 | [ ] | S5-20 | The first three homes | L | S5-19, S5-18 | - |  |
 | [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
-| [ ] | S5-22 | Blows and spells | L | S4-14 | - |  |
-| [ ] | S5-23 | The hero's own light and traces | M | S4-14 | - |  |
+| [~+] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | LEFT: the owner's new list of 30 December: 12 spells, six with a new look, six more striking (whole specification in stage_5.md). In work, nothing of it on GitHub. In until then: 16 spells on seven approved effects |
+| [+] | S5-23 | The hero's own light and traces | M | S4-14 | - | LEFT: leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off) |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
-| [ ] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | - |  |
-| [ ] | S5-26 | Older phones and the size of the game | L | S4-14 | - |  |
+| [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
+| [~] | S5-26 | Older phones and the size of the game | L | S4-14 | town-speed | Under way since 30 December for what every town shares: 1 people and stalls far away, 2 shadows, 3 game logic, 4 textures. Savings nobody can see go up after full tests, anything that looks different is shown to the owne |
 | [ ] | S5-27 | The old art leaves (owner approves) | L | S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24 | - |  |
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
+
+## Stage 6 (0 of 108 done)
+
+| | Task | What | Size | Needs | Who | Last word |
+|---|---|---|---|---|---|---|
+| [ ] | S6-001 | Final light: `warehouse_hoist` (Warehouse) **ready** | S | - | - |  |
+| [ ] | S6-002 | Final light: `light_temple` (Temple) **ready** | S | - | - |  |
+| [ ] | S6-003 | Final light: `larder_stall` (Provisioner) **ready** | S | - | - |  |
+| [ ] | S6-004 | Final light: `open_pit` (Fighting pit) **ready** | S | - | - |  |
+| [ ] | S6-005 | Final light: `board_shack` (Shack) **ready** | S | - | - |  |
+| [ ] | S6-006 | Final light: `sack_store` (Storehouse) **ready** | S | - | - |  |
+| [ ] | S6-007 | Final light: `tool_shed` (Shed) **ready** | S | - | - |  |
+| [ ] | S6-008 | Final light: `smithy_hatch` (Smithy) **ready** | S | - | - |  |
+| [ ] | S6-009 | Final light: `store_wares` (General store) **ready** | S | - | - |  |
+| [ ] | S6-010 | Final light: `cloth_gable` (Tailor) **ready** | S | - | - |  |
+| [ ] | S6-011 | Final light: `brew_gable` (Alchemist) **ready** | S | - | - |  |
+| [ ] | S6-012 | Final light: `fish_hatch` (Fishmonger) **ready** | S | - | - |  |
+| [ ] | S6-013 | Final light: `lane_house` (Town house) **ready** | S | - | - |  |
+| [ ] | S6-014 | Final light: `dance_hall` (Brothel) **ready** | S | - | - |  |
+| [ ] | S6-015 | Final light: `heal_house` (Hospital) **ready** | S | - | - |  |
+| [ ] | S6-016 | Final light: `quill_house` (Scribe) **ready** | S | - | - |  |
+| [ ] | S6-017 | Final light: `star_library` (Mages' guild) **ready** | S | - | - |  |
+| [ ] | S6-018 | Final light: `trader_yard` (Trader yard) **ready** | S | - | - |  |
+| [ ] | S6-019 | Final light: `bow_gable` (Bowyer) **ready** | S | - | - |  |
+| [ ] | S6-020 | Final light: `timber_yard` (Carpenter) **ready** | S | - | - |  |
+| [ ] | S6-021 | Final light: `coin_house` (Bank) **ready** | S | - | - |  |
+| [ ] | S6-022 | Final light: `jail_block` (Jail) **ready** | S | - | - |  |
+| [ ] | S6-023 | Final light: `barrack_yard` (Barracks) **ready** | S | - | - |  |
+| [ ] | S6-024 | Final light: `arrow_lodge` (Rangers' guild) **ready** | S | - | - |  |
+| [ ] | S6-025 | Final light: `garden_villa` (Villa) **ready** | S | - | - |  |
+| [ ] | S6-026 | Final light: `hill_manor` (Manor) **ready** | S | - | - |  |
+| [ ] | S6-027 | Final light: `ship_slip` (Shipwright) **ready** | S | - | - |  |
+| [ ] | S6-028 | Final light: `sword_hall` (Warriors' guild) **ready** | S | - | - |  |
+| [ ] | S6-029 | Final light: `home_cottage` (Hero's cottage) **ready** | S | - | - |  |
+| [ ] | S6-030 | Final light: `home_log_cabin` (Hero's log cabin) **ready** | S | - | - |  |
+| [ ] | S6-031 | Final light: `home_stone_house` (Hero's stone house) **ready** | S | - | - |  |
+| [ ] | S6-032 | Final light: `home_tower` (Hero's tower) **ready** | S | - | - |  |
+| [ ] | S6-033 | Final light: `home_villa` (Hero's villa) **ready** | S | - | - |  |
+| [ ] | S6-034 | Final light: `home_keep` (Hero's keep) **ready** | S | - | - |  |
+| [ ] | S6-035 | Final light: `tavern_corner` (Corner tavern) **ready** | S | - | - |  |
+| [ ] | S6-036 | Final light: `tavern_hearth` (Hearth tavern) **ready** | S | - | - |  |
+| [ ] | S6-037 | Final light: `tavern_gable` (Gable tavern) **ready** | S | - | - |  |
+| [ ] | S6-038 | Final light: `tavern_garden` (Garden tavern) **ready** | S | - | - |  |
+| [ ] | S6-039 | Final light: `villa_terrace` (Terrace villa) **ready** | S | - | - |  |
+| [ ] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) **ready** | S | - | - |  |
+| [ ] | S6-041 | Final light: `barn_porch` (barn porch) **ready** | S | - | - |  |
+| [ ] | S6-042 | Final light: `stables_yard` (Stables) **ready** | S | - | - |  |
+| [ ] | S6-043 | Final light: `castle_court` (Castle, court) **ready** | S | - | - |  |
+| [ ] | S6-044 | Final light: `castle_stepped` (Castle, stepped) **ready** | S | - | - |  |
+| [ ] | S6-045 | Final light: `castle_towers` (Castle, towers) **ready** | S | - | - |  |
+| [ ] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) **ready** | S | - | - |  |
+| [ ] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) **ready** | S | - | - |  |
+| [ ] | S6-048 | Final light: `barn_corner` (Barn, corner) **ready** | S | - | - |  |
+| [ ] | S6-049 | Final light: `barn_long` (Barn, long) **ready** | S | - | - |  |
+| [ ] | S6-050 | Final light: `barrack_corner` (Barracks, corner) **ready** | S | - | - |  |
+| [ ] | S6-051 | Final light: `barrack_long` (Barracks, long) **ready** | S | - | - |  |
+| [ ] | S6-052 | Final light: `bow_corner` (Bowyer, corner) **ready** | S | - | - |  |
+| [ ] | S6-053 | Final light: `bow_long` (Bowyer, long) **ready** | S | - | - |  |
+| [ ] | S6-054 | Final light: `brew_corner` (Alchemist, corner) **ready** | S | - | - |  |
+| [ ] | S6-055 | Final light: `brew_long` (Alchemist, long) **ready** | S | - | - |  |
+| [ ] | S6-056 | Final light: `cloth_hall` (Tailor, one hall) **ready** | S | - | - |  |
+| [ ] | S6-057 | Final light: `cloth_tee` (Tailor, gable in the middle) **ready** | S | - | - |  |
+| [ ] | S6-058 | Final light: `coin_hall` (Bank, one hall) **ready** | S | - | - |  |
+| [ ] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) **ready** | S | - | - |  |
+| [ ] | S6-060 | Final light: `dance_long` (Brothel, one hall) **ready** | S | - | - |  |
+| [ ] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) **ready** | S | - | - |  |
+| [ ] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) **ready** | S | - | - |  |
+| [ ] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) **ready** | S | - | - |  |
+| [ ] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) **ready** | S | - | - |  |
+| [ ] | S6-065 | Final light: `fish_long` (Fishmonger, long) **ready** | S | - | - |  |
+| [ ] | S6-066 | Final light: `heal_corner` (Hospital, corner) **ready** | S | - | - |  |
+| [ ] | S6-067 | Final light: `heal_hall` (Hospital, one hall) **ready** | S | - | - |  |
+| [ ] | S6-068 | Final light: `jail_corner` (Jail, corner) **ready** | S | - | - |  |
+| [ ] | S6-069 | Final light: `jail_long` (Jail, long) **ready** | S | - | - |  |
+| [ ] | S6-070 | Final light: `lane_corner` (Town house, corner) **ready** | S | - | - |  |
+| [ ] | S6-071 | Final light: `lane_tall` (Town house, tall) **ready** | S | - | - |  |
+| [ ] | S6-072 | Final light: `larder_corner` (Provisioner, corner) **ready** | S | - | - |  |
+| [ ] | S6-073 | Final light: `larder_long` (Provisioner, long) **ready** | S | - | - |  |
+| [ ] | S6-074 | Final light: `manor_corner` (Manor, corner) **ready** | S | - | - |  |
+| [ ] | S6-075 | Final light: `manor_court` (Manor, garden court) **ready** | S | - | - |  |
+| [ ] | S6-076 | Final light: `pit_lane` (Fighting pit, long) **ready** | S | - | - |  |
+| [ ] | S6-077 | Final light: `pit_sunken` (Fighting pit, sunken) **ready** | S | - | - |  |
+| [ ] | S6-078 | Final light: `quill_corner` (Scribe, corner) **ready** | S | - | - |  |
+| [ ] | S6-079 | Final light: `quill_long` (Scribe, long) **ready** | S | - | - |  |
+| [ ] | S6-080 | Final light: `shack_corner` (Shack, corner) **ready** | S | - | - |  |
+| [ ] | S6-081 | Final light: `shack_long` (Shack, long) **ready** | S | - | - |  |
+| [ ] | S6-082 | Final light: `shed_corner` (Shed, corner) **ready** | S | - | - |  |
+| [ ] | S6-083 | Final light: `shed_long` (Shed, long) **ready** | S | - | - |  |
+| [ ] | S6-084 | Final light: `smithy_long` (Smithy, long) **ready** | S | - | - |  |
+| [ ] | S6-085 | Final light: `smithy_west` (Smithy, corner) **ready** | S | - | - |  |
+| [ ] | S6-086 | Final light: `stables_long` (Stables, long) **ready** | S | - | - |  |
+| [ ] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) **ready** | S | - | - |  |
+| [ ] | S6-088 | Final light: `star_corner` (Mages' guild, corner) **ready** | S | - | - |  |
+| [ ] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) **ready** | S | - | - |  |
+| [ ] | S6-090 | Final light: `store_long` (Storehouse, long) **ready** | S | - | - |  |
+| [ ] | S6-091 | Final light: `store_tee` (Storehouse, T-shaped) **ready** | S | - | - |  |
+| [ ] | S6-092 | Final light: `temple_corner` (Temple, corner) **ready** | S | - | - |  |
+| [ ] | S6-093 | Final light: `temple_long` (Temple, long) **ready** | S | - | - |  |
+| [ ] | S6-094 | Final light: `timber_corner` (Carpenter, corner) **ready** | S | - | - |  |
+| [ ] | S6-095 | Final light: `timber_hall` (Carpenter, one hall) **ready** | S | - | - |  |
+| [ ] | S6-096 | Final light: `trader_corner` (Trader's yard, corner) **ready** | S | - | - |  |
+| [ ] | S6-097 | Final light: `trader_long` (Trader's yard, long store) **ready** | S | - | - |  |
+| [ ] | S6-098 | Final light: `villa_corner` (Villa, corner) **ready** | S | - | - |  |
+| [ ] | S6-099 | Final light: `villa_long` (Villa, long) **ready** | S | - | - |  |
+| [ ] | S6-100 | Final light: `warehouse_corner` (Warehouse, corner) **ready** | S | - | - |  |
+| [ ] | S6-101 | Final light: `warehouse_long` (Warehouse, long) **ready** | S | - | - |  |
+| [ ] | S6-102 | Final light: `wares_corner` (General store, corner) **ready** | S | - | - |  |
+| [ ] | S6-103 | Final light: `wares_long` (General store, long) **ready** | S | - | - |  |
+| [ ] | S6-104 | Final light: `ship_long` (Shipwright, long boathouse) **ready** | S | - | - |  |
+| [ ] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) **ready** | S | - | - |  |
+| [ ] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) **ready** | S | - | - |  |
+| [ ] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) **ready** | S | - | - |  |
+| [ ] | S6-108 | All buildings are lit: the last look | M | S6-001, S6-002, S6-003, S6-004, S6-005, S6-006, S6-007, S6-008, S6-009, S6-010, S6-011, S6-012, S6-013, S6-014, S6-015, S6-016, S6-017, S6-018, S6-019, S6-020, S6-021, S6-022, S6-023, S6-024, S6-025, S6-026, S6-027, S6-028, S6-029, S6-030, S6-031, S6-032, S6-033, S6-034, S6-035, S6-036, S6-037, S6-038, S6-039, S6-040, S6-041, S6-042, S6-043, S6-044, S6-045, S6-046, S6-047, S6-048, S6-049, S6-050, S6-051, S6-052, S6-053, S6-054, S6-055, S6-056, S6-057, S6-058, S6-059, S6-060, S6-061, S6-062, S6-063, S6-064, S6-065, S6-066, S6-067, S6-068, S6-069, S6-070, S6-071, S6-072, S6-073, S6-074, S6-075, S6-076, S6-077, S6-078, S6-079, S6-080, S6-081, S6-082, S6-083, S6-084, S6-085, S6-086, S6-087, S6-088, S6-089, S6-090, S6-091, S6-092, S6-093, S6-094, S6-095, S6-096, S6-097, S6-098, S6-099, S6-100, S6-101, S6-102, S6-103, S6-104, S6-105, S6-106, S6-107 | - |  |

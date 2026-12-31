@@ -136,6 +136,26 @@
    "is_fire": false
   }
  },
+ "shows": {
+  "_note": "The spells with a script of their own (scripts/world3d/spells/, CombatFx.SHOWS). hot, mid, low: from the white heart to the edge; smoke: its own colour, lit by the place; inner: how much it shines from within; light: what it throws round it.",
+  "strike": { "hot": "f4fbff", "mid": "5fb0ff", "low": "6a3cff", "smoke": "8a94a6", "inner": 0.2, "light": "9cccff" },
+  "nova": { "hot": "eefaff", "mid": "4fb4f0", "low": "0d3f86", "smoke": "dceefa", "inner": 0.22, "light": "5fb8ff" },
+  "heal": { "hot": "f6ffd8", "mid": "46e06a", "low": "0f7a38", "smoke": "a8e6b0", "inner": 0.4, "light": "6ef08a", "dark": 0.35 },
+  "cure": { "hot": "fff4cc", "mid": "ff7c0a", "low": "a03000", "smoke": "f0bc84", "inner": 0.15, "light": "ffc890", "lamp": 0.45, "dark": 1.0, "cleans": true },
+  "bubble": { "hot": "eaf6ff", "mid": "4a9cff", "low": "1238a0", "smoke": "8fb8e8", "inner": 0.4, "light": "5eaaff" },
+  "chain": { "hot": "f4fbff", "mid": "5fb0ff", "low": "6a3cff", "smoke": "7d8aa0", "inner": 0.25, "light": "8cc4ff" },
+  "gas": { "hot": "e6ff9a", "mid": "86cc24", "low": "1d5a10", "smoke": "93bd44", "inner": 0.55, "thick": 0.35, "light": "a4e056" }
+ },
+ "charges": {
+  "_note": "What gathers in the hand while the words of a spell are spoken (charge.gd). how: fire, storm, ice, gas, life or arcane.",
+  "lightning": { "how": "storm", "hot": "f4fbff", "mid": "5fb0ff", "low": "6a3cff", "smoke": "7d8aa0", "inner": 0.3, "light": "8cc4ff" },
+  "chain_lightning": { "how": "storm", "hot": "f4fbff", "mid": "5fb0ff", "low": "6a3cff", "smoke": "7d8aa0", "inner": 0.3, "light": "8cc4ff" },
+  "frost_nova": { "how": "ice", "hot": "eefaff", "mid": "4fb4f0", "low": "0d3f86", "smoke": "dceefa", "inner": 0.3, "light": "5fb8ff" },
+  "poison": { "how": "gas", "hot": "e6ff9a", "mid": "72d81e", "low": "1d5a10", "smoke": "6fae3a", "inner": 0.55, "light": "7cf03c" },
+  "heal": { "how": "life", "hot": "f6ffd8", "mid": "4fe070", "low": "127a34", "smoke": "9fe0a8", "inner": 0.5, "light": "6ef08a" },
+  "cure": { "how": "life", "hot": "fff2cc", "mid": "ff9a2e", "low": "b84a08", "smoke": "f0c088", "inner": 0.5, "light": "ffa040" },
+  "mage_armour": { "how": "arcane", "hot": "eaf6ff", "mid": "4a9cff", "low": "1440a8", "smoke": "8fb8e8", "inner": 0.5, "light": "5eaaff" }
+ },
  "spells": {
   "fireball": {
    "kind": "bolt",

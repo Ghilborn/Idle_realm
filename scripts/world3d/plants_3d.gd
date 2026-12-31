@@ -14,6 +14,7 @@ const WIDE := 0.35  # how far a flower or a bush reaches over the edge of its sq
 const HIGH := 0.9  # and how high
 const FAR_OUT := 26.0  # a chunk whose middle lies so far outside the picture shows nothing in it, no shadow either
 const SPARE := 32  # room for so many more plants before a MultiMesh grows
+const CORNERS: Array[Vector2] = [Vector2(0.15, 0.15), Vector2(0.85, 0.15), Vector2(0.15, 0.85), Vector2(0.85, 0.85), Vector2(0.5, 0.5)]
 const FEET := "Feet"
 const FRONT := " front"  # the end of the name of what may stand before the hero (FrontLayer draws it)
 const LIGHT := 2  # up to this quality step trees are drawn without the wood on their far side, and those hardly seen with fewer twigs
@@ -21,14 +22,19 @@ const TURNS := 0.6  # a tree is never turned further than this (PieceLayer._turn
 const RIBBON := 55  # the layer of the twigs (leaf.gdshader)
 const GLIMPSE := 5  # so many of the 16 points of its crown may be seen then: every second twig is drawn
 const DENSE := 8  # on those steps the trees nearest to the middle have all their twigs, so many; in a grove the others have every second, wider
-const WIDER := {1: 1.0, 2: 1.5}  # every how many-th twig is drawn -> how much wider it is
+## " light1", " light2", " light3" -> how much of what is seen of a tree, of a bed or a bush, its leaves, wood and flowers must make up (tools/world3d/leaves_seen.gd: a third to a half
+## of them do for nearly all; of a bed after thin_bed). 3: a bed behind a crown, of which only glints come through (Grass3D leaves out four of five tufts there).
+const SEEN := {1: [0.97, 0.96], 2: [0.88, 0.96], 3: [0.88, 0.70]}
 const BED_WIDER := 1.18
+const SEEN_FILE := "res://assets/world3d/pieces/leaves_seen.res"
 const CLEAR := 6.0  # units on the screen round the hero where crowns open: nothing there counts as hidden
 const SUN_ON_LEAVES := 4  # from this quality step on a tree's shadow is that of its leaves (the middle mesh), below it that of its flat picture (the far card)
 
 var hero := Vector3.INF  # where he stands: what may hide him goes see-through
 var front := Rect2()  # where on the screen (ScreenSieve) the trees are that FrontLayer draws
-var _chunks := {}  # chunk -> {tile -> [{id -> PackedFloat32Array}, its box in cells of the world, that on the screen, the houses that can hide it]}
+var fronts: Array[AABB] = []  # and what may be soon, in units (ShadowKeeper)
+var _chunks := {}  # chunk -> {tile -> [{id -> PackedFloat32Array}, its box in cells of the world, that on the screen, the houses that can hide it, 1 = behind crowns]}
+var _behind := {}  # chunk -> which chunks before it were known when that was reckoned
 var _trees := {}  # chunk -> [[piece, foot, how far its crown reaches, how high, its packed place, how many common trees it is as heavy as]]
 var _kinds := {}  # name of the drawn thing -> MultiMeshInstance3D
 var _home := Vector2i(1 << 30, 0)  # the chunk that this node lies on
@@ -40,7 +46,8 @@ var _since := 0.0
 var _covers_for := -1
 var _solid := 0
 
-static var _light := {}  # [tree, every how many-th twig] -> its mesh for the lower quality steps
+static var _seen := {}  # SEEN_FILE
+static var _light := {}  # [plant, level of SEEN] -> its mesh for the lower quality steps
 static var _sizes := {}  # tree -> how far it reaches to the sides, how high
 
 
@@ -78,7 +85,7 @@ func set_chunk(chunk: Vector2i, plants: Dictionary, feet: Dictionary, lift: floa
 				var big: Array = Pieces3D.about()[id].size
 				var side := maxf(big[0], big[2]) * 0.7
 				box = box.merge(AABB(Vector3(chunk.x * 16 + tile.x * TILE - side, foot, chunk.y * 16 + tile.y * TILE - side), Vector3(TILE + side * 2.0, float(big[1]) * 1.4, TILE + side * 2.0)))
-		tiles[tile] = [tiles[tile], box, ScreenSieve.frame(box), null]
+		tiles[tile] = [tiles[tile], box, ScreenSieve.frame(box), null, 0]
 	_chunks[chunk] = tiles
 	_trees[chunk] = trees
 	_dirty = true
@@ -86,6 +93,7 @@ func set_chunk(chunk: Vector2i, plants: Dictionary, feet: Dictionary, lift: floa
 
 func drop(chunk: Vector2i) -> void:
 	_dirty = _chunks.erase(chunk) or _dirty
+	_behind.erase(chunk)
 	_trees.erase(chunk)
 
 
@@ -110,50 +118,56 @@ static func weight(id: String) -> int:
 	return maxi(1, roundi(float((Pieces3D.about()[id].lod as Array)[0]) / 6000.0)) if Pieces3D.about().has(id) else 1
 
 
-## The middle mesh of a tree without the wood that the camera, which never turns, cannot see however the tree is turned. `every`: with
-## every so many-th twig only (WIDER).
-static func light_mesh(id: String, every: int) -> ArrayMesh:
-	var key := [id, every]
+## What a plant is made of, each part as the corners of its triangles: a card, a flower, a twig, or one triangle of wood.
+static func units(id: String, a: Array) -> Array[PackedInt32Array]:
+	var out: Array[PackedInt32Array] = []
+	if a.size() <= Mesh.ARRAY_COLOR or a[Mesh.ARRAY_COLOR] == null:
+		return out
+	var was: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	if not is_tree(id):
+		for i in range(0, was.size(), 6):  # (each of them is a card of two triangles)
+			out.append(was.slice(i, i + 6))
+		return out
+	var layers: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var last := -1  # the highest corner of the twig so far: its triangles share corners and lie together
+	var on := false
+	for i in range(0, was.size(), 3):
+		var three := was.slice(i, i + 3)
+		var ribbon := floori(layers[three[0]].a * 64.0) == RIBBON
+		if on and ribbon and mini(three[0], mini(three[1], three[2])) <= last:
+			out[-1].append_array(three)
+		else:
+			out.append(three)
+			last = -1
+		on = ribbon
+		last = maxi(last, maxi(three[0], maxi(three[1], three[2])))
+	return out
+
+
+## The middle mesh of a plant without what the camera, which never turns, does not see however the plant is turned: `level` says how much of the picture may be
+## missing (SEEN). What stays is as it was, so it looks the same.
+static func light_mesh(id: String, level: int) -> ArrayMesh:
+	var key := [id, level]
 	if _light.has(key):
 		return _light[key]
-	if not is_tree(id):
-		_light[key] = _light_bed(id)
-		return _light[key]
-	var a := (Pieces3D.mesh_of(id, 1) as ArrayMesh).surface_get_arrays(0)
-	if a.size() <= Mesh.ARRAY_COLOR or a[Mesh.ARRAY_COLOR] == null:  # (seen once, without a screen: then the whole mesh)
-		return Pieces3D.mesh_of(id, 1) as ArrayMesh
-	var layers: PackedColorArray = a[Mesh.ARRAY_COLOR]
-	var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var faces: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var wide: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
-	var was: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var whole := Pieces3D.mesh_of(id, 1) as ArrayMesh
+	if _seen.is_empty() and ResourceLoader.exists(SEEN_FILE):
+		_seen = load(SEEN_FILE).get_meta("cards")
+	var about: Array = _seen.get(id, [])
+	var a := whole.surface_get_arrays(0)
+	if about.is_empty() or not fits(a, about):  # (seen once, without a screen: then the whole mesh)
+		return whole
+	thin_bed(id, a)
+	var parts := units(id, a)
+	var share: PackedByteArray = about[3]
+	var most := 1
+	while most < share.size() and share[most - 1] > (1.0 - float((SEEN[level] as Array)[0 if is_tree(id) else 1])) * 200.0:
+		most += 1
+	var stay := (about[2] as PackedInt32Array).slice(0, most)
+	stay.sort()
 	var idx := PackedInt32Array()
-	var views: Array[Vector3] = []
-	for i in 5:
-		views.append(ScreenSieve.TO_CAMERA.rotated(Vector3.UP, TURNS * (i / 2.0 - 1.0)))
-	var twig := 0
-	var last := -1  # the highest corner of the twig so far: its triangles share corners and lie together
-	for i in range(0, was.size(), 3):
-		var p := was[i]
-		var q := was[i + 1]
-		var r := was[i + 2]
-		if floori(layers[p].a * 64.0) == RIBBON:
-			if mini(p, mini(q, r)) > last:
-				twig += 1
-			last = maxi(last, maxi(p, maxi(q, r)))
-			if twig % every > 0:
-				continue
-		else:
-			var out := (at[r] - at[p]).cross(at[q] - at[p])
-			out *= signf(out.dot(faces[p] + faces[q] + faces[r]))
-			if not views.any(func(v: Vector3) -> bool: return out.dot(v) >= 0.0):
-				continue
-		idx.append_array([p, q, r])
-	if every > 1:
-		for i in wide.size():
-			if floori(layers[i].a * 64.0) == RIBBON:
-				wide[i].x *= WIDER[every]
-		a[Mesh.ARRAY_TEX_UV2] = wide
+	for i in stay:
+		idx.append_array(parts[i])
 	a[Mesh.ARRAY_INDEX] = idx
 	var made := ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
@@ -161,10 +175,11 @@ static func light_mesh(id: String, every: int) -> ArrayMesh:
 	return made
 
 
-## The middle mesh of a flower bed or a bush with two of every three of its leaves and flowers, each a little larger. (A town has two hundred
-## beds in the picture: a fifth of all its triangles.)
-static func _light_bed(id: String) -> ArrayMesh:
-	var a := (Pieces3D.mesh_of(id, 1) as ArrayMesh).surface_get_arrays(0)
+## A flower bed or a bush with two of every three of its leaves and flowers, each a little larger. (A town has two hundred beds in the picture: a fifth of all
+## its triangles.)
+static func thin_bed(id: String, a: Array) -> void:
+	if is_tree(id):
+		return
 	var was: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var idx := PackedInt32Array()
 	for i in range(0, was.size(), 6):  # (each of them is a card of two triangles)
@@ -175,9 +190,11 @@ static func _light_bed(id: String) -> ArrayMesh:
 		wide[i].x *= BED_WIDER
 	a[Mesh.ARRAY_TEX_UV2] = wide
 	a[Mesh.ARRAY_INDEX] = idx
-	var made := ArrayMesh.new()
-	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return made
+
+
+## Is this the mesh that the list was made for?
+static func fits(a: Array, about: Array) -> bool:
+	return a.size() > Mesh.ARRAY_COLOR and a[Mesh.ARRAY_COLOR] != null and (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == int(about[0]) and hash(a[Mesh.ARRAY_INDEX]) == int(about[1])
 
 
 static func size_of(id: String) -> Vector2:
@@ -208,6 +225,7 @@ func look(cam: Camera3D, wide: float, sun_way: Vector3, delta := 0.0, covers: Ar
 	_seen_from = from
 	_seen_size = half * 1.02
 	front = Rect2()
+	fronts = []
 	var lists := gather(from.affine_inverse(), _seen_size + Vector2.ONE * ROUND, sun_way, covers, covers_for)
 	for key: String in _kinds:
 		if not lists.has(key):
@@ -246,10 +264,13 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 	var fall := Vector3(sun_way.x, 0.0, sun_way.z) / maxf(-sun_way.y, 0.2)  # (so far a shadow goes for each unit of height)
 	var seen: Array = []
 	var light := Quality3D.step >= 0 and Quality3D.step <= LIGHT
+	var looked := false
 	for chunk: Vector2i in _chunks:
 		var off := Vector2((chunk - _home) * 16)
 		if not _in(to_camera * Vector3(off.x + 8.0, 2.0, off.y + 8.0), half, Vector2.ONE * FAR_OUT):
 			continue
+		if light and _look_behind(chunk, not looked):
+			looked = true
 		for tile: Array in _chunks[chunk].values():
 			if not frame.intersects(tile[2]):
 				continue
@@ -257,8 +278,9 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 				tile[3] = ScreenSieve.behind(tile[1], covers)
 			if (tile[3] as Array).any(func(c: ScreenSieve.Cover) -> bool: return c.solid()):
 				continue
+			var few: bool = light and tile[4] == 1 and tile[2].get_center().distance_squared_to(frame.get_center()) > (CLEAR + 1.0) * (CLEAR + 1.0)
 			for id: String in tile[0]:
-				_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 3 if is_solid(id) else 0)) else " 1" if not light or is_solid(id) else " light1"), tile[0][id])
+				_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 3 if is_solid(id) else 0)) else " 1" if not light or is_solid(id) else " light3" if few else " light1"), tile[0][id])
 		for tree: Array in _trees[chunk]:
 			var foot := to_camera * (tree[1] as Vector3)
 			var side: float = tree[2]
@@ -294,7 +316,10 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 
 ## A tree that may come to stand before the hero until the next look is drawn so that it can go see-through.
 func _see(tree: Array) -> String:
-	if hero == Vector3.INF or not SeeThrough.reaches(tree[1], tree[2], tree[3], hero - position, 1.0):
+	if hero == Vector3.INF or not SeeThrough.reaches(tree[1], tree[2], tree[3], hero - position, 1.0 + ShadowKeeper.AHEAD):
+		return ""
+	fronts.append(FrontLayer.filled(tree[1] + position, tree[2], tree[3]))
+	if not SeeThrough.reaches(tree[1], tree[2], tree[3], hero - position, 1.0):
 		return ""
 	front = FrontLayer.with(front, tree[1] + position, tree[2], tree[3])
 	return FRONT
@@ -423,6 +448,29 @@ func crowns(chunk: Vector2i) -> Array[Rect2]:
 	for tree: Array in _trees.get(chunk, []):
 		out.append(_crown(tree))
 	return out
+
+
+## Which squares of a chunk lie wholly behind crowns; reckoned again only when a chunk of trees before it came or went, for one chunk at a time (`now`): the
+## others come with the next look. True when it was reckoned.
+func _look_behind(chunk: Vector2i, now: bool) -> bool:
+	var known := 0
+	for i in 4:
+		known |= int(_chunks.has(chunk + Vector2i(i & 1, i >> 1))) << i
+	if _behind.get(chunk, -1) == known:
+		return false
+	if not now:
+		_dirty = true
+		return false
+	_behind[chunk] = known
+	var all: Array[Rect2] = []
+	for i in 4:
+		all.append_array(crowns(chunk + Vector2i(i & 1, i >> 1)))
+	for tile: Array in _chunks[chunk].values():
+		var f: Rect2 = tile[2]
+		tile[4] = int(not all.is_empty() and CORNERS.all(func(q: Vector2) -> bool:
+			var p := f.position + f.size * q
+			return all.any(func(c: Rect2) -> bool: return ((p - c.position) / c.size).length_squared() < 1.0)))
+	return true
 
 
 ## What a chunk grows, for the tests: how many of the pieces that begin so.

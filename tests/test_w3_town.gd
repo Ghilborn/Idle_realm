@@ -55,6 +55,8 @@ func _open(at: Callable) -> void:
 	city.flush()
 	for i in 400:
 		view.work(100000)
+		if not view._jobs.is_empty():
+			OS.delay_msec(5)  # (houses are worked out on other threads)
 	_wait()
 
 

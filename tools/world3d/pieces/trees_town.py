@@ -528,15 +528,17 @@ def tree(kind, seed, d, level):
     return s
 
 
-def trunk(s, stem, r0, near, q, open_, arms, tint=(.95, .95, .95), end=.46, power=1.0, reach_=1.0, tall_=1.0, layer=OAK_BARK):
-    """The stem and its roots as one skin: ridges run down it, swing out over the ground and dive into it."""
-    sides = 30 if near else 15
+def trunk(s, stem, r0, near, q, open_, arms, tint=(.95, .95, .95), end=.46, power=1.0, reach_=1.0, tall_=1.0, layer=OAK_BARK, hollow=None):
+    """The stem and its roots as one skin: ridges run down it, swing out over the ground and dive into it. hollow: (way, height, half width, half height), a rotted hole."""
+    sides = (30 if near else 15) * (2 if hollow else 1)
     many = 6 if near else 5
     if not near:  # (its few corners can't follow long roots: they would stand off the ground)
         reach_, tall_ = reach_ * .66, tall_ * .8
     roots = [((i + q.uniform(-.28, .28)) * math.tau / many, q.uniform(2.2, 4.4) * reach_, q.uniform(.24, .40), q.uniform(1.2, 2.9) * tall_, q.uniform(-.35, .35)) for i in range(many)]  # way, reach, width, height on the stem, bend
     low = np.array([-.42, -.10, .05, .20, .45, .85, 1.4, 2.2, 3.2] if near else [-.42, .05, .35, .9, 1.9]) * r0
     top = stem[-1, 1]
+    if hollow and near:  # (more rows: the hole has an edge)
+        low = np.r_[low[:4], np.arange(.45, 3.3, .14)] * 1.0 * np.r_[np.ones(4), np.full(len(np.arange(.45, 3.3, .14)), r0)]
     y = np.r_[low, np.arange(low[-1] + r0 * .8, top * .78, r0 * .62), top * .85, top] if near else np.r_[low, stem[stem[:, 1] > low[-1] + r0 * .5][:, 1]]
     line = np.stack([np.interp(y, stem[:, 1], stem[:, 0]), y, np.interp(y, stem[:, 1], stem[:, 2])], 1)
     a = np.linspace(0, math.tau, sides + 1)[None]
@@ -567,6 +569,14 @@ def trunk(s, stem, r0, near, q, open_, arms, tint=(.95, .95, .95), end=.46, powe
         want = np.where(y[:, None] < y[k], T[:, None] + (reach[k] * 1.05 - T[k]).clip(0) * below, T[:, None] + (reach * 1.05 - T[:, None]).clip(0) * go[:, None])
         near_it = np.clip((toward - .35) / .5, 0, 1)
         R = np.maximum(R, R + (want / r0 - R).clip(0, .85) * near_it)
+    hole = None
+    if hollow:
+        way, mid, wide, high = hollow
+        off = (a - way + math.pi) % math.tau - math.pi
+        far = np.hypot(off / (wide * (1 + .22 * np.sin(y[:, None] * 5 + 1) - .30 * np.clip((y[:, None] - mid) / high, -1, 1))), (y[:, None] - mid) / high)
+        hole = np.clip((1.0 - far) / .32, 0, 1)
+        lip = np.exp(-((far - 1.12) / .16) ** 2)  # the bark has grown round over its edge
+        R = R + .13 * lip - .62 * np.minimum(R, 1.3) * hole
     p = line[:, None] + np.stack([np.cos(a) * R, np.zeros_like(R), np.sin(a) * R], -1) * r0
     p[0, :, 1] -= .05
     du, dv = np.gradient(p, axis=1), np.gradient(p, axis=0)
@@ -587,6 +597,8 @@ def trunk(s, stem, r0, near, q, open_, arms, tint=(.95, .95, .95), end=.46, powe
             f += [(k, k + sides + 1, k + 1), (k + 1, k + sides + 1, k + sides + 2)]
     q3 = p.reshape(-1, 3)
     o = open_(q3) * np.clip(.45 + .55 * (R / R.max(1, keepdims=True)).reshape(-1) ** .7 + np.clip(q3[:, 1] / r0 - .8, 0, 1) * .4, 0, 1)  # dark in the folds between the roots
+    if hole is not None:
+        o = o * (1 - .93 * hole.reshape(-1))
     s.add(q3, nr.reshape(-1, 3), uv.reshape(-1, 2), (0, 0), np.c_[np.asarray(tint)[None] * o[:, None], np.full(len(q3), layer)], f)
 
 
@@ -1192,7 +1204,7 @@ def oak(seed, d, level):
         fold = lambda p, f=shade: f(p) * (.52 + .48 * np.clip((np.hypot(np.atleast_2d(p)[:, 0] - np.interp(np.atleast_2d(p)[:, 1], stem[:, 1], stem[:, 0]), np.atleast_2d(p)[:, 2] - np.interp(np.atleast_2d(p)[:, 1], stem[:, 1], stem[:, 2])) / r0 - .75) / .7, 0, 1))
         tube(s, line, min(thick * 1.45, inside), thick * (.07 if fine else .34), 7 if near else 4, fold, power=.75, **wood)
         arms.append((line, min(thick * 1.45, inside) + (thick * .34 - min(thick * 1.45, inside)) * np.linspace(0, 1, len(line)) ** .75))
-    trunk(s, stem, r0, near, random.Random(seed + 7), bright(.74), arms, end=end_, power=taper)
+    trunk(s, stem, r0, near, random.Random(seed + 7), bright(.74), arms, end=end_, power=taper, hollow=d.get('hollow'), reach_=d.get('roots', 1.0))
     limbs.append((stem[len(stem) // 2:], inner))
     for line, g in limbs:
         for c, r in g:
@@ -1328,10 +1340,131 @@ def bush(kind, seed, level):
     return s
 
 
+def palm(seed, d, level):
+    """A date palm, after the owner's two grey models ("Palm Tree 1" and "Palm Tree 2"): a trunk rough with the feet of old leaves, long feathered leaves that rise, arch over and
+    hang, the oldest dry against the trunk, and amber dates. Every leaflet is modelled; none is a picture."""
+    s, q, near = Shape(), random.Random(seed), level == 0
+    h, r0, long = d['h'], d['trunk'], d['leaf']
+    PETAL = 54
+    t = np.linspace(0, 1, 15 if near else 7)
+    lean = np.array(d['lean'], float)
+    stem = np.stack([lean[0] * t ** 2 + .05 * np.sin(t * 7), -.12 + (h + .12) * t, lean[1] * t ** 2 + .05 * np.sin(t * 5 + 1)], 1)
+    dark = lambda p: .42 + .50 * np.clip(np.atleast_2d(p)[:, 1] / .5, 0, 1) - .30 * np.clip((np.atleast_2d(p)[:, 1] - h * .80) / (h * .2), 0, 1)
+    tube(s, stem, r0 * 1.10, r0 * .86, 9 if near else 6, dark, (1.75, 1.60, 1.45), layer=BARK, power=.8, root=.34)
+    at_ = lambda u: np.array([np.interp(u, t, stem[:, k]) for k in range(3)])
+    top = at_(1.0)
+    # the feet of old leaves, in spirals: each a wedge that stands off the trunk
+    rows, each = (int(h / .115), 8) if near else (int(h / .30), 5)
+    P, N, C, F = [], [], [], []
+    for i in range(rows):
+        u = (i + .5) / rows
+        c, r = at_(u), r0 * (1.10 - .24 * u ** .8) * (1 + .34 * math.exp(-u * h / .28) * .5)
+        for j in range(each):
+            a = (j + .5 * (i % 2) + .10 * i) * math.tau / each + q.uniform(-.08, .08)
+            o, e = np.array([math.cos(a), 0, math.sin(a)]), np.array([-math.sin(a), 0, math.cos(a)])
+            wide, tall, off = math.pi * r / each * 1.02, h / rows * (1.55 if near else 1.35) * q.uniform(.85, 1.2), r * q.uniform(.20, .38) * (1 + .7 * u ** 4)
+            b = c + o * r * .93
+            k = len(P)
+            P += [b - e * wide, b + e * wide, b + o * off + [0, tall, 0]]
+            N += [unit(o - e * .7 + [0, -.1, 0]), unit(o + e * .7 + [0, -.1, 0]), unit(o + [0, .9, 0])]
+            g = q.uniform(.75, 1.18) * float(dark(c)[0]) * 1.05
+            C += [(.075 * g, .050 * g, .032 * g, PETAL)] * 2 + [(.330 * g, .250 * g, .165 * g, PETAL)]
+            F.append((k, k + 2, k + 1))
+    s.add(P, N, np.zeros((len(P), 2)), (0, 0), C, F)
+    # the leaves
+    count, pairs, steps = d['leaves'], (27 if near else 15), (7 if near else 4)
+    P, N, C, F = [], [], [], []
+    for i in range(count):
+        old = (i + .5) / count  # 0: the youngest, upright in the middle; 1: the oldest, dry and hanging
+        a = i * 2.39996 + q.uniform(-.12, .12)
+        o = np.array([math.cos(a), 0, math.sin(a)])
+        rise = 1.42 - 2.05 * old ** .95 + q.uniform(-.10, .10)
+        L = long * (.62 + .48 * math.sin(math.pi * min(1, .12 + .80 * old)) ** .8) * q.uniform(.92, 1.08) * (.74 if old > .88 else 1)
+        bend = (1.05 + .55 * math.sin(math.pi * old)) * q.uniform(.85, 1.15) if old < .85 else .55
+        u = np.linspace(0, 1, 25)
+        pitch = np.maximum(rise - bend * u ** 1.25, -1.45)
+        twist = q.uniform(-.5, .5) * .5
+        go = np.cos(pitch)[:, None] * o + np.sin(pitch)[:, None] * [0, 1, 0]
+        run = top + [0, -.10 + .10 * (1 - old), 0] + o * r0 * .5 + np.concatenate([np.zeros((1, 3)), np.cumsum((go[1:] + go[:-1]) / 2 * L / 24, 0)])
+        side0 = np.cross([0, 1, 0], o)
+        dry = np.clip((old - .80) / .12, 0, 1)
+        green = np.array([.085, .165, .034]) * (1 - old) + np.array([.120, .150, .040]) * old
+        body = (green * (1 - dry) + np.array([.215, .130, .055]) * dry) * q.uniform(.88, 1.14)
+        tip = np.array([.250, .310, .075]) * (1 - dry) + np.array([.330, .215, .100]) * dry
+        lit = lambda x: np.clip(.34 + 1.05 * x, 0, 1) * (1 - .30 * old)
+        # its rib
+        k = len(P)
+        for m in range(steps + 1):
+            x = m / steps
+            p, g = (np.array([np.interp(x, u, v[:, c]) for c in range(3)]) for v in (run, go))
+            w = .034 * (1 - .82 * x) * (1 if near else 1.25)
+            up = np.cross(g, side0) * -1
+            up = up if up[1] > 0 or old > .8 else -up
+            P += [p - side0 * w, p + side0 * w]
+            N += [unit(up - side0 * .5), unit(up + side0 * .5)]
+            rib = (np.array([.300, .270, .110]) * (1 - dry) + np.array([.30, .20, .10]) * dry) * lit(x)
+            C += [(*rib, PETAL)] * 2
+            if m:
+                F += [(k + 2 * m - 2, k + 2 * m, k + 2 * m - 1), (k + 2 * m - 1, k + 2 * m, k + 2 * m + 1)]
+        # its leaflets
+        for m in range(pairs):
+            x = .13 + .87 * (m + .5) / pairs
+            p, g = (np.array([np.interp(x, u, v[:, c]) for c in range(3)]) for v in (run, go))
+            up = unit(np.cross(side0, g))
+            up = up if up[1] > 0 else -up
+            for sgn in (-1, 1):
+                l = L * .235 * math.sin(math.pi * (.13 + .80 * x)) ** .62 * q.uniform(.86, 1.12)
+                f = .42 + .75 * x + q.uniform(-.09, .09)
+                w = unit(side0 * sgn * math.cos(f) + g * math.sin(f) + up * (.42 - .30 * old + q.uniform(-.10, .10)) + up * twist * sgn * .4)
+                fall = np.array([0, -1, 0]) * l * (.16 + .22 * old + .25 * dry)
+                wide = L * (.0150 if near else .0235) * (1 - .35 * x)
+                n = unit(up + w * .35 + np.array([0, .45, 0]) + o * .25)
+                b0, b1, tone = p - g * wide, p + g * wide, q.uniform(.80, 1.18) * lit(x)
+                c0, c1 = body * tone * .62, (body * .45 + tip * .55) * tone
+                k = len(P)
+                if near:
+                    mid = p + w * l * .55 + fall * .30
+                    P += [b0, b1, mid - g * wide * .95, mid + g * wide * .95, p + w * l + fall]
+                    N += [n, n, n, n, unit(n + w * .5)]
+                    C += [(*c0, PETAL)] * 2 + [(*(body * tone), PETAL)] * 2 + [(*c1, PETAL)]
+                    F += [(k, k + 2, k + 1), (k + 1, k + 2, k + 3), (k + 2, k + 4, k + 3)]
+                else:
+                    P += [b0, b1, p + w * l * 1.02 + fall]
+                    N += [n, n, unit(n + w * .5)]
+                    C += [(*c0, PETAL)] * 2 + [(*c1, PETAL)]
+                    F += [(k, k + 2, k + 1)]
+    s.add(P, N, np.zeros((len(P), 2)), (0, 0), C, F)
+    # its dates: strings that hang out of the crown, thick with fruit
+    P, N, C, F = [], [], [], []
+    for i in range(d['dates']):
+        a = math.pi / 4 + (i - (d['dates'] - 1) / 2) * .95 + q.uniform(-.15, .15)  # (where the camera sees them)
+        o = np.array([math.cos(a), 0, math.sin(a)])
+        for j in range(22 if near else 7):
+            u, b = q.random() ** .8, q.uniform(0, math.tau)
+            c = top + o * (r0 + .16 + .16 * u) + [0, -.12 - .50 * u, 0] + np.array([math.cos(b), 0, math.sin(b)]) * (.045 + .075 * u) * q.uniform(.5, 1.2)
+            r = q.uniform(.030, .042) * (1 if near else 1.9)
+            k = len(P)
+            P += [c + [r, 0, 0], c + [0, 0, r], c - [r, 0, 0], c - [0, 0, r], c + [0, r * 1.3, 0], c - [0, r * 1.3, 0]]
+            N += [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, 1, 0], [0, -1, 0]]
+            col = np.array([.400, .165, .030]) * q.uniform(.55, 1.1) * (.55 + .45 * u)
+            C += [(*col, PETAL)] * 6
+            for e in range(4):
+                g = (e + 1) % 4
+                F += [(k + e, k + 4, k + g), (k + e, k + g, k + 5)]
+    if P:
+        s.add(P, N, np.zeros((len(P), 2)), (0, 0), C, F)
+    return s
+
+
 OAKS = {  # clouds: rings of (how many, on how many places, height share, distance share, radius)
     'tr_oak_a': (84, dict(h=7.4, bare=2.2, wide=3.1, trunk=.36, leaf=.92, clouds=((6, 7, .59, .80, .84), (2, 2, .65, .16, .92), (5, 5, .72, .62, 1.04), (4, 4, .87, .34, 1.02), (1, 1, .99, .04, 1.0)))),
     'tr_oak_b': (46, dict(h=5.3, bare=1.7, wide=2.05, trunk=.22, leaf=.80, clouds=((5, 6, .59, .78, .90), (2, 2, .65, .16, .92), (4, 4, .72, .60, 1.10), (3, 3, .88, .32, 1.06), (1, 1, 1.0, .04, 1.0)))),
 }
+
+
+# the old one that stands alone deep in a wood (S4-01): hollow, its limbs as thick as other trees
+GIANT = (91, dict(h=10.6, bare=3.0, wide=5.0, trunk=.98, leaf=.92, twigs=8600, roots=.80, hollow=(math.pi / 4 + .10, 1.30, .46, .78),
+                  clouds=((8, 9, .50, .86, .50), (4, 6, .58, .50, .46), (8, 9, .68, .80, .54), (6, 7, .80, .54, .58), (4, 5, .91, .30, .56), (1, 1, 1.0, .04, .52))))
 
 
 KINDS = {
@@ -1344,6 +1477,9 @@ KINDS = {
     'tr_willow_a': (willow, 64, dict(h=7.3, wide=2.40, trunk=.285, lean=2.6, strands=1350)),
     'tr_willow_b': (willow, 68, dict(h=5.0, wide=1.8, trunk=.21, lean=5.6, strands=940)),
 }
+
+
+PALMS = {'tr_palm_a': (120, dict(h=4.7, trunk=.185, lean=(.25, -.15), leaf=2.35, leaves=34, dates=3)), 'tr_palm_b': (121, dict(h=3.5, trunk=.170, lean=(-.95, .55), leaf=2.15, leaves=30, dates=2))}
 
 
 SPRUCES = {  # beside the others: they have their own picture and their own shader, and no place on the sheet of far cards (--only=tr_spruce_a makes one)
@@ -1370,6 +1506,10 @@ def all_pieces():
         out['tr_hedge' + ('' if f == 'straight' else '_' + f)] = (lambda lv, f=f, j=j: hedge(f, 61 + j, lv), dict(kind='hedge'))
     out['tr_bush_hazel'] = (lambda lv: bush('hazel', 71, lv), dict(kind='bush'))
     out['tr_bush_rose'] = (lambda lv: bush('rose', 74, lv), dict(kind='bush'))
+    seed, d = GIANT  # (last: the others keep their places on the sheet of far cards)
+    out['tr_oak_giant'] = (lambda lv: oak(seed, d, lv), dict(kind='giant', trunk=d['trunk'], crown=[d['bare'], d['wide']]))
+    for i, (seed, d) in PALMS.items():
+        out[i] = (lambda lv, s=seed, e=d: palm(s, e, lv), dict(kind='palm', trunk=d['trunk'], crown=[d['h'], d['leaf']]))
     return out
 
 
@@ -1534,7 +1674,7 @@ def one(job):
 
 
 # the mean colours of the library's layers used here: bark, leaves, wax
-MEAN = {BARK: (.105, .075, .052), OAK_BARK: (.078, .062, .047), LEAVES: (.16, .20, .07)}
+MEAN = {BARK: (.105, .075, .052), OAK_BARK: (.078, .062, .047), LEAVES: (.16, .20, .07), 54: (1, 1, 1)}
 
 
 def main():
@@ -1553,9 +1693,18 @@ def main():
         with multiprocessing.Pool() as pool:
             sheet, jobs, made = work(lambda f, x: pool.map(f, x, 1))
     png(os.path.join(OUT, 'tr_leaves.png'), sheet)
+    path, N = os.path.join(REPO, 'data', 'world3d', 'pieces', 'trees_town.json'), 256
+    if 'only' in args and 'add' in args:  # these take their places on the far cards and in the list, the others stay as they are
+        for name, end in (('tr_cards.png', 0), ('tr_cards_nrm.png', 1)):
+            old = np.array(Image.open(os.path.join(OUT, name)))
+            for (k, _, _), m in zip(jobs, made):
+                old[k // 4 * N:k // 4 * N + N, k % 4 * N:k % 4 * N + N] = np.clip(np.round(m[end] * 255), 0, 255).astype(np.uint8)
+            Image.fromarray(old).save(os.path.join(OUT, name))
+        rows = [r.rstrip(',') for r in open(path).read().splitlines()[1:-1] if r.split('"')[1] not in names]
+        rows += ['\t%s: %s' % (json.dumps(i), json.dumps(m[2])) for (_, i, _), m in zip(jobs, made)]
+        open(path, 'w', newline='\n').write('{\n' + ',\n'.join(rows) + '\n}\n')
     if 'only' in args:  # to try something: the far cards and the list stay as they are
         return
-    N = 256
     colour, faces = np.zeros((4 * N, 4 * N, 4)), np.zeros((4 * N, 4 * N, 3)) + (.5, 1, .5)
     for (k, i, _), (c, n, _) in zip(jobs, made):
         colour[k // 4 * N:k // 4 * N + N, k % 4 * N:k % 4 * N + N] = c

@@ -6024,8 +6024,9 @@ func _test_sheet_spells() -> void:
 	_check(Monster._chebyshev(a.cell, hero.cell) >= 4, "Knock Back throws a foe back (now %d tiles)" % Monster._chebyshev(a.cell, hero.cell))
 	# Poison and Hex: damage over time (and Hex weakens).
 	hero._cast("poison", a)
+	_check(a._dot_left <= 0.0, "the gas flies first")
 	hero._cast("hex", b)
-	for i in 6:
+	for i in 8:
 		hero._tick_pending(0.1)
 	_check(a._dot_left > 0.0 and b._dot_left > 0.0 and b.is_disarmed(), "Poison and Hex take hold; Hex weakens")
 	# Frost Nova: every foe around, slowed.

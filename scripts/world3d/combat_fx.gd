@@ -144,6 +144,7 @@ class EffectEntry:
 	var trail_mesh: ArrayMesh
 	var sparks: MultiMeshInstance3D
 	var ground_mark: MeshInstance3D
+	var show: SpellShow  # one with a script of its own does all by itself
 
 
 static func cfg() -> Dictionary:
@@ -180,18 +181,171 @@ static func spec_for(spell_id: String, opts: Dictionary = {}) -> Dictionary:
 ## What the 2D game calls an effect (SpellFx) -> the spell of spells3d.json that shows it. What is missing here stays as it was drawn.
 const SHOWN := {
 	"bolt": "bolt", "lich_bolt": "lich_bolt", "venom_bolt": "venom_bolt", "corrupted_bolt": "corrupted_bolt",
-	"crimson_hex_bolt": "corrupted_bolt", "void_hex_bolt": "void_hex_bolt", "strike": "lightning_bolt", "chain": "chain_lightning",
-	"pillar": "flamestroke", "wave": "knock_back", "nova": "frost_nova", "bubble": "mage_armour", "wall": "flame_wall", "heal": "heal",
-	"cloud": "poison"}
+	"crimson_hex_bolt": "corrupted_bolt", "void_hex_bolt": "void_hex_bolt",
+	"pillar": "flamestroke", "wave": "knock_back", "wall": "flame_wall", "cloud": "poison"}
+## What the 2D game calls an effect -> its own script (SpellShow) and the row of "shows" in spells3d.json with its colours.
+const SHOWS := {
+	"strike": preload("res://scripts/world3d/spells/sky_bolt.gd"), "chain": preload("res://scripts/world3d/spells/chain_bolt.gd"),
+	"heal": preload("res://scripts/world3d/spells/life_ribbons.gd"), "cure": preload("res://scripts/world3d/spells/life_ribbons.gd"),
+	"gas": preload("res://scripts/world3d/spells/poison_gas.gd"), "nova": preload("res://scripts/world3d/spells/ice_nova.gd"),
+	"bubble": preload("res://scripts/world3d/spells/ward_bubble.gd"), "charge": preload("res://scripts/world3d/spells/charge.gd")}
+const LASTING := ["charge", "bubble"]  # they stand for long and take no place from the others
+const HANDS := ["mixamorig_RightHand", "mixamorig_LeftHand"]
+var _bubble: EffectEntry
+var _warm := PackedStringArray()  # shaders of the shows still to be made ready
+var _warming: Node3D
 static var here: CombatFx  # the layer of the running 3D view, else null
 
 
 ## A spell cast in the game: places in 2D pixels as SpellFx.spawn has them. False = not shown in 3D, draw it as before.
 static func cast(kind: String, from: Vector2, to: Array, color: Color) -> bool:
-	if not is_instance_valid(here) or here.view == null or not SHOWN.has(kind):
+	if not is_instance_valid(here) or here.view == null or not (SHOWN.has(kind) or SHOWS.has(kind)):
 		return false
-	here._cast(kind, from, to, color)
+	if SHOWS.has(kind):
+		here._cast_show(kind, from, to)
+	else:
+		here._cast(kind, from, to, color)
 	return true
+
+
+## Is there a 3D view that shows spells?
+static func shows() -> bool:
+	return is_instance_valid(here) and here.view != null
+
+
+## The hero begins to speak the words of spell `id`: its power gathers in his hand for `secs` seconds, or until he breaks off.
+static func charge(id: String, secs: float) -> void:
+	if shows() and gathers(id):
+		here._charge(id, secs)
+
+
+## Do the hero's hands gather the power of spell `id` and fling it out? (The rows of "charges" in spells3d.json.)
+static func gathers(id: String) -> bool:
+	return (cfg().get("charges", {}) as Dictionary).has(id)
+
+
+func _charge(id: String, secs: float) -> void:
+	var rows: Dictionary = cfg().get("charges", {})
+	var said := hero._casting
+	spawn_show("charge", _stand(hero.position), _stand(hero.position), {"life": secs, "look": rows[id], "follow": func() -> Variant:
+		return hand_of_hero() if is_instance_valid(hero) and (is_same(hero._casting, said) and not said.is_empty() or bool(hero.plan.get("cast_started", false))) else null})
+
+
+## The ground under the middle of the hero's body (in some poses he leans or kneels far off his place).
+func feet_of_hero() -> Vector3:
+	var p := _bone_of_hero("mixamorig_Hips", Vector3.INF)
+	var stand := view.place_of(hero)
+	return stand if p == Vector3.INF else Vector3(p.x, stand.y, p.z)
+
+
+## Where the hero's casting hand is (its middle), in this view.
+func hand_of_hero() -> Vector3:
+	return _bone_of_hero(HANDS[0], view.place_of(hero) + Vector3(0.0, 1.25, 0.0))
+
+
+## Where the foe stands that is nearest to him; null: none is close.
+func _near_foe() -> Variant:
+	var near: Array[Monster] = hero._foes_near(hero.cell, 6.0) if is_instance_valid(hero) else []
+	near.sort_custom(func(a: Monster, b: Monster) -> bool: return a.position.distance_squared_to(hero.position) < b.position.distance_squared_to(hero.position))
+	return null if near.is_empty() else view.place_of(near[0])
+
+
+func _bone_of_hero(bone_name: String, otherwise: Vector3) -> Vector3:
+	var stand := view.place_of(hero)
+	for l in view.layers:
+		if l is ActorLayer:
+			var a: Actor3D = (l as ActorLayer).bodies.get(hero)
+			if a != null and a.body != null and a.body._skeleton != null:
+				var bone := a.body._find_bone(bone_name)
+				if bone >= 0:
+					var p := a.body._skeleton.global_transform * a.body._skeleton.get_bone_global_pose(bone).origin - global_position
+					if p.distance_to(stand) < 3.0:
+						return p
+	return otherwise
+
+
+func _cast_show(kind: String, px: Vector2, to: Array) -> void:
+	if kind == "bubble":  # (a child of the hero, so its place is his)
+		px = hero.position
+	var from := _stand(px)
+	var spots: Array[Vector3] = []
+	var rest: Array = []
+	for v: Variant in to:
+		if v is Vector2:
+			spots.append(_stand(v))
+		else:
+			rest.append(v)
+	var goal := spots[0] if not spots.is_empty() else from
+	var his := hero != null and px.distance_to(hero.position) < 2.0
+	var opts := {"foes": spots, "hand": hand_of_hero() if his else from + Vector3(0.0, 1.0, 0.0)}
+	if his:
+		opts["hand_now"] = hand_of_hero
+	match kind:
+		"gas":
+			var foe: Variant = rest[0]
+			opts.merge({"stays": rest[1], "follow": func() -> Variant: return view.place_of(foe) if is_instance_valid(foe) and (foe as Monster).is_alive() else null})
+		"nova":
+			opts["reach"] = float(rest[0]) if not rest.is_empty() else 4.0
+		"heal", "cure":
+			opts["follow"] = func() -> Variant: return feet_of_hero() if is_instance_valid(hero) else null
+		"bubble":
+			opts.merge({"life": float(rest[0]), "hp": func() -> float: return hero.hp if is_instance_valid(hero) else 0.0, "follow": func() -> Variant: return feet_of_hero() if is_instance_valid(hero) else null, "by": func() -> Variant: return _near_foe()})
+			if _bubble != null and _effects.has(_bubble):
+				_bubble.show.call("end")
+	var e := spawn_show(kind, from, goal, opts)
+	if kind == "bubble":
+		_bubble = e
+
+
+## One of the spells with a script of their own (SHOWS). `opts`: hand, foes, look, and what the script asks for.
+func spawn_show(kind: String, from: Vector3, to: Vector3, opts := {}) -> EffectEntry:
+	var e := EffectEntry.new()
+	e.id = _next_seq
+	_next_seq += 1
+	e.spell_id = kind
+	e.kind = "show"
+	e.from = from
+	e.to = to
+	e.pos = to
+	var s: SpellShow = (SHOWS[kind] as GDScript).new()
+	s.fx = self
+	s.from = from
+	s.to = to
+	s.hand = opts.get("hand", from + Vector3(0.0, 1.2, 0.0))
+	s.opts = opts
+	s.hand_now = opts.get("hand_now", Callable())
+	s.look = opts.get("look", (cfg().get("shows", {}) as Dictionary).get(kind, {}))
+	s.number = hash([world_seed, kind, e.id])
+	s.full = kind in LASTING or full_size_count() < int(cfg().get("max_full_effects", 3))
+	e.full_size = s.full and not kind in LASTING
+	s.plan()
+	e.life = minf(s.life, 1.2)
+	e.total_life = s.life
+	e.show = s
+	if _live:
+		s.root = _new_root(e)
+		s.begin()
+	_effects.append(e)
+	s.step(0.0)
+	return e
+
+
+## Right after loading the shows' shaders are made ready one a step, out of sight, so that the first cast in a fight does not stutter.
+func _warm_up() -> void:
+	if is_instance_valid(_warming):
+		_warming.queue_free()
+		_warming = null
+	if _warm.is_empty():
+		return
+	var name_ := _warm[-1]
+	_warm.remove_at(_warm.size() - 1)
+	_warming = MeshInstance3D.new()
+	(_warming as MeshInstance3D).mesh = SpellShow.grid(1, 1)
+	(_warming as MeshInstance3D).material_override = SpellShow.paint(name_, (cfg().get("shows", {}) as Dictionary).get("strike", {}), -1, false)
+	(_warming as MeshInstance3D).set_instance_shader_parameter("age", -1.0)
+	_warming.scale = Vector3.ONE * 0.001
+	_warming.position = view.place_of(hero) if hero != null else Vector3.ZERO
+	add_child(_warming)
 
 
 func _cast(kind: String, from: Vector2, to: Array, color: Color) -> void:
@@ -221,6 +375,8 @@ func setup(the_view: World3DView) -> void:
 	here = self
 	if world != null and world.generator != null:
 		world_seed = int(world.generator.world_seed)
+	if _live:
+		_warm = SpellShow.shaders()
 
 
 ## Standalone setup for lab scenes, sample shots, and headless unit tests.
@@ -239,12 +395,16 @@ func _exit_tree() -> void:
 func clear_effects() -> void:
 	var g := _grid()
 	for e in _effects:
+		if e.show != null:
+			e.show.finish()
+			e.root = null
 		if e.light_id >= 0 and g != null:
 			g.remove(e.light_id)
 			e.light_id = -1
 		if e.root != null and is_instance_valid(e.root):
 			e.root.queue_free()
 	_effects.clear()
+	_bubble = null
 	_shake_left = 0.0
 	_hit_stop_left = 0.0
 
@@ -520,6 +680,9 @@ func shift(by: Vector3) -> void:
 		e.pos += by
 		for i in e.trail_pts.size():
 			e.trail_pts[i] += by
+		if e.show != null:
+			e.show.shift(by)
+			continue
 		if e.root != null and is_instance_valid(e.root):
 			e.root.position += by
 
@@ -532,11 +695,23 @@ func step(delta: float) -> void:
 			_shake_amp = 0.0
 	if _hit_stop_left > 0.0:
 		_hit_stop_left = maxf(0.0, _hit_stop_left - delta)
+	if view != null and hero != null:
+		if not _warm.is_empty() or _warming != null:
+			_warm_up()
 	var g := _grid()
 	var i := _effects.size() - 1
 	while i >= 0:
 		var e := _effects[i]
 		e.age += delta
+		if e.show != null:
+			e.show.age = e.age
+			e.show.step(delta)
+			e.total_life = e.show.life
+			if e.age >= e.total_life:
+				e.show.finish()
+				_effects.remove_at(i)
+			i -= 1
+			continue
 		if e.age >= e.total_life:
 			if e.light_id >= 0 and g != null:
 				g.remove(e.light_id)

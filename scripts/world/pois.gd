@@ -1629,13 +1629,20 @@ func _layout_camp(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) -
 		tent_specs.append({"kind": "tent_SE", "rect": Rect2i(c + Vector2i(-3, -1), Vector2i(2, 2)), "anchor": c + Vector2i(-2, -1)})
 		tent_specs.append({"kind": "tent_SW", "rect": Rect2i(c + Vector2i(-1, -3), Vector2i(2, 2)), "anchor": c + Vector2i(-1, -2)})
 
+	var pitched := {} if not camps_wanted() else TENTS_SMALL if is_small else TENTS_LARGE
 	var tents: Array[Dictionary] = []
 	for ts in tent_specs:
+		if not pitched.is_empty():
+			ts["rect"] = Rect2i(c + pitched[ts["kind"]][0], Vector2i(2, 2))
+			ts["anchor"] = c + pitched[ts["kind"]][0]
 		var tr: Rect2i = ts["rect"]
 		for ty in range(tr.position.y, tr.end.y):
 			for tx in range(tr.position.x, tr.end.x):
 				_put(p, Vector2i(tx, ty), WorldGenerator.Tile.BUILDING)
-		p["props"].append({"cell": ts["anchor"], "kind": "tent", "kit_handled": true})
+		if pitched.is_empty():
+			p["props"].append({"cell": ts["anchor"], "kind": "tent", "kit_handled": true})
+		else:
+			p["props"].append({"cell": ts["anchor"], "kind": "camp_tent", "turn": pitched[ts["kind"]][1], "x": 0.5, "z": 0.5, "kit_handled": true})
 		tents.append({
 			"kind": String(ts["kind"]),
 			"rect": tr,
@@ -1672,12 +1679,50 @@ func _layout_camp(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) -
 	p["monster_list"] = mlist
 	p["monster_count"] = mlist.size()
 	p["boss"] = ""
+	if camps_wanted():
+		_furnish_camp(p, c, String(tents[0]["kind"]) if is_small else "")
 	p["camp_kit"] = {
 		"size": "small" if is_small else "large",
 		"campfire": {"cell": c},
 		"tents": tents,
 		"chest": {"cell": chest_cell, "facing": chest_facing},
 	}
+
+
+static var camps_on := -1  # 0 or 1: tests set it
+
+
+## Camps with a lookout, a palisade and loot (S5-16)? --camps=0 switches it off; only in worlds of the new layout.
+static func camps_wanted() -> bool:
+	if camps_on >= 0:
+		return camps_on == 1
+	return not "--camps=0" in OS.get_cmdline_user_args() and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS  # (asked anew: a save may be of an older one)
+
+
+## What outlaws build and pile up round their fire: [kind, its cells from the fire, turn]. The place to come in lies in the south, and the
+## ways to the chest, the tents and the fire stay open. `tent`: which one stands in a small camp, "" in a large one.
+const CAMP_LARGE := [["camp_pot", [], 0.0], ["camp_palisade", [[-2, -5], [-1, -5]], 4.0], ["camp_palisade", [[0, -5], [1, -5]], -5.0], ["camp_palisade", [[-5, -1], [-5, 0]], 94.0], ["camp_palisade", [[-5, 1], [-5, 2]], 86.0],
+	["camp_lookout", [[2, -4], [3, -4], [2, -3], [3, -3]], 0.0], ["camp_banner", [[-4, -3]], 34.0], ["brazier", [[4, -2]], 0.0], ["brazier", [[-3, -1]], 0.0], ["cage", [[-4, 3]], 20.0], ["crates", [[-3, 3]], 8.0], ["sacks", [[-2, 4]], 30.0], ["barrels", [[-3, 2]], 0.0],
+	["camp_seat", [[0, 2], [1, 2]], -6.0], ["camp_seat", [[2, -1], [2, 0]], 84.0], ["camp_bed", [[3, 1], [4, 1]], -4.0], ["wood_pile", [[4, -1]], 90.0], ["camp_barrier", [[3, 3], [4, 3]], 38.0], ["camp_barrier", [[0, 4], [1, 4]], -8.0],
+	["camp_skull", [[2, 3]], 20.0]]
+const CAMP_SMALL := {
+	"tent_SE": [["camp_pot", [], 0.0], ["camp_palisade", [[-1, -3], [0, -3]], 0.0], ["camp_banner", [[2, -2]], 12.0], ["crates", [[-2, 2]], 8.0], ["camp_seat", [[0, 2], [1, 2]], -6.0], ["camp_bed", [[2, 0], [3, 0]], -8.0], ["wood_pile", [[-4, 2]], 90.0], ["camp_skull", [[2, 3]], 20.0]],
+	"tent_SW": [["camp_pot", [], 0.0], ["camp_palisade", [[-3, -1], [-3, 0]], 90.0], ["camp_banner", [[2, -2]], 12.0], ["crates", [[-2, 2]], 8.0], ["camp_seat", [[0, 2], [1, 2]], -6.0], ["camp_bed", [[2, 0], [3, 0]], -8.0], ["wood_pile", [[-3, 1]], 0.0], ["camp_skull", [[2, 3]], 20.0]]}
+## Where the tents stand, seen from the fire: apart, each turned its own way, their mouths to the fire (the owner, 30 December). kind -> [first cell, degrees; 0 opens to the east].
+const TENTS_LARGE := {"tent_SE": [Vector2i(-4, 0), -11.0], "tent_SW": [Vector2i(-2, -4), -101.0]}
+const TENTS_SMALL := {"tent_SE": [Vector2i(-3, -1), -14.0], "tent_SW": [Vector2i(-1, -3), -76.0]}
+
+
+func _furnish_camp(p: Dictionary, c: Vector2i, tent: String) -> void:
+	for it: Array in (CAMP_LARGE if tent == "" else CAMP_SMALL[tent]):
+		var cells: Array = (it[1] as Array).map(func(q: Array) -> Vector2i: return c + Vector2i(q[0], q[1]))
+		var middle := Vector2.ZERO
+		for q: Vector2i in cells:
+			_put(p, q, WorldGenerator.Tile.BUILDING)
+			middle += Vector2(q) / cells.size()
+		var on: Vector2i = c if cells.is_empty() else cells.back()
+		var off := Vector2.ZERO if cells.is_empty() else middle - Vector2(on)
+		p["props"].append({"cell": on, "kind": it[0], "turn": it[2], "x": off.x, "z": off.y, "kit_handled": true})
 
 
 ## A dungeon entrance: a cave mouth in a rock outcrop, a timbered mine shaft with

@@ -10,6 +10,7 @@ uniform vec4 tone[32];  // per kind: tint, rank
 uniform vec4 edge[32];  // per kind: wetness, half the width of its border, how it is laid (Ground3D.COPIES), how strongly its bumps show
 const float PAVED = 2.5;  // above it a tile of real stones,
 const float BLADES = 3.5;  // above this one of real blades
+const int SETTS = 1;  // GroundBlend.COBBLE
 const int BOG = 11;  // GroundBlend.SWAMP_WATER
 const float TURF = 0.05;  // units: grass stands this much higher than all it borders on
 
@@ -51,6 +52,13 @@ void whose(vec2 p, vec2 kerb, float dry, out int first, out int second, out floa
 		for (int s = 0; s < n; s++) {
 			bool stony = edge[kind[s]].z > PAVED && edge[kind[s]].z < BLADES;
 			share[s].x -= stony == (kerb.r > 0.5) ? 0.0 : 5.0;
+		}
+	}
+	else if (kerb.g > 0.2) {  // no kerb, but the smooth line of a paved country road (Ground3D._road_sides)
+		float inside = clamp((kerb.r - 0.5) * 1.3, -0.5, 0.5);
+		for (int s = 0; s < n; s++) {
+			float rank = tone[kind[s]].a;
+			share[s].x = kind[s] == SETTS ? rank + 0.5 + inside : rank + (share[s].x - rank) * (0.6 - inside);
 		}
 	}
 	first = kind[0];

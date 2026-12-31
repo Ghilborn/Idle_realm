@@ -57,13 +57,17 @@ func is_street() -> bool:
 
 
 var _owed := 0.0  # seconds
+var _wait := int(get_instance_id() % 8)  # frames
 
 
 ## A door out of the picture looks every eighth frame whether somebody passes (a town has a hundred).
 func _process(delta: float) -> void:
 	_owed += delta
-	if Npc.use_view and (Engine.get_process_frames() + get_instance_id() % 997) % 8 != 0 and not Npc.on_screen_at(holder.position + position):
+	if _wait > 0 and Npc.use_view:
+		_wait -= 1
 		return
+	if Npc.use_view and not Npc.on_screen_at(holder.position + position):
+		_wait = 7
 	step(_owed)
 	_owed = 0.0
 

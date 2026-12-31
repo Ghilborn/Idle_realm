@@ -19,7 +19,7 @@ Read this after `HELPER.md`; it holds where the two differ. Every command and ti
 - You don't talk to the owner and you don't start helpers. A question for him goes into your report.
 - Push only with `w3 push` (branch `world3d`), and only what the brief lets you push. The repository is public: no names, addresses or personal paths.
 - Run the tests of what you changed, not the whole suite. Say plainly what you didn't test.
-- Caves, mines, crypts and graveyards belong to another agent: leave them alone.
+- Buildings and their rooms belong to the building agent on the owner's PC: leave them alone.
 - Pictures for the owner: 1080x1920, saved in `/mnt/project-files/world3d/review/<task>/`.
 
 ## Long jobs
@@ -66,7 +66,7 @@ bash tools/world3d/shot_game.sh /tmp/x/a.png --start=sid45 --outside=corner --ho
 Blocky look: add `--voxel=0.0625` to any of them (kit sheet: a third part, `house:log/house:14:0.0625`).
 
 ## What to read, by area
-**Hedges, S2-29.** Read `handover/parked/hedges/README.md`, then its `hedges_town.py` and `hedges_3d.gd` (short); of `trees_look.gd` only `_close`. Skip the rest of `trees_town.py` and `leaf.gdshader`.
+**Hedges, S2-29** (finished and approved on 27 December; kept as an example)**.** Read `handover/parked/hedges/README.md`, then its `hedges_town.py` and `hedges_3d.gd` (short); of `trees_look.gd` only `_close`. Skip the rest of `trees_town.py` and `leaf.gdshader`.
 - Start: `tar xzf docs/plans/world_rebuild/handover/parked/hedges/new_files.tgz && git apply docs/plans/world_rebuild/handover/parked/hedges/tracked.patch` (applies cleanly), then `w3 import`. Leave out `show_in_game_probe.*` (only for pictures, never pushed).
 - `hedges_town.py`: `solid` (shape), `skin` (twigs), `hedge` (one piece, two levels) with the maker of `trees_town.py`, writes four `tr_bush_hedge*` pieces and `hedges_town.json`. `Hedges3D.plan(cells)` gives each cell a straight, corner or end piece; gate gaps come from `Fences3D`.
 - Open: nothing in the game asks for a hedge. `SettlementLayout.fence` holds `{cells, style: "fence"|"hedge"}` for towns, but no 3D layer reads it. Fences go this way: `Fences3D.plan` puts rows into an item's `data.pieces`, and `piece_layer.gd` draws them (line 264; callers: `land.gd`, `pois.gd`).

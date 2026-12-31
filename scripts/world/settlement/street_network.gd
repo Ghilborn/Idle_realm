@@ -32,6 +32,7 @@ const SNAP_DEFAULTS := {"enabled": true, "shapes": true, "min_segment": 8, "corr
 	"score": {"axis": 1.0, "diag": 2.0, "bend": 4.0, "sliver": 0.5, "hug": 1.0, "relief": 0.5}}
 
 const CASTLE_CORNER := 6  # cells from a corner of the castle's wall where no street breaks through
+const WALL_STRAIGHT := 6  # cells that the town's wall runs straight on to both sides of a street through it: half a gate and a tower
 
 var lay: SettlementLayout
 var astar := AStarGrid2D.new()
@@ -124,7 +125,7 @@ func _init(layout: SettlementLayout, noise_seed: int, cost_cfg: Dictionary) -> v
 				astar.set_point_solid(c, true)
 				_solid[i] = 1
 				continue
-			if k == K.WALL and int(lay.wall_owner[i]) == SettlementWalls.CASTLE and _castle_corner_near(c):
+			if k == K.WALL and int(lay.wall_owner[i]) == SettlementWalls.CASTLE and _castle_corner_near(c) or k == K.WALL and _wall_bends_near(c):
 				astar.set_point_solid(c, true)
 				_solid[i] = 1
 				continue
@@ -765,6 +766,21 @@ func _castle_corner_near(c: Vector2i) -> bool:
 	if BuildingShape.layout_version < SettlementLayout.NEW_LOTS:
 		return false
 	return lay.castle_wall_polygon.any(func(v: Vector2i) -> bool: return maxi(absi(v.x - c.x), absi(v.y - c.y)) <= CASTLE_CORNER)
+
+
+## The same for the town's own wall: it has corners without a tower too (along the shore, and where a tower found no room), so that not the
+## towers but the wall itself is asked whether it runs straight on for WALL_STRAIGHT cells to both sides.
+func _wall_bends_near(c: Vector2i) -> bool:
+	if BuildingShape.layout_version < SettlementLayout.NEW_LOTS or int(lay.wall_owner[lay.idx(c)]) != SettlementWalls.TOWN:
+		return false
+	for way: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+		var straight := true
+		for k in range(-WALL_STRAIGHT, WALL_STRAIGHT + 1):
+			var q := c + way * k
+			straight = straight and lay.has(q) and lay.kind[lay.idx(q)] in [K.WALL, K.TOWER]
+		if straight:
+			return false
+	return true
 
 
 ## Cells within `limit` (8-neighbour steps) of the wall and its towers; 255 farther away.

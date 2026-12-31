@@ -19,8 +19,14 @@ const LAYERS := [
 	["SwampCave", "res://scripts/world3d/swamp_cave_layer.gd"],
 	["Crypt3D", "res://scripts/world3d/crypt_3d.gd"],
 	["Water3D", "res://scripts/world3d/water_3d.gd"],
+	["RiverLayer", "res://scripts/world3d/river_layer.gd"],
 	["RockLayer", "res://scripts/world3d/rock_layer.gd"],
 	["ScatterLayer", "res://scripts/world3d/scatter_layer.gd"],
+	["WoodLayer", "res://scripts/world3d/wood_layer.gd"],
+	["ShoreLayer", "res://scripts/world3d/shore_layer.gd"],
+	["StrandLayer", "res://scripts/world3d/strand_layer.gd"],
+	["OasisLayer", "res://scripts/world3d/oasis_layer.gd"],
+	["WaysideLayer", "res://scripts/world3d/wayside_layer.gd"],
 	["SwampLayer", "res://scripts/world3d/swamp_layer.gd"],
 	["Kerb3D", "res://scripts/world3d/kerb_3d.gd"],
 	["StreetLamps", "res://scripts/world3d/street_lamps.gd"],
@@ -30,7 +36,9 @@ const LAYERS := [
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ForageLayer", "res://scripts/world3d/forage_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
+	["HeroFx", "res://scripts/world3d/hero_fx.gd"],  # (after the bodies: it looks at his feet)
 	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],
+	["WildNight", "res://scripts/world3d/wild_night.gd"],
 	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],
 	["Weather3D", "res://scripts/world3d/weather_3d.gd"],
 	["CombatFx", "res://scripts/world3d/combat_fx.gd"],
@@ -74,9 +82,11 @@ var _kerb: Kerb3D
 var ground: Ground3D
 var mountains: Mountains3D
 var swamp: SwampLayer
+var wild: WildNight
 var lamps: StreetLamps
 var weather: Weather3D
 var _bog := 0.0  # the light was set for this much swamp
+var _open := 0.0  # and for this much open country (WildNight)
 var _w_blend := -1.0
 var _w_flash := -1.0
 var _w_kind := ""
@@ -170,6 +180,8 @@ func setup(the_world: WorldMap, the_hero: Hero, the_camera: Camera2D) -> void:
 			mountains = layer
 		elif layer is SwampLayer:
 			swamp = layer
+		elif layer is WildNight:
+			wild = layer
 		elif layer is StreetLamps:
 			lamps = layer
 		elif layer is Weather3D:
@@ -511,8 +523,11 @@ func _process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_step(delta)
 	if not world.catching_up:
+		var t := Time.get_ticks_usec()
 		_look_at_own(delta)
+		t = Prof.add("3d look", t)
 		work()
+		Prof.add("3d work", t)
 	if not world.catching_up and not get_tree().paused:
 		Quality3D.watch(delta, get_viewport())
 	spent_usec = Time.get_ticks_usec() - t0
@@ -537,7 +552,7 @@ func _step(delta: float) -> void:
 			Prof.add("3d " + (layer.get_script() as Script).get_global_name(), t)
 	var t1 := Time.get_ticks_usec()
 	var picture := camera.get_viewport().get_visible_rect().size
-	shadows.step(rig.camera, picture.x / maxf(picture.y, 1.0), clock.now.sun_dir if clock.live_sun else Vector3.UP)
+	shadows.step(rig.camera, picture.x / maxf(picture.y, 1.0), clock.now.sun_dir if clock.live_sun else Vector3.UP, front.filled_by())
 	t1 = Prof.add("3d shadows", t1)
 	grid.step(delta, Vector2(at.x, at.z))  # (after the lamps have moved)
 	t1 = Prof.add("3d grid", t1)
@@ -689,17 +704,19 @@ func _set_hour() -> void:
 	var day := float(Life.data()["day_seconds"])
 	var now := 1.0 if hero.in_dungeon() else hour_of((hero.clock + hero.life.day_offset) / day)  # (underground it is always deep night)
 	var bog := swamp.here if swamp != null else 0.0
+	var open := wild.here if wild != null else 0.0
 	var wb := weather.blend if weather != null else 1.0
 	var wf := weather.lightning_flash if weather != null else 0.0
 	var wk := weather.kind if weather != null else ""
-	if hour >= 0.0 and absf(now - hour) < HOUR_STEP and absf(bog - _bog) < 0.01 and absf(wb - _w_blend) < 0.01 and absf(wf - _w_flash) < 0.01 and wk == _w_kind:
+	if hour >= 0.0 and absf(now - hour) < HOUR_STEP and absf(bog - _bog) < 0.01 and absf(open - _open) < 0.01 and absf(wb - _w_blend) < 0.01 and absf(wf - _w_flash) < 0.01 and wk == _w_kind:
 		return
 	hour = now
 	_bog = bog
+	_open = open
 	_w_blend = wb
 	_w_flash = wf
 	_w_kind = wk
-	var lit := SwampLayer.dim(clock.at(hour), bog)
+	var lit := SwampLayer.dim(WildNight.dim(clock.at(hour), 0.0 if hero.in_dungeon() else open), bog)
 	if weather != null and not hero.in_dungeon():
 		lit = weather.dim(lit)
 	clock.apply(lit)

@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. Do not start from it.
+
 # Underground 3D Rebuild — Handover Log
 
 Branch: `agent/underground` (branched from `origin/world3d`)

@@ -89,8 +89,8 @@ class Roof:
 		out.append(p)
 
 
-## -> more pieces for the plan of a closed house, [] where its roof isn't flat or its style has no scenes.
-static func pieces(view: Array) -> Array:
+## -> more pieces for the plan of a closed house, [] where its roof isn't flat or its style has no scenes. `first`: scenes that it gets before its own.
+static func pieces(view: Array, first := []) -> Array:
 	var r := Roof.new()
 	var style := ""
 	var low := Vector2(INF, INF)
@@ -132,7 +132,8 @@ static func pieces(view: Array) -> Array:
 		if side != "" and mini(r.size.x, r.size.y) >= int(b.divide_from) and not (r.stage.has_area() and String(plan.get("stage", "N")) == side):
 			_divide(r, side, b)
 	var many := clampi(roundi(area * float(b.each)), int(b.least), int(b.most))
-	var wanted: Array = plan.scenes.duplicate()
+	many += first.size()
+	var wanted: Array = first + plan.scenes
 	var more: Array = b.more.duplicate()
 	for i in more.size():  # (shuffled, so that nothing comes twice before everything has come once)
 		var w: Array = more.pop_at(r.roll(more.size()))

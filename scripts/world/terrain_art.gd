@@ -84,11 +84,14 @@ const TILE_SIZE := Vector2i(64, 32)
 ## nothing differs from the unscaled build.
 const RENDERED_JSON := "res://assets/rendered/terrain.json"
 static var _sheet_scale := -1.0
+static var _has_sheet := -1
 
 
 ## The scale of the terrain sheet in use (1 for the old third-party sheet).
 static func sheet_scale() -> float:
-	if not (use_rendered and ResourceLoader.exists(RENDERED_SHEET)):
+	if _has_sheet < 0:  # (asked hundreds of times a frame)
+		_has_sheet = int(ResourceLoader.exists(RENDERED_SHEET))
+	if not use_rendered or _has_sheet == 0:
 		return 1.0
 	if _sheet_scale < 0.0:
 		_sheet_scale = ArtScale.sheet_scale(RENDERED_JSON)

@@ -60,6 +60,7 @@ const FLOOR := 0.006  # how high a floor lies over the ground of its storey
 const BOARDS := 5  # floor boards beside each other in one cell, as narrow as the old kit's
 const BOARD := 1.75  # how long one is
 const GAP := 0.007  # the joints of all floors
+const STAINED: Array[String] = ["ds_dome", "ds_vault"]  # models with coloured glass before a lamp that burns all night
 const COALS: Array[String] = ["sn_forge_m", "sn_smelter_m"]  # models with painted coals or molten metal that glow
 const OAK := [28.5 / 64.0, 1.6, Color(0.47, 0.375, 0.315)]  # the sculpted faces of library_faces.json: the layer a vertex names, how many units its picture covers, the tint
 const FLAG := [26.5 / 64.0, 2.0, Color(0.47, 0.43, 0.365), Color(0.325, 0.30, 0.26)]  # the light stones and the dark ones
@@ -243,6 +244,8 @@ static func find(sheet: String, id_: String) -> Dictionary:
 	var s := sheet.trim_prefix("kit4/")
 	if s == "roof_life":  # (RoofLife names the model itself)
 		return {"mesh": id_, "turn": 0, "part": "roof"}
+	if s == DesertShapes.YARD:
+		return {"mesh": id_, "turn": 0, "part": "base"}
 	var pieces: Dictionary = kit().pieces
 	if pieces.has(s + "/" + id_):
 		return pieces[s + "/" + id_]
@@ -324,6 +327,8 @@ static func _book() -> Dictionary:
 		_glaze(_numbers.get("lantern", {}))
 		for n in COALS:
 			_kindle(_numbers.get(n, {}))
+		for n in STAINED:
+			_stain(_numbers.get(n, {}))
 	_lock.unlock()
 	return _numbers
 
@@ -335,6 +340,17 @@ static func _kindle(model: Dictionary) -> void:
 	var c: PackedColorArray = model.arrays[Mesh.ARRAY_COLOR]
 	for i in c.size():
 		c[i].a = (floorf(c[i].a * 64.0) + 0.15) / 64.0
+	model.arrays[Mesh.ARRAY_COLOR] = c
+
+
+## Tells the coloured glass of a dome or vault from windows (its layer and a quarter more).
+static func _stain(model: Dictionary) -> void:
+	if model.is_empty():
+		return
+	var c: PackedColorArray = model.arrays[Mesh.ARRAY_COLOR]
+	for i in c.size():
+		if floorf(c[i].a * 64.0) == 62.0:
+			c[i].a = 62.75 / 64.0
 	model.arrays[Mesh.ARRAY_COLOR] = c
 
 
@@ -551,7 +567,7 @@ static func request(b_: Dictionary, inside_ := false) -> void:
 		_book()
 		_refresh()
 	j.main_ms = (Time.get_ticks_usec() - t0) / 1000.0
-	j.task = WorkerThreadPool.add_task(_work.bind(j), false, "KitHouse")
+	j.task = WorkerThreadPool.add_task(_work.bind(j), true, "KitHouse")  # (high priority, as WallLayer's: an ordinary job can wait behind one that itself waits for the main thread, while _take() waits here: the game stood still)
 
 
 ## Asks the generator for the pieces. BuildingKit keeps what it has looked up, so one thread at a time (_plan_lock); its sheets are all
@@ -658,7 +674,7 @@ static func _work(j: Job) -> void:
 	var t0 := Time.get_ticks_usec()
 	var none: Array[String] = []
 	var dice := _dice(j.full if j.before.is_empty() else j.before, j.corner)
-	j.view = HouseShapes.dress(put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards), j.b)
+	j.view = DesertShapes.dress(HouseShapes.dress(put_right(j.full, j.b.get("type", ""), j.shops, dice, j.boards, DesertShapes.scenes(j.b)), j.b), j.b)
 	j.room = steps(j.room)
 	if SetCatalogue.info(String(j.b.get("set", ""))).get("barn_door", false):
 		j.view = _barn_doors(j.view)
@@ -683,7 +699,7 @@ static func _work(j: Job) -> void:
 				kind.append([p.tag, p.cell - j.corner, p.size, p.facing, p.get("shift")])
 			for d: Dictionary in f.doors:
 				kind.append([d.cell - j.corner, d.to - j.corner])
-	var key := hash([dice, j.inside, kind, j.floor_kind, j.b.get("shapes")])
+	var key := hash([dice, j.inside, kind, j.floor_kind, j.b.get("shapes"), [int(j.b.get("sid", 0)), j.b.get("desert")] if DesertShapes.wears(j.b) else null])
 	_lock.lock()
 	var there: Variant = _made.get(key)
 	_lock.unlock()
@@ -791,6 +807,8 @@ static func _outside(j: Job, dice: int, m: Made) -> Dictionary:
 				_put(out, "front_shop_shut", o)
 		elif String(p.id).begins_with("wall_window") and m.street.size() < 3:
 			m.street.append([_out_of(s.at, 0.7), 0.8, 2.8])
+		elif p.has("glow"):  # (a lamp that hangs outside: DesertShapes)
+			m.street.append([_out_of(s.at, float(p.glow)), 1.3, 3.6])
 		elif p.has("keep"):  # (a bay or a chimney outside: HouseShapes)
 			HouseShapes.lights(m, p, s)
 		m.flat = m.flat or String(p.id).begins_with("flat_deck")
@@ -970,7 +988,7 @@ static func _at(p: Dictionary) -> Vector2:
 
 ## What the generator's plan leaves out or does not think of, put right in the pieces of a "full" view:
 ## open shop fronts (GUIDE.md 1, 2026-12-23), a door behind a balcony and no window under it, no dormer at a chimney's foot, no gable inside a roof.
-static func put_right(view: Array, type: String, shop_types: Array, dice: int, boards := {}) -> Array:
+static func put_right(view: Array, type: String, shop_types: Array, dice: int, boards := {}, first := []) -> Array:
 	if not view.any(func(o: Dictionary) -> bool: return String(o.sheet).ends_with("walls4_sandstone")):  # (the tiles of "_clay" are sandstone's: adobe and others have the clay roof from before, "roofs_..._adobe_clay" in kit.json)
 		view = view.map(func(o: Dictionary) -> Dictionary: return o.merged({"sheet": String(o.sheet).replace("_clay", "_adobe_clay")}, true) if String(o.sheet).ends_with("_clay") else o)
 	var door := {}
@@ -1092,7 +1110,7 @@ static func put_right(view: Array, type: String, shop_types: Array, dice: int, b
 		out.append(of_logs(p, view) if logs else p)
 		if id_.begins_with("porch_long"):
 			out.append_array(porch_posts(p, door))
-	out.append_array(RoofLife.pieces(view))
+	out.append_array(RoofLife.pieces(view, first))
 	return out
 
 
@@ -2772,6 +2790,7 @@ static func _material(array: String, room: bool, desert := false) -> ShaderMater
 			m.set_shader_parameter("room", EVEN)
 		if desert:
 			m.set_shader_parameter("stone_hue", DesertCity.hue())
+			m.set_shader_parameter("moonlit", float(DesertShapes.book().moonlit) if DesertShapes.wanted() else 0.0)
 		_mats[key] = m
 	return _mats[key]
 

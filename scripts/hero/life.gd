@@ -164,10 +164,15 @@ func _slow_tick() -> void:
 		changed.emit()
 
 
+## How much of the day has gone, from dawn: 0 to 1.
+func day_share() -> float:
+	var day := float(data()["day_seconds"])
+	return fposmod(hero.clock + day_offset, day) / day
+
+
 ## The part of the day: {name, work, social, home} (see "phases").
 func phase() -> Dictionary:
-	var day := float(data()["day_seconds"])
-	var f := fposmod(hero.clock + day_offset, day) / day
+	var f := day_share()
 	for ph: Dictionary in data()["phases"]:
 		if f < float(ph["until"]):
 			return ph

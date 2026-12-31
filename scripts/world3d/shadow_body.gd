@@ -3,6 +3,7 @@ extends RefCounted
 ## What throws the shadows of somebody dressed in many parts: one mesh of one surface on the same bones, coarse, in place of every surface of
 ## every part once more for the sun and once more for the nearest flame (docs/plans/world_rebuild, S2-22: the hero alone was forty draw calls).
 
+const READY := "thrown"  # the meta of a body that comes with its own (Crowd: townsfolk are one mesh, but one of thousands of triangles)
 const NAME := "Thrown"  # (with FlameShadow's copies: Actor3D does not count them among its parts)
 const COARSE := 0.15  # units the outline may be off: it falls on the ground, blurred
 ## Parts within the outline of the rest.
@@ -40,10 +41,12 @@ func step(sun: bool) -> bool:
 	for gi: Variant in _of._lit:
 		if is_instance_valid(gi) and not OneSkin.is_one(gi) and fits(gi) and gi.visible and not (gi as Node).is_queued_for_deletion():
 			var sk: Node = gi.get_parent()
+			if gi.has_meta(READY) and not (_of.throws or _of.by_fire or on.has(sk)):
+				continue  # (made when it is first needed)
 			if not by.has(sk):
 				by[sk] = []
 			by[sk].append(gi)
-			key = key * 31 + (gi as MeshInstance3D).mesh.get_instance_id() + int(sk.get_instance_id() % 1009)
+			key = key * 31 + (gi.get_meta(READY) if gi.has_meta(READY) else (gi as MeshInstance3D).mesh).get_instance_id() + int(sk.get_instance_id() % 1009)
 	if key == _key:
 		return false
 	_key = key
@@ -52,19 +55,20 @@ func step(sun: bool) -> bool:
 		var surfaces := 0
 		for gi: MeshInstance3D in by[sk]:
 			surfaces += gi.mesh.get_surface_count()
-		if surfaces < 2:
-			continue  # (townsfolk are one mesh already)
+		var ready: Mesh = (by[sk][0] as Node).get_meta(READY) if by[sk].size() == 1 and (by[sk][0] as Node).has_meta(READY) else null
+		if surfaces < 2 and ready == null:
+			continue
 		var parts: Array = by[sk].filter(func(gi: MeshInstance3D) -> bool:
 			return not (_of._clothed(gi) or WITHIN.any(func(w: String) -> bool: return String(gi.name).contains(w))))
 		if parts.is_empty():
 			continue
 		var mi := MeshInstance3D.new()
 		mi.name = NAME
-		mi.mesh = mesh_of(parts.map(func(gi: MeshInstance3D) -> Mesh: return gi.mesh))
+		mi.mesh = ready if ready != null else mesh_of(parts.map(func(gi: MeshInstance3D) -> Mesh: return gi.mesh))
 		mi.skin = (parts[0] as MeshInstance3D).skin
 		mi.material_override = plain()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		mi.visible = sun
+		mi.visible = sun and _of.throws
 		sk.add_child(mi)
 		mi.skeleton = NodePath("..")
 		on[sk] = mi

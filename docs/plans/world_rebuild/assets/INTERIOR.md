@@ -1,6 +1,6 @@
 # What there is to furnish a building
 
-268 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2345 models: `all.csv`. Pictures: `sheet_*.jpg`.
+268 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2489 models: `all.csv`. Pictures: `sheet_*.jpg`.
 
 **The owner's rule (2026-12-29): a new building takes its pieces from this list first. Make a new model only when nothing here fits; recolour and resize before you make.**
 
@@ -471,5 +471,5 @@ Finished buildings also have pieces that Python draws. Call them, don't write th
 | `setkit/outside.py` | wall lantern with its light, chimney, tub, vine, steps |
 | `sets/tavern_garden.py` | domed bread oven, stew on a hearth, blue painted dresser and boards, copper bar lamps, blue rug, loaves, bread basket, climbing vines, grapes, flower pots, orange tree, arched glass doors |
 | `sets/tavern_hearth.py` | great hearth, L-shaped corner stair with a cupboard under it, bar with lit bottles, guest rooms with timber walls |
-| `sets/villa_terrace.py` | dining chairs, china, brass candlesticks, chandelier, curtains, panelled walls, carved sideboard, kitchen worktable and cupboard, stair with newel posts, urns, roses, garden table (waits for the owner's yes) |
+| `sets/villa_terrace.py` | dining chairs, china, brass candlesticks, chandelier, curtains, panelled walls, carved sideboard, kitchen worktable and cupboard, stair with newel posts, urns, roses, garden table |
 

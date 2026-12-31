@@ -10,8 +10,11 @@ const DATA := "res://data/looks.json"
 const PREFIX := "folk_"  # + a sheet id of data/looks.json "sheets"
 
 
+static var _data := GameData.load_json(DATA)
+
+
 static func data() -> Dictionary:
-	return GameData.load_json(DATA)
+	return _data
 
 
 ## A random look for a townsperson of `role`.

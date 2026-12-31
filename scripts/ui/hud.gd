@@ -394,6 +394,8 @@ func _ready() -> void:
 		get_tree().call_group("quality_3d_actors", "apply_quality_tier", t))
 	menu_page.add_child(q_slider)
 	_world_3d_settings(menu_page)
+	if WatchMode.wanted() > 0.0:
+		menu_page.add_child(WatchMode.setting())
 	menu_page.add_child(see)
 	_dev_toggle = CheckButton.new()
 	_dev_toggle.name = "DevModeToggle"
@@ -1825,6 +1827,11 @@ func _on_away_closed() -> void:
 	if _offer_waiting and not _away_panel.visible:
 		_offer_waiting = false
 		_return_panel.visible = true
+
+
+## Does something wait for an answer, or tell of a battle that is about to begin?
+func is_asking() -> bool:
+	return [_away_panel, _return_panel, _boss_banner, _catch_up_panel, _notice_panel].any(func(c: Control) -> bool: return c != null and c.visible)
 
 
 func hide_boss_return_offer() -> void:

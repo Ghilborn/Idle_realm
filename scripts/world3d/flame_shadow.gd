@@ -61,6 +61,7 @@ static func height_of(tall: float, far: float, high: float) -> float:
 func step(delta: float, l: Dictionary, ground: Vector3) -> bool:
 	if not l.is_empty():
 		_flame = l
+		_of.by_fire = true
 	_shown = move_toward(_shown, 0.0 if l.is_empty() else 1.0, delta / IN)
 	if _shown <= 0.0 or _flame.is_empty():
 		clear()

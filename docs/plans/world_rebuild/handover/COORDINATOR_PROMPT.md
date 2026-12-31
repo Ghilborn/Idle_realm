@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. Do not start from it.
+
 # Prompt for a new coordinator
 
 Paste this into a new session that has write access to the repository.

@@ -95,6 +95,7 @@ var cache_used := false  # made from a WorldCache
 var water: WaterSystem  # biome scale 3: big lakes and rivers
 var desert_oases: DesertOases  # rare lush oases & occasional sunken sandstone ruins in deep desert
 var desert_dunes: DesertDunes  # dual-mode (smooth / stepped) desert dune heightfield
+var ponds: LandPonds  # the ponds of the green country, laid after all else (null: none)
 var hills: RollingHills  # the 3D view's rolling land (main.gd), null: level
 var _bank_width := 3.0
 var _raw_lo := 0.0  # raw_wet: below this height every biome has water (see there)
@@ -206,6 +207,8 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	waystones = Waystones.new(self)
 	relief = SettlementRelief.new(self)
 	set_height_provider(relief)
+	if LandPonds.wanted():
+		ponds = LandPonds.new(self)
 	_gprof("pois..relief", gp)
 
 
@@ -830,11 +833,24 @@ func _base_tile(cell: Vector2i) -> int:
 			return Tile.ROCK
 		return Tile.SAND
 	var t := natural_tile(cell)
+	if ponds != null and (t == Tile.GRASS or t == Tile.TALL_GRASS or t == Tile.TREE):
+		t = ponds.tile(cell, t)
+	if t == Tile.TREE and WoodLayer.wanted() and biome_at(cell) == Biome.MEADOW and WoodLayer.clears(self, cell):
+		t = Tile.GRASS  # (woods a little lighter)
 	if hills != null and (t == Tile.GRASS or t == Tile.TALL_GRASS or t == Tile.TREE) and (hills.is_ledge(cell) or hills.is_hut(cell)):
 		return Tile.OUTCROP
+	if t == Tile.GRASS and WaysideLayer.wanted() and WaysideLayer.stands_on(self, cell):
+		return Tile.BUILDING  # a shrine or a milestone by the road
+	if (t == Tile.GRASS or t == Tile.SAND) and OasisLayer.wanted() and OasisLayer.stands_on(self, cell):
+		return Tile.BUILDING  # a tent at an oasis
+	if (t == Tile.GRASS or t == Tile.SAND) and OasisLayer.wanted() and OasisLayer.palm_at(self, cell) != "":
+		return Tile.TREE
 	return t
 
 
+## A tile that was asked for before all was known that stands on it.
+func forget_tile(cell: Vector2i) -> void:
+	_base_cache.erase(cell)
 ## The tile of a cell on the land of a village, town or extra city, before a hedge is planted on it (`crossed`: roads run over its lawns).
 func town_ground(vt: SettlementTown, cell: Vector2i, crossed: bool) -> int:
 	var vk := vt.tile_kind(cell)  # (a village's are in its cells; a city's are asked here)

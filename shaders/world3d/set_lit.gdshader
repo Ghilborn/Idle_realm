@@ -37,9 +37,14 @@ uniform float glow = 5.0;
 uniform float kindled = 0.0;  // 1: all of this model holds painted coals (a smelter that stands alone)
 const float LIT_EDGE = 5.0;    // how bright a lit window is at its rim and in its middle
 const float LIT_MIDDLE = 14.0;
+const float LIT_STAINED = 4.5;  // (less, or its colours burn out)
 const float MOON_GREY = 0.62;
 uniform float painted = 0.0;  // 1 = the owner's models outdoors: their pictures hold light and shade of their own, so the game's sun and stored openness add less (SetLibrary.painted)
+uniform float rainy = 1.0;  // how much of the sky a wet face throws back: less for rough stones in the country (RockLayer) than for slates
+uniform float leafy = 0.0;  // 1 = a plant (ForageLayer): the sun shines through its leaves, and rain gives them small glints instead of the sheen of a wet roof
 uniform vec4 stone_hue = vec4(0.0);  // rgb = a hue as bright as grey, a = how much of its own the grey stone gives up for it: fieldstone and castles in a desert city (DesertCity)
+uniform float moonlit = 0.0;  // a flat roof of pale clay gives so much more of the night sky back (DesertShapes): the film would turn it black
+uniform float cloth_dye = 0.0;  // 1 = this skin has market stalls, whose painted red cloth takes the colour of its corners (FrontOnly.dyed)
 uniform bool all_stone = false;  // every layer is grey stone (kerbs)
 uniform float detail = 1.0;  // how strongly surface bumps shape the stored light
 
@@ -192,6 +197,12 @@ void fragment() {
 	if (stone_hue.a > 0.0 && (all_stone || layer == 2.0 || layer == 3.0 || layer == 21.0 || layer == 64.0 || layer == 72.0 || layer == 73.0 || layer == 76.0 || layer == 79.0)) {
 		alb = mix(alb, dot(alb, vec3(0.30, 0.55, 0.15)) * stone_hue.rgb, stone_hue.a);
 	}
+	if (cloth_dye > 0.5 && layer > 14.5 && layer < 15.5 && fract(COLOR.a * 64.0) > 0.65) {  // our own cloth: its colour is in its corners, only the folds are in the picture
+		alb = COLOR.rgb * dot(paint, vec3(0.30, 0.55, 0.15)) * 3.4;
+	} else if (cloth_dye > 0.5 && layer < 14.5 && fract(COLOR.a * 64.0) > 0.65) {  // red stripes take the dye, yellow ones turn to plain linen
+		float red = 1.0 - smoothstep(0.18, 0.46, paint.g / (paint.r + 0.004));
+		alb = mix(vec3(0.95, 0.80, 0.56) * max(paint.r, paint.g) * 1.15, COLOR.rgb * paint.r * 2.6, red);
+	}
 	if (painted > 0.0) {  // calm the picture's own contrast round a middle grey, and bring it up to the film
 		alb += vec3(0.020, 0.014, 0.010) * painted;  // (what they paint black is a shady place, not a hole)
 		alb *= pow((dot(alb, vec3(0.30, 0.55, 0.15)) + 0.012) / 0.17, -0.32 * painted) * mix(1.0, 1.12, painted);
@@ -230,6 +241,7 @@ void fragment() {
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + wn.xz * 0.4 - w3_grid_rect.xy) * w3_grid_rect.z;  // (walls read the grid a little in front of themselves)
 	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * exp(-max(at.y - foot - 1.2, 0.0));
+	lamp *= mix(1.0, (0.24 + 0.86 * max(dot(wn, vec3(-0.40, 0.78, 0.48)), 0.0)) * (0.35 + 0.75 * nr.a), 0.9 * leafy);  // (small things need form: the grid lights all their sides alike)
 	if (own_fire > 0.0) {  // what holds a fire is lit by it only where it faces the flame: outside the iron stays black, and only its coals glow
 		float burns_ = dot(lamp, vec3(0.30, 0.55, 0.15));
 		float coal = smoothstep(0.10, 0.30, alb.r - alb.b * 1.6) * smoothstep(0.70, 0.80, at.y - foot);
@@ -252,17 +264,21 @@ void fragment() {
 			lit += dot(w3_sky, GREY) * vec3(1.04, 1.0, 0.94) * SLATE.y * low * (1.0 - 0.7 * smoothstep(0.05, 0.10, COLOR.r)) * max(wn.y, 0.0) * nr.a;
 		}
 	}
+	if (moonlit > 0.0 && street) {
+		lit += dot(w3_sky, vec3(0.30, 0.55, 0.15)) * vec3(0.94, 1.0, 1.10) * moonlit * (1.0 - smoothstep(0.05, 0.21, w3_sky.g)) * max(smoothstep(0.86, 0.97, wn.y), 0.7 * smoothstep(0.30, 0.60, wn.y)) * smoothstep(1.6, 2.2, at.y - foot) * nr.a;  // (roofs of tiles and domes a little less)
+	}
 	lit += lamp;
 	if (!street && layer > 60.5 && layer < 63.5) {  // (also in the rooms of kit houses and on loose things)
 		lit += (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c)) * glow;
 	} else if (street && layer > 59.5 && layer < 63.5) {
 		vec3 fire = layer < 60.5 ? vec3(0.0) : (layer < 61.5 ? fire_a : (layer < 62.5 ? fire_b : fire_c));
+		bool stained = layer > 61.5 && layer < 62.5 && fract(COLOR.a * 64.0) > 0.7;  // coloured glass before a lamp that burns all night, whoever sleeps (KitHouse.STAINED)
 		float burns = dot(fire, vec3(0.3333)) * sqrt(at.y - foot > awake.z ? awake.y : awake.x);
 		vec2 m = pane * (1.0 - pane) * 4.0;
 		float middle = m.x * m.y;  // the lamp stands behind the middle of the pane
 		vec3 amber = fire / max(max(fire.r, max(fire.g, fire.b)), 0.001);
 		amber = amber * amber;  // (deeper than its light: a bright colour is washed out by the film)
-		shine = alb * amber * burns * burns * mix(LIT_EDGE, LIT_MIDDLE, middle);
+		shine = stained ? COLOR.rgb * mix(0.12, LIT_STAINED, 1.0 - smoothstep(0.17, 0.36, w3_sky.g)) : alb * amber * burns * burns * mix(LIT_EDGE, LIT_MIDDLE, middle);
 		vec3 up = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, normalize(NORMAL)), 0.0)).xyz;
 		float cloud = 0.5 + 0.5 * sin(at.x * 1.7 + at.y * 2.3 - at.z * 1.3) * sin(at.y * 1.1 + (at.x + at.z) * 0.6);
 		alb = vec3(0.031, 0.037, 0.058) * (layer < 60.5 ? 0.6 + 1.6 * alb.b : 1.0);
@@ -292,7 +308,8 @@ void fragment() {
 		// Rain-slicked slate/tile roof glints: cool silver-blue sky reflection + warm golden lamp catch
 		vec3 sky_sheen = (w3_sky * 1.55 + vec3(0.025, 0.042, 0.072)) * vec3(0.84, 0.94, 1.14) * (0.18 + 0.82 * fres) * up_wet;
 		vec3 lamp_sheen = lamp * vec3(1.15, 0.88, 0.58) * (0.24 + 0.62 * fres) * (0.35 + 0.65 * up_wet);
-		shine += (sky_sheen * 0.62 + lamp_sheen * 0.38) * wet_k * nr.a;
+		sky_sheen *= 1.0 - leafy * (1.0 - 0.45 * smoothstep(0.55, 0.95, fres + 0.6 * (nr.r + nr.g - 1.0)));
+		shine += (sky_sheen * 0.62 * rainy + lamp_sheen * 0.38) * wet_k * nr.a;
 		ALBEDO = alb;
 	}
 	if (w3_voxel > 0.0) {
@@ -334,8 +351,9 @@ void fragment() {
 void light() {
 	// only the live sun or moon reaches this, and only outdoors; the stored light is in EMISSION
 	vec3 c = ATTENUATION * LIGHT_COLOR / PI * (1.0 - step(0.5, indoors)) * (1.0 - 0.42 * painted);
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * c;
+	float face = dot(NORMAL, LIGHT);
+	DIFFUSE_LIGHT += (max(face, 0.0) + leafy * 0.38 * max(-face, 0.0) * vec3(1.10, 1.08, 0.72)) * c;
 	vec3 h = normalize(LIGHT + VIEW);
-	float s = pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS));
+	float s = pow(max(dot(NORMAL, h), 0.0), mix(120.0, 4.0, ROUGHNESS)) * (1.0 - 0.6 * leafy);
 	SPECULAR_LIGHT += s * (1.0 - ROUGHNESS) * SPECULAR_AMOUNT * c;
 }

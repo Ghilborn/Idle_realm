@@ -724,7 +724,7 @@ def upstairs(S):
 def make(plan, preview):
     S = Set('castle_stepped', W, D, 2, seed=29, storey=H, height=8.0, types=['castle'], plan=plan, res=2048)
     S.info['since'] = 9
-    S.info['waits'] = False                         # approved 2026-12-29
+    S.info['waits'], S.info['front_only'] = False, True  # approved 2026-12-29; one side only, there is no back to light
     S.skins = {'castle': {}, 'stone': {}, 'plaster': {}, 'sandstone': {'2': 4, '3': 4}}  # the same stone everywhere, sandstone in the desert
     S.focal = [MX, 1.2, 1.4]
     S.view = [12.0, .8, 8.0]

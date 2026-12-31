@@ -16,6 +16,8 @@ extends Walker
 
 ## The part of the day ("Morning", "Midday", "Evening", "Night"), set by Main from the hero's day.
 static var phase := "Midday"
+static var hero_sells := false  # has the hero rented a stall in the market, with wares on it?
+static var hour := 14.0  # the hour of the clock, for whoever keeps hours of their own (the minstrel)
 ## Seats in use: cell -> who sits there (a TownsfolkSchedule, or the hero).
 static var seat_taken: Dictionary = {}
 ## What the camera shows, in WorldMap-local pixels, grown by a margin (SettlementStreamer sets it
@@ -88,6 +90,7 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 	sched = schedule
 	if sched == null:
 		sched = TownsfolkSchedule.new(spec, spec.get("area", world.generator.town.bounds), rng_seed)
+		sched.settle()
 	npc_name = sched.npc_name
 	role = sched.role
 	home = sched.home
@@ -104,6 +107,7 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 	var miner := role == "miner" and Dungeons.is_dungeon(sched.cell)
 	var frames := HeroSprites.build_cached([String(look["outfit"])] as Array[String], "", HeroSprites.COLUMNS if miner else HeroSprites.WALK_ONLY_COLUMNS)
 	setup_walker(world, sched.cell, frames, rng_seed)
+	_stood_at = _sprite.position.y
 	HeroSprites.set_tints(_sprite, PeopleLook.tints(look))
 	_rng = sched.rng  # one random stream for the node and its schedule
 	name = "Npc_%s" % npc_name.validate_node_name()
@@ -115,6 +119,11 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 	if miner:
 		_become_miner()
 		_mine_a_while()
+
+
+## Is this the minstrel, playing in the square?
+func plays() -> bool:
+	return _seat != NO_CELL and state == State.RESTING and sched.on_stage()
 
 
 static func on_screen_at(pos: Vector2) -> bool:
@@ -131,16 +140,37 @@ func is_ghost() -> bool:
 
 
 const UNSEEN_EACH := 4  # frames
+const FAR_EACH := 12  # and further from the screen than half its height: nobody comes from there in that time
 var _owed := 0.0  # seconds
+var _wait := int(get_instance_id() % FAR_EACH)  # frames
 
 
-## Whoever is off the screen takes every fourth frame, for all the time since the last one: a town has forty of them.
+## Whoever is off the screen takes every fourth or twelfth frame, for all the time since the last one: a town has seventy of them.
 func _process(delta: float) -> void:
 	_owed += delta
-	if use_view and not _on_screen() and (Engine.get_process_frames() + get_instance_id() % 997) % UNSEEN_EACH != 0:
+	if _wait > 0 and use_view:
+		_wait -= 1
 		return
+	if use_view and not _on_screen():
+		_wait = (UNSEEN_EACH if view.grow(view.size.y * 0.5).has_point(position) else FAR_EACH) - 1
 	super(_owed)
 	_owed = 0.0
+
+
+const LIFT_EACH := 20  # frames
+var _lift_cell := NO_CELL
+var _lift_wait := 0
+
+
+## The ground under somebody who stands still stays where it is: asked again now and then only.
+func _update_lift() -> void:
+	if state != State.WALKING and cell == _lift_cell and _lift_wait > 0:
+		_lift_wait -= 1
+		_animate_wade()
+		return
+	_lift_cell = cell
+	_lift_wait = LIFT_EACH if state != State.WALKING else 0
+	super()
 
 
 func step(delta: float) -> void:
@@ -164,12 +194,41 @@ func step(delta: float) -> void:
 		if _chat_left <= 0.0:
 			_chat_left = _rng.randf_range(9.0, 22.0)
 			if visible:
-				var lines: Array = Life.data()["chat"].get("tavern_talk", [])
+				var lines: Array = Life.data()["chat"].get("minstrel" if plays() else ("stall_serve" if _customer != NO_CELL else "stall_call") if sched.at_stall() else "tavern_talk", [])
 				if not lines.is_empty():
 					Speech.say(self, String(lines[_rng.randi_range(0, lines.size() - 1)]), Color("cfe0ff"), 2.2)
+		if sched.at_stall() or sched.on_stage():
+			_look_left -= delta
+			if _look_left <= 0.0:
+				_look_left = 1.0
+				if not sched.on_duty():  # (closing time)
+					rest(0.0)
+				elif sched.at_stall():
+					_serve()
 	super.step(delta)
 	if not _ghost:
 		sched.cell = cell
+
+
+var _stood_at := 0.0
+var _customer := NO_CELL  # whom a merchant serves: where they stand
+var _look_left := 0.0
+
+
+## A merchant turns to whoever stands before the counter, and looks over the square otherwise.
+func _serve() -> void:
+	var front: Vector2i = Vector2i(sched.routine["stall"]["face"])
+	var was := _customer
+	_customer = NO_CELL
+	for c: Vector2i in sched.routine["stall"]["at"]:
+		var who: Variant = seat_taken.get(c)
+		if who is TownsfolkSchedule and (who as TownsfolkSchedule).cell == c and (who as TownsfolkSchedule).mode == TownsfolkSchedule.Mode.REST:
+			if _customer == NO_CELL or c == was:
+				_customer = c
+	if _customer != was:
+		_facing = HeroSprites.dir_for(_world.map_to_local(_customer if _customer != NO_CELL else front) - _world.map_to_local(_seat))
+		if _customer != NO_CELL:
+			_chat_left = minf(_chat_left, _rng.randf_range(1.0, 3.0))
 
 
 func _on_rest_finished() -> void:
@@ -279,7 +338,11 @@ func _take_rest() -> void:
 		_seat = sched.seat
 		if _seat != cell:
 			position = _world.map_to_local(_seat)  # (slid onto a booth's bench in the wall row; `cell` stays the floor beside it)
-		_sprite.position.y += SIT_DROP
+		if sched.at_stall():
+			var lean: Vector2 = sched.routine["stall"]["lean"]  # (closer to the counter, in cells)
+			position = _world.map_to_local(_seat) + Vector2((lean.x - lean.y) * 32.0, (lean.x + lean.y) * 16.0)
+		else:
+			_sprite.position.y += SIT_DROP
 		_chat_left = _rng.randf_range(2.0, 10.0)
 		queue_redraw()
 	var face: Vector2i = sched.face
@@ -290,10 +353,11 @@ func _take_rest() -> void:
 
 
 func _stand_up() -> void:
-	if _seat != cell:
+	if _seat != cell or sched.routine.has("stall"):
 		position = _world.map_to_local(cell)
 	_seat = NO_CELL
-	_sprite.position.y -= SIT_DROP
+	_customer = NO_CELL
+	_sprite.position.y = _stood_at
 	queue_redraw()
 
 

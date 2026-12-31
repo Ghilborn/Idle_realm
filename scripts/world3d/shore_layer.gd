@@ -136,7 +136,7 @@ func _brooks(from: Vector2i, n: int, sets: Dictionary) -> void:
 				continue
 			if world.generator.roads.is_road(c):
 				continue  # (a ford)
-			_put(sets, t[0], c, place - Vector2(c), from, t[2], t[3].x, t[4], Vector3(1.0, t[3].y / t[3].x, t[3].z / t[3].x), t[5])
+			_put(sets, t[0], c, place - Vector2(c), from, t[2], t[3].x, t[4], Vector3(1.0, t[3].y / t[3].x, t[3].z / t[3].x), t[5], b.sea)
 
 
 ## Stones on the bed, away from the bank: a large one, smaller ones leaning about it, crumbs; now and then the back of the largest is dry.
@@ -205,10 +205,12 @@ const UNDER := """
 
 
 ## `up`: over the ground there; INF: on the water.
-func _put(sets: Dictionary, what: Array, c: Vector2i, off: Vector2, from: Vector2i, turn: float, size: float, up: float, shape := Vector3.ONE, lies := 0.0) -> void:  # lies: how high the land by this water lies, in levels
+func _put(sets: Dictionary, what: Array, c: Vector2i, off: Vector2, from: Vector2i, turn: float, size: float, up: float, shape := Vector3.ONE, lies := 0.0, clear := false) -> void:  # lies: how high the land by this water lies, in levels; clear: one sees down to the bed
 	var place := Vector2(c) + off
 	var y := world.generator.land_level(place) * Iso3D.up_of_px(Heights.level_px())
 	var face := (lies - float(RollingHills.data().water)) * Iso3D.up_of_px(Heights.level_px())
+	if clear and what[0] == "fern" and world.generator.tile_at(c) == WorldGenerator.Tile.SAND:
+		return  # (none grows on a beach)
 	if up == INF:
 		y = face + (0.02 if what[0] != "stone" else -0.20 * size * shape.y)
 	elif view.ground != null and view.ground.kind_drawn(c) != Ground3D.NOTHING:
@@ -217,8 +219,17 @@ func _put(sets: Dictionary, what: Array, c: Vector2i, off: Vector2, from: Vector
 			for o in 4:
 				y = minf(y, view.ground.height_at(place + Vector2(0.5, 0.5) + Vector2.from_angle(o * TAU / 4.0) * 0.42 * size))
 		elif what[0] in ["stone", "pebble"]:  # its back stays dry
-			y = maxf(y, face - 0.22 * size)
+			if clear and face > y + 0.26 * size:  # (one under clear water is a blue blot)
+				return
+			y = y - 0.04 * size if clear else maxf(y, face - 0.22 * size)
 		y += up
+	elif clear:  # (the ground comes later)
+		var brooks := world.generator.ponds.brooks
+		y += up - brooks.dip(place, brooks.round_(Rect2(place, Vector2.ZERO))) * Iso3D.up_of_px(Heights.level_px())
+		if what[0] in ["stone", "pebble"]:
+			if face > y + 0.26 * size:
+				return
+			y -= 0.04 * size
 	if not sets.has(what):
 		sets[what] = []
 	sets[what].append(Transform3D(Basis(Vector3.UP, turn).scaled_local(shape * size), Vector3(place.x - from.x, y, place.y - from.y)))

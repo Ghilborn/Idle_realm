@@ -1,6 +1,6 @@
 # What there is to furnish a building
 
-268 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2489 models: `all.csv`. Pictures: `sheet_*.jpg`.
+268 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2492 models: `all.csv`. Pictures: `sheet_*.jpg`.
 
 **The owner's rule (2026-12-29): a new building takes its pieces from this list first. Make a new model only when nothing here fits; recolour and resize before you make.**
 

@@ -27,6 +27,8 @@ uniform float level_high = 0.8165;  // units of one height level
 uniform vec3 hues[64];  // 16 colours for the stones of each paving
 uniform vec4 spots[32];  // per kind: tint of the patches, how much of them
 uniform sampler2D shoal : filter_linear_mipmap, repeat_enable;  // how much of the land about is water
+uniform sampler2D streams : filter_linear, repeat_enable, hint_default_black;  // Ground3D: how near a great river is, how high the land beside it (levels / 4)
+uniform float thin_turf = 0.0;  // 1 = grass thins out into sand, with no turf's edge (S4-07)
 uniform float water_up = -10.0;  // units: how high clear water stands
 uniform sampler2D sea_foam : filter_linear_mipmap, repeat_enable;  // the lace that a wave leaves on the sand (tools/world3d/sea_textures.py)
 uniform float surf = 0.0;  // 1 = waves run up the beach and back (S5-06)
@@ -44,6 +46,7 @@ const float SAND = 4.0;  // the tile of sand,
 const float DUNES = 5.0;  // and the one of its backs: tools/world3d/ground_tiles.py dunes()
 const float DUNES_WIDE = 24.0;  // units across
 const float HIGH_DUNES = 0.60;
+const int EARTHEN = 3;  // GroundBlend.DIRT
 const vec3 EARTH = vec3(0.070, 0.053, 0.038);
 
 varying vec3 world_pos;
@@ -309,6 +312,7 @@ void fragment() {
 	whose(kerbed ? c : ragged_place(top), kerb, dry, first, second, lead, to);
 	float high = grown(first, second, lead, to);
 	bool turf = high > 0.0;
+	bool on_sand = false;
 	float cut = -1.0;  // the edge of the turf: 0 at its foot, 1 under the blades
 	float shade = 1.0;  // the sun's share on the ground beside it
 	vec3 turf_alb;
@@ -317,6 +321,7 @@ void fragment() {
 	vec2 out_ = vec2(0.0);
 	if (high > -2.0 || !turf) {
 		int k = is_turf(first) ? first : second;
+		bool sandy = thin_turf > 0.5 && look[first].x == SAND;
 		if (high < 1.9 && !kerbed) {
 			whose(ragged_place(foot), kerb, dry, first, second, lead, to);
 			float low = grown(first, second, lead, to);
@@ -325,12 +330,20 @@ void fragment() {
 				blades(k, top, dx, dy, slow.x + fine.r * 0.03, blocky, turf_alb, turf_nr, turf_high);
 				vec2 tuft = texture(noise, c / 4.8 + 0.3).rg - 0.5;
 				float x = high + clamp(high - low, -0.5, 0.5) * turf_high * 4.0;
-				turf = x * 0.22 + turf_high + tuft.r * 0.24 - 0.070 > 0.0;  // blades hang over the edge, and it is bare between them
+				int beside_ = is_turf(first) ? second : first;
+				on_sand = thin_turf > 0.5 && beside_ >= 0 && look[beside_].x == SAND;
+				float sparse = on_sand ? smoothstep(1.5, 0.1, high) * (0.10 + 0.34 * smoothstep(0.30, 0.62, texture(noise, c / 9.0 + 0.7).r)) : 0.0;  // on sand it thins out, blade by blade
+				turf = x * 0.22 + turf_high + tuft.r * 0.24 - 0.070 - sparse > 0.0;  // blades hang over the edge, and it is bare between them
 				turf_alb *= mix(vec3(1.0), vec3(1.14, 1.0, 0.84), smoothstep(0.4, 0.0, high));
 			}
-			if (!turf && low > 0.0) {
+			on_sand = on_sand || sandy;
+			if (!turf && low > 0.0 && on_sand) {  // (bare sand between the last blades)
+				first = is_turf(first) ? (second >= 0 ? second : 10) : first;
+				second = -1;
+				low = -0.02;
+			} else if (!turf && low > 0.0) {
 				cut = clamp(low / max(low - min(high, 0.0), 1e-3), 0.0, 1.0);
-			} else if (!turf && low > -1.5) {
+			} else if (!turf && low > -1.5 && !on_sand) {
 				vec2 way = -w3_sun_dir.xz / max(-w3_sun_dir.y, 0.25) * TURF;
 				shade = 1.0 - smoothstep(-0.08, 0.06, low + dot(to, way) * 0.9);
 			}
@@ -665,6 +678,54 @@ void fragment() {
 			}
 			alb = mix(alb, vec3(0.70, 0.74, 0.74), froth);
 		}
+	}
+	vec2 stream = textureLod(streams, (at.xz + origin) / 256.0, 0.0).rg;
+	if (stream.r > 0.05 && leaf >= 0 && leaf_is_loose(leaf)) {  // the bank of a great river: dark and firm where it has just been, darker still under its water
+		float over = above - stream.g * 4.0 * level_high;
+		float wander = (ragged.r - 0.5) * 0.12 + fine.r * 0.06;
+		float soak = smoothstep(0.10, 0.45, stream.r) * smoothstep(0.200, 0.060, over + wander);
+		float under = smoothstep(0.10, 0.45, stream.r) * smoothstep(0.035, -0.045, over + wander * 0.3);
+		alb = mix(alb, vec3(dot(alb, vec3(0.30, 0.59, 0.11))) * vec3(1.10, 1.0, 0.84), 0.45 * soak);  // (wet sand is brown, not orange)
+		alb *= mix(vec3(1.0), vec3(0.80, 0.79, 0.80), soak) * mix(vec3(1.0), vec3(0.62, 0.66, 0.66), under);
+		wet = max(wet, soak * 0.92);
+		nr.xy *= 1.0 - 0.45 * under;
+	}
+	float sheer = smoothstep(0.80, 0.58, wn.y + (ragged.g - 0.5) * 0.16 + fine.r * 0.10);
+	vec3 px3 = dFdx(world_pos);
+	vec3 py3 = dFdy(world_pos);
+	if (sheer > 0.01 && leaf >= 0 && (is_turf(leaf) || leaf == EARTHEN || leaf_is_loose(leaf))) {  // the side of a step in the land: a picture seen from above would be drawn out into streaks
+		vec2 side = abs(wn.xz) / max(abs(wn.x) + abs(wn.z), 1e-3);
+		vec2 ux = vec2(world_pos.z + origin.y, -world_pos.y);
+		vec2 uz = vec2(world_pos.x + origin.x, -world_pos.y);
+		vec3 bare = vec3(0.0);
+		vec4 bare_nr = vec4(0.0);
+		vec3 moss = vec3(0.0);
+		vec4 moss_nr = vec4(0.0);
+		float up = 0.0;
+		for (int i = 0; i < 2; i++) {
+			vec2 u = i == 0 ? ux : uz;
+			vec2 ex = i == 0 ? vec2(px3.z, -px3.y) : vec2(px3.x, -px3.y);
+			vec2 ey = i == 0 ? vec2(py3.z, -py3.y) : vec2(py3.x, -py3.y);
+			float part = i == 0 ? side.x : side.y;
+			vec3 a;
+			vec4 n;
+			float h;
+			blades(leaf_is_loose(leaf) ? leaf : EARTHEN, u, ex, ey, slow.x + fine.r * 0.03, blocky, a, n, h);
+			bare += a * part;
+			bare_nr += n * part;
+			up -= h * part;
+			blades(7, u, ex, ey, slow.x + fine.r * 0.03, blocky, a, n, h);
+			moss += a * part;
+			moss_nr += n * part;
+			up += h * part;
+		}
+		float green = smoothstep(-0.10, 0.16, (mix(texture(noise, uz / 26.0).r, texture(noise, ux / 26.0).r, side.x) - 0.5) * 1.5 + up * 1.2 + 0.20);
+		green *= float(!leaf_is_loose(leaf));
+		bare = mix(bare, moss * 0.85, green);
+		bare_nr = mix(bare_nr, moss_nr, green);
+		alb = mix(alb, bare, sheer);
+		nr = mix(nr, bare_nr, sheer);
+		grassy *= 1.0 - sheer * (1.0 - green);
 	}
 	if (above < 0.30 && (first == BOG || first == 14 || first == 6)) {  // a swamp's bank: a strip of bare black mud between the moss and the water
 		float strip = smoothstep(0.17, 0.09, above + (ragged.r - 0.5) * 0.12 + fine.g * 0.08);

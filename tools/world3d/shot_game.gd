@@ -23,6 +23,8 @@ func _run() -> void:
 		await process_frame
 	var m := current_scene
 	var hero: Hero = m.hero
+	if str(_o.get("beasts", "1")) == "0":
+		m.spawner.process_mode = Node.PROCESS_MODE_DISABLED
 	await create_timer(float(_o.wait)).timeout
 	hero.set_process(false)  # (stays where it is; its clock stands too)
 	if _o.has("room"):  # (of the crypt he stands in: the middle of its rooms, "boss" or numbers)
@@ -149,6 +151,8 @@ func _shoot(m: Node, hero: Hero, path: String, hour: String) -> void:
 		for l: Node in view.layers:
 			if l is AmbientLife:
 				print("SHOT LIFE %d triangles %d draws %d people %d birds %s at %s, leaves %d, moths %d" % [i, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), view.find_children("crowd_*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool: return (n as Node3D).is_visible_in_tree()).size(), l.flock, l._birds.position, l._leaves.multimesh.visible_instance_count, l._moths.multimesh.visible_instance_count])
+	if _o.has("film"):
+		await _film(hero, view, path.get_basename())
 	if str(_o.get("parts", "0")) == "1":
 		var parts := {}
 		for l: Node in view.layers:
@@ -275,3 +279,57 @@ func _dearest(view: Node, title: String) -> void:
 	list.sort()
 	list.reverse()
 	print("SHOT DEAREST %s [triangles, times, what] %s" % [title, list.slice(0, 25)])
+
+
+class Still:
+	extends WorldLayer3D
+	var cam: Camera3D
+	var stands: Transform3D
+	func step(_delta: float) -> void:
+		cam.global_transform = stands
+
+
+## --film=160: so many pictures one after the other as OUT_f000.jpg..., for a moving picture at true speed. Start the game with --fixed-fps F (SHOT_FPS=F for
+## shot_game.sh): then every drawn frame is one Fth of a second of the game, however slow the machine. The camera stands still. --from=-7,9 --to=7,-9: he walks
+## from there to there meanwhile (cells from where the camera looks), and stays off the picture before and after if these lie outside.
+func _film(hero: Hero, view: World3DView, name: String) -> void:
+	var step := 1.0 / float(_o.get("fps", "20"))
+	var cam := view.rig.camera
+	var stands := cam.global_transform
+	var mid := hero.cell
+	for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+		print("SHOT CELL %s at %s" % [mid + k, cam.unproject_position(view.place_of(hero) + Vector3(k.x, 0.0, k.y))])
+	var body: Actor3D = null
+	for l: Node in view.layers:
+		if l is ActorLayer:
+			body = (l as ActorLayer).bodies[hero]
+	if _o.has("from"):
+		hero.teleport(mid + Vector2i(int(str(_o.from).get_slice(",", 0)), int(str(_o.from).get_slice(",", 1))))
+		var at := hero.cell
+		var path: Array[Vector2i] = []
+		for leg in str(_o.to).split("/"):
+			var to := mid + Vector2i(int(leg.get_slice(",", 0)), int(leg.get_slice(",", 1)))
+			while at != to:
+				at += (to - at).sign()
+				path.append(at)
+		hero.follow(path)
+	view.set_process(false)
+	var still := Still.new()  # (before the layers look what is in the picture)
+	still.cam = cam
+	still.stands = stands
+	view.layers.push_front(still)
+	var player: AnimationPlayer = body.body._anim_player
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for i in int(_o.film):
+		if hero._path.size() > 0:
+			hero._walk(step)
+		view._step(step)
+		player.advance(step)
+		cam.global_transform = stands
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg(name + "_f%03d.jpg" % i, 0.96)
+		if i % 10 == 0:
+			print("SHOT FILM %d hero %s on the picture at %s" % [i, hero.cell, cam.unproject_position(view.place_of(hero))])
+	view.layers.erase(still)
+	still.free()
+	view.set_process(true)

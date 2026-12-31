@@ -134,7 +134,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
 | [+] | S4-05 | The forest floor **ready** | M | S4-03 | - | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
 | [+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes') |
-| [~+] | S4-07 | Water | L | S3-35 | countryside | LEFT: rivers that reach the sea (none does), lakes. In: rivers with waterfalls out of hills and mountains (--brooks=0 = off), ponds and the open sea |
+| [~+] | S4-07 | Water | L | S3-35 | countryside | LEFT: wide rivers that reach the sea (approved but for one mouth; crossed at shallows only), livelier ripples round the hero, lakes |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
 | [+] | S4-10 | Light and life in the wild **ready** | M | S4-03, S4-04 | - | LEFT: by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off) |
@@ -225,7 +225,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-037 | Final light: `tavern_gable` (Gable tavern) | S | - | buildings | done, commit fc12b7a4: light picture 31/33% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-038 | Final light: `tavern_garden` (Garden tavern) | S | - | buildings2 | done, commit 940e988c: light picture 34/34% in use; pictures of the game looked at by day and night; gate as a |
 | [x] | S6-039 | Final light: `villa_terrace` (Terrace villa) | S | - | buildings | done, commit 940e988c: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; |
-| [~] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | buildings | Bakes since 12:24 on the owner's PC |
+| [~] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | buildings | Merged tree, tests of the 3D world: 66 passed before they were stopped on the owner's word. 2 failed: the kit tavern opens like a set (known), and homes show who lives in them (world 9 has 5 kinds of household; most home |
 | [ ] | S6-041 | Final light: `barn_porch` (barn porch) **ready** | S | - | - |  |
 | [ ] | S6-042 | Final light: `stables_yard` (Stables) **ready** | S | - | - |  |
 | [ ] | S6-043 | Final light: `castle_court` (Castle, court) **ready** | S | - | - |  |

@@ -78,6 +78,8 @@ var _side_slots := {}  # places of the window that hold a kerb
 var _map_image: Image
 var _wet := PackedByteArray()  # 255 where clear water lies: its smaller copies (mipmaps) say how far the shore is
 var _wet_texture: ImageTexture
+var _damp := PackedByteArray()  # two to a cell: how near a great river's water is (255: in it, 0: three cells off), how high the land beside it lies (levels / 4)
+var _damp_texture: ImageTexture
 var _high_image: Image
 var _map_texture: ImageTexture
 var _high_texture: ImageTexture
@@ -125,7 +127,12 @@ func _init() -> void:
 	_wet.resize(N * N)
 	_wet_texture = ImageTexture.create_from_image(_wet_image())
 	material.set_shader_parameter("shoal", _wet_texture)
+	if LandBrooks.to_sea():
+		_damp.resize(N * N * 2)
+		_damp_texture = ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RG8, _damp))
+		material.set_shader_parameter("streams", _damp_texture)
 	material.set_shader_parameter("water_up", -float(RollingHills.data().water) * _level_high)
+	material.set_shader_parameter("thin_turf", float(LandBrooks.to_sea()))
 	material.set_shader_parameter("surf", 1.0 if Water3D.surf() else 0.0)
 	_side.resize(N * N * 8)
 	_side_image = Image.create_from_data(N * 2, N * 2, false, Image.FORMAT_RG8, _side)
@@ -839,10 +846,19 @@ func _rim_level(chunk: Vector2i) -> bool:
 	return true
 
 
+func _great_rivers(corner: Vector2i) -> Array:
+	var ponds := world.generator.ponds if world != null else null
+	if ponds == null or ponds.brooks == null or absi(corner.x) > 45000:
+		return []
+	return ponds.brooks.round_(Rect2(Vector2(corner), Vector2.ONE * CHUNK).grow(5.0)).filter(func(b: LandBrooks.Brook) -> bool: return b.sea)
+
+
 func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
 	var from: int = job.x
 	var any: bool = job.any
 	var y := corner.y + row
+	if from == 0 and row == 0 and _damp_texture != null:
+		job["great"] = _great_rivers(corner)
 	if from == 0 and any:  # what the walls in the five rows round this one keep off
 		var solid: PackedFloat32Array = job.solid
 		var sum := PackedFloat32Array()
@@ -863,6 +879,16 @@ func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
 		var i := _index(cell)
 		_map[i] = _kind_at.call(cell)
 		_wet[i / 4] = 255 if _map[i] == GroundBlend.WATER else 0
+		if _damp_texture != null:
+			var near := 0.0
+			var land := 0.0
+			for b: LandBrooks.Brook in job.great:
+				var f := b.field(Vector2(cell), 5.0)
+				if f.x < 5.0:
+					near = maxf(near, 1.0 - maxf(f.x, 0.0) / 3.0)
+					land = LandBrooks.Brook.along(b.land, f.y)
+			_damp[i / 2] = int(near * 255.0)
+			_damp[i / 2 + 1] = int(clampf(land * 0.25, 0.0, 1.0) * 255.0)
 		var dark := 0.0
 		var street := 0.0
 		if any:
@@ -938,6 +964,8 @@ func _raise(corner: Vector2i, row: int) -> void:
 					own_shape = minf(own_shape, dune[i] - ponds.brooks.dip(place - Vector2(0.5, 0.5), brooks))
 				if any_sea:
 					own_shape = _shore(place, dune[i], own_shape)
+					if not brooks.is_empty():  # (a river cuts its bed through the beach)
+						own_shape = minf(own_shape, -ponds.brooks.dip(place - Vector2(0.5, 0.5), brooks))
 				if own_shape != 0.0 and not built.is_empty():
 					own_shape *= _off_buildings(place, built)
 				_high[h + k.y * N * 2 + k.x] += float(land_at.call(place)) + own_shape
@@ -1073,6 +1101,8 @@ func _send() -> void:
 		_map_image.set_data(N, N, false, Image.FORMAT_RGBA8, _map)
 		_map_texture.update(_map_image)
 		_wet_texture.update(_wet_image())
+		if _damp_texture != null:
+			_damp_texture.update(Image.create_from_data(N, N, false, Image.FORMAT_RG8, _damp))
 	if _side_new:
 		_side_image.set_data(N * 2, N * 2, false, Image.FORMAT_RG8, _side)
 		_side_texture.update(_side_image)
@@ -1180,6 +1210,8 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		WorldGenerator.Tile.VOID:
 			return NOTHING
 		WorldGenerator.Tile.SAND:
+			if gen.ponds != null and gen.ponds.brooks != null and gen.ponds.brooks.is_sandy(cell):
+				return GroundBlend.SAND  # (where a river runs out over the beach)
 			return _bare(gen, cell, biome)
 		WorldGenerator.Tile.ROCK:
 			if Mountains3D.wanted() and view != null and biome != WorldGenerator.Biome.DESERT and not view.mountains.is_steep(cell):

@@ -104,7 +104,7 @@ void fragment() {
 		}
 		meet = other == 0 ? 1.0 : smoothstep(-0.45, 0.45, both);
 		if (rivers > 0.0 && only == 1) {
-			meet *= mix(1.0, smoothstep(0.38, 0.74, most), still);
+			meet *= mix(rivers > 1.5 ? smoothstep(0.38, 0.86, most) : 1.0, smoothstep(0.38, 0.74, most), still);
 		}
 		if (mine == 0 || meet < 0.01) {
 			discard;

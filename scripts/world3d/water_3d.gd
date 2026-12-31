@@ -53,7 +53,7 @@ func setup(the_view: World3DView) -> void:
 				m.set_shader_parameter("sea_foam", load(SEA % "foam"))
 				if ground != null:
 					ground.material.set_shader_parameter("sea_foam", load(SEA % "foam"))
-			m.set_shader_parameter("rivers", 1.0 if LandBrooks.wanted() else 0.0)
+			m.set_shader_parameter("rivers", 0.0 if not LandBrooks.wanted() else (2.0 if LandBrooks.to_sea() else 1.0))
 			for k: String in POND:
 				m.set_shader_parameter("pond_" + k, POND[k])
 			if ShoreLayer.wanted():

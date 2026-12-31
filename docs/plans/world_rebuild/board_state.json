@@ -4657,7 +4657,7 @@
   ]
  },
  "S6-053": {
-  "state": "claimed",
+  "state": "done",
   "by": "buildings",
   "since": "2026-12-31 14:31",
   "log": [
@@ -4668,6 +4668,10 @@
    [
     "2026-12-31 14:45",
     "Baked by buildings in 14 min, light picture 37% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 14:50",
+    "done, commit 03e7122b: light picture 37% in use, 14 min; gate and 14 building tests passed. Looked: all rooms, furniture and lamps as in the approved pictures, by day and at night; no specks, no dark patches; castles darker outside at night, as the others"
    ]
   ]
  },

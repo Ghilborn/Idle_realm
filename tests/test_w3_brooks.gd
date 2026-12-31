@@ -16,7 +16,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func cases() -> Array:
-	return [["world3d: rivers run downhill into the ponds and cut nobody off", rivers]]
+	return [["world3d: rivers run downhill into the ponds and cut nobody off", rivers], ["world3d: a river that reaches the sea cuts nobody off", mouths]]
 
 
 func _world() -> WorldGenerator:
@@ -88,6 +88,46 @@ func rivers() -> void:
 	_check(seen >= 5 and falls >= 2 and springs >= 1, "only %d rivers, %d falls, %d out of a mountain" % [seen, falls, springs])
 	LandPonds.on = before[0]
 	LandBrooks.on = before[1]
+
+
+## Those that reach the sea (a sample, --mouths=1): from the sea up over a beach, never uphill, no walker cut off, no tile taken but grass, trees and sand.
+func mouths() -> void:
+	var before := [LandPonds.on, LandBrooks.on, LandBrooks._sea]
+	LandPonds.on = 1
+	LandBrooks.on = 1
+	LandBrooks._sea = 0
+	var bare := _world()
+	LandBrooks._sea = 1
+	var gen := _world()
+	var seen := 0
+	for b in gen.ponds.brooks.round_(Rect2(-200, -260, 60, 110)):
+		if not b.sea:
+			continue
+		seen += 1
+		_check(gen.is_ocean(Vector2i(b.path[0].round())), "the river to the sea ends on land, at %s" % b.path[0])
+		for i in b.path.size() - 1:
+			_check(b.land[i + 1] >= b.land[i] - 0.0001, "the river to the sea runs uphill at %d" % i)
+		var around := Rect2i(b.box).grow(6)
+		var free := {}
+		var old := {}
+		for y in range(around.position.y, around.end.y):
+			for x in range(around.position.x, around.end.x):
+				var c := Vector2i(x, y)
+				if gen.is_walkable(c):
+					free[c] = true
+				if bare.is_walkable(c):
+					old[c] = true
+				if gen.tile_at(c) != bare.tile_at(c):
+					_check(bare.tile_at(c) in [WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE, WorldGenerator.Tile.SAND, WorldGenerator.Tile.OUTCROP], "the river to the sea took tile %d at %s" % [bare.tile_at(c), c])
+		var start: Vector2i = free.keys().filter(func(c: Vector2i) -> bool: return old.has(c))[0]
+		var was := _reach(old, start)
+		var been := _reach(free, start)
+		var lost := was.keys().filter(func(c: Vector2i) -> bool: return not been.has(c) and gen.ponds.brooks.at(c) != 1)
+		_check(lost.size() <= 3, "the river to the sea cuts off %d cells: %s" % [lost.size(), lost.slice(0, 3)])
+	_check(seen >= 1, "no river reaches the sea there")
+	LandPonds.on = before[0]
+	LandBrooks.on = before[1]
+	LandBrooks._sea = before[2]
 
 
 func _reach(free: Dictionary, from: Vector2i) -> Dictionary:

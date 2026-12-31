@@ -92,6 +92,7 @@ static func stuff(leafy: bool) -> Material:
 		return _slack
 	if _wet == null:
 		_wet = PieceLayer.skin("models_strand")
+		(_wet as ShaderMaterial).set_shader_parameter("rainy", 0.30)  # (a wet stone is darker, not white: as RockLayer has it)
 	return _wet
 
 
@@ -116,6 +117,8 @@ func _cell(c: Vector2i, from: Vector2i, job: Dictionary) -> void:
 	var gen := world.generator
 	var tile := gen.tile_at(c)
 	if tile != WorldGenerator.Tile.SAND and tile != WorldGenerator.Tile.WATER or gen.biome_at(c) == WorldGenerator.Biome.SWAMP:
+		return
+	if LandBrooks.to_sea() and gen.ponds != null and gen.ponds.brooks != null and gen.ponds.brooks.at(c) == 1:  # (a river washes it clean)
 		return
 	var r := gen.cell_random(c, 181)
 	var size := gen.cell_random(c, 182)

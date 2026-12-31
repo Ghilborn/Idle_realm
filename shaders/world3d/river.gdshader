@@ -1,6 +1,6 @@
 shader_type spatial;
 // Running water (RiverLayer): a sheet along the river that lies over its bed. UV: how far to the side of its middle (1 = its edge), how far
-// up from its end, in cells; UV2: how wide the half of it is; COLOR: r foam, g how near the lip of a fall, b how much of it is there at all; TANGENT: the way it runs. Its falls: fall.gdshader.
+// up from its end, in cells; UV2: how wide the half of it is, and how near the sea; COLOR: r foam, g how near the lip of a fall, b how much of it is there at all; TANGENT: the way it runs. Its falls: fall.gdshader.
 render_mode ambient_light_disabled, blend_mix, depth_draw_never, cull_disabled;
 global uniform vec3 w3_sky;
 global uniform vec3 w3_sun;
@@ -76,6 +76,12 @@ void fragment() {
 	vec3 off = reflect(-TO_CAMERA, m);
 	float hid = 1.0 - exp(-max(deep, 0.0) * 3.0);
 	vec3 col = mix(vec3(0.050, 0.120, 0.098), vec3(0.010, 0.052, 0.058), hid) * (w3_sky * 1.3 + w3_sun * 0.42);
+	if (UV2.y > 0.0) {  // where it runs into the sea it takes on the sea's clear green (water.gdshader)
+		float t = 1.0 - exp(-deep * 2.2);
+		vec3 sea = mix(vec3(0.052, 0.300, 0.262), vec3(0.014, 0.148, 0.182), smoothstep(0.10, 0.62, t)) * (w3_sky * 1.3 + w3_sun * 0.42);
+		col = mix(col, sea, UV2.y);
+		hid = mix(hid, t, UV2.y);
+	}
 	float fres = 0.03 + 0.50 * pow(1.0 - clamp(dot(m, TO_CAMERA), 0.0, 1.0), 2.4);
 	col += w3_sky * vec3(0.88, 1.02, 1.12) * fres * (0.35 + 1.0 * smoothstep(0.35, 0.95, off.y));
 	col += w3_sun * pow(max(dot(off, normalize(-w3_sun_dir + vec3(0.0, 0.3, 0.0))), 0.0), 90.0) * 0.45;
@@ -90,13 +96,13 @@ void fragment() {
 	col = mix(col, vec3(0.055, 0.210, 0.205) * (w3_sky * 1.4 + w3_sun * 0.5), churn * 0.65);  // (air in the water makes it pale and green)
 	float net = 0.75 * texture(sea_foam, vec2(q.x * 0.32, (q.y + go * 0.3) * 0.21)).r;
 	col += w3_sun * vec3(0.11, 0.12, 0.08) * net * exp(-hid * 2.4) * smoothstep(0.02, 0.10, deep);
-	float alpha = clamp(max(mix(0.14, 0.84, hid) + fres * 0.30, max(white, crest * 0.6)), 0.0, 1.0) * smoothstep(0.0, 0.03, deep);
+	float alpha = clamp(max(mix(0.14 + 0.12 * UV2.y, 0.84, hid) + fres * 0.30, max(white, crest * 0.6)), 0.0, 1.0) * smoothstep(0.0, mix(0.03, 0.16, UV2.y), deep);
 	col = mix(col, vec3(0.62, 0.68, 0.68) * light + lamp * 0.5, clamp(white + crest * 0.6, 0.0, 1.0));
 	// beside it the stones are wet
-	float damp = smoothstep(-0.11, -0.01, deep) * step(deep, 0.0) * step(0.8, abs(UV.x));
+	float damp = smoothstep(mix(-0.11, -0.34, UV2.y), mix(-0.01, 0.02, UV2.y), deep) * step(deep, 0.0) * step(mix(0.8, 0.3, UV2.y), abs(UV.x));
 	if (deep <= 0.0) {
 		col = vec3(0.0);
-		alpha = damp * 0.42;
+		alpha = damp * mix(0.42, 0.50, UV2.y);
 	}
 	ALBEDO = vec3(0.0);
 	EMISSION = col;

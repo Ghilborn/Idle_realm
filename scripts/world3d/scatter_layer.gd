@@ -111,6 +111,8 @@ func _cell(c: Vector2i, from: Vector2i, sets: Dictionary) -> void:
 			return
 		if gen.biome_at(c) != WorldGenerator.Biome.MEADOW:
 			return
+		if LandBrooks.to_sea() and gen.ponds != null and gen.ponds.brooks != null and gen.ponds.brooks.at(c) > 0:  # (a river washes it clean)
+			return
 		var square := gen.cell_random(Vector2i((Vector2(c) / 5.0).floor()), 107)
 		if square < 0.26 and r < 0.15:  # dune grass stands in clumps
 			_put(sets, ["dune", int(size * 99.0) % 3], Transform3D(turn.scaled(Vector3.ONE * lerpf(0.65, 1.15, size)), at - Vector3(0, 0.03, 0)))

@@ -127,8 +127,8 @@ static func sheet(b: LandBrooks.Brook, first: Vector2) -> ArrayMesh:
 		for x: float in ACROSS:
 			var q: Vector2 = p + Vector2(-way.y, way.x) * x * reach
 			st.set_uv(Vector2(x * reach / half, at))
-			st.set_uv2(Vector2(half, 0.0))
-			st.set_color(Color(row[2], smoothstep(2.6, 0.9, at - lip) if b.fall >= 0 and at > lip else 0.0, row[3] * (0.0 if b.rock and at > last - 6.0 and absf(x) > 0.9 else 1.0)))
+			st.set_uv2(Vector2(half, smoothstep(27.0, 12.0, at) if b.sea else 0.0))
+			st.set_color(Color(row[2], smoothstep(2.6, 0.9, at - lip) if b.fall >= 0 and at > lip else 0.0, row[3] * (0.0 if absf(x) > 0.9 and (b.rock and at > last - 6.0 or b.sea and at < 9.0) else 1.0)))
 			st.set_normal(Vector3.UP)
 			st.set_tangent(Plane(Vector3(-way.x, 0.0, -way.y), 1.0))
 			st.add_vertex(Vector3(q.x - first.x, row[1], q.y - first.y))

@@ -93,6 +93,7 @@ class Brook:
 	var fall := -1  # it leaps down from point fall + 1 to point fall (-1: nowhere)
 	var falls: Array[Fall] = []  # that one, and the one it springs from
 	var rock := false  # it comes out of a mountain
+	var sea := false  # it runs over a beach into the sea
 	var up := Vector2.ZERO  # the way into that
 
 	## [how far off the edge of its water a place lies (in it: less than 0), how far up from the pond, how far to the side of its middle (its right looking up: more than 0), how wide the half of it is there]
@@ -137,6 +138,16 @@ var _lock := Mutex.new()
 var _laying := Mutex.new()
 var _open := {}  # while one is laid: cell -> what stands there
 var _hills: RollingHills  # the land as it would be without rivers
+
+
+## Do some of them reach the sea? A sample for the owner: only with --mouths=1.
+static var _sea := -1
+
+
+static func to_sea() -> bool:
+	if _sea < 0:
+		_sea = int("--mouths=1" in OS.get_cmdline_user_args())
+	return _sea == 1
 
 
 static func wanted() -> bool:
@@ -253,8 +264,26 @@ func dip(p: Vector2, some: Array[Brook]) -> float:
 		var bed := maxf(lerpf(0.60, DEEP, riffle), 1.05 * pool) * (1.0 if b.rock else smoothstep(-0.3, 2.5, b.path.size() - 1.0 - f.y + maxf(0.0, -f.x)))
 		bed = maxf(bed, 1.20 * shelf)
 		bed = lerpf(bed, 0.55, minf(1.0, Brook.along(b.ford, f.y) * 1.5))
+		if b.sea:  # over the beach its bed is wide and flat, and a bank of sand parts it
+			bed = lerpf(bed, 0.70, smoothstep(18.0, 11.0, f.y))
+			var bar := Vector2((f.y - 7.6 - 3.0 * b.dice) / 2.7, (f.z - 1.1 + 2.2 * b.dice + 0.25 * sin(f.y * 1.3)) / 0.85)
+			bed *= 1.0 - 0.72 * exp(-bar.length_squared())
+			out = maxf(out, bed * (1.0 - smoothstep(lerpf(-1.0, -1.9, smoothstep(16.0, 9.0, f.y)), 1.25, f.x)))
+			continue
 		out = maxf(out, bed * (1.0 - smoothstep(-1.0, 1.25, f.x)))
 	return out
+
+
+## Near the sea its bed and its banks are sand: does this cell lie there?
+func is_sandy(c: Vector2i) -> bool:
+	if not to_sea():
+		return false
+	for b in round_(Rect2(Vector2(c), Vector2.ZERO)):
+		if b.sea:
+			var f := b.field(Vector2(c))
+			if f.x < BANK and f.y < 25.0:
+				return true
+	return false
 
 
 func cells_in(square: Vector2i) -> Dictionary:
@@ -298,6 +327,8 @@ func brook_of(square: Vector2i) -> Brook:
 		return null
 	_laying.lock()
 	var p := ponds.pond_of(square)
+	if p == null and to_sea():
+		p = _mouth(gen, square)
 	var out: Brook = null
 	if p != null:
 		var others: Array[Brook] = []  # those from mountains near by go before all else
@@ -341,6 +372,35 @@ static func _meet(a: Brook, b: Brook) -> bool:
 		if b.field(a.path[i], 9.0).x < 7.5:
 			return true
 	return false
+
+
+## A place in the sea before a green coast where a river could end, in a square without a pond, or null.
+static func _mouth(gen: WorldGenerator, square: Vector2i) -> LandPonds.Pond:
+	if gen.continent == null or absi(square.x) * LandPonds.SQUARE > 44000:
+		return null
+	for i in 60:
+		var c := square * LandPonds.SQUARE + Vector2i(int(gen.cell_random(square, 4200 + i) * LandPonds.SQUARE), int(gen.cell_random(square, 4300 + i) * LandPonds.SQUARE))
+		if not gen.is_ocean(c):
+			continue
+		for k in 8:
+			var way := Vector2.from_angle(k * TAU / 8.0)
+			for far in range(3, 13):
+				var q := Vector2i((Vector2(c) + way * far).round())
+				if gen.is_ocean(q):
+					continue
+				var land := 0  # so many cells of beach
+				while land < 11 and gen.natural_tile(Vector2i((Vector2(q) + way * land).round())) == WorldGenerator.Tile.SAND:
+					land += 1
+				if land < 9 and LandPonds._free(gen, Vector2i((Vector2(q) + way * (land + 5.0)).round())) and LandPonds._free(gen, Vector2i((Vector2(q) + way * (land + 10.0)).round())):
+					var p := LandPonds.Pond.new()
+					p.at = Vector2i((Vector2(q) - way * 3.0).round())
+					p.wide = land + 9.0  # (to where no sand is near any more)
+					p.turn = way.angle()
+					p.dice = 0.0
+					p.sea = true
+					return p
+				break
+	return null
 
 
 ## The river that comes down to the pond of a square from a mountain, whatever else runs there, or null.
@@ -412,7 +472,10 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 	var way := (gen.cell_random(square, 1120) + i * 0.382) * TAU if to == Vector2.INF else (to - Vector2(p.at)).angle()
 	var b := Brook.new()
 	b.dice = dice
-	var at_ := Vector2(p.at) + Vector2.from_angle(way) * p.wide * 0.45
+	if p.sea:  # straight up the beach
+		way = p.turn + (dice - 0.5) * 0.5
+	b.sea = p.sea
+	var at_ := Vector2(p.at) + Vector2.from_angle(way) * (0.0 if p.sea else p.wide * 0.45)
 	var high := PackedFloat32Array()
 	var top := 0.0
 	var wade := 0  # so many points a road has lain in its way
@@ -420,7 +483,7 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 		var turn := way + (0.70 * sin(s * 0.23 + dice * 90.0) + 0.35 * sin(s * 0.41 + dice * 210.0)) * smoothstep(0.0, 9.0, s)
 		var w := maxf(1.50 - 0.012 * s, 0.72) + 0.16 * sin(s * 0.55 + dice * 33.0)
 		var inside := p.depth(Vector2i(at_.round())) > -2.0
-		if inside and s > 12 or at_.distance_to(p.at) > OUT:
+		if inside and s > (p.wide + 6.0 if p.sea else 12.0) or at_.distance_to(p.at) > OUT:
 			break
 		var back := false  # it has turned back to where it runs lower already: the land between could only be a wall
 		for k in s - LOOP:
@@ -443,15 +506,25 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 			break
 		top = maxf(top, h)
 		b.path.append(at_)
-		b.half.append(w)
+		b.half.append(w + (2.3 * smoothstep(p.wide + 6.0, 4.0, s) if p.sea else 0.0))  # (it spreads over the beach)
 		b.ford.append(float(road))
 		wade = wade if road else 0
 		high.append(h)
-		at_ += Vector2.from_angle(turn)
+		var next := at_ + Vector2.from_angle(turn)
+		if p.sea and p.depth(Vector2i(next.round())) <= -2.0:  # (it finds its way round what stands before it)
+			for off: float in [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]:
+				var q := at_ + Vector2.from_angle(turn + off)
+				if _free(gen, ponds, p, q + Vector2.from_angle(turn + off) * 2.0, w + FREE):
+					next = q
+					way += off * 0.6
+					break
+		at_ = next
 		# it is followed up the way the land climbs
 		var up := Vector2(_hills.slope(at_ + Vector2(2.5, 0.0)) - _hills.slope(at_ - Vector2(2.5, 0.0)), _hills.slope(at_ + Vector2(0.0, 2.5)) - _hills.slope(at_ - Vector2(0.0, 2.5)))
 		if gen.mountains != null:
 			up += Vector2(gen.mountains.field(at_.x + 3.0, at_.y) - gen.mountains.field(at_.x - 3.0, at_.y), gen.mountains.field(at_.x, at_.y + 3.0) - gen.mountains.field(at_.x, at_.y - 3.0)) * 4.0
+		if p.sea and s > 5:  # (far hills draw it too)
+			up += Vector2(_hills.slope(at_ + Vector2(9.0, 0.0)) - _hills.slope(at_ - Vector2(9.0, 0.0)), _hills.slope(at_ + Vector2(0.0, 9.0)) - _hills.slope(at_ - Vector2(0.0, 9.0))) * 0.5
 		if to != Vector2.INF:
 			way += clampf(angle_difference(way, (to - at_).angle()), -0.12, 0.12)
 		elif up.length() > 0.02 and s > 5:
@@ -613,10 +686,10 @@ func _free(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, at_: Vector
 			if Vector2(c).distance_squared_to(at_) > far * far:
 				continue
 			var is_: Variant = _open.get(c)
-			if is_ == null:  # 0 taken, 1 a road, 2 open (each cell is looked at many times over)
-				is_ = 2 if LandPonds._free(gen, c) else (1 if LandPonds._free(gen, c, true) else 0)
+			if is_ == null:  # 0 taken, 1 a road, 2 open, 3 the sand of a beach (each cell is looked at many times over)
+				is_ = 2 if LandPonds._free(gen, c) else (1 if LandPonds._free(gen, c, true) else (3 if LandPonds._free(gen, c, false, true) else 0))
 				_open[c] = is_
-			if is_ == 0 or is_ == 1 and not roads:
+			if is_ == 0 or is_ == 1 and not roads or is_ == 3 and not p.sea:
 				return false
 	var near := Vector2(p.at).distance_squared_to(at_)  # each keeps to the land of its own pond, so no two rivers meet; one from a mountain up to the very border
 	var square := Vector2i((at_ / LandPonds.SQUARE).floor())

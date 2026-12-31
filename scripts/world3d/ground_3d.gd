@@ -938,6 +938,8 @@ func _raise(corner: Vector2i, row: int) -> void:
 					own_shape = minf(own_shape, dune[i] - ponds.brooks.dip(place - Vector2(0.5, 0.5), brooks))
 				if any_sea:
 					own_shape = _shore(place, dune[i], own_shape)
+					if not brooks.is_empty():  # (a river cuts its bed through the beach)
+						own_shape = minf(own_shape, -ponds.brooks.dip(place - Vector2(0.5, 0.5), brooks))
 				if own_shape != 0.0 and not built.is_empty():
 					own_shape *= _off_buildings(place, built)
 				_high[h + k.y * N * 2 + k.x] += float(land_at.call(place)) + own_shape
@@ -1180,6 +1182,8 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		WorldGenerator.Tile.VOID:
 			return NOTHING
 		WorldGenerator.Tile.SAND:
+			if gen.ponds != null and gen.ponds.brooks != null and gen.ponds.brooks.is_sandy(cell):
+				return GroundBlend.SAND  # (where a river runs out over the beach)
 			return _bare(gen, cell, biome)
 		WorldGenerator.Tile.ROCK:
 			if Mountains3D.wanted() and view != null and biome != WorldGenerator.Biome.DESERT and not view.mountains.is_steep(cell):

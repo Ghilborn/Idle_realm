@@ -22,12 +22,15 @@ class Pond:
 	var turn := 0.0
 	var thin := 1.0
 	var dice := 0.0
+	var sea := false  # no pond: a place in the sea before a beach, where a river ends (LandBrooks)
 
 	## How far a cell lies inside the water's edge (less than 0: outside).
 	func depth(c: Vector2i) -> float:
 		var d := Vector2(c - at)
 		if d == Vector2.ZERO:
 			return wide
+		if sea:
+			return wide - d.length()
 		var q := d.rotated(turn)
 		q.y /= thin
 		var a := q.angle()
@@ -80,6 +83,8 @@ func tile(c: Vector2i, t: int) -> int:
 		if here > 0:
 			if here == 1 and brooks.is_cliff(c):
 				return WorldGenerator.Tile.GRASS  # (hills make a ledge of it)
+			if brooks.is_sandy(c):
+				return WorldGenerator.Tile.SAND
 			return WorldGenerator.Tile.MARSH if here == 1 else WorldGenerator.Tile.GRASS
 		if t == WorldGenerator.Tile.TREE:
 			for k in range(1, LandBrooks.VIEW + 1):
@@ -151,9 +156,10 @@ func _fits(gen: WorldGenerator, p: Pond) -> bool:
 
 
 ## Is this cell of the open country bare of towns, places, roads, quarries and waystones, with only grass or trees on it?
-static func _free(gen: WorldGenerator, c: Vector2i, roads := false) -> bool:  # roads: these may lie there
+static func _free(gen: WorldGenerator, c: Vector2i, roads := false, sand := false) -> bool:  # roads: these may lie there; sand: a beach may
 	if gen.biome_at(c) != WorldGenerator.Biome.MEADOW or RollingHills._in_place(gen, c) or gen.town != null and gen.town.clearing.grow(6).has_point(c):
 		return false
-	if gen.natural_tile(c) not in [WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE]:
+	var t := gen.natural_tile(c)
+	if t not in [WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE] and not (sand and t == WorldGenerator.Tile.SAND):
 		return false
 	return not gen.town.contains(c) and gen.waystones.at(c).is_empty() and gen.pois.poi_at(c).is_empty() and (roads or not gen.roads.is_road(c)) and gen.quarry_at(c).is_empty()

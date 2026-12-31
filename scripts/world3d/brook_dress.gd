@@ -12,7 +12,7 @@ static func things(b: LandBrooks.Brook) -> Array:
 	rng.seed = int(b.dice * 1e9)
 	var out := []
 	var long := b.path.size() - 1.0
-	var from := 6.0  # (the pond has its own stones)
+	var from := 13.0 if b.sea else 6.0  # (the pond has its own stones, a beach none)
 	var s := from
 	while s < long:
 		var heap := 0.5 + 0.5 * sin(s * 0.83 + b.dice * 70.0) * sin(s * 0.31 + b.dice * 20.0)  # here they lie thick, there hardly any
@@ -26,7 +26,7 @@ static func things(b: LandBrooks.Brook) -> Array:
 		if rng.randf() < 0.20:  # one in the bed
 			_stone(out, rng, _place(b, s, 1.0, rng.randf_range(-1.6, -0.5)), rng.randf_range(0.28, 0.72))
 		s += 0.42
-	for at: float in ([0.42] if long < 30.0 else [0.34, 0.72]):  # stepping stones
+	for at: float in ([] if b.sea else [0.42] if long < 30.0 else [0.34, 0.72]):  # stepping stones
 		var mid := lerpf(from, long, at)
 		var w := _half(b, mid)
 		var x := -w - 0.25

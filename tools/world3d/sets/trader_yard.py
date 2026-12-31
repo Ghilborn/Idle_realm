@@ -233,7 +233,7 @@ def yard(S):
 
 def make(plan, preview):
     S = Set('trader_yard', W, D, 1, seed=43, storey=H, height=8.6, types=['trader_yard'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [7.35, 1.45, 2.35], [7.0, .8, 6.0]
     S.solid = [list(r) for r in ('###############', '#.............#', '#.........#...#', '#.........#...#', '#.........#####', '#.............#', '#...###########') + ('#...#          ',) * 5 + ('#####          ',)]
     S.set_door(9, 0, (9, 1)) if B.BACK else S.set_door(2, 12, (2, 11))

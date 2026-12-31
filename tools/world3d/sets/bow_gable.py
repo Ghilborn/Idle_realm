@@ -129,7 +129,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('bow_gable', W, D, 2, seed=71, storey=2.6, height=7.4, types=['bowyer'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [5.6, 1.9, 3.05], [5.4, .8, 4.4]
     g = House(S, W, D, north=2.5, ZB=6, wing=(2, 9), roof='thatch', wall='lime', lime=M.plaster.tinted(1.08, 1.02, .84), gable='framed', pitch=1.18, back=4.75, door=(6.5, 'wing'), shutter=(.36, .54, .34))
     g.stair()

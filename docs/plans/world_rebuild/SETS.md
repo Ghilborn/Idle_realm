@@ -228,3 +228,10 @@ Pictures: `buildings/<set>.jpg`.
 | `dance_hall` | brothel | 13 x 11 | 2 | A den for shady business: two gambling tables with cards and coins, a corner with water pipes and cushions under red hangings, a long bar with stools, and a small stage. No dancers. Three private rooms upstairs. |
 | `heal_house` | hospital | 14 x 11 | 2 | A ward with screens between the beds and a free middle. Apothecary and healer's office in their own rooms, two quiet rooms upstairs, herb beds outside. |
 | `quill_house` | scribe | 10 x 9 | 2 | Writing room and library downstairs, a bedroom and a reading room under the roof. |
+| `star_library` | mages_guild | 16 x 13 | 2 | A library with a glowing circle of runes in the floor, and a laboratory in its own room. Upstairs a scriptorium, a study and a bedroom. |
+| `trader_yard` | trader_yard | 15 x 13 | 1 | Carpets, spices and jars, the trader's own room, and a paved yard with awnings and a wagon your horse can pull. |
+| `bow_gable` | bowyer | 11 x 9 | 2 | The target faces the room. The bowyer's bench along the wall, a bow being shaped on the horse in the middle, two tables of finished bows. |
+| `timber_yard` | carpenter, workshop | 13 x 10 | 2 | Benches along the walls, a wheel in the making, planks and a grindstone, and a shop room with a table of wooden weapons. |
+| `coin_house` | bank | 13 x 11 | 2 | One great counter with brass bars across the hall. The vault with chests and gold is reached only from behind it. Office and guards' room upstairs. |
+| `jail_block` | jail | 12 x 11 | 1 | Three cells with bars and gates, chains and stocks. A guard room, the warden's room, and gallows outside. |
+| `barrack_yard` | barracks | 14 x 11 | 2 | Fenced drill yard, indoor drill hall, armoury, weapons on the walls. Upstairs two dormitories with board walls between the beds, and a captain's room. |

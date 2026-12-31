@@ -95,7 +95,7 @@ def yard(S, g):
 
 def make(plan, preview):
     S = Set('jail_block', W, D, 1, seed=97, storey=2.6, height=4.6, types=['jail'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.preview_ = preview
     S.focal, S.view = [2.4, 1.9, 4.9], [5.2, .8, 4.8]
     g = Fort(S, W, D, ASH, north=9.5, tops=(3.35, 3.0), ZB=7, wing=(0, 6), door=(2.5, 'wing'))

@@ -210,3 +210,4 @@
 **The last new shapes (30 Dec, 22:05).** While the final light ran: "Build the shipwright and warriors' guild shapes while it bakes"
 
 - Built: `ship_long`, `ship_tee`, `sword_long`, `sword_tee`, front only. They wait for the owner's yes on the review page.
+- **31 Dec, 07:12:** "Review complete. Why are there notes shapes though?" All four approved on the page (version 1). The question was read as "more shapes" and answered with the owner's own rule of 30 December (two more shapes for every approved type).

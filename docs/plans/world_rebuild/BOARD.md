@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**155 of 256 done.** Of the other 101, 15 have a part that the owner approved and that is on GitHub (`+`), and 86 have no such mark (a guess: 36 hours). Claimed now: 5. Waiting for the owner: 0. Blocked or set aside: 5.
+**155 of 256 done.** Of the other 101, 15 have a part that the owner approved and that is on GitHub (`+`), and 86 have no such mark (a guess: 36 hours). Claimed now: 6. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -230,7 +230,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-042 | Final light: `stables_yard` (Stables) | S | - | bake-1 | done, commit 93eb77f8: light picture 40/39% in use, 34 min; gate and 14 building tests passed. Looked: Same ho |
 | [~] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | buildings | Baked by buildings in 26 min, light picture 34% in use. Checks fine; not looked at yet |
 | [~] | S6-044 | Final light: `castle_stepped` (Castle, stepped) | S | - | buildings | claimed by buildings |
-| [ ] | S6-045 | Final light: `castle_towers` (Castle, towers) **ready** | S | - | - |  |
+| [~] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | claimed by bake-1 |
 | [ ] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) **ready** | S | - | - |  |
 | [ ] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) **ready** | S | - | - |  |
 | [ ] | S6-048 | Final light: `barn_corner` (Barn, corner) **ready** | S | - | - |  |

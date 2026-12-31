@@ -228,7 +228,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | buildings | done, commit 51d944f4: All 10 light files checked on GitHub. Light picture 40/41% in use, 31 min; gate and 14  |
 | [~] | S6-041 | Final light: `barn_porch` (barn porch) | S | - | buildings | Baked by buildings in 24 min, light picture 42/43% in use. Checks fine; not looked at yet |
 | [~] | S6-042 | Final light: `stables_yard` (Stables) | S | - | bake-1 | claimed by bake-1 |
-| [~] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | buildings | claimed by buildings |
+| [~] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | buildings | Baked by buildings in 26 min, light picture 34% in use. Checks fine; not looked at yet |
 | [ ] | S6-044 | Final light: `castle_stepped` (Castle, stepped) **ready** | S | - | - |  |
 | [ ] | S6-045 | Final light: `castle_towers` (Castle, towers) **ready** | S | - | - |  |
 | [ ] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) **ready** | S | - | - |  |

@@ -36,7 +36,7 @@ func rivers() -> void:
 	var seen := 0
 	var falls := 0
 	var springs := 0
-	for square: Vector2i in [Vector2i(-12, 3), Vector2i(-4, 1), Vector2i(-4, 0), Vector2i(-1, 3), Vector2i(-4, 5), Vector2i(-9, 0), Vector2i(-10, 4), Vector2i(-5, 0), Vector2i(-11, 4), Vector2i(-13, 3)]:
+	for square: Vector2i in [Vector2i(-12, 3), Vector2i(-4, 1), Vector2i(-4, 0), Vector2i(-1, 3), Vector2i(-4, 5), Vector2i(-9, 0), Vector2i(-10, 4), Vector2i(-5, 0), Vector2i(-11, 4), Vector2i(-13, 3), Vector2i(-13, 5), Vector2i(-14, 5), Vector2i(-13, 6)]:
 		var b := gen.ponds.brooks.brook_of(square)
 		if b == null:
 			continue
@@ -45,6 +45,9 @@ func rivers() -> void:
 		springs += int(b.rock)
 		for i in b.path.size() - 1:
 			_check(b.land[i + 1] >= b.land[i] - 0.0001, "the river of %s runs uphill at %d of %d" % [square, i, b.path.size()])
+		for i in b.path.size():  # nor back to where it runs lower: the land between would be a wall
+			for j in range(i + LandBrooks.LOOP, b.path.size()):
+				_check(b.path[i].distance_to(b.path[j]) > LandBrooks.APART * 0.75, "the river of %s bends back to itself at %s" % [square, b.path[i]])
 		if b.fall >= 0:
 			_check(b.land[b.fall + 1] - b.land[b.fall] >= 0.9, "the river of %s falls no more than %.2f" % [square, b.land[b.fall + 1] - b.land[b.fall]])
 		var around := Rect2i(b.box).grow(5)

@@ -15,6 +15,8 @@ const BANK := 0.85  # cells of pebbles beside the water
 const FREE := 2.2  # cells beside the water where nothing else may stand
 const VIEW := 4  # cells: no tree stands so near on the side of the camera
 const DEEP := 0.80  # how far its bed lies under the land beside it, in levels
+const LOOP := 17  # cells along it: two places further from each other than this
+const APART := 9.0  # lie at least so far apart, in cells
 const FORD := 13  # cells along it: over a road it runs no longer than this, as a ford
 const VALLEY := 7.5  # cells from the water until the land is as it would be without it
 const LOWER := 1.1  # levels: so much deeper the river cuts in below a fall, at the most
@@ -419,6 +421,11 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 		var w := maxf(1.50 - 0.012 * s, 0.72) + 0.16 * sin(s * 0.55 + dice * 33.0)
 		var inside := p.depth(Vector2i(at_.round())) > -2.0
 		if inside and s > 12 or at_.distance_to(p.at) > OUT:
+			break
+		var back := false  # it has turned back to where it runs lower already: the land between could only be a wall
+		for k in s - LOOP:
+			back = back or b.path[k].distance_squared_to(at_) < APART * APART
+		if back:
 			break
 		var road := false
 		if not inside and not _free(gen, ponds, p, at_, w + FREE, false, 7.0 if to == Vector2.INF else -40.0):

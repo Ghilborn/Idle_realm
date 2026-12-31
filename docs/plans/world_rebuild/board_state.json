@@ -4654,7 +4654,7 @@
   ]
  },
  "S6-052": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-2",
   "since": "2026-12-31 21:27",
   "log": [
@@ -4665,6 +4665,10 @@
    [
     "2026-12-31 21:43",
     "Baked by bake-2 in 16 min, light picture 37% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 22:25",
+    "done, commit 1d8ee50b: light picture 37% in use, 16 min; gate and 14 building tests passed. Looked: bow_corner and brew_corner: same house, rooms and furniture as approved; windows dark by day, rooms warm at night, no stripes or patches on roof, walls and floors; the shaded wall above the stairs is dark at night"
    ]
   ]
  },

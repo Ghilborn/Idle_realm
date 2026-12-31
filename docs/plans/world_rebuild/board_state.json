@@ -3344,12 +3344,16 @@
    [
     "2026-12-31 19:40",
     "a part is approved and in, commit 3c187caf: \"Approved: 5. Mountain start 2, 6. Along the river 1\". LEFT: wide rivers that reach the sea (approved but for one mouth; crossed at shallows only), livelier ripples round the hero, lakes"
+   ],
+   [
+    "2026-12-31 22:46",
+    "a part is approved and in, commit 447ad904: \"Approved: 2. Wide river, with current, 3. Hero's ripples in a creek, 4. Hero's ripples in a wide river, 5. Hero's ripples in the swamp\". LEFT: the mouths of the great rivers; the wide rivers with current are approved but end in the sea, so they wait for the mouth; the hill beside the falls' rock"
    ]
   ],
   "part": {
-   "commit": "3c187caf",
-   "words": "Approved: 5. Mountain start 2, 6. Along the river 1",
-   "left": "wide rivers that reach the sea (approved but for one mouth; crossed at shallows only), livelier ripples round the hero, lakes"
+   "commit": "447ad904",
+   "words": "Approved: 2. Wide river, with current, 3. Hero's ripples in a creek, 4. Hero's ripples in a wide river, 5. Hero's ripples in the swamp",
+   "left": "the mouths of the great rivers; the wide rivers with current are approved but end in the sea, so they wait for the mouth; the hill beside the falls' rock"
   }
  },
  "S4-08": {

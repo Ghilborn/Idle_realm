@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**160 of 256 done.** Of the other 96, 15 have a part that the owner approved and that is on GitHub (`+`), and 81 have no such mark (a guess: 34 hours). Claimed now: 14. Waiting for the owner: 0. Blocked or set aside: 5.
+**160 of 256 done.** Of the other 96, 15 have a part that the owner approved and that is on GitHub (`+`), and 81 have no such mark (a guess: 34 hours). Claimed now: 15. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -244,7 +244,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-056 | Final light: `cloth_hall` (Tailor, one hall) | S | - | bake-3 | claimed by bake-3 |
 | [~] | S6-057 | Final light: `cloth_tee` (Tailor, gable in the middle) | S | - | bake-1 | claimed by bake-1 |
 | [~] | S6-058 | Final light: `coin_hall` (Bank, one hall) | S | - | buildings | claimed by buildings |
-| [ ] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) **ready** | S | - | - |  |
+| [~] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) | S | - | bake-4 | claimed by bake-4 |
 | [ ] | S6-060 | Final light: `dance_long` (Brothel, one hall) **ready** | S | - | - |  |
 | [ ] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) **ready** | S | - | - |  |
 | [ ] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) **ready** | S | - | - |  |

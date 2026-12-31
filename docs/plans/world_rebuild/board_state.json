@@ -4514,7 +4514,7 @@
   ]
  },
  "S6-044": {
-  "state": "claimed",
+  "state": "done",
   "by": "buildings",
   "since": "2026-12-31 13:50",
   "log": [
@@ -4525,6 +4525,10 @@
    [
     "2026-12-31 14:19",
     "Baked by buildings in 29 min, light picture 31% in use. The gate also says: FAIL critic  open_night.png contrast 0.69 focus 2.72 split 0.27 empty 0.09 repeat 0.09 no warm against cool"
+   ],
+   [
+    "2026-12-31 14:50",
+    "done, commit 03e7122b: light picture 31% in use, 29 min; gate and 14 building tests passed. Looked: all rooms, furniture and lamps as in the approved pictures, by day and at night; no specks, no dark patches; castles darker outside at night, as the others"
    ]
   ]
  },

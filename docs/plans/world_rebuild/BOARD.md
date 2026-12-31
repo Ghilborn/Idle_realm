@@ -266,7 +266,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-078 | Final light: `quill_corner` (Scribe, corner) **ready** | S | - | - |  |
 | [ ] | S6-079 | Final light: `quill_long` (Scribe, long) **ready** | S | - | - |  |
 | [~] | S6-080 | Final light: `shack_corner` (Shack, corner) | S | - | bake-3 | Baked by bake-3 in 13 min, light picture 55% in use. Checks fine; not looked at yet |
-| [~] | S6-081 | Final light: `shack_long` (Shack, long) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-081 | Final light: `shack_long` (Shack, long) | S | - | bake-3 | Baked by bake-3 in 13 min, light picture 58% in use. Checks fine; not looked at yet |
 | [ ] | S6-082 | Final light: `shed_corner` (Shed, corner) **ready** | S | - | - |  |
 | [ ] | S6-083 | Final light: `shed_long` (Shed, long) **ready** | S | - | - |  |
 | [ ] | S6-084 | Final light: `smithy_long` (Smithy, long) **ready** | S | - | - |  |

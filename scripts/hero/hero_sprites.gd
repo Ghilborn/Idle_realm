@@ -242,7 +242,9 @@ static func _meta(layer: String) -> Dictionary:
 ## A layer page as RGBA8 pixels. If it can't be read (get_image can come back empty on a worker while the
 ## game is busy or closing) the page is left clear and `m` is marked "broken".
 static func _page_image(page: String, m: Dictionary) -> Image:
-	var tex := load(LAYER_DIR + page) as Texture2D
+	var tex: Texture2D = _brought.get(page)
+	if tex == null:
+		tex = load(LAYER_DIR + page) as Texture2D
 	var img: Image = tex.get_image() if tex != null else null
 	if img == null:
 		push_warning("HeroSprites: could not read layer page %s" % page)
@@ -254,6 +256,60 @@ static func _page_image(page: String, m: Dictionary) -> Image:
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
 	return img
+
+
+static var _brought := {}  # page -> its texture, or null while it loads
+
+
+## Loads the pages of a look ahead, for build() on a worker thread. A picture that a worker loads by itself is never let go again by the engine (44 MB for a
+## wolf); one that the main thread asked for is. Main thread only: ask every frame until it says true, and call put_away() when the look is made.
+static func bring(body_layers: Array[String], weapon: String, columns: int) -> bool:
+	var layers: Array[String] = []
+	for l in body_layers + ([weapon] as Array[String]):
+		if l != "" and has_layer(l):
+			layers.append(l)
+	if layers.is_empty() or disk_cache and FileAccess.file_exists(_disk_path(layers, columns <= WALK_ONLY_COLUMNS)):
+		return true
+	var all := true
+	for l in layers:
+		var m: Variant = JSON.parse_string(FileAccess.get_file_as_string(LAYER_DIR + l + ".json"))
+		for p: String in (m.get("pages", []) + m.get("masks", []) if m is Dictionary else []):
+			var path := LAYER_DIR + p
+			if not _brought.has(p):
+				_brought[p] = null
+				ResourceLoader.load_threaded_request(path)
+				all = false
+			elif _brought[p] == null:
+				match ResourceLoader.load_threaded_get_status(path):
+					ResourceLoader.THREAD_LOAD_LOADED:
+						_brought[p] = ResourceLoader.load_threaded_get(path)
+					ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+						all = false
+	return all
+
+
+static func put_away() -> void:
+	_brought = {}
+
+
+const UNUSED := 180.0  # seconds
+const ONE_HOLDER := 3  # what get_reference_count says of something that only _cache holds (the asking counts twice)
+static var _asked_at := {}  # look key -> when somebody last wanted to have it ready, in seconds
+
+
+## Is the look made? Asked before one is needed: those that nobody wears and nobody asked for in a while are let go (60 MB each; they are made again from the
+## disk, on a worker thread).
+static func is_ready(key: String) -> bool:
+	_asked_at[key] = Time.get_ticks_msec() / 1000.0
+	return _cache.has(key)
+
+
+static func let_go() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	for key: String in _asked_at.keys():
+		if now - _asked_at[key] > UNUSED and _cache.has(key) and (_cache[key] as SpriteFrames).get_reference_count() <= ONE_HOLDER:
+			_cache.erase(key)
+			_asked_at.erase(key)
 
 
 ## Frees one layer's decoded pages (safe while worker threads compose looks).

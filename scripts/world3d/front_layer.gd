@@ -14,6 +14,8 @@ const REST := 10000  # ms without anything before him until the picture's memory
 const AGAIN := 0.5  # units he may go before the loose things are looked through again
 
 var trees := Rect2()  # where on the screen (ScreenSieve) the trees are that Plants3D has in it
+var each_tree: Array[AABB] = []  # these and those that may be in it soon, in units (ShadowKeeper)
+var each_wall: Array[AABB] = []
 var walls := Rect2()  # and the city walls of WallLayer
 
 var _port := SubViewport.new()
@@ -25,6 +27,7 @@ var _loose: Array = []  # [the MultiMeshInstance3D of a chunk, the places of all
 var _drawn := {}  # [mesh, material] -> MultiMeshInstance3D
 var _looked := Vector3.INF
 var _things := Rect2()  # where on the screen those are
+var _each: Array[AABB] = []
 var _last := 0  # when something last stood before him, in ms
 
 
@@ -101,6 +104,15 @@ static func with(r: Rect2, foot: Vector3, side: float, high: float) -> Rect2:
 	return r.merge(own) if r.has_area() else own
 
 
+## The room that each thing in it fills, and each that may come into it soon.
+func filled_by() -> Array[AABB]:
+	return each_tree + _each + each_wall
+
+
+static func filled(foot: Vector3, side: float, high: float) -> AABB:
+	return AABB(foot - Vector3(side, 0.0, side), Vector3(side * 2.0, high, side * 2.0))
+
+
 ## Every frame, last of all. `main`: the world's camera. `at`: the hero's feet. `seen`: the world's picture in points.
 func step(main: Camera3D, at: Vector3, seen: Vector2i) -> void:
 	if at.distance_squared_to(_looked) > AGAIN * AGAIN:
@@ -138,6 +150,7 @@ func step(main: Camera3D, at: Vector3, seen: Vector2i) -> void:
 func _gather(at: Vector3) -> void:
 	_looked = at
 	_things = Rect2()
+	_each = []
 	_loose = _loose.filter(func(l: Array) -> bool: return is_instance_valid(l[0]) and not (l[0] as Node).is_queued_for_deletion())
 	var lists := {}
 	for l: Array in _loose:
@@ -147,6 +160,8 @@ func _gather(at: Vector3) -> void:
 		for t: Transform3D in l[1]:
 			var here := (mi.global_transform if mi.is_inside_tree() else mi.transform) * t
 			var size := t.basis.y.length()
+			if SeeThrough.reaches(here.origin, l[2] * size, l[3] * size, at, AGAIN + 0.2 + ShadowKeeper.AHEAD):
+				_each.append(filled(here.origin, l[2] * size, l[3] * size))
 			if SeeThrough.reaches(here.origin, l[2] * size, l[3] * size, at, AGAIN + 0.2):
 				go.append(t)
 				_things = with(_things, here.origin, l[2] * size, l[3] * size)

@@ -4,14 +4,17 @@ extends RefCounted
 ## tools/world3d/lod_actor.py) on the same bones and clips as the hero. Skin and hair are coloured per person.
 
 const DIR := "res://assets/world3d/crowd/"
+const MIDDLE := DIR + "middle.res"
 
-static var _made := {}  # look id -> {near: ArrayMesh, far: ArrayMesh, skin: Skin, pictures: {}}
+static var _made := {}  # look id -> {near: ArrayMesh, middle: ArrayMesh, far: ArrayMesh, thrown: ArrayMesh, skin: Skin, pictures: {}}
+static var _pages: Resource  # MIDDLE, kept
 
 
 const NEAR := 8.0  # units from the hero: the finer body, moving with every frame, with a real shadow
 const FINE := 6  # at most so many
 const MANY := 9  # with more people than this in the picture (a market) ...
 const FINE_OF_MANY := 2  # ... only so many
+const FINE_LOW := 4  # and below High at most so many
 const EVERY := [2, 3]  # the others move with every 2nd frame, and every 3rd when they are further than
 const FAR := 14.0
 
@@ -40,7 +43,7 @@ func step(delta: float, eye: Vector3) -> void:
 	for a in _people:
 		if a.is_visible_in_tree() and a.position.distance_squared_to(eye) < NEAR * NEAR:
 			close.append(a)
-	var most := FINE if _people.filter(func(a: Actor3D) -> bool: return a.seen and a.is_visible_in_tree()).size() <= MANY else FINE_OF_MANY
+	var most := (FINE if Quality3D.step >= Actor3D.LOD_FULL else FINE_LOW) if _people.filter(func(a: Actor3D) -> bool: return a.seen and a.is_visible_in_tree()).size() <= MANY else FINE_OF_MANY
 	if close.size() > most:
 		close.sort_custom(func(a: Actor3D, b: Actor3D) -> bool: return a.position.distance_squared_to(eye) < b.position.distance_squared_to(eye))
 		close.resize(most)
@@ -59,7 +62,7 @@ func step(delta: float, eye: Vector3) -> void:
 
 static func _fine(a: Actor3D, on: bool) -> void:
 	var mi := (a.body._mounted_slots["crowd"] as Array[MeshInstance3D])[0]
-	var m: Mesh = mi.get_meta("meshes")[0 if on else 1]
+	var m: Mesh = mi.get_meta("meshes")[1 if not on else 0 if Quality3D.step >= Actor3D.LOD_FULL else 2]
 	if mi.mesh != m:
 		mi.mesh = m
 	a.throw_shadow(on)
@@ -92,7 +95,8 @@ static func dress(rig: ActorRig, id: String, skin: String, hair: String) -> Mesh
 	mi.name = "crowd_" + id
 	mi.mesh = about.near
 	mi.skin = about.skin
-	mi.set_meta("meshes", [about.near, about.far])
+	mi.set_meta("meshes", [about.near, about.far, about.middle])
+	mi.set_meta(ShadowBody.READY, about.thrown)
 	rig._skeleton.add_child(mi)
 	mi.skeleton = NodePath("..")
 	var m := ShaderMaterial.new()
@@ -129,9 +133,48 @@ static func _look(id: String, rig: ActorRig) -> Dictionary:
 			if not out.has("skin"):
 				out["skin"] = _skin_for(mi.skin, rig)
 	scene.free()
+	out["middle"] = _middle(id, out.near)
+	out["thrown"] = _thrown(id, out.far)
 	out["pictures"] = {"albedo_tex": load(DIR + id + "_col.webp"), "normal_tex": load(DIR + id + "_nrm.webp"), "orm_tex": load(DIR + id + "_orm.webp")}
 	_made[id] = out
 	return out
+
+
+## The fine body with half its triangles, 4,000 to 7,000 (tools/world3d/crowd_middle.gd): what is seen below High, where a person is some hundred points tall.
+## The fine one itself when its triangles are not those that the list was made for.
+static func _middle(id: String, near: ArrayMesh) -> ArrayMesh:
+	if DisplayServer.get_name() == "headless":
+		return near
+	var one: Array = _book("bodies").get(id, [])
+	if one.is_empty():
+		return near
+	var a := near.surface_get_arrays(0)
+	if not fits(a, one):
+		return near
+	a[Mesh.ARRAY_INDEX] = one[2]
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if (a[Mesh.ARRAY_BONES] as PackedInt32Array).size() == int(one[0]) * 8 else 0)
+	return out
+
+
+## What throws their shadow (ShadowBody): made of the far body, ready in the same file.
+static func _thrown(id: String, far: ArrayMesh) -> ArrayMesh:
+	var one: Array = _book("thrown").get(id, [])
+	if one.is_empty() or not fits(far.surface_get_arrays(0), one):
+		return ShadowBody.mesh_of([far])
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, one[2])
+	return out
+
+
+static func _book(page: String) -> Dictionary:
+	if _pages == null and ResourceLoader.exists(MIDDLE):
+		_pages = load(MIDDLE)
+	return _pages.get_meta(page, {}) if _pages != null else {}
+
+
+static func fits(a: Array, one: Array) -> bool:
+	return (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == int(one[0]) and hash(a[Mesh.ARRAY_INDEX]) == int(one[1])
 
 
 ## The mesh lies where the bones of the clips' own skeleton rest: bound to that, by name, whatever Blender did to the bones' axes.

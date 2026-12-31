@@ -110,8 +110,8 @@ func _fetch() -> void:
 	var id: String = _to_fetch.pop_back()
 	ResourceLoader.load_threaded_get(Pieces3D.file_of(id))
 	if id.begins_with("tr_") and Plants3D.is_tree(id):
-		for every: int in Plants3D.WIDER:
-			Plants3D.light_mesh(id, every)
+		for level in [1, 2]:
+			Plants3D.light_mesh(id, level)
 	if _street.has(id):
 		Pieces3D.mesh_of(id, 1)
 		var stall := id.begins_with("st_market_") or id == "st_stall_c_full"
@@ -268,7 +268,7 @@ func refresh(chunk: Vector2i, _rect: Rect2i) -> void:
 
 func step(delta: float) -> void:
 	if not _to_seat.is_empty() or not _to_plant.is_empty():
-		_seat()
+		_seat(delta == 0.0)
 	_look_at_stalls(delta)
 	if StandIns.wanted() and view != null and is_instance_valid(view.hero):
 		StandIns.tell(view.hero.cell)
@@ -306,6 +306,7 @@ func step(delta: float) -> void:
 		var again := _plants.look(view.rig.camera, picture.x / maxf(picture.y, 1.0), sun_way, delta, covers, covers_for)
 		if again:
 			view.front.trees = _plants.front
+			view.front.each_tree = _plants.fronts
 		var shown := _plants.picture()
 		# (plants, small things and grass take some milliseconds each: while he walks they take turns, a frame each; after a jump, or when
 		# the plants were chosen again before the others had their turn, all at once)
@@ -592,13 +593,20 @@ func _foot(place: Vector2) -> float:
 	return view.foot_at(place) if view != null else Iso3D.up_of_px((world.generator.height_at(Vector2i(place.floor())) + world.generator.land_level(place - Vector2(0.5, 0.5))) * Heights.level_px())
 
 
-## What came before its ground is set on it now.
-func _seat() -> void:
+## What came before its ground is set on it now. `all`: at once, behind a loading screen.
+const SEAT_EACH := 4  # frames: so often each of them is looked at
+
+
+func _seat(all: bool) -> void:
 	for chunk: Vector2i in _to_plant.keys():
 		if view.ground.is_settled(chunk * world.chunk_size):
 			_to_plant.erase(chunk)
 			_again[chunk] = true
+	var i := Engine.get_process_frames() if not all else 0
 	for node: Variant in _to_seat.keys():
+		i += 1
+		if not all and i % SEAT_EACH != 0:
+			continue
 		if not is_instance_valid(node):
 			_to_seat.erase(node)
 		else:

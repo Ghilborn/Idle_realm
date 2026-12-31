@@ -140,16 +140,37 @@ func is_ghost() -> bool:
 
 
 const UNSEEN_EACH := 4  # frames
+const FAR_EACH := 12  # and further from the screen than half its height: nobody comes from there in that time
 var _owed := 0.0  # seconds
+var _wait := int(get_instance_id() % FAR_EACH)  # frames
 
 
-## Whoever is off the screen takes every fourth frame, for all the time since the last one: a town has forty of them.
+## Whoever is off the screen takes every fourth or twelfth frame, for all the time since the last one: a town has seventy of them.
 func _process(delta: float) -> void:
 	_owed += delta
-	if use_view and not _on_screen() and (Engine.get_process_frames() + get_instance_id() % 997) % UNSEEN_EACH != 0:
+	if _wait > 0 and use_view:
+		_wait -= 1
 		return
+	if use_view and not _on_screen():
+		_wait = (UNSEEN_EACH if view.grow(view.size.y * 0.5).has_point(position) else FAR_EACH) - 1
 	super(_owed)
 	_owed = 0.0
+
+
+const LIFT_EACH := 20  # frames
+var _lift_cell := NO_CELL
+var _lift_wait := 0
+
+
+## The ground under somebody who stands still stays where it is: asked again now and then only.
+func _update_lift() -> void:
+	if state != State.WALKING and cell == _lift_cell and _lift_wait > 0:
+		_lift_wait -= 1
+		_animate_wade()
+		return
+	_lift_cell = cell
+	_lift_wait = LIFT_EACH if state != State.WALKING else 0
+	super()
 
 
 func step(delta: float) -> void:

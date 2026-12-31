@@ -44,8 +44,11 @@ const PROP_LIGHTS := {
 }
 
 
+static var _book: Dictionary = GameData.load_json("res://data/art.json").get("lighting", {})  # (asked every frame)
+
+
 static func _cfg() -> Dictionary:
-	return (GameData.load_json("res://data/art.json") as Dictionary).get("lighting", {})
+	return _book
 
 
 static func _col(key: String, fallback: Color) -> Color:

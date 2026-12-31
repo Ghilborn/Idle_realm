@@ -46,6 +46,105 @@ static func _pick(from: Variant, stay: PackedInt32Array, of: int) -> Variant:
 	return out
 
 
+const FINE := 0.012  # units: the points of the picture that unhidden() looks at, finer than a phone's
+const NEAR := 0.02  # what lies this little behind something else is not hidden by it
+const ROUND: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+
+
+## Leaves out what the thing itself always hides from the camera too: the far side of a crate, the inside of a stall under its cloth (S3-33: a third to a half of
+## a stall). For what never opens round the hero. A triangle stays when any point of it, a corner or its middle is seen. About a tenth of a second.
+static func unhidden(arrays: Array, turn: Basis) -> Array:
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if idx.is_empty():
+		return arrays
+	var stands := turn.orthonormalized()
+	var right := ScreenSieve.RIGHT * stands
+	var up := ScreenSieve.UP * stands
+	var to := TO_CAMERA * stands
+	var x := PackedFloat32Array()
+	var y := PackedFloat32Array()
+	var z := PackedFloat32Array()
+	for one: PackedFloat32Array in [x, y, z]:
+		one.resize(v.size())
+	var low := Vector2.INF
+	var high := -Vector2.INF
+	for i in v.size():
+		var at := Vector2(v[i].dot(right), v[i].dot(up)) / FINE
+		x[i] = at.x
+		y[i] = at.y
+		z[i] = v[i].dot(to)
+		low = low.min(at)
+		high = high.max(at)
+	low -= Vector2.ONE
+	var wide := int(high.x - low.x) + 3
+	var tall := int(high.y - low.y) + 3
+	for i in v.size():
+		x[i] -= low.x
+		y[i] -= low.y
+	var first := PackedFloat32Array()  # how near the nearest thing is
+	first.resize(wide * tall)
+	first.fill(-INF)
+	var seen := PackedByteArray()
+	seen.resize(idx.size() / 3)
+	for look: bool in [false, true]:
+		for t in seen.size():
+			var a := idx[t * 3]
+			var b := idx[t * 3 + 1]
+			var c := idx[t * 3 + 2]
+			if look:
+				for p: Vector3 in [Vector3(x[a], y[a], z[a]), Vector3(x[b], y[b], z[b]), Vector3(x[c], y[c], z[c]), Vector3(x[a] + x[b] + x[c], y[a] + y[b] + y[c], z[a] + z[b] + z[c]) / 3.0]:
+					for d in ROUND:
+						if first[(int(p.y) + d.y) * wide + int(p.x) + d.x] <= p.z + NEAR:
+							seen[t] = 1
+				if seen[t] == 1:
+					continue
+			var ab := Vector2(x[b] - x[a], y[b] - y[a])
+			var ac := Vector2(x[c] - x[a], y[c] - y[a])
+			var area := ab.cross(ac)
+			if absf(area) < 0.0001:
+				continue
+			for py in range(int(minf(y[a], minf(y[b], y[c]))), int(maxf(y[a], maxf(y[b], y[c]))) + 1):
+				for px in range(int(minf(x[a], minf(x[b], x[c]))), int(maxf(x[a], maxf(x[b], x[c]))) + 1):
+					var p := Vector2(px + 0.5 - x[a], py + 0.5 - y[a])
+					var s := p.cross(ac) / area
+					var r := ab.cross(p) / area
+					if s < 0.0 or r < 0.0 or s + r > 1.0:
+						continue
+					var deep := z[a] + (z[b] - z[a]) * s + (z[c] - z[a]) * r
+					var at := py * wide + px
+					if not look:
+						first[at] = maxf(first[at], deep)
+					elif deep >= first[at] - NEAR:
+						seen[t] = 1
+	var left := PackedInt32Array()
+	for t in seen.size():
+		if seen[t] == 1:
+			left.append_array(idx.slice(t * 3, t * 3 + 3))
+	return _only(arrays, left)
+
+
+## The arrays with these corners' triangles, and only the corners they have.
+static func _only(arrays: Array, idx: PackedInt32Array) -> Array:
+	var n: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var now := PackedInt32Array()
+	now.resize(n)
+	now.fill(-1)
+	var stay := PackedInt32Array()
+	var left := PackedInt32Array()
+	for k in idx:
+		if now[k] < 0:
+			now[k] = stay.size()
+			stay.append(k)
+		left.append(now[k])
+	var out := arrays.duplicate()
+	out[Mesh.ARRAY_INDEX] = left
+	for what in Mesh.ARRAY_INDEX:
+		if arrays[what] != null:
+			out[what] = _pick(arrays[what], stay, n)
+	return out
+
+
 # --- whole meshes, made on another thread --------------------------------------------------------------------------------------------
 
 const WORTH := 1500  # triangles: smaller things are not worth a mesh for each way they stand
@@ -143,7 +242,7 @@ static func thin(mi: MeshInstance3D, turn: Basis, light := false) -> void:
 		j.turn = turn
 		_jobs[key] = j
 		j.task = WorkerThreadPool.add_task(func() -> void:
-			j.made = keep(j.arrays, j.turn), false, "front only")
+			j.made = unhidden(keep(j.arrays, j.turn), j.turn), false, "front only")
 	var job: Job = _jobs[key]
 	if job.mesh != null:
 		mi.mesh = job.mesh

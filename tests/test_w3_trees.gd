@@ -50,10 +50,10 @@ func light() -> void:
 	for id: String in ["tr_oak_b", "tr_birch_b", "tr_pine_a", "tr_willow_b"]:
 		var box := Pieces3D.mesh_of(id, 1).get_aabb()
 		var was := Pieces3D.mesh_of(id, 1).get_faces().size() / 3
-		for every: int in Plants3D.WIDER:
-			var mesh := Plants3D.light_mesh(id, every)
+		for level in [1, 2]:
+			var mesh := Plants3D.light_mesh(id, level)
 			var n := (mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-			_check(n < was and n > was / 4, "%s: %d triangles with every twig %d, %d before" % [id, n, every, was])
+			_check(n < was and n > was / 4, "%s: %d triangles at level %d, %d before" % [id, n, level, was])
 			_check(mesh.get_aabb().is_equal_approx(box), "%s has another size" % id)
 			was = n
 

@@ -16,14 +16,18 @@ const SIDES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1),
 const NOBODY := Vector2i(-99999, -99999)
 
 
+static var _book := GameData.load_json(BOOK)  # (both are asked thousands of times for a town, on another thread)
+static var _pieces := GameData.load_json(PIECES)
+
+
 static func book() -> Dictionary:
-	return GameData.load_json(BOOK)
+	return _book
 
 
 ## How many times as long the piece is that this stall is made round as market.json counts on (1.0: a stall that does not grow).
 static func times(look: String) -> float:
 	var grows: Dictionary = book().kinds[look].get("grows", {})
-	return 1.0 if grows.is_empty() else maxf(float(grows.least), float(GameData.load_json(PIECES)[grows.piece].size[2]) / float(grows.long))
+	return 1.0 if grows.is_empty() else maxf(float(grows.least), float(_pieces[grows.piece].size[2]) / float(grows.long))
 
 
 ## What the book says of a stall, for a piece `by` times as long.

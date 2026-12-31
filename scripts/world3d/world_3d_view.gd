@@ -523,8 +523,11 @@ func _process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_step(delta)
 	if not world.catching_up:
+		var t := Time.get_ticks_usec()
 		_look_at_own(delta)
+		t = Prof.add("3d look", t)
 		work()
+		Prof.add("3d work", t)
 	if not world.catching_up and not get_tree().paused:
 		Quality3D.watch(delta, get_viewport())
 	spent_usec = Time.get_ticks_usec() - t0
@@ -549,7 +552,7 @@ func _step(delta: float) -> void:
 			Prof.add("3d " + (layer.get_script() as Script).get_global_name(), t)
 	var t1 := Time.get_ticks_usec()
 	var picture := camera.get_viewport().get_visible_rect().size
-	shadows.step(rig.camera, picture.x / maxf(picture.y, 1.0), clock.now.sun_dir if clock.live_sun else Vector3.UP)
+	shadows.step(rig.camera, picture.x / maxf(picture.y, 1.0), clock.now.sun_dir if clock.live_sun else Vector3.UP, front.filled_by())
 	t1 = Prof.add("3d shadows", t1)
 	grid.step(delta, Vector2(at.x, at.z))  # (after the lamps have moved)
 	t1 = Prof.add("3d grid", t1)

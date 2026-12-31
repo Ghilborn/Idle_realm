@@ -37,6 +37,7 @@ var _read_at := Vector3.INF
 var _read_tones: Array[Vector3] = []
 var _read_house: Node3D
 var _shadow: MeshInstance3D
+var spot_dark := 0.5  # how dark it is
 var was_at := Vector2.INF
 var pace := 0.0  # units a second, smoothed
 var _laid := Basis()  # its shadow on level ground
@@ -49,6 +50,7 @@ var _lod_for := -1
 var burns := false  # holds a lit torch
 var _flame: Node3D
 var throws := true  # a real shadow
+var by_fire := false  # has stood so near to a flame that it threw one (FlameShadow)
 var seen := true  # on the screen (townsfolk beyond it stand still)
 var _faced := -1
 var _lay := false
@@ -134,8 +136,10 @@ func throw_shadow(on: bool) -> void:
 		return
 	throws = on
 	for gi in _lit:
-		if is_instance_valid(gi) and not _clothed(gi):
-			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if is_instance_valid(gi):
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on and not gi.has_meta("no_sun") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mi: MeshInstance3D in shade.on.values():
+		mi.visible = on and Quality3D.step < LOD_FULL
 	if not _cube.is_empty():
 		_put()
 
@@ -202,7 +206,7 @@ func _lighten(gi: GeometryInstance3D) -> void:
 		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gi.set_meta("no_sun", true)
 	elif gi.has_meta("no_sun"):
-		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if throws else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gi.remove_meta("no_sun")
 
 
@@ -242,7 +246,7 @@ func step(delta: float) -> void:
 	if _lod_for != Quality3D.step or other:
 		_lod_for = Quality3D.step
 		for mi: MeshInstance3D in shade.on.values():
-			mi.visible = _lod_for < LOD_FULL
+			mi.visible = throws and _lod_for < LOD_FULL
 		for gi in _lit:
 			if is_instance_valid(gi):
 				_lighten(gi)
@@ -347,4 +351,20 @@ func _put() -> void:
 		if is_instance_valid(gi):
 			SetProbes.put(gi, _cube)
 			gi.set_instance_shader_parameter("indoors", 1.0 if house is SetNode else 0.0)
-	_shadow.set_instance_shader_parameter("dark", 2.0 if card != null else (0.75 if house != null else (1.3 if clock.live_sun and throws else (0.9 if clock.live_sun else 0.55))))  # (a card throws no other shadow)
+	spot_dark = 2.0 if card != null else (0.75 if house != null else (1.3 if clock.live_sun and throws else (0.9 if clock.live_sun else 0.55)))  # (a card throws no other shadow)
+	if _shadow.layers != 0:
+		_shadow.set_instance_shader_parameter("dark", spot_dark)
+
+
+## The spot under the feet is drawn by somebody else from now on, together with all others (ActorLayer): its place and how dark it is are asked of spot().
+func give_spot() -> void:
+	_shadow.layers = 0
+
+
+## The spot under the feet as a MultiMesh with custom data has it, added to `out`.
+func spot(out: PackedFloat32Array) -> void:
+	if not _shadow.visible:
+		return
+	var t := transform * _shadow.transform
+	var b := t.basis
+	out.append_array([b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z, spot_dark, 0.0, 0.0, 0.0])

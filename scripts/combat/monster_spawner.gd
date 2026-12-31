@@ -366,13 +366,13 @@ func _prewarm_kinds(kinds: Array) -> bool:
 		var cols := int(spec["columns"])
 		var weapon := String(def.get("weapon", ""))
 		var key := HeroSprites._look_key(body, weapon, cols)
-		if HeroSprites._cache.has(key):
+		if HeroSprites.is_ready(key):
 			continue
 		if DisplayServer.get_name() == "headless":
 			HeroSprites.build_cached(body, weapon, cols)
 			return true
 		# A sheet takes 100-700 ms: composed on a worker thread (one at a time) while the game goes on.
-		if _sheet_job < 0:
+		if _sheet_job < 0 and HeroSprites.bring(body, weapon, cols):
 			_sheet_job = ThreadJobs.start(func() -> void:
 				var frames := HeroSprites.build(body, weapon, cols)
 				_sheet_made.call_deferred(key, frames), "monster sheet")
@@ -385,6 +385,10 @@ var _sheet_job := -1
 
 func _sheet_made(key: String, frames: SpriteFrames) -> void:
 	HeroSprites._cache[key] = frames
+	HeroSprites.put_away()
+	for l in key.get_slice("|", 0).split(","):
+		HeroSprites.release_layer(l)  # (its pages, 44 MB as pixels)
+	HeroSprites.let_go()
 	ThreadJobs.wait(_sheet_job)
 	_sheet_job = -1
 

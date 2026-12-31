@@ -506,6 +506,7 @@ func _choose() -> void:
 	_dirty = false
 	var picture := Rect2(ScreenSieve.on_screen(cam.position + Vector3(Iso3D.origin.x, 0.0, Iso3D.origin.y)) - half, half * 2.0)
 	var world_at := at + Vector3(Iso3D.origin.x, 0.0, Iso3D.origin.y)
+	var near: Array[AABB] = []
 	var plain: Array[Piece] = []
 	var fades: Array[Piece] = []
 	var dark: Array[Piece] = []
@@ -522,7 +523,10 @@ func _choose() -> void:
 			continue
 		var foot := p.box.get_center() - Vector3(0.0, p.box.size.y * 0.5 - UNDER, 0.0)
 		var side := p.side if p.what != "wall" else 0.0
-		if outdoors and foot.x + foot.z + side > world_at.x + world_at.z - 0.6 - MOVE and SeeThrough.reaches(foot, p.side, p.high, world_at, MOVE):
+		var nears := outdoors and foot.x + foot.z + side > world_at.x + world_at.z - 0.6 - MOVE - ShadowKeeper.AHEAD
+		if nears and SeeThrough.reaches(foot, p.side, p.high, world_at, MOVE + ShadowKeeper.AHEAD):
+			near.append(AABB(p.box.position - Vector3(Iso3D.origin.x, 0.0, Iso3D.origin.y), p.box.size))
+		if nears and foot.x + foot.z + side > world_at.x + world_at.z - 0.6 - MOVE and SeeThrough.reaches(foot, p.side, p.high, world_at, MOVE):
 			fades.append(p)
 			p.plane = _plane_of(p)
 			_fading[key_of(p)] = true
@@ -532,6 +536,7 @@ func _choose() -> void:
 	_covers_for = _houses.covers_for
 	var here := ScreenSieve.on_screen(Vector3(Iso3D.origin.x, 0.0, Iso3D.origin.y))
 	view.front.walls = Rect2(rect.position - here, rect.size) if rect.has_area() else rect
+	view.front.each_wall = near
 	shown = plain.size() + fades.size()
 	_in_sight = plain + fades
 	var ids := func(l: Array[Piece]) -> Array: return l.map(func(p: Piece) -> int: return p.get_instance_id())

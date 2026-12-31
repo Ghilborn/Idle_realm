@@ -2,7 +2,7 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**77 of 148 done**, 2 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
+**77 of 148 done**, 1 claimed, 0 waiting for the owner, 1 blocked. About 68 hours of work left.
 
 `[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
 
@@ -105,7 +105,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: Version 1 waits for the owner's yes |
 | [ ] | S3-18 | The castle **ready** | XL | S1-23 | - | given back: Approved and pushed; stays open for the end tests |
 | [ ] | S3-19 | Smithies and stores **ready** | M | S3-37, S2-08 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [~] | S3-20 | Alchemist and tailor | M | S3-37, S1-23 | buildings | 30 Dec evening: 17 new crafting stations and the ovens' brick chimney stand in all buildings (5f250c93, 84ac45 |
+| [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - | given back: state noted; final light waits for the owner |
 | [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |

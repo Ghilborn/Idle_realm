@@ -257,7 +257,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-069 | Final light: `jail_long` (Jail, long) | S | - | buildings | Baked by buildings in 12 min, light picture 42% in use. Checks fine; not looked at yet |
 | [~] | S6-070 | Final light: `lane_corner` (Town house, corner) | S | - | buildings | Baked by buildings in 14 min, light picture 41% in use. Checks fine; not looked at yet |
 | [ ] | S6-071 | Final light: `lane_tall` (Town house, tall) **ready** | S | - | - |  |
-| [~] | S6-072 | Final light: `larder_corner` (Provisioner, corner) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-072 | Final light: `larder_corner` (Provisioner, corner) | S | - | bake-4 | Baked by bake-4 in 13 min, light picture 42% in use. Checks fine; not looked at yet |
 | [ ] | S6-073 | Final light: `larder_long` (Provisioner, long) **ready** | S | - | - |  |
 | [ ] | S6-074 | Final light: `manor_corner` (Manor, corner) **ready** | S | - | - |  |
 | [ ] | S6-075 | Final light: `manor_court` (Manor, garden court) **ready** | S | - | - |  |

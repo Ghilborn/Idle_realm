@@ -244,7 +244,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-056 | Final light: `cloth_hall` (Tailor, one hall) | S | - | bake-3 | Baked by bake-3 in 20 min, light picture 41% in use. Checks fine; not looked at yet |
 | [x] | S6-057 | Final light: `cloth_tee` (Tailor, gable in the middle) | S | - | bake-1 | done, commit 3b1ced49: light picture 36% in use, 24 min; gate and 14 building tests passed. Looked: Rooms, sta |
 | [~] | S6-058 | Final light: `coin_hall` (Bank, one hall) | S | - | buildings | Baked by buildings in 15 min, light picture 33% in use. Checks fine; not looked at yet |
-| [~] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) | S | - | bake-4 | Baked by bake-4 in 21 min, light picture 32% in use. Checks fine; not looked at yet |
+| [~] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) | S | - | bake-4 | Baked in the cloud, 18 minutes, not pushed: whole wall pieces get no lamp light (by the stairs, some walls upstairs). coin_house, arrow_lodge and brew_gable, finished earlier, have the same. Likely cause: bake_set.py lea |
 | [~] | S6-060 | Final light: `dance_long` (Brothel, one hall) | S | - | bake-2 | Baked by bake-2 in 18 min, light picture 33% in use. Checks fine; not looked at yet |
 | [~] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | claimed by bake-3 |
 | [~] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 38% in use. Checks fine; not looked at yet |

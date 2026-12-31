@@ -268,7 +268,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-080 | Final light: `shack_corner` (Shack, corner) | S | - | bake-3 | done, commit 8efe4eaa: light picture 55% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
 | [x] | S6-081 | Final light: `shack_long` (Shack, long) | S | - | bake-3 | done, commit 8efe4eaa: light picture 58% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
 | [x] | S6-082 | Final light: `shed_corner` (Shed, corner) | S | - | bake-3 | done, commit 8efe4eaa: light picture 57% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
-| [~] | S6-083 | Final light: `shed_long` (Shed, long) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-083 | Final light: `shed_long` (Shed, long) | S | - | bake-3 | Baked by bake-3 in 12 min, light picture 62% in use. Checks fine; not looked at yet |
 | [ ] | S6-084 | Final light: `smithy_long` (Smithy, long) **ready** | S | - | - |  |
 | [ ] | S6-085 | Final light: `smithy_west` (Smithy, corner) **ready** | S | - | - |  |
 | [ ] | S6-086 | Final light: `stables_long` (Stables, long) **ready** | S | - | - |  |

@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**165 of 256 done.** Of the other 91, 15 have a part that the owner approved and that is on GitHub (`+`), and 76 have no such mark (a guess: 33 hours). Claimed now: 17. Waiting for the owner: 0. Blocked or set aside: 7.
+**165 of 256 done.** Of the other 91, 15 have a part that the owner approved and that is on GitHub (`+`), and 76 have no such mark (a guess: 33 hours). Claimed now: 18. Waiting for the owner: 0. Blocked or set aside: 7.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -285,7 +285,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-097 | Final light: `trader_long` (Trader's yard, long store) **ready** | S | - | - |  |
 | [ ] | S6-098 | Final light: `villa_corner` (Villa, corner) **ready** | S | - | - |  |
 | [ ] | S6-099 | Final light: `villa_long` (Villa, long) **ready** | S | - | - |  |
-| [ ] | S6-100 | Final light: `warehouse_corner` (Warehouse, corner) **ready** | S | - | - |  |
+| [~] | S6-100 | Final light: `warehouse_corner` (Warehouse, corner) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-101 | Final light: `warehouse_long` (Warehouse, long) | S | - | bake-2 | claimed by bake-2 |
 | [ ] | S6-102 | Final light: `wares_corner` (General store, corner) **ready** | S | - | - |  |
 | [ ] | S6-103 | Final light: `wares_long` (General store, long) **ready** | S | - | - |  |

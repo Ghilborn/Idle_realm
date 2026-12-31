@@ -4414,7 +4414,7 @@
   ]
  },
  "S6-040": {
-  "state": "claimed",
+  "state": "done",
   "by": "buildings",
   "since": "2026-12-31 13:02",
   "log": [
@@ -4441,6 +4441,10 @@
    [
     "2026-12-31 13:02",
     "claimed by buildings"
+   ],
+   [
+    "2026-12-31 13:03",
+    "done, commit 51d944f4: All 10 light files checked on GitHub. Light picture 40/41% in use, 31 min; gate and 14 building tests passed. Looked: as approved; one bright dot of a few pixels at the opened front corner"
    ]
   ]
  },

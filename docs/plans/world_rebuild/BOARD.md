@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**155 of 256 done.** Of the other 101, 15 have a part that the owner approved and that is on GitHub (`+`), and 86 have no such mark (a guess: 36 hours). Claimed now: 12. Waiting for the owner: 0. Blocked or set aside: 5.
+**155 of 256 done.** Of the other 101, 15 have a part that the owner approved and that is on GitHub (`+`), and 86 have no such mark (a guess: 36 hours). Claimed now: 13. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -237,7 +237,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | claimed by buildings |
 | [~] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | claimed by bake-4 |
 | [~] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | claimed by bake-3 |
-| [ ] | S6-052 | Final light: `bow_corner` (Bowyer, corner) **ready** | S | - | - |  |
+| [~] | S6-052 | Final light: `bow_corner` (Bowyer, corner) | S | - | bake-2 | claimed by bake-2 |
 | [ ] | S6-053 | Final light: `bow_long` (Bowyer, long) **ready** | S | - | - |  |
 | [ ] | S6-054 | Final light: `brew_corner` (Alchemist, corner) **ready** | S | - | - |  |
 | [ ] | S6-055 | Final light: `brew_long` (Alchemist, long) **ready** | S | - | - |  |

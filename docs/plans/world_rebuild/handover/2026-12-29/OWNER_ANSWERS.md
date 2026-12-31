@@ -194,3 +194,7 @@
 **What the hero works at (30 Dec, 17:25).** "Which crafting station does the hero actually craft at? I believe it is the anvil correct? The only must have pieces for that station are the forge and anvil. The smelter is technically a different station. They should both always be in a smithy/Warriors guild though. List only the station that the hero actually interacts with." and: "My first question was specific to the blacksmith crafting station"
 
 - In the game's code: `Hero.station_stand` puts the hero at the anvil and needs forge and anvil in the room; smelting is done at the smelter. All smithies and the warriors' guild have all three.
+
+**The page, second round (30 Dec, 17:38).** Approved: `tavern_corner`, `tavern_garden`, `castle_court`, `castle_stepped`, `castle_towers`, `villa_terrace` (v1). `tavern_gable` and `tavern_hearth`: No, "Is the oven accessible?"
+
+**The stations, all of them made again (30 Dec, 17:40).** "Before moving baking. I want to do a look at all crafting station design. They were all built with meshy, I want you to do a better version of each, keeping the same in game size and aim to keep the same number of triangles. Show me a before and after."

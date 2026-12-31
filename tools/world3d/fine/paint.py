@@ -306,6 +306,19 @@ def coal(name='coal'):
     return p.done(colour, .92, p.m('ADD', p.noise(g, 40, 4), p.m('MULTIPLY', crack, -.6)), .7, .004)
 
 
+def embers(name='embers', bright=1.0):
+    """A bed of coals that has burnt for hours: black and ashen lumps, a red glow only deep between them and in a few cracks."""
+    p = Paint(name)
+    g, q = p.grain, p.place.outputs['Position']
+    crust = p.ramp(p.noise(g, 26, 5, .65), (.30, '#100d0c'), (.55, '#2b2522'), (.80, '#7d736a'))
+    crack = p.m('SUBTRACT', 1.0, p.step(p.cells(g, 20, 'DISTANCE_TO_EDGE'), .01, .07))
+    where = p.step(p.noise(q, 7, 3), .36, .62)
+    hot = p.m('MULTIPLY', p.m('ADD', p.m('MULTIPLY', p.hollow(.030), 1.35), p.m('MULTIPLY', crack, .55)), p.m('ADD', .35, p.m('MULTIPLY', where, bright)), clamp=True)
+    fire = p.ramp(hot, (.22, '#4a0d04'), (.45, '#c4360a'), (.70, '#ff7d18'), (.95, '#ffc75a'))
+    colour = p.mix(p.step(hot, .18, .42), crust, fire)
+    return p.done(colour, .92, p.m('ADD', p.noise(g, 40, 4), p.m('MULTIPLY', crack, -.6)), .7, .004)
+
+
 def ore(name='ore'):
     """Broken ironstone: dark grey breaks, rust on the old faces, a thin vein that shines."""
     p = Paint(name)

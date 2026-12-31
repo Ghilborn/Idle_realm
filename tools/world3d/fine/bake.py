@@ -89,6 +89,8 @@ def make(i):
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(spec.get('smooth', 40)))
     say(i, 'light', tris, 'triangles')
     S.render.engine = 'CYCLES'
+    if spec.get('unseen'):  # the light mesh lies a hair outside the dense one here and there: it must not darken it
+        lo.visible_shadow = lo.visible_diffuse = lo.visible_glossy = lo.visible_transmission = False
     b = S.render.bake
     b.use_selected_to_active, b.margin, b.margin_type = True, 8, 'EXTEND'
     b.cage_extrusion, b.max_ray_distance = spec.get('cage', .014), spec.get('reach', .040)

@@ -1,6 +1,6 @@
 shader_type spatial;
 // Running water (RiverLayer): a sheet along the river that lies over its bed. UV: how far to the side of its middle (1 = its edge), how far
-// up from its end, in cells; UV2: how wide the half of it is, and how near the sea; COLOR: r foam, g how near the lip of a fall, b how much of it is there at all; TANGENT: the way it runs. Its falls: fall.gdshader.
+// up from its end, in cells; UV2: how wide the half of it is, and how near the sea; COLOR: r foam, g how near the lip of a fall, b how much of it is there at all, a how great a river it is; TANGENT: the way it runs. Its falls: fall.gdshader.
 render_mode ambient_light_disabled, blend_mix, depth_draw_never, cull_disabled;
 global uniform vec3 w3_sky;
 global uniform vec3 w3_sun;
@@ -47,8 +47,10 @@ void fragment() {
 	vec2 q = vec2(x + sin(s * 1.7 + x * 2.0) * 0.10, s);
 	// on its way: clear, quick over the shallows, slow in the pools
 	float quick = 0.55 + 0.45 * texture(noise, vec2(s * 0.031, 0.37)).r + 0.35 * smoothstep(0.30, 0.08, deep) + 0.5 * COLOR.r + 0.45 * COLOR.g;
-	vec4 long1 = texture(sea_waves, vec2(q.x * 0.52, (q.y + go) * 0.16));
-	vec4 long2 = texture(sea_waves, vec2(q.x * 0.93 + 0.3, (q.y + go * 1.5) * 0.27));
+	float great = COLOR.a;
+	float wide = mix(1.0, 0.42, great);  // (what drifts on a great river is larger)
+	vec4 long1 = texture(sea_waves, vec2(q.x * 0.52 * wide, (q.y + go) * 0.16 * mix(1.0, 0.8, great)));
+	vec4 long2 = texture(sea_waves, vec2(q.x * 0.93 * wide + 0.3, (q.y + go * 1.5) * 0.27));
 	vec4 small = texture(sea_waves, vec2(q.x * 1.7, (q.y + go * 1.1) * 0.70));
 	vec2 s_ = ((long1.rg - 0.5) + (long2.rg - 0.5) * 0.7 + (small.rg - 0.5) * 0.5) * (0.35 + 0.65 * quick);
 	vec2 tilt = vec2(-way.y, way.x) * s_.x + way * s_.y * 0.55;
@@ -60,7 +62,7 @@ void fragment() {
 			float wave = (far - 0.12 - rings[i].z * 0.85) * 15.0;
 			float amp = rings[i].w * exp(-wave * wave * 0.05) * exp(-rings[i].z * 1.35);
 			tilt += d / max(far, 0.05) * cos(wave) * amp * 0.75;
-			crest += max(sin(wave), 0.0) * amp;
+			crest += max(sin(wave), 0.0) * amp * (1.0 - 0.6 * COLOR.a);
 		}
 	}
 	if (w3_rain > 0.05) {
@@ -82,13 +84,26 @@ void fragment() {
 		col = mix(col, sea, UV2.y);
 		hid = mix(hid, t, UV2.y);
 	}
+	float riffle = great * smoothstep(0.30, 0.12, deep) * smoothstep(0.015, 0.07, deep);  // it breaks over its shallows
+	if (great > 0.0) {  // a great river: what it hides is dark at once, wet sand and mud first, then green depth
+		float t = 1.0 - exp(-max(deep, 0.0) * 3.4);
+		vec3 body = mix(vec3(0.040, 0.040, 0.023), vec3(0.008, 0.052, 0.046), smoothstep(0.10, 0.62, t));
+		body = mix(body, vec3(0.005, 0.036, 0.042), smoothstep(0.60, 0.92, t));
+		body = mix(body, mix(vec3(0.038, 0.080, 0.058), vec3(0.008, 0.086, 0.104), smoothstep(0.25, 0.85, t)), UV2.y * 0.7);
+		float silt = texture(noise, vec2(q.x * 0.045, (q.y + go * 0.8) * 0.020)).r;  // clouds that the current carries
+		body *= 0.78 + 0.44 * silt;
+		col = mix(col, body * (w3_sky * 1.3 + w3_sun * 0.42), great);
+		hid = mix(hid, t, great);
+	}
 	float fres = 0.03 + 0.50 * pow(1.0 - clamp(dot(m, TO_CAMERA), 0.0, 1.0), 2.4);
 	col += w3_sky * vec3(0.88, 1.02, 1.12) * fres * (0.35 + 1.0 * smoothstep(0.35, 0.95, off.y));
 	col += w3_sun * pow(max(dot(off, normalize(-w3_sun_dir + vec3(0.0, 0.3, 0.0))), 0.0), 90.0) * 0.45;
 	col += lamp * (0.10 + 0.5 * smoothstep(0.12, 0.34, dot(tilt, vec2(0.7071))));
 	float threads = texture(sea_foam, vec2(q.x * 0.55 + 0.1, (q.y + go) * 0.15)).r * 0.6 + texture(sea_foam, vec2(q.x * 0.9, (q.y + go * 1.3) * 0.34)).r * 0.4;
 	float white = smoothstep(0.52, 0.76, threads + 0.22 * (quick - 0.75)) * smoothstep(0.55, 1.1, quick) * 0.55;
-	white = max(white, smoothstep(0.060, 0.012, deep) * smoothstep(0.32, 0.55, threads) * 0.45);
+	white *= 1.0 - great;
+	white = max(white, riffle * smoothstep(0.58, 0.76, threads + 0.12 * (small.b - 0.5)) * smoothstep(0.42, 0.62, texture(noise, vec2(q.x * 0.07, q.y * 0.05)).r) * 0.55);
+	white = max(white, smoothstep(0.060, 0.012, deep) * smoothstep(0.32 + 0.16 * great, 0.55 + 0.12 * great, threads) * 0.45);
 	float boil = texture(sea_foam, vec2(x, s) * 0.62 + vec2(sin(TIME * 0.7), -TIME * 0.5) * 0.10).r * 0.6 + texture(sea_foam, vec2(s, x) * 1.1 + TIME * vec2(0.17, 0.05)).g * 0.5;
 	float churn = COLOR.r * COLOR.r;
 	white = max(white, smoothstep(0.98 - churn * 0.62, 1.16 - churn * 0.42, boil + 0.10 * churn) * 0.92);
@@ -96,13 +111,27 @@ void fragment() {
 	col = mix(col, vec3(0.055, 0.210, 0.205) * (w3_sky * 1.4 + w3_sun * 0.5), churn * 0.65);  // (air in the water makes it pale and green)
 	float net = 0.75 * texture(sea_foam, vec2(q.x * 0.32, (q.y + go * 0.3) * 0.21)).r;
 	col += w3_sun * vec3(0.11, 0.12, 0.08) * net * exp(-hid * 2.4) * smoothstep(0.02, 0.10, deep);
-	float alpha = clamp(max(mix(0.14 + 0.20 * UV2.y, 0.84, hid) + fres * 0.30, max(white, crest * 0.6)), 0.0, 1.0) * smoothstep(0.0, mix(0.03, 0.13, UV2.y), deep);
+	if (great > 0.0) {  // the sky lies on it in long smooth streaks
+		float glide = texture(noise, vec2(q.x * 0.26, (q.y + go * 0.9) * 0.021 + 0.3)).g;
+		col += w3_sky * vec3(0.85, 1.0, 1.12) * great * (0.018 + 0.060 * smoothstep(0.46, 0.80, glide + (long1.b - 0.5) * 0.5) + 0.050 * smoothstep(0.55, 0.85, long2.b)) * smoothstep(0.03, 0.25, deep);
+		col += w3_sun * great * smoothstep(0.80, 0.97, dot(off, normalize(-w3_sun_dir + vec3(0.0, 0.35, 0.0)))) * smoothstep(0.56, 0.74, small.b * 0.5 + long2.b * 0.5) * 0.30;
+	}
+	float alpha = clamp(max(mix(mix(0.14 + 0.20 * UV2.y, 0.60, great), mix(0.84, 0.94, great), hid) + fres * 0.30, max(white, crest * 0.6)), 0.0, 1.0) * smoothstep(0.0, mix(mix(0.03, 0.13, UV2.y), 0.022, great), deep);
 	col = mix(col, vec3(0.62, 0.68, 0.68) * light + lamp * 0.5, clamp(white + crest * 0.6, 0.0, 1.0));
 	// beside it the stones are wet
 	float damp = smoothstep(mix(-0.11, -0.34, UV2.y), mix(-0.01, 0.02, UV2.y), deep) * step(deep, 0.0) * step(mix(0.8, 0.3, UV2.y), abs(UV.x));
 	if (deep <= 0.0) {
 		col = vec3(0.0);
 		alpha = damp * mix(0.42, 0.50, UV2.y);
+		if (great > 0.0) {  // the sand and the gravel of its banks are dark where it has just been, and shine
+			float wander = (texture(noise, (at.xz + origin) * 0.16).r - 0.5) * 0.10 + (texture(noise, (at.zx + origin.yx) * 0.6).g - 0.5) * 0.05;
+			float shore = (abs(UV.x) - 1.0) * UV2.x + wander * 4.0;  // cells from the water
+			float soaked = max(smoothstep(-0.20, -0.07, deep + wander), smoothstep(2.2, 0.9, shore)) * smoothstep(-0.40, -0.22, deep + wander) * smoothstep(2.6, 2.1, shore);
+			float fresh = smoothstep(-0.055, -0.005, deep + wander * 0.4);
+			vec3 mud = vec3(0.018, 0.013, 0.008) * light + w3_sky * vec3(0.85, 1.0, 1.1) * 0.05 * fresh;
+			col = mix(col, mud, great);
+			alpha = mix(alpha, 0.50 * soaked + 0.24 * fresh, great);
+		}
 	}
 	ALBEDO = vec3(0.0);
 	EMISSION = col;

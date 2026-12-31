@@ -123,6 +123,15 @@ func mouths() -> void:
 		var was := _reach(old, start)
 		var been := _reach(free, start)
 		var lost := was.keys().filter(func(c: Vector2i) -> bool: return not been.has(c) and gen.ponds.brooks.at(c) != 1)
+		var ford := {}  # nor would he be, could nobody walk where it is deep: its shallows lead across
+		for c: Vector2i in free:
+			if not gen.ponds.brooks.is_deep(c):
+				ford[c] = true
+		var dry := _reach(ford, start)
+		var far := been.keys().filter(func(c: Vector2i) -> bool: return ford.has(c) and not dry.has(c) and gen.ponds.brooks.at(c) != 1)
+		_check(far.size() <= 3, "beyond the deep of the river to the sea lie %d cells: %s" % [far.size(), far.slice(0, 3)])
+		for o in gen.ponds.brooks.round_(b.box.grow(20.0)):
+			_check(o == b or not LandBrooks._meet(o, b), "the river to the sea runs into another, at %s" % o.path[0])
 		_check(lost.size() <= 3, "the river to the sea cuts off %d cells: %s" % [lost.size(), lost.slice(0, 3)])
 	_check(seen >= 1, "no river reaches the sea there")
 	LandPonds.on = before[0]

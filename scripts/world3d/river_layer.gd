@@ -121,7 +121,7 @@ static func sheet(b: LandBrooks.Brook, first: Vector2) -> ArrayMesh:
 		var p: Vector2 = b.place(at)
 		var way: Vector2 = (b.place(minf(at + 0.6, last)) - b.place(maxf(minf(at, last) - 0.6, 0.0))).normalized()
 		var half := LandBrooks.Brook.along(b.half, minf(at, last))
-		var side := SIDE - 0.55 * smoothstep(1.4, 2.4, half)
+		var side := SIDE - 0.55 * smoothstep(1.4, 2.4, half) + (1.5 * smoothstep(1.8, 3.2, half) if b.sea else 0.0)  # (a great one wets more of its banks)
 		if b.fall >= 0:  # (at its lip the rocks hold it)
 			side = lerpf(0.30, SIDE, smoothstep(0.8, 2.6, at - lip)) if at > lip else side
 		var reach: float = half + side + 0.05
@@ -129,7 +129,7 @@ static func sheet(b: LandBrooks.Brook, first: Vector2) -> ArrayMesh:
 			var q: Vector2 = p + Vector2(-way.y, way.x) * x * reach
 			st.set_uv(Vector2(x * reach / half, at))
 			st.set_uv2(Vector2(half, smoothstep(27.0, 12.0, at) if b.sea else 0.0))
-			st.set_color(Color(row[2], smoothstep(2.6, 0.9, at - lip) if b.fall >= 0 and at > lip else 0.0, row[3] * (0.0 if absf(x) > 0.9 and (b.rock and at > last - 6.0 or b.sea and at < 9.0) else 1.0)))
+			st.set_color(Color(row[2], smoothstep(2.6, 0.9, at - lip) if b.fall >= 0 and at > lip else 0.0, row[3] * (0.0 if absf(x) > 0.9 and (b.rock and at > last - 6.0 or b.sea and at < 2.5) else 1.0), smoothstep(1.7, 3.2, half) if b.sea else 0.0))
 			st.set_normal(Vector3.UP)
 			st.set_tangent(Plane(Vector3(-way.x, 0.0, -way.y), 1.0))
 			st.add_vertex(Vector3(q.x - first.x, row[1], q.y - first.y))

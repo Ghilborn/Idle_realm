@@ -25,6 +25,9 @@ const SIZES := Vector2(0.80, 1.14)  # how small and how large a fall of a kind m
 const KIT := "res://assets/world3d/pieces/wf_kit.json"  # the falls (tools/world3d/pieces/falls.py)
 const TO_VIEW := Vector2(0.7071, 0.7071)
 const PART := 8
+const GREAT := 4.7  # half the breadth of a river that reaches the sea: too much water for a pond
+const DEEPEST := 1.32  # how far its bed lies under the land in the channel, in levels: to the hip
+const SHALLOWS := 19.0  # cells along it from one shallow, where it can be waded to the knee, to the next
 
 
 ## A waterfall: one of the pieces of falls.py, on its place.
@@ -94,17 +97,18 @@ class Brook:
 	var falls: Array[Fall] = []  # that one, and the one it springs from
 	var rock := false  # it comes out of a mountain
 	var edge := 4.7  # so far up it the water of its pond begins
-	var sea := false  # it runs over a beach into the sea
+	var sea := false  # it runs over a beach into the sea: a great river, many times as broad as a brook
+	var broad := 0.0  # so much further than a brook's its water reaches from the middle, at the most
 	var up := Vector2.ZERO  # the way into that
 
 	## [how far off the edge of its water a place lies (in it: less than 0), how far up from the pond, how far to the side of its middle (its right looking up: more than 0), how wide the half of it is there]
 	func field(p: Vector2, reach := 4.5) -> Vector4:
 		var best := Vector4(INF, 0.0, 0.0, 1.0)
-		if not box.grow(reach).has_point(p):
+		if not box.grow(reach + broad).has_point(p):
 			return best
 		var near := INF
 		for k in parts.size():
-			if not parts[k].grow(reach).has_point(p):
+			if not parts[k].grow(reach + broad).has_point(p):
 				continue
 			for i in range(k * PART, mini((k + 1) * PART, path.size() - 1)):
 				var a := path[i]
@@ -265,14 +269,43 @@ func dip(p: Vector2, some: Array[Brook]) -> float:
 		var bed := maxf(lerpf(0.60, DEEP, riffle), 1.05 * pool) * (1.0 if b.rock else lerpf(0.86, 1.0, smoothstep(0.0, 2.5, b.path.size() - 1.0 - f.y)))
 		bed = maxf(bed, 1.20 * shelf)
 		bed = lerpf(bed, 0.55, minf(1.0, Brook.along(b.ford, f.y) * 1.5))
-		if b.sea:  # over the beach its bed is wide and flat, and a bank of sand parts it
-			bed = lerpf(bed, 0.84, smoothstep(18.0, 11.0, f.y))
-			var bar := Vector2((f.y - 7.6 - 3.0 * b.dice) / 2.7, (f.z - 1.1 + 2.2 * b.dice + 0.25 * sin(f.y * 1.3)) / 0.74)
-			bed *= 1.0 - 0.80 * exp(-bar.length_squared())
-			out = maxf(out, bed * (1.0 - smoothstep(lerpf(-1.0, -1.9, smoothstep(16.0, 9.0, f.y)), 1.25, f.x)))
+		if b.sea:
+			out = maxf(out, _great_bed(b, f))
 			continue
 		out = maxf(out, bed * (1.0 - smoothstep(-1.0, 1.25, f.x)))
 	return out
+
+
+## The bed of a great river: a channel that swings from side to side, banks of gravel on the inside of its bends (of sand on the beach) that rise out of the
+## water, shallows between them that can be waded, and a bar before its mouth on which the sea breaks.
+static func _great_bed(b: Brook, f: Vector4) -> float:
+	var broad := smoothstep(1.8, 3.6, f.w)
+	var swing := sin(f.y * 0.105 + b.dice * 90.0)
+	var across := f.z / maxf(f.w, 0.1)  # -1 to 1
+	var ragged := 0.10 * sin(f.y * 0.9 + b.dice * 40.0) + 0.07 * sin(f.y * 2.1 + f.z * 1.3)
+	var bed := lerpf(0.66, DEEPEST, smoothstep(-0.5, -2.6, f.x))
+	bed = lerpf(bed, 0.80, 1.0 - broad)
+	var shallow := exp(-pow((fposmod(f.y + b.dice * 7.0, SHALLOWS) - SHALLOWS * 0.5) / 2.6 + across * 0.5, 2.0))
+	bed = lerpf(bed, 0.62, shallow * 0.92 * broad)
+	bed = lerpf(bed, 0.55, minf(1.0, Brook.along(b.ford, f.y) * 1.5))
+	var bar := smoothstep(0.34, 0.80, across * signf(swing) + ragged) * smoothstep(0.25, 0.75, absf(swing)) * broad * smoothstep(9.0, 16.0, f.y)
+	bed = lerpf(bed, 0.26, bar)
+	if f.y < 18.0:  # over the beach: a bank of sand parts it, and where it meets the waves it drops what it has carried
+		var bend := 0.30 * signf(b.dice - 0.5)
+		var isle := Vector2((f.y - 9.0) / 5.4, (across - bend - 0.022 * signf(bend) * pow(f.y - 9.0, 2.0) * 0.35 - 0.04 * sin(f.y * 1.3 + 2.0)) / (0.21 - 0.012 * absf(f.y - 7.5)))
+		bed = lerpf(bed, 0.24, smoothstep(1.35, 0.35, isle.length() + 0.10 * sin(f.y * 1.1 + f.z * 0.9)))
+		var small := Vector2((f.y - 14.5) / 2.0, (across + bend * 1.2) / 0.13)
+		bed = lerpf(bed, 0.33, smoothstep(1.3, 0.3, small.length()))
+		var lip := exp(-pow((f.y - 2.6 - 0.8 * sin(f.z * 0.7)) / 1.3, 2.0))
+		bed = lerpf(bed, 0.60, lip * (0.45 + 0.45 * sin(across * 3.0 + b.dice * 20.0)))
+	return bed * (1.0 - smoothstep(-0.75, lerpf(1.25, 1.7, smoothstep(16.0, 6.0, f.y)), f.x))
+
+
+## Is this cell in the deep channel of a great river? So far a walker may go there too: how it is crossed is for the owner to say.
+func is_deep(c: Vector2i) -> bool:
+	var some: Array[Brook] = []
+	some.assign(round_(Rect2(Vector2(c), Vector2.ZERO)).filter(func(b: Brook) -> bool: return b.sea))
+	return not some.is_empty() and dip(Vector2(c), some) > 0.92
 
 
 ## Near the sea its bed and its banks are sand: does this cell lie there?
@@ -282,7 +315,7 @@ func is_sandy(c: Vector2i) -> bool:
 	for b in round_(Rect2(Vector2(c), Vector2.ZERO)):
 		if b.sea:
 			var f := b.field(Vector2(c))
-			if f.x < BANK and f.y < 25.0:
+			if f.x < 0.3 or f.x < BANK and f.y < 19.0 + 5.0 * sin(c.x * 0.7 + c.y * 1.1):
 				return true
 	return false
 
@@ -330,6 +363,12 @@ func brook_of(square: Vector2i) -> Brook:
 	var p := ponds.pond_of(square)
 	if p == null and to_sea():
 		p = _mouth(gen, square)
+		for y in range(-2, 3):  # a stretch of coast has one great river
+			for x in range(-2, 3):
+				if p != null and (x != 0 or y != 0) and _dice_of(gen, square + Vector2i(x, y)) > _dice_of(gen, square):
+					var other := _mouth(gen, square + Vector2i(x, y))
+					if other != null and Vector2(other.at).distance_to(Vector2(p.at)) < 80.0:
+						p = null
 	var out: Brook = null
 	if p != null:
 		var others: Array[Brook] = []  # those from mountains near by go before all else
@@ -373,6 +412,10 @@ static func _meet(a: Brook, b: Brook) -> bool:
 		if b.field(a.path[i], 9.0).x < 7.5:
 			return true
 	return false
+
+
+static func _dice_of(gen: WorldGenerator, square: Vector2i) -> float:
+	return gen.cell_random(square, 4190)
 
 
 ## A place in the sea before a green coast where a river could end, in a square without a pond, or null.
@@ -483,6 +526,9 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 	for s in MOST:
 		var turn := way + (0.70 * sin(s * 0.23 + dice * 90.0) + 0.35 * sin(s * 0.41 + dice * 210.0)) * smoothstep(0.0, 9.0, s)
 		var w := maxf(1.50 - 0.012 * s, 0.72) + 0.16 * sin(s * 0.55 + dice * 33.0)
+		if p.sea:  # it swings in wide bends
+			turn = way + 0.62 * sin(s * 0.105 + dice * 90.0) * smoothstep(4.0, 16.0, s)
+			w = GREAT + 0.45 * sin(s * 0.21 + dice * 33.0)
 		var inside := p.depth(Vector2i(at_.round())) > -2.0
 		if inside and s > (p.wide + 6.0 if p.sea else 12.0) or at_.distance_to(p.at) > OUT:
 			break
@@ -496,7 +542,7 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 			road = _free(gen, ponds, p, at_, w + FREE, true, 7.0 if to == Vector2.INF else -40.0) and s > 8
 		if road:
 			wade += 1
-			if wade > FORD:
+			if wade > (FORD * 2 if p.sea else FORD):
 				break
 		elif not inside and not _free(gen, ponds, p, at_, w + FREE, false, 7.0 if to == Vector2.INF else -40.0):
 			b.up = _to_rock(gen, at_) if s >= LEAST else Vector2.ZERO
@@ -507,7 +553,7 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 			break
 		top = maxf(top, h)
 		b.path.append(at_)
-		b.half.append(w + (2.3 * smoothstep(p.wide + 6.0, 4.0, s) if p.sea else 0.0))  # (it spreads over the beach)
+		b.half.append(w + (2.0 * smoothstep(12.0, 1.0, s) if p.sea else 0.0))  # (it spreads over the beach)
 		b.ford.append(float(road))
 		wade = wade if road else 0
 		high.append(h)
@@ -540,7 +586,7 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 	if not b.rock:  # (it met something: its spring lies a little before that, on the highest place)
 		while n > 0 and (n > b.path.size() - 2 or high[n - 1] < top - 0.12):
 			n -= 1
-	if n < LEAST + int(p.wide * 0.5):
+	if n < (30 if p.sea else LEAST + int(p.wide * 0.5)):
 		return null
 	b.path.resize(n)
 	b.half.resize(n)
@@ -550,7 +596,18 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 	for k in range(n - 1, -1, -1):  # it never runs uphill
 		low = minf(low, high[k])
 		high[k] = low * smoothstep(3.0, 8.0, k)
-	_leap(gen, ponds, p, b, high)
+	if p.sea:
+		for round_ in 14:  # wide bends, no corners
+			var was := b.path.duplicate()
+			for k in range(1, n - 1):
+				b.path[k] = was[k] * 0.5 + (was[k - 1] + was[k + 1]) * 0.25
+		for k in range(1, n):  # it comes down slowly
+			high[k] = minf(high[k], maxf(high[k - 1], 0.055 * maxf(k - 9.0, 0.0)))
+		for k in n:  # it has gathered its water on the way
+			b.half[k] *= lerpf(0.26, 1.0, smoothstep(0.0, minf(26.0, n * 0.5), n - 1.0 - k))
+			b.broad = maxf(b.broad, b.half[k] - 1.6)
+	else:
+		_leap(gen, ponds, p, b, high)
 	b.land = high
 	_spring(gen, b)
 	n = b.path.size()
@@ -567,7 +624,7 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 			b.parts[-1] = b.parts[-1].expand(b.path[k])
 			if k % PART == 0 and b.parts.size() > 1:
 				b.parts[-2] = b.parts[-2].expand(b.path[k])
-	b.box = b.box.grow(4.5)
+	b.box = b.box.grow(4.5 + b.broad)
 	return b
 
 
@@ -598,7 +655,7 @@ func _leap(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, b: Brook, h
 	var n := high.size()
 	var best := 0.0
 	var way := Vector2.ZERO
-	var kinds := kit().keys().filter(func(k: String) -> bool: return k != "wf_spring")
+	var kinds := kit().keys().filter(func(k: String) -> bool: return k not in ["wf_spring", "wf_burst"])
 	kinds.sort_custom(func(x: String, y: String) -> bool: return float(kit()[x].high) > float(kit()[y].high))
 	var lowest := float(kit()[kinds[-1]].high) / level * SIZES.x
 	for k in range(18, n - 5):
@@ -618,7 +675,7 @@ func _leap(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, b: Brook, h
 		if open_:
 			best = worth
 			b.fall = k
-			way = down
+			way = _to_viewer(down)
 	if b.fall < 0:
 		return
 	var k := b.fall
@@ -647,6 +704,11 @@ func _leap(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, b: Brook, h
 	b.falls.append(f)
 
 
+## A fall is made to be seen from the front: seen from the side its water would slant and end in the air.
+static func _to_viewer(way: Vector2) -> Vector2:
+	return TO_VIEW.rotated(clampf(TO_VIEW.angle_to(way), -0.27, 0.27))
+
+
 ## At a fall the water is as broad as its piece has it, in the pool below broader.
 static func _widen(b: Brook, f: Fall, lip: float) -> void:
 	var foot := float(f.info.foot[2]) * f.size
@@ -665,7 +727,8 @@ func _spring(gen: WorldGenerator, b: Brook) -> void:
 	if (b.path[n - 7] - b.path[n - 1]).normalized().dot(way) < 0.35 or b.fall > n - 16:
 		b.rock = false
 		return
-	var f := _fall("wf_spring", b.path[n - 1] - way * 0.8, way, lerpf(0.88, 1.15, fposmod(b.dice * 5.3, 1.0)))
+	way = _to_viewer(way)
+	var f := _fall("wf_burst" if b.fall >= 0 else "wf_spring", b.path[n - 1] - way * 0.8, way, lerpf(0.88, 1.15, fposmod(b.dice * 5.3, 1.0)))
 	f.spring = true
 	for i in range(n - 7, n):
 		b.path[i] = b.path[i].lerp(b.path[n - 1] + way * (n - 1 - i), smoothstep(0.0, 1.0, (i - n + 7) / 3.0))

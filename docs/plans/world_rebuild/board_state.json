@@ -2632,12 +2632,16 @@
    [
     "2026-12-30 22:10",
     "claimed by countryside, ahead of its turn; the owner: \"Does this work include running rivers? [...] water should travel downhill, potentially even having waterfalls.\""
+   ],
+   [
+    "2026-12-31 06:26",
+    "a part is approved and in, commit 313fde95: \"Soften and push\". LEFT: rivers that reach the sea (none does), lakes. In: rivers with waterfalls out of hills and mountains (--brooks=0 = off), ponds and the open sea"
    ]
   ],
   "part": {
-   "commit": "2cbc4260",
-   "words": "Approved: 3. Pond (C, blue); Push both",
-   "left": "rivers with waterfalls: version 2 has the owner's yes of 30 December ('Soften and push'), its two weak spots are being softened, not on GitHub yet. After that: rivers that reach the sea (none does), lakes. In: ponds (--ponds=0, --shore3d=0 = off) and the open sea"
+   "commit": "313fde95",
+   "words": "Soften and push",
+   "left": "rivers that reach the sea (none does), lakes. In: rivers with waterfalls out of hills and mountains (--brooks=0 = off), ponds and the open sea"
   }
  },
  "S4-08": {

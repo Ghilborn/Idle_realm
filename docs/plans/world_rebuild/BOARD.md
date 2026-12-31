@@ -249,7 +249,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | Baked in the cloud, about 20 minutes, not pushed: the walls by the stairs and boards of the cupboard under them get no lamp light and are black at night (Blender's night picture has them lit). The same fault as noted at  |
 | [~] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 38% in use. Checks fine; not looked at yet |
 | [~] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | claimed by bake-1 |
-| [~] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) | S | - | buildings | claimed by buildings |
+| [~] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) | S | - | buildings | Baked by buildings in 12 min, light picture 46% in use. Checks fine; not looked at yet |
 | [~] | S6-065 | Final light: `fish_long` (Fishmonger, long) | S | - | bake-3 | claimed by bake-3 |
 | [ ] | S6-066 | Final light: `heal_corner` (Hospital, corner) **ready** | S | - | - |  |
 | [ ] | S6-067 | Final light: `heal_hall` (Hospital, one hall) **ready** | S | - | - |  |

@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**153 of 256 done.** Of the other 103, 16 have a part that the owner approved and that is on GitHub (`+`), and 87 have no such mark (a guess: 36 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 5.
+**160 of 256 done.** Of the other 96, 15 have a part that the owner approved and that is on GitHub (`+`), and 81 have no such mark (a guess: 34 hours). Claimed now: 13. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -142,7 +142,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
-## Stage 5 (12 of 35 done, 8 more in part)
+## Stage 5 (13 of 35 done, 7 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -173,7 +173,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-19 | Furniture you can buy | L | S1-23, S4-14 | - |  |
 | [ ] | S5-20 | The first three homes | L | S5-19, S5-18 | - |  |
 | [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
-| [~+] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | LEFT: the owner's new list of 30 December: 12 spells, six with a new look, six more striking (whole specification in stage_5.md). In work, nothing of it on GitHub. In until then: 16 spells on seven approved effects |
+| [x] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | approved by the owner: "Approved: 1. Flamestrike, 2. Fireball, 3. Blink, 4. Frost Wave, 5. Glow. No: none (31  |
 | [+] | S5-23 | The hero's own light and traces | M | S4-14 | - | LEFT: leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off) |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (40 of 108 done)
+## Stage 6 (46 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -226,23 +226,23 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-038 | Final light: `tavern_garden` (Garden tavern) | S | - | buildings2 | done, commit 940e988c: light picture 34/34% in use; pictures of the game looked at by day and night; gate as a |
 | [x] | S6-039 | Final light: `villa_terrace` (Terrace villa) | S | - | buildings | done, commit 940e988c: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | buildings | done, commit 51d944f4: All 10 light files checked on GitHub. Light picture 40/41% in use, 31 min; gate and 14  |
-| [~] | S6-041 | Final light: `barn_porch` (barn porch) | S | - | buildings | claimed by buildings |
-| [ ] | S6-042 | Final light: `stables_yard` (Stables) **ready** | S | - | - |  |
-| [ ] | S6-043 | Final light: `castle_court` (Castle, court) **ready** | S | - | - |  |
-| [ ] | S6-044 | Final light: `castle_stepped` (Castle, stepped) **ready** | S | - | - |  |
-| [ ] | S6-045 | Final light: `castle_towers` (Castle, towers) **ready** | S | - | - |  |
-| [ ] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) **ready** | S | - | - |  |
-| [ ] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) **ready** | S | - | - |  |
-| [ ] | S6-048 | Final light: `barn_corner` (Barn, corner) **ready** | S | - | - |  |
-| [ ] | S6-049 | Final light: `barn_long` (Barn, long) **ready** | S | - | - |  |
-| [ ] | S6-050 | Final light: `barrack_corner` (Barracks, corner) **ready** | S | - | - |  |
-| [ ] | S6-051 | Final light: `barrack_long` (Barracks, long) **ready** | S | - | - |  |
-| [ ] | S6-052 | Final light: `bow_corner` (Bowyer, corner) **ready** | S | - | - |  |
-| [ ] | S6-053 | Final light: `bow_long` (Bowyer, long) **ready** | S | - | - |  |
-| [ ] | S6-054 | Final light: `brew_corner` (Alchemist, corner) **ready** | S | - | - |  |
-| [ ] | S6-055 | Final light: `brew_long` (Alchemist, long) **ready** | S | - | - |  |
-| [ ] | S6-056 | Final light: `cloth_hall` (Tailor, one hall) **ready** | S | - | - |  |
-| [ ] | S6-057 | Final light: `cloth_tee` (Tailor, gable in the middle) **ready** | S | - | - |  |
+| [x] | S6-041 | Final light: `barn_porch` (barn porch) | S | - | buildings | done, commit 03e7122b: light picture 42/43% in use, 24 min; gate and 14 building tests passed. Looked: all roo |
+| [x] | S6-042 | Final light: `stables_yard` (Stables) | S | - | bake-1 | done, commit 93eb77f8: light picture 40/39% in use, 34 min; gate and 14 building tests passed. Looked: Same ho |
+| [x] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | buildings | done, commit 03e7122b: light picture 34% in use, 26 min; gate and 14 building tests passed. Looked: all rooms, |
+| [x] | S6-044 | Final light: `castle_stepped` (Castle, stepped) | S | - | buildings | done, commit 03e7122b: light picture 31% in use, 29 min; gate and 14 building tests passed. Looked: all rooms, |
+| [~] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | Baked by bake-1 in 51 min, light picture 30% in use. The gate also says: FAIL critic  open_night.png contrast 0.70 focus 2.68 split 0.25 empty 0.07 repeat 0.12 no warm against cool |
+| [~] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | Baked by bake-4 in 18 min, light picture 35% in use. Checks fine; not looked at yet |
+| [~] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) | S | - | bake-2 | Baked by bake-2 in 19 min, light picture 34% in use. Checks fine; not looked at yet |
+| [~] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | Baked by bake-3 in 16 min, light picture 43% in use. Checks fine; not looked at yet |
+| [x] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | done, commit 03e7122b: light picture 43% in use, 12 min; gate and 14 building tests passed. Looked: all rooms, |
+| [~] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | Baked by bake-4 in 18 min, light picture 34% in use. Checks fine; not looked at yet |
+| [~] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | Baked by bake-3 in 20 min, light picture 35% in use. Checks fine; not looked at yet |
+| [~] | S6-052 | Final light: `bow_corner` (Bowyer, corner) | S | - | bake-2 | Baked by bake-2 in 16 min, light picture 37% in use. Checks fine; not looked at yet |
+| [x] | S6-053 | Final light: `bow_long` (Bowyer, long) | S | - | buildings | done, commit 03e7122b: light picture 37% in use, 14 min; gate and 14 building tests passed. Looked: all rooms, |
+| [~] | S6-054 | Final light: `brew_corner` (Alchemist, corner) | S | - | bake-2 | claimed by bake-2 |
+| [~] | S6-055 | Final light: `brew_long` (Alchemist, long) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-056 | Final light: `cloth_hall` (Tailor, one hall) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-057 | Final light: `cloth_tee` (Tailor, gable in the middle) | S | - | bake-1 | claimed by bake-1 |
 | [ ] | S6-058 | Final light: `coin_hall` (Bank, one hall) **ready** | S | - | - |  |
 | [ ] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) **ready** | S | - | - |  |
 | [ ] | S6-060 | Final light: `dance_long` (Brothel, one hall) **ready** | S | - | - |  |

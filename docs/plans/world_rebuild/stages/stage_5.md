@@ -634,6 +634,8 @@ gate: owner
 
 **Goal** Twelve spells, each with a look of its own, and every one a lamp in the grid.
 
+**Done on 31 December 2026.** All twelve have the owner's yes and are on GitHub: Lightning, Chain Lightning, Frost Nova, Poison, Heal, Cure and Mage Armour in their second version (commit c8110db), Flamestrike, Fireball, Blink, Frost Wave and Glow in their third, together with the cut to twelve. Each spell has a script of its own in `scripts/world3d/spells/` (`SpellShow`), its parts fly in one draw (`SpellMotes`), what gathers in the hand is `charge.gd`. The owner's changes on the way: "Rename teleport blink", no ground aura and no portal for it; Frost Nova "can be a ring of floating ice that shoots out from hero"; Mage Armour and Glow smaller; Fireball stays the earlier one, polished. Pictures and moving samples are made with `tools/world3d/spell_studio.gd`, the drawn parts with `tools/world3d/spell_textures.py`. Weak spots named to the owner and accepted: Frost Wave keeps one shape while it rolls; Fireball's burst looks a little flat. Not tested on a phone (S5-26). Open: whether Heal grows now that Greater Heal is out.
+
 **What is on GitHub before the rework** (approved 29 December, merged as 98c949e8): 16 spells on seven effects of `CombatFx` (`SHOWN` says which game effect takes which look). A meteor and a blizzard are built too, but no spell uses them.
 
 | Spell (id) | Today | Now asked |
@@ -649,7 +651,7 @@ gate: owner
 | Frost Wave (no id yet) | not in the game | **new spell:** a blue wave of ice towards the foes that freezes the ground behind it |
 | Poison (`poison`) | fire column in green | **new:** a green cloud of gas thrown at the foe |
 | Glow (`glow`) | flat green orb of the 2D game | **new:** a floating blue orb that gives light |
-| Teleport (`teleport`) | flat flash of the 2D game | **new** animation |
+| Teleport (`teleport`, now Blink, `blink`) | flat flash of the 2D game | **new** animation |
 
 **Out for now, in a way that lets them come back:** Lightning Bolt (`lightning_bolt`), Hex (`hex`), Knock Back (`knock_back`), Flame Wall (`flame_wall`), Greater Heal (`greater_heal`).
 

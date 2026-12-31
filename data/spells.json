@@ -3,7 +3,7 @@
 	"_scrolls": "Spells are learned from Spell Scrolls (Fireball is known from the start): each kill has scroll_chance (1 in 75) to drop the scroll of a spell the hero has the Magery for and has never found before (found_scrolls). The hero reads it from the Spells tab.",
 	"_comment": "Spells. A spell is unusable until the hero's Magery reaches its 'magery' tier. Mana cost = 'mana' x (1 - mana_reduction x Magery/100), so better mages pay less. Damage is rolled in 'damage' and scaled by (1 + damage_per_magery x Magery/100) x (1 + damage_per_int x Intelligence). In a fight the hero casts the strongest spell whose average damage would not overkill the target (see Spells.choose); 'targets' > 1 jumps to that many monsters.",
 	"range": 4,
-	"_kinds": "Spell kinds: damage (one foe), hex (damage over seconds, and the foe's blows weakened), dot (damage over seconds), nova (every foe within radius, slowed), wall (a burning wall in front of the foe), knock (pushes foes back), armor (a bubble on the caster: less damage taken), heal, cure. A key ending _100 is its value at 100% Magery (in between: in proportion from the unlock).",
+	"_kinds": "Spell kinds: damage (one foe), hex (damage over seconds, and the foe's blows weakened), dot (damage over seconds), nova (every foe within radius, slowed), arc (every foe within reach and arc degrees before the caster), line (a wave: every foe on a strip reach long and wide wide, hit as it passes, the strip frozen for ice_seconds), wall (a burning wall in front of the foe), knock (pushes foes back), armor (a bubble on the caster: less damage taken), heal, cure. A key ending _100 is its value at 100% Magery (in between: in proportion from the unlock).",
 	"mana_reduction": 0.5,
 	"_fizzle": "Every cast can fizzle: the chance is at_unlock when Magery equals the spell's own unlock Magery, falling in proportion to at_100 at 100% Magery. A fizzled cast does nothing (the words are still spoken, the cast time is spent, Magery still trains) and costs only mana_share of the mana.",
 	"fizzle": { "at_unlock": 0.9, "at_100": 0.05, "mana_share": 0.5 },
@@ -15,30 +15,34 @@
 	"_regen": "Mana regenerates each second by this fraction of the hero's maximum mana, times (1 + meditation_bonus x Meditation/100): at 100% Meditation it comes back three times as fast. Every moment mana is regenerating counts as use of Meditation, so the skill can rise (see Hero._regen_mana).",
 	"meditation_bonus": 2.0,
 	"day_seconds": 43200,
-	"_day": "A game day for teleports: 12 hours of game time (a real day away counts as 12 game hours).",
+	"_day": "A game day for far jumps: 12 hours of game time (a real day away counts as 12 game hours).",
 	"spells": [
 		{ "id": "fireball", "name": "Fireball", "magery": 0, "mana": 5, "damage": [6, 11], "cast_seconds": 1.6, "color": "ff7a2a", "fx": "bolt", "words": "Vas Flam", "text": "A ball of fire, flung at one foe." },
 		{ "id": "lightning", "name": "Lightning", "magery": 20, "mana": 20, "damage": [12, 20], "cast_seconds": 1.8, "color": "bfe3ff", "fx": "strike", "words": "Por Ort Grav", "text": "A bolt from the sky onto one foe." },
-		{ "id": "flamestroke", "name": "Flamestrike", "magery": 40, "mana": 40, "damage": [24, 38], "cast_seconds": 2.2, "color": "ff4a1a", "fx": "pillar", "words": "Kal Vas Flam", "text": "A pillar of flame: the heaviest single-target blow." },
+		{ "id": "flamestroke", "name": "Flamestrike", "kind": "arc", "magery": 40, "mana": 40, "damage": [18, 28], "reach": 4.5, "arc": 140.0, "cast_seconds": 2.2, "color": "ff4a1a", "fx": "lash", "words": "Kal Vas Flam", "text": "A whip of fire: one sweeping lash burns every foe in a wide arc before the caster." },
+		{ "id": "frost_nova", "name": "Frost Nova", "kind": "nova", "magery": 40, "mana": 20, "damage": [10, 15], "damage_100": [20, 40], "radius": 4.0, "radius_100": 6.0, "slow": 0.4, "slow_seconds": 2.0, "cast_seconds": 2.0, "color": "b8ecff", "fx": "nova", "words": "In Vas Frio", "text": "A ring of ice bursts out round the caster." },
 		{ "id": "chain_lightning", "name": "Chain Lightning", "magery": 60, "mana": 44, "damage": [14, 24], "cast_seconds": 2.6, "color": "9ad0ff", "fx": "chain", "words": "Vas Ort Grav", "targets": 3, "text": "One bolt from the caster's hands that leaps through up to three foes." },
+		{ "id": "frost_wave", "name": "Frost Wave", "kind": "line", "magery": 50, "mana": 32, "damage": [14, 22], "damage_100": [24, 42], "reach": 7.0, "wide": 3.0, "speed": 9.0, "slow": 0.5, "slow_seconds": 3.0, "ice_seconds": 4.0, "cast_seconds": 2.2, "color": "8fd6ff", "fx": "frost_wave", "words": "Vas An Frio", "text": "A wave of ice rolls at the foes. The ground behind it stays frozen and slows whoever stands on it." },
+		{ "id": "poison", "name": "Poison", "kind": "dot", "magery": 20, "mana": 20, "dps": 5.0, "dps_100": 6.4, "seconds": 5.0, "cast_seconds": 1.5, "color": "5fd04a", "fx": "gas", "words": "In Nox", "text": "A ball of green gas, flung at the foe: it bursts into a cloud and poisons them." },
+		{ "id": "heal", "name": "Heal", "kind": "heal", "magery": 10, "mana": 10, "heal": [12, 22], "heal_100": [18, 30], "cast_seconds": 1.5, "color": "7ee07a", "fx": "heal", "words": "In Mani", "text": "Green light winds up round the caster and heals them." },
+		{ "id": "cure", "name": "Cure", "kind": "cure", "magery": 15, "mana": 10, "cast_seconds": 1.0, "color": "ff9a3a", "fx": "cure", "words": "An Nox", "text": "Orange light winds up round the caster: cures poison and burning." },
+		{ "id": "mage_armour", "name": "Mage Armour", "kind": "armor", "magery": 25, "mana": 10, "dr": 0.5, "dr_100": 0.8, "seconds": 60.0, "seconds_100": 120.0, "cast_seconds": 2.5, "color": "7fb8ff", "fx": "bubble", "words": "Uus Sanct", "text": "A clear blue bubble round the caster. Cloth armour only (cloth or light at 100% Magery)." }
+	],
+	"_retired": "Taken out of the game (owner 2026-12-31: twelve spells for now, these ten with Glow and Blink). Nothing offers, teaches or casts them. To bring one back, move its row up into spells: rules, look and texts still know it.",
+	"retired": [
 		{ "id": "lightning_bolt", "name": "Lightning Bolt", "kind": "damage", "magery": 50, "mana": 35, "damage": [30, 49], "cast_seconds": 2.0, "color": "c8e6ff", "fx": "strike", "words": "Kal Ort Grav", "text": "A single bolt of lightning from the caster to the foe." },
 		{ "id": "hex", "name": "Hex", "kind": "hex", "magery": 30, "mana": 25, "damage": [14, 25], "seconds": 6.0, "weaken": 6.0, "cast_seconds": 2.0, "color": "2a2238", "fx": "cloud", "words": "Des Mani", "text": "A black cloud clings to the foe: the damage over 6 seconds, and its blows weakened." },
-		{ "id": "poison", "name": "Poison", "kind": "dot", "magery": 20, "mana": 20, "dps": 5.0, "dps_100": 6.4, "seconds": 5.0, "cast_seconds": 1.5, "color": "5fd04a", "fx": "gas", "words": "In Nox", "text": "A ball of green gas, flung at the foe: it bursts into a cloud and poisons them." },
 		{ "id": "knock_back", "name": "Knock Back", "kind": "knock", "magery": 30, "mana": 10, "radius": 3.0, "push": 4, "push_100": 8, "cast_seconds": 1.2, "color": "6fb4ff", "fx": "wave", "words": "Vas Por", "text": "A blue wave pushes foes back." },
-		{ "id": "frost_nova", "name": "Frost Nova", "kind": "nova", "magery": 40, "mana": 20, "damage": [10, 15], "damage_100": [20, 40], "radius": 4.0, "radius_100": 6.0, "slow": 0.4, "slow_seconds": 2.0, "cast_seconds": 2.0, "color": "b8ecff", "fx": "nova", "words": "In Vas Frio", "text": "A ring of ice bursts out round the caster." },
-		{ "id": "mage_armour", "name": "Mage Armour", "kind": "armor", "magery": 25, "mana": 10, "dr": 0.5, "dr_100": 0.8, "seconds": 60.0, "seconds_100": 120.0, "cast_seconds": 2.5, "color": "7fb8ff", "fx": "bubble", "words": "Uus Sanct", "text": "A clear blue bubble round the caster. Cloth armour only (cloth or light at 100% Magery)." },
 		{ "id": "flame_wall", "name": "Flame Wall", "kind": "wall", "magery": 30, "mana": 25, "dps": 10.0, "dps_100": 20.0, "seconds": 8.0, "burn_after": 3.0, "cast_seconds": 2.4, "color": "ff7a2a", "fx": "wall", "words": "In Flam Grav", "text": "A wall of flame 3 tiles wide, a tile in front of the foe." },
-		{ "id": "heal", "name": "Heal", "kind": "heal", "magery": 10, "mana": 10, "heal": [12, 22], "heal_100": [18, 30], "cast_seconds": 1.5, "color": "7ee07a", "fx": "heal", "words": "In Mani", "text": "Green light winds up round the caster and heals them." },
-		{ "id": "greater_heal", "name": "Greater Heal", "kind": "heal", "magery": 30, "mana": 20, "heal": [22, 33], "heal_100": [40, 70], "cast_seconds": 2.2, "color": "3fdc5a", "fx": "heal", "words": "In Vas Mani", "text": "Like Heal, but stronger." },
-		{ "id": "cure", "name": "Cure", "kind": "cure", "magery": 15, "mana": 10, "cast_seconds": 1.0, "color": "ff9a3a", "fx": "cure", "words": "An Nox", "text": "Orange light winds up round the caster: cures poison and burning." }
+		{ "id": "greater_heal", "name": "Greater Heal", "kind": "heal", "magery": 30, "mana": 20, "heal": [22, 33], "heal_100": [40, 70], "cast_seconds": 2.2, "color": "3fdc5a", "fx": "heal", "words": "In Vas Mani", "text": "Like Heal, with thicker green crosses." }
 	],
 	"glow": {
-		"name": "Glow", "mana": 6, "seconds": 600, "light": [220, "6dff7e"], "orb": "9dffa8", "cast_seconds": 1.5, "words": "In Lor",
-		"text": "A green light that floats beside the caster for ten minutes. Learned from a Spell Scroll: Glow; anyone can cast it."
+		"name": "Glow", "mana": 6, "seconds": 600, "light": [220, "5aa8ff"], "orb": "9fd2ff", "cast_seconds": 1.5, "words": "In Lor",
+		"text": "A blue orb of light that floats beside the caster for ten minutes. Learned from a Spell Scroll: Glow; anyone can cast it."
 	},
-	"teleport": {
-		"magery": 10, "mana": 20, "cast_seconds": 2.0, "jump_cast_seconds": 0.5, "waystone_cast_seconds": 0.5, "uses_per_day": 2, "bonus_magery": 40, "bonus_uses_per_day": 6,
+	"blink": {
+		"name": "Blink", "magery": 10, "mana": 20, "cast_seconds": 2.0, "jump_cast_seconds": 0.5, "waystone_cast_seconds": 0.5, "uses_per_day": 2, "bonus_magery": 40, "bonus_uses_per_day": 6,
 		"min_saving_tiles": 40, "words": "Rel Por", "max_bookmarks": 6,
-		"text": "Blink ten tiles along the way, once every five seconds (for mana). It cannot reach town, bookmarks or the waystones."
+		"text": "Gone in a wink, and there again ten tiles further along the way, once every five seconds (for mana). It cannot reach town, bookmarks or the waystones."
 	}
 }

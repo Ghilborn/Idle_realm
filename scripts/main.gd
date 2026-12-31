@@ -1732,10 +1732,10 @@ func _place_monsters(kinds: PackedStringArray) -> void:
 ## Developer option --demo=spells.
 func _demo_spells() -> void:
 	await get_tree().create_timer(3.0).timeout
-	for kind: String in ["bolt", "strike", "pillar", "chain", "wave", "nova", "bubble", "wall", "heal", "cloud"]:
+	for kind: String in ["bolt", "strike", "lash", "chain", "frost_wave", "nova", "bubble", "gas", "heal", "cure"]:
 		var foe := hero.position + Vector2(-150, 40)
-		var to: Array = {"bolt": [foe], "strike": [foe], "pillar": [foe], "chain": [foe, foe + Vector2(90, 60)], "wave": [3.0], "nova": [3.0], "bubble": [1.4],
-			"wall": [foe, foe + Vector2(32, 16), foe + Vector2(64, 32), 1.4], "cloud": [foe, 1.4]}.get(kind, [])
+		var to: Array = {"bolt": [foe], "strike": [foe], "lash": [foe, 4.5, 140.0], "chain": [foe, foe + Vector2(90, 60)], "frost_wave": [hero.position + Vector2(-300, 80), 3.0, 9.0, 4.0],
+			"nova": [3.0], "bubble": [6.0], "gas": [foe, null, 3.0]}.get(kind, [])
 		if kind == "bubble":
 			SpellFx.spawn(hero, kind, Vector2.ZERO, to, Color("7fb8ff"))
 		else:

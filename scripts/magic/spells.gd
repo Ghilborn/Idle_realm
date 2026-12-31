@@ -19,6 +19,11 @@ static func defs() -> Array:
 	return data().get("spells", [])
 
 
+## The spells out of the game for now (`retired` in the data): rows only, nobody casts them.
+static func retired() -> Array:
+	return data().get("retired", [])
+
+
 static func spell(id: String) -> Dictionary:
 	for s: Dictionary in defs():
 		if s["id"] == id:
@@ -106,7 +111,7 @@ static func choose(magery: float, intelligence: float, mana: float, target_hp: f
 # --- Teleporting ------------------------------------------------------------------------------
 
 static func teleport_def() -> Dictionary:
-	return data()["teleport"]
+	return data()["blink"]
 
 
 static func teleports_per_day(magery: float) -> int:
@@ -148,7 +153,7 @@ static func cheapest(magery: float, mana: float, known: Dictionary = {}) -> Stri
 	return best
 
 
-## A spell's kind: damage (one foe, at once), hex, dot, nova, wall, knock, armor, heal or cure.
+## A spell's kind: damage (one foe, at once), hex, dot, nova, arc, line, wall, knock, armor, heal or cure.
 static func kind_of(id: String) -> String:
 	return String(spell(id).get("kind", "damage"))
 
@@ -168,9 +173,26 @@ static func at_magery(id: String, key: String, magery: float) -> Variant:
 	return lerpf(float(base), float(top), t)
 
 
-## How long what is flung at a foe takes over `cells`, in seconds: the ball of gas takes hold when its picture arrives (poison_gas.gd flies as fast).
+## Does a sweep of `arc` degrees round `way`, `reach` cells far, catch somebody `off` cells from the caster?
+static func in_arc(off: Vector2, way: Vector2, reach: float, arc: float) -> bool:
+	return off.length() <= reach + 0.01 and (off == Vector2.ZERO or way == Vector2.ZERO or absf(rad_to_deg(way.angle_to(off))) <= arc * 0.5 + 0.01)
+
+
+## Does a wave `wide` cells wide, rolling `reach` cells along `way`, catch somebody `off` cells from the caster?
+static func in_line(off: Vector2, way: Vector2, reach: float, wide: float) -> bool:
+	var w := way.normalized()
+	var along := off.dot(w)
+	return along > -0.5 and along <= reach + 0.01 and absf(off.dot(w.orthogonal())) <= wide * 0.5 + 0.01
+
+
+## How long a spell takes over `cells`, in seconds: what is flung lands when its picture does (CombatFx flies as fast).
 static func flight(kind: String, cells: float) -> float:
-	return clampf(cells / 7.0, 0.25, 0.65) if kind == "gas" else 0.35
+	match kind:
+		"bolt":
+			return clampf(cells / 9.0, 0.18, 0.5)
+		"gas":
+			return clampf(cells / 7.0, 0.25, 0.65)
+	return {"strike": 0.25, "pillar": 0.3, "chain": 0.12, "lash": 0.3}.get(kind, 0.2)
 
 
 ## What an attack spell is worth now (expected damage): instant hits, damage over time, a nova
@@ -182,7 +204,7 @@ static func expected_damage(id: String, magery: float, intelligence: float, arou
 			return average_damage(id, magery, intelligence) * float(targets(id))
 		"dot":
 			return float(at_magery(id, "dps", magery)) * float(spell(id).get("seconds", 5.0)) * ki
-		"nova":
+		"nova", "arc", "line":
 			return average_damage(id, magery, intelligence) * float(maxi(1, around))
 		"wall":
 			return float(at_magery(id, "dps", magery)) * 4.0 * ki

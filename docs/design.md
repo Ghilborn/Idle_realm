@@ -183,7 +183,26 @@ Skills without a milestone (magic schools, fishing, herbalism, alchemy, cooking,
 
 ### 5.2 Spells
 
-`data/spells.json` holds the numbers. **Owner, 2026-12-30: twelve spells for now:** Fireball, Lightning, Flamestrike, Frost Nova, Chain Lightning, Frost Wave (new), Poison, Heal, Cure, Mage Armour, Glow and Teleport. Lightning Bolt, Hex, Knock Back, Flame Wall and Greater Heal go out and may come back later. The rework is under way; until it is pushed the game has the sixteen older ones. What each spell looks like, in the owner's words: `docs/plans/world_rebuild/stages/stage_5.md`, S5-22.
+`data/spells.json` holds the numbers. **Twelve spells (owner, 2026-12-30; all twelve looks approved 2026-12-31).** A spell is learned from a Spell Scroll once the Magery is there; Fireball is known from the start, and Blink comes with Magery 10.
+
+| Spell | Magery | Mana | What it does |
+|---|---|---|---|
+| Fireball | 0 | 5 | 6 to 11 to one foe |
+| Heal | 10 | 10 | heals 12 to 22, at Magery 100: 18 to 30 |
+| Cure | 15 | 10 | ends poison and burning |
+| Poison | 20 | 20 | a cloud of gas: 5 to 6.4 a second for 5 seconds, from the moment it reaches the foe |
+| Lightning | 20 | 20 | 12 to 20 to one foe |
+| Mage Armour | 25 | 10 | 50 to 80 percent less damage for 1 to 2 minutes |
+| Frost Nova | 40 | 20 | a ring of ice: 10 to 15, at Magery 100: 20 to 40, to all within 4 to 6 tiles; slows |
+| Flamestrike | 40 | 40 | a whip of fire: 18 to 28 to every foe within 4.5 tiles in an arc of 140 degrees |
+| Frost Wave | 50 | 32 | a wave 7 tiles far and 3 wide: 14 to 22, at Magery 100: 24 to 42; the ice stays 4 seconds and slows to half |
+| Chain Lightning | 60 | 44 | one bolt through up to three foes, 14 to 24 each |
+| Glow | any | 6 | a small blue orb that lights the way for ten minutes |
+| Blink | 10 | 20 | ten tiles on in a wink, once every five seconds (called Teleport until 2026-12-31) |
+
+Damage and healing still grow with Magery and Intelligence. **Out for now** (rows under `retired`; moving one back up into `spells` brings it back): Lightning Bolt, Hex, Knock Back, Flame Wall, Greater Heal. A saved hero who knew one loads as before and no longer casts it. **Open:** without Greater Heal a mage heals less at high Magery (18 to 30 instead of 40 to 70); the owner has been told and has not decided.
+
+Looks: `CombatFx` (`scripts/world3d/combat_fx.gd`), one script per spell in `scripts/world3d/spells/`, colours in `data/world3d/spells3d.json`; the owner's words: `docs/plans/world_rebuild/stages/stage_5.md`, S5-22.
 
 ## 6. World and combat
 

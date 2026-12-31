@@ -94,7 +94,9 @@ void fragment() {
 		float nose_hot = smoothstep(0.84, 0.04, tail);
 		float core_mask = smoothstep(0.32, 0.80, ndv + (flame_n - 0.5) * 0.28) * nose_hot;
 		float hot = clamp(ndv * 0.78 + (1.0 - tail) * 0.42 + (flame_n - 0.5) * 0.38, 0.0, 1.0);
-		vec3 ramp = mix(mid_color * 1.90, core_color * 2.85, smoothstep(0.26, 0.78, hot));
+		// it boils: white-gold cells between orange seams, darker towards its rim (polish of 2026-12-31: it was one flat white disc)
+		float seam = smoothstep(0.30, 0.62, flame_n) * smoothstep(0.10, 0.75, ndv);
+		vec3 ramp = mix(mix(edge_color * 1.2, mid_color * 1.15, smoothstep(0.10, 0.50, ndv)), core_color * 1.25, smoothstep(0.50, 1.02, hot * (0.40 + 0.75 * seam)));
 		col = ramp * (1.0 + 0.45 * flare);
 		alpha = core_mask * 0.98;
 	} else if (v_shell < 0.75) {
@@ -102,10 +104,10 @@ void fragment() {
 		float body = smoothstep(0.94, 0.14, tail + (flame_n - 0.5) * (0.56 + 0.32 * flare));
 		float thresh = 0.32 + tail * 0.36 + flare * 0.08;
 		float erosion = smoothstep(thresh, thresh + 0.15, flame_n + (1.0 - tail) * 0.24 + ridge * 0.22);
-		alpha = body * erosion * smoothstep(0.14, 0.60, ndv) * 0.92;
+		alpha = body * erosion * smoothstep(0.16, 0.52, ndv + (flame_n - 0.5) * 0.55) * 0.92;
 		float heat = clamp((1.0 - tail) * 0.72 + flame_n * 0.48 + ridge * 0.28 - (1.0 - ndv) * 0.36, 0.0, 1.0);
-		vec3 c1 = mix(edge_color * 1.50, mid_color * 2.20, smoothstep(0.20, 0.56, heat));
-		col = mix(c1, core_color * 2.65, smoothstep(0.66, 0.92, heat));
+		vec3 c1 = mix(edge_color * 1.35, mid_color * 1.35, smoothstep(0.24, 0.66, heat));
+		col = mix(c1, core_color * 1.45, smoothstep(0.74, 1.06, heat - 0.55 * smoothstep(0.42, 0.60, 1.0 - flame_n)));
 	} else {
 		// Shell 2: wispy licking outer flame tips & dark smoky crimson curls (strong turbulent break-up on impact!).
 		float thresh = 0.48 + tail * 0.24 + flare * 0.12;
@@ -115,7 +117,7 @@ void fragment() {
 		alpha = tongues * nose_cut * feather * (0.72 - 0.18 * flare);
 		float heat = clamp(flame_n * 0.80 + ridge * 0.25 - tail * 0.48, 0.0, 1.0);
 		vec3 tip_col = mix(smoke_color * 1.2, edge_color * 1.55, smoothstep(0.14, 0.44, heat));
-		col = mix(tip_col, mid_color * 2.05, smoothstep(0.48, 0.86, heat));
+		col = mix(tip_col, mid_color * 1.60, smoothstep(0.48, 0.86, heat));
 	}
 
 	float vis = clamp(power, 0.0, 2.5);

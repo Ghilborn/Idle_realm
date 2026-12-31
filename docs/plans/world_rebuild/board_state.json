@@ -3680,7 +3680,7 @@
   ]
  },
  "S5-22": {
-  "state": "claimed",
+  "state": "done",
   "by": "spells",
   "since": "2026-12-30 22:10",
   "log": [
@@ -3691,6 +3691,14 @@
    [
     "2026-12-30 22:10",
     "claimed by spells, ahead of its turn; the owner: \"Let's reduce spells to just these for now.\""
+   ],
+   [
+    "2026-12-31 20:44",
+    "ready for the owner, commit 2260a0fb: All twelve spells are in: seven with c8110db, Flamestrike, Fireball, Blink, Frost Wave and Glow with 2260a0fb, with the cut to twelve and the name Blink. Full tests on the merged state: 621 of 624 pass; the other three (kit tavern opens like a set, homes show who lives in them, nothing leans on a wall) fail without the spells too. New tests in tests/test_w3_spells.gd. NOT DONE: no phone (S5-26). OPEN: whether Heal grows now that Greater Heal is out."
+   ],
+   [
+    "2026-12-31 20:44",
+    "approved by the owner: \"Approved: 1. Flamestrike, 2. Fireball, 3. Blink, 4. Frost Wave, 5. Glow. No: none (31 December; the other seven earlier that day)\""
    ]
   ],
   "part": {
@@ -4449,13 +4457,265 @@
   ]
  },
  "S6-041": {
-  "state": "claimed",
+  "state": "done",
   "by": "buildings",
   "since": "2026-12-31 13:00",
   "log": [
    [
     "2026-12-31 13:00",
     "claimed by buildings"
+   ],
+   [
+    "2026-12-31 13:24",
+    "Baked by buildings in 24 min, light picture 42/43% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 14:50",
+    "done, commit 03e7122b: light picture 42/43% in use, 24 min; gate and 14 building tests passed. Looked: all rooms, furniture and lamps as in the approved pictures, by day and at night; no specks, no dark patches; castles darker outside at night, as the others"
+   ]
+  ]
+ },
+ "S6-042": {
+  "state": "done",
+  "by": "bake-1",
+  "since": "2026-12-31 20:19",
+  "log": [
+   [
+    "2026-12-31 20:19",
+    "claimed by bake-1"
+   ],
+   [
+    "2026-12-31 20:53",
+    "Baked by bake-1 in 34 min, light picture 40/39% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 20:55",
+    "done, commit 93eb77f8: light picture 40/39% in use, 34 min; gate and 14 building tests passed. Looked: Same house, stalls, hay, tack room and yard as the approved picture. By day the windows are dark and roof and logs lit by the sun; at night the lamps light all rooms warm, outside dark. No patches, stripes or lines of light."
+   ]
+  ]
+ },
+ "S6-043": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 13:24",
+  "log": [
+   [
+    "2026-12-31 13:24",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 13:50",
+    "Baked by buildings in 26 min, light picture 34% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 14:50",
+    "done, commit 03e7122b: light picture 34% in use, 26 min; gate and 14 building tests passed. Looked: all rooms, furniture and lamps as in the approved pictures, by day and at night; no specks, no dark patches; castles darker outside at night, as the others"
+   ]
+  ]
+ },
+ "S6-044": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 13:50",
+  "log": [
+   [
+    "2026-12-31 13:50",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 14:19",
+    "Baked by buildings in 29 min, light picture 31% in use. The gate also says: FAIL critic  open_night.png contrast 0.69 focus 2.72 split 0.27 empty 0.09 repeat 0.09 no warm against cool"
+   ],
+   [
+    "2026-12-31 14:50",
+    "done, commit 03e7122b: light picture 31% in use, 29 min; gate and 14 building tests passed. Looked: all rooms, furniture and lamps as in the approved pictures, by day and at night; no specks, no dark patches; castles darker outside at night, as the others"
+   ]
+  ]
+ },
+ "S6-045": {
+  "state": "claimed",
+  "by": "bake-1",
+  "since": "2026-12-31 20:55",
+  "log": [
+   [
+    "2026-12-31 20:55",
+    "claimed by bake-1"
+   ],
+   [
+    "2026-12-31 21:46",
+    "Baked by bake-1 in 51 min, light picture 30% in use. The gate also says: FAIL critic  open_night.png contrast 0.70 focus 2.68 split 0.25 empty 0.07 repeat 0.12 no warm against cool"
+   ]
+  ]
+ },
+ "S6-046": {
+  "state": "claimed",
+  "by": "bake-4",
+  "since": "2026-12-31 21:07",
+  "log": [
+   [
+    "2026-12-31 21:07",
+    "claimed by bake-4"
+   ],
+   [
+    "2026-12-31 21:25",
+    "Baked by bake-4 in 18 min, light picture 35% in use. Checks fine; not looked at yet"
+   ]
+  ]
+ },
+ "S6-047": {
+  "state": "claimed",
+  "by": "bake-2",
+  "since": "2026-12-31 21:08",
+  "log": [
+   [
+    "2026-12-31 21:08",
+    "claimed by bake-2"
+   ],
+   [
+    "2026-12-31 21:27",
+    "Baked by bake-2 in 19 min, light picture 34% in use. Checks fine; not looked at yet"
+   ]
+  ]
+ },
+ "S6-048": {
+  "state": "claimed",
+  "by": "bake-3",
+  "since": "2026-12-31 21:10",
+  "log": [
+   [
+    "2026-12-31 21:10",
+    "claimed by bake-3"
+   ],
+   [
+    "2026-12-31 21:26",
+    "Baked by bake-3 in 16 min, light picture 43% in use. Checks fine; not looked at yet"
+   ]
+  ]
+ },
+ "S6-049": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 14:19",
+  "log": [
+   [
+    "2026-12-31 14:19",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 14:31",
+    "Baked by buildings in 12 min, light picture 43% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 14:50",
+    "done, commit 03e7122b: light picture 43% in use, 12 min; gate and 14 building tests passed. Looked: all rooms, furniture and lamps as in the approved pictures, by day and at night; no specks, no dark patches; castles darker outside at night, as the others"
+   ]
+  ]
+ },
+ "S6-050": {
+  "state": "claimed",
+  "by": "bake-4",
+  "since": "2026-12-31 21:25",
+  "log": [
+   [
+    "2026-12-31 21:25",
+    "claimed by bake-4"
+   ],
+   [
+    "2026-12-31 21:43",
+    "Baked by bake-4 in 18 min, light picture 34% in use. Checks fine; not looked at yet"
+   ]
+  ]
+ },
+ "S6-051": {
+  "state": "claimed",
+  "by": "bake-3",
+  "since": "2026-12-31 21:26",
+  "log": [
+   [
+    "2026-12-31 21:26",
+    "claimed by bake-3"
+   ],
+   [
+    "2026-12-31 21:46",
+    "Baked by bake-3 in 20 min, light picture 35% in use. Checks fine; not looked at yet"
+   ]
+  ]
+ },
+ "S6-052": {
+  "state": "claimed",
+  "by": "bake-2",
+  "since": "2026-12-31 21:27",
+  "log": [
+   [
+    "2026-12-31 21:27",
+    "claimed by bake-2"
+   ],
+   [
+    "2026-12-31 21:43",
+    "Baked by bake-2 in 16 min, light picture 37% in use. Checks fine; not looked at yet"
+   ]
+  ]
+ },
+ "S6-053": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 14:31",
+  "log": [
+   [
+    "2026-12-31 14:31",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 14:45",
+    "Baked by buildings in 14 min, light picture 37% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 14:50",
+    "done, commit 03e7122b: light picture 37% in use, 14 min; gate and 14 building tests passed. Looked: all rooms, furniture and lamps as in the approved pictures, by day and at night; no specks, no dark patches; castles darker outside at night, as the others"
+   ]
+  ]
+ },
+ "S6-054": {
+  "state": "claimed",
+  "by": "bake-2",
+  "since": "2026-12-31 21:43",
+  "log": [
+   [
+    "2026-12-31 21:43",
+    "claimed by bake-2"
+   ]
+  ]
+ },
+ "S6-055": {
+  "state": "claimed",
+  "by": "bake-4",
+  "since": "2026-12-31 21:43",
+  "log": [
+   [
+    "2026-12-31 21:43",
+    "claimed by bake-4"
+   ]
+  ]
+ },
+ "S6-056": {
+  "state": "claimed",
+  "by": "bake-3",
+  "since": "2026-12-31 21:46",
+  "log": [
+   [
+    "2026-12-31 21:46",
+    "claimed by bake-3"
+   ]
+  ]
+ },
+ "S6-057": {
+  "state": "claimed",
+  "by": "bake-1",
+  "since": "2026-12-31 21:46",
+  "log": [
+   [
+    "2026-12-31 21:46",
+    "claimed by bake-1"
    ]
   ]
  }

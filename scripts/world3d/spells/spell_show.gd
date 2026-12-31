@@ -4,7 +4,7 @@ extends RefCounted
 ## A spell of its own: a script here that extends this, begin() builds its nodes under `root`, show() moves them for `age` seconds.
 ## Looks only: who is hit and when stands in Hero and data/spells.json.
 
-const TEX := {"puffs": "sp_puff", "flow": "sp_flow", "frost": "sp_frost", "rune": "sp_rune"}
+const TEX := {"puffs": "sp_puff", "flames": "sp_fire", "flow": "sp_flow", "frost": "sp_frost", "rune": "sp_rune"}
 
 static var _mats := {}
 static var _meshes := {}

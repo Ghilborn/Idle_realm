@@ -4654,6 +4654,10 @@
    [
     "2026-12-31 21:46",
     "Baked by bake-3 in 20 min, light picture 35% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 22:29",
+    "Baked in the cloud, about 20 minutes, not pushed: the walls by the stairs and boards of the cupboard under them get no lamp light and are black at night (Blender's night picture has them lit). The same fault as noted at S6-046 by bake-4; waits for the same answer."
    ]
   ]
  },

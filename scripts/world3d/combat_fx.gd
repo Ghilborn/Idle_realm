@@ -185,15 +185,23 @@ const SHOWN := {
 	"pillar": "flamestroke", "wave": "knock_back", "wall": "flame_wall", "cloud": "poison"}
 ## What the 2D game calls an effect -> its own script (SpellShow) and the row of "shows" in spells3d.json with its colours.
 const SHOWS := {
-	"strike": preload("res://scripts/world3d/spells/sky_bolt.gd"), "chain": preload("res://scripts/world3d/spells/chain_bolt.gd"),
+	"strike": preload("res://scripts/world3d/spells/sky_bolt.gd"), "nova": preload("res://scripts/world3d/spells/ice_nova.gd"),
 	"heal": preload("res://scripts/world3d/spells/life_ribbons.gd"), "cure": preload("res://scripts/world3d/spells/life_ribbons.gd"),
-	"gas": preload("res://scripts/world3d/spells/poison_gas.gd"), "nova": preload("res://scripts/world3d/spells/ice_nova.gd"),
-	"bubble": preload("res://scripts/world3d/spells/ward_bubble.gd"), "charge": preload("res://scripts/world3d/spells/charge.gd")}
-const LASTING := ["charge", "bubble"]  # they stand for long and take no place from the others
+	"bubble": preload("res://scripts/world3d/spells/ward_bubble.gd"),
+	"lash": preload("res://scripts/world3d/spells/flame_lash.gd"), "chain": preload("res://scripts/world3d/spells/chain_bolt.gd"),
+	"frost_wave": preload("res://scripts/world3d/spells/frost_wave.gd"), "gas": preload("res://scripts/world3d/spells/poison_gas.gd"),
+	"blink": preload("res://scripts/world3d/spells/blink.gd"), "flash": preload("res://scripts/world3d/spells/blink.gd"),
+	"glow": preload("res://scripts/world3d/spells/glow_orb.gd"), "charge": preload("res://scripts/world3d/spells/charge.gd"),
+	"smoke_puff": preload("res://scripts/world3d/spells/fizzle.gd")}
+const LASTING := ["glow", "charge", "bubble"]  # they stand for long and take no place from the others
+const GONE := [0.26, 0.42]  # seconds of a blink in which the hero is nowhere; before, he still stands where he leaves
 const HANDS := ["mixamorig_RightHand", "mixamorig_LeftHand"]
 var _bubble: EffectEntry
+var _glow: EffectEntry  # the hero's blue orb
 var _warm := PackedStringArray()  # shaders of the shows still to be made ready
 var _warming: Node3D
+var _blinked := -10.0  # when, by _time
+var _left := Vector3.INF  # from where
 static var here: CombatFx  # the layer of the running 3D view, else null
 
 
@@ -215,20 +223,76 @@ static func shows() -> bool:
 
 ## The hero begins to speak the words of spell `id`: its power gathers in his hand for `secs` seconds, or until he breaks off.
 static func charge(id: String, secs: float) -> void:
-	if shows() and gathers(id):
+	if shows():
 		here._charge(id, secs)
 
 
-## Do the hero's hands gather the power of spell `id` and fling it out? (The rows of "charges" in spells3d.json.)
-static func gathers(id: String) -> bool:
-	return (cfg().get("charges", {}) as Dictionary).has(id)
+## Is the hero just now on his way through a teleport? (ActorLayer does not draw him then.)
+static func hero_gone() -> bool:
+	return shows() and here._time - here._blinked > float(GONE[0]) and here._time - here._blinked < float(GONE[1])
+
+
+const OPENS := 0.34  # seconds until he is flesh again
+var _light_mat: ShaderMaterial
+
+
+## How the hero's body is drawn just now: as he blinks away he is drawn out into a line, and unfolds from it where he comes.
+static func hero_shape() -> Vector3:
+	var t := here._time - here._blinked if shows() else 99.0
+	if t < 0.0 or t > float(GONE[1]) + OPENS:
+		return Vector3.ONE
+	var k := pow(t / float(GONE[0]), 3.0) if t <= float(GONE[0]) else pow(1.0 - clampf((t - float(GONE[1])) / (OPENS * 0.6), 0.0, 1.0), 3.0)
+	return Vector3(1.0 - 0.93 * k, 1.0 + 0.55 * k, 1.0 - 0.93 * k)
+
+
+## 0 to 1: he is a figure of light that comes apart from his feet up (blink_body.gdshader); -1: he is flesh.
+static func hero_light() -> float:
+	var t := here._time - here._blinked if shows() else 99.0
+	if t < 0.0 or t > float(GONE[1]) + OPENS:
+		return -1.0
+	return smoothstep(0.22, 1.0, t / float(GONE[0])) if t <= float(GONE[0]) else 0.70 * (1.0 - smoothstep(0.0, 0.60, (t - float(GONE[1])) / OPENS))  # (he unfolds whole)
+
+
+const COOLS := 0.24  # seconds in which the light on him goes out
+
+
+## Puts the light on all he is made of, lets it go out over his own looks, and takes it off again.
+static func light_up(body: Node3D, gone: float) -> void:
+	var t := here._time - here._blinked if shows() else 99.0
+	var cool := clampf((t - float(GONE[1]) - OPENS) / COOLS, 0.0, 1.0)
+	if here == null or (gone < 0.0 and not body.has_meta("of_light")):
+		return
+	if here._light_mat == null:
+		here._light_mat = SpellShow.paint("blink_body", (cfg().get("shows", {}) as Dictionary).get("blink", {}), 0)
+	for n: Node in body.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		if gone >= 0.0:
+			g.material_override = here._light_mat
+			g.set_instance_shader_parameter("gone", gone)
+			g.set_instance_shader_parameter("still", 1.0)
+			g.set_instance_shader_parameter("feet", body.global_position)
+		elif g.material_override == here._light_mat or g.material_overlay == here._light_mat:
+			g.material_override = null
+			g.material_overlay = here._light_mat if cool < 1.0 else null
+			g.set_instance_shader_parameter("still", pow(1.0 - cool, 2.0))
+	if gone >= 0.0 or cool < 1.0:
+		body.set_meta("of_light", true)
+	else:
+		body.remove_meta("of_light")
+
+
+## Where the hero still stands while the light takes him, though the game has already set him down at the other end; INF: at his place.
+static func hero_leaves() -> Vector3:
+	return here._left if shows() and here._time - here._blinked <= float(GONE[0]) else Vector3.INF
 
 
 func _charge(id: String, secs: float) -> void:
 	var rows: Dictionary = cfg().get("charges", {})
 	var said := hero._casting
-	spawn_show("charge", _stand(hero.position), _stand(hero.position), {"life": secs, "look": rows[id], "follow": func() -> Variant:
-		return hand_of_hero() if is_instance_valid(hero) and (is_same(hero._casting, said) and not said.is_empty() or bool(hero.plan.get("cast_started", false))) else null})
+	spawn_show("charge", _stand(hero.position), _stand(hero.position), {"life": secs, "look": rows.get(id, rows.get("fireball", {})), "follow": func() -> Variant:
+		return hand_of_hero() if is_instance_valid(hero) and (is_same(hero._casting, said) and not said.is_empty() or hero.jumping and hero._jump_cast or bool(hero.plan.get("cast_started", false))) else null})
 
 
 ## The ground under the middle of the hero's body (in some poses he leans or kneels far off his place).
@@ -248,6 +312,17 @@ func _near_foe() -> Variant:
 	var near: Array[Monster] = hero._foes_near(hero.cell, 6.0) if is_instance_valid(hero) else []
 	near.sort_custom(func(a: Monster, b: Monster) -> bool: return a.position.distance_squared_to(hero.position) < b.position.distance_squared_to(hero.position))
 	return null if near.is_empty() else view.place_of(near[0])
+
+
+## How far the middle of his body is from the place he stands on (he leans and kneels as he casts).
+func lean_of_hero() -> Vector3:
+	for l in view.layers:
+		if l is ActorLayer:
+			var a: Actor3D = (l as ActorLayer).bodies.get(hero)
+			if a != null and a.body != null and a.body._skeleton != null and a.body._find_bone("mixamorig_Hips") >= 0:
+				var off := a.body._skeleton.global_transform * a.body._skeleton.get_bone_global_pose(a.body._find_bone("mixamorig_Hips")).origin - a.global_position
+				return Vector3(off.x, 0.0, off.z).limit_length(0.8)
+	return Vector3.ZERO
 
 
 func _bone_of_hero(bone_name: String, otherwise: Vector3) -> Vector3:
@@ -281,9 +356,17 @@ func _cast_show(kind: String, px: Vector2, to: Array) -> void:
 	if his:
 		opts["hand_now"] = hand_of_hero
 	match kind:
+		"lash":
+			opts.merge({"reach": rest[0], "arc": rest[1]})
+		"frost_wave":
+			opts.merge({"wide": rest[0], "speed": rest[1], "ice": rest[2], "reach": from.distance_to(Vector3(goal.x, from.y, goal.z))})
 		"gas":
 			var foe: Variant = rest[0]
 			opts.merge({"stays": rest[1], "follow": func() -> Variant: return view.place_of(foe) if is_instance_valid(foe) and (foe as Monster).is_alive() else null})
+		"blink":
+			_blinked = _time
+			opts["lean"] = lean_of_hero()
+			_left = from
 		"nova":
 			opts["reach"] = float(rest[0]) if not rest.is_empty() else 4.0
 		"heal", "cure":
@@ -317,7 +400,7 @@ func spawn_show(kind: String, from: Vector3, to: Vector3, opts := {}) -> EffectE
 	s.look = opts.get("look", (cfg().get("shows", {}) as Dictionary).get(kind, {}))
 	s.number = hash([world_seed, kind, e.id])
 	s.full = kind in LASTING or full_size_count() < int(cfg().get("max_full_effects", 3))
-	e.full_size = s.full and not kind in LASTING
+	e.full_size = s.full and not kind in LASTING and kind != "smoke_puff"
 	s.plan()
 	e.life = minf(s.life, 1.2)
 	e.total_life = s.life
@@ -341,11 +424,23 @@ func _warm_up() -> void:
 	_warm.remove_at(_warm.size() - 1)
 	_warming = MeshInstance3D.new()
 	(_warming as MeshInstance3D).mesh = SpellShow.grid(1, 1)
-	(_warming as MeshInstance3D).material_override = SpellShow.paint(name_, (cfg().get("shows", {}) as Dictionary).get("strike", {}), -1, false)
+	(_warming as MeshInstance3D).material_override = SpellShow.paint(name_, (cfg().get("shows", {}) as Dictionary).get("lash", {}), -1, false)
 	(_warming as MeshInstance3D).set_instance_shader_parameter("age", -1.0)
 	_warming.scale = Vector3.ONE * 0.001
 	_warming.position = view.place_of(hero) if hero != null else Vector3.ZERO
 	add_child(_warming)
+
+
+## The hero's Glow: there as long as the spell burns.
+func _tend_glow() -> void:
+	if hero == null or not is_instance_valid(hero):
+		return
+	var on := hero.glow_left > 0.0 and hero.visible and not hero.is_ghost
+	if on and (_glow == null or not _effects.has(_glow)):
+		_glow = spawn_show("glow", view.place_of(hero), view.place_of(hero), {"hand": hand_of_hero(), "follow": func() -> Variant: return view.place_of(hero) if is_instance_valid(hero) else null})
+	elif not on and _glow != null:
+		_glow.show.call("end")
+		_glow = null
 
 
 func _cast(kind: String, from: Vector2, to: Array, color: Color) -> void:
@@ -404,6 +499,7 @@ func clear_effects() -> void:
 		if e.root != null and is_instance_valid(e.root):
 			e.root.queue_free()
 	_effects.clear()
+	_glow = null
 	_bubble = null
 	_shake_left = 0.0
 	_hit_stop_left = 0.0
@@ -696,6 +792,7 @@ func step(delta: float) -> void:
 	if _hit_stop_left > 0.0:
 		_hit_stop_left = maxf(0.0, _hit_stop_left - delta)
 	if view != null and hero != null:
+		_tend_glow()
 		if not _warm.is_empty() or _warming != null:
 			_warm_up()
 	var g := _grid()
@@ -821,9 +918,9 @@ func _update_bolt_light(e: EffectEntry) -> void:
 			e.light_id = -1
 			return
 		var t := e.impact_age / burn_dur
-		var flash := exp(-t * 6.5) * e.impact_flare + (1.0 - smoothstep(0.0, 1.0, t)) * 0.65
+		var flash := exp(-t * 6.5) * e.impact_flare * 0.70 + (1.0 - smoothstep(0.15, 1.0, t)) * 0.95
 		var reach_now := lerpf(e.light_reach * e.impact_reach_mult, e.light_reach * 0.45, smoothstep(0.0, 1.0, t))
-		var flare_col := e.light_color.lerp(Color(1.0, 0.94, 0.78), clampf(exp(-t * 10.0), 0.0, 0.75))
+		var flare_col := e.light_color.lerp(e.light_color.lightened(0.3), clampf(exp(-t * 10.0), 0.0, 0.4))
 		g.move(e.light_id, Vector2(e.to.x, e.to.z), reach_now)
 		g.tint(e.light_id, flare_col * (e.light_power * flash * flicker))
 		g.burn(e.light_id, pool_sz * (1.0 + 0.12 * exp(-t * 5.0)), shake)
@@ -1055,7 +1152,7 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 		e.glow.position = e.pos
 		e.glow.scale = Vector3.ONE * (e.glow_radius * (0.94 + 0.12 * sin(e.age * 24.0 + e.dice * 9.0)))
 		e.glow.set_instance_shader_parameter("age", e.age)
-		e.glow.set_instance_shader_parameter("power", 1.05)
+		e.glow.set_instance_shader_parameter("power", 0.55)
 
 		e.trail.visible = true
 		e.trail.position = Vector3.ZERO
@@ -1106,11 +1203,11 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 		var burst_u := clampf(e.impact_age / maxf(e.burst_life * 1.05, 0.1), 0.0, 1.0)
 		e.burst.visible = burst_u < 1.0
 		if e.burst.visible:
-			e.burst.position = e.to + Vector3(0.0, 0.04 * e.scale, 0.0)
+			e.burst.position = e.to + Vector3(0.0, 0.04 * e.scale, 0.0) + Vector3(0.72, 0.10, 0.72) * 0.50 * e.scale  # (towards the camera: it swallows whoever is hit)
 			e.burst.basis = impact_basis
 			e.burst.set_instance_shader_parameter("burst_u", burst_u)
 			e.burst.set_instance_shader_parameter("age", e.impact_age)
-			e.burst.set_instance_shader_parameter("spread", e.burst_radius)
+			e.burst.set_instance_shader_parameter("spread", e.burst_radius * 1.22)
 			e.burst.set_instance_shader_parameter("power", 1.24)
 
 		var ring_u := clampf(e.impact_age / 0.19, 0.0, 1.0)
@@ -1128,7 +1225,7 @@ func _update_bolt_visuals(e: EffectEntry) -> void:
 			e.glow.position = e.to + (-forward) * (0.28 * glow_u * e.scale) + Vector3(0.0, burst_u * 0.10 * e.scale, 0.0)
 			e.glow.scale = Vector3.ONE * (e.glow_radius * (1.15 + 0.95 * pow(glow_u, 0.45)))
 			e.glow.set_instance_shader_parameter("age", e.age)
-			e.glow.set_instance_shader_parameter("power", (exp(-glow_u * 6.5) * 0.95 + (1.0 - glow_u) * 0.32))
+			e.glow.set_instance_shader_parameter("power", (exp(-glow_u * 6.5) * 0.60 + (1.0 - glow_u) * 0.28))
 
 		var trail_u := clampf(e.impact_age / 0.20, 0.0, 1.0)
 		e.trail.visible = trail_u < 1.0

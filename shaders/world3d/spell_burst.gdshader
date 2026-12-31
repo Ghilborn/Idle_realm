@@ -28,6 +28,7 @@ varying float v_u;
 varying float v_seed;
 varying float v_is_hero;
 varying float v_disp;
+varying float v_far;  // from the heart of the blast, in its spread
 
 // Smooth C-infinity 3D organic billow noise (zero grid artifacts, razor-crisp at any close-up!)
 float billow3(vec3 p) {
@@ -122,6 +123,8 @@ void vertex() {
 	vec3 blast_heart = (MODEL_MATRIX * vec4(0.0, 0.06 * spread, 0.22 * spread, 1.0)).xyz;
 	v_to_core = normalize(blast_heart - v_wpos + vec3(0.0001));
 
+	v_far = length(blast_heart - v_wpos) / max(spread * length(MODEL_MATRIX[0].xyz), 0.01);
+
 	VERTEX = local_pos;
 }
 
@@ -158,37 +161,41 @@ void fragment() {
 	//    - Blazing hot in early ignition & deep cracks/recesses (`1.0 - v_disp`, `crack`, core-facing side)
 	//    - Cools rapidly on raised outer smoke crests & grazing 3D Fresnel edges into dramatic dark volcanic soot!
 	float face_core = clamp(dot(wn, normalize(v_to_core)) * 0.65 + 0.35, 0.0, 1.0);
-	float cool_env = exp(-v_u * 4.6) * (1.0 - smoothstep(0.42, 0.80, v_u));
+	float cool_env = exp(-v_u * 2.7) * (1.0 - smoothstep(0.50, 0.90, v_u));
 	float recess = 1.0 - smoothstep(0.28, 0.86, v_disp);
 	float heat = clamp(
-		cool_env * (0.68 + 0.42 * v_is_hero)
-		+ crack * (0.72 * cool_env + 0.26 * exp(-v_u * 2.4))
+		cool_env * (0.24 + 0.36 * v_is_hero)
+		+ crack * (1.05 * cool_env + 0.26 * exp(-v_u * 2.4))
 		+ recess * 0.46 * cool_env
 		+ face_core * 0.26 * cool_env
 		- fres * 0.72
-		+ (detail - 0.5) * 0.26,
+		+ (detail - 0.5) * 0.34 + (n - 0.5) * 0.62,
 		0.0, 1.38
 	);
 
 	// AgX-friendly blackbody ramp: deep volcanic ruby -> searing Diablo orange -> crisp white-gold plasma fissures!
-	vec3 fire_rgb = mix(edge_color * 1.65, mid_color * 2.35, smoothstep(0.16, 0.56, heat));
-	fire_rgb = mix(fire_rgb, core_color * 2.45, smoothstep(0.84, 1.24, heat));
+	vec3 fire_rgb = mix(mix(edge_color, mid_color, 0.30) * 1.45, mid_color * 1.55, smoothstep(0.18, 0.72, heat));
+	fire_rgb = mix(fire_rgb, core_color * 2.10, smoothstep(0.80, 1.30, heat));
+	// Each lobe is round: bright where it faces us and down in its folds, deep red towards its rim.
+	fire_rgb *= mix(vec3(0.52, 0.30, 0.26), vec3(1.08), smoothstep(0.12, 0.78, ndv * 0.72 + (1.0 - v_disp) * 0.34 + (n - 0.5) * 0.30));
+	fire_rgb *= mix(vec3(1.10), vec3(0.62, 0.36, 0.30), smoothstep(0.45, 1.15, v_far + (n - 0.5) * 0.9) * smoothstep(0.04, 0.30, v_u));
 	// Brief 1-2 frame ignition flash strictly on frame 0..1 (immediately reveals dark-crust/molten-vein structure!).
-	fire_rgb += core_color * exp(-v_u * 34.0) * (0.35 + 0.45 * ndv);
+	fire_rgb += mix(mid_color, core_color, 0.5) * exp(-v_u * 40.0) * (0.35 + 0.45 * ndv);
 
 	// 2. Sculpted 3D Dark Volcanic Charcoal Soot Smoke (backlit bright orange on inner blast-facing folds!).
 	float sky_l = clamp(dot(wn, normalize(vec3(-0.35, 0.85, 0.40))) * 0.55 + 0.45, 0.0, 1.0);
-	vec3 soot_rgb = smoke_color * (0.28 + 0.85 * sky_l) + w3_sky * (0.10 + 0.24 * sky_l);
-	float ember_backlit = face_core * exp(-v_u * 3.4) * (0.40 + 0.75 * crack + 0.45 * recess);
+	vec3 soot_rgb = (smoke_color + vec3(0.085, 0.062, 0.048)) * (0.28 + 0.85 * sky_l) + vec3(dot(w3_sky, vec3(0.333))) * (0.10 + 0.24 * sky_l);
+	float ember_backlit = face_core * exp(-v_u * 2.2) * (0.40 + 0.75 * crack + 0.45 * recess);
 	soot_rgb += mix(edge_color * 1.6, mid_color * 2.3, clamp(ember_backlit * 1.5, 0.0, 1.0)) * ember_backlit * 1.45;
 
 	// High-contrast blend: blazing fire fissures cut sharply through thick dark rolling 3D volcanic smoke!
-	float fire_w = smoothstep(0.24, 0.62, heat);
+	float fire_w = smoothstep(0.16, 0.48, heat);
 	float fade = smoothstep(0.0, 0.025, v_u) * (1.0 - smoothstep(0.68, 1.0, v_u));
-	float soft_edge = smoothstep(0.05, 0.34, ndv + (n - 0.5) * 0.30);
+	float soft_edge = smoothstep(0.10, 0.95, ndv + (n - 0.5) * 0.45) * smoothstep(0.0, 0.42, mask_val - erode_th);  // (smoke, not slabs)
 
 	float a_fire = clamp(shape * fire_w * fade * 0.96, 0.0, 0.96);
-	float a_soot = clamp(shape * soft_edge * fade * (0.86 - 0.22 * v_u), 0.0, 0.88);
+	float torn = smoothstep(0.30, 0.66, n * 0.6 + detail * 0.4 + ndv * 0.10);  // the smoke is wisps, not balls
+	float a_soot = clamp(shape * soft_edge * torn * fade * (0.52 - 0.20 * v_u), 0.0, 0.52);
 
 	vec3 premul = fire_rgb * a_fire + (1.0 - a_fire * 0.86) * (soot_rgb * a_soot);
 	float alpha = a_fire + (1.0 - a_fire) * a_soot;

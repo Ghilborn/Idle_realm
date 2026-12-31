@@ -143,18 +143,28 @@
   "heal": { "hot": "f6ffd8", "mid": "46e06a", "low": "0f7a38", "smoke": "a8e6b0", "inner": 0.4, "light": "6ef08a", "dark": 0.35 },
   "cure": { "hot": "fff4cc", "mid": "ff7c0a", "low": "a03000", "smoke": "f0bc84", "inner": 0.15, "light": "ffc890", "lamp": 0.45, "dark": 1.0, "cleans": true },
   "bubble": { "hot": "eaf6ff", "mid": "4a9cff", "low": "1238a0", "smoke": "8fb8e8", "inner": 0.4, "light": "5eaaff" },
+  "lash": { "hot": "fff0c4", "mid": "ff7a14", "low": "b01c04", "smoke": "3a3230", "inner": 0.35, "light": "ff8a30" },
   "chain": { "hot": "f4fbff", "mid": "5fb0ff", "low": "6a3cff", "smoke": "7d8aa0", "inner": 0.25, "light": "8cc4ff" },
-  "gas": { "hot": "e6ff9a", "mid": "86cc24", "low": "1d5a10", "smoke": "93bd44", "inner": 0.55, "thick": 0.35, "light": "a4e056" }
+  "frost_wave": { "hot": "eefaff", "mid": "4fb4f0", "low": "0d3f86", "smoke": "dceefa", "inner": 0.22, "light": "5fb8ff" },
+  "gas": { "hot": "e6ff9a", "mid": "86cc24", "low": "1d5a10", "smoke": "93bd44", "inner": 0.55, "thick": 0.35, "light": "a4e056" },
+  "blink": { "hot": "f2ecff", "mid": "7f6cff", "low": "2a1280", "smoke": "8d86c8", "inner": 0.5, "light": "8a7cff" },
+  "flash": { "hot": "f2ecff", "mid": "7f6cff", "low": "2a1280", "smoke": "8d86c8", "inner": 0.5, "light": "8a7cff" },
+  "glow": { "hot": "eaf6ff", "mid": "3f9cff", "low": "0c3fae", "smoke": "8fb8e8", "inner": 0.5, "light": "5aa8ff" },
+  "smoke_puff": { "hot": "ffb070", "mid": "70402a", "low": "30201a", "smoke": "2c2a2c", "inner": 0.05, "light": "000000" }
  },
  "charges": {
   "_note": "What gathers in the hand while the words of a spell are spoken (charge.gd). how: fire, storm, ice, gas, life or arcane.",
+  "fireball": { "how": "fire", "hot": "fff0c4", "mid": "ff7a14", "low": "b01c04", "smoke": "3a3230", "inner": 0.4, "light": "ff8a30" },
+  "flamestroke": { "how": "fire", "hot": "fff0c4", "mid": "ff6a10", "low": "a81404", "smoke": "3a3230", "inner": 0.4, "light": "ff7a28" },
   "lightning": { "how": "storm", "hot": "f4fbff", "mid": "5fb0ff", "low": "6a3cff", "smoke": "7d8aa0", "inner": 0.3, "light": "8cc4ff" },
   "chain_lightning": { "how": "storm", "hot": "f4fbff", "mid": "5fb0ff", "low": "6a3cff", "smoke": "7d8aa0", "inner": 0.3, "light": "8cc4ff" },
   "frost_nova": { "how": "ice", "hot": "eefaff", "mid": "4fb4f0", "low": "0d3f86", "smoke": "dceefa", "inner": 0.3, "light": "5fb8ff" },
+  "frost_wave": { "how": "ice", "hot": "eefaff", "mid": "4fb4f0", "low": "0d3f86", "smoke": "dceefa", "inner": 0.3, "light": "5fb8ff" },
   "poison": { "how": "gas", "hot": "e6ff9a", "mid": "72d81e", "low": "1d5a10", "smoke": "6fae3a", "inner": 0.55, "light": "7cf03c" },
   "heal": { "how": "life", "hot": "f6ffd8", "mid": "4fe070", "low": "127a34", "smoke": "9fe0a8", "inner": 0.5, "light": "6ef08a" },
   "cure": { "how": "life", "hot": "fff2cc", "mid": "ff9a2e", "low": "b84a08", "smoke": "f0c088", "inner": 0.5, "light": "ffa040" },
-  "mage_armour": { "how": "arcane", "hot": "eaf6ff", "mid": "4a9cff", "low": "1440a8", "smoke": "8fb8e8", "inner": 0.5, "light": "5eaaff" }
+  "mage_armour": { "how": "arcane", "hot": "eaf6ff", "mid": "4a9cff", "low": "1440a8", "smoke": "8fb8e8", "inner": 0.5, "light": "5eaaff" },
+  "blink": { "how": "arcane", "hot": "f2ecff", "mid": "7f6cff", "low": "2a1280", "smoke": "8d86c8", "inner": 0.5, "light": "8a7cff" }
  },
  "spells": {
   "fireball": {
@@ -221,7 +231,7 @@
   "flame_wall": { "kind": "burst", "radius": 0.68, "pillar_height": 1.85 },
   "heal": { "kind": "heal" },
   "greater_heal": { "kind": "heal", "radius": 0.96, "light_power": 1.95 },
-  "cure": { "kind": "heal", "core_color": "fff2f8", "mid_color": "ff78b2", "edge_color": "b82258", "light_color": "ff78b0" },
+  "cure": { "kind": "heal", "core_color": "fff4d8", "mid_color": "ff9630", "edge_color": "c04a08", "light_color": "ffa040" },
   "meteor_rain": { "kind": "rain" },
   "blizzard": { "kind": "rain", "core_color": "ecfbff", "mid_color": "68c8ff", "edge_color": "1e56cc", "light_color": "6ac4ff", "is_fire": false },
   "poison": { "kind": "burst", "core_color": "eeffc8", "mid_color": "64e034", "edge_color": "1c6812", "smoke_color": "0e1c0e", "light_color": "5cd834", "is_fire": false },

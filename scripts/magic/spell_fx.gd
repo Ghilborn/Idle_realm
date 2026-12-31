@@ -22,8 +22,8 @@ const GROUND_FX := ["void_telegraph", "cursed_mire", "crimson_slash_telegraph", 
 const ISO_CELL_RX := 45.254834
 const ISO_CELL_RY := 22.627417
 
-## These have pictures only in the 3D world (CombatFx.SHOWS); without it an old one stands for them.
-const FLAT := {"gas": "cloud", "cure": "heal"}
+## The spells of 2026-12-31 have pictures only in the 3D world (CombatFx.SHOWS); without it an old one stands for them.
+const FLAT := {"lash": "pillar", "gas": "cloud", "frost_wave": "wave", "cure": "heal", "blink": "flash"}
 
 static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: Color) -> SpellFx:
 	if parent == null or FloatingText.muted:
@@ -34,6 +34,13 @@ static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: C
 		if kind == "gas":
 			from = to[0]
 			to = [to[-1]]
+		elif kind == "frost_wave":
+			to = [3.0]
+		elif kind == "blink":
+			from = to[0]
+			to = []
+		elif kind == "lash":
+			to = to.filter(func(at: Variant) -> bool: return at is Vector2)
 		kind = FLAT[kind]
 	from.y -= Walker.lift_at(parent, from)
 	to = to.map(func(at: Variant) -> Variant: return (at as Vector2) - Vector2(0.0, Walker.lift_at(parent, at)) if at is Vector2 else at)

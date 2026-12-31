@@ -20,8 +20,8 @@ void vertex() {
 }
 
 void fragment() {
-	float along = UV.x * (reach + 1.3) - 0.2;
-	float across = (UV.y - 0.5) * (wide + 1.5);
+	float along = UV.x * (reach + 2.4) - 0.6;
+	float across = (UV.y - 0.5) * (wide + 2.6);
 	if (ring > 0.5) {
 		along = length(spot - middle.xz);
 		across = 0.0;
@@ -37,6 +37,14 @@ void fragment() {
 	float half_ = wide * 0.5 * mix(0.35, 1.0, smoothstep(-0.2, reach * 0.42, along)) * (1.0 + 0.16 * sin(along * 1.9 + n * 5.0) * sign(across + 0.001));  // (a fan, not a carpet)
 	half_ *= 1.0 - 0.55 * smoothstep(reach * 0.72, reach + 1.0, along);
 	float inside = (ring > 0.5 ? reach + 0.35 - along : min(half_ + 0.30 - abs(across), min(along * 1.6 - 0.35, reach + 0.75 - along - 1.3 * pow(across / (wide * 0.5), 2.0)))) + ragged;
+	if (ring < 0.5) {  // a tongue of ice, narrow where it begins; its rim is torn, with needles that run out over the stones
+		float u = clamp(along / (reach + 0.4), -0.2, 1.2);
+		float breadth = wide * 0.5 * (0.30 + 0.85 * smoothstep(-0.05, 0.55, u)) * sqrt(max(1.0 - pow(max(u - 0.62, 0.0) / 0.42, 2.0), 0.0));
+		float n3 = texture(flow, p * 0.33 + 0.6).r;
+		float needles = texture(frost, p * 0.42 + 0.2).g;
+		inside = min(breadth + 0.15 - abs(across + 0.35 * sin(along * 0.9 + 1.0) * 0.6), along * 1.2 + 0.1) + (n - 0.5) * 1.5 + (n3 - 0.5) * 1.3 + (n2 - 0.5) * 0.5 + needles * 0.45 - 0.05;
+		inside = min(inside, 6.0 * min(min(UV.y, 1.0 - UV.y), min(UV.x, 1.0 - UV.x)) * 2.0);
+	}
 	inside -= 0.55 * exp(-t * 7.0);  // it creeps out from the middle
 	float melt = smoothstep(melts - 0.7, melts + 0.7, age);
 	inside -= melt * (1.6 + 0.8 * n);

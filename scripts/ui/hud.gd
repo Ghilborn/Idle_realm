@@ -2024,16 +2024,18 @@ func show_status(hero: Hero) -> void:
 	var lines: Array[String] = []
 	for s: Dictionary in Spells.defs():
 		var id := String(s["id"])
-		if Spells.is_unlocked(id, magery, hero.known_spells):
+		if Spells.is_unlocked(id, magery, hero.known_spells) and not s.has("damage"):
+			lines.append("%s: %d mana" % [s["name"], ceili(Spells.mana_cost(id, magery))])
+		elif Spells.is_unlocked(id, magery, hero.known_spells):
 			lines.append("%s: %d mana, %d-%d damage" % [s["name"], ceili(Spells.mana_cost(id, magery)), roundi(Spells.damage_range(id, magery, float(hero.stat("int")))[0]), roundi(Spells.damage_range(id, magery, float(hero.stat("int")))[1])])
 		else:
 			lines.append("%s: %s" % [s["name"], ("at %d%% Magery" % int(s["magery"])) if magery < float(s["magery"]) else "not learned yet (Spells tab)"])
 	if Spells.can_teleport_at(magery):
-		lines.append("Teleport: a %d-tile blink along the way, once every %d s" % [Hero.BLINK_TILES, int(Hero.BLINK_COOLDOWN)])
+		lines.append("Blink: %d tiles further along the way, once every %d s" % [Hero.BLINK_TILES, int(Hero.BLINK_COOLDOWN)])
 		for b: Dictionary in hero.bookmarks:
 			lines.append("  Bookmark: %s" % b["name"])
 	else:
-		lines.append("Teleport: at %d%% Magery" % int(Spells.teleport_def()["magery"]))
+		lines.append("Blink: at %d%% Magery" % int(Spells.teleport_def()["magery"]))
 	_status_box.add_child(_label("Magic", 22))
 	var magic := _label("\n".join(lines), 16)
 	magic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2740,6 +2742,42 @@ func show_spells(hero: Hero) -> void:
 		row.add_child(state)
 		_spells_box.add_child(row)
 		_spells_box.add_child(HSeparator.new())
+	var gd := Spells.glow_def()
+	_other_spell("Glow", Color(String(gd["orb"])), "%s\nMana %d" % [gd["text"], int(gd["mana"])], "Learned" if hero.glow_known else "Haven't Found")
+	var td := Spells.teleport_def()
+	_other_spell("Blink", Color("9a86ff"), "%s\nMana %d · Magery %d%%" % [td["text"], ceili(Spells.teleport_mana(magery)), int(td["magery"])], "Learned" if Spells.can_teleport_at(magery) else "Needs %d%% Magery" % int(td["magery"]))
+
+
+## A row of the Spells tab for Glow and Blink, which the hero casts by itself.
+func _other_spell(title: String, color: Color, text: String, state_text: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(120, 0)
+	var icon := PanelContainer.new()
+	icon.custom_minimum_size = Vector2(96, 96)
+	var sb := _box(color.darkened(0.25))
+	sb.border_color = Color(0.25, 0.22, 0.18)
+	sb.set_border_width_all(5)
+	icon.add_theme_stylebox_override("panel", sb)
+	for l: Label in [_label(title.left(1), 44), _label(title, 20)]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		(icon as Control if icon.get_child_count() == 0 else left as Control).add_child(l)
+	left.add_child(icon)
+	left.move_child(icon, 0)
+	row.add_child(left)
+	var info := _label(text, 16)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	var state := _label(state_text, 18 if state_text == "Learned" else 16)
+	state.modulate = Color("8fd88a") if state_text == "Learned" else Color(1, 1, 1, 0.5)
+	state.custom_minimum_size = Vector2(150, 0)
+	state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(state)
+	_spells_box.add_child(row)
+	_spells_box.add_child(HSeparator.new())
 
 
 func _spell_info(id: String, s: Dictionary, magery: float, intel: float, hero: Hero) -> String:
@@ -2753,6 +2791,11 @@ func _spell_info(id: String, s: Dictionary, magery: float, intel: float, hero: H
 				parts.append("Over %d s" % int(s["seconds"]))
 		"dot", "wall":
 			parts.append("%.0f damage a second for %d s" % [float(Spells.at_magery(id, "dps", m)), int(s.get("seconds", 0))])
+		"arc", "line":
+			var r3 := Spells.damage_range(id, m, intel)
+			parts.append("Damage %d-%d to every foe %s" % [roundi(r3[0]), roundi(r3[1]), "within %.0f tiles in front" % float(s["reach"]) if Spells.kind_of(id) == "arc" else "on a strip %.0f tiles long and %.0f wide" % [float(s["reach"]), float(s["wide"])]])
+			if s.has("slow"):
+				parts.append("Slows by %d%% for %d s; the ice lies for %d s" % [roundi(float(s["slow"]) * 100.0), int(s["slow_seconds"]), int(s["ice_seconds"])])
 		"nova":
 			var r2: Array = Spells.at_magery(id, "damage", m)
 			parts.append("Damage %d-%d within %.0f tiles" % [int(r2[0]), int(r2[1]), float(Spells.at_magery(id, "radius", m))])

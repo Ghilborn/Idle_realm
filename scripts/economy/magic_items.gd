@@ -295,7 +295,7 @@ const WORDS := {
 	"carry": "+%d stones carried", "hp": "+%d health", "hpregen": "+%d%% healing", "mp": "+%d mana", "mpregen": "+%d%% mana regeneration",
 	"stam": "%d%% less tiring", "sdmg": "+%d%% spell damage", "mana": "spells cost %d%% less mana", "cast": "%d%% faster casting",
 	"notice": "monsters notice you %d%% later", "xp": "+%d%% skill gain", "luck": "+%d%% luck", "phoenix": "once a day, survives a killing blow",
-	"teleports": "+%d teleports a day", "rest": "home rest and comfort twice as fast", "sell": "+%d%% sell prices", "tankard": "merrier drinking, no sore heads",
+	"teleports": "+%d blinks a day", "rest": "home rest and comfort twice as fast", "sell": "+%d%% sell prices", "tankard": "merrier drinking, no sore heads",
 	"bonusore": "%d%% chance of an extra ore", "savemat": "%d%% chance a craft uses no material", "scrollsell": "+%d%% for scrolls sold",
 	"botch": "%d%% fewer botched pieces", "fewerlogs": "furniture needs %d%% fewer materials",
 	"manaabsorb": "absorbs %d%% of damage as mana", "multishot": "bows shoot %d extra arrow", "manaleech": "%d%% of damage dealt returns as mana",

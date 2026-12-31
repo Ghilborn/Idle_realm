@@ -195,7 +195,7 @@ func _initialize() -> void:
 	_run("unique loadouts: the bank first for gear that suits the job", _test_unique_loadouts)
 	_run("item tiers: green, blue, yellow (and purple uniques), stats, names, odds", _test_item_tiers)
 	_run("orders: combat, scouting, career, budget, preferences", _test_orders)
-	_run("Teleport is a ten-tile blink, once every five seconds", _test_blink)
+	_run("Blink is ten tiles far, once every five seconds", _test_blink)
 	_run("archers and mages fight from range, not at arm's length", _test_ranged_fight_from_afar)
 	_run("waystones: one by town, the rest far apart; known ones shorten long trips", _test_waystones)
 	_run("new characters start with no orders and choose for themselves", _test_fresh_orders)
@@ -4232,12 +4232,12 @@ func _test_magic() -> void:
 	# Never overkill: the strongest spell that won't waste damage.
 	_check(Spells.choose(0.0, 30.0, 50.0, 100.0) == "fireball", "a novice only has fireball")
 	var big := Spells.choose(70.0, 30.0, 60.0, 500.0)
-	_check(big in ["lightning_bolt", "flamestroke", "chain_lightning"], "a master throws a heavy spell at a big foe: %s" % big)
+	_check(big in ["lightning", "chain_lightning"], "a master throws a heavy spell at a big foe: %s" % big)
 	_check(Spells.choose(70.0, 30.0, 60.0, 6.0) == "", "no spell for a foe a weapon finishes")
 	var mid := Spells.choose(70.0, 30.0, 60.0, 20.0)
 	_check(mid != "" and Spells.average_damage(mid, 70.0, 30.0) <= 20.0, "the spell chosen for a 20-hp foe doesn't overkill: %s" % mid)
 	_check(Spells.choose(70.0, 30.0, 3.0, 500.0) == "", "no mana, no spell")
-	_check(Spells.choose(70.0, 30.0, 60.0, 500.0, 2) == "chain_lightning" or Spells.choose(70.0, 30.0, 60.0, 500.0, 2) == "flamestroke", "a pack of foes may call for chain lightning")
+	_check(Spells.choose(70.0, 30.0, 60.0, 500.0, 2) == "chain_lightning", "a pack of foes may call for chain lightning")
 	# Teleports per day.
 	_check(Spells.teleports_per_day(10.0) == 2 and Spells.teleports_per_day(39.0) == 2 and Spells.teleports_per_day(40.0) == 6, "2 teleports a day, 6 from 40% Magery")
 	_check(not Spells.can_teleport_at(5.0) and Spells.can_teleport_at(25.0), "teleport needs some Magery")
@@ -5545,7 +5545,7 @@ func _test_blink() -> void:
 	hero._blink_cd = 0.0
 	hero._blink(0.1)
 	var jumped := Vector2(hero.cell - start).length()
-	_check(jumped >= 8.0 and jumped <= 12.0, "Teleport blinks about ten tiles along the way (%.1f)" % jumped)
+	_check(jumped >= 8.0 and jumped <= 12.0, "Blink goes about ten tiles along the way (%.1f)" % jumped)
 	var after := hero.cell
 	hero._blink(1.0)
 	_check(hero.cell == after, "and not again within five seconds")
@@ -5993,10 +5993,14 @@ func _test_sheet_spells() -> void:
 	hero.skills.values["magery"] = 100.0
 	for s: Dictionary in Spells.defs():
 		hero.known_spells[String(s["id"])] = true  # (all learned from scrolls)
-	_check(Spells.defs().size() >= 14, "the sheet's spells are in (%d)" % Spells.defs().size())
+	var names := Spells.defs().map(func(s: Dictionary) -> String: return String(s["name"]))
+	_check(names == ["Fireball", "Lightning", "Flamestrike", "Frost Nova", "Chain Lightning", "Frost Wave", "Poison", "Heal", "Cure", "Mage Armour"], "twelve spells with Glow and Teleport, no other: %s" % [names])
+	for old: Dictionary in Spells.retired():
+		_check(Spells.spell(String(old["id"])).is_empty() and not Spells.is_unlocked(String(old["id"]), 100.0) and not hero._knows(String(old["id"]), 100.0, 999.0), "%s is out of the game" % old["name"])
+	hero._cast("greater_heal", null)  # (an older plan that still names one: nothing happens)
 	_check(Spells.spell("flamestroke")["name"] == "Flamestrike" and int(Spells.spell("chain_lightning")["mana"]) == 44, "names and mana from the sheet")
-	var h100: Array = Spells.at_magery("greater_heal", "heal", 100.0)
-	_check(is_equal_approx(float(h100[0]), 40.0) and is_equal_approx(float(h100[1]), 70.0), "values reach the sheet's 100% figures")
+	var h100: Array = Spells.at_magery("heal", "heal", 100.0)
+	_check(is_equal_approx(float(h100[0]), 18.0) and is_equal_approx(float(h100[1]), 30.0), "values reach the sheet's 100% figures")
 	var mk := func(at: Vector2i, id: int) -> Monster:
 		var m := Monster.new()
 		world.add_child(m)
@@ -6011,24 +6015,20 @@ func _test_sheet_spells() -> void:
 	# Heal.
 	hero.hp = hero.max_hp * 0.3
 	var before := hero.hp
-	hero._cast("greater_heal", a)
-	_check(hero.hp > before + 30.0, "Greater Heal heals (%.0f -> %.0f)" % [before, hero.hp])
+	hero._cast("heal", a)
+	_check(hero.hp > before + 15.0, "Heal heals (%.0f -> %.0f)" % [before, hero.hp])
 	# Mage Armour: half or more of each blow turned aside.
 	hero._cast("mage_armour", a)
 	_check(hero.mage_armour_up() and hero._armor_dr >= 0.79, "Mage Armour is up (80% at 100%)")
 	hero.equipment["chest"] = "outfit_plate_chest:iron_ore"
 	_check(not hero.mage_armour_up(), "not over plate")
 	hero.equipment["chest"] = "outfit_mage_chest:cloth"
-	# Knock back: foes beside the caster are thrown back.
-	hero._cast("knock_back", a)
-	_check(Monster._chebyshev(a.cell, hero.cell) >= 4, "Knock Back throws a foe back (now %d tiles)" % Monster._chebyshev(a.cell, hero.cell))
-	# Poison and Hex: damage over time (and Hex weakens).
+	# Poison: damage over time, once the gas has reached the foe.
 	hero._cast("poison", a)
 	_check(a._dot_left <= 0.0, "the gas flies first")
-	hero._cast("hex", b)
 	for i in 8:
 		hero._tick_pending(0.1)
-	_check(a._dot_left > 0.0 and b._dot_left > 0.0 and b.is_disarmed(), "Poison and Hex take hold; Hex weakens")
+	_check(a._dot_left > 0.0 and b._dot_left <= 0.0, "Poison takes hold of its foe")
 	# Frost Nova: every foe around, slowed.
 	var c: Monster = mk.call(hero.cell + Vector2i(2, 2), 3)
 	var d: Monster = mk.call(hero.cell + Vector2i(-2, -1), 4)
@@ -6037,13 +6037,33 @@ func _test_sheet_spells() -> void:
 	for i in 6:
 		hero._tick_pending(0.1)
 	_check(c.hp < hp_c and d.hp < d.max_hp and c.is_slowed(), "Frost Nova hits every foe around and slows them")
-	# Flame Wall: burns what stands in it.
-	var e: Monster = mk.call(hero.cell + Vector2i(4, 0), 5)
-	var hp_e := e.hp
-	hero._cast("flame_wall", e)
-	for i in 20:
-		hero._tick_zones(0.1)
-	_check(e.hp < hp_e, "Flame Wall burns the foe in it")
+	# Flamestrike: every foe in the arc before the caster, none behind.
+	for m: Monster in [a, b, c, d]:
+		m.hp = 500.0
+		m.cell = hero.cell + Vector2i(-3, 0)
+	a.cell = hero.cell + Vector2i(3, 0)
+	b.cell = hero.cell + Vector2i(2, 2)
+	hero._cast("flamestroke", a)
+	hero._tick_pending(1.0)
+	_check(a.hp < 500.0 and b.hp < 500.0 and c.hp == 500.0 and d.hp == 500.0, "Flamestrike lashes the arc before the caster, not behind (%d %d %d %d)" % [a.hp, b.hp, c.hp, d.hp])
+	# Frost Wave: the strip before the caster, the near foe first; the ice slows who stands on it.
+	for m: Monster in [a, b, c, d]:
+		m.hp = 500.0
+		m._slow_left = 0.0
+	b.cell = hero.cell + Vector2i(6, 1)
+	c.cell = hero.cell + Vector2i(4, 3)
+	hero._cast("frost_wave", a)
+	hero._tick_pending(0.5)
+	_check(a.hp < 500.0 and b.hp == 500.0, "the wave reaches the near foe first")
+	hero._tick_pending(0.5)
+	_check(b.hp < 500.0 and c.hp == 500.0 and d.hp == 500.0 and a.is_slowed(), "it hits the whole strip and nobody beside it")
+	a._slow_left = 0.0
+	hero._tick_zones(0.9)
+	_check(a.is_slowed() and not c.is_slowed(), "the frozen ground slows who stands on it")
+	hero.clock += 20.0
+	hero._tick_zones(0.1)
+	_check(hero._zones.is_empty(), "the ice melts")
+	var e := a
 	# In a fight: a hurt caster heals itself first.
 	hero.hp = hero.max_hp * 0.3
 	hero._mana = hero.max_mana()

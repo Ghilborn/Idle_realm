@@ -74,14 +74,14 @@ void fragment() {
 	float smoke_density = smoke_shape * smoothstep(0.12, 0.36, along) * smoothstep(1.0, 0.42, along) * smoothstep(0.32, 0.62, n_smoke);
 	float warm_underlit = smoothstep(0.68, 0.16, along) * smoothstep(0.75, 0.10, dist);
 	vec3 smoke_rgb = smoke_color * (0.40 + w3_sky * 2.0) + edge_color * warm_underlit * (0.48 + 0.40 * n_fire);
-	float a_smoke = clamp(smoke_density * 0.68, 0.0, 0.74);
+	float a_smoke = clamp(smoke_density * 0.50, 0.0, 0.55);
 
 	// --- Layer 2: Sculpted molten plasma & helical flame ribbons (tight erosion -> sharp licks!) ---
 	float fire_width = mix(0.66, 0.24, smoothstep(0.0, 0.62, along));
 	float fire_core = smoothstep(fire_width, fire_width * 0.28, dist + (n_fire - 0.5) * 0.44);
 	float fire_len = smoothstep(0.70, 0.06, along + (n_fire - 0.5) * 0.34);
 	float helix = smoothstep(0.18, 0.03, abs(across - sin(along * 18.0 - t * 20.0) * 0.34 * smoothstep(0.0, 0.48, along))) * smoothstep(0.62, 0.04, along);
-	float crisp_cut = smoothstep(0.30 + along * 0.28, 0.48 + along * 0.24, n_fire + (1.0 - along) * 0.26);
+	float crisp_cut = smoothstep(0.33 + along * 0.30, 0.43 + along * 0.27, n_fire + (1.0 - along) * 0.26);
 	float fire_mask = clamp((fire_core * fire_len * crisp_cut + helix * 0.68) * head_in, 0.0, 1.0);
 	float heat = clamp((1.0 - along * 1.45) * 0.78 + n_fire * 0.42 + helix * 0.38 - dist * 0.42, 0.0, 1.0);
 	vec3 fire_rgb = mix(edge_color * 1.55, mid_color * 2.15, smoothstep(0.18, 0.56, heat));

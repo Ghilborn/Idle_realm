@@ -442,8 +442,11 @@ func step(delta: float) -> void:
 		if _jump_cast:  # channelling: a shimmer round the hero, the cast pose
 			_jump_fx -= delta
 			if _jump_fx <= 0.0:
-				_jump_fx = 0.5
-				SpellFx.spawn(_world, "flash", position, [], _jump_color)
+				_jump_fx = 1.9 if CombatFx.shows() else 0.5
+				if CombatFx.shows():
+					CombatFx.charge("blink", 2.0)  # (it gathers in his hands)
+				else:
+					SpellFx.spawn(_world, "flash", position, [], _jump_color)
 			_animate()
 		return
 	if veiled:
@@ -3422,15 +3425,15 @@ var _special_cd := 0.0
 var _casting: Dictionary = {}  # a spell being spoken: {id, target, left}
 
 
-## Seconds until the spell being spoken leaves his hands; -1: he speaks none, or one that he does not gather in his hands yet.
+## Seconds until the spell being spoken leaves his hands; -1: he speaks none.
 func cast_left() -> float:
 	if not _casting.is_empty():
-		return maxf(float(_casting["left"]), 0.0) if CombatFx.gathers(String(_casting["id"])) else -1.0
-	if state == State.WORKING and bool(plan.get("cast_started", false)) and CombatFx.gathers(String(plan.get("spell", ""))):
+		return maxf(float(_casting["left"]), 0.0)
+	if jumping and _jump_cast:
+		return 1.0  # (as long as the ground there takes)
+	if state == State.WORKING and bool(plan.get("cast_started", false)):
 		return maxf(_work_left, 0.0)
 	return -1.0
-
-
 var _meditate_acc := 0.0
 var _pending: Array = []  # spells and special attacks in flight: {t, hits: [{m, dmg, stun}]}
 ## A wrestler's hold or takedown braces the hero: blows land at GUARD_DAMAGE for a few seconds.
@@ -3502,10 +3505,10 @@ func _spell_for(target: Monster) -> String:
 	var extra := _foes_near(target.cell, 4.0).size() - 1
 	var book := spell_bonus()
 	var mp := mana() / maxf(0.1, 1.0 - float(book["mana"]))
-	var self_spell := _self_spell(magery, mp, target)  # a heal, the bubble, a wave
+	var self_spell := _self_spell(magery, mp, target)  # a heal, the bubble
 	if self_spell != "":
 		return self_spell
-	var special := _best_area_or_dot(magery, intel, mp, target)  # a cloud, a nova, a wall
+	var special := _best_area_or_dot(magery, intel, mp, target)  # a cloud, a nova, a lash, a wave of ice
 	if special != "":
 		return special
 	# A spellbook makes spells cheaper (so more of them are affordable) and harder-hitting.
@@ -3540,7 +3543,7 @@ func _begin_cast(id: String, target: Monster) -> void:
 ## is rolled now like any cast, and the outcome (the heal, or *fizzled*) comes when the words end.
 func _begin_heal_cast() -> void:
 	var id := String(plan.get("spell", ""))
-	if id == "" or mana() < Spells.mana_cost(id, skills.value("magery")):
+	if id == "" or Spells.spell(id).is_empty() or mana() < Spells.mana_cost(id, skills.value("magery")):
 		return  # (no spell, or no mana left: the end of the plan bandages instead)
 	var fz := Spells.fizzle_chance(id, skills.value("magery"))
 	_cast_fizzled = fizzle_force == 1 or (fizzle_force < 0 and _rng.randf() < fz)
@@ -3568,6 +3571,8 @@ func _fizzle(id: String) -> void:
 
 func _cast(id: String, target: Monster) -> void:
 	var s := Spells.spell(id)
+	if s.is_empty():
+		return  # (a spell that is out of the game, from an older plan)
 	if _cast_fizzled:
 		_cast_fizzled = false
 		_fizzle(id)
@@ -3609,8 +3614,7 @@ func _cast(id: String, target: Monster) -> void:
 		spots.append(m.position)
 	var kind := String(s["fx"])
 	SpellFx.spawn(_world, kind, position, spots, Color(String(s["color"])))
-	var delay: float = {"bolt": 0.45, "strike": 0.25, "pillar": 0.3, "chain": 0.12}.get(kind, 0.2)
-	_pending.append({"t": delay, "hits": hits})
+	_pending.append({"t": Spells.flight(kind, Vector2(target.cell - cell).length()), "hits": hits})
 	FloatingText.spawn(_world, position, String(s["name"]), Color(String(s["color"])).lightened(0.3))
 	_stats_updated()
 
@@ -3791,7 +3795,7 @@ func teleport_to_mark(mk: Dictionary, force := false) -> bool:
 	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
 	jump_to(mk["cell"], func() -> void:
 		SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
-		say("magic", {"text": "%s casts Teleport to %s. (%d left today)" % [hero_name, mk["name"], teleports_left()]})
+		say("magic", {"text": "%s casts Blink to %s. (%d left today)" % [hero_name, mk["name"], teleports_left()]})
 		_stats_updated()
 		if _jump_late and not plan.is_empty() and not is_ghost:
 			if cell == plan.get("dest", Vector2i(-99999, 0)):
@@ -4542,7 +4546,7 @@ func _tend_gear(delta: float) -> void:
 		bag.remove("spell_glow")
 		if not glow_known:
 			glow_known = true
-			say("life", {"text": "%s read a Spell Scroll: Glow, and can now call up a green light in the dark." % hero_name})
+			say("life", {"text": "%s read a Spell Scroll: Glow, and can now call up a blue orb of light in the dark." % hero_name})
 	var dark := is_dark_here()
 	# Glow, when it's dark and no trinket lights the way (not mid-cast).
 	var gd := Spells.glow_def()
@@ -4658,8 +4662,8 @@ func _update_lights() -> void:
 	if orb != "":
 		(_wisp as WispOrb).tint = Color(orb)
 	var glowing := glow_left > 0.0
-	_glow_light.base_energy = 1.0 if glowing else 0.0
-	_glow_orb.visible = glowing
+	_glow_light.base_energy = 1.0 if glowing and not CombatFx.shows() else 0.0
+	_glow_orb.visible = glowing and not CombatFx.shows()  # (there the orb is a real one: glow_orb.gd)
 	var wg := weapon_glow()
 	_weapon_light.base_energy = 0.9 if wg != "" else 0.0
 	if wg != "":
@@ -5401,8 +5405,8 @@ func set_orders(d: Dictionary) -> void:
 	_apply_gear_bonuses()
 
 
-# --- Teleport: a short blink -------------------------------------------------------------------
-# Teleport moves the caster BLINK_TILES along the way they're walking, no more often than once
+# --- Blink -------------------------------------------------------------------------------------
+# Blink moves the caster BLINK_TILES along the way they're walking, no more often than once
 # every BLINK_COOLDOWN seconds (and for mana). It never reaches town, bookmarks or portals.
 
 const BLINK_TILES := 10
@@ -5425,14 +5429,14 @@ func _blink(delta: float) -> void:
 	_blink_cd = BLINK_COOLDOWN
 	_mana = mana() - Spells.teleport_mana(m)
 	skills.use("magery", float(Spells.teleport_def()["cast_seconds"]), _rng)
-	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
+	var left := position
 	_path = _path.slice(BLINK_TILES)
 	_step_t = 0.0
 	cell = to
 	position = _world.map_to_local(cell)
 	_world.on_hero_moved(cell, reveal_radius())
 	cell_changed.emit(cell)
-	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
+	SpellFx.spawn(_world, "blink", left, [position], Color("9ad0ff"))
 
 
 ## How far the hero can strike from right now: bow range (with a quiver), spell range for a
@@ -5619,7 +5623,7 @@ func unload_mule() -> void:
 var _armor_until := -1.0
 var _armor_dr := 0.0
 var _knock_cd := 0.0
-var _zones: Array = []  # flame walls: {cells: [Vector2i], until, dps, burn, tick}
+var _zones: Array = []  # flame walls: {cells: [Vector2i], until, dps, burn, tick}; ice: {cells, until, slow, tick, mid, round}
 
 
 func _knows(id: String, magery: float, mp: float) -> bool:
@@ -5660,11 +5664,13 @@ func _best_area_or_dot(magery: float, intel: float, mp: float, target: Monster) 
 	for s: Dictionary in Spells.defs():
 		var id := String(s["id"])
 		var kind := Spells.kind_of(id)
-		if not (kind in ["hex", "dot", "nova", "wall"]) or not _knows(id, magery, mp):
+		if not (kind in ["hex", "dot", "nova", "arc", "line", "wall"]) or not _knows(id, magery, mp):
 			continue
 		if kind in ["hex", "dot"] and target._dot_left > 0.0:
 			continue  # (already burning or poisoned)
-		var around := _foes_near(cell, float(Spells.at_magery(id, "radius", magery))).size() if kind == "nova" else 1
+		var around := _foes_near(cell, float(Spells.at_magery(id, "radius", magery))).size() if kind == "nova" else (_swept(id, target).size() if kind in ["arc", "line"] else 1)
+		if kind in ["arc", "line"] and around < 2 and Spells.average_damage(id, magery, intel) > target.hp:
+			continue  # (alone, a foe this weak is worth a smaller spell)
 		if kind == "nova" and around < 2:
 			continue  # a nova is for a crowd
 		if kind == "wall" and Monster._chebyshev(target.cell, cell) < 2:
@@ -5674,6 +5680,19 @@ func _best_area_or_dot(magery: float, intel: float, mp: float, target: Monster) 
 			best_v = v
 			best = id
 	return best if best != plain else ""
+
+
+## Whom a lash or a wave of ice towards `target` catches: the target itself always.
+func _swept(id: String, target: Monster) -> Array[Monster]:
+	var s := Spells.spell(id)
+	var way := Vector2(target.cell - cell)
+	var reach := float(s["reach"])
+	var out: Array[Monster] = [target]
+	for m in _foes_near(cell, reach + 1.0):
+		var off := Vector2(m.cell - cell)
+		if m != target and (Spells.in_arc(off, way, reach, float(s["arc"])) if Spells.kind_of(id) == "arc" else Spells.in_line(off, way, reach, float(s["wide"]))):
+			out.append(m)
+	return out
 
 
 ## Casts one of the sheet's spells (not the plain blows, which _cast handles).
@@ -5725,7 +5744,7 @@ func _cast_special(id: String, target: Monster) -> void:
 				dps = float(Spells.at_magery(id, "dps", magery)) * boost * (1.0 + float(Spells.data()["damage_per_int"]) * intel)
 			var dot_kind := "hex" if Spells.kind_of(id) == "hex" else "poison"
 			var fx := String(s.get("fx", "cloud"))
-			_pending.append({"t": Spells.flight(fx, Vector2(target.cell - cell).length()), "hits": [{"m": target, "dmg": 0, "dot": [dps, secs, dot_kind], "disarm": float(s.get("weaken", 0.0))}]})
+			_pending.append({"t": Spells.flight(fx, Vector2(target.cell - cell).length()) if fx == "gas" else 0.35, "hits": [{"m": target, "dmg": 0, "dot": [dps, secs, dot_kind], "disarm": float(s.get("weaken", 0.0))}]})
 			if fx == "gas":
 				SpellFx.spawn(_world, "gas", position, [target.position, target, secs], color)
 			else:
@@ -5738,6 +5757,19 @@ func _cast_special(id: String, target: Monster) -> void:
 				hits.append({"m": m, "dmg": roundi(_rng.randf_range(float(dr[0]), float(dr[1])) * boost), "slow": [float(s.get("slow", 0.4)), float(s.get("slow_seconds", 2.0))]})
 			_pending.append({"t": 0.25, "hits": hits})
 			SpellFx.spawn(_world, "nova", position, [r], color)
+		"arc":
+			if target == null or not is_instance_valid(target):
+				return
+			var burn: Array = Spells.damage_range(id, magery, intel)
+			var lashed: Array = []
+			for m in _swept(id, target):
+				lashed.append({"m": m, "dmg": roundi(_rng.randf_range(float(burn[0]), float(burn[1])) * boost)})
+			_pending.append({"t": Spells.flight("lash", 0.0), "hits": lashed})
+			SpellFx.spawn(_world, "lash", position, [target.position, float(s["reach"]), float(s["arc"])] + lashed.map(func(h: Dictionary) -> Vector2: return (h["m"] as Monster).position).slice(1), color)
+		"line":
+			if target == null or not is_instance_valid(target):
+				return
+			_send_wave(id, s, target, magery, intel, boost, color)
 		"wall":
 			if target == null or not is_instance_valid(target):
 				return
@@ -5755,6 +5787,27 @@ func _cast_special(id: String, target: Monster) -> void:
 			SpellFx.spawn(_world, "wall", position, spots, color)
 
 
+## Frost Wave: rolls from the caster over the target and on. Each foe is hit as it passes; the strip behind it stays ice for a while
+## and slows those on it.
+func _send_wave(id: String, s: Dictionary, target: Monster, magery: float, intel: float, boost: float, color: Color) -> void:
+	var way := Vector2(target.cell - cell).normalized() if target.cell != cell else Vector2(1, 0)
+	var speed := float(s["speed"])
+	var cold: Array = Spells.damage_range(id, magery, intel)
+	var slow: Array = [float(s["slow"]), float(s["slow_seconds"])]
+	for m in _swept(id, target):
+		var far := maxf(0.0, Vector2(m.cell - cell).dot(way))
+		_pending.append({"t": 0.12 + far / speed, "hits": [{"m": m, "dmg": roundi(_rng.randf_range(float(cold[0]), float(cold[1])) * boost), "slow": slow}]})
+	var ice := {}
+	var side := way.orthogonal()
+	var half := float(s["wide"]) * 0.5
+	for i in range(1, int(float(s["reach"]) * 2.0) + 1):
+		for j in range(-int(half * 2.0) + 1, int(half * 2.0)):
+			ice[Vector2i((Vector2(cell) + way * i * 0.5 + side * j * 0.5).round())] = true
+	_zones.append({"cells": ice.keys(), "until": clock + float(s["reach"]) / speed + float(s["ice_seconds"]), "slow": float(s["slow"]), "tick": float(s["reach"]) / speed,
+		"mid": Vector2i((Vector2(cell) + way * float(s["reach"]) * 0.5).round()), "round": float(s["reach"]) * 0.5 + 2.0})
+	SpellFx.spawn(_world, "frost_wave", position, [position + Vector2((way.x - way.y) * 32.0, (way.x + way.y) * 16.0) * float(s["reach"]), float(s["wide"]), speed, float(s["ice_seconds"])], color)
+
+
 ## Flame walls burn what stands in them (and a little after); Knock Back's wait runs down.
 func _tick_zones(delta: float) -> void:
 	if _knock_cd > 0.0:
@@ -5769,6 +5822,12 @@ func _tick_zones(delta: float) -> void:
 		if float(z["tick"]) <= 0.0:
 			z["tick"] = 0.5
 			var cells: Array = z["cells"]
+			if z.has("slow"):
+				for m in _foes_near(z["mid"], float(z["round"])):
+					if m.is_alive() and cells.has(m.cell):
+						m.slow(float(z["slow"]), 0.8)
+				i += 1
+				continue
 			for m in _foes_near(cells[1], 2.5):
 				if cells.has(m.cell) and m.is_alive():
 					m.take_hit(self, maxi(1, roundi(float(z["dps"]) * 0.5)))

@@ -67,8 +67,8 @@ void vertex() {
 	vec2 q = VERTEX.xy;
 	if (what == 2.0) {  // a flame stands on its foot
 		float d2 = fract(d * 17.31);
-		q = vec2(q.x * mix(0.72, 1.05, d2) * (d > 0.5 ? 1.0 : -1.0), (q.y + 0.46) * mix(1.40, 1.05, d2));
-		q.x += q.y * (fract(d * 7.77) - 0.5) * 0.55 + 0.05 * sin(age * 7.0 + d * 30.0) * q.y;
+		q = vec2(q.x * mix(0.72, 1.0, d2) * (d > 0.5 ? 1.0 : -1.0), (q.y + 0.47) * mix(1.50, 1.10, d2));  // slender
+		q.x += q.y * (fract(d * 7.77) - 0.5) * 0.35 + 0.05 * sin(age * 7.0 + d * 30.0) * q.y;
 		p.z += size * 0.25;
 	} else if (INSTANCE_CUSTOM.z > 0.0) {
 		vec2 along = (VIEW_MATRIX * vec4(v, 0.0)).xy;
@@ -124,12 +124,12 @@ void fragment() {
 		vec4 s = frame(flames, uv, fract(t * 1.25 + d) * 31.99);
 		vec2 fire = fract(d * 31.7) > 0.5 ? s.ba : s.rg;  // heat, soot
 		float stay = smoothstep(0.0, 0.10, u) * (1.0 - smoothstep(0.50, 1.0, u));
-		float foot = smoothstep(0.99, 0.80, uv.y + 0.35 * p.x * p.x);  // round, and it glows out of the ground
+		float foot = smoothstep(1.0, 0.78, uv.y + 0.25 * p.x * p.x);  // it glows out of the ground
 		float h = clamp(fire.x * mix(0.72, 1.12, smoothstep(0.95, 0.55, uv.y)) - (1.0 - stay) * 0.70, 0.0, 1.0) * foot;
 		float body = smoothstep(0.03, 0.20, h);
 		float soot = smoothstep(0.10, 0.50, fire.y) * (1.0 - body) * smoothstep(0.75, 0.30, uv.y) * smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.75, 1.0, u)) * 0.34;
 		col = (ramp(h, low, mid, hot) * body + smoke * here * 0.45 * soot) * tint.rgb * tint.a;
-		a = clamp(body * mix(0.92, 0.70, h) + soot, 0.0, 1.0) * tint.a;
+		a = clamp(body * mix(0.80, 0.62, h) + soot, 0.0, 1.0) * tint.a;
 	} else if (what == 3.0) {  // glint
 		float st = exp(-abs(p.x) * 22.0) * exp(-abs(p.y) * 3.6) + exp(-abs(p.y) * 22.0) * exp(-abs(p.x) * 3.6) + 0.55 * exp(-r * r * 16.0);
 		st *= 1.0 - smoothstep(0.75, 1.0, r);

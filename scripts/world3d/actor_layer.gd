@@ -124,7 +124,7 @@ func step(delta: float) -> void:
 		var a: Actor3D = bodies[n]
 		if a == null:
 			continue
-		a.visible = n.visible and _floor_shows(n)
+		a.visible = n.visible and _floor_shows(n) and not (n == hero and CombatFx.hero_gone())
 		if a.visible:
 			var looks: bool = n == hero or not a.has_meta(SIGHT) or (Engine.get_process_frames() + a.get_instance_id() % 997) % LOOK_EACH == 0
 			if not looks and not a.get_meta(SIGHT):
@@ -286,9 +286,15 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 	elif n is Animal:
 		a.facing = (n as Animal)._dir
 		a.horse.play("walk" if (n as Animal).going else "stand")
+	if n == hero and CombatFx.hero_leaves() != Vector3.INF:
+		p = CombatFx.hero_leaves()
 	a.place = p
 	a.house = _house(n, a, delta)
 	a.step(delta)
+	if n == hero and a.body != null and (a.body.scale != Vector3.ONE or CombatFx.hero_shape() != Vector3.ONE):
+		a.body.scale = CombatFx.hero_shape()
+	if n == hero and a.body != null:
+		CombatFx.light_up(a.body, CombatFx.hero_light())
 	if n == hero and a.body != null:  # (his line hangs from the end of this rod: FishingLine)
 		var end := a.body.rod_end() if a.horse == null else Vector3.INF
 		var off := end - a.global_position + Iso3D.across(_ashore)

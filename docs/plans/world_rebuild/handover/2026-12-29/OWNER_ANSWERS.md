@@ -213,3 +213,9 @@
 - **31 Dec, 07:12:** "Review complete. Why are there notes shapes though?" All four approved on the page (version 1). The question was read as "more shapes" and answered with the owner's own rule of 30 December (two more shapes for every approved type).
 
 **Pushing (31 Dec, morning).** While the final light runs: "You can skip pushing to GitHub as they come in and just do it all at the end". So: local commits until every building is lit and finished, then one push, `git push origin HEAD:world3d`.
+
+**31 December, 12:30:** "I would like you to merge and push everything onto World 3D branch on GitHub and create a task board so that other helpers can help you with the baking. Make sure there's instructions on how to do all the baking and any fixes that may arise. Also ensure that there are instructions on how to claim tasks and mark them complete, and instructions on where and how to save the final baked versions."
+
+"make sure that you have marked off any work on that task board that you have completed, and that you also follow those same rules as you continue baking the buildings."
+
+"Once everything is merged and on GitHub, provide me with a prompt for the project coordinator, who will assign more helpers to assist with the baking. Also ensure there's instructions on using the 0 token timers to ensure that the usage is minimal."

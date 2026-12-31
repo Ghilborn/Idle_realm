@@ -240,3 +240,4 @@ Pictures: `buildings/<set>.jpg`.
 | `ship_slip` | shipwright | 15 x 12 | 1 | A boat on the slip, a ship in its ribs in the yard, a drawing room, and everything else on the walls. |
 | `sword_hall` | warriors_guild | 16 x 13 | 2 | The ring stands behind its own fence, with training dummies and weapons along the wall and an armoury in its own room. Upstairs the guild master's room and a bunk room. |
 | `garden_villa` | villa | 14 x 12 | 2 | Large living room and kitchen. Upstairs a library and two separate bedrooms. An arbour over the garden table. |
+| `villa_terrace` | villa | 13 x 11 | 2 | Your approved terrace villa. The oven, in pale stone, stands against the kitchen's low wall. |

@@ -20,12 +20,10 @@ Front plan, 13 x 11, the street is below. Furniture along a wall stands in the w
 
 THE HEIGHT. A set has one floor height in the game (SetNode.raised), so terrace, steps' top and rooms share h = 0 here, and the street lies at -RISE.
 The json says "raised": RISE, and "steps" how high feet stand on the way up.
-UNFINISHED: this script is version 6 (better furniture), looked at only as a quick picture. The baked files and the json in the repo are version 5,
-whose script is this file as it was two commits earlier (git log on this file, "walks up its steps"). See docs/plans/world_rebuild/handover/2026-12-27/villa_and_house_shapes.md.
 
 Much is the garden tavern's (stones, arches, shutters, leaves, roses, the --clean after a bake): it is read from that script, see tavern_() below.
 Made with build_set.py villa_terrace --plan=front --bake --data, then this script with --clean, then Godot's import.
-A sample: the back plan waits for the owner's yes.
+Approved by the owner on 30 December 2026 and lit on the 31st; everything it needs is in the ordinary bake (docs/plans/world_rebuild/BAKING.md).
 """
 import math, os, sys, types
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -1863,8 +1861,7 @@ def lift(S, by):
 
 def make(plan, preview):
     S = Set('villa_terrace', W, D, 2, seed=41, storey=H, height=10.8, types=['villa'], plan=plan, res=1536)
-    S.info['since'] = 9     # stays out of the towns of today until the owner has said yes to it
-    S.info['waits'] = True   # no town of any layout takes it before the owner's yes (look at it in the game with --samples=1)
+    S.info['since'], S.info['waits'] = 9, False  # approved by the owner on 30 December 2026
     S.info['raised'] = RISE  # how high its floor lies over the street (see the top of this script)
     S.info['steps'] = [[-.10, .56], [.04, .42], [.18, .42], [.28, .28], [.45, .28], [.55, .14], [.72, .14], [.82, .0]]  # out from the edge, height: for feet (steps_)
     S.info['steps_wide'] = .84

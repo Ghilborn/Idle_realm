@@ -381,7 +381,7 @@ void fragment() {
 		int b;
 		float x;
 		vec2 y;
-		whose(ragged_place(c + vec2(TAN * h1 * 0.7)), vec2(0.0), dry, own, b, x, y);
+		whose(ragged_place(c + vec2(TAN * h1 * 0.7)), kerb, dry, own, b, x, y);
 		x = own == hi ? x : (b == hi ? -x : -1.0);
 		vec2 tuft = texture(noise, c / 4.8 + 0.3).rg - 0.5;
 		float over = h1 - h2 * 0.7 + x * 0.25 + tuft.r * 0.10;
@@ -415,7 +415,7 @@ void fragment() {
 				if (border && !kerbed) {
 					int b;
 					vec2 y;
-					whose(ragged_place(m), vec2(0.0), dry, own, b, far, y);
+					whose(ragged_place(m), kerb.g > 0.2 ? texture(kerbs, m / 256.0 + 0.5 / 512.0).rg : vec2(0.0), dry, own, b, far, y);
 				}
 				if (own == k) {
 					stone = k;
@@ -434,7 +434,7 @@ void fragment() {
 				int b;
 				float x;
 				vec2 y;
-				whose(ragged_place(c + vec2(TAN * h * 0.7)) + fine * (0.10 + 0.25 * soft.z), vec2(0.0), dry, own, b, x, y);
+				whose(ragged_place(c + vec2(TAN * h * 0.7)) + fine * (0.10 + 0.25 * soft.z), kerb, dry, own, b, x, y);
 				if (b == k && tone[k].a > 0.07 && x < (h - 0.055) * 5.0 * soft.z) {
 					own = k;  // its tallest blades lean out over the stones
 				}

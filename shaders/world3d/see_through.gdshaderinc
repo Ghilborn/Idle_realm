@@ -27,8 +27,9 @@ vec3 carry(vec2 front) {
 }
 
 float carried(inout vec3 c) {
-	vec3 d = clamp(floor(c / 3.0), 0.0, 3.0);
-	c -= d * 3.0;
+	// (the picture keeps numbers near 9 only to 0.008: black plus 3 may come back as 2.998, and without the 0.03 it shines as a bright dot)
+	vec3 d = clamp(floor((c + 0.03) / 3.0), 0.0, 3.0);
+	c = max(c - d * 3.0, vec3(0.0));
 	float n = d.x * 16.0 + d.y * 4.0 + d.z;
 	return n == 1.0 ? 1.0 : max(n - 1.0, 0.0) / 63.0;
 }

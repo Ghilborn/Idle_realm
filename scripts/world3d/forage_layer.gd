@@ -55,6 +55,7 @@ static func dress_up(it: MeshInstance3D) -> void:
 	dark.scale = Vector3.ONE * (maxf(size.x, size.z) + SHINE)
 	dark.position.y = PieceLayer.LIFT
 	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dark.name = "Shine"
 	it.add_child(dark)
 
 
@@ -97,7 +98,23 @@ func step(delta: float) -> void:
 	for list: Array in _here.values():
 		for m: Array in list:
 			(m[1] as Node3D).visible = world.resources.available(m[0], world.resources.last_now)
-			(m[1] as Node3D).position.y = _foot(m[0])  # (the ground may have come after it)
+			var foot := _foot(m[0])
+			if (m[1] as Node3D).position.y != foot or not (m[1] as Node3D).has_meta("leant"):  # (the ground may have come after it)
+				(m[1] as Node3D).position.y = foot
+				(m[1] as Node3D).set_meta("leant", true)
+				_lean(m[1], m[0])
+
+
+## On a slope the shine lies along the ground, not half in it.
+func _lean(it: Node3D, cell: Vector2i) -> void:
+	var shine := it.get_node_or_null("Shine") as Node3D
+	if shine == null or view == null or Dungeons.is_dungeon(cell):
+		return
+	var mid := Vector2(cell) + Vector2(0.5, 0.5)
+	var up := Vector3(view.foot_at(mid - Vector2(0.7, 0.0)) - view.foot_at(mid + Vector2(0.7, 0.0)), 1.4, view.foot_at(mid - Vector2(0.0, 0.7)) - view.foot_at(mid + Vector2(0.0, 0.7))).normalized()
+	up = (it.basis.orthonormalized().inverse() * up).normalized()
+	var size := shine.basis.get_scale()
+	shine.basis = Basis(Quaternion(Vector3.UP, up)).scaled_local(size) if up.y < 0.9999 else Basis.from_scale(size)
 
 
 func _foot(cell: Vector2i) -> float:

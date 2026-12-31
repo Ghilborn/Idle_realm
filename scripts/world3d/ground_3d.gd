@@ -297,7 +297,7 @@ static func _slot(chunk: Vector2i) -> Vector2i:
 func by_kerb(place: Vector2) -> bool:
 	var p := Vector2i((place * 2.0).round())
 	var i := ((p.y & (N * 2 - 1)) * N * 2 + (p.x & (N * 2 - 1))) * 2
-	return _side[i + 1] > 0 and absi(_side[i] - 128) < 56  # (0.4 and what the nearest corner point may be off)
+	return _side[i + 1] == 255 and absi(_side[i] - 128) < 56  # (0.4 and what the nearest corner point may be off)
 
 
 ## Eight rows of a chunk's part of the picture. False: it has no kerb.
@@ -316,6 +316,67 @@ func _sides(chunk: Vector2i, far: PackedFloat32Array, first: int) -> bool:
 			var there := v < KerbLines.FAR
 			_side[i] = clampi(roundi(127.5 + v * 70.0), 0, 255) if there else 128
 			_side[i + 1] = 255 if there else 0
+			i += 2
+	_side_slots[_slot(chunk)] = true
+	_side_new = true
+	return true
+
+
+const ROAD_BLUR := 1.1  # cells: enough to melt the staircase of a road that crosses the cells at a slant
+const ROAD_LINE := 100  # in the kerb picture's second channel: no kerb, but a smooth line where the paving of a country road ends (whose())
+static var _road_w: Array[PackedFloat32Array] = []  # [0: a corner of cells, 1: the middle of one]: the shares of the cells from 3 before it on
+
+
+## The paved roads of the country (owner, 1 December: they wind instead of stepping): how far inside one each half cell lies, 0.5 at its edge.
+## False: none runs here.
+func _road_sides(chunk: Vector2i) -> bool:
+	if world == null or world.generator.roads == null:
+		return false
+	const M := CHUNK * 2
+	const R := 4  # cells round the chunk
+	const W := CHUNK + R * 2
+	var roads := world.generator.roads
+	var from := chunk * CHUNK - Vector2i.ONE * R
+	var paved := PackedFloat32Array()
+	for c: Vector2i in roads.cells_in(Rect2i(from, Vector2i.ONE * W)):
+		if roads.kind_at(c) >= Roads.KIND_ROAD:
+			if paved.is_empty():
+				paved.resize(W * W)
+			paved[(c.y - from.y) * W + c.x - from.x] = 1.0
+	if paved.is_empty():
+		return false
+	if _road_w.is_empty():
+		for half in 2:
+			var row := PackedFloat32Array()
+			var sum := 0.0
+			for k in 7:
+				var d := k - 3 + 0.5 - half * 0.5
+				row.append(exp(-d * d / (2.0 * ROAD_BLUR * ROAD_BLUR)))
+				sum += row[k]
+			for k in 7:
+				row[k] /= sum
+			_road_w.append(row)
+	var across := PackedFloat32Array()  # first along x, then along y
+	across.resize(M * W)
+	for y in W:
+		for x in M:
+			var w := _road_w[x & 1]
+			var i := y * W + (x >> 1) + R - 3
+			var v := 0.0
+			for k in 7:
+				v += paved[i + k] * w[k]
+			across[y * M + x] = v
+	var to := _slot(chunk) * M
+	for y in M:
+		var w := _road_w[y & 1]
+		var i := ((to.y + y) * N * 2 + to.x) * 2
+		for x in M:
+			var j := ((y >> 1) + R - 3) * M + x
+			var v := 0.0
+			for k in 7:
+				v += across[j + k * M] * w[k]
+			_side[i] = roundi(v * 255.0)
+			_side[i + 1] = ROAD_LINE
 			i += 2
 	_side_slots[_slot(chunk)] = true
 	_side_new = true
@@ -677,7 +738,7 @@ func _work(chunk: Vector2i) -> bool:
 			return false
 		_kerb_chunk = NONE
 		kerb_known.emit(chunk)
-	elif _side_slots.has(_slot(chunk)):  # what an earlier chunk left in the window goes
+	elif not _road_sides(chunk) and _side_slots.has(_slot(chunk)):  # what an earlier chunk left in the window goes
 		_no_sides(chunk)
 	_todo.erase(chunk)
 	if _at_rim:

@@ -40,6 +40,7 @@ const float LIT_MIDDLE = 14.0;
 const float LIT_STAINED = 4.5;  // (less, or its colours burn out)
 const float MOON_GREY = 0.62;
 uniform float painted = 0.0;  // 1 = the owner's models outdoors: their pictures hold light and shade of their own, so the game's sun and stored openness add less (SetLibrary.painted)
+uniform float rainy = 1.0;  // how much of the sky a wet face throws back: less for rough stones in the country (RockLayer) than for slates
 uniform float leafy = 0.0;  // 1 = a plant (ForageLayer): the sun shines through its leaves, and rain gives them small glints instead of the sheen of a wet roof
 uniform vec4 stone_hue = vec4(0.0);  // rgb = a hue as bright as grey, a = how much of its own the grey stone gives up for it: fieldstone and castles in a desert city (DesertCity)
 uniform float moonlit = 0.0;  // a flat roof of pale clay gives so much more of the night sky back (DesertShapes): the film would turn it black
@@ -307,7 +308,7 @@ void fragment() {
 		vec3 sky_sheen = (w3_sky * 1.55 + vec3(0.025, 0.042, 0.072)) * vec3(0.84, 0.94, 1.14) * (0.18 + 0.82 * fres) * up_wet;
 		vec3 lamp_sheen = lamp * vec3(1.15, 0.88, 0.58) * (0.24 + 0.62 * fres) * (0.35 + 0.65 * up_wet);
 		sky_sheen *= 1.0 - leafy * (1.0 - 0.45 * smoothstep(0.55, 0.95, fres + 0.6 * (nr.r + nr.g - 1.0)));
-		shine += (sky_sheen * 0.62 + lamp_sheen * 0.38) * wet_k * nr.a;
+		shine += (sky_sheen * 0.62 * rainy + lamp_sheen * 0.38) * wet_k * nr.a;
 		ALBEDO = alb;
 	}
 	if (w3_voxel > 0.0) {

@@ -61,6 +61,7 @@ static func stuff() -> ShaderMaterial:
 	if _stuff == null:
 		_stuff = SetLibrary.outside(SetLibrary.set_material())
 		_stuff.set_shader_parameter("stored", false)
+		_stuff.set_shader_parameter("rainy", 0.30)
 	return _stuff
 
 

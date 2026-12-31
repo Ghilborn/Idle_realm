@@ -3680,7 +3680,7 @@
   ]
  },
  "S5-22": {
-  "state": "review",
+  "state": "done",
   "by": "spells",
   "since": "2026-12-30 22:10",
   "log": [
@@ -3695,6 +3695,10 @@
    [
     "2026-12-31 20:44",
     "ready for the owner, commit 2260a0fb: All twelve spells are in: seven with c8110db, Flamestrike, Fireball, Blink, Frost Wave and Glow with 2260a0fb, with the cut to twelve and the name Blink. Full tests on the merged state: 621 of 624 pass; the other three (kit tavern opens like a set, homes show who lives in them, nothing leans on a wall) fail without the spells too. New tests in tests/test_w3_spells.gd. NOT DONE: no phone (S5-26). OPEN: whether Heal grows now that Greater Heal is out."
+   ],
+   [
+    "2026-12-31 20:44",
+    "approved by the owner: \"Approved: 1. Flamestrike, 2. Fireball, 3. Blink, 4. Frost Wave, 5. Glow. No: none (31 December; the other seven earlier that day)\""
    ]
   ],
   "part": {

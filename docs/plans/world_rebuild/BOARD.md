@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**152 of 256 done.** Of the other 104, 16 have a part that the owner approved and that is on GitHub (`+`), and 88 have no such mark (a guess: 36 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 5.
+**152 of 256 done.** Of the other 104, 16 have a part that the owner approved and that is on GitHub (`+`), and 88 have no such mark (a guess: 36 hours). Claimed now: 5. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -225,7 +225,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-037 | Final light: `tavern_gable` (Gable tavern) | S | - | buildings | done, commit fc12b7a4: light picture 31/33% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-038 | Final light: `tavern_garden` (Garden tavern) | S | - | buildings2 | done, commit 940e988c: light picture 34/34% in use; pictures of the game looked at by day and night; gate as a |
 | [x] | S6-039 | Final light: `villa_terrace` (Terrace villa) | S | - | buildings | done, commit 940e988c: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; |
-| [ ] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) **ready** | S | - | - | sent back: The commit named was the wrong one: its files had been left out by the tool on Windows (mended) |
+| [~] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | buildings | claimed by buildings |
 | [~] | S6-041 | Final light: `barn_porch` (barn porch) | S | - | buildings | claimed by buildings |
 | [ ] | S6-042 | Final light: `stables_yard` (Stables) **ready** | S | - | - |  |
 | [ ] | S6-043 | Final light: `castle_court` (Castle, court) **ready** | S | - | - |  |

@@ -255,7 +255,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-067 | Final light: `heal_hall` (Hospital, one hall) | S | - | bake-1 | Baked and looked at, held back: the wall by the stairs is dark at night beside a lamp (the shared fault bake-4 traces). The rest matches the approved picture |
 | [x] | S6-068 | Final light: `jail_corner` (Jail, corner) | S | - | bake-3 | done, commit a542c0ea: light picture 41% in use, 17 min; gate and 14 building tests passed. Looked: Fishmonger |
 | [~] | S6-069 | Final light: `jail_long` (Jail, long) | S | - | buildings | Baked by buildings in 12 min, light picture 42% in use. Checks fine; not looked at yet |
-| [~] | S6-070 | Final light: `lane_corner` (Town house, corner) | S | - | buildings | claimed by buildings |
+| [~] | S6-070 | Final light: `lane_corner` (Town house, corner) | S | - | buildings | Baked by buildings in 13 min, light picture 41% in use. Checks fine; not looked at yet |
 | [ ] | S6-071 | Final light: `lane_tall` (Town house, tall) **ready** | S | - | - |  |
 | [ ] | S6-072 | Final light: `larder_corner` (Provisioner, corner) **ready** | S | - | - |  |
 | [ ] | S6-073 | Final light: `larder_long` (Provisioner, long) **ready** | S | - | - |  |

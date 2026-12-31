@@ -2706,6 +2706,22 @@
    "left": "ore rocks above ground with a glint by kind that shrink as they are mined (as S4-05). In: all twelve plants (the first three: 'Wild berries: Yes'), fishing spots ('Fishing: Yes', 16410a7b)"
   }
  },
+ "S4-13": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2026-12-31 15:53",
+    "a part is approved and in, commit 8924f552: \"Approved: 1. Five countryside fixes\". LEFT: a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended"
+   ]
+  ],
+  "part": {
+   "commit": "8924f552",
+   "words": "Approved: 1. Five countryside fixes",
+   "left": "a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended"
+  }
+ },
  "S5-01": {
   "state": "done",
   "by": "coordinator",

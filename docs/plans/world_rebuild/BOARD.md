@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**174 of 256 done.** Of the other 82, 15 have a part that the owner approved and that is on GitHub (`+`), and 67 have no such mark (a guess: 31 hours). Claimed now: 27. Waiting for the owner: 0. Blocked or set aside: 5.
+**174 of 256 done.** Of the other 82, 15 have a part that the owner approved and that is on GitHub (`+`), and 67 have no such mark (a guess: 31 hours). Claimed now: 28. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -271,7 +271,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-083 | Final light: `shed_long` (Shed, long) | S | - | bake-3 | Baked by bake-3 in 12 min, light picture 62% in use. Checks fine; not looked at yet |
 | [ ] | S6-084 | Final light: `smithy_long` (Smithy, long) **ready** | S | - | - |  |
 | [ ] | S6-085 | Final light: `smithy_west` (Smithy, corner) **ready** | S | - | - |  |
-| [ ] | S6-086 | Final light: `stables_long` (Stables, long) **ready** | S | - | - |  |
+| [~] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | claimed by bake-3 |
 | [~] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | claimed by bake-1 |
 | [ ] | S6-088 | Final light: `star_corner` (Mages' guild, corner) **ready** | S | - | - |  |
 | [ ] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) **ready** | S | - | - |  |

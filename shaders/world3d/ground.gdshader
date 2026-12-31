@@ -44,6 +44,7 @@ const float SAND = 4.0;  // the tile of sand,
 const float DUNES = 5.0;  // and the one of its backs: tools/world3d/ground_tiles.py dunes()
 const float DUNES_WIDE = 24.0;  // units across
 const float HIGH_DUNES = 0.60;
+const int EARTHEN = 3;  // GroundBlend.DIRT
 const vec3 EARTH = vec3(0.070, 0.053, 0.038);
 
 varying vec3 world_pos;
@@ -665,6 +666,42 @@ void fragment() {
 			}
 			alb = mix(alb, vec3(0.70, 0.74, 0.74), froth);
 		}
+	}
+	float sheer = smoothstep(0.80, 0.58, wn.y + (ragged.g - 0.5) * 0.16 + fine.r * 0.10);
+	vec3 px3 = dFdx(world_pos);
+	vec3 py3 = dFdy(world_pos);
+	if (sheer > 0.01 && leaf >= 0 && (is_turf(leaf) || leaf == EARTHEN)) {  // the side of a step in the land: a picture seen from above would be drawn out into streaks
+		vec2 side = abs(wn.xz) / max(abs(wn.x) + abs(wn.z), 1e-3);
+		vec2 ux = vec2(world_pos.z + origin.y, -world_pos.y);
+		vec2 uz = vec2(world_pos.x + origin.x, -world_pos.y);
+		vec3 bare = vec3(0.0);
+		vec4 bare_nr = vec4(0.0);
+		vec3 moss = vec3(0.0);
+		vec4 moss_nr = vec4(0.0);
+		float up = 0.0;
+		for (int i = 0; i < 2; i++) {
+			vec2 u = i == 0 ? ux : uz;
+			vec2 ex = i == 0 ? vec2(px3.z, -px3.y) : vec2(px3.x, -px3.y);
+			vec2 ey = i == 0 ? vec2(py3.z, -py3.y) : vec2(py3.x, -py3.y);
+			float part = i == 0 ? side.x : side.y;
+			vec3 a;
+			vec4 n;
+			float h;
+			blades(EARTHEN, u, ex, ey, slow.x + fine.r * 0.03, blocky, a, n, h);
+			bare += a * part;
+			bare_nr += n * part;
+			up -= h * part;
+			blades(7, u, ex, ey, slow.x + fine.r * 0.03, blocky, a, n, h);
+			moss += a * part;
+			moss_nr += n * part;
+			up += h * part;
+		}
+		float green = smoothstep(-0.10, 0.16, (mix(texture(noise, uz / 26.0).r, texture(noise, ux / 26.0).r, side.x) - 0.5) * 1.5 + up * 1.2 + 0.20);
+		bare = mix(bare, moss * 0.85, green);
+		bare_nr = mix(bare_nr, moss_nr, green);
+		alb = mix(alb, bare, sheer);
+		nr = mix(nr, bare_nr, sheer);
+		grassy *= 1.0 - sheer * (1.0 - green);
 	}
 	if (above < 0.30 && (first == BOG || first == 14 || first == 6)) {  // a swamp's bank: a strip of bare black mud between the moss and the water
 		float strip = smoothstep(0.17, 0.09, above + (ragged.r - 0.5) * 0.12 + fine.g * 0.08);

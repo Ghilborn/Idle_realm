@@ -96,7 +96,7 @@ void fragment() {
 	col = mix(col, vec3(0.055, 0.210, 0.205) * (w3_sky * 1.4 + w3_sun * 0.5), churn * 0.65);  // (air in the water makes it pale and green)
 	float net = 0.75 * texture(sea_foam, vec2(q.x * 0.32, (q.y + go * 0.3) * 0.21)).r;
 	col += w3_sun * vec3(0.11, 0.12, 0.08) * net * exp(-hid * 2.4) * smoothstep(0.02, 0.10, deep);
-	float alpha = clamp(max(mix(0.14 + 0.12 * UV2.y, 0.84, hid) + fres * 0.30, max(white, crest * 0.6)), 0.0, 1.0) * smoothstep(0.0, mix(0.03, 0.16, UV2.y), deep);
+	float alpha = clamp(max(mix(0.14 + 0.20 * UV2.y, 0.84, hid) + fres * 0.30, max(white, crest * 0.6)), 0.0, 1.0) * smoothstep(0.0, mix(0.03, 0.13, UV2.y), deep);
 	col = mix(col, vec3(0.62, 0.68, 0.68) * light + lamp * 0.5, clamp(white + crest * 0.6, 0.0, 1.0));
 	// beside it the stones are wet
 	float damp = smoothstep(mix(-0.11, -0.34, UV2.y), mix(-0.01, 0.02, UV2.y), deep) * step(deep, 0.0) * step(mix(0.8, 0.3, UV2.y), abs(UV.x));

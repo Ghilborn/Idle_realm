@@ -100,14 +100,15 @@ static func sheet(b: LandBrooks.Brook, first: Vector2) -> ArrayMesh:
 	var rows := []  # [where along it, height, foam, how much of it is there]
 	var lip := b.fall - 0.35  # (a fall is a piece of its own, WaterFalls)
 	var foot := lip - float(b.falls[0].info.foot[2]) * b.falls[0].size if b.fall >= 0 else -99.0
-	var end := last - 0.9 if b.rock else last
+	var cap := b.half[-1] + SIDE  # a spring in the grass is a round pool: its water reaches past the river's last point
+	var end := last - 0.9 if b.rock else last + cap
 	var s := 0.0
 	while s <= end:
 		if b.fall < 0 or s < lip - 0.2 or s > lip + 0.75:
 			var foam := 0.62 * smoothstep(6.0, 1.0, foot - s) if s < lip else 0.10
 			if b.rock:
 				foam = maxf(foam, 0.62 * smoothstep(7.5, 2.5, last - s))
-			rows.append([s, (LandBrooks.Brook.along(b.land, s if b.fall < 0 else (maxf(s, b.fall + 1.0) if s > lip else minf(s, b.fall))) - low) * high, foam, smoothstep(1.6, 4.4, s) * (1.0 if b.rock else smoothstep(0.0, 1.5, last - s + 0.3))])
+			rows.append([s, (LandBrooks.Brook.along(b.land, s if b.fall < 0 else (maxf(s, b.fall + 1.0) if s > lip else minf(s, b.fall))) - low) * high, foam, smoothstep(b.edge - 3.1, b.edge - 0.3, s) * (1.0 if b.rock else smoothstep(0.0, 0.4, last + cap - s))])
 		s += 0.5
 	if b.fall >= 0:
 		rows.append([lip + 0.78, (b.land[b.fall + 1] - low) * high, 0.1, 1.0])
@@ -117,7 +118,7 @@ static func sheet(b: LandBrooks.Brook, first: Vector2) -> ArrayMesh:
 	var wide := ACROSS.size()
 	for row: Array in rows:
 		var at: float = row[0]
-		var p: Vector2 = b.place(minf(at, last))
+		var p: Vector2 = b.place(at)
 		var way: Vector2 = (b.place(minf(at + 0.6, last)) - b.place(maxf(minf(at, last) - 0.6, 0.0))).normalized()
 		var half := LandBrooks.Brook.along(b.half, minf(at, last))
 		var side := SIDE - 0.55 * smoothstep(1.4, 2.4, half)

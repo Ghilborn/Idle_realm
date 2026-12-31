@@ -155,6 +155,21 @@ func _fits(gen: WorldGenerator, p: Pond) -> bool:
 	return true
 
 
+## Does the outer wall of a graveyard (PoiLayer: twice its radius, 18 at least) reach this cell? Its place in the plan is only the yard within.
+static func _by_graves(gen: WorldGenerator, c: Vector2i) -> bool:
+	const FAR := 24
+	var a := gen.pois.region_of(c - Vector2i(FAR, FAR))
+	var b := gen.pois.region_of(c + Vector2i(FAR, FAR))
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			var p := gen.pois.poi_in_region(Vector2i(x, y))
+			if p.get("type", "") == "cemetery":
+				var off := (c - (p.center as Vector2i)).abs()
+				if maxi(off.x, off.y) <= maxi(18, int(p.get("radius", 8)) * 2) + 2:
+					return true
+	return false
+
+
 ## Is this cell of the open country bare of towns, places, roads, quarries and waystones, with only grass or trees on it?
 static func _free(gen: WorldGenerator, c: Vector2i, roads := false, sand := false) -> bool:  # roads: these may lie there; sand: a beach may
 	if gen.biome_at(c) != WorldGenerator.Biome.MEADOW or RollingHills._in_place(gen, c) or gen.town != null and gen.town.clearing.grow(6).has_point(c):
@@ -162,4 +177,4 @@ static func _free(gen: WorldGenerator, c: Vector2i, roads := false, sand := fals
 	var t := gen.natural_tile(c)
 	if t not in [WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE] and not (sand and t == WorldGenerator.Tile.SAND):
 		return false
-	return not gen.town.contains(c) and gen.waystones.at(c).is_empty() and gen.pois.poi_at(c).is_empty() and (roads or not gen.roads.is_road(c)) and gen.quarry_at(c).is_empty()
+	return not gen.town.contains(c) and gen.waystones.at(c).is_empty() and gen.pois.poi_at(c).is_empty() and (roads or not gen.roads.is_road(c)) and gen.quarry_at(c).is_empty() and not _by_graves(gen, c)

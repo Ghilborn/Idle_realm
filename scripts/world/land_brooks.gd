@@ -93,6 +93,7 @@ class Brook:
 	var fall := -1  # it leaps down from point fall + 1 to point fall (-1: nowhere)
 	var falls: Array[Fall] = []  # that one, and the one it springs from
 	var rock := false  # it comes out of a mountain
+	var edge := 4.7  # so far up it the water of its pond begins
 	var sea := false  # it runs over a beach into the sea
 	var up := Vector2.ZERO  # the way into that
 
@@ -261,13 +262,13 @@ func dip(p: Vector2, some: Array[Brook]) -> float:
 			if not it.spring and z > -2.4 and z < 0.6:  # before the lip its own rock is the bed
 				shelf = smoothstep(-2.4, -1.45, z)
 		var riffle := 0.5 + 0.5 * sin(f.y * 0.62 + b.dice * 40.0)  # pools and shallows by turns
-		var bed := maxf(lerpf(0.60, DEEP, riffle), 1.05 * pool) * (1.0 if b.rock else smoothstep(-0.3, 2.5, b.path.size() - 1.0 - f.y + maxf(0.0, -f.x)))
+		var bed := maxf(lerpf(0.60, DEEP, riffle), 1.05 * pool) * (1.0 if b.rock else lerpf(0.86, 1.0, smoothstep(0.0, 2.5, b.path.size() - 1.0 - f.y)))
 		bed = maxf(bed, 1.20 * shelf)
 		bed = lerpf(bed, 0.55, minf(1.0, Brook.along(b.ford, f.y) * 1.5))
 		if b.sea:  # over the beach its bed is wide and flat, and a bank of sand parts it
-			bed = lerpf(bed, 0.70, smoothstep(18.0, 11.0, f.y))
-			var bar := Vector2((f.y - 7.6 - 3.0 * b.dice) / 2.7, (f.z - 1.1 + 2.2 * b.dice + 0.25 * sin(f.y * 1.3)) / 0.85)
-			bed *= 1.0 - 0.72 * exp(-bar.length_squared())
+			bed = lerpf(bed, 0.84, smoothstep(18.0, 11.0, f.y))
+			var bar := Vector2((f.y - 7.6 - 3.0 * b.dice) / 2.7, (f.z - 1.1 + 2.2 * b.dice + 0.25 * sin(f.y * 1.3)) / 0.74)
+			bed *= 1.0 - 0.80 * exp(-bar.length_squared())
 			out = maxf(out, bed * (1.0 - smoothstep(lerpf(-1.0, -1.9, smoothstep(16.0, 9.0, f.y)), 1.25, f.x)))
 			continue
 		out = maxf(out, bed * (1.0 - smoothstep(-1.0, 1.25, f.x)))
@@ -553,6 +554,10 @@ func _lay(gen: WorldGenerator, ponds: LandPonds, p: LandPonds.Pond, square: Vect
 	b.land = high
 	_spring(gen, b)
 	n = b.path.size()
+	for k in (0 if p.sea else mini(n, 12)):
+		if p.depth(Vector2i(b.path[k].round())) <= 0.0:
+			b.edge = k
+			break
 	b.box = Rect2(b.path[0], Vector2.ZERO)
 	for k in n:
 		b.box = b.box.expand(b.path[k])

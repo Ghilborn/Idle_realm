@@ -221,3 +221,9 @@
 "make sure that you have marked off any work on that task board that you have completed, and that you also follow those same rules as you continue baking the buildings."
 
 "Once everything is merged and on GitHub, provide me with a prompt for the project coordinator, who will assign more helpers to assist with the baking. Also ensure there's instructions on using the 0 token timers to ensure that the usage is minimal."
+
+"Also, don't worry about doing a full check when you do the merge."
+
+**31 December, about 15:00:** "Once those six are done, pause your work and let the other helpers finish the baking. I'll have to start on a new desert dungeon"
+
+- So: the building agent finishes the six it holds since 14:50, then bakes no more. The rest of stage 6 is the helpers'.

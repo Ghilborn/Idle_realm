@@ -142,6 +142,7 @@ A fault in a script that many buildings share (`tools/world3d/setkit/`, `bake_se
 
 - **Who.** One helper for each cloud machine, `art` kind, at most seven at once. A light model is enough: the work is five commands and looking at pictures. The building agent bakes on the owner's PC, as `buildings`, from the same list and by the same rules.
 - **How many.** `board.py list --stage 6 --state open`. Four cores: reckon with an hour for a building with one side until the first helper has measured it (their note on the board says the minutes).
+- **Since 31 December, 15:00:** the building agent finishes the six buildings it holds and then bakes no more, on the owner's word. All other open buildings are the helpers'.
 - **Start one helper first.** When its first `finish` has gone through, start the others. The first bake in the cloud is the real test: the building agent has tried the steps on the owner's PC only. That a fresh copy of the branch holds every file a building needs was tried with four buildings (their data came out the same to the letter).
 - **No polling here either.** A helper reports at the end. Look at the board when one reports, not in between.
 - **Left behind:** `board.py stale --hours 8` shows claims without a word for that long; ask, then `release`.

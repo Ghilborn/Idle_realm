@@ -4810,7 +4810,7 @@
   ]
  },
  "S6-060": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "bake-2",
   "since": "2026-12-31 22:00",
   "log": [
@@ -4821,6 +4821,10 @@
    [
     "2026-12-31 22:17",
     "Baked by bake-2 in 18 min, light picture 33% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 22:30",
+    "BLOCKED: Black strips on the upstairs floor, not in the approved picture: the inner walls of the ground floor reach 0.06 above the upper floor and the bake (bake_set.py, state up_in) leaves them standing there. Shared script. A trial with those walls lowered 0.1 during that state takes the strips away. Walls by the stairs are dark at night, too (bake-4 traces that)."
    ]
   ]
  },

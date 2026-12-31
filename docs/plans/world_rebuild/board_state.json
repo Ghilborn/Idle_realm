@@ -5108,7 +5108,7 @@
   ]
  },
  "S6-101": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-2",
   "since": "2026-12-31 22:30",
   "log": [
@@ -5119,6 +5119,10 @@
    [
     "2026-12-31 22:57",
     "Baked by bake-2 in 13 min, light picture 41% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 23:26",
+    "done, commit e14325cd: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Same houses, rooms and furniture as approved; windows dark by day, every room and wall lit warm at night, outside dark, no stripes or patches. Not from the bake: the boats of the shipwrights and the goods in the yard of warehouse_corner have the known wrong colours of the game's code (like the tailo"
    ]
   ]
  },

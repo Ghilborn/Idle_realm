@@ -246,7 +246,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-058 | Final light: `coin_hall` (Bank, one hall) | S | - | buildings | Baked by buildings in 15 min, light picture 33% in use. Checks fine; not looked at yet |
 | [~] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) | S | - | bake-4 | Baked in the cloud, 18 minutes, not pushed: whole wall pieces get no lamp light (by the stairs, some walls upstairs). coin_house, arrow_lodge and brew_gable, finished earlier, have the same. Likely cause: bake_set.py lea |
 | [~] | S6-060 | Final light: `dance_long` (Brothel, one hall) | S | - | bake-2 | Baked by bake-2 in 18 min, light picture 33% in use. Checks fine; not looked at yet |
-| [~] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | Baked by bake-3 in 22 min, light picture 32% in use. Checks fine; not looked at yet |
+| [~] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | Baked in the cloud, about 20 minutes, not pushed: the walls by the stairs and boards of the cupboard under them get no lamp light and are black at night (Blender's night picture has them lit). The same fault as noted at  |
 | [~] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 38% in use. Checks fine; not looked at yet |
 | [~] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | claimed by bake-1 |
 | [~] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) | S | - | buildings | claimed by buildings |

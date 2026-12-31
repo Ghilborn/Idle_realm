@@ -83,7 +83,7 @@ def structure(S):
         c.mug_row(BX + .9, 8.8, 2.86, 1.0, 13)
         for x in (10.4, 11.0, 11.5, 12.3, 13.0):
             s = R.uniform(.8, 1.2)
-            if not 10.3 < x < 11.8:  # (the oven's hood)
+            if x < 12.6:  # (the oven's hood)
                 c.herbs(x, 2.86, 1.0, s)
     with part('in_walls'):  # the kitchen is a room of its own: low stone walls under a timber frame, from the north wall round to the stair
         stone, cap, post = M.fieldstone.tinted(.95, .9, .84), M.table.tinted(.8, .7, .6), M.beam
@@ -255,21 +255,15 @@ def clutter_(S):
         f.shelf(S, (12, 0), (1, 1), high=1.5, boards=3, fill=lambda x, h, z, w: c.jars(x, h, z, w))
         S.prop_slot('shelf', (12.0, 1.06, KZ))
         # (the owner, 30 December: ovens in all taverns)
-        craft.station_oven(S, 11.04, .89, 'S', scale=.86, flue=2.74, cell=(10, 0), size=(2, 1), use=(11, 1), power=.55, group='B'), craft.station_quern(S, 10.68, 2.80, 'N')
-        # the store room: casks on their racks, crates and sacks, all in one place
-        f.keg(S, (13, 0)), craft.mark(S, 'ageing', 'keg')
-        f.barrel(S, (14, 0), at=(14.42, .70), s=1.0)
-        f.barrel(S, at=(14.40, .70), h=.85, s=.62, plan=False)
+        craft.station_oven(S, 14.08, .92, 'S', scale=.92, flue=2.74, cell=(13, 0), size=(2, 1), use=(14, 1), power=.7, group='B'), craft.station_quern(S, 10.68, 2.80, 'N')
+        # casks on their rack by the bar; the back room is the bakehouse, open to the eye, with flour and crates
+        f.keg(S, (10, 0)), craft.mark(S, 'ageing', 'keg')
+        f.barrel(S, (11, 0), at=(11.42, .70), s=1.0)
         f.crate(S, (13, 2), at=(13.45, 2.36), s=.60, turn=3)
-        f.crate(S, at=(13.44, 2.38), h=.56, s=.52, plan=False, turn=-7)
         f.crate(S, at=(13.46, 3.0), s=.58, plan=False, turn=-3)
         f.sack(S, at=(13.46, 3.0), h=.55, s=1.0, plan=False)
         f.crate(S, (14, 2), at=(14.42, 2.95), s=.62, turn=4)
         f.sack(S, at=(14.36, 2.95), h=.58, s=.95, plan=False)
-        f.crate(S, (14, 1), at=(14.52, 1.62), s=.56, turn=-5)
-        f.sack(S, at=(14.52, 1.60), h=.52, s=1.05, plan=False)
-        f.sack(S, at=(14.48, 2.25), s=1.15, plan=False)
-        c.lantern(S, 14.0, 1.80, 1.75, 34, 1.1, hang=.80)
         # wood by the fire
         c.logs_pile(.36, .02, 7.24, .44, .62, .40, 'z')
         # poker and tongs

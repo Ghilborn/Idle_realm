@@ -190,3 +190,7 @@
 **One of each (30 Dec, 16:48).** With a picture of the test room, where two ovens stood side by side to compare them (no building), the owner wrote: "Make sure that no building has more than one of any of the crafting stations. This picture here has two."
 
 - Read as: every building, look-alikes and upstairs too. Second workbenches left the carpenters, `archer_hall`, `brew_corner`, `ship_slip`; the second scribe's table left the mages' guilds. `build/audit/once.py` counts them.
+
+**What the hero works at (30 Dec, 17:25).** "Which crafting station does the hero actually craft at? I believe it is the anvil correct? The only must have pieces for that station are the forge and anvil. The smelter is technically a different station. They should both always be in a smithy/Warriors guild though. List only the station that the hero actually interacts with." and: "My first question was specific to the blacksmith crafting station"
+
+- In the game's code: `Hero.station_stand` puts the hero at the anvil and needs forge and anvil in the room; smelting is done at the smelter. All smithies and the warriors' guild have all three.

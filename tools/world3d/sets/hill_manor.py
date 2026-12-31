@@ -79,10 +79,10 @@ def kitchen(S, g, preview=False):
         # the pot over its fire, on a hearth of stone (the owner, 30 December: ovens in the manors, "Add the cooking pot over a fire to the manor as well")
         stone_block(15.86, 0, F, 17.42, .14, 1.62, M.fieldstone.tinted(1.18, 1.06, .94), (.42, .30), .03)
         place('st_cooking_pot', 16.62, .13, .98, 'S', scale=.94), S.piece('cooking_pot', (16, 0), (1, 2), 'S', 'workstation', use=(16, 2), craft='cooking', at=(16.62, .98))
-        c.hearth_fire(S, 16.62, .15, 1.02, .17, 150, (0, 0, 1)), S.fx('steam', (16.62, 1.05, .98))
+        c.hearth_fire(S, 16.70, .15, 1.07, .25, 230, (0, 0, 1)), S.fx('steam', (16.62, 1.05, .98))
     if preview:
         with part('in_preview'):
-            c.painted_fire(16.62, .22, 1.06, .42)
+            c.painted_fire(16.84, .16, 1.21, .46)
     craft.station_oven(S, 14.64, .95, 'S', scale=.90, flue=2.72, cell=(14, 0), size=(2, 2), use=(14, 2)), craft.station_quern(S, 16.72, 5.35, 'N')
     with part('in_props'):
         hung('home_herb_rail', 'S', F, 16.65, .35), o.wall_lamp(S, 'x', 13.72, 4.75, 2.0, 28)

@@ -530,6 +530,7 @@ class Set:
         """Parts become meshes, faces nobody can see go, the file is saved."""
         self.sunk()
         self.walk()
+        few_parts()
         trim_unseen()
         self.count()
         for p in PARTS.values():
@@ -543,6 +544,23 @@ class Set:
             os.makedirs(os.path.dirname(blend), exist_ok=True)
             bpy.ops.wm.save_as_mainfile(filepath=blend)
             print('SAVED', blend, flush=True)
+
+
+OUTSIDE = ('base', 'stub', 'front', 'roof', 'up_front', 'up_base')
+
+
+def few_parts(most=8):
+    """A house with more parts outside than the game draws in one go (check_set.py) gets its two roofs in one part: they then dissolve together, .05 s earlier."""
+    if sum(bool(p.f) for n, p in PARTS.items() if n.startswith(OUTSIDE)) <= most or not all(n in PARTS and PARTS[n].f for n in ('roof_0', 'roof_1')):
+        return
+    a, b = PARTS['roof_0'], PARTS.pop('roof_1')
+    k, n = len(a.v), sum(len(v) for v in a.v)
+    a.v += b.v
+    a.f += [[int(i) + n for i in f] for f in b.f]
+    a.uv, a.m, a.s = [*a.uv, *b.uv], [*a.m, *b.m], [*a.s, *b.s]
+    a.n += b.n
+    a.tone.update({q + k: t for q, t in b.tone.items()}), a.nor.update({q + k: t for q, t in b.nor.items()})
+    print('NOTE both roofs in one part', flush=True)
 
 
 def trim_unseen(limit=-.03):

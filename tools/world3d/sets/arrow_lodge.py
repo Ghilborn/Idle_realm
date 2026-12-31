@@ -23,6 +23,9 @@ from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
 from setkit.again import House, bed, bow, greens, hung, linen, sign  # noqa: E402
 from setkit.bring import building, own  # noqa: E402
+from setkit import models as models_  # noqa: E402
+
+models_.LESS.update(lantern_wall=.3, fine_crates=.35, bed=.6, chest=.6, chair=.6, bookshelf=.6, home_t2_bow_table=.7, home_t2_weapon_rack=.75, home_wood_table=.6, stool=.6)  # (seen small)
 f, c, o = furniture, clutter, outside
 F = .30
 W, D = 17, 13

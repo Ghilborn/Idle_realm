@@ -27,6 +27,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 import numpy as np
 from setkit import core as core_  # noqa: E402
+from setkit import models as models_  # noqa: E402
+
+models_.LESS.update(lantern_wall=.3, stool=.55, chair=.55, table_round=.6, bed=.6, chest=.6)  # (seen small)
 f, c, o = furniture, clutter, outside
 
 W, D, H = 22, 13, 3.2

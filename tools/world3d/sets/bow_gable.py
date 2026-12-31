@@ -100,7 +100,7 @@ def outside_(S, g):
         place('archery_target', 10.05, -.08, 6.85, 'S', scale=.92)
         f.barrel(S, at=(.55, 6.5), plan=False, h=-.06), c.logs_pile(1.25, -.08, 6.42, 1.2, .70, .42, 'x', .075)
         f.bench(S, (7, D), (1, 1), plan=False), f.crate(S, at=(3.1, D + .42), s=.62, turn=5, plan=False, h=-.06)
-        place('home_t2_quiver', 3.75, -.06, D + .35)
+        bring('home_t2_quiver', 3.75, -.06, D + .35, wear=M.leather.tinted(1.1, .8, .6))
     greens((W + .28, 1.4), (W + .28, 4.9), (1.8, 8.6), (9.3, 8.4))
     sign(S, 'bowyer', 8.55, D, .35)
 

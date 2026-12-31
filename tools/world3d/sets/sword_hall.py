@@ -22,6 +22,10 @@ from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
 from setkit.again import House, bed, greens, hung, linen, sign, staff  # noqa: E402
 from setkit.bring import bring, own  # noqa: E402
+from setkit import models as models_  # noqa: E402
+
+RAIL = M.oak.tinted(.86, .62, .44)  # (the yard's fence in the library's oak: one part less outside)
+models_.LESS.update(lantern_wall=.3, chest=.7, chair=.7)  # (seen small)
 f, c, o = furniture, clutter, outside
 F = .30
 W, D = 16, 13
@@ -98,10 +102,10 @@ def outside_(S, g):
     with part('front_wall'):
         place('training_dummy', 12.6, -.08, 8.0, 'S', scale=.98), place('archery_target', 14.75, -.08, 7.85, 'S', scale=.95)
         for i in range(4):
-            place('home_ring_rail', 11.75 + i * 1.12, -.08, D - .9, 'S', (.95, .72, .58), scale=(1.02, .82, 1))
+            bring('home_ring_rail', 11.75 + i * 1.12, -.08, D - .9, 0, (1.02, .82, 1), wear=RAIL)
         for z in (8.4, 9.5, 10.6):
-            place('home_ring_rail', W - .1, -.08, z, 'E', (.95, .72, .58), scale=(1.0, .82, 1))
-        hung('home_t2_shield_wall', 'S', D + .02, g.DX, 1.15, 1.1)
+            bring('home_ring_rail', W - .1, -.08, z, 90, (1.0, .82, 1), wear=RAIL)
+        bring('home_t2_shield_wall', g.DX, 1.15, D + .59, 0, 1.1, wear=M.iron.tinted(1.5, 1.35, 1.2))
         for x in (g.DX - 1.15, g.DX + 1.15):
             c.lantern(S, x, 1.75, D + .30, 60, 1.2, hang=.35)
     with part('up_front'):

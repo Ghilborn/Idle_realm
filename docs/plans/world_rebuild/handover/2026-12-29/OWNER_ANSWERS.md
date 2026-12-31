@@ -204,3 +204,5 @@
 **The horse-sized wagon (30 Dec, evening).** "Can you push the updated wagon to GitHub that fits a horse", then "Skip the github check too". Asked whether only the wagon or all local commits: "Ignore". So nothing was pushed.
 
 **The oven (30 Dec, evening).** "Can you fix the thing above the oven, not sure what it is". It was a plaster smoke hood; every oven that had one now has a brick chimney (`st_flue`).
+
+**Final light (30 Dec, evening).** "Yes, start baking the approved buildings". Then: "Actually before we start baking, list every building type and how many shapes they have. There are some like fish monger I want to reduce to 2 shaoes"; after the list: "Okay it's fine, I'll remove them later if needed. Start baking". "Okay you do the baking. But set a zero token timer to check on the status of the bake instead of polling."

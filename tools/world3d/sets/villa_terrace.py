@@ -189,6 +189,7 @@ def framed(ax, at, a, b, h0, h1, posts, wall, wood, post=.17, holes=(), thick=.1
 
 # ---- what others made: the owner's models and the finished pieces --------------------------------------------------------------
 from setkit import models as models_  # noqa: E402
+models_.LESS.update(goblet=.5, flowers=.6, wine=.6, lantern_wall=.6)
 from setkit.core import material  # noqa: E402
 
 
@@ -508,12 +509,12 @@ def balustrade(ax, at, a, b, h=0.0, high=.76, gap=.285):
     k = (high - .28) / BAL[-1][1]
     for i in range(n):
         x, y, z = put(a + (b - a) * (i + .5) / n, h + .13)
-        lathe([(r * 1.06, q * k) for r, q in BAL], (x, y, z), lime(1.04), 6, 15, cap=False)
+        lathe([(r * 1.06, q * k) for r, q in BAL], (x, y, z), lime(1.04), 5, 15, cap=False)
 
 
 def urn(x, h, z, s=1.0, kind='rose'):
     """A fluted urn of the house's stone, full of roses."""
-    n = 14
+    n = 10
     pr = [(.135, 0, 0), (.125, .045, 0), (.055, .085, 0), (.060, .13, 0), (.150, .19, .10), (.198, .28, .10), (.190, .36, .06), (.176, .385, 0), (.236, .43, 0), (.228, .455, 0), (.17, .43, 0)]
     v = []
     for r, y, cut in pr:
@@ -522,7 +523,7 @@ def urn(x, h, z, s=1.0, kind='rose'):
     add(v, fs, [((i % 5) * .02 + (q // n) * .01, (q // n) * .03) for i, g in enumerate(fs) for q in g], G.solid_(lime(1.06)), True)
     face([(x + math.cos(i * math.tau / 8) * .19 * s, h + .425 * s, z + math.sin(i * math.tau / 8) * .19 * s) for i in range(8)], M.dirt.tinted(.5, .42, .36), (0, 1, 0))
     top = h + .44 * s
-    G.bush(x, top + .06 * s, z, .28 * s, 21, .9, (.15, .22), G.GREENS[:3])
+    G.bush(x, top + .06 * s, z, .28 * s, 17, .9, (.15, .22), G.GREENS[:3])
     roses(x, top + .13 * s, z, .28 * s, 10)
 
 
@@ -1326,7 +1327,7 @@ def green(S):
             if kind == 'lavender':
                 for i in range(3):
                     d = (i - 1) * w * .3
-                    G.lavender(x + (d if ax == 'z' else 0), ground, z + (0 if ax == 'z' else d), 5, R.uniform(.36, .48))
+                    G.lavender(x + (d if ax == 'z' else 0), ground, z + (0 if ax == 'z' else d), 4, R.uniform(.36, .48))
             else:
                 G.bush(x, ground + .10, z, w * .46, 11 if kind == 'rose' else 8, .85, (.17, .25), G.GREENS[:4], .17 if ax == 'z' else None)
                 if kind == 'rose':
@@ -1345,11 +1346,11 @@ def planter(x, z, s=.36):
 def garden_table(S):
     """The owner's round table with three of his chairs, wine for two."""
     x, z, h = 10.50, 9.42, .72
-    own('table_round', x, 0, z, 20, OUT_WOOD, (.70, h / .785, .70))
+    own('table_round', x, 0, z, 20, OUT_WOOD, (.70, h / .785, .70), share=.55)
     S.piece('round_table', (10, 9))
     S.prop_slot('table_top', (x, h, z), .30)
     for dx, dz, turn, cell in ((-.86, .04, 90, (9, 9)), (.86, -.04, -90, (11, 9)), (.02, -.86, 0, (10, 8))):
-        dining_chair(S, x + dx, 0, z + dz, turn + R.uniform(-8, 8), cell, {90: 'E', -90: 'W', 0: 'S'}[turn], s=.98, tint=OUT_WOOD)
+        dining_chair(S, x + dx, 0, z + dz, turn + R.uniform(-8, 8), cell, {90: 'E', -90: 'W', 0: 'S'}[turn], s=.98, tint=OUT_WOOD, share=.42)
     made('flowers', x, h, z, 20, .85, {54: PORCELAIN})
     for a in (.8, 3.4):
         made('goblet', x + math.cos(a) * .30, h, z + math.sin(a) * .30, scale=1.1, tints={51: GOLD})

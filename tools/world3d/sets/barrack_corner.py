@@ -19,6 +19,10 @@ from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa, steading as h  # noqa: E402
 from setkit.again import Fort, House, bed, bunk_row, greens, hearth, hung, linen, sign, staff  # noqa: E402
 from setkit.bring import bring, building, own  # noqa: E402
+from setkit import models as models_  # noqa: E402
+
+RAIL = M.oak.tinted(.86, .62, .44)  # (the yard's fence in the library's oak: one part less outside)
+models_.LESS.update(lantern_wall=.3, bed=.55, chest=.6, chair=.6, stool=.6, home_t2_weapon_rack=.75, home_t2_suit_plate=.8)  # (seen small)
 f, c, o = furniture, clutter, outside
 F = .30
 
@@ -34,9 +38,9 @@ def yard(S):
         place('training_dummy', 8.1, -.08, 8.0, 'S', scale=.98), place('training_dummy', 10.3, -.08, 8.0, 'S', scale=.98), place('archery_target', 12.6, -.08, 7.85, 'S', scale=.98)
         for i in range(7):                                                                 # the fence towards the street, open in the middle
             if i != 3:
-                place('home_ring_rail', 6.72 + i * 1.12, -.08, D - .28, 'S', scale=(1.02, .82, 1))
+                bring('home_ring_rail', 6.72 + i * 1.12, -.08, D - .28, 0, (1.02, .82, 1), wear=RAIL)
         for z in (8.1, 9.2, 10.2):
-            place('home_ring_rail', W - .16, -.08, z, 'E', scale=(1.0, .82, 1))
+            bring('home_ring_rail', W - .16, -.08, z, 90, (1.0, .82, 1), wear=RAIL)
     with part('up_front'):
         k.banner(1.05, 4.75, D + .05, .80, 1.8), k.banner(4.95, 4.75, D + .05, .80, 1.8)
     sign(S, 'barracks', 4.45, D, .15)

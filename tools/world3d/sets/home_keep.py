@@ -29,7 +29,7 @@ f, c, o = furniture, clutter, outside
 F = .30
 W, D = 18, 15
 from setkit import models as models_  # noqa: E402
-models_.LESS.update(lantern_wall=.18, home_shield_wall=.55, home_axe_wall=.5, goblet=.45, home_sideboard=.28, home_potted_tree=.36, chair=.45, bookshelf=.45, home_dining_table=.5, home_armchair=.5, home_kitchen_table=.5, home_hutch=.6, home_four_poster=.6, home_suit_plate=.42, home_suit_steel=.42, home_suit_leather=.42, fireplace=.6, home_wardrobe=.5, training_dummy=.6, sn_blades=.6, chest=.6, home_stove=.6, arms_swords=.6)
+models_.LESS.update(lantern_wall=.18, bed=.47, home_t2_suit_plate=.5, home_t2_suit_leather=.55, home_t2_weapon_rack=.55, home_t2_sword_table=.55, home_nightstand=.6, home_washstand=.6, home_t2_axe_wall=.65, home_t2_blade_wall=.65, home_t2_shield_wall=.65, home_shield_wall=.55, home_axe_wall=.5, goblet=.45, home_sideboard=.28, home_potted_tree=.36, chair=.45, bookshelf=.45, home_dining_table=.5, home_armchair=.5, home_kitchen_table=.5, home_hutch=.6, home_four_poster=.6, home_suit_plate=.42, home_suit_steel=.42, home_suit_leather=.42, fireplace=.6, home_wardrobe=.5, training_dummy=.6, sn_blades=.6, chest=.6, home_stove=.6, arms_swords=.6)
 k.LARGER = 1.2
 ASH = k.ASH.tinted(1.46, 1.40, 1.32)
 OAK, STONE = M.oak.tinted(.80, .58, .44), (1.42, 1.30, 1.12)

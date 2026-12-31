@@ -6,10 +6,13 @@ from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa, steading as h  # noqa: E402
 from setkit.again import Fort, House, bed, bunk_row, greens, hearth, hung, linen, sign, staff  # noqa: E402
 from setkit.bring import bring, building, own  # noqa: E402
+from setkit import models as models_  # noqa: E402
+
 f, c, o = furniture, clutter, outside
 F = .30
 W, D = 17, 13
 AL = building('arrow_lodge', (("'home_t2_bow_table', 11.55, 8.6", "'home_t2_bow_table', 10.75, 10.3"), ("f.settle(S, (8, 9), (1, 2), 'W', fl, 1, off=(.1, .0))", "f.settle(S, (7, 9), (1, 2), 'W', fl, 1, off=(.1, .0))")))
+models_.LESS.update(lantern_wall=.3, fine_crates=.18, bed=.45, chest=.5, chair=.5, bookshelf=.6, home_t2_bow_table=.7, home_t2_weapon_rack=.75, home_wood_table=.6, stool=.6)  # (seen small)
 
 
 def arrows(S, g):

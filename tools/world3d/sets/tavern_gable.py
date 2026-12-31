@@ -20,6 +20,9 @@ Upstairs: a landing along the back with a corner to read in, two guest rooms sid
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
+from setkit import models as models_  # noqa: E402
+
+models_.LESS.update(lantern_wall=.3, bed=.7, chair=.7, chest=.7)  # (seen small)
 f, c, o = furniture, clutter, outside
 
 W, D, H, F = 17, 12, 3.2, .30

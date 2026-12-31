@@ -28,7 +28,7 @@ f, c, o = furniture, clutter, outside
 F = .30
 W, D = 18, 14
 from setkit import models as models_  # noqa: E402
-models_.LESS.update(chair=.5, bookshelf=.5, home_dining_table=.55, home_armchair=.55, fine_bench=.42, statue_scholar=.6, home_kitchen_table=.6, home_hutch=.7, home_four_poster=.7, home_suit_plate=.7, fireplace=.7, home_wardrobe=.6, home_column=.6)
+models_.LESS.update(chair=.5, bookshelf=.5, home_dining_table=.55, home_armchair=.55, fine_bench=.42, home_column=.42, statue_scholar=.45, home_kitchen_table=.6, home_hutch=.7, home_four_poster=.7, home_suit_plate=.7, fireplace=.7, home_wardrobe=.6)
 STONE, OAK = M.sandstone.tinted(1.34, 1.28, 1.18), M.oak.tinted(.66, .46, .38)
 WINE, BLUE, GOLD = (.52, .18, .20), (.24, .32, .54), (.64, .50, .22)
 PALE = M.mortar.tinted(1.18, 1.10, .98)

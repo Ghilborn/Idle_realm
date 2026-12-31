@@ -71,7 +71,7 @@ def make(plan, preview):
     with part('base'):
         flags(8.6, D + .05, 14.4, D + 1.0, -.085, M.mortar.tinted(.80, .70, .56), (.66, .54))
     with part('front_wall'):
-        c.logs_pile(3.5, -.08, D + .45, 1.3, .70, .42, 'x', .075), f.bench(S, (6, D), (2, 1), plan=False), f.barrel(S, at=(9.4, D + .45), plan=False, h=-.06), place('home_t2_quiver', 10.1, -.06, D + .35)
+        c.logs_pile(3.5, -.08, D + .45, 1.3, .70, .42, 'x', .075), f.bench(S, (6, D), (2, 1), plan=False), f.barrel(S, at=(9.4, D + .45), plan=False, h=-.06), bring('home_t2_quiver', 10.1, -.06, D + .35, wear=M.leather.tinted(1.1, .8, .6))
         place('archery_target', W + .9, -.08, 5.2, 'E', scale=.92)
     greens((W + .28, 1.4), (W + .28, 7.4), (1.0, D + .3), (14.4, D + .4))
     sign(S, 'bowyer', 12.62, D, .55)

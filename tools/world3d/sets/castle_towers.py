@@ -36,7 +36,7 @@ W, D, H, F, HI, MX, U, FL = 26, 18, A.H, A.F, A.HI, A.MX, A.U, A.FL
 A1, A2, A3, B1, B2, B3 = A.A1, A.A2, A.A3, A.B1, A.B2, A.B3
 OUT, fill, put_, own = A.OUT, A.fill, A.put_, A.own
 k.LARGER = 1.2
-A.models_.LESS.update(lantern_wall=.13, bookshelf=.4, home_dining_table=.5, home_desk=.42, home_wardrobe=.55, bed=.5, chair=.4, home_potted_tree=.27, brazier=.5, home_armchair=.45, tapestry=.5, home_clothes_table=.7, home_four_poster=.65, home_stove=.5, fireplace=.55,
+A.models_.LESS.update(lantern_wall=.13, bookshelf=.36, home_dining_table=.5, home_desk=.42, home_wardrobe=.55, bed=.47, chair=.4, home_potted_tree=.27, brazier=.5, home_armchair=.45, tapestry=.5, home_clothes_table=.7, home_four_poster=.65, home_stove=.5, fireplace=.55,
                       platter_pig=.4, plate_chicken=.32, home_wine_rack=.32, floor_light=.46, goblet=.21, home_altar=.58, home_globe=.55, flowers=.45, home_lectern=.68, home_hutch=.56, home_nightstand=.5, home_dress_form=.5, chest=.54)  # (the widest: most rooms; small things on tables and in corners upstairs)
 SIDE, HALL, TOWER, GATE = 6.05, 6.75, 7.5, 3.42
 LIME = {'kitchen': (1.0, .92, .80), 'blue': (.80, .92, 1.0), 'warm': (1.0, .80, .66), 'green': (.86, .98, .92), 'rose': (1.0, .84, .82)}

@@ -89,7 +89,7 @@ def yard(S):
 
 def make(plan, preview):
     S = Set('barn_long', W, D, 1, seed=227, storey=H, height=9.0, types=['barn'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [7.55, 1.72, 2.02], [8.0, .8, 4.5]
     g = House(S, W, D, north=10.45, H=H, roof='thatch', wall='board', wood=st.OLD, stone=st.STONE, gable='boards', pitch=.98, door=(8.0, 'main'), door_h=3.02, shutter=None)
     g.wall('x', 11, 0, 7, 5, look='barn')

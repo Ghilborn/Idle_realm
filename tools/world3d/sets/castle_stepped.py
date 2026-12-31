@@ -250,7 +250,7 @@ def kitchen(S):
         put_(S, 'home_barrel_flour', 4.65, 6.20, 'S', (4, 6))
         put_(S, 'home_cask_rack', .92, 10.70, 'E', (0, 10), (1, 1), scale=.92)
     # (the owner, 30 December: ovens in the castles)
-    craft.station_oven(S, 2.92, 6.40, 'S', scale=.95, flue=H - .02, cell=(2, 6), size=(2, 1), use=(3, 7), power=.8, group='B'), craft.station_quern(S, 5.62, 6.12, 'S')
+    craft.station_oven(S, 2.92, 6.40, 'S', scale=.95, flue=HI + .04, cell=(2, 6), size=(2, 1), use=(3, 7), power=.8, group='B'), craft.station_quern(S, 5.62, 6.12, 'S')
     with part('in_props'):
         c.hearth_fire(S, 1.12, .11, HZ, .28, 620, (1, 0, 0))
         f.cooking_pot(S, None, h=.74, at=(1.06, HZ), plan=False)

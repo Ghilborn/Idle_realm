@@ -202,3 +202,5 @@
 **The 18 new stations (30 Dec, evening).** Asked whether to put them into the buildings: "Yes improve Fletcher's. I want colorful feathers. The cauldron should go back to a flatter water design instead of the spiral. The old bellows looks better." So: the old bellows stay; the fletcher's bench fuller, with colourful feathers; the brew flat, no spiral; the rest goes in.
 
 **The horse-sized wagon (30 Dec, evening).** "Can you push the updated wagon to GitHub that fits a horse", then "Skip the github check too". Asked whether only the wagon or all local commits: "Ignore". So nothing was pushed.
+
+**The oven (30 Dec, evening).** "Can you fix the thing above the oven, not sure what it is". It was a plaster smoke hood; every oven that had one now has a brick chimney (`st_flue`).

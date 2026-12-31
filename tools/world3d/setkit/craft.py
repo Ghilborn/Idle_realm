@@ -1,14 +1,11 @@
 """Trade stations put into a set WITH their cells, their craft and the cell in front of them (the owner, 30 December 2026: ovens in taverns, castles, manors and the
 terrace villa; a tanning rack and a cutting table for the tailor). The stations themselves are modelled in tools/world3d/fine/stations.py and stations_b.py
 and lie in models_light/all.blend as st_<name>: place('st_oven', ...) or bring.own(S, 'st_anvil', ...) puts one down by itself."""
-import math
 import numpy as np
 from . import core as core_
-from .build import beam, flat, turned
-from .core import M, PARTS, R, WARM, lamp, part
+from .build import turned
+from .core import PARTS, R, WARM, lamp, part
 from .models import FACING, place
-
-OAK = M.oak.tinted(.86, .66, .50)
 
 
 def _same_dice(fn):
@@ -59,15 +56,12 @@ def at_(draw, x, h, z, way='S', scale=1.0):
 
 # ---- the bread oven: 1.80 wide (its peel stands .15 further out on the right), 1.30 deep, its dome 1.55 high ------------------------
 def oven(flue=0.0):
-    """The oven of fine/stations.py, its fire painted in its mouth. flue: how high its hood goes (0: none)."""
+    """The oven of fine/stations.py, its fire painted in its mouth. flue: how high its brick chimney goes (0: none)."""
     place('st_oven', 0, 0, 0)
     if flue:
-        back, lime = -.66, M.plaster.tinted(1.55, 1.40, 1.18)
-        flat([(-.42, 1.44, -.02), (.42, 1.44, -.02), (.28, flue, -.22), (-.28, flue, -.22)], lime.tinted(.82, .80, .76))
-        beam((-.47, 1.50, .0), (.47, 1.50, .0), .16, .10, OAK.tinted(.78, .74, .70), sag=0)
-        for s in (1, -1):
-            b = [(s * .42, 1.44, -.02), (s * .42, 1.44, back), (s * .28, flue, back), (s * .28, flue, -.22)]
-            flat(b[::s], lime.tinted(.78, .75, .70))
+        from .bring import swung
+        # modelled to a ceiling at 3.0: only its straight stack, from 1.98 up, gives way
+        swung(lambda: place('st_flue', 0, 0, 0), lambda x, y, z: (x, np.where(y < 1.98, y, 1.98 + (y - 1.98) * (flue - 1.98) / 1.02), z))
 
 
 @_same_dice

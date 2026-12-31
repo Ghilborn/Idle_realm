@@ -719,6 +719,31 @@ def oven():
     P((1.0, .275, 1.665), (1.035, .46, 2.04), .25, .020, up=(1, 0, 0), kind='pale_wood', split=.1, shape=lambda t: np.clip(.50 + t * 5, 0, 1) - .35 * np.clip((t - .88) * 6, 0, 1), segs=3)
 
 
+def flue():
+    """The oven's chimney, in the oven's own measures: bricks from the slab up behind the dome, a stone collar, shoulders, and a stack to the ceiling at 3.0."""
+    B, F_, T = .655, .10, 3.0
+    rows = [(.36, F_, .84), (.36, F_, 1.62), (.27, F_ + .09, 1.98), (.27, F_ + .09, T)]
+    for (x0, y0, z0), (x1, y1, z1) in (rows[:2], rows[1:3], rows[2:]):
+        up_ = V(0, y1 - y0, z1 - z0)
+        L = np.linalg.norm(up_)
+        sooty = lambda p: .30 * max(0, 1 - abs(p[2] - 1.5) / .5) * (p[1] < .3)
+        wall((-x0, y0, z0), (1, 0, 0), up_ / L, 2 * x0, L, .105, (.16, .27), kind='brick', trim=(x0 - x1, x0 - x1), proud=.12, soot=sooty)
+        quad((-x0, y0, z0), (x0, y0, z0), (x1, y1, z1), (-x1, y1, z1))
+        for s in (-1, 1):
+            u2 = V(-s * (x0 - x1), 0, z1 - z0)
+            l2 = np.linalg.norm(u2)
+            wall(V(s * x0, y0 if s > 0 else B, z0), (0, s, 0), u2 / l2, B - y0, l2, .105, (.16, .27), kind='brick', trim=(y1 - y0, 0) if s > 0 else (0, y1 - y0), proud=.12)
+            quad(*[V(s * x_, y_, z_) for x_, y_, z_ in ([(x0, y0, z0), (x0, B, z0), (x1, B, z1), (x1, y1, z1)][::s])])
+    z = 1.62  # the collar of dressed stone where it leaves the dome
+    P((-.40, F_ + .02, z), (.40, F_ + .02, z), .13, .11, up=(0, 0, 1), kind='slab', chips=.6, wear=.9, tone=rnd(.3))
+    for s in (-1, 1):
+        a, b = V(s * .345, F_ + .09, z), V(s * .345, B, z)
+        P(a, b, .11, .11, up=(0, 0, 1), kind='slab', chips=.5, wear=.9, tone=rnd(.3))
+    quad((-.27, F_ + .09, T), (.27, F_ + .09, T), (.27, B, T), (-.27, B, T))
+    with dense():
+        P((-.27, (F_ + .09 + B) / 2, T - .012), (.27, (F_ + .09 + B) / 2, T - .012), B - F_ - .09, .02, up=(0, 0, 1), kind='soot', chips=0, split=0)
+
+
 def quern():
     """Two millstones in a tray of oak on four splayed legs: the runner dressed with furrows, a peg to turn it, grain in its eye, flour run out round it, a scoop."""
     for s in (-1, 1):
@@ -780,4 +805,4 @@ def whole(f):
     return make
 
 
-THINGS = {'new_' + f.__name__: {'make': whole(f), 'seed': 200 + i, **_all, **k} for i, (f, k) in enumerate(((forge, {}), (anvil, {'step': .005}), (smelter, {}), (quench, {'step': .005}), (cooking_pot, {'step': .005, 'smooth': 62}), (cauldron, {'step': .0055, 'smooth': 62}), (oven, {}), (quern, {'step': .0048})))}
+THINGS = {'new_' + f.__name__: {'make': whole(f), 'seed': 200 + i, **_all, **k} for i, (f, k) in enumerate(((forge, {}), (anvil, {'step': .005}), (smelter, {}), (quench, {'step': .005}), (cooking_pot, {'step': .005, 'smooth': 62}), (cauldron, {'step': .0055, 'smooth': 62}), (oven, {}), (quern, {'step': .0048}), (flue, {})))}

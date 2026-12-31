@@ -2012,6 +2012,7 @@ inside: Trade stations,st_alchemist_m,1.88,0.84,1.37,1856,assets/world3d/kit/st_
 inside: Trade stations,st_cutting_table_m,1.84,0.95,1.02,1264,assets/world3d/kit/st_cutting_table_m.glb,world3d,0
 inside: Trade stations,st_enchanter_m,1.88,0.94,1.51,2045,assets/world3d/kit/st_enchanter_m.glb,world3d,1
 inside: Trade stations,st_fletcher_m,1.88,0.89,1.09,1792,assets/world3d/kit/st_fletcher_m.glb,world3d,1
+inside: Trade stations,st_flue_m,0.8,0.6,2.16,360,assets/world3d/kit/st_flue_m.glb,world3d,0
 inside: Trade stations,st_loom_m,2.11,1.11,1.6,1188,assets/world3d/kit/st_loom_m.glb,world3d,1
 inside: Trade stations,st_oven_m,1.95,1.29,2.09,1446,assets/world3d/kit/st_oven_m.glb,world3d,0
 inside: Trade stations,st_quern_m,0.7,0.64,1.03,434,assets/world3d/kit/st_quern_m.glb,world3d,0

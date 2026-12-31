@@ -1,6 +1,6 @@
 # What there is to furnish a building
 
-267 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2344 models: `all.csv`. Pictures: `sheet_*.jpg`.
+268 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2345 models: `all.csv`. Pictures: `sheet_*.jpg`.
 
 **The owner's rule (2026-12-29): a new building takes its pieces from this list first. Make a new model only when nothing here fits; recolour and resize before you make.**
 
@@ -174,6 +174,7 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | `st_loom_m` | Loom | tailor, farmhouse | 2.1 x 1.1 x 1.6 | 1188 | `place('st_loom')` |  |
 | `st_spinning_m` | Spinning wheel | tailor, farmhouse, homes | 1.1 x 0.6 x 1.3 | 1164 | `place('st_spinning')` |  |
 | `st_oven_m` | Bread oven with its wood and peel | taverns, castles, manors, kitchens | 1.9 x 1.3 x 2.1 | 1446 | `place('st_oven')` | New 30 December; in a set: craft.station_oven, with fire, light and hood |
+| `st_flue_m` | Brick chimney of the bread oven | taverns, castles, manors, kitchens | 0.8 x 0.6 x 2.2 | 360 | `place('st_flue')` | New 30 December; stands behind the oven's dome, craft.station_oven(flue=height) |
 | `st_quern_m` | Hand mill on a stand | kitchens, taverns, barns | 0.7 x 0.6 x 1.0 | 434 | `place('st_quern')` | New 30 December; craft.station_quern |
 | `st_tanning_rack_m` | Tanner's rack with a laced hide | tailor, rangers' guild | 1.5 x 1.0 x 1.8 | 556 | `place('st_tanning_rack')` | New 30 December; craft.station_tanning |
 | `st_cutting_table_m` | Tailor's cutting table | tailor | 1.8 x 0.9 x 1.0 | 1264 | `place('st_cutting_table')` | New 30 December; craft.station_cutting |

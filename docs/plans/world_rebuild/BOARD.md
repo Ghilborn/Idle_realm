@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**164 of 256 done.** Of the other 92, 15 have a part that the owner approved and that is on GitHub (`+`), and 77 have no such mark (a guess: 34 hours). Claimed now: 16. Waiting for the owner: 0. Blocked or set aside: 5.
+**165 of 256 done.** Of the other 91, 15 have a part that the owner approved and that is on GitHub (`+`), and 76 have no such mark (a guess: 33 hours). Claimed now: 15. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (50 of 108 done)
+## Stage 6 (51 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -233,7 +233,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | done, commit 3b1ced49: light picture 30% in use, 51 min; gate and 14 building tests passed. Looked: Rooms, sta |
 | [~] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | Baked in the cloud, 18 minutes, not pushed: whole wall pieces get no lamp light (by the stairs, some walls upstairs). coin_house, arrow_lodge and brew_gable, finished earlier, have the same. Likely cause: bake_set.py lea |
 | [~] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) | S | - | bake-2 | Baked by bake-2 in 19 min, light picture 34% in use. Checks fine; not looked at yet |
-| [~] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | Baked by bake-3 in 16 min, light picture 43% in use. Checks fine; not looked at yet |
+| [x] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | done, commit 87cac230: light picture 43% in use, 16 min; gate and 14 building tests passed. Looked: Same barn, |
 | [x] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | done, commit 03e7122b: light picture 43% in use, 12 min; gate and 14 building tests passed. Looked: all rooms, |
 | [~] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | Baked in the cloud, 18 minutes, not pushed: whole wall pieces get no lamp light (by the stairs, some walls upstairs). coin_house, arrow_lodge and brew_gable, finished earlier, have the same. Likely cause: bake_set.py lea |
 | [~] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | Baked by bake-3 in 20 min, light picture 35% in use. Checks fine; not looked at yet |

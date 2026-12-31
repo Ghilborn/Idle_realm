@@ -4586,7 +4586,7 @@
   ]
  },
  "S6-048": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-3",
   "since": "2026-12-31 21:10",
   "log": [
@@ -4597,6 +4597,10 @@
    [
     "2026-12-31 21:26",
     "Baked by bake-3 in 16 min, light picture 43% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 22:29",
+    "done, commit 87cac230: light picture 43% in use, 16 min; gate and 14 building tests passed. Looked: Same barn, pens, threshing floor, hay and wagon as approved; windows dark by day, thatch and boards in the sun; at night the lamps light every wall and the floor warm as in Blender's picture, outside dark; no patches, stripes or lines of light"
    ]
   ]
  },

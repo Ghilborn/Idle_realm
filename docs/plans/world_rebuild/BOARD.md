@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**153 of 256 done.** Of the other 103, 16 have a part that the owner approved and that is on GitHub (`+`), and 87 have no such mark (a guess: 36 hours). Claimed now: 6. Waiting for the owner: 0. Blocked or set aside: 5.
+**153 of 256 done.** Of the other 103, 16 have a part that the owner approved and that is on GitHub (`+`), and 87 have no such mark (a guess: 36 hours). Claimed now: 5. Waiting for the owner: 1. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -173,7 +173,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-19 | Furniture you can buy | L | S1-23, S4-14 | - |  |
 | [ ] | S5-20 | The first three homes | L | S5-19, S5-18 | - |  |
 | [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
-| [~+] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | LEFT: the owner's new list of 30 December: 12 spells, six with a new look, six more striking (whole specification in stage_5.md). In work, nothing of it on GitHub. In until then: 16 spells on seven approved effects |
+| [?+] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | LEFT: the owner's new list of 30 December: 12 spells, six with a new look, six more striking (whole specification in stage_5.md). In work, nothing of it on GitHub. In until then: 16 spells on seven approved effects |
 | [+] | S5-23 | The hero's own light and traces | M | S4-14 | - | LEFT: leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off) |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |

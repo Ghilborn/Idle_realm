@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**165 of 256 done.** Of the other 91, 15 have a part that the owner approved and that is on GitHub (`+`), and 76 have no such mark (a guess: 33 hours). Claimed now: 24. Waiting for the owner: 0. Blocked or set aside: 7.
+**166 of 256 done.** Of the other 90, 15 have a part that the owner approved and that is on GitHub (`+`), and 75 have no such mark (a guess: 33 hours). Claimed now: 23. Waiting for the owner: 0. Blocked or set aside: 7.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (51 of 108 done)
+## Stage 6 (52 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -250,7 +250,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 38% in use. Checks fine; not looked at yet |
 | [~] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | Baked and looked at, held back: the wall by the stairs is dark at night beside a lamp (the shared fault bake-4 traces). The rest matches the approved picture |
 | [~] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) | S | - | buildings | Baked by buildings in 12 min, light picture 46% in use. Checks fine; not looked at yet |
-| [~] | S6-065 | Final light: `fish_long` (Fishmonger, long) | S | - | bake-3 | Baked by bake-3 in 16 min, light picture 44% in use. Checks fine; not looked at yet |
+| [x] | S6-065 | Final light: `fish_long` (Fishmonger, long) | S | - | bake-3 | done, commit a542c0ea: light picture 44% in use, 16 min; gate and 14 building tests passed. Looked: Fishmonger |
 | [~] | S6-066 | Final light: `heal_corner` (Hospital, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 37% in use. Checks fine; not looked at yet |
 | [~] | S6-067 | Final light: `heal_hall` (Hospital, one hall) | S | - | bake-1 | Baked and looked at, held back: the wall by the stairs is dark at night beside a lamp (the shared fault bake-4 traces). The rest matches the approved picture |
 | [~] | S6-068 | Final light: `jail_corner` (Jail, corner) | S | - | bake-3 | Baked by bake-3 in 17 min, light picture 41% in use. Checks fine; not looked at yet |

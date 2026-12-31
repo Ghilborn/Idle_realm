@@ -4905,7 +4905,7 @@
   ]
  },
  "S6-065": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-3",
   "since": "2026-12-31 22:29",
   "log": [
@@ -4916,6 +4916,10 @@
    [
     "2026-12-31 22:45",
     "Baked by bake-3 in 16 min, light picture 44% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 23:04",
+    "done, commit a542c0ea: light picture 44% in use, 16 min; gate and 14 building tests passed. Looked: Fishmonger and jail: same rooms, furniture and lamps as approved; windows dark by day, roof and walls in the sun; at night every wall and floor is lit warm as in Blender's picture, outside dark; no patches, stripes or lines of light. The boat by the fishmonger has other colours in the game than appr"
    ]
   ]
  },

@@ -928,6 +928,7 @@ func _raise(corner: Vector2i, row: int) -> void:
 	var brooks: Array[LandBrooks.Brook] = []
 	if ponds != null and ponds.brooks != null and absi(corner.x) < 45000:
 		brooks = ponds.brooks.round_(Rect2(corner.x - 1, y - 1, CHUNK + 2, 2))
+	var great := brooks.any(func(b: LandBrooks.Brook) -> bool: return b.sea)
 	var known := -1  # the column that `own` and `up` were asked for last: the next one's left and both
 	var own: Variant
 	var up: Variant
@@ -966,7 +967,8 @@ func _raise(corner: Vector2i, row: int) -> void:
 				var place := Vector2(cell) + Vector2(k) * 0.5
 				var own_shape := dune[i] - (_dip(place, i, low_cells) if any_low else 0.0)
 				if not brooks.is_empty():
-					own_shape = minf(own_shape, dune[i] - ponds.brooks.dip(place - Vector2(0.5, 0.5), brooks))
+					var dip := ponds.brooks.dip(place - Vector2(0.5, 0.5), brooks)
+					own_shape = minf(own_shape, dune[i] * (smoothstep(0.34, 0.0, dip) if great else 1.0) - dip)  # (no dune lies in the bed of a great river)
 				if any_sea:
 					own_shape = _shore(place, dune[i], own_shape)
 					if not brooks.is_empty():  # (a river cuts its bed through the beach)

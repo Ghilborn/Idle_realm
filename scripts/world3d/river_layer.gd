@@ -117,6 +117,7 @@ static func sheet(b: LandBrooks.Brook, first: Vector2) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wide := ACROSS.size()
+	var was := PackedVector2Array()  # the row before
 	for row: Array in rows:
 		var at: float = row[0]
 		var p: Vector2 = b.place(at)
@@ -126,14 +127,27 @@ static func sheet(b: LandBrooks.Brook, first: Vector2) -> ArrayMesh:
 		if b.fall >= 0:  # (at its lip the rocks hold it)
 			side = lerpf(0.30, SIDE, smoothstep(0.8, 2.6, at - lip)) if at > lip else side
 		var reach: float = half + side + 0.05
+		var turn := absf((b.place(minf(at + 1.5, last)) - b.place(clampf(at, 0.0, last))).angle_to(b.place(clampf(at, 0.0, last)) - b.place(clampf(at - 1.5, 0.0, last)))) / 1.5 if b.sea and at > 1.5 and at < last - 1.5 else 0.0  # radians a cell
+		var across := 0
+		var now := PackedVector2Array()
 		for x: float in ACROSS:
 			var q: Vector2 = p + Vector2(-way.y, way.x) * x * reach
+			var y: float = row[1]
+			if b.sea:  # on the inside of a tight bend the rows would cross: there they stop at each other, and the water stands as high as its bed has it there
+				var crossed := was.size() > across and (q - was[across]).dot(way) < 0.0
+				if crossed:
+					q = was[across]
+				if crossed or turn * absf(x * reach) > 0.4:
+					y = (LandBrooks.Brook.along(b.land, b.field(q, 12.0).y) - low) * high
+				now.append(q)
+				across += 1
 			st.set_uv(Vector2(x * reach / half, at))
 			st.set_uv2(Vector2(half, smoothstep(27.0, 12.0, at) if b.sea else 0.0))
 			st.set_color(Color(row[2], smoothstep(2.6, 0.9, at - lip) if b.fall >= 0 and at > lip else 0.0, row[3] * (0.0 if absf(x) > 0.9 and (b.rock and at > last - 6.0 or b.sea and at < -6.0) else 1.0), smoothstep(1.7, 3.2, half) if b.sea else 0.0))
 			st.set_normal(Vector3.UP)
 			st.set_tangent(Plane(Vector3(-way.x, 0.0, -way.y), 1.0))
-			st.add_vertex(Vector3(q.x - first.x, row[1], q.y - first.y))
+			st.add_vertex(Vector3(q.x - first.x, y, q.y - first.y))
+		was = now
 	for r in rows.size() - 1:
 		if b.fall >= 0 and rows[r][0] < lip and rows[r + 1][0] > lip:
 			continue

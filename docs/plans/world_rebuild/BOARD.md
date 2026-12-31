@@ -243,7 +243,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-055 | Final light: `brew_long` (Alchemist, long) | S | - | bake-4 | Baked by bake-4 in 16 min, light picture 39% in use. Checks fine; not looked at yet |
 | [~] | S6-056 | Final light: `cloth_hall` (Tailor, one hall) | S | - | bake-3 | Baked by bake-3 in 20 min, light picture 41% in use. Checks fine; not looked at yet |
 | [~] | S6-057 | Final light: `cloth_tee` (Tailor, gable in the middle) | S | - | bake-1 | claimed by bake-1 |
-| [~] | S6-058 | Final light: `coin_hall` (Bank, one hall) | S | - | buildings | claimed by buildings |
+| [~] | S6-058 | Final light: `coin_hall` (Bank, one hall) | S | - | buildings | Baked by buildings in 15 min, light picture 33% in use. Checks fine; not looked at yet |
 | [~] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) | S | - | bake-4 | claimed by bake-4 |
 | [~] | S6-060 | Final light: `dance_long` (Brothel, one hall) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | claimed by bake-3 |

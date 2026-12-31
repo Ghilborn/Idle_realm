@@ -14,6 +14,7 @@ uniform sampler2D sea_waves : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D sea_foam : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 origin;
 uniform float level_high = 0.8165;
+uniform sampler2D streams : filter_linear, repeat_enable, hint_default_black;  // Ground3D: b how much of the water is the river's own: what is left is the sea's
 uniform float running = 0.0;  // 1 = one sees at a glance which way a great river runs, and that it does
 uniform vec4 rings[8];  // world x, z, seconds since the step, how hard (0: none)
 #include "res://shaders/world3d/wake.gdshaderinc"
@@ -165,6 +166,9 @@ void fragment() {
 	}
 	ALBEDO = vec3(0.0);
 	EMISSION = col;
+	if (COLOR.a > 0.0 && s < 18.0) {
+		alpha = 1.0 - pow(1.0 - min(alpha, 0.995), mix(textureLod(streams, (at.xz + origin) / 256.0, 0.0).b, 1.0, smoothstep(10.0, 18.0, s)));
+	}
 	ALPHA = alpha * COLOR.b;
 	ROUGHNESS = 1.0;
 }

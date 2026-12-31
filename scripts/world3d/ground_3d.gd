@@ -78,7 +78,7 @@ var _side_slots := {}  # places of the window that hold a kerb
 var _map_image: Image
 var _wet := PackedByteArray()  # 255 where clear water lies: its smaller copies (mipmaps) say how far the shore is
 var _wet_texture: ImageTexture
-var _damp := PackedByteArray()  # two to a cell: how near a great river's water is (255: in it, 0: three cells off), how high the land beside it lies (levels / 4)
+var _damp := PackedByteArray()  # four to a cell: how near a great river's water is (255: in it, 0: three cells off), how high the land beside it lies (levels / 4), how much of the water is the river's own and not the sea's
 var _damp_texture: ImageTexture
 var _high_image: Image
 var _map_texture: ImageTexture
@@ -128,8 +128,8 @@ func _init() -> void:
 	_wet_texture = ImageTexture.create_from_image(_wet_image())
 	material.set_shader_parameter("shoal", _wet_texture)
 	if LandBrooks.to_sea():
-		_damp.resize(N * N * 2)
-		_damp_texture = ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RG8, _damp))
+		_damp.resize(N * N * 4)
+		_damp_texture = ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, _damp))
 		material.set_shader_parameter("streams", _damp_texture)
 	material.set_shader_parameter("water_up", -float(RollingHills.data().water) * _level_high)
 	material.set_shader_parameter("thin_turf", float(LandBrooks.to_sea()))
@@ -850,7 +850,7 @@ func _great_rivers(corner: Vector2i) -> Array:
 	var ponds := world.generator.ponds if world != null else null
 	if ponds == null or ponds.brooks == null or absi(corner.x) > 45000:
 		return []
-	return ponds.brooks.round_(Rect2(Vector2(corner), Vector2.ONE * CHUNK).grow(5.0)).filter(func(b: LandBrooks.Brook) -> bool: return b.sea)
+	return ponds.brooks.round_(Rect2(Vector2(corner), Vector2.ONE * CHUNK).grow(14.0)).filter(func(b: LandBrooks.Brook) -> bool: return b.sea)
 
 
 func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
@@ -882,13 +882,18 @@ func _cells(corner: Vector2i, row: int, job: Dictionary) -> void:
 		if _damp_texture != null:
 			var near := 0.0
 			var land := 0.0
+			var own := 0.0
 			for b: LandBrooks.Brook in job.great:
+				own = maxf(own, LandBrooks.own_water(b, Vector2(cell)))
 				var f := b.field(Vector2(cell), 5.0)
 				if f.x < 5.0:
 					near = maxf(near, 1.0 - maxf(f.x, 0.0) / 3.0)
 					land = LandBrooks.Brook.along(b.land, f.y)
-			_damp[i / 2] = int(near * 255.0)
-			_damp[i / 2 + 1] = int(clampf(land * 0.25, 0.0, 1.0) * 255.0)
+			_damp[i] = int(near * 255.0)
+			_damp[i + 1] = int(clampf(land * 0.25, 0.0, 1.0) * 255.0)
+			_damp[i + 2] = roundi(own * 255.0)
+			if own > 0.0 and _wet[i / 4] == 0 and _in_brook(cell) and world.generator.ponds.brooks.is_open(cell):
+				_wet[i / 4] = 255  # (to the sea its mouth is water, not land)
 		var dark := 0.0
 		var street := 0.0
 		if any:
@@ -1102,7 +1107,7 @@ func _send() -> void:
 		_map_texture.update(_map_image)
 		_wet_texture.update(_wet_image())
 		if _damp_texture != null:
-			_damp_texture.update(Image.create_from_data(N, N, false, Image.FORMAT_RG8, _damp))
+			_damp_texture.update(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, _damp))
 	if _side_new:
 		_side_image.set_data(N * 2, N * 2, false, Image.FORMAT_RG8, _side)
 		_side_texture.update(_side_image)
@@ -1184,7 +1189,7 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		tile = WorldGenerator.Tile.GRASS
 	match tile:
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
-			if _in_brook(cell) and (biome == WorldGenerator.Biome.MEADOW or tile == WorldGenerator.Tile.WATER or gen.ponds.brooks.is_sandy(cell)):  # (its water is RiverLayer's)
+			if _in_brook(cell) and not (gen.is_finite_continent() and gen.is_ocean(cell)) and (biome == WorldGenerator.Biome.MEADOW or tile == WorldGenerator.Tile.WATER or gen.ponds.brooks.is_sandy(cell)):  # (its water is RiverLayer's)
 				return GroundBlend.SAND if gen.ponds.brooks.is_sandy(cell) and not gen.ponds.brooks.is_ford(cell) else GroundBlend.PEBBLE
 			return GroundBlend.SWAMP_WATER if biome == WorldGenerator.Biome.SWAMP else GroundBlend.WATER
 		WorldGenerator.Tile.ROAD:

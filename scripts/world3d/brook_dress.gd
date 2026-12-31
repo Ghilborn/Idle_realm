@@ -48,7 +48,11 @@ static func things(b: LandBrooks.Brook) -> Array:
 					var size: float = rng.randf_range(0.26, 0.62) * [1.0, 0.75, 0.6][row]
 					_stone(out, rng, _place(b, clampf(mid + aslant - 1.55 - row * 0.42 + rng.randf_range(-0.22, 0.22), 1.0, long), 1.0, x - half), size)
 			x += rng.randf_range(0.36, 0.62)
-		for side: float in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:  # and where its gravel comes out of the water it lies loose, thinner and thinner, up on the sand
+			for i in 64:
+				var off := (rng.randf() + rng.randf() + rng.randf()) * 1.1 - 2.2 + (1.6 * rng.randf() if rng.randf() < 0.22 else 0.0)
+				var at := clampf(mid - side * 1.4 + (rng.randf() + rng.randf() - 1.0) * (3.3 - 0.45 * maxf(off, 0.0)), 1.0, long)
+				_stone(out, rng, _place(b, at, side, off), lerpf(0.15, 0.44, pow(rng.randf(), 1.9)) * (1.0 if off < 0.6 else 0.8))
 			for up: float in [-2.6, 2.4]:
 				var at := clampf(mid - side * 1.4 + up, 1.0, long)
 				_stone(out, rng, _place(b, at, side, rng.randf_range(0.15, 0.55)), rng.randf_range(0.62, 0.90))

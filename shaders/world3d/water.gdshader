@@ -12,6 +12,7 @@ uniform sampler2D heights : filter_nearest, repeat_enable;
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform sampler2D map : filter_nearest, repeat_enable;  // Ground3D: the kind of ground of every cell
 uniform sampler2D shoal : filter_linear_mipmap, repeat_enable;  // Ground3D: how much of the land about is water
+uniform sampler2D streams : filter_linear, repeat_enable, hint_default_black;  // Ground3D: b how much of the water is still a great river's own (river.gdshader)
 uniform bool open_water = false;  // seas and lakes: wide shallows, surf, a swell
 uniform float surf = 0.0;  // 1 = breakers roll in over the shallows (S5-06)
 uniform float sea = 0.0;  // 1 = the open sea out of sea_waves.png and sea_foam.png (S5-06)
@@ -84,6 +85,7 @@ void fragment() {
 		discard;
 	}
 	float meet = 1.0;
+	float own = 0.0;
 	if (only > 0) {  // is there water in or beside this cell? (a dry hollow has none)
 		ivec2 cell = ivec2(floor(c));
 		int mine = 0;
@@ -106,6 +108,13 @@ void fragment() {
 		meet = other == 0 ? 1.0 : smoothstep(-0.45, 0.45, both);
 		if (rivers > 0.0 && only == 1) {
 			meet *= mix(rivers > 1.5 ? smoothstep(0.38, 0.86, most) : 1.0, smoothstep(0.38, 0.74, most), still);
+		}
+		if (only == 1) {  // before the mouth of a great river the two waters pass into each other, with nothing left out between them
+			own = textureLod(streams, c / 256.0, 0.0).b;
+			if (own > 0.002) {
+				mine += 1;
+				meet = max(meet, smoothstep(0.0, 0.20, own));
+			}
 		}
 		if (mine == 0 || meet < 0.01) {
 			discard;
@@ -346,6 +355,7 @@ void fragment() {
 	ALBEDO = vec3(0.0);
 	EMISSION = col;
 	ALPHA = clamp(max(mix(mix(0.10, mix(pond_how.z, 0.34, spring), still * float(open_water)), open_water ? 0.97 : 0.84, thick), max(max(max(foam * 0.8, stirs), mat_), black * 0.90)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
+	ALPHA = 1.0 - pow(1.0 - min(ALPHA, 0.995), 1.0 - own);  // (as much as the river leaves: together the two hide the bed as one would)
 	ALPHA *= meet;
 	ROUGHNESS = 1.0;
 }

@@ -41,6 +41,8 @@ func setup(the_view: World3DView) -> void:
 		if ground != null:
 			for k: String in ["heights", "level_high", "noise", "map", "shoal"]:
 				m.set_shader_parameter(k, ground.material.get_shader_parameter(k))
+			if LandBrooks.to_sea():
+				m.set_shader_parameter("streams", ground.material.get_shader_parameter("streams"))
 		m.set_shader_parameter("only", 2 if bog == 1 else 1)
 		if bog == 1:
 			dark(m)

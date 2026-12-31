@@ -236,7 +236,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | Baked by bake-3 in 16 min, light picture 43% in use. Checks fine; not looked at yet |
 | [~] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | Baked by buildings in 12 min, light picture 43% in use. Checks fine; not looked at yet |
 | [~] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | Baked by bake-4 in 18 min, light picture 34% in use. Checks fine; not looked at yet |
-| [~] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | Baked by bake-3 in 20 min, light picture 35% in use. Checks fine; not looked at yet |
 | [~] | S6-052 | Final light: `bow_corner` (Bowyer, corner) | S | - | bake-2 | Baked by bake-2 in 16 min, light picture 37% in use. Checks fine; not looked at yet |
 | [~] | S6-053 | Final light: `bow_long` (Bowyer, long) | S | - | buildings | Baked by buildings in 14 min, light picture 37% in use. Checks fine; not looked at yet |
 | [~] | S6-054 | Final light: `brew_corner` (Alchemist, corner) | S | - | bake-2 | claimed by bake-2 |

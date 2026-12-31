@@ -286,7 +286,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-098 | Final light: `villa_corner` (Villa, corner) **ready** | S | - | - |  |
 | [ ] | S6-099 | Final light: `villa_long` (Villa, long) **ready** | S | - | - |  |
 | [~] | S6-100 | Final light: `warehouse_corner` (Warehouse, corner) | S | - | bake-2 | Baked by bake-2 in 13 min, light picture 42% in use. Checks fine; not looked at yet |
-| [~] | S6-101 | Final light: `warehouse_long` (Warehouse, long) | S | - | bake-2 | claimed by bake-2 |
+| [~] | S6-101 | Final light: `warehouse_long` (Warehouse, long) | S | - | bake-2 | Baked by bake-2 in 13 min, light picture 41% in use. Checks fine; not looked at yet |
 | [ ] | S6-102 | Final light: `wares_corner` (General store, corner) **ready** | S | - | - |  |
 | [ ] | S6-103 | Final light: `wares_long` (General store, long) **ready** | S | - | - |  |
 | [~] | S6-104 | Final light: `ship_long` (Shipwright, long boathouse) | S | - | bake-2 | claimed by bake-2 |

@@ -83,7 +83,7 @@ Not allowed: looking at logs in between, `sleep 60` loops, a scheduled check eve
 
 The test scene's hero and guests may stand in the picture; they are not part of the house.
 
-Then `finish`, with what you saw in your own words. It does, in this order: opens the building for towns (`waits` off in its script and its data; the hero's homes `home_*` stay shut), runs the gate, runs the building tests, puts the files on GitHub, marks the task done. If one step fails, it stops there and says so; nothing is half done. Run it again after the repair.
+Then `finish`, with what you saw in your own words. It does, in this order: opens the building for towns (`waits` off in its script and its data; the hero's homes `home_*` stay shut), runs the gate, runs the building tests, puts the files on GitHub, marks the task done. It takes two to ten minutes: give the call a timeout of 600000, or run it in the background like the batch. If one step fails, it stops there and says so. Run it again after the repair; what is on GitHub already is not sent twice.
 
 ### Where the final light is saved
 

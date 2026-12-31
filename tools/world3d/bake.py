@@ -367,8 +367,13 @@ def finish():
     say('pushed %s to world3d: %s' % (commit, ', '.join(sid for _, sid in ids)))
     for t, sid in ids:
         r = result(sid, state='done', commit=commit)
-        ok, text = board('done', t, '--commit', commit, '--proof', 'light picture %s%% in use, %d min; gate and %s. Looked: %s' % ('/'.join(str(v) for v in r['plans'].values()), r['minutes'], said, looked[:300]))
-        say(text)
+        words = ('done', t, '--commit', commit, '--proof', 'light picture %s%% in use, %d min; gate and %s. Looked: %s' % ('/'.join(str(v) for v in r['plans'].values()), r['minutes'], said, looked[:300]))
+        for _ in range(3):
+            ok, text = board(*words)
+            if ok or 'is done' in text:
+                break
+            time.sleep(3)
+        say(text if ok or 'is done' in text else 'ON GITHUB BUT NOT MARKED DONE: %s\n  mark it by hand (BAKING.md, part 3): done %s --commit %s --proof "..."' % (text, t, commit))
     say('Next: python tools/world3d/bake.py batch --as NAME')
 
 

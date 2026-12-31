@@ -343,7 +343,7 @@ class House:
                         fa.lime_wall(ax, at - .04, p0, p1, hi, H, wall=g.lime, timbers=False)
                         beam(*(((p0 - .1, hi + .06, at), (p1 + .1, hi + .06, at)) if ax == 'z' else ((at, hi + .06, p0 - .1), (at, hi + .06, p1 + .1))), .22, .20, M.beam, sag=.01)
             if g.dress == 'stone':
-                for x, z in {(g.XB, g.D) if g.wing_ else (g.W, g.D), (g.W, g.ZB if g.XB != g.W else g.D)}:
+                for x, z in {(g.XB, g.D) if g.wing_ else (g.W, g.D), (g.W, g.ZB if g.XB != g.W else g.D) if g.main_ else (g.XB, g.D)}:
                     for i in range(int((H - .02) / .285)):
                         w = (.40, .26)[i % 2]
                         stone_block(x - w, .0 + i * .285, z - (.26, .40)[i % 2], x + .06, .275 + i * .285, z + .06, M.mortar.tinted(1.0, .93, .82), (.5, .3), .012)
@@ -586,7 +586,7 @@ class House:
             x0, z0, x1, z1 = blocks[0]
             for q in ((x9, F, x1, T.SZ), (T.SX, T.SZ, x1, z9), (F, z9, x1, z1)) + tuple(blocks[1:]):
                 flat([(q[0], U - .06, q[3]), (q[2], U - .06, q[3]), (q[2], U - .06, q[1]), (q[0], U - .06, q[1])], under)
-            outer = [('z', F - .10, 0, W), ('x', F - .10, .1, ZB - .1 if g.main_ and (g.XA > 0 or not g.wing_) else D - .1)]
+            outer = [('z', F - .10, 0, W if g.main_ else g.XB), ('x', F - .10, .1, ZB - .1 if g.main_ and (g.XA > 0 or not g.wing_) else D - .1)]
             if g.main_ and g.XA > 0:
                 outer.append(('w', g.XA + F - .10, g._west(walls, .62), D - .1))
             for ax, at, a, b in outer:

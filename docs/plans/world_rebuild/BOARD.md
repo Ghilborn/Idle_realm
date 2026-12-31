@@ -252,7 +252,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) | S | - | buildings | Baked by buildings in 12 min, light picture 46% in use. Checks fine; not looked at yet |
 | [x] | S6-065 | Final light: `fish_long` (Fishmonger, long) | S | - | bake-3 | done, commit a542c0ea: light picture 44% in use, 16 min; gate and 14 building tests passed. Looked: Fishmonger |
 | [~] | S6-066 | Final light: `heal_corner` (Hospital, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 37% in use. Checks fine; not looked at yet |
-| [~] | S6-067 | Final light: `heal_hall` (Hospital, one hall) | S | - | bake-1 | Baked and looked at, held back: the wall by the stairs is dark at night beside a lamp (the shared fault bake-4 traces). The rest matches the approved picture |
+| [~] | S6-067 | Final light: `heal_hall` (Hospital, one hall) | S | - | bake-1 | Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in  |
 | [x] | S6-068 | Final light: `jail_corner` (Jail, corner) | S | - | bake-3 | done, commit a542c0ea: light picture 41% in use, 17 min; gate and 14 building tests passed. Looked: Fishmonger |
 | [~] | S6-069 | Final light: `jail_long` (Jail, long) | S | - | buildings | Baked by buildings in 12 min, light picture 42% in use. Checks fine; not looked at yet |
 | [~] | S6-070 | Final light: `lane_corner` (Town house, corner) | S | - | buildings | Baked by buildings in 13 min, light picture 41% in use. Checks fine; not looked at yet |

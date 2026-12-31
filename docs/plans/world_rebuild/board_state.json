@@ -4748,5 +4748,16 @@
     "claimed by bake-4"
    ]
   ]
+ },
+ "S6-060": {
+  "state": "claimed",
+  "by": "bake-2",
+  "since": "2026-12-31 22:00",
+  "log": [
+   [
+    "2026-12-31 22:00",
+    "claimed by bake-2"
+   ]
+  ]
  }
 }

@@ -297,7 +297,7 @@ static func _great_bed(b: Brook, f: Vector4) -> float:
 		var isle := Vector2((f.y - 9.0) / 5.4, (across - bend - 0.022 * signf(bend) * pow(f.y - 9.0, 2.0) * 0.35 - 0.04 * sin(f.y * 1.3 + 2.0)) / (0.21 - 0.012 * absf(f.y - 7.5)))
 		bed = lerpf(bed, 0.24, smoothstep(1.35, 0.35, isle.length() + 0.10 * sin(f.y * 1.1 + f.z * 0.9)))
 		var small := Vector2((f.y - 14.5) / 2.0, (across + bend * 1.2) / 0.13)
-		bed = lerpf(bed, 0.33, smoothstep(1.3, 0.3, small.length()))
+		bed = lerpf(bed, 0.405, smoothstep(1.5, 0.2, small.length()))
 		# before the sea a flat of sand, combed by threads of water that part and meet again; the river itself goes out on one side of it
 		var flat := exp(-pow((f.y - 3.0 - 0.9 * sin(f.z * 0.6 + b.dice * 9.0)) / 2.5, 4.0)) * smoothstep(0.16, 0.46, absf(across + 0.42 * signf(bend) + 0.05 * sin(f.y * 0.8)))
 		var thread := sin(f.z * 1.75 + 1.5 * sin(f.y * 0.75 + b.dice * 30.0) + 0.7 * sin(f.y * 1.9 + f.z * 0.4))

@@ -108,10 +108,10 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - | given back: state noted; final light waits for the owner |
 | [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - | given back: final light runs; shipwright's two new shapes ship_long and ship_tee are built and wait for the ow |
 | [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
+| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - | given back: final light runs; warriors' guild's two new shapes sword_long and sword_tee are built and wait for |
 | [ ] | S3-29 | The temple **ready** | L | S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
 | [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |

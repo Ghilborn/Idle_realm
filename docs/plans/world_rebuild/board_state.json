@@ -2519,7 +2519,7 @@
  "S3-23": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 15:57",
+  "since": "2026-12-30 22:32",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2564,6 +2564,14 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-30 22:32",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 22:32",
+    "given back: final light runs; shipwright's two new shapes ship_long and ship_tee are built and wait for the owner's yes"
    ]
   ]
  },
@@ -2708,7 +2716,7 @@
  "S3-28": {
   "state": "open",
   "by": "",
-  "since": "2026-12-30 15:57",
+  "since": "2026-12-30 22:32",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2753,6 +2761,14 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-30 22:32",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-30 22:32",
+    "given back: final light runs; warriors' guild's two new shapes sword_long and sword_tee are built and wait for the owner's yes"
    ]
   ]
  },

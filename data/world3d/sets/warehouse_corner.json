@@ -47,9 +47,9 @@
      {"tag": "stool", "cell": [3, 5], "size": [1, 1], "facing": "N", "role": "seat"}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "A", "at": [11.0, 1.93, 5.2], "colour": "ffc480", "power": 3.3, "flicker": 0.16},

@@ -51,7 +51,7 @@ def store(S):
 
 def make(plan, preview):
     S = Set('warehouse_long', W, D, 1, seed=337, storey=3.2, height=9.0, types=['warehouse'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [DX, 1.9, 4.0], [7.3, .8, 4.4]
     g = House(S, W, D, north=9.5, H=3.2, roof='tile', tint=(.92, .80, .72), wall='stone', gable='framed', lime=M.plaster.tinted(1.7, 1.5, 1.2), pitch=.98, door=(DX, 'main'), shutter=(.50, .34, .28))
     g.wall('x', 11, 0, 4, 2, tint=(1.02, .94, .80)), g.wall('z', 4, 12, 14, None, tint=(1.02, .94, .80))

@@ -61,7 +61,7 @@ def clerk(S):
 
 def make(plan, preview):
     S = Set('warehouse_corner', W, D, 1, seed=347, storey=3.2, height=8.8, types=['warehouse'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [DX, 1.9, 5.2], [7.2, .8, 5.0]
     g = House(S, W, D, north=5.5, ZB=ZB, wing=(XA, W), H=3.2, roof='slate', tint=(.80, .84, .92), wall='board', wood=M.oak.tinted(.62, .48, .40), gable='boards', pitch=1.02, wpitch=1.05, door=(DX, 'wing'), shutter=(.34, .42, .50))
     g.wall('x', 4, 0, 5, 3, tint=(1.02, .94, .80))

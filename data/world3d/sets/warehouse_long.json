@@ -44,9 +44,9 @@
      {"tag": "chest", "cell": [14, 2], "size": [1, 2], "facing": "W", "at": [14.15, 3.05]}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "A", "at": [8.5, 1.93, 4.0], "colour": "ffc480", "power": 3.3, "flicker": 0.16},

@@ -91,7 +91,7 @@ def yard(S, g):
 
 def make(plan, preview):
     S = Set('ship_tee', W, D, 1, seed=563, storey=2.8, height=8.4, types=['shipwright'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [13.42, 1.2, 2.85], [8.6, .8, 5.6]
     g = House(S, W, D, north=8.5, ZB=7, wing=(5, 12), H=2.8, roof='tile', tint=(.80, .84, .86), wall='board', wood=M.planks_old.tinted(.86, .66, .52), gable='boards', pitch=1.04, door=(MX, 'wing'), shutter=(.44, .58, .66))
     tint = (1.02, .96, .84)

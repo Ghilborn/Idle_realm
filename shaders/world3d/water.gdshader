@@ -17,6 +17,7 @@ uniform float surf = 0.0;  // 1 = breakers roll in over the shallows (S5-06)
 uniform float sea = 0.0;  // 1 = the open sea out of sea_waves.png and sea_foam.png (S5-06)
 uniform sampler2D sea_waves : filter_linear_mipmap_anisotropic, repeat_enable;  // how steep, how high, where the crests fold over
 uniform sampler2D sea_foam : filter_linear_mipmap_anisotropic, repeat_enable;  // lace, bubbles, clouds, strips
+uniform float rivers = 0.0;  // 1 = rivers run into the ponds: their water goes out softly where such a one comes in
 uniform float still = 0.0;  // 1 = the open water here is a pond or a lake among trees: hardly a wave, no surf, clear down to its bed by the bank, green and calm in the middle (S4-07)
 uniform vec3 pond_near = vec3(0.052, 0.150, 0.098);  // the still water's own look (Water3D.POND): its colour where it is thin, where it is deep,
 uniform vec3 pond_far = vec3(0.007, 0.056, 0.060);
@@ -87,6 +88,7 @@ void fragment() {
 		int mine = 0;
 		int other = 0;
 		float both = 0.0;
+		float most = 0.0;
 		vec2 bent = c + (vec2(texture(noise, c * 0.071).r, texture(noise, c.yx * 0.083 + 0.4).g) - 0.5) * 1.5;  // (where a bog meets the sea they part along a winding line and run into each other)
 		for (int y = -1; y <= 1; y++) {
 			for (int x = -1; x <= 1; x++) {
@@ -94,11 +96,16 @@ void fragment() {
 				vec2 to = (vec2(cell + ivec2(x, y)) + 0.5 - bent) / 1.9;
 				float w = max(1.0 - dot(to, to), 0.0);
 				mine += int(k == (only == 1 ? 0 : 11));
+				vec2 off_ = (vec2(cell + ivec2(x, y)) + 0.5 - c) / 1.9;
+				most = max(most, k == 0 ? 1.0 - dot(off_, off_) : 0.0);
 				other += int(k == (only == 1 ? 11 : 0));
 				both += k == (only == 1 ? 0 : 11) ? w : k == (only == 1 ? 11 : 0) ? -w : 0.0;
 			}
 		}
 		meet = other == 0 ? 1.0 : smoothstep(-0.45, 0.45, both);
+		if (rivers > 0.0 && only == 1) {
+			meet *= mix(1.0, smoothstep(0.38, 0.74, most), still);
+		}
 		if (mine == 0 || meet < 0.01) {
 			discard;
 		}

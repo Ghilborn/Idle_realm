@@ -37,6 +37,7 @@ class Pond:
 
 static var on := -1
 
+var brooks: LandBrooks  # what runs into them (null: none)
 var _gen: WeakRef
 var _of := {}  # square -> Pond or null
 var _lock := Mutex.new()
@@ -50,6 +51,8 @@ static func wanted() -> bool:
 
 func _init(gen: WorldGenerator) -> void:
 	_gen = weakref(gen)
+	if LandBrooks.wanted():
+		brooks = LandBrooks.new(gen, self)
 
 
 ## The pond whose water or ring lies on a cell, or null.
@@ -66,12 +69,24 @@ func is_near(c: Vector2i, far: int) -> bool:
 			var p := pond_of(Vector2i((Vector2(c + Vector2i(x, y)) / SQUARE).floor()))
 			if p != null and p.depth(c) > -far:
 				return true
-	return false
+	return brooks != null and brooks.is_near(c, far)
 
 
 ## What a pond makes of the ground `t` of a cell: water, a sandy bank here and there, grass without trees round it.
 func tile(c: Vector2i, t: int) -> int:
 	var p := pond_at(c)
+	if brooks != null and (p == null or p.depth(c) <= 0.0):
+		var here := brooks.at(c)
+		if here > 0:
+			if here == 1 and brooks.is_cliff(c):
+				return WorldGenerator.Tile.GRASS  # (hills make a ledge of it)
+			return WorldGenerator.Tile.MARSH if here == 1 else WorldGenerator.Tile.GRASS
+		if t == WorldGenerator.Tile.TREE:
+			for k in range(1, LandBrooks.VIEW + 1):
+				if brooks.at(c - Vector2i(k, k)) > 0:
+					return WorldGenerator.Tile.GRASS
+			if brooks.hides_fall(c):
+				return WorldGenerator.Tile.GRASS
 	if p == null:
 		if t == WorldGenerator.Tile.TREE:
 			for k in range(1, VIEW + 1):
@@ -99,16 +114,24 @@ func pond_of(square: Vector2i) -> Pond:
 		return null
 	if absi(square.x) * SQUARE < 44000 and gen.cell_random(square, 951) < CHANCE:
 		var room := SQUARE - 2 * REACH
-		for i in TRIES:
+		var more := 40 if brooks != null and LandBrooks.has_mountain(gen, square) else 0  # (it looks longer for a place to which a river can come from there)
+		for i in TRIES + more:
 			var q := Pond.new()
-			q.at = square * SQUARE + Vector2i(REACH + int(gen.cell_random(square, 960 + i) * room), REACH + int(gen.cell_random(square, 970 + i) * room))
-			q.wide = lerpf(LEAST, MOST, pow(gen.cell_random(square, 980 + i), 1.4)) * (1.0 - 0.12 * i / TRIES)
+			q.at = square * SQUARE + Vector2i(REACH + int(gen.cell_random(square, 960 + i if i < TRIES else 4000 + i) * room), REACH + int(gen.cell_random(square, 970 + i if i < TRIES else 4100 + i) * room))
+			q.wide = lerpf(LEAST, MOST, pow(gen.cell_random(square, 980 + i), 1.4)) * (1.0 - 0.12 * mini(i, TRIES) / TRIES)
 			q.turn = gen.cell_random(square, 990 + i) * PI
 			q.thin = lerpf(0.62, 0.95, gen.cell_random(square, 1000 + i))
 			q.dice = gen.cell_random(square, 1010 + i)
-			if _fits(gen, q):
+			if not _fits(gen, q):
+				continue
+			if brooks == null:
 				p = q
 				break
+			if not LandBrooks.mountains(gen, q, true).is_empty():  # (a river can come down to it from a mountain)
+				p = q
+				break
+			if p == null and i < TRIES:
+				p = q
 	_lock.lock()
 	if _of.size() > 8192:
 		_of.clear()
@@ -128,9 +151,9 @@ func _fits(gen: WorldGenerator, p: Pond) -> bool:
 
 
 ## Is this cell of the open country bare of towns, places, roads, quarries and waystones, with only grass or trees on it?
-static func _free(gen: WorldGenerator, c: Vector2i) -> bool:
+static func _free(gen: WorldGenerator, c: Vector2i, roads := false) -> bool:  # roads: these may lie there
 	if gen.biome_at(c) != WorldGenerator.Biome.MEADOW or RollingHills._in_place(gen, c) or gen.town != null and gen.town.clearing.grow(6).has_point(c):
 		return false
 	if gen.natural_tile(c) not in [WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE]:
 		return false
-	return not gen.town.contains(c) and gen.waystones.at(c).is_empty() and gen.pois.poi_at(c).is_empty() and not gen.roads.is_road(c) and gen.quarry_at(c).is_empty()
+	return not gen.town.contains(c) and gen.waystones.at(c).is_empty() and gen.pois.poi_at(c).is_empty() and (roads or not gen.roads.is_road(c)) and gen.quarry_at(c).is_empty()

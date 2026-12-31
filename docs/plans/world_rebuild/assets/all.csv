@@ -2390,3 +2390,18 @@ desert ruin,de_ruin_colonnade,4.54,3.56,2.68,6892,assets/world3d/pieces/de_ruin_
 desert ruin,de_ruin_fallen_shrine,4.84,3.65,2.26,4768,assets/world3d/pieces/de_ruin_fallen_shrine.glb,world3d,1
 desert ruin,de_ruin_pyramid,4.96,4.58,2.12,5528,assets/world3d/pieces/de_ruin_pyramid.glb,world3d,1
 desert ruin,de_ruin_tower,5.49,3.68,3.01,4836,assets/world3d/pieces/de_ruin_tower.glb,world3d,1
+waterfall,wf_broad,9.68,5.04,4.79,2991,assets/world3d/pieces/wf_broad.glb,world3d,1
+waterfall,wf_broad_pool,6.48,6.48,0,996,assets/world3d/pieces/wf_broad_pool.glb,world3d,1
+waterfall,wf_broad_water,8.46,6.11,3.28,1610,assets/world3d/pieces/wf_broad_water.glb,world3d,1
+waterfall,wf_low,8.67,4.13,2.88,2194,assets/world3d/pieces/wf_low.glb,world3d,1
+waterfall,wf_low_pool,6.48,5.94,0,884,assets/world3d/pieces/wf_low_pool.glb,world3d,1
+waterfall,wf_low_water,6.84,4.68,2.29,1096,assets/world3d/pieces/wf_low_water.glb,world3d,1
+waterfall,wf_spring,8.79,7.31,7.75,3792,assets/world3d/pieces/wf_spring.glb,world3d,1
+waterfall,wf_spring_pool,5.67,6.75,0,842,assets/world3d/pieces/wf_spring_pool.glb,world3d,1
+waterfall,wf_spring_water,6.3,7.08,5.13,1514,assets/world3d/pieces/wf_spring_water.glb,world3d,1
+waterfall,wf_steps,9.52,6.86,6.15,3594,assets/world3d/pieces/wf_steps.glb,world3d,1
+waterfall,wf_steps_pool,6.75,6.48,0,986,assets/world3d/pieces/wf_steps_pool.glb,world3d,1
+waterfall,wf_steps_water,8.46,7.92,4.87,2788,assets/world3d/pieces/wf_steps_water.glb,world3d,1
+waterfall,wf_tall,8.93,5.28,7.27,3594,assets/world3d/pieces/wf_tall.glb,world3d,1
+waterfall,wf_tall_pool,6.75,7.02,0,952,assets/world3d/pieces/wf_tall_pool.glb,world3d,1
+waterfall,wf_tall_water,8.28,6.61,5.78,2276,assets/world3d/pieces/wf_tall_water.glb,world3d,1

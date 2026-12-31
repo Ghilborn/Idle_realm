@@ -479,6 +479,8 @@ static func world_length(world: WorldMap, cell: Vector2i) -> int:
 					_wild.seed = 12
 					_wild.frequency = 0.07
 					_wild.fractal_octaves = 3
+				if gen.ponds != null and gen.ponds.brooks != null and gen.ponds.brooks.skirt(cell) < 1.7:
+					return TALL if gen.cell_random(cell, 166) < 0.22 else MEADOW  # (round the rock of a waterfall)
 				var n := _wild.get_noise_2dv(Vector2(cell))  # rough and grazed places, here and there a stand of high grass
 				if n > 0.34:
 					return TALL

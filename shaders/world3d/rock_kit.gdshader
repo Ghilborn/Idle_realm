@@ -18,6 +18,8 @@ uniform sampler2D rock_n : repeat_disable, filter_linear_mipmap_anisotropic;  //
 uniform sampler2D rock_c : source_color, repeat_disable, filter_linear_mipmap_anisotropic;  // its colour, how mossy it is
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap_anisotropic;  // how the finest grain leans (across, up), its tone
 uniform float grey = 0.0;  // 1 = plain grey stone, to judge the shapes
+uniform float wet_sheet = 0.0;  // 1 = the sheet's alpha says how wet the rock is, not how mossy (the cliffs of waterfalls)
+uniform float own_foot = 0.0;  // 1 = many stones in one mesh: COLOR.r says how high each point lies over the ground (0 to 4 units)
 uniform float inward = 0.0;  // units: the mesh that throws the shadow lies so far inside the one that is seen
 
 const vec3 RIGHT_ = vec3(0.70710678, 0.0, -0.70710678);
@@ -33,6 +35,7 @@ varying flat float mirrored;
 varying flat float tall;
 varying float night;
 varying float open_;
+varying float over;
 varying flat float sandy;  // 1 = in the desert
 
 uniform vec4 stone_hue = vec4(0.0);  // the hue the desert cities give to grey stone, and how much of its own goes (DesertCity)
@@ -48,6 +51,7 @@ void vertex() {
 	ax = normalize(MODEL_MATRIX[0].xyz);
 	ay = normalize(MODEL_MATRIX[1].xyz);
 	az = normalize(MODEL_MATRIX[2].xyz);
+	over = COLOR.r * 4.0;
 	foot = INSTANCE_CUSTOM.x;
 	dice = INSTANCE_CUSTOM.y;
 	tall = INSTANCE_CUSTOM.z;
@@ -83,13 +87,15 @@ void fragment() {
 	}
 	vec4 a = texture(rock_n, uv);
 	vec4 c = texture(rock_c, uv);
+	float wet = c.a * wet_sheet;
+	c.a *= 1.0 - wet_sheet;
 	vec3 o = a.xyz * 2.0 - 1.0;
 	o.x *= 1.0 - 2.0 * mirrored;
 	vec3 wn = normalize(ax * o.x + ay * o.y + az * o.z);
 	vec2 seen = vec2(dot(at, RIGHT_), dot(at, UP_));
 	vec3 g = texture(grain, vec2(seen.x, -seen.y) * 0.2 + dice).xyz;
 	vec3 bn = normalize(wn + (RIGHT_ * (g.x * 2.0 - 1.0) + UP_ * (g.y * 2.0 - 1.0)) * 1.2 * (1.0 - 0.5 * c.a));
-	float high = at.y - foot;
+	float high = mix(at.y - foot, over, own_foot);
 	vec3 alb = c.rgb * mix(0.25 + 1.5 * g.z, 1.0, 0.6 * c.a);
 	alb *= 0.90 + 0.20 * fract(dice * 7.3);  // (each piece its own tone, a little)
 	alb *= mix(vec3(1.03, 1.0, 0.96), vec3(0.98, 1.0, 1.02), fract(dice * 3.7));
@@ -119,6 +125,13 @@ void fragment() {
 	SPECULAR = 0.25;
 	NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
 	EMISSION = alb * lit;
+	if (wet > 0.01) {  // water stands on it: the sky shines in every face that leans back
+		const vec3 EYE = vec3(0.6123724, 0.5, 0.6123724);
+		vec3 film = normalize(mix(wn, bn, 0.35));
+		vec3 off = reflect(-EYE, film);
+		float shine = 0.04 + 0.60 * pow(1.0 - clamp(dot(film, EYE), 0.0, 1.0), 3.0);
+		EMISSION += wet * ao * (sky * shine * (0.25 + 1.1 * smoothstep(0.2, 0.95, off.y)) + w3_sun * 0.22 * pow(max(dot(off, -w3_sun_dir), 0.0), 14.0) + lamp * 0.35 * pow(max(off.y * 0.4 + dot(bn, EYE) * 0.7, 0.0), 6.0));
+	}
 }
 
 void light() {

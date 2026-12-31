@@ -52,6 +52,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 	job.next += CELLS
 	if job.next < n * n:
 		return false
+	_brooks(from, n, job.sets)
 	_jobs.erase(chunk)
 	for what: Array in job.sets:
 		if what[0] in DEEP:
@@ -62,6 +63,9 @@ func load_chunk(chunk: Vector2i) -> bool:
 			continue
 		if what[0] == "cattails":
 			_drawn.add(chunk, from, what[0], Pieces3D.mesh_of("co_cattails"), StrandLayer.stuff(true), true, job.sets[what])
+			continue
+		if what[0] == "pebble":
+			_drawn.add(chunk, from, what[0], RockLayer.pebble(what[1]), RockLayer.stuff(), false, job.sets[what])
 			continue
 		var stone: bool = what[0] == "stone"
 		var mesh: Mesh = RockLayer.stones()[RockLayer.BLOCKS + what[1]] if stone else (SwampKit.growth(what[0], what[1]) if what[0] in ["reeds", "lily"] else SwampKit.model(what[0]))
@@ -116,6 +120,23 @@ func _cell(c: Vector2i, from: Vector2i, sets: Dictionary) -> void:
 			elif stand > 0.44 and r < 0.48 or r < 0.06:
 				_put(sets, ["reeds", int(size * 99.0) % 3], c, off * 0.6 + Vector2(o) * 0.15, from, turn, lerpf(0.7, 1.15, size), 0.0)
 			return
+
+
+## What lies along the brooks that run through this chunk (BrookDress).
+func _brooks(from: Vector2i, n: int, sets: Dictionary) -> void:
+	var ponds := world.generator.ponds
+	if ponds == null or ponds.brooks == null:
+		return
+	var land := Rect2(Vector2(from), Vector2.ONE * n)
+	for b in ponds.brooks.round_(land):
+		for t: Array in BrookDress.things(b):
+			var place: Vector2 = t[1]
+			var c := Vector2i(place.round())
+			if c.x < from.x or c.y < from.y or c.x >= from.x + n or c.y >= from.y + n:
+				continue
+			if world.generator.roads.is_road(c):
+				continue  # (a ford)
+			_put(sets, t[0], c, place - Vector2(c), from, t[2], t[3].x, t[4], Vector3(1.0, t[3].y / t[3].x, t[3].z / t[3].x), t[5])
 
 
 ## Stones on the bed, away from the bank: a large one, smaller ones leaning about it, crumbs; now and then the back of the largest is dry.
@@ -184,22 +205,23 @@ const UNDER := """
 
 
 ## `up`: over the ground there; INF: on the water.
-func _put(sets: Dictionary, what: Array, c: Vector2i, off: Vector2, from: Vector2i, turn: float, size: float, up: float) -> void:
+func _put(sets: Dictionary, what: Array, c: Vector2i, off: Vector2, from: Vector2i, turn: float, size: float, up: float, shape := Vector3.ONE, lies := 0.0) -> void:  # lies: how high the land by this water lies, in levels
 	var place := Vector2(c) + off
 	var y := world.generator.land_level(place) * Iso3D.up_of_px(Heights.level_px())
+	var face := (lies - float(RollingHills.data().water)) * Iso3D.up_of_px(Heights.level_px())
 	if up == INF:
-		y = -float(RollingHills.data().water) * Iso3D.up_of_px(Heights.level_px()) + 0.02
+		y = face + (0.02 if what[0] != "stone" else -0.20 * size * shape.y)
 	elif view.ground != null and view.ground.kind_drawn(c) != Ground3D.NOTHING:
 		y = view.ground.height_at(place + Vector2(0.5, 0.5))
 		if what[0] in ["reeds", "cattails"]:  # every stem reaches the bed
 			for o in 4:
 				y = minf(y, view.ground.height_at(place + Vector2(0.5, 0.5) + Vector2.from_angle(o * TAU / 4.0) * 0.42 * size))
-		elif what[0] == "stone":  # its back stays dry
-			y = maxf(y, -float(RollingHills.data().water) * Iso3D.up_of_px(Heights.level_px()) - 0.22 * size)
+		elif what[0] in ["stone", "pebble"]:  # its back stays dry
+			y = maxf(y, face - 0.22 * size)
 		y += up
 	if not sets.has(what):
 		sets[what] = []
-	sets[what].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), Vector3(place.x - from.x, y, place.y - from.y)))
+	sets[what].append(Transform3D(Basis(Vector3.UP, turn).scaled_local(shape * size), Vector3(place.x - from.x, y, place.y - from.y)))
 
 
 func refresh(chunk: Vector2i, _rect: Rect2i) -> void:

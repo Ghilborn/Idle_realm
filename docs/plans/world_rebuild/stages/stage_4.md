@@ -153,7 +153,7 @@ gate: -
 - Waterfall, version 1: "The waterfall looks very poor, I want you to really put effort into it". Version 2: "Soften and push" (soften the hard cliff edge in the grass and the glassy top of the broad fall, then full tests, then GitHub).
 - Ponds: no trees in the water, greenery and rocks close to the edge, rocks under water in groups of varying size, no reflections ("I don't like that water look"), the blue water (C).
 
-**Rivers, as built for version 2** (not on GitHub yet): a spring in the hills or out of a mountain, a stream that only runs downhill and widens, falls at ledges (broad, low, in steps, out of a mountain), an end in a pond. 55 rivers in the test world, 34 with a fall; nobody is cut off (wading, stepping stones). Left after the push: none reaches the sea, there are no lakes, waterfall screens draw 167,000 to 203,000 triangles and 98 to 125 draws.
+**Rivers, as built** (LandBrooks, RiverLayer, WaterFalls, BrookDress; `--brooks=0` = off; the falls come from `tools/world3d/pieces/falls.py`): a spring in the hills or out of a mountain, a stream that only runs downhill and widens, falls at ledges (broad, low, in steps, out of a mountain), an end in a pond. 55 rivers in the test world, 34 with a fall; nobody is cut off (wading, stepping stones). Left: none reaches the sea, there are no lakes; waterfall screens draw 160,000 to 202,000 triangles and 105 to 127 draws; `wf_tall` is built, but no place in the test world is high enough for it.
 
 **Goal** Ponds, rivers and the sea that catch the light. At night the most beautiful surface in the game.
 

@@ -8,6 +8,7 @@ const LOOSE := 4
 const LIGHT := 2  # up to this quality step
 
 static var _stones: Array[ArrayMesh] = []  # BLOCKS upright blocks, then LOOSE boulders, each about 1 unit wide
+static var _pebbles: Array[ArrayMesh] = []
 static var _light: Array[ArrayMesh] = []  # the same with a third to half of the triangles, for the quality steps up to LIGHT
 static var _stuff: ShaderMaterial
 
@@ -29,6 +30,13 @@ static func stones() -> Array[ArrayMesh]:
 			_stones.append(Rock3D.mesh(Vector3(0.55, 0.42, 0.48), 60 + i, 0.4, 13, false, 14))
 			_light.append(Rock3D.mesh(Vector3(0.55, 0.42, 0.48), 60 + i, 0.4, 13, false, 10))
 	return _stones
+
+
+## A pebble of a hand to a foot across, in hundreds along a river: few points, no shadow of its own.
+static func pebble(i: int) -> ArrayMesh:
+	while _pebbles.size() <= i:
+		_pebbles.append(Rock3D.mesh(Vector3(0.55, 0.42, 0.48), 60 + _pebbles.size(), 0.4, 13, false, 7))
+	return _pebbles[i]
 
 
 static func _wants_light() -> bool:

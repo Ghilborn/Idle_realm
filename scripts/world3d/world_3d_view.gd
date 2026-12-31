@@ -19,6 +19,7 @@ const LAYERS := [
 	["SwampCave", "res://scripts/world3d/swamp_cave_layer.gd"],
 	["Crypt3D", "res://scripts/world3d/crypt_3d.gd"],
 	["Water3D", "res://scripts/world3d/water_3d.gd"],
+	["RiverLayer", "res://scripts/world3d/river_layer.gd"],
 	["RockLayer", "res://scripts/world3d/rock_layer.gd"],
 	["ScatterLayer", "res://scripts/world3d/scatter_layer.gd"],
 	["WoodLayer", "res://scripts/world3d/wood_layer.gd"],

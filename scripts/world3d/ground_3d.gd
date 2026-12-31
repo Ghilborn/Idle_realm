@@ -426,6 +426,20 @@ var _dips := PackedFloat32Array()  # kind -> the same
 var _dip_all := PackedFloat32Array()  # half -> the weight of all the cells round it
 
 
+func _in_brook(c: Vector2i) -> bool:
+	return world != null and world.generator.ponds != null and world.generator.ponds.brooks != null and world.generator.ponds.brooks.at(c) > 0
+
+
+## What lies at the foot of a waterfall's cliff: earth, washed bare here and there down to its pebbles. NOTHING: what lay there before.
+static func _by_fall(gen: WorldGenerator, c: Vector2i) -> int:
+	if gen.ponds == null or gen.ponds.brooks == null:
+		return NOTHING
+	var far := gen.ponds.brooks.skirt(c)
+	if far > 0.30 + 1.15 * gen.cell_random(c, 167):
+		return NOTHING
+	return GroundBlend.PEBBLE if gen.region_value(c * 3, 13) > 0.66 else GroundBlend.BANK
+
+
 ## How far the ground lies lower at a place: worn paths in a shallow hollow with soft shoulders, water in its bed. A street stays level.
 ## `half`: which half of the cell (HALVES) the place is. Only cells that lie lower are looked at (_low_cells).
 func _dip(place: Vector2, half: int, low_cells: PackedFloat32Array) -> float:
@@ -519,7 +533,7 @@ func _low_cells(corner: Vector2i, y: int) -> PackedFloat32Array:
 				v = _loose[c]
 			else:
 				var kind := int(_kind_at.call(c))
-				v = _dips[kind]
+				v = _dips[kind] if kind == GroundBlend.WATER or not _in_brook(c) else 0.0  # (a brook cuts its own bed: LandBrooks.dip)
 				_loose[c] = v
 				if kind == GroundBlend.SAND:
 					_sandy[c] = true
@@ -818,6 +832,10 @@ func _raise(corner: Vector2i, row: int) -> void:
 	var low_cells := _low_cells(corner, y) if land_at.is_valid() else PackedFloat32Array()
 	var any_low := not low_cells.is_empty()
 	var built := _built_cells(corner, y) if land_at.is_valid() else PackedVector2Array()
+	var ponds := world.generator.ponds if world != null else null
+	var brooks: Array[LandBrooks.Brook] = []
+	if ponds != null and ponds.brooks != null and absi(corner.x) < 45000:
+		brooks = ponds.brooks.round_(Rect2(corner.x - 1, y - 1, CHUNK + 2, 2))
 	var known := -1  # the column that `own` and `up` were asked for last: the next one's left and both
 	var own: Variant
 	var up: Variant
@@ -855,6 +873,8 @@ func _raise(corner: Vector2i, row: int) -> void:
 				var k := HALVES[i]
 				var place := Vector2(cell) + Vector2(k) * 0.5
 				var own_shape := dune[i] - (_dip(place, i, low_cells) if any_low else 0.0)
+				if not brooks.is_empty():
+					own_shape = minf(own_shape, dune[i] - ponds.brooks.dip(place - Vector2(0.5, 0.5), brooks))
 				if any_sea:
 					own_shape = _shore(place, dune[i], own_shape)
 				if own_shape != 0.0 and not built.is_empty():
@@ -936,7 +956,7 @@ func _dune(corner: Vector2i) -> float:
 			var c := corner + Vector2i(x, y)
 			if not _loose.has(c):
 				var kind := int(_kind_at.call(c))
-				_loose[c] = _dips[kind]
+				_loose[c] = _dips[kind] if kind == GroundBlend.WATER or not _in_brook(c) else 0.0
 				if kind == GroundBlend.SAND:
 					_sandy[c] = true
 			sand += int(_sandy.has(c))
@@ -1073,6 +1093,8 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		tile = WorldGenerator.Tile.GRASS
 	match tile:
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
+			if tile == WorldGenerator.Tile.MARSH and biome == WorldGenerator.Biome.MEADOW and _in_brook(cell):
+				return GroundBlend.PEBBLE  # (its water is RiverLayer's)
 			return GroundBlend.SWAMP_WATER if biome == WorldGenerator.Biome.SWAMP else GroundBlend.WATER
 		WorldGenerator.Tile.ROAD:
 			return _street(gen, town, cell)
@@ -1102,6 +1124,11 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 			if Mountains3D.wanted() and view != null and biome != WorldGenerator.Biome.DESERT and not view.mountains.is_steep(cell):
 				return GroundBlend.BLOOM
 			return GroundBlend.DESERT_SAND if biome == WorldGenerator.Biome.DESERT else GroundBlend.DIRT
+	var bare := _by_fall(gen, cell) if tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.TALL_GRASS else NOTHING
+	if bare != NOTHING:
+		return bare
+	if (tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.OUTCROP) and _in_brook(cell):
+		return GroundBlend.PEBBLE if tile == WorldGenerator.Tile.OUTCROP or gen.region_value(cell * 3, 13) > 0.52 else GroundBlend.BANK  # (heaps of pebbles, and bare earth between them)
 	if town != null and town.kind_at(cell) == SettlementTown.Kind.YARD and town.plant_at(cell) == 0:
 		return YARD
 	if town != null and town.feather(cell) > 0.5:

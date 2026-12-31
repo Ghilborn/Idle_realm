@@ -23,6 +23,8 @@ func _world() -> WorldGenerator:
 
 func ponds() -> void:
 	var before := LandPonds.on
+	var rivers := LandBrooks.on
+	LandBrooks.on = 0  # (they have a test of their own)
 	LandPonds.on = 0
 	var bare := _world()
 	_check(bare.ponds == null, "ponds, though they are off")
@@ -75,3 +77,4 @@ func ponds() -> void:
 	_check(not LandPonds.wanted(), "a world of an older layout gets ponds")
 	BuildingShape.layout_version = BuildingShape.CURRENT
 	LandPonds.on = before
+	LandBrooks.on = rivers

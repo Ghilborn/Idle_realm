@@ -1,0 +1,107 @@
+shader_type spatial;
+// Running water (RiverLayer): a sheet along the river that lies over its bed. UV: how far to the side of its middle (1 = its edge), how far
+// up from its end, in cells; UV2: how wide the half of it is; COLOR: r foam, g how near the lip of a fall, b how much of it is there at all; TANGENT: the way it runs. Its falls: fall.gdshader.
+render_mode ambient_light_disabled, blend_mix, depth_draw_never, cull_disabled;
+global uniform vec3 w3_sky;
+global uniform vec3 w3_sun;
+global uniform vec3 w3_sun_dir;
+global uniform float w3_rain;
+global uniform vec4 w3_grid_rect;
+global uniform sampler2D w3_grid : filter_linear, repeat_disable;
+uniform sampler2D heights : filter_nearest, repeat_enable;
+uniform sampler2D noise : filter_linear, repeat_enable;
+uniform sampler2D sea_waves : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sea_foam : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 origin;
+uniform float level_high = 0.8165;
+uniform vec4 rings[8];  // world x, z, seconds since the step, how hard (0: none)
+const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
+varying vec3 at;
+varying vec3 down;
+
+float bed(vec2 c) {
+	vec2 q = c * 2.0;
+	ivec2 p = ivec2(floor(q));
+	vec2 f = q - floor(q);
+	float a = texelFetch(heights, p & ivec2(511), 0).r;
+	float b = texelFetch(heights, (p + ivec2(1, 0)) & ivec2(511), 0).r;
+	float d = texelFetch(heights, (p + ivec2(0, 1)) & ivec2(511), 0).r;
+	float e = texelFetch(heights, (p + ivec2(1, 1)) & ivec2(511), 0).r;
+	return mix(mix(a, b, f.x), mix(d, e, f.x), f.y) * level_high;
+}
+
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	down = TANGENT;
+}
+
+void fragment() {
+	float x = UV.x * UV2.x;  // cells from its middle
+	float s = UV.y;
+	float go = TIME * 0.55;
+	vec3 light = w3_sky + w3_sun * 0.55;
+	vec3 lamp = texture(w3_grid, (at.xz - w3_grid_rect.xy) * w3_grid_rect.z).rgb * w3_grid_rect.w;
+	float deep = at.y - bed(at.xz + origin);
+	deep = mix(deep, clamp(deep, 0.12, 0.26), COLOR.g);  // (at the lip of a fall it runs shallow over rock)
+	vec2 way = normalize(down.xz + vec2(1e-4));
+	vec2 q = vec2(x + sin(s * 1.7 + x * 2.0) * 0.10, s);
+	// on its way: clear, quick over the shallows, slow in the pools
+	float quick = 0.55 + 0.45 * texture(noise, vec2(s * 0.031, 0.37)).r + 0.35 * smoothstep(0.30, 0.08, deep) + 0.5 * COLOR.r + 0.45 * COLOR.g;
+	vec4 long1 = texture(sea_waves, vec2(q.x * 0.52, (q.y + go) * 0.16));
+	vec4 long2 = texture(sea_waves, vec2(q.x * 0.93 + 0.3, (q.y + go * 1.5) * 0.27));
+	vec4 small = texture(sea_waves, vec2(q.x * 1.7, (q.y + go * 1.1) * 0.70));
+	vec2 s_ = ((long1.rg - 0.5) + (long2.rg - 0.5) * 0.7 + (small.rg - 0.5) * 0.5) * (0.35 + 0.65 * quick);
+	vec2 tilt = vec2(-way.y, way.x) * s_.x + way * s_.y * 0.55;
+	float crest = 0.0;
+	for (int i = 0; i < 8; i++) {
+		if (rings[i].w > 0.0) {
+			vec2 d = at.xz - rings[i].xy;
+			float far = length(d);
+			float wave = (far - 0.12 - rings[i].z * 0.85) * 15.0;
+			float amp = rings[i].w * exp(-wave * wave * 0.05) * exp(-rings[i].z * 1.35);
+			tilt += d / max(far, 0.05) * cos(wave) * amp * 0.75;
+			crest += max(sin(wave), 0.0) * amp;
+		}
+	}
+	if (w3_rain > 0.05) {
+		vec2 rp = (at.xz + origin) * 1.9;
+		vec2 rc = floor(rp);
+		float h = fract(sin(dot(rc, vec2(127.1, 311.7))) * 43758.5453);
+		float age = fract(TIME * 1.3 + h * 13.0);
+		float rd = length(fract(rp) - 0.5 - vec2(h - 0.5, fract(h * 7.3) - 0.5) * 0.4);
+		float ring = exp(-pow((rd - 0.03 - age * 0.34) * 40.0, 2.0)) * (1.0 - age) * (1.0 - age) * w3_rain * step(0.35, fract(h * 17.0));
+		crest += ring * 0.5;
+	}
+	vec3 m = normalize(vec3(tilt.x, 1.0, tilt.y));
+	vec3 off = reflect(-TO_CAMERA, m);
+	float hid = 1.0 - exp(-max(deep, 0.0) * 3.0);
+	vec3 col = mix(vec3(0.050, 0.120, 0.098), vec3(0.010, 0.052, 0.058), hid) * (w3_sky * 1.3 + w3_sun * 0.42);
+	float fres = 0.03 + 0.50 * pow(1.0 - clamp(dot(m, TO_CAMERA), 0.0, 1.0), 2.4);
+	col += w3_sky * vec3(0.88, 1.02, 1.12) * fres * (0.35 + 1.0 * smoothstep(0.35, 0.95, off.y));
+	col += w3_sun * pow(max(dot(off, normalize(-w3_sun_dir + vec3(0.0, 0.3, 0.0))), 0.0), 90.0) * 0.45;
+	col += lamp * (0.10 + 0.5 * smoothstep(0.12, 0.34, dot(tilt, vec2(0.7071))));
+	float threads = texture(sea_foam, vec2(q.x * 0.55 + 0.1, (q.y + go) * 0.15)).r * 0.6 + texture(sea_foam, vec2(q.x * 0.9, (q.y + go * 1.3) * 0.34)).r * 0.4;
+	float white = smoothstep(0.52, 0.76, threads + 0.22 * (quick - 0.75)) * smoothstep(0.55, 1.1, quick) * 0.55;
+	white = max(white, smoothstep(0.060, 0.012, deep) * smoothstep(0.32, 0.55, threads) * 0.45);
+	float boil = texture(sea_foam, vec2(x, s) * 0.62 + vec2(sin(TIME * 0.7), -TIME * 0.5) * 0.10).r * 0.6 + texture(sea_foam, vec2(s, x) * 1.1 + TIME * vec2(0.17, 0.05)).g * 0.5;
+	float churn = COLOR.r * COLOR.r;
+	white = max(white, smoothstep(0.98 - churn * 0.62, 1.16 - churn * 0.42, boil + 0.10 * churn) * 0.92);
+	white = max(white, smoothstep(0.86, 0.985, COLOR.r) * smoothstep(0.34, 0.66, boil + 0.25 * smoothstep(0.94, 1.0, COLOR.r)));  // where it strikes
+	col = mix(col, vec3(0.055, 0.210, 0.205) * (w3_sky * 1.4 + w3_sun * 0.5), churn * 0.65);  // (air in the water makes it pale and green)
+	float net = 0.75 * texture(sea_foam, vec2(q.x * 0.32, (q.y + go * 0.3) * 0.21)).r;
+	col += w3_sun * vec3(0.11, 0.12, 0.08) * net * exp(-hid * 2.4) * smoothstep(0.02, 0.10, deep);
+	float alpha = clamp(max(mix(0.14, 0.84, hid) + fres * 0.30, max(white, crest * 0.6)), 0.0, 1.0) * smoothstep(0.0, 0.03, deep);
+	col = mix(col, vec3(0.62, 0.68, 0.68) * light + lamp * 0.5, clamp(white + crest * 0.6, 0.0, 1.0));
+	// beside it the stones are wet
+	float damp = smoothstep(-0.11, -0.01, deep) * step(deep, 0.0) * step(0.8, abs(UV.x));
+	if (deep <= 0.0) {
+		col = vec3(0.0);
+		alpha = damp * 0.42;
+	}
+	ALBEDO = vec3(0.0);
+	EMISSION = col;
+	ALPHA = alpha * COLOR.b;
+	ROUGHNESS = 1.0;
+}
+void light() {
+}

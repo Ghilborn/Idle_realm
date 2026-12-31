@@ -185,6 +185,61 @@ PASSES = [('A', 'A', 1, 1, 0), ('B', 'B', 1, 1, 0), ('C', 'C', 1, 1, 0), ('sky',
           ('bounce', 'sun', 0, 1, 0), ('sun', 'sun', 1, 0, 0), ('bounce m', 'sun', 0, 1, 1), ('sun m', 'sun', 1, 0, 1)]
 
 
+# ---- what one storey must not throw on the other ---------------------------------------------------------------------------
+# The upstairs part has its own copy of the stair in a lining of boards, to look down into. Seen from downstairs it is not there, but while the
+# lamps shone it stood round the stair like a shut box: the walls beside it stayed black (all two-storey houses up to 31 December 2026).
+# And the ground floor's walls reach a little over the upper floor: black strips on it.
+def upper_floor():
+    """The height of the upper floor: where most of what faces up in up_in_room lies. None: one storey."""
+    o = parts.get('up_in_room')
+    if o is None:
+        return None
+    at = {}
+    for q in o.data.polygons:
+        if q.normal.z > .9:
+            k = round((o.matrix_world @ q.center).z, 1)
+            at[k] = at.get(k, 0) + q.area
+    return max(at, key=at.get) if at else None
+
+
+FLOOR2, CUT = upper_floor(), {}
+if FLOOR2:
+    import bmesh
+    for n, o in list(parts.items()):
+        if n.startswith('up_') and min((o.matrix_world @ v.co).z for v in o.data.vertices) < FLOOR2 - .5:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            low = [f for f in bm.faces if min((o.matrix_world @ v.co).z for v in f.verts) < FLOOR2 - .35]
+            bmesh.ops.delete(bm, geom=low, context='FACES')
+            me = bpy.data.meshes.new('cut_' + n)
+            bm.to_mesh(me)
+            bm.free()
+            for m in o.data.materials:
+                me.materials.append(m)
+            CUT[n] = bpy.data.objects.new('cut_' + n, me)
+            CUT[n].matrix_world = o.matrix_world
+            S.collection.objects.link(CUT[n])
+            CUT[n].hide_render = True
+            log('upstairs without its stair, while the ground floor is lit:', n, len(low), 'faces less')
+
+
+def storeys(state, obs, begin):
+    """Before and after a state is baked: downstairs the upper part goes without its own stair, upstairs the ground floor sinks a little and its stair goes."""
+    if not FLOOR2:
+        return
+    for n, o in parts.items():
+        if o in obs:
+            continue
+        if state == 'in' and n in CUT:
+            if begin and not o.hide_render:  # (hidden already for sky and sun)
+                CUT[n].hide_render, o.hide_render = False, True
+            elif not begin and not CUT[n].hide_render:
+                CUT[n].hide_render, o.hide_render = True, False
+        elif state == 'up_in' and n.startswith('in_'):
+            o.location.z += -.10 if begin else .10
+            o.hide_render = begin and n == 'in_stair'
+
+
 def bake_all(jobs, res, clean=True):
     """jobs: {state: [objects]}. Returns the eight channels as a (res, res, 8) array of light arriving."""
     out = np.zeros((res, res, 8), np.float32)
@@ -200,10 +255,14 @@ def bake_all(jobs, res, clean=True):
             aim_sun(mir)
         for state, obs in jobs.items():
             # flames keep their roof (light comes back from the ceiling); sky and sun come in where the room is cut open
-            hid = [o for n, o in parts.items() if n.startswith(HIDDEN[state] if g in ('sky', 'sun') else ()) and o not in obs]
+            # (upstairs the lamps go without the roof: it lies across the lamps' way to the walls, and in the game it is off: a hard shadow with nothing to throw it)
+            off = HIDDEN[state] if g in ('sky', 'sun') else ('roof',) if state == 'up_in' else ()
+            hid = [o for n, o in parts.items() if n.startswith(off) and o not in obs]
             for o in hid:
                 o.hide_render = True
+            storeys(state, obs, True)
             shoot(img, obs, di, ind)
+            storeys(state, obs, False)
             for o in hid:
                 o.hide_render = False
         if clean:

@@ -77,7 +77,7 @@ Not allowed: looking at logs in between, `sleep 60` loops, a scheduled check eve
 
 - the house, its rooms and its furniture are the ones of the approved picture (the camera and the surroundings differ, that is fine);
 - by day the windows are dark and the walls lit by the sun; a fire may burn (the approved picture shows lit windows by day: that was only its preview);
-- at night the lamps light their rooms warm; nothing glows without a lamp, no room is all black (a corner or a dark roof space may be);
+- at night the lamps light their rooms warm; nothing glows without a lamp, no room is all black (a corner or a dark roof space may be); a whole piece of wall, the walls by the stairs above all, must not be black where the piece beside it is lit;
 - no black or white patches, no stripes, no stains on walls and roof, no thin lines of light along the edges, no missing wall, roof or furniture;
 - outside at night the house is dark except windows, lanterns and what they light.
 
@@ -118,6 +118,9 @@ The batch stops at trouble and says what. After a repair: `python tools/world3d/
 | Orange specks or lines on roof or gable at night | The same step was skipped | Only the open pits (`open_pit`, `pit_lane`, `pit_sunken`) go without it: their fire burns outside |
 | `NO SUN IN THE ROOMS` | The step that gives rooms their daylight failed | Read `build/world3d/<building>/room_sun.log`, bake again |
 | Windows glow by day | A lamp of the windows' group is marked `always` | Mended for all buildings on 31 December (`setkit/core.py`). Seen again: `update`, bake again |
+| Walls by the stairs, or boards under them, are black at night beside a lamp | Until 31 December, evening, the upstairs part's own stair stood in its lining of boards round the stairs while the ground floor's lamps shone | Mended in `tools/world3d/bake_set.py`. `update`, then bake again |
+| Upstairs at night: a hard shadow edge across a wall, with nothing to throw it | The roof lay across the lamps' way; in the game it is off | Mended in the same place. `update`, then bake again |
+| Black strips on the upstairs floor | The ground floor's walls reach a little over the upper floor | Mended in the same place. `update`, then bake again |
 | Black patches where two walls cross | Two faces in the same plane | Compare with the approved picture. There too: leave it. New: `block` |
 | One bright dot of a few pixels at an outer corner of the opened house | Floor light at the cut edge (`farmhouse_yard` has one) | Leave it, name it in `--looked` |
 | All black, or one flat colour | An `.import` file is missing or wrong, or Godot had not taken the picture in | Delete the building's `.import` files, bake again |

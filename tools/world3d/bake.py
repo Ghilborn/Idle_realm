@@ -80,7 +80,11 @@ def git(*a, data=None, env=None, ok=False):
 
 
 def board(*a):
-    r = subprocess.run([sys.executable, p(PLAN + 'board.py'), *a], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', env=dict(os.environ, **BOARD_ENV))
+    for wait_ in (4, 9, 0):  # (two git commands at once on one machine: the second finds the door locked)
+        r = subprocess.run([sys.executable, p(PLAN + 'board.py'), *a], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', env=dict(os.environ, **BOARD_ENV))
+        if not wait_ or r.returncode == 0 or 'cannot lock ref' not in r.stdout + r.stderr:
+            break
+        time.sleep(wait_)
     return r.returncode == 0, (r.stdout + r.stderr).strip()
 
 

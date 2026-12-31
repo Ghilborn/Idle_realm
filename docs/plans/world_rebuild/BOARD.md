@@ -251,7 +251,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | Baked by bake-1 in 23 min, light picture 38% in use. Checks fine; not looked at yet |
 | [~] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) | S | - | buildings | Baked by buildings in 12 min, light picture 46% in use. Checks fine; not looked at yet |
 | [~] | S6-065 | Final light: `fish_long` (Fishmonger, long) | S | - | bake-3 | Baked by bake-3 in 16 min, light picture 44% in use. Checks fine; not looked at yet |
-| [~] | S6-066 | Final light: `heal_corner` (Hospital, corner) | S | - | buildings | claimed by buildings |
+| [~] | S6-066 | Final light: `heal_corner` (Hospital, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 37% in use. Checks fine; not looked at yet |
 | [~] | S6-067 | Final light: `heal_hall` (Hospital, one hall) | S | - | bake-1 | claimed by bake-1 |
 | [~] | S6-068 | Final light: `jail_corner` (Jail, corner) | S | - | bake-3 | claimed by bake-3 |
 | [ ] | S6-069 | Final light: `jail_long` (Jail, long) **ready** | S | - | - |  |

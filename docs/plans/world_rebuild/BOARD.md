@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**156 of 256 done.** Of the other 100, 15 have a part that the owner approved and that is on GitHub (`+`), and 85 have no such mark (a guess: 36 hours). Claimed now: 17. Waiting for the owner: 0. Blocked or set aside: 5.
+**157 of 256 done.** Of the other 99, 15 have a part that the owner approved and that is on GitHub (`+`), and 84 have no such mark (a guess: 35 hours). Claimed now: 16. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (42 of 108 done)
+## Stage 6 (43 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -228,7 +228,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | buildings | done, commit 51d944f4: All 10 light files checked on GitHub. Light picture 40/41% in use, 31 min; gate and 14  |
 | [x] | S6-041 | Final light: `barn_porch` (barn porch) | S | - | buildings | done, commit 03e7122b: light picture 42/43% in use, 24 min; gate and 14 building tests passed. Looked: all roo |
 | [x] | S6-042 | Final light: `stables_yard` (Stables) | S | - | bake-1 | done, commit 93eb77f8: light picture 40/39% in use, 34 min; gate and 14 building tests passed. Looked: Same ho |
-| [~] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | buildings | Baked by buildings in 26 min, light picture 34% in use. Checks fine; not looked at yet |
+| [x] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | buildings | done, commit 03e7122b: light picture 34% in use, 26 min; gate and 14 building tests passed. Looked: all rooms, |
 | [~] | S6-044 | Final light: `castle_stepped` (Castle, stepped) | S | - | buildings | Baked by buildings in 29 min, light picture 31% in use. The gate also says: FAIL critic  open_night.png contrast 0.69 focus 2.72 split 0.27 empty 0.09 repeat 0.09 no warm against cool |
 | [~] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | Baked by bake-1 in 51 min, light picture 30% in use. The gate also says: FAIL critic  open_night.png contrast 0.70 focus 2.68 split 0.25 empty 0.07 repeat 0.12 no warm against cool |
 | [~] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | Baked by bake-4 in 18 min, light picture 35% in use. Checks fine; not looked at yet |

@@ -4882,6 +4882,10 @@
    [
     "2026-12-31 22:39",
     "Baked by bake-1 in 23 min, light picture 38% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 23:02",
+    "Baked and looked at, held back: the wall by the stairs is dark at night beside a lamp (the shared fault bake-4 traces). The rest matches the approved picture"
    ]
   ]
  },

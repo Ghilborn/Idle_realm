@@ -94,6 +94,8 @@ All of them push to `world3d`. The owner manages the building agent: don't conta
 
 ## 5. Entries that are the building agent's own to update
 
+**Brought up to date on 31 December:** all buildings are approved by the owner and on GitHub, their tasks of stage 3 are done, and what is left of them is their final light: stage 6 of the board, guide `../../BAKING.md`. The list below is history.
+
 Left as they are on purpose. What GitHub and the owner's answers of 29 December show:
 - **S3-18** says "on this PC, not pushed": the three castles are on GitHub and approved (794120cf). Left: "Left on the castles" in the hand-over of 29 December.
 - **S3-14** is still claimed by a helper of 27 December. `tavern_gable` and `tavern_corner` are approved and in; the garden and hearth taverns wait for the owner.

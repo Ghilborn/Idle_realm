@@ -1,5 +1,7 @@
 # One task in the cloud: all you need
 
+**Your task is called S6-something, or you were told to bake buildings: read `BAKING.md` in place of this page.**
+
 You do one task of the world rebuild and hand it over. Read this page and your task. Nothing else, unless the task names it.
 
 **The project.** Idle Realm is an idle game for the phone, made in Godot 4.7.2. Its world is being rebuilt from flat pictures into real 3D with light worked out beforehand. The game's rules, saves and heroes stay. The new view lives in `scripts/world3d/`, its art tools in `tools/world3d/`, its art in `assets/world3d/`.

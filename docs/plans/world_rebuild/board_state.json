@@ -2122,9 +2122,9 @@
   ]
  },
  "S3-14": {
-  "state": "claimed",
-  "by": "desert-helper",
-  "since": "2026-12-27 06:49",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-27 06:49",
@@ -2141,13 +2141,25 @@
    [
     "2026-12-27 17:04",
     "Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes for all uses of counters'. No gate for the terrace"
+   ],
+   [
+    "2026-12-31 12:47",
+    "given back: The helper of 27 December has stopped; the building agent finished the garden tavern"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): tavern_garden, tavern_gable, tavern_corner beside tavern_hearth, lit and in the towns. They took the place of tavern_cellar and tavern_gallery. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-15": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-29 21:19",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-27 07:50",
@@ -2184,13 +2196,21 @@
    [
     "2026-12-29 21:19",
     "given back: No more work: inns removed, taverns are the inns"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Out of the game: \"Let's remove inns from the game and taverns will serve as the inn as well.\" (owner, 29 December). Nothing to make. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-16": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 01:57",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:56",
@@ -2215,13 +2235,21 @@
    [
     "2026-12-30 01:57",
     "given back: Version 1 waits for the owner's yes"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): lane_house, board_shack, hill_manor, lit and open for towns; their further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-17": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 01:57",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-27 18:14",
@@ -2246,13 +2274,21 @@
    [
     "2026-12-30 01:57",
     "given back: Version 1 waits for the owner's yes"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): garden_villa and villa_terrace, lit and open for towns; two further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-18": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-29 21:19",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2289,13 +2325,21 @@
    [
     "2026-12-29 21:19",
     "given back: Approved and pushed; stays open for the end tests"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): castle_court, castle_stepped, castle_towers, in the towns. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-19": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 15:56",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-27 06:49",
@@ -2364,13 +2408,21 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): smithy_hatch and store_wares, lit and open for towns; further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-20": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 19:53",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2427,13 +2479,21 @@
    [
     "2026-12-30 19:53",
     "given back: state noted; final light waits for the owner"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): brew_gable and cloth_gable, lit and open for towns; further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-21": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 15:57",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2502,13 +2562,21 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): coin_house, barrack_yard, jail_block, lit and open for towns; further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-22": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 15:57",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2553,13 +2621,21 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): bow_gable and timber_yard, lit and open for towns; further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-23": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 22:32",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2612,13 +2688,21 @@
    [
     "2026-12-30 22:32",
     "given back: final light runs; shipwright's two new shapes ship_long and ship_tee are built and wait for the owner's yes"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): larder_stall, fish_hatch, ship_slip, lit and open for towns; further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-25": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 15:57",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2675,13 +2759,21 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): quill_house, heal_house, dance_hall, lit and open for towns; further shapes too. The jeweler is out of the game. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-26": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 15:57",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2750,13 +2842,21 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): stables_yard, warehouse_hoist, sack_store, trader_yard, open for towns; further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-28": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 22:32",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2809,13 +2909,21 @@
    [
     "2026-12-30 22:32",
     "given back: final light runs; warriors' guild's two new shapes sword_long and sword_tee are built and wait for the owner's yes"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): sword_hall, star_library, arrow_lodge, lit and open for towns; further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-29": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 15:57",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2884,13 +2992,21 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): light_temple, lit and open for towns; two further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
  "S3-30": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 15:57",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -2983,6 +3099,14 @@
    [
     "2026-12-30 15:57",
     "given back: state noted; final light runs, some shapes wait for the owner"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): farmhouse_yard, barn_porch, tool_shed, open for towns; further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
@@ -3017,9 +3141,9 @@
   ]
  },
  "S3-36": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-30 11:31",
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
   "log": [
    [
     "2026-12-29 01:04",
@@ -3076,6 +3200,14 @@
    [
     "2026-12-30 11:31",
     "given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes"
+   ],
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): open_pit, lit and open for towns; two further shapes too. The final light still missing is stage 6. Town in play and phone: at the very end"
    ]
   ]
  },
@@ -3691,5 +3823,605 @@
    "words": "Yes (27 December: the desert look for all desert cities)",
    "left": "the desert villa, tavern, temple, market and shells (S5-31 to S5-33), then the owner's yes to a whole desert city and village. In: sand, desert plants, sandstone hue, desert homes and trades in every desert city (--desertcity=0 = off)"
   }
+ },
+ "S6-001": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 7988e162: light picture well in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-002": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 47aedffe: light picture 40/41% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-003": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 47aedffe: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-004": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 47aedffe: light picture 52/53% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-005": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 47aedffe: light picture 62/61% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-006": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 47aedffe: light picture 51/52% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-007": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 47aedffe: light picture 60/61% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-008": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 47aedffe: light picture 32/33% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-009": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 47aedffe: light picture 36/36% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-010": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 47aedffe: light picture 39/39% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-011": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 428bd36a: light picture 39/39% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-012": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 428bd36a: light picture 47/46% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-013": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 428bd36a: light picture 42/42% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-014": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:46",
+    "done, commit 428bd36a: light picture 34/34% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-015": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:46",
+  "log": [
+   [
+    "2026-12-31 12:46",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 428bd36a: light picture 36/37% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-016": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 428bd36a: light picture 38/38% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-017": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 51bcc4aa: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-018": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 51bcc4aa: light picture 41/41% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-019": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 51bcc4aa: light picture 38/39% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-020": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 51bcc4aa: light picture 40/40% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-021": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 51bcc4aa: light picture 36/36% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-022": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 51bcc4aa: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-023": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 51bcc4aa: light picture 34/35% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-024": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 5c39b3ba: light picture 33/33% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-025": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 5c39b3ba: light picture 35/36% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-026": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 5c39b3ba: light picture 31/31% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-027": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 5c39b3ba: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-028": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 5c39b3ba: light picture 33/34% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-029": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 2670d025: light picture 52/53% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December (light only: the hero's homes stay closed to towns)"
+   ]
+  ]
+ },
+ "S6-030": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 2670d025: light picture 41/41% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December (light only: the hero's homes stay closed to towns)"
+   ]
+  ]
+ },
+ "S6-031": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit fc12b7a4: light picture 37/37% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December (light only: the hero's homes stay closed to towns)"
+   ]
+  ]
+ },
+ "S6-032": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit fc12b7a4: light picture 34/36% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December (light only: the hero's homes stay closed to towns)"
+   ]
+  ]
+ },
+ "S6-033": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit fc12b7a4: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December (light only: the hero's homes stay closed to towns)"
+   ]
+  ]
+ },
+ "S6-034": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit fc12b7a4: light picture 31/33% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December (light only: the hero's homes stay closed to towns)"
+   ]
+  ]
+ },
+ "S6-035": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit fc12b7a4: light picture 35/36% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-036": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit fc12b7a4: light picture 32/32% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-037": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit fc12b7a4: light picture 31/33% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-038": {
+  "state": "done",
+  "by": "buildings2",
+  "since": "2026-12-31 12:48",
+  "log": [
+   [
+    "2026-12-31 12:48",
+    "claimed by buildings2"
+   ],
+   [
+    "2026-12-31 12:48",
+    "done, commit 940e988c: light picture 34/34% in use; pictures of the game looked at by day and night; gate as approved (two booths)"
+   ]
+  ]
+ },
+ "S6-039": {
+  "state": "done",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "done, commit 940e988c: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ]
+  ]
+ },
+ "S6-040": {
+  "state": "claimed",
+  "by": "buildings",
+  "since": "2026-12-31 12:47",
+  "log": [
+   [
+    "2026-12-31 12:47",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 12:47",
+    "Bakes since 12:24 on the owner's PC"
+   ]
+  ]
  }
 }

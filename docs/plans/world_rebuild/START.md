@@ -11,13 +11,14 @@ Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings
 | Document | What it is for | When to open it |
 |---|---|---|
 | `HELPER.md` | One page for a helper in the cloud with one task. It replaces this one and all others | First and only, when you were started as a cloud helper |
+| `BAKING.md` | **The final light of the buildings (stage 6)**: claim, bake, wait without using anything, look, save, mark done, and what to do when it goes wrong | The only page for a helper who bakes |
 | `SHARED_MACHINE.md` | What a helper needs on top when several share one machine: commands with their times, taking pictures, what to read for hedges, houses, townsfolk | After `HELPER.md`, when the coordinator says so |
 | `handover/2026-12-30/` | The newest hand-over: state, all open items, the owner's newest words, the coordinator's prompt | Coordinator: first |
 | `START.md` | This page | First, always, for everybody else |
 | `board.py` | Shows, gives out and finishes tasks. `claim` prints the whole task | At the start and the end of every task, and for a note every hour |
 | `BOARD.md` | The board as a page to look at. Made by `board.py`; never edit it, a line written into it is lost the next time. `[+]` means: a part is approved and on GitHub, the row says what is left | To see where the project stands |
 | `GUIDE.md` | Rules, design, file formats, recipes, checks, fixes | By section, see part 3 below |
-| `stages/stage_1.md` to `stage_5.md` | All tasks, step by step | Not needed when you have claimed a task: `board.py show S1-04` prints it. Read the top of a stage file when planning the stage |
+| `stages/stage_1.md` to `stage_6.md` | All tasks, step by step | Not needed when you have claimed a task: `board.py show S1-04` prints it. Read the top of a stage file when planning the stage |
 | `BUILDINGS.md` | **How to make a building, outside and inside, at the approved quality**: the owner's rules, the catalogue, the steps, the checks, what is still to be made | Before you make or change any building |
 | `SETS.md` | Every building: size, main light, plan, what makes it special; lots; buildings that were dropped | When you make a building, place buildings or change lots |
 | `MODELS.md` | The owner's 91 finished models with size, settings and use; models still wanted | Before you model any furniture, station, prop or plant yourself |

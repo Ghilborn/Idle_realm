@@ -213,7 +213,7 @@ def board_text(st, ts):
         sign = mark[s['state']] if k not in part else '+' if s['state'] == 'open' else mark[s['state']] + '+'
         free = ' **ready**' if s['state'] == 'open' and not ready(k, ts, st) else ''
         rows.append('| [%s] | %s | %s%s%s | %s | %s | %s | %s |' % (sign, k, t['title'], ' (owner approves)' if t['gate'] == 'owner' else '', free, t['size'],
-                                                                    ', '.join(t['needs']) or '-', s['by'] or '-', last))
+                                                                    (', '.join(t['needs']) if len(t['needs']) < 30 else '%d tasks, %s to %s' % (len(t['needs']), t['needs'][0], t['needs'][-1])) or '-', s['by'] or '-', last))
     return '\n'.join(rows) + '\n'
 
 

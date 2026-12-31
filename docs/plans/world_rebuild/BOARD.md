@@ -2,9 +2,9 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are kept by the building agent on the owner's PC: their rows lag behind what is approved, see the newest hand-over, part 5. All open items in one list: the same hand-over, part 3.
+**How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**97 of 256 done.** Of the other 159, 16 have a part that the owner approved and that is on GitHub (`+`), and 143 have no such mark (a guess: 62 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 5.
+**152 of 256 done.** Of the other 104, 16 have a part that the owner approved and that is on GitHub (`+`), and 88 have no such mark (a guess: 36 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -84,7 +84,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S2-22 | The street on the phone | M | S2-13, S2-17, S2-19, S2-20, S2-21 | coordinator | done, commit 64bfed20: "Yes, close phase 2 and move speed to the end" (owner, 28 December). Measured on the ph |
 | [x] | S2-23 | The owner sees the street (owner approves) | S | S2-22 | coordinator | approved by the owner: "Yes, close phase 2 and move speed to the end" |
 
-## Stage 3 (16 of 35 done)
+## Stage 3 (32 of 35 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -101,22 +101,22 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S3-11 | Yards and gardens | M | S3-03, S2-11, S2-14 | coordinator | done, commit 9cebf892: Yards version 6, 17 kinds, approved on the review page of 27 December. Weight (up to 25 |
 | [x] | S3-12 | Lamps with a daily life | M | S3-05, S3-06 | coordinator | done, commit 3846320c: Lamplighter's round and SetLayer.evening tested (test_w3_lamps, test_w3_town); seven pi |
 | [x] | S3-13 | Villages, farmland and lanes | L | S3-04, S2-14, S1-23 | coordinator | done, commit 5717b35d: Fields, trails, windmill and scarecrow approved 28 December, guests at tables, notice b |
-| [~] | S3-14 | Three more taverns | XL | S1-23 | desert-helper | Owner, 27 Dec evening, garden tavern version 6: 'Make sure counter looks like one continuous piece. This goes for all uses of counters'. No gate for the terrace |
-| [ ] | S3-15 | Two inns **ready** | L | S1-23 | - | given back: No more work: inns removed, taverns are the inns |
-| [ ] | S3-16 | Homes, shacks and manors **ready** | L | S3-37, S1-23 | - | given back: Version 1 waits for the owner's yes |
-| [ ] | S3-17 | Three villas **ready** | L | S1-23 | - | given back: Version 1 waits for the owner's yes |
-| [ ] | S3-18 | The castle **ready** | XL | S1-23 | - | given back: Approved and pushed; stays open for the end tests |
-| [ ] | S3-19 | Smithies and stores **ready** | M | S3-37, S2-08 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-20 | Alchemist and tailor **ready** | M | S3-37, S1-23 | - | given back: state noted; final light waits for the owner |
-| [ ] | S3-21 | Bank, barracks, jail **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-22 | Bowyer and carpenter **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-23 | Provisioner, fishmonger, shipwright **ready** | L | S3-37, S1-23 | - | given back: final light runs; shipwright's two new shapes ship_long and ship_tee are built and wait for the owner's yes |
-| [ ] | S3-25 | Jeweler, scribe, hospital, parlour house **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-26 | Stables, warehouses, trader's yard **ready** | L | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-28 | The three guilds **ready** | XL | S1-23 | - | given back: final light runs; warriors' guild's two new shapes sword_long and sword_tee are built and wait for the owner's yes |
-| [ ] | S3-29 | The temple **ready** | L | S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-30 | Farmhouses, barns, shed **ready** | M | S3-37, S1-23 | - | given back: state noted; final light runs, some shapes wait for the owner |
-| [ ] | S3-36 | The fighting pit **ready** | S | S3-37 | - | given back: Version 2 (owner's first ten answers worked into all 35) waits for the owner's yes |
+| [x] | S3-14 | Three more taverns | XL | S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): tavern_garden, tavern_ga |
+| [x] | S3-15 | Two inns | L | S1-23 | buildings | done, commit 940e988c: Out of the game: "Let's remove inns from the game and taverns will serve as the inn as  |
+| [x] | S3-16 | Homes, shacks and manors | L | S3-37, S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): lane_house, board_shack, |
+| [x] | S3-17 | Three villas | L | S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): garden_villa and villa_t |
+| [x] | S3-18 | The castle | XL | S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): castle_court, castle_ste |
+| [x] | S3-19 | Smithies and stores | M | S3-37, S2-08 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): smithy_hatch and store_w |
+| [x] | S3-20 | Alchemist and tailor | M | S3-37, S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): brew_gable and cloth_gab |
+| [x] | S3-21 | Bank, barracks, jail | L | S3-37, S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): coin_house, barrack_yard |
+| [x] | S3-22 | Bowyer and carpenter | M | S3-37, S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): bow_gable and timber_yar |
+| [x] | S3-23 | Provisioner, fishmonger, shipwright | L | S3-37, S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): larder_stall, fish_hatch |
+| [x] | S3-25 | Jeweler, scribe, hospital, parlour house | L | S3-37, S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): quill_house, heal_house, |
+| [x] | S3-26 | Stables, warehouses, trader's yard | L | S3-37, S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): stables_yard, warehouse_ |
+| [x] | S3-28 | The three guilds | XL | S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): sword_hall, star_library |
+| [x] | S3-29 | The temple | L | S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): light_temple, lit and op |
+| [x] | S3-30 | Farmhouses, barns, shed | M | S3-37, S1-23 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): farmhouse_yard, barn_por |
+| [x] | S3-36 | The fighting pit | S | S3-37 | buildings | done, commit 940e988c: Approved by the owner on the review page (30 and 31 December): open_pit, lit and open f |
 | [x] | S3-37 | How the generator furnishes a room | L | - | fade-helper | done, commit c4cbbc45: tests: older worlds' rooms unchanged (hash of seeds 7, 9), 40 buildings of version 9: o |
 | [x] | S3-31 | Trips, quests and maps in the new city | M | S3-07 | coordinator | done, commit c6d5d6e5: tests/test_w3_places.gd in worlds 7 and 9: quests, trips, map and start places; all of  |
 | [x] | S3-32 | Stand-ins for what is not made yet | L | S2-04, S2-12, S3-08 | coordinator | done, commit e691af7f: Walk through all kinds of places, 18 pictures, nothing missing once the pier was made ( |
@@ -182,50 +182,50 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (0 of 108 done)
+## Stage 6 (39 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
-| [ ] | S6-001 | Final light: `warehouse_hoist` (Warehouse) **ready** | S | - | - |  |
-| [ ] | S6-002 | Final light: `light_temple` (Temple) **ready** | S | - | - |  |
-| [ ] | S6-003 | Final light: `larder_stall` (Provisioner) **ready** | S | - | - |  |
-| [ ] | S6-004 | Final light: `open_pit` (Fighting pit) **ready** | S | - | - |  |
-| [ ] | S6-005 | Final light: `board_shack` (Shack) **ready** | S | - | - |  |
-| [ ] | S6-006 | Final light: `sack_store` (Storehouse) **ready** | S | - | - |  |
-| [ ] | S6-007 | Final light: `tool_shed` (Shed) **ready** | S | - | - |  |
-| [ ] | S6-008 | Final light: `smithy_hatch` (Smithy) **ready** | S | - | - |  |
-| [ ] | S6-009 | Final light: `store_wares` (General store) **ready** | S | - | - |  |
-| [ ] | S6-010 | Final light: `cloth_gable` (Tailor) **ready** | S | - | - |  |
-| [ ] | S6-011 | Final light: `brew_gable` (Alchemist) **ready** | S | - | - |  |
-| [ ] | S6-012 | Final light: `fish_hatch` (Fishmonger) **ready** | S | - | - |  |
-| [ ] | S6-013 | Final light: `lane_house` (Town house) **ready** | S | - | - |  |
-| [ ] | S6-014 | Final light: `dance_hall` (Brothel) **ready** | S | - | - |  |
-| [ ] | S6-015 | Final light: `heal_house` (Hospital) **ready** | S | - | - |  |
-| [ ] | S6-016 | Final light: `quill_house` (Scribe) **ready** | S | - | - |  |
-| [ ] | S6-017 | Final light: `star_library` (Mages' guild) **ready** | S | - | - |  |
-| [ ] | S6-018 | Final light: `trader_yard` (Trader yard) **ready** | S | - | - |  |
-| [ ] | S6-019 | Final light: `bow_gable` (Bowyer) **ready** | S | - | - |  |
-| [ ] | S6-020 | Final light: `timber_yard` (Carpenter) **ready** | S | - | - |  |
-| [ ] | S6-021 | Final light: `coin_house` (Bank) **ready** | S | - | - |  |
-| [ ] | S6-022 | Final light: `jail_block` (Jail) **ready** | S | - | - |  |
-| [ ] | S6-023 | Final light: `barrack_yard` (Barracks) **ready** | S | - | - |  |
-| [ ] | S6-024 | Final light: `arrow_lodge` (Rangers' guild) **ready** | S | - | - |  |
-| [ ] | S6-025 | Final light: `garden_villa` (Villa) **ready** | S | - | - |  |
-| [ ] | S6-026 | Final light: `hill_manor` (Manor) **ready** | S | - | - |  |
-| [ ] | S6-027 | Final light: `ship_slip` (Shipwright) **ready** | S | - | - |  |
-| [ ] | S6-028 | Final light: `sword_hall` (Warriors' guild) **ready** | S | - | - |  |
-| [ ] | S6-029 | Final light: `home_cottage` (Hero's cottage) **ready** | S | - | - |  |
-| [ ] | S6-030 | Final light: `home_log_cabin` (Hero's log cabin) **ready** | S | - | - |  |
-| [ ] | S6-031 | Final light: `home_stone_house` (Hero's stone house) **ready** | S | - | - |  |
-| [ ] | S6-032 | Final light: `home_tower` (Hero's tower) **ready** | S | - | - |  |
-| [ ] | S6-033 | Final light: `home_villa` (Hero's villa) **ready** | S | - | - |  |
-| [ ] | S6-034 | Final light: `home_keep` (Hero's keep) **ready** | S | - | - |  |
-| [ ] | S6-035 | Final light: `tavern_corner` (Corner tavern) **ready** | S | - | - |  |
-| [ ] | S6-036 | Final light: `tavern_hearth` (Hearth tavern) **ready** | S | - | - |  |
-| [ ] | S6-037 | Final light: `tavern_gable` (Gable tavern) **ready** | S | - | - |  |
-| [ ] | S6-038 | Final light: `tavern_garden` (Garden tavern) **ready** | S | - | - |  |
-| [ ] | S6-039 | Final light: `villa_terrace` (Terrace villa) **ready** | S | - | - |  |
-| [ ] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) **ready** | S | - | - |  |
+| [x] | S6-001 | Final light: `warehouse_hoist` (Warehouse) | S | - | buildings | done, commit 7988e162: light picture well in use; pictures of the game looked at by day, night and upstairs; g |
+| [x] | S6-002 | Final light: `light_temple` (Temple) | S | - | buildings | done, commit 47aedffe: light picture 40/41% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-003 | Final light: `larder_stall` (Provisioner) | S | - | buildings | done, commit 47aedffe: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-004 | Final light: `open_pit` (Fighting pit) | S | - | buildings | done, commit 47aedffe: light picture 52/53% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-005 | Final light: `board_shack` (Shack) | S | - | buildings | done, commit 47aedffe: light picture 62/61% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-006 | Final light: `sack_store` (Storehouse) | S | - | buildings | done, commit 47aedffe: light picture 51/52% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-007 | Final light: `tool_shed` (Shed) | S | - | buildings | done, commit 47aedffe: light picture 60/61% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-008 | Final light: `smithy_hatch` (Smithy) | S | - | buildings | done, commit 47aedffe: light picture 32/33% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-009 | Final light: `store_wares` (General store) | S | - | buildings | done, commit 47aedffe: light picture 36/36% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-010 | Final light: `cloth_gable` (Tailor) | S | - | buildings | done, commit 47aedffe: light picture 39/39% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-011 | Final light: `brew_gable` (Alchemist) | S | - | buildings | done, commit 428bd36a: light picture 39/39% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-012 | Final light: `fish_hatch` (Fishmonger) | S | - | buildings | done, commit 428bd36a: light picture 47/46% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-013 | Final light: `lane_house` (Town house) | S | - | buildings | done, commit 428bd36a: light picture 42/42% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-014 | Final light: `dance_hall` (Brothel) | S | - | buildings | done, commit 428bd36a: light picture 34/34% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-015 | Final light: `heal_house` (Hospital) | S | - | buildings | done, commit 428bd36a: light picture 36/37% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-016 | Final light: `quill_house` (Scribe) | S | - | buildings | done, commit 428bd36a: light picture 38/38% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-017 | Final light: `star_library` (Mages' guild) | S | - | buildings | done, commit 51bcc4aa: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-018 | Final light: `trader_yard` (Trader yard) | S | - | buildings | done, commit 51bcc4aa: light picture 41/41% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-019 | Final light: `bow_gable` (Bowyer) | S | - | buildings | done, commit 51bcc4aa: light picture 38/39% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-020 | Final light: `timber_yard` (Carpenter) | S | - | buildings | done, commit 51bcc4aa: light picture 40/40% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-021 | Final light: `coin_house` (Bank) | S | - | buildings | done, commit 51bcc4aa: light picture 36/36% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-022 | Final light: `jail_block` (Jail) | S | - | buildings | done, commit 51bcc4aa: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-023 | Final light: `barrack_yard` (Barracks) | S | - | buildings | done, commit 51bcc4aa: light picture 34/35% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-024 | Final light: `arrow_lodge` (Rangers' guild) | S | - | buildings | done, commit 5c39b3ba: light picture 33/33% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-025 | Final light: `garden_villa` (Villa) | S | - | buildings | done, commit 5c39b3ba: light picture 35/36% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-026 | Final light: `hill_manor` (Manor) | S | - | buildings | done, commit 5c39b3ba: light picture 31/31% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-027 | Final light: `ship_slip` (Shipwright) | S | - | buildings | done, commit 5c39b3ba: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-028 | Final light: `sword_hall` (Warriors' guild) | S | - | buildings | done, commit 5c39b3ba: light picture 33/34% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-029 | Final light: `home_cottage` (Hero's cottage) | S | - | buildings | done, commit 2670d025: light picture 52/53% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-030 | Final light: `home_log_cabin` (Hero's log cabin) | S | - | buildings | done, commit 2670d025: light picture 41/41% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-031 | Final light: `home_stone_house` (Hero's stone house) | S | - | buildings | done, commit fc12b7a4: light picture 37/37% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-032 | Final light: `home_tower` (Hero's tower) | S | - | buildings | done, commit fc12b7a4: light picture 34/36% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-033 | Final light: `home_villa` (Hero's villa) | S | - | buildings | done, commit fc12b7a4: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-034 | Final light: `home_keep` (Hero's keep) | S | - | buildings | done, commit fc12b7a4: light picture 31/33% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-035 | Final light: `tavern_corner` (Corner tavern) | S | - | buildings | done, commit fc12b7a4: light picture 35/36% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-036 | Final light: `tavern_hearth` (Hearth tavern) | S | - | buildings | done, commit fc12b7a4: light picture 32/32% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-037 | Final light: `tavern_gable` (Gable tavern) | S | - | buildings | done, commit fc12b7a4: light picture 31/33% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-038 | Final light: `tavern_garden` (Garden tavern) | S | - | buildings2 | done, commit 940e988c: light picture 34/34% in use; pictures of the game looked at by day and night; gate as a |
+| [x] | S6-039 | Final light: `villa_terrace` (Terrace villa) | S | - | buildings | done, commit 940e988c: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; |
+| [~] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | buildings | Bakes since 12:24 on the owner's PC |
 | [ ] | S6-041 | Final light: `barn_porch` (barn porch) **ready** | S | - | - |  |
 | [ ] | S6-042 | Final light: `stables_yard` (Stables) **ready** | S | - | - |  |
 | [ ] | S6-043 | Final light: `castle_court` (Castle, court) **ready** | S | - | - |  |
@@ -293,4 +293,4 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) **ready** | S | - | - |  |
 | [ ] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) **ready** | S | - | - |  |
 | [ ] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) **ready** | S | - | - |  |
-| [ ] | S6-108 | All buildings are lit: the last look | M | S6-001, S6-002, S6-003, S6-004, S6-005, S6-006, S6-007, S6-008, S6-009, S6-010, S6-011, S6-012, S6-013, S6-014, S6-015, S6-016, S6-017, S6-018, S6-019, S6-020, S6-021, S6-022, S6-023, S6-024, S6-025, S6-026, S6-027, S6-028, S6-029, S6-030, S6-031, S6-032, S6-033, S6-034, S6-035, S6-036, S6-037, S6-038, S6-039, S6-040, S6-041, S6-042, S6-043, S6-044, S6-045, S6-046, S6-047, S6-048, S6-049, S6-050, S6-051, S6-052, S6-053, S6-054, S6-055, S6-056, S6-057, S6-058, S6-059, S6-060, S6-061, S6-062, S6-063, S6-064, S6-065, S6-066, S6-067, S6-068, S6-069, S6-070, S6-071, S6-072, S6-073, S6-074, S6-075, S6-076, S6-077, S6-078, S6-079, S6-080, S6-081, S6-082, S6-083, S6-084, S6-085, S6-086, S6-087, S6-088, S6-089, S6-090, S6-091, S6-092, S6-093, S6-094, S6-095, S6-096, S6-097, S6-098, S6-099, S6-100, S6-101, S6-102, S6-103, S6-104, S6-105, S6-106, S6-107 | - |  |
+| [ ] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | - |  |

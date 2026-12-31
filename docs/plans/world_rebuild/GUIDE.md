@@ -84,6 +84,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-30 | **Rivers run downhill, with waterfalls, also out of mountains** (S4-07) |
 | 2026-12-30 | **The speed work starts for what all towns share**, four parts of it (S5-26). Owner: "Yes, start on 1 to 4". The buildings' share and the phone test stay at the end |
 | 2026-12-30 | **Twelve spells for now**, each with its own striking look (the owner's list word for word: `stages/stage_5.md`, S5-22) |
+| 2026-12-31 | **Helpers may bake the approved buildings.** Owner, to the building agent: "create a task board so that other helpers can help you with the baking." Stage 6 of the board, guide `BAKING.md`. Their design stays the owner's and the building agent's |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

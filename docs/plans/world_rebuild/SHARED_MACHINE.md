@@ -19,7 +19,7 @@ Read this after `HELPER.md`; it holds where the two differ. Every command and ti
 - You don't talk to the owner and you don't start helpers. A question for him goes into your report.
 - Push only with `w3 push` (branch `world3d`), and only what the brief lets you push. The repository is public: no names, addresses or personal paths.
 - Run the tests of what you changed, not the whole suite. Say plainly what you didn't test.
-- Buildings and their rooms belong to the building agent on the owner's PC: leave them alone.
+- Buildings and their rooms belong to the building agent on the owner's PC: leave them alone. Their final light may be baked by any helper who claims a task of stage 6: `BAKING.md`, one bake at a time on a machine.
 - Pictures for the owner: 1080x1920, saved in `/mnt/project-files/world3d/review/<task>/`.
 
 ## Long jobs

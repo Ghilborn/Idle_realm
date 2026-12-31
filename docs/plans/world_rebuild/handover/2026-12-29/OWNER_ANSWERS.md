@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. The owner's words here still hold unless a newer answer changes them.
+
 # The owner's answers, 29 December (morning)
 
 **Yes:** the crypt's four samples (`p3-crypt`: the other 34 may be made); altar, throne, mirror and trade pieces (`p3-hall`); eight ways to live in a home (`p3-ways`); forts (`p5-fort`); beach wreck (`p4-beach`).

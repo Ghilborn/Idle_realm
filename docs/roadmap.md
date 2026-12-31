@@ -2,6 +2,8 @@
 
 Each milestone should end with something you can play-test. Tick items off as they're done, and update this file when plans change. Design details are in `design.md`.
 
+The world in real 3D (branch `world3d`, since 2026-12-23) has a roadmap of its own: `docs/plans/world_rebuild/START.md` and `BOARD.md` there. The rework of the spells (2026-12-30) is task S5-22 of it.
+
 ## Milestone 1 — World and wandering hero ✅ done (2026-11-14)
 
 - [x] Godot project set up for portrait mobile (720×1280, Mobile renderer, touch emulation).

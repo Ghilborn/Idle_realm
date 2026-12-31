@@ -13,6 +13,8 @@ You do one task of the world rebuild and hand it over. Read this page and your t
 - The owner's own models come first (`MODELS.md` lists them), scripts second. The old pictures are for comparing, never used as art.
 - Only the branch `world3d` is pushed, never `main`, never by force. No pull requests.
 - The repository is public: no names, mail addresses or paths of people in files or commits.
+- New art goes on GitHub only after the owner's yes to its picture. A refused piece is never used again.
+- **No polling while something renders, bakes, imports or tests** (owner, 2026-12-30: "have them set zero token timers at 15 minute intervals for normal rendering and 30 minute for batch rendering"): start it in the background with a file that says it is done, wait silently 15 minutes (a batch: 30), look once. Print summaries, never whole logs.
 
 **Hard rule of the owner (2026-12-27): "no work past v5 without getting my feedback or approval".**
 - Number the versions of every piece from v1: each time you remake or change its look and judge it again, that is a new version. The number stands in your board note, in the picture's file name and in your report.
@@ -62,6 +64,6 @@ Before you know the kind: run it with `plan`, then `w3 show S2-07`. A file you m
 4. Pictures for the review go to `/mnt/project-files/world3d/review/S2-07/` if that folder can be reached.
 5. Report in a few lines: done or not, what is missing, anything only the owner can decide.
 
-You cannot finish: `w3 push` what is sound, then `w3 release S2-07 --why "what is done, what is left"`, or `w3 block` when it waits for something. Never leave a task claimed.
+You cannot finish: `w3 push` what is sound, then `w3 release S2-07 --why "what is done, what is left"`, or `w3 block` when it waits for something. Never leave a task claimed. A part is approved and up, the rest is not: `w3 part S2-07 --commit HASH --words "the owner's yes" --left "what is still to do"`.
 
 **For the coordinator.** At most seven helpers. Each has a machine of their own, so several may bake at once. After each `done`: the whole test suite, a fresh reviewer for pictures, `w3 redo` if it does not hold. `BOARD.md` and `board_state.json` are only ever changed through `w3`.

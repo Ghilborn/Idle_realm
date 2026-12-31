@@ -12,6 +12,10 @@ S3-24 and S3-27 were dropped together with their buildings (owner, 2026-12-23).
 
 **Started before the test street (owner, 2026-12-27: "Keep working on those and then start with phase 3 while you wait for my approval on those"):** the tasks that waited only on S2-23 no longer do. The test street itself (S2-18 to S2-23) stays open and comes after the owner's answers. What needs his yes in this stage still waits for it.
 
+**State, 30 December 2026.** Generator, streets, light, lamps, gates, square, yards and villages are done. The buildings (S3-14 to S3-30, S3-36) are made by the building agent on the owner's PC, one at a time (`BUILDINGS.md`); what it says there about a building is newer than the task below. Then come S3-33 to S3-35.
+
+**No inns and no jewelers** (owner, 29 December): S3-15 and the jeweler of S3-25 are not made any more; taverns have the beds.
+
 **The generator's files** are `settlement_layout.gd` and `data/settlements.json`. Only one agent may hold them at a time; the board enforces it.
 
 **All changes to layouts are for layout version 9.** Worlds of version 8 and older must come out exactly as before: the check for that is part of every generator task.
@@ -216,6 +220,8 @@ owns: `tools/world3d/pieces/fort.py`, `data/world3d/pieces/fort.json`, `assets/w
 size: L
 gate: -
 
+**Closed 30 December** ("Yes, push the gates"); the weight of the castle quarter went to S5-26.
+
 **Owner's answers, 27 December, evening:** "Wall looks good." Gate and tower were approved in the morning. The sample was merged on branch `w3-lights`, and on since the owner's yes of the same night (`--walls3d=0`: without). Left: the gates that stay open gaps, and the weight of the castle quarter.
 
 **Goal** City walls that look built, in one language with the castle and the forts.
@@ -240,6 +246,8 @@ owns: `scripts/world3d/square_layer.gd`, `tools/world3d/pieces/square.py`, `asse
 size: L
 gate: owner
 
+**Closed 30 December** ("Push the square"), version 4. Where it differs from the steps the owner's words hold: 12 to 15 stalls in six shapes at any angle towards the fountain, a merchant at each, the hero's rentable stall under flags; at night the stalls are empty, no cloth over them; the paving is the game's own, not laid in rings. As built: `scripts/world/settlement/town_market.gd`, `data/settlement/market.json`, `tools/world3d/pieces/stalls_more.py`. Its weight went to S5-26.
+
 **Goal** The town square of the proposal: the first signature place outdoors.
 
 **Read first** `index.html`, section on the square. `reference_art/cities/`, `reference_art/town_ground/`. `SettlementLayout._plant_plaza_islands`, `_plant_market_islands`, `_arc_island`.
@@ -263,7 +271,7 @@ owns: `scripts/world3d/yard_layer.gd`, `data/world3d/yards.json`
 size: M
 gate: -
 
-**Owner's answers, 27 December, evening:** Version 6 approved ("Yes"). The look stays; its weight still has to come down.
+**Owner's answers, 27 December, evening:** Version 6 approved ("Yes"). The look stays; its weight went to S5-26 (closed 30 December).
 
 **Goal** What stands round a house tells who lives there, and fills the gaps between buildings.
 
@@ -305,6 +313,8 @@ needs: S3-04, S2-14, S1-23
 owns: `scripts/world3d/farmland_layer.gd`, `tools/world3d/pieces/farm.py`, `assets/world3d/pieces/fa_*`, `data/world3d/pieces/farm.json`, `scripts/world/settlement/settlement_layout.gd`
 size: L
 gate: -
+
+**Closed 30 December** ("Approved: 8. Villages"). The owner's words of 28 and 30 December replace steps 1 and 2: a tavern, one or two buildings and two or three farmhouses round a small square of earth, fields almost all round, one windmill on each main road. The crops themselves are the owner's farming update (S5-17).
 
 **Goal** Villages and the farms along the roads.
 

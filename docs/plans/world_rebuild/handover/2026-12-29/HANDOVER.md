@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. Only "Left on the castles" and the parts on rooms and hand-drawn plans still matter, for the buildings.
+
 # 3D world rebuild: hand-over of 29 December 2026
 
 Newer than `../2026-12-27/HANDOVER.md`; that one stays true for everything not named here. Branch `world3d`. Tasks: `../../BOARD.md`.

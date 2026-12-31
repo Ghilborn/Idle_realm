@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. Do not start from it.
+
 # Effects, Weather & Bog/Oasis Underground — Handover
 
 - **Branch:** `agent/effects-weather` (branched from `origin/world3d`, synced with `origin/world3d` at merge `c88ba260`)

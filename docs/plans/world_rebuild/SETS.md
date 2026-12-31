@@ -2,6 +2,8 @@
 
 **How to make one: `BUILDINGS.md`**, which also lists what is approved and what is still to be made.
 
+**No inns and no jeweler any more** (owner, 29 December 2026): `inn_coach`, `inn_corner` and `jeweler` below are not made, taverns have the beds. In the desert the style is settled (S5-30): courts, domes, lattice, striped shades, no stairs outside.
+
 **Since 2026-12-25 the owner's mix holds (`GUIDE.md` 12).** Finished sets are only: the taverns and inns, `villa_*`, `castle`, the three guilds, `temple`, and in the desert `desert_tavern`, `desert_temple`, `desert_villa`. **Every other row below is a brief for the kit:** its size goes into the table of lots (S3-01), its focus and "what makes it special" into how the generator furnishes the type (S3-37). Its name is then only a name in this list, not a set.
 
 The furniture, stations and decoration come from the owner's models first (`MODELS.md`). Each building has one bright focal light. Read `GUIDE.md` sections 5.1, 6 and 7 before making one.

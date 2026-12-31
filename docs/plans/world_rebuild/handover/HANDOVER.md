@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. Do not start from it.
+
 # World rebuild: handover to a new coordinator
 
 Written 2026-12-26, 13:45 (UTC-7), for branch `world3d` at `1743aac`. It records where the work stands and what the owner has said since the last rows in `GUIDE.md` section 1. Where this page and an older document differ on a decision of 25 or 26 December, this page is the newer one. Words in quotation marks are the owner's.

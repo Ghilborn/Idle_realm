@@ -4,11 +4,14 @@
   python docs/plans/world_rebuild/board.py next [--stage 1]            tasks that can be claimed now
   python docs/plans/world_rebuild/board.py show S1-04                  the task's instructions
   python docs/plans/world_rebuild/board.py claim S1-04 --as NAME       take it (refused when it is not free)
+       ... --early "the owner's words"                                 also when a task it needs is open: only when the owner asked for it
   python docs/plans/world_rebuild/board.py note S1-04 "what happened"  progress; write one at least every hour
   python docs/plans/world_rebuild/board.py done S1-04 --commit HASH --proof "commands run and their results"
   python docs/plans/world_rebuild/board.py approve S1-04 --words "what the owner wrote"   only with the owner's own yes
+  python docs/plans/world_rebuild/board.py part S4-07 --commit HASH --words "what the owner wrote" --left "what is still to do"
+                                                                       a part is approved and on GitHub, the task stays open
   python docs/plans/world_rebuild/board.py redo S1-04 --why "..."      the owner or a check sent it back
-  python docs/plans/world_rebuild/board.py block S1-04 --why "..."     cannot go on; it says what is needed
+  python docs/plans/world_rebuild/board.py block S1-04 --why "..."     cannot go on, or set aside by the owner; it says what is needed
   python docs/plans/world_rebuild/board.py release S1-04 --why "..."   give it back
   python docs/plans/world_rebuild/board.py list [--stage 1] [--state open]
   python docs/plans/world_rebuild/board.py stale [--hours 4]           claims with no note for that long
@@ -184,25 +187,31 @@ def clash(tid, ts, st):
 def board_text(st, ts):
     mark = {'open': ' ', 'claimed': '~', 'blocked': '!', 'review': '?', 'done': 'x'}
     n = {s: sum(of(st, t)['state'] == s for t in ts) for s in STATES}
-    left = sum(HOURS[t['size']] for k, t in ts.items() if of(st, k)['state'] != 'done')
+    part = {k for k in ts if of(st, k)['state'] != 'done' and of(st, k).get('part')}
+    new = [t for k, t in ts.items() if of(st, k)['state'] != 'done' and k not in part]
     rows = ['# World rebuild: task board', '', 'Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.', '',
-            '**%d of %d done**, %d claimed, %d waiting for the owner, %d blocked. About %d hours of work left.' % (n['done'], len(ts), n['claimed'], n['review'], n['blocked'], round(left)), '',
-            '`[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)', '']
-    paused = os.path.join(HOME, 'PAUSED.md')    # written by hand while work is paused; delete it to go on
-    if os.path.exists(paused):
-        with open(paused, encoding='utf-8') as f:
-            rows[4:4] = [f.read().strip(), '']
+            '**%d of %d done.** Of the other %d, %d have a part that the owner approved and that is on GitHub (`+`), and %d have no such mark (a guess: %d hours). Claimed now: %d. Waiting for the owner: %d. Blocked or set aside: %d.'
+            % (n['done'], len(ts), len(ts) - n['done'], len(part), len(new), round(sum(HOURS[t['size']] for t in new)), n['claimed'], n['review'], n['blocked']), '',
+            '`[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).',
+            '']
+    for name in ('BOARD_NOTE.md', 'PAUSED.md'):    # written by hand: what the table cannot say; PAUSED.md only while work is paused
+        if os.path.exists(os.path.join(HOME, name)):
+            with open(os.path.join(HOME, name), encoding='utf-8') as f:
+                rows[4:4] = [f.read().strip(), '']
     stage = 0
     for k, t in ts.items():
         if t['stage'] != stage:
             stage = t['stage']
             own = [x for x in ts if ts[x]['stage'] == stage]
-            rows += ['', '## Stage %d (%d of %d done)' % (stage, sum(of(st, x)['state'] == 'done' for x in own), len(own)), '',
+            rows += ['', '## Stage %d (%d of %d done%s)' % (stage, sum(of(st, x)['state'] == 'done' for x in own), len(own), ', %d more in part' % len(part & set(own)) if part & set(own) else ''), '',
                      '| | Task | What | Size | Needs | Who | Last word |', '|---|---|---|---|---|---|---|']
         s = of(st, k)
-        last = s['log'][-1][1].replace('|', '/').replace('\n', ' ')[:110] if s['log'] else ''
+        last = s['log'][-1][1].replace('|', '/').replace('\n', ' ')[:110 if s['state'] == 'done' else 220] if s['log'] else ''
+        if k in part:
+            last = 'LEFT: ' + s['part']['left'].replace('|', '/').replace('\n', ' ')
+        sign = mark[s['state']] if k not in part else '+' if s['state'] == 'open' else mark[s['state']] + '+'
         free = ' **ready**' if s['state'] == 'open' and not ready(k, ts, st) else ''
-        rows.append('| [%s] | %s | %s%s%s | %s | %s | %s | %s |' % (mark[s['state']], k, t['title'], ' (owner approves)' if t['gate'] == 'owner' else '', free, t['size'],
+        rows.append('| [%s] | %s | %s%s%s | %s | %s | %s | %s |' % (sign, k, t['title'], ' (owner approves)' if t['gate'] == 'owner' else '', free, t['size'],
                                                                     ', '.join(t['needs']) or '-', s['by'] or '-', last))
     return '\n'.join(rows) + '\n'
 
@@ -212,7 +221,7 @@ def write_board(st, ts):
         f.write(board_text(st, ts))
 
 
-def check(ts):
+def check(ts, st):
     bad = []
     seen = {}
 
@@ -251,7 +260,7 @@ def check(ts):
     if not bad:
         for k, t in ts.items():
             g = gates.get(t['stage'] - 1)
-            if g and g not in under(k, set()):
+            if g and of(st, g)['state'] != 'done' and g not in under(k, set()):
                 bad.append('%s could start before the owner has approved stage %d (%s)' % (k, t['stage'] - 1, g))
     return bad
 
@@ -269,8 +278,8 @@ def change(a, ts, st):
         if s['state'] != 'open':
             die('%s is %s%s' % (a.task, s['state'], ' by ' + s['by'] if s['by'] else ''))
         wait = ready(a.task, ts, st)
-        if wait:
-            die('%s needs %s first' % (a.task, ', '.join(wait)))
+        if wait and len(a.early) < 2:
+            die('%s needs %s first (--early "..." only with the owner\'s own words)' % (a.task, ', '.join(wait)))
         c = clash(a.task, ts, st)
         if c:
             die('%s is being worked on and owns %s too' % c)
@@ -278,7 +287,7 @@ def change(a, ts, st):
         if mine:
             die('you already hold %s: finish, block or release it first' % mine[0])
         s.update(state='claimed', by=a.who, since=now())
-        log('claimed by ' + a.who)
+        log('claimed by ' + a.who + (', ahead of its turn; the owner: "%s"' % a.early if wait else ''))
         say = ('%s is yours. Its instructions:\n\n%s %s\n\n%s' % (a.task, a.task, t['title'], t['text']))
     elif a.do == 'note':
         if s['state'] not in ('claimed', 'blocked', 'review'):
@@ -302,10 +311,18 @@ def change(a, ts, st):
             die('quote the owner: --words "..."')
         s['state'] = 'done'
         log('approved by the owner: "%s"' % a.words)
+    elif a.do == 'part':
+        if s['state'] == 'done':
+            die('%s is done' % a.task)
+        if not a.commit or len(a.words) < 2 or len(a.left) < 5:
+            die('give --commit HASH, --words "the owner\'s yes" and --left "what is still to do"')
+        s['part'] = {'commit': a.commit, 'words': a.words, 'left': a.left}
+        log('a part is approved and in, commit %s: "%s". LEFT: %s' % (a.commit, a.words, a.left))
+        say = '%s: a part is approved and in; the task stays %s' % (a.task, s['state'])
     elif a.do in ('redo', 'block', 'release'):
         if not a.why:
             die('say why: --why "..."')
-        fits = {'redo': ('review', 'done'), 'block': ('claimed',), 'release': ('claimed', 'blocked')}[a.do]
+        fits = {'redo': ('review', 'done'), 'block': ('claimed', 'open'), 'release': ('claimed', 'blocked')}[a.do]
         if s['state'] not in fits:
             die('%s is %s' % (a.task, s['state']))
         s['state'] = {'redo': 'open', 'block': 'blocked', 'release': 'open'}[a.do]
@@ -317,7 +334,7 @@ def change(a, ts, st):
 
 def main():
     p = argparse.ArgumentParser(description='The task board of the world rebuild.')
-    p.add_argument('do', choices=['next', 'list', 'show', 'claim', 'note', 'done', 'approve', 'redo', 'block', 'release', 'stale', 'check', 'board'])
+    p.add_argument('do', choices=['next', 'list', 'show', 'claim', 'note', 'done', 'approve', 'redo', 'block', 'release', 'part', 'stale', 'check', 'board'])
     p.add_argument('task', nargs='?', default='')
     p.add_argument('text', nargs='?', default='')
     p.add_argument('--as', dest='who', default='')
@@ -327,6 +344,8 @@ def main():
     p.add_argument('--proof', default='')
     p.add_argument('--words', default='')
     p.add_argument('--why', default='')
+    p.add_argument('--left', default='')
+    p.add_argument('--early', default='')
     p.add_argument('--hours', type=float, default=4.0)
     a = p.parse_args()
     tip, st0 = '', None
@@ -336,7 +355,7 @@ def main():
     else:
         ts = tasks()
     if a.do == 'check':
-        bad = check(ts)
+        bad = check(ts, load())
         print('\n'.join(bad) if bad else 'SOUND: %d tasks, %d hours' % (len(ts), sum(HOURS[t['size']] for t in ts.values())))
         for s in sorted({t['stage'] for t in ts.values()}):
             own = [t for t in ts.values() if t['stage'] == s]

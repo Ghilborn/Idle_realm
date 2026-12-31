@@ -2,9 +2,9 @@
 
 Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings and landscapes with film-like light. The hero, the quests, the saves and the rules of the game stay. This page tells you which document to open, and when. **Do not read everything:** together the documents are over 60,000 tokens, and most tasks need a small part.
 
-**New coordinator:** read `handover/2026-12-29/HANDOVER.md` first (the newest), then `handover/2026-12-27/OWNER_ANSWERS.md` and `handover/2026-12-27/HANDOVER.md` with the helper files beside it. The folder of 27 December is newer than `handover/HANDOVER.md` of 26 December, and both are newer than `GUIDE.md` for the owner's decisions.
+**New coordinator:** read `handover/2026-12-30/HANDOVER.md` first. **It is the newest; this line is the only place that says so.** It holds where everything stands and every open item. The owner's words since then: `handover/2026-12-30/OWNER_ANSWERS.md`. The older folders are history: open one only when a document names it for a detail. The prompt that starts a new coordinator: `handover/2026-12-30/COORDINATOR_PROMPT.md`.
 
-**Before anything else:** a stage may only be worked on after the owner has said yes to it. The yes stands as a row in `GUIDE.md` section 1, or the owner gives it to you in the chat. No yes: answer questions, build nothing.
+**Before anything else:** a stage may only be worked on after the owner has said yes to it. The yes stands as a row in `GUIDE.md` section 1, or the owner gives it to you in the chat. No yes: answer questions, build nothing. (On 30 December 2026 all five stages are under way on the owner's word.) New art goes on GitHub only after the owner's yes to its picture.
 
 ## 1. The documents
 
@@ -12,9 +12,10 @@ Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings
 |---|---|---|
 | `HELPER.md` | One page for a helper in the cloud with one task. It replaces this one and all others | First and only, when you were started as a cloud helper |
 | `SHARED_MACHINE.md` | What a helper needs on top when several share one machine: commands with their times, taking pictures, what to read for hedges, houses, townsfolk | After `HELPER.md`, when the coordinator says so |
+| `handover/2026-12-30/` | The newest hand-over: state, all open items, the owner's newest words, the coordinator's prompt | Coordinator: first |
 | `START.md` | This page | First, always, for everybody else |
 | `board.py` | Shows, gives out and finishes tasks. `claim` prints the whole task | At the start and the end of every task, and for a note every hour |
-| `BOARD.md` | The board as a page to look at. Made by `board.py`; never edit it | To see where the project stands |
+| `BOARD.md` | The board as a page to look at. Made by `board.py`; never edit it, a line written into it is lost the next time. `[+]` means: a part is approved and on GitHub, the row says what is left | To see where the project stands |
 | `GUIDE.md` | Rules, design, file formats, recipes, checks, fixes | By section, see part 3 below |
 | `stages/stage_1.md` to `stage_5.md` | All tasks, step by step | Not needed when you have claimed a task: `board.py show S1-04` prints it. Read the top of a stage file when planning the stage |
 | `BUILDINGS.md` | **How to make a building, outside and inside, at the approved quality**: the owner's rules, the catalogue, the steps, the checks, what is still to be made | Before you make or change any building |
@@ -73,7 +74,7 @@ Paste one line. Everything else is in the documents.
 
 | You want | Say |
 |---|---|
-| To start or go on with a stage | `Read A:/IdleRealm/docs/plans/world_rebuild/START.md. You are the coordinator. Stage 1 is approved.` |
+| To start or go on with a stage | `Read A:/IdleRealm/docs/plans/world_rebuild/START.md. You are the coordinator.` The longer prompt with the rules: `handover/2026-12-30/COORDINATOR_PROMPT.md` |
 | One agent to do one task | `Read A:/IdleRealm/docs/plans/world_rebuild/START.md. You are a builder, name: opus-a. Take the next task.` |
 | A certain task | the same, ending in `Take task S1-04.` |
 | A second opinion on pictures | `Read A:/IdleRealm/docs/plans/world_rebuild/START.md. You are a reviewer. Look at <pictures> for <building>.` |
@@ -83,6 +84,6 @@ Paste one line. Everything else is in the documents.
 
 ## 5. For those last three
 
-- **Where things stand:** `board.py next`, `board.py list --state claimed`, `--state review`, `--state blocked`, and `BOARD.md`. Say it in plain words: what the owner can look at now, what waits for a yes, what is stuck. Build nothing.
+- **Where things stand:** the newest hand-over, then `board.py next`, `board.py list --state claimed`, `--state review`, `--state blocked`, and `BOARD.md`. Say it in plain words: what the owner can look at now, what waits for a yes, what is stuck. Build nothing.
 - **New models:** compare `A:/IdleRealm/3d assets/Google Colab Assets/Outputs/` with the tables in `MODELS.md`. Add a row for each new one at the **end** of its table (baked buildings remember the order), take it off the lists of missing models, and name the tasks that should use it. Convert only if task S1-19 is done and the owner wants it now.
 - **Changing the plan:** change every document that mentions the thing (search all of them), write the decision with its date into `GUIDE.md` section 1, run `board.py check` until it says SOUND, then `board.py board`. Tasks that are done stay as they are; new work becomes a new task with the next free number.

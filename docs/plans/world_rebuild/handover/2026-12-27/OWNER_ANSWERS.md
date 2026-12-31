@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. The owner's words here still hold unless a newer answer changes them.
+
 # The owner's answers of 27 December, evening
 
 Given on the review page (14 pieces, 12 questions) and pasted into the chat at about 17:00. They are newer than everything in `HANDOVER.md`. Word for word.

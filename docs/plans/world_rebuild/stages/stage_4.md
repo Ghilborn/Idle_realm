@@ -4,6 +4,8 @@
 
 There is no biome called forest in the game: the meadow has woods in it (`TREE` cells, noise `forest`). This stage makes both.
 
+**State, 30 December 2026.** Built ahead of its turn on the owner's word ("Start a helper to work on phase 4 as well"). Woods, grass, hills and weather are done; trees, forest floor, roads, water, nights and plants are in with something left, which `BOARD.md` names. Rivers (S4-07) are in work. S4-13 and S4-14 come at the very end.
+
 **Side by side:** trees (S4-01, S4-02), ground cover (S4-04, S4-05) and water (S4-07) are independent. Creatures (S4-12) are out of this plan: the owner makes them a project of their own afterwards (28 December).
 
 ---
@@ -146,6 +148,13 @@ owns: `scripts/world3d/water_3d.gd`, `shaders/world3d/water.gdshader`, `data/wor
 size: L
 gate: -
 
+**The owner's words, 30 December.**
+- Rivers: "Since we added a height map to the world, water should travel downhill, potentially even having waterfalls." "Water can also run out of mountains."
+- Waterfall, version 1: "The waterfall looks very poor, I want you to really put effort into it". Version 2: "Soften and push" (soften the hard cliff edge in the grass and the glassy top of the broad fall, then full tests, then GitHub).
+- Ponds: no trees in the water, greenery and rocks close to the edge, rocks under water in groups of varying size, no reflections ("I don't like that water look"), the blue water (C).
+
+**Rivers, as built for version 2** (not on GitHub yet): a spring in the hills or out of a mountain, a stream that only runs downhill and widens, falls at ledges (broad, low, in steps, out of a mountain), an end in a pond. 55 rivers in the test world, 34 with a fall; nobody is cut off (wading, stepping stones). Left after the push: none reaches the sea, there are no lakes, waterfall screens draw 167,000 to 203,000 triangles and 98 to 125 draws.
+
 **Goal** Ponds, rivers and the sea that catch the light. At night the most beautiful surface in the game.
 
 **Read first** `scripts/world/coast_field.gd` (`field_of`, `mask_for`: a smooth shoreline already exists), `water_system.gd`, `data/water.json`. `reference_art/water/`. The owner's water notes in the skill `create_ground_assets`.
@@ -190,6 +199,8 @@ needs: S4-04, S4-07
 owns: `scripts/world3d/weather_3d.gd`, `data/world3d/weather.json`, `shaders/world3d/fx_*.gdshader`
 size: M
 gate: -
+
+**Closed 30 December:** all five kinds approved, on GitHub since 29 December (`handover/effects_weather/HANDOVER.md`).
 
 **Goal** Five kinds of weather that change the light, for the eye only.
 

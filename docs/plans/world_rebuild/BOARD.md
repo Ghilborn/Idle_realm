@@ -231,7 +231,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | buildings | Baked by buildings in 26 min, light picture 34% in use. Checks fine; not looked at yet |
 | [~] | S6-044 | Final light: `castle_stepped` (Castle, stepped) | S | - | buildings | Baked by buildings in 29 min, light picture 31% in use. The gate also says: FAIL critic  open_night.png contrast 0.69 focus 2.72 split 0.27 empty 0.09 repeat 0.09 no warm against cool |
 | [~] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | claimed by bake-1 |
-| [~] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | Baked by bake-4 in 18 min, light picture 35% in use. Checks fine; not looked at yet |
 | [~] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | claimed by bake-3 |
 | [~] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | claimed by buildings |

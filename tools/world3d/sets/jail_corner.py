@@ -27,7 +27,7 @@ TAN = k.ASH.tinted(1.50, 1.40, 1.22)
 
 def make(plan, preview):
     S = Set('jail_corner', W, D, 1, seed=461, storey=2.6, height=4.6, types=['jail'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.preview_ = preview
     S.focal, S.view = [7.4, 1.9, 4.9], [6.4, .8, 4.8]
     g = Fort(S, W, D, TAN, north=2.5, tops=(3.35, 3.0), ZB=7, wing=(7, 13), door=(9.5, 'wing'))

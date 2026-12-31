@@ -26,7 +26,7 @@ BLUE = M.planks_old.tinted(1.06, .72, .52)
 
 def make(plan, preview):
     S = Set('fish_long', W, D, 1, seed=443, storey=2.6, height=6.4, types=['fishmonger'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [3.6, 1.9, 4.4], [6.2, .8, 4.0]
     g = House(S, W, D, north=9.5, roof='shingle', tint=(.88, .72, .58), wall='board', wood=BLUE, gable='boards', pitch=.98, door=(1.5, 'main'), shutter=(.90, .88, .80))
     g.wall('x', 8, 0, 7, 3, look='panel', tint=(.94, 1.0, 1.0), flush=True)

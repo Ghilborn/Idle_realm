@@ -254,7 +254,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-066 | Final light: `heal_corner` (Hospital, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 37% in use. Checks fine; not looked at yet |
 | [~] | S6-067 | Final light: `heal_hall` (Hospital, one hall) | S | - | bake-1 | claimed by bake-1 |
 | [~] | S6-068 | Final light: `jail_corner` (Jail, corner) | S | - | bake-3 | claimed by bake-3 |
-| [~] | S6-069 | Final light: `jail_long` (Jail, long) | S | - | buildings | claimed by buildings |
+| [~] | S6-069 | Final light: `jail_long` (Jail, long) | S | - | buildings | Baked by buildings in 12 min, light picture 42% in use. Checks fine; not looked at yet |
 | [ ] | S6-070 | Final light: `lane_corner` (Town house, corner) **ready** | S | - | - |  |
 | [ ] | S6-071 | Final light: `lane_tall` (Town house, tall) **ready** | S | - | - |  |
 | [ ] | S6-072 | Final light: `larder_corner` (Provisioner, corner) **ready** | S | - | - |  |

@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**162 of 256 done.** Of the other 94, 15 have a part that the owner approved and that is on GitHub (`+`), and 79 have no such mark (a guess: 34 hours). Claimed now: 16. Waiting for the owner: 0. Blocked or set aside: 5.
+**162 of 256 done.** Of the other 94, 15 have a part that the owner approved and that is on GitHub (`+`), and 79 have no such mark (a guess: 34 hours). Claimed now: 17. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -248,7 +248,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-060 | Final light: `dance_long` (Brothel, one hall) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | claimed by bake-3 |
 | [~] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) | S | - | buildings | claimed by buildings |
-| [ ] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) **ready** | S | - | - |  |
+| [~] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | claimed by bake-1 |
 | [ ] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) **ready** | S | - | - |  |
 | [ ] | S6-065 | Final light: `fish_long` (Fishmonger, long) **ready** | S | - | - |  |
 | [ ] | S6-066 | Final light: `heal_corner` (Hospital, corner) **ready** | S | - | - |  |

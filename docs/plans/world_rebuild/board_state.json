@@ -4903,6 +4903,17 @@
    ]
   ]
  },
+ "S6-066": {
+  "state": "claimed",
+  "by": "buildings",
+  "since": "2026-12-31 15:33",
+  "log": [
+   [
+    "2026-12-31 15:33",
+    "claimed by buildings"
+   ]
+  ]
+ },
  "S6-100": {
   "state": "claimed",
   "by": "bake-2",

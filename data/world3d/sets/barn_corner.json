@@ -43,9 +43,9 @@
      {"tag": "grain", "cell": [5, 4], "size": [1, 1], "facing": "E"}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "A", "at": [7.95, 1.6, 2.02], "colour": "ffc480", "power": 3.0, "flicker": 0.16},

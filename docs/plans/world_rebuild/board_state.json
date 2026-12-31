@@ -4472,7 +4472,7 @@
   ]
  },
  "S6-042": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-1",
   "since": "2026-12-31 20:19",
   "log": [
@@ -4483,6 +4483,10 @@
    [
     "2026-12-31 20:53",
     "Baked by bake-1 in 34 min, light picture 40/39% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 20:55",
+    "done, commit 93eb77f8: light picture 40/39% in use, 34 min; gate and 14 building tests passed. Looked: Same house, stalls, hay, tack room and yard as the approved picture. By day the windows are dark and roof and logs lit by the sun; at night the lamps light all rooms warm, outside dark. No patches, stripes or lines of light."
    ]
   ]
  },

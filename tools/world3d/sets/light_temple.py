@@ -139,7 +139,7 @@ def bell(S, g):
 
 def make(plan, preview):
     S = Set('light_temple', W, D, 1, seed=109, storey=3.1, height=10.2, types=['temple'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [6.5, 2.2, 1.9], [6.3, .8, 8.0]
     g = House(S, W, D, north=4.5, ZB=6, wing=(3, 10), H=3.1, roof='slate', tint=(.80, .88, 1.04), wall='stone', stone=STONE, gable='stone', pitch=1.10, wpitch=1.12, door=(6.5, 'wing'), shutter=None)
     g.wall('x', 3, 0, 5, 3, look='stone', tint=(1.5, 1.42, 1.28)), g.wall('x', 9, 0, 5, 3, look='stone', tint=(1.5, 1.42, 1.28))

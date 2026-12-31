@@ -112,8 +112,8 @@
   "sign": null
  },
  "since": 9,
- "waits": true,
- "skins": {},
+ "waits": false,
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [4.1, 1.73, 13.88], "colour": "ffc480", "power": 0.8, "flicker": 0.05},

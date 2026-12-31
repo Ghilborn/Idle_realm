@@ -37,7 +37,7 @@ def room(S, g):
 
 def make(plan, preview):
     S = Set('tool_shed', W, D, 1, seed=181, storey=2.3, height=5.0, types=['shed'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [2.9, 1.95, 2.9], [2.9, .7, 2.9]
     g = House(S, W, D, north=2.5, H=2.3, roof='shingle', tint=(.92, .80, .68), wall='board', wood=M.oak.tinted(.86, .66, .50), gable='boards', pitch=.84, door=(2.5, 'wing'), shutter=(.44, .52, .40))
     S.room('shed_floor', (1, 1, 4, 4), public=True)

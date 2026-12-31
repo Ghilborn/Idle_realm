@@ -110,7 +110,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('smithy_hatch', W, D, 2, seed=61, storey=2.6, height=7.8, types=['blacksmith'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [6.75, 1.0, 1.2], [7.6, .8, 4.0]
     g = House(S, W, D, north=2.5, ZB=6, wing=(4, 12), roof='slate', tint=(.80, .78, .80), wall='stone', stone=M.fieldstone.tinted(1.16, 1.05, .92), lime=M.plaster.tinted(.96, .90, .78), gable='stone', pitch=1.16, back=4.75, door=(8.5, 'wing'), shutter=(.52, .24, .20))
     g.wall('x', 4, 0, 5, 3, look='fieldstone', tint=(1.28, 1.12, .92))

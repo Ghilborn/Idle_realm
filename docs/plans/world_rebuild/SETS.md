@@ -205,3 +205,20 @@ A dressing is the loose clutter (pieces on tables, shelves, walls, floor), place
 | `trade` | the goods of the trade on order | by trade |
 
 Seasonal or quest dressings can be added later in the same way.
+
+### Finished, with their final light (from 30 December 2026)
+
+Pictures: `buildings/<set>.jpg`.
+
+| Set | For | Size | Storeys | What it is |
+|---|---|---|---|---|
+| `light_temple` | temple | 13 x 18 | 1 | A cross-shaped church with a bell tower, altar, candle shrine, font, sacristy and the priest's room. |
+| `larder_stall` | provisioner | 11 x 9 | 1 | Hams, bread and cheese, a store room with a cellar hatch, and a market stall outside. |
+| `open_pit` | fighting_pit | 15 x 14 | 1 | No house, only fences. A sand ring with its own fence and gate, plank stands on two sides, a beer stall and a gambling table. |
+| `board_shack` | shack | 7 x 7 | 1 | One room with a bed, stove, shelves, a chest, and a table with a chair and a stool. Cabbage patch and wood pile outside. |
+| `sack_store` | storehouse | 10 x 9 | 1 | Casks, shelves, barrels, crates and sacks along the walls. |
+| `tool_shed` | shed | 6 x 6 | 1 | Workbench, garden tools, a shelf and crates. |
+| `smithy_hatch` | blacksmith | 12 x 10 | 2 | All in fieldstone now. Forge, bellows and smelter on the back wall, a table of swords, a table of armour, and three suits of armour on stands. |
+| `store_wares` | general_store, shop | 12 x 9 | 2 | Goods along the walls, three larger tables in one row facing the same way, a counter open at one end. Two bedrooms upstairs. |
+| `cloth_gable` | tailor | 11 x 9 | 2 | Tables of real clothes, dresses on stands, a mirror and folding screen, and a loom room with a spinning wheel. |
+| `warehouse_hoist` | warehouse | 13 x 11 | 1 | Goods sorted along the walls, the middle free for the cart, and a clerk's room. |

@@ -158,7 +158,7 @@ def tap(S):
 
 def make(plan, preview):
     S = Set('open_pit', W, D, 1, seed=127, storey=2.6, height=4.2, types=['fighting_pit'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [7.5, 2.2, 7.2], [7.4, .6, 6.8]
     S.solid = [list('#' * W)] + [list('#' + '.' * (W - 2) + '#') for _ in range(D - 2)] + [list('#' * W)]
     for i in range(4, 11):                              # nobody walks through the ring's fence; its gate is south

@@ -110,7 +110,7 @@ F = .30
 
 def make(plan, preview):
     S = Set('store_wares', W, D, 2, seed=51, storey=2.6, height=7.4, types=['general_store', 'shop'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [8.72, 1.9, 2.55], [6.4, .8, 4.6]
     g = House(S, W, D, north=6.5, ZB=6, wing=(4, 12), roof='shingle', tint=(1.05, .84, .66), wall='lime', lime=M.plaster.tinted(1.10, 1.04, .92), gable='framed', pitch=1.16, back=4.75, door=(7.5, 'wing'), shutter=(.34, .52, .38))
     g.wall('x', 4, 0, 5, 3, tint=(.98, .98, .86))

@@ -95,7 +95,7 @@ def outside_(S, g):
 
 def make(plan, preview):
     S = Set('larder_stall', W, D, 1, seed=53, storey=2.6, height=7.0, types=['provisioner'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [1.9, 1.9, 2.55], [5.0, .8, 4.4]
     g = House(S, W, D, north=5.5, ZB=6, wing=(0, 7), roof='tile', tint=(1.0, .90, .82), wall='stone', lime=M.plaster.tinted(1.12, 1.0, .82), gable='framed', pitch=1.0, door=(3.5, 'wing'), shutter=(.62, .30, .24))
     g.wall('x', 6, 0, 5, 3, tint=(1.04, .96, .80))

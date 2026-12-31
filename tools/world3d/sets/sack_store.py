@@ -50,7 +50,7 @@ def outside_(S, g):
 
 def make(plan, preview):
     S = Set('sack_store', W, D, 1, seed=191, storey=2.7, height=7.4, types=['storehouse'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [4.6, 2.1, 3.2], [4.8, .8, 3.9]
     g = House(S, W, D, north=3.5, ZB=6, wing=(0, 6), H=2.7, roof='shingle', tint=(.72, .70, .72), wall='board', wood=M.oak.tinted(.92, .62, .44), gable='boards', pitch=1.0, door=(2.5, 'wing'), shutter=(.36, .42, .46))
     S.room('storeroom', (1, 1, 8, 7), public=True)

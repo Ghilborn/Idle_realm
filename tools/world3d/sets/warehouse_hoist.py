@@ -219,7 +219,7 @@ def yard(S):
 
 def make(plan, preview):
     S = Set('warehouse_hoist', W, D, 1, seed=41, storey=H, height=9.0, types=['warehouse'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [DX, 1.9, 3.6], [6.0, .8, 5.0]
     S.solid = [list(r) for r in ('#############', '#........#..#', '#...........#', '#........#..#', '#........####', '#...........#', '###.....#####', '  #.....#    ', '  #.....#    ', '  #.....#    ', '  #######    ')]
     S.set_door(8, 0, (8, 1)) if BACK else S.set_door(5, 10, (5, 9))

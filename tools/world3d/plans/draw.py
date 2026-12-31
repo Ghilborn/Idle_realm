@@ -16,7 +16,7 @@ NEW = {'counter_turn': {'sizes': [[1, 1]]}, 'counter_gate': {'sizes': [[1, 1]], 
 
 # The owner has approved the finished building for these (30 December: "take out old and build 2 variations with different shapes. Do this for each building file once approved"):
 # no town takes the drawn plan any more. Add the type here, run draw.py for its two ids.
-RETIRED = ('stables', 'farmhouse', 'barn')
+RETIRED = ('stables', 'farmhouse', 'barn', 'fighting_pit', 'provisioner', 'shack', 'tailor', 'temple', 'warehouse')
 
 
 def rules():
@@ -182,7 +182,7 @@ if __name__ == '__main__':
     from wings import winged
     BOOK.update(winged(BOOK))
     for t in RETIRED:
-        for i in (t + '_drawn', t + '_wing_drawn'):
+        for i in (q for q in (t + '_drawn', t + '_wing_drawn') if q in BOOK):
             BOOK[i] = dict(BOOK[i], waits=True)
     R = rules()
     want = sys.argv[1:] or list(BOOK)

@@ -2357,3 +2357,14 @@ wild plant,pl_nightshade,1.33,1.22,0.8,2880,assets/world3d/pieces/pl_nightshade.
 wild plant,pl_silk_cocoon,0.9,0.47,1.02,1886,assets/world3d/pieces/pl_silk_cocoon.glb,world3d,1
 wild plant,pl_skunk_cabbage,1.29,1.29,0.86,2974,assets/world3d/pieces/pl_skunk_cabbage.glb,world3d,1
 wild plant,pl_wild_berries,1.57,1.5,0.85,3038,assets/world3d/pieces/pl_wild_berries.glb,world3d,1
+beach,co_crab,0.39,0.33,0.1,898,assets/world3d/pieces/co_crab.glb,world3d,1
+beach,co_driftwood,2.82,1.03,0.73,656,assets/world3d/pieces/co_driftwood.glb,world3d,1
+beach,co_kelp,1.35,1.2,0.13,678,assets/world3d/pieces/co_kelp.glb,world3d,1
+beach,co_shell_a,0.22,0.26,0.19,380,assets/world3d/pieces/co_shell_a.glb,world3d,1
+beach,co_shell_b,0.24,0.22,0.09,378,assets/world3d/pieces/co_shell_b.glb,world3d,1
+beach,co_starfish,0.29,0.3,0.08,379,assets/world3d/pieces/co_starfish.glb,world3d,1
+beach,co_tide_rocks,2.05,1.68,0.84,1212,assets/world3d/pieces/co_tide_rocks.glb,world3d,1
+desert ruin,de_ruin_colonnade,4.54,3.56,2.68,6892,assets/world3d/pieces/de_ruin_colonnade.glb,world3d,1
+desert ruin,de_ruin_fallen_shrine,4.84,3.65,2.26,4768,assets/world3d/pieces/de_ruin_fallen_shrine.glb,world3d,1
+desert ruin,de_ruin_pyramid,4.96,4.58,2.12,5528,assets/world3d/pieces/de_ruin_pyramid.glb,world3d,1
+desert ruin,de_ruin_tower,5.49,3.68,3.01,4836,assets/world3d/pieces/de_ruin_tower.glb,world3d,1

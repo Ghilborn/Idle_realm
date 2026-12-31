@@ -93,7 +93,7 @@
 		"oasis_margin": 16,
 		"water_margin": 18,
 		"types": {
-			"ruin_tower": { "weight": 1.2, "footprint": [2, 2] },
+			"ruin_tower": { "weight": 1.2, "footprint": [3, 2] },
 			"ruin_arch_gate": { "weight": 1.1, "footprint": [3, 2] },
 			"ruin_pyramid": { "weight": 0.9, "footprint": [3, 3] },
 			"ruin_colonnade": { "weight": 1.0, "footprint": [3, 2] },

@@ -2,7 +2,7 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://c7yko3s1b0uvf"
+uid="uid://bayqv6o7aq8kv"
 path.s3tc="res://.godot/imported/models_ruins_albedo.png-39e22bb8dfde1bb604e6e6793b3f3c00.s3tc.ctexarray"
 path.etc2="res://.godot/imported/models_ruins_albedo.png-39e22bb8dfde1bb604e6e6793b3f3c00.etc2.ctexarray"
 metadata={
@@ -26,5 +26,5 @@ compress/hdr_compression=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
-slices/horizontal=1
+slices/horizontal=3
 slices/vertical=1

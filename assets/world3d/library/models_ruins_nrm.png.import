@@ -2,7 +2,7 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://bafsg5emg520f"
+uid="uid://cju6aghhi0c2w"
 path.s3tc="res://.godot/imported/models_ruins_nrm.png-7eaff48922f2525ec3e0722a8a91a1c1.s3tc.ctexarray"
 path.etc2="res://.godot/imported/models_ruins_nrm.png-7eaff48922f2525ec3e0722a8a91a1c1.etc2.ctexarray"
 metadata={
@@ -26,5 +26,5 @@ compress/hdr_compression=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
-slices/horizontal=1
+slices/horizontal=3
 slices/vertical=1

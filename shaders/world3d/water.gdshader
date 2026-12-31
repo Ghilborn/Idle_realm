@@ -81,19 +81,25 @@ void fragment() {
 	if (deep < 0.0) {
 		discard;
 	}
+	float meet = 1.0;
 	if (only > 0) {  // is there water in or beside this cell? (a dry hollow has none)
 		ivec2 cell = ivec2(floor(c));
 		int mine = 0;
 		int other = 0;
+		float both = 0.0;
+		vec2 bent = c + (vec2(texture(noise, c * 0.071).r, texture(noise, c.yx * 0.083 + 0.4).g) - 0.5) * 1.5;  // (where a bog meets the sea they part along a winding line and run into each other)
 		for (int y = -1; y <= 1; y++) {
 			for (int x = -1; x <= 1; x++) {
 				int k = int(texelFetch(map, (cell + ivec2(x, y)) & ivec2(255), 0).r * 255.0 + 0.5);
-				int w = (x == 0 && y == 0) ? 20 : 1;
-				mine += (k == (only == 1 ? 0 : 11)) ? w : 0;
-				other += (k == (only == 1 ? 11 : 0)) ? w : 0;
+				vec2 to = (vec2(cell + ivec2(x, y)) + 0.5 - bent) / 1.9;
+				float w = max(1.0 - dot(to, to), 0.0);
+				mine += int(k == (only == 1 ? 0 : 11));
+				other += int(k == (only == 1 ? 11 : 0));
+				both += k == (only == 1 ? 0 : 11) ? w : k == (only == 1 ? 11 : 0) ? -w : 0.0;
 			}
 		}
-		if (mine == 0 || mine < other || (mine == other && only == 2)) {
+		meet = other == 0 ? 1.0 : smoothstep(-0.45, 0.45, both);
+		if (mine == 0 || meet < 0.01) {
 			discard;
 		}
 	}
@@ -185,7 +191,7 @@ void fragment() {
 	}
 	vec3 body = mix(mix(shallow, mix(pond_near, vec3(0.070, 0.235, 0.165), spring), still), mix(deeper, mix(pond_far, vec3(0.006, 0.070, 0.072), spring), still), smoothstep(0.0, 1.0, thick));
 	if (sea > 0.5) {  // clear green over the sand, then blue-green, then the deep
-		thick = 1.0 - exp(-(deep * 1.5 + off * off * 0.95 + out_ * out_ * 3.2));
+		thick = 1.0 - exp(-(deep * 1.3 + (off * off * 0.95 + out_ * out_ * 3.2) * smoothstep(0.0, 0.34, deep)));  // (thin water is clear, however far out)
 		body = mix(vec3(0.052, 0.300, 0.262), vec3(0.014, 0.148, 0.182), smoothstep(0.10, 0.62, thick));
 		body = mix(body, vec3(0.0045, 0.054, 0.090), smoothstep(0.52, 0.97, thick));
 		body *= 1.0 + 0.75 * high;
@@ -274,7 +280,7 @@ void fragment() {
 				glass = max(glass, up * gap * exp(-pow((d + 0.022) * 34.0, 2.0)));  // the clear wall of water before it breaks
 			}
 			much *= smoothstep(0.01, 0.08, share(c) - 0.38);
-			much = max(much, smoothstep(0.10, 0.02, deep) * 0.46);
+			much = max(much, smoothstep(0.040, 0.006, deep) * 0.46);
 			float torn = smoothstep(1.02 - much, 1.22 - much * 0.75, lace_ + 0.34 * much);
 			float white_ = smoothstep(0.62, 0.95, caps * 0.95 + lace_ * 0.42) * smoothstep(0.05, 0.25, caps) + 0.40 * smoothstep(0.04, 0.5, caps) * smoothstep(0.42, 0.75, lace_);
 			foam = clamp(max(torn, white_ * 0.85) + crest * 0.6, 0.0, 1.0);
@@ -283,9 +289,9 @@ void fragment() {
 		float c1 = texture(noise, c * 0.62 + flow * TIME * 0.16).r - 0.5;  // the sun through the waves, on the bed
 		float c2 = texture(noise, c.yx * 0.57 - flow * TIME * 0.13).r - 0.5;
 		float net = pow(max(1.0 - abs(c1 + c2) * 5.0, 0.0), 3.0);
-		if (still * (1.0 - spring) > 0.01) {
+		if (still * (1.0 - spring) > 0.01 || sea > 0.5) {
 			vec2 q = c + vec2(sin(c.y * 1.1 + TIME * 0.5), sin(c.x * 1.3 - TIME * 0.4)) * 0.10;
-			net = mix(net, 0.75 * texture(sea_foam, q / 7.0 + TIME * 0.004).r + 0.45 * texture(sea_foam, q.yx / 4.6 - TIME * 0.005).r, still * (1.0 - spring));
+			net = mix(net, 0.75 * texture(sea_foam, q / 7.0 + TIME * 0.004).r + 0.45 * texture(sea_foam, q.yx / 4.6 - TIME * 0.005).r, max(still * (1.0 - spring), sea));
 		}
 		col += w3_sun * vec3(0.10, 0.13, 0.10) * net * exp(-thick * mix(3.2, 2.7, still * (1.0 - spring))) * smoothstep(0.02, 0.15, deep) * mix(1.0, mix(pond_light.z, 1.0, spring), still);
 	}
@@ -319,6 +325,7 @@ void fragment() {
 	ALBEDO = vec3(0.0);
 	EMISSION = col;
 	ALPHA = clamp(max(mix(mix(0.10, mix(pond_how.z, 0.34, spring), still * float(open_water)), open_water ? 0.97 : 0.84, thick), max(max(foam * 0.8, mat_), black * 0.90)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
+	ALPHA *= meet;
 	ROUGHNESS = 1.0;
 }
 void light() {

@@ -635,10 +635,10 @@ void fragment() {
 	float film = 0.0;
 	if (above < 0.75 && leaf_is_loose(first)) {  // the beach: dark and firm where the last waves ran
 		float near = smoothstep(0.02, 0.16, textureLod(shoal, (at.xz + origin) / 256.0, 2.0).r);
-		float line = 0.24 + 0.16 * (ragged.r - 0.5) * 2.0;
-		float soak = near * smoothstep(line + 0.05 + 0.10 * surf, line - 0.05 - 0.12 * surf, above);
-		wet = max(wet, soak * (1.0 - 0.35 * surf));
-		alb *= 1.0 - (0.22 - 0.14 * surf) * soak;
+		float line = (0.24 + 0.16 * (ragged.r - 0.5) * 2.0) * (1.0 - 0.58 * surf);
+		float soak = near * smoothstep(line + 0.05 + 0.03 * surf, line - 0.05 - 0.07 * surf, above);  // (firm and dark at the water, dry again three or four steps up)
+		wet = max(wet, soak * (1.0 - 0.15 * surf));
+		alb *= mix(vec3(1.0), mix(vec3(0.78), vec3(0.84, 0.86, 0.90), surf), soak);
 		float wrack = smoothstep(0.075, 0.0, abs(above - line - 0.10 - fine.r * 0.16)) * near;  // what the highest wave left: weed and bits
 		float bits = smoothstep(0.60, 0.72, texture(noise, (at.xz + origin) * 0.9).r * 0.6 + texture(noise, (at.zx + origin.yx) * 2.3).g * 0.4 + 0.08 * wrack);
 		alb = mix(alb, vec3(0.055, 0.045, 0.022), bits * wrack * 0.8);
@@ -648,17 +648,17 @@ void fragment() {
 			vec4 fizz = texture(sea_foam, q.yx / 2.3 + 0.3);
 			float lace = web.r * 0.68 + fizz.r * 0.30 + fizz.g * 0.20;
 			float when = texture(noise, q * 0.013).g * 1.1;
-			float bow = (texture(noise, q * 0.12).r - 0.5) * 0.085 + (texture(noise, q * 0.37 + 0.6).g - 0.5) * 0.022;  // tongues of water, no teeth
+			float bow = (texture(noise, q * 0.12).r - 0.5) * 0.060 + (texture(noise, q * 0.37 + 0.6).g - 0.5) * 0.016;  // tongues of water, no teeth
 			for (float k = 0.0; k < 1.5; k += 1.0) {
 				float beat = TIME * 0.110 + when + k * 0.5;
 				float age = fract(beat);
-				float far = (0.13 + 0.26 * texture(noise, q * 0.040 + floor(beat) * 0.37).g) * smoothstep(0.0, 0.30, age) * (1.0 - smoothstep(0.34, 0.98, age));
+				float far = (0.06 + 0.13 * texture(noise, q * 0.040 + floor(beat) * 0.37).g) * smoothstep(0.0, 0.30, age) * (1.0 - smoothstep(0.34, 0.98, age));
 				float high = above + bow;
-				float in_ = smoothstep(far + 0.003, far - 0.010, high) * near;
+				float in_ = smoothstep(far + 0.002, far - 0.006, high) * near;
 				float behind = max(far - high, 0.0);
-				float much = near * smoothstep(0.02, 0.10, far) * smoothstep(-0.004, 0.004, far - high) * max(exp(-behind * 42.0) * (1.10 - 0.50 * age), exp(-behind * 6.0) * (0.74 - 0.42 * age));
+				float much = near * smoothstep(0.01, 0.05, far) * smoothstep(-0.003, 0.003, far - high) * max(exp(-behind * 80.0) * (1.10 - 0.50 * age), exp(-behind * 13.0) * (0.74 - 0.42 * age));
 				float left = smoothstep(1.02 - much, 1.24 - much * 0.7, lace + 0.30 * much);
-				alb = mix(alb, alb * vec3(0.92, 1.02, 0.90) + vec3(0.010, 0.060, 0.058), in_ * smoothstep(0.0, 0.10, behind) * 0.85);
+				alb = mix(alb, alb * vec3(0.92, 1.02, 0.90) + vec3(0.010, 0.060, 0.058), in_ * smoothstep(0.0, 0.07, behind) * 0.70);
 				wet = max(wet, in_ * 0.55);
 				froth = max(froth, left);
 				film = max(film, in_);

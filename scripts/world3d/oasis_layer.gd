@@ -12,7 +12,7 @@ const CACTI := {"saguaro_a": ["de_cactus_tall", 0.95], "prickly_pear_a": ["de_pr
 	"barrel_orange": ["de_cactus_barrel", 0.7], "barrel_blue": ["de_cactus_barrel", 0.6], "barrel_red": ["de_cactus_barrel", 0.95], "shrub_sage": ["de_agave", 0.5]}
 const LOW: Array[String] = ["de_cactus_barrel", "de_agave", "de_prickly_pear"]  # they hide nobody, so they do not fade before the hero either: this layer draws them itself
 const ROCKS := {"rock_cluster_tan": 0.42, "rock_cluster_red": 0.5, "rock_cluster_ochre": 0.4, "rock_blocks_gold": 0.45, "rock_rubble_mound": 0.38, "rock_eroded": 0.5, "rock_fin_tilt": 0.55, "rock_spire_red": 0.75}
-const RUINS := {"ruin_arch_gate": "de_ruin_gate"}  # the other four kinds of data/desert.json have no model yet
+const RUINS := {"ruin_arch_gate": "de_ruin_gate", "ruin_tower": "de_ruin_tower", "ruin_pyramid": "de_ruin_pyramid", "ruin_colonnade": "de_ruin_colonnade", "ruin_fallen_shrine": "de_ruin_fallen_shrine"}
 const PALMS: Array[String] = ["palm_tall_a", "palm_tall_b", "palm_med", "palm_tall_a", "palm_tall_b", "palm_short"]
 const GREEN := 17.0  # cells from the pool that the green reaches: a screen and more
 const REACH := GREEN + 6.0  # from the outer rim that DesertOases knows: nothing of an oasis is further off

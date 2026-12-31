@@ -2,7 +2,7 @@ class_name StrandLayer
 extends WorldLayer3D
 ## What the sea leaves on its beaches (S5-06): the owner's shells and starfish, kelp in the line of the last tide, bleached trunks further up, crabs, and rocks
 ## with mussels and weed where the breakers run. The rocks stand in the water, where nobody walks. Crabs run to the water when the hero comes near.
-## A sample until the owner has said yes: only with --surf3d=1 (as the breakers of Water3D and Ground3D).
+## --surf3d=0 switches it off (with the breakers of Water3D and Ground3D).
 
 const CELLS := 128
 const PICTURES: Array[String] = ["models_strand"]
@@ -107,6 +107,7 @@ static func foam() -> Material:
 		_ring = ShaderMaterial.new()
 		_ring.shader = preload("res://shaders/world3d/foam_ring.gdshader")
 		_ring.set_shader_parameter("noise", Ground3D._noises()[0])
+		_ring.set_shader_parameter("sea_foam", load(Water3D.SEA % "foam"))
 		_ring.render_priority = 2
 	return _ring
 
@@ -140,9 +141,9 @@ func _cell(c: Vector2i, from: Vector2i, job: Dictionary) -> void:
 	var rich := gen.region_value(c * 2, 11)  # in some places the tide leaves a lot
 	if sea.z == 1.0:
 		if r < clampf((rich - 0.42) * 2.6, 0.05, 0.55):
-			for i in 2 + int(rich * 3.0):  # in a line along the water, laid over one another
+			for i in 2 + int(rich * 3.0):  # in a line where the highest wave turned, laid over one another
 				var on := gen.cell_random(c, 206 + i)
-				_put(job.sets, "co_kelp", c, -to * (0.02 + 0.30 * size + 0.16 * on) + Vector2(-to.y, to.x) * ((i + on) * 0.42 - 0.6), from, atan2(to.x, to.y) + (on - 0.5) * 1.1 + PI * float(i % 2), lerpf(0.36, 0.78, on), false, Vector3(1.35, 0.8, 0.62))
+				_put(job.sets, "co_kelp", c, -to * (1.35 + 0.45 * size + 0.20 * on) + Vector2(-to.y, to.x) * ((i + on) * 0.42 - 0.6), from, atan2(to.x, to.y) + (on - 0.5) * 1.1 + PI * float(i % 2), lerpf(0.36, 0.78, on), false, Vector3(1.35, 0.8, 0.62))
 		elif r > 0.955:
 			_put(job.sets, "co_starfish", c, off * 0.7, from, turn, lerpf(0.8, 1.2, size))
 	if sea.z >= 2.0 and r > 0.972:

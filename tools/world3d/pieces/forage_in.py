@@ -9,18 +9,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 BUILD = os.path.join(ROOT, 'build', 'world3d')
 LIB = os.path.join(ROOT, 'assets', 'world3d', 'library')
-ARRAYS = {'models_wild': ['wild_b', 'wild_c'], 'models_woods': ['woods'], 'models_wayside': ['wayside'], 'models_strand': ['strand', 'shells'], 'models_caravan': ['caravan'], 'models_ruins': ['ruins'], 'models_dock': ['dock', 'boats', 'quay']}
+ARRAYS = {'models_wild': ['wild_b', 'wild_c'], 'models_woods': ['woods'], 'models_wayside': ['wayside'], 'models_strand': ['strand', 'shells'], 'models_caravan': ['caravan'], 'models_ruins': ['ruins', 'ruins_b', 'ruins_c'], 'models_dock': ['dock', 'boats', 'quay']}
 HARBOUR = ('dock', 'boats', 'quay')
 PACKED = {'shells': ['shell_a', 'shell_b', 'starfish']}  # layers made of up to four small tiles
 SIZE = {'nightshade': ('wild_b', .86), 'cattail': ('wild_b', .84), 'morel': ('wild_b', .78), 'skunk_cabbage': ('wild_b', .78), 'desert_truffle': ('wild_c', .80), 'ginseng': ('wild_c', .92), 'blood_moss': ('wild_c', .74), 'silk_cocoon': ('wild_c', .86),
         'fallen_log': ('woods', 1.0), 'old_stump': ('woods', 1.15), 'cut_stump': ('woods', 1.0), 'bough': ('woods', 1.0), 'bramble': ('woods', 1.15),
         'shrine': ('wayside', 1.0), 'milestone': ('wayside', 1.0),
         'driftwood': ('strand', 1.1), 'kelp': ('strand', .80), 'crab': ('strand', .30), 'tide_rocks': ('strand', 1.35), 'cattails': ('strand', 1.0), 'shell_a': ('shells', .26), 'shell_b': ('shells', .24), 'starfish': ('shells', .30),
-        'nomad_tent': ('caravan', 1.0), 'tea_rug': ('caravan', 1.0), 'packs': ('caravan', 1.0), 'palm_lantern': ('caravan', .80), 'cook_fire': ('caravan', 1.0), 'seats': ('caravan', 1.0), 'ruin_gate': ('ruins', 1.0),
+        'nomad_tent': ('caravan', 1.0), 'tea_rug': ('caravan', 1.0), 'packs': ('caravan', 1.0), 'palm_lantern': ('caravan', .80), 'cook_fire': ('caravan', 1.0), 'seats': ('caravan', 1.0), 'ruin_gate': ('ruins', 1.0), 'ruin_tower': ('ruins_b', 1.0), 'ruin_fallen_shrine': ('ruins_b', 1.0), 'ruin_pyramid': ('ruins_c', 1.0), 'ruin_colonnade': ('ruins_c', 1.0),
         'deck_a': ('dock', 1.0), 'deck_b': ('dock', 1.0), 'pier_beam': ('dock', 1.0), 'pier_post': ('dock', 1.0), 'pier_rope': ('dock', 1.0), 'pier_rail': ('dock', 1.0), 'pier_ladder': ('dock', 1.0), 'cog': ('boats', 1.0), 'rowboat': ('boats', 1.0),
         **{i: ('quay', 1.0) for i in ('pier_ramp', 'gate_post', 'gate_beam', 'gate_sign', 'quay_a', 'quay_b', 'quay_corner')}}  # tile, how large
 ARRAY = {t: (a, l) for a, tiles in ARRAYS.items() for l, t in enumerate(tiles)}
-name = lambda i: ('pl_' if SIZE[i][0].startswith('wild') else 'co_' if ARRAY[SIZE[i][0]][0] == 'models_strand' else 'ca_' if SIZE[i][0] == 'caravan' else 'de_' if SIZE[i][0] == 'ruins' else 'ha_' if SIZE[i][0] in HARBOUR else 'wo_') + i
+name = lambda i: ('pl_' if SIZE[i][0].startswith('wild') else 'co_' if ARRAY[SIZE[i][0]][0] == 'models_strand' else 'ca_' if SIZE[i][0] == 'caravan' else 'de_' if SIZE[i][0].startswith('ruins') else 'ha_' if SIZE[i][0] in HARBOUR else 'wo_') + i
 quarter = lambda k: (.5 * (k % 2), .5 * (k // 2))
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)

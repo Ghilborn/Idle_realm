@@ -223,6 +223,7 @@ func ground_follows() -> void:
 		flat.free()
 		var wet := 0
 		var top := 0.0
+		var slope := 0.0
 		for y in range(-20, 21):
 			for x in range(-20, 21):
 				var c := at + Vector2i(x, y)
@@ -230,10 +231,14 @@ func ground_follows() -> void:
 				var got := ground.height_at(place) / high
 				var bare := g.land_level(Vector2(c))
 				top = maxf(top, bare)
-				_check(got <= bare + (1.4 if ground.kind_drawn(c) == GroundBlend.SAND else 0.02) and got > bare - 1.2, "%s: the ground is at %.2f, the land at %.2f" % [c, got, bare])
+				_check(got <= bare + (1.4 if ground.kind_drawn(c) == GroundBlend.SAND else 0.02) and got > bare - (1.37 if g.is_ocean(c) else 1.2), "%s: the ground is at %.2f, the land at %.2f" % [c, got, bare])
 				if ground.kind_drawn(c) == GroundBlend.WATER:
 					wet += 1
+				if Water3D.surf() and range(25).all(func(i: int) -> bool: return ground.kind_drawn(c + Vector2i(i % 5 - 2, i / 5 - 2)) in [GroundBlend.SAND, GroundBlend.WATER]) and absf(g.continent.coast_sdf(c.x, c.y)) < 6.0:
+					slope = maxf(slope, absf(ground.height_at(place + Vector2(1, 0)) / high - got))  # (a beach goes down to the sea in one easy slope)
 				_check(absf(ground.height_at(place + Vector2(1, 0)) / high - got) < 2.4, "a cliff at %s" % c)
+		_check(slope < 0.45, "round %s: a step of %.2f levels on a beach" % [at, slope])
+		print("    steepest beach round %s: %.2f levels a cell" % [at, slope])
 		_check(top > 1.0 if at.x == 56 else wet > 100, "round %s: top %.2f, %d cells of water" % [at, top, wet])
 	ground.free()
 	world.free()

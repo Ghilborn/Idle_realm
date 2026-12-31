@@ -400,6 +400,7 @@ func changed(rect: Rect2i) -> void:
 	_loose.clear()
 	_sandy.clear()
 	_dune_at.clear()
+	_beachy.clear()
 	_built.clear()
 	_ask_anew = true
 	var near := rect.grow(KerbLines.SMOOTH + 3 if kerb != null and kerb.forget(rect) else REACH)
@@ -846,6 +847,7 @@ func _raise(corner: Vector2i, row: int) -> void:
 					_crest_new = true
 		if land_at.is_valid():
 			var dune: Array[float] = [0.0, 0.0, 0.0, 0.0]
+			var any_sea := world != null and Water3D.surf() and world.generator.continent != null and absi(cell.x) < 45000 and world.generator.continent.coast_sdf(cell.x, cell.y) < BEACH + 3.0
 			if _sandy.has(cell):
 				dune = [_dune(cell), _dune(cell + Vector2i(1, 0)), _dune(cell + Vector2i(0, 1)), _dune(cell + Vector2i(1, 1))]
 				dune = [dune[0], (dune[0] + dune[1]) * 0.5, (dune[0] + dune[2]) * 0.5, (dune[0] + dune[1] + dune[2] + dune[3]) * 0.25]
@@ -853,9 +855,74 @@ func _raise(corner: Vector2i, row: int) -> void:
 				var k := HALVES[i]
 				var place := Vector2(cell) + Vector2(k) * 0.5
 				var own_shape := dune[i] - (_dip(place, i, low_cells) if any_low else 0.0)
+				if any_sea:
+					own_shape = _shore(place, dune[i], own_shape)
 				if own_shape != 0.0 and not built.is_empty():
 					own_shape *= _off_buildings(place, built)
 				_high[h + k.y * N * 2 + k.x] += float(land_at.call(place)) + own_shape
+
+
+## A beach goes down into the sea in one long, easy slope and on under the water (owner, 30 December: "a natural, beach slope"): its height in levels from how far the
+## coast is, wherever there is only sand and sea about; at a street, a lawn or a quay the ground keeps the shape it had.
+const BEACH := 10.0  # cells from the grass to the water's edge
+const SHELF := 9.0  # and from there until the sea is deep
+var _beachy := {}  # corner -> _beach_about()
+
+
+func _shore(place: Vector2, dune: float, was: float) -> float:
+	var gen := world.generator
+	var corner := Vector2i(place.floor())
+	var f := place - Vector2(corner)
+	var about := _beach_about(corner)
+	if f.x > 0.0:
+		about = (about + _beach_about(corner + Vector2i.RIGHT)) * 0.5
+	if f.y > 0.0:
+		var next := _beach_about(corner + Vector2i.DOWN)
+		about = (about + (next if f.x == 0.0 else (next + _beach_about(corner + Vector2i.ONE)) * 0.5)) * 0.5
+	if about.x <= 0.0:
+		return was
+	var far := 0.0  # (its small bays rounded: the middle of five places)
+	for o: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.4, -0.5), Vector2(-1.4, -0.5), Vector2(-0.5, 0.4), Vector2(-0.5, -1.4)]:
+		far += clampf(gen.continent.coast_sdf(place.x + o.x, place.y + o.y), -about.y, about.y) * 0.2
+	var level := float(RollingHills.data().water)
+	var h := 0.0
+	if far >= 0.0:
+		far += 0.35 * minf(far * 4.0, 1.0)  # (a narrow tongue of sand does not lie level with the sea)
+		var t := minf(far / BEACH, 1.0)
+		h = -level * pow(1.0 - t, 1.55) + dune * smoothstep(0.15, 0.9, t)
+	else:
+		var t := minf(-far / SHELF, 1.0)
+		h = -level - (1.35 - level) * (1.0 - pow(1.0 - t, 1.35))
+	return lerpf(was, h, smoothstep(0.0, 1.0, about.x))
+
+
+## Round a corner: how much of the ground is beach or sea (0 to 1), and how far off the other of the two is at most, in cells (the continent's own measure
+## of its coast leaps where an islet has been cut off).
+func _beach_about(corner: Vector2i) -> Vector2:
+	if _beachy.has(corner):
+		return _beachy[corner]
+	var gen := world.generator
+	var n := 0
+	for y in range(-2, 2):
+		for x in range(-2, 2):
+			var c := corner + Vector2i(x, y)
+			var kind := int(_kind_at.call(c))
+			n += int(kind == GroundBlend.SAND or kind == GroundBlend.WATER and gen.is_ocean(c))
+	var out := Vector2(clampf((n - 9) / 7.0, 0.0, 1.0), 10.0)
+	if out.x > 0.0:
+		var wet := gen.continent.coast_sdf(corner.x - 0.5, corner.y - 0.5) <= 0.0
+		for far: float in [1.0, 2.0, 4.0, 7.0]:
+			for i in 8:
+				var q := Vector2.from_angle(i * TAU / 8.0) * far
+				if (gen.continent.coast_sdf(corner.x - 0.5 + q.x, corner.y - 0.5 + q.y) <= 0.0) != wet:
+					out.y = far
+					break
+			if out.y < 10.0:
+				break
+	if _beachy.size() > 8192:
+		_beachy.clear()
+	_beachy[corner] = out
+	return out
 
 
 ## A beach has no dunes (owner, 28 December): only low, wide swells, in levels, flat towards the water and the grass. Only drawn: walkers

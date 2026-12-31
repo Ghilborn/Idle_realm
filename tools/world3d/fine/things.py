@@ -363,6 +363,8 @@ import caravan
 THINGS.update(caravan.THINGS)  # a camp at an oasis (caravan.py)
 import ruins
 THINGS.update(ruins.THINGS)  # what the desert has half swallowed (ruins.py)
+import ruins_more
+THINGS.update(ruins_more.THINGS)  # the other four ruins (ruins_more.py)
 import docks
 THINGS.update(docks.things_(THINGS["fishing_boat"]["paint"]))  # the harbour (docks.py)
 import boats

@@ -66,9 +66,14 @@ func setup(the_view: World3DView) -> void:
 		_sheets.append(mi)
 
 
-## Do breakers roll in and run up the beaches? A sample until the owner has said yes: only with --surf3d=1.
+## Do breakers roll in and run up the beaches, and does the sand slope down into the sea? Only in the 3D world; --surf3d=0 switches it off.
+static var _surf := -1
+
+
 static func surf() -> bool:
-	return "--surf3d=1" in OS.get_cmdline_user_args()
+	if _surf < 0:
+		_surf = int(World3DView.wanted() and not "--surf3d=0" in OS.get_cmdline_user_args())
+	return _surf == 1
 
 
 ## Bog water: brown, murky, with duckweed; it hardly moves and gives the lights back.

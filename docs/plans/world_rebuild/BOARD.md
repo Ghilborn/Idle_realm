@@ -281,7 +281,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-093 | Final light: `temple_long` (Temple, long) | S | - | bake-2 | claimed by bake-2 |
 | [ ] | S6-094 | Final light: `timber_corner` (Carpenter, corner) **ready** | S | - | - |  |
 | [ ] | S6-095 | Final light: `timber_hall` (Carpenter, one hall) **ready** | S | - | - |  |
-| [~] | S6-096 | Final light: `trader_corner` (Trader's yard, corner) | S | - | bake-1 | claimed by bake-1 |
+| [~] | S6-096 | Final light: `trader_corner` (Trader's yard, corner) | S | - | bake-1 | Baked by bake-1 in 19 min, light picture 39% in use. Checks fine; not looked at yet |
 | [~] | S6-097 | Final light: `trader_long` (Trader's yard, long store) | S | - | bake-1 | Baked by bake-1 in 18 min, light picture 44% in use. Checks fine; not looked at yet |
 | [ ] | S6-098 | Final light: `villa_corner` (Villa, corner) **ready** | S | - | - |  |
 | [ ] | S6-099 | Final light: `villa_long` (Villa, long) **ready** | S | - | - |  |

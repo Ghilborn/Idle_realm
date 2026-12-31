@@ -272,7 +272,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-084 | Final light: `smithy_long` (Smithy, long) **ready** | S | - | - |  |
 | [ ] | S6-085 | Final light: `smithy_west` (Smithy, corner) **ready** | S | - | - |  |
 | [~] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | claimed by bake-3 |
-| [~] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | claimed by bake-1 |
+| [~] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | Baked by bake-1 in 19 min, light picture 42% in use. The gate also says: FAIL critic  open_night.png contrast 0.54 focus 3.94 split 0.88 empty 0.10 repeat 0.31 a pattern repeats: vary the ground |
 | [ ] | S6-088 | Final light: `star_corner` (Mages' guild, corner) **ready** | S | - | - |  |
 | [ ] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) **ready** | S | - | - |  |
 | [~] | S6-090 | Final light: `store_long` (Storehouse, long) | S | - | bake-2 | Baked by bake-2 in 12 min, light picture 47% in use. Checks fine; not looked at yet |

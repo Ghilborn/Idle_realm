@@ -5070,6 +5070,17 @@
    ]
   ]
  },
+ "S6-087": {
+  "state": "claimed",
+  "by": "bake-1",
+  "since": "2026-12-31 23:40",
+  "log": [
+   [
+    "2026-12-31 23:40",
+    "claimed by bake-1"
+   ]
+  ]
+ },
  "S6-090": {
   "state": "claimed",
   "by": "bake-2",

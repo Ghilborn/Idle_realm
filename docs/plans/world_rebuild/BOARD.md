@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**167 of 256 done.** Of the other 89, 15 have a part that the owner approved and that is on GitHub (`+`), and 74 have no such mark (a guess: 33 hours). Claimed now: 25. Waiting for the owner: 0. Blocked or set aside: 7.
+**167 of 256 done.** Of the other 89, 15 have a part that the owner approved and that is on GitHub (`+`), and 74 have no such mark (a guess: 33 hours). Claimed now: 26. Waiting for the owner: 0. Blocked or set aside: 7.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -276,7 +276,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-088 | Final light: `star_corner` (Mages' guild, corner) **ready** | S | - | - |  |
 | [ ] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) **ready** | S | - | - |  |
 | [ ] | S6-090 | Final light: `store_long` (Storehouse, long) **ready** | S | - | - |  |
-| [ ] | S6-091 | Final light: `store_tee` (Storehouse, T-shaped) **ready** | S | - | - |  |
+| [~] | S6-091 | Final light: `store_tee` (Storehouse, T-shaped) | S | - | bake-2 | claimed by bake-2 |
 | [ ] | S6-092 | Final light: `temple_corner` (Temple, corner) **ready** | S | - | - |  |
 | [ ] | S6-093 | Final light: `temple_long` (Temple, long) **ready** | S | - | - |  |
 | [ ] | S6-094 | Final light: `timber_corner` (Carpenter, corner) **ready** | S | - | - |  |

@@ -4824,5 +4824,16 @@
     "claimed by bake-1"
    ]
   ]
+ },
+ "S6-064": {
+  "state": "claimed",
+  "by": "buildings",
+  "since": "2026-12-31 15:21",
+  "log": [
+   [
+    "2026-12-31 15:21",
+    "claimed by buildings"
+   ]
+  ]
  }
 }

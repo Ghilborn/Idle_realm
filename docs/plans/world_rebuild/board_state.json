@@ -4725,7 +4725,7 @@
   ]
  },
  "S6-057": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-1",
   "since": "2026-12-31 21:46",
   "log": [
@@ -4736,6 +4736,10 @@
    [
     "2026-12-31 22:10",
     "Baked by bake-1 in 24 min, light picture 36% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 22:15",
+    "done, commit 3b1ced49: light picture 36% in use, 24 min; gate and 14 building tests passed. Looked: Rooms, stairs, furniture and light as in the approved pictures; by day dark windows, at night warm rooms and a dark outside, no patches or lines. The critic's line about warm against cool on the castle is only its night score; it looks right. Things of models_fine (laundry, wheelbarrow) show a wrong"
    ]
   ]
  },

@@ -225,7 +225,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-037 | Final light: `tavern_gable` (Gable tavern) | S | - | buildings | done, commit fc12b7a4: light picture 31/33% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-038 | Final light: `tavern_garden` (Garden tavern) | S | - | buildings2 | done, commit 940e988c: light picture 34/34% in use; pictures of the game looked at by day and night; gate as a |
 | [x] | S6-039 | Final light: `villa_terrace` (Terrace villa) | S | - | buildings | done, commit 940e988c: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; |
-| [x] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | buildings | done, commit 4855b6c6: light picture 40/41% in use, 31 min; gate and 14 building tests passed. Looked: as appr |
+| [x] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | buildings | done, commit 51d944f4: All 10 light files checked on GitHub. Light picture 40/41% in use, 31 min; gate and 14  |
 | [~] | S6-041 | Final light: `barn_porch` (barn porch) | S | - | buildings | claimed by buildings |
 | [ ] | S6-042 | Final light: `stables_yard` (Stables) **ready** | S | - | - |  |
 | [ ] | S6-043 | Final light: `castle_court` (Castle, court) **ready** | S | - | - |  |

@@ -4416,7 +4416,7 @@
  "S6-040": {
   "state": "done",
   "by": "buildings",
-  "since": "2026-12-31 12:47",
+  "since": "2026-12-31 13:02",
   "log": [
    [
     "2026-12-31 12:47",
@@ -4433,6 +4433,18 @@
    [
     "2026-12-31 13:00",
     "done, commit 4855b6c6: light picture 40/41% in use, 31 min; gate and 14 building tests passed. Looked: as approved; one bright dot of a few pixels at the opened front corner"
+   ],
+   [
+    "2026-12-31 13:02",
+    "sent back: The commit named was the wrong one: its files had been left out by the tool on Windows (mended)"
+   ],
+   [
+    "2026-12-31 13:02",
+    "claimed by buildings"
+   ],
+   [
+    "2026-12-31 13:03",
+    "done, commit 51d944f4: All 10 light files checked on GitHub. Light picture 40/41% in use, 31 min; gate and 14 building tests passed. Looked: as approved; one bright dot of a few pixels at the opened front corner"
    ]
   ]
  },

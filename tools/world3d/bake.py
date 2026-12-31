@@ -71,7 +71,9 @@ def run(cmd, log, limit, env=None):
 
 
 def git(*a, data=None, env=None, ok=False):
-    r = subprocess.run(['git', *a], cwd=ROOT, input=data, capture_output=True, text=True, encoding='utf-8', env=dict(os.environ, **(env or {})))
+    # (bytes, not text: on Windows text gets its line ends changed, and git then leaves out every file named to it, without an error)
+    r = subprocess.run(['git', *a], cwd=ROOT, input=None if data is None else data.encode(), capture_output=True, env=dict(os.environ, **(env or {})))
+    r.stdout, r.stderr = r.stdout.decode('utf-8', 'replace').replace('\r\n', '\n'), r.stderr.decode('utf-8', 'replace')
     if r.returncode and not ok:
         sys.exit('git %s: %s' % (a[0], r.stderr.strip()[-500:]))
     return r if ok else r.stdout.strip()
@@ -328,11 +330,16 @@ def publish(names, words):
             for f in (index, index + '.lock'):
                 if os.path.exists(f):
                     os.remove(f)
+        if at(tree) != blob:
+            sys.exit('git left files out, nothing is pushed: ' + ', '.join(n for n in names if at(tree).get(n) != blob[n]))
         if tree == git('rev-parse', tip + '^{tree}'):
             return git('rev-parse', '--short', tip)  # (it is there already)
         new = git('commit-tree', tree, '-p', tip, '-m', words + ('\n\n' + trailer if trailer else ''))
         r = git('push', '-q', 'origin', new + ':refs/heads/world3d', ok=True)
         if r.returncode == 0:
+            git('fetch', '-q', 'origin', 'world3d')
+            if {n: at('FETCH_HEAD').get(n) for n in names} != blob:
+                sys.exit('pushed, but GitHub does not show the same files; look at git log origin/world3d before you mark anything done')
             git('add', '--', *names)
             git('commit', '-q', '-m', words + ' (here)', '--', *names, ok=True)  # (the same files in your own branch, so that the next update finds nothing to settle)
             return git('rev-parse', '--short', new)

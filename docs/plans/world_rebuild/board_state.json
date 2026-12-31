@@ -4431,5 +4431,16 @@
     "Merged tree, tests of the 3D world: 66 passed before they were stopped on the owner's word. 2 failed: the kit tavern opens like a set (known), and homes show who lives in them (world 9 has 5 kinds of household; most homes are the finished lane_house now). For the coordinator, not for bakers"
    ]
   ]
+ },
+ "S6-041": {
+  "state": "claimed",
+  "by": "buildings",
+  "since": "2026-12-31 13:00",
+  "log": [
+   [
+    "2026-12-31 13:00",
+    "claimed by buildings"
+   ]
+  ]
  }
 }

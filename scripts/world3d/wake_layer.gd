@@ -4,7 +4,7 @@ extends WorldLayer3D
 ## push up a wave before them and leave a wake that opens behind him, the longer the faster he goes; each step splashes, froth trails off and thins; in
 ## a river all of it drifts away with the current, and where he stands in one the water piles up against him; in still water it calms down. The water really moves:
 ## a small field of waves round him (wake_sim.gdshader) that the sheets of water read (wake.gdshaderinc, RiverLayer, Water3D). It costs two passes over a
-## small picture, and nothing while nobody is in the water. A sample: only with --wake=1.
+## small picture, and nothing while nobody is in the water. --wake=0 brings the rings back.
 
 const SIDE := 208  # texels of the field to a side
 const TEXEL := 0.0625  # units
@@ -43,7 +43,7 @@ var _flows := Vector2.ZERO
 
 static func wanted() -> bool:
 	if on < 0:
-		on = int(World3DView.wanted() and "--wake=1" in OS.get_cmdline_user_args())
+		on = int(World3DView.wanted() and not "--wake=0" in OS.get_cmdline_user_args())
 	return on == 1
 
 

@@ -61,7 +61,7 @@ func stuff() -> ShaderMaterial:
 		_stuff.set_shader_parameter("sea_waves", load(Water3D.SEA % "waves"))
 		_stuff.set_shader_parameter("sea_foam", load(Water3D.SEA % "foam"))
 		_stuff.render_priority = 1
-		_stuff.set_shader_parameter("running", float("--current=1" in OS.get_cmdline_user_args()))  # (a sample)
+		_stuff.set_shader_parameter("running", float(not "--current=0" in OS.get_cmdline_user_args()))
 	return _stuff
 
 

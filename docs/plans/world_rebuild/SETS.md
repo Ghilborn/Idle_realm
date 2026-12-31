@@ -222,3 +222,9 @@ Pictures: `buildings/<set>.jpg`.
 | `store_wares` | general_store, shop | 12 x 9 | 2 | Goods along the walls, three larger tables in one row facing the same way, a counter open at one end. Two bedrooms upstairs. |
 | `cloth_gable` | tailor | 11 x 9 | 2 | Tables of real clothes, dresses on stands, a mirror and folding screen, and a loom room with a spinning wheel. |
 | `warehouse_hoist` | warehouse | 13 x 11 | 1 | Goods sorted along the walls, the middle free for the cart, and a clerk's room. |
+| `brew_gable` | alchemist | 11 x 10 | 2 | Cauldron and benches along the walls, a table of potions, herb beds outside. A drying loft and a bedroom upstairs. |
+| `fish_hatch` | fishmonger | 11 x 9 | 1 | A hatch open to the street, fish on ice, smoked fish on rails, and a cleaning station under them. |
+| `lane_house` | house | 10 x 9 | 2 | Living room with hearth, a kitchen in its own room, and two bedrooms with doors upstairs. |
+| `dance_hall` | brothel | 13 x 11 | 2 | A den for shady business: two gambling tables with cards and coins, a corner with water pipes and cushions under red hangings, a long bar with stools, and a small stage. No dancers. Three private rooms upstairs. |
+| `heal_house` | hospital | 14 x 11 | 2 | A ward with screens between the beds and a free middle. Apothecary and healer's office in their own rooms, two quiet rooms upstairs, herb beds outside. |
+| `quill_house` | scribe | 10 x 9 | 2 | Writing room and library downstairs, a bedroom and a reading room under the roof. |

@@ -161,7 +161,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('dance_hall', W, D, 2, seed=113, storey=2.6, height=8.2, types=['brothel'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [2.45, 2.0, 4.95], [6.0, .8, 4.8]
     g = House(S, W, D, north=2.5, ZB=7, wing=(0, 8), roof='slate', tint=(1.10, .74, .86), wall='lime', lime=M.plaster.tinted(1.95, 1.12, 1.02), gable='framed', pitch=1.04, back=4.75, door=(3.5, 'wing'), shutter=(.52, .20, .24))
     g.wall('x', 9, 0, 6, 4, look='panel', tint=(.74, .46, .46))

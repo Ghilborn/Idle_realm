@@ -175,7 +175,7 @@ def outside_(S, g):
 
 def make(plan, preview):
     S = Set('fish_hatch', W, D, 1, seed=57, storey=2.6, height=7.0, types=['fishmonger'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [7.6, 1.9, 4.4], [6.2, .8, 4.6]
     g = House(S, W, D, north=1.5, ZB=6, wing=(4, 11), roof='shingle', tint=(.78, .80, .82), wall='board', wood=BLUE, gable='boards', pitch=.98, door=(5.5, 'wing'), shutter=(.90, .88, .80))
     g.wall('x', 4, 0, 5, 3, look='panel', tint=(.94, 1.0, 1.0))

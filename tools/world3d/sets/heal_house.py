@@ -107,7 +107,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('heal_house', W, D, 2, seed=103, storey=2.6, height=8.0, types=['hospital'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'] = 9, True
+    S.info['since'], S.info['waits'], S.skins = 9, False, {'plaster': {}}
     S.focal, S.view = [4.6, 1.9, 4.0], [7.0, .8, 4.6]
     g = House(S, W, D, north=2.5, ZB=7, wing=(4, 10), roof='tile', tint=(1.12, .92, .78), wall='lime', lime=M.plaster.tinted(2.1, 2.05, 1.9), gable='framed', pitch=1.06, back=4.75, door=(6.5, 'wing'), shutter=(.40, .62, .56))
     g.wall('x', 9, 0, 6, 3, tint=(1.02, 1.0, .92)), g.wall('z', 6, 4, 9, 6, tint=(1.02, 1.0, .92))

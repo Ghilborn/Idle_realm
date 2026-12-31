@@ -16,7 +16,7 @@ from setkit.models import place
 
 ROOM = {  # id: turn (its front to the south)
     'fireplace': 0, 'table_gambling': 0, 'shelf_bottles': 0, 'shelf_herbs': 0, 'shelf_plain': 0, 'st_alchemist': 0, 'st_cauldron': 0, 'st_cooking_pot': 0, 'st_enchanter': 0,
-    'st_fletcher': 0, 'st_loom': 0, 'st_scribe': 0, 'st_spinning': 0, 'training_dummy': 0, 'archery_target': 0, 'chest': 0, 'floor_light': 0, 'skull_mounted': 0,
+    'st_fletcher': 0, 'st_workbench': 0, 'st_oven': 0, 'st_quern': 0, 'st_tanning_rack': 0, 'st_cutting_table': 0, 'st_loom': 0, 'st_scribe': 0, 'st_spinning': 0, 'training_dummy': 0, 'archery_target': 0, 'chest': 0, 'floor_light': 0, 'skull_mounted': 0,
     'portrait_man': 0, 'portrait_woman': 0, 'shield_swords': 0, 'clock': 0, 'lantern_wall': 0, 'shackles': 0, 'tapestry': 0, 'torch_wall': 0}
 FINE = ('barrow', 'bench', 'brazier', 'broom', 'bucket', 'chest_shut', 'chest_open', 'crates', 'ladder', 'log_stack', 'one_sack', 'ore_heap', 'sacks', 'tub', 'laundry')
 OUT = ('hay_bale', 'rope_bundle', 'wood_pile', 'net_pile', 'trough_water', 'trough_feed')

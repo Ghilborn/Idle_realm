@@ -41,7 +41,7 @@ def shop(S):
 def store(S):
     """Behind the laboratory: what the garden gives, drying, and what is ready to be sold."""
     with part('in_furniture'):
-        own(S, 'home_workbench', 5.25, .82, 'S', scale=.95), S.north is None and f.barrel(S, (3, 0), at=(3.45, .78), s=.95), own(S, 'fine_sacks', .88, 3.75, 'E', scale=1.0), own(S, 'home_barrel_grain', .78, 5.65, 'E', scale=1.0), own(S, 'fine_crates', 5.7, 5.75, 'W', scale=.86)
+        own(S, 'st_workbench', 5.25, .82, 'S', scale=.95), S.north is None and f.barrel(S, (3, 0), at=(3.45, .78), s=.95), own(S, 'fine_sacks', .88, 3.75, 'E', scale=1.0), own(S, 'home_barrel_grain', .78, 5.65, 'E', scale=1.0), own(S, 'fine_crates', 5.7, 5.75, 'W', scale=.86)
         z = 5.2
         for x in (2.05, 4.35):
             beam((x, 0, z), (x, 1.72, z), .07, .07, OAK, sag=0), beam((x, .04, z - .28), (x, .04, z + .28), .07, .07, OAK, sag=0)

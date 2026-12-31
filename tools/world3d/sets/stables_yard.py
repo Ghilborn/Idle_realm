@@ -177,7 +177,7 @@ def tack(S):
         place('home_wardrobe', F + .40, 0, 2.55, 'E', scale=.88)
         S.piece('wardrobe', (0, 2), (1, 1), 'E')
         f.chest(S, (3, 3), 'W', off=(.14, -.10))
-        place('home_workbench', F + .55, 0, 4.32, 'E', scale=.80)
+        place('st_workbench', F + .55, 0, 4.32, 'E', scale=.80)
         S.piece('table', (0, 4), (1, 1), 'E')
         f.stool(S, (1, 4), off=(.12, .05))
         place('home_key_board', 2.55, .30, F + .52, 'S', scale=.95)

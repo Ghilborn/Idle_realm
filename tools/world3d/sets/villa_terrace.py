@@ -1169,9 +1169,9 @@ def kitchen(S):
         S.piece('stool', (11, 5), (1, 1), 'N', 'seat', at=(11.30, 5.22))
         cupboard(S)
         # (the owner, 30 December: an oven in the terrace villa)
-        craft.station_oven(S, 9.72, 3.42, 'E', scale=.84, stone=M.sandstone.tinted(1.30, 1.28, 1.20), cell=(9, 3), size=(1, 1), use=(10, 3), power=.5), craft.station_quern(S, 12.28, 2.62, 'W')
+        craft.station_oven(S, 9.72, 3.42, 'E', scale=.84, cell=(9, 3), size=(1, 1), use=(10, 3), power=.5), craft.station_quern(S, 12.28, 2.62, 'W')
         # the iron kettle of the owner's cooking place, off the fire
-        own('st_cooking_pot', 11.55, .05, 1.36, 20, None, .78, only=lambda p: .24 < p[1] < .78 and math.hypot(p[0] - .02, p[2]) < .36 and not (p[1] < .32 and math.hypot(p[0], p[2]) > .2), mid=(.02, .24, 0))
+        own('st_cooking_pot', 11.55, .05, 1.36, 20, None, .78, only=lambda p: .29 < p[1] < .95 and math.hypot(p[0], p[2]) < .37 and not (p[1] > .72 and abs(p[2]) > .10), mid=(0, .30, 0))
     with part('in_walls'):
         stone_flue()
     with part('in_props'):

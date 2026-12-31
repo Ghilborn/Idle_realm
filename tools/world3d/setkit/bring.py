@@ -138,12 +138,12 @@ def mirrored(make):
 TAGS = {'home_hutch': 'shelf', 'sn_shelf_jars': 'shelf', 'sn_shelf_cloth': 'shelf', 'sn_shelf_ropes': 'shelf', 'sn_seeds': 'shelf', 'home_wine_rack': 'shelf', 'fine_chest_shut': 'chest', 'fine_chest_open': 'chest',
         'home_jewel_case': 'strongbox', 'home_cask_rack': 'keg', 'home_barrel_flour': 'barrel', 'home_barrel_grain': 'barrel', 'fine_crates': 'crate', 'fine_sacks': 'sack', 'fine_one_sack': 'sack',
         'arms_figure': 'armour_stand', 'home_suit_plate': 'armour_stand', 'home_suit_steel': 'armour_stand', 'home_suit_leather': 'armour_stand', 'sn_blades': 'weapon_rack', 'archery_target': 'target',
-        'sn_quench': 'quench_trough', 'st_alchemist': 'alchemist_table', 'st_enchanter': 'enchanter_table', 'st_scribe': 'scribe_table', 'st_fletcher': 'fletching_bench', 'home_four_poster': 'bed_frame',
+        'sn_quench': 'quench_trough', 'st_quench': 'quench_trough', 'st_alchemist': 'alchemist_table', 'st_enchanter': 'enchanter_table', 'st_scribe': 'scribe_table', 'st_fletcher': 'fletching_bench', 'home_four_poster': 'bed_frame',
         'home_dining_bench': 'bench', 'fine_bench': 'pew', 'home_armchair': 'chair', 'sn_counter_2': 'counter', 'sn_goods_2': 'counter', 'home_saddle': 'saddle_rack', 'home_coal_bin': 'ore_bin',
         'home_cell_grille': 'cell_bars', 'home_cell_gate': 'cell_gate', 'floor_light': 'candle_stand', 'out_hay_bale': 'hay', 'out_hay_stack': 'hay', 'home_plank_stack': 'timber_stack', 'fine_boat': 'boat'}
 CRAFT = {'forge': 'smithing', 'anvil': 'smithing', 'smelter': 'smelting', 'loom': 'tailoring', 'spinning_wheel': 'tailoring', 'fletching_bench': 'bowcraft', 'alchemist_table': 'alchemy', 'scribe_table': 'inscription',
          'enchanter_table': 'enchanting'}
-TAGS.update({'sn_forge': 'forge', 'sn_anvil': 'anvil', 'sn_smelter': 'smelter', 'st_loom': 'loom', 'st_spinning': 'spinning_wheel'})
+TAGS.update({'sn_forge': 'forge', 'sn_anvil': 'anvil', 'st_anvil': 'anvil', 'sn_smelter': 'smelter', 'st_loom': 'loom', 'st_spinning': 'spinning_wheel'})
 
 
 def own(S, i, x, z, way='S', tag=None, h=0.0, floor=0, scale=1.0, tint=None, wear=None, plan=True, role='', use=None, craft=None, seat=None):
@@ -174,7 +174,7 @@ def own(S, i, x, z, way='S', tag=None, h=0.0, floor=0, scale=1.0, tint=None, wea
             z0, z1 = (z0, z1 - 1) if z1 > z0 else (z0 - 1, z1 - 1)
         z0, x0 = max(z0, 0), max(x0, 0)
         z1, x1 = max(z1, z0), max(x1, x0)
-    tag = tag or TAGS.get(i) or ('table' if 'table' in i or i in ('home_desk', 'home_workbench', 'home_sideboard', 'arms_swords', 'arms_armour') else i.split('_', 1)[-1] if i.split('_')[0] in ('home', 'fine', 'sn', 'st', 'out', 'arms', 'fa', 'cr') else i)
+    tag = tag or TAGS.get(i) or ('table' if 'table' in i or i in ('home_desk', 'st_workbench', 'home_sideboard', 'arms_swords', 'arms_armour') else i.split('_', 1)[-1] if i.split('_')[0] in ('home', 'fine', 'sn', 'st', 'out', 'arms', 'fa', 'cr') else i)
     side = 'SENW'[int((turn + 45) // 90) % 4]
     if tag in CRAFT:
         role, craft = role or 'workstation', craft or CRAFT[tag]

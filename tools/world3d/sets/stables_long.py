@@ -38,7 +38,7 @@ def tack(S):
         S.piece('saddle_rack', (1, 0), (3, 1), 'S')
         f.chest(S, (4, 0), 'S', 0, 0, (.10, .22)) if S.north is None else f.chest(S, (3, 3), 'N', 0, 0, (.1, .0))
         own(S, 'home_wardrobe', F + .40, 1.75, 'E', scale=.88, tag='wardrobe')
-        own(S, 'home_workbench', F + .55, 3.42, 'E', scale=.80, tag='table'), f.stool(S, (1, 3), off=(.20, .0))
+        own(S, 'st_workbench', F + .55, 3.42, 'E', scale=.80, tag='table'), f.stool(S, (1, 3), off=(.20, .0))
         place('home_key_board', 1.95, .42, F + .52, 'S', scale=.95), place('home_coat_hooks', F + .52, .35, 2.55, 'E', scale=.9)
     with part('in_props'):
         for i, t in enumerate((.7, 1.0, .85)):                                                # halters on pegs

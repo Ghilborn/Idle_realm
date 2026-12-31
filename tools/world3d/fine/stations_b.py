@@ -106,10 +106,10 @@ def sheet(p, w, d, turn, tone=PAPER, draw=None, lift=.006, lows=True):
             low(np.array([(-w / 2, -d / 2, .004), (w / 2, -d / 2, .004), (w / 2, d / 2, .012), (-w / 2, d / 2, .004)]), [[0, 1, 2, 3]])
 
 
-def quill(p, way, L=.22, col=(.62, .58, .50, 1), wide=.042):
+def quill(p, way, L=.22, col=(.62, .58, .50, 1), wide=.042, tip=None, lows=True):
     """A goose feather, cut for writing."""
     d = unit(V(*way))
-    a = unit(np.cross(d, V(.2, -1, .1)))
+    a = unit(np.cross(d, V(.2, -1, .1))) if abs(d[2]) > .1 else unit(np.cross((0, 0, 1.), d))  # (one that lies curls up, not into the board)
     q = V(*p)
     B(q, q + d * L * .45, .006, .005, kind='bone', make_low=False)
     n, m = 60, 24
@@ -119,13 +119,14 @@ def quill(p, way, L=.22, col=(.62, .58, .50, 1), wide=.042):
     path = lambda t: q + d * (L * (.22 + .78 * t))[:, None] + b * (.10 * L * t ** 2)[:, None]
     v = path(t) + a * (w * half)[:, None] + b * (.006 * np.abs(w) + .0010 * np.sin(t * 160 + np.abs(w) * 9))[:, None]
     f = grid(n, m)
-    c = mixc(np.exp(-(w / .10) ** 2), mixc(soft(t, .5, 1.0) * .5, col, tuple(np.array(col[:3]) * .35) + (1,)), (.66, .60, .46, 1))
+    c = mixc(np.exp(-(w / .10) ** 2), mixc(soft(t, .5, 1.0) * (.5 if tip is None else .9), col, tuple(np.array(col[:3]) * .35) + (1,) if tip is None else tip), (.66, .60, .46, 1))
     face('gown', v, f, b, c), face('gown', v - b * .002, f, -b, c)
     k = np.linspace(0, 1, 4)
     h = wide / 2 * np.array([.35, 1, .9, .12])
     lv = np.concatenate([path(k) - a * h[:, None], path(k) + a * h[:, None]])
     g = [[i, i + 1, i + 5, i + 4] for i in range(3)]
-    low(lv, g), low(lv, [e[::-1] for e in g])
+    if lows:
+        low(lv, g), low(lv, [e[::-1] for e in g])
 
 
 def inkwell(x, y, z, col=(.10, .14, .20, 1)):
@@ -635,12 +636,17 @@ def workbench():
         B((-.62 + rnd(.04), y, q + .020), (.52 + rnd(.06), y + rnd(.02), q + .020), .17, .034, up=(0, 0, 1), kind=('plank_a', 'plank_b')[i % 2], tone=rnd(.4))
 
 
-def feather(p, way, L, col, wide=.05):
-    quill(p, way, L, col, wide)
+HUES = [(.62, .020, .016, 1), (.80, .17, .012, 1), (.82, .50, .030, 1), (.085, .40, .045, 1), (.012, .38, .42, 1), (.020, .095, .60, 1), (.25, .035, .48, 1), (.62, .030, .26, 1)]  # scarlet, orange, yellow, green, turquoise, blue, violet, rose
+
+
+def feather(p, way, L, i, wide=.060, **k):
+    """A dyed feather, its tip in the next colour or nearly black."""
+    c = HUES[i % 8]
+    quill(p, way, L, c, wide, tip=[None, HUES[(i + 1) % 8], None, HUES[(i + 4) % 8]][(i * 3 + int(L * 1000)) % 4], **k)
 
 
 def fletcher():
-    """The bowyer's and fletcher's bench: a recurve bow half shaped in its clamps, a rack of finished arrows, bowls of feathers in three colours, a glue pot on a small brazier, shafts in a bundle, four drawers, bows' staves and a quiver below."""
+    """The bowyer's and fletcher's bench: a recurve bow half shaped in its clamps, a rack of finished arrows, bowls of feathers in every colour, a glue pot on a small brazier, shafts in a bundle, four drawers, bows' staves and a quiver below."""
     w, d, h = 1.88, .84, .80
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -677,26 +683,48 @@ def fletcher():
     for i in range(9):
         a = (-.765 + i * .061, .30 + .032 * (i % 2))
         lean = rnd(.012)
-        c = ((.42, .035, .025, 1), (.58, .52, .42, 1), (.10, .16, .30, 1))[i % 3]
+        c = HUES[(0, 2, 4, 1, 5, 3, 7, 2, 6)[i]]
         rod([(a[0], a[1], z + .02), (a[0] + lean, a[1], z + .275)], .0068, 'pale_wood', sides=3)
         o = V(a[0] + lean, a[1], z + .19)
         for q in (0, TAU / 3, 2 * TAU / 3):
             e = V(math.cos(q + .5), math.sin(q + .5), 0)
             n = 14
             T, W_ = np.repeat(np.linspace(0, 1, n), 5), np.tile(np.linspace(0, 1, 5), n)
-            v = o + V(0, 0, 1) * (T * .085)[:, None] + e * (.005 + W_ * .028 * np.sin(np.clip(T * .75 + .2, 0, 1) * math.pi) ** .8)[:, None]
+            v = o + V(0, 0, 1) * (T * .095)[:, None] + e * (.005 + W_ * .034 * np.sin(np.clip(T * .75 + .2, 0, 1) * math.pi) ** .8)[:, None]
             g = grid(n, 5)
             face('gown', v, g, np.cross(V(0, 0, 1), e), c), face('gown', v + .0006 * np.cross(e, V(0, 0, 1)), g, np.cross(e, V(0, 0, 1)), c)
             if q < 4:
-                lv = V(*o) + np.array([(0, 0, 0), (0, 0, .085)]) @ np.eye(3)
-                a4 = np.array([lv[0], lv[1], lv[1] + e * .022, lv[0] + e * .032])
+                lv = V(*o) + np.array([(0, 0, 0), (0, 0, .095)]) @ np.eye(3)
+                a4 = np.array([lv[0], lv[1], lv[1] + e * .028, lv[0] + e * .038])
                 low(a4, [[0, 1, 2, 3]]), low(a4, [[3, 2, 1, 0]])
-    # bowls of feathers
-    for x, y, cs in ((.30, .27, ((.44, .035, .025, 1), (.50, .16, .03, 1))), (.62, .25, ((.60, .54, .44, 1), (.20, .15, .10, 1)))):
-        turned_([(.06, z), (.075, z + .010), (.115, z + .055), (.122, z + .072), (.112, z + .072), (.070, z + .024), (0, z + .020)], 'maple', (rnd(.2), .05, 0, .6), 10, center=(x, y), dense=.0045, lo_rows=[1, 2, 3, 4, 6])
+    # feathers: two bowls heaped with them, warm and cold, tall plumes in a jar, a tray sorted by colour
+    for x, y, r_, hs in ((.10, .275, 1.0, (0, 1, 2, 7)), (.46, .265, 1.08, (4, 5, 3, 6))):
+        turned_([(.06 * r_, z), (.075 * r_, z + .010), (.115 * r_, z + .055), (.122 * r_, z + .072), (.112 * r_, z + .072), (.070 * r_, z + .040), (0, z + .040)], 'maple', (rnd(.2), .05, 0, .6), 10, center=(x, y), dense=.0045, lo_rows=[1, 2, 3, 4, 6])
+        for i in range(11):
+            a = i * 2.4
+            q = .25 if i > 7 else .95
+            feather((x + .030 * math.cos(a), y + .030 * math.sin(a), z + .042), (math.cos(a) * q, math.sin(a) * q, .62 + rnd(.18)), .165 + rnd(.02), hs[i % 4], .062)
+    c = (.80, .29)
+    turned_([(.050, z), (.066, z + .018), (.070, z + .060), (.050, z + .100), (.056, z + .118), (.046, z + .118), (0, z + .095)], 'glaze', (.035, .13, .16, 1), 9, center=c, dense=.004, lo_rows=[0, 1, 2, 3, 4, 5, 6])
+    for i in range(8):
+        a = i * 2.4 + .4
+        feather((c[0] + .018 * math.cos(a), c[1] + .018 * math.sin(a), z + .085), (math.cos(a) * .42, math.sin(a) * .42, 1), .225 - .012 * (i % 3), (4, 0, 2, 5, 7, 3, 1, 6)[i], .066)
+    x0, x1, y0, y1 = -.86, -.44, -.150, .130
+    with dense():
+        for i in range(7):
+            x = x0 + (x1 - x0) * i / 6
+            P((x, y0, z + .025), (x, y1, z + .025), .046, .010, up=(1, 0, 0), kind='oak')
+        for y in (y0, y1):
+            P((x0 - .005, y, z + .027), (x1 + .005, y, z + .027), .052, .012, up=(0, 1, 0), kind='oak')
         for i in range(6):
-            a = i * TAU / 6 + rnd(.3)
-            feather((x + .02 * math.cos(a), y + .02 * math.sin(a), z + .035), (math.cos(a) * .8, math.sin(a) * .8, .75 + rnd(.2)), .165, cs[i % 2], .050)
+            for j in range(9):
+                x = x0 + (x1 - x0) * (i + .5) / 6
+                feather((x + rnd(.010), y0 + .015 + rnd(.012), z + .010 + .0035 * j), (rnd(.10), 1, .02), .235, i, .046, lows=False)
+    e = .007
+    box((x0 - e, y0 - e, z), (x1 + e, y1 + e, z + .052), 'tu')
+    quad((x0, y0, z + .040), (x1, y0, z + .040), (x1, y1, z + .040), (x0, y1, z + .040))
+    for p, q in (((x0 - e, y0 - e), (x1 + e, y0 + e)), ((x0 - e, y1 - e), (x1 + e, y1 + e)), ((x0 - e, y0), (x0 + e, y1)), ((x1 - e, y0), (x1 + e, y1))):
+        quad((p[0], p[1], z + .052), (q[0], p[1], z + .052), (q[0], q[1], z + .052), (p[0], q[1], z + .052))
     # glue pot over coals
     c = (.76, -.14)
     turned_([(.055, z), (.060, z + .012), (.034, z + .022), (.036, z + .040), (.072, z + .062), (.076, z + .078), (.064, z + .078), (0, z + .066)], 'wrought', (0, .4, 0, .8), 9, center=c, dense=.004, lo_rows=[1, 2, 4, 5, 7])
@@ -713,13 +741,27 @@ def fletcher():
             P((x - .012, -.284, z + .016), (x + .012, -.284, z + .016), .094, .040, up=(0, 0, 1), kind='twine', chips=0, split=0)
     with at((.10, -.28, z), rot('z', -68)):
         B((0, 0, .010), (0, .15, .010), .026, .005, up=(0, 0, 1), **{**STEEL, 'shape': lambda t: np.clip((1 - t) * 3 + .05, 0, 1)}), B((0, -.11, .011), (0, 0, .011), .022, .020, up=(0, 0, 1), kind='horned', r=.008)
-    for x, y, a, c_ in ((.36, -.24, 20, (.44, .035, .025, 1)), (.44, -.30, -35, (.60, .54, .44, 1)), (-.10, -.18, 70, (.10, .16, .30, 1))):
-        feather((x, y, z + .008), (math.cos(math.radians(a)), math.sin(math.radians(a)), .02), .16, c_, .044)
-    shavings((.20, -.12), .26, 22, z, size=.015), shavings((.15, -.55), .10, 0, 0)
+    with dense():  # finished arrows in a row, and feathers dropped on the board: painted
+        for i in range(6):
+            y = -.365 + i * .031
+            p, q = V(.24 + rnd(.012), y, z + .008), V(.70 + rnd(.012), y + rnd(.006), z + .008)
+            rod([p, q], .0052, 'pale_wood')
+            P(q, q + V(.045, 0, 0), .020, .006, up=(0, 0, 1), **{**STEEL, 'shape': lambda t: np.clip((1 - t) * 1.2, .05, 1)})
+            for k in (-1, 1):
+                X, Y = np.repeat(np.linspace(0, 1, 16), 6), np.tile(np.linspace(0, 1, 6), 16)
+                v = np.stack([p[0] + .012 + .095 * X, p[1] + k * (.004 + .013 * Y * np.sin(np.clip(X * .8 + .2, 0, 1) * math.pi) ** .6), 0 * X + z + .012], 1)
+                face('gown', v, grid(16, 6), (0, 0, 1), HUES[(2, 0, 4, 1, 5, 7)[i]])
+        for i, (x, y, a) in enumerate(((.12, -.13, 20), (-.36, .05, 65), (-.30, -.10, -30), (.16, .10, 160), (.44, -.13, 10), (-.12, .13, 100), (.62, .08, -20), (-.20, -.22, 200), (.88, .02, 80), (-.88, .20, 10), (.30, .06, -50))):
+            feather((x, y, z + .006), (math.cos(math.radians(a)), math.sin(math.radians(a)), .02), .16 + rnd(.02), i * 3, .054, lows=False)
+    shavings((.02, -.20), .20, 18, z, size=.015)
     # below: staves, a quiver, a coil of string
-    for i, y in enumerate((-.20, -.10, .0, .11, .20)):
+    home.basket((.62, -.16), .235, .165, .17)
+    for i in range(9):
+        a = i * 2.4
+        feather((.62 + .05 * math.cos(a), -.16 + .05 * math.sin(a), .36), (math.cos(a) * .55, math.sin(a) * .55, .9), .17, i, .058)
+    for i, y in enumerate((-.02, .07, .16, .24)):
         B((-.30, y, .262 + .03 * (i % 2)), (.80, y + rnd(.03), .262 + .03 * (i % 2)), .046, .034, up=(0, 0, 1), kind=('plank_a', 'maple')[i % 2], bend=(rnd(.03), 0), tone=rnd(.4))
-    with at((.18, -.29, .300), rot('z', 4) @ rot('y', 96)):
+    with at((.10, -.25, .300), rot('z', 4) @ rot('y', 96)):
         turned_([(.036, -.24), (.044, -.23), (.058, .20), (.064, .21), (.062, .24), (.050, .24), (0, .20)], 'hide_', (.1, 0, 0, .5), 8, dense=.005, lo_rows=[1, 2, 4, 6])
 
 

@@ -39,7 +39,7 @@ def work(S):
             bring('out_hay_bale', x, 0, .94, t + 90, .92, wear=st.HAY)
         S.piece('hay', (4, 0), (2, 1), 'S'), own(S, 'home_barrel_grain', 6.92, .74, scale=1.08)
         # the bench and what hangs over it
-        place('home_workbench', 9.05, 0, .74, 'S'), S.piece('table', (8, 0), (2, 1), 'S'), place('home_tool_wall', 9.05, .42, F + .56, 'S', scale=1.12)
+        place('st_workbench', 9.05, 0, .74, 'S'), S.piece('table', (8, 0), (2, 1), 'S'), place('home_tool_wall', 9.05, .42, F + .56, 'S', scale=1.12)
         S.north is not None or (place('home_grindstone', 10.62, 0, 1.02, 'W', scale=1.05), S.piece('grindstone', (10, 0), (1, 1), 'W'))
         fa.plough(8.25, 5.45, 12), S.piece('plough', (7, 5), (2, 1), 'S')
         bring('st_cart_lo', 5.0, 0, 7.55, 2, .92, wear=M.oak.tinted(.90, .70, .52)), S.piece('cart', (4, 7), (2, 1), 'N')

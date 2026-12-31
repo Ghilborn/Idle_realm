@@ -44,7 +44,7 @@ def upstairs(S, g):
         own(S, 'home_nightstand', 8.55, 6.35, h=fl, floor=1), f.chest(S, (6, 6), 'N', fl, 1, (.1, -.1)), own(S, 'home_wardrobe', 5.12, 6.1, 'E', h=fl, floor=1, tint=(1.5, 1.42, 1.34), scale=.86)
         bed(S, (12, 0), (2, 2), 12.65, 1.55, tint=(.90, .75, .45), by=(1.10, .98, 1.16), fl=fl, floor=1), own(S, 'home_nightstand', 11.4, .70, h=fl, floor=1), f.chest(S, (13, 4), 'W', fl, 1, (.1, .1)), f.small_table(S, (11, 5), 'W', fl, 1, off=(.1, .1), out=.78), f.armchair(S, (10, 1), 'E', fl, 1, off=(.1, .2), turn=12)
         linen(S, (3, 0), 3.32, .58, fl, 1), own(S, 'home_desk', 5.4, .95, h=fl, floor=1), f.stool(S, (5, 1), fl, 1, (.0, .2)), f.bookshelf(S, (7, 0), 'S', fl, 1, along=.1)
-        f.barrel(S, (1, 6), at=(1.3, 6.2), h=fl, floor=1), own(S, 'home_parcels', 2.5, 5.9, 'N', h=fl, floor=1), own(S, 'home_workbench', 2.2, 3.95, 'S', h=fl, floor=1, scale=.95)
+        f.barrel(S, (1, 6), at=(1.3, 6.2), h=fl, floor=1), own(S, 'home_parcels', 2.5, 5.9, 'N', h=fl, floor=1), own(S, 'st_workbench', 2.2, 3.95, 'S', h=fl, floor=1, scale=.95)
     with part('up_in_props'):
         for x, z, w, d, tint, edge in ((6.2, 5.9, 1.7, 1.1, (.46, .56, .38), (.28, .24, .14)), (5.2, 2.2, 3.4, 1.1, (.76, .50, .32), (.30, .22, .13)), (12.2, 3.6, 2.0, 1.3, (.46, .56, .70), (.24, .24, .28))):
             c.rug(x, z, w, d, fl + .015, tint, edge)

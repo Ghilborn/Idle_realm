@@ -160,7 +160,7 @@ def animals(S):
 def work(S):
     """East: the bench with its tools on the wall, the saddle, bales, the cart."""
     with part('in_furniture'):
-        place('home_workbench', 10.55, 0, .74, 'S')
+        place('st_workbench', 10.76 if BACK else 10.55, 0, .74, 'S')
         S.piece('table', (10, 0), (2, 1), 'S')
         place('home_tool_wall', 10.55, .42, F + .56, 'S', scale=1.12)
         bring('home_saddle', 12.15, 0, .95, -20, 1.0, wear=M.leather.tinted(.95, .66, .46))

@@ -19,7 +19,7 @@ import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from setkit import *  # noqa: E402,F403
 from setkit import castle as k, farm as fa  # noqa: E402
-from setkit.again import House, bed, counter_l, greens, hammer, hung, linen, sign  # noqa: E402
+from setkit.again import House, bed, counter_l, greens, hung, linen, sign  # noqa: E402
 from setkit.bring import bring, building, own  # noqa: E402
 f, c, o = furniture, clutter, outside
 F = .30
@@ -32,15 +32,15 @@ def forge(S, g):
         place('st_forge', 6.75, 0, .86, 'S', scale=1.12), S.piece('forge', (6, 0), (2, 1), 'S', 'workstation', use=(6, 1), craft='smithing')
         own(S, 'sn_bellows', 8.18, .80, 'S', tag='bellows', scale=.92)
         place('st_smelter', 9.98, 0, 1.18, 'S', scale=.98), S.piece('smelter', (9, 0), (2, 2), 'S', 'workstation', use=(9, 2), craft='smelting')
-        own(S, 'sn_anvil', 7.75, 2.45, 'W', use=(6, 2), scale=1.08)
-        own(S, 'home_coal_bin', 5.38, .82, 'S', tag='ore_bin'), own(S, 'sn_quench', 5.18, 1.98, 'E', scale=1.05)
+        own(S, 'st_anvil', 7.75, 2.45, 'W', use=(6, 2), scale=1.08)
+        own(S, 'home_coal_bin', 5.38, .82, 'S', tag='ore_bin'), own(S, 'st_quench', 5.18, 1.98, 'E', scale=1.05)
         own(S, 'home_grindstone', 11.05, 2.62, 'W', scale=1.05), own(S, 'home_steel_bars', 11.05, 3.50, 'E', scale=1.1)
     with part('in_props'):
         c.hearth_fire(S, 6.75, .92, 1.02, .26, 620, (0, 0, 1))
         lamp('A', (9.98, .75, 2.15), 150, WARM, .25, note=False)
         place('home_tool_wall', 5.22, .50, 2.20, 'E', scale=.8)
         bring('sn_tongs', 5.42, .10, F + .51, 0, 1.0), bring('sn_horseshoes', 8.2, .0, F + .49, 0, 1.0)
-        o.wall_lamp(S, 'x', 4.72, 1.25, 1.95, 28), hammer(7.78, .92, 2.40, 40)
+        o.wall_lamp(S, 'x', 4.72, 1.25, 1.95, 28)
         place('fine_bucket', 8.75, 0, 2.05, 30)
 
 
@@ -53,7 +53,7 @@ def shop(S, g):
         own(S, 'fine_chest_shut', 6.62, 9.12, 'N', scale=.95)
     with part('in_props'):
         o.wall_lamp(S, 'x', 4.30, 6.75, 2.12, 30), o.wall_lamp(S, 'x', 4.30, 8.75, 2.0, 28)
-        c.lantern(S, 9.55, 2.05, 4.6, 120, 1.2, hang=.55), place('coins', 8.0, 1.02, 4.55, 0)
+        c.lantern(S, 8.7, 2.05, 5.6, 120, 1.2, hang=.55), place('coins', 8.0, 1.02, 4.55, 0)
         c.rug(8.5, 8.35, 1.5, 1.5, tint=(.55, .30, .26), edge=(.24, .20, .16))
 
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b8boo4f2nfvc5"
-path="res://.godot/imported/home_workbench_min.glb-31aca2d2ce237bc416eae3be165febac.scn"
+uid="uid://kmi3dvj8avw1"
+path="res://.godot/imported/sn_quench_m.glb-2c5301ce8172418dfa4fdcdd1d66b42e.scn"
 
 [deps]
 
-source_file="res://assets/world3d/kit/home_workbench_min.glb"
-dest_files=["res://.godot/imported/home_workbench_min.glb-31aca2d2ce237bc416eae3be165febac.scn"]
+source_file="res://assets/world3d/kit/sn_quench_m.glb"
+dest_files=["res://.godot/imported/sn_quench_m.glb-2c5301ce8172418dfa4fdcdd1d66b42e.scn"]
 
 [params]
 

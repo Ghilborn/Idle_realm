@@ -1721,9 +1721,9 @@ hero: weapons and tools,torch,0.08,0.07,0.71,650,assets/hero3d/items/torch.glb,w
 hero: weapons and tools,wand_t2,0.03,0.02,0.3,1836,assets/hero3d/items/wand_t2.glb,world3d,0
 hero: weapons and tools,wand_t3,0.03,0.03,0.3,2420,assets/hero3d/items/wand_t3.glb,world3d,0
 hero: weapons and tools,wand_t4,0.04,0.04,0.3,2396,assets/hero3d/items/wand_t4.glb,world3d,0
-"inside: Barrels, crates and sacks",barrel,0.68,0.68,0.84,216,assets/world3d/kit/barrel.glb,world3d,180
+"inside: Barrels, crates and sacks",barrel,0.68,0.68,0.84,216,assets/world3d/kit/barrel.glb,world3d,178
 "inside: Barrels, crates and sacks",cask,0.72,0.8,1.29,568,assets/world3d/kit/cask.glb,world3d,4
-"inside: Barrels, crates and sacks",crate,0.69,0.75,1.09,193,assets/world3d/kit/crate.glb,world3d,127
+"inside: Barrels, crates and sacks",crate,0.69,0.75,1.09,193,assets/world3d/kit/crate.glb,world3d,126
 "inside: Barrels, crates and sacks",fine_crates,1.46,1.03,1.18,7774,assets/world3d/kit/fine_crates.glb,world3d,33
 "inside: Barrels, crates and sacks",fine_crates_lt,1.46,1.03,1.18,2643,assets/world3d/kit/fine_crates_lt.glb,world3d,1
 "inside: Barrels, crates and sacks",fine_crates_min,1.46,1.03,1.18,1166,assets/world3d/kit/fine_crates_min.glb,world3d,1
@@ -1800,8 +1800,8 @@ inside: Counters and bars,dr_bar,0.74,0.34,1.1,680,assets/world3d/pieces/dr_bar.
 "inside: Fire, cooking and washing",hearth,2.16,1.36,2.39,1878,assets/world3d/kit/hearth.glb,world3d,107
 "inside: Fire, cooking and washing",home_kitchen_table,1.79,0.8,1.09,2262,assets/world3d/kit/home_kitchen_table.glb,world3d,14
 "inside: Fire, cooking and washing",home_stove,1.04,0.98,1.9,826,assets/world3d/kit/home_stove.glb,world3d,20
-"inside: Fire, cooking and washing",st_cauldron_m,0.97,1.58,1.49,1594,assets/world3d/kit/st_cauldron_m.glb,world3d,1
-"inside: Fire, cooking and washing",st_cooking_pot_m,1.15,1.27,1.31,1198,assets/world3d/kit/st_cooking_pot_m.glb,world3d,1
+"inside: Fire, cooking and washing",st_cauldron_m,0.88,1.58,1.54,1325,assets/world3d/kit/st_cauldron_m.glb,world3d,1
+"inside: Fire, cooking and washing",st_cooking_pot_m,1.03,1.05,1.34,1249,assets/world3d/kit/st_cooking_pot_m.glb,world3d,1
 "inside: From the crypts and mines, at home in cellars and ruins",cr_bones,0.47,0.4,0.19,569,assets/world3d/pieces/cr_bones.glb,world3d,3
 "inside: From the crypts and mines, at home in cellars and ruins",cr_chandelier_fallen,0.94,0.84,0.29,1348,assets/world3d/pieces/cr_chandelier_fallen.glb,world3d,1
 "inside: From the crypts and mines, at home in cellars and ruins",cr_chest,0.95,0.67,0.61,700,assets/world3d/pieces/cr_chest.glb,world3d,9
@@ -1852,7 +1852,7 @@ inside: Goods on show,home_clothes_table,1.7,0.76,1.0,1564,assets/world3d/kit/ho
 inside: Goods on show,home_dress_form,0.75,0.63,1.59,1028,assets/world3d/kit/home_dress_form.glb,world3d,4
 inside: Goods on show,home_fish_table,1.88,0.88,0.92,1718,assets/world3d/kit/home_fish_table.glb,world3d,2
 inside: Goods on show,home_plank_stack,1.89,0.73,0.41,1134,assets/world3d/kit/home_plank_stack.glb,world3d,9
-inside: Goods on show,home_produce_table,1.72,0.82,0.86,1335,assets/world3d/kit/home_produce_table.glb,world3d,9
+inside: Goods on show,home_produce_table,1.72,0.82,0.86,1335,assets/world3d/kit/home_produce_table.glb,world3d,10
 inside: Goods on show,home_steel_bars,0.97,0.48,0.19,372,assets/world3d/kit/home_steel_bars.glb,world3d,6
 inside: Goods on show,home_t2_armour_flat,1.86,1.07,1.13,4111,assets/world3d/kit/home_t2_armour_flat.glb,world3d,3
 inside: Goods on show,home_wear_coat_table,1.87,1.15,1.49,3894,assets/world3d/kit/home_wear_coat_table.glb,world3d,3
@@ -1988,9 +1988,9 @@ inside: Small things for tables and shelves,wine,0.1,0.1,0.31,154,assets/world3d
 "inside: Stable, barn and boat shed",fa_stall_side,3.62,0.21,1.54,208,assets/world3d/pieces/fa_stall_side.glb,world3d,0
 "inside: Stable, barn and boat shed",st_net_rack,2.04,0.91,1.65,3158,assets/world3d/pieces/st_net_rack.glb,world3d,2
 "inside: Stable, barn and boat shed",st_net_rack_lo,2.05,0.93,1.67,701,assets/world3d/pieces/st_net_rack_lo.glb,world3d,0
-inside: Tables and desks,home_desk,1.12,0.58,1.03,696,assets/world3d/kit/home_desk.glb,world3d,48
+inside: Tables and desks,home_desk,1.12,0.58,1.03,696,assets/world3d/kit/home_desk.glb,world3d,51
 inside: Tables and desks,home_dining_table,1.77,0.84,0.77,828,assets/world3d/kit/home_dining_table.glb,world3d,15
-inside: Tables and desks,home_map_table,1.91,1.06,1.11,1712,assets/world3d/kit/home_map_table.glb,world3d,8
+inside: Tables and desks,home_map_table,1.91,1.06,1.11,1712,assets/world3d/kit/home_map_table.glb,world3d,9
 inside: Tables and desks,home_nightstand,0.5,0.47,0.58,488,assets/world3d/kit/home_nightstand.glb,world3d,42
 inside: Tables and desks,home_sideboard,1.9,0.58,1.32,2406,assets/world3d/kit/home_sideboard.glb,world3d,25
 inside: Tables and desks,home_washstand,0.7,0.72,1.71,618,assets/world3d/kit/home_washstand.glb,world3d,42
@@ -2003,29 +2003,28 @@ inside: Tables and desks,table_round_m,1.49,1.5,0.79,900,assets/world3d/kit/tabl
 inside: Trade stations,home_brew_table,1.8,0.78,1.32,3248,assets/world3d/kit/home_brew_table.glb,world3d,4
 inside: Trade stations,home_grindstone,0.74,0.53,0.98,582,assets/world3d/kit/home_grindstone.glb,world3d,7
 inside: Trade stations,home_wood_table,1.99,0.69,1.0,2236,assets/world3d/kit/home_wood_table.glb,world3d,15
-inside: Trade stations,home_workbench,1.75,0.81,0.95,1196,assets/world3d/kit/home_workbench.glb,world3d,20
-inside: Trade stations,home_workbench_min,1.76,0.81,0.95,717,assets/world3d/kit/home_workbench_min.glb,world3d,1
-inside: Trade stations,sn_anvil,0.77,0.6,0.84,316,assets/world3d/kit/sn_anvil.glb,world3d,3
+inside: Trade stations,sn_anvil_m,0.76,0.6,0.86,342,assets/world3d/kit/sn_anvil_m.glb,world3d,1
 inside: Trade stations,sn_bellows,1.19,0.84,1.53,566,assets/world3d/kit/sn_bellows.glb,world3d,3
-inside: Trade stations,sn_forge_m,1.65,1.04,2.2,1799,assets/world3d/kit/sn_forge_m.glb,world3d,2
-inside: Trade stations,sn_quench,0.94,0.57,0.87,272,assets/world3d/kit/sn_quench.glb,world3d,3
-inside: Trade stations,sn_smelter_m,1.88,1.77,1.71,1800,assets/world3d/kit/sn_smelter_m.glb,world3d,4
-inside: Trade stations,st_alchemist_m,1.89,0.88,1.45,1798,assets/world3d/kit/st_alchemist_m.glb,world3d,1
-inside: Trade stations,st_enchanter_m,1.9,1.0,1.52,2566,assets/world3d/kit/st_enchanter_m.glb,world3d,1
-inside: Trade stations,st_fletcher_m,1.89,0.97,1.1,1796,assets/world3d/kit/st_fletcher_m.glb,world3d,1
-inside: Trade stations,st_loom_m,2.26,1.31,1.58,1788,assets/world3d/kit/st_loom_m.glb,world3d,1
-inside: Trade stations,st_scribe_m,1.8,1.02,1.48,1795,assets/world3d/kit/st_scribe_m.glb,world3d,1
-inside: Trade stations,st_spinning_m,1.15,0.71,1.27,1399,assets/world3d/kit/st_spinning_m.glb,world3d,1
+inside: Trade stations,sn_forge_m,1.66,1.13,2.2,1515,assets/world3d/kit/sn_forge_m.glb,world3d,2
+inside: Trade stations,sn_quench_m,0.9,0.59,0.85,230,assets/world3d/kit/sn_quench_m.glb,world3d,1
+inside: Trade stations,sn_smelter_m,1.74,1.77,1.67,1604,assets/world3d/kit/sn_smelter_m.glb,world3d,4
+inside: Trade stations,st_alchemist_m,1.88,0.84,1.37,1856,assets/world3d/kit/st_alchemist_m.glb,world3d,1
+inside: Trade stations,st_cutting_table_m,1.84,0.95,1.02,1264,assets/world3d/kit/st_cutting_table_m.glb,world3d,0
+inside: Trade stations,st_enchanter_m,1.88,0.94,1.51,2045,assets/world3d/kit/st_enchanter_m.glb,world3d,1
+inside: Trade stations,st_fletcher_m,1.88,0.89,1.09,1792,assets/world3d/kit/st_fletcher_m.glb,world3d,1
+inside: Trade stations,st_loom_m,2.11,1.11,1.6,1188,assets/world3d/kit/st_loom_m.glb,world3d,1
+inside: Trade stations,st_oven_m,1.95,1.29,2.09,1446,assets/world3d/kit/st_oven_m.glb,world3d,0
+inside: Trade stations,st_quern_m,0.7,0.64,1.03,434,assets/world3d/kit/st_quern_m.glb,world3d,0
+inside: Trade stations,st_scribe_m,1.8,0.99,1.36,1448,assets/world3d/kit/st_scribe_m.glb,world3d,1
+inside: Trade stations,st_spinning_m,1.09,0.6,1.28,1164,assets/world3d/kit/st_spinning_m.glb,world3d,1
+inside: Trade stations,st_tanning_rack_m,1.52,1.04,1.78,556,assets/world3d/kit/st_tanning_rack_m.glb,world3d,0
+inside: Trade stations,st_workbench_m,1.76,0.87,0.99,1180,assets/world3d/kit/st_workbench_m.glb,world3d,1
 inside: Trade stations,yard_anvil_out,0.66,0.46,0.78,120,assets/world3d/kit/yard_anvil_out.glb,world3d,1
 inside: Trade stations,yard_dye_vats,0.97,0.66,0.4,176,assets/world3d/kit/yard_dye_vats.glb,world3d,2
 inside: Trade stations,yard_quench_barrel,0.58,0.58,0.97,166,assets/world3d/kit/yard_quench_barrel.glb,world3d,2
 inside: Trade stations,yard_sawhorse,0.92,0.75,0.81,128,assets/world3d/kit/yard_sawhorse.glb,world3d,2
 inside: Trade stations,fa_churn,0.37,0.38,1.22,166,assets/world3d/pieces/fa_churn.glb,world3d,0
-inside: Trade stations,mi_smelter,1.88,1.77,1.71,1800,assets/world3d/pieces/mi_smelter.glb,world3d,0
-inside: Trade stations,tr_cutting_table,1.84,0.89,1.04,1451,assets/world3d/pieces/tr_cutting_table.glb,world3d,0
-inside: Trade stations,tr_oven,1.97,1.31,2.05,1391,assets/world3d/pieces/tr_oven.glb,world3d,0
-inside: Trade stations,tr_quern,0.69,0.63,1.02,524,assets/world3d/pieces/tr_quern.glb,world3d,0
-inside: Trade stations,tr_tanning_rack,1.52,1.07,1.79,762,assets/world3d/pieces/tr_tanning_rack.glb,world3d,0
+inside: Trade stations,mi_smelter,1.74,1.77,1.67,1604,assets/world3d/pieces/mi_smelter.glb,world3d,0
 inside: Training and the pit,archery_target_m,1.54,1.3,1.61,887,assets/world3d/kit/archery_target_m.glb,world3d,2
 inside: Training and the pit,home_gate,1.02,0.29,1.04,610,assets/world3d/kit/home_gate.glb,world3d,1
 inside: Training and the pit,home_ring_gate,0.12,0.12,1.06,60,assets/world3d/kit/home_ring_gate.glb,world3d,4

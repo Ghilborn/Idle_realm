@@ -132,9 +132,9 @@ On the walls,yard_herbs_hanging,Plain hanging herbs,,instead,home_herb_rail,STIL
 "Rugs, curtains and screens",fa_straw_mat,Mat of plaited straw,"farmhouse, shacks, kitchens",use,,Flat: walked over
 Trade stations,sn_forge_m,Forge,smithy,use,,
 Trade stations,sn_smelter_m,Smelter,smithy,use,,
-Trade stations,sn_anvil,Anvil on a block,smithy,use,,
+Trade stations,sn_anvil_m,Anvil on a block,smithy,use,,
 Trade stations,sn_bellows,Bellows,smithy,use,,
-Trade stations,sn_quench,Quenching trough,smithy,use,,
+Trade stations,sn_quench_m,Quenching trough,smithy,use,,
 Trade stations,home_grindstone,Grindstone,"smithy, barracks, carpenter",use,,
 Trade stations,st_alchemist_m,Alchemist's bench,"alchemist, mages' guild, hospital",use,,
 Trade stations,st_enchanter_m,Enchanter's bench,mages' guild,use,,
@@ -142,17 +142,17 @@ Trade stations,st_scribe_m,Scribe's bench,"scribe, bank, castle",use,,
 Trade stations,st_fletcher_m,Fletcher's bench,"bowyer, rangers' guild",use,,
 Trade stations,st_loom_m,Loom,"tailor, farmhouse",use,,
 Trade stations,st_spinning_m,Spinning wheel,"tailor, farmhouse, homes",use,,
-Trade stations,tr_oven,Bread oven with its wood and peel,"taverns, castles, manors, kitchens",use,,"New 30 December; in a set: craft.station_oven, with fire, light and hood"
-Trade stations,tr_quern,Hand mill on a stand,"kitchens, taverns, barns",use,,"New 30 December; craft.station_quern"
-Trade stations,tr_tanning_rack,Tanner's rack with a laced hide,"tailor, rangers' guild",use,,"New 30 December; craft.station_tanning"
-Trade stations,tr_cutting_table,Tailor's cutting table,tailor,use,,"New 30 December; craft.station_cutting(cloth=, pattern=)"
-Trade stations,home_workbench,Workbench with tools,"carpenter, shipwright, any workshop",use,,
+Trade stations,st_oven_m,Bread oven with its wood and peel,"taverns, castles, manors, kitchens",use,,"New 30 December; in a set: craft.station_oven, with fire, light and hood"
+Trade stations,st_quern_m,Hand mill on a stand,"kitchens, taverns, barns",use,,"New 30 December; craft.station_quern"
+Trade stations,st_tanning_rack_m,Tanner's rack with a laced hide,"tailor, rangers' guild",use,,"New 30 December; craft.station_tanning"
+Trade stations,st_cutting_table_m,Tailor's cutting table,tailor,use,,"New 30 December; craft.station_cutting"
+Trade stations,st_workbench_m,Workbench with tools,"carpenter, shipwright, any workshop",use,,
 Trade stations,home_wood_table,Table with carved wares,carpenter,use,,
 Trade stations,home_brew_table,Potions and scales table,"alchemist, hospital",use,,
-Trade stations,yard_anvil_out,Plain anvil on a stump,,instead,sn_anvil,
+Trade stations,yard_anvil_out,Plain anvil on a stump,,instead,sn_anvil_m,
 Trade stations,yard_sawhorse,Plain sawhorse with a log,,plain,,No better sawhorse yet
 Trade stations,yard_dye_vats,Plain dye vats,,plain,,No better dye vats yet
-Trade stations,yard_quench_barrel,Plain water barrel,,instead,sn_quench,
+Trade stations,yard_quench_barrel,Plain water barrel,,instead,sn_quench_m,
 Trade stations,mi_smelter,Smelter,,same,sn_smelter_m,Used nowhere
 Trade stations,fa_churn,Butter churn,"kitchens, farmhouse",use,,
 Goods on show,home_clothes_table,Table of folded clothes,"tailor, market rooms",use,,The owner wants real outfit pieces

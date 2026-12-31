@@ -68,7 +68,7 @@ def archery(S, g):
 
 def workshop(S, g):
     with part('in_furniture'):
-        own(S, 'home_workbench', 4.0, .84, 'S', tag='tool_rack'), own(S, 'home_wood_table', 6.9, .82, 'S', tag='table'), own(S, 'sn_shelf_ropes', 9.35, .80, wear=OAK, tag='shelf'), own(S, 'fine_crates', 10.85, .95, 'S', scale=.85)
+        own(S, 'st_workbench', 4.0, .84, 'S', tag='tool_rack'), own(S, 'home_wood_table', 6.9, .82, 'S', tag='table'), own(S, 'sn_shelf_ropes', 9.35, .80, wear=OAK, tag='shelf'), own(S, 'fine_crates', 10.85, .95, 'S', scale=.85)
         own(S, 'home_t2_bow_table', 4.9, 3.0, 'S', tag='table', scale=1.1), own(S, 'home_t2_bow_table', 8.55, 3.0, 'S', tag='table', scale=1.1)
         f.chest(S, (1, 5), 'E', 0, 0, (-.4, -.2))
     with part('in_props'):

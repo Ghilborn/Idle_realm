@@ -1,6 +1,6 @@
 # What there is to furnish a building
 
-267 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2345 models: `all.csv`. Pictures: `sheet_*.jpg`.
+267 pieces for inside a building (9 of them plain, with nothing better yet), from every place in the game: houses, shops, streets, forts, crypts and mines. All 2344 models: `all.csv`. Pictures: `sheet_*.jpg`.
 
 **The owner's rule (2026-12-29): a new building takes its pieces from this list first. Make a new model only when nothing here fits; recolour and resize before you make.**
 
@@ -107,8 +107,8 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 |---|---|---|---|---|---|---|
 | `fireplace_m` | Stone fireplace | living rooms, halls, bedrooms, kitchens | 1.7 x 1.0 x 2.3 | 1797 | `place('fireplace')` |  |
 | `home_stove` | Iron stove with pipe | kitchens, workshops, wards, small rooms | 1.0 x 1.0 x 1.9 | 826 | `place('home_stove')` |  |
-| `st_cooking_pot_m` | Pot on a tripod over a fire | kitchens, shacks, camps | 1.1 x 1.3 x 1.3 | 1198 | `place('st_cooking_pot')` |  |
-| `st_cauldron_m` | Bubbling green cauldron | alchemist, mages' guild | 1.0 x 1.6 x 1.5 | 1594 | `place('st_cauldron')` |  |
+| `st_cooking_pot_m` | Pot on a tripod over a fire | kitchens, shacks, camps | 1.0 x 1.1 x 1.3 | 1249 | `place('st_cooking_pot')` |  |
+| `st_cauldron_m` | Bubbling green cauldron | alchemist, mages' guild | 0.9 x 1.6 x 1.5 | 1325 | `place('st_cauldron')` |  |
 | `home_kitchen_table` | Kitchen table with food and pans | kitchens | 1.8 x 0.8 x 1.1 | 2262 | `place('home_kitchen_table')` |  |
 | `fine_tub` | Wooden tub | kitchens, bath corners, fishmonger, laundry | 0.7 x 0.6 x 0.3 | 1120 (256) | `kit only` |  |
 | `fine_bucket` | Bucket of water | kitchens, stables, washrooms | 0.4 x 0.3 x 0.5 | 684 (141) | `kit only` |  |
@@ -161,23 +161,23 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 
 | Id | What it is | Rooms | Width x depth x height | Triangles (light copy) | In a set script | Note |
 |---|---|---|---|---|---|---|
-| `sn_forge_m` | Forge | smithy | 1.6 x 1.0 x 2.2 | 1799 | `place('sn_forge')` |  |
-| `sn_smelter_m` | Smelter | smithy | 1.9 x 1.8 x 1.7 | 1800 | `place('sn_smelter')` |  |
-| `sn_anvil` | Anvil on a block | smithy | 0.8 x 0.6 x 0.8 | 316 | `kit only` |  |
+| `sn_forge_m` | Forge | smithy | 1.7 x 1.1 x 2.2 | 1515 | `place('st_forge')` |  |
+| `sn_smelter_m` | Smelter | smithy | 1.7 x 1.8 x 1.7 | 1604 | `place('st_smelter')` |  |
+| `sn_anvil_m` | Anvil on a block | smithy | 0.8 x 0.6 x 0.9 | 342 | `place('st_anvil')` |  |
 | `sn_bellows` | Bellows | smithy | 1.2 x 0.8 x 1.5 | 566 | `kit only` |  |
-| `sn_quench` | Quenching trough | smithy | 0.9 x 0.6 x 0.9 | 272 | `kit only` |  |
+| `sn_quench_m` | Quenching trough | smithy | 0.9 x 0.6 x 0.8 | 230 | `place('st_quench')` |  |
 | `home_grindstone` | Grindstone | smithy, barracks, carpenter | 0.7 x 0.5 x 1.0 | 582 | `place('home_grindstone')` |  |
-| `st_alchemist_m` | Alchemist's bench | alchemist, mages' guild, hospital | 1.9 x 0.9 x 1.4 | 1798 | `place('st_alchemist')` |  |
-| `st_enchanter_m` | Enchanter's bench | mages' guild | 1.9 x 1.0 x 1.5 | 2566 | `place('st_enchanter')` |  |
-| `st_scribe_m` | Scribe's bench | scribe, bank, castle | 1.8 x 1.0 x 1.5 | 1795 | `place('st_scribe')` |  |
-| `st_fletcher_m` | Fletcher's bench | bowyer, rangers' guild | 1.9 x 1.0 x 1.1 | 1796 | `place('st_fletcher')` |  |
-| `st_loom_m` | Loom | tailor, farmhouse | 2.3 x 1.3 x 1.6 | 1788 | `place('st_loom')` |  |
-| `st_spinning_m` | Spinning wheel | tailor, farmhouse, homes | 1.1 x 0.7 x 1.3 | 1399 | `place('st_spinning')` |  |
-| `tr_oven` | Bread oven with its wood and peel | taverns, castles, manors, kitchens | 2.0 x 1.3 x 2.0 | 1391 | `bring('tr_oven')` | New 30 December; in a set: craft.station_oven, with fire, light and hood |
-| `tr_quern` | Hand mill on a stand | kitchens, taverns, barns | 0.7 x 0.6 x 1.0 | 524 | `bring('tr_quern')` | New 30 December; craft.station_quern |
-| `tr_tanning_rack` | Tanner's rack with a laced hide | tailor, rangers' guild | 1.5 x 1.1 x 1.8 | 762 | `bring('tr_tanning_rack')` | New 30 December; craft.station_tanning |
-| `tr_cutting_table` | Tailor's cutting table | tailor | 1.8 x 0.9 x 1.0 | 1451 | `bring('tr_cutting_table')` | New 30 December; craft.station_cutting(cloth=, pattern=) |
-| `home_workbench` | Workbench with tools | carpenter, shipwright, any workshop | 1.8 x 0.8 x 0.9 | 1196 (717) | `place('home_workbench')` |  |
+| `st_alchemist_m` | Alchemist's bench | alchemist, mages' guild, hospital | 1.9 x 0.8 x 1.4 | 1856 | `place('st_alchemist')` |  |
+| `st_enchanter_m` | Enchanter's bench | mages' guild | 1.9 x 0.9 x 1.5 | 2045 | `place('st_enchanter')` |  |
+| `st_scribe_m` | Scribe's bench | scribe, bank, castle | 1.8 x 1.0 x 1.4 | 1448 | `place('st_scribe')` |  |
+| `st_fletcher_m` | Fletcher's bench | bowyer, rangers' guild | 1.9 x 0.9 x 1.1 | 1792 | `place('st_fletcher')` |  |
+| `st_loom_m` | Loom | tailor, farmhouse | 2.1 x 1.1 x 1.6 | 1188 | `place('st_loom')` |  |
+| `st_spinning_m` | Spinning wheel | tailor, farmhouse, homes | 1.1 x 0.6 x 1.3 | 1164 | `place('st_spinning')` |  |
+| `st_oven_m` | Bread oven with its wood and peel | taverns, castles, manors, kitchens | 1.9 x 1.3 x 2.1 | 1446 | `place('st_oven')` | New 30 December; in a set: craft.station_oven, with fire, light and hood |
+| `st_quern_m` | Hand mill on a stand | kitchens, taverns, barns | 0.7 x 0.6 x 1.0 | 434 | `place('st_quern')` | New 30 December; craft.station_quern |
+| `st_tanning_rack_m` | Tanner's rack with a laced hide | tailor, rangers' guild | 1.5 x 1.0 x 1.8 | 556 | `place('st_tanning_rack')` | New 30 December; craft.station_tanning |
+| `st_cutting_table_m` | Tailor's cutting table | tailor | 1.8 x 0.9 x 1.0 | 1264 | `place('st_cutting_table')` | New 30 December; craft.station_cutting |
+| `st_workbench_m` | Workbench with tools | carpenter, shipwright, any workshop | 1.8 x 0.9 x 1.0 | 1180 | `place('st_workbench')` |  |
 | `home_wood_table` | Table with carved wares | carpenter | 2.0 x 0.7 x 1.0 | 2236 | `place('home_wood_table')` |  |
 | `home_brew_table` | Potions and scales table | alchemist, hospital | 1.8 x 0.8 x 1.3 | 3248 | `place('home_brew_table')` |  |
 | `yard_sawhorse` | Plain sawhorse with a log | - | 0.9 x 0.8 x 0.8 | 128 | `kit only` | Plain, nothing better yet. No better sawhorse yet |
@@ -427,8 +427,8 @@ Sizes are in tiles. "In a set script" is the call in `tools/world3d/sets/*.py`; 
 | `candles` | Plain candles | `cr_candle_cluster` | better or finer |  |
 | `mi_lantern_hook` | Plain hanging lantern | `lantern_wall_m` | better or finer | Used nowhere |
 | `yard_herbs_hanging` | Plain hanging herbs | `home_herb_rail` | better or finer | STILL USED in the kitchens of new homes |
-| `yard_anvil_out` | Plain anvil on a stump | `sn_anvil` | better or finer |  |
-| `yard_quench_barrel` | Plain water barrel | `sn_quench` | better or finer |  |
+| `yard_anvil_out` | Plain anvil on a stump | `sn_anvil_m` | better or finer |  |
+| `yard_quench_barrel` | Plain water barrel | `sn_quench_m` | better or finer |  |
 | `mi_smelter` | Smelter | `sn_smelter_m` | the same model | Used nowhere |
 | `home_bow_table` | Table of bows and arrows | `home_t2_bow_table` | better or finer |  |
 | `yard_glow_bottles` | Plain crate of bottles | `shelf_bottles_m` | better or finer |  |

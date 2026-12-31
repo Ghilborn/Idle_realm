@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d30ok0yhpi0b5"
-path="res://.godot/imported/tr_tanning_rack.glb-4c248b4f40539afbc47553907655abaf.scn"
+uid="uid://35j5xj1268h2"
+path="res://.godot/imported/sn_anvil_m.glb-ac37ec3fd26cc1885ee290801266d9e0.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/tr_tanning_rack.glb"
-dest_files=["res://.godot/imported/tr_tanning_rack.glb-4c248b4f40539afbc47553907655abaf.scn"]
+source_file="res://assets/world3d/kit/sn_anvil_m.glb"
+dest_files=["res://.godot/imported/sn_anvil_m.glb-ac37ec3fd26cc1885ee290801266d9e0.scn"]
 
 [params]
 

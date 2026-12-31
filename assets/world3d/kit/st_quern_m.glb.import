@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://jnwgkux2sw6g"
-path="res://.godot/imported/tr_oven.glb-ccbde75f682233ce30178b8aa4131763.scn"
+uid="uid://bci4hlnl6apea"
+path="res://.godot/imported/st_quern_m.glb-43f4209d41026fca2a5f530bf85ff372.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/tr_oven.glb"
-dest_files=["res://.godot/imported/tr_oven.glb-ccbde75f682233ce30178b8aa4131763.scn"]
+source_file="res://assets/world3d/kit/st_quern_m.glb"
+dest_files=["res://.godot/imported/st_quern_m.glb-43f4209d41026fca2a5f530bf85ff372.scn"]
 
 [params]
 

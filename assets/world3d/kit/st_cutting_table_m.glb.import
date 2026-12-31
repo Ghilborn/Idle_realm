@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dg2onbpepo3ma"
-path="res://.godot/imported/home_workbench.glb-fd7d89456157729ba5386430fdff73e9.scn"
+uid="uid://uots8t5k13eh"
+path="res://.godot/imported/st_cutting_table_m.glb-b02b3560a6d08229ebd51ee4d4dc3057.scn"
 
 [deps]
 
-source_file="res://assets/world3d/kit/home_workbench.glb"
-dest_files=["res://.godot/imported/home_workbench.glb-fd7d89456157729ba5386430fdff73e9.scn"]
+source_file="res://assets/world3d/kit/st_cutting_table_m.glb"
+dest_files=["res://.godot/imported/st_cutting_table_m.glb-b02b3560a6d08229ebd51ee4d4dc3057.scn"]
 
 [params]
 

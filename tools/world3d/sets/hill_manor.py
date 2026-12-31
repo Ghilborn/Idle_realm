@@ -74,7 +74,7 @@ def dining(S, g, preview):
 
 def kitchen(S, g, preview=False):
     with part('in_furniture'):
-        own(S, 'home_hutch', 14.02, 5.28, 'E', tag='shelf'), own(S, 'home_kitchen_table', 16.35, 3.45, 'W', tag='table', scale=1.0)
+        own(S, 'home_hutch', 14.02, 5.28, 'E', tag='shelf'), own(S, 'home_kitchen_table', 15.95, 3.05, 'W', tag='table', scale=1.0)
         f.barrel(S, (15, 5), at=(15.25, 5.42)), own(S, 'home_basket_roots', 15.95, 5.55, scale=1.2, plan=False)
         # the pot over its fire, on a hearth of stone (the owner, 30 December: ovens in the manors, "Add the cooking pot over a fire to the manor as well")
         stone_block(15.86, 0, F, 17.42, .14, 1.62, M.fieldstone.tinted(1.18, 1.06, .94), (.42, .30), .03)

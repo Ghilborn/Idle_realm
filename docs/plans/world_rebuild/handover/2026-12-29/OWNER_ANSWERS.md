@@ -198,3 +198,7 @@
 **The page, second round (30 Dec, 17:38).** Approved: `tavern_corner`, `tavern_garden`, `castle_court`, `castle_stepped`, `castle_towers`, `villa_terrace` (v1). `tavern_gable` and `tavern_hearth`: No, "Is the oven accessible?"
 
 **The stations, all of them made again (30 Dec, 17:40).** "Before moving baking. I want to do a look at all crafting station design. They were all built with meshy, I want you to do a better version of each, keeping the same in game size and aim to keep the same number of triangles. Show me a before and after."
+
+**The 18 new stations (30 Dec, evening).** Asked whether to put them into the buildings: "Yes improve Fletcher's. I want colorful feathers. The cauldron should go back to a flatter water design instead of the spiral. The old bellows looks better." So: the old bellows stay; the fletcher's bench fuller, with colourful feathers; the brew flat, no spiral; the rest goes in.
+
+**The horse-sized wagon (30 Dec, evening).** "Can you push the updated wagon to GitHub that fits a horse", then "Skip the github check too". Asked whether only the wagon or all local commits: "Ignore". So nothing was pushed.

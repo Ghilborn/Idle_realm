@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://o6erlvumnlje"
-path="res://.godot/imported/sn_quench.glb-f6b2834a8bf680f0ef053972b044dbbc.scn"
+uid="uid://dm6co810usr8q"
+path="res://.godot/imported/st_oven_m.glb-d1f6f7cdad581635fb4a9c57fcec51cf.scn"
 
 [deps]
 
-source_file="res://assets/world3d/kit/sn_quench.glb"
-dest_files=["res://.godot/imported/sn_quench.glb-f6b2834a8bf680f0ef053972b044dbbc.scn"]
+source_file="res://assets/world3d/kit/st_oven_m.glb"
+dest_files=["res://.godot/imported/st_oven_m.glb-d1f6f7cdad581635fb4a9c57fcec51cf.scn"]
 
 [params]
 

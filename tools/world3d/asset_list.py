@@ -44,6 +44,7 @@ def group(path, i, inside):
 
 def set_name(i, path):
     """What a set script calls it: place('wardrobe'...) of setkit."""
+    i = {'sn_forge_m': 'st_forge_m', 'sn_smelter_m': 'st_smelter_m', 'sn_anvil_m': 'st_anvil_m', 'sn_quench_m': 'st_quench_m'}.get(i, i)  # (one model, two names)
     return "place('%s')" % (i[:-2] if i.endswith('_m') else i) if i.endswith('_m') or i.startswith('home_') else "bring('%s')" % i if '/pieces/' in path else 'kit only'
 
 

@@ -97,7 +97,7 @@ def upstairs(S, g):
         own(S, 'home_nightstand', 2.92, 6.42, h=fl, floor=1), own(S, 'home_wardrobe', 4.55, 6.42, h=fl, floor=1, tint=(1.4, 1.3, 1.34), scale=.86)
         f.chest(S, (1, 8), 'E', fl, 1, (-.1, .1)), own(S, 'home_washstand', 4.55, 8.0, 'W', h=fl, floor=1, scale=.72)
         own(S, 'home_desk', 3.45, .82, h=fl, floor=1), f.chair(S, (3, 1), 'N', fl, 1, off=(-.1, .15)), f.bookshelf(S, (0, 4), 'E', fl, 1), own(S, 'home_globe', 4.45, 1.05, h=fl, floor=1, scale=.95), f.armchair(S, (4, 4), 'W', fl, 1, off=(.12, .12), turn=-15)
-        own(S, 'home_workbench', 7.0, .82, 'S', h=fl, floor=1, scale=.95), own(S, 'fine_sacks', 9.75, .95, h=fl, floor=1, scale=.85), f.barrel(S, (6, 5), at=(6.35, 5.35), h=fl, floor=1), own(S, 'home_basket_greens', 7.35, 5.45, h=fl, floor=1, scale=1.2), f.crate(S, (9, 5), at=(9.85, 5.45), h=fl, s=.62, floor=1, turn=6)
+        own(S, 'st_workbench', 7.0, .82, 'S', h=fl, floor=1, scale=.95), own(S, 'fine_sacks', 9.75, .95, h=fl, floor=1, scale=.85), f.barrel(S, (6, 5), at=(6.35, 5.35), h=fl, floor=1), own(S, 'home_basket_greens', 7.35, 5.45, h=fl, floor=1, scale=1.2), f.crate(S, (9, 5), at=(9.85, 5.45), h=fl, s=.62, floor=1, turn=6)
         own(S, 'home_basket_roots', 8.25, 5.45, h=fl, floor=1, scale=1.2)
         for j, z in enumerate((2.55, 4.5)):                                               # herbs on lines
             for x in (6.35, 9.02):

@@ -1,9 +1,9 @@
 {
-	"forge": {"mesh": "sn_forge_m", "size": [1.65, 2.2, 1.04], "triangles": 1800, "array": "models_in", "wall": false, "fx": [["flame", 0.05, 0.6, 0.1, 0.34], ["sparks", 0.05, 0.8, 0.4, 0.7]], "lamp": ["A", 0, 1.0, 0.75, 4.2]},
-	"smelter": {"mesh": "sn_smelter_m", "size": [1.88, 1.71, 1.77], "triangles": 1800, "array": "models_in", "wall": false, "fx": [["sparks", -0.05, 1.55, -0.03, 0.6]], "lamp": ["A", 0, 1.25, 0.7, 3.4]},
-	"anvil": {"mesh": "sn_anvil", "size": [0.77, 0.84, 0.6], "triangles": 316, "array": "library", "wall": false},
+	"forge": {"mesh": "sn_forge_m", "size": [1.66, 2.2, 1.13], "triangles": 1515, "array": "models_in", "wall": false, "fx": [["flame", 0, 0.82, 0.02, 0.34], ["sparks", 0, 1.0, 0.3, 0.7]], "lamp": ["A", 0, 1.0, 0.75, 4.2]},
+	"smelter": {"mesh": "sn_smelter_m", "size": [1.74, 1.67, 1.77], "triangles": 1604, "array": "models_in", "wall": false, "fx": [["sparks", -0.05, 1.55, -0.03, 0.6]], "lamp": ["A", 0, 1.25, 0.7, 3.4]},
+	"anvil": {"mesh": "sn_anvil_m", "size": [0.76, 0.86, 0.6], "triangles": 342, "array": "models_in", "wall": false},
 	"bellows": {"mesh": "sn_bellows", "size": [1.19, 1.53, 0.84], "triangles": 566, "array": "library", "wall": false},
-	"quench": {"mesh": "sn_quench", "size": [0.94, 0.87, 0.57], "triangles": 272, "array": "library", "wall": false, "fx": [["steam", -0.2, 0.42, 0, 0.55]]},
+	"quench": {"mesh": "sn_quench_m", "size": [0.9, 0.85, 0.59], "triangles": 230, "array": "models_in", "wall": false, "fx": [["steam", 0.18, 0.47, 0, 0.55]]},
 	"blades": {"mesh": "sn_blades", "size": [0.97, 1.29, 0.36], "triangles": 432, "array": "library", "wall": true},
 	"tongs": {"mesh": "sn_tongs", "size": [0.78, 0.9, 0.22], "triangles": 272, "array": "library", "wall": true},
 	"coal": {"mesh": "sn_coal", "size": [0.96, 1.05, 0.93], "triangles": 778, "array": "library", "wall": true},

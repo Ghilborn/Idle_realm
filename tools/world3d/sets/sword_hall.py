@@ -79,8 +79,8 @@ def armoury(S, g):
         # the guild's own smithy (the owner, 30 December: "blacksmithing stations can also go into the Warriors Guild"), as in smithy_hatch
         place('st_forge', 11.75, 0, .86, 'S', scale=1.06), S.piece('forge', (11, 0), (2, 1), 'S', 'workstation', use=(11, 1), craft='smithing')
         own(S, 'sn_bellows', 13.10, .80, 'S', tag='bellows', scale=.88)
-        place('st_smelter', 14.72, 0, 1.16, 'S', scale=.94), S.piece('smelter', (14, 0), (2, 2), 'S', 'workstation', use=(14, 2), craft='smelting')
-        own(S, 'sn_anvil', 12.70, 2.35, 'W', use=(11, 2), scale=1.05), own(S, 'sn_quench', 11.12, 2.05, 'E', scale=.92)
+        place('st_smelter', 14.72, 0, 1.16, 'S', scale=.94), S.piece('smelter', (14, 0), (2, 2), 'S', 'workstation', use=(13, 1), craft='smelting')
+        own(S, 'st_anvil', 12.70, 2.35, 'W', use=(13, 2), scale=1.05), own(S, 'st_quench', 11.12, 2.05, 'E', scale=.92)
         own(S, 'home_grindstone', 14.98, 2.95, 'W', scale=1.0), own(S, 'home_coal_bin', 15.05, 4.05, 'W', tag='ore_bin', scale=.95)
         for i, z in (('home_t2_suit_plate', 4.62), ('home_t2_suit_leather', 5.72)):
             own(S, i, 11.28, z, 'E', scale=.92, tint=STEEL, tag='armour_stand')
@@ -147,7 +147,7 @@ def make(plan, preview):
     g = House(S, W, D, north=4.5, ZB=7, wing=(0, 11), roof='shingle', tint=(1.10, .60, .48), wall='stone', stone=STONE, gable='framed', lime=M.plaster.tinted(1.5, 1.30, 1.0), pitch=1.0, back=4.75, door=(5.5, 'wing'), shutter=(.52, .20, .18))
     g.wall('x', 10, 0, 6, 3, look='stone', tint=(1.35, 1.22, 1.05))
     g.stair()
-    S.room('forge', (11, 1, 14, 5)), S.room('training_hall', (1, 1, 9, 11), public=True)
+    S.room('forge', (11, 1, 14, 3)), S.room('armoury_hall', (11, 4, 14, 5)), S.room('training_hall', (1, 1, 9, 11), public=True)
     g.floor('planks', F, F, 10.46, 6.72, (.82, .62, .48)), g.floor('planks', F, 6.82, 11 - F, D - F, (.82, .62, .48)), g.floor('flags', 10.72, F, W - F, 6.72, (.86, .78, .68))
     g.inside(tint=(1.0, .92, .78), looks=(('x', 3.0, 13, 'panel', (1.0, .84, .68)), ('z', 10.7, 16, 'stone', (1.35, 1.22, 1.05))))
     hall(S, g), armoury(S, g)

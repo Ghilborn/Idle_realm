@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dxggp3tvptih1"
-path="res://.godot/imported/tr_quern.glb-f0d6f0d1ff6f5ac1a30308ed737167f4.scn"
+uid="uid://bmj8fobay2fij"
+path="res://.godot/imported/st_tanning_rack_m.glb-d285c3ae630b34b45bbb171ba0918faf.scn"
 
 [deps]
 
-source_file="res://assets/world3d/pieces/tr_quern.glb"
-dest_files=["res://.godot/imported/tr_quern.glb-f0d6f0d1ff6f5ac1a30308ed737167f4.scn"]
+source_file="res://assets/world3d/kit/st_tanning_rack_m.glb"
+dest_files=["res://.godot/imported/st_tanning_rack_m.glb-d285c3ae630b34b45bbb171ba0918faf.scn"]
 
 [params]
 

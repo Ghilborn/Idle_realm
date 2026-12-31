@@ -53,7 +53,7 @@ def upstairs(S, g):
     with part('up_in_furniture'):
         bed(S, (10, 0), (2, 2), 11.15, 1.25, tint=(.72, .52, 1.0), by=(1.10, 1.05, 1.24), fl=fl, floor=1), own(S, 'home_nightstand', 9.85, .64, h=fl, floor=1), own(S, 'home_wardrobe', 9.25, 5.9, 'E', h=fl, floor=1, tint=(1.4, 1.3, 1.34), scale=.84)
         f.chest(S, (11, 3), 'W', fl, 1, (.1, .1)), own(S, 'home_washstand', 12.1, 5.2, 'W', h=fl, floor=1, scale=.72)
-        own(S, 'home_desk', 3.65, .82, h=fl, floor=1), f.chair(S, (3, 1), 'N', fl, 1, off=(.1, .15)), f.bookshelf(S, (0, 4), 'E', fl, 1), own(S, 'home_globe', 5.05, .95, h=fl, floor=1, scale=.95), own(S, 'home_workbench', 6.85, .82, 'S', h=fl, floor=1, scale=.95)
+        own(S, 'home_desk', 3.65, .82, h=fl, floor=1), f.chair(S, (3, 1), 'N', fl, 1, off=(.1, .15)), f.bookshelf(S, (0, 4), 'E', fl, 1), own(S, 'home_globe', 5.05, .95, h=fl, floor=1, scale=.95), own(S, 'st_workbench', 6.85, .82, 'S', h=fl, floor=1, scale=.95)
         z = 4.55                                                                           # herbs on a line
         for x in (3.35, 6.65):
             beam((x, fl, z), (x, fl + 1.72, z), .07, .07, OAK, sag=0), beam((x, fl + .04, z - .28), (x, fl + .04, z + .28), .07, .07, OAK, sag=0)

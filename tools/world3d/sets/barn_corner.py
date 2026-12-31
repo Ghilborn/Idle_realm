@@ -40,7 +40,7 @@ def work(S):
         bring('st_cart_lo', 1.45, 0, 5.62, 2, .92, wear=M.oak.tinted(.90, .70, .52)), S.piece('cart', (0, 5), (2, 1), 'E')
         fa.plough(8.95, 4.95, 12), S.piece('plough', (8, 5), (2, 1), 'S')
         # the bench, its tools over it
-        place('home_workbench', XA + F + .46, 0, 8.10, 'E', scale=.95), S.piece('table', (XA, 7), (1, 2), 'E'), place('home_tool_wall', XA + F + .54, .42, 8.10, 'E', scale=1.0)
+        place('st_workbench', XA + F + .46, 0, 8.10, 'E', scale=.95), S.piece('table', (XA, 7), (1, 2), 'E'), place('home_tool_wall', XA + F + .54, .42, 8.10, 'E', scale=1.0)
         place('home_grindstone', 7.98, 0, 9.72, 'E', scale=1.0), S.piece('grindstone', (7, 9), (1, 1), 'E')
         f.barrel(S, (11, 7), at=(11.95, 7.42), s=1.0), f.barrel(S, at=(11.92, 6.70), s=.9, plan=False)
         own(S, 'fine_sacks', 11.85, 8.75, 'W', scale=1.0)

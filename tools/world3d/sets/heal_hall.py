@@ -28,7 +28,7 @@ HH = building('heal_house', (("f.settle(S, (0, 4), (1, 2), 'E'", "f.settle(S, (0
 def sides(S, g):
     with part('in_furniture'):
         own(S, 'sn_shelf_cloth', .92, 7.24, wear=HH.OAK), own(S, 'fine_tub', 2.75, 7.45, scale=1.1), f.chest(S, (0, 9), 'E', 0, 0, (.25, .1)), own(S, 'home_basket_grain', 2.9, 9.7)
-        bed(S, (12, 7), (1, 2), 13.05, 8.0, tint=(.55, .95, .88), by=(.88, .95, 1.10), fl=0, floor=0), f.chest(S, (12, 9), 'W', 0, 0, (.1, .1)), own(S, 'home_workbench', 10.95, 7.55, 'S', scale=.85)
+        bed(S, (12, 7), (1, 2), 13.05, 8.0, tint=(.55, .95, .88), by=(.88, .95, 1.10), fl=0, floor=0), f.chest(S, (12, 9), 'W', 0, 0, (.1, .1)), own(S, 'st_workbench', 10.95, 7.55, 'S', scale=.85)
     with part('in_props'):
         o.wall_lamp(S, 'z', 6.72, 1.9, 1.95, 28), o.wall_lamp(S, 'z', 6.72, 11.95, 1.95, 28), hung('home_herb_rail', 'E', 9.72, 9.6), HH.bandages(10.7, .86, 7.55), fa.litter(11.4, 8.9, .8, .5, n=8, mat=M.leaves.tinted(.7, .8, .5))
 

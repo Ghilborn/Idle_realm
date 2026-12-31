@@ -443,51 +443,6 @@ def smelter():
         low(v, grid(3, 5, wrap_v=True) + [[10, 11, 12, 13, 14]], True)
 
 
-def bellows():
-    """The great bellows on their trestle: two boards of oak, folds of hide nailed to them, the lever over it with a cow's horn, an iron snout to the fire."""
-    # the snout looks to +x and down a little, as before
-    x0, x1 = -.42, .42
-    wide = lambda t: .30 * np.sin(np.clip(.28 + t * .86, 0, 1) * math.pi) ** .55 + .055
-    for s, tilt in ((-1, -.02), (1, .30)):  # lower board, raised upper board
-        p, q = V(x1, 0, .66), V(x0, 0, .66 + tilt)
-        P(p, q, .60, .038, up=(0, 0, 1), kind='bench', wear=.8, segs=3, plain=True, shape=lambda t: .30 + .74 * np.sin(np.clip(t * 1.05 + .06, 0, 1) * math.pi * .62) ** .9 - .10 * np.clip(t - .86, 0, 1) * 7, tone=s * .1)
-        for k in (.42, .74):
-            c = p + (q - p) * k + V(0, 0, .024 * s)
-            w = .25 if k < .5 else .275
-            P(c - V(0, w, 0), c + V(0, w, 0), .070, .022, up=(0, 0, 1), kind='dark', make_low=False)
-            for y in (-.2, 0, .2):
-                nail(c + V(0, y, .013 * s), (0, 0, s), .012, 'iron')
-
-    def hide(t, a):  # t up, a round the outline from one side of the snout to the other
-        k = np.abs(a)
-        along = 1 - (1 - np.clip(k, 0, 1)) ** 1.0
-        X = x1 + (x0 - x1) * along
-        w = (.30 + .74 * np.sin(np.clip(along * 1.05 + .06, 0, 1) * math.pi * .62) ** .9) * .30
-        Y = np.sign(a) * w * np.clip((1.0 - k) / .06, 0, 1) ** .5
-        zt = .66 + .30 * along
-        zb = .66 - .02 * along
-        f = np.abs(np.sin(t * math.pi * 3)) * (.055 * np.clip(along * 1.6, 0, 1))
-        n = np.stack([-np.clip((k - .90) / .1, 0, 1), np.sign(a) * 1.0, 0 * a], 1)
-        return np.stack([X, Y, zb + (zt - zb) * t], 1) + n * (f + .004)[:, None]
-    small.cloth(hide, 'hide_', 60, 220, 5, 11, -1, 1, (0, .2, 0, .5), out=lambda p: p - V(.05, 0, .70), thick=.006)
-    with at((.40, 0, .665), rot('y', 100)):
-        turned_([(.085, -.03), (.092, .02), (.070, .07), (.048, .15), (.036, .235), (.042, .245), (.040, .26), (.018, .26)], 'iron', (0, .4, 0, .8), 7, lo_rows=[0, 1, 3, 4, 6, 7])
-    for x, w in ((-.34, .33), (.30, .20)):  # the trestle
-        for s in (-1, 1):
-            P((x + .02 * s, s * (w + .035), 0), (x, s * w, .62), .062, .055, kind='dark', plain=True)
-        P((x, -w - .02, .60), (x, w + .02, .60), .070, .060, up=(0, 0, 1), kind='dark', plain=True)
-        P((x, -w - .01, .20), (x, w + .01, .20), .045, .040, up=(0, 0, 1), kind='dark', plain=True)
-    P((-.36, 0, .20), (.32, 0, .20), .055, .040, up=(0, 0, 1), kind='dark', plain=True)
-    for s in (-1, 1):  # the gallows and the lever
-        P((-.02, s * .37, 0), (-.02, s * .33, 1.40), .060, .055, kind='dark', plain=True)
-    P((-.02, -.40, 1.40), (-.02, .40, 1.40), .080, .075, up=(0, 0, 1), kind='dark', plain=True)
-    P((-.50, .02, 1.36), (.56, .02, 1.48), .062, .052, up=(0, 0, 1), kind='pole', taper=.75, plain=True)
-    rod([(-.02, .02, 1.36), (-.02, .02, 1.46)], .018, sides=4)
-    sweep(np.array([(-.44, .02, 1.37), (-.435, .015, 1.18), (-.43, .005, .99)]), .013, 'rope', sides=4, strands=3, twist=60)
-    sweep(np.array([(.52, .02, 1.47), (.53, .02, 1.30), (.52, .03, 1.10)]), .011, 'rope', sides=4, strands=3, twist=60)
-    P((.52, -.05, 1.09), (.52, .11, 1.09), .030, .030, up=(0, 0, 1), kind='horn', r=.013, chips=0, split=0, plain=True)
-
-
 def quench():
     """A trough hollowed from staves, hooped, black water with a skin of scale; tongs stand in it, a cloth over its rim."""
     w, d, h = .90, .52, .52
@@ -603,30 +558,29 @@ def cooking_pot():
     rod([(.05, .02, .60), (.10, .03, .72), (.215, .055, .86), (.250, .062, .885), (.262, .065, .865)], .0095, 'pole_', sides=4)
 
 
-def swirl(c, r, z, a=(.16, .42, .03, 1), b=(.030, .11, .015, 1), d=(.26, .05, .34, 1), kind='glaze'):
-    """A brew that turns: bright veins wound to its middle, bubbles at the rim."""
+def brew(c, r, z, kind='glaze'):
+    """A still green brew, flat to the rim (the owner, 30 December: no spiral): darker towards the iron, a cloud of violet in it, a few bubbles."""
     K, m = 70, 110
     S, A2 = np.repeat(np.linspace(1, .01, K), m), np.tile(np.arange(m) * TAU / m, K)
     q = np.stack([c[0] + r * S * np.cos(A2), c[1] + r * S * np.sin(A2), 0 * S + z], 1)
-    w = np.sin(2 * A2 + 7 * np.log(S + .12) + 1.8 * noise(q * 8))
-    g = np.sin(2 * A2 + 7 * np.log(S + .12) + 2.0 + 1.5 * noise(q * 9 + 4))
-    col = mixc(soft(w, -.1, .9), b, a)
-    col = mixc(soft(g, .55, .98) * .8, col, d)
-    col = mixc(soft(w, .90, 1.0) * .6, col, (.62, .85, .25, 1))
-    q[:, 2] += .006 * w - .020 * (1 - S) ** 2
+    n1, n2 = noise(q * 5.5 + 2), noise(q * V(9, 9, 0) + 1.5 * noise(q * 6)[:, None] + 9)
+    col = mixc(soft(n1 + .5 * n2, -.55, .60), (.085, .26, .020, 1), (.25, .52, .045, 1))
+    x, y = q[:, 0] - c[0] - .30 * r, q[:, 1] - c[1] + .10 * r
+    col = mixc(soft(.75 - np.hypot(x, y * 1.5) / r + .30 * n2 + .20 * n1, .30, .75) * .80, col, (.20, .035, .30, 1))
+    col = mixc(soft(S, .80, 1.0) * .65, col, (.030, .090, .012, 1))
+    q[:, 2] += .0012 * n2
     put(kind, q, grid(K, m, wrap_v=True), q, col)
     n = 14
-    v = [(c[0] + r * s * math.cos(q_), c[1] + r * s * math.sin(q_), z - (0 if s > .5 else .016)) for s in (1.0, .4) for q_ in np.arange(n) * TAU / n]
-    low(np.array(v), grid(2, n, wrap_v=True) + [[n + i for i in range(n)]], True)
-    for i in range(16):
-        q_, s, k = i * 2.4 + rnd(.3), r * (.55 + .38 * abs(rnd(1.0))), .010 + abs(rnd(.018))
-        o = V(c[0] + s * math.cos(q_), c[1] + s * math.sin(q_), z)
+    low(np.array([(c[0] + r * math.cos(t), c[1] + r * math.sin(t), z) for t in np.arange(n) * TAU / n]), [list(range(n))], True)
+    for i in range(13):
+        t, s, k = i * 2.4 + rnd(.3), r * (.50 + .42 * abs(rnd(1.0))), .008 + abs(rnd(.013))
+        o = V(c[0] + s * math.cos(t), c[1] + s * math.sin(t), z)
         with dense():
-            sculpt(lambda p: ell(p, o, (k, k, k * .75)), o - k * 1.5, o + k * 1.5, kind, mixc(np.array([.35]), a, (.75, .95, .45, 1))[0], 6, .003)
+            sculpt(lambda p: ell(p, o, (k, k, k * .6)), o - k * 1.5, o + k * 1.5, kind, (.38, .62, .16, 1), 6, .0025)
 
 
 def cauldron():
-    """A witch's cauldron on a beam between two forked posts, green brew turning in it, herbs, a skull and a bunch of feathers on the beam, a rune stone among the fire's stones."""
+    """A witch's cauldron on a beam between two forked posts, still green brew in it, herbs, a skull and a bunch of feathers on the beam, a rune stone among the fire's stones."""
     fire_ring(.36, 10, high=.10)
     for s in (-1, 1):
         P((0, s * .715, 0), (.0, s * .66, 1.26), .130, .115, up=(0, s, 0), kind='twisted', r=.050, segs=2, taper=.85, split=.6, curve=lambda t, s=s: np.stack([.040 * np.sin(t * 5 + s), .020 * np.sin(t * 7), 0 * t], 1))
@@ -648,7 +602,7 @@ def cauldron():
             sweep(np.stack([o + t * .036 * math.cos(k) + V(0, 0, .036 * math.sin(k)) for k in q]), .0055, 'iron', closed=True, make_low=False, dense=6)
             for u in ((-.03, -.02, .03, -.02), (.03, -.02, 0, .034), (0, .034, -.03, -.02)):
                 rod([o + t * u[0] + V(0, 0, u[1]), o + t * u[2] + V(0, 0, u[3])], .0045, make_low=False)
-    swirl((0, 0), .355, .765)
+    brew((0, 0), .355, .765)
     P((-.10, -.12, .74), (-.36, -.34, 1.06), .036, .030, up=(0, 0, 1), kind='pole', r=.014)
     for y, l in ((-.52, .26), (.46, .30)):  # bundles of herbs
         for i in range(6):
@@ -826,4 +780,4 @@ def whole(f):
     return make
 
 
-THINGS = {'new_' + f.__name__: {'make': whole(f), 'seed': 200 + i, **_all, **k} for i, (f, k) in enumerate(((forge, {}), (anvil, {'step': .005}), (smelter, {}), (bellows, {'step': .0055}), (quench, {'step': .005}), (cooking_pot, {'step': .005, 'smooth': 62}), (cauldron, {'step': .0055, 'smooth': 62}), (oven, {}), (quern, {'step': .0048})))}
+THINGS = {'new_' + f.__name__: {'make': whole(f), 'seed': 200 + i, **_all, **k} for i, (f, k) in enumerate(((forge, {}), (anvil, {'step': .005}), (smelter, {}), (quench, {'step': .005}), (cooking_pot, {'step': .005, 'smooth': 62}), (cauldron, {'step': .0055, 'smooth': 62}), (oven, {}), (quern, {'step': .0048})))}

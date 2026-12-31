@@ -72,7 +72,7 @@ def slip(S, g):
             beam((x, 0, F + .08), (x, 1.95, F + .08), .10, .10, OAK.tinted(.7, .52, .4), sag=0)
         S.piece('timber_stack', (1, 0), (2, 1), 'S')
         own(S, 'sn_shelf_ropes', 4.45, .80, wear=OAK, tag='tool_rack')
-        own(S, 'home_workbench', .82, 7.35, 'E', scale=1.0), f.barrel(S, (0, 5), at=(.72, 5.85)), f.barrel(S, at=(.72, 5.18), s=.92, plan=False)
+        own(S, 'st_workbench', .82, 7.35, 'E', scale=1.0), f.barrel(S, (0, 5), at=(.72, 5.85)), f.barrel(S, at=(.72, 5.18), s=.92, plan=False)
         own(S, 'home_steel_bars', .82, 9.02, 'N', scale=1.0), f.crate(S, (0, 10), at=(.78, 10.35), s=.72, turn=4), bring('out_rope_bundle', 6.25, 0, 7.75, 30, 1.0), S.piece('rope', (5, 7), (1, 1), 'W')
         own(S, 'fine_log_stack', 6.42, 9.25, 'W', scale=.85), f.barrel(S, (5, 10), at=(6.35, 10.6))
     with part('in_props'):

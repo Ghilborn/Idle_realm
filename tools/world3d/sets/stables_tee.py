@@ -35,7 +35,7 @@ def tack(S):
         for x, t, w in ((1.55, -8, M.leather.tinted(1.05, .82, .60)), (2.55, 8, leather), (3.45, 12, M.leather.tinted(.60, .42, .32))):
             bring('home_saddle', x, 0, .92, t, .96, wear=w)
         S.piece('saddle_rack', (1, 0), (3, 1), 'S')
-        own(S, 'home_workbench', F + .55, 2.95, 'E', scale=.80, tag='table'), f.stool(S, (1, 3), off=(.15, -.45))
+        own(S, 'st_workbench', F + .55, 2.95, 'E', scale=.80, tag='table'), f.stool(S, (1, 3), off=(.15, -.45))
         f.chest(S, (3, 3), 'W', off=(-.15, -.35)), own(S, 'sn_shelf_ropes', F + .52, 5.0, 'E', scale=(.72, .92, 1), wear=OAK, tag='shelf')
         place('home_coat_hooks', F + .52, .35, 3.85, 'E', scale=.9), place('home_key_board', 2.4, .42, F + .52, 'S', scale=.95)
     with part('in_props'):

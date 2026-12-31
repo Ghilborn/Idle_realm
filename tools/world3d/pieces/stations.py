@@ -114,19 +114,7 @@ def hammer(p, q, head, mat=STEEL, w=.05):
 
 
 def anvil():
-    lathe([(.30, 0), (.285, .06), (.265, .30), (.27, .46)], (0, 0, 0), oak(.55), 12, cap=False)
-    lathe([(.268, .455), (.001, .462)], (0, 0, 0), oak(.95), 12)
-    for h in (.10, .36):
-        lathe([(.292 - h * .06, h), (.292 - h * .06, h + .045)], (0, 0, 0), IRON, 12, cap=False)
-    side = [(-.19, .46), (.19, .46), (.19, .50), (.10, .54), (.085, .60), (.15, .655), (.17, .75), (-.25, .75), (-.25, .70), (-.13, .655), (-.085, .60), (-.10, .54), (-.19, .50)]
-    upright(side, -.075, .075, BLACK)
-    for s in (-1, 1):  # the feet are wider than the waist
-        obox((0, .48, s * .095), (.34, .045, .05), BLACK)
-    box(-.25, .752, -.082, .165, .772, .082, WORN, 'x')  # the hammered face, bright from use
-    box(-.25, .748, .076, .165, .776, .086, EDGE, 'x')  # one bright edge
-    lathe([(.078, 0), (.070, .09), (.045, .20), (.006, .30)], (.165, .705, 0), WORN, 8, 0, 0, -90, squash=.95)
-    rod((-.05, .79, .07), (.13, .80, -.07), .014, WOOD)
-    obox((-.06, .805, .078), (.12, .062, .058), IRON, 52)
+    place('st_anvil', 0, 0, 0)  # (made in fine/stations.py)
 
 
 def turned_in(q):
@@ -179,29 +167,7 @@ def bellows():
 
 
 def quench():
-    """A plank trough of water; tongs hold a glowing bar in it."""
-    for s in (-1, 1):
-        for k, (h0, h1) in enumerate(((.06, .25), (.255, .44))):
-            box(-.46, h0, s * .235 - .025, .46, h1, s * .235 + .025, oak(.52 - k * .05), 'x')
-        box(s * .435 - .025, .06, -.21, s * .435 + .025, .44, .21, DARK, 'z')
-        box(s * .30 - .025, .0, -.285, s * .30 + .025, .06, .285, DARK, 'z')
-        for t in (-1, 1):
-            box(s * .30 - .022, .05, t * .262 - .006, s * .30 + .022, .455, t * .262 + .006, IRON, 'h')
-    box(-.42, .05, -.22, .42, .08, .22, DARK, 'x')
-    water, pale, h = M.wax.tinted(.17, .25, .31), M.wax.tinted(.36, .47, .54), .375
-    flat([(-.41, h, .21), (.41, h, .21), (.41, h, -.21), (-.41, h, -.21)], water)
-    for r, w in ((.085, .012), (.145, .009)):  # rings where the bar goes in
-        n = 10
-        for i in range(n):
-            a, b = i * math.tau / n, (i + 1) * math.tau / n
-            c = lambda t, q: (-.13 + math.cos(t) * q, h + .002, -math.sin(t) * q * .8)
-            flat([c(a, r), c(b, r), c(b, r - w), c(a, r - w)][::-1], pale)
-    flat([(-.20, h + .003, .035), (-.06, h + .003, .035), (-.06, h + .003, -.035), (-.20, h + .003, -.035)], glow('A', level=.10))  # its light on the water
-    dip, grip, end = np.array((-.15, .34, 0)), np.array((.055, .565, .01)), np.array((.47, .86, .05))
-    beam(dip, grip, .055, .032, glow('A', level=.34), sag=0)
-    for s in (-1, 1):
-        side = np.array((0, 0, s * .024))
-        tube([grip - (end - grip) * .16 + side * .9, grip + side * 1.5, grip + (end - grip) * .22 - side * .3, end + side * 1.9], .0145, IRON, 5)
+    place('st_quench', 0, 0, 0)  # (made in fine/stations.py)
 
 
 def sword(x, h, z, long, lean, hilt):
@@ -589,12 +555,12 @@ GOODS = {'jars': shelf_jars, 'cloth': shelf_cloth, 'ropes': shelf_ropes}
 MADE = {'forge': forge, 'smelter': smelter, 'anvil': anvil, 'bellows': bellows, 'quench': quench, 'blades': blades, 'tongs': tongs, 'coal': coal, 'horseshoes': horseshoes,
         'counter': counter, 'counter_2': lambda: counter(2, -.5, .5), 'goods_2': lambda: counter(2, -.5), **{'bar_%d' % n: (lambda n=n: bar(n)) for n in (1, 2, 3, 4)}, 'shelf_jars': shelf_jars, 'shelf_cloth': shelf_cloth, 'shelf_ropes': shelf_ropes,
         'seeds': seeds, 'ladder': ladder, 'ladder_rail': ladder_rail, 'lamp': lamp}
-OWNERS = ('forge', 'smelter')
+OWNERS = ('forge', 'smelter', 'anvil', 'quench')
 WALLS = ('blades', 'tongs', 'horseshoes', 'shelf_jars', 'shelf_cloth', 'shelf_ropes', 'seeds', 'coal')  # their back is on the wall behind the cell
 MORE = {  # what the game adds
-    'forge': {'fx': [['flame', .05, .60, .10, .34], ['sparks', .05, .80, .40, .7]], 'lamp': ['A', 0, 1.0, .75, 4.2]},
+    'forge': {'fx': [['flame', 0, .82, .02, .34], ['sparks', 0, 1.0, .30, .7]], 'lamp': ['A', 0, 1.0, .75, 4.2]},
     'smelter': {'fx': [['sparks', -.05, 1.55, -.03, .6]], 'lamp': ['A', 0, 1.25, .7, 3.4]},
-    'quench': {'fx': [['steam', -.2, .42, 0, .55]]},
+    'quench': {'fx': [['steam', .18, .47, 0, .55]]},
     'lamp': {'lamp': ['B', 0, 1.70, 0, 6.5], 'hangs': True},
     'ladder_rail': {'run': True},
 }

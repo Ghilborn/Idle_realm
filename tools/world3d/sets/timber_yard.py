@@ -51,7 +51,7 @@ def wheel(x, h, z, r=.42):
 
 def workshop(S, g):
     with part('in_furniture'):
-        own(S, 'home_workbench', .78, 4.95, 'E', scale=1.05), craft.mark(S, 'carpentry', 'table', 'workbench'), own(S, 'st_fletcher', .86, 7.30, 'E', tag='table', scale=.95)
+        own(S, 'st_workbench', .78, 4.95, 'E', scale=1.05), craft.mark(S, 'carpentry', 'table', 'workbench'), own(S, 'st_fletcher', .86, 7.30, 'E', tag='table', scale=.95)
         own(S, 'sn_shelf_ropes', .80, 3.38, 'E', scale=(.66, 1, 1), wear=OAK, tag='tool_rack')
         for y in (.42, .98, 1.54):                                                            # planks sorted on a rack along the north wall
             for x in (4.0, 6.05):

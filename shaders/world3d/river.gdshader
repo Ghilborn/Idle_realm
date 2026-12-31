@@ -14,7 +14,9 @@ uniform sampler2D sea_waves : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D sea_foam : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 origin;
 uniform float level_high = 0.8165;
+uniform float running = 0.0;  // 1 = one sees at a glance which way a great river runs, and that it does
 uniform vec4 rings[8];  // world x, z, seconds since the step, how hard (0: none)
+#include "res://shaders/world3d/wake.gdshaderinc"
 const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);
 varying vec3 at;
 varying vec3 down;
@@ -65,6 +67,8 @@ void fragment() {
 			crest += max(sin(wave), 0.0) * amp * (1.0 - 0.6 * COLOR.a);
 		}
 	}
+	vec4 stirred = wake(at.xz);
+	tilt += stirred.xy * 1.6 / (1.0 + length(stirred.xy) * 4.0);
 	if (w3_rain > 0.05) {
 		vec2 rp = (at.xz + origin) * 1.9;
 		vec2 rc = floor(rp);
@@ -102,7 +106,7 @@ void fragment() {
 	float threads = texture(sea_foam, vec2(q.x * 0.55 + 0.1, (q.y + go) * 0.15)).r * 0.6 + texture(sea_foam, vec2(q.x * 0.9, (q.y + go * 1.3) * 0.34)).r * 0.4;
 	float white = smoothstep(0.52, 0.76, threads + 0.22 * (quick - 0.75)) * smoothstep(0.55, 1.1, quick) * 0.55;
 	white *= 1.0 - great;
-	white = max(white, riffle * smoothstep(0.58, 0.76, threads + 0.12 * (small.b - 0.5)) * smoothstep(0.42, 0.62, texture(noise, vec2(q.x * 0.07, q.y * 0.05)).r) * 0.55);
+	white = max(white, riffle * smoothstep(0.58, 0.76, threads + 0.12 * (small.b - 0.5)) * smoothstep(0.30, 0.52, texture(noise, vec2(q.x * 0.07, q.y * 0.05)).r) * 0.75);
 	white = max(white, smoothstep(0.060, 0.012, deep) * smoothstep(0.32 + 0.16 * great, 0.55 + 0.12 * great, threads) * 0.45);
 	float boil = texture(sea_foam, vec2(x, s) * 0.62 + vec2(sin(TIME * 0.7), -TIME * 0.5) * 0.10).r * 0.6 + texture(sea_foam, vec2(s, x) * 1.1 + TIME * vec2(0.17, 0.05)).g * 0.5;
 	float churn = COLOR.r * COLOR.r;
@@ -116,7 +120,33 @@ void fragment() {
 		col += w3_sky * vec3(0.85, 1.0, 1.12) * great * (0.018 + 0.060 * smoothstep(0.46, 0.80, glide + (long1.b - 0.5) * 0.5) + 0.050 * smoothstep(0.55, 0.85, long2.b)) * smoothstep(0.03, 0.25, deep);
 		col += w3_sun * great * smoothstep(0.80, 0.97, dot(off, normalize(-w3_sun_dir + vec3(0.0, 0.35, 0.0)))) * smoothstep(0.56, 0.74, small.b * 0.5 + long2.b * 0.5) * 0.30;
 	}
-	float alpha = clamp(max(mix(mix(0.14 + 0.20 * UV2.y, 0.60, great), mix(0.84, 0.94, great), hid) + fres * 0.30, max(white, crest * 0.6)), 0.0, 1.0) * smoothstep(0.0, mix(mix(0.03, 0.13, UV2.y), 0.022, great), deep);
+	float stir = 0.0;
+	float swell = 0.0;
+	if (wake_rect.w > 0.0) {  // whoever wades in it: the waves he makes catch the light on one side and are dark on the other, his froth tears open and drifts off
+		float side = dot(stirred.xy, vec2(-0.7071)) * 7.5;
+		side /= 1.0 + abs(side) * 1.3;
+		col *= 1.0 + min(side, 0.0) * 0.85;
+		col += (w3_sky * vec3(0.85, 1.0, 1.1) * 0.34 + w3_sun * 0.09) * max(side - 0.03, 0.0);
+		swell = abs(side) * 0.80;
+		vec2 wp = wake_place(at.xz);
+		float lace = texture(sea_foam, wp * 0.42 + tilt * 0.03).r * 0.62 + texture(sea_foam, wp.yx * 0.95 + 0.3).r * 0.38;
+		stir = wake_white(stirred, lace);
+		white = max(white, stir * 0.85);
+	}
+	if (great * running > 0.0) {  // threads of froth that the current has drawn out, quickest in the middle, and between them glassy lanes
+		float mid = smoothstep(1.0, 0.35, abs(UV.x)) * smoothstep(0.0, 7.0, s);  // (gone where the waves take over)
+		float run = TIME * 0.62;
+		float bend = 0.55 * sin(q.y * 0.21 + run * 0.25) + 0.22 * sin(q.y * 0.63 - run * 0.4 + q.x * 0.5);
+		vec2 lane = vec2(q.x + bend, q.y + run * 1.45);
+		float drawn = texture(sea_foam, vec2(lane.x * 0.23, lane.y * 0.040)).r * 0.58 + texture(sea_foam, vec2(lane.x * 0.61 + 0.37, (q.y + run * 1.75) * 0.085)).r * 0.42;
+		float where_ = smoothstep(0.40, 0.64, texture(noise, vec2(lane.x * 0.11, lane.y * 0.022 + 0.21)).r);
+		float thread = smoothstep(0.50, 0.70, drawn + 0.05 * small.b) * where_ * mix(0.25, 1.0, mid) * smoothstep(0.10, 0.30, deep) * smoothstep(1.0, 9.0, s);
+		white = max(white, thread * 0.36);
+		float glass = texture(noise, vec2(lane.x * 0.33, lane.y * 0.030 + 0.6)).g;
+		col += w3_sky * vec3(0.80, 1.0, 1.14) * great * 0.10 * smoothstep(0.52, 0.72, glass) * mid * smoothstep(0.2, 0.5, deep);
+		col *= 1.0 - 0.22 * great * smoothstep(0.50, 0.34, glass) * mid;
+	}
+	float alpha = clamp(max(mix(mix(0.14 + 0.20 * UV2.y, mix(0.20, 0.60, smoothstep(0.03, 0.26, deep)), great), mix(0.84, 0.94, great), hid) + fres * 0.30, max(max(white, swell), crest * 0.6)), 0.0, 1.0) * smoothstep(0.0, mix(mix(0.03, 0.13, UV2.y), 0.022, great), deep);
 	col = mix(col, vec3(0.62, 0.68, 0.68) * light + lamp * 0.5, clamp(white + crest * 0.6, 0.0, 1.0));
 	// beside it the stones are wet
 	float damp = smoothstep(mix(-0.11, -0.34, UV2.y), mix(-0.01, 0.02, UV2.y), deep) * step(deep, 0.0) * step(mix(0.8, 0.3, UV2.y), abs(UV.x));

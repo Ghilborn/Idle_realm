@@ -76,11 +76,20 @@ func load_chunk(chunk: Vector2i) -> bool:
 
 ## Fresh water of the green country: a pond, a lake or a river.
 static func is_fresh(gen: WorldGenerator, c: Vector2i) -> bool:
+	if in_river(gen, c):
+		return true
 	return gen.tile_at(c) == WorldGenerator.Tile.WATER and gen.biome_at(c) == WorldGenerator.Biome.MEADOW and not (gen.is_finite_continent() and gen.is_ocean(c))
+
+
+## The deep of a great river (LandBrooks): its water is RiverLayer's, and what grows along it BrookDress's.
+static func in_river(gen: WorldGenerator, c: Vector2i) -> bool:
+	return gen.ponds != null and gen.ponds.brooks != null and gen.ponds.brooks.is_deep(c)
 
 
 func _cell(c: Vector2i, from: Vector2i, sets: Dictionary) -> void:
 	var gen := world.generator
+	if in_river(gen, c):
+		return
 	var tile := world.view_tile(c)
 	var r := gen.cell_random(c, 161)
 	var size := gen.cell_random(c, 162)

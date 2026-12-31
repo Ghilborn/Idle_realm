@@ -835,6 +835,8 @@ func _base_tile(cell: Vector2i) -> int:
 	var t := natural_tile(cell)
 	if ponds != null and (t == Tile.GRASS or t == Tile.TALL_GRASS or t == Tile.TREE):
 		t = ponds.tile(cell, t)
+	elif t == Tile.SAND and LandBrooks.to_sea() and ponds != null and ponds.brooks != null and ponds.brooks.at(cell) == 1:
+		t = Tile.WATER if ponds.brooks.is_deep(cell) else Tile.MARSH  # (a river runs out over the beach)
 	if t == Tile.TREE and WoodLayer.wanted() and biome_at(cell) == Biome.MEADOW and WoodLayer.clears(self, cell):
 		t = Tile.GRASS  # (woods a little lighter)
 	if hills != null and (t == Tile.GRASS or t == Tile.TALL_GRASS or t == Tile.TREE) and (hills.is_ledge(cell) or hills.is_hut(cell)):

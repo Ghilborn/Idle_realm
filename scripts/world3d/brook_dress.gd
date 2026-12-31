@@ -35,6 +35,24 @@ static func things(b: LandBrooks.Brook) -> Array:
 			var size := rng.randf_range(0.56, 0.70)
 			out.append([["stone", rng.randi() % 4], p, rng.randf() * TAU, Vector3(size, size * 0.62, size * rng.randf_range(0.85, 1.0)), INF])
 			x += rng.randf_range(0.58, 0.68)
+	for number: int in b.fords:  # a great river is crossed at its shallows: the current has laid a rib of stones along their lower edge, and boulders stand where one steps in
+		var mid := (number + 0.5) * LandBrooks.SHALLOWS - b.dice * 7.0
+		if mid < 3.0 or mid > long - 1.0:
+			continue
+		var half := _half(b, mid)
+		var x := -half - 0.2
+		while x < half + 0.2:
+			var aslant := -clampf(x / half, -1.0, 1.0) * 1.4
+			for row in 3:
+				if rng.randf() < [0.86, 0.50, 0.30][row]:
+					var size: float = rng.randf_range(0.26, 0.62) * [1.0, 0.75, 0.6][row]
+					_stone(out, rng, _place(b, clampf(mid + aslant - 1.55 - row * 0.42 + rng.randf_range(-0.22, 0.22), 1.0, long), 1.0, x - half), size)
+			x += rng.randf_range(0.36, 0.62)
+		for side: float in [-1.0, 1.0]:
+			for up: float in [-2.6, 2.4]:
+				var at := clampf(mid - side * 1.4 + up, 1.0, long)
+				_stone(out, rng, _place(b, at, side, rng.randf_range(0.15, 0.55)), rng.randf_range(0.62, 0.90))
+				_stone(out, rng, _place(b, at + signf(up) * 0.7, side, rng.randf_range(-0.1, 0.8)), rng.randf_range(0.28, 0.46))
 	for i in (0 if b.rock else 9):  # where it rises: boulders in a half ring, water between them
 		var turn := (b.path[-1] - b.path[-3]).angle() + lerpf(-1.9, 1.9, i / 8.0)
 		var size := rng.randf_range(0.45, 1.15) * (1.15 if absi(i - 4) < 2 else 0.8)

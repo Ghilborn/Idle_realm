@@ -27,7 +27,8 @@ const TO_VIEW := Vector2(0.7071, 0.7071)
 const PART := 8
 const GREAT := 4.7  # half the breadth of a river that reaches the sea: too much water for a pond
 const DEEPEST := 1.32  # how far its bed lies under the land in the channel, in levels: to the hip
-const SHALLOWS := 19.0  # cells along it from one shallow, where it can be waded to the knee, to the next
+const SHALLOWS := 19.0  # cells along it from one of its shallows, where it can be waded, to the next (owner, 31 December: "cross at shallows only")
+const WADE := 0.90  # where its bed lies no deeper than this, in levels, one can walk
 
 
 ## A waterfall: one of the pieces of falls.py, on its place.
@@ -100,6 +101,8 @@ class Brook:
 	var sea := false  # it runs over a beach into the sea: a great river, many times as broad as a brook
 	var broad := 0.0  # so much further than a brook's its water reaches from the middle, at the most
 	var up := Vector2.ZERO  # the way into that
+	var deep := {}  # the cells of a great river where nobody can stand
+	var fords := {}  # its shallows that lead across: number (LandBrooks.number) -> true
 
 	## [how far off the edge of its water a place lies (in it: less than 0), how far up from the pond, how far to the side of its middle (its right looking up: more than 0), how wide the half of it is there]
 	func field(p: Vector2, reach := 4.5) -> Vector4:
@@ -285,8 +288,7 @@ static func _great_bed(b: Brook, f: Vector4) -> float:
 	var ragged := 0.10 * sin(f.y * 0.9 + b.dice * 40.0) + 0.07 * sin(f.y * 2.1 + f.z * 1.3)
 	var bed := lerpf(0.66, DEEPEST, smoothstep(-0.5, -2.6, f.x))
 	bed = lerpf(bed, 0.80, 1.0 - broad)
-	var shallow := exp(-pow((fposmod(f.y + b.dice * 7.0, SHALLOWS) - SHALLOWS * 0.5) / 2.6 + across * 0.5, 2.0))
-	bed = lerpf(bed, 0.62, shallow * 0.92 * broad)
+	bed = lerpf(bed, 0.50 + 0.035 * sin(f.y * 2.3 + b.dice * 60.0) * cos(f.z * 1.9), minf(1.0, shallow(b, f) * 1.08))
 	bed = lerpf(bed, 0.55, minf(1.0, Brook.along(b.ford, f.y) * 1.5))
 	var bar := smoothstep(0.34, 0.80, across * signf(swing) + ragged) * smoothstep(0.25, 0.75, absf(swing)) * broad * smoothstep(9.0, 16.0, f.y)
 	bed = lerpf(bed, 0.26, bar)
@@ -296,16 +298,103 @@ static func _great_bed(b: Brook, f: Vector4) -> float:
 		bed = lerpf(bed, 0.24, smoothstep(1.35, 0.35, isle.length() + 0.10 * sin(f.y * 1.1 + f.z * 0.9)))
 		var small := Vector2((f.y - 14.5) / 2.0, (across + bend * 1.2) / 0.13)
 		bed = lerpf(bed, 0.33, smoothstep(1.3, 0.3, small.length()))
-		var lip := exp(-pow((f.y - 2.6 - 0.8 * sin(f.z * 0.7)) / 1.3, 2.0))
-		bed = lerpf(bed, 0.60, lip * (0.45 + 0.45 * sin(across * 3.0 + b.dice * 20.0)))
+		# before the sea a flat of sand, combed by threads of water that part and meet again; the river itself goes out on one side of it
+		var flat := exp(-pow((f.y - 3.0 - 0.9 * sin(f.z * 0.6 + b.dice * 9.0)) / 2.5, 4.0)) * smoothstep(0.16, 0.46, absf(across + 0.42 * signf(bend) + 0.05 * sin(f.y * 0.8)))
+		var thread := sin(f.z * 1.75 + 1.5 * sin(f.y * 0.75 + b.dice * 30.0) + 0.7 * sin(f.y * 1.9 + f.z * 0.4))
+		bed = lerpf(bed, lerpf(0.350, 0.500, smoothstep(-0.15, 0.80, thread)) + 0.020 * sin(f.y * 2.7 + f.z * 1.1) + 0.012 * (3.0 - f.y), flat)
 	return bed * (1.0 - smoothstep(-0.75, lerpf(1.25, 1.7, smoothstep(16.0, 6.0, f.y)), f.x))
 
 
-## Is this cell in the deep channel of a great river? So far a walker may go there too: how it is crossed is for the owner to say.
+## How near a place lies to one of the shallows of a great river, 0 to 1: a bar of gravel that runs across it a little aslant.
+static func shallow(b: Brook, f: Vector4) -> float:
+	return exp(-pow(from_shallow(b, f) / 3.0, 2.0)) * smoothstep(1.8, 3.6, f.w)
+
+
+## How far up or down the river from the middle of the nearest one it lies, in cells.
+static func from_shallow(b: Brook, f: Vector4) -> float:
+	return fposmod(f.y + b.dice * 7.0, SHALLOWS) - SHALLOWS * 0.5 + clampf(f.z / maxf(f.w, 0.1), -1.6, 1.6) * 1.4
+
+
+static func number(b: Brook, s: float) -> int:
+	return floori((s + b.dice * 7.0) / SHALLOWS)
+
+
+## Is its bed gravel here: a shallow that leads over a great river? (Near the sea all is sand.)
+func is_ford(c: Vector2i) -> bool:
+	if not to_sea():
+		return false
+	for b in round_(Rect2(Vector2(c), Vector2.ZERO)):
+		if b.sea and not b.fords.is_empty():
+			var f := b.field(Vector2(c))
+			if f.x < -0.5 - 0.8 * _gen.get_ref().cell_random(c, 170) and f.y > 15.0 and b.fords.has(number(b, f.y)) and shallow(b, f) > 0.62 + 0.25 * _gen.get_ref().cell_random(c, 168):
+				return true
+	return false
+
+
+## Does sand rise out of its water here, before its mouth?
+func is_spit(c: Vector2i) -> bool:
+	for b in round_(Rect2(Vector2(c), Vector2.ZERO)):
+		if b.sea:
+			var f := b.field(Vector2(c))
+			if f.x < 0.0 and f.y < 16.0 and _great_bed(b, f) < 0.375:
+				return true
+	return false
+
+
+## Is this cell in the deep of a great river? Nobody walks there (its tile is water).
 func is_deep(c: Vector2i) -> bool:
-	var some: Array[Brook] = []
-	some.assign(round_(Rect2(Vector2(c), Vector2.ZERO)).filter(func(b: Brook) -> bool: return b.sea))
-	return not some.is_empty() and dip(Vector2(c), some) > 0.92
+	if not to_sea():
+		return false
+	for b in round_(Rect2(Vector2(c), Vector2.ZERO)):
+		if b.deep.has(c):
+			return true
+	return false
+
+
+## Where a great river is too deep to stand. A bank of sand that only deep water leads to counts with it: nobody would get off it again. And if none of its
+## shallows led from one bank to the other, it could be waded anywhere.
+static func _sound(b: Brook) -> void:
+	const NEXT: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
+	var land := {}  # beside it: cell -> on which side
+	var ford := {}
+	for y in range(floori(b.box.position.y), ceili(b.box.end.y) + 1):
+		for x in range(floori(b.box.position.x), ceili(b.box.end.x) + 1):
+			var c := Vector2i(x, y)
+			var f := b.field(Vector2(c))
+			if f.x >= 1.7:
+				continue
+			if f.x >= 0.15:
+				if f.y > 2.0:  # (before that there is the sea)
+					land[c] = signf(f.z)
+			elif _great_bed(b, f) > WADE:
+				b.deep[c] = true
+			else:
+				ford[c] = true
+	var across := 0
+	while not ford.is_empty():  # one stretch of shallow water after another
+		var way: Array[Vector2i] = [ford.keys()[0]]
+		var been := way.duplicate()
+		ford.erase(way[0])
+		var banks := {}
+		while not way.is_empty():
+			var c: Vector2i = way.pop_back()
+			for d in NEXT:
+				if ford.erase(c + d):
+					way.append(c + d)
+					been.append(c + d)
+				elif land.has(c + d):
+					banks[land[c + d]] = true
+		if banks.is_empty():
+			for c in been:
+				b.deep[c] = true
+		if banks.has(1.0) and banks.has(-1.0):
+			across += 1
+			for c in been:
+				var f := b.field(Vector2(c))
+				if shallow(b, f) > 0.9:
+					b.fords[number(b, f.y)] = true
+	if across == 0:
+		b.deep.clear()
 
 
 ## Near the sea its bed and its banks are sand: does this cell lie there?
@@ -390,6 +479,8 @@ func brook_of(square: Vector2i) -> Brook:
 				if worth > best:
 					best = worth
 					out = b
+	if out != null and out.sea:
+		_sound(out)
 	_open.clear()
 	_laying.unlock()
 	_lock.lock()

@@ -686,7 +686,7 @@ void fragment() {
 		float soak = smoothstep(0.10, 0.45, stream.r) * smoothstep(0.200, 0.060, over + wander);
 		float under = smoothstep(0.10, 0.45, stream.r) * smoothstep(0.035, -0.045, over + wander * 0.3);
 		alb = mix(alb, vec3(dot(alb, vec3(0.30, 0.59, 0.11))) * vec3(1.10, 1.0, 0.84), 0.45 * soak);  // (wet sand is brown, not orange)
-		alb *= mix(vec3(1.0), vec3(0.80, 0.79, 0.80), soak) * mix(vec3(1.0), vec3(0.62, 0.66, 0.66), under);
+		alb *= mix(vec3(1.0), vec3(0.70, 0.69, 0.70), soak) * mix(vec3(1.0), vec3(0.62, 0.66, 0.66), under);
 		wet = max(wet, soak * 0.92);
 		nr.xy *= 1.0 - 0.45 * under;
 	}

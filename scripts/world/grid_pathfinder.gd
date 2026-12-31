@@ -209,7 +209,7 @@ static func coarse_waypoint(gen: WorldGenerator, from: Vector2i, to: Vector2i, a
 	# looked at, not the roads and locations, which would lay out far-off regions just for this)
 	for k in range(cs, 0, -1):
 		var cc: Vector2i = cpath[k] * block + Vector2i(half, half)
-		if _coarse_walkable(gen, cc) and (gen.ponds == null or gen.ponds.pond_at(cc, 0.0) == null):
+		if _coarse_walkable(gen, cc) and (gen.ponds == null or gen.ponds.pond_at(cc, 0.0) == null and (gen.ponds.brooks == null or not gen.ponds.brooks.is_deep(cc))):
 			return cc
 	return none
 

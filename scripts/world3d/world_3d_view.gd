@@ -37,6 +37,7 @@ const LAYERS := [
 	["ForageLayer", "res://scripts/world3d/forage_layer.gd"],
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
 	["HeroFx", "res://scripts/world3d/hero_fx.gd"],  # (after the bodies: it looks at his feet)
+	["WakeLayer", "res://scripts/world3d/wake_layer.gd"],
 	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],
 	["WildNight", "res://scripts/world3d/wild_night.gd"],
 	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],

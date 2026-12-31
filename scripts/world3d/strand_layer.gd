@@ -116,14 +116,21 @@ static func foam() -> Material:
 func _cell(c: Vector2i, from: Vector2i, job: Dictionary) -> void:
 	var gen := world.generator
 	var tile := gen.tile_at(c)
-	if tile != WorldGenerator.Tile.SAND and tile != WorldGenerator.Tile.WATER or gen.biome_at(c) == WorldGenerator.Biome.SWAMP:
+	if tile not in [WorldGenerator.Tile.SAND, WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH] or gen.biome_at(c) == WorldGenerator.Biome.SWAMP:
 		return
 	if LandBrooks.to_sea() and gen.ponds != null and gen.ponds.brooks != null and gen.ponds.brooks.at(c) == 1:  # (a river washes it clean)
+		if tile == WorldGenerator.Tile.MARSH and gen.ponds.brooks.is_spit(c):  # but on the sand it has laid down before its mouth lies what the sea brings
+			for i in int(gen.cell_random(c, 189) * 3.4):
+				_put(job.sets, "co_shell_a" if gen.cell_random(c, 194 + i) < 0.4 else "co_shell_b", c, Vector2.from_angle(gen.cell_random(c, 183) * TAU + i * 2.4) * (0.14 + 0.30 * gen.cell_random(c, 190 + i)), from, i * 1.9 + gen.cell_random(c, 182) * 9.0, lerpf(0.55, 1.1, gen.cell_random(c, 198 + i)))
+			if gen.cell_random(c, 181) > 0.95:
+				_put(job.sets, "co_starfish", c, Vector2(0.2, -0.1), from, gen.cell_random(c, 183) * TAU, 1.0)
 		return
 	var r := gen.cell_random(c, 181)
 	var size := gen.cell_random(c, 182)
 	var turn := gen.cell_random(c, 183) * TAU
 	var off := Vector2(gen.cell_random(c, 184), gen.cell_random(c, 185)) - Vector2(0.5, 0.5)
+	if tile == WorldGenerator.Tile.MARSH:
+		return
 	if tile == WorldGenerator.Tile.WATER:
 		if r > 0.05 or not is_sea(gen, c):
 			return

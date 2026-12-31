@@ -83,7 +83,9 @@ func tile(c: Vector2i, t: int) -> int:
 		if here > 0:
 			if here == 1 and brooks.is_cliff(c):
 				return WorldGenerator.Tile.GRASS  # (hills make a ledge of it)
-			if brooks.is_sandy(c):
+			if here == 1 and brooks.is_deep(c):
+				return WorldGenerator.Tile.WATER
+			if here == 2 and brooks.is_sandy(c):
 				return WorldGenerator.Tile.SAND
 			return WorldGenerator.Tile.MARSH if here == 1 else WorldGenerator.Tile.GRASS
 		if t == WorldGenerator.Tile.TREE:

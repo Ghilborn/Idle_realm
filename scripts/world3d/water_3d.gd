@@ -102,7 +102,7 @@ func _calm(delta: float) -> void:
 		var sea := 0
 		for i in 12:
 			var q := c + Vector2i(Vector2.from_angle(i * TAU / 12.0) * far)
-			if gen.tile_at(q) == WorldGenerator.Tile.WATER:
+			if gen.tile_at(q) == WorldGenerator.Tile.WATER and not ShoreLayer.in_river(gen, q):  # (a river has its own sheet)
 				if gen.biome_at(q) == WorldGenerator.Biome.DESERT and not gen.is_ocean(q):
 					fresh += 1
 					spring = 1.0
@@ -138,7 +138,7 @@ func step(delta: float) -> void:
 			if _rings[i].z > 3.2:
 				_rings[i].w = 0.0
 	_next -= delta
-	if _next <= 0.0 and at.y < _up - 0.03 and hero.state == Walker.State.WALKING:
+	if _next <= 0.0 and not WakeLayer.wanted() and at.y < _up - 0.03 and hero.state == Walker.State.WALKING:
 		_next = 0.26
 		_rings[_slot] = Vector4(at.x, at.z, 0.0, 1.0)
 		_slot = (_slot + 1) % RINGS

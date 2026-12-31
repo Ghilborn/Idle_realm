@@ -37,6 +37,7 @@ uniform float froth = 1.0;
 uniform float weed = 0.0;  // duckweed: the share of the face it covers
 uniform vec4 foul = vec4(0.0);  // a place round which the water is black: x, z, how far (0: none)
 uniform vec4 rings[16];  // world x, z, seconds since the step, how hard (0: none)
+#include "res://shaders/world3d/wake.gdshaderinc"
 varying vec3 at;
 
 float bed(vec2 c) {
@@ -125,6 +126,8 @@ void fragment() {
 		lean += d / max(far, 0.05) * cos(wave) * amp * 0.75;
 		crest += max(sin(wave), 0.0) * amp;
 	}
+	vec4 stirred = wake(at.xz);
+	lean += stirred.xy * 1.6 / (1.0 + length(stirred.xy) * 4.0);
 	if (w3_rain > 0.05) {
 		// Delicate raindrop-sized concentric rings (15..30 cm radius) pattering organically across all open water!
 		for (int ri = 0; ri < 3; ri++) {
@@ -302,6 +305,17 @@ void fragment() {
 		}
 		col += w3_sun * vec3(0.10, 0.13, 0.10) * net * exp(-thick * mix(3.2, 2.7, still * (1.0 - spring))) * smoothstep(0.02, 0.15, deep) * mix(1.0, mix(pond_light.z, 1.0, spring), still);
 	}
+	float stirs = 0.0;
+	if (wake_rect.w > 0.0) {  // whoever wades in it (as in river.gdshader)
+		float side = dot(stirred.xy, vec2(-0.7071)) * 7.5;
+		side /= 1.0 + abs(side) * 1.3;
+		col *= 1.0 + min(side, 0.0) * 0.85;
+		col += (w3_sky * vec3(0.85, 1.0, 1.1) * 0.34 + w3_sun * 0.09) * max(side - 0.03, 0.0);
+		stirs = abs(side) * 0.80;
+		vec2 wp = wake_place(at.xz);
+		float lace = only == 2 ? texture(noise, wp * 0.9).r : texture(sea_foam, wp * 0.42 + lean * 0.03).r * 0.62 + texture(sea_foam, wp.yx * 0.95 + 0.3).r * 0.38;
+		foam = max(foam, wake_white(stirred, lace) * (only == 2 ? 0.35 : 0.85));
+	}
 	col = mix(col, vec3(0.62, 0.68, 0.68) * (w3_sky + w3_sun * 0.55), foam);
 	float mat_ = 0.0;
 	float weeds = weed + still * mix(pond_how.w, 0.32, spring) * smoothstep(0.42, 0.14, off) * float(open_water);
@@ -331,7 +345,7 @@ void fragment() {
 	}
 	ALBEDO = vec3(0.0);
 	EMISSION = col;
-	ALPHA = clamp(max(mix(mix(0.10, mix(pond_how.z, 0.34, spring), still * float(open_water)), open_water ? 0.97 : 0.84, thick), max(max(foam * 0.8, mat_), black * 0.90)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
+	ALPHA = clamp(max(mix(mix(0.10, mix(pond_how.z, 0.34, spring), still * float(open_water)), open_water ? 0.97 : 0.84, thick), max(max(max(foam * 0.8, stirs), mat_), black * 0.90)), 0.0, 1.0) * smoothstep(0.0, 0.025, deep);
 	ALPHA *= meet;
 	ROUGHNESS = 1.0;
 }

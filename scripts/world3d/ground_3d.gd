@@ -1184,8 +1184,8 @@ func _kind(cell: Vector2i, tile: int, look_round: bool) -> int:
 		tile = WorldGenerator.Tile.GRASS
 	match tile:
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
-			if tile == WorldGenerator.Tile.MARSH and biome == WorldGenerator.Biome.MEADOW and _in_brook(cell):
-				return GroundBlend.PEBBLE  # (its water is RiverLayer's)
+			if _in_brook(cell) and (biome == WorldGenerator.Biome.MEADOW or tile == WorldGenerator.Tile.WATER or gen.ponds.brooks.is_sandy(cell)):  # (its water is RiverLayer's)
+				return GroundBlend.SAND if gen.ponds.brooks.is_sandy(cell) and not gen.ponds.brooks.is_ford(cell) else GroundBlend.PEBBLE
 			return GroundBlend.SWAMP_WATER if biome == WorldGenerator.Biome.SWAMP else GroundBlend.WATER
 		WorldGenerator.Tile.ROAD:
 			return _street(gen, town, cell)

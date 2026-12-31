@@ -200,6 +200,8 @@ static func water_kind(gen: WorldGenerator, cell: Vector2i) -> String:
 		return "oasis"
 	if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP:
 		return "marsh"
+	if gen.ponds != null and gen.ponds.brooks != null and gen.ponds.brooks.is_deep(cell):
+		return "river"
 	if gen.water != null:
 		if gen.water.in_lake(cell.x, cell.y):
 			return "lake"

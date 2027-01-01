@@ -260,7 +260,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-072 | Final light: `larder_corner` (Provisioner, corner) | S | - | bake-4 | done, commit 237ba70e: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
 | [x] | S6-073 | Final light: `larder_long` (Provisioner, long) | S | - | bake-4 | done, commit 237ba70e: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
 | [x] | S6-074 | Final light: `manor_corner` (Manor, corner) | S | - | bake-4 | done, commit 5c8819b8: light picture 31% in use, 19 min; gate and 14 building tests passed. Looked: Walls by t |
-| [~] | S6-075 | Final light: `manor_court` (Manor, garden court) | S | - | bake-1 | claimed by bake-1 |
+| [~] | S6-075 | Final light: `manor_court` (Manor, garden court) | S | - | bake-1 | Baked by bake-1 in 25 min, light picture 32% in use. Checks fine; not looked at yet |
 | [x] | S6-076 | Final light: `pit_lane` (Fighting pit, long) | S | - | bake-4 | done, commit fbd52974: light picture 52% in use, 9 min; gate and 14 building tests passed. Looked: Ring, stand |
 | [x] | S6-077 | Final light: `pit_sunken` (Fighting pit, sunken) | S | - | bake-1 | done, commit 2de3b1db: light picture 47% in use, 13 min; gate and 14 building tests passed. Looked: Ring, stan |
 | [x] | S6-078 | Final light: `quill_corner` (Scribe, corner) | S | - | bake-3 | done, commit db9b5a7f: light picture 36% in use, 19 min; gate and 14 building tests passed. Looked: Barracks,  |

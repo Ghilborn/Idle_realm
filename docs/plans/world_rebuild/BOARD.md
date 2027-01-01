@@ -219,7 +219,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-031 | Final light: `home_stone_house` (Hero's stone house) | S | - | bake-1 | claimed by bake-1 |
 | [~] | S6-032 | Final light: `home_tower` (Hero's tower) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-033 | Final light: `home_villa` (Hero's villa) | S | - | bake-2 | claimed by bake-2 |
-| [~] | S6-034 | Final light: `home_keep` (Hero's keep) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-034 | Final light: `home_keep` (Hero's keep) | S | - | bake-4 | Baked by bake-4 in 34 min, light picture 31/32% in use. Checks fine; not looked at yet |
 | [x] | S6-035 | Final light: `tavern_corner` (Corner tavern) | S | - | bake-2 | done, commit 642c2519: light picture 36/36% in use, 33 min; gate and 14 building tests passed. Looked: Baked w |
 | [x] | S6-036 | Final light: `tavern_hearth` (Hearth tavern) | S | - | bake-2 | done, commit 642c2519: light picture 32/32% in use, 34 min; gate and 14 building tests passed. Looked: Baked w |
 | [x] | S6-037 | Final light: `tavern_gable` (Gable tavern) | S | - | bake-2 | done, commit 642c2519: light picture 32/33% in use, 34 min; gate and 14 building tests passed. Looked: Baked w |

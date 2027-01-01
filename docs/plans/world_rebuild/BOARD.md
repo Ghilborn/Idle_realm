@@ -271,7 +271,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-083 | Final light: `shed_long` (Shed, long) | S | - | bake-3 | Baked by bake-3 in 12 min, light picture 62% in use. Checks fine; not looked at yet |
 | [ ] | S6-084 | Final light: `smithy_long` (Smithy, long) **ready** | S | - | - |  |
 | [ ] | S6-085 | Final light: `smithy_west` (Smithy, corner) **ready** | S | - | - |  |
-| [~] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | Baked by bake-3 in 16 min, light picture 41% in use. Checks fine; not looked at yet |
 | [x] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | done, commit a2ff1698: light picture 42% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
 | [ ] | S6-088 | Final light: `star_corner` (Mages' guild, corner) **ready** | S | - | - |  |
 | [ ] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) **ready** | S | - | - |  |

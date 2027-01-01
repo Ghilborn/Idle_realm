@@ -262,7 +262,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-074 | Final light: `manor_corner` (Manor, corner) **ready** | S | - | - |  |
 | [ ] | S6-075 | Final light: `manor_court` (Manor, garden court) **ready** | S | - | - |  |
 | [x] | S6-076 | Final light: `pit_lane` (Fighting pit, long) | S | - | bake-4 | done, commit fbd52974: light picture 52% in use, 9 min; gate and 14 building tests passed. Looked: Ring, stand |
-| [~] | S6-077 | Final light: `pit_sunken` (Fighting pit, sunken) | S | - | bake-1 | claimed by bake-1 |
+| [~] | S6-077 | Final light: `pit_sunken` (Fighting pit, sunken) | S | - | bake-1 | Baked by bake-1 in 13 min, light picture 47% in use. Checks fine; not looked at yet |
 | [ ] | S6-078 | Final light: `quill_corner` (Scribe, corner) **ready** | S | - | - |  |
 | [ ] | S6-079 | Final light: `quill_long` (Scribe, long) **ready** | S | - | - |  |
 | [x] | S6-080 | Final light: `shack_corner` (Shack, corner) | S | - | bake-3 | done, commit 8efe4eaa: light picture 55% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |

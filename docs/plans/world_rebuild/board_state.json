@@ -5135,6 +5135,10 @@
    [
     "2027-01-01 00:00",
     "claimed by bake-1"
+   ],
+   [
+    "2027-01-01 00:14",
+    "Baked by bake-1 in 13 min, light picture 47% in use. Checks fine; not looked at yet"
    ]
   ]
  },

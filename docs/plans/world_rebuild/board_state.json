@@ -4162,8 +4162,8 @@
   ]
  },
  "S6-020": {
-  "state": "done",
-  "by": "buildings",
+  "state": "open",
+  "by": "",
   "since": "2026-12-31 12:47",
   "log": [
    [
@@ -4173,6 +4173,10 @@
    [
     "2026-12-31 12:47",
     "done, commit 51bcc4aa: light picture 40/40% in use; pictures of the game looked at by day, night and upstairs; gate and building tests passed 31 December"
+   ],
+   [
+    "2026-12-31 17:58",
+    "sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by itself, about half the time. Proved on dance_hall. BAKING.md, part 5."
    ]
   ]
  },

@@ -4809,6 +4809,10 @@
    [
     "2026-12-31 16:57",
     "Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in the game on lane_corner and archer_hall. Do: bake.py update, then bake this house again (batch --as YOU --task ...), look, finish. Two-storey houses are free again for everybody."
+   ],
+   [
+    "2027-01-01 00:52",
+    "Baked by bake-3 in 18 min, light picture 41% in use. Checks fine; not looked at yet"
    ]
   ]
  },

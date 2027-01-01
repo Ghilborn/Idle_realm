@@ -42,7 +42,7 @@ def readers(S, g):
 
 def make(plan, preview):
     S = Set('quill_corner', W, D, 2, seed=547, storey=2.6, height=8.4, types=['scribe'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [3.0, 1.9, 4.2], [6.4, .8, 4.6]
     g = House(S, W, D, north=2.5, ZB=7, wing=(0, 6), roof='slate', tint=(.70, .76, .92), wall='stone', stone=M.sandstone.tinted(1.36, 1.32, 1.24), gable='framed', lime=M.plaster.tinted(1.95, 2.05, 2.20), pitch=1.06, door=(3.5, 'wing'), shutter=(.28, .38, .52))
     g.wall('x', 6, 0, 7, 3, look='panel', tint=(1.0, .98, .88))

@@ -72,10 +72,10 @@
      {"tag": "basket_grain", "cell": [7, 5], "size": [1, 1], "facing": "S", "at": [7.3, 5.4]}], "solid": ["###########", "##....#...#", "#.....#...#", "#.........#", "####.##...#", "#.....#...#", "#.....#...#", "#.....#...#", "###########"]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
  "head": 2.49,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [0.59, 2.07, 2.68], "colour": "ffc480", "power": 0.28, "flicker": 0.05},

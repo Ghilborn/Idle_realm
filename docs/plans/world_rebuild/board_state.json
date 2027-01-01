@@ -5457,5 +5457,16 @@
     "done, commit e14325cd: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Same houses, rooms and furniture as approved; windows dark by day, every room and wall lit warm at night, outside dark, no stripes or patches. Not from the bake: the boats of the shipwrights and the goods in the yard of warehouse_corner have the known wrong colours of the game's code (like the tailo"
    ]
   ]
+ },
+ "S6-107": {
+  "state": "claimed",
+  "by": "bake-2",
+  "since": "2027-01-01 00:19",
+  "log": [
+   [
+    "2027-01-01 00:19",
+    "claimed by bake-2"
+   ]
+  ]
  }
 }

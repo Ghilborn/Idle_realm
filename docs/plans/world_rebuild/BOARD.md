@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**187 of 256 done.** Of the other 69, 15 have a part that the owner approved and that is on GitHub (`+`), and 54 have no such mark (a guess: 28 hours). Claimed now: 17. Waiting for the owner: 0. Blocked or set aside: 5.
+**187 of 256 done.** Of the other 69, 15 have a part that the owner approved and that is on GitHub (`+`), and 54 have no such mark (a guess: 28 hours). Claimed now: 18. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -245,7 +245,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-057 | Final light: `cloth_tee` (Tailor, gable in the middle) | S | - | bake-1 | done, commit 3b1ced49: light picture 36% in use, 24 min; gate and 14 building tests passed. Looked: Rooms, sta |
 | [~] | S6-058 | Final light: `coin_hall` (Bank, one hall) | S | - | buildings | Baked by buildings in 15 min, light picture 33% in use. Checks fine; not looked at yet |
 | [~] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) | S | - | bake-4 | Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in  |
-| [ ] | S6-060 | Final light: `dance_long` (Brothel, one hall) **ready** | S | - | - | given back: Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor |
+| [~] | S6-060 | Final light: `dance_long` (Brothel, one hall) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in  |
 | [~] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 38% in use. Checks fine; not looked at yet |
 | [~] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in  |

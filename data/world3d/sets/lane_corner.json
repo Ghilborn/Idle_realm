@@ -54,10 +54,10 @@
      {"tag": "stool", "cell": [1, 4], "size": [1, 1], "facing": "N", "role": "seat"}], "solid": ["###########", "##..#.....#", "#.........#", "#...#######", "#.........#", "########.##", "     #....#", "     #....#", "     #....#", "     ######"]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
  "head": 2.57,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "A", "at": [6.47, 0.56, 2.05], "colour": "ffa255", "power": 1.25, "flicker": 0.16, "always": true},

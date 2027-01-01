@@ -5237,7 +5237,7 @@
   ]
  },
  "S6-069": {
-  "state": "claimed",
+  "state": "done",
   "by": "buildings",
   "since": "2026-12-31 15:48",
   "log": [
@@ -5248,6 +5248,10 @@
    [
     "2026-12-31 16:00",
     "Baked by buildings in 12 min, light picture 42% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 18:04",
+    "done, commit 5451ce70: light picture 42% in use, 12 min; gate and 14 building tests passed. Looked: As approved: day, rooms at night and outside; one storey, no stairs; no patches or lines"
    ]
   ]
  },

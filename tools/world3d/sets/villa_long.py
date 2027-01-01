@@ -85,7 +85,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('villa_long', W, D, 2, seed=379, storey=2.7, height=8.2, types=['villa'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [5.0, 1.0, 1.5], [7.6, .8, 4.4]
     g = House(S, W, D, north=2.6, H=2.7, roof='tile', tint=(1.06, .78, .58), wall='stone', stone=STONE, gable='framed', lime=M.plaster.tinted(2.0, 1.75, 1.35), pitch=1.00, door=(3.5, 'main'), shutter=(.30, .42, .52))
     g.wall('x', 10, 0, 8, 3, tint=(1.04, .98, .84))

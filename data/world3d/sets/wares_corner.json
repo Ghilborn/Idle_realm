@@ -61,10 +61,10 @@
      {"tag": "parcels", "cell": [3, 5], "size": [1, 1], "facing": "N", "at": [3.3, 5.0]}], "solid": ["#############", "##..#.......#", "#...........#", "#...#########", "#...........#", "########.####", "     #......#", "     #......#", "     #......#", "     ########"]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
  "head": 2.57,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [10.1, 2.07, 0.59], "colour": "ffc480", "power": 0.3, "flicker": 0.05},

@@ -49,7 +49,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('villa_corner', W, D, 2, seed=383, storey=2.7, height=8.2, types=['villa'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [11.0, 1.0, 1.5], [7.4, .8, 5.4]
     g = House(S, W, D, north=4.5, ZB=ZB, wing=(XA, W), H=2.7, roof='slate', tint=(.80, .78, .82), wall='stone', stone=M.sandstone.tinted(1.34, 1.22, 1.04), gable='framed', lime=M.plaster.tinted(2.1, 1.9, 1.55), pitch=1.04, door=(9.5, 'wing'), shutter=(.52, .30, .30))
     g.wall('x', XA, 0, 6, 2, tint=(1.04, .98, .84), flush=True)

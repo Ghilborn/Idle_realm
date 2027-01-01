@@ -216,7 +216,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-028 | Final light: `sword_hall` (Warriors' guild) | S | - | bake-3 | done, commit 9ad0c347: light picture 33/34% in use, 39 min; gate and 14 building tests passed. Looked: Warrior |
 | [x] | S6-029 | Final light: `home_cottage` (Hero's cottage) | S | - | buildings | done, commit 2670d025: light picture 52/53% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-030 | Final light: `home_log_cabin` (Hero's log cabin) | S | - | bake-3 | done, commit 777cc4fe: light picture 41/41% in use, 32 min; gate and 14 building tests passed. Looked: Tailor  |
-| [~] | S6-031 | Final light: `home_stone_house` (Hero's stone house) | S | - | bake-1 | claimed by bake-1 |
+| [~] | S6-031 | Final light: `home_stone_house` (Hero's stone house) | S | - | bake-1 | Baked by bake-1 in 40 min, light picture 37/37% in use. Checks fine; not looked at yet |
 | [~] | S6-032 | Final light: `home_tower` (Hero's tower) | S | - | bake-2 | Baked by bake-2 in 33 min, light picture 34/36% in use. Checks fine; not looked at yet |
 | [~] | S6-033 | Final light: `home_villa` (Hero's villa) | S | - | bake-2 | claimed by bake-2 |
 | [x] | S6-034 | Final light: `home_keep` (Hero's keep) | S | - | bake-4 | done, commit 23dde70f: light picture 31/32% in use, 34 min; gate and 14 building tests passed. Looked: Baked w |

@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**174 of 256 done.** Of the other 82, 15 have a part that the owner approved and that is on GitHub (`+`), and 67 have no such mark (a guess: 31 hours). Claimed now: 7. Waiting for the owner: 0. Blocked or set aside: 5.
+**174 of 256 done.** Of the other 82, 15 have a part that the owner approved and that is on GitHub (`+`), and 67 have no such mark (a guess: 31 hours). Claimed now: 8. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -284,7 +284,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-096 | Final light: `trader_corner` (Trader's yard, corner) | S | - | bake-1 | done, commit a2ff1698: light picture 39% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
 | [x] | S6-097 | Final light: `trader_long` (Trader's yard, long store) | S | - | bake-1 | done, commit a2ff1698: light picture 44% in use, 18 min; gate and 14 building tests passed. Looked: Same rooms |
 | [ ] | S6-098 | Final light: `villa_corner` (Villa, corner) **ready** | S | - | - |  |
-| [ ] | S6-099 | Final light: `villa_long` (Villa, long) **ready** | S | - | - |  |
+| [~] | S6-099 | Final light: `villa_long` (Villa, long) | S | - | bake-2 | claimed by bake-2 |
 | [x] | S6-100 | Final light: `warehouse_corner` (Warehouse, corner) | S | - | bake-2 | done, commit e14325cd: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-101 | Final light: `warehouse_long` (Warehouse, long) | S | - | bake-2 | done, commit e14325cd: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [~] | S6-102 | Final light: `wares_corner` (General store, corner) | S | - | bake-2 | claimed by bake-2 |

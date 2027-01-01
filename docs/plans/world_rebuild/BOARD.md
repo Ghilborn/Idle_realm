@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**215 of 256 done.** Of the other 41, 15 have a part that the owner approved and that is on GitHub (`+`), and 26 have no such mark (a guess: 21 hours). Claimed now: 7. Waiting for the owner: 0. Blocked or set aside: 5.
+**216 of 256 done.** Of the other 40, 15 have a part that the owner approved and that is on GitHub (`+`), and 25 have no such mark (a guess: 20 hours). Claimed now: 6. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (101 of 108 done)
+## Stage 6 (102 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -215,7 +215,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-027 | Final light: `ship_slip` (Shipwright) | S | - | buildings | done, commit 5c39b3ba: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-028 | Final light: `sword_hall` (Warriors' guild) | S | - | bake-3 | done, commit 9ad0c347: light picture 33/34% in use, 39 min; gate and 14 building tests passed. Looked: Warrior |
 | [x] | S6-029 | Final light: `home_cottage` (Hero's cottage) | S | - | buildings | done, commit 2670d025: light picture 52/53% in use; pictures of the game looked at by day, night and upstairs; |
-| [~] | S6-030 | Final light: `home_log_cabin` (Hero's log cabin) | S | - | bake-3 | Baked by bake-3 in 32 min, light picture 41/41% in use. Checks fine; not looked at yet |
+| [x] | S6-030 | Final light: `home_log_cabin` (Hero's log cabin) | S | - | bake-3 | done, commit 777cc4fe: light picture 41/41% in use, 32 min; gate and 14 building tests passed. Looked: Tailor  |
 | [~] | S6-031 | Final light: `home_stone_house` (Hero's stone house) | S | - | bake-1 | claimed by bake-1 |
 | [~] | S6-032 | Final light: `home_tower` (Hero's tower) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-033 | Final light: `home_villa` (Hero's villa) | S | - | bake-2 | claimed by bake-2 |

@@ -4972,7 +4972,7 @@
   ]
  },
  "S6-058": {
-  "state": "claimed",
+  "state": "done",
   "by": "buildings",
   "since": "2026-12-31 14:50",
   "log": [
@@ -4987,6 +4987,10 @@
    [
     "2026-12-31 17:13",
     "Baked by buildings in 15 min, light picture 33% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2026-12-31 18:02",
+    "done, commit 7b3ac696: light picture 33% in use, 15 min; gate and 14 building tests passed. Looked: As approved. By night the stairs and the space under them are lit like the wall beside, no hard shadow across the walls upstairs, no strips on the floor; by day as in the approved picture; outside dark but for windows and lanterns"
    ]
   ]
  },

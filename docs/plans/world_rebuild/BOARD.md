@@ -210,7 +210,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-022 | Final light: `jail_block` (Jail) | S | - | buildings | done, commit 51bcc4aa: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
 | [~] | S6-023 | Final light: `barrack_yard` (Barracks) | S | - | bake-1 | Baked whole: LAMPS ONLY NOT POSSIBLE, 'base lies elsewhere', front and back, as with star_library (S6-017). castle_towers did bake lamps only. |
 | [x] | S6-024 | Final light: `arrow_lodge` (Rangers' guild) | S | - | bake-4 | done, commit 2b977280: light picture 33/33% in use, 37 min; gate and 14 building tests passed. Looked: Baked w |
-| [~] | S6-025 | Final light: `garden_villa` (Villa) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-025 | Final light: `garden_villa` (Villa) | S | - | bake-4 | Baked by bake-4 in 32 min, light picture 35/36% in use. Checks fine; not looked at yet |
 | [~] | S6-026 | Final light: `hill_manor` (Manor) | S | - | bake-4 | Baked by bake-4 in 36 min, light picture 31/31% in use. Checks fine; not looked at yet |
 | [x] | S6-027 | Final light: `ship_slip` (Shipwright) | S | - | buildings | done, commit 5c39b3ba: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-028 | Final light: `sword_hall` (Warriors' guild) | S | - | bake-3 | done, commit 9ad0c347: light picture 33/34% in use, 39 min; gate and 14 building tests passed. Looked: Warrior |

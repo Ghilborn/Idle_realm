@@ -88,7 +88,7 @@ def yard(S):
 
 def make(plan, preview):
     S = Set('stables_tee', W, D, 1, seed=223, storey=H, height=9.0, types=['stables'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['logs'], S.info['front_only'] = 9, True, True, True
+    S.info['since'], S.info['waits'], S.info['logs'], S.info['front_only'], S.skins = 9, False, True, True, {'plaster': {}}
     S.focal, S.view = [5.24, 1.84, 4.35], [8.0, .8, 5.0]
     g = House(S, W, D, north=5.7, ZB=ZB, wing=(XA, XB), H=H, roof='shingle', tint=st.SHINGLE, wall='log', wood=st.LOGS, stone=st.STONE, gable='boards', pitch=1.02, wpitch=1.06, door=(7.5, 'wing'), door_h=3.02, shutter=None)
     g.wall('x', 4, 0, 6, 4, look='stable', flush=True)

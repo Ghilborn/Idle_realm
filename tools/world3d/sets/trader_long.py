@@ -24,7 +24,7 @@ TY = building('trader_yard', (("bale(4.92, 0, 6.02,", "bale(4.02, 0, 6.02,"), ("
 
 def make(plan, preview):
     S = Set('trader_long', W, D, 1, seed=557, storey=3.0, height=8.4, types=['trader_yard'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [7.35, 1.45, 2.35], [7.3, .8, 4.2]
     g = House(S, W, D, north=9.5, H=3.0, roof='tile', tint=(1.06, .84, .66), wall='lime', lime=M.plaster.tinted(1.95, 1.45, .86), gable='framed', pitch=.94, door=(6.5, 'main'), shutter=(.24, .42, .52))
     g.wall('x', 10, 0, 4, 1, look='panel', tint=(1.10, .84, .66)), g.wall('z', 4, 11, 14, None, tint=(1.14, .92, .68))

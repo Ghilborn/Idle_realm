@@ -56,9 +56,9 @@
      {"tag": "jars", "cell": [14, 7], "size": [1, 1], "facing": "W"}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [5.55, 2.07, 0.59], "colour": "ffc480", "power": 0.32, "flicker": 0.05},

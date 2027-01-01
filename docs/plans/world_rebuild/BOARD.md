@@ -198,7 +198,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-010 | Final light: `cloth_gable` (Tailor) | S | - | bake-3 | Baked by bake-3 in 35 min, light picture 39/39% in use. Checks fine; not looked at yet |
 | [~] | S6-011 | Final light: `brew_gable` (Alchemist) | S | - | bake-4 | Baked by bake-4 in 30 min, light picture 38/39% in use. Checks fine; not looked at yet |
 | [x] | S6-012 | Final light: `fish_hatch` (Fishmonger) | S | - | buildings | done, commit 428bd36a: light picture 47/46% in use; pictures of the game looked at by day, night and upstairs; |
-| [~] | S6-013 | Final light: `lane_house` (Town house) | S | - | bake-1 | claimed by bake-1 |
+| [~] | S6-013 | Final light: `lane_house` (Town house) | S | - | bake-1 | Baked by bake-1 in 38 min, light picture 42/42% in use. Checks fine; not looked at yet |
 | [x] | S6-014 | Final light: `dance_hall` (Brothel) | S | - | buildings | done, commit 428bd36a: light picture 34/34% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-015 | Final light: `heal_house` (Hospital) | S | - | bake-4 | done, commit d8943599: light picture 36/37% in use, 30 min; gate and 14 building tests passed. Looked: Baked w |
 | [~] | S6-016 | Final light: `quill_house` (Scribe) | S | - | bake-1 | Baked by bake-1 in 39 min, light picture 38/38% in use. Checks fine; not looked at yet |

@@ -5451,7 +5451,7 @@
   ]
  },
  "S6-075": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-1",
   "since": "2027-01-01 01:54",
   "log": [
@@ -5462,6 +5462,10 @@
    [
     "2027-01-01 02:19",
     "Baked by bake-1 in 25 min, light picture 32% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 03:06",
+    "done, commit 7671b20c: light picture 32% in use, 25 min; gate and 14 building tests passed. Looked: At night the walls by the stairs and under them are lit like the wall beside them, upstairs no hard shadow edge and no black strips; rooms, furniture and the outside by day as in the approved pictures. The sheet of timber_corner shows the house open by day because the hero stands in its yard; a seco"
    ]
   ]
  },

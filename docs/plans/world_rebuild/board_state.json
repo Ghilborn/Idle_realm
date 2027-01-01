@@ -4646,6 +4646,10 @@
    [
     "2027-01-01 03:06",
     "LAMPS ONLY NOT POSSIBLE on a cloud computer for a house baked on the PC: this Blender packs the light picture differently (base lies elsewhere); checked with arrow_lodge too. The same house baked twice in the cloud packs the same. So lamps only should work there for castle_towers, bow_corner, brew_corner, cloth_tee; the others bake whole in the cloud, or lamps only on the PC."
+   ],
+   [
+    "2027-01-01 03:08",
+    "Baked by bake-4 in 32 min, light picture 34% in use. Checks fine; not looked at yet"
    ]
   ]
  },

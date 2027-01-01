@@ -5803,7 +5803,7 @@
   ]
  },
  "S6-095": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-3",
   "since": "2027-01-01 02:34",
   "log": [
@@ -5814,6 +5814,10 @@
    [
     "2027-01-01 02:54",
     "Baked by bake-3 in 19 min, light picture 39% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 02:56",
+    "done, commit fe9274a2: light picture 39% in use, 19 min; gate and 14 building tests passed. Looked: Long scribe, long smithy, corner mages' guild, carpenter with one hall: rooms, furniture and lamps as approved. Ground floor at night: stairs, cupboard and the walls beside them lit like the next wall; upstairs no hard shadow edge, no black strips; by day dark windows and sunlit roofs. Mages' guild:"
    ]
   ]
  },

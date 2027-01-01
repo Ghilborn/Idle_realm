@@ -160,13 +160,13 @@ var _open := {}  # while one is laid: cell -> what stands there
 var _hills: RollingHills  # the land as it would be without rivers
 
 
-## Do some of them reach the sea? A sample for the owner: only with --mouths=1.
+## Do some of them reach the sea? On since the owner approved them (31 December: "1 approved"); --mouths=0 leaves them out.
 static var _sea := -1
 
 
 static func to_sea() -> bool:
 	if _sea < 0:
-		_sea = int("--mouths=1" in OS.get_cmdline_user_args())
+		_sea = int(not "--mouths=0" in OS.get_cmdline_user_args())
 	return _sea == 1
 
 

@@ -5067,7 +5067,7 @@
   ]
  },
  "S6-072": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-4",
   "since": "2026-12-31 23:33",
   "log": [
@@ -5078,6 +5078,10 @@
    [
     "2026-12-31 23:46",
     "Baked by bake-4 in 13 min, light picture 42% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 00:01",
+    "done, commit 237ba70e: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Shop and store room as approved, lamps light both rooms warm at night, no dark or white patches, windows dark by day, outside dark at night"
    ]
   ]
  },

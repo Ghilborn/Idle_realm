@@ -283,7 +283,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-095 | Final light: `timber_hall` (Carpenter, one hall) **ready** | S | - | - |  |
 | [x] | S6-096 | Final light: `trader_corner` (Trader's yard, corner) | S | - | bake-1 | done, commit a2ff1698: light picture 39% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
 | [x] | S6-097 | Final light: `trader_long` (Trader's yard, long store) | S | - | bake-1 | done, commit a2ff1698: light picture 44% in use, 18 min; gate and 14 building tests passed. Looked: Same rooms |
-| [~] | S6-098 | Final light: `villa_corner` (Villa, corner) | S | - | bake-2 | claimed by bake-2 |
+| [~] | S6-098 | Final light: `villa_corner` (Villa, corner) | S | - | bake-2 | Baked by bake-2 in 18 min, light picture 36% in use. Checks fine; not looked at yet |
 | [~] | S6-099 | Final light: `villa_long` (Villa, long) | S | - | bake-2 | claimed by bake-2 |
 | [x] | S6-100 | Final light: `warehouse_corner` (Warehouse, corner) | S | - | bake-2 | done, commit e14325cd: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-101 | Final light: `warehouse_long` (Warehouse, long) | S | - | bake-2 | done, commit e14325cd: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Same house |

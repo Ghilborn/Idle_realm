@@ -76,6 +76,7 @@ def main():
     has_back = 'front_only' not in text and re.search(r"plan\s*==\s*'back'|\bnorth=\d", text)
     if OPT.get('plan') == 'back' and 'front_only' in text:
         sys.exit(print('FRONT ONLY', sid))
+    lamps = set()  # --lamps: plans of which only the lamps were baked
     plans = [OPT['plan']] if 'plan' in OPT else ['front', 'back'] if has_back and 'quick' not in OPT else ['front']
     ok = True
     for plan in plans:
@@ -100,7 +101,10 @@ def main():
             out = os.path.join(ROOT, 'assets', 'world3d', 'sets', sid)
             name = '%s_%s' % (sid, plan)
             text = blender(os.path.join(work, 'bake_%s.log' % plan), blend, '--python', os.path.join(HERE, 'bake_set.py'), '--', out, name,
-                           '--res=%s' % OPT.get('res', info.get('res', 512)), '--spp=%s' % OPT.get('spp', 64))
+                           '--res=%s' % OPT.get('res', info.get('res', 512)), '--spp=%s' % OPT.get('spp', 64), *(['--lamps'] if 'lamps' in OPT else []))
+            if 'LAMPS ONLY' in text:
+                print(plan, re.findall(r'LAMPS ONLY.*', text)[0], flush=True)
+            lamps |= {plan} if 'LAMPS ONLY: ' in text else set()
             last = re.findall(r'^BAKE.*$', text, re.M)
             print(plan, last[-1] if last else 'NO RESULT', re.findall(r'light map in use: \d+%', text), '%.0f s' % (time.time() - t), flush=True)
             ok = ok and bool(last) and last[-1] == 'BAKE OK'
@@ -108,12 +112,15 @@ def main():
                 q = os.path.join(out, '%s_%s.png.import' % (name, k))
                 if not os.path.isfile(q):
                     open(q, 'w', encoding='utf-8', newline='\n').write(IMPORT)
-    if 'bake' in OPT:  # (also when the light map is a little under its share: BAKE POOR) the rooms keep the sun they were approved with
-        text = blender(os.path.join(work, 'room_sun.log'), '--python', os.path.join(HERE, 'room_sun.py'), '--', sid, *plans)
+    sunny = [q for q in plans if q not in lamps]
+    if 'bake' in OPT and sunny:  # (also when the light map is a little under its share: BAKE POOR) the rooms keep the sun they were approved with
+        text = blender(os.path.join(work, 'room_sun.log'), '--python', os.path.join(HERE, 'room_sun.py'), '--', sid, *sunny)
         print('\n'.join(re.findall(r'^\S+: \d+ pixels.*$', text, re.M)) or 'NO SUN IN THE ROOMS', flush=True)
     if 'bake' in OPT and 'clean' in OPT:  # --clean: no light of the rooms on the outside of the dark house (not for a set whose fire burns outside)
-        text = blender(os.path.join(work, 'clean.log'), '--python', os.path.join(HERE, 'clean_bake.py'), '--', sid, *plans)
-        print('\n'.join(re.findall(r'^\S+ \S+ (?:CLEAN|SPECKS).*$', text, re.M)) or 'NOT CLEANED', flush=True)
+        for some, more in ((sunny, []), (sorted(lamps), ['--lamps'])):
+            if some:
+                text = blender(os.path.join(work, 'clean.log'), '--python', os.path.join(HERE, 'clean_bake.py'), '--', sid, *some, *more)
+                print('\n'.join(re.findall(r'^\S+ \S+ (?:CLEAN|SPECKS).*$', text, re.M)) or 'NOT CLEANED', flush=True)
     if 'bake' in OPT:
         for plan in plans:
             print(one_surface.join(os.path.join(ROOT, 'assets', 'world3d', 'sets', sid, '%s_%s.glb' % (sid, plan))), flush=True)

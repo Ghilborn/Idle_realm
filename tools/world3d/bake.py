@@ -33,6 +33,11 @@ while _a:
         OPT[k] = v or (_a.pop(0) if _a and not _a[0].startswith('--') else '1')
     else:
         ARGS.append(x)
+# Finished before the walls by the stairs got their lamp light (31 December 2026): only their lamps are baked again, half the time of a whole bake.
+LAMPS_AGAIN = '''smithy_hatch store_wares cloth_gable brew_gable lane_house dance_hall heal_house quill_house star_library
+bow_gable timber_yard coin_house barrack_yard arrow_lodge garden_villa hill_manor sword_hall home_log_cabin
+home_stone_house home_tower home_villa home_keep tavern_corner tavern_hearth tavern_gable villa_terrace farmhouse_yard
+castle_court castle_stepped castle_towers bow_corner bow_long brew_corner cloth_tee'''.split()
 # A fire burns outside at the open pits: --clean would wipe its light off the ground.
 FIRE_OUTSIDE = ('open_pit', 'pit_lane', 'pit_sunken')
 # What the gate says about buildings that the owner approved as they are. Anything else it says is new: look at it.
@@ -181,7 +186,7 @@ def bake(sid):
     work, t0, trouble, share = p('build', 'world3d', sid), time.time(), [], {}
     result(sid, state='running', since=time.strftime('%Y-%m-%d %H:%M'))
     for plan in plans(sid):
-        cmd = [sys.executable, p('tools', 'world3d', 'build_set.py'), sid, '--bake', '--data', '--plan=' + plan] + ([] if sid in FIRE_OUTSIDE else ['--clean'])
+        cmd = [sys.executable, p('tools', 'world3d', 'build_set.py'), sid, '--bake', '--data', '--plan=' + plan] + ([] if sid in FIRE_OUTSIDE else ['--clean']) + (['--lamps'] if sid in LAMPS_AGAIN and 'whole' not in OPT else [])
         for again in (0, 1):  # (once more by itself: Godot sometimes stumbles over an import)
             code, text = run(cmd, os.path.join(work, 'bakerun_%s.log' % plan), LONGEST)
             m = re.search(r'light map in use: (\d+)%', text)
@@ -197,6 +202,8 @@ def bake(sid):
             trouble += bad + ['log: build/world3d/%s/bakerun_%s.log' % (sid, plan), text[-300:].strip()]
             break
     fails = []
+    if not trouble and any(n.endswith('_joined.res') for n in os.listdir(p('assets', 'world3d', 'sets', sid))):  # its floor of clay is made from the .glb
+        run([GODOT, '--headless', '--path', ROOT, '--script', 'res://tools/world3d/join_floors.gd', '--', sid], os.path.join(work, 'join_floors.log'), 600)
     if not trouble:
         run([sys.executable, p('tools', 'world3d', 'build_set.py'), sid, '--quick', '--only=open_night'], os.path.join(work, 'night.log'), 1800)
         _, text = run([sys.executable, p('tools', 'world3d', 'check_set.py'), sid, '--quiet'], os.path.join(work, 'check.log'), 1800)
@@ -264,7 +271,7 @@ def batch():
 def files(sid):
     folder = p('assets', 'world3d', 'sets', sid)
     out = ['tools/world3d/sets/%s.py' % sid, 'data/world3d/sets/%s.json' % sid]
-    return out + ['assets/world3d/sets/%s/%s' % (sid, n) for n in sorted(os.listdir(folder)) if re.search(r'\.(glb|png|json)(\.import)?$', n)]
+    return out + ['assets/world3d/sets/%s/%s' % (sid, n) for n in sorted(os.listdir(folder)) if re.search(r'\.(glb|png|json)(\.import)?$|_joined\.res$', n)]
 
 
 def complete(sid):

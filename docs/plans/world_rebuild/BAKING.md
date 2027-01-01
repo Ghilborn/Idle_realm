@@ -102,6 +102,17 @@ Then `finish`, with what you saw in your own words. It does, in this order: open
 
 The pictures are worked out at 1536 pixels and stored at 1024; `build_set.py` does that. `finish` pushes exactly these files and nothing else, as one commit on top of the newest `world3d` ("Final light: archer_corner, archer_hall"). About 8 MB for a building with one side, 16 MB with two. Never push to `main`, never force a push, open no pull request. No names, mail addresses or personal paths in commits or notes: the repository is public.
 
+### Lamps only: the 34 two-storey houses finished before the evening of 31 December
+
+Their walls by the stairs are black at night; everything else is right. `dance_hall` is done, the other 33 are open on the board again (their note begins with "Lamps only"). `batch` knows them (`LAMPS_AGAIN` in `bake.py`) and bakes only their lamps (`build_set.py --lamps`): half the time. Their shape and their daylight stay as they are. The log says which it was:
+
+- `LAMPS ONLY: the house is as it was`: as meant.
+- `LAMPS ONLY NOT POSSIBLE, everything is baked: ...`: the house did not come out in the same shape, or not in the same places of the light picture. Then it bakes the whole house by itself; only slower. If that happens to your first three, `note` it.
+
+Look at the two night pictures: the stairs lit like the wall beside them, no hard shadow edge across a wall upstairs, no strips on the floor; by day as before. `--whole` after `batch` bakes the whole house all the same.
+
+The smooth clay floor of the three taverns (`tavern_gable`, `tavern_hearth`, `tavern_corner`) is made from their `.glb`; `batch` makes it again by itself and `finish` takes it along (`*_joined.res`).
+
 ## 6. When something goes wrong
 
 The batch stops at trouble and says what. After a repair: `python tools/world3d/bake.py batch --as NAME --task S6-045` bakes that one again. Baking a building again is always safe.

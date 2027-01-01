@@ -2,6 +2,9 @@
 
   blender -b <set.blend> --python bake_set.py -- <out_dir> <name> [--res=768] [--spp=64] [--probe=1.0] [--no-denoise] [--quick]
 
+  --lamps: a finished set again, its lamps only (_a.png and the probes); the shape and the light of sky and sun stay as they are. Only when the
+  house still comes out in the same shape with the same places in the light map as the .glb there; else it says so and bakes everything.
+
 Scene rules (the set kit keeps them):
   - Every mesh is in a collection named part_<name>. The start of the name says when it is seen:
       roof*, front*   taken off when the hero is inside      up_in*   the upper room, seen with roof and front off
@@ -290,12 +293,63 @@ def save(arr, path):
     return rng
 
 
+def same_as_before():
+    """Nothing (the house is laid out as in the .glb there), or what differs."""
+    base = os.path.join(OUT, NAME)
+    lacks = [e for e in ('.glb', '.json', '_a.png', '_b.png', '_m.png') if not os.path.isfile(base + e)]
+    if lacks:
+        return 'there is no ' + ', '.join(lacks)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import room_sun
+    from mathutils.kdtree import KDTree
+    sys.argv = argv
+    old = room_sun.models(base + '.glb')
+    if set(old) != set(parts):
+        return 'other parts'
+    for n, (at, _, uv) in old.items():
+        me = parts[n].data
+        me.calc_loop_triangles()
+        tri = np.array([t.loops[:] for t in me.loop_triangles])
+        u = np.empty(len(me.loops) * 2, np.float32)
+        me.uv_layers['light'].data.foreach_get('uv', u)
+        v = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get('vertex_index', v)
+        co = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get('co', co)
+        now = np.concatenate([co.reshape(-1, 3)[v][tri].mean(axis=1) * (1, -1, 1), (u.reshape(-1, 2) * (1, -1) + (0, 1))[tri].mean(axis=1)], axis=1)
+        was = np.concatenate([at.mean(axis=1)[:, (0, 2, 1)], uv.mean(axis=1)], axis=1)
+        if not len(now) >= len(was) >= len(now) * .98:  # (the export leaves out a triangle or two that have no surface)
+            return '%s has %d triangles, had %d' % (n, len(now), len(was))
+        tree = KDTree(len(now))
+        for i, t in enumerate(now):
+            tree.insert((t[3] * RES, t[4] * RES, 0), i)
+        tree.balance()
+        for t in was:  # each triangle of the .glb has its like here: at the same place in the light map and in the house
+            near = [i for _, i, d in tree.find_range((t[3] * RES, t[4] * RES, 0), .25)]
+            if not near or np.abs(now[near, :3] - t[:3]).max(axis=1).min() > .002:
+                return '%s lies elsewhere' % n
+    return ''
+
+
+ALL, LAMPS = PASSES, False
+if OPT.get('lamps'):
+    why = same_as_before()
+    LAMPS = not why
+    log('LAMPS ONLY: the house is as it was' if LAMPS else 'LAMPS ONLY NOT POSSIBLE, everything is baked: ' + why)
 jobs = {st: [o for n, o in parts.items() if state_of(n) == st] for st in HIDDEN}
+if LAMPS:
+    PASSES = [(nm if g in ('A', 'B', 'C') else '', g if g in ('A', 'B', 'C') else 'none', d, i, m) for nm, g, d, i, m in ALL]
 L = bake_all({k: v for k, v in jobs.items() if v}, RES)
+PASSES = ALL
 os.makedirs(OUT, exist_ok=True)
 ra = save(L[:, :, :3], os.path.join(OUT, NAME + '_a.png'))
-rb = save(L[:, :, 3:6], os.path.join(OUT, NAME + '_b.png'))
-rm = save(L[:, :, [3, 6, 7]], os.path.join(OUT, NAME + '_m.png'))
+if LAMPS:
+    was = json.load(open(os.path.join(OUT, NAME + '.json')))
+    rb, rm = was['range_b'], was['range_m']
+else:
+    rb = save(L[:, :, 3:6], os.path.join(OUT, NAME + '_b.png'))
+    rm = save(L[:, :, [3, 6, 7]], os.path.join(OUT, NAME + '_m.png'))
 used = 0.0
 for o in parts.values():
     uv = np.empty(len(o.data.loops) * 2, np.float32)
@@ -360,8 +414,9 @@ for o in S.objects:
     o.select_set(o.name in parts)
 for ob in parts.values():
     ob.data.uv_layers.active_index = 0
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, NAME + '.glb'), use_selection=True, export_format='GLB', export_yup=True,
-                          export_apply=False, export_materials='PLACEHOLDER', export_vertex_color='ACTIVE', export_animations=False)
+if not LAMPS:
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, NAME + '.glb'), use_selection=True, export_format='GLB', export_yup=True,
+                              export_apply=False, export_materials='PLACEHOLDER', export_vertex_color='ACTIVE', export_animations=False)
 json.dump({'name': NAME, 'range_a': [round(v, 4) for v in ra], 'range_b': [round(v, 4) for v in rb], 'range_m': [round(v, 4) for v in rm],
            'parts': {n: len(o.data.polygons) for n, o in parts.items()}, 'light_used': round(used, 3), 'probes': found},
           open(os.path.join(OUT, NAME + '.json'), 'w'))

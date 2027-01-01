@@ -12,7 +12,7 @@ sys.path.insert(0, HERE)
 import room_sun  # noqa: E402
 
 
-def clean(sid, plan='front', reach_=5.2):
+def clean(sid, plan='front', reach_=5.2, which='abm'):
     """bake_set.py bakes the outside first and the room after it, and the room's 4 pixel margin runs over the edges of the outside's islands, which
     lie 3 pixels away: small things (roof tiles, leaves) get slivers of firelight. This gives those pixels the light of their own island again."""
     base = os.path.join(ROOT, 'assets', 'world3d', 'sets', sid, '%s_%s' % (sid, plan))
@@ -42,7 +42,7 @@ def clean(sid, plan='front', reach_=5.2):
     own = (near[0] <= near[1]) & (near[0] < 2.5)
     bad = own & (near[1] < reach_)
     print(sid, plan, 'CLEAN %d of %d pixels of the outside lie in the margin of the room' % (bad.sum(), own.sum()), flush=True)
-    for f_ in 'abm':
+    for f_ in which:
         pic = room_sun.picture('%s_%s.png' % (base, f_))[..., :3].astype(float)
         good, todo = own & ~bad, bad.copy()
         if f_ == 'a':
@@ -113,5 +113,5 @@ def specks(sid, plan='front'):
 if __name__ == '__main__':
     for plan_ in [a for a in ARGS[1:] if not a.startswith('--')] or ['front']:
         if '--specks' not in ARGS:
-            clean(ARGS[0], plan_)
+            clean(ARGS[0], plan_, which='a' if '--lamps' in ARGS else 'abm')  # (--lamps: sky and sun are the old ones, clean already)
         specks(ARGS[0], plan_)

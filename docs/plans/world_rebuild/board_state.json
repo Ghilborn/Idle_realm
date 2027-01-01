@@ -4373,6 +4373,10 @@
    [
     "2027-01-01 04:22",
     "Baked by bake-3 in 39 min, light picture 33/34% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 04:27",
+    "Baked again, 39 min for both sides (LAMPS ONLY NOT POSSIBLE: base lies elsewhere), not finished. Front: all right. Back (--side=N, ground floor at night; the sheet shows only the front): walls, stairs and cupboard are lit now, but the board under the top step stays black. dance_hall's back has the same. Cause, measured in sword_hall_back.blend: the top step's riser is there twice in the same plane (in_stair and up_in_room, y -2.56, x 0.30 to 1.22, 0.30 under the upper floor). bake_set.py cuts up_ faces that reach lower than FLOOR2 - .35, so this twin stays and shades it. A cut at FLOOR2 - .25 would take it. Nothing changed in the script; waits for the building agent: finish as it is, or mend first?"
    ]
   ]
  },

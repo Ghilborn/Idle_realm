@@ -27,7 +27,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('archer_corner', W, D, 2, seed=401, storey=2.6, height=8.8, types=['rangers_guild'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [9.2, 2.0, 9.4], [8.8, .8, 5.8]
     g = House(S, W, D, north=5.5, ZB=7, wing=(4, 17), roof='thatch', tint=M.thatch.tinted(.80, .72, .56), wall='log', gable='boards', pitch=1.0, door=(14.5, 'wing'), shutter=(.30, .44, .28))
     g.wall('x', 12, 0, 6, 3, tint=(1.0, .92, .78)), g.wall('z', 6, 4, 16, 10, look='panel', tint=(1.0, .82, .64))

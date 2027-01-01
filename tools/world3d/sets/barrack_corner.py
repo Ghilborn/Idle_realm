@@ -72,7 +72,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('barrack_corner', W, D, 2, seed=367, storey=2.6, height=7.4, types=['barracks'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [3.6, 1.9, 3.6], [6.6, .8, 4.6]
     g = Fort(S, W, D, ASH, north=6.5, tops=(6.0, 5.55), ZB=7, wing=(0, 6), door=(3.5, 'wing'))
     g.wall('x', 7, 0, 6, 3, look='stone', tint=STONE), g.wall('z', 6, 0, 5, 1, look='stone', tint=STONE)

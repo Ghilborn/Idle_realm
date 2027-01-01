@@ -75,7 +75,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('brew_long', W, D, 2, seed=349, storey=2.6, height=7.6, types=['alchemist'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [10.0, 1.9, 4.2], [6.6, .8, 3.4]
     g = House(S, W, D, north=4.5, H=2.6, roof='slate', tint=(.86, .88, .96), wall='stone', stone=M.fieldstone.tinted(1.16, 1.10, 1.02), lime=M.plaster.tinted(1.6, 1.5, 1.4), gable='framed', pitch=1.16, door=(2.5, 'main'), shutter=(.44, .34, .58))
     g.wall('z', 3, 0, 5, 4, tint=(.96, .96, .84)), g.wall('x', 6, 0, 5, 4, tint=(.94, .96, .84))

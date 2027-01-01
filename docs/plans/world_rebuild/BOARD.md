@@ -270,7 +270,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-082 | Final light: `shed_corner` (Shed, corner) | S | - | bake-3 | done, commit 8efe4eaa: light picture 57% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
 | [x] | S6-083 | Final light: `shed_long` (Shed, long) | S | - | bake-3 | done, commit 3297a6a7: light picture 62% in use, 12 min; gate and 14 building tests passed. Looked: Long shed  |
 | [~] | S6-084 | Final light: `smithy_long` (Smithy, long) | S | - | bake-3 | Baked by bake-3 in 21 min, light picture 33% in use. Checks fine; not looked at yet |
-| [~] | S6-085 | Final light: `smithy_west` (Smithy, corner) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-085 | Final light: `smithy_west` (Smithy, corner) | S | - | bake-4 | Baked by bake-4 in 17 min, light picture 37% in use. Checks fine; not looked at yet |
 | [x] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | done, commit 3297a6a7: light picture 41% in use, 16 min; gate and 14 building tests passed. Looked: Long shed  |
 | [x] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | done, commit a2ff1698: light picture 42% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
 | [~] | S6-088 | Final light: `star_corner` (Mages' guild, corner) | S | - | bake-3 | claimed by bake-3 |

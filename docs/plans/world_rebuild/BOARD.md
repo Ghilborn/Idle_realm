@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**173 of 256 done.** Of the other 83, 15 have a part that the owner approved and that is on GitHub (`+`), and 68 have no such mark (a guess: 31 hours). Claimed now: 5. Waiting for the owner: 0. Blocked or set aside: 5.
+**174 of 256 done.** Of the other 82, 15 have a part that the owner approved and that is on GitHub (`+`), and 67 have no such mark (a guess: 31 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (59 of 108 done)
+## Stage 6 (60 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -292,5 +292,5 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-104 | Final light: `ship_long` (Shipwright, long boathouse) | S | - | bake-2 | done, commit e14325cd: light picture 40% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) | S | - | bake-2 | done, commit e14325cd: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
-| [~] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) | S | - | bake-2 | Baked by bake-2 in 21 min, light picture 32% in use. Checks fine; not looked at yet |
+| [x] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
 | [ ] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | - |  |

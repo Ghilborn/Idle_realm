@@ -4626,8 +4626,8 @@
   ]
  },
  "S6-044": {
-  "state": "done",
-  "by": "buildings",
+  "state": "open",
+  "by": "",
   "since": "2026-12-31 13:50",
   "log": [
    [
@@ -4641,6 +4641,10 @@
    [
     "2026-12-31 14:50",
     "done, commit 03e7122b: light picture 31% in use, 29 min; gate and 14 building tests passed. Looked: all rooms, furniture and lamps as in the approved pictures, by day and at night; no specks, no dark patches; castles darker outside at night, as the others"
+   ],
+   [
+    "2026-12-31 17:59",
+    "sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by itself, about half the time. Proved on dance_hall. BAKING.md, part 5."
    ]
   ]
  },

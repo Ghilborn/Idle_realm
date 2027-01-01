@@ -4511,7 +4511,7 @@
   ]
  },
  "S6-035": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-2",
   "since": "2027-01-01 02:49",
   "log": [
@@ -4534,6 +4534,10 @@
    [
     "2027-01-01 03:25",
     "Baked by bake-2 in 33 min, light picture 36/36% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 04:54",
+    "done, commit 642c2519: light picture 36/36% in use, 33 min; gate and 14 building tests passed. Looked: Baked whole (lamps only not possible in the cloud). Compared with the bake before, front and back: walls and boards by the stairs are lit like the wall beside them, no hard shadow edge and no black strips upstairs; by day and from outside the same as before. From the back one board under the top ste"
    ]
   ]
  },

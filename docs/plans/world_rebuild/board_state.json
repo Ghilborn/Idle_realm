@@ -4117,7 +4117,7 @@
   ]
  },
  "S6-017": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-1",
   "since": "2027-01-01 03:07",
   "log": [
@@ -4148,6 +4148,10 @@
    [
     "2027-01-01 03:56",
     "Correction of my last note: the castle (S6-045) did bake lamps only, 25 min. Only star_library could not: 'LAMPS ONLY NOT POSSIBLE ... base lies elsewhere', front and back; it was baked whole."
+   ],
+   [
+    "2027-01-01 05:20",
+    "done, commit 673c52c0: light picture 35/35% in use, 45 min; gate and 14 building tests passed. Looked: At night the walls by the stairs and under them are lit like the wall beside them, upstairs no hard shadow edge and no black strips; rooms, furniture and the outside by day as in the approved pictures. From the back at night one board under the top step stays black: the owner has seen that and leave"
    ]
   ]
  },

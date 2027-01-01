@@ -4780,7 +4780,7 @@
   ]
  },
  "S6-050": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-4",
   "since": "2026-12-31 21:25",
   "log": [
@@ -4803,6 +4803,10 @@
    [
     "2027-01-01 00:54",
     "Baked by bake-4 in 17 min, light picture 34% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 01:27",
+    "done, commit 868bb3c9: light picture 34% in use, 17 min; gate and 14 building tests passed. Looked: Baked again with the mended script: walls by the stairs and boards under them lit like the wall beside them, no hard shadow edge and no black strips upstairs; rooms, day and outside as approved"
    ]
   ]
  },

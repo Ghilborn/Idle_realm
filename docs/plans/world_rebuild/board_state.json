@@ -4649,7 +4649,7 @@
   ]
  },
  "S6-033": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-2",
   "since": "2027-01-01 06:41",
   "log": [
@@ -4672,6 +4672,10 @@
    [
     "2027-01-01 07:47",
     "Baked by bake-2 in 32 min, light picture 35/35% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 07:49",
+    "done, commit c95bf7c2: light picture 35/35% in use, 32 min; gate and 14 building tests passed. Looked: Baked whole (lamps only not possible in the cloud). Compared with the bake before, front and back: walls and boards by the stairs are lit like the wall beside them, the hard shadow edges and the black strips upstairs in the villa are gone; by day and from outside the same as before"
    ]
   ]
  },

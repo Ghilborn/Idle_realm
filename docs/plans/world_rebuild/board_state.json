@@ -5900,7 +5900,7 @@
   ]
  },
  "S6-102": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-2",
   "since": "2027-01-01 01:41",
   "log": [
@@ -5911,6 +5911,10 @@
    [
     "2027-01-01 02:32",
     "Baked by bake-2 in 16 min, light picture 37% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 02:48",
+    "done, commit f9aaf2c9: light picture 37% in use, 16 min; gate and 14 building tests passed. Looked: Same houses, rooms and furniture as approved; walls and boards by the stairs lit like the wall beside them, upstairs no hard shadow edges and no black strips, windows dark by day, outside dark at night. The red goods stand beside wares_corner is the old colour fault of the game's code, mended since"
    ]
   ]
  },

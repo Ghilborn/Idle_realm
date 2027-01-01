@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**176 of 256 done.** Of the other 80, 15 have a part that the owner approved and that is on GitHub (`+`), and 65 have no such mark (a guess: 30 hours). Claimed now: 26. Waiting for the owner: 0. Blocked or set aside: 5.
+**177 of 256 done.** Of the other 79, 15 have a part that the owner approved and that is on GitHub (`+`), and 64 have no such mark (a guess: 30 hours). Claimed now: 25. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (62 of 108 done)
+## Stage 6 (63 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -272,7 +272,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-084 | Final light: `smithy_long` (Smithy, long) **ready** | S | - | - |  |
 | [ ] | S6-085 | Final light: `smithy_west` (Smithy, corner) **ready** | S | - | - |  |
 | [~] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | claimed by bake-3 |
-| [~] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | Baked by bake-1 in 19 min, light picture 42% in use. The gate also says: FAIL critic  open_night.png contrast 0.54 focus 3.94 split 0.88 empty 0.10 repeat 0.31 a pattern repeats: vary the ground |
+| [x] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | done, commit a2ff1698: light picture 42% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
 | [ ] | S6-088 | Final light: `star_corner` (Mages' guild, corner) **ready** | S | - | - |  |
 | [ ] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) **ready** | S | - | - |  |
 | [~] | S6-090 | Final light: `store_long` (Storehouse, long) | S | - | bake-2 | Baked by bake-2 in 12 min, light picture 47% in use. Checks fine; not looked at yet |

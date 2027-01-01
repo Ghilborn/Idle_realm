@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**222 of 256 done.** Of the other 34, 17 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 0. Waiting for the owner: 0. Blocked or set aside: 4.
+**222 of 256 done.** Of the other 34, 17 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 1. Waiting for the owner: 0. Blocked or set aside: 4.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -293,4 +293,4 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) | S | - | bake-2 | done, commit e14325cd: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
 | [x] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
-| [ ] | S6-108 | All buildings are lit: the last look **ready** | M | 107 tasks, S6-001 to S6-107 | - |  |
+| [~] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | coordinator | claimed by coordinator |

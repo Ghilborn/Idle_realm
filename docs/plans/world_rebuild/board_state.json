@@ -5585,7 +5585,7 @@
   ]
  },
  "S6-085": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-4",
   "since": "2027-01-01 02:01",
   "log": [
@@ -5596,6 +5596,10 @@
    [
     "2027-01-01 02:19",
     "Baked by bake-4 in 17 min, light picture 37% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 02:36",
+    "done, commit 58f821a3: light picture 37% in use, 17 min; gate and 14 building tests passed. Looked: Walls by the stairs lit like the wall beside them, no black strips upstairs; rooms, day and outside as approved; upstairs in the mages' guild the wall behind the tall bookcase lies in the bookcase's own shadow"
    ]
   ]
  },

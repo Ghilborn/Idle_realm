@@ -144,3 +144,17 @@ func joined_floors() -> void:
 	_check(SetCatalogue.dress_for("tavern_gable", ["desert"], Vector2(0.3, 0.3)).skin == "adobe", "in the desert the tavern is not of adobe")
 	_check(SetCatalogue.dress_for("tavern_gable", ["town"], Vector2(0.3, 0.3)).skin != "adobe", "adobe in a green town")
 	_check(SetCatalogue.dress_for("castle_court", ["desert"], Vector2(0.9, 0.3)).skin == "sandstone", "the desert's castle is not of sandstone")
+
+
+## Every kind of part that a bake gives a picture array of its own (TWIN in tools/world3d/setkit/models.py) is known to the game: a
+## missing one is drawn with the wall pictures (crates, sacks and washing were, until December 2026).
+func twins() -> void:
+	var line := ""
+	for l in FileAccess.get_file_as_string("res://tools/world3d/setkit/models.py").split("\n"):
+		if l.begins_with("TWIN = {"):
+			line = l.trim_prefix("TWIN = ").replace("'", "\"")
+	var made: Variant = JSON.parse_string(line)
+	_check(made is Dictionary and not (made as Dictionary).is_empty(), "TWIN not found in setkit/models.py")
+	if made is Dictionary:
+		for array: String in made:
+			_check(SetLibrary.TWINS.get(made[array], "") == array, "parts named *%s belong to %s, the game takes %s" % [made[array], array, SetLibrary.TWINS.get(made[array], "library")])

@@ -7,7 +7,7 @@ extends RefCounted
 const DATA := "res://data/world3d/sets/%s.json"
 const FILES := "res://assets/world3d/sets/%s/%s"
 const LIBRARY := "res://assets/world3d/library/%s"
-const TWINS := {"_m": "models_in", "_o": "models_out", "_b": "models_big", "_h": "models_home"}  # the end of a part's name -> its picture array
+const TWINS := {"_m": "models_in", "_o": "models_out", "_b": "models_big", "_f": "models_fine", "_h": "models_home"}  # the end of a part's name -> its picture array
 const KEEP := 12
 const WALLS := ["in_walls", "front_wall", "up_front", "up_in_room"]  # the parts a skin changes (SETS.md, "Skins")
 const WORN := {"adobe": 5}  # the skins the game puts on -> the layer of their floor, for which the boards are joined (tools/world3d/join_floors.gd)

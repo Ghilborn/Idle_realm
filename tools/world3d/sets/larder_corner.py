@@ -57,7 +57,7 @@ def store(S):
 
 def make(plan, preview):
     S = Set('larder_corner', W, D, 1, seed=307, storey=2.6, height=7.4, types=['provisioner'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [6.4, 1.9, 2.55], [6.0, .8, 4.6]
     g = House(S, W, D, north=8.5, ZB=ZB, wing=(XA, W), roof='shingle', tint=(.92, .78, .66), wall='stone', gable='boards', pitch=1.0, door=(7.5, 'wing'), shutter=(.62, .44, .24))
     g.wall('x', XA, 0, 5, 3, tint=(1.04, .96, .80), flush=True)

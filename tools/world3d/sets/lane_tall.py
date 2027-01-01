@@ -53,7 +53,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('lane_tall', W, D, 2, seed=281, storey=2.6, height=8.9, types=['house'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [1.4, 1.0, 6.95], [3.9, .8, 5.0]
     g = House(S, W, D, north=3.5, ZB=0, wing=(0, W), roof='slate', tint=(.76, .78, .86), wall='lime', lime=M.plaster.tinted(2.1, 2.0, 1.8), gable='framed', pitch=1.12, door=(3.5, 'wing'), shutter=(.56, .30, .26))
     g.wall('z', 4, 0, 6, 3, tint=(1.04, .98, .88))

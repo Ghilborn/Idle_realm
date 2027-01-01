@@ -53,7 +53,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('manor_corner', W, D, 2, seed=389, storey=2.8, height=9.2, types=['manor'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [11.6, 2.45, 9.6], [9.6, .8, 6.6]
     g = House(S, W, D, north=8.38, ZB=7, wing=(7, 18), H=2.8, roof='tile', tint=(.92, .70, .62), wall='stone', stone=M.sandstone.tinted(1.12, 1.10, 1.08), gable='stone', pitch=1.12, wpitch=.96, door=(12.5, 'wing'), shutter=(.44, .26, .28))
     g.wall('x', 13, 0, 6, 3, tint=(1.04, .98, .86)), g.wall('x', 10, 0, 6, 3, look='panel', tint=(1.0, .84, .72)), g.wall('z', 6, 7, 17, 9, look='panel', tint=(1.0, .84, .72))

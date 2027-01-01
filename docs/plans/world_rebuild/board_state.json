@@ -4362,7 +4362,7 @@
   ]
  },
  "S6-028": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-3",
   "since": "2027-01-01 03:43",
   "log": [
@@ -4389,6 +4389,10 @@
    [
     "2027-01-01 04:27",
     "Baked again, 39 min for both sides (LAMPS ONLY NOT POSSIBLE: base lies elsewhere), not finished. Front: all right. Back (--side=N, ground floor at night; the sheet shows only the front): walls, stairs and cupboard are lit now, but the board under the top step stays black. dance_hall's back has the same. Cause, measured in sword_hall_back.blend: the top step's riser is there twice in the same plane (in_stair and up_in_room, y -2.56, x 0.30 to 1.22, 0.30 under the upper floor). bake_set.py cuts up_ faces that reach lower than FLOOR2 - .35, so this twin stays and shades it. A cut at FLOOR2 - .25 would take it. Nothing changed in the script; waits for the building agent: finish as it is, or mend first?"
+   ],
+   [
+    "2027-01-01 04:37",
+    "done, commit 9ad0c347: light picture 33/34% in use, 39 min; gate and 14 building tests passed. Looked: Warriors' guild, baked again whole (its base lay elsewhere), looked at from the front and from the back: ground floor at night, stairs, cupboard and the walls beside them lit like the next wall; upstairs no hard shadow edge, no black strips; by day and from outside as before. The board under the top"
    ]
   ]
  },

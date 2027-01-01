@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**209 of 256 done.** Of the other 47, 15 have a part that the owner approved and that is on GitHub (`+`), and 32 have no such mark (a guess: 22 hours). Claimed now: 10. Waiting for the owner: 0. Blocked or set aside: 5.
+**210 of 256 done.** Of the other 46, 15 have a part that the owner approved and that is on GitHub (`+`), and 31 have no such mark (a guess: 22 hours). Claimed now: 9. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (95 of 108 done)
+## Stage 6 (96 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -198,7 +198,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-010 | Final light: `cloth_gable` (Tailor) | S | - | bake-3 | Baked by bake-3 in 35 min, light picture 39/39% in use. Checks fine; not looked at yet |
 | [~] | S6-011 | Final light: `brew_gable` (Alchemist) | S | - | bake-4 | Baked by bake-4 in 30 min, light picture 38/39% in use. Checks fine; not looked at yet |
 | [x] | S6-012 | Final light: `fish_hatch` (Fishmonger) | S | - | buildings | done, commit 428bd36a: light picture 47/46% in use; pictures of the game looked at by day, night and upstairs; |
-| [~] | S6-013 | Final light: `lane_house` (Town house) | S | - | bake-1 | Baked by bake-1 in 38 min, light picture 42/42% in use. Checks fine; not looked at yet |
+| [x] | S6-013 | Final light: `lane_house` (Town house) | S | - | bake-1 | done, commit 811803e8: light picture 42/42% in use, 38 min; gate and 14 building tests passed. Looked: At nigh |
 | [x] | S6-014 | Final light: `dance_hall` (Brothel) | S | - | buildings | done, commit 428bd36a: light picture 34/34% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-015 | Final light: `heal_house` (Hospital) | S | - | bake-4 | done, commit d8943599: light picture 36/37% in use, 30 min; gate and 14 building tests passed. Looked: Baked w |
 | [x] | S6-016 | Final light: `quill_house` (Scribe) | S | - | bake-1 | done, commit 811803e8: light picture 38/38% in use, 39 min; gate and 14 building tests passed. Looked: At nigh |

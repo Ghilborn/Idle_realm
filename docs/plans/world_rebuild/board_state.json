@@ -4077,7 +4077,7 @@
   ]
  },
  "S6-013": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-1",
   "since": "2027-01-01 06:00",
   "log": [
@@ -4100,6 +4100,10 @@
    [
     "2027-01-01 06:37",
     "Baked by bake-1 in 38 min, light picture 42/42% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 06:39",
+    "done, commit 811803e8: light picture 42/42% in use, 38 min; gate and 14 building tests passed. Looked: At night the walls by the stairs and under them are lit like the wall beside them, upstairs no hard shadow edge and no black strips; rooms, furniture and the outside by day as in the approved pictures. From the back at night one board under the top step stays black: the owner has seen that and leave"
    ]
   ]
  },

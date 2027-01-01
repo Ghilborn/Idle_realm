@@ -248,7 +248,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-060 | Final light: `dance_long` (Brothel, one hall) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in  |
 | [~] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 38% in use. Checks fine; not looked at yet |
-| [~] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in  |
+| [~] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | Baked by bake-1 in 22 min, light picture 38% in use. Checks fine; not looked at yet |
 | [~] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) | S | - | buildings | Baked by buildings in 12 min, light picture 46% in use. Checks fine; not looked at yet |
 | [x] | S6-065 | Final light: `fish_long` (Fishmonger, long) | S | - | bake-3 | done, commit a542c0ea: light picture 44% in use, 16 min; gate and 14 building tests passed. Looked: Fishmonger |
 | [~] | S6-066 | Final light: `heal_corner` (Hospital, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 37% in use. Checks fine; not looked at yet |

@@ -60,9 +60,9 @@
      {"tag": "brazier", "cell": [12, 10], "size": [1, 1], "facing": "S"}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [15.6, 1.5, 2.0], "colour": "ffc480", "power": 0.5, "flicker": 0.05},

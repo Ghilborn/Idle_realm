@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**166 of 256 done.** Of the other 90, 15 have a part that the owner approved and that is on GitHub (`+`), and 75 have no such mark (a guess: 33 hours). Claimed now: 11. Waiting for the owner: 0. Blocked or set aside: 5.
+**167 of 256 done.** Of the other 89, 15 have a part that the owner approved and that is on GitHub (`+`), and 74 have no such mark (a guess: 33 hours). Claimed now: 10. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (52 of 108 done)
+## Stage 6 (53 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -236,7 +236,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | done, commit 87cac230: light picture 43% in use, 16 min; gate and 14 building tests passed. Looked: Same barn, |
 | [x] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | done, commit 03e7122b: light picture 43% in use, 12 min; gate and 14 building tests passed. Looked: all rooms, |
 | [x] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | done, commit 868bb3c9: light picture 34% in use, 17 min; gate and 14 building tests passed. Looked: Baked agai |
-| [~] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | Baked by bake-3 in 20 min, light picture 35% in use. Checks fine; not looked at yet |
+| [x] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | done, commit db9b5a7f: light picture 35% in use, 20 min; gate and 14 building tests passed. Looked: Barracks,  |
 | [ ] | S6-052 | Final light: `bow_corner` (Bowyer, corner) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [ ] | S6-053 | Final light: `bow_long` (Bowyer, long) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [ ] | S6-054 | Final light: `brew_corner` (Alchemist, corner) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |

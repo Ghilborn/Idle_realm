@@ -4649,8 +4649,8 @@
   ]
  },
  "S6-045": {
-  "state": "done",
-  "by": "bake-1",
+  "state": "open",
+  "by": "",
   "since": "2026-12-31 20:55",
   "log": [
    [
@@ -4664,6 +4664,10 @@
    [
     "2026-12-31 22:15",
     "done, commit 3b1ced49: light picture 30% in use, 51 min; gate and 14 building tests passed. Looked: Rooms, stairs, furniture and light as in the approved pictures; by day dark windows, at night warm rooms and a dark outside, no patches or lines. The critic's line about warm against cool on the castle is only its night score; it looks right. Things of models_fine (laundry, wheelbarrow) show a wrong"
+   ],
+   [
+    "2026-12-31 17:59",
+    "sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by itself, about half the time. Proved on dance_hall. BAKING.md, part 5."
    ]
   ]
  },

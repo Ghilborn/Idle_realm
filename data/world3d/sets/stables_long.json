@@ -51,10 +51,10 @@
      {"tag": "hay", "cell": [0, 11], "size": [2, 1], "facing": "E"}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
  "logs": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [0.9, 1.2, 3.15], "colour": "ffc480", "power": 0.3, "flicker": 0.05},

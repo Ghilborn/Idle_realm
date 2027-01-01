@@ -37,7 +37,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('archer_hall', W, D, 2, seed=569, storey=2.6, height=9.2, types=['rangers_guild'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [5.2, 2.0, 9.4], [8.3, .8, 6.0]
     g = House(S, W, D, north=5.5, roof='thatch', wall='stone', stone=M.fieldstone.tinted(1.14, 1.10, 1.0), gable='boards', pitch=.86, door=(10.5, 'main'), shutter=(.30, .44, .28))
     g.wall('x', 12, 0, 6, 3, tint=(1.0, .92, .78)), g.wall('z', 6, 0, 16, 9, look='panel', tint=(1.0, .82, .64)), g.wall('x', 13, 6, 12, 9, tint=(1.0, .92, .78))

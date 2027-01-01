@@ -32,7 +32,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('dance_long', W, D, 2, seed=577, storey=2.6, height=8.9, types=['brothel'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [2.45, 2.0, 4.95], [6.4, .8, 5.0]
     g = House(S, W, D, north=2.5, roof='shingle', tint=(.72, .46, .50), wall='lime', lime=M.plaster.tinted(1.55, 1.02, 1.10), gable='framed', pitch=.92, door=(3.5, 'main'), shutter=(.42, .18, .26))
     g.wall('x', 9, 0, 6, 4, look='panel', tint=(.74, .46, .46)), g.wall('z', 6, 9, 12, None, look='panel', tint=(.74, .46, .46)), g.wall('x', 9, 6, 10, 8, look='panel', tint=(.74, .46, .46))

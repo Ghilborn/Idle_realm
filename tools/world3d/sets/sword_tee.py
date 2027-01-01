@@ -111,7 +111,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('sword_tee', W, D, 2, seed=571, storey=2.6, height=9.0, types=['warriors_guild'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [7.0, 2.35, 5.5], [8.4, .8, 5.8]
     g = House(S, W, D, north=4.5, ZB=ZB, wing=(XA, XB), roof='shingle', tint=(.90, .56, .50), wall='stone', stone=M.fieldstone.tinted(1.22, 1.16, 1.08), gable='framed', lime=M.plaster.tinted(1.5, 1.30, 1.0), pitch=.95, wpitch=1.05, door=(6.5, 'wing'), shutter=(.50, .20, .18))
     g.wall('x', 11, 0, 4, 3, look='stone', tint=(1.35, 1.22, 1.05)), g.wall('x', 11, 5, 9, 8, look='panel', tint=(1.0, .84, .68)), g.wall('z', 5, 12, 16, look='panel', tint=(1.0, .84, .68))

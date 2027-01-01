@@ -107,7 +107,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('sword_long', W, D, 2, seed=569, storey=2.6, height=9.2, types=['warriors_guild'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [6.0, 2.35, 10.5], [6.2, .8, 7.4]
     g = House(S, W, D, north=3.5, ZB=0, wing=(0, XB), roof='shingle', tint=(1.10, .60, .48), wall='stone', stone=SH.STONE, gable='framed', lime=M.plaster.tinted(1.5, 1.30, 1.0), pitch=.95, door=(5.5, 'wing'), shutter=(.52, .20, .18))
     g.wall('x', 5, 0, 5, 3, look='stone', tint=(1.35, 1.22, 1.05)), g.wall('z', 6, 0, 10, 2, look='panel', tint=(1.0, .84, .68))

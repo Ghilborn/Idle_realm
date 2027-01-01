@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**180 of 256 done.** Of the other 76, 15 have a part that the owner approved and that is on GitHub (`+`), and 61 have no such mark (a guess: 30 hours). Claimed now: 24. Waiting for the owner: 0. Blocked or set aside: 5.
+**181 of 256 done.** Of the other 75, 15 have a part that the owner approved and that is on GitHub (`+`), and 60 have no such mark (a guess: 29 hours). Claimed now: 23. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (66 of 108 done)
+## Stage 6 (67 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -268,7 +268,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-080 | Final light: `shack_corner` (Shack, corner) | S | - | bake-3 | done, commit 8efe4eaa: light picture 55% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
 | [x] | S6-081 | Final light: `shack_long` (Shack, long) | S | - | bake-3 | done, commit 8efe4eaa: light picture 58% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
 | [x] | S6-082 | Final light: `shed_corner` (Shed, corner) | S | - | bake-3 | done, commit 8efe4eaa: light picture 57% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
-| [~] | S6-083 | Final light: `shed_long` (Shed, long) | S | - | bake-3 | Baked by bake-3 in 12 min, light picture 62% in use. Checks fine; not looked at yet |
+| [x] | S6-083 | Final light: `shed_long` (Shed, long) | S | - | bake-3 | done, commit 3297a6a7: light picture 62% in use, 12 min; gate and 14 building tests passed. Looked: Long shed  |
 | [ ] | S6-084 | Final light: `smithy_long` (Smithy, long) **ready** | S | - | - |  |
 | [ ] | S6-085 | Final light: `smithy_west` (Smithy, corner) **ready** | S | - | - |  |
 | [~] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | Baked by bake-3 in 16 min, light picture 41% in use. Checks fine; not looked at yet |

@@ -5200,7 +5200,7 @@
   ]
  },
  "S6-083": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-3",
   "since": "2026-12-31 23:44",
   "log": [
@@ -5211,6 +5211,10 @@
    [
     "2026-12-31 23:57",
     "Baked by bake-3 in 12 min, light picture 62% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 00:14",
+    "done, commit 3297a6a7: light picture 62% in use, 12 min; gate and 14 building tests passed. Looked: Long shed and long stables: same rooms, stalls, furniture and lamps as approved; windows dark by day, roof and logs in the sun; at night every wall and floor is lit warm as in Blender's picture, outside dark; no patches, stripes or lines of light. The wheelbarrow is red in the game: the known fault "
    ]
   ]
  },

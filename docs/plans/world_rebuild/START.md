@@ -2,9 +2,9 @@
 
 Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings and landscapes with film-like light. The hero, the quests, the saves and the rules of the game stay. This page tells you which document to open, and when. **Do not read everything:** together the documents are over 60,000 tokens, and most tasks need a small part.
 
-**New coordinator:** read `handover/2026-12-30/HANDOVER.md` first. **It is the newest; this line is the only place that says so.** It holds where everything stands and every open item. The owner's words since then: `handover/2026-12-30/OWNER_ANSWERS.md`. The older folders are history: open one only when a document names it for a detail. The prompt that starts a new coordinator: `handover/2026-12-30/COORDINATOR_PROMPT.md`.
+**New coordinator:** read `handover/2027-01-01/HANDOVER.md` first. **It is the newest; this line is the only place that says so.** It holds where everything stands, every open item, how the baked buildings work, the known faults and the order of the last steps. The owner's newest words: `handover/2027-01-01/OWNER_ANSWERS.md`. The older folders are history: open one only when a document names it for a detail. The prompt that starts a new coordinator: `handover/2027-01-01/COORDINATOR_PROMPT.md`.
 
-**Before anything else:** a stage may only be worked on after the owner has said yes to it. The yes stands as a row in `GUIDE.md` section 1, or the owner gives it to you in the chat. No yes: answer questions, build nothing. (On 30 December 2026 all five stages are under way on the owner's word.) New art goes on GitHub only after the owner's yes to its picture.
+**Before anything else:** a stage may only be worked on after the owner has said yes to it. The yes stands as a row in `GUIDE.md` section 1, or the owner gives it to you in the chat. No yes: answer questions, build nothing. (Stages 1 and 2 are done; on 1 January 2027 stages 3, 4 and 5 are under way on the owner's word, and the buildings have their final light, stage 6.) New art goes on GitHub only after the owner's yes to its picture.
 
 ## 1. The documents
 
@@ -13,7 +13,7 @@ Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings
 | `HELPER.md` | One page for a helper in the cloud with one task. It replaces this one and all others | First and only, when you were started as a cloud helper |
 | `BAKING.md` | **The final light of the buildings (stage 6)**: claim, bake, wait without using anything, look, save, mark done, and what to do when it goes wrong | The only page for a helper who bakes |
 | `SHARED_MACHINE.md` | What a helper needs on top when several share one machine: commands with their times, taking pictures, what to read for hedges, houses, townsfolk | After `HELPER.md`, when the coordinator says so |
-| `handover/2026-12-30/` | The newest hand-over: state, all open items, the owner's newest words, the coordinator's prompt | Coordinator: first |
+| `handover/2027-01-01/` | The newest hand-over: state, all open items, the owner's newest words, the coordinator's prompt, pictures of what was approved (`approved/`), half-done tries (`parked/`) | Coordinator: first |
 | `START.md` | This page | First, always, for everybody else |
 | `board.py` | Shows, gives out and finishes tasks. `claim` prints the whole task | At the start and the end of every task, and for a note every hour |
 | `BOARD.md` | The board as a page to look at. Made by `board.py`; never edit it, a line written into it is lost the next time. `[+]` means: a part is approved and on GitHub, the row says what is left | To see where the project stands |
@@ -66,7 +66,7 @@ Always sections 1, 2 and 9 of `GUIDE.md`. On top of that:
 | People, animals, enemies | 5.6 | |
 | Speed, memory, size of the game | 8.4, 8.5 | `measurements.md` |
 | Something looks wrong | 9, then 4 | |
-| Which buildings are finished sets and which come from the kit | 12 | `compare.md`, `SETS.md` top |
+| Which buildings are finished sets and which come from the kit | 12 | `SETS.md` top, hand-over part 4 |
 | Buildings from the kit | 5.3, 6, 8.1, 12 | `SETS.md` row as the brief; `scripts/world3d/kit_house.gd` |
 
 ## 4. Prompts for the owner
@@ -75,7 +75,7 @@ Paste one line. Everything else is in the documents.
 
 | You want | Say |
 |---|---|
-| To start or go on with a stage | `Read A:/IdleRealm/docs/plans/world_rebuild/START.md. You are the coordinator.` The longer prompt with the rules: `handover/2026-12-30/COORDINATOR_PROMPT.md` |
+| To start or go on with a stage | `Read A:/IdleRealm/docs/plans/world_rebuild/START.md. You are the coordinator.` The longer prompt with the rules: `handover/2027-01-01/COORDINATOR_PROMPT.md` |
 | One agent to do one task | `Read A:/IdleRealm/docs/plans/world_rebuild/START.md. You are a builder, name: opus-a. Take the next task.` |
 | A certain task | the same, ending in `Take task S1-04.` |
 | A second opinion on pictures | `Read A:/IdleRealm/docs/plans/world_rebuild/START.md. You are a reviewer. Look at <pictures> for <building>.` |

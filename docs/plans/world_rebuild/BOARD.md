@@ -2,9 +2,9 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
+**How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**221 of 256 done.** Of the other 35, 15 have a part that the owner approved and that is on GitHub (`+`), and 20 have no such mark (a guess: 19 hours). Claimed now: 1. Waiting for the owner: 0. Blocked or set aside: 5.
+**222 of 256 done.** Of the other 34, 17 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 0. Waiting for the owner: 0. Blocked or set aside: 4.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -134,15 +134,15 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
 | [+] | S4-05 | The forest floor **ready** | M | S4-03 | - | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
 | [+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes') |
-| [+] | S4-07 | Water | L | S3-35 | - | LEFT: the hill beside the falls' rock (three tries, notes with the coordinator); a phone at the very end |
+| [+] | S4-07 | Water | L | S3-35 | - | LEFT: the hill beside the rock of a fall ends in the open air: three tries, none good (handover/2027-01-01/parked/README.md). In: ponds, sea, rivers with falls, springs, great rivers with a current and their mouths (crossed at shallows only), the wake of the hero, gravel edges. --brooks=0, --mouths=0 = off |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
 | [+] | S4-10 | Light and life in the wild **ready** | M | S4-03, S4-04 | - | LEFT: by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off) |
 | [+] | S4-11 | Things to gather **ready** | M | S4-04 | - | LEFT: ore rocks above ground with a glint by kind that shrink as they are mined (as S4-05). In: all twelve plants (the first three: 'Wild berries: Yes'), fishing spots ('Fishing: Yes', 16410a7b) |
-| [+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
+| [+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
-## Stage 5 (13 of 35 done, 7 more in part)
+## Stage 5 (14 of 35 done, 9 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -152,32 +152,32 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [+] | S5-04 | Desert: dunes and wind | L | S4-14 | - | LEFT: moving sand, dust devils, sandstorm and heat shimmer: nothing of it was found in the code |
 | [x] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | coordinator | approved by the owner: "Push both" |
 | [x] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | coordinator | approved by the owner: "Approved: 9. Desert homes" |
-| [!] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says |
-| [!] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says |
-| [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says |
+| [!] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
+| [ ] | S5-32 | Desert tavern, temple and covered market **ready** | XL | S5-30 | - | given back: only the covered market is wanted (owner, 31 December: "Just include covered markets for next agent."); no desert tavern, no desert temple. Free for the next agent |
+| [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
-| [+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-31, S5-32, S5-33, S5-34 | - | LEFT: the desert villa, tavern, temple, market and shells (S5-31 to S5-33), then the owner's yes to a whole desert city and village. In: sand, desert plants, sandstone hue, desert homes and trades in every desert city (--desertcity=0 = off) |
+| [+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-32, S5-34 | - | LEFT: ASK FIRST: gabled like the trial, or flat roofs and domes? Desert towns get clay and sandstone back, on the baked houses ("Yes bring them back [...] using the existing baked versions", 31 December): one home and one shop to the owner first, steps and a tried patch in handover/2027-01-01/parked/README.md; then all houses, the covered market (S5-32) and the owner's yes to a whole desert city and village. --desertcity=0 = off |
 | [x] | S5-06 | Beach and surf | L | S4-14 | coordinator | done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D,  |
-| [+] | S5-07 | Mountains | XL | S4-14, S4-08 | - | LEFT: the owner's word on snow caps; the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). In: the mountains everywhere, the new entrances of caves and mines ('FULLY APPROVED' in the underground hand-over, ea89dcb5). Springs out of mountains come with S4-07 |
+| [+] | S5-07 | Mountains | XL | S4-14, S4-08 | - | LEFT: the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: "No snow"). In: mountains, entrances of caves and mines, springs out of mountains |
 | [x] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | coordinator | approved by the owner: "Approved: 5. Docks" |
 | [+] | S5-09 | Sailing and fishing **ready** | M | S5-08 | - | LEFT: the boat the hero takes out is not drawn in 3D; its wake, oars and lantern; line and float are drawn flat |
 | [x] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |
 | [x] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-23 | coordinator | approved by the owner: "Yes, bring it in" |
-| [+] | S5-12 | Crypts and tombs **ready** | L | S5-10 | - | LEFT: UNCLEAR: 19 of the 38 pieces in crypt.json (walls, stubs, furniture, monuments) still come from the sheet the owner refused on 28 December; 13 were made again. The rooms got their yes on 29 December with both in. Ask the owner whether that yes covers the 19 |
+| [x] | S5-12 | Crypts and tombs | L | S5-10 | handover | done, commit ea89dcb5: In world3d since 28 December; rooms approved 29 December ("Yes: Crypt rooms"), the 19 o |
 | [x] | S5-13 | Bog cave and swamp grotto | L | S5-10, S5-02 | coordinator | done, commit 98c949e8: Swamp cave approved (SwampCaveLayer, 72 x 72 cells, three levels); the grotto's entranc |
-| [!] | S5-14 | The corrupted oasis below | L | S5-10, S5-05 | - | BLOCKED: Set aside by the owner, 29 December: 'Let's stop work on the corrupted oasis. I am going to rethink that whole dungeon.' The same for the Sunken Maw above ground |
+| [!] | S5-14 | The corrupted oasis below | L | S5-10, S5-05 | - | The owner, 31 December: "Another agent is working on this, leave it out." A new desert dungeon takes its place; not the coordinator's |
 | [x] | S5-15 | Graveyards | L | S4-14, S1-23 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |
 | [x] | S5-16 | Forts, camps and small places | L | S5-15, S3-09 | coordinator | done, commit e2fb800: Forts approved 29 December (3e6a2034), wreck, camps (--only=camp, --camps=0 = off); ever |
-| [!] | S5-17 | The hero's fields | M | S4-04, S4-14 | - | BLOCKED: The owner makes the crops again in a farming update of their own (28 December). In for villages: fields version 3 and scarecrow, approved. Start: branch claude/farming-plants-handover |
+| [!] | S5-17 | The hero's fields | M | S4-04, S4-14 | - | The owner, 31 December: "Leave this." Crops and their branches stay alone |
 | [ ] | S5-18 | The hero's land | M | S5-17 | - |  |
 | [ ] | S5-19 | Furniture you can buy | L | S1-23, S4-14 | - |  |
-| [ ] | S5-20 | The first three homes | L | S5-19, S5-18 | - |  |
-| [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
+| [+] | S5-20 | The first three homes | L | S5-19, S5-18 | - | LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them |
+| [+] | S5-21 | Villa, tower and keep | XL | S5-20 | - | LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them |
 | [x] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | approved by the owner: "Approved: 1. Flamestrike, 2. Fireball, 3. Blink, 4. Frost Wave, 5. Glow. No: none (31  |
 | [+] | S5-23 | The hero's own light and traces | M | S4-14 | - | LEFT: leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off) |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
-| [~] | S5-26 | Older phones and the size of the game | L | S4-14 | town-speed | Under way since 30 December for what every town shares: 1 people and stalls far away, 2 shadows, 3 game logic, 4 textures. Savings nobody can see go up after full tests, anything that looks different is shown to the owne |
+| [+] | S5-26 | Older phones and the size of the game | L | S4-14 | - | LEFT: at the very end: simpler shadows of houses and opened buildings ("Yes do this", before and after shown first), graveyards, forts, far trees, crops, the phone test. In: parts 1 to 4, squares from 229,000-273,000 to 164,000-194,000 triangles |
 | [ ] | S5-27 | The old art leaves (owner approves) | L | S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24 | - |  |
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |

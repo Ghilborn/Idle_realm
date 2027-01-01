@@ -2,7 +2,7 @@
 
 **Result:** the whole world in the new look: swamp, desert, coast, mountains, docks, all dungeons and locations, the hero's own land and homes, fighting and magic; watch mode; old phones served; the old 2D art gone; a release build.
 
-**State, 30 December 2026.** Much was built ahead of its turn on the owner's word ("If you or the helper finish phase 3 & 4 tasks you can work on phase 5"); `BOARD.md` says what is done and what is left. The corrupted oasis (S5-14) and the Sunken Maw above it are set aside.
+**State, 1 January 2027.** Much was built ahead of its turn on the owner's word ("If you or the helper finish phase 3 & 4 tasks you can work on phase 5"); `BOARD.md` says what is done and what is left. The corrupted oasis (S5-14) and the Sunken Maw above it are set aside; another agent makes a new desert dungeon for the owner. Of the desert buildings only the covered market (S5-32) is still wanted.
 
 **Order:** the groups are independent of each other. The owner chose which comes first in S4-14. Inside a group go by number. S5-35 was dropped with the owner's choice of a mix (2026-12-25): its six halls went into S5-33, the rest into S5-34.
 
@@ -154,7 +154,7 @@ owns: `tools/world3d/sets/desert_villa.py`, `data/world3d/sets/desert_villa.json
 size: L
 gate: -
 
-**Unclear, 30 December:** S5-31 to S5-33 are buildings, but the building agent's list (`BUILDINGS.md` part 11) does not name them. The owner says who makes them and when.
+> **Set aside by the owner, 31 December: "Just include covered markets for next agent."** Do not work on it.
 
 **Goal** Two more shapes of desert home from the kit, and `desert_villa` as a finished set.
 
@@ -175,6 +175,8 @@ needs: S5-30
 owns: `tools/world3d/sets/desert_tavern.py`, `data/world3d/sets/desert_tavern.json`, `assets/world3d/sets/desert_tavern/*`, `tools/world3d/sets/desert_temple.py`, `data/world3d/sets/desert_temple.json`, `assets/world3d/sets/desert_temple/*`, `data/world3d/furnish/desert_market.json`
 size: XL
 gate: -
+
+**Only the covered market** (owner, 31 December: "Just include covered markets for next agent."). No desert tavern and no desert temple: skip steps 1 to 3. Two things have changed since this was written: trader's yards and shops are finished sets now (`trader_yard`, `store_wares` and their further shapes), so the market needs a place of its own on the square or in place of a trader's yard, in desert cities only; and it may be a finished set like the others (`BUILDINGS.md`) in place of a house from the kit, if that looks better. One picture to the owner first.
 
 **Goal** `desert_tavern`, `desert_temple`, `desert_market` from `SETS.md`: the three places a desert city is remembered by.
 
@@ -197,7 +199,9 @@ owns: `tools/world3d/sets/shells/inn_coach_desert.py`, `data/world3d/sets/inn_co
 size: XL
 gate: -
 
-**No inns any more** (owner, 29 December): `inn_coach` and `inn_corner` get no shell; the taverns may get one instead, if the owner wants it. There are three castles now, not one.
+> **Set aside by the owner, 31 December: "Just include covered markets for next agent."** Do not work on it.
+
+**No inns any more** (owner, 29 December): `inn_coach` and `inn_corner` get no shell. There are three castles now, not one.
 
 **Goal** An outside for the desert on buildings whose rooms stay as they are.
 
@@ -236,12 +240,14 @@ gate: -
 ---
 
 ### S5-36 Desert cities
-needs: S5-05, S5-31, S5-32, S5-33, S5-34
+needs: S5-05, S5-32, S5-34
 owns: `scripts/world/settlement/settlement_layout.gd`, `data/settlements.json`, `data/world3d/placement.json`, `scripts/world3d/set_catalogue.gd`, `tests/test_w3_layout.gd`
 size: L
 gate: owner
 
 **Owner's answers, 27 December, evening:** The desert look goes into all desert cities ("Yes"), once the plants are in.
+
+**Broken since 31 December:** with the final light of the town buildings, green-country houses took the place of the approved clay and sandstone houses in every desert town (counted: 52 of 61 buildings in the desert city of world 7). The owner, 31 December: "Yes bring them back, the building agent should have noted how to swap the building walls and floor for sandstone and adobe using the existing baked versions." So the baked houses wear clay and sandstone there, on the light they have. Steps and a tried patch: `handover/2027-01-01/parked/README.md`. **Ask first (open on 1 January):** gabled houses like the trial, or flat roofs and domes with the older rooms. One home and one shop go to the owner first, in the running game.
 
 **Goal** Every city, town and village that lies in the desert is built from desert buildings.
 
@@ -289,7 +295,7 @@ gate: -
 
 **Owner's answers, 27 December, evening:** Desert mountains are the same rocks in sandstone colours. The entrances of mines and caves were built new in the rock of the mountains and approved (28 December, `handover/underground/HANDOVER.md`, S5-11).
 
-**Built ahead of its turn (27 December):** version 6 is approved ("All mountains should be v6, with mountains in desert being same but sandstone hue"), stands everywhere and is on; `--mountains3d=0` leaves it out. `Mountains3D` sets rocks in three grids: crags, foot, and gaps (a rock wherever the bare slope would be seen). Open: snow caps (the owner has not answered), the hollow a mined rock leaves, and the weight beside the mine (seed 4242, cell 736,58: 263,511 triangles without any mountain).
+**Built ahead of its turn (27 December):** version 6 is approved ("All mountains should be v6, with mountains in desert being same but sandstone hue"), stands everywhere and is on; `--mountains3d=0` leaves it out. `Mountains3D` sets rocks in three grids: crags, foot, and gaps (a rock wherever the bare slope would be seen). **No snow caps** (owner, 31 December: "No snow"). Open: the hollow a mined rock leaves, and the weight beside the mine (seed 4242, cell 736,58: 263,511 triangles without any mountain).
 
 **Goal** Real massifs: cliffs, ledges, scree, snow, that open where the hero walks and mines.
 
@@ -407,6 +413,8 @@ gate: -
 
 **Built ahead of its turn, approved, in `world3d` since 28 December** (ea89dcb5). What was approved: `handover/underground/HANDOVER.md`.
 
+**Settled, 31 December:** the 19 pieces that still come from the older sheet count as approved with the rooms ("rest have been approved already."). Nothing is left.
+
 **Goal** Built underground halls: old stone, candles, dust.
 
 **Read first** `scripts/world/dungeon_kit.gd`, `dungeons.gd` (`_dress_boss_chamber`, `_dress_grand_hall`, wall kinds `wall_arch`, `wall_torch`). `MODELS.md`: `torch_wall`, `shackles`, `chest`, `cage`, `floor_light`.
@@ -443,7 +451,7 @@ gate: -
 ---
 
 ### S5-14 The corrupted oasis below
-> **Set aside by the owner, 29 December: the whole dungeon is being rethought. Do not work on it.**
+> **Set aside by the owner, 29 December: the whole dungeon is being rethought. Do not work on it.** On 31 December: "Another agent is working on this, leave it out."
 
 needs: S5-10, S5-05
 owns: `tools/world3d/pieces/corrupted.py`, `assets/world3d/pieces/cx_*`, `data/world3d/pieces/corrupted.json`
@@ -511,7 +519,7 @@ owns: `scripts/world3d/farm_layer.gd`, `tools/world3d/pieces/crops.py`, `assets/
 size: M
 gate: -
 
-**Waits for the owner, 28 December:** the owner makes the crops again in a farming update. Look at branch `claude/farming-plants-handover` first. The villages' fields (version 3) and the scarecrow are approved and in.
+**Set aside, the owner's own work:** the crops are made again in a farming update (28 December); on 31 December: "Leave this." Don't touch the crops or their branches. The villages' fields (version 3) and the scarecrow are approved and in.
 
 **Goal** You see your farm grow.
 
@@ -532,6 +540,8 @@ needs: S5-17
 owns: `scripts/world3d/land_layer.gd`, `data/world3d/pieces/land.json`
 size: M
 gate: -
+
+**Waits for the owner** with the hero's homes (S5-20): "I want to revisit this system later."
 
 **Goal** A place that is yours at first sight.
 
@@ -573,6 +583,8 @@ owns: `data/housing.json`, `data/land.json`, `scripts/economy/land.gd`, `scripts
 size: L
 gate: -
 
+**Made and shut (31 December).** All six homes are approved, modelled as finished sets (`home_cottage`, `home_log_cabin`, `home_stone_house`, `home_villa`, `home_tower`, `home_keep`) and have their final light; `waits` stays True. The owner: "For the heros buildings, don't bother with variations and only do a light bake. I want to revisit this system later." So the rest of this task (sizes in `data/housing.json`, lots, furniture, old saves) waits until the owner brings it up. Tower and keep have two floors to walk in.
+
 **Goal** Cottage, log cabin and stone house, bigger, with rooms the player furnishes.
 
 **Read first** `SETS.md`, the hero's homes. `data/housing.json` (`size`, `stories`, `station_slots`), `Housing.choose_site`, `Land.needed`, `Land.first_size` (18 x 18 today).
@@ -594,6 +606,8 @@ owns: `tools/world3d/sets/home_villa.py`, `data/world3d/sets/home_villa.json`, `
 size: XL
 gate: -
 
+**Made and shut (31 December).** All six homes are approved, modelled as finished sets (`home_cottage`, `home_log_cabin`, `home_stone_house`, `home_villa`, `home_tower`, `home_keep`) and have their final light; `waits` stays True. The owner: "For the heros buildings, don't bother with variations and only do a light bake. I want to revisit this system later." So the rest of this task (sizes in `data/housing.json`, lots, furniture, old saves) waits until the owner brings it up. Tower and keep have two floors to walk in.
+
 **Goal** The three homes worth dreaming of.
 
 **Read first** As S5-20.
@@ -612,6 +626,8 @@ needs: S4-14
 owns: `scripts/world3d/combat_fx.gd`, `shaders/world3d/spell_*.gdshader`, `assets/world3d/fx/sp_*`, `data/world3d/spells3d.json`, `data/spells.json`
 size: L
 gate: owner
+
+**Done, 31 December:** all twelve spells are approved and in (c8110db6, 2260a0fb). Teleport is called Blink. Heal does not grow with Magery ("Leave it for now."). The reviews word for word: `handover/2027-01-01/OWNER_ANSWERS.md`.
 
 **The owner's specification, 30 December 2026, word for word.** It replaces the earlier steps of this task.
 
@@ -743,6 +759,8 @@ gate: -
 
 **Owner, 28 December:** "close phase 2 and move speed to the end". This task now also holds what S2-40 (room on the phone), S2-22 (the street on the phone) and S3-33 (the town on the phone) left open. Start from the last Pixel 8 run at Medium in `measurements.md`: 17 to 21 frames a second, the goal is 30 steady; the app's speed test (`StreetTest`) lists what each part costs. 
 **Started ahead of the end, 30 December** ("Yes, start on 1 to 4"), for what every town shares: 1. simpler people and stalls far away, fewer parts to draw; 2. fewer and simpler shadows; 3. people out of view think and move less often; 4. smaller textures where nobody sees it. A saving nobody can see goes on GitHub after the full tests; anything that looks different is shown to the owner first. The buildings' share and 5., the phone test, come at the very end.
+
+**Parts 1 to 4 are in** (31 December, c0547089; numbers in `measurements.md`): squares from 229,000 to 273,000 triangles down to 164,000 to 194,000. The table below is from before. **Left, all at the end:** shadows of houses (`KitHouse._shade`) and of opened finished buildings (`SetNode`), simpler; the owner said "Yes do this", with pictures before and after first. Then graveyards, forts, far trees, crops, and the phone test.
 
 **Known to be too heavy** (Medium; goal 180,000 triangles, 120 draws):
 

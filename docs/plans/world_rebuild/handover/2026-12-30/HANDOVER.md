@@ -1,3 +1,5 @@
+> **History.** The newest hand-over is named at the top of `docs/plans/world_rebuild/START.md`. Do not start from it.
+
 # 3D world rebuild: hand-over of 30 December 2026
 
 The first thing a coordinator reads. It replaces the hand-over of 29 December. Every entry was checked on 30 December against `world3d` at 76158592, the owner's recorded answers and the helpers' notes. **Done** means here: on GitHub and approved by the owner. Times are UTC-7.

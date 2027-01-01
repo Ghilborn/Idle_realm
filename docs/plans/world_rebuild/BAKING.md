@@ -161,5 +161,10 @@ A fault in a script that many buildings share (`tools/world3d/setkit/`, `bake_se
 - **No polling here either.** A helper reports at the end. Look at the board when one reports, not in between.
 - **Left behind:** `board.py stale --hours 8` shows claims without a word for that long; ask, then `release`.
 - **Faults:** blocked tasks go to the building agent through the owner. Don't change scripts of buildings.
-- **Last:** `S6-108` is the building agent's, when all others are done: the last look, the whole test suite, a walk through a town.
+- **All 107 buildings have their light** (1 January 2027). This page is for baking one again.
+- **Last:** `S6-108`, the last look, the whole test suite, a walk through a town: nobody has done it yet. It was meant for the building agent, who bakes no more since 31 December; now it is the new coordinator's first job, unless the owner says otherwise.
+- **"Lamps only" in the cloud** mostly answers "not possible, base lies elsewhere" for a house baked on the PC, and bakes the whole house: 30 to 45 minutes for two sides.
+- **The sheet shows the front only.** Look at the back at night too: the test scene with `--side=N`.
+- **Batches in the cloud:** a background command there ends after two hours. Three houses with two sides are the most for one batch.
+- **The black board under the top step,** seen from the back at night, is no fault (the owner, 31 December: "That's fine, leave it").
 - **Not tested by a bake:** the running town and the phone. That comes at the very end, by the owner's word.

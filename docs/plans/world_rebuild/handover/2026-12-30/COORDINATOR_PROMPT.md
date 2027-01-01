@@ -1,3 +1,5 @@
+> **History.** The newest prompt lies in the newest hand-over, named at the top of `docs/plans/world_rebuild/START.md`.
+
 # Start prompt for a new coordinator
 
 ```text

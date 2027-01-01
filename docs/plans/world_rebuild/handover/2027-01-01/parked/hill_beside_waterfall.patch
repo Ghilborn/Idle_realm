@@ -1,0 +1,37 @@
+diff --git a/scripts/world/land_brooks.gd b/scripts/world/land_brooks.gd
+index b0155f94..48c8c031 100644
+--- a/scripts/world/land_brooks.gd
++++ b/scripts/world/land_brooks.gd
+@@ -158,6 +158,16 @@ static func to_sea() -> bool:
+ 	return _sea == 1
+ 
+ 
++## Does the hill lie against the cliffs of the falls? A sample: only with --hugged=1.
++static var _hug := -1
++
++
++static func hugged() -> bool:
++	if _hug < 0:
++		_hug = int("--hugged=1" in OS.get_cmdline_user_args())
++	return _hug == 1
++
++
+ static func wanted() -> bool:
+ 	if on < 0:
+ 		on = int(not "--brooks=0" in OS.get_cmdline_user_args())
+@@ -206,7 +216,14 @@ func carve(p: Vector2, h: float) -> float:
+ 				var s := b.falls[0].side(p)
+ 				var wide := lerpf(1.0, 11.0, smoothstep(3.4, 5.4, absf(s.x)))
+ 				var much := smoothstep(6.5, 4.5, absf(f.y - b.fall))
+-				land = lerpf(land, lerpf(b.land[b.fall + 1], b.land[b.fall], smoothstep(-0.5, 0.5, (s.y + 0.42 * b.falls[0].size) / wide)), much)
++				var from := -0.42
++				if hugged():  # the hill comes forward on both sides and lies against the rock: only its upper end looks out of the grass
++					var size := b.falls[0].size
++					var side := absf(s.x) / size
++					var out := smoothstep(float(b.falls[0].info.half) + 0.45, float(b.falls[0].info.wide) * 0.5 - 0.9, side)
++					from = lerpf(-0.42, 2.3 + 0.5 * sin(s.x * 1.3 + b.dice * 40.0), out)
++					wide = lerpf(1.0, 6.5, out)
++				land = lerpf(land, lerpf(b.land[b.fall + 1], b.land[b.fall], smoothstep(-0.5, 0.5, (s.y - from * b.falls[0].size) / wide)), much)
+ 			h = lerpf(h, land, 1.0 - smoothstep(0.7, VALLEY, f.x))
+ 	return h
+ 

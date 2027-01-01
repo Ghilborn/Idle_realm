@@ -85,6 +85,20 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2026-12-30 | **The speed work starts for what all towns share**, four parts of it (S5-26). Owner: "Yes, start on 1 to 4". The buildings' share and the phone test stay at the end |
 | 2026-12-30 | **Twelve spells for now**, each with its own striking look (the owner's list word for word: `stages/stage_5.md`, S5-22) |
 | 2026-12-31 | **Helpers may bake the approved buildings.** Owner, to the building agent: "create a task board so that other helpers can help you with the baking." Stage 6 of the board, guide `BAKING.md`. Their design stays the owner's and the building agent's |
+| 2026-12-30 | **All buildings are approved**, with every further shape. Each type's first shape has doors to all sides; of further shapes: "Yes, front version only for the new shapes." Towns use finished sets for every type now (section 12) |
+| 2026-12-30 | **The hero's homes get their light and stay shut.** Owner: "For the heros buildings, don't bother with variations and only do a light bake. I want to revisit this system later." (S5-18 to S5-21) |
+| 2026-12-31 | **Anything that moves is shown as a short looping animation** beside its picture, one review page for each subject. Owner: "Please add gif animations to the review doc", "Can you show the spell review separatly". It replaces the older "no films" for reviews |
+| 2026-12-31 | **Wide rivers are crossed at shallows only.** Owner: "Approve, cross at shallows only" (S4-07). Lakes need no river out of them: "That's fine if they don't" |
+| 2026-12-31 | **The hero's wake is no set of circles.** Owner: "they look like boring circles"; the new ripples are approved for creek, wide river and swamp |
+| 2026-12-31 | **Twelve spells are approved and in; Teleport is called Blink.** Owner: "Rename teleport blink" (S5-22). Heal does not grow with Magery: "Leave it for now." |
+| 2026-12-31 | **One board under the top step stays black at night from the back.** Owner: "That's fine, leave it". Not a fault |
+| 2026-12-31 | **Simpler house shadows in the speed work at the end: yes, before and after shown first.** Owner: "Yes do this" (S5-26) |
+| 2026-12-31 | **No snow on the mountains**, as there is none in the weather. Owner: "No snow" (S5-07) |
+| 2026-12-31 | **The 19 older crypt pieces and the six outdoor models of 28 December count as approved.** Owner: "rest have been approved already." (S5-12, S3-13) |
+| 2026-12-31 | **Of the desert buildings only the covered market is still made.** Owner: "Just include covered markets for next agent." Desert villa, tavern, temple and the outsides for halls and castles are set aside (S5-31 to S5-33) |
+| 2026-12-31 | **The new desert dungeon is another agent's.** Owner: "Another agent is working on this, leave it out." (S5-14). The crops stay the owner's: "Leave this." (S5-17) |
+| 2026-12-31 | **Desert towns get their clay and sandstone back, on the baked houses:** other walls and floors on the light that is there, no new bake. Owner: "Yes bring them back, the building agent should have noted how to swap the building walls and floor for sandstone and adobe using the existing baked versions." **Still open (1 January):** gabled like the trial, or flat roofs and domes with the older rooms; ask first. One home and one shop are shown before the rest (S5-36) |
+| 2026-12-31 | **The rebuild goes to a new agent** once all buildings have their light. Hand-over: `handover/2027-01-01/` |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.
@@ -623,6 +637,8 @@ If a step is wrong, write a `note` on your task saying what and why, and do the 
 ## 12. The owner's choice: a mix, and what it changed
 
 The owner chose a mix on 2026-12-25 (section 1). `SetCatalogue` is asked first, `KitHouse` second, for every building: one type at a time can move from the kit to a finished set later, by adding the set's files.
+
+**As it is since 31 December 2026:** every type of town building has moved. The owner approved finished sets for all of them, three shapes for most (`SETS.md`, the two tables "Finished" and "The further shapes"). The kit builds a house only where no finished set fits the lot and the side of its door (further shapes have doors to the south and east only). Inns and the jeweler are out of the game; the hero's homes are finished but shut. How sets work in the game: `handover/2027-01-01/HANDOVER.md`, part 4. The table and the list below show what was planned on 25 December.
 
 | Finished sets | From the kit |
 |---|---|

@@ -4,7 +4,7 @@
 
 There is no biome called forest in the game: the meadow has woods in it (`TREE` cells, noise `forest`). This stage makes both.
 
-**State, 30 December 2026.** Built ahead of its turn on the owner's word ("Start a helper to work on phase 4 as well"). Woods, grass, hills and weather are done; trees, forest floor, roads, water, nights and plants are in with something left, which `BOARD.md` names. Rivers (S4-07) are in work. S4-13 and S4-14 come at the very end.
+**State, 1 January 2027.** Built ahead of its turn on the owner's word ("Start a helper to work on phase 4 as well"). Woods, grass, hills and weather are done; trees, forest floor, roads, water, nights and plants are in with something left, which `BOARD.md` names. Rivers (S4-07) are in, with falls, great rivers and their mouths. S4-13 and S4-14 come at the very end.
 
 **Side by side:** trees (S4-01, S4-02), ground cover (S4-04, S4-05) and water (S4-07) are independent. Creatures (S4-12) are out of this plan: the owner makes them a project of their own afterwards (28 December).
 
@@ -153,7 +153,7 @@ gate: -
 - Waterfall, version 1: "The waterfall looks very poor, I want you to really put effort into it". Version 2: "Soften and push" (soften the hard cliff edge in the grass and the glassy top of the broad fall, then full tests, then GitHub).
 - Ponds: no trees in the water, greenery and rocks close to the edge, rocks under water in groups of varying size, no reflections ("I don't like that water look"), the blue water (C).
 
-**Rivers, as built** (LandBrooks, RiverLayer, WaterFalls, BrookDress; `--brooks=0` = off; the falls come from `tools/world3d/pieces/falls.py`): a spring in the hills or out of a mountain, a stream that only runs downhill and widens, falls at ledges (broad, low, in steps, out of a mountain), an end in a pond. 55 rivers in the test world, 34 with a fall; nobody is cut off (wading, stepping stones). Left: none reaches the sea, there are no lakes; waterfall screens draw 160,000 to 202,000 triangles and 105 to 127 draws; `wf_tall` is built, but no place in the test world is high enough for it.
+**Rivers, as built** (LandBrooks, RiverLayer, WaterFalls, BrookDress; `--brooks=0` = off; the falls come from `tools/world3d/pieces/falls.py`): a spring in the hills or out of a mountain, a stream that only runs downhill and widens, falls at ledges (broad, low, in steps, out of a mountain), an end in a pond. 55 rivers in the test world, 34 with a fall; nobody is cut off (wading, stepping stones). Since 31 December great rivers with a current run into the sea too (crossed at shallows only, the owner's word; `--mouths=0` = off; fbeae279), and the hero leaves a wake instead of circles (447ad904). Left: the hill beside the rock of a fall (three tries: `handover/2027-01-01/parked/README.md`); waterfall screens draw 160,000 to 202,000 triangles and 105 to 127 draws; `wf_tall` is built, but no place in the test world is high enough for it.
 
 **Goal** Ponds, rivers and the sea that catch the light. At night the most beautiful surface in the game.
 
@@ -264,6 +264,8 @@ needs: S4-05, S4-06, S4-08, S4-09, S4-10, S4-11
 owns: `data/world3d/shots.json`, `docs/plans/world_rebuild/critic_meadow.md`, `data/world3d/scatter.json`
 size: L
 gate: -
+
+**First check done, 31 December:** 139 random places (`critic_meadow.md`), five faults mended and approved (8924f552). Left: a second check now that the great rivers are in; graveyards, 463,000 to 778,000 triangles (measured: `handover/2027-01-01/parked/README.md`); the phone, at the very end.
 
 **Goal** The same proof as for the town, in the country.
 

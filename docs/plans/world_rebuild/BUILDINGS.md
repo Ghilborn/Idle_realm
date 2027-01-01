@@ -18,7 +18,7 @@ Newer than `GUIDE.md` section 7 and `SETS.md`: where they differ, this page hold
 | Barn | `barn_porch.py` | `buildings/barn_porch.jpg` |
 | Stables | `stables_yard.py` | `buildings/stables_yard.jpg` |
 
-**Put your picture beside these before you show it.** If yours looks emptier, flatter, darker or more alike all over, it is not ready.
+All other approved buildings: `buildings/`, 107 pictures in all with these. **Put your picture beside these before you show it.** If yours looks emptier, flatter, darker or more alike all over, it is not ready.
 
 What makes these work, and what the refused ones lacked:
 
@@ -287,27 +287,27 @@ The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A s
    Then take the type's older drawn shapes out and build two more shapes (part 2, Which buildings).
 8. Commit. Push only approved work, only to `world3d`.
 
-## 11. What is still to be made
+## 11. What is made, and what is left
 
-**State, 30 December, evening:** the owner answers on the review page (collection `answers`, ids `<set>-v<version>`).
+**State, 1 January 2027: every type of town building is approved by the owner and made**, 107 buildings in all. Which ones: the two tables at the end of `SETS.md`; the approved picture of each: `buildings/<id>.jpg`. Their final light is stage 6 of the board (`BAKING.md`). How the game uses them: `handover/2027-01-01/HANDOVER.md`, part 4.
 
-- **Approved, wait only for final light, engine pictures and the finishing of part 10:** stables_yard, stables_long, warehouse_hoist, larder_stall, barrack_yard, light_temple, open_pit, board_shack, sack_store, tool_shed, barn_long, barn_corner, trader_yard, fish_hatch, jail_block, arrow_lodge, brew_gable, garden_villa, hill_manor, lane_house, star_library, store_wares, bow_gable, cloth_gable, coin_house, dance_hall, heal_house, quill_house, smithy_hatch, timber_yard; the hero's homes (home_cottage, home_log_cabin, home_stone_house, home_villa, home_tower, home_keep: light only, no other shapes).
-- **Everything on the page is approved** (30 December, 16:20): also ship_slip, sword_hall, stables_tee, farmhouse_long, farmhouse_corner and all 52 new shapes.
-- **The final light runs** since 30 December, 20:01 (the owner: "Yes, start baking the approved buildings"; "Okay it's fine, I'll remove them later if needed. Start baking": all shapes stay). Since 31 December every building has a task of its own in stage 6 of the board, and other helpers may take some: `BAKING.md`. `python tools/world3d/bake.py batch --as buildings --count 6` claims and bakes, `bake.py finish <tasks> --looked "..."` opens, checks, tests, pushes and marks done.
-- **Finished (part 10 done, towns take them):** what stage 6 of the board says is done. The rows of all shapes stand in `SETS.md` already, their approved pictures in `buildings/`. Light pictures that are 31 to 34% full (the check wants 35) look right and stay.
-- **The hero's houses (`home_*`) get their light only:** commit the baked files, but leave `waits` True and give no row in `SETS.md`, until the owner comes back to that system.
+- **All shapes stay.** The owner, 30 December: "Okay it's fine, I'll remove them later if needed."
+- **Refused or replaced shapes stay out** (`RETIRED` in `tools/world3d/plans/draw.py`).
+- **The hero's houses (`home_*`)** have their light, stay shut (`waits` True) and have no row in `SETS.md`, until the owner comes back to that system.
+
+Left, and all of it in the hand-over's list: the last look (S6-108), the covered market of the desert (S5-32), the bigger wagon in the yards, simpler shadows at the end (S5-26).
+
+What the last round taught:
+
 - **The crafting stations are new** (30 December, evening; the owner: "do a better version of each"): forge, anvil, smelter, quenching trough, cooking pot, cauldron, oven, hand mill, loom, spinning wheel, tanning rack, cutting table, workbench, fletcher's, alchemist's, enchanter's and scribe's bench. The old bellows stay (his wish). Modelled in `tools/world3d/fine/stations.py` and `stations_b.py`: `blender -b --python tools/world3d/fine/bake.py -- new_<name>` makes model and picture, `models_patch.py` puts them into `models_light/all.blend` and `models_in` as `st_<name>` (layers 29 to 45; the old ones keep 11 to 20 until every lit building was lit again). In a set: `own(S, 'st_anvil', ...)`, `craft.station_oven/quern/tanning/cutting`. The game's own copies: `pieces/owners_in.py`, `pieces/stations.py`.
-- **Two new shapes for every approved type**, version 1: `<type>_long`, `_corner`, `_tee`, `_hall`, `_west`, `_court`, `_tall`, `pit_sunken`, `pit_lane` (56 of them, all approved; the last four, `ship_long`, `ship_tee`, `sword_long`, `sword_tee`, on 31 December, and they stand at the end of `build/audit/queue.txt`).
-- **The owner's word on pushing** (31 December): "I would like you to merge and push everything onto World 3D branch on GitHub"; each building goes up with `bake.py finish` as soon as it is lit, looked at and tested.
 - **The light is worked out at 1536 and kept at 1024** (`shrink()` in `build_set.py`): no difference in the engine's pictures of the stables. A finished building then takes 8 MB in the game and 16 MB in the repository, before 13 and 31.
 - Two inner walls in one line (`('x', 7, 0, 2, ..), ('x', 7, 2, 6, ..)`) are cut where they meet (`House._span`); overlapping they were drawn black.
 - `with k.moved()`: put the moved room down before other pieces that stand where it was in its old place, or its cells count as taken.
-- FIT, REACH and GATE pass for all of these, from both sides. The first building of each type has a back plan; nobody has looked at pictures of the back.
 - **No third storey outside** (the owner): `setkit/again.py` gives every house its knee wall of .35 and a roof that starts there, `setkit/eaves.py` moves or lowers what stands under the slope. Never pass `upper=` to a `House`. With the gable to the street over the whole width (`ZB=0`) the stair climbs along the north wall.
 - `k.moved()` takes the rooms along with the furniture: a finished building's rooms can be set down in another shell, whole cells only.
-- Pets, the small wagon and old weapons are gone from every building that was baked again (stage 6 of the board).
+- The first building of each type has a back plan. The owner has seen pictures of the back of only a few.
 
-State of 29 December 2026. The words are the owner's.
+What the owner said about refused buildings, kept as a guide for new ones:
 
 | Building | Said about the refused one |
 |---|---|
@@ -336,24 +336,6 @@ State of 29 December 2026. The words are the owner's.
 | Temple | One floor. Too many repeating assets, needs subrooms |
 | Fighting pit | An open air pit with fences, no house |
 | Smithy, general store | Made again in the finished look; words of 28 December in `handover/2026-12-27/OWNER_ANSWERS.md` |
-
-**Only the taverns, the castles, the farmhouse and the barn (`barn_porch.py`) are approved** (the owner, 29 December, evening: "Barn stables and all others that are not the taverns and castles are not approved. We will be working through them all one at a time."). An older yes to one of the others no longer counts. The owner picks which comes next: ask. (In the night of 29 December the owner lifted the wait between two buildings: every remaining type got a version 1. **All of these wait for their own yes**; none has its final light, a back plan, or was seen in the engine.)
-
-| Waits for the owner's yes | Script |
-|---|---|
-| Stables | `stables_yard` |
-| Warehouse, storehouse | `warehouse_hoist`, `sack_store` |
-| Trader yard | `trader_yard` |
-| General store, provisioner, fishmonger | `store_wares`, `larder_stall`, `fish_hatch` |
-| Smithy, carpenter, bowyer, shipwright | `smithy_hatch`, `timber_yard`, `bow_gable`, `ship_slip` |
-| Tailor, alchemist, scribe | `cloth_gable`, `brew_gable`, `quill_house` |
-| Jail, barracks | `jail_block`, `barrack_yard` |
-| Hospital, bank, temple | `heal_house`, `coin_house`, `light_temple` |
-| Brothel, fighting pit | `dance_hall`, `open_pit` |
-| Warriors', mages', rangers' guild | `sword_hall`, `star_library`, `arrow_lodge` |
-| Shack, town house, villa, manor | `board_shack`, `lane_house`, `garden_villa`, `hill_manor` |
-| Hero's cottage, log cabin, stone house, villa, tower, keep | `home_cottage`, `home_log_cabin`, `home_stone_house`, `home_villa`, `home_tower`, `home_keep` |
-| Shed | `tool_shed` |
 
 The hero's tower and keep have two floors to walk in; the old plan said four and three. The parts outside above them are only seen from the street.
 

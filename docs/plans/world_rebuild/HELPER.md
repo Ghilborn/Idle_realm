@@ -8,7 +8,7 @@ You do one task of the world rebuild and hand it over. Read this page and your t
 
 **What the owner has decided** (do not ask again, do not work round it)
 - One bright warm light per picture, cool darkness round it, painterly and realistic; it must run on a phone.
-- A mix: taverns, inns, guilds, temple, castle, villas are finished sets; everything else comes from new 3D kit pieces.
+- Town buildings are finished sets, all approved by the owner and lit beforehand: change no shape, furniture, colour or lamp of them without the owner's word. The 3D kit builds only where no set fits, and the desert's clay and sandstone houses.
 - Outdoors looks like the previous building kit (kit v3, `tools/blender/kit3_*.py`, `docs/art/building_kit_v3.md`), now as real geometry: stones, slates and boards modelled, no painted joints. One paving only: the existing game's. Tree leaves can be seen one by one.
 - **Samples first** (`w3 guide 6.6`): make one, look at it at phone size beside the tavern, and it goes to the owner. Nothing spreads before the owner's yes.
 - Every new thing must look right smooth and blocky (`--voxel=0.0625`): a slider in the settings chooses.

@@ -8,6 +8,8 @@ S3-24 and S3-27 were dropped together with their buildings (owner, 2026-12-23).
 
 **The owner's choice (2026-12-25): a mix** (`GUIDE.md` 12). Finished sets: taverns, inns, villas, castle, guilds, temple (S3-14, S3-15, S3-17, S3-18, S3-28, S3-29). All other buildings come from the kit: their tasks no longer make sets but the way the generator furnishes them (S3-37 first, then S3-16, S3-19 to S3-23, S3-25, S3-26, S3-30, S3-36). New tasks: S3-36, S3-37.
 
+**State, 1 January 2027.** All town buildings are approved finished sets by now, more than the mix planned (`GUIDE.md` 12), and have their final light (stage 6). Open: S3-33 to S3-35, at the very end.
+
 **Every new building or room is checked in both styles**, smooth and at block size 0.0625 (`GUIDE.md` 8.1).
 
 **Started before the test street (owner, 2026-12-27: "Keep working on those and then start with phase 3 while you wait for my approval on those"):** the tasks that waited only on S2-23 no longer do. The test street itself (S2-18 to S2-23) stays open and comes after the owner's answers. What needs his yes in this stage still waits for it.

@@ -3356,12 +3356,16 @@
    [
     "2027-01-01 06:21",
     "given back: in: springs, ponds, falls, great rivers to the sea, the hero's ripples. Left: the hill beside the falls' rock (three tries, notes with the coordinator); a phone at the very end"
+   ],
+   [
+    "2027-01-01 07:52",
+    "a part is approved and in, commit fbeae279: \"1 approved. (the mouths of the great rivers, version 4)\". LEFT: the hill beside the rock of a fall ends in the open air: three tries, none good (handover/2027-01-01/parked/README.md). In: ponds, sea, rivers with falls, springs, great rivers with a current and their mouths (crossed at shallows only), the wake of the hero, gravel edges. --brooks=0, --mouths=0 = off"
    ]
   ],
   "part": {
    "commit": "fbeae279",
-   "words": "1 approved (the river mouth by day and night, two places at the sea, the gravel edge); before: Approved: 2. Wide river, with current",
-   "left": "the hill beside the falls' rock (three tries, notes with the coordinator); a phone at the very end"
+   "words": "1 approved. (the mouths of the great rivers, version 4)",
+   "left": "the hill beside the rock of a fall ends in the open air: three tries, none good (handover/2027-01-01/parked/README.md). In: ponds, sea, rivers with falls, springs, great rivers with a current and their mouths (crossed at shallows only), the wake of the hero, gravel edges. --brooks=0, --mouths=0 = off"
   }
  },
  "S4-08": {
@@ -3434,12 +3438,16 @@
    [
     "2026-12-31 15:53",
     "a part is approved and in, commit 8924f552: \"Approved: 1. Five countryside fixes\". LEFT: a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended"
+   ],
+   [
+    "2027-01-01 07:52",
+    "a part is approved and in, commit 8924f552: \"Approved: 1. Five countryside fixes\". LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended"
    ]
   ],
   "part": {
    "commit": "8924f552",
    "words": "Approved: 1. Five countryside fixes",
-   "left": "a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended"
+   "left": "a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended"
   }
  },
  "S5-01": {
@@ -3531,12 +3539,16 @@
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 7e6a024b: \"All mountains should be v6, with mountains in desert being same but sandstone hue\". LEFT: the owner's word on snow caps; the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). In: the mountains everywhere, the new entrances of caves and mines ('FULLY APPROVED' in the underground hand-over, ea89dcb5). Springs out of mountains come with S4-07"
+   ],
+   [
+    "2027-01-01 07:52",
+    "a part is approved and in, commit 7e6a024b: \"All mountains should be v6, with mountains in desert being same but sandstone hue\". LEFT: the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: \"No snow\"). In: mountains, entrances of caves and mines, springs out of mountains"
    ]
   ],
   "part": {
    "commit": "7e6a024b",
    "words": "All mountains should be v6, with mountains in desert being same but sandstone hue",
-   "left": "the owner's word on snow caps; the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). In: the mountains everywhere, the new entrances of caves and mines ('FULLY APPROVED' in the underground hand-over, ea89dcb5). Springs out of mountains come with S4-07"
+   "left": "the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: \"No snow\"). In: mountains, entrances of caves and mines, springs out of mountains"
   }
  },
  "S5-08": {
@@ -3609,13 +3621,21 @@
   ]
  },
  "S5-12": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "done",
+  "by": "handover",
+  "since": "2027-01-01 07:52",
   "log": [
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 8748330: \"Yes: Crypt rooms\". LEFT: UNCLEAR: 19 of the 38 pieces in crypt.json (walls, stubs, furniture, monuments) still come from the sheet the owner refused on 28 December; 13 were made again. The rooms got their yes on 29 December with both in. Ask the owner whether that yes covers the 19"
+   ],
+   [
+    "2027-01-01 07:52",
+    "claimed by handover"
+   ],
+   [
+    "2027-01-01 07:52",
+    "done, commit ea89dcb5: In world3d since 28 December; rooms approved 29 December (\"Yes: Crypt rooms\"), the 19 older pieces 31 December (\"rest have been approved already.\"). What was run: handover/underground/HANDOVER.md"
    ]
   ],
   "part": {
@@ -3647,6 +3667,10 @@
    [
     "2026-12-30 22:10",
     "BLOCKED: Set aside by the owner, 29 December: 'Let's stop work on the corrupted oasis. I am going to rethink that whole dungeon.' The same for the Sunken Maw above ground"
+   ],
+   [
+    "2027-01-01 07:52",
+    "The owner, 31 December: \"Another agent is working on this, leave it out.\" A new desert dungeon takes its place; not the coordinator's"
    ]
   ]
  },
@@ -3688,8 +3712,44 @@
    [
     "2026-12-30 22:10",
     "BLOCKED: The owner makes the crops again in a farming update of their own (28 December). In for villages: fields version 3 and scarecrow, approved. Start: branch claude/farming-plants-handover"
+   ],
+   [
+    "2027-01-01 07:52",
+    "The owner, 31 December: \"Leave this.\" Crops and their branches stay alone"
    ]
   ]
+ },
+ "S5-20": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2027-01-01 07:52",
+    "a part is approved and in, commit c95bf7c2: \"For the heros buildings, don't bother with variations and only do a light bake. I want to revisit this system later.\". LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them"
+   ]
+  ],
+  "part": {
+   "commit": "c95bf7c2",
+   "words": "For the heros buildings, don't bother with variations and only do a light bake. I want to revisit this system later.",
+   "left": "WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them"
+  }
+ },
+ "S5-21": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2027-01-01 07:52",
+    "a part is approved and in, commit c95bf7c2: \"For the heros buildings, don't bother with variations and only do a light bake. I want to revisit this system later.\". LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them"
+   ]
+  ],
+  "part": {
+   "commit": "c95bf7c2",
+   "words": "For the heros buildings, don't bother with variations and only do a light bake. I want to revisit this system later.",
+   "left": "WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them"
+  }
  },
  "S5-22": {
   "state": "done",
@@ -3751,8 +3811,8 @@
   ]
  },
  "S5-26": {
-  "state": "claimed",
-  "by": "town-speed",
+  "state": "open",
+  "by": "",
   "since": "2026-12-30 22:10",
   "log": [
    [
@@ -3762,8 +3822,21 @@
    [
     "2026-12-30 22:10",
     "Under way since 30 December for what every town shares: 1 people and stalls far away, 2 shadows, 3 game logic, 4 textures. Savings nobody can see go up after full tests, anything that looks different is shown to the owner first. Buildings and the phone test come at the very end. Nothing on GitHub yet"
+   ],
+   [
+    "2027-01-01 07:52",
+    "a part is approved and in, commit c0547089: \"Yes, start on 1 to 4\". LEFT: at the very end: simpler shadows of houses and opened buildings (\"Yes do this\", before and after shown first), graveyards, forts, far trees, crops, the phone test. In: parts 1 to 4, squares from 229,000-273,000 to 164,000-194,000 triangles"
+   ],
+   [
+    "2027-01-01 07:52",
+    "given back: parts 1 to 4 are in; the rest comes at the very end"
    ]
-  ]
+  ],
+  "part": {
+   "commit": "c0547089",
+   "words": "Yes, start on 1 to 4",
+   "left": "at the very end: simpler shadows of houses and opened buildings (\"Yes do this\", before and after shown first), graveyards, forts, far trees, crops, the phone test. In: parts 1 to 4, squares from 229,000-273,000 to 164,000-194,000 triangles"
+  }
  },
  "S5-30": {
   "state": "done",
@@ -3792,17 +3865,25 @@
    [
     "2026-12-30 22:14",
     "BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says"
+   ],
+   [
+    "2027-01-01 07:52",
+    "Set aside by the owner, 31 December: \"Just include covered markets for next agent.\""
    ]
   ]
  },
  "S5-32": {
-  "state": "blocked",
+  "state": "open",
   "by": "",
   "since": "",
   "log": [
    [
     "2026-12-30 22:14",
     "BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says"
+   ],
+   [
+    "2027-01-01 07:52",
+    "given back: only the covered market is wanted (owner, 31 December: \"Just include covered markets for next agent.\"); no desert tavern, no desert temple. Free for the next agent"
    ]
   ]
  },
@@ -3814,6 +3895,10 @@
    [
     "2026-12-30 22:14",
     "BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says"
+   ],
+   [
+    "2027-01-01 07:52",
+    "Set aside by the owner, 31 December: \"Just include covered markets for next agent.\""
    ]
   ]
  },
@@ -3840,12 +3925,16 @@
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 2f08c99: \"Yes (27 December: the desert look for all desert cities)\". LEFT: the desert villa, tavern, temple, market and shells (S5-31 to S5-33), then the owner's yes to a whole desert city and village. In: sand, desert plants, sandstone hue, desert homes and trades in every desert city (--desertcity=0 = off)"
+   ],
+   [
+    "2027-01-01 07:52",
+    "a part is approved and in, commit 2f08c99: \"Yes (27 December: the desert look for all desert cities)\". LEFT: ASK FIRST: gabled like the trial, or flat roofs and domes? Desert towns get clay and sandstone back, on the baked houses (\"Yes bring them back [...] using the existing baked versions\", 31 December): one home and one shop to the owner first, steps and a tried patch in handover/2027-01-01/parked/README.md; then all houses, the covered market (S5-32) and the owner's yes to a whole desert city and village. --desertcity=0 = off"
    ]
   ],
   "part": {
    "commit": "2f08c99",
    "words": "Yes (27 December: the desert look for all desert cities)",
-   "left": "the desert villa, tavern, temple, market and shells (S5-31 to S5-33), then the owner's yes to a whole desert city and village. In: sand, desert plants, sandstone hue, desert homes and trades in every desert city (--desertcity=0 = off)"
+   "left": "ASK FIRST: gabled like the trial, or flat roofs and domes? Desert towns get clay and sandstone back, on the baked houses (\"Yes bring them back [...] using the existing baked versions\", 31 December): one home and one shop to the owner first, steps and a tried patch in handover/2027-01-01/parked/README.md; then all houses, the covered market (S5-32) and the owner's yes to a whole desert city and village. --desertcity=0 = off"
   }
  },
  "S6-001": {

@@ -1,0 +1,13 @@
+diff --git a/scripts/world3d/set_catalogue.gd b/scripts/world3d/set_catalogue.gd
+index 53a4721b..558fe8e5 100644
+--- a/scripts/world3d/set_catalogue.gd
++++ b/scripts/world3d/set_catalogue.gd
+@@ -224,6 +224,8 @@ static func choices(type: String, side: String, at: Vector2i, used: Array, roll:
+ 	var again: Array[String] = []
+ 	var fit: Array[String] = ids_for(type).filter(func(id: String) -> bool:
+ 		var land: Array = info(id).get("biomes", [])
++		if biome == "desert" and land.is_empty() and not from_kit(id) and not ["sandstone", "adobe"].any(func(k: String) -> bool: return (info(id).get("skins", {}) as Dictionary).has(k)):
++			return false  # (a house made for green country: the desert keeps its houses of clay and sandstone)
+ 		return fits_side(id, side) and (land.is_empty() or biome in land))
+ 	for i in fit.size():
+ 		var id := fit[(i + int(roll * fit.size())) % fit.size()]

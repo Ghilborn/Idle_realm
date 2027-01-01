@@ -2049,7 +2049,7 @@ owns: `docs/plans/world_rebuild/BUILDINGS.md`, `docs/plans/world_rebuild/BAKING.
 size: M
 gate: -
 
-**Goal** Nothing is left over from the baking. This one is the building agent's on the owner's PC; other helpers leave it.
+**Goal** Nothing is left over from the baking. (First meant for the building agent, who bakes no more. Nobody has done it by 1 January 2027: it is the new coordinator's first task, unless the owner says otherwise.)
 
 **Read first** `BAKING.md` part 7, `BUILDINGS.md` part 11.
 
@@ -2058,7 +2058,8 @@ gate: -
 2. The old pictures of the crafting stations (layers 11 to 20 of `models_in`) go only now, when no building uses them any more.
 3. The building tests, then the whole suite. "world3d: the kit tavern opens like a set" failed before (9 meshes, limit 8: the hanging sign).
 4. Walk through a town of world 7 and world 9 in the running game, by day and at night.
-5. Tell the owner which pieces are new, and bring `BUILDINGS.md` part 11 up to date.
+5. The brothels' bedroom without a way in (`dance_hall`, `dance_long`, `dance_tee`), the desert towns and the repeated shapes: `handover/2027-01-01/HANDOVER.md`, part 5, numbers 1 to 3. A repair that changes how something looks is shown to the owner first.
+6. Tell the owner what you saw, with one picture of a whole town by day and one at night, and bring `BUILDINGS.md` part 11 up to date.
 
 **Checks**
 - `check_set.py --all` and the test suite as said above, with what they printed in the proof.

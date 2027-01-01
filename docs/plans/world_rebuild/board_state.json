@@ -4083,9 +4083,9 @@
   ]
  },
  "S6-015": {
-  "state": "open",
-  "by": "",
-  "since": "2026-12-31 12:46",
+  "state": "claimed",
+  "by": "bake-4",
+  "since": "2027-01-01 05:28",
   "log": [
    [
     "2026-12-31 12:46",
@@ -4098,6 +4098,10 @@
    [
     "2026-12-31 17:57",
     "sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by itself, about half the time. Proved on dance_hall. BAKING.md, part 5."
+   ],
+   [
+    "2027-01-01 05:28",
+    "claimed by bake-4"
    ]
   ]
  },

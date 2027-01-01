@@ -237,7 +237,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | done, commit 03e7122b: light picture 43% in use, 12 min; gate and 14 building tests passed. Looked: all rooms, |
 | [x] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | done, commit 868bb3c9: light picture 34% in use, 17 min; gate and 14 building tests passed. Looked: Baked agai |
 | [x] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | done, commit db9b5a7f: light picture 35% in use, 20 min; gate and 14 building tests passed. Looked: Barracks,  |
-| [~] | S6-052 | Final light: `bow_corner` (Bowyer, corner) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-052 | Final light: `bow_corner` (Bowyer, corner) | S | - | bake-3 | Baked by bake-3 in 9 min, light picture 37% in use. Checks fine; not looked at yet |
 | [~] | S6-053 | Final light: `bow_long` (Bowyer, long) | S | - | bake-3 | Baked by bake-3 in 18 min, light picture 37% in use. Checks fine; not looked at yet |
 | [~] | S6-054 | Final light: `brew_corner` (Alchemist, corner) | S | - | bake-3 | Baked by bake-3 in 9 min, light picture 37% in use. Checks fine; not looked at yet |
 | [x] | S6-055 | Final light: `brew_long` (Alchemist, long) | S | - | bake-4 | done, commit 868bb3c9: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Baked agai |

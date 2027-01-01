@@ -3427,13 +3427,17 @@
   }
  },
  "S4-11": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-rocks",
+  "since": "2027-01-01 23:20",
   "log": [
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit b1c8222b: \"Approved: 1. Nine wild plants\". LEFT: ore rocks above ground with a glint by kind that shrink as they are mined (as S4-05). In: all twelve plants (the first three: 'Wild berries: Yes'), fishing spots ('Fishing: Yes', 16410a7b)"
+   ],
+   [
+    "2027-01-01 23:20",
+    "claimed by helper-rocks"
    ]
   ],
   "part": {

@@ -220,7 +220,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-032 | Final light: `home_tower` (Hero's tower) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [ ] | S6-033 | Final light: `home_villa` (Hero's villa) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [ ] | S6-034 | Final light: `home_keep` (Hero's keep) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
-| [~] | S6-035 | Final light: `tavern_corner` (Corner tavern) | S | - | bake-2 | claimed by bake-2 |
+| [~] | S6-035 | Final light: `tavern_corner` (Corner tavern) | S | - | bake-2 | Baked by bake-2 in 33 min, light picture 36/36% in use. Checks fine; not looked at yet |
 | [~] | S6-036 | Final light: `tavern_hearth` (Hearth tavern) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-037 | Final light: `tavern_gable` (Gable tavern) | S | - | bake-2 | claimed by bake-2 |
 | [x] | S6-038 | Final light: `tavern_garden` (Garden tavern) | S | - | buildings2 | done, commit 940e988c: light picture 34/34% in use; pictures of the game looked at by day and night; gate as a |

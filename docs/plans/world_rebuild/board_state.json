@@ -4242,7 +4242,7 @@
   ]
  },
  "S6-024": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-4",
   "since": "2027-01-01 03:08",
   "log": [
@@ -4265,6 +4265,10 @@
    [
     "2027-01-01 03:46",
     "Baked by bake-4 in 37 min, light picture 33/33% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 03:48",
+    "done, commit 2b977280: light picture 33/33% in use, 37 min; gate and 14 building tests passed. Looked: Baked whole: walls by the stairs and boards under them lit like the wall beside them, no hard shadow edge and no black strips upstairs, front and back; by day and outside as approved"
    ]
   ]
  },

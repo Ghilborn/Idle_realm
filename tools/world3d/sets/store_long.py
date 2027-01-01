@@ -39,7 +39,7 @@ def store(S):
 
 def make(plan, preview):
     S = Set('store_long', W, D, 1, seed=263, storey=2.7, height=7.2, types=['storehouse'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [4.6, 2.1, 3.2], [5.8, .8, 3.3]
     g = House(S, W, D, north=2.5, H=2.7, roof='shingle', tint=(.98, .84, .70), wall='stone', gable='boards', pitch=.98, door=(4.5, 'main'), shutter=(.36, .42, .46))
     g.wall('x', 8, 0, 5, 3, look='stone', tint=(1.30, 1.18, 1.0))

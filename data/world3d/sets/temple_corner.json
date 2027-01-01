@@ -61,9 +61,9 @@
      {"tag": "washstand", "cell": [4, 4], "size": [1, 1], "facing": "E", "at": [4.15, 4.75]}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [7.14, 0.6, 6.84], "colour": "ffc480", "power": 0.26, "flicker": 0.05},

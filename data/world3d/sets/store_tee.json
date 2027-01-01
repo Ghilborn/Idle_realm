@@ -39,9 +39,9 @@
      {"tag": "crate", "cell": [3, 6], "size": [1, 2], "facing": "E"}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [8.15, 1.08, 6.95], "colour": "ffc480", "power": 0.28, "flicker": 0.05},

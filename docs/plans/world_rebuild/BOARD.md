@@ -230,7 +230,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-042 | Final light: `stables_yard` (Stables) | S | - | bake-1 | done, commit 93eb77f8: light picture 40/39% in use, 34 min; gate and 14 building tests passed. Looked: Same ho |
 | [~] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | bake-4 | claimed by bake-4 |
 | [~] | S6-044 | Final light: `castle_stepped` (Castle, stepped) | S | - | bake-2 | claimed by bake-2 |
-| [~] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | claimed by bake-1 |
+| [~] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | Baked by bake-1 in 25 min, light picture 30% in use. The gate also says: FAIL critic  open_night.png contrast 0.70 focus 2.68 split 0.25 empty 0.07 repeat 0.12 no warm against cool |
 | [x] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | done, commit 868bb3c9: light picture 35% in use, 16 min; gate and 14 building tests passed. Looked: Baked agai |
 | [x] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 34% in use, 18 min; gate and 14 building tests passed. Looked: Baked with |
 | [x] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | done, commit 87cac230: light picture 43% in use, 16 min; gate and 14 building tests passed. Looked: Same barn, |

@@ -3348,12 +3348,16 @@
    [
     "2026-12-31 22:46",
     "a part is approved and in, commit 447ad904: \"Approved: 2. Wide river, with current, 3. Hero's ripples in a creek, 4. Hero's ripples in a wide river, 5. Hero's ripples in the swamp\". LEFT: the mouths of the great rivers; the wide rivers with current are approved but end in the sea, so they wait for the mouth; the hill beside the falls' rock"
+   ],
+   [
+    "2027-01-01 06:21",
+    "a part is approved and in, commit fbeae279: \"1 approved (the river mouth by day and night, two places at the sea, the gravel edge); before: Approved: 2. Wide river, with current\". LEFT: the hill beside the falls' rock (three tries, notes with the coordinator); a phone at the very end"
    ]
   ],
   "part": {
-   "commit": "447ad904",
-   "words": "Approved: 2. Wide river, with current, 3. Hero's ripples in a creek, 4. Hero's ripples in a wide river, 5. Hero's ripples in the swamp",
-   "left": "the mouths of the great rivers; the wide rivers with current are approved but end in the sea, so they wait for the mouth; the hill beside the falls' rock"
+   "commit": "fbeae279",
+   "words": "1 approved (the river mouth by day and night, two places at the sea, the gravel edge); before: Approved: 2. Wide river, with current",
+   "left": "the hill beside the falls' rock (three tries, notes with the coordinator); a phone at the very end"
   }
  },
  "S4-08": {

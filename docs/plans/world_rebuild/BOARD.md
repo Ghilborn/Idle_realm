@@ -225,7 +225,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-037 | Final light: `tavern_gable` (Gable tavern) | S | - | bake-2 | done, commit 642c2519: light picture 32/33% in use, 34 min; gate and 14 building tests passed. Looked: Baked w |
 | [x] | S6-038 | Final light: `tavern_garden` (Garden tavern) | S | - | buildings2 | done, commit 940e988c: light picture 34/34% in use; pictures of the game looked at by day and night; gate as a |
 | [~] | S6-039 | Final light: `villa_terrace` (Terrace villa) | S | - | bake-2 | Baked by bake-2 in 36 min, light picture 34/34% in use. Checks fine; not looked at yet |
-| [~] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | bake-2 | claimed by bake-2 |
+| [~] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | bake-2 | Baked by bake-2 in 31 min, light picture 40/41% in use. Checks fine; not looked at yet |
 | [x] | S6-041 | Final light: `barn_porch` (barn porch) | S | - | buildings | done, commit 03e7122b: light picture 42/43% in use, 24 min; gate and 14 building tests passed. Looked: all roo |
 | [x] | S6-042 | Final light: `stables_yard` (Stables) | S | - | bake-1 | done, commit 93eb77f8: light picture 40/39% in use, 34 min; gate and 14 building tests passed. Looked: Same ho |
 | [x] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | bake-4 | done, commit 2b977280: light picture 34% in use, 32 min; gate and 14 building tests passed. Looked: Baked whol |

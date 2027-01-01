@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**176 of 256 done.** Of the other 80, 15 have a part that the owner approved and that is on GitHub (`+`), and 65 have no such mark (a guess: 30 hours). Claimed now: 10. Waiting for the owner: 0. Blocked or set aside: 5.
+**176 of 256 done.** Of the other 80, 15 have a part that the owner approved and that is on GitHub (`+`), and 65 have no such mark (a guess: 30 hours). Claimed now: 11. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -273,7 +273,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-085 | Final light: `smithy_west` (Smithy, corner) | S | - | bake-4 | claimed by bake-4 |
 | [x] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | done, commit 3297a6a7: light picture 41% in use, 16 min; gate and 14 building tests passed. Looked: Long shed  |
 | [x] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | done, commit a2ff1698: light picture 42% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
-| [ ] | S6-088 | Final light: `star_corner` (Mages' guild, corner) **ready** | S | - | - |  |
+| [~] | S6-088 | Final light: `star_corner` (Mages' guild, corner) | S | - | bake-3 | claimed by bake-3 |
 | [ ] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) **ready** | S | - | - |  |
 | [x] | S6-090 | Final light: `store_long` (Storehouse, long) | S | - | bake-2 | done, commit f7cd8aba: light picture 47% in use, 12 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-091 | Final light: `store_tee` (Storehouse, T-shaped) | S | - | bake-2 | done, commit f7cd8aba: light picture 49% in use, 12 min; gate and 14 building tests passed. Looked: Same house |

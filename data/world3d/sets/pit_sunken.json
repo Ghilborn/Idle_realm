@@ -69,9 +69,9 @@
      {"tag": "taproom_chair", "cell": [15, 9], "size": [1, 1], "facing": "W", "role": "seat", "at": [15.42, 9.47]}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [4.1, 1.73, 11.88], "colour": "ffc480", "power": 0.8, "flicker": 0.05},

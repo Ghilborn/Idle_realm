@@ -4259,7 +4259,7 @@
   ]
  },
  "S6-023": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-1",
   "since": "2027-01-01 03:51",
   "log": [
@@ -4286,6 +4286,10 @@
    [
     "2027-01-01 04:35",
     "Baked whole: LAMPS ONLY NOT POSSIBLE, 'base lies elsewhere', front and back, as with star_library (S6-017). castle_towers did bake lamps only."
+   ],
+   [
+    "2027-01-01 05:20",
+    "done, commit 673c52c0: light picture 34/35% in use, 43 min; gate and 14 building tests passed. Looked: At night the walls by the stairs and under them are lit like the wall beside them, upstairs no hard shadow edge and no black strips; rooms, furniture and the outside by day as in the approved pictures. From the back at night one board under the top step stays black: the owner has seen that and leave"
    ]
   ]
  },

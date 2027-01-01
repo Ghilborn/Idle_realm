@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**202 of 256 done.** Of the other 54, 15 have a part that the owner approved and that is on GitHub (`+`), and 39 have no such mark (a guess: 24 hours). Claimed now: 10. Waiting for the owner: 0. Blocked or set aside: 5.
+**203 of 256 done.** Of the other 53, 15 have a part that the owner approved and that is on GitHub (`+`), and 38 have no such mark (a guess: 24 hours). Claimed now: 9. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (88 of 108 done)
+## Stage 6 (89 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -208,7 +208,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-020 | Final light: `timber_yard` (Carpenter) | S | - | bake-4 | claimed by bake-4 |
 | [~] | S6-021 | Final light: `coin_house` (Bank) | S | - | bake-3 | Baked by bake-3 in 37 min, light picture 36/36% in use. Checks fine; not looked at yet |
 | [x] | S6-022 | Final light: `jail_block` (Jail) | S | - | buildings | done, commit 51bcc4aa: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
-| [~] | S6-023 | Final light: `barrack_yard` (Barracks) | S | - | bake-1 | Baked whole: LAMPS ONLY NOT POSSIBLE, 'base lies elsewhere', front and back, as with star_library (S6-017). castle_towers did bake lamps only. |
+| [x] | S6-023 | Final light: `barrack_yard` (Barracks) | S | - | bake-1 | done, commit 673c52c0: light picture 34/35% in use, 43 min; gate and 14 building tests passed. Looked: At nigh |
 | [x] | S6-024 | Final light: `arrow_lodge` (Rangers' guild) | S | - | bake-4 | done, commit 2b977280: light picture 33/33% in use, 37 min; gate and 14 building tests passed. Looked: Baked w |
 | [x] | S6-025 | Final light: `garden_villa` (Villa) | S | - | bake-4 | done, commit c6e67f41: light picture 35/36% in use, 32 min; gate and 14 building tests passed. Looked: Baked w |
 | [x] | S6-026 | Final light: `hill_manor` (Manor) | S | - | bake-4 | done, commit c6e67f41: light picture 31/31% in use, 36 min; gate and 14 building tests passed. Looked: Baked w |

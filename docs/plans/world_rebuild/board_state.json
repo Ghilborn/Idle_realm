@@ -4016,7 +4016,7 @@
   ]
  },
  "S6-010": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-3",
   "since": "2027-01-01 05:52",
   "log": [
@@ -4039,6 +4039,10 @@
    [
     "2027-01-01 06:27",
     "Baked by bake-3 in 35 min, light picture 39/39% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 07:02",
+    "done, commit 777cc4fe: light picture 39/39% in use, 35 min; gate and 14 building tests passed. Looked: Tailor and the hero's log cabin, baked again whole (base lay elsewhere), looked at from the front and from the back: ground floor at night, stairs, cupboard and the walls beside them lit like the next wall; upstairs no hard shadow edge, no black strips; by day and from outside as before. The board u"
    ]
   ]
  },

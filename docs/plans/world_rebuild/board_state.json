@@ -4132,6 +4132,10 @@
    [
     "2027-01-01 03:37",
     "LAMPS ONLY NOT POSSIBLE on the first two (S6-045 castle_towers, S6-017 star_library): see the log line 'base lies elsewhere'. Both are baked whole by the script itself, it only takes longer."
+   ],
+   [
+    "2027-01-01 03:51",
+    "Baked by bake-1 in 45 min, light picture 35/35% in use. The gate also says: FAIL critic  open_night.png contrast 0.64 focus 3.86 split 0.31 empty 0.12 repeat 0.13 no warm against cool"
    ]
   ]
  },

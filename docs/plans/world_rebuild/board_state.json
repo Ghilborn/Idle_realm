@@ -5657,7 +5657,7 @@
   ]
  },
  "S6-089": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-4",
   "since": "2027-01-01 02:19",
   "log": [
@@ -5668,6 +5668,10 @@
    [
     "2027-01-01 02:35",
     "Baked by bake-4 in 16 min, light picture 36% in use. The gate also says: FAIL critic  open_night.png contrast 0.62 focus 3.84 split 0.31 empty 0.12 repeat 0.12 no warm against cool"
+   ],
+   [
+    "2027-01-01 02:36",
+    "done, commit 58f821a3: light picture 36% in use, 16 min; gate and 14 building tests passed. Looked: Walls by the stairs lit like the wall beside them, no black strips upstairs; rooms, day and outside as approved; upstairs in the mages' guild the wall behind the tall bookcase lies in the bookcase's own shadow"
    ]
   ]
  },

@@ -2,9 +2,11 @@
 
 Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and `stages/`.
 
-**114 of 148 done**, 1 claimed, 0 waiting for the owner, 5 blocked. About 32 hours of work left.
+**How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-`[x]` done, `[~]` claimed, `[?]` waiting for the owner, `[!]` blocked, `[ ]` open (ready when everything it needs is done)
+**208 of 256 done.** Of the other 48, 15 have a part that the owner approved and that is on GitHub (`+`), and 33 have no such mark (a guess: 22 hours). Claimed now: 9. Waiting for the owner: 0. Blocked or set aside: 5.
+
+`[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
 
 ## Stage 1 (23 of 23 done)
@@ -122,60 +124,173 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-34 | The art critic walks the world | L | S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09, S3-36 | - |  |
 | [ ] | S3-35 | The new world becomes the game (owner approves) | M | S3-34 | - |  |
 
-## Stage 4 (4 of 13 done)
+## Stage 4 (4 of 13 done, 8 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
-| [ ] | S4-01 | The tree maker grows up | L | S3-35 | - | a part is approved and in, commit c17e179: "Make solid, 1 more pass on all hedges [...] Then approved". LEFT:  |
-| [ ] | S4-02 | The trees of the realm | L | S4-01 | - | a part is approved and in, commit 6cef2249: "Approved: 1. Dense wood". LEFT: a felled tree leaves no stump and |
+| [+] | S4-01 | The tree maker grows up | L | S3-35 | - | LEFT: far versions of a tree (levels 2 and 3; every tree has one level today: part of the speed work) and autumn colours. The tool is tools/world3d/pieces/trees_town.py, not tree_maker.py |
+| [+] | S4-02 | The trees of the realm | L | S4-01 | - | LEFT: a felled tree leaves no stump and does not tip over; young, old and autumn looks of each kind. In: oak, birch, pine, willow, the giant oak, ferns, brambles, hazels, stumps and trunks of the wood |
 | [x] | S4-03 | Woods by the thousand | L | S4-02 | coordinator | done, commit 6cef2249: WoodLayer (--wood3d=0 = off): a giant oak, birch rims, 130,000 to 174,000 triangles at  |
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
-| [ ] | S4-05 | The forest floor **ready** | M | S4-03 | - | a part is approved and in, commit 6cef2249: "Approved: 1. Dense wood". LEFT: boulders that show their ore and  |
-| [ ] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | a part is approved and in, commit 5dd2ff4: "Approved: 16. Beside the roads". LEFT: bridges (none is made; a fo |
-| [ ] | S4-07 | Water | L | S3-35 | - | given back: in: springs, ponds, falls, great rivers to the sea, the hero's ripples. Left: the hill beside the  |
+| [+] | S4-05 | The forest floor **ready** | M | S4-03 | - | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
+| [+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes') |
+| [+] | S4-07 | Water | L | S3-35 | - | LEFT: the hill beside the falls' rock (three tries, notes with the coordinator); a phone at the very end |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
-| [ ] | S4-10 | Light and life in the wild **ready** | M | S4-03, S4-04 | - | a part is approved and in, commit 6cef2249: "Approved: 2. Nights in the wild". LEFT: by day: sun shafts throug |
-| [ ] | S4-11 | Things to gather **ready** | M | S4-04 | - | a part is approved and in, commit b1c8222b: "Approved: 1. Nine wild plants". LEFT: ore rocks above ground with |
-| [ ] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | a part is approved and in, commit 8924f552: "Approved: 1. Five countryside fixes". LEFT: a second random check |
+| [+] | S4-10 | Light and life in the wild **ready** | M | S4-03, S4-04 | - | LEFT: by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off) |
+| [+] | S4-11 | Things to gather **ready** | M | S4-04 | - | LEFT: ore rocks above ground with a glint by kind that shrink as they are mined (as S4-05). In: all twelve plants (the first three: 'Wild berries: Yes'), fishing spots ('Fishing: Yes', 16410a7b) |
+| [+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check after the sea mouths and wide rivers; graveyards weigh 463,000 to 778,000 triangles; the phone test comes at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
-## Stage 5 (13 of 35 done)
+## Stage 5 (13 of 35 done, 7 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
 | [x] | S5-01 | Swamp ground and black water | M | S4-14 | coordinator | done, commit 96d32bea: Ground, water's edge, mist and dim light stand in the swamps of the 3D view; tests/test |
-| [ ] | S5-02 | What grows in the swamp | L | S5-01, S4-02 | - | a part is approved and in, commit 39fc36e: "Yes, looks right". LEFT: a check that every bog_ name of the gener |
+| [+] | S5-02 | What grows in the swamp | L | S5-01, S4-02 | - | LEFT: a check that every bog_ name of the generator has a piece was never recorded. In: the owner's mushroom trees, dead trees, reeds, lily pads, glowing plants, boardwalks, lanterns, bog huts (SwampLayer, SwampKit) |
 | [ ] | S5-03 | The swamp as a signature place (owner approves) | M | S5-02 | - |  |
-| [ ] | S5-04 | Desert: dunes and wind | L | S4-14 | - | a part is approved and in, commit 7bf09b9: "Approved (review page, 28 December: sand and dunes, version 5)". L |
+| [+] | S5-04 | Desert: dunes and wind | L | S4-14 | - | LEFT: moving sand, dust devils, sandstorm and heat shimmer: nothing of it was found in the code |
 | [x] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | coordinator | approved by the owner: "Push both" |
 | [x] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | coordinator | approved by the owner: "Approved: 9. Desert homes" |
-| [!] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) |
-| [!] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) |
-| [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) |
+| [!] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says |
+| [!] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says |
+| [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | BLOCKED: UNCLEAR who makes it and when: it is a building, but the building agent's list (BUILDINGS.md part 11) does not name it. The owner says |
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
-| [ ] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-31, S5-32, S5-33, S5-34 | - | a part is approved and in, commit 2f08c99: "Yes (27 December: the desert look for all desert cities)". LEFT: t |
+| [+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-31, S5-32, S5-33, S5-34 | - | LEFT: the desert villa, tavern, temple, market and shells (S5-31 to S5-33), then the owner's yes to a whole desert city and village. In: sand, desert plants, sandstone hue, desert homes and trades in every desert city (--desertcity=0 = off) |
 | [x] | S5-06 | Beach and surf | L | S4-14 | coordinator | done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D,  |
-| [ ] | S5-07 | Mountains | XL | S4-14, S4-08 | - | a part is approved and in, commit 7e6a024b: "All mountains should be v6, with mountains in desert being same b |
+| [+] | S5-07 | Mountains | XL | S4-14, S4-08 | - | LEFT: the owner's word on snow caps; the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). In: the mountains everywhere, the new entrances of caves and mines ('FULLY APPROVED' in the underground hand-over, ea89dcb5). Springs out of mountains come with S4-07 |
 | [x] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | coordinator | approved by the owner: "Approved: 5. Docks" |
-| [ ] | S5-09 | Sailing and fishing **ready** | M | S5-08 | - | a part is approved and in, commit 16410a7b: "Fishing: Yes". LEFT: the boat the hero takes out is not drawn in  |
+| [+] | S5-09 | Sailing and fishing **ready** | M | S5-08 | - | LEFT: the boat the hero takes out is not drawn in 3D; its wake, oars and lantern; line and float are drawn flat |
 | [x] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |
 | [x] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-23 | coordinator | approved by the owner: "Yes, bring it in" |
-| [ ] | S5-12 | Crypts and tombs **ready** | L | S5-10 | - | a part is approved and in, commit 8748330: "Yes: Crypt rooms". LEFT: UNCLEAR: 19 of the 38 pieces in crypt.jso |
+| [+] | S5-12 | Crypts and tombs **ready** | L | S5-10 | - | LEFT: UNCLEAR: 19 of the 38 pieces in crypt.json (walls, stubs, furniture, monuments) still come from the sheet the owner refused on 28 December; 13 were made again. The rooms got their yes on 29 December with both in. Ask the owner whether that yes covers the 19 |
 | [x] | S5-13 | Bog cave and swamp grotto | L | S5-10, S5-02 | coordinator | done, commit 98c949e8: Swamp cave approved (SwampCaveLayer, 72 x 72 cells, three levels); the grotto's entranc |
-| [!] | S5-14 | The corrupted oasis below | L | S5-10, S5-05 | - | BLOCKED: Set aside by the owner, 29 December: 'Let's stop work on the corrupted oasis. I am going to rethink t |
+| [!] | S5-14 | The corrupted oasis below | L | S5-10, S5-05 | - | BLOCKED: Set aside by the owner, 29 December: 'Let's stop work on the corrupted oasis. I am going to rethink that whole dungeon.' The same for the Sunken Maw above ground |
 | [x] | S5-15 | Graveyards | L | S4-14, S1-23 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |
 | [x] | S5-16 | Forts, camps and small places | L | S5-15, S3-09 | coordinator | done, commit e2fb800: Forts approved 29 December (3e6a2034), wreck, camps (--only=camp, --camps=0 = off); ever |
-| [!] | S5-17 | The hero's fields | M | S4-04, S4-14 | - | BLOCKED: The owner makes the crops again in a farming update of their own (28 December). In for villages: fiel |
+| [!] | S5-17 | The hero's fields | M | S4-04, S4-14 | - | BLOCKED: The owner makes the crops again in a farming update of their own (28 December). In for villages: fields version 3 and scarecrow, approved. Start: branch claude/farming-plants-handover |
 | [ ] | S5-18 | The hero's land | M | S5-17 | - |  |
 | [ ] | S5-19 | Furniture you can buy | L | S1-23, S4-14 | - |  |
 | [ ] | S5-20 | The first three homes | L | S5-19, S5-18 | - |  |
 | [ ] | S5-21 | Villa, tower and keep | XL | S5-20 | - |  |
 | [x] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | approved by the owner: "Approved: 1. Flamestrike, 2. Fireball, 3. Blink, 4. Frost Wave, 5. Glow. No: none (31  |
-| [ ] | S5-23 | The hero's own light and traces | M | S4-14 | - | a part is approved and in, commit 780212f: "Approved: 5. Hero's traces". LEFT: leaves kicked up, found things  |
+| [+] | S5-23 | The hero's own light and traces | M | S4-14 | - | LEFT: leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off) |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
-| [~] | S5-26 | Older phones and the size of the game | L | S4-14 | town-speed | Under way since 30 December for what every town shares: 1 people and stalls far away, 2 shadows, 3 game logic, |
+| [~] | S5-26 | Older phones and the size of the game | L | S4-14 | town-speed | Under way since 30 December for what every town shares: 1 people and stalls far away, 2 shadows, 3 game logic, 4 textures. Savings nobody can see go up after full tests, anything that looks different is shown to the owne |
 | [ ] | S5-27 | The old art leaves (owner approves) | L | S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24 | - |  |
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
+
+## Stage 6 (94 of 108 done)
+
+| | Task | What | Size | Needs | Who | Last word |
+|---|---|---|---|---|---|---|
+| [x] | S6-001 | Final light: `warehouse_hoist` (Warehouse) | S | - | buildings | done, commit 7988e162: light picture well in use; pictures of the game looked at by day, night and upstairs; g |
+| [x] | S6-002 | Final light: `light_temple` (Temple) | S | - | buildings | done, commit 47aedffe: light picture 40/41% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-003 | Final light: `larder_stall` (Provisioner) | S | - | buildings | done, commit 47aedffe: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-004 | Final light: `open_pit` (Fighting pit) | S | - | buildings | done, commit 47aedffe: light picture 52/53% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-005 | Final light: `board_shack` (Shack) | S | - | buildings | done, commit 47aedffe: light picture 62/61% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-006 | Final light: `sack_store` (Storehouse) | S | - | buildings | done, commit 47aedffe: light picture 51/52% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-007 | Final light: `tool_shed` (Shed) | S | - | buildings | done, commit 47aedffe: light picture 60/61% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-008 | Final light: `smithy_hatch` (Smithy) | S | - | bake-1 | done, commit 673c52c0: light picture 32/33% in use, 44 min; gate and 14 building tests passed. Looked: At nigh |
+| [~] | S6-009 | Final light: `store_wares` (General store) | S | - | bake-5 | claimed by bake-5 |
+| [~] | S6-010 | Final light: `cloth_gable` (Tailor) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-011 | Final light: `brew_gable` (Alchemist) | S | - | bake-4 | claimed by bake-4 |
+| [x] | S6-012 | Final light: `fish_hatch` (Fishmonger) | S | - | buildings | done, commit 428bd36a: light picture 47/46% in use; pictures of the game looked at by day, night and upstairs; |
+| [~] | S6-013 | Final light: `lane_house` (Town house) | S | - | bake-1 | claimed by bake-1 |
+| [x] | S6-014 | Final light: `dance_hall` (Brothel) | S | - | buildings | done, commit 428bd36a: light picture 34/34% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-015 | Final light: `heal_house` (Hospital) | S | - | bake-4 | done, commit d8943599: light picture 36/37% in use, 30 min; gate and 14 building tests passed. Looked: Baked w |
+| [~] | S6-016 | Final light: `quill_house` (Scribe) | S | - | bake-1 | Baked by bake-1 in 39 min, light picture 38/38% in use. Checks fine; not looked at yet |
+| [x] | S6-017 | Final light: `star_library` (Mages' guild) | S | - | bake-1 | done, commit 673c52c0: light picture 35/35% in use, 45 min; gate and 14 building tests passed. Looked: At nigh |
+| [x] | S6-018 | Final light: `trader_yard` (Trader yard) | S | - | buildings | done, commit 51bcc4aa: light picture 41/41% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-019 | Final light: `bow_gable` (Bowyer) | S | - | bake-3 | done, commit fd935972: light picture 38/39% in use, 34 min; gate and 14 building tests passed. Looked: Bank an |
+| [x] | S6-020 | Final light: `timber_yard` (Carpenter) | S | - | bake-4 | done, commit d8943599: light picture 40/40% in use, 30 min; gate and 14 building tests passed. Looked: Baked w |
+| [x] | S6-021 | Final light: `coin_house` (Bank) | S | - | bake-3 | done, commit fd935972: light picture 36/36% in use, 37 min; gate and 14 building tests passed. Looked: Bank an |
+| [x] | S6-022 | Final light: `jail_block` (Jail) | S | - | buildings | done, commit 51bcc4aa: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-023 | Final light: `barrack_yard` (Barracks) | S | - | bake-1 | done, commit 673c52c0: light picture 34/35% in use, 43 min; gate and 14 building tests passed. Looked: At nigh |
+| [x] | S6-024 | Final light: `arrow_lodge` (Rangers' guild) | S | - | bake-4 | done, commit 2b977280: light picture 33/33% in use, 37 min; gate and 14 building tests passed. Looked: Baked w |
+| [x] | S6-025 | Final light: `garden_villa` (Villa) | S | - | bake-4 | done, commit c6e67f41: light picture 35/36% in use, 32 min; gate and 14 building tests passed. Looked: Baked w |
+| [x] | S6-026 | Final light: `hill_manor` (Manor) | S | - | bake-4 | done, commit c6e67f41: light picture 31/31% in use, 36 min; gate and 14 building tests passed. Looked: Baked w |
+| [x] | S6-027 | Final light: `ship_slip` (Shipwright) | S | - | buildings | done, commit 5c39b3ba: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
+| [x] | S6-028 | Final light: `sword_hall` (Warriors' guild) | S | - | bake-3 | done, commit 9ad0c347: light picture 33/34% in use, 39 min; gate and 14 building tests passed. Looked: Warrior |
+| [x] | S6-029 | Final light: `home_cottage` (Hero's cottage) | S | - | buildings | done, commit 2670d025: light picture 52/53% in use; pictures of the game looked at by day, night and upstairs; |
+| [ ] | S6-030 | Final light: `home_log_cabin` (Hero's log cabin) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
+| [ ] | S6-031 | Final light: `home_stone_house` (Hero's stone house) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
+| [ ] | S6-032 | Final light: `home_tower` (Hero's tower) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
+| [ ] | S6-033 | Final light: `home_villa` (Hero's villa) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
+| [ ] | S6-034 | Final light: `home_keep` (Hero's keep) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
+| [x] | S6-035 | Final light: `tavern_corner` (Corner tavern) | S | - | bake-2 | done, commit 642c2519: light picture 36/36% in use, 33 min; gate and 14 building tests passed. Looked: Baked w |
+| [x] | S6-036 | Final light: `tavern_hearth` (Hearth tavern) | S | - | bake-2 | done, commit 642c2519: light picture 32/32% in use, 34 min; gate and 14 building tests passed. Looked: Baked w |
+| [x] | S6-037 | Final light: `tavern_gable` (Gable tavern) | S | - | bake-2 | done, commit 642c2519: light picture 32/33% in use, 34 min; gate and 14 building tests passed. Looked: Baked w |
+| [x] | S6-038 | Final light: `tavern_garden` (Garden tavern) | S | - | buildings2 | done, commit 940e988c: light picture 34/34% in use; pictures of the game looked at by day and night; gate as a |
+| [~] | S6-039 | Final light: `villa_terrace` (Terrace villa) | S | - | bake-2 | Baked by bake-2 in 36 min, light picture 34/34% in use. Checks fine; not looked at yet |
+| [~] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) | S | - | bake-2 | Baked by bake-2 in 31 min, light picture 40/41% in use. Checks fine; not looked at yet |
+| [x] | S6-041 | Final light: `barn_porch` (barn porch) | S | - | buildings | done, commit 03e7122b: light picture 42/43% in use, 24 min; gate and 14 building tests passed. Looked: all roo |
+| [x] | S6-042 | Final light: `stables_yard` (Stables) | S | - | bake-1 | done, commit 93eb77f8: light picture 40/39% in use, 34 min; gate and 14 building tests passed. Looked: Same ho |
+| [x] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | bake-4 | done, commit 2b977280: light picture 34% in use, 32 min; gate and 14 building tests passed. Looked: Baked whol |
+| [~] | S6-044 | Final light: `castle_stepped` (Castle, stepped) | S | - | bake-2 | claimed by bake-2 |
+| [x] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | done, commit 7671b20c: light picture 30% in use, 25 min; gate and 14 building tests passed. Looked: At night t |
+| [x] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | done, commit 868bb3c9: light picture 35% in use, 16 min; gate and 14 building tests passed. Looked: Baked agai |
+| [x] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 34% in use, 18 min; gate and 14 building tests passed. Looked: Baked with |
+| [x] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | done, commit 87cac230: light picture 43% in use, 16 min; gate and 14 building tests passed. Looked: Same barn, |
+| [x] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | done, commit 03e7122b: light picture 43% in use, 12 min; gate and 14 building tests passed. Looked: all rooms, |
+| [x] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | done, commit 868bb3c9: light picture 34% in use, 17 min; gate and 14 building tests passed. Looked: Baked agai |
+| [x] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | done, commit db9b5a7f: light picture 35% in use, 20 min; gate and 14 building tests passed. Looked: Barracks,  |
+| [x] | S6-052 | Final light: `bow_corner` (Bowyer, corner) | S | - | bake-3 | done, commit d889c878: light picture 37% in use, 9 min; gate and 14 building tests passed. Looked: Tailor and  |
+| [x] | S6-053 | Final light: `bow_long` (Bowyer, long) | S | - | bake-3 | done, commit d889c878: light picture 37% in use, 18 min; gate and 14 building tests passed. Looked: Tailor and |
+| [x] | S6-054 | Final light: `brew_corner` (Alchemist, corner) | S | - | bake-3 | done, commit d889c878: light picture 37% in use, 9 min; gate and 14 building tests passed. Looked: Tailor and  |
+| [x] | S6-055 | Final light: `brew_long` (Alchemist, long) | S | - | bake-4 | done, commit 868bb3c9: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Baked agai |
+| [x] | S6-056 | Final light: `cloth_hall` (Tailor, one hall) | S | - | bake-3 | done, commit db9b5a7f: light picture 41% in use, 18 min; gate and 14 building tests passed. Looked: Barracks,  |
+| [x] | S6-057 | Final light: `cloth_tee` (Tailor, gable in the middle) | S | - | bake-3 | done, commit d889c878: light picture 36% in use, 9 min; gate and 14 building tests passed. Looked: Tailor and  |
+| [x] | S6-058 | Final light: `coin_hall` (Bank, one hall) | S | - | buildings | done, commit 7b3ac696: light picture 33% in use, 15 min; gate and 14 building tests passed. Looked: As approve |
+| [x] | S6-059 | Final light: `coin_tee` (Bank, gable in the middle) | S | - | bake-4 | done, commit 868bb3c9: light picture 32% in use, 17 min; gate and 14 building tests passed. Looked: Baked agai |
+| [x] | S6-060 | Final light: `dance_long` (Brothel, one hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 33% in use, 20 min; gate and 14 building tests passed. Looked: Baked with |
+| [x] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | done, commit db9b5a7f: light picture 32% in use, 22 min; gate and 14 building tests passed. Looked: Barracks,  |
+| [x] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) | S | - | buildings | done, commit 7b3ac696: light picture 38% in use, 15 min; gate and 14 building tests passed. Looked: As approve |
+| [x] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | done, commit f4b60dba: light picture 38% in use, 22 min; gate and 14 building tests passed. Looked: Baked agai |
+| [x] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) | S | - | buildings | done, commit 5451ce70: light picture 46% in use, 12 min; gate and 14 building tests passed. Looked: As approve |
+| [x] | S6-065 | Final light: `fish_long` (Fishmonger, long) | S | - | bake-3 | done, commit a542c0ea: light picture 44% in use, 16 min; gate and 14 building tests passed. Looked: Fishmonger |
+| [x] | S6-066 | Final light: `heal_corner` (Hospital, corner) | S | - | buildings | done, commit 7b3ac696: light picture 37% in use, 14 min; gate and 14 building tests passed. Looked: As approve |
+| [x] | S6-067 | Final light: `heal_hall` (Hospital, one hall) | S | - | bake-1 | done, commit f4b60dba: light picture 35% in use, 22 min; gate and 14 building tests passed. Looked: Baked agai |
+| [x] | S6-068 | Final light: `jail_corner` (Jail, corner) | S | - | bake-3 | done, commit a542c0ea: light picture 41% in use, 17 min; gate and 14 building tests passed. Looked: Fishmonger |
+| [x] | S6-069 | Final light: `jail_long` (Jail, long) | S | - | buildings | done, commit 5451ce70: light picture 42% in use, 12 min; gate and 14 building tests passed. Looked: As approve |
+| [x] | S6-070 | Final light: `lane_corner` (Town house, corner) | S | - | buildings | done, commit 7b3ac696: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: As approve |
+| [x] | S6-071 | Final light: `lane_tall` (Town house, tall) | S | - | bake-4 | done, commit 5c8819b8: light picture 43% in use, 14 min; gate and 14 building tests passed. Looked: Walls by t |
+| [x] | S6-072 | Final light: `larder_corner` (Provisioner, corner) | S | - | bake-4 | done, commit 237ba70e: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
+| [x] | S6-073 | Final light: `larder_long` (Provisioner, long) | S | - | bake-4 | done, commit 237ba70e: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
+| [x] | S6-074 | Final light: `manor_corner` (Manor, corner) | S | - | bake-4 | done, commit 5c8819b8: light picture 31% in use, 19 min; gate and 14 building tests passed. Looked: Walls by t |
+| [x] | S6-075 | Final light: `manor_court` (Manor, garden court) | S | - | bake-1 | done, commit 7671b20c: light picture 32% in use, 25 min; gate and 14 building tests passed. Looked: At night t |
+| [x] | S6-076 | Final light: `pit_lane` (Fighting pit, long) | S | - | bake-4 | done, commit fbd52974: light picture 52% in use, 9 min; gate and 14 building tests passed. Looked: Ring, stand |
+| [x] | S6-077 | Final light: `pit_sunken` (Fighting pit, sunken) | S | - | bake-1 | done, commit 2de3b1db: light picture 47% in use, 13 min; gate and 14 building tests passed. Looked: Ring, stan |
+| [x] | S6-078 | Final light: `quill_corner` (Scribe, corner) | S | - | bake-3 | done, commit db9b5a7f: light picture 36% in use, 19 min; gate and 14 building tests passed. Looked: Barracks,  |
+| [x] | S6-079 | Final light: `quill_long` (Scribe, long) | S | - | bake-3 | done, commit fe9274a2: light picture 36% in use, 19 min; gate and 14 building tests passed. Looked: Long scrib |
+| [x] | S6-080 | Final light: `shack_corner` (Shack, corner) | S | - | bake-3 | done, commit 8efe4eaa: light picture 55% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
+| [x] | S6-081 | Final light: `shack_long` (Shack, long) | S | - | bake-3 | done, commit 8efe4eaa: light picture 58% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
+| [x] | S6-082 | Final light: `shed_corner` (Shed, corner) | S | - | bake-3 | done, commit 8efe4eaa: light picture 57% in use, 13 min; gate and 14 building tests passed. Looked: Two shacks |
+| [x] | S6-083 | Final light: `shed_long` (Shed, long) | S | - | bake-3 | done, commit 3297a6a7: light picture 62% in use, 12 min; gate and 14 building tests passed. Looked: Long shed  |
+| [x] | S6-084 | Final light: `smithy_long` (Smithy, long) | S | - | bake-3 | done, commit fe9274a2: light picture 33% in use, 21 min; gate and 14 building tests passed. Looked: Long scrib |
+| [x] | S6-085 | Final light: `smithy_west` (Smithy, corner) | S | - | bake-4 | done, commit 58f821a3: light picture 37% in use, 17 min; gate and 14 building tests passed. Looked: Walls by t |
+| [x] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | done, commit 3297a6a7: light picture 41% in use, 16 min; gate and 14 building tests passed. Looked: Long shed  |
+| [x] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | done, commit a2ff1698: light picture 42% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
+| [x] | S6-088 | Final light: `star_corner` (Mages' guild, corner) | S | - | bake-3 | done, commit fe9274a2: light picture 35% in use, 19 min; gate and 14 building tests passed. Looked: Long scrib |
+| [x] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) | S | - | bake-4 | done, commit 58f821a3: light picture 36% in use, 16 min; gate and 14 building tests passed. Looked: Walls by t |
+| [x] | S6-090 | Final light: `store_long` (Storehouse, long) | S | - | bake-2 | done, commit f7cd8aba: light picture 47% in use, 12 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-091 | Final light: `store_tee` (Storehouse, T-shaped) | S | - | bake-2 | done, commit f7cd8aba: light picture 49% in use, 12 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-092 | Final light: `temple_corner` (Temple, corner) | S | - | bake-2 | done, commit f7cd8aba: light picture 40% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-093 | Final light: `temple_long` (Temple, long) | S | - | bake-2 | done, commit f7cd8aba: light picture 45% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-094 | Final light: `timber_corner` (Carpenter, corner) | S | - | bake-1 | done, commit 7671b20c: light picture 40% in use, 20 min; gate and 14 building tests passed. Looked: At night t |
+| [x] | S6-095 | Final light: `timber_hall` (Carpenter, one hall) | S | - | bake-3 | done, commit fe9274a2: light picture 39% in use, 19 min; gate and 14 building tests passed. Looked: Long scrib |
+| [x] | S6-096 | Final light: `trader_corner` (Trader's yard, corner) | S | - | bake-1 | done, commit a2ff1698: light picture 39% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
+| [x] | S6-097 | Final light: `trader_long` (Trader's yard, long store) | S | - | bake-1 | done, commit a2ff1698: light picture 44% in use, 18 min; gate and 14 building tests passed. Looked: Same rooms |
+| [x] | S6-098 | Final light: `villa_corner` (Villa, corner) | S | - | bake-2 | done, commit f9aaf2c9: light picture 36% in use, 18 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-099 | Final light: `villa_long` (Villa, long) | S | - | bake-2 | done, commit f9aaf2c9: light picture 36% in use, 16 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-100 | Final light: `warehouse_corner` (Warehouse, corner) | S | - | bake-2 | done, commit e14325cd: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-101 | Final light: `warehouse_long` (Warehouse, long) | S | - | bake-2 | done, commit e14325cd: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-102 | Final light: `wares_corner` (General store, corner) | S | - | bake-2 | done, commit f9aaf2c9: light picture 37% in use, 16 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-103 | Final light: `wares_long` (General store, long) | S | - | bake-2 | done, commit f9aaf2c9: light picture 37% in use, 15 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-104 | Final light: `ship_long` (Shipwright, long boathouse) | S | - | bake-2 | done, commit e14325cd: light picture 40% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) | S | - | bake-2 | done, commit e14325cd: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Same house |
+| [x] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
+| [x] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
+| [ ] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | - |  |

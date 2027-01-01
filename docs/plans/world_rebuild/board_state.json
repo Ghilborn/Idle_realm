@@ -4128,6 +4128,10 @@
    [
     "2027-01-01 03:07",
     "claimed by bake-1"
+   ],
+   [
+    "2027-01-01 03:37",
+    "LAMPS ONLY NOT POSSIBLE on the first two (S6-045 castle_towers, S6-017 star_library): see the log line 'base lies elsewhere'. Both are baked whole by the script itself, it only takes longer."
    ]
   ]
  },

@@ -261,7 +261,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-073 | Final light: `larder_long` (Provisioner, long) | S | - | bake-4 | done, commit 237ba70e: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
 | [ ] | S6-074 | Final light: `manor_corner` (Manor, corner) **ready** | S | - | - |  |
 | [ ] | S6-075 | Final light: `manor_court` (Manor, garden court) **ready** | S | - | - |  |
-| [~] | S6-076 | Final light: `pit_lane` (Fighting pit, long) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-076 | Final light: `pit_lane` (Fighting pit, long) | S | - | bake-4 | Baked by bake-4 in 9 min, light picture 52% in use. The gate also says: FAIL critic  open_night.png contrast 0.49 focus 3.66 split 0.74 empty 0.09 repeat 0.23 a pattern repeats: vary the ground |
 | [~] | S6-077 | Final light: `pit_sunken` (Fighting pit, sunken) | S | - | bake-1 | claimed by bake-1 |
 | [ ] | S6-078 | Final light: `quill_corner` (Scribe, corner) **ready** | S | - | - |  |
 | [ ] | S6-079 | Final light: `quill_long` (Scribe, long) **ready** | S | - | - |  |

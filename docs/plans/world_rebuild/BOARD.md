@@ -235,7 +235,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) | S | - | bake-2 | Baked by bake-2 in 18 min, light picture 34% in use. Checks fine; not looked at yet |
 | [x] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | done, commit 87cac230: light picture 43% in use, 16 min; gate and 14 building tests passed. Looked: Same barn, |
 | [x] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | done, commit 03e7122b: light picture 43% in use, 12 min; gate and 14 building tests passed. Looked: all rooms, |
-| [~] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in  |
+| [~] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | Baked by bake-4 in 17 min, light picture 34% in use. Checks fine; not looked at yet |
 | [~] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | Baked by bake-3 in 20 min, light picture 35% in use. Checks fine; not looked at yet |
 | [x] | S6-052 | Final light: `bow_corner` (Bowyer, corner) | S | - | bake-2 | done, commit 1d8ee50b: light picture 37% in use, 16 min; gate and 14 building tests passed. Looked: bow_corner |
 | [x] | S6-053 | Final light: `bow_long` (Bowyer, long) | S | - | buildings | done, commit 03e7122b: light picture 37% in use, 14 min; gate and 14 building tests passed. Looked: all rooms, |

@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**193 of 256 done.** Of the other 63, 15 have a part that the owner approved and that is on GitHub (`+`), and 48 have no such mark (a guess: 26 hours). Claimed now: 13. Waiting for the owner: 0. Blocked or set aside: 5.
+**194 of 256 done.** Of the other 62, 15 have a part that the owner approved and that is on GitHub (`+`), and 47 have no such mark (a guess: 26 hours). Claimed now: 12. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (79 of 108 done)
+## Stage 6 (80 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -238,7 +238,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-050 | Final light: `barrack_corner` (Barracks, corner) | S | - | bake-4 | done, commit 868bb3c9: light picture 34% in use, 17 min; gate and 14 building tests passed. Looked: Baked agai |
 | [x] | S6-051 | Final light: `barrack_long` (Barracks, long) | S | - | bake-3 | done, commit db9b5a7f: light picture 35% in use, 20 min; gate and 14 building tests passed. Looked: Barracks,  |
 | [~] | S6-052 | Final light: `bow_corner` (Bowyer, corner) | S | - | bake-3 | Baked by bake-3 in 9 min, light picture 37% in use. Checks fine; not looked at yet |
-| [~] | S6-053 | Final light: `bow_long` (Bowyer, long) | S | - | bake-3 | Baked by bake-3 in 18 min, light picture 37% in use. Checks fine; not looked at yet |
+| [x] | S6-053 | Final light: `bow_long` (Bowyer, long) | S | - | bake-3 | done, commit d889c878: light picture 37% in use, 18 min; gate and 14 building tests passed. Looked: Tailor and |
 | [x] | S6-054 | Final light: `brew_corner` (Alchemist, corner) | S | - | bake-3 | done, commit d889c878: light picture 37% in use, 9 min; gate and 14 building tests passed. Looked: Tailor and  |
 | [x] | S6-055 | Final light: `brew_long` (Alchemist, long) | S | - | bake-4 | done, commit 868bb3c9: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Baked agai |
 | [x] | S6-056 | Final light: `cloth_hall` (Tailor, one hall) | S | - | bake-3 | done, commit db9b5a7f: light picture 41% in use, 18 min; gate and 14 building tests passed. Looked: Barracks,  |

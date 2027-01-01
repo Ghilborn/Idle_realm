@@ -292,5 +292,5 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-104 | Final light: `ship_long` (Shipwright, long boathouse) | S | - | bake-2 | done, commit e14325cd: light picture 40% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) | S | - | bake-2 | done, commit e14325cd: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Same house |
 | [~] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) | S | - | bake-2 | Baked by bake-2 in 21 min, light picture 32% in use. Checks fine; not looked at yet |
-| [~] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) | S | - | bake-2 | claimed by bake-2 |
+| [~] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) | S | - | bake-2 | Baked by bake-2 in 21 min, light picture 32% in use. Checks fine; not looked at yet |
 | [ ] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | - |  |

@@ -3325,8 +3325,8 @@
   }
  },
  "S4-07": {
-  "state": "claimed",
-  "by": "countryside",
+  "state": "open",
+  "by": "",
   "since": "2026-12-30 22:10",
   "log": [
    [
@@ -3352,6 +3352,10 @@
    [
     "2027-01-01 06:21",
     "a part is approved and in, commit fbeae279: \"1 approved (the river mouth by day and night, two places at the sea, the gravel edge); before: Approved: 2. Wide river, with current\". LEFT: the hill beside the falls' rock (three tries, notes with the coordinator); a phone at the very end"
+   ],
+   [
+    "2027-01-01 06:21",
+    "given back: in: springs, ponds, falls, great rivers to the sea, the hero's ripples. Left: the hill beside the falls' rock (three tries, notes with the coordinator); a phone at the very end"
    ]
   ],
   "part": {

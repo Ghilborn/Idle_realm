@@ -200,7 +200,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-012 | Final light: `fish_hatch` (Fishmonger) | S | - | buildings | done, commit 428bd36a: light picture 47/46% in use; pictures of the game looked at by day, night and upstairs; |
 | [ ] | S6-013 | Final light: `lane_house` (Town house) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [x] | S6-014 | Final light: `dance_hall` (Brothel) | S | - | buildings | done, commit 428bd36a: light picture 34/34% in use; pictures of the game looked at by day, night and upstairs; |
-| [~] | S6-015 | Final light: `heal_house` (Hospital) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-015 | Final light: `heal_house` (Hospital) | S | - | bake-4 | Baked by bake-4 in 30 min, light picture 36/37% in use. Checks fine; not looked at yet |
 | [~] | S6-016 | Final light: `quill_house` (Scribe) | S | - | bake-1 | claimed by bake-1 |
 | [x] | S6-017 | Final light: `star_library` (Mages' guild) | S | - | bake-1 | done, commit 673c52c0: light picture 35/35% in use, 45 min; gate and 14 building tests passed. Looked: At nigh |
 | [x] | S6-018 | Final light: `trader_yard` (Trader yard) | S | - | buildings | done, commit 51bcc4aa: light picture 41/41% in use; pictures of the game looked at by day, night and upstairs; |

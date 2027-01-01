@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**168 of 256 done.** Of the other 88, 15 have a part that the owner approved and that is on GitHub (`+`), and 73 have no such mark (a guess: 32 hours). Claimed now: 21. Waiting for the owner: 0. Blocked or set aside: 5.
+**167 of 256 done.** Of the other 89, 15 have a part that the owner approved and that is on GitHub (`+`), and 74 have no such mark (a guess: 33 hours). Claimed now: 21. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (54 of 108 done)
+## Stage 6 (53 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -218,7 +218,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-030 | Final light: `home_log_cabin` (Hero's log cabin) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [ ] | S6-031 | Final light: `home_stone_house` (Hero's stone house) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [ ] | S6-032 | Final light: `home_tower` (Hero's tower) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
-| [x] | S6-033 | Final light: `home_villa` (Hero's villa) | S | - | buildings | done, commit fc12b7a4: light picture 35/35% in use; pictures of the game looked at by day, night and upstairs; |
+| [ ] | S6-033 | Final light: `home_villa` (Hero's villa) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [x] | S6-034 | Final light: `home_keep` (Hero's keep) | S | - | buildings | done, commit fc12b7a4: light picture 31/33% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-035 | Final light: `tavern_corner` (Corner tavern) | S | - | buildings | done, commit fc12b7a4: light picture 35/36% in use; pictures of the game looked at by day, night and upstairs; |
 | [x] | S6-036 | Final light: `tavern_hearth` (Hearth tavern) | S | - | buildings | done, commit fc12b7a4: light picture 32/32% in use; pictures of the game looked at by day, night and upstairs; |

@@ -256,7 +256,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-068 | Final light: `jail_corner` (Jail, corner) | S | - | bake-3 | done, commit a542c0ea: light picture 41% in use, 17 min; gate and 14 building tests passed. Looked: Fishmonger |
 | [x] | S6-069 | Final light: `jail_long` (Jail, long) | S | - | buildings | done, commit 5451ce70: light picture 42% in use, 12 min; gate and 14 building tests passed. Looked: As approve |
 | [x] | S6-070 | Final light: `lane_corner` (Town house, corner) | S | - | buildings | done, commit 7b3ac696: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: As approve |
-| [~] | S6-071 | Final light: `lane_tall` (Town house, tall) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-071 | Final light: `lane_tall` (Town house, tall) | S | - | bake-4 | Baked by bake-4 in 14 min, light picture 43% in use. Checks fine; not looked at yet |
 | [x] | S6-072 | Final light: `larder_corner` (Provisioner, corner) | S | - | bake-4 | done, commit 237ba70e: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
 | [x] | S6-073 | Final light: `larder_long` (Provisioner, long) | S | - | bake-4 | done, commit 237ba70e: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
 | [ ] | S6-074 | Final light: `manor_corner` (Manor, corner) **ready** | S | - | - |  |

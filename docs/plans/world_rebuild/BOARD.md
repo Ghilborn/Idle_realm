@@ -259,7 +259,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-071 | Final light: `lane_tall` (Town house, tall) | S | - | bake-4 | Baked by bake-4 in 14 min, light picture 43% in use. Checks fine; not looked at yet |
 | [x] | S6-072 | Final light: `larder_corner` (Provisioner, corner) | S | - | bake-4 | done, commit 237ba70e: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
 | [x] | S6-073 | Final light: `larder_long` (Provisioner, long) | S | - | bake-4 | done, commit 237ba70e: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
-| [~] | S6-074 | Final light: `manor_corner` (Manor, corner) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-074 | Final light: `manor_corner` (Manor, corner) | S | - | bake-4 | Baked by bake-4 in 19 min, light picture 31% in use. Checks fine; not looked at yet |
 | [~] | S6-075 | Final light: `manor_court` (Manor, garden court) | S | - | bake-1 | claimed by bake-1 |
 | [x] | S6-076 | Final light: `pit_lane` (Fighting pit, long) | S | - | bake-4 | done, commit fbd52974: light picture 52% in use, 9 min; gate and 14 building tests passed. Looked: Ring, stand |
 | [x] | S6-077 | Final light: `pit_sunken` (Fighting pit, sunken) | S | - | bake-1 | done, commit 2de3b1db: light picture 47% in use, 13 min; gate and 14 building tests passed. Looked: Ring, stan |

@@ -4183,7 +4183,7 @@
   ]
  },
  "S6-019": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-3",
   "since": "2027-01-01 05:15",
   "log": [
@@ -4206,6 +4206,10 @@
    [
     "2027-01-01 05:49",
     "Baked by bake-3 in 34 min, light picture 38/39% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 05:52",
+    "done, commit fd935972: light picture 38/39% in use, 34 min; gate and 14 building tests passed. Looked: Bank and bowyer, baked again whole (base lay elsewhere), looked at from the front and from the back: ground floor at night, stairs, cupboard and the walls beside them lit like the next wall; upstairs no hard shadow edge, no black strips; by day and from outside as before. The board under the top ste"
    ]
   ]
  },

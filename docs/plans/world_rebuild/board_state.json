@@ -3918,9 +3918,9 @@
   ]
  },
  "S5-36": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-desert",
+  "since": "2027-01-01 22:23",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3929,6 +3929,10 @@
    [
     "2027-01-01 07:52",
     "a part is approved and in, commit 2f08c99: \"Yes (27 December: the desert look for all desert cities)\". LEFT: ASK FIRST: gabled like the trial, or flat roofs and domes? Desert towns get clay and sandstone back, on the baked houses (\"Yes bring them back [...] using the existing baked versions\", 31 December): one home and one shop to the owner first, steps and a tried patch in handover/2027-01-01/parked/README.md; then all houses, the covered market (S5-32) and the owner's yes to a whole desert city and village. --desertcity=0 = off"
+   ],
+   [
+    "2027-01-01 22:23",
+    "claimed by helper-desert, ahead of its turn; the owner: \"Flat roofs (1 January); 31 December: Yes bring them back\""
    ]
   ],
   "part": {

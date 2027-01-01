@@ -280,7 +280,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-092 | Final light: `temple_corner` (Temple, corner) | S | - | bake-2 | done, commit f7cd8aba: light picture 40% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-093 | Final light: `temple_long` (Temple, long) | S | - | bake-2 | done, commit f7cd8aba: light picture 45% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [~] | S6-094 | Final light: `timber_corner` (Carpenter, corner) | S | - | bake-1 | Baked by bake-1 in 20 min, light picture 40% in use. Checks fine; not looked at yet |
-| [~] | S6-095 | Final light: `timber_hall` (Carpenter, one hall) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-095 | Final light: `timber_hall` (Carpenter, one hall) | S | - | bake-3 | Baked by bake-3 in 19 min, light picture 39% in use. Checks fine; not looked at yet |
 | [x] | S6-096 | Final light: `trader_corner` (Trader's yard, corner) | S | - | bake-1 | done, commit a2ff1698: light picture 39% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
 | [x] | S6-097 | Final light: `trader_long` (Trader's yard, long store) | S | - | bake-1 | done, commit a2ff1698: light picture 44% in use, 18 min; gate and 14 building tests passed. Looked: Same rooms |
 | [x] | S6-098 | Final light: `villa_corner` (Villa, corner) | S | - | bake-2 | done, commit f9aaf2c9: light picture 36% in use, 18 min; gate and 14 building tests passed. Looked: Same house |

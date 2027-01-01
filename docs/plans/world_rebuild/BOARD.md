@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**159 of 256 done.** Of the other 97, 15 have a part that the owner approved and that is on GitHub (`+`), and 82 have no such mark (a guess: 35 hours). Claimed now: 16. Waiting for the owner: 0. Blocked or set aside: 5.
+**160 of 256 done.** Of the other 96, 15 have a part that the owner approved and that is on GitHub (`+`), and 81 have no such mark (a guess: 34 hours). Claimed now: 15. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (45 of 108 done)
+## Stage 6 (46 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -255,7 +255,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-067 | Final light: `heal_hall` (Hospital, one hall) | S | - | bake-1 | done, commit f4b60dba: light picture 35% in use, 22 min; gate and 14 building tests passed. Looked: Baked agai |
 | [x] | S6-068 | Final light: `jail_corner` (Jail, corner) | S | - | bake-3 | done, commit a542c0ea: light picture 41% in use, 17 min; gate and 14 building tests passed. Looked: Fishmonger |
 | [~] | S6-069 | Final light: `jail_long` (Jail, long) | S | - | buildings | Baked by buildings in 12 min, light picture 42% in use. Checks fine; not looked at yet |
-| [~] | S6-070 | Final light: `lane_corner` (Town house, corner) | S | - | buildings | Baked by buildings in 13 min, light picture 41% in use. Checks fine; not looked at yet |
+| [x] | S6-070 | Final light: `lane_corner` (Town house, corner) | S | - | buildings | done, commit 7b3ac696: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: As approve |
 | [ ] | S6-071 | Final light: `lane_tall` (Town house, tall) **ready** | S | - | - |  |
 | [x] | S6-072 | Final light: `larder_corner` (Provisioner, corner) | S | - | bake-4 | done, commit 237ba70e: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |
 | [x] | S6-073 | Final light: `larder_long` (Provisioner, long) | S | - | bake-4 | done, commit 237ba70e: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Shop and s |

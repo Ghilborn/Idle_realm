@@ -5081,7 +5081,7 @@
   ]
  },
  "S6-061": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-3",
   "since": "2026-12-31 22:06",
   "log": [
@@ -5104,6 +5104,10 @@
    [
     "2027-01-01 01:14",
     "Baked by bake-3 in 22 min, light picture 32% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 01:35",
+    "done, commit db9b5a7f: light picture 32% in use, 22 min; gate and 14 building tests passed. Looked: Barracks, tailor, brothel (baked again with the mended script) and the corner scribe: rooms, furniture and lamps as approved. Ground floor at night: stairs, the cupboard under them and the walls beside them are lit like the next wall; upstairs no hard shadow edge and no black strips; by day dark win"
    ]
   ]
  },

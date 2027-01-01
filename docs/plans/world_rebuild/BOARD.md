@@ -228,7 +228,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-040 | Final light: `farmhouse_yard` (farmhouse yard) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [x] | S6-041 | Final light: `barn_porch` (barn porch) | S | - | buildings | done, commit 03e7122b: light picture 42/43% in use, 24 min; gate and 14 building tests passed. Looked: all roo |
 | [x] | S6-042 | Final light: `stables_yard` (Stables) | S | - | bake-1 | done, commit 93eb77f8: light picture 40/39% in use, 34 min; gate and 14 building tests passed. Looked: Same ho |
-| [~] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | bake-4 | LAMPS ONLY NOT POSSIBLE on a cloud computer for a house baked on the PC: this Blender packs the light picture differently (base lies elsewhere); checked with arrow_lodge too. The same house baked twice in the cloud packs |
 | [~] | S6-044 | Final light: `castle_stepped` (Castle, stepped) | S | - | bake-2 | claimed by bake-2 |
 | [~] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | Baked by bake-1 in 25 min, light picture 30% in use. The gate also says: FAIL critic  open_night.png contrast 0.70 focus 2.68 split 0.25 empty 0.07 repeat 0.12 no warm against cool |
 | [x] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | done, commit 868bb3c9: light picture 35% in use, 16 min; gate and 14 building tests passed. Looked: Baked agai |

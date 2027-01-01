@@ -242,6 +242,7 @@ func _put(h: Lot) -> void:
 			var s := SetNode.new()
 			s.clock = view.clock
 			s.setup(String(h.b.set), _side(h.b), h.rect.position, int(h.b.get("sid", 0)))
+			s.wear(String(h.b.get("skin", "")))
 			s.position.y = up + s.raised()
 			s.want_rim(h.b)
 			h.node = s

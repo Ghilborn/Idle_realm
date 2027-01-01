@@ -113,3 +113,34 @@ func waits() -> void:
 		if bool(SetCatalogue.info(id).get("waits", false)):
 			for type: String in SetCatalogue.info(id).types:
 				_check(not id in SetCatalogue.ids_for(type), "%s stands in the towns already" % id)
+
+
+## Adobe on the light of the timber house: other walls, the boards joined; what a set has not, it does not wear. The joined floors are of the .glb that is there now.
+func joined_floors() -> void:
+	var some := 0
+	for f in DirAccess.get_files_at("res://data/world3d/sets"):
+		var id := f.get_basename()
+		if not SetLibrary.wears(id, "adobe"):
+			continue
+		for plan: String in ["front", "back"]:
+			var glb := SetLibrary.FILES % [id, "%s_%s.glb" % [id, plan]]
+			if not ResourceLoader.exists(glb):
+				continue
+			some += 1
+			var file := SetLibrary.floors_file(id, plan)
+			_check(ResourceLoader.exists(file) and load(file).get_meta("made_from") == FileAccess.get_md5(glb), "%s %s was baked again: run tools/world3d/join_floors.gd -- %s" % [id, plan, id])
+	_check(some >= 6, "only %d plans can wear adobe" % some)
+	var n := _node("tavern_gable", "S", Vector2i(100, 200))
+	var was: Mesh = n._parts["in_floor"].mesh
+	var walls: Material = n._parts["in_walls"].material_override
+	n.wear("log")
+	_check(n.skin == "" and n._parts["in_walls"].material_override == walls, "the game puts logs on, which nobody has approved")
+	n.wear("adobe")
+	n._take_floors(true)
+	_check(n._parts["in_floor"].mesh != was and n._parts["in_walls"].material_override != walls, "adobe changes nothing")
+	_check(n._parts["in_furniture"].material_override == SetLibrary.material("tavern_gable", "front", false, "in_furniture"), "the furniture is of clay too")
+	_check(n._parts["in_floor"].mesh.get_aabb().size.distance_to(was.get_aabb().size) < 0.1, "the joined floor has another size")
+	n.free()
+	_check(SetCatalogue.dress_for("tavern_gable", ["desert"], Vector2(0.3, 0.3)).skin == "adobe", "in the desert the tavern is not of adobe")
+	_check(SetCatalogue.dress_for("tavern_gable", ["town"], Vector2(0.3, 0.3)).skin != "adobe", "adobe in a green town")
+	_check(SetCatalogue.dress_for("castle_court", ["desert"], Vector2(0.9, 0.3)).skin == "sandstone", "the desert's castle is not of sandstone")

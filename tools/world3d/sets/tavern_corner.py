@@ -483,7 +483,7 @@ def make(plan, preview):
     S.info['since'] = 9       # (towns of older worlds keep the taverns they have)
     S.focal = [1.2, .8, HZ]
     S.view = [5.2, .8, 6.0]
-    S.skins = {'plaster': {}, 'stone': {'0': 2, '1': 2}, 'log': {'0': 6, '1': 6}}
+    S.skins = {'plaster': {}, 'stone': {'0': 2, '1': 2}, 'log': {'0': 6, '1': 6}, 'adobe': {'0': 5, '1': 5}}
     for z in range(ZB - 1, D):  # the L: no floor east of the hall
         for x in range(XB - 1, W):
             S.solid[z][x] = '#' if z == ZB - 1 or x == XB - 1 else ' '

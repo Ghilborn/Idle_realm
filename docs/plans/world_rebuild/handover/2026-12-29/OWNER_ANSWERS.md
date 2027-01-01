@@ -227,3 +227,12 @@
 **31 December, about 15:00:** "Once those six are done, pause your work and let the other helpers finish the baking. I'll have to start on a new desert dungeon"
 
 - So: the building agent finishes the six it holds since 14:50, then bakes no more. The rest of stage 6 is the helpers'.
+
+**31 December, about 15:10 to 15:35, walls and floors swapped on one bake** (test on `tavern_gable`, at night):
+
+- "Can you take one of the approved buildings that is done in timber walls, and then show me an in game screenshot of its interior at night. Then swap the walls for logs and adobe and show me similar screenshots. I want to compare how the different walls look when swapped using the same baked version."
+- "Can you do another with Adobe floors?"
+- "Show unbaked adobe floors. Is there a way to make the smooth adobe floor not look like boards?"
+- Asked which adobe floor goes into the game, the smooth clay with the boards joined (picture 8) or clay tiles (picture 9): "Picture 8."
+
+**The dark walls by the stairs (31 December, evening).** The helpers held back two-storey houses: the walls by the stairs are black at night. "What's wrong with the 34, show me an example". After four examples (dance hall, bank, gable tavern, castle): "Yes, have the helpers bake the 34 again. It possible to just rebake those rooms?" (Done as: only the lamps of each house, `--lamps`.) "Provide me a prompt to tell the coordinator for those fixes". Then: "I'm going to have the helpers finish off the work there so it's all in one spot. You can push what you've done and what you have baking once they finish" (so the adobe taverns go to world3d too, and the building agent bakes no more after its own six).

@@ -6,7 +6,7 @@ extends Node3D
 ##       [--show=<file prefix>] the 25-second show with pictures at seconds 3, 8, 14 and 23; [--quality=5]
 ##       [--both=1] both taverns on one street; [--swaps=1] tries the A | B button
 ##       [--perf=60 --step=5] measures a fixed walk for that many seconds on one quality step, or on all six
-##       [--live=1] [--zoom=1.0] [--at=x,z] [--who=x,z] [--clip=stance] [--dress=rich] [--seed=7] [--shot=<file> --seconds=2]
+##       [--live=1] [--zoom=1.0] [--at=x,z] [--who=x,z] [--clip=stance] [--dress=rich] [--skin=adobe] [--seed=7] [--shot=<file> --seconds=2]
 
 const SETS := ["tavern_hearth", "tavern_kit", "toy"]
 const SIDES := ["S", "E", "N", "W"]
@@ -118,6 +118,8 @@ func build() -> void:
 		building.setup(set_id, side, HOME, dice)
 	if _args.has("dress"):
 		building.dress(_args.dress)
+	if _args.has("skin") and building is SetNode:
+		building.wear(_args.skin)
 	add_child(building)
 	building.join(grid)
 	_people()

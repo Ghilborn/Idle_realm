@@ -9,6 +9,8 @@ const FILES := "res://assets/world3d/sets/%s/%s"
 const LIBRARY := "res://assets/world3d/library/%s"
 const TWINS := {"_m": "models_in", "_o": "models_out", "_b": "models_big", "_h": "models_home"}  # the end of a part's name -> its picture array
 const KEEP := 12
+const WALLS := ["in_walls", "front_wall", "up_front", "up_in_room"]  # the parts a skin changes (SETS.md, "Skins")
+const WORN := {"adobe": 5}  # the skins the game puts on -> the layer of their floor, for which the boards are joined (tools/world3d/join_floors.gd)
 
 static var _info := {}  # id -> the json of data/world3d/sets
 static var _loaded := {}  # "id_plan" -> {parts, light, users}
@@ -207,9 +209,12 @@ static func count() -> int:
 
 
 ## One material per set, plan, placement and picture array; what differs from building to building are instance uniforms.
-static func material(id: String, plan: String, swap: bool, part: String) -> ShaderMaterial:
+## `skin`: the walls in another surface, the stored light stays.
+static func material(id: String, plan: String, swap: bool, part: String, skin := "") -> ShaderMaterial:
 	var twin: String = TWINS.get(part.right(2), "library")
-	var key := "%s_%s/%s%s" % [id, plan, twin, "_swapped" if swap else ""]
+	if not (part in WALLS and wears(id, skin)):
+		skin = ""
+	var key := "%s_%s/%s%s%s" % [id, plan, twin, "_swapped" if swap else "", skin]
 	if not _materials.has(key):
 		var shine := light(id, plan)
 		var m := set_material(twin)
@@ -217,8 +222,25 @@ static func material(id: String, plan: String, swap: bool, part: String) -> Shad
 		m.set_shader_parameter("light_b", shine.m if swap else shine.b)
 		m.set_shader_parameter("range_a", shine.range_a)
 		m.set_shader_parameter("range_b", shine.range_m if swap else shine.range_b)
+		if skin != "":
+			var drawn := PackedInt32Array(range(64))
+			var to: Dictionary = info(id).skins[skin]
+			for layer: String in to:
+				drawn[int(layer)] = int(to[layer])
+			m.set_shader_parameter("use_skin", true)
+			m.set_shader_parameter("skin", drawn)
 		_materials[key] = m
 	return _materials[key]
+
+
+## Does the game put this skin on this set?
+static func wears(id: String, skin: String) -> bool:
+	return WORN.has(skin) and (info(id).get("skins", {}) as Dictionary).has(skin)
+
+
+## The file with the joined floors of a plan: a MeshLibrary, its items named like the parts they stand for.
+static func floors_file(id: String, plan: String) -> String:
+	return FILES % [id, "%s_%s_joined.res" % [id, plan]]
 
 
 ## A new set_lit material with one of the picture arrays. For things without stored light set `stored` to false.

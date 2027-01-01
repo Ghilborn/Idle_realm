@@ -159,7 +159,7 @@
   "sign": null
  },
  "since": 9,
- "skins": {"plaster": {}, "stone": {"0": 2, "1": 2}, "log": {"0": 6, "1": 6}},
+ "skins": {"plaster": {}, "stone": {"0": 2, "1": 2}, "log": {"0": 6, "1": 6}, "adobe": {"0": 5, "1": 5}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "A", "at": [1.48, 0.57, 4.6], "colour": "ffa255", "power": 1.66, "flicker": 0.16, "always": true},

@@ -234,6 +234,7 @@ func _initialize() -> void:
 	_run("world3d: probes in a swapped set", preload("res://tests/test_w3_sets.gd").new(self).swapped_probes)
 	_run("world3d: parts open and close", preload("res://tests/test_w3_sets.gd").new(self).opens)
 	_run("world3d: a raised set is climbed by its steps", preload("res://tests/test_w3_sets.gd").new(self).raised_steps)
+	_run("world3d: joined floors and walls of adobe", preload("res://tests/test_w3_sets.gd").new(self).joined_floors)
 	_run("world3d: a sample waits outside the towns", preload("res://tests/test_w3_sets.gd").new(self).waits)
 	_run("world3d: the hours blend", preload("res://tests/test_w3_light.gd").new(self).hours_blend)
 	_run("world3d: fire light flickers as the reference does", preload("res://tests/test_w3_light.gd").new(self).fire_lives)

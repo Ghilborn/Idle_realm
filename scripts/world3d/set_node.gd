@@ -24,6 +24,7 @@ var fire := {"A": Vector3.ZERO, "B": Vector3.ZERO, "C": Vector3.ZERO}  # colour 
 var by_itself := true
 var clock: SkyClock  # for the light on loose things
 var dressing := ""
+var skin := ""  # another surface on walls and floors: "adobe"
 var veil := 0.0  # VEILED: it stands before the hero's room and is nearly gone
 var hero := Vector3.INF  # where he stands, while there is a hole
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
@@ -41,6 +42,7 @@ var _clock := 0.0
 var _seed := 0.0
 var _grid: LightGrid
 var _seed_number := 0
+var _floors_file := ""  # the joined floors on their way
 var _goods: Pieces3D  # loose things on the ground floor's slots
 var _goods_up: Pieces3D  # and upstairs
 var _goods_tones: Array[Vector3] = []
@@ -87,6 +89,31 @@ func setup(set_id: String, side: String, at: Vector2i, random_seed := 0) -> void
 	if not all.is_empty():
 		dress("common" if "common" in all else String(all[0]))
 	step(0.0)
+
+
+## Walls and floors in another material on the same stored light (SETS.md, "Skins"). A skin the game does not know, or the set has not, changes nothing.
+func wear(to: String) -> void:
+	if not SetLibrary.wears(id, to) or skin == to:
+		return
+	skin = to
+	for n: String in _parts:
+		(_parts[n] as MeshInstance3D).material_override = SetLibrary.material(id, plan, swap, n, skin)
+	_floors_file = SetLibrary.floors_file(id, plan)
+	if ResourceLoader.load_threaded_request(_floors_file) != OK:
+		push_error("no joined floors " + _floors_file)
+		_floors_file = ""
+
+
+## Boards joined to one floor of clay, as soon as they are there (`now`: waits for them).
+func _take_floors(now := false) -> void:
+	if _floors_file == "" or not now and ResourceLoader.load_threaded_get_status(_floors_file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	var all := ResourceLoader.load_threaded_get(_floors_file) as MeshLibrary
+	_floors_file = ""
+	for i in all.get_item_list() if all != null else PackedInt32Array():
+		var mi: MeshInstance3D = _parts.get(all.get_item_name(i))
+		if mi != null:
+			mi.mesh = all.get_item_mesh(i)
 
 
 ## Other loose things on the same slots: poor, common, rich (SETS.md 5), by the building's own dice.
@@ -138,6 +165,8 @@ func _light_goods() -> void:
 
 
 func _exit_tree() -> void:
+	if is_queued_for_deletion():
+		_take_floors(true)  # (what was asked for must be fetched)
 	if _grid != null and is_queued_for_deletion():
 		_grid.clear_walls(self)
 		for s: Array in _spills:
@@ -387,6 +416,7 @@ func _take_rim() -> void:
 func step(delta: float) -> void:
 	_clock += delta
 	_take_rim()
+	_take_floors()
 	if _rim != null:
 		_rim.visible = hole > 0.01 and state == "closed"
 	for g: String in fire:

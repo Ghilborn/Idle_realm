@@ -623,7 +623,7 @@ def make(plan, preview):
     S = Set('tavern_hearth', W, D, 2, seed=11, storey=H, height=9.3, types=['tavern'], plan=plan, res=1536)
     S.focal = [1.2, .8, HZ]
     S.view = [7.0, .8, 6.2]
-    S.skins = {'plaster': {}, 'stone': {'0': 2, '1': 2}, 'log': {'0': 6, '1': 6}}
+    S.skins = {'plaster': {}, 'stone': {'0': 2, '1': 2}, 'log': {'0': 6, '1': 6}, 'adobe': {'0': 5, '1': 5}}
     if plan == 'back':  # the street is behind the house: the door is in the north wall, where the bar ends
         S.set_door(2, 0, (2, 1))
     else:

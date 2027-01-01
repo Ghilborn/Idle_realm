@@ -2,7 +2,7 @@
 	"about": "Layout version 9 (docs/plans/world_rebuild/stages/stage_3.md, S3-02): what a building wears, by where it stands (SetCatalogue.dress_for). A place is tried in this order: desert, the town's shape (mining), the tier (village, town), the district of a city, 'else'. skins: the skin of a finished set, with shares; one that the set does not have is left out. dress: its loose things (SETS.md 5). styles: the kit's wall styles with shares, only where they differ from the kit's own (data/building_kit.json 'kit4'); in the desert DesertCity.styles changes them (the owner, 2026-12-27: no timber or logs there). near: a set is not used again within so many cells while another one fits.",
 	"near": 40,
 	"skins": {
-		"desert": {"sandstone": 1.0},
+		"desert": {"sandstone": 1.0, "adobe": 1.0},
 		"mining": {"stone": 0.6, "log": 0.4},
 		"village": {"log": 0.6, "plaster": 0.4},
 		"town": {"plaster": 0.6, "stone": 0.4},

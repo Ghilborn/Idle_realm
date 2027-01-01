@@ -5262,7 +5262,7 @@
   ]
  },
  "S6-097": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-1",
   "since": "2026-12-31 23:02",
   "log": [
@@ -5273,6 +5273,10 @@
    [
     "2026-12-31 23:20",
     "Baked by bake-1 in 18 min, light picture 44% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 00:00",
+    "done, commit a2ff1698: light picture 44% in use, 18 min; gate and 14 building tests passed. Looked: Same rooms, furniture and yard as the approved pictures; by day dark windows and sunlit roofs, at night every room warm, outside dark, no dark wall beside a lamp, no patches or lines. The critic's line about a repeating ground at the stables is only its night score; it looks right."
    ]
   ]
  },

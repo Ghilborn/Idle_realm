@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (30 December 2026). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. The buildings (S3-14 to S3-30, S3-36) are the building agent's on the owner's PC. **Their final light is stage 6 (31 December): one task for each building, open to every helper, guide `BAKING.md`.** All open items in one list: the same hand-over, part 3.
 
-**154 of 256 done.** Of the other 102, 15 have a part that the owner approved and that is on GitHub (`+`), and 87 have no such mark (a guess: 36 hours). Claimed now: 21. Waiting for the owner: 0. Blocked or set aside: 5.
+**155 of 256 done.** Of the other 101, 15 have a part that the owner approved and that is on GitHub (`+`), and 86 have no such mark (a guess: 36 hours). Claimed now: 20. Waiting for the owner: 0. Blocked or set aside: 5.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -182,7 +182,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (40 of 108 done)
+## Stage 6 (41 of 108 done)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -248,7 +248,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-060 | Final light: `dance_long` (Brothel, one hall) | S | - | bake-2 | Baked by bake-2 in 20 min, light picture 33% in use. Checks fine; not looked at yet |
 | [~] | S6-061 | Final light: `dance_tee` (Brothel, gable in the middle) | S | - | bake-3 | Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in  |
 | [~] | S6-062 | Final light: `farmhouse_corner` (Farmhouse, corner) | S | - | buildings | Baked by buildings in 15 min, light picture 38% in use. Checks fine; not looked at yet |
-| [~] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | Baked by bake-1 in 22 min, light picture 38% in use. Checks fine; not looked at yet |
+| [x] | S6-063 | Final light: `farmhouse_long` (Farmhouse, long) | S | - | bake-1 | done, commit f4b60dba: light picture 38% in use, 22 min; gate and 14 building tests passed. Looked: Baked agai |
 | [~] | S6-064 | Final light: `fish_corner` (Fishmonger, corner) | S | - | buildings | Baked by buildings in 12 min, light picture 46% in use. Checks fine; not looked at yet |
 | [x] | S6-065 | Final light: `fish_long` (Fishmonger, long) | S | - | bake-3 | done, commit a542c0ea: light picture 44% in use, 16 min; gate and 14 building tests passed. Looked: Fishmonger |
 | [~] | S6-066 | Final light: `heal_corner` (Hospital, corner) | S | - | buildings | Baked by buildings in 14 min, light picture 37% in use. Checks fine; not looked at yet |

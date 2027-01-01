@@ -288,7 +288,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-100 | Final light: `warehouse_corner` (Warehouse, corner) | S | - | bake-2 | done, commit e14325cd: light picture 42% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-101 | Final light: `warehouse_long` (Warehouse, long) | S | - | bake-2 | done, commit e14325cd: light picture 41% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [~] | S6-102 | Final light: `wares_corner` (General store, corner) | S | - | bake-2 | Baked by bake-2 in 16 min, light picture 37% in use. Checks fine; not looked at yet |
-| [~] | S6-103 | Final light: `wares_long` (General store, long) | S | - | bake-2 | claimed by bake-2 |
+| [~] | S6-103 | Final light: `wares_long` (General store, long) | S | - | bake-2 | Baked by bake-2 in 15 min, light picture 37% in use. Checks fine; not looked at yet |
 | [x] | S6-104 | Final light: `ship_long` (Shipwright, long boathouse) | S | - | bake-2 | done, commit e14325cd: light picture 40% in use, 13 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) | S | - | bake-2 | done, commit e14325cd: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |

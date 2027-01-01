@@ -57,3 +57,14 @@ Said on 25 and 26 December. They still hold.
 | 26 Dec, 3:27 | "use my Google colab fences instead of these wood and iron fence. I had a chest already too, not sure if you can make mine open. If you can't make the Google colab one open remake this one and remove the Google colab one entirely" | The owner's fences are the fences |
 | 26 Dec, 9:17 | "The inns door looks blocked by the front patio beams" | Every porch: the door and the way to it stay clear |
 | 26 Dec, 10:57 | "Are you reusing existing assets like ore or dirt piles for the mine and cave entrances? Also pole lanterns already exist... Do cave and mine mouths only spawn against a mountain? They should." | Look for the owner's model or an approved piece before you make a new one |
+
+## 1 January 2027, afternoon: to the new coordinator
+
+| When | The owner's words | What follows |
+|---|---|---|
+| 15:16 | "the building agent has finished its work and baked all of the buildings with new light. Double check what else needs to be done to finish up the building work as well." | The last look (S6-108) is the coordinator's, with a list of what the buildings still need |
+| 15:16 | "My buildings are approved and have their final light. Change no shape, furniture, colour or lamp of them without my word." "Leave the crops, Heal and the hero's homes as they are until I bring them up. Of the desert buildings only the covered market is yours. No snow." | As before |
+| 15:16 | "Show me each piece as one 1080x1920 picture with an honest score, its biggest weakness and what is not tested. What moves comes as a short looping animation at game speed beside it. No PDF, no text file." | How every piece is shown |
+| 15:16 | "At 98% of the week stop, and bring plan, board, hand-over and this prompt up to date." | |
+| 15:19 | "Flat roofs", to: 1. gabled, like the trial; 2. "Flat roofs and domes: the homes you approved on December 30, pictured here, but with the older rooms" | S5-36: `parked/desert_keeps_its_houses.patch`, not the other patch. One home and one shop first, in the game, outside and inside, by day and night |
+| 15:21 | "You can also enlist up to 4 agents to help you finish off this rebuild." | Four helpers, each on a machine of its own |

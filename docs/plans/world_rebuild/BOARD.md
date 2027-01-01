@@ -231,7 +231,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-043 | Final light: `castle_court` (Castle, court) | S | - | buildings | done, commit 03e7122b: light picture 34% in use, 26 min; gate and 14 building tests passed. Looked: all rooms, |
 | [x] | S6-044 | Final light: `castle_stepped` (Castle, stepped) | S | - | buildings | done, commit 03e7122b: light picture 31% in use, 29 min; gate and 14 building tests passed. Looked: all rooms, |
 | [x] | S6-045 | Final light: `castle_towers` (Castle, towers) | S | - | bake-1 | done, commit 3b1ced49: light picture 30% in use, 51 min; gate and 14 building tests passed. Looked: Rooms, sta |
-| [~] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | Mended, from the building agent: tools/world3d/bake_set.py on world3d (4443352d) lights the walls by the stairs, takes the roof's hard shadow off the upstairs walls and the black strips off the upstairs floor. Proved in  |
+| [~] | S6-046 | Final light: `archer_corner` (Rangers' guild, corner) | S | - | bake-4 | Baked by bake-4 in 16 min, light picture 35% in use. Checks fine; not looked at yet |
 | [~] | S6-047 | Final light: `archer_hall` (Rangers' guild, one hall) | S | - | bake-2 | claimed by bake-2 |
 | [x] | S6-048 | Final light: `barn_corner` (Barn, corner) | S | - | bake-3 | done, commit 87cac230: light picture 43% in use, 16 min; gate and 14 building tests passed. Looked: Same barn, |
 | [x] | S6-049 | Final light: `barn_long` (Barn, long) | S | - | buildings | done, commit 03e7122b: light picture 43% in use, 12 min; gate and 14 building tests passed. Looked: all rooms, |

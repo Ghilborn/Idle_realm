@@ -274,7 +274,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-086 | Final light: `stables_long` (Stables, long) | S | - | bake-3 | done, commit 3297a6a7: light picture 41% in use, 16 min; gate and 14 building tests passed. Looked: Long shed  |
 | [x] | S6-087 | Final light: `stables_tee` (Stables, T-shaped) | S | - | bake-1 | done, commit a2ff1698: light picture 42% in use, 19 min; gate and 14 building tests passed. Looked: Same rooms |
 | [~] | S6-088 | Final light: `star_corner` (Mages' guild, corner) | S | - | bake-3 | Baked by bake-3 in 19 min, light picture 35% in use. The gate also says: FAIL critic  open_night.png contrast 0.64 focus 3.91 split 0.32 empty 0.12 repeat 0.13 no warm against cool |
-| [~] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) | S | - | bake-4 | claimed by bake-4 |
+| [~] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) | S | - | bake-4 | Baked by bake-4 in 16 min, light picture 36% in use. The gate also says: FAIL critic  open_night.png contrast 0.62 focus 3.84 split 0.31 empty 0.12 repeat 0.12 no warm against cool |
 | [x] | S6-090 | Final light: `store_long` (Storehouse, long) | S | - | bake-2 | done, commit f7cd8aba: light picture 47% in use, 12 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-091 | Final light: `store_tee` (Storehouse, T-shaped) | S | - | bake-2 | done, commit f7cd8aba: light picture 49% in use, 12 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-092 | Final light: `temple_corner` (Temple, corner) | S | - | bake-2 | done, commit f7cd8aba: light picture 40% in use, 13 min; gate and 14 building tests passed. Looked: Same house |

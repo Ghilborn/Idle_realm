@@ -5388,7 +5388,7 @@
   ]
  },
  "S6-074": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-4",
   "since": "2027-01-01 01:41",
   "log": [
@@ -5399,6 +5399,10 @@
    [
     "2027-01-01 02:00",
     "Baked by bake-4 in 19 min, light picture 31% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 02:01",
+    "done, commit 5c8819b8: light picture 31% in use, 19 min; gate and 14 building tests passed. Looked: Walls by the stairs lit like the wall beside them, no hard shadow edge and no black strips upstairs; rooms, day and outside as approved; the long back room of the manor has candles only and is dimmer"
    ]
   ]
  },

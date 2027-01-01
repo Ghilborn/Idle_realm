@@ -3897,9 +3897,9 @@
   ]
  },
  "S5-32": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-desert",
+  "since": "2027-01-01 23:47",
   "log": [
    [
     "2026-12-30 22:14",
@@ -3908,6 +3908,10 @@
    [
     "2027-01-01 07:52",
     "given back: only the covered market is wanted (owner, 31 December: \"Just include covered markets for next agent.\"); no desert tavern, no desert temple. Free for the next agent"
+   ],
+   [
+    "2027-01-01 23:47",
+    "claimed by helper-desert"
    ]
   ]
  },

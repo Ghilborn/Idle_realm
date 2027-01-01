@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**222 of 256 done.** Of the other 34, 17 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 6.
+**222 of 256 done.** Of the other 34, 17 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 5. Waiting for the owner: 0. Blocked or set aside: 6.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -153,7 +153,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | coordinator | approved by the owner: "Push both" |
 | [x] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | coordinator | approved by the owner: "Approved: 9. Desert homes" |
 | [!] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
-| [ ] | S5-32 | Desert tavern, temple and covered market **ready** | XL | S5-30 | - | given back: only the covered market is wanted (owner, 31 December: "Just include covered markets for next agent."); no desert tavern, no desert temple. Free for the next agent |
+| [~] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | helper-desert | claimed by helper-desert |
 | [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
 | [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-32, S5-34 | helper-desert | LEFT: ASK FIRST: gabled like the trial, or flat roofs and domes? Desert towns get clay and sandstone back, on the baked houses ("Yes bring them back [...] using the existing baked versions", 31 December): one home and one shop to the owner first, steps and a tried patch in handover/2027-01-01/parked/README.md; then all houses, the covered market (S5-32) and the owner's yes to a whole desert city and village. --desertcity=0 = off |

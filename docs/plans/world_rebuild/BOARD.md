@@ -213,7 +213,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-025 | Final light: `garden_villa` (Villa) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [~] | S6-026 | Final light: `hill_manor` (Manor) | S | - | bake-4 | claimed by bake-4 |
 | [x] | S6-027 | Final light: `ship_slip` (Shipwright) | S | - | buildings | done, commit 5c39b3ba: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |
-| [~] | S6-028 | Final light: `sword_hall` (Warriors' guild) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-028 | Final light: `sword_hall` (Warriors' guild) | S | - | bake-3 | Baked by bake-3 in 39 min, light picture 33/34% in use. Checks fine; not looked at yet |
 | [x] | S6-029 | Final light: `home_cottage` (Hero's cottage) | S | - | buildings | done, commit 2670d025: light picture 52/53% in use; pictures of the game looked at by day, night and upstairs; |
 | [ ] | S6-030 | Final light: `home_log_cabin` (Hero's log cabin) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |
 | [ ] | S6-031 | Final light: `home_stone_house` (Hero's stone house) **ready** | S | - | - | sent back: Lamps only (the owner, 31 December: bake the finished two-storey houses again): the walls by the stairs are black at night. bake.py update, then batch, look, finish as usual; the script bakes only the lamps by |

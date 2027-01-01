@@ -5299,7 +5299,7 @@
   ]
  },
  "S6-092": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-2",
   "since": "2026-12-31 23:27",
   "log": [
@@ -5310,6 +5310,10 @@
    [
     "2027-01-01 00:05",
     "Baked by bake-2 in 13 min, light picture 40% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 00:19",
+    "done, commit f7cd8aba: light picture 40% in use, 13 min; gate and 14 building tests passed. Looked: Same houses, rooms and furniture as approved; windows dark by day, every room and wall lit warm at night, outside dark, no stripes or patches. The goods stand before the two storehouses has the known wrong colour of the game's code, not of the bake"
    ]
   ]
  },

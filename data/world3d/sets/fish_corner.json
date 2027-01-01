@@ -40,9 +40,9 @@
      {"tag": "sack", "cell": [10, 2], "size": [1, 1], "facing": "S"}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [1.95, 2.12, 0.59], "colour": "ffc480", "power": 0.3, "flicker": 0.05},

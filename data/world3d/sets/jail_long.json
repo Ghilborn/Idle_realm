@@ -52,9 +52,9 @@
      {"tag": "chest", "cell": [8, 3], "size": [1, 1], "facing": "E"}]}]
  },
  "since": 9,
- "waits": true,
+ "waits": false,
  "front_only": true,
- "skins": {},
+ "skins": {"plaster": {}},
  "dress": ["poor", "common", "rich"],
  "lamps": [
   {"group": "B", "at": [3.62, 2.14, 0.59], "colour": "ffc480", "power": 0.34, "flicker": 0.05},

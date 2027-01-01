@@ -204,7 +204,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S6-016 | Final light: `quill_house` (Scribe) | S | - | bake-1 | claimed by bake-1 |
 | [x] | S6-017 | Final light: `star_library` (Mages' guild) | S | - | bake-1 | done, commit 673c52c0: light picture 35/35% in use, 45 min; gate and 14 building tests passed. Looked: At nigh |
 | [x] | S6-018 | Final light: `trader_yard` (Trader yard) | S | - | buildings | done, commit 51bcc4aa: light picture 41/41% in use; pictures of the game looked at by day, night and upstairs; |
-| [~] | S6-019 | Final light: `bow_gable` (Bowyer) | S | - | bake-3 | claimed by bake-3 |
+| [~] | S6-019 | Final light: `bow_gable` (Bowyer) | S | - | bake-3 | Baked by bake-3 in 34 min, light picture 38/39% in use. Checks fine; not looked at yet |
 | [~] | S6-020 | Final light: `timber_yard` (Carpenter) | S | - | bake-4 | Baked by bake-4 in 30 min, light picture 40/40% in use. Checks fine; not looked at yet |
 | [~] | S6-021 | Final light: `coin_house` (Bank) | S | - | bake-3 | Baked by bake-3 in 37 min, light picture 36/36% in use. Checks fine; not looked at yet |
 | [x] | S6-022 | Final light: `jail_block` (Jail) | S | - | buildings | done, commit 51bcc4aa: light picture 41/42% in use; pictures of the game looked at by day, night and upstairs; |

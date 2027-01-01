@@ -277,7 +277,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S6-089 | Final light: `star_west` (Mages' guild, wing in the west) **ready** | S | - | - |  |
 | [~] | S6-090 | Final light: `store_long` (Storehouse, long) | S | - | bake-2 | Baked by bake-2 in 12 min, light picture 47% in use. Checks fine; not looked at yet |
 | [~] | S6-091 | Final light: `store_tee` (Storehouse, T-shaped) | S | - | bake-2 | Baked by bake-2 in 12 min, light picture 49% in use. Checks fine; not looked at yet |
-| [~] | S6-092 | Final light: `temple_corner` (Temple, corner) | S | - | bake-2 | claimed by bake-2 |
+| [~] | S6-092 | Final light: `temple_corner` (Temple, corner) | S | - | bake-2 | Baked by bake-2 in 13 min, light picture 40% in use. Checks fine; not looked at yet |
 | [~] | S6-093 | Final light: `temple_long` (Temple, long) | S | - | bake-2 | claimed by bake-2 |
 | [ ] | S6-094 | Final light: `timber_corner` (Carpenter, corner) **ready** | S | - | - |  |
 | [ ] | S6-095 | Final light: `timber_hall` (Carpenter, one hall) **ready** | S | - | - |  |

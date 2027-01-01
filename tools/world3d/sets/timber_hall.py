@@ -43,7 +43,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('timber_hall', W, D, 2, seed=479, storey=2.6, height=9.0, types=['carpenter', 'workshop'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [3.58, 1.9, 4.3], [6.2, .8, 4.6]
     g = House(S, W, D, north=10.5, roof='thatch', wall='board', wood=M.oak.tinted(.92, .70, .50), gable='boards', pitch=.92, door=(3.5, 'main'), shutter=(.36, .50, .44))
     g.wall('x', 7, 0, 9, 3, tint=(1.06, .98, .82)), g.wall('z', 5, 7, 12, 10, tint=(1.06, .98, .82))

@@ -24,7 +24,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('quill_long', W, D, 2, seed=523, storey=2.6, height=8.4, types=['scribe'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [7.0, 1.9, 4.2], [7.0, .8, 4.4]
     g = House(S, W, D, north=2.5, roof='tile', tint=(.92, .74, .64), wall='stone', gable='framed', lime=M.plaster.tinted(1.95, 1.9, 1.7), pitch=.98, shutter=(.34, .46, .40), door=(7.5, 'main'))
     g.wall('x', 9, 0, 8, 4, look='panel', tint=(1.0, .98, .88)), g.wall('x', 4, 0, 8, 1, look='panel', tint=(1.0, .98, .88), flush=True)

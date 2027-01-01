@@ -23,7 +23,7 @@ def upstairs(S, g):
 
 def make(plan, preview):
     S = Set('star_corner', W, D, 2, seed=419, storey=2.6, height=9.0, types=['mages_guild'], plan=plan, res=1536)
-    S.info['since'], S.info['waits'], S.info['front_only'] = 9, True, True
+    S.info['since'], S.info['waits'], S.info['front_only'], S.skins = 9, False, True, {'plaster': {}}
     S.focal, S.view = [12.25, 1.6, 8.75], [8.0, .8, 5.6]
     g = House(S, W, D, north=7.5, ZB=7, wing=(8, 16), roof='slate', tint=(.70, .82, 1.16), wall='stone', stone=M.fieldstone.tinted(1.50, 1.52, 1.60), gable='stone', pitch=1.08, wpitch=1.12, door=(12.5, 'wing'), shutter=None)
     g.wall('x', 11, 0, 6, 3, look='stone', tint=(1.40, 1.34, 1.30)), g.wall('z', 6, 11, 15, None, look='panel', tint=(.86, .72, .70))

@@ -5012,7 +5012,7 @@
   ]
  },
  "S6-054": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-3",
   "since": "2027-01-01 03:06",
   "log": [
@@ -5039,6 +5039,10 @@
    [
     "2027-01-01 03:15",
     "Baked by bake-3 in 9 min, light picture 37% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 04:26",
+    "done, commit d889c878: light picture 37% in use, 9 min; gate and 14 building tests passed. Looked: Tailor and two bowyers and the corner alchemist, baked again (lamps only; bow_long whole, its base lay elsewhere): ground floor at night, stairs, the space under them and the walls beside them lit like the next wall; upstairs no hard shadow edge, no black strips; by day and from outside as before"
    ]
   ]
  },

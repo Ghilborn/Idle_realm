@@ -5128,7 +5128,7 @@
   ]
  },
  "S6-077": {
-  "state": "claimed",
+  "state": "done",
   "by": "bake-1",
   "since": "2027-01-01 00:00",
   "log": [
@@ -5139,6 +5139,10 @@
    [
     "2027-01-01 00:14",
     "Baked by bake-1 in 13 min, light picture 47% in use. Checks fine; not looked at yet"
+   ],
+   [
+    "2027-01-01 00:15",
+    "done, commit 2de3b1db: light picture 47% in use, 13 min; gate and 14 building tests passed. Looked: Ring, stands, palisade, tables and bar stand as in the approved pictures; by day clear sunlight, at night the fire baskets and bar lamps light the yard and the ring, outside dark, no patches or lines."
    ]
   ]
  },

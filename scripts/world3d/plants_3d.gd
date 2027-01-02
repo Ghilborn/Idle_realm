@@ -25,8 +25,9 @@ const GLIMPSE := 5  # so many of the 16 points of its crown may be seen then: ev
 const DENSE := 8  # on those steps the trees nearest to the middle have all their twigs, so many; in a grove the others have every second, wider
 ## " light1", " light2", " light3" -> how much of what is seen of a tree, of a bed or a bush, its leaves, wood and flowers must make up (tools/world3d/leaves_seen.gd: a third to a half
 ## of them do for nearly all; of a bed after thin_bed). 3: a bed behind a crown, of which only glints come through (Grass3D leaves out four of five tufts there).
-const SEEN := {1: [0.97, 0.96], 2: [0.88, 0.96], 3: [0.88, 0.70]}
-const SEEN_AGED := 0.94  # the same for young and old trees, which have this one mesh at every distance
+const SEEN := {1: [0.96, 0.96], 2: [0.87, 0.96], 3: [0.88, 0.70]}
+const SEEN_AGED := 0.91  # the same for young and old trees, which have this one mesh at every distance
+const TRUNK := 0.08  # of a tree's height: so far up no wood that is seen is left out
 const BED_WIDER := 1.18
 const SEEN_FILE := "res://assets/world3d/pieces/leaves_seen.res"
 const CLEAR := 6.0  # units on the screen round the hero where crowns open: nothing there counts as hidden
@@ -206,6 +207,21 @@ static func units(id: String, a: Array) -> Array[PackedInt32Array]:
 	return out
 
 
+## What is left of the foot of a trunk after the first `from` units, as far as anybody sees it: there every hole shows, for no leaves hang before it.
+static func _trunk(id: String, a: Array, parts: Array[PackedInt32Array], order: PackedInt32Array, from: int, share: PackedByteArray) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var layers: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var high := Pieces3D.mesh_of(id, 1).get_aabb().end.y * TRUNK
+	for k in range(from, order.size()):
+		if share[k - 1] == 0:
+			break
+		var three := parts[order[k]]
+		if floori(layers[three[0]].a * 64.0) != RIBBON and maxf(at[three[0]].y, maxf(at[three[1]].y, at[three[2]].y)) < high:
+			out.append(order[k])
+	return out
+
+
 ## The middle mesh of a plant without what the camera, which never turns, does not see however the plant is turned: `level` says how much of the picture may be
 ## missing (SEEN). What stays is as it was, so it looks the same.
 static func light_mesh(id: String, level: int) -> ArrayMesh:
@@ -226,6 +242,8 @@ static func light_mesh(id: String, level: int) -> ArrayMesh:
 	while most < share.size() and share[most - 1] > (1.0 - (SEEN_AGED if level == 1 and aged(id) else float((SEEN[level] as Array)[0 if is_tree(id) else 1]))) * 200.0:
 		most += 1
 	var stay := (about[2] as PackedInt32Array).slice(0, most)
+	if is_tree(id):
+		stay.append_array(_trunk(id, a, parts, about[2], most, share))
 	stay.sort()
 	var idx := PackedInt32Array()
 	for i in stay:

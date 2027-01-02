@@ -3611,9 +3611,9 @@
   }
  },
  "S4-13": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-wildlife",
+  "since": "2027-01-02 08:21",
   "log": [
    [
     "2026-12-31 15:53",
@@ -3622,6 +3622,10 @@
    [
     "2027-01-01 07:52",
     "a part is approved and in, commit 8924f552: \"Approved: 1. Five countryside fixes\". LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended"
+   ],
+   [
+    "2027-01-02 08:21",
+    "claimed by helper-wildlife"
    ]
   ],
   "part": {

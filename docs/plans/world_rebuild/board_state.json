@@ -4005,8 +4005,8 @@
   ]
  },
  "S5-32": {
-  "state": "blocked",
-  "by": "helper-desert",
+  "state": "open",
+  "by": "",
   "since": "2027-01-01 23:47",
   "log": [
    [
@@ -4024,6 +4024,10 @@
    [
     "2027-01-02 04:00",
     "BLOCKED: Covered market v4 is shown to the owner (review/S5-32); waits for his yes or changes. Parked in parked/S5-32, base 37cf9d32. Weak: dark from outside at night"
+   ],
+   [
+    "2027-01-02 04:03",
+    "given back: REFUSED by the owner on 2 January, 04:03, to the question whether the covered market should become a real market or stay scenery: \"No, remove entirely\""
    ]
   ]
  },

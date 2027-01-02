@@ -17,7 +17,10 @@ var here := 0.0  # 0: no swamp near, 1: deep in it
 const PANE := Vector3(1.55, 0.62, 0.12)  # the light behind a hut's window
 const UPRIGHT := Transform3D(Vector3(0.7071068, 0, -0.7071068), Vector3.UP, Vector3(0.7071068, 0, 0.7071068), Vector3.ZERO).basis  # as Fx3D.FACE
 
-var _jobs := {}  # chunk -> {next, sets, lamps, decks}
+var changed := false  # a chunk has come: what is felled in it must go (FelledTrees)
+var _trees := {}  # cell -> {what, stands: where, chunk ...}: what stands on the cells of trees
+var _gone := {}  # cells whose tree is not drawn
+var _jobs := {}  # chunk -> {next, sets, lamps, decks, trees}
 var _nodes := {}  # chunk -> {node, lamps, decks}
 var _decks := {}  # cell -> height of the boards, in units
 var _small := InPicture.new()  # all that does not fade before the hero
@@ -103,7 +106,7 @@ func load_chunk(chunk: Vector2i) -> bool:
 			any = any or gen.biome_at(from + o) == WorldGenerator.Biome.SWAMP
 		if not any:
 			return true
-		_jobs[chunk] = {"next": 0, "sets": {}, "lamps": [], "decks": []}
+		_jobs[chunk] = {"next": 0, "sets": {}, "lamps": [], "decks": [], "trees": {}}
 		return false
 	var job: Dictionary = _jobs[chunk]
 	if job.next < n * n:
@@ -208,12 +211,26 @@ func _grove(c: Vector2i) -> Array:
 				var hue := 0
 				while hue < HUES.size() - 1 and d > HUE_SHARES[hue]:
 					hue += 1
-				_groves[q] = [HUES[hue], (Vector2(q) + Vector2(0.2 + 0.6 * gen.cell_random(q, 112), 0.2 + 0.6 * gen.cell_random(q, 113))) * GROVE]
+				_groves[q] = [HUES[hue], _middle_of(gen, q)]
 			var to: float = (_groves[q][1] as Vector2).distance_to(Vector2(c))
 			if to < far:
 				far = to
 				best = _groves[q][0]
 	return [best, far]
+
+
+static func _middle_of(gen: WorldGenerator, square: Vector2i) -> Vector2:
+	return (Vector2(square) + Vector2(0.2 + 0.6 * gen.cell_random(square, 112), 0.2 + 0.6 * gen.cell_random(square, 113))) * GROVE
+
+
+## How far the nearest grove's middle is, in cells.
+static func grove_far(gen: WorldGenerator, c: Vector2i) -> float:
+	var square := Vector2i((Vector2(c) / GROVE).floor())
+	var far := INF
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			far = minf(far, _middle_of(gen, square + Vector2i(x, y)).distance_to(Vector2(c)))
+	return far
 
 
 ## How thick the undergrowth is: thickets (above 0) and clearings.
@@ -264,25 +281,21 @@ func _hut(c: Vector2i, at: Vector2, job: Dictionary) -> void:
 func _tree(c: Vector2i, at: Vector2, r: float, size: float, turn: Basis, job: Dictionary) -> void:
 	var gen := world.generator
 	var l := life()
-	var rank := _rank(c)
-	if rank == 2 and not _wins(c, 2, GREAT_APART):
-		rank = 1
-	if rank == 1 and not _wins(c, 1, MIDDLE_APART):
-		rank = 0
-	if rank > 0 and world.generator.hills != null and world.generator.hills.hut_within(c, 6.0):
-		rank = 0  # (no cap through a roof)
+	job.get_or_add("trees", {})
+	var rank := rank_of(gen, c)
 	var place := Vector3(at.x, _ground(c), at.y)
 	var grove := _grove(c)
 	var in_grove: bool = grove[1] < GROVE_WIDE
-	if rank > 0 and (r < float(l.dead) if in_grove else r < 0.45):
+	if rank > 0 and is_dead(r, in_grove):
 		var high := lerpf(4.6, 6.0, size) if rank == 2 else lerpf(2.4, 3.2, size)
 		_put(job, ["dead", int(size * 997.0) % 4], Transform3D(turn.scaled(Vector3.ONE * high / 6.0), place - Vector3(0, 0.15, 0)))
+		job.trees[c] = {"what": ["dead", int(size * 997.0) % 4], "i": job.sets[["dead", int(size * 997.0) % 4]].size() - 1}
 		return
 	if not in_grove and rank < 2 or rank == 0 and r < 0.55:  # a thicket
 		for i in 3:
 			var a := (gen.cell_random(c, 94 + i) + i) * TAU / 3.0
 			var s := lerpf(0.85, 1.35, gen.cell_random(c, 97 + i))
-			_put(job, ["shrub" if i < 2 else "reeds", (i + int(size * 99.0)) % 3], Transform3D(turn.rotated(Vector3.UP, i * 2.0).scaled(Vector3(s, s * 1.15, s)), place + Vector3(cos(a), -0.05, sin(a)) * Vector3(0.26, 1, 0.26)))
+			_put_low(c, job, ["shrub" if i < 2 else "reeds", (i + int(size * 99.0)) % 3], Transform3D(turn.rotated(Vector3.UP, i * 2.0).scaled(Vector3(s, s * 1.15, s)), place + Vector3(cos(a), -0.05, sin(a)) * Vector3(0.26, 1, 0.26)))
 		return
 	var kind: int = grove[0][int(gen.cell_random(c, 76) * 2.999)]
 	var span: Array = [l.tiny, l.small, l.great][rank]
@@ -292,7 +305,7 @@ func _tree(c: Vector2i, at: Vector2, r: float, size: float, turn: Basis, job: Di
 			var a := (gen.cell_random(c, 91 + i) + i) * TAU / 3.0
 			var part: float = tall * [1.0, 0.72, 0.52][i]
 			var foot: Vector3 = place + Vector3(cos(a), 0, sin(a)) * float([0.10, 0.36, 0.40][i])
-			_put(job, ["sprout", kind], Transform3D(turn.rotated(Vector3.UP, i * 2.1).scaled(Vector3.ONE * part), foot - Vector3(0, 0.03, 0)))
+			_put_low(c, job, ["sprout", kind], Transform3D(turn.rotated(Vector3.UP, i * 2.1).scaled(Vector3.ONE * part), foot - Vector3(0, 0.03, 0)))
 		return
 	_put(job, ["tree", kind], Transform3D(turn.scaled(Vector3.ONE * tall), place - Vector3(0, 0.03 * tall, 0)))
 	if tall > LAMPED:
@@ -305,27 +318,52 @@ const GREAT_APART := 5.6
 const MIDDLE_APART := 2.5
 
 
+## What stands on the cell of a tree: 2 = a great mushroom or dead tree, 1 = a middling one, 0 = a thicket. The same for whoever asks (Gathering).
+static func rank_of(gen: WorldGenerator, c: Vector2i) -> int:
+	var rank := _rank(gen, c)
+	if rank == 2 and not _wins(gen, c, 2, GREAT_APART):
+		rank = 1
+	if rank == 1 and not _wins(gen, c, 1, MIDDLE_APART):
+		rank = 0
+	return 0 if rank > 0 and gen.hills != null and gen.hills.hut_within(c, 6.0) else rank  # (no cap through a roof)
+
+
+static func is_dead(r: float, in_grove: bool) -> bool:
+	return r < float(life().dead) if in_grove else r < 0.45
+
+
+## Is the tree of this cell a high mushroom? Nobody chops those (the owner, 2027-01-01).
+static func is_mushroom(gen: WorldGenerator, c: Vector2i) -> bool:
+	if gen.biome_at(c) != WorldGenerator.Biome.SWAMP or gen.tile_at(c) != WorldGenerator.Tile.TREE:
+		return false
+	var rank := rank_of(gen, c)
+	if rank == 0:
+		return false
+	var in_grove := grove_far(gen, c) < GROVE_WIDE
+	return (in_grove or rank == 2) and not is_dead(gen.cell_random(c, 71), in_grove)
+
+
 ## 2: may become great, 1: middling, 0: small.
-func _rank(c: Vector2i) -> int:
-	var d := world.generator.cell_random(c, 77)
+static func _rank(gen: WorldGenerator, c: Vector2i) -> int:
+	var d := gen.cell_random(c, 77)
 	var l := life()
 	return 2 if d < float(l.giants) else (1 if d < float(l.giants) + float(l.middling) else 0)
 
 
 ## Does a cell outdo all others of its rank round it? (The same answer from whichever chunk one asks.)
-func _wins(c: Vector2i, rank: int, apart: float) -> bool:
-	var mine := world.generator.cell_random(c, 90)
+static func _wins(gen: WorldGenerator, c: Vector2i, rank: int, apart: float) -> bool:
+	var mine := gen.cell_random(c, 90)
 	var far := ceili(apart)
 	for y in range(-far, far + 1):
 		for x in range(-far, far + 1):
 			var o := c + Vector2i(x, y)
 			if o == c or x * x + y * y >= apart * apart:
 				continue
-			var other := _rank(o)
-			var beaten := other >= rank and world.generator.cell_random(o, 90) > mine
+			var other := _rank(gen, o)
+			var beaten := other >= rank and gen.cell_random(o, 90) > mine
 			if rank == 1 and other == 2 and x * x + y * y < 4.5:  # (no room at a great one's roots)
 				beaten = true
-			if beaten and world.view_tile(o) == WorldGenerator.Tile.TREE:
+			if beaten and gen.tile_at(o) == WorldGenerator.Tile.TREE:
 				return false
 	return true
 
@@ -377,6 +415,14 @@ const TO_CAMERA := Vector3(0.6123724, 0.5, 0.6123724)
 
 static func _to_camera() -> Basis:
 	return Basis.looking_at(-TO_CAMERA, Vector3.UP)
+
+
+## A part of the thicket of a cell.
+static func _put_low(c: Vector2i, job: Dictionary, what: Array, at: Transform3D) -> void:
+	if not job.trees.has(c):
+		job.trees[c] = {"what": ["low"], "parts": []}
+	job.trees[c].parts.append([what[0], at.origin])
+	_put(job, what, at)
 
 
 static func _put(job: Dictionary, what: Array, at: Transform3D) -> void:
@@ -469,6 +515,9 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 		mi.multimesh = mm
 		mi.material_override = stuff
 		view.front.add(mi, list)  # (goes see-through before the hero)
+		for t: Dictionary in job.trees.values():
+			if t.what == what:
+				t.merge({"list": list, "mi": mi, "stands": list[t.i]})
 		node.add_child(mi)
 	add_child(node)
 	var lamps: Array[int] = []
@@ -483,9 +532,14 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 			breaths.append([lamps[-1], Color(c.x, c.y, c.z), LampKeeper.dice_of(Vector2i(l[0].floor()))])
 		if absf(c.y / maxf(c.x, 0.01) - SwampKit.FIRE.y / SwampKit.FIRE.x) < 0.01:  # (a lantern or a hut; the glowing plants are no fire)
 			fires.append([lamps[-1], Color(c.x, c.y, c.z), LampKeeper.dice_of(Vector2i(l[0].floor()))])
+	for c: Vector2i in job.trees:
+		var t: Dictionary = job.trees[c]
+		t.merge({"chunk": chunk, "from": from, "node": node})
+		_trees[c] = t
 	for d: Array in job.decks:
 		_decks[d[0]] = d[1]
-	_nodes[chunk] = {"node": node, "fires": fires, "breaths": breaths, "lamps": lamps, "decks": job.decks}
+	_nodes[chunk] = {"node": node, "fires": fires, "breaths": breaths, "lamps": lamps, "decks": job.decks, "trees": job.trees.keys()}
+	changed = true
 
 
 func free_chunk(chunk: Vector2i) -> void:
@@ -499,11 +553,54 @@ func free_chunk(chunk: Vector2i) -> void:
 		view.grid.remove(l)
 	for d: Array in n.decks:
 		_decks.erase(d[0])
+	for c: Vector2i in n.trees:
+		_trees.erase(c)
+		_gone.erase(c)
 	_nodes.erase(chunk)
 
 
 func is_ready(chunk: Vector2i) -> bool:
 	return not _jobs.has(chunk)
+
+
+# --- what is felled -----------------------------------------------------------------------------------------------------
+
+## As Plants3D.tree_on: the dead tree of a cell: [its name for FelledTrees, how it stands in the scene], or [].
+func tree_on(cell: Vector2i) -> Array:
+	var t: Dictionary = _trees.get(cell, {})
+	if not t.has("stands") or not is_instance_valid(t.node):
+		return []
+	return ["sw_%s_%d" % t.what, Transform3D((t.stands as Transform3D).basis, (t.stands as Transform3D).origin + (t.node as Node3D).position)]
+
+
+## Does a thicket stand there: shrubs and reeds, or a group of low mushrooms? Where, or INF.
+func thicket_on(cell: Vector2i) -> Vector3:
+	var t: Dictionary = _trees.get(cell, {})
+	return (t.node as Node3D).position + t.parts[0][1] if t.has("parts") and is_instance_valid(t.node) else Vector3.INF
+
+
+## These cells' trees are not drawn from now on.
+func leave_out(cells: Dictionary) -> void:
+	for cell: Vector2i in _gone.keys() + cells.keys():
+		var away := cells.has(cell)
+		if away != _gone.has(cell) and _trees.has(cell):
+			_take(_trees[cell], away)
+			if away:
+				_gone[cell] = true
+			else:
+				_gone.erase(cell)
+
+
+func _take(t: Dictionary, away: bool) -> void:
+	if t.has("parts"):
+		for p: Array in t.parts:
+			_small.hide_at(t.chunk, t.from, p[0], p[1], away)
+	elif is_instance_valid(t.mi):
+		t.list[t.i] = Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), (t.stands as Transform3D).origin + Vector3.DOWN * 4.0) if away else t.stands
+		for i in t.list.size():  # (the front layer sorts them anew when it looks)
+			t.mi.multimesh.set_instance_transform(i, t.list[i])
+		t.mi.multimesh.visible_instance_count = -1
+		view.front.again()
 
 
 # --- every frame --------------------------------------------------------------------------------------------------------

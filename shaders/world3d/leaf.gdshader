@@ -39,6 +39,14 @@ const vec3 TO_CAMERA = vec3(0.6123724, 0.5, 0.6123724);  // Iso3D.TILT; the came
 const vec3 CAMERA_RIGHT = vec3(0.7071068, 0.0, -0.7071068);
 const vec3 CAMERA_UP = vec3(-0.3535534, 0.8660254, -0.3535534);
 
+#ifdef FELLED  // (FelledTrees: a tree that falls, and the stumps)
+uniform vec4 stands;       // where its foot stood before it fell; w = 0: where it stands now
+uniform vec2 slope;        // how the ground rises there along x and z
+uniform vec3 whip;         // how far its crown lags behind (x, z of the tree), how high the tree is
+uniform float withered = 0.0;  // 1 = all its leaves are gone
+uniform float fronds = 0.0;  // 1 = a palm: its long leaves lie down on the ground as its trunk does
+#endif
+
 varying vec3 at;           // where the wind has it
 varying vec3 rest;         // where it stands in still air: voxels stay on their leaf
 varying vec3 facing;
@@ -58,7 +66,28 @@ void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
 	float size = length(MODEL_MATRIX[0].xyz);
 	mat3 turn = mat3(MODEL_MATRIX);
+#ifdef FELLED
+	vec3 own = VERTEX;
+	if (whip.z > 0.0) {
+		float up_ = clamp(own.y / whip.z, 0.0, 1.0);
+		own.xz += whip.xy * up_ * up_ * own.y;
+		own.y -= dot(whip.xy, whip.xy) * up_ * up_ * own.y * 0.5;
+	}
+	rest = (MODEL_MATRIX * vec4(own, 1.0)).xyz;
+	vec3 stood = stands.w > 0.5 ? stands.xyz : foot;
+	float left = 1.0 - smoothstep(0.0, 0.3, withered - 0.7 * fract(sin(dot(VERTEX, vec3(12.9898, 78.233, 37.719))) * 43758.5453));
+	if (stands.w > 0.5) {  // what would go into the ground is pressed flat on it
+		float ground = stands.y + dot(slope, rest.xz - stands.xz);
+		bool bark_ = fronds > 0.5 || layer > 56.5 && layer < 59.5 || layer > 52.5 && layer < 53.5;
+		float under = ground + 0.03 + 0.34 * fract(sin(dot(VERTEX, vec3(39.346, 11.135, 83.155))) * 43758.5453) - rest.y;
+		float over_ = rest.y - ground - 0.02;  // (a bough stays round: what is under the ground comes to lie close together on it)
+		float bent = over_ > 0.6 ? 0.0 : 0.10 * log(1.0 + exp(over_ / 0.10)) - over_;
+		rest.y += (bark_ ? bent : max(under, 0.0)) * smoothstep(0.9, 1.6, own.y);
+	}
+#else
 	rest = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 stood = foot;
+#endif
 	facing = normalize(turn * NORMAL);
 	far = layer > 62.5 ? 1.0 : 0.0;
 	eye = dot(INV_VIEW_MATRIX[2].xyz, TO_CAMERA) > 0.999 ? 1.0 : 0.0;
@@ -69,10 +98,10 @@ void vertex() {
 	bool twig = layer > 59.5 && layer < 60.5;
 	bool ribbon = layer > 54.5 && layer < 55.5;
 	leafy = (layer > 59.5 && far < 0.5 || ribbon) && UV2.x > 0.0 ? 1.0 : 0.0;
-	tone = 0.92 + 0.16 * fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	tone = 0.92 + 0.16 * fract(sin(dot(stood.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	vec3 rel = rest - foot;
 	float high = max(rel.y, 0.0);
-	float tree_seed = fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	float tree_seed = fract(sin(dot(stood.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	vec2 w_dir = length(w3_wind.xy) > 0.001 ? normalize(w3_wind.xy) : vec2(0.8944, -0.4472);
 	// Rigid-crown elastic tree bend:
 	// - Daytime breeze stays calm & smooth (matching approved Daytime Tree Wind v2).
@@ -119,6 +148,9 @@ void vertex() {
 	move *= blows;
 	at = rest + move;
 	foot_at = foot;
+#ifdef FELLED
+	foot_at = stood;
+#endif
 	mass = COLOR.r;
 	soft = twig || ribbon ? 1.0 : (layer > 56.5 && layer < 59.5 || layer > 52.5 && layer < 53.5 ? 2.0 : 0.0);
 	ax = CAMERA_RIGHT;
@@ -131,6 +163,9 @@ void vertex() {
 		ay = cos(a) * up - sin(a) * right;
 		vec2 c = fract(UV * 4.0) * vec2(2.0, -2.0) + vec2(-1.0, 1.0);
 		vec3 off = (ax * c.x + ay * c.y) * UV2.x * size;
+#ifdef FELLED
+		off *= left;
+#endif
 		rest += off;
 		at += off;
 		facing = normalize(facing + (ax * c.x + ay * c.y) * 0.5);
@@ -158,6 +193,9 @@ void vertex() {
 		az = n;
 		vec2 c = fract(UV * 4.0) * vec2(2.0, -2.0) + vec2(-1.0, 1.0);
 		vec3 off = (ax * c.x + ay * c.y - n * hang * max(c.y, 0.0)) * UV2.x * size;  // (the tip hangs)
+#ifdef FELLED
+		off *= left;
+#endif
 		rest += off;
 		at += off;
 	}
@@ -170,6 +208,9 @@ void vertex() {
 		ay = -run;
 		az = normalize(cross(side, -run));
 		at += side * (fract(UV.x * 16.0) < 0.5 ? -1.0 : 1.0) * UV2.x * size * (eye > 0.5 ? smoothstep(0.10, 0.45, across) : 1.0);  // (one that points at him who looks is no wide patch)
+#ifdef FELLED
+		at = mix(rest + move, at, left);
+#endif
 		rest = at;
 		facing = normalize(vec3(at.x - foot.x, 0.35 + 0.25 * high * 0.3, at.z - foot.z));
 	}
@@ -320,6 +361,20 @@ void fragment() {
 		float low = rest.y - foot_at.y;  // height over the ground
 		alb *= mix(vec3(0.50, 0.52, 0.46), vec3(1.0), smoothstep(0.0, 0.7, low + 0.25 * ragged(rest.xz * 5.0)));  // damp and dark where it goes into the ground
 		n = normalize(n + ((INV_VIEW_MATRIX * vec4(TANGENT, 0.0)).xyz * (e.r * 2.0 - 1.0) + (INV_VIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz * (e.g * 2.0 - 1.0)) * 1.1);
+#ifdef FELLED
+	} else if (layer > 50.5 && layer < 51.5) {  // the cut: its rings, darker at the heart, a rim of bark, the marks of the axe
+		float round_ = length(uv);
+		float wob = ragged(uv * 3.0) * 0.16 + ragged(uv * 9.0) * 0.03;
+		float ring = 0.5 + 0.5 * sin((round_ + wob) * 46.0);
+		ring = mix(ring, 0.5, clamp(length(dFdx(uv)) * 9.0, 0.0, 1.0));
+		float marks = ragged(vec2(uv.x * 3.0, uv.y * 26.0));
+		alb = mix(vec3(0.235, 0.125, 0.050), vec3(0.47, 0.305, 0.150), 0.45 * ring + 0.35 * marks + 0.20);
+		alb *= mix(vec3(0.66, 0.52, 0.42), vec3(1.0), smoothstep(0.20, 0.52, round_ + wob - 0.08));
+		float crack = smoothstep(0.030, 0.0, abs(uv.y * 0.9 - uv.x * 0.35 + 0.06 * sin(uv.x * 9.0))) * smoothstep(0.75, 0.2, round_);
+		alb *= 1.0 - 0.55 * crack;
+		alb = mix(alb, vec3(0.085, 0.060, 0.042), smoothstep(0.90, 0.97, round_ + 0.05 * ragged(uv * 14.0) - 0.02));
+		nr = vec4(0.5, 0.5, 1.0, 1.0);
+#endif
 	} else if (petal) {
 		alb = COLOR.rgb;
 		nr = vec4(0.5, 0.5, 1.0, 1.0);

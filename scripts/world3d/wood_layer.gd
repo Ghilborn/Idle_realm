@@ -25,6 +25,7 @@ static var _plant: Material
 var _jobs := {}  # chunk -> {next, sets}
 var _drawn := InPicture.new()
 var _held := false
+var felled: FelledTrees  # null: switched off
 
 
 static func wanted() -> bool:
@@ -38,6 +39,10 @@ func setup(the_view: World3DView) -> void:
 	add_child(_drawn)
 	if wanted():
 		SetLibrary.ask(PICTURES)
+	if FelledTrees.wanted():
+		felled = FelledTrees.new()
+		add_child(felled)
+		felled.setup(the_view)
 
 
 ## How deep in a wood or a copse a cell lies: 0 = outside, 1 = where its trees stand closest.
@@ -241,9 +246,14 @@ func free_chunk(chunk: Vector2i) -> void:
 func shift(by: Vector3) -> void:
 	super(by)
 	_drawn.again()
+	if felled != null:
+		felled.position -= by  # (it moves its own things)
+		felled.shift(by)
 
 
-func step(_delta: float) -> void:
+func step(delta: float) -> void:
+	if felled != null:
+		felled.step(delta)
 	if wanted() and view.rig != null and view.rig.camera.is_inside_tree():
 		var picture := view.rig.camera.get_viewport().get_visible_rect().size
 		_drawn.look(view.rig.camera, picture.x / maxf(picture.y, 1.0))
@@ -254,4 +264,6 @@ func is_ready(chunk: Vector2i) -> bool:
 
 
 func finish() -> void:
+	if felled != null:
+		felled.finish()
 	_plant = null

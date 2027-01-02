@@ -8,6 +8,7 @@ global uniform vec4 w3_grid_rect;
 global uniform sampler2D w3_grid : filter_linear, repeat_disable;
 uniform float now;
 uniform float life = 1.1;
+uniform float large = 1.0;  // (FelledTrees: a cloud, not a puff)
 varying float age;
 varying flat float seed;
 varying flat vec3 tone;
@@ -33,7 +34,8 @@ void vertex() {  // INSTANCE_CUSTOM: which way it flies (x, z), born, how much
 	vec3 at = MODEL_MATRIX[3].xyz + vec3(INSTANCE_CUSTOM.x, 0.0, INSTANCE_CUSTOM.y) * out_ + vec3(0.0, 0.04 + (0.07 + 0.15 * seed) * out_, 0.0);
 	at.xz += w3_wind.xy * w3_wind.z * age * age * 0.35;
 	lamp = textureLod(w3_grid, (at.xz - w3_grid_rect.xy) * w3_grid_rect.z, 0.0).rgb * w3_grid_rect.w;
-	float size = mix(0.16, 0.56 + 0.40 * seed, sqrt(age)) * step(0.001, strong);
+	float size = mix(0.16, 0.56 + 0.40 * seed, sqrt(age)) * step(0.001, strong) * large;
+	at.y += (large - 1.0) * 0.10;
 	vec4 v = VIEW_MATRIX * vec4(at, 1.0);
 	v.xy += VERTEX.xy * size * vec2(1.35, 0.72);
 	VERTEX = v.xyz;

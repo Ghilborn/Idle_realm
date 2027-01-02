@@ -52,6 +52,21 @@ func drop(chunk: Vector2i) -> void:
 		again()
 
 
+## The things of a name that stand at `at` (from the chunk's first cell, as in add) are not drawn any more, or again.
+func hide_at(chunk: Vector2i, from: Vector2i, what: String, at: Vector3, away: bool) -> void:
+	var p := at + Iso3D.place(from, 0.0) + Vector3(Iso3D.origin.x, 0.0, Iso3D.origin.y) - Vector3(_home.x, 0.0, _home.y)
+	for s: Array in _chunks.get(chunk, []):
+		var kind: Dictionary = _kinds[s[0]]
+		if kind.name != what or kind.each != 12:
+			continue
+		var list: PackedFloat32Array = s[2]
+		for i in range(0, list.size(), 12):
+			if absf(list[i + 3] - p.x) < 0.01 and absf(list[i + 11] - p.z) < 0.01 and away != (list[i + 7] < -2000.0):
+				list[i + 7] += -4000.0 if away else 4000.0  # (so far down that no picture holds it)
+		s[2] = list
+	again()
+
+
 ## Look anew at the next chance.
 func again() -> void:
 	_middle = Vector2.INF

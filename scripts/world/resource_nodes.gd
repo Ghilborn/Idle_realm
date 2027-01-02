@@ -38,6 +38,8 @@ func units_left(cell: Vector2i, now: float) -> int:
 	var s: Dictionary = _state[cell]
 	if s.has("removed"):
 		return 0  # gone until WorldMap.restore_rocks puts it back
+	if World3DView.wanted() and SwampLayer.is_mushroom(generator, cell):
+		return 0  # (half chopped in an old save)
 	if int(s["left"]) <= 0 and now >= float(s["regrow_at"]):
 		_state.erase(cell)
 		return initial_units(cell)

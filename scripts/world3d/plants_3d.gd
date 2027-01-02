@@ -33,6 +33,9 @@ const SUN_ON_LEAVES := 4  # from this quality step on a tree's shadow is that of
 var hero := Vector3.INF  # where he stands: what may hide him goes see-through
 var front := Rect2()  # where on the screen (ScreenSieve) the trees are that FrontLayer draws
 var fronts: Array[AABB] = []  # and what may be soon, in units (ShadowKeeper)
+var gone := {}  # cells whose tree is not drawn here: it is felled, or FelledTrees draws it
+var bare := {}  # those of them whose stump is gone too: nor is the dark at their foot
+var others: Array = []  # [foot in the scene, how far to the sides, how high]: what FelledTrees draws and may stand before the hero
 var _chunks := {}  # chunk -> {tile -> [{id -> PackedFloat32Array}, its box in cells of the world, that on the screen, the houses that can hide it, 1 = behind crowns]}
 var _behind := {}  # chunk -> which chunks before it were known when that was reckoned
 var _trees := {}  # chunk -> [[piece, foot, how far its crown reaches, how high, its packed place, how many common trees it is as heavy as]]
@@ -102,6 +105,58 @@ static func pack(here: Dictionary, id: String, t: Transform3D) -> void:
 		here[id] = PackedFloat32Array()
 	var b := t.basis
 	here[id].append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z]))
+
+
+## The cell that a tree of _trees stands on.
+func _cell_of(tree: Array) -> Vector2i:
+	return Vector2i(floori((tree[1] as Vector3).x + 0.5), floori((tree[1] as Vector3).z + 0.5)) + _home * 16
+
+
+func _is_gone(tree: Array) -> bool:
+	return not gone.is_empty() and gone.has(_cell_of(tree))
+
+
+## These cells' trees are not drawn from now on; what they hid is there again.
+func leave_out(cells: Dictionary, without_foot := {}) -> void:
+	if cells.hash() == gone.hash() and without_foot.hash() == bare.hash():
+		return
+	gone = cells.duplicate()
+	bare = without_foot.duplicate()
+	for list: Array in _trees.values():
+		for tree: Array in list:
+			if tree.size() > 7:
+				tree[7] = -1
+	_behind.clear()
+	_dirty = true
+
+
+## The tree that grows on a cell, felled or not: [its piece, how it stands in the scene], or [] while its chunk is not there.
+func tree_on(cell: Vector2i) -> Array:
+	for tree: Array in _trees.get(Vector2i((Vector2(cell) / 16.0).floor()), []):
+		if _cell_of(tree) == cell:
+			var p: PackedFloat32Array = tree[4]
+			return [tree[0], _unpacked(p, 0)]
+	for tile: Array in _chunks.get(Vector2i((Vector2(cell) / 16.0).floor()), {}).values():
+		for id: String in tile[0]:
+			if is_solid(id):
+				var list: PackedFloat32Array = tile[0][id]
+				for i in range(0, list.size(), 12):
+					if Vector2i(floori(list[i + 3] + 0.5), floori(list[i + 11] + 0.5)) + _home * 16 == cell:
+						return [id, _unpacked(list, i)]
+	return []
+
+
+func _unpacked(p: PackedFloat32Array, i: int) -> Transform3D:
+	return Transform3D(Basis(Vector3(p[i], p[i + 4], p[i + 8]), Vector3(p[i + 1], p[i + 5], p[i + 9]), Vector3(p[i + 2], p[i + 6], p[i + 10])), Vector3(p[i + 3], p[i + 7], p[i + 11]) + Iso3D.place(_home * 16, 0.0))
+
+
+## Packed places without those of these cells.
+func _left(list: PackedFloat32Array, without: Dictionary) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in range(0, list.size(), 12):
+		if not without.has(Vector2i(floori(list[i + 3] + 0.5), floori(list[i + 11] + 0.5)) + _home * 16):
+			out.append_array(list.slice(i, i + 12))
+	return out
 
 
 static func is_tree(id: String) -> bool:
@@ -242,7 +297,7 @@ func trees_near(at: Vector3, far: float) -> Array:
 		for t: Array in _trees[chunk]:
 			var foot: Vector3 = t[1] + position
 			var d := Vector2(foot.x - at.x, foot.z - at.z).length()
-			if d < far and not String(t[0]).contains("pine"):
+			if d < far and not String(t[0]).contains("pine") and not _is_gone(t):
 				out.append([foot, t[2], t[3], d])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[3] < b[3])
 	return out
@@ -280,8 +335,10 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 				continue
 			var few: bool = light and tile[4] == 1 and tile[2].get_center().distance_squared_to(frame.get_center()) > (CLEAR + 1.0) * (CLEAR + 1.0)
 			for id: String in tile[0]:
-				_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 3 if is_solid(id) else 0)) else " 1" if not light or is_solid(id) else " light3" if few else " light1"), tile[0][id])
+				_more(out, id if id == FEET else id + (" 0" if Quality3D.step >= int(full.get(id.left(6), 3 if is_solid(id) else 0)) else " 1" if not light or is_solid(id) else " light3" if few else " light1"), tile[0][id] if gone.is_empty() or not (is_solid(id) or id == FEET) else _left(tile[0][id], bare if id == FEET else gone))
 		for tree: Array in _trees[chunk]:
+			if _is_gone(tree):
+				continue
 			var foot := to_camera * (tree[1] as Vector3)
 			var side: float = tree[2]
 			var low := foot.y - side * 0.5
@@ -304,6 +361,8 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 				var tip := to_camera * ((tree[1] as Vector3) + fall * float(tree[3]))
 				if maxf(foot.x, tip.x) > -half.x - side and minf(foot.x, tip.x) < half.x + side and minf(low, tip.y - side * 0.5) < half.y and maxf(top, tip.y + side * 0.5) > -half.y:
 					_more(out, String(tree[0]) + (" sun" if Quality3D.step >= SUN_ON_LEAVES else " flat"), tree[4])
+	for other: Array in others:
+		_see([FRONT, other[0] - position, other[1], other[2]])
 	_covers_for = covers_for
 	seen.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var near := int((PieceLayer.cfg().near as Array)[clampi(Quality3D.step, 0, 5)])
@@ -330,6 +389,8 @@ static func _in(p: Vector3, half: Vector2, reach: Vector2) -> bool:
 
 
 static func _more(out: Dictionary, key: String, list: PackedFloat32Array) -> void:
+	if list.is_empty():
+		return
 	if not out.has(key):
 		out[key] = PackedFloat32Array()
 	out[key].append_array(list)
@@ -415,7 +476,7 @@ func _open_points(tree: Array, chunk: Vector2i, frame: Rect2) -> int:
 		for i in 4:
 			for other: Array in _trees.get(chunk + Vector2i(i & 1, i >> 1), []):
 				var by: Vector3 = other[1]
-				if by.x + by.z < at.x + at.z + 0.5:
+				if by.x + by.z < at.x + at.z + 0.5 or _is_gone(other):
 					continue
 				var c := _crown(other)
 				if absf(c.position.x - own.position.x) > c.size.x + own.size.x or absf(c.position.y - own.position.y) > c.size.y + own.size.y:
@@ -446,7 +507,8 @@ func _crown(tree: Array) -> Rect2:
 func crowns(chunk: Vector2i) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for tree: Array in _trees.get(chunk, []):
-		out.append(_crown(tree))
+		if not _is_gone(tree):
+			out.append(_crown(tree))
 	return out
 
 

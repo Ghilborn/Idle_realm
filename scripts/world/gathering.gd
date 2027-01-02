@@ -48,7 +48,7 @@ static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> Stri
 			if allowed.is_empty() or allowed.has(WorldGenerator.BIOME_KEYS[gen.biome_at(cell)]):
 				return "mining"
 		WorldGenerator.Tile.TREE:
-			return "lumberjacking"
+			return "" if World3DView.wanted() and SwampLayer.is_mushroom(gen, cell) else "lumberjacking"  # (the swamp's high mushrooms are no wood: the owner, 2027-01-01)
 		WorldGenerator.Tile.WALL:
 			if Dungeons.is_dungeon(cell) and gen.dungeons.mineable_wall(cell):
 				return "mining"  # mine and cave walls

@@ -3321,13 +3321,17 @@
   }
  },
  "S4-06": {
-  "state": "open",
+  "state": "blocked",
   "by": "",
   "since": "",
   "log": [
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 5dd2ff4: \"Approved: 16. Beside the roads\". LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes')"
+   ],
+   [
+    "2027-01-02 01:34",
+    "BLOCKED: sample v1 of the travellers waits for the owner"
    ]
   ],
   "part": {

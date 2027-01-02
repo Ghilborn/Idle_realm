@@ -4257,6 +4257,22 @@
    "left": "the last look at a whole desert city and village; the tavern without beams lies on the morning page of 2 January"
   }
  },
+ "S5-37": {
+  "state": "open",
+  "by": "",
+  "since": "",
+  "log": [
+   [
+    "2027-01-02 07:14",
+    "a part is approved and in, commit 495701fa: \"All approved, I assume the number of fish in each body of water would be much less in game\". LEFT: the sea and the ocean's shore with their ten fish (helper-fish)"
+   ]
+  ],
+  "part": {
+   "commit": "495701fa",
+   "words": "All approved, I assume the number of fish in each body of water would be much less in game",
+   "left": "the sea and the ocean's shore with their ten fish (helper-fish)"
+  }
+ },
  "S5-38": {
   "state": "claimed",
   "by": "helper-wildlife",

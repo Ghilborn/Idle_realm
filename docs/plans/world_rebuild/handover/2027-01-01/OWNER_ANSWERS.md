@@ -74,3 +74,4 @@ Said on 25 and 26 December. They still hold.
 | 16:55 | On the desert home and shop, version 1: "Sloped clay tiles are fine. Also yes on making castle sandstone. It can just be rehued like the walls. For the rooms, i.e. that is not the new naked version", "Baked" | S5-36: baked rooms, version 2 is shown first |
 | 17:33 | "I don't want ore rocks. Remove this work" | S4-05 and S4-11: the ore rocks above ground are out of the plan. Not used, not made again |
 | 17:41 | "Approve the boat" (the hero's boat, version 1) | S5-09: in, `--boat3d=0` and `--fishing3d=0` = off |
+| 18:18 | "Mushroom trees are not choppable. The rest look good. Also have stump fade out" (palms, Joshua trees and dead swamp trees being felled, version 3) | S4-02: packed as version 4, then it goes in |

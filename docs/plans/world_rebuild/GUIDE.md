@@ -106,6 +106,7 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2027-01-01 | **Desert towns: sloped clay tiles are fine, castles become sandstone by changing their hue, and the rooms have to be the baked ones.** Owner, to version 1 of a home and a shop with the kit's older rooms: "Sloped clay tiles are fine. Also yes on making castle sandstone. It can just be rehued like the walls. For the rooms, i.e. that is not the new naked version", "Baked". So version 1 is not used; version 2 shows baked rooms (S5-36) |
 | 2027-01-01 | **No ore rocks above ground.** Owner: "I don't want ore rocks. Remove this work". The trial is not used and nobody makes them again (S4-05 step 3, S4-11 step 3). Ore inside mines and mountains is not meant |
 | 2027-01-01 | **The hero's boat is approved** (version 1): the harbour's boat with oars, wake and lantern; he rows, steers and fishes from it. Owner: "Approve the boat". Known and accepted: the sail stays full while he rows. `--boat3d=0`, `--fishing3d=0` = off (S5-09) |
+| 2027-01-01 | **Felled trees are approved: birch, oak, pine, willow, palms, Joshua trees and dead swamp trees tip over. Mushroom trees cannot be chopped, and every stump fades out.** Owner: "Approve felled trees", "Mushroom trees are not choppable. The rest look good. Also have stump fade out" (S4-02) |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

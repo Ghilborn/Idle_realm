@@ -42,6 +42,7 @@ class Lot:
 	var awake := Vector2.ONE  # the windows downstairs and upstairs
 	var waited := 0.0
 	var door := 0.0  # how far its street door stands open
+	var waits := false  # SetLibrary keeps its plan for it (wait_for)
 
 
 var covers: Array[ScreenSieve.Cover] = []  # the houses of the kit that hide what stands behind them
@@ -95,6 +96,7 @@ func _notification(what: int) -> void:
 func finish() -> void:
 	_warmed()
 	for h in houses:
+		_waits_no_more(h)
 		if h.node == null and h.kind == "kit":
 			KitHouse.problem_of(h.b)  # (waits for its thread)
 	KitHouse.forget()
@@ -147,7 +149,8 @@ func add_item(item: Dictionary) -> Variant:
 	var id := String(b.get("set", ""))
 	if id != "" and not SetCatalogue.info(id).is_empty() and not SetCatalogue.from_kit(id):
 		h.kind = "set"
-		SetLibrary.request(id, SetLibrary.plan_of(_side(b)))
+		SetLibrary.wait_for(id, SetLibrary.plan_of(_side(b)), 1)
+		h.waits = true
 	elif b.has("door") and (b.get("placeholder", false) or b.get("kit_house", false)):
 		h.kind = "kit"
 		SetLibrary.ask(KitHouse.own_arrays(b))
@@ -183,9 +186,16 @@ func _free(h: Lot) -> void:
 		h.node.queue_free()
 	elif h.kind == "kit":
 		KitHouse.problem_of(h.b)
+	_waits_no_more(h)
 	if open_house == h:
 		open_house = null
 	_looked = []
+
+
+func _waits_no_more(h: Lot) -> void:
+	if h.waits:
+		h.waits = false
+		SetLibrary.wait_for(String(h.b.set), SetLibrary.plan_of(_side(h.b)), -1)
 
 
 func is_ready(chunk: Vector2i) -> bool:
@@ -262,6 +272,7 @@ func _put(h: Lot) -> void:
 	h.node.by_itself = false
 	h.node.lamps = float(view.clock.now.lamps)
 	add_child(h.node)
+	_waits_no_more(h)
 	h.node.join(view.grid)
 	made += 1
 	_others_for += 1

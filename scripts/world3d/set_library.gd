@@ -2,7 +2,7 @@ class_name SetLibrary
 extends RefCounted
 ## Loads sets: finished buildings with their stored light (docs/plans/world_rebuild/GUIDE.md 5.1).
 ## request() starts loading on another thread, ready() says when it is there, then parts() and light() give it out.
-## The last KEEP sets stay in memory; older ones that no SetNode uses go.
+## The last KEEP sets stay in memory; older ones that no SetNode uses go, unless a house still waits to be put up with them.
 
 const DATA := "res://data/world3d/sets/%s.json"
 const FILES := "res://assets/world3d/sets/%s/%s"
@@ -16,6 +16,7 @@ static var _info := {}  # id -> the json of data/world3d/sets
 static var _loaded := {}  # "id_plan" -> {parts, light, users}
 static var _wanted := {}  # "id_plan" -> the files on their way
 static var _books := {}  # "id_plan" -> [task, [its json, {state: SetProbes}]]: read on another thread
+static var _awaited := {}  # "id_plan" -> how many houses wait to be put up with it
 static var _order: Array[String] = []  # the longest unused first
 static var _materials := {}
 static var _held := {}  # the picture arrays, path -> texture: never loaded in the middle of the game
@@ -180,11 +181,24 @@ static func use(id: String, plan: String, by: int) -> void:
 		_trim()
 
 
+## A house waits for a plan (+1), or has got it or waits no more (-1). Until then it stays in memory: in a town with more than KEEP different houses the
+## ones that were ready first went out again before their turn came, and their ground stayed bare for good (S6-108).
+static func wait_for(id: String, plan: String, by: int) -> void:
+	var key := id + "_" + plan
+	var n := int(_awaited.get(key, 0)) + by
+	if n > 0:
+		_awaited[key] = n
+	else:
+		_awaited.erase(key)
+	if by > 0:
+		request(id, plan)
+
+
 static func _trim() -> void:
 	var i := 0
 	while _loaded.size() > KEEP and i < _order.size():
 		var key := _order[i]
-		if int(_loaded[key].users) > 0 or i == _order.size() - 1:
+		if int(_loaded[key].users) > 0 or _awaited.has(key) or i == _order.size() - 1:
 			i += 1
 			continue
 		_order.remove_at(i)

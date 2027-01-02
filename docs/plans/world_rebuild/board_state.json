@@ -3638,6 +3638,10 @@
    [
     "2027-01-02 00:38",
     "BLOCKED: sample v1 of the boat waits for the owner"
+   ],
+   [
+    "2027-01-02 01:57",
+    "line and float in 3D: sample v1 waits for the owner; parked/S5-09-line (after the boat)"
    ]
   ],
   "part": {

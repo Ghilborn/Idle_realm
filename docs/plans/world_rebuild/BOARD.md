@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**223 of 259 done.** Of the other 36, 17 have a part that the owner approved and that is on GitHub (`+`), and 19 have no such mark (a guess: 18 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 13.
+**223 of 259 done.** Of the other 36, 17 have a part that the owner approved and that is on GitHub (`+`), and 19 have no such mark (a guess: 18 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 14.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -132,8 +132,8 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [!+] | S4-02 | The trees of the realm | L | S4-01 | helper-woods | LEFT: light patches and day life belong to S4-05 |
 | [x] | S4-03 | Woods by the thousand | L | S4-02 | coordinator | done, commit 6cef2249: WoodLayer (--wood3d=0 = off): a giant oak, birch rims, 130,000 to 174,000 triangles at  |
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
-| [!+] | S4-05 | The forest floor | M | S4-03 | helper-woods | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
-| [!+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes') |
+| [!+] | S4-05 | The forest floor | M | S4-03 | helper-woods | LEFT: see the task |
+| [!+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: see the task |
 | [!+] | S4-07 | Water | L | S3-35 | helper-rocks | LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
@@ -147,7 +147,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
 | [x] | S5-01 | Swamp ground and black water | M | S4-14 | coordinator | done, commit 96d32bea: Ground, water's edge, mist and dim light stand in the swamps of the 3D view; tests/test |
-| [~+] | S5-02 | What grows in the swamp | L | S5-01, S4-02 | helper-rocks | LEFT: a check that every bog_ name of the generator has a piece was never recorded. In: the owner's mushroom trees, dead trees, reeds, lily pads, glowing plants, boardwalks, lanterns, bog huts (SwampLayer, SwampKit) |
+| [!+] | S5-02 | What grows in the swamp | L | S5-01, S4-02 | helper-rocks | LEFT: a check that every bog_ name of the generator has a piece was never recorded. In: the owner's mushroom trees, dead trees, reeds, lily pads, glowing plants, boardwalks, lanterns, bog huts (SwampLayer, SwampKit) |
 | [ ] | S5-03 | The swamp as a signature place (owner approves) | M | S5-02 | - |  |
 | [~+] | S5-04 | Desert: dunes and wind | L | S4-14 | helper-desert | LEFT: moving sand, dust devils, sandstorm and heat shimmer: nothing of it was found in the code |
 | [x] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | coordinator | approved by the owner: "Push both" |
@@ -156,11 +156,11 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | helper-desert | done, commit 37cf9d32: CLOSED AS REFUSED, not built: the owner, 2 January: "No, remove entirely". Nothing of t |
 | [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
-| [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-32, S5-34 | helper-desert | LEFT: sandy rooms are not decided: a temple is shown first |
+| [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-34 | helper-desert | LEFT: sandy rooms are not decided: a temple is shown first |
 | [x] | S5-06 | Beach and surf | L | S4-14 | coordinator | done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D,  |
-| [!+] | S5-07 | Mountains | XL | S4-14, S4-08 | helper-rocks | LEFT: the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: "No snow"). In: mountains, entrances of caves and mines, springs out of mountains |
+| [!+] | S5-07 | Mountains | XL | S4-14, S4-08 | helper-rocks | LEFT: see the task |
 | [x] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | coordinator | approved by the owner: "Approved: 5. Docks" |
-| [!+] | S5-09 | Sailing and fishing | M | S5-08 | helper-travel | LEFT: the line and the float on land have to be shown first (on the boat they are in); the sail stays full while he rows |
+| [!+] | S5-09 | Sailing and fishing | M | S5-08 | helper-travel | LEFT: from the shore: dry feet, and the line goes out to the water (helper-fish) |
 | [x] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |
 | [x] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-23 | coordinator | approved by the owner: "Yes, bring it in" |
 | [x] | S5-12 | Crypts and tombs | L | S5-10 | handover | done, commit ea89dcb5: In world3d since 28 December; rooms approved 29 December ("Yes: Crypt rooms"), the 19 o |
@@ -179,7 +179,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
 | [+] | S5-26 | Older phones and the size of the game | L | S4-14 | - | LEFT: at the very end: simpler shadows of houses and opened buildings ("Yes do this", before and after shown first), graveyards, forts, far trees, crops, the phone test. In: parts 1 to 4, squares from 229,000-273,000 to 164,000-194,000 triangles |
 | [ ] | S5-37 | Fish in every water (owner approves) | XL | S5-08, S5-09 | - |  |
-| [ ] | S5-38 | Calm animals to hunt (owner approves) **ready** | XL | S5-10 | - |  |
+| [~] | S5-38 | Calm animals to hunt (owner approves) | XL | S5-10 | helper-wildlife | claimed by helper-wildlife |
 | [ ] | S5-39 | A new show for a rare find (owner approves) | M | S5-23 | - |  |
 | [ ] | S5-27 | The old art leaves (owner approves) | L | S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24 | - |  |
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10, S5-37, S5-38, S5-39 | - |  |

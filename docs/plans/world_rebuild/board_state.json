@@ -3352,12 +3352,16 @@
    [
     "2027-01-02 03:29",
     "BLOCKED: Light patches v1 approved; waits for the coordinator to merge parked/S4-05 (on top of tree_ages_v1). The ore part belongs to helper-rocks."
+   ],
+   [
+    "2027-01-02 04:34",
+    "a part is approved and in, commit ee595df5: \"Light: like this\". LEFT: see the task"
    ]
   ],
   "part": {
-   "commit": "6cef2249",
-   "words": "Approved: 1. Dense wood",
-   "left": "boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles"
+   "commit": "ee595df5",
+   "words": "Light: like this",
+   "left": "see the task"
   }
  },
  "S4-06": {
@@ -3372,12 +3376,16 @@
    [
     "2027-01-02 01:34",
     "BLOCKED: sample v1 of the travellers waits for the owner"
+   ],
+   [
+    "2027-01-02 04:34",
+    "a part is approved and in, commit 5bb647cf: \"Trader approved, just make sure there are random colors assigned to the horse and wagon canopy\". LEFT: see the task"
    ]
   ],
   "part": {
-   "commit": "5dd2ff4",
-   "words": "Approved: 16. Beside the roads",
-   "left": "bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes')"
+   "commit": "5bb647cf",
+   "words": "Trader approved, just make sure there are random colors assigned to the horse and wagon canopy",
+   "left": "see the task"
   }
  },
  "S4-07": {
@@ -3566,7 +3574,7 @@
   ]
  },
  "S5-02": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-rocks",
   "since": "2027-01-02 03:35",
   "log": [
@@ -3577,6 +3585,10 @@
    [
     "2027-01-02 03:35",
     "claimed by helper-rocks, ahead of its turn; the owner: \"You can also enlist up to 4 agents to help you finish off this rebuild.\""
+   ],
+   [
+    "2027-01-02 04:40",
+    "BLOCKED: check of every bog_ name recorded (nothing missing with it); sample v1 of the cave's broken cart and skull sludge waits for the owner, parked"
    ]
   ],
   "part": {
@@ -3663,12 +3675,16 @@
    [
     "2027-01-02 03:11",
     "version 2 remade after the owner's \"Make version 2, that needs alot of work\"; the sample is shown and waits for the owner"
+   ],
+   [
+    "2027-01-02 04:34",
+    "a part is approved and in, commit fda56146: \"Mined hollows approved as is\". LEFT: see the task"
    ]
   ],
   "part": {
-   "commit": "7e6a024b",
-   "words": "All mountains should be v6, with mountains in desert being same but sandstone hue",
-   "left": "the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: \"No snow\"). In: mountains, entrances of caves and mines, springs out of mountains"
+   "commit": "fda56146",
+   "words": "Mined hollows approved as is",
+   "left": "see the task"
   }
  },
  "S5-08": {
@@ -3714,12 +3730,16 @@
    [
     "2027-01-02 02:13",
     "a part is approved and in, commit 10284e70: \"Approve the boat\". LEFT: the line and the float on land have to be shown first (on the boat they are in); the sail stays full while he rows"
+   ],
+   [
+    "2027-01-02 04:34",
+    "a part is approved and in, commit 0e872145: \"Fishing recast looks good\". LEFT: from the shore: dry feet, and the line goes out to the water (helper-fish)"
    ]
   ],
   "part": {
-   "commit": "10284e70",
-   "words": "Approve the boat",
-   "left": "the line and the float on land have to be shown first (on the boat they are in); the sail stays full while he rows"
+   "commit": "0e872145",
+   "words": "Fishing recast looks good",
+   "left": "from the shore: dry feet, and the line goes out to the water (helper-fish)"
   }
  },
  "S5-10": {
@@ -4120,6 +4140,17 @@
    "words": "Desert buildings look good too",
    "left": "sandy rooms are not decided: a temple is shown first"
   }
+ },
+ "S5-38": {
+  "state": "claimed",
+  "by": "helper-wildlife",
+  "since": "2027-01-02 04:46",
+  "log": [
+   [
+    "2027-01-02 04:46",
+    "claimed by helper-wildlife"
+   ]
+  ]
  },
  "S6-001": {
   "state": "done",

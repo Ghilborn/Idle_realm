@@ -165,6 +165,23 @@ static func lantern() -> Mesh:
 	return _meshes["lantern"]
 
 
+## The light behind a hut's window, its origin that of the hut.
+static func pane() -> Mesh:
+	if not _meshes.has("pane"):
+		var st := start()
+		_box(st, Transform3D(Basis(), PANE), Vector3(0.80, 0.60, 0.03), Color.WHITE, 0, 1.0, RandomNumberGenerator.new())
+		_meshes["pane"] = st.commit()
+	return _meshes["pane"]
+
+
+static func pane_light() -> ShaderMaterial:
+	if not _materials.has("pane"):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/world3d/pane_glow.gdshader")
+		_materials["pane"] = m
+	return _materials["pane"]
+
+
 ## A bog hut on stilts: crooked boards, a thatch that sags and grows moss, a lit window and a lantern by the door.
 ## The floor's middle is its origin, the porch lies towards +x; its panes shine at PANE, its lantern hangs at PORCH.
 const PANE := Vector3(0, 1.03, 1.40)

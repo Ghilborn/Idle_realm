@@ -80,8 +80,9 @@ func _card(on_: MeshInstance3D, stuff: Material) -> void:
 
 
 ## A MultiMeshInstance3D of a chunk, just filled with the things at `places`, which fade when they stand before him.
-func add(mi: MultiMeshInstance3D, places: Array) -> void:
-	var box := mi.multimesh.mesh.get_aabb()
+## `part_of`: the thing that it belongs to and goes with, if not itself (the light behind a hut's window).
+func add(mi: MultiMeshInstance3D, places: Array, part_of: Mesh = null) -> void:
+	var box := (part_of if part_of != null else mi.multimesh.mesh).get_aabb()
 	_loose.append([mi, places, maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z)), box.end.y, 0])
 	again()
 

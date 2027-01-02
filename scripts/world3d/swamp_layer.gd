@@ -25,7 +25,6 @@ var _nodes := {}  # chunk -> {node, lamps, decks}
 var _decks := {}  # cell -> height of the boards, in units
 var _small := InPicture.new()  # all that does not fade before the hero
 var _candle: QuadMesh
-var _pane := BoxMesh.new()
 var _sheets: Array[MeshInstance3D] = []
 var _goal := 0.0
 var _look := 0.0
@@ -269,7 +268,7 @@ func _hut(c: Vector2i, at: Vector2, job: Dictionary) -> void:
 		return
 	var floor_ := Vector3(at.x, world.generator.land_level(Vector2(c)) * Iso3D.up_of_px(Heights.level_px()) + 0.42, at.y)
 	_put(job, ["hut", int(world.generator.cell_random(c, 120) * 2.0)], Transform3D(Basis(), floor_))
-	_put(job, ["pane", 0], Transform3D(Basis.from_scale(Vector3(0.80, 0.60, 0.03)), floor_ + SwampKit.PANE))
+	_put(job, ["pane", 0], Transform3D(Basis(), floor_))
 	_put(job, ["flame", 0], Transform3D(UPRIGHT, floor_ + SwampKit.PORCH))
 	_put(job, ["air", SwampKit.FIRE * 0.11], Transform3D(_to_camera().scaled(Vector3.ONE * 1.9), floor_ + SwampKit.PORCH + TO_CAMERA * 0.6))
 	job.lamps.append([Vector2(at.x + 2.2, at.y + 0.8), SwampKit.FIRE, 4.4, 1.0])
@@ -489,8 +488,8 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 				stuff = Fx3D.candle()
 				shadow = false
 			"pane":
-				mesh = _pane
-				stuff = SwampKit.shining(PANE)
+				mesh = SwampKit.pane()
+				stuff = SwampKit.pane_light()
 				shadow = false
 			_:
 				mesh = SwampKit.model(what[0])
@@ -501,7 +500,7 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 				var g: Vector3 = [SwampKit.TEAL, SwampKit.GREEN, SwampKit.BLUE, SwampKit.AMBER][i % 4]
 				var o: Vector3 = list[i].origin
 				more.append_array([g.x, g.y, g.z, 1.0, fposmod(o.x * 3.7, 1.0), fposmod(o.z * 5.1, 1.0), fposmod(o.x * 9.3 + o.z, 1.0), fposmod(o.z * 7.7, 1.0)])
-		if not what[0] in ["tree", "dead", "hut"]:
+		if not what[0] in ["tree", "dead", "hut", "pane"]:
 			_small.add(chunk, from, what[0], mesh, stuff, shadow, list, more)
 			continue
 		var mm := MultiMesh.new()
@@ -514,7 +513,9 @@ func _show(chunk: Vector2i, job: Dictionary) -> void:
 		mi.name = str(what[0])
 		mi.multimesh = mm
 		mi.material_override = stuff
-		view.front.add(mi, list)  # (goes see-through before the hero)
+		if not shadow:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		view.front.add(mi, list, SwampKit.hut(0) if what[0] == "pane" else null)  # (goes see-through before the hero; a window with its hut)
 		for t: Dictionary in job.trees.values():
 			if t.what == what:
 				t.merge({"list": list, "mi": mi, "stands": list[t.i]})
@@ -615,7 +616,8 @@ func step(delta: float) -> void:
 		var picture := view.rig.camera.get_viewport().get_visible_rect().size
 		_small.look(view.rig.camera, picture.x / maxf(picture.y, 1.0))
 	var t := Time.get_ticks_msec() / 1000.0
-	SwampKit.shining(PANE).albedo_color = Color(PANE.x, PANE.y, PANE.z) * FireLight.at(t, 0.37, false)
+	for m: ShaderMaterial in [SwampKit.pane_light(), SeeThrough.inside(SwampKit.pane_light())]:
+		m.set_shader_parameter("tone", PANE * FireLight.at(t, 0.37, false))
 	for chunk: Vector2i in _nodes:
 		for f: Array in _nodes[chunk].fires:
 			view.grid.tint(f[0], f[1] * FireLight.at(t, f[2], false))

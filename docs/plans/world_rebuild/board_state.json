@@ -4005,9 +4005,9 @@
   ]
  },
  "S5-32": {
-  "state": "open",
-  "by": "",
-  "since": "2027-01-01 23:47",
+  "state": "claimed",
+  "by": "helper-desert",
+  "since": "2027-01-02 04:04",
   "log": [
    [
     "2026-12-30 22:14",
@@ -4028,6 +4028,10 @@
    [
     "2027-01-02 04:03",
     "given back: REFUSED by the owner on 2 January, 04:03, to the question whether the covered market should become a real market or stay scenery: \"No, remove entirely\""
+   ],
+   [
+    "2027-01-02 04:04",
+    "claimed by helper-desert"
    ]
   ]
  },

@@ -224,6 +224,8 @@ owns: `scripts/world3d/ambient_life.gd`, `scripts/world3d/wild_lights.gd`, `data
 size: M
 gate: -
 
+**The owner, 1 January 2027 (local time):** "Skip birds and deer." here; they come as animals to hunt in S5-38. Left in this task: sun shafts and butterflies by day.
+
 **Goal** Rule 1 and rule 7 also hold where nobody lives.
 
 **Read first** Tasks S3-06 and S2-19.

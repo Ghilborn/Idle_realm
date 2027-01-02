@@ -112,6 +112,11 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2027-01-01 | **Fishing with the 3D line and float is approved, and the hero has to cast again after each catch.** Owner: "Fishing animation is good, make sure hero has to recast after catching something" (S5-09) |
 | 2027-01-01 | **Desert towns, version 2, are approved**: the desert look of 30 December outside, the baked rooms inside. Owner: "Desert buildings look good too" (S5-36). Rooms in sandy colours are not decided yet: a temple is shown first |
 | 2027-01-01 | **Home designs may repeat, their outside may not.** Owner: "Repeat house designs is fine, just make sure the exterior style and roof vary." No new shapes: the three homes of the towns wear other walls and other roofs. The farms outside the towns get the approved farmhouses and barns: "Do both". One sample of each is shown first (S6-108) |
+| 2027-01-01 | **Mined hollows (version 2) and the light through the leaves (version 1) are approved.** "Mined hollows approved as is"; "Light: like this" |
+| 2027-01-01 | **Left out for good:** the light when the hero gains a level, the ghost look after a death, things on the ground that shine (S5-23): "also leave out level up, and the ghost look"; "Yes leave it out" |
+| 2027-01-01 | **Fish (S5-37):** "remodel all fish better and add fish to rivers, streams, swamps, ponds lakes and ocean shorelines, and oasis and any other water I missed." |
+| 2027-01-01 | **Calm animals (S5-38):** "You can add back in the deer and bird's, and also add moose for swamps and oryx for desert. These are huntable, non aggressive animals." This replaces "Skip birds and deer" of the same evening |
+| 2027-01-01 | **The rare find gets a new animation (S5-39):** "let's rework the rare item find animation" |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

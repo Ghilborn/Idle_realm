@@ -794,6 +794,72 @@ Also: opened castles (94,000 triangles inside), crypt rooms (154 to 207 draws), 
 
 ---
 
+### S5-37 Fish in every water
+needs: S5-08, S5-09
+owns: `scripts/world3d/fish_life.gd`, `assets/world3d/fish/*`, `data/fishing.json`, `tools/world3d/fish/*`
+size: XL
+gate: owner
+
+**The owner, 1 January 2027 (local time), word for word:** "Also include tasks for ocean which is to remodel all fish better and add fish to rivers, streams, swamps, ponds lakes and ocean shorelines, and oasis and any other water I missed."
+
+**Goal** Every fish of the game is a fine model, and every water has living fish in it.
+
+**Read first** `data/fishing.json` (30 kinds and where each is caught), S5-09 as built (`Fishing3D`), S5-08 and S4-07 (the waters), the asset list (`asset_list.py --find fish`).
+
+**Steps**
+1. One sample first: one fish as a model in the hand and as a shoal in one water, by day, as a short loop. Nothing spreads before the owner's yes.
+2. All 30 kinds of `data/fishing.json` as models: caught, in the bag's picture, and light ones for the shoals.
+3. Living fish in every water: river, stream, swamp, pond, lake, sea shore, oasis, harbour, pool of a waterfall, water in caves, open sea. Each water has the kinds that are caught there. They swim under the surface, keep off the hero and his float, and now and then one jumps. Only to be looked at: the rules of fishing stay.
+4. They cost no more than 3,000 triangles and 2 draws in a view at Medium.
+
+**Checks**
+- One picture of each kind of water, a loop of a shoal, the owner's yes. Fishing tests pass. A test counts that every kind has a model and every water has fish.
+
+---
+
+### S5-38 Calm animals to hunt
+needs: S5-10
+owns: `scripts/world3d/game_animals.gd`, `assets/world3d/animals/*`, `data/monsters.json`, `tests/test_w3_game_animals.gd`
+size: XL
+gate: owner
+
+**The owner, 1 January 2027 (local time), word for word:** first "Skip birds and deer.", then, which replaces it: "You can add back in the deer and bird's, and also add moose for swamps and oryx for desert. These are huntable, non aggressive animals."
+
+**Goal** Deer, birds, moose in the swamps and oryx in the desert, in 3D. They can be hunted, flee, and never attack.
+
+**Read first** `data/monsters.json` (`deer` and `moose` are there as timid animals with flat pictures; oryx and birds are new), the rule in `CLAUDE.md` that timid animals are hunted with a bow only, the horse (`scripts/hero/horse_3d.gd`) as the way a rigged animal is done here.
+
+**Steps**
+1. One sample first: the deer, standing, grazing and running, as a short loop at the game's speed.
+2. Then moose (swamps), oryx (desert) and birds (on the ground, they fly up when somebody comes near).
+3. Oryx and birds get rows of their own in the game's data: where they live, what they give, how far they see. Put the numbers to the owner.
+
+**Checks**
+- The owner's yes to each animal. Tests: none of them ever attacks; each is found in its country; the hunt works to the end.
+
+---
+
+### S5-39 A new show for a rare find
+needs: S5-23
+owns: `scripts/hero/found_flourish.gd`, `scripts/world3d/found_show.gd`
+size: M
+gate: owner
+
+**The owner, 1 January 2027 (local time), word for word:** "Yes leave it out, but let's rework the rare item find animation." (Left out for good: things on the ground that shine.)
+
+**Goal** The moment of a rare find looks like one in a finished 3D game.
+
+**Read first** `scripts/hero/found_flourish.gd` (a flash, sparkles and the item over the hero, flat) and who calls it; the spells (`scripts/world3d/spells/`) for light and motes.
+
+**Steps**
+1. One sample first as a short loop at the game's speed, for one ore and one caught trophy: the item itself in 3D, its light on the hero and the ground.
+2. After the yes every rare find uses it, in the colour of the find. The flat one leaves.
+
+**Checks**
+- The owner's yes. No lamp is left behind; the tests of finds pass.
+
+---
+
 ### S5-27 The old art leaves
 needs: S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24
 owns: `scripts/world/*`, `assets/rendered/*`, `tools/blender/*`, `tests/*`, `CLAUDE.md`, `scripts/world3d/stand_ins.gd`
@@ -816,7 +882,7 @@ gate: owner
 ---
 
 ### S5-28 The whole world is judged
-needs: S5-27, S5-25, S5-26, S5-15, S5-10
+needs: S5-27, S5-25, S5-26, S5-15, S5-10, S5-37, S5-38, S5-39
 owns: `docs/plans/world_rebuild/critic_world.md`, `data/world3d/shots.json`
 size: L
 gate: -

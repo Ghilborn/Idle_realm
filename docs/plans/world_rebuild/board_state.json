@@ -3642,6 +3642,10 @@
    [
     "2027-01-02 10:33",
     "Weight only (helper-rocks): graveyards 686,466 to 263,434 triangles, heaviest mine yard 225,775 to 194,480, swamp round the fort at -38,451 237,620 to 193,233, same look. Parked in parked/S4-13-light, three pieces in night_0102, wait for the owner's yes."
+   ],
+   [
+    "2027-01-02 11:12",
+    "v2 handed in: 12 mends in all (also dune seam, swamp shore, hut roof, blurred rock, rain puddles, fireflies in rain). All 657 tests pass with them in; the closing notice about 3 scripts in use comes without them too. Places over the weight limit for helper-rocks: parked/S4-13/heavy_places_for_helper-rocks.md"
    ]
   ],
   "part": {

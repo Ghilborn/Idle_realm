@@ -15,6 +15,7 @@ const PICTURES: Array[String] = ["models_woods"]
 
 const PLOT := 9  # cells: at most one fallen trunk in each square of this size
 const FALLEN := 0.55  # so many of them have one, where three trees stood in a row
+const PATCHES := 2.1  # how bright the spots of sun are on the floor of a wood (ground.gdshader). --lightpatches=0 = none
 const TURNED := 0.38  # how far the leaf trees have turned: every seventh of them, in groups
 const FEWER := 0.27  # so many of the trees of a wood are not there: one sees its trunks and its floor
 
@@ -27,6 +28,7 @@ static var _plant: Material
 var _jobs := {}  # chunk -> {next, sets}
 var _drawn := InPicture.new()
 var _held := false
+var _lit := false  # the ground knows how bright the sun falls through the crowns
 var felled: FelledTrees  # null: switched off
 
 
@@ -134,6 +136,13 @@ static func autumn() -> float:
 		if a.begins_with("--autumn="):
 			return float(a.trim_prefix("--autumn="))
 	return TURNED
+
+
+static func patches() -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lightpatches="):
+			return float(a.trim_prefix("--lightpatches="))
+	return PATCHES
 
 
 static func has_ages() -> bool:
@@ -294,6 +303,9 @@ func shift(by: Vector3) -> void:
 
 
 func step(delta: float) -> void:
+	if not _lit and wanted() and view.ground != null and view.ground.material != null:
+		_lit = true
+		view.ground.material.set_shader_parameter("patches", patches())
 	if felled != null:
 		felled.step(delta)
 	if wanted() and view.rig != null and view.rig.camera.is_inside_tree():

@@ -34,6 +34,7 @@ uniform sampler2D sea_foam : filter_linear_mipmap, repeat_enable;  // the lace t
 uniform float surf = 0.0;  // 1 = waves run up the beach and back (S5-06)
 uniform float rain = 0.0;  // the weather's wetness, 0 to 1
 uniform float cloud_shadow = 0.0;  // drifting cloud shadow strength, 0 to 1 (Weather3D)
+uniform float patches = 0.0;  // how bright the sun comes through the crowns of a wood onto its floor (S4-05; WoodLayer); 0 = not at all
 uniform float detail = 1.0;  // how strongly bumps shape the light
 
 const float WHOLE = 1.5;  // edge.z: below it two copies lie in patches,
@@ -46,6 +47,7 @@ const float SAND = 4.0;  // the tile of sand,
 const float DUNES = 5.0;  // and the one of its backs: tools/world3d/ground_tiles.py dunes()
 const float DUNES_WIDE = 24.0;  // units across
 const float HIGH_DUNES = 0.60;
+const int WOOD_FLOOR = 29;  // Ground3D.WOOD_FLOOR
 const int EARTHEN = 3;  // GroundBlend.DIRT
 const vec3 EARTH = vec3(0.070, 0.053, 0.038);
 
@@ -243,6 +245,33 @@ float _cloud_bank(vec2 c, vec2 drift) {
 	float wave = 0.5 + 0.5 * sin(q.x * 2.15 - q.y * 1.35 + (_cl_noise(q * 0.9 + vec2(2.7, 5.1)) - 0.5) * 2.4);
 	float puff = _cl_noise(q * 1.55 + vec2(5.2, 9.1));
 	return wave * 0.72 + puff * 0.28;
+}
+
+// The sun between the leaves, 0 to 1: round soft spots, drawn out the way the light falls, in loose groups. They sway and go out as the crowns move.
+float sun_spots(vec2 c, vec2 fall, float wind) {
+	vec2 long_ = normalize(fall + vec2(1e-4));
+	float stretch = 1.0 + 0.55 * min(length(fall), 1.6);
+	float sum = 0.0;
+	for (int o = 0; o < 2; o++) {
+		float wide = o == 0 ? 1.05 : 0.50;
+		vec2 p = (c + (o == 0 ? vec2(0.0) : vec2(5.3, 2.9))) / wide;
+		vec2 i = floor(p - 0.5);
+		for (int k = 0; k < 4; k++) {
+			vec2 q = i + vec2(float(k & 1), float(k >> 1));
+			vec2 same = mod(q, 512.0);
+			float a = hash(same + 3.7);
+			float b = hash(same.yx + 17.9);
+			float t = TIME * (0.8 + 0.6 * a) + b * 40.0;
+			vec2 mid = q + 0.5 + (vec2(a, b) - 0.5) * 0.62 + vec2(sin(t), cos(t * 0.83)) * (0.10 + 0.20 * wind);
+			vec2 d = (p - mid) * wide;
+			float along = dot(d, long_) / stretch;
+			float far = length(vec2(along, dot(d, vec2(long_.y, -long_.x))));
+			float big = wide * (0.20 + 0.24 * fract(a * 7.3 + b));
+			float on = smoothstep(0.18, 0.48, hash(same + 41.3)) * (0.52 + 0.48 * sin(t * 0.9 + a * 9.0));
+			sum += on * (1.0 - smoothstep(big * 0.55, big, far)) * (o == 0 ? 1.0 : 0.75);
+		}
+	}
+	return min(sum, 1.15);
 }
 
 // The backs of sand at a place: how they face (x, z), how high, how open. Two copies lie in slow patches, so none is seen twice.
@@ -752,6 +781,17 @@ void fragment() {
 	}
 	vec3 lit = sky * (0.62 + 0.38 * nw.y) * open;
 	lit += w3_sun * (0.16 * open + (1.0 - w3_live_sun) * max(dot(nw, -w3_sun_dir), 0.0) * mix(0.35, 1.0, open));
+	float shady = 0.0;  // (the crowns keep part of the sun off the floor between them too)
+	vec3 spot_light = vec3(0.0);  // where the sun comes through the crowns
+	if (patches > 0.0 && (first == WOOD_FLOOR || leaf == WOOD_FLOOR)) {
+		vec2 place = at.xz + origin;
+		float groups = smoothstep(0.34, 0.62, texture(noise, place / 48.0 + 0.2).r * 0.75 + texture(drifts, place / 96.0 + TIME * 0.0011).g * 0.5 + 0.10);
+		float day = smoothstep(0.30, 0.75, dot(w3_sun, vec3(0.30, 0.55, 0.15))) * (1.0 - 0.9 * rain) * (1.0 - 0.6 * cloud_shadow);
+		float gaps = sun_spots(place + (fine.rg - 0.5) * 0.16, w3_sun_dir.xz / max(-w3_sun_dir.y, 0.25), w3_wind.z) * mix(0.25, 1.0, groups);
+		shady = day * min(patches, 1.0);
+		lit *= 1.0 - 0.15 * shady;
+		spot_light = w3_sun * vec3(1.10, 1.0, 0.76) * patches * day * gaps * max(dot(nw, -w3_sun_dir), 0.15) * mix(1.0, nr.a, 0.6 * detail);
+	}
 	lit *= mix(1.0, nr.a, detail);
 	vec2 g = (at.xz + lean * 0.7 - w3_grid_rect.xy) * w3_grid_rect.z;  // (a stone's side that leans to the lamp gets more of it)
 	vec3 lamp = texture(w3_grid, g).rgb * w3_grid_rect.w * mix(1.0, nr.a, 0.7 * detail);
@@ -833,14 +873,14 @@ void fragment() {
 		sunny *= (1.0 - dark) * (1.0 - 0.45 * lee * (1.0 - dim));
 		lit *= mix(vec3(1.0), vec3(0.66, 0.60, 0.55), max(dark * 0.8, lee) * (1.0 - dim));
 	}
-	sunny *= shade;
+	sunny *= shade * (1.0 - 0.58 * shady);
 	ALBEDO = alb;
 	ROUGHNESS = nr.b * (1.0 - 0.5 * wet);
 	gloss = 0.05 + 0.22 * wet + (relief >= 0.0 ? 0.05 : 0.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	vec3 hill = hill_light(normalize(wn + vec3(dune_lean.x, 0.0, dune_lean.y) * 0.8), w3_sun_dir);
 	ALBEDO = alb * hill;
-	EMISSION = alb * lit * hill + shine;
+	EMISSION = alb * lit * hill + (alb * 1.6 + vec3(0.016, 0.014, 0.010)) * spot_light * hill + shine;
 }
 
 void light() {

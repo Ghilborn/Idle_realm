@@ -3431,7 +3431,7 @@
   }
  },
  "S4-11": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-rocks",
   "since": "2027-01-01 23:20",
   "log": [
@@ -3442,6 +3442,10 @@
    [
     "2027-01-01 23:20",
     "claimed by helper-rocks"
+   ],
+   [
+    "2027-01-02 00:31",
+    "BLOCKED: sample v3 waits for the owner (pictures and film sent)"
    ]
   ],
   "part": {

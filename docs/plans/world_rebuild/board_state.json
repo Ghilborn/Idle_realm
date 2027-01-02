@@ -3274,12 +3274,16 @@
    [
     "2027-01-02 01:54",
     "Tree ages and autumn v1 shown, waits for the owner. Next: S4-05 light patches."
+   ],
+   [
+    "2027-01-02 02:13",
+    "a part is approved and in, commit 7acee3ea: \"Approve felled trees; Mushroom trees are not choppable. The rest look good. Also have stump fade out; Approved\". LEFT: young, old and autumn looks of each kind"
    ]
   ],
   "part": {
-   "commit": "6cef2249",
-   "words": "Approved: 1. Dense wood",
-   "left": "a felled tree leaves no stump and does not tip over; young, old and autumn looks of each kind. In: oak, birch, pine, willow, the giant oak, ferns, brambles, hazels, stumps and trunks of the wood"
+   "commit": "7acee3ea",
+   "words": "Approve felled trees; Mushroom trees are not choppable. The rest look good. Also have stump fade out; Approved",
+   "left": "young, old and autumn looks of each kind"
   }
  },
  "S4-03": {

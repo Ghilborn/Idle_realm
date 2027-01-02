@@ -4037,12 +4037,16 @@
    [
     "2027-01-02 02:13",
     "a part is approved and in, commit 4fdef25e: \"yes on making castle sandstone. It can just be rehued like the walls\". LEFT: the houses: version 2 (approved desert look outside, baked rooms inside) waits for the owner"
+   ],
+   [
+    "2027-01-02 03:26",
+    "a part is approved and in, commit b5197eda: \"Desert buildings look good too\". LEFT: sandy rooms are not decided: a temple is shown first"
    ]
   ],
   "part": {
-   "commit": "4fdef25e",
-   "words": "yes on making castle sandstone. It can just be rehued like the walls",
-   "left": "the houses: version 2 (approved desert look outside, baked rooms inside) waits for the owner"
+   "commit": "b5197eda",
+   "words": "Desert buildings look good too",
+   "left": "sandy rooms are not decided: a temple is shown first"
   }
  },
  "S6-001": {
